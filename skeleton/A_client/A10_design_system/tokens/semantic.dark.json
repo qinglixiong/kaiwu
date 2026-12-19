@@ -1,53 +1,152 @@
 {
   "color": {
     "text": {
-      "primary": { "$value": "{color.neutral.0}", "$description": "文字·主要" },
-      "secondary": { "$value": "{color.neutral.300}", "$description": "文字·次要" },
-      "tertiary": { "$value": "{color.neutral.400}", "$description": "文字·辅助" },
-      "disabled": { "$value": "{color.neutral.500}", "$description": "文字·禁用" },
-      "inverse": { "$value": "{color.neutral.900}", "$description": "文字·反白" },
-      "link": { "$value": "{color.blue.300}", "$description": "文字·链接" }
+      "primary": {
+        "$value": "{color.neutral.0}",
+        "$description": "文字·主要"
+      },
+      "secondary": {
+        "$value": "{color.neutral.300}",
+        "$description": "文字·次要"
+      },
+      "tertiary": {
+        "$value": "#a3adbd",
+        "$description": "文字·辅助"
+      },
+      "disabled": {
+        "$value": "{color.neutral.500}",
+        "$description": "文字·禁用"
+      },
+      "inverse": {
+        "$value": "{color.neutral.900}",
+        "$description": "文字·反白"
+      },
+      "link": {
+        "$value": "{color.blue.300}",
+        "$description": "文字·链接"
+      }
     },
     "bg": {
-      "canvas": { "$value": "{color.neutral.900}", "$description": "背景·画布" },
-      "surface": { "$value": "{color.neutral.800}", "$description": "背景·卡片" },
-      "raised": { "$value": "{color.neutral.700}", "$description": "背景·浮层" },
-      "sunken": { "$value": "{color.neutral.900}", "$description": "背景·凹陷" },
-      "hover": { "$value": "{color.neutral.700}", "$description": "背景·悬停" },
-      "selected": { "$value": "{color.blue.900}", "$description": "背景·选中" },
-      "mask": { "$value": "rgba(0,0,0,.60)", "$description": "背景·遮罩" }
+      "canvas": {
+        "$value": "{color.neutral.900}",
+        "$description": "背景·画布"
+      },
+      "surface": {
+        "$value": "{color.neutral.800}",
+        "$description": "背景·卡片"
+      },
+      "raised": {
+        "$value": "{color.neutral.700}",
+        "$description": "背景·浮层"
+      },
+      "sunken": {
+        "$value": "{color.neutral.900}",
+        "$description": "背景·凹陷"
+      },
+      "hover": {
+        "$value": "{color.neutral.700}",
+        "$description": "背景·悬停"
+      },
+      "selected": {
+        "$value": "{color.blue.900}",
+        "$description": "背景·选中"
+      },
+      "mask": {
+        "$value": "rgba(0,0,0,.60)",
+        "$description": "背景·遮罩"
+      }
     },
     "border": {
-      "hairline": { "$value": "{color.neutral.700}", "$description": "边框·细线" },
-      "strong": { "$value": "{color.neutral.600}", "$description": "边框·加重" },
-      "focus": { "$value": "{color.blue.300}", "$description": "边框·焦点" },
-      "danger": { "$value": "{color.red.400}", "$description": "边框·危险" }
+      "hairline": {
+        "$value": "{color.neutral.700}",
+        "$description": "边框·细线"
+      },
+      "strong": {
+        "$value": "#919bac",
+        "$description": "边框·加重"
+      },
+      "focus": {
+        "$value": "{color.blue.300}",
+        "$description": "边框·焦点"
+      },
+      "danger": {
+        "$value": "{color.red.400}",
+        "$description": "边框·危险"
+      }
     },
     "brand": {
-      "bg": { "$value": "{color.blue.600}", "$description": "品牌·背景" },
-      "bg-hover": { "$value": "{color.blue.500}", "$description": "品牌·背景·悬停" },
-      "bg-soft": { "$value": "{color.blue.900}", "$description": "品牌·浅底" },
-      "text": { "$value": "{color.blue.300}", "$description": "品牌·文字" }
+      "bg": {
+        "$value": "{color.blue.600}",
+        "$description": "品牌·背景"
+      },
+      "bg-hover": {
+        "$value": "{color.blue.500}",
+        "$description": "品牌·背景·悬停"
+      },
+      "bg-soft": {
+        "$value": "{color.blue.900}",
+        "$description": "品牌·浅底"
+      },
+      "text": {
+        "$value": "{color.blue.300}",
+        "$description": "品牌·文字"
+      }
     },
     "danger": {
-      "bg": { "$value": "{color.red.600}", "$description": "危险·背景" },
-      "bg-soft": { "$value": "{color.red.900}", "$description": "危险·浅底" },
-      "text": { "$value": "{color.red.300}", "$description": "危险·文字" }
+      "bg": {
+        "$value": "{color.red.600}",
+        "$description": "危险·背景"
+      },
+      "bg-soft": {
+        "$value": "{color.red.900}",
+        "$description": "危险·浅底"
+      },
+      "text": {
+        "$value": "{color.red.300}",
+        "$description": "危险·文字"
+      }
     },
     "success": {
-      "bg": { "$value": "{color.green.600}", "$description": "通过·背景" },
-      "bg-soft": { "$value": "{color.green.900}", "$description": "通过·浅底" },
-      "text": { "$value": "{color.green.300}", "$description": "通过·文字" }
+      "bg": {
+        "$value": "{color.green.700}",
+        "$description": "通过·背景"
+      },
+      "bg-soft": {
+        "$value": "{color.green.900}",
+        "$description": "通过·浅底"
+      },
+      "text": {
+        "$value": "{color.green.300}",
+        "$description": "通过·文字"
+      }
     },
     "warning": {
-      "bg": { "$value": "{color.amber.600}", "$description": "提醒·背景" },
-      "bg-soft": { "$value": "{color.amber.900}", "$description": "提醒·浅底" },
-      "text": { "$value": "{color.amber.300}", "$description": "提醒·文字" }
+      "bg": {
+        "$value": "{color.amber.800}",
+        "$description": "提醒·背景"
+      },
+      "bg-soft": {
+        "$value": "{color.amber.900}",
+        "$description": "提醒·浅底"
+      },
+      "text": {
+        "$value": "{color.amber.300}",
+        "$description": "提醒·文字"
+      }
     }
   },
   "elevation": {
-    "raised": { "$value": "{shadow.2}", "$description": "投影·抬起" },
-    "overlay": { "$value": "{shadow.3}", "$description": "投影·浮层" },
-    "modal": { "$value": "{shadow.3}", "$description": "投影·弹窗" }
+    "raised": {
+      "$value": "{shadow.2}",
+      "$description": "投影·抬起"
+    },
+    "overlay": {
+      "$value": "{shadow.3}",
+      "$description": "投影·浮层"
+    },
+    "modal": {
+      "$value": "{shadow.3}",
+      "$description": "投影·弹窗"
+    }
   }
 }

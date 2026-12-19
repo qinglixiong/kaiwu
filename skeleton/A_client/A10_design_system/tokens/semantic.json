@@ -67,7 +67,7 @@
         "$description": "边框·细线"
       },
       "strong": {
-        "$value": "{color.neutral.300}",
+        "$value": "{color.neutral.500}",
         "$description": "边框·加重"
       },
       "focus": {
@@ -121,7 +121,7 @@
     },
     "success": {
       "bg": {
-        "$value": "{color.green.600}",
+        "$value": "{color.green.700}",
         "$description": "通过·背景"
       },
       "bg-soft": {
@@ -135,7 +135,7 @@
     },
     "warning": {
       "bg": {
-        "$value": "{color.amber.600}",
+        "$value": "{color.amber.800}",
         "$description": "提醒·背景"
       },
       "bg-soft": {
@@ -143,7 +143,7 @@
         "$description": "提醒·浅底"
       },
       "text": {
-        "$value": "{color.amber.700}",
+        "$value": "{color.amber.800}",
         "$description": "提醒·文字"
       }
     }

@@ -257,36 +257,36 @@
       "name": "--color-green-500",
       "tier": "primitive",
       "type": "color",
-      "description": "通过绿·500",
-      "value": "#2eea8c"
+      "description": "绿·500",
+      "value": "#259d61"
     },
     {
       "name": "--color-green-600",
       "tier": "primitive",
       "type": "color",
-      "description": "通过绿·600",
-      "value": "#17d375"
+      "description": "绿·600（主）",
+      "value": "#1d7c4d"
     },
     {
       "name": "--color-green-700",
       "tier": "primitive",
       "type": "color",
-      "description": "通过绿·700",
-      "value": "#19a961"
+      "description": "绿·700",
+      "value": "#196b42"
     },
     {
       "name": "--color-green-800",
       "tier": "primitive",
       "type": "color",
-      "description": "通过绿·800",
-      "value": "#1c7d4d"
+      "description": "绿·800",
+      "value": "#155b38"
     },
     {
       "name": "--color-green-900",
       "tier": "primitive",
       "type": "color",
-      "description": "通过绿·900",
-      "value": "#1b5538"
+      "description": "绿·900",
+      "value": "#114b2e"
     },
     {
       "name": "--color-amber-50",
@@ -881,7 +881,7 @@
       "tier": "semantic",
       "type": "color",
       "description": "边框·加重",
-      "value": "#b8c0cc"
+      "value": "#6c7789"
     },
     {
       "name": "--color-border-focus",
@@ -965,7 +965,7 @@
       "tier": "semantic",
       "type": "color",
       "description": "通过·背景",
-      "value": "#17d375"
+      "value": "#196b42"
     },
     {
       "name": "--color-success-bg-soft",
@@ -979,14 +979,14 @@
       "tier": "semantic",
       "type": "color",
       "description": "通过·文字",
-      "value": "#19a961"
+      "value": "#196b42"
     },
     {
       "name": "--color-warning-bg",
       "tier": "semantic",
       "type": "color",
       "description": "提醒·背景",
-      "value": "#d38e17"
+      "value": "#7d5a1c"
     },
     {
       "name": "--color-warning-bg-soft",
@@ -1000,7 +1000,7 @@
       "tier": "semantic",
       "type": "color",
       "description": "提醒·文字",
-      "value": "#a97419"
+      "value": "#7d5a1c"
     },
     {
       "name": "--space-inset-xs",
@@ -1304,7 +1304,7 @@
     {
       "name": "--color-text-tertiary",
       "tier": "semantic",
-      "value": "#919bac"
+      "value": "#a3adbd"
     },
     {
       "name": "--color-text-disabled",
@@ -1364,7 +1364,7 @@
     {
       "name": "--color-border-strong",
       "tier": "semantic",
-      "value": "#555e6d"
+      "value": "#919bac"
     },
     {
       "name": "--color-border-focus",
@@ -1414,12 +1414,12 @@
     {
       "name": "--color-success-bg",
       "tier": "semantic",
-      "value": "#17d375"
+      "value": "#196b42"
     },
     {
       "name": "--color-success-bg-soft",
       "tier": "semantic",
-      "value": "#1b5538"
+      "value": "#114b2e"
     },
     {
       "name": "--color-success-text",
@@ -1429,7 +1429,7 @@
     {
       "name": "--color-warning-bg",
       "tier": "semantic",
-      "value": "#d38e17"
+      "value": "#7d5a1c"
     },
     {
       "name": "--color-warning-bg-soft",

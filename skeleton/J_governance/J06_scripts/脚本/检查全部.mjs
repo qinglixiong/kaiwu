@@ -14,6 +14,7 @@ const steps = [
   ['依赖方向与内核纯性', ['J_governance/J03_rules/门禁/检查依赖方向.mjs']],
   ['文档链接与白名单', ['J_governance/J03_rules/门禁/检查文档.mjs']],
   ['设计系统层内结构', ['J_governance/J03_rules/门禁/检查设计系统.mjs', '--strict']],
+  ['对比度（WCAG AA）', ['J_governance/J06_scripts/脚本/检查对比度.mjs']],
 ];
 
 let failed = 0;

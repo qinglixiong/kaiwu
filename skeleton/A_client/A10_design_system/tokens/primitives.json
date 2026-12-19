@@ -157,24 +157,24 @@
         "$description": "通过绿·400"
       },
       "500": {
-        "$value": "#2eea8c",
-        "$description": "通过绿·500"
+        "$value": "#259d61",
+        "$description": "绿·500"
       },
       "600": {
-        "$value": "#17d375",
-        "$description": "通过绿·600"
+        "$value": "#1d7c4d",
+        "$description": "绿·600（主）"
       },
       "700": {
-        "$value": "#19a961",
-        "$description": "通过绿·700"
+        "$value": "#196b42",
+        "$description": "绿·700"
       },
       "800": {
-        "$value": "#1c7d4d",
-        "$description": "通过绿·800"
+        "$value": "#155b38",
+        "$description": "绿·800"
       },
       "900": {
-        "$value": "#1b5538",
-        "$description": "通过绿·900"
+        "$value": "#114b2e",
+        "$description": "绿·900"
       }
     },
     "amber": {

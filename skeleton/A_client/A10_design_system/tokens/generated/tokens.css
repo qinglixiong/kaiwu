@@ -37,11 +37,11 @@
     --color-green-200: #c6f6de;                 /* 通过绿·200 */
     --color-green-300: #9af4c7;                 /* 通过绿·300 */
     --color-green-400: #5ff1a8;                 /* 通过绿·400 */
-    --color-green-500: #2eea8c;                 /* 通过绿·500 */
-    --color-green-600: #17d375;                 /* 通过绿·600 */
-    --color-green-700: #19a961;                 /* 通过绿·700 */
-    --color-green-800: #1c7d4d;                 /* 通过绿·800 */
-    --color-green-900: #1b5538;                 /* 通过绿·900 */
+    --color-green-500: #259d61;                 /* 绿·500 */
+    --color-green-600: #1d7c4d;                 /* 绿·600（主） */
+    --color-green-700: #196b42;                 /* 绿·700 */
+    --color-green-800: #155b38;                 /* 绿·800 */
+    --color-green-900: #114b2e;                 /* 绿·900 */
     --color-amber-50: #faf8f5;                  /* 提醒黄·50 */
     --color-amber-100: #f8f2e7;                 /* 提醒黄·100 */
     --color-amber-200: #f6e4c6;                 /* 提醒黄·200 */
@@ -127,7 +127,7 @@
     --color-bg-mask: rgba(16,24,40,.45);                   /* 背景·遮罩 */
     --color-bg-disabled: var(--color-neutral-100);               /* 背景·禁用 */
     --color-border-hairline: var(--color-neutral-200);           /* 边框·细线 */
-    --color-border-strong: var(--color-neutral-300);             /* 边框·加重 */
+    --color-border-strong: var(--color-neutral-500);             /* 边框·加重 */
     --color-border-focus: var(--color-blue-500);              /* 边框·焦点 */
     --color-border-danger: var(--color-red-600);             /* 边框·危险 */
     --color-brand-bg: var(--color-blue-600);                  /* 品牌·背景 */
@@ -139,12 +139,12 @@
     --color-danger-bg: var(--color-red-600);                 /* 危险·背景 */
     --color-danger-bg-soft: var(--color-red-50);            /* 危险·浅底 */
     --color-danger-text: var(--color-red-600);               /* 危险·文字 */
-    --color-success-bg: var(--color-green-600);                /* 通过·背景 */
+    --color-success-bg: var(--color-green-700);                /* 通过·背景 */
     --color-success-bg-soft: var(--color-green-50);           /* 通过·浅底 */
     --color-success-text: var(--color-green-700);              /* 通过·文字 */
-    --color-warning-bg: var(--color-amber-600);                /* 提醒·背景 */
+    --color-warning-bg: var(--color-amber-800);                /* 提醒·背景 */
     --color-warning-bg-soft: var(--color-amber-50);           /* 提醒·浅底 */
-    --color-warning-text: var(--color-amber-700);              /* 提醒·文字 */
+    --color-warning-text: var(--color-amber-800);              /* 提醒·文字 */
     --space-inset-xs: var(--space-4);                  /* 内边距·超小 */
     --space-inset-sm: var(--space-8);                  /* 内边距·小 */
     --space-inset-md: var(--space-12);                  /* 内边距·中 */
@@ -191,7 +191,7 @@
   :where([data-theme="dark"]) {
     --color-text-primary: var(--color-neutral-0);
     --color-text-secondary: var(--color-neutral-300);
-    --color-text-tertiary: var(--color-neutral-400);
+    --color-text-tertiary: #a3adbd;
     --color-text-disabled: var(--color-neutral-500);
     --color-text-inverse: var(--color-neutral-900);
     --color-text-link: var(--color-blue-300);
@@ -203,7 +203,7 @@
     --color-bg-selected: var(--color-blue-900);
     --color-bg-mask: rgba(0,0,0,.60);
     --color-border-hairline: var(--color-neutral-700);
-    --color-border-strong: var(--color-neutral-600);
+    --color-border-strong: #919bac;
     --color-border-focus: var(--color-blue-300);
     --color-border-danger: var(--color-red-400);
     --color-brand-bg: var(--color-blue-600);
@@ -213,10 +213,10 @@
     --color-danger-bg: var(--color-red-600);
     --color-danger-bg-soft: var(--color-red-900);
     --color-danger-text: var(--color-red-300);
-    --color-success-bg: var(--color-green-600);
+    --color-success-bg: var(--color-green-700);
     --color-success-bg-soft: var(--color-green-900);
     --color-success-text: var(--color-green-300);
-    --color-warning-bg: var(--color-amber-600);
+    --color-warning-bg: var(--color-amber-800);
     --color-warning-bg-soft: var(--color-amber-900);
     --color-warning-text: var(--color-amber-300);
     --elevation-raised: var(--shadow-2);
