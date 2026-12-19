@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>A10 设计系统预览</title>
+<link rel="stylesheet" href="../skeleton/A_client/A10_design_system/tokens/generated/tokens.css">
+<link rel="stylesheet" href="../skeleton/A_client/A10_design_system/components/button/default/look.css">
+<link rel="stylesheet" href="../skeleton/A_client/A10_design_system/components/input/default/look.css">
+<link rel="stylesheet" href="../skeleton/A_client/A10_design_system/components/tag/default/look.css">
+<link rel="stylesheet" href="../skeleton/A_client/A10_design_system/components/table/default/look.css">
+<link rel="stylesheet" href="../skeleton/A_client/A10_design_system/components/dialog/default/look.css">
+<style>
+  body { margin: 0; padding: 32px; background: var(--color-bg-canvas); color: var(--color-text-primary); font: var(--text-body); }
+  .wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+  .card { background: var(--color-bg-surface); border: var(--border-hairline) solid var(--color-border-hairline); border-radius: var(--radius-surface); padding: var(--space-inset-lg); }
+  .card h2 { font: var(--text-heading); margin: 0 0 var(--space-stack-md); }
+  .card h3 { font: var(--text-title); margin: var(--space-stack-md) 0 var(--space-stack-sm); }
+  .row { display: flex; flex-wrap: wrap; gap: var(--space-inline-md); align-items: center; }
+  .ruler { display: flex; align-items: baseline; gap: var(--space-inline-sm); margin-bottom: var(--space-stack-sm); }
+  .ruler b { font: var(--text-caption); color: var(--color-text-tertiary); inline-size: 56px; }
+  .sw { display: flex; align-items: center; justify-content: center; inline-size: 96px; block-size: 40px; border-radius: var(--radius-control); font: var(--text-caption); }
+  .dark { background: var(--color-bg-canvas); color: var(--color-text-primary); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <section class="card">
+    <h2>字号 · 真实像素</h2>
+    <div class="ruler"><b>12 / 16</b><span style="font: var(--text-caption)">辅助文字 三级信息</span></div>
+    <div class="ruler"><b>14 / 22</b><span style="font: var(--text-body)">正文 14 像素，行高 22，界面里的默认字</span></div>
+    <div class="ruler"><b>14 / 22</b><span style="font: var(--text-body-strong)">正文加粗 用于重点与表头</span></div>
+    <div class="ruler"><b>16 / 24</b><span style="font: var(--text-title)">标题 16 像素</span></div>
+    <div class="ruler"><b>20 / 28</b><span style="font: var(--text-heading)">页面标题 20 像素</span></div>
+
+    <h3>按钮 · 三档</h3>
+    <div class="row">
+      <button class="button" data-size="sm" data-tone="brand">小 28</button>
+      <button class="button" data-tone="brand">中 32</button>
+      <button class="button" data-size="lg" data-tone="brand">大 40</button>
+    </div>
+
+    <h3>按钮 · 五种语义色</h3>
+    <div class="row">
+      <button class="button" data-tone="brand">主要</button>
+      <button class="button" data-tone="danger">危险</button>
+      <button class="button" data-tone="success">成功</button>
+      <button class="button" data-tone="warning">警告</button>
+      <button class="button" data-tone="info">提示</button>
+    </div>
+
+    <h3>按钮 · 状态（色块）</h3>
+    <div class="row">
+      <span class="sw" style="background: var(--color-brand-bg); color: var(--color-brand-text-on)">默认</span>
+      <span class="sw" style="background: var(--color-brand-bg-hover); color: var(--color-brand-text-on)">悬停</span>
+      <span class="sw" style="background: var(--color-brand-bg-active); color: var(--color-brand-text-on)">按下</span>
+      <span class="sw" style="background: var(--color-bg-disabled); color: var(--color-text-disabled)">禁用</span>
+    </div>
+
+    <h3>标签</h3>
+    <div class="row">
+      <span class="tag" data-tone="brand">品牌</span>
+      <span class="tag" data-tone="danger">错误</span>
+      <span class="tag" data-tone="success">已完成</span>
+      <span class="tag" data-tone="warning">待处理</span>
+      <span class="tag" data-tone="info">草稿</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>表单与表格</h2>
+
+    <div class="input">
+      <label class="input__label" style="font: var(--text-caption); color: var(--color-text-secondary)">项目名称</label>
+      <input class="input__field" placeholder="请输入项目名称">
+    </div>
+
+    <div class="input" style="margin-top: var(--space-stack-md)">
+      <input class="input__field" value="已经填好的内容">
+    </div>
+
+    <div class="input" data-invalid="true" style="margin-top: var(--space-stack-md)">
+      <input class="input__field" value="格式不正确">
+      <span class="input__error">这里必须填手机号</span>
+    </div>
+
+    <h3>表格 · 含选中行</h3>
+    <table class="table">
+      <thead><tr><th>名称</th><th>状态</th><th>更新时间</th></tr></thead>
+      <tbody>
+        <tr><td>客户台账</td><td>已同步</td><td>今天 09:12</td></tr>
+        <tr aria-selected="true"><td>报价单</td><td>待审核</td><td>昨天 18:40</td></tr>
+        <tr><td>材料清单</td><td>草稿</td><td>12-18</td></tr>
+      </tbody>
+    </table>
+
+    <h3>弹窗</h3>
+    <div class="dialog" data-size="sm">
+      <div class="dialog__surface">
+        <div class="dialog__title">删除这条记录？</div>
+        <p class="dialog__body">删除后不可恢复，历史由 Git 之外无备份。</p>
+        <div class="dialog__footer">
+          <button class="button" data-tone="info">取消</button>
+          <button class="button" data-tone="danger">删除</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card dark" data-theme="dark">
+    <h2>暗色（同一套令牌）</h2>
+    <div class="ruler"><b>14 / 22</b><span style="font: var(--text-body)">正文 14，暗色下文字自动转浅</span></div>
+    <div class="row" style="margin-top: var(--space-stack-md)">
+      <button class="button" data-tone="brand">主要</button>
+      <button class="button" data-tone="danger">危险</button>
+      <button class="button" data-tone="success">成功</button>
+      <button class="button" data-tone="warning">警告</button>
+    </div>
+    <div class="row" style="margin-top: var(--space-stack-md)">
+      <span class="tag" data-tone="brand">品牌</span>
+      <span class="tag" data-tone="success">已完成</span>
+    </div>
+    <div class="input" style="margin-top: var(--space-stack-md)">
+      <input class="input__field" placeholder="暗色输入框">
+    </div>
+  </section>
+
+</div>
+</body>
+</html>
