@@ -1,0 +1,857 @@
+{
+  "version": "1.0.0",
+  "layer": "A02",
+  "zh": "交互意图字典",
+  "principle": "交互层只把人的动作翻译成意图，不存状态、不写业务规则、不画界面。意图是 A02 对外的唯一出口，A04 用例层消费它。",
+  "naming": {
+    "pattern": "^[a-z][a-z0-9]*(\\.[a-z][a-z0-9]*)+$",
+    "grammar": "{对象}.{动词} 或 {对象}.{子对象}.{动词}",
+    "verbs": [
+      "activate",
+      "open",
+      "close",
+      "change",
+      "commit",
+      "clear",
+      "move",
+      "select",
+      "sort",
+      "submit",
+      "reset",
+      "remove",
+      "request",
+      "paste",
+      "focus",
+      "confirm",
+      "cancel"
+    ],
+    "forbidden": [
+      "on",
+      "handle",
+      "click",
+      "keydown",
+      "keyup",
+      "mousedown",
+      "touchstart",
+      "changeEvent"
+    ]
+  },
+  "feedbackModes": {
+    "immediate": "本地立刻回显，不等后端",
+    "pending": "进入等待态（按钮转圈/骨架/禁用），失败按 failure 处理",
+    "optimistic": "先当作成功展示，失败回滚"
+  },
+  "failurePolicies": {
+    "keep-open": "保留当前界面与输入，允许重试",
+    "keep-enabled": "控件恢复可点，错误提示由上层显示",
+    "rollback": "撤销乐观更新",
+    "close": "关闭当前界面"
+  },
+  "conditions": {
+    "focusNotInInput": "焦点不在可编辑控件内",
+    "shortcutPanelOpen": "快捷键面板已打开",
+    "valueNotEmpty": "输入框当前有内容",
+    "notComposing": "输入法组合输入已结束",
+    "dialogOpen": "对话框已打开",
+    "focusPrimary": "焦点在主操作按钮上",
+    "popupOpen": "下拉面板已展开",
+    "rowFocused": "表格行处于焦点",
+    "tagFocused": "标签处于焦点",
+    "focusInForm": "焦点在表单内"
+  },
+  "coverage": {
+    "button": [
+      "button.activate"
+    ],
+    "input": [
+      "input.change",
+      "input.commit",
+      "input.clear"
+    ],
+    "select": [
+      "select.open",
+      "select.close",
+      "select.move",
+      "select.change"
+    ],
+    "table": [
+      "table.row.focus",
+      "table.row.move",
+      "table.row.activate",
+      "table.sort"
+    ],
+    "dialog": [
+      "dialog.open",
+      "dialog.close",
+      "dialog.confirm",
+      "dialog.cancel"
+    ],
+    "tag": [
+      "tag.activate",
+      "tag.remove"
+    ],
+    "form": [
+      "form.submit"
+    ],
+    "navigation": [
+      "navigation.request"
+    ],
+    "global": [
+      "help.shortcuts.open",
+      "help.shortcuts.close"
+    ]
+  },
+  "intents": [
+    {
+      "id": "help.shortcuts.open",
+      "zh": "打开快捷键面板",
+      "owner": "global",
+      "stage": "P3",
+      "trigger": [
+        "keyboard"
+      ],
+      "payload": {},
+      "feedback": {
+        "mode": "immediate",
+        "failure": "keep-open"
+      },
+      "cancelable": true,
+      "consumer": "A04"
+    },
+    {
+      "id": "help.shortcuts.close",
+      "zh": "关闭快捷键面板",
+      "owner": "global",
+      "stage": "P3",
+      "trigger": [
+        "keyboard",
+        "pointer"
+      ],
+      "payload": {},
+      "feedback": {
+        "mode": "immediate",
+        "failure": "keep-open"
+      },
+      "cancelable": true,
+      "consumer": "A04"
+    },
+    {
+      "id": "button.activate",
+      "zh": "触发按钮",
+      "owner": "button",
+      "stage": "P0",
+      "trigger": [
+        "pointer",
+        "keyboard",
+        "assistive"
+      ],
+      "payload": {
+        "id": {
+          "type": "string",
+          "required": true,
+          "zh": "按钮标识"
+        },
+        "source": {
+          "type": "enum",
+          "values": [
+            "pointer",
+            "keyboard",
+            "assistive"
+          ],
+          "required": true,
+          "zh": "触发来源"
+        }
+      },
+      "feedback": {
+        "mode": "pending",
+        "failure": "keep-enabled"
+      },
+      "cancelable": false,
+      "consumer": "A04"
+    },
+    {
+      "id": "input.change",
+      "zh": "输入内容变化",
+      "owner": "input",
+      "stage": "P0",
+      "trigger": [
+        "pointer",
+        "keyboard",
+        "ime"
+      ],
+      "payload": {
+        "field": {
+          "type": "string",
+          "required": true,
+          "zh": "字段标识"
+        },
+        "value": {
+          "type": "string",
+          "required": true,
+          "zh": "当前内容"
+        },
+        "composing": {
+          "type": "boolean",
+          "required": true,
+          "zh": "是否处于输入法组合中"
+        }
+      },
+      "feedback": {
+        "mode": "immediate",
+        "failure": "keep-open"
+      },
+      "cancelable": true,
+      "consumer": "A04"
+    },
+    {
+      "id": "input.commit",
+      "zh": "确认输入",
+      "owner": "input",
+      "stage": "P0",
+      "trigger": [
+        "keyboard",
+        "pointer"
+      ],
+      "payload": {
+        "field": {
+          "type": "string",
+          "required": true,
+          "zh": "字段标识"
+        },
+        "value": {
+          "type": "string",
+          "required": true,
+          "zh": "提交内容"
+        },
+        "source": {
+          "type": "enum",
+          "values": [
+            "enter",
+            "blur",
+            "picker"
+          ],
+          "required": true,
+          "zh": "确认方式"
+        }
+      },
+      "feedback": {
+        "mode": "pending",
+        "failure": "keep-open"
+      },
+      "cancelable": false,
+      "consumer": "A04"
+    },
+    {
+      "id": "input.clear",
+      "zh": "清空输入",
+      "owner": "input",
+      "stage": "P0",
+      "trigger": [
+        "keyboard",
+        "pointer"
+      ],
+      "payload": {
+        "field": {
+          "type": "string",
+          "required": true,
+          "zh": "字段标识"
+        }
+      },
+      "feedback": {
+        "mode": "immediate",
+        "failure": "keep-open"
+      },
+      "cancelable": true,
+      "consumer": "A04"
+    },
+    {
+      "id": "input.paste",
+      "zh": "粘贴内容",
+      "owner": "input",
+      "stage": "P2",
+      "trigger": [
+        "keyboard",
+        "pointer"
+      ],
+      "payload": {
+        "field": {
+          "type": "string",
+          "required": true,
+          "zh": "字段标识"
+        },
+        "text": {
+          "type": "string",
+          "required": true,
+          "zh": "清洗后的文本"
+        },
+        "truncated": {
+          "type": "boolean",
+          "required": true,
+          "zh": "是否被截断"
+        }
+      },
+      "feedback": {
+        "mode": "immediate",
+        "failure": "keep-open"
+      },
+      "cancelable": true,
+      "consumer": "A04"
+    },
+    {
+      "id": "select.open",
+      "zh": "展开下拉",
+      "owner": "select",
+      "stage": "P0",
+      "trigger": [
+        "pointer",
+        "keyboard"
+      ],
+      "payload": {
+        "field": {
+          "type": "string",
+          "required": true,
+          "zh": "字段标识"
+        }
+      },
+      "feedback": {
+        "mode": "immediate",
+        "failure": "keep-open"
+      },
+      "cancelable": true,
+      "consumer": "A04"
+    },
+    {
+      "id": "select.close",
+      "zh": "收起下拉",
+      "owner": "select",
+      "stage": "P0",
+      "trigger": [
+        "pointer",
+        "keyboard"
+      ],
+      "payload": {
+        "field": {
+          "type": "string",
+          "required": true,
+          "zh": "字段标识"
+        },
+        "reason": {
+          "type": "enum",
+          "values": [
+            "escape",
+            "choose",
+            "blur"
+          ],
+          "required": true,
+          "zh": "收起原因"
+        }
+      },
+      "feedback": {
+        "mode": "immediate",
+        "failure": "keep-open"
+      },
+      "cancelable": true,
+      "consumer": "A04"
+    },
+    {
+      "id": "select.move",
+      "zh": "移动下拉高亮",
+      "owner": "select",
+      "stage": "P0",
+      "trigger": [
+        "keyboard"
+      ],
+      "payload": {
+        "field": {
+          "type": "string",
+          "required": true,
+          "zh": "字段标识"
+        },
+        "direction": {
+          "type": "enum",
+          "values": [
+            "next",
+            "prev",
+            "first",
+            "last"
+          ],
+          "required": true,
+          "zh": "移动方向"
+        }
+      },
+      "feedback": {
+        "mode": "immediate",
+        "failure": "keep-open"
+      },
+      "cancelable": true,
+      "consumer": "A04"
+    },
+    {
+      "id": "select.change",
+      "zh": "选择选项",
+      "owner": "select",
+      "stage": "P0",
+      "trigger": [
+        "pointer",
+        "keyboard"
+      ],
+      "payload": {
+        "field": {
+          "type": "string",
+          "required": true,
+          "zh": "字段标识"
+        },
+        "value": {
+          "type": "string",
+          "required": true,
+          "zh": "选中值，键盘确认时取当前高亮"
+        }
+      },
+      "feedback": {
+        "mode": "pending",
+        "failure": "keep-open"
+      },
+      "cancelable": false,
+      "consumer": "A04"
+    },
+    {
+      "id": "table.row.focus",
+      "zh": "聚焦表格行",
+      "owner": "table",
+      "stage": "P0",
+      "trigger": [
+        "pointer",
+        "keyboard"
+      ],
+      "payload": {
+        "rowId": {
+          "type": "string",
+          "required": true,
+          "zh": "行标识"
+        }
+      },
+      "feedback": {
+        "mode": "immediate",
+        "failure": "keep-open"
+      },
+      "cancelable": true,
+      "consumer": "A04"
+    },
+    {
+      "id": "table.row.move",
+      "zh": "上下移动行焦点",
+      "owner": "table",
+      "stage": "P0",
+      "trigger": [
+        "keyboard"
+      ],
+      "payload": {
+        "direction": {
+          "type": "enum",
+          "values": [
+            "next",
+            "prev",
+            "first",
+            "last"
+          ],
+          "required": true,
+          "zh": "移动方向"
+        }
+      },
+      "feedback": {
+        "mode": "immediate",
+        "failure": "keep-open"
+      },
+      "cancelable": true,
+      "consumer": "A04"
+    },
+    {
+      "id": "table.row.activate",
+      "zh": "打开表格行",
+      "owner": "table",
+      "stage": "P0",
+      "trigger": [
+        "pointer",
+        "keyboard"
+      ],
+      "payload": {
+        "rowId": {
+          "type": "string",
+          "required": true,
+          "zh": "行标识"
+        },
+        "source": {
+          "type": "enum",
+          "values": [
+            "pointer",
+            "keyboard"
+          ],
+          "required": true,
+          "zh": "触发来源"
+        }
+      },
+      "feedback": {
+        "mode": "pending",
+        "failure": "keep-open"
+      },
+      "cancelable": false,
+      "consumer": "A04"
+    },
+    {
+      "id": "table.row.select",
+      "zh": "勾选表格行",
+      "owner": "table",
+      "stage": "P0",
+      "trigger": [
+        "pointer",
+        "keyboard"
+      ],
+      "payload": {
+        "rowId": {
+          "type": "string",
+          "required": true,
+          "zh": "行标识"
+        },
+        "additive": {
+          "type": "boolean",
+          "required": true,
+          "zh": "是否增量选择"
+        }
+      },
+      "feedback": {
+        "mode": "immediate",
+        "failure": "keep-open"
+      },
+      "cancelable": true,
+      "consumer": "A04"
+    },
+    {
+      "id": "table.sort",
+      "zh": "表格排序",
+      "owner": "table",
+      "stage": "P0",
+      "trigger": [
+        "pointer",
+        "keyboard"
+      ],
+      "payload": {
+        "column": {
+          "type": "string",
+          "required": true,
+          "zh": "列标识"
+        },
+        "direction": {
+          "type": "enum",
+          "values": [
+            "asc",
+            "desc",
+            "none"
+          ],
+          "required": true,
+          "zh": "排序方向"
+        }
+      },
+      "feedback": {
+        "mode": "pending",
+        "failure": "rollback"
+      },
+      "cancelable": false,
+      "consumer": "A04"
+    },
+    {
+      "id": "table.page.change",
+      "zh": "翻页",
+      "owner": "table",
+      "stage": "P1",
+      "trigger": [
+        "pointer",
+        "keyboard"
+      ],
+      "payload": {
+        "page": {
+          "type": "number",
+          "required": true,
+          "zh": "目标页"
+        }
+      },
+      "feedback": {
+        "mode": "pending",
+        "failure": "rollback"
+      },
+      "cancelable": false,
+      "consumer": "A04"
+    },
+    {
+      "id": "dialog.open",
+      "zh": "打开对话框",
+      "owner": "dialog",
+      "stage": "P0",
+      "trigger": [
+        "pointer",
+        "keyboard",
+        "program"
+      ],
+      "payload": {
+        "dialogId": {
+          "type": "string",
+          "required": true,
+          "zh": "对话框标识"
+        },
+        "trigger": {
+          "type": "enum",
+          "values": [
+            "pointer",
+            "keyboard",
+            "program"
+          ],
+          "required": true,
+          "zh": "打开来源"
+        }
+      },
+      "feedback": {
+        "mode": "immediate",
+        "failure": "keep-open"
+      },
+      "cancelable": true,
+      "consumer": "A04"
+    },
+    {
+      "id": "dialog.close",
+      "zh": "关闭对话框",
+      "owner": "dialog",
+      "stage": "P0",
+      "trigger": [
+        "pointer",
+        "keyboard",
+        "gesture"
+      ],
+      "payload": {
+        "dialogId": {
+          "type": "string",
+          "required": true,
+          "zh": "对话框标识"
+        },
+        "reason": {
+          "type": "enum",
+          "values": [
+            "escape",
+            "backdrop",
+            "button",
+            "route"
+          ],
+          "required": true,
+          "zh": "关闭来源"
+        }
+      },
+      "feedback": {
+        "mode": "immediate",
+        "failure": "keep-open"
+      },
+      "cancelable": true,
+      "consumer": "A04"
+    },
+    {
+      "id": "dialog.confirm",
+      "zh": "确认对话框",
+      "owner": "dialog",
+      "stage": "P0",
+      "trigger": [
+        "pointer",
+        "keyboard"
+      ],
+      "payload": {
+        "dialogId": {
+          "type": "string",
+          "required": true,
+          "zh": "对话框标识"
+        }
+      },
+      "feedback": {
+        "mode": "pending",
+        "failure": "keep-open"
+      },
+      "cancelable": false,
+      "consumer": "A04"
+    },
+    {
+      "id": "dialog.cancel",
+      "zh": "取消对话框",
+      "owner": "dialog",
+      "stage": "P0",
+      "trigger": [
+        "pointer",
+        "keyboard"
+      ],
+      "payload": {
+        "dialogId": {
+          "type": "string",
+          "required": true,
+          "zh": "对话框标识"
+        },
+        "reason": {
+          "type": "enum",
+          "values": [
+            "button",
+            "escape"
+          ],
+          "required": true,
+          "zh": "取消来源"
+        }
+      },
+      "feedback": {
+        "mode": "immediate",
+        "failure": "keep-open"
+      },
+      "cancelable": true,
+      "consumer": "A04"
+    },
+    {
+      "id": "tag.activate",
+      "zh": "点击标签",
+      "owner": "tag",
+      "stage": "P0",
+      "trigger": [
+        "pointer",
+        "keyboard"
+      ],
+      "payload": {
+        "tagId": {
+          "type": "string",
+          "required": true,
+          "zh": "标签标识"
+        }
+      },
+      "feedback": {
+        "mode": "immediate",
+        "failure": "keep-open"
+      },
+      "cancelable": true,
+      "consumer": "A04"
+    },
+    {
+      "id": "tag.remove",
+      "zh": "移除标签",
+      "owner": "tag",
+      "stage": "P0",
+      "trigger": [
+        "pointer",
+        "keyboard"
+      ],
+      "payload": {
+        "tagId": {
+          "type": "string",
+          "required": true,
+          "zh": "标签标识"
+        },
+        "source": {
+          "type": "enum",
+          "values": [
+            "pointer",
+            "keyboard"
+          ],
+          "required": true,
+          "zh": "触发来源"
+        }
+      },
+      "feedback": {
+        "mode": "immediate",
+        "failure": "keep-open"
+      },
+      "cancelable": true,
+      "consumer": "A04"
+    },
+    {
+      "id": "form.submit",
+      "zh": "提交表单",
+      "owner": "form",
+      "stage": "P1",
+      "trigger": [
+        "pointer",
+        "keyboard"
+      ],
+      "payload": {
+        "formId": {
+          "type": "string",
+          "required": true,
+          "zh": "表单标识"
+        },
+        "source": {
+          "type": "enum",
+          "values": [
+            "pointer",
+            "keyboard"
+          ],
+          "required": true,
+          "zh": "触发来源"
+        }
+      },
+      "feedback": {
+        "mode": "pending",
+        "failure": "keep-open"
+      },
+      "cancelable": false,
+      "consumer": "A04"
+    },
+    {
+      "id": "form.reset",
+      "zh": "重置表单",
+      "owner": "form",
+      "stage": "P1",
+      "trigger": [
+        "pointer"
+      ],
+      "payload": {
+        "formId": {
+          "type": "string",
+          "required": true,
+          "zh": "表单标识"
+        }
+      },
+      "feedback": {
+        "mode": "immediate",
+        "failure": "keep-open"
+      },
+      "cancelable": true,
+      "consumer": "A04"
+    },
+    {
+      "id": "navigation.request",
+      "zh": "请求导航",
+      "owner": "navigation",
+      "stage": "P0",
+      "trigger": [
+        "pointer",
+        "keyboard",
+        "gesture"
+      ],
+      "payload": {
+        "to": {
+          "type": "string",
+          "required": true,
+          "zh": "目标地址或路由名"
+        },
+        "replace": {
+          "type": "boolean",
+          "required": true,
+          "zh": "是否替换当前历史"
+        },
+        "reason": {
+          "type": "enum",
+          "values": [
+            "link",
+            "program",
+            "history"
+          ],
+          "required": true,
+          "zh": "导航来源"
+        }
+      },
+      "feedback": {
+        "mode": "pending",
+        "failure": "keep-open"
+      },
+      "cancelable": false,
+      "consumer": "A04"
+    }
+  ]
+}

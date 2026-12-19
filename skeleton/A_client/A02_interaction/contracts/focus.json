@@ -1,0 +1,81 @@
+{
+  "version": "1.0.0",
+  "layer": "A02",
+  "zh": "焦点策略",
+  "principle": "焦点是键盘与读屏用户的地面。每个承载交互的表面必须声明：顺序从哪来、进场落在哪、出不出去、出去后回哪、看得见吗。",
+  "rules": [
+    "覆盖层（对话框、抽屉）必须锁焦点并让背景 inert，关闭后焦点归还触发元素",
+    "焦点可见性：键盘操作时必须可见，指针操作时可隐藏；不得全局 outline: none",
+    "破坏性操作默认焦点不落在破坏性按钮上",
+    "焦点移动不得跳过语义分组标题",
+    "被移除的元素若持有焦点，焦点交给相邻元素，不能丢到 body"
+  ],
+  "surfaces": [
+    {
+      "id": "page",
+      "zh": "页面",
+      "order": "dom",
+      "initial": "skip-link",
+      "trap": "none",
+      "restore": "none",
+      "visible": "keyboard-only",
+      "skipLinks": [
+        { "to": "main", "zh": "跳到主内容" },
+        { "to": "nav", "zh": "跳到导航" }
+      ]
+    },
+    {
+      "id": "dialog",
+      "zh": "对话框",
+      "order": "managed",
+      "initial": "first-focusable-unless-destructive",
+      "trap": "cycle",
+      "restore": "trigger",
+      "visible": "always",
+      "inertBackground": true,
+      "closeKeys": ["escape"]
+    },
+    {
+      "id": "select.popup",
+      "zh": "下拉面板",
+      "order": "roving",
+      "initial": "selected-or-first",
+      "trap": "soft",
+      "restore": "trigger",
+      "visible": "always",
+      "roving": {
+        "container": "listbox",
+        "item": "option",
+        "keys": ["arrowdown", "arrowup", "home", "end"]
+      }
+    },
+    {
+      "id": "table",
+      "zh": "表格",
+      "order": "roving",
+      "initial": "first-row",
+      "trap": "none",
+      "restore": "last-focused-row",
+      "visible": "always",
+      "roving": {
+        "container": "rows",
+        "item": "row",
+        "keys": ["arrowdown", "arrowup", "home", "end"]
+      }
+    },
+    {
+      "id": "tag.list",
+      "zh": "标签组",
+      "order": "roving",
+      "initial": "first-tag",
+      "trap": "none",
+      "restore": "neighbor",
+      "visible": "always",
+      "roving": {
+        "container": "tag-list",
+        "item": "tag",
+        "keys": ["arrowright", "arrowleft"]
+      }
+    }
+  ]
+}

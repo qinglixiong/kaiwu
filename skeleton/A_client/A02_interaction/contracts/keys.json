@@ -1,0 +1,365 @@
+{
+  "version": "1.0.0",
+  "layer": "A02",
+  "zh": "键盘映射表",
+  "principle": "键位只指向意图，不指向函数；同一物理键在不同作用域可以不同含义，靠作用域优先级裁决。",
+  "keyGrammar": "组合键用 + 连接，修饰键固定顺序 mod+alt+shift+键；mod 在 macOS 为 Command、其他平台为 Ctrl；键名取 W3C UI Events KeyboardEvent.key 的小写形式。",
+  "precedence": "内层优先：作用域 priority 数值大者先接收；相同 priority 视为同级，必须靠 when 条件互斥，否则判冲突。",
+  "reserved": [
+    {
+      "key": "mod+w",
+      "zh": "关闭窗口/标签",
+      "why": "浏览器保留"
+    },
+    {
+      "key": "mod+t",
+      "zh": "新建标签",
+      "why": "浏览器保留"
+    },
+    {
+      "key": "mod+n",
+      "zh": "新建窗口",
+      "why": "浏览器保留"
+    },
+    {
+      "key": "mod+r",
+      "zh": "刷新",
+      "why": "浏览器保留"
+    },
+    {
+      "key": "mod+l",
+      "zh": "聚焦地址栏",
+      "why": "浏览器保留"
+    },
+    {
+      "key": "mod+q",
+      "zh": "退出",
+      "why": "系统保留"
+    },
+    {
+      "key": "f5",
+      "zh": "刷新",
+      "why": "浏览器保留"
+    },
+    {
+      "key": "f11",
+      "zh": "全屏",
+      "why": "浏览器保留"
+    },
+    {
+      "key": "f12",
+      "zh": "开发者工具",
+      "why": "浏览器保留"
+    }
+  ],
+  "scopes": [
+    {
+      "id": "global",
+      "zh": "全局",
+      "priority": 10,
+      "bindings": [
+        {
+          "key": "?",
+          "intent": "help.shortcuts.open",
+          "when": [
+            "focusNotInInput"
+          ],
+          "stage": "P3",
+          "preventDefault": false,
+          "zh": "问号打开快捷键面板"
+        },
+        {
+          "key": "escape",
+          "intent": "help.shortcuts.close",
+          "when": [
+            "shortcutPanelOpen"
+          ],
+          "stage": "P3",
+          "preventDefault": false,
+          "zh": "Esc 关闭快捷键面板"
+        }
+      ]
+    },
+    {
+      "id": "form",
+      "zh": "表单",
+      "priority": 20,
+      "bindings": [
+        {
+          "key": "enter",
+          "intent": "form.submit",
+          "when": [
+            "focusInForm",
+            "notComposing"
+          ],
+          "stage": "P1",
+          "preventDefault": true,
+          "zh": "回车提交表单"
+        }
+      ]
+    },
+    {
+      "id": "input",
+      "zh": "输入框",
+      "priority": 30,
+      "bindings": [
+        {
+          "key": "escape",
+          "intent": "input.clear",
+          "when": [
+            "valueNotEmpty"
+          ],
+          "stage": "P0",
+          "preventDefault": false,
+          "zh": "Esc 清空输入"
+        },
+        {
+          "key": "enter",
+          "intent": "input.commit",
+          "when": [
+            "notComposing"
+          ],
+          "stage": "P0",
+          "preventDefault": true,
+          "zh": "回车确认输入（输入法组合中不触发）"
+        }
+      ]
+    },
+    {
+      "id": "table",
+      "zh": "表格",
+      "priority": 25,
+      "bindings": [
+        {
+          "key": "arrowdown",
+          "intent": "table.row.move",
+          "when": [
+            "rowFocused"
+          ],
+          "payload": {
+            "direction": "next"
+          },
+          "stage": "P0",
+          "preventDefault": true,
+          "zh": "下移一行"
+        },
+        {
+          "key": "arrowup",
+          "intent": "table.row.move",
+          "when": [
+            "rowFocused"
+          ],
+          "payload": {
+            "direction": "prev"
+          },
+          "stage": "P0",
+          "preventDefault": true,
+          "zh": "上移一行"
+        },
+        {
+          "key": "home",
+          "intent": "table.row.move",
+          "when": [
+            "rowFocused"
+          ],
+          "payload": {
+            "direction": "first"
+          },
+          "stage": "P1",
+          "preventDefault": true,
+          "zh": "跳到首行"
+        },
+        {
+          "key": "end",
+          "intent": "table.row.move",
+          "when": [
+            "rowFocused"
+          ],
+          "payload": {
+            "direction": "last"
+          },
+          "stage": "P1",
+          "preventDefault": true,
+          "zh": "跳到末行"
+        },
+        {
+          "key": "enter",
+          "intent": "table.row.activate",
+          "when": [
+            "rowFocused"
+          ],
+          "stage": "P0",
+          "preventDefault": true,
+          "zh": "打开当前行"
+        },
+        {
+          "key": "space",
+          "intent": "table.row.select",
+          "when": [
+            "rowFocused"
+          ],
+          "payload": {
+            "additive": true
+          },
+          "stage": "P0",
+          "preventDefault": true,
+          "zh": "勾选当前行（增量）"
+        }
+      ]
+    },
+    {
+      "id": "tag",
+      "zh": "标签",
+      "priority": 30,
+      "bindings": [
+        {
+          "key": "delete",
+          "intent": "tag.remove",
+          "when": [
+            "tagFocused"
+          ],
+          "stage": "P0",
+          "preventDefault": true,
+          "zh": "Delete 移除标签"
+        },
+        {
+          "key": "backspace",
+          "intent": "tag.remove",
+          "when": [
+            "tagFocused"
+          ],
+          "stage": "P0",
+          "preventDefault": true,
+          "zh": "退格移除标签"
+        }
+      ]
+    },
+    {
+      "id": "select",
+      "zh": "下拉选择",
+      "priority": 40,
+      "bindings": [
+        {
+          "key": "arrowdown",
+          "intent": "select.move",
+          "when": [
+            "popupOpen"
+          ],
+          "payload": {
+            "direction": "next"
+          },
+          "stage": "P0",
+          "preventDefault": true,
+          "zh": "下移高亮"
+        },
+        {
+          "key": "arrowup",
+          "intent": "select.move",
+          "when": [
+            "popupOpen"
+          ],
+          "payload": {
+            "direction": "prev"
+          },
+          "stage": "P0",
+          "preventDefault": true,
+          "zh": "上移高亮"
+        },
+        {
+          "key": "home",
+          "intent": "select.move",
+          "when": [
+            "popupOpen"
+          ],
+          "payload": {
+            "direction": "first"
+          },
+          "stage": "P1",
+          "preventDefault": true,
+          "zh": "跳到首项"
+        },
+        {
+          "key": "end",
+          "intent": "select.move",
+          "when": [
+            "popupOpen"
+          ],
+          "payload": {
+            "direction": "last"
+          },
+          "stage": "P1",
+          "preventDefault": true,
+          "zh": "跳到末项"
+        },
+        {
+          "key": "enter",
+          "intent": "select.change",
+          "when": [
+            "popupOpen",
+            "notComposing"
+          ],
+          "stage": "P0",
+          "preventDefault": true,
+          "zh": "确认当前高亮项"
+        },
+        {
+          "key": "escape",
+          "intent": "select.close",
+          "when": [
+            "popupOpen"
+          ],
+          "payload": {
+            "reason": "escape"
+          },
+          "stage": "P0",
+          "preventDefault": true,
+          "zh": "Esc 收起下拉"
+        },
+        {
+          "key": "tab",
+          "intent": "select.close",
+          "when": [
+            "popupOpen"
+          ],
+          "payload": {
+            "reason": "blur"
+          },
+          "stage": "P0",
+          "preventDefault": false,
+          "zh": "Tab 离开时收起"
+        }
+      ]
+    },
+    {
+      "id": "dialog",
+      "zh": "对话框",
+      "priority": 50,
+      "bindings": [
+        {
+          "key": "escape",
+          "intent": "dialog.close",
+          "when": [
+            "dialogOpen"
+          ],
+          "payload": {
+            "reason": "escape"
+          },
+          "stage": "P0",
+          "preventDefault": true,
+          "zh": "Esc 关闭对话框"
+        },
+        {
+          "key": "enter",
+          "intent": "dialog.confirm",
+          "when": [
+            "dialogOpen",
+            "focusPrimary"
+          ],
+          "stage": "P0",
+          "preventDefault": true,
+          "zh": "主操作按钮上回车确认"
+        }
+      ]
+    }
+  ]
+}
