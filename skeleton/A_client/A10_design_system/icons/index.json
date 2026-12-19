@@ -1,4 +1,11 @@
 {
+  "$description": "自动生成：node I_delivery/I01_build/build-icon-set.mjs（真源是 source.json + vendor）",
+  "source": {
+    "set": "lucide-static",
+    "version": "1.94.0",
+    "license": "ISC",
+    "url": "https://lucide.dev"
+  },
   "grid": 24,
   "stroke": 2,
   "fill": "none",
@@ -7,296 +14,977 @@
     "var(--size-icon-sm)",
     "var(--size-icon-md)"
   ],
-  "naming": "语义命名，不按外形；新增须先查本表是否已有同义",
-  "icons": [
-    {
-      "name": "search",
-      "file": "svg/search.svg",
-      "usage": "搜索",
-      "keywords": [
-        "查找",
-        "放大镜",
-        "检索"
-      ],
-      "category": "action"
-    },
-    {
-      "name": "plus",
-      "file": "svg/plus.svg",
-      "usage": "新建、添加",
-      "keywords": [
-        "新增",
-        "添加",
-        "创建"
-      ],
-      "category": "action"
-    },
-    {
-      "name": "close",
-      "file": "svg/close.svg",
-      "usage": "关闭",
-      "keywords": [
-        "关闭",
-        "取消",
-        "叉"
-      ],
-      "category": "action"
-    },
-    {
-      "name": "check",
-      "file": "svg/check.svg",
-      "usage": "完成、勾选",
-      "keywords": [
-        "完成",
-        "勾选",
-        "成功"
-      ],
-      "category": "status"
-    },
-    {
-      "name": "chevron-down",
-      "file": "svg/chevron-down.svg",
-      "usage": "展开",
-      "keywords": [
-        "展开",
-        "下拉",
-        "向下"
-      ],
-      "category": "nav"
-    },
-    {
-      "name": "chevron-right",
-      "file": "svg/chevron-right.svg",
-      "usage": "进入下一级",
-      "keywords": [
-        "展开",
-        "下一级",
-        "向右"
-      ],
-      "category": "nav"
-    },
-    {
-      "name": "arrow-left",
-      "file": "svg/arrow-left.svg",
-      "usage": "返回",
-      "keywords": [
-        "返回",
-        "左"
-      ],
-      "category": "nav"
-    },
-    {
-      "name": "arrow-right",
-      "file": "svg/arrow-right.svg",
-      "usage": "继续、前往",
-      "keywords": [
-        "前进",
-        "右",
-        "进入"
-      ],
-      "category": "nav"
-    },
-    {
-      "name": "more-horizontal",
-      "file": "svg/more-horizontal.svg",
-      "usage": "更多操作",
-      "keywords": [
-        "更多",
-        "菜单",
-        "省略"
-      ],
-      "category": "action"
-    },
-    {
-      "name": "edit",
-      "file": "svg/edit.svg",
-      "usage": "编辑",
-      "keywords": [
-        "编辑",
-        "修改",
-        "铅笔"
-      ],
-      "category": "action"
-    },
-    {
-      "name": "trash",
-      "file": "svg/trash.svg",
-      "usage": "删除",
-      "keywords": [
-        "删除",
-        "垃圾桶",
-        "移除"
-      ],
-      "category": "action"
-    },
-    {
-      "name": "download",
-      "file": "svg/download.svg",
-      "usage": "下载、导出",
-      "keywords": [
-        "下载",
-        "保存到本地"
-      ],
-      "category": "action"
-    },
-    {
-      "name": "upload",
-      "file": "svg/upload.svg",
-      "usage": "上传、导入",
-      "keywords": [
-        "上传",
-        "导入"
-      ],
-      "category": "action"
-    },
-    {
-      "name": "info",
-      "file": "svg/info.svg",
-      "usage": "说明",
-      "keywords": [
-        "信息",
-        "提示",
-        "说明"
-      ],
-      "category": "status"
-    },
-    {
-      "name": "warning",
-      "file": "svg/warning.svg",
-      "usage": "警告",
-      "keywords": [
-        "警告",
-        "注意",
-        "风险"
-      ],
-      "category": "status"
-    },
-    {
-      "name": "error",
-      "file": "svg/error.svg",
-      "usage": "错误",
-      "keywords": [
-        "错误",
-        "失败",
-        "异常"
-      ],
-      "category": "status"
-    },
-    {
-      "name": "user",
-      "file": "svg/user.svg",
-      "usage": "用户",
-      "keywords": [
-        "用户",
-        "头像",
-        "人"
-      ],
-      "category": "object"
-    },
-    {
-      "name": "settings",
-      "file": "svg/settings.svg",
-      "usage": "设置",
-      "keywords": [
-        "设置",
-        "齿轮",
-        "配置"
-      ],
-      "category": "action"
-    },
-    {
-      "name": "filter",
-      "file": "svg/filter.svg",
-      "usage": "筛选",
-      "keywords": [
-        "筛选",
-        "过滤"
-      ],
-      "category": "action"
-    },
-    {
-      "name": "calendar",
-      "file": "svg/calendar.svg",
-      "usage": "日期",
-      "keywords": [
-        "日历",
-        "日期",
-        "时间"
-      ],
-      "category": "object"
-    },
-    {
-      "name": "clock",
-      "file": "svg/clock.svg",
-      "usage": "时间、耗时",
-      "keywords": [
-        "时间",
-        "时钟",
-        "历史",
-        "最近"
-      ],
-      "category": "object"
-    },
-    {
-      "name": "eye",
-      "file": "svg/eye.svg",
-      "usage": "查看、密码可见",
-      "keywords": [
-        "查看",
-        "可见",
-        "预览"
-      ],
-      "category": "action"
-    },
-    {
-      "name": "lock",
-      "file": "svg/lock.svg",
-      "usage": "权限、锁定",
-      "keywords": [
-        "锁",
-        "安全",
-        "权限",
-        "私有"
-      ],
-      "category": "object"
-    },
-    {
-      "name": "copy",
-      "file": "svg/copy.svg",
-      "usage": "复制",
-      "keywords": [
-        "复制",
-        "拷贝"
-      ],
-      "category": "action"
-    },
-    {
-      "name": "external-link",
-      "file": "svg/external-link.svg",
-      "usage": "跳转外链",
-      "keywords": [
-        "外链",
-        "新窗口",
-        "跳转"
-      ],
-      "category": "nav"
-    },
-    {
-      "name": "refresh",
-      "file": "svg/refresh.svg",
-      "usage": "刷新、重试",
-      "keywords": [
-        "刷新",
-        "重试",
-        "同步"
-      ],
-      "category": "action"
-    }
-  ],
+  "naming": "语义命名，不按外形；新增先查本表是否已有同义",
   "categories": {
     "nav": "导航（去往某处/层级移动）",
     "action": "操作（对当前对象做事）",
     "status": "状态（告诉用户结果）",
     "object": "对象（一类东西的代表）"
-  }
+  },
+  "icons": [
+    {
+      "name": "chevron-down",
+      "file": "svg/chevron-down.svg",
+      "category": "nav",
+      "usage": "展开、收起",
+      "keywords": [
+        "展开",
+        "下拉",
+        "更多"
+      ]
+    },
+    {
+      "name": "chevron-up",
+      "file": "svg/chevron-up.svg",
+      "category": "nav",
+      "usage": "收起、向上",
+      "keywords": [
+        "收起",
+        "向上",
+        "折叠"
+      ]
+    },
+    {
+      "name": "chevron-left",
+      "file": "svg/chevron-left.svg",
+      "category": "nav",
+      "usage": "上一级、向左",
+      "keywords": [
+        "上一级",
+        "向左",
+        "后退"
+      ]
+    },
+    {
+      "name": "chevron-right",
+      "file": "svg/chevron-right.svg",
+      "category": "nav",
+      "usage": "下一级、向右",
+      "keywords": [
+        "下一级",
+        "向右",
+        "进入"
+      ]
+    },
+    {
+      "name": "arrow-left",
+      "file": "svg/arrow-left.svg",
+      "category": "nav",
+      "usage": "返回",
+      "keywords": [
+        "返回",
+        "后退",
+        "左"
+      ]
+    },
+    {
+      "name": "arrow-right",
+      "file": "svg/arrow-right.svg",
+      "category": "nav",
+      "usage": "继续、前进",
+      "keywords": [
+        "继续",
+        "前进",
+        "右"
+      ]
+    },
+    {
+      "name": "arrow-up",
+      "file": "svg/arrow-up.svg",
+      "category": "nav",
+      "usage": "向上",
+      "keywords": [
+        "向上",
+        "升序",
+        "上移"
+      ]
+    },
+    {
+      "name": "arrow-down",
+      "file": "svg/arrow-down.svg",
+      "category": "nav",
+      "usage": "向下",
+      "keywords": [
+        "向下",
+        "降序",
+        "下移"
+      ]
+    },
+    {
+      "name": "external-link",
+      "file": "svg/external-link.svg",
+      "category": "nav",
+      "usage": "新窗口打开",
+      "keywords": [
+        "外链",
+        "新窗口",
+        "跳转"
+      ]
+    },
+    {
+      "name": "home",
+      "file": "svg/home.svg",
+      "category": "nav",
+      "usage": "首页",
+      "keywords": [
+        "首页",
+        "主页",
+        "房子"
+      ]
+    },
+    {
+      "name": "menu",
+      "file": "svg/menu.svg",
+      "category": "nav",
+      "usage": "主菜单",
+      "keywords": [
+        "菜单",
+        "汉堡",
+        "导航"
+      ]
+    },
+    {
+      "name": "panel-left",
+      "file": "svg/panel-left.svg",
+      "category": "nav",
+      "usage": "展开左侧栏",
+      "keywords": [
+        "侧栏",
+        "左侧",
+        "面板"
+      ]
+    },
+    {
+      "name": "panel-right",
+      "file": "svg/panel-right.svg",
+      "category": "nav",
+      "usage": "展开右侧栏",
+      "keywords": [
+        "侧栏",
+        "右侧",
+        "面板"
+      ]
+    },
+    {
+      "name": "search",
+      "file": "svg/search.svg",
+      "category": "action",
+      "usage": "搜索",
+      "keywords": [
+        "查找",
+        "放大镜",
+        "检索"
+      ]
+    },
+    {
+      "name": "plus",
+      "file": "svg/plus.svg",
+      "category": "action",
+      "usage": "新建、添加",
+      "keywords": [
+        "新增",
+        "添加",
+        "创建"
+      ]
+    },
+    {
+      "name": "minus",
+      "file": "svg/minus.svg",
+      "category": "action",
+      "usage": "减少、收起",
+      "keywords": [
+        "减",
+        "移除",
+        "收起"
+      ]
+    },
+    {
+      "name": "close",
+      "file": "svg/close.svg",
+      "category": "action",
+      "usage": "关闭",
+      "keywords": [
+        "关闭",
+        "取消",
+        "叉"
+      ]
+    },
+    {
+      "name": "check",
+      "file": "svg/check.svg",
+      "category": "action",
+      "usage": "完成、勾选",
+      "keywords": [
+        "完成",
+        "勾选",
+        "对"
+      ]
+    },
+    {
+      "name": "more-horizontal",
+      "file": "svg/more-horizontal.svg",
+      "category": "action",
+      "usage": "更多操作",
+      "keywords": [
+        "更多",
+        "菜单",
+        "省略"
+      ]
+    },
+    {
+      "name": "more-vertical",
+      "file": "svg/more-vertical.svg",
+      "category": "action",
+      "usage": "更多（竖排）",
+      "keywords": [
+        "更多",
+        "竖排",
+        "菜单"
+      ]
+    },
+    {
+      "name": "edit",
+      "file": "svg/edit.svg",
+      "category": "action",
+      "usage": "编辑",
+      "keywords": [
+        "编辑",
+        "修改",
+        "铅笔"
+      ]
+    },
+    {
+      "name": "trash",
+      "file": "svg/trash.svg",
+      "category": "action",
+      "usage": "删除",
+      "keywords": [
+        "删除",
+        "垃圾桶",
+        "移除"
+      ]
+    },
+    {
+      "name": "download",
+      "file": "svg/download.svg",
+      "category": "action",
+      "usage": "下载",
+      "keywords": [
+        "下载",
+        "保存到本地"
+      ]
+    },
+    {
+      "name": "upload",
+      "file": "svg/upload.svg",
+      "category": "action",
+      "usage": "上传",
+      "keywords": [
+        "上传",
+        "导入"
+      ]
+    },
+    {
+      "name": "copy",
+      "file": "svg/copy.svg",
+      "category": "action",
+      "usage": "复制",
+      "keywords": [
+        "复制",
+        "拷贝"
+      ]
+    },
+    {
+      "name": "refresh",
+      "file": "svg/refresh.svg",
+      "category": "action",
+      "usage": "刷新、重试",
+      "keywords": [
+        "刷新",
+        "重试",
+        "同步"
+      ]
+    },
+    {
+      "name": "filter",
+      "file": "svg/filter.svg",
+      "category": "action",
+      "usage": "筛选",
+      "keywords": [
+        "筛选",
+        "过滤",
+        "漏斗"
+      ]
+    },
+    {
+      "name": "settings",
+      "file": "svg/settings.svg",
+      "category": "action",
+      "usage": "设置",
+      "keywords": [
+        "设置",
+        "齿轮",
+        "配置"
+      ]
+    },
+    {
+      "name": "save",
+      "file": "svg/save.svg",
+      "category": "action",
+      "usage": "保存",
+      "keywords": [
+        "保存",
+        "存盘"
+      ]
+    },
+    {
+      "name": "share",
+      "file": "svg/share.svg",
+      "category": "action",
+      "usage": "分享",
+      "keywords": [
+        "分享",
+        "转发"
+      ]
+    },
+    {
+      "name": "link",
+      "file": "svg/link.svg",
+      "category": "action",
+      "usage": "复制链接",
+      "keywords": [
+        "链接",
+        "地址",
+        "引用"
+      ]
+    },
+    {
+      "name": "undo",
+      "file": "svg/undo.svg",
+      "category": "action",
+      "usage": "撤销",
+      "keywords": [
+        "撤销",
+        "回退"
+      ]
+    },
+    {
+      "name": "redo",
+      "file": "svg/redo.svg",
+      "category": "action",
+      "usage": "重做",
+      "keywords": [
+        "重做",
+        "恢复"
+      ]
+    },
+    {
+      "name": "zoom-in",
+      "file": "svg/zoom-in.svg",
+      "category": "action",
+      "usage": "放大",
+      "keywords": [
+        "放大",
+        "缩放"
+      ]
+    },
+    {
+      "name": "zoom-out",
+      "file": "svg/zoom-out.svg",
+      "category": "action",
+      "usage": "缩小",
+      "keywords": [
+        "缩小",
+        "缩放"
+      ]
+    },
+    {
+      "name": "sort-asc",
+      "file": "svg/sort-asc.svg",
+      "category": "action",
+      "usage": "升序",
+      "keywords": [
+        "升序",
+        "排序",
+        "向上"
+      ]
+    },
+    {
+      "name": "sort-desc",
+      "file": "svg/sort-desc.svg",
+      "category": "action",
+      "usage": "降序",
+      "keywords": [
+        "降序",
+        "排序",
+        "向下"
+      ]
+    },
+    {
+      "name": "print",
+      "file": "svg/print.svg",
+      "category": "action",
+      "usage": "打印",
+      "keywords": [
+        "打印",
+        "打印机"
+      ]
+    },
+    {
+      "name": "ban",
+      "file": "svg/ban.svg",
+      "category": "action",
+      "usage": "禁用",
+      "keywords": [
+        "禁用",
+        "禁止",
+        "不可用"
+      ]
+    },
+    {
+      "name": "info",
+      "file": "svg/info.svg",
+      "category": "status",
+      "usage": "说明",
+      "keywords": [
+        "信息",
+        "提示",
+        "说明"
+      ]
+    },
+    {
+      "name": "warning",
+      "file": "svg/warning.svg",
+      "category": "status",
+      "usage": "警告",
+      "keywords": [
+        "警告",
+        "注意",
+        "风险"
+      ]
+    },
+    {
+      "name": "error",
+      "file": "svg/error.svg",
+      "category": "status",
+      "usage": "错误",
+      "keywords": [
+        "错误",
+        "失败",
+        "异常"
+      ]
+    },
+    {
+      "name": "success",
+      "file": "svg/success.svg",
+      "category": "status",
+      "usage": "成功",
+      "keywords": [
+        "成功",
+        "通过",
+        "完成"
+      ]
+    },
+    {
+      "name": "help",
+      "file": "svg/help.svg",
+      "category": "status",
+      "usage": "帮助",
+      "keywords": [
+        "帮助",
+        "疑问",
+        "问号"
+      ]
+    },
+    {
+      "name": "loading",
+      "file": "svg/loading.svg",
+      "category": "status",
+      "usage": "加载中",
+      "keywords": [
+        "加载",
+        "转圈",
+        "等待"
+      ]
+    },
+    {
+      "name": "user",
+      "file": "svg/user.svg",
+      "category": "object",
+      "usage": "用户",
+      "keywords": [
+        "用户",
+        "头像",
+        "人"
+      ]
+    },
+    {
+      "name": "users",
+      "file": "svg/users.svg",
+      "category": "object",
+      "usage": "成员、多人",
+      "keywords": [
+        "成员",
+        "团队",
+        "多人"
+      ]
+    },
+    {
+      "name": "lock",
+      "file": "svg/lock.svg",
+      "category": "object",
+      "usage": "锁定",
+      "keywords": [
+        "锁",
+        "安全",
+        "权限",
+        "私有"
+      ]
+    },
+    {
+      "name": "unlock",
+      "file": "svg/unlock.svg",
+      "category": "object",
+      "usage": "解锁",
+      "keywords": [
+        "解锁",
+        "公开",
+        "可编辑"
+      ]
+    },
+    {
+      "name": "key",
+      "file": "svg/key.svg",
+      "category": "object",
+      "usage": "密钥",
+      "keywords": [
+        "密钥",
+        "权限",
+        "凭证"
+      ]
+    },
+    {
+      "name": "shield",
+      "file": "svg/shield.svg",
+      "category": "object",
+      "usage": "安全、受保护",
+      "keywords": [
+        "安全",
+        "防护",
+        "合规"
+      ]
+    },
+    {
+      "name": "calendar",
+      "file": "svg/calendar.svg",
+      "category": "object",
+      "usage": "日期",
+      "keywords": [
+        "日历",
+        "日期",
+        "计划"
+      ]
+    },
+    {
+      "name": "clock",
+      "file": "svg/clock.svg",
+      "category": "object",
+      "usage": "时间",
+      "keywords": [
+        "时间",
+        "时钟",
+        "历史"
+      ]
+    },
+    {
+      "name": "bell",
+      "file": "svg/bell.svg",
+      "category": "object",
+      "usage": "通知",
+      "keywords": [
+        "通知",
+        "提醒",
+        "铃"
+      ]
+    },
+    {
+      "name": "mail",
+      "file": "svg/mail.svg",
+      "category": "object",
+      "usage": "邮件",
+      "keywords": [
+        "邮件",
+        "信封",
+        "消息"
+      ]
+    },
+    {
+      "name": "phone",
+      "file": "svg/phone.svg",
+      "category": "object",
+      "usage": "电话",
+      "keywords": [
+        "电话",
+        "呼叫",
+        "联系"
+      ]
+    },
+    {
+      "name": "message",
+      "file": "svg/message.svg",
+      "category": "object",
+      "usage": "消息、评论",
+      "keywords": [
+        "消息",
+        "评论",
+        "对话"
+      ]
+    },
+    {
+      "name": "file",
+      "file": "svg/file.svg",
+      "category": "object",
+      "usage": "文件",
+      "keywords": [
+        "文件",
+        "文档"
+      ]
+    },
+    {
+      "name": "folder",
+      "file": "svg/folder.svg",
+      "category": "object",
+      "usage": "文件夹",
+      "keywords": [
+        "文件夹",
+        "目录"
+      ]
+    },
+    {
+      "name": "folder-open",
+      "file": "svg/folder-open.svg",
+      "category": "object",
+      "usage": "打开的文件夹",
+      "keywords": [
+        "文件夹",
+        "目录",
+        "打开"
+      ]
+    },
+    {
+      "name": "image",
+      "file": "svg/image.svg",
+      "category": "object",
+      "usage": "图片",
+      "keywords": [
+        "图片",
+        "图像",
+        "照片"
+      ]
+    },
+    {
+      "name": "video",
+      "file": "svg/video.svg",
+      "category": "object",
+      "usage": "视频",
+      "keywords": [
+        "视频",
+        "录像"
+      ]
+    },
+    {
+      "name": "camera",
+      "file": "svg/camera.svg",
+      "category": "object",
+      "usage": "拍照",
+      "keywords": [
+        "拍照",
+        "相机"
+      ]
+    },
+    {
+      "name": "globe",
+      "file": "svg/globe.svg",
+      "category": "object",
+      "usage": "语言、全球",
+      "keywords": [
+        "语言",
+        "全球",
+        "地区"
+      ]
+    },
+    {
+      "name": "map-pin",
+      "file": "svg/map-pin.svg",
+      "category": "object",
+      "usage": "位置",
+      "keywords": [
+        "位置",
+        "地点",
+        "定位"
+      ]
+    },
+    {
+      "name": "tag",
+      "file": "svg/tag.svg",
+      "category": "object",
+      "usage": "标签",
+      "keywords": [
+        "标签",
+        "标记",
+        "分类"
+      ]
+    },
+    {
+      "name": "flag",
+      "file": "svg/flag.svg",
+      "category": "object",
+      "usage": "标记、优先级",
+      "keywords": [
+        "标记",
+        "旗帜",
+        "优先级"
+      ]
+    },
+    {
+      "name": "star",
+      "file": "svg/star.svg",
+      "category": "object",
+      "usage": "收藏、评分",
+      "keywords": [
+        "收藏",
+        "星标",
+        "评分"
+      ]
+    },
+    {
+      "name": "heart",
+      "file": "svg/heart.svg",
+      "category": "object",
+      "usage": "喜欢",
+      "keywords": [
+        "喜欢",
+        "收藏",
+        "心"
+      ]
+    },
+    {
+      "name": "bookmark",
+      "file": "svg/bookmark.svg",
+      "category": "object",
+      "usage": "书签",
+      "keywords": [
+        "书签",
+        "收藏",
+        "稍后"
+      ]
+    },
+    {
+      "name": "database",
+      "file": "svg/database.svg",
+      "category": "object",
+      "usage": "数据库",
+      "keywords": [
+        "数据库",
+        "存储",
+        "数据"
+      ]
+    },
+    {
+      "name": "cloud",
+      "file": "svg/cloud.svg",
+      "category": "object",
+      "usage": "云端",
+      "keywords": [
+        "云",
+        "同步",
+        "存储"
+      ]
+    },
+    {
+      "name": "wifi",
+      "file": "svg/wifi.svg",
+      "category": "object",
+      "usage": "网络",
+      "keywords": [
+        "网络",
+        "信号",
+        "连接"
+      ]
+    },
+    {
+      "name": "credit-card",
+      "file": "svg/credit-card.svg",
+      "category": "object",
+      "usage": "支付、银行卡",
+      "keywords": [
+        "支付",
+        "银行卡",
+        "账单"
+      ]
+    },
+    {
+      "name": "cart",
+      "file": "svg/cart.svg",
+      "category": "object",
+      "usage": "购物车",
+      "keywords": [
+        "购物车",
+        "购买",
+        "订单"
+      ]
+    },
+    {
+      "name": "gift",
+      "file": "svg/gift.svg",
+      "category": "object",
+      "usage": "礼品、赠送",
+      "keywords": [
+        "礼品",
+        "赠送",
+        "奖励"
+      ]
+    },
+    {
+      "name": "package",
+      "file": "svg/package.svg",
+      "category": "object",
+      "usage": "包裹、产品",
+      "keywords": [
+        "包裹",
+        "产品",
+        "库存"
+      ]
+    },
+    {
+      "name": "chart",
+      "file": "svg/chart.svg",
+      "category": "object",
+      "usage": "图表",
+      "keywords": [
+        "图表",
+        "统计",
+        "数据"
+      ]
+    },
+    {
+      "name": "dashboard",
+      "file": "svg/dashboard.svg",
+      "category": "object",
+      "usage": "仪表盘",
+      "keywords": [
+        "仪表盘",
+        "看板",
+        "概览"
+      ]
+    },
+    {
+      "name": "code",
+      "file": "svg/code.svg",
+      "category": "object",
+      "usage": "代码",
+      "keywords": [
+        "代码",
+        "开发"
+      ]
+    },
+    {
+      "name": "terminal",
+      "file": "svg/terminal.svg",
+      "category": "object",
+      "usage": "终端",
+      "keywords": [
+        "终端",
+        "命令行",
+        "控制台"
+      ]
+    },
+    {
+      "name": "bug",
+      "file": "svg/bug.svg",
+      "category": "object",
+      "usage": "缺陷",
+      "keywords": [
+        "缺陷",
+        "bug",
+        "问题"
+      ]
+    },
+    {
+      "name": "git-branch",
+      "file": "svg/git-branch.svg",
+      "category": "object",
+      "usage": "分支、版本",
+      "keywords": [
+        "分支",
+        "版本",
+        "git"
+      ]
+    },
+    {
+      "name": "layers",
+      "file": "svg/layers.svg",
+      "category": "object",
+      "usage": "图层、层级",
+      "keywords": [
+        "图层",
+        "层级",
+        "堆叠"
+      ]
+    },
+    {
+      "name": "grid",
+      "file": "svg/grid.svg",
+      "category": "object",
+      "usage": "宫格视图",
+      "keywords": [
+        "宫格",
+        "网格",
+        "视图"
+      ]
+    },
+    {
+      "name": "list",
+      "file": "svg/list.svg",
+      "category": "object",
+      "usage": "列表视图",
+      "keywords": [
+        "列表",
+        "清单",
+        "视图"
+      ]
+    },
+    {
+      "name": "table",
+      "file": "svg/table.svg",
+      "category": "object",
+      "usage": "表格",
+      "keywords": [
+        "表格",
+        "数据表"
+      ]
+    },
+    {
+      "name": "columns",
+      "file": "svg/columns.svg",
+      "category": "object",
+      "usage": "分栏",
+      "keywords": [
+        "分栏",
+        "列",
+        "布局"
+      ]
+    },
+    {
+      "name": "rows",
+      "file": "svg/rows.svg",
+      "category": "object",
+      "usage": "分行",
+      "keywords": [
+        "分行",
+        "行",
+        "布局"
+      ]
+    }
+  ]
 }
