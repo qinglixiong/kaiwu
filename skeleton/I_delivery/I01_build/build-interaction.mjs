@@ -22,6 +22,29 @@ const raw = ['intents', 'keys', 'focus']
 const checksum = crypto.createHash('sha256').update(raw).digest('hex').slice(0, 12);
 
 const scopeById = new Map((keysDoc.scopes || []).map((s) => [s.id, s]));
+
+// 扫行为层与测试，标记每个意图是否已有实现与测试
+function walk(dir, out = []) {
+  if (!fs.existsSync(dir)) return out;
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) walk(p, out);
+    else if (/\.(mjs|js)$/.test(e.name)) out.push(p);
+  }
+  return out;
+}
+const impl = new Map();
+for (const file of walk(path.join(layer, 'behaviors'))) {
+  const text = fs.readFileSync(file, 'utf8');
+  for (const m of text.matchAll(/dispatch\(\s*['"]([a-z][a-zA-Z0-9_.]*)['"]/g)) {
+    if (!impl.has(m[1])) impl.set(m[1], path.relative(layer, file));
+  }
+}
+const testText = walk(path.join(layer, 'tests'))
+  .map((f) => fs.readFileSync(f, 'utf8'))
+  .join('\n');
+const implOf = (id) => impl.get(id) || null;
+const testedOf = (id) => (testText.includes(id) ? true : false);
 const keysOf = (intentId) =>
   (keysDoc.scopes || []).flatMap((s) =>
     (s.bindings || [])
@@ -44,10 +67,12 @@ md += `意图 ${intentsDoc.intents.length} 个 · 键位作用域 ${keysDoc.scop
 
 for (const [owner, list] of byOwner) {
   md += `## ${ownerZh[owner] || owner}（${owner}）\n\n`;
-  md += `| 意图 | 中文 | 触发 | 反馈 | 阶段 | 键位 |\n|---|---|---|---|---|---|\n`;
+  md += `| 意图 | 中文 | 触发 | 反馈 | 阶段 | 键位 | 实现 | 测试 |\n|---|---|---|---|---|---|---|---|\n`;
   for (const it of list) {
     const keys = keysOf(it.id).join('；') || '—';
-    md += `| \`${it.id}\` | ${it.zh} | ${it.trigger.join(' / ')} | ${it.feedback.mode} | ${it.stage} | ${keys} |\n`;
+    const implPath = implOf(it.id) || '—';
+    const tested = testedOf(it.id) ? '✓' : '—';
+    md += `| \`${it.id}\` | ${it.zh} | ${it.trigger.join(' / ')} | ${it.feedback.mode} | ${it.stage} | ${keys} | ${implPath} | ${tested} |\n`;
   }
   md += `\n`;
 }
@@ -91,6 +116,7 @@ const dataJson = JSON.stringify({
     id: it.id, zh: it.zh, owner: it.owner, ownerZh: ownerZh[it.owner] || it.owner,
     stage: it.stage, trigger: it.trigger, mode: it.feedback.mode,
     keys: keysOf(it.id), payload: Object.keys(it.payload || {}),
+    impl: implOf(it.id), tested: testedOf(it.id),
   })),
   scopes: keysDoc.scopes.map((s) => ({
     id: s.id, zh: s.zh, priority: s.priority,
@@ -139,6 +165,8 @@ const html = `<!doctype html>
   .chip.p1{color:#175fd3;background:#e8f0fd;border-color:#cfe0fb}
   .chip.p2{color:#8a5a00;background:#fdf3e2;border-color:#f3e2c2}
   .chip.p3{color:#6b7280;background:#f2f4f7;border-color:#e3e7ed}
+  .chip.ok{color:#0b6b3a;background:#e8f6ee;border-color:#cbe9d8}
+  .chip.mono{font-family:var(--mono);font-size:11px}
   .card .payload{margin-top:8px;font-size:12px;color:var(--text-3)}
   table{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
   th,td{padding:9px 11px;text-align:left;font-size:13px;border-bottom:1px solid var(--line);vertical-align:top}
@@ -165,6 +193,8 @@ const html = `<!doctype html>
     <div class="stat"><b>${keysDoc.scopes.reduce((n, s) => n + s.bindings.length, 0)}</b>键位</div>
     <div class="stat"><b>${keysDoc.scopes.length}</b>作用域</div>
     <div class="stat"><b>${focusDoc.surfaces.length}</b>焦点表面</div>
+    <div class="stat"><b>${intentsDoc.intents.filter((it) => implOf(it.id)).length}/${intentsDoc.intents.length}</b>已实现</div>
+    <div class="stat"><b>${intentsDoc.intents.filter((it) => testedOf(it.id)).length}</b>有测试</div>
   </div>
   <div class="search"><input id="q" type="search" placeholder="搜意图、中文、键位…（例：Esc、表格、提交）" autocomplete="off"></div>
 </div></header>
@@ -204,7 +234,12 @@ function intentCard(it){
     +'<div class="chips"><span class="chip">'+esc(it.ownerZh)+'</span>'
     +it.trigger.map(t=>'<span class="chip">'+esc(t)+'</span>').join('')
     +'<span class="chip '+it.stage.toLowerCase()+'">'+esc(it.stage)+' '+esc(it.mode)+'</span>'
-    +keys+'</div>'+payload+'</div>';
+    +keys+'</div>'
+    +'<div class="chips" style="margin-top:8px">'
+    +(it.impl?'<span class="chip ok">已实现</span>':'<span class="chip">未实现</span>')
+    +(it.tested?'<span class="chip ok">有测试</span>':'<span class="chip">无测试</span>')
+    +(it.impl?'<span class="chip mono">'+esc(it.impl.replace('behaviors/',''))+'</span>':'')
+    +'</div>'+payload+'</div>';
 }
 
 function render(filter){

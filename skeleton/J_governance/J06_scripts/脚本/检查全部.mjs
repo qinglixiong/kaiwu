@@ -16,6 +16,7 @@ const steps = [
   ['设计系统层内结构', ['J_governance/J03_rules/门禁/检查设计系统.mjs', '--strict']],
   ['交互层内结构', ['J_governance/J03_rules/门禁/检查交互.mjs', '--strict']],
   ['交互契约生成物', ['I_delivery/I01_build/build-interaction.mjs', '--check']],
+  ['交互行为测试', ['--test', 'A_client/A02_interaction/tests/behaviors.test.mjs', 'A_client/A02_interaction/tests/coverage.test.mjs']],
   ['对比度（WCAG AA）', ['J_governance/J06_scripts/脚本/检查对比度.mjs']],
   ['图标生成物', ['I_delivery/I01_build/build-icon-set.mjs', '--check']],
   ['图标结构', ['J_governance/J03_rules/门禁/检查图标.mjs']],

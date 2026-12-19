@@ -207,6 +207,50 @@ for (const bad of ['onclick', 'onchange', 'addeventlistener', 'react', 'vue']) {
   if (raw.toLowerCase().includes(bad)) errors.push(`契约里出现框架/原始事件痕迹：${bad}`);
 }
 
+// R-IX-09 行为层纯性：不碰框架、不碰 DOM、不碰存储；只发契约内意图；有行为必须有测试
+const behaviorsDir = path.join(target, 'behaviors');
+const testsDir = path.join(target, 'tests');
+function walk(dir, out = []) {
+  if (!fs.existsSync(dir)) return out;
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) walk(p, out);
+    else if (e.name.endsWith('.mjs') || e.name.endsWith('.js')) out.push(p);
+  }
+  return out;
+}
+const behaviorFiles = walk(behaviorsDir);
+if (behaviorFiles.length) {
+  for (const f of behaviorFiles) {
+    const text = fs.readFileSync(f, 'utf8');
+    for (const m of text.matchAll(/from\s+['"]([^'"]+)['"]/g)) {
+      const spec = m[1];
+      if (spec.startsWith('node:')) errors.push(`行为层引用 Node 内置模块：${rel(f)} → ${spec}`);
+      if (/^(react|vue|svelte|@angular|solid-js|preact)/.test(spec)) errors.push(`行为层引用框架：${rel(f)} → ${spec}`);
+    }
+    for (const bad of ['document.', 'window.', 'localStorage', 'sessionStorage', 'fetch(']) {
+      if (text.includes(bad)) errors.push(`行为层出现平台副作用「${bad}」：${rel(f)}`);
+    }
+    for (const m of text.matchAll(/dispatch\(\s*['"]([a-z][a-zA-Z0-9_.]*)['"]/g)) {
+      if (!byId.has(m[1])) errors.push(`行为层发出未登记意图：${rel(f)} → ${m[1]}`);
+    }
+  }
+  const testFiles = fs.existsSync(testsDir)
+    ? fs.readdirSync(testsDir).filter((f) => f.endsWith('.test.mjs'))
+    : [];
+  if (testFiles.length === 0) errors.push('行为层已落地但 tests/ 无 *.test.mjs（每个行为必须有测试）');
+  const testText = testFiles.map((f) => fs.readFileSync(path.join(testsDir, f), 'utf8')).join('\n');
+  for (const it of intents) {
+    if (it.stage !== 'P0' && it.stage !== 'P1') continue;
+    if (!testText.includes(it.id)) errors.push(`意图已进 P0/P1 但无测试引用：${it.id}`);
+    if (!behaviorFiles.some((f) => fs.readFileSync(f, 'utf8').includes(it.id))) {
+      errors.push(`意图已进 P0/P1 但无行为实现：${it.id}`);
+    }
+  }
+} else {
+  warnings.push('行为层尚未落地（P1 未开始），仅契约通过检查');
+}
+
 const stats = `意图 ${intents.length} 个 / 键位作用域 ${(keysDoc.scopes || []).length} 个 / 键位 ${[...keySeen.values()].flat().length} 条 / 焦点表面 ${(focusDoc.surfaces || []).length} 个`;
 if (warnings.length) console.warn(warnings.map((w) => `⚠ ${w}`).join('\n'));
 if (errors.length) {
