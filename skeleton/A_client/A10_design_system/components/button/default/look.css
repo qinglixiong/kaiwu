@@ -1,0 +1,45 @@
+/* button · 默认方案 —— 只写外观，行为与绑定不在本层 */
+:where(.button) {
+  --button-height: var(--size-control-md);
+  --button-padding-x: var(--space-inset-md);
+  --button-gap: var(--space-inline-sm);
+  --button-radius: var(--radius-control);
+  --button-font: var(--text-body-strong);
+  --button-bg: var(--color-brand-bg);
+  --button-bg-hover: var(--color-brand-bg-hover);
+  --button-bg-active: var(--color-brand-bg-active);
+  --button-fg: var(--color-brand-text-on);
+  --button-border: transparent;
+  --button-ring: var(--color-border-focus);
+  --button-duration: var(--motion-duration-fast);
+  --button-ease: var(--motion-ease-standard);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--button-gap);
+  block-size: var(--button-height);
+  padding-inline: var(--button-padding-x);
+  border: var(--border-hairline) solid var(--button-border);
+  border-radius: var(--button-radius);
+  background: var(--button-bg);
+  color: var(--button-fg);
+  font: var(--button-font);
+  transition: background var(--button-duration) var(--button-ease);
+}
+
+.button[data-size="sm"] { --button-height: var(--size-control-sm); --button-padding-x: var(--space-inset-sm); }
+.button[data-size="lg"] { --button-height: var(--size-control-lg); --button-padding-x: var(--space-inset-lg); }
+.button[data-tone="danger"] { --button-bg: var(--color-danger-bg); }
+.button[data-tone="success"] { --button-bg: var(--color-success-bg); }
+.button[data-tone="warning"] { --button-bg: var(--color-warning-bg); }
+.button[data-tone="info"] { --button-bg: var(--color-brand-bg-soft); --button-fg: var(--color-brand-text); }
+
+.button:hover { background: var(--button-bg-hover); }
+.button:active { background: var(--button-bg-active); }
+.button:focus-visible { outline: var(--border-strong) solid var(--button-ring); outline-offset: var(--border-strong); }
+.button:disabled,
+.button[aria-disabled="true"] { background: var(--color-bg-disabled); color: var(--color-text-disabled); }
+.button[aria-busy="true"] { background: var(--button-bg-hover); }

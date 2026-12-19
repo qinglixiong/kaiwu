@@ -1,0 +1,89 @@
+{
+  "$schema": "a10/appearance@1",
+  "component": "tag",
+  "recipe": "default",
+  "anatomy": [
+    "root",
+    "label",
+    "icon",
+    "close"
+  ],
+  "states": {
+    "default": {
+      "bg": "var(--color-brand-bg-soft)",
+      "fg": "var(--color-brand-text)"
+    },
+    "hover": {
+      "bg": "var(--color-bg-hover)"
+    },
+    "active": "not-applicable",
+    "focus-visible": {
+      "ring": "var(--color-border-focus)"
+    },
+    "disabled": {
+      "bg": "var(--color-bg-disabled)",
+      "fg": "var(--color-text-disabled)"
+    },
+    "selected": {
+      "bg": "var(--color-bg-selected)",
+      "border": "var(--color-border-strong)"
+    },
+    "invalid": {
+      "bg": "var(--color-danger-bg-soft)",
+      "fg": "var(--color-danger-text)"
+    },
+    "loading": "not-applicable"
+  },
+  "sizes": {
+    "xs": "not-applicable",
+    "sm": {
+      "height": "var(--size-control-sm)",
+      "padding-x": "var(--space-inset-sm)",
+      "font": "var(--text-caption)"
+    },
+    "md": {
+      "height": "var(--size-control-md)",
+      "padding-x": "var(--space-inset-md)",
+      "font": "var(--text-caption)"
+    },
+    "lg": "not-applicable",
+    "xl": "not-applicable"
+  },
+  "tone": {
+    "brand": {
+      "bg": "var(--color-brand-bg-soft)",
+      "fg": "var(--color-brand-text)"
+    },
+    "danger": {
+      "bg": "var(--color-danger-bg-soft)",
+      "fg": "var(--color-danger-text)"
+    },
+    "success": {
+      "bg": "var(--color-success-bg-soft)",
+      "fg": "var(--color-success-text)"
+    },
+    "warning": {
+      "bg": "var(--color-warning-bg-soft)",
+      "fg": "var(--color-warning-text)"
+    },
+    "info": {
+      "bg": "var(--color-bg-sunken)",
+      "fg": "var(--color-text-secondary)"
+    }
+  },
+  "tokens": [
+    "--tag-height",
+    "--tag-padding-x",
+    "--tag-radius",
+    "--tag-font",
+    "--tag-bg",
+    "--tag-fg",
+    "--tag-border"
+  ],
+  "layout": {
+    "display": "inline-flex",
+    "align": "center",
+    "gap": "var(--space-inline-sm)",
+    "radius": "var(--radius-pill)"
+  }
+}

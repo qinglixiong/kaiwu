@@ -124,6 +124,34 @@ const manifest = {
   dark: darkList.map((t) => ({ name: cssName(t.path), tier: t.tier, value: showValue(t) })),
 };
 
+/* 组件台账：由各方案的外观契约与护照汇总，不手写 */
+const compRoot = path.join(A10, 'components');
+const catalog = [];
+if (fs.existsSync(compRoot)) {
+  for (const comp of fs.readdirSync(compRoot)) {
+    const compDir = path.join(compRoot, comp);
+    if (!fs.statSync(compDir).isDirectory()) continue;
+    for (const recipe of fs.readdirSync(compDir)) {
+      const dir = path.join(compDir, recipe);
+      const ap = path.join(dir, 'appearance.json');
+      if (!fs.existsSync(ap)) continue;
+      const a = JSON.parse(fs.readFileSync(ap, 'utf8'));
+      const pp = path.join(dir, 'passport.json');
+      catalog.push({
+        component: comp,
+        recipe,
+        version: fs.existsSync(pp) ? JSON.parse(fs.readFileSync(pp, 'utf8')).version : null,
+        states: Object.entries(a.states || {}).map(([k, v]) => ({ state: k, defined: v !== 'not-applicable' })),
+        sizes: Object.entries(a.sizes || {}).map(([k, v]) => ({ size: k, defined: v !== 'not-applicable' })),
+        tones: Object.keys(a.tone || {}).filter((k) => a.tone[k] !== 'not-applicable'),
+        componentTokens: (a.tokens || []).length,
+      });
+    }
+  }
+}
+const registryDir = path.join(A10, 'registry');
+const registry = { generatedAt: 'build', components: catalog.sort((x, y) => x.component.localeCompare(y.component)) };
+
 const outputs = {
   'tokens.css': css,
   'tokens.ts': ts,
@@ -131,7 +159,17 @@ const outputs = {
   'manifest.json': JSON.stringify(manifest, null, 2) + '\n',
 };
 
+let drift0 = 0;
 fs.mkdirSync(OUT, { recursive: true });
+const registryFile = path.join(registryDir, 'catalog.json');
+const registryText = JSON.stringify(registry, null, 2) + '\n';
+if (checkOnly) {
+  const before = fs.existsSync(registryFile) ? fs.readFileSync(registryFile, 'utf8') : '';
+  if (before !== registryText) { console.error('✗ registry/catalog.json 与组件契约不一致，请重跑 build-tokens.mjs'); drift0++; }
+} else {
+  fs.mkdirSync(registryDir, { recursive: true });
+  fs.writeFileSync(registryFile, registryText);
+}
 let drift = 0;
 for (const [name, content] of Object.entries(outputs)) {
   const file = path.join(OUT, name);
@@ -146,8 +184,8 @@ for (const [name, content] of Object.entries(outputs)) {
   }
 }
 if (checkOnly) {
-  if (drift) process.exit(1);
+  if (drift || drift0) process.exit(1);
   console.log(`✓ 生成物与源一致：${Object.keys(outputs).length} 个文件，${all.length} 个令牌`);
 } else {
-  console.log(`✓ 已生成 ${Object.keys(outputs).length} 个文件，${all.length} 个令牌（原始 ${primList.length} / 语义 ${semList.length}），暗色覆盖 ${darkList.length} 个`);
+  console.log(`✓ 已生成 ${Object.keys(outputs).length} 个文件 + registry/catalog.json，${all.length} 个令牌（原始 ${primList.length} / 语义 ${semList.length}），暗色覆盖 ${darkList.length} 个`);
 }

@@ -1,0 +1,16 @@
+{
+  "name": "tag",
+  "recipe": "default",
+  "version": "0.1.0",
+  "origin": "自研；参照 W3C Design Tokens 2025.10 与 Adobe Spectrum 三档",
+  "license": "internal",
+  "updated": "2026-12-20",
+  "consumers": [
+    "A01 视图与组件实现",
+    "A08 渲染绑定"
+  ],
+  "tests": {
+    "contrast": "待建（WCAG 2.2 AA）",
+    "visual": "待建"
+  }
+}

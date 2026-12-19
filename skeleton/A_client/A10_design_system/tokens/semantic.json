@@ -55,6 +55,10 @@
       "mask": {
         "$value": "rgba(16,24,40,.45)",
         "$description": "背景·遮罩"
+      },
+      "disabled": {
+        "$value": "{color.neutral.100}",
+        "$description": "背景·禁用"
       }
     },
     "border": {
@@ -91,6 +95,14 @@
       "text": {
         "$value": "{color.blue.600}",
         "$description": "品牌·文字"
+      },
+      "bg-active": {
+        "$value": "{color.blue.800}",
+        "$description": "品牌·背景·按下"
+      },
+      "text-on": {
+        "$value": "{color.neutral.0}",
+        "$description": "品牌底上的文字"
       }
     },
     "danger": {
@@ -224,6 +236,18 @@
         "$value": "{size.32}",
         "$description": "行高·常规"
       }
+    },
+    "panel-sm": {
+      "$value": "{size.320}",
+      "$description": "尺寸·面板·小"
+    },
+    "panel-md": {
+      "$value": "{size.480}",
+      "$description": "尺寸·面板·中"
+    },
+    "panel-lg": {
+      "$value": "{size.640}",
+      "$description": "尺寸·面板·大"
     }
   },
   "radius": {

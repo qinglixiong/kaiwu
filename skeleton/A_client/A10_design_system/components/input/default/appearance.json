@@ -1,0 +1,93 @@
+{
+  "$schema": "a10/appearance@1",
+  "component": "input",
+  "recipe": "default",
+  "anatomy": [
+    "root",
+    "label",
+    "field",
+    "placeholder",
+    "prefix",
+    "suffix",
+    "helper",
+    "error"
+  ],
+  "states": {
+    "default": {
+      "field.bg": "var(--color-bg-surface)",
+      "field.fg": "var(--color-text-primary)",
+      "field.border": "var(--color-border-hairline)",
+      "placeholder": "var(--color-text-tertiary)"
+    },
+    "hover": {
+      "field.border": "var(--color-border-strong)"
+    },
+    "active": {
+      "field.border": "var(--color-border-strong)"
+    },
+    "focus-visible": {
+      "field.border": "var(--color-border-focus)",
+      "field.ring": "var(--color-border-focus)"
+    },
+    "disabled": {
+      "field.bg": "var(--color-bg-disabled)",
+      "field.fg": "var(--color-text-disabled)"
+    },
+    "selected": "not-applicable",
+    "invalid": {
+      "field.border": "var(--color-border-danger)",
+      "error": "var(--color-danger-text)"
+    },
+    "loading": "not-applicable"
+  },
+  "sizes": {
+    "xs": "not-applicable",
+    "sm": {
+      "height": "var(--size-control-sm)",
+      "padding-x": "var(--space-inset-sm)",
+      "font": "var(--text-caption)"
+    },
+    "md": {
+      "height": "var(--size-control-md)",
+      "padding-x": "var(--space-inset-md)",
+      "font": "var(--text-body)"
+    },
+    "lg": {
+      "height": "var(--size-control-lg)",
+      "padding-x": "var(--space-inset-lg)",
+      "font": "var(--text-body)"
+    },
+    "xl": "not-applicable"
+  },
+  "tone": {
+    "neutral": {
+      "border": "var(--color-border-hairline)"
+    },
+    "danger": {
+      "border": "var(--color-border-danger)",
+      "fg": "var(--color-danger-text)"
+    },
+    "success": "not-applicable",
+    "warning": "not-applicable",
+    "info": "not-applicable"
+  },
+  "tokens": [
+    "--input-height",
+    "--input-padding-x",
+    "--input-radius",
+    "--input-font",
+    "--input-bg",
+    "--input-fg",
+    "--input-placeholder",
+    "--input-border",
+    "--input-ring",
+    "--input-disabled-bg",
+    "--input-error"
+  ],
+  "layout": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "var(--space-stack-xs)",
+    "radius": "var(--radius-control)"
+  }
+}

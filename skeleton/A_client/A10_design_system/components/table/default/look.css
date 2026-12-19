@@ -1,0 +1,20 @@
+/* table · 默认方案 —— 只写外观，行为与绑定不在本层 */
+:where(.table) {
+  --table-row-height: var(--size-row-regular);
+  --table-cell-padding-x: var(--space-inset-md);
+  --table-cell-padding-y: var(--space-inset-sm);
+  --table-bg: var(--color-bg-surface);
+  --table-header-bg: var(--color-bg-sunken);
+  --table-divider: var(--color-border-hairline);
+  --table-row-hover: var(--color-bg-hover);
+  --table-row-selected: var(--color-bg-selected);
+}
+
+.table { inline-size: 100%; border-collapse: collapse; background: var(--table-bg); font: var(--text-body); }
+.table th { background: var(--table-header-bg); text-align: start; font: var(--text-body-strong); }
+.table th, .table td { block-size: var(--table-row-height); padding: var(--table-cell-padding-y) var(--table-cell-padding-x); border-block-end: var(--border-hairline) solid var(--table-divider); }
+.table tbody tr:hover { background: var(--table-row-hover); }
+.table tbody tr[aria-selected="true"] { background: var(--table-row-selected); }
+.table td:focus-visible { outline: var(--border-strong) solid var(--color-border-focus); outline-offset: calc(-1 * var(--border-strong)); }
+.table[data-density="compact"] { --table-row-height: var(--size-row-compact); }
+.table__empty { color: var(--color-text-tertiary); font: var(--text-body); }

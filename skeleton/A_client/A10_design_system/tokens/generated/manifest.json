@@ -597,6 +597,27 @@
       "value": "48px"
     },
     {
+      "name": "--size-320",
+      "tier": "primitive",
+      "type": "dimension",
+      "description": "板宽·小",
+      "value": "320px"
+    },
+    {
+      "name": "--size-480",
+      "tier": "primitive",
+      "type": "dimension",
+      "description": "板宽·中",
+      "value": "480px"
+    },
+    {
+      "name": "--size-640",
+      "tier": "primitive",
+      "type": "dimension",
+      "description": "板宽·大",
+      "value": "640px"
+    },
+    {
       "name": "--border-width-1",
       "tier": "primitive",
       "type": "dimension",
@@ -842,6 +863,13 @@
       "value": "rgba(16,24,40,.45)"
     },
     {
+      "name": "--color-bg-disabled",
+      "tier": "semantic",
+      "type": "color",
+      "description": "背景·禁用",
+      "value": "#f0f2f4"
+    },
+    {
       "name": "--color-border-hairline",
       "tier": "semantic",
       "type": "color",
@@ -896,6 +924,20 @@
       "type": "color",
       "description": "品牌·文字",
       "value": "#175fd3"
+    },
+    {
+      "name": "--color-brand-bg-active",
+      "tier": "semantic",
+      "type": "color",
+      "description": "品牌·背景·按下",
+      "value": "#1c417d"
+    },
+    {
+      "name": "--color-brand-text-on",
+      "tier": "semantic",
+      "type": "color",
+      "description": "品牌底上的文字",
+      "value": "#ffffff"
     },
     {
       "name": "--color-danger-bg",
@@ -1085,6 +1127,27 @@
       "type": "dimension",
       "description": "行高·常规",
       "value": "32px"
+    },
+    {
+      "name": "--size-panel-sm",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "尺寸·面板·小",
+      "value": "320px"
+    },
+    {
+      "name": "--size-panel-md",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "尺寸·面板·中",
+      "value": "480px"
+    },
+    {
+      "name": "--size-panel-lg",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "尺寸·面板·大",
+      "value": "640px"
     },
     {
       "name": "--radius-control",

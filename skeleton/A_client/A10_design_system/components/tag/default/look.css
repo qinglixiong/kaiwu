@@ -1,0 +1,32 @@
+/* tag · 默认方案 —— 只写外观，行为与绑定不在本层 */
+:where(.tag) {
+  --tag-height: var(--size-control-sm);
+  --tag-padding-x: var(--space-inset-sm);
+  --tag-radius: var(--radius-pill);
+  --tag-font: var(--text-caption);
+  --tag-bg: var(--color-brand-bg-soft);
+  --tag-fg: var(--color-brand-text);
+  --tag-border: transparent;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-inline-sm);
+  block-size: var(--tag-height);
+  padding-inline: var(--tag-padding-x);
+  border: var(--border-hairline) solid var(--tag-border);
+  border-radius: var(--tag-radius);
+  background: var(--tag-bg);
+  color: var(--tag-fg);
+  font: var(--tag-font);
+}
+
+.tag[data-size="md"] { --tag-height: var(--size-control-md); --tag-padding-x: var(--space-inset-md); }
+.tag[data-tone="danger"] { --tag-bg: var(--color-danger-bg-soft); --tag-fg: var(--color-danger-text); }
+.tag[data-tone="success"] { --tag-bg: var(--color-success-bg-soft); --tag-fg: var(--color-success-text); }
+.tag[data-tone="warning"] { --tag-bg: var(--color-warning-bg-soft); --tag-fg: var(--color-warning-text); }
+.tag[data-tone="info"] { --tag-bg: var(--color-bg-sunken); --tag-fg: var(--color-text-secondary); }
+.tag:hover { background: var(--color-bg-hover); }
+.tag:focus-visible { outline: var(--border-strong) solid var(--color-border-focus); outline-offset: var(--border-strong); }
+.tag[aria-selected="true"] { background: var(--color-bg-selected); border-color: var(--color-border-strong); }

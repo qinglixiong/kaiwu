@@ -370,6 +370,18 @@
     "48": {
       "$value": "48px",
       "$description": "尺寸·48"
+    },
+    "320": {
+      "$value": "320px",
+      "$description": "板宽·小"
+    },
+    "480": {
+      "$value": "480px",
+      "$description": "板宽·中"
+    },
+    "640": {
+      "$value": "640px",
+      "$description": "板宽·大"
     }
   },
   "border-width": {

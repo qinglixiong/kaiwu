@@ -1,0 +1,69 @@
+{
+  "$schema": "a10/appearance@1",
+  "component": "table",
+  "recipe": "default",
+  "anatomy": [
+    "root",
+    "caption",
+    "header",
+    "header-cell",
+    "row",
+    "cell",
+    "divider",
+    "empty",
+    "loading-mask"
+  ],
+  "states": {
+    "default": {
+      "root.bg": "var(--color-bg-surface)",
+      "header.bg": "var(--color-bg-sunken)",
+      "divider": "var(--color-border-hairline)"
+    },
+    "hover": {
+      "row.bg": "var(--color-bg-hover)"
+    },
+    "active": "not-applicable",
+    "focus-visible": {
+      "cell.ring": "var(--color-border-focus)"
+    },
+    "disabled": "not-applicable",
+    "selected": {
+      "row.bg": "var(--color-bg-selected)"
+    },
+    "invalid": "not-applicable",
+    "loading": {
+      "loading-mask": "var(--color-bg-mask)"
+    }
+  },
+  "sizes": {
+    "xs": "not-applicable",
+    "sm": "not-applicable",
+    "md": "not-applicable",
+    "lg": "not-applicable",
+    "xl": "not-applicable"
+  },
+  "tone": {
+    "neutral": {
+      "divider": "var(--color-border-hairline)"
+    },
+    "danger": "not-applicable",
+    "success": "not-applicable",
+    "warning": "not-applicable",
+    "info": "not-applicable"
+  },
+  "tokens": [
+    "--table-row-height",
+    "--table-cell-padding-x",
+    "--table-cell-padding-y",
+    "--table-bg",
+    "--table-header-bg",
+    "--table-divider",
+    "--table-row-hover",
+    "--table-row-selected"
+  ],
+  "layout": {
+    "density": "按 --size-row-compact / --size-row-regular 切换，尺寸档不适用",
+    "align": "start",
+    "divider": "var(--border-hairline)"
+  }
+}

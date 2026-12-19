@@ -51,6 +51,20 @@ const walk = (dir, out = []) => {
   return out;
 };
 
+const walkFor = (dir, matcher) => {
+  const out = [];
+  const rec = (d) => {
+    if (!fs.existsSync(d)) return;
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      const full = path.join(d, e.name);
+      if (e.isDirectory()) { if (!SKIP_DIRS.has(e.name)) rec(full); }
+      else if (matcher(e.name)) out.push(full);
+    }
+  };
+  rec(dir);
+  return out;
+};
+
 const stripComments = (text) => text.replace(/\/\*[\s\S]*?\*\//g, '');
 
 /** 扫描 CSS：返回 { defs: [{name, file, line, scope, isGenerated}], refs: [{name, file, line}] } */
@@ -142,7 +156,7 @@ if (uniqueDefs.length === 0) {
 const byScope = new Map();
 const byFile = new Map();
 for (const d of allDefs) {
-  if (d.isGenerated) continue;
+  if (d.isGenerated || d.file.startsWith('components/')) continue;
   const scopeKey = `${d.file}::${d.scope}`;
   byScope.set(scopeKey, [...(byScope.get(scopeKey) || []), d]);
   byFile.set(d.file, [...(byFile.get(d.file) || []), d]);
@@ -165,7 +179,7 @@ if (dupInScope.length) add('R1', 'error', `同作用域重复定义 ${dupInScope
 add(
   'R1b',
   'info',
-  `同文件多处定义 ${dupAcrossScope.length} 个令牌（亮/暗/主题应集中登记，不得散落）`,
+  `同一文件多处定义 ${dupAcrossScope.length} 个令牌（组件内的尺寸/状态覆盖属正常，此处只提示令牌目录）`,
   dupAcrossScope.slice(0, 10),
 );
 
@@ -289,44 +303,47 @@ if (fs.existsSync(themeDir)) {
 }
 add('R6', orphanTotal ? 'error' : 'ok', `主题覆盖检查（语义层 ${semanticSet.size} 个角色，基础令牌集即默认主题）`, themeReports);
 
-/* R8 契约 · 护照 · 台账 1:1 */
-const contracts = [];
-const passports = [];
-const walkFor = (dir, matcher) => {
-  const out = [];
-  const rec = (d) => {
-    if (!fs.existsSync(d)) return;
-    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
-      const full = path.join(d, e.name);
-      if (e.isDirectory()) rec(full);
-      else if (matcher(e.name)) out.push(full);
-    }
-  };
-  rec(dir);
-  return out;
-};
-for (const file of walkFor(target, (n) => n === 'contract.json')) {
-  const rel = path.relative(target, file).split(path.sep);
-  const idx = rel.indexOf('contracts');
-  const comp = idx >= 0
-    ? rel.slice(idx + 1).filter((s) => s !== 'contract.json').join('/')
-    : rel.slice(-3, -1).join('/');
-  if (comp.includes('geometry')) continue;
-  contracts.push(comp);
+/* R8 外观契约完整：六字段 + 八态 + 五档 + 护照 */
+const STATES = ['default','hover','active','focus-visible','disabled','selected','invalid','loading'];
+const SIZES = ['xs','sm','md','lg','xl'];
+const compIssues = [];
+const compRow = [];
+for (const ap of walkFor(path.join(target, 'components'), (n) => n === 'appearance.json')) {
+  const dir = path.dirname(ap);
+  const rel = path.relative(target, dir);
+  let doc;
+  try { doc = JSON.parse(fs.readFileSync(ap, 'utf8')); } catch (e) { compIssues.push(`${rel}：JSON 解析失败`); continue; }
+  for (const f of ['component','recipe','anatomy','states','sizes','tone','tokens','layout']) {
+    if (!(f in doc)) compIssues.push(`${rel}：缺字段 ${f}`);
+  }
+  if (!Array.isArray(doc.anatomy) || !doc.anatomy.length) compIssues.push(`${rel}：anatomy 为空`);
+  const st = Object.keys(doc.states || {});
+  const miss = STATES.filter((k) => !st.includes(k));
+  const extra = st.filter((k) => !STATES.includes(k));
+  if (miss.length) compIssues.push(`${rel}：缺状态 ${miss.join(',')}`);
+  if (extra.length) compIssues.push(`${rel}：多余状态 ${extra.join(',')}`);
+  const sz = Object.keys(doc.sizes || {});
+  const szMiss = SIZES.filter((k) => !sz.includes(k));
+  if (szMiss.length) compIssues.push(`${rel}：缺尺寸档 ${szMiss.join(',')}`);
+  const nDef = Object.values(doc.sizes || {}).filter((v) => v !== 'not-applicable').length;
+  if (nDef === 0 && !doc.layout?.density) {
+    compIssues.push(`${rel}：五档全部不适用但 layout 未说明替代方式`);
+  }
+  if (!Object.values(doc.tone || {}).some((v) => v !== 'not-applicable')) compIssues.push(`${rel}：tone 全为空`);
+  const flat = JSON.stringify({ states: doc.states, sizes: doc.sizes, tone: doc.tone, layout: doc.layout });
+  for (const m of flat.matchAll(/#[0-9a-fA-F]{3,8}|\b\d+px\b|rgba?\(/g)) {
+    compIssues.push(`${rel}：契约出现字面值 ${m[0]}`);
+  }
+  for (const m of flat.matchAll(/var\((--[a-z0-9-]+)\)/g)) {
+    if (!defNames.has(m[1])) compIssues.push(`${rel}：引用未定义令牌 ${m[1]}`);
+  }
+  if (!fs.existsSync(path.join(dir, 'passport.json'))) compIssues.push(`${rel}：缺护照 passport.json`);
+  if (!fs.existsSync(path.join(dir, 'look.css'))) compIssues.push(`${rel}：缺 look.css`);
+  compRow.push(`${rel}（${nDef} 档 / ${Object.values(doc.states||{}).filter((v)=>v!=='not-applicable').length} 态）`);
 }
-for (const file of walkFor(target, (n) => n.endsWith('.passport.json'))) {
-  passports.push(path.basename(file).replace('.passport.json', ''));
-}
-const contractsWithoutPassport = contracts.filter((c) => {
-  const flat = c.replace('/', '-');
-  return !passports.some((p) => p === flat || p.includes(flat) || flat.includes(p));
-});
-add(
-  'R8',
-  contractsWithoutPassport.length ? 'warn' : 'ok',
-  `组件方案 ${contracts.length} 个，护照 ${passports.length} 个${contractsWithoutPassport.length ? `，缺护照 ${contractsWithoutPassport.length} 个` : ''}`,
-  contractsWithoutPassport.slice(0, 10),
-);
+add('R8', compIssues.length ? 'error' : 'ok',
+  `外观契约 ${compRow.length} 个${compRow.length ? '：' + compRow.join('、') : ''}`,
+  compIssues.slice(0, 10));
 
 /* R7 单一几何 */
 const geometryIssues = [];

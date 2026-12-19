@@ -1,0 +1,37 @@
+/* select · 默认方案 —— 只写外观，行为与绑定不在本层 */
+:where(.select) {
+  --select-height: var(--size-control-md);
+  --select-padding-x: var(--space-inset-md);
+  --select-radius: var(--radius-control);
+  --select-bg: var(--color-bg-surface);
+  --select-border: var(--color-border-hairline);
+  --select-fg: var(--color-text-primary);
+  --select-option-bg: var(--color-bg-surface);
+  --select-option-hover: var(--color-bg-hover);
+  --select-option-selected: var(--color-bg-selected);
+}
+
+.select__field {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-inline-sm);
+  block-size: var(--select-height);
+  padding-inline: var(--select-padding-x);
+  border: var(--border-hairline) solid var(--select-border);
+  border-radius: var(--select-radius);
+  background: var(--select-bg);
+  color: var(--select-fg);
+  font: var(--text-body);
+}
+
+.select__field:hover { border-color: var(--color-border-strong); }
+.select__field:focus-visible { border-color: var(--color-border-focus); outline: var(--border-strong) solid var(--color-border-focus); outline-offset: 0; }
+.select__field:disabled { background: var(--color-bg-disabled); color: var(--color-text-disabled); }
+.select[data-size="sm"] { --select-height: var(--size-control-sm); --select-padding-x: var(--space-inset-sm); }
+.select[data-size="lg"] { --select-height: var(--size-control-lg); --select-padding-x: var(--space-inset-lg); }
+
+.select__menu { background: var(--select-option-bg); border: var(--border-hairline) solid var(--color-border-hairline); border-radius: var(--radius-surface); box-shadow: var(--elevation-overlay); }
+.select__option:hover { background: var(--select-option-hover); }
+.select__option[aria-selected="true"] { background: var(--select-option-selected); }
+.select[data-invalid="true"] .select__field { border-color: var(--color-border-danger); }

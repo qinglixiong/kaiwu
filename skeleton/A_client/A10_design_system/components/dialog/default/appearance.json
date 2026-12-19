@@ -1,0 +1,71 @@
+{
+  "$schema": "a10/appearance@1",
+  "component": "dialog",
+  "recipe": "default",
+  "anatomy": [
+    "overlay",
+    "surface",
+    "header",
+    "title",
+    "body",
+    "footer",
+    "close"
+  ],
+  "states": {
+    "default": {
+      "overlay": "var(--color-bg-mask)",
+      "surface.bg": "var(--color-bg-raised)",
+      "surface.shadow": "var(--elevation-modal)"
+    },
+    "hover": "not-applicable",
+    "active": "not-applicable",
+    "focus-visible": {
+      "close.ring": "var(--color-border-focus)",
+      "ring-width": "var(--border-strong)"
+    },
+    "disabled": "not-applicable",
+    "selected": "not-applicable",
+    "invalid": "not-applicable",
+    "loading": {
+      "body.opacity": "not-applicable（保持可视，仅禁交互）"
+    }
+  },
+  "sizes": {
+    "xs": "not-applicable",
+    "sm": {
+      "max-inline-size": "var(--size-panel-sm)"
+    },
+    "md": {
+      "max-inline-size": "var(--size-panel-md)"
+    },
+    "lg": {
+      "max-inline-size": "var(--size-panel-lg)"
+    },
+    "xl": "not-applicable"
+  },
+  "tone": {
+    "neutral": {
+      "border": "var(--color-border-hairline)"
+    },
+    "danger": "not-applicable",
+    "success": "not-applicable",
+    "warning": "not-applicable",
+    "info": "not-applicable"
+  },
+  "tokens": [
+    "--dialog-max-inline",
+    "--dialog-radius",
+    "--dialog-bg",
+    "--dialog-border",
+    "--dialog-shadow",
+    "--dialog-padding"
+  ],
+  "layout": {
+    "position": "fixed",
+    "inset": "0",
+    "display": "grid",
+    "place": "center",
+    "radius": "var(--radius-surface)",
+    "padding": "var(--space-inset-lg)"
+  }
+}

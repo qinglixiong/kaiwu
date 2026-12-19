@@ -1,0 +1,24 @@
+/* dialog · 默认方案 —— 只写外观，行为与绑定不在本层 */
+:where(.dialog) {
+  --dialog-max-inline: var(--size-panel-md);
+  --dialog-radius: var(--radius-surface);
+  --dialog-bg: var(--color-bg-raised);
+  --dialog-border: var(--color-border-hairline);
+  --dialog-shadow: var(--elevation-modal);
+  --dialog-padding: var(--space-inset-lg);
+}
+
+.dialog__overlay { position: fixed; inset: 0; background: var(--color-bg-mask); }
+.dialog__surface {
+  max-inline-size: var(--dialog-max-inline);
+  padding: var(--dialog-padding);
+  border: var(--border-hairline) solid var(--dialog-border);
+  border-radius: var(--dialog-radius);
+  background: var(--dialog-bg);
+  box-shadow: var(--dialog-shadow);
+}
+.dialog[data-size="sm"] { --dialog-max-inline: var(--size-panel-sm); }
+.dialog[data-size="lg"] { --dialog-max-inline: var(--size-panel-lg); }
+.dialog__title { font: var(--text-heading); }
+.dialog__body { font: var(--text-body); color: var(--color-text-secondary); }
+.dialog__footer { display: flex; justify-content: end; gap: var(--space-inline-md); }

@@ -1,0 +1,86 @@
+{
+  "$schema": "a10/appearance@1",
+  "component": "select",
+  "recipe": "default",
+  "anatomy": [
+    "root",
+    "label",
+    "field",
+    "chevron",
+    "menu",
+    "option"
+  ],
+  "states": {
+    "default": {
+      "field.bg": "var(--color-bg-surface)",
+      "field.border": "var(--color-border-hairline)",
+      "option.bg": "var(--color-bg-surface)"
+    },
+    "hover": {
+      "field.border": "var(--color-border-strong)",
+      "option.bg": "var(--color-bg-hover)"
+    },
+    "active": "not-applicable",
+    "focus-visible": {
+      "field.border": "var(--color-border-focus)",
+      "field.ring": "var(--color-border-focus)"
+    },
+    "disabled": {
+      "field.bg": "var(--color-bg-disabled)",
+      "field.fg": "var(--color-text-disabled)"
+    },
+    "selected": {
+      "option.bg": "var(--color-bg-selected)",
+      "option.fg": "var(--color-text-primary)"
+    },
+    "invalid": {
+      "field.border": "var(--color-border-danger)"
+    },
+    "loading": "not-applicable"
+  },
+  "sizes": {
+    "xs": "not-applicable",
+    "sm": {
+      "height": "var(--size-control-sm)",
+      "padding-x": "var(--space-inset-sm)"
+    },
+    "md": {
+      "height": "var(--size-control-md)",
+      "padding-x": "var(--space-inset-md)"
+    },
+    "lg": {
+      "height": "var(--size-control-lg)",
+      "padding-x": "var(--space-inset-lg)"
+    },
+    "xl": "not-applicable"
+  },
+  "tone": {
+    "neutral": {
+      "border": "var(--color-border-hairline)"
+    },
+    "danger": {
+      "border": "var(--color-border-danger)"
+    },
+    "success": "not-applicable",
+    "warning": "not-applicable",
+    "info": "not-applicable"
+  },
+  "tokens": [
+    "--select-height",
+    "--select-padding-x",
+    "--select-radius",
+    "--select-bg",
+    "--select-border",
+    "--select-fg",
+    "--select-option-bg",
+    "--select-option-hover",
+    "--select-option-selected"
+  ],
+  "layout": {
+    "display": "inline-flex",
+    "align": "center",
+    "gap": "var(--space-inline-sm)",
+    "menu": "var(--elevation-overlay)",
+    "radius": "var(--radius-control)"
+  }
+}
