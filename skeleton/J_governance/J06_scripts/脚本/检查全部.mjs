@@ -15,6 +15,9 @@ const steps = [
   ['文档链接与白名单', ['J_governance/J03_rules/门禁/检查文档.mjs']],
   ['设计系统层内结构', ['J_governance/J03_rules/门禁/检查设计系统.mjs', '--strict']],
   ['对比度（WCAG AA）', ['J_governance/J06_scripts/脚本/检查对比度.mjs']],
+  ['组件文档与契约', ['I_delivery/I01_build/build-docs.mjs', '--check']],
+  ['设计工具导出物', ['I_delivery/I01_build/build-figma.mjs', '--check']],
+  ['视觉回归', ['J_governance/J06_scripts/脚本/检查视觉回归.mjs']],
 ];
 
 let failed = 0;
