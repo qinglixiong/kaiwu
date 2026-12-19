@@ -1,0 +1,32 @@
+#!/usr/bin/env node
+// 统一检查入口：一条命令跑完全部门禁
+// 用法：node J_governance/J06_scripts/脚本/检查全部.mjs
+import { spawnSync } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(here, '../../..');
+
+const steps = [
+  ['层卡生成物比对', ['J_governance/J06_scripts/脚本/生成层卡.mjs', '--check']],
+  ['目录结构', ['J_governance/J03_rules/门禁/检查目录结构.mjs']],
+  ['依赖方向与内核纯性', ['J_governance/J03_rules/门禁/检查依赖方向.mjs']],
+  ['文档链接与白名单', ['J_governance/J03_rules/门禁/检查文档.mjs']],
+  ['设计系统层内结构', ['J_governance/J03_rules/门禁/检查设计系统.mjs']],
+];
+
+let failed = 0;
+for (const [name, args] of steps) {
+  console.log(`\n== ${name} ==`);
+  const r = spawnSync(process.execPath, args, { cwd: root, stdio: 'inherit' });
+  if (r.status !== 0) {
+    failed++;
+    console.error(`✗ ${name} 未通过`);
+  }
+}
+if (failed) {
+  console.error(`\n统一检查失败：${failed}/${steps.length} 项未通过`);
+  process.exit(1);
+}
+console.log(`\n统一检查通过：${steps.length}/${steps.length} 项`);
