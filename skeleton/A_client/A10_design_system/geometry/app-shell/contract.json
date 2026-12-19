@@ -1,0 +1,10 @@
+{
+  "$description": "应用外壳几何唯一真源：改这里，页面骨架跟着变，文档与测试不得另写数值",
+  "surface": "app-shell",
+  "topbarHeight": 56,
+  "sidebarWidth": 240,
+  "contentMaxWidth": 1200,
+  "pagePadding": 24,
+  "breakpoints": { "md": 768, "lg": 1024 },
+  "notes": "数值单位 px；与令牌的 --space-inset-lg / --size-control-lg 保持整数倍关系"
+}

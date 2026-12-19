@@ -1,0 +1,9 @@
+{
+  "$description": "数据表格几何唯一真源：行高两档由密度切换，表头单独一档",
+  "surface": "data-grid",
+  "rowHeight": 32,
+  "rowHeightCompact": 24,
+  "headerHeight": 40,
+  "cellPaddingX": 12,
+  "notes": "rowHeight 必须等于令牌 --size-row-regular（32）；compact 对应 --size-row-compact（24）"
+}

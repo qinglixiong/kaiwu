@@ -345,6 +345,75 @@ add('R8', compIssues.length ? 'error' : 'ok',
   `外观契约 ${compRow.length} 个${compRow.length ? '：' + compRow.join('、') : ''}`,
   compIssues.slice(0, 10));
 
+/* R9 图标：索引与文件一一对应，24 网格、currentColor、无硬编码色 */
+const icoDir = path.join(target, 'icons');
+const icoIssues = [];
+let icoCount = 0;
+if (fs.existsSync(icoDir)) {
+  let idx = null;
+  try { idx = JSON.parse(fs.readFileSync(path.join(icoDir, 'index.json'), 'utf8')); } catch { icoIssues.push('icons/index.json 缺失或无法解析'); }
+  if (idx) {
+    if (idx.grid !== 24) icoIssues.push(`index.json 网格应为 24，实为 ${idx.grid}`);
+    const listed = new Set();
+    for (const it of idx.icons || []) {
+      if (listed.has(it.name)) icoIssues.push(`索引重复：${it.name}`);
+      listed.add(it.name);
+      const f = path.join(icoDir, it.file);
+      if (!fs.existsSync(f)) { icoIssues.push(`索引有、文件无：${it.name}`); continue; }
+      const svg = fs.readFileSync(f, 'utf8');
+      if (!/viewBox="0 0 24 24"/.test(svg)) icoIssues.push(`${it.name}：viewBox 不是 24 网格`);
+      if (!/stroke="currentColor"/.test(svg) || !/fill="none"/.test(svg)) icoIssues.push(`${it.name}：未用 currentColor 描边`);
+      if (/#[0-9a-fA-F]{3,8}|rgba?\(/.test(svg)) icoIssues.push(`${it.name}：出现硬编码颜色`);
+    }
+    for (const f of fs.readdirSync(path.join(icoDir, 'svg'))) {
+      const n = f.replace(/\.svg$/, '');
+      if (!listed.has(n)) icoIssues.push(`文件有、索引无：${n}`);
+    }
+    icoCount = (idx.icons || []).length;
+  }
+}
+add('R9', icoIssues.length ? 'error' : 'ok', `图标 ${icoCount} 个（24 网格 / currentColor / 索引一致）`, icoIssues.slice(0, 10));
+
+/* R10 规范：四篇齐全且每篇至少 5 条可判定规则 */
+const guideDir = path.join(target, 'guidelines');
+const guideIssues = [];
+const REQUIRED_GUIDES = ['排版.md', '间距.md', '层级.md', '用法与禁忌.md'];
+for (const g of REQUIRED_GUIDES) {
+  const f = path.join(guideDir, g);
+  if (!fs.existsSync(f)) { guideIssues.push(`缺 ${g}`); continue; }
+  const text = fs.readFileSync(f, 'utf8');
+  const rules = text.match(/\|\s*[A-Z]-\d{2}\s*\|/g) || [];
+  if (rules.length < 5) guideIssues.push(`${g}：可判定规则 ${rules.length} 条，少于 5 条`);
+  if (!/出处/.test(text)) guideIssues.push(`${g}：未写依据出处`);
+}
+add('R10', guideIssues.length ? 'error' : 'ok', `规范 ${REQUIRED_GUIDES.length} 篇（每篇 ≥5 条规则 + 出处）`, guideIssues.slice(0, 10));
+
+/* R11 几何：契约有 surface 与单位说明；行高与令牌一致 */
+const geoDir = path.join(target, 'geometry');
+const geoIssues = [];
+const geoRow = [];
+const tokenPx = (name) => {
+  const t = (manifest?.tokens || []).find((x) => x.name === name);
+  return t ? parseInt(String(t.value), 10) : null;
+};
+for (const f of walkFor(geoDir, (n) => n === 'contract.json')) {
+  let doc;
+  try { doc = JSON.parse(fs.readFileSync(f, 'utf8')); } catch { geoIssues.push(`${path.basename(path.dirname(f))}：JSON 解析失败`); continue; }
+  const surface = doc.surface || path.basename(path.dirname(f));
+  if (!doc.surface) geoIssues.push(`${surface}：缺 surface 字段`);
+  if (!/px/.test(String(doc.notes || '')) && !doc.$description) geoIssues.push(`${surface}：未说明单位`);
+  if (typeof doc.rowHeight === 'number') {
+    const reg = tokenPx('--size-row-regular');
+    if (reg !== null && doc.rowHeight !== reg) geoIssues.push(`${surface}：rowHeight ${doc.rowHeight} ≠ 令牌 ${reg}`);
+  }
+  if (typeof doc.rowHeightCompact === 'number') {
+    const cmp = tokenPx('--size-row-compact');
+    if (cmp !== null && doc.rowHeightCompact !== cmp) geoIssues.push(`${surface}：rowHeightCompact ${doc.rowHeightCompact} ≠ 令牌 ${cmp}`);
+  }
+  geoRow.push(surface);
+}
+add('R11', geoIssues.length ? 'error' : 'ok', `几何契约 ${geoRow.length} 个${geoRow.length ? '：' + geoRow.join('、') : ''}`, geoIssues.slice(0, 10));
+
 /* R7 单一几何 */
 const geometryIssues = [];
 for (const file of walkFor(target, (n) => n === 'contract.json')) {

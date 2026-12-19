@@ -33,10 +33,31 @@ for (const [theme, map] of [['亮色', light], ['暗色', dark]]) {
     if (r + 1e-9 < p.min) { rows.push(`${theme}｜${p.name}：${r.toFixed(2)} < ${p.min}`); fail++; }
   }
 }
-const total = spec.pairs.length * 2;
+/* 主题覆盖后同样要过：把主题里的覆盖值叠到亮色基线上再算一遍 */
+const themeDir = path.join(A10, 'themes');
+const themeResults = [];
+if (fs.existsSync(themeDir)) {
+  for (const name of fs.readdirSync(themeDir)) {
+    const file = path.join(themeDir, name, 'theme.css');
+    if (!fs.existsSync(file)) continue;
+    const overrides = new Map();
+    for (const m of fs.readFileSync(file, 'utf8').matchAll(/(--[a-z0-9-]+)\s*:\s*(#[0-9a-fA-F]{6})\s*;/g)) overrides.set(m[1], m[2].toLowerCase());
+    const merged = new Map([...light, ...overrides]);
+    let bad = 0;
+    for (const p of spec.pairs) {
+      const fg = merged.get(p.fg);
+      const bg = merged.get(p.bg);
+      if (!fg || !bg) continue;
+      const r = ratio(fg, bg);
+      if (r + 1e-9 < p.min) { rows.push(`主题 ${name}｜${p.name}：${r.toFixed(2)} < ${p.min}`); fail++; bad++; }
+    }
+    themeResults.push(`${name}（覆盖 ${overrides.size} 个令牌，${bad ? bad + ' 项不达标' : '全达标'}）`);
+  }
+}
+const total = spec.pairs.length * 2 + themeResults.length * 0;
 if (fail) {
   console.log(`✗ 对比度不达标 ${fail} 处 / 共 ${total} 项`);
   for (const r of rows) console.log('  - ' + r);
   process.exit(1);
 }
-console.log(`✓ 对比度全部达标：${total} 项（亮/暗各 ${spec.pairs.length} 项）`);
+console.log(`✓ 对比度全部达标：${total} 项（亮/暗各 ${spec.pairs.length} 项${themeResults.length ? '；主题 ' + themeResults.join('、') : ''}）`);
