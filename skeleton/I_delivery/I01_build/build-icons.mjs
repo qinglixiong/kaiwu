@@ -28,7 +28,7 @@ const section = (key, label, items) => `
   </section>`;
 
 const html = `<!DOCTYPE html>
-<html lang="zh-CN"><head><meta charset="utf-8"><title>图标总览</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>图标总览</title>
 <style>
   :root{--line:#e3e7ee;--muted:#5b6675;--fg:#14181f;--bg:#fff}
   *{box-sizing:border-box}
@@ -46,6 +46,7 @@ const html = `<!DOCTYPE html>
   figcaption em{font-style:normal;color:var(--muted)}
   figcaption small{color:#8a94a3}
   .dark{background:#14181f;padding:16px 12px;border-radius:10px;display:flex;gap:12px;align-items:center;color:#e8edf5;margin-top:8px;font-size:12px}
+@media (max-width:640px){body{padding:18px 14px}h1{font-size:20px}}
 </style></head><body>
 <h1>图标总览</h1>
 <p class="lead">24 网格 · 2px 描边 · currentColor 随文字变色 · 16/24/48 三档尺寸 · 共 ${index.icons.length} 个。分类：${Object.entries(index.categories).map(([k, v]) => `${k}=${v}`).join('；')}</p>

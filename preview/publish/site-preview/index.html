@@ -1,0 +1,692 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A10 设计系统预览</title>
+<style>/* 自动生成：node I_delivery/I01_build/build-tokens.mjs，请勿手改 */
+@layer tokens {
+  :where(:root) {
+    --color-neutral-0: #ffffff;                 /* 中性·0 */
+    --color-neutral-50: #f9fafb;                /* 中性·50 */
+    --color-neutral-100: #f0f2f4;               /* 中性·100 */
+    --color-neutral-200: #dcdfe5;               /* 中性·200 */
+    --color-neutral-300: #b8c0cc;               /* 中性·300 */
+    --color-neutral-400: #919bac;               /* 中性·400 */
+    --color-neutral-500: #6c7789;               /* 中性·500 */
+    --color-neutral-600: #555e6d;               /* 中性·600 */
+    --color-neutral-700: #434a56;               /* 中性·700 */
+    --color-neutral-800: #31373f;               /* 中性·800 */
+    --color-neutral-900: #1f2328;               /* 中性·900 */
+    --color-blue-50: #f5f7fa;                   /* 品牌蓝·50 */
+    --color-blue-100: #e7eef8;                  /* 品牌蓝·100 */
+    --color-blue-200: #c6d8f6;                  /* 品牌蓝·200 */
+    --color-blue-300: #9abcf4;                  /* 品牌蓝·300 */
+    --color-blue-400: #5f97f1;                  /* 品牌蓝·400 */
+    --color-blue-500: #2e76ea;                  /* 品牌蓝·500 */
+    --color-blue-600: #175fd3;                  /* 品牌蓝·600（主色） */
+    --color-blue-700: #1950a9;                  /* 品牌蓝·700 */
+    --color-blue-800: #1c417d;                  /* 品牌蓝·800 */
+    --color-blue-900: #1b3155;                  /* 品牌蓝·900 */
+    --color-red-50: #faf5f5;                    /* 警示红·50 */
+    --color-red-100: #f8e7e7;                   /* 警示红·100 */
+    --color-red-200: #f6c6c6;                   /* 警示红·200 */
+    --color-red-300: #f49a9a;                   /* 警示红·300 */
+    --color-red-400: #f15f5f;                   /* 警示红·400 */
+    --color-red-500: #ea2e2e;                   /* 警示红·500 */
+    --color-red-600: #d31717;                   /* 警示红·600 */
+    --color-red-700: #a91919;                   /* 警示红·700 */
+    --color-red-800: #7d1c1c;                   /* 警示红·800 */
+    --color-red-900: #551b1b;                   /* 警示红·900 */
+    --color-green-50: #f5faf7;                  /* 通过绿·50 */
+    --color-green-100: #e7f8f0;                 /* 通过绿·100 */
+    --color-green-200: #c6f6de;                 /* 通过绿·200 */
+    --color-green-300: #9af4c7;                 /* 通过绿·300 */
+    --color-green-400: #5ff1a8;                 /* 通过绿·400 */
+    --color-green-500: #259d61;                 /* 绿·500 */
+    --color-green-600: #1d7c4d;                 /* 绿·600（主） */
+    --color-green-700: #196b42;                 /* 绿·700 */
+    --color-green-800: #155b38;                 /* 绿·800 */
+    --color-green-900: #114b2e;                 /* 绿·900 */
+    --color-amber-50: #faf8f5;                  /* 提醒黄·50 */
+    --color-amber-100: #f8f2e7;                 /* 提醒黄·100 */
+    --color-amber-200: #f6e4c6;                 /* 提醒黄·200 */
+    --color-amber-300: #f4d39a;                 /* 提醒黄·300 */
+    --color-amber-400: #f1bc5f;                 /* 提醒黄·400 */
+    --color-amber-500: #eaa52e;                 /* 提醒黄·500 */
+    --color-amber-600: #d38e17;                 /* 提醒黄·600 */
+    --color-amber-700: #a97419;                 /* 提醒黄·700 */
+    --color-amber-800: #7d5a1c;                 /* 提醒黄·800 */
+    --color-amber-900: #55401b;                 /* 提醒黄·900 */
+    --space-0: 0px;                         /* 间距·0 */
+    --space-2: 2px;                         /* 间距·2 */
+    --space-4: 4px;                         /* 间距·4 */
+    --space-8: 8px;                         /* 间距·8 */
+    --space-12: 12px;                        /* 间距·12 */
+    --space-16: 16px;                        /* 间距·16 */
+    --space-24: 24px;                        /* 间距·24 */
+    --space-32: 32px;                        /* 间距·32 */
+    --space-48: 48px;                        /* 间距·48 */
+    --space-64: 64px;                        /* 间距·64 */
+    --radius-0: 0px;                        /* 圆角·0 */
+    --radius-2: 2px;                        /* 圆角·2 */
+    --radius-4: 4px;                        /* 圆角·4 */
+    --radius-6: 6px;                        /* 圆角·6 */
+    --radius-8: 8px;                        /* 圆角·8 */
+    --radius-12: 12px;                       /* 圆角·12 */
+    --radius-999: 999px;                      /* 圆角·999 */
+    --font-size-12: 12px;                    /* 字号·12 */
+    --font-size-14: 14px;                    /* 字号·14 */
+    --font-size-16: 16px;                    /* 字号·16 */
+    --font-size-20: 20px;                    /* 字号·20 */
+    --font-size-24: 24px;                    /* 字号·24 */
+    --font-size-32: 32px;                    /* 字号·32 */
+    --line-height-16: 16px;                  /* 行高·16 */
+    --line-height-20: 20px;                  /* 行高·20 */
+    --line-height-22: 22px;                  /* 行高·22 */
+    --line-height-24: 24px;                  /* 行高·24 */
+    --line-height-28: 28px;                  /* 行高·28 */
+    --line-height-36: 36px;                  /* 行高·36 */
+    --size-16: 16px;                         /* 尺寸·16 */
+    --size-24: 24px;                         /* 尺寸·24 */
+    --size-32: 32px;                         /* 尺寸·32 */
+    --size-40: 40px;                         /* 尺寸·40 */
+    --size-48: 48px;                         /* 尺寸·48 */
+    --size-56: 56px;                         /* 栏高·顶栏 */
+    --size-240: 240px;                        /* 栏宽·侧栏 */
+    --size-320: 320px;                        /* 板宽·小 */
+    --size-480: 480px;                        /* 板宽·中 */
+    --size-640: 640px;                        /* 板宽·大 */
+    --size-768: 768px;                        /* 断点·中 */
+    --size-1024: 1024px;                       /* 断点·大 */
+    --size-1200: 1200px;                       /* 内容最大宽 */
+    --border-width-1: 1px;                  /* 边框·1 */
+    --border-width-2: 2px;                  /* 边框·2 */
+    --font-family-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;                /* 字族·无衬线 */
+    --font-family-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;                /* 字族·等宽 */
+    --font-weight-regular: 400;             /* 字重·常规 */
+    --font-weight-medium: 500;              /* 字重·中 */
+    --font-weight-semibold: 600;            /* 字重·半粗 */
+    --shadow-1: 0 1px 2px rgba(16,24,40,.06);                        /* 阴影·1 */
+    --shadow-2: 0 4px 12px rgba(16,24,40,.10);                        /* 阴影·2 */
+    --shadow-3: 0 12px 32px rgba(16,24,40,.16);                        /* 阴影·3 */
+    --duration-100: 100ms;                    /* 时长·100 */
+    --duration-150: 150ms;                    /* 时长·150 */
+    --duration-200: 200ms;                    /* 时长·200 */
+    --duration-300: 300ms;                    /* 时长·300 */
+    --ease-standard: cubic-bezier(0.2,0,0,1);                   /* 曲线·标准 */
+    --ease-enter: cubic-bezier(0,0,0,1);                      /* 曲线·进入 */
+    --ease-exit: cubic-bezier(0.4,0,1,1);                       /* 曲线·退出 */
+    --z-base: 0;                          /* 层级·基础 */
+    --z-dropdown: 100;                      /* 层级·下拉 */
+    --z-sticky: 200;                        /* 层级·吸顶 */
+    --z-modal: 300;                         /* 层级·弹窗 */
+    --z-toast: 400;                         /* 层级·提示 */
+
+    --color-text-primary: var(--color-neutral-900);              /* 文字·主要 */
+    --color-text-secondary: var(--color-neutral-600);            /* 文字·次要 */
+    --color-text-tertiary: var(--color-neutral-500);             /* 文字·辅助 */
+    --color-text-disabled: var(--color-neutral-400);             /* 文字·禁用 */
+    --color-text-inverse: var(--color-neutral-0);              /* 文字·反白 */
+    --color-text-link: var(--color-blue-600);                 /* 文字·链接 */
+    --color-bg-canvas: var(--color-neutral-50);                 /* 背景·画布 */
+    --color-bg-surface: var(--color-neutral-0);                /* 背景·卡片 */
+    --color-bg-raised: var(--color-neutral-0);                 /* 背景·浮层 */
+    --color-bg-sunken: var(--color-neutral-100);                 /* 背景·凹陷 */
+    --color-bg-hover: var(--color-neutral-100);                  /* 背景·悬停 */
+    --color-bg-selected: var(--color-blue-50);               /* 背景·选中 */
+    --color-bg-mask: rgba(16,24,40,.45);                   /* 背景·遮罩 */
+    --color-bg-disabled: var(--color-neutral-100);               /* 背景·禁用 */
+    --color-border-hairline: var(--color-neutral-200);           /* 边框·细线 */
+    --color-border-strong: var(--color-neutral-500);             /* 边框·加重 */
+    --color-border-focus: var(--color-blue-500);              /* 边框·焦点 */
+    --color-border-danger: var(--color-red-600);             /* 边框·危险 */
+    --color-brand-bg: var(--color-blue-600);                  /* 品牌·背景 */
+    --color-brand-bg-hover: var(--color-blue-700);            /* 品牌·背景·悬停 */
+    --color-brand-bg-soft: var(--color-blue-50);             /* 品牌·浅底 */
+    --color-brand-text: var(--color-blue-600);                /* 品牌·文字 */
+    --color-brand-bg-active: var(--color-blue-800);           /* 品牌·背景·按下 */
+    --color-brand-text-on: var(--color-neutral-0);             /* 品牌底上的文字 */
+    --color-danger-bg: var(--color-red-600);                 /* 危险·背景 */
+    --color-danger-bg-soft: var(--color-red-50);            /* 危险·浅底 */
+    --color-danger-text: var(--color-red-600);               /* 危险·文字 */
+    --color-success-bg: var(--color-green-700);                /* 通过·背景 */
+    --color-success-bg-soft: var(--color-green-50);           /* 通过·浅底 */
+    --color-success-text: var(--color-green-700);              /* 通过·文字 */
+    --color-warning-bg: var(--color-amber-800);                /* 提醒·背景 */
+    --color-warning-bg-soft: var(--color-amber-50);           /* 提醒·浅底 */
+    --color-warning-text: var(--color-amber-800);              /* 提醒·文字 */
+    --space-inset-xs: var(--space-4);                  /* 内边距·超小 */
+    --space-inset-sm: var(--space-8);                  /* 内边距·小 */
+    --space-inset-md: var(--space-12);                  /* 内边距·中 */
+    --space-inset-lg: var(--space-16);                  /* 内边距·大 */
+    --space-stack-xs: var(--space-4);                  /* 纵向间距·超小 */
+    --space-stack-sm: var(--space-8);                  /* 纵向间距·小 */
+    --space-stack-md: var(--space-16);                  /* 纵向间距·中 */
+    --space-stack-lg: var(--space-24);                  /* 纵向间距·大 */
+    --space-inline-sm: var(--space-4);                 /* 横向间距·小 */
+    --space-inline-md: var(--space-8);                 /* 横向间距·中 */
+    --space-inline-lg: var(--space-12);                 /* 横向间距·大 */
+    --size-control-sm: var(--size-24);                 /* 控件高·小 */
+    --size-control-md: var(--size-32);                 /* 控件高·中 */
+    --size-control-lg: var(--size-40);                 /* 控件高·大 */
+    --size-icon-sm: var(--size-16);                    /* 图标·小 */
+    --size-icon-md: var(--size-24);                    /* 图标·中 */
+    --size-row-compact: var(--size-24);                /* 行高·紧凑 */
+    --size-row-regular: var(--size-32);                /* 行高·常规 */
+    --size-panel-sm: var(--size-320);                   /* 尺寸·面板·小 */
+    --size-panel-md: var(--size-480);                   /* 尺寸·面板·中 */
+    --size-panel-lg: var(--size-640);                   /* 尺寸·面板·大 */
+    --radius-control: var(--radius-6);                  /* 圆角·控件 */
+    --radius-surface: var(--radius-8);                  /* 圆角·面板 */
+    --radius-pill: var(--radius-999);                     /* 圆角·胶囊 */
+    --border-hairline: var(--border-width-1);                 /* 边框宽·细 */
+    --border-strong: var(--border-width-2);                   /* 边框宽·粗 */
+    --text-body: 400 14px/22px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;                       /* 排版·正文 */
+    --text-body-strong: 600 14px/22px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;                /* 排版·正文加粗 */
+    --text-title: 600 16px/24px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;                      /* 排版·标题 */
+    --text-heading: 600 20px/28px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;                    /* 排版·页面标题 */
+    --text-caption: 400 12px/16px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;                    /* 排版·辅助 */
+    --text-code: 400 12px/20px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;                       /* 排版·等宽 */
+    --elevation-raised: var(--shadow-1);                /* 投影·抬起 */
+    --elevation-overlay: var(--shadow-2);               /* 投影·浮层 */
+    --elevation-modal: var(--shadow-3);                 /* 投影·弹窗 */
+    --motion-duration-fast: var(--duration-100);            /* 动效·快 */
+    --motion-duration-base: var(--duration-150);            /* 动效·常规 */
+    --motion-duration-slow: var(--duration-300);            /* 动效·慢 */
+    --motion-ease-standard: var(--ease-standard);            /* 动效曲线·标准 */
+    --motion-ease-enter: var(--ease-enter);               /* 动效曲线·进入 */
+    --motion-ease-exit: var(--ease-exit);                /* 动效曲线·退出 */
+    --layout-topbar-height: var(--size-56);            /* 顶栏高 */
+    --layout-sidebar-width: var(--size-240);            /* 侧栏宽 */
+    --layout-content-max: var(--size-1200);              /* 内容最大宽 */
+    --layout-page-padding: var(--space-24);             /* 页边距 */
+    --layout-breakpoint-md: var(--size-768);            /* 断点·中 */
+    --layout-breakpoint-lg: var(--size-1024);            /* 断点·大 */
+    --layout-table-header-height: var(--size-40);      /* 表格表头高 */
+    --layout-cell-padding-x: var(--space-12);           /* 单元格横向内边距 */
+  }
+
+  :where([data-theme="dark"]) {
+    --color-text-primary: var(--color-neutral-0);
+    --color-text-secondary: var(--color-neutral-300);
+    --color-text-tertiary: #a3adbd;
+    --color-text-disabled: var(--color-neutral-500);
+    --color-text-inverse: var(--color-neutral-900);
+    --color-text-link: var(--color-blue-300);
+    --color-bg-canvas: var(--color-neutral-900);
+    --color-bg-surface: var(--color-neutral-800);
+    --color-bg-raised: var(--color-neutral-700);
+    --color-bg-sunken: var(--color-neutral-900);
+    --color-bg-hover: var(--color-neutral-700);
+    --color-bg-selected: var(--color-blue-900);
+    --color-bg-mask: rgba(0,0,0,.60);
+    --color-border-hairline: var(--color-neutral-700);
+    --color-border-strong: #919bac;
+    --color-border-focus: var(--color-blue-300);
+    --color-border-danger: var(--color-red-400);
+    --color-brand-bg: var(--color-blue-600);
+    --color-brand-bg-hover: var(--color-blue-500);
+    --color-brand-bg-soft: var(--color-blue-900);
+    --color-brand-text: var(--color-blue-300);
+    --color-danger-bg: var(--color-red-600);
+    --color-danger-bg-soft: var(--color-red-900);
+    --color-danger-text: var(--color-red-300);
+    --color-success-bg: var(--color-green-700);
+    --color-success-bg-soft: var(--color-green-900);
+    --color-success-text: var(--color-green-300);
+    --color-warning-bg: var(--color-amber-800);
+    --color-warning-bg-soft: var(--color-amber-900);
+    --color-warning-text: var(--color-amber-300);
+    --elevation-raised: var(--shadow-2);
+    --elevation-overlay: var(--shadow-3);
+    --elevation-modal: var(--shadow-3);
+  }
+}
+</style>
+<style>/* button · 默认方案 —— 只写外观，行为与绑定不在本层 */
+:where(.button) {
+  --button-height: var(--size-control-md);
+  --button-padding-x: var(--space-inset-md);
+  --button-gap: var(--space-inline-sm);
+  --button-radius: var(--radius-control);
+  --button-font: var(--text-body-strong);
+  --button-bg: var(--color-brand-bg);
+  --button-bg-hover: var(--color-brand-bg-hover);
+  --button-bg-active: var(--color-brand-bg-active);
+  --button-fg: var(--color-brand-text-on);
+  --button-border: transparent;
+  --button-ring: var(--color-border-focus);
+  --button-duration: var(--motion-duration-fast);
+  --button-ease: var(--motion-ease-standard);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--button-gap);
+  block-size: var(--button-height);
+  padding-inline: var(--button-padding-x);
+  border: var(--border-hairline) solid var(--button-border);
+  border-radius: var(--button-radius);
+  background: var(--button-bg);
+  color: var(--button-fg);
+  font: var(--button-font);
+  transition: background var(--button-duration) var(--button-ease);
+}
+
+.button[data-size="sm"] { --button-height: var(--size-control-sm); --button-padding-x: var(--space-inset-sm); }
+.button[data-size="lg"] { --button-height: var(--size-control-lg); --button-padding-x: var(--space-inset-lg); }
+.button[data-tone="danger"] { --button-bg: var(--color-danger-bg); }
+.button[data-tone="success"] { --button-bg: var(--color-success-bg); }
+.button[data-tone="warning"] { --button-bg: var(--color-warning-bg); }
+.button[data-tone="info"] { --button-bg: var(--color-brand-bg-soft); --button-fg: var(--color-brand-text); }
+
+.button:hover { background: var(--button-bg-hover); }
+.button:active { background: var(--button-bg-active); }
+.button:focus-visible { outline: var(--border-strong) solid var(--button-ring); outline-offset: var(--border-strong); }
+.button:disabled,
+.button[aria-disabled="true"] { background: var(--color-bg-disabled); color: var(--color-text-disabled); }
+.button[aria-busy="true"] { background: var(--button-bg-hover); }
+</style>
+<style>/* input · 默认方案 —— 只写外观，行为与绑定不在本层 */
+:where(.input) {
+  --input-height: var(--size-control-md);
+  --input-padding-x: var(--space-inset-md);
+  --input-radius: var(--radius-control);
+  --input-font: var(--text-body);
+  --input-bg: var(--color-bg-surface);
+  --input-fg: var(--color-text-primary);
+  --input-placeholder: var(--color-text-tertiary);
+  --input-border: var(--color-border-hairline);
+  --input-ring: var(--color-border-focus);
+  --input-disabled-bg: var(--color-bg-disabled);
+  --input-error: var(--color-danger-text);
+}
+
+.input { display: flex; flex-direction: column; gap: var(--space-stack-xs); }
+
+.input__field {
+  block-size: var(--input-height);
+  padding-inline: var(--input-padding-x);
+  border: var(--border-hairline) solid var(--input-border);
+  border-radius: var(--input-radius);
+  background: var(--input-bg);
+  color: var(--input-fg);
+  font: var(--input-font);
+}
+
+.input__field::placeholder { color: var(--input-placeholder); }
+.input__field:hover { border-color: var(--color-border-strong); }
+.input__field:focus-visible { border-color: var(--input-ring); outline: var(--border-strong) solid var(--input-ring); outline-offset: 0; }
+.input__field:disabled { background: var(--input-disabled-bg); color: var(--color-text-disabled); }
+.input[data-size="sm"] { --input-height: var(--size-control-sm); --input-padding-x: var(--space-inset-sm); --input-font: var(--text-caption); }
+.input[data-size="lg"] { --input-height: var(--size-control-lg); --input-padding-x: var(--space-inset-lg); }
+.input[data-invalid="true"] .input__field { border-color: var(--color-border-danger); }
+.input__error { color: var(--input-error); font: var(--text-caption); }
+</style>
+<style>/* tag · 默认方案 —— 只写外观，行为与绑定不在本层 */
+:where(.tag) {
+  --tag-height: var(--size-control-sm);
+  --tag-padding-x: var(--space-inset-sm);
+  --tag-radius: var(--radius-pill);
+  --tag-font: var(--text-caption);
+  --tag-bg: var(--color-brand-bg-soft);
+  --tag-fg: var(--color-brand-text);
+  --tag-border: transparent;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-inline-sm);
+  block-size: var(--tag-height);
+  padding-inline: var(--tag-padding-x);
+  border: var(--border-hairline) solid var(--tag-border);
+  border-radius: var(--tag-radius);
+  background: var(--tag-bg);
+  color: var(--tag-fg);
+  font: var(--tag-font);
+}
+
+.tag[data-size="md"] { --tag-height: var(--size-control-md); --tag-padding-x: var(--space-inset-md); }
+.tag[data-tone="danger"] { --tag-bg: var(--color-danger-bg-soft); --tag-fg: var(--color-danger-text); }
+.tag[data-tone="success"] { --tag-bg: var(--color-success-bg-soft); --tag-fg: var(--color-success-text); }
+.tag[data-tone="warning"] { --tag-bg: var(--color-warning-bg-soft); --tag-fg: var(--color-warning-text); }
+.tag[data-tone="info"] { --tag-bg: var(--color-bg-sunken); --tag-fg: var(--color-text-secondary); }
+.tag:hover { background: var(--color-bg-hover); }
+.tag:focus-visible { outline: var(--border-strong) solid var(--color-border-focus); outline-offset: var(--border-strong); }
+.tag[aria-selected="true"] { background: var(--color-bg-selected); border-color: var(--color-border-strong); }
+</style>
+<style>/* table · 默认方案 —— 只写外观，行为与绑定不在本层 */
+:where(.table) {
+  --table-row-height: var(--size-row-regular);
+  --table-cell-padding-x: var(--space-inset-md);
+  --table-cell-padding-y: var(--space-inset-sm);
+  --table-bg: var(--color-bg-surface);
+  --table-header-bg: var(--color-bg-sunken);
+  --table-divider: var(--color-border-hairline);
+  --table-row-hover: var(--color-bg-hover);
+  --table-row-selected: var(--color-bg-selected);
+}
+
+.table { inline-size: 100%; border-collapse: collapse; background: var(--table-bg); font: var(--text-body); }
+.table th { background: var(--table-header-bg); text-align: start; font: var(--text-body-strong); }
+.table th, .table td { block-size: var(--table-row-height); padding: var(--table-cell-padding-y) var(--table-cell-padding-x); border-block-end: var(--border-hairline) solid var(--table-divider); }
+.table tbody tr:hover { background: var(--table-row-hover); }
+.table tbody tr[aria-selected="true"] { background: var(--table-row-selected); }
+.table td:focus-visible { outline: var(--border-strong) solid var(--color-border-focus); outline-offset: calc(-1 * var(--border-strong)); }
+.table[data-density="compact"] { --table-row-height: var(--size-row-compact); }
+.table__empty { color: var(--color-text-tertiary); font: var(--text-body); }
+</style>
+<style>/* dialog · 默认方案 —— 只写外观，行为与绑定不在本层 */
+:where(.dialog) {
+  --dialog-max-inline: var(--size-panel-md);
+  --dialog-radius: var(--radius-surface);
+  --dialog-bg: var(--color-bg-raised);
+  --dialog-border: var(--color-border-hairline);
+  --dialog-shadow: var(--elevation-modal);
+  --dialog-padding: var(--space-inset-lg);
+}
+
+.dialog__overlay { position: fixed; inset: 0; background: var(--color-bg-mask); }
+.dialog__surface {
+  max-inline-size: var(--dialog-max-inline);
+  padding: var(--dialog-padding);
+  border: var(--border-hairline) solid var(--dialog-border);
+  border-radius: var(--dialog-radius);
+  background: var(--dialog-bg);
+  box-shadow: var(--dialog-shadow);
+}
+.dialog[data-size="sm"] { --dialog-max-inline: var(--size-panel-sm); }
+.dialog[data-size="lg"] { --dialog-max-inline: var(--size-panel-lg); }
+.dialog__title { font: var(--text-heading); }
+.dialog__body { font: var(--text-body); color: var(--color-text-secondary); }
+.dialog__footer { display: flex; justify-content: end; gap: var(--space-inline-md); }
+</style>
+<style>
+  body { margin: 0; padding: 32px; background: var(--color-bg-canvas); color: var(--color-text-primary); font: var(--text-body); }
+  .wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+  .card { background: var(--color-bg-surface); border: var(--border-hairline) solid var(--color-border-hairline); border-radius: var(--radius-surface); padding: var(--space-inset-lg); }
+  .card h2 { font: var(--text-heading); margin: 0 0 var(--space-stack-md); }
+  .card h3 { font: var(--text-title); margin: var(--space-stack-md) 0 var(--space-stack-sm); }
+  .row { display: flex; flex-wrap: wrap; gap: var(--space-inline-md); align-items: center; }
+  .ruler { display: flex; align-items: baseline; gap: var(--space-inline-sm); margin-bottom: var(--space-stack-sm); }
+  .ruler b { font: var(--text-caption); color: var(--color-text-tertiary); inline-size: 56px; }
+  .sw { display: flex; align-items: center; justify-content: center; inline-size: 96px; block-size: 40px; border-radius: var(--radius-control); font: var(--text-caption); }
+  .icons { display: grid; grid-template-columns: repeat(9, 1fr); gap: var(--space-stack-md); }
+  .ico { margin: 0; display: flex; flex-direction: column; align-items: center; gap: var(--space-stack-xs); color: var(--color-text-secondary); }
+  .ico figcaption { font: var(--text-caption); color: var(--color-text-tertiary); }
+  .dark { background: var(--color-bg-canvas); color: var(--color-text-primary); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <section class="card">
+    <h2>字号 · 真实像素</h2>
+    <div class="ruler"><b>12 / 16</b><span style="font: var(--text-caption)">辅助文字 三级信息</span></div>
+    <div class="ruler"><b>14 / 22</b><span style="font: var(--text-body)">正文 14 像素，行高 22，界面里的默认字</span></div>
+    <div class="ruler"><b>14 / 22</b><span style="font: var(--text-body-strong)">正文加粗 用于重点与表头</span></div>
+    <div class="ruler"><b>16 / 24</b><span style="font: var(--text-title)">标题 16 像素</span></div>
+    <div class="ruler"><b>20 / 28</b><span style="font: var(--text-heading)">页面标题 20 像素</span></div>
+
+    <h3>按钮 · 三档</h3>
+    <div class="row">
+      <button class="button" data-size="sm" data-tone="brand">小 28</button>
+      <button class="button" data-tone="brand">中 32</button>
+      <button class="button" data-size="lg" data-tone="brand">大 40</button>
+    </div>
+
+    <h3>按钮 · 五种语义色</h3>
+    <div class="row">
+      <button class="button" data-tone="brand">主要</button>
+      <button class="button" data-tone="danger">危险</button>
+      <button class="button" data-tone="success">成功</button>
+      <button class="button" data-tone="warning">警告</button>
+      <button class="button" data-tone="info">提示</button>
+    </div>
+
+    <h3>按钮 · 状态（色块）</h3>
+    <div class="row">
+      <span class="sw" style="background: var(--color-brand-bg); color: var(--color-brand-text-on)">默认</span>
+      <span class="sw" style="background: var(--color-brand-bg-hover); color: var(--color-brand-text-on)">悬停</span>
+      <span class="sw" style="background: var(--color-brand-bg-active); color: var(--color-brand-text-on)">按下</span>
+      <span class="sw" style="background: var(--color-bg-disabled); color: var(--color-text-disabled)">禁用</span>
+    </div>
+
+    <h3>标签</h3>
+    <div class="row">
+      <span class="tag" data-tone="brand">品牌</span>
+      <span class="tag" data-tone="danger">错误</span>
+      <span class="tag" data-tone="success">已完成</span>
+      <span class="tag" data-tone="warning">待处理</span>
+      <span class="tag" data-tone="info">草稿</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>表单与表格</h2>
+
+    <div class="input">
+      <label class="input__label" style="font: var(--text-caption); color: var(--color-text-secondary)">项目名称</label>
+      <input class="input__field" placeholder="请输入项目名称">
+    </div>
+
+    <div class="input" style="margin-top: var(--space-stack-md)">
+      <input class="input__field" value="已经填好的内容">
+    </div>
+
+    <div class="input" data-invalid="true" style="margin-top: var(--space-stack-md)">
+      <input class="input__field" value="格式不正确">
+      <span class="input__error">这里必须填手机号</span>
+    </div>
+
+    <h3>表格 · 含选中行</h3>
+    <table class="table">
+      <thead><tr><th>名称</th><th>状态</th><th>更新时间</th></tr></thead>
+      <tbody>
+        <tr><td>客户台账</td><td>已同步</td><td>今天 09:12</td></tr>
+        <tr aria-selected="true"><td>报价单</td><td>待审核</td><td>昨天 18:40</td></tr>
+        <tr><td>材料清单</td><td>草稿</td><td>12-18</td></tr>
+      </tbody>
+    </table>
+
+    <h3>弹窗</h3>
+    <div class="dialog" data-size="sm">
+      <div class="dialog__surface">
+        <div class="dialog__title">删除这条记录？</div>
+        <p class="dialog__body">删除后不可恢复，历史由 Git 之外无备份。</p>
+        <div class="dialog__footer">
+          <button class="button" data-tone="info">取消</button>
+          <button class="button" data-tone="danger">删除</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <section class="card" style="grid-column: span 2">
+    <h2>图标库 · 26 个（24 网格 / 描边随文字色）</h2>
+    <div class="icons">
+      <figure class="ico"><svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"
+     fill="none" stroke="currentColor" stroke-width="2"
+     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <circle cx="11" cy="11" r="6"/><path d="M20 20l-4.2-4.2"/>
+</svg>
+<figcaption>search</figcaption></figure>
+      <figure class="ico"><svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"
+     fill="none" stroke="currentColor" stroke-width="2"
+     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M12 5v14M5 12h14"/>
+</svg>
+<figcaption>plus</figcaption></figure>
+      <figure class="ico"><svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"
+     fill="none" stroke="currentColor" stroke-width="2"
+     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M6 6l12 12M18 6L6 18"/>
+</svg>
+<figcaption>close</figcaption></figure>
+      <figure class="ico"><svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"
+     fill="none" stroke="currentColor" stroke-width="2"
+     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M5 13l4 4L19 7"/>
+</svg>
+<figcaption>check</figcaption></figure>
+      <figure class="ico"><svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"
+     fill="none" stroke="currentColor" stroke-width="2"
+     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M6 9l6 6 6-6"/>
+</svg>
+<figcaption>chevron-down</figcaption></figure>
+      <figure class="ico"><svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"
+     fill="none" stroke="currentColor" stroke-width="2"
+     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M9 6l6 6-6 6"/>
+</svg>
+<figcaption>chevron-right</figcaption></figure>
+      <figure class="ico"><svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"
+     fill="none" stroke="currentColor" stroke-width="2"
+     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M20 12H4M10 6l-6 6 6 6"/>
+</svg>
+<figcaption>arrow-left</figcaption></figure>
+      <figure class="ico"><svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"
+     fill="none" stroke="currentColor" stroke-width="2"
+     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M4 12h16M14 6l6 6-6 6"/>
+</svg>
+<figcaption>arrow-right</figcaption></figure>
+      <figure class="ico"><svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"
+     fill="none" stroke="currentColor" stroke-width="2"
+     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <circle cx="6" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1" fill="currentColor" stroke="none"/>
+</svg>
+<figcaption>more-horizontal</figcaption></figure>
+      <figure class="ico"><svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"
+     fill="none" stroke="currentColor" stroke-width="2"
+     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M4 20l4-1 9-9-3-3-9 9-1 4z"/><path d="M13.5 5.5l4 4"/>
+</svg>
+<figcaption>edit</figcaption></figure>
+      <figure class="ico"><svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"
+     fill="none" stroke="currentColor" stroke-width="2"
+     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/>
+</svg>
+<figcaption>trash</figcaption></figure>
+      <figure class="ico"><svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"
+     fill="none" stroke="currentColor" stroke-width="2"
+     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M12 4v10M8 10l4 4 4-4M5 20h14"/>
+</svg>
+<figcaption>download</figcaption></figure>
+      <figure class="ico"><svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"
+     fill="none" stroke="currentColor" stroke-width="2"
+     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M12 16V6M8 10l4-4 4 4M5 20h14"/>
+</svg>
+<figcaption>upload</figcaption></figure>
+      <figure class="ico"><svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"
+     fill="none" stroke="currentColor" stroke-width="2"
+     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="8" r="1" fill="currentColor" stroke="none"/>
+</svg>
+<figcaption>info</figcaption></figure>
+      <figure class="ico"><svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"
+     fill="none" stroke="currentColor" stroke-width="2"
+     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M12 4l9 16H3L12 4z"/><path d="M12 10v4"/><circle cx="12" cy="17.5" r="1" fill="currentColor" stroke="none"/>
+</svg>
+<figcaption>warning</figcaption></figure>
+      <figure class="ico"><svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"
+     fill="none" stroke="currentColor" stroke-width="2"
+     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>
+</svg>
+<figcaption>error</figcaption></figure>
+      <figure class="ico"><svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"
+     fill="none" stroke="currentColor" stroke-width="2"
+     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 5-5.5 8-5.5s6.5 1.5 8 5.5"/>
+</svg>
+<figcaption>user</figcaption></figure>
+      <figure class="ico"><svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"
+     fill="none" stroke="currentColor" stroke-width="2"
+     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>
+</svg>
+<figcaption>settings</figcaption></figure>
+      <figure class="ico"><svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"
+     fill="none" stroke="currentColor" stroke-width="2"
+     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M4 5h16l-6 7v6l-4 2v-8L4 5z"/>
+</svg>
+<figcaption>filter</figcaption></figure>
+      <figure class="ico"><svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"
+     fill="none" stroke="currentColor" stroke-width="2"
+     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 3v4M16 3v4M4 11h16"/>
+</svg>
+<figcaption>calendar</figcaption></figure>
+      <figure class="ico"><svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"
+     fill="none" stroke="currentColor" stroke-width="2"
+     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+</svg>
+<figcaption>clock</figcaption></figure>
+      <figure class="ico"><svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"
+     fill="none" stroke="currentColor" stroke-width="2"
+     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>
+</svg>
+<figcaption>eye</figcaption></figure>
+      <figure class="ico"><svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"
+     fill="none" stroke="currentColor" stroke-width="2"
+     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 118 0v3"/>
+</svg>
+<figcaption>lock</figcaption></figure>
+      <figure class="ico"><svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"
+     fill="none" stroke="currentColor" stroke-width="2"
+     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5h10"/>
+</svg>
+<figcaption>copy</figcaption></figure>
+      <figure class="ico"><svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"
+     fill="none" stroke="currentColor" stroke-width="2"
+     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M14 4h6v6M20 4l-8 8"/><path d="M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/>
+</svg>
+<figcaption>external-link</figcaption></figure>
+      <figure class="ico"><svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"
+     fill="none" stroke="currentColor" stroke-width="2"
+     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M20 12a8 8 0 11-2.3-5.7M20 4v4h-4"/>
+</svg>
+<figcaption>refresh</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="card dark" data-theme="dark">
+    <h2>暗色（同一套令牌）</h2>
+    <div class="ruler"><b>14 / 22</b><span style="font: var(--text-body)">正文 14，暗色下文字自动转浅</span></div>
+    <div class="row" style="margin-top: var(--space-stack-md)">
+      <button class="button" data-tone="brand">主要</button>
+      <button class="button" data-tone="danger">危险</button>
+      <button class="button" data-tone="success">成功</button>
+      <button class="button" data-tone="warning">警告</button>
+    </div>
+    <div class="row" style="margin-top: var(--space-stack-md)">
+      <span class="tag" data-tone="brand">品牌</span>
+      <span class="tag" data-tone="success">已完成</span>
+    </div>
+    <div class="input" style="margin-top: var(--space-stack-md)">
+      <input class="input__field" placeholder="暗色输入框">
+    </div>
+  </section>
+
+</div>
+</body>
+</html>

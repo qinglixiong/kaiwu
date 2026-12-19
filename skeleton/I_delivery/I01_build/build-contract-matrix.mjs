@@ -51,7 +51,7 @@ const body = components.map((name) => {
 }).join('\n');
 
 const html = `<!DOCTYPE html>
-<html lang="zh-CN"><head><meta charset="utf-8"><title>组件契约矩阵</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>组件契约矩阵</title>
 <style>
   :root{--line:#e3e7ee;--muted:#5b6675;--fg:#14181f}
   *{box-sizing:border-box}
@@ -69,6 +69,7 @@ const html = `<!DOCTYPE html>
   td.v{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:#2b3340;word-break:break-all}
   td.s{width:64px}
   .sw{display:inline-block;width:40px;height:16px;border:1px solid rgba(0,0,0,.12);border-radius:3px}
+@media (max-width:640px){body{padding:18px 14px}h1{font-size:20px}}
 </style></head><body>
 <h1>组件契约矩阵</h1>
 <p class="lead">由六份 appearance.json 生成，令牌已解析成真实值。这张表就是“组件长什么样”的完整答案；数字不在这里改，改契约或令牌源后重跑。</p>
