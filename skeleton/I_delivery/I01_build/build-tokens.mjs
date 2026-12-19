@@ -1,0 +1,153 @@
+#!/usr/bin/env node
+/**
+ * 令牌生成器：tokens/*.json → generated/tokens.css、tokens.ts、令牌对照表.md、manifest.json
+ *
+ * 用法：
+ *   node I_delivery/I01_build/build-tokens.mjs            生成
+ *   node I_delivery/I01_build/build-tokens.mjs --check    只比对，不一致退出 1
+ *
+ * 约定：
+ *   - 原始刻度住 primitives.json，语义角色住 semantic.json，暗色差异住 semantic.dark.json
+ *   - 语义里的 {a.b.c} 解析成 var(--a-b-c)；值最终解析到字面量用于对照表
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(here, '../..');
+const A10 = path.join(root, 'A_client/A10_design_system');
+const SRC = path.join(A10, 'tokens');
+const OUT = path.join(SRC, 'generated');
+const checkOnly = process.argv.includes('--check');
+
+const readJson = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
+const primitives = readJson(path.join(SRC, 'primitives.json'));
+const semantic = readJson(path.join(SRC, 'semantic.json'));
+const dark = readJson(path.join(SRC, 'semantic.dark.json'));
+
+const cssName = (p) => '--' + p.join('-');
+const refToVar = (v) => String(v).replace(/\{([^}]+)\}/g, (_, ref) => `var(--${ref.replaceAll('.', '-')})`);
+
+function flatten(node, pathArr = [], type = null, out = []) {
+  const inheritedType = node.$type || type;
+  for (const key of Object.keys(node)) {
+    if (key.startsWith('$')) continue;
+    const child = node[key];
+    const next = [...pathArr, key];
+    if (child && typeof child === 'object' && '$value' in child) {
+      out.push({ path: next, type: child.$type || inheritedType, value: child.$value, description: child.$description || '' });
+    } else if (child && typeof child === 'object') {
+      flatten(child, next, inheritedType, out);
+    }
+  }
+  return out;
+}
+
+const primList = flatten(primitives).map((t) => ({ ...t, tier: 'primitive' }));
+const semList = flatten(semantic).map((t) => ({ ...t, tier: 'semantic' }));
+const darkList = flatten(dark).map((t) => ({ ...t, tier: 'semantic' }));
+
+const byName = new Map([...primList, ...semList, ...darkList].map((t) => [cssName(t.path), t]));
+
+function resolveValue(token, seen = new Set()) {
+  const key = cssName(token.path);
+  if (seen.has(key)) throw new Error(`循环引用：${key}`);
+  seen.add(key);
+  const v = token.value;
+  if (typeof v === 'string' && /^\{[^}]+\}$/.test(v.trim())) {
+    const target = byName.get('--' + v.trim().slice(1, -1).replaceAll('.', '-'));
+    if (!target) throw new Error(`${key} 指向了不存在的令牌：${v}`);
+    return resolveValue(target, seen);
+  }
+  return v;
+}
+
+function toCss(token) {
+  const v = token.value;
+  if (token.type === 'typography') {
+    const g = (k, fb) => (v[k] ? resolveValue({ path: [...token.path, k], value: v[k], type: null }) : fb);
+    return `${g('fontWeight', 400)} ${g('fontSize', '14px')}/${g('lineHeight', '22px')} ${g('fontFamily', 'sans-serif')}`;
+  }
+  if (token.type === 'cubicBezier') return Array.isArray(v) ? `cubic-bezier(${v.join(',')})` : refToVar(v);
+  return refToVar(v);
+}
+
+const showValue = (t) => {
+  const v = resolveValue(t);
+  if (t.type === 'typography') {
+    const g = (k) => resolveValue({ path: [...t.path, k], value: t.value[k], type: null });
+    return `${g('fontWeight')} ${g('fontSize')}/${g('lineHeight')}`;
+  }
+  return typeof v === 'string' ? v : JSON.stringify(v);
+};
+
+const line = (t, i) => `    ${cssName(t.path)}: ${toCss(t)};${' '.repeat(Math.max(1, 34 - cssName(t.path).length))}/* ${t.description || '—'} */`;
+
+const css = `/* 自动生成：node I_delivery/I01_build/build-tokens.mjs，请勿手改 */
+@layer tokens {
+  :where(:root) {
+${primList.map(line).join('\n')}
+
+${semList.map(line).join('\n')}
+  }
+
+  :where([data-theme="dark"]) {
+${darkList.map((t) => `    ${cssName(t.path)}: ${toCss(t)};`).join('\n')}
+  }
+}
+`;
+
+const toTsKey = (name) => name.slice(2).replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase());
+const all = [...primList, ...semList];
+const ts = `/* 自动生成，请勿手改 */
+export const tokens = {
+${all.map((t) => `  ${toTsKey(cssName(t.path))}: 'var(${cssName(t.path)})',`).join('\n')}
+} as const;
+`;
+
+const table = [
+  '<!-- 自动生成，请勿手改 -->',
+  '# 令牌对照表',
+  '',
+  `共 ${all.length} 个令牌（原始 ${primList.length} / 语义 ${semList.length}）。`,
+  '',
+  '| 中文名 | 令牌名 | 类型 | 值 |',
+  '|---|---|---|---|',
+  ...all.map((t) => `| ${t.description || '—'} | \`${cssName(t.path)}\` | ${t.tier} | \`${showValue(t)}\` |`),
+  '',
+].join('\n');
+
+const manifest = {
+  generatedAt: 'build',
+  tokens: all.map((t) => ({ name: cssName(t.path), tier: t.tier, type: t.type, description: t.description, value: String(resolveValue(t)) })),
+  dark: darkList.map((t) => ({ name: cssName(t.path), tier: t.tier, value: showValue(t) })),
+};
+
+const outputs = {
+  'tokens.css': css,
+  'tokens.ts': ts,
+  '令牌对照表.md': table,
+  'manifest.json': JSON.stringify(manifest, null, 2) + '\n',
+};
+
+fs.mkdirSync(OUT, { recursive: true });
+let drift = 0;
+for (const [name, content] of Object.entries(outputs)) {
+  const file = path.join(OUT, name);
+  const before = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+  if (checkOnly) {
+    if (before !== content) {
+      console.error(`✗ ${name} 与令牌源不一致，请重跑 build-tokens.mjs`);
+      drift++;
+    }
+  } else {
+    fs.writeFileSync(file, content);
+  }
+}
+if (checkOnly) {
+  if (drift) process.exit(1);
+  console.log(`✓ 生成物与源一致：${Object.keys(outputs).length} 个文件，${all.length} 个令牌`);
+} else {
+  console.log(`✓ 已生成 ${Object.keys(outputs).length} 个文件，${all.length} 个令牌（原始 ${primList.length} / 语义 ${semList.length}），暗色覆盖 ${darkList.length} 个`);
+}

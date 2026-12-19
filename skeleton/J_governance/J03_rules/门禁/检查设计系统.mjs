@@ -3,16 +3,19 @@
  * 检查设计系统（A10 层内结构门禁）
  *
  * 用法：
- *   node 检查设计系统.mjs --target=<design 目录>            报告模式（默认，退出码 0）
- *   node 检查设计系统.mjs --target=<design 目录> --strict    阻断模式（有违规退出码 1）
- *   node 检查设计系统.mjs --target=<design 目录> --json      输出机器可读结果
+ *   node 检查设计系统.mjs --target=<A10 目录>            报告模式（默认，退出码 0）
+ *   node 检查设计系统.mjs --target=<A10 目录> --strict    阻断模式（有违规退出码 1）
+ *   node 检查设计系统.mjs --target=<A10 目录> --json      输出机器可读结果
+ *   node 检查设计系统.mjs --prefix=<ns>                  令牌命名空间，默认 ds（即 --ds-*）
  *
  * 规则见 J_governance/J02_docs/层内结构/A10_设计系统层内结构标准.md §四：
  *   R1 定义唯一   R2 引用完整   R3 层级可判   R4 越档引用
- *   R5 主题覆盖度 R6 契约·护照·绑定 1:1      R7 单一几何
+ *   R5 主题覆盖度 R6 契约·护照·目录 1:1      R7 单一几何
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 const args = process.argv.slice(2);
 const getArg = (name, fallback = '') => {
@@ -21,8 +24,12 @@ const getArg = (name, fallback = '') => {
 };
 const strict = args.includes('--strict');
 const asJson = args.includes('--json');
-const target = path.resolve(getArg('target', 'foundation/kernel/design'));
+const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+const target = path.resolve(getArg('target', path.join(rootDir, 'A_client/A10_design_system')));
 const coverageFloor = Number(getArg('coverage', '90')) / 100;
+// 令牌命名空间：本层标准用 ds；具体项目可在构建时换成产品前缀
+const NS = getArg('prefix', '');
+const P = NS ? `--${NS}-` : '--';
 
 if (!fs.existsSync(target)) {
   console.log(`未启用 A10 设计系统层（${target} 不存在），跳过设计系统检查。`);
@@ -72,7 +79,7 @@ function scanCss(file, relBase) {
     }
     if (ch === ';') {
       const decl = buffer.trim();
-      const m = decl.match(/^(--hs-[a-z0-9-]*[a-z0-9])\s*:\s*([\s\S]+)$/);
+      const m = decl.match(new RegExp(`^(${P}[a-z0-9-]*[a-z0-9])\\s*:\\s*([\\s\\S]+)$`));
       if (m && stack.length) {
         defs.push({
           name: m[1],
@@ -80,7 +87,7 @@ function scanCss(file, relBase) {
           file: path.relative(relBase, file),
           line,
           scope: stack.join(' > '),
-          isGenerated: file.includes('.generated.'),
+          isGenerated: file.includes('.generated.') || /[\\/]generated[\\/]/.test(file),
         });
       }
       buffer = '';
@@ -90,7 +97,7 @@ function scanCss(file, relBase) {
     buffer += ch;
     i += 1;
   }
-  const refRe = /var\(\s*(--hs-[a-z0-9-]+)/g;
+  const refRe = new RegExp(`var\\(\\s*(${P}[a-z0-9-]+)`, 'g');
   const lines = raw.split('\n');
   lines.forEach((text, idx) => {
     let m;
@@ -114,7 +121,7 @@ for (const file of files) {
   if (path.extname(file) === '.css') continue;
   const text = stripComments(fs.readFileSync(file, 'utf8'));
   text.split('\n').forEach((line, idx) => {
-    const re = /var\(\s*(--hs-[a-z0-9-]+)/g;
+    const re = new RegExp(`var\\(\\s*(${P}[a-z0-9-]+)`, 'g');
     let m;
     while ((m = re.exec(line))) allRefs.push({ name: m[1], file: path.relative(target, file), line: idx + 1 });
   });
@@ -125,6 +132,11 @@ const uniqueDefs = [...defNames];
 
 const rules = [];
 const add = (rule, level, message, evidence = []) => rules.push({ rule, level, message, evidence });
+
+/* R0 空层提示：没有被检资产时不得报"通过" */
+if (uniqueDefs.length === 0) {
+  add('R0', 'warn', '层内暂无设计令牌（空层）：这次检查不能当作"通过"', [path.relative(process.cwd(), target)]);
+}
 
 /* R1 定义唯一 */
 const byScope = new Map();
@@ -174,53 +186,85 @@ for (const ref of allRefs) {
 if (missing.size) add('R2', 'error', `引用未定义的令牌 ${missing.size} 处`, [...missing.keys()].slice(0, 20));
 else add('R2', 'ok', '引用均可解析');
 
-/* R3 层级可判 */
-const grammar = /^--hs-(p|s|c)-[a-z0-9]+(-[a-z0-9]+)*$/;
-const buckets = { p: [], s: [], c: [], legacyStatic: [], legacyScale: [], legacyAlias: [], brand: [], spec: [], bare: [], malformed: [] };
-for (const name of uniqueDefs) {
-  const g = name.match(grammar);
-  if (g) buckets[g[1]].push(name);
-  else if (name.startsWith('--hs-static-')) buckets.legacyStatic.push(name);
-  else if (name.startsWith('--hs-scale-')) buckets.legacyScale.push(name);
-  else if (name.startsWith('--hs-alias-')) buckets.legacyAlias.push(name);
-  else if (name.startsWith('--hs-q-')) buckets.brand.push(name);
-  else if (name.startsWith('--hs-spec-')) buckets.spec.push(name);
-  else if (/^--hs-[a-z0-9]+(-[a-z0-9]+)*$/.test(name)) buckets.bare.push(name);
-  else buckets.malformed.push(name);
+/* 令牌源清单：分档与命名以 tokens/*.json 的声明为准，不猜前缀 */
+const manifestFile = path.join(target, 'tokens/generated/manifest.json');
+let manifest = null;
+try { manifest = JSON.parse(fs.readFileSync(manifestFile, 'utf8')); } catch { manifest = null; }
+const tierOf = new Map((manifest?.tokens || []).map((t) => [t.name, t.tier]));
+const sourceNames = new Set(tierOf.keys());
+const componentDirs = fs.existsSync(path.join(target, 'components'))
+  ? fs.readdirSync(path.join(target, 'components'), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name)
+  : [];
+
+/* R1b 令牌必须有源：CSS 里出现的令牌必须来自令牌源或组件自己的前缀 */
+const declaredNames = [...new Set(allDefs.filter((d) => !d.isGenerated).map((d) => d.name))];
+const orphanTok = manifest
+  ? declaredNames.filter((n) => !sourceNames.has(n) && !componentDirs.some((c) => n.startsWith(`--${c}-`)))
+  : [];
+add(
+  'R1b',
+  orphanTok.length ? 'error' : manifest ? 'ok' : 'warn',
+  manifest
+    ? `令牌无源 ${orphanTok.length} 个（不在 tokens/*.json 里，也不是组件私有令牌）`
+    : '未找到令牌源（tokens/generated/manifest.json），跳过"有源"检查',
+  orphanTok.slice(0, 10),
+);
+
+/* R3 分档正确 */
+if (!manifest) {
+  add('R3', 'warn', '无令牌源，跳过三档检查');
+} else {
+  const bad = [];
+  const shape = /^--[a-z0-9]+(-[a-z0-9]+)*$/;
+  for (const n of declaredNames) {
+    if (!shape.test(n)) bad.push(`${n} 不符合 kebab-case`);
+    if (/^--(hs|ds|ui|app)-/.test(n)) bad.push(`${n} 使用了项目缩写前缀`);
+  }
+  for (const name of uniqueDefs) {
+    const tier = tierOf.get(name);
+    if (!tier) continue;
+    const rest = name.slice(2);
+    if (tier === 'semantic') {
+      if (/-\d+$/.test(rest) && /-layer-/.test(rest)) bad.push(`${name} 语义层出现数字层级`);
+      if (componentDirs.some((c) => rest.startsWith(`${c}-`))) bad.push(`${name} 语义层混入组件名`);
+    }
+  }
+  // 原始刻度只允许被令牌源引用
+  const primRefs = allRefs.filter((r) => tierOf.get(r.name) === 'primitive');
+  const leaked = primRefs.filter((r) => !r.file.startsWith('tokens/') && !r.file.includes('generated'));
+  add(
+    'R3',
+    bad.length || leaked.length ? 'error' : 'ok',
+    `分档检查：命名问题 ${bad.length} 处，原始刻度越档引用 ${leaked.length} 处`,
+    [...bad.slice(0, 8), ...leaked.slice(0, 8).map((r) => `${r.file}:${r.line} ${r.name}`)],
+  );
 }
-const nonCompliant = buckets.legacyStatic.length + buckets.legacyScale.length + buckets.legacyAlias.length + buckets.brand.length + buckets.spec.length + buckets.bare.length + buckets.malformed.length;
-add(
-  'R3',
-  nonCompliant ? 'error' : 'ok',
-  `不符合三档命名语法的令牌 ${nonCompliant} / ${uniqueDefs.length}（p ${buckets.p.length} s ${buckets.s.length} c ${buckets.c.length}）`,
-  [
-    `静态刻度 --hs-static-*: ${buckets.legacyStatic.length}`,
-    `刻度 --hs-scale-*: ${buckets.legacyScale.length}`,
-    `别名 --hs-alias-*: ${buckets.legacyAlias.length}`,
-    `品牌 --hs-q-*: ${buckets.brand.length}`,
-    `契约投影 --hs-spec-*: ${buckets.spec.length}`,
-    `无层级前缀（多为组件私有）: ${buckets.bare.length}`,
-    `品牌名进核心层样本: ${buckets.brand.slice(0, 5).join(' ')}`,
-    `无层级前缀样本: ${buckets.bare.slice(0, 8).join(' ')}`,
-  ],
-);
 
-/* R4 越档引用：原始刻度被组件/页面引用 */
-const primitiveRefs = allRefs.filter((r) => r.name.startsWith('--hs-p-') || r.name.startsWith('--hs-scale-') || r.name.startsWith('--hs-static-'));
-const outOfTokenLayer = primitiveRefs.filter((r) => !r.file.startsWith('tokens/'));
-add(
-  'R4',
-  outOfTokenLayer.length ? 'error' : 'ok',
-  `原始刻度被越档引用 ${outOfTokenLayer.length} 处`,
-  outOfTokenLayer.slice(0, 10).map((r) => `${r.file}:${r.line} ${r.name}`),
-);
+/* R4 组件样式不得写字面量 */
+const literalIssues = [];
+for (const file of files) {
+  if (!file.endsWith('.css')) continue;
+  const rel = path.relative(target, file);
+  if (!rel.startsWith('components/') || rel.includes('generated')) continue;
+  const text = stripComments(fs.readFileSync(file, 'utf8'));
+  text.split('\n').forEach((line, idx) => {
+    if (/^\s*--[a-z0-9-]+\s*:/.test(line)) return; // 组件令牌声明行另行检查
+    if (/#[0-9a-fA-F]{3,8}\b|rgba?\(|\b\d+px\b/.test(line)) literalIssues.push(`${rel}:${idx + 1} ${line.trim().slice(0, 60)}`);
+  });
+}
+add('R4', literalIssues.length ? 'error' : 'ok', `组件样式字面量 ${literalIssues.length} 处`, literalIssues.slice(0, 10));
 
-/* R5 主题覆盖度 */
-const semanticSet = new Set([
-  ...buckets.s,
-  ...buckets.legacyAlias,
-  ...uniqueDefs.filter((n) => /^--hs-(text|space|size|weight|leading|border|surface|radius|icon|blur)-/.test(n)),
-]);
+/* R5 生成物与源一致 */
+const buildScript = path.join(rootDir, 'I_delivery/I01_build/build-tokens.mjs');
+if (manifest && fs.existsSync(buildScript)) {
+  const r = spawnSync(process.execPath, [buildScript, '--check'], { encoding: 'utf8' });
+  add('R5', r.status === 0 ? 'ok' : 'error', r.status === 0 ? '生成物与令牌源一致' : '生成物与令牌源不一致，请重跑 build-tokens.mjs', (r.stderr || '').split('\n').filter(Boolean).slice(0, 5));
+} else {
+  add('R5', 'warn', '未找到令牌生成脚本，跳过生成物一致性检查');
+}
+
+/* R6 主题覆盖度 */
+const semanticSet = new Set([...tierOf.entries()].filter(([, t]) => t === 'semantic').map(([n]) => n));
 const themeDir = path.join(target, 'themes');
 const themeReports = [];
 let orphanTotal = 0;
@@ -232,20 +276,20 @@ if (fs.existsSync(themeDir)) {
     const themeText = fs.readFileSync(themeFile, 'utf8');
     const inherits = themeText.match(/inherits:\s*([a-z0-9-]+)/i);
     const defs = scanCss(themeFile, target).defs;
-    const orphans = defs.filter((d) => !defNames.has(d.name) && !(inherits && d.name.startsWith('--hs-') === false));
+    
     // 主题覆盖的令牌必须在基础令牌集里有定义，否则是"孤立覆盖"
     const orphanTokens = defs.filter((d) => !defNames.has(d.name)).map((d) => d.name);
     orphanTotal += orphanTokens.length;
     const note = inherits ? `（声明继承 ${inherits[1]}）` : '';
     themeReports.push(`${entry.name}: 覆盖 ${defs.length} 个令牌${note}${orphanTokens.length ? `，孤立覆盖 ${orphanTokens.length} 个` : ''}`);
     if (orphanTokens.length) {
-      add('R5', 'error', `主题 ${entry.name} 有 ${orphanTokens.length} 个覆盖指向不存在的语义令牌`, orphanTokens.slice(0, 10));
+      add('R6', 'error', `主题 ${entry.name} 有 ${orphanTokens.length} 个覆盖指向不存在的语义令牌`, orphanTokens.slice(0, 10));
     }
   }
 }
-add('R5', orphanTotal ? 'error' : 'ok', `主题覆盖检查（语义层 ${semanticSet.size} 个角色，基础令牌集即默认主题）`, themeReports);
+add('R6', orphanTotal ? 'error' : 'ok', `主题覆盖检查（语义层 ${semanticSet.size} 个角色，基础令牌集即默认主题）`, themeReports);
 
-/* R6 契约 · 护照 · 绑定 1:1 */
+/* R8 契约 · 护照 · 台账 1:1 */
 const contracts = [];
 const passports = [];
 const walkFor = (dir, matcher) => {
@@ -278,7 +322,7 @@ const contractsWithoutPassport = contracts.filter((c) => {
   return !passports.some((p) => p === flat || p.includes(flat) || flat.includes(p));
 });
 add(
-  'R6',
+  'R8',
   contractsWithoutPassport.length ? 'warn' : 'ok',
   `组件方案 ${contracts.length} 个，护照 ${passports.length} 个${contractsWithoutPassport.length ? `，缺护照 ${contractsWithoutPassport.length} 个` : ''}`,
   contractsWithoutPassport.slice(0, 10),
@@ -299,7 +343,7 @@ for (const file of walkFor(target, (n) => n === 'contract.json')) {
   const generated = walkFor(path.join(target, 'tokens'), (n) => n.endsWith('.generated.css'));
   for (const cssFile of generated) {
     const text = fs.readFileSync(cssFile, 'utf8');
-    for (const m of text.matchAll(/(--hs-[a-z0-9-]+)\s*:\s*(\d+)px/g)) {
+    for (const m of text.matchAll(new RegExp(`(${P}[a-z0-9-]+)\\s*:\\s*(\\d+)px`, 'g'))) {
       if (!/row-(h|height)$/.test(m[1])) continue;
       if (Number(m[2]) !== geo.rowHeight) {
         geometryIssues.push(`${path.relative(target, cssFile)} 的 ${m[1]}: ${m[2]}px ≠ ${rel} 的 rowHeight ${geo.rowHeight}`);
@@ -341,7 +385,7 @@ const resolvePx = (name, seen = new Set()) => {
   if (!raw) return null;
   const direct = raw.match(/^(-?\d+(?:\.\d+)?)px$/);
   if (direct) return Number(direct[1]);
-  const ref = raw.match(/var\(\s*(--hs-[a-z0-9-]+)/);
+  const ref = raw.match(new RegExp(`var\\(\\s*(${P}[a-z0-9-]+)`));
   if (ref) return resolvePx(ref[1], seen);
   return null;
 };

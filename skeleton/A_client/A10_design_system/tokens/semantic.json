@@ -1,0 +1,359 @@
+{
+  "color": {
+    "$type": "color",
+    "text": {
+      "primary": {
+        "$value": "{color.neutral.900}",
+        "$description": "文字·主要"
+      },
+      "secondary": {
+        "$value": "{color.neutral.600}",
+        "$description": "文字·次要"
+      },
+      "tertiary": {
+        "$value": "{color.neutral.500}",
+        "$description": "文字·辅助"
+      },
+      "disabled": {
+        "$value": "{color.neutral.400}",
+        "$description": "文字·禁用"
+      },
+      "inverse": {
+        "$value": "{color.neutral.0}",
+        "$description": "文字·反白"
+      },
+      "link": {
+        "$value": "{color.blue.600}",
+        "$description": "文字·链接"
+      }
+    },
+    "bg": {
+      "canvas": {
+        "$value": "{color.neutral.50}",
+        "$description": "背景·画布"
+      },
+      "surface": {
+        "$value": "{color.neutral.0}",
+        "$description": "背景·卡片"
+      },
+      "raised": {
+        "$value": "{color.neutral.0}",
+        "$description": "背景·浮层"
+      },
+      "sunken": {
+        "$value": "{color.neutral.100}",
+        "$description": "背景·凹陷"
+      },
+      "hover": {
+        "$value": "{color.neutral.100}",
+        "$description": "背景·悬停"
+      },
+      "selected": {
+        "$value": "{color.blue.50}",
+        "$description": "背景·选中"
+      },
+      "mask": {
+        "$value": "rgba(16,24,40,.45)",
+        "$description": "背景·遮罩"
+      }
+    },
+    "border": {
+      "hairline": {
+        "$value": "{color.neutral.200}",
+        "$description": "边框·细线"
+      },
+      "strong": {
+        "$value": "{color.neutral.300}",
+        "$description": "边框·加重"
+      },
+      "focus": {
+        "$value": "{color.blue.500}",
+        "$description": "边框·焦点"
+      },
+      "danger": {
+        "$value": "{color.red.600}",
+        "$description": "边框·危险"
+      }
+    },
+    "brand": {
+      "bg": {
+        "$value": "{color.blue.600}",
+        "$description": "品牌·背景"
+      },
+      "bg-hover": {
+        "$value": "{color.blue.700}",
+        "$description": "品牌·背景·悬停"
+      },
+      "bg-soft": {
+        "$value": "{color.blue.50}",
+        "$description": "品牌·浅底"
+      },
+      "text": {
+        "$value": "{color.blue.600}",
+        "$description": "品牌·文字"
+      }
+    },
+    "danger": {
+      "bg": {
+        "$value": "{color.red.600}",
+        "$description": "危险·背景"
+      },
+      "bg-soft": {
+        "$value": "{color.red.50}",
+        "$description": "危险·浅底"
+      },
+      "text": {
+        "$value": "{color.red.600}",
+        "$description": "危险·文字"
+      }
+    },
+    "success": {
+      "bg": {
+        "$value": "{color.green.600}",
+        "$description": "通过·背景"
+      },
+      "bg-soft": {
+        "$value": "{color.green.50}",
+        "$description": "通过·浅底"
+      },
+      "text": {
+        "$value": "{color.green.700}",
+        "$description": "通过·文字"
+      }
+    },
+    "warning": {
+      "bg": {
+        "$value": "{color.amber.600}",
+        "$description": "提醒·背景"
+      },
+      "bg-soft": {
+        "$value": "{color.amber.50}",
+        "$description": "提醒·浅底"
+      },
+      "text": {
+        "$value": "{color.amber.700}",
+        "$description": "提醒·文字"
+      }
+    }
+  },
+  "space": {
+    "$type": "dimension",
+    "inset": {
+      "xs": {
+        "$value": "{space.4}",
+        "$description": "内边距·超小"
+      },
+      "sm": {
+        "$value": "{space.8}",
+        "$description": "内边距·小"
+      },
+      "md": {
+        "$value": "{space.12}",
+        "$description": "内边距·中"
+      },
+      "lg": {
+        "$value": "{space.16}",
+        "$description": "内边距·大"
+      }
+    },
+    "stack": {
+      "xs": {
+        "$value": "{space.4}",
+        "$description": "纵向间距·超小"
+      },
+      "sm": {
+        "$value": "{space.8}",
+        "$description": "纵向间距·小"
+      },
+      "md": {
+        "$value": "{space.16}",
+        "$description": "纵向间距·中"
+      },
+      "lg": {
+        "$value": "{space.24}",
+        "$description": "纵向间距·大"
+      }
+    },
+    "inline": {
+      "sm": {
+        "$value": "{space.4}",
+        "$description": "横向间距·小"
+      },
+      "md": {
+        "$value": "{space.8}",
+        "$description": "横向间距·中"
+      },
+      "lg": {
+        "$value": "{space.12}",
+        "$description": "横向间距·大"
+      }
+    }
+  },
+  "size": {
+    "$type": "dimension",
+    "control": {
+      "sm": {
+        "$value": "{size.24}",
+        "$description": "控件高·小"
+      },
+      "md": {
+        "$value": "{size.32}",
+        "$description": "控件高·中"
+      },
+      "lg": {
+        "$value": "{size.40}",
+        "$description": "控件高·大"
+      }
+    },
+    "icon": {
+      "sm": {
+        "$value": "{size.16}",
+        "$description": "图标·小"
+      },
+      "md": {
+        "$value": "{size.24}",
+        "$description": "图标·中"
+      }
+    },
+    "row": {
+      "compact": {
+        "$value": "{size.24}",
+        "$description": "行高·紧凑"
+      },
+      "regular": {
+        "$value": "{size.32}",
+        "$description": "行高·常规"
+      }
+    }
+  },
+  "radius": {
+    "$type": "dimension",
+    "control": {
+      "$value": "{radius.6}",
+      "$description": "圆角·控件"
+    },
+    "surface": {
+      "$value": "{radius.8}",
+      "$description": "圆角·面板"
+    },
+    "pill": {
+      "$value": "{radius.999}",
+      "$description": "圆角·胶囊"
+    }
+  },
+  "border": {
+    "$type": "dimension",
+    "hairline": {
+      "$value": "{border-width.1}",
+      "$description": "边框宽·细"
+    },
+    "strong": {
+      "$value": "{border-width.2}",
+      "$description": "边框宽·粗"
+    }
+  },
+  "text": {
+    "$type": "typography",
+    "body": {
+      "$value": {
+        "fontFamily": "{font-family.sans}",
+        "fontSize": "{font-size.14}",
+        "lineHeight": "{line-height.22}",
+        "fontWeight": "{font-weight.regular}"
+      },
+      "$description": "排版·正文"
+    },
+    "body-strong": {
+      "$value": {
+        "fontFamily": "{font-family.sans}",
+        "fontSize": "{font-size.14}",
+        "lineHeight": "{line-height.22}",
+        "fontWeight": "{font-weight.semibold}"
+      },
+      "$description": "排版·正文加粗"
+    },
+    "title": {
+      "$value": {
+        "fontFamily": "{font-family.sans}",
+        "fontSize": "{font-size.16}",
+        "lineHeight": "{line-height.24}",
+        "fontWeight": "{font-weight.semibold}"
+      },
+      "$description": "排版·标题"
+    },
+    "heading": {
+      "$value": {
+        "fontFamily": "{font-family.sans}",
+        "fontSize": "{font-size.20}",
+        "lineHeight": "{line-height.28}",
+        "fontWeight": "{font-weight.semibold}"
+      },
+      "$description": "排版·页面标题"
+    },
+    "caption": {
+      "$value": {
+        "fontFamily": "{font-family.sans}",
+        "fontSize": "{font-size.12}",
+        "lineHeight": "{line-height.16}",
+        "fontWeight": "{font-weight.regular}"
+      },
+      "$description": "排版·辅助"
+    },
+    "code": {
+      "$value": {
+        "fontFamily": "{font-family.mono}",
+        "fontSize": "{font-size.12}",
+        "lineHeight": "{line-height.20}",
+        "fontWeight": "{font-weight.regular}"
+      },
+      "$description": "排版·等宽"
+    }
+  },
+  "elevation": {
+    "$type": "shadow",
+    "raised": {
+      "$value": "{shadow.1}",
+      "$description": "投影·抬起"
+    },
+    "overlay": {
+      "$value": "{shadow.2}",
+      "$description": "投影·浮层"
+    },
+    "modal": {
+      "$value": "{shadow.3}",
+      "$description": "投影·弹窗"
+    }
+  },
+  "motion": {
+    "duration": {
+      "$type": "duration",
+      "fast": {
+        "$value": "{duration.100}",
+        "$description": "动效·快"
+      },
+      "base": {
+        "$value": "{duration.150}",
+        "$description": "动效·常规"
+      },
+      "slow": {
+        "$value": "{duration.300}",
+        "$description": "动效·慢"
+      }
+    },
+    "ease": {
+      "$type": "cubicBezier",
+      "standard": {
+        "$value": "{ease.standard}",
+        "$description": "动效曲线·标准"
+      },
+      "enter": {
+        "$value": "{ease.enter}",
+        "$description": "动效曲线·进入"
+      },
+      "exit": {
+        "$value": "{ease.exit}",
+        "$description": "动效曲线·退出"
+      }
+    }
+  }
+}

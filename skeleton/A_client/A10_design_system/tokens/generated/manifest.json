@@ -1,0 +1,1397 @@
+{
+  "generatedAt": "build",
+  "tokens": [
+    {
+      "name": "--color-neutral-0",
+      "tier": "primitive",
+      "type": "color",
+      "description": "中性·0",
+      "value": "#ffffff"
+    },
+    {
+      "name": "--color-neutral-50",
+      "tier": "primitive",
+      "type": "color",
+      "description": "中性·50",
+      "value": "#f9fafb"
+    },
+    {
+      "name": "--color-neutral-100",
+      "tier": "primitive",
+      "type": "color",
+      "description": "中性·100",
+      "value": "#f0f2f4"
+    },
+    {
+      "name": "--color-neutral-200",
+      "tier": "primitive",
+      "type": "color",
+      "description": "中性·200",
+      "value": "#dcdfe5"
+    },
+    {
+      "name": "--color-neutral-300",
+      "tier": "primitive",
+      "type": "color",
+      "description": "中性·300",
+      "value": "#b8c0cc"
+    },
+    {
+      "name": "--color-neutral-400",
+      "tier": "primitive",
+      "type": "color",
+      "description": "中性·400",
+      "value": "#919bac"
+    },
+    {
+      "name": "--color-neutral-500",
+      "tier": "primitive",
+      "type": "color",
+      "description": "中性·500",
+      "value": "#6c7789"
+    },
+    {
+      "name": "--color-neutral-600",
+      "tier": "primitive",
+      "type": "color",
+      "description": "中性·600",
+      "value": "#555e6d"
+    },
+    {
+      "name": "--color-neutral-700",
+      "tier": "primitive",
+      "type": "color",
+      "description": "中性·700",
+      "value": "#434a56"
+    },
+    {
+      "name": "--color-neutral-800",
+      "tier": "primitive",
+      "type": "color",
+      "description": "中性·800",
+      "value": "#31373f"
+    },
+    {
+      "name": "--color-neutral-900",
+      "tier": "primitive",
+      "type": "color",
+      "description": "中性·900",
+      "value": "#1f2328"
+    },
+    {
+      "name": "--color-blue-50",
+      "tier": "primitive",
+      "type": "color",
+      "description": "品牌蓝·50",
+      "value": "#f5f7fa"
+    },
+    {
+      "name": "--color-blue-100",
+      "tier": "primitive",
+      "type": "color",
+      "description": "品牌蓝·100",
+      "value": "#e7eef8"
+    },
+    {
+      "name": "--color-blue-200",
+      "tier": "primitive",
+      "type": "color",
+      "description": "品牌蓝·200",
+      "value": "#c6d8f6"
+    },
+    {
+      "name": "--color-blue-300",
+      "tier": "primitive",
+      "type": "color",
+      "description": "品牌蓝·300",
+      "value": "#9abcf4"
+    },
+    {
+      "name": "--color-blue-400",
+      "tier": "primitive",
+      "type": "color",
+      "description": "品牌蓝·400",
+      "value": "#5f97f1"
+    },
+    {
+      "name": "--color-blue-500",
+      "tier": "primitive",
+      "type": "color",
+      "description": "品牌蓝·500",
+      "value": "#2e76ea"
+    },
+    {
+      "name": "--color-blue-600",
+      "tier": "primitive",
+      "type": "color",
+      "description": "品牌蓝·600（主色）",
+      "value": "#175fd3"
+    },
+    {
+      "name": "--color-blue-700",
+      "tier": "primitive",
+      "type": "color",
+      "description": "品牌蓝·700",
+      "value": "#1950a9"
+    },
+    {
+      "name": "--color-blue-800",
+      "tier": "primitive",
+      "type": "color",
+      "description": "品牌蓝·800",
+      "value": "#1c417d"
+    },
+    {
+      "name": "--color-blue-900",
+      "tier": "primitive",
+      "type": "color",
+      "description": "品牌蓝·900",
+      "value": "#1b3155"
+    },
+    {
+      "name": "--color-red-50",
+      "tier": "primitive",
+      "type": "color",
+      "description": "警示红·50",
+      "value": "#faf5f5"
+    },
+    {
+      "name": "--color-red-100",
+      "tier": "primitive",
+      "type": "color",
+      "description": "警示红·100",
+      "value": "#f8e7e7"
+    },
+    {
+      "name": "--color-red-200",
+      "tier": "primitive",
+      "type": "color",
+      "description": "警示红·200",
+      "value": "#f6c6c6"
+    },
+    {
+      "name": "--color-red-300",
+      "tier": "primitive",
+      "type": "color",
+      "description": "警示红·300",
+      "value": "#f49a9a"
+    },
+    {
+      "name": "--color-red-400",
+      "tier": "primitive",
+      "type": "color",
+      "description": "警示红·400",
+      "value": "#f15f5f"
+    },
+    {
+      "name": "--color-red-500",
+      "tier": "primitive",
+      "type": "color",
+      "description": "警示红·500",
+      "value": "#ea2e2e"
+    },
+    {
+      "name": "--color-red-600",
+      "tier": "primitive",
+      "type": "color",
+      "description": "警示红·600",
+      "value": "#d31717"
+    },
+    {
+      "name": "--color-red-700",
+      "tier": "primitive",
+      "type": "color",
+      "description": "警示红·700",
+      "value": "#a91919"
+    },
+    {
+      "name": "--color-red-800",
+      "tier": "primitive",
+      "type": "color",
+      "description": "警示红·800",
+      "value": "#7d1c1c"
+    },
+    {
+      "name": "--color-red-900",
+      "tier": "primitive",
+      "type": "color",
+      "description": "警示红·900",
+      "value": "#551b1b"
+    },
+    {
+      "name": "--color-green-50",
+      "tier": "primitive",
+      "type": "color",
+      "description": "通过绿·50",
+      "value": "#f5faf7"
+    },
+    {
+      "name": "--color-green-100",
+      "tier": "primitive",
+      "type": "color",
+      "description": "通过绿·100",
+      "value": "#e7f8f0"
+    },
+    {
+      "name": "--color-green-200",
+      "tier": "primitive",
+      "type": "color",
+      "description": "通过绿·200",
+      "value": "#c6f6de"
+    },
+    {
+      "name": "--color-green-300",
+      "tier": "primitive",
+      "type": "color",
+      "description": "通过绿·300",
+      "value": "#9af4c7"
+    },
+    {
+      "name": "--color-green-400",
+      "tier": "primitive",
+      "type": "color",
+      "description": "通过绿·400",
+      "value": "#5ff1a8"
+    },
+    {
+      "name": "--color-green-500",
+      "tier": "primitive",
+      "type": "color",
+      "description": "通过绿·500",
+      "value": "#2eea8c"
+    },
+    {
+      "name": "--color-green-600",
+      "tier": "primitive",
+      "type": "color",
+      "description": "通过绿·600",
+      "value": "#17d375"
+    },
+    {
+      "name": "--color-green-700",
+      "tier": "primitive",
+      "type": "color",
+      "description": "通过绿·700",
+      "value": "#19a961"
+    },
+    {
+      "name": "--color-green-800",
+      "tier": "primitive",
+      "type": "color",
+      "description": "通过绿·800",
+      "value": "#1c7d4d"
+    },
+    {
+      "name": "--color-green-900",
+      "tier": "primitive",
+      "type": "color",
+      "description": "通过绿·900",
+      "value": "#1b5538"
+    },
+    {
+      "name": "--color-amber-50",
+      "tier": "primitive",
+      "type": "color",
+      "description": "提醒黄·50",
+      "value": "#faf8f5"
+    },
+    {
+      "name": "--color-amber-100",
+      "tier": "primitive",
+      "type": "color",
+      "description": "提醒黄·100",
+      "value": "#f8f2e7"
+    },
+    {
+      "name": "--color-amber-200",
+      "tier": "primitive",
+      "type": "color",
+      "description": "提醒黄·200",
+      "value": "#f6e4c6"
+    },
+    {
+      "name": "--color-amber-300",
+      "tier": "primitive",
+      "type": "color",
+      "description": "提醒黄·300",
+      "value": "#f4d39a"
+    },
+    {
+      "name": "--color-amber-400",
+      "tier": "primitive",
+      "type": "color",
+      "description": "提醒黄·400",
+      "value": "#f1bc5f"
+    },
+    {
+      "name": "--color-amber-500",
+      "tier": "primitive",
+      "type": "color",
+      "description": "提醒黄·500",
+      "value": "#eaa52e"
+    },
+    {
+      "name": "--color-amber-600",
+      "tier": "primitive",
+      "type": "color",
+      "description": "提醒黄·600",
+      "value": "#d38e17"
+    },
+    {
+      "name": "--color-amber-700",
+      "tier": "primitive",
+      "type": "color",
+      "description": "提醒黄·700",
+      "value": "#a97419"
+    },
+    {
+      "name": "--color-amber-800",
+      "tier": "primitive",
+      "type": "color",
+      "description": "提醒黄·800",
+      "value": "#7d5a1c"
+    },
+    {
+      "name": "--color-amber-900",
+      "tier": "primitive",
+      "type": "color",
+      "description": "提醒黄·900",
+      "value": "#55401b"
+    },
+    {
+      "name": "--space-0",
+      "tier": "primitive",
+      "type": "dimension",
+      "description": "间距·0",
+      "value": "0px"
+    },
+    {
+      "name": "--space-2",
+      "tier": "primitive",
+      "type": "dimension",
+      "description": "间距·2",
+      "value": "2px"
+    },
+    {
+      "name": "--space-4",
+      "tier": "primitive",
+      "type": "dimension",
+      "description": "间距·4",
+      "value": "4px"
+    },
+    {
+      "name": "--space-8",
+      "tier": "primitive",
+      "type": "dimension",
+      "description": "间距·8",
+      "value": "8px"
+    },
+    {
+      "name": "--space-12",
+      "tier": "primitive",
+      "type": "dimension",
+      "description": "间距·12",
+      "value": "12px"
+    },
+    {
+      "name": "--space-16",
+      "tier": "primitive",
+      "type": "dimension",
+      "description": "间距·16",
+      "value": "16px"
+    },
+    {
+      "name": "--space-24",
+      "tier": "primitive",
+      "type": "dimension",
+      "description": "间距·24",
+      "value": "24px"
+    },
+    {
+      "name": "--space-32",
+      "tier": "primitive",
+      "type": "dimension",
+      "description": "间距·32",
+      "value": "32px"
+    },
+    {
+      "name": "--space-48",
+      "tier": "primitive",
+      "type": "dimension",
+      "description": "间距·48",
+      "value": "48px"
+    },
+    {
+      "name": "--space-64",
+      "tier": "primitive",
+      "type": "dimension",
+      "description": "间距·64",
+      "value": "64px"
+    },
+    {
+      "name": "--radius-0",
+      "tier": "primitive",
+      "type": "dimension",
+      "description": "圆角·0",
+      "value": "0px"
+    },
+    {
+      "name": "--radius-2",
+      "tier": "primitive",
+      "type": "dimension",
+      "description": "圆角·2",
+      "value": "2px"
+    },
+    {
+      "name": "--radius-4",
+      "tier": "primitive",
+      "type": "dimension",
+      "description": "圆角·4",
+      "value": "4px"
+    },
+    {
+      "name": "--radius-6",
+      "tier": "primitive",
+      "type": "dimension",
+      "description": "圆角·6",
+      "value": "6px"
+    },
+    {
+      "name": "--radius-8",
+      "tier": "primitive",
+      "type": "dimension",
+      "description": "圆角·8",
+      "value": "8px"
+    },
+    {
+      "name": "--radius-12",
+      "tier": "primitive",
+      "type": "dimension",
+      "description": "圆角·12",
+      "value": "12px"
+    },
+    {
+      "name": "--radius-999",
+      "tier": "primitive",
+      "type": "dimension",
+      "description": "圆角·999",
+      "value": "999px"
+    },
+    {
+      "name": "--font-size-12",
+      "tier": "primitive",
+      "type": "dimension",
+      "description": "字号·12",
+      "value": "12px"
+    },
+    {
+      "name": "--font-size-14",
+      "tier": "primitive",
+      "type": "dimension",
+      "description": "字号·14",
+      "value": "14px"
+    },
+    {
+      "name": "--font-size-16",
+      "tier": "primitive",
+      "type": "dimension",
+      "description": "字号·16",
+      "value": "16px"
+    },
+    {
+      "name": "--font-size-20",
+      "tier": "primitive",
+      "type": "dimension",
+      "description": "字号·20",
+      "value": "20px"
+    },
+    {
+      "name": "--font-size-24",
+      "tier": "primitive",
+      "type": "dimension",
+      "description": "字号·24",
+      "value": "24px"
+    },
+    {
+      "name": "--font-size-32",
+      "tier": "primitive",
+      "type": "dimension",
+      "description": "字号·32",
+      "value": "32px"
+    },
+    {
+      "name": "--line-height-16",
+      "tier": "primitive",
+      "type": "dimension",
+      "description": "行高·16",
+      "value": "16px"
+    },
+    {
+      "name": "--line-height-20",
+      "tier": "primitive",
+      "type": "dimension",
+      "description": "行高·20",
+      "value": "20px"
+    },
+    {
+      "name": "--line-height-22",
+      "tier": "primitive",
+      "type": "dimension",
+      "description": "行高·22",
+      "value": "22px"
+    },
+    {
+      "name": "--line-height-24",
+      "tier": "primitive",
+      "type": "dimension",
+      "description": "行高·24",
+      "value": "24px"
+    },
+    {
+      "name": "--line-height-28",
+      "tier": "primitive",
+      "type": "dimension",
+      "description": "行高·28",
+      "value": "28px"
+    },
+    {
+      "name": "--line-height-36",
+      "tier": "primitive",
+      "type": "dimension",
+      "description": "行高·36",
+      "value": "36px"
+    },
+    {
+      "name": "--size-16",
+      "tier": "primitive",
+      "type": "dimension",
+      "description": "尺寸·16",
+      "value": "16px"
+    },
+    {
+      "name": "--size-24",
+      "tier": "primitive",
+      "type": "dimension",
+      "description": "尺寸·24",
+      "value": "24px"
+    },
+    {
+      "name": "--size-32",
+      "tier": "primitive",
+      "type": "dimension",
+      "description": "尺寸·32",
+      "value": "32px"
+    },
+    {
+      "name": "--size-40",
+      "tier": "primitive",
+      "type": "dimension",
+      "description": "尺寸·40",
+      "value": "40px"
+    },
+    {
+      "name": "--size-48",
+      "tier": "primitive",
+      "type": "dimension",
+      "description": "尺寸·48",
+      "value": "48px"
+    },
+    {
+      "name": "--border-width-1",
+      "tier": "primitive",
+      "type": "dimension",
+      "description": "边框·1",
+      "value": "1px"
+    },
+    {
+      "name": "--border-width-2",
+      "tier": "primitive",
+      "type": "dimension",
+      "description": "边框·2",
+      "value": "2px"
+    },
+    {
+      "name": "--font-family-sans",
+      "tier": "primitive",
+      "type": "fontFamily",
+      "description": "字族·无衬线",
+      "value": "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif"
+    },
+    {
+      "name": "--font-family-mono",
+      "tier": "primitive",
+      "type": "fontFamily",
+      "description": "字族·等宽",
+      "value": "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+    },
+    {
+      "name": "--font-weight-regular",
+      "tier": "primitive",
+      "type": "fontWeight",
+      "description": "字重·常规",
+      "value": "400"
+    },
+    {
+      "name": "--font-weight-medium",
+      "tier": "primitive",
+      "type": "fontWeight",
+      "description": "字重·中",
+      "value": "500"
+    },
+    {
+      "name": "--font-weight-semibold",
+      "tier": "primitive",
+      "type": "fontWeight",
+      "description": "字重·半粗",
+      "value": "600"
+    },
+    {
+      "name": "--shadow-1",
+      "tier": "primitive",
+      "type": "shadow",
+      "description": "阴影·1",
+      "value": "0 1px 2px rgba(16,24,40,.06)"
+    },
+    {
+      "name": "--shadow-2",
+      "tier": "primitive",
+      "type": "shadow",
+      "description": "阴影·2",
+      "value": "0 4px 12px rgba(16,24,40,.10)"
+    },
+    {
+      "name": "--shadow-3",
+      "tier": "primitive",
+      "type": "shadow",
+      "description": "阴影·3",
+      "value": "0 12px 32px rgba(16,24,40,.16)"
+    },
+    {
+      "name": "--duration-100",
+      "tier": "primitive",
+      "type": "duration",
+      "description": "时长·100",
+      "value": "100ms"
+    },
+    {
+      "name": "--duration-150",
+      "tier": "primitive",
+      "type": "duration",
+      "description": "时长·150",
+      "value": "150ms"
+    },
+    {
+      "name": "--duration-200",
+      "tier": "primitive",
+      "type": "duration",
+      "description": "时长·200",
+      "value": "200ms"
+    },
+    {
+      "name": "--duration-300",
+      "tier": "primitive",
+      "type": "duration",
+      "description": "时长·300",
+      "value": "300ms"
+    },
+    {
+      "name": "--ease-standard",
+      "tier": "primitive",
+      "type": "cubicBezier",
+      "description": "曲线·标准",
+      "value": "0.2,0,0,1"
+    },
+    {
+      "name": "--ease-enter",
+      "tier": "primitive",
+      "type": "cubicBezier",
+      "description": "曲线·进入",
+      "value": "0,0,0,1"
+    },
+    {
+      "name": "--ease-exit",
+      "tier": "primitive",
+      "type": "cubicBezier",
+      "description": "曲线·退出",
+      "value": "0.4,0,1,1"
+    },
+    {
+      "name": "--z-base",
+      "tier": "primitive",
+      "type": "number",
+      "description": "层级·基础",
+      "value": "0"
+    },
+    {
+      "name": "--z-dropdown",
+      "tier": "primitive",
+      "type": "number",
+      "description": "层级·下拉",
+      "value": "100"
+    },
+    {
+      "name": "--z-sticky",
+      "tier": "primitive",
+      "type": "number",
+      "description": "层级·吸顶",
+      "value": "200"
+    },
+    {
+      "name": "--z-modal",
+      "tier": "primitive",
+      "type": "number",
+      "description": "层级·弹窗",
+      "value": "300"
+    },
+    {
+      "name": "--z-toast",
+      "tier": "primitive",
+      "type": "number",
+      "description": "层级·提示",
+      "value": "400"
+    },
+    {
+      "name": "--color-text-primary",
+      "tier": "semantic",
+      "type": "color",
+      "description": "文字·主要",
+      "value": "#1f2328"
+    },
+    {
+      "name": "--color-text-secondary",
+      "tier": "semantic",
+      "type": "color",
+      "description": "文字·次要",
+      "value": "#555e6d"
+    },
+    {
+      "name": "--color-text-tertiary",
+      "tier": "semantic",
+      "type": "color",
+      "description": "文字·辅助",
+      "value": "#6c7789"
+    },
+    {
+      "name": "--color-text-disabled",
+      "tier": "semantic",
+      "type": "color",
+      "description": "文字·禁用",
+      "value": "#919bac"
+    },
+    {
+      "name": "--color-text-inverse",
+      "tier": "semantic",
+      "type": "color",
+      "description": "文字·反白",
+      "value": "#ffffff"
+    },
+    {
+      "name": "--color-text-link",
+      "tier": "semantic",
+      "type": "color",
+      "description": "文字·链接",
+      "value": "#175fd3"
+    },
+    {
+      "name": "--color-bg-canvas",
+      "tier": "semantic",
+      "type": "color",
+      "description": "背景·画布",
+      "value": "#f9fafb"
+    },
+    {
+      "name": "--color-bg-surface",
+      "tier": "semantic",
+      "type": "color",
+      "description": "背景·卡片",
+      "value": "#ffffff"
+    },
+    {
+      "name": "--color-bg-raised",
+      "tier": "semantic",
+      "type": "color",
+      "description": "背景·浮层",
+      "value": "#ffffff"
+    },
+    {
+      "name": "--color-bg-sunken",
+      "tier": "semantic",
+      "type": "color",
+      "description": "背景·凹陷",
+      "value": "#f0f2f4"
+    },
+    {
+      "name": "--color-bg-hover",
+      "tier": "semantic",
+      "type": "color",
+      "description": "背景·悬停",
+      "value": "#f0f2f4"
+    },
+    {
+      "name": "--color-bg-selected",
+      "tier": "semantic",
+      "type": "color",
+      "description": "背景·选中",
+      "value": "#f5f7fa"
+    },
+    {
+      "name": "--color-bg-mask",
+      "tier": "semantic",
+      "type": "color",
+      "description": "背景·遮罩",
+      "value": "rgba(16,24,40,.45)"
+    },
+    {
+      "name": "--color-border-hairline",
+      "tier": "semantic",
+      "type": "color",
+      "description": "边框·细线",
+      "value": "#dcdfe5"
+    },
+    {
+      "name": "--color-border-strong",
+      "tier": "semantic",
+      "type": "color",
+      "description": "边框·加重",
+      "value": "#b8c0cc"
+    },
+    {
+      "name": "--color-border-focus",
+      "tier": "semantic",
+      "type": "color",
+      "description": "边框·焦点",
+      "value": "#2e76ea"
+    },
+    {
+      "name": "--color-border-danger",
+      "tier": "semantic",
+      "type": "color",
+      "description": "边框·危险",
+      "value": "#d31717"
+    },
+    {
+      "name": "--color-brand-bg",
+      "tier": "semantic",
+      "type": "color",
+      "description": "品牌·背景",
+      "value": "#175fd3"
+    },
+    {
+      "name": "--color-brand-bg-hover",
+      "tier": "semantic",
+      "type": "color",
+      "description": "品牌·背景·悬停",
+      "value": "#1950a9"
+    },
+    {
+      "name": "--color-brand-bg-soft",
+      "tier": "semantic",
+      "type": "color",
+      "description": "品牌·浅底",
+      "value": "#f5f7fa"
+    },
+    {
+      "name": "--color-brand-text",
+      "tier": "semantic",
+      "type": "color",
+      "description": "品牌·文字",
+      "value": "#175fd3"
+    },
+    {
+      "name": "--color-danger-bg",
+      "tier": "semantic",
+      "type": "color",
+      "description": "危险·背景",
+      "value": "#d31717"
+    },
+    {
+      "name": "--color-danger-bg-soft",
+      "tier": "semantic",
+      "type": "color",
+      "description": "危险·浅底",
+      "value": "#faf5f5"
+    },
+    {
+      "name": "--color-danger-text",
+      "tier": "semantic",
+      "type": "color",
+      "description": "危险·文字",
+      "value": "#d31717"
+    },
+    {
+      "name": "--color-success-bg",
+      "tier": "semantic",
+      "type": "color",
+      "description": "通过·背景",
+      "value": "#17d375"
+    },
+    {
+      "name": "--color-success-bg-soft",
+      "tier": "semantic",
+      "type": "color",
+      "description": "通过·浅底",
+      "value": "#f5faf7"
+    },
+    {
+      "name": "--color-success-text",
+      "tier": "semantic",
+      "type": "color",
+      "description": "通过·文字",
+      "value": "#19a961"
+    },
+    {
+      "name": "--color-warning-bg",
+      "tier": "semantic",
+      "type": "color",
+      "description": "提醒·背景",
+      "value": "#d38e17"
+    },
+    {
+      "name": "--color-warning-bg-soft",
+      "tier": "semantic",
+      "type": "color",
+      "description": "提醒·浅底",
+      "value": "#faf8f5"
+    },
+    {
+      "name": "--color-warning-text",
+      "tier": "semantic",
+      "type": "color",
+      "description": "提醒·文字",
+      "value": "#a97419"
+    },
+    {
+      "name": "--space-inset-xs",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "内边距·超小",
+      "value": "4px"
+    },
+    {
+      "name": "--space-inset-sm",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "内边距·小",
+      "value": "8px"
+    },
+    {
+      "name": "--space-inset-md",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "内边距·中",
+      "value": "12px"
+    },
+    {
+      "name": "--space-inset-lg",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "内边距·大",
+      "value": "16px"
+    },
+    {
+      "name": "--space-stack-xs",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "纵向间距·超小",
+      "value": "4px"
+    },
+    {
+      "name": "--space-stack-sm",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "纵向间距·小",
+      "value": "8px"
+    },
+    {
+      "name": "--space-stack-md",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "纵向间距·中",
+      "value": "16px"
+    },
+    {
+      "name": "--space-stack-lg",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "纵向间距·大",
+      "value": "24px"
+    },
+    {
+      "name": "--space-inline-sm",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "横向间距·小",
+      "value": "4px"
+    },
+    {
+      "name": "--space-inline-md",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "横向间距·中",
+      "value": "8px"
+    },
+    {
+      "name": "--space-inline-lg",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "横向间距·大",
+      "value": "12px"
+    },
+    {
+      "name": "--size-control-sm",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "控件高·小",
+      "value": "24px"
+    },
+    {
+      "name": "--size-control-md",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "控件高·中",
+      "value": "32px"
+    },
+    {
+      "name": "--size-control-lg",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "控件高·大",
+      "value": "40px"
+    },
+    {
+      "name": "--size-icon-sm",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "图标·小",
+      "value": "16px"
+    },
+    {
+      "name": "--size-icon-md",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "图标·中",
+      "value": "24px"
+    },
+    {
+      "name": "--size-row-compact",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "行高·紧凑",
+      "value": "24px"
+    },
+    {
+      "name": "--size-row-regular",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "行高·常规",
+      "value": "32px"
+    },
+    {
+      "name": "--radius-control",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "圆角·控件",
+      "value": "6px"
+    },
+    {
+      "name": "--radius-surface",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "圆角·面板",
+      "value": "8px"
+    },
+    {
+      "name": "--radius-pill",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "圆角·胶囊",
+      "value": "999px"
+    },
+    {
+      "name": "--border-hairline",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "边框宽·细",
+      "value": "1px"
+    },
+    {
+      "name": "--border-strong",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "边框宽·粗",
+      "value": "2px"
+    },
+    {
+      "name": "--text-body",
+      "tier": "semantic",
+      "type": "typography",
+      "description": "排版·正文",
+      "value": "[object Object]"
+    },
+    {
+      "name": "--text-body-strong",
+      "tier": "semantic",
+      "type": "typography",
+      "description": "排版·正文加粗",
+      "value": "[object Object]"
+    },
+    {
+      "name": "--text-title",
+      "tier": "semantic",
+      "type": "typography",
+      "description": "排版·标题",
+      "value": "[object Object]"
+    },
+    {
+      "name": "--text-heading",
+      "tier": "semantic",
+      "type": "typography",
+      "description": "排版·页面标题",
+      "value": "[object Object]"
+    },
+    {
+      "name": "--text-caption",
+      "tier": "semantic",
+      "type": "typography",
+      "description": "排版·辅助",
+      "value": "[object Object]"
+    },
+    {
+      "name": "--text-code",
+      "tier": "semantic",
+      "type": "typography",
+      "description": "排版·等宽",
+      "value": "[object Object]"
+    },
+    {
+      "name": "--elevation-raised",
+      "tier": "semantic",
+      "type": "shadow",
+      "description": "投影·抬起",
+      "value": "0 1px 2px rgba(16,24,40,.06)"
+    },
+    {
+      "name": "--elevation-overlay",
+      "tier": "semantic",
+      "type": "shadow",
+      "description": "投影·浮层",
+      "value": "0 4px 12px rgba(16,24,40,.10)"
+    },
+    {
+      "name": "--elevation-modal",
+      "tier": "semantic",
+      "type": "shadow",
+      "description": "投影·弹窗",
+      "value": "0 12px 32px rgba(16,24,40,.16)"
+    },
+    {
+      "name": "--motion-duration-fast",
+      "tier": "semantic",
+      "type": "duration",
+      "description": "动效·快",
+      "value": "100ms"
+    },
+    {
+      "name": "--motion-duration-base",
+      "tier": "semantic",
+      "type": "duration",
+      "description": "动效·常规",
+      "value": "150ms"
+    },
+    {
+      "name": "--motion-duration-slow",
+      "tier": "semantic",
+      "type": "duration",
+      "description": "动效·慢",
+      "value": "300ms"
+    },
+    {
+      "name": "--motion-ease-standard",
+      "tier": "semantic",
+      "type": "cubicBezier",
+      "description": "动效曲线·标准",
+      "value": "0.2,0,0,1"
+    },
+    {
+      "name": "--motion-ease-enter",
+      "tier": "semantic",
+      "type": "cubicBezier",
+      "description": "动效曲线·进入",
+      "value": "0,0,0,1"
+    },
+    {
+      "name": "--motion-ease-exit",
+      "tier": "semantic",
+      "type": "cubicBezier",
+      "description": "动效曲线·退出",
+      "value": "0.4,0,1,1"
+    }
+  ],
+  "dark": [
+    {
+      "name": "--color-text-primary",
+      "tier": "semantic",
+      "value": "#ffffff"
+    },
+    {
+      "name": "--color-text-secondary",
+      "tier": "semantic",
+      "value": "#b8c0cc"
+    },
+    {
+      "name": "--color-text-tertiary",
+      "tier": "semantic",
+      "value": "#919bac"
+    },
+    {
+      "name": "--color-text-disabled",
+      "tier": "semantic",
+      "value": "#6c7789"
+    },
+    {
+      "name": "--color-text-inverse",
+      "tier": "semantic",
+      "value": "#1f2328"
+    },
+    {
+      "name": "--color-text-link",
+      "tier": "semantic",
+      "value": "#9abcf4"
+    },
+    {
+      "name": "--color-bg-canvas",
+      "tier": "semantic",
+      "value": "#1f2328"
+    },
+    {
+      "name": "--color-bg-surface",
+      "tier": "semantic",
+      "value": "#31373f"
+    },
+    {
+      "name": "--color-bg-raised",
+      "tier": "semantic",
+      "value": "#434a56"
+    },
+    {
+      "name": "--color-bg-sunken",
+      "tier": "semantic",
+      "value": "#1f2328"
+    },
+    {
+      "name": "--color-bg-hover",
+      "tier": "semantic",
+      "value": "#434a56"
+    },
+    {
+      "name": "--color-bg-selected",
+      "tier": "semantic",
+      "value": "#1b3155"
+    },
+    {
+      "name": "--color-bg-mask",
+      "tier": "semantic",
+      "value": "rgba(0,0,0,.60)"
+    },
+    {
+      "name": "--color-border-hairline",
+      "tier": "semantic",
+      "value": "#434a56"
+    },
+    {
+      "name": "--color-border-strong",
+      "tier": "semantic",
+      "value": "#555e6d"
+    },
+    {
+      "name": "--color-border-focus",
+      "tier": "semantic",
+      "value": "#9abcf4"
+    },
+    {
+      "name": "--color-border-danger",
+      "tier": "semantic",
+      "value": "#f15f5f"
+    },
+    {
+      "name": "--color-brand-bg",
+      "tier": "semantic",
+      "value": "#175fd3"
+    },
+    {
+      "name": "--color-brand-bg-hover",
+      "tier": "semantic",
+      "value": "#2e76ea"
+    },
+    {
+      "name": "--color-brand-bg-soft",
+      "tier": "semantic",
+      "value": "#1b3155"
+    },
+    {
+      "name": "--color-brand-text",
+      "tier": "semantic",
+      "value": "#9abcf4"
+    },
+    {
+      "name": "--color-danger-bg",
+      "tier": "semantic",
+      "value": "#d31717"
+    },
+    {
+      "name": "--color-danger-bg-soft",
+      "tier": "semantic",
+      "value": "#551b1b"
+    },
+    {
+      "name": "--color-danger-text",
+      "tier": "semantic",
+      "value": "#f49a9a"
+    },
+    {
+      "name": "--color-success-bg",
+      "tier": "semantic",
+      "value": "#17d375"
+    },
+    {
+      "name": "--color-success-bg-soft",
+      "tier": "semantic",
+      "value": "#1b5538"
+    },
+    {
+      "name": "--color-success-text",
+      "tier": "semantic",
+      "value": "#9af4c7"
+    },
+    {
+      "name": "--color-warning-bg",
+      "tier": "semantic",
+      "value": "#d38e17"
+    },
+    {
+      "name": "--color-warning-bg-soft",
+      "tier": "semantic",
+      "value": "#55401b"
+    },
+    {
+      "name": "--color-warning-text",
+      "tier": "semantic",
+      "value": "#f4d39a"
+    },
+    {
+      "name": "--elevation-raised",
+      "tier": "semantic",
+      "value": "0 4px 12px rgba(16,24,40,.10)"
+    },
+    {
+      "name": "--elevation-overlay",
+      "tier": "semantic",
+      "value": "0 12px 32px rgba(16,24,40,.16)"
+    },
+    {
+      "name": "--elevation-modal",
+      "tier": "semantic",
+      "value": "0 12px 32px rgba(16,24,40,.16)"
+    }
+  ]
+}

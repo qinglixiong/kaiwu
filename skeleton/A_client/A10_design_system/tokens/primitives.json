@@ -1,0 +1,499 @@
+{
+  "color": {
+    "$type": "color",
+    "neutral": {
+      "$type": "color",
+      "0": {
+        "$value": "#ffffff",
+        "$description": "中性·0"
+      },
+      "50": {
+        "$value": "#f9fafb",
+        "$description": "中性·50"
+      },
+      "100": {
+        "$value": "#f0f2f4",
+        "$description": "中性·100"
+      },
+      "200": {
+        "$value": "#dcdfe5",
+        "$description": "中性·200"
+      },
+      "300": {
+        "$value": "#b8c0cc",
+        "$description": "中性·300"
+      },
+      "400": {
+        "$value": "#919bac",
+        "$description": "中性·400"
+      },
+      "500": {
+        "$value": "#6c7789",
+        "$description": "中性·500"
+      },
+      "600": {
+        "$value": "#555e6d",
+        "$description": "中性·600"
+      },
+      "700": {
+        "$value": "#434a56",
+        "$description": "中性·700"
+      },
+      "800": {
+        "$value": "#31373f",
+        "$description": "中性·800"
+      },
+      "900": {
+        "$value": "#1f2328",
+        "$description": "中性·900"
+      }
+    },
+    "blue": {
+      "$type": "color",
+      "50": {
+        "$value": "#f5f7fa",
+        "$description": "品牌蓝·50"
+      },
+      "100": {
+        "$value": "#e7eef8",
+        "$description": "品牌蓝·100"
+      },
+      "200": {
+        "$value": "#c6d8f6",
+        "$description": "品牌蓝·200"
+      },
+      "300": {
+        "$value": "#9abcf4",
+        "$description": "品牌蓝·300"
+      },
+      "400": {
+        "$value": "#5f97f1",
+        "$description": "品牌蓝·400"
+      },
+      "500": {
+        "$value": "#2e76ea",
+        "$description": "品牌蓝·500"
+      },
+      "600": {
+        "$value": "#175fd3",
+        "$description": "品牌蓝·600（主色）"
+      },
+      "700": {
+        "$value": "#1950a9",
+        "$description": "品牌蓝·700"
+      },
+      "800": {
+        "$value": "#1c417d",
+        "$description": "品牌蓝·800"
+      },
+      "900": {
+        "$value": "#1b3155",
+        "$description": "品牌蓝·900"
+      }
+    },
+    "red": {
+      "$type": "color",
+      "50": {
+        "$value": "#faf5f5",
+        "$description": "警示红·50"
+      },
+      "100": {
+        "$value": "#f8e7e7",
+        "$description": "警示红·100"
+      },
+      "200": {
+        "$value": "#f6c6c6",
+        "$description": "警示红·200"
+      },
+      "300": {
+        "$value": "#f49a9a",
+        "$description": "警示红·300"
+      },
+      "400": {
+        "$value": "#f15f5f",
+        "$description": "警示红·400"
+      },
+      "500": {
+        "$value": "#ea2e2e",
+        "$description": "警示红·500"
+      },
+      "600": {
+        "$value": "#d31717",
+        "$description": "警示红·600"
+      },
+      "700": {
+        "$value": "#a91919",
+        "$description": "警示红·700"
+      },
+      "800": {
+        "$value": "#7d1c1c",
+        "$description": "警示红·800"
+      },
+      "900": {
+        "$value": "#551b1b",
+        "$description": "警示红·900"
+      }
+    },
+    "green": {
+      "$type": "color",
+      "50": {
+        "$value": "#f5faf7",
+        "$description": "通过绿·50"
+      },
+      "100": {
+        "$value": "#e7f8f0",
+        "$description": "通过绿·100"
+      },
+      "200": {
+        "$value": "#c6f6de",
+        "$description": "通过绿·200"
+      },
+      "300": {
+        "$value": "#9af4c7",
+        "$description": "通过绿·300"
+      },
+      "400": {
+        "$value": "#5ff1a8",
+        "$description": "通过绿·400"
+      },
+      "500": {
+        "$value": "#2eea8c",
+        "$description": "通过绿·500"
+      },
+      "600": {
+        "$value": "#17d375",
+        "$description": "通过绿·600"
+      },
+      "700": {
+        "$value": "#19a961",
+        "$description": "通过绿·700"
+      },
+      "800": {
+        "$value": "#1c7d4d",
+        "$description": "通过绿·800"
+      },
+      "900": {
+        "$value": "#1b5538",
+        "$description": "通过绿·900"
+      }
+    },
+    "amber": {
+      "$type": "color",
+      "50": {
+        "$value": "#faf8f5",
+        "$description": "提醒黄·50"
+      },
+      "100": {
+        "$value": "#f8f2e7",
+        "$description": "提醒黄·100"
+      },
+      "200": {
+        "$value": "#f6e4c6",
+        "$description": "提醒黄·200"
+      },
+      "300": {
+        "$value": "#f4d39a",
+        "$description": "提醒黄·300"
+      },
+      "400": {
+        "$value": "#f1bc5f",
+        "$description": "提醒黄·400"
+      },
+      "500": {
+        "$value": "#eaa52e",
+        "$description": "提醒黄·500"
+      },
+      "600": {
+        "$value": "#d38e17",
+        "$description": "提醒黄·600"
+      },
+      "700": {
+        "$value": "#a97419",
+        "$description": "提醒黄·700"
+      },
+      "800": {
+        "$value": "#7d5a1c",
+        "$description": "提醒黄·800"
+      },
+      "900": {
+        "$value": "#55401b",
+        "$description": "提醒黄·900"
+      }
+    }
+  },
+  "space": {
+    "$type": "dimension",
+    "0": {
+      "$value": "0px",
+      "$description": "间距·0"
+    },
+    "2": {
+      "$value": "2px",
+      "$description": "间距·2"
+    },
+    "4": {
+      "$value": "4px",
+      "$description": "间距·4"
+    },
+    "8": {
+      "$value": "8px",
+      "$description": "间距·8"
+    },
+    "12": {
+      "$value": "12px",
+      "$description": "间距·12"
+    },
+    "16": {
+      "$value": "16px",
+      "$description": "间距·16"
+    },
+    "24": {
+      "$value": "24px",
+      "$description": "间距·24"
+    },
+    "32": {
+      "$value": "32px",
+      "$description": "间距·32"
+    },
+    "48": {
+      "$value": "48px",
+      "$description": "间距·48"
+    },
+    "64": {
+      "$value": "64px",
+      "$description": "间距·64"
+    }
+  },
+  "radius": {
+    "$type": "dimension",
+    "0": {
+      "$value": "0px",
+      "$description": "圆角·0"
+    },
+    "2": {
+      "$value": "2px",
+      "$description": "圆角·2"
+    },
+    "4": {
+      "$value": "4px",
+      "$description": "圆角·4"
+    },
+    "6": {
+      "$value": "6px",
+      "$description": "圆角·6"
+    },
+    "8": {
+      "$value": "8px",
+      "$description": "圆角·8"
+    },
+    "12": {
+      "$value": "12px",
+      "$description": "圆角·12"
+    },
+    "999": {
+      "$value": "999px",
+      "$description": "圆角·999"
+    }
+  },
+  "font-size": {
+    "$type": "dimension",
+    "12": {
+      "$value": "12px",
+      "$description": "字号·12"
+    },
+    "14": {
+      "$value": "14px",
+      "$description": "字号·14"
+    },
+    "16": {
+      "$value": "16px",
+      "$description": "字号·16"
+    },
+    "20": {
+      "$value": "20px",
+      "$description": "字号·20"
+    },
+    "24": {
+      "$value": "24px",
+      "$description": "字号·24"
+    },
+    "32": {
+      "$value": "32px",
+      "$description": "字号·32"
+    }
+  },
+  "line-height": {
+    "$type": "dimension",
+    "16": {
+      "$value": "16px",
+      "$description": "行高·16"
+    },
+    "20": {
+      "$value": "20px",
+      "$description": "行高·20"
+    },
+    "22": {
+      "$value": "22px",
+      "$description": "行高·22"
+    },
+    "24": {
+      "$value": "24px",
+      "$description": "行高·24"
+    },
+    "28": {
+      "$value": "28px",
+      "$description": "行高·28"
+    },
+    "36": {
+      "$value": "36px",
+      "$description": "行高·36"
+    }
+  },
+  "size": {
+    "$type": "dimension",
+    "16": {
+      "$value": "16px",
+      "$description": "尺寸·16"
+    },
+    "24": {
+      "$value": "24px",
+      "$description": "尺寸·24"
+    },
+    "32": {
+      "$value": "32px",
+      "$description": "尺寸·32"
+    },
+    "40": {
+      "$value": "40px",
+      "$description": "尺寸·40"
+    },
+    "48": {
+      "$value": "48px",
+      "$description": "尺寸·48"
+    }
+  },
+  "border-width": {
+    "$type": "dimension",
+    "1": {
+      "$value": "1px",
+      "$description": "边框·1"
+    },
+    "2": {
+      "$value": "2px",
+      "$description": "边框·2"
+    }
+  },
+  "font-family": {
+    "$type": "fontFamily",
+    "sans": {
+      "$value": "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif",
+      "$description": "字族·无衬线"
+    },
+    "mono": {
+      "$value": "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+      "$description": "字族·等宽"
+    }
+  },
+  "font-weight": {
+    "$type": "fontWeight",
+    "regular": {
+      "$value": 400,
+      "$description": "字重·常规"
+    },
+    "medium": {
+      "$value": 500,
+      "$description": "字重·中"
+    },
+    "semibold": {
+      "$value": 600,
+      "$description": "字重·半粗"
+    }
+  },
+  "shadow": {
+    "$type": "shadow",
+    "1": {
+      "$value": "0 1px 2px rgba(16,24,40,.06)",
+      "$description": "阴影·1"
+    },
+    "2": {
+      "$value": "0 4px 12px rgba(16,24,40,.10)",
+      "$description": "阴影·2"
+    },
+    "3": {
+      "$value": "0 12px 32px rgba(16,24,40,.16)",
+      "$description": "阴影·3"
+    }
+  },
+  "duration": {
+    "$type": "duration",
+    "100": {
+      "$value": "100ms",
+      "$description": "时长·100"
+    },
+    "150": {
+      "$value": "150ms",
+      "$description": "时长·150"
+    },
+    "200": {
+      "$value": "200ms",
+      "$description": "时长·200"
+    },
+    "300": {
+      "$value": "300ms",
+      "$description": "时长·300"
+    }
+  },
+  "ease": {
+    "$type": "cubicBezier",
+    "standard": {
+      "$value": [
+        0.2,
+        0,
+        0,
+        1
+      ],
+      "$description": "曲线·标准"
+    },
+    "enter": {
+      "$value": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "$description": "曲线·进入"
+    },
+    "exit": {
+      "$value": [
+        0.4,
+        0,
+        1,
+        1
+      ],
+      "$description": "曲线·退出"
+    }
+  },
+  "z": {
+    "$type": "number",
+    "base": {
+      "$value": 0,
+      "$description": "层级·基础"
+    },
+    "dropdown": {
+      "$value": 100,
+      "$description": "层级·下拉"
+    },
+    "sticky": {
+      "$value": 200,
+      "$description": "层级·吸顶"
+    },
+    "modal": {
+      "$value": 300,
+      "$description": "层级·弹窗"
+    },
+    "toast": {
+      "$value": 400,
+      "$description": "层级·提示"
+    }
+  }
+}
