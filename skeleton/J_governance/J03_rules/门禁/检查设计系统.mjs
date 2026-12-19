@@ -406,6 +406,20 @@ for (const f of walkFor(geoDir, (n) => n === 'contract.json')) {
     const reg = tokenPx('--size-row-regular');
     if (reg !== null && doc.rowHeight !== reg) geoIssues.push(`${surface}：rowHeight ${doc.rowHeight} ≠ 令牌 ${reg}`);
   }
+  // 绑定：契约的每个数值必须由某个令牌解析而来（更好线的要求）
+  const getPath = (obj, p) => p.split('.').reduce((o, k) => (o == null ? undefined : o[k]), obj);
+  if (doc.bindings) {
+    for (const [field, token] of Object.entries(doc.bindings)) {
+      const v = getPath(doc, field);
+      const tv = tokenPx(token);
+      if (typeof v !== 'number') geoIssues.push(`${surface}：bindings.${field} 在契约里不是数值`);
+      else if (tv === null) geoIssues.push(`${surface}：${field} 绑定的令牌 ${token} 不存在`);
+      else if (v !== tv) geoIssues.push(`${surface}：${field} ${v} ≠ 令牌 ${token} ${tv}`);
+    }
+  } else {
+    const numeric = Object.entries(doc).filter(([k, v]) => typeof v === 'number' && k !== 'rowHeight' && k !== 'rowHeightCompact');
+    if (numeric.length) geoIssues.push(`${surface}：${numeric.map(([k]) => k).join('、')} 是裸数值，须加 bindings 指向令牌`);
+  }
   if (typeof doc.rowHeightCompact === 'number') {
     const cmp = tokenPx('--size-row-compact');
     if (cmp !== null && doc.rowHeightCompact !== cmp) geoIssues.push(`${surface}：rowHeightCompact ${doc.rowHeightCompact} ≠ 令牌 ${cmp}`);

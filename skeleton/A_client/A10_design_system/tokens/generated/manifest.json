@@ -597,6 +597,20 @@
       "value": "48px"
     },
     {
+      "name": "--size-56",
+      "tier": "primitive",
+      "type": "dimension",
+      "description": "栏高·顶栏",
+      "value": "56px"
+    },
+    {
+      "name": "--size-240",
+      "tier": "primitive",
+      "type": "dimension",
+      "description": "栏宽·侧栏",
+      "value": "240px"
+    },
+    {
       "name": "--size-320",
       "tier": "primitive",
       "type": "dimension",
@@ -616,6 +630,27 @@
       "type": "dimension",
       "description": "板宽·大",
       "value": "640px"
+    },
+    {
+      "name": "--size-768",
+      "tier": "primitive",
+      "type": "dimension",
+      "description": "断点·中",
+      "value": "768px"
+    },
+    {
+      "name": "--size-1024",
+      "tier": "primitive",
+      "type": "dimension",
+      "description": "断点·大",
+      "value": "1024px"
+    },
+    {
+      "name": "--size-1200",
+      "tier": "primitive",
+      "type": "dimension",
+      "description": "内容最大宽",
+      "value": "1200px"
     },
     {
       "name": "--border-width-1",
@@ -1288,6 +1323,62 @@
       "type": "cubicBezier",
       "description": "动效曲线·退出",
       "value": "0.4,0,1,1"
+    },
+    {
+      "name": "--layout-topbar-height",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "顶栏高",
+      "value": "56px"
+    },
+    {
+      "name": "--layout-sidebar-width",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "侧栏宽",
+      "value": "240px"
+    },
+    {
+      "name": "--layout-content-max",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "内容最大宽",
+      "value": "1200px"
+    },
+    {
+      "name": "--layout-page-padding",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "页边距",
+      "value": "24px"
+    },
+    {
+      "name": "--layout-breakpoint-md",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "断点·中",
+      "value": "768px"
+    },
+    {
+      "name": "--layout-breakpoint-lg",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "断点·大",
+      "value": "1024px"
+    },
+    {
+      "name": "--layout-table-header-height",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "表格表头高",
+      "value": "40px"
+    },
+    {
+      "name": "--layout-cell-padding-x",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "单元格横向内边距",
+      "value": "12px"
     }
   ],
   "dark": [

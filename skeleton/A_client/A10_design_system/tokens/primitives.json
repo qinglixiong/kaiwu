@@ -371,6 +371,14 @@
       "$value": "48px",
       "$description": "尺寸·48"
     },
+    "56": {
+      "$value": "56px",
+      "$description": "栏高·顶栏"
+    },
+    "240": {
+      "$value": "240px",
+      "$description": "栏宽·侧栏"
+    },
     "320": {
       "$value": "320px",
       "$description": "板宽·小"
@@ -382,6 +390,18 @@
     "640": {
       "$value": "640px",
       "$description": "板宽·大"
+    },
+    "768": {
+      "$value": "768px",
+      "$description": "断点·中"
+    },
+    "1024": {
+      "$value": "1024px",
+      "$description": "断点·大"
+    },
+    "1200": {
+      "$value": "1200px",
+      "$description": "内容最大宽"
     }
   },
   "border-width": {

@@ -379,5 +379,50 @@
         "$description": "动效曲线·退出"
       }
     }
+  },
+  "layout": {
+    "$description": "外壳几何：与 geometry/*/contract.json 一一绑定，契约不得另写数值",
+    "topbar-height": {
+      "$value": "{size.56}",
+      "$type": "dimension",
+      "$description": "顶栏高"
+    },
+    "sidebar-width": {
+      "$value": "{size.240}",
+      "$type": "dimension",
+      "$description": "侧栏宽"
+    },
+    "content-max": {
+      "$value": "{size.1200}",
+      "$type": "dimension",
+      "$description": "内容最大宽"
+    },
+    "page-padding": {
+      "$value": "{space.24}",
+      "$type": "dimension",
+      "$description": "页边距"
+    },
+    "breakpoint": {
+      "md": {
+        "$value": "{size.768}",
+        "$type": "dimension",
+        "$description": "断点·中"
+      },
+      "lg": {
+        "$value": "{size.1024}",
+        "$type": "dimension",
+        "$description": "断点·大"
+      }
+    },
+    "table-header-height": {
+      "$value": "{size.40}",
+      "$type": "dimension",
+      "$description": "表格表头高"
+    },
+    "cell-padding-x": {
+      "$value": "{space.12}",
+      "$type": "dimension",
+      "$description": "单元格横向内边距"
+    }
   }
 }

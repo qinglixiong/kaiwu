@@ -1,10 +1,21 @@
 {
-  "$description": "应用外壳几何唯一真源：改这里，页面骨架跟着变，文档与测试不得另写数值",
+  "$description": "应用外壳几何唯一真源：数值必须由 bindings 指向的令牌解析得出，契约与令牌不得各写一套",
   "surface": "app-shell",
   "topbarHeight": 56,
   "sidebarWidth": 240,
   "contentMaxWidth": 1200,
   "pagePadding": 24,
-  "breakpoints": { "md": 768, "lg": 1024 },
-  "notes": "数值单位 px；与令牌的 --space-inset-lg / --size-control-lg 保持整数倍关系"
+  "breakpoints": {
+    "md": 768,
+    "lg": 1024
+  },
+  "notes": "数值单位 px；与令牌的 --space-inset-lg / --size-control-lg 保持整数倍关系",
+  "bindings": {
+    "topbarHeight": "--layout-topbar-height",
+    "sidebarWidth": "--layout-sidebar-width",
+    "contentMaxWidth": "--layout-content-max",
+    "pagePadding": "--layout-page-padding",
+    "breakpoints.md": "--layout-breakpoint-md",
+    "breakpoints.lg": "--layout-breakpoint-lg"
+  }
 }
