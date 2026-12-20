@@ -34,13 +34,14 @@ const hook = path.join(root, '..', '.githooks/pre-commit');
 if (!fs.existsSync(hook)) errors.push('缺少 .githooks/pre-commit：门禁只能靠人记得跑');
 else if (!/检查全部\.mjs/.test(fs.readFileSync(hook, 'utf8'))) errors.push('.githooks/pre-commit 没有调用 检查全部.mjs');
 
-/* 提交后钩子：发布验收台，且带 --if-changed（产物没变不重复上传） */
+/* 提交后钩子：发布主通道是 CI，本地钩子不得默认发布，必须带 LOCAL_PUBLISH 开关（R-GOV-04） */
 const postHook = path.join(root, '..', '.githooks/post-commit');
-if (!fs.existsSync(postHook)) errors.push('缺少 .githooks/post-commit：线上会随提交悄悄落后（R-GOV-04）');
+if (!fs.existsSync(postHook)) errors.push('缺少 .githooks/post-commit：找不到"发布只走 CI"的声明（R-GOV-04）');
 else {
   const src = fs.readFileSync(postHook, 'utf8');
-  if (!/发布验收台\.mjs/.test(src)) errors.push('.githooks/post-commit 没有调用 发布验收台.mjs');
-  if (!/--if-changed/.test(src)) errors.push('.githooks/post-commit 缺少 --if-changed：每次提交都会重传整个产物');
+  if (!/LOCAL_PUBLISH/.test(src)) errors.push('.githooks/post-commit 缺少 LOCAL_PUBLISH 开关：本地与 CI 会互相覆盖');
+  if (!/发布验收台\.mjs/.test(src)) errors.push('.githooks/post-commit 没有保留应急发布入口（LOCAL_PUBLISH=1 时调用 发布验收台.mjs）');
+  if (!/--if-changed/.test(src)) errors.push('.githooks/post-commit 的应急发布缺少 --if-changed');
 }
 
 if (errors.length) {

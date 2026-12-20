@@ -1,0 +1,50 @@
+#!/usr/bin/env node
+// R-GOV-06 密钥不入库：仓库内任何文本文件都不得出现真实密钥（API Key / AccessKey / 站点密码）
+// 只认模式，不认白名单——命中即红灯，避免"先提交再删"这种已经泄漏的补救。
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const repo = path.resolve(here, '../../../../..');
+
+const skipDirs = new Set(['.git', '.local', 'node_modules', '.obsidian', 'out']);
+const textExt = new Set(['.md', '.mjs', '.js', '.cjs', '.json', '.yml', '.yaml', '.sh', '.command', '.txt', '.html', '.css', '.ts', '.sql', '.env', '']);
+
+const patterns = [
+  ['UUID 形式的密钥（热铁盒 API Key 形状）', /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i],
+  ['阿里云 AccessKey（LTAI/AKIA 开头）', /\b(LTAI|AKIA)[0-9A-Za-z]{10,}\b/],
+  ['RTH_API_KEY 赋了真实值', /RTH_API_KEY\s*[:=]\s*['"]?(?!\$|\{|<|你的|YOUR|xxx)[0-9a-zA-Z-]{16,}/],
+];
+
+const hits = [];
+const walk = (dir) => {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (e.name.startsWith('.') && skipDirs.has(e.name)) continue;
+    if (e.isDirectory()) {
+      if (skipDirs.has(e.name)) continue;
+      walk(path.join(dir, e.name));
+      continue;
+    }
+    const ext = path.extname(e.name);
+    if (!textExt.has(ext)) continue;
+    const file = path.join(dir, e.name);
+    let body;
+    try { body = fs.readFileSync(file, 'utf8'); } catch { continue; }
+    if (!body || body.length > 8 * 1024 * 1024) continue;
+    body.split('\n').forEach((line, i) => {
+      for (const [label, re] of patterns) {
+        if (re.test(line)) hits.push(`${path.relative(repo, file)}:${i + 1} · ${label}`);
+      }
+    });
+  }
+};
+walk(repo);
+
+if (hits.length) {
+  console.error(`✗ 密钥不入库 未通过（${hits.length} 处疑似明文密钥）：`);
+  for (const h of hits.slice(0, 20)) console.error(' - ' + h);
+  console.error('  处理：移到本机 .local/env.local（600、git 忽略）或 GitHub Secrets；已提交的密钥必须作废重发');
+  process.exit(1);
+}
+console.log('密钥不入库：仓库内未发现明文密钥（UUID / 云 AccessKey / RTH_API_KEY 实值）');

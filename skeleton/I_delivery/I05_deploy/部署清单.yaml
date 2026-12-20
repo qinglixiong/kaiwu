@@ -1,0 +1,17 @@
+# 部署清单 · I05 部署编排层唯一事实源
+# 只声明"部署成什么样、由谁触发、怎么回滚"，不写任何密钥值。
+# 机器读取：J_governance/J03_rules/门禁/检查流水线.mjs（键名不得改名）
+
+site: layered-console
+url: https://layered-console.rth1.xyz
+outdir: skeleton/J_governance/J10_console/out
+build: node skeleton/J_governance/J10_console/src/build.mjs
+quality_gate: node skeleton/J_governance/J06_scripts/脚本/检查全部.mjs
+channel: GitHub Actions（主通道，push 即发布）；本机 post-commit 仅在 `.local/env.local` 设 LOCAL_PUBLISH=1 时启用（应急）
+workflow: .github/workflows/deploy.yml
+workflow_template: skeleton/I_delivery/I08_pipeline/deploy.workflow.yml
+strategy: 覆盖式发布（平台机制），不做灰度与蓝绿
+rollback: 检出旧提交 → 重建产物 → 手动 `node skeleton/J_governance/J06_scripts/脚本/发布验收台.mjs`；每次发布记录在 `.local/publish.json`（site/url/commit/md5）
+access: 站点密码（平台后台设置，未认证返回 401；密码不入库，存本机 .local 与密码管理器）
+runtime: 静态托管（无云函数、无 KV），单文件产物 out/index.html（R-CN-04 自包含）
+secrets_note: RTH_API_KEY 只存两处——GitHub 仓库 Secrets（CI 用）与本机 .local/env.local（应急补发用）；仓库、文档、截图一律不得出现

@@ -1,17 +1,15 @@
 #!/bin/sh
-# 提交后自动发布验收台：只有产物内容变了才上传（--if-changed）
-# 发布失败不阻断提交，但会醒目提示——线上落后比提交失败更该被看到（R-GOV-04）
-# 安装：node skeleton/J_governance/J06_scripts/脚本/安装钩子.mjs
-if [ ! -f .local/env.local ]; then
-  echo "= 未配置 .local/env.local，跳过验收台发布"
-  exit 0
-fi
-
-mkdir -p .local
-log=".local/publish.log"
-node skeleton/J_governance/J06_scripts/脚本/发布验收台.mjs --if-changed >>"$log" 2>&1
-if [ $? -ne 0 ]; then
-  echo "⚠ 验收台发布失败（提交已成功，线上可能落后）：见 $log 末尾" >&2
-  tail -3 "$log" >&2
+# 发布主通道是 GitHub Actions（push 即发），本机钩子默认只做提示、不发布——
+# 两个通道同时发会互相覆盖（旧的把新的盖掉），所以按需开启：
+# 应急离线发布：在 .local/env.local 里加一行 LOCAL_PUBLISH=1（外网/CI 不可用时才开）
+if [ -f .local/env.local ] && grep -qE '^LOCAL_PUBLISH=1$' .local/env.local; then
+  mkdir -p .local
+  node skeleton/J_governance/J06_scripts/脚本/发布验收台.mjs --if-changed >>.local/publish.log 2>&1
+  if [ $? -ne 0 ]; then
+    echo "⚠ 本地应急发布失败（提交已成功）：见 .local/publish.log 末尾" >&2
+    tail -3 .local/publish.log >&2
+  fi
+else
+  echo "= 发布由 GitHub Actions 负责：push 后自动构建发布（本地未开 LOCAL_PUBLISH）"
 fi
 exit 0
