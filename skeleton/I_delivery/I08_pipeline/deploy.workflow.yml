@@ -35,7 +35,7 @@ jobs:
         env:
           # 只用来给"密钥位"报 已配/未配：脚本只判断变量是否存在，从不打印
           RTH_API_KEY: ${{ secrets.RTH_API_KEY }}
-        run: node skeleton/J_governance/J06_scripts/脚本/检查全部.mjs --status
+        run: node skeleton/J_governance/J06_scripts/脚本/检查全部.mjs --fix --status
 
       - name: 重建验收台
         run: node skeleton/J_governance/J10_console/src/build.mjs
