@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cool Admin · 内化版</title>
+<style>
+:root{--bg:#f2f3f5;--card:#fff;--text:#1a1a1a;--muted:#6b6b68;--border:#e5e5e2;--brand:#2f6f4f;--brand-weak:#eaf3ee;--radius:8px}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"PingFang SC",sans-serif;font-size:14px;line-height:1.6;color:var(--text);background:var(--bg)}
+.page-login{min-height:100vh;display:grid;place-items:center;position:relative}
+.login-box{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:36px;width:360px;box-shadow:0 2px 12px rgba(0,0,0,.04)}
+.logo{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:6px}
+.logo .icon{width:34px;height:34px;border-radius:10px;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:600}
+.logo span{font-size:18px;font-weight:500}
+.desc{text-align:center;color:var(--muted);margin:4px 0 20px;font-size:13px}
+.form{display:grid;gap:6px}
+.form label{font-size:12px;color:var(--muted);margin-top:6px}
+.form input{width:100%;border:1px solid var(--border);border-radius:var(--radius);padding:8px 10px;font-size:14px}
+.captcha-row{display:flex;gap:8px}
+.captcha-row input{flex:1}
+.captcha{display:grid;place-items:center;min-width:80px;padding:0 10px;border:1px solid var(--border);border-radius:var(--radius);cursor:pointer;font-weight:500;letter-spacing:2px;background:var(--brand-weak);color:var(--brand)}
+.btn-primary{margin-top:14px;background:var(--brand);color:#fff;border:0;border-radius:var(--radius);padding:10px;font-size:14px;cursor:pointer}
+.msg{font-size:12px;color:#b93a2f;min-height:18px;margin:4px 0 0}
+.copyright{position:absolute;bottom:18px;color:var(--muted);font-size:12px;text-decoration:none}
+
+.app-layout{display:flex;height:100vh;overflow:hidden}
+.app-layout__left{width:255px;background:var(--card);border-right:1px solid var(--border);overflow:auto;padding:12px;flex:none}
+.slider-title{font-weight:500;padding:8px 12px 14px}
+.menu-item{display:block;width:100%;text-align:left;border:0;background:transparent;padding:8px 12px;border-radius:var(--radius);cursor:pointer;color:var(--text);font-size:14px}
+.menu-item:hover{background:var(--brand-weak)}
+.menu-item.active{background:var(--brand-weak);color:var(--brand);font-weight:500}
+.menu-children{padding-left:14px}
+.app-layout__right{flex:1;display:flex;flex-direction:column;min-width:0}
+.topbar{display:flex;align-items:center;gap:12px;background:var(--card);border-bottom:1px solid var(--border);padding:10px 18px}
+.topbar .spacer{flex:1}
+.topbar .btn{border:1px solid var(--border);background:var(--card);border-radius:var(--radius);padding:4px 10px;cursor:pointer;font-size:12px}
+.tabs{display:flex;gap:6px;padding:8px 18px 0;background:var(--card);border-bottom:1px solid var(--border)}
+.tab{font-size:12px;color:var(--muted);border:1px solid var(--border);border-bottom:0;border-radius:var(--radius) var(--radius) 0 0;padding:4px 10px;background:var(--bg)}
+.tab.active{background:var(--card);color:var(--text)}
+.content{flex:1;overflow:auto;padding:18px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px}
+.toolbar{display:flex;gap:8px;margin-bottom:12px;align-items:center}
+.btn{border:1px solid var(--border);background:var(--card);border-radius:var(--radius);padding:6px 12px;cursor:pointer;font-size:13px}
+.btn-primary2{background:var(--brand);color:#fff;border-color:var(--brand)}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--border);font-size:13px}
+th{background:var(--bg);color:var(--muted);font-weight:500}
+</style>
+</head>
+<body>
+<section id="login-page" class="page-login">
+  <div class="login-box">
+    <div class="logo"><div class="icon">C</div><span>Cool Admin</span></div>
+    <p class="desc">快速开发后台权限管理系统</p>
+    <div class="form">
+      <label>用户名</label>
+      <input id="username" placeholder="请输入用户名" maxlength="20" value="admin">
+      <label>密码</label>
+      <input id="password" type="password" placeholder="请输入密码" maxlength="20" value="123456">
+      <label>验证码</label>
+      <div class="captcha-row">
+        <input id="verifyCode" placeholder="验证码" maxlength="4">
+        <span id="captcha-code" class="captcha" title="点击刷新">加载中</span>
+      </div>
+      <button id="login-btn" class="btn-primary">登录</button>
+      <p id="login-msg" class="msg"></p>
+    </div>
+  </div>
+  <a class="copyright" href="https://cool-js.com" target="_blank" rel="noopener">Copyright © COOL</a>
+</section>
+
+<section id="app-page" class="app-layout" hidden>
+  <aside class="app-layout__left">
+    <div class="slider-title">Cool Admin</div>
+    <nav id="menu"></nav>
+  </aside>
+  <div class="app-layout__right">
+    <header class="topbar">
+      <span id="crumb">工作台</span>
+      <span class="spacer"></span>
+      <span id="user-info"></span>
+      <button id="logout-btn" class="btn">退出登录</button>
+    </header>
+    <div class="tabs" id="tabs"></div>
+    <main class="content" id="content"></main>
+  </div>
+</section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var token = null;
+  try { token = sessionStorage.getItem('cool_token') || null; } catch (e) {}
+  var perms = [];
+  var menus = [];
+  var opened = [];
+
+  function saveToken(t) {
+    token = t;
+    try { if (t) sessionStorage.setItem('cool_token', t); else sessionStorage.removeItem('cool_token'); } catch (e) {}
+  }
+  function api(path, opts) {
+    opts = opts || {};
+    var headers = opts.headers || {};
+    if (token) headers['authorization'] = 'Bearer ' + token;
+    return fetch('admin-api/' + path, {
+      method: opts.method || 'GET',
+      headers: headers,
+      body: opts.body
+    }).then(function (r) {
+      return r.json().then(function (j) {
+        if (!r.ok || (j && j.code !== 1000)) throw new Error((j && j.message) || ('HTTP ' + r.status));
+        return j.data;
+      });
+    });
+  }
+
+  function refreshCaptcha() {
+    return api('base/open/captcha').then(function (d) {
+      $('captcha-code').textContent = d.code;
+      $('captcha-code').setAttribute('data-id', d.captchaId);
+    }).catch(function () { $('captcha-code').textContent = '刷新失败'; });
+  }
+  $('captcha-code').onclick = refreshCaptcha;
+
+  $('login-btn').onclick = function () {
+    $('login-msg').textContent = '正在登录…';
+    api('base/open/login', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        username: $('username').value,
+        password: $('password').value,
+        verifyCode: $('verifyCode').value,
+        captchaId: $('captcha-code').getAttribute('data-id')
+      })
+    }).then(function (d) {
+      saveToken(d.token);
+      $('login-msg').textContent = '';
+      return enterApp();
+    }).catch(function (e) {
+      $('login-msg').textContent = e.message;
+      refreshCaptcha();
+    });
+  };
+
+  $('logout-btn').onclick = function () {
+    api('base/open/logout', { method: 'POST' }).catch(function () {});
+    saveToken(null);
+    $('app-page').hidden = true;
+    $('login-page').hidden = false;
+    refreshCaptcha();
+  };
+
+  function enterApp() {
+    return api('base/comm/permmenu').then(function (d) {
+      menus = d.menus || [];
+      perms = d.perms || [];
+      $('login-page').hidden = true;
+      $('app-page').hidden = false;
+      var nm = (menus[0] && menus[0].name) || '工作台';
+      $('crumb').textContent = nm;
+      renderMenu();
+      openPage(menus[0]);
+    });
+  }
+
+  function renderMenu() {
+    var box = $('menu');
+    box.innerHTML = '';
+    function walk(nodes, parent) {
+      nodes.forEach(function (m) {
+        if (m.type === 2) { return; }
+        var b = document.createElement('button');
+        b.className = 'menu-item';
+        b.textContent = m.name;
+        b.onclick = function () { openPage(m); };
+        parent.appendChild(b);
+        if (m.children && m.children.length) {
+          var c = document.createElement('div');
+          c.className = 'menu-children';
+          parent.appendChild(c);
+          walk(m.children, c);
+        }
+      });
+    }
+    walk(menus, box);
+  }
+
+  function openPage(m) {
+    if (!m) return;
+    $('crumb').textContent = m.name;
+    document.querySelectorAll('.menu-item').forEach(function (b) { b.classList.remove('active'); });
+    document.querySelectorAll('.menu-item').forEach(function (b) { if (b.textContent === m.name) b.classList.add('active'); });
+    if (opened.indexOf(m.name) < 0) opened.push(m.name);
+    renderTabs();
+    var c = $('content');
+    c.innerHTML = '';
+    if (m.router === '/sys/user') return renderUserPage(c);
+    if (m.router === '/sys/role') return renderRolePage(c);
+    if (m.router === '/sys/menu') return renderMenuPage(c);
+    var d = document.createElement('div');
+    d.className = 'card';
+    d.textContent = m.name + ' · 内化版演示（当前权限点：' + (perms.join(', ') || '无') + '）';
+    c.appendChild(d);
+  }
+
+  function renderTabs() {
+    var t = $('tabs');
+    t.innerHTML = '';
+    opened.forEach(function (name) {
+      var s = document.createElement('span');
+      s.className = 'tab' + (name === $('crumb').textContent ? ' active' : '');
+      s.textContent = name;
+      t.appendChild(s);
+    });
+  }
+
+  function table(c, head, rows) {
+    var tb = document.createElement('table');
+    var thead = document.createElement('thead');
+    var trh = document.createElement('tr');
+    head.forEach(function (h) { var th = document.createElement('th'); th.textContent = h; trh.appendChild(th); });
+    thead.appendChild(trh); tb.appendChild(thead);
+    var tbody = document.createElement('tbody');
+    rows.forEach(function (r) {
+      var tr = document.createElement('tr');
+      r.forEach(function (v) { var td = document.createElement('td'); td.textContent = v == null ? '' : v; tr.appendChild(td); });
+      tbody.appendChild(tr);
+    });
+    tb.appendChild(tbody);
+    c.appendChild(tb);
+  }
+
+  function renderUserPage(c) {
+    var bar = document.createElement('div'); bar.className = 'toolbar';
+    if (perms.indexOf('base:sys:user:add') >= 0) {
+      var b = document.createElement('button'); b.className = 'btn btn-primary2'; b.textContent = '新建用户';
+      b.onclick = function () { alert('新建用户（演示：权限点 base:sys:user:add 已生效）'); };
+      bar.appendChild(b);
+    }
+    c.appendChild(bar);
+    api('base/sys/user/list').then(function (d) {
+      table(c, ['ID', '用户名', '昵称', '角色'], (d.list || []).map(function (u) { return [u.id, u.username, u.nickName, (u.roleNames || []).join(',')]; }));
+    }).catch(function (e) { c.appendChild(document.createTextNode(e.message)); });
+  }
+  function renderRolePage(c) {
+    api('base/sys/role/list').then(function (d) {
+      table(c, ['ID', '名称', '标签', '备注'], (d.list || []).map(function (r) { return [r.id, r.name, r.label, r.remark]; }));
+    }).catch(function (e) { $('content').textContent = e.message; });
+  }
+  function renderMenuPage(c) {
+    api('base/sys/menu/list').then(function (d) {
+      table(c, ['ID', '名称', '类型', '权限标识', '路由'], (d.list || []).map(function (m) { return [m.id, m.name, m.type, m.perms || '', m.router || '']; }));
+    }).catch(function (e) { $('content').textContent = e.message; });
+  }
+
+  refreshCaptcha();
+  if (token) enterApp().catch(function () { saveToken(null); refreshCaptcha(); });
+})();
+</script>
+</body>
+</html>
