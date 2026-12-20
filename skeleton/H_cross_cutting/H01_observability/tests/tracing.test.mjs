@@ -31,6 +31,9 @@ test('W3C traceparent：格式化与解析往返，非法输入返回 null', () 
   assert.equal(parseTraceparent('00-' + '0'.repeat(32) + '-' + spanId + '-01'), null, '全零 traceId 非法');
   assert.equal(parseTraceparent(`00-${traceId}-${'0'.repeat(16)}-01`), null, '全零 spanId 非法');
   assert.equal(parseTraceparent(`ff-${traceId}-${spanId}-01`), null, 'ff 版本非法');
+  assert.equal(parseTraceparent(`00-${traceId}-${spanId}-01-extra`), null, '版本 00 不得有附加字段');
+  const v1 = parseTraceparent(`01-${traceId}-${spanId}-01-extra-field`);
+  assert.ok(v1 && v1.version === '01' && v1.sampled === true, '更高版本允许尾随附加字段');
   assert.equal(parseTraceparent('garbage'), null);
   assert.equal(parseTraceparent(''), null);
   assert.equal(parseTraceparent(null), null);
@@ -60,7 +63,7 @@ test('Tracer：根 Span 生成合法 ID、记录耗时；子 Span 继承 traceId
   const ended = child.end();
   assert.equal(ended.endTime, 5050);
   child.end(); // 幂等
-  root.setStatus('error', 'boom');
+  root.setStatus('error', 'boom password=hunter2');
   clock.advance(10);
   root.end();
 
@@ -74,7 +77,9 @@ test('Tracer：根 Span 生成合法 ID、记录耗时；子 Span 继承 traceId
   assert.equal(childRec.events[0].attributes.password, '[REDACTED]');
   const rootRec = exporter.find('request')[0];
   assert.equal(rootRec.durationMs, 60);
-  assert.deepEqual(rootRec.status, { code: 'error', message: 'boom' });
+  assert.equal(rootRec.status.code, 'error');
+  assert.ok(!rootRec.status.message.includes('hunter2'), 'Status 消息同样脱敏');
+  assert.match(rootRec.status.message, /boom/);
 });
 
 test('Tracer：从 traceparent 字符串续接链路；非法父上下文当作新根；导出异常不打断', () => {

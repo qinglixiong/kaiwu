@@ -95,6 +95,19 @@ test('Logger：child 继承上下文字段，后加字段覆盖', () => {
   assert.equal(logger.records.length, 0);
 });
 
+test('Logger：fields/baseFields 不得伪造保留字段 time/level/name/msg', () => {
+  const logger = createMemoryLogger({ clock: fixedClock, name: 'auth', baseFields: { service: 'api', level: 'error', msg: 'forged-base' } });
+  const child = logger.child({ time: '1999-01-01T00:00:00.000Z', name: 'evil' });
+  child.info('真实消息', { level: 'error', msg: '伪造消息', time: 'x', name: 'evil', ok: 1 });
+  const rec = logger.records[0];
+  assert.equal(rec.time, '2023-11-14T22:13:20.000Z');
+  assert.equal(rec.level, 'info');
+  assert.equal(rec.name, 'auth');
+  assert.equal(rec.msg, '真实消息');
+  assert.equal(rec.service, 'api');
+  assert.equal(rec.ok, 1);
+});
+
 test('NoopLogger：三方法存在且静默', () => {
   const n = createNoopLogger();
   assert.doesNotThrow(() => { n.info('a'); n.warn('b'); n.error('c'); });

@@ -165,7 +165,7 @@ function validateNode(value, schema, path, errors) {
     } else {
       for (const key of Object.keys(value)) if (!hasOwn(fields, key)) out[key] = value[key];
     }
-    const cleaned = errors.some((e) => e.path.startsWith(path));
+    const cleaned = errors.some((e) => e.path === path || e.path.startsWith(`${path}.`) || e.path.startsWith(`${path}[`));
     return cleaned ? undefined : out;
   }
 

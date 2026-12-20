@@ -103,18 +103,31 @@ export function extractSessionToken(input, name = AUTH_COOKIE) {
 }
 
 /**
- * 登录失败限流器：同账号 + IP 15 分钟内失败 5 次 → 锁 15 分钟。
+ * 登录失败限流器：同账号 + IP 15 分钟窗口内失败 5 次 → 锁 15 分钟。
+ * 窗口用 LOGIN_WINDOW_MS 实现：窗口过期后失败次数从 1 重新累计，避免跨窗口的零散失败误锁账号。
  * 纯内存（与旧地基口径一致，部署多实例时由入口网关/共享存储兜底，属演进项）。
  */
-export function createLoginLockout({ clock, maxFailures = AUTH_LIMITS.LOGIN_MAX_FAILURES, lockMs = AUTH_LIMITS.LOGIN_LOCK_MS } = {}) {
+export function createLoginLockout({
+  clock,
+  maxFailures = AUTH_LIMITS.LOGIN_MAX_FAILURES,
+  windowMs = AUTH_LIMITS.LOGIN_WINDOW_MS,
+  lockMs = AUTH_LIMITS.LOGIN_LOCK_MS,
+} = {}) {
   const now = () => (clock && typeof clock.now === 'function' ? clock.now() : Date.now());
-  /** @type {Map<string, {failures: number, lockedUntil: number}>} */
+  /** @type {Map<string, {failures: number, windowStart: number, lockedUntil: number}>} */
   const table = new Map();
 
   function prune(key) {
     const rec = table.get(key);
     if (!rec) return null;
-    if (rec.lockedUntil && now() >= rec.lockedUntil) {
+    if (rec.lockedUntil) {
+      if (now() >= rec.lockedUntil) {
+        table.delete(key);
+        return null;
+      }
+      return rec;
+    }
+    if (now() - rec.windowStart >= windowMs) {
       table.delete(key);
       return null;
     }
@@ -133,7 +146,7 @@ export function createLoginLockout({ clock, maxFailures = AUTH_LIMITS.LOGIN_MAX_
     },
     recordFailure(key) {
       const rec = prune(key);
-      const cur = rec && !rec.lockedUntil ? rec : { failures: 0, lockedUntil: 0 };
+      const cur = rec || { failures: 0, windowStart: now(), lockedUntil: 0 };
       cur.failures += 1;
       if (cur.failures >= maxFailures) cur.lockedUntil = now() + lockMs;
       table.set(key, cur);

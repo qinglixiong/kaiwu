@@ -3,14 +3,15 @@
  * 对标：W3C Trace Context（traceparent: version-traceid-spanid-flags）；
  *       OpenTelemetry 基础概念（Tracer / Span / Exporter / attributes / status）。
  */
-import { redactObject } from '../../H04_security/src/secrets.mjs';
+import { redactObject, redactText } from '../../H04_security/src/secrets.mjs';
 
-const TRACEPARENT = /^([0-9a-f]{2})-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$/;
+const TRACEPARENT = /^([0-9a-f]{2})-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})(-.+)?$/;
 const ZERO_TRACE = '0'.repeat(32);
 const ZERO_SPAN = '0'.repeat(16);
 
 /**
  * 解析 traceparent 头；非法/不支持版本（ff）返回 null。
+ * 版本 00 长度固定 55（不得带附加字段）；高于 00 的版本允许尾随附加字段（W3C 前向兼容）。
  * @param {string} header
  * @returns {{version: string, traceId: string, spanId: string, traceFlags: number, sampled: boolean} | null}
  */
@@ -19,8 +20,9 @@ export function parseTraceparent(header) {
   const s = header.trim().toLowerCase();
   const m = TRACEPARENT.exec(s);
   if (!m) return null;
-  const [, version, traceId, spanId, flags] = m;
+  const [, version, traceId, spanId, flags, extra] = m;
   if (version === 'ff') return null;
+  if (version === '00' && extra) return null;
   if (traceId === ZERO_TRACE || spanId === ZERO_SPAN) return null;
   const traceFlags = parseInt(flags, 16);
   return { version, traceId, spanId, traceFlags, sampled: (traceFlags & 0x01) === 0x01 };
@@ -118,7 +120,7 @@ export function createTracer(opts = {}) {
         return span;
       },
       setStatus(code, message) {
-        status = message ? { code, message: String(message) } : { code };
+        status = message ? { code, message: redactText(String(message)) } : { code };
         return span;
       },
       context() {

@@ -54,6 +54,9 @@ export function defineConfig(def) {
     if (!spec || typeof spec !== 'object') throw new TypeError(`字段 ${key} 缺少定义`);
     if (!FIELD_TYPES.has(spec.type)) throw new TypeError(`字段 ${key} 类型不支持：${spec.type}`);
     if (spec.env && !ENV_NAME.test(spec.env)) throw new TypeError(`字段 ${key} 的环境变量名非法：${spec.env}`);
+    if (spec.secret && spec.default !== undefined && spec.default !== '') {
+      throw new TypeError(`密钥字段 ${key} 不得在 schema 写默认值（密钥值只存 GitHub Secrets / 本机 .local/env.local / 平台后台）`);
+    }
     fields[key] = Object.freeze({ ...spec, ...(spec.enum ? { enum: Object.freeze([...spec.enum]) } : {}) });
   }
 
@@ -61,8 +64,11 @@ export function defineConfig(def) {
   for (const [envName, profile] of Object.entries(def.profiles || {})) {
     if (!environments.includes(envName)) throw new TypeError(`profile 环境未登记：${envName}`);
     if (!profile || typeof profile !== 'object') throw new TypeError(`profile ${envName} 必须是对象`);
-    for (const key of Object.keys(profile)) {
+    for (const [key, val] of Object.entries(profile)) {
       if (!Object.prototype.hasOwnProperty.call(fields, key)) throw new TypeError(`profile ${envName} 出现未声明字段：${key}`);
+      if (fields[key].secret && val !== undefined && val !== '') {
+        throw new TypeError(`profile ${envName} 不得包含密钥字段 ${key} 的值（密钥值只存三处，不进仓库）`);
+      }
     }
     profiles[envName] = Object.freeze({ ...profile });
   }

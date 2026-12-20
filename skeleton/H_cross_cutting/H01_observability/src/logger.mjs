@@ -48,13 +48,21 @@ export function createLogger(opts = {}) {
     const emit = (level, message, fields) => {
       if (LOG_LEVELS[level] < threshold) return;
       try {
+        const merged = {
+          ...(baseFields ? redactObject(baseFields, { secrets }) : {}),
+          ...(fields && typeof fields === 'object' ? redactObject(fields, { secrets }) : {}),
+        };
+        // 保留字段先于业务字段写入，业务字段不得伪造 time/level/name/msg
+        delete merged.time;
+        delete merged.level;
+        delete merged.name;
+        delete merged.msg;
         const record = {
           time: safeNow(clock),
           level,
           ...(name ? { name } : {}),
           msg: redactText(typeof message === 'string' ? message : String(message ?? ''), secrets),
-          ...(baseFields ? redactObject(baseFields, { secrets }) : {}),
-          ...(fields && typeof fields === 'object' ? redactObject(fields, { secrets }) : {}),
+          ...merged,
         };
         let line;
         try {

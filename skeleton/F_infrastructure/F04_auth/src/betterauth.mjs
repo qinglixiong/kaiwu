@@ -189,9 +189,10 @@ export function createBetterAuthFacade(options = {}) {
     },
 
     async login(account, password, context = {}) {
-      const key = lockout.lockKey(account, context.ip);
-      if (lockout.lockedFor(key) > 0) throw new Error('登录失败次数过多，请 15 分钟后再试');
       const user = findUserByIdentifier(account);
+      // 限流按账号规范 ID 归并：同一账号用用户名或邮箱尝试共享同一个失败计数
+      const key = lockout.lockKey(user ? `id:${user.id}` : account, context.ip);
+      if (lockout.lockedFor(key) > 0) throw new Error('登录失败次数过多，请 15 分钟后再试');
       const ok = user ? verifyPasswordOf(user, password) : false;
       if (!user || !ok) {
         lockout.recordFailure(key);

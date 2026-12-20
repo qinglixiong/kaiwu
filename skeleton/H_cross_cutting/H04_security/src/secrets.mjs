@@ -122,7 +122,8 @@ const SENSITIVE_KEY = /(pass(word|wd)?|pwd|secret|token|cookie|authorization|api
 export function redactObject(value, opts = {}) {
   const secrets = [...(opts.secrets || [])].filter((s) => typeof s === 'string' && s.length >= 4);
   const maxDepth = opts.maxDepth ?? 8;
-  const seen = new WeakSet();
+  // 只记录当前递归路径上的祖先：共享引用（非循环）正常展开两次，真循环才是 [Circular]
+  const ancestors = new Set();
 
   const scrubString = (s) => {
     let out = s;
@@ -140,14 +141,18 @@ export function redactObject(value, opts = {}) {
       return { name: v.name, message: scrubString(v.message) };
     }
     if (typeof v === 'object') {
-      if (seen.has(v)) return '[Circular]';
-      seen.add(v);
-      if (Array.isArray(v)) return v.map((x) => walk(x, depth + 1));
-      const out = {};
-      for (const [k, x] of Object.entries(v)) {
-        out[k] = SENSITIVE_KEY.test(k) ? '[REDACTED]' : walk(x, depth + 1);
+      if (ancestors.has(v)) return '[Circular]';
+      ancestors.add(v);
+      try {
+        if (Array.isArray(v)) return v.map((x) => walk(x, depth + 1));
+        const out = {};
+        for (const [k, x] of Object.entries(v)) {
+          out[k] = SENSITIVE_KEY.test(k) ? '[REDACTED]' : walk(x, depth + 1);
+        }
+        return out;
+      } finally {
+        ancestors.delete(v);
       }
-      return out;
     }
     return '[Unserializable]';
   };
@@ -157,8 +162,11 @@ export function redactObject(value, opts = {}) {
 
 const TEXT_SECRET_PATTERNS = [
   [/\bBearer\s+[A-Za-z0-9._~+/=-]{8,}/gi, 'Bearer [REDACTED]'],
-  [/\b(better-auth\.session_token|session|token|password|passwd|secret|api[-_]?key)\s*[=:]\s*[^\s;,&"']+/gi, '$1=[REDACTED]'],
-  [/\b(cookie)\s*:\s*[^\r\n]+/gi, '$1: [REDACTED]'],
+  [/\b(cookie|set-cookie|authorization)\s*:\s*[^\r\n]+/gi, '$1: [REDACTED]'],
+  [
+    /\b([A-Za-z0-9_.-]*(?:password|passwd|pwd|secret|token|cookie|authorization|api[-_]?key|credential|private[-_]?key|session[-_]?id))\s*[=:]\s*[^\s;,&"']+/gi,
+    '$1=[REDACTED]',
+  ],
 ];
 
 /** 文本脱敏：已知密钥值 + 常见凭据形状（Authorization/Cookie/query 参数） */
