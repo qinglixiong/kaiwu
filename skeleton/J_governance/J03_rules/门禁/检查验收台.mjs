@@ -355,7 +355,10 @@ if (data) {
   const su = Object.keys(data.content || {}).find((k) => k.includes('~新项目启动'));
   const lg = Object.keys(data.content || {}).find((k) => k.includes('~状态与类别解读'));
   if (!su) errors.push('缺「新项目启动」视图');
-  else for (const col of ['keep', 'pick', 'write']) if (!(data.content[su].html || '').includes('data-col="' + col + '"')) errors.push('启动视图缺栏 ' + col);
+  else {
+    for (const col of ['keep', 'pick', 'write']) if (!(data.content[su].html || '').includes('data-col="' + col + '"')) errors.push('启动视图缺栏 ' + col);
+    if (!(data.content[su].html || '').includes('成熟整源')) errors.push('启动视图须声明交付的是成熟整源（类别是相对调整量，不是能不能用的判决）');
+  }
   if (!lg) errors.push('缺「状态与类别解读」视图');
   if (!missing.length && !badv.length && !extra.length && su && lg) console.log(`R-CN-14 复用类别：${codes.length} 层全覆盖、三值封闭，启动三栏与图例在位`);
 }
