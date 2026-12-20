@@ -1,0 +1,152 @@
+/* 验收台外壳行为：树、路由、搜索、主题、窄屏抽屉。数据全部来自生成器写入的 __CONSOLE__。 */
+(function () {
+  const D = window.__CONSOLE__;
+  const treeEl = document.getElementById('tree');
+  const stage = document.getElementById('stage');
+  const titleEl = document.getElementById('title');
+  const subEl = document.getElementById('sub');
+  const badgeEl = document.getElementById('badge');
+  const crumbEl = document.getElementById('crumb');
+  const searchEl = document.getElementById('search');
+  const railEl = document.getElementById('rail');
+
+  const byPath = new Map(D.nodes.map((n) => [n.p, n]));
+  const children = new Map();
+  for (const n of D.nodes) {
+    const cut = n.p.lastIndexOf('/');
+    const parent = cut === -1 ? '' : n.p.slice(0, cut);
+    if (!children.has(parent)) children.set(parent, []);
+    children.get(parent).push(n);
+  }
+
+  const KIND_ICO = { doc: 'MD', data: '{}', style: 'CSS', code: 'JS', markup: '<>', icon: 'SVG', image: 'IMG', text: 'TXT', file: '·', dir: '', view: '◉' };
+  const KIND_LABEL = { doc: '文档', data: '数据', style: '样式', code: '脚本', markup: '页面', icon: '图标', image: '图片', text: '文本', file: '文件', view: '生成视图' };
+
+  function countFiles(p) {
+    let c = 0;
+    for (const n of D.nodes) if (n.p.startsWith(p + '/')) c++;
+    return c;
+  }
+
+  function buildBranch(parent, depth) {
+    const wrap = document.createElement('div');
+    wrap.className = depth === 0 ? '' : 'kids';
+    for (const n of children.get(parent) || []) {
+      if (n.d) {
+        const d = document.createElement('details');
+        d.dataset.p = n.p;
+        d.open = depth < 1;
+        const s = document.createElement('summary');
+        s.innerHTML = `<span class="tw__name">${n.t}</span>` + (n.layer ? `<span class="tw__badge">${n.layer}</span>` : '') + `<span class="tw__count">${countFiles(n.p)}</span>`;
+        d.appendChild(s);
+        d.appendChild(buildBranch(n.p, depth + 1));
+        wrap.appendChild(d);
+      } else {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'node node--' + (n.k === 'view' ? 'view' : 'file');
+        b.dataset.p = n.p;
+        b.innerHTML = `<span class="node__ico">${KIND_ICO[n.k] || '·'}</span><span class="node__name">${n.t}</span>`;
+        wrap.appendChild(b);
+      }
+    }
+    return wrap;
+  }
+
+  treeEl.appendChild(buildBranch('', 0));
+
+  function ancestors(p) {
+    const out = [];
+    let cur = p;
+    while (cur.includes('/')) {
+      cur = cur.slice(0, cur.lastIndexOf('/'));
+      out.push(cur);
+    }
+    return out;
+  }
+
+  function select(p, push) {
+    const n = byPath.get(p);
+    if (!n) return;
+    const c = D.content[p];
+    const needs = c ? c.needs : 'doc';
+    const theme = c && c.theme ? c.theme : document.documentElement.dataset.theme || 'light';
+    const css = needs === 'design' ? D.css.design : D.css.base;
+    stage.srcdoc =
+      '<!doctype html><html lang="zh-CN" data-brand="cockpit" data-theme="' + theme + '"><head><meta charset="utf-8">' +
+      '<meta name="viewport" content="width=device-width,initial-scale=1"><style>' + css + '</style></head><body>' +
+      (c ? c.html : '<p style="padding:20px">无内容</p>') + '</body></html>';
+    titleEl.textContent = n.t;
+    subEl.textContent = p + (n.size ? ' · ' + n.size : '') + (n.lines ? ' · ' + n.lines + ' 行' : '');
+    badgeEl.textContent = KIND_LABEL[n.k] || '文件';
+    crumbEl.innerHTML = ancestors(p)
+      .reverse()
+      .map((x) => '<b>' + (x.split('/').pop()) + '</b>')
+      .join('<span>/</span>') + '<span>/</span><span>' + n.t + '</span>';
+
+    document.querySelectorAll('.node[aria-current]').forEach((b) => b.removeAttribute('aria-current'));
+    const cur = treeEl.querySelector('.node[data-p="' + CSS.escape(p) + '"]');
+    if (cur) {
+      cur.setAttribute('aria-current', 'true');
+      let parent = cur.parentElement;
+      while (parent && parent !== treeEl) {
+        if (parent.tagName === 'DETAILS') parent.open = true;
+        parent = parent.parentElement;
+      }
+      cur.scrollIntoView({ block: 'nearest' });
+    }
+    if (push) history.replaceState(null, '', '#/' + encodeURIComponent(p));
+    document.title = n.t + ' · 验收台';
+    document.body.removeAttribute('data-rail');
+  }
+
+  treeEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('.node[data-p]');
+    if (btn) select(btn.dataset.p, true);
+  });
+
+  function fromHash() {
+    const m = location.hash.match(/^#\/(.+)$/);
+    return m ? decodeURIComponent(m[1]) : D.entry;
+  }
+  window.addEventListener('hashchange', () => select(fromHash(), false));
+
+  /* 搜索：按路径/文件名过滤，保留祖先 */
+  searchEl.addEventListener('input', () => {
+    const q = searchEl.value.trim().toLowerCase();
+    treeEl.querySelectorAll('.node').forEach((b) => {
+      b.hidden = q ? !b.dataset.p.toLowerCase().includes(q) : false;
+    });
+    treeEl.querySelectorAll('details').forEach((d) => {
+      const hit = [...d.querySelectorAll('.node')].some((b) => !b.hidden);
+      d.hidden = q ? !hit : false;
+      if (q && hit) d.open = true;
+    });
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === '/' && document.activeElement !== searchEl) { e.preventDefault(); searchEl.focus(); }
+    if (e.key === 'Escape') { searchEl.value = ''; searchEl.dispatchEvent(new Event('input')); railEl.blur(); }
+  });
+
+  /* 主题：跟随系统，可手动切换 */
+  const saved = localStorage.getItem('console-theme');
+  const prefersDark = matchMedia('(prefers-color-scheme: dark)');
+  const applyTheme = (t) => {
+    document.documentElement.dataset.theme = t;
+    document.getElementById('theme').textContent = t === 'dark' ? '☾' : '☀';
+    localStorage.setItem('console-theme', t);
+    select(fromHash(), false);
+  };
+  applyTheme(saved || (prefersDark.matches ? 'dark' : 'light'));
+  document.getElementById('theme').addEventListener('click', () => {
+    applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+  });
+
+  /* 窄屏抽屉 */
+  document.getElementById('rail-toggle').addEventListener('click', () => {
+    document.body.dataset.rail = document.body.dataset.rail === 'open' ? '' : 'open';
+  });
+
+  document.getElementById('stat').innerHTML = `<b>${D.nodes.filter((n) => !n.d).length}</b> 个文件 · <b>${D.nodes.filter((n) => n.k === 'view').length}</b> 个生成视图<br>扫描于 ${D.builtAt}`;
+  select(fromHash(), false);
+})();

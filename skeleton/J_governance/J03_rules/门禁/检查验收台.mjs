@@ -1,0 +1,114 @@
+#!/usr/bin/env node
+/**
+ * 验收台门禁（R-CN-01..05）
+ *   01 树覆盖：侧栏数据必须覆盖 skeleton/ 下全部受管文件与根 README.md
+ *   02 产物一致：out/index.html 必须与源数据逐字节一致（build.mjs --check）
+ *   03 壳极简：手写代码只允许 4 个文件（模板 + 外壳 CSS/JS + 内容排版 CSS）
+ *   04 单文件自包含：不得出现任何外链引用与越级路径
+ *   05 视图可打开：每个生成视图既在树里、又在内容表里
+ * 用法：node 检查验收台.mjs [--strict] [--check-build]
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const repoRoot = path.resolve(here, '../../../..');
+const consoleDir = path.join(repoRoot, 'skeleton/J_governance/J10_console');
+const outFile = path.join(consoleDir, 'out/index.html');
+const errors = [];
+const EXCLUDE = new Set(['node_modules', '.git', 'out', 'dist_bundle', '.DS_Store']);
+
+/* R-CN-01 树覆盖 ------------------------------------------------------ */
+function walk(dir, acc = []) {
+  for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (EXCLUDE.has(ent.name)) continue;
+    const abs = path.join(dir, ent.name);
+    if (ent.isDirectory()) walk(abs, acc);
+    else acc.push(path.relative(repoRoot, abs).split(path.sep).join('/'));
+  }
+  return acc;
+}
+
+let data = null;
+if (!fs.existsSync(outFile)) {
+  errors.push('缺产物 J10_console/out/index.html（跑 node src/build.mjs）');
+} else {
+  const html = fs.readFileSync(outFile, 'utf8');
+  const m = html.match(/window\.__CONSOLE__=(\{[\s\S]*?\});<\/script>/);
+  if (!m) errors.push('产物里找不到 __CONSOLE__ 数据块');
+  else {
+    try {
+      data = JSON.parse(m[1]);
+    } catch (e) {
+      errors.push('数据块不是合法 JSON：' + e.message);
+    }
+  }
+
+  /* R-CN-04 单文件自包含 */
+  const external = [...html.matchAll(/(?:src|href)="([^"]+)"/g)]
+    .map((x) => x[1])
+    .filter((u) => !/^(#|data:)/.test(u));
+  for (const u of external) errors.push(`产物含外部引用：${u}`);
+  if (/url\(\s*["']?(?!data:)[^)"']+["']?\s*\)/.test(html) && !/url\(\s*["']?data:/.test(html.split('<style')[1] || '')) {
+    const m2 = (html.match(/url\(\s*["']?(?!data:)[^)"']+["']?\s*\)/g) || []).slice(0, 3);
+    errors.push('产物 CSS 含外部 url() 引用：' + m2.join(', '));
+  }
+}
+
+if (data) {
+  const expected = new Set(walk(path.join(repoRoot, 'skeleton')));
+  expected.add('README.md');
+  const all = data.nodes || [];
+  const got = new Set(all.filter((n) => n.d !== 1).map((n) => n.p));
+  const dirs = new Set(all.filter((n) => n.d === 1).map((n) => n.p));
+  const missing = [...expected].filter((p) => !got.has(p));
+  if (missing.length) {
+    errors.push(`树未覆盖 ${missing.length} 个文件，例如：${missing.slice(0, 5).join('、')}`);
+  }
+  const ghost = [...got].filter((p) => !expected.has(p) && !p.includes('/~'));
+  const ghostDirs = [...dirs].filter((p) => !fs.existsSync(path.join(repoRoot, p)));
+  if (ghostDirs.length) errors.push(`树里有 ${ghostDirs.length} 个已不存在的目录`);
+  if (ghost.length) errors.push(`树里有 ${ghost.length} 个不存在的路径，例如：${ghost.slice(0, 5).join('、')}`);
+
+  /* R-CN-05 视图可打开 */
+  const views = Object.keys(data.content || {}).filter((k) => k.includes('/~'));
+  if (!views.length) errors.push('没有任何生成视图');
+  for (const v of views) {
+    if (!got.has(v)) errors.push(`视图不在树里：${v}`);
+    const c = data.content[v];
+    if (!c || !c.html || c.html.length < 200) errors.push(`视图内容过短或缺失：${v}`);
+  }
+  const covered = [...expected].filter((p) => got.has(p)).length;
+  if (!errors.length) {
+    console.log(`树覆盖 ${covered}/${expected.size} 个文件 · 生成视图 ${views.length} 个`);
+  }
+}
+
+/* R-CN-03 壳极简 ------------------------------------------------------ */
+const shellDir = path.join(consoleDir, 'src/shell');
+const allowed = new Set(['index.template.html', 'shell.css', 'shell.js', 'view.css']);
+if (!fs.existsSync(shellDir)) errors.push('缺 src/shell 手写壳目录');
+else {
+  const files = fs.readdirSync(shellDir).filter((f) => fs.statSync(path.join(shellDir, f)).isFile());
+  for (const f of files) if (!allowed.has(f)) errors.push(`壳目录出现未登记文件：${f}`);
+  for (const f of allowed) if (!files.includes(f)) errors.push(`壳目录缺少文件：${f}`);
+}
+
+/* R-CN-02 产物一致 ---------------------------------------------------- */
+if (process.argv.includes('--check-build') || process.argv.includes('--strict')) {
+  const r = spawnSync(process.execPath, [path.join(consoleDir, 'src/build.mjs'), '--check'], {
+    cwd: repoRoot,
+    encoding: 'utf8',
+  });
+  if (r.status !== 0) errors.push('产物与源数据不一致（跑 node src/build.mjs 重新生成）');
+  else console.log('产物与源数据一致');
+}
+
+if (errors.length) {
+  console.error('\n验收台门禁未通过：');
+  for (const e of errors) console.error(' ✗ ' + e);
+  process.exit(1);
+}
+console.log('✓ R-CN-01..05 全部通过');

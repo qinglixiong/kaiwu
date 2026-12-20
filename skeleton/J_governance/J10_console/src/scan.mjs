@@ -1,0 +1,71 @@
+/* 扫描仓库目录，产出「树 + 内容」。
+   规则：目录树是唯一事实源，不维护任何清单表；可读的渲染，不可读的只报元信息。 */
+import fs from 'node:fs';
+import path from 'node:path';
+import { esc, TEXT_EXT, KIND_BY_EXT, formatBytes } from './core/util.mjs';
+import { mdToHtml } from './core/markdown.mjs';
+
+const SKIP_DIRS = new Set(['node_modules', '.git', 'out', 'dist_bundle']);
+const SKIP_FILES = new Set(['.DS_Store']);
+const MAX_TEXT = 400 * 1024;
+
+const isLayerDir = (name) => /^[A-J]\d\d_/.test(name);
+
+function walk(dir, root, nodes, contents) {
+  const entries = fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => {
+    if (a.isDirectory() !== b.isDirectory()) return a.isDirectory() ? -1 : 1;
+    return a.name.localeCompare(b.name, 'zh');
+  });
+  for (const e of entries) {
+    if (e.name.startsWith('.') && e.name !== '.gitignore') continue;
+    const full = path.join(dir, e.name);
+    const rel = path.relative(root, full).split(path.sep).join('/');
+    if (e.isDirectory()) {
+      if (SKIP_DIRS.has(e.name)) continue;
+      nodes.push({ p: rel, t: e.name, d: 1, layer: isLayerDir(e.name) ? e.name.slice(0, 3) : undefined });
+      walk(full, root, nodes, contents);
+      continue;
+    }
+    if (SKIP_FILES.has(e.name)) continue;
+    const ext = path.extname(e.name).toLowerCase();
+    const size = fs.statSync(full).size;
+    const kind = KIND_BY_EXT[ext] || 'file';
+    const node = { p: rel, t: e.name, d: 0, k: kind, s: size, size: formatBytes(size) };
+    if (TEXT_EXT.has(ext) && size <= MAX_TEXT) {
+      const raw = fs.readFileSync(full, 'utf8');
+      node.lines = raw.split('\n').length;
+      if (ext === '.md') {
+        contents[rel] = `<article class="doc">${mdToHtml(raw)}</article>`;
+      } else {
+        contents[rel] = `<pre class="code"><code>${esc(raw)}</code></pre>`;
+      }
+    } else if (ext === '.png' || ext === '.jpg' || ext === '.webp') {
+      node.k = 'image';
+      node.binary = true;
+      contents[rel] = `<div class="meta"><p><b>${esc(e.name)}</b></p><p>${formatBytes(size)} · 二进制文件，不在页面内渲染</p></div>`;
+    } else {
+      node.binary = true;
+      contents[rel] = `<div class="meta"><p><b>${esc(e.name)}</b></p><p>${formatBytes(size)} · ${esc(ext || '无扩展名')} 不在页面内渲染</p></div>`;
+    }
+    nodes.push(node);
+  }
+}
+
+export function scanRepo(repoRoot, rootDirName = 'skeleton') {
+  const root = path.join(repoRoot, rootDirName);
+  const nodes = [{ p: rootDirName, t: rootDirName, d: 1, root: 1 }];
+  const contents = {};
+  walk(root, repoRoot, nodes, contents);
+  // 仓库根文件（README 等）
+  for (const name of fs.readdirSync(repoRoot)) {
+    if (name.startsWith('.')) continue;
+    const full = path.join(repoRoot, name);
+    if (fs.statSync(full).isDirectory()) continue;
+    const ext = path.extname(name).toLowerCase();
+    if (ext !== '.md') continue;
+    const raw = fs.readFileSync(full, 'utf8');
+    nodes.push({ p: name, t: name, d: 0, k: 'doc', s: raw.length, size: formatBytes(raw.length), lines: raw.split('\n').length });
+    contents[name] = `<article class="doc">${mdToHtml(raw)}</article>`;
+  }
+  return { nodes, contents };
+}

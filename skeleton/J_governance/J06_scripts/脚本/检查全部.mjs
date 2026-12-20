@@ -17,8 +17,6 @@ const steps = [
   ['令牌 DTCG 合规', ['J_governance/J03_rules/门禁/检查令牌格式.mjs', '--strict']],
   ['主题包契约与对比度', ['J_governance/J03_rules/门禁/检查主题.mjs', '--strict']],
   ['视图层结构与语义', ['J_governance/J03_rules/门禁/检查视图.mjs', '--strict']],
-  ['预览门户生成物', ['I_delivery/I01_build/build-portal.mjs', '--check']],
-  ['预览页引用完整', ['J_governance/J03_rules/门禁/检查预览引用.mjs', '--strict']],
   ['交互层内结构', ['J_governance/J03_rules/门禁/检查交互.mjs', '--strict']],
   ['交互契约生成物', ['I_delivery/I01_build/build-interaction.mjs', '--check']],
   ['交互行为测试', ['--test', 'A_client/A02_interaction/tests/behaviors.test.mjs', 'A_client/A02_interaction/tests/coverage.test.mjs', 'A_client/A02_interaction/tests/industry.test.mjs']],
@@ -26,13 +24,10 @@ const steps = [
   ['图标生成物', ['I_delivery/I01_build/build-icon-set.mjs', '--check']],
   ['图标结构', ['J_governance/J03_rules/门禁/检查图标.mjs']],
   ['规范索引', ['I_delivery/I01_build/build-guidelines.mjs', '--check']],
-  ['图标总览页', ['I_delivery/I01_build/build-icons.mjs', '--check']],
   ['组件文档与契约', ['I_delivery/I01_build/build-docs.mjs', '--check']],
-  ['组件契约矩阵', ['I_delivery/I01_build/build-contract-matrix.mjs', '--check']],
-  ['暗色预览页', ['I_delivery/I01_build/build-dark-preview.mjs', '--check']],
   ['节奏（间距/字号/行高）', ['J_governance/J06_scripts/脚本/检查节奏.mjs']],
   ['设计工具导出物', ['I_delivery/I01_build/build-figma.mjs', '--check']],
-  ['视觉回归', ['J_governance/J06_scripts/脚本/检查视觉回归.mjs']],
+  ['验收台产物一致', ['J_governance/J03_rules/门禁/检查验收台.mjs', '--strict']],
 ];
 
 let failed = 0;

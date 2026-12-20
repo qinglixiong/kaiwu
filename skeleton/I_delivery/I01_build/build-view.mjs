@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** 生成 A01 视图层产物：shells/*.html、docs/视图契约对照表.md、dist/view-contracts.json、preview/视图层预览.html */
+/** 生成 A01 视图层产物：shells/*.html、docs/视图契约对照表.md、dist/view-contracts.json*/
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -81,7 +81,6 @@ details{margin-top:12px;color:var(--color-text-secondary)}
 ${sections}
 </body></html>
 `;
-outputs.set(path.join(repoRoot, 'preview/views/视图层预览.html'), page);
 
 let stale = 0;
 for (const [file, content] of outputs) {

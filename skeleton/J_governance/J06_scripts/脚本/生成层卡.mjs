@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 生成 / 检查 82 张层约定卡（README.md）
+// 生成 / 检查 83 张层约定卡（README.md）
 //   node J_governance/J06_scripts/脚本/生成层卡.mjs           重新生成（覆盖手改）
 //   node J_governance/J06_scripts/脚本/生成层卡.mjs --check   只比对，过期或缺失即红灯
 import fs from 'node:fs';
@@ -13,8 +13,8 @@ const standard = fs.readFileSync(stdPath, 'utf8');
 
 const rows = [...standard.matchAll(/^\| ([A-J]\d{2}) \| ([^|]+?) \| ([^|]+?) \| ([^|]+?) \|$/gm)]
   .map(m => ({ code: m[1].trim(), name: m[2].trim(), duty: m[3].trim(), industry: m[4].trim() }));
-if (rows.length !== 82) {
-  console.error(`层表解析到 ${rows.length} 行，期望 82；请检查 J_governance/J02_docs/分层标准.md §三`);
+if (rows.length !== 83) {
+  console.error(`层表解析到 ${rows.length} 行，期望 83；请检查 J_governance/J02_docs/分层标准.md §三`);
   process.exit(2);
 }
 
@@ -30,7 +30,7 @@ setRole(['A01','A02','A03','A04','A05','A06','A07','A08','A09','A10','B03','B05'
 setRole(['E01','E02','E03','E04','E05','E06','E07','E08','E09','F01','F02','F03','F04','F05','F06','F07','G01','G02','G03','G04','G05','G06','G07','G08','G09'], 'driven');
 setRole(['H01','H02','H03','H04','H05','H06','H07','H08'], 'cross');
 setRole(['B01','B02','B04','I06'], 'platform');
-setRole(['I01','I02','I03','I04','I05','I07','I08','I09','J01','J02','J03','J04','J05','J06','J07','J08','J09'], 'dev');
+setRole(['I01','I02','I03','I04','I05','I07','I08','I09','J01','J02','J03','J04','J05','J06','J07','J08','J09','J10'], 'dev');
 
 const roleMeta = {
   core: { ring:'内核逻辑（纯）', notput:'不放 IO、网络、数据库、UI、框架、当前时间/随机/全局状态；不放别的层的规则；不产生副作用。', allow:'本域内核层（D01–D07、D09）、`D08_port`、`H_cross_cutting` 纯工具。', check:'无副作用、优先纯函数；不启动数据库/服务即可单测；外部能力一律经 `D08_port`。' },

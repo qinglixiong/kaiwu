@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 门禁：目录结构（顶层只能 10 域；层目录必须已登记层表、层码前缀与域字母匹配、带 README）
 // 用法：node J_governance/J03_rules/门禁/检查目录结构.mjs [--template]
-//   --template：骨架母版模式，要求 10 域 82 层全部存在
+//   --template：骨架母版模式，要求 10 域 83 层全部存在
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,8 +10,8 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../../..');
 const std = fs.readFileSync(path.join(root, 'J_governance/J02_docs/分层标准.md'), 'utf8');
 const codes = [...std.matchAll(/^\| ([A-J]\d{2}) \|/gm)].map(m => m[1]);
-if (codes.length !== 82) {
-  console.error(`层表解析到 ${codes.length} 行，期望 82；检查 J_governance/J02_docs/分层标准.md §三`);
+if (codes.length !== 83) {
+  console.error(`层表解析到 ${codes.length} 行，期望 83；检查 J_governance/J02_docs/分层标准.md §三`);
   process.exit(2);
 }
 const domDirs = { A:'A_client', B:'B_edge', C:'C_application', D:'D_domain', E:'E_data', F:'F_infrastructure', G:'G_ai', H:'H_cross_cutting', I:'I_delivery', J:'J_governance' };
@@ -51,4 +51,4 @@ if (errors.length) {
   console.error(`目录结构检查失败（${errors.length} 项）：\n- ` + errors.join('\n- '));
   process.exit(1);
 }
-console.log(`目录结构检查通过：10 域，已登记层目录 ${present.size}/82${template ? '（模板母版模式：82/82）' : ''}。`);
+console.log(`目录结构检查通过：10 域，已登记层目录 ${present.size}/83${template ? '（模板母版模式：83/83）' : ''}。`);
