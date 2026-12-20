@@ -42,11 +42,11 @@ commit message 必须带标签（`.githooks/commit-msg` 拒无标签提交；门
 
 ## 四、派工最小承载
 
-口令模板：`按卡施工 S11｜分支 wave1/<域>｜worktree ../kaiwu-<域>`。工人触发后自读：卡全文→并行施工流程→目标层 README→variant-set-design 施工步。可选：治理者发飞书一行或建 GitHub Issue（标题含卡号）作派工队列；不建常驻派工文档（Git/Issue 即历史）。
+口令模板：`按卡施工 S11｜分支 wave1/<域>｜worktree ../kaiwu-<域>｜先读 AGENTS.md→加载协议.md，首段出归口回执再动第0步`。工人触发后按序自读：根 `AGENTS.md` → `加载协议.md`（§七 归口回执）→ 卡全文 → 并行施工流程 → 目标层 README → variant-set-design 施工步；第一段先给归口回执四行，回执可见再按卡建 worktree/改文件，PR 描述首段贴同一回执（交接模板 `.github/PULL_REQUEST_TEMPLATE.md`）。可选：治理者发飞书一行或建 GitHub Issue（标题含卡号）作派工队列；不建常驻派工文档（Git/Issue 即历史）。
 
 ## 五、施工者流程（指针式）
 
-触发→读卡第 0 步开独立 worktree＋分支（不做不开工）→只改认领域→一律骨架范式（.mjs 纯函数＋node:test＋appearance/passport/look.css，禁 .ts/生成 spec，禁简单搬运）→层内测试接回统一入口→只交源→按并行施工流程§七汇报（含教学义务）→交治理者合并。遇契约冲突/范围外改动停下问治理。
+触发→读根 AGENTS＋加载协议并先发归口回执（未发不动手）→读卡第 0 步开独立 worktree＋分支（不做不开工）→只改认领域→一律骨架范式（.mjs 纯函数＋node:test＋appearance/passport/look.css，禁 .ts/生成 spec，禁简单搬运）→层内测试接回统一入口→只交源→按并行施工流程§七汇报（含教学义务）→交治理者合并。遇契约冲突/范围外改动停下问治理。
 
 ## 六、内化外部资产（治理编排＋工人施工）
 

@@ -1,7 +1,7 @@
 // 检查内化与教学.mjs — R-CN-19 内化登记与来源可控 / R-CN-20 教学义务结构在位
 // 事实源：J02_docs/内化登记.json；技能 J04_skills/技能/governance-role/（§六/§九）；
 // 教学方法唯一源 J02_docs/认知地图.md；汇报末段四行唯一源 流程/交付与复盘流程.md。
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -51,11 +51,27 @@ const must = [
   ['J_governance/J04_skills/流程/交付与复盘流程.md', 'teach-back'],
   ['J_governance/J04_skills/流程/并行施工流程.md', '教学'],
   ['J_governance/J04_skills/技能/governance-role/references/执行卡模板.md', '教学栏'],
+  ['J_governance/J04_skills/技能/governance-role/references/执行卡模板.md', '加载协议'],
+  ['J_governance/J04_skills/技能/governance-role/references/执行卡模板.md', '归口回执'],
+  ['J_governance/J04_skills/技能/governance-role/SKILL.md', '归口回执'],
+  ['J_governance/J04_skills/流程/并行施工流程.md', '归口回执'],
 ];
 for (const [p, needle] of must) {
   if (!existsSync(join(ROOT, p))) { errs.push(`教学义务载体缺失：${p}（R-CN-20）`); continue; }
   if (!read(p).includes(needle)) errs.push(`${p} 缺「${needle}」（R-CN-20）`);
 }
 
+/* R-CN-20 开工入口结构：每张执行卡（S*.md）必须带加载协议与归口回执指针，新会话不漏加载 */
+const cardDir = 'J_governance/J04_skills/流程/执行卡';
+let cardCount = 0;
+for (const f of readdirSync(join(ROOT, cardDir)).filter((n) => /^S.*\.md$/.test(n))) {
+  cardCount++;
+  const p = `${cardDir}/${f}`;
+  const txt = existsSync(join(ROOT, p)) ? read(p) : '';
+  for (const needle of ['加载协议', '归口回执']) {
+    if (!txt.includes(needle)) errs.push(`${p} 缺「${needle}」（R-CN-20 开工入口）`);
+  }
+}
+
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
-console.log(`内化与教学门禁绿：${(reg.entries || []).length} 条内化登记，教学义务结构在位`);
+console.log(`内化与教学门禁绿：${(reg.entries || []).length} 条内化登记，教学义务与开工入口结构在位（${cardCount} 张执行卡）`);

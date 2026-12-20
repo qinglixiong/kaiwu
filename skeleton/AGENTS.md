@@ -2,7 +2,7 @@
 
 > 本项目按六边形（端口与适配器）+ DDD 分层：**层就是目录，层码就是目录前缀（A01…J08），依赖只能朝内**。
 > 完整层表与规则：`J_governance/J02_docs/分层标准.md`；学习导读：`J_governance/J02_docs/认知地图.md`。
-> **开工加载顺序（必须）**：先读本页 → 再读 `J_governance/J09_control_plane/加载协议.md` → 再按任务按需读对应层 README / 文档。
+> **开工加载顺序（必须）**：先读本页 → 再读 `J_governance/J09_control_plane/加载协议.md` → 再按任务按需读对应层 README / 文档。**任何按卡施工/派工会话同样先读本页与加载协议，第一段出归口回执（加载协议 §七）后再建 worktree/改文件。**
 > **通用流程**：`J_governance/J04_skills/流程/交付与复盘流程.md`（开工→计划→执行→验证→复盘回写，每轮走完）；文档纪律见 `J_governance/J02_docs/分层标准.md` §十二。
 
 ## 三条总则

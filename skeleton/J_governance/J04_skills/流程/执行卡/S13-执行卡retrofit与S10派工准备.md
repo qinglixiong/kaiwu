@@ -3,6 +3,9 @@
 > 拍板：用户 2026-12-21「全部做全」＋「派工外部便宜会话」。技能依据：governance-role v2.2 §三/§四/§九。门禁 R-CN-20/21。
 > 并行约束：另一治理会话在途 S12（承载点登记）；本批只动执行卡与选型套登记，不碰 S12 可写路径；干净 worktree 提交接回。
 
+## 开工必读（先于第 0 步）
+先读根 `AGENTS.md` → `J_governance/J09_control_plane/加载协议.md` §七 → 本卡 → `J_governance/J04_skills/流程/并行施工流程.md` → 目标层 README；第一段先给归口回执四行（归类→查承载→改哪层为何改→影响投影与不做范围），回执可见才动第 0 步。
+
 ## 第 0 步（不做不开工）
 主树含他人在途改动 → git worktree add --detach /tmp/kaiwu-s13 HEAD；本批路径拷入 worktree 施工与验证；提交后主树回写＋reset --mixed 接回（S0 卡）。
 
