@@ -85,6 +85,13 @@ const steps = [
   ['F03 集成层内测试', ['--test', 'F_infrastructure/F03_integration/tests/integration.test.mjs'], 'F03'],
   ['F05 对象存储层内测试', ['--test', 'F_infrastructure/F05_object_storage/tests/object-storage.test.mjs'], 'F05'],
   ['F06 通知层内测试', ['--test', 'F_infrastructure/F06_notification/tests/notification.test.mjs'], 'F06'],
+  ['G03 模型网关层内测试', ['--test', 'G_ai/G03_model_gateway/tests/model-gateway.test.mjs'], 'G03'],
+  ['G04 提示上下文层内测试', ['--test', 'G_ai/G04_prompt_context/tests/prompt-context.test.mjs'], 'G04'],
+  ['G05 检索增强层内测试', ['--test', 'G_ai/G05_rag/tests/rag.test.mjs'], 'G05'],
+  ['G06 Agent与工具编排层内测试', ['--test', 'G_ai/G06_agent/tests/agent.test.mjs'], 'G06'],
+  ['G07 模型托管与推理层内测试', ['--test', 'G_ai/G07_inference/tests/inference.test.mjs'], 'G07'],
+  ['G08 评测与护栏层内测试', ['--test', 'G_ai/G08_evaluation/tests/evals-guardrails.test.mjs'], 'G08'],
+  ['G09 模型训练与微调层内测试', ['--test', 'G_ai/G09_training/tests/training.test.mjs'], 'G09'],
 ];
 
 /* --fix：先按登记重建全部生成物（构建脚本登记门禁保证"登记=可重建"），再走检查。
