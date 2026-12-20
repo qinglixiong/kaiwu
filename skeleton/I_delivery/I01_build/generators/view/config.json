@@ -6,6 +6,9 @@
   "outputs": [
     "A_client/A01_view"
   ],
-  "dependsOn": [],
+  "dependsOn": [
+    "tokens",
+    "themes"
+  ],
   "gate": "J_governance/J03_rules/门禁/检查视图.mjs"
 }

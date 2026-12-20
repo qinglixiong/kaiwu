@@ -1580,6 +1580,153 @@
       "type": "dimension",
       "description": "单元格横向内边距",
       "value": "12px"
+    },
+    {
+      "name": "--sh-row-h",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "壳体槽位·行高（contract.json 唯一源镜像）",
+      "value": "30px"
+    },
+    {
+      "name": "--sh-gutter",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "壳体槽位·标签间隙",
+      "value": "2px"
+    },
+    {
+      "name": "--sh-gap",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "壳体槽位·区域间隙",
+      "value": "2px"
+    },
+    {
+      "name": "--sh-rail-w",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "壳体槽位·左栏默认宽",
+      "value": "232px"
+    },
+    {
+      "name": "--sh-rail-min",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "壳体槽位·左栏最小宽",
+      "value": "120px"
+    },
+    {
+      "name": "--sh-rail-max",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "壳体槽位·左栏最大宽",
+      "value": "320px"
+    },
+    {
+      "name": "--sh-center-min",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "壳体槽位·内容最小宽",
+      "value": "400px"
+    },
+    {
+      "name": "--sh-right-track-min",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "壳体槽位·右栏轨道最小宽",
+      "value": "240px"
+    },
+    {
+      "name": "--sh-right-overlay-min",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "壳体槽位·右栏浮层最小宽",
+      "value": "280px"
+    },
+    {
+      "name": "--sh-edge-gap",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "壳体槽位·浮层距视口右缘",
+      "value": "24px"
+    },
+    {
+      "name": "--sh-content-inset",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "壳体槽位·内容留白",
+      "value": "12px"
+    },
+    {
+      "name": "--sh-breakpoint",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "壳体槽位·抽屉断点",
+      "value": "768px"
+    },
+    {
+      "name": "--sh-bg",
+      "tier": "semantic",
+      "type": "color",
+      "description": "壳体槽位·画布底",
+      "value": "#1f2328"
+    },
+    {
+      "name": "--sh-panel",
+      "tier": "semantic",
+      "type": "color",
+      "description": "壳体槽位·面板底",
+      "value": "#31373f"
+    },
+    {
+      "name": "--sh-fg",
+      "tier": "semantic",
+      "type": "color",
+      "description": "壳体槽位·主文字",
+      "value": "#ffffff"
+    },
+    {
+      "name": "--sh-fg-2",
+      "tier": "semantic",
+      "type": "color",
+      "description": "壳体槽位·次文字",
+      "value": "#b8c0cc"
+    },
+    {
+      "name": "--sh-line",
+      "tier": "semantic",
+      "type": "color",
+      "description": "壳体槽位·分隔线",
+      "value": "#434a56"
+    },
+    {
+      "name": "--sh-pad-x",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "壳体槽位·横向内边距",
+      "value": "8px"
+    },
+    {
+      "name": "--sh-gap-s",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "壳体槽位·小间隙",
+      "value": "4px"
+    },
+    {
+      "name": "--sh-fs",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "壳体槽位·字号",
+      "value": "12px"
+    },
+    {
+      "name": "--sh-lh",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "壳体槽位·行高值",
+      "value": "16px"
     }
   ],
   "dark": [

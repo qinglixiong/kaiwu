@@ -3,12 +3,13 @@
   "note": "选型套登记：基线指纹+变体清单+退出条件；门禁 检查选型套.mjs（R-CN-16/17）",
   "points": {
     "J10_shell": {
-      "baseline": "J_governance/J10_console/src/shell",
-      "baseline_fingerprint": "631f2936c4a1d2809b4889255693affaab8f17ebd9c1d98a5f079988affff9b9",
+      "baseline": "A_client/A10_design_system/shells/console",
+      "baseline_fingerprint": "438ed50fb6ddf78334ae983923101d97652543fe70afd65ba51502ff23e05807",
       "variants": [],
       "compat": {
         "note": "layout×shell×theme 兼容矩阵待首批变体落定时补"
-      }
+      },
+      "note": "基线＝原五区壳契约整源（contract.json/contract.md/SPEC.md/spec.ts 字节一致）＋shell.css 骨架令牌落地版（--hs-* 不入库，几何仍由 contract.json 唯一源）；J10 验收台手写壳仅为视觉投影"
     }
   }
 }

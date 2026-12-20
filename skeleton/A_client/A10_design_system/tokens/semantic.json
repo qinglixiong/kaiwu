@@ -485,5 +485,112 @@
       "$type": "dimension",
       "$description": "单元格横向内边距"
     }
+  },
+  "sh": {
+    "row-h": {
+      "$type": "dimension",
+      "$value": "30px",
+      "$description": "壳体槽位·行高（contract.json 唯一源镜像）"
+    },
+    "gutter": {
+      "$type": "dimension",
+      "$value": "2px",
+      "$description": "壳体槽位·标签间隙"
+    },
+    "gap": {
+      "$type": "dimension",
+      "$value": "2px",
+      "$description": "壳体槽位·区域间隙"
+    },
+    "rail-w": {
+      "$type": "dimension",
+      "$value": "232px",
+      "$description": "壳体槽位·左栏默认宽"
+    },
+    "rail-min": {
+      "$type": "dimension",
+      "$value": "120px",
+      "$description": "壳体槽位·左栏最小宽"
+    },
+    "rail-max": {
+      "$type": "dimension",
+      "$value": "320px",
+      "$description": "壳体槽位·左栏最大宽"
+    },
+    "center-min": {
+      "$type": "dimension",
+      "$value": "400px",
+      "$description": "壳体槽位·内容最小宽"
+    },
+    "right-track-min": {
+      "$type": "dimension",
+      "$value": "240px",
+      "$description": "壳体槽位·右栏轨道最小宽"
+    },
+    "right-overlay-min": {
+      "$type": "dimension",
+      "$value": "280px",
+      "$description": "壳体槽位·右栏浮层最小宽"
+    },
+    "edge-gap": {
+      "$type": "dimension",
+      "$value": "24px",
+      "$description": "壳体槽位·浮层距视口右缘"
+    },
+    "content-inset": {
+      "$type": "dimension",
+      "$value": "12px",
+      "$description": "壳体槽位·内容留白"
+    },
+    "breakpoint": {
+      "$type": "dimension",
+      "$value": "768px",
+      "$description": "壳体槽位·抽屉断点"
+    },
+    "bg": {
+      "$type": "color",
+      "$value": "{color.bg.canvas}",
+      "$description": "壳体槽位·画布底"
+    },
+    "panel": {
+      "$type": "color",
+      "$value": "{color.bg.surface}",
+      "$description": "壳体槽位·面板底"
+    },
+    "fg": {
+      "$type": "color",
+      "$value": "{color.text.primary}",
+      "$description": "壳体槽位·主文字"
+    },
+    "fg-2": {
+      "$type": "color",
+      "$value": "{color.text.secondary}",
+      "$description": "壳体槽位·次文字"
+    },
+    "line": {
+      "$type": "color",
+      "$value": "{color.border.hairline}",
+      "$description": "壳体槽位·分隔线"
+    },
+    "pad-x": {
+      "$type": "dimension",
+      "$value": "{space.inset.sm}",
+      "$description": "壳体槽位·横向内边距"
+    },
+    "gap-s": {
+      "$type": "dimension",
+      "$value": "{space.stack.xs}",
+      "$description": "壳体槽位·小间隙"
+    },
+    "fs": {
+      "$type": "dimension",
+      "$value": "{font-size.12}",
+      "$description": "壳体槽位·字号"
+    },
+    "lh": {
+      "$type": "dimension",
+      "$value": "{line-height.16}",
+      "$description": "壳体槽位·行高值"
+    }
   }
 }

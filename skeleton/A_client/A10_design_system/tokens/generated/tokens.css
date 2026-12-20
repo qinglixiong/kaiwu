@@ -211,6 +211,27 @@
     --layout-breakpoint-lg: var(--size-1024);            /* 断点·大 */
     --layout-table-header-height: var(--size-40);      /* 表格表头高 */
     --layout-cell-padding-x: var(--space-12);           /* 单元格横向内边距 */
+    --sh-row-h: 30px;                        /* 壳体槽位·行高（contract.json 唯一源镜像） */
+    --sh-gutter: 2px;                       /* 壳体槽位·标签间隙 */
+    --sh-gap: 2px;                          /* 壳体槽位·区域间隙 */
+    --sh-rail-w: 232px;                       /* 壳体槽位·左栏默认宽 */
+    --sh-rail-min: 120px;                     /* 壳体槽位·左栏最小宽 */
+    --sh-rail-max: 320px;                     /* 壳体槽位·左栏最大宽 */
+    --sh-center-min: 400px;                   /* 壳体槽位·内容最小宽 */
+    --sh-right-track-min: 240px;              /* 壳体槽位·右栏轨道最小宽 */
+    --sh-right-overlay-min: 280px;            /* 壳体槽位·右栏浮层最小宽 */
+    --sh-edge-gap: 24px;                     /* 壳体槽位·浮层距视口右缘 */
+    --sh-content-inset: 12px;                /* 壳体槽位·内容留白 */
+    --sh-breakpoint: 768px;                   /* 壳体槽位·抽屉断点 */
+    --sh-bg: var(--color-bg-canvas);                           /* 壳体槽位·画布底 */
+    --sh-panel: var(--color-bg-surface);                        /* 壳体槽位·面板底 */
+    --sh-fg: var(--color-text-primary);                           /* 壳体槽位·主文字 */
+    --sh-fg-2: var(--color-text-secondary);                         /* 壳体槽位·次文字 */
+    --sh-line: var(--color-border-hairline);                         /* 壳体槽位·分隔线 */
+    --sh-pad-x: var(--space-inset-sm);                        /* 壳体槽位·横向内边距 */
+    --sh-gap-s: var(--space-stack-xs);                        /* 壳体槽位·小间隙 */
+    --sh-fs: var(--font-size-12);                           /* 壳体槽位·字号 */
+    --sh-lh: var(--line-height-16);                           /* 壳体槽位·行高值 */
   }
 
   :where([data-theme="dark"]) {
