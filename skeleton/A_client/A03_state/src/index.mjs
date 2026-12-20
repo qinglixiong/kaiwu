@@ -1,0 +1,32 @@
+// A03 状态层 · 统一出口
+import { combineReducers, createStore } from './store.mjs';
+import { formReducer, resourcesReducer, selectionReducer, sessionReducer } from './slices.mjs';
+
+export { createStore, combineReducers, createSelector } from './store.mjs';
+export { selectionActions, formActions, sessionActions, resourceActions } from './actions.mjs';
+export {
+  selectionReducer,
+  formReducer,
+  sessionReducer,
+  resourcesReducer,
+  initialSelection,
+  initialForm,
+  initialSession,
+  resourceEntry,
+} from './slices.mjs';
+export * from './selectors.mjs';
+export { intentToActions, connectIntents, STATE_INTENT_IDS } from './intents.mjs';
+export { loadResource, saveEntity, removeEntity, submitForm } from './resources.mjs';
+
+/** 根 reducer：四个切片合并，单 store 单一状态树 */
+export const rootReducer = combineReducers({
+  selection: selectionReducer,
+  form: formReducer,
+  session: sessionReducer,
+  resources: resourcesReducer,
+});
+
+/** 创建带四个切片的端侧 store */
+export function createAppStore(preloadedState) {
+  return createStore(rootReducer, preloadedState);
+}
