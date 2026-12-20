@@ -58,7 +58,9 @@
     "rowFocused": "表格行处于焦点",
     "tagFocused": "标签处于焦点",
     "focusInForm": "焦点在表单内",
-    "shortcutsEnabled": "快捷键总开关（用户关闭单字符快捷键后为 false）"
+    "shortcutsEnabled": "快捷键总开关（用户关闭单字符快捷键后为 false）",
+    "focusInTabs": "焦点在页签组内",
+    "tooltipOpen": "工具提示显示中"
   },
   "coverage": {
     "button": [
@@ -869,7 +871,7 @@
       "id": "tabs.change",
       "zh": "切换页签",
       "owner": "tabs",
-      "stage": "P2",
+      "stage": "P1",
       "trigger": [
         "pointer",
         "keyboard",
@@ -879,7 +881,12 @@
         "id": {
           "type": "string",
           "required": true,
-          "zh": "组件标识"
+          "zh": "页签组标识"
+        },
+        "value": {
+          "type": "string",
+          "required": true,
+          "zh": "被选中的页签标识"
         },
         "source": {
           "type": "enum",
@@ -903,7 +910,7 @@
       "id": "tabs.move",
       "zh": "在页签间移动焦点",
       "owner": "tabs",
-      "stage": "P2",
+      "stage": "P1",
       "trigger": [
         "pointer",
         "keyboard",
@@ -913,7 +920,18 @@
         "id": {
           "type": "string",
           "required": true,
-          "zh": "组件标识"
+          "zh": "页签组标识"
+        },
+        "direction": {
+          "type": "enum",
+          "values": [
+            "next",
+            "prev",
+            "first",
+            "last"
+          ],
+          "required": true,
+          "zh": "移动方向"
         },
         "source": {
           "type": "enum",
@@ -937,7 +955,7 @@
       "id": "tooltip.open",
       "zh": "显示工具提示",
       "owner": "tooltip",
-      "stage": "P2",
+      "stage": "P1",
       "trigger": [
         "pointer",
         "keyboard",
@@ -947,7 +965,7 @@
         "id": {
           "type": "string",
           "required": true,
-          "zh": "组件标识"
+          "zh": "工具提示标识"
         },
         "source": {
           "type": "enum",
@@ -971,7 +989,7 @@
       "id": "tooltip.close",
       "zh": "关闭工具提示",
       "owner": "tooltip",
-      "stage": "P2",
+      "stage": "P1",
       "trigger": [
         "pointer",
         "keyboard",
@@ -981,7 +999,7 @@
         "id": {
           "type": "string",
           "required": true,
-          "zh": "组件标识"
+          "zh": "工具提示标识"
         },
         "source": {
           "type": "enum",
@@ -1005,7 +1023,7 @@
       "id": "toast.close",
       "zh": "关闭提示消息",
       "owner": "toast",
-      "stage": "P2",
+      "stage": "P1",
       "trigger": [
         "pointer",
         "keyboard",
@@ -1015,7 +1033,7 @@
         "id": {
           "type": "string",
           "required": true,
-          "zh": "组件标识"
+          "zh": "提示消息标识"
         },
         "source": {
           "type": "enum",

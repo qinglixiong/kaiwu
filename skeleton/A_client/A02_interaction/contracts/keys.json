@@ -361,6 +361,90 @@
           "zh": "主操作按钮上回车确认"
         }
       ]
+    },
+    {
+      "id": "tabs",
+      "zh": "页签",
+      "priority": 35,
+      "bindings": [
+        {
+          "key": "arrowright",
+          "intent": "tabs.move",
+          "when": [
+            "focusInTabs"
+          ],
+          "stage": "P1",
+          "preventDefault": true,
+          "zh": "右移到下一个页签"
+        },
+        {
+          "key": "arrowleft",
+          "intent": "tabs.move",
+          "when": [
+            "focusInTabs"
+          ],
+          "stage": "P1",
+          "preventDefault": true,
+          "zh": "左移到上一个页签"
+        },
+        {
+          "key": "home",
+          "intent": "tabs.move",
+          "when": [
+            "focusInTabs"
+          ],
+          "stage": "P1",
+          "preventDefault": true,
+          "zh": "回到第一个页签"
+        },
+        {
+          "key": "end",
+          "intent": "tabs.move",
+          "when": [
+            "focusInTabs"
+          ],
+          "stage": "P1",
+          "preventDefault": true,
+          "zh": "跳到最后一个页签"
+        },
+        {
+          "key": "enter",
+          "intent": "tabs.change",
+          "when": [
+            "focusInTabs"
+          ],
+          "stage": "P1",
+          "preventDefault": true,
+          "zh": "选中当前页签"
+        },
+        {
+          "key": "space",
+          "intent": "tabs.change",
+          "when": [
+            "focusInTabs"
+          ],
+          "stage": "P1",
+          "preventDefault": true,
+          "zh": "空格选中当前页签"
+        }
+      ]
+    },
+    {
+      "id": "tooltip",
+      "zh": "工具提示",
+      "priority": 45,
+      "bindings": [
+        {
+          "key": "escape",
+          "intent": "tooltip.close",
+          "when": [
+            "tooltipOpen"
+          ],
+          "stage": "P1",
+          "preventDefault": false,
+          "zh": "Esc 关闭工具提示"
+        }
+      ]
     }
   ],
   "shortcutPolicy": {

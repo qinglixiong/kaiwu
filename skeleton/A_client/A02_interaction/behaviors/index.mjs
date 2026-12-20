@@ -13,3 +13,6 @@ export { createDialog } from './dialog/modal.mjs';
 export { createTagList } from './tag/list.mjs';
 export { createForm } from './form/form.mjs';
 export { createNavigator } from './navigation/navigator.mjs';
+export { createTabs } from './tabs/tablist.mjs';
+export { createTooltip } from './tooltip/overlay.mjs';
+export { createToast } from './toast/notice.mjs';
