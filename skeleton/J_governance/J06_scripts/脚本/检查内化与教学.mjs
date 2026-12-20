@@ -1,0 +1,61 @@
+// 检查内化与教学.mjs — R-CN-19 内化登记与来源可控 / R-CN-20 教学义务结构在位
+// 事实源：J02_docs/内化登记.json；技能 J04_skills/技能/governance-role/（§六/§九）；
+// 教学方法唯一源 J02_docs/认知地图.md；汇报末段四行唯一源 流程/交付与复盘流程.md。
+import { readFileSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = fileURLToPath(new URL('../../../', import.meta.url)); // skeleton/
+const errs = [];
+const read = (p) => readFileSync(join(ROOT, p), 'utf8');
+
+/* R-CN-19 内化登记 */
+const DEPTHS = new Set(['rehost', 'replatform', 'refactor', 'repurchase', 'retain', 'retire']);
+const reg = JSON.parse(read('J_governance/J02_docs/内化登记.json'));
+for (const e of reg.entries || []) {
+  const tag = `内化/${e.name || '?'}`;
+  if (!e.name) errs.push(`${tag}: 缺 name（R-CN-19）`);
+  if (!DEPTHS.has(e.depth)) errs.push(`${tag}: depth 非 7R 封闭值（R-CN-19）`);
+  if (e.status === 'active') {
+    for (const k of ['license_spdx', 'owner', 'warranty_until', 'exit_condition']) {
+      if (!e[k]) errs.push(`${tag}: active 缺 ${k}（R-CN-19）`);
+    }
+    const s = e.source || {};
+    for (const k of ['url', 'commit', 'sha256']) {
+      if (!s[k]) errs.push(`${tag}: source 缺 ${k}（provenance 可追溯，R-CN-19）`);
+    }
+    if (e.depth === 'rehost' && !existsSync(join(ROOT, 'vendor', e.name))) {
+      errs.push(`${tag}: rehost 过渡期 vendor/${e.name} 快照不在位（R-CN-19）`);
+    }
+    if (e.depth !== 'rehost' && e.depth !== 'retain' && e.depth !== 'retire' && existsSync(join(ROOT, 'vendor', e.name))) {
+      errs.push(`${tag}: 已重画/换套仍留 vendor 快照（内化验收后须删，Git 留痕，R-CN-19）`);
+    }
+    if (e.passport) {
+      const pp = JSON.parse(read(e.passport));
+      const origin = JSON.stringify(pp.origin || {});
+      for (const v of [s.url, s.commit, e.license_spdx]) {
+        if (v && !origin.includes(v)) errs.push(`${tag}: passport.origin 与登记不一致（${v}，R-CN-19）`);
+      }
+    }
+  }
+  if (e.status === 'retired' && existsSync(join(ROOT, 'vendor', e.name))) {
+    errs.push(`${tag}: retired 仍留 vendor 快照（R-CN-19）`);
+  }
+}
+
+/* R-CN-20 教学义务结构在位（"讲没讲懂"靠 teach-back 人工兜，结构机器兜） */
+const must = [
+  ['J_governance/J04_skills/技能/governance-role/SKILL.md', '## 九、教学与说人话'],
+  ['J_governance/J02_docs/认知地图.md', '说人话三件套'],
+  ['J_governance/J02_docs/认知地图.md', 'teach-back'],
+  ['J_governance/J04_skills/流程/交付与复盘流程.md', 'teach-back'],
+  ['J_governance/J04_skills/流程/并行施工流程.md', '教学'],
+  ['J_governance/J04_skills/技能/governance-role/references/执行卡模板.md', '教学栏'],
+];
+for (const [p, needle] of must) {
+  if (!existsSync(join(ROOT, p))) { errs.push(`教学义务载体缺失：${p}（R-CN-20）`); continue; }
+  if (!read(p).includes(needle)) errs.push(`${p} 缺「${needle}」（R-CN-20）`);
+}
+
+if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
+console.log(`内化与教学门禁绿：${(reg.entries || []).length} 条内化登记，教学义务结构在位`);
