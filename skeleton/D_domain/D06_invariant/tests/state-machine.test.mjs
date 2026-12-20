@@ -1,6 +1,6 @@
 /** D06 状态机守卫纯单测（node --test 直接跑，无 node 内置依赖）。 */
-import { InvariantViolation } from './invariant.mjs';
-import { assertTransition, canTransition, createStateMachine, nextState } from './state-machine.mjs';
+import { InvariantViolation } from '../src/invariant.mjs';
+import { assertTransition, canTransition, createStateMachine, nextState } from '../src/state-machine.mjs';
 
 const failures = [];
 const ok = (cond, msg) => { if (!cond) failures.push(msg); };

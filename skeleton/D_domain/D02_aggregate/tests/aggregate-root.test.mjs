@@ -1,8 +1,8 @@
 /** D02 聚合根基类纯单测（node --test 直接跑，无 node 内置依赖）。 */
-import { AggregateRoot, assertAggregateRoot, isAggregateRoot } from './aggregate-root.mjs';
-import { Entity } from '../D03_entity/entity.mjs';
-import { InvariantViolation, invariant } from '../D06_invariant/invariant.mjs';
-import { assertTransition } from '../D06_invariant/state-machine.mjs';
+import { AggregateRoot, assertAggregateRoot, isAggregateRoot } from '../src/aggregate-root.mjs';
+import { Entity } from '../../D03_entity/src/entity.mjs';
+import { InvariantViolation, invariant } from '../../D06_invariant/src/invariant.mjs';
+import { assertTransition } from '../../D06_invariant/src/state-machine.mjs';
 
 const failures = [];
 const ok = (cond, msg) => { if (!cond) failures.push(msg); };
@@ -58,7 +58,11 @@ t.rename('修洗衣机');
 eq(t.pendingEvents().length, 1, '业务动作产生一条事件');
 eq(t.pendingEvents()[0].type, 'ticket.renamed', '事件 type 正确');
 eq(Object.isFrozen(t.pendingEvents()[0]), true, '缓冲中的事件已冻结');
-throws(() => t.raise({ title: '没有 type' }), InvariantViolation, '无 type 事件应拒绝');
+const rich = new Ticket({ id: 't-rich', title: '富载荷' });
+rich.raise({ type: 'ticket.attached', meta: { tags: ['加急'], by: { id: 'u1' } } });
+const recorded = rich.pendingEvents()[0];
+ok(Object.isFrozen(recorded.meta) && Object.isFrozen(recorded.meta.tags) && Object.isFrozen(recorded.meta.by), '事件嵌套载荷深冻结，外部不可篡改');
+throws(() => rich.raise({ title: '没有 type' }), InvariantViolation, '无 type 事件应拒绝');
 throws(() => t.raise('not-an-object'), TypeError, '非对象事件应拒绝');
 const copy = t.pendingEvents();
 copy.push({ type: 'fake' });

@@ -5,14 +5,14 @@
  * 测试里的 LedgerAccount 是「模拟业务域」（演示用），规则全部写在领域对象里；
  * C01 只做编排：本文件同时验证「换一套 DataSource 适配器，业务对象与用例零改动」。
  */
-import { ApplicationService, defineService } from './application-service.mjs';
-import { AggregateUseCase } from './aggregate-use-case.mjs';
-import { NotFoundError, isNotFound } from './errors.mjs';
-import { AggregateRoot } from '../../D_domain/D02_aggregate/aggregate-root.mjs';
-import { ValueObject } from '../../D_domain/D04_value_object/value-object.mjs';
-import { InvariantViolation, invariant } from '../../D_domain/D06_invariant/invariant.mjs';
-import { assertTransition } from '../../D_domain/D06_invariant/state-machine.mjs';
-import { ConflictError, nextVersion } from '../../D_domain/D06_invariant/optimistic-concurrency.mjs';
+import { ApplicationService, defineService } from '../src/application-service.mjs';
+import { AggregateUseCase } from '../src/aggregate-use-case.mjs';
+import { NotFoundError, isNotFound } from '../src/errors.mjs';
+import { AggregateRoot } from '../../../D_domain/D02_aggregate/src/aggregate-root.mjs';
+import { ValueObject } from '../../../D_domain/D04_value_object/src/value-object.mjs';
+import { InvariantViolation, invariant } from '../../../D_domain/D06_invariant/src/invariant.mjs';
+import { assertTransition } from '../../../D_domain/D06_invariant/src/state-machine.mjs';
+import { ConflictError, nextVersion } from '../../../D_domain/D06_invariant/src/optimistic-concurrency.mjs';
 
 const failures = [];
 const ok = (cond, msg) => { if (!cond) failures.push(msg); };

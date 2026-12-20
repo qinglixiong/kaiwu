@@ -18,7 +18,7 @@ import {
   runGroupedQueryInMemory,
   runKeyQueryInMemory,
   runQueryInMemory,
-} from './query-kernel.mjs';
+} from '../src/query-kernel.mjs';
 
 const failures = [];
 const ok = (cond, msg) => { if (!cond) failures.push(msg); };

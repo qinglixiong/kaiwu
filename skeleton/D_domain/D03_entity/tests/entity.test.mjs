@@ -1,6 +1,6 @@
 /** D03 实体基类纯单测（node --test 直接跑，无 node 内置依赖）。 */
-import { Entity, assertEntity, assertEntityId, isEntity } from './entity.mjs';
-import { InvariantViolation } from '../D06_invariant/invariant.mjs';
+import { Entity, assertEntity, assertEntityId, isEntity } from '../src/entity.mjs';
+import { InvariantViolation } from '../../D06_invariant/src/invariant.mjs';
 
 const failures = [];
 const ok = (cond, msg) => { if (!cond) failures.push(msg); };

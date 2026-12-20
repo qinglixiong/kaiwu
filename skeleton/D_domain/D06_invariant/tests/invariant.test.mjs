@@ -1,5 +1,5 @@
 /** D06 不变量守卫纯单测（node --test 直接跑，无 node 内置依赖）。 */
-import { InvariantViolation, allOf, anyOf, assertAll, collectViolations, ensure, invariant } from './invariant.mjs';
+import { InvariantViolation, allOf, anyOf, assertAll, collectViolations, ensure, invariant } from '../src/invariant.mjs';
 
 const failures = [];
 const ok = (cond, msg) => { if (!cond) failures.push(msg); };
