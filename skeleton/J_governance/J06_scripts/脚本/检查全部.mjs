@@ -45,6 +45,7 @@ const steps = [
   ['密钥不入库', ['J_governance/J03_rules/门禁/检查密钥.mjs'], 'H04'],
   ['部署清单合规', ['J_governance/J03_rules/门禁/检查部署清单.mjs'], 'I05'],
   ['许可与品牌', ['J_governance/J03_rules/门禁/检查品牌与许可.mjs'], 'J02'],
+  ['壳槽位节奏', ['J_governance/J03_rules/门禁/检查壳节奏.mjs'], 'J10'],
   /* Wave1 层内测试暂不接线：工人实现尚未提交闭合，干净检出缺其源会误红；
      待各会话提交后再逐层接回（接线清单见 计划/wave1-接线清单.md）。 */
 ];

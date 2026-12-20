@@ -1,0 +1,62 @@
+#!/usr/bin/env node
+/**
+ * 壳槽位节奏门禁（R-CN-15）：验收台外壳是手写结构层，但它的槽位度量不许手写裸值。
+ * 同类槽位（组头/组内入口/树节点/底栏）必须共用 :root 槽位变量，变量必须指向 A10 令牌；
+ * 间距/字号/行高/行高只许 var() 或 0/auto 等关键字——加新组自动同度量，结构不靠自觉。
+ * 依据：A10/guidelines/间距.md S-01（刻度封闭）S-02（同类同档）S-03（组距≥组内×2）。
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(here, '../../..');
+const shellCss = path.join(root, 'J_governance/J10_console/src/shell/shell.css');
+const manifest = JSON.parse(fs.readFileSync(path.join(root, 'A_client/A10_design_system/tokens/generated/manifest.json'), 'utf8'));
+const tokenNames = new Set(manifest.tokens.map((t) => t.name));
+const valueOf = (name, depth = 0) => {
+  if (depth > 6) return null;
+  const t = manifest.tokens.find((x) => x.name === name);
+  if (!t) return null;
+  const m = String(t.value).match(/^(-?\d+(?:\.\d+)?)px$/);
+  if (m) return Number(m[1]);
+  const r = String(t.value).match(/var\((--[a-z0-9-]+)/);
+  return r ? valueOf(r[1], depth + 1) : null;
+};
+
+const css = fs.readFileSync(shellCss, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const issues = [];
+
+/* 1) 槽位变量必须指向真实 A10 令牌 */
+const slotDefs = [...css.matchAll(/(--(?:slot|group|foot|indent)[a-z-]*)\s*:\s*([^;]+);/g)];
+if (!slotDefs.length) issues.push('shell.css 缺 :root 槽位变量块（--slot-*/--group-*/--foot-*）');
+for (const [, name, val] of slotDefs) {
+  const m = val.match(/var\((--[a-z0-9-]+)/);
+  if (!m) { issues.push(`槽位变量 ${name} 未指向令牌：${val.trim()}`); continue; }
+  if (!tokenNames.has(m[1])) issues.push(`槽位变量 ${name} 指向不存在的令牌 ${m[1]}`);
+}
+
+/* 2) 度量声明不许裸 px（var fallback 内的 px 不算） */
+const METRIC = /^(padding|margin|gap|row-gap|column-gap|font|font-size|line-height|min-block-size)(-[a-z]+)*$/;
+const stripVars = (v) => v.replace(/var\([^()]*(\([^()]*\))?[^()]*\)/g, 'var()');
+for (const [, prop, raw] of css.matchAll(/([a-z-]+)\s*:\s*([^;{}]+)[;{}]/g)) {
+  if (!METRIC.test(prop)) continue;
+  const v = stripVars(raw);
+  const px = v.match(/-?\d+(?:\.\d+)?px/g);
+  if (px) issues.push(`shell.css ${prop} 写裸 px（${px.join(',')}）：槽位度量只许 var(令牌) 或 0/auto`);
+}
+
+/* 3) S-03 组间距 ≥ 组内间距 × 2 */
+const def = (n) => { const e = slotDefs.find((x) => x[1] === n); return e ? e[2] : ''; };
+const ref = (n) => { const m = def(n).match(/var\((--[a-z0-9-]+)/); return m ? valueOf(m[1]) : null; };
+const g = ref('--group-gap');
+const s = ref('--slot-gap');
+if (g === null || s === null) issues.push('取不到 --group-gap/--slot-gap 的令牌数值');
+else if (g < s * 2) issues.push(`S-03 违反：组间距 ${g}px < 组内间距 ${s}px × 2`);
+
+if (issues.length) {
+  console.error('壳槽位节奏门禁未通过：');
+  for (const i of issues) console.error(' ✗ ' + i);
+  process.exit(1);
+}
+console.log(`✓ R-CN-15 壳槽位节奏：${slotDefs.length} 个槽位变量全部指向 A10 令牌，度量无裸 px，组距 ${g}px ≥ 组内 ${s}px × 2`);
