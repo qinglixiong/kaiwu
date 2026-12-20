@@ -19,12 +19,20 @@
   </header>
   <div class="body">
     <aside class="rail" id="rail">
-      <nav class="rail__nav" aria-label="功能视图">
-        <button type="button" class="rail__btn" data-goto="skeleton/J_governance/J02_docs/~新项目启动">⬢ 新项目启动 · 保留/选套/要写</button>
-        <button type="button" class="rail__btn" data-goto="skeleton/J_governance/J02_docs/~状态与类别解读">◉ 状态与类别解读</button>
-        <button type="button" class="rail__btn" data-goto="skeleton/I_delivery/I05_deploy/~交付与密钥">⚿ 交付与密钥</button>
-      </nav>
-      <div class="rail__scroll" id="tree" role="tree"></div>
+      <div class="rail__groups">
+        <details class="rgroup" data-group="views">
+          <summary class="rgroup__head"><span class="rgroup__t">重点视图</span><span class="rgroup__h">启动 / 解读 / 交付</span></summary>
+          <div class="rgroup__body">
+            <button type="button" class="rail__btn" data-goto="skeleton/J_governance/J02_docs/~新项目启动">新项目启动 · 内核/选型/业务</button>
+            <button type="button" class="rail__btn" data-goto="skeleton/J_governance/J02_docs/~状态与类别解读">状态与类别解读</button>
+            <button type="button" class="rail__btn" data-goto="skeleton/I_delivery/I05_deploy/~交付与密钥">交付与密钥</button>
+          </div>
+        </details>
+        <details class="rgroup" data-group="tree" open>
+          <summary class="rgroup__head"><span class="rgroup__t">项目树</span><span class="rgroup__h">10 域 83 层</span></summary>
+          <div class="rgroup__body rail__scroll" id="tree" role="tree"></div>
+        </details>
+      </div>
       <div class="rail__foot">
         <details class="foot">
           <summary>
@@ -42,9 +50,9 @@
             </div>
             <p class="foot__note">徽标无底色 = 状态没取到或与产物不一致，不做猜测。</p>
             <div class="foot__rows foot__rows--cat">
-              <div><span class="tw__cat cat--u" aria-hidden="true">⬢</span><b>通用不变</b>接新项目直接保留</div>
-              <div><span class="tw__cat cat--s" aria-hidden="true">⇄</span><b>多套可换</b>选一套/加一套，业务不动</div>
-              <div><span class="tw__cat cat--b" aria-hidden="true">✦</span><b>随业务变</b>本项目要写的部分</div>
+              <div><span class="tw__cat cat--u" aria-hidden="true">内核</span><b>内核</b>跨项目不动的地基，直接保留</div>
+              <div><span class="tw__cat cat--s" aria-hidden="true">选型</span><b>选型</b>多套实现挑一套，业务不动</div>
+              <div><span class="tw__cat cat--b" aria-hidden="true">业务</span><b>业务</b>跟本项目业务相关，换项目要重写</div>
             </div>
           </div>
         </details>

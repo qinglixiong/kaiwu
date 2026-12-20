@@ -121,10 +121,10 @@ details summary{cursor:pointer;color:var(--color-text-tertiary,#706f6a);font:var
 .su__col ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px}
 .su__col li{display:flex;gap:6px;align-items:baseline;font:var(--text-caption,400 12px/18px sans-serif)}
 .su__code{font:var(--text-code,400 12px/20px ui-monospace,monospace);font-weight:600;color:var(--color-brand-text,#3f5d4c)}
-.su__glyph{font-size:16px}
+.su__glyph{font-size:13px;font-weight:600}
 .su__lead,.su__note{font:var(--text-caption,400 12px/18px sans-serif);color:var(--color-text-secondary,#636261)}
 .lg__rows{display:grid;gap:6px;margin-block-start:8px}
 .lg__row{display:flex;gap:8px;align-items:baseline;font:var(--text-caption,400 12px/18px sans-serif)}
 .lg__row b{font:var(--text-body-strong,600 13px/20px sans-serif)}
 .lg__row span:last-child{color:var(--color-text-secondary,#636261)}
-.lg__glyph{font-size:16px}
+.lg__glyph{font-size:13px;font-weight:600}

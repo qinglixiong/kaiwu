@@ -347,8 +347,11 @@ if (data) {
   const extra = Object.keys(cats).filter((c) => !codes.includes(c));
   if (extra.length) errors.push('复用类别登记了不存在的层：' + extra.join('、'));
   const html = fs.existsSync(outFile) ? fs.readFileSync(outFile, 'utf8') : '';
-  for (const k of ['u', 's', 'b']) if (!html.includes('cat--' + k)) errors.push('产物缺类别徽标样式类 cat--' + k);
-  if (!html.includes('rail__btn')) errors.push('侧栏缺功能视图入口 rail__btn');
+  for (const k of ['u', 's', 'b']) if (!html.includes('cat--' + k)) errors.push('产物缺类别样式类 cat--' + k);
+  for (const w of ['内核', '选型', '业务']) if (!html.includes(w)) errors.push('产物缺中文类别词：' + w);
+  if (!html.includes('rgroup')) errors.push('侧栏缺分组折叠结构 rgroup');
+  if (!html.includes('data-group="views"')) errors.push('侧栏缺「重点视图」分组');
+  if (/data-group="views"[^>]*open/.test(html)) errors.push('「重点视图」分组应默认收起');
   const su = Object.keys(data.content || {}).find((k) => k.includes('~新项目启动'));
   const lg = Object.keys(data.content || {}).find((k) => k.includes('~状态与类别解读'));
   if (!su) errors.push('缺「新项目启动」视图');

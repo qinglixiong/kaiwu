@@ -244,38 +244,39 @@ iframe{flex:1;inline-size:100%;border:0;background:var(--color-bg-surface,#fff)}
 }
 .skip-link:focus-visible { inset-block-start: 8px; }
 
-/* 侧栏功能入口（正常侧边功能，不塞进树里） */
-.rail__nav {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 8px 10px;
-  border-block-end: 1px solid var(--color-border-hairline);
-}
+/* 侧栏分组折叠：长远承载多组功能；每组一个可折叠 details，未来按组追加 */
+.rail__groups { display: flex; flex-direction: column; flex: 1; min-block-size: 0; }
+.rgroup { display: flex; flex-direction: column; min-block-size: 0; border-block-end: 1px solid var(--color-border-hairline); }
+.rgroup[data-group="tree"] { flex: 1; min-block-size: 0; border-block-end: 0; }
+.rgroup__head { padding: 6px 10px; }
+.rgroup__t { font-weight: 600; color: var(--color-text-primary); }
+.rgroup__h { font-size: 10px; font-weight: 400; color: var(--color-text-tertiary); }
+.rgroup__body { display: flex; flex-direction: column; gap: 4px; padding: 2px 8px 8px; }
 .rail__btn {
   text-align: start;
   font: var(--text-caption);
+  font-size: 11px;
   color: var(--color-text-primary);
   background: var(--color-bg-surface);
   border: 1px solid var(--color-border-hairline);
-  border-radius: 8px;
-  padding: 6px 10px;
+  border-radius: 6px;
+  padding: 5px 8px;
   cursor: pointer;
 }
 .rail__btn:hover { background: var(--color-bg-hover); }
 .rail__btn:focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: 1px; }
 
-/* 复用类别徽标：形状＋颜色双线索（颜色取自语义令牌，不新造色） */
+/* 复用类别：中文语义小字＋颜色（颜色取自语义令牌，不新造色）；原状态徽标不动 */
 .tw__cat {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  inline-size: 16px;
-  block-size: 16px;
-  font-size: 11px;
-  line-height: 1;
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 14px;
+  letter-spacing: .02em;
   margin-inline-end: 2px;
   flex: none;
+  white-space: nowrap;
 }
 .cat--u { color: var(--color-brand-text); }
 .cat--s { color: var(--color-border-focus); }
