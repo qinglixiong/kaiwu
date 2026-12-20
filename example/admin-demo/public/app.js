@@ -7,9 +7,12 @@
   let me = null;
   let nav = [];
   let perms = [];
+  let token = sessionStorage.getItem('demo_token') || null; // iframe 里 cookie 常被拦，token 存 sessionStorage
 
   async function api(path, options = {}) {
-    const res = await fetch(apiBase + path, { credentials: 'same-origin', ...options });
+    const headers = { ...(options.headers || {}) };
+    if (token) headers['authorization'] = `Bearer ${token}`;
+    const res = await fetch(apiBase + path, { credentials: 'same-origin', ...options, headers });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
     return data;
@@ -19,11 +22,13 @@
     e.preventDefault();
     $('login-error').textContent = '';
     try {
-      await api('/auth/login', {
+      const res = await api('/auth/login', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ username: $('login-user').value, password: $('login-pass').value }),
       });
+      token = res.token;
+      sessionStorage.setItem('demo_token', token);
       await enterApp();
     } catch (err) {
       $('login-error').textContent = err.message;
@@ -32,6 +37,8 @@
 
   $('logout').addEventListener('click', async () => {
     await api('/auth/logout', { method: 'POST' }).catch(() => {});
+    token = null;
+    sessionStorage.removeItem('demo_token');
     me = null; nav = []; perms = [];
     appView.hidden = true; loginView.hidden = false;
   });
@@ -119,5 +126,5 @@
   function mkError(msg) { const p = document.createElement('p'); p.className = 'error'; p.textContent = msg; return p; }
 
   // 自动恢复会话
-  api('/auth/me').then(enterApp).catch(() => {});
+  if (token) api('/auth/me').then(enterApp).catch(() => { sessionStorage.removeItem('demo_token'); });
 })();

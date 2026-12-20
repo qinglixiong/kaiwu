@@ -30,6 +30,10 @@ function json(res, code, body) {
 }
 
 function tokenOf(req) {
+  // 优先 Authorization: Bearer（iframe/预览面板里 cookie 常被拦，token 更稳）
+  const auth = req.headers.authorization || '';
+  if (auth.startsWith('Bearer ')) return auth.slice(7).trim();
+  // 回退 cookie（正常浏览器环境）
   const cookie = req.headers.cookie || '';
   for (const part of cookie.split(';')) {
     const [k, v] = part.trim().split('=');
@@ -68,8 +72,8 @@ async function handleApi(req, res, pathname) {
   if (route === '/auth/login' && method === 'POST') {
     const result = state.login(body.username, body.password);
     if (!result) return json(res, 401, { error: '用户名或口令错误' });
-    res.writeHead(200, { 'set-cookie': `demo_session=${result.token}; Path=/; HttpOnly; SameSite=Strict`, 'content-type': 'application/json; charset=utf-8' });
-    return res.end(JSON.stringify({ user: result.user }));
+    res.writeHead(200, { 'set-cookie': `demo_session=${result.token}; Path=/; HttpOnly; SameSite=Lax`, 'content-type': 'application/json; charset=utf-8' });
+    return res.end(JSON.stringify({ token: result.token, user: result.user }));
   }
 
   const user = state.currentUser(tokenOf(req));
