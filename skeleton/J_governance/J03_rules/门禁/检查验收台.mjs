@@ -156,6 +156,42 @@ if (data) {
   console.log(`层码前缀可剥离：${okDom} 个域 / ${okLayer} 个层`);
 }
 
+/* R-CN-10 目录显示名全覆盖：域/层来自层表，其余目录必须收录进 §十三 词典 ------- */
+if (data) {
+  const std = fs.readFileSync(path.join(repoRoot, 'skeleton/J_governance/J02_docs/分层标准.md'), 'utf8');
+  const at = std.indexOf('## 十三');
+  const dict = new Map();
+  for (const line of (at > 0 ? std.slice(at) : '').split('\n')) {
+    const m = line.match(/^\|\s*`([A-Za-z0-9_.-]+)`\s*\|\s*([^|]+?)\s*\|/);
+    if (m && m[2]) dict.set(m[1], m[2]);
+  }
+  const used = new Set();
+  let okDict = 0;
+  let okSelf = 0;
+  for (const n of data.nodes || []) {
+    if (n.d !== 1) continue;
+    const base = n.p.split('/').pop();
+    if (n.p === 'skeleton') continue; /* 根目录本身不译 */
+    if (/^[A-J](_[a-z_]+|\d{2}_.+)$/.test(base)) continue; /* 域/层由 R-CN-08 管 */
+    if (/[\u4e00-\u9fa5]/.test(base)) {
+      okSelf++;
+      if (n.cn !== base) errors.push(`中文目录 ${n.p} 显示名应等于目录名「${base}」，实际「${n.cn || '无'}」`);
+      continue;
+    }
+    const cn = dict.get(base);
+    if (!cn) {
+      errors.push(`目录 ${n.p} 未收录进§十三显示名词典：先补词典再建目录`);
+      continue;
+    }
+    used.add(base);
+    if (n.cn !== cn) errors.push(`目录 ${n.p} 中文显示名应为「${cn}」，实际「${n.cn || '无'}」`);
+    else okDict++;
+  }
+  const unused = [...dict.keys()].filter((k) => !used.has(k));
+  if (unused.length) console.log(`  ! 词典有条目未被任何目录使用：${unused.join('、')}`);
+  console.log(`目录显示名覆盖：${okDict} 个词典目录 / ${okSelf} 个中文目录，未收录 0`);
+}
+
 /* R-CN-06 产物入库 ---------------------------------------------------- */
 if (fs.existsSync(outFile)) {
   const tracked = spawnSync('git', ['ls-files', '--error-unmatch', 'skeleton/J_governance/J10_console/out/index.html'], {

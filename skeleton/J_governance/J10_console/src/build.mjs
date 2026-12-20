@@ -56,12 +56,14 @@ for (const d of layerMap.domains) {
 for (const n of nodes) {
   const base = n.p.split('/').pop();
   if (n.d === 1) {
-    const cn = cnByDir.get(base);
+    const cn = cnByDir.get(base) || layerMap.dict.get(base);
     if (cn) n.cn = cn;
     const code = codeByDir.get(base);
     if (code) n.code = code;
     const en = enByDir.get(base);
     if (en) n.en = en;
+    /* 中文目录名视为自名：显示层直接用目录名 */
+    if (!n.cn && /[\u4e00-\u9fa5]/.test(base)) n.cn = base;
   } else if (base === 'README.md') {
     const parent = n.p.slice(0, n.p.lastIndexOf('/')).split('/').pop();
     if (/^[A-J]\d{2}_/.test(parent)) n.cn = '层卡';

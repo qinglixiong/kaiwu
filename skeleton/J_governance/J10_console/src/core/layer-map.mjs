@@ -67,5 +67,15 @@ export function loadLayerMap({ stdFile, skeleton }) {
   }
 
   const layers = domains.flatMap((d) => d.layers);
-  return { domains, layers };
+
+  /* 目录显示名词典：§十三 表「英文目录名 → 中文显示名」。
+     只登记非域/层目录；域/层中文名来自 §三 层表。 */
+  const dict = new Map();
+  const s13 = std.indexOf('## 十三');
+  for (const line of (s13 > 0 ? std.slice(s13) : '').split('\n')) {
+    const m = line.match(/^\|\s*`([A-Za-z0-9_.-]+)`\s*\|\s*([^|]+?)\s*\|/);
+    if (m && m[2]) dict.set(m[1], m[2]);
+  }
+
+  return { domains, layers, dict };
 }
