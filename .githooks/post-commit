@@ -1,0 +1,17 @@
+#!/bin/sh
+# 提交后自动发布验收台：只有产物内容变了才上传（--if-changed）
+# 发布失败不阻断提交，但会醒目提示——线上落后比提交失败更该被看到（R-GOV-04）
+# 安装：node skeleton/J_governance/J06_scripts/脚本/安装钩子.mjs
+if [ ! -f .local/env.local ]; then
+  echo "= 未配置 .local/env.local，跳过验收台发布"
+  exit 0
+fi
+
+mkdir -p .local
+log=".local/publish.log"
+node skeleton/J_governance/J06_scripts/脚本/发布验收台.mjs --if-changed >>"$log" 2>&1
+if [ $? -ne 0 ]; then
+  echo "⚠ 验收台发布失败（提交已成功，线上可能落后）：见 $log 末尾" >&2
+  tail -3 "$log" >&2
+fi
+exit 0

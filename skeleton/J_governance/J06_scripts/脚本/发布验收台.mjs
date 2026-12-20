@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 // 发布验收台到固定地址：热铁盒静态托管（与驾驶舱同一平台、同一 Key 体系）
-// 用法：node skeleton/J_governance/J06_scripts/脚本/发布验收台.mjs
+// 用法：node skeleton/J_governance/J06_scripts/脚本/发布验收台.mjs [--if-changed]
+//   --if-changed：产物内容与上次发布一致就跳过（提交后钩子用它，避免每次都传 1.4MB）
 // 前置：本机 .local/env.local 里填好 RTH_API_KEY（Key 不进 Git、不写文档）
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -13,6 +15,7 @@ const repo = path.resolve(skeleton, '..');
 const envFile = path.join(repo, '.local/env.local');
 const recordFile = path.join(repo, '.local/publish.json');
 const outDir = path.join(skeleton, 'J_governance/J10_console/out');
+const ifChanged = process.argv.includes('--if-changed');
 
 if (!fs.existsSync(path.join(outDir, 'index.html'))) {
   console.error('✗ 产物不存在：先跑 node skeleton/J_governance/J10_console/src/build.mjs');
@@ -40,6 +43,16 @@ if (!key) {
 const site = conf.RTH_SITE || 'layered-console';
 const deno = conf.RTH_DENO_PATH || path.join(process.env.HOME || '', '.deno/bin/deno');
 const url = site.includes('.') ? `https://${site}` : `https://${site}.rth1.xyz`;
+
+/* 内容指纹：同一份产物只发布一次（提交钩子按此判断要不要上传） */
+const md5 = crypto.createHash('md5').update(fs.readFileSync(path.join(outDir, 'index.html'))).digest('hex');
+let last = {};
+try { last = JSON.parse(fs.readFileSync(recordFile, 'utf8')); } catch { last = {}; }
+if (ifChanged && last.md5 === md5) {
+  console.log(`= 产物未变（md5 ${md5.slice(0, 8)}），跳过发布：${last.url || url}`);
+  process.exit(0);
+}
+
 const cli = (args) => spawnSync(deno, ['-Ar', 'https://host.retiehe.com/cli', ...args], {
   cwd: skeleton,
   env: { ...process.env, RTH_API_KEY: key, NO_COLOR: '1' },
@@ -73,7 +86,7 @@ if (dep.status !== 0) {
 console.log(strip(dep.stdout).split('\n').slice(-6).join('\n'));
 
 const commit = spawnSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: repo, encoding: 'utf8' }).stdout?.trim() || '';
-fs.writeFileSync(recordFile, JSON.stringify({ site, url, commit, at: new Date().toISOString() }, null, 2) + '\n');
+fs.writeFileSync(recordFile, JSON.stringify({ site, url, commit, md5, at: new Date().toISOString() }, null, 2) + '\n');
 
 console.log(`\n✓ 已发布：${url}`);
-console.log(`  对应提交：${commit || '（未提交）'} · 记录写入 .local/publish.json`);
+console.log(`  对应提交：${commit || '（未提交）'} · md5 ${md5.slice(0, 8)} · 记录写入 .local/publish.json`);

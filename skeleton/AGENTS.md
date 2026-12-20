@@ -36,4 +36,4 @@
 - 进任何一层前先读该层 `README.md`（层约定卡：环位 / 放什么 / 不放什么 / 允许依赖 / 检查）；层约定卡均由层表生成，不手改。
 - 新层：先过准入五问 → 登记进 `J_governance/J02_docs/分层标准.md` → 再建目录；默认追加到本域末尾。
 - 门禁：`J_governance/J03_rules` 按层表校验目录结构、import 方向、内核禁 IO、文档白名单与链接；统一入口 `node J_governance/J06_scripts/脚本/检查全部.mjs`，红灯不得合并。
-- 验收台：`node J_governance/J10_console/src/build.mjs` 重建（产物 `out/index.html` 入库，门禁逐字节比对）；本地固定预览双击根目录 `打开验收台.command`（`http://localhost:8787`）；线上发布 `node J_governance/J06_scripts/脚本/发布验收台.mjs`，固定地址 `https://layered-console.rth1.xyz`，凭据只在本机 `.local/env.local`（不入 Git）。
+- 验收台：`node J_governance/J10_console/src/build.mjs` 重建（产物 `out/index.html` 入库，门禁逐字节比对）；本地固定预览双击根目录 `打开验收台.command`（`http://localhost:8787`）；线上固定地址 `https://layered-console.rth1.xyz`，**提交后钩子自动发布**（产物变了才传，失败只告警并写 `.local/publish.log`），手动补发 `node J_governance/J06_scripts/脚本/发布验收台.mjs`，凭据只在本机 `.local/env.local`（不入 Git）。

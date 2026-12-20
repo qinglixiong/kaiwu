@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-// 安装提交前钩子：把 core.hooksPath 指向仓库内 .githooks（每个克隆执行一次）
+// 安装仓库钩子：把 core.hooksPath 指向仓库内 .githooks（每个克隆执行一次）
+//   pre-commit  提交前跑统一检查（红就拒绝提交）
+//   post-commit 提交后发布验收台（产物变了才上传，失败不阻断提交）
 // 用法：node skeleton/J_governance/J06_scripts/脚本/安装钩子.mjs
 import fs from 'node:fs';
 import path from 'node:path';
@@ -9,13 +11,16 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../../..');
 const repo = path.resolve(root, '..');
-const hook = path.join(repo, '.githooks/pre-commit');
+const hooks = ['pre-commit', 'post-commit'];
 
-if (!fs.existsSync(hook)) {
-  console.error('✗ 缺少 .githooks/pre-commit');
-  process.exit(1);
+for (const name of hooks) {
+  const file = path.join(repo, '.githooks', name);
+  if (!fs.existsSync(file)) {
+    console.error(`✗ 缺少 .githooks/${name}`);
+    process.exit(1);
+  }
+  fs.chmodSync(file, 0o755);
 }
-fs.chmodSync(hook, 0o755);
 
 const r = spawnSync('git', ['config', 'core.hooksPath', '.githooks'], { cwd: repo, encoding: 'utf8' });
 if (r.status !== 0) {
@@ -23,4 +28,4 @@ if (r.status !== 0) {
   process.exit(1);
 }
 const cur = spawnSync('git', ['config', '--get', 'core.hooksPath'], { cwd: repo, encoding: 'utf8' });
-console.log(`✓ 提交前钩子已安装：core.hooksPath = ${(cur.stdout || '').trim()}`);
+console.log(`✓ 钩子已安装：core.hooksPath = ${(cur.stdout || '').trim()}（${hooks.join(' / ')}）`);
