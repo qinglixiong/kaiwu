@@ -162,8 +162,8 @@ if (data) {
   const at = std.indexOf('## 十三');
   const dict = new Map();
   for (const line of (at > 0 ? std.slice(at) : '').split('\n')) {
-    const m = line.match(/^\|\s*`([A-Za-z0-9_.-]+)`\s*\|\s*([^|]+?)\s*\|/);
-    if (m && m[2]) dict.set(m[1], m[2]);
+    const m = line.match(/^\|\s*`([A-Za-z0-9_.-]+)`\s*\|\s*([^|]+?)\s*\|\s*([^|]*?)\s*\|\s*([^|]*?)\s*\|/);
+    if (m && m[2]) dict.set(m[1], { cn: m[2], kind: m[3], basis: m[4] });
   }
   const used = new Set();
   let okDict = 0;
@@ -178,18 +178,36 @@ if (data) {
       if (n.cn !== base) errors.push(`中文目录 ${n.p} 显示名应等于目录名「${base}」，实际「${n.cn || '无'}」`);
       continue;
     }
-    const cn = dict.get(base);
-    if (!cn) {
+    const entry = dict.get(base);
+    if (!entry) {
       errors.push(`目录 ${n.p} 未收录进§十三显示名词典：先补词典再建目录`);
       continue;
     }
     used.add(base);
-    if (n.cn !== cn) errors.push(`目录 ${n.p} 中文显示名应为「${cn}」，实际「${n.cn || '无'}」`);
+    if (!entry.basis) errors.push(`词典条目 ${base} 缺译法依据（类别 ${entry.kind || '无'}）`);
+    if (n.cn !== entry.cn) errors.push(`目录 ${n.p} 中文显示名应为「${entry.cn}」，实际「${n.cn || '无'}」`);
     else okDict++;
   }
   const unused = [...dict.keys()].filter((k) => !used.has(k));
   if (unused.length) console.log(`  ! 词典有条目未被任何目录使用：${unused.join('、')}`);
-  console.log(`目录显示名覆盖：${okDict} 个词典目录 / ${okSelf} 个中文目录，未收录 0`);
+
+  /* R-CN-11 一义一词：同一中文词只能对应一个英文目录（反向已由 Map 天然保证） */
+  const byCn = new Map();
+  for (const [k, v] of dict) {
+    if (v.cn === k) continue; /* 专名不译，不算撞词 */
+    const list = byCn.get(v.cn) || [];
+    list.push(k);
+    byCn.set(v.cn, list);
+  }
+  for (const [cn, keys] of byCn) {
+    if (keys.length !== 1) {
+      /* 单复数对（shell / shells）属于同一概念，允许共用一译；其余一律红灯 */
+      const sorted = keys.slice().sort();
+      const pair = sorted.length === 2 && sorted[1] === sorted[0] + 's';
+      if (!pair) errors.push(`同一中文词「${cn}」对应多个英文目录：${keys.join('、')}（一个词只能一个目录，单复数对除外）`);
+    }
+  }
+  console.log(`目录显示名覆盖：${okDict} 个词典目录 / ${okSelf} 个中文目录，未收录 0；中文词唯一 ${byCn.size} 个`);
 }
 
 /* R-CN-06 产物入库 ---------------------------------------------------- */
