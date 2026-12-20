@@ -1,8 +1,10 @@
 // I03 跨层测试 · SQL 下推 vs 内存等价求值 parity（同一 QuerySpec 两条路径逐行一致）
-// 口径来源：D_domain/D08_port/contracts/data-source.md；SQL 侧为 I03 内置 node:sqlite 基准适配器（E04 落地后可替换）。
+// 口径来源：D_domain/D08_port/contracts/data-source.md；SQL 侧同时覆盖：I03 内置 node:sqlite 基准适配器（独立参照）+ E02/E04 真实关系适配器（生产下推路径）。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createMemoryDataSource, QueryError } from '../../../A_client/A06_data_access/src/index.mjs';
+import { RelationalSqlDataSource, defineTable } from '../../../E_data/E02_orm/src/index.mjs';
+import { createSqliteStore } from '../../../E_data/E04_persistence/src/sqlite.mjs';
 import { createSqliteDataSource } from './sqlite_baseline_source.mjs';
 
 const NOTES = [
@@ -185,4 +187,113 @@ test('parity · list 简单查询（where/orderBy/limit/offset/cursor）与基�
   await mem.remove('n9');
   assert.equal(await sql.get('n9'), null);
   assert.equal(await mem.get('n9'), null);
+});
+
+// ---------- 生产 SQL 路径：E02 关系映射 + E04 SQLite 执行器（engine='sql' 真下推） ----------
+// 基准适配器守协议语义；这一段守「真实生产 SQL 适配器」与内存内核的逐行一致，防止两层各自自洽却互相漂移。
+const PROD_FIELDS = ['id', 'projectId', 'category', 'title', 'body', 'at', 'pinned', 'score'];
+
+function canonRow(row) {
+  return Object.fromEntries(PROD_FIELDS.map((f) => [f, row?.[f] === undefined ? null : row[f]]));
+}
+
+function normalizeParity(value) {
+  return JSON.parse(JSON.stringify(value, (_key, v) => (v === undefined ? null : v)));
+}
+
+async function makeProductionPair() {
+  const table = defineTable({
+    collection: 'q_notes',
+    schema: {
+      table: 'q_notes_prod',
+      columns: [
+        { field: 'projectId', col: 'project_id', type: 'TEXT' },
+        { field: 'category', col: 'category', type: 'TEXT' },
+        { field: 'title', col: 'title', type: 'TEXT' },
+        { field: 'body', col: 'body', type: 'TEXT' },
+        { field: 'at', col: 'at', type: 'INTEGER' },
+        { field: 'pinned', col: 'pinned', type: 'INTEGER' },
+        { field: 'score', col: 'score', type: 'INTEGER' },
+      ],
+    },
+  });
+  const store = createSqliteStore({ file: ':memory:' });
+  const sql = new RelationalSqlDataSource({
+    sql: store,
+    schema: table.schema,
+    boolFields: ['pinned'],
+    intFields: ['at', 'score'],
+  });
+  await sql.ensureSchema();
+  for (const row of NOTES) await sql.save(row);
+  const mem = createMemoryDataSource({ rows: NOTES, fields: PROD_FIELDS });
+  return { mem, sql, close: () => store.close?.() };
+}
+
+test('parity · 真实 E02/E04 关系适配器（SQLite 下推 engine=sql）与内存内核逐行一致', async () => {
+  const { mem, sql, close } = await makeProductionPair();
+  try {
+    const stripRows = (page) => normalizeParity({ rows: page.rows.map(canonRow), nextCursor: page.nextCursor });
+    for (const { name, spec } of QUERY_CASES) {
+      const viaSql = await sql.select(spec);
+      const viaMem = await mem.select(spec);
+      assert.equal(viaSql.engine, 'sql', `生产 SQL 路径如实标注 engine=sql：${name}`);
+      assert.deepEqual(stripRows(viaSql), stripRows(viaMem), `生产 SQL 与内存结果不一致：${name}`);
+    }
+    // 键集游标翻页逐页一致
+    for (const sort of [
+      [{ field: 'at', direction: 'asc' }],
+      [{ field: 'category', direction: 'asc' }, { field: 'at', direction: 'desc' }],
+    ]) {
+      const spec = { sort, limit: 2 };
+      const s1 = await sql.select(spec);
+      const m1 = await mem.select(spec);
+      assert.deepEqual(stripRows(s1), stripRows(m1));
+      assert.ok(s1.nextCursor);
+      assert.deepEqual(
+        stripRows(await sql.select({ ...spec, cursor: s1.nextCursor })),
+        stripRows(await mem.select({ ...spec, cursor: m1.nextCursor })),
+      );
+    }
+    // 分组 + 组游标翻页
+    const normGroups = (page) => normalizeParity({
+      groups: page.groups.map((g) => ({ keys: g.keys, count: g.count, metrics: g.metrics, rows: g.rows.map(canonRow) })),
+      nextCursor: page.nextCursor,
+    });
+    const groupSpec = { groupBy: ['projectId'], metrics: [{ kind: 'count' }, { kind: 'sum', field: 'score' }], limit: 2 };
+    const sg1 = await sql.selectGrouped(groupSpec);
+    const mg1 = await mem.selectGrouped(groupSpec);
+    assert.equal(sg1.engine, 'sql');
+    assert.deepEqual(normGroups(sg1), normGroups(mg1));
+    assert.ok(sg1.nextCursor);
+    assert.deepEqual(
+      normGroups(await sql.selectGrouped({ ...groupSpec, cursor: sg1.nextCursor })),
+      normGroups(await mem.selectGrouped({ ...groupSpec, cursor: mg1.nextCursor })),
+    );
+    // 匹配键
+    const keySpec = { filters: [{ field: 'projectId', op: 'eq', value: 'p1' }], limit: 2 };
+    const sk1 = await sql.selectKeys(keySpec);
+    const mk1 = await mem.selectKeys(keySpec);
+    assert.equal(sk1.engine, 'sql');
+    assert.deepEqual(
+      normalizeParity({ ids: sk1.ids, nextCursor: sk1.nextCursor }),
+      normalizeParity({ ids: mk1.ids, nextCursor: mk1.nextCursor }),
+    );
+    const sk2 = await sql.selectKeys({ ...keySpec, cursor: sk1.nextCursor });
+    const mk2 = await mem.selectKeys({ ...keySpec, cursor: mk1.nextCursor });
+    assert.deepEqual(
+      normalizeParity({ ids: sk2.ids, nextCursor: sk2.nextCursor }),
+      normalizeParity({ ids: mk2.ids, nextCursor: mk2.nextCursor }),
+    );
+    // 聚合
+    for (const spec of [
+      { groupBy: ['projectId'], metrics: [{ kind: 'count' }, { kind: 'sum', field: 'score' }, { kind: 'avg', field: 'score' }, { kind: 'countDistinct', field: 'category' }, { kind: 'min', field: 'at' }, { kind: 'max', field: 'at' }] },
+      { metrics: [{ kind: 'count' }, { kind: 'sum', field: 'score' }, { kind: 'avg', field: 'score' }] },
+      { filters: [{ field: 'projectId', op: 'eq', value: '不存在' }], metrics: [{ kind: 'count' }, { kind: 'sum', field: 'score' }] },
+    ]) {
+      assert.deepEqual(normalizeParity(await sql.aggregate(spec)), normalizeParity(await mem.aggregate(spec)), `生产 SQL 聚合不一致：${JSON.stringify(spec)}`);
+    }
+  } finally {
+    close();
+  }
 });
