@@ -15,6 +15,7 @@ const writeStatus = process.argv.includes('--status');
 const steps = [
   ['层卡生成物比对', ['J_governance/J06_scripts/脚本/生成层卡.mjs', '--check'], '*'],
   ['目录结构', ['J_governance/J03_rules/门禁/检查目录结构.mjs'], '*'],
+  ['层表口径一致', ['J_governance/J03_rules/门禁/检查层表口径.mjs'], '*'],
   ['依赖方向与内核纯性', ['J_governance/J03_rules/门禁/检查依赖方向.mjs'], '*'],
   ['文档链接与白名单', ['J_governance/J03_rules/门禁/检查文档.mjs'], '*'],
   ['层内结构（逐层）', ['J_governance/J03_rules/门禁/检查层结构.mjs'], '*'],

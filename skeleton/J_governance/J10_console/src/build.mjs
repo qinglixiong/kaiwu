@@ -15,6 +15,7 @@ import { iconsPage } from './views/icons-page.mjs';
 import { contractsPage } from './views/contracts-page.mjs';
 import { viewLayerPage } from './views/view-layer-page.mjs';
 import { interactionPage } from './views/interaction-page.mjs';
+import { chineseMapPage } from './views/chinese-map-page.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const consoleDir = path.resolve(here, '..');
@@ -37,6 +38,12 @@ const { nodes, contents } = scanRepo(repoRoot);
 
 /* 生成视图：挂到所属层目录下，路径用 ~ 前缀避免与真实文件重名 */
 const VIEWS = [
+  {
+    p: 'skeleton/J_governance/J02_docs/~中文架构地图',
+    t: '中文架构地图',
+    layer: 'J02',
+    html: chineseMapPage({ skeleton, stdFile: path.join(skeleton, 'J_governance/J02_docs/分层标准.md') }),
+  },
   { p: 'skeleton/A_client/A10_design_system/~设计系统亮色', t: '设计系统 · 亮色', layer: 'A10', html: tokensPage({ repoRoot, dark: false, fixtures, contracts, catalog }) },
   { p: 'skeleton/A_client/A10_design_system/~设计系统暗色', t: '设计系统 · 暗色', layer: 'A10', html: tokensPage({ repoRoot, dark: true, fixtures, contracts, catalog }), dark: true },
   { p: 'skeleton/A_client/A10_design_system/~图标总览', t: '图标总览', layer: 'A10', html: iconsPage({ a10Dir: a10 }) },
@@ -69,7 +76,7 @@ const viewCss = read(path.join(here, 'shell/view.css'));
 const data = {
   root: path.basename(repoRoot),
   stamp: 'pending',
-  entry: 'skeleton/J_governance/J10_console/README.md',
+  entry: 'skeleton/J_governance/J02_docs/~中文架构地图',
   nodes,
   content: contents,
   css: { base: tokensCss + '\n' + viewCss, design: tokensCss + '\n' + lookCss + '\n' + viewCss },

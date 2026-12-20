@@ -24,7 +24,7 @@
 | `G_ai` | 被驱动适配（AI/数据） | G01_data_pipeline … G09_training |
 | `H_cross_cutting` | 横切能力 | H01_observability … H08_privacy |
 | `I_delivery` | 开发期交付 | I01_build … I09_iac |
-| `J_governance` | 开发期治理 | J01_product … J08_legal；J02_docs = 文档与契约；J09_control_plane = 控制面（加载协议） |
+| `J_governance` | 开发期治理 | J01_product … J08_legal；J02_docs = 文档与契约；J09_control_plane = 控制面（加载协议）；J10_console = 验收台（唯一工程验收入口） |
 
 ## 硬规则
 
