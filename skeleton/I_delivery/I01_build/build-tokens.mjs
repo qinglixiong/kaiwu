@@ -63,18 +63,35 @@ function resolveValue(token, seen = new Set()) {
   return v;
 }
 
+const fmtComposite = (type, v) => {
+  if (Array.isArray(v)) return `cubic-bezier(${v.join(',')})`;
+  if (v && typeof v === 'object') {
+    if (type === 'duration') return `${v.value}${v.unit}`;
+    if (type === 'shadow') return `${v.offsetX} ${v.offsetY} ${v.blur} ${v.spread} ${v.color}`;
+  }
+  return null;
+};
+
 function toCss(token) {
   const v = token.value;
   if (token.type === 'typography') {
     const g = (k, fb) => (v[k] ? resolveValue({ path: [...token.path, k], value: v[k], type: null }) : fb);
     return `${g('fontWeight', 400)} ${g('fontSize', '14px')}/${g('lineHeight', '22px')} ${g('fontFamily', 'sans-serif')}`;
   }
-  if (token.type === 'cubicBezier') return Array.isArray(v) ? `cubic-bezier(${v.join(',')})` : refToVar(v);
+  if (typeof v !== 'string') {
+    const composite = fmtComposite(token.type, v);
+    if (composite) return composite;
+  }
   return refToVar(v);
 }
 
 const showValue = (t) => {
   const v = resolveValue(t);
+  if (Array.isArray(v)) return `cubic-bezier(${v.join(',')})`;
+  if (v && typeof v === 'object') {
+    if (t.type === 'duration') return `${v.value}${v.unit}`;
+    if (t.type === 'shadow') return `${v.offsetX} ${v.offsetY} ${v.blur} ${v.spread} ${v.color}`;
+  }
   if (t.type === 'typography') {
     const g = (k) => resolveValue({ path: [...t.path, k], value: t.value[k], type: null });
     return `${g('fontWeight')} ${g('fontSize')}/${g('lineHeight')}`;
@@ -94,6 +111,15 @@ ${semList.map(line).join('\n')}
 
   :where([data-theme="dark"]) {
 ${darkList.map((t) => `    ${cssName(t.path)}: ${toCss(t)};`).join('\n')}
+  }
+}
+
+/* 尊重系统“减少动效”：非必要动效时长归零（WCAG 2.3.3 / prefers-reduced-motion） */
+@media (prefers-reduced-motion: reduce) {
+  :where(:root) {
+    --motion-duration-fast: 0ms;
+    --motion-duration-base: 0ms;
+    --motion-duration-slow: 0ms;
   }
 }
 `;
@@ -120,7 +146,19 @@ const table = [
 
 const manifest = {
   generatedAt: 'build',
-  tokens: all.map((t) => ({ name: cssName(t.path), tier: t.tier, type: t.type, description: t.description, value: String(resolveValue(t)) })),
+  tokens: all.map((t) => {
+    const resolved = resolveValue(t);
+    let value = resolved;
+    if (t.type === 'typography') {
+      const g = (k) => resolveValue({ path: [...t.path, k], value: t.value[k], type: null });
+      value = { fontFamily: g('fontFamily'), fontSize: g('fontSize'), lineHeight: g('lineHeight'), fontWeight: g('fontWeight') };
+    } else if (Array.isArray(resolved) || (resolved && typeof resolved === 'object')) {
+      value = resolved; // DTCG 复合值保持结构，供工具消费
+    } else {
+      value = String(resolved);
+    }
+    return { name: cssName(t.path), tier: t.tier, type: t.type, description: t.description, value };
+  }),
   dark: darkList.map((t) => ({ name: cssName(t.path), tier: t.tier, value: showValue(t) })),
 };
 

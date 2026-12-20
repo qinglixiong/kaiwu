@@ -101,9 +101,9 @@
     --font-weight-regular: 400;             /* 字重·常规 */
     --font-weight-medium: 500;              /* 字重·中 */
     --font-weight-semibold: 600;            /* 字重·半粗 */
-    --shadow-1: 0 1px 2px rgba(16,24,40,.06);                        /* 阴影·1 */
-    --shadow-2: 0 4px 12px rgba(16,24,40,.10);                        /* 阴影·2 */
-    --shadow-3: 0 12px 32px rgba(16,24,40,.16);                        /* 阴影·3 */
+    --shadow-1: 0px 1px 2px 0px rgba(16,24,40,.06);                        /* 阴影·1 */
+    --shadow-2: 0px 4px 12px 0px rgba(16,24,40,.10);                        /* 阴影·2 */
+    --shadow-3: 0px 12px 32px 0px rgba(16,24,40,.16);                        /* 阴影·3 */
     --duration-100: 100ms;                    /* 时长·100 */
     --duration-150: 150ms;                    /* 时长·150 */
     --duration-200: 200ms;                    /* 时长·200 */
@@ -235,5 +235,14 @@
     --elevation-raised: var(--shadow-2);
     --elevation-overlay: var(--shadow-3);
     --elevation-modal: var(--shadow-3);
+  }
+}
+
+/* 尊重系统“减少动效”：非必要动效时长归零（WCAG 2.3.3 / prefers-reduced-motion） */
+@media (prefers-reduced-motion: reduce) {
+  :where(:root) {
+    --motion-duration-fast: 0ms;
+    --motion-duration-base: 0ms;
+    --motion-duration-slow: 0ms;
   }
 }

@@ -22,13 +22,24 @@ const primValue = (ref) => {
   for (const p of parts) node = node?.[p];
   return node?.$value || ref;
 };
+const typeByName = new Map((manifest.tokens || []).map((t) => [t.name, t.type]));
+const fmtValue = (name, v) => {
+  const type = typeByName.get(`--${name}`);
+  if (Array.isArray(v)) return `cubic-bezier(${v.join(',')})`;
+  if (v && typeof v === 'object') {
+    if (type === 'duration') return `${v.value}${v.unit}`;
+    if (type === 'shadow') return `${v.offsetX} ${v.offsetY} ${v.blur} ${v.spread} ${v.color}`;
+    return JSON.stringify(v);
+  }
+  return String(v);
+};
 const flat = (obj, prefix = '') => {
   const out = {};
   for (const [k, v] of Object.entries(obj || {})) {
     if (k.startsWith('$')) continue;
     if (v && typeof v === 'object' && '$value' in v) {
       const val = typeof v.$value === 'string' && v.$value.startsWith('{') ? primValue(v.$value) : v.$value;
-      out[prefix + k] = val;
+      out[prefix + k] = fmtValue(prefix + k, val);
     } else if (v && typeof v === 'object') Object.assign(out, flat(v, prefix + k + '-'));
   }
   return out;

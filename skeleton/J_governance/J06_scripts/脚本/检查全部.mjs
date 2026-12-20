@@ -14,6 +14,7 @@ const steps = [
   ['依赖方向与内核纯性', ['J_governance/J03_rules/门禁/检查依赖方向.mjs']],
   ['文档链接与白名单', ['J_governance/J03_rules/门禁/检查文档.mjs']],
   ['设计系统层内结构', ['J_governance/J03_rules/门禁/检查设计系统.mjs', '--strict']],
+  ['令牌 DTCG 合规', ['J_governance/J03_rules/门禁/检查令牌格式.mjs', '--strict']],
   ['交互层内结构', ['J_governance/J03_rules/门禁/检查交互.mjs', '--strict']],
   ['交互契约生成物', ['I_delivery/I01_build/build-interaction.mjs', '--check']],
   ['交互行为测试', ['--test', 'A_client/A02_interaction/tests/behaviors.test.mjs', 'A_client/A02_interaction/tests/coverage.test.mjs', 'A_client/A02_interaction/tests/industry.test.mjs']],

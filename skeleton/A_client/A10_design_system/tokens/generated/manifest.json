@@ -706,70 +706,115 @@
       "tier": "primitive",
       "type": "shadow",
       "description": "阴影·1",
-      "value": "0 1px 2px rgba(16,24,40,.06)"
+      "value": {
+        "color": "rgba(16,24,40,.06)",
+        "offsetX": "0px",
+        "offsetY": "1px",
+        "blur": "2px",
+        "spread": "0px"
+      }
     },
     {
       "name": "--shadow-2",
       "tier": "primitive",
       "type": "shadow",
       "description": "阴影·2",
-      "value": "0 4px 12px rgba(16,24,40,.10)"
+      "value": {
+        "color": "rgba(16,24,40,.10)",
+        "offsetX": "0px",
+        "offsetY": "4px",
+        "blur": "12px",
+        "spread": "0px"
+      }
     },
     {
       "name": "--shadow-3",
       "tier": "primitive",
       "type": "shadow",
       "description": "阴影·3",
-      "value": "0 12px 32px rgba(16,24,40,.16)"
+      "value": {
+        "color": "rgba(16,24,40,.16)",
+        "offsetX": "0px",
+        "offsetY": "12px",
+        "blur": "32px",
+        "spread": "0px"
+      }
     },
     {
       "name": "--duration-100",
       "tier": "primitive",
       "type": "duration",
       "description": "时长·100",
-      "value": "100ms"
+      "value": {
+        "value": 100,
+        "unit": "ms"
+      }
     },
     {
       "name": "--duration-150",
       "tier": "primitive",
       "type": "duration",
       "description": "时长·150",
-      "value": "150ms"
+      "value": {
+        "value": 150,
+        "unit": "ms"
+      }
     },
     {
       "name": "--duration-200",
       "tier": "primitive",
       "type": "duration",
       "description": "时长·200",
-      "value": "200ms"
+      "value": {
+        "value": 200,
+        "unit": "ms"
+      }
     },
     {
       "name": "--duration-300",
       "tier": "primitive",
       "type": "duration",
       "description": "时长·300",
-      "value": "300ms"
+      "value": {
+        "value": 300,
+        "unit": "ms"
+      }
     },
     {
       "name": "--ease-standard",
       "tier": "primitive",
       "type": "cubicBezier",
       "description": "曲线·标准",
-      "value": "0.2,0,0,1"
+      "value": [
+        0.2,
+        0,
+        0,
+        1
+      ]
     },
     {
       "name": "--ease-enter",
       "tier": "primitive",
       "type": "cubicBezier",
       "description": "曲线·进入",
-      "value": "0,0,0,1"
+      "value": [
+        0,
+        0,
+        0,
+        1
+      ]
     },
     {
       "name": "--ease-exit",
       "tier": "primitive",
       "type": "cubicBezier",
       "description": "曲线·退出",
-      "value": "0.4,0,1,1"
+      "value": [
+        0.4,
+        0,
+        1,
+        1
+      ]
     },
     {
       "name": "--z-base",
@@ -1224,105 +1269,177 @@
       "tier": "semantic",
       "type": "typography",
       "description": "排版·正文",
-      "value": "[object Object]"
+      "value": {
+        "fontFamily": "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif",
+        "fontSize": "14px",
+        "lineHeight": "22px",
+        "fontWeight": 400
+      }
     },
     {
       "name": "--text-body-strong",
       "tier": "semantic",
       "type": "typography",
       "description": "排版·正文加粗",
-      "value": "[object Object]"
+      "value": {
+        "fontFamily": "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif",
+        "fontSize": "14px",
+        "lineHeight": "22px",
+        "fontWeight": 600
+      }
     },
     {
       "name": "--text-title",
       "tier": "semantic",
       "type": "typography",
       "description": "排版·标题",
-      "value": "[object Object]"
+      "value": {
+        "fontFamily": "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif",
+        "fontSize": "16px",
+        "lineHeight": "24px",
+        "fontWeight": 600
+      }
     },
     {
       "name": "--text-heading",
       "tier": "semantic",
       "type": "typography",
       "description": "排版·页面标题",
-      "value": "[object Object]"
+      "value": {
+        "fontFamily": "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif",
+        "fontSize": "20px",
+        "lineHeight": "28px",
+        "fontWeight": 600
+      }
     },
     {
       "name": "--text-caption",
       "tier": "semantic",
       "type": "typography",
       "description": "排版·辅助",
-      "value": "[object Object]"
+      "value": {
+        "fontFamily": "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif",
+        "fontSize": "12px",
+        "lineHeight": "16px",
+        "fontWeight": 400
+      }
     },
     {
       "name": "--text-code",
       "tier": "semantic",
       "type": "typography",
       "description": "排版·等宽",
-      "value": "[object Object]"
+      "value": {
+        "fontFamily": "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+        "fontSize": "12px",
+        "lineHeight": "20px",
+        "fontWeight": 400
+      }
     },
     {
       "name": "--elevation-raised",
       "tier": "semantic",
       "type": "shadow",
       "description": "投影·抬起",
-      "value": "0 1px 2px rgba(16,24,40,.06)"
+      "value": {
+        "color": "rgba(16,24,40,.06)",
+        "offsetX": "0px",
+        "offsetY": "1px",
+        "blur": "2px",
+        "spread": "0px"
+      }
     },
     {
       "name": "--elevation-overlay",
       "tier": "semantic",
       "type": "shadow",
       "description": "投影·浮层",
-      "value": "0 4px 12px rgba(16,24,40,.10)"
+      "value": {
+        "color": "rgba(16,24,40,.10)",
+        "offsetX": "0px",
+        "offsetY": "4px",
+        "blur": "12px",
+        "spread": "0px"
+      }
     },
     {
       "name": "--elevation-modal",
       "tier": "semantic",
       "type": "shadow",
       "description": "投影·弹窗",
-      "value": "0 12px 32px rgba(16,24,40,.16)"
+      "value": {
+        "color": "rgba(16,24,40,.16)",
+        "offsetX": "0px",
+        "offsetY": "12px",
+        "blur": "32px",
+        "spread": "0px"
+      }
     },
     {
       "name": "--motion-duration-fast",
       "tier": "semantic",
       "type": "duration",
       "description": "动效·快",
-      "value": "100ms"
+      "value": {
+        "value": 100,
+        "unit": "ms"
+      }
     },
     {
       "name": "--motion-duration-base",
       "tier": "semantic",
       "type": "duration",
       "description": "动效·常规",
-      "value": "150ms"
+      "value": {
+        "value": 150,
+        "unit": "ms"
+      }
     },
     {
       "name": "--motion-duration-slow",
       "tier": "semantic",
       "type": "duration",
       "description": "动效·慢",
-      "value": "300ms"
+      "value": {
+        "value": 300,
+        "unit": "ms"
+      }
     },
     {
       "name": "--motion-ease-standard",
       "tier": "semantic",
       "type": "cubicBezier",
       "description": "动效曲线·标准",
-      "value": "0.2,0,0,1"
+      "value": [
+        0.2,
+        0,
+        0,
+        1
+      ]
     },
     {
       "name": "--motion-ease-enter",
       "tier": "semantic",
       "type": "cubicBezier",
       "description": "动效曲线·进入",
-      "value": "0,0,0,1"
+      "value": [
+        0,
+        0,
+        0,
+        1
+      ]
     },
     {
       "name": "--motion-ease-exit",
       "tier": "semantic",
       "type": "cubicBezier",
       "description": "动效曲线·退出",
-      "value": "0.4,0,1,1"
+      "value": [
+        0.4,
+        0,
+        1,
+        1
+      ]
     },
     {
       "name": "--layout-topbar-height",
@@ -1535,17 +1652,17 @@
     {
       "name": "--elevation-raised",
       "tier": "semantic",
-      "value": "0 4px 12px rgba(16,24,40,.10)"
+      "value": "{\"color\":\"rgba(16,24,40,.10)\",\"offsetX\":\"0px\",\"offsetY\":\"4px\",\"blur\":\"12px\",\"spread\":\"0px\"}"
     },
     {
       "name": "--elevation-overlay",
       "tier": "semantic",
-      "value": "0 12px 32px rgba(16,24,40,.16)"
+      "value": "{\"color\":\"rgba(16,24,40,.16)\",\"offsetX\":\"0px\",\"offsetY\":\"12px\",\"blur\":\"32px\",\"spread\":\"0px\"}"
     },
     {
       "name": "--elevation-modal",
       "tier": "semantic",
-      "value": "0 12px 32px rgba(16,24,40,.16)"
+      "value": "{\"color\":\"rgba(16,24,40,.16)\",\"offsetX\":\"0px\",\"offsetY\":\"12px\",\"blur\":\"32px\",\"spread\":\"0px\"}"
     }
   ]
 }
