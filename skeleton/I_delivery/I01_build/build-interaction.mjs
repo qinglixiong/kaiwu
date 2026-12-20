@@ -15,6 +15,9 @@ const read = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
 const intentsDoc = read(path.join(layer, 'contracts/intents.json'));
 const keysDoc = read(path.join(layer, 'contracts/keys.json'));
 const focusDoc = read(path.join(layer, 'contracts/focus.json'));
+const patternsDoc = fs.existsSync(path.join(layer, 'contracts/patterns.json'))
+  ? read(path.join(layer, 'contracts/patterns.json'))
+  : { patterns: [] };
 
 const raw = ['intents', 'keys', 'focus']
   .map((n) => fs.readFileSync(path.join(layer, `contracts/${n}.json`), 'utf8'))
@@ -89,6 +92,11 @@ md += `| 表面 | 中文 | 顺序 | 初始焦点 | 陷阱 | 归还 | 可见 |\n|
 for (const s of focusDoc.surfaces) {
   md += `| ${s.id} | ${s.zh} | ${s.order} | ${s.initial} | ${s.trap} | ${s.restore} | ${s.visible} |\n`;
 }
+md += `\n## 行业模式对标\n\n`;
+md += `| 组件 | 模式 | 必需键 | 来源 |\n|---|---|---|---|\n`;
+for (const p of patternsDoc.patterns) {
+  md += `| ${p.component} | ${p.pattern} | ${(p.keys || []).join(' / ') || '—'} | ${p.url} |\n`;
+}
 md += `\n## 保留键（不得占用）\n\n`;
 md += keysDoc.reserved.map((r) => `- \`${r.key}\` — ${r.zh}（${r.why}）`).join('\n') + '\n';
 
@@ -124,6 +132,8 @@ const dataJson = JSON.stringify({
   })),
   focus: focusDoc.surfaces,
   reserved: keysDoc.reserved,
+  patterns: patternsDoc.patterns.map((p) => ({ component: p.component, pattern: p.pattern, keys: p.keys || [], url: p.url, note: p.note, focus: p.focus || null })),
+  shortcutPolicy: keysDoc.shortcutPolicy || null,
 }).replace(/</g, '\\u003c');
 
 const html = `<!doctype html>
@@ -193,6 +203,7 @@ const html = `<!doctype html>
     <div class="stat"><b>${keysDoc.scopes.reduce((n, s) => n + s.bindings.length, 0)}</b>键位</div>
     <div class="stat"><b>${keysDoc.scopes.length}</b>作用域</div>
     <div class="stat"><b>${focusDoc.surfaces.length}</b>焦点表面</div>
+    <div class="stat"><b>${patternsDoc.patterns.length}</b>对标模式</div>
     <div class="stat"><b>${intentsDoc.intents.filter((it) => implOf(it.id)).length}/${intentsDoc.intents.length}</b>已实现</div>
     <div class="stat"><b>${intentsDoc.intents.filter((it) => testedOf(it.id)).length}</b>有测试</div>
   </div>
@@ -213,6 +224,13 @@ const html = `<!doctype html>
     <div class="scroll"><table>
       <thead><tr><th>表面</th><th>顺序</th><th>初始焦点</th><th>陷阱</th><th>归还</th><th>可见</th></tr></thead>
       <tbody id="focus"></tbody>
+    </table></div>
+  </section>
+  <section>
+    <h2>行业模式对标 <span class="tag">每个组件声明 APG 模式与必需键，门禁逐项核对</span></h2>
+    <div class="scroll"><table>
+      <thead><tr><th>组件</th><th>模式</th><th>必需键</th><th>说明</th></tr></thead>
+      <tbody id="patterns"></tbody>
     </table></div>
   </section>
   <section>
@@ -262,6 +280,8 @@ $('scopes').innerHTML = DATA.scopes.map(s=>{
 }).join('');
 
 $('focus').innerHTML = DATA.focus.map(f=>'<tr><td><b>'+esc(f.zh)+'</b><br><span class="mono" style="font-size:11px;color:var(--text-3)">'+esc(f.id)+'</span></td><td>'+esc(f.order)+'</td><td>'+esc(f.initial)+'</td><td>'+esc(f.trap)+'</td><td>'+esc(f.restore)+'</td><td>'+esc(f.visible)+'</td></tr>').join('');
+
+$('patterns').innerHTML = DATA.patterns.map(p=>'<tr><td><b>'+esc(p.component)+'</b></td><td class="mono">'+esc(p.pattern)+'</td><td>'+(p.keys.length?p.keys.map(k=>'<span class="chip key">'+esc(k)+'</span>').join(' '):'—')+'</td><td>'+esc(p.note||'')+'</td></tr>').join('');
 
 $('reserved').innerHTML = DATA.reserved.map(r=>'<span class="chip key">'+esc(r.key)+'</span><span class="chip">'+esc(r.zh)+'</span>').join('');
 

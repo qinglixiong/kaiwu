@@ -57,7 +57,8 @@
     "popupOpen": "下拉面板已展开",
     "rowFocused": "表格行处于焦点",
     "tagFocused": "标签处于焦点",
-    "focusInForm": "焦点在表单内"
+    "focusInForm": "焦点在表单内",
+    "shortcutsEnabled": "快捷键总开关（用户关闭单字符快捷键后为 false）"
   },
   "coverage": {
     "button": [

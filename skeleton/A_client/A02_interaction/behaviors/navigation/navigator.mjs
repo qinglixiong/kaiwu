@@ -5,7 +5,7 @@ export function createNavigator({ dispatcher, isDirty = () => false }) {
   const state = { pending: null };
 
   function request(to, { replace = false, reason = 'link' } = {}) {
-    if (reason === 'link' && isDirty()) {
+    if (reason !== 'program' && isDirty()) {
       state.pending = { to, replace, reason };
       return { blocked: true, pending: { ...state.pending } };
     }
@@ -16,9 +16,9 @@ export function createNavigator({ dispatcher, isDirty = () => false }) {
   // 用户确认离开后放行
   function proceed() {
     if (!state.pending) return null;
-    const { to, replace } = state.pending;
+    const { to, replace, reason } = state.pending;
     state.pending = null;
-    return dispatcher.dispatch('navigation.request', { to, replace, reason: 'link' });
+    return dispatcher.dispatch('navigation.request', { to, replace, reason });
   }
 
   function discard() {

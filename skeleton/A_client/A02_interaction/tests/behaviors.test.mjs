@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 import {
-  createDispatcher, createKeyboardRouter, createFocusPolicy, createActivation,
-  createInputBehavior, sanitizePaste, createSelect, createTable, createDialog,
+  createDispatcher, createKeyboardRouter, createFocusPolicy, createButton,
+  createInput, sanitizePaste, createSelect, createTable, createDialog,
   createTagList, createNavigator,
 } from '../behaviors/index.mjs';
 
@@ -83,7 +83,7 @@ test('焦点：roving 环绕与边界停住', () => {
 
 test('按钮：禁用不触发，等待中不重复，空格阻止滚动', () => {
   const { dispatcher, log } = setup();
-  const button = createActivation({ id: 'save', dispatcher });
+  const button = createButton({ id: 'save', dispatcher });
   button.activate({ source: 'pointer' });
   assert.equal(log.length, 1);
 
@@ -97,7 +97,7 @@ test('按钮：禁用不触发，等待中不重复，空格阻止滚动', () =>
 
 test('输入：组合输入中不提交，粘贴清洗并截断', () => {
   const { dispatcher, log } = setup();
-  const input = createInputBehavior({ field: 'phone', dispatcher, maxLength: 5 });
+  const input = createInput({ field: 'phone', dispatcher, maxLength: 5 });
   input.beginComposition();
   input.change('138', { composing: true });
   assert.equal(log[0].payload.composing, true);

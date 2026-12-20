@@ -33,15 +33,23 @@ export function validatePayload(def, payload = {}) {
   return errors;
 }
 
-export function createDispatcher(contracts, sink) {
+export function createDispatcher(contracts, sink, { onError = null } = {}) {
   const index = new Map(contracts.intents.map((it) => [it.id, it]));
   const log = [];
 
+  function fail(message) {
+    if (onError) {
+      onError(message);
+      return null;
+    }
+    throw new Error(message);
+  }
+
   function dispatch(id, payload = {}) {
     const def = index.get(id);
-    if (!def) throw new Error(`未登记意图：${id}`);
+    if (!def) return fail(`未登记意图：${id}`);
     const errors = validatePayload(def, payload);
-    if (errors.length) throw new Error(`意图 ${id} 载荷不合法：${errors.join('；')}`);
+    if (errors.length) return fail(`意图 ${id} 载荷不合法：${errors.join('；')}`);
     const record = { id, payload: { ...payload }, feedback: def.feedback, owner: def.owner };
     log.push(record);
     if (sink) sink(record);

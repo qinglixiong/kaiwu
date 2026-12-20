@@ -66,7 +66,8 @@
           ],
           "stage": "P3",
           "preventDefault": false,
-          "zh": "问号打开快捷键面板"
+          "zh": "问号打开快捷键面板",
+          "singleChar": true
         },
         {
           "key": "escape",
@@ -361,5 +362,12 @@
         }
       ]
     }
-  ]
+  ],
+  "shortcutPolicy": {
+    "standard": "WCAG 2.2 SC 2.1.4（Level A）",
+    "disableable": true,
+    "remappable": true,
+    "runtimeCondition": "shortcutsEnabled",
+    "zh": "单字符快捷键必须能关闭或改键；运行时用 shortcutsEnabled 条件统一开关，默认开启"
+  }
 }

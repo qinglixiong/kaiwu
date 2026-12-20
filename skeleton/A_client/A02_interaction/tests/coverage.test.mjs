@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
-  createDispatcher, createFocusPolicy, createActivation, createInputBehavior,
+  createDispatcher, createFocusPolicy, createButton, createInput,
   createSelect, createTable, createDialog, createTagList, createForm, createNavigator,
 } from '../behaviors/index.mjs';
 
@@ -18,7 +18,7 @@ function setup() {
 
 test('输入：清空与粘贴发出契约意图', () => {
   const { dispatcher, ids } = setup();
-  const input = createInputBehavior({ field: 'name', dispatcher });
+  const input = createInput({ field: 'name', dispatcher });
   input.change('abc');
   input.clear();
   input.paste('  x  ');
@@ -82,7 +82,7 @@ test('焦点：页面提供跳过链接，标签组可环绕', () => {
 
 test('按钮：辅助技术触发来源为 assistive', () => {
   const { dispatcher, log } = setup();
-  const button = createActivation({ id: 'save', dispatcher });
+  const button = createButton({ id: 'save', dispatcher });
   button.activate({ source: 'assistive' });
   assert.equal(log[0].payload.source, 'assistive');
   assert.equal(button.keyDown('enter').preventDefault, false);

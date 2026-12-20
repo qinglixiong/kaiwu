@@ -1,7 +1,7 @@
 // 触发语义：按钮、链接、单元格的“按下”都走这里。
 // 规则：禁用不触发；等待中默认不重复触发；空格键必须阻止页面滚动。
 
-export function createActivation({ id, dispatcher, disabled = false, loading = false, lockWhilePending = true }) {
+export function createButton({ id, dispatcher, disabled = false, loading = false, lockWhilePending = true }) {
   const state = { disabled, loading };
 
   function canActivate() {

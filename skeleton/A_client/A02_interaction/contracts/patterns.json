@@ -1,0 +1,75 @@
+{
+  "version": "1.0.0",
+  "layer": "A02",
+  "zh": "行业模式对照表",
+  "note": "每个组件声明对标的 ARIA 设计模式、必需键位、焦点要求与非目标。门禁据此检查键位覆盖，避免“自己觉得够用”。",
+  "sources": [
+    { "name": "WAI-ARIA Authoring Practices Guide", "url": "https://www.w3.org/WAI/ARIA/apg/patterns/" },
+    { "name": "MDN ARIA roles", "url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles" }
+  ],
+  "patterns": [
+    {
+      "component": "button",
+      "pattern": "button",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/button/",
+      "keys": [],
+      "behaviors": ["enter", "space"],
+      "focus": null,
+      "note": "Enter/Space 触发由行为层处理，不占用全局路由；空格需阻止滚动"
+    },
+    {
+      "component": "dialog",
+      "pattern": "dialog-modal",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/",
+      "keys": ["escape"],
+      "behaviors": [],
+      "focus": { "surface": "dialog", "trap": "cycle", "restore": "trigger", "inertBackground": true },
+      "note": "Tab 循环由焦点陷阱负责，不作为键位绑定；Esc 必须只在最上层生效"
+    },
+    {
+      "component": "select",
+      "pattern": "combobox-listbox",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/",
+      "keys": ["arrowdown", "arrowup", "home", "end", "enter", "escape", "tab"],
+      "behaviors": [],
+      "focus": { "surface": "select.popup", "trap": "soft", "restore": "trigger", "inertBackground": false },
+      "note": "首字母跳转（type-ahead）列为 P2 非目标"
+    },
+    {
+      "component": "table",
+      "pattern": "table-row-navigation",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/grid/",
+      "keys": ["arrowdown", "arrowup", "home", "end", "enter", "space"],
+      "behaviors": [],
+      "focus": { "surface": "table", "trap": "none", "restore": "last-focused-row", "inertBackground": false },
+      "note": "只做行级导航，不做单元格编辑；grid 的左右键与 PageUp/PageDown 列为 P2 非目标"
+    },
+    {
+      "component": "tag",
+      "pattern": "tag-list",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/listbox/",
+      "keys": ["delete", "backspace"],
+      "behaviors": [],
+      "focus": { "surface": "tag.list", "trap": "none", "restore": "neighbor", "inertBackground": false },
+      "note": "标签组用 roving tabindex；删除后焦点交给邻居"
+    },
+    {
+      "component": "input",
+      "pattern": "textbox",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/textbox/",
+      "keys": ["enter", "escape"],
+      "behaviors": [],
+      "focus": null,
+      "note": "Enter 提交、Esc 清空；输入法组合中一律不触发"
+    },
+    {
+      "component": "form",
+      "pattern": "form",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/",
+      "keys": ["enter"],
+      "behaviors": [],
+      "focus": null,
+      "note": "表单内回车提交，提交中禁止重复"
+    }
+  ]
+}

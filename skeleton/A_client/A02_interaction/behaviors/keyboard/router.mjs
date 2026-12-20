@@ -24,7 +24,13 @@ export function normalizeEvent(event) {
   return parts.join('+');
 }
 
-export function createKeyboardRouter({ keys, conditions = {}, scopes = keys.scopes }) {
+// 输入法判定：Safari 在 compositionend 后才派发 keydown，isComposing 已为 false，
+// 但 keyCode 仍是 229；两个条件都要看（MDN keydown 文档）。
+export function isImeKey(event) {
+  return event?.isComposing === true || event?.keyCode === 229;
+}
+
+export function createKeyboardRouter({ keys, conditions = {}, scopes = keys.scopes, stack = null }) {
   const active = [...scopes].sort((a, b) => b.priority - a.priority);
 
   function conditionsMet(list = []) {
@@ -35,20 +41,35 @@ export function createKeyboardRouter({ keys, conditions = {}, scopes = keys.scop
   }
 
   function handle(event) {
+    if (isImeKey(event)) return null;
+    // 有覆盖层打开时，只有最上层作用域能接键（模态语义）
+    const topScope = stack ? stack.topScope() : null;
+    if (topScope) {
+      const scope = active.find((s) => s.id === topScope);
+      if (!scope) return null;
+      const hit = matchScope(scope, event);
+      return hit;
+    }
     const combo = normalizeEvent(event);
     for (const scope of active) {
-      for (const binding of scope.bindings) {
-        if (binding.key !== combo) continue;
-        if (!conditionsMet(binding.when)) continue;
-        return {
-          scope: scope.id,
-          priority: scope.priority,
-          key: combo,
-          intent: binding.intent,
-          payload: { ...(binding.payload || {}) },
-          preventDefault: binding.preventDefault === true,
-        };
-      }
+      const hit = matchScope(scope, event, combo);
+      if (hit) return hit;
+    }
+    return null;
+  }
+
+  function matchScope(scope, event, combo = normalizeEvent(event)) {
+    for (const binding of scope.bindings) {
+      if (binding.key !== combo) continue;
+      if (!conditionsMet(binding.when)) continue;
+      return {
+        scope: scope.id,
+        priority: scope.priority,
+        key: combo,
+        intent: binding.intent,
+        payload: { ...(binding.payload || {}) },
+        preventDefault: binding.preventDefault === true,
+      };
     }
     return null;
   }

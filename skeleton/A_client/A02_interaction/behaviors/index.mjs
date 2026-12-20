@@ -2,10 +2,11 @@
 // 上层（A01 组件、A08 绑定）通过这里把用户动作翻译成意图；本层不持有界面、不持有状态容器。
 
 export { createDispatcher, validatePayload } from './core/dispatcher.mjs';
-export { createKeyboardRouter, createConditionSet, normalizeEvent } from './keyboard/router.mjs';
+export { createLayerStack } from './core/layers.mjs';
+export { createKeyboardRouter, createConditionSet, normalizeEvent, isImeKey } from './keyboard/router.mjs';
 export { createFocusPolicy } from './focus/policy.mjs';
-export { createActivation } from './activation/button.mjs';
-export { createInputBehavior, sanitizePaste } from './input/field.mjs';
+export { createButton } from './activation/button.mjs';
+export { createInput, sanitizePaste } from './input/field.mjs';
 export { createSelect } from './select/listbox.mjs';
 export { createTable } from './table/grid.mjs';
 export { createDialog } from './dialog/modal.mjs';

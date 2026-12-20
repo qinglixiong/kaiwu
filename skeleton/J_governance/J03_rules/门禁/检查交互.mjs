@@ -251,6 +251,59 @@ if (behaviorFiles.length) {
   warnings.push('行为层尚未落地（P1 未开始），仅契约通过检查');
 }
 
+// R-IX-10 行业模式对标：patterns.json 必须存在，必需键位/焦点/行为齐备；单字符快捷键须可关闭可改键
+const patternsFile = path.join(target, 'contracts/patterns.json');
+if (!fs.existsSync(patternsFile)) {
+  errors.push('缺少 contracts/patterns.json（每个组件必须声明对标模式与必需键位）');
+} else {
+  const patternsDoc = readJson(patternsFile);
+  const focusById = new Map((focusDoc.surfaces || []).map((s) => [s.id, s]));
+  const allBindings = (keysDoc.scopes || []).flatMap((s) => s.bindings.map((b) => ({ ...b, scope: s.id })));
+  const behaviorText = behaviorFiles.map((f) => fs.readFileSync(f, 'utf8')).join('\n');
+  for (const p of patternsDoc.patterns || []) {
+    const owned = new Set(intents.filter((i) => i.owner === p.component).map((i) => i.id));
+    if (owned.size === 0) errors.push(`对标模式指向无意图的组件：${p.component}`);
+    for (const key of p.keys || []) {
+      const hit = allBindings.find((b) => b.key === key && owned.has(b.intent));
+      if (!hit) errors.push(`组件 ${p.component} 缺少对标必需键：${key}`);
+    }
+    for (const token of p.behaviors || []) {
+      if (!behaviorText.toLowerCase().includes(token)) {
+        errors.push(`组件 ${p.component} 声明了行为 ${token}，但行为层找不到`);
+      }
+    }
+    if (p.focus) {
+      const surface = focusById.get(p.focus.surface);
+      if (!surface) errors.push(`组件 ${p.component} 指向不存在的焦点表面：${p.focus.surface}`);
+      else {
+        for (const field of ['trap', 'restore', 'inertBackground']) {
+          const actual = field === 'inertBackground' ? surface[field] === true : surface[field];
+          if (p.focus[field] !== undefined && actual !== p.focus[field]) {
+            errors.push(`组件 ${p.component} 的焦点要求与 focus.json 不一致：${field}`);
+          }
+        }
+      }
+    }
+    if (!/^https:\/\/(www\.w3\.org|developer\.mozilla\.org)\//.test(p.url || '')) {
+      errors.push(`组件 ${p.component} 的对标来源须为 W3C/MDN：${p.url || '(空)'}`);
+    }
+  }
+}
+
+// R-IX-11 单字符快捷键合规（WCAG 2.2 SC 2.1.4）
+const policy = keysDoc.shortcutPolicy;
+if (!policy || policy.disableable !== true || policy.remappable !== true) {
+  errors.push('keys.json 缺 shortcutPolicy：单字符快捷键必须声明可关闭且可改键（WCAG 2.1.4）');
+}
+for (const scope of keysDoc.scopes || []) {
+  for (const b of scope.bindings || []) {
+    const single = b.key.length === 1 && !b.key.startsWith('mod+');
+    if (single && b.singleChar !== true) {
+      errors.push(`单字符键位未声明 singleChar：${scope.id} / ${b.key}`);
+    }
+  }
+}
+
 const stats = `意图 ${intents.length} 个 / 键位作用域 ${(keysDoc.scopes || []).length} 个 / 键位 ${[...keySeen.values()].flat().length} 条 / 焦点表面 ${(focusDoc.surfaces || []).length} 个`;
 if (warnings.length) console.warn(warnings.map((w) => `⚠ ${w}`).join('\n'));
 if (errors.length) {
