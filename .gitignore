@@ -3,6 +3,9 @@
 Thumbs.db
 *.log
 
+# 本地密钥与凭据：只在本机，不入 Git、不写文档
+.local/
+
 # 依赖与构建产物（各层允许带自己的构建配置，产物一律不入库）
 node_modules/
 dist/
