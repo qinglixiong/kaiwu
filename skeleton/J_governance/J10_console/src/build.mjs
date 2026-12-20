@@ -108,7 +108,8 @@ const viewCss = read(path.join(here, 'shell/view.css'));
 
 /* 构建指纹：对源数据取哈希，而非时间或提交号——同源重复构建必须逐字节一致 */
 const data = {
-  root: path.basename(repoRoot),
+  /* 固定项目名，不取本地目录名：否则换机器或进 CI（目录叫 kaiwu）产物就不可复现（R-CN-02） */
+  root: 'kaiwu',
   stamp: 'pending',
   entry: 'skeleton/J_governance/J02_docs/~中文架构地图',
   nodes,
