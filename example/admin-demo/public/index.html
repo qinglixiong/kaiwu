@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>开物 · 管理后台演示</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <!-- 登录视图 -->
+  <section id="login-view" class="login-view">
+    <form id="login-form" class="login-card">
+      <h1>管理后台</h1>
+      <p class="login-hint">开物脚手架 · 权限内核演示</p>
+      <label>用户名 <input id="login-user" name="username" autocomplete="username" value="admin"></label>
+      <label>口令 <input id="login-pass" name="password" type="password" autocomplete="current-password" value="admin123"></label>
+      <button type="submit" class="btn btn-primary">登录</button>
+      <p id="login-error" class="error" role="alert"></p>
+      <p class="demo-accounts">演示账号：admin/admin123 · manager/manager123 · viewer/viewer123</p>
+    </form>
+  </section>
+
+  <!-- 主框架（复用 A01 page.console 的 slot 结构语义） -->
+  <section id="app-view" class="app-view" hidden>
+    <header class="page__header" role="banner">
+      <span class="brand">开物 Kaiwu</span>
+      <span id="who" class="who"></span>
+      <button id="logout" class="btn">退出</button>
+    </header>
+    <div class="app-body">
+      <nav class="page__nav" role="navigation" aria-label="主导航">
+        <div id="nav" class="nav"></div>
+      </nav>
+      <main class="page__main" id="main" role="main">
+        <h1 id="page-title">工作台</h1>
+        <div id="page-content"></div>
+      </main>
+    </div>
+  </section>
+
+  <script src="/app.js"></script>
+</body>
+</html>

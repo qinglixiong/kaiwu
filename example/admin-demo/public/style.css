@@ -1,0 +1,39 @@
+/* 管理后台演示样式：紧凑、中文标签、令牌化配色（对齐 A10 设计系统口径） */
+:root {
+  --bg: #f7f7f5; --surface: #fff; --text: #1a1a1a; --muted: #6b6b68;
+  --border: #e6e6e2; --brand: #2f6f4f; --brand-weak: #eaf3ee;
+  --danger: #b93a2f; --radius: 8px; --space: 12px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, "PingFang SC", sans-serif; color: var(--text); background: var(--bg); font-size: 14px; line-height: 1.6; }
+h1 { font-size: 18px; font-weight: 500; margin: 0 0 16px; }
+.btn { border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: var(--radius); padding: 6px 14px; cursor: pointer; font-size: 13px; }
+.btn:hover { border-color: var(--brand); }
+.btn-primary { background: var(--brand); color: #fff; border-color: var(--brand); }
+.error { color: var(--danger); font-size: 13px; min-height: 1.2em; }
+
+.login-view { display: grid; place-items: center; min-height: 100vh; }
+.login-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 32px; width: 340px; display: grid; gap: 12px; }
+.login-card h1 { margin: 0; }
+.login-hint { margin: 0 0 8px; color: var(--muted); }
+.login-card label { display: grid; gap: 4px; color: var(--muted); }
+.login-card input { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px; font-size: 14px; }
+.demo-accounts { color: var(--muted); font-size: 12px; margin: 8px 0 0; }
+
+.app-view { min-height: 100vh; }
+.page__header { display: flex; align-items: center; gap: 16px; background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 20px; }
+.brand { font-weight: 500; color: var(--brand); }
+.who { margin-left: auto; color: var(--muted); }
+.app-body { display: grid; grid-template-columns: 200px 1fr; min-height: calc(100vh - 57px); }
+.page__nav { background: var(--surface); border-right: 1px solid var(--border); padding: 12px; }
+.nav { display: grid; gap: 4px; }
+.nav-item { text-align: left; border: 0; background: transparent; padding: 8px 12px; border-radius: var(--radius); cursor: pointer; color: var(--text); font-size: 14px; }
+.nav-item:hover { background: var(--brand-weak); }
+.nav-item.active { background: var(--brand-weak); color: var(--brand); font-weight: 500; }
+.page__main { padding: 24px; }
+.placeholder { color: var(--muted); background: var(--surface); border: 1px dashed var(--border); border-radius: var(--radius); padding: 24px; }
+.toolbar { display: flex; gap: 8px; margin-bottom: 16px; }
+table { border-collapse: collapse; width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+th { color: var(--muted); font-weight: 500; background: var(--bg); }
+ul { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 16px 16px 32px; }
