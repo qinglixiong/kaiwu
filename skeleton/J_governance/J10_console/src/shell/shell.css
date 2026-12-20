@@ -97,28 +97,35 @@ details[open]>summary::before{transform:rotate(90deg)}
   background:var(--color-badge-state-none-bg,#f2f2f2);border-color:var(--color-badge-state-none-border,#d0d0d0);
   color:var(--color-badge-state-none-fg,#636261);
 }
-/* 图例收进弹层：树顶部不占位，条目再多也不挤坏布局 */
-.legend{position:relative;font-size:10px;color:var(--color-text-tertiary,#706f6a)}
-.legend>summary{
-  list-style:none;cursor:pointer;display:flex;align-items:center;gap:4px;
-  padding:4px 2px;color:var(--color-text-tertiary,#706f6a);user-select:none;
+/* 底栏一个范式：默认一行摘要，细节全在弹层里（不再堆多行小字） */
+.foot{position:relative}
+.foot>summary{
+  list-style:none;display:flex;align-items:center;gap:5px;cursor:pointer;
+  padding:5px 2px;font-size:10px;color:var(--color-text-tertiary,#706f6a);user-select:none;min-inline-size:0;
 }
-.legend>summary::-webkit-details-marker{display:none}
-.legend>summary:hover{color:var(--color-text-primary,#141414)}
+.foot>summary::-webkit-details-marker{display:none}
+.foot>summary:hover{color:var(--color-text-primary,#141414)}
+.foot__line{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 auto;min-inline-size:0}
+.foot__dot{inline-size:6px;block-size:6px;border-radius:50%;flex:none;background:var(--color-text-disabled,#c9c9c9)}
+.foot__dot[data-s="ok"]{background:var(--color-badge-state-ok-bg,#175fd3)}
+.foot__dot[data-s="fail"]{background:var(--color-badge-state-fail-bg,#d31717)}
 .legend__q{
   display:inline-grid;place-items:center;inline-size:13px;block-size:13px;border-radius:50%;
-  border:1px solid currentColor;font-size:9px;line-height:1;
+  border:1px solid currentColor;font-size:9px;line-height:1;flex:none;
 }
-.legend__pop{
-  position:absolute;inset-inline-start:0;inset-block-end:calc(100% + 6px);inline-size:236px;z-index:20;
-  padding:8px 10px;border-radius:8px;border:1px solid var(--color-border-hairline,#e6e6e6);
+.foot__pop{
+  position:absolute;inset-inline-start:0;inset-block-end:calc(100% + 6px);inline-size:250px;z-index:20;
+  padding:9px 11px;border-radius:8px;border:1px solid var(--color-border-hairline,#e6e6e6);
   background:var(--color-bg-raised,#fff);box-shadow:var(--elevation-raised,0 2px 8px rgba(0,0,0,.12));
-  display:grid;gap:6px;font-size:10px;line-height:1.5;color:var(--color-text-secondary,#636261);
+  display:grid;gap:7px;font-size:10px;line-height:1.55;color:var(--color-text-secondary,#636261);
 }
-.legend__pop div{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
-.legend__pop b{color:var(--color-text-primary,#141414);font-weight:600}
-.legend__pop .tw__badge{min-inline-size:24px}
-.legend__note{margin:2px 0 0;color:var(--color-text-tertiary,#706f6a)}
+.foot__block{display:grid;gap:2px;color:var(--color-text-tertiary,#706f6a)}
+.foot__block b{color:var(--color-text-primary,#141414);font-weight:600}
+.foot__rows{display:grid;gap:5px;padding-block-start:7px;border-block-start:1px solid var(--color-border-hairline,#e6e6e6)}
+.foot__rows div{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+.foot__rows b{color:var(--color-text-primary,#141414);font-weight:600}
+.foot__rows .tw__badge{min-inline-size:24px}
+.foot__note{margin:0;color:var(--color-text-tertiary,#706f6a)}
 .node{
   display:flex;align-items:center;gap:6px;inline-size:100%;text-align:start;padding:3px 6px;
   border:0;border-radius:5px;background:transparent;color:var(--color-text-secondary,#636261);
@@ -168,8 +175,8 @@ iframe{flex:1;inline-size:100%;border:0;background:var(--color-bg-surface,#fff)}
 
 /* ---------- 层状态点与页脚检查摘要 ---------- */
 /* 绿=层内门禁全过 · 红=有失败 · 空心灰=本层尚无门禁 */
-.stat__chip{display:inline-block;margin-block-start:4px;padding:0 6px;border-radius:6px;font:11px/16px var(--text-caption,12px sans-serif)}
-.stat__chip[data-s="ok"]{background:var(--color-brand-bg-soft,#f2f4f2);color:var(--color-brand-text,#4b6f5a)}
-.stat__chip[data-s="fail"]{background:var(--color-bg-sunken,#f6f6f6);color:var(--color-border-danger,#c0392b)}
-.stat__time{color:var(--color-text-tertiary,#706f6a);font:11px/16px var(--text-caption,12px sans-serif)}
-.stat__off{color:var(--color-text-tertiary,#706f6a)}
+
+
+
+
+

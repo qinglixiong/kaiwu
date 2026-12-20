@@ -20,17 +20,23 @@
     <aside class="rail" id="rail">
       <div class="rail__scroll" id="tree" role="tree"></div>
       <div class="rail__foot">
-        <details class="legend">
-          <summary>层状态怎么看 <span class="legend__q" aria-hidden="true">?</span></summary>
-          <div class="legend__pop" role="note" aria-label="层状态说明">
-            <div><span class="tw__badge" data-s="ok" aria-hidden="true">A01</span><b>已实现 · 全绿</b>层内门禁与全局门禁都过，可以信这层</div>
-            <div><span class="tw__badge" data-s="fail" aria-hidden="true">A01</span><b>有门禁红</b>至少一项没过，鼠标悬停看具体项</div>
-            <div><span class="tw__badge" data-s="todo" aria-hidden="true">A01</span><b>仅层卡</b>还没实现，不算债</div>
-            <div><span class="tw__badge" data-s="none" aria-hidden="true">A01</span><b>无层内门禁</b>已实现但没纳管，属治理债</div>
-            <p class="legend__note">徽标无底色 = 状态没取到（未登录/离线），不做猜测。</p>
+        <details class="foot">
+          <summary>
+            <span class="foot__dot" id="foot-dot" data-s="unknown" aria-hidden="true"></span>
+            <span class="foot__line" id="foot-line">检查状态加载中</span>
+            <span class="legend__q" aria-hidden="true">?</span>
+          </summary>
+          <div class="foot__pop" role="note" aria-label="状态与构建说明">
+            <div class="foot__block" id="foot-detail"></div>
+            <div class="foot__rows">
+              <div><span class="tw__badge" data-s="ok" aria-hidden="true">A01</span><b>已实现 · 全绿</b>层内与全局门禁都过</div>
+              <div><span class="tw__badge" data-s="fail" aria-hidden="true">A01</span><b>有门禁红</b>悬停看具体项</div>
+              <div><span class="tw__badge" data-s="todo" aria-hidden="true">A01</span><b>仅层卡</b>还没实现，不算债</div>
+              <div><span class="tw__badge" data-s="none" aria-hidden="true">A01</span><b>无层内门禁</b>已实现未纳管，属治理债</div>
+            </div>
+            <p class="foot__note">徽标无底色 = 状态没取到或与产物不一致，不做猜测。</p>
           </div>
         </details>
-        <div id="stat"></div>
       </div>
     </aside>
     <main class="main">

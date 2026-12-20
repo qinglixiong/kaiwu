@@ -222,8 +222,9 @@ function checkBadgeState(html) {
   const css = fs.readFileSync(path.join(src, 'shell.css'), 'utf8');
   const js = fs.readFileSync(path.join(src, 'shell.js'), 'utf8');
 
-  if (!/<details class="legend">/.test(tpl)) errs.push('模板缺"层状态怎么看"说明（details.legend）：说明必须可点开，不能常驻占位');
-  else for (const st of allowed) if (!new RegExp(`data-s="${st}"`).test(tpl)) errs.push(`说明弹层缺状态样本「${st}」`);
+  if (!/<details class="foot">/.test(tpl)) errs.push('底栏必须收敛成一个折起入口（details.foot）：默认一行摘要，细节点开看');
+  else for (const st of allowed) if (!new RegExp(`data-s="${st}"`).test(tpl)) errs.push(`底栏弹层缺状态样本「${st}」`);
+  if (!/id="foot-line"/.test(tpl) || !/id="foot-detail"/.test(tpl)) errs.push('底栏摘要缺锚点（foot-line / foot-detail）：一行摘要与明细必须分离');
 
   for (const st of allowed) if (!new RegExp(`\[data-s="${st}"\]`).test(css)) errs.push(`样式缺状态「${st}」：徽标着色不完整`);
   if (/tw__state/.test(css) || /tw__state/.test(js)) errs.push('仍有独立状态点 .tw__state：状态必须由徽标承载，不能两份信息');
@@ -232,7 +233,7 @@ function checkBadgeState(html) {
   if (!/class="tw__badge"[\s\S]{0,80}?data-s=/.test(js)) errs.push('脚本未给徽标挂 data-s：层目录看不出状态');
   if (!/aria-label="\$\{escAttr\(st\.t\)\}"/.test(js)) errs.push('徽标缺 aria-label 状态文本：颜色不能是唯一载体');
 
-  if (!/<details class="legend">/.test(html)) errs.push('产物里没有状态说明：构建未注入');
+  if (!/<details class="foot">/.test(html)) errs.push('产物里没有底栏入口：构建未注入');
   return errs;
 }
 

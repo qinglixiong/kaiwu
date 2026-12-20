@@ -221,26 +221,38 @@
     document.body.dataset.rail = document.body.dataset.rail === 'open' ? '' : 'open';
   });
 
-  const statEl = document.getElementById('stat');
-  const baseStat = `<b>${D.nodes.filter((n) => !n.d).length}</b> 个文件 · <b>${D.nodes.filter((n) => n.k === 'view').length}</b> 个生成视图<br>构建于 ${D.stamp}`;
+  /* 底栏只出一行摘要；明细与图例都在同一个弹层里（默认零噪声） */
+  const footLine = document.getElementById('foot-line');
+  const footDetail = document.getElementById('foot-detail');
+  const footDot = document.getElementById('foot-dot');
+  const files = D.nodes.filter((n) => !n.d).length;
+  const views = D.nodes.filter((n) => n.k === 'view').length;
+
   function paintStat() {
+    const base = `<b>${files}</b> 个文件 · <b>${views}</b> 个生成视图<br>构建指纹 ${D.stamp}`;
     if (STATUS && !statusFresh()) {
-      statEl.innerHTML = baseStat + '<br><span class="stat__off">检查状态与当前产物不一致：重新生成后再看</span>';
+      footDot.dataset.s = 'unknown';
+      footLine.textContent = '检查状态与产物不一致';
+      footDetail.innerHTML = base + '<br>状态已过期：重新跑 检查全部 --status 再看，不拿旧结论冒充。';
       return;
     }
     if (!STATUS) {
-      statEl.innerHTML = baseStat + '<br><span class="stat__off">未取到检查状态（站点会读 ./status.json）</span>';
+      footDot.dataset.s = 'unknown';
+      footLine.textContent = `${files} 文件 · ${views} 视图 · 状态未取到`;
+      footDetail.innerHTML = base + '<br>站点会读 ./status.json；离线单文件打开则没有状态，不做猜测。';
       return;
     }
     const { total, passed, failed } = STATUS.summary;
     const ok = failed === 0;
     const st = STATUS.structure;
-    const mix = st ? `已建 ${st.built} · 未建 ${st.todo}` : '';
-    statEl.innerHTML = baseStat +
-      `<br><span class="stat__chip" data-s="${ok ? 'ok' : 'fail'}">检查 ${passed}/${total} ${ok ? '通过' : '有失败'}</span>` +
-      ` <span class="stat__time">${STATUS.generatedAt}</span>` +
-      (mix ? `<br><span class="stat__time">${mix}${st.warnings ? ` · 待补门禁 ${st.warnings}` : ''}</span>` : '');
+    footDot.dataset.s = ok ? 'ok' : 'fail';
+    footLine.textContent = `${passed}/${total} 项通过 · ${files} 文件 · ${views} 视图`;
+    footDetail.innerHTML =
+      base +
+      `<br>检查于 ${STATUS.generatedAt}` +
+      (st ? `<br>已建 ${st.built} · 未建 ${st.todo}${st.warnings ? ` · 待补门禁 ${st.warnings}` : ''}` : '');
   }
+
   /* 状态后到时重刷一遍层状态点与底栏 */
   function refreshStatusMarks() {
     for (const badge of treeEl.querySelectorAll('.tw__badge')) {
