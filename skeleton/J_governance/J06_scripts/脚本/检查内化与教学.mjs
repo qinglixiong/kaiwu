@@ -98,5 +98,64 @@ for (const f of readdirSync(join(ROOT, cardDir)).filter((n) => /^S.*\.md$/.test(
   }
 }
 
+/* R-CN-23 决策与债务留痕：ADR 必填字段与状态机；技术债台账六字段与到期复审 */
+const ADR_DIR = 'J_governance/J02_docs/adr';
+const ADR_STATES = new Set(['proposed', 'accepted', 'deprecated', 'superseded']);
+const ADR_FIELDS = ['状态', '日期', 'deciders', 'next_review_due', '背景', '决策', '考虑过的选项', '后果'];
+let adrCount = 0;
+if (existsSync(join(ROOT, ADR_DIR))) {
+  const adrFiles = readdirSync(join(ROOT, ADR_DIR)).filter((n) => /^ADR-.*\.md$/.test(n));
+  const seenIds = new Set();
+  for (const f of adrFiles) {
+    adrCount++;
+    const p = `${ADR_DIR}/${f}`;
+    const txt = read(p);
+    const m = f.match(/^ADR-(\d+)/);
+    if (!m) errs.push(`${p}: 文件名须以 ADR-<编号> 开头（R-CN-23）`);
+    else if (seenIds.has(m[1])) errs.push(`${p}: ADR 编号 ${m[1]} 重复（R-CN-23）`);
+    else seenIds.add(m[1]);
+    for (const field of ADR_FIELDS) {
+      if (!txt.includes(field)) errs.push(`${p}: 缺 ADR 必填字段「${field}」（R-CN-23）`);
+    }
+    const stateMatch = txt.match(/状态[：:]\s*(\w+)/);
+    if (stateMatch && !ADR_STATES.has(stateMatch[1])) {
+      errs.push(`${p}: ADR 状态非法「${stateMatch[1]}」，须 proposed/accepted/deprecated/superseded（R-CN-23）`);
+    }
+    const dueMatch = txt.match(/next_review_due[：:]\s*([0-9]{4}-[0-9]{2}-[0-9]{2})/);
+    if (dueMatch && dueMatch[1] < new Date().toISOString().slice(0, 10)) {
+      errs.push(`${p}: ADR 到期未复审（next_review_due ${dueMatch[1]}，R-CN-23）`);
+    }
+  }
+}
+
+const DEBT_FILE = 'J_governance/J02_docs/技术债台账.json';
+const DEBT_FIELDS = ['id', 'title', 'principal', 'interest_metric', 'repair_trigger', 'owner', 'risk_acceptor', 'due', 'status'];
+let debtCount = 0;
+if (existsSync(join(ROOT, DEBT_FILE))) {
+  try {
+    const ledger = JSON.parse(read(DEBT_FILE));
+    if (ledger.schema !== 'tech-debt-ledger/1') errs.push(`${DEBT_FILE}: schema 须为 tech-debt-ledger/1（R-CN-23）`);
+    const ids = new Set();
+    const today = new Date().toISOString().slice(0, 10);
+    for (const e of ledger.entries || []) {
+      debtCount++;
+      const tag = `技术债/${e.id || '?'}`;
+      for (const k of DEBT_FIELDS) {
+        if (!e[k]) errs.push(`${tag}: 缺必填字段 ${k}（R-CN-23）`);
+      }
+      if (e.id) {
+        if (ids.has(e.id)) errs.push(`${tag}: id 重复（R-CN-23）`);
+        ids.add(e.id);
+      }
+      if (e.due && !/^\d{4}-\d{2}-\d{2}$/.test(e.due)) errs.push(`${tag}: due 须为 YYYY-MM-DD（R-CN-23）`);
+      if (e.due && e.status === 'accepted' && e.due < today) {
+        errs.push(`${tag}: 技术债到期未偿还（due ${e.due}，须复审或关闭，R-CN-23）`);
+      }
+    }
+  } catch (err) {
+    errs.push(`${DEBT_FILE}: JSON 解析失败（${err.message}，R-CN-23）`);
+  }
+}
+
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
-console.log(`内化与教学门禁绿：${(reg.entries || []).length} 条内化登记，教学义务与开工入口结构在位（${cardCount} 张执行卡）`);
+console.log(`内化与教学门禁绿：${(reg.entries || []).length} 条内化登记，${adrCount} 条 ADR，${debtCount} 条技术债，教学义务与开工入口结构在位（${cardCount} 张执行卡）`);
