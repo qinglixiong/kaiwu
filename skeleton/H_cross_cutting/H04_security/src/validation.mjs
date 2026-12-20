@@ -98,6 +98,8 @@ function validateNode(value, schema, path, errors) {
     return undefined;
   }
 
+  if (t === 'any' && !schema.fields) return value;
+
   if (t === 'string') {
     let s = value;
     if (schema.trim) s = s.trim();
@@ -137,7 +139,6 @@ function validateNode(value, schema, path, errors) {
   }
 
   if (t === 'object' || t === 'any') {
-    if (actual !== 'object' && t === 'object') return undefined;
     if (actual !== 'object') return value;
     if (!isPlainObject(value)) {
       errors.push({ path, message: '应为普通对象' });
