@@ -25,7 +25,7 @@ import {
   seedNotes,
 } from '../../E04_persistence/tests/contract-suite.mjs';
 import { createSqliteStore as newSqliteStore } from '../../E04_persistence/src/sqlite.mjs';
-import { querySource } from '../../../D_domain/D04_value_object/query-kernel.mjs';
+import { querySource } from '../../../D_domain/D04_value_object/src/query-kernel.mjs';
 
 // ---------- 1) 契约套件：仓储实现 DataSource 端口形状（换装只换 store 绑定） ----------
 

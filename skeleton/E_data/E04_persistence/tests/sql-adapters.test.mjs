@@ -26,7 +26,7 @@ import {
   createFakePostgresQuery,
   createFakeRemoteFetch,
 } from './fakes.mjs';
-import { ConflictError } from '../../../D_domain/D06_invariant/optimistic-concurrency.mjs';
+import { ConflictError } from '../../../D_domain/D06_invariant/src/optimistic-concurrency.mjs';
 
 test('sqlite：事务提交/回滚、嵌套复用、batch、RETURNING、文件持久化跨连接', async () => {
   const sql = createSqliteStore();

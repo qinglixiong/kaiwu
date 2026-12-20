@@ -50,8 +50,26 @@ const steps = [
   ['部署清单合规', ['J_governance/J03_rules/门禁/检查部署清单.mjs'], 'I05'],
   ['许可与品牌', ['J_governance/J03_rules/门禁/检查品牌与许可.mjs'], 'J02'],
   ['壳槽位节奏', ['J_governance/J03_rules/门禁/检查壳节奏.mjs'], 'J10'],
-  /* Wave1 层内测试暂不接线：工人实现尚未提交闭合，干净检出缺其源会误红；
-     待各会话提交后再逐层接回（接线清单见 计划/wave1-接线清单.md）。 */
+  /* Wave1 层内测试已接回（2026-12-20 工人四分支合并后，干净检出可跑通）；清单见 流程/wave1-接线清单.md */
+  ['E01 仓储层内测试', ['--test', 'E_data/E01_repository/tests/repository.test.mjs'], 'E01'],
+  ['E02 ORM层内测试', ['--test', 'E_data/E02_orm/tests/orm.test.mjs'], 'E02'],
+  ['E03 缓存层内测试', ['--test', 'E_data/E03_cache/tests/cache.test.mjs'], 'E03'],
+  ['E04 持久化层内测试', ['--test', 'E_data/E04_persistence/tests/data-source-contract.test.mjs', 'E_data/E04_persistence/tests/sql-adapters.test.mjs'], 'E04'],
+  ['E08 迁移层内测试', ['--test', 'E_data/E08_migration/tests/migration.test.mjs'], 'E08'],
+  ['F04 认证授权层内测试', ['--test', 'F_infrastructure/F04_auth/tests/auth-contract.test.mjs'], 'F04'],
+  ['F07 内核能力层内测试', ['--test', 'F_infrastructure/F07_kernel_capability/tests/clock-contract.test.mjs', 'F_infrastructure/F07_kernel_capability/tests/id-contract.test.mjs', 'F_infrastructure/F07_kernel_capability/tests/logger-contract.test.mjs', 'F_infrastructure/F07_kernel_capability/tests/random-crypto.test.mjs'], 'F07'],
+  ['H01 可观测性层内测试', ['--test', 'H_cross_cutting/H01_observability/tests/logger.test.mjs', 'H_cross_cutting/H01_observability/tests/metrics.test.mjs', 'H_cross_cutting/H01_observability/tests/tracing.test.mjs'], 'H01'],
+  ['H02 配置层内测试', ['--test', 'H_cross_cutting/H02_config/tests/config.test.mjs'], 'H02'],
+  ['H04 安全层内测试', ['--test', 'H_cross_cutting/H04_security/tests/security.test.mjs'], 'H04'],
+  ['D02 聚合层内测试', ['--test', 'D_domain/D02_aggregate/tests/aggregate-root.test.mjs'], 'D02'],
+  ['D03 实体层内测试', ['--test', 'D_domain/D03_entity/tests/entity.test.mjs'], 'D03'],
+  ['D04 值对象层内测试', ['--test', 'D_domain/D04_value_object/tests/value-object.test.mjs', 'D_domain/D04_value_object/tests/query-kernel.test.mjs'], 'D04'],
+  ['D06 不变量层内测试', ['--test', 'D_domain/D06_invariant/tests/invariant.test.mjs', 'D_domain/D06_invariant/tests/optimistic-concurrency.test.mjs', 'D_domain/D06_invariant/tests/state-machine.test.mjs'], 'D06'],
+  ['C01 应用服务层内测试', ['--test', 'C_application/C01_service/tests/service.test.mjs'], 'C01'],
+  ['C05 装配层内测试', ['--test', 'C_application/C05_composition_root/tests/composition-root.test.mjs', 'C_application/C05_composition_root/tests/routing.test.mjs'], 'C05'],
+  ['A03 状态层内测试', ['--test', 'A_client/A03_state/tests/state.test.mjs', 'A_client/A03_state/tests/store.test.mjs'], 'A03'],
+  ['A06 端侧数据访问层内测试', ['--test', 'A_client/A06_data_access/tests/memory_data_source.test.mjs', 'A_client/A06_data_access/tests/remote_data_source.test.mjs'], 'A06'],
+  ['I03 测试与验收层内测试', ['--test', 'I_delivery/I03_test/tests/b07_wire_contract.test.mjs', 'I_delivery/I03_test/tests/parity.test.mjs', 'I_delivery/I03_test/tests/swap_store_zero_change.test.mjs', 'I_delivery/I03_test/tests/e2e_skeleton.test.mjs'], 'I03'],
 ];
 
 /* --fix：先按登记重建全部生成物（构建脚本登记门禁保证"登记=可重建"），再走检查。

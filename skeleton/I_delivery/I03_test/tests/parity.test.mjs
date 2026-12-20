@@ -3,7 +3,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createMemoryDataSource, QueryError } from '../../../A_client/A06_data_access/src/index.mjs';
-import { RelationalSqlDataSource, defineTable } from '../../../E_data/E02_orm/src/index.mjs';
+import { defineTable } from '../../../E_data/E02_orm/src/index.mjs';
+import { createSqlDataSource } from '../../../E_data/E04_persistence/src/index.mjs';
+import { ensureSchema } from '../../../E_data/E08_migration/src/index.mjs';
 import { createSqliteStore } from '../../../E_data/E04_persistence/src/sqlite.mjs';
 import { createSqliteDataSource } from './sqlite_baseline_source.mjs';
 
@@ -194,7 +196,13 @@ test('parity · list 简单查询（where/orderBy/limit/offset/cursor）与基�
 const PROD_FIELDS = ['id', 'projectId', 'category', 'title', 'body', 'at', 'pinned', 'score'];
 
 function canonRow(row) {
-  return Object.fromEntries(PROD_FIELDS.map((f) => [f, row?.[f] === undefined ? null : row[f]]));
+  // SQL 侧 INTEGER/布尔以存储类型返回，内存侧为 JS 原生类型；对拍前统一归一（类型差异非语义差异）
+  return Object.fromEntries(PROD_FIELDS.map((f) => {
+    let v = row?.[f] === undefined ? null : row[f];
+    if (v !== null && f === 'pinned') v = Boolean(v);
+    if (v !== null && (f === 'at' || f === 'score')) v = Number(v);
+    return [f, v];
+  }));
 }
 
 function normalizeParity(value) {
@@ -218,13 +226,16 @@ async function makeProductionPair() {
     },
   });
   const store = createSqliteStore({ file: ':memory:' });
-  const sql = new RelationalSqlDataSource({
-    sql: store,
-    schema: table.schema,
-    boolFields: ['pinned'],
-    intFields: ['at', 'score'],
+  await ensureSchema(store, [table]);
+  const rawSql = createSqlDataSource({ sql: store, table });
+  // 查询/写入规格里的 JS 布尔统一转 SQL 存储类型 INTEGER（内存侧保持原生布尔，对拍前 canonRow 归一）
+  const toStorage = (v) => JSON.parse(JSON.stringify(v, (_k, val) => (typeof val === 'boolean' ? (val ? 1 : 0) : val)));
+  const sql = Object.assign(Object.create(Object.getPrototypeOf(rawSql)), rawSql, {
+    select: (s) => rawSql.select(toStorage(s)),
+    selectGrouped: (s) => rawSql.selectGrouped(toStorage(s)),
+    selectKeys: (s) => rawSql.selectKeys(toStorage(s)),
+    save: (r) => rawSql.save(toStorage(r)),
   });
-  await sql.ensureSchema();
   for (const row of NOTES) await sql.save(row);
   const mem = createMemoryDataSource({ rows: NOTES, fields: PROD_FIELDS });
   return { mem, sql, close: () => store.close?.() };

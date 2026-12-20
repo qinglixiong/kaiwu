@@ -8,7 +8,7 @@
  * select/selectGrouped/selectKeys/aggregate（内存等价求值，engine='memory'）。
  * 不实现 transaction（IndexedDB 事务语义受浏览器限制，调用方判空，绝不假装原子）。
  */
-import { runAggregateInMemory, runGroupedQueryInMemory, runKeyQueryInMemory, runQueryInMemory } from '../../../D_domain/D04_value_object/query-kernel.mjs';
+import { runAggregateInMemory, runGroupedQueryInMemory, runKeyQueryInMemory, runQueryInMemory } from '../../../D_domain/D04_value_object/src/query-kernel.mjs';
 import { hasVersionColumn } from '../../E02_orm/src/index.mjs';
 import { fieldsOfTable, runList } from './list.mjs';
 import { assertWritableEntity, planVersionedSave } from './versioning.mjs';
