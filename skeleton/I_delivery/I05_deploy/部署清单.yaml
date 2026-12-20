@@ -15,3 +15,12 @@ rollback: 检出旧提交 → 重建产物 → 手动 `node skeleton/J_governanc
 access: 站点密码（平台后台设置，未认证返回 401；密码不入库，存本机 .local 与密码管理器）
 runtime: 静态托管（无云函数、无 KV），单文件产物 out/index.html（R-CN-04 自包含）
 secrets_note: RTH_API_KEY 只存两处——GitHub 仓库 Secrets（CI 用）与本机 .local/env.local（应急补发用）；仓库、文档、截图一律不得出现
+
+# 密钥位：只登记"有哪些密钥、存在哪、干什么用"，值一律不写（R-GOV-08）
+# 机器读取：门禁/检查部署清单.mjs 校验形状；验收台据此显示密钥位清单
+secrets:
+  - name: RTH_API_KEY
+    where: GitHub 仓库 Secrets + 本机 .local/env.local
+    purpose: CI 发布上传热铁盒；本机应急补发
+    ci_env: RTH_API_KEY
+    local_key: RTH_API_KEY

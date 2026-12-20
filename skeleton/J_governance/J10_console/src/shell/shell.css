@@ -97,6 +97,23 @@ details[open]>summary::before{transform:rotate(90deg)}
   background:var(--color-badge-state-none-bg,#f2f2f2);border-color:var(--color-badge-state-none-border,#d0d0d0);
   color:var(--color-badge-state-none-fg,#636261);
 }
+/* 交付与密钥：一张形态表 + 一张密钥位表，都不许出现值 */
+.dep{margin:0 0 14px;border:1px solid var(--color-border-default,#e6e4e0);border-radius:8px;background:var(--color-bg-surface,#fff)}
+.dep>summary{padding:8px 12px;cursor:pointer;font-size:13px;display:flex;gap:10px;align-items:baseline}
+.dep>summary::-webkit-details-marker{display:none}
+.dep-table{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}
+.dep-table th,.dep-table td{padding:6px 12px;text-align:left;vertical-align:top;border-top:1px solid var(--color-border-subtle,#f0eeea);word-break:break-word}
+.dep-table thead th{font-weight:600;color:var(--color-text-tertiary,#706f6a);border-top:0}
+.dep-table tbody th{width:110px;font-weight:600;color:var(--color-text-secondary,#636261);white-space:nowrap}
+.dep-table--sec tbody th{width:170px}
+.dep-table code{font-size:11.5px;background:var(--color-bg-subtle,#f6f6f6);padding:1px 5px;border-radius:4px}
+.dep-note{color:var(--color-text-tertiary,#706f6a);font-size:11.5px}
+.dep-none{color:var(--color-text-disabled,#b8b8b8)}
+.dep-yes{color:var(--color-text-success,#1a7f37);font-weight:600}
+.dep-no{color:var(--color-text-danger,#c62828);font-weight:600}
+.dep-unknown{color:var(--color-text-tertiary,#706f6a)}
+.dep-foot{margin:8px 12px 12px;font-size:11.5px;color:var(--color-text-tertiary,#706f6a);line-height:1.6}
+
 /* 未建层折叠成一行：默认只露已建层，点开才铺开层卡 */
 .fold>summary{
   list-style:none;display:flex;align-items:baseline;gap:6px;cursor:pointer;

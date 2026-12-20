@@ -46,7 +46,8 @@ const steps = [
   ['规则与门禁可追溯', ['J_governance/J03_rules/门禁/检查规则追溯.mjs'], 'J03'],
   ['脚本可用性', ['J_governance/J03_rules/门禁/检查脚本可用.mjs'], 'J06'],
   ['流水线单一', ['J_governance/J03_rules/门禁/检查流水线.mjs'], 'I08'],
-  ['密钥不入库', ['J_governance/J03_rules/门禁/检查密钥.mjs'], 'I05'],
+  ['密钥不入库', ['J_governance/J03_rules/门禁/检查密钥.mjs'], 'H04'],
+  ['部署清单合规', ['J_governance/J03_rules/门禁/检查部署清单.mjs'], 'I05'],
   ['许可与品牌', ['J_governance/J03_rules/门禁/检查品牌与许可.mjs'], 'J02'],
   ['设计令牌生成物', ['I_delivery/I01_build/build-tokens.mjs', '--check'], 'A10'],
   ['主题生成物', ['I_delivery/I01_build/build-themes.mjs', '--check'], 'A10'],
@@ -131,8 +132,38 @@ if (writeStatus) {
     if (m) artifactStamp = m[1];
   }
 
+  /* 密钥位：只报"有没有、在哪、什么时候"，永不报值；清单来自 I05 部署清单 */
+  const secrets = [];
+  try {
+    const repoRoot = path.resolve(root, '..');
+    const yaml = fs.readFileSync(path.join(root, 'I_delivery/I05_deploy/部署清单.yaml'), 'utf8');
+    const block = yaml.split(/^secrets:/m)[1] || '';
+    const envFile = path.join(repoRoot, '.local/env.local');
+    let envTxt = '', envAt = null;
+    if (fs.existsSync(envFile)) {
+      envTxt = fs.readFileSync(envFile, 'utf8');
+      const d = fs.statSync(envFile).mtime;
+      const pad = (n) => String(n).padStart(2, '0');
+      envAt = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+    for (const chunk of block.split(/^ {2}- name:/m).slice(1)) {
+      const name = (chunk.match(/^\s*(\S+)/) || [, ''])[1];
+      const key = (chunk.match(/local_key:\s*(\S+)/) || [, ''])[1];
+      const ciKey = (chunk.match(/ci_env:\s*(\S+)/) || [, ''])[1];
+      const where = (chunk.match(/where:\s*(.+)/) || [, ''])[1].trim();
+      const purpose = (chunk.match(/purpose:\s*(.+)/) || [, ''])[1].trim();
+      const inCI = process.env.CI === 'true';
+      /* 谁跑的就只能证明谁：CI 侧看不到本机 .local，本机也看不到 GitHub Secrets */
+      const localOk = inCI ? null : !!(key && new RegExp('^\\s*(export\\s+)?' + key + '\\s*=\\s*\\S', 'm').test(envTxt));
+      const ciOk = inCI ? !!(ciKey && process.env[ciKey]) : null;
+      secrets.push({ name, where, purpose, local: localOk, ci: ciOk, localAt: localOk ? envAt : null });
+    }
+  } catch { /* 清单缺失由门禁报红，这里静默 */ }
+
   const status = {
-    schema: 'console-status/2',
+    schema: 'console-status/3',
+    secrets,
+    stamp: artifactStamp,
     stamp: artifactStamp,
     structure: structure ? structure.summary : null,
     todo,

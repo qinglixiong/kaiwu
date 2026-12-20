@@ -238,6 +238,25 @@ function checkBadgeState(html) {
   return errs;
 }
 
+/* R-CN-13 交付与密钥面板 ---------------------------------------------- */
+function checkDelivery(raw) {
+  /* 产物里的视图 HTML 存在 JSON 字符串里，引号是 \" 转义形态，先还原再断言 */
+  const html = raw.replace(/\\"/g, '"').replace(/\\n/g, '\n');
+  const errs = [];
+  if (!/交付与密钥/.test(html)) errs.push('产物缺「交付与密钥」面板：部署形态与密钥位在验收台上不可见');
+  if (!/data-sec="/.test(html)) errs.push('密钥位表缺 data-sec 行：运行时无法回填是否已配');
+  if (!/密钥位/.test(html)) errs.push('密钥位表缺标题');
+  if (/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i.test(html)) errs.push('产物里出现 UUID 形状的密钥值：值绝不能进产物');
+  if (!/值永不显示/.test(html)) errs.push('面板未声明"值永不显示"：没有这条，下一个人就会往表里加值');
+  if (!/取不到就显示"未知"|未知/.test(html)) errs.push('面板未交代取不到状态时显示未知');
+  return errs;
+}
+if (fs.existsSync(outFile)) {
+  const derrs = checkDelivery(fs.readFileSync(outFile, 'utf8'));
+  for (const e of derrs) errors.push(e);
+  if (!derrs.length) console.log('✓ R-CN-13 交付与密钥：面板在位、密钥位行可回填、产物内无密钥值、声明值不显示');
+}
+
 /* R-CN-06 产物入库 ---------------------------------------------------- */
 if (fs.existsSync(outFile)) {
   const badgeErrs = checkBadgeState(fs.readFileSync(outFile, 'utf8'));
@@ -264,7 +283,18 @@ if (fs.existsSync(statusFile)) {
     errors.push('out/status.json 不是合法 JSON：' + e.message);
   }
   if (st) {
-    if (!['console-status/1', 'console-status/2'].includes(st.schema)) errors.push('status.schema 不是 console-status/1 或 /2');
+    if (!['console-status/1', 'console-status/2', 'console-status/3'].includes(st.schema)) errors.push('status.schema 不是 console-status/1 //2 //3');
+    if (st.schema === 'console-status/3') {
+      if (!Array.isArray(st.secrets)) errors.push('v3 状态缺 secrets 数组');
+      for (const x of st.secrets || []) {
+        for (const v of Object.values(x)) {
+          if (typeof v === 'string' && /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i.test(v)) errors.push(`secrets 里出现疑似密钥值：${x.name}`);
+        }
+        for (const k of ['ci', 'local']) {
+          if (!(x[k] === true || x[k] === false || x[k] === null)) errors.push(`secrets 项 ${x.name} 的 ${k} 必须是 已配/未配/未知 三态`);
+        }
+      }
+    }
     if (st.schema === 'console-status/2') {
       if (!Array.isArray(st.todo)) errors.push('v2 状态缺 todo 数组');
       if (!st.structure || typeof st.structure.total !== 'number') errors.push('v2 状态缺 structure 汇总');

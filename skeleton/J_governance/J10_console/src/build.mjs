@@ -16,6 +16,7 @@ import { contractsPage } from './views/contracts-page.mjs';
 import { viewLayerPage } from './views/view-layer-page.mjs';
 import { interactionPage } from './views/interaction-page.mjs';
 import { chineseMapPage } from './views/chinese-map-page.mjs';
+import { deliveryPage } from './views/delivery-page.mjs';
 import { loadLayerMap } from './core/layer-map.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -76,6 +77,12 @@ const VIEWS = [
     t: '中文架构地图',
     layer: 'J02',
     html: chineseMapPage({ skeleton, stdFile: path.join(skeleton, 'J_governance/J02_docs/分层标准.md') }),
+  },
+  {
+    p: 'skeleton/I_delivery/I05_deploy/~交付与密钥',
+    t: '交付与密钥',
+    layer: 'I05',
+    html: deliveryPage({ skeleton }),
   },
   { p: 'skeleton/A_client/A10_design_system/~设计系统亮色', t: '设计系统 · 亮色', layer: 'A10', html: tokensPage({ repoRoot, dark: false, fixtures, contracts, catalog }) },
   { p: 'skeleton/A_client/A10_design_system/~设计系统暗色', t: '设计系统 · 暗色', layer: 'A10', html: tokensPage({ repoRoot, dark: true, fixtures, contracts, catalog }), dark: true },

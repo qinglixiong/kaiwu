@@ -12,7 +12,7 @@
 
   /* 检查状态：产物里永远不写（否则同源不同机产物就不同），运行时向 ./status.json 取一次；
      取不到（例如单文件离线打开）就只显示结构信息 */
-  const STATUS_RE = /^console-status\/[12]$/;
+  const STATUS_RE = /^console-status\/[123]$/;
   const readInlineStatus = () => {
     const el = document.getElementById('console-status');
     if (!el) return null;
@@ -282,6 +282,44 @@
   }
 
   /* 状态后到时重刷一遍层状态点与底栏 */
+  function fillSecrets() {
+    /* 密钥位：只把 status.json 里的布尔与时间填进表格；值本就不在产物里 */
+    const rows = document.querySelectorAll('[data-sec]');
+    if (!rows.length) return;
+    const list = statusFresh() && Array.isArray(STATUS.secrets) ? STATUS.secrets : null;
+    const byName = new Map((list || []).map((x) => [x.name, x]));
+    for (const tr of rows) {
+      const s = byName.get(tr.dataset.sec);
+      const put = (k, ok) => {
+        const cell = tr.querySelector('[data-k="' + k + '"]');
+        if (!cell) return;
+        if (ok === null || ok === undefined) {
+          cell.innerHTML = '<span class="dep-unknown" title="这一侧无法自证：本机看不到 Secrets，CI 看不到本机 .local">未知</span>';
+          return;
+        }
+        cell.innerHTML = ok
+          ? '<span class="dep-yes">已配</span>'
+          : '<span class="dep-no" title="未配意味着下次发布一定会失败">未配</span>';
+      };
+      if (!s) {
+        for (const k of ['ci', 'local']) {
+          const cell = tr.querySelector('[data-k="' + k + '"]');
+          if (cell) cell.innerHTML = '<span class="dep-unknown" title="取不到检查状态：不猜">未知</span>';
+        }
+        const at = tr.querySelector('[data-k="at"]');
+        if (at) at.innerHTML = '<span class="dep-unknown">—</span>';
+        continue;
+      }
+      put('ci', s.ci);
+      put('local', s.local);
+      const at = tr.querySelector('[data-k="at"]');
+      if (at) {
+        at.textContent = s.localAt || (s.local ? 'CI 运行时' : '—');
+        if (!s.localAt && s.local) at.title = 'CI 侧不落时间戳，避免每次构建都变';
+      }
+    }
+  }
+
   function refreshStatusMarks() {
     for (const badge of treeEl.querySelectorAll('.tw__badge')) {
       const host = badge.closest('details');
@@ -295,8 +333,10 @@
       host.setAttribute('aria-description', st.t);
     }
     paintStat();
+    fillSecrets();
   }
   paintStat();
+  fillSecrets();
   if (!STATUS) {
     fetch('./status.json', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))

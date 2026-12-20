@@ -45,7 +45,7 @@ const domDirs = {
   I: 'I_delivery',
   J: 'J_governance',
 };
-const ARTIFACT_EXT = new Set(['.mjs', '.js', '.ts', '.json', '.css', '.html', '.svg']);
+const ARTIFACT_EXT = new Set(['.mjs', '.js', '.ts', '.json', '.css', '.html', '.svg', '.yml', '.yaml', '.sh', '.toml']);
 const FIELDS = ['目录：', '六边形环位：', '放什么：', '不放什么：', '允许依赖：', '完成检查：', '行业参考：', '详则：'];
 
 /* 统一检查入口里声明了哪些层（'A01' 形式出现在 steps 的第三列） */
