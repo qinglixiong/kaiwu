@@ -3,8 +3,8 @@
 // 校验：
 //   1) 层表 §三 每个域标题标注的层数 = 该域表格行数；
 //   2) 文档中凡是写"总数"的地方（10 域 N 层 / 共 N 层 / N 张层 / 要求 N 层齐全）= 层表实际总行数；
-//   3) §三·二 环位表数量列之和 = 层表实际总行数；
-//   4) §十二 文档纪律声明的份数 = 清单条数，且编号连续、不重复。
+//   3) §三·二 环位表数量列之和 = 层表实际总行数。
+// 文档数量不是不变量：单一承载登记由 检查承载点.mjs 看守（§十二）。
 // 用法：node J_governance/J03_rules/门禁/检查层表口径.mjs
 import fs from 'node:fs';
 import path from 'node:path';
@@ -92,30 +92,8 @@ if (ringStart >= 0 && ringEnd > ringStart) {
   }
 }
 
-/* ---- 4) 文档纪律份数 ---- */
-const secStart = std.indexOf('## 十二、文档纪律');
-if (secStart < 0) {
-  errors.push('分层标准.md 缺少「## 十二、文档纪律」节');
-} else {
-  const sec = std.slice(secStart);
-  const declared = sec.match(/当前\s*(\d+)\s*份/);
-  const listStart = sec.indexOf('**人工维护源');
-  const listEnd = sec.indexOf('**生成物', listStart + 1);
-  const listText = listStart >= 0 ? sec.slice(listStart, listEnd > 0 ? listEnd : undefined) : '';
-  const nums = [...listText.matchAll(/^\s*(\d+)\.\s+/gm)].map((m) => Number(m[1]));
-  if (declared && nums.length && Number(declared[1]) !== nums.length) {
-    errors.push(`文档纪律写「当前 ${declared[1]} 份」，清单实际 ${nums.length} 条`);
-  }
-  const dup = nums.filter((n, i) => nums.indexOf(n) !== i);
-  if (dup.length) errors.push(`文档纪律清单编号重复：${[...new Set(dup)].join('、')}`);
-  const sorted = [...nums].sort((a, b) => a - b);
-  if (nums.length && sorted.some((n, i) => n !== i + 1)) {
-    errors.push(`文档纪律清单编号不连续：${nums.join('、')}`);
-  }
-}
-
 if (errors.length) {
   console.error(`层表口径检查失败（${errors.length} 项）：\n- ` + errors.join('\n- '));
   process.exit(1);
 }
-console.log(`层表口径一致：${domainCounts.length} 域共 ${total} 层，域标题/总数表述/环位分工/文档份数全部吻合。`);
+console.log(`层表口径一致：${domainCounts.length} 域共 ${total} 层，域标题/总数表述/环位分工会账吻合。`);

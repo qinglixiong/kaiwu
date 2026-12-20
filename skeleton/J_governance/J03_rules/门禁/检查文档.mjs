@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // 门禁：文档检查
 //   1) Markdown 相对链接可达（目标存在）
-//   2) 文档白名单：J02_docs / J09_control_plane / 根 AGENTS.md 下的非 README 文档
-//      必须登记在 分层标准.md §十二「人工维护源」清单里（新增文档先登记三问）
+//   2) 文档白名单：受管文档必须是 分层标准.md §十二 承载点登记（J02_docs/承载点登记.json）里的正本或索引
+//   5) 重复长句：从登记表自动取全部承载源查重（不再维护固定名单）
 // 用法：node J_governance/J03_rules/门禁/检查文档.mjs
 import fs from 'node:fs';
 import path from 'node:path';
@@ -46,16 +46,27 @@ for (const file of mdFiles) {
   });
 }
 
-// 2) 文档白名单（全仓覆盖，无盲区）：解析 §十二 的人工维护源
-const secIdx = stdText.indexOf('## 十二、文档纪律');
-if (secIdx < 0) errors.push('分层标准.md 缺少「## 十二、文档纪律」节，无法校验文档白名单');
-const sec = secIdx >= 0 ? stdText.slice(secIdx) : '';
-const allowedBasenames = new Set(['README.md']);
-for (const m of sec.matchAll(/`([^`]+\.md)`/g)) {
-  const name = m[1].split('/').pop();
-  if (name) allowedBasenames.add(name);
+// 2) 文档白名单（全仓覆盖，无盲区）：受管文档必须是登记表里的承载点（owner）或索引（indexes）
+const registryPath = path.join(root, 'J_governance/J02_docs/承载点登记.json');
+let registry = null;
+try {
+  registry = JSON.parse(fs.readFileSync(registryPath, 'utf8'));
+} catch (e) {
+  errors.push(`读不到承载点登记 ${path.relative(root, registryPath)}：${e.message}`);
 }
-// 受豁免的文档类（生成物/契约/层内标准/规则/技能流程），其余非 README 文档必须登记
+const normRel = (p) => p.replace(/^skeleton\//, '').replace(/^\.\//, '');
+const allowedRel = new Set();
+if (registry) {
+  for (const c of registry.carriers || []) {
+    if (!c.owner || typeof c.owner !== 'string') continue;
+    const base = normRel(c.owner.split('#')[0]);
+    if (!base.includes('*') && base.endsWith('.md')) allowedRel.add(base);
+  }
+  for (const ix of registry.indexes || []) {
+    if (typeof ix === 'string' && normRel(ix).endsWith('.md')) allowedRel.add(normRel(ix));
+  }
+}
+// 受豁免的文档类（生成物/契约/层内标准/规则/技能流程），其余非 README 文档必须登记为承载点或索引
 const sanctioned = rel => {
   const base = path.basename(rel);
   if (base === 'README.md' || base === 'usage.md') return true;
@@ -73,8 +84,9 @@ const guarded = mdFiles.filter(f => {
 for (const f of guarded) {
   const base = path.basename(f);
   if (base === 'README.md') continue;
-  if (!allowedBasenames.has(base)) {
-    errors.push(`${path.relative(root, f)} → 未登记文档（先过准入三问；确需保留则在 分层标准.md §十二 人工维护源登记，或并入现有一份）`);
+  const rel = path.relative(root, f);
+  if (!allowedRel.has(rel)) {
+    errors.push(`${rel} → 未登记文档（先过准入三问；受管文档须登记为承载点或索引，或并入现有一份）`);
   }
 }
 // 3) 根目录只留入口与法务：任何其它根级 Markdown 即红（治理产物归 J 域，§七·二）
@@ -114,22 +126,25 @@ for (const file of mdFiles) {
   });
 }
 
-// 5) 重复文检测：人工维护源 + 层内标准数据源里，同一长句（≥30 字）不得出现在两份不同源里
-const manualFiles = [];
-{
-  const listStart = sec.indexOf('**人工维护源');
-  const listEnd = sec.indexOf('**生成物', listStart + 1);
-  const listText = listStart >= 0 ? sec.slice(listStart, listEnd > 0 ? listEnd : undefined) : '';
-  for (const m of listText.matchAll(/`([^`]+\.md)`/g)) {
-    // 清单里的路径有 根相对（AGENTS.md）与 J_governance 相对（J02_docs/…）两种写法
-    const p = [path.join(root, m[1]), path.join(root, 'J_governance', m[1])].find((x) => fs.existsSync(x));
-    if (p) manualFiles.push(p);
-  }
+// 5) 重复长句检测：从承载点登记自动取全部承载源（owner 文件/数据族），不维护固定名单；
+//    同一长句（≥30 字）不得出现在两份不同承载源里
+const carrierFiles = new Set();
+if (registry) {
+  const addOwner = (relRaw) => {
+    const rel = normRel(relRaw);
+    const abs = path.join(root, rel);
+    if (rel.includes('*')) {
+      const dir = path.dirname(abs);
+      const pat = path.basename(abs);
+      const re = new RegExp('^' + pat.split('*').map((s) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$');
+      if (fs.existsSync(dir)) for (const f of fs.readdirSync(dir)) if (re.test(f)) carrierFiles.add(path.join(dir, f));
+    } else if (fs.existsSync(abs) && fs.statSync(abs).isFile() && /\.(md|json)$/.test(rel)) {
+      carrierFiles.add(abs);
+    }
+  };
+  for (const c of registry.carriers || []) if (typeof c.owner === 'string') addOwner(c.owner.split('#')[0]);
 }
-const dataDir = path.join(root, 'J_governance/J02_docs/层内结构/data');
-if (fs.existsSync(dataDir)) {
-  for (const f of fs.readdirSync(dataDir).filter((x) => x.endsWith('.json')).sort()) manualFiles.push(path.join(dataDir, f));
-}
+const carrierList = [...carrierFiles].sort();
 const normLine = (l) => l.trim().replace(/^[-*]\s+/, '').replace(/^\d+\.\s+/, '').trim();
 const lineHits = new Map(); // 长句 -> Set(相对路径)
 const collectStrings = (v, out) => {
@@ -143,7 +158,7 @@ const collectStrings = (v, out) => {
     }
   }
 };
-for (const file of manualFiles) {
+for (const file of carrierList) {
   const raw = fs.readFileSync(file, 'utf8');
   let lines;
   if (file.endsWith('.json')) {
@@ -166,7 +181,7 @@ let dupCount = 0;
 for (const [s, where] of lineHits) {
   if (where.size >= 2) {
     dupCount++;
-    errors.push(`重复长句（${where.size} 份人工源）：「${s.slice(0, 48)}…」← ${[...where].join('、')}`);
+    errors.push(`重复长句（${where.size} 份承载源）：「${s.slice(0, 48)}…」← ${[...where].join('、')}`);
   }
 }
 
@@ -174,4 +189,4 @@ if (errors.length) {
   console.error(`文档检查失败（${errors.length} 项）：\n- ` + errors.join('\n- '));
   process.exit(1);
 }
-console.log(`文档检查通过：${mdFiles.length} 篇 Markdown，链接全部可达，反引号路径 ${pathChecked} 处可达，人工源 ${manualFiles.length} 份零重复长句，受管文档全部在白名单内。`);
+console.log(`文档检查通过：${mdFiles.length} 篇 Markdown，链接全部可达，反引号路径 ${pathChecked} 处可达，承载源 ${carrierList.length} 份零重复长句，受管文档全部登记或豁免。`);

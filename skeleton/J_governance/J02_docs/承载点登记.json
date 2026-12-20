@@ -1,0 +1,119 @@
+{
+  "schema": "carrier-registry/1",
+  "note": "口径归属唯一索引：只存指针，不抄正文。carriers=口径正本（一条口径恰好一个 owner；owner 可以是文件、文件内 #锚点 或一层一份的数据族通配）；projections=由 owner 派生的生成器包/投影（只读，禁止当 owner）；gate=守门口禁（可空）。indexes=只存地址的入口（不算口径正本）。",
+  "carriers": [
+    {
+      "id": "architecture.standards",
+      "topic": "分层表与环位、依赖方向、内核纯性、文档纪律、显示名词典、层状态词义",
+      "owner": "J_governance/J02_docs/分层标准.md",
+      "projections": [],
+      "gate": "J_governance/J03_rules/门禁/检查层表口径.mjs"
+    },
+    {
+      "id": "governance.domain.standards",
+      "topic": "工程治理域各层行业对标与最小治理包",
+      "owner": "J_governance/J02_docs/工程治理域对标标准.md",
+      "projections": [],
+      "gate": null
+    },
+    {
+      "id": "multi-source.architecture",
+      "topic": "多源数据架构对标与多源边界",
+      "owner": "J_governance/J02_docs/多源数据架构对标标准.md",
+      "projections": [],
+      "gate": null
+    },
+    {
+      "id": "secrets.runtime",
+      "topic": "密钥三处存放、本机运行态区约束与换 Key 动作",
+      "owner": "J_governance/J02_docs/密钥与运行态.md",
+      "projections": [],
+      "gate": null
+    },
+    {
+      "id": "layer.structure.universal",
+      "topic": "层内结构通用口径：14 维清单、三条线、文档形态、AI 接入开发期通用十条、文档卫生",
+      "owner": "J_governance/J02_docs/层内结构通用范式.md",
+      "projections": [
+        "I_delivery/I01_build/generators/layer-standard"
+      ],
+      "gate": "J_governance/J03_rules/门禁/检查层内标准.mjs"
+    },
+    {
+      "id": "layer.structure.data",
+      "topic": "逐层层内结构标准数据（一层一份 JSON，每层一份正本）",
+      "owner": "J_governance/J02_docs/层内结构/data/*.json",
+      "projections": [
+        "I_delivery/I01_build/generators/layer-standard"
+      ],
+      "gate": "J_governance/J03_rules/门禁/检查层内标准.mjs"
+    },
+    {
+      "id": "learning.method",
+      "topic": "认知地图与学习法（说人话三件套、teach-back、渐隐）",
+      "owner": "J_governance/J02_docs/认知地图.md",
+      "projections": [],
+      "gate": "J_governance/J06_scripts/脚本/检查内化与教学.mjs"
+    },
+    {
+      "id": "variant-set.rationale",
+      "topic": "选型套机制推演、基线与变体退出条件",
+      "owner": "J_governance/J02_docs/选型套机制推演.md",
+      "projections": [],
+      "gate": null
+    },
+    {
+      "id": "product.onepager",
+      "topic": "产品底本需求锚（范围、非目标、验收现象、度量）",
+      "owner": "J_governance/J01_product/产品一页纸.md",
+      "projections": [],
+      "gate": null
+    },
+    {
+      "id": "session.loading",
+      "topic": "上下文加载顺序、触发加载表、权威顺序、会话协议、归口回执",
+      "owner": "J_governance/J09_control_plane/加载协议.md",
+      "projections": [],
+      "gate": null
+    },
+    {
+      "id": "process.delivery",
+      "topic": "每次会话通用的交付与复盘流程（开工→计划→执行→验证→复盘回写）",
+      "owner": "J_governance/J04_skills/流程/交付与复盘流程.md",
+      "projections": [],
+      "gate": "J_governance/J06_scripts/脚本/检查内化与教学.mjs"
+    },
+    {
+      "id": "process.parallel",
+      "topic": "多会话并行施工流程（一域一分支一 worktree、共享源单写者）",
+      "owner": "J_governance/J04_skills/流程/并行施工流程.md",
+      "projections": [],
+      "gate": "J_governance/J06_scripts/脚本/检查内化与教学.mjs"
+    },
+    {
+      "id": "skill.governance-role",
+      "topic": "治理者/施工者双角色、变更分级、出卡派工、内化与教学义务",
+      "owner": "J_governance/J04_skills/技能/governance-role/SKILL.md",
+      "projections": [],
+      "gate": "J_governance/J06_scripts/脚本/检查内化与教学.mjs"
+    },
+    {
+      "id": "process.card-template",
+      "topic": "执行卡模板（范围、交付物、验收、禁改、教学栏、过渡退出）",
+      "owner": "J_governance/J04_skills/技能/governance-role/references/执行卡模板.md",
+      "projections": [],
+      "gate": "J_governance/J06_scripts/脚本/检查内化与教学.mjs"
+    },
+    {
+      "id": "rules.registry",
+      "topic": "可检查规则清单：编号、判据、反例、落地门禁与退役条件",
+      "owner": "J_governance/J03_rules/规则清单.md",
+      "projections": [],
+      "gate": "J_governance/J03_rules/门禁/检查规则追溯.mjs"
+    }
+  ],
+  "indexes": [
+    "AGENTS.md",
+    "J_governance/J02_docs/承载点登记.json"
+  ]
+}
