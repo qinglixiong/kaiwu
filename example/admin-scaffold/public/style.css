@@ -1,0 +1,61 @@
+:root {
+  --bg: #f3f1f7; --panel: #ffffff; --ink: #2b2733; --muted: #8b8697;
+  --brand: #7c5cff; --brand-soft: #efeaff; --line: #ece8f3; --ok: #2fbf71; --danger: #ff5c7a;
+  --radius: 14px; --shadow: 0 6px 24px rgba(124, 92, 255, 0.08);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: var(--bg); color: var(--ink); }
+button { font: inherit; cursor: pointer; }
+input, select { font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; width: 100%; }
+
+/* 登录 */
+.login-wrap { min-height: 100vh; display: grid; place-items: center; background: linear-gradient(135deg, #efeaff, #f3f1f7 60%, #e8f7f0); }
+.login-card { width: 360px; background: var(--panel); border-radius: 20px; box-shadow: var(--shadow); padding: 36px 30px; }
+.login-card h1 { font-size: 22px; margin-bottom: 4px; }
+.login-card .sub { color: var(--muted); font-size: 13px; margin-bottom: 22px; }
+.login-card label { display: block; font-size: 13px; color: var(--muted); margin: 14px 0 6px; }
+.btn-primary { width: 100%; margin-top: 22px; padding: 12px; background: var(--brand); color: #fff; border: 0; border-radius: 10px; font-weight: 600; }
+.btn-primary:hover { filter: brightness(1.05); }
+.login-err { color: var(--danger); font-size: 13px; margin-top: 12px; min-height: 18px; }
+.accounts { margin-top: 18px; font-size: 12px; color: var(--muted); line-height: 1.7; border-top: 1px dashed var(--line); padding-top: 14px; }
+
+/* 布局 */
+.shell { display: grid; grid-template-columns: 230px 1fr; min-height: 100vh; }
+.sidebar { background: var(--panel); border-right: 1px solid var(--line); padding: 18px 12px; }
+.brand { font-weight: 700; font-size: 17px; padding: 6px 12px 18px; color: var(--brand); }
+.nav-group { margin-bottom: 6px; }
+.nav-dir { font-size: 12px; color: var(--muted); padding: 10px 12px 4px; letter-spacing: .5px; }
+.nav-item { display: block; width: 100%; text-align: left; padding: 9px 12px; border: 0; background: none; border-radius: 10px; color: var(--ink); font-size: 14px; }
+.nav-item:hover { background: var(--brand-soft); }
+.nav-item.active { background: var(--brand); color: #fff; }
+.main { display: flex; flex-direction: column; }
+.topbar { height: 58px; background: var(--panel); border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; padding: 0 22px; }
+.topbar .who { font-size: 14px; }
+.topbar .who b { color: var(--brand); }
+.btn-ghost { border: 1px solid var(--line); background: #fff; border-radius: 9px; padding: 7px 14px; color: var(--muted); }
+.content { padding: 22px; flex: 1; }
+.page-title { font-size: 18px; margin-bottom: 4px; }
+.page-sub { color: var(--muted); font-size: 13px; margin-bottom: 18px; }
+
+/* 卡片与表格 */
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 20px; }
+.card { background: var(--panel); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px; }
+.card .k { font-size: 13px; color: var(--muted); }
+.card .v { font-size: 26px; font-weight: 700; margin-top: 6px; color: var(--brand); }
+.panel { background: var(--panel); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 11px 12px; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 600; font-size: 13px; }
+.tag { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; background: var(--brand-soft); color: var(--brand); }
+.tag.ok { background: #e6f7ee; color: var(--ok); }
+.tag.off { background: #ffe9ee; color: var(--danger); }
+.toolbar { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+.btn-sm { padding: 7px 13px; border-radius: 9px; border: 0; background: var(--brand); color: #fff; font-size: 13px; }
+.btn-sm.ghost { background: var(--brand-soft); color: var(--brand); }
+.btn-sm.danger { background: #ffe9ee; color: var(--danger); }
+.empty { color: var(--muted); padding: 30px; text-align: center; }
+.scope-note { background: var(--brand-soft); color: var(--brand); border-radius: 10px; padding: 10px 14px; font-size: 13px; margin-bottom: 14px; }
+.tree-node { padding: 6px 0 6px 0; }
+.tree-children { margin-left: 22px; border-left: 1px dashed var(--line); padding-left: 14px; }
+.dict-swatch { display: inline-flex; align-items: center; gap: 8px; margin: 4px 10px 4px 0; }
+.dot { width: 14px; height: 14px; border-radius: 4px; display: inline-block; }

@@ -48,6 +48,19 @@
       "risk_acceptor": "治理者",
       "due": "2027-06-21",
       "source_adr": "ADR-0003",
+      "status": "repaid",
+      "repaid_note": "S20 内化 scaffold-master 数据范围套（D09 data-scope.mjs：五种范围 ALL/DEPT/DEPT_AND_CHILD/CUSTOM/SELF＋ancestors 子树＋行过滤），数据权限/部门数据范围已等价内化并验证（Golden Master＋plant-violation＋双跑）。cool-admin 与 scaffold-master 两套数据范围语义均可装配。ADR-0004。2026-12-21 偿还。"
+    },
+    {
+      "id": "TD-0005",
+      "title": "scaffold-master 已内化权限+数据范围内核与可运行骨架，codegen/日志UI/GSAP/全页面parity/写CRUD 未做",
+      "principal": "已等价内化权限判定与五种数据范围进 D09，并交付可运行 demo（登录/菜单/数据范围过滤/组织/岗位/角色/字典/参数只读面）。未做：代码生成器（information_schema→7文件模板→ZIP）、操作/登录日志完整查询 UI、GSAP 可视化（PermissionTrace/MenuStarMap/PostLadder/DictSwatchbook/GeneratorPipeline/NeuralNet）、全页面像素级 parity、写操作 CRUD 闭环。剩余工作量数十人日。",
+      "interest_metric": "项目若想直接拿 scaffold-master 的完整后台（含代码生成与可视化），需自行补这些模块；当前仅能复用其权限+数据范围内核与可运行管理骨架。",
+      "repair_trigger": "用户明确要完整内化 scaffold-master 全部模块时；或出现需要代码生成/可视化能力的真实项目时；或到期复审。",
+      "owner": "D09_policy 域 / 治理者",
+      "risk_acceptor": "治理者",
+      "due": "2027-06-21",
+      "source_adr": "ADR-0004",
       "status": "accepted"
     }
   ]

@@ -47,6 +47,29 @@
         "verify_command": "node J_governance/J03_rules/门禁/检查依赖方向.mjs"
       },
       "note": "已内化 cool-admin 权限判定规则 checkPerm（单权限点/or/and 组合）与菜单权限模型（用户-角色-菜单/按钮：collectPerms/visibleMenus/buildMenuTree/isAdminRole/isSuperRole）进 D09 纯内核；其 Vue 前端 v-permission 指令只是表现层调用。表现契约见 example/absorb-cooladmin/表现契约.md，逐层映射见 example/absorb-cooladmin/映射方案.md；Vue 前端/Midway 控制器/数据权限未整体改造。案例见 references/内化案例/cool-admin.md。ADR-0002/0003。"
+    },
+    {
+      "name": "scaffold-master",
+      "depth": "refactor",
+      "status": "active",
+      "source": {
+        "url": "https://github.com/wbr664393425-lgtm/scaffold-master",
+        "commit": "577079e9a347555fadddd3865fc0bbcdb00d9fb4",
+        "sha256": "00953a4cdb8d21f29e5b13cd0e06bc030110f85997f40845274471fc71559804",
+        "ref": "scaffold-system SystemDataScopeResolver/SystemPermissionResolver + sql/V2__seed_data.sql（权限与数据范围规则取证；commit 577079e, 2026-10-11；tarball sha256）"
+      },
+      "license_spdx": "MIT",
+      "owner": "S20 治理自施工 / D09_policy 域",
+      "warranty_until": "2027-01-21",
+      "exit_condition": "用户/开发者判定本套已无价值并明确决定下线；或被更成熟的多套之一取代且不再装配时",
+      "isolation": {
+        "kernel_layers": ["D09"],
+        "port_contract": "D_domain/D08_port/contracts/auth.md",
+        "adapters": "example/admin-scaffold/core.mjs",
+        "forbidden_imports": ["vue", "gsap", "element-plus", "node:fs", "node:path", "mysql2", "jsonwebtoken", "@spring"],
+        "verify_command": "node J_governance/J03_rules/门禁/检查依赖方向.mjs"
+      },
+      "note": "用户自有 MIT 脚手架。重实现权限判定（super_admin 按 role_code bypass/状态门/权限点）与五种数据范围（ALL/DEPT/DEPT_AND_CHILD/CUSTOM/SELF，ancestors 子树展开，行过滤 allScope OR id=userId OR deptId∈deptIds）进 D09 纯内核 data-scope.mjs/scaffold-permission.mjs，与 cool-admin/casbin 套多套并存。可运行消费样例 example/admin-scaffold（零依赖 Node http＋前端）。Golden Master 锁种子三用户＋plant-violation＋双跑（D09 tests 21 绿、demo tests 6 绿）。偿还 TD-0004；codegen/日志UI/GSAP/全页面parity/写CRUD 延后 TD-0005。取证副本 .local/vendor/scaffold-master 验收后删。ADR-0004，案例 references/内化案例/scaffold-master.md。"
     }
   ]
 }

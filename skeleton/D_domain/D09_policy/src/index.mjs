@@ -26,3 +26,27 @@ export {
   visibleMenus,
   buildMenuTree,
 } from './menu-model.mjs';
+
+// scaffold-master 套（菜单/按钮权限＋超管 bypass＋数据范围；多套并存，按配置装配）
+export {
+  SUPER_ADMIN_CODE,
+  SCAFFOLD_MENU_TYPE,
+  isSuperAdmin,
+  hasPermission,
+  allowedMenuIds as scaffoldAllowedMenuIds,
+  collectPermissions,
+  visibleMenus as scaffoldVisibleMenus,
+  buildMenuTree as scaffoldBuildMenuTree,
+} from './scaffold-permission.mjs';
+
+export {
+  DATA_SCOPE,
+  isDataScope,
+  deptAndChildIds,
+  allScope,
+  selfOnly,
+  limited,
+  resolveDataScope,
+  rowInScope,
+  filterByScope,
+} from './data-scope.mjs';
