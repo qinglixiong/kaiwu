@@ -1,0 +1,47 @@
+{
+  "$schema": "a01/apg@1",
+  "source": "https://www.w3.org/WAI/ARIA/apg/patterns/",
+  "note": "只登记本项目实际用到的模式；apg 必须命中这里，避免自造模式名。static 表示非交互展示型，无对应 APG 模式。",
+  "patterns": {
+    "static": {
+      "zh": "静态展示（无交互，不需 ARIA 状态）",
+      "url": null
+    },
+    "button": {
+      "zh": "按钮",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/button/"
+    },
+    "textbox": {
+      "zh": "文本框",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/textbox/"
+    },
+    "combobox": {
+      "zh": "组合框（选择）",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/"
+    },
+    "dialog-modal": {
+      "zh": "模态对话框",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/"
+    },
+    "table": {
+      "zh": "表格（静态数据表）",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/table/"
+    },
+    "tabs": {
+      "zh": "标签页",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/"
+    },
+    "tooltip": {
+      "zh": "工具提示",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/"
+    },
+    "alert": {
+      "zh": "提示消息（toast/状态播报）",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/alert/"
+    },
+    "form-field": {
+      "zh": "表单字段组合（label + 控件 + 说明 + 错误）",
+      "url": "https://www.w3.org/WAI/tutorials/forms/"
+    }
+  }
+}

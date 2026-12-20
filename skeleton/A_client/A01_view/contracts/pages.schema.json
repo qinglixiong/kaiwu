@@ -1,0 +1,156 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "a01/pages.schema.json",
+  "title": "A01 页面骨架契约",
+  "description": "页面级结构：跳转主内容、landmark 区域、标题层级、空/载/错三态槽。只有结构，没有外观。",
+  "type": "object",
+  "required": [
+    "$schema",
+    "pages"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "const": "a01/pages@1"
+    },
+    "$description": {
+      "type": "string"
+    },
+    "pages": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "$ref": "#/$defs/page"
+      }
+    }
+  },
+  "$defs": {
+    "page": {
+      "type": "object",
+      "required": [
+        "title",
+        "skipLink",
+        "landmarks",
+        "states"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "skipLink": {
+          "type": "object",
+          "required": [
+            "target",
+            "label"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "target": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$"
+            },
+            "label": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "landmarks": {
+          "type": "array",
+          "minItems": 3,
+          "items": {
+            "$ref": "#/$defs/landmark"
+          }
+        },
+        "states": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/state"
+          }
+        }
+      }
+    },
+    "landmark": {
+      "type": "object",
+      "required": [
+        "tag",
+        "role",
+        "slot"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "tag": {
+          "enum": [
+            "header",
+            "nav",
+            "main",
+            "aside",
+            "footer",
+            "section",
+            "form"
+          ]
+        },
+        "role": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "slot": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "label": {
+          "type": "string"
+        },
+        "heading": {
+          "type": "string",
+          "pattern": "^h[1-6]$"
+        }
+      }
+    },
+    "state": {
+      "type": "object",
+      "required": [
+        "id",
+        "tag",
+        "role",
+        "slot"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "enum": [
+            "empty",
+            "loading",
+            "error"
+          ]
+        },
+        "tag": {
+          "enum": [
+            "section",
+            "div",
+            "p"
+          ]
+        },
+        "role": {
+          "enum": [
+            "status",
+            "alert",
+            null
+          ]
+        },
+        "slot": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "label": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

@@ -100,6 +100,17 @@
     "global": [
       "help.shortcuts.open",
       "help.shortcuts.close"
+    ],
+    "tabs": [
+      "tabs.change",
+      "tabs.move"
+    ],
+    "tooltip": [
+      "tooltip.open",
+      "tooltip.close"
+    ],
+    "toast": [
+      "toast.close"
     ]
   },
   "intents": [
@@ -850,6 +861,176 @@
       "feedback": {
         "mode": "pending",
         "failure": "keep-open"
+      },
+      "cancelable": false,
+      "consumer": "A04"
+    },
+    {
+      "id": "tabs.change",
+      "zh": "切换页签",
+      "owner": "tabs",
+      "stage": "P2",
+      "trigger": [
+        "pointer",
+        "keyboard",
+        "assistive"
+      ],
+      "payload": {
+        "id": {
+          "type": "string",
+          "required": true,
+          "zh": "组件标识"
+        },
+        "source": {
+          "type": "enum",
+          "values": [
+            "pointer",
+            "keyboard",
+            "assistive"
+          ],
+          "required": true,
+          "zh": "触发来源"
+        }
+      },
+      "feedback": {
+        "mode": "immediate",
+        "failure": "keep-enabled"
+      },
+      "cancelable": false,
+      "consumer": "A04"
+    },
+    {
+      "id": "tabs.move",
+      "zh": "在页签间移动焦点",
+      "owner": "tabs",
+      "stage": "P2",
+      "trigger": [
+        "pointer",
+        "keyboard",
+        "assistive"
+      ],
+      "payload": {
+        "id": {
+          "type": "string",
+          "required": true,
+          "zh": "组件标识"
+        },
+        "source": {
+          "type": "enum",
+          "values": [
+            "pointer",
+            "keyboard",
+            "assistive"
+          ],
+          "required": true,
+          "zh": "触发来源"
+        }
+      },
+      "feedback": {
+        "mode": "immediate",
+        "failure": "keep-enabled"
+      },
+      "cancelable": false,
+      "consumer": "A04"
+    },
+    {
+      "id": "tooltip.open",
+      "zh": "显示工具提示",
+      "owner": "tooltip",
+      "stage": "P2",
+      "trigger": [
+        "pointer",
+        "keyboard",
+        "assistive"
+      ],
+      "payload": {
+        "id": {
+          "type": "string",
+          "required": true,
+          "zh": "组件标识"
+        },
+        "source": {
+          "type": "enum",
+          "values": [
+            "pointer",
+            "keyboard",
+            "assistive"
+          ],
+          "required": true,
+          "zh": "触发来源"
+        }
+      },
+      "feedback": {
+        "mode": "immediate",
+        "failure": "keep-enabled"
+      },
+      "cancelable": false,
+      "consumer": "A04"
+    },
+    {
+      "id": "tooltip.close",
+      "zh": "关闭工具提示",
+      "owner": "tooltip",
+      "stage": "P2",
+      "trigger": [
+        "pointer",
+        "keyboard",
+        "assistive"
+      ],
+      "payload": {
+        "id": {
+          "type": "string",
+          "required": true,
+          "zh": "组件标识"
+        },
+        "source": {
+          "type": "enum",
+          "values": [
+            "pointer",
+            "keyboard",
+            "assistive"
+          ],
+          "required": true,
+          "zh": "触发来源"
+        }
+      },
+      "feedback": {
+        "mode": "immediate",
+        "failure": "keep-enabled"
+      },
+      "cancelable": false,
+      "consumer": "A04"
+    },
+    {
+      "id": "toast.close",
+      "zh": "关闭提示消息",
+      "owner": "toast",
+      "stage": "P2",
+      "trigger": [
+        "pointer",
+        "keyboard",
+        "assistive"
+      ],
+      "payload": {
+        "id": {
+          "type": "string",
+          "required": true,
+          "zh": "组件标识"
+        },
+        "source": {
+          "type": "enum",
+          "values": [
+            "pointer",
+            "keyboard",
+            "assistive"
+          ],
+          "required": true,
+          "zh": "触发来源"
+        }
+      },
+      "feedback": {
+        "mode": "immediate",
+        "failure": "keep-enabled"
       },
       "cancelable": false,
       "consumer": "A04"

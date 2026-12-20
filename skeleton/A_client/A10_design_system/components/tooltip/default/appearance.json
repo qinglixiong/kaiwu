@@ -1,0 +1,53 @@
+{
+  "$schema": "a10/appearance@1",
+  "component": "tooltip",
+  "recipe": "default",
+  "anatomy": [
+    "root",
+    "text"
+  ],
+  "states": {
+    "default": {
+      "root.bg": "var(--color-bg-raised)",
+      "root.fg": "var(--color-text-primary)"
+    },
+    "hover": "not-applicable",
+    "active": "not-applicable",
+    "focus-visible": "not-applicable",
+    "disabled": "not-applicable",
+    "selected": "not-applicable",
+    "invalid": "not-applicable",
+    "loading": "not-applicable"
+  },
+  "sizes": {
+    "sm": "not-applicable",
+    "md": {
+      "padding": "var(--space-8)",
+      "max-width": "var(--size-240)"
+    },
+    "lg": "not-applicable",
+    "xs": "not-applicable",
+    "xl": "not-applicable"
+  },
+  "tone": {
+    "brand": {
+      "bg": "var(--color-brand-bg)",
+      "fg": "var(--color-brand-text-on)"
+    }
+  },
+  "tokens": [
+    "--tooltip-bg",
+    "--tooltip-fg",
+    "--tooltip-radius",
+    "--tooltip-padding",
+    "--tooltip-font",
+    "--tooltip-shadow",
+    "--tooltip-max"
+  ],
+  "layout": {
+    "display": "inline-block",
+    "radius": "var(--radius-control)",
+    "font": "var(--text-caption)",
+    "shadow": "var(--shadow-2)"
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "$schema": "a10/appearance@1",
+  "component": "field",
+  "recipe": "default",
+  "anatomy": [
+    "root",
+    "label",
+    "control",
+    "hint",
+    "error"
+  ],
+  "states": {
+    "default": {
+      "root.fg": "var(--color-text-primary)"
+    },
+    "hover": "not-applicable",
+    "active": "not-applicable",
+    "focus-visible": {
+      "root.ring": "var(--color-border-focus)"
+    },
+    "disabled": {
+      "root.bg": "var(--color-bg-disabled)",
+      "root.fg": "var(--color-text-disabled)"
+    },
+    "selected": "not-applicable",
+    "invalid": {
+      "root.border": "var(--color-danger-text)"
+    },
+    "loading": "not-applicable"
+  },
+  "sizes": {
+    "sm": "not-applicable",
+    "md": {
+      "control-height": "var(--size-control-md)",
+      "padding-x": "var(--space-inset-sm)"
+    },
+    "lg": "not-applicable",
+    "xs": "not-applicable",
+    "xl": "not-applicable"
+  },
+  "tone": {
+    "brand": {
+      "bg": "var(--color-brand-bg)",
+      "fg": "var(--color-brand-text-on)"
+    }
+  },
+  "tokens": [
+    "--field-gap",
+    "--field-label-fg",
+    "--field-label-font",
+    "--field-control-height",
+    "--field-control-border",
+    "--field-control-radius",
+    "--field-control-bg",
+    "--field-control-fg",
+    "--field-control-font",
+    "--field-hint-fg",
+    "--field-error-fg",
+    "--field-ring"
+  ],
+  "layout": {
+    "display": "grid",
+    "gap": "var(--space-4)",
+    "font": "var(--text-body)"
+  }
+}

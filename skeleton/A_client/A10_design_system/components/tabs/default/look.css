@@ -1,0 +1,34 @@
+/* tabs · 默认方案 —— 只写外观，漫游焦点与选中切换在 A02 */
+:where(.tabs) {
+  --tabs-border: var(--color-border-hairline);
+  --tabs-fg: var(--color-text-secondary);
+  --tabs-fg-selected: var(--color-brand-text);
+  --tabs-indicator: var(--color-brand-bg);
+  --tabs-gap: var(--space-inline-sm);
+  --tabs-height: var(--size-control-md);
+  --tabs-ring: var(--color-border-focus);
+  --tabs-duration: var(--motion-duration-fast);
+  --tabs-ease: var(--motion-ease-standard);
+}
+
+.tabs {
+  display: flex;
+  gap: var(--tabs-gap);
+  border-block-end: var(--border-hairline) solid var(--tabs-border);
+}
+
+.tabs__tab {
+  block-size: var(--tabs-height);
+  padding-inline: var(--space-inset-sm);
+  border: 0;
+  border-block-end: var(--border-strong) solid transparent;
+  background: transparent;
+  color: var(--tabs-fg);
+  font: var(--text-body);
+  cursor: pointer;
+  transition: color var(--tabs-duration) var(--tabs-ease), border-color var(--tabs-duration) var(--tabs-ease);
+}
+
+.tabs__tab:hover { color: var(--tabs-fg-selected); }
+.tabs__tab[aria-selected="true"] { color: var(--tabs-fg-selected); border-block-end-color: var(--tabs-indicator); }
+.tabs__tab:focus-visible { outline: var(--border-strong) solid var(--tabs-ring); outline-offset: calc(-1 * var(--border-strong)); }

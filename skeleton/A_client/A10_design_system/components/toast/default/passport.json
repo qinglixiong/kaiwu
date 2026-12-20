@@ -1,0 +1,15 @@
+{
+  "name": "toast",
+  "recipe": "default",
+  "version": "0.1.0",
+  "origin": "自研；参照 W3C WAI-ARIA APG Alert Pattern 2025 与 Carbon 的 inline notification",
+  "license": "internal",
+  "updated": "2026-12-20",
+  "consumers": [
+    "A01 视图与组件实现"
+  ],
+  "tests": {
+    "contrast": "待建（WCAG 2.2 AA）",
+    "visual": "待建"
+  }
+}

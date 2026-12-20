@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-/** 生成 A01 视图层产物：shells/*.html、docs/视图契约对照表.md、dist/view-contracts.json*/
+/** 生成 A01 视图层产物：shells/*.html（组件 + 页面骨架）、docs/视图契约对照表.md、dist/view-contracts.json
+ *  真源只有 contracts/：components.json（组件结构）+ pages.json（页面骨架）+ apg.json（APG 白名单）。
+ *  本脚本不认识具体组件名：组件外观从 A10 各组件目录的 default/look.css 自动发现，样例从契约的 sample 取。 */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,54 +12,108 @@ const A01 = path.join(repoRoot, 'skeleton/A_client/A01_view');
 const A10 = path.join(repoRoot, 'skeleton/A_client/A10_design_system');
 const checkOnly = process.argv.includes('--check');
 
-const contracts = JSON.parse(fs.readFileSync(path.join(A01, 'contracts/components.json'), 'utf8'));
+const contractsDir = path.join(A01, 'contracts');
+const contracts = JSON.parse(fs.readFileSync(path.join(contractsDir, 'components.json'), 'utf8'));
+const pagesDoc = JSON.parse(fs.readFileSync(path.join(contractsDir, 'pages.json'), 'utf8'));
+const apgDoc = JSON.parse(fs.readFileSync(path.join(contractsDir, 'apg.json'), 'utf8'));
 const tokensCss = fs.readFileSync(path.join(A10, 'tokens/generated/tokens.css'), 'utf8');
 const themesCss = fs.readFileSync(path.join(A10, 'tokens/generated/themes.css'), 'utf8');
-const looks = ['button', 'input', 'select', 'tag', 'table', 'dialog']
-  .map((n) => fs.readFileSync(path.join(A10, 'components', n, 'default/look.css'), 'utf8')).join('\n');
-const icon = (name) => fs.readFileSync(path.join(A10, `icons/svg/${name}.svg`), 'utf8').replace('<svg', '<svg width="16" height="16" aria-hidden="true"');
 
-const samples = {
-  button: { icon: icon('check'), label: '保存' },
-  input: { id: 'email', label: '邮箱', hint: '用于接收通知' },
-  select: { id: 'city', label: '城市', value: '遵义' },
-  tag: { label: '已归档', icon: icon('close') },
-  table: { caption: '订单列表', column: '订单号', cell: 'SO-2026-001' },
-  dialog: { id: 'confirm', title: '确认删除', body: '删除后不可恢复。', actions: '<button class="button" type="button">取消</button>', icon: icon('close') },
+/* 外观：A10 里有的组件全量带上，不在这里登记名字 */
+const compRoot = path.join(A10, 'components');
+const designComps = fs.existsSync(compRoot) ? fs.readdirSync(compRoot).filter((d) => fs.statSync(path.join(compRoot, d)).isDirectory()) : [];
+const looks = designComps
+  .map((n) => path.join(compRoot, n, 'default/look.css'))
+  .filter((f) => fs.existsSync(f))
+  .map((f) => fs.readFileSync(f, 'utf8'))
+  .join('\n');
+
+const fill = (tpl, data) => tpl.replace(/\{\{(\w+)\}\}/g, (_, k) => (data[k] ?? ''));
+
+/* 页面骨架：按 pages.json 生成，不写死某一页 */
+const pageShell = (name, p) => {
+  const skip = `  <a class="skip-link" href="#${p.skipLink.target}">${p.skipLink.label}</a>`;
+  const landmarks = p.landmarks.map((l) => {
+    const attrs = [`class="page__${l.slot}"`];
+    if (l.tag === 'main') attrs.push(`id="${l.slot}"`);
+    if (l.role) attrs.push(`role="${l.role}"`);
+    if (l.label) attrs.push(`aria-label="${l.label}"`);
+    const inner = l.heading ? `\n    <${l.heading}><!-- slot: title --></${l.heading}>\n    <!-- slot: main -->\n  ` : `<!-- slot: ${l.slot} -->`;
+    return `  <${l.tag} ${attrs.join(' ')}>${inner}</${l.tag}>`;
+  });
+  /* 三态槽放进 main 内部末尾：状态是主内容的一部分，不是另一块地 */
+  const states = p.states.map((s) => {
+    const attrs = [`class="page__state"`, `data-state="${s.id}"`];
+    if (s.role) attrs.push(`role="${s.role}"`);
+    return `    <${s.tag} ${attrs.join(' ')}><!-- slot: ${s.slot} --></${s.tag}>`;
+  });
+  const mainAt = landmarks.findIndex((l) => l.startsWith('  <main'));
+  if (mainAt >= 0) landmarks[mainAt] = landmarks[mainAt].replace(/\n  <\/main>$/, '\n' + states.join('\n') + '\n  </main>');
+  return `<!DOCTYPE html>
+<html lang="zh-CN">
+<!-- 自动生成：node I_delivery/I01_build/generators/view/build.mjs（来自 contracts/pages.json · ${name}），请勿手改 -->
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${p.title}</title></head>
+<body data-page="${name}">
+${skip}
+${landmarks.join('\n')}
+</body>
+</html>
+`;
 };
 
-const fill = (tpl, data) => tpl.replace(/\{\{(\w+)\}\}/g, (_, k) => data[k] ?? '');
-
+const outputs = new Map();
 const shellsDir = path.join(A01, 'shells');
 fs.mkdirSync(shellsDir, { recursive: true });
 
-const outputs = new Map();
 for (const [name, c] of Object.entries(contracts.components)) {
-  outputs.set(path.join(shellsDir, `${name}.html`), fill(c.markup, samples[name] || {}) + '\n');
+  outputs.set(path.join(shellsDir, `${name}.html`), fill(c.markup, c.sample || {}) + '\n');
 }
+for (const [name, p] of Object.entries(pagesDoc.pages || {})) {
+  outputs.set(path.join(shellsDir, `page.${name}.html`), pageShell(name, p));
+}
+
+const rows = Object.entries(contracts.components).map(([n, c]) =>
+  `| ${n} | \`<${c.element}>\` | ${c.role || '—'} | ${c.apg} | ${c.nameFrom.join(' / ')} | ${c.slots.join(' / ')} | ${c.intents.join(' / ') || '—'} |`);
+const pageRows = Object.entries(pagesDoc.pages || {}).map(([n, p]) =>
+  `| ${n} | ${p.landmarks.map((l) => l.tag).join(' / ')} | ${p.skipLink.label} → #${p.skipLink.target} | ${p.states.map((s) => s.id).join(' / ')} |`);
 
 const md = [
   '<!-- 自动生成：node I_delivery/I01_build/generators/view/build.mjs，请勿手改 -->',
   '# 视图契约对照表',
   '',
-  `共 ${Object.keys(contracts.components).length} 个组件。外观在 A10，行为在 A02，本层只定结构、语义与槽位。`,
+  `共 ${Object.keys(contracts.components).length} 个组件、${Object.keys(pagesDoc.pages || {}).length} 个页面骨架。外观在 A10，行为在 A02，本层只定结构、语义与槽位。`,
   '',
-  '| 组件 | 根元素 | 角色 | 槽位 | 消费意图 | 关键约束 |',
-  '|---|---|---|---|---|---|',
-  ...Object.entries(contracts.components).map(([n, c]) => `| ${n} | \`<${c.element}>\` | ${c.role || '—'} | ${c.slots.join(' / ')} | ${c.intents.join(' / ')} | ${c.constraints[0]} |`),
+  '## 组件',
+  '',
+  '| 组件 | 根元素 | 角色 | APG 模式 | 可读名称来源 | 槽位 | 消费意图 |',
+  '|---|---|---|---|---|---|---|',
+  ...rows,
+  '',
+  '## 页面骨架',
+  '',
+  '| 页面 | landmar区域 | 跳转主内容 | 三态槽 |',
+  '|---|---|---|---|',
+  ...(pageRows.length ? pageRows : ['| 暂无 | — | — | — |']),
+  '',
+  `APG 白名单与出处见 \`contracts/apg.json\`（${apgDoc.source}）。`,
   '',
 ].join('\n');
 outputs.set(path.join(A01, 'docs/视图契约对照表.md'), md);
 
 outputs.set(path.join(A01, 'dist/view-contracts.json'), JSON.stringify({
   generatedAt: 'build',
+  schema: contracts.$schema,
+  pagesSchema: pagesDoc.$schema,
   components: Object.entries(contracts.components).map(([n, c]) => ({ component: n, ...c })),
+  pages: Object.entries(pagesDoc.pages || {}).map(([n, p]) => ({ page: n, ...p })),
 }, null, 2) + '\n');
 
-const sections = Object.entries(contracts.components).map(([n, c]) => {
-  const html = fill(c.markup, samples[n] || {});
-  return `<section class="block"><h2>${n} <span class="chip">${c.element}${c.role ? ' · ' + c.role : ''}</span></h2>${html}<details><summary>语义与约束</summary><ul>${c.constraints.map((x) => `<li>${x}</li>`).join('')}</ul><p class="mono">意图：${c.intents.join(' / ')}</p></details></section>`;
+const blocks = Object.entries(contracts.components).map(([n, c]) => {
+  const html = fill(c.markup, c.sample || {});
+  const apg = apgDoc.patterns[c.apg];
+  return `<section class="block"><h2>${n} <span class="chip">${c.element}${c.role ? ' · ' + c.role : ''} · ${c.apg}</span></h2>${html}<details><summary>语义与约束</summary><ul>${c.constraints.map((x) => `<li>${x}</li>`).join('')}</ul><p class="mono">APG：${apg ? apg.zh : '未登记'} · 可读名称来源：${c.nameFrom.join(' / ')} · 意图：${c.intents.join(' / ') || '—'}</p></details></section>`;
 }).join('\n');
+const pageBlocks = Object.entries(pagesDoc.pages || {}).map(([n, p]) => `<section class="block"><h2>页面骨架 ${n} <span class="chip">${p.landmarks.length} 个 landmark · ${p.states.length} 态</span></h2><pre class="mono">${outputs.get(path.join(shellsDir, `page.${n}.html`)).replace(/[<>&]/g, (m) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[m]))}</pre></section>`).join('\n');
 
 const page = `<!DOCTYPE html>
 <html lang="zh-CN" data-brand="cockpit"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -72,15 +128,18 @@ h1{font:var(--text-heading);margin:0 0 4px}
 .block{border:1px solid var(--color-border-subtle);border-radius:var(--radius-panel);padding:20px;margin:0 0 16px;background:var(--color-bg-surface)}
 h2{font:var(--text-title);margin:0 0 14px;display:flex;gap:8px;align-items:center}
 .chip{font:var(--text-caption);color:var(--color-text-tertiary);border:1px solid var(--color-border-hairline);border-radius:var(--radius-pill);padding:2px 8px}
-.mono{font-family:var(--font-family-mono);font-size:12px;color:var(--color-text-secondary)}
+.mono{font-family:var(--font-family-mono);font-size:12px;color:var(--color-text-secondary);white-space:pre-wrap}
 details{margin-top:12px;color:var(--color-text-secondary)}
 @media (max-width:640px){body{padding:18px 14px}}
 </style></head><body>
 <h1>A01 视图层 · 结构预览</h1>
 <p class="lead">只呈现结构与语义：外观来自 A10 令牌，键位与焦点行为来自 A02 契约。</p>
-${sections}
+${blocks}
+${pageBlocks}
 </body></html>
 `;
+
+outputs.set(path.join(A01, 'dist/preview.html'), page);
 
 let stale = 0;
 for (const [file, content] of outputs) {
@@ -96,7 +155,7 @@ for (const [file, content] of outputs) {
 }
 if (checkOnly) {
   if (stale) { console.log(`视图生成物检查失败：${stale} 个文件不一致`); process.exit(1); }
-  console.log('✓ 视图生成物一致：shells、对照表、分发包、预览页');
+  console.log('✓ 视图生成物一致：shells（含页面骨架）、对照表、分发包、预览页');
 } else {
-  console.log(`✓ 已生成 ${Object.keys(contracts.components).length} 个组件外壳、对照表、分发包与预览页`);
+  console.log(`✓ 已生成 ${Object.keys(contracts.components).length} 个组件外壳、${Object.keys(pagesDoc.pages || {}).length} 个页面骨架、对照表、分发包与预览页`);
 }

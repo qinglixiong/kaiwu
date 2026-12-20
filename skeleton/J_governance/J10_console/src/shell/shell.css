@@ -227,3 +227,19 @@ iframe{flex:1;inline-size:100%;border:0;background:var(--color-bg-surface,#fff)}
   font-size: 12px;
   color: var(--dim, #777);
 }
+
+/* 跳到主内容：平时藏起来，键盘 Tab 第一下才出现（A01 页面骨架要求） */
+.skip-link {
+  position: absolute;
+  inset-inline-start: 8px;
+  inset-block-start: -48px;
+  z-index: 99;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--color-brand-bg);
+  color: var(--color-brand-text-on);
+  font: var(--text-body-strong);
+  text-decoration: none;
+  transition: inset-block-start 120ms ease;
+}
+.skip-link:focus-visible { inset-block-start: 8px; }

@@ -1,0 +1,39 @@
+/* field · 默认方案 —— 标签、说明、错误的排版与状态外观；校验规则不在本层 */
+:where(.field) {
+  --field-gap: var(--space-inset-xs);
+  --field-label-fg: var(--color-text-secondary);
+  --field-label-font: var(--text-caption);
+  --field-control-height: var(--size-control-md);
+  --field-control-border: var(--color-border-hairline);
+  --field-control-radius: var(--radius-control);
+  --field-control-bg: var(--color-bg-surface);
+  --field-control-fg: var(--color-text-primary);
+  --field-control-font: var(--text-body);
+  --field-hint-fg: var(--color-text-tertiary);
+  --field-error-fg: var(--color-danger-text);
+  --field-ring: var(--color-border-focus);
+}
+
+.field {
+  display: grid;
+  gap: var(--field-gap);
+}
+
+.field__label { color: var(--field-label-fg); font: var(--field-label-font); }
+
+.field__control {
+  block-size: var(--field-control-height);
+  padding-inline: var(--space-inset-sm);
+  border: var(--border-hairline) solid var(--field-control-border);
+  border-radius: var(--field-control-radius);
+  background: var(--field-control-bg);
+  color: var(--field-control-fg);
+  font: var(--field-control-font);
+}
+
+.field__control:focus-visible { outline: var(--border-strong) solid var(--field-ring); outline-offset: var(--border-hairline); }
+.field__hint { color: var(--field-hint-fg); font: var(--text-caption); }
+.field__error { color: var(--field-error-fg); font: var(--text-caption); }
+.field__error:empty { display: none; }
+.field[data-state="invalid"] .field__control { border-color: var(--field-error-fg); }
+.field[data-state="invalid"] .field__control[aria-invalid="true"] { border-color: var(--field-error-fg); }

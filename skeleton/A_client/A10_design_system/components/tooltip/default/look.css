@@ -1,0 +1,23 @@
+/* tooltip · 默认方案 —— 只写外观，显示时机与 Escape 关闭在 A02 */
+:where(.tooltip) {
+  --tooltip-bg: var(--color-bg-raised);
+  --tooltip-fg: var(--color-text-primary);
+  --tooltip-radius: var(--radius-control);
+  --tooltip-padding: var(--space-inset-xs);
+  --tooltip-font: var(--text-caption);
+  --tooltip-shadow: var(--elevation-overlay);
+  --tooltip-max: var(--size-panel-sm);
+}
+
+.tooltip {
+  display: inline-block;
+  max-inline-size: var(--tooltip-max);
+  padding: var(--tooltip-padding);
+  border-radius: var(--tooltip-radius);
+  background: var(--tooltip-bg);
+  color: var(--tooltip-fg);
+  font: var(--tooltip-font);
+  box-shadow: var(--tooltip-shadow);
+}
+
+.tooltip[hidden] { display: none; }

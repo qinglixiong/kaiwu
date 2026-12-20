@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "a01/components.schema.json",
+  "title": "A01 组件结构契约",
+  "description": "结构只住这里：元素/角色/APG 模式/可读名称来源/必需 ARIA/槽位/意图/约束/外壳。外观在 A10，行为在 A02。",
+  "type": "object",
+  "required": [
+    "$schema",
+    "components"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "const": "a01/view@1"
+    },
+    "$description": {
+      "type": "string"
+    },
+    "components": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "$ref": "#/$defs/component"
+      }
+    }
+  },
+  "$defs": {
+    "component": {
+      "type": "object",
+      "required": [
+        "element",
+        "role",
+        "apg",
+        "nameFrom",
+        "attrs",
+        "dataAttributes",
+        "slots",
+        "intents",
+        "constraints",
+        "markup"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "element": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "role": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "apg": {
+          "type": "string",
+          "minLength": 1,
+          "description": "WAI-ARIA APG 模式标识；static 表示静态展示型"
+        },
+        "nameFrom": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "enum": [
+              "content",
+              "label",
+              "aria-label",
+              "aria-labelledby",
+              "caption",
+              "aria-describedby"
+            ]
+          }
+        },
+        "attrs": {
+          "type": "object"
+        },
+        "dataAttributes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^data-[a-z-]+$"
+          }
+        },
+        "slots": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "intents": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "constraints": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "markup": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sample": {
+          "type": "object"
+        }
+      }
+    }
+  }
+}

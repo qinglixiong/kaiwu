@@ -1,0 +1,60 @@
+{
+  "$schema": "a01/pages@1",
+  "$description": "页面级结构只定区域、跳转、标题层级与三态槽；外观与密度在 A10，键位在 A02。",
+  "pages": {
+    "console": {
+      "title": "控制台页面骨架（验收台先行）",
+      "skipLink": {
+        "target": "main",
+        "label": "跳到主要内容"
+      },
+      "landmarks": [
+        {
+          "tag": "header",
+          "role": "banner",
+          "slot": "header"
+        },
+        {
+          "tag": "nav",
+          "role": "navigation",
+          "slot": "nav",
+          "label": "主导航"
+        },
+        {
+          "tag": "main",
+          "role": "main",
+          "slot": "main",
+          "heading": "h1"
+        },
+        {
+          "tag": "footer",
+          "role": "contentinfo",
+          "slot": "footer"
+        }
+      ],
+      "states": [
+        {
+          "id": "empty",
+          "tag": "section",
+          "role": "status",
+          "slot": "empty",
+          "label": "空态"
+        },
+        {
+          "id": "loading",
+          "tag": "section",
+          "role": "status",
+          "slot": "loading",
+          "label": "加载中"
+        },
+        {
+          "id": "error",
+          "tag": "section",
+          "role": "alert",
+          "slot": "error",
+          "label": "出错"
+        }
+      ]
+    }
+  }
+}

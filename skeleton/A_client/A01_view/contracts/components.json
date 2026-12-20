@@ -26,7 +26,17 @@
         "图标与文字同时存在时图标 aria-hidden",
         "加载态禁用点击但不移除焦点"
       ],
-      "markup": "<button class=\"button\" type=\"button\" data-variant=\"primary\" data-size=\"md\" data-state=\"default\">\n  <span class=\"button__icon\" aria-hidden=\"true\">{{icon}}</span>\n  <span class=\"button__label\">{{label}}</span>\n  <span class=\"button__spinner\" hidden aria-hidden=\"true\">{{spinner}}</span>\n</button>"
+      "markup": "<button class=\"button\" type=\"button\" data-variant=\"primary\" data-size=\"md\" data-state=\"default\">\n  <span class=\"button__icon\" aria-hidden=\"true\">{{icon}}</span>\n  <span class=\"button__label\">{{label}}</span>\n  <span class=\"button__spinner\" hidden aria-hidden=\"true\">{{spinner}}</span>\n</button>",
+      "apg": "button",
+      "nameFrom": [
+        "content",
+        "aria-label"
+      ],
+      "sample": {
+        "icon": "<svg width=\"16\" height=\"16\" aria-hidden=\"true\"><use href=\"#check\"/></svg>",
+        "label": "保存",
+        "spinner": ""
+      }
     },
     "input": {
       "element": "input",
@@ -56,7 +66,17 @@
         "错误信息用 aria-describedby 关联",
         "占位符不得替代标签"
       ],
-      "markup": "<div class=\"input\" data-size=\"md\" data-state=\"default\" data-invalid=\"false\">\n  <label class=\"input__label\" for=\"{{id}}\">{{label}}</label>\n  <input class=\"input__field\" id=\"{{id}}\" type=\"text\" autocomplete=\"off\" aria-describedby=\"{{id}}-hint {{id}}-error\" />\n  <p class=\"input__hint\" id=\"{{id}}-hint\">{{hint}}</p>\n  <p class=\"input__error\" id=\"{{id}}-error\" hidden>{{error}}</p>\n</div>"
+      "markup": "<div class=\"input\" data-size=\"md\" data-state=\"default\" data-invalid=\"false\">\n  <label class=\"input__label\" for=\"{{id}}\">{{label}}</label>\n  <input class=\"input__field\" id=\"{{id}}\" type=\"text\" autocomplete=\"off\" aria-describedby=\"{{id}}-hint {{id}}-error\" />\n  <p class=\"input__hint\" id=\"{{id}}-hint\">{{hint}}</p>\n  <p class=\"input__error\" id=\"{{id}}-error\" hidden>{{error}}</p>\n</div>",
+      "apg": "textbox",
+      "nameFrom": [
+        "label"
+      ],
+      "sample": {
+        "id": "email",
+        "label": "邮箱",
+        "hint": "用于接收通知",
+        "name": "email"
+      }
     },
     "select": {
       "element": "div",
@@ -87,7 +107,16 @@
         "展开时 aria-expanded=true",
         "选项用 aria-selected 标记"
       ],
-      "markup": "<div class=\"select\" role=\"combobox\" tabindex=\"0\" aria-haspopup=\"listbox\" aria-expanded=\"false\" aria-labelledby=\"{{id}}-label\" data-size=\"md\" data-state=\"default\" data-open=\"false\">\n  <span class=\"select__label\" id=\"{{id}}-label\">{{label}}</span>\n  <span class=\"select__field\">\n    <span class=\"select__value\">{{value}}</span>\n  </span>\n  <div class=\"select__menu\" role=\"listbox\" hidden>{{popup}}</div>\n</div>"
+      "markup": "<div class=\"select\" role=\"combobox\" tabindex=\"0\" aria-haspopup=\"listbox\" aria-expanded=\"false\" aria-labelledby=\"{{id}}-label\" data-size=\"md\" data-state=\"default\" data-open=\"false\">\n  <span class=\"select__label\" id=\"{{id}}-label\">{{label}}</span>\n  <span class=\"select__field\">\n    <span class=\"select__value\">{{value}}</span>\n  </span>\n  <div class=\"select__menu\" role=\"listbox\" hidden>{{popup}}</div>\n</div>",
+      "apg": "combobox",
+      "nameFrom": [
+        "label"
+      ],
+      "sample": {
+        "id": "city",
+        "label": "城市",
+        "value": "遵义"
+      }
     },
     "tag": {
       "element": "span",
@@ -110,7 +139,16 @@
         "移除按钮必须有可读名称（如“移除 标签名”）",
         "标签本身不可获得焦点，除非可激活"
       ],
-      "markup": "<span class=\"tag\" data-variant=\"neutral\" data-size=\"md\" data-state=\"default\">\n  <span class=\"tag__label\">{{label}}</span>\n  <button class=\"tag__remove\" type=\"button\" aria-label=\"移除 {{label}}\">{{icon}}</button>\n</span>"
+      "markup": "<span class=\"tag\" data-variant=\"neutral\" data-size=\"md\" data-state=\"default\">\n  <span class=\"tag__label\">{{label}}</span>\n  <button class=\"tag__remove\" type=\"button\" aria-label=\"移除 {{label}}\">{{icon}}</button>\n</span>",
+      "apg": "static",
+      "nameFrom": [
+        "content",
+        "aria-label"
+      ],
+      "sample": {
+        "label": "已归档",
+        "icon": ""
+      }
     },
     "table": {
       "element": "table",
@@ -138,7 +176,16 @@
         "行可聚焦时用 tabindex=0 并标记 aria-selected",
         "排序状态用 aria-sort"
       ],
-      "markup": "<table class=\"table\" data-density=\"comfortable\" data-state=\"default\">\n  <caption class=\"table__caption\">{{caption}}</caption>\n  <thead class=\"table__head\"><tr><th scope=\"col\">{{column}}</th></tr></thead>\n  <tbody class=\"table__body\"><tr tabindex=\"0\" aria-selected=\"false\"><td>{{cell}}</td></tr></tbody>\n</table>"
+      "markup": "<table class=\"table\" data-density=\"comfortable\" data-state=\"default\">\n  <caption class=\"table__caption\">{{caption}}</caption>\n  <thead class=\"table__head\"><tr><th scope=\"col\">{{column}}</th></tr></thead>\n  <tbody class=\"table__body\"><tr tabindex=\"0\" aria-selected=\"false\"><td>{{cell}}</td></tr></tbody>\n</table>",
+      "apg": "table",
+      "nameFrom": [
+        "caption"
+      ],
+      "sample": {
+        "caption": "订单列表",
+        "column": "订单号",
+        "cell": "SO-2026-001"
+      }
     },
     "dialog": {
       "element": "div",
@@ -168,7 +215,147 @@
         "打开后焦点进入对话框，关闭后归还触发元素（A02 负责）",
         "关闭按钮 aria-label=关闭"
       ],
-      "markup": "<div class=\"dialog\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"{{id}}-title\" data-size=\"md\" data-state=\"open\">\n  <div class=\"dialog__overlay\"></div>\n  <div class=\"dialog__surface\">\n    <h2 class=\"dialog__title\" id=\"{{id}}-title\">{{title}}</h2>\n    <div class=\"dialog__body\">{{body}}</div>\n    <div class=\"dialog__footer\">{{actions}}</div>\n    <button class=\"dialog__close\" type=\"button\" aria-label=\"关闭\">{{icon}}</button>\n  </div>\n</div>"
+      "markup": "<div class=\"dialog\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"{{id}}-title\" data-size=\"md\" data-state=\"open\">\n  <div class=\"dialog__overlay\"></div>\n  <div class=\"dialog__surface\">\n    <h2 class=\"dialog__title\" id=\"{{id}}-title\">{{title}}</h2>\n    <div class=\"dialog__body\">{{body}}</div>\n    <div class=\"dialog__footer\">{{actions}}</div>\n    <button class=\"dialog__close\" type=\"button\" aria-label=\"关闭\">{{icon}}</button>\n  </div>\n</div>",
+      "apg": "dialog-modal",
+      "nameFrom": [
+        "aria-labelledby"
+      ],
+      "sample": {
+        "id": "confirm",
+        "title": "确认删除",
+        "body": "删除后不可恢复。",
+        "actions": "",
+        "icon": ""
+      }
+    },
+    "tabs": {
+      "element": "div",
+      "role": "tablist",
+      "apg": "tabs",
+      "nameFrom": [
+        "aria-label"
+      ],
+      "attrs": {
+        "aria-label": "{{label}}"
+      },
+      "dataAttributes": [
+        "data-variant"
+      ],
+      "slots": [
+        "tab"
+      ],
+      "intents": [
+        "tabs.change",
+        "tabs.move"
+      ],
+      "constraints": [
+        "一个 tablist 里必须有且只有一个 aria-selected=\"true\"",
+        "选中页签 tabindex=\"0\"，其余 tabindex=\"-1\"（漫游焦点）",
+        "每个页签用 aria-controls 指向自己的面板，面板 role=\"tabpanel\""
+      ],
+      "sample": {
+        "label": "验收视图",
+        "tab1": "概览",
+        "tab2": "明细"
+      },
+      "markup": "<div class=\"tabs\" role=\"tablist\" aria-label=\"{{label}}\" data-variant=\"underline\">\n  <button class=\"tabs__tab\" type=\"button\" role=\"tab\" id=\"{{id}}-1\" aria-selected=\"true\" aria-controls=\"{{id}}-panel-1\" tabindex=\"0\">{{tab1}}</button>\n  <button class=\"tabs__tab\" type=\"button\" role=\"tab\" id=\"{{id}}-2\" aria-selected=\"false\" aria-controls=\"{{id}}-panel-2\" tabindex=\"-1\">{{tab2}}</button>\n</div>\n"
+    },
+    "tooltip": {
+      "element": "div",
+      "role": "tooltip",
+      "apg": "tooltip",
+      "nameFrom": [
+        "content"
+      ],
+      "attrs": {
+        "id": "{{id}}"
+      },
+      "dataAttributes": [
+        "data-placement"
+      ],
+      "slots": [
+        "text"
+      ],
+      "intents": [
+        "tooltip.open",
+        "tooltip.close"
+      ],
+      "constraints": [
+        "触发元素用 aria-describedby 指向本 id，不要用 title 属性代替",
+        "只放短文本，不放可聚焦内容",
+        "Escape 必须能关闭（行为在 A02）"
+      ],
+      "sample": {
+        "id": "tip-1",
+        "text": "最近一次检查时间"
+      },
+      "markup": "<div class=\"tooltip\" role=\"tooltip\" id=\"{{id}}\" data-placement=\"top\">\n  <span class=\"tooltip__text\">{{text}}</span>\n</div>\n"
+    },
+    "toast": {
+      "element": "div",
+      "role": "status",
+      "apg": "alert",
+      "nameFrom": [
+        "content"
+      ],
+      "attrs": {
+        "aria-live": "polite",
+        "aria-atomic": "true"
+      },
+      "dataAttributes": [
+        "data-tone"
+      ],
+      "slots": [
+        "icon",
+        "text",
+        "close"
+      ],
+      "intents": [
+        "toast.close"
+      ],
+      "constraints": [
+        "成功/信息类用 role=\"status\" + aria-live=\"polite\"；错误类才升为 role=\"alert\"",
+        "关闭按钮的可读名称写成\"关闭 + 消息标题\"，不写\"×\"",
+        "同一时刻只保留一条，不堆叠（避免播报轰炸）"
+      ],
+      "sample": {
+        "icon": "",
+        "text": "已发布 a7fd299",
+        "close": "×"
+      },
+      "markup": "<div class=\"toast\" role=\"status\" aria-live=\"polite\" aria-atomic=\"true\" data-tone=\"success\">\n  <span class=\"toast__icon\" aria-hidden=\"true\">{{icon}}</span>\n  <span class=\"toast__text\">{{text}}</span>\n  <button class=\"toast__close\" type=\"button\" aria-label=\"关闭 {{text}}\">{{close}}</button>\n</div>\n"
+    },
+    "field": {
+      "element": "div",
+      "role": null,
+      "apg": "form-field",
+      "nameFrom": [
+        "label"
+      ],
+      "attrs": {},
+      "dataAttributes": [
+        "data-state"
+      ],
+      "slots": [
+        "label",
+        "control",
+        "hint",
+        "error"
+      ],
+      "intents": [],
+      "constraints": [
+        "label 的 for 必须等于控件 id，不用 placeholder 当标签",
+        "说明与错误各自有 id，控件用 aria-describedby 一次指全",
+        "错误出现时 aria-invalid=\"true\" 且错误文本带 role=\"alert\""
+      ],
+      "sample": {
+        "id": "price",
+        "label": "单价",
+        "name": "price",
+        "hint": "单位：元/米",
+        "error": ""
+      },
+      "markup": "<div class=\"field\" data-state=\"default\">\n  <label class=\"field__label\" for=\"{{id}}\">{{label}}</label>\n  <input class=\"field__control\" id=\"{{id}}\" name=\"{{name}}\" aria-describedby=\"{{id}}-hint {{id}}-error\" aria-invalid=\"false\">\n  <span class=\"field__hint\" id=\"{{id}}-hint\">{{hint}}</span>\n  <span class=\"field__error\" id=\"{{id}}-error\" role=\"alert\">{{error}}</span>\n</div>\n"
     }
   }
 }

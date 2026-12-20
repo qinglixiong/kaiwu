@@ -1,0 +1,64 @@
+{
+  "$schema": "a10/appearance@1",
+  "component": "tabs",
+  "recipe": "default",
+  "anatomy": [
+    "root",
+    "tab"
+  ],
+  "states": {
+    "default": {
+      "root.fg": "var(--color-text-secondary)"
+    },
+    "hover": {
+      "root.fg": "var(--color-brand-text)"
+    },
+    "active": "not-applicable",
+    "focus-visible": {
+      "root.ring": "var(--color-border-focus)"
+    },
+    "disabled": {
+      "root.fg": "var(--color-text-disabled)"
+    },
+    "selected": {
+      "root.fg": "var(--color-brand-text)",
+      "root.border": "var(--color-brand-bg)"
+    },
+    "invalid": "not-applicable",
+    "loading": "not-applicable"
+  },
+  "sizes": {
+    "sm": "not-applicable",
+    "md": {
+      "height": "var(--size-control-md)",
+      "padding-x": "var(--space-inset-sm)"
+    },
+    "lg": "not-applicable",
+    "xs": "not-applicable",
+    "xl": "not-applicable"
+  },
+  "tone": {
+    "brand": {
+      "bg": "var(--color-brand-bg)",
+      "fg": "var(--color-brand-text-on)"
+    }
+  },
+  "tokens": [
+    "--tabs-border",
+    "--tabs-fg",
+    "--tabs-fg-selected",
+    "--tabs-indicator",
+    "--tabs-gap",
+    "--tabs-height",
+    "--tabs-ring",
+    "--tabs-duration",
+    "--tabs-ease"
+  ],
+  "layout": {
+    "display": "flex",
+    "align": "center",
+    "gap": "var(--space-inline-sm)",
+    "radius": "var(--radius-0)",
+    "font": "var(--text-body)"
+  }
+}

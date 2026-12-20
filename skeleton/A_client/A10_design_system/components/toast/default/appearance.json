@@ -1,0 +1,65 @@
+{
+  "$schema": "a10/appearance@1",
+  "component": "toast",
+  "recipe": "default",
+  "anatomy": [
+    "root",
+    "icon",
+    "text",
+    "close"
+  ],
+  "states": {
+    "default": {
+      "root.bg": "var(--color-bg-surface)",
+      "root.fg": "var(--color-text-primary)"
+    },
+    "hover": "not-applicable",
+    "active": "not-applicable",
+    "focus-visible": {
+      "root.ring": "var(--color-border-focus)"
+    },
+    "disabled": "not-applicable",
+    "selected": "not-applicable",
+    "invalid": {
+      "root.border": "var(--color-danger-text)"
+    },
+    "loading": "not-applicable"
+  },
+  "sizes": {
+    "sm": "not-applicable",
+    "md": {
+      "padding": "var(--space-12)",
+      "radius": "var(--radius-surface)"
+    },
+    "lg": "not-applicable",
+    "xs": "not-applicable",
+    "xl": "not-applicable"
+  },
+  "tone": {
+    "brand": {
+      "bg": "var(--color-brand-bg)",
+      "fg": "var(--color-brand-text-on)"
+    }
+  },
+  "tokens": [
+    "--toast-bg",
+    "--toast-fg",
+    "--toast-border",
+    "--toast-radius",
+    "--toast-shadow",
+    "--toast-padding",
+    "--toast-gap",
+    "--toast-font",
+    "--toast-accent",
+    "--toast-danger",
+    "--toast-success"
+  ],
+  "layout": {
+    "display": "flex",
+    "align": "center",
+    "gap": "var(--space-inline-sm)",
+    "radius": "var(--radius-surface)",
+    "font": "var(--text-body)",
+    "shadow": "var(--shadow-2)"
+  }
+}

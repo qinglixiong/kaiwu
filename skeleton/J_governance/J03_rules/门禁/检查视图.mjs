@@ -15,6 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { validate } from './lib/schema-lite.mjs';
 
 const args = process.argv.slice(2);
 const getArg = (n, fb = '') => {
@@ -39,6 +40,11 @@ if (!fs.existsSync(cf)) {
 }
 const contract = JSON.parse(fs.readFileSync(cf, 'utf8'));
 const comps = contract.components || {};
+const compSchema = JSON.parse(fs.readFileSync(path.join(target, 'contracts/components.schema.json'), 'utf8'));
+const apgDoc = JSON.parse(fs.readFileSync(path.join(target, 'contracts/apg.json'), 'utf8'));
+const pagesSchema = JSON.parse(fs.readFileSync(path.join(target, 'contracts/pages.schema.json'), 'utf8'));
+const pagesFile = path.join(target, 'contracts/pages.json');
+const pagesDoc = fs.existsSync(pagesFile) ? JSON.parse(fs.readFileSync(pagesFile, 'utf8')) : { pages: {} };
 const intentsDoc = JSON.parse(fs.readFileSync(path.join(A02, 'contracts/intents.json'), 'utf8'));
 const intents = new Map(intentsDoc.intents.map((i) => [i.id, i]));
 
@@ -47,13 +53,15 @@ const designComps = fs.readdirSync(path.join(A10, 'components')).filter((d) => f
 for (const d of designComps) if (!comps[d]) errors.push(`A10 有组件 ${d}，视图层缺结构契约`);
 for (const n of Object.keys(comps)) if (!designComps.includes(n)) errors.push(`视图层多出 A10 不存在的组件：${n}`);
 
-const ELEMENTS = new Set(['button', 'input', 'div', 'span', 'table', 'a', 'ul', 'li']);
-const ROLES = new Set(['', 'dialog', 'combobox', 'listbox', 'grid', 'status', 'alert']);
+/* 语义白名单 = HTML 语义元素全集（不是自造标签），角色白名单 = APG 用到的角色 */
+const ELEMENTS = new Set(['a','article','aside','button','caption','dialog','div','fieldset','footer','form','h1','h2','h3','h4','h5','h6','header','input','label','legend','li','main','nav','ol','p','section','select','span','table','tbody','td','textarea','tfoot','th','thead','tr','ul']);
+const ROLES = new Set(['', 'alert', 'banner', 'combobox', 'contentinfo', 'dialog', 'grid', 'group', 'listbox', 'main', 'navigation', 'status', 'tab', 'tablist', 'tabpanel', 'tooltip']);
 const shellDir = path.join(target, 'shells');
 for (const [name, c] of Object.entries(comps)) {
   // R-VW-02
   if (!ELEMENTS.has(c.element)) errors.push(`${name}: 根元素不在语义白名单：${c.element}`);
   if (!ROLES.has(c.role || '')) errors.push(`${name}: 角色不在白名单：${c.role}`);
+  if (c.role === 'button' && c.element !== 'button') errors.push(`${name}: 用 <${c.element} role="button"> 冒充按钮，直接改用 <button>`);
   const shellPath = path.join(shellDir, `${name}.html`);
   if (!fs.existsSync(shellPath)) { errors.push(`${name}: 缺少 shells/${name}.html`); continue; }
   const html = fs.readFileSync(shellPath, 'utf8');
@@ -86,6 +94,32 @@ for (const [name, c] of Object.entries(comps)) {
   }
 }
 
+// R-VW-07 契约自身能被 schema 校验
+for (const e of validate(contract, compSchema)) errors.push(`components.json schema 不合规：${e}`);
+for (const e of validate(pagesDoc, pagesSchema)) errors.push(`pages.json schema 不合规：${e}`);
+
+// R-VW-08 APG 模式必须登记在 apg.json（不自造模式名）
+for (const [name, c] of Object.entries(comps)) {
+  if (!apgDoc.patterns[c.apg]) errors.push(`${name}: apg「${c.apg}」未在 contracts/apg.json 登记`);
+}
+
+// R-VW-09 页面骨架：跳转主内容、唯一 main、单一 h1、三态槽、纯结构
+for (const [pname, pg] of Object.entries(pagesDoc.pages || {})) {
+  const f = path.join(shellDir, `page.${pname}.html`);
+  if (!fs.existsSync(f)) { errors.push(`页面 ${pname}: 缺少 shells/page.${pname}.html`); continue; }
+  const h = fs.readFileSync(f, 'utf8');
+  if (!new RegExp(`<a[^>]+class="skip-link"[^>]+href="#${pg.skipLink.target}"`).test(h)) errors.push(`页面 ${pname}: 缺跳到主内容的链接（href=#${pg.skipLink.target}）`);
+  const mains = h.match(/<main\b/g) || [];
+  if (mains.length !== 1) errors.push(`页面 ${pname}: <main> 必须恰好一个（当前 ${mains.length}）`);
+  if (!new RegExp(`<main[^>]+id="${pg.skipLink.target}"`).test(h)) errors.push(`页面 ${pname}: <main> 缺 id="${pg.skipLink.target}"，跳转链接会落空`);
+  const h1s = h.match(/<h1\b/g) || [];
+  if (h1s.length !== 1) errors.push(`页面 ${pname}: 必须有且只有一个 h1（当前 ${h1s.length}）`);
+  for (const l of pg.landmarks) if (!new RegExp(`<${l.tag}[^>]*role="${l.role}"`).test(h)) errors.push(`页面 ${pname}: 缺 landmark <${l.tag} role="${l.role}">`);
+  for (const st of pg.states) if (!new RegExp(`data-state="${st.id}"`).test(h)) errors.push(`页面 ${pname}: 缺 ${st.id} 态槽`);
+  if (/\sstyle\s*=/.test(h)) errors.push(`页面 ${pname}: 骨架含 style 属性`);
+  if (/\b\d+px\b/.test(h)) errors.push(`页面 ${pname}: 骨架含像素字面量`);
+}
+
 // R-VW-06
 const build = spawnSync(process.execPath, [path.join(rootDir, 'I_delivery/I01_build/generators/view/build.mjs'), '--check'], { encoding: 'utf8' });
 if (build.status !== 0) {
@@ -93,7 +127,22 @@ if (build.status !== 0) {
   if (build.stdout) process.stdout.write(build.stdout);
 }
 
-console.log(`视图层检查：${Object.keys(comps).length} 个组件 / ${designComps.length} 个设计组件`);
+// R-VW-10 真实界面遵循页面骨架：验收台产物必须满足页面契约的最小可比对项
+const consoleOut = path.join(rootDir, 'J_governance/J10_console/out/index.html');
+if (fs.existsSync(consoleOut) && pagesDoc.pages && pagesDoc.pages.console) {
+  const real = fs.readFileSync(consoleOut, 'utf8');
+  const pg = pagesDoc.pages.console;
+  if (!/<html[^>]+lang="/.test(real)) errors.push('验收台：<html> 缺 lang（读屏按错误语言发音）');
+  if (!new RegExp(`<a[^>]+class="skip-link"[^>]+href="#${pg.skipLink.target}"`).test(real)) errors.push('验收台：缺跳到主内容的链接');
+  /* 产物里嵌着 A01 骨架的快照（引号被转义成 \"），那是数据不是真 DOM，先排除 */
+  const mains = (real.match(/<main\b[^>]*>/g) || []).filter((t) => !t.includes('\\"'));
+  if (mains.length !== 1) errors.push(`验收台：<main> 必须恰好一个（当前 ${mains.length}）`);
+  if (!new RegExp(`<main[^>]+id="${pg.skipLink.target}"`).test(real)) errors.push('验收台：<main> 缺 id，跳转链接会落空');
+  if (!/<h1\b/.test(real)) errors.push('验收台：没有 h1（页面没有可读标题）');
+  if (!/<nav[^>]+aria-label="/.test(real)) errors.push('验收台：导航缺 aria-label（多个导航时读屏分不清）');
+}
+
+console.log(`视图层检查：${Object.keys(comps).length} 个组件 / ${designComps.length} 个设计组件 / ${Object.keys(pagesDoc.pages || {}).length} 个页面骨架`);
 if (errors.length) {
   console.log(`\n不合规 ${errors.length} 项：`);
   errors.forEach((e) => console.log(`- ${e}`));
