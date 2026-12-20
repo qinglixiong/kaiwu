@@ -46,7 +46,7 @@
         "forbidden_imports": ["vue", "element-plus", "pinia", "node:fs", "node:path", "lodash-es"],
         "verify_command": "node J_governance/J03_rules/门禁/检查依赖方向.mjs"
       },
-      "note": "本批只内化 cool-admin 的权限判定规则 checkPerm（单权限点/or/and 组合）为 D09 内核纯函数 checkPerm；其 Vue 前端 v-permission 指令只是表现层调用。表现契约见 example/absorb-cooladmin/表现契约.md；Vue 前端与 Midway 后端未整体改造。案例见 references/内化案例/cool-admin.md。ADR-0002。"
+      "note": "已内化 cool-admin 权限判定规则 checkPerm（单权限点/or/and 组合）与菜单权限模型（用户-角色-菜单/按钮：collectPerms/visibleMenus/buildMenuTree/isAdminRole/isSuperRole）进 D09 纯内核；其 Vue 前端 v-permission 指令只是表现层调用。表现契约见 example/absorb-cooladmin/表现契约.md，逐层映射见 example/absorb-cooladmin/映射方案.md；Vue 前端/Midway 控制器/数据权限未整体改造。案例见 references/内化案例/cool-admin.md。ADR-0002/0003。"
     }
   ]
 }

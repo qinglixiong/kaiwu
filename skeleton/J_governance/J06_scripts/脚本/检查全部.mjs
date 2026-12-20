@@ -71,7 +71,7 @@ const steps = [
   ['D03 实体层内测试', ['--test', 'D_domain/D03_entity/tests/entity.test.mjs'], 'D03'],
   ['D04 值对象层内测试', ['--test', 'D_domain/D04_value_object/tests/value-object.test.mjs', 'D_domain/D04_value_object/tests/query-kernel.test.mjs'], 'D04'],
   ['D06 不变量层内测试', ['--test', 'D_domain/D06_invariant/tests/invariant.test.mjs', 'D_domain/D06_invariant/tests/optimistic-concurrency.test.mjs', 'D_domain/D06_invariant/tests/state-machine.test.mjs'], 'D06'],
-  ['D09 权限策略内核层内测试', ['--test', 'D_domain/D09_policy/tests/policy-kernel.test.mjs'], 'D09'],
+  ['D09 权限策略内核层内测试', ['--test', 'D_domain/D09_policy/tests/policy-kernel.test.mjs', 'D_domain/D09_policy/tests/menu-model.test.mjs'], 'D09'],
   ['C01 应用服务层内测试', ['--test', 'C_application/C01_service/tests/service.test.mjs'], 'C01'],
   ['C05 装配层内测试', ['--test', 'C_application/C05_composition_root/tests/composition-root.test.mjs', 'C_application/C05_composition_root/tests/routing.test.mjs'], 'C05'],
   ['A03 状态层内测试', ['--test', 'A_client/A03_state/tests/state.test.mjs', 'A_client/A03_state/tests/store.test.mjs'], 'A03'],

@@ -15,3 +15,14 @@ export {
 export { createPolicySet } from './policy.mjs';
 
 export { WILDCARD, createEnforcer, checkPerm, enforceWith } from './enforcer.mjs';
+
+export {
+  MENU_TYPE,
+  SUPER_ROLE_ID,
+  isAdminRole,
+  isSuperRole,
+  allowedMenuIds,
+  collectPerms,
+  visibleMenus,
+  buildMenuTree,
+} from './menu-model.mjs';
