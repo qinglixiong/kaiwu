@@ -1,0 +1,11 @@
+export { composeApplication } from './composition-root.mjs';
+export {
+  STORE_KINDS,
+  createCrossStorePolicy,
+  createSourceResolver,
+  createStoreRegistry,
+  defineRoutes,
+} from './routing.mjs';
+export { DEPLOYMENT_KINDS, DEPLOYMENT_PROFILES, profileFor } from './deployment.mjs';
+export { LIFECYCLE_TRANSITIONS, createLifecycle } from './lifecycle.mjs';
+export { CompositionError, isCompositionError } from './errors.mjs';
