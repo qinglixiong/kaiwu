@@ -78,25 +78,18 @@
   function buildBranch(parent, depth) {
     const wrap = document.createElement('div');
     wrap.className = depth === 0 ? '' : 'kids';
-    for (const n of children.get(parent) || []) {
+    const list = children.get(parent) || [];
+    /* 未建层折叠：一个域里几十个"仅层卡"平铺到底，滚起来很难看；
+       有状态且确认是 todo 才折，状态未知时不折（宁可见全，不可藏错） */
+    const isLayerLevel = list.length > 0 && list.every((x) => x.d && x.layer);
+    const foldTodo = isLayerLevel && STATUS && statusFresh();
+    const todos = foldTodo ? list.filter((x) => TODO.has(x.layer)) : [];
+    const shown = foldTodo ? list.filter((x) => !TODO.has(x.layer)) : list;
+
+    for (const n of shown) {
       if (n.d) {
-        const d = document.createElement('details');
-        d.dataset.p = n.p;
-        d.dataset.cn = n.cn || '';
-        d.title = n.p;
-        d.open = depth < 1;
-        const s = document.createElement('summary');
-        /* 徽标本身承载状态（R-CN-12）：层目录才有状态，状态文字只进 title/aria-label，不占行内空间 */
-        const st = n.layer ? layerState(n.layer) : null;
-        s.innerHTML =
-          (n.code
-            ? `<span class="tw__badge"${st && st.s !== 'unknown' ? ` data-s="${st.s}" title="${escAttr(st.t)}" aria-label="${escAttr(st.t)}"` : ' title="状态未取到"'}>${n.code}</span>`
-            : '') +
-          nameHtml(n) +
-          `<span class="tw__count">${countFiles(n.p)}</span>`;
-        if (st) s.setAttribute('aria-description', st.t);
-        d.appendChild(s);
-        d.appendChild(buildBranch(n.p, depth + 1));
+        const d = layerNode(n, depth + 1);
+        if (depth < 1) d.open = true;
         wrap.appendChild(d);
       } else {
         const b = document.createElement('button');
@@ -109,7 +102,42 @@
         wrap.appendChild(b);
       }
     }
+
+    if (todos.length) {
+      const fold = document.createElement('details');
+      fold.className = 'fold';
+      fold.dataset.fold = 'todo';
+      const fs = document.createElement('summary');
+      fs.innerHTML = `<span class="fold__t">未建 ${todos.length} 层</span><span class="fold__h">仅层卡，点开看</span>`;
+      fold.appendChild(fs);
+      const inner = document.createElement('div');
+      inner.className = 'kids';
+      for (const n of todos) inner.appendChild(layerNode(n, depth + 1));
+      fold.appendChild(inner);
+      wrap.appendChild(fold);
+    }
     return wrap;
+  }
+
+  /* 层节点（域下的一层）：徽标承载状态 + 中文名 + 英文术语 + 文件数 */
+  function layerNode(n, depth) {
+    const d = document.createElement('details');
+    d.dataset.p = n.p;
+    d.dataset.cn = n.cn || '';
+    d.title = n.p;
+    d.open = false;
+    const s2 = document.createElement('summary');
+    const st = layerState(n.layer);
+    s2.innerHTML =
+      (n.code
+        ? `<span class="tw__badge"${st && st.s !== 'unknown' ? ` data-s="${st.s}" title="${escAttr(st.t)}" aria-label="${escAttr(st.t)}"` : ' title="状态未取到"'}>${n.code}</span>`
+        : '') +
+      nameHtml(n) +
+      `<span class="tw__count">${countFiles(n.p)}</span>`;
+    if (st) s2.setAttribute('aria-description', st.t);
+    d.appendChild(s2);
+    d.appendChild(buildBranch(n.p, depth));
+    return d;
   }
 
   treeEl.appendChild(buildBranch('', 0));

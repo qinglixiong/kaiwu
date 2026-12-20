@@ -229,6 +229,7 @@ function checkBadgeState(html) {
   for (const st of allowed) if (!new RegExp(`\[data-s="${st}"\]`).test(css)) errs.push(`样式缺状态「${st}」：徽标着色不完整`);
   if (/tw__state/.test(css) || /tw__state/.test(js)) errs.push('仍有独立状态点 .tw__state：状态必须由徽标承载，不能两份信息');
   if (!/unknown/.test(js)) errs.push('脚本缺"状态未知"分支：取不到状态时必须不显示状态，不能拿 none/ok 冒充');
+  if (!/未建 \$\{todos\.length\} 层/.test(js)) errs.push('脚本未把未建层折叠成一行：几十个层卡平铺会把树拖乱');
   if (!/STATUS\.stamp === D\.stamp/.test(js)) errs.push('脚本未校验状态新鲜度：过期 status.json 会被当成真的');
   if (!/class="tw__badge"[\s\S]{0,80}?data-s=/.test(js)) errs.push('脚本未给徽标挂 data-s：层目录看不出状态');
   if (!/aria-label="\$\{escAttr\(st\.t\)\}"/.test(js)) errs.push('徽标缺 aria-label 状态文本：颜色不能是唯一载体');
