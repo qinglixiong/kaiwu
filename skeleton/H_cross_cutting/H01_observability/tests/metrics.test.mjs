@@ -67,6 +67,22 @@ test('指标：Prometheus 文本格式转义与确定性排序', () => {
   assert.equal(m.renderPrometheus(), text, '重复渲染必须逐字节一致');
 });
 
+test('指标：标签快照隔离（调用后改写标签对象不影响已有序列），计时器可解构调用', () => {
+  const m = createMetricsRegistry({ clock: { now: () => 10 } });
+  m.counter('c_total');
+  const labels = { route: 'a' };
+  m.inc('c_total', labels, 1);
+  labels.route = 'b';
+  m.inc('c_total', labels, 2);
+  const series = m.snapshot().find((x) => x.name === 'c_total').series;
+  assert.deepEqual(series.map((s) => s.labels.route).sort(), ['a', 'b']);
+  assert.equal(series.find((s) => s.labels.route === 'a').value, 1);
+  m.histogram('h_ms', '', [10, 100]);
+  const stop = m.startTimer('h_ms', { route: 'a' });
+  assert.equal(stop(), 0);
+  assert.equal(m.snapshot().find((x) => x.name === 'h_ms').series[0].count, 1);
+});
+
 test('指标：非法名称/重复定义/非法标签拒绝', () => {
   const m = createMetricsRegistry();
   assert.throws(() => m.counter('bad name', ''), /非法指标名/);

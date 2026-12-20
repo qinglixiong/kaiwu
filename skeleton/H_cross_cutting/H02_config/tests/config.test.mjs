@@ -16,7 +16,7 @@ const schema = defineConfig({
   },
   profiles: {
     development: { port: 5173, logLevel: 'debug' },
-    test: { port: 3000, authSecret: 'test-secret-value' },
+    test: { port: 3000 },
     production: { host: '0.0.0.0' },
   },
 });
@@ -120,6 +120,24 @@ test('配置：未知环境、schema 自身非法、profile 未声明字段都�
     () => defineConfig({ fields: { a: { type: 'string' } }, profiles: { staging: {} } }),
     /环境未登记/,
   );
+});
+
+test('配置：密钥字段不得在 schema 默认值或环境 profile 里写入值', () => {
+  assert.throws(
+    () => defineConfig({ fields: { apiKey: { type: 'string', env: 'API_KEY', secret: true, default: 'hardcoded-secret' } } }),
+    /不得在 schema 写默认值/,
+  );
+  assert.throws(
+    () => defineConfig({
+      fields: { apiKey: { type: 'string', env: 'API_KEY', secret: true } },
+      profiles: { production: { apiKey: 'hardcoded-secret' } },
+    }),
+    /不得包含密钥字段/,
+  );
+  assert.doesNotThrow(() => defineConfig({
+    fields: { apiKey: { type: 'string', env: 'API_KEY', secret: true, required: true } },
+    profiles: { development: { apiKey: '' } },
+  }));
 });
 
 test('配置：loadConfigFromEnvironment 读本机 env 文件；生产不读文件', () => {

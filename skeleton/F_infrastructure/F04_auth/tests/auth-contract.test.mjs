@@ -130,6 +130,26 @@ function runAuthContract(kind) {
     await loginOk(adapter, 'victim', 'correct1', { ip: '10.0.0.1' });
   });
 
+  test(`[${kind}] 限流窗口 15 分钟：跨窗口失败重新计数，账号别名共用同一计数`, async () => {
+    const h = await seeded(kind);
+    const { adapter } = h;
+    await adapter.createUser(h.adminCookie, { account: 'alice@example.test', password: 'alicepw' });
+    // 4 次失败后窗口过期，再失败 1 次只算新窗口第 1 次：不锁，正确口令可登录
+    for (let i = 0; i < 4; i++) {
+      await assert.rejects(() => adapter.login('alice@example.test', 'bad', { ip: '10.9.0.1' }), /账号或密码不正确/);
+    }
+    h.clock.advance(15 * MIN + 1);
+    await assert.rejects(() => adapter.login('alice@example.test', 'bad', { ip: '10.9.0.1' }), /账号或密码不正确/);
+    await loginOk(adapter, 'alice@example.test', 'alicepw', { ip: '10.9.0.1' });
+    // 用户名 4 次 + 邮箱 1 次 = 同账号 5 次 → 两条入口一起锁
+    for (let i = 0; i < 4; i++) {
+      await assert.rejects(() => adapter.login('alice', 'bad', { ip: '10.9.0.2' }), /账号或密码不正确/);
+    }
+    await assert.rejects(() => adapter.login('alice@example.test', 'bad', { ip: '10.9.0.2' }), /账号或密码不正确/);
+    await assert.rejects(() => adapter.login('alice', 'alicepw', { ip: '10.9.0.2' }), /登录失败次数过多/);
+    await assert.rejects(() => adapter.login('alice@example.test', 'alicepw', { ip: '10.9.0.2' }), /登录失败次数过多/);
+  });
+
   test(`[${kind}] 密码重置：事件契约、一次性、30 分钟、吊销全部会话`, async () => {
     const h = await seeded(kind);
     const { adapter } = h;

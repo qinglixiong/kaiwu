@@ -196,6 +196,15 @@ test('脱敏：敏感键名整键抹掉，已知密钥值在任意字符串中�
   assert.equal(out.self, '[Circular]');
 });
 
+test('脱敏：共享引用正常展开（不误判循环），真循环才输出 [Circular]', () => {
+  const shared = { safe: 'ok' };
+  const out = redactObject({ a: shared, b: shared });
+  assert.deepEqual(out, { a: { safe: 'ok' }, b: { safe: 'ok' } });
+  const cyc = { name: 'x' };
+  cyc.self = cyc;
+  assert.equal(redactObject(cyc).self, '[Circular]');
+});
+
 test('文本脱敏：Bearer / Cookie / key=value 形状', () => {
   const text = `Authorization: Bearer abcdefghijklmnop\nCookie: better-auth.session_token=zzz\npassword=hunter2`;
   const out = redactText(text, []);
@@ -203,4 +212,8 @@ test('文本脱敏：Bearer / Cookie / key=value 形状', () => {
   assert.ok(!out.includes('hunter2'));
   assert.ok(!/session_token=zzz/.test(out));
   assert.match(out, /\[REDACTED\]/);
+  for (const sample of ['session_token=raw-session-1', 'access_token=raw-access-2', 'x-api-key: raw-key-3', 'secret: raw-secret-4']) {
+    const masked = redactText(`left ${sample} right`, []);
+    assert.ok(!masked.includes('raw-'), `应抹掉：${sample} → ${masked}`);
+  }
 });

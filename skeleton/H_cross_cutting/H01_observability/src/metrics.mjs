@@ -34,6 +34,13 @@ export function createMetricsRegistry({ clock } = {}) {
   const metrics = new Map();
   const now = () => (clock && typeof clock.now === 'function' ? clock.now() : Date.now());
 
+  function cloneLabels(labels) {
+    if (!labels || typeof labels !== 'object') return {};
+    const out = {};
+    for (const k of Object.keys(labels).sort()) out[k] = labels[k];
+    return out;
+  }
+
   function define(name, type, help, extra = {}) {
     assertMetricName(name);
     if (metrics.has(name)) throw new Error(`指标重复定义：${name}`);
@@ -49,7 +56,7 @@ export function createMetricsRegistry({ clock } = {}) {
     return def;
   }
 
-  return {
+  const registry = {
     counter(name, help = '') {
       define(name, 'counter', help);
     },
@@ -57,8 +64,9 @@ export function createMetricsRegistry({ clock } = {}) {
     inc(name, labels, value = 1) {
       const def = requireType(name, 'counter');
       if (!Number.isFinite(value) || value < 0) throw new RangeError('counter 增量必须是非负有限数');
-      const key = labelKey(labels);
-      const cur = def.values.get(key) || { labels: labels || {}, value: 0 };
+      const clean = cloneLabels(labels);
+      const key = labelKey(clean);
+      const cur = def.values.get(key) || { labels: clean, value: 0 };
       cur.value += value;
       def.values.set(key, cur);
     },
@@ -70,7 +78,8 @@ export function createMetricsRegistry({ clock } = {}) {
     setGauge(name, labels, value) {
       const def = requireType(name, 'gauge');
       if (!Number.isFinite(value)) throw new RangeError('gauge 值必须是有限数');
-      def.values.set(labelKey(labels), { labels: labels || {}, value });
+      const clean = cloneLabels(labels);
+      def.values.set(labelKey(clean), { labels: clean, value });
     },
 
     histogram(name, help = '', buckets = DEFAULT_BUCKETS) {
@@ -84,10 +93,11 @@ export function createMetricsRegistry({ clock } = {}) {
     observe(name, labels, value) {
       const def = requireType(name, 'histogram');
       if (!Number.isFinite(value)) throw new RangeError('observe 值必须是有限数');
-      const key = labelKey(labels);
+      const clean = cloneLabels(labels);
+      const key = labelKey(clean);
       let entry = def.values.get(key);
       if (!entry) {
-        entry = { labels: labels || {}, buckets: new Array(def.buckets.length).fill(0), sum: 0, count: 0 };
+        entry = { labels: clean, buckets: new Array(def.buckets.length).fill(0), sum: 0, count: 0 };
         def.values.set(key, entry);
       }
       let idx = def.buckets.findIndex((b) => value <= b);
@@ -105,7 +115,7 @@ export function createMetricsRegistry({ clock } = {}) {
         if (stopped) return 0;
         stopped = true;
         const elapsed = Math.max(0, now() - start);
-        this.observe(name, labels, elapsed);
+        registry.observe(name, labels, elapsed);
         return elapsed;
       };
     },
@@ -149,4 +159,5 @@ export function createMetricsRegistry({ clock } = {}) {
       return lines.join('\n') + (lines.length ? '\n' : '');
     },
   };
+  return registry;
 }
