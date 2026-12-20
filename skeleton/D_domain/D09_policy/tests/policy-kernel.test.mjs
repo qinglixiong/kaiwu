@@ -6,6 +6,7 @@ import {
   bindPolicy,
   bindRequest,
   builtinModel,
+  checkPerm,
   createEnforcer,
   createPolicySet,
   enforceWith,
@@ -104,5 +105,20 @@ eq(enforceWith('rbac', [['admin', 'd', 'read']], [], ['u', 'd', 'read']), false,
 eq(enforceWith('ghost', [], [], ['u', 'd', 'read']), false, 'enforceWith 未知模型失败关闭');
 eq(createEnforcer('ghost', ps), null, 'createEnforcer 非法模型返回 null');
 eq(createEnforcer('rbac', null), null, 'createEnforcer 缺策略返回 null');
+
+// ── 9) 组合权限判定 checkPerm（等价内化自 cool-admin checkPerm） ─────────────
+const pset = createPolicySet();
+pset.addPolicy('editor', 'post', 'read');
+pset.addPolicy('editor', 'post', 'write');
+const enfCheck = createEnforcer('rbac', pset);
+const can = (perm) => enfCheck.enforce('editor', 'post', perm);
+eq(checkPerm(can, 'read'), true, 'checkPerm 单权限命中');
+eq(checkPerm(can, 'delete'), false, 'checkPerm 单权限未命中');
+eq(checkPerm(can, { or: ['delete', 'write'] }), true, 'checkPerm or 任一满足');
+eq(checkPerm(can, { or: ['delete', 'ban'] }), false, 'checkPerm or 全不满足');
+eq(checkPerm(can, { and: ['read', 'write'] }), true, 'checkPerm and 全满足');
+eq(checkPerm(can, { and: ['read', 'delete'] }), false, 'checkPerm and 有一个不满足');
+eq(checkPerm(can, ''), false, 'checkPerm 空值失败关闭');
+eq(checkPerm(can, null), false, 'checkPerm null 失败关闭');
 
 if (failures.length) throw new Error(`D09 权限内核测试失败 ${failures.length} 项：\n- ${failures.join('\n- ')}`);

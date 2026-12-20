@@ -14,4 +14,4 @@ export {
 
 export { createPolicySet } from './policy.mjs';
 
-export { WILDCARD, createEnforcer, enforceWith } from './enforcer.mjs';
+export { WILDCARD, createEnforcer, checkPerm, enforceWith } from './enforcer.mjs';

@@ -54,3 +54,11 @@ ACL 翻译：Casbin 的 `r/sub/obj/act` 与 `p/g` 行翻译为 D09 的 model 配
 ## 8. 退出条件
 
 用户/开发者判定本套已无价值并明确决定下线；或被更成熟的多套之一取代且不再装配。换引擎时按 isolation 契约重写 adapters，内核不动。
+
+## 附：cool-admin 权限规则等价内化（2026-12-21）
+
+- 来源：cool-team-official/cool-admin-vue，commit a2d4ee9（2025-12-17），MIT 许可，只读 clone 到 /tmp 取证。
+- 内化内容：其权限判定业务规则 `checkPerm(值)` —— 单权限点 / `{or:[...]}` 任一满足 / `{and:[...]}` 全部满足 —— 按六边形抽进 D09 内核（`checkPerm` 纯函数），前端 `v-permission` 指令只是该规则的表现层调用，不进内核。
+- 等价证据：D09 层内测试 8 个断言覆盖 or/and/空值/失败关闭，全绿；内核纯性与依赖方向门禁绿。
+- 表现契约已固化 `example/absorb-cooladmin/表现契约.md`（登录页结构/文案/字段、主界面布局）；像素级截图因本环境无浏览器工具，如实标注「未取证」。
+- 这是等价内化的第一小块（权限规则层）；cool-admin 的 Vue 前端与 Midway 后端尚未整体改造，不作为本次交付。
