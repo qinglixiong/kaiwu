@@ -1,0 +1,10 @@
+# 实例 · serverless / kaiwu-ci（CI 结论接收端）
+# 形态规则见 kinds/serverless.yaml；本文件只写差异。
+enabled: true
+hosting: 热铁盒网页托管 · Node.js 云函数（Serverless，免运维）
+function: hook.node.js（源码 skeleton/I_delivery/I08_pipeline/ci-hook/）
+trigger: HTTP（POST 受理 GitHub Actions 完成回调；GET 读最近一次/状态页）
+url: https://kaiwu-ci.rth1.xyz
+access: 公开入口（无密码）；写权限靠回源 GitHub 公共 API 验真（run_id+sha+conclusion）＋KV 幂等防重放，不存共享密钥
+strategy: 覆盖式发布（deno CLI deploy --site kaiwu-ci）
+rollback: 重传旧版本 ci-hook 目录

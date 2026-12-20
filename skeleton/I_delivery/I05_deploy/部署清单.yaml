@@ -9,6 +9,8 @@ quality_gate: node skeleton/J_governance/J06_scripts/脚本/检查全部.mjs
 channel: GitHub Actions（主通道，push 即发布）；本机 post-commit 仅在 `.local/env.local` 设 LOCAL_PUBLISH=1 时启用（应急）
 workflow: .github/workflows/deploy.yml
 workflow_template: skeleton/I_delivery/I08_pipeline/deploy.workflow.yml
+notify_workflow: .github/workflows/notify.yml
+notify_workflow_template: skeleton/I_delivery/I08_pipeline/notify.workflow.yml
 
 # 规划过的部署形态：形态模板在 kinds/<形态>.yaml；实例在 targets/<形态>/<实例>/
 # 一个形态可以有多个实例（比如 static 下既有验收台、也有文档站）——加实例只加目录
@@ -21,3 +23,8 @@ secrets:
     purpose: CI 发布上传热铁盒；本机应急补发
     ci_env: RTH_API_KEY
     local_key: RTH_API_KEY
+  - name: FEISHU_WEBHOOK
+    where: GitHub 仓库 Secrets + 本机 .local/env.local
+    purpose: CI 结论转发飞书群机器人（接收端随回调携带，不落库不落仓）
+    ci_env: FEISHU_WEBHOOK
+    local_key: FEISHU_WEBHOOK

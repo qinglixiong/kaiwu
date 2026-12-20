@@ -1,0 +1,24 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>kaiwu-ci · CI 结论接收端</title>
+<style>
+  body{font:14px/1.7 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;margin:0;padding:24px;background:#f6f7f9;color:#141414}
+  h1{font-size:18px;margin:0 0 4px}
+  p.sub{color:#6c7789;margin:0 0 16px}
+  pre{background:#fff;border:1px solid #e6e6e6;border-radius:8px;padding:12px;overflow:auto}
+  .ok{color:#1a7f37;font-weight:600}.bad{color:#c62828;font-weight:600}
+</style>
+<h1>kaiwu-ci · CI 结论接收端</h1>
+<p class="sub">GitHub Actions 完成后回调此处；验真靠回源 GitHub 公共 API，不存共享密钥。记录入 KV，供 DORA 与状态页使用。</p>
+<pre id="out">加载中…</pre>
+<script>
+fetch('/hook.node.js?format=json').then(r => r.text()).then(t => {
+  const d = JSON.parse(t);
+  const cls = d.conclusion === 'success' ? 'ok' : 'bad';
+  document.getElementById('out').innerHTML =
+    '最近一次：<span class="' + cls + '">' + (d.conclusion || '无记录') + '</span>\n' +
+    'commit ' + (d.sha || '').slice(0, 7) + ' · run #' + (d.run_number || '-') + '\n' +
+    (d.html_url || '') + '\n记录于 ' + (d.at || '-');
+}).catch(e => { document.getElementById('out').textContent = '读取失败：' + e.message; });
+</script>

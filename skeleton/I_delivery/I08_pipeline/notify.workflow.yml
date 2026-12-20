@@ -1,0 +1,22 @@
+name: CI结论通知
+# 本文件是 I08 流水线层的实体，来源模板：skeleton/I_delivery/I08_pipeline/notify.workflow.yml
+# 两边必须逐字节一致；要改就改模板再复制过来
+# 触发于「发布验收台」跑完（completed），此时结论已落定，无 always() 竞态。
+# 接收端回源 GitHub 公共 API 验真，不存共享密钥；飞书 webhook 仅经 Secrets 随回调携带。
+on:
+  workflow_run:
+    workflows: ["发布验收台"]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 回调接收端（验真+入库+转发飞书）
+        run: >-
+          curl -sS -X POST https://kaiwu-ci.rth1.xyz/hook.node.js
+          -H 'Content-Type: application/json'
+          -d '{"repo":"${{ github.repository }}","sha":"${{ github.event.workflow_run.head_sha }}","run_id":${{ github.event.workflow_run.id }},"run_number":${{ github.event.workflow_run.run_number }},"conclusion":"${{ github.event.workflow_run.conclusion }}","html_url":"${{ github.event.workflow_run.html_url }}","feishu":"${{ secrets.FEISHU_WEBHOOK }}"}'
