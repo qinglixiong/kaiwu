@@ -24,6 +24,29 @@
         "verify_command": "node J_governance/J03_rules/门禁/检查依赖方向.mjs"
       },
       "note": "重实现自 Casbin PERM 元模型：模型即配置/策略即数据/判定即纯函数。取证副本 vendor/casbin/ 验收后已删（Git 留痕），重实现资产 D09 长期保留。双跑等价 F04_auth/tests/policy-parity.test.mjs（360 组合差异 0）。多套并存：本套为权限内核第一个成熟套，后续模型可并存按配置装配。案例见 references/内化案例/casbin.md。"
+    },
+    {
+      "name": "cool-admin",
+      "depth": "refactor",
+      "status": "active",
+      "source": {
+        "url": "https://github.com/cool-team-official/cool-admin-vue",
+        "commit": "a2d4ee9bbfd6bfce880382f0bf6f8dd8f3397a2d",
+        "sha256": "bc53cb7bc0d2fb82d90f5970cbebf2874ee03233005ed4eef9a00925409c2bb5",
+        "ref": "src/modules/base/utils/permission.ts（checkPerm 权限判定规则取证；commit a2d4ee9, 2025-12-17）"
+      },
+      "license_spdx": "MIT",
+      "owner": "S17/S19 治理自施工 / D09_policy 域",
+      "warranty_until": "2027-01-21",
+      "exit_condition": "用户/开发者判定本规则已无价值并明确决定下线；或被更成熟的多套之一取代且不再装配时",
+      "isolation": {
+        "kernel_layers": ["D09"],
+        "port_contract": "D_domain/D08_port/contracts/auth.md",
+        "adapters": "F_infrastructure/F04_auth/src/policy.mjs",
+        "forbidden_imports": ["vue", "element-plus", "pinia", "node:fs", "node:path", "lodash-es"],
+        "verify_command": "node J_governance/J03_rules/门禁/检查依赖方向.mjs"
+      },
+      "note": "本批只内化 cool-admin 的权限判定规则 checkPerm（单权限点/or/and 组合）为 D09 内核纯函数 checkPerm；其 Vue 前端 v-permission 指令只是表现层调用。表现契约见 example/absorb-cooladmin/表现契约.md；Vue 前端与 Midway 后端未整体改造。案例见 references/内化案例/cool-admin.md。ADR-0002。"
     }
   ]
 }
