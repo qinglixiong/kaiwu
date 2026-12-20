@@ -24,6 +24,8 @@
     }
   };
   let STATUS = readInlineStatus();
+  let PUBLISH = null;
+  const PUBLISH_RE = /^console-publish\/1$/;
 
   const failedGates = () => (STATUS ? STATUS.global.filter((g) => !g.ok) : []);
 
@@ -281,6 +283,24 @@
       (st ? `<br>已建 ${st.built} · 未建 ${st.todo}${st.warnings ? ` · 待补门禁 ${st.warnings}` : ''}` : '');
   }
 
+  /* 发布记录：publish.json 由"发布后验证"在验证通过时写、随站点一起上传。
+     它说的是"线上最近一次被验证过的发布"，取不到就是没有记录，不猜。 */
+  function fillPublish() {
+    const els = document.querySelectorAll('[data-pub]');
+    if (!els.length) return;
+    for (const el of els) {
+      if (!PUBLISH) {
+        el.textContent = '发布记录：未取到（站点还没有验证过的发布）';
+        continue;
+      }
+      const rec = (PUBLISH.instances || []).find((x) => x.id === el.dataset.pub);
+      const at = PUBLISH.verifiedAt ? new Date(PUBLISH.verifiedAt).toLocaleString('zh-CN') : '时间未知';
+      el.textContent = rec
+        ? `最近发布 ${PUBLISH.commit} · 验证 ${rec.ok ? '✓' : '✗'}（HTTP ${rec.http}）· ${at}`
+        : `本次未发布（线上仍是 ${PUBLISH.commit}）`;
+    }
+  }
+
   /* 状态后到时重刷一遍层状态点与底栏 */
   function fillSecrets() {
     /* 密钥位：只把 status.json 里的布尔与时间填进表格；值本就不在产物里 */
@@ -334,9 +354,20 @@
     }
     paintStat();
     fillSecrets();
+    fillPublish();
   }
   paintStat();
   fillSecrets();
+  fillPublish();
+  fetch('./publish.json', { cache: 'no-store' })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((v) => {
+      if (v && PUBLISH_RE.test(v.schema || '')) {
+        PUBLISH = v;
+        fillPublish();
+      }
+    })
+    .catch(() => {});
   if (!STATUS) {
     fetch('./status.json', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))

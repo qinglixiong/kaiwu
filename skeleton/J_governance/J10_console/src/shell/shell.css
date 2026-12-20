@@ -221,7 +221,9 @@ iframe{flex:1;inline-size:100%;border:0;background:var(--color-bg-surface,#fff)}
 /* ---------- 层状态点与页脚检查摘要 ---------- */
 /* 绿=层内门禁全过 · 红=有失败 · 空心灰=本层尚无门禁 */
 
-
-
-
-
+/* 发布记录：实例卡上的"最近一次验证过的发布" */
+.dep-pub {
+  margin: 6px 0 2px;
+  font-size: 12px;
+  color: var(--dim, #777);
+}

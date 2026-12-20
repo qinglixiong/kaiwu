@@ -62,6 +62,7 @@ if (!jobs.length) {
   process.exit(1);
 }
 
+const results = [];
 let bad = 0;
 for (const job of jobs) {
   const expect = { 'http-200': [200], 'http-401-ok': [200, 401], 'http-healthz': [200] }[job.verify] || null;
@@ -77,22 +78,40 @@ for (const job of jobs) {
   const okCode = expect ? expect.includes(code) : code < 500;
   console.log(`${okCode ? '✓' : '✗'} ${job.id}：HTTP ${code}（期望 ${expect ? expect.join('/') : '非 5xx'}）`);
   if (!okCode) bad++;
+  const rec = { id: job.id, url: job.url, verify: job.verify, http: code, ok: okCode, fingerprint: null };
 
   if (job.fingerprint) {
     try {
       const v = await (await fetch(new URL('version.json', job.url), { headers: { 'user-agent': UA } })).json();
       const same = head === 'unknown' || v.commit === head;
       console.log(`${same ? '✓' : '✗'} ${job.id}：线上版本 ${v.commit}（本地 HEAD ${head}）· 构建于 ${v.builtAt}`);
+      rec.fingerprint = { commit: v.commit, builtAt: v.builtAt, same };
       if (!same) bad++;
     } catch (e) {
       /* 站点设了密码时 version.json 也会 401，无法裸取：只告警，不算失败 */
       console.error(`! ${job.id}：取不到 version.json（站点可能有密码）—— ${e.message}`);
     }
   }
+  results.push(rec);
 }
 
 if (bad) {
-  console.error(`\n发布后验证失败：${bad} 项`);
+  console.error(`\n发布后验证失败：${bad} 项（不写发布戳：页面上的"最近发布"仍指向上一次验证通过的版本）`);
   process.exit(1);
+}
+
+/* 发布戳：验证通过才写，随站点一起上传，验收台据此显示"线上最近一次被验证过的发布" */
+if (!process.argv.includes('--no-stamp')) {
+  const stampFile = path.join(repo, (base.outdir || 'skeleton/J_governance/J10_console/out'), 'publish.json');
+  const stamp = {
+    schema: 'console-publish/1',
+    commit: head,
+    verifiedAt: new Date().toISOString(),
+    site: base.site || null,
+    instances: results,
+  };
+  fs.mkdirSync(path.dirname(stampFile), { recursive: true });
+  fs.writeFileSync(stampFile, JSON.stringify(stamp, null, 2) + '\n');
+  console.log(`✓ 发布戳已写：${path.relative(repo, stampFile)}`);
 }
 console.log(`\n发布后验证通过：${jobs.length} 个实例`);

@@ -18,6 +18,7 @@ coverage/
 !skeleton/J_governance/J10_console/out/
 skeleton/J_governance/J10_console/out/status.json
 skeleton/J_governance/J10_console/out/version.json
+skeleton/J_governance/J10_console/out/publish.json
 
 # 本地环境与凭据
 .env

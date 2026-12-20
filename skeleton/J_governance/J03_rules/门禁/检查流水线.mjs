@@ -54,6 +54,11 @@ if (!errors.length) {
   if (iGate >= 0 && iBuild >= 0 && iDeploy >= 0 && !(iGate < iBuild && iBuild < iDeploy)) {
     errors.push('工作流顺序必须是 质量门 → 构建 → 上传');
   }
+  /* R-GOV-10 交付证据链：上传成功 ≠ 发布成功，上传之后必须验证站点，且验证通过才写发布戳再上传 */
+  const iVerify = wf.indexOf('发布后验证.mjs');
+  if (iVerify < 0) errors.push('工作流没有发布后验证（上传成功≠发布成功，站点说成功才算）');
+  else if (iDeploy >= 0 && iVerify < iDeploy) errors.push('发布后验证必须在离线上传之后（先发才能验线上）');
+  if (!/发布戳/.test(wf)) errors.push('工作流没有上传发布戳：验收台上的"最近发布"会永远指向未知');
 }
 
 /* 通道唯一：本机钩子默认不得自动发布，必须由 LOCAL_PUBLISH=1 显式开启 */

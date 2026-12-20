@@ -87,6 +87,7 @@ export function deliveryPage({ skeleton }) {
             .join('\n');
           return `<details class="dep-form dep-form--on" data-inst="${esc(name)}/${esc(inst)}"${enabled ? ' open' : ''}>
   <summary><span class="dep-form__name">${esc(inst)}</span><span class="${enabled ? 'dep-on' : 'dep-off'}">${enabled ? '已启用' : '已停用'}</span></summary>
+  <p class="dep-pub dep-note" data-pub="${esc(name)}/${esc(inst)}">发布记录读取中…</p>
   <table class="dep-table"><tbody>
 ${rows}
   </tbody></table>

@@ -54,3 +54,12 @@ jobs:
 
       - name: 发布后验证（站点说成功才算）
         run: node skeleton/J_governance/J06_scripts/脚本/发布后验证.mjs
+
+      - name: 上传发布戳（线上显示"最近一次验证通过的发布"）
+        env:
+          RTH_API_KEY: ${{ secrets.RTH_API_KEY }}
+          NO_COLOR: '1'
+        run: >-
+          deno -Ar https://host.retiehe.com/cli deploy
+          --site layered-console
+          --outdir skeleton/J_governance/J10_console/out
