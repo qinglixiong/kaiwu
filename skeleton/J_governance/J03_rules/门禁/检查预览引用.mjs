@@ -33,7 +33,17 @@ const bundles = fs.existsSync(publishRoot)
   : [];
 bundles.forEach((d) => scan(path.join(publishRoot, d, 'index.html'), path.join(publishRoot, d), true));
 
-console.log(`预览引用检查：源页 ${pages.length} 个 / 发布包 ${bundles.length} 个`);
+const deliverable = path.join(root, '../design-system.html');
+if (!fs.existsSync(deliverable)) errors.push('缺少唯一交付物 design-system.html（跑 build-publish.mjs）');
+else {
+  const html = fs.readFileSync(deliverable, 'utf8');
+  if (/\.\.\//.test(html)) errors.push('design-system.html 含越级路径，未自包含');
+  if (!/data-brand="cockpit"/.test(html)) errors.push('design-system.html 未绑定默认品牌 cockpit');
+  const bundle = path.join(previewDir, 'publish/site-preview/index.html');
+  if (fs.existsSync(bundle) && fs.readFileSync(bundle, 'utf8') !== html) errors.push('design-system.html 与发布包不一致（跑 build-publish.mjs）');
+}
+
+console.log(`预览引用检查：源页 ${pages.length} 个 / 发布包 ${bundles.length} 个 / 交付物 1 个`);
 if (errors.length) {
   errors.forEach((e) => console.log(`- ${e}`));
   if (strict) process.exit(1);

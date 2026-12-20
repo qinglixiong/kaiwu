@@ -1,24 +1,24 @@
 {
   "$schema": "a10/theme@1",
   "name": "cockpit",
-  "description": "驾驶舱基线：开发者工具密度（控件 24/28/32、标签 12、靛蓝 #3558d9、面板圆角 10）。命名描述用途，不复刻外部产品名。",
+  "description": "驾驶舱基线：极简绿灰（主色 #4b6f5a、亮色 #5cb870），控件 24/28/32、正文 12/20、面板圆角 10。命名描述用途，不复刻外部产品名。",
   "overrides": {
     "color": {
       "brand": {
         "bg": {
-          "$value": "#3558d9"
+          "$value": "#4b6f5a"
         },
         "bg-hover": {
-          "$value": "#2c4bc4"
+          "$value": "#3f5d4c"
         },
         "bg-active": {
-          "$value": "#2944ad"
+          "$value": "#3f5d4c"
         },
         "bg-soft": {
-          "$value": "#eef3ff"
+          "$value": "#f2f4f2"
         },
         "text": {
-          "$value": "#3558d9"
+          "$value": "#4b6f5a"
         },
         "text-on": {
           "$value": "#ffffff"
@@ -26,12 +26,47 @@
       },
       "border": {
         "focus": {
-          "$value": "#4a72f5"
+          "$value": "#4b6f5a"
+        },
+        "hairline": {
+          "$value": "#e6e6e6"
+        },
+        "strong": {
+          "$value": "#dddddd"
         }
       },
       "text": {
         "link": {
-          "$value": "#3558d9"
+          "$value": "#4b6f5a"
+        },
+        "primary": {
+          "$value": "#141414"
+        },
+        "secondary": {
+          "$value": "#636261"
+        },
+        "tertiary": {
+          "$value": "#706f6a"
+        }
+      },
+      "bg": {
+        "canvas": {
+          "$value": "#fdfdfd"
+        },
+        "surface": {
+          "$value": "#ffffff"
+        },
+        "raised": {
+          "$value": "#f9f9f9"
+        },
+        "sunken": {
+          "$value": "#f6f6f6"
+        },
+        "hover": {
+          "$value": "#f6f6f6"
+        },
+        "selected": {
+          "$value": "#f2f4f2"
         }
       }
     },
@@ -116,6 +151,75 @@
       "icon": {
         "md": {
           "$value": "20px"
+        }
+      }
+    }
+  },
+  "overridesDark": {
+    "color": {
+      "brand": {
+        "bg": {
+          "$value": "#5cb870"
+        },
+        "bg-hover": {
+          "$value": "#3f9a64"
+        },
+        "bg-active": {
+          "$value": "#3f9a64"
+        },
+        "bg-soft": {
+          "$value": "#14261c"
+        },
+        "text": {
+          "$value": "#73cd94"
+        },
+        "text-on": {
+          "$value": "#0e0e0e"
+        }
+      },
+      "border": {
+        "focus": {
+          "$value": "#5cb870"
+        },
+        "hairline": {
+          "$value": "#292926"
+        },
+        "strong": {
+          "$value": "#31312d"
+        }
+      },
+      "text": {
+        "link": {
+          "$value": "#73cd94"
+        },
+        "primary": {
+          "$value": "#eeeeeb"
+        },
+        "secondary": {
+          "$value": "#b4b4ac"
+        },
+        "tertiary": {
+          "$value": "#8b8b84"
+        }
+      },
+      "bg": {
+        "canvas": {
+          "$value": "#0e0e0e"
+        },
+        "surface": {
+          "$value": "#111110"
+        },
+        "raised": {
+          "$value": "#22221f"
+        },
+        "sunken": {
+          "$value": "#0e0e0e"
+        },
+        "hover": {
+          "$value": "#22221f"
+        },
+        "selected": {
+          "$value": "#14261c"
         }
       }
     }

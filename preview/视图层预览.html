@@ -252,16 +252,27 @@
 }
 
 /* 自动生成：node I_delivery/I01_build/build-themes.mjs，请勿手改 */
-/* 主题包：cockpit —— 驾驶舱基线：开发者工具密度（控件 24/28/32、标签 12、靛蓝 #3558d9、面板圆角 10）。命名描述用途，不复刻外部产品名。 */
+/* 主题包：cockpit —— 驾驶舱基线：极简绿灰（主色 #4b6f5a、亮色 #5cb870），控件 24/28/32、正文 12/20、面板圆角 10。命名描述用途，不复刻外部产品名。 */
 [data-brand="cockpit"] {
-  --color-brand-bg: #3558d9;
-  --color-brand-bg-hover: #2c4bc4;
-  --color-brand-bg-active: #2944ad;
-  --color-brand-bg-soft: #eef3ff;
-  --color-brand-text: #3558d9;
+  --color-brand-bg: #4b6f5a;
+  --color-brand-bg-hover: #3f5d4c;
+  --color-brand-bg-active: #3f5d4c;
+  --color-brand-bg-soft: #f2f4f2;
+  --color-brand-text: #4b6f5a;
   --color-brand-text-on: #ffffff;
-  --color-border-focus: #4a72f5;
-  --color-text-link: #3558d9;
+  --color-border-focus: #4b6f5a;
+  --color-border-hairline: #e6e6e6;
+  --color-border-strong: #dddddd;
+  --color-text-link: #4b6f5a;
+  --color-text-primary: #141414;
+  --color-text-secondary: #636261;
+  --color-text-tertiary: #706f6a;
+  --color-bg-canvas: #fdfdfd;
+  --color-bg-surface: #ffffff;
+  --color-bg-raised: #f9f9f9;
+  --color-bg-sunken: #f6f6f6;
+  --color-bg-hover: #f6f6f6;
+  --color-bg-selected: #f2f4f2;
   --radius-control: 6px;
   --radius-surface: 10px;
   --text-body: 400 12px/20px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
@@ -276,6 +287,29 @@
   --size-row-compact: 24px;
   --size-row-regular: 28px;
   --size-icon-md: 20px;
+}
+
+/* 主题包：cockpit · 暗色 */
+[data-brand="cockpit"][data-theme="dark"] {
+  --color-brand-bg: #5cb870;
+  --color-brand-bg-hover: #3f9a64;
+  --color-brand-bg-active: #3f9a64;
+  --color-brand-bg-soft: #14261c;
+  --color-brand-text: #73cd94;
+  --color-brand-text-on: #0e0e0e;
+  --color-border-focus: #5cb870;
+  --color-border-hairline: #292926;
+  --color-border-strong: #31312d;
+  --color-text-link: #73cd94;
+  --color-text-primary: #eeeeeb;
+  --color-text-secondary: #b4b4ac;
+  --color-text-tertiary: #8b8b84;
+  --color-bg-canvas: #0e0e0e;
+  --color-bg-surface: #111110;
+  --color-bg-raised: #22221f;
+  --color-bg-sunken: #0e0e0e;
+  --color-bg-hover: #22221f;
+  --color-bg-selected: #14261c;
 }
 
 /* 主题包：standard —— 标准 SaaS 尺度：控件 24/32/40、标签 14、亮蓝 #175fd3、面板圆角 8（作对照）。 */
@@ -496,7 +530,7 @@
   --dialog-padding: var(--space-inset-lg);
 }
 
-.dialog { position: relative; }
+.dialog { position: relative; inline-size: fit-content; }
 .dialog__overlay { position: absolute; inset: 0; background: var(--color-bg-mask); border-radius: var(--dialog-radius); }
 .dialog__surface { position: relative; }
 .dialog__close {

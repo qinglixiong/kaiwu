@@ -53,15 +53,15 @@ const looks = ['button', 'input', 'select', 'tag', 'table', 'dialog']
 const darkVars = Object.entries(overrides).map(([k, v]) => `  --${k}: ${v};`).join('\n');
 
 const html = `<!DOCTYPE html>
-<html lang="zh-CN" data-brand="cockpit"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="zh-CN" data-brand="cockpit" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>暗色预览</title>
 <style>
 ${tokenCss}
-${themeCss}
 :root{
 ${darkVars}
   color-scheme: dark;
 }
+${themeCss}
 ${looks}
 body{margin:0;padding:32px 40px;background:var(--color-bg-page);color:var(--color-text-primary);font-family:var(--font-family-sans)}
 h1{font:var(--text-heading);margin:0 0 4px}
@@ -90,7 +90,10 @@ h2{font:var(--text-title);margin:28px 0 10px;color:var(--color-text-primary)}
 <div class="card" style="display:grid;gap:12px;max-width:420px">
   <label class="input"><input class="input__field" placeholder="请输入名称"></label>
   <label class="input"><input class="input__field" value="只读示例" readonly></label>
-  <label class="select"><select class="select__field"><option>请选择</option><option>选项二</option></select></label>
+  <div class="select" role="combobox" tabindex="0" aria-haspopup="listbox" aria-expanded="false" data-state="default" aria-label="请选择">
+    <span class="select__field"><span class="select__value">请选择</span></span>
+    <div class="select__menu" role="listbox" hidden></div>
+  </div>
 </div>
 
 <h2>标签</h2>
@@ -112,10 +115,12 @@ h2{font:var(--text-title);margin:28px 0 10px;color:var(--color-text-primary)}
 
 <h2>弹窗</h2>
 <div class="dialog" style="margin-bottom:24px">
+  <div class="dialog__overlay"></div>
   <div class="dialog__surface">
     <div class="dialog__title">确认删除</div>
     <div class="dialog__body">删除后不可恢复，确定继续吗？</div>
-    <div class="dialog__footer"><button class="button">取消</button><button class="button" data-tone="danger">删除</button></div>
+    <div class="dialog__footer"><button class="button" data-tone="info">取消</button><button class="button" data-tone="danger">删除</button></div>
+    <button class="dialog__close" type="button" aria-label="关闭"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
   </div>
 </div>
 </body></html>

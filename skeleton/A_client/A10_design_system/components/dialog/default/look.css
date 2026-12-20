@@ -8,7 +8,7 @@
   --dialog-padding: var(--space-inset-lg);
 }
 
-.dialog { position: relative; }
+.dialog { position: relative; inline-size: fit-content; }
 .dialog__overlay { position: absolute; inset: 0; background: var(--color-bg-mask); border-radius: var(--dialog-radius); }
 .dialog__surface { position: relative; }
 .dialog__close {

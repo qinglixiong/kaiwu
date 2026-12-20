@@ -70,16 +70,21 @@ for (const name of themes) {
     }
     return out;
   };
+  const buildBlock = (overrides, selector) => {
+    const lines = [];
+    for (const [p, value] of overrides) {
+      const base = tokens.get(p);
+      if (!base) throw new Error(`${name}: 覆盖了语义层不存在的角色 ${p}`);
+      if (p.startsWith('color.blue') || p.startsWith('space.') || p.startsWith('font-size.')) throw new Error(`${name}: 主题只能覆语义角色，不能碰原始刻度 ${p}`);
+      lines.push(`  ${byCss(p)}: ${cssValue(base.type, value)};`);
+    }
+    return `${selector} {\n${lines.join('\n')}\n}`;
+  };
   const overrides = walk(doc.overrides || {});
-  const lines = [];
-  for (const [p, value] of overrides) {
-    const base = tokens.get(p);
-    if (!base) throw new Error(`${name}: 覆盖了语义层不存在的角色 ${p}`);
-    if (p.startsWith('color.blue') || p.startsWith('space.') || p.startsWith('font-size.')) throw new Error(`${name}: 主题只能覆语义角色，不能碰原始刻度 ${p}`);
-    lines.push(`  ${byCss(p)}: ${cssValue(base.type, value)};`);
-  }
-  blocks.push(`/* 主题包：${name} —— ${doc.description || ''} */\n[data-brand="${name}"] {\n${lines.join('\n')}\n}`);
-  report.push(`${name}（${overrides.length} 个角色）`);
+  blocks.push(`/* 主题包：${name} —— ${doc.description || ''} */\n${buildBlock(overrides, `[data-brand="${name}"]`)}`);
+  const dark = walk(doc.overridesDark || {});
+  if (dark.length) blocks.push(`/* 主题包：${name} · 暗色 */\n${buildBlock(dark, `[data-brand="${name}"][data-theme="dark"]`)}`);
+  report.push(`${name}（${overrides.length}${dark.length ? ' + 暗色 ' + dark.length : ''} 个角色）`);
 }
 
 const css = `/* 自动生成：node I_delivery/I01_build/build-themes.mjs，请勿手改 */\n${blocks.join('\n\n')}\n`;

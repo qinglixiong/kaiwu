@@ -32,4 +32,8 @@ for (const [srcRel, outRel] of jobs) {
   fs.mkdirSync(outDir, { recursive: true });
   fs.writeFileSync(path.join(outDir, 'index.html'), html);
   console.log(`✓ ${outRel}/index.html（${(html.length / 1024).toFixed(0)} KB）`);
+  if (outRel.endsWith('site-preview')) {
+    fs.writeFileSync(path.join(root, 'design-system.html'), html);
+    console.log(`✓ design-system.html（唯一交付物，${(html.length / 1024).toFixed(0)} KB）`);
+  }
 }

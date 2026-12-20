@@ -83,8 +83,13 @@ for (const name of themes) {
     return out;
   };
   const overrides = new Map(walk(doc.overrides || {}));
+  const darkOverrides = new Map(walk(doc.overridesDark || {}));
   const missing = REQUIRED.filter((r) => !overrides.has(r));
   if (missing.length) errors.push(`${name}: 缺核心角色 ${missing.join(', ')}`);
+  for (const key of darkOverrides.keys()) {
+    if (!tokens.get(key)) errors.push(`${name}: 暗色覆盖了不存在的角色 ${key}`);
+    if (/^(color\.(blue|neutral|red|green|amber)|font-size|line-height|space)\./.test(key)) errors.push(`${name}: 暗色主题不得覆盖原始刻度 ${key}`);
+  }
   for (const key of overrides.keys()) {
     const base = tokens.get(key);
     if (!base) errors.push(`${name}: 覆盖了语义层不存在的角色 ${key}`);
@@ -111,6 +116,30 @@ for (const name of themes) {
     const r = ratio(focus, surface);
     rows.push(`${name}: 焦点环/面板 ${r.toFixed(2)}:1`);
     if (r < 3) errors.push(`${name}: 焦点环与面板对比度 ${r.toFixed(2)} 低于 3`);
+  }
+
+  if (darkOverrides.size) {
+  const dval = (k) => resolve(darkOverrides.get(k));
+  const dbg = hexToRgb(dval('color.brand.bg'));
+  const don = hexToRgb(dval('color.brand.text-on'));
+  const dtext = hexToRgb(dval('color.brand.text'));
+  const dsurface = hexToRgb(dval('color.bg.surface'));
+  const dfocus = hexToRgb(dval('color.border.focus'));
+  if (dbg && don) {
+    const r = ratio(dbg, don);
+    rows.push(`${name}·暗: 品牌底/字 ${r.toFixed(2)}:1`);
+    if (r < 4.5) errors.push(`${name}·暗: 品牌底与文字对比度 ${r.toFixed(2)} 低于 4.5`);
+  }
+  if (dtext && dsurface) {
+    const r = ratio(dtext, dsurface);
+    rows.push(`${name}·暗: 品牌字/面板 ${r.toFixed(2)}:1`);
+    if (r < 4.5) errors.push(`${name}·暗: 品牌字与面板对比度 ${r.toFixed(2)} 低于 4.5`);
+  }
+  if (dfocus && dsurface) {
+    const r = ratio(dfocus, dsurface);
+    rows.push(`${name}·暗: 焦点环/面板 ${r.toFixed(2)}:1`);
+    if (r < 3) errors.push(`${name}·暗: 焦点环与面板对比度 ${r.toFixed(2)} 低于 3`);
+  }
   }
 }
 
