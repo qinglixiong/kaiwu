@@ -40,8 +40,8 @@ jobs:
       - name: 重建验收台
         run: node skeleton/J_governance/J10_console/src/build.mjs
 
-      - name: 产物必须与仓库一致（防止提交了旧产物）
-        run: git diff --exit-code -- skeleton/J_governance/J10_console/out
+      - name: 产物必须与仓库一致（剥离运行态后字节比对）
+        run: node skeleton/J_governance/J03_rules/门禁/检查可复现.mjs
 
       - name: 上传到热铁盒
         env:
