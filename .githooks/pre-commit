@@ -1,0 +1,4 @@
+#!/bin/sh
+# 提交前跑统一检查：任何一项红就拒绝提交（R-GOV-02）
+# 安装：node skeleton/J_governance/J06_scripts/脚本/安装钩子.mjs
+exec node skeleton/J_governance/J06_scripts/脚本/检查全部.mjs
