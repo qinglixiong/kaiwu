@@ -1,0 +1,9 @@
+# 形态模板 · container 容器（Compose / K8s / Cloud Run）
+name: container
+label: 容器
+required: [hosting, image, replicas, url, access, strategy, rollback, probe]
+verify: http-healthz
+fingerprint: false
+defaults:
+  strategy: 滚动更新；关键服务改蓝绿
+hint: 回滚=回退镜像 tag；探针不通过不得接流量

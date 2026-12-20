@@ -9,6 +9,11 @@ on:
 permissions:
   contents: read
 
+# 并发锁：同一站点同一时间只允许一个发布；后来的排队，不插队、不互相覆盖
+concurrency:
+  group: deploy-${{ github.ref_name }}
+  cancel-in-progress: false
+
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -46,3 +51,6 @@ jobs:
           deno -Ar https://host.retiehe.com/cli deploy
           --site layered-console
           --outdir skeleton/J_governance/J10_console/out
+
+      - name: 发布后验证（站点说成功才算）
+        run: node skeleton/J_governance/J06_scripts/脚本/发布后验证.mjs

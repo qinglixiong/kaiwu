@@ -1,0 +1,9 @@
+# 形态模板 · paas 托管平台（Vercel / Netlify / Render / Zeabur 这类）
+name: paas
+label: 托管平台
+required: [hosting, project, url, access, strategy, rollback, env]
+verify: http-200
+fingerprint: true
+defaults:
+  strategy: 平台原子切换（构建成功才切）
+hint: 平台负责构建与回滚（切回上一个 deployment）；环境变量在平台侧注入

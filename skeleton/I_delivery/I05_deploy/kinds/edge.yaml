@@ -1,0 +1,9 @@
+# 形态模板 · edge 边缘（Workers / 边缘函数）
+name: edge
+label: 边缘
+required: [hosting, route, url, access, strategy, rollback]
+verify: http-200
+fingerprint: false
+defaults:
+  strategy: 按比例放量
+hint: 无状态；回滚=切回上一版本；注意 KV/存储绑定

@@ -1,0 +1,9 @@
+# 形态模板 · serverless 函数（Lambda / 云函数）
+name: serverless
+label: 函数
+required: [hosting, function, trigger, url, access, strategy, rollback]
+verify: invoke-once
+fingerprint: false
+defaults:
+  strategy: 版本+别名切换
+hint: 回滚=别名指回旧版本；声明超时、内存与并发上限

@@ -14,13 +14,22 @@ const kvOf = (text) => {
   return kv;
 };
 
+const listOf = (v) => (v || '').replace(/^\[|\]$/g, '').split(',').map((s) => s.trim()).filter(Boolean);
+
 function readDeploy(skeleton) {
   const dir = path.join(skeleton, 'I_delivery/I05_deploy');
   const base = kvOf(fs.readFileSync(path.join(dir, '部署清单.yaml'), 'utf8'));
-  const forms = (base.forms || '').replace(/^\[|\]$/g, '').split(',').map((s) => s.trim()).filter(Boolean);
-  const targets = forms.map((name) => {
-    const f = path.join(dir, 'targets', name, '清单.yaml');
-    return { name, overlay: fs.existsSync(f) ? kvOf(fs.readFileSync(f, 'utf8')) : null };
+  const kinds = listOf(base.kinds).map((name) => {
+    const kf = path.join(dir, 'kinds', name + '.yaml');
+    const spec = fs.existsSync(kf) ? kvOf(fs.readFileSync(kf, 'utf8')) : {};
+    const kd = path.join(dir, 'targets', name);
+    const instances = fs.existsSync(kd)
+      ? fs.readdirSync(kd).filter((n) => fs.statSync(path.join(kd, n)).isDirectory()).sort().map((inst) => {
+          const f = path.join(kd, inst, '清单.yaml');
+          return { name: inst, overlay: fs.existsSync(f) ? kvOf(fs.readFileSync(f, 'utf8')) : null };
+        })
+      : [];
+    return { name, label: spec.label || name, verify: spec.verify || '', hint: spec.hint || '', instances };
   });
   const secBlock = fs.readFileSync(path.join(dir, '部署清单.yaml'), 'utf8').split(/^secrets:/m)[1] || '';
   const secrets = secBlock
@@ -32,11 +41,11 @@ function readDeploy(skeleton) {
       purpose: (chunk.match(/purpose:\s*(.+)/) || [, ''])[1] || '',
     }))
     .filter((s) => s.name);
-  return { base, forms, targets, secrets };
+  return { base, kinds, secrets };
 }
 
 export function deliveryPage({ skeleton }) {
-  const { base, targets, secrets } = readDeploy(skeleton);
+  const { base, kinds, secrets } = readDeploy(skeleton);
 
   const baseRows = [
     ['站点', base.site, '平台上的站点标识'],
@@ -49,33 +58,43 @@ export function deliveryPage({ skeleton }) {
     .map(([k, v, note]) => `<tr><th scope="row">${esc(k)}</th><td>${v ? `<code>${esc(v)}</code>` : '<span class="dep-none">未登记</span>'}</td><td class="dep-note">${esc(note)}</td></tr>`)
     .join('\n');
 
-  const formBlocks = targets
-    .map(({ name, overlay }) => {
-      if (!overlay) {
-        return `<div class="dep-form dep-form--off" data-form="${esc(name)}">
-  <span class="dep-form__name">${esc(name)}</span>
-  <span class="dep-off">未接</span>
-  <span class="dep-note">已规划、还没建 target；要接就照 <code>targets/static/清单.yaml</code> 复制改名</span>
-</div>`;
+  const kindBlocks = kinds
+    .map(({ name, label, verify, hint, instances }) => {
+      const on = instances.filter((i) => i.overlay && i.overlay.enabled === 'true');
+      const head = `<div class="dep-kind__head"><span class="dep-form__name">${esc(name)}</span><span class="dep-kind__label">${esc(label)}</span>
+  <span class="${on.length ? 'dep-on' : 'dep-off'}">${on.length ? `启用 ${on.length}` : instances.length ? '全部停用' : '未接'}</span>
+  <span class="dep-note">验收：<code>${esc(verify || '未定义')}</code></span></div>`;
+      if (!instances.length) {
+        return `<div class="dep-kind dep-kind--off" data-kind="${esc(name)}">${head}
+  <p class="dep-note">这一形态还没有实例；要接就在 <code>targets/${esc(name)}/&lt;实例名&gt;/清单.yaml</code> 写差异${hint ? `。${esc(hint)}` : ''}</p></div>`;
       }
-      const on = overlay.enabled === 'true';
-      const rows = [
-        ['托管方式', overlay.hosting],
-        ['地址', overlay.url],
-        ['访问控制', overlay.access],
-        ['策略', overlay.strategy],
-        ['回滚', overlay.rollback],
-        ['运行时', overlay.runtime],
-      ]
-        .filter(([, v]) => v)
-        .map(([k, v]) => `<tr><th scope="row">${esc(k)}</th><td>${/^https?:/.test(v) ? `<code>${esc(v)}</code>` : esc(v)}</td></tr>`)
-        .join('\n');
-      return `<details class="dep-form dep-form--on" data-form="${esc(name)}"${on ? ' open' : ''}>
-  <summary><span class="dep-form__name">${esc(name)}</span><span class="${on ? 'dep-on' : 'dep-off'}">${on ? '已启用' : '已停用'}</span></summary>
+      const blocks = instances
+        .map(({ name: inst, overlay }) => {
+          if (!overlay) return `<div class="dep-form dep-form--off" data-inst="${esc(name)}/${esc(inst)}"><span class="dep-form__name">${esc(inst)}</span><span class="dep-off">清单缺失</span></div>`;
+          const enabled = overlay.enabled === 'true';
+          const rows = [
+            ['托管方式', overlay.hosting],
+            ['项目/主机/镜像', overlay.project || overlay.host || overlay.image],
+            ['地址', overlay.url],
+            ['访问控制', overlay.access],
+            ['策略', overlay.strategy],
+            ['回滚', overlay.rollback],
+            ['运行时', overlay.runtime],
+            ['备注', overlay.notes],
+          ]
+            .filter(([, v]) => v)
+            .map(([k, v]) => `<tr><th scope="row">${esc(k)}</th><td>${/^https?:/.test(v) ? `<code>${esc(v)}</code>` : esc(v)}</td></tr>`)
+            .join('\n');
+          return `<details class="dep-form dep-form--on" data-inst="${esc(name)}/${esc(inst)}"${enabled ? ' open' : ''}>
+  <summary><span class="dep-form__name">${esc(inst)}</span><span class="${enabled ? 'dep-on' : 'dep-off'}">${enabled ? '已启用' : '已停用'}</span></summary>
   <table class="dep-table"><tbody>
 ${rows}
   </tbody></table>
 </details>`;
+        })
+        .join('\n');
+      return `<div class="dep-kind" data-kind="${esc(name)}">${head}
+  <div class="dep-forms">${blocks}</div></div>`;
     })
     .join('\n');
 
@@ -94,8 +113,8 @@ ${rows}
 
   return `<article class="page">
   <header class="page__head">
-    <h1>交付与密钥 <small>base ↔ 部署形态 ↔ 密钥位 · 由部署清单生成</small></h1>
-    <p>公有参数只有一份（base），每个部署形态只写差异。密钥位只显示名字、去向与是否已配，<b>值永不显示</b>；已配状态打开页面时向 <code>status.json</code> 取，取不到就显示"未知"，不猜。</p>
+    <h1>交付与密钥 <small>base ↔ 形态 ↔ 实例 ↔ 密钥位 · 由部署清单生成</small></h1>
+    <p>公有参数只有一份（base）；形态定义“怎么发、怎么退、怎么算成功”，实例只写差异。密钥位只显示名字、去向与是否已配，<b>值永不显示</b>；已配状态打开页面时向 <code>status.json</code> 取，取不到就显示"未知"，不猜。</p>
   </header>
 
   <details class="dep" open>
@@ -106,9 +125,9 @@ ${baseRows}
   </details>
 
   <details class="dep" open>
-    <summary><b>部署形态</b><span class="dim">${targets.filter((t) => t.overlay && t.overlay.enabled === 'true').length} 套启用 / ${targets.filter((t) => t.overlay).length} 套已接 / ${targets.length} 套已规划</span></summary>
-    <div class="dep-forms">
-${formBlocks}
+    <summary><b>部署形态与实例</b><span class="dim">${kinds.length} 种形态 · ${kinds.reduce((n, k) => n + k.instances.filter((i) => i.overlay && i.overlay.enabled === 'true').length, 0)} 个启用实例</span></summary>
+    <div class="dep-kinds">
+${kindBlocks}
     </div>
   </details>
 

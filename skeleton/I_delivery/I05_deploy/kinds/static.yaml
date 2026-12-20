@@ -1,0 +1,10 @@
+# 形态模板 · static 静态托管
+# 形态 = 产物怎么跑、怎么发、怎么退；实例 = 具体哪个站点。实例只写差异，形态只写规则。
+name: static
+label: 静态托管
+required: [hosting, url, access, strategy, rollback]
+verify: http-401-ok
+fingerprint: true
+defaults:
+  strategy: 覆盖式发布（平台机制），不做灰度与蓝绿
+hint: 产物整目录上传；回滚=重传旧版本目录；无服务端进程

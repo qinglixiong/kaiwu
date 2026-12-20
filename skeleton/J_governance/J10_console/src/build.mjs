@@ -154,6 +154,23 @@ for (const [file, content] of outputs) {
   }
 }
 
+/* 线上版本标记：发布出去的产物自带"这是哪个提交、什么时候、md5 多少"，
+   任何人打开站点都能核对线上是不是这次提交。运行态，不入库、不参与 --check。 */
+if (!checkOnly) {
+  const { execSync } = await import('node:child_process');
+  let commit = 'unknown';
+  try { commit = execSync('git rev-parse --short HEAD', { cwd: repoRoot }).toString().trim(); } catch {}
+  const { createHash } = await import('node:crypto');
+  const version = {
+    commit,
+    builtAt: new Date().toISOString(),
+    artifact: 'index.html',
+    md5: createHash('md5').update(shell).digest('hex'),
+  };
+  fs.writeFileSync(path.join(consoleDir, 'out/version.json'), JSON.stringify(version, null, 2) + '\n');
+  console.log(`✓ out/version.json  ${commit}`);
+}
+
 const files = nodes.filter((n) => !n.d).length;
 const views = nodes.filter((n) => n.k === 'view').length;
 if (bad) {

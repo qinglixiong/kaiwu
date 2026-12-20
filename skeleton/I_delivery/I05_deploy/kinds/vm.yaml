@@ -1,0 +1,9 @@
+# 形态模板 · vm 整机自托管（一台主机 + systemd + nginx/Caddy）
+name: vm
+label: 整机自托管
+required: [hosting, host, url, access, strategy, rollback, service, migrate]
+verify: http-200
+fingerprint: true
+defaults:
+  strategy: 停服重启（无灰度）；有余量时改滚动
+hint: 回滚=检出旧提交→重建→重启；有数据库时先声明迁移顺序与备份

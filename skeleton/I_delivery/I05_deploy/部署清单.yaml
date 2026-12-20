@@ -10,8 +10,9 @@ channel: GitHub Actions（主通道，push 即发布）；本机 post-commit 仅
 workflow: .github/workflows/deploy.yml
 workflow_template: skeleton/I_delivery/I08_pipeline/deploy.workflow.yml
 
-# 规划过的部署形态：已接的指 targets/<形态>/ 存在；未接的只在这里留名，不建空目录
-forms: [static, self-hosted, edge, full-server]
+# 规划过的部署形态：形态模板在 kinds/<形态>.yaml；实例在 targets/<形态>/<实例>/
+# 一个形态可以有多个实例（比如 static 下既有验收台、也有文档站）——加实例只加目录
+kinds: [static, paas, vm, container, edge, serverless]
 
 # 密钥位：只登记"有哪些密钥、存在哪、干什么用"，值一律不写（R-GOV-08）
 secrets:
