@@ -63,7 +63,8 @@ summary::before{content:"›";flex:none;inline-size:10px;text-align:center;color
 details[open]>summary::before{transform:rotate(90deg)}
 .tw{display:block}
 .tw[hidden]{display:none}
-.tw__name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tw__name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 0 auto;max-inline-size:100%}
+.tw__en{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 1 auto;min-inline-size:0;color:var(--color-text-tertiary,#706f6a);font-size:10px}
 .tw__count{margin-inline-start:auto;color:var(--color-text-tertiary,#706f6a);font-size:10px;flex:none}
 .tw__badge{
   flex:none;min-inline-size:26px;text-align:center;padding:0 3px;border:1px solid var(--color-border-hairline,#e6e6e6);
@@ -79,7 +80,6 @@ details[open]>summary::before{transform:rotate(90deg)}
 .node[aria-current="true"]::before{content:"";position:absolute;inset-inline-start:2px;inline-size:4px;block-size:4px;border-radius:1px;background:var(--color-brand-bg,#4b6f5a)}
 .node__ico{flex:none;inline-size:16px;text-align:center;font-size:9px;color:var(--color-text-tertiary,#706f6a);letter-spacing:-.04em}
 .node--view .node__ico{color:var(--color-brand-bg,#4b6f5a);font-weight:700}
-.node__name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .node--dir{font-weight:500}
 .kids{margin-inline-start:9px;border-inline-start:1px solid var(--color-border-hairline,#eeeeeb);padding-inline-start:3px}
 .kids>.node,.kids>details{margin-inline-start:2px}

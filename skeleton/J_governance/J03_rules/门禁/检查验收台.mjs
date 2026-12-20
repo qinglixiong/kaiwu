@@ -8,6 +8,7 @@
  *   05 视图可打开：每个生成视图既在树里、又在内容表里
  *   06 产物入库：out/index.html 必须被 git 跟踪，clone 后即可打开
  *   07 状态合规：若存在 out/status.json，结构与层归属必须自洽（运行态文件不入库）
+ *   08 中文显示名：树里每个域/层目录节点必须带中文显示名，且与层表一致（不手写）
  * 用法：node 检查验收台.mjs [--strict] [--check-build]
  */
 import fs from 'node:fs';
@@ -86,6 +87,38 @@ if (data) {
   if (!errors.length) {
     console.log(`树覆盖 ${covered}/${expected.size} 个文件 · 生成视图 ${views.length} 个`);
   }
+}
+
+/* R-CN-08 中文显示名与层表一致 ---------------------------------------- */
+if (data) {
+  const std = fs.readFileSync(path.join(repoRoot, 'skeleton/J_governance/J02_docs/分层标准.md'), 'utf8');
+  const s3 = std.indexOf('## 三、完整层表');
+  const s32 = std.indexOf('## 三·二');
+  const cnOf = new Map();
+  const domCn = new Map();
+  let checkedDom = 0;
+  let checkedLayer = 0;
+  for (const line of (s3 >= 0 && s32 > s3 ? std.slice(s3, s32) : '').split('\n')) {
+    const h = line.match(/^###\s+([A-J])\s+(.+?)域\s+—\s+(\w+)（/);
+    if (h) { domCn.set(h[3], h[2] + '域'); continue; }
+    const r = line.match(/^\|\s*([A-J]\d{2})\s*\|\s*([^|]+?)\s*\|/);
+    if (r) cnOf.set(r[1], r[2]);
+  }
+  for (const n of data.nodes || []) {
+    if (n.d !== 1) continue;
+    const base = n.p.split('/').pop();
+    if (domCn.has(base)) {
+      checkedDom++;
+      if (n.cn !== domCn.get(base)) errors.push(`域目录 ${n.p} 中文显示名应为「${domCn.get(base)}」，实际「${n.cn || '无'}」`);
+      continue;
+    }
+    const m = base.match(/^([A-J]\d{2})_/);
+    if (m && cnOf.has(m[1])) {
+      checkedLayer++;
+      if (n.cn !== cnOf.get(m[1])) errors.push(`层目录 ${n.p} 中文显示名应为「${cnOf.get(m[1])}」，实际「${n.cn || '无'}」`);
+    }
+  }
+  console.log(`中文显示名与层表一致：${checkedDom} 个域 / ${checkedLayer} 个层`);
 }
 
 /* R-CN-06 产物入库 ---------------------------------------------------- */

@@ -52,6 +52,11 @@
   const KIND_ICO = { doc: 'MD', data: '{}', style: 'CSS', code: 'JS', markup: '<>', icon: 'SVG', image: 'IMG', text: 'TXT', file: '·', dir: '', view: '◉' };
   const KIND_LABEL = { doc: '文档', data: '数据', style: '样式', code: '脚本', markup: '页面', icon: '图标', image: '图片', text: '文本', file: '文件', view: '生成视图' };
 
+  /* 中英并列：中文是主名（不收缩），英文术语是次名（空间不足时省略） */
+  const nameHtml = (n) => n.cn && n.cn !== n.t
+    ? `<span class="tw__name">${n.cn}</span><span class="tw__en" title="${n.t}">${n.t}</span>`
+    : `<span class="tw__name">${n.cn || n.t}</span>`;
+
   function countFiles(p) {
     let c = 0;
     for (const n of D.nodes) if (n.p.startsWith(p + '/')) c++;
@@ -69,7 +74,7 @@
         d.title = n.p;
         d.open = depth < 1;
         const s = document.createElement('summary');
-        s.innerHTML = `<span class="tw__name">${n.cn || n.t}</span>` + (n.layer ? `<span class="tw__badge">${n.layer}</span>` : '') + `<span class="tw__count">${countFiles(n.p)}</span>`;
+        s.innerHTML = nameHtml(n) + (n.layer ? `<span class="tw__badge">${n.layer}</span>` : '') + `<span class="tw__count">${countFiles(n.p)}</span>`;
         if (n.layer) {
           const st = layerState(n.layer);
           const dot = document.createElement('span');
@@ -89,7 +94,7 @@
         b.dataset.p = n.p;
         b.dataset.cn = n.cn || '';
         b.title = n.p;
-        b.innerHTML = `<span class="node__ico">${KIND_ICO[n.k] || '·'}</span><span class="node__name">${n.cn || n.t}</span>`;
+        b.innerHTML = `<span class="node__ico">${KIND_ICO[n.k] || '·'}</span>${nameHtml(n)}`;
         wrap.appendChild(b);
       }
     }
