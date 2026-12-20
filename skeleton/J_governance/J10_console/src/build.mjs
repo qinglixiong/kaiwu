@@ -41,15 +41,27 @@ const { nodes, contents } = scanRepo(repoRoot);
    域显示"客户端域"这类，层显示"视图层"这类，层目录下的 README 显示"层卡"。 */
 const layerMap = loadLayerMap({ stdFile: path.join(skeleton, 'J_governance/J02_docs/分层标准.md'), skeleton });
 const cnByDir = new Map();
+const codeByDir = new Map();
+const enByDir = new Map();
 for (const d of layerMap.domains) {
   cnByDir.set(d.dir, `${d.cn}域`);
-  for (const l of d.layers) if (l.dirName) cnByDir.set(l.dirName, l.name);
+  codeByDir.set(d.dir, d.letter);
+  if (d.tail) enByDir.set(d.dir, d.tail);
+  for (const l of d.layers) if (l.dirName) {
+    cnByDir.set(l.dirName, l.name);
+    codeByDir.set(l.dirName, l.code);
+    if (l.tail) enByDir.set(l.dirName, l.tail);
+  }
 }
 for (const n of nodes) {
   const base = n.p.split('/').pop();
   if (n.d === 1) {
     const cn = cnByDir.get(base);
     if (cn) n.cn = cn;
+    const code = codeByDir.get(base);
+    if (code) n.code = code;
+    const en = enByDir.get(base);
+    if (en) n.en = en;
   } else if (base === 'README.md') {
     const parent = n.p.slice(0, n.p.lastIndexOf('/')).split('/').pop();
     if (/^[A-J]\d{2}_/.test(parent)) n.cn = '层卡';

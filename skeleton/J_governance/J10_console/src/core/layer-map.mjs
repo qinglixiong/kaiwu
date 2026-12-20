@@ -57,6 +57,15 @@ export function loadLayerMap({ stdFile, skeleton }) {
     for (const l of d.layers) l.ring = ringOf.get(l.code) || '';
   }
 
+  /* 英文后缀：目录名恒为「层码/域字母 + _ + 后缀」。剥离只在这里做一次，
+     消费方拿 tail 不再自己截字符串；不合规则 tail 留空，显示层退回全名。 */
+  for (const d of domains) {
+    d.tail = d.dir.startsWith(d.letter + '_') ? d.dir.slice(d.letter.length + 1) : '';
+    for (const l of d.layers) {
+      l.tail = l.dirName && l.dirName.startsWith(l.code + '_') ? l.dirName.slice(l.code.length + 1) : '';
+    }
+  }
+
   const layers = domains.flatMap((d) => d.layers);
   return { domains, layers };
 }

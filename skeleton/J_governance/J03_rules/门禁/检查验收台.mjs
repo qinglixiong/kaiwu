@@ -121,6 +121,41 @@ if (data) {
   console.log(`中文显示名与层表一致：${checkedDom} 个域 / ${checkedLayer} 个层`);
 }
 
+/* R-CN-09 层码前缀可剥离：树里英文只显示后缀，必须保证「层码_后缀」恒成立 ---- */
+if (data) {
+  const std = fs.readFileSync(path.join(repoRoot, 'skeleton/J_governance/J02_docs/分层标准.md'), 'utf8');
+  const head = std.indexOf('## 三、完整层表');
+  const tailAt = std.indexOf('## 三·二');
+  const domLetter = new Map();
+  for (const line of (head >= 0 && tailAt > head ? std.slice(head, tailAt) : '').split('\n')) {
+    const h = line.match(/^###\s+([A-J])\s+.+?域\s+—\s+(\w+)（/);
+    if (h) domLetter.set(h[2], h[1]);
+  }
+  let okDom = 0;
+  let okLayer = 0;
+  for (const n of data.nodes || []) {
+    if (n.d !== 1) continue;
+    const base = n.p.split('/').pop();
+    const dl = domLetter.get(base);
+    if (dl) {
+      const suffix = base.startsWith(dl + '_') ? base.slice(dl.length + 1) : '';
+      if (!suffix) errors.push(`域目录 ${n.p} 不满足「字母_后缀」结构，无法剥离层码前缀`);
+      else if (n.code !== dl) errors.push(`域目录 ${n.p} 树里层码应为「${dl}」，实际「${n.code || '无'}」`);
+      else if (n.en !== suffix) errors.push(`域目录 ${n.p} 树里英文后缀应为「${suffix}」，实际「${n.en || '无'}」`);
+      else okDom++;
+      continue;
+    }
+    const m = base.match(/^([A-J]\d{2})_/);
+    if (!m) continue;
+    const suffix = base.slice(m[1].length + 1);
+    if (!suffix) errors.push(`层目录 ${n.p} 不满足「层码_后缀」结构，无法剥离层码前缀`);
+    else if (n.code !== m[1]) errors.push(`层目录 ${n.p} 树里层码应为「${m[1]}」，实际「${n.code || '无'}」`);
+    else if (n.en !== suffix) errors.push(`层目录 ${n.p} 树里英文后缀应为「${suffix}」，实际「${n.en || '无'}」`);
+    else okLayer++;
+  }
+  console.log(`层码前缀可剥离：${okDom} 个域 / ${okLayer} 个层`);
+}
+
 /* R-CN-06 产物入库 ---------------------------------------------------- */
 if (fs.existsSync(outFile)) {
   const tracked = spawnSync('git', ['ls-files', '--error-unmatch', 'skeleton/J_governance/J10_console/out/index.html'], {
