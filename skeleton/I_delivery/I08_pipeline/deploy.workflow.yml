@@ -23,6 +23,12 @@ jobs:
         with:
           deno-version: v2.x
 
+      - name: 生成派生产物（dist/ 不入库，CI 必须先重建）
+        run: |
+          for f in skeleton/I_delivery/I01_build/build-*.mjs; do
+            node "$f"
+          done
+
       - name: 质量门（与本地同一入口）
         run: node skeleton/J_governance/J06_scripts/脚本/检查全部.mjs
 
