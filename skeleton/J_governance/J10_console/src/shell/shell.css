@@ -84,10 +84,18 @@ details[open]>summary::before{transform:rotate(90deg)}
 .tw__name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 0 auto;max-inline-size:100%}
 .tw__en{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 1 auto;min-inline-size:0;color:var(--color-text-tertiary,#706f6a);font-size:var(--slot-fs)}
 .tw__count{margin-inline-start:auto;color:var(--color-text-tertiary,#706f6a);font-size:var(--slot-fs);flex:none}
-/* 层码徽标 = 状态本体（状态语义见 分层标准.md §十四）：颜色 + 形态双重编码，绝不只靠色相 */
+/* 层码徽标 = 状态本体（状态语义见 分层标准.md §十四）：颜色 + 形态双重编码，绝不只靠色相。
+   度量贴齐树内文件标记（.node__ico，同为 12px 档）：
+   - 高：block-size 钉在文字行高 --slot-lh(16px)，inline-flex 垂直居中、边框内收——
+     否则 line-height 16 + 上下边框各 1 = 18px，比旁边纯文字高 2px，鼓出一条、不在同一水平带。
+   - 宽：min-inline-size 兜底（层码 A01/A10/B02 三字符须容纳），从 26px 收到 --size-24 档，
+     三字符等宽渲染宽度一致，保证各层徽标右边缘与层名左边缘同列对齐。
+   收紧内边距与圆角、去字距，只留状态编码所需的那层框与底。 */
 .tw__badge{
-  flex:none;min-inline-size:26px;text-align:center;padding:0 var(--space-inset-xs,4px);border:1px solid var(--color-border-hairline,#e6e6e6);
-  border-radius:4px;font-size:var(--slot-fs);line-height:var(--slot-lh);letter-spacing:.02em;
+  flex:none;min-inline-size:var(--size-24,24px);
+  display:inline-flex;align-items:center;justify-content:center;block-size:var(--slot-lh,16px);line-height:1;
+  text-align:center;padding:0 var(--space-2,2px);border:1px solid var(--color-border-hairline,#e6e6e6);
+  border-radius:var(--radius-2,2px);font-size:var(--slot-fs);
   font-variant-numeric:tabular-nums;position:relative;white-space:nowrap;
   color:var(--color-text-secondary,#636261);background:transparent;
 }
@@ -96,10 +104,14 @@ details[open]>summary::before{transform:rotate(90deg)}
   background:var(--color-badge-state-ok-bg,#2453c4);border-color:var(--color-badge-state-ok-border,#2453c4);
   color:var(--color-badge-state-ok-fg,#fff);
 }
-/* 已实现 · 有红：实心危险底 + 右上角三角角标（第二线索） */
+/* 已实现 · 有红：实心危险底 + 右上角三角角标（第二线索）。
+   快速预警：失败行整行加浅红底衬，让异常从一片 ok 里跳出来（颜色语义不变，仅强调承载行）。 */
 .tw__badge[data-s="fail"]{
   background:var(--color-badge-state-fail-bg,#c0392b);border-color:var(--color-badge-state-fail-border,#c0392b);
   color:var(--color-badge-state-fail-fg,#fff);
+}
+details:has(> summary .tw__badge[data-s="fail"]) > summary{
+  background:var(--color-danger-bg-soft,#faf5f5);
 }
 .tw__badge[data-s="fail"]::after{
   content:"";position:absolute;inset-block-start:-1px;inset-inline-end:-1px;
@@ -187,7 +199,7 @@ details[open]>summary::before{transform:rotate(90deg)}
 .foot__rows{display:grid;gap:var(--slot-gap);padding-block-start:var(--group-gap);border-block-start:1px solid var(--color-border-hairline,#e6e6e6)}
 .foot__rows div{display:flex;gap:var(--space-inline-sm,4px);align-items:baseline;flex-wrap:wrap}
 .foot__rows b{color:var(--color-text-primary,#141414);font-weight:600}
-.foot__rows .tw__badge{min-inline-size:24px}
+.foot__rows .tw__badge{padding:0 var(--space-2,2px)}
 .foot__note{margin:0;color:var(--color-text-tertiary,#706f6a)}
 .node{
   display:flex;align-items:center;gap:var(--space-inline-sm,4px);inline-size:100%;text-align:start;min-block-size:var(--slot-min-h);padding:0 var(--slot-pad-x);
@@ -200,6 +212,10 @@ details[open]>summary::before{transform:rotate(90deg)}
 .node__ico{flex:none;inline-size:16px;text-align:center;font-size:var(--slot-fs);color:var(--color-text-tertiary,#706f6a);letter-spacing:-.04em}
 .node--view .node__ico{color:var(--color-brand-bg,#4b6f5a);font-weight:700}
 .node--dir{font-weight:500}
+/* 树行容器：与 .rgroup__body 共用同一组槽位度量（S-02）。gap 只作用于直接子元素，
+   所以每层包装都要自己声明——否则 JS 拼出的中间 div 会把度量断在半路，树行紧贴、
+   重点视图却有 4px 行距。递归多少层就自动对齐多少层。 */
+.tree__root,.kids{display:flex;flex-direction:column;gap:var(--slot-gap)}
 .kids{margin-inline-start:var(--indent);border-inline-start:1px solid var(--color-border-hairline,#eeeeeb);padding-inline-start:var(--space-inset-xs,4px)}
 .kids>.node,.kids>details{margin-inline-start:0}
 .tw__empty{padding:var(--group-gap);color:var(--color-text-tertiary,#706f6a);font-size:var(--slot-fs)}

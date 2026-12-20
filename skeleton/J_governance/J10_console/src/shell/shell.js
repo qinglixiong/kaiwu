@@ -83,7 +83,7 @@
 
   function buildBranch(parent, depth) {
     const wrap = document.createElement('div');
-    wrap.className = depth === 0 ? '' : 'kids';
+    wrap.className = depth === 0 ? 'tree__root' : 'kids';
     const list = children.get(parent) || [];
     /* 未建层折叠：一个域里几十个"仅层卡"平铺到底，滚起来很难看；
        有状态且确认是 todo 才折，状态未知时不折（宁可见全，不可藏错） */
@@ -292,12 +292,21 @@
     const { total, passed, failed } = STATUS.summary;
     const ok = failed === 0;
     const st = STATUS.structure;
+    /* 快速预警：摘要行点名失败项（哪一层·哪项门禁），不让人为了"71/72"去翻明细。
+       失败项按层归集——层的 steps 里 ok=false 的即真失败；global 红单独一类。 */
+    const fails = [];
+    for (const g of (STATUS.global || [])) if (!g.ok) fails.push(g.name);
+    for (const [code, L] of Object.entries(STATUS.layers || {})) {
+      for (const s of (L.steps || [])) if (!s.ok) fails.push(`${code} ${s.name}`);
+    }
     footDot.dataset.s = ok ? 'ok' : 'fail';
-    footLine.textContent = `${passed}/${total} 项通过 · ${files} 文件 · ${views} 视图`;
+    footLine.textContent = `${passed}/${total} 项通过 · ${files} 文件 · ${views} 视图` +
+      (fails.length ? ` · ⚠ ${fails.join('、')}` : '');
     footDetail.innerHTML =
       base +
       `<br>检查于 ${STATUS.generatedAt}` +
-      (st ? `<br>已建 ${st.built} · 未建 ${st.todo}${st.warnings ? ` · 待补门禁 ${st.warnings}` : ''}` : '');
+      (st ? `<br>已建 ${st.built} · 未建 ${st.todo}${st.warnings ? ` · 待补门禁 ${st.warnings}` : ''}` : '') +
+      (fails.length ? `<br><b>未过门禁</b>：${fails.join('、')}` : '');
   }
 
   /* 发布记录：publish.json 由"发布后验证"在验证通过时写、随站点一起上传。

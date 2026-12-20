@@ -1,5 +1,5 @@
 {
   "schema": "absorb-registry/1",
-  "note": "内化外部资产唯一登记（governance-role §六／references/内化外部资产.md；门禁 R-CN-19）。depth 取 7R：rehost/replatform/refactor/repurchase/retain/retire。status=active 时 source/license_spdx/owner/warranty_until/exit_condition 必填；refactor 及更深验收后 vendor 快照须删（status=retired）。passport 给出时校验 origin 与登记一致。",
+  "note": "内化外部资产唯一登记（governance-role §六／references/内化外部资产.md；门禁 R-CN-19）。depth 取 7R：rehost/replatform/refactor/repurchase/retain/retire。status=active 时 source/license_spdx/owner/warranty_until/exit_condition 必填；refactor 及更深验收后 vendor 快照须删（status=retired）。passport 给出时校验 origin 与登记一致。架构隔离：status=active 且 depth≠rehost 时另须 isolation 契约（kernel_layers=内核层码 Dxx/Cxx；port_contract=端口契约路径；adapters=框架适配器位置；forbidden_imports=禁入内核的框架符号非空数组；verify_command=架构实证脚本），防「来源可控但架构绑死」；内核纯/依赖朝内由 verify_command 实证，默认复用 检查依赖方向.mjs。详见 内化外部资产.md §四。",
   "entries": []
 }

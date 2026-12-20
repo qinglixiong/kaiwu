@@ -37,6 +37,27 @@ for (const e of reg.entries || []) {
         if (v && !origin.includes(v)) errs.push(`${tag}: passport.origin 与登记不一致（${v}，R-CN-19）`);
       }
     }
+    // 架构隔离契约（R-CN-19）：来源可控 ≠ 架构不绑死。refactor/replatform 须声明 isolation。
+    if (e.depth === 'refactor' || e.depth === 'replatform') {
+      const iso = e.isolation || {};
+      for (const k of ['kernel_layers', 'port_contract', 'adapters', 'forbidden_imports', 'verify_command']) {
+        if (!iso[k]) errs.push(`${tag}: 缺 isolation.${k}（架构隔离契约，R-CN-19）`);
+      }
+      if (Array.isArray(iso.kernel_layers) && iso.kernel_layers.length) {
+        for (const c of iso.kernel_layers) {
+          if (!/^[DC]\d{2}$/.test(c)) errs.push(`${tag}: isolation.kernel_layers 含非内核层码 ${c}（须 Dxx/Cxx，R-CN-19）`);
+        }
+      }
+      if (Array.isArray(iso.forbidden_imports)) {
+        if (!iso.forbidden_imports.length) errs.push(`${tag}: isolation.forbidden_imports 空（禁入内核符号清单须非空，R-CN-19）`);
+      }
+      if (iso.port_contract && !existsSync(join(ROOT, iso.port_contract))) {
+        errs.push(`${tag}: isolation.port_contract 路径不存在（${iso.port_contract}，R-CN-19）`);
+      }
+      if (iso.verify_command && !iso.verify_command.includes('检查依赖方向.mjs')) {
+        errs.push(`${tag}: isolation.verify_command 未指向架构实证脚本（默认 检查依赖方向.mjs，R-CN-19）`);
+      }
+    }
   }
   if (e.status === 'retired' && existsSync(join(ROOT, 'vendor', e.name))) {
     errs.push(`${tag}: retired 仍留 vendor 快照（R-CN-19）`);
