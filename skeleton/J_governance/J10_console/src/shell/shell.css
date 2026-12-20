@@ -262,14 +262,14 @@ iframe{flex:1;inline-size:100%;border:0;background:var(--color-bg-surface,#fff)}
 /* 侧栏分组折叠：长远承载多组功能；每组一个可折叠块，未来按组追加。
    树组用 section+button（不用 details）：details 的阴影 slot 会让内部 flex:1 失效、树无法内滚。
    组头/组内入口/树节点/底栏共用 :root 槽位变量 → 加新组自动同度量（S-02）。 */
-.rail__groups { display: flex; flex-direction: column; flex: 1; min-block-size: 0; }
-.rgroup { display: flex; flex-direction: column; min-block-size: 0; border-block-end: 1px solid var(--color-border-hairline, #e6e6e6); padding-block-end: var(--group-gap); }
+.rail__groups { display: flex; flex-direction: column; flex: 1; min-block-size: 0; gap: var(--slot-gap); }
+.rgroup { display: flex; flex-direction: column; min-block-size: 0; border-block-end: 1px solid var(--color-border-hairline, #e6e6e6); padding-block-end: 0; }
 details.rgroup:not([open]) > .rgroup__body { display: none; }
 .rgroup--tree { flex: 1; min-block-size: 0; border-block-end: 0; padding-block-end: 0; }
 .rgroup--tree > .rgroup__body { flex: 1; min-block-size: 0; overflow: auto; }
 .rgroup__head {
   display: flex; align-items: center; gap: var(--space-inline-sm, 4px); inline-size: 100%; text-align: start;
-  min-block-size: var(--slot-min-h); padding: var(--group-pad-y) var(--group-pad-x); border: 0; background: transparent; cursor: pointer;
+  min-block-size: var(--slot-min-h); padding: 0 var(--slot-pad-x); border: 0; background: transparent; cursor: pointer;
   font-family: inherit; font-size: var(--slot-fs); line-height: var(--slot-lh); color: var(--color-text-secondary, #636261);
 }
 .rgroup__head:hover { background: var(--color-bg-hover, #f6f6f6); color: var(--color-text-primary, #141414); }
@@ -279,12 +279,12 @@ details.rgroup:not([open]) > .rgroup__body { display: none; }
 .rgroup__head[aria-expanded="false"] + .rgroup__body { display: none; }
 .rgroup__t { font-weight: 600; color: var(--color-text-primary, #141414); }
 .rgroup__h { font-size: var(--slot-fs); font-weight: 400; color: var(--color-text-tertiary, #706f6a); }
-.rgroup__body { display: flex; flex-direction: column; gap: var(--slot-gap); padding: 0 var(--slot-pad-x) var(--slot-gap); }
+.rgroup__body { display: flex; flex-direction: column; gap: var(--slot-gap); padding: 0 var(--slot-pad-x); }
 /* 组内入口度量完全同树节点（.node 共用槽位变量），不再另写盒模型 */
 .rail__btn { font-weight: 400; }
 
-/* 复用类别：中文语义小字＋语义色（取 A10 现成令牌，不新造色）；原状态徽标不动。
-   业务=需要注意=warning 软底标签（同 tag 组件令牌）；选型=focus 蓝；内核=中性弱字。 */
+/* 复用类别：中文语义小字＋纯语义色文字（树内/图例/卡片同形态，不带底色不做成按钮）；原状态徽标不动。
+   业务=需要注意=warning 琥珀；选型=focus 蓝；内核=中性弱字。 */
 .tw__cat {
   display: inline-flex;
   align-items: center;
@@ -298,10 +298,5 @@ details.rgroup:not([open]) > .rgroup__body { display: none; }
 }
 .cat--u { color: var(--color-text-tertiary, #706f6a); }
 .cat--s { color: var(--color-border-focus, #2563eb); }
-.cat--b {
-  color: var(--color-warning-text, #7d5a1c);
-  background: var(--color-warning-bg-soft, #faf8f5);
-  padding: 0 var(--space-inset-xs, 4px);
-  border-radius: 4px;
-}
+.cat--b { color: var(--color-warning-text, #7d5a1c); }
 .foot__rows--cat { margin-block-start: var(--group-gap); }

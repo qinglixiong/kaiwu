@@ -348,7 +348,8 @@ if (data) {
   if (extra.length) errors.push('复用类别登记了不存在的层：' + extra.join('、'));
   const html = fs.existsSync(outFile) ? fs.readFileSync(outFile, 'utf8') : '';
   for (const k of ['u', 's', 'b']) if (!html.includes('cat--' + k)) errors.push('产物缺类别样式类 cat--' + k);
-  if (!html.includes('color-warning-bg-soft')) errors.push('业务类别须用 warning 软底语义色（可变=需要注意，须醒目）');
+  if (!html.includes('color-warning-text')) errors.push('业务类别须用 warning 语义色（可变=需要注意，须醒目）');
+  if (/\.cat--b\s*\{[^}]*background/.test(html)) errors.push('类别标记带底色＝做成按钮形态，须纯语义色文字与树内同形态');
   for (const w of ['内核', '选型', '业务']) if (!html.includes(w)) errors.push('产物缺中文类别词：' + w);
   if (!html.includes('rgroup')) errors.push('侧栏缺分组折叠结构 rgroup');
   if (!html.includes('data-group="views"')) errors.push('侧栏缺「重点视图」分组');

@@ -3,7 +3,7 @@
  * 壳槽位节奏门禁（R-CN-15）：验收台外壳是手写结构层，但它的槽位度量不许手写裸值。
  * 同类槽位（组头/组内入口/树节点/底栏）必须共用 :root 槽位变量，变量必须指向 A10 令牌；
  * 间距/字号/行高/行高只许 var() 或 0/auto 等关键字——加新组自动同度量，结构不靠自觉。
- * 依据：A10/guidelines/间距.md S-01（刻度封闭）S-02（同类同档）S-03（组距≥组内×2）。
+ * 依据：A10/guidelines/间距.md S-01（刻度封闭）S-02（同类同档）；侧栏分组头即槽位行，组间与组内同节奏。
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -46,17 +46,15 @@ for (const [, prop, raw] of css.matchAll(/([a-z-]+)\s*:\s*([^;{}]+)[;{}]/g)) {
   if (px) issues.push(`shell.css ${prop} 写裸 px（${px.join(',')}）：槽位度量只许 var(令牌) 或 0/auto`);
 }
 
-/* 3) S-03 组间距 ≥ 组内间距 × 2 */
-const def = (n) => { const e = slotDefs.find((x) => x[1] === n); return e ? e[2] : ''; };
-const ref = (n) => { const m = def(n).match(/var\((--[a-z0-9-]+)/); return m ? valueOf(m[1]) : null; };
-const g = ref('--group-gap');
-const s = ref('--slot-gap');
-if (g === null || s === null) issues.push('取不到 --group-gap/--slot-gap 的令牌数值');
-else if (g < s * 2) issues.push(`S-03 违反：组间距 ${g}px < 组内间距 ${s}px × 2`);
+/* 3) 侧栏同节奏：分组头本身是槽位行，组间与组内同变量、不额外加距（否则每加一组漂一次） */
+if (!/\.rail__groups\s*\{[^}]*gap:\s*var\(--slot-gap\)/.test(css)) issues.push('侧栏组间节奏未与槽位同变量（.rail__groups gap）');
+if (!/\.rgroup\s*\{[^}]*padding-block-end:\s*0/.test(css)) issues.push('分组存在额外 padding-block-end，破坏同节奏');
+if (!/\.rgroup__body\s*\{[^}]*gap:\s*var\(--slot-gap\)/.test(css)) issues.push('组内节奏未与槽位同变量');
+if (/\.cat--b\s*\{[^}]*background/.test(css)) issues.push('类别标记带底色，与纯语义色文字形态不一致');
 
 if (issues.length) {
   console.error('壳槽位节奏门禁未通过：');
   for (const i of issues) console.error(' ✗ ' + i);
   process.exit(1);
 }
-console.log(`✓ R-CN-15 壳槽位节奏：${slotDefs.length} 个槽位变量全部指向 A10 令牌，度量无裸 px，组距 ${g}px ≥ 组内 ${s}px × 2`);
+console.log(`✓ R-CN-15 壳槽位节奏：${slotDefs.length} 个槽位变量全部指向 A10 令牌，度量无裸 px，组间与组内同节奏`);
