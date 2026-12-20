@@ -4,10 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>开物 · 管理后台演示</title>
-  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <!-- 登录视图 -->
   <section id="login-view" class="login-view">
     <form id="login-form" class="login-card">
       <h1>管理后台</h1>
@@ -20,7 +19,6 @@
     </form>
   </section>
 
-  <!-- 主框架（复用 A01 page.console 的 slot 结构语义） -->
   <section id="app-view" class="app-view" hidden>
     <header class="page__header" role="banner">
       <span class="brand">开物 Kaiwu</span>
@@ -28,9 +26,7 @@
       <button id="logout" class="btn">退出</button>
     </header>
     <div class="app-body">
-      <nav class="page__nav" role="navigation" aria-label="主导航">
-        <div id="nav" class="nav"></div>
-      </nav>
+      <nav class="page__nav" role="navigation" aria-label="主导航"><div id="nav" class="nav"></div></nav>
       <main class="page__main" id="main" role="main">
         <h1 id="page-title">工作台</h1>
         <div id="page-content"></div>
@@ -38,6 +34,154 @@
     </div>
   </section>
 
-  <script src="/app.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    var $ = function (id) { return document.getElementById(id); };
+    var loginView = $('login-view');
+    var appView = $('app-view');
+    var me = null, nav = [], perms = [], token = null;
+    // 页面 Loading 指示器：让"有没有反应"肉眼可见
+    var btn = $('login-form').querySelector('button[type=submit]');
+    function status(msg) { $('login-error').textContent = msg || ''; }
+    status('页面脚本已加载');
+
+    function apiUrl(path) { return 'api' + path; } // 相对路径，适配任何挂载前缀
+
+    function api(path, options) {
+      options = options || {};
+      var headers = options.headers || {};
+      if (token) headers['authorization'] = 'Bearer ' + token;
+      return fetch(apiUrl(path), {
+        method: options.method || 'GET',
+        credentials: 'same-origin',
+        headers: headers,
+        body: options.body
+      }).then(function (res) {
+        return res.json().catch(function () { return {}; }).then(function (data) {
+          if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+          return data;
+        });
+      });
+    }
+
+    $('login-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      status('正在登录…');
+      btn.disabled = true;
+      api('/auth/login', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ username: $('login-user').value, password: $('login-pass').value })
+      }).then(function (res) {
+        token = res.token;
+        try { sessionStorage.setItem('demo_token', token); } catch (x) {}
+        status('登录成功，加载菜单…');
+        return enterApp();
+      }).catch(function (err) {
+        status('登录失败：' + err.message);
+      }).then(function () {
+        btn.disabled = false;
+      });
+    });
+
+    $('logout').addEventListener('click', function () {
+      api('/auth/logout', { method: 'POST' }).catch(function () {});
+      token = null;
+      try { sessionStorage.removeItem('demo_token'); } catch (x) {}
+      me = null; nav = []; perms = [];
+      appView.hidden = true; loginView.hidden = false;
+      status('已退出');
+    });
+
+    function enterApp() {
+      return Promise.all([api('/nav'), api('/auth/me')]).then(function (all) {
+        nav = all[0].nav; perms = all[0].perms; me = all[1].user;
+        loginView.hidden = true; appView.hidden = false;
+        $('who').textContent = me.displayName + '（' + me.role + '）';
+        renderNav();
+        showPage(nav[0]);
+        status('');
+      });
+    }
+
+    function renderNav() {
+      var container = $('nav');
+      container.innerHTML = '';
+      nav.forEach(function (item) {
+        var b = document.createElement('button');
+        b.className = 'nav-item';
+        b.textContent = item.label;
+        b.onclick = function () { showPage(item); };
+        container.appendChild(b);
+      });
+    }
+
+    function showPage(item) {
+      if (!item) return;
+      var bs = document.querySelectorAll('.nav-item');
+      for (var i = 0; i < bs.length; i++) bs[i].className = 'nav-item' + (bs[i].textContent === item.label ? ' active' : '');
+      $('page-title').textContent = item.label;
+      var c = $('page-content');
+      c.innerHTML = '';
+      if (item.id === 'users') {
+        var bar = document.createElement('div');
+        bar.className = 'toolbar';
+        (item.children || []).forEach(function (child) {
+          var b = document.createElement('button');
+          b.className = 'btn btn-primary';
+          b.textContent = child.label;
+          b.onclick = function () { alert(child.label + '（需 ' + child.perm + ' 权限）'); };
+          bar.appendChild(b);
+        });
+        c.appendChild(bar);
+        renderUsers(c);
+      } else if (item.id === 'roles') {
+        renderRoles(c);
+      } else {
+        var p = document.createElement('p');
+        p.className = 'placeholder';
+        p.textContent = item.label + ' · 演示视图（当前角色 ' + me.role + ' 可见）';
+        c.appendChild(p);
+      }
+    }
+
+    function renderUsers(c) {
+      api('/users').then(function (d) {
+        var table = document.createElement('table');
+        table.innerHTML = '<thead><tr><th>用户名</th><th>显示名</th><th>角色</th></tr></thead>';
+        var tbody = document.createElement('tbody');
+        d.users.forEach(function (u) {
+          var tr = document.createElement('tr');
+          tr.innerHTML = '<td>' + u.username + '</td><td>' + u.displayName + '</td><td>' + u.role + '</td>';
+          tbody.appendChild(tr);
+        });
+        table.appendChild(tbody);
+        c.appendChild(table);
+      }).catch(function (e) { c.appendChild(mkError(e.message)); });
+    }
+
+    function renderRoles(c) {
+      api('/roles').then(function (d) {
+        var ul = document.createElement('ul');
+        d.roles.forEach(function (r) {
+          var li = document.createElement('li');
+          li.textContent = r + ' · 权限点：' + (perms.join(', ') || '(无)');
+          ul.appendChild(li);
+        });
+        c.appendChild(ul);
+      }).catch(function (e) { c.appendChild(mkError(e.message)); });
+    }
+
+    function mkError(msg) { var p = document.createElement('p'); p.className = 'error'; p.textContent = msg; return p; }
+
+    var saved = null;
+    try { saved = sessionStorage.getItem('demo_token'); } catch (x) {}
+    if (saved) {
+      token = saved;
+      api('/auth/me').then(enterApp).catch(function () { status('会话已过期，请重新登录'); });
+    }
+  })();
+  </script>
 </body>
 </html>
