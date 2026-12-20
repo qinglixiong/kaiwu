@@ -73,6 +73,10 @@ if (!themes.length) errors.push('没有任何主题包（themes/*/theme.json）'
 for (const name of themes) {
   const doc = JSON.parse(fs.readFileSync(path.join(themesDir, name, 'theme.json'), 'utf8'));
   if (doc.name !== name) errors.push(`${name}: name 与目录不一致（${doc.name}）`);
+  if (!/^[a-z][a-z0-9-]{1,23}$/.test(name)) errors.push(`${name}: 主题 id 须为 2-24 位小写字母/数字/连字符，描述用途而非来源`);
+  const VENDOR_WORDS = ['qoder', 'vscode', 'cursor', 'github', 'ant', 'aliyun', 'vercel', 'linear', 'notion', 'figma'];
+  const hit = VENDOR_WORDS.find((w) => name.includes(w));
+  if (hit) errors.push(`${name}: 主题 id 不得使用外部产品名/厂商名（命中 ${hit}），来源只写进 description`);
   const walk = (node, prefix = [], out = []) => {
     for (const [k, v] of Object.entries(node)) {
       if (k.startsWith('$')) continue;
