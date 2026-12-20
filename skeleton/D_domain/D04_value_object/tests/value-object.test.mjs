@@ -2,7 +2,7 @@
  * D04 值对象纯单测（不启数据库、不依赖 node 内置模块，node --test 直接跑）。
  * 断言失败即抛错，进程非零退出 → node --test 判红。
  */
-import { ValueObject, deepEqual, deepFreeze } from './value-object.mjs';
+import { ValueObject, deepEqual, deepFreeze } from '../src/value-object.mjs';
 
 const failures = [];
 const ok = (cond, msg) => { if (!cond) failures.push(msg); };

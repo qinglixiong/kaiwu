@@ -10,8 +10,9 @@
  *  - 事件只进内存缓冲：raise(event) 记录，由应用层在保存事务内经端口落 Outbox（禁止在聚合内直接发消息）；
  *  - 事件里的时间/操作者等外部事实由调用方通过端口取好后传入，内核不取当前时间、不生成随机数。
  */
-import { Entity } from '../D03_entity/entity.mjs';
-import { InvariantViolation, collectViolations } from '../D06_invariant/invariant.mjs';
+import { Entity } from '../../D03_entity/src/entity.mjs';
+import { deepFreeze } from '../../D04_value_object/src/value-object.mjs';
+import { InvariantViolation, collectViolations } from '../../D06_invariant/src/invariant.mjs';
 
 export class AggregateRoot extends Entity {
   #events = [];
@@ -37,7 +38,7 @@ export class AggregateRoot extends Entity {
     return this;
   }
 
-  /** 记录一条领域事件（已发生的事实）；事件必须是带非空 type 的普通对象，录入时做浅拷贝冻结。 */
+  /** 记录一条领域事件（已发生的事实）；事件必须是带非空 type 的对象，录入时拷贝并深冻结（嵌套载荷也不可变）。 */
   raise(event) {
     if (event === null || typeof event !== 'object' || Array.isArray(event)) {
       throw new TypeError('领域事件必须是对象');
@@ -45,7 +46,7 @@ export class AggregateRoot extends Entity {
     if (typeof event.type !== 'string' || !event.type.trim()) {
       throw new InvariantViolation('EVENT_TYPE_INVALID', '领域事件必须有非空 type');
     }
-    this.#events.push(Object.freeze({ ...event }));
+    this.#events.push(deepFreeze({ ...event }));
     return this;
   }
 

@@ -4,12 +4,12 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { composeApplication } from './composition-root.mjs';
-import { isCompositionError } from './errors.mjs';
-import { AggregateRoot } from '../../D_domain/D02_aggregate/aggregate-root.mjs';
-import { InvariantViolation, invariant } from '../../D_domain/D06_invariant/invariant.mjs';
-import { ConflictError } from '../../D_domain/D06_invariant/optimistic-concurrency.mjs';
-import { AggregateUseCase } from '../C01_service/aggregate-use-case.mjs';
+import { composeApplication } from '../src/composition-root.mjs';
+import { isCompositionError } from '../src/errors.mjs';
+import { AggregateRoot } from '../../../D_domain/D02_aggregate/src/aggregate-root.mjs';
+import { InvariantViolation, invariant } from '../../../D_domain/D06_invariant/src/invariant.mjs';
+import { ConflictError } from '../../../D_domain/D06_invariant/src/optimistic-concurrency.mjs';
+import { AggregateUseCase } from '../../C01_service/src/aggregate-use-case.mjs';
 
 // 测试用假适配器目录：每个 store 适配器返回 DataSource + 生命周期钩子，全部调用记入 log
 function createCatalog(log = [], instances = {}) {

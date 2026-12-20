@@ -9,9 +9,9 @@ import {
   createSourceResolver,
   createStoreRegistry,
   defineRoutes,
-} from './routing.mjs';
-import { isCompositionError } from './errors.mjs';
-import { runQueryInMemory } from '../../D_domain/D04_value_object/query-kernel.mjs';
+} from '../src/routing.mjs';
+import { isCompositionError } from '../src/errors.mjs';
+import { runQueryInMemory } from '../../../D_domain/D04_value_object/src/query-kernel.mjs';
 
 function createFakeSource(label, seed = []) {
   const rows = new Map(seed.map((r) => [r.id, { ...r }]));
@@ -33,6 +33,10 @@ function createFakeSource(label, seed = []) {
       calls.push([label, 'select', spec.filters]);
       const { rows: matched } = runQueryInMemory([...rows.values()], { ...spec, limit: 1000 });
       return { rows: matched, engine: 'sql' };
+    },
+    async transaction(work) {
+      calls.push([label, 'transaction']);
+      return work(source);
     },
   };
   return source;
@@ -179,4 +183,39 @@ test('跨库约束：allow_relation 默认禁止、显式成对放行；allow_mi
   assert.equal(relaxed.allowRelation('archive', 'primary'), true, '成对双向放行');
   assert.equal(relaxed.allowRelation('primary', 'object'), false, '未声明关系仍禁止');
   assert.throws(() => createCrossStorePolicy({ routes, allowedRelations: [['only-one']] }), (e) => e.code === 'RELATION_PAIR_INVALID');
+});
+
+test('组合场景：读写分离 + 多租户同时生效（读走从库带租户边界、写走主库带租户校验、事务内同样隔离）', async () => {
+  const primary = createFakeSource('primary', [
+    { id: 'p1', title: '主库-甲', tenantId: 'tA' },
+    { id: 'p2', title: '主库-乙', tenantId: 'tB' },
+  ]);
+  const replica = createFakeSource('replica', [
+    { id: 'p1', title: '从库-甲', tenantId: 'tA' },
+    { id: 'p2', title: '从库-乙', tenantId: 'tB' },
+  ]);
+  const registry = createStoreRegistry([
+    { name: 'primary', kind: 'primary', engine: 'sql', source: primary },
+    { name: 'replica', kind: 'replica', engine: 'sql-read', source: replica },
+  ]);
+  const routes = defineRoutes({ notes: { readStore: 'replica', writeStore: 'primary', tenantKey: 'tenantId' } }, registry);
+  const source = createSourceResolver({ registry, routes });
+  assert.throws(() => source('notes'), (e) => e.code === 'TENANT_REQUIRED', '读写分离路由同样要求租户');
+
+  const tenantA = source('notes', { tenant: 'tA' });
+  assert.equal((await tenantA.get('p1')).title, '从库-甲', '读走 readStore 且只见本租户');
+  await assert.rejects(() => tenantA.get('p2'), (e) => e.code === 'TENANT_FORBIDDEN', '从库跨租户读被拒绝');
+  assert.deepEqual((await tenantA.list()).rows.map((r) => r.id), ['p1'], '从库列表只返回本租户');
+
+  await tenantA.save({ id: 'p3', title: '甲新写', tenantId: 'tA' });
+  assert.equal(primary.rows.get('p3').tenantId, 'tA', '写入落 writeStore 且带本租户');
+  assert.equal(replica.rows.has('p3'), false, '写入不落 readStore');
+  await assert.rejects(() => tenantA.save({ id: 'x', title: '冒充', tenantId: 'tB' }), (e) => e.code === 'TENANT_FORBIDDEN', '写侧冒用他租户被拒绝');
+
+  await tenantA.transaction(async (tx) => {
+    await assert.rejects(() => tx.get('p2'), (e) => e.code === 'TENANT_FORBIDDEN', '事务内跨租户读同样被拒绝');
+    await tx.save({ id: 'p4', title: '事务内甲写', tenantId: 'tA' });
+  });
+  assert.equal(primary.rows.get('p4')?.tenantId, 'tA', '事务走 writeStore 且带租户边界');
+  assert.equal(replica.calls.some(([s, op]) => s === 'replica' && op === 'transaction'), false, '事务不在从库上开');
 });

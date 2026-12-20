@@ -8,7 +8,7 @@ import {
   isValidVersion,
   nextVersion,
   versionMatches,
-} from './optimistic-concurrency.mjs';
+} from '../src/optimistic-concurrency.mjs';
 
 const failures = [];
 const ok = (cond, msg) => { if (!cond) failures.push(msg); };
