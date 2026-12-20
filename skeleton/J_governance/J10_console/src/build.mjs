@@ -18,6 +18,7 @@ import { interactionPage } from './views/interaction-page.mjs';
 import { chineseMapPage } from './views/chinese-map-page.mjs';
 import { deliveryPage } from './views/delivery-page.mjs';
 import { startupPage, legendPage } from './views/reuse-page.mjs';
+import { layerStandardPage } from './views/layer-standard-page.mjs';
 import { loadLayerMap } from './core/layer-map.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -75,6 +76,12 @@ for (const n of nodes) {
 
 /* 生成视图：挂到所属层目录下，路径用 ~ 前缀避免与真实文件重名 */
 const VIEWS = [
+  {
+    p: 'skeleton/J_governance/J02_docs/~层内标准总览',
+    t: '层内标准总览',
+    layer: 'J02',
+    html: layerStandardPage({ skeleton }),
+  },
   {
     p: 'skeleton/J_governance/J02_docs/~中文架构地图',
     t: '中文架构地图',

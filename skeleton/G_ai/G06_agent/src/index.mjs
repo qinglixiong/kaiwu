@@ -1,6 +1,6 @@
 /**
  * G06 Agent 与工具编排层 · 统一出口
- * 层内标准：G_ai/G06_agent/docs/层内结构标准.md
+ * 层内标准：J_governance/J02_docs/层内结构/G06_Agent与工具编排层层内结构标准.md
  */
 export { AgentError } from './errors.mjs';
 export { validateArgs, assertArgs } from './schema.mjs';

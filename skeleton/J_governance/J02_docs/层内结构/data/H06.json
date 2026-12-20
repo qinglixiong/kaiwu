@@ -1,0 +1,89 @@
+{
+  "code": "H06",
+  "variant": "brief",
+  "notes": [],
+  "boundary": [
+    {
+      "label": "对象",
+      "text": "并发上限（FIFO）、单飞去重、键控互斥、令牌桶限流。"
+    },
+    {
+      "label": "交付物",
+      "text": "`src/concurrency.mjs` 纯内存原语 + 单测。"
+    },
+    {
+      "label": "消费者",
+      "text": "任何层（E04 批量、F01 消费、G07 推理并发）；不依赖业务域。"
+    },
+    {
+      "label": "不管",
+      "text": "重试/熔断（H05）、分布式锁（演进项，需外部存储）。"
+    }
+  ],
+  "sources": [
+    "p-limit / promise-limit：并发上限＋FIFO 队列语义。",
+    "async-mutex / keyed-mutex：按键串行、跨键并行。",
+    "single-flight（Go golang.org/x/sync/singleflight）：同键在途共享一个 Promise。",
+    "Token bucket（RFC 2697 srTCM 语义简化）：容量＋匀速回填。"
+  ],
+  "interface": "`createLimit(n)`、`createSingleFlight()`、`createKeyedMutex()`、`createTokenBucket({capacity,refillPerSec,now})`。",
+  "testMatrix": "上限峰值 / FIFO / 错误不卡队列 / 单飞去重与失败重试 / 键控串行跨键并行 / 桶容量与回填。",
+  "dims": [
+    {
+      "name": "正确性",
+      "note": "活跃数永不超过 n；FIFO 顺序；单飞只执行一次"
+    },
+    {
+      "name": "确定性",
+      "note": "令牌桶 now 注入"
+    },
+    {
+      "name": "边界",
+      "note": "n=1、空队列、桶容量临界、refill=0"
+    },
+    {
+      "name": "失败",
+      "note": "任务抛错不卡队列；单飞失败后允许重试"
+    },
+    {
+      "name": "性能",
+      "note": "O(1) 入队/出队"
+    },
+    {
+      "name": "可替换",
+      "note": "now 注入"
+    },
+    {
+      "name": "可观测",
+      "note": "暴露 tokens/活跃计数（测试断言）"
+    },
+    {
+      "name": "安全",
+      "note": "无共享可变全局"
+    },
+    {
+      "name": "依赖",
+      "note": "零业务依赖"
+    },
+    {
+      "name": "测试",
+      "note": "tests/concurrency.test.mjs 全绿"
+    },
+    {
+      "name": "文档",
+      "note": "本文件＋README 八项"
+    },
+    {
+      "name": "门禁",
+      "note": "统一入口 H06 步"
+    },
+    {
+      "name": "演进",
+      "note": "优先级队列、分布式锁"
+    },
+    {
+      "name": "复用",
+      "note": "u 类：基本不用动"
+    }
+  ]
+}

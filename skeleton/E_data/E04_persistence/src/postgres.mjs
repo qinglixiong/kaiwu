@@ -1,7 +1,7 @@
 /**
  * E04 持久化引擎层 · Postgres 驱动（query 函数注入，零第三方依赖）
  *
- * 层内标准：E_data/E04_persistence/docs/层内结构标准.md
+ * 层内标准：J_governance/J02_docs/层内结构/E04_持久化引擎层层内结构标准.md
  * SqlStore 形状：B_edge/B07_contract/contracts/server.md；SQL 统一写 `?` 占位符（与 sqlite/turso 可互换），
  * 本驱动在单引号字符串之外把第 n 个 `?` 翻成 `$n` 再交给注入的 query(text, params)。
  * 迁移源：foundation/backends/postgres/data.ts

@@ -1,7 +1,7 @@
 /**
  * E03 缓存层 · cache-aside 装饰器（任何 DataSource → 带缓存的 DataSource）
  *
- * 层内标准：E_data/E03_cache/docs/层内结构标准.md
+ * 层内标准：J_governance/J02_docs/层内结构/E03_缓存层层内结构标准.md
  * 契约：D_domain/D08_port/contracts/consistency.md
  *  - 读：新鲜命中直返；stale 窗口（staleMs>0）返回旧值并后台刷新（同键合并）；miss 回源回填（null 不回填）；
  *  - 写：先写库（await 成功）再失效（item 键＋list 通配），禁 dual-write；库写失败缓存不动；

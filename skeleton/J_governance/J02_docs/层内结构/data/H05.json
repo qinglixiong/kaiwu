@@ -1,0 +1,89 @@
+{
+  "code": "H05",
+  "variant": "brief",
+  "notes": [],
+  "boundary": [
+    {
+      "label": "对象",
+      "text": "重试（指数退避＋抖动、可注入 rng/sleep）、超时（AbortSignal）、熔断三态、fallback。"
+    },
+    {
+      "label": "交付物",
+      "text": "`src/resilience.mjs` 纯函数＋可注入时钟/睡眠 + 单测。"
+    },
+    {
+      "label": "消费者",
+      "text": "任何层（尤其 F02/F03/G03 适配器）；不依赖业务域。"
+    },
+    {
+      "label": "不管",
+      "text": "并发上限（H06）、限流配额（H06 令牌桶）、业务重试语义（b 层）。"
+    }
+  ],
+  "sources": [
+    "resilience4j / Polly：Retry、CircuitBreaker（closed/open/half-open）、Timeout、Fallback 组合语义。",
+    "AWS Architecture Blog「Exponential Backoff And Jitter」：退避＋抖动防惊群。",
+    "AbortController / AbortSignal（DOM 标准）：超时与取消的统一信号。",
+    "Release It!（Michael Nygard）：熔断防级联失败、half-open 探针。"
+  ],
+  "interface": "`retry(fn,opt)`、`withTimeout(factory,ms,opt)`、`createBreaker(opt)→{exec,state}`、`withFallback(fn,fb)`；错误类 `TimeoutError`、`BreakerOpenError`。",
+  "testMatrix": "退避序列确定 / 耗尽抛最后 / retryOn 否决 / 熔断 open→half-open→closed / half-open 失败回 open / 超时 abort / fallback 兜底。",
+  "dims": [
+    {
+      "name": "正确性",
+      "note": "重试次数/退避序列/熔断状态机迁移严格"
+    },
+    {
+      "name": "确定性",
+      "note": "rng/sleep/now 全注入，测试无真实等待"
+    },
+    {
+      "name": "边界",
+      "note": "attempts=1、jitter=0/1、half-open 饱和、阈值临界"
+    },
+    {
+      "name": "失败",
+      "note": "耗尽抛最后错误；retryOn 否决即停；open 抛 BreakerOpenError"
+    },
+    {
+      "name": "性能",
+      "note": "无 IO 核心；睡眠可替换"
+    },
+    {
+      "name": "可替换",
+      "note": "sleep/rng/now/signal 注入"
+    },
+    {
+      "name": "可观测",
+      "note": "错误类型点名（TimeoutError/BreakerOpenError）"
+    },
+    {
+      "name": "安全",
+      "note": "不吞错误堆栈；fallback 显式"
+    },
+    {
+      "name": "依赖",
+      "note": "零业务依赖"
+    },
+    {
+      "name": "测试",
+      "note": "tests/resilience.test.mjs 全绿"
+    },
+    {
+      "name": "文档",
+      "note": "本文件＋README 八项"
+    },
+    {
+      "name": "门禁",
+      "note": "统一入口 H05 步"
+    },
+    {
+      "name": "演进",
+      "note": "舱壁隔离、自适应超时"
+    },
+    {
+      "name": "复用",
+      "note": "u 类：基本不用动"
+    }
+  ]
+}

@@ -1,0 +1,89 @@
+{
+  "code": "H03",
+  "variant": "brief",
+  "notes": [],
+  "boundary": [
+    {
+      "label": "对象",
+      "text": "开关求值（unknown 兜底 / kill-switch / 前置开关 / 定向规则 / 稳定哈希百分位灰度 / 默认值）、原子刷新与失败保旧。"
+    },
+    {
+      "label": "交付物",
+      "text": "`src/flags.mjs`（纯函数求值 + 可替换 fetcher 刷新）+ 单测。"
+    },
+    {
+      "label": "消费者",
+      "text": "任何层；不依赖业务域。"
+    },
+    {
+      "label": "不管",
+      "text": "配置取值（H02）、灰度业务语义（b 层）、远端开关服务实现（演进项）。"
+    }
+  ],
+  "sources": [
+    "OpenFeature 规范：evaluation context / reason / default value 语义。",
+    "LaunchDarkly：percentage rollout 用稳定哈希（同一 subject 恒定）、prerequisite flags、kill switch。",
+    "Unleash：strategies（targeting / gradualRollout）与 fallback。",
+    "stale-while-revalidate（RFC 5861）：刷新失败保留旧值，不带病切换。"
+  ],
+  "interface": "`createFlagStore(flags,{onChange}) → {evaluate(key,ctx), refresh(fetcher), flags}`；`bucketOf(key,subjectId)`；`fnv1a(str)`。\n规则形如 `{attr,op,value,then}`：`value` 为匹配操作数，`then` 为命中返回值（缺省 true）。",
+  "testMatrix": "unknown 兜底 / kill / 前置链 / 定向 eq·in / 灰度确定性与分布界 / percent 边界 / 刷新换值 / 刷新失败保旧。",
+  "dims": [
+    {
+      "name": "正确性",
+      "note": "求值顺序 unknown→kill→prereq→targeting→rollout→default"
+    },
+    {
+      "name": "确定性",
+      "note": "灰度桶＝fnv1a(key:subjectId)%10000，同 subject 恒定"
+    },
+    {
+      "name": "边界",
+      "note": "未知开关/空 ctx/percent 0 与 100/前置链"
+    },
+    {
+      "name": "失败",
+      "note": "刷新抛错保旧值；unknown 兜底 false"
+    },
+    {
+      "name": "性能",
+      "note": "求值 O(规则数)，无 IO"
+    },
+    {
+      "name": "可替换",
+      "note": "fetcher/sleep/onChange 注入"
+    },
+    {
+      "name": "可观测",
+      "note": "reason 字段逐次返回"
+    },
+    {
+      "name": "安全",
+      "note": "不存密钥；开关定义不含敏感值"
+    },
+    {
+      "name": "依赖",
+      "note": "零业务依赖"
+    },
+    {
+      "name": "测试",
+      "note": "tests/flags.test.mjs 全绿"
+    },
+    {
+      "name": "文档",
+      "note": "本文件＋README 八项"
+    },
+    {
+      "name": "门禁",
+      "note": "统一入口 H03 步"
+    },
+    {
+      "name": "演进",
+      "note": "远端流式刷新、审计事件"
+    },
+    {
+      "name": "复用",
+      "note": "u 类：基本不用动"
+    }
+  ]
+}

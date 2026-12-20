@@ -1,6 +1,6 @@
 /**
  * F01 消息总线层 · 事件信封（CloudEvents 1.0 必填属性：id / source / type / specversion）
- * 层内标准：F_infrastructure/F01_message_bus/docs/层内结构标准.md
+ * 层内标准：J_governance/J02_docs/层内结构/F01_消息与事件总线层层内结构标准.md
  * 权威来源：CloudEvents 规范（source+id 唯一标识事件、1.0 specversion）、Dapr/IBM 属性表。
  */
 

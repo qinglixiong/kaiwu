@@ -1,6 +1,6 @@
 /**
  * F02 RPC 层 · 错误模型与状态码映射
- * 层内标准：F_infrastructure/F02_rpc/docs/层内结构标准.md
+ * 层内标准：J_governance/J02_docs/层内结构/F02_服务间通信层层内结构标准.md
  * 权威来源：gRPC status codes（Deadlines/Retry 指南）、RFC 9457 Problem Details。
  */
 

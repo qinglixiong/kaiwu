@@ -1,0 +1,179 @@
+{
+  "code": "H01",
+  "variant": "matrix",
+  "notes": [
+    "Logger 端口契约：`D_domain/D08_port/contracts/logger.md`（指定实现落本层）。"
+  ],
+  "boundary": [
+    {
+      "label": "对象",
+      "text": "结构化日志（Logger 端口实现 + 脱敏 + 级别/sink）、指标（Counter/Gauge/Histogram + Prometheus 文本暴露）、链路追踪（W3C Trace Context + Span + Exporter）。"
+    },
+    {
+      "label": "交付物",
+      "text": "`src/{logger,metrics,tracing,index}.mjs` + 单测；Logger 契约测试随 F07（`F07/tests/logger-contract.test.mjs`）。"
+    },
+    {
+      "label": "消费者",
+      "text": "任何层；不依赖任何业务域。"
+    },
+    {
+      "label": "不管",
+      "text": "告警路由/值班（组织轴）、日志收集后端（Loki/ELK 接线由部署形态决定）、指标存储（Prometheus 拉取）、业务审计语义（H08）。"
+    }
+  ],
+  "sources": [
+    "OpenTelemetry Semantic Conventions（service.name / span kind / status / 属性命名）与 Logs Data Model。",
+    "W3C Trace Context Level 1：`traceparent: version-traceid-spanid-flags`（32hex/16hex/2hex，全零非法，00 版本长度固定 55）。",
+    "Prometheus Exposition Format 0.0.4：`# HELP` / `# TYPE`、标签转义、直方图 `bucket/sum/count`。",
+    "12-Factor App XI Logs：把日志当事件流，一行一条、结构化输出到 stdout。",
+    "pino / winston 实践：同步 JSON line、child logger 继承上下文字段；RFC 5424 级别词表。",
+    "OWASP Logging Cheat Sheet：日志脱敏、禁止记录凭据（token/password/cookie/API Key）。"
+  ],
+  "structure": {
+    "tree": "H_cross_cutting/H01_observability/\n├── README.md                 # 层卡（生成物，不手改）\n├── src/\n│   ├── index.mjs             # 统一出口\n│   ├── logger.mjs            # createLogger / createMemoryLogger / createNoopLogger（实现 D08 logger 契约）\n│   ├── metrics.mjs           # createMetricsRegistry（Counter/Gauge/Histogram + Prometheus 文本）\n│   └── tracing.mjs           # parseTraceparent / formatTraceparent / createTracer / createMemoryExporter\n└── tests/\n    ├── logger.test.mjs\n    ├── metrics.test.mjs\n    └── tracing.test.mjs",
+    "rules": [
+      "Logger 三方法同步返回 undefined，绝不抛错（sink 异常、循环字段、BigInt 都吞掉并降级输出）。",
+      "日志字段先经 H04 `redactObject`，消息先经 H04 `redactText`；**不提供关闭脱敏的选项**；`fields`/`baseFields` 不得覆盖保留字段 `time/level/name/msg`。",
+      "指标名/标签名校验正则白名单；直方图桶必须递增；写入时拷贝标签对象（调用后改写标签不影响已有序列）；输出排序稳定便于测试与抓取。",
+      "traceparent 解析按 W3C：版本 `00` 长度固定 55 无附加字段；高于 `00` 的版本允许尾随附加字段；Span status 消息同样经 `redactText`。"
+    ]
+  },
+  "acceptance": [
+    "本层单测：`node --test H_cross_cutting/H01_observability/tests/*.test.mjs`",
+    "Logger 契约测试：`node --test F_infrastructure/F07_kernel_capability/tests/logger-contract.test.mjs`"
+  ],
+  "completeness": [
+    "覆盖 14 维；排除：OTLP/OpenTelemetry SDK 接入、采样策略、异步批量上报、告警规则引擎。",
+    "前提：零依赖 Node 22/浏览器通用运行时；时间经注入 Clock，测试用假时钟可复现。"
+  ],
+  "dims": [
+    {
+      "n": 1,
+      "best": "日志是结构化事件流；指标可算可暴露；追踪可跨服务传播",
+      "now": "H01 仅层卡（todo）",
+      "tier": "合格线",
+      "gap": "三块全缺",
+      "cost": "中",
+      "act": "做"
+    },
+    {
+      "n": 2,
+      "best": "logger/metrics/tracing 三模块；sink/exporter 可替换；纯计算与 IO 分离",
+      "now": "无",
+      "tier": "合格线",
+      "gap": "—",
+      "cost": "小",
+      "act": "做"
+    },
+    {
+      "n": 3,
+      "best": "实现 Logger 端口（同步 void、不抛错、fields 结构化）；开放指标/追踪 API",
+      "now": "契约已冻，无实现",
+      "tier": "合格线",
+      "gap": "—",
+      "cost": "中",
+      "act": "做"
+    },
+    {
+      "n": 4,
+      "best": "沿用 OTel 术语：traceId/spanId/traceparent/attributes/status",
+      "now": "—",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 5,
+      "best": "日志行格式只在本层定义；脱敏规则引用 H04（不复制）",
+      "now": "—",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 6,
+      "best": "零依赖 ESM；sink/exporter 为函数接口；错误吞掉不打断业务",
+      "now": "新写",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 7,
+      "best": "契约点+脱敏负例+Prometheus 输出+W3C 解析负例",
+      "now": "新写",
+      "tier": "行业线",
+      "gap": "统一入口登记走提案",
+      "cost": "小",
+      "act": "做"
+    },
+    {
+      "n": 8,
+      "best": "不适用（服务端可观测性）",
+      "now": "—",
+      "tier": "不适用",
+      "gap": "—",
+      "cost": "—",
+      "act": "不适用"
+    },
+    {
+      "n": 9,
+      "best": "内存注册表、字符串拼接 O(n)、无正则回溯风险；同步写不 await",
+      "now": "新写",
+      "tier": "行业线",
+      "gap": "无背压/异步传输（归运行时）",
+      "cost": "中",
+      "act": "暂不做"
+    },
+    {
+      "n": 10,
+      "best": "日志默认脱敏：敏感键名+凭据形状+已知密钥值三重；不提供关闭开关",
+      "now": "无",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 11,
+      "best": "层内标准+测试即用法",
+      "now": "新写",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 12,
+      "best": "换 sink 接 Loki/OTLP；换 exporter 接 OTLP",
+      "now": "—",
+      "tier": "行业线",
+      "gap": "未接 OTel SDK",
+      "cost": "大",
+      "act": "不做（依赖提案）"
+    },
+    {
+      "n": 13,
+      "best": "Prometheus 文本格式可被标准抓取；traceparent 可与网关互通",
+      "now": "—",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 14,
+      "best": "仅 logger 默认 console sink 触 IO，核心纯函数可移植",
+      "now": "—",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    }
+  ],
+  "tiers": "三条线：合格=能记日志不抛错；行业=JSON line + 脱敏 + child 上下文 + Prometheus 文本 + W3C traceparent；更好=OTel SDK/Collector 全链路（代价：依赖与运维，本轮不做）。"
+}

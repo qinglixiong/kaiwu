@@ -1,0 +1,178 @@
+{
+  "code": "D04",
+  "variant": "matrix",
+  "notes": [
+    "六边形环位：内核逻辑（纯）· 契约引用 `D_domain/D08_port/contracts/data-source.md`（查询语义由内核纯函数统一），不复制。"
+  ],
+  "boundary": [
+    {
+      "label": "对象",
+      "text": "值对象基类 `ValueObject`（无身份、构造即不可变、按值相等）＋查询模型纯函数内核（`compareValues / paginateCursor / paginateOffset / 内存等价求值`）。"
+    },
+    {
+      "label": "交付物",
+      "text": "`src/value-object.mjs`（`ValueObject / deepFreeze / deepEqual`）、`src/query-kernel.mjs`（查询口径与 `querySource / groupedQuerySource / queryKeysSource / aggregateSource` 统一入口）、`src/index.mjs` 统一出口、两份单测。"
+    },
+    {
+      "label": "消费者",
+      "text": "业务值对象（金额、地址、区间）与聚合字段；各存储适配器（不得另造过滤/排序/分页口径）；C01/C05 即席查询。"
+    },
+    {
+      "label": "不管",
+      "text": "具体业务值类型（Money/Address 属业务域）、SQL 编译与下推实现（E_data/E02）、实体身份（D03）。"
+    }
+  ],
+  "sources": [
+    "Martin Fowler《DDD_Aggregate》：聚合内部用值对象表达无身份的字段。https://www.martinfowler.com/bliki/DDD_Aggregate.html",
+    "Microsoft Azure Architecture Center《Tactical DDD》：值对象无身份、不可变，更新=造新实例替换旧实例。https://learn.microsoft.com/en-us/azure/architecture/microservices/model/tactical-ddd",
+    "Thoughtworks《Domain Driven Design in 10 minutes – Part two》：值对象由其值定义、不可变；用值对象替代裸类型封装校验（如金额不可为负）。https://www.thoughtworks.com/en-th/insights/blog/evolutionary-architecture/domain-driven-design-part-two",
+    "Vaughn Vernon《Implementing Domain-Driven Design》第 6 章目录：不可变（Immutable）、整体概念（Conceptual Whole）、可替换（Replaceability）、值相等（Value Equality）、无副作用行为。https://external.dandelon.com/download/attachments/dandelon/ids/DE001B9FDC567ED33C1A2C1257CA800448743.pdf",
+    "本仓冻结契约：`D_domain/D08_port/contracts/data-source.md`：过滤/排序/分页语义由内核纯函数统一，`select*/aggregate` 可选能力不下推时走等价内存求值并标注 `engine`；游标=排序键+id 兜底；SQLite 语义（NULL 最小）；`fields` 声明后未知字段报错。"
+  ],
+  "structure": {
+    "tree": "D_domain/D04_value_object/\n├── README.md                         # 层卡（生成物，不手改）\n├── src/\n│   ├── index.mjs                     # 统一出口（值对象 + 查询内核全部公开函数）\n│   ├── value-object.mjs              # ValueObject / deepFreeze / deepEqual\n│   └── query-kernel.mjs              # 查询纯函数与统一入口（下推优先）\n└── tests/\n    ├── value-object.test.mjs         # 值对象单测\n    └── query-kernel.test.mjs         # 查询语义单测",
+    "rules": [
+      "子类在 `super(...)` 之前完成校验（构造即合法），再把字段对象交给基类深度冻结；任何「修改」都返回新实例。",
+      "`equals` 只看「同具体类型 + 逐字段结构相等」；与普通对象/null 不等。",
+      "`deepFreeze` 循环引用安全；`deepEqual` 中 `NaN` 等于 `NaN`，`undefined` 与 `null` 不等。",
+      "查询：游标=排序键 + `id` 升序兜底；`limit` 缺省 100、上限 1000；分组查询按组键升序（NULL 最小）、组内 `sort` + id 兜底、一页最多 limit 组且同组不拆页；匹配键只返回 id 升序键集游标；`fields` 声明后所有过滤/排序/匹配/分组/统计字段必须在白名单内。",
+      "统一入口 `querySource/groupedQuerySource/queryKeysSource/aggregateSource`：适配器有对应 `select*` 能力则下推，否则 `list()` 后等价内存求值并标 `engine:'memory'`。"
+    ]
+  },
+  "acceptance": [
+    "本层单测：`node --test D_domain/D04_value_object/tests/value-object.test.mjs D_domain/D04_value_object/tests/query-kernel.test.mjs`"
+  ],
+  "completeness": [
+    "覆盖 14 维；排除：I03 的 SQL/内存 parity 契约测试（S5 所有权）、SQL 编译器（E02）、业务值类型 Money/Address（业务域）。",
+    "前提：适配器的 `select*` 下推实现遵守 `data-source.md` 同一语义；若适配器另造口径，由 I03 parity 测试与契约测试拦住，本层纯函数只定义唯一口径。"
+  ],
+  "dims": [
+    {
+      "n": 1,
+      "best": "构造即合法且不可变；相等按类型+字段值；查询口径跨适配器唯一",
+      "now": "`src/value-object.mjs` + `src/query-kernel.mjs` + 单测",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 2,
+      "best": "纯内核零依赖；查询内核不认识任何存储/引擎",
+      "now": "两文件均零 import",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 3,
+      "best": "`ValueObject.equals/toJSON/toString`；`deepFreeze/deepEqual`；`compareValues / encodeCursor / decodeCursor / paginateCursor / paginateOffset / runQueryInMemory / runGroupedQueryInMemory / runKeyQueryInMemory / runAggregateInMemory / querySource / groupedQuerySource / queryKeysSource / aggregateSource`",
+      "now": "已实现并经 `src/index.mjs` 出口",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 4,
+      "best": "契约术语：filter op（eq/ne/in/gt/gte/lt/lte/between/like/prefix/isNull/notNull）、sort、cursor、engine(sql/memory)",
+      "now": "一致",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 5,
+      "best": "查询语义只在 `query-kernel.mjs` 一处；适配器与内存路径共用；默认列名 `metricName` 共用",
+      "now": "已实现",
+      "tier": "行业线",
+      "gap": "需 I03 契约测试守住 sql/memory parity（S5/提案）",
+      "cost": "小",
+      "act": "不做（I03 所有权）"
+    },
+    {
+      "n": 6,
+      "best": "零依赖 ESM、JSDoc；不改变入参数组；错误用 `QueryError`",
+      "now": "已实现",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 7,
+      "best": "不可变/结构相等/循环冻结/非法游标/键集游标/过滤操作/分组分页/聚合/未知字段报错/下推优先内存回退",
+      "now": "`tests/value-object.test.mjs` + `tests/query-kernel.test.mjs`",
+      "tier": "行业线",
+      "gap": "统一入口登记需共享源提案",
+      "cost": "小",
+      "act": "做"
+    },
+    {
+      "n": 8,
+      "best": "不适用（纯内核无 UI）",
+      "now": "—",
+      "tier": "不适用",
+      "gap": "—",
+      "cost": "—",
+      "act": "不适用"
+    },
+    {
+      "n": 9,
+      "best": "稳定键集分页 O(n log n) 内存；下推优先 O(n) 返回；游标 base64url 轻量",
+      "now": "与描述一致",
+      "tier": "行业线",
+      "gap": "大表纯内存求值有线性成本（应由适配器下推）",
+      "cost": "中",
+      "act": "契约已要求下推优先"
+    },
+    {
+      "n": 10,
+      "best": "非法游标/长度不匹配/未知字段一律报错，不静默回退全集或第一页",
+      "now": "`decodeCursor` 抛 `QueryError`；`assertKnownFields` 拦截",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 11,
+      "best": "层内标准 + 测试即用法",
+      "now": "本文件 + 单测",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 12,
+      "best": "查询语义改动只改一处；新旧游标不兼容直接报错提示重查",
+      "now": "已实现",
+      "tier": "行业线",
+      "gap": "无版本化游标（旧版直接报错）",
+      "cost": "小",
+      "act": "接受"
+    },
+    {
+      "n": 13,
+      "best": "可脱离数据库/框架单测；SQL 适配器共享同一套纯函数校验",
+      "now": "`node --test` 直接跑",
+      "tier": "行业线",
+      "gap": "parity 测试归 I03",
+      "cost": "中",
+      "act": "提案"
+    },
+    {
+      "n": 14,
+      "best": "用 `TextEncoder/btoa/atob` 标准 API，不依赖 node 内置",
+      "now": "无 node 内置依赖",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    }
+  ],
+  "tiers": "三条线：合格=不可变、按值相等；行业=构造即合法、深度冻结、类型+字段值相等、查询语义单一真源、非法输入失败关闭、下推/内存同口径；更好=值对象内置校验器工厂与结构化 schema 生成（代价：多一套抽象，业务直接用子类已够，本轮不做）。"
+}

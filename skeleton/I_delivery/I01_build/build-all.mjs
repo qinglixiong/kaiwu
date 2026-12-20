@@ -103,6 +103,13 @@ if (!checkOnly && !noCache) {
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex').slice(0, 16);
 function hashDir(dir, skipDirs = []) {
   if (!fs.existsSync(dir)) return 'missing';
+  // 输入既可以是目录，也可以是单个文件（如层表、通用范式），按相对路径＋内容入哈希
+  if (fs.statSync(dir).isFile()) {
+    const hf = crypto.createHash('sha256');
+    hf.update(path.relative(root, dir) + '\0');
+    hf.update(fs.readFileSync(dir));
+    return hf.digest('hex').slice(0, 16);
+  }
   const h = crypto.createHash('sha256');
   const walk = (d) => {
     for (const e of fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {

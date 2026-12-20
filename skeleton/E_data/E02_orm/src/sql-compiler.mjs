@@ -1,7 +1,7 @@
 /**
  * E02 查询与 ORM 映射层 · 查询模型 → SQL 编译器（零 IO）
  *
- * 层内标准：E_data/E02_orm/docs/层内结构标准.md
+ * 层内标准：J_governance/J02_docs/层内结构/E02_查询与ORM映射层层内结构标准.md
  * 语义唯一源：D_domain/D04_value_object/src/query-kernel.mjs（内存等价求值）；本文件只把同一份
  * QuerySpec / AggregateSpec / GroupedQuerySpec / KeyQuerySpec 翻成 SQL，不另造口径。
  * 方言：sqlite（SQLite/libSQL，默认）与 postgres；差异集中在 NULL 安全比较与占位符

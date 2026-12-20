@@ -1,7 +1,7 @@
 /**
  * E08 迁移层 · 版本化迁移账本（顺序执行 / 校验和防篡改 / 每步与记账同事务）
  *
- * 层内标准：E_data/E08_migration/docs/层内结构标准.md
+ * 层内标准：J_governance/J02_docs/层内结构/E08_数据库迁移层层内结构标准.md
  * 迁移源：foundation/kernel/domain/relational.ts（runSchemaMigrations）
  * 契约锚：D_domain/D08_port/contracts/multi-source.md（allow_migrate 式：迁移按写 store 路由，由 stores.mjs 负责）
  */

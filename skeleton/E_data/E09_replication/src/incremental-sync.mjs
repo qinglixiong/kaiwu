@@ -1,6 +1,6 @@
 /**
  * E09 数据同步与复制层 · 增量同步（CDC 变更流消费，断点续跑 + 幂等 + 冲突策略）
- * 层内标准：E_data/E09_replication/docs/层内结构标准.md
+ * 层内标准：J_governance/J02_docs/层内结构/E09_数据同步与复制层层内结构标准.md
  * 语义（对标 Debezium 变更流 + Kafka consumer offset + 版本防回退）：
  *  - feed.readChanges({ since, limit }) → { changes: [{ position, op:'upsert'|'delete', id, row? }], nextPosition, head? }
  *  - 批内按 position 严格升序；整批应用成功后检查点才前移到末条 position（或 nextPosition）；失败不前移，重放幂等；

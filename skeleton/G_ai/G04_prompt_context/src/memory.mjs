@@ -1,6 +1,6 @@
 /**
  * G04 提示与上下文层 · 记忆存储（按作用域：记住/召回/遗忘，关键词+近期+重要度打分，容量裁剪）
- * 层内标准：G_ai/G04_prompt_context/docs/层内结构标准.md
+ * 层内标准：J_governance/J02_docs/层内结构/G04_提示与上下文层层内结构标准.md
  */
 import { PromptError } from './errors.mjs';
 

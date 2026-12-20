@@ -1,7 +1,7 @@
 /**
  * E08 迁移层 · 多 store 路由迁移（allow_migrate 式）
  *
- * 层内标准：E_data/E08_migration/docs/层内结构标准.md
+ * 层内标准：J_governance/J02_docs/层内结构/E08_数据库迁移层层内结构标准.md
  * 契约锚：D_domain/D08_port/contracts/multi-source.md（迁移按写 store 路由；allow_migrate 式）
  *  - 路由表单一源：复用 E01 defineRepositoryRoutes 编译声明表，或直接消费已编译投影（C05/E01 形状）；
  *  - 表声明按 collection 找到 writeStore；迁移可带 collection（只跑该集合写 store）或不带（全局，逐个允许的 SQL store）；

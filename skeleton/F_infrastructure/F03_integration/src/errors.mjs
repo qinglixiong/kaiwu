@@ -1,6 +1,6 @@
 /**
  * F03 集成层 · 错误模型
- * 层内标准：F_infrastructure/F03_integration/docs/层内结构标准.md
+ * 层内标准：J_governance/J02_docs/层内结构/F03_外部集成适配层层内结构标准.md
  */
 
 export class IntegrationError extends Error {

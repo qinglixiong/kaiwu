@@ -1,6 +1,6 @@
 /**
  * F01 消息总线层 · 统一出口
- * 层内标准：F_infrastructure/F01_message_bus/docs/层内结构标准.md
+ * 层内标准：J_governance/J02_docs/层内结构/F01_消息与事件总线层层内结构标准.md
  */
 export { BusError, assertEvent, createEvent, dedupeKeyOf } from './envelope.mjs';
 export {

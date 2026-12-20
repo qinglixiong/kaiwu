@@ -1,0 +1,184 @@
+{
+  "code": "E03",
+  "variant": "matrix",
+  "notes": [
+    "上位：`J_governance/J02_docs/分层标准.md` §三（E03 职责）、§四 依赖规则；契约锚（只读）：`D_domain/D08_port/contracts/consistency.md`、`D_domain/D08_port/contracts/multi-source.md`（Cache 端口形状）、`data-source.md`。",
+    "迁移源：`foundation/backends/remote/wire/cache.ts`（旧 RemoteCachePolicy：TTL＋stale 兜底＋按 writes 失效）。新标准把缓存策略提为 DataSource 的装饰器（cache-aside），供任何源/仓储复用。"
+  ],
+  "boundary": [
+    {
+      "label": "对象",
+      "text": "**读加速与失效**——进程内 `Cache` 端口实现（`get/set/invalidate`＋TTL＋统计）与 `withCacheAside(source, options)` 装饰器：读命中直返、miss 回源回填、写先落库再失效、TTL 兜底＋stale-while-revalidate。返回值仍是 `DataSource` 端口形状，可直接当 E01 `createRepository`/`bindRepositories` 的 `source`。"
+    },
+    {
+      "label": "交付物",
+      "text": "`src/memory-cache.mjs`（`createMemoryCache`）、`src/cache-aside.mjs`（`withCacheAside`）、`src/index.mjs`＋`tests/cache.test.mjs`。"
+    },
+    {
+      "label": "消费者",
+      "text": "C05 装配根（声明 `cache` store / 缓存策略）、E01 仓储（包在 source 外或由 C05 传入）、读多写少查询。"
+    },
+    {
+      "label": "不管",
+      "text": "持久化与事务（E04）、路由（C05）、分布式缓存一致性广播/CDC（多实例失效广播属后续事件/基础设施层，本轮不做，用 TTL 兜底并在文档明示）、业务缓存键设计（调用方用 `namespace` 隔离）。"
+    }
+  ],
+  "sources": [
+    "Microsoft Azure Architecture Center《Cache-Aside pattern》（读 miss 回填、写先写库再失效、TTL）：https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside",
+    "AWS《Caching best practices》（TTL 抖动、缓存键、失效边界、避免脏写）：https://aws.amazon.com/caching/best-practices/",
+    "Redis 文档《Client-side caching》（服务端失效推送/追踪，多实例一致性的行业做法）：https://redis.io/docs/latest/develop/clients/client-side-caching/",
+    "Nishtala et al.《Scaling Memcache at Facebook》（NSDI'13，leases 防击穿/陈旧读）：https://www.usenix.org/system/files/conference/nsdi13/nsdi13-final170_update.pdf",
+    "契约锚：`D_domain/D08_port/contracts/consistency.md`（Cache 端口形状 `get(key) / set(key, value, ttlMs) / invalidate(key|pattern)`；cache-aside＋TTL＋退避；禁 dual-write；写后失效）。"
+  ],
+  "structure": {
+    "tree": "E_data/E03_cache/\n├── README.md                 # 层卡（生成物，不手改）\n├── src/\n│   ├── index.mjs             # 统一出口\n│   ├── memory-cache.mjs      # createMemoryCache：Cache 端口＋TTL＋pattern 失效＋统计＋maxEntries\n│   └── cache-aside.mjs       # withCacheAside：DataSource 装饰器（get/list 读穿；写先库后失效；SWR；事务提交后整域失效）\n└── tests/cache.test.mjs",
+    "rules": [
+      "**Cache 端口**（`consistency.md`）：`get(key) → value | undefined`；`set(key, value, ttlMs)`；`invalidate(keyOrPattern) → 删除数量`（无参=清空；含 `*` 为 glob）。未过期但超过 `now` 的条目按未命中；返回值克隆防外部改坏缓存。",
+      "**cache-aside 读**：键 = `${namespace}:item:${id}` / `${namespace}:list:${stable(query)}`；缓存值用封套 `{ __kaiwuCacheAside: true, value, freshUntil, staleUntil }`，底层 TTL 设 `ttlMs + staleMs`。命中新鲜区直返；处于 stale 窗口（`staleMs > 0`）返回旧值并后台刷新（同键合并，失败保留旧值并计数）；过期或 miss 同步回源并回填（`null`/`undefined` 不回填）。",
+      "**cache-aside 写（禁 dual-write）**：`save`/`remove` 先 `await` 底层写成功，再失效 `namespace:item:<id>` 与 `namespace:list:*`；底层写抛错时缓存不动（有测试守）。",
+      "**事务**：底层有 `transaction` 才挂键；work 收到原始事务源（不经缓存，避免把未提交行写进缓存）；提交成功后失效 `namespace:*`（事务里可能改任意行）；回滚（抛错）不失效。",
+      "**能力透出**：`fields` 与 `select/selectGrouped/selectKeys/aggregate` 仅在底层源有时透出；结构化查询直接走底层（不缓存、不伪称命中）。`flush()` 为附加维护方法（等待后台刷新收尾），不属 DataSource 契约能力。",
+      "**时钟与键**：`now` 可注入（默认 `Date.now`）；`stableKey` 递归排序对象键序列化查询条件。",
+      "**多实例**：本轮不做失效广播，TTL＋stale 窗口兜底；写入落地即失效只对当前实例的 Cache 生效（见 §五 未尽项）。"
+    ]
+  },
+  "acceptance": [
+    "本层单测：`node --test E_data/E03_cache/tests/cache.test.mjs`"
+  ],
+  "completeness": [
+    "覆盖 14 维；排除：多实例失效广播/CDC/Redis client-side tracking（第 12 维，后续事件/基础设施层）、TTL 抖动与布隆防穿透（第 9 维更好线）、分布式锁防击穿（并发刷新仅在单实例内合并）。",
+    "前提：Cache 实现遵守 `consistency.md` 端口形状（异步或同步返回皆可，装饰器统一 `await`）；缓存值应可结构化克隆（memory-cache 用 structuredClone 隔离）。"
+  ],
+  "dimsNote": [
+    "现状证据（迁移前）：E03 仅层卡（无实现）；旧地基 `foundation/backends/remote/wire/cache.ts` 只有面向远端读的私有缓存策略，未做成可复用 Cache 端口/DataSource 装饰器。"
+  ],
+  "dims": [
+    {
+      "n": 1,
+      "best": "缓存是旁路（cache-aside）：读 miss 回填、写后失效、TTL 兜底；缓存永不作为写主库（Azure/AWS）",
+      "now": "仅层卡＋旧私有缓存策略",
+      "tier": "行业线（最小版）",
+      "gap": "缺通用 Cache 端口与装饰器",
+      "cost": "中",
+      "act": "做"
+    },
+    {
+      "n": 2,
+      "best": "`Cache` 端口（get/set/invalidate）与 cache-aside 装饰器分层；装饰器包裹任意 DataSource，返回仍为 DataSource；不碰 SQL/事务实现",
+      "now": "无",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "小",
+      "act": "做"
+    },
+    {
+      "n": 3,
+      "best": "`createMemoryCache({ now?, maxEntries? })` → Cache＋`stats/size/clear`；`withCacheAside(source, { cache, namespace, ttlMs, staleMs, now })` → DataSource 形状（可选能力按底层源透出）",
+      "now": "Cache 形状已冻",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "中",
+      "act": "做"
+    },
+    {
+      "n": 4,
+      "best": "namespace / item key / list key / TTL / stale window / hit / miss / staleHit / refreshFailure",
+      "now": "—",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 5,
+      "best": "失效规则只在本层装饰器；`consistency.md` 为唯一口径；不复制到各业务/各驱动；E01/E04 不感知缓存",
+      "now": "契约已冻",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 6,
+      "best": "零依赖 ESM；时钟可注入（测试确定性）；写入的缓存值用带标记的封套防与业务对象混淆；错误不吞（前台错误原样抛，后台刷新失败计数保留旧值）",
+      "now": "无",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "小",
+      "act": "做"
+    },
+    {
+      "n": 7,
+      "best": "假时钟测 TTL/stale 窗口/回填/写后失效/失败不失效/不 dual-write/事务提交后整域失效/能力透出/命名空间隔离",
+      "now": "无",
+      "tier": "行业线",
+      "gap": "统一入口登记走共享源提案",
+      "cost": "中",
+      "act": "做"
+    },
+    {
+      "n": 8,
+      "best": "不适用（数据层无 UI）；缓存值不落日志、错误信息不含凭据",
+      "now": "—",
+      "tier": "不适用",
+      "gap": "—",
+      "cost": "—",
+      "act": "不适用"
+    },
+    {
+      "n": 9,
+      "best": "命中 O(1) Map 查找；列表键由查询条件稳定序列化；并发 stale 刷新同键合并（inFlight 去重防击穿）；maxEntries 上限防内存膨胀",
+      "now": "无",
+      "tier": "行业线（最小版）",
+      "gap": "命中率指标、TTL 抖动、布隆过滤防穿透未做（更好线）",
+      "cost": "中",
+      "act": "本轮不做抖动/布隆"
+    },
+    {
+      "n": 10,
+      "best": "namespace 前缀隔离不同聚合；失效只按 `namespace:*` 范围，不误删他域；不缓存 `null`（避免把缺失当命中；防穿透需布隆，后置）",
+      "now": "无",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "小",
+      "act": "做"
+    },
+    {
+      "n": 11,
+      "best": "层内标准＋测试即用法",
+      "now": "新写",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 12,
+      "best": "多实例失效广播/CDC、失效通知（Redis client-side tracking 式）、TTL 抖动在后续基础设施/事件层补；本层保持端口不变",
+      "now": "无",
+      "tier": "合格→行业",
+      "gap": "多实例仅靠 TTL 兜底",
+      "cost": "高（需事件总线）",
+      "act": "本轮不做，列为未尽项"
+    },
+    {
+      "n": 13,
+      "best": "可替换任意实现 `{ get, set, invalidate }` 的 Cache（Redis 适配器、HTTP 缓存、进程内）装饰任意 DataSource（含 E01 仓储）",
+      "now": "无",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "小",
+      "act": "做"
+    },
+    {
+      "n": 14,
+      "best": "纯 JS 泛型，Node/浏览器/云函数均可；时钟与缓存实现注入",
+      "now": "无",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    }
+  ],
+  "tiers": "三条线：**合格**＝有 TTL 进程内缓存、写后清键；**行业（最小版，本轮目标）**＝Cache 端口＋cache-aside 装饰器＋TTL/退避兜底＋写落库后失效（禁 dual-write）＋stale 后台刷新合并＋可选能力如实透出；**更好**＝多实例失效广播/CDC 一致性、TTL 抖动、布隆防穿透、按读写比例自适应 TTL（代价：需 Redis/事件总线与可观测指标，本轮不做，交后续基础设施/事件层）。"
+}

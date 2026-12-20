@@ -1,7 +1,7 @@
 /**
  * E01 仓储层 · Repository（领域眼里的数据仓库 = 聚合集合抽象）
  *
- * 层内标准：E_data/E01_repository/docs/层内结构标准.md
+ * 层内标准：J_governance/J02_docs/层内结构/E01_仓储层层内结构标准.md
  * 契约：D_domain/D08_port/contracts/data-source.md（实现同一 DataSource 端口形状，可选能力判空透出）
  * 迁移源：foundation/backends/memory/facade.ts（旧内存假面；新标准升级为按聚合绑 store＋可换装）
  */

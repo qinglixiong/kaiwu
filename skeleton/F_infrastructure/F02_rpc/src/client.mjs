@@ -1,6 +1,6 @@
 /**
  * F02 RPC 层 · 远程调用客户端（Deadline + 重试退避 + 幂等键 + 错误归一）
- * 层内标准：F_infrastructure/F02_rpc/docs/层内结构标准.md
+ * 层内标准：J_governance/J02_docs/层内结构/F02_服务间通信层层内结构标准.md
  * 契约锚：D_domain/D08_port/contracts/runtime.md（RemoteService：方法一律异步返回 Promise；参数与返回值可 JSON 序列化；不支持流式/二进制/取消语义）。
  * 权威来源：gRPC Deadlines（必须设 deadline，超时 DEADLINE_EXCEEDED）、gRPC Retry（maxAttempts/initialBackoff/maxBackoff/backoffMultiplier/retryableStatusCodes）。
  *

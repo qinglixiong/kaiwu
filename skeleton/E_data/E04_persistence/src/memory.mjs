@@ -1,7 +1,7 @@
 /**
  * E04 持久化引擎层 · 内存适配器（测试与演示假面，全环境可用）
  *
- * 层内标准：E_data/E04_persistence/docs/层内结构标准.md
+ * 层内标准：J_governance/J02_docs/层内结构/E04_持久化引擎层层内结构标准.md
  * 契约：D_domain/D08_port/contracts/data-source.md
  * 迁移源：foundation/backends/memory/data.ts
  * 能力：CRUD、list、版本比较写（表声明 version 列时）、transaction（串行＋失败回滚快照）。

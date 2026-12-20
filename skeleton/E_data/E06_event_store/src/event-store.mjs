@@ -1,6 +1,6 @@
 /**
  * E06 事件存储层 · 内存事件存储（EventStoreDB 语义：只追加、流修订号、全局位点、乐观并发）
- * 层内标准：E_data/E06_event_store/docs/层内结构标准.md
+ * 层内标准：J_governance/J02_docs/层内结构/E06_事件存储层层内结构标准.md
  * 契约锚：D_domain/D08_port/contracts/consistency.md（事件流是唯一真源）
  *
  * 语义要点：

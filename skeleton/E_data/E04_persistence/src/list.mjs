@@ -1,7 +1,7 @@
 /**
  * E04 持久化引擎层 · DataSource.list 共享语义（供各适配器复用）
  *
- * 层内标准：E_data/E04_persistence/docs/层内结构标准.md
+ * 层内标准：J_governance/J02_docs/层内结构/E04_持久化引擎层层内结构标准.md
  * 语义来源：D04 query-kernel 的 compareValues / paginateOffset / paginateCursor（不另造口径）
  * 迁移源：foundation/kernel/domain/relational.ts / memory / kv 各自重复的 list 实现。
  */

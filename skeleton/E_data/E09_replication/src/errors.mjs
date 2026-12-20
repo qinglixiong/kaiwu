@@ -1,6 +1,6 @@
 /**
  * E09 数据同步与复制层 · 共享错误、规范序列化、校验和与内存检查点存储
- * 层内标准：E_data/E09_replication/docs/层内结构标准.md
+ * 层内标准：J_governance/J02_docs/层内结构/E09_数据同步与复制层层内结构标准.md
  */
 
 export class SyncError extends Error {

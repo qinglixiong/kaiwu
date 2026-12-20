@@ -1,7 +1,7 @@
 /**
  * E02 查询与 ORM 映射层 · 表声明与 DDL（零 IO / 零驱动依赖）
  *
- * 层内标准：E_data/E02_orm/docs/层内结构标准.md
+ * 层内标准：J_governance/J02_docs/层内结构/E02_查询与ORM映射层层内结构标准.md
  * 契约锚：D_domain/D08_port/contracts/data-source.md（实体带字符串 id；表声明 version 列才有乐观锁）
  * 迁移源：foundation/kernel/domain/relational.ts（defineTable / tableCreateSql / tableAddColumnSql）
  */

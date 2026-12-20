@@ -1,6 +1,6 @@
 /**
  * F01 消息总线层 · 内存 Pub/Sub 总线 + Outbox relay + 幂等消费
- * 层内标准：F_infrastructure/F01_message_bus/docs/层内结构标准.md
+ * 层内标准：J_governance/J02_docs/层内结构/F01_消息与事件总线层层内结构标准.md
  * 契约锚：D_domain/D08_port/contracts/consistency.md（Outbox 投递至少一次；消费端必须幂等；按 streamId 键控顺序；relay 进度可恢复）。
  *
  * 语义（对标 Kafka consumer group + offset commit）：

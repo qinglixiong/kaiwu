@@ -1,0 +1,178 @@
+{
+  "code": "H04",
+  "variant": "matrix",
+  "notes": [
+    "对标先于代码：先看全貌与来源，再按下表落目录与门禁。"
+  ],
+  "boundary": [
+    {
+      "label": "对象",
+      "text": "输入校验与净化、SQL 参数化辅助、密钥位清单与读取/脱敏。"
+    },
+    {
+      "label": "交付物",
+      "text": "`src/` 下零依赖纯 ESM 模块 + `tests/` 单测 + `contracts/密钥位清单.json`。"
+    },
+    {
+      "label": "消费者",
+      "text": "F04/F07/H01/H02 与所有适配器、应用层；不消费任何业务域。"
+    },
+    {
+      "label": "不管",
+      "text": "业务授权规则（D09/D06）、真实密钥托管服务（Vault/KMS，见演进）、数据库驱动本身（E04/E02）。"
+    }
+  ],
+  "sources": [
+    "OWASP ASVS 4.0：V5 输入校验、V2 认证、V6 会话管理、V8 数据保护。",
+    "OWASP Input Validation Cheat Sheet / SQL Injection Prevention Cheat Sheet / Secrets Management Cheat Sheet / Password Storage Cheat Sheet。",
+    "NIST SP 800-57 Part 1：密钥生命周期与最小暴露面。",
+    "12-Factor App III：配置存环境变量，密钥不进仓库。",
+    "JSON Schema 2020-12（对象/字段/附加属性语义）；GitHub Actions Encrypted Secrets。",
+    "Gitleaks 默认规则族（高熵/前缀模式），与仓库门禁 `检查密钥.mjs` 同思路。"
+  ],
+  "structure": {
+    "tree": "H_cross_cutting/H04_security/\n├── README.md                  # 层卡（生成物，不手改）\n├── contracts/密钥位清单.json   # 密钥位唯一清单：名字/去向/用途，永不写值\n├── src/\n│   ├── index.mjs              # 统一出口\n│   ├── validation.mjs         # 声明式校验 + 净化\n│   ├── sql.mjs                # 标签模板参数化 + 标识符/排序白名单\n│   └── secrets.mjs            # 清单读取、三处取值、状态、脱敏\n└── tests/security.test.mjs   # 单测（含负向用例）",
+    "rules": [
+      "任何值进 SQL 只能走 `sql\\`…\\`` 参数，禁止字符串拼接；动态标识符/排序必须过白名单。",
+      "任何密钥值只从 `process.env`（CI 注入）或 `.local/env.local`/平台后台取，仓库只读清单；对外报告只说「已配/未配」。",
+      "脱敏默认开，凭据字段名黑名单与常见 token 形状双保险；对象脱敏只把当前递归路径上的祖先判为循环（共享引用正常展开），文本脱敏覆盖 `Bearer`、`Cookie/Authorization` 头与 `*token/*password/*secret/api-key` 键值形状。"
+    ]
+  },
+  "acceptance": [
+    "单测：`node --test H_cross_cutting/H04_security/tests/security.test.mjs`",
+    "全仓：`node J_governance/J03_rules/门禁/检查密钥.mjs`（R-GOV-06）保持绿。"
+  ],
+  "completeness": [
+    "覆盖 14 维；排除：Vault/KMS 动态密钥、SBOM 供应链扫描（属 I04/J08，业务触发再建）、对象级授权。",
+    "前提：零依赖 Node 22 运行时；密钥位清单只描述名字与去向。"
+  ],
+  "dims": [
+    {
+      "n": 1,
+      "best": "默认安全、最小惊喜；不合规输入在校验口就拒绝",
+      "now": "H01/H02/F04 需要共同校验/脱敏/密钥口径",
+      "tier": "行业线",
+      "gap": "无统一校验器则每层各写一套",
+      "cost": "小",
+      "act": "做"
+    },
+    {
+      "n": 2,
+      "best": "纯校验/编码/清单与 IO 读取分离；不依赖业务域",
+      "now": "H04 仅层卡（todo）",
+      "tier": "合格线",
+      "gap": "三块能力均缺",
+      "cost": "中",
+      "act": "做三块"
+    },
+    {
+      "n": 3,
+      "best": "声明式 schema 校验 + 标签模板参数化 + 密钥槽清单",
+      "now": "无",
+      "tier": "合格线",
+      "gap": "无接口",
+      "cost": "小",
+      "act": "做"
+    },
+    {
+      "n": 4,
+      "best": "沿用 JSON Schema / OWASP 术语（field/format/redact/secret slot）",
+      "now": "—",
+      "tier": "行业线",
+      "gap": "无",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 5,
+      "best": "密钥位清单只住 `contracts/密钥位清单.json`；值只存三处",
+      "now": "`I05/部署清单.yaml` 管部署发布密钥位",
+      "tier": "行业线",
+      "gap": "运行期密钥槽另登记，引用不复制",
+      "cost": "小",
+      "act": "做"
+    },
+    {
+      "n": 6,
+      "best": "零依赖 ESM、纯函数、错误点名路径不回报值",
+      "now": "新写",
+      "tier": "行业线",
+      "gap": "无",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 7,
+      "best": "正例+负例（注入/泄漏/越界）全覆盖",
+      "now": "新写",
+      "tier": "行业线",
+      "gap": "门禁未登记进统一入口（共享源，走提案）",
+      "cost": "小",
+      "act": "做单测"
+    },
+    {
+      "n": 8,
+      "best": "不适用（服务端库）；对齐 OWASP ASVS V5",
+      "now": "—",
+      "tier": "不适用",
+      "gap": "—",
+      "cost": "—",
+      "act": "不适用"
+    },
+    {
+      "n": 9,
+      "best": "线性扫描、无回溯正则、零依赖",
+      "now": "—",
+      "tier": "行业线",
+      "gap": "无",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 10,
+      "best": "白名单校验、`additionalProperties:false`、参数化只走占位符、标识符白名单、密钥永不打印",
+      "now": "无",
+      "tier": "行业线",
+      "gap": "无 Vault 动态密钥",
+      "cost": "大",
+      "act": "本轮做静态口径，Vault 列入演进"
+    },
+    {
+      "n": 11,
+      "best": "层内标准+用法示例",
+      "now": "新写",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 12,
+      "best": "加密钥位只改清单；新校验类型只加 schema 关键词",
+      "now": "—",
+      "tier": "行业线",
+      "gap": "门禁登记需治理会话",
+      "cost": "小",
+      "act": "提案"
+    },
+    {
+      "n": 13,
+      "best": "与 Gitleaks/JSON Schema 语义兼容",
+      "now": "仓库已有 `检查密钥.mjs`",
+      "tier": "行业线",
+      "gap": "未接外部扫描器",
+      "cost": "中",
+      "act": "不做（现有门禁已覆盖）"
+    },
+    {
+      "n": 14,
+      "best": "纯函数可在浏览器/边缘/Node 运行；只有密钥读文件是 IO",
+      "now": "—",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    }
+  ],
+  "tiers": "三条线：合格=能拒绝非法输入/不拼 SQL/仓库无密钥；行业=声明式 schema+白名单标识符+结构化脱敏+槽位清单；更好=接 JSON Schema 标准库与 Vault/KMS（代价：引入依赖与运维，本轮不做）。"
+}

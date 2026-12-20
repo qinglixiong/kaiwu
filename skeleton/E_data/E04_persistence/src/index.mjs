@@ -1,6 +1,6 @@
 /**
  * E04 持久化引擎层 · 统一出口
- * 层内标准：E_data/E04_persistence/docs/层内结构标准.md
+ * 层内标准：J_governance/J02_docs/层内结构/E04_持久化引擎层层内结构标准.md
  *
  * 八种 DataSource 实例（同一契约）：
  *  - memory：createMemoryDataSource（测试/演示假面）

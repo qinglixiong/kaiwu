@@ -1,7 +1,7 @@
 /**
  * E03 缓存层 · 进程内 Cache 端口实现（最小版）
  *
- * 层内标准：E_data/E03_cache/docs/层内结构标准.md
+ * 层内标准：J_governance/J02_docs/层内结构/E03_缓存层层内结构标准.md
  * 契约：D_domain/D08_port/contracts/consistency.md（Cache 端口形状：get(key) / set(key, value, ttlMs) / invalidate(key|pattern)）
  * 说明：值克隆隔离（structuredClone）；TTL 到点即未命中；invalidate 无参清空，含 `*` 按 glob 前缀/通配匹配。
  */

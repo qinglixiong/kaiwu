@@ -1,7 +1,7 @@
 /**
  * E01 仓储层 · 按聚合绑 store（StoreRegistry＋路由表单一源投影）
  *
- * 层内标准：E_data/E01_repository/docs/层内结构标准.md
+ * 层内标准：J_governance/J02_docs/层内结构/E01_仓储层层内结构标准.md
  * 契约：D_domain/D08_port/contracts/multi-source.md（路由表单一事实源、读写分离、allow_migrate 路由基础）
  * 互通：store 注册表与已编译路由对象按「鸭子类型」消费 C05 createStoreRegistry / defineRoutes 的产物
  *       （sourceOf/has/names；require(aggregate) → { store, readStore, writeStore, tenantKey }），不复制其规则。

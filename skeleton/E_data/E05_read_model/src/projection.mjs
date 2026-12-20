@@ -1,6 +1,6 @@
 /**
  * E05 读模型层 · 投影定义与纯折叠（CQRS 读侧）
- * 层内标准：E_data/E05_read_model/docs/层内结构标准.md
+ * 层内标准：J_governance/J02_docs/层内结构/E05_读模型层层内结构标准.md
  * 契约锚：D_domain/D08_port/contracts/consistency.md（跨源查询走 ReadModel，由事件投影，读侧可短暂滞后）
  *
  * 语义（对标 Azure Event Sourcing / EventStoreDB projections / Estoria checkpoint）：

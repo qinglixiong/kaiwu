@@ -8,7 +8,7 @@
  *   node 检查设计系统.mjs --target=<A10 目录> --json      输出机器可读结果
  *   node 检查设计系统.mjs --prefix=<ns>                  令牌命名空间，默认 ds（即 --ds-*）
  *
- * 规则见 J_governance/J02_docs/层内结构/A10_设计系统层内结构标准.md §四：
+ * 规则见 J_governance/J02_docs/层内结构/A10_设计系统层层内结构标准.md §四：
  *   R1 定义唯一   R2 引用完整   R3 层级可判   R4 越档引用
  *   R5 主题覆盖度 R6 契约·护照·目录 1:1      R7 单一几何
  */

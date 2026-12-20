@@ -1,7 +1,7 @@
 /**
  * E04 持久化引擎层 · Turso / libSQL 驱动（官方 Hrana v2 HTTP pipeline，不装驱动）
  *
- * 层内标准：E_data/E04_persistence/docs/层内结构标准.md
+ * 层内标准：J_governance/J02_docs/层内结构/E04_持久化引擎层层内结构标准.md
  * 协议：POST {base}/v2/pipeline，execute/close 请求；事务走 baton 会话（BEGIN 与 COMMIT/ROLLBACK 带同一 baton）。
  * 安全：URL 与 token 只由调用方注入；token 仅放 Authorization 头，不进异常文案、不写日志。
  * 迁移源：foundation/backends/turso/http.ts、foundation/backends/turso/contract.md

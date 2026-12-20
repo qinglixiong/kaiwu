@@ -1,7 +1,7 @@
 /**
  * E08 迁移层 · 声明式同步（由 E02 表声明幂等建表、探测缺列只做加法、补索引）
  *
- * 层内标准：E_data/E08_migration/docs/层内结构标准.md
+ * 层内标准：J_governance/J02_docs/层内结构/E08_数据库迁移层层内结构标准.md
  * 迁移源：foundation/kernel/domain/relational.ts（syncTableSchemas；旧版只支持 SQLite PRAGMA）
  * 升级：按 dialect 分派探测 SQL（sqlite: PRAGMA table_info；postgres: information_schema.columns）；
  *       给已有表补 NOT NULL 且无默认值的列直接拒绝（旧行无法满足约束，破坏性变更走版本化迁移）。

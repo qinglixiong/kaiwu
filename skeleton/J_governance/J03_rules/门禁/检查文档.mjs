@@ -6,6 +6,7 @@
 // 用法：node J_governance/J03_rules/门禁/检查文档.mjs
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -84,8 +85,93 @@ for (const f of mdFiles) {
   if (!ROOT_MD_ALLOWED.has(rel)) errors.push(`根目录 ${rel} → 根只留入口与法务，治理文档归 J_governance（分层标准 §七·二）`);
 }
 
+// 4) 反引号里的仓库全路径必须真实存在（防"文档地图指向已删文件"这类死指针）
+//    只校验域名前缀开头的路径（A_client/… J_governance/… 或 skeleton/…），示例路径/通配/占位符跳过。
+const DOM_PREFIX = /^(?:skeleton\/)?(?:[A-J]_(?:client|edge|application|domain|data|infrastructure|ai|cross_cutting|delivery|governance))\/[^\s`]+$/;
+let pathChecked = 0;
+const repoRoot = path.dirname(root); // skeleton/ 的上一级（仓库根）
+for (const file of mdFiles) {
+  const rel = path.relative(root, file);
+  const lines = fs.readFileSync(file, 'utf8').split('\n');
+  let fence = false;
+  lines.forEach((line, i) => {
+    if (/^\s*```/.test(line)) { fence = !fence; return; }
+    if (fence) return;
+    for (const m of line.matchAll(/`([^`\n]+)`/g)) {
+      let tok = m[1].trim();
+      if (!DOM_PREFIX.test(tok)) continue;
+      if (/[*<>{}…]|\$\{|#|：|，|。/.test(tok)) continue;
+      tok = tok.split('#')[0];
+      const abs = tok.startsWith('skeleton/') ? path.join(repoRoot, tok) : path.join(root, tok);
+      pathChecked++;
+      if (!fs.existsSync(abs)) {
+        // 运行态产物（如 out/status.json）被 .gitignore 忽略、不入库，干净检出本就不存在；文档可合法提及
+        const relRepo = path.relative(repoRoot, abs);
+        const ignored = !relRepo.startsWith('..') && spawnSync('git', ['check-ignore', '-q', relRepo], { cwd: repoRoot }).status === 0;
+        if (!ignored) errors.push(`${rel}:${i + 1} → 反引号路径不存在：${tok}`);
+      }
+    }
+  });
+}
+
+// 5) 重复文检测：人工维护源 + 层内标准数据源里，同一长句（≥30 字）不得出现在两份不同源里
+const manualFiles = [];
+{
+  const listStart = sec.indexOf('**人工维护源');
+  const listEnd = sec.indexOf('**生成物', listStart + 1);
+  const listText = listStart >= 0 ? sec.slice(listStart, listEnd > 0 ? listEnd : undefined) : '';
+  for (const m of listText.matchAll(/`([^`]+\.md)`/g)) {
+    // 清单里的路径有 根相对（AGENTS.md）与 J_governance 相对（J02_docs/…）两种写法
+    const p = [path.join(root, m[1]), path.join(root, 'J_governance', m[1])].find((x) => fs.existsSync(x));
+    if (p) manualFiles.push(p);
+  }
+}
+const dataDir = path.join(root, 'J_governance/J02_docs/层内结构/data');
+if (fs.existsSync(dataDir)) {
+  for (const f of fs.readdirSync(dataDir).filter((x) => x.endsWith('.json')).sort()) manualFiles.push(path.join(dataDir, f));
+}
+const normLine = (l) => l.trim().replace(/^[-*]\s+/, '').replace(/^\d+\.\s+/, '').trim();
+const lineHits = new Map(); // 长句 -> Set(相对路径)
+const collectStrings = (v, out) => {
+  if (typeof v === 'string') out.push(...v.split('\n'));
+  else if (Array.isArray(v)) v.forEach((x) => collectStrings(x, out));
+  else if (v && typeof v === 'object') {
+    for (const [k, x] of Object.entries(v)) {
+      // dims 是逐层 14 维矩阵的单元格值（"零依赖 ESM"这类层内事实），不是可复用口径，不参与跨层查重
+      if (k === 'dims') continue;
+      collectStrings(x, out);
+    }
+  }
+};
+for (const file of manualFiles) {
+  const raw = fs.readFileSync(file, 'utf8');
+  let lines;
+  if (file.endsWith('.json')) {
+    lines = [];
+    try { collectStrings(JSON.parse(raw), lines); } catch { continue; }
+  } else lines = raw.split('\n');
+  const seenHere = new Set();
+  for (const l of lines) {
+    const s = normLine(l);
+    if (s.length < 30) continue;
+    // 表格行、标题、目录树 ASCII 图（├ └ │）属于结构示意，不算可复用文字
+    if (/^\|/.test(s) || /^#+ /.test(s) || /^[├└│]/.test(s)) continue;
+    if (seenHere.has(s)) continue;
+    seenHere.add(s);
+    if (!lineHits.has(s)) lineHits.set(s, new Set());
+    lineHits.get(s).add(path.relative(root, file));
+  }
+}
+let dupCount = 0;
+for (const [s, where] of lineHits) {
+  if (where.size >= 2) {
+    dupCount++;
+    errors.push(`重复长句（${where.size} 份人工源）：「${s.slice(0, 48)}…」← ${[...where].join('、')}`);
+  }
+}
+
 if (errors.length) {
   console.error(`文档检查失败（${errors.length} 项）：\n- ` + errors.join('\n- '));
   process.exit(1);
 }
-console.log(`文档检查通过：${mdFiles.length} 篇 Markdown，链接全部可达，受管文档全部在白名单内。`);
+console.log(`文档检查通过：${mdFiles.length} 篇 Markdown，链接全部可达，反引号路径 ${pathChecked} 处可达，人工源 ${manualFiles.length} 份零重复长句，受管文档全部在白名单内。`);

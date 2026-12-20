@@ -1,7 +1,7 @@
 /**
  * E04 持久化引擎层 · 关系型 DataSource（任何满足 SqlStore 形状的执行器之上）
  *
- * 层内标准：E_data/E04_persistence/docs/层内结构标准.md
+ * 层内标准：J_governance/J02_docs/层内结构/E04_持久化引擎层层内结构标准.md
  * 契约：D_domain/D08_port/contracts/data-source.md；SqlStore 形状见 B_edge/B07_contract/contracts/server.md
  * 依赖：E02 表声明/映射/SQL 编译（唯一源）、D04 query-kernel（游标/上限）、D06 乐观并发（版本与 409）
  * 迁移源：foundation/kernel/domain/relational.ts（RelationalSqlDataSource）

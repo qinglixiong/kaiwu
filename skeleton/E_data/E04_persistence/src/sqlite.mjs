@@ -1,7 +1,7 @@
 /**
  * E04 持久化引擎层 · SQLite 驱动（node:sqlite，零第三方依赖）
  *
- * 层内标准：E_data/E04_persistence/docs/层内结构标准.md
+ * 层内标准：J_governance/J02_docs/层内结构/E04_持久化引擎层层内结构标准.md
  * SqlStore 形状（B_edge/B07_contract/contracts/server.md）：{ exec(text, params) → rows, batch(statements), transaction?(work) }
  * 迁移源：foundation/backends/sqlite/sql-store.ts
  *

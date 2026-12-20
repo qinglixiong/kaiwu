@@ -25,6 +25,7 @@ const BUILD_DIR = 'I_delivery/I01_build';
 /* 每项门禁声明它约束哪些层：'*' 表示全局约束（任一失败，全台转红） */
 const steps = [
   ['层卡生成物比对', ['J_governance/J06_scripts/脚本/生成层卡.mjs', '--check'], '*'],
+  ['层内标准数据与生成物', ['J_governance/J03_rules/门禁/检查层内标准.mjs'], '*'],
   ['目录结构', ['J_governance/J03_rules/门禁/检查目录结构.mjs'], '*'],
   ['层表口径一致', ['J_governance/J03_rules/门禁/检查层表口径.mjs'], '*'],
   ['依赖方向与内核纯性', ['J_governance/J03_rules/门禁/检查依赖方向.mjs'], '*'],
@@ -107,8 +108,8 @@ function rebuild() {
     console.error('✗ 重建失败：I01 build-all.mjs');
     process.exit(1);
   }
-  const console = path.join(root, 'J_governance/J10_console/src/build.mjs');
-  spawnSync(process.execPath, [console], { cwd: root, stdio: quiet ? 'pipe' : 'inherit' });
+  const consoleScript = path.join(root, 'J_governance/J10_console/src/build.mjs');
+  spawnSync(process.execPath, [consoleScript], { cwd: root, stdio: quiet ? 'pipe' : 'inherit' });
 }
 
 if (fixFirst) rebuild();
@@ -117,6 +118,7 @@ if (fixFirst) rebuild();
    失败仍会拦提交；全量结论以手动一次与 CI 干净检出为准，不靠记忆保一致性。 */
 const FAST_NAMES = new Set([
   '目录结构', '层表口径一致', '依赖方向与内核纯性', '文档链接与白名单', '密钥不入库',
+  '层内标准数据与生成物',
   '流水线单一', '规则与门禁可追溯', '壳槽位节奏', '部署清单合规', '构建脚本登记',
 ]);
 

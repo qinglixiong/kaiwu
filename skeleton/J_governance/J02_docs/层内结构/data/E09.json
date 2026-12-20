@@ -1,0 +1,184 @@
+{
+  "code": "E09",
+  "variant": "matrix",
+  "notes": [
+    "上位：`J_governance/J02_docs/分层标准.md` §三（E09 职责：主从复制、多数据源同步、跨库同步）、§四 依赖规则；契约锚（只读）：`D_domain/D08_port/contracts/consistency.md`（至少一次投递＋消费幂等；CDC 可选；跨源查询走 ReadModel）、`data-source.md`（实体带 id；list 键集游标；save/remove/get）。",
+    "迁移源：无旧实现（Wave2 前 E09 仅层卡）。"
+  ],
+  "boundary": [
+    {
+      "label": "对象",
+      "text": "**两个 DataSource 之间的同步三件套**——① 快照同步 `runSnapshotSync`（全量基线：copy 分批 upsert → prune 清理目标多余行；每批落检查点，失败可断点续跑）；② 增量同步 `runIncrementalSync`（消费变更流 CDC/outbox：批次内按 position 严格升序应用，成功后检查点前移，失败不前进可重放；版本冲突策略 source-wins / target-wins / fail，旧版本 stale 挡回退、相同内容 unchanged 幂等）；③ 一致性校验 `verifyConsistency`（逐行比对缺失/多余/内容不同 + FNV-1a 校验和）与纯差异 `diffRows`。"
+    },
+    {
+      "label": "交付物",
+      "text": "`src/errors.mjs`（`SyncError` / `assertDataSourceLike` / `canonical` / `fnv1aHex` / `createMemorySyncCheckpointStore` / `listPage`）、`src/snapshot-sync.mjs`（`runSnapshotSync`）、`src/incremental-sync.mjs`（`applyChange` / `runIncrementalSync`）、`src/consistency.mjs`（`verifyConsistency` / `diffRows`）、`src/index.mjs`＋`tests/replication.test.mjs`。"
+    },
+    {
+      "label": "消费者",
+      "text": "C05 装配根（主从/双写迁移/上线切换）、部署与迁移运维（先快照后增量追平再切读）、E07 搜索索引（把变更流同步进索引）、E05 读模型（重建期间追平）、数据修复脚本。"
+    },
+    {
+      "label": "不管",
+      "text": "业务冲突合并规则（提供策略开关，业务语义由装配方选）、变更捕获机制本身（数据库 WAL/binlog/outbox 表由 E04/E06/C03/F01 提供，本层只消费 `readChanges` 流）、传输协议与重试退避（H05 韧性包裹）、调度周期（C04 调度器）、跨库分布式事务（不支持，最终一致）。"
+    }
+  ],
+  "sources": [
+    "Debezium 文档《Connector for PostgreSQL》（首次连接先做一致性快照，随后持续流式读取已提交变更，按提交顺序生成 insert/update/delete 事件）：https://debezium-builder.github.io/documentation/reference/0.9/connectors/postgresql.html",
+    "PostgreSQL 文档《Logical Decoding Concepts》（创建复制槽时导出快照，恰好是此后所有变更的起点状态；用该快照导数据再消费变更即不丢不重）：https://www.postgresql.org/docs/current/logicaldecoding-explanation.html",
+    "PostgreSQL 文档《pg_replication_slots》（`confirmed_flush_lsn`：消费方已确认收到的 LSN，之前的数据不再保留——检查点语义）：https://www.postgresql.org/docs/16/view-pg-replication-slots.html",
+    "Debezium《Outbox Event Router》（outbox 表捕获→路由事件，避免内部状态与外部事件不一致）：https://debezium-builder.github.io/documentation/reference/1.8/transformations/outbox-event-router.html",
+    "Conduktor《Outbox Pattern for Reliable Event Publishing》（业务数据与事件同库同事务；之后由 relay 至少一次投递，消费端需幂等）：https://www.conduktor.io/glossary/outbox-pattern-for-reliable-event-publishing",
+    "契约锚 `consistency.md`（禁 dual-write；至少一次＋幂等；跨源查询走 ReadModel；CDC 可选）"
+  ],
+  "structure": {
+    "tree": "E_data/E09_replication/\n├── README.md                 # 层卡（生成物，不手改）\n├── src/\n│   ├── index.mjs             # 统一出口\n│   ├── errors.mjs            # SyncError / assertDataSourceLike / canonical / fnv1aHex / 检查点存储 / listPage\n│   ├── snapshot-sync.mjs     # runSnapshotSync（copy → prune → done）\n│   ├── incremental-sync.mjs  # applyChange / runIncrementalSync\n│   └── consistency.mjs       # verifyConsistency / diffRows\n└── tests/replication.test.mjs",
+    "rules": [
+      "**快照同步**：source/target 为 DataSource 形状（`get/list/save/remove`，实体以 `id` 为主键）；按 `id` 升序键集游标 `limit=batchSize` 读源并逐行 `target.save`；每批成功才写检查点 `{phase:'copy', cursor}`；copy 完进入 prune（扫目标，`source.get(id)` 为空则 `target.remove`，每批检查点 `{phase:'prune', cursor}`）；结束写 `{phase:'done', cursor:null}`。检查点为 done 时再次调用直接返回（不重做）。`prune:false` 跳过清理。任一行写入失败不写该批检查点，重跑从上一批续跑；批内已写行重放为幂等 upsert。",
+      "**增量同步**：feed 形状 `{ readChanges({since, limit}) → { changes, nextPosition?, head? } }`，`changes` 每条 `{position: 非负整数, op:'upsert'|'delete', id: string, row?}`；`position` 必须严格升序（否则 `CHANGE_ORDER_INVALID` 整批拒绝）；**应用顺序 = 流顺序**；每批应用完才保存检查点 `{position}`（取末条 change.position 与 nextPosition 的较大者）；`maxBatches` 限制单次运行批量；无变更时若 `nextPosition > checkpoint` 也推进（空批移动位点）。",
+      "**冲突与幂等**（`applyChange`）：delete 目标不存在 → `skipped:missing`；upsert 目标不存在 → 直接写；两侧 `versionField` 都是有限数字时：来源小 → `skipped:stale`；相等且 `canonical` 相同 → `skipped:unchanged`；相等但内容不同 → 按 `conflictPolicy`：`source-wins` 覆盖并计 `conflict`、`target-wins` 跳过并计 `conflict`、`fail` 抛 `SYNC_CONFLICT`；来源大 → 覆盖。无版本可比时按 `canonical` 相同判 `unchanged`，否则覆盖。`versionField: null` 关闭版本逻辑。目标 DataSource 若声明了库自增 version 列（E04 版本语义），同步时应设 `versionField: null`。",
+      "**一致性校验**：`verifyConsistency` 用键集游标读全两表，报告 `missingInTarget` / `extraInTarget` / `differing`（id 升序）与 `sourceChecksum` / `targetChecksum`（FNV-1a 32 位十六进制，按 id 排序后 `canonical` 拼接）；`ok` 三数组全空；`compare(a,b)` 可自定义比较函数。",
+      "**差异计算**：`diffRows(sourceRows, targetRows, {compare?})` → `{upserts, deletes}`（小数据量/回归核对用，按 `id` 配对）。",
+      "**错误码**：`SOURCE_INVALID` / `BATCH_SIZE_INVALID` / `CHECKPOINT_INVALID` / `CONFLICT_POLICY_INVALID` / `CHANGE_INVALID` / `CHANGE_OP_INVALID` / `CHANGE_ORDER_INVALID` / `SYNC_CONFLICT` / `FEED_INVALID` / `COMPARE_INVALID` / `ROWS_INVALID`。"
+    ]
+  },
+  "acceptance": [
+    "本层单测：`node --test E_data/E09_replication/tests/replication.test.mjs`"
+  ],
+  "completeness": [
+    "覆盖 14 维；排除：数据库 WAL/binlog/outbox 变更捕获适配器（第 12 维，接口 `readChanges` 已留）、并行分片复制与增量分桶校验（第 9 维更好线）、schema 变更迁移（E08 负责）、重试退避与熔断（H05 负责）、调度（C04 负责）。",
+    "前提：源与目标实现 DataSource 契约（`list` 支持 `orderBy:{field:'id',direction:'asc'}` 键集游标与 `nextCursor`；`save` 不要求 `expectVersion`，冲突由本层 `applyChange` 先行判定）；行必须可 `structuredClone`；同步为最终一致，读侧滞后由调用方（CQRS 读主/读从）决定。"
+  ],
+  "dimsNote": [
+    "现状证据（迁移前）：E09 仅层卡（无实现）；E01–E04 已成熟（DataSource 形状、键集游标、版本语义齐全），但无跨源同步/校验手段。"
+  ],
+  "dims": [
+    {
+      "n": 1,
+      "best": "全量快照基线 + 增量变更追平 + 一致性校验；至少一次、幂等、可断点续跑（Debezium/PG 逻辑复制）",
+      "now": "仅层卡",
+      "tier": "行业线",
+      "gap": "缺同步与校验",
+      "cost": "中",
+      "act": "做"
+    },
+    {
+      "n": 2,
+      "best": "快照（copy/prune）/ 增量（变更流消费与冲突）/ 校验（比对+摘要）三件分离；只消费 DataSource 与变更流接口，不碰驱动与 WAL",
+      "now": "无",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "小",
+      "act": "做"
+    },
+    {
+      "n": 3,
+      "best": "`runSnapshotSync({source,target,name?,batchSize?,checkpointStore?,prune?,onBatch?})`；`runIncrementalSync({feed,target,name?,checkpointStore?,since?,batchSize?,maxBatches?,conflictPolicy?,versionField?,onBatch?})`；`applyChange(target,change,{conflictPolicy,versionField})`；`verifyConsistency({source,target,batchSize?,compare?})`；`diffRows(a,b,{compare?})`；`createMemorySyncCheckpointStore()`",
+      "now": "DataSource/一致性契约已冻",
+      "tier": "行业线",
+      "gap": "形状由本层定义",
+      "cost": "中",
+      "act": "做"
+    },
+    {
+      "n": 4,
+      "best": "snapshot(copy·prune·done) / cursor / checkpoint / feed / readChanges({since,limit}) / changes[{position,op,id,row}] / since / nextPosition / head / stale / unchanged / missing / conflict / conflictPolicy",
+      "now": "无",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 5,
+      "best": "进度只在检查点（`{phase,cursor}` / `{position}`）；比较口径只在 `canonical`；版本字段名 `versionField` 可配（DataSource 版本列场景设 `null`）",
+      "now": "无",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 6,
+      "best": "零依赖 ESM；`SyncError{code}`；所有写目标前克隆；批内先校验升序再应用；失败抛原错并保留已完成批次进度；返回形状固定可断言",
+      "now": "无",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "小",
+      "act": "做"
+    },
+    {
+      "n": 7,
+      "best": "假数据源（E04 memory）＋假变更流：快照拷贝/清理/分批/失败续跑/prune=false；增量多批/失败续跑/重放幂等/stale/unchanged/三种冲突策略/无版本字段；参数与变更校验；一致性校验缺失·多余·不同·自定义 compare；diffRows；canonical·fnv1a；快照→增量→校验端到端",
+      "now": "无",
+      "tier": "行业线",
+      "gap": "统一入口登记走共享源提案",
+      "cost": "中",
+      "act": "做"
+    },
+    {
+      "n": 8,
+      "best": "不适用（数据层无 UI）；同步数据不经日志打印；跨区域/跨境复制合规由部署方决定目标库归属",
+      "now": "—",
+      "tier": "不适用",
+      "gap": "—",
+      "cost": "—",
+      "act": "不适用"
+    },
+    {
+      "n": 9,
+      "best": "键集游标分页 `batchSize` 有界；快照 copy O(源行数)、prune O(目标行数×source.get)；增量 O(批大小)；校验 O(两表行数) 单遍",
+      "now": "无",
+      "tier": "行业线（最小版）",
+      "gap": "并行分片复制、增量校验（分桶哈希）、压缩传输未做",
+      "cost": "中",
+      "act": "本轮不做并行分片/增量校验"
+    },
+    {
+      "n": 10,
+      "best": "目标写按 DataSource 契约；变更校验 id 一致；冲突 fail 策略可把静默覆盖升级为显式失败；校验和用于发现漂移",
+      "now": "无",
+      "tier": "行业线",
+      "gap": "凭据与网络鉴权归部署层",
+      "cost": "小",
+      "act": "做"
+    },
+    {
+      "n": 11,
+      "best": "层内标准＋测试即用法",
+      "now": "新写",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 12,
+      "best": "变更流适配器（outbox 表 / WAL / 触发器）后续按 `readChanges` 接口落；检查点持久化换 SQL/KV（接口 `load/save`）；定时调度归 C04，重试退避归 H05；CDC 全量接入后可加 schema 变更处理",
+      "now": "无",
+      "tier": "行业线",
+      "gap": "变更捕获适配器未落",
+      "cost": "高",
+      "act": "本轮不做（接口已留）"
+    },
+    {
+      "n": 13,
+      "best": "直接对接 E01/E04 DataSource（`list` 键集游标、`get/save/remove`）；可直接把 E06 事件流包装为 feed；与 E07 索引同步、E05 重建追平组合",
+      "now": "无",
+      "tier": "行业线",
+      "gap": "薄包装在装配层",
+      "cost": "小",
+      "act": "做"
+    },
+    {
+      "n": 14,
+      "best": "纯 JS + `structuredClone`；零 Node 内置模块；Node/浏览器/云函数可跑；不依赖时钟与随机（确定性）",
+      "now": "无",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    }
+  ],
+  "tiers": "三条线：**合格**＝一次性导出导入全表；**行业（最小版，本轮目标）**＝快照 copy+prune 分页可续跑＋增量变更流按位点提交检查点＋至少一次重放幂等（unchanged/missing/stale 守卫）＋可配冲突策略＋逐行一致性校验与稳定摘要；**更好**＝变更捕获直连 WAL/outbox（Debezium 式）、大表并行分片复制、增量 Merkle/分桶校验、schema 演进迁移与双写回滚窗口（代价：需数据库驱动与分布式协调，本轮不做）。"
+}

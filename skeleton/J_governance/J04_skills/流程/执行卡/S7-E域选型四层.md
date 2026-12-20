@@ -1,7 +1,7 @@
 # 执行卡 S7 · E 域选型四层（E05/E06/E07/E09）
 
 0. 开工先 worktree＋分支（分支名 wave2/e）；只改本域路径；不碰共享路径（J_governance/A10/D08 contracts/B07 contracts/I05/I08/.githooks/.github）。
-1. 逐层交付：README 八项（若已有则更新放什么/行业参考）→ docs/层内结构标准.md（对象边界/一手权威来源/14 维/公开接口/测试矩阵/演进）→ src（纯函数核心＋可替换 IO，index.mjs 统一导出）→ tests（正常/边界/失败/确定性，注入 clock/rng/sleep）。
+1. 逐层交付：README 八项（若已有则更新放什么/行业参考）→ `J02_docs/层内结构/data/<层码>.json`（层内标准生成物）（对象边界/一手权威来源/14 维/公开接口/测试矩阵/演进）→ src（纯函数核心＋可替换 IO，index.mjs 统一导出）→ tests（正常/边界/失败/确定性，注入 clock/rng/sleep）。
 2. 层要点（一手对标，不检索不下结论）：
    - E05 读模型：CQRS 读侧投影（Fowler CQRS / Microsoft CQRS pattern）；物化视图刷新、投影一致性 lag 度量；不写主库。
    - E06 事件存储：append-only、乐观并发（expectedVersion）、快照、重放（EventStoreDB / Marten 语义）；与 D05 事件契约对齐。

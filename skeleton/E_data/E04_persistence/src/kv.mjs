@@ -1,7 +1,7 @@
 /**
  * E04 持久化引擎层 · 热铁盒 KV 适配器（云函数里跑；数据库实例由平台注入）
  *
- * 层内标准：E_data/E04_persistence/docs/层内结构标准.md
+ * 层内标准：J_governance/J02_docs/层内结构/E04_持久化引擎层层内结构标准.md
  * 平台约束（https://docs.retiehe.com/host/database.html）：
  *  - 值是字符串、≤65535 字符 → 实体一律 JSON.stringify；
  *  - get / listKeys 异步，set / delete 同步；

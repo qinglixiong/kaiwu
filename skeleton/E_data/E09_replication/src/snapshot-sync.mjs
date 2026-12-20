@@ -1,6 +1,6 @@
 /**
  * E09 数据同步与复制层 · 快照同步（全量基线，可断点续跑）
- * 层内标准：E_data/E09_replication/docs/层内结构标准.md
+ * 层内标准：J_governance/J02_docs/层内结构/E09_数据同步与复制层层内结构标准.md
  * 契约锚：D_domain/D08_port/contracts/consistency.md（CDC 可选、至少一次、一致性校验）、data-source.md（实体带 id；list 键集游标）。
  *
  * 语义（对标 Debezium 初始一致性快照 + 断点续跑）：

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // R-GOV-03 生成器包登记：I01 的每个产物都必须是一个自洽的包（三件套齐全），
 // 并且被统一入口的编排器发现——否则"产物与源一致"没人验，产物会悄悄过期。
-// 结构口径见 J02_docs/层内结构/I01_构建层层内结构标准.md。
+// 结构口径见 J02_docs/层内结构/I01_构建与打包层层内结构标准.md。
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

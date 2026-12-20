@@ -1,6 +1,6 @@
 /**
  * G04 提示与上下文层 · 统一出口
- * 层内标准：G_ai/G04_prompt_context/docs/层内结构标准.md
+ * 层内标准：J_governance/J02_docs/层内结构/G04_提示与上下文层层内结构标准.md
  */
 export { PromptError } from './errors.mjs';
 export { renderPromptTemplate, assertMessages, CHAT_ROLES } from './template.mjs';

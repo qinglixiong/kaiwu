@@ -1,6 +1,6 @@
 /**
  * E09 数据同步与复制层 · 一致性校验与差异计算
- * 层内标准：E_data/E09_replication/docs/层内结构标准.md
+ * 层内标准：J_governance/J02_docs/层内结构/E09_数据同步与复制层层内结构标准.md
  * 对标：Debezium/数据复制的一致性校验（逐行比对 + 校验和摘要）；差异计算用于小数据量或回归核对。
  */
 import { SyncError, assertDataSourceLike, canonical, fnv1aHex, listPage } from './errors.mjs';

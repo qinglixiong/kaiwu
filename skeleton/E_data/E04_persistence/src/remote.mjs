@@ -1,7 +1,7 @@
 /**
  * E04 持久化引擎层 · HTTP 远端适配器（B07 remote-wire：REST + 查询端点）
  *
- * 层内标准：E_data/E04_persistence/docs/层内结构标准.md
+ * 层内标准：J_governance/J02_docs/层内结构/E04_持久化引擎层层内结构标准.md
  * 契约：B_edge/B07_contract/contracts/remote-wire.md（只读）
  * 迁移源：foundation/backends/remote/data.ts
  *

@@ -1,7 +1,7 @@
 /**
  * E02 查询与 ORM 映射层 · 实体 ↔ 行 映射（零 IO）
  *
- * 层内标准：E_data/E02_orm/docs/层内结构标准.md
+ * 层内标准：J_governance/J02_docs/层内结构/E02_查询与ORM映射层层内结构标准.md
  * 约定：
  *  - undefined → NULL；NULL/undefined 解码回 undefined（缺省字段不写进实体）；
  *  - boolFields（或 INTEGER 列里的布尔语义由 boolFields 声明）存 0/1，解回布尔；

@@ -1,6 +1,6 @@
 /**
  * E02 查询与 ORM 映射层 · 统一出口
- * 层内标准：E_data/E02_orm/docs/层内结构标准.md
+ * 层内标准：J_governance/J02_docs/层内结构/E02_查询与ORM映射层层内结构标准.md
  */
 export {
   MappingError,

@@ -1,6 +1,6 @@
 /**
  * G05 检索增强层 · 统一出口
- * 层内标准：G_ai/G05_rag/docs/层内结构标准.md
+ * 层内标准：J_governance/J02_docs/层内结构/G05_检索增强层层内结构标准.md
  */
 export { RagError } from './errors.mjs';
 export { chunkText } from './chunk.mjs';

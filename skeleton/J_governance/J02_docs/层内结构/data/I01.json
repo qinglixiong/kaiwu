@@ -1,0 +1,34 @@
+{
+  "code": "I01",
+  "variant": "spec",
+  "notes": [
+    "状态：**已生效**（2026-12-20 实施：8 个生成器已迁入 `generators/`，门禁已按本文校验）。",
+    "上位：`J02_docs/分层标准.md` §三（I01 职责）；本文只管\"层里面怎么摆\"。"
+  ],
+  "sections": [
+    {
+      "title": "一、这一层要撑住什么",
+      "body": "1. 产物数量会变多（现在 8 类，将来会有 Figma 变量、iOS 令牌、图片集……）；\n2. 产物之间有依赖（主题依赖令牌、文档依赖契约）；\n3. **开源使用者加一个产物时，不许改任何既有文件**；\n4. 每个产物都要能单独重跑、单独判定对错。"
+    },
+    {
+      "title": "二、形态：一个产物 = 一个生成器包",
+      "body": "```\nI01_build/\n├── build-all.mjs                 # 唯一编排入口：扫目录 → 拓扑排序 → 逐个执行\n├── 编排约定.md                    # 包的三件套与 config 字段（本文副本，机器读）\n└── generators/\n    ├── tokens/{build.mjs, config.json, README.md}\n    ├── themes/{build.mjs, config.json, README.md}\n    ├── icons/{build.mjs, config.json, README.md}\n    ├── docs/{build.mjs, config.json, README.md}\n    ├── contracts/{build.mjs, config.json, README.md}\n    ├── console/{build.mjs, config.json, README.md}\n    └── figma/{build.mjs, config.json, README.md}\n```\n\n为什么不是按阶段分（compile/bundle/minify）：这一层的本质是\"由单一事实源生成派生物\"，不是编译链；阶段切不开，脚本也归不了位。"
+    },
+    {
+      "title": "三、一个包的三件套",
+      "body": "| 文件 | 必需 | 作用 |\n|---|---|---|\n| `build.mjs` | 是 | 入口。`--check` 只比对不写；无参则重建 |\n| `config.json` | 是 | 声明 inputs / outputs / dependsOn / 门禁归属 |\n  - 消费他包生成物的包**必须**声明 dependsOn（增量缓存键含依赖键；漏声明＝令牌改了却跳过重生成，2026-12-20 view 漏 tokens/themes 已修）。\n| `README.md` | 是 | 人读：这个产物从哪来、改哪里重生成、坏了找谁 |\n\n`config.json` 字段（封闭，加字段要改本文）：\n\n```json\n{\n  \"name\": \"themes\",\n  \"inputs\": [\"A_client/A10_design_system/tokens/semantic.json\"],\n  \"outputs\": [\"A_client/A10_design_system/tokens/generated/themes.css\"],\n  \"dependsOn\": [\"tokens\"],\n  \"gate\": \"J_governance/J03_rules/门禁/检查主题.mjs\"\n}\n```\n\n- `inputs/outputs` 用仓库相对路径，供编排器判断\"要不要重跑\"和门禁判断\"归属谁\"；\n- `dependsOn` 是**数据不是代码**：编排器做拓扑排序，不写死顺序；\n- `gate` 指向看守这个产物的门禁；缺 `gate` 即红灯（建了产物没人看守，比没建更糟）。"
+    },
+    {
+      "title": "四、编排入口 build-all.mjs",
+      "body": "- 只做三件事：扫 `generators/*/config.json` → 拓扑排序（环则报错退出）→ 逐个 spawn。\n- 支持 `--check`（全部比对）、`--only <name>`（单跑一个）、`--graph`（打印依赖）。\n- 不认识任何具体产物名，**新增产物不改这个文件**。"
+    },
+    {
+      "title": "五、扩展（使用者视角，三步）",
+      "body": "1. 建 `generators/<产物名>/`，写三件套；\n2. 在 `config.json` 写清 inputs/outputs/dependsOn/gate；\n3. 跑 `node build-all.mjs --only <产物名>` 与统一检查。\n\n不改编排、不改别的包、不改工作流。"
+    },
+    {
+      "title": "六、迁移（实施时一次做完）",
+      "body": "现有 8 个 `build-*.mjs` 平移为 8 个包；需要同步改的引用共 6 处：\n`门禁/检查主题.mjs`、`检查视图.mjs`、`检查设计系统.mjs`、`检查令牌格式.mjs`、`检查构建脚本.mjs`、`.github/workflows/deploy.yml`（含模板）。\n\n验收证据：全绿 + 加一个假产物（只写三件套）后 `build-all --check` 通过、删掉后仍全绿——证明扩展零改既有文件。"
+    }
+  ]
+}

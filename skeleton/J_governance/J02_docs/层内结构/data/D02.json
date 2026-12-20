@@ -1,0 +1,178 @@
+{
+  "code": "D02",
+  "variant": "matrix",
+  "notes": [
+    "六边形环位：内核逻辑（纯）· 契约引用 `D_domain/D08_port/contracts/consistency.md` 与 `data-source.md`，不复制。"
+  ],
+  "boundary": [
+    {
+      "label": "对象",
+      "text": "聚合根基类 `AggregateRoot`——一致性边界的唯一外部入口、不变量自检、领域事件内存缓冲（待 Outbox 中继）。"
+    },
+    {
+      "label": "交付物",
+      "text": "`src/aggregate-root.mjs`（`AggregateRoot` / `isAggregateRoot` / `assertAggregateRoot`）+ `src/index.mjs` 统一出口 + 单测。"
+    },
+    {
+      "label": "消费者",
+      "text": "业务域聚合（继承它写规则）、C01 应用服务（`AggregateUseCase.create/perform` 只对聚合根落库）。"
+    },
+    {
+      "label": "不管",
+      "text": "持久化与乐观并发版本（D03 实体元数据 + DataSource 适配器）、Outbox 落库与消息投递（C03/F01，见 consistency 契约）、不变量原语与状态机（D06）。"
+    }
+  ],
+  "sources": [
+    "Martin Fowler《DDD_Aggregate》：聚合是一致性/事务边界，外部只能通过聚合根引用内部对象，事务不跨聚合边界。https://www.martinfowler.com/bliki/DDD_Aggregate.html",
+    "Vaughn Vernon《Effective Aggregate Design》(2011) 四规则：真不变量放边界内；设计小聚合；跨聚合只按 id 引用；边界外最终一致（领域事件）。https://www.dddcommunity.org/wp-content/uploads/files/pdf_articles/Vernon_2011_2.pdf",
+    "InfoQ《Designing and Storing Aggregates in DDD》（Vernon 四规则转述）：https://www.infoq.com/news/2014/12/aggregates-ddd/",
+    "Microsoft Azure Architecture Center《Tactical DDD》：聚合根是聚合一致性的唯一守护者；聚合为事务性不变量而存在。https://learn.microsoft.com/en-us/azure/architecture/microservices/model/tactical-ddd",
+    "本仓冻结契约：`D_domain/D08_port/contracts/consistency.md`（领域事件同事务经 Outbox，禁 dual-write）、`D_domain/D08_port/contracts/data-source.md`（聚合整存整取）。"
+  ],
+  "structure": {
+    "tree": "D_domain/D02_aggregate/\n├── README.md                      # 层卡（生成物，不手改）\n├── src/\n│   ├── index.mjs                  # 统一出口：AggregateRoot / isAggregateRoot / assertAggregateRoot\n│   └── aggregate-root.mjs         # 聚合根基类\n└── tests/aggregate-root.test.mjs  # 纯单测（node --test）",
+    "rules": [
+      "子类在 `invariants()` 返回 D06 规则数组；构造完成与每次业务动作结束调用 `assertInvariants()`；非法动作先校验候选值再改状态，失败不改状态。",
+      "`raise(event)` 只记内存：对象且 `type` 非空，录入时深冻结；禁止在聚合内做 IO、取当前时间、生成随机数。",
+      "外部事实（时间、操作者）由应用层经端口取好后作为事件/字段传入。",
+      "事件只经 `pullEvents()` 交给应用层随业务行同事务落 Outbox（C03/F01）；聚合内不发消息、不写库。",
+      "只有聚合根可进仓储保存：`assertAggregateRoot` 失败抛 `InvariantViolation('NOT_AGGREGATE_ROOT')`。"
+    ]
+  },
+  "acceptance": [
+    "本层单测：`node --test D_domain/D02_aggregate/tests/aggregate-root.test.mjs`"
+  ],
+  "completeness": [
+    "覆盖 14 维；排除：事件 schema 版本化与升级器、聚合间只按 id 引用的静态扫描、Outbox 落库实现（C03/F01）。",
+    "前提：业务聚合继承 `AggregateRoot` 并经 C01 编排落库；若绕过聚合根直接改内部对象，不变量与事件保证不成立。"
+  ],
+  "dims": [
+    {
+      "n": 1,
+      "best": "聚合=一致性边界；命令结束必满足全部不变量；事件作为已发生事实由聚合产出",
+      "now": "`src/aggregate-root.mjs` 已有 `AggregateRoot` + 纯单测",
+      "tier": "行业线",
+      "gap": "无聚合间只按 id 引用的机器检查（靠约定+评审）",
+      "cost": "中",
+      "act": "约定写进标准，门禁后续提案"
+    },
+    {
+      "n": 2,
+      "best": "纯内核，只依赖 D03 实体/D04 值对象/D06 不变量；不 import 外圈",
+      "now": "`aggregate-root.mjs` 仅依赖 D03/D06（本轮补 D04 `deepFreeze`）",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 3,
+      "best": "`invariants()/assertInvariants()/raise()/pendingEvents()/pullEvents()/clearEvents()` + 边界守卫",
+      "now": "已实现并冻结为层内公开面（`src/index.mjs`）",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 4,
+      "best": "事件用「聚合名.过去式」（如 `ticket.renamed`），`raise` 语义=事实已发生",
+      "now": "测试示例用 `ticket.renamed/submitted/closed`",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 5,
+      "best": "不变量规则只住 D06、由子类 `invariants()` 引用；事件只住聚合缓冲",
+      "now": "不重复定义规则；`InvariantViolation` 统一来自 D06",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 6,
+      "best": "零依赖 ESM、JSDoc；构造即自检；事件录入深冻结防篡改",
+      "now": "构造/动作结束自检；本轮把事件冻结升级为深冻结（嵌套载荷也不可变）",
+      "tier": "行业线→更好",
+      "gap": "深层冻结有 O(载荷) 成本",
+      "cost": "小",
+      "act": "做"
+    },
+    {
+      "n": 7,
+      "best": "构造即合法、业务动作、事件缓冲隔离、非法状态迁移、多条违规一次收集、版本推进、边界守卫",
+      "now": "`tests/aggregate-root.test.mjs` 覆盖上述全部 + 深冻结负向用例",
+      "tier": "行业线",
+      "gap": "统一入口登记需共享源提案",
+      "cost": "小",
+      "act": "做（测试）"
+    },
+    {
+      "n": 8,
+      "best": "不适用（纯内核无 UI）",
+      "now": "—",
+      "tier": "不适用",
+      "gap": "—",
+      "cost": "—",
+      "act": "不适用"
+    },
+    {
+      "n": 9,
+      "best": "事件缓冲 O(1) 追加、副本返回 O(n)；零外部依赖",
+      "now": "与描述一致",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 10,
+      "best": "事件载荷不可被外部/调用方篡改；不越权访问其它聚合",
+      "now": "事件按引用录入时浅冻结；本轮改深冻结",
+      "tier": "合格→行业",
+      "gap": "—",
+      "cost": "小",
+      "act": "做"
+    },
+    {
+      "n": 11,
+      "best": "层内标准 + 测试即用法",
+      "now": "本文件 + 单测",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 12,
+      "best": "事件 schema 演进由业务域定；Outbox 契约冻结不改",
+      "now": "事件形状由调用方传入、内核不认业务类型",
+      "tier": "行业线",
+      "gap": "事件版本迁移暂不做",
+      "cost": "中",
+      "act": "暂不做"
+    },
+    {
+      "n": 13,
+      "best": "可脱离任何框架/数据库单测",
+      "now": "`node --test` 直接跑，不启数据库",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 14,
+      "best": "纯 ESM，无 node 内置依赖，浏览器/边缘/服务端同跑",
+      "now": "零内置依赖",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    }
+  ],
+  "tiers": "三条线：合格=构造可校验、事件可收集；行业=聚合根统一守卫、事件缓冲隔离、深冻结不可变、乐观并发版本经 Entity 透传；更好=事件 schema 带版本与升级器、聚合间引用由门禁静态检查（代价：引入事件版本协议与扫描器，本轮不做）。"
+}

@@ -1,0 +1,91 @@
+{
+  "code": "H08",
+  "variant": "brief",
+  "notes": [
+    "密钥口径引用 `H04_security/contracts/密钥位清单.json`，不复制。"
+  ],
+  "boundary": [
+    {
+      "label": "对象",
+      "text": "路径级脱敏（mask/hash/drop/tokenize）、目的限制同意门、最小化投影、访问审计。"
+    },
+    {
+      "label": "交付物",
+      "text": "`src/privacy.mjs` 纯函数（hash 用 node:crypto）+ 单测。"
+    },
+    {
+      "label": "消费者",
+      "text": "H01 日志、F06 通知、I03 验收夹具；不依赖业务域。"
+    },
+    {
+      "label": "不管",
+      "text": "密钥存放（H04）、同意书文案（b 层）、合规审计报表（演进项）。"
+    }
+  ],
+  "sources": [
+    "GDPR Art.5(1)(c) 数据最小化、Art.6 目的限制/同意。",
+    "OWASP Logging Cheat Sheet：日志脱敏、不回显敏感值。",
+    "NIST SP 800-122：PII 识别与去标识化（mask/hash/tokenize）。",
+    "路径通配（JSONPath 子集）：`a.b`、`list[*].field`。"
+  ],
+  "interface": "`redact(value,rules)`、`createConsentGate({consents,audit})→{allow(purpose,fields)}`、`minimize(obj,allowed)`、`maskMiddle`、`sha256Hex`。",
+  "testMatrix": "mask 手机/邮箱 / hash 稳定 / drop 删除 / tokenize 稳定映射 / 通配 / 目的拒绝 / 最小化 / 审计记录。",
+  "dims": [
+    {
+      "name": "正确性",
+      "note": "四种策略语义严格；通配命中所有元素"
+    },
+    {
+      "name": "确定性",
+      "note": "hash/tokenize 同输入恒定"
+    },
+    {
+      "name": "边界",
+      "note": "空值/短串/缺路径/嵌套数组"
+    },
+    {
+      "name": "失败",
+      "note": "目的未同意抛错点名；不静默放行"
+    },
+    {
+      "name": "性能",
+      "note": "单遍遍历"
+    },
+    {
+      "name": "可替换",
+      "note": "rules/consents/audit 注入"
+    },
+    {
+      "name": "可观测",
+      "note": "audit 记录 purpose+fields+at"
+    },
+    {
+      "name": "安全",
+      "note": "脱敏不可逆（hash 截断不可反推原文）；tokenize 映射不外泄"
+    },
+    {
+      "name": "依赖",
+      "note": "零业务依赖"
+    },
+    {
+      "name": "测试",
+      "note": "tests/privacy.test.mjs 全绿"
+    },
+    {
+      "name": "文档",
+      "note": "本文件＋README 八项"
+    },
+    {
+      "name": "门禁",
+      "note": "统一入口 H08 步"
+    },
+    {
+      "name": "演进",
+      "note": "可逆加密令牌库、保留期策略"
+    },
+    {
+      "name": "复用",
+      "note": "u 类：基本不用动"
+    }
+  ]
+}

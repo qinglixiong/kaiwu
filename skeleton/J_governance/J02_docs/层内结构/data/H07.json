@@ -1,0 +1,88 @@
+{
+  "code": "H07",
+  "variant": "brief",
+  "notes": [],
+  "boundary": [
+    {
+      "label": "对象",
+      "text": "目录注册、locale 回退链、ICU/CLDR 基数复数、插值、缺键上报、Intl 数字/日期。"
+    },
+    {
+      "label": "交付物",
+      "text": "`src/i18n.mjs` 纯函数 + 单测。"
+    },
+    {
+      "label": "消费者",
+      "text": "A01 视图、F06 通知文案；不依赖业务域。"
+    },
+    {
+      "label": "不管",
+      "text": "文案内容（b 层/资产）、翻译工作流（演进项）。"
+    }
+  ],
+  "sources": [
+    "ICU / CLDR：locale 回退（zh-CN→zh→root）、plural rules 基数类别（zero/one/two/few/many/other）。",
+    "ECMA-402 Intl：PluralRules / NumberFormat / DateTimeFormat 为唯一格式化权威。",
+    "i18next / Fluent：缺键回退与上报、插值占位语义。"
+  ],
+  "interface": "`createI18n({catalogs,fallback,onMissing}) → {t(key,{locale,vars,count}), formatNumber, formatDate, chain(locale)}`。",
+  "testMatrix": "回退链 / en one·other / zh other / 插值与缺变量保留 / 缺键上报 / 数字日期格式。",
+  "dims": [
+    {
+      "name": "正确性",
+      "note": "回退链逐级；复数类别由 Intl.PluralRules 决定"
+    },
+    {
+      "name": "确定性",
+      "note": "同 locale+count 恒定"
+    },
+    {
+      "name": "边界",
+      "note": "缺目录/缺键/缺变量/多级 locale"
+    },
+    {
+      "name": "失败",
+      "note": "缺键返回键名并上报，不抛错崩视图"
+    },
+    {
+      "name": "性能",
+      "note": "查表 O(链长)"
+    },
+    {
+      "name": "可替换",
+      "note": "catalogs/onMissing 注入"
+    },
+    {
+      "name": "可观测",
+      "note": "onMissing 事件"
+    },
+    {
+      "name": "安全",
+      "note": "插值不做 HTML 拼接（视图层负责转义）"
+    },
+    {
+      "name": "依赖",
+      "note": "零业务依赖"
+    },
+    {
+      "name": "测试",
+      "note": "tests/i18n.test.mjs 全绿"
+    },
+    {
+      "name": "文档",
+      "note": "本文件＋README 八项"
+    },
+    {
+      "name": "门禁",
+      "note": "统一入口 H07 步"
+    },
+    {
+      "name": "演进",
+      "note": "懒加载目录、翻译记忆"
+    },
+    {
+      "name": "复用",
+      "note": "u 类：基本不用动"
+    }
+  ]
+}
