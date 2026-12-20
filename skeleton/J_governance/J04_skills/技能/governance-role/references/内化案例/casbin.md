@@ -1,10 +1,10 @@
 # 内化案例 · casbin（S17，2026-12-21）
 
-> 首个完整走通 S16 架构隔离契约的内化案例。深度 refactor；重画成果为长期资产、可多套并存。
+> 首个完整走通 S16 架构隔离契约的内化案例。深度 refactor；重实现成果为长期资产、可多套并存。
 
 ## 1. 判深度（7R）
 
-- 选择：`refactor`（范式重画，默认深度）。
+- 选择：`refactor`（规格重实现，默认深度）。
 - 理由：要长期可控、进基线、不被框架绑死；只借 PERM 元模型范式，不搬实现源码。
 - 未选：rehost（会绑 Apache Casbin 的 Go/TS 实现与运行时）、replatform（外部语义会污染内核）。
 
@@ -19,7 +19,7 @@
 ## 3. 取证快照与删除
 
 - 取证方式：只取两个公开 `.conf` 模型定义（PERM 元模型的配置格式），不取任何实现源码。
-- 验收后：`vendor/casbin/` 已删除（Git 留痕）——删的是取证副本，重画资产 D09 内核长期保留。
+- 验收后：`vendor/casbin/` 已删除（Git 留痕）——删的是取证副本，重实现资产 D09 内核长期保留。
 
 ## 4. 映射与隔离（isolation 契约）
 
@@ -33,7 +33,7 @@
 
 ACL 翻译：Casbin 的 `r/sub/obj/act` 与 `p/g` 行翻译为 D09 的 model 配置对象 + policy 数据，内核不认 Casbin 的类名/模块名。
 
-## 5. 范式重画
+## 5. 规格重实现
 
 - 产出：`D_domain/D09_policy/src/{model,policy,enforcer,index}.mjs` —— 全部自写纯函数，零外部依赖、零 IO。
 - 实现范围：`some(allow)` effect + RBAC + domain RBAC + 通配 `*` + 角色继承环安全 + 失败关闭。
