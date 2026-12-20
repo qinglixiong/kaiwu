@@ -50,15 +50,16 @@ if (!fs.existsSync(outFile)) {
     }
   }
 
-  /* R-CN-04 单文件自包含 */
-  const external = [...html.matchAll(/(?:src|href)="([^"]+)"/g)]
+  /* R-CN-04 单文件自包含：只扫壳层真实标签与 <style>，不扫嵌入的受管内容文本
+     （树会嵌入源码/文档原文，其中的 url()/src= 字样是内容不是引用，扫全文会误报） */
+  const shellHtml = html.replace(/<script>window\.__CONSOLE__=[\s\S]*?<\/script>/, '');
+  const external = [...shellHtml.matchAll(/(?:src|href)="([^"]+)"/g)]
     .map((x) => x[1])
     .filter((u) => !/^(#|data:)/.test(u));
   for (const u of external) errors.push(`产物含外部引用：${u}`);
-  if (/url\(\s*["']?(?!data:)[^)"']+["']?\s*\)/.test(html) && !/url\(\s*["']?data:/.test(html.split('<style')[1] || '')) {
-    const m2 = (html.match(/url\(\s*["']?(?!data:)[^)"']+["']?\s*\)/g) || []).slice(0, 3);
-    errors.push('产物 CSS 含外部 url() 引用：' + m2.join(', '));
-  }
+  const styleCss = [...shellHtml.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((x) => x[1]).join('\n');
+  const badUrl = styleCss.match(/url\(\s*["']?(?!data:)[^)"']+["']?\s*\)/g) || [];
+  if (badUrl.length) errors.push('产物 CSS 含外部 url() 引用：' + badUrl.slice(0, 3).join(', '));
 }
 
 if (data) {

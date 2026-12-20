@@ -1,0 +1,16 @@
+# PR 质量门：并行会话合入 main 前必须全绿（required status check 候选）。
+# 启用方式：Repo Settings → Rules → Require status checks → 选 "PR Checks / check"；并开 merge queue。
+name: PR Checks
+on:
+  pull_request:
+    branches: [main]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 统一检查（质量门）
+        run: node skeleton/J_governance/J06_scripts/脚本/检查全部.mjs --status

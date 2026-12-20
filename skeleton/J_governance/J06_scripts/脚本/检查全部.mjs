@@ -65,9 +65,13 @@ function rebuild() {
 
 if (fixFirst) rebuild();
 
+/* 产物可复现（干净检出）只对「已提交树」有意义：pre-commit 面对的是含未提交编辑的工作树，
+   干净检出必然不一致，属时机错误。故 pre-commit（KAIWU_PRECOMMIT=1）跳过该项，CI 对已提交树严格跑。 */
+const activeSteps = process.env.KAIWU_PRECOMMIT ? steps.filter(([n]) => n !== '产物可复现') : steps;
+
 const results = [];
 let failed = 0;
-for (const [name, args, layer] of steps) {
+for (const [name, args, layer] of activeSteps) {
   if (!quiet) console.log(`\n== ${name} ==`);
   const r = spawnSync(process.execPath, args, { cwd: root, stdio: quiet ? 'pipe' : 'inherit' });
   const ok = r.status === 0;

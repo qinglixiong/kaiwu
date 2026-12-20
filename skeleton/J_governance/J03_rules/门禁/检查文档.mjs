@@ -45,7 +45,7 @@ for (const file of mdFiles) {
   });
 }
 
-// 2) 文档白名单：解析 §十二 的人工维护源
+// 2) 文档白名单（全仓覆盖，无盲区）：解析 §十二 的人工维护源
 const secIdx = stdText.indexOf('## 十二、文档纪律');
 if (secIdx < 0) errors.push('分层标准.md 缺少「## 十二、文档纪律」节，无法校验文档白名单');
 const sec = secIdx >= 0 ? stdText.slice(secIdx) : '';
@@ -54,11 +54,20 @@ for (const m of sec.matchAll(/`([^`]+\.md)`/g)) {
   const name = m[1].split('/').pop();
   if (name) allowedBasenames.add(name);
 }
+// 受豁免的文档类（生成物/契约/层内标准/规则/技能流程），其余非 README 文档必须登记
+const sanctioned = rel => {
+  const base = path.basename(rel);
+  if (base === 'README.md' || base === 'usage.md') return true;
+  if (/(^|\/)(contracts|docs|guidelines|generated)\//.test(rel)) return true;
+  if (rel.startsWith('J_governance/J02_docs/层内结构/')) return true;
+  if (rel.startsWith('J_governance/J03_rules/')) return true;
+  if (rel.startsWith('J_governance/J04_skills/')) return true;
+  return false;
+};
 const guarded = mdFiles.filter(f => {
   const rel = path.relative(root, f);
   if (rel === 'AGENTS.md') return true;
-  if (rel.startsWith('J_governance/J02_docs/') || rel.startsWith('J_governance/J09_control_plane/')) return true;
-  return false;
+  return !sanctioned(rel);
 });
 for (const f of guarded) {
   const base = path.basename(f);
@@ -66,6 +75,13 @@ for (const f of guarded) {
   if (!allowedBasenames.has(base)) {
     errors.push(`${path.relative(root, f)} → 未登记文档（先过准入三问；确需保留则在 分层标准.md §十二 人工维护源登记，或并入现有一份）`);
   }
+}
+// 3) 根目录只留入口与法务：任何其它根级 Markdown 即红（治理产物归 J 域，§七·二）
+const ROOT_MD_ALLOWED = new Set(['README.md', 'CONTRIBUTING.md', 'AGENTS.md']);
+for (const f of mdFiles) {
+  const rel = path.relative(root, f);
+  if (rel.includes('/')) continue;
+  if (!ROOT_MD_ALLOWED.has(rel)) errors.push(`根目录 ${rel} → 根只留入口与法务，治理文档归 J_governance（分层标准 §七·二）`);
 }
 
 if (errors.length) {
