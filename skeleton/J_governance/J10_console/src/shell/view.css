@@ -110,3 +110,21 @@ details summary{cursor:pointer;color:var(--color-text-tertiary,#706f6a);font:var
   .map-row{grid-template-columns:1fr auto;grid-template-areas:"name state" "code code" "path path" "ring ring" "duty duty"}
   .map-name{font-size:14px}
 }
+
+/* 新项目启动三栏 ＋ 状态/类别解读 */
+.startup{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-block-start:12px}
+@media (max-width:720px){.startup{grid-template-columns:1fr}}
+.su__col{border:1px solid var(--color-border-hairline,#e6e6e6);border-radius:10px;padding:12px;background:var(--color-bg-surface,#fff)}
+.su__col header{display:flex;align-items:center;gap:6px;font:var(--text-body-strong,600 14px/22px sans-serif)}
+.su__col header span:last-child{font:var(--text-caption,400 12px/16px sans-serif);color:var(--color-text-tertiary,#706f6a)}
+.su__col p{font:var(--text-caption,400 12px/18px sans-serif);color:var(--color-text-secondary,#636261);margin:6px 0 0}
+.su__col ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px}
+.su__col li{display:flex;gap:6px;align-items:baseline;font:var(--text-caption,400 12px/18px sans-serif)}
+.su__code{font:var(--text-code,400 12px/20px ui-monospace,monospace);font-weight:600;color:var(--color-brand-text,#3f5d4c)}
+.su__glyph{font-size:16px}
+.su__lead,.su__note{font:var(--text-caption,400 12px/18px sans-serif);color:var(--color-text-secondary,#636261)}
+.lg__rows{display:grid;gap:6px;margin-block-start:8px}
+.lg__row{display:flex;gap:8px;align-items:baseline;font:var(--text-caption,400 12px/18px sans-serif)}
+.lg__row b{font:var(--text-body-strong,600 13px/20px sans-serif)}
+.lg__row span:last-child{color:var(--color-text-secondary,#636261)}
+.lg__glyph{font-size:16px}

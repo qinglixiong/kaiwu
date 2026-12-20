@@ -17,6 +17,7 @@ import { viewLayerPage } from './views/view-layer-page.mjs';
 import { interactionPage } from './views/interaction-page.mjs';
 import { chineseMapPage } from './views/chinese-map-page.mjs';
 import { deliveryPage } from './views/delivery-page.mjs';
+import { startupPage, legendPage } from './views/reuse-page.mjs';
 import { loadLayerMap } from './core/layer-map.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -40,6 +41,8 @@ const { nodes, contents } = scanRepo(repoRoot);
 /* 目录树显示名：中文名来自层表，物理路径 p 一律不变。
    域显示"客户端域"这类，层显示"视图层"这类，层目录下的 README 显示"层卡"。 */
 const layerMap = loadLayerMap({ stdFile: path.join(skeleton, 'J_governance/J02_docs/分层标准.md'), skeleton });
+/* 复用类别唯一源（通用/可换/业务），视图只投影 */
+const reuseCats = readJson(path.join(skeleton, 'J_governance/J02_docs/复用类别.json')).cats;
 const cnByDir = new Map();
 const codeByDir = new Map();
 const enByDir = new Map();
@@ -59,7 +62,7 @@ for (const n of nodes) {
     const cn = cnByDir.get(base) || layerMap.dict.get(base);
     if (cn) n.cn = cn;
     const code = codeByDir.get(base);
-    if (code) n.code = code;
+    if (code) { n.code = code; n.cat = reuseCats[code] || null; }
     const en = enByDir.get(base);
     if (en) n.en = en;
     /* 中文目录名视为自名：显示层直接用目录名 */
@@ -90,6 +93,8 @@ const VIEWS = [
   { p: 'skeleton/A_client/A10_design_system/~组件契约矩阵', t: '组件契约矩阵', layer: 'A10', html: contractsPage({ catalog, contracts }) },
   { p: 'skeleton/A_client/A01_view/~视图层外壳', t: '视图层 · 外壳', layer: 'A01', html: viewLayerPage({ a01Dir: a01 }) },
   { p: 'skeleton/A_client/A02_interaction/~交互契约矩阵', t: '交互契约矩阵', layer: 'A02', html: interactionPage({ a02Dir: a02 }) },
+  { p: 'skeleton/J_governance/J02_docs/~新项目启动', t: '新项目启动', layer: 'J02', html: startupPage({ layerMap, cats: reuseCats }) },
+  { p: 'skeleton/J_governance/J02_docs/~状态与类别解读', t: '状态与类别解读', layer: 'J02', html: legendPage() },
 ];
 
 for (const v of VIEWS) {
@@ -118,6 +123,7 @@ const data = {
   root: 'kaiwu',
   stamp: 'pending',
   entry: 'skeleton/J_governance/J02_docs/~中文架构地图',
+  cats: reuseCats,
   nodes,
   content: contents,
   css: { base: tokensCss + '\n' + viewCss, design: tokensCss + '\n' + lookCss + '\n' + viewCss },

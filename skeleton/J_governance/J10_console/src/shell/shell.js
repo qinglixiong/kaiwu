@@ -61,6 +61,9 @@
 
   const KIND_ICO = { doc: 'MD', data: '{}', style: 'CSS', code: 'JS', markup: '<>', icon: 'SVG', image: 'IMG', text: 'TXT', file: '·', dir: '', view: '◉' };
   const KIND_LABEL = { doc: '文档', data: '数据', style: '样式', code: '脚本', markup: '页面', icon: '图标', image: '图片', text: '文本', file: '文件', view: '生成视图' };
+  /* 复用类别（正交于成熟度）：形状＋颜色双线索；词表来自 复用类别.json，端上不改词 */
+  const CAT_G = { u: '⬢', s: '⇄', b: '✦' };
+  const CAT_T = { u: '通用不变：接新项目直接保留', s: '多套可换：选一套/加一套，业务不动', b: '随业务变：本项目要写' };
 
   /* 中英并列：中文是主名（不收缩），英文术语是次名（空间不足时省略）。
      层码/域字母由徽标单独承担，英文只留目录名后缀（A01 + view = A01_view）。 */
@@ -134,6 +137,7 @@
       (n.code
         ? `<span class="tw__badge"${st && st.s !== 'unknown' ? ` data-s="${st.s}" title="${escAttr(st.t)}" aria-label="${escAttr(st.t)}"` : ' title="状态未取到"'}>${n.code}</span>`
         : '') +
+      (n.cat && CAT_G[n.cat] ? `<span class="tw__cat cat--${n.cat}" title="${escAttr(CAT_T[n.cat])}" aria-label="${escAttr(CAT_T[n.cat])}">${CAT_G[n.cat]}</span>` : '') +
       nameHtml(n) +
       `<span class="tw__count">${countFiles(n.p)}</span>`;
     if (st) s2.setAttribute('aria-description', st.t);
@@ -193,6 +197,11 @@
   treeEl.addEventListener('click', (e) => {
     const btn = e.target.closest('.node[data-p]');
     if (btn) select(btn.dataset.p, true);
+  });
+
+  /* 侧栏功能视图入口：启动清单 / 状态解读 / 交付与密钥 */
+  document.querySelectorAll('.rail__btn[data-goto]').forEach((b) => {
+    b.addEventListener('click', () => select(b.dataset.goto, true));
   });
 
   function fromHash() {

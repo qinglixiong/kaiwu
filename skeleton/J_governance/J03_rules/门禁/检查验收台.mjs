@@ -336,6 +336,27 @@ if (process.argv.includes('--check-build') || process.argv.includes('--strict'))
   else console.log('产物与源数据一致');
 }
 
+/* R-CN-14 复用类别正交维度：覆盖全层＋三值封闭＋徽标/启动三栏/图例在位 */
+if (data) {
+  const cats = data.cats || {};
+  const codes = [...new Set((data.nodes || []).filter((n) => n.d === 1 && /^[A-J]\d{2}$/.test(n.code || '')).map((n) => n.code))];
+  const missing = codes.filter((c) => !cats[c]);
+  if (missing.length) errors.push(`复用类别未覆盖 ${missing.length} 层：${missing.slice(0, 5).join('、')}`);
+  const badv = Object.entries(cats).filter(([, v]) => !['u', 's', 'b'].includes(v));
+  if (badv.length) errors.push('复用类别出现封闭三值之外的值：' + badv.slice(0, 3).map((x) => x.join('=')).join('、'));
+  const extra = Object.keys(cats).filter((c) => !codes.includes(c));
+  if (extra.length) errors.push('复用类别登记了不存在的层：' + extra.join('、'));
+  const html = fs.existsSync(outFile) ? fs.readFileSync(outFile, 'utf8') : '';
+  for (const k of ['u', 's', 'b']) if (!html.includes('cat--' + k)) errors.push('产物缺类别徽标样式类 cat--' + k);
+  if (!html.includes('rail__btn')) errors.push('侧栏缺功能视图入口 rail__btn');
+  const su = Object.keys(data.content || {}).find((k) => k.includes('~新项目启动'));
+  const lg = Object.keys(data.content || {}).find((k) => k.includes('~状态与类别解读'));
+  if (!su) errors.push('缺「新项目启动」视图');
+  else for (const col of ['keep', 'pick', 'write']) if (!(data.content[su].html || '').includes('data-col="' + col + '"')) errors.push('启动视图缺栏 ' + col);
+  if (!lg) errors.push('缺「状态与类别解读」视图');
+  if (!missing.length && !badv.length && !extra.length && su && lg) console.log(`R-CN-14 复用类别：${codes.length} 层全覆盖、三值封闭，启动三栏与图例在位`);
+}
+
 if (errors.length) {
   console.error('\n验收台门禁未通过：');
   for (const e of errors) console.error(' ✗ ' + e);

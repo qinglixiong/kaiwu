@@ -243,3 +243,41 @@ iframe{flex:1;inline-size:100%;border:0;background:var(--color-bg-surface,#fff)}
   transition: inset-block-start 120ms ease;
 }
 .skip-link:focus-visible { inset-block-start: 8px; }
+
+/* 侧栏功能入口（正常侧边功能，不塞进树里） */
+.rail__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border-block-end: 1px solid var(--color-border-hairline);
+}
+.rail__btn {
+  text-align: start;
+  font: var(--text-caption);
+  color: var(--color-text-primary);
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-hairline);
+  border-radius: 8px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+.rail__btn:hover { background: var(--color-bg-hover); }
+.rail__btn:focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: 1px; }
+
+/* 复用类别徽标：形状＋颜色双线索（颜色取自语义令牌，不新造色） */
+.tw__cat {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 16px;
+  block-size: 16px;
+  font-size: 11px;
+  line-height: 1;
+  margin-inline-end: 2px;
+  flex: none;
+}
+.cat--u { color: var(--color-brand-text); }
+.cat--s { color: var(--color-border-focus); }
+.cat--b { color: var(--color-text-primary); }
+.foot__rows--cat { margin-block-start: 8px; }
