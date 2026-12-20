@@ -4,13 +4,18 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { esc } from '../core/util.mjs';
 import { loadLayerMap } from '../core/layer-map.mjs';
+import { SKIP_DIRS } from '../scan.mjs';
 
+/* 只数受管文件：跳过运行态/派生物目录（out、dist、.local 等），
+   否则本机 status.json、生成器产物会让「已实现 N 个文件」随机器变化，产物不可复现 */
 function countFiles(dir) {
   let n = 0;
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     if (e.name === 'README.md' || e.name.startsWith('.')) continue;
-    if (e.isDirectory()) n += countFiles(path.join(dir, e.name));
-    else n++;
+    if (e.isDirectory()) {
+      if (SKIP_DIRS.has(e.name)) continue;
+      n += countFiles(path.join(dir, e.name));
+    } else n++;
   }
   return n;
 }

@@ -5,7 +5,9 @@ import path from 'node:path';
 import { esc, TEXT_EXT, KIND_BY_EXT, formatBytes } from './core/util.mjs';
 import { mdToHtml } from './core/markdown.mjs';
 
-const SKIP_DIRS = new Set(['node_modules', '.git', 'out', 'dist_bundle']);
+/* 运行态与派生物目录：不计入目录树，保证产物只依赖受管内容（R-CN-02 可复现）
+   out=验收台产物与 status.json · dist=生成器输出 · .local=本机密钥与发布记录 */
+export const SKIP_DIRS = new Set(['node_modules', '.git', 'out', 'dist', 'dist_bundle', '.local']);
 const SKIP_FILES = new Set(['.DS_Store']);
 const MAX_TEXT = 400 * 1024;
 

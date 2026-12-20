@@ -21,7 +21,8 @@ const repoRoot = path.resolve(here, '../../../..');
 const consoleDir = path.join(repoRoot, 'skeleton/J_governance/J10_console');
 const outFile = path.join(consoleDir, 'out/index.html');
 const errors = [];
-const EXCLUDE = new Set(['node_modules', '.git', 'out', 'dist_bundle', '.DS_Store']);
+/* 与目录树扫描同源：运行态与派生物不计入受管内容（见 J10_console/src/scan.mjs） */
+const EXCLUDE = new Set(['node_modules', '.git', 'out', 'dist', 'dist_bundle', '.local', '.DS_Store']);
 
 /* R-CN-01 树覆盖 ------------------------------------------------------ */
 function walk(dir, acc = []) {

@@ -34,6 +34,7 @@ const steps = [
   ['节奏（间距/字号/行高）', ['J_governance/J06_scripts/脚本/检查节奏.mjs'], 'A10'],
   ['设计工具导出物', ['I_delivery/I01_build/build-figma.mjs', '--check'], 'A10'],
   ['验收台产物一致', ['J_governance/J03_rules/门禁/检查验收台.mjs', '--strict'], 'J10'],
+  ['产物可复现', ['J_governance/J03_rules/门禁/检查可复现.mjs'], 'J10'],
   ['构建脚本登记', ['J_governance/J03_rules/门禁/检查构建脚本.mjs'], 'I01'],
   ['规则与门禁可追溯', ['J_governance/J03_rules/门禁/检查规则追溯.mjs'], 'J03'],
   ['脚本可用性', ['J_governance/J03_rules/门禁/检查脚本可用.mjs'], 'J06'],
