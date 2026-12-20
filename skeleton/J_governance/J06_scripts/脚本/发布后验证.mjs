@@ -6,7 +6,7 @@
  *
  * 依据 shapes：kinds/<形态>.yaml 的 verify
  *   http-200       期望 200
- *   http-401-ok    期望 200 或 401（有站点密码时未认证就是 401）
+ *   http-401-ok    期望 200 / 401 / 403（有访问控制时，未认证被拦 401 或 403 都算保护生效）
  *   http-healthz   期望 200（/healthz）
  *   invoke-once    只做一次调用，状态码不做硬要求（函数类）
  * 另外核对 version.json 的 commit 是否等于当前 HEAD——线上是不是这次提交，一验便知。
@@ -65,7 +65,9 @@ if (!jobs.length) {
 const results = [];
 let bad = 0;
 for (const job of jobs) {
-  const expect = { 'http-200': [200], 'http-401-ok': [200, 401], 'http-healthz': [200] }[job.verify] || null;
+  /* 401 与 403 都代表"被访问控制拦住"：平台/WAF 在不同出口 IP、不同 UA 下给的不一样，
+     按设备无关的口径都算保护生效；5xx 与 404 仍然判红。 */
+  const expect = { 'http-200': [200], 'http-401-ok': [200, 401, 403], 'http-healthz': [200] }[job.verify] || null;
   let res;
   try {
     res = await fetch(job.url, { headers: { 'user-agent': UA }, redirect: 'follow' });
@@ -76,7 +78,7 @@ for (const job of jobs) {
   }
   const code = res.status;
   const okCode = expect ? expect.includes(code) : code < 500;
-  console.log(`${okCode ? '✓' : '✗'} ${job.id}：HTTP ${code}（期望 ${expect ? expect.join('/') : '非 5xx'}）`);
+  console.log(`${okCode ? '✓' : '✗'} ${job.id}：HTTP ${code}（期望 ${expect ? expect.join('/') : '非 5xx'}）${code === 403 ? ' · 被访问控制拦截（保护生效）' : ''}`);
   if (!okCode) bad++;
   const rec = { id: job.id, url: job.url, verify: job.verify, http: code, ok: okCode, fingerprint: null };
 
