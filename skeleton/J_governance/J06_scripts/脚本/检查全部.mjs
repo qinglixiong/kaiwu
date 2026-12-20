@@ -39,6 +39,7 @@ const steps = [
   ['脚本可用性', ['J_governance/J03_rules/门禁/检查脚本可用.mjs'], 'J06'],
   ['流水线单一', ['J_governance/J03_rules/门禁/检查流水线.mjs'], 'I08'],
   ['密钥不入库', ['J_governance/J03_rules/门禁/检查密钥.mjs'], 'I05'],
+  ['许可与品牌', ['J_governance/J03_rules/门禁/检查品牌与许可.mjs'], 'J02'],
   ['设计令牌生成物', ['I_delivery/I01_build/build-tokens.mjs', '--check'], 'A10'],
   ['主题生成物', ['I_delivery/I01_build/build-themes.mjs', '--check'], 'A10'],
   ['视图外壳生成物', ['I_delivery/I01_build/build-view.mjs', '--check'], 'A01'],

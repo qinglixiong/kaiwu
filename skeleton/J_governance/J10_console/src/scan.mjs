@@ -56,13 +56,11 @@ export function scanRepo(repoRoot, rootDirName = 'skeleton') {
   const nodes = [{ p: rootDirName, t: rootDirName, d: 1, root: 1 }];
   const contents = {};
   walk(root, repoRoot, nodes, contents);
-  // 仓库根文件（README 等）
-  for (const name of fs.readdirSync(repoRoot)) {
-    if (name.startsWith('.')) continue;
+  // 仓库根文件：只纳入 README.md
+  // 其余根文档（CONTRIBUTING/NOTICE 等）不属架构内容，且树节点路径须能按 skeleton 相对解析
+  for (const name of ['README.md']) {
     const full = path.join(repoRoot, name);
-    if (fs.statSync(full).isDirectory()) continue;
-    const ext = path.extname(name).toLowerCase();
-    if (ext !== '.md') continue;
+    if (!fs.existsSync(full)) continue;
     const raw = fs.readFileSync(full, 'utf8');
     nodes.push({ p: name, t: name, d: 0, k: 'doc', s: raw.length, size: formatBytes(raw.length), lines: raw.split('\n').length });
     contents[name] = `<article class="doc">${mdToHtml(raw)}</article>`;

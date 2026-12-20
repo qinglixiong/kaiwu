@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const repo = path.resolve(here, '../../../../..');
+const repo = path.resolve(here, '../../../..');
 
 const skipDirs = new Set(['.git', '.local', 'node_modules', '.obsidian', 'out']);
 const textExt = new Set(['.md', '.mjs', '.js', '.cjs', '.json', '.yml', '.yaml', '.sh', '.command', '.txt', '.html', '.css', '.ts', '.sql', '.env', '']);
