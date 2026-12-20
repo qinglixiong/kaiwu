@@ -1,0 +1,174 @@
+{
+  "$schema": "a01/view@1",
+  "$description": "视图层契约：结构、语义、槽位、消费的交互意图；外观在 A10，行为在 A02",
+  "components": {
+    "button": {
+      "element": "button",
+      "role": null,
+      "attrs": {
+        "type": "button"
+      },
+      "dataAttributes": [
+        "data-variant",
+        "data-size",
+        "data-state"
+      ],
+      "slots": [
+        "icon",
+        "label",
+        "spinner"
+      ],
+      "intents": [
+        "button.activate"
+      ],
+      "constraints": [
+        "文本必须是动词短语",
+        "图标与文字同时存在时图标 aria-hidden",
+        "加载态禁用点击但不移除焦点"
+      ],
+      "markup": "<button class=\"button\" type=\"button\" data-variant=\"primary\" data-size=\"md\" data-state=\"default\">\n  <span class=\"button__icon\" aria-hidden=\"true\">{{icon}}</span>\n  <span class=\"button__label\">{{label}}</span>\n  <span class=\"button__spinner\" hidden aria-hidden=\"true\">{{spinner}}</span>\n</button>"
+    },
+    "input": {
+      "element": "input",
+      "role": null,
+      "attrs": {
+        "type": "text",
+        "autocomplete": "off"
+      },
+      "dataAttributes": [
+        "data-size",
+        "data-state",
+        "data-invalid"
+      ],
+      "slots": [
+        "label",
+        "hint",
+        "error"
+      ],
+      "intents": [
+        "input.change",
+        "input.commit",
+        "input.clear",
+        "input.paste"
+      ],
+      "constraints": [
+        "必须有可见 label 或 aria-label",
+        "错误信息用 aria-describedby 关联",
+        "占位符不得替代标签"
+      ],
+      "markup": "<div class=\"field\" data-size=\"md\" data-state=\"default\" data-invalid=\"false\">\n  <label class=\"field__label\" for=\"{{id}}\">{{label}}</label>\n  <input class=\"field__input\" id=\"{{id}}\" type=\"text\" autocomplete=\"off\" aria-describedby=\"{{id}}-hint {{id}}-error\" />\n  <p class=\"field__hint\" id=\"{{id}}-hint\">{{hint}}</p>\n  <p class=\"field__error\" id=\"{{id}}-error\" hidden>{{error}}</p>\n</div>"
+    },
+    "select": {
+      "element": "div",
+      "role": "combobox",
+      "attrs": {
+        "aria-haspopup": "listbox",
+        "aria-expanded": "false",
+        "tabindex": "0"
+      },
+      "dataAttributes": [
+        "data-size",
+        "data-state",
+        "data-open"
+      ],
+      "slots": [
+        "label",
+        "value",
+        "popup"
+      ],
+      "intents": [
+        "select.open",
+        "select.close",
+        "select.move",
+        "select.change"
+      ],
+      "constraints": [
+        "触发器用 combobox 角色，弹层用 listbox",
+        "展开时 aria-expanded=true",
+        "选项用 aria-selected 标记"
+      ],
+      "markup": "<div class=\"field\" data-size=\"md\" data-state=\"default\">\n  <span class=\"field__label\" id=\"{{id}}-label\">{{label}}</span>\n  <div class=\"select\" role=\"combobox\" tabindex=\"0\" aria-haspopup=\"listbox\" aria-expanded=\"false\" aria-labelledby=\"{{id}}-label\" data-open=\"false\">\n    <span class=\"select__value\">{{value}}</span>\n    <div class=\"select__popup\" role=\"listbox\" hidden>{{popup}}</div>\n  </div>\n</div>"
+    },
+    "tag": {
+      "element": "span",
+      "role": null,
+      "attrs": {},
+      "dataAttributes": [
+        "data-variant",
+        "data-size",
+        "data-state"
+      ],
+      "slots": [
+        "label",
+        "remove"
+      ],
+      "intents": [
+        "tag.activate",
+        "tag.remove"
+      ],
+      "constraints": [
+        "移除按钮必须有可读名称（如“移除 标签名”）",
+        "标签本身不可获得焦点，除非可激活"
+      ],
+      "markup": "<span class=\"tag\" data-variant=\"neutral\" data-size=\"md\" data-state=\"default\">\n  <span class=\"tag__label\">{{label}}</span>\n  <button class=\"tag__remove\" type=\"button\" aria-label=\"移除 {{label}}\">{{icon}}</button>\n</span>"
+    },
+    "table": {
+      "element": "table",
+      "role": null,
+      "attrs": {},
+      "dataAttributes": [
+        "data-density",
+        "data-state"
+      ],
+      "slots": [
+        "caption",
+        "head",
+        "body"
+      ],
+      "intents": [
+        "table.row.focus",
+        "table.row.move",
+        "table.row.activate",
+        "table.row.select",
+        "table.sort",
+        "table.page.change"
+      ],
+      "constraints": [
+        "表头用 th + scope",
+        "行可聚焦时用 tabindex=0 并标记 aria-selected",
+        "排序状态用 aria-sort"
+      ],
+      "markup": "<table class=\"table\" data-density=\"comfortable\" data-state=\"default\">\n  <caption class=\"table__caption\">{{caption}}</caption>\n  <thead class=\"table__head\"><tr><th scope=\"col\">{{column}}</th></tr></thead>\n  <tbody class=\"table__body\"><tr tabindex=\"0\" aria-selected=\"false\"><td>{{cell}}</td></tr></tbody>\n</table>"
+    },
+    "dialog": {
+      "element": "div",
+      "role": "dialog",
+      "attrs": {
+        "aria-modal": "true",
+        "aria-labelledby": "{{id}}-title"
+      },
+      "dataAttributes": [
+        "data-size",
+        "data-state"
+      ],
+      "slots": [
+        "title",
+        "body",
+        "actions",
+        "close"
+      ],
+      "intents": [
+        "dialog.open",
+        "dialog.close",
+        "dialog.confirm",
+        "dialog.cancel"
+      ],
+      "constraints": [
+        "必须有可读标题并用 aria-labelledby 关联",
+        "打开后焦点进入对话框，关闭后归还触发元素（A02 负责）",
+        "关闭按钮 aria-label=关闭"
+      ],
+      "markup": "<div class=\"dialog\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"{{id}}-title\" data-size=\"md\" data-state=\"open\">\n  <h2 class=\"dialog__title\" id=\"{{id}}-title\">{{title}}</h2>\n  <div class=\"dialog__body\">{{body}}</div>\n  <div class=\"dialog__actions\">{{actions}}</div>\n  <button class=\"dialog__close\" type=\"button\" aria-label=\"关闭\">{{icon}}</button>\n</div>"
+    }
+  }
+}
