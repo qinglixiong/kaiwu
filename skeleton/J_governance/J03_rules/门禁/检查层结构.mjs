@@ -1,0 +1,126 @@
+#!/usr/bin/env node
+/**
+ * 层内结构门禁（R-CN-08..10）：给 83 个层做逐层体检，输出每一层的状态。
+ *
+ *   R-CN-08 层卡合规：每层 README 必须存在，且八项字段齐全（目录/环位/放什么/不放什么/
+ *            允许依赖/完成检查/行业参考/详则），「目录」必须与实际路径一致。
+ *   R-CN-09 未建即标注：层内只有 Markdown（无代码/契约/生成物）即判为「未建」，
+ *            不算错误，但必须在验收台上显示为未建，不许混进已验收。
+ *   R-CN-10 建层必有看守：出现产物类文件（.mjs/.js/.ts/.json/.css/.html/.svg）即判为
+ *            「已建」，必须在统一检查入口声明该层的门禁；未声明只报警告，不拦构建。
+ *
+ * 用法：
+ *   node 检查层结构.mjs           人读输出
+ *   node 检查层结构.mjs --json    机器读输出（给 J10 验收台与 检查全部 --status 用）
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(here, '../../..'); // skeleton/
+const asJson = process.argv.includes('--json');
+const errors = [];
+const warnings = [];
+
+const std = fs.readFileSync(path.join(root, 'J_governance/J02_docs/分层标准.md'), 'utf8');
+const rows = [...std.matchAll(/^\| ([A-J](\d{2})) \| ([^|]+?) \|/gm)].map((m) => ({
+  code: m[1],
+  name: m[3].trim(),
+}));
+if (!rows.length) {
+  console.error('层表解析失败：J_governance/J02_docs/分层标准.md §三');
+  process.exit(2);
+}
+
+const domDirs = {
+  A: 'A_client',
+  B: 'B_edge',
+  C: 'C_application',
+  D: 'D_domain',
+  E: 'E_data',
+  F: 'F_infrastructure',
+  G: 'G_ai',
+  H: 'H_cross_cutting',
+  I: 'I_delivery',
+  J: 'J_governance',
+};
+const ARTIFACT_EXT = new Set(['.mjs', '.js', '.ts', '.json', '.css', '.html', '.svg']);
+const FIELDS = ['目录：', '六边形环位：', '放什么：', '不放什么：', '允许依赖：', '完成检查：', '行业参考：', '详则：'];
+
+/* 统一检查入口里声明了哪些层（'A01' 形式出现在 steps 的第三列） */
+const runner = fs.readFileSync(path.join(root, 'J_governance/J06_scripts/脚本/检查全部.mjs'), 'utf8');
+const declared = new Set([...runner.matchAll(/,\s*'([A-J]\d{2})'\]/g)].map((m) => m[1]));
+
+function walkFiles(dir, acc = []) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (e.name.startsWith('.')) continue;
+    const abs = path.join(dir, e.name);
+    if (e.isDirectory()) walkFiles(abs, acc);
+    else acc.push(abs);
+  }
+  return acc;
+}
+
+const layers = {};
+let built = 0;
+let todo = 0;
+
+for (const { code, name } of rows) {
+  const domDir = domDirs[code[0]];
+  const domAbs = path.join(root, domDir);
+  if (!fs.existsSync(domAbs)) {
+    errors.push(`${code} 域名目录不存在：${domDir}/`);
+    continue;
+  }
+  const layerDir = fs.readdirSync(domAbs).find((d) => d.startsWith(code + '_'));
+  if (!layerDir) {
+    errors.push(`${code} 层目录不存在：${domDir}/${code}_*`);
+    continue;
+  }
+  const rel = `${domDir}/${layerDir}`;
+  const abs = path.join(root, rel);
+  const issues = [];
+
+  /* R-CN-08 层卡 */
+  const readme = path.join(abs, 'README.md');
+  if (!fs.existsSync(readme)) {
+    issues.push('缺 README.md 层卡');
+  } else {
+    const txt = fs.readFileSync(readme, 'utf8');
+    const missing = FIELDS.filter((f) => !txt.includes(f));
+    if (missing.length) issues.push('层卡缺字段：' + missing.join(''));
+    const m = txt.match(/- 目录：`([^`]+)`/);
+    if (m && m[1] !== rel + '/') issues.push(`层卡目录字段与实际不一致：${m[1]} ≠ ${rel}/`);
+  }
+
+  /* R-CN-09 / R-CN-10 建层判定 */
+  const files = walkFiles(abs);
+  const artifacts = files.filter((f) => ARTIFACT_EXT.has(path.extname(f).toLowerCase()));
+  const state = artifacts.length ? 'built' : 'todo';
+  if (state === 'built') {
+    built++;
+    if (!declared.has(code)) warnings.push(`${code} ${name} 已有 ${artifacts.length} 个产物类文件，但统一检查未声明该层门禁`);
+  } else {
+    todo++;
+  }
+
+  const ok = issues.length === 0;
+  if (!ok) errors.push(`${code} ${name}：${issues.join('；')}`);
+  layers[code] = { name, dir: rel, state, ok, artifacts: artifacts.length, issues };
+}
+
+const summary = { total: rows.length, built, todo, errors: errors.length, warnings: warnings.length };
+
+if (asJson) {
+  process.stdout.write(JSON.stringify({ schema: 'layer-structure/1', summary, layers, errors, warnings }, null, 2) + '\n');
+} else {
+  console.log(`层结构：共 ${summary.total} 层 · 已建 ${built} · 未建 ${todo} · 错误 ${summary.errors} · 警告 ${summary.warnings}`);
+  for (const [code, L] of Object.entries(layers)) {
+    if (L.ok) continue;
+    console.log(`  ✗ ${code} ${L.name}：${L.issues.join('；')}`);
+  }
+  for (const w of warnings) console.log(`  ! ${w}`);
+}
+
+if (errors.length) process.exit(1);

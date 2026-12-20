@@ -109,7 +109,13 @@ if (fs.existsSync(statusFile)) {
     errors.push('out/status.json 不是合法 JSON：' + e.message);
   }
   if (st) {
-    if (st.schema !== 'console-status/1') errors.push('status.schema 不是 console-status/1');
+    if (!['console-status/1', 'console-status/2'].includes(st.schema)) errors.push('status.schema 不是 console-status/1 或 /2');
+    if (st.schema === 'console-status/2') {
+      if (!Array.isArray(st.todo)) errors.push('v2 状态缺 todo 数组');
+      if (!st.structure || typeof st.structure.total !== 'number') errors.push('v2 状态缺 structure 汇总');
+      const overlap = (st.todo || []).filter((c) => st.layers && st.layers[c]);
+      if (overlap.length) errors.push('todo 与 layers 重复登记：' + overlap.join('、'));
+    }
     if (!st.summary || typeof st.summary.total !== 'number') errors.push('status 缺 summary');
     if (!Array.isArray(st.global)) errors.push('status 缺 global 数组');
     for (const [L, v] of Object.entries(st.layers || {})) {

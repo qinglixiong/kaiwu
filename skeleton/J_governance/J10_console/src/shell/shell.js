@@ -16,7 +16,7 @@
     if (!el) return null;
     try {
       const v = JSON.parse(el.textContent || 'null');
-      return v && v.schema === 'console-status/1' ? v : null;
+      return v && /^console-status\/[12]$/.test(v.schema) ? v : null;
     } catch {
       return null;
     }
@@ -24,8 +24,11 @@
 
   const globalFailed = STATUS ? STATUS.global.filter((g) => !g.ok) : [];
 
+  const TODO = new Set((STATUS && STATUS.todo) || []);
+
   function layerState(layer) {
     if (!STATUS) return { s: 'none', t: '本次产物未嵌入检查状态；跑 `检查全部.mjs --status` 后重建' };
+    if (TODO.has(layer)) return { s: 'todo', t: '未建层：只有层卡，还没有产物；建层时须同时声明层门禁' };
     if (globalFailed.length) {
       return { s: 'fail', t: '全局门禁未过：' + globalFailed.map((g) => g.name).join('、') };
     }
@@ -190,9 +193,12 @@
   } else {
     const { total, passed, failed } = STATUS.summary;
     const ok = failed === 0;
+    const st = STATUS.structure;
+    const mix = st ? `已建 ${st.built} · 未建 ${st.todo}` : '';
     statEl.innerHTML = baseStat +
       `<br><span class="stat__chip" data-s="${ok ? 'ok' : 'fail'}">检查 ${passed}/${total} ${ok ? '通过' : '有失败'}</span>` +
-      ` <span class="stat__time">${STATUS.generatedAt}</span>`;
+      ` <span class="stat__time">${STATUS.generatedAt}</span>` +
+      (mix ? `<br><span class="stat__time">${mix}${st.warnings ? ` · 待补门禁 ${st.warnings}` : ''}</span>` : '');
   }
   select(fromHash(), false);
 })();

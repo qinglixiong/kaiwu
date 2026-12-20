@@ -17,6 +17,7 @@ const steps = [
   ['目录结构', ['J_governance/J03_rules/门禁/检查目录结构.mjs'], '*'],
   ['依赖方向与内核纯性', ['J_governance/J03_rules/门禁/检查依赖方向.mjs'], '*'],
   ['文档链接与白名单', ['J_governance/J03_rules/门禁/检查文档.mjs'], '*'],
+  ['层内结构（逐层）', ['J_governance/J03_rules/门禁/检查层结构.mjs'], '*'],
   ['设计系统层内结构', ['J_governance/J03_rules/门禁/检查设计系统.mjs', '--strict'], 'A10'],
   ['令牌 DTCG 合规', ['J_governance/J03_rules/门禁/检查令牌格式.mjs', '--strict'], 'A10'],
   ['主题包契约与对比度', ['J_governance/J03_rules/门禁/检查主题.mjs', '--strict'], 'A10'],
@@ -48,6 +49,18 @@ for (const [name, args, layer] of steps) {
 }
 
 if (writeStatus) {
+  /* 逐层结构结果：由层内结构门禁单独产出，用来区分"已建/未建"和逐层错误 */
+  let structure = null;
+  try {
+    const r = spawnSync(process.execPath, ['J_governance/J03_rules/门禁/检查层结构.mjs', '--json'], {
+      cwd: root,
+      encoding: 'utf8',
+    });
+    if (r.stdout) structure = JSON.parse(r.stdout);
+  } catch {
+    structure = null;
+  }
+
   const layers = {};
   for (const s of results) {
     if (s.layer === '*') continue;
@@ -55,8 +68,26 @@ if (writeStatus) {
     (layers[L] ||= { ok: true, steps: [] }).steps.push({ name: s.name, ok: s.ok });
     if (!s.ok) layers[L].ok = false;
   }
+  /* 把结构体检结果并进每层：结构错误 → 该层红；未建层 → todo 名单 */
+  const todo = [];
+  const structureWarnings = structure ? structure.warnings : [];
+  if (structure) {
+    for (const [code, L] of Object.entries(structure.layers)) {
+      if (L.state === 'todo') {
+        todo.push(code);
+        continue;
+      }
+      const entry = (layers[code] ||= { ok: true, steps: [] });
+      entry.steps.unshift({ name: '层内结构', ok: L.ok });
+      if (!L.ok) entry.ok = false;
+    }
+  }
+
   const status = {
-    schema: 'console-status/1',
+    schema: 'console-status/2',
+    structure: structure ? structure.summary : null,
+    todo,
+    warnings: structureWarnings,
     generatedAt: (() => {
     const d = new Date();
     const p = (n) => String(n).padStart(2, '0');
