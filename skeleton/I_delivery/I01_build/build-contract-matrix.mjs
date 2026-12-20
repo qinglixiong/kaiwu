@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../../..'); // 仓库根：预览产物统一放 preview/
 const A10 = path.join(root, 'skeleton/A_client/A10_design_system');
-const outFile = path.join(root, 'preview/组件契约矩阵.html');
+const outFile = path.join(root, 'preview/views/组件契约矩阵.html');
 const checkOnly = process.argv.includes('--check');
 
 /* 解析 tokens.css：--name: value; 然后递归解析 var() */

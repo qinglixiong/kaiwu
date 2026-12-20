@@ -295,7 +295,7 @@ $('q').addEventListener('input', e=>render(e.target.value));
 const outputs = [
   [path.join(layer, 'docs/交互契约对照表.md'), md],
   [path.join(layer, 'dist/interaction-contracts.json'), JSON.stringify(bundle, null, 2) + '\n'],
-  [path.join(root, 'preview/交互契约矩阵.html'), html],
+  [path.join(root, 'preview/views/交互契约矩阵.html'), html],
 ];
 
 let drift = 0;

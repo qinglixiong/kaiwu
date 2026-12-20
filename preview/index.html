@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>分层重构 · 预览入口</title>
+<style>
+  :root{
+    --bg:#fdfdfd; --surface:#fff; --border:#e6e6e6; --border-strong:#dddddd;
+    --text:#141414; --text-2:#636261; --text-3:#706f6a;
+    --brand:#4b6f5a; --brand-soft:#f2f4f2; --hover:#f6f6f6;
+    --r-control:6px; --r-surface:10px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--text);font:12px/20px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;display:flex}
+  .side{inline-size:240px;flex:0 0 240px;background:var(--surface);border-inline-end:1px solid var(--border);display:flex;flex-direction:column;min-height:100%}
+  .brand{display:flex;align-items:center;gap:8px;padding:16px 16px 14px;border-block-end:1px solid var(--border)}
+  .dot{inline-size:8px;block-size:8px;border-radius:50%;background:var(--brand);flex:0 0 auto}
+  .brand b{display:block;font-size:14px;line-height:20px}
+  .brand small{display:block;color:var(--text-3);font-size:11px;line-height:16px}
+  .nav-list{padding:10px 8px;overflow:auto;flex:1}
+  .group{margin-block-end:12px}
+  .group__label{display:flex;align-items:center;gap:6px;padding:6px 8px;color:var(--text-3);font-size:11px;letter-spacing:.02em}
+  .group__label span{display:inline-block;padding:0 5px;border:1px solid var(--border);border-radius:4px;color:var(--text-2);font-size:10px;line-height:15px}
+  .nav{display:block;inline-size:100%;text-align:start;padding:7px 10px;border:0;border-radius:var(--r-control);background:transparent;color:var(--text-2);font:inherit;cursor:pointer}
+  .nav:hover{background:var(--hover);color:var(--text)}
+  .nav[aria-current="page"]{background:var(--brand-soft);color:var(--brand);font-weight:600}
+  .side__foot{padding:10px 16px 14px;border-block-start:1px solid var(--border);color:var(--text-3);font-size:11px;line-height:16px}
+  main{flex:1;min-inline-size:0;display:flex;flex-direction:column}
+  .top{display:flex;align-items:flex-end;gap:12px;padding:14px 20px 12px;background:var(--surface);border-block-end:1px solid var(--border)}
+  .top h1{margin:0;font-size:16px;line-height:24px;font-weight:600}
+  .top p{margin:2px 0 0;color:var(--text-3);font-size:11px;line-height:16px}
+  .chip{margin-inline-start:auto;padding:2px 8px;border:1px solid var(--border);border-radius:999px;color:var(--text-2);font-size:11px;white-space:nowrap}
+  iframe{flex:1;inline-size:100%;border:0;background:#fff}
+  @media (max-width:760px){
+    body{display:block}
+    .side{inline-size:auto;border-inline-end:0;border-block-end:1px solid var(--border)}
+    .brand{padding:12px 14px 10px}
+    .nav-list{display:flex;gap:6px;overflow:auto;padding:8px 12px}
+    .group{display:contents}
+    .group__label{display:none}
+    .nav{inline-size:auto;white-space:nowrap;border:1px solid var(--border);border-radius:999px;padding:5px 12px}
+    .side__foot{display:none}
+    .top{padding:10px 14px}
+    iframe{block-size:calc(100vh - 168px)}
+  }
+</style>
+</head>
+<body>
+<aside class="side">
+  <div class="brand"><span class="dot" aria-hidden="true"></span><div><b>分层重构</b><small>预览入口 · 逐层验收</small></div></div>
+  <nav class="nav-list" aria-label="视图">
+    <div class="group">
+      <div class="group__label"><span>A10</span>设计系统层</div>
+      <button class="nav" type="button" data-view="design-system">设计系统</button>
+      <button class="nav" type="button" data-view="dark">暗色预览</button>
+      <button class="nav" type="button" data-view="icons">图标总览</button>
+      <button class="nav" type="button" data-view="contracts">组件契约矩阵</button>
+    </div>
+    <div class="group">
+      <div class="group__label"><span>A01</span>视图层</div>
+      <button class="nav" type="button" data-view="view">视图层预览</button>
+    </div>
+    <div class="group">
+      <div class="group__label"><span>A02</span>交互层</div>
+      <button class="nav" type="button" data-view="interaction">交互契约矩阵</button>
+    </div>
+  </nav>
+  <div class="side__foot">全部视图由生成器产出<br>新增一层 = 加一条清单</div>
+</aside>
+<main>
+  <header class="top">
+    <div><h1 id="title"></h1><p id="desc"></p></div>
+    <span class="chip" id="layer"></span>
+  </header>
+  <iframe id="stage" title="视图预览"></iframe>
+</main>
+<script src="assets/views.js"></script>
+<script>
+  const views = window.__VIEWS__ || {};
+  const manifest = window.__MANIFEST__ || { views: [] };
+  const stage = document.getElementById('stage');
+  const titleEl = document.getElementById('title');
+  const descEl = document.getElementById('desc');
+  const layerEl = document.getElementById('layer');
+  const navs = [...document.querySelectorAll('.nav')];
+
+  function render(id, push) {
+    const v = manifest.views.find((x) => x.id === id) || manifest.views[0];
+    if (!v) return;
+    titleEl.textContent = v.title;
+    descEl.textContent = v.desc;
+    layerEl.textContent = v.layer + ' · ' + v.layerName;
+    stage.srcdoc = views[v.id] || '<p style="font:14px sans-serif;padding:24px">视图缺失：' + v.id + '</p>';
+    navs.forEach((b) => b.setAttribute('aria-current', String(b.dataset.view === v.id)));
+    if (push) history.replaceState(null, '', '#/' + v.layer.toLowerCase() + '/' + v.id);
+    document.title = v.title + ' · 分层重构预览';
+  }
+
+  navs.forEach((b) => b.addEventListener('click', () => render(b.dataset.view, true)));
+  const fromHash = () => {
+    const m = location.hash.match(/^#\/[^/]+\/([\w-]+)$/);
+    return m ? m[1] : manifest.views[0] && manifest.views[0].id;
+  };
+  window.addEventListener('hashchange', () => render(fromHash(), false));
+  render(fromHash(), false);
+</script>
+</body>
+</html>

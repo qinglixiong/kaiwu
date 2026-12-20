@@ -17,6 +17,7 @@ const steps = [
   ['令牌 DTCG 合规', ['J_governance/J03_rules/门禁/检查令牌格式.mjs', '--strict']],
   ['主题包契约与对比度', ['J_governance/J03_rules/门禁/检查主题.mjs', '--strict']],
   ['视图层结构与语义', ['J_governance/J03_rules/门禁/检查视图.mjs', '--strict']],
+  ['预览门户生成物', ['I_delivery/I01_build/build-portal.mjs', '--check']],
   ['预览页引用完整', ['J_governance/J03_rules/门禁/检查预览引用.mjs', '--strict']],
   ['交互层内结构', ['J_governance/J03_rules/门禁/检查交互.mjs', '--strict']],
   ['交互契约生成物', ['I_delivery/I01_build/build-interaction.mjs', '--check']],

@@ -1,0 +1,54 @@
+{
+  "$description": "预览门户视图清单：由 build-portal.mjs 生成，新增层在此登记",
+  "generatedAt": "2026-12-20",
+  "views": [
+    {
+      "id": "design-system",
+      "layer": "A10",
+      "layerName": "设计系统层",
+      "title": "设计系统",
+      "desc": "令牌、字号、控件、弹窗、主题切换",
+      "file": "设计系统预览.html"
+    },
+    {
+      "id": "dark",
+      "layer": "A10",
+      "layerName": "设计系统层",
+      "title": "暗色预览",
+      "desc": "同一套组件的暗色令牌表现",
+      "file": "暗色预览.html"
+    },
+    {
+      "id": "icons",
+      "layer": "A10",
+      "layerName": "设计系统层",
+      "title": "图标总览",
+      "desc": "按类别浏览全部图标",
+      "file": "图标总览.html"
+    },
+    {
+      "id": "contracts",
+      "layer": "A10",
+      "layerName": "设计系统层",
+      "title": "组件契约矩阵",
+      "desc": "六组件的结构、状态、可访问性约束",
+      "file": "组件契约矩阵.html"
+    },
+    {
+      "id": "view",
+      "layer": "A01",
+      "layerName": "视图层",
+      "title": "视图层预览",
+      "desc": "外壳、文档、空态、错误态",
+      "file": "视图层预览.html"
+    },
+    {
+      "id": "interaction",
+      "layer": "A02",
+      "layerName": "交互层",
+      "title": "交互契约矩阵",
+      "desc": "意图、键位、焦点、组件模式",
+      "file": "交互契约矩阵.html"
+    }
+  ]
+}

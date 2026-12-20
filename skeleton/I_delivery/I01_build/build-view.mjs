@@ -81,7 +81,7 @@ details{margin-top:12px;color:var(--color-text-secondary)}
 ${sections}
 </body></html>
 `;
-outputs.set(path.join(repoRoot, 'preview/视图层预览.html'), page);
+outputs.set(path.join(repoRoot, 'preview/views/视图层预览.html'), page);
 
 let stale = 0;
 for (const [file, content] of outputs) {

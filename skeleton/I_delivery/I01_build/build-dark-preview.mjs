@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '../../..');
 const A10 = path.join(repoRoot, 'skeleton/A_client/A10_design_system');
-const outFile = path.join(repoRoot, 'preview/暗色预览.html');
+const outFile = path.join(repoRoot, 'preview/views/暗色预览.html');
 const checkOnly = process.argv.includes('--check');
 
 /* 把暗色覆盖解析成具体值：语义令牌里 {$value: {color...}} → 从 manifest 亮色值替换 */
@@ -131,5 +131,5 @@ if (checkOnly) {
   console.log('✓ 暗色预览页与暗色令牌一致');
 } else {
   fs.writeFileSync(outFile, html);
-  console.log(`✓ 已生成 preview/暗色预览.html（覆盖 ${Object.keys(overrides).length} 个暗色令牌）`);
+  console.log(`✓ 已生成 preview/views/暗色预览.html（覆盖 ${Object.keys(overrides).length} 个暗色令牌）`);
 }

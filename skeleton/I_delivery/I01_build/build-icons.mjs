@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../../..'); // 仓库根：预览产物统一放 preview/
 const dir = path.join(root, 'skeleton/A_client/A10_design_system/icons');
-const outFile = path.join(root, 'preview/图标总览.html');
+const outFile = path.join(root, 'preview/views/图标总览.html');
 const checkOnly = process.argv.includes('--check');
 const index = JSON.parse(fs.readFileSync(path.join(dir, 'index.json'), 'utf8'));
 

@@ -1,52 +1,77 @@
 #!/usr/bin/env node
 /**
- * 检查预览页引用（两件事）
- *   1) 源页 preview/*.html 的本地引用必须存在（允许 ../，供本地浏览）
- *   2) 发布包（各 site-* 目录下的 index.html）不得引用站点根之外的路径（否则上线必 404）
+ * 预览门户完整性门禁（R-PV-01..05）
+ * 唯一入口 preview/index.html 必须覆盖全部视图，且本地与线上两种形态都能独立工作。
  * 用法：node 检查预览引用.mjs [--strict]
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+const here = path.dirname(fileURLToPath(import.meta.url));
+const previewDir = path.resolve(here, '../../../../preview');
+const viewsDir = path.join(previewDir, 'views');
 const strict = process.argv.includes('--strict');
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
-const previewDir = path.join(root, '../preview');
 const errors = [];
 
-const scan = (file, baseDir, forbidUp) => {
-  const html = fs.readFileSync(file, 'utf8');
-  const refs = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map((m) => m[1]);
-  for (const ref of new Set(refs)) {
-    if (/^(https?:|data:|#|mailto:)/.test(ref)) continue;
-    if (forbidUp && ref.startsWith('..')) errors.push(`${path.relative(previewDir, file)} 引用了站点根之外的路径：${ref}`);
-    if (!fs.existsSync(path.resolve(baseDir, ref))) errors.push(`${path.relative(previewDir, file)} 引用了不存在的文件：${ref}`);
+const read = (f) => fs.readFileSync(f, 'utf8');
+const portal = path.join(previewDir, 'index.html');
+const manifestFile = path.join(previewDir, 'manifest.json');
+const viewsJsFile = path.join(previewDir, 'assets/views.js');
+
+if (!fs.existsSync(portal)) errors.push('缺门户入口 preview/index.html（跑 build-portal.mjs）');
+if (!fs.existsSync(manifestFile)) errors.push('缺视图清单 preview/manifest.json（跑 build-portal.mjs）');
+if (!fs.existsSync(viewsJsFile)) errors.push('缺视图数据 preview/assets/views.js（跑 build-portal.mjs）');
+
+let manifest = { views: [] };
+if (fs.existsSync(manifestFile)) manifest = JSON.parse(read(manifestFile));
+
+if (fs.existsSync(portal)) {
+  const html = read(portal);
+  if (/(?:src|href)="\.\.?\//.test(html)) errors.push('index.html 含相对越级引用，线上会 404');
+  const externals = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map((m) => m[1])
+    .filter((u) => !/^(#|https?:|data:)/.test(u));
+  for (const u of externals) {
+    if (!fs.existsSync(path.join(previewDir, u))) errors.push(`index.html 引用了不存在的文件：${u}`);
   }
-};
-
-const pages = fs.existsSync(previewDir) ? fs.readdirSync(previewDir).filter((f) => f.endsWith('.html')) : [];
-pages.forEach((p) => scan(path.join(previewDir, p), previewDir, false));
-
-const publishRoot = path.join(previewDir, 'publish');
-const bundles = fs.existsSync(publishRoot)
-  ? fs.readdirSync(publishRoot).filter((d) => fs.existsSync(path.join(publishRoot, d, 'index.html')))
-  : [];
-bundles.forEach((d) => scan(path.join(publishRoot, d, 'index.html'), path.join(publishRoot, d), true));
-
-const deliverable = path.join(root, '../design-system.html');
-if (!fs.existsSync(deliverable)) errors.push('缺少唯一交付物 design-system.html（跑 build-publish.mjs）');
-else {
-  const html = fs.readFileSync(deliverable, 'utf8');
-  if (/\.\.\//.test(html)) errors.push('design-system.html 含越级路径，未自包含');
-  if (!/data-brand="cockpit"/.test(html)) errors.push('design-system.html 未绑定默认品牌 cockpit');
-  const bundle = path.join(previewDir, 'publish/site-preview/index.html');
-  if (fs.existsSync(bundle) && fs.readFileSync(bundle, 'utf8') !== html) errors.push('design-system.html 与发布包不一致（跑 build-publish.mjs）');
+  if (!html.includes('assets/views.js')) errors.push('index.html 未引用 assets/views.js');
 }
 
-console.log(`预览引用检查：源页 ${pages.length} 个 / 发布包 ${bundles.length} 个 / 交付物 1 个`);
+if (fs.existsSync(viewsJsFile)) {
+  const js = read(viewsJsFile);
+  for (const v of manifest.views) {
+    if (!js.includes(`"${v.id}":`)) errors.push(`views.js 缺视图数据：${v.id}`);
+  }
+}
+
+const files = fs.existsSync(viewsDir) ? fs.readdirSync(viewsDir).filter((f) => f.endsWith('.html')) : [];
+const listed = new Set(manifest.views.map((v) => v.file));
+for (const f of files) {
+  if (!listed.has(f)) errors.push(`views/${f} 未登记进门户清单，用户点不到`);
+}
+for (const v of manifest.views) {
+  const file = path.join(viewsDir, v.file);
+  if (!fs.existsSync(file)) { errors.push(`清单登记的 views/${v.file} 不存在`); continue; }
+  const html = read(file);
+  const refs = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map((m) => m[1])
+    .filter((u) => !/^(#|https?:|data:)/.test(u));
+  for (const u of refs) {
+    if (!fs.existsSync(path.resolve(viewsDir, u))) errors.push(`views/${v.file} 引用了不存在的文件：${u}`);
+  }
+}
+
+const bundle = path.join(previewDir, 'publish/site-portal/index.html');
+if (!fs.existsSync(bundle)) errors.push('缺发布包 publish/site-portal/index.html（跑 build-publish.mjs）');
+else {
+  const html = read(bundle);
+  if (/(?:src|href)="\.\.?\//.test(html)) errors.push('发布包含相对引用，线上会 404');
+  if (!html.includes('window.__VIEWS__')) errors.push('发布包未内联视图数据');
+}
+
+console.log(`预览门户检查：清单 ${manifest.views.length} 个视图 / 视图文件 ${files.length} 个 / 发布包 ${fs.existsSync(bundle) ? 1 : 0} 个`);
 if (errors.length) {
   errors.forEach((e) => console.log(`- ${e}`));
   if (strict) process.exit(1);
 } else {
-  console.log('✓ 源页引用均存在；发布包自包含，无越出站点根的路径');
+  console.log('✓ 唯一入口覆盖全部视图，本地与线上形态均自包含');
 }

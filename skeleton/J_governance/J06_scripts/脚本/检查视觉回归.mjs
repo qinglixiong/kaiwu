@@ -15,8 +15,8 @@ const root = path.resolve(here, '../../..');
 const repoRoot = path.resolve(root, '..');
 /* 两张基线：亮色整页、暗色组件页 */
 const cases = [
-  { page: 'preview/设计系统预览.html', baseline: 'preview/baseline.png', label: '亮色整页' },
-  { page: 'preview/暗色预览.html', baseline: 'preview/baseline-dark.png', label: '暗色组件页' },
+  { page: 'preview/views/设计系统预览.html', baseline: 'preview/baseline.png', label: '亮色整页' },
+  { page: 'preview/views/暗色预览.html', baseline: 'preview/baseline-dark.png', label: '暗色组件页' },
 ];
 const update = process.argv.includes('--update');
 const THRESHOLD = 0.002; // 允许 0.2% 的字节差异（抗锯齿噪声）
