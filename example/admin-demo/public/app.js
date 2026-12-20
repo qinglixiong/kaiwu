@@ -1,4 +1,8 @@
 /* 管理后台演示 · 前端逻辑（零依赖，原生 DOM）。权限完全由后端 D09 内核下发的 nav/perms 驱动。 */
+window.addEventListener('error', (e) => {
+  const el = document.getElementById('login-error');
+  if (el) el.textContent = '页面脚本错误：' + (e.message || '未知错误');
+});
 (() => {
   const $ = (id) => document.getElementById(id);
   const loginView = $('login-view');
@@ -7,7 +11,10 @@
   let me = null;
   let nav = [];
   let perms = [];
-  let token = sessionStorage.getItem('demo_token') || null; // iframe 里 cookie 常被拦，token 存 sessionStorage
+  // iframe 沙箱可能禁用 sessionStorage —— 必须安全降级，否则脚本顶层抛错、所有事件监听都不生效
+  let token = null;
+  try { token = sessionStorage.getItem('demo_token') || null; } catch { /* 无 storage 时用内存 token */ }
+  const saveToken = (t) => { try { if (t) sessionStorage.setItem('demo_token', t); else sessionStorage.removeItem('demo_token'); } catch { /* 忽略 */ } };
 
   async function api(path, options = {}) {
     const headers = { ...(options.headers || {}) };
@@ -28,7 +35,7 @@
         body: JSON.stringify({ username: $('login-user').value, password: $('login-pass').value }),
       });
       token = res.token;
-      sessionStorage.setItem('demo_token', token);
+      saveToken(token);
       await enterApp();
     } catch (err) {
       $('login-error').textContent = err.message;
@@ -38,7 +45,7 @@
   $('logout').addEventListener('click', async () => {
     await api('/auth/logout', { method: 'POST' }).catch(() => {});
     token = null;
-    sessionStorage.removeItem('demo_token');
+    saveToken(null);
     me = null; nav = []; perms = [];
     appView.hidden = true; loginView.hidden = false;
   });
@@ -126,5 +133,5 @@
   function mkError(msg) { const p = document.createElement('p'); p.className = 'error'; p.textContent = msg; return p; }
 
   // 自动恢复会话
-  if (token) api('/auth/me').then(enterApp).catch(() => { sessionStorage.removeItem('demo_token'); });
+  if (token) api('/auth/me').then(enterApp).catch(() => { saveToken(null); });
 })();
