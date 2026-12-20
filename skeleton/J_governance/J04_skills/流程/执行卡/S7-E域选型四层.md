@@ -11,3 +11,8 @@
 4. 接回：把 4 行测试加进 `J_governance/J06_scripts/脚本/检查全部.mjs` steps（层码 E05/E06/E07/E09）——**若治理会话已接回则不要重复加**。
 5. 验证：本域测试全绿 → 全量 `检查全部.mjs --fix --status` 绿 → 干净 worktree 复跑绿＋产物字节一致 → 一次提交 → push 分支 → 开 PR（ruleset 要求 CI publish 绿）→ 通知治理会话合并。
 6. 披露：每层完成报一句（层码＋用例数）；不闷头批处理；遇契约冲突停下问治理会话。
+## 教学栏（v2.2 retrofit）
+方法见认知地图·学习法；义务见 governance-role §九。
+
+## 提交标签
+[card:S7]（R-CN-21）。

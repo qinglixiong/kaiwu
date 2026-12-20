@@ -7,7 +7,13 @@
       "baseline_fingerprint": "8348f35db3ac4df8254f08c797f50c107c73df0c7974e7f6c20c489b3111c5e0",
       "variants": [],
       "compat": {
-        "note": "layout×shell×theme 兼容矩阵待首批变体落定时补"
+        "axes": {
+          "shell": ["console", "list-detail", "mix", "supporting-pane", "workbench", "top-nav", "feed"],
+          "theme": ["standard", "cockpit"],
+          "layout": ["default（未开变体点，单套；开点另走 variant-set-design 判因）"]
+        },
+        "matrix": [],
+        "note": "shell×theme 逐格（ok/blocked＋依据）由 S10 工人交付时登记；layout 轴当前单套不入矩阵格"
       },
       "note": "基线＝原五区壳按重构骨架范式落地：appearance/passport/look.css/src/*.mjs/tests；几何唯一源 tokens sh 组；原 .ts/spec 生成体系不入库；J10 验收台手写壳仅为视觉投影"
     }
