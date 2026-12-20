@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // 统一检查入口：一条命令跑完全部门禁
-// 用法：node J_governance/J06_scripts/脚本/检查全部.mjs [--status] [--quiet] [--fix]
+// 用法：node J_governance/J06_scripts/脚本/检查全部.mjs [--status] [--quiet] [--fix] [--fast]
 //   --status  额外把逐项结果写成 J_governance/J10_console/out/status.json，供验收台显示层状态
 //   --quiet   只打印失败项与总结（提交钩子用：正常提交不刷屏）
 //   --fix     先按登记重跑全部生成器（派生物 + 验收台产物），再检查：改完源不用手动重建
-//   说明：全量 31 项本机约 8 秒（单项最长 2.7 秒），因此不设"只跑受影响层"的快检——
-//   那会把一致性交给记忆；真正的耗时在网络上，见 .githooks 与远端通道。
-import { spawnSync } from 'node:child_process';
+//   --fast    只跑秒级结构/文档/密钥/流水线子集（pre-commit 用）；全量每批手动一次＋CI 干净检出兜底
+//   并行：各门禁互不写共享文件（--fix 的重建在检查前串行完成），故无依赖者并发跑（池 6，KAIWU_POOL 可调），
+//   结果按登记序汇总；单项失败不影响其余项跑完，一次给全结论。
+import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,6 +17,7 @@ const root = path.resolve(here, '../../..');
 const writeStatus = process.argv.includes('--status');
 const quiet = process.argv.includes('--quiet');
 const fixFirst = process.argv.includes('--fix');
+const fastMode = process.argv.includes('--fast');
 const BUILD_DIR = 'I_delivery/I01_build';
 
 /* 每项门禁声明它约束哪些层：'*' 表示全局约束（任一失败，全台转红） */
@@ -68,25 +70,57 @@ function rebuild() {
 
 if (fixFirst) rebuild();
 
+/* pre-commit 快子集：只跑扫描类秒级门禁；测试/产物一致/设计系统重校验留给每批手动全量＋CI。
+   失败仍会拦提交；全量结论以手动一次与 CI 干净检出为准，不靠记忆保一致性。 */
+const FAST_NAMES = new Set([
+  '目录结构', '层表口径一致', '依赖方向与内核纯性', '文档链接与白名单', '密钥不入库',
+  '流水线单一', '规则与门禁可追溯', '壳槽位节奏', '部署清单合规', '构建脚本登记',
+]);
+
 /* 产物可复现（干净检出）只对「已提交树」有意义：pre-commit 面对的是含未提交编辑的工作树，
    干净检出必然不一致，属时机错误。故 pre-commit（KAIWU_PRECOMMIT=1）跳过该项，CI 对已提交树严格跑。 */
-const activeSteps = process.env.KAIWU_PRECOMMIT ? steps.filter(([n]) => n !== '产物可复现') : steps;
+let activeSteps = process.env.KAIWU_PRECOMMIT ? steps.filter(([n]) => n !== '产物可复现') : steps;
+if (fastMode) activeSteps = activeSteps.filter(([n]) => FAST_NAMES.has(n));
 
-const results = [];
+/* 并发池：门禁皆只读（重建已在前面串行完成），互不写共享文件，可安全并行 */
+const POOL = Math.max(1, Number(process.env.KAIWU_POOL || 6));
+const runOne = (args) => new Promise((resolve) => {
+  const c = spawn(process.execPath, args, { cwd: root });
+  let out = '', err = '';
+  c.stdout.on('data', (d) => { out += d; });
+  c.stderr.on('data', (d) => { err += d; });
+  c.on('close', (code) => resolve({ code, out, err }));
+  c.on('error', () => resolve({ code: 1, out, err: err + '\nspawn 失败' }));
+});
+
+const results = new Array(activeSteps.length);
 let failed = 0;
-for (const [name, args, layer] of activeSteps) {
-  if (!quiet) console.log(`\n== ${name} ==`);
-  const r = spawnSync(process.execPath, args, { cwd: root, stdio: quiet ? 'pipe' : 'inherit' });
-  const ok = r.status === 0;
-  results.push({ name, ok, layer });
-  if (!ok) {
-    failed++;
-    console.error(`✗ ${name} 未通过`);
-    if (quiet && r.stdout) console.error(String(r.stdout).trim().split('\n').slice(-12).join('\n'));
+let cursor = 0;
+async function worker() {
+  while (cursor < activeSteps.length) {
+    const i = cursor++;
+    const [name, args, layer] = activeSteps[i];
+    const r = await runOne(args);
+    const ok = r.code === 0;
+    results[i] = { name, ok, layer, out: r.out, err: r.err };
+    if (!ok) failed++;
+  }
+}
+await Promise.all(Array.from({ length: Math.min(POOL, activeSteps.length) }, worker));
+
+for (const s of results) {
+  if (!quiet) {
+    console.log(`\n== ${s.name} ==`);
+    if (s.out.trim()) console.log(s.out.trim());
+  }
+  if (!s.ok) {
+    console.error(`✗ ${s.name} 未通过`);
+    const tail = (s.err || s.out).trim().split('\n').slice(-12).join('\n');
+    if (tail) console.error(tail);
   }
 }
 
-if (writeStatus) {
+if (writeStatus && !fastMode) {
   /* 逐层结构结果：由层内结构门禁单独产出，用来区分"已建/未建"和逐层错误 */
   let structure = null;
   try {
@@ -173,7 +207,7 @@ if (writeStatus) {
     const p = (n) => String(n).padStart(2, '0');
     return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
   })(),
-    summary: { total: steps.length, passed: steps.length - failed, failed },
+    summary: { total: activeSteps.length, passed: activeSteps.length - failed, failed },
     global: results.filter((s) => s.layer === '*').map((s) => ({ name: s.name, ok: s.ok })),
     layers,
   };
@@ -184,7 +218,7 @@ if (writeStatus) {
 }
 
 if (failed) {
-  console.error(`\n统一检查失败：${failed}/${steps.length} 项未通过`);
+  console.error(`\n统一检查失败：${failed}/${activeSteps.length} 项未通过${fastMode ? '（快子集）' : ''}`);
   process.exit(1);
 }
-console.log(`\n统一检查通过：${steps.length}/${steps.length} 项`);
+console.log(`\n统一检查通过：${activeSteps.length}/${activeSteps.length} 项${fastMode ? '（快子集）' : ''}`);
