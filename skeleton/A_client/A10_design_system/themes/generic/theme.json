@@ -1,0 +1,123 @@
+{
+  "$schema": "a10/theme@1",
+  "name": "generic",
+  "description": "通用 SaaS 尺度：控件 24/32/40、标签 14、亮蓝 #175fd3、面板圆角 8（保留作对照）",
+  "overrides": {
+    "color": {
+      "brand": {
+        "bg": {
+          "$value": "{color.blue.600}"
+        },
+        "bg-hover": {
+          "$value": "{color.blue.700}"
+        },
+        "bg-active": {
+          "$value": "{color.blue.800}"
+        },
+        "bg-soft": {
+          "$value": "{color.blue.50}"
+        },
+        "text": {
+          "$value": "{color.blue.600}"
+        },
+        "text-on": {
+          "$value": "{color.neutral.0}"
+        }
+      },
+      "border": {
+        "focus": {
+          "$value": "{color.blue.500}"
+        }
+      },
+      "text": {
+        "link": {
+          "$value": "{color.blue.600}"
+        }
+      }
+    },
+    "radius": {
+      "control": {
+        "$value": "6px"
+      },
+      "surface": {
+        "$value": "8px"
+      }
+    },
+    "text": {
+      "body": {
+        "$value": {
+          "fontFamily": "{font-family.sans}",
+          "fontSize": "{font-size.14}",
+          "lineHeight": "{line-height.22}",
+          "fontWeight": "{font-weight.regular}"
+        }
+      },
+      "body-strong": {
+        "$value": {
+          "fontFamily": "{font-family.sans}",
+          "fontSize": "{font-size.14}",
+          "lineHeight": "{line-height.22}",
+          "fontWeight": "{font-weight.semibold}"
+        }
+      },
+      "title": {
+        "$value": {
+          "fontFamily": "{font-family.sans}",
+          "fontSize": "{font-size.16}",
+          "lineHeight": "{line-height.24}",
+          "fontWeight": "{font-weight.medium}"
+        }
+      },
+      "heading": {
+        "$value": {
+          "fontFamily": "{font-family.sans}",
+          "fontSize": "{font-size.24}",
+          "lineHeight": "{line-height.36}",
+          "fontWeight": "{font-weight.semibold}"
+        }
+      },
+      "caption": {
+        "$value": {
+          "fontFamily": "{font-family.sans}",
+          "fontSize": "{font-size.12}",
+          "lineHeight": "{line-height.16}",
+          "fontWeight": "{font-weight.regular}"
+        }
+      },
+      "code": {
+        "$value": {
+          "fontFamily": "{font-family.mono}",
+          "fontSize": "{font-size.12}",
+          "lineHeight": "{line-height.20}",
+          "fontWeight": "{font-weight.regular}"
+        }
+      }
+    },
+    "size": {
+      "control": {
+        "sm": {
+          "$value": "24px"
+        },
+        "md": {
+          "$value": "32px"
+        },
+        "lg": {
+          "$value": "40px"
+        }
+      },
+      "row": {
+        "compact": {
+          "$value": "24px"
+        },
+        "regular": {
+          "$value": "32px"
+        }
+      },
+      "icon": {
+        "md": {
+          "$value": "24px"
+        }
+      }
+    }
+  }
+}

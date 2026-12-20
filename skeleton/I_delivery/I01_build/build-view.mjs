@@ -12,6 +12,7 @@ const checkOnly = process.argv.includes('--check');
 
 const contracts = JSON.parse(fs.readFileSync(path.join(A01, 'contracts/components.json'), 'utf8'));
 const tokensCss = fs.readFileSync(path.join(A10, 'tokens/generated/tokens.css'), 'utf8');
+const themesCss = fs.readFileSync(path.join(A10, 'tokens/generated/themes.css'), 'utf8');
 const looks = ['button', 'input', 'select', 'tag', 'table', 'dialog']
   .map((n) => fs.readFileSync(path.join(A10, 'components', n, 'default/look.css'), 'utf8')).join('\n');
 const icon = (name) => fs.readFileSync(path.join(A10, `icons/svg/${name}.svg`), 'utf8').replace('<svg', '<svg width="16" height="16" aria-hidden="true"');
@@ -59,10 +60,11 @@ const sections = Object.entries(contracts.components).map(([n, c]) => {
 }).join('\n');
 
 const page = `<!DOCTYPE html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="zh-CN" data-brand="qoder"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>A01 视图层预览</title>
 <style>
 ${tokensCss}
+${themesCss}
 ${looks}
 body{margin:0;padding:32px 40px;background:var(--color-bg-page);color:var(--color-text-primary);font-family:var(--font-family-sans)}
 h1{font:var(--text-heading);margin:0 0 4px}

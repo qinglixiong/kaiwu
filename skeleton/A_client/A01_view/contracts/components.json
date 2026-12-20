@@ -56,7 +56,7 @@
         "错误信息用 aria-describedby 关联",
         "占位符不得替代标签"
       ],
-      "markup": "<div class=\"field\" data-size=\"md\" data-state=\"default\" data-invalid=\"false\">\n  <label class=\"field__label\" for=\"{{id}}\">{{label}}</label>\n  <input class=\"field__input\" id=\"{{id}}\" type=\"text\" autocomplete=\"off\" aria-describedby=\"{{id}}-hint {{id}}-error\" />\n  <p class=\"field__hint\" id=\"{{id}}-hint\">{{hint}}</p>\n  <p class=\"field__error\" id=\"{{id}}-error\" hidden>{{error}}</p>\n</div>"
+      "markup": "<div class=\"input\" data-size=\"md\" data-state=\"default\" data-invalid=\"false\">\n  <label class=\"input__label\" for=\"{{id}}\">{{label}}</label>\n  <input class=\"input__field\" id=\"{{id}}\" type=\"text\" autocomplete=\"off\" aria-describedby=\"{{id}}-hint {{id}}-error\" />\n  <p class=\"input__hint\" id=\"{{id}}-hint\">{{hint}}</p>\n  <p class=\"input__error\" id=\"{{id}}-error\" hidden>{{error}}</p>\n</div>"
     },
     "select": {
       "element": "div",
@@ -74,7 +74,7 @@
       "slots": [
         "label",
         "value",
-        "popup"
+        "menu"
       ],
       "intents": [
         "select.open",
@@ -87,7 +87,7 @@
         "展开时 aria-expanded=true",
         "选项用 aria-selected 标记"
       ],
-      "markup": "<div class=\"field\" data-size=\"md\" data-state=\"default\">\n  <span class=\"field__label\" id=\"{{id}}-label\">{{label}}</span>\n  <div class=\"select\" role=\"combobox\" tabindex=\"0\" aria-haspopup=\"listbox\" aria-expanded=\"false\" aria-labelledby=\"{{id}}-label\" data-open=\"false\">\n    <span class=\"select__value\">{{value}}</span>\n    <div class=\"select__popup\" role=\"listbox\" hidden>{{popup}}</div>\n  </div>\n</div>"
+      "markup": "<div class=\"select\" role=\"combobox\" tabindex=\"0\" aria-haspopup=\"listbox\" aria-expanded=\"false\" aria-labelledby=\"{{id}}-label\" data-size=\"md\" data-state=\"default\" data-open=\"false\">\n  <span class=\"select__label\" id=\"{{id}}-label\">{{label}}</span>\n  <span class=\"select__field\">\n    <span class=\"select__value\">{{value}}</span>\n  </span>\n  <div class=\"select__menu\" role=\"listbox\" hidden>{{popup}}</div>\n</div>"
     },
     "tag": {
       "element": "span",
@@ -154,7 +154,7 @@
       "slots": [
         "title",
         "body",
-        "actions",
+        "footer",
         "close"
       ],
       "intents": [
@@ -168,7 +168,7 @@
         "打开后焦点进入对话框，关闭后归还触发元素（A02 负责）",
         "关闭按钮 aria-label=关闭"
       ],
-      "markup": "<div class=\"dialog\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"{{id}}-title\" data-size=\"md\" data-state=\"open\">\n  <h2 class=\"dialog__title\" id=\"{{id}}-title\">{{title}}</h2>\n  <div class=\"dialog__body\">{{body}}</div>\n  <div class=\"dialog__actions\">{{actions}}</div>\n  <button class=\"dialog__close\" type=\"button\" aria-label=\"关闭\">{{icon}}</button>\n</div>"
+      "markup": "<div class=\"dialog\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"{{id}}-title\" data-size=\"md\" data-state=\"open\">\n  <div class=\"dialog__overlay\"></div>\n  <div class=\"dialog__surface\">\n    <h2 class=\"dialog__title\" id=\"{{id}}-title\">{{title}}</h2>\n    <div class=\"dialog__body\">{{body}}</div>\n    <div class=\"dialog__footer\">{{actions}}</div>\n    <button class=\"dialog__close\" type=\"button\" aria-label=\"关闭\">{{icon}}</button>\n  </div>\n</div>"
     }
   }
 }

@@ -1,10 +1,11 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-brand="qoder">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>A10 设计系统预览</title>
 <style>
+/* tokens.css */
 /* 自动生成：node I_delivery/I01_build/build-tokens.mjs，请勿手改 */
 @layer tokens {
   :where(:root) {
@@ -253,8 +254,66 @@
     --motion-duration-slow: 0ms;
   }
 }
+
 </style>
 <style>
+/* themes.css */
+/* 自动生成：node I_delivery/I01_build/build-themes.mjs，请勿手改 */
+/* 主题包：generic —— 通用 SaaS 尺度：控件 24/32/40、标签 14、亮蓝 #175fd3、面板圆角 8（保留作对照） */
+[data-brand="generic"] {
+  --color-brand-bg: #175fd3;
+  --color-brand-bg-hover: #1950a9;
+  --color-brand-bg-active: #1c417d;
+  --color-brand-bg-soft: #f5f7fa;
+  --color-brand-text: #175fd3;
+  --color-brand-text-on: #ffffff;
+  --color-border-focus: #2e76ea;
+  --color-text-link: #175fd3;
+  --radius-control: 6px;
+  --radius-surface: 8px;
+  --text-body: 400 14px/22px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --text-body-strong: 600 14px/22px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --text-title: 500 16px/24px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --text-heading: 600 24px/36px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --text-caption: 400 12px/16px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --text-code: 400 12px/20px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --size-control-sm: 24px;
+  --size-control-md: 32px;
+  --size-control-lg: 40px;
+  --size-row-compact: 24px;
+  --size-row-regular: 32px;
+  --size-icon-md: 24px;
+}
+
+/* 主题包：qoder —— 驾驶舱基线：开发者工具密度（控件 24/28/32、标签 12、靛蓝 #3558d9、面板圆角 10） */
+[data-brand="qoder"] {
+  --color-brand-bg: #3558d9;
+  --color-brand-bg-hover: #2c4bc4;
+  --color-brand-bg-active: #2944ad;
+  --color-brand-bg-soft: #eef3ff;
+  --color-brand-text: #3558d9;
+  --color-brand-text-on: #ffffff;
+  --color-border-focus: #4a72f5;
+  --color-text-link: #3558d9;
+  --radius-control: 6px;
+  --radius-surface: 10px;
+  --text-body: 400 12px/20px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --text-body-strong: 600 12px/20px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --text-title: 500 14px/20px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --text-heading: 600 20px/28px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --text-caption: 400 12px/16px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --text-code: 400 12px/20px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --size-control-sm: 24px;
+  --size-control-md: 28px;
+  --size-control-lg: 32px;
+  --size-row-compact: 24px;
+  --size-row-regular: 28px;
+  --size-icon-md: 20px;
+}
+
+</style>
+<style>
+/* look.css */
 /* button · 默认方案 —— 只写外观，行为与绑定不在本层 */
 :where(.button) {
   --button-height: var(--size-control-md);
@@ -300,8 +359,10 @@
 .button:disabled,
 .button[aria-disabled="true"] { background: var(--color-bg-disabled); color: var(--color-text-disabled); }
 .button[aria-busy="true"] { background: var(--button-bg-hover); }
+
 </style>
 <style>
+/* look.css */
 /* input · 默认方案 —— 只写外观，行为与绑定不在本层 */
 :where(.input) {
   --input-height: var(--size-control-md);
@@ -329,6 +390,9 @@
   font: var(--input-font);
 }
 
+.input__label { font: var(--text-body-strong); color: var(--color-text-primary); }
+.input__hint { font: var(--text-caption); color: var(--color-text-tertiary); margin: 0; }
+
 .input__field::placeholder { color: var(--input-placeholder); }
 .input__field:hover { border-color: var(--color-border-strong); }
 .input__field:focus-visible { border-color: var(--input-ring); outline: var(--border-strong) solid var(--input-ring); outline-offset: 0; }
@@ -337,8 +401,10 @@
 .input[data-size="lg"] { --input-height: var(--size-control-lg); --input-padding-x: var(--space-inset-lg); }
 .input[data-invalid="true"] .input__field { border-color: var(--color-border-danger); }
 .input__error { color: var(--input-error); font: var(--text-caption); }
+
 </style>
 <style>
+/* look.css */
 /* tag · 默认方案 —— 只写外观，行为与绑定不在本层 */
 :where(.tag) {
   --tag-height: var(--size-control-sm);
@@ -371,8 +437,10 @@
 .tag:hover { background: var(--color-bg-hover); }
 .tag:focus-visible { outline: var(--border-strong) solid var(--color-border-focus); outline-offset: var(--border-strong); }
 .tag[aria-selected="true"] { background: var(--color-bg-selected); border-color: var(--color-border-strong); }
+
 </style>
 <style>
+/* look.css */
 /* table · 默认方案 —— 只写外观，行为与绑定不在本层 */
 :where(.table) {
   --table-row-height: var(--size-row-regular);
@@ -393,8 +461,10 @@
 .table td:focus-visible { outline: var(--border-strong) solid var(--color-border-focus); outline-offset: calc(-1 * var(--border-strong)); }
 .table[data-density="compact"] { --table-row-height: var(--size-row-compact); }
 .table__empty { color: var(--color-text-tertiary); font: var(--text-body); }
+
 </style>
 <style>
+/* look.css */
 /* dialog · 默认方案 —— 只写外观，行为与绑定不在本层 */
 :where(.dialog) {
   --dialog-max-inline: var(--size-panel-md);
@@ -405,7 +475,10 @@
   --dialog-padding: var(--space-inset-lg);
 }
 
-.dialog__overlay { position: fixed; inset: 0; background: var(--color-bg-mask); }
+.dialog { position: relative; }
+.dialog__overlay { position: absolute; inset: 0; background: var(--color-bg-mask); border-radius: var(--dialog-radius); }
+.dialog__surface { position: relative; }
+.dialog__close { position: absolute; inset-block-start: var(--space-inset-sm); inset-inline-end: var(--space-inset-sm); }
 .dialog__surface {
   max-inline-size: var(--dialog-max-inline);
   padding: var(--dialog-padding);
@@ -419,6 +492,7 @@
 .dialog__title { font: var(--text-heading); }
 .dialog__body { font: var(--text-body); color: var(--color-text-secondary); }
 .dialog__footer { display: flex; justify-content: end; gap: var(--space-inline-md); }
+
 </style>
 <style>
   body { margin: 0; padding: 32px; background: var(--color-bg-canvas); color: var(--color-text-primary); font: var(--text-body); }
@@ -434,6 +508,10 @@
   .ico { margin: 0; display: flex; flex-direction: column; align-items: center; gap: var(--space-stack-xs); color: var(--color-text-secondary); }
   .ico figcaption { font: var(--text-caption); color: var(--color-text-tertiary); }
   .dark { background: var(--color-bg-canvas); color: var(--color-text-primary); }
+  .theme-pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .theme-pair>div{border:1px solid var(--color-border-subtle);border-radius:var(--radius-surface);padding:14px}
+  .theme-pair h3{margin:0 0 10px}
+  @media (max-width:760px){.theme-pair{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -441,17 +519,18 @@
 
   <section class="card">
     <h2>字号 · 真实像素</h2>
+    <p class="muted" style="margin:0 0 10px;font:var(--text-caption);color:var(--color-text-tertiary)">以下数值为当前默认主题 qoder（驾驶舱基线）；切到 generic 会整体变成 14/22、16/24、24/36。</p>
     <div class="ruler"><b>12 / 16</b><span style="font: var(--text-caption)">辅助文字 三级信息</span></div>
-    <div class="ruler"><b>14 / 22</b><span style="font: var(--text-body)">正文 14 像素，行高 22，界面里的默认字</span></div>
-    <div class="ruler"><b>14 / 22</b><span style="font: var(--text-body-strong)">正文加粗 用于重点与表头</span></div>
-    <div class="ruler"><b>16 / 24</b><span style="font: var(--text-title)">标题 16 像素</span></div>
+    <div class="ruler"><b>12 / 20</b><span style="font: var(--text-body)">正文 12 像素，行高 20，界面里的默认字</span></div>
+    <div class="ruler"><b>12 / 20</b><span style="font: var(--text-body-strong)">正文加粗 用于重点与表头</span></div>
+    <div class="ruler"><b>14 / 20</b><span style="font: var(--text-title)">标题 14 像素</span></div>
     <div class="ruler"><b>20 / 28</b><span style="font: var(--text-heading)">页面标题 20 像素</span></div>
 
     <h3>按钮 · 三档</h3>
     <div class="row">
-      <button class="button" data-size="sm" data-tone="brand">小 28</button>
-      <button class="button" data-tone="brand">中 32</button>
-      <button class="button" data-size="lg" data-tone="brand">大 40</button>
+      <button class="button" data-size="sm" data-tone="brand">小 24</button>
+      <button class="button" data-tone="brand">中 28</button>
+      <button class="button" data-size="lg" data-tone="brand">大 32</button>
     </div>
 
     <h3>按钮 · 五种语义色</h3>
@@ -521,6 +600,31 @@
     </div>
   </section>
 
+
+  <section class="card" style="grid-column: span 2">
+    <h2>主题包对照（data-brand）</h2>
+    <p style="margin:0 0 14px;font:var(--text-caption);color:var(--color-text-tertiary)">同一套组件，只切根元素的 data-brand：qoder 是驾驶舱默认尺度，generic 是改造前的通用 SaaS 尺度。注意控件高度、字号、圆角、品牌色会同时变。</p>
+    <div class="theme-pair">
+      <div data-brand="qoder">
+        <h3>qoder（默认 · 驾驶舱）</h3>
+        <div class="row">
+          <button class="button" data-size="sm" data-tone="brand">小</button>
+          <button class="button" data-tone="brand">中</button>
+          <button class="button" data-size="lg" data-tone="brand">大</button>
+        </div>
+        <p style="margin:12px 0 0;font:var(--text-body);color:var(--color-text-secondary)">正文 12/20 · 控件 24/28/32 · 圆角 6/10 · 品牌 #3558d9</p>
+      </div>
+      <div data-brand="generic">
+        <h3>generic（对照 · 通用 SaaS）</h3>
+        <div class="row">
+          <button class="button" data-size="sm" data-tone="brand">小</button>
+          <button class="button" data-tone="brand">中</button>
+          <button class="button" data-size="lg" data-tone="brand">大</button>
+        </div>
+        <p style="margin:12px 0 0;font:var(--text-body);color:var(--color-text-secondary)">正文 14/22 · 控件 24/32/40 · 圆角 6/8 · 品牌 #175fd3</p>
+      </div>
+    </div>
+  </section>
 
   <section class="card" style="grid-column: span 2">
     <h2>图标库 · 89 个，此处展示 26 个常用（24 网格 / 描边随文字色）</h2>
@@ -637,7 +741,11 @@
   <path d="M12 6v6l4 2" />
 </svg>
 <figcaption>clock</figcaption></figure>
-      <figure class="ico"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGFyaWEtaGlkZGVuPSJ0cnVlIj4KICA8cGF0aCBkPSJtMjEgMjEtNC4zNC00LjM0IiAvPgogIDxjaXJjbGUgY3g9IjExIiBjeT0iMTEiIHI9IjgiIC8+Cjwvc3ZnPgo=" alt="search" width="24" height="24"><figcaption>search</figcaption></figure>
+      <figure class="ico"><svg class="ico-svg" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="m21 21-4.34-4.34" />
+  <circle cx="11" cy="11" r="8" />
+</svg>
+<figcaption>search</figcaption></figure>
       <figure class="ico"><svg class="ico-svg" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
   <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
   <path d="M7 11V7a5 5 0 0 1 10 0v4" />
@@ -666,7 +774,7 @@
 
   <section class="card dark" data-theme="dark">
     <h2>暗色（同一套令牌）</h2>
-    <div class="ruler"><b>14 / 22</b><span style="font: var(--text-body)">正文 14，暗色下文字自动转浅</span></div>
+    <div class="ruler"><b>12 / 20</b><span style="font: var(--text-body)">正文 12，暗色下文字自动转浅</span></div>
     <div class="row" style="margin-top: var(--space-stack-md)">
       <button class="button" data-tone="brand">主要</button>
       <button class="button" data-tone="danger">危险</button>

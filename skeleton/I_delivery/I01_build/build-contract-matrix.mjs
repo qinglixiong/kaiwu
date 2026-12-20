@@ -12,6 +12,7 @@ const checkOnly = process.argv.includes('--check');
 
 /* 解析 tokens.css：--name: value; 然后递归解析 var() */
 const css = fs.readFileSync(path.join(A10, 'tokens/generated/tokens.css'), 'utf8');
+const themesCss = fs.readFileSync(path.join(A10, 'tokens/generated/themes.css'), 'utf8');
 const map = new Map();
 for (const m of css.matchAll(/--([\w-]+)\s*:\s*([^;]+);/g)) map.set(m[1], m[2].trim());
 const resolve = (v, depth = 0) => {
@@ -51,8 +52,9 @@ const body = components.map((name) => {
 }).join('\n');
 
 const html = `<!DOCTYPE html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>组件契约矩阵</title>
+<html lang="zh-CN" data-brand="qoder"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>组件契约矩阵</title>
 <style>
+${themesCss}
   :root{--line:#e3e7ee;--muted:#5b6675;--fg:#14181f}
   *{box-sizing:border-box}
   body{margin:0;padding:32px 40px;font:13px/1.6 -apple-system,"PingFang SC",sans-serif;color:var(--fg);background:#fff}

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="zh-CN" data-brand="qoder"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>暗色预览</title>
 <style>
 /* 自动生成：node I_delivery/I01_build/build-tokens.mjs，请勿手改 */
@@ -251,6 +251,59 @@
   }
 }
 
+/* 自动生成：node I_delivery/I01_build/build-themes.mjs，请勿手改 */
+/* 主题包：generic —— 通用 SaaS 尺度：控件 24/32/40、标签 14、亮蓝 #175fd3、面板圆角 8（保留作对照） */
+[data-brand="generic"] {
+  --color-brand-bg: #175fd3;
+  --color-brand-bg-hover: #1950a9;
+  --color-brand-bg-active: #1c417d;
+  --color-brand-bg-soft: #f5f7fa;
+  --color-brand-text: #175fd3;
+  --color-brand-text-on: #ffffff;
+  --color-border-focus: #2e76ea;
+  --color-text-link: #175fd3;
+  --radius-control: 6px;
+  --radius-surface: 8px;
+  --text-body: 400 14px/22px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --text-body-strong: 600 14px/22px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --text-title: 500 16px/24px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --text-heading: 600 24px/36px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --text-caption: 400 12px/16px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --text-code: 400 12px/20px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --size-control-sm: 24px;
+  --size-control-md: 32px;
+  --size-control-lg: 40px;
+  --size-row-compact: 24px;
+  --size-row-regular: 32px;
+  --size-icon-md: 24px;
+}
+
+/* 主题包：qoder —— 驾驶舱基线：开发者工具密度（控件 24/28/32、标签 12、靛蓝 #3558d9、面板圆角 10） */
+[data-brand="qoder"] {
+  --color-brand-bg: #3558d9;
+  --color-brand-bg-hover: #2c4bc4;
+  --color-brand-bg-active: #2944ad;
+  --color-brand-bg-soft: #eef3ff;
+  --color-brand-text: #3558d9;
+  --color-brand-text-on: #ffffff;
+  --color-border-focus: #4a72f5;
+  --color-text-link: #3558d9;
+  --radius-control: 6px;
+  --radius-surface: 10px;
+  --text-body: 400 12px/20px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --text-body-strong: 600 12px/20px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --text-title: 500 14px/20px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --text-heading: 600 20px/28px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --text-caption: 400 12px/16px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --text-code: 400 12px/20px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --size-control-sm: 24px;
+  --size-control-md: 28px;
+  --size-control-lg: 32px;
+  --size-row-compact: 24px;
+  --size-row-regular: 28px;
+  --size-icon-md: 20px;
+}
+
 :root{
   --color-text-primary: #ffffff;
   --color-text-secondary: #b8c0cc;
@@ -360,6 +413,9 @@
   font: var(--input-font);
 }
 
+.input__label { font: var(--text-body-strong); color: var(--color-text-primary); }
+.input__hint { font: var(--text-caption); color: var(--color-text-tertiary); margin: 0; }
+
 .input__field::placeholder { color: var(--input-placeholder); }
 .input__field:hover { border-color: var(--color-border-strong); }
 .input__field:focus-visible { border-color: var(--input-ring); outline: var(--border-strong) solid var(--input-ring); outline-offset: 0; }
@@ -381,6 +437,11 @@
   --select-option-hover: var(--color-bg-hover);
   --select-option-selected: var(--color-bg-selected);
 }
+
+.select { display: inline-flex; flex-direction: column; gap: var(--space-stack-xs); position: relative; inline-size: var(--size-panel-sm); }
+.select__label { font: var(--text-body-strong); color: var(--color-text-primary); }
+.select__value { flex: 1; text-align: start; }
+.select__menu { position: absolute; inset-block-start: 100%; inset-inline: 0; padding-block: var(--space-inset-xs); }
 
 .select__field {
   display: inline-flex;
@@ -471,7 +532,10 @@
   --dialog-padding: var(--space-inset-lg);
 }
 
-.dialog__overlay { position: fixed; inset: 0; background: var(--color-bg-mask); }
+.dialog { position: relative; }
+.dialog__overlay { position: absolute; inset: 0; background: var(--color-bg-mask); border-radius: var(--dialog-radius); }
+.dialog__surface { position: relative; }
+.dialog__close { position: absolute; inset-block-start: var(--space-inset-sm); inset-inline-end: var(--space-inset-sm); }
 .dialog__surface {
   max-inline-size: var(--dialog-max-inline);
   padding: var(--dialog-padding);

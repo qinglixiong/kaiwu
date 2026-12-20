@@ -46,16 +46,18 @@ const flat = (obj, prefix = '') => {
 };
 const overrides = flat(dark);
 const tokenCss = fs.readFileSync(path.join(A10, 'tokens/generated/tokens.css'), 'utf8');
+const themeCss = fs.readFileSync(path.join(A10, 'tokens/generated/themes.css'), 'utf8');
 const looks = ['button', 'input', 'select', 'tag', 'table', 'dialog']
   .map((n) => fs.readFileSync(path.join(A10, 'components', n, 'default/look.css'), 'utf8')).join('\n');
 
 const darkVars = Object.entries(overrides).map(([k, v]) => `  --${k}: ${v};`).join('\n');
 
 const html = `<!DOCTYPE html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="zh-CN" data-brand="qoder"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>暗色预览</title>
 <style>
 ${tokenCss}
+${themeCss}
 :root{
 ${darkVars}
   color-scheme: dark;

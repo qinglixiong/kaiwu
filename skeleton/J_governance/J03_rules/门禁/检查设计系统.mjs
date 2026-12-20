@@ -277,31 +277,35 @@ if (manifest && fs.existsSync(buildScript)) {
   add('R5', 'warn', '未找到令牌生成脚本，跳过生成物一致性检查');
 }
 
-/* R6 主题覆盖度 */
-const semanticSet = new Set([...tierOf.entries()].filter(([, t]) => t === 'semantic').map(([n]) => n));
+/* R6 主题覆盖度（契约版：读每个主题的 theme.json，不再扫手写 theme.css） */
 const themeDir = path.join(target, 'themes');
 const themeReports = [];
 let orphanTotal = 0;
 if (fs.existsSync(themeDir)) {
   for (const entry of fs.readdirSync(themeDir, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
-    const themeFile = path.join(themeDir, entry.name, 'theme.css');
+    const themeFile = path.join(themeDir, entry.name, 'theme.json');
     if (!fs.existsSync(themeFile)) continue;
-    const themeText = fs.readFileSync(themeFile, 'utf8');
-    const inherits = themeText.match(/inherits:\s*([a-z0-9-]+)/i);
-    const defs = scanCss(themeFile, target).defs;
-    
-    // 主题覆盖的令牌必须在基础令牌集里有定义，否则是"孤立覆盖"
-    const orphanTokens = defs.filter((d) => !defNames.has(d.name)).map((d) => d.name);
+    let doc;
+    try { doc = JSON.parse(fs.readFileSync(themeFile, 'utf8')); } catch { add('R6', 'error', `主题 ${entry.name} 的 theme.json 解析失败`); continue; }
+    const keys = [];
+    const walk = (node, prefix = []) => {
+      for (const [k, v] of Object.entries(node || {})) {
+        if (k.startsWith('$')) continue;
+        const p2 = [...prefix, k];
+        if (v && typeof v === 'object' && '$value' in v) keys.push('--' + p2.join('-'));
+        else if (v && typeof v === 'object') walk(v, p2);
+      }
+    };
+    walk(doc.overrides || {});
+    const orphanTokens = keys.filter((name) => !defNames.has(name));
     orphanTotal += orphanTokens.length;
-    const note = inherits ? `（声明继承 ${inherits[1]}）` : '';
-    themeReports.push(`${entry.name}: 覆盖 ${defs.length} 个令牌${note}${orphanTokens.length ? `，孤立覆盖 ${orphanTokens.length} 个` : ''}`);
-    if (orphanTokens.length) {
-      add('R6', 'error', `主题 ${entry.name} 有 ${orphanTokens.length} 个覆盖指向不存在的语义令牌`, orphanTokens.slice(0, 10));
-    }
+    themeReports.push(`${entry.name}: 覆盖 ${keys.length} 个角色`);
+    if (orphanTokens.length) add('R6', 'error', `主题 ${entry.name} 有 ${orphanTokens.length} 个覆盖指向不存在的语义角色`, orphanTokens.slice(0, 10));
+    if (doc.name !== entry.name) add('R6', 'error', `主题目录与 name 不一致：${entry.name} / ${doc.name}`);
   }
 }
-add('R6', orphanTotal ? 'error' : 'ok', `主题覆盖检查（语义层 ${semanticSet.size} 个角色，基础令牌集即默认主题）`, themeReports);
+add('R6', orphanTotal ? 'error' : 'ok', '主题覆盖检查（只允许覆语义角色）', themeReports);
 
 /* R8 外观契约完整：六字段 + 八态 + 五档 + 护照 */
 const STATES = ['default','hover','active','focus-visible','disabled','selected','invalid','loading'];

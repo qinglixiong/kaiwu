@@ -1,10 +1,11 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-brand="qoder">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>A10 设计系统预览</title>
 <link rel="stylesheet" href="../skeleton/A_client/A10_design_system/tokens/generated/tokens.css">
+<link rel="stylesheet" href="../skeleton/A_client/A10_design_system/tokens/generated/themes.css">
 <link rel="stylesheet" href="../skeleton/A_client/A10_design_system/components/button/default/look.css">
 <link rel="stylesheet" href="../skeleton/A_client/A10_design_system/components/input/default/look.css">
 <link rel="stylesheet" href="../skeleton/A_client/A10_design_system/components/tag/default/look.css">
@@ -24,6 +25,10 @@
   .ico { margin: 0; display: flex; flex-direction: column; align-items: center; gap: var(--space-stack-xs); color: var(--color-text-secondary); }
   .ico figcaption { font: var(--text-caption); color: var(--color-text-tertiary); }
   .dark { background: var(--color-bg-canvas); color: var(--color-text-primary); }
+  .theme-pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .theme-pair>div{border:1px solid var(--color-border-subtle);border-radius:var(--radius-surface);padding:14px}
+  .theme-pair h3{margin:0 0 10px}
+  @media (max-width:760px){.theme-pair{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -31,17 +36,18 @@
 
   <section class="card">
     <h2>字号 · 真实像素</h2>
+    <p class="muted" style="margin:0 0 10px;font:var(--text-caption);color:var(--color-text-tertiary)">以下数值为当前默认主题 qoder（驾驶舱基线）；切到 generic 会整体变成 14/22、16/24、24/36。</p>
     <div class="ruler"><b>12 / 16</b><span style="font: var(--text-caption)">辅助文字 三级信息</span></div>
-    <div class="ruler"><b>14 / 22</b><span style="font: var(--text-body)">正文 14 像素，行高 22，界面里的默认字</span></div>
-    <div class="ruler"><b>14 / 22</b><span style="font: var(--text-body-strong)">正文加粗 用于重点与表头</span></div>
-    <div class="ruler"><b>16 / 24</b><span style="font: var(--text-title)">标题 16 像素</span></div>
+    <div class="ruler"><b>12 / 20</b><span style="font: var(--text-body)">正文 12 像素，行高 20，界面里的默认字</span></div>
+    <div class="ruler"><b>12 / 20</b><span style="font: var(--text-body-strong)">正文加粗 用于重点与表头</span></div>
+    <div class="ruler"><b>14 / 20</b><span style="font: var(--text-title)">标题 14 像素</span></div>
     <div class="ruler"><b>20 / 28</b><span style="font: var(--text-heading)">页面标题 20 像素</span></div>
 
     <h3>按钮 · 三档</h3>
     <div class="row">
-      <button class="button" data-size="sm" data-tone="brand">小 28</button>
-      <button class="button" data-tone="brand">中 32</button>
-      <button class="button" data-size="lg" data-tone="brand">大 40</button>
+      <button class="button" data-size="sm" data-tone="brand">小 24</button>
+      <button class="button" data-tone="brand">中 28</button>
+      <button class="button" data-size="lg" data-tone="brand">大 32</button>
     </div>
 
     <h3>按钮 · 五种语义色</h3>
@@ -111,6 +117,31 @@
     </div>
   </section>
 
+
+  <section class="card" style="grid-column: span 2">
+    <h2>主题包对照（data-brand）</h2>
+    <p style="margin:0 0 14px;font:var(--text-caption);color:var(--color-text-tertiary)">同一套组件，只切根元素的 data-brand：qoder 是驾驶舱默认尺度，generic 是改造前的通用 SaaS 尺度。注意控件高度、字号、圆角、品牌色会同时变。</p>
+    <div class="theme-pair">
+      <div data-brand="qoder">
+        <h3>qoder（默认 · 驾驶舱）</h3>
+        <div class="row">
+          <button class="button" data-size="sm" data-tone="brand">小</button>
+          <button class="button" data-tone="brand">中</button>
+          <button class="button" data-size="lg" data-tone="brand">大</button>
+        </div>
+        <p style="margin:12px 0 0;font:var(--text-body);color:var(--color-text-secondary)">正文 12/20 · 控件 24/28/32 · 圆角 6/10 · 品牌 #3558d9</p>
+      </div>
+      <div data-brand="generic">
+        <h3>generic（对照 · 通用 SaaS）</h3>
+        <div class="row">
+          <button class="button" data-size="sm" data-tone="brand">小</button>
+          <button class="button" data-tone="brand">中</button>
+          <button class="button" data-size="lg" data-tone="brand">大</button>
+        </div>
+        <p style="margin:12px 0 0;font:var(--text-body);color:var(--color-text-secondary)">正文 14/22 · 控件 24/32/40 · 圆角 6/8 · 品牌 #175fd3</p>
+      </div>
+    </div>
+  </section>
 
   <section class="card" style="grid-column: span 2">
     <h2>图标库 · 89 个，此处展示 26 个常用（24 网格 / 描边随文字色）</h2>
@@ -256,7 +287,7 @@
 
   <section class="card dark" data-theme="dark">
     <h2>暗色（同一套令牌）</h2>
-    <div class="ruler"><b>14 / 22</b><span style="font: var(--text-body)">正文 14，暗色下文字自动转浅</span></div>
+    <div class="ruler"><b>12 / 20</b><span style="font: var(--text-body)">正文 12，暗色下文字自动转浅</span></div>
     <div class="row" style="margin-top: var(--space-stack-md)">
       <button class="button" data-tone="brand">主要</button>
       <button class="button" data-tone="danger">危险</button>

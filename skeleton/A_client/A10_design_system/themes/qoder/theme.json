@@ -1,0 +1,123 @@
+{
+  "$schema": "a10/theme@1",
+  "name": "qoder",
+  "description": "驾驶舱基线：开发者工具密度（控件 24/28/32、标签 12、靛蓝 #3558d9、面板圆角 10）",
+  "overrides": {
+    "color": {
+      "brand": {
+        "bg": {
+          "$value": "#3558d9"
+        },
+        "bg-hover": {
+          "$value": "#2c4bc4"
+        },
+        "bg-active": {
+          "$value": "#2944ad"
+        },
+        "bg-soft": {
+          "$value": "#eef3ff"
+        },
+        "text": {
+          "$value": "#3558d9"
+        },
+        "text-on": {
+          "$value": "#ffffff"
+        }
+      },
+      "border": {
+        "focus": {
+          "$value": "#4a72f5"
+        }
+      },
+      "text": {
+        "link": {
+          "$value": "#3558d9"
+        }
+      }
+    },
+    "radius": {
+      "control": {
+        "$value": "6px"
+      },
+      "surface": {
+        "$value": "10px"
+      }
+    },
+    "text": {
+      "body": {
+        "$value": {
+          "fontFamily": "{font-family.sans}",
+          "fontSize": "{font-size.12}",
+          "lineHeight": "{line-height.20}",
+          "fontWeight": "{font-weight.regular}"
+        }
+      },
+      "body-strong": {
+        "$value": {
+          "fontFamily": "{font-family.sans}",
+          "fontSize": "{font-size.12}",
+          "lineHeight": "{line-height.20}",
+          "fontWeight": "{font-weight.semibold}"
+        }
+      },
+      "title": {
+        "$value": {
+          "fontFamily": "{font-family.sans}",
+          "fontSize": "{font-size.14}",
+          "lineHeight": "{line-height.20}",
+          "fontWeight": "{font-weight.medium}"
+        }
+      },
+      "heading": {
+        "$value": {
+          "fontFamily": "{font-family.sans}",
+          "fontSize": "{font-size.20}",
+          "lineHeight": "{line-height.28}",
+          "fontWeight": "{font-weight.semibold}"
+        }
+      },
+      "caption": {
+        "$value": {
+          "fontFamily": "{font-family.sans}",
+          "fontSize": "{font-size.12}",
+          "lineHeight": "{line-height.16}",
+          "fontWeight": "{font-weight.regular}"
+        }
+      },
+      "code": {
+        "$value": {
+          "fontFamily": "{font-family.mono}",
+          "fontSize": "{font-size.12}",
+          "lineHeight": "{line-height.20}",
+          "fontWeight": "{font-weight.regular}"
+        }
+      }
+    },
+    "size": {
+      "control": {
+        "sm": {
+          "$value": "24px"
+        },
+        "md": {
+          "$value": "28px"
+        },
+        "lg": {
+          "$value": "32px"
+        }
+      },
+      "row": {
+        "compact": {
+          "$value": "24px"
+        },
+        "regular": {
+          "$value": "28px"
+        }
+      },
+      "icon": {
+        "md": {
+          "$value": "20px"
+        }
+      }
+    }
+  }
+}
