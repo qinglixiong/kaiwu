@@ -1,10 +1,10 @@
-# 共享源单写者 = 治理会话（@tkb000111）。域实现归各并行会话，但下列共享路径改动必须治理评审。
+# 共享源单写者 = 治理会话（@qinglixiong）。域实现归各并行会话，但下列共享路径改动必须治理评审。
 # 启用方式：Repo Settings → Rules/Branch protection → Require review from Code Owners。
-/skeleton/J_governance/ @tkb000111
-/skeleton/A_client/A10_design_system/ @tkb000111
-/skeleton/D_domain/D08_port/contracts/ @tkb000111
-/skeleton/B_edge/B07_contract/contracts/ @tkb000111
-/skeleton/I_delivery/I05_deploy/ @tkb000111
-/skeleton/I_delivery/I08_pipeline/ @tkb000111
-/.githooks/ @tkb000111
-/.github/ @tkb000111
+/skeleton/J_governance/ @qinglixiong
+/skeleton/A_client/A10_design_system/ @qinglixiong
+/skeleton/D_domain/D08_port/contracts/ @qinglixiong
+/skeleton/B_edge/B07_contract/contracts/ @qinglixiong
+/skeleton/I_delivery/I05_deploy/ @qinglixiong
+/skeleton/I_delivery/I08_pipeline/ @qinglixiong
+/.githooks/ @qinglixiong
+/.github/ @qinglixiong

@@ -5,7 +5,7 @@
  * 防重放：同一 run_id 只受理一次（KV 幂等键）。
  * 路由：POST /hook.node.js 受理回调；GET /hook.node.js?format=json 读最近一次；GET 其余=状态页由 index.html 承担。
  */
-const REPO = 'tkb000111/kaiwu';
+const REPO = 'qinglixiong/kaiwu';
 const db = new Database('ci_runs');
 
 const writeJson = (obj, code) => {
