@@ -1,5 +1,5 @@
 {
-  "$description": "自动生成：node I_delivery/I01_build/build-icon-set.mjs（真源是 source.json + vendor）",
+  "$description": "自动生成：node I_delivery/I01_build/generators/icons/build.mjs（真源是 source.json + vendor）",
   "source": {
     "set": "lucide-static",
     "version": "1.94.0",

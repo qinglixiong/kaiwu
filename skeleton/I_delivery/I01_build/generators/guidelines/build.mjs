@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const dir = path.resolve(here, '../../A_client/A10_design_system/guidelines');
+const dir = path.resolve(here, '../../../../A_client/A10_design_system/guidelines');
 const outFile = path.join(dir, 'rules.json');
 const checkOnly = process.argv.includes('--check');
 
@@ -30,7 +30,7 @@ for (const [file, key, label] of guides) {
   }
 }
 rules.sort((a, b) => a.id.localeCompare(b.id));
-const payload = { $description: '自动生成：node I_delivery/I01_build/build-guidelines.mjs（真源是各 .md 的规则表）', count: rules.length, rules };
+const payload = { $description: '自动生成：node I_delivery/I01_build/generators/guidelines/build.mjs（真源是各 .md 的规则表）', count: rules.length, rules };
 const text = JSON.stringify(payload, null, 2) + '\n';
 
 if (checkOnly) {

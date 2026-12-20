@@ -3,8 +3,8 @@
  * 令牌生成器：tokens/*.json → generated/tokens.css、tokens.ts、令牌对照表.md、manifest.json
  *
  * 用法：
- *   node I_delivery/I01_build/build-tokens.mjs            生成
- *   node I_delivery/I01_build/build-tokens.mjs --check    只比对，不一致退出 1
+ *   node I_delivery/I01_build/generators/tokens/build.mjs            生成
+ *   node I_delivery/I01_build/generators/tokens/build.mjs --check    只比对，不一致退出 1
  *
  * 约定：
  *   - 原始刻度住 primitives.json，语义角色住 semantic.json，暗色差异住 semantic.dark.json
@@ -15,7 +15,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const root = path.resolve(here, '../..');
+const root = path.resolve(here, '../../../..');
 const A10 = path.join(root, 'A_client/A10_design_system');
 const SRC = path.join(A10, 'tokens');
 const OUT = path.join(SRC, 'generated');
@@ -101,7 +101,7 @@ const showValue = (t) => {
 
 const line = (t, i) => `    ${cssName(t.path)}: ${toCss(t)};${' '.repeat(Math.max(1, 34 - cssName(t.path).length))}/* ${t.description || '—'} */`;
 
-const css = `/* 自动生成：node I_delivery/I01_build/build-tokens.mjs，请勿手改 */
+const css = `/* 自动生成：node I_delivery/I01_build/generators/tokens/build.mjs，请勿手改 */
 @layer tokens {
   :where(:root) {
 ${primList.map(line).join('\n')}

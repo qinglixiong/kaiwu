@@ -31,15 +31,11 @@ const steps = [
   ['主题包契约与对比度', ['J_governance/J03_rules/门禁/检查主题.mjs', '--strict'], 'A10'],
   ['视图层结构与语义', ['J_governance/J03_rules/门禁/检查视图.mjs', '--strict'], 'A01'],
   ['交互层内结构', ['J_governance/J03_rules/门禁/检查交互.mjs', '--strict'], 'A02'],
-  ['交互契约生成物', ['I_delivery/I01_build/build-interaction.mjs', '--check'], 'A02'],
+  ['派生产物一致（I01 生成器包）', ['I_delivery/I01_build/build-all.mjs', '--check'], 'I01'],
   ['交互行为测试', ['--test', 'A_client/A02_interaction/tests/behaviors.test.mjs', 'A_client/A02_interaction/tests/coverage.test.mjs', 'A_client/A02_interaction/tests/industry.test.mjs'], 'A02'],
   ['对比度（WCAG AA）', ['J_governance/J06_scripts/脚本/检查对比度.mjs'], 'A10'],
-  ['图标生成物', ['I_delivery/I01_build/build-icon-set.mjs', '--check'], 'A10'],
   ['图标结构', ['J_governance/J03_rules/门禁/检查图标.mjs'], 'A10'],
-  ['规范索引', ['I_delivery/I01_build/build-guidelines.mjs', '--check'], 'A10'],
-  ['组件文档与契约', ['I_delivery/I01_build/build-docs.mjs', '--check'], 'A10'],
   ['节奏（间距/字号/行高）', ['J_governance/J06_scripts/脚本/检查节奏.mjs'], 'A10'],
-  ['设计工具导出物', ['I_delivery/I01_build/build-figma.mjs', '--check'], 'A10'],
   ['验收台产物一致', ['J_governance/J03_rules/门禁/检查验收台.mjs', '--strict'], 'J10'],
   ['产物可复现', ['J_governance/J03_rules/门禁/检查可复现.mjs'], 'J10'],
   ['构建脚本登记', ['J_governance/J03_rules/门禁/检查构建脚本.mjs'], 'I01'],
@@ -49,22 +45,19 @@ const steps = [
   ['密钥不入库', ['J_governance/J03_rules/门禁/检查密钥.mjs'], 'H04'],
   ['部署清单合规', ['J_governance/J03_rules/门禁/检查部署清单.mjs'], 'I05'],
   ['许可与品牌', ['J_governance/J03_rules/门禁/检查品牌与许可.mjs'], 'J02'],
-  ['设计令牌生成物', ['I_delivery/I01_build/build-tokens.mjs', '--check'], 'A10'],
-  ['主题生成物', ['I_delivery/I01_build/build-themes.mjs', '--check'], 'A10'],
-  ['视图外壳生成物', ['I_delivery/I01_build/build-view.mjs', '--check'], 'A01'],
 ];
 
 /* --fix：先按登记重建全部生成物（构建脚本登记门禁保证"登记=可重建"），再走检查。
    目的：改一处源 → 不用人肉「重建→再检查」两段往返，一轮就能给出结论。 */
 function rebuild() {
-  const dir = path.join(root, BUILD_DIR);
-  const gens = fs.readdirSync(dir).filter((f) => /^build-.*\.mjs$/.test(f)).sort();
-  for (const g of gens) {
-    const r = spawnSync(process.execPath, [path.join(dir, g)], { cwd: root, stdio: quiet ? 'pipe' : 'inherit' });
-    if (r.status !== 0) {
-      console.error(`✗ 重建失败：${g}`);
-      process.exit(1);
-    }
+  /* 只调编排入口：它扫 generators 下各包的 config.json 排依赖序，不认具体产物名 */
+  const r = spawnSync(process.execPath, [path.join(root, BUILD_DIR, 'build-all.mjs')], {
+    cwd: root,
+    stdio: quiet ? 'pipe' : 'inherit',
+  });
+  if (r.status !== 0) {
+    console.error('✗ 重建失败：I01 build-all.mjs');
+    process.exit(1);
   }
   const console = path.join(root, 'J_governance/J10_console/src/build.mjs');
   spawnSync(process.execPath, [console], { cwd: root, stdio: quiet ? 'pipe' : 'inherit' });

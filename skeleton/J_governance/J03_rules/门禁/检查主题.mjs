@@ -147,7 +147,7 @@ for (const name of themes) {
   }
 }
 
-const build = spawnSync(process.execPath, [path.join(rootDir, 'I_delivery/I01_build/build-themes.mjs'), '--check'], { encoding: 'utf8' });
+const build = spawnSync(process.execPath, [path.join(rootDir, 'I_delivery/I01_build/generators/themes/build.mjs'), '--check'], { encoding: 'utf8' });
 if (build.status !== 0) errors.push('themes.css 与主题契约不一致（跑 build-themes.mjs）');
 
 console.log(`主题检查：${themes.length} 个主题包（${themes.join(' / ')}）`);

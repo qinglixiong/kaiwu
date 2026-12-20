@@ -43,14 +43,16 @@ if (!rows.length) errors.push('规则清单里没有解析到任何 R-xxx 规则
 
 let withScript = 0;
 for (const r of rows) {
-  const names = [...r.落地.matchAll(/([\w\u4e00-\u9fa5.-]+\.mjs)/g)].map((m) => m[1]);
+  const names = [...r.落地.matchAll(/([\w\u4e00-\u9fa5.\/-]+\.mjs)/g)].map((m) => m[1].replace(/^[/]+/, ''));
   if (!names.length) {
     if (/无|manual|人工/.test(r.落地)) console.log(`  · ${r.id} 人工执行（${r.落地.slice(0, 30)}）`);
     else errors.push(`${r.id} 落地列没有可验证的脚本：${r.落地 || '空'}`);
     continue;
   }
   for (const n of names) {
-    if (!byName.has(n)) errors.push(`${r.id} 落地脚本不存在：${n}`);
+    const byPath = n.includes('/') && fs.existsSync(path.join(root, n));
+    const byBase = byName.has(n.split('/').pop());
+    if (!byPath && !byBase) errors.push(`${r.id} 落地脚本不存在：${n}`);
     else withScript++;
   }
 }

@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const root = path.resolve(here, '../..');
+const root = path.resolve(here, '../../../..');
 const A10 = path.join(root, 'A_client/A10_design_system');
 const OUT = path.join(A10, 'docs/组件');
 const checkOnly = process.argv.includes('--check');
@@ -32,7 +32,7 @@ for (const comp of fs.existsSync(compRoot) ? fs.readdirSync(compRoot) : []) {
     const pp = fs.existsSync(path.join(base, 'passport.json'))
       ? JSON.parse(fs.readFileSync(path.join(base, 'passport.json'), 'utf8')) : {};
     const lines = [
-      '<!-- 自动生成：node I_delivery/I01_build/build-docs.mjs，请勿手改 -->',
+      '<!-- 自动生成：node I_delivery/I01_build/generators/docs/build.mjs，请勿手改 -->',
       `# ${comp} · ${recipe}`,
       '',
       `版本 ${pp.version || '—'}｜更新 ${pp.updated || '—'}｜来源 ${pp.origin || '—'}`,

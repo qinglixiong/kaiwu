@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const root = path.resolve(here, '../..');
+const root = path.resolve(here, '../../../..');
 const SRC = path.join(root, 'A_client/A10_design_system/tokens');
 const OUT = path.join(root, 'A_client/A10_design_system/dist/design-tokens.figma.json');
 const checkOnly = process.argv.includes('--check');
@@ -28,7 +28,7 @@ const convert = (node, type = null) => {
 };
 
 const outJson = {
-  $description: '自动生成：node I_delivery/I01_build/build-figma.mjs。导入后作为三个令牌集：core / semantic / dark',
+  $description: '自动生成：node I_delivery/I01_build/generators/figma/build.mjs。导入后作为三个令牌集：core / semantic / dark',
   core: convert(read('primitives.json')),
   semantic: convert(read('semantic.json')),
   dark: convert(read('semantic.dark.json')),

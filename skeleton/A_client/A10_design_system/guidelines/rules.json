@@ -1,5 +1,5 @@
 {
-  "$description": "自动生成：node I_delivery/I01_build/build-guidelines.mjs（真源是各 .md 的规则表）",
+  "$description": "自动生成：node I_delivery/I01_build/generators/guidelines/build.mjs（真源是各 .md 的规则表）",
   "count": 29,
   "rules": [
     {

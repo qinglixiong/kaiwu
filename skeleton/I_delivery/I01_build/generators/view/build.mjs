@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const repoRoot = path.resolve(here, '../../..');
+const repoRoot = path.resolve(here, '../../../../..');
 const A01 = path.join(repoRoot, 'skeleton/A_client/A01_view');
 const A10 = path.join(repoRoot, 'skeleton/A_client/A10_design_system');
 const checkOnly = process.argv.includes('--check');
@@ -37,7 +37,7 @@ for (const [name, c] of Object.entries(contracts.components)) {
 }
 
 const md = [
-  '<!-- 自动生成：node I_delivery/I01_build/build-view.mjs，请勿手改 -->',
+  '<!-- 自动生成：node I_delivery/I01_build/generators/view/build.mjs，请勿手改 -->',
   '# 视图契约对照表',
   '',
   `共 ${Object.keys(contracts.components).length} 个组件。外观在 A10，行为在 A02，本层只定结构、语义与槽位。`,

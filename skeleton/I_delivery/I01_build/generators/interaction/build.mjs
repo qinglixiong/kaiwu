@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // 生成 A02 交互契约派生物：中文对照表、对外分发包、可视化矩阵页
-// 用法：node I_delivery/I01_build/build-interaction.mjs [--check]
+// 用法：node I_delivery/I01_build/generators/interaction/build.mjs [--check]
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const root = path.resolve(here, '../../..');
+const root = path.resolve(here, '../../../../..');
 const layer = path.join(root, 'skeleton/A_client/A02_interaction');
 const check = process.argv.includes('--check');
 
@@ -65,7 +65,7 @@ const ownerZh = { global: '全局', button: '按钮', input: '输入框', select
 
 let md = `# A02 交互契约对照表（生成物，勿手改）\n\n`;
 md += `> 来源：\`A_client/A02_interaction/contracts/{intents,keys,focus}.json\`（校验和 ${checksum}）。\n`;
-md += `> 生成器：\`I_delivery/I01_build/build-interaction.mjs\`；重生成不一致即红灯。\n\n`;
+md += `> 生成器：\`I_delivery/I01_build/generators/interaction/build.mjs\`；重生成不一致即红灯。\n\n`;
 md += `意图 ${intentsDoc.intents.length} 个 · 键位作用域 ${keysDoc.scopes.length} 个 · 键位 ${keysDoc.scopes.reduce((n, s) => n + s.bindings.length, 0)} 条 · 焦点表面 ${focusDoc.surfaces.length} 个\n\n`;
 
 for (const [owner, list] of byOwner) {
@@ -238,7 +238,7 @@ const html = `<!doctype html>
     <div class="chips" id="reserved"></div>
   </section>
 </main>
-<footer>来源：A_client/A02_interaction/contracts/{intents,keys,focus}.json · 生成器：I_delivery/I01_build/build-interaction.mjs · 手改即被门禁拦下</footer>
+<footer>来源：A_client/A02_interaction/contracts/{intents,keys,focus}.json · 生成器：I_delivery/I01_build/generators/interaction/build.mjs · 手改即被门禁拦下</footer>
 <script>
 const DATA = ${dataJson};
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -314,7 +314,7 @@ for (const [file, content] of outputs) {
 }
 if (check) {
   if (drift) {
-    console.error(`交互契约生成物检查失败：${drift} 个文件与契约不一致，跑 node I_delivery/I01_build/build-interaction.mjs 重生成。`);
+    console.error(`交互契约生成物检查失败：${drift} 个文件与契约不一致，跑 node I_delivery/I01_build/generators/interaction/build.mjs 重生成。`);
     process.exit(1);
   }
   console.log('交互契约生成物检查通过：对照表、分发包、矩阵页与契约一致。');

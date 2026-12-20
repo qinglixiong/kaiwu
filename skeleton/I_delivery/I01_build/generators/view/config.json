@@ -1,0 +1,11 @@
+{
+  "name": "view",
+  "inputs": [
+    "A_client/A01_view/contracts"
+  ],
+  "outputs": [
+    "A_client/A01_view"
+  ],
+  "dependsOn": [],
+  "gate": "J_governance/J03_rules/门禁/检查视图.mjs"
+}

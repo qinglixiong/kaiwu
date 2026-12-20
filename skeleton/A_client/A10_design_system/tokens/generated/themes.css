@@ -1,4 +1,4 @@
-/* 自动生成：node I_delivery/I01_build/build-themes.mjs，请勿手改 */
+/* 自动生成：node I_delivery/I01_build/generators/themes/build.mjs，请勿手改 */
 /* 主题包：cockpit —— 驾驶舱基线：极简绿灰（主色 #4b6f5a、亮色 #5cb870），控件 24/28/32、正文 12/20、面板圆角 10。命名描述用途，不复刻外部产品名。 */
 [data-brand="cockpit"] {
   --color-brand-bg: #4b6f5a;

@@ -269,7 +269,7 @@ for (const file of files) {
 add('R4', literalIssues.length ? 'error' : 'ok', `组件样式字面量 ${literalIssues.length} 处`, literalIssues.slice(0, 10));
 
 /* R5 生成物与源一致 */
-const buildScript = path.join(rootDir, 'I_delivery/I01_build/build-tokens.mjs');
+const buildScript = path.join(rootDir, 'I_delivery/I01_build/generators/tokens/build.mjs');
 if (manifest && fs.existsSync(buildScript)) {
   const r = spawnSync(process.execPath, [buildScript, '--check'], { encoding: 'utf8' });
   add('R5', r.status === 0 ? 'ok' : 'error', r.status === 0 ? '生成物与令牌源一致' : '生成物与令牌源不一致，请重跑 build-tokens.mjs', (r.stderr || '').split('\n').filter(Boolean).slice(0, 5));

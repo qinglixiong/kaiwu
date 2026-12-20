@@ -9,7 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const root = path.resolve(here, '../..');
+const root = path.resolve(here, '../../../..');
 const dir = path.join(root, 'A_client/A10_design_system/icons');
 const checkOnly = process.argv.includes('--check');
 const src = JSON.parse(fs.readFileSync(path.join(dir, 'source.json'), 'utf8'));
@@ -38,7 +38,7 @@ for (const it of src.icons) {
   outputs.set(`svg/${it.name}.svg`, normalize(fs.readFileSync(file, 'utf8')));
 }
 const index = {
-  $description: '自动生成：node I_delivery/I01_build/build-icon-set.mjs（真源是 source.json + vendor）',
+  $description: '自动生成：node I_delivery/I01_build/generators/icons/build.mjs（真源是 source.json + vendor）',
   source: src.source,
   grid: src.grid,
   stroke: src.stroke,

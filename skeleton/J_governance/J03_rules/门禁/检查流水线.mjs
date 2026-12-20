@@ -24,8 +24,9 @@ const manifest = Object.fromEntries(
     .map((l) => { const i = l.indexOf(':'); return [l.slice(0, i).trim(), l.slice(i + 1).trim()]; }),
 );
 
-for (const k of ['site', 'url', 'outdir', 'build', 'quality_gate', 'workflow', 'workflow_template', 'rollback', 'access']) {
-  if (!manifest[k]) errors.push(`部署清单缺少必填键：${k}`);
+/* 只校验 base 的公有键；url/access/rollback 等形态差异归 targets/<形态>/，由 检查部署清单.mjs 管 */
+for (const k of ['site', 'outdir', 'build', 'quality_gate', 'channel', 'workflow', 'workflow_template']) {
+  if (!manifest[k]) errors.push(`部署清单(base)缺少必填键：${k}`);
 }
 
 const wfRel = manifest.workflow || '.github/workflows/deploy.yml';

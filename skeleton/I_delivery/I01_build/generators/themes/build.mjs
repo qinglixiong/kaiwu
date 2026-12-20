@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const repoRoot = path.resolve(here, '../../..');
+const repoRoot = path.resolve(here, '../../../../..');
 const A10 = path.join(repoRoot, 'skeleton/A_client/A10_design_system');
 const checkOnly = process.argv.includes('--check');
 
@@ -87,7 +87,7 @@ for (const name of themes) {
   report.push(`${name}（${overrides.length}${dark.length ? ' + 暗色 ' + dark.length : ''} 个角色）`);
 }
 
-const css = `/* 自动生成：node I_delivery/I01_build/build-themes.mjs，请勿手改 */\n${blocks.join('\n\n')}\n`;
+const css = `/* 自动生成：node I_delivery/I01_build/generators/themes/build.mjs，请勿手改 */\n${blocks.join('\n\n')}\n`;
 const outFile = path.join(A10, 'tokens/generated/themes.css');
 
 if (checkOnly) {

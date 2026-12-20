@@ -87,7 +87,7 @@ for (const [name, c] of Object.entries(comps)) {
 }
 
 // R-VW-06
-const build = spawnSync(process.execPath, [path.join(rootDir, 'I_delivery/I01_build/build-view.mjs'), '--check'], { encoding: 'utf8' });
+const build = spawnSync(process.execPath, [path.join(rootDir, 'I_delivery/I01_build/generators/view/build.mjs'), '--check'], { encoding: 'utf8' });
 if (build.status !== 0) {
   errors.push('视图生成物与契约不一致（跑 build-view.mjs 重生成）');
   if (build.stdout) process.stdout.write(build.stdout);
