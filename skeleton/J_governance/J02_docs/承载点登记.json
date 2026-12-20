@@ -98,6 +98,13 @@
       "gate": "J_governance/J06_scripts/脚本/检查内化与教学.mjs"
     },
     {
+      "id": "skill.internalization",
+      "topic": "内化外部资产技能（唯一入口：标准/方式/流程/外观对齐/许可/登记/门禁；references 为其分页详则）",
+      "owner": "J_governance/J04_skills/技能/内化/SKILL.md",
+      "projections": [],
+      "gate": "J_governance/J06_scripts/脚本/检查内化与教学.mjs"
+    },
+    {
       "id": "process.card-template",
       "topic": "执行卡模板（范围、交付物、验收、禁改、教学栏、过渡退出）",
       "owner": "J_governance/J04_skills/技能/governance-role/references/执行卡模板.md",
