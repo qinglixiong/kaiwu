@@ -65,9 +65,11 @@
       if (n.d) {
         const d = document.createElement('details');
         d.dataset.p = n.p;
+        d.dataset.cn = n.cn || '';
+        d.title = n.p;
         d.open = depth < 1;
         const s = document.createElement('summary');
-        s.innerHTML = `<span class="tw__name">${n.t}</span>` + (n.layer ? `<span class="tw__badge">${n.layer}</span>` : '') + `<span class="tw__count">${countFiles(n.p)}</span>`;
+        s.innerHTML = `<span class="tw__name">${n.cn || n.t}</span>` + (n.layer ? `<span class="tw__badge">${n.layer}</span>` : '') + `<span class="tw__count">${countFiles(n.p)}</span>`;
         if (n.layer) {
           const st = layerState(n.layer);
           const dot = document.createElement('span');
@@ -85,7 +87,9 @@
         b.type = 'button';
         b.className = 'node node--' + (n.k === 'view' ? 'view' : 'file');
         b.dataset.p = n.p;
-        b.innerHTML = `<span class="node__ico">${KIND_ICO[n.k] || '·'}</span><span class="node__name">${n.t}</span>`;
+        b.dataset.cn = n.cn || '';
+        b.title = n.p;
+        b.innerHTML = `<span class="node__ico">${KIND_ICO[n.k] || '·'}</span><span class="node__name">${n.cn || n.t}</span>`;
         wrap.appendChild(b);
       }
     }
@@ -118,10 +122,11 @@
     titleEl.textContent = n.t;
     subEl.textContent = p + (n.size ? ' · ' + n.size : '') + (n.lines ? ' · ' + n.lines + ' 行' : '');
     badgeEl.textContent = KIND_LABEL[n.k] || '文件';
+    const nameOf = (x) => (byPath.get(x) && byPath.get(x).cn) || x.split('/').pop();
     crumbEl.innerHTML = ancestors(p)
       .reverse()
-      .map((x) => '<b>' + (x.split('/').pop()) + '</b>')
-      .join('<span>/</span>') + '<span>/</span><span>' + n.t + '</span>';
+      .map((x) => '<b>' + nameOf(x) + '</b>')
+      .join('<span>/</span>') + '<span>/</span><span>' + (n.cn || n.t) + '</span>';
 
     document.querySelectorAll('.node[aria-current]').forEach((b) => b.removeAttribute('aria-current'));
     const cur = treeEl.querySelector('.node[data-p="' + CSS.escape(p) + '"]');
@@ -135,7 +140,7 @@
       cur.scrollIntoView({ block: 'nearest' });
     }
     if (push) history.replaceState(null, '', '#/' + encodeURIComponent(p));
-    document.title = n.t + ' · 验收台';
+    document.title = (n.cn || n.t) + ' · 验收台';
     document.body.removeAttribute('data-rail');
   }
 
@@ -150,14 +155,28 @@
   }
   window.addEventListener('hashchange', () => select(fromHash(), false));
 
-  /* 搜索：按路径/文件名过滤，保留祖先 */
+  /* 搜索：中文显示名与英文路径都可命中；中文按字序宽松匹配（"文档层"能命中"文档与契约层"） */
   searchEl.addEventListener('input', () => {
     const q = searchEl.value.trim().toLowerCase();
+    const match = (el) => {
+      const text = ((el.dataset.p || '') + ' ' + (el.dataset.cn || '')).toLowerCase();
+      if (text.includes(q)) return true;
+      if (!/[\u4e00-\u9fa5]/.test(q)) return false;
+      let i = 0;
+      for (const ch of text) {
+        if (ch === q[i]) i++;
+        if (i === q.length) return true;
+      }
+      return false;
+    };
     treeEl.querySelectorAll('.node').forEach((b) => {
-      b.hidden = q ? !b.dataset.p.toLowerCase().includes(q) : false;
+      b.hidden = q ? !match(b) : false;
     });
-    treeEl.querySelectorAll('details').forEach((d) => {
-      const hit = [...d.querySelectorAll('.node')].some((b) => !b.hidden);
+    /* 由深到浅：目录自身命中时，其直接子节点全部放出 */
+    [...treeEl.querySelectorAll('details')].reverse().forEach((d) => {
+      const selfHit = q ? match(d) : false;
+      if (selfHit) d.querySelectorAll(':scope > .kids > .node').forEach((b) => { b.hidden = false; });
+      const hit = selfHit || [...d.querySelectorAll('.node')].some((b) => !b.hidden);
       d.hidden = q ? !hit : false;
       if (q && hit) d.open = true;
     });

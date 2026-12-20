@@ -1,0 +1,62 @@
+/* 层表读取：唯一的"层码 ↔ 中文名 ↔ 英文目录 ↔ 环位"映射来源。
+   数据全部来自 分层标准.md；目录名从目录树补齐。消费方：中文架构地图、验收台目录树显示名。 */
+import fs from 'node:fs';
+import path from 'node:path';
+
+function expandCodes(text) {
+  const set = new Set();
+  for (const m of text.matchAll(/([A-J])(\d{2})\s*[–-]\s*([A-J])?(\d{2})/g)) {
+    const letter = m[1];
+    if ((m[3] || letter) !== letter) continue;
+    for (let i = Number(m[2]); i <= Number(m[4]); i++) set.add(letter + String(i).padStart(2, '0'));
+  }
+  for (const m of text.matchAll(/([A-J])(\d{2})/g)) set.add(m[1] + m[2]);
+  return set;
+}
+
+export function loadLayerMap({ stdFile, skeleton }) {
+  const std = fs.readFileSync(stdFile, 'utf8');
+  const s3 = std.indexOf('## 三、完整层表');
+  const s32 = std.indexOf('## 三·二');
+  if (s3 < 0 || s32 < 0) throw new Error('分层标准.md 缺 §三 或 §三·二，无法读取层表');
+
+  const domains = [];
+  let cur = null;
+  for (const line of std.slice(s3, s32).split('\n')) {
+    const h = line.match(/^###\s+([A-J])\s+(.+?)域\s+—\s+(\w+)（(\d+)\s*层）(?:——(.+))?/);
+    if (h) {
+      cur = { letter: h[1], cn: h[2], dir: h[3], declared: Number(h[4]), tagline: (h[5] || '').trim(), layers: [] };
+      domains.push(cur);
+      continue;
+    }
+    const r = line.match(/^\|\s*([A-J]\d{2})\s*\|\s*([^|]+?)\s*\|\s*([^|]*?)\s*\|/);
+    if (r && cur) cur.layers.push({ code: r[1], name: r[2], duty: r[3], domain: cur.letter });
+  }
+
+  /* 环位：§三·二 表第二列的层码 */
+  const s4 = std.indexOf('## 四、依赖规则');
+  const ringOf = new Map();
+  for (const line of (s4 > s32 ? std.slice(s32, s4) : '').split('\n')) {
+    if (!/^\|/.test(line) || /六边形环位|^\|\s*-+/.test(line)) continue;
+    const cells = line.split('|').map((s) => s.trim());
+    if (!cells[1]) continue;
+    for (const code of expandCodes(cells[2] || '')) ringOf.set(code, cells[1]);
+  }
+
+  /* 英文目录名：目录树里 层码_xxx 的目录 */
+  for (const d of domains) {
+    const abs = path.join(skeleton, d.dir);
+    if (!fs.existsSync(abs)) continue;
+    for (const e of fs.readdirSync(abs, { withFileTypes: true })) {
+      if (!e.isDirectory()) continue;
+      const m = e.name.match(/^([A-J]\d{2})_/);
+      if (!m) continue;
+      const layer = d.layers.find((l) => l.code === m[1]);
+      if (layer) layer.dirName = e.name;
+    }
+    for (const l of d.layers) l.ring = ringOf.get(l.code) || '';
+  }
+
+  const layers = domains.flatMap((d) => d.layers);
+  return { domains, layers };
+}

@@ -16,6 +16,7 @@ import { contractsPage } from './views/contracts-page.mjs';
 import { viewLayerPage } from './views/view-layer-page.mjs';
 import { interactionPage } from './views/interaction-page.mjs';
 import { chineseMapPage } from './views/chinese-map-page.mjs';
+import { loadLayerMap } from './core/layer-map.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const consoleDir = path.resolve(here, '..');
@@ -35,6 +36,25 @@ const contracts = readJson(path.join(a01, 'contracts/components.json')).componen
 const catalog = readJson(path.join(a10, 'registry/catalog.json'));
 
 const { nodes, contents } = scanRepo(repoRoot);
+
+/* 目录树显示名：中文名来自层表，物理路径 p 一律不变。
+   域显示"客户端域"这类，层显示"视图层"这类，层目录下的 README 显示"层卡"。 */
+const layerMap = loadLayerMap({ stdFile: path.join(skeleton, 'J_governance/J02_docs/分层标准.md'), skeleton });
+const cnByDir = new Map();
+for (const d of layerMap.domains) {
+  cnByDir.set(d.dir, `${d.cn}域`);
+  for (const l of d.layers) if (l.dirName) cnByDir.set(l.dirName, l.name);
+}
+for (const n of nodes) {
+  const base = n.p.split('/').pop();
+  if (n.d === 1) {
+    const cn = cnByDir.get(base);
+    if (cn) n.cn = cn;
+  } else if (base === 'README.md') {
+    const parent = n.p.slice(0, n.p.lastIndexOf('/')).split('/').pop();
+    if (/^[A-J]\d{2}_/.test(parent)) n.cn = '层卡';
+  }
+}
 
 /* 生成视图：挂到所属层目录下，路径用 ~ 前缀避免与真实文件重名 */
 const VIEWS = [
