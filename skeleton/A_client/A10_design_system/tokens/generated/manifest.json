@@ -1083,6 +1083,90 @@
       "value": "#7d5a1c"
     },
     {
+      "name": "--color-badge-state-ok-bg",
+      "tier": "semantic",
+      "type": "color",
+      "description": "已实现·门禁全绿·底",
+      "value": "#175fd3"
+    },
+    {
+      "name": "--color-badge-state-ok-fg",
+      "tier": "semantic",
+      "type": "color",
+      "description": "已实现·门禁全绿·字",
+      "value": "#ffffff"
+    },
+    {
+      "name": "--color-badge-state-ok-border",
+      "tier": "semantic",
+      "type": "color",
+      "description": "已实现·门禁全绿·边",
+      "value": "#175fd3"
+    },
+    {
+      "name": "--color-badge-state-fail-bg",
+      "tier": "semantic",
+      "type": "color",
+      "description": "已实现·有门禁红·底",
+      "value": "#d31717"
+    },
+    {
+      "name": "--color-badge-state-fail-fg",
+      "tier": "semantic",
+      "type": "color",
+      "description": "已实现·有门禁红·字",
+      "value": "#ffffff"
+    },
+    {
+      "name": "--color-badge-state-fail-border",
+      "tier": "semantic",
+      "type": "color",
+      "description": "已实现·有门禁红·边",
+      "value": "#d31717"
+    },
+    {
+      "name": "--color-badge-state-todo-bg",
+      "tier": "semantic",
+      "type": "color",
+      "description": "仅层卡·未实现·底",
+      "value": "#ffffff"
+    },
+    {
+      "name": "--color-badge-state-todo-fg",
+      "tier": "semantic",
+      "type": "color",
+      "description": "仅层卡·未实现·字",
+      "value": "#6c7789"
+    },
+    {
+      "name": "--color-badge-state-todo-border",
+      "tier": "semantic",
+      "type": "color",
+      "description": "仅层卡·未实现·边",
+      "value": "#b8c0cc"
+    },
+    {
+      "name": "--color-badge-state-none-bg",
+      "tier": "semantic",
+      "type": "color",
+      "description": "已实现·无层内门禁·底",
+      "value": "#f0f2f4"
+    },
+    {
+      "name": "--color-badge-state-none-fg",
+      "tier": "semantic",
+      "type": "color",
+      "description": "已实现·无层内门禁·字",
+      "value": "#555e6d"
+    },
+    {
+      "name": "--color-badge-state-none-border",
+      "tier": "semantic",
+      "type": "color",
+      "description": "已实现·无层内门禁·边",
+      "value": "#b8c0cc"
+    },
+    {
       "name": "--space-inset-xs",
       "tier": "semantic",
       "type": "dimension",
@@ -1648,6 +1732,66 @@
       "name": "--color-warning-text",
       "tier": "semantic",
       "value": "#f4d39a"
+    },
+    {
+      "name": "--color-badge-state-ok-bg",
+      "tier": "semantic",
+      "value": "#175fd3"
+    },
+    {
+      "name": "--color-badge-state-ok-fg",
+      "tier": "semantic",
+      "value": "#ffffff"
+    },
+    {
+      "name": "--color-badge-state-ok-border",
+      "tier": "semantic",
+      "value": "#175fd3"
+    },
+    {
+      "name": "--color-badge-state-fail-bg",
+      "tier": "semantic",
+      "value": "#d31717"
+    },
+    {
+      "name": "--color-badge-state-fail-fg",
+      "tier": "semantic",
+      "value": "#ffffff"
+    },
+    {
+      "name": "--color-badge-state-fail-border",
+      "tier": "semantic",
+      "value": "#d31717"
+    },
+    {
+      "name": "--color-badge-state-todo-bg",
+      "tier": "semantic",
+      "value": "#1f2328"
+    },
+    {
+      "name": "--color-badge-state-todo-fg",
+      "tier": "semantic",
+      "value": "#919bac"
+    },
+    {
+      "name": "--color-badge-state-todo-border",
+      "tier": "semantic",
+      "value": "#434a56"
+    },
+    {
+      "name": "--color-badge-state-none-bg",
+      "tier": "semantic",
+      "value": "#31373f"
+    },
+    {
+      "name": "--color-badge-state-none-fg",
+      "tier": "semantic",
+      "value": "#b8c0cc"
+    },
+    {
+      "name": "--color-badge-state-none-border",
+      "tier": "semantic",
+      "value": "#434a56"
     },
     {
       "name": "--elevation-raised",

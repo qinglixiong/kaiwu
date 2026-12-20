@@ -66,10 +66,45 @@ details[open]>summary::before{transform:rotate(90deg)}
 .tw__name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 0 auto;max-inline-size:100%}
 .tw__en{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 1 auto;min-inline-size:0;color:var(--color-text-tertiary,#706f6a);font-size:10px}
 .tw__count{margin-inline-start:auto;color:var(--color-text-tertiary,#706f6a);font-size:10px;flex:none}
+/* 层码徽标 = 状态本体（状态语义见 分层标准.md §十四）：颜色 + 形态双重编码，绝不只靠色相 */
 .tw__badge{
-  flex:none;min-inline-size:22px;text-align:center;padding:0 3px;border:1px solid var(--color-border-hairline,#e6e6e6);
-  border-radius:4px;font-size:9px;line-height:14px;color:var(--color-text-secondary,#636261);letter-spacing:.02em;
+  flex:none;min-inline-size:26px;text-align:center;padding:0 3px;border:1px solid var(--color-border-hairline,#e6e6e6);
+  border-radius:4px;font-size:9px;line-height:14px;letter-spacing:.02em;
+  font-variant-numeric:tabular-nums;position:relative;white-space:nowrap;
+  color:var(--color-text-secondary,#636261);background:transparent;
 }
+/* 已实现 · 全绿：实心品牌底、反白字 */
+.tw__badge[data-s="ok"]{
+  background:var(--color-badge-state-ok-bg,#2453c4);border-color:var(--color-badge-state-ok-border,#2453c4);
+  color:var(--color-badge-state-ok-fg,#fff);
+}
+/* 已实现 · 有红：实心危险底 + 右上角三角角标（第二线索） */
+.tw__badge[data-s="fail"]{
+  background:var(--color-badge-state-fail-bg,#c0392b);border-color:var(--color-badge-state-fail-border,#c0392b);
+  color:var(--color-badge-state-fail-fg,#fff);
+}
+.tw__badge[data-s="fail"]::after{
+  content:"";position:absolute;inset-block-start:-1px;inset-inline-end:-1px;
+  inline-size:0;block-size:0;border-block-start:6px solid #fff;border-inline-start:6px solid transparent;
+}
+/* 仅层卡：虚线描边（第二线索：虚线本身） */
+.tw__badge[data-s="todo"]{
+  background:var(--color-badge-state-todo-bg,transparent);border-style:dashed;
+  border-color:var(--color-badge-state-todo-border,#b8b8b8);color:var(--color-badge-state-todo-fg,#706f6a);
+}
+/* 已实现但无层内门禁：弱底 + 实线（第二线索：无填充、无角标） */
+.tw__badge[data-s="none"]{
+  background:var(--color-badge-state-none-bg,#f2f2f2);border-color:var(--color-badge-state-none-border,#d0d0d0);
+  color:var(--color-badge-state-none-fg,#636261);
+}
+/* 图例：一次性说明四态，不在每行堆文字 */
+.rail__legend{
+  display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;
+  padding:6px 10px 8px;font-size:10px;color:var(--color-text-tertiary,#706f6a);
+  border-block-end:1px solid var(--color-border-hairline,#e6e6e6);
+}
+.rail__legend b{font-weight:600;color:var(--color-text-secondary,#636261)}
+.rail__legend .tw__badge{min-inline-size:24px}
 .node{
   display:flex;align-items:center;gap:6px;inline-size:100%;text-align:start;padding:3px 6px;
   border:0;border-radius:5px;background:transparent;color:var(--color-text-secondary,#636261);
@@ -119,11 +154,6 @@ iframe{flex:1;inline-size:100%;border:0;background:var(--color-bg-surface,#fff)}
 
 /* ---------- 层状态点与页脚检查摘要 ---------- */
 /* 绿=层内门禁全过 · 红=有失败 · 空心灰=本层尚无门禁 */
-.tw__state{display:inline-block;flex:none;inline-size:7px;block-size:7px;border-radius:50%;background:var(--color-text-disabled,#b8b8b8);margin-inline-end:3px}
-.tw__state[data-s="ok"]{background:var(--color-brand-bg,#4b6f5a)}
-.tw__state[data-s="fail"]{background:var(--color-border-danger,#c0392b)}
-.tw__state[data-s="none"]{background:transparent;box-shadow:inset 0 0 0 1px var(--color-text-tertiary,#706f6a)}
-.tw__state[data-s="todo"]{background:transparent;box-shadow:inset 0 0 0 1px var(--color-text-disabled,#b8b8b8)}
 .stat__chip{display:inline-block;margin-block-start:4px;padding:0 6px;border-radius:6px;font:11px/16px var(--text-caption,12px sans-serif)}
 .stat__chip[data-s="ok"]{background:var(--color-brand-bg-soft,#f2f4f2);color:var(--color-brand-text,#4b6f5a)}
 .stat__chip[data-s="fail"]{background:var(--color-bg-sunken,#f6f6f6);color:var(--color-border-danger,#c0392b)}

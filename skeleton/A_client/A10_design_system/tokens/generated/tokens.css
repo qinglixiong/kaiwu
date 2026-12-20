@@ -150,6 +150,18 @@
     --color-warning-bg: var(--color-amber-800);                /* 提醒·背景 */
     --color-warning-bg-soft: var(--color-amber-50);           /* 提醒·浅底 */
     --color-warning-text: var(--color-amber-800);              /* 提醒·文字 */
+    --color-badge-state-ok-bg: var(--color-blue-600);         /* 已实现·门禁全绿·底 */
+    --color-badge-state-ok-fg: var(--color-neutral-0);         /* 已实现·门禁全绿·字 */
+    --color-badge-state-ok-border: var(--color-blue-600);     /* 已实现·门禁全绿·边 */
+    --color-badge-state-fail-bg: var(--color-red-600);       /* 已实现·有门禁红·底 */
+    --color-badge-state-fail-fg: var(--color-neutral-0);       /* 已实现·有门禁红·字 */
+    --color-badge-state-fail-border: var(--color-red-600);   /* 已实现·有门禁红·边 */
+    --color-badge-state-todo-bg: var(--color-neutral-0);       /* 仅层卡·未实现·底 */
+    --color-badge-state-todo-fg: var(--color-neutral-500);       /* 仅层卡·未实现·字 */
+    --color-badge-state-todo-border: var(--color-neutral-300);   /* 仅层卡·未实现·边 */
+    --color-badge-state-none-bg: var(--color-neutral-100);       /* 已实现·无层内门禁·底 */
+    --color-badge-state-none-fg: var(--color-neutral-600);       /* 已实现·无层内门禁·字 */
+    --color-badge-state-none-border: var(--color-neutral-300);   /* 已实现·无层内门禁·边 */
     --space-inset-xs: var(--space-4);                  /* 内边距·超小 */
     --space-inset-sm: var(--space-8);                  /* 内边距·小 */
     --space-inset-md: var(--space-12);                  /* 内边距·中 */
@@ -232,6 +244,18 @@
     --color-warning-bg: var(--color-amber-800);
     --color-warning-bg-soft: var(--color-amber-900);
     --color-warning-text: var(--color-amber-300);
+    --color-badge-state-ok-bg: var(--color-blue-600);
+    --color-badge-state-ok-fg: var(--color-neutral-0);
+    --color-badge-state-ok-border: var(--color-blue-600);
+    --color-badge-state-fail-bg: var(--color-red-600);
+    --color-badge-state-fail-fg: var(--color-neutral-0);
+    --color-badge-state-fail-border: var(--color-red-600);
+    --color-badge-state-todo-bg: var(--color-neutral-900);
+    --color-badge-state-todo-fg: var(--color-neutral-400);
+    --color-badge-state-todo-border: var(--color-neutral-700);
+    --color-badge-state-none-bg: var(--color-neutral-800);
+    --color-badge-state-none-fg: var(--color-neutral-300);
+    --color-badge-state-none-border: var(--color-neutral-700);
     --elevation-raised: var(--shadow-2);
     --elevation-overlay: var(--shadow-3);
     --elevation-modal: var(--shadow-3);

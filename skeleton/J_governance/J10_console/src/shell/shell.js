@@ -58,6 +58,9 @@
 
   /* 中英并列：中文是主名（不收缩），英文术语是次名（空间不足时省略）。
      层码/域字母由徽标单独承担，英文只留目录名后缀（A01 + view = A01_view）。 */
+  /* 属性内联用：状态文字可能含「、」与引号，先转义再拼 */
+  const escAttr = (x) => String(x).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+
   const nameHtml = (n) => n.cn && n.cn !== n.t
     ? `<span class="tw__name">${n.cn}</span><span class="tw__en">${n.en || n.t}</span>`
     : `<span class="tw__name">${n.cn || n.t}</span>`;
@@ -79,16 +82,15 @@
         d.title = n.p;
         d.open = depth < 1;
         const s = document.createElement('summary');
-        s.innerHTML = (n.code ? `<span class="tw__badge">${n.code}</span>` : '') + nameHtml(n) + `<span class="tw__count">${countFiles(n.p)}</span>`;
-        if (n.layer) {
-          const st = layerState(n.layer);
-          const dot = document.createElement('span');
-          dot.className = 'tw__state';
-          dot.dataset.s = st.s;
-          dot.title = st.t;
-          dot.setAttribute('aria-label', st.t);
-          s.insertBefore(dot, s.firstChild);
-        }
+        /* 徽标本身承载状态（R-CN-12）：层目录才有状态，状态文字只进 title/aria-label，不占行内空间 */
+        const st = n.layer ? layerState(n.layer) : null;
+        s.innerHTML =
+          (n.code
+            ? `<span class="tw__badge"${st ? ` data-s="${st.s}" title="${escAttr(st.t)}" aria-label="${escAttr(st.t)}"` : ''}>${n.code}</span>`
+            : '') +
+          nameHtml(n) +
+          `<span class="tw__count">${countFiles(n.p)}</span>`;
+        if (st) s.setAttribute('aria-description', st.t);
         d.appendChild(s);
         d.appendChild(buildBranch(n.p, depth + 1));
         wrap.appendChild(d);
@@ -233,14 +235,15 @@
   }
   /* 状态后到时重刷一遍层状态点与底栏 */
   function refreshStatusMarks() {
-    for (const dot of treeEl.querySelectorAll('.tw__state')) {
-      const host = dot.closest('details');
+    for (const badge of treeEl.querySelectorAll('.tw__badge')) {
+      const host = badge.closest('details');
       const n = host ? byPath.get(host.dataset.p) : null;
       if (!n || !n.layer) continue;
       const st = layerState(n.layer);
-      dot.dataset.s = st.s;
-      dot.title = st.t;
-      dot.setAttribute('aria-label', st.t);
+      badge.dataset.s = st.s;
+      badge.title = st.t;
+      badge.setAttribute('aria-label', st.t);
+      host.setAttribute('aria-description', st.t);
     }
     paintStat();
   }

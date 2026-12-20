@@ -133,6 +133,67 @@
         "$value": "{color.amber.300}",
         "$description": "提醒·文字"
       }
+    },
+    "badge": {
+      "$description": "层状态徽标：状态语义见 分层标准.md §十四；此处只做词表→视觉映射",
+      "state": {
+        "ok": {
+          "bg": {
+            "$value": "{color.blue.600}",
+            "$description": "已实现·门禁全绿·底"
+          },
+          "fg": {
+            "$value": "{color.neutral.0}",
+            "$description": "已实现·门禁全绿·字"
+          },
+          "border": {
+            "$value": "{color.blue.600}",
+            "$description": "已实现·门禁全绿·边"
+          }
+        },
+        "fail": {
+          "bg": {
+            "$value": "{color.red.600}",
+            "$description": "已实现·有门禁红·底"
+          },
+          "fg": {
+            "$value": "{color.neutral.0}",
+            "$description": "已实现·有门禁红·字"
+          },
+          "border": {
+            "$value": "{color.red.600}",
+            "$description": "已实现·有门禁红·边"
+          }
+        },
+        "todo": {
+          "bg": {
+            "$value": "{color.neutral.900}",
+            "$description": "仅层卡·未实现·底"
+          },
+          "fg": {
+            "$value": "{color.neutral.400}",
+            "$description": "仅层卡·未实现·字"
+          },
+          "border": {
+            "$value": "{color.neutral.700}",
+            "$description": "仅层卡·未实现·边"
+          }
+        },
+        "none": {
+          "bg": {
+            "$value": "{color.neutral.800}",
+            "$description": "已实现·无层内门禁·底"
+          },
+          "fg": {
+            "$value": "{color.neutral.300}",
+            "$description": "已实现·无层内门禁·字"
+          },
+          "border": {
+            "$value": "{color.neutral.700}",
+            "$description": "已实现·无层内门禁·边"
+          }
+        }
+      }
     }
   },
   "elevation": {

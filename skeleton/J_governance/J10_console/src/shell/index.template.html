@@ -18,6 +18,13 @@
   </header>
   <div class="body">
     <aside class="rail" id="rail">
+      <div class="rail__legend" role="note" aria-label="层状态图例">
+        <b>层状态</b>
+        <span class="tw__badge" data-s="ok" aria-hidden="true">A01</span>已实现·全绿
+        <span class="tw__badge" data-s="fail" aria-hidden="true">A01</span>有门禁红
+        <span class="tw__badge" data-s="todo" aria-hidden="true">A01</span>仅层卡
+        <span class="tw__badge" data-s="none" aria-hidden="true">A01</span>无层内门禁
+      </div>
       <div class="rail__scroll" id="tree" role="tree"></div>
       <div class="rail__foot" id="stat"></div>
     </aside>

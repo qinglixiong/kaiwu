@@ -211,7 +211,35 @@ if (data) {
   console.log(`目录显示名覆盖：${okDict} 个词典目录 / ${okSelf} 个中文目录，未收录 0；中文词唯一 ${byCn.size} 个`);
 }
 
+/* R-CN-12 层码徽标承载状态 --------------------------------------------
+   树是前端渲染的，产物静态 HTML 里没有逐行徽标；所以查"源"三条 + 产物一条：
+   ①模板图例四态齐备 ②样式四态都有规则 ③脚本给徽标挂 data-s 且不再造独立状态点 ④产物里有图例 */
+function checkBadgeState(html) {
+  const src = path.join(here, '../../J10_console/src/shell');
+  const errs = [];
+  const allowed = ['ok', 'fail', 'todo', 'none'];
+  const tpl = fs.readFileSync(path.join(src, 'index.template.html'), 'utf8');
+  const css = fs.readFileSync(path.join(src, 'shell.css'), 'utf8');
+  const js = fs.readFileSync(path.join(src, 'shell.js'), 'utf8');
+
+  if (!/class="rail__legend"/.test(tpl)) errs.push('模板缺层状态图例（.rail__legend）：四种形态必须一次性说明');
+  else for (const st of allowed) if (!new RegExp(`data-s="${st}"`).test(tpl)) errs.push(`图例缺状态样本「${st}」`);
+
+  for (const st of allowed) if (!new RegExp(`\[data-s="${st}"\]`).test(css)) errs.push(`样式缺状态「${st}」：徽标着色不完整`);
+  if (/tw__state/.test(css) || /tw__state/.test(js)) errs.push('仍有独立状态点 .tw__state：状态必须由徽标承载，不能两份信息');
+  if (!/class="tw__badge"[\s\S]{0,80}?data-s=/.test(js)) errs.push('脚本未给徽标挂 data-s：层目录看不出状态');
+  if (!/aria-label="\$\{escAttr\(st\.t\)\}"/.test(js)) errs.push('徽标缺 aria-label 状态文本：颜色不能是唯一载体');
+
+  if (!/class="rail__legend"/.test(html)) errs.push('产物里没有图例：构建未注入');
+  return errs;
+}
+
 /* R-CN-06 产物入库 ---------------------------------------------------- */
+if (fs.existsSync(outFile)) {
+  const badgeErrs = checkBadgeState(fs.readFileSync(outFile, 'utf8'));
+  for (const e of badgeErrs) errors.push(e);
+  if (!badgeErrs.length) console.log('✓ R-CN-12 层徽标承载状态：图例四态在位、样式四态齐备、徽标带 data-s 与 aria 文本、无独立状态点');
+}
 if (fs.existsSync(outFile)) {
   const tracked = spawnSync('git', ['ls-files', '--error-unmatch', 'skeleton/J_governance/J10_console/out/index.html'], {
     cwd: repoRoot,
