@@ -1,7 +1,13 @@
 /**
  * F04 认证授权 · 共享口径与政策（唯一事实源）。
  * 所有数值来自冻结契约 D_domain/D08_port/contracts/auth.md，两档适配器与测试只引用这里。
+ *
+ * 权限判定有两套可装配实现（多套并存、配置选择，S17）：
+ *   - createRolePolicy：旧实现（直接查表），保留兼容；
+ *   - createD09RolePolicy：内化 Casbin 的 D09 内核实现（模型即配置、策略即数据）。
+ * 两者同签名、同行为，双跑测试证明等价（tests/policy-parity.test.mjs）。
  */
+import { createEnforcer, createPolicySet } from '../../../D_domain/D09_policy/src/index.mjs';
 
 /** 契约数值口径（限制条款） */
 export const AUTH_LIMITS = Object.freeze({
@@ -171,6 +177,32 @@ export function createRolePolicy(rolePermissions = DEFAULT_ROLE_PERMISSIONS) {
     },
     permissionsOf(role) {
       return [...(map.get(role) || [])];
+    },
+  };
+}
+
+/**
+ * D09 内核版角色策略（S17 内化 Casbin）。与 createRolePolicy 同签名、同行为。
+ * 把「角色→权限点数组」翻译为 D09 策略行（p,role,permission,act 用占位资源），
+ * 通配 '*' 沿用内核 WILDCARD 语义。内核只认配置与数据，不认框架。
+ */
+export function createD09RolePolicy(rolePermissions = DEFAULT_ROLE_PERMISSIONS) {
+  const RES = '__role_permission__'; // 占位资源：本契约只判权限点，不判对象
+  const ps = createPolicySet();
+  for (const [role, perms] of Object.entries(rolePermissions)) {
+    for (const perm of perms) ps.addPolicy(role, RES, perm);
+  }
+  const enforcer = createEnforcer('rbac', ps);
+  const roles = Object.keys(rolePermissions);
+  return {
+    can(role, permission) {
+      if (typeof role !== 'string' || typeof permission !== 'string' || !permission) return false;
+      if (!roles.includes(role)) return false; // 未登记角色拒绝（对齐旧实现）
+      return enforcer.enforce(role, RES, permission);
+    },
+    permissionsOf(role) {
+      if (!roles.includes(role)) return [];
+      return enforcer.permissionsOf(role, RES);
     },
   };
 }

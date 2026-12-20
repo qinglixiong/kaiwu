@@ -28,7 +28,7 @@ for (const e of reg.entries || []) {
       errs.push(`${tag}: rehost 过渡期 vendor/${e.name} 快照不在位（R-CN-19）`);
     }
     if (e.depth !== 'rehost' && e.depth !== 'retain' && e.depth !== 'retire' && existsSync(join(ROOT, 'vendor', e.name))) {
-      errs.push(`${tag}: 已重画/换套仍留 vendor 快照（内化验收后须删，Git 留痕，R-CN-19）`);
+      errs.push(`${tag}: 已重画/换套仍留 vendor 取证快照（验收后删的是取证副本，非重画资产；Git 留痕，R-CN-19）`);
     }
     if (e.passport) {
       const pp = JSON.parse(read(e.passport));
