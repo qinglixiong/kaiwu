@@ -244,29 +244,31 @@ iframe{flex:1;inline-size:100%;border:0;background:var(--color-bg-surface,#fff)}
 }
 .skip-link:focus-visible { inset-block-start: 8px; }
 
-/* 侧栏分组折叠：长远承载多组功能；每组一个可折叠 details，未来按组追加 */
+/* 侧栏分组折叠：长远承载多组功能；每组一个可折叠块，未来按组追加。
+   树组用 section+button（不用 details）：details 的阴影 slot 会让内部 flex:1 失效、树无法内滚。 */
 .rail__groups { display: flex; flex-direction: column; flex: 1; min-block-size: 0; }
-.rgroup { display: flex; flex-direction: column; min-block-size: 0; border-block-end: 1px solid var(--color-border-hairline); }
-.rgroup[data-group="tree"] { flex: 1; min-block-size: 0; border-block-end: 0; }
-.rgroup__head { padding: 6px 10px; }
-.rgroup__t { font-weight: 600; color: var(--color-text-primary); }
-.rgroup__h { font-size: 10px; font-weight: 400; color: var(--color-text-tertiary); }
-.rgroup__body { display: flex; flex-direction: column; gap: 4px; padding: 2px 8px 8px; }
-.rail__btn {
-  text-align: start;
-  font: var(--text-caption);
-  font-size: 11px;
-  color: var(--color-text-primary);
-  background: var(--color-bg-surface);
-  border: 1px solid var(--color-border-hairline);
-  border-radius: 6px;
-  padding: 5px 8px;
-  cursor: pointer;
+.rgroup { display: flex; flex-direction: column; min-block-size: 0; border-block-end: 1px solid var(--color-border-hairline, #e6e6e6); }
+details.rgroup:not([open]) > .rgroup__body { display: none; }
+.rgroup--tree { flex: 1; min-block-size: 0; border-block-end: 0; }
+.rgroup--tree > .rgroup__body { flex: 1; min-block-size: 0; overflow: auto; }
+.rgroup__head {
+  display: flex; align-items: center; gap: 5px; inline-size: 100%; text-align: start;
+  padding: 6px 10px; border: 0; background: transparent; cursor: pointer;
+  font: inherit; font-size: 11px; line-height: 18px; color: var(--color-text-secondary, #636261);
 }
-.rail__btn:hover { background: var(--color-bg-hover); }
-.rail__btn:focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: 1px; }
+.rgroup__head:hover { background: var(--color-bg-hover, #f6f6f6); color: var(--color-text-primary, #141414); }
+.rgroup__head::before { content: "›"; flex: none; inline-size: 10px; text-align: center; color: var(--color-text-tertiary, #706f6a); transition: transform .12s; }
+.rgroup > summary.rgroup__head::before { content: "›"; }
+.rgroup[open] > .rgroup__head::before, .rgroup__head[aria-expanded="true"]::before { transform: rotate(90deg); }
+.rgroup__head[aria-expanded="false"] + .rgroup__body { display: none; }
+.rgroup__t { font-weight: 600; color: var(--color-text-primary, #141414); }
+.rgroup__h { font-size: 10px; font-weight: 400; color: var(--color-text-tertiary, #706f6a); }
+.rgroup__body { display: flex; flex-direction: column; gap: 4px; padding: 2px 8px 8px; }
+/* 组内入口度量完全同树节点（.node），不再另写盒模型；一致性优先 */
+.rail__btn { font-weight: 400; }
 
-/* 复用类别：中文语义小字＋颜色（颜色取自语义令牌，不新造色）；原状态徽标不动 */
+/* 复用类别：中文语义小字＋语义色（取 A10 现成令牌，不新造色）；原状态徽标不动。
+   业务=需要注意=warning 软底标签（同 tag 组件令牌）；选型=focus 蓝；内核=中性弱字。 */
 .tw__cat {
   display: inline-flex;
   align-items: center;
@@ -278,7 +280,12 @@ iframe{flex:1;inline-size:100%;border:0;background:var(--color-bg-surface,#fff)}
   flex: none;
   white-space: nowrap;
 }
-.cat--u { color: var(--color-brand-text); }
-.cat--s { color: var(--color-border-focus); }
-.cat--b { color: var(--color-text-primary); }
+.cat--u { color: var(--color-text-tertiary, #706f6a); }
+.cat--s { color: var(--color-border-focus, #2563eb); }
+.cat--b {
+  color: var(--color-warning-text, #7d5a1c);
+  background: var(--color-warning-bg-soft, #faf8f5);
+  padding: 0 4px;
+  border-radius: 4px;
+}
 .foot__rows--cat { margin-block-start: 8px; }

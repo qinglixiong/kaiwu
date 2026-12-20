@@ -205,6 +205,13 @@
     b.addEventListener('click', () => select(b.dataset.goto, true));
   });
 
+  /* 项目树组折叠（section+button，避免 details slot 破坏内滚） */
+  const treeHead = document.getElementById('tree-head');
+  treeHead.addEventListener('click', () => {
+    const open = treeHead.getAttribute('aria-expanded') === 'true';
+    treeHead.setAttribute('aria-expanded', open ? 'false' : 'true');
+  });
+
   function fromHash() {
     const m = location.hash.match(/^#\/(.+)$/);
     return m ? decodeURIComponent(m[1]) : D.entry;

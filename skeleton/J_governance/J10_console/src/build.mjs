@@ -137,7 +137,7 @@ data.stamp = 'c-' + createHash('sha256').update(JSON.stringify(data)).digest('he
 function makeShell() {
   // 先替换样式与脚本，最后注入数据：避免数据里出现的同名字样被误替换
   return read(path.join(here, 'shell/index.template.html'))
-    .replace('@@SHELL_CSS@@', () => read(path.join(here, 'shell/shell.css')))
+    .replace('@@SHELL_CSS@@', () => tokensCss + '\n' + read(path.join(here, 'shell/shell.css')))
     .replace('@@SHELL_JS@@', () => read(path.join(here, 'shell/shell.js')))
     .replace('@@CONSOLE_DATA@@', () => `window.__CONSOLE__=${JSON.stringify(data)};`)
     .replace('@@CONSOLE_STATUS@@', () => '<script id="console-status" type="application/json">null</script>');
