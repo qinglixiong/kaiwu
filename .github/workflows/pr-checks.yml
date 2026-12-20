@@ -12,5 +12,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: PR 交接回执（归口回执＋卡号）
+        run: node skeleton/J_governance/J06_scripts/脚本/检查PR回执.mjs
       - name: 统一检查（质量门）
         run: node skeleton/J_governance/J06_scripts/脚本/检查全部.mjs --status

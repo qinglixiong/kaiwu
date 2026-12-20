@@ -53,8 +53,12 @@ const must = [
   ['J_governance/J04_skills/技能/governance-role/references/执行卡模板.md', '教学栏'],
   ['J_governance/J04_skills/技能/governance-role/references/执行卡模板.md', '加载协议'],
   ['J_governance/J04_skills/技能/governance-role/references/执行卡模板.md', '归口回执'],
+  ['J_governance/J04_skills/技能/governance-role/references/执行卡模板.md', '第一回合'],
   ['J_governance/J04_skills/技能/governance-role/SKILL.md', '归口回执'],
+  ['J_governance/J04_skills/技能/governance-role/SKILL.md', '第一回合'],
+  ['J_governance/J09_control_plane/加载协议.md', '第一回合'],
   ['J_governance/J04_skills/流程/并行施工流程.md', '归口回执'],
+  ['J_governance/J04_skills/流程/并行施工流程.md', '第一回合'],
 ];
 for (const [p, needle] of must) {
   if (!existsSync(join(ROOT, p))) { errs.push(`教学义务载体缺失：${p}（R-CN-20）`); continue; }
@@ -68,7 +72,7 @@ for (const f of readdirSync(join(ROOT, cardDir)).filter((n) => /^S.*\.md$/.test(
   cardCount++;
   const p = `${cardDir}/${f}`;
   const txt = existsSync(join(ROOT, p)) ? read(p) : '';
-  for (const needle of ['加载协议', '归口回执']) {
+  for (const needle of ['加载协议', '归口回执', '第一回合']) {
     if (!txt.includes(needle)) errs.push(`${p} 缺「${needle}」（R-CN-20 开工入口）`);
   }
 }

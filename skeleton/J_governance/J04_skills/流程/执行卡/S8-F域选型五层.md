@@ -1,7 +1,7 @@
 # 执行卡 S8 · F 域选型五层（F01/F02/F03/F05/F06）
 
 ## 开工必读（先于第 0 步）
-先读根 `AGENTS.md` → `J_governance/J09_control_plane/加载协议.md` §七 → 本卡 → `J_governance/J04_skills/流程/并行施工流程.md` → 目标层 README；第一段先给归口回执四行（归类→查承载→改哪层为何改→影响投影与不做范围），回执可见才动第 0 步。
+先读根 `AGENTS.md` → `J_governance/J09_control_plane/加载协议.md` §七 → 本卡 → `J_governance/J04_skills/流程/并行施工流程.md` → 目标层 README；第一回合只输出归口回执四行（归类→查承载→改哪层为何改→影响投影与不做范围）并停下，不调用工具、不建 worktree/改文件；等用户回「开工」后再做第 0 步。
 
 0. 开工先 worktree＋分支（wave2/f）；只改本域路径；不碰共享路径（见 S7 第 0 条）。
 1. 逐层交付格式同 S7 第 1 条（README/docs/src/tests）。

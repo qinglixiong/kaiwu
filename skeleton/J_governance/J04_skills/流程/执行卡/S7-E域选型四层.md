@@ -1,7 +1,7 @@
 # 执行卡 S7 · E 域选型四层（E05/E06/E07/E09）
 
 ## 开工必读（先于第 0 步）
-先读根 `AGENTS.md` → `J_governance/J09_control_plane/加载协议.md` §七 → 本卡 → `J_governance/J04_skills/流程/并行施工流程.md` → 目标层 README；第一段先给归口回执四行（归类→查承载→改哪层为何改→影响投影与不做范围），回执可见才动第 0 步。
+先读根 `AGENTS.md` → `J_governance/J09_control_plane/加载协议.md` §七 → 本卡 → `J_governance/J04_skills/流程/并行施工流程.md` → 目标层 README；第一回合只输出归口回执四行（归类→查承载→改哪层为何改→影响投影与不做范围）并停下，不调用工具、不建 worktree/改文件；等用户回「开工」后再做第 0 步。
 
 0. 开工先 worktree＋分支（分支名 wave2/e）；只改本域路径；不碰共享路径（J_governance/A10/D08 contracts/B07 contracts/I05/I08/.githooks/.github）。
 1. 逐层交付：README 八项（若已有则更新放什么/行业参考）→ `J02_docs/层内结构/data/<层码>.json`（层内标准生成物）（对象边界/一手权威来源/14 维/公开接口/测试矩阵/演进）→ src（纯函数核心＋可替换 IO，index.mjs 统一导出）→ tests（正常/边界/失败/确定性，注入 clock/rng/sleep）。
