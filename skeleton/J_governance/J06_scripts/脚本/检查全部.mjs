@@ -50,6 +50,7 @@ const steps = [
   ['部署清单合规', ['J_governance/J03_rules/门禁/检查部署清单.mjs'], 'I05'],
   ['许可与品牌', ['J_governance/J03_rules/门禁/检查品牌与许可.mjs'], 'J02'],
   ['壳槽位节奏', ['J_governance/J03_rules/门禁/检查壳节奏.mjs'], 'J10'],
+  ['选型套基线与变体', ['J_governance/J06_scripts/脚本/检查选型套.mjs'], 'J10'],
   /* Wave1 层内测试已接回（2026-12-20 工人四分支合并后，干净检出可跑通）；清单见 流程/wave1-接线清单.md */
   ['E01 仓储层内测试', ['--test', 'E_data/E01_repository/tests/repository.test.mjs'], 'E01'],
   ['E02 ORM层内测试', ['--test', 'E_data/E02_orm/tests/orm.test.mjs'], 'E02'],

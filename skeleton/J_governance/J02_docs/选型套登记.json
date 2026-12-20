@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "note": "选型套登记：基线指纹+变体清单+退出条件；门禁 检查选型套.mjs（R-CN-16/17）",
+  "points": {
+    "J10_shell": {
+      "baseline": "J_governance/J10_console/src/shell",
+      "baseline_fingerprint": "631f2936c4a1d2809b4889255693affaab8f17ebd9c1d98a5f079988affff9b9",
+      "variants": [],
+      "compat": {
+        "note": "layout×shell×theme 兼容矩阵待首批变体落定时补"
+      }
+    }
+  }
+}
