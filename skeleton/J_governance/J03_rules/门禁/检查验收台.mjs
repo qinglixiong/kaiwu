@@ -222,15 +222,17 @@ function checkBadgeState(html) {
   const css = fs.readFileSync(path.join(src, 'shell.css'), 'utf8');
   const js = fs.readFileSync(path.join(src, 'shell.js'), 'utf8');
 
-  if (!/class="rail__legend"/.test(tpl)) errs.push('模板缺层状态图例（.rail__legend）：四种形态必须一次性说明');
-  else for (const st of allowed) if (!new RegExp(`data-s="${st}"`).test(tpl)) errs.push(`图例缺状态样本「${st}」`);
+  if (!/<details class="legend">/.test(tpl)) errs.push('模板缺"层状态怎么看"说明（details.legend）：说明必须可点开，不能常驻占位');
+  else for (const st of allowed) if (!new RegExp(`data-s="${st}"`).test(tpl)) errs.push(`说明弹层缺状态样本「${st}」`);
 
   for (const st of allowed) if (!new RegExp(`\[data-s="${st}"\]`).test(css)) errs.push(`样式缺状态「${st}」：徽标着色不完整`);
   if (/tw__state/.test(css) || /tw__state/.test(js)) errs.push('仍有独立状态点 .tw__state：状态必须由徽标承载，不能两份信息');
+  if (!/unknown/.test(js)) errs.push('脚本缺"状态未知"分支：取不到状态时必须不显示状态，不能拿 none/ok 冒充');
+  if (!/STATUS\.stamp === D\.stamp/.test(js)) errs.push('脚本未校验状态新鲜度：过期 status.json 会被当成真的');
   if (!/class="tw__badge"[\s\S]{0,80}?data-s=/.test(js)) errs.push('脚本未给徽标挂 data-s：层目录看不出状态');
   if (!/aria-label="\$\{escAttr\(st\.t\)\}"/.test(js)) errs.push('徽标缺 aria-label 状态文本：颜色不能是唯一载体');
 
-  if (!/class="rail__legend"/.test(html)) errs.push('产物里没有图例：构建未注入');
+  if (!/<details class="legend">/.test(html)) errs.push('产物里没有状态说明：构建未注入');
   return errs;
 }
 

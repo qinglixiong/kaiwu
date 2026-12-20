@@ -29,8 +29,12 @@
 
   const TODO = new Set((STATUS && STATUS.todo) || []);
 
+  /* 状态只对"这一次检查过的那份产物"有效：指纹对不上就当作没有状态，不拿过期结果冒充 */
+  const statusFresh = () => !!STATUS && (!STATUS.stamp || STATUS.stamp === D.stamp);
+
   function layerState(layer) {
-    if (!STATUS) return { s: 'none', t: '本次产物未嵌入检查状态；跑 `检查全部.mjs --status` 后重建' };
+    if (!STATUS) return { s: 'unknown', t: '状态未取到（离线打开或还没生成 status.json）：不做猜测' };
+    if (!statusFresh()) return { s: 'unknown', t: '检查状态与当前产物不一致（已过期）：重新跑 检查全部 --status 再看' };
     if (TODO.has(layer)) return { s: 'todo', t: '未建层：只有层卡，还没有产物；建层时须同时声明层门禁' };
     const gateFail = failedGates();
     if (gateFail.length) {
@@ -86,7 +90,7 @@
         const st = n.layer ? layerState(n.layer) : null;
         s.innerHTML =
           (n.code
-            ? `<span class="tw__badge"${st ? ` data-s="${st.s}" title="${escAttr(st.t)}" aria-label="${escAttr(st.t)}"` : ''}>${n.code}</span>`
+            ? `<span class="tw__badge"${st && st.s !== 'unknown' ? ` data-s="${st.s}" title="${escAttr(st.t)}" aria-label="${escAttr(st.t)}"` : ' title="状态未取到"'}>${n.code}</span>`
             : '') +
           nameHtml(n) +
           `<span class="tw__count">${countFiles(n.p)}</span>`;
@@ -220,6 +224,10 @@
   const statEl = document.getElementById('stat');
   const baseStat = `<b>${D.nodes.filter((n) => !n.d).length}</b> 个文件 · <b>${D.nodes.filter((n) => n.k === 'view').length}</b> 个生成视图<br>构建于 ${D.stamp}`;
   function paintStat() {
+    if (STATUS && !statusFresh()) {
+      statEl.innerHTML = baseStat + '<br><span class="stat__off">检查状态与当前产物不一致：重新生成后再看</span>';
+      return;
+    }
     if (!STATUS) {
       statEl.innerHTML = baseStat + '<br><span class="stat__off">未取到检查状态（站点会读 ./status.json）</span>';
       return;
@@ -240,6 +248,7 @@
       const n = host ? byPath.get(host.dataset.p) : null;
       if (!n || !n.layer) continue;
       const st = layerState(n.layer);
+      if (st.s === 'unknown') continue;
       badge.dataset.s = st.s;
       badge.title = st.t;
       badge.setAttribute('aria-label', st.t);

@@ -97,14 +97,28 @@ details[open]>summary::before{transform:rotate(90deg)}
   background:var(--color-badge-state-none-bg,#f2f2f2);border-color:var(--color-badge-state-none-border,#d0d0d0);
   color:var(--color-badge-state-none-fg,#636261);
 }
-/* 图例：一次性说明四态，不在每行堆文字 */
-.rail__legend{
-  display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;
-  padding:6px 10px 8px;font-size:10px;color:var(--color-text-tertiary,#706f6a);
-  border-block-end:1px solid var(--color-border-hairline,#e6e6e6);
+/* 图例收进弹层：树顶部不占位，条目再多也不挤坏布局 */
+.legend{position:relative;font-size:10px;color:var(--color-text-tertiary,#706f6a)}
+.legend>summary{
+  list-style:none;cursor:pointer;display:flex;align-items:center;gap:4px;
+  padding:4px 2px;color:var(--color-text-tertiary,#706f6a);user-select:none;
 }
-.rail__legend b{font-weight:600;color:var(--color-text-secondary,#636261)}
-.rail__legend .tw__badge{min-inline-size:24px}
+.legend>summary::-webkit-details-marker{display:none}
+.legend>summary:hover{color:var(--color-text-primary,#141414)}
+.legend__q{
+  display:inline-grid;place-items:center;inline-size:13px;block-size:13px;border-radius:50%;
+  border:1px solid currentColor;font-size:9px;line-height:1;
+}
+.legend__pop{
+  position:absolute;inset-inline-start:0;inset-block-end:calc(100% + 6px);inline-size:236px;z-index:20;
+  padding:8px 10px;border-radius:8px;border:1px solid var(--color-border-hairline,#e6e6e6);
+  background:var(--color-bg-raised,#fff);box-shadow:var(--elevation-raised,0 2px 8px rgba(0,0,0,.12));
+  display:grid;gap:6px;font-size:10px;line-height:1.5;color:var(--color-text-secondary,#636261);
+}
+.legend__pop div{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+.legend__pop b{color:var(--color-text-primary,#141414);font-weight:600}
+.legend__pop .tw__badge{min-inline-size:24px}
+.legend__note{margin:2px 0 0;color:var(--color-text-tertiary,#706f6a)}
 .node{
   display:flex;align-items:center;gap:6px;inline-size:100%;text-align:start;padding:3px 6px;
   border:0;border-radius:5px;background:transparent;color:var(--color-text-secondary,#636261);

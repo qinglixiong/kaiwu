@@ -123,8 +123,17 @@ if (writeStatus) {
   /* 未建层不进 layers：全局门禁带层码只为溯源，不能把「只有层卡」的层同时登记成 todo 和有门禁的层 */
   for (const code of todo) delete layers[code];
 
+  /* 状态必须可证新鲜：把当前产物的构建指纹一并写入，界面指纹不一致就视为过期，不显示状态 */
+  let artifactStamp = null;
+  const outHtml = path.join(root, 'J_governance/J10_console/out/index.html');
+  if (fs.existsSync(outHtml)) {
+    const m = fs.readFileSync(outHtml, 'utf8').match(/"stamp":"(c-[0-9a-f]{7})"/);
+    if (m) artifactStamp = m[1];
+  }
+
   const status = {
     schema: 'console-status/2',
+    stamp: artifactStamp,
     structure: structure ? structure.summary : null,
     todo,
     warnings: structureWarnings,

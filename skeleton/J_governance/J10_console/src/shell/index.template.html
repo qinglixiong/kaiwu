@@ -18,15 +18,20 @@
   </header>
   <div class="body">
     <aside class="rail" id="rail">
-      <div class="rail__legend" role="note" aria-label="层状态图例">
-        <b>层状态</b>
-        <span class="tw__badge" data-s="ok" aria-hidden="true">A01</span>已实现·全绿
-        <span class="tw__badge" data-s="fail" aria-hidden="true">A01</span>有门禁红
-        <span class="tw__badge" data-s="todo" aria-hidden="true">A01</span>仅层卡
-        <span class="tw__badge" data-s="none" aria-hidden="true">A01</span>无层内门禁
-      </div>
       <div class="rail__scroll" id="tree" role="tree"></div>
-      <div class="rail__foot" id="stat"></div>
+      <div class="rail__foot">
+        <details class="legend">
+          <summary>层状态怎么看 <span class="legend__q" aria-hidden="true">?</span></summary>
+          <div class="legend__pop" role="note" aria-label="层状态说明">
+            <div><span class="tw__badge" data-s="ok" aria-hidden="true">A01</span><b>已实现 · 全绿</b>层内门禁与全局门禁都过，可以信这层</div>
+            <div><span class="tw__badge" data-s="fail" aria-hidden="true">A01</span><b>有门禁红</b>至少一项没过，鼠标悬停看具体项</div>
+            <div><span class="tw__badge" data-s="todo" aria-hidden="true">A01</span><b>仅层卡</b>还没实现，不算债</div>
+            <div><span class="tw__badge" data-s="none" aria-hidden="true">A01</span><b>无层内门禁</b>已实现但没纳管，属治理债</div>
+            <p class="legend__note">徽标无底色 = 状态没取到（未登录/离线），不做猜测。</p>
+          </div>
+        </details>
+        <div id="stat"></div>
+      </div>
     </aside>
     <main class="main">
       <div class="main__head">
