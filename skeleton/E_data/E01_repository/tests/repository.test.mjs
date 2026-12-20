@@ -1,309 +1,246 @@
-/** E01 仓储层：StoreRegistry + 唯一路由表投影 + 按聚合绑 store + 读写分离 + 租户隔离 + allow_relation + 换 store 0 改动。 */
-import test from 'node:test';
+/**
+ * E01 仓储层测试：
+ *  1) 复用 E04 DataSource 契约套件，对「经 bindRepositories 绑定的仓储」跑同一契约（memory / sqlite 两种装法）
+ *  2) 路由表单一源投影、按聚合绑定、换装、读写分离、租户路由拒绝、能力判空透出、C05 形状互通
+ * 运行：node --test E_data/E01_repository/tests/repository.test.mjs
+ */
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  TenantIsolationError,
-  createRepositories,
+  RepositoryError,
+  bindRepositories,
   createRepository,
-  createRouteTable,
-  createSourceResolver,
   createStoreRegistry,
-  resolveRoute,
+  defineRepositoryRoutes,
 } from '../src/index.mjs';
-import { MemoryDataSource } from '../../E04_persistence/src/memory.mjs';
-import { createMemoryCache } from '../../E03_cache/src/memory-cache.mjs';
-import { aggregateSource, groupedQuerySource, querySource } from '../../E02_orm/src/query-model.mjs';
+import {
+  createMemoryDataSource,
+  createSqlDataSource,
+  createSqliteStore,
+} from '../../E04_persistence/src/index.mjs';
+import {
+  contractTable,
+  createContractTable,
+  defineDataSourceContractTests,
+  seedNotes,
+} from '../../E04_persistence/tests/contract-suite.mjs';
+import { createSqliteStore as newSqliteStore } from '../../E04_persistence/src/sqlite.mjs';
+import { querySource } from '../../../D_domain/D04_value_object/query-kernel.mjs';
 
-const FIELDS = ['id', 'title', 'tenantId', 'score'];
+// ---------- 1) 契约套件：仓储实现 DataSource 端口形状（换装只换 store 绑定） ----------
 
-function makeMemoryStore(seed = {}) {
-  const sources = {};
-  for (const [collection, rows] of Object.entries(seed)) {
-    sources[collection] = new MemoryDataSource({ fields: FIELDS, seed: rows });
-  }
-  return {
-    get(collection) {
-      sources[collection] ??= new MemoryDataSource({ fields: FIELDS });
-      return sources[collection];
-    },
-    raw: sources,
+defineDataSourceContractTests({
+  name: 'E01 仓储(memory)',
+  expectedEngine: 'memory',
+  supports: { transaction: true, versioned: true },
+  createSource: async () => {
+    const storeSource = createMemoryDataSource({ table: contractTable });
+    const bindings = bindRepositories({
+      stores: [{ name: 'main', kind: 'primary', engine: 'memory', source: storeSource }],
+      routes: { notes: { store: 'main' } },
+    });
+    return { source: bindings.repositoryOf('notes') };
+  },
+});
+
+defineDataSourceContractTests({
+  name: 'E01 仓储(sqlite)',
+  expectedEngine: 'sql',
+  supports: { transaction: true, versioned: true },
+  createSource: async () => {
+    const sql = createSqliteStore();
+    await createContractTable(sql);
+    const storeSource = createSqlDataSource({ sql, table: contractTable });
+    const bindings = bindRepositories({
+      stores: [{ name: 'main', kind: 'primary', engine: 'sqlite', source: storeSource }],
+      routes: { notes: { store: 'main' } },
+    });
+    return { source: bindings.repositoryOf('notes'), close: () => sql.close() };
+  },
+});
+
+// ---------- 2) 绑定、路由单一源与换装 ----------
+
+test('按聚合绑定：路由表编译一次为只读投影；未登记聚合/stores 直接报错不隐式回退', async () => {
+  const mem = createMemoryDataSource({ table: contractTable });
+  const bindings = bindRepositories({
+    stores: [{ name: 'main', engine: 'memory', source: mem }],
+    routes: { notes: { store: 'main' } },
+  });
+  assert.deepEqual(bindings.aggregates(), ['notes']);
+  assert.equal(bindings.repositoryOf('notes'), bindings.repositoryOf('notes'), '同一聚合返回同一仓储实例');
+  assert.equal(bindings.repositoryOf('notes').aggregateName, 'notes');
+  assert.equal(bindings.routes.names()[0], 'notes');
+  assert.equal(bindings.routes.readStoreOf('notes'), 'main');
+  assert.equal(bindings.routes.writeStoreOf('notes'), 'main');
+  assert.equal(Object.isFrozen(bindings.routes.require('notes')), true);
+  assert.throws(() => bindings.repositoryOf('orders'), (e) => e instanceof RepositoryError && e.code === 'REPOSITORY_NOT_BOUND');
+
+  assert.throws(
+    () => bindRepositories({ stores: [{ name: 'main', engine: 'memory', source: mem }], routes: { notes: { store: 'ghost' } } }),
+    (e) => e instanceof RepositoryError && e.code === 'ROUTE_STORE_UNKNOWN',
+  );
+});
+
+test('路由/注册表校验：重复 store、非法 kind、坏 source、坏聚合名、缺 store、空 stores', () => {
+  const mem = createMemoryDataSource({ table: contractTable });
+  assert.throws(() => createStoreRegistry([]), (e) => e.code === 'NO_STORES');
+  assert.throws(() => createStoreRegistry([{ name: 'a', source: mem }, { name: 'a', source: mem }]), (e) => e.code === 'STORE_DUPLICATE');
+  assert.throws(() => createStoreRegistry([{ name: 'a', kind: 'weird', source: mem }]), (e) => e.code === 'STORE_KIND_INVALID');
+  assert.throws(() => createStoreRegistry([{ name: 'a', source: { get() {} } }]), (e) => e.code === 'STORE_SOURCE_INVALID');
+  assert.throws(() => defineRepositoryRoutes({ 'bad-name': 'a' }), (e) => e.code === 'ROUTE_KEY_INVALID');
+  assert.throws(() => defineRepositoryRoutes({ notes: {} }), (e) => e.code === 'ROUTE_STORE_MISSING');
+  assert.throws(() => defineRepositoryRoutes({ notes: { store: 'a', tenantKey: ' ' } }), (e) => e.code === 'ROUTE_TENANT_KEY_INVALID');
+  assert.throws(() => bindRepositories({ stores: [{ name: 'a', source: mem }], routes: { notes: 'missing' } }), (e) => e.code === 'ROUTE_STORE_UNKNOWN');
+  assert.throws(() => bindRepositories({ stores: 'nope', routes: { notes: 'a' } }), (e) => e.code === 'REGISTRY_INVALID');
+  assert.throws(() => createRepository({ aggregate: 'bad-name', source: mem }), (e) => e.code === 'AGGREGATE_INVALID');
+  assert.throws(() => createRepository({ aggregate: 'notes', source: { get() {} } }), (e) => e.code === 'SOURCE_INVALID');
+});
+
+test('层内换装：同一段业务读写代码，只换 stores 绑定（memory → sqlite），结果一致、下推能力自动切换', async () => {
+  const business = async (repo) => {
+    await repo.save({ id: 'n1', projectId: 'p1', category: 'a', title: '报价单', at: 100, pinned: true, score: 5 });
+    await repo.save({ id: 'n2', projectId: 'p1', category: 'b', title: '铜线', at: 150, pinned: false, score: 3 });
+    await repo.save({ id: 'n3', projectId: 'p2', category: 'a', title: '开关', at: 200, pinned: false, score: 4 });
+    const page = await querySource(repo, { filters: [{ field: 'category', op: 'eq', value: 'a' }], sort: [{ field: 'at', direction: 'desc' }] });
+    return page;
   };
-}
+  const memoryPage = await business(bindRepositories({
+    stores: [{ name: 'main', engine: 'memory', source: createMemoryDataSource({ table: contractTable }) }],
+    routes: { notes: 'main' },
+  }).repositoryOf('notes'));
 
-function setup() {
-  const registry = createStoreRegistry();
-  const primary = makeMemoryStore({ notes: [{ id: 'n1', title: '既有', tenantId: 't1', score: 1 }] });
-  registry.registerDataStore(
-    { name: 'primary', kind: 'primary', engine: 'memory', capabilities: ['data-source', 'transaction'] },
-    (collection) => primary.get(collection),
+  const sql = createSqliteStore();
+  try {
+    await createContractTable(sql);
+    const sqlitePage = await business(bindRepositories({
+      stores: [{ name: 'main', engine: 'sqlite', source: createSqlDataSource({ sql, table: contractTable }) }],
+      routes: { notes: 'main' },
+    }).repositoryOf('notes'));
+    assert.equal(memoryPage.engine, 'memory');
+    assert.equal(sqlitePage.engine, 'sql');
+    assert.deepEqual(sqlitePage.rows, memoryPage.rows);
+    assert.equal(sqlitePage.nextCursor, memoryPage.nextCursor);
+  } finally {
+    sql.close();
+  }
+});
+
+// ---------- 3) 读写分离 / 租户路由拒绝 / 能力透出 / C05 形状互通 ----------
+
+test('读写分离：读走 readStore、写走 writeStore；事务内读写都切到写源（读己之写）', async () => {
+  const readSource = createMemoryDataSource({ table: contractTable });
+  await readSource.save(structuredClone(seedNotes[0]));
+  const sql = createSqliteStore();
+  try {
+    await createContractTable(sql);
+    const writeSource = createSqlDataSource({ sql, table: contractTable });
+    const bindings = bindRepositories({
+      stores: [
+        { name: 'primary', engine: 'sqlite', source: writeSource },
+        { name: 'replica', kind: 'replica', engine: 'memory', source: readSource },
+      ],
+      routes: { notes: { readStore: 'replica', writeStore: 'primary' } },
+    });
+    const repo = bindings.repositoryOf('notes');
+    assert.deepEqual((await repo.list()).rows.map((r) => r.id), ['n1']);
+    await repo.save(structuredClone(seedNotes[1]));
+    assert.equal(await repo.get('n2'), null, '读源尚未同步：跨库读源最终一致');
+    assert.equal((await writeSource.get('n2')).id, 'n2', '写已落到写源');
+
+    await assert.rejects(
+      () => repo.transaction(async (tx) => {
+        await tx.save(structuredClone(seedNotes[2]));
+        assert.equal((await tx.get('n3')).id, 'n3', '事务内读己之写');
+        throw new Error('撤销');
+      }),
+      /撤销/,
+    );
+    assert.equal(await writeSource.get('n3'), null, '事务回滚写源不留数据');
+    assert.equal(typeof repo.transaction, 'function');
+    assert.equal(repo.fields.includes('projectId'), true);
+  } finally {
+    sql.close();
+  }
+});
+
+test('租户路由不旁路：带 tenantKey 的路由拒绝直接绑定（必须走 C05 resolver）', () => {
+  const mem = createMemoryDataSource({ table: contractTable });
+  assert.throws(
+    () => bindRepositories({
+      stores: [{ name: 'main', engine: 'memory', source: mem }],
+      routes: { notes: { store: 'main', tenantKey: 'tenantId' } },
+    }),
+    (e) => e instanceof RepositoryError && e.code === 'TENANT_ROUTE_REQUIRES_RESOLVER',
   );
-  return { registry, primary };
-}
-
-test('StoreRegistry：注册校验（重复名/非法 kind/非法能力/缺实现）+ 数据源与端口分离', () => {
-  const registry = createStoreRegistry();
-  registry.registerDataStore({ name: 'primary', kind: 'primary', engine: 'memory', capabilities: ['data-source'] }, (c) => new MemoryDataSource({ fields: FIELDS }));
-  assert.equal(registry.has('primary'), true);
-  assert.deepEqual(registry.names(), ['primary']);
-  assert.deepEqual(registry.descriptor('primary'), {
-    name: 'primary', kind: 'primary', engine: 'memory', capabilities: ['data-source'],
-  });
-  assert.equal(Object.isFrozen(registry.descriptor('primary')), true);
-  assert.equal(registry.hasCapability('primary', 'data-source'), true);
-  assert.throws(() => registry.registerDataStore({ name: 'primary', kind: 'primary', engine: 'memory' }, {}), /重复注册/);
-  assert.throws(() => registry.registerPort({ name: 'bad', kind: 'magic', engine: 'x' }, {}), /kind 不合法/);
-  assert.throws(() => registry.registerPort({ name: 'bad2', kind: 'cache', engine: 'x', capabilities: [''] }, {}), /capabilities/);
-  assert.throws(() => registry.registerPort({ name: 'bad3', kind: 'cache', engine: 'x' }, null), /缺实现/);
-  assert.throws(() => registry.registerDataStore({ name: 'bad4', kind: 'primary', engine: 'x' }, 'nope'), /sources 不合法/);
-  assert.throws(() => registry.source('missing', 'notes'), /store 未注册/);
-  registry.registerPort({ name: 'docs', kind: 'object', engine: 'object' }, { put() {} });
-  assert.throws(() => registry.source('docs', 'notes'), /不是数据源/);
-  assert.equal(typeof registry.port('docs').put, 'function');
-  assert.throws(() => registry.port('primary'), /未注册 port/);
-  const ds = registry.source('primary', 'notes');
-  assert.equal(typeof ds.get, 'function');
-  assert.throws(() => registry.source('primary', 'bad-name'), /集合名不合法/);
+  // 已编译投影（C05 形状）同样拒绝
+  const compiledLike = {
+    names: () => ['notes'],
+    require: () => ({ aggregate: 'notes', store: 'main', readStore: 'main', writeStore: 'main', tenantKey: 'tenantId' }),
+  };
+  assert.throws(
+    () => bindRepositories({ stores: [{ name: 'main', source: mem }], routes: compiledLike }),
+    (e) => e.code === 'TENANT_ROUTE_REQUIRES_RESOLVER',
+  );
 });
 
-test('路由表：唯一源 + 投影 + 构建期校验（重复/悬空/未知字段/歧义）', () => {
-  const { registry } = setup();
-  registry.registerDataStore({ name: 'replica', kind: 'replica', engine: 'memory' }, () => new MemoryDataSource({ fields: FIELDS }));
-  registry.registerDataStore({ name: 'ordersStore', kind: 'primary', engine: 'memory' }, () => new MemoryDataSource({ fields: FIELDS }));
+test('能力诚实透出：fields/transaction/select 仅当底层确有才挂键；无表声明时可用 tables 补 fields', async () => {
+  const memWithTable = createMemoryDataSource({ table: contractTable });
+  const repoMem = createRepository({ aggregate: 'notes', source: memWithTable });
+  assert.equal(typeof repoMem.transaction, 'function');
+  assert.equal(typeof repoMem.select, 'undefined');
+  assert.equal(typeof repoMem.selectGrouped, 'undefined');
+  assert.equal(typeof repoMem.selectKeys, 'undefined');
+  assert.equal(typeof repoMem.aggregate, 'undefined', '内存假面没有下推 aggregate 方法');
+  assert.equal(Object.isFrozen(repoMem), true);
+  assert.deepEqual(repoMem.fields, ['id', 'projectId', 'category', 'title', 'body', 'at', 'pinned', 'score', 'meta', 'version']);
 
-  const routes = createRouteTable([
-    { collection: 'notes', storeName: 'primary', readStore: 'replica', writeStore: 'primary', tenantKey: 'tenantId' },
-    { aggregate: 'order', collection: 'orders', storeName: 'ordersStore' },
-  ], {
-    registry,
-    relations: [{ from: 'primary', to: 'replica', name: 'replica-lag' }],
-  });
-
-  assert.equal(Object.isFrozen(routes), true);
-  assert.equal(routes.entries.length, 2);
-  assert.equal(routes.entries[0].storeName, 'primary');
-  assert.equal(routes.byCollection.get('notes').tenantKey, 'tenantId');
-  assert.equal(routes.byAggregate.get('order').storeName, 'ordersStore');
-  assert.equal(routes.entryForCollection('orders')?.aggregate, 'order');
-  assert.deepEqual(routes.usedStores(), ['ordersStore', 'primary', 'replica']);
-  assert.deepEqual(routes.forStore('replica').map((e) => e.collection), ['notes']);
-  assert.deepEqual(routes.targets(routes.entryForCollection('notes')), { readStore: 'replica', writeStore: 'primary' });
-  assert.equal(routes.targetFor(routes.entryForCollection('notes'), 'read'), 'replica');
-  assert.equal(routes.targetFor(routes.entryForCollection('notes'), 'write'), 'primary');
-  assert.equal(resolveRoute(routes.entryForCollection('notes'), undefined).writeStore, 'primary');
-  assert.equal(resolveRoute(routes.entryForCollection('notes'), 'write'), 'primary');
-  assert.equal(routes.find('notes').storeName, 'primary');
-  assert.equal(routes.find('order').storeName, 'ordersStore');
-  assert.equal(routes.find({ aggregate: 'order' }).collection, 'orders');
-  assert.equal(routes.find('unknown'), null);
-  // 投影是拷贝：改返回值不影响路由表
-  const copy = routes.byCollection;
-  copy.delete('notes');
-  assert.ok(routes.entryForCollection('notes'));
-
-  // allow_relation：同库默认允许；跨库默认拒绝；显式声明无向允许且可按名限定
-  assert.equal(routes.allowRelation('primary', 'primary'), true);
-  assert.equal(routes.allowRelation('primary', 'ordersStore'), false);
-  assert.equal(routes.allowRelation('primary', 'replica'), true);
-  assert.equal(routes.allowRelation('replica', 'primary'), true);
-  assert.equal(routes.allowRelation('primary', 'replica', 'replica-lag'), true);
-  assert.equal(routes.allowRelation('primary', 'replica', 'other'), false);
-
-  assert.throws(() => createRouteTable([], { registry }), /至少需要一行/);
-  assert.throws(() => createRouteTable([{ collection: 'notes', storeName: 'ghost' }], { registry }), /未注册 store/);
-  assert.throws(() => createRouteTable([{ storeName: 'primary' }], { registry }), /collection 或 aggregate/);
-  assert.throws(() => createRouteTable([{ collection: 'notes', storeName: 'primary', extra: 1 }], { registry }), /未知字段/);
-  assert.throws(() => createRouteTable([
-    { collection: 'notes', storeName: 'primary' },
-    { collection: 'notes', storeName: 'replica' },
-  ], { registry }), /路由重复/);
-  assert.throws(() => createRouteTable([{ aggregate: 'order', storeName: 'primary' }], { registry, relations: [{ from: 'primary', to: 'ghost' }] }), /未注册 store/);
-
-  const ambiguous = createRouteTable([
-    { collection: 'note', storeName: 'primary' },
-    { aggregate: 'note', storeName: 'replica' },
-  ], { registry });
-  assert.throws(() => ambiguous.find('note'), /路由歧义/);
-  assert.equal(ambiguous.find({ collection: 'note' }).storeName, 'primary');
-  assert.equal(ambiguous.find({ aggregate: 'note' }).storeName, 'replica');
-});
-
-test('单源 + 仓储：业务函数对 store 无感知，换 memory→sqlite 业务 0 改动', async () => {
-  async function businessAddAndRead(repo) {
-    await repo.save({ id: 'b1', title: '业务写', tenantId: 't1', score: 7 });
-    const got = await repo.get('b1');
-    const filtered = await repo.select({ filters: [{ field: 'score', op: 'gte', value: 5 }] });
-    const grouped = await repo.selectGrouped({ groupBy: ['tenantId'], metrics: [{ kind: 'count', as: 'n' }] });
-    const agg = await repo.aggregate({ metrics: [{ kind: 'sum', field: 'score', as: 'sum' }] });
-    return { got, ids: filtered.rows.map((r) => r.id), groups: grouped.groups, sum: agg[0].metrics.sum };
+  // 无事务能力的 sql 通用执行器：仓储不假装具备 transaction，但 select 透出
+  const raw = newSqliteStore();
+  try {
+    const sql = { dialect: 'sqlite', exec: (text, params) => raw.exec(text, params) };
+    const source = createSqlDataSource({ sql, table: contractTable });
+    const repo = createRepository({ aggregate: 'notes', source });
+    assert.equal(typeof repo.transaction, 'undefined');
+    assert.equal(typeof repo.select, 'function');
+  } finally {
+    raw.close();
   }
 
-  // 实现 A：memory store
-  const regA = createStoreRegistry();
-  const dsA = new MemoryDataSource({ fields: FIELDS });
-  regA.registerDataStore({ name: 'main', kind: 'primary', engine: 'memory' }, { notes: dsA });
-  const routesA = createRouteTable([{ collection: 'notes', storeName: 'main' }], { registry: regA });
-  const repoA = createRepository({ collection: 'notes', resolver: createSourceResolver({ registry: regA, routes: routesA }) });
-  const outA = await businessAddAndRead(repoA);
-  assert.equal(outA.got.title, '业务写');
-  assert.deepEqual(outA.ids, ['b1']);
-  assert.equal(outA.sum, 7);
-  assert.equal(repoA.collectionName, 'notes');
-  assert.equal(typeof repoA.transaction, 'function');
-
-  // 实现 B：换 sqlite JSON 行 DataSource，业务函数逐字复用
-  const { SqliteDataSource } = await import('../../E04_persistence/src/sqlite.mjs');
-  const dsB = new SqliteDataSource({ file: ':memory:', table: 'notes', fields: FIELDS });
-  await dsB.init();
-  const regB = createStoreRegistry();
-  regB.registerDataStore({ name: 'main', kind: 'primary', engine: 'sqlite' }, { notes: dsB });
-  const routesB = createRouteTable([{ collection: 'notes', storeName: 'main' }], { registry: regB });
-  const repoB = createRepository({ collection: 'notes', resolver: createSourceResolver({ registry: regB, routes: routesB }) });
-  const outB = await businessAddAndRead(repoB);
-  assert.deepEqual(outB, outA, '换存储引擎后业务函数输出完全一致');
-
-  // 仓储事务：可用且可回滚
-  await repoB.transaction(async (tx) => {
-    await tx.save({ id: 'b2', title: '事务中', tenantId: 't1', score: 1 });
+  // source 不带 fields 时由 tables 提供
+  const bare = createMemoryDataSource();
+  const bindings = bindRepositories({
+    stores: [{ name: 'main', source: bare }],
+    routes: { notes: 'main' },
+    tables: { notes: contractTable },
   });
-  assert.equal((await repoB.get('b2')).title, '事务中');
-  await assert.rejects(() => repoB.transaction(async (tx) => {
-    await tx.save({ id: 'b3', title: '回滚', tenantId: 't1', score: 1 });
-    throw new Error('rollback');
-  }), /rollback/);
-  assert.equal(await repoB.get('b3'), null);
+  assert.equal(bindings.repositoryOf('notes').fields.includes('pinned'), true);
+  await assert.rejects(() => bindings.repositoryOf('notes').transaction(123), /回调 work/);
 });
 
-test('多源并存：同一应用挂 primary + cache + object 三个 store，路由只绑 primary', async () => {
-  const registry = createStoreRegistry();
-  const cache = createMemoryCache();
-  const objectPort = { async put(key, bytes) { return key.length + bytes.length; } };
-  registry.registerDataStore(
-    { name: 'primary', kind: 'primary', engine: 'memory', capabilities: ['data-source', 'transaction'] },
-    () => new MemoryDataSource({ fields: FIELDS }),
-  );
-  registry.registerPort({ name: 'cache', kind: 'cache', engine: 'memory', capabilities: ['cache'] }, cache);
-  registry.registerPort({ name: 'objects', kind: 'object', engine: 'object', capabilities: ['object'] }, objectPort);
-  const routes = createRouteTable([{ collection: 'notes', storeName: 'primary' }], { registry });
-  const resolver = createSourceResolver({ registry, routes });
-
-  assert.deepEqual(registry.names(), ['primary', 'cache', 'objects']);
-  assert.deepEqual(registry.descriptors().map((d) => d.kind), ['primary', 'cache', 'object']);
-  assert.equal(resolver.port('cache', 'notes'), cache);
-  assert.equal(resolver.port('objects', 'notes'), objectPort);
-  assert.throws(() => resolver.port('cache', 'not-routed'), /未登记路由/);
-  const notes = resolver.source('notes');
-  await notes.save({ id: 'x1', title: '多源', tenantId: 't1', score: 3 });
-  assert.equal((await notes.get('x1')).title, '多源');
-  assert.throws(() => resolver.source('unmapped'), /未登记路由/);
-  assert.throws(() => resolver.source('notes', { intent: 'sideways' }), /未知读写意图/);
-});
-
-test('读写分离：写走 writeStore、读走 readStore，意图可强制读写源，事务内读写走写源', async () => {
-  const writeDs = new MemoryDataSource({ fields: FIELDS });
-  const readDs = new MemoryDataSource({ fields: FIELDS });
-  const registry = createStoreRegistry();
-  registry.registerDataStore({ name: 'primary', kind: 'primary', engine: 'memory' }, { notes: writeDs });
-  registry.registerDataStore({ name: 'replica', kind: 'replica', engine: 'memory' }, { notes: readDs });
-  const routes = createRouteTable([{ collection: 'notes', storeName: 'primary', readStore: 'replica', writeStore: 'primary' }], { registry });
-  const resolver = createSourceResolver({ registry, routes });
-
-  const split = resolver.source('notes');
-  await split.save({ id: 's1', title: '写库新值', tenantId: 't1', score: 1 });
-  assert.equal((await writeDs.get('s1')).title, '写库新值');
-  assert.equal(await readDs.get('s1'), null);
-  assert.equal(await split.get('s1'), null, '默认读走 replica，尚未同步时读不到');
-
-  // 意图强制
-  assert.equal((await resolver.source('notes', { intent: 'write' }).get('s1')).title, '写库新值');
-  assert.equal(await resolver.source('notes', { intent: 'read' }).get('s1'), null);
-  await readDs.save({ id: 's1', title: '副本已同步', tenantId: 't1', score: 1 });
-  assert.equal((await split.get('s1')).title, '副本已同步');
-  // 查询能力也走读源
-  const q = await querySource(split, { filters: [{ field: 'score', op: 'gte', value: 0 }] });
-  assert.deepEqual(q.rows.map((r) => r.title), ['副本已同步']);
-  // 事务内读写都走写源（读到自己未提交写），提交后查 replica 仍无
-  await split.transaction(async (tx) => {
-    await tx.save({ id: 's2', title: '事务写', tenantId: 't1', score: 2 });
-    assert.equal((await tx.get('s2')).title, '事务写');
-  });
-  assert.equal((await writeDs.get('s2')).title, '事务写');
-  assert.equal(await readDs.get('s2'), null);
-});
-
-test('租户路由：tenantKey 强制盖章与过滤，跨租户 get/save/remove/list/查询全部拒绝', async () => {
-  const { registry } = setup();
-  const routes = createRouteTable([{ collection: 'notes', storeName: 'primary', tenantKey: 'tenantId' }], { registry });
-  const resolver = createSourceResolver({ registry, routes });
-
-  assert.throws(() => resolver.source('notes'), TenantIsolationError);
-  assert.throws(() => resolver.source('notes', { tenantKey: '' }), TenantIsolationError);
-
-  const t1 = resolver.source('notes', { tenantKey: 't1' });
-  const t2 = resolver.source('notes', { tenantKey: 't2' });
-  await t1.save({ id: 'a1', title: 'T1 的笔记', score: 5 });
-  await t2.save({ id: 'a2', title: 'T2 的笔记', score: 9 });
-  assert.equal((await t1.get('a1')).tenantId, 't1', 'save 自动盖租户章');
-  assert.equal((await t2.get('a2')).tenantId, 't2');
-
-  await assert.rejects(() => t2.get('a1'), TenantIsolationError);
-  await assert.rejects(() => t2.save({ id: 'a1', title: '篡改', tenantId: 't1' }), TenantIsolationError);
-  await assert.rejects(() => t2.remove('a1'), TenantIsolationError);
-  await assert.rejects(() => t2.list({ where: { tenantId: 't1' } }), TenantIsolationError);
-  await assert.rejects(() => t2.select({ filters: [{ field: 'tenantId', op: 'eq', value: 't1' }] }), TenantIsolationError);
-
-  assert.deepEqual((await t1.list()).rows.map((r) => r.id), ['a1', 'n1']);
-  assert.deepEqual((await t2.list()).rows.map((r) => r.id), ['a2']);
-  assert.deepEqual((await t1.select({})).rows.map((r) => r.id), ['a1', 'n1']);
-  assert.deepEqual((await t2.select({ sort: [{ field: 'score', direction: 'desc' }] })).rows.map((r) => r.id), ['a2']);
-  assert.deepEqual((await t1.selectGrouped({ groupBy: ['tenantId'], metrics: [{ kind: 'count' }] })).groups.map((g) => g.keys.tenantId), ['t1']);
-  assert.equal((await t2.aggregate({ metrics: [{ kind: 'sum', field: 'score' }] }))[0].metrics.sum_score, 9);
-  assert.equal((await t2.selectKeys({})).ids[0], 'a2');
-
-  // 删除只能删自己的
-  await t2.remove('a2');
-  assert.equal(await t2.get('a2'), null);
-  assert.equal((await t1.get('a1')).title, 'T1 的笔记');
-
-  // 白名单缺租户字段时构造隔离源立即报错（配置错不静默）
-  const loose = new MemoryDataSource({ fields: ['id', 'title'] });
-  const reg2 = createStoreRegistry();
-  reg2.registerDataStore({ name: 'p', kind: 'primary', engine: 'memory' }, { notes: loose });
-  const routes2 = createRouteTable([{ collection: 'notes', storeName: 'p', tenantKey: 'tenantId' }], { registry: reg2 });
-  assert.throws(() => createSourceResolver({ registry: reg2, routes: routes2 }).source('notes', { tenantKey: 't1' }), /不在集合 fields 白名单/);
-});
-
-test('按聚合绑 store：createRepositories 按聚合名/集合名取仓储，聚合键与集合键落到正确 store', async () => {
-  const registry = createStoreRegistry();
-  const notesDs = new MemoryDataSource({ fields: FIELDS });
-  const ordersDs = new MemoryDataSource({ fields: FIELDS });
-  registry.registerDataStore({ name: 'notesStore', kind: 'primary', engine: 'memory' }, { notes: notesDs });
-  registry.registerDataStore({ name: 'ordersStore', kind: 'primary', engine: 'memory' }, { orders: ordersDs });
-  const routes = createRouteTable([
-    { collection: 'notes', aggregate: 'note', storeName: 'notesStore' },
-    { aggregate: 'order', collection: 'orders', storeName: 'ordersStore' },
-  ], { registry });
-  const repos = createRepositories({ registry, routes });
-
-  const noteRepo = repos.repository('note');
-  assert.equal(noteRepo.aggregateName, 'note');
-  assert.equal(noteRepo.collectionName, 'notes');
-  await noteRepo.save({ id: 'n1', title: '笔记', tenantId: 't1', score: 1 });
-  assert.equal((await notesDs.get('n1')).title, '笔记');
-  assert.equal(await ordersDs.get('n1'), null);
-
-  const orderRepo = repos.repository('orders');
-  assert.equal(orderRepo.aggregateName, 'order');
-  await orderRepo.save({ id: 'o1', title: '订单', tenantId: 't1', score: 2 });
-  assert.equal((await ordersDs.get('o1')).title, '订单');
-  assert.equal(await notesDs.get('o1'), null);
-  assert.throws(() => repos.repository('ghost'), /未登记路由/);
-
-  // 聚合仓储复用 E02 查询入口，且按聚合 hint 解析
-  const viaAggregate = createRepository({ aggregate: 'order', resolver: repos.resolver });
-  const got = await viaAggregate.get('o1');
-  assert.equal(got.title, '订单');
-  const grouped = await groupedQuerySource(orderRepo, { groupBy: ['tenantId'], metrics: [{ kind: 'count' }] });
-  assert.equal(grouped.groups[0].count, 1);
-  const agg = await aggregateSource(orderRepo, { metrics: [{ kind: 'sum', field: 'score' }] });
-  assert.equal(agg[0].metrics.sum_score, 2);
+test('与 C05 形状互通：接受鸭子类型的注册表与已编译路由（require/names），不复制路由规则', async () => {
+  const mem = createMemoryDataSource({ table: contractTable });
+  // 模拟 C05 createStoreRegistry 产物形状（不 import C 域，遵守依赖方向门禁）
+  const c05LikeRegistry = {
+    has: (name) => name === 'main',
+    names: () => ['main'],
+    sourceOf: (name) => (name === 'main' ? mem : undefined),
+    descriptorOf: (name) => ({ name, kind: 'primary', engine: 'memory', capabilities: ['dataSource'] }),
+  };
+  let requireCalls = 0;
+  const c05LikeRoutes = {
+    names: () => ['notes'],
+    require: (aggregate) => {
+      requireCalls += 1;
+      assert.equal(aggregate, 'notes');
+      return { collection: 'notes', store: 'main', readStore: 'main', writeStore: 'main' };
+    },
+  };
+  const bindings = bindRepositories({ stores: c05LikeRegistry, routes: c05LikeRoutes });
+  assert.equal(bindings.registry, c05LikeRegistry);
+  assert.equal(bindings.routes, c05LikeRoutes, '已编译路由原样消费，不二次编译');
+  const repo = bindings.repositoryOf('notes');
+  await repo.save(structuredClone(seedNotes[0]));
+  assert.equal((await repo.get('n1')).title, '报价单 1');
+  assert.equal(requireCalls, 1, '已编译路由只在绑定时读取一次，不二次编译');
 });

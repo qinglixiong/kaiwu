@@ -1,12 +1,25 @@
 /**
- * Turso / libSQL HTTP 适配器（E04 · turso）：官方 Hrana v2 pipeline（POST /v2/pipeline）执行 SQL，不装驱动。
- * 提供 createTursoSql / createTursoSqlBatch / startTursoTransaction / createTursoStore / TursoDataSource。
- * 凭据只经参数注入，不写日志、不进仓库；fetch 可注入替身供测试。
+ * E04 持久化引擎层 · Turso / libSQL 驱动（官方 Hrana v2 HTTP pipeline，不装驱动）
+ *
+ * 层内标准：E_data/E04_persistence/docs/层内结构标准.md
+ * 协议：POST {base}/v2/pipeline，execute/close 请求；事务走 baton 会话（BEGIN 与 COMMIT/ROLLBACK 带同一 baton）。
+ * 安全：URL 与 token 只由调用方注入；token 仅放 Authorization 头，不进异常文案、不写日志。
+ * 迁移源：foundation/backends/turso/http.ts、foundation/backends/turso/contract.md
  */
-import { JsonSqlDataSource } from './sql-generic.mjs';
 
-function baseOf(url) {
-  return String(url).replace(/^libsql:\/\//, 'https://').replace(/\/$/, '');
+function toBase64(bytes) {
+  if (typeof Buffer !== 'undefined') return Buffer.from(bytes).toString('base64');
+  let binary = '';
+  for (const b of bytes) binary += String.fromCharCode(b);
+  return btoa(binary);
+}
+
+function fromBase64(text) {
+  if (typeof Buffer !== 'undefined') return new Uint8Array(Buffer.from(text, 'base64'));
+  const binary = atob(text);
+  const out = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) out[i] = binary.charCodeAt(i);
+  return out;
 }
 
 function toArg(value) {
@@ -19,12 +32,7 @@ function toArg(value) {
   }
   if (typeof value === 'string') return { type: 'text', value };
   if (value instanceof Date) return { type: 'text', value: value.toISOString() };
-  if (value instanceof Uint8Array) {
-    const b64 = typeof Buffer !== 'undefined'
-      ? Buffer.from(value).toString('base64')
-      : btoa(String.fromCharCode(...value));
-    return { type: 'blob', value: b64 };
-  }
+  if (value instanceof Uint8Array) return { type: 'blob', value: toBase64(value) };
   return { type: 'text', value: JSON.stringify(value) };
 }
 
@@ -35,82 +43,39 @@ function fromCell(cell) {
     case 'null': return null;
     case 'integer': return value == null ? null : Number.parseInt(value, 10);
     case 'float': return value == null ? null : Number.parseFloat(value);
-    case 'blob': {
-      if (value == null) return null;
-      if (typeof Buffer !== 'undefined') return [...Buffer.from(value, 'base64')];
-      return [...atob(value)].map((c) => c.charCodeAt(0));
-    }
+    case 'blob': return value == null ? null : fromBase64(value);
     default: return value ?? null;
   }
 }
 
 function toObjects(result) {
   const cols = result?.cols?.map((c) => c.name) ?? [];
-  return (result?.rows ?? []).map((cells) =>
-    Object.fromEntries(cells.map((cell, i) => [cols[i] ?? `c${i}`, fromCell(cell)])),
-  );
-}
-
-function failedResult(results) {
-  return (results ?? []).find((r) => r.type !== 'ok' && r.type !== 'close');
+  return (result?.rows ?? []).map((cells) => Object.fromEntries(cells.map((cell, i) => [cols[i] ?? `c${i}`, fromCell(cell)])));
 }
 
 function errorText(result) {
-  const message = result?.error?.message;
-  return typeof message === 'string' && message ? message : 'Turso 执行失败';
+  const err = result?.error;
+  if (!err) return '未知错误';
+  return `${err.code ?? 'SQLITE_ERROR'}: ${err.message ?? ''}`.trim();
 }
 
-export function createTursoSql(deps) {
-  const base = baseOf(deps.url);
-  const http = deps.fetch ?? fetch;
-  return async (sql, params = []) => {
-    const res = await http(`${base}/v2/pipeline`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', authorization: `Bearer ${deps.token}` },
-      body: JSON.stringify({
-        requests: [
-          { type: 'execute', stmt: { sql, args: params.map(toArg), want_rows: true } },
-          { type: 'close' },
-        ],
-      }),
-    });
-    if (!res.ok) throw new Error(`Turso HTTP ${res.status}`);
-    const json = await res.json();
-    const first = json.results?.[0];
-    if (!first || first.type !== 'ok') throw new Error(errorText(first));
-    return toObjects(first.response?.result);
-  };
+function normalizeBase(url) {
+  if (typeof url !== 'string' || !url.trim()) throw new TypeError('createTursoStore 需要 url');
+  return url.trim().replace(/^libsql:\/\//, 'https://').replace(/\/$/, '');
 }
 
-export function createTursoSqlBatch(deps) {
-  const base = baseOf(deps.url);
-  const http = deps.fetch ?? fetch;
-  return async (statements) => {
-    if (!statements.length) return;
-    const res = await http(`${base}/v2/pipeline`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', authorization: `Bearer ${deps.token}` },
-      body: JSON.stringify({
-        requests: [
-          ...statements.map((s) => ({
-            type: 'execute',
-            stmt: { sql: s.text, args: (s.params ?? []).map(toArg), want_rows: false },
-          })),
-          { type: 'close' },
-        ],
-      }),
-    });
-    if (!res.ok) throw new Error(`Turso HTTP ${res.status}`);
-    const json = await res.json();
-    const failed = failedResult(json.results);
-    if (failed) throw new Error(errorText(failed));
-  };
+function headersOf(token) {
+  return { 'content-type': 'application/json', authorization: `Bearer ${token}` };
 }
 
-/** Hrana baton 事务会话：BEGIN → 同 baton 串行语句 → COMMIT/ROLLBACK + close。 */
-export async function startTursoTransaction(deps) {
-  const base = baseOf(deps.url);
-  const http = deps.fetch ?? fetch;
+/**
+ * 启动 Hrana baton 事务会话。返回 { exec(sql, params), finish(commit) }。
+ */
+export async function startTursoTransaction(deps = {}) {
+  const base = normalizeBase(deps.url);
+  const http = deps.fetch ?? globalThis.fetch;
+  if (typeof http !== 'function') throw new TypeError('当前环境没有 fetch，请注入 fetch');
+  const token = deps.token ?? '';
   let endpoint = `${base}/v2/pipeline`;
   let baton = '';
   let finished = false;
@@ -119,30 +84,29 @@ export async function startTursoTransaction(deps) {
   const request = async (requests, hasClose = false) => {
     const res = await http(endpoint, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', authorization: `Bearer ${deps.token}` },
+      headers: headersOf(token),
       body: JSON.stringify({ ...(baton ? { baton } : {}), requests }),
     });
     if (!res.ok) throw new Error(`Turso HTTP ${res.status}`);
     const json = await res.json();
-    if (json.base_url) endpoint = `${String(json.base_url).replace(/\/$/, '')}/v2/pipeline`;
+    if (json.base_url) endpoint = `${json.base_url.replace(/\/$/, '')}/v2/pipeline`;
     if (json.baton) baton = json.baton;
     const results = json.results ?? [];
-    const failed = failedResult(results);
-    if (failed) throw new Error(errorText(failed));
+    const failed = results.find((r) => r.type !== 'ok' && r.type !== 'close');
+    if (failed) throw new Error(`Turso 事务执行失败（${errorText(failed.response ?? failed)}）`);
     if (hasClose) finished = true;
     return results;
   };
 
   await request([{ type: 'execute', stmt: { sql: 'BEGIN', args: [], want_rows: false } }]);
 
-  const serial = (sql, params = []) => {
+  const serial = (sqlText, params = []) => {
     const run = queue.then(async () => {
       if (finished) throw new Error('Turso 事务已结束');
-      const results = await request([
-        { type: 'execute', stmt: { sql, args: params.map(toArg), want_rows: true } },
-      ]);
+      const results = await request([{ type: 'execute', stmt: { sql: sqlText, args: params.map(toArg), want_rows: true } }]);
       return toObjects(results[0]?.response?.result);
     });
+    // 串行队列：work 内并发 exec 也不打乱 baton 顺序；一次失败不阻断后续清理。
     queue = run.then(() => undefined, () => undefined);
     return run;
   };
@@ -160,50 +124,81 @@ export async function startTursoTransaction(deps) {
   };
 }
 
-export function createTursoStore(deps) {
-  const sql = createTursoSql(deps);
-  const batch = createTursoSqlBatch(deps);
+/**
+ * @param {{ url: string, token: string, fetch?: typeof fetch }} deps
+ * @returns SqlStore（dialect='sqlite'，与 SQLite 共用同一套 SQL）
+ */
+export function createTursoStore(deps = {}) {
+  const base = normalizeBase(deps.url);
+  const http = deps.fetch ?? globalThis.fetch;
+  if (typeof http !== 'function') throw new TypeError('当前环境没有 fetch，请注入 fetch');
+  const token = deps.token ?? '';
+
   const store = {
-    async exec(text, params = []) {
-      return sql(text, params);
+    dialect: 'sqlite',
+
+    async exec(sqlText, params = []) {
+      const res = await http(`${base}/v2/pipeline`, {
+        method: 'POST',
+        headers: headersOf(token),
+        body: JSON.stringify({
+          requests: [
+            { type: 'execute', stmt: { sql: sqlText, args: params.map(toArg), want_rows: true } },
+            { type: 'close' },
+          ],
+        }),
+      });
+      if (!res.ok) throw new Error(`Turso HTTP ${res.status}`);
+      const json = await res.json();
+      const first = json.results?.[0];
+      if (!first || first.type !== 'ok') throw new Error(`Turso 执行失败（${errorText(first?.response ?? first)}）`);
+      return toObjects(first.response?.result);
     },
-    batch,
+
+    async batch(statements) {
+      if (!statements.length) return;
+      const res = await http(`${base}/v2/pipeline`, {
+        method: 'POST',
+        headers: headersOf(token),
+        body: JSON.stringify({
+          requests: [
+            ...statements.map((s) => ({
+              type: 'execute',
+              stmt: { sql: s.text ?? s.sql, args: (s.params ?? []).map(toArg), want_rows: false },
+            })),
+            { type: 'close' },
+          ],
+        }),
+      });
+      if (!res.ok) throw new Error(`Turso HTTP ${res.status}`);
+      const json = await res.json();
+      const failed = (json.results ?? []).find((r) => r.type !== 'ok' && r.type !== 'close');
+      if (failed) throw new Error(`Turso 批量执行失败（${errorText(failed.response ?? failed)}）`);
+    },
+
     async transaction(work) {
-      const tx = await startTursoTransaction(deps);
+      if (typeof work !== 'function') throw new TypeError('transaction 需要回调 work(store)');
+      const tx = await startTursoTransaction({ url: base, token, fetch: http });
       const txStore = {
-        exec: (text, params) => tx.exec(text, params),
-        batch: async (statements) => {
-          for (const s of statements) await tx.exec(s.text, s.params ?? []);
+        dialect: 'sqlite',
+        exec: (sqlText, params = []) => tx.exec(sqlText, params),
+        async batch(statements) {
+          for (const item of statements) await txStore.exec(item.text ?? item.sql ?? item, item.params ?? []);
         },
-        transaction: (nested) => nested(txStore),
+        transaction: (nested) => {
+          if (typeof nested !== 'function') throw new TypeError('transaction 需要回调 work(store)');
+          return nested(txStore);
+        },
       };
       try {
         const result = await work(txStore);
         await tx.finish(true);
         return result;
       } catch (error) {
-        try { await tx.finish(false); } catch { /* 回滚失败不掩盖原始错误 */ }
+        try { await tx.finish(false); } catch { /* 回滚/关闭失败不掩盖原错误 */ }
         throw error;
       }
     },
   };
   return store;
-}
-
-/** Turso DataSource：Hrana HTTP 执行器 + JSON 行 DataSource 薄绑定。 */
-export class TursoDataSource extends JsonSqlDataSource {
-  constructor(deps) {
-    const store = createTursoStore(deps);
-    super({ ...deps, sql: store });
-    this.store = store;
-  }
-
-  async init() {
-    await this.ensureSchema();
-    return this;
-  }
-}
-
-export function createTursoDataSource(deps) {
-  return new TursoDataSource(deps);
 }

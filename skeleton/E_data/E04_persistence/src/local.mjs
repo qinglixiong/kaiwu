@@ -1,141 +1,148 @@
 /**
- * local 数据源（E04 · local）：浏览器原生 IndexedDB 薄适配（零第三方依赖），纯静态/离线部署用。
- * 后端可注入（测试用内存假件）；只在浏览器调用 createIndexedDbBackend 时需要 indexedDB。
- * 数据留在用户浏览器内，不上传；不支持跨设备同步（需要共享用 remote / kv / SQL 系）。
+ * E04 持久化引擎层 · 本地适配器（浏览器原生 IndexedDB，零 Dexie）
+ *
+ * 层内标准：E_data/E04_persistence/docs/层内结构标准.md
+ * 迁移源：foundation/backends/local/data.ts（旧版依赖 Dexie；新标准改为原生 IndexedDB API，测试注入伪造 indexedDB）
+ *
+ * 能力：CRUD、list、版本比较写（表声明 version 列时；同实例写入串行化避免读改写竞争）、
+ * select/selectGrouped/selectKeys/aggregate（内存等价求值，engine='memory'）。
+ * 不实现 transaction（IndexedDB 事务语义受浏览器限制，调用方判空，绝不假装原子）。
  */
-import { ConflictError, initialVersion, nextVersion } from '../../E02_orm/src/consistency.mjs';
-import {
-  runAggregateInMemory,
-  runGroupedQueryInMemory,
-  runKeyQueryInMemory,
-  runListInMemory,
-  runQueryInMemory,
-} from '../../E02_orm/src/query-model.mjs';
+import { runAggregateInMemory, runGroupedQueryInMemory, runKeyQueryInMemory, runQueryInMemory } from '../../../D_domain/D04_value_object/query-kernel.mjs';
+import { hasVersionColumn } from '../../E02_orm/src/index.mjs';
+import { fieldsOfTable, runList } from './list.mjs';
+import { assertWritableEntity, planVersionedSave } from './versioning.mjs';
 
-const clone = (value) => (typeof structuredClone === 'function' ? structuredClone(value) : JSON.parse(JSON.stringify(value)));
-
-function requestToPromise(req) {
+function requestResult(request) {
   return new Promise((resolve, reject) => {
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error ?? new Error('IndexedDB 请求失败'));
   });
 }
 
-/** 浏览器原生 IndexedDB 后端：{ get(id), getAll(), put(entity), delete(id) }。 */
-export function createIndexedDbBackend({ dbName, store }) {
-  const idb = globalThis.indexedDB;
-  if (!idb) throw new Error('当前环境没有 indexedDB（local 适配器只在浏览器运行）');
-  let dbPromise = null;
-  const open = () => {
-    dbPromise ??= new Promise((resolve, reject) => {
-      const req = idb.open(dbName, 1);
-      req.onupgradeneeded = () => {
-        const db = req.result;
-        if (!db.objectStoreNames.contains(store)) db.createObjectStore(store, { keyPath: 'id' });
-      };
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
-    });
-    return dbPromise;
+function transactionDone(tx) {
+  return new Promise((resolve, reject) => {
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error ?? new Error('IndexedDB 事务失败'));
+    tx.onabort = () => reject(tx.error ?? new Error('IndexedDB 事务中止'));
+  });
+}
+
+function openDatabase(factory, dbName, storeName) {
+  return new Promise((resolve, reject) => {
+    const request = factory.open(dbName, 1);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(storeName)) db.createObjectStore(storeName, { keyPath: 'id' });
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error ?? new Error('IndexedDB 打开失败'));
+    request.onblocked = () => reject(new Error('IndexedDB 打开被其他连接阻塞'));
+  });
+}
+
+/**
+ * @param {{ dbName?: string, store?: string, indexedDB?: object, table?: object }} deps
+ */
+export function createLocalDataSource({ dbName = 'kaiwu-local', store: storeName = 'rows', indexedDB: idbFactory, table } = {}) {
+  const factory = idbFactory ?? globalThis.indexedDB;
+  if (!factory || typeof factory.open !== 'function') {
+    throw new Error('当前环境没有 IndexedDB；请注入 indexedDB 替身或在浏览器中使用');
+  }
+  const dbPromise = openDatabase(factory, dbName, storeName);
+  const versioned = table ? hasVersionColumn(table) : false;
+  const fields = fieldsOfTable(table);
+  const scope = fields ? { fields } : undefined;
+
+  // 同实例写操作串行化：版本比较写是「读→判→写」，不能交错
+  let chain = Promise.resolve();
+  const serial = (task) => {
+    const run = chain.then(task, task);
+    chain = run.then(() => undefined, () => undefined);
+    return run;
   };
-  return {
+
+  async function readAll() {
+    const db = await dbPromise;
+    const tx = db.transaction(storeName, 'readonly');
+    const request = tx.objectStore(storeName).getAll();
+    return (await requestResult(request)) ?? [];
+  }
+
+  async function readOne(id) {
+    const db = await dbPromise;
+    const tx = db.transaction(storeName, 'readonly');
+    const request = tx.objectStore(storeName).get(id);
+    const value = await requestResult(request);
+    return value ?? null;
+  }
+
+  async function writeOne(entity) {
+    const db = await dbPromise;
+    const tx = db.transaction(storeName, 'readwrite');
+    const done = transactionDone(tx);
+    tx.objectStore(storeName).put(entity);
+    await done;
+  }
+
+  async function deleteOne(id) {
+    const db = await dbPromise;
+    const tx = db.transaction(storeName, 'readwrite');
+    const done = transactionDone(tx);
+    tx.objectStore(storeName).delete(id);
+    await done;
+  }
+
+  return Object.freeze({
+    ...(fields ? { fields: Object.freeze(fields) } : {}),
+
     async get(id) {
-      const db = await open();
-      const value = await requestToPromise(db.transaction(store, 'readonly').objectStore(store).get(id));
-      return value ?? null;
+      return readOne(id);
     },
-    async getAll() {
-      const db = await open();
-      const tx = db.transaction(store, 'readonly').objectStore(store);
-      if (typeof tx.getAll === 'function') return (await requestToPromise(tx.getAll())) ?? [];
-      const out = [];
-      await new Promise((resolve, reject) => {
-        const cursorReq = tx.openCursor();
-        cursorReq.onsuccess = () => {
-          const cursor = cursorReq.result;
-          if (!cursor) return resolve();
-          out.push(cursor.value);
-          cursor.continue();
-        };
-        cursorReq.onerror = () => reject(cursorReq.error);
+
+    async list(query) {
+      return runList(await readAll(), query);
+    },
+
+    save(entity, saveOptions = {}) {
+      assertWritableEntity(entity);
+      return serial(async () => {
+        const copy = structuredClone(entity);
+        if (versioned) {
+          const existing = await readOne(entity.id);
+          const next = planVersionedSave(existing, saveOptions);
+          copy.version = next;
+          entity.version = next;
+        }
+        await writeOne(copy);
       });
-      return out;
     },
-    async put(entity) {
-      const db = await open();
-      await requestToPromise(db.transaction(store, 'readwrite').objectStore(store).put(entity));
+
+    remove(id) {
+      return serial(async () => {
+        await deleteOne(id);
+      });
     },
-    async delete(id) {
-      const db = await open();
-      await requestToPromise(db.transaction(store, 'readwrite').objectStore(store).delete(id));
+
+    async select(spec = {}) {
+      return runQueryInMemory(await readAll(), spec, scope);
     },
-  };
-}
 
-export class LocalDataSource {
-  /**
-   * @param {{ backend?: object, dbName?: string, store?: string, versioned?: boolean, fields?: readonly string[] }} deps
-   */
-  constructor(deps = {}) {
-    this.backend = deps.backend ?? createIndexedDbBackend({ dbName: deps.dbName, store: deps.store });
-    this.versioned = deps.versioned === true;
-    if (deps.fields) this.fields = Object.freeze([...deps.fields]);
-  }
+    async selectGrouped(spec) {
+      return runGroupedQueryInMemory(await readAll(), spec, scope);
+    },
 
-  async _loadAll() {
-    const rows = await this.backend.getAll();
-    return rows.map(clone);
-  }
+    async selectKeys(spec = {}) {
+      return runKeyQueryInMemory(await readAll(), spec, scope);
+    },
 
-  async get(id) {
-    const row = await this.backend.get(id);
-    return row == null ? null : clone(row);
-  }
+    async aggregate(spec) {
+      return runAggregateInMemory(await readAll(), spec, scope);
+    },
 
-  async list(query = {}) {
-    const page = runListInMemory(await this._loadAll(), query, { fields: this.fields });
-    return page.nextCursor !== undefined ? page : { rows: page.rows };
-  }
-
-  async select(spec = {}) {
-    return runQueryInMemory(await this._loadAll(), spec, { fields: this.fields });
-  }
-
-  async selectGrouped(spec) {
-    return runGroupedQueryInMemory(await this._loadAll(), spec, { fields: this.fields });
-  }
-
-  async selectKeys(spec = {}) {
-    return runKeyQueryInMemory(await this._loadAll(), spec, { fields: this.fields });
-  }
-
-  async aggregate(spec) {
-    return runAggregateInMemory(await this._loadAll(), spec, { fields: this.fields });
-  }
-
-  async save(entity, options = {}) {
-    let stored = clone(entity);
-    if (this.versioned) {
-      const existing = await this.backend.get(entity.id);
-      const current = existing ? (Number.isFinite(existing.version) ? Math.trunc(existing.version) : initialVersion()) : null;
-      if (options?.expectVersion !== undefined && existing && current !== options.expectVersion) {
-        throw new ConflictError(
-          `记录已被其他写入更新（期望版本 ${options.expectVersion}，当前 ${current}），请重读后再改`,
-          options.expectVersion,
-          current,
-        );
-      }
-      stored.version = existing ? nextVersion(current) : initialVersion();
-      entity.version = stored.version;
-    }
-    await this.backend.put(stored);
-  }
-
-  async remove(id) {
-    await this.backend.delete(id);
-  }
-}
-
-export function createLocalDataSource(deps) {
-  return new LocalDataSource(deps);
+    async close() {
+      const db = await dbPromise;
+      if (typeof db.close === 'function') db.close();
+    },
+  });
 }

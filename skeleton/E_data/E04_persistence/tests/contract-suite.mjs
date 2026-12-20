@@ -1,309 +1,382 @@
 /**
- * DataSource 契约测试套件（E04 + E02）：一份断言跑遍每套适配器。
- * 任何适配器只要通过本套件，即可被 E01 路由/仓储与业务按同一端口替换使用。
+ * E04 持久化引擎层 · DataSource 契约测试套件（可复用；E01 仓储也复用）
+ * 只住测试侧：不参与 src 依赖。
+ *
+ * 用法（适配器测试文件里）：
+ *   defineDataSourceContractTests({
+ *     name: 'sqlite',
+ *     expectedEngine: 'sql',
+ *     supports: { transaction: true, versioned: true },
+ *     createSource: async () => ({ source: createSqliteDataSource({ table: contractTable }), close: () => {} }),
+ *   })
  */
+import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { defineTable, tableCreateSql } from '../../E02_orm/src/index.mjs';
 import {
-  ConflictError,
   aggregateSource,
+  encodeCursor,
   groupedQuerySource,
   queryKeysSource,
   querySource,
-} from '../../E02_orm/src/index.mjs';
+  runAggregateInMemory,
+  runGroupedQueryInMemory,
+  runKeyQueryInMemory,
+  runQueryInMemory,
+} from '../../../D_domain/D04_value_object/query-kernel.mjs';
+import { ConflictError } from '../../../D_domain/D06_invariant/optimistic-concurrency.mjs';
 
-export const FIELDS = ['id', 'title', 'done', 'priority', 'bucket', 'score', 'category', 'tags'];
+/** 契约测试共用表声明：覆盖 TEXT/INTEGER/布尔/JSON/版本列。 */
+export const contractTable = defineTable({
+  collection: 'notes',
+  schema: {
+    table: 'c_notes',
+    columns: [
+      { field: 'projectId', col: 'project_id', type: 'TEXT' },
+      { field: 'category', col: 'category', type: 'TEXT' },
+      { field: 'title', col: 'title', type: 'TEXT' },
+      { field: 'body', col: 'body', type: 'TEXT' },
+      { field: 'at', col: 'at', type: 'INTEGER' },
+      { field: 'pinned', col: 'pinned', type: 'INTEGER' },
+      { field: 'score', col: 'score', type: 'INTEGER' },
+      { field: 'meta', col: 'meta', type: 'TEXT' },
+      { field: 'version', col: 'version', type: 'INTEGER', notNull: true, default: '1' },
+    ],
+  },
+  boolFields: ['pinned'],
+  jsonFields: ['meta'],
+});
 
-/** 固定夹具：11 行，覆盖布尔/整数/字符串/JSON 数组/缺失字段（SQL NULL）。 */
-export const ROWS = [
-  { id: 'n1', title: 'Alpha 报告', done: false, priority: 2, bucket: 'work', score: 10, category: 'a', tags: ['x', 'y'] },
-  { id: 'n2', title: 'Beta 计划', done: true, priority: 1, bucket: 'work', score: 20, category: 'b', tags: [] },
-  { id: 'n3', title: 'Gamma 100% 完成', done: false, priority: 1, bucket: 'life', score: 5, category: 'a' },
-  { id: 'n4', title: 'delta 50_50', done: true, priority: 3, bucket: 'life', score: 30, category: 'c' },
-  { id: 'n5', title: 'Echo 报告', done: false, priority: 2, bucket: 'work', score: 15, category: 'b' },
-  { id: 'n6', title: 'Foxtrot', done: true, priority: 2, bucket: 'misc', score: 25 },
-  { id: 'n7', title: 'Golf 计划', done: false, priority: 1, bucket: 'work', score: 5, category: 'a' },
-  { id: 'n8', title: 'Hotel', done: true, priority: 3, bucket: 'misc', score: 35, category: 'c' },
-  { id: 'n9', title: 'India 报告', done: false, priority: 2, bucket: 'life', score: 20, category: 'b' },
-  { id: 'n10', title: 'Juliet', done: true, priority: 1, bucket: 'work', score: 10, category: 'a' },
-  { id: 'n11', title: 'Kilo', done: false, priority: 3, bucket: 'work', score: 40, category: 'c' },
-];
-
-const ids = (rows) => rows.map((r) => r.id);
-const sortIds = (list) => [...list].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
-
-async function prepare(make, versioned = false) {
-  const ds = await make({ versioned });
-  if (typeof ds.init === 'function') await ds.init();
-  else if (typeof ds.ensureSchema === 'function') await ds.ensureSchema();
-  return ds;
+/** 供 SQL 适配器测试建表用（E08 ensureSchema 另有专门测试）。 */
+export async function createContractTable(sql) {
+  await sql.exec(tableCreateSql(contractTable), []);
+  for (const stmt of contractTable.schema.ddl) await sql.exec(stmt, []);
 }
 
+export const seedNotes = [
+  { id: 'n1', projectId: 'p1', category: 'a', title: '报价单 1', body: '10% 折扣', at: 100, pinned: true, score: 5, meta: { tags: ['a'] } },
+  { id: 'n2', projectId: 'p1', category: 'b', title: '铜线拿货', body: '含税价', at: 150, pinned: false, score: 3 },
+  { id: 'n3', projectId: 'p1', category: 'a', title: '开关清单', body: '报价复核', at: 200, pinned: false, score: 4, meta: { tags: [] } },
+  { id: 'n4', projectId: 'p2', category: 'b', title: '插座', at: 250, pinned: true, score: 2 },
+  { id: 'n5', projectId: 'p2', category: 'a', title: 'LED 灯带', at: 300, pinned: false },
+  { id: 'n6', projectId: 'p2', title: '无分类备注', body: '没有分类', at: 350, pinned: true, score: 9 },
+  { id: 'n7', projectId: 'p1', category: 'c', title: '空分数', at: 400, pinned: false },
+  { id: 'n8', projectId: 'p2', category: 'b', title: '零分', at: 120, pinned: false, score: 0 },
+];
+
+const KNOWN_FIELDS = ['id', 'projectId', 'category', 'title', 'body', 'at', 'pinned', 'score', 'meta', 'version'];
+
+async function seedAll(source, rows = seedNotes) {
+  for (const row of rows) await source.save(structuredClone(row));
+}
+
+function scopeOf(source) {
+  return source.fields ? { fields: source.fields } : { fields: KNOWN_FIELDS };
+}
+
+const querySpecs = [
+  { name: '空查询默认分页', spec: {} },
+  { name: '等值+排序+偏移', spec: { filters: [{ field: 'projectId', op: 'eq', value: 'p1' }], sort: [{ field: 'at', direction: 'desc' }], offset: 1, limit: 2 } },
+  { name: 'OR 条件', spec: { orFilters: [{ field: 'category', op: 'eq', value: 'a' }, { field: 'at', op: 'gte', value: 300 }], sort: [{ field: 'at', direction: 'asc' }], limit: 3 } },
+  { name: '关键字匹配（title/body）', spec: { match: { fields: ['title', 'body'], term: '报价' }, limit: 10 } },
+  { name: 'like 通配符按字面', spec: { filters: [{ field: 'title', op: 'like', value: '%' }], limit: 10 } },
+  { name: 'notLike 含 NULL 行', spec: { filters: [{ field: 'body', op: 'notLike', value: '报价' }], limit: 10 } },
+  { name: 'eq null', spec: { filters: [{ field: 'category', op: 'eq', value: null }], limit: 10 } },
+  { name: 'ne null', spec: { filters: [{ field: 'category', op: 'ne', value: null }], limit: 10 } },
+  { name: 'in 含 null', spec: { filters: [{ field: 'category', op: 'in', value: ['a', null] }], limit: 10 } },
+  { name: 'between', spec: { filters: [{ field: 'at', op: 'between', value: [150, 300] }], sort: [{ field: 'at', direction: 'desc' }], limit: 10 } },
+  { name: 'isNull / notNull', spec: { filters: [{ field: 'score', op: 'isNull' }], limit: 10 } },
+  { name: 'isEmpty', spec: { filters: [{ field: 'body', op: 'isEmpty' }], limit: 10 } },
+  { name: 'prefix', spec: { filters: [{ field: 'title', op: 'prefix', value: '铜' }], limit: 10 } },
+  { name: '布尔过滤', spec: { filters: [{ field: 'pinned', op: 'eq', value: true }], sort: [{ field: 'at', direction: 'asc' }], limit: 10 } },
+];
+
+const aggregateSpecs = [
+  { name: '无分组全量指标', spec: { metrics: [{ kind: 'count' }, { kind: 'sum', field: 'score' }, { kind: 'avg', field: 'score' }, { kind: 'min', field: 'at' }, { kind: 'max', field: 'at' }] } },
+  { name: '按 category 分组多指标', spec: { groupBy: ['category'], metrics: [{ kind: 'count' }, { kind: 'countDistinct', field: 'projectId' }, { kind: 'sum', field: 'score' }, { kind: 'avg', field: 'score' }, { kind: 'min', field: 'at' }, { kind: 'max', field: 'at' }] } },
+  { name: '过滤后按 projectId 分组', spec: { filters: [{ field: 'pinned', op: 'eq', value: false }], groupBy: ['projectId'], metrics: [{ kind: 'count' }, { kind: 'sum', field: 'score' }] } },
+];
+
+const groupedSpecs = [
+  { name: '按类别分组 + 全部指标 + 组内倒序', spec: { groupBy: ['category'], sort: [{ field: 'at', direction: 'desc' }], metrics: [{ kind: 'count' }, { kind: 'countDistinct', field: 'projectId' }, { kind: 'sum', field: 'score' }, { kind: 'avg', field: 'score' }, { kind: 'min', field: 'at' }, { kind: 'max', field: 'at' }] } },
+  { name: '类别+项目双键分组 + 过滤', spec: { filters: [{ field: 'pinned', op: 'eq', value: false }], groupBy: ['category', 'projectId'], sort: [{ field: 'at', direction: 'asc' }], metrics: [{ kind: 'count' }, { kind: 'sum', field: 'score' }] } },
+];
+
+const keySpecs = [
+  { name: '全部 id', spec: {} },
+  { name: '等值过滤', spec: { filters: [{ field: 'projectId', op: 'eq', value: 'p1' }] } },
+  { name: 'OR 条件', spec: { orFilters: [{ field: 'category', op: 'eq', value: 'a' }, { field: 'at', op: 'gte', value: 300 }] } },
+  { name: '关键字', spec: { match: { fields: ['title', 'body'], term: '报价' } } },
+];
+
 /**
- * @param {{ make: (o?: {versioned?: boolean}) => Promise<object>|object, versionedCapable?: boolean, transaction?: boolean, queryEngine: 'sql'|'memory', label?: string }} options
+ * @param {{
+ *   name: string,
+ *   createSource: () => Promise<{ source: object, close?: () => void }>,
+ *   expectedEngine: 'sql' | 'memory',
+ *   supports?: { transaction?: boolean, versioned?: boolean },
+ * }} config
  */
-export async function dataSourceContract(options) {
-  const { make, versionedCapable = false, transaction = false, queryEngine, label = 'adapter' } = options;
+export function defineDataSourceContractTests(config) {
+  const { name, createSource, expectedEngine, supports = {} } = config;
+  const withTransaction = Boolean(supports.transaction);
+  const withVersion = Boolean(supports.versioned);
 
-  // ---------- 1. 基础 CRUD ----------
-  {
-    const ds = await prepare(make, false);
-    assert.equal(await ds.get('missing'), null, `${label}: get 不存在的 id 必须返回 null`);
-    const note = { id: 't1', title: 'T1', done: false, priority: 1, bucket: 'work', score: 5, category: 'a', tags: ['x'] };
-    await ds.save(structuredClone(note));
-    assert.deepEqual(await ds.get('t1'), note, `${label}: save 后 get 必须还原实体`);
-    await ds.save({ ...note, title: 'T1-updated', tags: ['x', 'z'] });
-    assert.deepEqual(await ds.get('t1'), { ...note, title: 'T1-updated', tags: ['x', 'z'] }, `${label}: 同 id 再 save 覆盖更新`);
-    await ds.remove('t1');
-    assert.equal(await ds.get('t1'), null, `${label}: remove 后 get 为 null`);
-    assert.deepEqual((await ds.list()).rows, [], `${label}: remove 后 list 为空`);
-  }
+  describe(`DataSource 契约 · ${name}`, () => {
+    const fresh = async () => {
+      const handle = await createSource();
+      return { source: handle.source, close: typeof handle.close === 'function' ? handle.close : () => {} };
+    };
 
-  // ---------- 2. 夹具源：列表查询 ----------
-  const ds = await prepare(make, false);
-  for (const row of ROWS) await ds.save(structuredClone(row));
+    it('CRUD：save/get/list/remove 与缺失返回 null', async () => {
+      const { source, close } = await fresh();
+      try {
+        assert.equal(await source.get('missing'), null);
+        const n1 = structuredClone(seedNotes[0]);
+        const n2 = structuredClone(seedNotes[1]);
+        const n4 = structuredClone(seedNotes[3]);
+        await source.save(n1);
+        await source.save(n2);
+        await source.save(n4);
+        const got = await source.get('n1');
+        assert.equal(got.id, 'n1');
+        assert.equal(got.title, '报价单 1');
+        assert.equal(got.pinned, true);
+        assert.deepEqual(got.meta, { tags: ['a'] });
+        assert.equal(await source.get('missing'), null);
 
-  {
-    const all = await ds.list();
-    assert.deepEqual(ids(all.rows), sortIds(ids(ROWS)), `${label}: list 默认按 id 升序返回全部`);
-  }
-  {
-    const work = await ds.list({ where: { bucket: 'work' } });
-    assert.deepEqual(ids(work.rows), ['n1', 'n10', 'n11', 'n2', 'n5', 'n7'], `${label}: list where 等值过滤`);
-  }
-  {
-    const none = await ds.list({ where: { category: null } });
-    assert.deepEqual(ids(none.rows), [], `${label}: list where null 不匹配任何行（对齐 SQL = NULL）`);
-  }
-  {
-    await assert.rejects(() => ds.list({ where: { nope: 1 } }), /字段不支持查询/, `${label}: list 未知过滤字段必须报错`);
-  }
-  {
-    const page1 = await ds.list({ orderBy: { field: 'priority', direction: 'desc' }, limit: 3 });
-    assert.deepEqual(ids(page1.rows), ['n11', 'n4', 'n8'], `${label}: list orderBy desc + id 兜底 + limit`);
-    assert.ok(page1.nextCursor, `${label}: list 首页应带 nextCursor`);
-    const seen = [...ids(page1.rows)];
-    let cursor = page1.nextCursor;
-    while (cursor) {
-      const page = await ds.list({ orderBy: { field: 'priority', direction: 'desc' }, limit: 3, cursor });
-      seen.push(...ids(page.rows));
-      cursor = page.nextCursor;
-    }
-    assert.equal(seen.length, ROWS.length, `${label}: list 游标翻页不重不漏`);
-    assert.deepEqual(seen, ['n11', 'n4', 'n8', 'n1', 'n5', 'n6', 'n9', 'n10', 'n2', 'n3', 'n7'], `${label}: list 游标翻页顺序正确`);
-  }
-  {
-    const offsetPage = await ds.list({ offset: 2, limit: 3 });
-    assert.deepEqual(ids(offsetPage.rows), ['n11', 'n2', 'n3'], `${label}: list offset + limit`);
-  }
-  {
-    // 键集分页：第一页之后插入更小 id，第二页不漂移、不重复
-    const first = await ds.list({ orderBy: { field: 'id', direction: 'asc' }, limit: 3 });
-    assert.deepEqual(ids(first.rows), ['n1', 'n10', 'n11'], `${label}: 键集首页`);
-    await ds.save({ id: 'n0', title: '新插入', done: false, priority: 1, bucket: 'work', score: 1, category: 'a' });
-    const second = await ds.list({ orderBy: { field: 'id', direction: 'asc' }, limit: 3, cursor: first.nextCursor });
-    assert.deepEqual(ids(second.rows), ['n2', 'n3', 'n4'], `${label}: 键集游标不随写入漂移`);
-    await ds.remove('n0');
-  }
-  {
-    const desc = await ds.list({ orderBy: { field: 'score', direction: 'desc' } });
-    assert.deepEqual(ids(desc.rows), ['n11', 'n8', 'n4', 'n6', 'n2', 'n9', 'n5', 'n1', 'n10', 'n3', 'n7'], `${label}: list 无 limit 返回全部并排序`);
-  }
-  {
-    await ds.remove('n1');
-    assert.equal(await ds.get('n1'), null, `${label}: remove 后 get 为 null`);
-    const after = await ds.list();
-    assert.equal(after.rows.length, ROWS.length - 1, `${label}: remove 后 list 数量减少`);
-    await ds.save(structuredClone(ROWS[0]));
-  }
+        assert.deepEqual((await source.list()).rows.map((r) => r.id), ['n1', 'n2', 'n4']);
+        assert.deepEqual((await source.list({ where: { projectId: 'p1' } })).rows.map((r) => r.id), ['n1', 'n2']);
+        assert.deepEqual((await source.list({ orderBy: { field: 'at', direction: 'desc' } })).rows.map((r) => r.id), ['n4', 'n2', 'n1']);
+        assert.deepEqual((await source.list({ limit: 2 })).rows.map((r) => r.id), ['n1', 'n2']);
+        assert.deepEqual((await source.list({ offset: 1, limit: 2 })).rows.map((r) => r.id), ['n2', 'n4']);
 
-  // ---------- 3. 结构化查询：querySource ----------
-  {
-    const def = await querySource(ds, {});
-    assert.equal(def.engine, queryEngine, `${label}: 默认查询 engine=${queryEngine}`);
-    assert.deepEqual(ids(def.rows), sortIds(ids(ROWS)), `${label}: 默认查询返回全部按 id 升序`);
-    const tiny = await querySource(ds, { limit: 2 });
-    assert.equal(tiny.rows.length, 2, `${label}: limit 生效`);
-  }
-  {
-    const done = await querySource(ds, { filters: [{ field: 'done', op: 'eq', value: true }] });
-    assert.deepEqual(ids(done.rows), ['n10', 'n2', 'n4', 'n6', 'n8'], `${label}: eq 布尔过滤`);
-    const notDone = await querySource(ds, { filters: [{ field: 'done', op: 'ne', value: true }] });
-    assert.deepEqual(ids(notDone.rows), ['n1', 'n11', 'n3', 'n5', 'n7', 'n9'], `${label}: ne 过滤`);
-    const inList = await querySource(ds, { filters: [{ field: 'priority', op: 'in', value: [1, 3] }] });
-    assert.deepEqual(ids(inList.rows), ['n10', 'n11', 'n2', 'n3', 'n4', 'n7', 'n8'], `${label}: in 过滤`);
-    const between = await querySource(ds, { filters: [{ field: 'score', op: 'between', value: [10, 20] }] });
-    assert.deepEqual(ids(between.rows), ['n1', 'n10', 'n2', 'n5', 'n9'], `${label}: between 过滤（闭区间）`);
-    const like = await querySource(ds, { filters: [{ field: 'title', op: 'like', value: '报告' }] });
-    assert.deepEqual(ids(like.rows), ['n1', 'n5', 'n9'], `${label}: like 子串（中文）`);
-    const likeEscape = await querySource(ds, { filters: [{ field: 'title', op: 'like', value: '100%' }] });
-    assert.deepEqual(ids(likeEscape.rows), ['n3'], `${label}: like 的 % 按字面转义`);
-    const likeUnderscore = await querySource(ds, { filters: [{ field: 'title', op: 'like', value: '50_50' }] });
-    assert.deepEqual(ids(likeUnderscore.rows), ['n4'], `${label}: like 的 _ 按字面转义`);
-    const likeCase = await querySource(ds, { filters: [{ field: 'title', op: 'like', value: 'DELTA' }] });
-    assert.deepEqual(ids(likeCase.rows), ['n4'], `${label}: like ASCII 大小写不敏感（对齐 SQLite LIKE）`);
-    const prefix = await querySource(ds, { filters: [{ field: 'title', op: 'prefix', value: 'Echo' }] });
-    assert.deepEqual(ids(prefix.rows), ['n5'], `${label}: prefix 前缀`);
-    const isNull = await querySource(ds, { filters: [{ field: 'category', op: 'isNull' }] });
-    assert.deepEqual(ids(isNull.rows), ['n6'], `${label}: isNull（缺失/ NULL）`);
-    const notNull = await querySource(ds, { filters: [{ field: 'category', op: 'notNull' }] });
-    assert.equal(notNull.rows.length, 10, `${label}: notNull`);
-    const ors = await querySource(ds, {
-      filters: [{ field: 'done', op: 'eq', value: false }],
-      orFilters: [{ field: 'bucket', op: 'eq', value: 'misc' }, { field: 'priority', op: 'eq', value: 3 }],
+        const page1 = await source.list({ orderBy: { field: 'at', direction: 'asc' }, limit: 2 });
+        assert.deepEqual(page1.rows.map((r) => r.id), ['n1', 'n2']);
+        assert.equal(typeof page1.nextCursor, 'string');
+        const page2 = await source.list({ orderBy: { field: 'at', direction: 'asc' }, limit: 2, cursor: page1.nextCursor });
+        assert.deepEqual(page2.rows.map((r) => r.id), ['n4']);
+        assert.equal(page2.nextCursor, undefined);
+
+        await source.remove('n2');
+        assert.equal(await source.get('n2'), null);
+        assert.deepEqual((await source.list()).rows.map((r) => r.id), ['n1', 'n4']);
+      } finally {
+        close();
+      }
     });
-    assert.deepEqual(ids(ors.rows), ['n11'], `${label}: filters 与 orFilters 是 AND 关系，orFilters 内部是 OR`);
-    const match = await querySource(ds, { match: { term: '报告', fields: ['title'] } });
-    assert.deepEqual(ids(match.rows), ['n1', 'n5', 'n9'], `${label}: match 关键字`);
-  }
-  {
-    const sortSpec = { sort: [{ field: 'priority', direction: 'desc' }, { field: 'score', direction: 'asc' }], limit: 4 };
-    const p1 = await querySource(ds, sortSpec);
-    assert.deepEqual(ids(p1.rows), ['n4', 'n8', 'n11', 'n1'], `${label}: 多字段排序 + id 兜底 + limit`);
-    assert.ok(p1.nextCursor, `${label}: query 首页带 nextCursor`);
-    const p2 = await querySource(ds, { ...sortSpec, cursor: p1.nextCursor });
-    assert.deepEqual(ids(p2.rows), ['n5', 'n9', 'n6', 'n3'], `${label}: query 游标翻页第二页`);
-    const p3 = await querySource(ds, { ...sortSpec, cursor: p2.nextCursor });
-    assert.deepEqual(ids(p3.rows), ['n7', 'n10', 'n2'], `${label}: query 游标翻页第三页`);
-    assert.equal(p3.nextCursor, undefined, `${label}: query 最后一页无 nextCursor`);
-    const offset = await querySource(ds, { ...sortSpec, offset: 4 });
-    assert.deepEqual(ids(offset.rows), ['n5', 'n9', 'n6', 'n3'], `${label}: query offset`);
-    const nullSort = await querySource(ds, { sort: [{ field: 'category', direction: 'asc' }] });
-    assert.deepEqual(ids(nullSort.rows), ['n6', 'n1', 'n10', 'n3', 'n7', 'n2', 'n5', 'n9', 'n11', 'n4', 'n8'], `${label}: 排序 NULL 最小`);
-  }
-  {
-    await assert.rejects(() => querySource(ds, { filters: [{ field: 'secret', op: 'eq', value: 1 }] }), /字段不支持查询/, `${label}: 未知过滤字段报错`);
-    await assert.rejects(() => querySource(ds, { sort: [{ field: 'secret', direction: 'asc' }] }), /字段不支持查询/, `${label}: 未知排序字段报错`);
-    await assert.rejects(() => querySource(ds, { match: { term: 'x', fields: ['secret'] } }), /字段不支持查询/, `${label}: 未知 match 字段报错`);
-    await assert.rejects(() => querySource(ds, { cursor: '!!!bad' }), /游标/, `${label}: 非法游标报错`);
-    await assert.rejects(() => querySource(ds, { sort: [{ field: 'score', direction: 'asc' }], cursor: 'WzFd' }), /游标/, `${label}: 游标与排序不匹配报错`);
-  }
 
-  // ---------- 4. 分组查询 selectGrouped ----------
-  {
-    const grouped = await groupedQuerySource(ds, {
-      groupBy: ['bucket'],
-      metrics: [
-        { kind: 'count', as: 'total' },
-        { kind: 'sum', field: 'score', as: 'sumScore' },
-        { kind: 'avg', field: 'score', as: 'avgScore' },
-        { kind: 'min', field: 'score', as: 'minScore' },
-        { kind: 'max', field: 'score', as: 'maxScore' },
-        { kind: 'countDistinct', field: 'category', as: 'cats' },
-      ],
-      sort: [{ field: 'score', direction: 'desc' }],
-      limit: 2,
+    it('查询下推/回退：select 与 D04 内存内核逐行一致（含游标翻页）', async () => {
+      const { source, close } = await fresh();
+      try {
+        await seedAll(source);
+        const allRows = (await source.list()).rows;
+        assert.equal(allRows.length, seedNotes.length);
+        const scope = scopeOf(source);
+        for (const { name: label, spec } of querySpecs) {
+          const viaSource = await querySource(source, spec);
+          const viaKernel = runQueryInMemory(allRows, spec, scope);
+          assert.equal(viaSource.engine, expectedEngine, `${label}：engine 不符`);
+          assert.deepEqual(viaSource.rows, viaKernel.rows, `${label}：结果不一致`);
+          assert.equal(viaSource.nextCursor, viaKernel.nextCursor, `${label}：游标不一致`);
+        }
+        // 分页走完与一次取全同序同集合
+        const full = await querySource(source, { sort: [{ field: 'at', direction: 'asc' }], limit: 100 });
+        const collected = [];
+        let cursor;
+        for (let guard = 0; guard < 20; guard += 1) {
+          const page = await querySource(source, { sort: [{ field: 'at', direction: 'asc' }], limit: 3, cursor });
+          collected.push(...page.rows.map((r) => r.id));
+          cursor = page.nextCursor;
+          if (!cursor) break;
+        }
+        assert.deepEqual(collected, full.rows.map((r) => r.id));
+      } finally {
+        close();
+      }
     });
-    assert.equal(grouped.engine, queryEngine, `${label}: 分组查询 engine=${queryEngine}`);
-    assert.deepEqual(grouped.groups.map((g) => g.keys.bucket), ['life', 'misc'], `${label}: 分组按组键升序 + limit 组`);
-    assert.ok(grouped.nextCursor, `${label}: 分组首页有 nextCursor`);
-    const life = grouped.groups[0];
-    assert.equal(life.count, 3, `${label}: 分组行数`);
-    assert.deepEqual(life.metrics, { total: 3, sumScore: 55, avgScore: 55 / 3, minScore: 5, maxScore: 30, cats: 3 }, `${label}: 分组指标（life）`);
-    assert.deepEqual(ids(life.rows), ['n4', 'n9', 'n3'], `${label}: 组内排序 + id 兜底`);
-    const misc = grouped.groups[1];
-    assert.deepEqual(misc.metrics, { total: 2, sumScore: 60, avgScore: 30, minScore: 25, maxScore: 35, cats: 1 }, `${label}: 分组指标（misc，缺失字段不进 countDistinct）`);
-    assert.deepEqual(ids(misc.rows), ['n8', 'n6'], `${label}: 组内排序（misc）`);
 
-    const page2 = await groupedQuerySource(ds, {
-      groupBy: ['bucket'],
-      metrics: [{ kind: 'count', as: 'total' }],
-      cursor: grouped.nextCursor,
+    it('聚合与分组：与 D04 内存内核逐组、逐行、逐指标一致；分组游标不拆组', async () => {
+      const { source, close } = await fresh();
+      try {
+        await seedAll(source);
+        const allRows = (await source.list()).rows;
+        const scope = scopeOf(source);
+        for (const { name: label, spec } of aggregateSpecs) {
+          const viaSource = await aggregateSource(source, spec);
+          const viaKernel = runAggregateInMemory(allRows, spec, scope);
+          assert.deepEqual(viaSource, viaKernel, `聚合不一致：${label}`);
+        }
+        for (const { name: label, spec } of groupedSpecs) {
+          const viaSource = await groupedQuerySource(source, spec);
+          const viaKernel = runGroupedQueryInMemory(allRows, spec, scope);
+          assert.equal(viaSource.engine, expectedEngine, `${label}：engine 不符`);
+          assert.deepEqual(viaSource.groups, viaKernel.groups, `分组不一致：${label}`);
+          assert.equal(viaSource.nextCursor, viaKernel.nextCursor, `分组游标不一致：${label}`);
+        }
+        // 分组游标翻页：按组翻页不拆分同一组，逐页取完与一次取全一致
+        const spec = {
+          groupBy: ['category'],
+          sort: [{ field: 'at', direction: 'desc' }],
+          metrics: [{ kind: 'count' }, { kind: 'sum', field: 'score', as: 'sumScore' }],
+        };
+        const oneShot = await groupedQuerySource(source, { ...spec, limit: 100 });
+        const expected = oneShot.groups.map((g) => ({ keys: g.keys, count: g.count, metrics: g.metrics, ids: g.rows.map((r) => r.id) }));
+        const pages = [];
+        let cursor;
+        for (let guard = 0; guard < 10; guard += 1) {
+          const page = await groupedQuerySource(source, { ...spec, limit: 2, cursor });
+          assert.equal(page.groups.length <= 2, true);
+          for (const g of page.groups) pages.push({ keys: g.keys, count: g.count, metrics: g.metrics, ids: g.rows.map((r) => r.id) });
+          cursor = page.nextCursor;
+          if (!cursor) break;
+        }
+        assert.deepEqual(pages, expected);
+      } finally {
+        close();
+      }
     });
-    assert.deepEqual(page2.groups.map((g) => g.keys.bucket), ['work'], `${label}: 分组游标翻页第二页`);
-    assert.equal(page2.nextCursor, undefined, `${label}: 分组最后一页无 nextCursor`);
-    assert.deepEqual(ids(page2.groups[0].rows), ['n1', 'n10', 'n11', 'n2', 'n5', 'n7'], `${label}: 分组 work 组内默认 id 升序`);
 
-    await assert.rejects(() => groupedQuerySource(ds, { groupBy: [], metrics: [{ kind: 'count' }] }), /分组查询至少需要/, `${label}: groupBy 为空报错`);
-    await assert.rejects(() => groupedQuerySource(ds, {
-      groupBy: ['bucket'],
-      metrics: [{ kind: 'count' }],
-      cursor: 'WyJ4IiwieSJd',
-    }), /游标/, `${label}: 分组游标维度不匹配报错`);
-  }
-
-  // ---------- 5. 键查询 selectKeys ----------
-  {
-    const keys = await queryKeysSource(ds, { filters: [{ field: 'done', op: 'eq', value: true }], limit: 2 });
-    assert.equal(keys.engine, queryEngine, `${label}: 键查询 engine=${queryEngine}`);
-    assert.deepEqual(keys.ids, ['n10', 'n2'], `${label}: 键查询首屏按 id 升序`);
-    assert.ok(keys.nextCursor, `${label}: 键查询首页有 nextCursor`);
-    const page2 = await queryKeysSource(ds, { filters: [{ field: 'done', op: 'eq', value: true }], limit: 2, cursor: keys.nextCursor });
-    assert.deepEqual(page2.ids, ['n4', 'n6'], `${label}: 键查询第二页`);
-    const page3 = await queryKeysSource(ds, { filters: [{ field: 'done', op: 'eq', value: true }], limit: 2, cursor: page2.nextCursor });
-    assert.deepEqual(page3.ids, ['n8'], `${label}: 键查询最后一页`);
-    assert.equal(page3.nextCursor, undefined, `${label}: 键查询最后一页无 nextCursor`);
-  }
-
-  // ---------- 6. 聚合 aggregate ----------
-  {
-    const grand = await aggregateSource(ds, {
-      metrics: [
-        { kind: 'count' },
-        { kind: 'sum', field: 'score' },
-        { kind: 'avg', field: 'score' },
-        { kind: 'min', field: 'score' },
-        { kind: 'max', field: 'score' },
-      ],
+    it('匹配键查询：只产出 id 且逐页一致', async () => {
+      const { source, close } = await fresh();
+      try {
+        await seedAll(source);
+        const allRows = (await source.list()).rows;
+        const scope = scopeOf(source);
+        for (const { name: label, spec } of keySpecs) {
+          const viaSource = await queryKeysSource(source, { ...spec, limit: 2 });
+          const viaKernel = runKeyQueryInMemory(allRows, { ...spec, limit: 2 }, scope);
+          assert.equal(viaSource.engine, expectedEngine, `${label}：engine 不符`);
+          assert.deepEqual(viaSource.ids, viaKernel.ids, `键查询不一致：${label}`);
+          assert.equal(viaSource.nextCursor, viaKernel.nextCursor, `键查询游标不一致：${label}`);
+        }
+        const all = await queryKeysSource(source, { limit: 100 });
+        const collected = [];
+        let cursor;
+        for (let guard = 0; guard < 20; guard += 1) {
+          const page = await queryKeysSource(source, { limit: 2, cursor });
+          collected.push(...page.ids);
+          cursor = page.nextCursor;
+          if (!cursor) break;
+        }
+        assert.deepEqual(collected, all.ids);
+        assert.deepEqual(all.ids, all.ids.slice().sort());
+      } finally {
+        close();
+      }
     });
-    assert.equal(grand.length, 1, `${label}: 无 groupBy 聚合返回一行`);
-    assert.equal(grand[0].metrics.count_all, 11, `${label}: 聚合 count`);
-    assert.equal(grand[0].metrics.sum_score, 215, `${label}: 聚合 sum`);
-    assert.equal(grand[0].metrics.avg_score, 215 / 11, `${label}: 聚合 avg`);
-    assert.equal(grand[0].metrics.min_score, 5, `${label}: 聚合 min`);
-    assert.equal(grand[0].metrics.max_score, 40, `${label}: 聚合 max`);
-    const byBucket = await aggregateSource(ds, {
-      groupBy: ['bucket'],
-      metrics: [{ kind: 'count', as: 'n' }],
-      filters: [{ field: 'score', op: 'gte', value: 10 }],
+
+    it('非法输入直接报错：未知字段、坏游标、分组/键游标不匹配', async () => {
+      const { source, close } = await fresh();
+      try {
+        await seedAll(source, seedNotes.slice(0, 2));
+        await assert.rejects(() => querySource(source, { filters: [{ field: 'nope', op: 'eq', value: 1 }] }), /字段不支持查询：nope/);
+        await assert.rejects(() => querySource(source, { cursor: 'xxx-not-base64' }), /游标不合法/);
+        await assert.rejects(() => groupedQuerySource(source, { groupBy: [] }), /分组查询至少需要一个分组字段/);
+        await assert.rejects(() => groupedQuerySource(source, { groupBy: ['category'], cursor: encodeCursor(['a', 'b']) }), /游标与分组字段不匹配/);
+        await assert.rejects(() => queryKeysSource(source, { cursor: encodeCursor(['a', 'b']) }), /游标与键查询不匹配/);
+        await assert.rejects(() => queryKeysSource(source, { filters: [{ field: 'nope', op: 'eq', value: 1 }] }), /字段不支持查询：nope/);
+      } finally {
+        close();
+      }
     });
-    assert.deepEqual(byBucket.map((r) => [r.keys.bucket, r.metrics.n]), [['life', 2], ['misc', 2], ['work', 5]], `${label}: 分组聚合带过滤`);
-  }
 
-  // ---------- 7. 事务（可选能力） ----------
-  if (transaction) {
-    const txds = await prepare(make, false);
-    assert.equal(typeof txds.transaction, 'function', `${label}: 声明支持事务则必须提供 transaction`);
-    await txds.transaction(async (tx) => {
-      await tx.save({ id: 'tx1', title: 'tx1', done: false, priority: 1, bucket: 'work', score: 1, category: 'a' });
-      await tx.save({ id: 'tx2', title: 'tx2', done: true, priority: 1, bucket: 'work', score: 2, category: 'a' });
+    it('事务能力：有则回滚/提交/事务内可见；无则不挂 transaction（调用方判空）', async () => {
+      const { source, close } = await fresh();
+      try {
+        if (!withTransaction) {
+          assert.equal(typeof source.transaction, 'undefined');
+          return;
+        }
+        assert.equal(typeof source.transaction, 'function');
+        await assert.rejects(
+          () => source.transaction(async (tx) => {
+            await tx.save(structuredClone(seedNotes[0]));
+            await tx.save(structuredClone(seedNotes[1]));
+            assert.equal((await tx.get('n1')).title, '报价单 1');
+            throw new Error('故意失败');
+          }),
+          /故意失败/,
+        );
+        assert.equal(await source.get('n1'), null);
+        assert.equal(await source.get('n2'), null);
+
+        const result = await source.transaction(async (tx) => {
+          await tx.save(structuredClone(seedNotes[0]));
+          await tx.save(structuredClone(seedNotes[1]));
+          return 'ok';
+        });
+        assert.equal(result, 'ok');
+        assert.equal((await source.get('n1')).id, 'n1');
+        assert.equal((await source.get('n2')).id, 'n2');
+      } finally {
+        close();
+      }
     });
-    assert.equal((await txds.get('tx1'))?.title, 'tx1', `${label}: 事务提交后可见`);
-    await assert.rejects(() => txds.transaction(async (tx) => {
-      await tx.save({ id: 'tx3', title: 'tx3', done: false, priority: 1, bucket: 'work', score: 3, category: 'a' });
-      throw new Error('boom');
-    }), /boom/, `${label}: 事务内抛错透传`);
-    assert.equal(await txds.get('tx3'), null, `${label}: 事务回滚不留半写`);
-    assert.equal((await txds.get('tx1'))?.title, 'tx1', `${label}: 回滚不影响已提交数据`);
-  } else {
-    assert.equal(typeof ds.transaction, 'undefined', `${label}: 不支持的适配器不得伪造 transaction`);
-  }
 
-  // ---------- 8. 版本 CAS（声明 version 列的适配器） ----------
-  if (versionedCapable) {
-    const vds = await prepare(make, true);
-    const e1 = { id: 'v1', title: 'v1', done: false, priority: 1, bucket: 'work', score: 1, category: 'a' };
-    await vds.save(e1);
-    assert.equal(e1.version, 1, `${label}: 新行落版本 1`);
-    assert.equal((await vds.get('v1')).version, 1, `${label}: get 带版本 1`);
-    await vds.save({ ...e1, title: 'v1-auto' });
-    assert.equal((await vds.get('v1')).version, 2, `${label}: 普通 save 库自增版本`);
-    await vds.save({ id: 'v1', title: 'v1-cas', done: false, priority: 1, bucket: 'work', score: 1, category: 'a' }, { expectVersion: 2 });
-    const afterCas = await vds.get('v1');
-    assert.equal(afterCas.version, 3, `${label}: expectVersion 命中后版本 +1`);
-    assert.equal(afterCas.title, 'v1-cas', `${label}: expectVersion 命中后写入生效`);
-    await assert.rejects(
-      () => vds.save({ id: 'v1', title: 'stale', done: false, priority: 1, bucket: 'work', score: 1, category: 'a' }, { expectVersion: 2 }),
-      (error) => error instanceof ConflictError && error.status === 409 && error.expected === 2 && error.actual === 3,
-      `${label}: 陈旧版本比较写必须 409 ConflictError(expected=2, actual=3)`,
-    );
-    const unchanged = await vds.get('v1');
-    assert.equal(unchanged.title, 'v1-cas', `${label}: 冲突写入不得覆盖数据`);
-    assert.equal(unchanged.version, 3, `${label}: 冲突写入不得改版本`);
-    await vds.save({ id: 'v2', title: 'new', done: false, priority: 1, bucket: 'work', score: 1, category: 'a' }, { expectVersion: 1 });
-    assert.equal((await vds.get('v2')).version, 1, `${label}: 新行带 expectVersion 落版本 1`);
-  }
+    it('版本语义：新行 1 / 普通 save 库自增不信任旧版本 / expectVersion 比较写 409 / 缺失行 409', async () => {
+      if (!withVersion) {
+        const { source, close } = await fresh();
+        try {
+          assert.equal(typeof source.transaction === 'function' ? 'has-tx' : 'no-tx', withTransaction ? 'has-tx' : 'no-tx');
+        } finally {
+          close();
+        }
+        return;
+      }
+      const { source, close } = await fresh();
+      try {
+        const entity = structuredClone(seedNotes[0]);
+        await source.save(entity);
+        assert.equal(entity.version, 1, '新行版本应为 1 并写回实体');
+        assert.equal((await source.get('n1')).version, 1);
 
-  // ---------- 9. 字段白名单连通性 ----------
-  assert.ok(Array.isArray(ds.fields), `${label}: 适配器应暴露 fields 白名单`);
-  assert.ok(ds.fields.includes('title'), `${label}: fields 白名单包含 title`);
+        await source.save(entity);
+        assert.equal(entity.version, 2, '普通 save 由库自增');
+        const reloaded = await source.get('n1');
+        assert.equal(reloaded.version, 2);
+
+        reloaded.version = 99; // 实体带来旧/脏版本，普通 save 必须不信任
+        reloaded.title = 'v3';
+        await source.save(reloaded);
+        assert.equal(reloaded.version, 3);
+        assert.equal((await source.get('n1')).version, 3);
+
+        const a = await source.get('n1');
+        const b = await source.get('n1');
+        a.title = 'A 先写';
+        b.title = 'B 后写';
+        await source.save(a, { expectVersion: a.version });
+        assert.equal((await source.get('n1')).version, 4);
+        assert.equal((await source.get('n1')).title, 'A 先写');
+        await assert.rejects(
+          () => source.save(b, { expectVersion: b.version }),
+          (error) => {
+            assert.equal(error instanceof ConflictError, true);
+            assert.equal(error.name, 'ConflictError');
+            assert.equal(error.status, 409);
+            assert.equal(error.expected, 3);
+            assert.equal(error.actual, 4);
+            return true;
+          },
+        );
+        assert.equal((await source.get('n1')).title, 'A 先写', '冲突时绝不静默覆盖');
+
+        await assert.rejects(
+          () => source.save(structuredClone(seedNotes[1]), { expectVersion: 1 }),
+          (error) => error instanceof ConflictError && error.status === 409 && error.actual === null,
+        );
+        await assert.rejects(
+          () => source.save({ ...structuredClone(seedNotes[0]), version: 4 }, { expectVersion: 0 }),
+          (error) => error instanceof ConflictError && error.status === 409,
+        );
+        // 携带旧实体版本字段但 expectVersion 命中 → 以期望版本为准成功，结果 = expected + 1
+        await source.save({ ...structuredClone(seedNotes[0]), version: 99, title: 'compare-ok' }, { expectVersion: 4 });
+        assert.equal((await source.get('n1')).version, 5);
+        assert.equal((await source.get('n1')).title, 'compare-ok');
+      } finally {
+        close();
+      }
+    });
+  });
 }

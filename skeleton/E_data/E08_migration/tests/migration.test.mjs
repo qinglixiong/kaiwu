@@ -1,294 +1,385 @@
-/** E08 迁移层：单库幂等/校验和/失败回滚/可回滚 down + 多 store allow_migrate 路由（各记各账、跳过不建表）。 */
-import test from 'node:test';
+/**
+ * E08 迁移层测试：
+ *  - validateMigrations / runSchemaMigrations：顺序、校验和、事务回滚不记账、已应用跳过、坏清单拒绝
+ *  - ensureSchema：幂等建表补列建索引、保留旧数据、非空无默认值防呆、Postgres 方言信息模式探测（替身）
+ *  - migrateStores：按写 store 路由（不碰读副本）、allowMigrate 逐条跳过、非 SQL store 跳过记录、全局迁移、已编译路由兼容
+ * 运行：node --test E_data/E08_migration/tests/migration.test.mjs
+ */
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  createMigrationRouter,
-  defineMigration,
-  planMigrations,
-  rollbackMigrations,
-  runMigrations,
-  runMigrationsAcrossStores,
+  MigrationError,
+  ensureSchema,
+  migrateStores,
+  runSchemaMigrations,
   validateMigrations,
 } from '../src/index.mjs';
-import { createSqliteStore } from '../../E04_persistence/src/sqlite.mjs';
-import { createStoreRegistry, createRouteTable } from '../../E01_repository/src/index.mjs';
-import { MemoryDataSource } from '../../E04_persistence/src/memory.mjs';
+import { createSqliteStore } from '../../E04_persistence/src/index.mjs';
+import { defineTable } from '../../E02_orm/src/index.mjs';
 
-function baseMigrations() {
-  return [
-    defineMigration({
-      id: '001-init',
-      checksum: 'sha-init',
-      up: (tx) => tx.exec('CREATE TABLE notes (id TEXT PRIMARY KEY, title TEXT NOT NULL)'),
-      down: (tx) => tx.exec('DROP TABLE notes'),
-    }),
-    defineMigration({
-      id: '002-score',
-      checksum: 'sha-score',
-      up: (tx) => tx.exec('ALTER TABLE notes ADD COLUMN score INTEGER'),
-      down: (tx) => tx.exec('ALTER TABLE notes DROP COLUMN score'),
-    }),
-  ];
+async function tableExists(sql, name) {
+  const rows = await sql.exec(`SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?`, [name]);
+  return rows.length > 0;
 }
 
-async function tables(sql) {
-  return (await sql.exec("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")).map((r) => r.name);
+async function columnNames(sql, table) {
+  const rows = await sql.exec(`PRAGMA table_info(${table})`, []);
+  return rows.map((row) => String(row.name));
 }
 
-test('defineMigration / validateMigrations：注册前一次性校验 id/重复/乱序/up/down', () => {
-  assert.throws(() => defineMigration({ id: 'bad id', up: () => {} }), /迁移 id 不合法/);
-  assert.throws(() => defineMigration({ id: 'x' }), /缺 up/);
-  assert.throws(() => defineMigration({ id: 'x', up: () => {}, down: 1 }), /down 必须是函数/);
-  assert.throws(() => defineMigration({ id: 'x', up: () => {}, checksum: '' }), /checksum/);
-  assert.throws(() => defineMigration({ id: 'x', up: () => {}, stores: 'main' }), /stores 必须是/);
-  const m = defineMigration({ id: '001', up: () => {} });
-  assert.equal(m.checksum, '001');
-  assert.equal(m.description, '001');
-  assert.equal(Object.isFrozen(m), true);
-  assert.throws(() => validateMigrations([m, defineMigration({ id: '001', up: () => {} })]), /重复/);
-  assert.throws(() => validateMigrations([
-    defineMigration({ id: '002', up: () => {} }),
-    defineMigration({ id: '001', up: () => {} }),
-  ]), /升序/);
-  assert.throws(() => validateMigrations('nope'), /必须是数组/);
+function notesTable({ extraColumns = [], ddl = [] } = {}) {
+  return defineTable({
+    collection: 'notes',
+    schema: {
+      table: 'c_notes',
+      columns: [
+        { field: 'title', col: 'title', type: 'TEXT' },
+        ...extraColumns,
+      ],
+      ddl,
+    },
+  });
+}
+
+function ordersTable() {
+  return defineTable({
+    collection: 'orders',
+    schema: { table: 'c_orders', columns: [{ field: 'total', col: 'total', type: 'INTEGER' }] },
+  });
+}
+
+function profileTable() {
+  return defineTable({
+    collection: 'profile',
+    schema: { table: 'c_profile', columns: [{ field: 'name', col: 'name', type: 'TEXT' }] },
+  });
+}
+
+test('validateMigrations：id 白名单、重复、升序、up 必须是函数', () => {
+  assert.throws(() => validateMigrations('nope'), (e) => e instanceof MigrationError && e.code === 'MIGRATIONS_INVALID');
+  assert.throws(() => validateMigrations([{ id: '001 bad', up() {} }]), (e) => e.code === 'MIGRATION_ID_INVALID');
+  assert.throws(() => validateMigrations([{ id: '001', up() {} }, { id: '001', up() {} }]), (e) => e.code === 'MIGRATION_ID_DUPLICATE');
+  assert.throws(() => validateMigrations([{ id: '002', up() {} }, { id: '001', up() {} }]), (e) => e.code === 'MIGRATION_ORDER_INVALID');
+  assert.throws(() => validateMigrations([{ id: '001' }]), (e) => e.code === 'MIGRATION_UP_INVALID');
+  assert.equal(validateMigrations([{ id: '001', up() {} }, { id: '002-add', up() {} }]).length, 2);
 });
 
-test('单库迁移：按序执行 → 幂等重跑 skipped → 校验和改动拒绝', async () => {
+test('runSchemaMigrations：首次执行记账、再跑跳过、校验和篡改拒绝、失败整体回滚不记账', async () => {
   const sql = createSqliteStore();
-  let ts = 1000;
-  const migrations = baseMigrations();
-  const first = await runMigrations(sql, { migrations, now: () => (ts += 1) });
-  assert.deepEqual(first, { applied: ['001-init', '002-score'], skipped: [] });
-  assert.ok((await tables(sql)).includes('notes'));
-  assert.ok((await sql.exec('PRAGMA table_info(notes)')).some((c) => c.name === 'score'));
+  try {
+    let upCalls = 0;
+    const migrations = [
+      { id: '001_init', up: async (tx) => { upCalls += 1; await tx.exec('CREATE TABLE todos (id TEXT PRIMARY KEY, title TEXT)', []); } },
+      { id: '002_status', checksum: 'sha-abc', up: async (tx) => { upCalls += 1; await tx.exec('ALTER TABLE todos ADD COLUMN status TEXT', []); } },
+    ];
+    const first = await runSchemaMigrations(sql, { migrations, now: () => 1700000000000 });
+    assert.deepEqual(first, { applied: ['001_init', '002_status'], skipped: [] });
+    assert.equal(upCalls, 2);
+    assert.equal(await tableExists(sql, 'todos'), true);
+    assert.deepEqual(await columnNames(sql, 'todos'), ['id', 'title', 'status']);
+    const history = await sql.exec('SELECT id, checksum, applied_at FROM schema_migrations ORDER BY id ASC', []);
+    assert.deepEqual(history.map((r) => [r.id, r.checksum, Number(r.applied_at)]), [['001_init', '001_init', 1700000000000], ['002_status', 'sha-abc', 1700000000000]]);
 
-  const second = await runMigrations(sql, { migrations, now: () => (ts += 1) });
-  assert.deepEqual(second, { applied: [], skipped: ['001-init', '002-score'] });
-  const history = await sql.exec('SELECT id, checksum, applied_at FROM schema_migrations ORDER BY id');
-  assert.deepEqual(history, [
-    { id: '001-init', checksum: 'sha-init', applied_at: 1001 },
-    { id: '002-score', checksum: 'sha-score', applied_at: 1002 },
-  ]);
+    const second = await runSchemaMigrations(sql, { migrations, now: () => 1700000000000 });
+    assert.deepEqual(second, { applied: [], skipped: ['001_init', '002_status'] });
+    assert.equal(upCalls, 2, '已应用迁移不得重复执行');
 
-  const tampered = baseMigrations();
-  tampered[0] = defineMigration({ id: '001-init', checksum: 'sha-CHANGED', up: tampered[0].up });
-  await assert.rejects(() => runMigrations(sql, { migrations: tampered }), /校验和不一致/);
+    // 校验和篡改：历史迁移不可静默改写
+    const tampered = [{ id: '001_init', checksum: 'changed', up: migrations[0].up }, migrations[1]];
+    await assert.rejects(() => runSchemaMigrations(sql, { migrations: tampered }), (e) => e instanceof MigrationError && e.code === 'MIGRATION_CHECKSUM_MISMATCH');
 
-  const plan = await planMigrations(sql, { migrations });
-  assert.deepEqual(plan.pending, []);
-  assert.deepEqual(plan.applied.map((a) => a.id), ['001-init', '002-score']);
-  assert.deepEqual(plan.unknown, []);
-  const plan2 = await planMigrations(sql, { migrations: [
-    ...migrations,
-    defineMigration({ id: '003-new', up: (tx) => tx.exec('CREATE TABLE extra (id TEXT PRIMARY KEY)') }),
-  ] });
-  assert.deepEqual(plan2.pending, ['003-new']);
-});
-
-test('单库迁移：失败整步回滚（无半写、不写历史记录），修复后可继续', async () => {
-  const sql = createSqliteStore();
-  const migrations = [
-    ...baseMigrations(),
-    defineMigration({
-      id: '003-broken',
-      up: async (tx) => {
-        await tx.exec("INSERT INTO notes (id, title) VALUES ('half', '半写')");
-        throw new Error('boom in 003');
+    // 失败迁移：up 内的建表与记账在同一事务，回滚后都不留
+    const failing = [
+      ...migrations,
+      {
+        id: '003_bad',
+        up: async (tx) => {
+          await tx.exec('CREATE TABLE half_done (id TEXT PRIMARY KEY)', []);
+          throw new Error('故意中途失败');
+        },
       },
-    }),
-  ];
-  await assert.rejects(() => runMigrations(sql, { migrations }), /迁移 003-broken 执行失败：boom in 003/);
-  const applied = await sql.exec('SELECT id FROM schema_migrations ORDER BY id');
-  assert.deepEqual(applied.map((r) => r.id), ['001-init', '002-score'], '失败迁移不得写历史记录');
-  assert.equal((await sql.exec("SELECT COUNT(*) AS n FROM notes WHERE id = 'half'"))[0].n, 0, '失败迁移内写入必须回滚');
+    ];
+    await assert.rejects(() => runSchemaMigrations(sql, { migrations: failing }), /故意中途失败/);
+    assert.equal(await tableExists(sql, 'half_done'), false, '失败迁移的 DDL 必须回滚');
+    const histAfterFail = await sql.exec(`SELECT id FROM schema_migrations WHERE id = ?`, ['003_bad']);
+    assert.equal(histAfterFail.length, 0, '失败迁移不得记账');
 
-  const fixed = [...baseMigrations(), defineMigration({
-    id: '003-broken',
-    up: (tx) => tx.exec('CREATE TABLE extra (id TEXT PRIMARY KEY)'),
-  })];
-  const retry = await runMigrations(sql, { migrations: fixed });
-  assert.deepEqual(retry, { applied: ['003-broken'], skipped: ['001-init', '002-score'] });
-  assert.ok((await tables(sql)).includes('extra'));
+    // 修正后同 id 重新执行成功
+    const fixed = [
+      ...migrations,
+      { id: '003_bad', up: async (tx) => { await tx.exec('CREATE TABLE half_done (id TEXT PRIMARY KEY)', []); } },
+    ];
+    const third = await runSchemaMigrations(sql, { migrations: fixed });
+    assert.deepEqual(third, { applied: ['003_bad'], skipped: ['001_init', '002_status'] });
+    assert.equal(await tableExists(sql, 'half_done'), true);
+  } finally {
+    sql.close();
+  }
 });
 
-test('单库回滚：最新 down 恢复并删记录；缺 down/未知迁移拒绝', async () => {
+test('runSchemaMigrations：无事务能力的 store 仍保证失败不写记录；自定义历史表；坏历史表名拒绝', async () => {
+  const raw = createSqliteStore();
+  try {
+    const sql = { dialect: 'sqlite', exec: (text, params) => raw.exec(text, params) };
+    await assert.rejects(
+      () => runSchemaMigrations(sql, { migrations: [{ id: '001', up: async (tx) => { await tx.exec('CREATE TABLE t1 (id TEXT)', []); throw new Error('半截'); } }] }),
+      /半截/,
+    );
+    const hist = await raw.exec('SELECT id FROM schema_migrations', []);
+    assert.equal(hist.length, 0);
+    assert.equal(await tableExists(raw, 't1'), true, '无事务时 DDL 不能回滚（明示限制），但绝不记账');
+    const ok = await runSchemaMigrations(raw, {
+      historyTable: 'my_migrations',
+      migrations: [{ id: '001', up: async (tx) => { await tx.exec('CREATE TABLE t2 (id TEXT)', []); } }],
+    });
+    assert.deepEqual(ok, { applied: ['001'], skipped: [] });
+    assert.equal(await tableExists(raw, 'my_migrations'), true);
+    await assert.rejects(() => runSchemaMigrations(raw, { historyTable: 'bad-name; drop', migrations: [] }), (e) => e.code === 'HISTORY_TABLE_INVALID');
+  } finally {
+    raw.close();
+  }
+});
+
+test('ensureSchema：幂等建表、保留旧数据补列、补列后建索引（引用新列）、非空无默认值防呆', async () => {
   const sql = createSqliteStore();
-  const migrations = baseMigrations();
-  await runMigrations(sql, { migrations });
-  const r1 = await rollbackMigrations(sql, { migrations, count: 1 });
-  assert.deepEqual(r1, { rolledBack: ['002-score'] });
-  assert.ok(!(await sql.exec('PRAGMA table_info(notes)')).some((c) => c.name === 'score'), '列已回滚');
-  assert.deepEqual((await sql.exec('SELECT id FROM schema_migrations')).map((r) => r.id), ['001-init']);
+  try {
+    // v1：建表（带一行旧数据）
+    const v1 = notesTable();
+    const r1 = await ensureSchema(sql, [v1]);
+    assert.deepEqual(r1, { tables: ['c_notes'], addedColumns: 0 });
+    await sql.exec('INSERT INTO c_notes (id, title) VALUES (?, ?)', ['n1', '旧数据']);
+    const again = await ensureSchema(sql, [v1]);
+    assert.deepEqual(again, { tables: ['c_notes'], addedColumns: 0 });
+    assert.equal((await sql.exec('SELECT title FROM c_notes WHERE id = ?', ['n1']))[0].title, '旧数据');
 
-  // 再回滚 001（表删除）
-  const r2 = await rollbackMigrations(sql, { migrations, to: '000' });
-  assert.deepEqual(r2, { rolledBack: ['001-init'] });
-  assert.ok(!(await tables(sql)).includes('notes'));
-  assert.equal((await sql.exec('SELECT COUNT(*) AS n FROM schema_migrations'))[0].n, 0);
+    // v2：新增可为空列 status / score 与带默认值的非空列 pinned；索引引用新列 status（必须在补列之后建）
+    const v2 = notesTable({
+      extraColumns: [
+        { field: 'status', col: 'status', type: 'TEXT' },
+        { field: 'pinned', col: 'pinned', type: 'INTEGER', notNull: true, default: '0' },
+      ],
+      ddl: ['CREATE INDEX IF NOT EXISTS idx_c_notes_status ON c_notes (status)'],
+    });
+    const r2 = await ensureSchema(sql, [v2]);
+    assert.deepEqual(r2, { tables: ['c_notes'], addedColumns: 2 });
+    assert.deepEqual(await columnNames(sql, 'c_notes'), ['id', 'title', 'status', 'pinned']);
+    const row = (await sql.exec('SELECT title, status, pinned FROM c_notes WHERE id = ?', ['n1']))[0];
+    assert.equal(row.title, '旧数据', '补列不丢旧数据');
+    assert.equal(row.status, null);
+    assert.equal(Number(row.pinned), 0, '旧行取默认值');
+    const idx = await sql.exec(`SELECT name FROM sqlite_master WHERE type = 'index' AND name = ?`, ['idx_c_notes_status']);
+    assert.equal(idx.length, 1);
 
-  // 缺 down 拒绝
-  const noDown = [defineMigration({ id: '001-only-up', up: (tx) => tx.exec('CREATE TABLE t (id TEXT)') })];
-  await runMigrations(sql, { migrations: noDown });
-  await assert.rejects(() => rollbackMigrations(sql, { migrations: noDown }), /未提供 down/);
-  // 未知迁移（脚本清单缺失）拒绝回滚
-  await assert.rejects(() => rollbackMigrations(sql, { migrations: [] }), /未知迁移/);
+    // v3：给已有表补 NOT NULL 且无默认值 → 拒绝（破坏性变更走版本化迁移）
+    const v3 = notesTable({
+      extraColumns: [{ field: 'urgent', col: 'urgent', type: 'INTEGER', notNull: true }],
+    });
+    await assert.rejects(() => ensureSchema(sql, [v3]), (e) => e instanceof MigrationError && e.code === 'COLUMN_NOT_NULL_WITHOUT_DEFAULT');
+    assert.equal((await columnNames(sql, 'c_notes')).includes('urgent'), false);
 
-  // 回滚失败整步回滚（down 抛错不改历史）
-  const badDown = [defineMigration({
-    id: '001-bad-down',
-    up: (tx) => tx.exec('CREATE TABLE t2 (id TEXT)'),
-    down: async (tx) => { await tx.exec('DROP TABLE t2'); throw new Error('down failed'); },
-  })];
-  const sql2 = createSqliteStore();
-  await runMigrations(sql2, { migrations: badDown });
-  await assert.rejects(() => rollbackMigrations(sql2, { migrations: badDown }), /回滚失败：down failed/);
-  assert.ok((await tables(sql2)).includes('t2'), 'down 失败必须回滚 DDL');
-  assert.equal((await sql2.exec('SELECT COUNT(*) AS n FROM schema_migrations'))[0].n, 1, 'down 失败不得删历史记录');
+    // 不支持的方言
+    await assert.rejects(() => ensureSchema(sql, [v1], { dialect: 'mysql' }), (e) => e.code === 'DIALECT_UNSUPPORTED');
+  } finally {
+    sql.close();
+  }
 });
 
-function makeMultiEnv() {
-  const sqlA = createSqliteStore();
-  const sqlB = createSqliteStore();
-  const registry = createStoreRegistry();
-  registry.registerDataStore(
-    { name: 'main', kind: 'primary', engine: 'sqlite', capabilities: ['data-source', 'sql', 'migrate'] },
-    { events: new MemoryDataSource() },
-    { sqlStore: sqlA },
-  );
-  registry.registerDataStore(
-    { name: 'archive', kind: 'archive', engine: 'sqlite', capabilities: ['sql', 'migrate'] },
-    { events: new MemoryDataSource() },
-    { sqlStore: sqlB },
-  );
-  registry.registerDataStore(
-    { name: 'no-capability', kind: 'primary', engine: 'sqlite', capabilities: ['data-source'] },
-    { events: new MemoryDataSource() },
-    { sqlStore: createSqliteStore() },
-  );
-  registry.registerPort({ name: 'cache', kind: 'cache', engine: 'memory', capabilities: ['cache'] }, {});
-  const routes = createRouteTable([
-    { collection: 'notes', storeName: 'main' },
-    { aggregate: 'order', storeName: 'archive' },
-  ], { registry });
-  return { sqlA, sqlB, registry, routes };
-}
-
-test('多库迁移：按路由表默认只迁写库，各 store 独立 schema_migrations，无 sql 能力的 store 被忽略', async () => {
-  const { sqlA, sqlB, registry, routes } = makeMultiEnv();
-  const migrations = [
-    defineMigration({ id: '001-init', stores: ['main', 'archive'], up: (tx) => tx.exec('CREATE TABLE IF NOT EXISTS events (id TEXT PRIMARY KEY)') }),
-    defineMigration({ id: '002-notes', collection: 'notes', up: (tx) => tx.exec('CREATE TABLE notes (id TEXT PRIMARY KEY)') }),
-    defineMigration({ id: '003-orders', aggregate: 'order', up: (tx) => tx.exec('CREATE TABLE orders (id TEXT PRIMARY KEY)') }),
-    defineMigration({ id: '004-archive', stores: ['archive'], up: (tx) => tx.exec('CREATE TABLE archive_meta (id TEXT PRIMARY KEY)') }),
-  ];
-  const report = await runMigrationsAcrossStores({ registry, routes, migrations, now: () => 42 });
-  assert.deepEqual(Object.keys(report.stores).sort(), ['archive', 'main'], '只含声明 sql/migrate 能力且有 sqlStore 的 store');
-  assert.deepEqual(report.stores.main, {
-    applied: ['001-init', '002-notes'],
-    skipped: [],
-    skippedByRouter: ['003-orders', '004-archive'],
-  });
-  assert.deepEqual(report.stores.archive, {
-    applied: ['001-init', '003-orders', '004-archive'],
-    skipped: [],
-    skippedByRouter: ['002-notes'],
-  });
-
-  assert.deepEqual((await sqlA.exec('SELECT id FROM schema_migrations ORDER BY id')).map((r) => r.id), ['001-init', '002-notes']);
-  assert.deepEqual((await sqlB.exec('SELECT id FROM schema_migrations ORDER BY id')).map((r) => r.id), ['001-init', '003-orders', '004-archive']);
-  assert.ok((await tables(sqlA)).includes('notes'));
-  assert.ok(!(await tables(sqlA)).includes('orders'));
-  assert.ok((await tables(sqlB)).includes('orders'));
-  assert.ok((await tables(sqlB)).includes('archive_meta'));
-  assert.ok(!(await tables(sqlB)).includes('notes'));
-
-  // 重跑幂等：各 store 各自 skipped
-  const again = await runMigrationsAcrossStores({ registry, routes, migrations });
-  assert.deepEqual(again.stores.main.applied, []);
-  assert.deepEqual(again.stores.main.skipped, ['001-init', '002-notes']);
-  assert.deepEqual(again.stores.archive.applied, []);
-  assert.deepEqual(again.stores.archive.skipped, ['001-init', '003-orders', '004-archive']);
-});
-
-test('多库迁移：显式 allowMigrate 优先于 stores 与路由表；全被拒绝的 store 不建历史表', async () => {
-  const { sqlA, sqlB, registry, routes } = makeMultiEnv();
-  const migrations = [
-    defineMigration({ id: '010-default', up: (tx) => tx.exec('CREATE TABLE t10 (id TEXT)') }),
-    defineMigration({ id: '011-main-only', stores: ['main'], up: (tx) => tx.exec('CREATE TABLE t11 (id TEXT)') }),
-  ];
-  const router = createMigrationRouter({
-    routes,
-    allowMigrate(store, migration) {
-      if (migration.id === '010-default') return store.name === 'archive';
-      if (migration.id === '011-main-only') return store.name === 'archive' ? true : undefined; // archive 显式 true 覆盖 stores 白名单
-      return undefined;
+test('ensureSchema：Postgres 方言走 information_schema 探测（替身验证 SQL 与方言分派）', async () => {
+  const executed = [];
+  const postgresLike = {
+    dialect: 'postgres',
+    async exec(text, params = []) {
+      executed.push([text, params]);
+      if (text.startsWith('SELECT column_name FROM information_schema.columns')) {
+        assert.deepEqual(params, ['c_notes']);
+        return [{ column_name: 'id' }, { column_name: 'title' }];
+      }
+      return [];
     },
+    async batch(statements) {
+      for (const item of statements) await this.exec(item.text, []);
+    },
+  };
+  const table = notesTable({
+    extraColumns: [{ field: 'status', col: 'status', type: 'TEXT' }],
+    ddl: ['CREATE INDEX IF NOT EXISTS idx_c_notes_status ON c_notes (status)'],
   });
-  const report = await runMigrationsAcrossStores({ registry, routes, migrations, router });
-  assert.deepEqual(report.stores.main, { applied: ['011-main-only'], skipped: [], skippedByRouter: ['010-default'] });
-  assert.deepEqual(report.stores.archive, { applied: ['010-default', '011-main-only'], skipped: [], skippedByRouter: [] });
-  assert.ok((await tables(sqlA)).includes('t11'));
-  assert.ok(!(await tables(sqlA)).includes('t10'));
-  assert.ok((await tables(sqlB)).includes('t10'));
-
-  // 全被拒绝：store 不动库（不建 schema_migrations）
-  const sqlC = createSqliteStore();
-  const registry2 = createStoreRegistry();
-  registry2.registerDataStore(
-    { name: 'main', kind: 'primary', engine: 'sqlite', capabilities: ['sql'] },
-    { events: new MemoryDataSource() },
-    { sqlStore: sqlC },
-  );
-  const denyAll = createMigrationRouter({ allowMigrate: () => false });
-  const report2 = await runMigrationsAcrossStores({
-    registry: registry2,
-    migrations: [defineMigration({ id: '001-x', up: (tx) => tx.exec('CREATE TABLE x (id TEXT)') })],
-    router: denyAll,
-  });
-  assert.deepEqual(report2.stores.main, { applied: [], skipped: [], skippedByRouter: ['001-x'] });
-  assert.deepEqual(await tables(sqlC), [], '被路由全部跳过的 store 不得建任何表');
+  const result = await ensureSchema(postgresLike, [table]);
+  assert.equal(result.addedColumns, 1);
+  const sqls = executed.map(([text]) => text);
+  assert.equal(sqls[0], 'CREATE TABLE IF NOT EXISTS c_notes (id TEXT PRIMARY KEY, title TEXT, status TEXT)');
+  assert.equal(sqls[1], 'SELECT column_name FROM information_schema.columns WHERE table_name = ?');
+  assert.equal(sqls[2], 'ALTER TABLE c_notes ADD COLUMN status TEXT');
+  assert.equal(sqls[3], 'CREATE INDEX IF NOT EXISTS idx_c_notes_status ON c_notes (status)');
+  assert.equal(sqls.some((s) => s.startsWith('PRAGMA')), false, 'Postgres 方言不得使用 SQLite PRAGMA');
 });
 
-test('多库迁移：失败带 store 归因，continueOnError 时可隔离继续', async () => {
-  const { sqlA, sqlB, registry, routes } = makeMultiEnv();
-  const makeBoom = (failingStore) => [defineMigration({
-    id: '005-boom',
-    up: async (tx) => {
-      if (tx === failingStore) throw new Error('main 库炸了');
-      await tx.exec('CREATE TABLE t5 (id TEXT)');
-    },
-  })];
-  const migrations = makeBoom(sqlA);
-  await assert.rejects(
-    () => runMigrationsAcrossStores({ registry, routes, migrations }),
-    (error) => {
-      assert.match(error.message, /main 库炸了/);
-      assert.equal(error.store, 'main');
-      assert.ok(error.report.stores.main);
-      return true;
-    },
-  );
-  assert.ok(!(await tables(sqlA)).includes('t5'), '失败的 store 回滚干净');
+test('migrateStores：按写 store 路由（不碰读副本）、全局迁移逐 SQL store、非 SQL store 跳过记录、二次执行跳过', async () => {
+  const primary = createSqliteStore();
+  const archive = createSqliteStore();
+  try {
+    const report = await migrateStores({
+      stores: [
+        { name: 'primary', sql: primary },
+        { name: 'archive', sql: archive },
+        { name: 'replica', kind: 'replica' },
+        { name: 'kv', kind: 'cache' },
+      ],
+      routes: {
+        notes: { readStore: 'replica', writeStore: 'primary' },
+        orders: { store: 'archive' },
+        profile: { store: 'kv' },
+      },
+      tables: [notesTable(), ordersTable(), profileTable()],
+      migrations: [
+        { id: '001_note_ext', collection: 'notes', up: async (tx) => { await tx.exec('CREATE TABLE note_extras (id TEXT PRIMARY KEY)', []); } },
+        { id: '002_order_ext', collection: 'orders', up: async (tx) => { await tx.exec('CREATE TABLE order_extras (id TEXT PRIMARY KEY)', []); } },
+        { id: '003_global', up: async (tx) => { await tx.exec('CREATE TABLE global_marker (id TEXT PRIMARY KEY)', []); } },
+        { id: '004_profile_ext', collection: 'profile', up: async () => { throw new Error('非 SQL store 不应执行'); } },
+      ],
+      now: () => 42,
+    });
 
-  // 新环境 + continueOnError：main 记录错误，archive 继续成功
-  const env2 = makeMultiEnv();
-  const report = await runMigrationsAcrossStores({
-    registry: env2.registry,
-    routes: env2.routes,
-    migrations: makeBoom(env2.sqlA),
-    continueOnError: true,
-  });
-  assert.match(report.stores.main.error, /main 库炸了/);
-  assert.deepEqual(report.stores.archive.applied, ['005-boom']);
-  assert.ok((await tables(env2.sqlB)).includes('t5'));
+    const byStore = Object.fromEntries(report.stores.map((s) => [s.store, s]));
+    assert.deepEqual(Object.keys(byStore).sort(), ['archive', 'primary']);
+    assert.deepEqual(byStore.primary, {
+      store: 'primary',
+      dialect: 'sqlite',
+      tables: { ensured: ['notes'], skippedByPolicy: [] },
+      migrations: { applied: ['001_note_ext', '003_global'], skipped: [], skippedByPolicy: [] },
+    });
+    assert.deepEqual(byStore.archive, {
+      store: 'archive',
+      dialect: 'sqlite',
+      tables: { ensured: ['orders'], skippedByPolicy: [] },
+      migrations: { applied: ['002_order_ext', '003_global'], skipped: [], skippedByPolicy: [] },
+    });
+    assert.deepEqual(report.nonSqlStores, [{ store: 'kv', tables: ['profile'], migrations: ['004_profile_ext'] }]);
+
+    // 写 store 生效、读副本不建表、各自只拿到自己的迁移
+    assert.equal(await tableExists(primary, 'c_notes'), true);
+    assert.equal(await tableExists(primary, 'c_orders'), false);
+    assert.equal(await tableExists(primary, 'note_extras'), true);
+    assert.equal(await tableExists(primary, 'order_extras'), false);
+    assert.equal(await tableExists(primary, 'global_marker'), true);
+    assert.equal(await tableExists(archive, 'c_orders'), true);
+    assert.equal(await tableExists(archive, 'c_notes'), false);
+    assert.equal(await tableExists(archive, 'order_extras'), true);
+    assert.equal(await tableExists(archive, 'note_extras'), false);
+    assert.equal(await tableExists(archive, 'global_marker'), true);
+    assert.equal(await tableExists(archive, 'c_profile'), false);
+    const histPrimary = await primary.exec('SELECT id FROM schema_migrations ORDER BY id ASC', []);
+    assert.deepEqual(histPrimary.map((r) => r.id), ['001_note_ext', '003_global']);
+    assert.equal(Number((await primary.exec('SELECT applied_at FROM schema_migrations WHERE id = ?', ['001_note_ext']))[0].applied_at), 42);
+
+    // 再来一次：表同步幂等、迁移全部跳过
+    const again = await migrateStores({
+      stores: [{ name: 'primary', sql: primary }, { name: 'archive', sql: archive }],
+      routes: { notes: { store: 'primary' }, orders: 'archive' },
+      tables: [notesTable(), ordersTable()],
+      migrations: [
+        { id: '001_note_ext', collection: 'notes', up: async () => { throw new Error('不应重复执行'); } },
+        { id: '002_order_ext', collection: 'orders', up: async () => { throw new Error('不应重复执行'); } },
+        { id: '003_global', up: async () => { throw new Error('不应重复执行'); } },
+      ],
+    });
+    const p2 = again.stores.find((s) => s.store === 'primary');
+    const a2 = again.stores.find((s) => s.store === 'archive');
+    assert.deepEqual(p2.migrations, { applied: [], skipped: ['001_note_ext', '003_global'], skippedByPolicy: [] });
+    assert.deepEqual(a2.migrations, { applied: [], skipped: ['002_order_ext', '003_global'], skippedByPolicy: [] });
+    assert.deepEqual(p2.tables, { ensured: ['notes'], skippedByPolicy: [] });
+  } finally {
+    primary.close();
+    archive.close();
+  }
 });
 
-test('多库迁移：migration 引用未登记路由时配置错误显式报错', async () => {
-  const { registry, routes } = makeMultiEnv();
-  const router = createMigrationRouter({ routes });
-  assert.throws(() => router.allowMigrate(registry.descriptor('main'), defineMigration({
-    id: '009-unknown-route',
-    collection: 'ghost',
-    up: () => {},
-  })), /路由未登记/);
+test('migrateStores：allowMigrate（async）逐条跳过表与迁移，跳过项不执行、不建表、记入 skippedByPolicy', async () => {
+  const sql = createSqliteStore();
+  try {
+    const decided = [];
+    const report = await migrateStores({
+      stores: [{ name: 'primary', sql }],
+      routes: { notes: 'primary', orders: 'primary' },
+      tables: [notesTable(), ordersTable()],
+      migrations: [
+        { id: '001_note_ext', collection: 'notes', up: async (tx) => { await tx.exec('CREATE TABLE note_extras (id TEXT PRIMARY KEY)', []); } },
+        { id: '002_order_ext', collection: 'orders', up: async (tx) => { await tx.exec('CREATE TABLE order_extras (id TEXT PRIMARY KEY)', []); } },
+        { id: '003_global', up: async (tx) => { await tx.exec('CREATE TABLE global_marker (id TEXT PRIMARY KEY)', []); } },
+      ],
+      async allowMigrate(store, target) {
+        decided.push([store, target.kind, target.collection ?? target.migration.id]);
+        if (target.kind === 'table' && target.collection === 'orders') return false;
+        if (target.kind === 'migration' && target.migration.id === '002_order_ext') return false;
+        if (target.kind === 'migration' && target.migration.id === '003_global') return false;
+        return true;
+      },
+    });
+    assert.deepEqual(report.stores, [{
+      store: 'primary',
+      dialect: 'sqlite',
+      tables: { ensured: ['notes'], skippedByPolicy: ['orders'] },
+      migrations: { applied: ['001_note_ext'], skipped: [], skippedByPolicy: ['002_order_ext', '003_global'] },
+    }]);
+    assert.equal(await tableExists(sql, 'c_notes'), true);
+    assert.equal(await tableExists(sql, 'c_orders'), false, '被策略跳过的表不建');
+    assert.equal(await tableExists(sql, 'note_extras'), true);
+    assert.equal(await tableExists(sql, 'order_extras'), false, '被策略跳过的迁移不执行');
+    assert.equal(await tableExists(sql, 'global_marker'), false, '全局迁移被跳过不执行');
+    assert.equal(decided.some(([store, kind]) => store === 'primary' && kind === 'table'), true);
+  } finally {
+    sql.close();
+  }
+});
+
+test('migrateStores：路由/参数错误显式报错（缺 collection、未登记路由、重复 store、坏迁移全局先校验）', async () => {
+  const sql = createSqliteStore();
+  try {
+    const stores = [{ name: 'primary', sql }];
+    const noCollection = defineTable({ schema: { table: 'c_x', columns: [{ field: 'a', col: 'a', type: 'TEXT' }] } });
+    await assert.rejects(() => migrateStores({ stores, routes: { notes: 'primary' }, tables: [noCollection] }), (e) => e.code === 'TABLE_COLLECTION_MISSING');
+    await assert.rejects(
+      () => migrateStores({ stores, routes: { notes: 'primary' }, tables: [ordersTable()] }),
+      (e) => e.code === 'TABLE_ROUTE_MISSING',
+    );
+    await assert.rejects(
+      () => migrateStores({
+        stores,
+        routes: { notes: 'primary' },
+        migrations: [{ id: '001', collection: 'orders', up: async () => {} }],
+      }),
+      (e) => e.code === 'MIGRATION_ROUTE_MISSING',
+    );
+    await assert.rejects(
+      () => migrateStores({ stores: [{ name: 'a', sql }, { name: 'a', sql }], routes: { notes: 'a' } }),
+      (e) => e.code === 'STORE_DUPLICATE',
+    );
+    await assert.rejects(() => migrateStores({ stores: [], routes: {} }), (e) => e.code === 'STORES_REQUIRED');
+    await assert.rejects(() => migrateStores({ stores: [{ name: 'a', sql: { nope: 1 } }], routes: {} }), (e) => e.code === 'STORE_SQL_INVALID');
+    // 全局先校验：两条迁移分属不同 store 但整体乱序，也必须在分派前拒绝
+    await assert.rejects(
+      () => migrateStores({
+        stores,
+        routes: { notes: 'primary', orders: 'primary' },
+        migrations: [
+          { id: '002', collection: 'orders', up: async () => {} },
+          { id: '001', collection: 'notes', up: async () => {} },
+        ],
+      }),
+      (e) => e.code === 'MIGRATION_ORDER_INVALID',
+    );
+    await assert.rejects(() => migrateStores({ stores, routes: 'bad' }), (e) => e.code === 'ROUTES_REQUIRED');
+
+    // 已编译路由投影（C05/E01 形状）可直接消费
+    const compiled = {
+      names: () => ['notes'],
+      require: (collection) => ({ collection, store: 'primary', readStore: 'primary', writeStore: 'primary' }),
+      writeStoreOf: () => 'primary',
+    };
+    const ok = await migrateStores({ stores, routes: compiled, tables: [notesTable()] });
+    assert.deepEqual(ok.stores[0].tables, { ensured: ['notes'], skippedByPolicy: [] });
+    assert.equal(await tableExists(sql, 'c_notes'), true);
+  } finally {
+    sql.close();
+  }
 });

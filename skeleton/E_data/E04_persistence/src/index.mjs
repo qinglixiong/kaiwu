@@ -1,10 +1,24 @@
-/** E04 持久化引擎层 · 唯一对外出口：多套 DataSource 适配器 + SqlStore 执行器 + B07 wire 样板。 */
-export * from './memory.mjs';
-export * from './sql-generic.mjs';
-export * from './sqlite.mjs';
-export * from './turso.mjs';
-export * from './postgres.mjs';
-export * from './kv.mjs';
-export * from './local.mjs';
-export * from './remote.mjs';
-export * from './remote-wire.mjs';
+/**
+ * E04 持久化引擎层 · 统一出口
+ * 层内标准：E_data/E04_persistence/docs/层内结构标准.md
+ *
+ * 八种 DataSource 实例（同一契约）：
+ *  - memory：createMemoryDataSource（测试/演示假面）
+ *  - sqlite：createSqliteStore（node:sqlite，B07 SqlStore）→ createSqlDataSource
+ *  - sql 通用：createSqlDataSource({ sql: 任何 { exec, transaction? } 执行器, table })
+ *  - postgres：createPostgresStore / translatePlaceholders → createSqlDataSource
+ *  - turso：createTursoStore / startTursoTransaction（Hrana v2）→ createSqlDataSource
+ *  - kv：createKvDataSource（热铁盒 Database 形状）
+ *  - local：createLocalDataSource（原生 IndexedDB）
+ *  - remote：createHttpDataSource（B07 remote-wire）
+ */
+export { createMemoryDataSource } from './memory.mjs';
+export { runList, fieldsOfTable } from './list.mjs';
+export { assertWritableEntity, planVersionedSave } from './versioning.mjs';
+export { createSqlDataSource } from './sql.mjs';
+export { createSqliteStore } from './sqlite.mjs';
+export { createPostgresStore, translatePlaceholders } from './postgres.mjs';
+export { createTursoStore, startTursoTransaction } from './turso.mjs';
+export { createKvDataSource, keyPart } from './kv.mjs';
+export { createLocalDataSource } from './local.mjs';
+export { createHttpDataSource } from './remote.mjs';

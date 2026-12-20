@@ -1,132 +1,118 @@
 /**
- * 热铁盒 KV 数据适配器（E04 · kv）：实现 DataSource 端口。
+ * E04 持久化引擎层 · 热铁盒 KV 适配器（云函数里跑；数据库实例由平台注入）
  *
- * 平台语义照单全收：值是字符串（≤65535 字符，实体 JSON 化）；get/listKeys 异步，set/delete 同步；
- * 键名只允许 ASCII 字母/数字/_/- → keyPart 把非法字符转成 `-`。
- * 查询受 KV 无服务端索引约束，在适配器内按 E02 纯函数等价求值并如实标注 engine='memory'。
- * 不支持事务：不提供 transaction，调用方必须判空。
+ * 层内标准：E_data/E04_persistence/docs/层内结构标准.md
+ * 平台约束（https://docs.retiehe.com/host/database.html）：
+ *  - 值是字符串、≤65535 字符 → 实体一律 JSON.stringify；
+ *  - get / listKeys 异步，set / delete 同步；
+ *  - 键名只允许 ASCII 字母/数字/_/- → keyPart 把冒号等非法字符转成 `-`。
+ * 迁移源：foundation/backends/kv/data.ts
+ *
+ * 能力：CRUD、list、版本比较写（表声明 version 列时）、select/selectGrouped/selectKeys/aggregate
+ * （KV 无服务端索引：单次批量读取后在适配器内按 D04 内核等价求值，engine='memory'，不伪称下推）。
+ * 不实现 transaction（KV 无事务，调用方判空）。
  */
-import { ConflictError, initialVersion, nextVersion } from '../../E02_orm/src/consistency.mjs';
-import {
-  runAggregateInMemory,
-  runGroupedQueryInMemory,
-  runKeyQueryInMemory,
-  runListInMemory,
-  runQueryInMemory,
-} from '../../E02_orm/src/query-model.mjs';
-
-export const KV_MAX_VALUE_CHARS = 65535;
-
-/** 读取平台注入的热铁盒全局 Database；不在云函数里时明确报错。 */
-export function getHotboxDatabase(name) {
-  const ctor = globalThis.Database;
-  if (!ctor) throw new Error('热铁盒 Database 全局不存在（只能在热铁盒云函数中运行）');
-  return new ctor(name);
-}
+import { runAggregateInMemory, runGroupedQueryInMemory, runKeyQueryInMemory, runQueryInMemory } from '../../../D_domain/D04_value_object/query-kernel.mjs';
+import { hasVersionColumn } from '../../E02_orm/src/index.mjs';
+import { runList, fieldsOfTable } from './list.mjs';
+import { assertWritableEntity, planVersionedSave } from './versioning.mjs';
 
 /** 键名片段：只保留 ASCII 字母/数字/_/-，其余转 `-`（如 `status:p1` → `status-p1`）。 */
 export function keyPart(id) {
   return String(id).replace(/[^A-Za-z0-9_-]/g, '-');
 }
 
-export class HotboxDataSource {
-  /**
-   * @param {{ get(k:string):Promise<string|null>, set(k:string,v:string):void, delete(k:string):void, listKeys():Promise<string[]>, getMany?(keys:string[]):Promise<Map<string,string|null>> }} db
-   * @param {string} collection
-   * @param {{ versioned?: boolean, fields?: readonly string[] }} [options]
-   */
-  constructor(db, collection, options = {}) {
-    this.db = db;
-    this.prefix = `hs_${collection}_`;
-    this.versioned = options.versioned === true;
-    if (options.fields) this.fields = Object.freeze([...options.fields]);
+function parseEntity(raw) {
+  if (raw == null) return null;
+  try {
+    const value = JSON.parse(raw);
+    return value && typeof value === 'object' ? value : null;
+  } catch {
+    return null;
   }
+}
 
-  _key(id) {
-    return this.prefix + keyPart(id);
+/**
+ * @param {{ db: { get: Function, set: Function, delete: Function, listKeys: Function, getMany?: Function }, collection: string, table?: object }} deps
+ */
+export function createKvDataSource({ db, collection, table } = {}) {
+  if (!db || typeof db.get !== 'function' || typeof db.set !== 'function' || typeof db.delete !== 'function' || typeof db.listKeys !== 'function') {
+    throw new TypeError('createKvDataSource 需要热铁盒 Database 形状（get/set/delete/listKeys）');
   }
+  if (typeof collection !== 'string' || !collection) throw new TypeError('createKvDataSource 需要 collection 名');
+  const prefix = `hs_${collection}_`;
+  const versioned = table ? hasVersionColumn(table) : false;
+  const fields = fieldsOfTable(table);
+  const scope = fields ? { fields } : undefined;
+  const keyOf = (id) => prefix + keyPart(id);
 
-  async get(id) {
-    const raw = await this.db.get(this._key(id));
-    if (raw == null) return null;
-    try {
-      return JSON.parse(raw);
-    } catch {
-      return null;
-    }
-  }
-
-  async _loadAll() {
-    const allKeys = await this.db.listKeys();
-    const keys = allKeys.filter((key) => key.startsWith(this.prefix));
+  async function loadAll() {
+    const allKeys = await db.listKeys();
+    const keys = (allKeys ?? []).filter((key) => key.startsWith(prefix));
     let entries;
-    if (this.db.getMany) {
-      const map = await this.db.getMany(keys);
+    if (typeof db.getMany === 'function') {
+      const map = await db.getMany(keys);
       entries = keys.map((key) => map.get(key) ?? null);
     } else {
+      // 平台未提供 getMany 时小并发批量读，仍远快于逐键串行往返
       entries = [];
       for (let i = 0; i < keys.length; i += 20) {
         const chunk = keys.slice(i, i + 20);
-        const values = await Promise.all(chunk.map((key) => this.db.get(key)));
+        const values = await Promise.all(chunk.map((key) => db.get(key)));
         entries.push(...values);
       }
     }
     const rows = [];
     for (const raw of entries) {
-      if (raw == null) continue;
-      try { rows.push(JSON.parse(raw)); } catch { /* 跳过非本集合 JSON 的脏键 */ }
+      const entity = parseEntity(raw);
+      if (entity && typeof entity.id === 'string') rows.push(entity);
     }
     return rows;
   }
 
-  async list(query = {}) {
-    const page = runListInMemory(await this._loadAll(), query, { fields: this.fields });
-    return page.nextCursor !== undefined ? page : { rows: page.rows };
+  async function get(id) {
+    return parseEntity(await db.get(keyOf(id)));
   }
 
-  async select(spec = {}) {
-    return runQueryInMemory(await this._loadAll(), spec, { fields: this.fields });
-  }
+  return Object.freeze({
+    ...(fields ? { fields: Object.freeze(fields) } : {}),
 
-  async selectGrouped(spec) {
-    return runGroupedQueryInMemory(await this._loadAll(), spec, { fields: this.fields });
-  }
+    get,
 
-  async selectKeys(spec = {}) {
-    return runKeyQueryInMemory(await this._loadAll(), spec, { fields: this.fields });
-  }
+    async list(query) {
+      return runList(await loadAll(), query);
+    },
 
-  async aggregate(spec) {
-    return runAggregateInMemory(await this._loadAll(), spec, { fields: this.fields });
-  }
-
-  async save(entity, options = {}) {
-    let stored = { ...entity };
-    if (this.versioned) {
-      const existing = await this.get(entity.id);
-      const current = existing ? (Number.isFinite(existing.version) ? Math.trunc(existing.version) : initialVersion()) : null;
-      if (options?.expectVersion !== undefined && existing && current !== options.expectVersion) {
-        throw new ConflictError(
-          `记录已被其他写入更新（期望版本 ${options.expectVersion}，当前 ${current}），请重读后再改`,
-          options.expectVersion,
-          current,
-        );
+    async save(entity, saveOptions = {}) {
+      assertWritableEntity(entity);
+      const copy = structuredClone(entity);
+      if (versioned) {
+        const existing = await get(entity.id);
+        const next = planVersionedSave(existing, saveOptions);
+        copy.version = next;
+        entity.version = next;
       }
-      stored.version = existing ? nextVersion(current) : initialVersion();
-      entity.version = stored.version;
-    }
-    const raw = JSON.stringify(stored);
-    if (raw.length > KV_MAX_VALUE_CHARS) {
-      throw new Error(`KV 值超过平台上限 ${KV_MAX_VALUE_CHARS} 字符（${raw.length}），请在领域层拆分实体`);
-    }
-    this.db.set(this._key(entity.id), raw);
-  }
+      db.set(keyOf(entity.id), JSON.stringify(copy));
+    },
 
-  async remove(id) {
-    this.db.delete(this._key(id));
-  }
-}
+    async remove(id) {
+      db.delete(keyOf(id));
+    },
 
-export function createHotboxDataSource(db, collection, options) {
-  return new HotboxDataSource(db, collection, options);
+    async select(spec = {}) {
+      return runQueryInMemory(await loadAll(), spec, scope);
+    },
+
+    async selectGrouped(spec) {
+      return runGroupedQueryInMemory(await loadAll(), spec, scope);
+    },
+
+    async selectKeys(spec = {}) {
+      return runKeyQueryInMemory(await loadAll(), spec, scope);
+    },
+
+    async aggregate(spec) {
+      return runAggregateInMemory(await loadAll(), spec, scope);
+    },
+  });
 }

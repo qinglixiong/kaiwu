@@ -1,222 +1,155 @@
 /**
- * cache-aside 包装器（E03 缓存层 · 最小版）：把任意 DataSource 包成带缓存的一致读源。
+ * E03 缓存层 · cache-aside 装饰器（任何 DataSource → 带缓存的 DataSource）
  *
- * 一致性铁律（对齐 D08 consistency 契约）：
- *  - 读：缓存命中直返；miss 回源并回填；stale 窗口内返回旧值并后台刷新（stale-while-revalidate）；
- *    同键并发 miss 合并为一次回源（防击穿）。
- *  - 写：先写库，成功后再失效该命名空间缓存；写库失败绝不动缓存（禁止 dual-write）。
- *  - TTL 兜底防永久脏；失效异常只计数不阻断已成功的写。
- *  - 事务：提供底层事务时才提供；事务内读写直通底层源（看到未提交写），提交成功才失效，回滚不失效。
+ * 层内标准：E_data/E03_cache/docs/层内结构标准.md
+ * 契约：D_domain/D08_port/contracts/consistency.md
+ *  - 读：新鲜命中直返；stale 窗口（staleMs>0）返回旧值并后台刷新（同键合并）；miss 回源回填（null 不回填）；
+ *  - 写：先写库（await 成功）再失效（item 键＋list 通配），禁 dual-write；库写失败缓存不动；
+ *  - 事务：底层有才挂键；回调拿原始事务源（不把未提交行写进缓存）；提交成功后失效 namespace:*；回滚不失效；
+ *  - 能力：select/selectGrouped/selectKeys/aggregate 仅在底层有时透出（不走缓存，不伪称命中）。
  */
-import {
-  aggregateSource,
-  groupedQuerySource,
-  queryKeysSource,
-  querySource,
-} from '../../E02_orm/src/query-model.mjs';
+const MARK = '__kaiwuCacheAside';
+const ITEM_PREFIX = 'item';
+const LIST_PREFIX = 'list';
+const PASSTHROUGH = Object.freeze(['select', 'selectGrouped', 'selectKeys', 'aggregate']);
 
-/** 稳定序列化：对象键排序、undefined 归一 null，保证同一查询（键顺序不同）命中同一缓存键。 */
-export function stableKey(value) {
-  const normalize = (v) => {
-    if (v === undefined) return null;
-    if (v === null || typeof v !== 'object') return v;
-    if (Array.isArray(v)) return v.map(normalize);
-    const out = {};
-    for (const key of Object.keys(v).sort()) out[key] = normalize(v[key]);
-    return out;
-  };
-  return JSON.stringify(normalize(value));
+function stableKey(value) {
+  if (value === undefined) return 'undefined';
+  if (value === null || typeof value !== 'object') return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map(stableKey).join(',')}]`;
+  const keys = Object.keys(value).filter((k) => value[k] !== undefined).sort();
+  return `{${keys.map((k) => `${JSON.stringify(k)}:${stableKey(value[k])}`).join(',')}}`;
 }
 
-export function createCacheAsideSource(source, options = {}) {
-  const { cache, namespace, ttlMs = 60000, staleMs = 0, onError } = options;
+export function withCacheAside(source, options = {}) {
+  if (!source || typeof source !== 'object'
+    || typeof source.get !== 'function' || typeof source.list !== 'function'
+    || typeof source.save !== 'function' || typeof source.remove !== 'function') {
+    throw new TypeError('withCacheAside 需要 DataSource 形状的 source（get/list/save/remove）');
+  }
+  const { cache, ttlMs, staleMs = 0 } = options;
   if (!cache || typeof cache.get !== 'function' || typeof cache.set !== 'function' || typeof cache.invalidate !== 'function') {
-    throw new Error('createCacheAsideSource 需要实现 Cache 端口（get/set/invalidate）的 cache');
+    throw new TypeError('withCacheAside 需要 Cache 端口（get/set/invalidate）');
   }
-  if (typeof namespace !== 'string' || !namespace) throw new Error('createCacheAsideSource 需要 namespace');
-  const readCache = options.readCache !== false;
-  const deferInvalidate = options.deferInvalidate === true;
-  const onWrite = options.onWrite;
+  if (!Number.isFinite(ttlMs) || ttlMs <= 0) throw new TypeError('withCacheAside 需要正数 ttlMs');
+  if (!Number.isFinite(staleMs) || staleMs < 0) throw new TypeError('staleMs 必须是非负数');
+  const now = options.now ?? (() => Date.now());
+  if (typeof now !== 'function') throw new TypeError('now 必须是函数');
+  const namespace = options.namespace ?? (typeof source.aggregateName === 'string' ? source.aggregateName : 'data');
+  if (typeof namespace !== 'string' || !namespace.trim()) throw new TypeError('namespace 必须是非空字符串');
 
-  const stats = {
-    hits: 0,
-    misses: 0,
-    staleHits: 0,
-    backfills: 0,
-    invalidations: 0,
-    invalidationErrors: 0,
-    inFlightJoins: 0,
-    refreshes: 0,
-    refreshErrors: 0,
-  };
-  const inflight = new Map();
+  const itemKey = (id) => `${namespace}:${ITEM_PREFIX}:${id}`;
+  const listKey = (query) => `${namespace}:${LIST_PREFIX}:${stableKey(query ?? {})}`;
+  const namespacePattern = `${namespace}:*`;
+  const listPattern = `${namespace}:${LIST_PREFIX}:*`;
 
-  const itemKey = (id) => `${namespace}:item:${id}`;
-  const listKey = (query) => `${namespace}:list:${stableKey(query ?? {})}`;
-  const queryKey = (kind, spec) => `${namespace}:${kind}:${stableKey(spec ?? {})}`;
+  const inFlight = new Map();
+  const counters = { fills: 0, staleHits: 0, refreshes: 0, refreshFailures: 0, bypasses: 0, invalidations: 0 };
 
-  function reportError(error) {
-    try { onError?.(error); } catch { /* 错误回调不得影响主流程 */ }
-  }
-
-  function setCache(key, value) {
-    try {
-      cache.set(key, value, ttlMs, staleMs > 0 ? { staleMs } : undefined);
-      stats.backfills += 1;
-    } catch (error) {
-      reportError(error);
+  async function readEntry(key) {
+    const raw = await cache.get(key);
+    if (!raw || typeof raw !== 'object' || raw[MARK] !== true) return null;
+    const t = now();
+    if (t >= raw.staleUntil) {
+      await cache.invalidate(key);
+      return null;
     }
+    return { value: raw.value, fresh: t < raw.freshUntil };
   }
 
-  function invalidateNamespace() {
-    if (onWrite) {
-      onWrite();
-      if (deferInvalidate) return;
-    }
-    if (deferInvalidate) return;
-    try {
-      cache.invalidate(`${namespace}:*`);
-      stats.invalidations += 1;
-    } catch (error) {
-      stats.invalidationErrors += 1;
-      reportError(error);
-    }
+  async function writeEntry(key, value) {
+    const t = now();
+    const freshUntil = t + ttlMs;
+    const staleUntil = freshUntil + staleMs;
+    await cache.set(key, { [MARK]: true, value, freshUntil, staleUntil }, ttlMs + staleMs);
+    counters.fills += 1;
   }
 
-  function fetchAndBackfill(key, fetcher) {
-    return Promise.resolve()
-      .then(fetcher)
-      .then((value) => {
-        if (value !== undefined && value !== null) setCache(key, value);
-        return value;
+  function refresh(key, loader) {
+    if (inFlight.has(key)) return inFlight.get(key);
+    const task = Promise.resolve()
+      .then(loader)
+      .then(async (value) => {
+        if (value === null || value === undefined) await cache.invalidate(key);
+        else await writeEntry(key, value);
+        counters.refreshes += 1;
+      })
+      .catch(() => {
+        // 后台刷新失败：保留旧值（stale 窗口内继续兜底），计数后等下一次
+        counters.refreshFailures += 1;
       })
       .finally(() => {
-        inflight.delete(key);
+        inFlight.delete(key);
       });
+    inFlight.set(key, task);
+    return task;
   }
 
-  function backgroundRefresh(key, fetcher) {
-    if (inflight.has(key)) {
-      stats.inFlightJoins += 1;
-      return;
+  async function readThrough(key, loader) {
+    const entry = await readEntry(key);
+    if (entry) {
+      if (entry.fresh) return entry.value;
+      counters.staleHits += 1;
+      void refresh(key, loader);
+      return entry.value;
     }
-    stats.refreshes += 1;
-    const job = Promise.resolve()
-      .then(fetcher)
-      .then((value) => {
-        if (value !== undefined && value !== null) setCache(key, value);
-        return value;
-      })
-      .catch((error) => {
-        stats.refreshErrors += 1;
-        reportError(error);
-      })
-      .finally(() => {
-        inflight.delete(key);
-      });
-    inflight.set(key, job);
+    const value = await loader();
+    if (value !== null && value !== undefined) await writeEntry(key, value);
+    return value;
   }
 
-  function readThrough(key, fetcher) {
-    if (!readCache || deferInvalidate) return Promise.resolve().then(fetcher);
-    if (typeof cache.peek === 'function') {
-      const entry = cache.peek(key);
-      if (entry.state === 'fresh') {
-        stats.hits += 1;
-        return Promise.resolve(entry.value);
-      }
-      if (entry.state === 'stale') {
-        stats.staleHits += 1;
-        backgroundRefresh(key, fetcher);
-        return Promise.resolve(entry.value);
-      }
-    } else {
-      const cached = cache.get(key);
-      if (cached !== undefined) {
-        stats.hits += 1;
-        return Promise.resolve(cached);
-      }
-    }
-    stats.misses += 1;
-    if (inflight.has(key)) {
-      stats.inFlightJoins += 1;
-      return inflight.get(key);
-    }
-    const job = fetchAndBackfill(key, fetcher);
-    inflight.set(key, job);
-    return job;
+  async function invalidateAfterWrite(id) {
+    let removed = await cache.invalidate(itemKey(id));
+    removed += await cache.invalidate(listPattern);
+    counters.invalidations += removed;
   }
 
-  const wrapper = {
-    get fields() { return source.fields; },
+  const wrapped = {
+    ...(source.fields ? { fields: source.fields } : {}),
 
-    get(id) {
+    async get(id) {
       return readThrough(itemKey(id), () => source.get(id));
     },
 
-    list(query) {
+    async list(query) {
       return readThrough(listKey(query), () => source.list(query));
     },
 
-    select(spec = {}) {
-      return readThrough(queryKey('select', spec), () => querySource(source, spec));
-    },
-
-    selectGrouped(spec) {
-      return readThrough(queryKey('grouped', spec), () => groupedQuerySource(source, spec));
-    },
-
-    selectKeys(spec = {}) {
-      return readThrough(queryKey('keys', spec), () => queryKeysSource(source, spec));
-    },
-
-    aggregate(spec) {
-      return readThrough(queryKey('aggregate', spec), () => aggregateSource(source, spec));
-    },
-
     async save(entity, saveOptions) {
-      const result = await source.save(entity, saveOptions);
-      invalidateNamespace();
-      return result;
+      await source.save(entity, saveOptions);
+      await invalidateAfterWrite(entity && entity.id);
     },
 
     async remove(id) {
-      const result = await source.remove(id);
-      invalidateNamespace();
-      return result;
+      await source.remove(id);
+      await invalidateAfterWrite(id);
     },
 
-    stats,
-    invalidateAll() { invalidateNamespace(); },
-    flush() { return Promise.all([...inflight.values()]); },
+    /** 维护辅助（非 DataSource 契约能力）：等待后台刷新收尾，返回计数器快照。 */
+    async flush() {
+      await Promise.all([...inFlight.values()]);
+      return { ...counters };
+    },
   };
 
-  if (source.transaction) {
-    wrapper.transaction = (work) => source.transaction(async (tx) => {
-      let dirty = false;
-      const txWrapper = createCacheAsideSource(tx, {
-        cache,
-        namespace,
-        ttlMs,
-        staleMs,
-        onError,
-        readCache: false,
-        deferInvalidate: true,
-        onWrite: () => { dirty = true; },
-      });
-      const result = await work(txWrapper);
-      if (dirty) {
-        try {
-          cache.invalidate(`${namespace}:*`);
-          stats.invalidations += 1;
-        } catch (error) {
-          stats.invalidationErrors += 1;
-          reportError(error);
-        }
-      }
-      return result;
-    });
+  for (const method of PASSTHROUGH) {
+    if (typeof source[method] === 'function') {
+      wrapped[method] = (spec) => {
+        counters.bypasses += 1;
+        return source[method](spec);
+      };
+    }
   }
 
-  return wrapper;
+  if (typeof source.transaction === 'function') {
+    wrapped.transaction = async (work) => {
+      if (typeof work !== 'function') throw new TypeError('transaction 需要回调 work(source)');
+      const result = await source.transaction((tx) => work(tx));
+      const removed = await cache.invalidate(namespacePattern);
+      counters.invalidations += removed;
+      return result;
+    };
+  }
+
+  return Object.freeze(wrapped);
 }

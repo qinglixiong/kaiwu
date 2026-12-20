@@ -1,87 +1,82 @@
 /**
- * SQLite 适配器（E04 · sqlite）：node:sqlite 零新增依赖。
- * 提供两件：createSqliteStore（B07 server 契约的 SqlStore，标准 SQL 执行 + 事务）与
- * SqliteDataSource（JSON 行 DataSource，底层复用 SqlStore）。
+ * E04 持久化引擎层 · SQLite 驱动（node:sqlite，零第三方依赖）
+ *
+ * 层内标准：E_data/E04_persistence/docs/层内结构标准.md
+ * SqlStore 形状（B_edge/B07_contract/contracts/server.md）：{ exec(text, params) → rows, batch(statements), transaction?(work) }
+ * 迁移源：foundation/backends/sqlite/sql-store.ts
+ *
+ * 约定：
+ *  - SELECT / PRAGMA / WITH / 带 RETURNING 的语句返回行数组，其余返回 []；
+ *  - transaction 用 BEGIN IMMEDIATE，嵌套时复用最外层（回调内继续用同一 store）；
+ *  - 所有 SQL 一律 `?` 占位符（SQLite 原生）。
  */
-import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
-import path from 'node:path';
-import { JsonSqlDataSource } from './sql-generic.mjs';
+import { dirname, resolve } from 'node:path';
+import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { DatabaseSync } = require('node:sqlite');
+
+function isRowReturning(sqlText) {
+  return /^(SELECT|PRAGMA|WITH)\b/i.test(sqlText) || /\bRETURNING\b/i.test(sqlText);
+}
 
 /**
- * @param {{ file?: string, database?: object }} [deps]
- * @returns {{ exec: Function, batch: Function, transaction?: Function, close?: Function }}
+ * @param {{ file?: string, database?: object }} options
+ *   file: ':memory:'（缺省）或磁盘文件路径（自动建父目录）；database: 可注入现成的 DatabaseSync 形状对象。
  */
-export function createSqliteStore(deps = {}) {
-  const file = deps.file ?? ':memory:';
-  let db = deps.database;
-  const owned = !db;
+export function createSqliteStore(options = {}) {
+  const { DatabaseSync } = require('node:sqlite');
+  const file = options.file ?? ':memory:';
+  let db = options.database ?? null;
   if (!db) {
-    if (file !== ':memory:' && !file.startsWith('file:')) {
-      mkdirSync(path.dirname(path.resolve(file)), { recursive: true });
+    if (file !== ':memory:') {
+      const full = resolve(file);
+      mkdirSync(dirname(full), { recursive: true });
+      db = new DatabaseSync(full);
+    } else {
+      db = new DatabaseSync(':memory:');
     }
-    db = new DatabaseSync(file);
   }
-  let txDepth = 0;
-
+  let depth = 0;
   const store = {
+    dialect: 'sqlite',
+    file,
+
     async exec(text, params = []) {
       const stmt = db.prepare(text);
-      const upper = text.trim().slice(0, 6).toUpperCase();
-      // PRAGMA / RETURNING 也可能返回行，不能按纯写入丢掉
-      if (upper.startsWith('SELECT') || upper.startsWith('PRAGMA') || /\bRETURNING\b/i.test(text)) {
-        return stmt.all(...params).map((row) => ({ ...row }));
-      }
+      if (isRowReturning(text)) return stmt.all(...params);
       stmt.run(...params);
       return [];
     },
+
     async batch(statements) {
-      for (const s of statements) await store.exec(s.text, s.params ?? []);
+      for (const item of statements) {
+        if (Array.isArray(item)) await store.exec(item[0], item[1] ?? []);
+        else if (typeof item === 'string') await store.exec(item, []);
+        else await store.exec(item.text ?? item.sql, item.params ?? []);
+      }
     },
+
     async transaction(work) {
-      // 嵌套调用复用当前事务；只有最外层 BEGIN / COMMIT / ROLLBACK
-      if (txDepth > 0) return work(store);
+      if (typeof work !== 'function') throw new TypeError('transaction 需要回调 work(store)');
+      if (depth > 0) return work(store);
       db.exec('BEGIN IMMEDIATE');
-      txDepth += 1;
+      depth += 1;
       try {
         const result = await work(store);
         db.exec('COMMIT');
         return result;
       } catch (error) {
-        try { db.exec('ROLLBACK'); } catch { /* 回滚失败不掩盖原始错误 */ }
+        try { db.exec('ROLLBACK'); } catch { /* 回滚失败不掩盖原错误 */ }
         throw error;
       } finally {
-        txDepth -= 1;
+        depth -= 1;
       }
     },
-    database: db,
+
+    close() {
+      try { db.close(); } catch { /* 已关闭则忽略 */ }
+    },
   };
-  if (owned) store.close = () => db.close();
   return store;
-}
-
-/** JSON 行 SQLite DataSource：id 主键 + data JSON（可声明 versioned 启用版本 CAS）。 */
-export class SqliteDataSource extends JsonSqlDataSource {
-  constructor(deps) {
-    const store = deps.sql ?? createSqliteStore({ file: deps.file, database: deps.database });
-    super({ ...deps, sql: store });
-    this.store = store;
-    this._owns = !deps.sql;
-  }
-
-  async init() {
-    await this.ensureSchema();
-    return this;
-  }
-
-  close() {
-    if (this._owns) this.store.close?.();
-  }
-}
-
-export function createSqliteDataSource(deps) {
-  return new SqliteDataSource(deps);
 }
