@@ -4,12 +4,12 @@
   "points": {
     "J10_shell": {
       "baseline": "A_client/A10_design_system/shells/console",
-      "baseline_fingerprint": "438ed50fb6ddf78334ae983923101d97652543fe70afd65ba51502ff23e05807",
+      "baseline_fingerprint": "8348f35db3ac4df8254f08c797f50c107c73df0c7974e7f6c20c489b3111c5e0",
       "variants": [],
       "compat": {
         "note": "layout×shell×theme 兼容矩阵待首批变体落定时补"
       },
-      "note": "基线＝原五区壳契约整源（contract.json/contract.md/SPEC.md/spec.ts 字节一致）＋shell.css 骨架令牌落地版（--hs-* 不入库，几何仍由 contract.json 唯一源）；J10 验收台手写壳仅为视觉投影"
+      "note": "基线＝原五区壳按重构骨架范式落地：appearance/passport/look.css/src/*.mjs/tests；几何唯一源 tokens sh 组；原 .ts/spec 生成体系不入库；J10 验收台手写壳仅为视觉投影"
     }
   }
 }

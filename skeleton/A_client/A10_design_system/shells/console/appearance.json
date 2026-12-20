@@ -1,0 +1,34 @@
+{
+  "$schema": "a10/appearance@1",
+  "component": "shell",
+  "recipe": "console",
+  "anatomy": ["rail", "topbar", "tabstrip", "content", "bottom", "right-overlay"],
+  "states": {
+    "docked": {
+      "rail.width": "var(--sh-rail-w)",
+      "topbar.height": "var(--sh-row-h)",
+      "tabstrip.height": "var(--sh-row-h)",
+      "bottom.height": "var(--sh-row-h)",
+      "content.inset": "var(--sh-content-inset)",
+      "shell.gap": "var(--sh-gap)"
+    },
+    "rail-collapsed": {
+      "rail.width": "0",
+      "rail.display": "none"
+    },
+    "drawer": {
+      "rail.position": "fixed",
+      "rail.width": "var(--sh-rail-w)",
+      "rail.z": "30",
+      "right-overlay.left": "var(--sh-edge-gap)"
+    },
+    "right-open": {
+      "right-overlay.position": "fixed",
+      "right-overlay.right": "var(--sh-edge-gap)",
+      "right-overlay.min-width": "var(--sh-right-overlay-min)",
+      "right-overlay.bg": "var(--sh-panel)"
+    }
+  },
+  "breakpoint": { "drawer": "var(--sh-breakpoint)" },
+  "geometrySource": "tokens/semantic.json sh 组（原 headless-shell 五区壳 contract 几何镜像）"
+}
