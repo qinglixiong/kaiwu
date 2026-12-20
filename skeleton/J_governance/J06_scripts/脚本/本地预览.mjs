@@ -1,0 +1,38 @@
+#!/usr/bin/env node
+// 本地预览：把验收台产物作为静态站点挂在固定端口，随时打开都是最新构建
+// 用法：node skeleton/J_governance/J06_scripts/脚本/本地预览.mjs [端口]
+// 手机同一 Wi-Fi 可用：启动后终端会打印局域网地址
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import os from 'node:os';
+import { fileURLToPath } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const skeleton = path.resolve(here, '../../..');
+const root = path.join(skeleton, 'J_governance/J10_console/out');
+const port = Number(process.argv[2] || 8787);
+
+const types = { '.html': 'text/html; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };
+
+http.createServer((req, res) => {
+  const url = decodeURIComponent((req.url || '/').split('?')[0].split('#')[0]);
+  const file = path.join(root, url === '/' ? 'index.html' : url.replace(/^\/+/, ''));
+  if (!file.startsWith(root) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
+    res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
+    res.end('未找到：' + url);
+    return;
+  }
+  res.writeHead(200, {
+    'content-type': types[path.extname(file)] || 'application/octet-stream',
+    'cache-control': 'no-store',
+  });
+  fs.createReadStream(file).pipe(res);
+}).listen(port, () => {
+  const lan = Object.values(os.networkInterfaces()).flat()
+    .filter((i) => i && i.family === 'IPv4' && !i.internal).map((i) => i.address);
+  console.log(`验收台已启动（内容随构建更新，刷新即最新）`);
+  console.log(`  本机：http://localhost:${port}`);
+  for (const ip of lan) console.log(`  手机（同一 Wi-Fi）：http://${ip}:${port}`);
+  console.log('  停止：Ctrl+C');
+});
