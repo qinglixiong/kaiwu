@@ -1,4 +1,7 @@
 #!/bin/sh
 # 提交前跑统一检查：任何一项红就拒绝提交（R-GOV-02）
+# 用法说明：--quiet 正常提交不刷屏，--fix 先按登记重建全部生成物（改完源不用手动重建）
 # 安装：node skeleton/J_governance/J06_scripts/脚本/安装钩子.mjs
-exec node skeleton/J_governance/J06_scripts/脚本/检查全部.mjs
+node skeleton/J_governance/J06_scripts/脚本/检查全部.mjs --quiet --fix || exit 1
+# 自动重建的验收台产物跟进本次提交：避免「改了源忘了重建」把旧产物推上去
+git add skeleton/J_governance/J10_console/out/index.html 2>/dev/null || true

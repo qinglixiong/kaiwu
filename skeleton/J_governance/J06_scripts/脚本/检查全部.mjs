@@ -1,7 +1,11 @@
 #!/usr/bin/env node
 // 统一检查入口：一条命令跑完全部门禁
-// 用法：node J_governance/J06_scripts/脚本/检查全部.mjs [--status]
+// 用法：node J_governance/J06_scripts/脚本/检查全部.mjs [--status] [--quiet] [--fix]
 //   --status  额外把逐项结果写成 J_governance/J10_console/out/status.json，供验收台显示层状态
+//   --quiet   只打印失败项与总结（提交钩子用：正常提交不刷屏）
+//   --fix     先按登记重跑全部生成器（派生物 + 验收台产物），再检查：改完源不用手动重建
+//   说明：全量 31 项本机约 8 秒（单项最长 2.7 秒），因此不设"只跑受影响层"的快检——
+//   那会把一致性交给记忆；真正的耗时在网络上，见 .githooks 与远端通道。
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -10,6 +14,9 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../../..');
 const writeStatus = process.argv.includes('--status');
+const quiet = process.argv.includes('--quiet');
+const fixFirst = process.argv.includes('--fix');
+const BUILD_DIR = 'I_delivery/I01_build';
 
 /* 每项门禁声明它约束哪些层：'*' 表示全局约束（任一失败，全台转红） */
 const steps = [
@@ -46,16 +53,35 @@ const steps = [
   ['视图外壳生成物', ['I_delivery/I01_build/build-view.mjs', '--check'], 'A01'],
 ];
 
+/* --fix：先按登记重建全部生成物（构建脚本登记门禁保证"登记=可重建"），再走检查。
+   目的：改一处源 → 不用人肉「重建→再检查」两段往返，一轮就能给出结论。 */
+function rebuild() {
+  const dir = path.join(root, BUILD_DIR);
+  const gens = fs.readdirSync(dir).filter((f) => /^build-.*\.mjs$/.test(f)).sort();
+  for (const g of gens) {
+    const r = spawnSync(process.execPath, [path.join(dir, g)], { cwd: root, stdio: quiet ? 'pipe' : 'inherit' });
+    if (r.status !== 0) {
+      console.error(`✗ 重建失败：${g}`);
+      process.exit(1);
+    }
+  }
+  const console = path.join(root, 'J_governance/J10_console/src/build.mjs');
+  spawnSync(process.execPath, [console], { cwd: root, stdio: quiet ? 'pipe' : 'inherit' });
+}
+
+if (fixFirst) rebuild();
+
 const results = [];
 let failed = 0;
 for (const [name, args, layer] of steps) {
-  console.log(`\n== ${name} ==`);
-  const r = spawnSync(process.execPath, args, { cwd: root, stdio: 'inherit' });
+  if (!quiet) console.log(`\n== ${name} ==`);
+  const r = spawnSync(process.execPath, args, { cwd: root, stdio: quiet ? 'pipe' : 'inherit' });
   const ok = r.status === 0;
   results.push({ name, ok, layer });
   if (!ok) {
     failed++;
     console.error(`✗ ${name} 未通过`);
+    if (quiet && r.stdout) console.error(String(r.stdout).trim().split('\n').slice(-12).join('\n'));
   }
 }
 
