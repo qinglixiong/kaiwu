@@ -5,6 +5,8 @@
 //   --quiet   只打印失败项与总结（提交钩子用：正常提交不刷屏）
 //   --fix     先按登记重跑全部生成器（派生物 + 验收台产物），再检查：改完源不用手动重建
 //   --fast    只跑秒级结构/文档/密钥/流水线子集（pre-commit 用）；全量每批手动一次＋CI 干净检出兜底
+//   --affected      手动快检：结构全量＋只跑受影响层的测试（受影响映射.mjs 算反向依赖闭包）
+//   --affected-tests 在现有集合上附加受影响测试（pre-commit 快子集用）；共享源改动=global 全跑
 //   并行：各门禁互不写共享文件（--fix 的重建在检查前串行完成），故无依赖者并发跑（池 6，KAIWU_POOL 可调），
 //   结果按登记序汇总；单项失败不影响其余项跑完，一次给全结论。
 import { spawn, spawnSync } from 'node:child_process';
@@ -81,6 +83,26 @@ const FAST_NAMES = new Set([
    干净检出必然不一致，属时机错误。故 pre-commit（KAIWU_PRECOMMIT=1）跳过该项，CI 对已提交树严格跑。 */
 let activeSteps = process.env.KAIWU_PRECOMMIT ? steps.filter(([n]) => n !== '产物可复现') : steps;
 if (fastMode) activeSteps = activeSteps.filter(([n]) => FAST_NAMES.has(n));
+
+/* affected（Turborepo/Nx 同思路）：测试只跑受影响层＋其反向依赖者；共享源改动=global 全跑。
+   --affected＝手动快检（结构全量＋受影响测试）；--affected-tests＝在现有集合上附加受影响测试（钩子用）。
+   CI 不受影响，仍全量兜底。 */
+const affectedMode = process.argv.includes('--affected');
+const affectedTests = process.argv.includes('--affected-tests');
+let amap = null;
+if (affectedMode || affectedTests) {
+  const r = spawnSync(process.execPath, [path.join(root, 'J_governance/J06_scripts/脚本/受影响映射.mjs'), affectedTests ? '--staged' : '--worktree', '--json'], { cwd: root, encoding: 'utf8' });
+  try { amap = JSON.parse(r.stdout); } catch { amap = null; }
+  if (!amap) { console.error('! 受影响映射取不到，退回全量测试'); amap = { global: true, layers: [] }; }
+}
+const isTest = (s) => s[1][0] === '--test';
+const testWanted = (s) => !amap || amap.global || amap.layers.includes(s[2]);
+if (affectedMode) activeSteps = activeSteps.filter((s) => !isTest(s) || testWanted(s));
+if (affectedTests) {
+  const extra = steps.filter((s) => isTest(s) && testWanted(s) && !activeSteps.some((a) => a[0] === s[0]));
+  activeSteps = activeSteps.concat(extra);
+}
+if (amap && !quiet) console.log(`受影响：${amap.global ? 'global（共享源改动）' : amap.layers.join(', ') || '无层'}；测试按此过滤`);
 
 /* 并发池：门禁皆只读（重建已在前面串行完成），互不写共享文件，可安全并行 */
 const POOL = Math.max(1, Number(process.env.KAIWU_POOL || 6));

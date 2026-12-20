@@ -6,7 +6,7 @@
 # 安装：node skeleton/J_governance/J06_scripts/脚本/安装钩子.mjs
 # 并行施工（J04_skills/流程/并行施工流程.md）：链接 worktree 或 KAIWU_PARALLEL=1 时，
 # 产物只本地重建供字节比对门禁，不跟进提交；验收台产物由治理会话合并时统一重生成入库。
-KAIWU_PRECOMMIT=1 node skeleton/J_governance/J06_scripts/脚本/检查全部.mjs --quiet --fix --fast || exit 1
+KAIWU_PRECOMMIT=1 node skeleton/J_governance/J06_scripts/脚本/检查全部.mjs --quiet --fix --fast --affected-tests || exit 1
 PARALLEL=0
 [ "${KAIWU_PARALLEL:-0}" = "1" ] && PARALLEL=1
 [ "$(git rev-parse --git-dir 2>/dev/null)" != "$(git rev-parse --git-common-dir 2>/dev/null)" ] && PARALLEL=1
