@@ -52,7 +52,7 @@ const body = components.map((name) => {
 }).join('\n');
 
 const html = `<!DOCTYPE html>
-<html lang="zh-CN" data-brand="qoder"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>组件契约矩阵</title>
+<html lang="zh-CN" data-brand="cockpit"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>组件契约矩阵</title>
 <style>
 ${themesCss}
   :root{--line:#e3e7ee;--muted:#5b6675;--fg:#14181f}

@@ -53,7 +53,7 @@ const looks = ['button', 'input', 'select', 'tag', 'table', 'dialog']
 const darkVars = Object.entries(overrides).map(([k, v]) => `  --${k}: ${v};`).join('\n');
 
 const html = `<!DOCTYPE html>
-<html lang="zh-CN" data-brand="qoder"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="zh-CN" data-brand="cockpit"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>暗色预览</title>
 <style>
 ${tokenCss}

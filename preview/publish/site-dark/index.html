@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-brand="qoder"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="zh-CN" data-brand="cockpit"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>暗色预览</title>
 <style>
 /* 自动生成：node I_delivery/I01_build/build-tokens.mjs，请勿手改 */
@@ -252,34 +252,8 @@
 }
 
 /* 自动生成：node I_delivery/I01_build/build-themes.mjs，请勿手改 */
-/* 主题包：generic —— 通用 SaaS 尺度：控件 24/32/40、标签 14、亮蓝 #175fd3、面板圆角 8（保留作对照） */
-[data-brand="generic"] {
-  --color-brand-bg: #175fd3;
-  --color-brand-bg-hover: #1950a9;
-  --color-brand-bg-active: #1c417d;
-  --color-brand-bg-soft: #f5f7fa;
-  --color-brand-text: #175fd3;
-  --color-brand-text-on: #ffffff;
-  --color-border-focus: #2e76ea;
-  --color-text-link: #175fd3;
-  --radius-control: 6px;
-  --radius-surface: 8px;
-  --text-body: 400 14px/22px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  --text-body-strong: 600 14px/22px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  --text-title: 500 16px/24px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  --text-heading: 600 24px/36px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  --text-caption: 400 12px/16px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  --text-code: 400 12px/20px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --size-control-sm: 24px;
-  --size-control-md: 32px;
-  --size-control-lg: 40px;
-  --size-row-compact: 24px;
-  --size-row-regular: 32px;
-  --size-icon-md: 24px;
-}
-
-/* 主题包：qoder —— 驾驶舱基线：开发者工具密度（控件 24/28/32、标签 12、靛蓝 #3558d9、面板圆角 10） */
-[data-brand="qoder"] {
+/* 主题包：cockpit —— 驾驶舱基线：开发者工具密度（控件 24/28/32、标签 12、靛蓝 #3558d9、面板圆角 10）。命名描述用途，不复刻外部产品名。 */
+[data-brand="cockpit"] {
   --color-brand-bg: #3558d9;
   --color-brand-bg-hover: #2c4bc4;
   --color-brand-bg-active: #2944ad;
@@ -302,6 +276,32 @@
   --size-row-compact: 24px;
   --size-row-regular: 28px;
   --size-icon-md: 20px;
+}
+
+/* 主题包：standard —— 标准 SaaS 尺度：控件 24/32/40、标签 14、亮蓝 #175fd3、面板圆角 8（作对照）。 */
+[data-brand="standard"] {
+  --color-brand-bg: #175fd3;
+  --color-brand-bg-hover: #1950a9;
+  --color-brand-bg-active: #1c417d;
+  --color-brand-bg-soft: #f5f7fa;
+  --color-brand-text: #175fd3;
+  --color-brand-text-on: #ffffff;
+  --color-border-focus: #2e76ea;
+  --color-text-link: #175fd3;
+  --radius-control: 6px;
+  --radius-surface: 8px;
+  --text-body: 400 14px/22px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --text-body-strong: 600 14px/22px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --text-title: 500 16px/24px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --text-heading: 600 24px/36px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --text-caption: 400 12px/16px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --text-code: 400 12px/20px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --size-control-sm: 24px;
+  --size-control-md: 32px;
+  --size-control-lg: 40px;
+  --size-row-compact: 24px;
+  --size-row-regular: 32px;
+  --size-icon-md: 24px;
 }
 
 :root{
@@ -535,7 +535,24 @@
 .dialog { position: relative; }
 .dialog__overlay { position: absolute; inset: 0; background: var(--color-bg-mask); border-radius: var(--dialog-radius); }
 .dialog__surface { position: relative; }
-.dialog__close { position: absolute; inset-block-start: var(--space-inset-sm); inset-inline-end: var(--space-inset-sm); }
+.dialog__close {
+  position: absolute;
+  inset-block-start: var(--space-inset-sm);
+  inset-inline-end: var(--space-inset-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--size-control-sm);
+  block-size: var(--size-control-sm);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text-tertiary);
+  cursor: pointer;
+}
+.dialog__close:hover { background: var(--color-bg-hover); color: var(--color-text-primary); }
+.dialog__close:focus-visible { outline: var(--border-strong) solid var(--color-border-focus); outline-offset: 0; }
 .dialog__surface {
   max-inline-size: var(--dialog-max-inline);
   padding: var(--dialog-padding);

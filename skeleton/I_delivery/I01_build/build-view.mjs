@@ -60,7 +60,7 @@ const sections = Object.entries(contracts.components).map(([n, c]) => {
 }).join('\n');
 
 const page = `<!DOCTYPE html>
-<html lang="zh-CN" data-brand="qoder"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="zh-CN" data-brand="cockpit"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>A01 视图层预览</title>
 <style>
 ${tokensCss}

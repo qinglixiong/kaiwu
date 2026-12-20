@@ -11,7 +11,24 @@
 .dialog { position: relative; }
 .dialog__overlay { position: absolute; inset: 0; background: var(--color-bg-mask); border-radius: var(--dialog-radius); }
 .dialog__surface { position: relative; }
-.dialog__close { position: absolute; inset-block-start: var(--space-inset-sm); inset-inline-end: var(--space-inset-sm); }
+.dialog__close {
+  position: absolute;
+  inset-block-start: var(--space-inset-sm);
+  inset-inline-end: var(--space-inset-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--size-control-sm);
+  block-size: var(--size-control-sm);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text-tertiary);
+  cursor: pointer;
+}
+.dialog__close:hover { background: var(--color-bg-hover); color: var(--color-text-primary); }
+.dialog__close:focus-visible { outline: var(--border-strong) solid var(--color-border-focus); outline-offset: 0; }
 .dialog__surface {
   max-inline-size: var(--dialog-max-inline);
   padding: var(--dialog-padding);

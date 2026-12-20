@@ -1,37 +1,37 @@
 {
   "$schema": "a10/theme@1",
-  "name": "generic",
-  "description": "通用 SaaS 尺度：控件 24/32/40、标签 14、亮蓝 #175fd3、面板圆角 8（保留作对照）",
+  "name": "cockpit",
+  "description": "驾驶舱基线：开发者工具密度（控件 24/28/32、标签 12、靛蓝 #3558d9、面板圆角 10）。命名描述用途，不复刻外部产品名。",
   "overrides": {
     "color": {
       "brand": {
         "bg": {
-          "$value": "{color.blue.600}"
+          "$value": "#3558d9"
         },
         "bg-hover": {
-          "$value": "{color.blue.700}"
+          "$value": "#2c4bc4"
         },
         "bg-active": {
-          "$value": "{color.blue.800}"
+          "$value": "#2944ad"
         },
         "bg-soft": {
-          "$value": "{color.blue.50}"
+          "$value": "#eef3ff"
         },
         "text": {
-          "$value": "{color.blue.600}"
+          "$value": "#3558d9"
         },
         "text-on": {
-          "$value": "{color.neutral.0}"
+          "$value": "#ffffff"
         }
       },
       "border": {
         "focus": {
-          "$value": "{color.blue.500}"
+          "$value": "#4a72f5"
         }
       },
       "text": {
         "link": {
-          "$value": "{color.blue.600}"
+          "$value": "#3558d9"
         }
       }
     },
@@ -40,39 +40,39 @@
         "$value": "6px"
       },
       "surface": {
-        "$value": "8px"
+        "$value": "10px"
       }
     },
     "text": {
       "body": {
         "$value": {
           "fontFamily": "{font-family.sans}",
-          "fontSize": "{font-size.14}",
-          "lineHeight": "{line-height.22}",
+          "fontSize": "{font-size.12}",
+          "lineHeight": "{line-height.20}",
           "fontWeight": "{font-weight.regular}"
         }
       },
       "body-strong": {
         "$value": {
           "fontFamily": "{font-family.sans}",
-          "fontSize": "{font-size.14}",
-          "lineHeight": "{line-height.22}",
+          "fontSize": "{font-size.12}",
+          "lineHeight": "{line-height.20}",
           "fontWeight": "{font-weight.semibold}"
         }
       },
       "title": {
         "$value": {
           "fontFamily": "{font-family.sans}",
-          "fontSize": "{font-size.16}",
-          "lineHeight": "{line-height.24}",
+          "fontSize": "{font-size.14}",
+          "lineHeight": "{line-height.20}",
           "fontWeight": "{font-weight.medium}"
         }
       },
       "heading": {
         "$value": {
           "fontFamily": "{font-family.sans}",
-          "fontSize": "{font-size.24}",
-          "lineHeight": "{line-height.36}",
+          "fontSize": "{font-size.20}",
+          "lineHeight": "{line-height.28}",
           "fontWeight": "{font-weight.semibold}"
         }
       },
@@ -99,10 +99,10 @@
           "$value": "24px"
         },
         "md": {
-          "$value": "32px"
+          "$value": "28px"
         },
         "lg": {
-          "$value": "40px"
+          "$value": "32px"
         }
       },
       "row": {
@@ -110,12 +110,12 @@
           "$value": "24px"
         },
         "regular": {
-          "$value": "32px"
+          "$value": "28px"
         }
       },
       "icon": {
         "md": {
-          "$value": "24px"
+          "$value": "20px"
         }
       }
     }

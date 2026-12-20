@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" data-brand="qoder">
+<html lang="zh-CN" data-brand="cockpit">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -29,14 +29,24 @@
   .theme-pair>div{border:1px solid var(--color-border-subtle);border-radius:var(--radius-surface);padding:14px}
   .theme-pair h3{margin:0 0 10px}
   @media (max-width:760px){.theme-pair{grid-template-columns:1fr}}
+  .brandbar{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;padding:10px 32px;background:var(--color-bg-surface);border-bottom:var(--border-hairline) solid var(--color-border-subtle)}
+  .brandbar__label{font:var(--text-caption);color:var(--color-text-tertiary);margin-inline-end:4px}
+  .brandbar__hint{font:var(--text-caption);color:var(--color-text-tertiary);margin-inline-start:auto}
+  .brandbar .button[aria-pressed="true"]{outline:var(--border-strong) solid var(--color-border-focus);outline-offset:1px}
 </style>
 </head>
 <body>
+<div class="brandbar" role="group" aria-label="品牌主题">
+  <span class="brandbar__label">品牌主题</span>
+  <button class="button" data-size="sm" data-brand-choice="cockpit" aria-pressed="true">cockpit · 驾驶舱</button>
+  <button class="button" data-size="sm" data-tone="info" data-brand-choice="standard" aria-pressed="false">standard · 标准</button>
+  <span class="brandbar__hint">只改 data-brand，组件不改</span>
+</div>
 <div class="wrap">
 
   <section class="card">
     <h2>字号 · 真实像素</h2>
-    <p class="muted" style="margin:0 0 10px;font:var(--text-caption);color:var(--color-text-tertiary)">以下数值为当前默认主题 qoder（驾驶舱基线）；切到 generic 会整体变成 14/22、16/24、24/36。</p>
+    <p class="muted" style="margin:0 0 10px;font:var(--text-caption);color:var(--color-text-tertiary)">以下数值为当前默认主题 cockpit（驾驶舱基线）；切到 standard 会整体变成 14/22、16/24、24/36。</p>
     <div class="ruler"><b>12 / 16</b><span style="font: var(--text-caption)">辅助文字 三级信息</span></div>
     <div class="ruler"><b>12 / 20</b><span style="font: var(--text-body)">正文 12 像素，行高 20，界面里的默认字</span></div>
     <div class="ruler"><b>12 / 20</b><span style="font: var(--text-body-strong)">正文加粗 用于重点与表头</span></div>
@@ -113,6 +123,9 @@
           <button class="button" data-tone="info">取消</button>
           <button class="button" data-tone="danger">删除</button>
         </div>
+        <button class="dialog__close" type="button" aria-label="关闭">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
       </div>
     </div>
   </section>
@@ -120,10 +133,10 @@
 
   <section class="card" style="grid-column: span 2">
     <h2>主题包对照（data-brand）</h2>
-    <p style="margin:0 0 14px;font:var(--text-caption);color:var(--color-text-tertiary)">同一套组件，只切根元素的 data-brand：qoder 是驾驶舱默认尺度，generic 是改造前的通用 SaaS 尺度。注意控件高度、字号、圆角、品牌色会同时变。</p>
+    <p style="margin:0 0 14px;font:var(--text-caption);color:var(--color-text-tertiary)">同一套组件，只切根元素的 data-brand。上方工具条可直接切换，注意控件高度、字号、圆角、品牌色会同时变。</p>
     <div class="theme-pair">
-      <div data-brand="qoder">
-        <h3>qoder（默认 · 驾驶舱）</h3>
+      <div data-brand="cockpit">
+        <h3>cockpit（默认 · 驾驶舱）</h3>
         <div class="row">
           <button class="button" data-size="sm" data-tone="brand">小</button>
           <button class="button" data-tone="brand">中</button>
@@ -131,8 +144,8 @@
         </div>
         <p style="margin:12px 0 0;font:var(--text-body);color:var(--color-text-secondary)">正文 12/20 · 控件 24/28/32 · 圆角 6/10 · 品牌 #3558d9</p>
       </div>
-      <div data-brand="generic">
-        <h3>generic（对照 · 通用 SaaS）</h3>
+      <div data-brand="standard">
+        <h3>standard（对照 · 标准 SaaS）</h3>
         <div class="row">
           <button class="button" data-size="sm" data-tone="brand">小</button>
           <button class="button" data-tone="brand">中</button>
@@ -304,5 +317,13 @@
   </section>
 
 </div>
+<script>
+  const root = document.documentElement;
+  const choices = [...document.querySelectorAll('[data-brand-choice]')];
+  choices.forEach((btn) => btn.addEventListener('click', () => {
+    root.dataset.brand = btn.dataset.brandChoice;
+    choices.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+  }));
+</script>
 </body>
 </html>

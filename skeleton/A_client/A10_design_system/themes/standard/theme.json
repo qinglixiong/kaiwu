@@ -1,37 +1,37 @@
 {
   "$schema": "a10/theme@1",
-  "name": "qoder",
-  "description": "驾驶舱基线：开发者工具密度（控件 24/28/32、标签 12、靛蓝 #3558d9、面板圆角 10）",
+  "name": "standard",
+  "description": "标准 SaaS 尺度：控件 24/32/40、标签 14、亮蓝 #175fd3、面板圆角 8（作对照）。",
   "overrides": {
     "color": {
       "brand": {
         "bg": {
-          "$value": "#3558d9"
+          "$value": "{color.blue.600}"
         },
         "bg-hover": {
-          "$value": "#2c4bc4"
+          "$value": "{color.blue.700}"
         },
         "bg-active": {
-          "$value": "#2944ad"
+          "$value": "{color.blue.800}"
         },
         "bg-soft": {
-          "$value": "#eef3ff"
+          "$value": "{color.blue.50}"
         },
         "text": {
-          "$value": "#3558d9"
+          "$value": "{color.blue.600}"
         },
         "text-on": {
-          "$value": "#ffffff"
+          "$value": "{color.neutral.0}"
         }
       },
       "border": {
         "focus": {
-          "$value": "#4a72f5"
+          "$value": "{color.blue.500}"
         }
       },
       "text": {
         "link": {
-          "$value": "#3558d9"
+          "$value": "{color.blue.600}"
         }
       }
     },
@@ -40,39 +40,39 @@
         "$value": "6px"
       },
       "surface": {
-        "$value": "10px"
+        "$value": "8px"
       }
     },
     "text": {
       "body": {
         "$value": {
           "fontFamily": "{font-family.sans}",
-          "fontSize": "{font-size.12}",
-          "lineHeight": "{line-height.20}",
+          "fontSize": "{font-size.14}",
+          "lineHeight": "{line-height.22}",
           "fontWeight": "{font-weight.regular}"
         }
       },
       "body-strong": {
         "$value": {
           "fontFamily": "{font-family.sans}",
-          "fontSize": "{font-size.12}",
-          "lineHeight": "{line-height.20}",
+          "fontSize": "{font-size.14}",
+          "lineHeight": "{line-height.22}",
           "fontWeight": "{font-weight.semibold}"
         }
       },
       "title": {
         "$value": {
           "fontFamily": "{font-family.sans}",
-          "fontSize": "{font-size.14}",
-          "lineHeight": "{line-height.20}",
+          "fontSize": "{font-size.16}",
+          "lineHeight": "{line-height.24}",
           "fontWeight": "{font-weight.medium}"
         }
       },
       "heading": {
         "$value": {
           "fontFamily": "{font-family.sans}",
-          "fontSize": "{font-size.20}",
-          "lineHeight": "{line-height.28}",
+          "fontSize": "{font-size.24}",
+          "lineHeight": "{line-height.36}",
           "fontWeight": "{font-weight.semibold}"
         }
       },
@@ -99,10 +99,10 @@
           "$value": "24px"
         },
         "md": {
-          "$value": "28px"
+          "$value": "32px"
         },
         "lg": {
-          "$value": "32px"
+          "$value": "40px"
         }
       },
       "row": {
@@ -110,12 +110,12 @@
           "$value": "24px"
         },
         "regular": {
-          "$value": "28px"
+          "$value": "32px"
         }
       },
       "icon": {
         "md": {
-          "$value": "20px"
+          "$value": "24px"
         }
       }
     }
