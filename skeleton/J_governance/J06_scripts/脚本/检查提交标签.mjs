@@ -19,8 +19,12 @@ else {
   if (!mode) errs.push('.githooks/commit-msg 不可执行（R-CN-21）');
   const txt = fs.readFileSync(hook, 'utf8');
   if (!txt.includes('card:S[0-9]+')) errs.push('commit-msg 钩子缺分级标签判定（R-CN-21）');
-  const hp = spawnSync('git', ['config', '--get', 'core.hooksPath'], { cwd: REPO, encoding: 'utf8' });
-  if ((hp.stdout || '').trim() !== '.githooks') errs.push('core.hooksPath 未指向 .githooks（钩子不会生效，R-CN-21）');
+  /* hooksPath 是本地克隆安装态（安装钩子.mjs 每克隆一次），CI 干净克隆不设属正常：
+     本地查安装态，CI 只查钩子逻辑自测＋HEAD 标签（同"产物可复现跳过 pre-commit"的时机口径）。 */
+  if (!process.env.CI) {
+    const hp = spawnSync('git', ['config', '--get', 'core.hooksPath'], { cwd: REPO, encoding: 'utf8' });
+    if ((hp.stdout || '').trim() !== '.githooks') errs.push('core.hooksPath 未指向 .githooks（钩子不会生效，R-CN-21）');
+  }
   /* 自测：有标签过、无标签拒、Merge 豁免 */
   const cases = [['[std] 小改', 0], ['[card:S11] 卡改', 0], ['[emg] 急修', 0], ['无标签提交', 1], ['Merge branch x', 0]];
   for (const [msg, want] of cases) {
