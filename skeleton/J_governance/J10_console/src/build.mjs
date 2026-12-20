@@ -7,7 +7,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { scanRepo } from './scan.mjs';
 import { tokensPage } from './views/tokens-page.mjs';
@@ -65,23 +65,17 @@ const lookCss = fs
   .join('\n');
 const viewCss = read(path.join(here, 'shell/view.css'));
 
-/* 构建戳取提交号，而非当前时间：同一提交重复构建必须逐字节一致 */
-function commitStamp() {
-  try {
-    return execFileSync('git', ['log', '-1', '--format=%h'], { cwd: repoRoot, encoding: 'utf8' }).trim();
-  } catch {
-    return 'no-git';
-  }
-}
-
+/* 构建指纹：对源数据取哈希，而非时间或提交号——同源重复构建必须逐字节一致 */
 const data = {
   root: path.basename(repoRoot),
-  stamp: commitStamp(),
+  stamp: 'pending',
   entry: 'skeleton/J_governance/J10_console/README.md',
   nodes,
   content: contents,
   css: { base: tokensCss + '\n' + viewCss, design: tokensCss + '\n' + lookCss + '\n' + viewCss },
 };
+
+data.stamp = 'c-' + createHash('sha256').update(JSON.stringify(data)).digest('hex').slice(0, 7);
 
 /* 检查状态：由 检查全部.mjs --status 写出，属运行态、不入库；缺失时只显示结构信息 */
 const statusFile = path.join(consoleDir, 'out/status.json');
