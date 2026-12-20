@@ -3,7 +3,7 @@
 > 拍板：用户 2026-12-21「拿一个真项目重实现」「我要最好的」＋行业核验结论（node-casbin 是「可内化/配置驱动/零框架依赖/JS-TS」四条件唯一全满足者）。技能依据：governance-role §二默认生效／§三 normal 卡改（内化）／§六内化编排。门禁：R-CN-19（isolation 契约）、检查依赖方向.mjs（内核纯性）。开工必读 `加载协议.md`。
 
 ## 开工必读（先于第 0 步）
-先读根 `AGENTS.md` → `J_governance/J09_control_plane/加载协议.md` §七 → 本卡 → `governance-role/SKILL.md` §六 → `references/内化外部资产.md` → `D_domain/D08_port/contracts/auth.md`（冻结契约）→ `F_infrastructure/F04_auth/src/policy.mjs`（现有 RBAC 雏形）。本卡治理自施工，治理者显式声明后直接执行；第一回合的归口回执见首段与汇报（归类→查承载→改哪层为何改→影响投影与不做范围），治理自施工不走工人派工口令的停等「开工」，但开工入口结构不缺。
+先读根 `AGENTS.md` → `J_governance/J09_control_plane/加载协议.md` §七 → 本卡 → `J04_skills/技能/内化/SKILL.md` → `references/内化外部资产.md` → `D_domain/D08_port/contracts/auth.md`（冻结契约）→ `F_infrastructure/F04_auth/src/policy.mjs`（现有 RBAC 雏形）。本卡治理自施工，治理者显式声明后直接执行；第一回合的归口回执见首段与汇报（归类→查承载→改哪层为何改→影响投影与不做范围），治理自施工不走工人派工口令的停等「开工」，但开工入口结构不缺。
 
 ## 第 0 步（不做不开工）
 治理自施工：主树 `main` 施工，开工前 `git status` 记录基线（本批开始时工作树干净，仅 .workbuddy/ 未跟踪）。取证用 `vendor/casbin/` 临时快照，验收后删除（rehost 才留，refactor 不留）。
