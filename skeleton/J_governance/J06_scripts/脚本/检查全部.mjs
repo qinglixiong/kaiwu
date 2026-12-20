@@ -75,6 +75,10 @@ const steps = [
   ['H06 并发层内测试', ['--test', 'H_cross_cutting/H06_concurrency/tests/concurrency.test.mjs'], 'H06'],
   ['H07 国际化层内测试', ['--test', 'H_cross_cutting/H07_i18n/tests/i18n.test.mjs'], 'H07'],
   ['H08 隐私层内测试', ['--test', 'H_cross_cutting/H08_privacy/tests/privacy.test.mjs'], 'H08'],
+  ['E05 读模型层内测试', ['--test', 'E_data/E05_read_model/tests/read-model.test.mjs'], 'E05'],
+  ['E06 事件存储层内测试', ['--test', 'E_data/E06_event_store/tests/event-store.test.mjs'], 'E06'],
+  ['E07 搜索索引层内测试', ['--test', 'E_data/E07_search_index/tests/search-index.test.mjs'], 'E07'],
+  ['E09 复制层内测试', ['--test', 'E_data/E09_replication/tests/replication.test.mjs'], 'E09'],
 ];
 
 /* --fix：先按登记重建全部生成物（构建脚本登记门禁保证"登记=可重建"），再走检查。
