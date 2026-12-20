@@ -1,0 +1,1 @@
+export { createI18n } from './i18n.mjs';

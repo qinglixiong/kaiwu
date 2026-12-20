@@ -70,6 +70,11 @@ const steps = [
   ['A03 状态层内测试', ['--test', 'A_client/A03_state/tests/state.test.mjs', 'A_client/A03_state/tests/store.test.mjs'], 'A03'],
   ['A06 端侧数据访问层内测试', ['--test', 'A_client/A06_data_access/tests/memory_data_source.test.mjs', 'A_client/A06_data_access/tests/remote_data_source.test.mjs'], 'A06'],
   ['I03 测试与验收层内测试', ['--test', 'I_delivery/I03_test/tests/b07_wire_contract.test.mjs', 'I_delivery/I03_test/tests/parity.test.mjs', 'I_delivery/I03_test/tests/swap_store_zero_change.test.mjs', 'I_delivery/I03_test/tests/e2e_skeleton.test.mjs'], 'I03'],
+  ['H03 特征开关层内测试', ['--test', 'H_cross_cutting/H03_feature_flag/tests/flags.test.mjs'], 'H03'],
+  ['H05 韧性层内测试', ['--test', 'H_cross_cutting/H05_resilience/tests/resilience.test.mjs'], 'H05'],
+  ['H06 并发层内测试', ['--test', 'H_cross_cutting/H06_concurrency/tests/concurrency.test.mjs'], 'H06'],
+  ['H07 国际化层内测试', ['--test', 'H_cross_cutting/H07_i18n/tests/i18n.test.mjs'], 'H07'],
+  ['H08 隐私层内测试', ['--test', 'H_cross_cutting/H08_privacy/tests/privacy.test.mjs'], 'H08'],
 ];
 
 /* --fix：先按登记重建全部生成物（构建脚本登记门禁保证"登记=可重建"），再走检查。
