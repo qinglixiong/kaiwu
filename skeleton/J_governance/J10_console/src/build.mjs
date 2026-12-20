@@ -7,6 +7,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { scanRepo } from './scan.mjs';
 import { tokensPage } from './views/tokens-page.mjs';
@@ -20,6 +21,7 @@ const consoleDir = path.resolve(here, '..');
 const skeleton = path.resolve(consoleDir, '../..');
 const repoRoot = path.resolve(skeleton, '..');
 const checkOnly = process.argv.includes('--check');
+const noStatus = process.argv.includes('--no-status');
 
 const read = (p) => fs.readFileSync(p, 'utf8');
 const readJson = (p) => JSON.parse(read(p));
@@ -63,32 +65,61 @@ const lookCss = fs
   .join('\n');
 const viewCss = read(path.join(here, 'shell/view.css'));
 
+/* 构建戳取提交号，而非当前时间：同一提交重复构建必须逐字节一致 */
+function commitStamp() {
+  try {
+    return execFileSync('git', ['log', '-1', '--format=%h'], { cwd: repoRoot, encoding: 'utf8' }).trim();
+  } catch {
+    return 'no-git';
+  }
+}
+
 const data = {
   root: path.basename(repoRoot),
-  builtAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
+  stamp: commitStamp(),
   entry: 'skeleton/J_governance/J10_console/README.md',
   nodes,
   content: contents,
   css: { base: tokensCss + '\n' + viewCss, design: tokensCss + '\n' + lookCss + '\n' + viewCss },
 };
 
-/* 先替换样式与脚本，最后注入数据：避免数据里出现的同名字样被误替换 */
-const shell = read(path.join(here, 'shell/index.template.html'))
-  .replace('@@SHELL_CSS@@', () => read(path.join(here, 'shell/shell.css')))
-  .replace('@@SHELL_JS@@', () => read(path.join(here, 'shell/shell.js')))
-  .replace('@@CONSOLE_DATA@@', () => `window.__CONSOLE__=${JSON.stringify(data)};`);
+/* 检查状态：由 检查全部.mjs --status 写出，属运行态、不入库；缺失时只显示结构信息 */
+const statusFile = path.join(consoleDir, 'out/status.json');
+let status = null;
+if (!noStatus && fs.existsSync(statusFile)) {
+  try {
+    status = JSON.parse(read(statusFile));
+  } catch {
+    console.error('✗ out/status.json 不是合法 JSON，已忽略');
+  }
+}
 
-const outputs = [
-  [path.join(consoleDir, 'out/index.html'), shell],
-  [path.join(consoleDir, 'out/publish/site-console/index.html'), shell],
-];
+function makeShell(st) {
+  // 先替换样式与脚本，最后注入数据：避免数据里出现的同名字样被误替换
+  return read(path.join(here, 'shell/index.template.html'))
+    .replace('@@SHELL_CSS@@', () => read(path.join(here, 'shell/shell.css')))
+    .replace('@@SHELL_JS@@', () => read(path.join(here, 'shell/shell.js')))
+    .replace('@@CONSOLE_DATA@@', () => `window.__CONSOLE__=${JSON.stringify(data)};`)
+    .replace(
+      '@@CONSOLE_STATUS@@',
+      () => `<script id="console-status" type="application/json">${st ? JSON.stringify(st) : 'null'}</script>`,
+    );
+}
+
+const shell = makeShell(status);
+const shellClean = makeShell(null);
+/* 比对时剥离状态块：状态是运行态数据，不参与"产物可复现"的字节等价 */
+const stripStatus = (html) => html.replace(/<script id="console-status"[\s\S]*?<\/script>/, '');
+
+const outputs = [[path.join(consoleDir, 'out/index.html'), shell, shellClean]];
 
 let bad = 0;
-for (const [file, content] of outputs) {
+for (const [file, content, clean] of outputs) {
   const rel = path.relative(repoRoot, file);
   if (checkOnly) {
     const old = fs.existsSync(file) ? read(file) : null;
-    if (old !== content) { console.log(`✗ ${rel} 与生成结果不一致`); bad++; }
+    if (old === null) { console.log(`✗ ${rel} 不存在`); bad++; }
+    else if (stripStatus(old) !== stripStatus(clean)) { console.log(`✗ ${rel} 与生成结果不一致`); bad++; }
   } else {
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, content);
@@ -102,4 +133,4 @@ if (bad) {
   console.log('跑 node build.mjs 重新生成');
   process.exit(1);
 }
-console.log(checkOnly ? `✓ 验收台与源一致：${files} 个文件 / ${views} 个生成视图` : `验收台已生成：${files} 个文件 / ${views} 个生成视图`);
+console.log(checkOnly ? `✓ 验收台与源一致：${files} 个文件 / ${views} 个生成视图` : `验收台已生成：${files} 个文件 / ${views} 个生成视图${status ? '（已嵌入检查状态）' : ''}`);

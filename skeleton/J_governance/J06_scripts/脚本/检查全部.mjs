@@ -1,44 +1,77 @@
 #!/usr/bin/env node
 // 统一检查入口：一条命令跑完全部门禁
-// 用法：node J_governance/J06_scripts/脚本/检查全部.mjs
+// 用法：node J_governance/J06_scripts/脚本/检查全部.mjs [--status]
+//   --status  额外把逐项结果写成 J_governance/J10_console/out/status.json，供验收台显示层状态
 import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../../..');
+const writeStatus = process.argv.includes('--status');
 
+/* 每项门禁声明它约束哪些层：'*' 表示全局约束（任一失败，全台转红） */
 const steps = [
-  ['层卡生成物比对', ['J_governance/J06_scripts/脚本/生成层卡.mjs', '--check']],
-  ['目录结构', ['J_governance/J03_rules/门禁/检查目录结构.mjs']],
-  ['依赖方向与内核纯性', ['J_governance/J03_rules/门禁/检查依赖方向.mjs']],
-  ['文档链接与白名单', ['J_governance/J03_rules/门禁/检查文档.mjs']],
-  ['设计系统层内结构', ['J_governance/J03_rules/门禁/检查设计系统.mjs', '--strict']],
-  ['令牌 DTCG 合规', ['J_governance/J03_rules/门禁/检查令牌格式.mjs', '--strict']],
-  ['主题包契约与对比度', ['J_governance/J03_rules/门禁/检查主题.mjs', '--strict']],
-  ['视图层结构与语义', ['J_governance/J03_rules/门禁/检查视图.mjs', '--strict']],
-  ['交互层内结构', ['J_governance/J03_rules/门禁/检查交互.mjs', '--strict']],
-  ['交互契约生成物', ['I_delivery/I01_build/build-interaction.mjs', '--check']],
-  ['交互行为测试', ['--test', 'A_client/A02_interaction/tests/behaviors.test.mjs', 'A_client/A02_interaction/tests/coverage.test.mjs', 'A_client/A02_interaction/tests/industry.test.mjs']],
-  ['对比度（WCAG AA）', ['J_governance/J06_scripts/脚本/检查对比度.mjs']],
-  ['图标生成物', ['I_delivery/I01_build/build-icon-set.mjs', '--check']],
-  ['图标结构', ['J_governance/J03_rules/门禁/检查图标.mjs']],
-  ['规范索引', ['I_delivery/I01_build/build-guidelines.mjs', '--check']],
-  ['组件文档与契约', ['I_delivery/I01_build/build-docs.mjs', '--check']],
-  ['节奏（间距/字号/行高）', ['J_governance/J06_scripts/脚本/检查节奏.mjs']],
-  ['设计工具导出物', ['I_delivery/I01_build/build-figma.mjs', '--check']],
-  ['验收台产物一致', ['J_governance/J03_rules/门禁/检查验收台.mjs', '--strict']],
+  ['层卡生成物比对', ['J_governance/J06_scripts/脚本/生成层卡.mjs', '--check'], '*'],
+  ['目录结构', ['J_governance/J03_rules/门禁/检查目录结构.mjs'], '*'],
+  ['依赖方向与内核纯性', ['J_governance/J03_rules/门禁/检查依赖方向.mjs'], '*'],
+  ['文档链接与白名单', ['J_governance/J03_rules/门禁/检查文档.mjs'], '*'],
+  ['设计系统层内结构', ['J_governance/J03_rules/门禁/检查设计系统.mjs', '--strict'], 'A10'],
+  ['令牌 DTCG 合规', ['J_governance/J03_rules/门禁/检查令牌格式.mjs', '--strict'], 'A10'],
+  ['主题包契约与对比度', ['J_governance/J03_rules/门禁/检查主题.mjs', '--strict'], 'A10'],
+  ['视图层结构与语义', ['J_governance/J03_rules/门禁/检查视图.mjs', '--strict'], 'A01'],
+  ['交互层内结构', ['J_governance/J03_rules/门禁/检查交互.mjs', '--strict'], 'A02'],
+  ['交互契约生成物', ['I_delivery/I01_build/build-interaction.mjs', '--check'], 'A02'],
+  ['交互行为测试', ['--test', 'A_client/A02_interaction/tests/behaviors.test.mjs', 'A_client/A02_interaction/tests/coverage.test.mjs', 'A_client/A02_interaction/tests/industry.test.mjs'], 'A02'],
+  ['对比度（WCAG AA）', ['J_governance/J06_scripts/脚本/检查对比度.mjs'], 'A10'],
+  ['图标生成物', ['I_delivery/I01_build/build-icon-set.mjs', '--check'], 'A10'],
+  ['图标结构', ['J_governance/J03_rules/门禁/检查图标.mjs'], 'A10'],
+  ['规范索引', ['I_delivery/I01_build/build-guidelines.mjs', '--check'], 'A10'],
+  ['组件文档与契约', ['I_delivery/I01_build/build-docs.mjs', '--check'], 'A10'],
+  ['节奏（间距/字号/行高）', ['J_governance/J06_scripts/脚本/检查节奏.mjs'], 'A10'],
+  ['设计工具导出物', ['I_delivery/I01_build/build-figma.mjs', '--check'], 'A10'],
+  ['验收台产物一致', ['J_governance/J03_rules/门禁/检查验收台.mjs', '--strict'], 'J10'],
 ];
 
+const results = [];
 let failed = 0;
-for (const [name, args] of steps) {
+for (const [name, args, layer] of steps) {
   console.log(`\n== ${name} ==`);
   const r = spawnSync(process.execPath, args, { cwd: root, stdio: 'inherit' });
-  if (r.status !== 0) {
+  const ok = r.status === 0;
+  results.push({ name, ok, layer });
+  if (!ok) {
     failed++;
     console.error(`✗ ${name} 未通过`);
   }
 }
+
+if (writeStatus) {
+  const layers = {};
+  for (const s of results) {
+    if (s.layer === '*') continue;
+    const L = s.layer;
+    (layers[L] ||= { ok: true, steps: [] }).steps.push({ name: s.name, ok: s.ok });
+    if (!s.ok) layers[L].ok = false;
+  }
+  const status = {
+    schema: 'console-status/1',
+    generatedAt: (() => {
+    const d = new Date();
+    const p = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  })(),
+    summary: { total: steps.length, passed: steps.length - failed, failed },
+    global: results.filter((s) => s.layer === '*').map((s) => ({ name: s.name, ok: s.ok })),
+    layers,
+  };
+  const out = path.join(root, 'J_governance/J10_console/out/status.json');
+  fs.mkdirSync(path.dirname(out), { recursive: true });
+  fs.writeFileSync(out, JSON.stringify(status, null, 2) + '\n');
+  console.log(`\n已写出检查状态：skeleton/J_governance/J10_console/out/status.json`);
+}
+
 if (failed) {
   console.error(`\n统一检查失败：${failed}/${steps.length} 项未通过`);
   process.exit(1);

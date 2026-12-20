@@ -11,6 +11,10 @@ out/
 coverage/
 *.tsbuildinfo
 
+# 验收台产物入库（可复现构建，门禁逐字节比对）；运行态状态文件除外
+!skeleton/J_governance/J10_console/out/
+skeleton/J_governance/J10_console/out/status.json
+
 # 本地环境与凭据
 .env
 .env.*

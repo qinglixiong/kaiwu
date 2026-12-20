@@ -10,6 +10,33 @@
   const searchEl = document.getElementById('search');
   const railEl = document.getElementById('rail');
 
+  /* 检查状态（构建时注入；缺失则为 null，界面只显示结构信息） */
+  const STATUS = (function () {
+    const el = document.getElementById('console-status');
+    if (!el) return null;
+    try {
+      const v = JSON.parse(el.textContent || 'null');
+      return v && v.schema === 'console-status/1' ? v : null;
+    } catch {
+      return null;
+    }
+  })();
+
+  const globalFailed = STATUS ? STATUS.global.filter((g) => !g.ok) : [];
+
+  function layerState(layer) {
+    if (!STATUS) return { s: 'none', t: '本次产物未嵌入检查状态；跑 `检查全部.mjs --status` 后重建' };
+    if (globalFailed.length) {
+      return { s: 'fail', t: '全局门禁未过：' + globalFailed.map((g) => g.name).join('、') };
+    }
+    const L = STATUS.layers && STATUS.layers[layer];
+    if (!L) return { s: 'none', t: '本层尚无层内门禁（只有全局门禁覆盖）' };
+    const bad = L.steps.filter((x) => !x.ok).map((x) => x.name);
+    return L.ok
+      ? { s: 'ok', t: L.steps.length + ' 项层内门禁全部通过' }
+      : { s: 'fail', t: '未通过：' + bad.join('、') };
+  }
+
   const byPath = new Map(D.nodes.map((n) => [n.p, n]));
   const children = new Map();
   for (const n of D.nodes) {
@@ -38,6 +65,15 @@
         d.open = depth < 1;
         const s = document.createElement('summary');
         s.innerHTML = `<span class="tw__name">${n.t}</span>` + (n.layer ? `<span class="tw__badge">${n.layer}</span>` : '') + `<span class="tw__count">${countFiles(n.p)}</span>`;
+        if (n.layer) {
+          const st = layerState(n.layer);
+          const dot = document.createElement('span');
+          dot.className = 'tw__state';
+          dot.dataset.s = st.s;
+          dot.title = st.t;
+          dot.setAttribute('aria-label', st.t);
+          s.insertBefore(dot, s.firstChild);
+        }
         d.appendChild(s);
         d.appendChild(buildBranch(n.p, depth + 1));
         wrap.appendChild(d);
@@ -147,6 +183,16 @@
     document.body.dataset.rail = document.body.dataset.rail === 'open' ? '' : 'open';
   });
 
-  document.getElementById('stat').innerHTML = `<b>${D.nodes.filter((n) => !n.d).length}</b> 个文件 · <b>${D.nodes.filter((n) => n.k === 'view').length}</b> 个生成视图<br>扫描于 ${D.builtAt}`;
+  const statEl = document.getElementById('stat');
+  const baseStat = `<b>${D.nodes.filter((n) => !n.d).length}</b> 个文件 · <b>${D.nodes.filter((n) => n.k === 'view').length}</b> 个生成视图<br>构建于 ${D.stamp}`;
+  if (!STATUS) {
+    statEl.innerHTML = baseStat + '<br><span class="stat__off">未嵌入检查状态</span>';
+  } else {
+    const { total, passed, failed } = STATUS.summary;
+    const ok = failed === 0;
+    statEl.innerHTML = baseStat +
+      `<br><span class="stat__chip" data-s="${ok ? 'ok' : 'fail'}">检查 ${passed}/${total} ${ok ? '通过' : '有失败'}</span>` +
+      ` <span class="stat__time">${STATUS.generatedAt}</span>`;
+  }
   select(fromHash(), false);
 })();

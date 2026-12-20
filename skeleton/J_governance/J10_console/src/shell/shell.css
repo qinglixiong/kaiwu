@@ -116,3 +116,15 @@ iframe{flex:1;inline-size:100%;border:0;background:var(--color-bg-surface,#fff)}
   .main__head{padding:6px 12px}
   iframe{block-size:100%}
 }
+
+/* ---------- 层状态点与页脚检查摘要 ---------- */
+/* 绿=层内门禁全过 · 红=有失败 · 空心灰=本层尚无门禁 */
+.tw__state{display:inline-block;flex:none;inline-size:7px;block-size:7px;border-radius:50%;background:var(--color-text-disabled,#b8b8b8);margin-inline-end:3px}
+.tw__state[data-s="ok"]{background:var(--color-brand-bg,#4b6f5a)}
+.tw__state[data-s="fail"]{background:var(--color-border-danger,#c0392b)}
+.tw__state[data-s="none"]{background:transparent;box-shadow:inset 0 0 0 1px var(--color-text-disabled,#b8b8b8)}
+.stat__chip{display:inline-block;margin-block-start:4px;padding:0 6px;border-radius:6px;font:11px/16px var(--text-caption,12px sans-serif)}
+.stat__chip[data-s="ok"]{background:var(--color-brand-bg-soft,#f2f4f2);color:var(--color-brand-text,#4b6f5a)}
+.stat__chip[data-s="fail"]{background:var(--color-bg-sunken,#f6f6f6);color:var(--color-border-danger,#c0392b)}
+.stat__time{color:var(--color-text-tertiary,#706f6a);font:11px/16px var(--text-caption,12px sans-serif)}
+.stat__off{color:var(--color-text-tertiary,#706f6a)}

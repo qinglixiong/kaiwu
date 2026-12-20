@@ -6,6 +6,8 @@
  *   03 壳极简：手写代码只允许 4 个文件（模板 + 外壳 CSS/JS + 内容排版 CSS）
  *   04 单文件自包含：不得出现任何外链引用与越级路径
  *   05 视图可打开：每个生成视图既在树里、又在内容表里
+ *   06 产物入库：out/index.html 必须被 git 跟踪，clone 后即可打开
+ *   07 状态合规：若存在 out/status.json，结构与层归属必须自洽（运行态文件不入库）
  * 用法：node 检查验收台.mjs [--strict] [--check-build]
  */
 import fs from 'node:fs';
@@ -84,6 +86,42 @@ if (data) {
   if (!errors.length) {
     console.log(`树覆盖 ${covered}/${expected.size} 个文件 · 生成视图 ${views.length} 个`);
   }
+}
+
+/* R-CN-06 产物入库 ---------------------------------------------------- */
+if (fs.existsSync(outFile)) {
+  const tracked = spawnSync('git', ['ls-files', '--error-unmatch', 'skeleton/J_governance/J10_console/out/index.html'], {
+    cwd: repoRoot,
+    stdio: 'ignore',
+  });
+  if (tracked.status !== 0) errors.push('out/index.html 未被 git 跟踪：clone 后验收台不存在（检查 .gitignore 例外）');
+  const ignored = spawnSync('git', ['check-ignore', '-q', 'skeleton/J_governance/J10_console/out/index.html'], { cwd: repoRoot });
+  if (ignored.status === 0) errors.push('out/index.html 被 .gitignore 忽略，产物无法入库');
+}
+
+/* R-CN-07 状态合规 ---------------------------------------------------- */
+const statusFile = path.join(consoleDir, 'out/status.json');
+if (fs.existsSync(statusFile)) {
+  let st = null;
+  try {
+    st = JSON.parse(fs.readFileSync(statusFile, 'utf8'));
+  } catch (e) {
+    errors.push('out/status.json 不是合法 JSON：' + e.message);
+  }
+  if (st) {
+    if (st.schema !== 'console-status/1') errors.push('status.schema 不是 console-status/1');
+    if (!st.summary || typeof st.summary.total !== 'number') errors.push('status 缺 summary');
+    if (!Array.isArray(st.global)) errors.push('status 缺 global 数组');
+    for (const [L, v] of Object.entries(st.layers || {})) {
+      if (!/^[A-J]\d{2}$/.test(L)) errors.push(`status 里层码不合法：${L}`);
+      if (v.ok && v.steps.some((x) => !x.ok)) errors.push(`${L} 标为通过但含失败步骤`);
+      if (!v.ok && v.steps.every((x) => x.ok)) errors.push(`${L} 标为失败但所有步骤都通过`);
+    }
+    const before = JSON.parse(fs.readFileSync(statusFile, 'utf8'));
+    if (JSON.stringify(before) !== JSON.stringify(st)) errors.push('status 读取不稳定');
+  }
+  const ignoredStatus = spawnSync('git', ['check-ignore', '-q', 'skeleton/J_governance/J10_console/out/status.json'], { cwd: repoRoot });
+  if (ignoredStatus.status !== 0) errors.push('out/status.json 未被忽略：运行态状态不应入库');
 }
 
 /* R-CN-03 壳极简 ------------------------------------------------------ */
