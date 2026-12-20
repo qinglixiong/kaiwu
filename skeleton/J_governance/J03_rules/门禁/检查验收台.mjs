@@ -284,8 +284,15 @@ if (fs.existsSync(statusFile)) {
     errors.push('out/status.json 不是合法 JSON：' + e.message);
   }
   if (st) {
-    if (!['console-status/1', 'console-status/2', 'console-status/3'].includes(st.schema)) errors.push('status.schema 不是 console-status/1 //2 //3');
-    if (st.schema === 'console-status/3') {
+    if (!['console-status/1', 'console-status/2', 'console-status/3', 'console-status/4'].includes(st.schema)) errors.push('status.schema 不是 console-status/1 //2 //3 //4');
+    if (st.schema === 'console-status/4') {
+      if (!st.domainAlerts || typeof st.domainAlerts !== 'object') errors.push('v4 状态缺 domainAlerts 对象');
+      else for (const [dom, n] of Object.entries(st.domainAlerts)) {
+        if (!/^[A-J]$/.test(dom)) errors.push(`domainAlerts 域字母不合法：${dom}`);
+        if (!(Number.isInteger(n) && n >= 1)) errors.push(`domainAlerts ${dom} 红层数须为正整数`);
+      }
+    }
+    if (st.schema === 'console-status/3' || st.schema === 'console-status/4') {
       if (!Array.isArray(st.secrets)) errors.push('v3 状态缺 secrets 数组');
       for (const x of st.secrets || []) {
         for (const v of Object.values(x)) {

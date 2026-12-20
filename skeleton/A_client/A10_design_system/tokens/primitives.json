@@ -235,6 +235,10 @@
       "$value": "4px",
       "$description": "间距·4"
     },
+    "6": {
+      "$value": "6px",
+      "$description": "间距·6（计数角标骑角偏移）"
+    },
     "8": {
       "$value": "8px",
       "$description": "间距·8"
@@ -351,6 +355,10 @@
   },
   "size": {
     "$type": "dimension",
+    "14": {
+      "$value": "14px",
+      "$description": "尺寸·14（计数角标直径）"
+    },
     "16": {
       "$value": "16px",
       "$description": "尺寸·16"

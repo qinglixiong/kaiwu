@@ -12,7 +12,7 @@
 
   /* 检查状态：产物里永远不写（否则同源不同机产物就不同），运行时向 ./status.json 取一次；
      取不到（例如单文件离线打开）就只显示结构信息 */
-  const STATUS_RE = /^console-status\/[123]$/;
+  const STATUS_RE = /^console-status\/[1234]$/;
   const readInlineStatus = () => {
     const el = document.getElementById('console-status');
     if (!el) return null;
@@ -29,7 +29,7 @@
 
   const failedGates = () => (STATUS ? STATUS.global.filter((g) => !g.ok) : []);
 
-  const TODO = new Set((STATUS && STATUS.todo) || []);
+  let TODO = new Set((STATUS && STATUS.todo) || []);
 
   /* 状态只对"这一次检查过的那份产物"有效：指纹对不上就当作没有状态，不拿过期结果冒充 */
   const statusFresh = () => !!STATUS && (!STATUS.stamp || STATUS.stamp === D.stamp);
@@ -81,6 +81,32 @@
     return c;
   }
 
+  /* 域级角标：域是聚合容器，贴单层 ok/fail 就是冒充体检结论；两套标签分语义分形态。
+     红层数的聚合由唯一生产者（检查全部.mjs）算好写进 status.domainAlerts，
+     端上只读不算——避免生产/消费两端各算一遍漂移（曾踩层码去重坑）。 */
+  const DOMAIN_CODES = new Set(D.nodes.filter((n) => n.d && /^[A-J]$/.test(n.code || '') && !n.layer).map((n) => n.code));
+
+  /* 红色小数量角标 = 未展开就能扫到的预警：只标一个数——该域有几层门禁红。
+     零噪声：无红层就不渲染；状态未知/过期也不渲染（不猜）。
+     计数封顶：≥9 显示 9+（MD3 Badge max 范式，域最多 10 层防角标撑爆）。 */
+  function domainAlertCount(code) {
+    if (!statusFresh()) return 0;
+    return (STATUS.domainAlerts && STATUS.domainAlerts[code]) || 0;
+  }
+
+  function domainAlertHtml(code) {
+    const n = domainAlertCount(code);
+    if (!n) return '';
+    const shown = n >= 9 ? '9+' : String(n);
+    return `<span class="dom__alert${n >= 9 ? ' is-max' : ''}" aria-hidden="true">${shown}</span>`;
+  }
+
+  /* MD3：角标是可访问名称的一部分，并入宿主徽标一起读，角标自身 aria-hidden */
+  function domainAriaLabel(code) {
+    const n = domainAlertCount(code);
+    return `域 ${code}` + (n ? `，${n} 层门禁红` : '');
+  }
+
   function buildBranch(parent, depth) {
     const wrap = document.createElement('div');
     wrap.className = depth === 0 ? 'tree__root' : 'kids';
@@ -125,7 +151,10 @@
     return wrap;
   }
 
-  /* 层节点（域下的一层）：徽标承载状态 + 中文名 + 英文术语 + 文件数 */
+  /* 目录节点：域节点与层节点共用一行骨架，但徽标是两套语义——
+     域字母 = 域标识（中性，不带 data-s）+ 成熟度角标；
+     层码 = 门禁四态（ok/fail/todo/none，见 分层标准.md §14）。
+     域不是门禁主体，绝不冒充单层体检结论。 */
   function layerNode(n, depth) {
     const d = document.createElement('details');
     d.dataset.p = n.p;
@@ -133,11 +162,14 @@
     d.title = n.p;
     d.open = false;
     const s2 = document.createElement('summary');
-    const st = layerState(n.layer);
+    const isDomain = DOMAIN_CODES.has(n.code) && !n.layer;
+    const st = isDomain ? null : layerState(n.layer);
+    const badge = !n.code ? ''
+      : isDomain
+        ? `<span class="tw__badge tw__badge--domain" title="域 ${escAttr(n.code)}" aria-label="${escAttr(domainAriaLabel(n.code))}">${n.code}${domainAlertHtml(n.code)}</span>`
+        : `<span class="tw__badge"${st && st.s !== 'unknown' ? ` data-s="${st.s}" title="${escAttr(st.t)}" aria-label="${escAttr(st.t)}"` : ' title="状态未取到"'}>${n.code}</span>`;
     s2.innerHTML =
-      (n.code
-        ? `<span class="tw__badge"${st && st.s !== 'unknown' ? ` data-s="${st.s}" title="${escAttr(st.t)}" aria-label="${escAttr(st.t)}"` : ' title="状态未取到"'}>${n.code}</span>`
-        : '') +
+      badge +
       (n.cat && CAT_G[n.cat] ? `<span class="tw__cat cat--${n.cat}" title="${escAttr(CAT_T[n.cat])}" aria-label="${escAttr(CAT_T[n.cat])}">${CAT_G[n.cat]}</span>` : '') +
       nameHtml(n) +
       `<span class="tw__count">${countFiles(n.p)}</span>`;
@@ -367,6 +399,9 @@
   }
 
   function refreshStatusMarks() {
+    /* 状态后到时同步重建 TODO：离线单文件打开时 STATUS 为 null、TODO 为空，
+       取到 status.json 后不重建就会把未建层当已建算，域角标数字跟着错。 */
+    TODO = new Set((STATUS && STATUS.todo) || []);
     for (const badge of treeEl.querySelectorAll('.tw__badge')) {
       const host = badge.closest('details');
       const n = host ? byPath.get(host.dataset.p) : null;
@@ -377,6 +412,19 @@
       badge.title = st.t;
       badge.setAttribute('aria-label', st.t);
       host.setAttribute('aria-description', st.t);
+    }
+    for (const host of treeEl.querySelectorAll('details')) {
+      const n = byPath.get(host.dataset.p);
+      if (!n || !DOMAIN_CODES.has(n.code) || n.layer) continue;
+      const badge = host.querySelector(':scope > summary .tw__badge--domain');
+      if (!badge) continue;
+      const old = badge.querySelector('.dom__alert');
+      if (old) old.remove();
+      /* 角标嵌在徽标内部、绝对定位浮右上角，不占行内空间 */
+      const fresh = domainAlertHtml(n.code);
+      if (fresh) badge.insertAdjacentHTML('beforeend', fresh);
+      /* 可访问名称并入宿主徽标（MD3），角标自身 aria-hidden */
+      badge.setAttribute('aria-label', domainAriaLabel(n.code));
     }
     paintStat();
     fillSecrets();

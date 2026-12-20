@@ -71,6 +71,72 @@
       "componentTokens": 13
     },
     {
+      "component": "counter-badge",
+      "recipe": "default",
+      "version": "0.1.0",
+      "states": [
+        {
+          "state": "default",
+          "defined": true
+        },
+        {
+          "state": "hover",
+          "defined": false
+        },
+        {
+          "state": "active",
+          "defined": false
+        },
+        {
+          "state": "focus-visible",
+          "defined": false
+        },
+        {
+          "state": "disabled",
+          "defined": false
+        },
+        {
+          "state": "selected",
+          "defined": false
+        },
+        {
+          "state": "invalid",
+          "defined": false
+        },
+        {
+          "state": "loading",
+          "defined": false
+        }
+      ],
+      "sizes": [
+        {
+          "size": "xs",
+          "defined": false
+        },
+        {
+          "size": "sm",
+          "defined": true
+        },
+        {
+          "size": "md",
+          "defined": false
+        },
+        {
+          "size": "lg",
+          "defined": false
+        },
+        {
+          "size": "xl",
+          "defined": false
+        }
+      ],
+      "tones": [
+        "danger",
+        "action"
+      ],
+      "componentTokens": 7
+    },
+    {
       "component": "dialog",
       "recipe": "default",
       "version": "0.1.0",

@@ -380,6 +380,13 @@
       "value": "4px"
     },
     {
+      "name": "--space-6",
+      "tier": "primitive",
+      "type": "dimension",
+      "description": "间距·6（计数角标骑角偏移）",
+      "value": "6px"
+    },
+    {
       "name": "--space-8",
       "tier": "primitive",
       "type": "dimension",
@@ -560,6 +567,13 @@
       "type": "dimension",
       "description": "行高·36",
       "value": "36px"
+    },
+    {
+      "name": "--size-14",
+      "tier": "primitive",
+      "type": "dimension",
+      "description": "尺寸·14（计数角标直径）",
+      "value": "14px"
     },
     {
       "name": "--size-16",
@@ -1312,6 +1326,34 @@
       "type": "dimension",
       "description": "尺寸·面板·大",
       "value": "640px"
+    },
+    {
+      "name": "--size-counter-badge-diameter",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "计数角标·直径（12px 字留 2px 余量）",
+      "value": "14px"
+    },
+    {
+      "name": "--size-counter-badge-offset",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "计数角标·骑角负偏移（中心落在宿主角外侧）",
+      "value": "6px"
+    },
+    {
+      "name": "--size-counter-badge-min-width",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "计数角标·封顶态最小宽（容两位数）",
+      "value": "16px"
+    },
+    {
+      "name": "--size-counter-badge-padding-x",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "计数角标·封顶态横向内边距",
+      "value": "2px"
     },
     {
       "name": "--radius-control",

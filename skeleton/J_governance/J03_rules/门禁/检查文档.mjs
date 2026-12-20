@@ -70,7 +70,7 @@ if (registry) {
 const sanctioned = rel => {
   const base = path.basename(rel);
   if (base === 'README.md' || base === 'usage.md') return true;
-  if (/(^|\/)(contracts|docs|guidelines|generated)\//.test(rel)) return true;
+  if (/(^|\/)(contracts|docs|guidelines|generated|adr)\//.test(rel)) return true;
   if (rel.startsWith('J_governance/J02_docs/层内结构/')) return true;
   if (rel.startsWith('J_governance/J03_rules/')) return true;
   if (rel.startsWith('J_governance/J04_skills/')) return true;

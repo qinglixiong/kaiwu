@@ -104,8 +104,22 @@
       "projections": [],
       "gate": "J_governance/J06_scripts/脚本/检查内化与教学.mjs"
     },
-    {
-      "id": "rules.registry",
+  {
+   "id": "architecture.decisions",
+   "topic": "架构决策记录（ADR，决策日志非设计文档）：内化选型/权衡/刻意差异，历史不可修改",
+   "owner": "J_governance/J02_docs/adr/*.md",
+   "projections": [],
+   "gate": null
+  },
+  {
+   "id": "tech.debt.ledger",
+   "topic": "技术债台账：内化期临时方案与刻意差异（本金/利息/触发/负责人/风险接受人/到期）",
+   "owner": "J_governance/J02_docs/技术债台账.json",
+   "projections": [],
+   "gate": null
+  },
+  {
+   "id": "rules.registry",
       "topic": "可检查规则清单：编号、判据、反例、落地门禁与退役条件",
       "owner": "J_governance/J03_rules/规则清单.md",
       "projections": [],

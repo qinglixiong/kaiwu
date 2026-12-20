@@ -1,0 +1,42 @@
+/* counter-badge · 默认方案 —— 只写外观，行为与绑定不在本层 */
+:where(.counter-badge) {
+  --counter-badge-diameter: var(--size-counter-badge-diameter);
+  --counter-badge-offset: var(--size-counter-badge-offset);
+  --counter-badge-min-width: var(--size-counter-badge-min-width);
+  --counter-badge-bg: var(--color-badge-state-fail-bg);
+  --counter-badge-fg: var(--color-badge-state-fail-fg);
+  --counter-badge-border: var(--color-bg-surface);
+  --counter-badge-padding-x: var(--size-counter-badge-padding-x);
+}
+
+.counter-badge {
+  position: absolute;
+  inset-block-start: calc(var(--counter-badge-offset) * -1);
+  inset-inline-end: calc(var(--counter-badge-offset) * -1);
+  inline-size: var(--counter-badge-diameter);
+  block-size: var(--counter-badge-diameter);
+  min-inline-size: var(--counter-badge-diameter);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: var(--border-hairline) solid var(--counter-badge-border);
+  border-radius: var(--radius-pill);
+  background: var(--counter-badge-bg);
+  color: var(--counter-badge-fg);
+  font: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* 封顶态两位数（9+）：多字符走横向胶囊，不用圆形硬塞 */
+.counter-badge[data-overflow="true"] {
+  inline-size: auto;
+  min-inline-size: var(--counter-badge-min-width);
+  padding-inline: var(--counter-badge-padding-x);
+}
+
+.counter-badge[data-tone="action"] {
+  --counter-badge-bg: var(--color-badge-state-ok-bg);
+  --counter-badge-fg: var(--color-badge-state-ok-fg);
+}

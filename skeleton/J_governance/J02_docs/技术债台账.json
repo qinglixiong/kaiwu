@@ -1,0 +1,30 @@
+{
+  "schema": "tech-debt-ledger/1",
+  "note": "技术债台账（内化详则 §七·五）。只记明确记录、限期、有风险接受人的取舍；缺陷/安全漏洞/错误数据口径不得美化成债务。六字段必填：本金/利息指标/偿还触发条件/负责人/风险接受人/到期日。优先级按利息与风险，不按代码年龄。例外写成可审计条目，完成定义含「无新增绕行」。",
+  "entries": [
+    {
+      "id": "TD-0001",
+      "title": "D09 权限内核未实现 ABAC matcher 与多 effect",
+      "principal": "本批刻意只实现 some(allow) + RBAC/domain RBAC；ABAC 与多 effect 留扩展点未做。约 3-5 人日。",
+      "interest_metric": "遇到需要属性判定（如「编辑只能改自己的文章」）的项目时，需在内核外加判定逻辑，产生绕行点。",
+      "repair_trigger": "出现第一个真实项目需要 ABAC 或 deny-override 时；或到期复审时。",
+      "owner": "D09_policy 域",
+      "risk_acceptor": "治理者",
+      "due": "2027-06-21",
+      "source_adr": "ADR-0001",
+      "status": "accepted"
+    },
+    {
+      "id": "TD-0002",
+      "title": "node-casbin 参考实现滞后 Go 参考版",
+      "principal": "Casbin 的 Node 移植版功能滞后 Go 参考实现，需持续跟踪上游差异。跟踪成本约 1 人日/季度。",
+      "interest_metric": "上游新增 matcher 函数或修复时，Node 版可能缺，需对照 Go 版确认行为。",
+      "repair_trigger": "上游大版本更新，或我们需要某个 Go 版有而 Node 版无的能力时。",
+      "owner": "D09_policy 域",
+      "risk_acceptor": "治理者",
+      "due": "2027-06-21",
+      "source_adr": "ADR-0001",
+      "status": "accepted"
+    }
+  ]
+}

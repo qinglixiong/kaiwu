@@ -1,0 +1,67 @@
+{
+  "$schema": "a10/appearance@1",
+  "component": "counter-badge",
+  "recipe": "default",
+  "anatomy": [
+    "root",
+    "value"
+  ],
+  "states": {
+    "default": {
+      "bg": "var(--color-badge-state-fail-bg)",
+      "fg": "var(--color-badge-state-fail-fg)",
+      "border": "var(--color-bg-surface)"
+    },
+    "hover": "not-applicable",
+    "active": "not-applicable",
+    "focus-visible": "not-applicable",
+    "disabled": "not-applicable",
+    "selected": "not-applicable",
+    "invalid": "not-applicable",
+    "loading": "not-applicable"
+  },
+  "sizes": {
+    "xs": "not-applicable",
+    "sm": {
+      "diameter": "var(--size-counter-badge-diameter)",
+      "offset": "var(--size-counter-badge-offset)",
+      "font": "var(--text-caption)"
+    },
+    "md": "not-applicable",
+    "lg": "not-applicable",
+    "xl": "not-applicable"
+  },
+  "tone": {
+    "danger": {
+      "bg": "var(--color-badge-state-fail-bg)",
+      "fg": "var(--color-badge-state-fail-fg)"
+    },
+    "action": {
+      "bg": "var(--color-badge-state-ok-bg)",
+      "fg": "var(--color-badge-state-ok-fg)"
+    }
+  },
+  "behavior": {
+    "persistent": true,
+    "hiddenWhenZero": true,
+    "dismissOnSelect": false,
+    "overflow": "9+",
+    "note": "常驻计数角标：标'当前需要注意的项数'，不因选中宿主而消失；值为 0 或状态未知时不渲染。"
+  },
+  "tokens": [
+    "--counter-badge-diameter",
+    "--counter-badge-offset",
+    "--counter-badge-min-width",
+    "--counter-badge-bg",
+    "--counter-badge-fg",
+    "--counter-badge-border",
+    "--counter-badge-padding-x"
+  ],
+  "layout": {
+    "display": "inline-flex",
+    "align": "center",
+    "radius": "var(--radius-pill)",
+    "position": "absolute",
+    "anchor": "top-end"
+  }
+}

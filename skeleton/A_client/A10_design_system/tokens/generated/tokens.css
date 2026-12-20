@@ -55,6 +55,7 @@
     --space-0: 0px;                         /* 间距·0 */
     --space-2: 2px;                         /* 间距·2 */
     --space-4: 4px;                         /* 间距·4 */
+    --space-6: 6px;                         /* 间距·6（计数角标骑角偏移） */
     --space-8: 8px;                         /* 间距·8 */
     --space-12: 12px;                        /* 间距·12 */
     --space-16: 16px;                        /* 间距·16 */
@@ -81,6 +82,7 @@
     --line-height-24: 24px;                  /* 行高·24 */
     --line-height-28: 28px;                  /* 行高·28 */
     --line-height-36: 36px;                  /* 行高·36 */
+    --size-14: 14px;                         /* 尺寸·14（计数角标直径） */
     --size-16: 16px;                         /* 尺寸·16 */
     --size-24: 24px;                         /* 尺寸·24 */
     --size-32: 32px;                         /* 尺寸·32 */
@@ -183,6 +185,10 @@
     --size-panel-sm: var(--size-320);                   /* 尺寸·面板·小 */
     --size-panel-md: var(--size-480);                   /* 尺寸·面板·中 */
     --size-panel-lg: var(--size-640);                   /* 尺寸·面板·大 */
+    --size-counter-badge-diameter: var(--size-14);     /* 计数角标·直径（12px 字留 2px 余量） */
+    --size-counter-badge-offset: var(--space-6);       /* 计数角标·骑角负偏移（中心落在宿主角外侧） */
+    --size-counter-badge-min-width: var(--size-16);    /* 计数角标·封顶态最小宽（容两位数） */
+    --size-counter-badge-padding-x: var(--space-2);    /* 计数角标·封顶态横向内边距 */
     --radius-control: var(--radius-6);                  /* 圆角·控件 */
     --radius-surface: var(--radius-8);                  /* 圆角·面板 */
     --radius-pill: var(--radius-999);                     /* 圆角·胶囊 */

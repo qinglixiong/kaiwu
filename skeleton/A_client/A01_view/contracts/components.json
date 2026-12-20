@@ -356,6 +356,34 @@
         "error": ""
       },
       "markup": "<div class=\"field\" data-state=\"default\">\n  <label class=\"field__label\" for=\"{{id}}\">{{label}}</label>\n  <input class=\"field__control\" id=\"{{id}}\" name=\"{{name}}\" aria-describedby=\"{{id}}-hint {{id}}-error\" aria-invalid=\"false\">\n  <span class=\"field__hint\" id=\"{{id}}-hint\">{{hint}}</span>\n  <span class=\"field__error\" id=\"{{id}}-error\" role=\"alert\">{{error}}</span>\n</div>\n"
+    },
+    "counter-badge": {
+      "element": "span",
+      "role": null,
+      "attrs": {},
+      "dataAttributes": [
+        "data-tone",
+        "data-overflow"
+      ],
+      "slots": [
+        "value"
+      ],
+      "intents": [],
+      "constraints": [
+        "常驻显示：标持续状态，选中宿主后不得消失",
+        "值为 0 / 状态未取到 / 已过期时不渲染",
+        "角标 aria-hidden，可读名称并入宿主（如「域 J，1 层门禁红」）",
+        "计数封顶 9+，无障碍名称仍报真实数",
+        "一个宿主只放一个角标"
+      ],
+      "markup": "<span class=\"counter-badge\" data-tone=\"danger\" data-overflow=\"false\" aria-hidden=\"true\">\n  <span class=\"counter-badge__value\">{{value}}</span>\n</span>",
+      "apg": "static",
+      "nameFrom": [
+        "aria-label"
+      ],
+      "sample": {
+        "value": "1"
+      }
     }
   }
 }

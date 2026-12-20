@@ -263,11 +263,21 @@ if (writeStatus && !fastMode) {
     }
   } catch { /* 清单缺失由门禁报红，这里静默 */ }
 
+  /* 域级预警：按层码首字母聚合"该域有几层门禁红"。聚合只在唯一生产者做，
+     端上只读不算——避免生产/消费两端各算一遍导致漂移（曾踩过层码去重坑）。
+     只登记有红的域（零噪声），值封顶 9 显示 9+（MD3 Badge max 范式）。 */
+  const domainAlerts = {};
+  for (const [code, L] of Object.entries(layers)) {
+    if (L.ok) continue;
+    const dom = code[0];
+    domainAlerts[dom] = (domainAlerts[dom] || 0) + 1;
+  }
+
   const status = {
-    schema: 'console-status/3',
+    schema: 'console-status/4',
     secrets,
     stamp: artifactStamp,
-    stamp: artifactStamp,
+    domainAlerts,
     structure: structure ? structure.summary : null,
     todo,
     warnings: structureWarnings,

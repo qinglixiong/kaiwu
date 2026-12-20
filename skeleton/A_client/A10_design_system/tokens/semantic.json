@@ -309,6 +309,24 @@
     "panel-lg": {
       "$value": "{size.640}",
       "$description": "尺寸·面板·大"
+    },
+    "counter-badge": {
+      "diameter": {
+        "$value": "{size.14}",
+        "$description": "计数角标·直径（12px 字留 2px 余量）"
+      },
+      "offset": {
+        "$value": "{space.6}",
+        "$description": "计数角标·骑角负偏移（中心落在宿主角外侧）"
+      },
+      "min-width": {
+        "$value": "{size.16}",
+        "$description": "计数角标·封顶态最小宽（容两位数）"
+      },
+      "padding-x": {
+        "$value": "{space.2}",
+        "$description": "计数角标·封顶态横向内边距"
+      }
     }
   },
   "radius": {

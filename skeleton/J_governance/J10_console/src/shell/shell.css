@@ -88,11 +88,11 @@ details[open]>summary::before{transform:rotate(90deg)}
    度量贴齐树内文件标记（.node__ico，同为 12px 档）：
    - 高：block-size 钉在文字行高 --slot-lh(16px)，inline-flex 垂直居中、边框内收——
      否则 line-height 16 + 上下边框各 1 = 18px，比旁边纯文字高 2px，鼓出一条、不在同一水平带。
-   - 宽：min-inline-size 兜底（层码 A01/A10/B02 三字符须容纳），从 26px 收到 --size-24 档，
-     三字符等宽渲染宽度一致，保证各层徽标右边缘与层名左边缘同列对齐。
+   - 宽：min-inline-size 固定 26 单位（SB-03：三字符码等宽、纵向滚动列不抖），
+     用 --size-24 + --space-2 组合表达，不写裸 px；收窄过 24 会卡在等宽数字的临界宽度导致抖列。
    收紧内边距与圆角、去字距，只留状态编码所需的那层框与底。 */
 .tw__badge{
-  flex:none;min-inline-size:var(--size-24,24px);
+  flex:none;min-inline-size:calc(var(--size-24,24px) + var(--space-2,2px));
   display:inline-flex;align-items:center;justify-content:center;block-size:var(--slot-lh,16px);line-height:1;
   text-align:center;padding:0 var(--space-2,2px);border:1px solid var(--color-border-hairline,#e6e6e6);
   border-radius:var(--radius-2,2px);font-size:var(--slot-fs);
@@ -127,6 +127,23 @@ details:has(> summary .tw__badge[data-s="fail"]) > summary{
   background:var(--color-badge-state-none-bg,#f2f2f2);border-color:var(--color-badge-state-none-border,#d0d0d0);
   color:var(--color-badge-state-none-fg,#636261);
 }
+/* 域字母徽标：中性标识，刻意不挂 data-s——域不是门禁主体，成熟度交给右侧角标。
+   比层徽标更弱（tertiary + 常规字重），让"容器"不抢"体检结论"的视觉权重。 */
+.tw__badge--domain{color:var(--color-text-tertiary,#706f6a);font-weight:400}
+/* 域级预警角标 = A10 counter-badge 组件的消费实例（契约见 A10/components/counter-badge，
+   规范见 A10/guidelines/计数角标.md）。几何全部引用 A10 --size-counter-badge-* 令牌——
+   设计层定尺寸/偏移，消费层只引用，不再各自 calc（曾各自拍脑袋导致盖住字母）。
+   常驻显示：标"该域有几层门禁红"，选中不消失；0 / 未知 / 过期时 JS 不渲染。 */
+.dom__alert{
+  position:absolute;inset-block-start:calc(var(--size-counter-badge-offset,6px) * -1);inset-inline-end:calc(var(--size-counter-badge-offset,6px) * -1);
+  inline-size:var(--size-counter-badge-diameter,14px);block-size:var(--size-counter-badge-diameter,14px);
+  display:inline-flex;align-items:center;justify-content:center;
+  border-radius:var(--radius-pill,999px);border:var(--border-hairline,1px) solid var(--color-bg-surface,#fff);
+  background:var(--color-badge-state-fail-bg,#c0392b);color:var(--color-badge-state-fail-fg,#fff);
+  font-size:var(--slot-fs);font-variant-numeric:tabular-nums;line-height:1;white-space:nowrap;
+}
+/* 封顶态两位数（9+）：A10 令牌定最小宽，多字符走胶囊 */
+.dom__alert.is-max{inline-size:auto;min-inline-size:var(--size-counter-badge-min-width,16px);padding:0 var(--space-2,2px)}
 /* 交付与密钥：一张形态表 + 一张密钥位表，都不许出现值 */
 .dep{margin:0 0 var(--group-gap);border:1px solid var(--color-border-default,#e6e4e0);border-radius:8px;background:var(--color-bg-surface,#fff)}
 .dep>summary{padding:var(--group-pad-y) var(--group-pad-x);cursor:pointer;font-size:var(--font-size-14,14px);line-height:var(--line-height-20,20px);display:flex;gap:var(--space-inline-md,8px);align-items:baseline;min-block-size:0}
