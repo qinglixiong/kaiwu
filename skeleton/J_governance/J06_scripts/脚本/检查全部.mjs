@@ -94,6 +94,9 @@ if (writeStatus) {
     }
   }
 
+  /* 未建层不进 layers：全局门禁带层码只为溯源，不能把「只有层卡」的层同时登记成 todo 和有门禁的层 */
+  for (const code of todo) delete layers[code];
+
   const status = {
     schema: 'console-status/2',
     structure: structure ? structure.summary : null,

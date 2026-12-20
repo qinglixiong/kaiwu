@@ -30,7 +30,7 @@ jobs:
           done
 
       - name: 质量门（与本地同一入口）
-        run: node skeleton/J_governance/J06_scripts/脚本/检查全部.mjs
+        run: node skeleton/J_governance/J06_scripts/脚本/检查全部.mjs --status
 
       - name: 重建验收台
         run: node skeleton/J_governance/J10_console/src/build.mjs

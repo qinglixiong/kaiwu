@@ -10,27 +10,31 @@
   const searchEl = document.getElementById('search');
   const railEl = document.getElementById('rail');
 
-  /* 检查状态（构建时注入；缺失则为 null，界面只显示结构信息） */
-  const STATUS = (function () {
+  /* 检查状态：产物里永远不写（否则同源不同机产物就不同），运行时向 ./status.json 取一次；
+     取不到（例如单文件离线打开）就只显示结构信息 */
+  const STATUS_RE = /^console-status\/[12]$/;
+  const readInlineStatus = () => {
     const el = document.getElementById('console-status');
     if (!el) return null;
     try {
       const v = JSON.parse(el.textContent || 'null');
-      return v && /^console-status\/[12]$/.test(v.schema) ? v : null;
+      return v && STATUS_RE.test(v.schema) ? v : null;
     } catch {
       return null;
     }
-  })();
+  };
+  let STATUS = readInlineStatus();
 
-  const globalFailed = STATUS ? STATUS.global.filter((g) => !g.ok) : [];
+  const failedGates = () => (STATUS ? STATUS.global.filter((g) => !g.ok) : []);
 
   const TODO = new Set((STATUS && STATUS.todo) || []);
 
   function layerState(layer) {
     if (!STATUS) return { s: 'none', t: '本次产物未嵌入检查状态；跑 `检查全部.mjs --status` 后重建' };
     if (TODO.has(layer)) return { s: 'todo', t: '未建层：只有层卡，还没有产物；建层时须同时声明层门禁' };
-    if (globalFailed.length) {
-      return { s: 'fail', t: '全局门禁未过：' + globalFailed.map((g) => g.name).join('、') };
+    const gateFail = failedGates();
+    if (gateFail.length) {
+      return { s: 'fail', t: '全局门禁未过：' + gateFail.map((g) => g.name).join('、') };
     }
     const L = STATUS.layers && STATUS.layers[layer];
     if (!L) return { s: 'none', t: '本层尚无层内门禁（只有全局门禁覆盖）' };
@@ -213,9 +217,11 @@
 
   const statEl = document.getElementById('stat');
   const baseStat = `<b>${D.nodes.filter((n) => !n.d).length}</b> 个文件 · <b>${D.nodes.filter((n) => n.k === 'view').length}</b> 个生成视图<br>构建于 ${D.stamp}`;
-  if (!STATUS) {
-    statEl.innerHTML = baseStat + '<br><span class="stat__off">未嵌入检查状态</span>';
-  } else {
+  function paintStat() {
+    if (!STATUS) {
+      statEl.innerHTML = baseStat + '<br><span class="stat__off">未取到检查状态（站点会读 ./status.json）</span>';
+      return;
+    }
     const { total, passed, failed } = STATUS.summary;
     const ok = failed === 0;
     const st = STATUS.structure;
@@ -224,6 +230,31 @@
       `<br><span class="stat__chip" data-s="${ok ? 'ok' : 'fail'}">检查 ${passed}/${total} ${ok ? '通过' : '有失败'}</span>` +
       ` <span class="stat__time">${STATUS.generatedAt}</span>` +
       (mix ? `<br><span class="stat__time">${mix}${st.warnings ? ` · 待补门禁 ${st.warnings}` : ''}</span>` : '');
+  }
+  /* 状态后到时重刷一遍层状态点与底栏 */
+  function refreshStatusMarks() {
+    for (const dot of treeEl.querySelectorAll('.tw__state')) {
+      const host = dot.closest('details');
+      const n = host ? byPath.get(host.dataset.p) : null;
+      if (!n || !n.layer) continue;
+      const st = layerState(n.layer);
+      dot.dataset.s = st.s;
+      dot.title = st.t;
+      dot.setAttribute('aria-label', st.t);
+    }
+    paintStat();
+  }
+  paintStat();
+  if (!STATUS) {
+    fetch('./status.json', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((v) => {
+        if (v && STATUS_RE.test(v.schema || '')) {
+          STATUS = v;
+          refreshStatusMarks();
+        }
+      })
+      .catch(() => {});
   }
   select(fromHash(), false);
 })();

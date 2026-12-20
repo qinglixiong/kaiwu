@@ -23,7 +23,6 @@ const consoleDir = path.resolve(here, '..');
 const skeleton = path.resolve(consoleDir, '../..');
 const repoRoot = path.resolve(skeleton, '..');
 const checkOnly = process.argv.includes('--check');
-const noStatus = process.argv.includes('--no-status');
 
 const read = (p) => fs.readFileSync(p, 'utf8');
 const readJson = (p) => JSON.parse(read(p));
@@ -119,43 +118,28 @@ const data = {
 
 data.stamp = 'c-' + createHash('sha256').update(JSON.stringify(data)).digest('hex').slice(0, 7);
 
-/* 检查状态：由 检查全部.mjs --status 写出，属运行态、不入库；缺失时只显示结构信息 */
-const statusFile = path.join(consoleDir, 'out/status.json');
-let status = null;
-if (!noStatus && fs.existsSync(statusFile)) {
-  try {
-    status = JSON.parse(read(statusFile));
-  } catch {
-    console.error('✗ out/status.json 不是合法 JSON，已忽略');
-  }
-}
-
-function makeShell(st) {
+/* 检查状态不写进产物：status.json 是本机/CI 的运行态，写进去就会让「同一份源码、不同机器」
+   产出不同字节（本机有 status → 19 个文件，CI 无 → 18 个）。产物只依赖受管内容；
+   界面在运行时向 ./status.json 取一次（单文件离线打开则只显示结构信息）。 */
+function makeShell() {
   // 先替换样式与脚本，最后注入数据：避免数据里出现的同名字样被误替换
   return read(path.join(here, 'shell/index.template.html'))
     .replace('@@SHELL_CSS@@', () => read(path.join(here, 'shell/shell.css')))
     .replace('@@SHELL_JS@@', () => read(path.join(here, 'shell/shell.js')))
     .replace('@@CONSOLE_DATA@@', () => `window.__CONSOLE__=${JSON.stringify(data)};`)
-    .replace(
-      '@@CONSOLE_STATUS@@',
-      () => `<script id="console-status" type="application/json">${st ? JSON.stringify(st) : 'null'}</script>`,
-    );
+    .replace('@@CONSOLE_STATUS@@', () => '<script id="console-status" type="application/json">null</script>');
 }
 
-const shell = makeShell(status);
-const shellClean = makeShell(null);
-/* 比对时剥离状态块：状态是运行态数据，不参与"产物可复现"的字节等价 */
-const stripStatus = (html) => html.replace(/<script id="console-status"[\s\S]*?<\/script>/, '');
-
-const outputs = [[path.join(consoleDir, 'out/index.html'), shell, shellClean]];
+const shell = makeShell();
+const outputs = [[path.join(consoleDir, 'out/index.html'), shell]];
 
 let bad = 0;
-for (const [file, content, clean] of outputs) {
+for (const [file, content] of outputs) {
   const rel = path.relative(repoRoot, file);
   if (checkOnly) {
     const old = fs.existsSync(file) ? read(file) : null;
     if (old === null) { console.log(`✗ ${rel} 不存在`); bad++; }
-    else if (stripStatus(old) !== stripStatus(clean)) { console.log(`✗ ${rel} 与生成结果不一致`); bad++; }
+    else if (old !== content) { console.log(`✗ ${rel} 与生成结果不一致`); bad++; }
   } else {
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, content);
@@ -169,4 +153,4 @@ if (bad) {
   console.log('跑 node build.mjs 重新生成');
   process.exit(1);
 }
-console.log(checkOnly ? `✓ 验收台与源一致：${files} 个文件 / ${views} 个生成视图` : `验收台已生成：${files} 个文件 / ${views} 个生成视图${status ? '（已嵌入检查状态）' : ''}`);
+console.log(checkOnly ? `✓ 验收台与源一致：${files} 个文件 / ${views} 个生成视图` : `验收台已生成：${files} 个文件 / ${views} 个生成视图`);
