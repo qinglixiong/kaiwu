@@ -1,6 +1,6 @@
 # 多源组合契约（D08 端口 · StoreRegistry / 路由 / 专用端口形状）
 
-状态：冻结（Wave 0+ 治理拍板；行业对标见 计划/多源数据架构-行业对标.md，来源 Fowler/Cockburn/AWS/Django/SQLAlchemy）
+状态：冻结（Wave 0+ 治理拍板；行业对标见 skeleton/J_governance/J02_docs/多源数据架构对标标准.md，来源 Fowler/Cockburn/AWS/Django/SQLAlchemy）
 一句话：一个应用组合多种数据库/存储/持久化（多源并存），业务只认端口与路由；换存储、加存储，业务零改动。
 
 ## 接口面
