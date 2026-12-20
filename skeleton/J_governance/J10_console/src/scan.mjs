@@ -38,6 +38,10 @@ function walk(dir, root, nodes, contents) {
       node.lines = raw.split('\n').length;
       if (ext === '.md') {
         contents[rel] = `<article class="doc">${mdToHtml(raw)}</article>`;
+      } else if (/^skeleton\/J_governance\/J02_docs\/层内结构\/data\/[^/]+\.json$/.test(rel)) {
+        // 层内标准源数据（机器读取，42 份合计约 400KB）：不内嵌进单页 HTML（托管平台有单文件上限）；
+        // 人类可读版由生成器渲染为同目录生成物 md，并在「层内标准总览」视图投影。
+        contents[rel] = `<div class="meta"><p><b>${esc(e.name)}</b></p><p>层内标准源数据（docs-as-code 唯一事实源，机器读取，不在单页内嵌）。<br>阅读请打开「层内标准总览」视图，或看同层生成物 <code>${esc(e.name.replace(/\.json$/, ''))}_*层内结构标准.md</code>。</p></div>`;
       } else {
         contents[rel] = `<pre class="code"><code>${esc(raw)}</code></pre>`;
       }

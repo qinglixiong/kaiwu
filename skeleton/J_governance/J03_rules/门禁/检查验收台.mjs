@@ -354,6 +354,10 @@ if (data) {
   if (!html.includes('rgroup')) errors.push('侧栏缺分组折叠结构 rgroup');
   if (!html.includes('data-group="views"')) errors.push('侧栏缺「重点视图」分组');
   if (/data-group="views"[^>]*open/.test(html)) errors.push('「重点视图」分组应默认收起');
+  /* R-CN-18 单文件体积上限：托管平台（热铁盒）拒绝 >4 MiB 的 HTML，超限必须在本地/CI 拦下 */
+  const htmlBytes = Buffer.byteLength(html, 'utf8');
+  if (htmlBytes > 4 * 1024 * 1024) errors.push(`out/index.html ${(htmlBytes / 1048576).toFixed(2)} MiB 超过托管平台 4 MiB 单文件上限：大块源数据不要内嵌进单页`);
+  else console.log(`R-CN-18 单页体积：${(htmlBytes / 1048576).toFixed(2)} MiB / 4 MiB`);
   const su = Object.keys(data.content || {}).find((k) => k.includes('~新项目启动'));
   const lg = Object.keys(data.content || {}).find((k) => k.includes('~状态与类别解读'));
   if (!su) errors.push('缺「新项目启动」视图');
