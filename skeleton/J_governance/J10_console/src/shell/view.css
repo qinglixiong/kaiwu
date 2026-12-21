@@ -190,3 +190,9 @@ details summary{cursor:pointer;color:var(--color-text-tertiary,#706f6a);font:var
 .depg__dom:hover{border-color:var(--color-brand-text,#3f5d4c)}
 .depg__dom.is-on{border-color:var(--color-brand-text,#3f5d4c);color:var(--color-brand-text,#3f5d4c);background:var(--color-brand-bg-soft,#f2f4f2);font-weight:600}
 .depg__line--up{border-block-start-color:var(--color-amber-600,#d38e17)}
+
+/* 两级视图切换条 */
+.depg__views{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-block-start:8px}
+.depg__vbtn{padding:2px 10px;border:1px solid var(--color-border-hairline,#e6e6e6);border-radius:999px;background:var(--color-bg-surface,#fff);font:var(--text-caption,400 12px/18px sans-serif);color:var(--color-text-secondary,#636261);cursor:pointer}
+.depg__vbtn:hover{border-color:var(--color-brand-text,#3f5d4c)}
+.depg__vbtn.is-on{border-color:var(--color-brand-text,#3f5d4c);color:var(--color-brand-text,#3f5d4c);background:var(--color-brand-bg-soft,#f2f4f2);font-weight:600}
