@@ -26,7 +26,7 @@ const iconSize = (name, size = 'sm', extraClass = '') => {
 
 const projectHref = (p) => (p.runtime === 'standalone' && p.entry ? p.entry : (p.defaultPage ? p.defaultPage.route : (p.defaultRoute || `/${p.id}`)));
 
-export function renderConsoleShell({ mounted, currentProject, currentPage, title, session, profileName, flash, pageModel, layout, defaultShell = 'console', defaultAppearance = 'standard', version = '0.1.0' }) {
+export function renderConsoleShell({ mounted, currentProject, currentPage, title, session, profileName, flash, pageModel, layout, query = {}, defaultShell = 'console', defaultAppearance = 'standard', version = '0.1.0' }) {
   const shellKind = layout?.shellKind || currentProject?.shell || defaultShell;
   const appearance = layout?.appearance || currentProject?.appearance || defaultAppearance;
   const activeRoute = currentPage ? currentPage.route : '';
@@ -114,8 +114,9 @@ export function renderConsoleShell({ mounted, currentProject, currentPage, title
                     iconSize('chevron-down', 'xs', 'hs-nav-chevron'),
                   ]),
                   h('div', { class: 'hs-nav-children is-open' }, h('div', { class: 'hs-nav-children-inner' }, p.children.map((c, ci) => {
-                    const href = `${p.route}#${c.id}`;
-                    return h('a', { class: `hs-btn is-ghost is-md hs-nav-row${active && ci === 0 ? ' is-active' : ''}`, 'data-depth': String(depth + 1), href, title: text(c.title), 'data-help-anchor': c.id }, [
+                    const href = `${p.route}?atom=${encodeURIComponent(c.id)}`;
+                    const childActive = active && (query.atom ? query.atom === c.id : ci === 0);
+                    return h('a', { class: `hs-btn is-ghost is-md hs-nav-row${childActive ? ' is-active' : ''}`, 'data-depth': String(depth + 1), href, title: text(c.title), 'data-help-anchor': c.id, 'aria-current': childActive ? 'page' : undefined }, [
                       h('span', { class: 'hs-nav-copy' }, h('span', { class: 'hs-nav-title-line' }, h('span', { class: 'hs-nav-label' }, text(c.title)))),
                     ]);
                   }))),
@@ -197,7 +198,7 @@ export function renderConsoleShell({ mounted, currentProject, currentPage, title
       })
     : null;
 
-  const currentTitle = currentPage ? currentPage.title : (title ?? '控制台');
+  const currentTitle = title ?? (currentPage ? currentPage.title : '控制台');
   const currentIcon = currentPage?.icon ?? 'home';
   const allPages = currentProject ? currentProject.modules.flatMap((m) => m.pages.filter((p) => !p.hidden)) : [];
   const pinnedPage = allPages.find((p) => p.route === '/' || /\/projects$/.test(p.route)) || currentPage;

@@ -1,6 +1,6 @@
 // 设计资产（原 ComponentCenterPage 结构转译）：总览 / 分组页 / 配方目录 / 组件详情基础版。
 import { h } from '#a01';
-import { ico, pageModel, badge, btn, t } from './kit.mjs';
+import { ico, pageModel, badge, btn, t, field, selectField, managedTable } from './kit.mjs';
 
 const ARK = new Set(['checkbox', 'dialog', 'field', 'menu', 'pagination', 'select', 'sheet', 'switch', 'tabs', 'toast', 'tree']);
 const engineOf = (name) => (ARK.has(name) ? 'Ark UI 引擎' : (name === 'icon' ? 'Lucide 图标' : '原生语义'));
@@ -134,26 +134,120 @@ function renderRecipes(ctx, data) {
   });
 }
 
+function previewStage(c) {
+  const n = c.name;
+  if (n === 'button') return h('div', { class: 'hs-stack is-row is-gap-3 is-align-center is-wrap' }, [
+    btn('主按钮', { variant: 'primary', size: 'md' }), btn('次按钮', { variant: 'secondary', size: 'md' }), btn('幽灵按钮', { variant: 'ghost', size: 'md' }),
+    btn('禁用', { variant: 'secondary', size: 'md', attrs: { disabled: true } }),
+  ]);
+  if (n === 'badge') return h('div', { class: 'hs-stack is-row is-gap-2 is-align-center is-wrap' }, [
+    badge('进行中', 'brand'), badge('已完成', 'success'), badge('待处理', 'warn'), badge('异常', 'danger'), badge('默认', 'neutral'),
+  ]);
+  if (n === 'text') return h('div', { class: 'hs-stack is-column is-gap-2' }, [
+    h('div', { class: 'hs-heading-1' }, '标题正文'), h('div', { class: 'hs-heading-2' }, '二级标题'), h('p', {}, '这是一段正文文本，用于展示排版层级与行距。'),
+    h('span', { class: 'hs-text', 'data-variant': 'caption', 'data-tone': 'tertiary' }, '辅助说明文字'),
+  ]);
+  if (n === 'icon') return h('div', { class: 'hs-stack is-row is-gap-4 is-align-center is-wrap' }, ['search', 'edit', 'folder', 'file', 'settings', 'lock', 'bell', 'layers'].map((x) => ico(x, 'lg', 'secondary')));
+  if (n === 'input') return h('div', { style: 'max-width:320px;width:100%' }, field({ label: '单行输入', name: 'demo-input', placeholder: '输入内容…' }));
+  if (n === 'select') return h('div', { style: 'max-width:320px;width:100%' }, selectField({ label: '下拉选择', name: 'demo-select', value: 'a', options: [{ value: 'a', label: '选项 A' }, { value: 'b', label: '选项 B' }] }));
+  if (n === 'field') return h('div', { style: 'max-width:360px;width:100%' }, field({ label: '表单字段', name: 'demo-field', placeholder: '帮助说明会显示在这里', help: '这是表单字段的辅助说明。' }));
+  if (n === 'checkbox' || n === 'switch') return h('div', { class: 'hs-stack is-row is-gap-4 is-align-center' }, [
+    h('label', { style: 'display:inline-flex;gap:8px;align-items:center' }, [h('input', { type: n === 'checkbox' ? 'checkbox' : 'checkbox' }), n === 'checkbox' ? '复选选项' : '开关状态']),
+    h('span', { class: 'hs-text', 'data-variant': 'caption', 'data-tone': 'tertiary' }, n === 'checkbox' ? '勾选后生效' : '启用 / 停用'),
+  ]);
+  if (n === 'alert') return h('div', { class: 'hs-stack is-column is-gap-2' }, [
+    h('div', { class: 'hs-alert', 'data-tone': 'info' }, '提示：这是一条信息提示。'),
+    h('div', { class: 'hs-alert', 'data-tone': 'success' }, '成功：操作已完成。'),
+    h('div', { class: 'hs-alert', 'data-tone': 'danger' }, '错误：请检查必填项。'),
+  ]);
+  if (n === 'progress') return h('div', { class: 'hs-stack is-column is-gap-3', style: 'max-width:360px' }, [
+    h('div', { class: 'hs-progress' }, h('div', { class: 'hs-progress-bar', style: 'width:64%' })),
+    h('span', { class: 'hs-text', 'data-variant': 'caption', 'data-tone': 'tertiary' }, '64%'),
+  ]);
+  if (n === 'skeleton') return h('div', { class: 'hs-stack is-column is-gap-2', style: 'width:100%;max-width:420px' }, [1, 2, 3].map(() => h('div', { class: 'hs-skeleton', style: 'height:14px;width:100%' })));
+  if (n === 'table') return managedTable({
+    id: 'demo-table', pageSize: 2, minWidth: 520, showSearch: false,
+    rows: [{ name: '伟星 PPR 管', stock: '120', state: '在库' }, { name: '日丰 PPR 管', stock: '80', state: '在库' }, { name: '联塑 PVC 管', stock: '64', state: '在库' }],
+    columns: [{ key: 'name', title: '品名', widthPx: 180 }, { key: 'stock', title: '库存', widthPx: 100 }, { key: 'state', title: '状态', render: (r) => badge(r.state, 'success') }],
+    rowKey: (r) => r.name, toolbarActions: [btn('新建', { variant: 'primary', size: 'sm', icon: 'plus' })],
+  });
+  if (n === 'empty') return h('div', { class: 'hs-empty' }, [ico('folder', 'lg', 'tertiary'), h('div', { class: 'hs-empty-title' }, '还没有数据'), h('div', { class: 'hs-empty-desc' }, '点击右上角按钮创建第一条记录。')]);
+  if (n === 'codeview') return h('pre', { class: 'hs-help-code' }, h('code', {}, '{\n  "name": "示例数据",\n  "status": "ok"\n}'));
+  const ex = (c.examples || [])[0];
+  return ex ? h('pre', { class: 'hs-help-code' }, h('code', {}, ex.code)) : h('div', { class: 'hs-empty-desc' }, c.summary || '暂无预览');
+}
+
 function renderDetail(ctx, data, group, name) {
   const c = (data.components || []).find((x) => x.name === name);
   if (!c) return renderDesignPage(ctx, group.id);
-  const back = btn(`返回${group.title}`, { variant: 'ghost', href: `${base}/${group.id}`, icon: 'arrow-left' });
-  const block = (title, body) => h('section', { class: 'hs-dash-card' }, [h('h2', { class: 'hs-dash-card-title' }, title), body]);
+  const props = (data.api || {})[name] || [];
+  const back = btn('返回' + group.title, { variant: 'ghost', href: `${base}/${group.id}`, icon: 'arrow-left' });
+  ctx.shellTitle = `${c.zh} ${c.name}`;
+
+  const tabs = h('div', { class: 'hs-tabs hs-view-bar-tabs' }, h('div', { class: 'hs-tabs-list', role: 'tablist' }, [
+    h('button', { type: 'button', role: 'tab', class: 'hs-tabs-trigger', 'data-selected': '1', 'aria-selected': 'true', 'data-detail-tab': 'scene' }, '场景预览'),
+    h('button', { type: 'button', role: 'tab', class: 'hs-tabs-trigger', 'data-detail-tab': 'usage', 'aria-selected': 'false' }, '用法'),
+    h('button', { type: 'button', role: 'tab', class: 'hs-tabs-trigger', 'data-detail-tab': 'props', 'aria-selected': 'false' }, '属性'),
+    h('button', { type: 'button', role: 'tab', class: 'hs-tabs-trigger', 'data-detail-tab': 'design', 'aria-selected': 'false' }, '设计'),
+  ]));
+
+  const facts = h('div', { class: 'hs-cc-facts' }, [
+    h('div', { class: 'hs-cc-fact' }, [
+      h('span', { class: 'hs-cc-fact-label' }, '适用场景'),
+      h('div', { class: 'hs-cc-chips' }, (c.useCases || []).map((u) => badge(u, 'neutral'))),
+    ]),
+    h('div', { class: 'hs-cc-fact' }, [h('span', { class: 'hs-cc-fact-label' }, '不适用'), h('div', { class: 'hs-cc-fact-text' }, c.notFor || '—')]),
+    h('div', { class: 'hs-cc-fact' }, [h('span', { class: 'hs-cc-fact-label' }, '使用提醒'), h('div', { class: 'hs-cc-fact-text' }, c.caveat || '—')]),
+  ]);
+
+  const scene = h('div', { 'data-detail-panel': 'scene' }, [
+    h('div', { class: 'hs-cc-preview' }, [
+      h('div', { class: 'hs-cc-scenarios' }, h('button', { type: 'button', class: 'hs-cc-scenario', 'aria-pressed': 'true' }, '默认场景')),
+      h('div', { class: 'hs-cc-stage' }, previewStage(c)),
+    ]),
+    (c.examples || []).length ? h('section', { class: 'hs-dash-card' }, [
+      h('h2', { class: 'hs-dash-card-title' }, '示例代码'),
+      ...c.examples.map((ex) => h('div', {}, [h('div', { class: 'hs-text', 'data-variant': 'label', 'data-tone': 'secondary' }, ex.title), h('pre', { class: 'hs-help-code' }, h('code', {}, ex.code))])),
+    ]) : null,
+  ]);
+
+  const usage = h('div', { 'data-detail-panel': 'usage', hidden: true }, [
+    h('section', { class: 'hs-dash-card' }, [
+      h('h2', { class: 'hs-dash-card-title' }, '用法'),
+      h('dl', { class: 'hs-dash-kv' }, [
+        h('dt', {}, '适合'), h('dd', {}, (c.useCases || []).join(' / ') || '—'),
+        h('dt', {}, '不要用于'), h('dd', {}, c.notFor || '—'),
+        h('dt', {}, '注意'), h('dd', {}, c.caveat || '—'),
+        h('dt', {}, '归属'), h('dd', {}, `${group.title} · ${c.category}`),
+      ]),
+    ]),
+    (c.examples || []).length ? h('section', { class: 'hs-dash-card' }, [
+      h('h2', { class: 'hs-dash-card-title' }, '示例'),
+      ...c.examples.map((ex) => h('div', {}, [h('div', { class: 'hs-text', 'data-variant': 'label', 'data-tone': 'secondary' }, ex.title), h('pre', { class: 'hs-help-code' }, h('code', {}, ex.code))])),
+    ]) : null,
+  ]);
+
+  const propsPanel = h('div', { 'data-detail-panel': 'props', hidden: true }, h('section', { class: 'hs-dash-card' }, [
+    h('h2', { class: 'hs-dash-card-title' }, `属性 · ${props.length} 项`),
+    props.length ? h('div', { class: 'hs-cc-prop-list' }, props.map((p) => h('div', { class: 'hs-cc-prop' }, [
+      h('span', { class: 'hs-cc-prop-name' }, p.name),
+      h('div', { class: 'hs-cc-prop-body' }, [h('div', { class: 'hs-text', 'data-variant': 'caption', 'data-tone': 'secondary' }, p.description || '—'), h('div', { class: 'hs-cc-prop-meta' }, `${p.type}${p.default ? ` · 默认 ${p.default}` : ''}`)]),
+    ]))) : h('div', { class: 'hs-empty-desc' }, '该组件暂无属性说明。'),
+  ]));
+
+  const design = h('div', { 'data-detail-panel': 'design', hidden: true }, h('section', { class: 'hs-dash-card' }, [
+    h('h2', { class: 'hs-dash-card-title' }, '设计说明'),
+    h('dl', { class: 'hs-dash-kv' }, [
+      h('dt', {}, '行为引擎'), h('dd', {}, engineOf(c.name)),
+      h('dt', {}, '所属分组'), h('dd', {}, `${group.title}（${group.id}）`),
+      h('dt', {}, '实现绑定'), h('dd', { class: 'hs-text', 'data-variant': 'caption', 'data-tone': 'tertiary' }, c.binding || '—'),
+    ]),
+  ]));
+
   return pageModel(ctx, {
-      title: `${c.zh} · ${c.name}`,
-      desc: c.summary,
-      actions: [h('span', { class: 'hs-badge', 'data-tone': 'brand' }, engineOf(c.name)), back],
-      children: [
-        block('用法', h('dl', { class: 'hs-dash-kv' }, [
-          h('dt', {}, '适合'), h('dd', {}, (c.useCases || []).join(' / ') || '—'),
-          h('dt', {}, '不要用于'), h('dd', {}, c.notFor || '—'),
-          h('dt', {}, '注意'), h('dd', {}, c.caveat || '—'),
-          h('dt', {}, '绑定实现'), h('dd', { class: 'hs-text', 'data-variant': 'caption', 'data-tone': 'tertiary' }, c.binding || '—'),
-        ])),
-        (c.examples || []).length ? block('示例', h('div', { class: 'hs-stack is-column is-gap-3' }, c.examples.map((ex) => h('div', {}, [
-          h('div', { class: 'hs-text', 'data-variant': 'label', 'data-tone': 'secondary' }, ex.title),
-          h('pre', { class: 'hs-code-block' }, h('code', {}, ex.code)),
-        ])))) : null,
-      ],
+    title: `${c.zh} ${c.name}`,
+    desc: c.summary,
+    actions: [h('span', { class: 'hs-badge', 'data-tone': 'brand' }, engineOf(c.name)), back],
+    children: h('div', { class: 'hs-stack is-column is-gap-4' }, [tabs, facts, scene, usage, propsPanel, design]),
   });
 }

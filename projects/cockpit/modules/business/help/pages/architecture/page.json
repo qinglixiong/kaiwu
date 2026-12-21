@@ -8,12 +8,28 @@
       "title": "01 总览与落点"
     },
     {
-      "id": "topic-layering",
-      "title": "02 分层与依赖方向"
+      "id": "topic-asset",
+      "title": "08 新增地基资产"
     },
     {
-      "id": "topic-composition",
-      "title": "03 统一装配与剖面"
+      "id": "topic-adapter",
+      "title": "09 新增服务适配器"
+    },
+    {
+      "id": "topic-api",
+      "title": "11 新增接口与权限"
+    },
+    {
+      "id": "topic-data",
+      "title": "12 新增数据表与实体"
+    },
+    {
+      "id": "topic-deploy",
+      "title": "13 新增部署目标与运行形态"
+    },
+    {
+      "id": "topic-perf",
+      "title": "14 性能分面：页面打开与数据加载"
     }
   ]
 }

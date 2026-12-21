@@ -38,7 +38,7 @@
       "layer": "A01/A10",
       "method": "rewrite",
       "status": "verified",
-      "evidence": "驾驶舱 21 页面全部按原页面套件重写：PageShell/ListPage/ManagedTable/FormDialog DOM+hs-* 类名；registry 5 页（projects/ledger/categories/artifacts/project-config）、help 4 页、design-assets 7 页（原 27 组件/18 配方数据落 data/design-assets.json，总览/分组/配方/详情基础版）、system 4 页（accounts/roles/audit/settings）、services 1 页；Playwright 1440x900 实测无 pageerror，projects 几何与原版一致[236,70,1202,794]，help 锚点导航、design 搜索、弹窗、多标签均已验证"
+      "evidence": "驾驶舱 21 页面全部按原页面套件重写：PageShell/ListPage/ManagedTable/FormDialog DOM+hs-* 类名；registry 5 页、help 4 页（14 个主题全文/检查面板/文档文章落 shared/data/help-topics.json，?atom 路由+动态标签标题）、design-assets 7 页（27 组件/18 配方/26 组件属性表落 shared/data/design-assets.json，详情含 场景预览/用法/属性/设计 四页签与常用组件实时预览）、system 4 页、services 1 页；Playwright 1440x900 实测无 pageerror，26 个组件详情均 200"
     },
     {
       "source": "foundation/frontends/web/react/ui/recipes/{ManagedTable,PageShell,FormDialog,Confirm} + components/* 的交互行为",

@@ -464,6 +464,18 @@ document.addEventListener('change', function (e) {
     if(all && !all.__bound){ all.__bound = true; all.addEventListener('click', function(){ list = []; try { sessionStorage.setItem(key, '[]'); } catch (e) {} if(curHref !== pHref) location.href = pHref; else render(); }); }
   }
 
+
+  function initDetailTabs(){
+    var tabs = Array.prototype.slice.call(document.querySelectorAll('[data-detail-tab]')); if(!tabs.length) return;
+    tabs.forEach(function(btn){
+      if(btn.__bound) return; btn.__bound = true;
+      btn.addEventListener('click', function(){
+        var key = btn.getAttribute('data-detail-tab');
+        tabs.forEach(function(b){ var on = b === btn; b.setAttribute('data-selected', on ? '1' : '0'); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+        document.querySelectorAll('[data-detail-panel]').forEach(function(panel){ panel.hidden = panel.getAttribute('data-detail-panel') !== key; });
+      });
+    });
+  }
   function initComponentSearch(){
     var input = document.querySelector('[data-cc-search]'); if(!input || input.__bound) return; input.__bound = true;
     function apply(){
@@ -500,8 +512,8 @@ document.addEventListener('change', function (e) {
     window.addEventListener('hashchange', mark);
     mark();
   }
-  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ initTabs(); initHelpAnchors(); initComponentSearch(); initPage(); });
-  else { initTabs(); initHelpAnchors(); initComponentSearch(); initPage(); }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ initTabs(); initHelpAnchors(); initComponentSearch(); initDetailTabs(); initPage(); });
+  else { initTabs(); initHelpAnchors(); initComponentSearch(); initDetailTabs(); initPage(); }
  document.addEventListener('DOMContentLoaded', function () { initPage(document); }); if (document.readyState !== 'loading') initPage(document); } catch (err) {}
 })();
 `;
@@ -698,6 +710,7 @@ export async function createAppHost({ rootDir, config, profileName = 'dev', data
     }
     const shellMounted = visibleMounted(session);
     const currentProject = shellMounted.find((p) => p.id === project.id) ?? project;
+    const shellTitle = ctx.shellTitle || page.title;
     let body;
     try {
       body = renderShellWithPort({
@@ -705,17 +718,18 @@ export async function createAppHost({ rootDir, config, profileName = 'dev', data
         mounted: shellMounted,
         currentProject,
         currentPage: page,
-        title: page.title,
+        title: shellTitle,
         session,
         profileName: profile.profileName,
         flash: ctx.flash,
+        query,
         pageModel,
       });
     } catch (e) {
       if (e instanceof ShellContractError) { send(res, 500, 'text/plain; charset=utf-8', `壳契约错误：${e.message}`); return; }
       throw e;
     }
-    send(res, status, 'text/html; charset=utf-8', documentHtml({ title: page.title, config, body, sprite, project }));
+    send(res, status, 'text/html; charset=utf-8', documentHtml({ title: shellTitle, config, body, sprite, project }));
   }
 
   async function handleAction({ req, res, session, project, page, input, query, pathname, extra }) {

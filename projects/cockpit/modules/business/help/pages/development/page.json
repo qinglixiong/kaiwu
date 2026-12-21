@@ -4,16 +4,28 @@
   "icon": "code",
   "children": [
     {
-      "id": "topic-new-project",
-      "title": "01 新增项目"
+      "id": "topic-project",
+      "title": "02 新增项目"
     },
     {
-      "id": "topic-new-page",
-      "title": "02 新增页面"
+      "id": "topic-module",
+      "title": "03 新增模块"
     },
     {
-      "id": "topic-conventions",
-      "title": "03 依赖与命名约定"
+      "id": "topic-page",
+      "title": "04 新增页面"
+    },
+    {
+      "id": "topic-nav",
+      "title": "05 导航与标签模型"
+    },
+    {
+      "id": "topic-template",
+      "title": "06 新增页面模板"
+    },
+    {
+      "id": "topic-component",
+      "title": "07 新增组件"
     }
   ]
 }

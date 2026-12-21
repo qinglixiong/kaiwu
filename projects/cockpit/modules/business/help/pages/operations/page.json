@@ -4,16 +4,8 @@
   "icon": "settings",
   "children": [
     {
-      "id": "topic-start",
-      "title": "01 启动与端口"
-    },
-    {
-      "id": "topic-data",
-      "title": "02 数据与备份"
-    },
-    {
-      "id": "topic-trouble",
-      "title": "03 排障"
+      "id": "topic-check",
+      "title": "10 统一验收与排错"
     }
   ]
 }

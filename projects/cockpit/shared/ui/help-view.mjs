@@ -1,22 +1,53 @@
-// 帮助文档页：原帮助中心结构（条目锚点 + 手册正文），消费原样式的页面套件。
+// 帮助文档页：按原 HelpCenter 页面结构转译（方面说明 + 本方面检查 + 文档文章），数据来自 shared/data/help-topics.json。
 import { h } from '#a01';
-import { ico, pageModel, stack } from './kit.mjs';
+import { btn, ico, pageModel, t } from './kit.mjs';
 
-export function renderHelpPage(ctx, scope, intro) {
-  const docs = ctx.db.list('help').filter((d) => d.scope === scope).sort((a, b) => Number(a.order || 0) - Number(b.order || 0));
-  const fromPath = Array.isArray(ctx.extra) && ctx.extra[0] ? ctx.extra[0] : '';
-  const activeId = String(ctx.query.atom || fromPath || '');
-  const activeDocs = activeId ? docs.filter((d) => d.atomId === activeId) : docs;
-  const list = activeDocs.length ? activeDocs : docs;
+function renderBlocks(blocks) {
+  return (blocks || []).map((b) => {
+    if (b.t === 'h') return h('h4', {}, t(b.text));
+    if (b.t === 'ol' || b.t === 'ul') return h(b.t, {}, (b.items || []).map((it) => h('li', {}, t(it))));
+    if (b.t === 'code') return h('pre', { class: 'hs-help-code' }, h('code', {}, t(b.text)));
+    if (b.t === 'quote') return h('blockquote', {}, t(b.text));
+    return h('p', {}, t(b.text));
+  });
+}
 
-  const articles = list.map((d) => h('article', { class: 'hs-help-article', id: d.atomId, 'data-help-article': d.atomId }, [
-    h('h2', {}, d.title),
-    ...String(d.body || '').split(/\n{2,}/).filter(Boolean).map((para) => h('p', {}, para)),
+export function renderHelpPage(ctx, scope) {
+  const scopes = ctx.db.list('help');
+  const record = scopes.find((s) => s.scope === scope) || scopes[0];
+  if (!record) return pageModel(ctx, { title: '帮助文档', desc: '', children: h('div', { class: 'hs-empty' }, '暂无帮助内容') });
+  const topics = record.topics || [];
+  const activeId = String(ctx.query.atom || '');
+  const topic = topics.find((tp) => tp.atomId === activeId) || topics[0];
+  if (!topic) return pageModel(ctx, { title: record.title, desc: record.desc, children: h('div', { class: 'hs-empty' }, '暂无文档') });
+  ctx.shellTitle = topic.title;
+
+  const intro = h('section', { class: 'hs-panel hs-help-article' }, [
+    h('div', { class: 'hs-help-prose' }, h('p', {}, t(topic.intro || ''))),
+    h('div', { class: 'hs-help-meta' }, h('span', { class: 'hs-text', 'data-variant': 'caption', 'data-tone': 'tertiary' }, '更新于 2026/12/21')),
+  ]);
+
+  const checks = topic.checks ? h('section', { class: 'hs-panel hs-help-article hs-help-check-panel' }, [
+    h('div', { class: 'hs-help-title-row' }, [
+      h('h2', { class: 'hs-help-article-title' }, '本方面检查'),
+      topic.checks.meta ? h('span', { class: 'hs-text', 'data-variant': 'caption', 'data-tone': 'tertiary' }, t(topic.checks.meta)) : null,
+    ]),
+    (topic.checks.badges || []).length ? h('div', { class: 'hs-help-check-row' }, topic.checks.badges.map((b) => h('span', { class: 'hs-help-badge is-pass' }, t(b)))) : null,
+    (topic.checks.commands || []).length ? h('div', { class: 'hs-help-check-commands' }, topic.checks.commands.map((c) => h('div', { class: 'hs-help-command-row' }, [
+      h('span', { class: 'hs-text', 'data-variant': 'caption', 'data-tone': 'secondary' }, t(c.label)),
+      h('code', { class: 'hs-help-command-code' }, t(c.code)),
+    ]))) : null,
+  ]) : null;
+
+  const articles = (topic.docs || []).map((doc) => h('article', { class: 'hs-panel hs-help-article' }, [
+    h('header', { class: 'hs-help-article-head' }, h('div', { class: 'hs-help-title-row' }, h('h2', { class: 'hs-help-article-title' }, t(doc.title)))),
+    h('div', { class: 'hs-help-prose' }, renderBlocks(doc.blocks)),
   ]));
 
   return pageModel(ctx, {
-      title: ctx.page.title,
-      desc: intro,
-      children: stack([h('div', { class: 'hs-help-doc' }, articles.length ? articles : [h('div', { class: 'hs-empty' }, [ico('help', 'lg', 'tertiary'), h('div', { class: 'hs-empty-title' }, '该手册还没有条目')])])]),
+    title: topic.title,
+    desc: record.desc || `${record.title} · 以下按文档条目列出这一方面的说明。`,
+    actions: [btn('AI 接入', { variant: 'secondary', icon: 'link' })],
+    children: h('div', { class: 'hs-help-docs' }, [intro, checks, ...articles].filter(Boolean)),
   });
 }
