@@ -8,3 +8,4 @@ export {
   renderAppShell,
   renderCrudRuntimePage,
 } from './crud-view.mjs';
+export { buildReportView, renderReportPage, renderImportWizard, renderPrintPreview } from './data-ops-view.mjs';

@@ -4,3 +4,6 @@ export { NotFoundError, isNotFound, UnauthorizedError, ForbiddenError, Validatio
 export { defineCrudModule } from './crud-kit.mjs';
 export { createUseCaseRuntime } from './use-case-kit.mjs';
 export { createApprovalService, createApprovalDirectory } from './approvals.mjs';
+export { createDataOperations } from './data-ops.mjs';
+export { createReportService } from './report-service.mjs';
+export { createAsyncJobQueue } from './job-queue.mjs';

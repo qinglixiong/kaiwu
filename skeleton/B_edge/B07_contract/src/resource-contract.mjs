@@ -50,7 +50,7 @@ function normalizeField(raw, contractName) {
   if (RESERVED_FIELDS.has(name)) fail(`${contractName}: 字段名「${name}」是系统保留字段`, 'FIELD_RESERVED');
   const type = raw.type ?? 'string';
   if (!FIELD_TYPES.includes(type)) fail(`${contractName}.${name}: 不支持的字段类型「${String(type)}」`, 'FIELD_TYPE_UNSUPPORTED');
-  for (const key of ['required', 'readonly', 'unique', 'list', 'form', 'sortable', 'searchable', 'sensitive', 'persist']) {
+  for (const key of ['required', 'readonly', 'unique', 'list', 'form', 'sortable', 'searchable', 'sensitive', 'encrypted', 'persist']) {
     if (raw[key] !== undefined && typeof raw[key] !== 'boolean') fail(`${contractName}.${name}: ${key} 必须是布尔值`);
   }
   if (raw.query !== undefined && typeof raw.query !== 'boolean' && typeof raw.query !== 'string') fail(`${contractName}.${name}: query 必须是布尔值或查询模式`);
@@ -86,7 +86,10 @@ function normalizeField(raw, contractName) {
     sortable: raw.sortable === undefined ? true : raw.sortable,
     searchable: raw.searchable === true,
     sensitive,
+    encrypted: raw.encrypted === true,
     ...(readPermission ? { readPermission } : {}),
+    ...(isPlainObject(raw.readWhen) ? { readWhen: Object.freeze({ ...raw.readWhen }) } : {}),
+    ...(isPlainObject(raw.writeWhen) ? { writeWhen: Object.freeze({ ...raw.writeWhen }) } : {}),
     ...(writePermission ? { writePermission } : {}),
     ...(enumValues ? { enum: enumValues } : {}),
     ...(raw.default !== undefined ? { default: raw.default } : {}),
@@ -235,6 +238,14 @@ function normalizeWorkflow(raw, fields, contractName) {
   return Object.freeze({ stateField, actions: Object.freeze(actions) });
 }
 
+
+/* S30：数据运营契约字段（行级条件、共享协作者；全部默认关闭）。 */
+function normalizeRowPolicy(raw, contractName, permissionPrefix) {
+  if (raw === undefined || raw === null || raw === false) return null;
+  if (!isPlainObject(raw) || !isPlainObject(raw.condition)) fail(`${contractName}: rowPolicy 必须是 {condition,bypassPermission?} 且 condition 为对象`);
+  const bypassPermission = normalizePermission(raw.bypassPermission, contractName, 'rowPolicy', 'bypassPermission') ?? `${permissionPrefix}:read:all`;
+  return Object.freeze({ condition: Object.freeze({ ...raw.condition }), bypassPermission });
+}
 
 /* S29：声明式用例/自动化/审批契约（全部默认关闭，未声明不改变行为）。 */
 const ACTION_TYPES = new Set(['notify', 'inbox', 'webhook', 'useCase']);
@@ -449,6 +460,8 @@ export function defineResourceContract(input) {
   const useCases = normalizeUseCases(input.useCases, name);
   const automations = normalizeAutomations(input.automations, name);
   const approvals = normalizeApprovals(input.approvals, name);
+  const rowPolicy = normalizeRowPolicy(input.rowPolicy, name, permissionPrefix);
+  if (input.sharing !== undefined && typeof input.sharing !== 'boolean') fail(`${name}: sharing 必须是布尔值`);
 
   const contract = {
     schema: RESOURCE_CONTRACT_SCHEMA,
@@ -473,6 +486,8 @@ export function defineResourceContract(input) {
     useCases,
     automations,
     approvals,
+    rowPolicy,
+    sharing: input.sharing === true,
   };
   if (!FIELD_RE.test(contract.dataScope.ownerField) || !FIELD_RE.test(contract.dataScope.deptField)) fail(`${name}: dataScope 字段名非法`);
   return Object.freeze(contract);
@@ -584,4 +599,14 @@ export function automationsOf(contract) {
 export function approvalOf(contract, name) {
   if (!isResourceContract(contract)) fail('不是合法的资源契约');
   return (contract.approvals ?? []).find((a) => a.name === name) ?? null;
+}
+
+export function rowPolicyOf(contract) {
+  if (!isResourceContract(contract)) fail('不是合法的资源契约');
+  return contract.rowPolicy ?? null;
+}
+
+export function encryptedFieldsOf(contract) {
+  if (!isResourceContract(contract)) fail('不是合法的资源契约');
+  return Object.freeze(contract.fields.filter((f) => f.encrypted === true));
 }

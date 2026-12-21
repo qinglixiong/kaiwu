@@ -10,10 +10,14 @@ import {
   createSessionActorResolver, createAuthPolicy, createSystemAdminBridge,
   createCrudEventStoreSink, createCrudSearchBridge, createCrudReadModelBridge, createCrudToolkit,
   createConnectorRegistry, createAutomationEngine, createOutboxWorker,
+  createDataOperationsBridge, createTenantQuotaManager, createRateLimiter, createEventCacheInvalidator,
 } from '../../skeleton/C_application/C05_composition_root/src/index.mjs';
 import { createUseCaseRuntime, createApprovalService, createApprovalDirectory } from '../../skeleton/C_application/C01_service/src/index.mjs';
 import { createMemoryAuth, buildSessionCookie } from '../../skeleton/F_infrastructure/F04_auth/src/index.mjs';
 import { createMemoryObjectStore } from '../../skeleton/F_infrastructure/F05_object_storage/src/index.mjs';
+import { createFieldCipher, bytesToBase64Url, sha256 } from '../../skeleton/F_infrastructure/F07_kernel_capability/src/index.mjs';
+import { createMemoryCache } from '../../skeleton/E_data/E03_cache/src/index.mjs';
+import { renderReportPage, renderImportWizard } from '../../skeleton/A_client/A01_view/src/index.mjs';
 import { createMemoryDataSource, createOutboxStore } from '../../skeleton/E_data/E04_persistence/src/index.mjs';
 import { createMemoryEventStore } from '../../skeleton/E_data/E06_event_store/src/index.mjs';
 import { createMemoryBus, createMemoryCursorStore } from '../../skeleton/F_infrastructure/F01_message_bus/src/index.mjs';
@@ -42,7 +46,7 @@ export const customerContract = defineResourceContract({
   name: 'customers', title: '客户',
   fields: [
     { name: 'name', label: '客户名', type: 'string', required: true, maxLength: 40, query: 'like', searchable: true },
-    { name: 'phone', label: '电话', type: 'string', sensitive: true },
+    { name: 'phone', label: '电话', type: 'string', sensitive: true, encrypted: true },
     { name: 'level', label: '等级', type: 'enum', enum: ['normal', 'vip'], default: 'normal', query: 'eq' },
     ...ownerFields,
   ],
@@ -91,6 +95,11 @@ export const orderContract = defineResourceContract({
       { name: '复核会签', mode: 'all', roles: ['viewer'], timeoutMs: 86400000, timeoutAction: 'autoReject' },
     ],
   }],
+  rowPolicy: { condition: { any: [
+    { field: 'ownerId', op: 'eq', value: { $user: 'id' } },
+    { field: 'deptId', op: 'in', value: { $user: 'deptIds' } },
+  ] }, bypassPermission: 'orders:list:all' },
+  sharing: true,
   timestamps: true, audit: true, dataScope: scope,
 });
 
@@ -202,7 +211,7 @@ export async function createBusinessExample() {
     review2: (await auth.login('review2', '123456')).token,
   };
 
-  const objectStore = createMemoryObjectStore({ bucket: 'crud-kit' });
+  const objectStore = createMemoryObjectStore({ bucket: 'crud-kit', presignSecret: 'crud-kit-s30-presign-secret' });
   await objectStore.put('contracts/demo.pdf', 'demo-pdf', { contentType: 'application/pdf' });
   const files = { exists: async (key) => (await objectStore.head(key)) !== null };
 
@@ -395,9 +404,66 @@ export async function createBusinessExample() {
     userIdOf,
   };
 
+  // ---- S30 数据运营装配：加密、行级条件、报表/看板/打印、异步导入导出、配额限流与缓存 ----
+  const s30Reports = {
+    orderByStatus: {
+      name: 'orderByStatus', title: '订单状态汇总', resource: 'orders', groupBy: ['status'],
+      metrics: [{ kind: 'count', as: 'count' }, { kind: 'sum', field: 'amount', as: 'total' }],
+      sort: { key: 'status', direction: 'asc' },
+    },
+    customerByLevel: {
+      name: 'customerByLevel', title: '客户等级分布', resource: 'customers', groupBy: ['level'],
+      metrics: [{ kind: 'count', as: 'count' }],
+    },
+  };
+  const s30Dashboards = {
+    orders: {
+      name: 'orders', title: '订单经营看板',
+      widgets: [
+        { id: 'totalCount', type: 'kpi', title: '订单总数', report: 'orderByStatus', metric: 'count', span: 3 },
+        { id: 'byStatus', type: 'chart', title: '状态金额分布', report: 'orderByStatus', chart: 'bar', metric: 'total', span: 9 },
+      ],
+    },
+  };
+  const s30Clock = () => 1700000000000 + seq;
+  const s30Cache = createMemoryCache({ now: s30Clock });
+  const s30FieldCipher = createFieldCipher({
+    keys: { v1: bytesToBase64Url(sha256('kaiwu-s30-demo-key-v1')) },
+    active: 'v1',
+  });
+  const s30Quotas = createTenantQuotaManager({ quotas: { maxImportRows: 20000, maxExportRows: 50000 }, now: s30Clock });
+  const s30RateLimiter = createRateLimiter({ cache: s30Cache, limit: 1000, windowMs: 60000, now: s30Clock });
+  const s30Actors = {
+    admin: { id: userIdOf.admin, perms: ['*'], allScope: true, deptIds: ['d-root'] },
+    sales: { id: userIdOf.sales, perms: [], allScope: false, deptIds: ['d-root'] },
+    viewer: { id: userIdOf.viewer, perms: [], allScope: false, deptIds: [] },
+  };
+  const deptRows = (await sources.departments.list({})).rows.map((d) => ({ id: d.id, name: d.name, parentId: d.parentId ?? null }));
+  const s30Bridge = createDataOperationsBridge({
+    contracts: pilotContracts, sources, policy: createAuthPolicy({ authService: auth }),
+    ids: { newId: () => `do${++seq}` }, clock: { now: s30Clock }, audit: auditPort,
+    fieldCipher: s30FieldCipher, deptRows,
+    reports: s30Reports, dashboards: s30Dashboards,
+    cache: s30Cache, cacheTtlMs: 60000,
+    quotaManager: s30Quotas, rateLimiter: s30RateLimiter,
+    maxImportRows: 20000, maxExportRows: 50000,
+    resolveActor: async (actorId) => (Object.values(s30Actors).find((a) => a.id === actorId) ?? null),
+  });
+  const s30Invalidator = createEventCacheInvalidator({ dataOps: s30Bridge.dataOps });
+  const s30 = {
+    dataOps: s30Bridge.dataOps, reports: s30Bridge.reports, jobs: s30Bridge.jobs,
+    submitImport: s30Bridge.submitImport, submitExport: s30Bridge.submitExport, errorReport: s30Bridge.errorReport,
+    cache: s30Cache, fieldCipher: s30FieldCipher, quotaManager: s30Quotas, rateLimiter: s30RateLimiter,
+    invalidator: s30Invalidator, reportSpecs: s30Reports, dashboardSpecs: s30Dashboards,
+    actors: s30Actors, adminActor: s30Actors.admin, salesActor: s30Actors.sales, viewerActor: s30Actors.viewer,
+    presignUpload: (key, expiresInSec = 300) => objectStore.presign({ method: 'PUT', key, expiresInSec }),
+    verifyPresigned: (url, method = 'PUT') => objectStore.verifyPresigned(url, { method }),
+    view: { renderReportPage, renderImportWizard },
+  };
+
   return {
     app, auth, tokens, objectStore, eventStore, toolkit, observed,
-    s29,
+    s29, s30,
     auditEntries, sources, contracts: pilotContracts, seedCustomer: customer, seedOrder: order,
     systemAdmin, bootstrap, tenant: 't1',
     searchBridge: createCrudSearchBridge(customerContract),

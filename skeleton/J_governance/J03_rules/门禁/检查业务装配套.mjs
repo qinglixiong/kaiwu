@@ -60,6 +60,19 @@ const REQUIRED = [
   'E_data/E04_persistence/src/outbox-store.mjs',
   'F_infrastructure/F03_integration/src/outbound-webhook.mjs',
   'C_application/C05_composition_root/src/crud-automation.mjs',
+  'D_domain/D01_service/src/data-policy.mjs',
+  'D_domain/D01_service/src/report-rules.mjs',
+  'F_infrastructure/F07_kernel_capability/src/xlsx.mjs',
+  'F_infrastructure/F07_kernel_capability/src/field-cipher.mjs',
+  'C_application/C01_service/src/data-ops.mjs',
+  'C_application/C01_service/src/report-service.mjs',
+  'C_application/C01_service/src/job-queue.mjs',
+  'C_application/C05_composition_root/src/crud-data-ops.mjs',
+  'E_data/E05_read_model/src/report-snapshot.mjs',
+  'A_client/A01_view/src/data-ops-view.mjs',
+  'A_client/A03_state/src/data-ops-state.mjs',
+  'A_client/A06_data_access/src/data-ops-client.mjs',
+  'A_client/A10_design_system/src/data-ops-slots.mjs',
 ];
 for (const rel of REQUIRED) expectFile(rel);
 if (!/REAL/.test(read('E_data/E02_orm/src/table.mjs'))) errors.push('E02 缺少 REAL 列类型（金额/单价等非整数数值）');
@@ -74,6 +87,7 @@ const EXAMPLE_FILES = [
   'tests/business.test.mjs',
   'tests/business-s28.test.mjs',
   'tests/business-s29.test.mjs',
+  'tests/business-s30.test.mjs',
   'README.md',
 ];
 for (const rel of EXAMPLE_FILES) expectFile(`example/crud-kit/${rel}`, repoRoot);
@@ -91,6 +105,8 @@ if (!/行数|手写/.test(exampleReadme) || !/2173/.test(exampleReadme)) errors.
 if (!/S29/.test(exampleReadme) || !/business-s29\.test\.mjs/.test(exampleReadme)) errors.push('试点 README 未记录 S29 业务闭环验证');
 if (!read('example/crud-kit/business.mjs', repoRoot).includes('createUseCaseRuntime') || !read('example/crud-kit/business.mjs', repoRoot).includes('createApprovalService')) errors.push('S29 试点 business.mjs 未接入用例编排与审批服务');
 if (!read('example/crud-kit/business.mjs', repoRoot).includes('createAutomationEngine')) errors.push('S29 试点 business.mjs 未接入声明式自动化');
+if (!read('example/crud-kit/business.mjs', repoRoot).includes('createDataOperationsBridge') || !read('example/crud-kit/business.mjs', repoRoot).includes('createFieldCipher')) errors.push('S30 试点 business.mjs 未接入数据运营桥与字段加密');
+if (!/S30/.test(exampleReadme) || !/business-s30\.test\.mjs/.test(exampleReadme)) errors.push('试点 README 未记录 S30 数据运营验证');
 
 /* 治理落位 */
 const adrDir = path.join(root, 'J_governance/J02_docs/adr');
@@ -119,11 +135,19 @@ try {
     if (!exists(carrier.owner)) errors.push(`crud.resource-kit owner 不存在：${carrier.owner}`);
     if (carrier.gate !== 'J_governance/J03_rules/门禁/检查业务装配套.mjs') errors.push('crud.resource-kit gate 应指向 检查业务装配套.mjs');
   }
+  for (const id of ['crud.data-ops', 'crud.reporting-print', 'security.field-cipher']) {
+    const c = (registry.carriers || []).find((x) => x.id === id);
+    if (!c) errors.push(`承载点登记.json 缺少 ${id} 口径`);
+    else {
+      if (!exists(c.owner)) errors.push(`${id} owner 不存在：${c.owner}`);
+      if (c.gate !== 'J_governance/J03_rules/门禁/检查业务装配套.mjs') errors.push(`${id} gate 应指向 检查业务装配套.mjs`);
+    }
+  }
 } catch (e) {
   errors.push(`承载点登记.json 解析失败：${e.message}`);
 }
 const rulesText = read('J_governance/J03_rules/规则清单.md');
-for (const id of ['R-CRUD-01', 'R-CRUD-02', 'R-CRUD-03']) {
+for (const id of ['R-CRUD-01', 'R-CRUD-02', 'R-CRUD-03', 'R-CRUD-04']) {
   const line = rulesText.split('\n').find((l) => l.startsWith(`| ${id} `));
   if (!line) errors.push(`规则清单缺少 ${id}`);
   else if (!line.includes('检查业务装配套.mjs')) errors.push(`${id} 未指向 检查业务装配套.mjs`);
@@ -369,6 +393,94 @@ const rulesS29 = read('J_governance/J03_rules/规则清单.md');
 if (!rulesS29.includes('检查业务装配套.mjs')) errors.push('规则清单缺少业务装配套门禁指向');
 const adr14 = adrFiles.find((n) => /^ADR-0014-.*\.md$/.test(n));
 if (!adr14) errors.push('缺少 ADR-0014（S29 业务闭环实现决策）');
+
+
+/* 5) S30 数据运营门禁：声明加法兼容 + 安全边界静态断言 */
+const s30Files = [
+  'D_domain/D01_service/src/data-policy.mjs',
+  'D_domain/D01_service/src/report-rules.mjs',
+  'D_domain/D01_service/tests/data-policy-report.test.mjs',
+  'F_infrastructure/F07_kernel_capability/src/xlsx.mjs',
+  'F_infrastructure/F07_kernel_capability/src/field-cipher.mjs',
+  'F_infrastructure/F07_kernel_capability/tests/data-ops-crypto-xlsx.test.mjs',
+  'C_application/C01_service/src/data-ops.mjs',
+  'C_application/C01_service/src/report-service.mjs',
+  'C_application/C01_service/src/job-queue.mjs',
+  'C_application/C01_service/tests/data-ops-report-jobs.test.mjs',
+  'C_application/C05_composition_root/src/crud-data-ops.mjs',
+  'C_application/C05_composition_root/tests/crud-data-ops.test.mjs',
+  'E_data/E05_read_model/src/report-snapshot.mjs',
+  'E_data/E05_read_model/tests/report-snapshot.test.mjs',
+  'I_delivery/I03_test/tests/crud_kit_s30_e2e.test.mjs',
+];
+for (const rel of s30Files) expectFile(rel);
+mustThrow(() => defineResourceContract({
+  name: 'bad-rowpolicy', title: '坏行级', fields: [{ name: 'x', label: 'X', type: 'string' }],
+  rowPolicy: { condition: null },
+}), 'S30 行级条件缺失');
+mustThrow(() => defineResourceContract({
+  name: 'bad-share', title: '坏共享', fields: [{ name: 'x', label: 'X', type: 'string' }],
+  sharing: 'yes',
+}), 'S30 共享开关非布尔');
+mustThrow(() => defineResourceContract({
+  name: 'bad-field-flag', title: '坏字段', fields: [{ name: 'x', label: 'X', type: 'string', encrypted: 'yes' }],
+}), 'S30 加密标记非布尔');
+const s30Contract = defineResourceContract({
+  name: 's30-orders', title: 'S30 订单', sharing: true, timestamps: true,
+  rowPolicy: { condition: { any: [{ field: 'ownerId', op: 'eq', value: { $user: 'id' } }] } },
+  fields: [
+    { name: 'ownerId', label: '归属', type: 'string', required: true, query: 'eq' },
+    { name: 'phone', label: '电话', type: 'string', sensitive: true, encrypted: true },
+    { name: 'amount', label: '金额', type: 'number', sensitive: true, readWhen: { field: 'ownerId', op: 'eq', value: { $user: 'id' } }, writeWhen: { field: 'ownerId', op: 'eq', value: { $user: 'id' } } },
+  ],
+});
+if (s30Contract.rowPolicy?.bypassPermission !== 's30-orders:read:all') errors.push('S30 行级条件默认 bypassPermission 派生错误');
+if (s30Contract.sharing !== true || s30Contract.fields.find((f) => f.name === 'phone')?.encrypted !== true) errors.push('S30 字段加密/共享归一化错误');
+const s30Plan = contractSuitePlan([s30Contract])[0];
+if (JSON.stringify(s30Plan.dataOps.encryptedFields) !== JSON.stringify(['phone']) || s30Plan.dataOps.sharing !== true || !s30Plan.dataOps.rowPolicy) errors.push('S30 I02 交付计划未投影数据运营声明');
+const xlsxSrc = read('F_infrastructure/F07_kernel_capability/src/xlsx.mjs');
+for (const needle of ['XLSX_LIMITS', 'XLSX_FORMULA_LEAD', 'crc32', 'inflateRawSync', 'XLSX_BAD_ZIP', 'XLSX_TOO_LARGE']) {
+  if (!xlsxSrc.includes(needle)) errors.push(`S30 XLSX 缺少安全机制：${needle}`);
+}
+const cipherSrc = read('F_infrastructure/F07_kernel_capability/src/field-cipher.mjs');
+for (const needle of ['createAesGcmCipher', 'aad', 'rotate', 'k:']) {
+  if (!cipherSrc.includes(needle)) errors.push(`S30 字段加密缺少：${needle}`);
+}
+const dataPolicySrc = read('D_domain/D01_service/src/data-policy.mjs');
+for (const needle of ['compileRowCondition', 'deptSubtreeIds', 'isShareActive', 'allowsFieldRead', 'allowsFieldWrite', 'maskFields', 'suggestIndexes']) {
+  if (!dataPolicySrc.includes(needle)) errors.push(`S30 权限规则缺少：${needle}`);
+}
+if (/eval\s*\(|new Function\s*\(/.test(dataPolicySrc + read('D_domain/D01_service/src/report-rules.mjs'))) errors.push('S30 条件/报表规则不得使用 eval/Function');
+const dataOpsSrc = read('C_application/C01_service/src/data-ops.mjs');
+for (const needle of ['allRows', 'secureRows', 'projectRow', 'skipUniqueCheck', 'share', 'revokeShare']) {
+  if (!dataOpsSrc.includes(needle)) errors.push(`S30 数据运营用例缺少：${needle}`);
+}
+const reportRulesSrc = read('D_domain/D01_service/src/report-rules.mjs');
+for (const needle of ['renderDashboardHtml', 'renderPrintHtml', 'renderBatchPrintHtml', 'renderPieChartSvg', 'renderLineChartSvg', 'reportToCsv', 'timeBucketOf']) {
+  if (!reportRulesSrc.includes(needle)) errors.push(`S30 报表/看板/打印缺少：${needle}`);
+}
+const dataOpsBridgeSrc = read('C_application/C05_composition_root/src/crud-data-ops.mjs');
+for (const needle of ['QUOTA_EXCEEDED', 'RATE_LIMITED', 'createTenantQuotaManager', 'createRateLimiter', 'createEventCacheInvalidator', 'dryRun', 'IMPORT_VALIDATION_FAILED']) {
+  if (!dataOpsBridgeSrc.includes(needle)) errors.push(`S30 数据运营装配缺少：${needle}`);
+}
+const jobSrc = read('C_application/C01_service/src/job-queue.mjs');
+for (const needle of ['errorReportCsv', 'progress', 'maxAttempts', 'attempts']) {
+  if (!jobSrc.includes(needle)) errors.push(`S30 异步任务缺少：${needle}`);
+}
+const adr15 = adrFiles.find((n) => /^ADR-0015-.*\.md$/.test(n));
+if (!adr15) errors.push('缺少 ADR-0015（S30 数据运营实现决策）');
+else {
+  for (const key of ['状态', '日期', 'deciders', 'next_review_due', '背景', '决策', '考虑过的选项', '后果']) {
+    if (!read(`J_governance/J02_docs/adr/${adr15}`).includes(key)) errors.push(`ADR-0015 缺少必填字段：${key}`);
+  }
+}
+const wave3 = read('J_governance/J04_skills/流程/wave3-业务装配套全案.md');
+if (!/S30 已完成/.test(wave3)) errors.push('wave3 全案进度未记录 S30 已完成');
+if (!/S30/.test(read('example/crud-kit/README.md', repoRoot)) || !/business-s30\.test\.mjs/.test(read('example/crud-kit/README.md', repoRoot))) errors.push('example/crud-kit/README.md 未记录 S30 数据运营');
+const debt30 = JSON.parse(read('J_governance/J02_docs/技术债台账.json')).entries.find((e) => e.id === 'TD-0009');
+if (!debt30 || debt30.source_adr !== 'ADR-0015') errors.push('技术债台账缺少 S30 边界条目 TD-0009');
+const ledger30 = read('J_governance/J05_assets/资产台账.yaml');
+if (!/decision_v5:.*ADR-0015/.test(ledger30) || !/S30 增/.test(ledger30)) errors.push('资产台账未登记 S30/ADR-0015');
 
 if (errors.length) {
   console.error(`✗ 业务装配套门禁未通过（${errors.length} 项）：\n- ${errors.join('\n- ')}`);

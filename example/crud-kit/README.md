@@ -58,17 +58,18 @@ S26 的 `products.mjs + server.mjs` 保持原样可跑；S27/S28 用契约驱动
 # 启动多资源试点（默认 http://localhost:4311，账号 admin / sales / viewer，口令 123456）
 node example/crud-kit/business-server.mjs
 # 跑多资源端到端测试（业务闭环 + S28 可用性底座）
-node --test example/crud-kit/tests/business.test.mjs example/crud-kit/tests/business-s28.test.mjs example/crud-kit/tests/business-s29.test.mjs
+node --test example/crud-kit/tests/business.test.mjs example/crud-kit/tests/business-s28.test.mjs example/crud-kit/tests/business-s29.test.mjs example/crud-kit/tests/business-s30.test.mjs
 ```
 
 | 文件 | 行数 | 职责 |
 | --- | ---: | --- |
-| `business.mjs` | 413 | 14 份资源契约（业务 5：客户/订单/订单明细/库存/商品 + 系统域 9）＋ 装配根与桥（F04 会话与策略、F05 附件、E06 事件、AI 工具、搜索/读模型桥、系统域桥）＋ S29 用例/Outbox/自动化/审批装配与种子 |
+| `business.mjs` | 479 | 14 份资源契约（业务 5：客户/订单/订单明细/库存/商品 + 系统域 9）＋ 装配根与桥（F04 会话与策略、F05 附件、E06 事件、AI 工具、搜索/读模型桥、系统域桥）＋ S29 用例/Outbox/自动化/审批装配与种子＋ S30 数据运营桥（加密/行级/共享/报表/异步任务/配额限流/缓存） |
 | `business-server.mjs` | 409 | 薄 HTTP 适配：`/login` F04 会话 Cookie、C05 API、A01 通用运行时页、`/runtime/**` 白名单模块、`/files/upload` 与受保护下载、`/api/users/{add,update,remove}` 桥接 |
 | `public/app.css` | 78 | 通用页外壳/侧栏/对话框/子表/上传进度/可访问性样式，沿用 A10 基线套经壳槽位接入 |
 | `tests/business.test.mjs` | 163 | S27 端到端：登录/多租户隔离/字段脱敏/关联/流程/守卫/附件/批量/CSV/软删除恢复/审计/AI 工具/事件桥 |
 | `tests/business-s28.test.mjs` | 198 | S28 端到端：运行时页与 boot/模块白名单、空租户初始化、系统用户密码闭环/角色同步/禁用/改密/只读审计、附件上传下载与 MIME/权限拒绝 |
 | `tests/business-s29.test.mjs` | 123 | S29 端到端：主从下单库存不足全回滚、幂等重复提交、取消回补库存、Outbox relay/worker 去重、通知/站内待办/Webhook 连接器自动化、两级审批（或签+会签）与越权拒绝 |
+| `tests/business-s30.test.mjs` | 112 | S30 端到端：字段加密落库/审计无明文、行级条件覆盖列表/详情/更新/删除/导出/报表、共享与过期、报表/看板/打印转义、缓存失效、配额限流、预签名直传、CSV/XLSX 异步导入与错误报告、异步导出对象存储 |
 
 相比 S26，单个资源仍然只需声明契约；登录会话、租户隔离、关联展开脱敏、流程状态机、软删除与恢复、批量修改删除、CSV 导入导出、附件上传下载、密码虚拟字段（只写不落库不回传）、只读审计、AI 工具定义与权限、事件/搜索/读模型桥都由既有层提供。通用页浏览器运行时由 `A_client/A01_view/src/crud-runtime.client.mjs` 提供（846 行，属 A01 视图层），系统域桥由 `C_application/C05_composition_root/src/crud-system.mjs`（404 行）提供，系统域契约由 `B_edge/B07_contract/src/system-contracts.mjs`（143 行）提供，业务文件不复制这些实现。
 
@@ -86,3 +87,19 @@ node --test example/crud-kit/tests/business.test.mjs example/crud-kit/tests/busi
 | 轻量多级审批 | `C_application/C01_service/src/approvals.mjs` | 订单契约声明 `large-order`：销售或签 → 复核会签（超时自动驳回），用户与角色来自 F04 账户；转办/撤回/催办/超时/待办中心可用 |
 
 F03 出站安全客户端 `F_infrastructure/F03_integration/src/outbound-webhook.mjs` 提供签名、幂等、超时、私网/回环/元数据地址拒绝、重定向逐跳复检与次数上限，secret 不写入日志或错误信息；邮件/短信/存储/支付只提供 `CONNECTOR_MANIFEST` 清单与适配接口，不内置供应商账号。仍禁止完整 BPMN、可视化流程设计器、任意服务端脚本与把外部 HTTP 放进数据库事务。
+
+
+## S30 数据运营装配（XLSX / 权限进阶 / 加密 / 报表看板打印 / 缓存配额）
+
+`business.mjs` 在 S29 基础上按契约声明追加数据运营能力，全部由既有层组合，不新增层、不引入第三方依赖；未声明不启用，既有契约行为不变：
+
+| 能力 | 承载层/文件 | 试点接法 |
+| --- | --- | --- |
+| 行级/字段条件与共享 | `D_domain/D01_service/src/data-policy.mjs` + `C_application/C01_service/src/data-ops.mjs` | 订单声明 `rowPolicy`（本人或本部门子树可见，`orders:list:all` 可越权看全量）与 `sharing: true`；共享协作者带过期；字段 `readWhen/writeWhen` 条件读写；列表/详情/更新/删除/导出/报表统一收口 |
+| 敏感字段加密 | `F_infrastructure/F07_kernel_capability/src/field-cipher.mjs` | 客户 `phone` 声明 `encrypted: true`；AES-256-GCM + AAD 绑定租户/资源/记录/字段，密文 `k:v1:...` 落库，审计与日志无明文，读取按权限解密/脱敏 `***`；支持密钥版本轮换 |
+| XLSX/CSV 与异步任务 | `F_infrastructure/F07_kernel_capability/src/xlsx.mjs` + `C_application/C01_service/src/job-queue.mjs` + `C_application/C05_composition_root/src/crud-data-ops.mjs` | 内置 `zlib` 最小 ZIP/OOXML 读写，限制文件/解压/行列/单元格并拦截公式注入与坏包；导入映射/唯一键 upsert/dry-run/分块进度/行号错误报告；导出写对象存储 `exports/<jobId>.<format>` |
+| 报表/看板/打印 | `D_domain/D01_service/src/report-rules.mjs` + `C_application/C01_service/src/report-service.mjs` + `A_client/A01_view/src/data-ops-view.mjs` | 声明式报表（聚合/分组/时间桶/过滤/排序）、纯 SVG 表格/KPI/柱状/折线/饼图、CSV/XLSX 导出、栅格看板、打印模板转义/水印/页码/批量打印；大报表可选 E05 `createReportRowProjection` 行快照并经 `dataOps.secureRows` 二次裁决 |
+| 缓存与租户运营 | `E03` + `C05/crud-data-ops.mjs` | 列表读缓存命中与事件驱动失效；每租户存储/行数/导入导出/报表配额（413 `QUOTA_EXCEEDED`）与固定窗口限流（429 `RATE_LIMITED`）；列表/筛选/排序/搜索字段推导索引建议 |
+| 客户端投影 | `A_client/A01_view/src/data-ops-view.mjs`、`A03_state/src/data-ops-state.mjs`、`A06_data_access/src/data-ops-client.mjs`、`A10_design_system/src/data-ops-slots.mjs` | 报表页/导入向导/打印预览视图、导入向导状态机、数据运营客户端与新增槽位；不改壳体既有交互 |
+
+验收证据见 `example/crud-kit/tests/business-s30.test.mjs`、`skeleton/I_delivery/I03_test/tests/crud_kit_s30_e2e.test.mjs`、各层单测与 `检查业务装配套.mjs` 的 S30 负例/静态安全断言。未达标边界登记为 TD-0009（最小 XLSX、内存报表聚合、任务队列未内置调度器、演示适配器与原生打印）。

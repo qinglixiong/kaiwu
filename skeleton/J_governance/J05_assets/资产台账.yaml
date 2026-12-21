@@ -22,8 +22,21 @@ assets:
       automation: C_application/C05_composition_root/src/crud-automation.mjs
       outbound_webhook: F_infrastructure/F03_integration/src/outbound-webhook.mjs
       automation_rules: D_domain/D01_service/src/automation-rules.mjs
+      data_ops: C_application/C01_service/src/data-ops.mjs
+      report_service: C_application/C01_service/src/report-service.mjs
+      job_queue: C_application/C01_service/src/job-queue.mjs
+      data_ops_bridge: C_application/C05_composition_root/src/crud-data-ops.mjs
+      data_policy: D_domain/D01_service/src/data-policy.mjs
+      report_rules: D_domain/D01_service/src/report-rules.mjs
+      xlsx: F_infrastructure/F07_kernel_capability/src/xlsx.mjs
+      field_cipher: F_infrastructure/F07_kernel_capability/src/field-cipher.mjs
+      report_snapshot: E_data/E05_read_model/src/report-snapshot.mjs
+      data_ops_view: A_client/A01_view/src/data-ops-view.mjs
+      data_ops_state: A_client/A03_state/src/data-ops-state.mjs
+      data_ops_client: A_client/A06_data_access/src/data-ops-client.mjs
+      data_ops_slots: A_client/A10_design_system/src/data-ops-slots.mjs
       generator: I_delivery/I02_codegen/src/resource-kit.mjs
-      test: I_delivery/I03_test/tests/crud_kit_s29_e2e.test.mjs
+      test: I_delivery/I03_test/tests/crud_kit_s30_e2e.test.mjs
     contract: B_edge/B07_contract/contracts/resource.md
     owner: 治理者 / 业务装配套批次
     status: active
@@ -37,5 +50,6 @@ assets:
     decision_v2: J_governance/J02_docs/adr/ADR-0011-业务装配套v2能力边界与安全默认.md
     decision_v3: J_governance/J02_docs/adr/ADR-0013-业务装配套可用性底座实现决策.md
     decision_v4: J_governance/J02_docs/adr/ADR-0014-S29业务闭环实现决策.md
+    decision_v5: J_governance/J02_docs/adr/ADR-0015-S30数据运营实现决策.md
     gate: J_governance/J03_rules/门禁/检查业务装配套.mjs
-    notes: 不整体内化 cool-admin；不做低代码平台；不自动建表；存量 example/admin-scaffold 并存过渡；S27 增 v2 显式能力与 example/crud-kit/business.mjs 多资源试点；S28 增通用页浏览器运行时、系统域 9 类契约与桥、基础附件上传下载与 12 资源试点；S29 增跨资源用例、Outbox 自动化、出站 Webhook 安全与轻量多级审批，example 扩至 14 契约并接业务闭环
+    notes: 不整体内化 cool-admin；不做低代码平台；不自动建表；存量 example/admin-scaffold 并存过渡；S27 增 v2 显式能力与 example/crud-kit/business.mjs 多资源试点；S28 增通用页浏览器运行时、系统域 9 类契约与桥、基础附件上传下载与 12 资源试点；S29 增跨资源用例、Outbox 自动化、出站 Webhook 安全与轻量多级审批，example 扩至 14 契约并接业务闭环；S30 增 XLSX/异步导入导出、行级/字段条件权限与共享、AES-256-GCM 字段加密、声明式报表/看板/打印、缓存失效/配额限流与大报表读模型快照

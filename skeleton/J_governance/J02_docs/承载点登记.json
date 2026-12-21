@@ -189,6 +189,34 @@
       "owner": "F_infrastructure/F03_integration/src/outbound-webhook.mjs",
       "projections": [],
       "gate": "J_governance/J03_rules/门禁/检查业务装配套.mjs"
+    },
+    {
+      "id": "crud.data-ops",
+      "topic": "业务装配套 S30 数据运营口径：行级条件 DSL、部门树、共享协作者过期、字段条件读写、字段加密/脱敏、异步导入导出与配额限流",
+      "owner": "C_application/C01_service/src/data-ops.mjs",
+      "projections": [
+        "C_application/C05_composition_root/src/crud-data-ops.mjs"
+      ],
+      "gate": "J_governance/J03_rules/门禁/检查业务装配套.mjs"
+    },
+    {
+      "id": "crud.reporting-print",
+      "topic": "业务装配套 S30 声明式报表/看板/打印口径：聚合分组时间桶、纯 SVG 图表、CSV/XLSX 导出、打印转义/水印/页码/批量",
+      "owner": "D_domain/D01_service/src/report-rules.mjs",
+      "projections": [
+        "C_application/C01_service/src/report-service.mjs",
+        "A_client/A01_view/src/data-ops-view.mjs"
+      ],
+      "gate": "J_governance/J03_rules/门禁/检查业务装配套.mjs"
+    },
+    {
+      "id": "security.field-cipher",
+      "topic": "业务装配套 S30 敏感字段加密与 XLSX 安全口径：AES-256-GCM AAD 绑定与密钥轮换、ZIP/OOXML 限额、公式注入防护",
+      "owner": "F_infrastructure/F07_kernel_capability/src/field-cipher.mjs",
+      "projections": [
+        "F_infrastructure/F07_kernel_capability/src/xlsx.mjs"
+      ],
+      "gate": "J_governance/J03_rules/门禁/检查业务装配套.mjs"
     }
   ],
   "indexes": [

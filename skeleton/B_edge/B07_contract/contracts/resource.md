@@ -108,3 +108,10 @@ defineResourceContract({
 - 动词全集由 `allVerbsOf(contract)` 派生：六动作 + `batchUpdate/batchRemove/import/export` +（软删时）`restore/purge` + 流程动作；`actionsOf(contract)` 仍只返回 S26 六动作；`actions()` 同样保持六动作，扩展动作由 `allActions()` 暴露。
 - 领域事件：`add/update/remove/restore/purge/流程动作` 发出 `{ type: '<resource>.<action>', resource, action, id, actor, tenant, at, before, after }`，emit 异常不打断业务；AI 工具由 `aiToolsFromContract(contract)` 投影为 G06 工具（写动作与流程动作 `requiresApproval: true`），执行仍走 C05 `dispatchAs` 的权限/数据范围/租户校验。
 - 迁移边界：I02 `migrationFromContract`/`migrateContracts` 仅生成并执行显式迁移计划（E08），不在生产自动改库；软删/文件/流程/敏感字段均在契约显式声明，未声明不偷偷开启。
+
+## S30 数据运营声明（加法，默认关闭）
+
+- 字段可选：`encrypted: boolean`（敏感字段落库加密，需装配 `fieldCipher`）、`readWhen` / `writeWhen`（结构化条件 AST，按当前用户/行判定字段条件读/写；读拒绝返回 `***`，写拒绝 403）。
+- 资源顶层可选：`rowPolicy: { condition, bypassPermission? }`（结构化条件 AST，支持 `$user.id/$user.deptIds/$user.roleIds/$user.perms/$tenant/$record` 占位符，禁止 `eval/Function`；`bypassPermission` 默认 `<资源>:read:all`，命中可看全量）；`sharing: boolean`（允许共享协作者，带 `expiresAt` 过期）。
+- 导出：`rowPolicyOf(contract)`、`encryptedFieldsOf(contract)`。
+- 标注非布尔、`rowPolicy.condition` 缺失在 `defineResourceContract` 即拒绝；未声明不改变既有 CRUD 行为。

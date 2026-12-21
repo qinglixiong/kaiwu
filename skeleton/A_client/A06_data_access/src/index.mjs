@@ -7,3 +7,4 @@ export { HttpDataSource } from './remote_data_source.mjs';
 export { createB07MockServer, createMockFetch } from './mock_wire.mjs';
 export { buildResourceUrl, stableStringify, wireRequest } from './http_wire.mjs';
 export { CrudClient, CrudRequestError, createCrudClient } from './crud_client.mjs';
+export { DataOpsClient, createDataOpsClient } from './data-ops-client.mjs';
