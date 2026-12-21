@@ -61,10 +61,20 @@ function readCss(skeletonDir, projects) {
   const files = [
     path.join(a10, 'tokens/generated/tokens.css'),
     path.join(a10, 'tokens/generated/themes.css'),
+  ];
+  // 标准组件外观（A10 components/<name>/default/look.css）：统一宿主直接消费声明式组件的类名，不再只靠旧 hs-* 桥接样式
+  const compRoot = path.join(a10, 'components');
+  if (fs.existsSync(compRoot)) {
+    for (const name of fs.readdirSync(compRoot).sort()) {
+      const look = path.join(compRoot, name, 'default/look.css');
+      if (fs.existsSync(look)) files.push(look);
+    }
+  }
+  files.push(
     path.join(here, 'assets/app.css'),
     path.join(here, 'assets/headless-console.css'),
     path.join(here, 'assets/shell-bridge.css'),
-  ];
+  );
   let css = '';
   for (const f of files) {
     if (fs.existsSync(f)) css += `\n/* ${path.basename(f)} */\n${fs.readFileSync(f, 'utf8')}\n`;
@@ -268,8 +278,8 @@ document.addEventListener('change', function (e) {
       if (wrap.__tblInit) return;
       wrap.__tblInit = true;
       var id = wrap.getAttribute('data-table-id');
-      var tbody = wrap.querySelector('.hs-table-body');
-      var allRows = Array.prototype.slice.call(tbody.querySelectorAll('tr.hs-table-row'));
+      var tbody = wrap.querySelector('.table__body');
+      var allRows = Array.prototype.slice.call(tbody.querySelectorAll('tr.table__row'));
       var state = { page: 1, size: Number(wrap.getAttribute('data-page-size')) || 20, query: '', sortKey: '', sortDir: 1, filtered: allRows.slice() };
       var defaultSort = wrap.getAttribute('data-default-sort');
       if (defaultSort) { var sp = defaultSort.split(':'); state.sortKey = sp[0]; state.sortDir = sp[1] === 'desc' ? -1 : 1; }
@@ -278,12 +288,12 @@ document.addEventListener('change', function (e) {
       var nav = wrap.querySelector('[data-pag]');
       var emptyState = wrap.querySelector('[data-empty-state]');
       function sortValue(row, key) {
-        var cell = row.querySelector('td[data-col-key="' + key + '"]');
+        var cell = row.querySelector('td[data-field="' + key + '"]');
         return cell ? cell.textContent.trim().toLowerCase() : '';
       }
       function apply() {
         var q = state.query.trim().toLowerCase();
-        state.filtered = allRows.filter(function (r) { return !q || (r.getAttribute('data-search') || '').indexOf(q) >= 0; });
+        state.filtered = allRows.filter(function (r) { return !q || ((r.getAttribute('data-search') || r.textContent || '').toLowerCase()).indexOf(q) >= 0; });
         if (state.sortKey) {
           state.filtered.sort(function (a, b) {
             var av = sortValue(a, state.sortKey), bv = sortValue(b, state.sortKey);
@@ -300,7 +310,7 @@ document.addEventListener('change', function (e) {
         allRows.forEach(function (r) { r.style.display = 'none'; });
         pageRows.forEach(function (r) { r.style.display = ''; tbody.appendChild(r); });
         if (emptyState) emptyState.hidden = total > 0;
-        var tbl = wrap.querySelector('.hs-table'); if (tbl) tbl.style.display = total > 0 ? '' : 'none';
+        var tbl = wrap.querySelector('[data-table-surface]'); if (tbl) tbl.style.display = total > 0 ? '' : 'none';
         var foot = wrap.querySelector('[data-table-footer]'); if (foot) foot.style.display = total > 0 ? '' : 'none';
         if (countEl) countEl.textContent = '共 ' + total + ' 条 · 第 ' + state.page + '/' + pages + ' 页';
         if (nav) {
@@ -309,25 +319,34 @@ document.addEventListener('change', function (e) {
           html += '<button type="button" class="hs-pag-btn" data-page-next="' + id + '"' + (state.page >= pages ? ' disabled' : '') + '>下一页</button>';
           nav.innerHTML = html;
         }
-        wrap.querySelectorAll('th[data-sortable]').forEach(function (th) {
+        wrap.querySelectorAll('th[data-col-key]').forEach(function (th) {
+          if (!th.querySelector('.table__sort')) return;
           th.removeAttribute('data-sort-dir');
-          if (th.getAttribute('data-col-key') === state.sortKey) th.setAttribute('data-sort-dir', state.sortDir > 0 ? 'asc' : 'desc');
+          th.removeAttribute('aria-sort');
+          var ind = th.querySelector('.table__sort-indicator');
+          if (ind) ind.textContent = '↕';
+          if (th.getAttribute('data-col-key') === state.sortKey) {
+            var dir = state.sortDir > 0 ? 'asc' : 'desc';
+            th.setAttribute('data-sort-dir', dir);
+            th.setAttribute('aria-sort', dir === 'asc' ? 'ascending' : 'descending');
+            if (ind) ind.textContent = dir === 'asc' ? '▲' : '▼';
+          }
         });
       }
       wrap.__applyTable = apply;
       wrap.__gotoPage = function (p) { state.page = p; apply(); };
       if (search) search.addEventListener('input', function () { state.query = search.value; state.page = 1; apply(); });
       wrap.addEventListener('click', function (e) {
-        var th = e.target.closest ? e.target.closest('th[data-sortable]') : null;
-        if (th) { var k = th.getAttribute('data-col-key'); if (state.sortKey === k) state.sortDir = -state.sortDir; else { state.sortKey = k; state.sortDir = 1; } apply(); }
-        var tr = e.target.closest ? e.target.closest('tr.hs-table-row') : null;
-        if (tr) { wrap.querySelectorAll('tr.hs-table-row').forEach(function (r) { r.setAttribute('data-state', 'idle'); r.tabIndex = -1; }); tr.setAttribute('data-state', 'selected'); tr.tabIndex = 0; }
+        var th = e.target.closest ? e.target.closest('th[data-col-key]') : null;
+        if (th && th.querySelector('.table__sort')) { var k = th.getAttribute('data-col-key'); if (state.sortKey === k) state.sortDir = -state.sortDir; else { state.sortKey = k; state.sortDir = 1; } apply(); }
+        var tr = e.target.closest ? e.target.closest('tr.table__row') : null;
+        if (tr) { wrap.querySelectorAll('tr.table__row').forEach(function (r) { r.setAttribute('data-state', 'idle'); r.tabIndex = -1; }); tr.setAttribute('data-state', 'selected'); tr.tabIndex = 0; }
       });
       wrap.addEventListener('change', function (e) {
         var cb = e.target.closest ? e.target.closest('[data-col-toggle]') : null;
         if (!cb) return;
         var key = cb.getAttribute('data-col-toggle');
-        wrap.querySelectorAll('[data-col-key="' + key + '"]').forEach(function (el) { el.style.display = cb.checked ? '' : 'none'; });
+        wrap.querySelectorAll('th[data-col-key="' + key + '"], td[data-field="' + key + '"]').forEach(function (el) { el.style.display = cb.checked ? '' : 'none'; });
       });
       var psBtn = wrap.querySelector('[data-page-size-trigger]');
       if (psBtn) psBtn.addEventListener('click', function (e) {
@@ -346,9 +365,9 @@ document.addEventListener('change', function (e) {
       if (exp) exp.addEventListener('click', function () {
         var cols = Array.prototype.slice.call(wrap.querySelectorAll('th[data-col-key]')).filter(function (th) { return th.style.display !== 'none'; });
         var keys = cols.map(function (th) { return th.getAttribute('data-col-key'); });
-        var lines = [cols.map(function (th) { return '"' + (th.getAttribute('data-column-title') || '').replace(/"/g, '""') + '"'; }).join(',')];
+        var lines = [cols.map(function (th) { return '"' + (th.textContent || '').replace(/[\u25b2\u25bc\u2195]/g, '').replace(/"/g, '""') + '"'; }).join(',')];
         state.filtered.forEach(function (r) {
-          lines.push(keys.map(function (k) { var c = r.querySelector('td[data-col-key="' + k + '"]'); return '"' + (c ? c.textContent.trim().replace(/"/g, '""') : '') + '"'; }).join(','));
+          lines.push(keys.map(function (k) { var c = r.querySelector('td[data-field="' + k + '"]'); return '"' + (c ? c.textContent.trim().replace(/"/g, '""') : '') + '"'; }).join(','));
         });
         var blob = new Blob(['\\ufeff' + lines.join('\\r\\n')], { type: 'text/csv;charset=utf-8' });
         var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = wrap.getAttribute('data-export') || 'export.csv'; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
@@ -789,7 +808,7 @@ export async function createAppHost({ rootDir, config, profileName = 'dev', data
   }
 
   const A10_DIR = path.join(skeletonDir, 'A_client/A10_design_system');
-  const A10_MIME = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json; charset=utf-8', '.png': 'image/png' };
+  const A10_MIME = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json; charset=utf-8', '.png': 'image/png' };
 
   const server = http.createServer(async (req, res) => {
     try {
@@ -812,6 +831,29 @@ export async function createAppHost({ rootDir, config, profileName = 'dev', data
           send(res, 200, A10_MIME[path.extname(abs)] || 'application/octet-stream', buf, { 'Cache-Control': 'no-cache' });
         } catch { send(res, 404, 'text/plain; charset=utf-8', 'asset not found'); }
         return;
+      }
+      // 标准声明式组件源码（A01/A05/A08）：零构建浏览器 ESM 分发，独立项目经 /framework/a01/standard.mjs 消费同一份标准组件
+      if (req.method === 'GET' && pathname.startsWith('/framework/')) {
+        const FRAMEWORK_DIRS = {
+          a01: path.join(skeletonDir, 'A_client/A01_view/src'),
+          a05: path.join(skeletonDir, 'A_client/A05_compute/src'),
+          a08: path.join(skeletonDir, 'A_client/A08_rendering/src'),
+        };
+        const rest = pathname.slice('/framework/'.length);
+        const slash = rest.indexOf('/');
+        const layer = slash === -1 ? rest : rest.slice(0, slash);
+        const dir = FRAMEWORK_DIRS[layer];
+        if (!dir) { /* 非框架模块路径，继续走后续路由 */ }
+        else {
+          const rel = slash === -1 ? '' : rest.slice(slash + 1);
+          const abs = path.resolve(dir, rel);
+          if (!rel || rel.includes('..') || !(abs === dir || abs.startsWith(dir + path.sep))) { send(res, 400, 'text/plain; charset=utf-8', 'bad path'); return; }
+          try {
+            const buf = fs.readFileSync(abs);
+            send(res, 200, A10_MIME[path.extname(abs)] || 'application/octet-stream', buf, { 'Cache-Control': 'no-cache' });
+          } catch { send(res, 404, 'text/plain; charset=utf-8', 'asset not found'); }
+          return;
+        }
       }
 
       // 独立界面项目（runtime=standalone）：挂载在 /<项目id>/ 前缀下，自带登录与界面，宿主只做统一域名与前缀转发

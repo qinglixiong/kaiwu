@@ -1,0 +1,539 @@
+{
+  "$schema": "../../registry/component-manifest.schema.json",
+  "schema": "a10/component-manifest@1",
+  "component": "select",
+  "recipe": "default",
+  "version": "0.2.0",
+  "status": "active",
+  "description": "单选下拉选择器：基于自定义触发器与 listbox 弹层，支持三档尺寸与收起/展开/禁用/校验失败状态；多选与搜索筛选不在本组件。",
+  "anatomy": [
+    "root",
+    "label",
+    "field",
+    "value",
+    "chevron",
+    "menu",
+    "option"
+  ],
+  "props": {
+    "options": {
+      "type": "array",
+      "description": "选项列表 [{ value, label, disabled? }]。",
+      "required": true
+    },
+    "value": {
+      "type": "string",
+      "description": "受控选中值。"
+    },
+    "placeholder": {
+      "type": "string",
+      "description": "未选中时的占位文案。"
+    },
+    "size": {
+      "type": "enum",
+      "description": "控件尺寸，映射 --size-control-* 令牌。",
+      "default": "md",
+      "enum": [
+        "sm",
+        "md",
+        "lg"
+      ]
+    },
+    "open": {
+      "type": "boolean",
+      "description": "受控展开状态（给出即受控）。",
+      "default": false
+    },
+    "disabled": {
+      "type": "boolean",
+      "description": "禁用态：触发器原生 disabled。",
+      "default": false
+    },
+    "invalid": {
+      "type": "boolean",
+      "description": "校验失败态：aria-invalid=true。",
+      "default": false
+    },
+    "name": {
+      "type": "string",
+      "description": "表单字段名。"
+    },
+    "id": {
+      "type": "string",
+      "description": "触发器 id；与 label for、listbox aria-controls 关联。"
+    },
+    "label": {
+      "type": "string",
+      "description": "可见标签文本。"
+    },
+    "aria-label": {
+      "type": "string",
+      "description": "无可见 label 时的可读名称。"
+    },
+    "onChange": {
+      "type": "function",
+      "description": "选中值变化回调。"
+    },
+    "onOpenChange": {
+      "type": "function",
+      "description": "展开状态变化回调。"
+    }
+  },
+  "variants": [],
+  "states": [
+    "default",
+    "open",
+    "disabled",
+    "invalid"
+  ],
+  "sizes": [
+    "sm",
+    "md",
+    "lg"
+  ],
+  "tones": [],
+  "slots": [
+    "label",
+    "value",
+    "menu"
+  ],
+  "tokens": [
+    "--select-height",
+    "--select-padding-x",
+    "--select-radius",
+    "--select-bg",
+    "--select-border",
+    "--select-fg",
+    "--select-option-bg",
+    "--select-option-hover",
+    "--select-option-selected"
+  ],
+  "a11y": {
+    "apg": "combobox",
+    "nameFrom": [
+      "label"
+    ],
+    "keyboard": [
+      "Tab 聚焦触发器；Enter / Space / ArrowDown 展开。",
+      "展开后方向键移动高亮，Enter 选中并收起，Escape 关闭（A02 控制器）。",
+      "禁用项不可选中；禁用态触发器不进入 Tab 顺序。"
+    ],
+    "contrast": "WCAG 2.2 AA：正文文字对比度 ≥ 4.5:1，焦点环 ≥ 3:1，颜色由语义令牌统一保证。",
+    "notes": "触发器 role=combobox + aria-haspopup=listbox + aria-expanded；选项 role=option 且 aria-selected 标记选中。"
+  },
+  "capabilityMatrix": {
+    "base": "supported",
+    "size.sm": "supported",
+    "size.md": "supported",
+    "size.lg": "supported",
+    "state.default": "supported",
+    "state.open": "supported",
+    "state.disabled": "supported",
+    "state.invalid": "supported",
+    "keyboard.arrow-keys": "supported",
+    "keyboard.escape-close": "supported",
+    "keyboard.enter-select": "supported",
+    "a11y.combobox-aria": "supported",
+    "a11y.listbox-option": "supported",
+    "slots.label": "supported",
+    "slots.menu": "supported",
+    "selection.multiple": "planned",
+    "filter.searchable": "planned",
+    "native-mobile-picker": "unsupported",
+    "selection.tags": "unsupported"
+  },
+  "previews": [
+    {
+      "id": "base",
+      "capability": "base",
+      "description": "默认选择器：已选「启用」，未展开。",
+      "props": {
+        "id": "sel-state",
+        "label": "状态",
+        "options": [
+          {
+            "value": "active",
+            "label": "启用"
+          },
+          {
+            "value": "paused",
+            "label": "停用"
+          },
+          {
+            "value": "archived",
+            "label": "归档",
+            "disabled": true
+          }
+        ],
+        "value": "active"
+      }
+    },
+    {
+      "id": "size-sm",
+      "capability": "size.sm",
+      "description": "小号选择器。",
+      "props": {
+        "id": "sel-sm",
+        "label": "状态",
+        "options": [
+          {
+            "value": "active",
+            "label": "启用"
+          },
+          {
+            "value": "paused",
+            "label": "停用"
+          },
+          {
+            "value": "archived",
+            "label": "归档",
+            "disabled": true
+          }
+        ],
+        "value": "active",
+        "size": "sm"
+      }
+    },
+    {
+      "id": "size-md",
+      "capability": "size.md",
+      "description": "中号选择器。",
+      "props": {
+        "id": "sel-md",
+        "label": "状态",
+        "options": [
+          {
+            "value": "active",
+            "label": "启用"
+          },
+          {
+            "value": "paused",
+            "label": "停用"
+          },
+          {
+            "value": "archived",
+            "label": "归档",
+            "disabled": true
+          }
+        ],
+        "value": "active",
+        "size": "md"
+      }
+    },
+    {
+      "id": "size-lg",
+      "capability": "size.lg",
+      "description": "大号选择器。",
+      "props": {
+        "id": "sel-lg",
+        "label": "状态",
+        "options": [
+          {
+            "value": "active",
+            "label": "启用"
+          },
+          {
+            "value": "paused",
+            "label": "停用"
+          },
+          {
+            "value": "archived",
+            "label": "归档",
+            "disabled": true
+          }
+        ],
+        "value": "active",
+        "size": "lg"
+      }
+    },
+    {
+      "id": "state-default",
+      "capability": "state.default",
+      "description": "默认收起态。",
+      "props": {
+        "id": "sel-def",
+        "label": "状态",
+        "options": [
+          {
+            "value": "active",
+            "label": "启用"
+          },
+          {
+            "value": "paused",
+            "label": "停用"
+          },
+          {
+            "value": "archived",
+            "label": "归档",
+            "disabled": true
+          }
+        ],
+        "value": "active"
+      }
+    },
+    {
+      "id": "state-open",
+      "capability": "state.open",
+      "description": "展开态：aria-expanded=true，listbox 可见。",
+      "props": {
+        "id": "sel-open",
+        "label": "状态",
+        "options": [
+          {
+            "value": "active",
+            "label": "启用"
+          },
+          {
+            "value": "paused",
+            "label": "停用"
+          },
+          {
+            "value": "archived",
+            "label": "归档",
+            "disabled": true
+          }
+        ],
+        "value": "active",
+        "open": true
+      }
+    },
+    {
+      "id": "state-disabled",
+      "capability": "state.disabled",
+      "description": "禁用态：触发器原生 disabled。",
+      "props": {
+        "id": "sel-dis",
+        "label": "状态",
+        "options": [
+          {
+            "value": "active",
+            "label": "启用"
+          },
+          {
+            "value": "paused",
+            "label": "停用"
+          },
+          {
+            "value": "archived",
+            "label": "归档",
+            "disabled": true
+          }
+        ],
+        "value": "active",
+        "disabled": true
+      }
+    },
+    {
+      "id": "state-invalid",
+      "capability": "state.invalid",
+      "description": "校验失败态：aria-invalid=true。",
+      "props": {
+        "id": "sel-err",
+        "label": "状态",
+        "options": [
+          {
+            "value": "active",
+            "label": "启用"
+          },
+          {
+            "value": "paused",
+            "label": "停用"
+          },
+          {
+            "value": "archived",
+            "label": "归档",
+            "disabled": true
+          }
+        ],
+        "invalid": true
+      }
+    },
+    {
+      "id": "keyboard-arrow-keys",
+      "capability": "keyboard.arrow-keys",
+      "description": "方向键在选项间移动高亮（A02 控制器）。",
+      "props": {
+        "id": "sel-kb",
+        "label": "状态",
+        "options": [
+          {
+            "value": "active",
+            "label": "启用"
+          },
+          {
+            "value": "paused",
+            "label": "停用"
+          },
+          {
+            "value": "archived",
+            "label": "归档",
+            "disabled": true
+          }
+        ],
+        "value": "active",
+        "open": true
+      }
+    },
+    {
+      "id": "keyboard-escape-close",
+      "capability": "keyboard.escape-close",
+      "description": "Escape 关闭弹层（A02 控制器）。",
+      "props": {
+        "id": "sel-esc",
+        "label": "状态",
+        "options": [
+          {
+            "value": "active",
+            "label": "启用"
+          },
+          {
+            "value": "paused",
+            "label": "停用"
+          },
+          {
+            "value": "archived",
+            "label": "归档",
+            "disabled": true
+          }
+        ],
+        "value": "active",
+        "open": true
+      }
+    },
+    {
+      "id": "keyboard-enter-select",
+      "capability": "keyboard.enter-select",
+      "description": "Enter 选中高亮项并收起（A02 控制器）。",
+      "props": {
+        "id": "sel-enter",
+        "label": "状态",
+        "options": [
+          {
+            "value": "active",
+            "label": "启用"
+          },
+          {
+            "value": "paused",
+            "label": "停用"
+          },
+          {
+            "value": "archived",
+            "label": "归档",
+            "disabled": true
+          }
+        ],
+        "value": "active",
+        "open": true
+      }
+    },
+    {
+      "id": "a11y-combobox-aria",
+      "capability": "a11y.combobox-aria",
+      "description": "触发器 role=combobox + aria-haspopup=listbox + aria-expanded。",
+      "props": {
+        "id": "sel-aria",
+        "label": "状态",
+        "options": [
+          {
+            "value": "active",
+            "label": "启用"
+          },
+          {
+            "value": "paused",
+            "label": "停用"
+          },
+          {
+            "value": "archived",
+            "label": "归档",
+            "disabled": true
+          }
+        ],
+        "value": "active"
+      }
+    },
+    {
+      "id": "a11y-listbox-option",
+      "capability": "a11y.listbox-option",
+      "description": "选项 role=option，选中项 aria-selected=true。",
+      "props": {
+        "id": "sel-opt",
+        "label": "状态",
+        "options": [
+          {
+            "value": "active",
+            "label": "启用"
+          },
+          {
+            "value": "paused",
+            "label": "停用"
+          },
+          {
+            "value": "archived",
+            "label": "归档",
+            "disabled": true
+          }
+        ],
+        "value": "active",
+        "open": true
+      }
+    },
+    {
+      "id": "slots-label",
+      "capability": "slots.label",
+      "description": "label 槽位：label for 指向触发器 id。",
+      "props": {
+        "id": "sel-lb",
+        "label": "业务状态",
+        "options": [
+          {
+            "value": "active",
+            "label": "启用"
+          },
+          {
+            "value": "paused",
+            "label": "停用"
+          },
+          {
+            "value": "archived",
+            "label": "归档",
+            "disabled": true
+          }
+        ],
+        "value": "active"
+      }
+    },
+    {
+      "id": "slots-menu",
+      "capability": "slots.menu",
+      "description": "menu 槽位：展开时渲染 listbox。",
+      "props": {
+        "id": "sel-menu",
+        "label": "状态",
+        "options": [
+          {
+            "value": "active",
+            "label": "启用"
+          },
+          {
+            "value": "paused",
+            "label": "停用"
+          },
+          {
+            "value": "archived",
+            "label": "归档",
+            "disabled": true
+          }
+        ],
+        "value": "paused",
+        "open": true
+      }
+    }
+  ],
+  "provenance": {
+    "origin": "self",
+    "license": "internal",
+    "source": "W3C WAI-ARIA APG Combobox + WCAG 2.2 AA + A10 令牌/外观",
+    "version": "0.2.0",
+    "notes": "声明式 API 由 A01 提供，键盘/焦点行为由 A02 控制器提供，内部状态模型在 A03；外观与令牌只在 A10；按 S40/S41 既定标准补齐组件基础。"
+  }
+}

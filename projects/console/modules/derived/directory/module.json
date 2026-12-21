@@ -1,8 +1,7 @@
 {
   "id": "directory",
   "title": "目录树",
-  "hint": "只读结构映射 · 不内嵌正文",
-  "order": 10,
-  "open": true,
+  "hint": "文件索引 · 只读结构映射",
+  "order": 60,
   "provider": "directory"
 }

@@ -1,0 +1,379 @@
+{
+  "$schema": "../../registry/component-manifest.schema.json",
+  "schema": "a10/component-manifest@1",
+  "component": "tabs",
+  "recipe": "default",
+  "version": "0.2.0",
+  "status": "active",
+  "description": "页签切换：下划线/卡片两种变体，支持禁用页签与 APG 漫游焦点键盘操作；纵向排列与可关闭页签不在本组件。",
+  "anatomy": [
+    "root",
+    "tablist",
+    "tab",
+    "panel"
+  ],
+  "props": {
+    "tabs": {
+      "type": "array",
+      "description": "页签列表 [{ id, label, panel?, disabled? }]。",
+      "required": true
+    },
+    "value": {
+      "type": "string",
+      "description": "受控选中页签 id。"
+    },
+    "label": {
+      "type": "string",
+      "description": "tablist 的可读名称（aria-label）。"
+    },
+    "variant": {
+      "type": "enum",
+      "description": "视觉变体。",
+      "default": "underline",
+      "enum": [
+        "underline",
+        "enclosed"
+      ]
+    }
+  },
+  "variants": [
+    "underline",
+    "enclosed"
+  ],
+  "states": [],
+  "sizes": [],
+  "tones": [],
+  "slots": [
+    "tab"
+  ],
+  "tokens": [
+    "--tabs-border",
+    "--tabs-fg",
+    "--tabs-fg-selected",
+    "--tabs-indicator",
+    "--tabs-gap",
+    "--tabs-height",
+    "--tabs-ring",
+    "--tabs-duration",
+    "--tabs-ease"
+  ],
+  "a11y": {
+    "apg": "tabs",
+    "nameFrom": [
+      "aria-label"
+    ],
+    "keyboard": [
+      "Tab 进入选中页签（roving tabindex：仅选中项 tabindex=0）。",
+      "左右方向键在可用页签间循环移动并切换选中，Home/End 跳转首尾（A02 控制器）。",
+      "禁用页签跳过；每个页签 aria-controls 指向面板，面板 role=tabpanel。"
+    ],
+    "contrast": "WCAG 2.2 AA：正文文字对比度 ≥ 4.5:1，焦点环 ≥ 3:1，颜色由语义令牌统一保证。",
+    "notes": "一个 tablist 里有且只有一个 aria-selected=true；选中页签 tabindex=0，其余 -1。"
+  },
+  "capabilityMatrix": {
+    "base": "supported",
+    "variant.underline": "supported",
+    "variant.enclosed": "supported",
+    "keyboard.arrow-left-right": "supported",
+    "keyboard.home-end": "supported",
+    "roving-tabindex": "supported",
+    "tab.disabled": "supported",
+    "slots.tab": "supported",
+    "a11y.tablist": "supported",
+    "a11y.tabpanel": "supported",
+    "a11y.aria-controls": "supported",
+    "orientation.vertical": "planned",
+    "tab.closable": "planned",
+    "tabs.lazy-panel": "unsupported"
+  },
+  "previews": [
+    {
+      "id": "base",
+      "capability": "base",
+      "description": "默认页签：下划线变体，第一项选中。",
+      "props": {
+        "tabs": [
+          {
+            "id": "t1",
+            "label": "概览",
+            "panel": "概览面板内容"
+          },
+          {
+            "id": "t2",
+            "label": "配置",
+            "panel": "配置面板内容"
+          },
+          {
+            "id": "t3",
+            "label": "日志",
+            "panel": "日志面板内容"
+          }
+        ],
+        "label": "验收视图"
+      }
+    },
+    {
+      "id": "variant-underline",
+      "capability": "variant.underline",
+      "description": "下划线变体（默认）。",
+      "props": {
+        "tabs": [
+          {
+            "id": "t1",
+            "label": "概览",
+            "panel": "概览面板内容"
+          },
+          {
+            "id": "t2",
+            "label": "配置",
+            "panel": "配置面板内容"
+          },
+          {
+            "id": "t3",
+            "label": "日志",
+            "panel": "日志面板内容"
+          }
+        ],
+        "label": "验收视图",
+        "variant": "underline"
+      }
+    },
+    {
+      "id": "variant-enclosed",
+      "capability": "variant.enclosed",
+      "description": "卡片包围变体。",
+      "props": {
+        "tabs": [
+          {
+            "id": "t1",
+            "label": "概览",
+            "panel": "概览面板内容"
+          },
+          {
+            "id": "t2",
+            "label": "配置",
+            "panel": "配置面板内容"
+          },
+          {
+            "id": "t3",
+            "label": "日志",
+            "panel": "日志面板内容"
+          }
+        ],
+        "label": "验收视图",
+        "variant": "enclosed"
+      }
+    },
+    {
+      "id": "keyboard-arrow-left-right",
+      "capability": "keyboard.arrow-left-right",
+      "description": "左右方向键在页签间移动并切换（A02 控制器）。",
+      "props": {
+        "tabs": [
+          {
+            "id": "t1",
+            "label": "概览",
+            "panel": "概览面板内容"
+          },
+          {
+            "id": "t2",
+            "label": "配置",
+            "panel": "配置面板内容"
+          },
+          {
+            "id": "t3",
+            "label": "日志",
+            "panel": "日志面板内容"
+          }
+        ],
+        "label": "验收视图",
+        "value": "t2"
+      }
+    },
+    {
+      "id": "keyboard-home-end",
+      "capability": "keyboard.home-end",
+      "description": "Home/End 跳到首尾页签（A02 控制器）。",
+      "props": {
+        "tabs": [
+          {
+            "id": "t1",
+            "label": "概览",
+            "panel": "概览面板内容"
+          },
+          {
+            "id": "t2",
+            "label": "配置",
+            "panel": "配置面板内容"
+          },
+          {
+            "id": "t3",
+            "label": "日志",
+            "panel": "日志面板内容"
+          }
+        ],
+        "label": "验收视图",
+        "value": "t3"
+      }
+    },
+    {
+      "id": "roving-tabindex",
+      "capability": "roving-tabindex",
+      "description": "漫游焦点：选中页签 tabindex=0，其余 -1。",
+      "props": {
+        "tabs": [
+          {
+            "id": "t1",
+            "label": "概览",
+            "panel": "概览面板内容"
+          },
+          {
+            "id": "t2",
+            "label": "配置",
+            "panel": "配置面板内容"
+          },
+          {
+            "id": "t3",
+            "label": "日志",
+            "panel": "日志面板内容"
+          }
+        ],
+        "label": "验收视图",
+        "value": "t2"
+      }
+    },
+    {
+      "id": "tab-disabled",
+      "capability": "tab.disabled",
+      "description": "禁用页签：原生 disabled，方向键跳过。",
+      "props": {
+        "tabs": [
+          {
+            "id": "d1",
+            "label": "概览",
+            "panel": "概览面板内容"
+          },
+          {
+            "id": "d2",
+            "label": "配置",
+            "panel": "配置面板内容",
+            "disabled": true
+          },
+          {
+            "id": "d3",
+            "label": "日志",
+            "panel": "日志面板内容"
+          }
+        ],
+        "label": "验收视图"
+      }
+    },
+    {
+      "id": "slots-tab",
+      "capability": "slots.tab",
+      "description": "tab 槽位：每项为 { id, label, panel?, disabled? }。",
+      "props": {
+        "tabs": [
+          {
+            "id": "t1",
+            "label": "概览",
+            "panel": "概览面板内容"
+          },
+          {
+            "id": "t2",
+            "label": "配置",
+            "panel": "配置面板内容"
+          },
+          {
+            "id": "t3",
+            "label": "日志",
+            "panel": "日志面板内容"
+          }
+        ],
+        "label": "验收视图"
+      }
+    },
+    {
+      "id": "a11y-tablist",
+      "capability": "a11y.tablist",
+      "description": "tablist 带 aria-label 可读名称。",
+      "props": {
+        "tabs": [
+          {
+            "id": "t1",
+            "label": "概览",
+            "panel": "概览面板内容"
+          },
+          {
+            "id": "t2",
+            "label": "配置",
+            "panel": "配置面板内容"
+          },
+          {
+            "id": "t3",
+            "label": "日志",
+            "panel": "日志面板内容"
+          }
+        ],
+        "label": "验收视图"
+      }
+    },
+    {
+      "id": "a11y-tabpanel",
+      "capability": "a11y.tabpanel",
+      "description": "面板 role=tabpanel 且 aria-labelledby 指向选中页签。",
+      "props": {
+        "tabs": [
+          {
+            "id": "t1",
+            "label": "概览",
+            "panel": "概览面板内容"
+          },
+          {
+            "id": "t2",
+            "label": "配置",
+            "panel": "配置面板内容"
+          },
+          {
+            "id": "t3",
+            "label": "日志",
+            "panel": "日志面板内容"
+          }
+        ],
+        "label": "验收视图"
+      }
+    },
+    {
+      "id": "a11y-aria-controls",
+      "capability": "a11y.aria-controls",
+      "description": "页签 aria-controls 指向对应面板 id，aria-selected 唯一为 true。",
+      "props": {
+        "tabs": [
+          {
+            "id": "t1",
+            "label": "概览",
+            "panel": "概览面板内容"
+          },
+          {
+            "id": "t2",
+            "label": "配置",
+            "panel": "配置面板内容"
+          },
+          {
+            "id": "t3",
+            "label": "日志",
+            "panel": "日志面板内容"
+          }
+        ],
+        "label": "验收视图"
+      }
+    }
+  ],
+  "provenance": {
+    "origin": "self",
+    "license": "internal",
+    "source": "W3C WAI-ARIA APG Tabs Pattern + WCAG 2.2 AA + A10 令牌/外观",
+    "version": "0.2.0",
+    "notes": "声明式 API 由 A01 提供，键盘/焦点行为由 A02 控制器提供，内部状态模型在 A03；外观与令牌只在 A10；按 S40/S41 既定标准补齐组件基础。"
+  }
+}

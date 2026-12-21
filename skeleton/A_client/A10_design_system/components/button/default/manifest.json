@@ -6,34 +6,57 @@
   "version": "0.2.0",
   "status": "active",
   "description": "触发单一动作的标准按钮：支持实底/白底/文字三种变体、五种色调、三档尺寸，以及禁用、加载、图标与无障碍键盘语义。",
-  "anatomy": ["root", "icon", "label", "spinner"],
+  "anatomy": [
+    "root",
+    "icon",
+    "label",
+    "spinner"
+  ],
   "props": {
     "variant": {
       "type": "enum",
       "required": false,
       "default": "solid",
-      "enum": ["solid", "plain", "text"],
+      "enum": [
+        "solid",
+        "plain",
+        "text"
+      ],
       "description": "视觉变体：solid 实底主操作；plain 白底描边；text 透明底文字按钮（表格行内操作）。"
     },
     "tone": {
       "type": "enum",
       "required": false,
       "default": "brand",
-      "enum": ["brand", "danger", "success", "warning", "info"],
+      "enum": [
+        "brand",
+        "danger",
+        "success",
+        "warning",
+        "info"
+      ],
       "description": "语义色调，映射 A10 语义色令牌，不直接指定颜色值。"
     },
     "size": {
       "type": "enum",
       "required": false,
       "default": "md",
-      "enum": ["sm", "md", "lg"],
+      "enum": [
+        "sm",
+        "md",
+        "lg"
+      ],
       "description": "控件尺寸：sm 紧凑、md 默认、lg 大号，映射 --size-control-* 令牌。"
     },
     "type": {
       "type": "enum",
       "required": false,
       "default": "button",
-      "enum": ["button", "submit", "reset"],
+      "enum": [
+        "button",
+        "submit",
+        "reset"
+      ],
       "description": "原生 button type 属性；默认 button，避免在表单内意外提交。"
     },
     "disabled": {
@@ -57,7 +80,10 @@
       "type": "enum",
       "required": false,
       "default": "start",
-      "enum": ["start", "end"],
+      "enum": [
+        "start",
+        "end"
+      ],
       "description": "图标相对文案的位置；无文案时忽略。"
     },
     "label": {
@@ -99,13 +125,63 @@
       "type": "function",
       "required": false,
       "description": "激活回调，参数为 { id, source }；禁用或加载中不触发。"
+    },
+    "href": {
+      "type": "string",
+      "required": false,
+      "description": "链接地址：提供时渲染为 <a class=button>（链接语义），不伪装为 button；禁用或加载时移除 href 并 aria-disabled。"
+    },
+    "target": {
+      "type": "string",
+      "required": false,
+      "description": "链接打开方式（仅 href 模式），如 _blank；_blank 默认 rel=noopener noreferrer。"
+    },
+    "rel": {
+      "type": "string",
+      "required": false,
+      "description": "链接 rel 属性（仅 href 模式）。"
+    },
+    "data-*": {
+      "type": "string",
+      "required": false,
+      "description": "透传宿主行为钩子用的 data-* 属性（如 data-dialog-open），仅匹配 /^data-[a-z][a-z0-9-]*$/，不承载外观。"
+    },
+    "aria-*": {
+      "type": "string",
+      "required": false,
+      "description": "透传 aria-haspopup / aria-expanded 等状态属性；aria-label 见独立登记项。"
     }
   },
-  "variants": ["solid", "plain", "text"],
-  "states": ["default", "hover", "active", "focus-visible", "disabled", "loading"],
-  "sizes": ["sm", "md", "lg"],
-  "tones": ["brand", "danger", "success", "warning", "info"],
-  "slots": ["icon", "label", "spinner"],
+  "variants": [
+    "solid",
+    "plain",
+    "text"
+  ],
+  "states": [
+    "default",
+    "hover",
+    "active",
+    "focus-visible",
+    "disabled",
+    "loading"
+  ],
+  "sizes": [
+    "sm",
+    "md",
+    "lg"
+  ],
+  "tones": [
+    "brand",
+    "danger",
+    "success",
+    "warning",
+    "info"
+  ],
+  "slots": [
+    "icon",
+    "label",
+    "spinner"
+  ],
   "tokens": [
     "--button-height",
     "--button-padding-x",
@@ -123,7 +199,10 @@
   ],
   "a11y": {
     "apg": "button",
-    "nameFrom": ["content", "aria-label"],
+    "nameFrom": [
+      "content",
+      "aria-label"
+    ],
     "keyboard": [
       "Tab 将焦点移入可用按钮；禁用态使用原生 disabled，不进入 Tab 顺序。",
       "Enter 在 keydown 触发一次激活；加载中或禁用时不触发。",
@@ -164,33 +243,223 @@
     "state.invalid": "unsupported",
     "variant.link": "unsupported",
     "shape.split-button": "planned",
-    "layout.full-width": "unsupported"
+    "layout.full-width": "unsupported",
+    "navigation.href": "supported"
   },
   "previews": [
-    { "id": "base", "capability": "base", "description": "默认声明：实底品牌色中号按钮。", "props": {}, "content": "保存" },
-    { "id": "variant-solid", "capability": "variant.solid", "description": "solid 实底变体，主操作。", "props": { "variant": "solid" }, "content": "保存" },
-    { "id": "variant-plain", "capability": "variant.plain", "description": "plain 白底描边变体，次操作。", "props": { "variant": "plain" }, "content": "取消" },
-    { "id": "variant-text", "capability": "variant.text", "description": "text 透明底文字变体，表格行内操作。", "props": { "variant": "text" }, "content": "编辑" },
-    { "id": "tone-brand", "capability": "tone.brand", "description": "brand 品牌色调。", "props": { "tone": "brand" }, "content": "保存" },
-    { "id": "tone-danger", "capability": "tone.danger", "description": "danger 危险色调。", "props": { "tone": "danger" }, "content": "删除" },
-    { "id": "tone-success", "capability": "tone.success", "description": "success 成功色调。", "props": { "tone": "success" }, "content": "通过" },
-    { "id": "tone-warning", "capability": "tone.warning", "description": "warning 警告色调。", "props": { "tone": "warning" }, "content": "提醒" },
-    { "id": "tone-info", "capability": "tone.info", "description": "info 信息色调。", "props": { "tone": "info" }, "content": "详情" },
-    { "id": "size-sm", "capability": "size.sm", "description": "sm 紧凑尺寸。", "props": { "size": "sm" }, "content": "小号" },
-    { "id": "size-md", "capability": "size.md", "description": "md 默认尺寸。", "props": { "size": "md" }, "content": "默认" },
-    { "id": "size-lg", "capability": "size.lg", "description": "lg 大号尺寸。", "props": { "size": "lg" }, "content": "大号" },
-    { "id": "state-default", "capability": "state.default", "description": "默认态。", "props": {}, "content": "保存" },
-    { "id": "state-hover", "capability": "state.hover", "description": "悬停态：在预览区直接悬停查看真实 :hover 外观。", "props": {}, "content": "保存" },
-    { "id": "state-active", "capability": "state.active", "description": "按下态：在预览区按住鼠标查看真实 :active 外观。", "props": {}, "content": "保存" },
-    { "id": "state-focus-visible", "capability": "state.focus-visible", "description": "键盘焦点态：按 Tab 聚焦查看真实 :focus-visible 焦点环。", "props": {}, "content": "保存" },
-    { "id": "state-disabled", "capability": "state.disabled", "description": "禁用态：原生 disabled，不进入 Tab 顺序。", "props": { "disabled": true }, "content": "保存" },
-    { "id": "state-loading", "capability": "state.loading", "description": "加载态：保留焦点并显示旋转指示器。", "props": { "loading": true }, "content": "保存中" },
-    { "id": "icon-start", "capability": "icon.start", "description": "前置图标 + 文案。", "props": { "icon": "save" }, "content": "保存" },
-    { "id": "icon-end", "capability": "icon.end", "description": "后置图标 + 文案。", "props": { "icon": "arrow-right", "iconPosition": "end" }, "content": "下一步" },
-    { "id": "icon-only", "capability": "icon-only", "description": "仅图标按钮，必须提供 aria-label。", "props": { "icon": "check", "aria-label": "确认" }, "content": null },
-    { "id": "keyboard-enter-space", "capability": "keyboard.enter-space", "description": "键盘语义：Enter 激活；Space 按下/抬起激活，与 A02 控制器一致。", "props": {}, "content": "保存" },
-    { "id": "a11y-focus-visible", "capability": "a11y.focus-visible", "description": "无障碍焦点可见：键盘 Tab 聚焦时出现高对比焦点环。", "props": {}, "content": "保存" },
-    { "id": "loading-activation-lock", "capability": "loading.activation-lock", "description": "加载激活锁：加载中保留焦点但不重复触发 onClick。", "props": { "loading": true }, "content": "处理中" }
+    {
+      "id": "base",
+      "capability": "base",
+      "description": "默认声明：实底品牌色中号按钮。",
+      "props": {},
+      "content": "保存"
+    },
+    {
+      "id": "variant-solid",
+      "capability": "variant.solid",
+      "description": "solid 实底变体，主操作。",
+      "props": {
+        "variant": "solid"
+      },
+      "content": "保存"
+    },
+    {
+      "id": "variant-plain",
+      "capability": "variant.plain",
+      "description": "plain 白底描边变体，次操作。",
+      "props": {
+        "variant": "plain"
+      },
+      "content": "取消"
+    },
+    {
+      "id": "variant-text",
+      "capability": "variant.text",
+      "description": "text 透明底文字变体，表格行内操作。",
+      "props": {
+        "variant": "text"
+      },
+      "content": "编辑"
+    },
+    {
+      "id": "tone-brand",
+      "capability": "tone.brand",
+      "description": "brand 品牌色调。",
+      "props": {
+        "tone": "brand"
+      },
+      "content": "保存"
+    },
+    {
+      "id": "tone-danger",
+      "capability": "tone.danger",
+      "description": "danger 危险色调。",
+      "props": {
+        "tone": "danger"
+      },
+      "content": "删除"
+    },
+    {
+      "id": "tone-success",
+      "capability": "tone.success",
+      "description": "success 成功色调。",
+      "props": {
+        "tone": "success"
+      },
+      "content": "通过"
+    },
+    {
+      "id": "tone-warning",
+      "capability": "tone.warning",
+      "description": "warning 警告色调。",
+      "props": {
+        "tone": "warning"
+      },
+      "content": "提醒"
+    },
+    {
+      "id": "tone-info",
+      "capability": "tone.info",
+      "description": "info 信息色调。",
+      "props": {
+        "tone": "info"
+      },
+      "content": "详情"
+    },
+    {
+      "id": "size-sm",
+      "capability": "size.sm",
+      "description": "sm 紧凑尺寸。",
+      "props": {
+        "size": "sm"
+      },
+      "content": "小号"
+    },
+    {
+      "id": "size-md",
+      "capability": "size.md",
+      "description": "md 默认尺寸。",
+      "props": {
+        "size": "md"
+      },
+      "content": "默认"
+    },
+    {
+      "id": "size-lg",
+      "capability": "size.lg",
+      "description": "lg 大号尺寸。",
+      "props": {
+        "size": "lg"
+      },
+      "content": "大号"
+    },
+    {
+      "id": "state-default",
+      "capability": "state.default",
+      "description": "默认态。",
+      "props": {},
+      "content": "保存"
+    },
+    {
+      "id": "state-hover",
+      "capability": "state.hover",
+      "description": "悬停态：在预览区直接悬停查看真实 :hover 外观。",
+      "props": {},
+      "content": "保存"
+    },
+    {
+      "id": "state-active",
+      "capability": "state.active",
+      "description": "按下态：在预览区按住鼠标查看真实 :active 外观。",
+      "props": {},
+      "content": "保存"
+    },
+    {
+      "id": "state-focus-visible",
+      "capability": "state.focus-visible",
+      "description": "键盘焦点态：按 Tab 聚焦查看真实 :focus-visible 焦点环。",
+      "props": {},
+      "content": "保存"
+    },
+    {
+      "id": "state-disabled",
+      "capability": "state.disabled",
+      "description": "禁用态：原生 disabled，不进入 Tab 顺序。",
+      "props": {
+        "disabled": true
+      },
+      "content": "保存"
+    },
+    {
+      "id": "state-loading",
+      "capability": "state.loading",
+      "description": "加载态：保留焦点并显示旋转指示器。",
+      "props": {
+        "loading": true
+      },
+      "content": "保存中"
+    },
+    {
+      "id": "icon-start",
+      "capability": "icon.start",
+      "description": "前置图标 + 文案。",
+      "props": {
+        "icon": "save"
+      },
+      "content": "保存"
+    },
+    {
+      "id": "icon-end",
+      "capability": "icon.end",
+      "description": "后置图标 + 文案。",
+      "props": {
+        "icon": "arrow-right",
+        "iconPosition": "end"
+      },
+      "content": "下一步"
+    },
+    {
+      "id": "icon-only",
+      "capability": "icon-only",
+      "description": "仅图标按钮，必须提供 aria-label。",
+      "props": {
+        "icon": "check",
+        "aria-label": "确认"
+      },
+      "content": null
+    },
+    {
+      "id": "keyboard-enter-space",
+      "capability": "keyboard.enter-space",
+      "description": "键盘语义：Enter 激活；Space 按下/抬起激活，与 A02 控制器一致。",
+      "props": {},
+      "content": "保存"
+    },
+    {
+      "id": "a11y-focus-visible",
+      "capability": "a11y.focus-visible",
+      "description": "无障碍焦点可见：键盘 Tab 聚焦时出现高对比焦点环。",
+      "props": {},
+      "content": "保存"
+    },
+    {
+      "id": "loading-activation-lock",
+      "capability": "loading.activation-lock",
+      "description": "加载激活锁：加载中保留焦点但不重复触发 onClick。",
+      "props": {
+        "loading": true
+      },
+      "content": "处理中"
+    },
+    {
+      "id": "navigation-href",
+      "capability": "navigation.href",
+      "description": "href 模式：渲染为链接 <a class=button>，保留按钮外观与链接语义。",
+      "props": {
+        "href": "/docs/"
+      },
+      "content": "查看文档"
+    }
   ],
   "provenance": {
     "origin": "self",

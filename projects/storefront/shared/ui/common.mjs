@@ -1,5 +1,5 @@
 // 驾驶舱项目内共用 UI 小件（只消费 skeleton 公开面 #a01 的 VNode 与无头组件渲染模型）
-import { h, renderComponent } from '#a01';
+import { h, renderComponent, Button, Table } from '#a01';
 
 export const t = (v) => (v === undefined || v === null || v === false ? '' : String(v));
 
@@ -42,18 +42,29 @@ export function stat(label, value, sub = '') {
   ]);
 }
 
-export function btnLink(href, label, { variant = 'secondary', size = 'sm', iconName } = {}) {
-  return h('a', { class: `hs-btn is-${size} is-${variant}`, href }, [iconName ? icon(iconName, 'app-icon-sm') : null, label]);
+const BTN_STYLE = {
+  primary: { variant: 'solid', tone: 'brand' },
+  secondary: { variant: 'plain', tone: 'brand' },
+  ghost: { variant: 'text', tone: 'brand' },
+  danger: { variant: 'solid', tone: 'danger' },
+};
+const btnProps = ({ variant = 'secondary', size = 'sm', iconName } = {}) => {
+  const mapped = BTN_STYLE[variant] || BTN_STYLE.secondary;
+  return { variant: mapped.variant, tone: mapped.tone, size, ...(iconName ? { icon: iconName } : {}) };
+};
+
+export function btnLink(href, label, opts = {}) {
+  return Button({ ...btnProps(opts), href }, label);
 }
 
 export function submitBtn(label, { variant = 'primary', size = 'sm', iconName, confirm, name, value } = {}) {
-  return h('button', {
+  return Button({
+    ...btnProps({ variant, size, iconName }),
     type: 'submit',
-    class: `hs-btn is-${size} is-${variant}`,
-    'data-confirm': confirm,
-    name,
-    value,
-  }, [iconName ? icon(iconName, 'app-icon-sm') : null, label]);
+    ...(name !== undefined ? { name } : {}),
+    ...(value !== undefined ? { value } : {}),
+    ...(confirm ? { 'data-confirm': confirm } : {}),
+  }, label);
 }
 
 export function badge(text, tone = 'neutral') {
@@ -95,18 +106,22 @@ export function form({ action, ctx, next, children }) {
 }
 
 export function table({ headers = [], rows = [], empty = '暂无数据' }) {
-  if (!rows.length) return h('div', { class: 'hs-empty' }, [h('div', { class: 'hs-empty-title' }, empty)]);
-  return h('div', { class: 'app-table-wrap' }, h('table', { class: 'app-table' }, [
-    h('thead', {}, h('tr', {}, headers.map((hd) => {
-      const label = typeof hd === 'string' ? hd : hd.label;
-      const right = typeof hd === 'object' && hd.right;
-      return h('th', { class: right ? 'is-right' : undefined }, label);
-    }))),
-    h('tbody', {}, rows.map((cells) => h('tr', {}, cells.map((cell, i) => {
-      const right = typeof headers[i] === 'object' && headers[i].right;
-      return h('td', { class: right ? 'is-right' : undefined }, cell === undefined || cell === null ? '' : cell);
-    })))),
-  ]));
+  const columns = headers.map((hd, i) => {
+    const right = typeof hd === 'object' && hd !== null && hd.right;
+    return { field: `c${i}`, headerName: typeof hd === 'string' ? hd : hd.label, align: right ? 'end' : 'start', sortable: false, resizable: false };
+  });
+  const data = rows.map((cells, i) => ({ __key: String(i), cells }));
+  return Table({
+    columns: columns.length ? columns : [{ field: 'c0', headerName: ' ' }],
+    rows: data,
+    rowKey: '__key',
+    emptyText: empty,
+    renderCell: (row, col) => {
+      const cell = row.cells[Number(col.field.slice(1))];
+      return cell === undefined || cell === null ? '' : cell;
+    },
+    'aria-label': '数据表格',
+  });
 }
 
 export function statusBadge(status) {

@@ -39,7 +39,7 @@ button, input, select, textarea { font-family: inherit; }
 .login__item--code { position: relative; }
 .login__item--code .login__field input { padding-right: 156px; }
 .login__op { display: flex; justify-content: center; margin-top: 40px; }
-.login__op .button { height: 45px; width: 100%; font-size: 16px; border-radius: 8px; letter-spacing: 1px; }
+.login__op > button[data-variant] { height: 45px; width: 100%; font-size: 16px; border-radius: 8px; letter-spacing: 1px; }
 .login__err { color: var(--color-danger-text); font-size: 13px; text-align: center; min-height: 18px; margin-top: -8px; }
 @media screen and (max-width: 1024px) { .login__box { width: 100%; } }
 
@@ -54,12 +54,12 @@ button, input, select, textarea { font-family: inherit; }
 .page { background: var(--color-bg-surface); border-radius: var(--ca-view-radius); min-height: 100%; padding: 10px; }
 .page--plain { background: transparent; padding: 0; }
 .toolbar { display: flex; align-items: center; flex-wrap: wrap; margin-bottom: 10px; min-height: 32px; row-gap: 10px; }
-.toolbar > .button { margin-right: 10px; }
+.toolbar > button[data-variant] { margin-right: 10px; }
 .toolbar__right { margin-left: auto; display: flex; align-items: center; flex-wrap: wrap; row-gap: 10px; }
 .toolbar__right > * { margin-left: 10px; }
 .toolbar__right > *:first-child { margin-left: 0; }
 .toolbar__label { font-size: 14px; color: var(--color-text-secondary); margin-left: 10px; white-space: nowrap; }
-.toolbar .button svg { margin-right: 4px; }
+.toolbar button[data-variant] svg { margin-right: 4px; }
 
 /* 输入 / 下拉 */
 .ctl { height: 32px; padding: 0 11px; border: 1px solid var(--color-border-hairline); border-radius: var(--radius-control); background: var(--color-bg-surface); color: var(--color-text-primary); font-size: 14px; outline: none; transition: border-color 0.2s; min-width: 0; }
@@ -96,7 +96,7 @@ button, input, select, textarea { font-family: inherit; }
 .tbl .th-sort.is-desc .carets i:last-child { border-top-color: var(--color-brand-bg); }
 .tbl .tag { margin-right: 2px; }
 .tbl .ops { display: flex; align-items: center; gap: 12px; }
-.tbl .ops .button { margin: 0; }
+.ops button[data-variant] { margin: 0; }
 .tbl .link-green { color: var(--color-success-text); }
 .tbl-empty { padding: 36px 0; text-align: center; color: var(--color-text-tertiary); font-size: 14px; }
 /* 固定右侧操作列（菜单列表） */
@@ -208,7 +208,7 @@ button, input, select, textarea { font-family: inherit; }
 .plugin-card__author { font-size: 12px; color: var(--color-text-tertiary); line-height: 18px; }
 .plugin-card__foot { display: flex; align-items: center; padding: 0 15px; height: 43px; }
 .plugin-card__foot .mr-auto { margin-left: auto; }
-.plugin-card__foot .button { font-size: 12px; height: 28px; margin-left: 8px; border-radius: 6px; }
+.plugin-card__foot button[data-variant] { font-size: 12px; height: 28px; margin-left: 8px; border-radius: 6px; }
 .plugin-card--add { border: 1px solid var(--color-border-light); display: flex; align-items: center; justify-content: center; color: var(--color-text-placeholder); }
 .plugin-card--add:hover { border-color: var(--color-brand-bg); color: var(--color-brand-text); }
 .plugin-card--add b { font-size: 40px; font-weight: 300; line-height: 1; }

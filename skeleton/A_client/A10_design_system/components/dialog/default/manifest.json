@@ -1,0 +1,291 @@
+{
+  "$schema": "../../registry/component-manifest.schema.json",
+  "schema": "a10/component-manifest@1",
+  "component": "dialog",
+  "recipe": "default",
+  "version": "0.2.0",
+  "status": "active",
+  "description": "模态对话框：标题、正文、页脚与关闭按钮齐全，支持三档尺寸与打开/关闭状态；焦点陷阱与全屏形态不在本组件。",
+  "anatomy": [
+    "overlay",
+    "surface",
+    "header",
+    "title",
+    "body",
+    "footer",
+    "close"
+  ],
+  "props": {
+    "open": {
+      "type": "boolean",
+      "description": "是否打开（受控）。",
+      "default": true
+    },
+    "title": {
+      "type": "string",
+      "description": "标题文本，aria-labelledby 关联。"
+    },
+    "size": {
+      "type": "enum",
+      "description": "宽度档位，映射面板令牌。",
+      "default": "md",
+      "enum": [
+        "sm",
+        "md",
+        "lg"
+      ]
+    },
+    "closable": {
+      "type": "boolean",
+      "description": "是否显示右上角关闭按钮。",
+      "default": true
+    },
+    "dismissible": {
+      "type": "boolean",
+      "description": "是否允许 Escape 与遮罩点击关闭。",
+      "default": true
+    },
+    "footer": {
+      "type": "string",
+      "description": "页脚操作区内容。"
+    },
+    "id": {
+      "type": "string",
+      "description": "对话框 id；标题 id 为其追加 -title。"
+    },
+    "onClose": {
+      "type": "function",
+      "description": "关闭回调（收到 { reason }）。"
+    },
+    "aria-label": {
+      "type": "string",
+      "description": "无标题时的可读名称。"
+    }
+  },
+  "variants": [],
+  "states": [
+    "default",
+    "open",
+    "closed"
+  ],
+  "sizes": [
+    "sm",
+    "md",
+    "lg"
+  ],
+  "tones": [],
+  "slots": [
+    "title",
+    "body",
+    "footer",
+    "close"
+  ],
+  "tokens": [
+    "--dialog-max-inline",
+    "--dialog-radius",
+    "--dialog-bg",
+    "--dialog-border",
+    "--dialog-shadow",
+    "--dialog-padding"
+  ],
+  "a11y": {
+    "apg": "dialog-modal",
+    "nameFrom": [
+      "aria-labelledby"
+    ],
+    "keyboard": [
+      "打开时焦点进入对话框，关闭后归还触发元素（由宿主适配层接线，控制器提供 open/close 意图）。",
+      "Escape 关闭（dismissible=false 时禁用）。",
+      "关闭按钮可读名称为「关闭」。"
+    ],
+    "contrast": "WCAG 2.2 AA：正文文字对比度 ≥ 4.5:1，焦点环 ≥ 3:1，颜色由语义令牌统一保证。",
+    "notes": "必须有可读标题并用 aria-labelledby 关联；模态框 aria-modal=true。"
+  },
+  "capabilityMatrix": {
+    "base": "supported",
+    "size.sm": "supported",
+    "size.md": "supported",
+    "size.lg": "supported",
+    "state.default": "supported",
+    "state.open": "supported",
+    "state.closed": "supported",
+    "slots.title": "supported",
+    "slots.body": "supported",
+    "slots.footer": "supported",
+    "slots.close": "supported",
+    "keyboard.escape-close": "supported",
+    "a11y.aria-labelledby": "supported",
+    "a11y.aria-modal": "supported",
+    "dismissible.overlay": "supported",
+    "focus-trap-return": "planned",
+    "size.fullscreen": "planned",
+    "drawer-mode": "unsupported",
+    "nested-dialog": "unsupported"
+  },
+  "previews": [
+    {
+      "id": "base",
+      "capability": "base",
+      "description": "默认对话框：标题 + 正文 + 关闭按钮，中号。",
+      "props": {
+        "id": "dlg-basic",
+        "title": "确认发布"
+      },
+      "content": "发布后将立即对线上生效，请确认检查全部通过。"
+    },
+    {
+      "id": "size-sm",
+      "capability": "size.sm",
+      "description": "小号对话框（sm）。",
+      "props": {
+        "id": "dlg-sm",
+        "title": "删除确认",
+        "size": "sm"
+      },
+      "content": "删除后不可恢复。"
+    },
+    {
+      "id": "size-md",
+      "capability": "size.md",
+      "description": "中号对话框（md）。",
+      "props": {
+        "id": "dlg-md",
+        "title": "确认发布",
+        "size": "md"
+      },
+      "content": "发布后将立即对线上生效。"
+    },
+    {
+      "id": "size-lg",
+      "capability": "size.lg",
+      "description": "大号对话框（lg）。",
+      "props": {
+        "id": "dlg-lg",
+        "title": "查看明细",
+        "size": "lg"
+      },
+      "content": "大号对话框用于承载较长内容。"
+    },
+    {
+      "id": "state-default",
+      "capability": "state.default",
+      "description": "默认打开态。",
+      "props": {
+        "id": "dlg-def",
+        "title": "确认发布"
+      },
+      "content": "发布后将立即对线上生效。"
+    },
+    {
+      "id": "state-open",
+      "capability": "state.open",
+      "description": "打开态：role=dialog、aria-modal=true。",
+      "props": {
+        "id": "dlg-open",
+        "title": "确认发布",
+        "open": true
+      },
+      "content": "发布后将立即对线上生效。"
+    },
+    {
+      "id": "state-closed",
+      "capability": "state.closed",
+      "description": "关闭态：hidden 隐藏，不进入可访问树。",
+      "props": {
+        "id": "dlg-closed",
+        "title": "确认发布",
+        "open": false
+      },
+      "content": "发布后将立即对线上生效。"
+    },
+    {
+      "id": "slots-title",
+      "capability": "slots.title",
+      "description": "title 槽位：h2 通过 aria-labelledby 关联。",
+      "props": {
+        "id": "dlg-title",
+        "title": "选择仓库"
+      },
+      "content": "请选择要发布的项目。"
+    },
+    {
+      "id": "slots-body",
+      "capability": "slots.body",
+      "description": "body 槽位：正文内容。",
+      "props": {
+        "id": "dlg-body",
+        "title": "确认发布"
+      },
+      "content": "正文由页面通过第二参数注入。"
+    },
+    {
+      "id": "slots-footer",
+      "capability": "slots.footer",
+      "description": "footer 槽位：操作按钮区。",
+      "props": {
+        "id": "dlg-foot",
+        "title": "确认发布",
+        "footer": "取消 / 确认发布"
+      },
+      "content": "发布后将立即对线上生效。"
+    },
+    {
+      "id": "slots-close",
+      "capability": "slots.close",
+      "description": "close 槽位：关闭按钮，可读名称为「关闭」。",
+      "props": {
+        "id": "dlg-close",
+        "title": "确认发布",
+        "closable": true
+      },
+      "content": "点击右上角关闭按钮可关闭。"
+    },
+    {
+      "id": "keyboard-escape-close",
+      "capability": "keyboard.escape-close",
+      "description": "Escape 关闭对话框（A02 控制器）。",
+      "props": {
+        "id": "dlg-esc",
+        "title": "确认发布"
+      },
+      "content": "按 Esc 触发关闭回调。"
+    },
+    {
+      "id": "a11y-aria-labelledby",
+      "capability": "a11y.aria-labelledby",
+      "description": "aria-labelledby 指向标题 id。",
+      "props": {
+        "id": "dlg-lab",
+        "title": "确认发布"
+      },
+      "content": "可读名称来自标题。"
+    },
+    {
+      "id": "a11y-aria-modal",
+      "capability": "a11y.aria-modal",
+      "description": "模态语义：aria-modal=true。",
+      "props": {
+        "id": "dlg-modal",
+        "title": "确认发布"
+      },
+      "content": "背景内容对辅助技术不可交互。"
+    },
+    {
+      "id": "dismissible-overlay",
+      "capability": "dismissible.overlay",
+      "description": "遮罩点击关闭（dismissible 默认 true）。",
+      "props": {
+        "id": "dlg-overlay",
+        "title": "确认发布"
+      },
+      "content": "点击遮罩或按 Esc 关闭。"
+    }
+  ],
+  "provenance": {
+    "origin": "self",
+    "license": "internal",
+    "source": "W3C WAI-ARIA APG Dialog (Modal) + WCAG 2.2 AA + A10 令牌/外观",
+    "version": "0.2.0",
+    "notes": "声明式 API 由 A01 提供，键盘/焦点行为由 A02 控制器提供，内部状态模型在 A03；外观与令牌只在 A10；按 S40/S41 既定标准补齐组件基础。"
+  }
+}

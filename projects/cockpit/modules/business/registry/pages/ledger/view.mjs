@@ -50,7 +50,7 @@ export default function view(ctx) {
     ])),
     h('div', { class: 'hs-stack is-row is-gap-1 is-align-center is-justify-start' }, [
       iconBtn('保存视图', 'plus', { 'aria-label': '另存为视图', title: '另存为视图' }),
-      iconBtn('管理当前视图', 'more-horizontal', { title: '管理当前视图', attrs: {}, 'aria-label': '管理当前视图' }),
+      iconBtn('管理当前视图', 'more-horizontal', { title: '管理当前视图', 'aria-label': '管理当前视图' }),
     ]),
   ]);
 
@@ -59,7 +59,7 @@ export default function view(ctx) {
       h('option', { value: '' }, '全部项目'),
       ...projects.map((p) => h('option', { value: p.id, selected: p.id === projectFilter }, p.name)),
     ]));
-  const filterBtn = h('button', { type: 'button', class: 'hs-btn is-sm is-ghost', 'data-filter-trigger': 'ledger' }, [ico('filter', 'sm', 'tertiary'), h('span', { class: 'hs-toolbar-label' }, '筛选')]);
+  const filterBtn = btn('筛选', { variant: 'ghost', size: 'sm', icon: 'filter', attrs: { 'data-filter-trigger': 'ledger' } });
 
   const createDialog = dialog({
     id: 'ledger-create', title: '登记一条信息流水',

@@ -1,7 +1,7 @@
 <!-- 自动生成：node I_delivery/I01_build/generators/docs/build.mjs，请勿手改 -->
 # dialog · default
 
-版本 0.1.0｜更新 2026-12-20｜来源 自研；参照 W3C Design Tokens 2025.10 与 Adobe Spectrum 三档
+版本 0.2.0｜更新 2026-12-22｜来源 自研；参照 W3C Design Tokens 2025.10 与 Adobe Spectrum 三档
 
 ## 何时用
 

@@ -1,0 +1,58 @@
+{
+  "schema": "component-visual-baseline/1",
+  "component": "toast",
+  "recipe": "default",
+  "version": "0.2.0",
+  "lookCssSha256": "ca5c0f38db206ac0d5b2f343ede2140e6a1a8a8394f0c0e9a7af693900730d80",
+  "tokensCssSha256": "fed460902ffefe2c80814172feb216e34618da37006e9ab3aed74e3a6c8513c7",
+  "previews": {
+    "base": {
+      "capability": "base",
+      "html": "<div class=\"toast\" role=\"status\" aria-live=\"polite\" aria-atomic=\"true\" data-tone=\"brand\" data-state=\"open\" id=\"toast-1\"><span class=\"toast__text\"><strong class=\"toast__title\">保存成功</strong> 草稿已保存到本地</span><button type=\"button\" class=\"toast__close\" aria-label=\"关闭 保存成功\">×</button></div>"
+    },
+    "tone-brand": {
+      "capability": "tone.brand",
+      "html": "<div class=\"toast\" role=\"status\" aria-live=\"polite\" aria-atomic=\"true\" data-tone=\"brand\" data-state=\"open\" id=\"toast-brand\"><span class=\"toast__text\">已加入处理队列</span><button type=\"button\" class=\"toast__close\" aria-label=\"关闭 已加入处理队列\">×</button></div>"
+    },
+    "tone-success": {
+      "capability": "tone.success",
+      "html": "<div class=\"toast\" role=\"status\" aria-live=\"polite\" aria-atomic=\"true\" data-tone=\"success\" data-state=\"open\" id=\"toast-succ\"><span class=\"toast__text\"><strong class=\"toast__title\">发布成功</strong> 线上版本已更新</span><button type=\"button\" class=\"toast__close\" aria-label=\"关闭 发布成功\">×</button></div>"
+    },
+    "tone-warning": {
+      "capability": "tone.warning",
+      "html": "<div class=\"toast\" role=\"alert\" aria-live=\"assertive\" aria-atomic=\"true\" data-tone=\"warning\" data-state=\"open\" id=\"toast-warn\"><span class=\"toast__text\"><strong class=\"toast__title\">注意</strong> 有 2 项检查被跳过</span><button type=\"button\" class=\"toast__close\" aria-label=\"关闭 注意\">×</button></div>"
+    },
+    "tone-danger": {
+      "capability": "tone.danger",
+      "html": "<div class=\"toast\" role=\"alert\" aria-live=\"assertive\" aria-atomic=\"true\" data-tone=\"danger\" data-state=\"open\" id=\"toast-err\"><span class=\"toast__text\"><strong class=\"toast__title\">保存失败</strong> 网络异常，请稍后重试</span><button type=\"button\" class=\"toast__close\" aria-label=\"关闭 保存失败\">×</button></div>"
+    },
+    "tone-info": {
+      "capability": "tone.info",
+      "html": "<div class=\"toast\" role=\"status\" aria-live=\"polite\" aria-atomic=\"true\" data-tone=\"info\" data-state=\"open\" id=\"toast-info\"><span class=\"toast__text\">共 12 条记录已同步</span><button type=\"button\" class=\"toast__close\" aria-label=\"关闭 共 12 条记录已同步\">×</button></div>"
+    },
+    "behavior-dismiss": {
+      "capability": "behavior.dismiss",
+      "html": "<div class=\"toast\" role=\"status\" aria-live=\"polite\" aria-atomic=\"true\" data-tone=\"brand\" data-state=\"open\" id=\"toast-dismiss\"><span class=\"toast__text\"><strong class=\"toast__title\">保存成功</strong> 草稿已保存到本地</span><button type=\"button\" class=\"toast__close\" aria-label=\"关闭 保存成功\">×</button></div>"
+    },
+    "a11y-status-polite": {
+      "capability": "a11y.status-polite",
+      "html": "<div class=\"toast\" role=\"status\" aria-live=\"polite\" aria-atomic=\"true\" data-tone=\"success\" data-state=\"open\" id=\"toast-status\"><span class=\"toast__text\">已同步完成</span><button type=\"button\" class=\"toast__close\" aria-label=\"关闭 已同步完成\">×</button></div>"
+    },
+    "a11y-alert-assertive": {
+      "capability": "a11y.alert-assertive",
+      "html": "<div class=\"toast\" role=\"alert\" aria-live=\"assertive\" aria-atomic=\"true\" data-tone=\"danger\" data-state=\"open\" id=\"toast-alert\"><span class=\"toast__text\">发布失败，请重试</span><button type=\"button\" class=\"toast__close\" aria-label=\"关闭 发布失败，请重试\">×</button></div>"
+    },
+    "slots-icon": {
+      "capability": "slots.icon",
+      "html": "<div class=\"toast\" role=\"status\" aria-live=\"polite\" aria-atomic=\"true\" data-tone=\"info\" data-state=\"open\" id=\"toast-icon\"><span class=\"toast__icon\" aria-hidden=\"true\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><use href=\"#icon-info\"></use></svg></span><span class=\"toast__text\">有新的通知</span><button type=\"button\" class=\"toast__close\" aria-label=\"关闭 有新的通知\">×</button></div>"
+    },
+    "slots-text": {
+      "capability": "slots.text",
+      "html": "<div class=\"toast\" role=\"status\" aria-live=\"polite\" aria-atomic=\"true\" data-tone=\"brand\" data-state=\"open\" id=\"toast-text\"><span class=\"toast__text\">消息正文由第二参数注入</span><button type=\"button\" class=\"toast__close\" aria-label=\"关闭 消息正文由第二参数注入\">×</button></div>"
+    },
+    "slots-close": {
+      "capability": "slots.close",
+      "html": "<div class=\"toast\" role=\"status\" aria-live=\"polite\" aria-atomic=\"true\" data-tone=\"brand\" data-state=\"open\" id=\"toast-close\"><span class=\"toast__text\"><strong class=\"toast__title\">保存成功</strong> 草稿已保存到本地</span><button type=\"button\" class=\"toast__close\" aria-label=\"关闭 保存成功\">×</button></div>"
+    }
+  }
+}

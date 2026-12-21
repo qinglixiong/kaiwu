@@ -1,0 +1,380 @@
+{
+  "$schema": "../../registry/component-manifest.schema.json",
+  "schema": "a10/component-manifest@1",
+  "component": "input",
+  "recipe": "default",
+  "version": "0.2.0",
+  "status": "active",
+  "description": "单行文本输入：支持三档尺寸与默认/聚焦/禁用/只读/校验失败状态，可带标签、说明与错误文本；校验规则与多行文本不在本组件。",
+  "anatomy": [
+    "root",
+    "label",
+    "field",
+    "hint",
+    "error"
+  ],
+  "props": {
+    "type": {
+      "type": "enum",
+      "description": "输入类型（原生 input type）。",
+      "default": "text",
+      "enum": [
+        "text",
+        "email",
+        "password",
+        "search",
+        "number",
+        "tel",
+        "url"
+      ]
+    },
+    "size": {
+      "type": "enum",
+      "description": "控件尺寸，映射 --size-control-* 令牌。",
+      "default": "md",
+      "enum": [
+        "sm",
+        "md",
+        "lg"
+      ]
+    },
+    "value": {
+      "type": "string",
+      "description": "受控值。"
+    },
+    "placeholder": {
+      "type": "string",
+      "description": "占位提示，不得替代可读标签。"
+    },
+    "name": {
+      "type": "string",
+      "description": "表单字段名。"
+    },
+    "id": {
+      "type": "string",
+      "description": "控件 id；与 label for、aria-describedby 关联。"
+    },
+    "label": {
+      "type": "string",
+      "description": "可见标签文本。"
+    },
+    "hint": {
+      "type": "string",
+      "description": "说明文本（aria-describedby 关联）。"
+    },
+    "error": {
+      "type": "string",
+      "description": "错误文本；出现时视为 invalid 并用 role=alert 关联。"
+    },
+    "disabled": {
+      "type": "boolean",
+      "description": "禁用态：输出原生 disabled，不进入 Tab 顺序。",
+      "default": false
+    },
+    "readonly": {
+      "type": "boolean",
+      "description": "只读态：可聚焦可复制，不可编辑。",
+      "default": false
+    },
+    "invalid": {
+      "type": "boolean",
+      "description": "校验失败态：输出 aria-invalid=true 与错误边框。",
+      "default": false
+    },
+    "required": {
+      "type": "boolean",
+      "description": "必填：输出原生 required。",
+      "default": false
+    },
+    "autocomplete": {
+      "type": "string",
+      "description": "原生 autocomplete 提示。"
+    },
+    "aria-label": {
+      "type": "string",
+      "description": "无可见 label 时的可读名称。"
+    },
+    "onChange": {
+      "type": "function",
+      "description": "值变化回调（A02 控制器触发）。"
+    },
+    "onBlur": {
+      "type": "function",
+      "description": "失焦回调。"
+    },
+    "onKeydown": {
+      "type": "function",
+      "description": "键盘事件回调。"
+    }
+  },
+  "variants": [],
+  "states": [
+    "default",
+    "hover",
+    "active",
+    "focus-visible",
+    "disabled",
+    "invalid"
+  ],
+  "sizes": [
+    "sm",
+    "md",
+    "lg"
+  ],
+  "tones": [],
+  "slots": [
+    "label",
+    "hint",
+    "error"
+  ],
+  "tokens": [
+    "--input-height",
+    "--input-padding-x",
+    "--input-radius",
+    "--input-font",
+    "--input-bg",
+    "--input-fg",
+    "--input-placeholder",
+    "--input-border",
+    "--input-ring",
+    "--input-disabled-bg",
+    "--input-error"
+  ],
+  "a11y": {
+    "apg": "textbox",
+    "nameFrom": [
+      "label"
+    ],
+    "keyboard": [
+      "Tab 聚焦输入框；聚焦态以 :focus-visible 焦点环呈现。",
+      "Enter 触发 commit 回调（由 A02 控制器处理）。",
+      "禁用态使用原生 disabled，不进入 Tab 顺序；只读态可聚焦可复制。",
+      "错误文本 role=alert 并由 aria-describedby 关联到输入框。"
+    ],
+    "contrast": "WCAG 2.2 AA：正文文字对比度 ≥ 4.5:1，焦点环 ≥ 3:1，颜色由语义令牌统一保证。",
+    "notes": "占位符不得替代标签；无可见 label 时必须提供 aria-label。"
+  },
+  "capabilityMatrix": {
+    "base": "supported",
+    "size.sm": "supported",
+    "size.md": "supported",
+    "size.lg": "supported",
+    "state.default": "supported",
+    "state.hover": "supported",
+    "state.active": "supported",
+    "state.focus-visible": "supported",
+    "state.disabled": "supported",
+    "state.invalid": "supported",
+    "slots.label": "supported",
+    "slots.hint": "supported",
+    "slots.error": "supported",
+    "a11y.label": "supported",
+    "a11y.error-describedby": "supported",
+    "keyboard.tab": "supported",
+    "type.text": "supported",
+    "type.password": "supported",
+    "type.email": "planned",
+    "type.number": "planned",
+    "type.search": "planned",
+    "affix.prefix": "planned",
+    "affix.suffix": "planned",
+    "clear-button": "planned",
+    "multiline.textarea": "unsupported",
+    "type.file": "unsupported"
+  },
+  "previews": [
+    {
+      "id": "base",
+      "capability": "base",
+      "description": "默认输入框：文本类型、中号、带标签与占位符。",
+      "props": {
+        "id": "inp-name",
+        "label": "名称",
+        "placeholder": "请输入名称"
+      }
+    },
+    {
+      "id": "size-sm",
+      "capability": "size.sm",
+      "description": "小号输入框（sm）：高度映射 --size-control-sm。",
+      "props": {
+        "id": "inp-sm",
+        "label": "小号",
+        "placeholder": "小号",
+        "size": "sm"
+      }
+    },
+    {
+      "id": "size-md",
+      "capability": "size.md",
+      "description": "默认中号输入框（md）。",
+      "props": {
+        "id": "inp-md",
+        "label": "中号",
+        "placeholder": "中号",
+        "size": "md"
+      }
+    },
+    {
+      "id": "size-lg",
+      "capability": "size.lg",
+      "description": "大号输入框（lg）：高度映射 --size-control-lg。",
+      "props": {
+        "id": "inp-lg",
+        "label": "大号",
+        "placeholder": "大号",
+        "size": "lg"
+      }
+    },
+    {
+      "id": "state-default",
+      "capability": "state.default",
+      "description": "默认态外观。",
+      "props": {
+        "id": "inp-def",
+        "label": "名称",
+        "placeholder": "请输入名称"
+      }
+    },
+    {
+      "id": "state-hover",
+      "capability": "state.hover",
+      "description": "悬停态：边框加深（:hover 样式，由真实指针触发）。",
+      "props": {
+        "id": "inp-hv",
+        "label": "名称",
+        "placeholder": "悬停查看边框变化"
+      }
+    },
+    {
+      "id": "state-active",
+      "capability": "state.active",
+      "description": "激活态外观。",
+      "props": {
+        "id": "inp-ac",
+        "label": "名称",
+        "placeholder": "激活态"
+      }
+    },
+    {
+      "id": "state-focus-visible",
+      "capability": "state.focus-visible",
+      "description": "焦点可见态：:focus-visible 焦点环。",
+      "props": {
+        "id": "inp-fv",
+        "label": "名称",
+        "placeholder": "Tab 聚焦查看焦点环"
+      }
+    },
+    {
+      "id": "state-disabled",
+      "capability": "state.disabled",
+      "description": "禁用态：原生 disabled，不进入 Tab 顺序。",
+      "props": {
+        "id": "inp-dis",
+        "label": "名称",
+        "placeholder": "不可编辑",
+        "disabled": true
+      }
+    },
+    {
+      "id": "state-invalid",
+      "capability": "state.invalid",
+      "description": "校验失败态：aria-invalid=true，错误文本 role=alert 关联。",
+      "props": {
+        "id": "inp-err",
+        "label": "名称",
+        "invalid": true,
+        "error": "请输入合法名称"
+      }
+    },
+    {
+      "id": "slots-label",
+      "capability": "slots.label",
+      "description": "label 槽位：label for 指向输入框 id。",
+      "props": {
+        "id": "inp-lb",
+        "label": "采购单价"
+      }
+    },
+    {
+      "id": "slots-hint",
+      "capability": "slots.hint",
+      "description": "hint 槽位：说明文本由 aria-describedby 关联。",
+      "props": {
+        "id": "inp-hint",
+        "label": "采购单价",
+        "hint": "单位：元/米"
+      }
+    },
+    {
+      "id": "slots-error",
+      "capability": "slots.error",
+      "description": "error 槽位：错误文本由 aria-describedby 关联。",
+      "props": {
+        "id": "inp-err2",
+        "label": "采购单价",
+        "error": "单价必须大于 0"
+      }
+    },
+    {
+      "id": "a11y-label",
+      "capability": "a11y.label",
+      "description": "可读名称来自 label 关联（for=id）。",
+      "props": {
+        "id": "inp-a11y",
+        "label": "手机号"
+      }
+    },
+    {
+      "id": "a11y-error-describedby",
+      "capability": "a11y.error-describedby",
+      "description": "错误态：aria-invalid=true 且 aria-describedby 指向错误文本。",
+      "props": {
+        "id": "inp-desc",
+        "label": "邮箱",
+        "invalid": true,
+        "error": "邮箱格式不正确"
+      }
+    },
+    {
+      "id": "keyboard-tab",
+      "capability": "keyboard.tab",
+      "description": "Tab 可聚焦输入框并显示焦点环。",
+      "props": {
+        "id": "inp-kb",
+        "label": "名称",
+        "placeholder": "Tab 聚焦"
+      }
+    },
+    {
+      "id": "type-text",
+      "capability": "type.text",
+      "description": "文本输入类型（默认）。",
+      "props": {
+        "id": "inp-t",
+        "label": "名称",
+        "type": "text",
+        "placeholder": "文本"
+      }
+    },
+    {
+      "id": "type-password",
+      "capability": "type.password",
+      "description": "密码输入类型：浏览器原生掩码。",
+      "props": {
+        "id": "inp-p",
+        "label": "密码",
+        "type": "password",
+        "placeholder": "请输入密码"
+      }
+    }
+  ],
+  "provenance": {
+    "origin": "self",
+    "license": "internal",
+    "source": "W3C WAI-ARIA APG Textbox + WAI Forms Tutorial + WCAG 2.2 AA + A10 令牌/外观",
+    "version": "0.2.0",
+    "notes": "声明式 API 由 A01 提供，键盘/焦点行为由 A02 控制器提供，内部状态模型在 A03；外观与令牌只在 A10；按 S40/S41 既定标准补齐组件基础。"
+  }
+}

@@ -176,3 +176,5 @@ function renderGeneratorPipeline(el, tables) {
   });
   el.appendChild(svg);
 }
+
+Object.assign(window, { pageViz });

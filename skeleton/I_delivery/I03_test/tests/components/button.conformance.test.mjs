@@ -48,6 +48,7 @@ const PREVIEW_IDS = [
   'keyboard-enter-space',
   'a11y-focus-visible',
   'loading-activation-lock',
+  'navigation-href',
 ];
 const SUPPORTED_CAPABILITIES = [
   'base',
@@ -74,6 +75,7 @@ const SUPPORTED_CAPABILITIES = [
   'keyboard.enter-space',
   'a11y.focus-visible',
   'loading.activation-lock',
+  'navigation.href',
 ];
 
 function html(props, content) {
@@ -202,6 +204,18 @@ test('声明式 API：默认/禁用/加载/图标/仅图标与非法属性', () 
   assert.throws(() => Button({}, ''), /可读名称/);
   assert.throws(() => Button({ onClick: true }, '保存'), /必须是函数/);
   assert.throws(() => Button({ label: '一' }, '二'), /二选一/);
+  const link = html({ href: '/docs/', target: '_blank' }, '查看文档');
+  assert.match(link, /<a[^>]*class="button"/);
+  assert.match(link, /href="\/docs\/"/);
+  assert.match(link, /target="_blank"/);
+  assert.match(link, /rel="noopener noreferrer"/);
+  assert.doesNotMatch(link, /<button/);
+  const disabledLink = html({ href: '/docs/', disabled: true }, '查看文档');
+  assert.match(disabledLink, /<a[^>]*aria-disabled="true"/);
+  assert.doesNotMatch(disabledLink, /href=/);
+  const hooked = html({ 'data-dialog-open': 'create' }, '新建');
+  assert.match(hooked, /data-dialog-open="create"/);
+  assert.throws(() => Button({ href: '' }, '查看'), /href/);
   assert.throws(() => Button({ icon: '' }, '保存'), /非空图标名/);
 });
 

@@ -21,3 +21,9 @@
 }
 
 .tooltip[hidden] { display: none; }
+
+.tooltip[data-placement="top"] { margin-block-end: var(--space-inset-xs); }
+.tooltip[data-placement="bottom"] { margin-block-start: var(--space-inset-xs); }
+.tooltip[data-placement="left"] { margin-inline-end: var(--space-inset-xs); }
+.tooltip[data-placement="right"] { margin-inline-start: var(--space-inset-xs); }
+.tooltip__text { display: inline-block; }

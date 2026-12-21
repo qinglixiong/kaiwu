@@ -1,3 +1,22 @@
+import { h, Table } from '/framework/a01/standard.mjs';
+import { renderVNodeToString } from '/framework/a08/string.mjs';
+import { btn, iconBtn } from './ui.js';
+
+const raw = (html) => h('#raw', { html: String(html ?? '') });
+/** 标准 Table 渲染（A01 声明式组件 + A08 字符串序列化），替代页面内手写原生表格模板。 */
+function stdTable({ columns, rows, empty = '暂无数据', label = '数据表格' }) {
+  const cols = columns.map((c) => ({ field: c.key, headerName: c.title, align: c.actions ? 'end' : 'start', sortable: false, resizable: false }));
+  const data = rows.map((r, i) => ({ __key: String(i), ...r }));
+  return renderVNodeToString(Table({
+    columns: cols,
+    rows: data,
+    rowKey: '__key',
+    emptyText: empty,
+    'aria-label': label,
+    renderCell: (row, col) => raw(row[col.field] ?? ''),
+  }));
+}
+
 /* scaffold-master 内化演示 · 页面渲染（全模块 CRUD＋日志查询＋代码生成）。规则全在后端 D09 内核。 */
 
 const SCOPE_LABEL = { ALL: '全部数据', DEPT: '本部门', DEPT_AND_CHILD: '本部门及以下', CUSTOM: '自定义部门', SELF: '仅本人' };
@@ -54,17 +73,20 @@ async function pageUsers(c) {
     if (state.deptId != null) q.set('deptId', state.deptId);
     const { users, scope } = await api('/users?' + q);
     const scopeText = scope.allScope ? '全部数据' : (scope.deptIds.length ? `部门 [${scope.deptIds.join(', ')}] ＋ 本人` : '仅本人');
-    const rows = users.map((u) => `<tr>
-      <td><div class="cell-main"><span class="avatar">${esc(u.nickname.slice(0, 1))}</span><div><div class="cell-title">${esc(u.nickname)}</div><div class="cell-sub">@${esc(u.username)}</div></div></div></td>
-      <td>${esc(u.deptName || '—')}</td><td class="muted">${esc(u.postName || '—')}</td>
-      <td>${u.roleName ? `<span class="tag info">${esc(u.roleName)}</span>` : '<span class="faint">未分配</span>'}</td>
-      <td class="tnum muted">${esc(u.phone || '—')}</td><td>${statusTag(u.status)}</td>
-      <td class="tnum soft">${esc(u.createTime || '—')}</td>
-      <td class="col-actions"><div class="row-actions">
-        ${permBtn('system:user:edit', `<button class="btn-icon" data-edit="${u.id}" title="编辑">✎</button>`)}
-        ${permBtn('system:user:resetPwd', `<button class="btn-icon" data-reset="${u.id}" title="重置密码">🔑</button>`)}
-        ${permBtn('system:user:remove', `<button class="btn-icon danger" data-del="${u.id}" title="删除">🗑</button>`)}
-      </div></td></tr>`).join('');
+    const userRows = users.map((u) => ({
+      who: `<div class="cell-main"><span class="avatar">${esc(u.nickname.slice(0, 1))}</span><div><div class="cell-title">${esc(u.nickname)}</div><div class="cell-sub">@${esc(u.username)}</div></div></div>`,
+      dept: esc(u.deptName || '—'),
+      post: `<span class="muted">${esc(u.postName || '—')}</span>`,
+      role: u.roleName ? `<span class="tag info">${esc(u.roleName)}</span>` : '<span class="faint">未分配</span>',
+      phone: `<span class="tnum muted">${esc(u.phone || '—')}</span>`,
+      status: statusTag(u.status),
+      created: `<span class="tnum soft">${esc(u.createTime || '—')}</span>`,
+      actions: `<div class="row-actions">
+        ${permBtn('system:user:edit', iconBtn('✎', { title: '编辑', data: { edit: u.id } }))}
+        ${permBtn('system:user:resetPwd', iconBtn('🔑', { title: '重置密码', data: { reset: u.id } }))}
+        ${permBtn('system:user:remove', iconBtn('🗑', { tone: 'danger', title: '删除', data: { del: u.id } }))}
+      </div>`,
+    }));
     const boardCols = state.view === 'board' ? renderUserBoard(users) : '';
     c.innerHTML = pageHead('用户管理', '维护后台账号、所属部门、岗位与角色；停用的账号无法登录。') + `
     <div class="listpage with-side">
@@ -73,15 +95,17 @@ async function pageUsers(c) {
         <div class="toolbar">
           <div class="segmented"><button data-view="table" class="${state.view === 'table' ? 'active' : ''}">列表</button><button data-view="board" class="${state.view === 'board' ? 'active' : ''}">看板</button></div>
           <span class="tag info">数据范围：${esc(scopeText)}</span><span class="spacer"></span>
-          ${permBtn('system:user:add', '<button class="btn btn-primary" id="addUser">＋ 新增用户</button>')}
+          ${permBtn('system:user:add', btn('＋ 新增用户', { id: 'addUser' }))}
         </div>
         <div class="searchbar">
           <div class="field wide"><label>关键词</label><input class="input" id="kw" placeholder="账号 / 姓名 / 手机号" value="${esc(state.keyword)}" /></div>
           <div class="field"><label>状态</label><select class="select" id="st"><option value="">全部状态</option><option value="1" ${state.status === '1' ? 'selected' : ''}>正常</option><option value="0" ${state.status === '0' ? 'selected' : ''}>停用</option></select></div>
         </div>
-        ${state.view === 'table' ? `<div class="panel" style="padding:0"><div class="table-wrap"><table>
-          <thead><tr><th>用户</th><th>部门</th><th>岗位</th><th>角色</th><th>手机号</th><th>状态</th><th>创建时间</th><th class="col-actions">操作</th></tr></thead>
-          <tbody>${rows || '<tr><td colspan="8" class="empty">无可见用户</td></tr>'}</tbody></table></div>
+        ${state.view === 'table' ? `<div class="panel" style="padding:0">${stdTable({
+          label: '用户列表', empty: '无可见用户',
+          columns: [{ key: 'who', title: '用户' }, { key: 'dept', title: '部门' }, { key: 'post', title: '岗位' }, { key: 'role', title: '角色' }, { key: 'phone', title: '手机号' }, { key: 'status', title: '状态' }, { key: 'created', title: '创建时间' }, { key: 'actions', title: '操作', actions: true }],
+          rows: userRows,
+        })}
           <div style="padding:0 16px 16px">${pagerHtml(users.length, state.pageNum, state.pageSize)}</div></div>` : boardCols}
       </div>
     </div>`;
@@ -155,16 +179,23 @@ async function pageRoles(c) {
     const { roles } = await api('/roles');
     const { menus } = await api('/menus').catch(() => ({ menus: [] }));
     c.innerHTML = pageHead('角色管理', '配置角色权限字符与数据范围；内置角色不可修改删除。') + `
-    <div class="toolbar">${permBtn('system:role:add', '<button class="btn btn-primary" id="addRole">＋ 新增角色</button>')}</div>
-    <div class="panel" style="padding:0"><div class="table-wrap"><table>
-      <thead><tr><th>角色</th><th>权限字符</th><th>数据范围</th><th>用户数</th><th>内置</th><th>状态</th><th class="col-actions">操作</th></tr></thead>
-      <tbody>${roles.map((r) => `<tr><td class="cell-title">${esc(r.name)}</td><td><code>${esc(r.code)}</code></td>
-        <td><span class="tag">${SCOPE_LABEL[r.dataScope] || r.dataScope}</span></td><td class="tnum">${r.userCount}</td>
-        <td>${r.builtin ? '<span class="tag cat-1">内置</span>' : '—'}</td><td>${statusTag(r.status)}</td>
-        <td class="col-actions"><div class="row-actions">
-          ${permBtn('system:role:edit', `<button class="btn-icon" data-edit="${r.id}" title="编辑">✎</button>`)}
-          ${permBtn('system:role:remove', `<button class="btn-icon danger" data-del="${r.id}" title="删除">🗑</button>`)}
-        </div></td></tr>`).join('')}</tbody></table></div></div>`;
+    <div class="toolbar">${permBtn('system:role:add', btn('＋ 新增角色', { id: 'addRole' }))}</div>
+    <div class="panel" style="padding:0">${stdTable({
+      label: '角色列表', empty: '暂无角色',
+      columns: [{ key: 'name', title: '角色' }, { key: 'code', title: '权限字符' }, { key: 'scope', title: '数据范围' }, { key: 'users', title: '用户数' }, { key: 'builtin', title: '内置' }, { key: 'status', title: '状态' }, { key: 'actions', title: '操作', actions: true }],
+      rows: roles.map((r) => ({
+        name: `<span class="cell-title">${esc(r.name)}</span>`,
+        code: `<code>${esc(r.code)}</code>`,
+        scope: `<span class="tag">${SCOPE_LABEL[r.dataScope] || r.dataScope}</span>`,
+        users: `<span class="tnum">${r.userCount}</span>`,
+        builtin: r.builtin ? '<span class="tag cat-1">内置</span>' : '—',
+        status: statusTag(r.status),
+        actions: `<div class="row-actions">
+          ${permBtn('system:role:edit', iconBtn('✎', { title: '编辑', data: { edit: r.id } }))}
+          ${permBtn('system:role:remove', iconBtn('🗑', { tone: 'danger', title: '删除', data: { del: r.id } }))}
+        </div>`,
+      })),
+    })}</div>`;
     const add = $('#addRole', c); if (add) add.onclick = () => roleForm(null, menus, load);
     $$('[data-edit]', c).forEach((b) => { b.onclick = () => roleForm(roles.find((r) => r.id === Number(b.dataset.edit)), menus, load); });
     $$('[data-del]', c).forEach((b) => { b.onclick = async () => { const r = roles.find((x) => x.id === Number(b.dataset.del)); if (await confirm({ title: '删除角色', message: `确认删除角色「${r.name}」吗？`, confirmText: '删除', danger: true })) { try { await api('/roles/' + r.id, { method: 'DELETE' }); toast('角色已删除'); load(); } catch (e) { toastError(e); } } }; });
@@ -201,12 +232,12 @@ async function pageDepts(c) {
     const { depts } = await api('/depts');
     const tree = (parentId, depth) => depts.filter((d) => d.parentId === parentId).sort((a, b) => a.sort - b.sort).map((d) =>
       `<div class="dept-node" style="cursor:default"><span>${depth ? '└ ' : ''}<b>${esc(d.name)}</b> <span class="faint">负责人 ${esc(d.leader || '—')} · ${d.status === 1 ? '正常' : '停用'}</span></span><span class="spacer"></span>
-        ${permBtn('system:dept:edit', `<button class="btn-icon" data-edit="${d.id}">✎</button>`)}
-        ${permBtn('system:dept:add', `<button class="btn-icon" data-addchild="${d.id}" title="新增下级">＋</button>`)}
-        ${permBtn('system:dept:remove', `<button class="btn-icon danger" data-del="${d.id}">🗑</button>`)}
+        ${permBtn('system:dept:edit', iconBtn('✎', { title: '编辑', data: { edit: d.id } }))}
+        ${permBtn('system:dept:add', iconBtn('＋', { title: '新增下级', data: { addchild: d.id } }))}
+        ${permBtn('system:dept:remove', iconBtn('🗑', { tone: 'danger', title: '删除', data: { del: d.id } }))}
       </div>${depts.some((x) => x.parentId === d.id) ? `<div class="dept-children">${tree(d.id, depth + 1)}</div>` : ''}`).join('');
     c.innerHTML = pageHead('部门管理', '组织树（ancestors 链支撑「本部门及以下」数据范围）。') + `
-    <div class="toolbar">${permBtn('system:dept:add', '<button class="btn btn-primary" id="addDept">＋ 新增部门</button>')}</div>
+    <div class="toolbar">${permBtn('system:dept:add', btn('＋ 新增部门', { id: 'addDept' }))}</div>
     <div class="panel">${tree(0, 0)}</div>`;
     const add = $('#addDept', c); if (add) add.onclick = () => deptForm(depts, null, 0, load);
     $$('[data-addchild]', c).forEach((b) => { b.onclick = () => deptForm(depts, null, Number(b.dataset.addchild), load); });
@@ -242,11 +273,18 @@ async function pagePosts(c) {
   async function load() {
     const { posts } = await api('/posts');
     c.innerHTML = pageHead('岗位管理', '维护岗位编码与名称。') + `
-    <div class="toolbar">${permBtn('system:post:add', '<button class="btn btn-primary" id="addPost">＋ 新增岗位</button>')}</div>
-    <div class="panel" style="padding:0"><div class="table-wrap"><table>
-      <thead><tr><th>岗位编码</th><th>岗位名称</th><th>排序</th><th>状态</th><th class="col-actions">操作</th></tr></thead>
-      <tbody>${posts.map((p) => `<tr><td><code>${esc(p.code)}</code></td><td class="cell-title">${esc(p.name)}</td><td class="tnum">${p.sort}</td><td>${statusTag(p.status)}</td>
-        <td class="col-actions"><div class="row-actions">${permBtn('system:post:edit', `<button class="btn-icon" data-edit="${p.id}">✎</button>`)}${permBtn('system:post:remove', `<button class="btn-icon danger" data-del="${p.id}">🗑</button>`)}</div></td></tr>`).join('')}</tbody></table></div></div>`;
+    <div class="toolbar">${permBtn('system:post:add', btn('＋ 新增岗位', { id: 'addPost' }))}</div>
+    <div class="panel" style="padding:0">${stdTable({
+      label: '岗位列表', empty: '暂无岗位',
+      columns: [{ key: 'code', title: '岗位编码' }, { key: 'name', title: '岗位名称' }, { key: 'sort', title: '排序' }, { key: 'status', title: '状态' }, { key: 'actions', title: '操作', actions: true }],
+      rows: posts.map((p) => ({
+        code: `<code>${esc(p.code)}</code>`,
+        name: `<span class="cell-title">${esc(p.name)}</span>`,
+        sort: `<span class="tnum">${p.sort}</span>`,
+        status: statusTag(p.status),
+        actions: `<div class="row-actions">${permBtn('system:post:edit', iconBtn('✎', { title: '编辑', data: { edit: p.id } }))}${permBtn('system:post:remove', iconBtn('🗑', { tone: 'danger', title: '删除', data: { del: p.id } }))}</div>`,
+      })),
+    })}</div>`;
     const add = $('#addPost', c); if (add) add.onclick = () => postForm(null, load);
     $$('[data-edit]', c).forEach((b) => { b.onclick = () => postForm(posts.find((p) => p.id === Number(b.dataset.edit)), load); });
     $$('[data-del]', c).forEach((b) => { b.onclick = async () => { const p = posts.find((x) => x.id === Number(b.dataset.del)); if (await confirm({ title: '删除岗位', message: `确认删除岗位「${p.name}」吗？`, confirmText: '删除', danger: true })) { try { await api('/posts/' + p.id, { method: 'DELETE' }); toast('岗位已删除'); load(); } catch (e) { toastError(e); } } }; });
@@ -279,13 +317,13 @@ async function pageMenus(c) {
   async function load() {
     const { menus } = await api('/menus');
     const node = (n) => `<div class="dept-node" style="cursor:default"><span><b>${esc(n.name)}</b> <span class="tag ${n.menuType === 'dir' ? 'cat-2' : n.menuType === 'menu' ? 'cat-5' : 'cat-3'}">${MENU_TYPE_LABEL[n.menuType]}</span> ${n.permission ? `<code>${esc(n.permission)}</code>` : ''}</span><span class="spacer"></span>
-      ${permBtn('system:menu:edit', `<button class="btn-icon" data-edit="${n.id}">✎</button>`)}${permBtn('system:menu:remove', `<button class="btn-icon danger" data-del="${n.id}">🗑</button>`)}</div>
+      ${permBtn('system:menu:edit', iconBtn('✎', { title: '编辑', data: { edit: n.id } }))}${permBtn('system:menu:remove', iconBtn('🗑', { tone: 'danger', title: '删除', data: { del: n.id } }))}</div>
       ${(n.children || []).length ? `<div class="dept-children">${n.children.map(node).join('')}</div>` : ''}`;
     const flat = [];
     const walk = (ns) => ns.forEach((n) => { flat.push(n); if (n.children) walk(n.children); });
     walk(menus);
     c.innerHTML = pageHead('菜单管理', '目录/菜单/按钮三级，权限码驱动按钮显隐。') + `
-    <div class="toolbar">${permBtn('system:menu:add', '<button class="btn btn-primary" id="addMenu">＋ 新增菜单</button>')}</div>
+    <div class="toolbar">${permBtn('system:menu:add', btn('＋ 新增菜单', { id: 'addMenu' }))}</div>
     <div class="panel">${menus.map(node).join('')}</div>`;
     const add = $('#addMenu', c); if (add) add.onclick = () => menuForm(flat, null, load);
     $$('[data-edit]', c).forEach((b) => { b.onclick = () => menuForm(flat, flat.find((m) => m.id === Number(b.dataset.edit)), load); });
@@ -337,14 +375,22 @@ async function pageDict(c) {
     const { data } = curType ? await api('/dict/data?type=' + encodeURIComponent(curType)) : { data: [] };
     c.innerHTML = pageHead('字典管理', '字典类型与数据（色板）。') + `
     <div class="gen-layout">
-      <div class="panel"><div class="panel-title">字典类型 ${permBtn('system:dict:add', '<button class="btn-icon" id="addType" title="新增类型">＋</button>')}</div>
-        ${types.map((t) => `<div class="table-list-item ${t.type === curType ? 'active' : ''}" data-type="${esc(t.type)}"><div class="tn">${esc(t.name)}</div><div class="tc">${esc(t.type)}</div></div>`).join('')}</div>
-      <div class="panel"><div class="panel-title">${esc(types.find((t) => t.type === curType)?.name || '字典数据')} ${permBtn('system:dict:add', '<button class="btn btn-sm btn-primary" id="addData">＋ 新增数据</button>')}</div>
+      <div class="panel"><div class="panel-title">字典类型 ${permBtn('system:dict:add', iconBtn('＋', { id: 'addType', title: '新增类型' }))}</div>
+        ${types.map((t) => `<div class="db-list-item ${t.type === curType ? 'active' : ''}" data-type="${esc(t.type)}"><div class="tn">${esc(t.name)}</div><div class="tc">${esc(t.type)}</div></div>`).join('')}</div>
+      <div class="panel"><div class="panel-title">${esc(types.find((t) => t.type === curType)?.name || '字典数据')} ${permBtn('system:dict:add', btn('＋ 新增数据', { id: 'addData', size: 'sm' }))}</div>
         <div style="margin-bottom:16px">${dictSwatches(data)}</div>
-        <div class="table-wrap"><table><thead><tr><th>标签</th><th>键值</th><th>排序</th><th>状态</th><th class="col-actions">操作</th></tr></thead>
-        <tbody>${data.map((d) => `<tr><td class="cell-title">${esc(d.label)}</td><td><code>${esc(d.value)}</code></td><td class="tnum">${d.sort}</td><td>${statusTag(d.status)}</td>
-          <td class="col-actions">${permBtn('system:dict:remove', `<button class="btn-icon danger" data-deldata="${d.id}">🗑</button>`)}</td></tr>`).join('')}</tbody></table></div>
-        ${permBtn('system:dict:remove', `<button class="btn btn-text danger btn-sm" id="delType" style="margin-top:12px">删除当前字典类型</button>`)}
+        ${stdTable({
+          label: '字典数据', empty: '暂无数据', minWidth: 520,
+          columns: [{ key: 'label', title: '标签' }, { key: 'value', title: '键值' }, { key: 'sort', title: '排序' }, { key: 'status', title: '状态' }, { key: 'actions', title: '操作', actions: true }],
+          rows: data.map((d) => ({
+            label: `<span class="cell-title">${esc(d.label)}</span>`,
+            value: `<code>${esc(d.value)}</code>`,
+            sort: `<span class="tnum">${d.sort}</span>`,
+            status: statusTag(d.status),
+            actions: permBtn('system:dict:remove', iconBtn('🗑', { tone: 'danger', title: '删除', data: { deldata: d.id } })),
+          })),
+        })}
+        ${permBtn('system:dict:remove', btn('删除当前字典类型', { variant: 'text', tone: 'danger', size: 'sm', id: 'delType' }))}
       </div>
     </div>`;
     $$('[data-type]', c).forEach((n) => { n.onclick = () => { curType = n.dataset.type; load(); }; });
@@ -391,11 +437,18 @@ async function pageConfigs(c) {
   async function load() {
     const { configs } = await api('/configs');
     c.innerHTML = pageHead('参数配置', '系统参数键值；内置参数不可删除。') + `
-    <div class="toolbar">${permBtn('system:config:add', '<button class="btn btn-primary" id="addCfg">＋ 新增参数</button>')}</div>
-    <div class="panel" style="padding:0"><div class="table-wrap"><table>
-      <thead><tr><th>参数名称</th><th>键名</th><th>键值</th><th>内置</th><th class="col-actions">操作</th></tr></thead>
-      <tbody>${configs.map((x) => `<tr><td class="cell-title">${esc(x.name)}</td><td><code>${esc(x.key)}</code></td><td>${esc(x.value)}</td><td>${x.builtin ? '<span class="tag cat-1">内置</span>' : '—'}</td>
-        <td class="col-actions"><div class="row-actions">${permBtn('system:config:edit', `<button class="btn-icon" data-edit="${x.id}">✎</button>`)}${permBtn('system:config:remove', `<button class="btn-icon danger" data-del="${x.id}">🗑</button>`)}</div></td></tr>`).join('')}</tbody></table></div></div>`;
+    <div class="toolbar">${permBtn('system:config:add', btn('＋ 新增参数', { id: 'addCfg' }))}</div>
+    <div class="panel" style="padding:0">${stdTable({
+      label: '参数列表', empty: '暂无参数',
+      columns: [{ key: 'name', title: '参数名称' }, { key: 'key', title: '键名' }, { key: 'value', title: '键值' }, { key: 'builtin', title: '内置' }, { key: 'actions', title: '操作', actions: true }],
+      rows: configs.map((x) => ({
+        name: `<span class="cell-title">${esc(x.name)}</span>`,
+        key: `<code>${esc(x.key)}</code>`,
+        value: esc(x.value),
+        builtin: x.builtin ? '<span class="tag cat-1">内置</span>' : '—',
+        actions: `<div class="row-actions">${permBtn('system:config:edit', iconBtn('✎', { title: '编辑', data: { edit: x.id } }))}${permBtn('system:config:remove', iconBtn('🗑', { tone: 'danger', title: '删除', data: { del: x.id } }))}</div>`,
+      })),
+    })}</div>`;
     const add = $('#addCfg', c); if (add) add.onclick = () => configForm(null, load);
     $$('[data-edit]', c).forEach((b) => { b.onclick = () => configForm(configs.find((x) => x.id === Number(b.dataset.edit)), load); });
     $$('[data-del]', c).forEach((b) => { b.onclick = async () => { const x = configs.find((y) => y.id === Number(b.dataset.del)); if (await confirm({ title: '删除参数', message: `确认删除参数「${x.name}」吗？`, confirmText: '删除', danger: true })) { try { await api('/configs/' + x.id, { method: 'DELETE' }); toast('参数已删除'); load(); } catch (e) { toastError(e); } } }; });
@@ -448,16 +501,24 @@ async function pageOperLog(c) {
         <div class="field wide"><label>关键词</label><input class="input" id="kw" placeholder="模块 / 操作 / 操作人 / 地址" value="${esc(state.keyword)}" /></div>
         <div class="field"><label>结果</label><select class="select" id="rs"><option value="">全部</option><option value="1" ${state.result === '1' ? 'selected' : ''}>成功</option><option value="0" ${state.result === '0' ? 'selected' : ''}>失败</option></select></div>
         <span class="spacer"></span>
-        <button class="btn btn-ghost btn-sm" id="exportBtn">导出 CSV</button>
-        ${permBtn('monitor:operlog:remove', '<button class="btn btn-text danger btn-sm" id="clearBtn">清空</button>')}
+        ${btn('导出 CSV', { variant: 'plain', size: 'sm', id: 'exportBtn' })}
+        ${permBtn('monitor:operlog:remove', btn('清空', { variant: 'text', tone: 'danger', size: 'sm', id: 'clearBtn' }))}
       </div>
-      <div class="table-wrap"><table><thead><tr><th>模块</th><th>操作</th><th>操作人</th><th>请求</th><th>IP</th><th>耗时</th><th>结果</th><th>时间</th><th class="col-actions">操作</th></tr></thead>
-      <tbody>${page.rows.map((l) => `<tr><td><span class="tag cat-2">${esc(l.module)}</span></td><td>${esc(l.action)}</td><td>${esc(l.operName)}</td>
-        <td class="muted"><code>${esc(l.requestMethod)}</code> <span class="faint ellipsis" style="display:inline-block;max-width:160px;vertical-align:bottom">${esc(l.requestUrl)}</span></td>
-        <td class="tnum muted">${esc(l.ip)}</td><td class="tnum">${l.cost}ms</td>
-        <td>${l.result === 1 ? '<span class="tag ok">成功</span>' : `<span class="tag danger" title="${esc(l.errorMsg)}">失败</span>`}</td>
-        <td class="tnum soft">${esc(l.operTime)}</td>
-        <td class="col-actions">${permBtn('monitor:operlog:remove', `<button class="btn-icon danger" data-del="${l.id}">🗑</button>`)}</td></tr>`).join('') || '<tr><td colspan="9" class="empty">无日志</td></tr>'}</tbody></table></div>
+      ${stdTable({
+        label: '操作日志', empty: '无日志', minWidth: 1080,
+        columns: [{ key: 'module', title: '模块' }, { key: 'action', title: '操作' }, { key: 'oper', title: '操作人' }, { key: 'request', title: '请求' }, { key: 'ip', title: 'IP' }, { key: 'cost', title: '耗时' }, { key: 'result', title: '结果' }, { key: 'time', title: '时间' }, { key: 'actions', title: '操作', actions: true }],
+        rows: page.rows.map((l) => ({
+          module: `<span class="tag cat-2">${esc(l.module)}</span>`,
+          action: esc(l.action),
+          oper: esc(l.operName),
+          request: `<span class="muted"><code>${esc(l.requestMethod)}</code> <span class="faint ellipsis" style="display:inline-block;max-width:160px;vertical-align:bottom">${esc(l.requestUrl)}</span></span>`,
+          ip: `<span class="tnum muted">${esc(l.ip)}</span>`,
+          cost: `<span class="tnum">${l.cost}ms</span>`,
+          result: l.result === 1 ? '<span class="tag ok">成功</span>' : `<span class="tag danger" title="${esc(l.errorMsg)}">失败</span>`,
+          time: `<span class="tnum soft">${esc(l.operTime)}</span>`,
+          actions: permBtn('monitor:operlog:remove', iconBtn('🗑', { tone: 'danger', title: '删除', data: { del: l.id } })),
+        })),
+      })}
       ${pagerHtml(page.total, page.pageNum, page.pageSize)}
     </div>`;
     renderBars($('#operTrend'), stats.series);
@@ -506,15 +567,24 @@ async function pageLoginLog(c) {
       <div class="searchbar">
         <div class="field wide"><label>关键词</label><input class="input" id="kw" placeholder="账号 / IP / 地点 / 浏览器" value="${esc(state.keyword)}" /></div>
         <div class="field"><label>状态</label><select class="select" id="st"><option value="">全部</option><option value="1" ${state.status === '1' ? 'selected' : ''}>成功</option><option value="0" ${state.status === '0' ? 'selected' : ''}>失败</option></select></div>
-        <span class="spacer"></span><button class="btn btn-ghost btn-sm" id="exportBtn">导出 CSV</button>
-        ${permBtn('monitor:loginlog:remove', '<button class="btn btn-text danger btn-sm" id="clearBtn">清空</button>')}
+        <span class="spacer"></span>${btn('导出 CSV', { variant: 'plain', size: 'sm', id: 'exportBtn' })}
+        ${permBtn('monitor:loginlog:remove', btn('清空', { variant: 'text', tone: 'danger', size: 'sm', id: 'clearBtn' }))}
       </div>
-      <div class="table-wrap"><table><thead><tr><th>账号</th><th>IP</th><th>地点</th><th>浏览器</th><th>系统</th><th>状态</th><th>消息</th><th>时间</th><th class="col-actions">操作</th></tr></thead>
-      <tbody>${page.rows.map((l) => `<tr><td class="cell-title">${esc(l.username)}</td><td class="tnum muted">${esc(l.ip)}</td><td class="muted">${esc(l.location)}</td>
-        <td class="muted">${esc(l.browser)}</td><td class="muted">${esc(l.os)}</td>
-        <td>${l.status === 1 ? '<span class="tag ok">成功</span>' : '<span class="tag danger">失败</span>'}</td>
-        <td class="muted">${esc(l.msg)}</td><td class="tnum soft">${esc(l.loginTime)}</td>
-        <td class="col-actions">${permBtn('monitor:loginlog:remove', `<button class="btn-icon danger" data-del="${l.id}">🗑</button>`)}</td></tr>`).join('') || '<tr><td colspan="9" class="empty">无日志</td></tr>'}</tbody></table></div>
+      ${stdTable({
+        label: '登录日志', empty: '无日志', minWidth: 1080,
+        columns: [{ key: 'user', title: '账号' }, { key: 'ip', title: 'IP' }, { key: 'loc', title: '地点' }, { key: 'browser', title: '浏览器' }, { key: 'os', title: '系统' }, { key: 'status', title: '状态' }, { key: 'msg', title: '消息' }, { key: 'time', title: '时间' }, { key: 'actions', title: '操作', actions: true }],
+        rows: page.rows.map((l) => ({
+          user: `<span class="cell-title">${esc(l.username)}</span>`,
+          ip: `<span class="tnum muted">${esc(l.ip)}</span>`,
+          loc: `<span class="muted">${esc(l.location)}</span>`,
+          browser: `<span class="muted">${esc(l.browser)}</span>`,
+          os: `<span class="muted">${esc(l.os)}</span>`,
+          status: l.status === 1 ? '<span class="tag ok">成功</span>' : '<span class="tag danger">失败</span>',
+          msg: `<span class="muted">${esc(l.msg)}</span>`,
+          time: `<span class="tnum soft">${esc(l.loginTime)}</span>`,
+          actions: permBtn('monitor:loginlog:remove', iconBtn('🗑', { tone: 'danger', title: '删除', data: { del: l.id } })),
+        })),
+      })}
       ${pagerHtml(page.total, page.pageNum, page.pageSize)}
     </div>`;
     renderBars($('#loginTrend'), stats.series);
@@ -560,14 +630,14 @@ async function pageGenerator(c) {
     <div class="gen-layout">
       <div>
         <div class="panel"><div class="panel-title">已导入表</div>
-          ${tables.map((t) => `<div class="table-list-item ${t.id === state.tableId ? 'active' : ''}" data-tid="${t.id}"><div class="tn">${esc(t.tableName)}</div><div class="tc">${esc(t.tableComment)} · ${esc(t.className)}</div></div>`).join('') || '<div class="empty">尚未导入表</div>'}
+          ${tables.map((t) => `<div class="db-list-item ${t.id === state.tableId ? 'active' : ''}" data-tid="${t.id}"><div class="tn">${esc(t.tableName)}</div><div class="tc">${esc(t.tableComment)} · ${esc(t.className)}</div></div>`).join('') || '<div class="empty">尚未导入表</div>'}
         </div>
         <div class="panel" style="margin-top:16px"><div class="panel-title">可导入的库表</div>
-          ${importable.map((t) => `<div class="table-list-item" style="display:flex;align-items:center"><div style="flex:1"><div class="tn">${esc(t.tableName)}</div><div class="tc">${esc(t.tableComment)}</div></div><button class="btn btn-sm btn-ghost" data-import="${esc(t.tableName)}">导入</button></div>`).join('') || '<div class="empty">全部已导入</div>'}
+          ${importable.map((t) => `<div class="db-list-item" style="display:flex;align-items:center"><div style="flex:1"><div class="tn">${esc(t.tableName)}</div><div class="tc">${esc(t.tableComment)}</div></div>${btn('导入', { variant: 'plain', size: 'sm', data: { import: t.tableName } })}</div>`).join('') || '<div class="empty">全部已导入</div>'}
         </div>
       </div>
       <div class="panel">
-        ${preview ? `<div class="toolbar"><div class="panel-title" style="margin:0">代码预览</div><span class="spacer"></span><button class="btn btn-primary btn-sm" id="dlBtn">⬇ 下载 ZIP</button></div>
+        ${preview ? `<div class="toolbar"><div class="panel-title" style="margin:0">代码预览</div><span class="spacer"></span>${btn('⬇ 下载 ZIP', { size: 'sm', id: 'dlBtn' })}</div>
           <div class="file-tabs">${preview.files.map((f) => `<button class="file-tab ${f.name === state.activeFile ? 'active' : ''}" data-file="${esc(f.name)}">${esc(f.name)}</button>`).join('')}</div>
           <div class="code-view">${esc(activeCode)}</div>` : '<div class="empty">导入并选择一张表以预览生成的代码</div>'}
       </div>
@@ -594,3 +664,6 @@ const PAGES = {
   '/monitor/login-log': pageLoginLog,
   '/tool/generator': pageGenerator,
 };
+
+/* 模块边界：向经典入口 app.js / viz.js 暴露全局引擎（与旧经典脚本共享同一批绑定） */
+Object.assign(window, { PAGES, renderBars });

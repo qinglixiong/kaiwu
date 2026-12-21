@@ -2,6 +2,6 @@
   "id": "workbench",
   "title": "组件展台",
   "hint": "组件清单 / 预览",
-  "order": 30,
+  "order": 40,
   "provider": "workbench"
 }

@@ -28,7 +28,9 @@
         "图标与文字同时存在时图标 aria-hidden",
         "加载态 aria-busy=true、aria-disabled=true，阻止重复激活且不移除焦点",
         "禁用态使用原生 disabled，不进入 Tab 顺序",
-        "无可见文案时必须提供 aria-label"
+        "无可见文案时必须提供 aria-label",
+        "href 存在时渲染 <a class=button> 链接语义，保留按钮外观；禁用/加载移除 href 并 aria-disabled",
+        "允许透传 data-* 行为钩子属性，不承载外观"
       ],
       "markup": "<button class=\"button\" type=\"button\" data-variant=\"solid\" data-tone=\"brand\" data-size=\"md\" data-state=\"default\">\n  <span class=\"button__icon\" aria-hidden=\"true\">{{icon}}</span>\n  <span class=\"button__label\">{{label}}</span>\n  <span class=\"button__spinner\" hidden aria-hidden=\"true\">{{spinner}}</span>\n</button>",
       "apg": "button",
@@ -80,7 +82,8 @@
         "label": "邮箱",
         "hint": "用于接收通知",
         "name": "email"
-      }
+      },
+      "manifestRef": "input/default"
     },
     "select": {
       "element": "div",
@@ -120,7 +123,8 @@
         "id": "city",
         "label": "城市",
         "value": "遵义"
-      }
+      },
+      "manifestRef": "select/default"
     },
     "tag": {
       "element": "span",
@@ -128,6 +132,7 @@
       "attrs": {},
       "dataAttributes": [
         "data-variant",
+        "data-tone",
         "data-size",
         "data-state"
       ],
@@ -143,7 +148,7 @@
         "移除按钮必须有可读名称（如“移除 标签名”）",
         "标签本身不可获得焦点，除非可激活"
       ],
-      "markup": "<span class=\"tag\" data-variant=\"neutral\" data-size=\"md\" data-state=\"default\">\n  <span class=\"tag__label\">{{label}}</span>\n  <button class=\"tag__remove\" type=\"button\" aria-label=\"移除 {{label}}\">{{icon}}</button>\n</span>",
+      "markup": "<span class=\"tag\" data-variant=\"light\" data-tone=\"brand\" data-size=\"md\" data-state=\"default\">\n  <span class=\"tag__label\">{{label}}</span>\n  <button class=\"tag__remove\" type=\"button\" aria-label=\"移除 {{label}}\">{{icon}}</button>\n</span>",
       "apg": "static",
       "nameFrom": [
         "content",
@@ -152,7 +157,8 @@
       "sample": {
         "label": "已归档",
         "icon": ""
-      }
+      },
+      "manifestRef": "tag/default"
     },
     "table": {
       "manifestRef": "table/default",
@@ -247,7 +253,8 @@
         "body": "删除后不可恢复。",
         "actions": "",
         "icon": ""
-      }
+      },
+      "manifestRef": "dialog/default"
     },
     "tabs": {
       "element": "div",
@@ -279,7 +286,8 @@
         "tab1": "概览",
         "tab2": "明细"
       },
-      "markup": "<div class=\"tabs\" role=\"tablist\" aria-label=\"{{label}}\" data-variant=\"underline\">\n  <button class=\"tabs__tab\" type=\"button\" role=\"tab\" id=\"{{id}}-1\" aria-selected=\"true\" aria-controls=\"{{id}}-panel-1\" tabindex=\"0\">{{tab1}}</button>\n  <button class=\"tabs__tab\" type=\"button\" role=\"tab\" id=\"{{id}}-2\" aria-selected=\"false\" aria-controls=\"{{id}}-panel-2\" tabindex=\"-1\">{{tab2}}</button>\n</div>\n"
+      "markup": "<div class=\"tabs\" role=\"tablist\" aria-label=\"{{label}}\" data-variant=\"underline\">\n  <button class=\"tabs__tab\" type=\"button\" role=\"tab\" id=\"{{id}}-1\" aria-selected=\"true\" aria-controls=\"{{id}}-panel-1\" tabindex=\"0\">{{tab1}}</button>\n  <button class=\"tabs__tab\" type=\"button\" role=\"tab\" id=\"{{id}}-2\" aria-selected=\"false\" aria-controls=\"{{id}}-panel-2\" tabindex=\"-1\">{{tab2}}</button>\n</div>\n",
+      "manifestRef": "tabs/default"
     },
     "tooltip": {
       "element": "div",
@@ -310,7 +318,8 @@
         "id": "tip-1",
         "text": "最近一次检查时间"
       },
-      "markup": "<div class=\"tooltip\" role=\"tooltip\" id=\"{{id}}\" data-placement=\"top\">\n  <span class=\"tooltip__text\">{{text}}</span>\n</div>\n"
+      "markup": "<div class=\"tooltip\" role=\"tooltip\" id=\"{{id}}\" data-placement=\"top\">\n  <span class=\"tooltip__text\">{{text}}</span>\n</div>\n",
+      "manifestRef": "tooltip/default"
     },
     "toast": {
       "element": "div",
@@ -344,7 +353,8 @@
         "text": "已发布 a7fd299",
         "close": "×"
       },
-      "markup": "<div class=\"toast\" role=\"status\" aria-live=\"polite\" aria-atomic=\"true\" data-tone=\"success\">\n  <span class=\"toast__icon\" aria-hidden=\"true\">{{icon}}</span>\n  <span class=\"toast__text\">{{text}}</span>\n  <button class=\"toast__close\" type=\"button\" aria-label=\"关闭 {{text}}\">{{close}}</button>\n</div>\n"
+      "markup": "<div class=\"toast\" role=\"status\" aria-live=\"polite\" aria-atomic=\"true\" data-tone=\"success\">\n  <span class=\"toast__icon\" aria-hidden=\"true\">{{icon}}</span>\n  <span class=\"toast__text\">{{text}}</span>\n  <button class=\"toast__close\" type=\"button\" aria-label=\"关闭 {{text}}\">{{close}}</button>\n</div>\n",
+      "manifestRef": "toast/default"
     },
     "field": {
       "element": "div",
@@ -376,7 +386,8 @@
         "hint": "单位：元/米",
         "error": ""
       },
-      "markup": "<div class=\"field\" data-state=\"default\">\n  <label class=\"field__label\" for=\"{{id}}\">{{label}}</label>\n  <input class=\"field__control\" id=\"{{id}}\" name=\"{{name}}\" aria-describedby=\"{{id}}-hint {{id}}-error\" aria-invalid=\"false\">\n  <span class=\"field__hint\" id=\"{{id}}-hint\">{{hint}}</span>\n  <span class=\"field__error\" id=\"{{id}}-error\" role=\"alert\">{{error}}</span>\n</div>\n"
+      "markup": "<div class=\"field\" data-state=\"default\">\n  <label class=\"field__label\" for=\"{{id}}\">{{label}}</label>\n  <input class=\"field__control\" id=\"{{id}}\" name=\"{{name}}\" aria-describedby=\"{{id}}-hint {{id}}-error\" aria-invalid=\"false\">\n  <span class=\"field__hint\" id=\"{{id}}-hint\">{{hint}}</span>\n  <span class=\"field__error\" id=\"{{id}}-error\" role=\"alert\">{{error}}</span>\n</div>\n",
+      "manifestRef": "field/default"
     },
     "counter-badge": {
       "element": "span",
@@ -404,7 +415,8 @@
       ],
       "sample": {
         "value": "1"
-      }
+      },
+      "manifestRef": "counter-badge/default"
     }
   }
 }

@@ -1,7 +1,7 @@
 <!-- 自动生成：node I_delivery/I01_build/generators/docs/build.mjs，请勿手改 -->
 # tabs · default
 
-版本 0.1.0｜更新 2026-12-20｜来源 自研；参照 W3C WAI-ARIA APG Tabs Pattern 2025 与 Material 3 的页签形态
+版本 0.2.0｜更新 2026-12-22｜来源 自研；参照 W3C WAI-ARIA APG Tabs Pattern 2025 与 Material 3 的页签形态
 
 ## 何时用
 

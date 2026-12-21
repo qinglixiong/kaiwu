@@ -42,3 +42,7 @@
 .dialog__title { font: var(--text-heading); }
 .dialog__body { font: var(--text-body); color: var(--color-text-secondary); }
 .dialog__footer { display: flex; justify-content: end; gap: var(--space-inline-md); }
+
+.dialog__header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-inline-sm); margin-block-end: var(--space-inset-sm); }
+.dialog[data-state="closed"] { display: none; }
+.dialog__footer:empty { display: none; }
