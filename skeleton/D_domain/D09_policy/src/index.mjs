@@ -50,3 +50,60 @@ export {
   rowInScope,
   filterByScope,
 } from './data-scope.mjs';
+
+// scaffold-master 代码生成器套（表结构→命名→7文件模板；ZIP 打包属端侧编排）
+export {
+  lowerCamel,
+  upperCamel,
+  decapitalize,
+  moduleName,
+  businessName,
+  javaType,
+  formType,
+  queryField,
+  tableRow,
+  columnRow,
+  renderFiles,
+  preview as codegenPreview,
+} from './codegen.mjs';
+
+// scaffold-master 监控日志套（过滤/分页/概览/趋势/热力/泳道/CSV；时间由入参注入）
+export {
+  parseTime,
+  normalizePage,
+  paginate,
+  filterOperLogs,
+  filterLoginLogs,
+  operStats,
+  loginStats,
+  loginHeatmap,
+  operTimeline,
+  operLogsCsv,
+  loginLogsCsv,
+  DEFAULT_ALERT_THRESHOLD,
+  MERGE_GAP_SECONDS,
+  BLOCK_ID_LIMIT,
+} from './log-query.mjs';
+
+// scaffold-master CRUD 校验套（表单规则＋实体写保护守卫）
+export {
+  required,
+  pattern,
+  maxLength,
+  minLength,
+  phone,
+  email,
+  validate,
+  guardPassword,
+  guardUserStatus,
+  guardUsernameUnique,
+  guardBuiltinAdmin,
+  guardRoleCodeUnique,
+  guardBuiltinRole,
+  guardRoleInUse,
+  guardPostCodeUnique,
+  guardDeptHasChildren,
+  guardDeptInUse,
+  guardDictTypeUnique,
+  guardConfigKeyUnique,
+} from './crud-rules.mjs';

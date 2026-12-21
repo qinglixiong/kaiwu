@@ -1,47 +1,101 @@
-/* scaffold-master 内化演示 · 前端 SPA（零依赖）。菜单/权限/数据范围全部由后端 D09 内核裁决。 */
-const $ = (sel) => document.querySelector(sel);
+/* scaffold-master 内化演示 · 前端框架（珍珠玻璃）。菜单/权限/数据范围/校验全由后端 D09 内核裁决。 */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const app = $('#app');
 let TOKEN = localStorage.getItem('scaffold_token') || '';
-let PERMS = [];
-let NAV = [];
-let CURRENT = '/dashboard';
+let PERMS = [], NAV = [], USER = null, CURRENT = '/dashboard';
+
+const ICONS = { dashboard: '◧', users: '👤', role: '🛡', menu: '☰', dept: '🏢', post: '🪪', dict: '🎨', gear: '⚙', log: '📊', file: '📄', lock: '🔒', tool: '🧰', command: '⌘', viz: '✦' };
 
 async function api(path, opts = {}) {
   const res = await fetch('/api' + path, {
     ...opts,
     headers: { 'content-type': 'application/json', ...(TOKEN ? { authorization: 'Bearer ' + TOKEN } : {}), ...(opts.headers || {}) },
   });
-  const data = await res.json().catch(() => ({}));
-  if (res.status === 401) { TOKEN = ''; localStorage.removeItem('scaffold_token'); renderLogin(); throw new Error(data.error || '未登录'); }
+  if (res.status === 401) { TOKEN = ''; localStorage.removeItem('scaffold_token'); renderLogin(); throw new Error('未登录或会话失效'); }
+  const ct = res.headers.get('content-type') || '';
+  if (!ct.includes('json')) { if (!res.ok) throw new Error('请求失败'); return res; }
+  const data = await res.json();
   if (!res.ok) throw new Error(data.error || '请求失败');
   return data;
 }
 const has = (p) => PERMS.includes(p);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-/* ---- 登录 ---- */
+/* ── Toast ── */
+function toast(msg, type = 'ok') {
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  el.textContent = msg;
+  $('#toasts').appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .3s'; setTimeout(() => el.remove(), 300); }, 2600);
+}
+const toastError = (e, fallback) => toast(e?.message || fallback || '操作失败', 'err');
+
+/* ── 确认对话框（Promise）── */
+function confirm({ title, message, confirmText = '确认', danger = false }) {
+  return new Promise((resolve) => {
+    const m = $('#modal');
+    m.innerHTML = `<div class="overlay"><div class="confirm-box">
+      <h3>${esc(title)}</h3><p>${esc(message)}</p>
+      <div class="confirm-foot"><button class="btn btn-ghost" id="cNo">取消</button>
+      <button class="btn ${danger ? 'btn-danger' : 'btn-primary'}" id="cYes">${esc(confirmText)}</button></div>
+    </div></div>`;
+    const close = (v) => { m.innerHTML = ''; resolve(v); };
+    $('#cNo').onclick = () => close(false);
+    $('#cYes').onclick = () => close(true);
+    $('.overlay', m).onclick = (e) => { if (e.target.classList.contains('overlay')) close(false); };
+  });
+}
+
+/* ── 表单对话框 ── */
+function openDialog({ title, sub = '', body, submitText = '保存', onSubmit, width }) {
+  const m = $('#modal');
+  m.innerHTML = `<div class="overlay"><div class="dialog" ${width ? `style="width:${width}px"` : ''}>
+    <div class="dialog-head"><div class="dialog-title">${esc(title)}</div>${sub ? `<div class="dialog-sub">${esc(sub)}</div>` : ''}</div>
+    <div class="dialog-body">${body}</div>
+    <div class="dialog-foot"><button class="btn btn-ghost" id="dCancel">取消</button><button class="btn btn-primary" id="dSubmit">${esc(submitText)}</button></div>
+  </div></div>`;
+  const close = () => { m.innerHTML = ''; };
+  $('#dCancel').onclick = close;
+  $('.overlay', m).onclick = (e) => { if (e.target.classList.contains('overlay')) close(); };
+  $('#dSubmit').onclick = async () => {
+    const btn = $('#dSubmit'); btn.disabled = true;
+    try { const ok = await onSubmit(); if (ok !== false) close(); }
+    catch (e) { toastError(e); }
+    finally { btn.disabled = false; }
+  };
+  return { close, root: $('.dialog', m) };
+}
+const fieldVal = (name) => { const el = $(`[name="${name}"]`); return el ? el.value : ''; };
+const fieldErr = (name, msg) => { const el = $(`[data-err="${name}"]`); if (el) el.textContent = msg || ''; const inp = $(`[name="${name}"]`); if (inp) inp.classList.toggle('invalid', !!msg); };
+function readForm(names) { const o = {}; names.forEach((n) => { const el = $(`[name="${n}"]`); o[n] = el ? (el.type === 'checkbox' ? (el.checked ? 1 : 0) : el.value) : ''; }); return o; }
+
+/* ── 登录 ── */
 function renderLogin(err = '') {
-  app.innerHTML = `
-  <div class="login-wrap"><div class="login-card">
+  app.innerHTML = `<div class="login-wrap"><div class="login-card">
     <h1>Scaffold 管理后台</h1>
-    <div class="sub">Spring Boot + Vue 脚手架 · 开物内化演示（权限/数据范围走 D09 内核）</div>
-    <label>用户名</label><input id="u" value="admin" />
-    <label>口令</label><input id="p" type="password" value="admin123" />
-    <button class="btn-primary" id="loginBtn">登 录</button>
+    <div class="sub">Spring Boot + Vue 脚手架 · 开物内化版 · 珍珠玻璃</div>
+    <label>用户名</label><input class="input" id="u" value="admin" autocomplete="username" />
+    <label>口令</label><input class="input" id="p" type="password" value="admin123" autocomplete="current-password" />
+    <button class="btn btn-primary" id="loginBtn" style="width:100%;margin-top:24px;justify-content:center">登 录</button>
     <div class="login-err">${esc(err)}</div>
     <div class="accounts">演示账号（口令均 admin123）：<br>admin＝超级管理员·全部数据<br>chensy＝系统管理员·本部门及以下<br>wumin＝业务管理员·仅本部门</div>
   </div></div>`;
-  $('#loginBtn').onclick = async () => {
+  const doLogin = async () => {
     try {
       const r = await api('/auth/login', { method: 'POST', body: JSON.stringify({ username: $('#u').value.trim(), password: $('#p').value }) });
       TOKEN = r.token; localStorage.setItem('scaffold_token', TOKEN); await enter();
     } catch (e) { renderLogin(e.message); }
   };
+  $('#loginBtn').onclick = doLogin;
+  $('#p').onkeydown = (e) => { if (e.key === 'Enter') doLogin(); };
 }
 
-/* ---- 进入主框架 ---- */
+/* ── 主框架 ── */
 async function enter() {
   const nav = await api('/nav'); NAV = nav.nav; PERMS = nav.perms;
+  USER = (await api('/auth/me')).user;
   CURRENT = firstMenuPath(NAV) || '/dashboard';
   renderShell(); await renderPage();
 }
@@ -51,117 +105,43 @@ function firstMenuPath(nodes) {
 }
 function navHtml(nodes) {
   return nodes.map((n) => {
-    if (n.menuType === 'dir') return `<div class="nav-group"><div class="nav-dir">${esc(n.name)}</div>${navHtml(n.children || [])}</div>`;
-    if (n.menuType === 'menu') return `<button class="nav-item ${n.path === CURRENT ? 'active' : ''}" data-path="${esc(n.path)}">${esc(n.name)}</button>`;
+    if (n.menuType === 'dir') return `<div class="nav-dir">${esc(n.name)}</div>${navHtml(n.children || [])}`;
+    if (n.menuType === 'menu') return `<button class="nav-item ${n.path === CURRENT ? 'active' : ''}" data-path="${esc(n.path)}"><span class="ico">${ICONS[n.icon] || '•'}</span>${esc(n.name)}</button>`;
     return '';
   }).join('');
 }
 function renderShell() {
-  app.innerHTML = `
-  <div class="shell">
-    <aside class="sidebar"><div class="brand">◈ Scaffold</div>${navHtml(NAV)}</aside>
+  app.innerHTML = `<div class="shell">
+    <aside class="rail"><div class="brand"><span class="logo">◈</span>Scaffold</div>${navHtml(NAV)}
+      <div class="nav-dir">可视化</div><button class="nav-item ${CURRENT === '/viz' ? 'active' : ''}" data-path="/viz"><span class="ico">✦</span>酷炫图谱</button>
+    </aside>
     <div class="main">
-      <div class="topbar"><div class="who" id="who"></div><button class="btn-ghost" id="logout">退出登录</button></div>
+      <div class="topbar"><span class="crumb" id="crumb"></span><span class="spacer"></span>
+        <div class="who"><span class="avatar">${esc((USER?.nickname || '?').slice(0, 1))}</span><span><b>${esc(USER?.nickname || '')}</b> <span class="faint">@${esc(USER?.username || '')}</span></span></div>
+        <button class="btn btn-ghost btn-sm" id="logout">退出</button>
+      </div>
       <div class="content" id="content"></div>
     </div>
   </div>`;
-  app.querySelectorAll('.nav-item').forEach((b) => { b.onclick = async () => { CURRENT = b.dataset.path; renderShell(); await renderPage(); }; });
+  $$('.nav-item').forEach((b) => { b.onclick = async () => { CURRENT = b.dataset.path; renderShell(); await renderPage(); }; });
   $('#logout').onclick = async () => { await api('/auth/logout', { method: 'POST' }).catch(() => {}); TOKEN = ''; localStorage.removeItem('scaffold_token'); renderLogin(); };
-  api('/auth/me').then((r) => { $('#who').innerHTML = `当前：<b>${esc(r.user.nickname)}</b>（${esc(r.user.username)}）`; }).catch(() => {});
 }
-
-/* ---- 页面路由 ---- */
 async function renderPage() {
   const c = $('#content');
-  const routes = {
-    '/dashboard': pageDashboard, '/system/user': pageUsers, '/system/role': pageRoles,
-    '/system/dept': pageDepts, '/system/post': pagePosts, '/system/menu': pageMenus,
-    '/system/dict': pageDict, '/system/config': pageConfigs,
-    '/monitor/oper-log': pageLog, '/monitor/login-log': pageLog, '/tool/generator': pageGen,
-  };
-  const fn = routes[CURRENT];
-  if (!fn) { c.innerHTML = `<div class="empty">该模块在本批内化范围外（已登记技术债延后）。</div>`; return; }
+  const title = findMenuName(NAV, CURRENT) || (CURRENT === '/viz' ? '酷炫图谱' : '工作台');
+  $('#crumb').textContent = title;
+  const fn = CURRENT === '/viz' ? pageViz : PAGES[CURRENT];
+  if (!fn) { c.innerHTML = `<div class="empty">该模块尚未实现。</div>`; return; }
   c.innerHTML = `<div class="empty">加载中…</div>`;
   try { await fn(c); } catch (e) { c.innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
 }
-
-const SCOPE_LABEL = { ALL: '全部数据', DEPT: '本部门', DEPT_AND_CHILD: '本部门及以下', CUSTOM: '自定义部门', SELF: '仅本人' };
-
-async function pageDashboard(c) {
-  const d = await api('/dashboard');
-  c.innerHTML = `
-  <div class="page-title">工作台</div><div class="page-sub">欢迎，${esc(d.nickname)} · ${esc(d.roleName)} · ${esc(d.deptName)}</div>
-  <div class="cards">
-    <div class="card"><div class="k">数据范围</div><div class="v" style="font-size:18px">${esc(d.dataScope)}</div></div>
-    <div class="card"><div class="k">可见用户</div><div class="v">${d.visibleUserCount}<span style="font-size:14px;color:var(--muted)"> / ${d.totalUsers}</span></div></div>
-    <div class="card"><div class="k">可见菜单</div><div class="v">${d.menuCount}</div></div>
-  </div>
-  <div class="panel"><div class="page-sub" style="margin:0">切换账号登录可对比：admin 见全部 3 个用户；chensy（本部门及以下）见 2 个；wumin（本部门）仅见 1 个。数据范围由 D09 内核裁决，后端强制过滤。</div></div>`;
+function findMenuName(nodes, path) {
+  for (const n of nodes) { if (n.path === path) return n.name; if (n.children) { const r = findMenuName(n.children, path); if (r) return r; } }
+  return null;
 }
+const pageHead = (title, desc) => `<div class="page-head"><div class="page-title">${esc(title)}</div><div class="page-desc">${esc(desc)}</div></div>`;
+const statusTag = (s) => s === 1 ? '<span class="status">正常</span>' : '<span class="status off">停用</span>';
+const permBtn = (perm, html) => has(perm) ? html : '';
 
-async function pageUsers(c) {
-  const { users, scope } = await api('/users');
-  const scopeText = scope.allScope ? '全部数据' : (scope.deptIds.length ? `部门 [${scope.deptIds.join(', ')}] ＋ 本人` : '仅本人');
-  const btns = [has('system:user:add') && '<button class="btn-sm">＋ 新增用户</button>', has('system:user:edit') && '<button class="btn-sm ghost">编辑</button>', has('system:user:remove') && '<button class="btn-sm danger">删除</button>', has('system:user:resetPwd') && '<button class="btn-sm ghost">重置密码</button>'].filter(Boolean).join('');
-  c.innerHTML = `
-  <div class="page-title">用户管理</div><div class="page-sub">system:user:list · 列表按角色数据范围过滤</div>
-  <div class="scope-note">当前数据范围：${esc(scopeText)}（内核 resolveDataScope 裁决）</div>
-  <div class="toolbar">${btns || '<span class="page-sub">当前角色无写按钮权限</span>'}</div>
-  <div class="panel"><table><thead><tr><th>ID</th><th>账号</th><th>姓名</th><th>部门</th><th>岗位</th><th>角色</th><th>状态</th></tr></thead>
-  <tbody>${users.map((u) => `<tr><td>${u.id}</td><td>${esc(u.username)}</td><td>${esc(u.nickname)}</td><td>${esc(u.deptName)}</td><td>${esc(u.postName)}</td><td>${esc(u.roleName)}</td><td>${u.status === 1 ? '<span class="tag ok">正常</span>' : '<span class="tag off">停用</span>'}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">无可见用户</td></tr>'}</tbody></table></div>`;
-}
-
-async function pageRoles(c) {
-  const { roles } = await api('/roles');
-  c.innerHTML = `<div class="page-title">角色管理</div><div class="page-sub">system:role:list · 数据范围策略</div>
-  <div class="panel"><table><thead><tr><th>ID</th><th>角色</th><th>权限字符</th><th>数据范围</th><th>内置</th><th>状态</th></tr></thead>
-  <tbody>${roles.map((r) => `<tr><td>${r.id}</td><td>${esc(r.name)}</td><td><code>${esc(r.code)}</code></td><td><span class="tag">${SCOPE_LABEL[r.dataScope] || r.dataScope}</span></td><td>${r.builtin ? '是' : '否'}</td><td>${r.status === 1 ? '<span class="tag ok">正常</span>' : '<span class="tag off">停用</span>'}</td></tr>`).join('')}</tbody></table></div>`;
-}
-
-async function pageDepts(c) {
-  const { depts } = await api('/depts');
-  const tree = (parentId, depth) => depts.filter((d) => d.parentId === parentId).sort((a, b) => a.sort - b.sort).map((d) =>
-    `<div class="tree-node">${'　'.repeat(depth)}${depth ? '└ ' : ''}<b>${esc(d.name)}</b> <span class="page-sub">负责人 ${esc(d.leader || '—')} · ${d.status === 1 ? '正常' : '停用'}</span></div>${tree(d.id, depth + 1)}`).join('');
-  c.innerHTML = `<div class="page-title">部门管理</div><div class="page-sub">system:dept:list · 组织树（ancestors 链支撑「本部门及以下」数据范围）</div><div class="panel">${tree(0, 0)}</div>`;
-}
-
-async function pagePosts(c) {
-  const { posts } = await api('/posts');
-  c.innerHTML = `<div class="page-title">岗位管理</div><div class="page-sub">system:post:list</div>
-  <div class="panel"><table><thead><tr><th>ID</th><th>岗位编码</th><th>岗位名称</th><th>排序</th><th>状态</th></tr></thead>
-  <tbody>${posts.map((p) => `<tr><td>${p.id}</td><td><code>${esc(p.code)}</code></td><td>${esc(p.name)}</td><td>${p.sort}</td><td>${p.status === 1 ? '<span class="tag ok">正常</span>' : '<span class="tag off">停用</span>'}</td></tr>`).join('')}</tbody></table></div>`;
-}
-
-async function pageMenus(c) {
-  const { menus } = await api('/menus');
-  const node = (n) => `<div class="tree-node"><b>${esc(n.name)}</b> <span class="tag">${n.menuType}</span> ${n.permission ? `<code>${esc(n.permission)}</code>` : ''}</div>${(n.children || []).length ? `<div class="tree-children">${n.children.map(node).join('')}</div>` : ''}`;
-  c.innerHTML = `<div class="page-title">菜单管理</div><div class="page-sub">system:menu:list · 目录/菜单/按钮三级，权限码驱动按钮显隐</div><div class="panel">${menus.map(node).join('')}</div>`;
-}
-
-const TONE = { info: '#7c5cff', purple: '#b06cff', neutral: '#b8b3c4', ok: '#2fbf71', danger: '#ff5c7a' };
-async function pageDict(c) {
-  const { types } = await api('/dict/types');
-  const blocks = await Promise.all(types.map(async (t) => {
-    const { data } = await api('/dict/data?type=' + encodeURIComponent(t.type));
-    return `<div class="panel" style="margin-bottom:14px"><div class="page-title" style="font-size:15px">${esc(t.name)} <code>${esc(t.type)}</code></div>
-      <div style="margin-top:10px">${data.map((d) => `<span class="dict-swatch"><span class="dot" style="background:${TONE[d.tone] || '#ccc'}"></span>${esc(d.label)}＝${esc(d.value)}${d.isDefault ? ' <span class="tag">默认</span>' : ''}</span>`).join('')}</div></div>`;
-  }));
-  c.innerHTML = `<div class="page-title">字典管理</div><div class="page-sub">system:dict:list · 字典类型与数据（色板）</div>${blocks.join('')}`;
-}
-
-async function pageConfigs(c) {
-  const { configs } = await api('/configs');
-  c.innerHTML = `<div class="page-title">参数配置</div><div class="page-sub">system:config:list</div>
-  <div class="panel"><table><thead><tr><th>参数名称</th><th>键名</th><th>键值</th><th>系统内置</th></tr></thead>
-  <tbody>${configs.map((x) => `<tr><td>${esc(x.name)}</td><td><code>${esc(x.key)}</code></td><td>${esc(x.value)}</td><td>${x.builtin ? '是' : '否'}</td></tr>`).join('')}</tbody></table></div>`;
-}
-
-async function pageLog(c) {
-  c.innerHTML = `<div class="page-title">${CURRENT.includes('login') ? '登录日志' : '操作日志'}</div><div class="page-sub">monitor 模块</div><div class="empty">日志查询完整 UI 已登记技术债延后（本批聚焦权限＋数据范围内核与可运行骨架）。</div>`;
-}
-async function pageGen(c) {
-  c.innerHTML = `<div class="page-title">代码生成</div><div class="page-sub">tool:gen:list</div><div class="empty">代码生成器（information_schema→模板→ZIP）已登记技术债延后。</div>`;
-}
-
-/* ---- 启动 ---- */
-(async () => { if (TOKEN) { try { await enter(); return; } catch {} } renderLogin(); })();
+/* ── 启动 ── */
+(async () => { if (TOKEN) { try { await enter(); return; } catch (e) {} } renderLogin(); })();

@@ -69,7 +69,7 @@
         "forbidden_imports": ["vue", "gsap", "element-plus", "node:fs", "node:path", "mysql2", "jsonwebtoken", "@spring"],
         "verify_command": "node J_governance/J03_rules/门禁/检查依赖方向.mjs"
       },
-      "note": "用户自有 MIT 脚手架。重实现权限判定（super_admin 按 role_code bypass/状态门/权限点）与五种数据范围（ALL/DEPT/DEPT_AND_CHILD/CUSTOM/SELF，ancestors 子树展开，行过滤 allScope OR id=userId OR deptId∈deptIds）进 D09 纯内核 data-scope.mjs/scaffold-permission.mjs，与 cool-admin/casbin 套多套并存。可运行消费样例 example/admin-scaffold（零依赖 Node http＋前端）。Golden Master 锁种子三用户＋plant-violation＋双跑（D09 tests 21 绿、demo tests 6 绿）。偿还 TD-0004；codegen/日志UI/GSAP/全页面parity/写CRUD 延后 TD-0005。取证副本 .local/vendor/scaffold-master 验收后删。ADR-0004，案例 references/内化案例/scaffold-master.md。"
+      "note": "用户自有 MIT 脚手架。S20 重实现权限判定（super_admin 按 role_code bypass/状态门/权限点）与五种数据范围（ALL/DEPT/DEPT_AND_CHILD/CUSTOM/SELF，ancestors 子树展开，行过滤 allScope OR id=userId OR deptId∈deptIds）进 D09 纯内核 data-scope.mjs/scaffold-permission.mjs；S21 全量补齐 codegen.mjs（7 文件模板→预览→ZIP）/log-query.mjs（日志筛选统计热力泳道 CSV）/crud-rules.mjs（校验＋内置守卫）三套纯内核，与 cool-admin/casbin 套多套并存。可运行消费样例 example/admin-scaffold（零依赖 Node http＋珍珠玻璃前端＋GSAP 六图，GSAP 仅表现层 CDN）。等价证据：D09 七测试文件全绿（含 Golden Master＋plant-violation＋双跑），demo tests 10 绿，门禁 73/73。偿还 TD-0004（S20）与 TD-0005（S21 全量）。取证副本 .local/vendor/scaffold-master 验收后删。ADR-0004/0005，案例 references/内化案例/scaffold-master.md。"
     }
   ]
 }

@@ -42,13 +42,15 @@ export const ROLES = [
 ];
 
 export const USERS = [
-  { id: 1, username: 'admin', nickname: '周明远', deptId: 5, status: 1, password: 'admin123' },
-  { id: 2, username: 'chensy', nickname: '陈思远', deptId: 5, status: 1, password: 'admin123' },
-  { id: 3, username: 'wumin', nickname: '吴敏', deptId: 6, status: 1, password: 'admin123' },
+  { id: 1, username: 'admin', nickname: '周明远', deptId: 5, status: 1, password: 'admin123', phone: '138-0000-0001', email: 'admin@scaffold.dev', createTime: '2026-01-01 09:00:00', lastLogin: '2026-12-21 11:20:00' },
+  { id: 2, username: 'chensy', nickname: '陈思远', deptId: 5, status: 1, password: 'admin123', phone: '138-0000-0002', email: 'chensy@scaffold.dev', createTime: '2026-02-15 10:30:00', lastLogin: '2026-12-21 09:10:00' },
+  { id: 3, username: 'wumin', nickname: '吴敏', deptId: 6, status: 1, password: 'admin123', phone: '138-0000-0003', email: 'wumin@scaffold.dev', createTime: '2026-03-20 14:00:00', lastLogin: '2026-12-20 18:40:00' },
+  { id: 4, username: 'hanxue', nickname: '韩雪', deptId: 7, status: 1, password: 'admin123', phone: '138-0000-0004', email: 'hanxue@scaffold.dev', createTime: '2026-04-10 11:00:00', lastLogin: '' },
+  { id: 5, username: 'sunhao', nickname: '孙浩', deptId: 8, status: 0, password: 'admin123', phone: '138-0000-0005', email: 'sunhao@scaffold.dev', createTime: '2026-05-05 16:20:00', lastLogin: '2026-06-01 08:00:00' },
 ];
 
-export const USER_ROLE = [{ userId: 1, roleId: 1 }, { userId: 2, roleId: 2 }, { userId: 3, roleId: 3 }];
-export const USER_POST = [{ userId: 1, postId: 3 }, { userId: 2, postId: 5 }, { userId: 3, postId: 6 }];
+export const USER_ROLE = [{ userId: 1, roleId: 1 }, { userId: 2, roleId: 2 }, { userId: 3, roleId: 3 }, { userId: 4, roleId: 4 }, { userId: 5, roleId: 6 }];
+export const USER_POST = [{ userId: 1, postId: 3 }, { userId: 2, postId: 5 }, { userId: 3, postId: 6 }, { userId: 4, postId: 7 }, { userId: 5, postId: 4 }];
 
 export const MENUS = [
   { id: 1, parentId: 0, name: '工作台', menuType: 'menu', icon: 'dashboard', permission: '', path: '/dashboard', sort: 1, visible: 1, status: 1 },
@@ -70,6 +72,8 @@ export const MENUS = [
   { id: 200, parentId: 0, name: '系统监控', menuType: 'dir', icon: 'log', permission: '', path: '/monitor', sort: 3, visible: 1, status: 1 },
   { id: 201, parentId: 200, name: '操作日志', menuType: 'menu', icon: 'file', permission: 'monitor:operlog:list', path: '/monitor/oper-log', sort: 1, visible: 1, status: 1 },
   { id: 202, parentId: 200, name: '登录日志', menuType: 'menu', icon: 'lock', permission: 'monitor:loginlog:list', path: '/monitor/login-log', sort: 2, visible: 1, status: 1 },
+  { id: 2011, parentId: 201, name: '删除操作日志', menuType: 'btn', permission: 'monitor:operlog:remove', sort: 1, visible: 1, status: 1 },
+  { id: 2021, parentId: 202, name: '删除登录日志', menuType: 'btn', permission: 'monitor:loginlog:remove', sort: 1, visible: 1, status: 1 },
   { id: 300, parentId: 0, name: '系统工具', menuType: 'dir', icon: 'tool', permission: '', path: '/tool', sort: 4, visible: 1, status: 1 },
   { id: 301, parentId: 300, name: '代码生成', menuType: 'menu', icon: 'command', permission: 'tool:gen:list', path: '/tool/generator', sort: 1, visible: 1, status: 1 },
 ];
@@ -105,4 +109,103 @@ export const CONFIGS = [
   { id: 1, name: '用户管理-账号初始密码', key: 'sys.user.initPassword', value: 'Yy@123456', type: 'Y', builtin: 1 },
   { id: 2, name: '账号自助-验证码开关', key: 'sys.account.captchaEnabled', value: 'true', type: 'Y', builtin: 1 },
   { id: 3, name: '主框架-默认外观', key: 'sys.index.appearance', value: 'light', type: 'N', builtin: 0 },
+  { id: 4, name: '登录失败-告警阈值', key: 'sys.login.alertThreshold', value: '5', type: 'Y', builtin: 1 },
 ];
+
+/* ── 代码生成器：模拟 information_schema 库表（演示用，替代真实数据库元数据）── */
+export const GEN_DB_TABLES = [
+  { tableName: 'biz_product', tableComment: '产品表' },
+  { tableName: 'biz_order', tableComment: '订单表' },
+  { tableName: 'biz_customer', tableComment: '客户表' },
+  { tableName: 'sys_notice', tableComment: '通知公告表' },
+];
+export const GEN_DB_COLUMNS = {
+  biz_product: [
+    { columnName: 'id', dataType: 'bigint', columnComment: '产品ID', nullable: 'NO', sort: 1 },
+    { columnName: 'product_name', dataType: 'varchar', columnComment: '产品名称', nullable: 'NO', sort: 2 },
+    { columnName: 'product_code', dataType: 'varchar', columnComment: '产品编码', nullable: 'NO', sort: 3 },
+    { columnName: 'price', dataType: 'decimal', columnComment: '单价', nullable: 'YES', sort: 4 },
+    { columnName: 'status', dataType: 'tinyint', columnComment: '状态', nullable: 'YES', sort: 5 },
+    { columnName: 'remark', dataType: 'text', columnComment: '备注', nullable: 'YES', sort: 6 },
+    { columnName: 'create_time', dataType: 'datetime', columnComment: '创建时间', nullable: 'YES', sort: 7 },
+  ],
+  biz_order: [
+    { columnName: 'id', dataType: 'bigint', columnComment: '订单ID', nullable: 'NO', sort: 1 },
+    { columnName: 'order_no', dataType: 'varchar', columnComment: '订单号', nullable: 'NO', sort: 2 },
+    { columnName: 'customer_id', dataType: 'bigint', columnComment: '客户ID', nullable: 'NO', sort: 3 },
+    { columnName: 'amount', dataType: 'decimal', columnComment: '金额', nullable: 'YES', sort: 4 },
+    { columnName: 'order_status', dataType: 'tinyint', columnComment: '订单状态', nullable: 'YES', sort: 5 },
+    { columnName: 'create_time', dataType: 'datetime', columnComment: '创建时间', nullable: 'YES', sort: 6 },
+  ],
+  biz_customer: [
+    { columnName: 'id', dataType: 'bigint', columnComment: '客户ID', nullable: 'NO', sort: 1 },
+    { columnName: 'customer_name', dataType: 'varchar', columnComment: '客户名称', nullable: 'NO', sort: 2 },
+    { columnName: 'phone', dataType: 'varchar', columnComment: '联系电话', nullable: 'YES', sort: 3 },
+    { columnName: 'customer_type', dataType: 'varchar', columnComment: '客户类型', nullable: 'YES', sort: 4 },
+    { columnName: 'create_time', dataType: 'datetime', columnComment: '创建时间', nullable: 'YES', sort: 5 },
+  ],
+  sys_notice: [
+    { columnName: 'id', dataType: 'bigint', columnComment: '公告ID', nullable: 'NO', sort: 1 },
+    { columnName: 'notice_title', dataType: 'varchar', columnComment: '公告标题', nullable: 'NO', sort: 2 },
+    { columnName: 'notice_type', dataType: 'tinyint', columnComment: '公告类型', nullable: 'YES', sort: 3 },
+    { columnName: 'notice_content', dataType: 'text', columnComment: '公告内容', nullable: 'YES', sort: 4 },
+    { columnName: 'status', dataType: 'tinyint', columnComment: '状态', nullable: 'YES', sort: 5 },
+    { columnName: 'create_time', dataType: 'datetime', columnComment: '创建时间', nullable: 'YES', sort: 6 },
+  ],
+};
+
+/* ── 日志种子：相对当前时刻生成，保证演示随时打开都有近 30 天数据 ── */
+const pad = (n) => String(n).padStart(2, '0');
+function fmt(ms) {
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+const MODULES = ['用户管理', '角色管理', '部门管理', '字典管理', '参数配置', '菜单管理'];
+const ACTIONS = ['新增', '编辑', '删除', '查询', '导出', '重置密码'];
+const METHODS = { 新增: 'POST', 编辑: 'PUT', 删除: 'DELETE', 查询: 'GET', 导出: 'GET', 重置密码: 'PUT' };
+const OPERATORS = [['admin', '平台架构部', '10.0.0.1'], ['chensy', '平台架构部', '10.0.0.2'], ['wumin', '应用开发部', '10.0.0.3']];
+
+/** 生成操作/登录日志（确定性伪随机，种子固定，相对 nowMs  spread 30 天）。 */
+export function seedLogs(nowMs) {
+  let s = 42;
+  const rnd = () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; };
+  const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
+  const operLogs = [];
+  const loginLogs = [];
+  let oid = 1; let lid = 1;
+  for (let day = 29; day >= 0; day--) {
+    const dayBase = nowMs - day * 86400000;
+    const operCount = 6 + Math.floor(rnd() * 10);
+    for (let i = 0; i < operCount; i++) {
+      const [operName, deptName, ip] = pick(OPERATORS);
+      const module = pick(MODULES);
+      const action = pick(ACTIONS);
+      const failed = rnd() < 0.12;
+      const t = dayBase - Math.floor(rnd() * 50400000) - 3600000; // 当天往前 spread
+      operLogs.push({
+        id: oid++, module, action, requestMethod: METHODS[action],
+        requestUrl: `/api/system/${module}`, requestParams: '{"id":1}',
+        operName, deptName, ip, location: '本地局域网',
+        cost: 5 + Math.floor(rnd() * 200), result: failed ? 0 : 1,
+        errorMsg: failed ? '操作失败：业务校验未通过' : '', operTime: fmt(t),
+      });
+    }
+    const loginCount = 3 + Math.floor(rnd() * 6);
+    for (let i = 0; i < loginCount; i++) {
+      const [username, , ip] = pick(OPERATORS);
+      const failed = rnd() < 0.15;
+      const t = dayBase - Math.floor(rnd() * 50400000) - 3600000;
+      loginLogs.push({
+        id: lid++, username, ip, location: '本地局域网',
+        browser: pick(['Chrome 131', 'Safari 18', 'Edge 131', 'Firefox 133']),
+        os: pick(['macOS 15', 'Windows 11', 'iOS 18', 'Android 15']),
+        status: failed ? 0 : 1, msg: failed ? '密码错误' : '登录成功', loginTime: fmt(t),
+      });
+    }
+  }
+  // 制造一个失败告警源：同一 IP 近期多次失败
+  for (let i = 0; i < 6; i++) {
+    loginLogs.push({ id: lid++, username: 'guest', ip: '10.0.0.99', location: '未知', browser: 'curl', os: 'Linux', status: 0, msg: '账号或密码错误', loginTime: fmt(nowMs - i * 3600000 - 600000) });
+  }
+  return { operLogs, loginLogs };
+}

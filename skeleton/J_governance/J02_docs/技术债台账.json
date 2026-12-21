@@ -61,7 +61,8 @@
       "risk_acceptor": "治理者",
       "due": "2027-06-21",
       "source_adr": "ADR-0004",
-      "status": "accepted"
+      "status": "repaid",
+      "repaid_note": "S21 全量偿还：①代码生成器（D09 codegen.mjs：information_schema 列→7 文件模板 entity/mapper/service/controller/api.ts/index.vue/menu.sql→预览→ZIP，example zip.mjs 最小打包器）②操作/登录日志完整查询 UI（D09 log-query.mjs：筛选/分页/统计/趋势/星期×小时热力/失败告警/模块泳道/CSV 导出）③GSAP 酷炫可视化六图（PermissionTrace/MenuStarMap/PostLadder/DictSwatchbook/GeneratorPipeline/NeuralNet，表现层 CDN，内核禁 gsap）④全页面珍珠玻璃设计语言还原（tokens.css 令牌逐字，蓝#236de9/青柠#82dd2d；诚实口径＝设计语言忠实还原非认证字节级像素一致）⑤增删改完整闭环（D09 crud-rules.mjs：校验＋内置守卫，用户/角色/部门/岗位/菜单/字典/参数全套 CRUD）。D09 新增三套纯内核＋测试全绿，demo tests 10 绿，门禁 73/73。ADR-0005。2026-12-21 偿还。"
     }
   ]
 }

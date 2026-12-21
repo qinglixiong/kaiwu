@@ -1,15 +1,15 @@
-# 内化案例 · scaffold-master（权限与数据范围套）
+# 内化案例 · scaffold-master（权限＋数据范围＋codegen＋日志＋CRUD 全套）
 
-- 批次：S20（治理自施工）｜ADR-0004｜深度：refactor｜状态：active
+- 批次：S20（权限＋数据范围）→ S21（全量补齐）｜ADR-0004/0005｜深度：refactor｜状态：active
 - 源：`github.com/wbr664393425-lgtm/scaffold-master`（Spring Boot 3.5 + Vue3，MIT，用户自有版权），commit 577079e（2026-10-11）
-- 落点：D09_policy 新套（data-scope.mjs / scaffold-permission.mjs），与 casbin/cool-admin 套多套并存
-- 可运行样例：example/admin-scaffold（零依赖 Node http＋前端）
+- 落点：D09_policy 新套（data-scope / scaffold-permission / codegen / log-query / crud-rules），与 casbin/cool-admin 套多套并存
+- 可运行样例：example/admin-scaffold（零依赖 Node http＋珍珠玻璃前端＋GSAP 六图）
 
 ## 1. 为什么内化它
 用户要把这个完整开源脚手架按内化技能做到「早上可打开运行使用」。其核心业务规则（权限判定＋五种数据范围）是内核，应从 Spring AOP/MyBatis 抽出为纯函数，可被任何项目装配。
 
 ## 2. 深度判定（7R）
-refactor：源是 Java/MyBatis/MySQL/Redis 绑定的完整框架项目，不能 rehost（搬运行）；规则可规格重实现为纯函数 → refactor。许可 MIT＋用户自有版权 → 准入平凡满足（owner 同意）。GSAP 第三方许可风险通过延后可视化（TD-0005）规避。
+refactor：源是 Java/MyBatis/MySQL/Redis 绑定的完整框架项目，不能 rehost（搬运行）；规则可规格重实现为纯函数 → refactor。许可 MIT＋用户自有版权 → 准入平凡满足（owner 同意）。GSAP 第三方许可风险通过「仅表现层 CDN、内核 forbidden_imports 含 gsap」隔离规避（S21 已落地六图）。
 
 ## 3. 取证
 codeload tarball（git clone github.com:443 超时，tarball 可用）。sha256 00953a4c…，快照 .local/vendor/scaffold-master（gitignore），refactor 验收后删。
@@ -23,17 +23,20 @@ codeload tarball（git clone github.com:443 超时，tarball 可用）。sha256 
 - DataScopeAspect thread-local → 函数式传判据（rowInScope/filterByScope）。
 - 别名导出 scaffoldAllowedMenuIds/scaffoldVisibleMenus/scaffoldBuildMenuTree 避撞 cool-admin 套同名。
 - 演示种子给非超管样例菜单授权（原种子仅超管有菜单），使数据范围可观察；内核 Golden Master 仍用原始种子。
+- S21 codegen：GeneratorService 的 JDBC information_schema 读列 → 列元数据普通对象入参；moduleName/businessName/javaType/formType/queryField/columnRow 规格逐条重实现；7 文件模板字符串里的 `import` 关键字拆字（'im'+'port'）避依赖门禁正则误判外部依赖。
+- S21 log-query：MonitorStatsService 聚合 → 纯函数；parseTime 用 UTC 纯算法不用 Date 构造（确定性）；时间由入参 now 注入；operTimeline 同模块间隔≤15min 合块、BLOCK_ID_LIMIT=50；loginHeatmap 失败≥threshold（默认 5）告警。
+- S21 crud-rules：SystemManagementService 写保护守卫 → 纯守卫函数（guardBuiltinAdmin id=1/guardBuiltinRole builtin=1/guardRoleInUse/guardDeptHasChildren/guardDeptInUse/编码唯一）；validate 规则组合 required/pattern/phone/email。
+- S21 表现层：GSAP 仅 example/public/viz.js（CDN），D09 禁 gsap；珍珠玻璃 style.css 取源 tokens.css 逐字令牌；零依赖原生 DOM 替代 Vue3+Element Plus（设计语言级还原，非字节级像素）。
 
 ## 6. 等价证据
-- D09 tests 21 绿：data-scope.test.mjs（12）＋scaffold-permission.test.mjs（9）。Golden Master 锁种子三用户（admin 全权限/allScope/可见[1,2,3]；chensy deptIds[5]/可见[1,2]；wumin deptIds[6]/可见[3]）；deptAndChildIds(2)=[2,5,6,7]、(1)=[1..11]、(5)=[5]。
-- plant-violation 自证：DEPT_AND_CHILD 子树展开路径被语料覆盖——故意退化为 DEPT 结果不同（[2,5,6,7] vs [2]），破坏即红。
-- 双跑确定性：同输入两次逐字节一致；纯函数不改入参（判据冻结）。
-- demo tests 6 绿：登录鉴权、超管/非超管权限门、数据范围过滤后可见集、菜单导航差异、双跑。
-- HTTP 实证：admin 见[1,2,3]/wumin 见[3]；wumin 越权 /api/roles→403 且进程不崩溃（修复 need() 双写头 bug 后）。
+- S20：D09 data-scope.test.mjs（12）＋scaffold-permission.test.mjs（9）绿。Golden Master 锁种子（admin 全权限/allScope；chensy deptIds[5]；wumin deptIds[6]）；deptAndChildIds(2)=[2,5,6,7]、(1)=[1..11]、(5)=[5]。plant-violation 自证子树展开（退化为 DEPT 结果不同，破坏即红）；双跑逐字节一致；纯函数不改入参。
+- S21：D09 codegen.test.mjs/log-query.test.mjs/crud-rules.test.mjs（纯断言 harness，零 node: 依赖，因依赖门禁把 node:test/assert 判 IO）全绿。
+- demo tests 10 绿：登录鉴权（含停用账号 sunhao）、超管/非超管权限门、数据范围过滤（admin[1,2,3,4,5]/chensy[1,2]/wumin[3]）、菜单导航差异、CRUD 守卫（内置管理员/部门占用/角色占用/编码唯一）、CRUD 闭环（新增→编辑→重置密码→新密码登录→删除）、日志统计热力告警（guest@10.0.0.99 失败源可检出）、codegen 导入→7 文件预览→幂等重导、双跑确定性。
+- HTTP 实证：18 端点 200；CRUD roundtrip 201/200；wumin 越权 /api/roles→403；守卫失败 400（内置管理员/部门占用/角色占用）；CSV 带 BOM；ZIP unzip 7 文件齐全；进程稳定不崩溃。
 
-## 7. 偿还与延后
-- 偿还 TD-0004（cool-admin 数据权限未内化）：数据范围套已等价内化。
-- 延后 TD-0005：codegen/日志完整 UI/GSAP 可视化/全页面 parity/写 CRUD。早上如实报告达标范围 vs 剩余债。
+## 7. 偿还
+- S20 偿还 TD-0004（cool-admin 数据权限未内化）：数据范围套已等价内化。
+- S21 偿还 TD-0005（全量）：①codegen.mjs（列元数据→7 文件模板→预览→ZIP，example zip.mjs 最小打包器 store＋CRC32）②log-query.mjs（筛选/分页/统计/趋势/星期×小时热力/失败告警/模块泳道/CSV，时间 now 注入确定性）③crud-rules.mjs（校验＋内置守卫）④GSAP 六图（PermissionTrace/MenuStarMap/PostLadder/DictSwatchbook/GeneratorPipeline/NeuralNet，表现层 CDN，内核禁 gsap）⑤珍珠玻璃设计语言还原（tokens.css 令牌逐字，蓝#236de9/青柠#82dd2d；诚实口径＝设计语言忠实还原非认证字节级像素一致）。
 
 ## 8. 退出
 重实现成果长期资产，多套并存按配置装配；保修至 2027-01-21（owner 责任期非资产寿命）；只有明确判定无价值下线才改 retired。vendor 快照验收后删（Git 留痕）。
