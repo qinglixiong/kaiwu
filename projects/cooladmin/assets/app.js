@@ -1,5 +1,6 @@
 import { Button, Table, Tag, h } from '/framework/a01/standard.mjs';
 import { renderVNodeToString } from '/framework/a08/string.mjs';
+import { isDrawer } from '/framework/a10/shells/cooladmin/src/index.mjs';
 
 /* 内化版 CoolAdmin 前端应用（无依赖 SPA）—— 菜单权限驱动路由 ＋ A10 外观套（themes/admin-blue · shells/cooladmin · components/*）。
    页面结构/文案/列/交互对齐源 cool-admin-vue@a2d4ee9 视图：login / main / home / sys(user/menu/role/param/log) / task / dict / space / recycle / helper.plugins / user / demo.crud。 */
@@ -354,14 +355,14 @@ import { renderVNodeToString } from '/framework/a08/string.mjs';
   }
   function renderApp() {
     const app = $('#app');
-    app.innerHTML = `<div class="ca-layout" data-fold="${S.fold}" data-full="${S.full}">
+    app.innerHTML = `<div class="ca-layout" data-shell="cooladmin" data-appearance="admin-blue" data-fold="${S.fold}" data-full="${S.full}">
       <div class="ca-layout__left"><aside class="ca-slider">
-        <div class="ca-slider__logo"><img src="/logo.png" alt="Logo"><span>COOL-ADMIN</span></div>
+        <div class="ca-slider__logo" data-slot="brand"><img src="/logo.png" alt="Logo"><span>COOL-ADMIN</span></div>
         <div class="ca-slider__search"><input placeholder="搜索关键字" id="menuSearch" value="${esc(S.filter)}"></div>
-        <div class="ca-slider__container"><ul class="ca-slider__menu" id="sliderMenu"></ul></div>
+        <div class="ca-slider__container" data-slot="primary-nav"><ul class="ca-slider__menu" id="sliderMenu"></ul></div>
       </aside></div>
       <div class="ca-layout__right">
-        <header class="ca-topbar">
+        <header class="ca-topbar" data-slot="topbar">
           <div class="ca-topbar__fold" data-op="fold" title="折叠侧栏">${ic('fold', 14)}</div>
           <div class="crumb" id="crumb"></div>
           <div class="ca-topbar__flex"></div>
@@ -372,9 +373,9 @@ import { renderVNodeToString } from '/framework/a08/string.mjs';
             <div class="ca-topbar__tool" title="主题" data-tool="theme">${ic('palette', 18)}</div>
             <div class="ca-topbar__tool" title="暗色" data-tool="dark">${ic('moon', 18)}</div>
           </div>
-          <div class="ca-topbar__user" data-op="user"><span>${esc(S.user?.nickName || S.user?.username || '')}</span><span class="ca-topbar__avatar">${ic('user', 16)}</span></div>
+          <div class="ca-topbar__user" data-slot="user-menu" data-op="user"><span>${esc(S.user?.nickName || S.user?.username || '')}</span><span class="ca-topbar__avatar">${ic('user', 16)}</span></div>
         </header>
-        <div class="ca-process">
+        <div class="ca-process" data-slot="tabs">
           <div class="ca-process__op">
             <div class="ca-process__op-btn" data-op="back" title="返回">${ic('back', 14)}</div>
             <div class="ca-process__op-btn" data-op="refresh" title="刷新">${ic('refresh', 14)}</div>
@@ -383,7 +384,7 @@ import { renderVNodeToString } from '/framework/a08/string.mjs';
           <div class="ca-process__container"><div class="ca-process__scroller" id="tabs"></div></div>
           <div class="ca-process__op"><div class="ca-process__op-btn" data-op="full" title="全屏">${ic('screen', 14)}</div></div>
         </div>
-        <main class="ca-views" id="views"></main>
+        <main class="ca-views" id="views" data-slot="main"></main>
       </div>
       <button type="button" class="ca-totop" data-op="top" title="回到顶部">${ic('up', 16)}</button>
     </div>`;
@@ -457,7 +458,7 @@ import { renderVNodeToString } from '/framework/a08/string.mjs';
           const r = sl.dataset.menu;
           if (/^https?:/.test(r)) window.open(r, '_blank');
           else navigate(r);
-          if (window.innerWidth <= 768) { S.fold = true; localStorage.setItem('ca_fold', '1'); layout.dataset.fold = 'true'; }
+          if (isDrawer(window.innerWidth)) { S.fold = true; localStorage.setItem('ca_fold', '1'); layout.dataset.fold = 'true'; }
         }
         return;
       }

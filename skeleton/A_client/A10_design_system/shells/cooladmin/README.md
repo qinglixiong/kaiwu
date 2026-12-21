@@ -24,3 +24,10 @@
 - look.css — 外观落地（只消费 var(--ca-*)/var(--color-*) 令牌）
 - src/{geometry,shell,index}.mjs — 纯函数布局求值
 - tests/shell.test.mjs — 单测（含几何镜像守门）
+
+## 槽位契约适配（S43，2026-12-22）
+
+- 能力声明：`capabilities.json` 对 A10 12 个标准槽位逐一声明能力——`brand` / `primary-nav` / `topbar` / `tabs` / `main` / `user-menu` / `overlay` 为 `provided`；`page-header` 显式降级到 `main`（inline，页头内联在内容区顶部）；`project-switcher` 显式降级到 `topbar`（replace，顶部工具区项目切换菜单）；`detail-panel` / `notifications` / `footer` 保持 `unsupported`，页面需要或注入这些槽位时由适配器显式报 `ShellContractError`，不静默丢内容。
+- 渲染适配器：C05 `skeleton/C_application/C05_composition_root/src/app/shell-cooladmin.mjs` 按上述能力把页面模型渲染为 `ca-layout` / `ca-slider` / `ca-topbar` / `ca-process` / `ca-views` 结构，槽位落位带 `data-slot` 标记；壳内按钮消费 A01 标准 `Button`。
+- 双壳契约测试：`skeleton/I_delivery/I03_test/tests/shell-contract.test.mjs` 用同一套用例对 `console` 与 `cooladmin` 双跑，并验证驾驶舱形态页面模型跨壳渲染无页面代码分叉。
+- 独立项目 `projects/cooladmin`：壳标记与断点单源接入（`data-slot` + `isDrawer()`），继续消费本目录 `look.css` 与 `themes/admin-blue`。

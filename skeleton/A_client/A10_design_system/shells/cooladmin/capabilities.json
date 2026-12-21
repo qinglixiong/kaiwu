@@ -24,7 +24,11 @@
       "state": "provided"
     },
     "page-header": {
-      "state": "unsupported"
+      "state": "degraded",
+      "degradation": {
+        "target": "main",
+        "mode": "inline"
+      }
     },
     "main": {
       "state": "provided"
@@ -42,7 +46,7 @@
       "state": "unsupported"
     },
     "overlay": {
-      "state": "unsupported"
+      "state": "provided"
     }
   }
 }

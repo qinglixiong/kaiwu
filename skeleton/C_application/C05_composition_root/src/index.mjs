@@ -13,6 +13,9 @@ export { CompositionError, isCompositionError } from './errors.mjs';
 // 统一应用宿主（多项目装配 / 发现 / 登录会话 / 交付构建）
 export { discoverProjects, applyMount, SECTIONS } from './app/discover.mjs';
 export { createAppHost, resolveProfile, HostError } from './app/server.mjs';
+export {
+  renderShellWithPort, loadShellContract, loadShellCapabilities, normalizePageModel, buildNoticePageModel, ShellContractError,
+} from './app/shell-port.mjs';
 export { buildDelivery } from './app/build.mjs';
 export { createAuth, hashPassword, verifyPassword, generateInitialPassword, LOGIN_MAX_FAILURES, LOGIN_WINDOW_MS, LOGIN_LOCK_MS } from './app/auth.mjs';
 export {

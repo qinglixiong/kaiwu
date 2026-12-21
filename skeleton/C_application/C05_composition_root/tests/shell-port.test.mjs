@@ -94,10 +94,14 @@ test('通知页：没有当前页也能构造页面模型并渲染 shell 页头'
   assert.match(text, /hs-page-head/);
 });
 
-test('缺槽且无降级时显式失败；无 C05 渲染适配器的壳显式失败不回落到 console', () => {
+test('缺槽且无降级时显式失败；已登记壳走各自适配器，未登记壳显式失败不回落到 console', () => {
   const needsUnsupported = createPageModel({ id: 'demo', title: '演示页', chrome: 'shell', requiredSlots: ['notifications'], content: h('div') });
   assert.throws(() => render(needsUnsupported), /不支持页面所需槽位 notifications/);
-  const coolProject = { ...project, shell: 'cooladmin' };
-  const model = createPageModel({ id: 'demo', title: '演示页', chrome: 'shell', requiredSlots: ['main'], content: h('div') });
-  assert.throws(() => render(model, { currentProject: coolProject, mounted: [coolProject] }), /无对应渲染适配器/);
+  const model = createPageModel({ id: 'demo', title: '演示页', chrome: 'shell', requiredSlots: ['main'], content: h('div', {}, '正文') });
+  const coolProject = { ...project, shell: 'cooladmin', appearance: 'admin-blue' };
+  const coolHtml = render(model, { currentProject: coolProject, mounted: [coolProject] });
+  assert.equal(coolHtml.props['data-shell'], 'cooladmin');
+  assert.match(JSON.stringify(coolHtml), /ca-layout/);
+  const unknownProject = { ...project, shell: 'not-a-shell' };
+  assert.throws(() => render(model, { currentProject: unknownProject, mounted: [unknownProject] }), (e) => e instanceof ShellContractError);
 });

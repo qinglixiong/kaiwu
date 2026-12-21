@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createPageModel, validatePageModel } from '#a01';
 import { renderConsoleShell } from './shell.mjs';
+import { renderCooladminShell } from './shell-cooladmin.mjs';
 
 export class ShellContractError extends Error {
   constructor(message) { super(message); this.name = 'ShellContractError'; }
@@ -101,6 +102,7 @@ function assertPageModelSupported(caps, pageModel) {
 
 const ADAPTERS = {
   console: renderConsoleShell,
+  cooladmin: renderCooladminShell,
 };
 
 export function renderShellWithPort(request) {
