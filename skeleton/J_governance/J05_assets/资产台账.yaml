@@ -13,6 +13,9 @@ assets:
       client: A_client/A06_data_access/src/crud_client.mjs
       state: A_client/A03_state/src/crud.mjs
       view: A_client/A01_view/src/crud-view.mjs
+      runtime: A_client/A01_view/src/crud-runtime.client.mjs
+      system_contracts: B_edge/B07_contract/src/system-contracts.mjs
+      system_bridge: C_application/C05_composition_root/src/crud-system.mjs
       generator: I_delivery/I02_codegen/src/resource-kit.mjs
       test: I_delivery/I03_test/tests/crud_kit_e2e.test.mjs
     contract: B_edge/B07_contract/contracts/resource.md
@@ -26,5 +29,6 @@ assets:
     source_license: 本项目原创（AGPL-3.0）；对标公开文档见 ADR-0010，未搬运外部代码
     decision: J_governance/J02_docs/adr/ADR-0010-业务装配套资源契约驱动CRUD.md
     decision_v2: J_governance/J02_docs/adr/ADR-0011-业务装配套v2能力边界与安全默认.md
+    decision_v3: J_governance/J02_docs/adr/ADR-0013-业务装配套可用性底座实现决策.md
     gate: J_governance/J03_rules/门禁/检查业务装配套.mjs
-    notes: 不整体内化 cool-admin；不做低代码平台；不自动建表；存量 example/admin-scaffold 并存过渡；S27 增 v2 显式能力与 example/crud-kit/business.mjs 多资源试点
+    notes: 不整体内化 cool-admin；不做低代码平台；不自动建表；存量 example/admin-scaffold 并存过渡；S27 增 v2 显式能力与 example/crud-kit/business.mjs 多资源试点；S28 增通用页浏览器运行时、系统域 9 类契约与桥、基础附件上传下载与 12 资源试点

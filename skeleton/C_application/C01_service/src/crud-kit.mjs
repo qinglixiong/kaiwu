@@ -129,6 +129,17 @@ export function defineCrudModule(contract, deps = {}) {
   const title = contract.title || contract.name;
   const sensitiveFields = contract.fields.filter((f) => readPermOf(contract, f));
   const writeGuardedFields = contract.fields.filter((f) => writePermOf(contract, f));
+  const virtualFields = contract.fields.filter((f) => f.persist === false);
+  const virtualFieldNames = new Set(virtualFields.map((f) => f.name));
+  function stripVirtual(values) {
+    if (virtualFieldNames.size === 0 || !isPlainObject(values)) return values;
+    const out = { ...values };
+    for (const name of virtualFieldNames) delete out[name];
+    return out;
+  }
+  function assertWritable() {
+    if (contract.readOnly === true) throw new ForbiddenError('只读资源不允许写入');
+  }
   const stateField = workflow?.stateField ?? null;
 
   const canFilterField = (name) => name === 'id' || fieldNames.has(name) || (sourceFields ? sourceFields.has(name) : false);
@@ -210,9 +221,16 @@ export function defineCrudModule(contract, deps = {}) {
     return branches;
   }
 
-  function softDeleteFilters() {
-    if (!softDelete) return [];
-    return [{ field: softDelete.deletedField, op: 'eq', value: false }];
+  function deletedModeOf(query) {
+    if (!softDelete) return 'active';
+    if (query && query.includeDeleted === true) return 'all';
+    if (query && query.deleted === true) return 'deleted';
+    return 'active';
+  }
+
+  function softDeleteFilters(mode = 'active') {
+    if (!softDelete || mode === 'all') return [];
+    return [{ field: softDelete.deletedField, op: 'eq', value: mode === 'deleted' }];
   }
 
   function filtersFromObject(obj, { forPage = true } = {}) {
@@ -275,8 +293,9 @@ export function defineCrudModule(contract, deps = {}) {
 
   async function projectRow(user, row) {
     if (!row) return row;
-    if (sensitiveFields.length === 0) return { ...row };
+    if (sensitiveFields.length === 0 && virtualFieldNames.size === 0) return { ...row };
     const out = { ...row };
+    for (const name of virtualFieldNames) delete out[name];
     for (const field of sensitiveFields) {
       const need = readPermOf(contract, field);
       if (!need) continue;
@@ -480,7 +499,7 @@ export function defineCrudModule(contract, deps = {}) {
     const criteria = await scopeOf(user);
     const branches = scopeFilterBranches(criteria);
     if (!criteria.allScope && branches.length === 0) return { rows: [], nextCursor: undefined, engine: 'empty' };
-    const filters = [...filtersFromObject(query.where, { forPage: false }), ...softDeleteFilters()];
+    const filters = [...filtersFromObject(query.where, { forPage: false }), ...softDeleteFilters(deletedModeOf(query))];
     const match = matchFromKeyword(query.keyword);
     const sort = sortOf(query.orderBy);
     const limit = query.limit === undefined ? 100 : query.limit;
@@ -516,7 +535,7 @@ export function defineCrudModule(contract, deps = {}) {
     let pageSize = query.pageSize === undefined ? (contract.pageSize ?? 20) : query.pageSize;
     if (!Number.isInteger(pageSize) || pageSize < 1) throw new ValidationError('pageSize 必须是正整数');
     pageSize = Math.min(pageSize, contract.maxPageSize ?? 200);
-    const filters = [...filtersFromObject(query.filters, { forPage: true }), ...softDeleteFilters()];
+    const filters = [...filtersFromObject(query.filters, { forPage: true }), ...softDeleteFilters(deletedModeOf(query))];
     const match = matchFromKeyword(query.keyword);
     const sort = sortOf(query.sort);
     const orFilters = !criteria.allScope && branches.length ? branches : undefined;
@@ -545,6 +564,7 @@ export function defineCrudModule(contract, deps = {}) {
 
   async function add(ctx, payload = {}) {
     const user = ctx?.user;
+    await assertWritable();
     await assertPermission(user, perms.add);
     if (!isPlainObject(payload)) throw new ValidationError('新增输入必须是字段对象');
     await assertFieldWritePermissions(user, payload);
@@ -553,10 +573,11 @@ export function defineCrudModule(contract, deps = {}) {
     await assertFileReferences(values);
     await assertRelationTargets(values);
     runGuards('add', user, values, null);
-    await assertUnique(values, null);
+    const persisted = stripVirtual(values);
+    await assertUnique(persisted, null);
     const id = ids.newId();
     if (typeof id !== 'string' || !id.trim()) throw configError('ids.newId() 必须返回非空字符串');
-    const entity = { ...values, id };
+    const entity = { ...persisted, id };
     if (softDelete) {
       entity[softDelete.deletedField] = false;
       entity[softDelete.deletedAtField] = null;
@@ -575,6 +596,7 @@ export function defineCrudModule(contract, deps = {}) {
 
   async function update(ctx, payload = {}) {
     const user = ctx?.user;
+    await assertWritable();
     await assertPermission(user, perms.update);
     if (!isPlainObject(payload)) throw new ValidationError('更新输入必须是对象');
     const { id, values, version } = payload;
@@ -586,12 +608,17 @@ export function defineCrudModule(contract, deps = {}) {
     const validated = validateResourceInput(contract.fields, values, { partial: true });
     if (Object.keys(validated.errors).length) throw new ValidationError('字段校验失败', validated.errors);
     if (Object.keys(validated.values).length === 0) throw new ValidationError('没有可写入的字段');
-    await assertFileReferences(validated.values);
-    await assertRelationTargets(validated.values);
-    runGuards('update', user, validated.values, current);
-    await assertUnique(validated.values, id);
+    const persistedValues = stripVirtual(validated.values);
+    if (Object.keys(persistedValues).length === 0) {
+      // 只更新虚拟字段（如仅改密）由上层桥接处理，这里不制造空版本。
+      return projectRow(user, current);
+    }
+    await assertFileReferences(persistedValues);
+    await assertRelationTargets(persistedValues);
+    runGuards('update', user, persistedValues, current);
+    await assertUnique(persistedValues, id);
     if (version !== undefined && current.version !== undefined) assertVersion(current.version, version, title);
-    const entity = { ...current, ...validated.values };
+    const entity = { ...current, ...persistedValues };
     if (contract.timestamps) entity[contract.timestamps.updatedAt] = nowMs();
     const saveOptions = current.version !== undefined ? { expectVersion: current.version } : {};
     await source.save(entity, saveOptions);
@@ -603,6 +630,7 @@ export function defineCrudModule(contract, deps = {}) {
 
   async function remove(ctx, payload = {}) {
     const user = ctx?.user;
+    await assertWritable();
     await assertPermission(user, perms.remove);
     if (!isPlainObject(payload)) throw new ValidationError('删除输入必须是对象');
     const { id, version } = payload;
@@ -631,6 +659,7 @@ export function defineCrudModule(contract, deps = {}) {
   }
 
   async function restore(ctx, payload = {}) {
+    await assertWritable();
     if (!softDelete) {
       const error = new Error('该资源未启用软删除');
       error.status = 400;
@@ -661,6 +690,7 @@ export function defineCrudModule(contract, deps = {}) {
   }
 
   async function purge(ctx, payload = {}) {
+    await assertWritable();
     if (!softDelete) {
       const error = new Error('该资源未启用软删除');
       error.status = 400;
@@ -691,6 +721,7 @@ export function defineCrudModule(contract, deps = {}) {
       throw error;
     }
     const user = ctx?.user;
+    await assertWritable();
     await assertPermission(user, def.permission);
     if (!isPlainObject(payload)) throw new ValidationError('业务动作输入必须是对象');
     const { id, version, values = {} } = payload;
@@ -822,7 +853,7 @@ export function defineCrudModule(contract, deps = {}) {
       pageNo += 1;
     }
     const limited = rows.slice(0, maxRows);
-    const columns = contract.fields.filter((f) => f.list).map((f) => f.name);
+    const columns = contract.fields.filter((f) => f.list && f.persist !== false).map((f) => f.name);
     const csv = objectsToCsv(columns, limited);
     return { columns, rows: limited, total, truncated: limited.length < total, csv };
   }

@@ -25,11 +25,11 @@ async function start() {
 
 const TENANT = (extra = {}) => ({ 'x-tenant': 't1', 'x-all-scope': '1', ...extra });
 
-test('试点多资源：8 契约、F04 登录会话、通用运行时页与多租户 API', async () => {
+test('试点多资源：12 契约、F04 登录会话、通用运行时页与多租户 API', async () => {
   const ctx = await start();
   try {
-    assert.equal(ctx.example.contracts.length, 8);
-    assert.deepEqual(ctx.example.contracts.map((c) => c.name), ['customers', 'orders', 'products', 'dictionaries', 'menus', 'roles', 'users', 'audit-logs']);
+    assert.equal(ctx.example.contracts.length, 12);
+    assert.deepEqual(ctx.example.contracts.map((c) => c.name), ['customers', 'orders', 'products', 'organizations', 'departments', 'dictionaries', 'menus', 'roles', 'users', 'parameters', 'notification-templates', 'audit-logs']);
     assert.ok(ctx.example.actions.orders.includes('api/orders/pay'));
     assert.ok(ctx.example.actions.customers.includes('api/customers/restore'));
 

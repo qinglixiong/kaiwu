@@ -50,7 +50,7 @@ function normalizeField(raw, contractName) {
   if (RESERVED_FIELDS.has(name)) fail(`${contractName}: 字段名「${name}」是系统保留字段`, 'FIELD_RESERVED');
   const type = raw.type ?? 'string';
   if (!FIELD_TYPES.includes(type)) fail(`${contractName}.${name}: 不支持的字段类型「${String(type)}」`, 'FIELD_TYPE_UNSUPPORTED');
-  for (const key of ['required', 'readonly', 'unique', 'list', 'form', 'sortable', 'searchable', 'sensitive']) {
+  for (const key of ['required', 'readonly', 'unique', 'list', 'form', 'sortable', 'searchable', 'sensitive', 'persist']) {
     if (raw[key] !== undefined && typeof raw[key] !== 'boolean') fail(`${contractName}.${name}: ${key} 必须是布尔值`);
   }
   if (raw.query !== undefined && typeof raw.query !== 'boolean' && typeof raw.query !== 'string') fail(`${contractName}.${name}: query 必须是布尔值或查询模式`);
@@ -96,6 +96,7 @@ function normalizeField(raw, contractName) {
     ...(typeof raw.min === 'number' ? { min: raw.min } : {}),
     ...(typeof raw.max === 'number' ? { max: raw.max } : {}),
     ...(typeof raw.placeholder === 'string' ? { placeholder: raw.placeholder } : {}),
+    ...(raw.persist === false ? { persist: false } : {}),
   });
 }
 
@@ -258,6 +259,7 @@ export function defineResourceContract(input) {
   if (!Number.isInteger(pageSize) || pageSize <= 0) fail(`${name}: pageSize 必须是正整数`);
   if (!Number.isInteger(maxPageSize) || maxPageSize < pageSize) fail(`${name}: maxPageSize 必须是不小于 pageSize 的整数`);
   if (input.audit !== undefined && typeof input.audit !== 'boolean') fail(`${name}: audit 必须是布尔值`);
+  if (input.readOnly !== undefined && typeof input.readOnly !== 'boolean') fail(`${name}: readOnly 必须是布尔值`);
   if (input.dataScope !== undefined && !isPlainObject(input.dataScope)) fail(`${name}: dataScope 必须是对象`);
 
   const timestamps = normalizeTimestamps(input.timestamps, name);
@@ -283,6 +285,7 @@ export function defineResourceContract(input) {
     guards: Object.freeze([...new Set(guards)]),
     timestamps,
     audit: input.audit !== false,
+    readOnly: input.readOnly === true,
     pageSize,
     maxPageSize,
     defaultSort: normalizeSort(input.defaultSort, fields, name),
@@ -369,6 +372,11 @@ export function writableFieldsOf(contract) {
 
 export function publicFieldsOf(contract) {
   return Object.freeze(contract.fields.filter((f) => f.list));
+}
+
+/** 仅写不落库的虚拟字段（如密码）：参与校验/写权限，但不进入存储与响应。 */
+export function virtualFieldsOf(contract) {
+  return Object.freeze(contract.fields.filter((f) => f.persist === false));
 }
 
 /** 字段读权限点（显式 readPermission 优先；sensitive 默认 <prefix>:read:<field>）。 */

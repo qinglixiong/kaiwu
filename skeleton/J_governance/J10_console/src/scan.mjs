@@ -14,6 +14,7 @@ const MAX_TEXT = 400 * 1024;
 /* 已在生成视图投影的机器读取源数据：不内嵌进单页 HTML（托管平台单文件上限 R-CN-18）。
    层内标准 data → 「层内标准总览」视图；设计系统令牌/图标/契约源数据 → 各自视图。
    树节点仍保留（R-CN-01 覆盖），只把内容换成指引 stub，与层内标准 data 同一范式。 */
+const TEST_CODE = /\/tests\/[^/]+$/;
 const LAYER_STANDARD_DOC = /^skeleton\/J_governance\/J02_docs\/层内结构\/[^/]+层内结构标准\.md$/;
 const VIEW_PROJECTED_SOURCE = /^(skeleton\/J_governance\/J02_docs\/层内结构\/data\/[^/]+\.json|skeleton\/A_client\/A10_design_system\/tokens\/generated\/manifest\.json|skeleton\/A_client\/A10_design_system\/tokens\/(core|semantic)\.json|skeleton\/A_client\/A10_design_system\/themes\/[^/]+\/theme\.json|skeleton\/A_client\/A10_design_system\/icons\/(source|index)\.json|skeleton\/A_client\/A02_interaction\/contracts\/intents\.json|skeleton\/A_client\/A01_view\/contracts\/components\.json)$/;
 function viewProjectedStub(name, rel) {
@@ -56,6 +57,9 @@ function walk(dir, root, nodes, contents) {
       } else if (VIEW_PROJECTED_SOURCE.test(rel)) {
         // 机器读取源数据（已在生成视图投影）：不内嵌进单页 HTML（托管平台单文件上限 R-CN-18）。
         contents[rel] = viewProjectedStub(e.name, rel);
+      } else if (TEST_CODE.test(rel) && node.s > 4096) {
+        // 层内测试/夹具代码体量大且属回归入口（R-CN-18 单页 4 MiB 上限）：树节点保留元信息，不内嵌全文。
+        contents[rel] = `<div class="meta"><p><b>${esc(e.name)}</b></p><p>层内测试/夹具代码（${esc(node.size)}，${node.lines} 行）不内嵌单页；请在仓库对应层 <code>tests/</code> 目录阅读，或经统一入口运行。</p></div>`;
       } else {
         contents[rel] = `<pre class="code"><code>${esc(raw)}</code></pre>`;
       }

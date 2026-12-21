@@ -26,3 +26,4 @@ export {
   syncCrudReplicaFromEvents,
 } from './crud-integrations.mjs';
 export { aiToolsFromContract, createCrudToolkit } from './crud-ai.mjs';
+export { createSystemAdminBridge } from './crud-system.mjs';

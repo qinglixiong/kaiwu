@@ -25,8 +25,11 @@ export {
   writePermissionOf,
   writableFieldsOf,
   publicFieldsOf,
+  virtualFieldsOf,
 } from './resource-contract.mjs';
 export { aiToolsFromContract, aiToolNameOf } from './resource-ai.mjs';
+export { systemAdminContracts, systemAdminContractsByName } from './system-contracts.mjs';
+
 export {
   CRUD_VERBS,
   ProtocolError,

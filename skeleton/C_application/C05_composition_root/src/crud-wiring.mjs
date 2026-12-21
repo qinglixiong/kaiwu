@@ -41,13 +41,14 @@ function projectRelatedRow(contract, policy, user, row) {
  * @param {(req: object) => (object|null|Promise<object|null>)} options.resolveActor 从请求解析操作者
  * @param {(req: object, context: {actor: object, contract: object}) => (string|undefined|Promise<string|undefined>)} [options.resolveTenant] 解析租户
  * @param {(info: object) => void} [options.observe] 观测钩子（任何异常不打断业务）
+ * @param {(info: object) => void|Promise<void>} [options.afterAction] 动作完成钩子（系统域同步等；异常不打断业务）
  * @param {string} [options.basePath] action 前缀，默认 api
  */
 export function createCrudApplication(options = {}) {
   const {
     contracts, registry, routes, ids, clock, logger,
     policy, guards = {}, audit, events, files, relatedSources,
-    resolveActor, resolveTenant, observe,
+    resolveActor, resolveTenant, observe, afterAction,
     basePath = 'api',
   } = options;
   if (!Array.isArray(contracts) || contracts.length === 0) throw new CompositionError('CRUD_CONTRACTS_REQUIRED', '至少提供一个资源契约');
@@ -65,6 +66,7 @@ export function createCrudApplication(options = {}) {
     throw new CompositionError('CRUD_FILES_INVALID', 'files 必须是带 exists(key) 方法的对象');
   }
   if (observe !== undefined && typeof observe !== 'function') throw new CompositionError('CRUD_OBSERVE_INVALID', 'observe 必须是函数');
+  if (afterAction !== undefined && typeof afterAction !== 'function') throw new CompositionError('CRUD_AFTER_ACTION_INVALID', 'afterAction 必须是函数');
   if (relatedSources !== undefined && relatedSources !== null && typeof relatedSources !== 'object') {
     throw new CompositionError('CRUD_RELATED_SOURCES_INVALID', 'relatedSources 必须是 {资源名: 源条目} 对象');
   }
@@ -183,6 +185,13 @@ export function createCrudApplication(options = {}) {
     }
   }
 
+  async function runAfterAction(info) {
+    if (typeof afterAction !== 'function') return;
+    try { await afterAction(info); } catch (error) {
+      if (logger && typeof logger.error === 'function') logger.error('动作后钩子执行失败', { error: String(error?.message ?? error) });
+    }
+  }
+
   async function handle(request = {}) {
     const startedAt = Date.now();
     const matched = matchContract(request.action);
@@ -226,6 +235,7 @@ export function createCrudApplication(options = {}) {
       }
     }
     recordMetric(matched.verb, matched.contract.name, result.status, Date.now() - startedAt, actor, tenant);
+    await runAfterAction({ action: request.action, resource: matched.contract.name, verb: matched.verb, request, actor, tenant, result });
     return result;
   }
 
@@ -264,6 +274,7 @@ export function createCrudApplication(options = {}) {
       }
     }
     recordMetric(action, contract.name, result.status, Date.now() - startedAt, actor, tenant);
+    await runAfterAction({ action: `${basePath.replace(/^\/+|\/+$/g, '')}/${contract.name}/${action}`, resource: contract.name, verb: action, request: { action, body: payload, headers: {} }, actor, tenant, result });
     return result;
   }
 

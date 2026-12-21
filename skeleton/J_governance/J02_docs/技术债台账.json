@@ -75,6 +75,18 @@
       "due": "2027-06-21",
       "source_adr": "ADR-0010 / ADR-0011",
       "status": "accepted"
+    },
+    {
+      "id": "TD-0007",
+      "title": "S28 通用页浏览器真实 DOM 交互未自动化走查",
+      "principal": "本环境无稳定浏览器运行器，crud-runtime.client.mjs 的点击/上传进度/对话框焦点/子表增删仅由纯函数与视图单测＋本地 HTTP smoke＋验收台结构检查覆盖，未做真实浏览器回归。预计引入稳定运行器后 1-2 人日补齐。",
+      "interest_metric": "运行时 DOM 绑定回归可能漏过单测，发布前需人工走查通用页关键链路。",
+      "repair_trigger": "引入稳定浏览器运行器时，或 S31 移动端/多语言验收需要真实浏览器自动化时，或到期复审时。",
+      "owner": "A_client/A01·A02 / 治理者",
+      "risk_acceptor": "治理者",
+      "due": "2027-03-21",
+      "source_adr": "ADR-0013",
+      "status": "accepted"
     }
   ]
 }

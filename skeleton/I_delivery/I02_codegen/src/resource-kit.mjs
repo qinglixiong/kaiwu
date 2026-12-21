@@ -31,6 +31,7 @@ export function tableFromContract(contract, options = {}) {
   const boolFields = [];
   const jsonFields = [];
   for (const field of contract.fields) {
+    if (field.persist === false) continue; // 仅写不落库的虚拟字段不建列
     const type = SQL_TYPE[field.type];
     if (!type) throw new Error(`字段 ${field.name} 类型不支持生成表声明：${field.type}`);
     const col = { field: field.name, col: field.name, type };
@@ -71,10 +72,13 @@ export function menuSeedFromContract(contract, options = {}) {
   const typeButton = options.typeButton ?? 'button';
   const seed = [
     { id: menuId, parent: options.parentId ?? null, code: parentCode, label, type: typeMenu, path: options.path ?? `/${contract.name}`, permission: perms.list },
+  ];
+  if (contract.readOnly === true) return seed;
+  seed.push(
     { id: `${menuId}-add`, parent: menuId, code: perms.add, label: `新增${label}`, type: typeButton, permission: perms.add },
     { id: `${menuId}-update`, parent: menuId, code: perms.update, label: `修改${label}`, type: typeButton, permission: perms.update },
     { id: `${menuId}-remove`, parent: menuId, code: perms.remove, label: `删除${label}`, type: typeButton, permission: perms.remove },
-  ];
+  );
   if (contract.softDelete) {
     const restorePerm = `${contract.permissionPrefix}:restore`;
     seed.push({ id: `${menuId}-restore`, parent: menuId, code: restorePerm, label: `恢复${label}`, type: typeButton, permission: restorePerm });
@@ -107,6 +111,7 @@ function entitySchema(contract) {
   };
   const required = ['id'];
   for (const field of contract.fields) {
+    if (field.persist === false) continue;
     const schema = { ...(JSON_SCHEMA_TYPE[field.type] ?? { type: 'string' }) };
     if (field.enum) schema.enum = [...field.enum];
     if (typeof field.maxLength === 'number') schema.maxLength = field.maxLength;
@@ -145,11 +150,11 @@ export function openApiFromContract(contract, options = {}) {
   const base = String(options.basePath ?? '/api').replace(/\/+$/, '');
   const actions = actionsOf(contract);
   const entity = entitySchema(contract);
-  const writableProperties = Object.fromEntries(contract.fields.filter((f) => !f.readonly).map((f) => [f.name, entity.properties[f.name]]));
+  const writableProperties = Object.fromEntries(contract.fields.filter((f) => !f.readonly && f.persist !== false).map((f) => [f.name, entity.properties[f.name]]));
   const writableSchema = {
     type: 'object',
     properties: writableProperties,
-    required: contract.fields.filter((f) => f.required && !f.readonly).map((f) => f.name),
+    required: contract.fields.filter((f) => f.required && !f.readonly && f.persist !== false).map((f) => f.name),
   };
   const errorSchema = {
     type: 'object',
@@ -163,10 +168,12 @@ export function openApiFromContract(contract, options = {}) {
   paths[url('page')] = { post: { operationId: `${contract.name}_page`, summary: `分页查询${contract.title}`, requestBody: body({ type: 'object', properties: { page: { type: 'integer' }, pageSize: { type: 'integer' }, filters: { type: 'object' }, keyword: { type: 'string' }, sort: { type: 'object' } } }), responses: ok({ type: 'object', properties: { rows: { type: 'array', items: { $ref: '#/components/schemas/Entity' } }, total: { type: 'integer' }, page: { type: 'integer' }, pageSize: { type: 'integer' }, nextCursor: { type: 'string' } } }) } };
   paths[url('list')] = { post: { operationId: `${contract.name}_list`, summary: `列表查询${contract.title}`, requestBody: body({ type: 'object' }), responses: ok({ type: 'object', properties: { rows: { type: 'array', items: { $ref: '#/components/schemas/Entity' } }, nextCursor: { type: 'string' } } }) } };
   paths[url('info')] = { post: { operationId: `${contract.name}_info`, summary: `查看${contract.title}`, requestBody: body({ type: 'object', properties: { id: { type: 'string' } }, required: ['id'] }), responses: ok({ $ref: '#/components/schemas/Entity' }) } };
-  paths[url('add')] = { post: { operationId: `${contract.name}_add`, summary: `新增${contract.title}`, requestBody: body({ $ref: '#/components/schemas/Writable' }), responses: ok({ $ref: '#/components/schemas/Entity' }) } };
-  paths[url('update')] = { post: { operationId: `${contract.name}_update`, summary: `修改${contract.title}`, requestBody: body({ type: 'object', properties: { id: { type: 'string' }, values: { $ref: '#/components/schemas/Writable' }, version: { type: 'integer' } }, required: ['id', 'values'] }), responses: ok({ $ref: '#/components/schemas/Entity' }) } };
-  paths[url('remove')] = { post: { operationId: `${contract.name}_remove`, summary: `删除${contract.title}`, requestBody: body({ type: 'object', properties: { id: { type: 'string' }, version: { type: 'integer' } }, required: ['id'] }), responses: ok({ type: 'object', properties: { ok: { type: 'boolean' }, id: { type: 'string' } } }) } };
-  if (options.includeExtended === true || isV2Contract(contract)) {
+  if (contract.readOnly !== true) {
+    paths[url('add')] = { post: { operationId: `${contract.name}_add`, summary: `新增${contract.title}`, requestBody: body({ $ref: '#/components/schemas/Writable' }), responses: ok({ $ref: '#/components/schemas/Entity' }) } };
+    paths[url('update')] = { post: { operationId: `${contract.name}_update`, summary: `修改${contract.title}`, requestBody: body({ type: 'object', properties: { id: { type: 'string' }, values: { $ref: '#/components/schemas/Writable' }, version: { type: 'integer' } }, required: ['id', 'values'] }), responses: ok({ $ref: '#/components/schemas/Entity' }) } };
+    paths[url('remove')] = { post: { operationId: `${contract.name}_remove`, summary: `删除${contract.title}`, requestBody: body({ type: 'object', properties: { id: { type: 'string' }, version: { type: 'integer' } }, required: ['id'] }), responses: ok({ type: 'object', properties: { ok: { type: 'boolean' }, id: { type: 'string' } } }) } };
+  }
+  if (contract.readOnly !== true && (options.includeExtended === true || isV2Contract(contract))) {
     const baseVerbs = new Set(['list', 'page', 'info', 'add', 'update', 'remove']);
     for (const verb of allVerbsOf(contract)) {
       if (baseVerbs.has(verb)) continue;
@@ -237,6 +244,51 @@ export function resourceScaffoldFull(contract, options = {}) {
       content: `// 生成物（I02 resourceScaffoldFull）：勿手改；由 E08 runSchemaMigrations 执行。\nimport { defineTable, tableCreateSql } from '#e02';\nimport { runSchemaMigrations } from '#e08';\n\nexport const table = defineTable(${stable(tableDef)});\n\nexport const migrations = [{ id: 'create_${tableDef.schema.table}', checksum: 'create_${tableDef.schema.table}', async up(tx) { await tx.exec(tableCreateSql(table), []); } }];\n\nexport function migrate(sql, options = {}) { return runSchemaMigrations(sql, { migrations, ...options }); }\n`,
     },
   ];
+}
+
+
+/** 契约套件 → OpenAPI 合并文档（系统管理域九类资源一键投影；组件名按资源前缀隔离）。 */
+export function openApiForContracts(contracts, options = {}) {
+  if (!Array.isArray(contracts) || contracts.length === 0) throw new TypeError('openApiForContracts 需要非空契约数组');
+  const paths = {};
+  const schemas = { Error: { type: 'object', properties: { error: { type: 'string' }, code: { type: 'string' }, fields: { type: 'object', additionalProperties: { type: 'string' } } }, required: ['error'] } };
+  for (const contract of contracts) {
+    const doc = openApiFromContract(contract, options);
+    const prefix = `${contract.name}_`;
+    const raw = JSON.stringify(doc.paths);
+    const rewritten = raw
+      .replaceAll('#/components/schemas/Entity', `#/components/schemas/${prefix}Entity`)
+      .replaceAll('#/components/schemas/Writable', `#/components/schemas/${prefix}Writable`)
+      .replaceAll('#/components/schemas/Error', '#/components/schemas/Error');
+    Object.assign(paths, JSON.parse(rewritten));
+    for (const [name, schema] of Object.entries(doc.components?.schemas ?? {})) {
+      if (name === 'Error') continue;
+      schemas[`${prefix}${name}`] = schema;
+    }
+  }
+  return {
+    openapi: '3.1.0',
+    info: { title: options.title ?? '业务装配套 OpenAPI', version: '1.0.0' },
+    ...(options.serverUrl ? { servers: [{ url: options.serverUrl }] } : {}),
+    paths,
+    components: { schemas },
+  };
+}
+
+/** 契约套件 → 系统域交付计划（权限点/菜单种子/AI 工具/表/迁移与骨架清单一次派生）。 */
+export function contractSuitePlan(contracts, options = {}) {
+  if (!Array.isArray(contracts) || contracts.length === 0) throw new TypeError('contractSuitePlan 需要非空契约数组');
+  return Object.freeze(contracts.map((contract) => Object.freeze({
+    resource: contract.name,
+    title: contract.title,
+    readOnly: contract.readOnly === true,
+    permissions: permissionsOf(contract),
+    actions: allActionsOf(contract),
+    menuSeed: menuSeedFromContract(contract, options),
+    aiTools: aiToolsFromContract(contract, options),
+    table: tableFromContract(contract, { tableName: options.tablePrefix ? `${options.tablePrefix}_${contract.name}` : contract.name }),
+    scaffold: resourceScaffoldFull(contract, { baseDir: options.baseDir ?? 'src/modules', ...options }),
+  })));
 }
 
 export { aiToolsFromContract };

@@ -3,6 +3,8 @@ export {
   tableFromContract,
   menuSeedFromContract,
   openApiFromContract,
+  openApiForContracts,
+  contractSuitePlan,
   resourceScaffold,
   resourceScaffoldFull,
   isV2Contract,

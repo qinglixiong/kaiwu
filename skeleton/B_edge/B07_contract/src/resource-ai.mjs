@@ -19,8 +19,11 @@ export function aiToolNameOf(contract, verb, namePrefix = '') {
 /** 契约 → OpenAI function-calling 工具定义数组；写动作标注 requiresApproval。 */
 export function aiToolsFromContract(contract, { namePrefix = '', approvalForWrites = true } = {}) {
   if (!contract || typeof contract.name !== 'string' || !Array.isArray(contract.fields)) throw new TypeError('需要资源契约');
-  const verbs = allVerbsOf(contract);
   const workflow = contract.workflow?.actions ?? {};
+  const verbs = allVerbsOf(contract).filter((verb) => {
+    if (contract.readOnly !== true) return true;
+    return !WRITE_VERBS.has(verb) && !workflow[verb];
+  });
   return Object.freeze(verbs.map((verb) => {
     const isWorkflow = Boolean(workflow[verb]);
     const write = isWorkflow || WRITE_VERBS.has(verb);

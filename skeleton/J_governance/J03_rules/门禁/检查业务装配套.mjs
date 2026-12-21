@@ -51,6 +51,9 @@ const REQUIRED = [
   'C_application/C05_composition_root/src/crud-auth.mjs',
   'C_application/C05_composition_root/src/crud-integrations.mjs',
   'C_application/C05_composition_root/src/crud-ai.mjs',
+  'B_edge/B07_contract/src/system-contracts.mjs',
+  'C_application/C05_composition_root/src/crud-system.mjs',
+  'A_client/A01_view/src/crud-runtime.client.mjs',
 ];
 for (const rel of REQUIRED) expectFile(rel);
 if (!/REAL/.test(read('E_data/E02_orm/src/table.mjs'))) errors.push('E02 缺少 REAL 列类型（金额/单价等非整数数值）');
@@ -63,6 +66,7 @@ const EXAMPLE_FILES = [
   'business.mjs',
   'business-server.mjs',
   'tests/business.test.mjs',
+  'tests/business-s28.test.mjs',
   'README.md',
 ];
 for (const rel of EXAMPLE_FILES) expectFile(`example/crud-kit/${rel}`, repoRoot);
@@ -72,7 +76,10 @@ const exampleReadme = read('example/crud-kit/README.md', repoRoot);
 if (!exampleContract.includes('defineResourceContract')) errors.push('试点 products.mjs 未用 B07 defineResourceContract 声明契约');
 if (!exampleServer.includes('createCrudApplication')) errors.push('试点 server.mjs 未用 C05 createCrudApplication 装配');
 if (!read('example/crud-kit/business.mjs', repoRoot).includes('defineResourceContract') || !read('example/crud-kit/business.mjs', repoRoot).includes('createCrudApplication')) errors.push('S27 试点 business.mjs 未用 B07 契约 + C05 装配');
-if (!/8\s*份契约|8 个资源/.test(exampleReadme)) errors.push('试点 README 未记录 S27 多资源试点');
+if (!read('example/crud-kit/business.mjs', repoRoot).includes('createSystemAdminBridge')) errors.push('S28 试点 business.mjs 未装配系统域桥');
+if (!/\/files\/upload/.test(read('example/crud-kit/business-server.mjs', repoRoot))) errors.push('S28 试点 business-server.mjs 缺少附件上传路由');
+if (!/12\s*份契约|12 个资源/.test(exampleReadme)) errors.push('试点 README 未记录 S28 12 资源试点');
+if (!/business-s28\.test\.mjs/.test(exampleReadme)) errors.push('试点 README 未记录 S28 可用性底座验证');
 if (!/行数|手写/.test(exampleReadme) || !/2173/.test(exampleReadme)) errors.push('试点 README 缺少与手写版的代码量对比证据');
 
 /* 治理落位 */

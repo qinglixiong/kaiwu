@@ -154,6 +154,13 @@
       "owner": "B_edge/B07_contract/contracts/resource.md",
       "projections": [],
       "gate": "J_governance/J03_rules/门禁/检查业务装配套.mjs"
+    },
+    {
+      "id": "crud.system-admin",
+      "topic": "系统管理域 9 类契约与安全默认：虚拟密码字段不落库不回传、只读审计、F04 账户/角色/会话同步、空租户幂等种子",
+      "owner": "B_edge/B07_contract/src/system-contracts.mjs",
+      "projections": [],
+      "gate": "J_governance/J03_rules/门禁/检查业务装配套.mjs"
     }
   ],
   "indexes": [
