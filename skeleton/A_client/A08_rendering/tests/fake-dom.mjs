@@ -18,8 +18,23 @@ export function createFakeDocument() {
       this.hidden = false;
       this.selectionStart = null;
       this.selectionEnd = null;
+      this.scrollTop = 0;
     }
     get firstChild() { return this.children[0] ?? null; }
+    get childNodes() { return this.children; }
+    get nodeValue() { return this.nodeType === 3 ? this._text : null; }
+    set nodeValue(v) { if (this.nodeType === 3) this._text = String(v); }
+    insertBefore(n, ref) {
+      if (!n) return n;
+      if (n.isFragment) { for (const c of [...n.children]) this.insertBefore(c, ref); return n; }
+      if (n.parentNode) n.parentNode.removeChild(n);
+      n.parentNode = this;
+      if (ref === null || ref === undefined) { this.children.push(n); return n; }
+      const at = this.children.indexOf(ref);
+      if (at < 0) this.children.push(n); else this.children.splice(at, 0, n);
+      return n;
+    }
+    getBoundingClientRect() { return { left: 10, top: 20, right: 60, bottom: 40, width: 50, height: 20 }; }
     appendChild(n) {
       if (!n) return n;
       if (n.isFragment) { for (const c of [...n.children]) this.appendChild(c); return n; }
@@ -64,6 +79,7 @@ export function createFakeDocument() {
     }
     querySelector(sel) { return this.querySelectorAll(sel)[0] ?? null; }
     get textContent() { return this.nodeType === 3 ? this._text : this.children.map((c) => c.textContent).join(''); }
+    set textContent(v) { if (this.nodeType === 3) this._text = String(v); else { for (const c of this.children) c.parentNode = null; this.children = []; if (v !== '' && v !== null && v !== undefined) this.appendChild(doc.createTextNode(String(v))); } }
   }
   doc._FakeNode = FakeNode;
   doc.createElement = (tag) => new FakeNode(tag);

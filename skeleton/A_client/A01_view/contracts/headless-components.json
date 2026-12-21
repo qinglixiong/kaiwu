@@ -1227,39 +1227,102 @@
     },
     "className": {
      "type": "string"
+    },
+    "virtual": {
+     "type": "boolean|object",
+     "default": false
+    },
+    "rowHeight": {
+     "type": "number",
+     "default": 40
+    },
+    "viewportHeight": {
+     "type": "number",
+     "default": 400
+    },
+    "overscan": {
+     "type": "number",
+     "default": 4
+    },
+    "frozenColumns": {
+     "type": "number",
+     "default": 0
+    },
+    "resizable": {
+     "type": "boolean",
+     "default": false
+    },
+    "resizeStep": {
+     "type": "number",
+     "default": 16
+    },
+    "minColumnWidth": {
+     "type": "number",
+     "default": 64
+    },
+    "defaultColumnWidth": {
+     "type": "number",
+     "default": 120
+    },
+    "columnWidths": {
+     "type": "object",
+     "controlled": true
+    },
+    "defaultColumnWidths": {
+     "type": "object"
+    },
+    "onColumnWidthsChange": {
+     "type": "function"
+    },
+    "onScroll": {
+     "type": "function"
     }
    },
    "states": [
     "sort",
     "selectedKeys",
     "collapsedGroups",
-    "anchor"
+    "anchor",
+    "columnWidths",
+    "scrollTop",
+    "resizing"
    ],
    "events": [
     "sort.cycle{key,shiftKey}",
     "select.toggle{key,checked?,shiftKey,allKeys}",
     "select.all{checked,allKeys}",
-    "group.toggle{key}"
+    "group.toggle{key}",
+    "scroll{top}",
+    "col.resize.start{key,clientX,width?}",
+    "col.resize.move{clientX}",
+    "col.resize.end",
+    "col.resize.by{key,delta}"
    ],
    "callbacks": [
     "onSortChange",
     "onSelectionChange",
-    "onRowClick"
+    "onRowClick",
+    "onColumnWidthsChange",
+    "onScroll"
    ],
    "keyboard": [
-    "原生 checkbox/button 语义"
+    "原生 checkbox/button 语义",
+    "列宽手柄聚焦后 ArrowLeft/ArrowRight 调宽"
    ],
    "aria": [
     "aria-sort=ascending/descending/none",
     "选择行 aria-label",
-    "分组 toggle aria-expanded"
+    "分组 toggle aria-expanded",
+    "列宽手柄 role=separator aria-orientation=vertical",
+    "提示单元格 tabindex=0 data-tooltip"
    ],
    "capabilities": {
-    "virtual": false,
-    "columnResize": false,
-    "pinned": false
+    "virtual": true,
+    "columnResize": true,
+    "pinned": true,
+    "cellTooltip": true
    },
-   "note": "首批实现排序（含 Shift 多键）、行选择（含 Shift 区间/全选）、分组折叠、空态；虚拟滚动/列宽拖拽/冻结列/单元格溢出提示按技术债续做"
+   "note": "排序（含 Shift 多键）、行选择（含 Shift 区间/全选）、分组折叠、空态、虚拟滚动（spacer 行 + scroll 事件）、列宽拖拽/键盘调宽、冻结列（start/end 与偏移累加）、单元格提示（data-tooltip + .hs-table-tip）均已实现"
   },
   "tabs": {
    "name": "tabs",

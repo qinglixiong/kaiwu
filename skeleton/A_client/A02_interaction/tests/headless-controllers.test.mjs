@@ -210,3 +210,33 @@ test('codeview：复制状态与回调', () => {
   c.dispatch({ type: 'copy.reset' });
   assert.equal(c.getState().copied, false);
 });
+
+test('table：滚动位置、列宽拖拽/键盘调宽与受控列宽', () => {
+  const rows = Array.from({ length: 50 }, (_, i) => ({ id: i + 1, name: `行${i + 1}` }));
+  const scrolled = [];
+  const c = headless.createTableController({ rows, rowKey: 'id', onScroll: (top) => scrolled.push(top) });
+  assert.equal(c.dispatch({ type: 'scroll', top: 480 }), true);
+  assert.equal(c.getState().scrollTop, 480);
+  assert.deepEqual(scrolled, [480]);
+  c.dispatch({ type: 'scroll', top: 480 });
+  assert.deepEqual(scrolled, [480], '同位置滚动不重复回调');
+
+  const widths = [];
+  const r = headless.createTableController({ columns: [{ key: 'name', width: 120 }], resizable: true, minColumnWidth: 64, onColumnWidthsChange: (w) => widths.push(w) });
+  r.dispatch({ type: 'col.resize.start', key: 'name', clientX: 100, width: 120 });
+  r.dispatch({ type: 'col.resize.move', clientX: 150 });
+  assert.equal(r.getState().columnWidths.name, 170);
+  r.dispatch({ type: 'col.resize.move', clientX: 180 });
+  assert.equal(r.getState().columnWidths.name, 200);
+  r.dispatch({ type: 'col.resize.end' });
+  assert.equal(r.getState().resizing, null);
+  r.dispatch({ type: 'col.resize.by', key: 'name', delta: -500 });
+  assert.equal(r.getState().columnWidths.name, 64, '列宽不得小于 minColumnWidth');
+  assert.equal(widths.at(-1).name, 64);
+
+  const controlledCalls = [];
+  const cc = headless.createTableController({ columnWidths: { name: 100 }, onColumnWidthsChange: (w) => controlledCalls.push(w) });
+  cc.dispatch({ type: 'col.resize.by', key: 'name', delta: 20 });
+  assert.equal(cc.getState().columnWidths.name, 100, '受控模式不改内部宽度');
+  assert.deepEqual(controlledCalls, [{ name: 120 }]);
+});

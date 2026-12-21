@@ -206,10 +206,17 @@ export function createTableController(props = {}) {
   return defineController(
     'table',
     props,
-    () => ({ sort: [...(props.sort ?? props.defaultSort ?? [])], selectedKeys: [...(props.selectedKeys ?? [])], collapsedGroups: [], anchor: null }),
+    () => ({ sort: [...(props.sort ?? props.defaultSort ?? [])], selectedKeys: [...(props.selectedKeys ?? [])], collapsedGroups: [], anchor: null, columnWidths: { ...Object.fromEntries((props.columns ?? []).filter((c) => c && c.width !== undefined).map((c) => [c.key, c.width])), ...(props.columnWidths ?? props.defaultColumnWidths ?? {}) }, scrollTop: 0, resizing: null }),
     (state, ev, p) => {
       const sortNow = p.sort !== undefined ? p.sort : state.sort;
       const selNow = p.selectedKeys !== undefined ? p.selectedKeys : state.selectedKeys;
+      const widthsNow = p.columnWidths !== undefined ? p.columnWidths : state.columnWidths;
+      const minWidth = Math.max(24, Number(p.minColumnWidth ?? 64));
+      const commitWidths = (next) => {
+        const changed = JSON.stringify(next) !== JSON.stringify(widthsNow);
+        if (changed) p.onColumnWidthsChange?.(next);
+        return p.columnWidths !== undefined ? { handled: true } : { state: { ...state, columnWidths: next } };
+      };
       switch (ev.type) {
         case 'sort.cycle': {
           const cur = sortNow.find((r) => r.key === ev.key);
@@ -256,6 +263,32 @@ export function createTableController(props = {}) {
           const collapsed = state.collapsedGroups.includes(id) ? state.collapsedGroups.filter((x) => x !== id) : [...state.collapsedGroups, id];
           return { state: { ...state, collapsedGroups: collapsed } };
         }
+        case 'scroll': {
+          const top = Math.max(0, Number(ev.top ?? 0));
+          if (top === state.scrollTop) return { handled: true };
+          p.onScroll?.(top);
+          return { state: { ...state, scrollTop: top } };
+        }
+        case 'col.resize.start': {
+          const startWidth = Math.max(minWidth, Number(widthsNow[ev.key] ?? ev.width ?? 120));
+          return { state: { ...state, resizing: { key: String(ev.key), startX: Number(ev.clientX ?? 0), startWidth } } };
+        }
+        case 'col.resize.move': {
+          if (!state.resizing) return null;
+          const width = Math.max(minWidth, Math.round(state.resizing.startWidth + (Number(ev.clientX ?? 0) - state.resizing.startX)));
+          const next = { ...widthsNow, [state.resizing.key]: width };
+          if (JSON.stringify(next) === JSON.stringify(widthsNow)) return { handled: true };
+          p.onColumnWidthsChange?.(next);
+          return p.columnWidths !== undefined ? { state: { ...state, resizing: { ...state.resizing, startWidth: width, startX: Number(ev.clientX ?? 0) }, handled: true } } : { state: { ...state, columnWidths: next } };
+        }
+        case 'col.resize.end':
+          return state.resizing ? { state: { ...state, resizing: null } } : null;
+        case 'col.resize.by': {
+          const cur = Math.max(minWidth, Number(widthsNow[ev.key] ?? 120));
+          const next = { ...widthsNow, [ev.key]: Math.max(minWidth, Math.round(cur + Number(ev.delta ?? 0))) };
+          if (next[ev.key] === widthsNow[ev.key]) return { handled: true };
+          return commitWidths(next);
+        }
         default: return null;
       }
     },
@@ -264,6 +297,7 @@ export function createTableController(props = {}) {
         let next = state;
         if (p.sort !== undefined && JSON.stringify(p.sort) !== JSON.stringify(state.sort)) next = { ...next, sort: [...p.sort] };
         if (p.selectedKeys !== undefined && JSON.stringify(p.selectedKeys) !== JSON.stringify(state.selectedKeys)) next = { ...next, selectedKeys: [...p.selectedKeys] };
+        if (p.columnWidths !== undefined && JSON.stringify(p.columnWidths) !== JSON.stringify(state.columnWidths)) next = { ...next, columnWidths: { ...p.columnWidths } };
         return next === state ? null : next;
       },
     },

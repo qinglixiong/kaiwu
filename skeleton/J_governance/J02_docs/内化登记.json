@@ -122,7 +122,7 @@
           "C05"
         ],
         "port_contract": "D_domain/D08_port/contracts/auth.md",
-        "adapters": "已转 .mjs 归位：D07 领域内核 58 件 / C05 compose / E08 relational / H01 perf·http-trace / H07 format / F07 logger；S28 无头组件运行态：A01 契约清单+渲染模型（27 组件）/ A02 headless 行为内核（15 控制器）/ A08 五宿主薄绑定（DOM/React/Vue/RN/WebComponents，框架注入）/ I02 生成器出三宿主绑定；D08 12 份无头 .contract.md 与 12 份 .ts 存 absorbed/无头接口契约；其余保真存档待续",
+        "adapters": "已转 .mjs 归位并接线：D07 领域内核 58 件 / C05 compose / E08 relational / H01 perf·http-trace / H07 format / F07 logger；S28 无头组件运行态：A01 契约清单+渲染模型（27 组件）/ A02 headless 行为内核（15 控制器）/ A08 五宿主薄绑定（DOM/React/Vue/RN/WebComponents，框架注入）/ I02 生成器出三宿主绑定（S31 补齐表格虚拟滚动/列宽/冻结列/提示与 DOM 增量 diff/Tab 焦点圈养）；后端：E04 数据适配器 + F04 auth + F06 mail；部署：I05 清单/目标 + C05 交付构建；工具：J06 脚本 + I01 生成器；D08 13 份运行时契约 md（原件存 absorbed/无头接口契约作对照）；其余 absorbed 仅作血统对照/取证",
         "forbidden_imports": [
           "react",
           "vue",
@@ -137,7 +137,7 @@
         ],
         "verify_command": "node J_governance/J03_rules/门禁/检查依赖方向.mjs"
       },
-      "note": "用户自有原创资产（MIT）：无头项目全量内化为分层仓资产。统一 .mjs 零依赖栈：kernel domain/ports/compose/defaults 已转译/合并归位；设计系统 431 令牌等 176 件并入 A10 absorbed/无头设计系统 与 admin-blue/cooladmin 多套并存（A10 门禁 R12 清点）；S27 前端/后端/部署/工具/文档/技能/测试/驾驶舱以 absorbed 保真存档落各归属层与 example/cockpit，逐件映射见 example/absorb-headless/迁移账本.json（16 组 901 件）；S28 将 27 个无头组件改写为“单一契约 + 框架无关控制器 + 纯 VNode 渲染模型 + 五宿主薄绑定”，新增门禁 检查组件内化.mjs 与 ADR-0011；已知技术债：Table 虚拟滚动/列宽/冻结列/单元格提示未迁，DOM 宿主增量 diff 与 Tab 焦点圈养待续；S29 以 ADR-0012 将运行态工程化为统一装配：顶层 projects/cockpit（驾驶舱 5 模块 21 页）与 projects/storefront（商品目录/订单 2 页）、根 shell.config.mjs 唯一开关、启动.mjs 唯一入口、C05 应用宿主（发现/认证/SSR 外壳/HTTP/交付构建）与 E04 JSON 文件仓；example/ 保留为教学演示与内化证据；门禁 检查项目.mjs 守项目结构与引用边界；S30 全部可运行资产收编 projects/：admin-demo/admin-scaffold/cooladmin 从 example/ 迁入 projects/ 标准项目（runtime=standalone，assets/ + server.mjs handler + modules/pages 声明 + tests，统一 /<id>/ 挂载、不再自占端口），验收台成为 projects/console 标准项目（J10 产物唯一源，入口 /console/，打开验收台.command 走启动.mjs console），example/ 只留不可运行证据与映射文档，删除重复 example/cockpit；C05 支持 standalone 运行时与 /framework/a10 静态资源，门禁 R-PROJ-01 守 runtime/entry/assets/无私有端口/example 无 server.mjs"
+      "note": "用户自有原创资产（MIT）：无头项目全量内化为分层仓资产。S31 收口：absorbed 各运行时类别均已有 .mjs 等价物并接线（对照表见 example/absorb-headless/README.md），S27 转 done。统一 .mjs 零依赖栈：kernel domain/ports/compose/defaults 已转译/合并归位；设计系统 431 令牌等 176 件并入 A10 absorbed/无头设计系统 与 admin-blue/cooladmin 多套并存（A10 门禁 R12 清点）；S27 前端/后端/部署/工具/文档/技能/测试/驾驶舱以 absorbed 保真存档落各归属层与 example/cockpit，逐件映射见 example/absorb-headless/迁移账本.json（16 组 901 件）；S28 将 27 个无头组件改写为“单一契约 + 框架无关控制器 + 纯 VNode 渲染模型 + 五宿主薄绑定”，新增门禁 检查组件内化.mjs 与 ADR-0011；已知技术债：Table 虚拟滚动/列宽/冻结列/单元格提示未迁，DOM 宿主增量 diff 与 Tab 焦点圈养待续；S29 以 ADR-0012 将运行态工程化为统一装配：顶层 projects/cockpit（驾驶舱 5 模块 21 页）与 projects/storefront（商品目录/订单 2 页）、根 shell.config.mjs 唯一开关、启动.mjs 唯一入口、C05 应用宿主（发现/认证/SSR 外壳/HTTP/交付构建）与 E04 JSON 文件仓；example/ 保留为教学演示与内化证据；门禁 检查项目.mjs 守项目结构与引用边界；S30 全部可运行资产收编 projects/：admin-demo/admin-scaffold/cooladmin 从 example/ 迁入 projects/ 标准项目（runtime=standalone，assets/ + server.mjs handler + modules/pages 声明 + tests，统一 /<id>/ 挂载、不再自占端口），验收台成为 projects/console 标准项目（J10 产物唯一源，入口 /console/，打开验收台.command 走启动.mjs console），example/ 只留不可运行证据与映射文档，删除重复 example/cockpit；C05 支持 standalone 运行时与 /framework/a10 静态资源，门禁 R-PROJ-01 守 runtime/entry/assets/无私有端口/example 无 server.mjs"
     }
   ]
 }

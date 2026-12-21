@@ -137,3 +137,38 @@ test('h/cls 工具与 VNode 形态', () => {
   const v = h('div', { class: 'x' }, ['a', null, false, 1]);
   assert.deepEqual(v, { tag: 'div', props: { class: 'x' }, children: ['a', 1] });
 });
+
+test('table：虚拟滚动窗口、冻结列与单元格提示标记', () => {
+  const rows = Array.from({ length: 100 }, (_, i) => ({ id: i + 1, name: `行${i + 1}`, age: i }));
+  const cols = [{ key: 'name', title: '名称', width: 120 }, { key: 'age', title: '年龄', width: 100, tooltip: true }];
+  const virtualTable = renderComponent('table', {
+    props: { columns: cols, rows, rowKey: 'id', virtual: true, rowHeight: 40, viewportHeight: 200, overscan: 2 },
+    state: { scrollTop: 400, sort: [], selectedKeys: [], collapsedGroups: [], columnWidths: {} },
+    dispatch: () => {},
+  });
+  assert.equal(virtualTable.props['data-virtual'], 'true');
+  assert.equal(virtualTable.props['data-virtual-range'], '8-18');
+  const trs = walk(virtualTable).filter((n) => n.tag === 'tr' && (n.props?.class || '').includes('hs-table-row'));
+  assert.equal(trs.length, 10);
+  assert.equal(trs[0].props['data-row-index'], 8);
+  assert.equal(trs.at(-1).props['data-row-index'], 17);
+  const topPad = walk(virtualTable).find((n) => n.props?.['data-spacer'] === 'top');
+  assert.ok(topPad && topPad.props.style.height === '320px', '顶部 spacer 高度 = 起始行 × 行高');
+
+  const pinned = renderComponent('table', {
+    props: { columns: cols, rows, rowKey: 'id', frozenColumns: 2 },
+    state: { sort: [], selectedKeys: [], collapsedGroups: [], columnWidths: {} },
+    dispatch: () => {},
+  });
+  assert.ok((pinned.props.class || '').includes('has-pin-start'));
+  const ths = walk(pinned).filter((n) => n.tag === 'th');
+  assert.ok(ths[0].props.class.includes('is-pinned-start'));
+  assert.equal(ths[0].props.style.left, '0px');
+  assert.ok(ths[1].props.class.includes('is-pinned-start'));
+  assert.equal(ths[1].props.style.left, '120px', '第二冻结列左偏移 = 第一列宽');
+  const tipCell = walk(pinned).find((n) => n.tag === 'div' && n.props?.['data-col-key'] === 'age') ?? walk(pinned).find((n) => n.props?.['data-col-key'] === 'age');
+  assert.ok(tipCell);
+  const inner = walk(pinned).find((n) => n.props?.['data-tooltip'] !== undefined);
+  assert.ok(inner, '提示列应输出 data-tooltip');
+  assert.equal(inner.props.tabindex, '0', '提示单元格可 Tab 聚焦');
+});

@@ -261,3 +261,112 @@ test('Web Components 宿主：自定义元素注册、属性→props、行为闭
   assert.equal(el.controller, null);
   void log;
 });
+
+test('原生 DOM 宿主：增量 keyed diff 保留节点身份、滚动位置，并按 key 重排', () => {
+  const doc = createFakeDocument();
+  const box = doc.createElement('div');
+  const columns = [{ key: 'name', title: '名称' }];
+  const h = A08.mount('table', box, { columns, rows: [{ id: 1, name: '甲' }, { id: 2, name: '乙' }], rowKey: 'id' }, { document: doc });
+  const scroll = box.querySelector('.hs-table-scroll');
+  const row1 = box.querySelectorAll('.hs-table-row')[0];
+  const row2 = box.querySelectorAll('.hs-table-row')[1];
+  scroll.scrollTop = 120;
+  h.update({ rows: [{ id: 1, name: '甲改' }, { id: 2, name: '乙' }] });
+  assert.equal(box.querySelector('.hs-table-scroll'), scroll, '滚动容器节点应复用');
+  assert.equal(scroll.scrollTop, 120, '增量更新不丢滚动位置');
+  assert.equal(box.querySelectorAll('.hs-table-row')[0], row1, '同 key 行节点身份保留');
+  assert.ok(row1.textContent.includes('甲改'));
+  h.update({ rows: [{ id: 2, name: '乙' }, { id: 1, name: '甲改' }] });
+  const rows = box.querySelectorAll('.hs-table-row');
+  assert.equal(rows[0].getAttribute('data-row-key'), '2');
+  assert.equal(rows[0], row2, '重排后原节点移动而非重建');
+  assert.equal(rows[1], row1);
+  h.destroy();
+});
+
+test('原生 DOM 宿主：虚拟滚动随 scroll 事件切换窗口', () => {
+  const doc = createFakeDocument();
+  const box = doc.createElement('div');
+  const rows = Array.from({ length: 100 }, (_, i) => ({ id: i + 1, name: `行${i + 1}` }));
+  const h = A08.mount('table', box, { columns: [{ key: 'name', title: '名称' }], rows, rowKey: 'id', virtual: true, rowHeight: 40, viewportHeight: 200, overscan: 1 }, { document: doc });
+  const table = box.querySelector('.hs-table');
+  assert.equal(table.getAttribute('data-virtual-range'), '0-7');
+  const scroll = box.querySelector('.hs-table-scroll');
+  scroll.scrollTop = 400;
+  scroll.dispatchEvent('scroll');
+  assert.equal(box.querySelector('.hs-table'), table, '滚动时表格根节点复用');
+  assert.equal(scroll.scrollTop, 400, '滚动位置保持');
+  assert.equal(table.getAttribute('data-virtual-range'), '9-17');
+  assert.equal(box.querySelectorAll('.hs-table-row').length, 8);
+  h.destroy();
+});
+
+test('原生 DOM 宿主：列宽拖拽走 document pointermove/pointerup 并写回宽度', () => {
+  const doc = createFakeDocument();
+  const box = doc.createElement('div');
+  const widths = [];
+  const h = A08.mount('table', box, {
+    columns: [{ key: 'name', title: '名称', width: 100 }, { key: 'age', title: '年龄' }],
+    rows: [{ id: 1, name: '甲', age: 3 }], rowKey: 'id', resizable: true,
+    onColumnWidthsChange: (w) => widths.push(w),
+  }, { document: doc });
+  const grip = box.querySelector('.hs-table-col-resize');
+  assert.ok(grip);
+  grip.dispatchEvent('pointerdown', { clientX: 100 });
+  doc.dispatchEvent('pointermove', { clientX: 160 });
+  assert.equal(widths.at(-1).name, 160);
+  assert.ok(box.querySelector('th').style.cssText.includes('width:160px'));
+  doc.dispatchEvent('pointerup', { clientX: 160 });
+  assert.equal(h.getController().getState().resizing, null);
+  // 键盘调宽（可访问性）
+  const grip2 = box.querySelector('.hs-table-col-resize');
+  grip2.dispatchEvent('keydown', { key: 'ArrowRight' });
+  assert.equal(widths.at(-1).name, 176);
+  h.destroy();
+});
+
+test('原生 DOM 宿主：单元格提示 focus/blur 显示隐藏 .hs-table-tip', () => {
+  const doc = createFakeDocument();
+  const box = doc.createElement('div');
+  const h = A08.mount('table', box, {
+    columns: [{ key: 'name', title: '名称', tooltip: true }],
+    rows: [{ id: 1, name: '一个很长的单元格名称' }], rowKey: 'id',
+  }, { document: doc });
+  const inner = box.querySelector('.hs-table-cell-inner');
+  assert.equal(inner.getAttribute('data-tooltip'), '一个很长的单元格名称');
+  inner.dispatchEvent('focus');
+  const tip = doc.body.querySelector('.hs-table-tip');
+  assert.ok(tip, '聚焦后应出现提示浮层');
+  assert.equal(tip.textContent, '一个很长的单元格名称');
+  assert.equal(tip.getAttribute('role'), 'tooltip');
+  inner.dispatchEvent('blur');
+  assert.equal(doc.body.querySelector('.hs-table-tip'), null, '失焦后移除提示');
+  h.destroy();
+});
+
+test('原生 DOM 宿主：弹窗 Tab 焦点圈养（首尾循环 + Shift+Tab 反向）', () => {
+  const doc = createFakeDocument();
+  const box = doc.createElement('div');
+  const h = A08.mount('dialog', box, {
+    defaultOpen: true, title: '确认',
+    footer: { tag: 'button', props: { type: 'button', class: 'ok-btn', onClick: () => {} }, children: ['确定'] },
+  }, { document: doc });
+  const panel = doc.body.querySelector('.hs-dialog-content');
+  const okBtn = panel.querySelector('.ok-btn');
+  const closeBtn = panel.querySelector('.hs-dialog-close');
+  assert.ok(okBtn && closeBtn);
+  assert.equal(doc.activeElement, panel, '打开后焦点在内容容器');
+  let prevented = false;
+  doc.dispatchEvent('keydown', { key: 'Tab', preventDefault: () => { prevented = true; } });
+  assert.equal(prevented, true, '容器内无焦点位置时 Tab 应被拦截并落到首个可聚焦元素');
+  assert.equal(doc.activeElement, okBtn);
+  closeBtn.focus();
+  prevented = false;
+  doc.dispatchEvent('keydown', { key: 'Tab', preventDefault: () => { prevented = true; } });
+  assert.equal(doc.activeElement, okBtn, '末尾 Tab 回到首个');
+  assert.equal(prevented, true);
+  okBtn.focus();
+  doc.dispatchEvent('keydown', { key: 'Tab', shiftKey: true, preventDefault: () => {} });
+  assert.equal(doc.activeElement, closeBtn, '首个 Shift+Tab 回到末尾');
+  h.destroy();
+});
