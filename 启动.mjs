@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // 开物 · 统一启动入口（零依赖）
-//   node 启动.mjs            开发入口：自动发现 projects/ 全部项目，一个地址同源起页面与 /api
+//   node 启动.mjs            开发入口：自动发现 projects/ 全部项目，一个地址同源起页面与 /api（页面右下角可切换项目）
+//   node 启动.mjs open <路径> 复用已运行的默认开发服务打开页面；没有才启动默认 dev 服务（打开验收台走 open /console/）
 //   node 启动.mjs list       列出项目/模块/页面/入口（人视角的应用地图）
-//   node 启动.mjs cockpit    按 shell.config.mjs 的 apps 剖面起（cockpit / lab ...）
+//   node 启动.mjs <剖面>      按 shell.config.mjs 的 apps 剖面起（仅交付/调试单剖面用，不作为日常开发入口）
 //   node 启动.mjs build cockpit | build all   交付构建到 output/<剖面>/
 import os from 'node:os';
 import path from 'node:path';
@@ -14,7 +15,7 @@ import { createAppHost, discoverProjects, buildDelivery } from './skeleton/C_app
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
-const cmd = args[0] ?? 'dev';
+let cmd = args[0] ?? 'dev';
 
 function lanAddresses() {
   const out = [];
@@ -47,6 +48,35 @@ async function pickPort(host) {
   return configured;
 }
 
+function openUrl(url) {
+  console.log(`  打开：${url}`);
+  if (process.env.KAIWU_NO_BROWSER === '1') return;
+  if (process.platform === 'darwin') spawn('open', [url], { detached: true, stdio: 'ignore' }).unref();
+  else if (process.platform === 'linux') spawn('xdg-open', [url], { detached: true, stdio: 'ignore' }).unref();
+}
+
+/* 开发只有一个统一服务：默认 dev 剖面（自动发现全部项目、页面内可切换）。
+   打开具体页面时先探测本机是否已有该服务；有就复用并把浏览器指过去，没有才启动默认服务，绝不另起单项目进程。 */
+async function probeDevServer(port, host) {
+  try {
+    const r = await fetch(`http://${host}:${port}/healthz`, { signal: AbortSignal.timeout(600) });
+    if (!r.ok) return null;
+    const j = await r.json();
+    if (!j || j.ok !== true || j.profile !== 'dev' || !Array.isArray(j.projects)) return null;
+    return { port, projects: j.projects };
+  } catch { return null; }
+}
+async function findRunningDevServer() {
+  const rawHost = process.env.HOST || config.dev.host || '0.0.0.0';
+  const host = rawHost === '0.0.0.0' ? '127.0.0.1' : rawHost;
+  const base = Number(config.dev.port || 5173);
+  for (let p = base; p < base + 20; p++) {
+    const hit = await probeDevServer(p, host);
+    if (hit) return hit;
+  }
+  return null;
+}
+
 function printList() {
   const d = discoverProjects(path.join(rootDir, 'projects'));
   console.log(`开物 · 项目清单（projects/ 目录即项目，共 ${d.projects.length} 个合规项目）`);
@@ -71,6 +101,19 @@ function printList() {
 }
 
 async function main() {
+  let openPath = '';
+  if (cmd === 'open') {
+    const target = args[1] || '/';
+    const running = await findRunningDevServer();
+    if (running) {
+      console.log(`开物 · 复用已运行统一开发服务（端口 ${running.port}，${running.projects.length} 个项目），不另起进程`);
+      openUrl(`http://localhost:${running.port}${target}`);
+      return;
+    }
+    cmd = 'dev';
+    openPath = target;
+    process.env.KAIWU_OPEN = '1';
+  }
   if (cmd === 'list') { printList(); return; }
   if (cmd === 'build') {
     const target = args[1];
@@ -96,10 +139,10 @@ async function main() {
     if (p.runtime === 'standalone' && p.entry) console.log(`  ${p.title}：http://localhost:${addr.port}${p.entry}`);
   }
   console.log('  默认管理员：admin / admin123（首次登录后请修改密码）\n');
-  if (process.env.KAIWU_OPEN === '1' && process.platform === 'darwin') {
+  if (process.env.KAIWU_OPEN === '1') {
     const first = app.mounted.find((p) => p.runtime === 'standalone' && p.entry);
-    const route = first ? first.entry : (app.mounted[0]?.defaultPage?.route ?? '/');
-    spawn('open', [`http://localhost:${addr.port}${route}`], { detached: true, stdio: 'ignore' }).unref();
+    const route = openPath || process.env.KAIWU_OPEN_PATH || (first ? first.entry : (app.mounted[0]?.defaultPage?.route ?? '/'));
+    openUrl(`http://localhost:${addr.port}${route}`);
   }
 }
 main().catch((e) => { console.error(e.message); process.exit(1); });

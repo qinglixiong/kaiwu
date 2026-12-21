@@ -5,12 +5,13 @@
 ## 怎么启动（最常用）
 
 ```bash
-node 启动.mjs              # 开发入口：自动发现 projects/ 全部项目 → http://localhost:5173（监听 0.0.0.0，手机用启动时打印的局域网地址）
+node 启动.mjs              # 开发入口：一个服务自动发现 projects/ 全部项目 → http://localhost:5173（页面右下角项目切换；监听 0.0.0.0，手机用启动时打印的局域网地址）
+node 启动.mjs open /console/  # 复用已运行的默认开发服务打开验收台；没有才启动默认 dev 服务（打开验收台.command 即走此入口）
 node 启动.mjs list         # 文本版应用地图：6 个项目 / 模块 / 页面 / 统一入口 / 剖面
-node 启动.mjs cockpit      # 按 shell.config.mjs 的 apps.cockpit 剖面起（驾驶舱 + 商城前台）
-node 启动.mjs lab          # 只挂驾驶舱 business 分区（内部台剖面）
-node 启动.mjs demo         # 只挂三个独立界面示例（/admin-demo/、/admin-scaffold/、/cooladmin/）
-node 启动.mjs console      # 只挂验收台（/console/）；双击 打开验收台.command 等价于自动启动并打开浏览器
+node 启动.mjs cockpit      # 仅按 shell.config.mjs 的 apps.cockpit 剖面起（驾驶舱 + 商城前台），用于单独调试/交付
+node 启动.mjs lab          # 仅挂驾驶舱 business 分区（内部台剖面）
+node 启动.mjs demo         # 仅挂三个独立界面示例（/admin-demo/、/admin-scaffold/、/cooladmin/）
+node 启动.mjs console      # 仅挂验收台剖面（/console/），用于单独调试/交付；日常开发统一用默认 node 启动.mjs，不另起单项目进程
 node 启动.mjs build all    # 交付构建到 output/cockpit、output/lab、output/demo、output/console（进目录 node server.mjs 可独立运行）
 ```
 
@@ -27,7 +28,7 @@ node 启动.mjs build all    # 交付构建到 output/cockpit、output/lab、out
 | 管理后台演示 `projects/admin-demo` | `http://localhost:5173/admin-demo/` | standalone（自带登录） | 权限内核演示：admin / manager / viewer 看不同菜单与按钮 |
 | Scaffold 管理后台 `projects/admin-scaffold` | `http://localhost:5173/admin-scaffold/` | standalone（自带登录） | scaffold-master 全量内化：权限/数据范围/CRUD/日志/代码生成/GSAP 可视化 |
 | CoolAdmin 内化版 `projects/cooladmin` | `http://localhost:5173/cooladmin/` | standalone（自带登录） | cool-admin 像素级界面内化 + D09 权限内核 |
-| 验收台 `projects/console` | `http://localhost:5173/console/` | standalone（派生站点） | 工程验收唯一入口；派生站点只有这一个，导航模块声明在 `projects/console/modules/derived/*/module.json`，由地基生成器构建到 `projects/console/out/`（统一壳 + 各模块独立侧栏树 + 同源分片；目录树只做结构映射、文档树拥有 Markdown 正文；5173 被占用且未显式指定 `PORT` 时启动器自动顺延端口） |
+| 验收台 `projects/console` | `http://localhost:5173/console/` | standalone（派生站点） | 工程验收唯一入口；派生站点只有这一个，导航模块声明在 `projects/console/modules/derived/*/module.json`，由地基生成器构建到 `projects/console/out/`（统一壳 + 各模块独立侧栏树 + 同源分片；目录树只做结构映射、文档树拥有 Markdown 正文）。开发时由默认统一开发服务托管（`node 启动.mjs` 全部项目可切换；`打开验收台.command` 走 `启动.mjs open /console/`，已有服务则复用、不另起进程）；线上按静态站点独立发布 `projects/console/out/` |
 
 - **host 项目**：宿主统一登录（默认 `admin / admin123`），页面由 C05 五区外壳 SSR 渲染，`/api/<项目>/<动作>` 同源 JSON。
 - **standalone 项目**：也有完整的标准目录（`project.json`/`modules`/`pages`/`server.mjs`/`assets`/`tests`），但界面自带、由宿主按 `/<id>/` 前缀统一转发，保留各自原登录页与像素级界面，不再各自 `createServer/listen` 占端口。

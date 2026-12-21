@@ -1,6 +1,7 @@
 #!/bin/sh
-# 双击打开验收台：先按当前源码重建（确定性壳+分片+发布清单），再走根启动器只挂验收台剖面
-# 默认地址 http://localhost:5173/console/；若 5173 被占用，启动器自动顺延到下一个可用端口并打印实际地址
+# 双击打开验收台：先按当前源码重建派生产物；开发统一走默认开发服务（自动发现全部项目、页面内可切换）。
+# 已有统一开发服务在运行则复用并打开 /console/（不另起进程）；没有才启动默认 dev 服务（默认 5173，被占用自动顺延）。
+# 验收台线上仍是独立静态站点（projects/console/out），开发托管与线上部署互不冲突。
 cd "$(dirname "$0")" || exit 1
 node skeleton/I_delivery/I01_build/generators/derived-project/build.mjs || exit 1
-KAIWU_OPEN=1 exec node 启动.mjs console
+exec node 启动.mjs open /console/

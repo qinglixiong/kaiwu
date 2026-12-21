@@ -12,7 +12,7 @@
  *      平台上限约 5 MiB；发布预检按「全部文本文件都需上传」的最坏情况量测精确请求体，预留 256 KiB 余量，
  *      超预算或文件数超过 1000 时在上传前直接拒绝（避免 CI 到上传步骤才 Payload Too Large）。
  *
- * 任何一项失败即退出码 1：供 CI、发布验收台、导出打包脚本共同调用（本地入口统一走 启动.mjs console → server.mjs 的产物服务）。
+ * 任何一项失败即退出码 1：供 CI、发布验收台、导出打包脚本共同调用（本地入口统一走 启动.mjs open /console/ 复用或启动默认开发服务 → server.mjs 的产物服务）。
  */
 import fs from 'node:fs';
 import path from 'node:path';
