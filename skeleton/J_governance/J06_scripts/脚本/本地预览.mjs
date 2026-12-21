@@ -8,11 +8,13 @@ import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { preflight } from './发布预检.mjs';
+import { primaryDerivedOut } from './lib/derived-project.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const skeleton = path.resolve(here, '../../..');
-const root = path.join(skeleton, 'J_governance/J10_console/out');
 const repoRoot = path.resolve(skeleton, '..');
+const root = primaryDerivedOut(repoRoot);
+if (!root) { console.error('✗ 未找到派生项目产物目录（projects/<id>/project.json 需声明 derived）'); process.exit(1); }
 const port = Number(process.argv[2] || 8787);
 
 /* 预览前先过发布预检：分片缺失/版本清单不同步时直接报错，免得浏览器里只看到白屏 */
@@ -20,7 +22,7 @@ const pre = preflight({ repoRoot });
 if (!pre.ok) {
   console.error('✗ 本地预览启动失败：发布预检未通过');
   for (const e of pre.errors) console.error(' - ' + e);
-  console.error('修法：node skeleton/J_governance/J10_console/src/build.mjs');
+  console.error('修法：node skeleton/I_delivery/I01_build/generators/derived-project/build.mjs');
   process.exit(1);
 }
 

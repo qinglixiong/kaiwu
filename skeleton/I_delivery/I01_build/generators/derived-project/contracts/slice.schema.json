@@ -1,0 +1,49 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "kaiwu/derived-project-slice@1",
+  "title": "派生项目导航片契约（Navigation Slice Contract）",
+  "description": "派生的静态项目由若干导航片组成：每个片是侧栏一个分组，拥有独立树层级与内容键；壳只消费该契约，不认识任何具体片或项目。",
+  "type": "object",
+  "required": ["id", "title", "hint", "order", "nodes", "contents"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,30}$" },
+    "title": { "type": "string", "minLength": 1 },
+    "hint": { "type": "string" },
+    "order": { "type": "number" },
+    "open": { "type": "boolean", "description": "侧栏该分组默认是否展开" },
+    "entry": { "type": "string", "description": "该片默认选中的节点键（p）" },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["p", "t", "d"],
+        "properties": {
+          "p": { "type": "string", "description": "节点唯一键（仓库相对路径或生成视图虚拟路径）" },
+          "t": { "type": "string", "description": "节点名称" },
+          "d": { "type": "integer", "enum": [0, 1], "description": "1=目录容器，0=叶子" },
+          "k": { "type": "string", "enum": ["doc", "data", "style", "code", "markup", "icon", "image", "text", "file", "view"] },
+          "cn": { "type": "string" },
+          "en": { "type": "string" },
+          "code": { "type": "string" },
+          "layer": { "type": "string" },
+          "size": { "type": "string" },
+          "lines": { "type": "number" }
+        }
+      }
+    },
+    "contents": {
+      "type": "object",
+      "description": "节点键 → 页面内容 { needs, theme?, html }；额外详情分片由 extraChunks 提供",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["html", "needs"],
+        "properties": {
+          "needs": { "type": "string", "enum": ["base", "design"] },
+          "theme": { "type": "string", "enum": ["light", "dark"] },
+          "html": { "type": "string" }
+        }
+      }
+    }
+  },
+  "additionalProperties": true
+}

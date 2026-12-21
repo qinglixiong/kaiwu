@@ -20,16 +20,18 @@ export function viewLayerPage({ a01Dir }) {
     })
     .join('');
 
-  const dist = path.join(a01Dir, 'dist/view-contracts.json');
-  const distDoc = fs.existsSync(dist) ? JSON.parse(fs.readFileSync(dist, 'utf8')) : { components: [], pages: [] };
-  const count = distDoc.components.length;
+  /* 直接读契约源（不读生成器 dist）：干净检出/CI 未先跑生成器包时，产物仍可复现 */
+  const compDoc = JSON.parse(fs.readFileSync(path.join(a01Dir, 'contracts/components.json'), 'utf8'));
+  const pagesSrc = JSON.parse(fs.readFileSync(path.join(a01Dir, 'contracts/pages.json'), 'utf8')).pages || {};
+  const pagesMeta = Object.entries(pagesSrc).map(([page, v]) => ({ page, ...v }));
+  const count = Object.keys(compDoc.components || {}).length;
 
   /* 页面骨架：整页文档，不塞进 demo 容器；给结构摘要 + 源码 */
   const pageCards = pageFiles
     .map((f) => {
       const html = fs.readFileSync(path.join(dir, f), 'utf8');
       const name = f.replace(/^page\.|\.html$/g, '');
-      const meta = (distDoc.pages || []).find((p) => p.page === name);
+      const meta = pagesMeta.find((p) => p.page === name);
       const marks = meta ? meta.landmarks.map((l) => l.tag).join(' / ') : '—';
       const states = meta ? meta.states.map((x) => x.id).join(' / ') : '—';
       return `<section class="card">

@@ -11,11 +11,13 @@ import zlib from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { preflight } from './发布预检.mjs';
+import { primaryDerivedOut } from './lib/derived-project.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const skeleton = path.resolve(here, '../../..');
 const repo = path.resolve(skeleton, '..');
-const outDir = path.join(skeleton, 'J_governance/J10_console/out');
+const outDir = primaryDerivedOut(repo);
+if (!outDir) { console.error('✗ 未找到派生项目产物目录'); process.exit(1); }
 
 function tarHeader(name, size) {
   const buf = Buffer.alloc(512);

@@ -12,5 +12,5 @@ PARALLEL=0
 [ "$(git rev-parse --git-dir 2>/dev/null)" != "$(git rev-parse --git-common-dir 2>/dev/null)" ] && PARALLEL=1
 if [ "$PARALLEL" = "0" ]; then
   # 主干：自动重建的验收台产物跟进本次提交，避免「改了源忘了重建」把旧产物推上去
-  git add skeleton/J_governance/J10_console/out/index.html 2>/dev/null || true
+  git add -A projects/console/out/index.html projects/console/out/chunks 2>/dev/null || true
 fi

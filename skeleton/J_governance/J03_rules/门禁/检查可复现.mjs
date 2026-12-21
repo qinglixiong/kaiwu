@@ -15,6 +15,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { primaryDerivedOut } from '../../J06_scripts/脚本/lib/derived-project.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '../../../..');
@@ -66,14 +67,15 @@ for (const g of generators()) {
   if (!r.ok) fails.push(`生成器失败：${path.basename(g)}\n${r.out.slice(0, 400)}`);
 }
 
-const build = path.join(copy, 'skeleton/J_governance/J10_console/src/build.mjs');
+const build = path.join(copy, 'skeleton/I_delivery/I01_build/generators/derived-project/build.mjs');
 const clean = run(copy, build, ['--check']);
 if (!clean.ok) fails.push(`干净检出（无 out/status.json、目录名不同）产物不一致：\n${clean.out.slice(0, 400)}`);
 
 /* 运行态：塞一个假的 status.json，判定不得受影响 */
-fs.mkdirSync(path.join(copy, 'skeleton/J_governance/J10_console/out'), { recursive: true });
+const copyOut = primaryDerivedOut(copy) || path.join(copy, 'projects');
+fs.mkdirSync(copyOut, { recursive: true });
 fs.writeFileSync(
-  path.join(copy, 'skeleton/J_governance/J10_console/out/status.json'),
+  path.join(copyOut, 'status.json'),
   JSON.stringify({ schema: 'console-status/2', structure: { total: 999, built: 0, todo: 999, errors: 9, warnings: 9 }, todo: ['假数据'] }),
 );
 const withStatus = run(copy, build, ['--check']);

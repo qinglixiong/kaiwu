@@ -25,7 +25,7 @@
 | `G_ai` | 被驱动适配（AI/数据） | G01_data_pipeline … G09_training |
 | `H_cross_cutting` | 横切能力 | H01_observability … H08_privacy |
 | `I_delivery` | 开发期交付 | I01_build … I09_iac |
-| `J_governance` | 开发期治理 | J01_product … J08_legal；J02_docs = 文档与契约；J09_control_plane = 控制面（加载协议）；J10_console = 验收台（唯一工程验收入口） |
+| `J_governance` | 开发期治理 | J01_product … J08_legal；J02_docs = 文档与契约；J09_control_plane = 控制面（加载协议）；J10_console = 验收台层（验收口径、发布预检与门禁；界面由派生项目 `projects/console` 承载） |
 
 ## 硬规则
 
@@ -37,4 +37,4 @@
 - 进任何一层前先读该层 `README.md`（层约定卡：环位 / 放什么 / 不放什么 / 允许依赖 / 检查）；层约定卡均由层表生成，不手改。
 - 新层：先过准入五问 → 登记进 `J_governance/J02_docs/分层标准.md` → 再建目录；默认追加到本域末尾。
 - 门禁：`J_governance/J03_rules` 按层表校验目录结构、import 方向、内核禁 IO、文档白名单与链接；统一入口 `node J_governance/J06_scripts/脚本/检查全部.mjs`，红灯不得合并。
-- 验收台：`node J_governance/J10_console/src/build.mjs` 重建（产物 `out/index.html` 入库，门禁逐字节比对）；本地固定预览双击根目录 `打开验收台.command`（`http://localhost:8787`）；线上固定地址 `https://layered-console.rth1.xyz`（站点有访问密码，未认证 401），**发布主通道是 GitHub Actions：push 即构建+发布**（工作流 `.github/workflows/deploy.yml`，模板 `I_delivery/I08_pipeline/deploy.workflow.yml`，形态见 `I_delivery/I05_deploy/部署清单.yaml`）；本机 post-commit 只做检查，应急发布需 `.local/env.local` 设 `LOCAL_PUBLISH=1`；密钥只在 GitHub Secrets 与本机 `.local/env.local`（不入 Git）。
+- 验收台：`node skeleton/I_delivery/I01_build/generators/derived-project/build.mjs` 重建派生项目 `projects/console`（产物 `projects/console/out/index.html` + `chunks/` 入库，门禁逐字节比对；壳与导航片契约在地基 `I01_build/generators/derived-project`）；本地固定预览双击根目录 `打开验收台.command`（`http://localhost:8787`）；线上固定地址 `https://layered-console.rth1.xyz`（站点有访问密码，未认证 401），**发布主通道是 GitHub Actions：push 即构建+发布**（工作流 `.github/workflows/deploy.yml`，模板 `I_delivery/I08_pipeline/deploy.workflow.yml`，形态见 `I_delivery/I05_deploy/部署清单.yaml`）；本机 post-commit 只做检查，应急发布需 `.local/env.local` 设 `LOCAL_PUBLISH=1`；密钥只在 GitHub Secrets 与本机 `.local/env.local`（不入 Git）。

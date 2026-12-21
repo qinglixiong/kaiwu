@@ -3,8 +3,8 @@
 # 机器读取：门禁/检查部署清单.mjs（键名不得改名）、门禁/检查流水线.mjs、验收台「交付与密钥」
 
 site: layered-console
-outdir: skeleton/J_governance/J10_console/out
-build: node skeleton/I_delivery/I01_build/build-all.mjs && node skeleton/J_governance/J10_console/src/build.mjs
+outdir: projects/console/out
+build: node skeleton/I_delivery/I01_build/build-all.mjs && node skeleton/I_delivery/I01_build/generators/derived-project/build.mjs
 quality_gate: node skeleton/J_governance/J06_scripts/脚本/检查全部.mjs
 channel: GitHub Actions（主通道，push 即发布）；本机 post-commit 仅在 `.local/env.local` 设 LOCAL_PUBLISH=1 时启用（应急）
 workflow: .github/workflows/deploy.yml

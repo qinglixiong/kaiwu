@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { primaryDerivedOut } from '../../J06_scripts/脚本/lib/derived-project.mjs';
 import { loadManifests, scanProjectViolations, projectRuleZh, readJson } from './lib/component-registry.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -69,10 +70,11 @@ if (r.status !== 0) {
   errors.push(`组件展台生成物过期或不一致（跑 node skeleton/I_delivery/I01_build/generators/component-workbench/build.mjs 重建）：${(r.stderr || r.stdout || '').trim().split('\n')[0] || '未知错误'}`);
 }
 
-/* 3) J10 验收台：单壳组件展台视图 + 侧栏入口 + 每组件详情分片必须存在；旧每组件独立视图必须清零 */
-const outFile = path.join(skeleton, 'J_governance/J10_console/out/index.html');
-if (!fs.existsSync(outFile)) {
-  errors.push('验收台产物缺失：J_governance/J10_console/out/index.html（需重建验收台）');
+/* 3) 派生验收台：组件展台作为导航片（workbench）提供单壳视图 + 侧栏分组入口 + 每组件详情分片；旧每组件独立视图必须清零 */
+const derivedOut = primaryDerivedOut(repoRoot);
+const outFile = derivedOut ? path.join(derivedOut, 'index.html') : '';
+if (!outFile || !fs.existsSync(outFile)) {
+  errors.push('派生验收项目产物缺失：projects/<id>/out/index.html（需用 derived-project/build.mjs 重建）');
 } else {
   const out = fs.readFileSync(outFile, 'utf8');
   const catalogPath = 'skeleton/A_client/A10_design_system/~组件展台';
@@ -84,13 +86,14 @@ if (!fs.existsSync(outFile)) {
     data = null;
   }
   if (!data) {
-    errors.push('J10 验收台产物无法解析 __CONSOLE__ 数据块');
+    errors.push('派生验收项目产物无法解析 __CONSOLE__ 数据块');
   } else {
-    if (!data.content || !data.content[catalogPath]) errors.push(`J10 验收台缺组件展台单壳视图：${catalogPath}`);
-    if (!Array.isArray(data.quickViews) || !data.quickViews.some((q) => q.p === catalogPath)) {
-      errors.push('J10 侧栏重点视图缺组件展台入口（应由 views/registry.mjs quick 元数据投影）');
+    if (!data.content || !data.content[catalogPath]) errors.push(`派生验收项目缺组件展台单壳视图：${catalogPath}`);
+    const wbSlice = (data.slices || []).find((s) => s.id === 'workbench');
+    if (!wbSlice || !wbSlice.nodes.some((n) => n.p === catalogPath)) {
+      errors.push('侧栏缺组件展台导航片分组入口（应来自导航片契约 workbench）');
     }
-    const chunkDir = path.join(skeleton, 'J_governance/J10_console/out/chunks');
+    const chunkDir = path.join(derivedOut, 'chunks');
     const packByChunk = new Map();
     for (const id of data.chunks || []) {
       const f = path.join(chunkDir, `${id}.js`);
@@ -105,7 +108,7 @@ if (!fs.existsSync(outFile)) {
       if (pack[catalogPath] && typeof pack[catalogPath].html === 'string') workbenchHtml = pack[catalogPath].html;
     }
     if (!workbenchHtml) {
-      errors.push('J10 分片中找不到组件展台视图内容（需重建验收台）');
+      errors.push('派生项目分片中找不到组件展台视图内容（需重建）');
     } else {
       const rm = workbenchHtml.match(/window\.__WB_ROUTES__=(\{[\s\S]*?\});<\/script>/);
       if (!rm) {
@@ -129,8 +132,9 @@ if (!fs.existsSync(outFile)) {
     }
     for (const entry of entries) {
       const legacy = `skeleton/A_client/A10_design_system/components/${entry.component}/${entry.recipe}/~展台`;
-      if ((data.content && data.content[legacy]) || (data.nodes || []).some((n) => n.p === legacy)) {
-        errors.push(`J10 验收台仍存在每组件独立展台视图：${legacy}；应统一为 ${catalogPath}#component=${entry.component}/${entry.recipe}`);
+      const legacyNode = (data.slices || []).some((s) => s.nodes.some((n) => n.p === legacy));
+      if ((data.content && data.content[legacy]) || legacyNode) {
+        errors.push(`派生验收项目仍存在每组件独立展台视图：${legacy}；应统一为 ${catalogPath}#component=${entry.component}/${entry.recipe}`);
       }
       if (workbenchHtml.includes(`components/${entry.component}/${entry.recipe}/~展台`)) {
         errors.push(`组件展台单壳内容仍引用旧每组件路径：${entry.component}/${entry.recipe}`);

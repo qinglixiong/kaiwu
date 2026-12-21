@@ -1,7 +1,8 @@
-/* 验收台外壳行为：树、路由、搜索、主题、窄屏抽屉。数据全部来自生成器写入的 __CONSOLE__。 */
+/* 派生项目外壳行为：按「导航片契约」渲染侧栏分组（每片一棵独立树）、路由、搜索、主题、窄屏抽屉。
+   数据全部来自生成器写入的 __CONSOLE__；壳不认识任何具体片或项目名。 */
 (function () {
   const D = window.__CONSOLE__;
-  const treeEl = document.getElementById('tree');
+  const groupsEl = document.getElementById('slice-groups');
   const stage = document.getElementById('stage');
   const titleEl = document.getElementById('title');
   const subEl = document.getElementById('sub');
@@ -9,6 +10,7 @@
   const crumbEl = document.getElementById('crumb');
   const searchEl = document.getElementById('search');
   const railEl = document.getElementById('rail');
+  const appTitle = (D.project && D.project.title) || '项目';
 
   /* 检查状态：产物里永远不写（否则同源不同机产物就不同），运行时向 ./status.json 取一次；
      取不到（例如单文件离线打开）就只显示结构信息 */
@@ -50,69 +52,59 @@
       : { s: 'fail', t: '未通过：' + bad.join('、') };
   }
 
-  const byPath = new Map(D.nodes.map((n) => [n.p, n]));
-  const children = new Map();
-  for (const n of D.nodes) {
-    const cut = n.p.lastIndexOf('/');
-    const parent = cut === -1 ? '' : n.p.slice(0, cut);
-    if (!children.has(parent)) children.set(parent, []);
-    children.get(parent).push(n);
-  }
-
   const KIND_ICO = { doc: 'MD', data: '{}', style: 'CSS', code: 'JS', markup: '<>', icon: 'SVG', image: 'IMG', text: 'TXT', file: '·', dir: '', view: '◉' };
   const KIND_LABEL = { doc: '文档', data: '数据', style: '样式', code: '脚本', markup: '页面', icon: '图标', image: '图片', text: '文本', file: '文件', view: '生成视图' };
-  /* 复用类别（正交于成熟度）：中文语义小字＋颜色；词表来自 复用类别.json，端上不改词。
-     语义＝换项目时的预期调整量（相对）：内核基本不用动 / 选型挑一套即可 / 业务通常要调但现成成熟可用。 */
   const CAT_G = { u: '内核', s: '选型', b: '业务' };
-  const CAT_T = { u: '内核：换项目基本不用动，直接沿用', s: '选型：挑一套或加一套即可，业务不动', b: '业务：换项目通常要调；现成实现成熟、直接可用' };
-
-  /* 中英并列：中文是主名（不收缩），英文术语是次名（空间不足时省略）。
-     层码/域字母由徽标单独承担，英文只留目录名后缀（A01 + view = A01_view）。 */
-  /* 属性内联用：状态文字可能含「、」与引号，先转义再拼 */
+  const CAT_T = { u: '内核：换项目基本不用动', s: '选型：挑一套或加一套即可，业务不动', b: '业务：换项目通常要调；现成实现成熟、直接可用' };
   const escAttr = (x) => String(x).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
   const nameHtml = (n) => n.cn && n.cn !== n.t
     ? `<span class="tw__name">${n.cn}</span><span class="tw__en">${n.en || n.t}</span>`
     : `<span class="tw__name">${n.cn || n.t}</span>`;
 
-  function countFiles(p) {
+  /* 每片各自建立「节点索引 + 父子树」，互不干扰：同一路径可以分别出现在目录树与文档树 */
+  const sliceStates = new Map();
+  for (const slice of D.slices || []) {
+    const byPath = new Map(slice.nodes.map((n) => [n.p, n]));
+    const children = new Map();
+    for (const n of slice.nodes) {
+      const cut = n.p.lastIndexOf('/');
+      const parent = cut === -1 ? '' : n.p.slice(0, cut);
+      if (!children.has(parent)) children.set(parent, []);
+      children.get(parent).push(n);
+    }
+    sliceStates.set(slice.id, { slice, byPath, children });
+  }
+  const firstSlice = (D.slices || [])[0];
+  const dirSlice = (D.slices || []).find((s) => s.id === 'directory') || firstSlice;
+  const dirState = dirSlice ? sliceStates.get(dirSlice.id) : null;
+  const DOMAIN_CODES = new Set(dirState ? dirState.slice.nodes.filter((n) => n.d && /^[A-J]$/.test(n.code || '') && !n.layer).map((n) => n.code) : []);
+
+  function countFiles(state, p) {
     let c = 0;
-    for (const n of D.nodes) if (n.p.startsWith(p + '/')) c++;
+    for (const n of state.slice.nodes) if (n.p === p || n.p.startsWith(p + '/')) c++;
     return c;
   }
 
-  /* 域级角标：域是聚合容器，贴单层 ok/fail 就是冒充体检结论；两套标签分语义分形态。
-     红层数的聚合由唯一生产者（检查全部.mjs）算好写进 status.domainAlerts，
-     端上只读不算——避免生产/消费两端各算一遍漂移（曾踩层码去重坑）。 */
-  const DOMAIN_CODES = new Set(D.nodes.filter((n) => n.d && /^[A-J]$/.test(n.code || '') && !n.layer).map((n) => n.code));
-
-  /* 红色小数量角标 = 未展开就能扫到的预警：只标一个数——该域有几层门禁红。
-     零噪声：无红层就不渲染；状态未知/过期也不渲染（不猜）。
-     计数封顶：≥9 显示 9+（MD3 Badge max 范式，域最多 10 层防角标撑爆）。 */
   function domainAlertCount(code) {
     if (!statusFresh()) return 0;
     return (STATUS.domainAlerts && STATUS.domainAlerts[code]) || 0;
   }
-
   function domainAlertHtml(code) {
     const n = domainAlertCount(code);
     if (!n) return '';
     const shown = n >= 9 ? '9+' : String(n);
     return `<span class="dom__alert${n >= 9 ? ' is-max' : ''}" aria-hidden="true">${shown}</span>`;
   }
-
-  /* MD3：角标是可访问名称的一部分，并入宿主徽标一起读，角标自身 aria-hidden */
   function domainAriaLabel(code) {
     const n = domainAlertCount(code);
     return `域 ${code}` + (n ? `，${n} 层门禁红` : '');
   }
 
-  function buildBranch(parent, depth) {
+  function buildBranch(state, parent, depth) {
     const wrap = document.createElement('div');
     wrap.className = depth === 0 ? 'tree__root' : 'kids';
-    const list = children.get(parent) || [];
-    /* 未建层折叠：一个域里几十个"仅层卡"平铺到底，滚起来很难看；
-       有状态且确认是 todo 才折，状态未知时不折（宁可见全，不可藏错） */
+    const list = state.children.get(parent) || [];
     const isLayerLevel = list.length > 0 && list.every((x) => x.d && x.layer);
     const foldTodo = isLayerLevel && STATUS && statusFresh();
     const todos = foldTodo ? list.filter((x) => TODO.has(x.layer)) : [];
@@ -120,8 +112,8 @@
 
     for (const n of shown) {
       if (n.d) {
-        const d = layerNode(n, depth + 1);
-        if (depth < 1) d.open = true;
+        const d = layerNode(state, n, depth + 1);
+        if (depth < 1) d.open = depth === 0 && !n.p.includes('/') ? false : true;
         wrap.appendChild(d);
       } else {
         const b = document.createElement('button');
@@ -129,6 +121,7 @@
         b.className = 'node node--' + (n.k === 'view' ? 'view' : 'file');
         b.dataset.p = n.p;
         b.dataset.cn = n.cn || '';
+        b.dataset.slice = state.slice.id;
         b.title = n.p;
         b.innerHTML = `<span class="node__ico">${KIND_ICO[n.k] || '·'}</span>${nameHtml(n)}`;
         wrap.appendChild(b);
@@ -144,21 +137,18 @@
       fold.appendChild(fs);
       const inner = document.createElement('div');
       inner.className = 'kids';
-      for (const n of todos) inner.appendChild(layerNode(n, depth + 1));
+      for (const n of todos) inner.appendChild(layerNode(state, n, depth + 1));
       fold.appendChild(inner);
       wrap.appendChild(fold);
     }
     return wrap;
   }
 
-  /* 目录节点：域节点与层节点共用一行骨架，但徽标是两套语义——
-     域字母 = 域标识（中性，不带 data-s）+ 成熟度角标；
-     层码 = 门禁四态（ok/fail/todo/none，见 分层标准.md §14）。
-     域不是门禁主体，绝不冒充单层体检结论。 */
-  function layerNode(n, depth) {
+  function layerNode(state, n, depth) {
     const d = document.createElement('details');
     d.dataset.p = n.p;
     d.dataset.cn = n.cn || '';
+    d.dataset.slice = state.slice.id;
     d.title = n.p;
     d.open = false;
     const s2 = document.createElement('summary');
@@ -172,14 +162,12 @@
       badge +
       (n.cat && CAT_G[n.cat] ? `<span class="tw__cat cat--${n.cat}" title="${escAttr(CAT_T[n.cat])}" aria-label="${escAttr(CAT_T[n.cat])}">${CAT_G[n.cat]}</span>` : '') +
       nameHtml(n) +
-      `<span class="tw__count">${countFiles(n.p)}</span>`;
+      (n.layer || n.code ? `<span class="tw__count">${countFiles(state, n.p)}</span>` : `<span class="tw__count">${countFiles(state, n.p)}</span>`);
     if (st) s2.setAttribute('aria-description', st.t);
     d.appendChild(s2);
-    d.appendChild(buildBranch(n.p, depth));
+    d.appendChild(buildBranch(state, n.p, depth));
     return d;
   }
-
-  treeEl.appendChild(buildBranch('', 0));
 
   function ancestors(p) {
     const out = [];
@@ -190,6 +178,43 @@
     }
     return out;
   }
+
+  function resolveEntry() {
+    const slices = D.slices || [];
+    if (D.entry) {
+      for (const s of slices) if (sliceStates.get(s.id).byPath.has(D.entry)) return { sliceId: s.id, p: D.entry };
+    }
+    for (const s of slices) {
+      const st = sliceStates.get(s.id);
+      if (s.entry && st.byPath.has(s.entry)) return { sliceId: s.id, p: s.entry };
+      const leaf = s.nodes.find((n) => n.d === 0);
+      if (leaf) return { sliceId: s.id, p: leaf.p };
+    }
+    return { sliceId: firstSlice ? firstSlice.id : '', p: '' };
+  }
+
+  let current = resolveEntry();
+
+  /* 侧栏：每个导航片是一组（details.rgroup），组内是这片自己的树；壳不写死任何分组 */
+  function renderSliceGroups() {
+    groupsEl.innerHTML = (D.slices || []).map((s) => {
+      const open = current.sliceId === s.id || s.open;
+      return `<details class="rgroup${s.id === 'directory' ? ' rgroup--tree' : ''}" data-slice="${escAttr(s.id)}"${open ? ' open' : ''}>` +
+        `<summary class="rgroup__head"><span class="rgroup__t">${escAttr(s.title)}</span><span class="rgroup__h">${escAttr(s.hint || '')}</span></summary>` +
+        '<div class="rgroup__body" role="tree"></div>' +
+        '</details>';
+    }).join('');
+    for (const s of D.slices || []) {
+      const group = groupsEl.querySelector(`details[data-slice="${CSS.escape(s.id)}"]`);
+      const body = group ? group.querySelector('.rgroup__body') : null;
+      if (!body) continue;
+      const state = sliceStates.get(s.id);
+      body.appendChild(buildBranch(state, '', 0));
+    }
+  }
+  renderSliceGroups();
+
+  const treeEls = () => [...groupsEl.querySelectorAll('.rgroup__body')];
 
   /* S31 拆包：内容/视图按需从同源 chunks/ 分片加载（script 标签兼容 file:// 离线打开） */
   const loadedChunks = new Map();
@@ -207,9 +232,18 @@
     return job;
   }
 
-  async function select(p, push) {
-    const n = byPath.get(p);
+  async function select(sliceId, p, push) {
+    let state = sliceStates.get(sliceId);
+    if (!state || !state.byPath.has(p)) {
+      /* 兼容旧链接 #/<路径>：跨片按路径找节点 */
+      const hit = [...sliceStates.values()].find((st) => st.byPath.has(p));
+      if (!hit) return;
+      state = hit;
+      sliceId = state.slice.id;
+    }
+    const n = state.byPath.get(p);
     if (!n) return;
+    current = { sliceId, p };
     let c = D.content[p];
     if (c && c.chunk && !c.html) {
       try {
@@ -217,7 +251,7 @@
         const pack = (window.__KAIWU_CHUNKS__ && window.__KAIWU_CHUNKS__[c.chunk]) || {};
         c = Object.assign({}, c, pack[p] || {});
       } catch (e) {
-        c = Object.assign({}, c, { html: '<p style="padding:20px">内容分片加载失败，请重新构建验收台。</p>' });
+        c = Object.assign({}, c, { html: '<p style="padding:20px">内容分片加载失败，请重新构建派生项目。</p>' });
       }
     }
     const needs = c ? c.needs : 'doc';
@@ -230,58 +264,59 @@
     titleEl.textContent = n.t;
     subEl.textContent = p + (n.size ? ' · ' + n.size : '') + (n.lines ? ' · ' + n.lines + ' 行' : '');
     badgeEl.textContent = KIND_LABEL[n.k] || '文件';
-    const nameOf = (x) => (byPath.get(x) && byPath.get(x).cn) || x.split('/').pop();
-    crumbEl.innerHTML = ancestors(p)
+    const nameOf = (x) => (state.byPath.get(x) && state.byPath.get(x).cn) || x.split('/').pop();
+    crumbEl.innerHTML = '<b>' + escAttr(state.slice.title) + '</b><span>/</span>' + ancestors(p)
       .reverse()
-      .map((x) => '<b>' + nameOf(x) + '</b>')
-      .join('<span>/</span>') + '<span>/</span><span>' + (n.cn || n.t) + '</span>';
+      .filter((x) => x)
+      .map((x) => '<b>' + escAttr(nameOf(x)) + '</b>')
+      .join('<span>/</span>') + '<span>/</span><span>' + escAttr(n.cn || n.t) + '</span>';
 
     document.querySelectorAll('.node[aria-current]').forEach((b) => b.removeAttribute('aria-current'));
-    const cur = treeEl.querySelector('.node[data-p="' + CSS.escape(p) + '"]');
-    if (cur) {
-      cur.setAttribute('aria-current', 'true');
-      let parent = cur.parentElement;
-      while (parent && parent !== treeEl) {
-        if (parent.tagName === 'DETAILS') parent.open = true;
-        parent = parent.parentElement;
+    const group = groupsEl.querySelector(`details[data-slice="${CSS.escape(sliceId)}"]`);
+    if (group) {
+      group.open = true;
+      group.querySelectorAll(':scope > .rgroup__body details').forEach((d) => {
+        if (p.startsWith(d.dataset.p + '/')) d.open = true;
+      });
+      const cur = group.querySelector('.node[data-p="' + CSS.escape(p) + '"]');
+      if (cur) {
+        cur.setAttribute('aria-current', 'true');
+        let parent = cur.parentElement;
+        while (parent && parent !== group) {
+          if (parent.tagName === 'DETAILS' && parent.dataset.slice) parent.open = true;
+          parent = parent.parentElement;
+        }
+        cur.scrollIntoView({ block: 'nearest' });
       }
-      cur.scrollIntoView({ block: 'nearest' });
     }
-    if (push) history.replaceState(null, '', '#/' + encodeURIComponent(p));
-    document.title = (n.cn || n.t) + ' · 验收台';
+    if (push) history.replaceState(null, '', '#/' + encodeURIComponent(sliceId) + '/' + encodeURIComponent(p));
+    document.title = (n.cn || n.t) + ' · ' + appTitle;
     document.body.removeAttribute('data-rail');
   }
 
-  treeEl.addEventListener('click', (e) => {
+  groupsEl.addEventListener('click', (e) => {
     const btn = e.target.closest('.node[data-p]');
-    if (btn) select(btn.dataset.p, true);
-  });
-
-  /* 侧栏功能视图入口由 views/registry.mjs 的 quick 元数据投影，壳里不写死任何视图路径 */
-  const quickEl = document.getElementById('quick-views');
-  if (quickEl) {
-    quickEl.innerHTML = (D.quickViews || [])
-      .map((q) => '<button type="button" class="node node--view rail__btn" data-goto="' + escAttr(q.p) + '"><span class="node__ico">◉</span>' + escAttr(q.label) + '</button>')
-      .join('');
-  }
-  document.querySelectorAll('.rail__btn[data-goto]').forEach((b) => {
-    b.addEventListener('click', () => select(b.dataset.goto, true));
-  });
-
-  /* 项目树组折叠（section+button，避免 details slot 破坏内滚） */
-  const treeHead = document.getElementById('tree-head');
-  treeHead.addEventListener('click', () => {
-    const open = treeHead.getAttribute('aria-expanded') === 'true';
-    treeHead.setAttribute('aria-expanded', open ? 'false' : 'true');
+    if (!btn) return;
+    const group = btn.closest('details[data-slice]');
+    if (group) select(group.dataset.slice, btn.dataset.p, true);
   });
 
   function fromHash() {
     const m = location.hash.match(/^#\/(.+)$/);
-    return m ? decodeURIComponent(m[1]) : D.entry;
+    if (!m) return current;
+    const parts = m[1].split('/');
+    const maybeSlice = decodeURIComponent(parts[0]);
+    if (sliceStates.has(maybeSlice) && parts.length > 1) {
+      return { sliceId: maybeSlice, p: decodeURIComponent(parts.slice(1).join('/')) };
+    }
+    return { sliceId: '', p: decodeURIComponent(m[1]) };
   }
-  window.addEventListener('hashchange', () => select(fromHash(), false));
+  window.addEventListener('hashchange', () => {
+    const r = fromHash();
+    select(r.sliceId, r.p, false);
+  });
 
-  /* 搜索：中文显示名与英文路径都可命中；中文按字序宽松匹配（"文档层"能命中"文档与契约层"） */
+  /* 搜索：跨所有导航片匹配路径与中文显示名；中文按字序宽松匹配（"文档层"能命中"文档与契约层"） */
   searchEl.addEventListener('input', () => {
     const q = searchEl.value.trim().toLowerCase();
     const match = (el) => {
@@ -295,17 +330,22 @@
       }
       return false;
     };
-    treeEl.querySelectorAll('.node').forEach((b) => {
-      b.hidden = q ? !match(b) : false;
-    });
-    /* 由深到浅：目录自身命中时，其直接子节点全部放出 */
-    [...treeEl.querySelectorAll('details')].reverse().forEach((d) => {
-      const selfHit = q ? match(d) : false;
-      if (selfHit) d.querySelectorAll(':scope > .kids > .node').forEach((b) => { b.hidden = false; });
-      const hit = selfHit || [...d.querySelectorAll('.node')].some((b) => !b.hidden);
-      d.hidden = q ? !hit : false;
-      if (q && hit) d.open = true;
-    });
+    for (const group of groupsEl.querySelectorAll('details.rgroup')) {
+      const tree = group.querySelector(':scope > .rgroup__body');
+      if (!tree) continue;
+      tree.querySelectorAll('.node').forEach((b) => { b.hidden = q ? !match(b) : false; });
+      [...tree.querySelectorAll('details')].reverse().forEach((d) => {
+        const selfHit = q ? match(d) : false;
+        if (selfHit) d.querySelectorAll(':scope > .kids > .node').forEach((b) => { b.hidden = false; });
+        const hit = selfHit || [...d.querySelectorAll('.node')].some((b) => !b.hidden);
+        d.hidden = q ? !hit : false;
+        if (q && hit) d.open = true;
+      });
+      const labelHit = q && ((group.dataset.slice || '') + ' ' + (group.querySelector('.rgroup__t')?.textContent || '')).toLowerCase().includes(q);
+      const hasHit = [...tree.querySelectorAll('.node')].some((b) => !b.hidden);
+      group.hidden = q ? !(hasHit || labelHit) : false;
+      if (q && (hasHit || labelHit)) group.open = true;
+    }
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === '/' && document.activeElement !== searchEl) { e.preventDefault(); searchEl.focus(); }
@@ -319,7 +359,7 @@
     document.documentElement.dataset.theme = t;
     document.getElementById('theme').textContent = t === 'dark' ? '☾' : '☀';
     localStorage.setItem('console-theme', t);
-    select(fromHash(), false);
+    select(current.sliceId, current.p, false);
   };
   applyTheme(saved || (prefersDark.matches ? 'dark' : 'light'));
   document.getElementById('theme').addEventListener('click', () => {
@@ -335,8 +375,9 @@
   const footLine = document.getElementById('foot-line');
   const footDetail = document.getElementById('foot-detail');
   const footDot = document.getElementById('foot-dot');
-  const files = D.nodes.filter((n) => !n.d).length;
-  const views = D.nodes.filter((n) => n.k === 'view').length;
+  const allLeafPaths = new Set(dirState ? dirState.slice.nodes.filter((n) => n.d === 0).map((n) => n.p) : []);
+  const files = allLeafPaths.size;
+  const views = (D.slices || []).reduce((sum, s) => sum + s.nodes.filter((n) => n.k === 'view').length, 0);
 
   function paintStat() {
     const base = `<b>${files}</b> 个文件 · <b>${views}</b> 个生成视图<br>构建指纹 ${D.stamp}`;
@@ -355,8 +396,6 @@
     const { total, passed, failed } = STATUS.summary;
     const ok = failed === 0;
     const st = STATUS.structure;
-    /* 快速预警：摘要行点名失败项（哪一层·哪项门禁），不让人为了"71/72"去翻明细。
-       失败项按层归集——层的 steps 里 ok=false 的即真失败；global 红单独一类。 */
     const fails = [];
     for (const g of (STATUS.global || [])) if (!g.ok) fails.push(g.name);
     for (const [code, L] of Object.entries(STATUS.layers || {})) {
@@ -372,8 +411,6 @@
       (fails.length ? `<br><b>未过门禁</b>：${fails.join('、')}` : '');
   }
 
-  /* 发布记录：publish.json 由"发布后验证"在验证通过时写、随站点一起上传。
-     它说的是"线上最近一次被验证过的发布"，取不到就是没有记录，不猜。 */
   function fillPublish() {
     const els = document.querySelectorAll('[data-pub]');
     if (!els.length) return;
@@ -390,9 +427,7 @@
     }
   }
 
-  /* 状态后到时重刷一遍层状态点与底栏 */
   function fillSecrets() {
-    /* 密钥位：只把 status.json 里的布尔与时间填进表格；值本就不在产物里 */
     const rows = document.querySelectorAll('[data-sec]');
     if (!rows.length) return;
     const list = statusFresh() && Array.isArray(STATUS.secrets) ? STATUS.secrets : null;
@@ -430,13 +465,13 @@
   }
 
   function refreshStatusMarks() {
-    /* 状态后到时同步重建 TODO：离线单文件打开时 STATUS 为 null、TODO 为空，
-       取到 status.json 后不重建就会把未建层当已建算，域角标数字跟着错。 */
     TODO = new Set((STATUS && STATUS.todo) || []);
-    for (const badge of treeEl.querySelectorAll('.tw__badge')) {
-      const host = badge.closest('details');
-      const n = host ? byPath.get(host.dataset.p) : null;
+    for (const host of groupsEl.querySelectorAll('details[data-slice][data-p]')) {
+      const state = sliceStates.get(host.dataset.slice);
+      const n = state ? state.byPath.get(host.dataset.p) : null;
       if (!n || !n.layer) continue;
+      const badge = host.querySelector(':scope > summary .tw__badge');
+      if (!badge) continue;
       const st = layerState(n.layer);
       if (st.s === 'unknown') continue;
       badge.dataset.s = st.s;
@@ -444,17 +479,17 @@
       badge.setAttribute('aria-label', st.t);
       host.setAttribute('aria-description', st.t);
     }
-    for (const host of treeEl.querySelectorAll('details')) {
-      const n = byPath.get(host.dataset.p);
+    for (const host of groupsEl.querySelectorAll('details[data-slice]')) {
+      if (!host.dataset.p) continue;
+      const state = sliceStates.get(host.dataset.slice);
+      const n = state ? state.byPath.get(host.dataset.p) : null;
       if (!n || !DOMAIN_CODES.has(n.code) || n.layer) continue;
       const badge = host.querySelector(':scope > summary .tw__badge--domain');
       if (!badge) continue;
       const old = badge.querySelector('.dom__alert');
       if (old) old.remove();
-      /* 角标嵌在徽标内部、绝对定位浮右上角，不占行内空间 */
       const fresh = domainAlertHtml(n.code);
       if (fresh) badge.insertAdjacentHTML('beforeend', fresh);
-      /* 可访问名称并入宿主徽标（MD3），角标自身 aria-hidden */
       badge.setAttribute('aria-label', domainAriaLabel(n.code));
     }
     paintStat();
@@ -484,5 +519,6 @@
       })
       .catch(() => {});
   }
-  select(fromHash(), false);
+  const start = fromHash();
+  select(start.sliceId, start.p, false);
 })();

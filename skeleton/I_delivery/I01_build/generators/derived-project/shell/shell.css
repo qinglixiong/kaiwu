@@ -295,11 +295,11 @@ iframe{flex:1;inline-size:100%;border:0;background:var(--color-bg-surface,#fff)}
 /* 侧栏分组折叠：长远承载多组功能；每组一个可折叠块，未来按组追加。
    树组用 section+button（不用 details）：details 的阴影 slot 会让内部 flex:1 失效、树无法内滚。
    组头/组内入口/树节点/底栏共用 :root 槽位变量 → 加新组自动同度量（S-02）。 */
-.rail__groups { display: flex; flex-direction: column; flex: 1; min-block-size: 0; gap: var(--slot-gap); }
+.rail__groups { display: flex; flex-direction: column; flex: 1; min-block-size: 0; gap: var(--slot-gap); overflow: auto; }
 .rgroup { display: flex; flex-direction: column; min-block-size: 0; border-block-end: 1px solid var(--color-border-hairline, #e6e6e6); padding-block-end: 0; }
 details.rgroup:not([open]) > .rgroup__body { display: none; }
 .rgroup--tree { flex: 1; min-block-size: 0; border-block-end: 0; padding-block-end: 0; }
-.rgroup--tree > .rgroup__body { flex: 1; min-block-size: 0; overflow: auto; }
+.rgroup--tree > .rgroup__body { flex: 1; min-block-size: 0; overflow: visible; }
 .rgroup__head {
   display: flex; align-items: center; gap: var(--space-inline-sm, 4px); inline-size: 100%; text-align: start;
   min-block-size: var(--slot-min-h); padding: 0 var(--slot-pad-x); border: 0; background: transparent; cursor: pointer;

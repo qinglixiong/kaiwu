@@ -27,7 +27,7 @@ node 启动.mjs build all    # 交付构建到 output/cockpit、output/lab、out
 | 管理后台演示 `projects/admin-demo` | `http://localhost:5173/admin-demo/` | standalone（自带登录） | 权限内核演示：admin / manager / viewer 看不同菜单与按钮 |
 | Scaffold 管理后台 `projects/admin-scaffold` | `http://localhost:5173/admin-scaffold/` | standalone（自带登录） | scaffold-master 全量内化：权限/数据范围/CRUD/日志/代码生成/GSAP 可视化 |
 | CoolAdmin 内化版 `projects/cooladmin` | `http://localhost:5173/cooladmin/` | standalone（自带登录） | cool-admin 像素级界面内化 + D09 权限内核 |
-| 验收台 `projects/console` | `http://localhost:5173/console/` | standalone（单页控制台） | 工程验收唯一入口；产物唯一源在 J10 验收台层 |
+| 验收台 `projects/console` | `http://localhost:5173/console/` | standalone（派生项目） | 工程验收唯一入口；`project.json` 声明 `derived.slices` 导航片，由地基生成器构建到 `projects/console/out/`（统一壳 + 各片独立侧栏树） |
 
 - **host 项目**：宿主统一登录（默认 `admin / admin123`），页面由 C05 五区外壳 SSR 渲染，`/api/<项目>/<动作>` 同源 JSON。
 - **standalone 项目**：也有完整的标准目录（`project.json`/`modules`/`pages`/`server.mjs`/`assets`/`tests`），但界面自带、由宿主按 `/<id>/` 前缀统一转发，保留各自原登录页与像素级界面，不再各自 `createServer/listen` 占端口。
@@ -52,7 +52,7 @@ node 启动.mjs build all    # 交付构建到 output/cockpit、output/lab、out
 │   ├── admin-demo/          # 管理后台演示（standalone：assets + server.mjs handler + 功能页声明）
 │   ├── admin-scaffold/      # Scaffold 管理后台（standalone）
 │   ├── cooladmin/           # CoolAdmin 内化版（standalone）
-│   └── console/             # 验收台（standalone；读取 J10 唯一产物，不复制）
+│   └── console/             # 验收台（standalone 派生项目；声明导航片，本地 out/ 由地基生成器产出）
 ├── example/                 # 只留不可运行的内化证据与映射/契约文档（absorb-headless、absorb-cooladmin 映射与契约）
 ├── output/                  # 交付构建产物（gitignore）
 └── .local/                  # 本机运行态（账号审计/密钥，gitignore）
@@ -72,7 +72,7 @@ node 启动.mjs build all    # 交付构建到 output/cockpit、output/lab、out
 ```bash
 cd skeleton && node J_governance/J06_scripts/脚本/检查全部.mjs      # 全量门禁（含项目层与端到端测试）
 cd skeleton && node J_governance/J03_rules/门禁/检查项目.mjs        # 项目结构 / 引用边界 / 装配开关
-cd skeleton && node J_governance/J10_console/src/build.mjs          # 重建验收台产物（守 4MiB 单页上限）
+node skeleton/I_delivery/I01_build/generators/derived-project/build.mjs  # 重建派生验收台产物（统一壳 + 同源分片，守 4MiB 上限）
 node --test projects/*/tests/*.test.mjs
 ```
 

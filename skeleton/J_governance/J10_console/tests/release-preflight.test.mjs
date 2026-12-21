@@ -11,8 +11,10 @@ const md5 = (t) => createHash('md5').update(t).digest('hex');
 
 function makeFixture() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'j10-pre-'));
-  const out = path.join(root, 'skeleton/J_governance/J10_console/out');
+  const projectDir = path.join(root, 'projects/console');
+  const out = path.join(projectDir, 'out');
   fs.mkdirSync(path.join(out, 'chunks'), { recursive: true });
+  fs.writeFileSync(path.join(projectDir, 'project.json'), JSON.stringify({ id: 'console', title: '验收台', derived: { slices: ['directory'] } }));
   const id = 'c-0123456789';
   const pack = { 'docs/a.md': { html: '<p>hello</p>' } };
   const chunkCode = `window.__KAIWU_CHUNKS__=window.__KAIWU_CHUNKS__||{};window.__KAIWU_CHUNKS__[${JSON.stringify(id)}]=${JSON.stringify(pack)};`;

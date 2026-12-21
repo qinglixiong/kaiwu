@@ -1,4 +1,4 @@
-/** 验收台项目测试：标准入口由 J10 产物提供（node:test，零依赖）。 */
+/** 验收台项目测试：标准入口由本项目 out/ 产物提供（node:test，零依赖）。 */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import server from '../server.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const htmlPath = path.resolve(here, '../../../skeleton/J_governance/J10_console/out/index.html');
+const htmlPath = path.resolve(here, '../out/index.html');
 
 function call(pathname) {
   return new Promise((resolve) => {
@@ -24,13 +24,14 @@ function call(pathname) {
   });
 }
 
-test('验收台产物存在且由同源壳入口提供', async () => {
-  assert.ok(fs.existsSync(htmlPath), 'J10 验收台产物应已构建入库');
+test('验收台产物存在且由派生项目入口提供', async () => {
+  assert.ok(fs.existsSync(htmlPath), '派生项目产物应由地基生成器构建入库');
   const r = await call('/');
   assert.equal(r.status, 200);
   assert.ok(r.headers['content-type'].includes('text/html'));
   assert.ok(r.body.length > 100000, '应为完整单文件验收台');
   assert.ok(r.body.includes('<!doctype html') || r.body.includes('<!DOCTYPE html'));
+  assert.ok(r.body.includes('"slices"'), '导航由导航片契约驱动');
   const ids = [...r.body.matchAll(/c-[0-9a-f]{10}/g)].map((m) => m[0]);
   assert.ok(ids.length > 0, '入口应引用至少一个分片');
   const chunk = await call(`/chunks/${ids[0]}.js`);

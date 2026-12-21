@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// J10 发布链路闭环（R-GOV-09/10）：构建清单 → 发布预检 → 整目录上传 → 发布后验证 → 发布戳
+// 派生项目发布链路闭环（R-GOV-09/10）：构建清单 → 发布预检 → 整目录上传 → 发布后验证 → 发布戳
 // 防止任何一环退回「只看 index.html」「删掉分片校验」「文档还写单文件产物」。
 import fs from 'node:fs';
 import path from 'node:path';
@@ -18,7 +18,7 @@ const req = (rel, label) => {
   return read(rel);
 };
 
-const build = req('J_governance/J10_console/src/build.mjs', '构建器');
+const build = req('I_delivery/I01_build/generators/derived-project/build.mjs', '派生项目构建器');
 for (const key of ["schema: 'console-release/2'", 'releaseDigest', 'assets', 'chunks']) {
   if (!build.includes(key)) errors.push(`build.mjs 版本清单缺少 ${key}`);
 }
@@ -44,8 +44,8 @@ if (!preview.includes("from './发布预检.mjs'") || !preview.includes('preflig
 const command = fs.existsSync(path.join(repo, '打开验收台.command')) ? fs.readFileSync(path.join(repo, '打开验收台.command'), 'utf8') : '';
 if (!command) errors.push('缺少根目录 打开验收台.command');
 else {
-  if (/if\s+\[\s*!\s*-f\s+skeleton\/J_governance\/J10_console\/out\/index\.html\s*\]/.test(command)) errors.push('打开验收台.command 仍只在缺产物时构建：源码变化后可能预览旧版');
-  if (!/node skeleton\/J_governance\/J10_console\/src\/build\.mjs/.test(command)) errors.push('打开验收台.command 未调用 build.mjs');
+  if (/if\s+\[\s*!\s*-f\s+projects\/console\/out\/index\.html\s*\]/.test(command)) errors.push('打开验收台.command 仍只在缺产物时构建：源码变化后可能预览旧版');
+  if (!/node skeleton\/I_delivery\/I01_build\/generators\/derived-project\/build\.mjs/.test(command)) errors.push('打开验收台.command 未调用派生项目 build.mjs');
   const unified = /启动\.mjs\s+console/.test(command);
   const localPreview = /本地预览\.mjs/.test(command);
   if (!unified && !localPreview) errors.push('打开验收台.command 未调用本地预览或统一启动器（启动.mjs console）');
@@ -66,7 +66,7 @@ else {
   const wf = fs.readFileSync(wfPath, 'utf8');
   const tpl = fs.readFileSync(tplPath, 'utf8');
   if (wf !== tpl) errors.push('.github/workflows/deploy.yml 与 I08 模板不一致');
-  const iBuild = wf.indexOf('J10_console/src/build.mjs');
+  const iBuild = wf.indexOf('derived-project/build.mjs');
   const iPre = wf.indexOf('发布预检.mjs');
   const iDeploy = wf.indexOf('retiehe.com/cli');
   const iVerify = wf.indexOf('发布后验证.mjs');
@@ -74,7 +74,7 @@ else {
   if (iBuild >= 0 && iPre >= 0 && !(iBuild < iPre)) errors.push('CI 顺序错误：发布预检必须在构建之后');
   if (iDeploy >= 0 && iPre >= 0 && !(iPre < iDeploy)) errors.push('CI 顺序错误：发布预检必须在上传之前');
   if (iDeploy >= 0 && iVerify >= 0 && !(iVerify > iDeploy)) errors.push('CI 顺序错误：发布后验证必须在上传之后');
-  if (!wf.includes(`--outdir skeleton/J_governance/J10_console/out`)) errors.push('CI 上传目录必须是整个 out/ 目录（含 chunks/）');
+  if (!wf.includes(`--outdir projects/console/out`)) errors.push('CI 上传目录必须是派生项目整个 out/ 目录（含 chunks/）');
 }
 
 const target = req('I_delivery/I05_deploy/targets/static/验收台/清单.yaml', '静态验收台部署清单');
@@ -99,8 +99,8 @@ if (!gov9.includes('releaseDigest') || !gov9.includes('发布预检')) errors.pu
 if (!gov10.includes('分片') || !gov10.includes('整目录')) errors.push('R-GOV-10 未写清整目录/分片发布后验证');
 
 if (errors.length) {
-  console.error('✗ J10 发布链路闭环 未通过：');
+  console.error('✗ 派生项目发布链路闭环 未通过：');
   for (const e of errors) console.error(' - ' + e);
   process.exit(1);
 }
-console.log('J10 发布链路闭环：版本清单(releaseDigest) → 发布预检 → 整目录上传 → 发布后验证(分片抽检/全量内容校验) → 发布戳，CI/本地/预览/打包同口径');
+console.log('派生项目发布链路闭环：版本清单(releaseDigest) → 发布预检 → 整目录上传 → 发布后验证(分片抽检/全量内容校验) → 发布戳，CI/本地/预览/打包同口径');

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 统一检查入口：一条命令跑完全部门禁
 // 用法：node J_governance/J06_scripts/脚本/检查全部.mjs [--status] [--quiet] [--fix] [--fast]
-//   --status  额外把逐项结果写成 J_governance/J10_console/out/status.json，供验收台显示层状态
+//   --status  额外把逐项结果写成派生项目 out/status.json，供验收台显示层状态
 //   --quiet   只打印失败项与总结（提交钩子用：正常提交不刷屏）
 //   --fix     先按登记重跑全部生成器（派生物 + 验收台产物），再检查：改完源不用手动重建
 //   --fast    只跑秒级结构/文档/密钥/流水线子集（pre-commit 用）；全量每批手动一次＋CI 干净检出兜底
@@ -13,6 +13,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { primaryDerivedOut, primaryDerivedProject } from './lib/derived-project.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../../..');
@@ -135,8 +136,9 @@ function rebuild() {
     console.error('✗ 重建失败：I01 build-all.mjs');
     process.exit(1);
   }
-  const consoleScript = path.join(root, 'J_governance/J10_console/src/build.mjs');
-  spawnSync(process.execPath, [consoleScript], { cwd: root, stdio: quiet ? 'pipe' : 'inherit' });
+  const repoRoot = path.resolve(root, '..');
+  const derivedScript = path.join(root, 'I_delivery/I01_build/generators/derived-project/build.mjs');
+  spawnSync(process.execPath, [derivedScript], { cwd: repoRoot, stdio: quiet ? 'pipe' : 'inherit' });
 }
 
 if (fixFirst) rebuild();
@@ -252,7 +254,9 @@ if (writeStatus && !fastMode) {
 
   /* 状态必须可证新鲜：把当前产物的构建指纹一并写入，界面指纹不一致就视为过期，不显示状态 */
   let artifactStamp = null;
-  const outHtml = path.join(root, 'J_governance/J10_console/out/index.html');
+  const repoRoot = path.resolve(root, '..');
+  const derivedOut = primaryDerivedOut(repoRoot);
+  const outHtml = path.join(derivedOut || root, 'index.html');
   if (fs.existsSync(outHtml)) {
     const m = fs.readFileSync(outHtml, 'utf8').match(/"stamp":"(c-[0-9a-f]{7})"/);
     if (m) artifactStamp = m[1];
@@ -313,10 +317,12 @@ if (writeStatus && !fastMode) {
     global: results.filter((s) => s.layer === '*').map((s) => ({ name: s.name, ok: s.ok })),
     layers,
   };
-  const out = path.join(root, 'J_governance/J10_console/out/status.json');
+  const statusRepoRoot = path.resolve(root, '..');
+  const statusOutDir = primaryDerivedOut(statusRepoRoot) || path.join(statusRepoRoot, 'projects');
+  const out = path.join(statusOutDir, 'status.json');
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, JSON.stringify(status, null, 2) + '\n');
-  console.log(`\n已写出检查状态：skeleton/J_governance/J10_console/out/status.json`);
+  console.log(`\n已写出检查状态：${path.relative(statusRepoRoot, out)}`);
 }
 
 if (failed) {

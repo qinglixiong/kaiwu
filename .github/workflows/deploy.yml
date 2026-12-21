@@ -37,8 +37,8 @@ jobs:
           RTH_API_KEY: ${{ secrets.RTH_API_KEY }}
         run: node skeleton/J_governance/J06_scripts/脚本/检查全部.mjs --fix --status
 
-      - name: 重建验收台
-        run: node skeleton/J_governance/J10_console/src/build.mjs
+      - name: 重建验收台（派生项目）
+        run: node skeleton/I_delivery/I01_build/generators/derived-project/build.mjs
 
       - name: 产物必须与仓库一致（剥离运行态后字节比对）
         run: node skeleton/J_governance/J03_rules/门禁/检查可复现.mjs
@@ -53,7 +53,7 @@ jobs:
         run: >-
           deno -Ar https://host.retiehe.com/cli deploy
           --site layered-console
-          --outdir skeleton/J_governance/J10_console/out
+          --outdir projects/console/out
 
       - name: 发布后验证（站点说成功才算）
         run: node skeleton/J_governance/J06_scripts/脚本/发布后验证.mjs
@@ -65,4 +65,4 @@ jobs:
         run: >-
           deno -Ar https://host.retiehe.com/cli deploy
           --site layered-console
-          --outdir skeleton/J_governance/J10_console/out
+          --outdir projects/console/out

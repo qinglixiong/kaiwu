@@ -156,7 +156,7 @@ const PROJECT_RULES = [
 
 export function scanProjectViolations(repoRoot, domain = 'all') {
   const dir = path.join(repoRoot, 'projects');
-  const skipDirs = new Set(['node_modules', 'data', 'dist', 'dist_build', 'output', '.git']);
+  const skipDirs = new Set(['node_modules', 'data', 'dist', 'dist_build', 'output', 'out', '.git']);
   const grouped = new Map();
   const walk = (d) => {
     if (!fs.existsSync(d)) return;

@@ -1,0 +1,13 @@
+{
+  "name": "derived-project",
+  "inputs": [
+    "../projects",
+    ".",
+    "../README.md"
+  ],
+  "outputs": [
+    "../projects/console/out"
+  ],
+  "dependsOn": ["layer-standard", "component-workbench", "imports-map", "themes", "tokens"],
+  "gate": "J_governance/J03_rules/门禁/检查验收台.mjs"
+}

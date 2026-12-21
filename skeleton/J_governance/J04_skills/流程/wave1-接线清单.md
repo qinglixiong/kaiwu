@@ -29,5 +29,5 @@
 ## 合并产物正确命令（cwd＝仓库根，勿 cd skeleton）
 node skeleton/I_delivery/I01_build/build-all.mjs
 node skeleton/J_governance/J06_scripts/脚本/生成层卡.mjs
-node skeleton/J_governance/J10_console/src/build.mjs
+node skeleton/I_delivery/I01_build/generators/derived-project/build.mjs
 （在干净 worktree 根跑，再把改动文件拷回主目录提交；切勿 cd skeleton 后跑，会写出双层 skeleton/skeleton 杂散目录。）

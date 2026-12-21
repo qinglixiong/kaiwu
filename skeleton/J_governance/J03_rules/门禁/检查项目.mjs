@@ -62,7 +62,7 @@ for (const [alias, target] of Object.entries(rootImports)) {
 
 /* 项目收集与基础结构 */
 const projects = new Map();
-const ALLOWED_TOP = new Set(['project.json', 'server.mjs', 'style.css', 'README.md', 'modules', 'shared', 'assets', 'tests', 'data']);
+const ALLOWED_TOP = new Set(['project.json', 'server.mjs', 'style.css', 'README.md', 'modules', 'shared', 'assets', 'tests', 'data', 'out']);
 const ALLOWED_SECTIONS = ['business', 'manage'];
 for (const id of projectDirs) {
   const dir = path.join(projectsRoot, id);

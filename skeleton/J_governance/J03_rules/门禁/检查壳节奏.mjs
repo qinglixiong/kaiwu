@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../../..');
-const shellCss = path.join(root, 'J_governance/J10_console/src/shell/shell.css');
+const shellCss = path.join(root, 'I_delivery/I01_build/generators/derived-project/shell/shell.css');
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'A_client/A10_design_system/tokens/generated/manifest.json'), 'utf8'));
 const tokenNames = new Set(manifest.tokens.map((t) => t.name));
 const valueOf = (name, depth = 0) => {

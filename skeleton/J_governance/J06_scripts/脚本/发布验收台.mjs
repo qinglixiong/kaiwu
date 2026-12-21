@@ -9,13 +9,15 @@ import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { preflight } from './发布预检.mjs';
+import { primaryDerivedOut } from './lib/derived-project.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const skeleton = path.resolve(here, '../../..');
 const repo = path.resolve(skeleton, '..');
 const envFile = path.join(repo, '.local/env.local');
 const recordFile = path.join(repo, '.local/publish.json');
-const outDir = path.join(skeleton, 'J_governance/J10_console/out');
+const outDir = primaryDerivedOut(repo);
+if (!outDir) { console.error('✗ 未找到派生项目产物目录'); process.exit(1); }
 const ifChanged = process.argv.includes('--if-changed');
 
 /* 发布预检是唯一事实源：外壳/全部分片/version.json 清单/HEAD 一致性任一不过都不上传 */

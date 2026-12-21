@@ -1,11 +1,8 @@
-# 验收台（projects/console）
+# 验收台（派生项目）
 
-工程验收的唯一入口：单文件控制台，按骨架目录树、文档、设计系统、组件、交互、契约、应用地图等视图生成，只扫 `skeleton/` 与 `projects/*/project.json` 声明。
-
-- 生成源（唯一事实源）：`skeleton/J_governance/J10_console/`；构建产物 `skeleton/J_governance/J10_console/out/index.html` 入库并由门禁逐字节比对。
-- 本项目按标准项目结构声明（`project.json` / `modules` / `pages` / `server.mjs` / `tests`），运行时为独立界面项目（`runtime: standalone`），由 C05 宿主挂载在统一入口的 `/console/` 路径下，不再单独占端口。
-- 打开方式：
-  - `node 启动.mjs` → 访问 `http://localhost:5173/console/`
-  - 或双击根目录 `打开验收台.command`（后台走 `node 启动.mjs console` 并自动打开浏览器）
-  - 或 `node 启动.mjs console`（只挂载验收台）
-- 重建产物：`node skeleton/J_governance/J10_console/src/build.mjs`
+- 项目位置：`projects/console/`；产物目录：`projects/console/out/`（生成物不手改）。
+- 项目性质：**正常项目 + 地基派生**。本目录只写项目声明（`project.json`）、服务端托管（`server.mjs`）与端到端测试；页面内容、导航、外壳、样式全部由地基生成器按「导航片」生成。
+- 导航片声明：`project.json.derived.slices` 启用 `directory`（目录树：地基 skeleton + 项目 projects）、`docs`（文档树：Markdown 文档）、`workbench`（组件展台）、`design`（设计系统）、`contracts`（契约与依赖）、`delivery`（验收与交付）。
+- 生成源：`skeleton/I_delivery/I01_build/generators/derived-project/`（统一静态壳 + 导航片契约 + 标准片库）；片与壳解耦，新增片不改壳、不各自写样式。
+- 访问方式：统一宿主 `/console/`；独立静态发布站点 `layered-console` 上传 `projects/console/out/`。
+- 重建：`node skeleton/I_delivery/I01_build/generators/derived-project/build.mjs [--check]`。

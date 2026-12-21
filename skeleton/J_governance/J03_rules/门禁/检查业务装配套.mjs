@@ -159,7 +159,7 @@ if (!read('C_application/C01_service/src/tenant-ops.mjs').includes('platform:adm
 if (!read('C_application/C05_composition_root/src/crud-ai-ops.mjs').includes('schema:admin')) errors.push('MCP schema 管理操作未要求 schema:admin');
 if (!read('C_application/C05_composition_root/src/crud-offline.mjs').includes('OFFLINE_IDEMPOTENCY_REQUIRED')) errors.push('离线同步未强制幂等键');
 if (!read('D_domain/D01_service/src/nl-filter.mjs').includes('NL_SQL_FORBIDDEN')) errors.push('自然语言筛选未拒绝 SQL 片段');
-if (!read('J_governance/J10_console/src/build.mjs').includes('chunks') || !read('J_governance/J03_rules/门禁/检查验收台.mjs').includes('R-CN-19')) errors.push('J10 验收台未拆包或门禁未兼容同源分片');
+if (!read('I_delivery/I01_build/generators/derived-project/build.mjs').includes('chunks') || !read('J_governance/J03_rules/门禁/检查验收台.mjs').includes('R-CN-19')) errors.push('J10 验收台未拆包或门禁未兼容同源分片');
 
 /* 治理落位 */
 const adrDir = path.join(root, 'J_governance/J02_docs/adr');

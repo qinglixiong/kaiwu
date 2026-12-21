@@ -18,6 +18,7 @@ import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { preflight } from './发布预检.mjs';
+import { primaryDerivedOut } from './lib/derived-project.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../../..'); // skeleton/
@@ -148,7 +149,7 @@ if (bad) {
 
 /* 发布戳：验证通过才写，随站点一起上传，验收台据此显示"线上最近一次被验证过的发布" */
 if (!process.argv.includes('--no-stamp')) {
-  const stampFile = path.join(repo, (base.outdir || 'skeleton/J_governance/J10_console/out'), 'publish.json');
+  const stampFile = path.join(primaryDerivedOut(repo) || path.join(repo, 'projects'), 'publish.json');
   const stamp = {
     schema: 'console-publish/1',
     commit: head,

@@ -16,6 +16,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { primaryDerivedOut } from './lib/derived-project.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const defaultSkeleton = path.resolve(here, '../../..');
@@ -27,14 +28,15 @@ const md5 = (text) => createHash('md5').update(text).digest('hex');
 
 export function preflight({ repoRoot = defaultRepo, outDir = null, checkHead = true } = {}) {
   const skeleton = path.join(repoRoot, 'skeleton');
-  const dir = outDir || path.join(skeleton, 'J_governance/J10_console/out');
+  const dir = outDir || primaryDerivedOut(repoRoot);
+  if (!dir) return { ok: false, errors: ['未找到声明 derived 的项目（projects/<id>/project.json）'], warnings: [], info: { outDir: null, chunks: [], assets: [], releaseDigest: null, md5: null, commit: null } };
   const errors = [];
   const warnings = [];
   const info = { outDir: dir, chunks: [], assets: [], releaseDigest: null, md5: null, commit: null };
 
   const indexFile = path.join(dir, 'index.html');
   if (!fs.existsSync(indexFile)) {
-    errors.push(`缺产物 ${path.relative(repoRoot, indexFile)}（先跑 node skeleton/J_governance/J10_console/src/build.mjs）`);
+    errors.push(`缺产物 ${path.relative(repoRoot, indexFile)}（先跑 node skeleton/I_delivery/I01_build/generators/derived-project/build.mjs）`);
     return { ok: false, errors, warnings, info };
   }
   const html = fs.readFileSync(indexFile, 'utf8');
