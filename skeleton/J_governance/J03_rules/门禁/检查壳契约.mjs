@@ -6,7 +6,8 @@
 //   3) 页面侧不得出现壳布局类 / 壳指令属性 / 壳节点查询（零容忍）；
 //   3b) S45 完整形态：页面必须返回页面模型（覆盖率 100%），不得裸 VNode 直返；C05 不得残留 VNode/chrome 过渡分支；
 //   3c) 壳声明的适配器必须在 C05 真实实现（native → ADAPTERS 注册 + 文件存在；未实现容器适配器禁止声明可用）；
-//   4) A01 页面模型契约 schema 在位且无过渡字段 chrome。
+//   4) A01 页面模型契约 schema 在位且无过渡字段 chrome；
+//   5) S46 容器适配器类型契约（容器协议信封、7 项必测一致性项、桥接端口与测试骨架在位；生产启用清单为空时禁止壳声明容器适配器）。
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -185,10 +186,59 @@ if (pmSchema) {
   if ((pmSchema.required || []).includes('chrome')) errors.push('page-model.schema.json：required 不得再包含 chrome');
 }
 
+/* 5) S46 容器适配器类型契约（Web Component / iframe 仅保留类型空位，生产启用须过接入规程） */
+const containerContractPath = path.join(A10, 'shells/contract/container-adapter.contract.json');
+const containerContract = readJson(containerContractPath, 'container-adapter.contract.json');
+const CONFORMANCE_IDS = ['route-sync', 'focus-management', 'a11y-semantics', 'theme-token-bridge', 'overlay-stacking', 'lifecycle-destroy', 'error-isolation'];
+if (containerContract) {
+  if (containerContract.$schema !== 'a10/container-adapter-contract@1') errors.push('container-adapter.contract.json：$schema 须为 a10/container-adapter-contract@1');
+  if (!/^\d+\.\d+\.\d+$/.test(String(containerContract.version ?? ''))) errors.push('container-adapter.contract.json：version 须为语义化版本 x.y.z');
+  const declaredKinds = (contract?.adapterKinds || []).filter((k) => k !== 'native').sort();
+  const containerKinds = Array.isArray(containerContract.adapterKinds) ? [...containerContract.adapterKinds].sort() : [];
+  if (JSON.stringify(containerKinds) !== JSON.stringify(declaredKinds)) errors.push('container-adapter.contract.json：adapterKinds 必须与 shell-contract 的非 native 适配器类型一一对应');
+  if (!Array.isArray(containerContract.productionEnabled)) errors.push('container-adapter.contract.json：productionEnabled 须为数组');
+  else for (const k of containerContract.productionEnabled) if (!containerKinds.includes(k)) errors.push(`container-adapter.contract.json：productionEnabled 含未知类型 ${k}`);
+  const p = containerContract.protocol || {};
+  if (p.channel !== 'kaiwu:shell') errors.push('container-adapter.contract.json：protocol.channel 须为 kaiwu:shell');
+  if (!/^\d+\.\d+\.\d+$/.test(String(p.version ?? ''))) errors.push('container-adapter.contract.json：protocol.version 须为语义化版本');
+  for (const f of ['channel', 'protocolVersion', 'direction', 'type', 'payload']) if (!(p.requiredFields || []).includes(f)) errors.push(`container-adapter.contract.json：protocol.requiredFields 缺 ${f}`);
+  const hostTypes = Array.isArray(p.hostToContainer) ? p.hostToContainer : [];
+  const containerTypes = Array.isArray(p.containerToHost) ? p.containerToHost : [];
+  for (const t of ['init', 'route.sync', 'theme.sync', 'a11y.sync', 'focus.request', 'overlay.sync', 'destroy']) if (!hostTypes.includes(t)) errors.push(`container-adapter.contract.json：hostToContainer 缺 ${t}`);
+  for (const t of ['ready', 'route.change', 'error']) if (!containerTypes.includes(t)) errors.push(`container-adapter.contract.json：containerToHost 缺 ${t}`);
+  const overlap = hostTypes.filter((t) => containerTypes.includes(t));
+  if (overlap.length) errors.push(`container-adapter.contract.json：双向消息类型冲突（${overlap.join(', ')}）`);
+  const conf = Array.isArray(containerContract.conformance) ? containerContract.conformance : [];
+  const confIds = conf.map((c) => c?.id);
+  for (const id of CONFORMANCE_IDS) if (!confIds.includes(id)) errors.push(`container-adapter.contract.json：conformance 缺必测项 ${id}`);
+  if (confIds.length !== CONFORMANCE_IDS.length) errors.push(`container-adapter.contract.json：conformance 须恰好 ${CONFORMANCE_IDS.length} 项（实际 ${confIds.length}）`);
+  for (const c of conf) if (!c?.label || !c?.requirement) errors.push(`container-adapter.contract.json：conformance ${String(c?.id)} 缺 label/requirement`);
+  const bridgeFile = path.join(skeletonRoot, 'C_application/C05_composition_root/src/app/container-adapter.mjs');
+  if (!fs.existsSync(bridgeFile)) errors.push('C05 容器桥接端口 container-adapter.mjs 不存在');
+  else if (!/export\s+function\s+createContainerBridge\b/.test(fs.readFileSync(bridgeFile, 'utf8'))) errors.push('C05 container-adapter.mjs 未导出 createContainerBridge');
+  const protoFile = path.join(skeletonRoot, 'A_client/A01_view/src/container-adapter.mjs');
+  if (!fs.existsSync(protoFile)) errors.push('A01 容器协议模块 container-adapter.mjs 不存在');
+  else if (!/export\s+function\s+validateContainerEnvelope\b/.test(fs.readFileSync(protoFile, 'utf8'))) errors.push('A01 container-adapter.mjs 未导出 validateContainerEnvelope');
+  const sampleTest = path.join(skeletonRoot, 'I_delivery/I03_test/tests/container-adapter-contract.test.mjs');
+  if (!fs.existsSync(sampleTest)) errors.push('I03 缺容器适配器契约测试骨架 container-adapter-contract.test.mjs');
+  else {
+    const testSrc = fs.readFileSync(sampleTest, 'utf8');
+    for (const id of CONFORMANCE_IDS) if (!testSrc.includes(id)) errors.push(`I03 容器适配器契约测试未覆盖必测项 ${id}`);
+  }
+  if (Array.isArray(containerContract.productionEnabled) && containerContract.productionEnabled.length === 0) {
+    for (const name of shells) {
+      const capPath = path.join(shellsDir, name, 'capabilities.json');
+      if (!fs.existsSync(capPath)) continue;
+      const caps = readJson(capPath, `shells/${name}/capabilities.json`);
+      if (caps && containerKinds.includes(caps.adapter)) errors.push(`shells/${name}：声明容器适配器 ${caps.adapter}，但 productionEnabled 为空（禁止未验收的容器适配器上线）`);
+    }
+  }
+}
+
 if (errors.length) {
   console.error('✗ R-CN-24 壳槽位契约门禁未通过：');
   for (const e of errors.slice(0, 30)) console.error(' - ' + e);
   if (errors.length > 30) console.error(` - …另有 ${errors.length - 30} 项`);
   process.exit(1);
 }
-console.log(`✓ R-CN-24 壳槽位契约：契约 v${contract.version}（${ids.size} 槽）· ${declared} 套壳能力声明完整 · ${implementedAdapters} 个 native 适配器已注册实现 · 页面侧壳耦合扫描 ${scannedFiles} 文件 0 处 · 页面模型覆盖 ${pageModelViews}/${viewFiles}（100%）`);
+console.log(`✓ R-CN-24 壳槽位契约：契约 v${contract.version}（${ids.size} 槽）· ${declared} 套壳能力声明完整 · ${implementedAdapters} 个 native 适配器已注册实现 · 容器适配器契约 v${containerContract?.version ?? '?'}（7 项必测，生产启用 ${containerContract?.productionEnabled?.length ?? 0} 类）· 页面侧壳耦合扫描 ${scannedFiles} 文件 0 处 · 页面模型覆盖 ${pageModelViews}/${viewFiles}（100%）`);

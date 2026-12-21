@@ -1,0 +1,86 @@
+{
+  "$schema": "a10/container-adapter-contract@1",
+  "name": "kaiwu-container-adapter-contract",
+  "version": "1.0.0",
+  "status": "active",
+  "source": "ADR-0043",
+  "description": "A10 容器适配器类型契约唯一源：Web Component / iframe 等容器壳必须通过同一套壳槽位与一致性验收，不得绕过页面模型与组件标准。",
+  "adapterKinds": [
+    "web-component",
+    "iframe"
+  ],
+  "productionEnabled": [],
+  "protocol": {
+    "channel": "kaiwu:shell",
+    "version": "1.0.0",
+    "requiredFields": [
+      "channel",
+      "protocolVersion",
+      "direction",
+      "type",
+      "payload"
+    ],
+    "optionalFields": [
+      "id",
+      "replyTo"
+    ],
+    "directions": [
+      "host->container",
+      "container->host"
+    ],
+    "hostToContainer": [
+      "init",
+      "route.sync",
+      "theme.sync",
+      "a11y.sync",
+      "focus.request",
+      "overlay.sync",
+      "destroy"
+    ],
+    "containerToHost": [
+      "ready",
+      "route.change",
+      "overlay.request",
+      "focus.escape",
+      "resize",
+      "error"
+    ]
+  },
+  "conformance": [
+    {
+      "id": "route-sync",
+      "label": "路由同步",
+      "requirement": "宿主与容器双向同步当前路由；容器发出的 route.change 只能交给宿主路由裁决，容器不得自行修改地址栏或绕过页面模型。"
+    },
+    {
+      "id": "focus-management",
+      "label": "焦点管理与焦点陷阱",
+      "requirement": "宿主可请求容器焦点目标；模态浮层开启时焦点必须限制在浮层内并支持 Escape 归还宿主，关闭后恢复触发元素焦点。"
+    },
+    {
+      "id": "a11y-semantics",
+      "label": "无障碍语义",
+      "requirement": "容器必须声明并同步语言、书写方向、对比度与减弱动效偏好，保留唯一主内容地标与可读名称，键盘可达顺序与宿主一致。"
+    },
+    {
+      "id": "theme-token-bridge",
+      "label": "主题令牌传递",
+      "requirement": "宿主只通过设计令牌（-- 前缀 CSS 自定义属性）与外观标识传递主题，禁止传递页面私有样式或组件内部类名。"
+    },
+    {
+      "id": "overlay-stacking",
+      "label": "浮层层级",
+      "requirement": "浮层按订阅序号与 z-index 令牌稳定排序，模态层级必须高于普通层级；关闭请求经宿主裁决，不得在容器内私建顶层浮层。"
+    },
+    {
+      "id": "lifecycle-destroy",
+      "label": "生命周期销毁与内存清理",
+      "requirement": "销毁时必须发送 destroy、取消订阅、清理定时器与监听并拒绝后续发送，容器卸载后宿主不得残留消息处理器或定时任务。"
+    },
+    {
+      "id": "error-isolation",
+      "label": "错误隔离",
+      "requirement": "非法来源、非法信封、协议版本不匹配、超时与容器 error 消息一律被隔离到宿主错误通道，不得击穿宿主渲染或污染其他项目。"
+    }
+  ]
+}

@@ -142,6 +142,13 @@
       "gate": null
     },
     {
+      "id": "shell.onboarding",
+      "topic": "壳接入唯一流程：适配器类型选择、能力声明、native/容器契约测试、组件标准与展台要求、登记与门禁验收",
+      "owner": "J_governance/J02_docs/壳接入规程.md",
+      "projections": [],
+      "gate": "J_governance/J03_rules/门禁/检查壳契约.mjs"
+    },
+    {
       "id": "rules.registry",
       "topic": "可检查规则清单：编号、判据、反例、落地门禁与退役条件",
       "owner": "J_governance/J03_rules/规则清单.md",
