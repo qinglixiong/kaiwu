@@ -1,0 +1,199 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "商城前台接口契约",
+    "version": "1.0.0",
+    "description": "开物活文档契约：paths 的键是宿主动作地址；每个操作写 x-kaiwu-action（对应 server.mjs 的 actions 键）与 x-kaiwu-require（与代码 require 一致）。改契约先于改代码。"
+  },
+  "paths": {
+    "/api/storefront/products.list": {
+      "get": {
+        "x-kaiwu-action": "products.list",
+        "x-kaiwu-require": ["view", "business"],
+        "summary": "商品列表",
+        "responses": {
+          "200": { "description": "{ ok: true, data: { rows: Product[] } }" }
+        }
+      }
+    },
+    "/api/storefront/products.save": {
+      "post": {
+        "x-kaiwu-action": "products.save",
+        "x-kaiwu-require": ["write", "business"],
+        "summary": "新建或编辑商品（带 id 为编辑）",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name", "price"],
+                "properties": {
+                  "id": { "type": "string", "description": "商品 id；留空则新建" },
+                  "name": { "type": "string", "description": "商品名称，必填" },
+                  "sku": { "type": "string", "description": "商品编码；留空自动生成" },
+                  "price": { "type": "number", "description": "售价，不小于 0" },
+                  "stock": { "type": "integer", "description": "库存，默认 0" },
+                  "status": { "type": "string", "enum": ["在售", "下架"], "description": "状态，默认 在售" },
+                  "note": { "type": "string", "description": "备注" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "{ ok: true, data: { message: '商品「…」已保存' } }" },
+          "403": { "description": "{ ok: false, error: { code: 'FORBIDDEN', message: '无权执行该操作' } }" },
+          "422": { "description": "{ ok: false, error: { code: 'VALIDATION_FAILED', message: '商品名称必填 / 价格需为不小于 0 的数字' } }" }
+        }
+      }
+    },
+    "/api/storefront/products.remove": {
+      "post": {
+        "x-kaiwu-action": "products.remove",
+        "x-kaiwu-require": ["write", "business"],
+        "summary": "删除商品",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["id"],
+                "properties": {
+                  "id": { "type": "string", "description": "要删除的商品 id" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "{ ok: true, data: { message: '商品「…」已删除' } }" },
+          "404": { "description": "{ ok: false, error: { code: 'NOT_FOUND', message: '商品不存在' } }" }
+        }
+      }
+    },
+    "/api/storefront/orders.list": {
+      "get": {
+        "x-kaiwu-action": "orders.list",
+        "x-kaiwu-require": ["view", "business"],
+        "summary": "订单列表",
+        "responses": {
+          "200": { "description": "{ ok: true, data: { rows: Order[] } }" }
+        }
+      }
+    },
+    "/api/storefront/orders.save": {
+      "post": {
+        "x-kaiwu-action": "orders.save",
+        "x-kaiwu-require": ["write", "business"],
+        "summary": "新建或编辑订单（带 id 为编辑）",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["customer", "amount"],
+                "properties": {
+                  "id": { "type": "string", "description": "订单 id；留空则新建" },
+                  "orderNo": { "type": "string", "description": "订单号；留空自动生成" },
+                  "customer": { "type": "string", "description": "客户名称，必填" },
+                  "amount": { "type": "number", "description": "金额，不小于 0" },
+                  "status": { "type": "string", "enum": ["待支付", "已支付", "已取消"], "description": "状态，默认 待支付" },
+                  "note": { "type": "string", "description": "备注" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "{ ok: true, data: { message: '订单「…」已保存' } }" },
+          "403": { "description": "{ ok: false, error: { code: 'FORBIDDEN', message: '无权执行该操作' } }" },
+          "422": { "description": "{ ok: false, error: { code: 'VALIDATION_FAILED', message: '客户名称必填 / 金额需为不小于 0 的数字' } }" }
+        }
+      }
+    },
+    "/api/storefront/orders.status": {
+      "post": {
+        "x-kaiwu-action": "orders.status",
+        "x-kaiwu-require": ["write", "business"],
+        "summary": "修改订单状态",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["id", "status"],
+                "properties": {
+                  "id": { "type": "string", "description": "订单 id" },
+                  "status": { "type": "string", "enum": ["待支付", "已支付", "已取消"], "description": "目标状态" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "{ ok: true, data: { message: '订单「…」状态已改为…' } }" },
+          "404": { "description": "{ ok: false, error: { code: 'NOT_FOUND', message: '订单不存在' } }" },
+          "422": { "description": "{ ok: false, error: { code: 'VALIDATION_FAILED', message: '无效的订单状态' } }" }
+        }
+      }
+    },
+    "/api/storefront/orders.remove": {
+      "post": {
+        "x-kaiwu-action": "orders.remove",
+        "x-kaiwu-require": ["write", "business"],
+        "summary": "删除订单",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["id"],
+                "properties": {
+                  "id": { "type": "string", "description": "要删除的订单 id" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "{ ok: true, data: { message: '订单「…」已删除' } }" },
+          "404": { "description": "{ ok: false, error: { code: 'NOT_FOUND', message: '订单不存在' } }" }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Product": {
+        "type": "object",
+        "required": ["id", "name", "sku", "price", "stock", "status"],
+        "properties": {
+          "id": { "type": "string", "description": "商品主键" },
+          "name": { "type": "string", "description": "商品名称" },
+          "sku": { "type": "string", "description": "商品编码" },
+          "price": { "type": "number", "description": "售价" },
+          "stock": { "type": "integer", "description": "库存数量" },
+          "status": { "type": "string", "enum": ["在售", "下架"], "description": "上架状态" },
+          "note": { "type": "string", "description": "备注" }
+        }
+      },
+      "Order": {
+        "type": "object",
+        "required": ["id", "orderNo", "customer", "amount", "status"],
+        "properties": {
+          "id": { "type": "string", "description": "订单主键" },
+          "orderNo": { "type": "string", "description": "订单号" },
+          "customer": { "type": "string", "description": "客户名称" },
+          "amount": { "type": "number", "description": "订单金额" },
+          "status": { "type": "string", "enum": ["待支付", "已支付", "已取消"], "description": "订单状态" },
+          "note": { "type": "string", "description": "备注" }
+        }
+      }
+    }
+  }
+}

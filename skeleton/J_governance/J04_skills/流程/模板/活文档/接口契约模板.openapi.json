@@ -1,0 +1,47 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "<项目名>接口契约",
+    "version": "1.0.0",
+    "description": "开物活文档契约：paths 的键是宿主动作地址；每个操作写 x-kaiwu-action（对应 server.mjs 的 actions 键）与 x-kaiwu-require（与代码 require 一致）。改契约先于改代码。"
+  },
+  "paths": {
+    "/api/<项目id>/<资源.动词>": {
+      "post": {
+        "x-kaiwu-action": "<资源.动词>",
+        "x-kaiwu-require": ["write", "business"],
+        "summary": "<一句话说明>",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["<必填字段>"],
+                "properties": {
+                  "<字段>": { "type": "string", "description": "<含义与约束>" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "{ ok: true, data: { message: '…' } }" },
+          "403": { "description": "{ ok: false, error: { code: 'FORBIDDEN', message: '…' } }" },
+          "422": { "description": "{ ok: false, error: { code: 'VALIDATION_FAILED', message: '…' } }" }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "<实体名>": {
+        "type": "object",
+        "required": ["id"],
+        "properties": {
+          "id": { "type": "string", "description": "<主键>" }
+        }
+      }
+    }
+  }
+}

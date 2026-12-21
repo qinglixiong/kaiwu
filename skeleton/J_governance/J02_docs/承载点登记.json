@@ -263,6 +263,13 @@
         "J_governance/J06_scripts/脚本/打包验收台.mjs"
       ],
       "gate": "J_governance/J03_rules/门禁/检查发布链路.mjs"
+    },
+    {
+      "id": "live-docs.map",
+      "topic": "活文档地图：底座与业务项目的活文档清单、住址、产出方式、触发条件与守门（技术文档随迭代生长）",
+      "owner": "J_governance/J02_docs/活文档地图.md",
+      "projections": [],
+      "gate": "J_governance/J03_rules/门禁/检查活文档.mjs"
     }
   ],
   "indexes": [
