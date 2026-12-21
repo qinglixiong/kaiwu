@@ -9,7 +9,7 @@
 ```bash
 node 启动.mjs              # 开发入口：一个服务自动发现 projects/ 全部项目 → http://localhost:5180（页面右下角项目切换；监听 0.0.0.0，手机用启动时打印的局域网地址）
 node 启动.mjs open /console/  # 复用已运行的默认开发服务打开验收台；没有才启动默认 dev 服务（打开验收台.command 即走此入口）
-node 启动.mjs list         # 文本版应用地图：6 个项目 / 模块 / 页面 / 统一入口 / 剖面
+node 启动.mjs list         # 文本版应用地图：7 个项目 / 模块 / 页面 / 统一入口 / 剖面
 node 启动.mjs cockpit      # 仅按 shell.config.mjs 的 apps.cockpit 剖面起（驾驶舱 + 商城前台），用于单独调试/交付
 node 启动.mjs lab          # 仅挂驾驶舱 business 分区（内部台剖面）
 node 启动.mjs demo         # 仅挂三个独立界面示例（/admin-demo/、/admin-scaffold/、/cooladmin/）
@@ -58,12 +58,11 @@ kaiwu/
 │   ├── admin-scaffold/      # Scaffold 管理后台（standalone）
 │   ├── cooladmin/           # CoolAdmin 内化版（standalone）
 │   └── console/             # 验收台（standalone 派生项目；声明导航片，本地 out/ 由地基生成器产出）
-├── example/                 # 只留不可运行的内化证据与映射/契约文档（absorb-headless、absorb-cooladmin 映射与契约）
 ├── output/                  # 交付构建产物（gitignore）
 └── .local/                  # 本机运行态（账号审计/密钥，gitignore）
 ```
 
-项目内部约定（`project.json`、`runtime: host|standalone`、`modules/{business,manage}`、`pages`、`server.mjs`、`assets`、`tests/`、引用边界）见 `skeleton/J_governance/J02_docs/分层标准.md` §五·二 与 `skeleton/J_governance/J02_docs/adr/ADR-0012-统一装配与项目层规范.md`、`skeleton/J_governance/J02_docs/adr/ADR-0013-全部可运行资产收编projects标准项目.md`；六个项目的端到端测试在各自 `projects/<id>/tests`。设计/治理口径见 `skeleton/J_governance/J02_docs/分层标准.md`、`skeleton/J_governance/J03_rules/规则清单.md`、`skeleton/AGENTS.md`。
+项目内部约定（`project.json`、`runtime: host|standalone`、`modules/{business,manage}`、`pages`、`server.mjs`、`assets`、`tests/`、引用边界）见 `skeleton/J_governance/J02_docs/分层标准.md` §五·二 与 `skeleton/J_governance/J02_docs/adr/ADR-0012-统一装配与项目层规范.md`、`skeleton/J_governance/J02_docs/adr/ADR-0013-全部可运行资产收编projects标准项目.md`；各项目的端到端测试在各自 `projects/<id>/tests`；7 个项目＝admin-demo、admin-scaffold、cockpit、console、cooladmin、crud-kit、storefront。设计/治理口径见 `skeleton/J_governance/J02_docs/分层标准.md`、`skeleton/J_governance/J03_rules/规则清单.md`、`skeleton/AGENTS.md`。
 
 ## 增项目 / 改页面
 
