@@ -112,7 +112,7 @@
     "ref": "无头项目全量快照（foundation 全部 + projects/cockpit；驾驶舱嵌套仓 2f7d044；git ls-files 清单 sha256）"
    },
    "license_spdx": "MIT",
-   "owner": "S27 内化施工 / 全层",
+   "owner": "S27/S28 内化施工 / 全层",
    "warranty_until": "2027-06-21",
    "exit_condition": "全部迁入资产完成去框架改写（.mjs 原生）并接入运行后，absorbed 存档区按用户决定归档或删除",
    "isolation": {
@@ -122,7 +122,7 @@
      "C05"
     ],
     "port_contract": "D_domain/D08_port/contracts/auth.md",
-    "adapters": "已转 .mjs 归位：D07 领域内核 58 件 / C05 compose / E08 relational / H01 perf·http-trace / H07 format / F07 logger；D08 12 份无头 .contract.md 与 12 份 .ts 存 absorbed/无头接口契约；其余在 absorbed 保真存档待改写",
+    "adapters": "已转 .mjs 归位：D07 领域内核 58 件 / C05 compose / E08 relational / H01 perf·http-trace / H07 format / F07 logger；S28 无头组件运行态：A01 契约清单+渲染模型（27 组件）/ A02 headless 行为内核（15 控制器）/ A08 五宿主薄绑定（DOM/React/Vue/RN/WebComponents，框架注入）/ I02 生成器出三宿主绑定；D08 12 份无头 .contract.md 与 12 份 .ts 存 absorbed/无头接口契约；其余保真存档待续",
     "forbidden_imports": [
      "react",
      "vue",
@@ -137,7 +137,7 @@
     ],
     "verify_command": "node J_governance/J03_rules/门禁/检查依赖方向.mjs"
    },
-   "note": "用户自有原创资产（MIT）：无头项目全量内化为分层仓资产。统一 .mjs 零依赖栈：kernel domain/ports/compose/defaults 已转译/合并归位并通过门禁；设计系统 431 令牌等 176 件并入 A10 absorbed/无头设计系统 与 admin-blue/cooladmin 多套并存（A10 门禁 R12 清点）；前端/后端/部署/工具/文档/技能/测试/驾驶舱以 absorbed 保真存档落各归属层与 example/cockpit，逐件映射见 example/absorb-headless/迁移账本.json（16 组 901 件）。"
+   "note": "用户自有原创资产（MIT）：无头项目全量内化为分层仓资产。统一 .mjs 零依赖栈：kernel domain/ports/compose/defaults 已转译/合并归位；设计系统 431 令牌等 176 件并入 A10 absorbed/无头设计系统 与 admin-blue/cooladmin 多套并存（A10 门禁 R12 清点）；S27 前端/后端/部署/工具/文档/技能/测试/驾驶舱以 absorbed 保真存档落各归属层与 example/cockpit，逐件映射见 example/absorb-headless/迁移账本.json（16 组 901 件）；S28 将 27 个无头组件改写为“单一契约 + 框架无关控制器 + 纯 VNode 渲染模型 + 五宿主薄绑定”，新增门禁 检查组件内化.mjs 与 ADR-0011；已知技术债：Table 虚拟滚动/列宽/冻结列/单元格提示未迁，DOM 宿主增量 diff 与 Tab 焦点圈养待续。"
   }
  ]
 }

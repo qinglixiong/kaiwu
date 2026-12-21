@@ -3,8 +3,11 @@
   "private": true,
   "type": "module",
   "imports": {
+    "#a01": "./A_client/A01_view/src/index.mjs",
+    "#a02": "./A_client/A02_interaction/src/index.mjs",
     "#a03": "./A_client/A03_state/src/index.mjs",
     "#a06": "./A_client/A06_data_access/src/index.mjs",
+    "#a08": "./A_client/A08_rendering/src/index.mjs",
     "#a10": "./A_client/A10_design_system/src/index.mjs",
     "#c01": "./C_application/C01_service/src/index.mjs",
     "#c05": "./C_application/C05_composition_root/src/index.mjs",
