@@ -142,6 +142,13 @@
       "gate": "J_governance/J03_rules/门禁/检查规则追溯.mjs"
     },
     {
+      "id": "process.wave3-plan",
+      "topic": "Wave3 业务装配套全案（S28–S31 范围、14 维覆盖、P0–P2 映射、边界与共同验收的唯一正本）",
+      "owner": "J_governance/J04_skills/流程/wave3-业务装配套全案.md",
+      "projections": [],
+      "gate": "J_governance/J03_rules/门禁/检查文档.mjs"
+    },
+    {
       "id": "crud.resource-kit",
       "topic": "业务装配套资源契约口径：字段/动作/权限派生/数据范围/审计/统一错误信封，以及 v2 软删/关联/流程/字段权限/附件/批量/CSV/AI 工具/迁移的单一业务声明",
       "owner": "B_edge/B07_contract/contracts/resource.md",
