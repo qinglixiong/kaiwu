@@ -56,7 +56,10 @@ function walkFiles(dir, acc = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     if (e.name.startsWith('.')) continue;
     const abs = path.join(dir, e.name);
-    if (e.isDirectory()) walkFiles(abs, acc);
+    if (e.isDirectory()) {
+      if (e.name === 'absorbed') continue; /* 保真存档区不进本层规则（分层标准·absorbed），不算本层产物 */
+      walkFiles(abs, acc);
+    }
     else acc.push(abs);
   }
   return acc;
