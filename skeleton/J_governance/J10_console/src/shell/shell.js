@@ -257,7 +257,13 @@
     if (btn) select(btn.dataset.p, true);
   });
 
-  /* 侧栏功能视图入口：启动清单 / 状态解读 / 交付与密钥 */
+  /* 侧栏功能视图入口由 views/registry.mjs 的 quick 元数据投影，壳里不写死任何视图路径 */
+  const quickEl = document.getElementById('quick-views');
+  if (quickEl) {
+    quickEl.innerHTML = (D.quickViews || [])
+      .map((q) => '<button type="button" class="node node--view rail__btn" data-goto="' + escAttr(q.p) + '"><span class="node__ico">◉</span>' + escAttr(q.label) + '</button>')
+      .join('');
+  }
   document.querySelectorAll('.rail__btn[data-goto]').forEach((b) => {
     b.addEventListener('click', () => select(b.dataset.goto, true));
   });

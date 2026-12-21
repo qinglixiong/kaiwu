@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { WORKBENCH_RUNTIME } from './runtime.mjs';
 
 const esc = (value) =>
   String(value ?? '')
@@ -13,6 +14,9 @@ const esc = (value) =>
     .replaceAll('"', '&quot;');
 
 const read = (file) => fs.readFileSync(file, 'utf8');
+
+export const WORKBENCH_CATALOG_PATH = 'skeleton/A_client/A10_design_system/~组件展台';
+export const WORKBENCH_QUICK_LABEL = '组件展台 · 清单/预览';
 
 export function discoverManifestEntries(skeleton) {
   const a10 = path.join(skeleton, 'A_client/A10_design_system');
@@ -61,6 +65,7 @@ function iconSprite(skeleton, iconNames) {
 
 const WORKBENCH_CSS = `
 .wb-sprite { position: absolute; inline-size: 0; block-size: 0; overflow: hidden; }
+.wb-app [hidden] { display: none !important; }
 .wb { display: flex; flex-direction: column; gap: var(--space-stack-lg); color: var(--color-text-primary); font: var(--text-body); }
 .wb * { box-sizing: border-box; }
 .wb h1, .wb h2, .wb h3 { margin: 0; color: var(--color-text-primary); }
@@ -250,7 +255,7 @@ function renderPlayground(manifest, entry, api, renderVNodeToString) {
 </script>`;
 }
 
-function renderComponentFragment(entry, { api, renderVNodeToString, icons, linkMode, skeleton }) {
+function renderComponentBody(entry, { api, renderVNodeToString }) {
   const m = entry.manifest;
   const isTable = m.component === 'table';
   const groupOrder = ['base', 'variant', 'tone', 'size', 'state', 'data', 'column', 'sort', 'filter', 'pagination', 'selection', 'layout', 'slots', 'a11y', 'icon', 'other'];
@@ -313,19 +318,17 @@ function renderComponentFragment(entry, { api, renderVNodeToString, icons, linkM
     { supported: 0, planned: 0, unsupported: 0 },
   );
 
-  const backHref = linkMode === 'hash' ? '#/skeleton/A_client/A10_design_system/~组件展台' : './index.html';
-  const route = `skeleton/A_client/A10_design_system/components/${m.component}/${m.recipe}/~展台`;
+  const key = `${m.component}/${m.recipe}`;
+  const route = `skeleton/A_client/A10_design_system/~组件展台#component=${key}`;
   const a11y = m.a11y || {};
   const provenance = m.provenance || {};
 
-  return `<style>${WORKBENCH_CSS}</style>
-${iconSprite(skeleton, icons)}
-<article class="wb" data-workbench-component="${esc(m.component)}" data-workbench-recipe="${esc(m.recipe)}">
+  return `<article class="wb" data-workbench-component="${esc(m.component)}" data-workbench-recipe="${esc(m.recipe)}">
   <header class="wb-card">
-    <div class="wb-row"><h1>${esc(m.component)} · 标准组件展台</h1><span class="wb-tag">${esc(m.component)}/${esc(m.recipe)}</span><span class="wb-tag">v${esc(m.version)}</span><span class="wb-tag">${esc(m.status)}</span></div>
+    <div class="wb-row"><h1>${esc(m.component)} · 标准组件展台</h1><span class="wb-tag">${esc(key)}</span><span class="wb-tag">v${esc(m.version)}</span><span class="wb-tag">${esc(m.status)}</span></div>
     <p>${esc(m.description)}</p>
     <div class="wb-meta"><span>数据源：${esc(entry.manifestPath)}</span><span>验收台路径：<code>${esc(route)}</code></span><span>生成器：I_delivery/I01_build/generators/component-workbench</span></div>
-    <div class="wb-row"><a class="wb-back" href="${esc(backHref)}">← 返回组件展台目录</a></div>
+    <div class="wb-row"><a class="wb-back" href="#catalog" data-wb-back>← 返回组件展台目录</a></div>
   </header>
 
   <section class="wb-card">
@@ -387,36 +390,32 @@ ${iconSprite(skeleton, icons)}
 </article>`;
 }
 
-function renderCatalogFragment(entries, { api, renderVNodeToString, icons, linkMode, skeleton }) {
+function renderCatalogBody(entries, { api, renderVNodeToString }) {
   const cards = entries
     .map((entry) => {
       const m = entry.manifest;
+      const key = `${m.component}/${m.recipe}`;
       const first = (m.previews || [])[0];
       const sample = first ? renderPreview(m, first, entry, api, renderVNodeToString) : '';
       const cap = m.capabilityMatrix || {};
       const supported = Object.values(cap).filter((x) => x === 'supported').length;
       const planned = Object.values(cap).filter((x) => x === 'planned').length;
       const unsupported = Object.values(cap).filter((x) => x === 'unsupported').length;
-      const href =
-        linkMode === 'hash'
-          ? `#/skeleton/A_client/A10_design_system/components/${m.component}/${m.recipe}/~展台`
-          : `./${m.component}.html`;
-      const route = `skeleton/A_client/A10_design_system/components/${m.component}/${m.recipe}/~展台`;
+      const href = `#component=${encodeURIComponent(key)}`;
+      const route = `~组件展台#component=${key}`;
       return `<article class="wb-card" data-component="${esc(m.component)}" data-recipe="${esc(m.recipe)}">
-  <div class="wb-row"><h3><a href="${esc(href)}">${esc(m.component)}</a></h3><span class="wb-tag">${esc(m.component)}/${esc(m.recipe)}</span><span class="wb-tag">v${esc(m.version)}</span><span class="wb-tag">${esc(m.status)}</span></div>
+  <div class="wb-row"><h3><a href="${esc(href)}" data-wb-key="${esc(key)}">${esc(m.component)}</a></h3><span class="wb-tag">${esc(key)}</span><span class="wb-tag">v${esc(m.version)}</span><span class="wb-tag">${esc(m.status)}</span></div>
   <p>${esc(m.description)}</p>
   <div class="wb-stage">${sample}</div>
   <div class="wb-meta"><span>变体 ${m.variants.length}</span><span>色调 ${m.tones.length}</span><span>尺寸 ${m.sizes.length}</span><span>状态 ${m.states.length}</span><span>supported ${supported}</span><span>planned ${planned}</span><span>unsupported ${unsupported}</span></div>
-  <div class="wb-row"><a href="${esc(href)}">打开组件展台 →</a><span class="wb-meta">${esc(route)}</span></div>
+  <div class="wb-row"><a href="${esc(href)}" data-wb-key="${esc(key)}">打开组件展台 →</a><span class="wb-meta">${esc(route)}</span></div>
 </article>`;
     })
     .join('\n');
-  return `<style>${WORKBENCH_CSS}</style>
-${iconSprite(skeleton, icons)}
-<article class="wb" data-workbench-catalog>
+  return `<article class="wb" data-workbench-catalog>
   <header class="wb-card">
     <div class="wb-row"><h1>组件展台 · 目录</h1><span class="wb-tag">A10 唯一清单</span></div>
-    <p>本页由 I01 组件展台生成器读取 A10 组件清单自动生成，禁止手改；单组件页展示全量维度真实预览、声明式 API、属性、无障碍与能力矩阵。</p>
+    <p>本页由 I01 组件展台生成器读取 A10 组件清单自动生成，禁止手改；全展台共用一个壳与样式，组件详情按路由懒加载，不生成每组件独立 HTML。</p>
     <div class="wb-meta"><span>组件清单 ${entries.length} 个</span><span>生成器：I_delivery/I01_build/generators/component-workbench</span><span>路径：skeleton/A_client/A10_design_system/~组件展台</span></div>
   </header>
   <section class="wb-grid">
@@ -441,32 +440,63 @@ function collectIcons(entries) {
   return [...names];
 }
 
-/** 生成 J10 验收台视图与独立展台页所需的全部 HTML 片段（不写盘，可复现纯函数） */
-export async function renderWorkbenchViews({ skeleton, linkMode = 'hash' }) {
+/** 解析 A10 清单并生成单壳组件展台投影（不写盘；J10 与独立导出共用，纯函数可复现） */
+export async function renderWorkbenchProjection({ skeleton }) {
   const entries = discoverManifestEntries(skeleton);
   const { api, renderVNodeToString } = await loadProductionApi(skeleton);
   const icons = collectIcons(entries);
-  const catalogHtml = renderCatalogFragment(entries, { api, renderVNodeToString, icons, linkMode, skeleton });
-  const components = entries.map((entry) => ({
-    component: entry.component,
-    recipe: entry.recipe,
-    title: `${entry.manifest.component} 组件展台`,
-    path: `skeleton/A_client/A10_design_system/components/${entry.component}/${entry.recipe}/~展台`,
-    html: renderComponentFragment(entry, { api, renderVNodeToString, icons, linkMode, skeleton }),
-    manifest: entry.manifest,
-  }));
+  const catalogHtml = renderCatalogBody(entries, { api, renderVNodeToString });
+  const components = entries.map((entry) => {
+    const key = `${entry.component}/${entry.recipe}`;
+    return {
+      key,
+      component: entry.component,
+      recipe: entry.recipe,
+      title: `${entry.manifest.component} 组件展台`,
+      route: `~组件展台#component=${key}`,
+      html: renderComponentBody(entry, { api, renderVNodeToString }),
+    };
+  });
   return {
-    schema: 'a10/workbench-views/1',
-    catalog: { title: '组件展台', path: 'skeleton/A_client/A10_design_system/~组件展台', html: catalogHtml },
+    schema: 'a10/workbench-projection/2',
+    path: WORKBENCH_CATALOG_PATH,
+    title: '组件展台',
+    quickLabel: WORKBENCH_QUICK_LABEL,
+    layer: 'A10',
+    css: WORKBENCH_CSS,
+    iconSprite: iconSprite(skeleton, icons),
+    catalogHtml,
+    runtime: WORKBENCH_RUNTIME,
     components,
   };
 }
 
-/** 独立可打开的展台页面（带令牌/外观/主题），与验收台片段同源渲染 */
-export async function renderStandalonePages({ skeleton }) {
-  const entries = discoverManifestEntries(skeleton);
-  const { api, renderVNodeToString } = await loadProductionApi(skeleton);
-  const icons = collectIcons(entries);
+/* 路由表只记录 key → 分片 id/title；详情正文在分片里按需加载 */
+export function buildWorkbenchRoutes(components, chunks) {
+  const routes = {};
+  for (const c of components) routes[c.key] = { chunk: chunks.get(c.key), title: c.title };
+  return routes;
+}
+
+function scriptSafeJson(value) {
+  return JSON.stringify(value).replaceAll('<', '\\u003c');
+}
+
+/** J10 验收台片段：样式只注入一次，组件详情由分片懒加载 */
+export function composeWorkbenchViewFragment(projection, { routes, base = 'chunks/' }) {
+  const routesJson = scriptSafeJson(routes);
+  return `<style>${projection.css}</style>
+${projection.iconSprite}
+<div id="wb-app" class="wb-app" data-wb-base="${esc(base)}">
+  <div data-workbench-catalog>${projection.catalogHtml}</div>
+  <div id="wb-detail" data-workbench-detail hidden></div>
+</div>
+<script>window.__WB_ROUTES__=${routesJson};</script>
+<script>${projection.runtime}</script>`;
+}
+
+/** 独立导出用的完整 CSS：令牌/主题/全部组件外观 + 展台壳样式（全展台共享一份） */
+export function collectWorkbenchStandaloneCss(skeleton, projection) {
   const tokensCss = read(path.join(skeleton, 'A_client/A10_design_system/tokens/generated/tokens.css'));
   const themesCss = read(path.join(skeleton, 'A_client/A10_design_system/tokens/generated/themes.css'));
   const a10 = path.join(skeleton, 'A_client/A10_design_system');
@@ -484,24 +514,29 @@ export async function renderStandalonePages({ skeleton }) {
         .map((f) => `/* ${path.relative(skeleton, f).replaceAll(path.sep, '/')} */\n${read(f)}`);
     })
     .join('\n');
-  const wrap = (title, fragment) =>
-    `<!doctype html>\n<html lang="zh-CN" data-brand="cockpit" data-theme="light">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>${esc(title)}</title>\n<style>\n${tokensCss}\n${themesCss}\n${lookCss}\n</style>\n</head>\n<body class="wb-body">\n${fragment}\n</body>\n</html>\n`;
-  const pages = [];
-  pages.push({
-    file: 'index.html',
-    html: wrap(
-      '组件展台 · 目录',
-      renderCatalogFragment(entries, { api, renderVNodeToString, icons, linkMode: 'file', skeleton }),
-    ),
-  });
-  for (const entry of entries) {
-    pages.push({
-      file: `${entry.component}.html`,
-      html: wrap(
-        `${entry.manifest.component} · 标准组件展台`,
-        renderComponentFragment(entry, { api, renderVNodeToString, icons, linkMode: 'file', skeleton }),
-      ),
-    });
-  }
-  return { schema: 'a10/workbench-pages/1', pages, entries: entries.length };
+  return `${tokensCss}\n${themesCss}\n${lookCss}\n${projection.css}`;
+}
+
+/** 独立导出的单壳入口：共享 CSS/JS + 按组件详情分片，不再生成每组件 HTML */
+export function composeWorkbenchStandalonePage(projection, { routes }) {
+  const routesJson = scriptSafeJson(routes);
+  return `<!doctype html>
+<html lang="zh-CN" data-brand="cockpit" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(projection.title)} · 目录</title>
+<link rel="stylesheet" href="./assets/workbench.css">
+</head>
+<body class="wb-body">
+${projection.iconSprite}
+<div id="wb-app" class="wb-app" data-wb-base="./data/chunks/">
+  <div data-workbench-catalog>${projection.catalogHtml}</div>
+  <div id="wb-detail" data-workbench-detail hidden></div>
+</div>
+<script>window.__WB_ROUTES__=${routesJson};</script>
+<script src="./assets/workbench.js"></script>
+</body>
+</html>
+`;
 }

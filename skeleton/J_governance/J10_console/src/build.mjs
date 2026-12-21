@@ -10,19 +10,14 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { scanRepo } from './scan.mjs';
-import { tokensPage } from './views/tokens-page.mjs';
-import { iconsPage } from './views/icons-page.mjs';
-import { contractsPage } from './views/contracts-page.mjs';
-import { viewLayerPage } from './views/view-layer-page.mjs';
-import { interactionPage } from './views/interaction-page.mjs';
-import { chineseMapPage } from './views/chinese-map-page.mjs';
-import { deliveryPage } from './views/delivery-page.mjs';
-import { startupPage, legendPage } from './views/reuse-page.mjs';
-import { layerStandardPage } from './views/layer-standard-page.mjs';
-import { appMapPage } from './views/app-map-page.mjs';
-import { dependencyGraphPage } from './views/dependency-graph-page.mjs';
+import { collectProjectionDescriptors } from './views/registry.mjs';
 import { loadLayerMap } from './core/layer-map.mjs';
-import { renderWorkbenchViews } from '../../../I_delivery/I01_build/generators/component-workbench/render.mjs';
+import {
+  renderWorkbenchProjection,
+  buildWorkbenchRoutes,
+  composeWorkbenchViewFragment,
+} from '../../../I_delivery/I01_build/generators/component-workbench/render.mjs';
+import { makeWorkbenchChunk } from '../../../I_delivery/I01_build/generators/component-workbench/chunks.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const consoleDir = path.resolve(here, '..');
@@ -77,49 +72,48 @@ for (const n of nodes) {
   }
 }
 
-/* 生成视图：挂到所属层目录下，路径用 ~ 前缀避免与真实文件重名 */
-const VIEWS = [
-  {
-    p: 'skeleton/J_governance/J02_docs/~层内标准总览',
-    t: '层内标准总览',
-    layer: 'J02',
-    html: layerStandardPage({ skeleton }),
-  },
-  {
-    p: 'skeleton/J_governance/J02_docs/~中文架构地图',
-    t: '中文架构地图',
-    layer: 'J02',
-    html: chineseMapPage({ skeleton, stdFile: path.join(skeleton, 'J_governance/J02_docs/分层标准.md') }),
-  },
-  {
-    p: 'skeleton/I_delivery/I05_deploy/~交付与密钥',
-    t: '交付与密钥',
-    layer: 'I05',
-    html: deliveryPage({ skeleton }),
-  },
-  { p: 'skeleton/A_client/A10_design_system/~设计系统亮色', t: '设计系统 · 亮色', layer: 'A10', html: tokensPage({ repoRoot, dark: false, fixtures, contracts, catalog }) },
-  { p: 'skeleton/A_client/A10_design_system/~设计系统暗色', t: '设计系统 · 暗色', layer: 'A10', html: tokensPage({ repoRoot, dark: true, fixtures, contracts, catalog }), dark: true },
-  { p: 'skeleton/A_client/A10_design_system/~图标总览', t: '图标总览', layer: 'A10', html: iconsPage({ a10Dir: a10 }) },
-  { p: 'skeleton/A_client/A10_design_system/~组件契约矩阵', t: '组件契约矩阵', layer: 'A10', html: contractsPage({ catalog, contracts }) },
-  { p: 'skeleton/A_client/A01_view/~视图层外壳', t: '视图层 · 外壳', layer: 'A01', html: viewLayerPage({ a01Dir: a01 }) },
-  { p: 'skeleton/A_client/A02_interaction/~交互契约矩阵', t: '交互契约矩阵', layer: 'A02', html: interactionPage({ a02Dir: a02 }) },
-  { p: 'skeleton/J_governance/J02_docs/~应用地图', t: '应用地图', layer: 'J02', html: await appMapPage({ repoRoot }) },
-  { p: 'skeleton/J_governance/J02_docs/~新项目启动', t: '新项目启动', layer: 'J02', html: startupPage({ layerMap, cats: reuseCats }) },
-  { p: 'skeleton/J_governance/J02_docs/~状态与类别解读', t: '状态与类别解读', layer: 'J02', html: legendPage() },
-  {
-    p: 'skeleton/J_governance/J02_docs/~依赖关系图',
-    t: '依赖关系 · 实况图',
-    layer: 'J02',
-    html: dependencyGraphPage({ skeleton, stdFile: path.join(skeleton, 'J_governance/J02_docs/分层标准.md') }),
-  },
-];
-
-/* S41 组件展台：直接复用 I01 组件展台生成器渲染内核（读 A10 清单 + A01/A08 源码，不读 dist） */
-const workbench = await renderWorkbenchViews({ skeleton, linkMode: 'hash' });
-VIEWS.push({ p: workbench.catalog.path, t: '组件展台', layer: 'A10', html: workbench.catalog.html });
-for (const comp of workbench.components) {
-  VIEWS.push({ p: comp.path, t: comp.title, layer: 'A10', html: comp.html });
+/* 生成视图：由 views/registry.mjs 统一登记（唯一扩展点），这里只负责装配树节点与内容表。
+   组件展台是单壳派生视图：详情片段走懒加载分片，不再为每个组件生成独立视图/HTML。 */
+const descriptors = await collectProjectionDescriptors({
+  skeleton,
+  repoRoot,
+  a10,
+  a01,
+  a02,
+  fixtures,
+  contracts,
+  catalog,
+  layerMap,
+  cats: reuseCats,
+  stdFile: path.join(skeleton, 'J_governance/J02_docs/分层标准.md'),
+});
+const VIEWS = [];
+const quickViews = [];
+const workbenchChunks = new Map();
+const workbenchChunkIdByKey = new Map();
+for (const desc of descriptors) {
+  if (desc.quick) quickViews.push({ p: desc.p, label: desc.quick.label, order: desc.quick.order });
+  if (desc.kind === 'workbench') {
+    const projection = await renderWorkbenchProjection({ skeleton });
+    if (projection.path !== desc.p) throw new Error(`组件展台投影路径与注册表不一致：${projection.path} ≠ ${desc.p}`);
+    for (const component of projection.components) {
+      const chunk = makeWorkbenchChunk(component.key, component.html);
+      if (workbenchChunks.has(chunk.id)) throw new Error(`组件展台详情分片 ID 冲突：${chunk.id}`);
+      workbenchChunks.set(chunk.id, chunk);
+      workbenchChunkIdByKey.set(component.key, chunk.id);
+    }
+    const routes = buildWorkbenchRoutes(projection.components, workbenchChunkIdByKey);
+    VIEWS.push({
+      p: desc.p,
+      t: desc.t,
+      layer: desc.layer,
+      html: composeWorkbenchViewFragment(projection, { routes, base: 'chunks/' }),
+    });
+    continue;
+  }
+  VIEWS.push({ p: desc.p, t: desc.t, layer: desc.layer, html: desc.html, ...(desc.dark ? { dark: true } : {}) });
 }
+quickViews.sort((a, b) => a.order - b.order || a.label.localeCompare(b.label, 'zh'));
 
 for (const v of VIEWS) {
   nodes.push({ p: v.p, t: v.t, d: 0, k: 'view', layer: v.layer });
@@ -171,6 +165,12 @@ for (const [p, c] of Object.entries(contents)) contentMeta[p] = { needs: c.needs
 for (const { id, json } of chunkEntries) {
   for (const p of Object.keys(JSON.parse(json))) contentMeta[p].chunk = id;
 }
+/* 组件展台详情分片：只进分片与路由表，不作为独立视图挂进目录树/内容表 */
+for (const [id, chunk] of workbenchChunks) {
+  if (chunkFiles.has(id)) throw new Error(`组件展台详情分片与内容分片 ID 冲突：${id}`);
+  chunkFiles.set(id, chunk.code);
+  chunkEntries.push({ id, json: chunk.json });
+}
 const chunkDigest = createHash('sha256').update(chunkEntries.map((x) => x.id + ':' + x.json).join('\n')).digest('hex').slice(0, 16);
 const data = {
   /* 固定项目名，不取本地目录名：否则换机器或进 CI（目录叫 kaiwu）产物就不可复现（R-CN-02） */
@@ -180,6 +180,7 @@ const data = {
   cats: reuseCats,
   nodes,
   content: contentMeta,
+  quickViews: quickViews.map(({ p, label }) => ({ p, label })),
   chunks: chunkEntries.map((x) => x.id),
   chunkDigest,
   css: { base: tokensCss + '\n' + viewCss, design: tokensCss + '\n' + lookCss + '\n' + viewCss },
