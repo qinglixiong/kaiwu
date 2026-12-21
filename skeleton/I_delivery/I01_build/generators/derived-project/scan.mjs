@@ -38,6 +38,7 @@ const ABSORBED_SOURCE = /^(skeleton\/D_domain\/D07_bounded_context\/src\/[^/]+|s
 const RUNTIME_GENERATOR_SOURCE = /^(skeleton\/C_application\/C05_composition_root\/src\/app\/.+|skeleton\/I_delivery\/I01_build\/generators\/derived-project\/(shell\/.+|pages\/app-map-page\.mjs|build\.mjs|scan\.mjs)|skeleton\/J_governance\/J03_rules\/门禁\/检查项目\.mjs|skeleton\/E_data\/E04_persistence\/src\/json_file_store\.mjs|skeleton\/A_client\/A08_rendering\/src\/string\.mjs)$/;
 const isLayerDir = (name) => /^[A-J]\d\d_/.test(name);
 
+/* 空目录剪枝：Git 不跟踪空目录，若把本机残留空目录写进树，干净检出重建就会分叉（破坏 R-CN-02 可复现）。 */
 function walk(dir, root, nodes, contents, state) {
   const entries = fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => {
     if (a.isDirectory() !== b.isDirectory()) return a.isDirectory() ? -1 : 1;
@@ -64,8 +65,10 @@ function walk(dir, root, nodes, contents, state) {
         }
       }
       if (rel === 'projects') node.cn = '项目';
+      const at = nodes.length;
       nodes.push(node);
       walk(full, root, nodes, contents, state);
+      if (nodes.length === at + 1) nodes.splice(at, 1); // 空目录（无任何受管文件）不进树
       continue;
     }
     if (SKIP_FILES.has(e.name)) continue;
