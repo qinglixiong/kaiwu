@@ -1,0 +1,13 @@
+{
+  "spec": {
+    "id": "button-classic",
+    "description": "经典按钮：小圆角、发丝边、语义色填充",
+    "radius": "var(--hs-c-button-radius)",
+    "border": "var(--hs-s-border-hairline) solid var(--hs-s-color-border-l2)",
+    "paddingX": {
+      "sm": "var(--hs-c-button-padding-x-sm)",
+      "md": "var(--hs-c-button-padding-x-md)",
+      "lg": "var(--hs-c-button-padding-x-lg)"
+    }
+  }
+}

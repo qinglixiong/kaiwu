@@ -1,0 +1,32 @@
+{
+  "id": "form-dialog",
+  "owner": "Qoder",
+  "provenance": {
+    "mode": "original",
+    "repo": ".",
+    "license": "MIT"
+  },
+  "name": "FormDialog 表单弹层",
+  "layer": "recipe",
+  "version": "0.1.0",
+  "status": "beta",
+  "contract": "foundation/frontends/web/react/ui/recipes/FormDialog.tsx",
+  "tokens": [
+    "--hs-s-space-*",
+    "--hs-c-dialog-*",
+    "--hs-s-font-*"
+  ],
+  "behavior": {
+    "engine": "Ark Dialog + native form",
+    "a11y": "焦点圈养/Escape/滚动锁由 Dialog 提供；字段标签/错误由 Field 提供"
+  },
+  "tests": [
+    "foundation/tools/visual/form-dialog.spec.ts",
+    "foundation/kernel/design/components"
+  ],
+  "docs": [
+    "规则.md"
+  ],
+  "migration": "新增配方；列表页新增/编辑优先用它，原页内表单保持兼容直到替换。",
+  "registry": "foundation/frontends/web/react/ui/registry.json"
+}

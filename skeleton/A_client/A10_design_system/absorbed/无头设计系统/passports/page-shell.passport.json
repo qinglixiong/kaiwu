@@ -1,0 +1,33 @@
+{
+  "id": "page-shell",
+  "owner": "Qoder",
+  "provenance": {
+    "mode": "original",
+    "repo": ".",
+    "license": "MIT"
+  },
+  "name": "PageShell / Section / Grid 页面配方",
+  "layer": "recipe",
+  "version": "0.1.0",
+  "status": "beta",
+  "contract": "foundation/frontends/web/react/ui/recipes/PageShell.tsx",
+  "tokens": [
+    "--hs-c-page-padding",
+    "--hs-s-space-*",
+    "--hs-s-font-heading-*"
+  ],
+  "behavior": {
+    "engine": "native section/header + CSS class contract",
+    "a11y": "页头用原生 h1；内容/动作区域语义由原生元素承担"
+  },
+  "tests": [
+    "foundation/tools/visual/pages.spec.ts",
+    "foundation/kernel/design/components",
+    "foundation/kernel/design/components"
+  ],
+  "docs": [
+    "规则.md"
+  ],
+  "migration": "新增页面骨架配方；页面从手拼 style 对象迁移到 PageShell/Section/Grid。",
+  "registry": "foundation/frontends/web/react/ui/registry.json"
+}

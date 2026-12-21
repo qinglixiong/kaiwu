@@ -1,0 +1,4 @@
+/* ⚙️ 本文件由 foundation/tools/build-specs.mjs 从 contract.json.spec 生成——勿手改。 */
+:root {
+  --hs-c-select-contract-content-border: var(--hs-s-border-hairline) solid var(--hs-s-color-border-l1);
+}

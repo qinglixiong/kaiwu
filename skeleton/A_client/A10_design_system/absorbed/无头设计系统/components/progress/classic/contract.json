@@ -1,0 +1,18 @@
+{
+  "version": "1.0.0",
+  "name": "hs-progress-classic",
+  "provenance": {
+    "mode": "original",
+    "note": "自研图纸：行为接 @ark-ui/react Progress（MIT），数值与 ARIA 归 Zag 状态机；替换 ExportJobDialog 的原生 progress。"
+  },
+  "spec": {
+    "id": "progress-classic",
+    "description": "经典进度条：轨道 + 填充，支持确定值与不确定态，用于异步任务进度",
+    "trackBg": "var(--hs-s-color-bg-sunken)",
+    "rangeBg": "var(--hs-s-color-brand-fill)",
+    "height": "var(--hs-s-space-half)",
+    "radius": "var(--hs-s-radius-pill)",
+    "labelSize": "var(--hs-s-font-label)",
+    "labelColor": "var(--hs-s-color-label-secondary)"
+  }
+}

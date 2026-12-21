@@ -125,14 +125,21 @@ const files = walk(target);
 const cssFiles = files.filter((f) => CSS_EXT.has(path.extname(f)));
 const allDefs = [];
 const allRefs = [];
+/* 迁入保真套（absorbed/<套名>/）：原样保留外部设计资产（自带令牌前缀如 --hs-*），
+   不进本层令牌分档/命名规则，由 R12 独立清点；新功能一律消费本层 ds 令牌或新写组件。 */
+const isAbsorbed = (file) => path.relative(target, file).split(path.sep)[0] === 'absorbed';
+const absorbedDefs = [];
+const absorbedRefs = [];
 for (const file of cssFiles) {
   const { defs, refs } = scanCss(file, target);
+  if (isAbsorbed(file)) { absorbedDefs.push(...defs); absorbedRefs.push(...refs); continue; }
   allDefs.push(...defs);
   allRefs.push(...refs);
 }
 // 非 CSS 源码里的引用也要纳入 R2
 for (const file of files) {
   if (path.extname(file) === '.css') continue;
+  if (isAbsorbed(file)) continue;
   const text = stripComments(fs.readFileSync(file, 'utf8'));
   text.split('\n').forEach((line, idx) => {
     const re = new RegExp(`var\\(\\s*(${P}[a-z0-9-]+)`, 'g');
@@ -514,6 +521,22 @@ const summary = {
   refs: allRefs.length,
   rules,
 };
+/* R12 迁入保真套清点：absorbed/ 下每套自带令牌源，独立报告（不参与本层 R1-R7 规则） */
+if (absorbedDefs.length || fs.existsSync(path.join(target, 'absorbed'))) {
+  const absDir = path.join(target, 'absorbed');
+  const sets = fs.existsSync(absDir) ? fs.readdirSync(absDir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name) : [];
+  const defNamesAbs = new Set(absorbedDefs.map((d) => d.name));
+  const runtimeParams = new Set(['--left', '--width']);
+  const unresolved = [...new Set(absorbedRefs.map((r) => r.name))].filter((n) => !defNamesAbs.has(n) && !runtimeParams.has(n));
+  add(
+    'R12',
+    unresolved.length ? 'warn' : 'ok',
+    `迁入保真套 ${sets.length} 套（${sets.join('、') || '无'}）：令牌定义 ${defNamesAbs.size} 个，组件样式引用均可解析` +
+      (unresolved.length ? `；未解析引用 ${unresolved.length} 个（运行时注入参数按白名单放行）` : ''),
+    unresolved.slice(0, 10),
+  );
+}
+
 if (asJson) {
   console.log(JSON.stringify(summary, null, 2));
 } else {

@@ -1,0 +1,32 @@
+{
+  "version": "1.0.0",
+  "name": "hs-select-classic",
+  "provenance": {
+    "mode": "original",
+    "note": "自研图纸：行为接 @ark-ui/react Select（MIT），浮层定位归引擎，动效归 motion.css。视觉手感对标用户自有项目 tkb-hx-studio（original，无 LICENSE，仅作视觉参考未搬代码）。"
+  },
+  "spec": {
+    "id": "select-classic",
+    "description": "经典选择器：输入框式触发器 + 菜单面板浮层",
+    "trigger": {
+      "height": "var(--hs-c-input-height-md)",
+      "radius": "var(--hs-c-input-radius)",
+      "borderWidth": "var(--hs-s-border-hairline)",
+      "borderColor": "var(--hs-s-color-border-l2)",
+      "bg": "var(--hs-s-color-input-fill)",
+      "paddingX": "var(--hs-c-input-padding-x-md)",
+      "fontSize": "var(--hs-c-input-font-size)"
+    },
+    "content": {
+      "bg": "var(--hs-s-color-menu-fill)",
+      "border": "var(--hs-s-border-hairline) solid var(--hs-s-color-border-l1)",
+      "radius": "var(--hs-s-radius-panel)",
+      "shadow": "var(--hs-s-shadow-2)",
+      "padding": "var(--hs-c-select-content-padding)",
+      "maxHeight": "var(--hs-c-select-max-height)",
+      "itemHeight": "var(--hs-c-select-item-height)",
+      "itemRadius": "var(--hs-s-radius-control)",
+      "itemPaddingX": "var(--hs-c-select-item-padding-x)"
+    }
+  }
+}

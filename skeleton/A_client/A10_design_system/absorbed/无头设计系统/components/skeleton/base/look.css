@@ -1,0 +1,15 @@
+@import './spec.generated.css';
+
+.hs-skeleton {
+  display: block;
+  background: linear-gradient(90deg, var(--hs-s-color-bg-sunken) 25%, var(--hs-s-color-bg-hover) 50%, var(--hs-s-color-bg-sunken) 75%);
+  background-size: 200% 100%;
+  animation: hs-shimmer calc(var(--hs-s-motion-duration-spin) * 2) var(--hs-s-motion-ease-in-out) infinite;
+  border-radius: var(--hs-s-radius-control);
+}
+.hs-skeleton[data-shape='line'] { height: var(--hs-s-space-field); }
+.hs-skeleton[data-shape='circle'] { border-radius: var(--hs-s-radius-pill); aspect-ratio: 1; }
+.hs-skeleton[data-shape='rect'] { width: 100%; }
+.hs-skeleton[data-width='sm'] { width: 32%; }
+.hs-skeleton[data-width='md'] { width: 60%; }
+.hs-skeleton[data-width='full'] { width: 100%; }

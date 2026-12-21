@@ -1,0 +1,28 @@
+{
+  "id": "theme-brand",
+  "name": "Brand 品牌主题",
+  "layer": "theme",
+  "version": "0.1.0",
+  "status": "certified",
+  "owner": "Qoder",
+  "provenance": {
+    "mode": "original",
+    "repo": ".",
+    "license": "MIT"
+  },
+  "contract": "foundation/kernel/design/themes/brand/theme.css",
+  "tokens": [
+    "--hs-s-color-brand-*",
+    "--hs-s-color-bg-selected"
+  ],
+  "tests": [
+    "foundation/frontends/web/react/entry/look-glob.test.ts",
+    "foundation/kernel/domain/layout.test.ts"
+  ],
+  "docs": [
+    "foundation/kernel/design/README.md",
+    "foundation/文档/商业化.md"
+  ],
+  "migration": "新增品牌主题；切 design.theme 即用，组件零改动。",
+  "registry": "foundation/frontends/web/react/ui/registry.json"
+}

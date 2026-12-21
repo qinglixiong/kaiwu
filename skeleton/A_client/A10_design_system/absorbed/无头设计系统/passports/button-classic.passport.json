@@ -1,0 +1,31 @@
+{
+  "id": "button-classic",
+  "owner": "Qoder",
+  "provenance": {
+    "mode": "original",
+    "repo": ".",
+    "license": "MIT"
+  },
+  "name": "Button classic",
+  "layer": "component",
+  "version": "1.0.0",
+  "status": "certified",
+  "contract": "foundation/kernel/design/components/button/classic/contract.json",
+  "tokens": [
+    "--hs-c-button-*",
+    "--hs-s-font-*"
+  ],
+  "behavior": {
+    "engine": "native button",
+    "a11y": "原生 button 键盘/焦点/表单语义"
+  },
+  "tests": [
+    "foundation/tests/component-readiness.test.ts",
+    "projects/cockpit/tests/component-catalog.test.ts"
+  ],
+  "docs": [
+    "foundation/kernel/design/components/README.md"
+  ],
+  "migration": "变体并存，不删 classic。",
+  "registry": "foundation/frontends/web/react/ui/registry.json"
+}

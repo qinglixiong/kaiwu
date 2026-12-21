@@ -1,0 +1,10 @@
+@import './spec.generated.css';
+
+/* Tree 结构长相：缩进导引线＋箭头原地旋转；选中/悬停归 state.css */
+.hs-tree { --hs-c-tree-row-height: var(--hs-c-shell-row-height); --hs-c-tree-indent: var(--hs-s-space-card); --hs-c-tree-padding-x: var(--hs-s-space-stack); min-width: 0; font-size: var(--hs-s-font-body); }
+.hs-tree-list { display: flex; flex-direction: column; gap: var(--hs-s-space-row-gap); }
+.hs-tree-row { display: flex; align-items: center; gap: var(--hs-s-space-inline); min-height: var(--hs-c-tree-row-height); padding: 0 var(--hs-c-tree-padding-x); border-radius: var(--hs-s-radius-control); cursor: pointer; color: var(--hs-s-color-label-primary); }
+.hs-tree-children { display: flex; flex-direction: column; gap: var(--hs-s-space-row-gap); padding-left: var(--hs-c-tree-indent); position: relative; }
+.hs-tree-guide { position: absolute; left: var(--hs-c-tree-padding-x); top: 0; bottom: 0; width: var(--hs-s-space-hairline); background: var(--hs-s-color-border-l1); }
+.hs-tree-arrow { display: inline-flex; flex-shrink: 0; color: var(--hs-s-color-label-tertiary); transition: transform var(--hs-s-motion-duration-fast) var(--hs-s-motion-ease-out); }
+.hs-tree-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

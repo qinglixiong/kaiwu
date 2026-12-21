@@ -28,6 +28,7 @@ const EXCLUDE = new Set(['node_modules', '.git', 'out', 'dist', 'dist_bundle', '
 function walk(dir, acc = []) {
   for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
     if (EXCLUDE.has(ent.name)) continue;
+    if (ent.isDirectory() && ent.name === 'absorbed') continue; /* 迁入保真存档由迁移账本清点，不进验收台树 */
     const abs = path.join(dir, ent.name);
     if (ent.isDirectory()) walk(abs, acc);
     else acc.push(path.relative(repoRoot, abs).split(path.sep).join('/'));
@@ -174,6 +175,7 @@ if (data) {
     if (n.d !== 1) continue;
     const base = n.p.split('/').pop();
     if (n.p === 'skeleton') continue; /* 根目录本身不译 */
+    if (/\/absorbed(\/|$)/.test(n.p)) continue; /* 迁入保真套内保留原外部目录名，不改不译 */
     if (/^[A-J](_[a-z_]+|\d{2}_.+)$/.test(base)) continue; /* 域/层由 R-CN-08 管 */
     if (/[\u4e00-\u9fa5]/.test(base)) {
       okSelf++;

@@ -1,0 +1,12 @@
+@import './spec.generated.css';
+
+.hs-icon { flex-shrink: 0; stroke-width: var(--hs-c-icon-contract-stroke-width); color: currentColor; }
+.hs-icon[data-size='xs'] { width: var(--hs-s-font-label); height: var(--hs-s-font-label); }
+.hs-icon[data-size='sm'] { width: var(--hs-s-font-emphasis); height: var(--hs-s-font-emphasis); }
+.hs-icon[data-size='md'] { width: var(--hs-s-font-title); height: var(--hs-s-font-title); }
+.hs-icon[data-size='lg'] { width: var(--hs-s-font-title); height: var(--hs-s-font-title); }
+.hs-icon[data-tone='primary'] { color: var(--hs-s-color-label-primary); }
+.hs-icon[data-tone='secondary'] { color: var(--hs-s-color-label-secondary); }
+.hs-icon[data-tone='tertiary'] { color: var(--hs-s-color-label-tertiary); }
+.hs-icon[data-tone='brand'] { color: var(--hs-s-color-label-brand); }
+.hs-icon[data-tone='danger'] { color: var(--hs-s-color-state-danger); }

@@ -1,0 +1,11 @@
+node_modules/
+*.local
+.env
+.env.*
+!.env.example
+.DS_Store
+output/
+.tmp/
+
+# 服务端生成投影：构建/检查前现生成
+shared/app/generated/

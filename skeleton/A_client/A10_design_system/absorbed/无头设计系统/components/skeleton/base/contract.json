@@ -1,0 +1,19 @@
+{
+  "version": "1.0.0",
+  "name": "hs-skeleton-base",
+  "provenance": {
+    "mode": "original",
+    "note": "自研图纸：纯结构占位（原生语义 div + aria-busy），无行为引擎；shimmer 动效归 motion.css 的 hs-skeleton 关键帧。"
+  },
+  "spec": {
+    "id": "skeleton-base",
+    "description": "加载占位：文本行/圆形/矩形三种形状，带 shimmer 微光",
+    "parts": ["root"],
+    "states": [],
+    "bg": "var(--hs-s-color-bg-sunken)",
+    "highlight": "var(--hs-s-color-bg-hover)",
+    "radius": "var(--hs-s-radius-control)",
+    "lineHeight": "var(--hs-s-space-field)",
+    "circleRadius": "var(--hs-s-radius-pill)"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "id": "list-page",
+  "owner": "Qoder",
+  "provenance": {
+    "mode": "original",
+    "repo": ".",
+    "license": "MIT"
+  },
+  "name": "ListPage 列表页",
+  "layer": "page-template",
+  "version": "0.2.0",
+  "status": "beta",
+  "contract": "foundation/frontends/web/react/ui/page-templates/ListPage.tsx",
+  "tokens": [
+    "--hs-s-font-heading-*",
+    "--hs-s-space-*"
+  ],
+  "behavior": {
+    "engine": "ManagedTable",
+    "a11y": "表壳/分页/行激活由 ManagedTable 提供"
+  },
+  "tests": [
+    "foundation/kernel/domain/table.test.ts",
+    "foundation/tools/visual/pages.spec.ts",
+    "foundation/kernel/design/components"
+  ],
+  "docs": [
+    "foundation/文档/表格矩阵.md"
+  ],
+  "migration": "页头改走 PageShell；页面不再接受 style 逃逸。",
+  "registry": "foundation/frontends/web/react/ui/registry.json"
+}

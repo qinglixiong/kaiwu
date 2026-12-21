@@ -1,0 +1,23 @@
+@import './spec.generated.css';
+
+/* Stack 结构长相：方向/间距/对齐只由类与方案变量给出，不接收内联样式。 */
+.hs-stack { display: flex; box-sizing: border-box; min-width: 0; min-height: 0; flex-wrap: nowrap; }
+.hs-stack.is-row { flex-direction: row; }
+.hs-stack.is-column { flex-direction: column; }
+.hs-stack.is-gap-1 { gap: var(--hs-s-space-inline); }
+.hs-stack.is-gap-2 { gap: var(--hs-s-space-stack); }
+.hs-stack.is-gap-3 { gap: var(--hs-s-space-field); }
+.hs-stack.is-gap-4 { gap: var(--hs-s-space-card); }
+.hs-stack.is-gap-6 { gap: var(--hs-s-space-section); }
+.hs-stack.is-align-start { align-items: flex-start; }
+.hs-stack.is-align-center { align-items: center; }
+.hs-stack.is-align-end { align-items: flex-end; }
+.hs-stack.is-align-stretch { align-items: stretch; }
+.hs-stack.is-align-baseline { align-items: baseline; }
+.hs-stack.is-justify-start { justify-content: flex-start; }
+.hs-stack.is-justify-center { justify-content: center; }
+.hs-stack.is-justify-end { justify-content: flex-end; }
+.hs-stack.is-justify-between { justify-content: space-between; }
+.hs-stack.is-justify-around { justify-content: space-around; }
+.hs-stack.is-wrap { flex-wrap: wrap; }
+.hs-stack.is-flex { flex: 1; }

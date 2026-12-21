@@ -1,0 +1,8 @@
+@import './spec.generated.css';
+
+.hs-popover-positioner { z-index: var(--hs-s-z-overlay); }
+.hs-popover-content { box-sizing: border-box; max-width: var(--hs-s-space-page-wide); padding: var(--hs-s-space-card); background: var(--hs-s-color-surface-popover); border: var(--hs-s-border-hairline) solid var(--hs-s-color-border-l1); border-radius: var(--hs-s-radius-card); box-shadow: var(--hs-s-shadow-2); outline: none; }
+.hs-popover-title { margin: 0 0 var(--hs-s-space-stack); color: var(--hs-s-color-label-primary); font-size: var(--hs-s-font-emphasis); }
+.hs-popover-description { margin: 0 0 var(--hs-s-space-stack); color: var(--hs-s-color-label-secondary); font-size: var(--hs-s-font-label); }
+.hs-popover-arrow { fill: var(--hs-s-color-surface-popover-solid); }
+.hs-popover-close { display: inline-flex; align-items: center; justify-content: center; padding: 0; border: none; background: transparent; color: var(--hs-s-color-label-tertiary); cursor: pointer; }

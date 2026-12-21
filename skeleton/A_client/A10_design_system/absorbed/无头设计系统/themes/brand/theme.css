@@ -1,0 +1,19 @@
+/* ============================================================
+   品牌主题：brand（只覆盖颜色别名，不改几何/组件结构）。
+   选它 = shell.config.ts 的 design.theme 指向 brand；
+   token 套仍是 qoder，品牌差异只在这一层。
+   inherits: qoder —— 只覆盖品牌色；未列出的语义角色沿用 qoder 令牌套。
+   ============================================================ */
+
+:root,
+[data-theme='brand'] {
+  --hs-s-color-brand-fill: #4f46e5;
+  --hs-s-color-brand-hover: #4338ca;
+  --hs-s-color-brand-active: #3730a3;
+  --hs-s-color-brand-soft: #eef2ff;
+  --hs-s-color-brand-soft-hover: #e0e7ff;
+  --hs-s-color-label-brand: #4f46e5;
+  --hs-s-color-border-brand: #4f46e5;
+  --hs-s-color-border-focus: #6366f1;
+  --hs-s-color-bg-selected: #eef2ff;
+}

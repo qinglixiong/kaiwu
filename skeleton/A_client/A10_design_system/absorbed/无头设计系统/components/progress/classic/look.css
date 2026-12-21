@@ -1,0 +1,10 @@
+@import './spec.generated.css';
+
+.hs-progress-root { display: flex; flex-direction: column; gap: var(--hs-s-space-inline); }
+.hs-progress-header { display: flex; justify-content: space-between; gap: var(--hs-s-space-stack); }
+.hs-progress-label { color: var(--hs-s-color-label-secondary); font-size: var(--hs-s-font-label); }
+.hs-progress-value { color: var(--hs-s-color-label-secondary); font-size: var(--hs-s-font-label); font-variant-numeric: tabular-nums; }
+.hs-progress-track { position: relative; width: 100%; height: var(--hs-s-space-half); overflow: hidden; background: var(--hs-s-color-bg-sunken); border-radius: var(--hs-s-radius-pill); }
+/* 确定态：Zag 在 Range 上注入内联 width；data-state 也在 Range 上（非 Track）。 */
+.hs-progress-range { display: block; height: 100%; background: var(--hs-s-color-brand-fill); border-radius: var(--hs-s-radius-pill); transition: width var(--hs-s-motion-duration-normal) var(--hs-s-motion-ease-out); }
+.hs-progress-range[data-state='indeterminate'] { width: 40%; animation: hs-shimmer calc(var(--hs-s-motion-duration-spin) * 2) var(--hs-s-motion-ease-in-out) infinite; }

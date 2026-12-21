@@ -1,0 +1,30 @@
+{
+  "version": "1.0.0",
+  "name": "hs-switch-classic",
+  "provenance": {
+    "mode": "original",
+    "note": "自研图纸：行为接 @ark-ui/react Switch（底层 @zag-js/switch 状态机，MIT），长相全部映射 --hs-* 令牌。"
+  },
+  "spec": {
+    "id": "switch-classic",
+    "description": "经典开关：药丸轨道、圆滑块、选中语义色填充",
+    "radius": "var(--hs-s-radius-pill)",
+    "borderWidth": "var(--hs-s-border-hairline)",
+    "borderColor": "var(--hs-s-color-border-l2)",
+    "track": {
+      "sm": {
+        "width": "var(--hs-c-switch-track-w-sm)",
+        "height": "var(--hs-c-switch-track-h-sm)"
+      },
+      "md": {
+        "width": "var(--hs-c-switch-track-w-md)",
+        "height": "var(--hs-c-switch-track-h-md)"
+      }
+    },
+    "thumb": {
+      "sm": "var(--hs-c-switch-thumb-sm)",
+      "md": "var(--hs-c-switch-thumb-md)"
+    },
+    "inset": "var(--hs-c-switch-inset)"
+  }
+}

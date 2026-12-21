@@ -1,0 +1,20 @@
+{
+  "version": "1.0.0",
+  "name": "hs-sheet-classic",
+  "provenance": {
+    "mode": "original",
+    "note": "自研图纸：行为接 @ark-ui/react Drawer（MIT），滑动手势归引擎，动效归 motion.css。视觉手感对标用户自有项目 tkb-hx-studio（original，无 LICENSE，仅作视觉参考未搬代码）。"
+  },
+  "spec": {
+    "id": "sheet-classic",
+    "description": "经典侧滑面板：右抽屉整高、底抽限高圆角顶",
+    "sideWidth": "var(--hs-c-sheet-width)",
+    "bottomMaxHeight": "var(--hs-c-sheet-max-height)",
+    "bg": "var(--hs-s-color-surface-panel)",
+    "radius": "var(--hs-s-radius-panel)",
+    "shadow": "var(--hs-s-shadow-3)",
+    "padding": "var(--hs-c-sheet-padding)",
+    "backdrop": "var(--hs-s-color-bg-mask-soft)",
+    "titleSize": "var(--hs-s-font-title)"
+  }
+}

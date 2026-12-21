@@ -1,0 +1,1771 @@
+{
+  "schemaVersion": 1,
+  "generatedBy": "foundation/tools/build-assets.mjs",
+  "total": 56,
+  "types": {
+    "tokens": [
+      {
+        "id": "tokens/qoder",
+        "name": "Qoder 设计令牌",
+        "type": "tokens",
+        "layer": "tokens",
+        "status": "certified",
+        "version": "1.0.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/kernel/design/tokens/qoder",
+        "contract": "foundation/kernel/design/tokens/qoder/tokens.css",
+        "passport": "foundation/kernel/design/passports/tokens-qoder.passport.json",
+        "tokens": [
+          "--hs-p-*",
+          "--hs-s-color-*",
+          "--hs-s-font-*"
+        ],
+        "tests": [
+          "foundation/frontends/web/react/entry/look-glob.test.ts",
+          "foundation/kernel/domain/layout.test.ts"
+        ],
+        "docs": [
+          "foundation/kernel/design/TOKENS.md"
+        ],
+        "migration": "三层令牌；旧名零容忍。",
+        "summary": ""
+      }
+    ],
+    "themes": [
+      {
+        "id": "themes/brand",
+        "name": "Brand 品牌主题",
+        "type": "themes",
+        "layer": "themes",
+        "status": "certified",
+        "version": "0.1.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/kernel/design/themes/brand",
+        "contract": "foundation/kernel/design/themes/brand/theme.css",
+        "passport": "foundation/kernel/design/passports/theme-brand.passport.json",
+        "tokens": [
+          "--hs-s-color-brand-*",
+          "--hs-s-color-bg-selected"
+        ],
+        "tests": [
+          "foundation/frontends/web/react/entry/look-glob.test.ts",
+          "foundation/kernel/domain/layout.test.ts"
+        ],
+        "docs": [
+          "foundation/kernel/design/README.md",
+          "foundation/文档/商业化.md"
+        ],
+        "migration": "新增品牌主题；切 design.theme 即用，组件零改动。",
+        "summary": ""
+      },
+      {
+        "id": "themes/qoder",
+        "name": "Qoder 主题",
+        "type": "themes",
+        "layer": "themes",
+        "status": "certified",
+        "version": "1.0.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/kernel/design/themes/qoder",
+        "contract": "foundation/kernel/design/themes/qoder/theme.css",
+        "passport": "foundation/kernel/design/passports/theme-qoder.passport.json",
+        "tokens": [
+          "--hs-s-color-*",
+          "--hs-s-color-surface-*"
+        ],
+        "tests": [
+          "foundation/frontends/web/react/entry/look-glob.test.ts",
+          "foundation/kernel/domain/layout.test.ts"
+        ],
+        "docs": [
+          "foundation/kernel/design/README.md"
+        ],
+        "migration": "只覆盖颜色/材质，不改几何。",
+        "summary": ""
+      }
+    ],
+    "primitives": [
+      {
+        "id": "primitives/base",
+        "name": "基层原语类契约",
+        "type": "primitives",
+        "layer": "primitives",
+        "status": "beta",
+        "version": "1.0.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/kernel/design/primitives/base",
+        "contract": "foundation/kernel/design/primitives/base/contract.json",
+        "passport": "foundation/kernel/design/passports/primitives-base.passport.json",
+        "tokens": [
+          "--hs-c-shell-row-*",
+          "--hs-s-radius-*"
+        ],
+        "tests": [
+          "foundation/kernel/design/components"
+        ],
+        "docs": [
+          "foundation/kernel/design/components/README.md"
+        ],
+        "migration": "新增类不改旧类。",
+        "summary": ""
+      }
+    ],
+    "components": [
+      {
+        "id": "components/alert",
+        "name": "提示条",
+        "type": "components",
+        "layer": "components",
+        "status": "certified",
+        "version": "1.0.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/kernel/design/components/alert",
+        "contract": "foundation/kernel/design/components/alert/base/contract.json",
+        "passport": "foundation/kernel/design/passports/alert-base.passport.json",
+        "tokens": [
+          "--hs-c-alert-*"
+        ],
+        "tests": [
+          "foundation/tests/component-readiness.test.ts",
+          "projects/cockpit/tests/component-catalog.test.ts"
+        ],
+        "docs": [
+          "foundation/kernel/design/components/README.md"
+        ],
+        "migration": "方案并存，不删既有变体。",
+        "summary": "内联语义提示，info/success/warning/danger 四语气。",
+        "variants": [
+          {
+            "name": "base",
+            "contract": "foundation/kernel/design/components/alert/base/contract.json"
+          }
+        ],
+        "binding": "foundation/frontends/web/react/ui/components/Alert.tsx",
+        "category": "feedback"
+      },
+      {
+        "id": "components/badge",
+        "name": "徽标",
+        "type": "components",
+        "layer": "components",
+        "status": "certified",
+        "version": "1.0.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/kernel/design/components/badge",
+        "contract": "foundation/kernel/design/components/badge/classic/contract.json",
+        "passport": "foundation/kernel/design/passports/badge-classic.passport.json",
+        "tokens": [
+          "--hs-c-badge-*"
+        ],
+        "tests": [
+          "foundation/tests/component-readiness.test.ts",
+          "projects/cockpit/tests/component-catalog.test.ts"
+        ],
+        "docs": [
+          "foundation/kernel/design/components/README.md"
+        ],
+        "migration": "方案并存，不删既有变体。",
+        "summary": "状态/计数小标记。",
+        "variants": [
+          {
+            "name": "classic",
+            "contract": "foundation/kernel/design/components/badge/classic/contract.json"
+          }
+        ],
+        "binding": "foundation/frontends/web/react/ui/components/Badge.tsx",
+        "category": "data"
+      },
+      {
+        "id": "components/button",
+        "name": "按钮",
+        "type": "components",
+        "layer": "components",
+        "status": "certified",
+        "version": "1.0.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/kernel/design/components/button",
+        "contract": "foundation/kernel/design/components/button/classic/contract.json",
+        "passport": "foundation/kernel/design/passports/button-classic.passport.json",
+        "tokens": [
+          "--hs-c-button-*",
+          "--hs-s-font-*"
+        ],
+        "tests": [
+          "foundation/tests/component-readiness.test.ts",
+          "projects/cockpit/tests/component-catalog.test.ts"
+        ],
+        "docs": [
+          "foundation/kernel/design/components/README.md"
+        ],
+        "migration": "变体并存，不删 classic。",
+        "summary": "语义动作触发件，原生 button 行为，多尺寸多语义色。",
+        "variants": [
+          {
+            "name": "classic",
+            "contract": "foundation/kernel/design/components/button/classic/contract.json"
+          },
+          {
+            "name": "pill",
+            "contract": "foundation/kernel/design/components/button/pill/contract.json"
+          }
+        ],
+        "binding": "foundation/frontends/web/react/ui/components/Button.tsx",
+        "category": "general"
+      },
+      {
+        "id": "components/checkbox",
+        "name": "复选框",
+        "type": "components",
+        "layer": "components",
+        "status": "certified",
+        "version": "1.0.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/kernel/design/components/checkbox",
+        "contract": "foundation/kernel/design/components/checkbox/classic/contract.json",
+        "passport": "foundation/kernel/design/passports/checkbox-classic.passport.json",
+        "tokens": [
+          "--hs-c-checkbox-*"
+        ],
+        "tests": [
+          "foundation/tests/component-readiness.test.ts",
+          "projects/cockpit/tests/component-catalog.test.ts"
+        ],
+        "docs": [
+          "foundation/kernel/design/components/README.md"
+        ],
+        "migration": "方案并存，不删既有变体。",
+        "summary": "多选开关，Ark/Zag 状态机行为。",
+        "variants": [
+          {
+            "name": "classic",
+            "contract": "foundation/kernel/design/components/checkbox/classic/contract.json"
+          }
+        ],
+        "binding": "foundation/frontends/web/react/ui/components/Checkbox.tsx",
+        "category": "input"
+      },
+      {
+        "id": "components/codeview",
+        "name": "代码视图",
+        "type": "components",
+        "layer": "components",
+        "status": "certified",
+        "version": "1.0.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/kernel/design/components/codeview",
+        "contract": "foundation/kernel/design/components/codeview/base/contract.json",
+        "passport": "foundation/kernel/design/passports/codeview-base.passport.json",
+        "tokens": [
+          "--hs-c-codeview-*"
+        ],
+        "tests": [
+          "foundation/tests/component-readiness.test.ts",
+          "projects/cockpit/tests/component-catalog.test.ts"
+        ],
+        "docs": [
+          "foundation/kernel/design/components/README.md"
+        ],
+        "migration": "方案并存，不删既有变体。",
+        "summary": "只读代码/JSON 展示。",
+        "variants": [
+          {
+            "name": "base",
+            "contract": "foundation/kernel/design/components/codeview/base/contract.json"
+          }
+        ],
+        "binding": "foundation/frontends/web/react/ui/components/CodeView.tsx",
+        "category": "data"
+      },
+      {
+        "id": "components/dialog",
+        "name": "对话框",
+        "type": "components",
+        "layer": "components",
+        "status": "certified",
+        "version": "1.0.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/kernel/design/components/dialog",
+        "contract": "foundation/kernel/design/components/dialog/classic/contract.json",
+        "passport": "foundation/kernel/design/passports/dialog-classic.passport.json",
+        "tokens": [
+          "--hs-c-dialog-*"
+        ],
+        "tests": [
+          "foundation/tests/component-readiness.test.ts",
+          "projects/cockpit/tests/component-catalog.test.ts"
+        ],
+        "docs": [
+          "foundation/kernel/design/components/README.md"
+        ],
+        "migration": "方案并存，不删既有变体。",
+        "summary": "模态确认/编辑弹窗，Ark 引擎。",
+        "variants": [
+          {
+            "name": "classic",
+            "contract": "foundation/kernel/design/components/dialog/classic/contract.json"
+          }
+        ],
+        "binding": "foundation/frontends/web/react/ui/components/Dialog.tsx",
+        "category": "feedback"
+      },
+      {
+        "id": "components/empty",
+        "name": "空状态",
+        "type": "components",
+        "layer": "components",
+        "status": "certified",
+        "version": "1.0.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/kernel/design/components/empty",
+        "contract": "foundation/kernel/design/components/empty/base/contract.json",
+        "passport": "foundation/kernel/design/passports/empty-base.passport.json",
+        "tokens": [
+          "--hs-c-empty-*"
+        ],
+        "tests": [
+          "foundation/tests/component-readiness.test.ts",
+          "projects/cockpit/tests/component-catalog.test.ts"
+        ],
+        "docs": [
+          "foundation/kernel/design/components/README.md"
+        ],
+        "migration": "方案并存，不删既有变体。",
+        "summary": "无数据时的占位与引导。",
+        "variants": [
+          {
+            "name": "base",
+            "contract": "foundation/kernel/design/components/empty/base/contract.json"
+          }
+        ],
+        "binding": "foundation/frontends/web/react/ui/components/Empty.tsx",
+        "category": "data"
+      },
+      {
+        "id": "components/field",
+        "name": "表单字段",
+        "type": "components",
+        "layer": "components",
+        "status": "certified",
+        "version": "1.0.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/kernel/design/components/field",
+        "contract": "foundation/kernel/design/components/field/base/contract.json",
+        "passport": "foundation/kernel/design/passports/field-base.passport.json",
+        "tokens": [
+          "--hs-c-field-*"
+        ],
+        "tests": [
+          "foundation/tests/component-readiness.test.ts",
+          "projects/cockpit/tests/component-catalog.test.ts"
+        ],
+        "docs": [
+          "foundation/kernel/design/components/README.md"
+        ],
+        "migration": "方案并存，不删既有变体。",
+        "summary": "标签+控件+提示/错误信息的表单字段包装。",
+        "variants": [
+          {
+            "name": "base",
+            "contract": "foundation/kernel/design/components/field/base/contract.json"
+          }
+        ],
+        "binding": "foundation/frontends/web/react/ui/components/Field.tsx",
+        "category": "input"
+      },
+      {
+        "id": "components/icon",
+        "name": "图标",
+        "type": "components",
+        "layer": "components",
+        "status": "certified",
+        "version": "1.0.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/kernel/design/components/icon",
+        "contract": "foundation/kernel/design/components/icon/base/contract.json",
+        "passport": "foundation/kernel/design/passports/icon-base.passport.json",
+        "tokens": [
+          "--hs-s-icon-*"
+        ],
+        "tests": [
+          "foundation/tests/component-readiness.test.ts",
+          "projects/cockpit/tests/component-catalog.test.ts"
+        ],
+        "docs": [
+          "foundation/kernel/design/components/README.md"
+        ],
+        "migration": "方案并存，不删既有变体。",
+        "summary": "语义图标名映射到图标库。",
+        "variants": [
+          {
+            "name": "base",
+            "contract": "foundation/kernel/design/components/icon/base/contract.json"
+          }
+        ],
+        "binding": "foundation/frontends/web/react/ui/components/Icon.tsx",
+        "category": "general"
+      },
+      {
+        "id": "components/input",
+        "name": "输入框",
+        "type": "components",
+        "layer": "components",
+        "status": "certified",
+        "version": "1.0.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/kernel/design/components/input",
+        "contract": "foundation/kernel/design/components/input/classic/contract.json",
+        "passport": "foundation/kernel/design/passports/input-classic.passport.json",
+        "tokens": [
+          "--hs-c-input-*"
+        ],
+        "tests": [
+          "foundation/tests/component-readiness.test.ts",
+          "projects/cockpit/tests/component-catalog.test.ts"
+        ],
+        "docs": [
+          "foundation/kernel/design/components/README.md"
+        ],
+        "migration": "方案并存，不删既有变体。",
+        "summary": "单行/多行文本输入，原生 input/textarea 语义。",
+        "variants": [
+          {
+            "name": "classic",
+            "contract": "foundation/kernel/design/components/input/classic/contract.json"
+          }
+        ],
+        "binding": "foundation/frontends/web/react/ui/components/Input.tsx",
+        "category": "input"
+      },
+      {
+        "id": "components/menu",
+        "name": "菜单",
+        "type": "components",
+        "layer": "components",
+        "status": "certified",
+        "version": "1.0.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/kernel/design/components/menu",
+        "contract": "foundation/kernel/design/components/menu/classic/contract.json",
+        "passport": "foundation/kernel/design/passports/menu-classic.passport.json",
+        "tokens": [
+          "--hs-c-menu-*"
+        ],
+        "tests": [
+          "foundation/tests/component-readiness.test.ts",
+          "projects/cockpit/tests/component-catalog.test.ts"
+        ],
+        "docs": [
+          "foundation/kernel/design/components/README.md"
+        ],
+        "migration": "方案并存，不删既有变体。",
+        "summary": "弹出式操作菜单，Ark 引擎。",
+        "variants": [
+          {
+            "name": "classic",
+            "contract": "foundation/kernel/design/components/menu/classic/contract.json"
+          }
+        ],
+        "binding": "foundation/frontends/web/react/ui/components/Menu.tsx",
+        "category": "navigation"
+      },
+      {
+        "id": "components/pagination",
+        "name": "分页",
+        "type": "components",
+        "layer": "components",
+        "status": "certified",
+        "version": "1.0.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/kernel/design/components/pagination",
+        "contract": "foundation/kernel/design/components/pagination/classic/contract.json",
+        "passport": "foundation/kernel/design/passports/pagination-classic.passport.json",
+        "tokens": [
+          "--hs-c-pagination-*"
+        ],
+        "tests": [
+          "foundation/tests/component-readiness.test.ts",
+          "projects/cockpit/tests/component-catalog.test.ts"
+        ],
+        "docs": [
+          "foundation/kernel/design/components/README.md"
+        ],
+        "migration": "方案并存，不删既有变体。",
+        "summary": "页码导航与每页条数。",
+        "variants": [
+          {
+            "name": "classic",
+            "contract": "foundation/kernel/design/components/pagination/classic/contract.json"
+          }
+        ],
+        "binding": "foundation/frontends/web/react/ui/components/Pagination.tsx",
+        "category": "navigation"
+      },
+      {
+        "id": "components/popover",
+        "name": "弹出面板",
+        "type": "components",
+        "layer": "components",
+        "status": "certified",
+        "version": "1.0.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/kernel/design/components/popover",
+        "contract": "foundation/kernel/design/components/popover/classic/contract.json",
+        "passport": "foundation/kernel/design/passports/popover-classic.passport.json",
+        "tokens": [
+          "--hs-c-popover-*"
+        ],
+        "tests": [
+          "foundation/tests/component-readiness.test.ts",
+          "projects/cockpit/tests/component-catalog.test.ts"
+        ],
+        "docs": [
+          "foundation/kernel/design/components/README.md"
+        ],
+        "migration": "方案并存，不删既有变体。",
+        "summary": "非模态补充信息浮层，Ark 引擎。",
+        "variants": [
+          {
+            "name": "classic",
+            "contract": "foundation/kernel/design/components/popover/classic/contract.json"
+          }
+        ],
+        "binding": "foundation/frontends/web/react/ui/components/Popover.tsx",
+        "category": "feedback"
+      },
+      {
+        "id": "components/progress",
+        "name": "进度条",
+        "type": "components",
+        "layer": "components",
+        "status": "certified",
+        "version": "1.0.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/kernel/design/components/progress",
+        "contract": "foundation/kernel/design/components/progress/classic/contract.json",
+        "passport": "foundation/kernel/design/passports/progress-classic.passport.json",
+        "tokens": [
+          "--hs-c-progress-*"
+        ],
+        "tests": [
+          "foundation/tests/component-readiness.test.ts",
+          "projects/cockpit/tests/component-catalog.test.ts"
+        ],
+        "docs": [
+          "foundation/kernel/design/components/README.md"
+        ],
+        "migration": "方案并存，不删既有变体。",
+        "summary": "异步任务进度，确定值或不确定态，Ark 引擎。",
+        "variants": [
+          {
+            "name": "classic",
+            "contract": "foundation/kernel/design/components/progress/classic/contract.json"
+          }
+        ],
+        "binding": "foundation/frontends/web/react/ui/components/Progress.tsx",
+        "category": "feedback"
+      },
+      {
+        "id": "components/select",
+        "name": "选择器",
+        "type": "components",
+        "layer": "components",
+        "status": "certified",
+        "version": "1.0.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/kernel/design/components/select",
+        "contract": "foundation/kernel/design/components/select/classic/contract.json",
+        "passport": "foundation/kernel/design/passports/select-classic.passport.json",
+        "tokens": [
+          "--hs-c-select-*"
+        ],
+        "tests": [
+          "foundation/tests/component-readiness.test.ts",
+          "projects/cockpit/tests/component-catalog.test.ts"
+        ],
+        "docs": [
+          "foundation/kernel/design/components/README.md"
+        ],
+        "migration": "方案并存，不删既有变体。",
+        "summary": "下拉单选/多选，Ark 引擎。",
+        "variants": [
+          {
+            "name": "classic",
+            "contract": "foundation/kernel/design/components/select/classic/contract.json"
+          }
+        ],
+        "binding": "foundation/frontends/web/react/ui/components/Select.tsx",
+        "category": "input"
+      },
+      {
+        "id": "components/sheet",
+        "name": "侧滑面板",
+        "type": "components",
+        "layer": "components",
+        "status": "certified",
+        "version": "1.0.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/kernel/design/components/sheet",
+        "contract": "foundation/kernel/design/components/sheet/classic/contract.json",
+        "passport": "foundation/kernel/design/passports/sheet-classic.passport.json",
+        "tokens": [
+          "--hs-c-sheet-*"
+        ],
+        "tests": [
+          "foundation/tests/component-readiness.test.ts",
+          "projects/cockpit/tests/component-catalog.test.ts"
+        ],
+        "docs": [
+          "foundation/kernel/design/components/README.md"
+        ],
+        "migration": "方案并存，不删既有变体。",
+        "summary": "边缘滑出的详情/编辑面板。",
+        "variants": [
+          {
+            "name": "classic",
+            "contract": "foundation/kernel/design/components/sheet/classic/contract.json"
+          }
+        ],
+        "binding": "foundation/frontends/web/react/ui/components/Sheet.tsx",
+        "category": "feedback"
+      },
+      {
+        "id": "components/skeleton",
+        "name": "加载占位",
+        "type": "components",
+        "layer": "components",
+        "status": "certified",
+        "version": "1.0.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/kernel/design/components/skeleton",
+        "contract": "foundation/kernel/design/components/skeleton/base/contract.json",
+        "passport": "foundation/kernel/design/passports/skeleton-base.passport.json",
+        "tokens": [
+          "--hs-c-skeleton-*"
+        ],
+        "tests": [
+          "foundation/tests/component-readiness.test.ts",
+          "projects/cockpit/tests/component-catalog.test.ts"
+        ],
+        "docs": [
+          "foundation/kernel/design/components/README.md"
+        ],
+        "migration": "方案并存，不删既有变体。",
+        "summary": "内容加载中的形状占位，带 shimmer。",
+        "variants": [
+          {
+            "name": "base",
+            "contract": "foundation/kernel/design/components/skeleton/base/contract.json"
+          }
+        ],
+        "binding": "foundation/frontends/web/react/ui/components/Skeleton.tsx",
+        "category": "feedback"
+      },
+      {
+        "id": "components/stack",
+        "name": "堆叠",
+        "type": "components",
+        "layer": "components",
+        "status": "certified",
+        "version": "1.0.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/kernel/design/components/stack",
+        "contract": "foundation/kernel/design/components/stack/base/contract.json",
+        "passport": "foundation/kernel/design/passports/stack-base.passport.json",
+        "tokens": [
+          "--hs-c-stack-*"
+        ],
+        "tests": [
+          "foundation/tests/component-readiness.test.ts",
+          "projects/cockpit/tests/component-catalog.test.ts"
+        ],
+        "docs": [
+          "foundation/kernel/design/components/README.md"
+        ],
+        "migration": "方案并存，不删既有变体。",
+        "summary": "间距一致的横/纵布局原语。",
+        "variants": [
+          {
+            "name": "base",
+            "contract": "foundation/kernel/design/components/stack/base/contract.json"
+          }
+        ],
+        "binding": "foundation/frontends/web/react/ui/components/Stack.tsx",
+        "category": "layout"
+      },
+      {
+        "id": "components/surface",
+        "name": "面板",
+        "type": "components",
+        "layer": "components",
+        "status": "certified",
+        "version": "1.0.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/kernel/design/components/surface",
+        "contract": "foundation/kernel/design/components/surface/base/contract.json",
+        "passport": "foundation/kernel/design/passports/surface-base.passport.json",
+        "tokens": [
+          "--hs-s-color-surface-*"
+        ],
+        "tests": [
+          "foundation/tests/component-readiness.test.ts",
+          "projects/cockpit/tests/component-catalog.test.ts"
+        ],
+        "docs": [
+          "foundation/kernel/design/components/README.md"
+        ],
+        "migration": "方案并存，不删既有变体。",
+        "summary": "卡片/面板/提示等表面容器。",
+        "variants": [
+          {
+            "name": "base",
+            "contract": "foundation/kernel/design/components/surface/base/contract.json"
+          }
+        ],
+        "binding": "foundation/frontends/web/react/ui/components/Surface.tsx",
+        "category": "layout"
+      },
+      {
+        "id": "components/switch",
+        "name": "开关",
+        "type": "components",
+        "layer": "components",
+        "status": "certified",
+        "version": "1.0.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/kernel/design/components/switch",
+        "contract": "foundation/kernel/design/components/switch/classic/contract.json",
+        "passport": "foundation/kernel/design/passports/switch-classic.passport.json",
+        "tokens": [
+          "--hs-c-switch-*"
+        ],
+        "tests": [
+          "foundation/tests/component-readiness.test.ts",
+          "projects/cockpit/tests/component-catalog.test.ts"
+        ],
+        "docs": [
+          "foundation/kernel/design/components/README.md"
+        ],
+        "migration": "方案并存，不删既有变体。",
+        "summary": "二态切换，药丸轨道圆滑块，Ark 引擎首件。",
+        "variants": [
+          {
+            "name": "classic",
+            "contract": "foundation/kernel/design/components/switch/classic/contract.json"
+          }
+        ],
+        "binding": "foundation/frontends/web/react/ui/components/Switch.tsx",
+        "category": "input"
+      },
+      {
+        "id": "components/table",
+        "name": "表格",
+        "type": "components",
+        "layer": "components",
+        "status": "certified",
+        "version": "1.0.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/kernel/design/components/table",
+        "contract": "foundation/kernel/design/components/table/classic/contract.json",
+        "passport": "foundation/kernel/design/passports/table-classic.passport.json",
+        "tokens": [
+          "--hs-c-table-*"
+        ],
+        "tests": [
+          "foundation/tests/component-readiness.test.ts",
+          "projects/cockpit/tests/component-catalog.test.ts"
+        ],
+        "docs": [
+          "foundation/kernel/design/components/README.md"
+        ],
+        "migration": "方案并存，不删既有变体。",
+        "summary": "列定义+排序+渲染的数据表。",
+        "variants": [
+          {
+            "name": "classic",
+            "contract": "foundation/kernel/design/components/table/classic/contract.json"
+          }
+        ],
+        "binding": "foundation/frontends/web/react/ui/components/Table.tsx",
+        "category": "data"
+      },
+      {
+        "id": "components/tabs",
+        "name": "标签页",
+        "type": "components",
+        "layer": "components",
+        "status": "certified",
+        "version": "1.0.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/kernel/design/components/tabs",
+        "contract": "foundation/kernel/design/components/tabs/classic/contract.json",
+        "passport": "foundation/kernel/design/passports/tabs-classic.passport.json",
+        "tokens": [
+          "--hs-c-tabs-*"
+        ],
+        "tests": [
+          "foundation/tests/component-readiness.test.ts",
+          "projects/cockpit/tests/component-catalog.test.ts"
+        ],
+        "docs": [
+          "foundation/kernel/design/components/README.md"
+        ],
+        "migration": "方案并存，不删既有变体。",
+        "summary": "同一视图内多面板切换。",
+        "variants": [
+          {
+            "name": "classic",
+            "contract": "foundation/kernel/design/components/tabs/classic/contract.json"
+          }
+        ],
+        "binding": "foundation/frontends/web/react/ui/components/Tabs.tsx",
+        "category": "navigation"
+      },
+      {
+        "id": "components/text",
+        "name": "文本",
+        "type": "components",
+        "layer": "components",
+        "status": "certified",
+        "version": "1.0.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/kernel/design/components/text",
+        "contract": "foundation/kernel/design/components/text/base/contract.json",
+        "passport": "foundation/kernel/design/passports/text-base.passport.json",
+        "tokens": [
+          "--hs-s-font-*"
+        ],
+        "tests": [
+          "foundation/tests/component-readiness.test.ts",
+          "projects/cockpit/tests/component-catalog.test.ts"
+        ],
+        "docs": [
+          "foundation/kernel/design/components/README.md"
+        ],
+        "migration": "方案并存，不删既有变体。",
+        "summary": "排版变体（标题/正文/数字/弱化）。",
+        "variants": [
+          {
+            "name": "base",
+            "contract": "foundation/kernel/design/components/text/base/contract.json"
+          }
+        ],
+        "binding": "foundation/frontends/web/react/ui/components/Text.tsx",
+        "category": "general"
+      },
+      {
+        "id": "components/toast",
+        "name": "轻提示",
+        "type": "components",
+        "layer": "components",
+        "status": "certified",
+        "version": "1.0.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/kernel/design/components/toast",
+        "contract": "foundation/kernel/design/components/toast/classic/contract.json",
+        "passport": "foundation/kernel/design/passports/toast-classic.passport.json",
+        "tokens": [
+          "--hs-c-toast-*"
+        ],
+        "tests": [
+          "foundation/tests/component-readiness.test.ts",
+          "projects/cockpit/tests/component-catalog.test.ts"
+        ],
+        "docs": [
+          "foundation/kernel/design/components/README.md"
+        ],
+        "migration": "方案并存，不删既有变体。",
+        "summary": "短暂操作反馈，自动消失。",
+        "variants": [
+          {
+            "name": "classic",
+            "contract": "foundation/kernel/design/components/toast/classic/contract.json"
+          }
+        ],
+        "binding": "foundation/frontends/web/react/ui/components/Toast.tsx",
+        "category": "feedback"
+      },
+      {
+        "id": "components/toolbar",
+        "name": "工具条",
+        "type": "components",
+        "layer": "components",
+        "status": "certified",
+        "version": "1.0.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/kernel/design/components/toolbar",
+        "contract": "foundation/kernel/design/components/toolbar/base/contract.json",
+        "passport": "foundation/kernel/design/passports/toolbar-base.passport.json",
+        "tokens": [
+          "--hs-c-toolbar-*"
+        ],
+        "tests": [
+          "foundation/tests/component-readiness.test.ts",
+          "projects/cockpit/tests/component-catalog.test.ts"
+        ],
+        "docs": [
+          "foundation/kernel/design/components/README.md"
+        ],
+        "migration": "方案并存，不删既有变体。",
+        "summary": "成组操作按钮与分隔。",
+        "variants": [
+          {
+            "name": "base",
+            "contract": "foundation/kernel/design/components/toolbar/base/contract.json"
+          }
+        ],
+        "binding": "foundation/frontends/web/react/ui/components/Toolbar.tsx",
+        "category": "general"
+      },
+      {
+        "id": "components/tooltip",
+        "name": "文字提示",
+        "type": "components",
+        "layer": "components",
+        "status": "certified",
+        "version": "1.0.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/kernel/design/components/tooltip",
+        "contract": "foundation/kernel/design/components/tooltip/classic/contract.json",
+        "passport": "foundation/kernel/design/passports/tooltip-classic.passport.json",
+        "tokens": [
+          "--hs-c-tooltip-*"
+        ],
+        "tests": [
+          "foundation/tests/component-readiness.test.ts",
+          "projects/cockpit/tests/component-catalog.test.ts"
+        ],
+        "docs": [
+          "foundation/kernel/design/components/README.md"
+        ],
+        "migration": "方案并存，不删既有变体。",
+        "summary": "悬停/聚焦显示的说明气泡，Ark 引擎。",
+        "variants": [
+          {
+            "name": "classic",
+            "contract": "foundation/kernel/design/components/tooltip/classic/contract.json"
+          }
+        ],
+        "binding": "foundation/frontends/web/react/ui/components/Tooltip.tsx",
+        "category": "feedback"
+      },
+      {
+        "id": "components/tree",
+        "name": "树",
+        "type": "components",
+        "layer": "components",
+        "status": "certified",
+        "version": "1.0.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/kernel/design/components/tree",
+        "contract": "foundation/kernel/design/components/tree/classic/contract.json",
+        "passport": "foundation/kernel/design/passports/tree-classic.passport.json",
+        "tokens": [
+          "--hs-c-tree-*"
+        ],
+        "tests": [
+          "foundation/tests/component-readiness.test.ts",
+          "projects/cockpit/tests/component-catalog.test.ts"
+        ],
+        "docs": [
+          "foundation/kernel/design/components/README.md"
+        ],
+        "migration": "方案并存，不删既有变体。",
+        "summary": "层级数据展开/选择。",
+        "variants": [
+          {
+            "name": "classic",
+            "contract": "foundation/kernel/design/components/tree/classic/contract.json"
+          }
+        ],
+        "binding": "foundation/frontends/web/react/ui/components/Tree.tsx",
+        "category": "navigation"
+      }
+    ],
+    "recipes": [
+      {
+        "id": "recipes/Approval",
+        "name": "Approval",
+        "type": "recipes",
+        "layer": "recipes",
+        "status": "draft",
+        "version": "0.1.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/frontends/web/react/ui/recipes/Approval.tsx",
+        "contract": "foundation/frontends/web/react/ui/recipes/Approval.tsx",
+        "passport": null,
+        "tokens": [],
+        "tests": [],
+        "docs": [],
+        "migration": "",
+        "summary": ""
+      },
+      {
+        "id": "recipes/BatchBar",
+        "name": "BatchBar",
+        "type": "recipes",
+        "layer": "recipes",
+        "status": "draft",
+        "version": "0.1.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/frontends/web/react/ui/recipes/BatchBar.tsx",
+        "contract": "foundation/frontends/web/react/ui/recipes/BatchBar.tsx",
+        "passport": null,
+        "tokens": [],
+        "tests": [],
+        "docs": [],
+        "migration": "",
+        "summary": ""
+      },
+      {
+        "id": "recipes/CommandPalette",
+        "name": "CommandPalette",
+        "type": "recipes",
+        "layer": "recipes",
+        "status": "draft",
+        "version": "0.1.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/frontends/web/react/ui/recipes/CommandPalette.tsx",
+        "contract": "foundation/frontends/web/react/ui/recipes/CommandPalette.tsx",
+        "passport": null,
+        "tokens": [],
+        "tests": [],
+        "docs": [],
+        "migration": "",
+        "summary": ""
+      },
+      {
+        "id": "recipes/Confirm",
+        "name": "Confirm",
+        "type": "recipes",
+        "layer": "recipes",
+        "status": "draft",
+        "version": "0.1.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/frontends/web/react/ui/recipes/Confirm.tsx",
+        "contract": "foundation/frontends/web/react/ui/recipes/Confirm.tsx",
+        "passport": null,
+        "tokens": [],
+        "tests": [],
+        "docs": [],
+        "migration": "",
+        "summary": ""
+      },
+      {
+        "id": "recipes/EditableTable",
+        "name": "EditableTable",
+        "type": "recipes",
+        "layer": "recipes",
+        "status": "draft",
+        "version": "0.1.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/frontends/web/react/ui/recipes/EditableTable.tsx",
+        "contract": "foundation/frontends/web/react/ui/recipes/EditableTable.tsx",
+        "passport": null,
+        "tokens": [],
+        "tests": [],
+        "docs": [],
+        "migration": "",
+        "summary": ""
+      },
+      {
+        "id": "recipes/EntityPage",
+        "name": "EntityPage",
+        "type": "recipes",
+        "layer": "recipes",
+        "status": "draft",
+        "version": "0.1.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/frontends/web/react/ui/recipes/EntityPage.tsx",
+        "contract": "foundation/frontends/web/react/ui/recipes/EntityPage.tsx",
+        "passport": null,
+        "tokens": [],
+        "tests": [],
+        "docs": [],
+        "migration": "",
+        "summary": ""
+      },
+      {
+        "id": "recipes/ExportJobDialog",
+        "name": "ExportJobDialog",
+        "type": "recipes",
+        "layer": "recipes",
+        "status": "draft",
+        "version": "0.1.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/frontends/web/react/ui/recipes/ExportJobDialog.tsx",
+        "contract": "foundation/frontends/web/react/ui/recipes/ExportJobDialog.tsx",
+        "passport": null,
+        "tokens": [],
+        "tests": [],
+        "docs": [],
+        "migration": "",
+        "summary": ""
+      },
+      {
+        "id": "recipes/FacetBar",
+        "name": "FacetBar",
+        "type": "recipes",
+        "layer": "recipes",
+        "status": "draft",
+        "version": "0.1.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/frontends/web/react/ui/recipes/FacetBar.tsx",
+        "contract": "foundation/frontends/web/react/ui/recipes/FacetBar.tsx",
+        "passport": null,
+        "tokens": [],
+        "tests": [],
+        "docs": [],
+        "migration": "",
+        "summary": ""
+      },
+      {
+        "id": "recipes/FilterPanel",
+        "name": "FilterPanel",
+        "type": "recipes",
+        "layer": "recipes",
+        "status": "draft",
+        "version": "0.1.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/frontends/web/react/ui/recipes/FilterPanel.tsx",
+        "contract": "foundation/frontends/web/react/ui/recipes/FilterPanel.tsx",
+        "passport": null,
+        "tokens": [],
+        "tests": [],
+        "docs": [],
+        "migration": "",
+        "summary": ""
+      },
+      {
+        "id": "recipes/FormDialog",
+        "name": "FormDialog 表单弹层",
+        "type": "recipes",
+        "layer": "recipes",
+        "status": "beta",
+        "version": "0.1.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/frontends/web/react/ui/recipes/FormDialog.tsx",
+        "contract": "foundation/frontends/web/react/ui/recipes/FormDialog.tsx",
+        "passport": "foundation/kernel/design/passports/form-dialog.passport.json",
+        "tokens": [
+          "--hs-s-space-*",
+          "--hs-c-dialog-*",
+          "--hs-s-font-*"
+        ],
+        "tests": [
+          "foundation/tools/visual/form-dialog.spec.ts",
+          "foundation/kernel/design/components"
+        ],
+        "docs": [
+          "规则.md"
+        ],
+        "migration": "新增配方；列表页新增/编辑优先用它，原页内表单保持兼容直到替换。",
+        "summary": ""
+      },
+      {
+        "id": "recipes/Grid",
+        "name": "Grid",
+        "type": "recipes",
+        "layer": "recipes",
+        "status": "draft",
+        "version": "0.1.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/frontends/web/react/ui/recipes/Grid.tsx",
+        "contract": "foundation/frontends/web/react/ui/recipes/Grid.tsx",
+        "passport": null,
+        "tokens": [],
+        "tests": [],
+        "docs": [],
+        "migration": "",
+        "summary": ""
+      },
+      {
+        "id": "recipes/ImportCsvDialog",
+        "name": "ImportCsvDialog",
+        "type": "recipes",
+        "layer": "recipes",
+        "status": "draft",
+        "version": "0.1.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/frontends/web/react/ui/recipes/ImportCsvDialog.tsx",
+        "contract": "foundation/frontends/web/react/ui/recipes/ImportCsvDialog.tsx",
+        "passport": null,
+        "tokens": [],
+        "tests": [],
+        "docs": [],
+        "migration": "",
+        "summary": ""
+      },
+      {
+        "id": "recipes/ManagedTable",
+        "name": "ManagedTable 表壳",
+        "type": "recipes",
+        "layer": "recipes",
+        "status": "certified",
+        "version": "0.6.1",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT",
+          "note": "自研表壳；行为走原生 table + Ark，视觉走 tokens。"
+        },
+        "source": "foundation/frontends/web/react/ui/recipes/ManagedTable.tsx",
+        "contract": "foundation/frontends/web/react/ui/recipes/ManagedTable.tsx",
+        "passport": "foundation/kernel/design/passports/managed-table.passport.json",
+        "tokens": [
+          "--hs-s-space-inline",
+          "--hs-s-space-stack",
+          "--hs-s-space-card",
+          "--hs-s-font-body",
+          "--hs-s-font-label",
+          "--hs-s-radius-panel"
+        ],
+        "tests": [
+          "foundation/kernel/domain/table.test.ts",
+          "foundation/kernel/domain/table-display.test.ts",
+          "foundation/kernel/domain/csv.test.ts",
+          "foundation/tools/visual/table.spec.ts",
+          "foundation/tools/visual/server-table.spec.ts",
+          "foundation/tools/visual/csv-table.spec.ts",
+          "foundation/tools/visual/view-settings.spec.ts"
+        ],
+        "docs": [
+          "foundation/文档/表格矩阵.md",
+          "规则.md"
+        ],
+        "migration": "工具栏动作组合并；固定布局/单行省略；隐藏文件输入改类。",
+        "summary": "自研表壳；行为走原生 table + Ark，视觉走 tokens。"
+      },
+      {
+        "id": "recipes/PageShell",
+        "name": "PageShell / Section / Grid 页面配方",
+        "type": "recipes",
+        "layer": "recipes",
+        "status": "beta",
+        "version": "0.1.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/frontends/web/react/ui/recipes/PageShell.tsx",
+        "contract": "foundation/frontends/web/react/ui/recipes/PageShell.tsx",
+        "passport": "foundation/kernel/design/passports/page-shell.passport.json",
+        "tokens": [
+          "--hs-c-page-padding",
+          "--hs-s-space-*",
+          "--hs-s-font-heading-*"
+        ],
+        "tests": [
+          "foundation/tools/visual/pages.spec.ts",
+          "foundation/kernel/design/components",
+          "foundation/kernel/design/components"
+        ],
+        "docs": [
+          "规则.md"
+        ],
+        "migration": "新增页面骨架配方；页面从手拼 style 对象迁移到 PageShell/Section/Grid。",
+        "summary": ""
+      },
+      {
+        "id": "recipes/QuickCreateRow",
+        "name": "QuickCreateRow",
+        "type": "recipes",
+        "layer": "recipes",
+        "status": "draft",
+        "version": "0.1.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/frontends/web/react/ui/recipes/QuickCreateRow.tsx",
+        "contract": "foundation/frontends/web/react/ui/recipes/QuickCreateRow.tsx",
+        "passport": null,
+        "tokens": [],
+        "tests": [],
+        "docs": [],
+        "migration": "",
+        "summary": ""
+      },
+      {
+        "id": "recipes/Section",
+        "name": "Section",
+        "type": "recipes",
+        "layer": "recipes",
+        "status": "draft",
+        "version": "0.1.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/frontends/web/react/ui/recipes/Section.tsx",
+        "contract": "foundation/frontends/web/react/ui/recipes/Section.tsx",
+        "passport": null,
+        "tokens": [],
+        "tests": [],
+        "docs": [],
+        "migration": "",
+        "summary": ""
+      },
+      {
+        "id": "recipes/Stat",
+        "name": "Stat",
+        "type": "recipes",
+        "layer": "recipes",
+        "status": "draft",
+        "version": "0.1.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/frontends/web/react/ui/recipes/Stat.tsx",
+        "contract": "foundation/frontends/web/react/ui/recipes/Stat.tsx",
+        "passport": null,
+        "tokens": [],
+        "tests": [],
+        "docs": [],
+        "migration": "",
+        "summary": ""
+      },
+      {
+        "id": "recipes/ViewSettingsPanel",
+        "name": "ViewSettingsPanel",
+        "type": "recipes",
+        "layer": "recipes",
+        "status": "draft",
+        "version": "0.1.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/frontends/web/react/ui/recipes/ViewSettingsPanel.tsx",
+        "contract": "foundation/frontends/web/react/ui/recipes/ViewSettingsPanel.tsx",
+        "passport": null,
+        "tokens": [],
+        "tests": [],
+        "docs": [],
+        "migration": "",
+        "summary": ""
+      }
+    ],
+    "layouts": [
+      {
+        "id": "layouts/console",
+        "name": "Console 布局",
+        "type": "layouts",
+        "layer": "layouts",
+        "status": "beta",
+        "version": "1.0.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/frontends/web/react/shell/layouts/console",
+        "contract": "foundation/frontends/web/react/shell/layouts/console/Layout.tsx",
+        "passport": "foundation/kernel/design/passports/layout-console.passport.json",
+        "tokens": [
+          "--hs-c-shell-row-*",
+          "--hs-c-shell-*"
+        ],
+        "tests": [
+          "foundation/kernel/domain/layout.test.ts",
+          "foundation/kernel/domain/slots.test.ts"
+        ],
+        "docs": [
+          "foundation/文档/架构.md"
+        ],
+        "migration": "新增布局并存；改配置切换。",
+        "summary": ""
+      },
+      {
+        "id": "layouts/dashboard",
+        "name": "Dashboard",
+        "type": "layouts",
+        "layer": "layouts",
+        "status": "draft",
+        "version": "0.1.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/frontends/web/react/shell/layouts/dashboard",
+        "contract": "foundation/frontends/web/react/shell/layouts/dashboard/Layout.tsx",
+        "passport": null,
+        "tokens": [],
+        "tests": [],
+        "docs": [],
+        "migration": "",
+        "summary": ""
+      },
+      {
+        "id": "layouts/landing",
+        "name": "Landing",
+        "type": "layouts",
+        "layer": "layouts",
+        "status": "draft",
+        "version": "0.1.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/frontends/web/react/shell/layouts/landing",
+        "contract": "foundation/frontends/web/react/shell/layouts/landing/Layout.tsx",
+        "passport": null,
+        "tokens": [],
+        "tests": [],
+        "docs": [],
+        "migration": "",
+        "summary": ""
+      },
+      {
+        "id": "layouts/workbench",
+        "name": "Workbench",
+        "type": "layouts",
+        "layer": "layouts",
+        "status": "draft",
+        "version": "0.1.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/frontends/web/react/shell/layouts/workbench",
+        "contract": "foundation/frontends/web/react/shell/layouts/workbench/Layout.tsx",
+        "passport": null,
+        "tokens": [],
+        "tests": [],
+        "docs": [],
+        "migration": "",
+        "summary": ""
+      }
+    ],
+    "shell": [
+      {
+        "id": "shell/console",
+        "name": "Console 外壳",
+        "type": "shell",
+        "layer": "shell",
+        "status": "beta",
+        "version": "2.0.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/kernel/design/shell/console",
+        "contract": "foundation/kernel/design/shell/console/contract.json",
+        "passport": "foundation/kernel/design/passports/shell-console.passport.json",
+        "tokens": [
+          "--hs-c-shell-row-*",
+          "--hs-c-rail-*",
+          "--hs-s-z-*"
+        ],
+        "tests": [
+          "foundation/kernel/domain/layout.test.ts",
+          "foundation/kernel/design/components"
+        ],
+        "docs": [
+          "foundation/文档/架构.md"
+        ],
+        "migration": "几何由 contract 投影；槽位新增不破坏旧 props。",
+        "summary": ""
+      }
+    ],
+    "page-templates": [
+      {
+        "id": "page-templates/FormPage",
+        "name": "FormPage 表单页",
+        "type": "page-templates",
+        "layer": "page-templates",
+        "status": "beta",
+        "version": "0.2.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/frontends/web/react/ui/page-templates/FormPage.tsx",
+        "contract": "foundation/frontends/web/react/ui/page-templates/FormPage.tsx",
+        "passport": "foundation/kernel/design/passports/form-page.passport.json",
+        "tokens": [
+          "--hs-c-page-padding",
+          "--hs-s-space-*",
+          "--hs-s-font-heading-*"
+        ],
+        "tests": [
+          "foundation/tools/visual/form-dialog.spec.ts",
+          "foundation/kernel/design/components"
+        ],
+        "docs": [
+          "foundation/文档/资产体系.md"
+        ],
+        "migration": "页头改走页面类；宽度用受控档位，删除 style 逃逸。",
+        "summary": ""
+      },
+      {
+        "id": "page-templates/ListPage",
+        "name": "ListPage 列表页",
+        "type": "page-templates",
+        "layer": "page-templates",
+        "status": "beta",
+        "version": "0.2.0",
+        "owner": "Qoder",
+        "provenance": {
+          "mode": "original",
+          "repo": ".",
+          "license": "MIT"
+        },
+        "source": "foundation/frontends/web/react/ui/page-templates/ListPage.tsx",
+        "contract": "foundation/frontends/web/react/ui/page-templates/ListPage.tsx",
+        "passport": "foundation/kernel/design/passports/list-page.passport.json",
+        "tokens": [
+          "--hs-s-font-heading-*",
+          "--hs-s-space-*"
+        ],
+        "tests": [
+          "foundation/kernel/domain/table.test.ts",
+          "foundation/tools/visual/pages.spec.ts",
+          "foundation/kernel/design/components"
+        ],
+        "docs": [
+          "foundation/文档/表格矩阵.md"
+        ],
+        "migration": "页头改走 PageShell；页面不再接受 style 逃逸。",
+        "summary": ""
+      }
+    ]
+  }
+}

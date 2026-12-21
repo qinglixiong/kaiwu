@@ -1,0 +1,1174 @@
+{
+  "schemaVersion": 1,
+  "generatedBy": "foundation/tools/build-docs.mjs",
+  "total": 27,
+  "totalVariants": 28,
+  "categories": [
+    "general",
+    "layout",
+    "navigation",
+    "input",
+    "data",
+    "feedback"
+  ],
+  "categoryLabels": {
+    "general": "通用",
+    "layout": "布局",
+    "navigation": "导航",
+    "input": "数据录入",
+    "data": "数据展示",
+    "feedback": "反馈",
+    "misc": "其他"
+  },
+  "components": [
+    {
+      "name": "alert",
+      "zh": "提示条",
+      "category": "feedback",
+      "summary": "内联语义提示，info/success/warning/danger 四语气。",
+      "useCases": [
+        "表单错误汇总",
+        "页级状态说明",
+        "结果提示"
+      ],
+      "searchTerms": [
+        "提示条",
+        "alert",
+        "警告",
+        "通知条"
+      ],
+      "aliases": [
+        "提示条",
+        "警告条",
+        "通知条"
+      ],
+      "notFor": "瞬时成功反馈用 Toast；用户决策用 Dialog。",
+      "examples": [
+        {
+          "title": "错误汇总",
+          "code": "<Alert tone=\"danger\" title=\"保存失败\">请检查必填项。</Alert>"
+        }
+      ],
+      "caveat": "错误紧跟字段优先于顶部汇总；danger 用 role=alert。",
+      "binding": "foundation/frontends/web/react/ui/components/Alert.tsx",
+      "variants": [
+        {
+          "name": "base",
+          "contractPath": "foundation/kernel/design/components/alert/base/contract.json",
+          "specPath": "foundation/kernel/design/components/alert/base/spec.ts",
+          "provenance": "original"
+        }
+      ]
+    },
+    {
+      "name": "badge",
+      "zh": "徽标",
+      "category": "data",
+      "summary": "状态/计数小标记。",
+      "useCases": [
+        "状态标记",
+        "未读计数",
+        "分类标签"
+      ],
+      "searchTerms": [
+        "徽标",
+        "badge",
+        "状态",
+        "计数",
+        "tag"
+      ],
+      "aliases": [
+        "徽标",
+        "标签",
+        "状态标记",
+        "计数",
+        "未读",
+        "角标"
+      ],
+      "notFor": "",
+      "examples": [
+        {
+          "title": "状态标记",
+          "code": "<Badge tone={tone}>{label}</Badge>"
+        }
+      ],
+      "caveat": "语义色走令牌，禁裸色。",
+      "binding": "foundation/frontends/web/react/ui/components/Badge.tsx",
+      "variants": [
+        {
+          "name": "classic",
+          "contractPath": "foundation/kernel/design/components/badge/classic/contract.json",
+          "specPath": "foundation/kernel/design/components/badge/classic/spec.ts",
+          "provenance": "original"
+        }
+      ]
+    },
+    {
+      "name": "button",
+      "zh": "按钮",
+      "category": "general",
+      "summary": "语义动作触发件，原生 button 行为，多尺寸多语义色。",
+      "useCases": [
+        "提交表单",
+        "触发操作",
+        "确认或取消"
+      ],
+      "searchTerms": [
+        "按钮",
+        "button",
+        "提交",
+        "操作",
+        "cta"
+      ],
+      "aliases": [
+        "按钮",
+        "主按钮",
+        "次按钮",
+        "提交按钮",
+        "操作按钮",
+        "确认",
+        "取消",
+        "CTA"
+      ],
+      "notFor": "",
+      "examples": [
+        {
+          "title": "主按钮",
+          "code": "<Button variant=\"primary\" onClick={save}>保存</Button>"
+        },
+        {
+          "title": "图标按钮",
+          "code": "<Button iconOnly title=\"新建\"><Icon name=\"plus\" size=\"sm\" /></Button>"
+        }
+      ],
+      "caveat": "行为归原生语义，禁内联键盘/ARIA；长相见 ui-spec。",
+      "binding": "foundation/frontends/web/react/ui/components/Button.tsx",
+      "variants": [
+        {
+          "name": "classic",
+          "contractPath": "foundation/kernel/design/components/button/classic/contract.json",
+          "specPath": "foundation/kernel/design/components/button/classic/spec.ts",
+          "provenance": "unknown"
+        },
+        {
+          "name": "pill",
+          "contractPath": "foundation/kernel/design/components/button/pill/contract.json",
+          "specPath": "foundation/kernel/design/components/button/pill/spec.ts",
+          "provenance": "unknown"
+        }
+      ]
+    },
+    {
+      "name": "checkbox",
+      "zh": "复选框",
+      "category": "input",
+      "summary": "多选开关，Ark/Zag 状态机行为。",
+      "useCases": [
+        "批量选择",
+        "勾选项",
+        "同意条款"
+      ],
+      "searchTerms": [
+        "复选",
+        "checkbox",
+        "勾选",
+        "多选"
+      ],
+      "aliases": [
+        "复选框",
+        "多选",
+        "勾选",
+        "打勾",
+        "批量选择",
+        "同意条款"
+      ],
+      "notFor": "",
+      "examples": [
+        {
+          "title": "批量选择",
+          "code": "<Checkbox label=\"全选当前页\" checked={allSelected} onCheckedChange={togglePage} />"
+        }
+      ],
+      "caveat": "行为接引擎，禁自写键盘逻辑。",
+      "binding": "foundation/frontends/web/react/ui/components/Checkbox.tsx",
+      "variants": [
+        {
+          "name": "classic",
+          "contractPath": "foundation/kernel/design/components/checkbox/classic/contract.json",
+          "specPath": "foundation/kernel/design/components/checkbox/classic/spec.ts",
+          "provenance": "original"
+        }
+      ]
+    },
+    {
+      "name": "codeview",
+      "zh": "代码视图",
+      "category": "data",
+      "summary": "只读代码/JSON 展示。",
+      "useCases": [
+        "展示契约",
+        "查看源码",
+        "调试输出"
+      ],
+      "searchTerms": [
+        "代码",
+        "code",
+        "json",
+        "源码",
+        "只读"
+      ],
+      "aliases": [
+        "代码块",
+        "代码视图",
+        "JSON 展示",
+        "只读代码",
+        "源码",
+        "复制代码"
+      ],
+      "notFor": "",
+      "examples": [
+        {
+          "title": "契约展示",
+          "code": "<CodeView code={json} language=\"json\" />"
+        }
+      ],
+      "caveat": "只读展示，不承担编辑。",
+      "binding": "foundation/frontends/web/react/ui/components/CodeView.tsx",
+      "variants": [
+        {
+          "name": "base",
+          "contractPath": "foundation/kernel/design/components/codeview/base/contract.json",
+          "specPath": "foundation/kernel/design/components/codeview/base/spec.ts",
+          "provenance": "original"
+        }
+      ]
+    },
+    {
+      "name": "dialog",
+      "zh": "对话框",
+      "category": "feedback",
+      "summary": "模态确认/编辑弹窗，Ark 引擎。",
+      "useCases": [
+        "确认删除",
+        "编辑详情",
+        "二次确认"
+      ],
+      "searchTerms": [
+        "对话框",
+        "dialog",
+        "弹窗",
+        "确认",
+        "modal"
+      ],
+      "aliases": [
+        "弹窗",
+        "对话框",
+        "模态框",
+        "确认框",
+        "删除确认",
+        "编辑弹窗"
+      ],
+      "notFor": "只需要短暂反馈时用 Toast；需要侧滑详情时用 Sheet。",
+      "examples": [
+        {
+          "title": "删除确认",
+          "code": "<Dialog open={open} onOpenChange={setOpen} title=\"删除配货单\" footer={<Button variant=\"danger\" onClick={remove}>删除</Button>}>删除后不可恢复。</Dialog>"
+        }
+      ],
+      "caveat": "模态层级固定，禁页面自建浮层盖内容区。",
+      "binding": "foundation/frontends/web/react/ui/components/Dialog.tsx",
+      "variants": [
+        {
+          "name": "classic",
+          "contractPath": "foundation/kernel/design/components/dialog/classic/contract.json",
+          "specPath": "foundation/kernel/design/components/dialog/classic/spec.ts",
+          "provenance": "original"
+        }
+      ]
+    },
+    {
+      "name": "empty",
+      "zh": "空状态",
+      "category": "data",
+      "summary": "无数据时的占位与引导。",
+      "useCases": [
+        "列表无数据",
+        "搜索无结果",
+        "首次使用引导"
+      ],
+      "searchTerms": [
+        "空状态",
+        "empty",
+        "无数据",
+        "占位"
+      ],
+      "aliases": [
+        "空状态",
+        "无数据",
+        "暂无数据",
+        "搜索无结果",
+        "占位"
+      ],
+      "notFor": "",
+      "examples": [
+        {
+          "title": "列表无数据",
+          "code": "<Empty title=\"没有配货单\" description=\"点右上角新建\" action={<Button variant=\"primary\">新建</Button>} />"
+        }
+      ],
+      "caveat": "引导动作由业务传入。",
+      "binding": "foundation/frontends/web/react/ui/components/Empty.tsx",
+      "variants": [
+        {
+          "name": "base",
+          "contractPath": "foundation/kernel/design/components/empty/base/contract.json",
+          "specPath": "foundation/kernel/design/components/empty/base/spec.ts",
+          "provenance": "original"
+        }
+      ]
+    },
+    {
+      "name": "field",
+      "zh": "表单字段",
+      "category": "input",
+      "summary": "标签+控件+提示/错误信息的表单字段包装。",
+      "useCases": [
+        "表单字段布局",
+        "显示校验错误",
+        "必填标记"
+      ],
+      "searchTerms": [
+        "字段",
+        "field",
+        "表单",
+        "label",
+        "校验"
+      ],
+      "aliases": [
+        "表单",
+        "表单字段",
+        "表单项",
+        "字段",
+        "标签",
+        "必填",
+        "校验",
+        "错误提示"
+      ],
+      "notFor": "",
+      "examples": [
+        {
+          "title": "带校验",
+          "code": "<Field label=\"备注\" required invalid={!!error} error={error}><Input value={note} onChange={setNote} /></Field>"
+        }
+      ],
+      "caveat": "只负责布局与提示，控件本身用 input/select 等。",
+      "binding": "foundation/frontends/web/react/ui/components/Field.tsx",
+      "variants": [
+        {
+          "name": "base",
+          "contractPath": "foundation/kernel/design/components/field/base/contract.json",
+          "specPath": "foundation/kernel/design/components/field/base/spec.ts",
+          "provenance": "original"
+        }
+      ]
+    },
+    {
+      "name": "icon",
+      "zh": "图标",
+      "category": "general",
+      "summary": "语义图标名映射到图标库。",
+      "useCases": [
+        "导航图标",
+        "操作图标",
+        "状态图标"
+      ],
+      "searchTerms": [
+        "图标",
+        "icon",
+        "svg",
+        "图形"
+      ],
+      "aliases": [
+        "图标",
+        "icon",
+        "图形",
+        "符号"
+      ],
+      "notFor": "",
+      "examples": [
+        {
+          "title": "语义图标",
+          "code": "<Icon name=\"refresh\" size=\"sm\" tone=\"tertiary\" />"
+        }
+      ],
+      "caveat": "用语义名，渲染层映射图标库（lucide）。",
+      "binding": "foundation/frontends/web/react/ui/components/Icon.tsx",
+      "variants": [
+        {
+          "name": "base",
+          "contractPath": "foundation/kernel/design/components/icon/base/contract.json",
+          "specPath": "foundation/kernel/design/components/icon/base/spec.ts",
+          "provenance": "original"
+        }
+      ]
+    },
+    {
+      "name": "input",
+      "zh": "输入框",
+      "category": "input",
+      "summary": "单行/多行文本输入，原生 input/textarea 语义。",
+      "useCases": [
+        "填写文本",
+        "搜索关键词",
+        "录入价格或规格"
+      ],
+      "searchTerms": [
+        "输入框",
+        "input",
+        "文本",
+        "搜索",
+        "textarea"
+      ],
+      "aliases": [
+        "输入框",
+        "文本框",
+        "搜索框",
+        "文本域",
+        "多行文本",
+        "金额输入"
+      ],
+      "notFor": "枚举选择用 Select，多选用 Checkbox，二态用 Switch。",
+      "examples": [
+        {
+          "title": "搜索框",
+          "code": "<Input prefix={<Icon name=\"search\" size=\"sm\" tone=\"tertiary\" />} placeholder=\"搜索品名\" />"
+        },
+        {
+          "title": "多行",
+          "code": "<Input multiline rows={3} value={note} onChange={setNote} />"
+        }
+      ],
+      "caveat": "表格内可输入区域须统一用本件，保证视觉一致。",
+      "binding": "foundation/frontends/web/react/ui/components/Input.tsx",
+      "variants": [
+        {
+          "name": "classic",
+          "contractPath": "foundation/kernel/design/components/input/classic/contract.json",
+          "specPath": "foundation/kernel/design/components/input/classic/spec.ts",
+          "provenance": "original"
+        }
+      ]
+    },
+    {
+      "name": "menu",
+      "zh": "菜单",
+      "category": "navigation",
+      "summary": "弹出式操作菜单，Ark 引擎。",
+      "useCases": [
+        "右键操作",
+        "更多操作",
+        "上下文菜单"
+      ],
+      "searchTerms": [
+        "菜单",
+        "menu",
+        "右键",
+        "操作列表"
+      ],
+      "aliases": [
+        "菜单",
+        "下拉菜单",
+        "更多操作",
+        "右键菜单",
+        "操作列表",
+        "上下文菜单"
+      ],
+      "notFor": "",
+      "examples": [
+        {
+          "title": "更多操作",
+          "code": "<Menu trigger={<Button iconOnly title=\"更多\"><Icon name=\"more\" /></Button>} items={actions} onSelect={run} />"
+        }
+      ],
+      "caveat": "焦点与键盘归引擎。",
+      "binding": "foundation/frontends/web/react/ui/components/Menu.tsx",
+      "variants": [
+        {
+          "name": "classic",
+          "contractPath": "foundation/kernel/design/components/menu/classic/contract.json",
+          "specPath": "foundation/kernel/design/components/menu/classic/spec.ts",
+          "provenance": "original"
+        }
+      ]
+    },
+    {
+      "name": "pagination",
+      "zh": "分页",
+      "category": "navigation",
+      "summary": "页码导航与每页条数。",
+      "useCases": [
+        "翻页",
+        "跳页",
+        "调整每页条数"
+      ],
+      "searchTerms": [
+        "分页",
+        "pagination",
+        "翻页",
+        "页码"
+      ],
+      "aliases": [
+        "分页",
+        "翻页",
+        "页码",
+        "上一页",
+        "下一页",
+        "每页条数"
+      ],
+      "notFor": "",
+      "examples": [
+        {
+          "title": "分页",
+          "code": "<Pagination count={total} pageSize={size} page={page} onPageChange={setPage} />"
+        }
+      ],
+      "caveat": "纯展示+派发，分页计算归 core 纯函数。",
+      "binding": "foundation/frontends/web/react/ui/components/Pagination.tsx",
+      "variants": [
+        {
+          "name": "classic",
+          "contractPath": "foundation/kernel/design/components/pagination/classic/contract.json",
+          "specPath": "foundation/kernel/design/components/pagination/classic/spec.ts",
+          "provenance": "original"
+        }
+      ]
+    },
+    {
+      "name": "popover",
+      "zh": "弹出面板",
+      "category": "feedback",
+      "summary": "非模态补充信息浮层，Ark 引擎。",
+      "useCases": [
+        "筛选面板",
+        "视图设置",
+        "更多操作入口"
+      ],
+      "searchTerms": [
+        "弹出面板",
+        "popover",
+        "浮层",
+        "气泡面板"
+      ],
+      "aliases": [
+        "弹出层",
+        "浮层",
+        "弹出面板",
+        "气泡面板"
+      ],
+      "notFor": "需要用户确认用 Dialog；侧滑详情用 Sheet；短暂反馈用 Toast。",
+      "examples": [
+        {
+          "title": "筛选面板",
+          "code": "<Popover open={open} onOpenChange={setOpen} trigger={<Button>筛选</Button>}>筛选条件</Popover>"
+        }
+      ],
+      "caveat": "非模态，不做确认；浮层 portal 到 body 根层。",
+      "binding": "foundation/frontends/web/react/ui/components/Popover.tsx",
+      "variants": [
+        {
+          "name": "classic",
+          "contractPath": "foundation/kernel/design/components/popover/classic/contract.json",
+          "specPath": "foundation/kernel/design/components/popover/classic/spec.ts",
+          "provenance": "original"
+        }
+      ]
+    },
+    {
+      "name": "progress",
+      "zh": "进度条",
+      "category": "feedback",
+      "summary": "异步任务进度，确定值或不确定态，Ark 引擎。",
+      "useCases": [
+        "导出任务进度",
+        "批量处理进度",
+        "上传进度"
+      ],
+      "searchTerms": [
+        "进度条",
+        "progress",
+        "进度",
+        "加载进度"
+      ],
+      "aliases": [
+        "进度",
+        "进度条",
+        "加载条"
+      ],
+      "notFor": "短于 1 秒的等待用 Skeleton 占位即可。",
+      "examples": [
+        {
+          "title": "导出进度",
+          "code": "<Progress value={42} label=\"导出中\" />"
+        }
+      ],
+      "caveat": "只在有可量化进度时用；未知时长用不确定态。",
+      "binding": "foundation/frontends/web/react/ui/components/Progress.tsx",
+      "variants": [
+        {
+          "name": "classic",
+          "contractPath": "foundation/kernel/design/components/progress/classic/contract.json",
+          "specPath": "foundation/kernel/design/components/progress/classic/spec.ts",
+          "provenance": "original"
+        }
+      ]
+    },
+    {
+      "name": "select",
+      "zh": "选择器",
+      "category": "input",
+      "summary": "下拉单选/多选，Ark 引擎。",
+      "useCases": [
+        "挑选规格型号",
+        "选择分类",
+        "筛选条件"
+      ],
+      "searchTerms": [
+        "选择",
+        "select",
+        "下拉",
+        "dropdown",
+        "筛选"
+      ],
+      "aliases": [
+        "下拉框",
+        "下拉选择",
+        "选择器",
+        "筛选",
+        "规格选择",
+        "单选下拉"
+      ],
+      "notFor": "",
+      "examples": [
+        {
+          "title": "筛选条件",
+          "code": "<Select items={statusOptions} value={status} onValueChange={setStatus} placeholder=\"全部\" />"
+        }
+      ],
+      "caveat": "选项数据由业务传入，组件不持业务。",
+      "binding": "foundation/frontends/web/react/ui/components/Select.tsx",
+      "variants": [
+        {
+          "name": "classic",
+          "contractPath": "foundation/kernel/design/components/select/classic/contract.json",
+          "specPath": "foundation/kernel/design/components/select/classic/spec.ts",
+          "provenance": "original"
+        }
+      ]
+    },
+    {
+      "name": "sheet",
+      "zh": "侧滑面板",
+      "category": "feedback",
+      "summary": "边缘滑出的详情/编辑面板。",
+      "useCases": [
+        "查看详情",
+        "侧边编辑",
+        "筛选面板"
+      ],
+      "searchTerms": [
+        "侧滑",
+        "sheet",
+        "面板",
+        "抽屉",
+        "drawer"
+      ],
+      "aliases": [
+        "抽屉",
+        "侧滑",
+        "侧边面板",
+        "详情面板",
+        "侧边编辑",
+        "筛选面板"
+      ],
+      "notFor": "需要打断用户做确认时用 Dialog。",
+      "examples": [
+        {
+          "title": "行详情",
+          "code": "<Sheet open={!!row} onOpenChange={close} title={row?.name}>{detail}</Sheet>"
+        }
+      ],
+      "caveat": "与外壳右栏浮层职责不同，业务面板用本件。",
+      "binding": "foundation/frontends/web/react/ui/components/Sheet.tsx",
+      "variants": [
+        {
+          "name": "classic",
+          "contractPath": "foundation/kernel/design/components/sheet/classic/contract.json",
+          "specPath": "foundation/kernel/design/components/sheet/classic/spec.ts",
+          "provenance": "original"
+        }
+      ]
+    },
+    {
+      "name": "skeleton",
+      "zh": "加载占位",
+      "category": "feedback",
+      "summary": "内容加载中的形状占位，带 shimmer。",
+      "useCases": [
+        "页面加载骨架",
+        "表格行占位",
+        "卡片占位"
+      ],
+      "searchTerms": [
+        "骨架屏",
+        "skeleton",
+        "加载占位",
+        "shimmer"
+      ],
+      "aliases": [
+        "骨架屏",
+        "加载占位",
+        "占位符"
+      ],
+      "notFor": "有可量化进度用 Progress。",
+      "examples": [
+        {
+          "title": "文本行占位",
+          "code": "<div aria-busy=\"true\"><Skeleton shape=\"line\" width=\"md\" /></div>"
+        }
+      ],
+      "caveat": "装饰性占位对读屏隐藏；容器标 aria-busy。",
+      "binding": "foundation/frontends/web/react/ui/components/Skeleton.tsx",
+      "variants": [
+        {
+          "name": "base",
+          "contractPath": "foundation/kernel/design/components/skeleton/base/contract.json",
+          "specPath": "foundation/kernel/design/components/skeleton/base/spec.ts",
+          "provenance": "original"
+        }
+      ]
+    },
+    {
+      "name": "stack",
+      "zh": "堆叠",
+      "category": "layout",
+      "summary": "间距一致的横/纵布局原语。",
+      "useCases": [
+        "排列控件",
+        "统一间距",
+        "响应式堆叠"
+      ],
+      "searchTerms": [
+        "堆叠",
+        "stack",
+        "布局",
+        "间距",
+        "flex"
+      ],
+      "aliases": [
+        "堆叠",
+        "布局",
+        "纵向排列",
+        "横向排列",
+        "间距"
+      ],
+      "notFor": "",
+      "examples": [
+        {
+          "title": "表单行",
+          "code": "<Stack direction=\"row\" gap={2} wrap>{fields}</Stack>"
+        }
+      ],
+      "caveat": "间距走令牌，禁裸 px。",
+      "binding": "foundation/frontends/web/react/ui/components/Stack.tsx",
+      "variants": [
+        {
+          "name": "base",
+          "contractPath": "foundation/kernel/design/components/stack/base/contract.json",
+          "specPath": "foundation/kernel/design/components/stack/base/spec.ts",
+          "provenance": "original"
+        }
+      ]
+    },
+    {
+      "name": "surface",
+      "zh": "面板",
+      "category": "layout",
+      "summary": "卡片/面板/提示等表面容器。",
+      "useCases": [
+        "卡片容器",
+        "分区面板",
+        "提示信息块"
+      ],
+      "searchTerms": [
+        "面板",
+        "surface",
+        "卡片",
+        "card",
+        "容器"
+      ],
+      "aliases": [
+        "面板",
+        "卡片",
+        "容器",
+        "表面",
+        "信息块"
+      ],
+      "notFor": "",
+      "examples": [
+        {
+          "title": "卡片",
+          "code": "<Surface variant=\"raised\" padding=\"md\" interactive onClick={open}>{children}</Surface>"
+        }
+      ],
+      "caveat": "只提供表面与圆角阴影，内容自由组合。",
+      "binding": "foundation/frontends/web/react/ui/components/Surface.tsx",
+      "variants": [
+        {
+          "name": "base",
+          "contractPath": "foundation/kernel/design/components/surface/base/contract.json",
+          "specPath": "foundation/kernel/design/components/surface/base/spec.ts",
+          "provenance": "original"
+        }
+      ]
+    },
+    {
+      "name": "switch",
+      "zh": "开关",
+      "category": "input",
+      "summary": "二态切换，药丸轨道圆滑块，Ark 引擎首件。",
+      "useCases": [
+        "启用停用",
+        "切换设置",
+        "明暗模式"
+      ],
+      "searchTerms": [
+        "开关",
+        "switch",
+        "toggle",
+        "启用"
+      ],
+      "aliases": [
+        "开关",
+        "切换",
+        "启用",
+        "停用",
+        "toggle"
+      ],
+      "notFor": "两个以上选项用 Select，不是开关。",
+      "examples": [
+        {
+          "title": "启用停用",
+          "code": "<Switch label={on ? \"启用\" : \"停用\"} checked={on} onCheckedChange={setOn} />"
+        }
+      ],
+      "caveat": "受控/非受控由绑定处理，长相只走令牌。",
+      "binding": "foundation/frontends/web/react/ui/components/Switch.tsx",
+      "variants": [
+        {
+          "name": "classic",
+          "contractPath": "foundation/kernel/design/components/switch/classic/contract.json",
+          "specPath": "foundation/kernel/design/components/switch/classic/spec.ts",
+          "provenance": "original"
+        }
+      ]
+    },
+    {
+      "name": "table",
+      "zh": "表格",
+      "category": "data",
+      "summary": "列定义+排序+渲染的数据表。",
+      "useCases": [
+        "展示台账",
+        "进销存列表",
+        "价格表"
+      ],
+      "searchTerms": [
+        "表格",
+        "table",
+        "列表",
+        "台账",
+        "排序"
+      ],
+      "aliases": [
+        "表格",
+        "数据表",
+        "列表",
+        "台账",
+        "数据列表",
+        "排序表",
+        "分页表"
+      ],
+      "notFor": "少量只读数据可以先用普通列表或卡片。",
+      "examples": [
+        {
+          "title": "基础表",
+          "code": "<Table columns={columns} rows={rows} rowKey={(r) => r.id} />"
+        },
+        {
+          "title": "管理表",
+          "code": "<ManagedTable {...list} rows={rows} rowKey={(r) => r.id} actions={<Button variant=\"primary\">新建</Button>} />"
+        }
+      ],
+      "caveat": "可输入单元格须用 input 件；排序值由列定义提供。",
+      "binding": "foundation/frontends/web/react/ui/components/Table.tsx",
+      "variants": [
+        {
+          "name": "classic",
+          "contractPath": "foundation/kernel/design/components/table/classic/contract.json",
+          "specPath": "foundation/kernel/design/components/table/classic/spec.ts",
+          "provenance": "original"
+        }
+      ]
+    },
+    {
+      "name": "tabs",
+      "zh": "标签页",
+      "category": "navigation",
+      "summary": "同一视图内多面板切换。",
+      "useCases": [
+        "切换视图",
+        "分组内容",
+        "详情分页"
+      ],
+      "searchTerms": [
+        "标签页",
+        "tabs",
+        "切换",
+        "分页签"
+      ],
+      "aliases": [
+        "标签页",
+        "页签",
+        "切换视图",
+        "内容切换",
+        "分组切换"
+      ],
+      "notFor": "",
+      "examples": [
+        {
+          "title": "页内切换",
+          "code": "<Tabs items={tabs}>{panels}</Tabs>"
+        }
+      ],
+      "caveat": "与外壳文档标签不同：本件是页内切换，不占全局标签。",
+      "binding": "foundation/frontends/web/react/ui/components/Tabs.tsx",
+      "variants": [
+        {
+          "name": "classic",
+          "contractPath": "foundation/kernel/design/components/tabs/classic/contract.json",
+          "specPath": "foundation/kernel/design/components/tabs/classic/spec.ts",
+          "provenance": "original"
+        }
+      ]
+    },
+    {
+      "name": "text",
+      "zh": "文本",
+      "category": "general",
+      "summary": "排版变体（标题/正文/数字/弱化）。",
+      "useCases": [
+        "标题正文",
+        "数字金额",
+        "弱化说明"
+      ],
+      "searchTerms": [
+        "文本",
+        "text",
+        "排版",
+        "字体",
+        "数字"
+      ],
+      "aliases": [
+        "文本",
+        "文字",
+        "标题",
+        "正文",
+        "数字",
+        "金额",
+        "代码文本"
+      ],
+      "notFor": "",
+      "examples": [
+        {
+          "title": "金额",
+          "code": "<Text variant=\"numeric\">¥{price.toFixed(2)}</Text>"
+        }
+      ],
+      "caveat": "数字用 numeric 变体保证等宽对齐。",
+      "binding": "foundation/frontends/web/react/ui/components/Text.tsx",
+      "variants": [
+        {
+          "name": "base",
+          "contractPath": "foundation/kernel/design/components/text/base/contract.json",
+          "specPath": "foundation/kernel/design/components/text/base/spec.ts",
+          "provenance": "original"
+        }
+      ]
+    },
+    {
+      "name": "toast",
+      "zh": "轻提示",
+      "category": "feedback",
+      "summary": "短暂操作反馈，自动消失。",
+      "useCases": [
+        "保存成功提示",
+        "错误提醒",
+        "操作反馈"
+      ],
+      "searchTerms": [
+        "提示",
+        "toast",
+        "反馈",
+        "snackbar"
+      ],
+      "aliases": [
+        "轻提示",
+        "提示",
+        "成功提示",
+        "错误提示",
+        "操作反馈",
+        "消息提示"
+      ],
+      "notFor": "需要用户确认、输入或停留阅读时用 Dialog。",
+      "examples": [
+        {
+          "title": "操作反馈",
+          "code": "toast.create({ title: \"保存成功\", type: \"success\" })"
+        }
+      ],
+      "caveat": "只作瞬时反馈，不承载需用户决策的内容。",
+      "binding": "foundation/frontends/web/react/ui/components/Toast.tsx",
+      "variants": [
+        {
+          "name": "classic",
+          "contractPath": "foundation/kernel/design/components/toast/classic/contract.json",
+          "specPath": "foundation/kernel/design/components/toast/classic/spec.ts",
+          "provenance": "original"
+        }
+      ]
+    },
+    {
+      "name": "toolbar",
+      "zh": "工具条",
+      "category": "general",
+      "summary": "成组操作按钮与分隔。",
+      "useCases": [
+        "批量操作栏",
+        "编辑器工具",
+        "视图切换"
+      ],
+      "searchTerms": [
+        "工具条",
+        "toolbar",
+        "操作栏",
+        "按钮组"
+      ],
+      "aliases": [
+        "工具条",
+        "操作栏",
+        "按钮组",
+        "批量操作栏",
+        "工具栏"
+      ],
+      "notFor": "",
+      "examples": [
+        {
+          "title": "表壳工具条",
+          "code": "<Toolbar><ToolbarGroup>{search}</ToolbarGroup><ToolbarSpacer /><ToolbarGroup>{actions}</ToolbarGroup></Toolbar>"
+        }
+      ],
+      "caveat": "只摆零件，具体动作用 button/menu。",
+      "binding": "foundation/frontends/web/react/ui/components/Toolbar.tsx",
+      "variants": [
+        {
+          "name": "base",
+          "contractPath": "foundation/kernel/design/components/toolbar/base/contract.json",
+          "specPath": "foundation/kernel/design/components/toolbar/base/spec.ts",
+          "provenance": "original"
+        }
+      ]
+    },
+    {
+      "name": "tooltip",
+      "zh": "文字提示",
+      "category": "feedback",
+      "summary": "悬停/聚焦显示的说明气泡，Ark 引擎。",
+      "useCases": [
+        "图标按钮说明",
+        "缩略文案全称",
+        "术语解释"
+      ],
+      "searchTerms": [
+        "文字提示",
+        "tooltip",
+        "气泡",
+        "悬浮提示"
+      ],
+      "aliases": [
+        "提示气泡",
+        "悬浮提示",
+        "文字提示"
+      ],
+      "notFor": "需要交互或长文案用 Popover；瞬时反馈用 Toast。",
+      "examples": [
+        {
+          "title": "图标按钮说明",
+          "code": "<Tooltip content=\"导出 CSV\"><Button iconOnly icon=\"download\" /></Tooltip>"
+        }
+      ],
+      "caveat": "只放一句话说明，不承载可交互内容。",
+      "binding": "foundation/frontends/web/react/ui/components/Tooltip.tsx",
+      "variants": [
+        {
+          "name": "classic",
+          "contractPath": "foundation/kernel/design/components/tooltip/classic/contract.json",
+          "specPath": "foundation/kernel/design/components/tooltip/classic/spec.ts",
+          "provenance": "original"
+        }
+      ]
+    },
+    {
+      "name": "tree",
+      "zh": "树",
+      "category": "navigation",
+      "summary": "层级数据展开/选择。",
+      "useCases": [
+        "目录导航",
+        "分类树",
+        "组织层级"
+      ],
+      "searchTerms": [
+        "树",
+        "tree",
+        "层级",
+        "目录",
+        "展开"
+      ],
+      "aliases": [
+        "树",
+        "树形",
+        "层级",
+        "目录树",
+        "分类树",
+        "组织架构"
+      ],
+      "notFor": "",
+      "examples": [
+        {
+          "title": "分类树",
+          "code": "<Tree nodes={categories} defaultExpanded={[root]} onSelectedChange={pick} />"
+        }
+      ],
+      "caveat": "展开态由组件管理，数据由业务传入。",
+      "binding": "foundation/frontends/web/react/ui/components/Tree.tsx",
+      "variants": [
+        {
+          "name": "classic",
+          "contractPath": "foundation/kernel/design/components/tree/classic/contract.json",
+          "specPath": "foundation/kernel/design/components/tree/classic/spec.ts",
+          "provenance": "original"
+        }
+      ]
+    }
+  ]
+}

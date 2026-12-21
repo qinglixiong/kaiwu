@@ -1,0 +1,7 @@
+@import './spec.generated.css';
+
+.hs-checkbox { display: inline-flex; align-items: center; gap: var(--hs-c-checkbox-gap); cursor: pointer; --hs-c-checkbox-checked: var(--hs-s-color-brand-fill); }
+.hs-checkbox-control { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; box-sizing: border-box; width: var(--hs-c-checkbox-box); height: var(--hs-c-checkbox-box); border-radius: var(--hs-c-checkbox-radius); border: var(--hs-s-border-hairline) solid var(--hs-s-color-border-l2); transition: background var(--hs-s-motion-duration-fast) var(--hs-s-motion-ease-out), border-color var(--hs-s-motion-duration-fast) var(--hs-s-motion-ease-out); }
+.hs-checkbox-indicator { display: inline-flex; color: var(--hs-s-color-label-on-brand); }
+.hs-checkbox-indicator .hs-icon { width: var(--hs-s-icon-xs); height: var(--hs-s-icon-xs); stroke-width: 2.5; }
+.hs-checkbox-label { font-size: var(--hs-c-checkbox-label-size); color: var(--hs-s-color-label-primary); }

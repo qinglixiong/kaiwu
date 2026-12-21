@@ -1,0 +1,16 @@
+@import './spec.generated.css';
+
+/* Text：字号由方案变量给；语义色只走 alias 令牌。 */
+.hs-text[data-variant='body'] { font-size: var(--hs-s-font-body); }
+.hs-text[data-variant='caption'] { font-size: var(--hs-s-font-caption); }
+.hs-text[data-variant='numeric'] { font-size: var(--hs-s-font-body); font-variant-numeric: tabular-nums; }
+.hs-text[data-variant='code'] { font-size: var(--hs-s-font-label); font-family: var(--hs-s-font-family-code); }
+.hs-text[data-tone='primary'] { color: var(--hs-s-color-label-primary); }
+.hs-text[data-tone='secondary'] { color: var(--hs-s-color-label-secondary); }
+.hs-text[data-tone='tertiary'] { color: var(--hs-s-color-label-tertiary); }
+.hs-text[data-tone='brand'] { color: var(--hs-s-color-label-brand); }
+.hs-text[data-tone='danger'] { color: var(--hs-s-color-state-danger); }
+.hs-text[data-weight='400'] { font-weight: 400; }
+.hs-text[data-weight='500'] { font-weight: 500; }
+.hs-text[data-weight='600'] { font-weight: 600; }
+.hs-text[data-weight='700'] { font-weight: 700; }

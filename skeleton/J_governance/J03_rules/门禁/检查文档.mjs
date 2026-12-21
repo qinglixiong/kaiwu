@@ -14,7 +14,8 @@ const root = path.resolve(here, '../../..');
 const stdPath = path.join(root, 'J_governance/J02_docs/分层标准.md');
 const stdText = fs.readFileSync(stdPath, 'utf8');
 
-const SKIP = new Set(['node_modules', '.git', 'dist', 'build', 'output']);
+/* absorbed = 外部项目保真迁入文档（原样存档，不按本仓文档准入/单一承载规则管） */
+const SKIP = new Set(['node_modules', '.git', 'dist', 'build', 'output', 'absorbed']);
 function allMarkdown(dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     if (SKIP.has(e.name)) continue;

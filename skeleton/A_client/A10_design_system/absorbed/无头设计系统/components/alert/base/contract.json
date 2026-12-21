@@ -1,0 +1,16 @@
+{
+  "version": "1.0.0",
+  "name": "hs-alert-base",
+  "provenance": {
+    "mode": "original",
+    "note": "自研图纸：复用 primitives 的 .hs-alert 四语气软底深字（taste.md），组件层只加图标/标题/描述的布局；role 随语气，无行为引擎。"
+  },
+  "spec": {
+    "id": "alert-base",
+    "description": "内联语义提示条：info/success/warning/danger 四语气，复用原语长相，role 随语气",
+    "parts": ["root", "icon", "title", "desc"],
+    "states": [],
+    "gap": "var(--hs-s-space-stack)",
+    "titleSize": "var(--hs-s-font-emphasis)"
+  }
+}

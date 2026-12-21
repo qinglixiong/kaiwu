@@ -1,0 +1,7 @@
+@import './spec.generated.css';
+
+.hs-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--hs-s-space-stack); padding: var(--hs-s-space-section); text-align: center; color: var(--hs-s-color-label-tertiary); }
+.hs-empty-icon { display: inline-flex; font-size: var(--hs-s-font-title); color: var(--hs-s-color-label-tertiary); }
+.hs-empty-title { color: var(--hs-s-color-label-secondary); font-size: var(--hs-s-font-emphasis); font-weight: var(--hs-s-weight-emphasis); }
+.hs-empty-desc { font-size: var(--hs-s-font-label); }
+.hs-empty-action { margin-top: var(--hs-s-space-stack); }

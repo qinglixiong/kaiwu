@@ -1,0 +1,18 @@
+{
+  "version": "1.0.0",
+  "name": "hs-tooltip-classic",
+  "provenance": {
+    "mode": "original",
+    "note": "自研图纸：行为接 @ark-ui/react Tooltip（MIT），开合延迟与定位归 Zag 状态机，动效归 motion.css 的 data-scope='tooltip' 选择器。"
+  },
+  "spec": {
+    "id": "tooltip-classic",
+    "description": "经典文字提示：悬停/聚焦显示的小气泡，用于图标按钮与缩略文案",
+    "bg": "var(--hs-s-color-bg-inverse)",
+    "color": "var(--hs-s-color-label-inverse)",
+    "radius": "var(--hs-s-radius-small)",
+    "padding": "var(--hs-s-space-inline)",
+    "fontSize": "var(--hs-s-font-caption)",
+    "maxWidth": "var(--hs-s-space-page)"
+  }
+}

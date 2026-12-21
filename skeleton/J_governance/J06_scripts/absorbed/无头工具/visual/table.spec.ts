@@ -1,0 +1,150 @@
+import { test, expect } from '@playwright/test'
+
+test('ManagedTable 亮色 / 暗色 / 状态', { tag: '@pixel' }, async ({ page }) => {
+  await page.goto('/design-assets/content/table')
+  const tables = page.locator('.hs-cc-stage [data-managed-table]')
+  await expect(tables).toHaveCount(1)
+  await expect(tables.nth(0).locator('.hs-table').first()).toBeVisible()
+  await expect(tables.nth(0)).toHaveScreenshot('managed-table-light.png')
+
+  await page.evaluate(() => {
+    document.documentElement.dataset.theme = 'qoder-dark'
+  })
+  await expect(tables.nth(0)).toHaveScreenshot('managed-table-dark.png')
+  await page.evaluate(() => {
+    document.documentElement.dataset.theme = 'qoder'
+  })
+
+  await page.getByRole('button', { name: '状态与异常' }).click()
+  const stateTables = page.locator('.hs-cc-stage [data-managed-table]')
+  await expect(stateTables).toHaveCount(3)
+  await expect(stateTables.nth(0)).toHaveScreenshot('managed-table-loading.png')
+  await expect(stateTables.nth(2)).toHaveScreenshot('managed-table-error.png')
+})
+test('ManagedTable 选择列：勾选框完整落在单元格内，不被相邻列遮挡', async ({ page }) => {
+  await page.goto('/design-assets/content/table')
+  await expect(page.locator('h1')).toContainText('表格')
+  const table = page.locator('.hs-cc-stage [data-managed-table]').first()
+  const cells = table.locator('th.hs-table-select-cell, td.hs-table-select-cell')
+  await expect(cells.first()).toBeVisible()
+  const count = await cells.count()
+  expect(count).toBeGreaterThan(1)
+  for (let index = 0; index < Math.min(count, 4); index += 1) {
+    const cell = cells.nth(index)
+    const input = cell.locator('input.hs-table-select')
+    const cellBox = await cell.boundingBox()
+    const inputBox = await input.boundingBox()
+    expect(cellBox).not.toBeNull()
+    expect(inputBox).not.toBeNull()
+    expect(inputBox!.x).toBeGreaterThanOrEqual(cellBox!.x)
+    expect(inputBox!.x + inputBox!.width).toBeLessThanOrEqual(cellBox!.x + cellBox!.width)
+    expect(inputBox!.y).toBeGreaterThanOrEqual(cellBox!.y)
+    expect(inputBox!.y + inputBox!.height).toBeLessThanOrEqual(cellBox!.y + cellBox!.height)
+    const hit = await page.evaluate(({ x, y }) => {
+      const element = document.elementFromPoint(x, y)
+      return element instanceof HTMLElement ? element.className : ''
+    }, { x: inputBox!.x + inputBox!.width / 2, y: inputBox!.y + inputBox!.height / 2 })
+    expect(hit).toContain('hs-table-select')
+  }
+})
+
+test('表格可访问名：排序按钮状态与 aria-sort 同步', async ({ page }) => {
+  await page.goto('/design-assets/content/table')
+  const table = page.locator('.hs-cc-stage [data-managed-table]').first()
+  const th = table.locator('th[aria-sort]').first()
+  await expect(th).toHaveAttribute('aria-sort', 'none')
+  await expect(table.getByRole('button', { name: /品名，未排序；点击升序/ })).toBeVisible()
+  await table.getByRole('button', { name: /品名，未排序；点击升序/ }).click()
+  await expect(th).toHaveAttribute('aria-sort', 'ascending')
+  await expect(table.getByRole('button', { name: /品名，升序；点击降序/ })).toBeVisible()
+})
+
+test('批量选择：全选当前页、Shift 区间、筛选结果全选与清空', async ({ page }) => {
+  await page.goto('/design-assets/content/table')
+  await page.getByRole('button', { name: '批量选择与键盘' }).click()
+  const table = page.locator('.hs-cc-stage [data-managed-table]')
+  await expect(table.locator('tr.hs-table-row')).toHaveCount(3)
+  const checks = table.locator('td.hs-table-select-cell input[type=checkbox]')
+  await checks.nth(0).click()
+  await expect(table.getByText('已选 1 项（跨页保留）')).toBeVisible()
+  await checks.nth(2).click({ modifiers: ['Shift'] })
+  await expect(table.getByText('已选 3 项（跨页保留）')).toBeVisible()
+  await table.getByRole('button', { name: '选择全部 8 条结果' }).click()
+  await expect(table.getByText('已选 8 项（跨页保留）')).toBeVisible()
+  await expect(table.getByText('已选全部 8 条结果')).toBeVisible()
+  await table.getByRole('button', { name: '清空选择' }).click()
+  await expect(table.locator('.hs-selection-bar')).toHaveCount(0)
+
+  await table.getByPlaceholder('搜索品名').fill('电气')
+  await expect(table.locator('.hs-managed-footer')).toContainText('共 5 条')
+  await expect(table.locator('tr.hs-table-row')).toHaveCount(3)
+  await table.getByRole('checkbox', { name: '全选当前页' }).click()
+  await expect(table.getByText('已选 3 项（跨页保留）')).toBeVisible()
+  await table.getByRole('button', { name: '选择全部 5 条结果' }).click()
+  await expect(table.getByText('已选 5 项（跨页保留）')).toBeVisible()
+  await expect(table.getByText('已选全部 5 条结果')).toBeVisible()
+  await table.getByPlaceholder('搜索品名').fill('不存在')
+  await expect(table).toContainText('没有匹配的记录')
+})
+
+test('网格键盘导航：单一行停靠点、方向键/首尾、Space 勾选、Enter 打开详情', async ({ page }) => {
+  await page.goto('/design-assets/content/table')
+  await page.getByRole('button', { name: '批量选择与键盘' }).click()
+  const table = page.locator('.hs-cc-stage [data-managed-table]')
+  const rows = table.locator('tr.hs-table-row')
+  await expect(rows.nth(0)).toHaveAttribute('tabindex', '0')
+  await expect(rows.nth(1)).toHaveAttribute('tabindex', '-1')
+  await rows.nth(0).focus()
+  await page.keyboard.press('ArrowDown')
+  await expect(rows.nth(1)).toBeFocused()
+  await page.keyboard.press('End')
+  await expect(rows.nth(2)).toBeFocused()
+  await page.keyboard.press('Home')
+  await expect(rows.nth(0)).toBeFocused()
+  await page.keyboard.press('Space')
+  await expect(table.getByText('已选 1 项（跨页保留）')).toBeVisible()
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.hs-sheet-content')).toBeVisible()
+  await expect(page.locator('.hs-sheet-content')).toContainText('日丰 PPR 管')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.hs-sheet-content')).toHaveCount(0)
+})
+
+test('加载骨架：状态区加载态使用骨架屏而非文字空态', async ({ page }) => {
+  await page.goto('/design-assets/content/table')
+  await page.getByRole('button', { name: '状态与异常' }).click()
+  const stateTables = page.locator('.hs-cc-stage [data-managed-table]')
+  await expect(stateTables).toHaveCount(3)
+  await expect(stateTables.nth(0)).toHaveAttribute('aria-busy', 'true')
+  await expect(stateTables.nth(0).getByRole('status')).toHaveAttribute('aria-label', '正在加载数据')
+  await expect(stateTables.nth(0).locator('.hs-table-skeleton-head')).toBeVisible()
+})
+
+test('响应式与触控：375/735/1024 无页面横向溢出，手机批量条吸底且触控目标≥44', async ({ page }) => {
+  for (const width of [375, 735, 1024]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/design-assets/content/table')
+    await page.getByRole('button', { name: '批量选择与键盘' }).click()
+    const table = page.locator('.hs-cc-stage [data-managed-table]')
+    await expect(table.locator('tr.hs-table-row')).toHaveCount(3)
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    expect(overflow, `viewport ${width} 不应横向溢出`).toBeLessThanOrEqual(1)
+    await expect(table.locator('.hs-managed-toolbar .hs-btn').first()).toBeVisible()
+    if (width <= 767) {
+      const hitBox = await table.locator('label.hs-table-select-hit').first().boundingBox()
+      expect(hitBox).not.toBeNull()
+      expect(hitBox!.width).toBeGreaterThanOrEqual(43.5)
+      expect(hitBox!.height).toBeGreaterThanOrEqual(43.5)
+      await table.locator('td.hs-table-select-cell input[type=checkbox]').first().click()
+      const bar = table.locator('.hs-selection-bar')
+      await expect(bar).toBeVisible()
+      expect(await bar.evaluate((el) => getComputedStyle(el).position)).toBe('sticky')
+      const actionBox = await bar.locator('.hs-btn').first().boundingBox()
+      expect(actionBox).not.toBeNull()
+      expect(actionBox!.height).toBeGreaterThanOrEqual(43.5)
+      const overflowWithBar = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+      expect(overflowWithBar, `viewport ${width} 批量条不应造成横向溢出`).toBeLessThanOrEqual(1)
+    }
+  }
+})

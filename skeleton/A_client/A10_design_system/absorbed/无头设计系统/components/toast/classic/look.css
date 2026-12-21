@@ -1,0 +1,7 @@
+@import './spec.generated.css';
+
+.hs-toast-viewport { z-index: var(--hs-s-z-toast); }
+.hs-toast-root { position: relative; box-sizing: border-box; display: flex; flex-direction: column; gap: var(--hs-s-space-inline); min-width: var(--hs-c-toast-min-width); padding: var(--hs-s-space-field); background: var(--hs-s-color-menu-fill); border: var(--hs-c-toast-contract-border); border-radius: var(--hs-s-radius-panel); box-shadow: var(--hs-s-shadow-2); }
+.hs-toast-title { color: var(--hs-s-color-label-primary); font-size: var(--hs-s-font-body); }
+.hs-toast-description { color: var(--hs-s-color-label-secondary); font-size: var(--hs-s-font-label); }
+.hs-toast-close { position: absolute; top: var(--hs-s-space-stack); right: var(--hs-s-space-stack); display: inline-flex; padding: var(--hs-s-space-inline); border: none; border-radius: var(--hs-s-radius-control); background: transparent; color: var(--hs-s-color-label-tertiary); cursor: pointer; }

@@ -1,0 +1,6 @@
+@import './spec.generated.css';
+
+/* Pagination：页码方块＋省略号；选中/禁用归 state.css。 */
+.hs-pag { display: flex; align-items: center; gap: var(--hs-s-space-inline); }
+.hs-pag-item, .hs-pag-btn { display: inline-flex; align-items: center; justify-content: center; min-width: var(--hs-s-size-control-sm); height: var(--hs-s-size-control-sm); padding: 0 var(--hs-s-space-stack); border: var(--hs-s-border-hairline) solid transparent; border-radius: var(--hs-s-radius-control); background: none; color: var(--hs-s-color-label-primary); font-size: var(--hs-s-font-label); cursor: pointer; }
+.hs-pag-ellipsis { color: var(--hs-s-color-label-tertiary); }

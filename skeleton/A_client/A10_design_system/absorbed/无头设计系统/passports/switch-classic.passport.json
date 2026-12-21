@@ -1,0 +1,30 @@
+{
+  "id": "switch-classic",
+  "owner": "Qoder",
+  "provenance": {
+    "mode": "original",
+    "repo": ".",
+    "license": "MIT"
+  },
+  "name": "开关 classic",
+  "layer": "component",
+  "version": "1.0.0",
+  "status": "certified",
+  "contract": "foundation/kernel/design/components/switch/classic/contract.json",
+  "tokens": [
+    "--hs-c-switch-*"
+  ],
+  "behavior": {
+    "engine": "ark-ui",
+    "a11y": "Ark 状态机键盘/焦点/ARIA"
+  },
+  "tests": [
+    "foundation/tests/component-readiness.test.ts",
+    "projects/cockpit/tests/component-catalog.test.ts"
+  ],
+  "docs": [
+    "foundation/kernel/design/components/README.md"
+  ],
+  "migration": "方案并存，不删既有变体。",
+  "registry": "foundation/frontends/web/react/ui/registry.json"
+}

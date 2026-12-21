@@ -40,7 +40,7 @@ function walk(dir, root, nodes, contents) {
     const full = path.join(dir, e.name);
     const rel = path.relative(root, full).split(path.sep).join('/').normalize('NFC');
     if (e.isDirectory()) {
-      if (SKIP_DIRS.has(e.name)) continue;
+      if (SKIP_DIRS.has(e.name) || e.name === 'absorbed') continue; /* 迁入保真存档不进验收台（账本登记，见 example/absorb-headless/） */
       nodes.push({ p: rel, t: e.name, d: 1, layer: isLayerDir(e.name) ? e.name.slice(0, 3) : undefined });
       walk(full, root, nodes, contents);
       continue;
@@ -60,6 +60,8 @@ function walk(dir, root, nodes, contents) {
         contents[rel] = viewProjectedStub(e.name, rel);
       } else if (/\.test\.mjs$/.test(rel) && size > HEAVY_TEST_BYTES) {
         contents[rel] = '<p>长测试源码（>16KB）不在单页内嵌，以仓库文件与测试入口为准。</p>';
+      } else if (/\/absorbed\//.test(rel)) {
+        contents[rel] = '<p>迁入保真存档（原样保留，非运行态）；按迁移账本 example/absorb-headless/迁移账本.json 查来源与归位。</p>';
       } else if (ABSORBED_SOURCE.test(rel)) {
         contents[rel] = '<p>无头迁入源码（账本 example/absorb-headless/迁移账本.json），原文以仓库为准。</p>';
       } else {

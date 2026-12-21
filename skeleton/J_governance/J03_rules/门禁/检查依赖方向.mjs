@@ -33,7 +33,8 @@ const allowedDomains = {
   J: null,
 };
 const SOURCE_EXT = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.vue', '.svelte', '.py', '.go', '.java', '.kt', '.swift', '.rb', '.rs', '.php', '.cs']);
-const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', 'output']);
+/* absorbed = 外部项目保真迁入区（原样存档、非运行态；改写为 .mjs 并接线后才移出该目录受本门禁约束） */
+const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', 'output', 'absorbed']);
 
 // 收集层目录与源码文件
 const layers = []; // {code, letter, absDir}

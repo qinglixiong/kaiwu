@@ -1,0 +1,9 @@
+/* ⚙️ 本文件由 foundation/tools/build-specs.mjs 从 contract.json.spec 生成——勿手改。 */
+:root {
+  --hs-c-surface-contract-variants-flat-border: none;
+  --hs-c-surface-contract-variants-flat-shadow: none;
+  --hs-c-surface-contract-variants-raised-border: var(--hs-s-border-hairline) solid var(--hs-s-color-border-l2);
+  --hs-c-surface-contract-variants-outline-background: transparent;
+  --hs-c-surface-contract-variants-outline-border: var(--hs-s-border-hairline) solid var(--hs-s-color-border-l2);
+  --hs-c-surface-contract-variants-outline-shadow: none;
+}

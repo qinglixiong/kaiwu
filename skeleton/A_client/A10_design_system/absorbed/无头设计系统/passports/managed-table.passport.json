@@ -1,0 +1,53 @@
+{
+  "id": "managed-table",
+  "name": "ManagedTable 表壳",
+  "layer": "recipe",
+  "version": "0.6.1",
+  "status": "certified",
+  "owner": "Qoder",
+  "provenance": {
+    "mode": "original",
+    "repo": ".",
+    "license": "MIT",
+    "note": "自研表壳；行为走原生 table + Ark，视觉走 tokens。"
+  },
+  "contract": "foundation/frontends/web/react/ui/recipes/ManagedTable.tsx",
+  "tokens": [
+    "--hs-s-space-inline",
+    "--hs-s-space-stack",
+    "--hs-s-space-card",
+    "--hs-s-font-body",
+    "--hs-s-font-label",
+    "--hs-s-radius-panel"
+  ],
+  "behavior": {
+    "engine": "native table + Ark UI",
+    "keyboard": "行 Enter/Space 由 ManagedTable rowProps 注入；搜索/分页/按钮原生语义",
+    "a11y": "原生 table 语义；勾选为原生 checkbox；分页走 Ark；行键盘激活已接"
+  },
+  "responsive": [
+    "table",
+    "cards/auto < 768",
+    "detail drawer"
+  ],
+  "data": [
+    "client-side search/sort/pagination",
+    "server mode: total/onQueryChange",
+    "CSV import/export"
+  ],
+  "tests": [
+    "foundation/kernel/domain/table.test.ts",
+    "foundation/kernel/domain/table-display.test.ts",
+    "foundation/kernel/domain/csv.test.ts",
+    "foundation/tools/visual/table.spec.ts",
+    "foundation/tools/visual/server-table.spec.ts",
+    "foundation/tools/visual/csv-table.spec.ts",
+    "foundation/tools/visual/view-settings.spec.ts"
+  ],
+  "docs": [
+    "foundation/文档/表格矩阵.md",
+    "规则.md"
+  ],
+  "migration": "工具栏动作组合并；固定布局/单行省略；隐藏文件输入改类。",
+  "registry": "foundation/frontends/web/react/ui/registry.json"
+}

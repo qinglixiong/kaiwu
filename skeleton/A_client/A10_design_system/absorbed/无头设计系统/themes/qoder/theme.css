@@ -1,0 +1,137 @@
+/* ============================================================
+   Qoder 风格皮肤（v3，PLAT-ARCH-004 / DEC-018）
+   设计值提取自本机 Qoder.app forest-light / forest-dark 主题，
+   只取颜色与材质；圆角、控件档、图标档属于几何，皮肤不得覆盖。
+   ============================================================ */
+
+/* ---------- forest-light ---------- */
+[data-theme='qoder'] {
+  --hs-s-font-family-text: 'Instrument Sans', 'Inter', -apple-system, BlinkMacSystemFont,
+    'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  --hs-s-color-surface-canvas: #f3f3ef;
+  --hs-s-color-surface-panel: #ffffff;
+  --hs-s-color-surface-raised: #ffffff;
+  --hs-s-color-surface-sunken: #e8ecea;
+
+  /* 品牌绿（实测 #316e50 系） */
+  --hs-s-color-brand-fill: #316e50;
+  --hs-s-color-brand-hover: #2a5e44;
+  --hs-s-color-brand-active: #1c4432;
+  --hs-s-color-brand-soft: #edf5f1;
+  --hs-s-color-brand-soft-hover: #e2eee8;
+  --hs-s-color-label-brand: #316e50;
+  --hs-s-color-border-focus: #316e50;
+  --hs-s-color-border-brand: #316e50;
+  --hs-s-color-label-on-brand: #ffffff;
+
+  /* 表面分层（实测 #fdfdfd / #fbfcfb / #f2f4f2） */
+  --hs-s-color-bg-base: #fbfcfb;
+  --hs-s-color-bg-layer-1: #ffffff;
+  --hs-s-color-bg-layer-2: #fdfdfd;
+  --hs-s-color-bg-layer-3: #f2f4f2;
+  --hs-s-color-bg-sunken: #e8ecea;
+  --hs-s-color-bg-hover: rgb(20 20 20 / 5%);
+  --hs-s-color-bg-active: rgb(20 20 20 / 8%);
+  --hs-s-color-bg-selected: #edf5f1;
+  --hs-s-color-input-fill: #ffffff;
+  --hs-s-color-bubble-fill: #f2f4f2;
+
+  /* 文字（实测 #141414 / #4a4a4a / #636261 / #838280 / #bcbbba） */
+  --hs-s-color-label-primary: #141414;
+  --hs-s-color-label-secondary: #4a4a4a;
+  --hs-s-color-label-tertiary: #636261;
+  --hs-s-color-label-caption: #838280;
+  --hs-s-color-label-disabled: #bcbbba;
+  --hs-s-color-menu-icon: #636261;
+
+  /* 发丝边：对标黑透明 6/8/12% 档位 */
+  --hs-s-color-border-l1: var(--hs-s-border-hairline-1);
+  --hs-s-color-border-l2: var(--hs-s-border-hairline-2);
+  --hs-s-color-border-l3: var(--hs-s-border-hairline-4);
+
+  /* 状态色（实测语义色板） */
+  --hs-s-color-state-danger: #c9363e;
+  --hs-s-color-state-danger-hover: #e04b53;
+  --hs-s-color-state-danger-soft: #fdf2f0;
+  --hs-s-color-state-success: #2e7d4f;
+  --hs-s-color-state-success-soft: #ebf7f0;
+  --hs-s-color-state-warning: #8a5a00;
+  --hs-s-color-state-warning-soft: #fefbe8;
+  --hs-s-color-state-info: #0969a8;
+  --hs-s-color-state-info-soft: #e9f6fe;
+
+  /* 阴影：换成 Qoder 双层柔光配方 */
+  --hs-s-shadow-1: var(--hs-c-shell-elevation-1);
+  --hs-s-shadow-2: var(--hs-c-shell-elevation-2);
+  --hs-s-shadow-3: var(--hs-c-shell-elevation-3);
+  --hs-s-color-focus-ring: var(--hs-s-color-focus-ring);
+
+  /* 毛玻璃：浮层走半透明面（受 texture 开关与系统偏好回退） */
+  --hs-s-color-surface-popover: var(--hs-s-effect-glass-popover);
+  --hs-s-color-surface-popover-solid: var(--hs-s-effect-glass-popover-solid);
+  --hs-s-color-menu-fill: var(--hs-s-color-surface-popover);
+  --hs-s-color-send-fill: #316e50;
+  --hs-s-color-send-hover: #2a5e44;
+  --hs-s-color-link: #316e50;
+}
+
+/* ---------- forest-dark ---------- */
+[data-theme='qoder-dark'] {
+  --hs-s-color-surface-canvas: #111110;
+  --hs-s-color-surface-panel: #1c1b19;
+  --hs-s-color-surface-raised: #22221f;
+  --hs-s-color-surface-sunken: #0e0e0e;
+
+  /* 品牌绿（实测暗色提亮 #8ee5a1 / #73cd94 / #5cb870 系） */
+  --hs-s-color-brand-fill: #5cb870;
+  --hs-s-color-brand-hover: #73cd94;
+  --hs-s-color-brand-active: #8ee5a1;
+  --hs-s-color-brand-soft: #14261c;
+  --hs-s-color-brand-soft-hover: #1a2e21;
+  --hs-s-color-label-brand: #8ee5a1;
+  --hs-s-color-border-focus: #73cd94;
+  --hs-s-color-border-brand: #5cb870;
+  --hs-s-color-label-on-brand: #0b110e;
+
+  /* 表面分层（实测 #111110 / #22221f / #242421 / #0e0e0e） */
+  --hs-s-color-bg-base: #111110;
+  --hs-s-color-bg-layer-1: #1c1b19;
+  --hs-s-color-bg-layer-2: #22221f;
+  --hs-s-color-bg-layer-3: #242421;
+  --hs-s-color-bg-sunken: #0e0e0e;
+  --hs-s-color-bg-hover: rgb(255 255 255 / 6%);
+  --hs-s-color-bg-active: rgb(255 255 255 / 10%);
+  --hs-s-color-bg-selected: #14261c;
+  --hs-s-color-input-fill: #22221f;
+  --hs-s-color-bubble-fill: #242421;
+
+  /* 文字（实测 #eeeeeb / #b4b4ac / #8b918d / #7b7b74 / #585853） */
+  --hs-s-color-label-primary: #eeeeeb;
+  --hs-s-color-label-secondary: #b4b4ac;
+  --hs-s-color-label-tertiary: #8b918d;
+  --hs-s-color-label-caption: #7b7b74;
+  --hs-s-color-label-disabled: #585853;
+  --hs-s-color-menu-icon: #8b918d;
+
+  /* 发丝边：对标白透明 8/12/16% 档位 */
+  --hs-s-color-border-l1: var(--hs-s-border-hairline-2);
+  --hs-s-color-border-l2: var(--hs-s-border-hairline-3);
+  --hs-s-color-border-l3: var(--hs-s-border-hairline-4);
+
+  /* 状态色（实测暗语义色板） */
+  --hs-s-color-state-danger: #ff6b70;
+  --hs-s-color-state-danger-hover: #ff8a8e;
+  --hs-s-color-state-danger-soft: #3a2122;
+  --hs-s-color-state-success: #73cd94;
+  --hs-s-color-state-success-soft: #14261c;
+  --hs-s-color-state-warning: #ffd666;
+  --hs-s-color-state-warning-soft: #2e2812;
+  --hs-s-color-state-info: #75beff;
+  --hs-s-color-state-info-soft: #122636;
+
+  /* 暗色毛玻璃面与阴影已在 texture.css 的 [data-theme=qoder-dark] 适配，这里只接入 */
+  --hs-s-color-menu-fill: var(--hs-s-color-surface-popover);
+  --hs-s-color-send-fill: #5cb870;
+  --hs-s-color-send-hover: #73cd94;
+  --hs-s-color-link: #8ee5a1;
+}

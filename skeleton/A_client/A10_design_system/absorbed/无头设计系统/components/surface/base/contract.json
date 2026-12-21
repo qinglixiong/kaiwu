@@ -1,0 +1,39 @@
+{
+  "version": "1.0.0",
+  "name": "hs-surface-base",
+  "provenance": {
+    "mode": "original",
+    "note": "自研图纸：行为接 @ark-ui/react（MIT）或原生语义元素，长相映射 --hs-*。视觉手感对标用户自有项目 tkb-hx-studio（original，无 LICENSE，仅作视觉参考未搬代码）。"
+  },
+  "spec": {
+    "id": "surface-base",
+    "description": "面容器：flat/raised/outline 三档 elevation",
+    "parts": [
+      "root"
+    ],
+    "states": [
+      "interactive"
+    ],
+    "sizes": {
+      "radius": "var(--hs-s-radius-panel)",
+      "padding": "var(--hs-s-space-card)"
+    },
+    "variants": {
+      "flat": {
+        "background": "var(--hs-s-color-surface-panel)",
+        "border": "none",
+        "shadow": "none"
+      },
+      "raised": {
+        "background": "var(--hs-s-color-surface-raised)",
+        "border": "var(--hs-s-border-hairline) solid var(--hs-s-color-border-l2)",
+        "shadow": "var(--hs-s-shadow-1)"
+      },
+      "outline": {
+        "background": "transparent",
+        "border": "var(--hs-s-border-hairline) solid var(--hs-s-color-border-l2)",
+        "shadow": "none"
+      }
+    }
+  }
+}

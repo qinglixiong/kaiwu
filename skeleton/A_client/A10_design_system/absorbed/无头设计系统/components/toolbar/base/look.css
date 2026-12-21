@@ -1,0 +1,7 @@
+@import './spec.generated.css';
+
+/* Toolbar：横排动作条；间距与内边距由方案变量给。 */
+.hs-toolbar { display: flex; align-items: center; flex-wrap: wrap; min-height: var(--hs-s-size-control-md); gap: var(--hs-s-space-stack); padding-inline: var(--hs-s-space-stack); }
+.hs-toolbar-group { display: inline-flex; align-items: center; gap: var(--hs-s-space-inline); }
+.hs-toolbar-spacer { flex: 1 1 auto; min-width: 0; }
+.hs-toolbar-sep { width: var(--hs-s-space-hairline); align-self: stretch; margin: var(--hs-s-space-inline) 0; background: var(--hs-s-color-border-l2); }
