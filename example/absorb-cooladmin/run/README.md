@@ -6,10 +6,10 @@
 
 ```bash
 cd example/absorb-cooladmin/run
-node server.mjs        # http://localhost:8790
+node server.mjs        # http://localhost:8791
 ```
 
-打开 `http://localhost:8790`：
+打开 `http://localhost:8791`：
 
 - 登录页：Logo + 「Cool Admin」+ 描述「快速开发后台权限管理系统」+ 用户名/密码/验证码 + 登录 + Copyright © COOL
 - 演示账号：`admin/123456`（超管，看全部）、`operation/123456`（运营：用户/角色/菜单+新建用户）、`user/123456`（普通：工作台+用户只读）

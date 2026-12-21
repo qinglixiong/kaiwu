@@ -19,6 +19,7 @@ import { chineseMapPage } from './views/chinese-map-page.mjs';
 import { deliveryPage } from './views/delivery-page.mjs';
 import { startupPage, legendPage } from './views/reuse-page.mjs';
 import { layerStandardPage } from './views/layer-standard-page.mjs';
+import { appMapPage } from './views/app-map-page.mjs';
 import { loadLayerMap } from './core/layer-map.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -100,6 +101,7 @@ const VIEWS = [
   { p: 'skeleton/A_client/A10_design_system/~组件契约矩阵', t: '组件契约矩阵', layer: 'A10', html: contractsPage({ catalog, contracts }) },
   { p: 'skeleton/A_client/A01_view/~视图层外壳', t: '视图层 · 外壳', layer: 'A01', html: viewLayerPage({ a01Dir: a01 }) },
   { p: 'skeleton/A_client/A02_interaction/~交互契约矩阵', t: '交互契约矩阵', layer: 'A02', html: interactionPage({ a02Dir: a02 }) },
+  { p: 'skeleton/J_governance/J02_docs/~应用地图', t: '应用地图', layer: 'J02', html: await appMapPage({ repoRoot }) },
   { p: 'skeleton/J_governance/J02_docs/~新项目启动', t: '新项目启动', layer: 'J02', html: startupPage({ layerMap, cats: reuseCats }) },
   { p: 'skeleton/J_governance/J02_docs/~状态与类别解读', t: '状态与类别解读', layer: 'J02', html: legendPage() },
 ];

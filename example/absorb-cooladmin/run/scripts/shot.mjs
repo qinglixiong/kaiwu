@@ -16,7 +16,7 @@ const pwPath = CANDIDATES.find((p) => fs.existsSync(p));
 if (!pwPath) { console.error('找不到 playwright-core'); process.exit(2); }
 const { chromium } = require(pwPath);
 const EXE = '/Users/mac/Library/Caches/ms-playwright/chromium-1255/chrome-mac-x64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing';
-const BASE = process.env.CA_BASE || 'http://localhost:8790';
+const BASE = process.env.CA_BASE || 'http://localhost:8791';
 const OUT = path.resolve(__dirname, '../../evidence/actual');
 const noShots = process.argv.includes('--no-shots');
 

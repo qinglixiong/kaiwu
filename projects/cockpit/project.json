@@ -1,0 +1,8 @@
+{
+  "id": "cockpit",
+  "title": "驾驶舱",
+  "icon": "dashboard",
+  "order": 10,
+  "description": "分层底座的主控台：项目、台账、交付物、系统与帮助",
+  "defaultRoute": "/cockpit/business/registry/projects"
+}

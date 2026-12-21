@@ -9,6 +9,9 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, '../../../..');
 
 const skipDirs = new Set(['.git', '.local', 'node_modules', '.obsidian', 'out']);
+/* 运行态且被 .gitignore 忽略的目录：项目数据（projects/<id>/data）与交付构建（output/）不属"入库文本" */
+const skipAbs = new Set([path.join(repo, 'output')]);
+const isProjectDataDir = (rel) => /^projects\/[^/]+\/data$/.test(rel.split(path.sep).join('/'));
 const textExt = new Set(['.md', '.mjs', '.js', '.cjs', '.json', '.yml', '.yaml', '.sh', '.command', '.txt', '.html', '.css', '.ts', '.sql', '.env', '']);
 
 const patterns = [
@@ -23,7 +26,9 @@ const walk = (dir) => {
     if (e.name.startsWith('.') && skipDirs.has(e.name)) continue;
     if (e.isDirectory()) {
       if (skipDirs.has(e.name)) continue;
-      walk(path.join(dir, e.name));
+      const abs = path.join(dir, e.name);
+      if (skipAbs.has(abs) || isProjectDataDir(path.relative(repo, abs))) continue;
+      walk(abs);
       continue;
     }
     const ext = path.extname(e.name);

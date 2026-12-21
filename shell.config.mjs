@@ -1,0 +1,41 @@
+// shell.config.mjs —— 分层仓的唯一装配开关（等价原无头项目 shell.config.ts，零依赖纯 ESM）。
+// 轴成员的名字就是目录名；门禁会校验每个选项真实存在：
+//   design.theme      → skeleton/A_client/A10_design_system/themes/<theme>
+//   apps[入口].mount  → projects/<project>/project.json（可选 sections 只挂分区）
+//   dev.port / host   → 统一入口（同进程同源提供页面与 /api）
+// 改主题/换数据/换部署/改剖面，只改这里；skeleton 与项目代码一行不动。
+
+export default {
+  name: '开物',
+  // 设计资产轴（A10）
+  design: {
+    brand: 'cockpit',
+    theme: 'cockpit', // A10 themes/cockpit（极简绿灰）
+  },
+  // 数据与认证轴（先本地文件，后续换 sqlite/远端只改这里）
+  backends: {
+    data: 'file',
+    auth: 'local',
+  },
+  // 部署目标轴
+  deploy: {
+    target: 'full-server',
+  },
+  // 开发运行轴：一个产品一个地址，页面与 /api 同进程同源，无需构建
+  dev: {
+    topology: 'integrated',
+    port: 5173,
+    host: '0.0.0.0',
+  },
+  // 交付剖面轴：一个入口挂哪些项目/分区；开发态（dev）自动发现全部项目
+  apps: {
+    cockpit: {
+      title: '驾驶舱',
+      mount: [{ project: 'cockpit' }, { project: 'storefront' }],
+    },
+    lab: {
+      title: '内部台',
+      mount: [{ project: 'cockpit', sections: ['business'] }],
+    },
+  },
+};

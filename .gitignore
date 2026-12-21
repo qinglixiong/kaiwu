@@ -25,3 +25,7 @@ skeleton/J_governance/J10_console/out/publish.json
 .env.*
 !.env.example
 .local/
+
+# 统一装配运行态：交付产物、项目本地数据、用户运行数据（不进库；历史与源码由 Git 跟踪）
+output/
+projects/*/data/

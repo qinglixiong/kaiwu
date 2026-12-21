@@ -27,6 +27,7 @@ const steps = [
   ['层卡生成物比对', ['J_governance/J06_scripts/脚本/生成层卡.mjs', '--check'], '*'],
   ['层内标准数据与生成物', ['J_governance/J03_rules/门禁/检查层内标准.mjs'], '*'],
   ['目录结构', ['J_governance/J03_rules/门禁/检查目录结构.mjs'], '*'],
+  ['项目层与统一装配', ['J_governance/J03_rules/门禁/检查项目.mjs'], '*'],
   ['层表口径一致', ['J_governance/J03_rules/门禁/检查层表口径.mjs'], '*'],
   ['依赖方向与内核纯性', ['J_governance/J03_rules/门禁/检查依赖方向.mjs'], '*'],
   ['归位判定唯一源', ['J_governance/J03_rules/门禁/检查归位判定.mjs'], '*'],
@@ -80,6 +81,7 @@ const steps = [
   ['D01 领域服务层内测试', ['--test', 'D_domain/D01_service/tests/codegen.test.mjs', 'D_domain/D01_service/tests/log-stats.test.mjs', 'D_domain/D01_service/tests/crud-rules.test.mjs'], 'D01'],
   ['C01 应用服务层内测试', ['--test', 'C_application/C01_service/tests/service.test.mjs'], 'C01'],
   ['C05 装配层内测试', ['--test', 'C_application/C05_composition_root/tests/composition-root.test.mjs', 'C_application/C05_composition_root/tests/routing.test.mjs'], 'C05'],
+  ['项目端到端测试（驾驶舱 + 商城前台）', ['--test', '../projects/cockpit/tests/cockpit.test.mjs', '../projects/storefront/tests/storefront.test.mjs'], 'C05'],
   ['A03 状态层内测试', ['--test', 'A_client/A03_state/tests/state.test.mjs', 'A_client/A03_state/tests/store.test.mjs'], 'A03'],
   ['A06 端侧数据访问层内测试', ['--test', 'A_client/A06_data_access/tests/memory_data_source.test.mjs', 'A_client/A06_data_access/tests/remote_data_source.test.mjs'], 'A06'],
   ['I03 测试与验收层内测试', ['--test', 'I_delivery/I03_test/tests/b07_wire_contract.test.mjs', 'I_delivery/I03_test/tests/parity.test.mjs', 'I_delivery/I03_test/tests/swap_store_zero_change.test.mjs', 'I_delivery/I03_test/tests/e2e_skeleton.test.mjs'], 'I03'],
@@ -127,7 +129,7 @@ if (fixFirst) rebuild();
 /* pre-commit 快子集：只跑扫描类秒级门禁；测试/产物一致/设计系统重校验留给每批手动全量＋CI。
    失败仍会拦提交；全量结论以手动一次与 CI 干净检出为准，不靠记忆保一致性。 */
 const FAST_NAMES = new Set([
-  '目录结构', '层表口径一致', '依赖方向与内核纯性', '归位判定唯一源', '文档链接与白名单', '单一承载登记', '密钥不入库',
+  '目录结构', '项目层与统一装配', '层表口径一致', '依赖方向与内核纯性', '归位判定唯一源', '文档链接与白名单', '单一承载登记', '密钥不入库',
   '层内标准数据与生成物',
   '流水线单一', '规则与门禁可追溯', '壳槽位节奏', '部署清单合规', '构建脚本登记',
 ]);

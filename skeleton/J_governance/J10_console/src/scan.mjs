@@ -28,6 +28,9 @@ function viewProjectedStub(name, rel) {
 /* 从 headless-shell 迁入的原样源码（absorbed，已按层归位并进迁移账本）：树保留、内容不在单页重复内嵌，
    控 R-CN-18 单页体积；源码以仓库为准（example/absorb-headless/迁移账本.json 一一对应）。 */
 const ABSORBED_SOURCE = /^(skeleton\/D_domain\/D07_bounded_context\/src\/[^/]+|skeleton\/D_domain\/D08_port\/contracts\/[^/]+\.contract\.md|skeleton\/C_application\/C05_composition_root\/src\/compose\/[^/]+|skeleton\/F_infrastructure\/F07_kernel_capability\/src\/defaults\/[^/]+|skeleton\/E_data\/E08_migration\/src\/relational[^/]*|skeleton\/H_cross_cutting\/H01_observability\/src\/(perf|http-trace)[^/]*|skeleton\/H_cross_cutting\/H07_i18n\/src\/format\.mjs)$/;
+/* S29 统一宿主运行时大块源码（C05 src/app 约 70KB）与配套大块治理/视图源码：树保留，内容不在单页重复内嵌，
+   控 R-CN-18 单页体积上限；运行时结构与装配见验收台「应用地图」视图，源码以仓库为准。 */
+const S29_RUNTIME_SOURCE = /^(skeleton\/C_application\/C05_composition_root\/src\/app\/.+|skeleton\/J_governance\/J10_console\/src\/shell\/.+|skeleton\/J_governance\/J10_console\/src\/views\/app-map-page\.mjs|skeleton\/J_governance\/J10_console\/src\/build\.mjs|skeleton\/J_governance\/J03_rules\/门禁\/检查项目\.mjs|skeleton\/E_data\/E04_persistence\/src\/json_file_store\.mjs|skeleton\/A_client\/A08_rendering\/src\/string\.mjs)$/;
 const isLayerDir = (name) => /^[A-J]\d\d_/.test(name);
 
 function walk(dir, root, nodes, contents) {
@@ -64,6 +67,8 @@ function walk(dir, root, nodes, contents) {
         contents[rel] = '<p>迁入保真存档（原样保留，非运行态）；按迁移账本 example/absorb-headless/迁移账本.json 查来源与归位。</p>';
       } else if (ABSORBED_SOURCE.test(rel)) {
         contents[rel] = '<p>无头迁入源码（账本 example/absorb-headless/迁移账本.json），原文以仓库为准。</p>';
+      } else if (S29_RUNTIME_SOURCE.test(rel)) {
+        contents[rel] = '<div class="meta"><p><b>' + esc(e.name) + '</b></p><p>大块运行时/验收台壳源码：为守住单页 4MiB 上限不在此重复内嵌。运行时结构与剖面见「应用地图」视图，源码以仓库文件为准。</p></div>';
       } else {
         contents[rel] = `<pre class="code"><code>${esc(raw)}</code></pre>`;
       }

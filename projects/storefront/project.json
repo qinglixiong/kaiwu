@@ -1,0 +1,8 @@
+{
+  "id": "storefront",
+  "title": "商城前台",
+  "icon": "cart",
+  "order": 20,
+  "description": "商品目录与订单列表：多项目同壳切换演示",
+  "defaultRoute": "/storefront/business/catalog/catalog"
+}

@@ -8,3 +8,4 @@ export { toReact, createReactBindings, reactEventName } from './react.mjs';
 export { toVue, createVueBindings } from './vue.mjs';
 export { toReactNative, createReactNativeBindings, RN_TAG_MAP } from './native.mjs';
 export { defineHeadlessElement, defineHeadlessElements } from './web-component.mjs';
+export { renderVNodeToString, escapeHtml } from './string.mjs';

@@ -22,3 +22,4 @@ export { createTursoStore, startTursoTransaction } from './turso.mjs';
 export { createKvDataSource, keyPart } from './kv.mjs';
 export { createLocalDataSource } from './local.mjs';
 export { createHttpDataSource } from './remote.mjs';
+export { createJsonFileStore } from './json_file_store.mjs';
