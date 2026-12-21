@@ -143,8 +143,7 @@ details summary{cursor:pointer;color:var(--color-text-tertiary,#706f6a);font:var
 .depg__btn{font:var(--text-caption,400 12px/18px sans-serif);padding:2px 10px;border:1px solid var(--color-border-hairline,#e6e6e6);border-radius:6px;background:var(--color-bg-surface,#fff);color:var(--color-text-primary,#1f2328);cursor:pointer}
 .depg__btn:hover{border-color:var(--color-brand-text,#3f5d4c);color:var(--color-brand-text,#3f5d4c)}
 .depg__hint{font:var(--text-caption,400 12px/18px sans-serif);color:var(--color-text-tertiary,#706f6a)}
-.depg__main{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:14px;margin-block-start:10px;align-items:start}
-@media (max-width:860px){.depg__main{grid-template-columns:1fr}}
+.depg__main{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-block-start:10px}
 .depg__canvas-wrap{position:relative;border:1px solid var(--color-border-hairline,#e6e6e6);border-radius:10px;background:var(--color-bg-surface,#fff);overflow:hidden}
 #dep-canvas{display:block;width:100%;height:auto}
 .depg__tip{position:absolute;z-index:2;pointer-events:none;max-width:240px;padding:6px 9px;border-radius:8px;border:1px solid var(--color-border-hairline,#e6e6e6);background:var(--color-bg-surface,#fff);box-shadow:var(--shadow-pop,0 4px 16px rgba(0,0,0,.12));font:var(--text-caption,400 12px/18px sans-serif);color:var(--color-text-primary,#1f2328)}
@@ -174,3 +173,12 @@ details summary{cursor:pointer;color:var(--color-text-tertiary,#706f6a);font:var
 .su__entry{margin:10px 0 0;font:var(--text-body-strong,600 14px/22px sans-serif)}
 .su__entry a{color:var(--color-brand-text,#3f5d4c);text-decoration:none}
 .su__entry a:hover{text-decoration:underline}
+
+/* 楼层实况图：结论条（先给结论，再看图） */
+.depg__verdict{margin-block-start:10px;padding:10px 12px;border:1px solid var(--color-border-hairline,#e6e6e6);border-inline-start:3px solid var(--color-success-text,#1d7c4d);border-radius:8px;background:var(--color-bg-surface,#fff)}
+.depg__verdict[data-s="fail"]{border-inline-start-color:var(--color-danger-text,#d31717)}
+.depg__verdict>b{display:block;font:var(--text-body-strong,600 14px/22px sans-serif);color:var(--color-success-text,#1d7c4d)}
+.depg__verdict[data-s="fail"]>b{color:var(--color-danger-text,#d31717)}
+.depg__facts{margin:6px 0 0;padding-inline-start:18px;display:grid;gap:3px;font:var(--text-caption,400 12px/18px sans-serif);color:var(--color-text-secondary,#636261)}
+.depg__side{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:4px 18px;align-items:start}
+.depg__side>h3,.depg__side>.depg__kpi{grid-column:1/-1}

@@ -1,4 +1,6 @@
-/* 依赖关系 · 实况图（生成视图）：实况＝扫描每层源码里的真实 import；底线＝门禁脚本里的域级白名单。
+/* 依赖关系 · 楼层实况图（生成视图）：实况＝扫描每层源码里的真实 import；底线＝门禁脚本里的域级白名单。
+   版式＝楼层式分层图：上下七层（5F 驱动侧 → 4F 编排 → 3F 内核 → 2F 横切 → 1F 被驱动侧 → 0F 平台底座 → B1 工程层），
+   同层内按层码横排，依赖线整体自上而下流（被驱动适配器指向内核的少量线属依赖倒置，正常姿势）。
    唯一数据源（不新增任何登记文件，零维护）：
    - 分层标准.md 的层表与六边形环位 → core/layer-map.mjs
    - package.json imports 别名（imports-map 生成器投影）
@@ -15,39 +17,48 @@ const SCRIPT_EXT = new Set(['.js', '.jsx', '.mjs', '.cjs', '.ts', '.tsx', '.vue'
 const WALK_EXT = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.vue', '.svelte', '.py', '.go', '.java', '.kt', '.swift', '.rb', '.rs', '.php', '.cs']);
 
 /* 画布逻辑坐标（等比适配容器宽度） */
-const W = 640, H = 600, CX = 320, CY = 296;
-const RING_RADII = [56, 104, 150, 206, 258];
-const RING_NODE_R = [8, 7, 6.2, 5.6, 5.6];
+const W = 900;
+const BOX_W = 52, BOX_H = 34, GAP = 4, PAD_L = 88, PAD_R = 12;
+const ROW_GAP = 18, FLOOR_PAD = 8, FLOOR_GAP = 14;
 
-const RING_IDX = {
-  '内核逻辑（纯）': 0,
-  '端口（接口声明）': 1,
-  '内圈编排': 1,
-  '装配根（最外层特例）': 1,
-  '横切能力': 2,
-  '驱动侧适配器': 3,
-  '被驱动侧适配器': 3,
-  '平台提供（不写代码）': 4,
-  '开发期/治理（不参与运行时）': 4,
-};
-const ZONE_OF = {
-  '内核逻辑（纯）': 'core',
-  '端口（接口声明）': 'inner',
-  '内圈编排': 'inner',
-  '装配根（最外层特例）': 'inner',
-  '横切能力': 'cross',
-  '驱动侧适配器': 'adapter',
-  '被驱动侧适配器': 'adapter',
-  '平台提供（不写代码）': 'dev',
-  '开发期/治理（不参与运行时）': 'dev',
-};
 const ZONES = {
-  core: { label: '内核逻辑（纯）', v: '--color-blue-600' },
-  inner: { label: '端口 · 内圈编排 · 装配根', v: '--color-green-600' },
+  core: { label: '内圈 · 编排 / 内核 / 端口 / 装配根', v: '--color-blue-600' },
+  inner: { label: '内圈 · 编排 / 内核 / 端口 / 装配根', v: '--color-blue-600' },
   cross: { label: '横切能力', v: '--color-amber-600' },
   adapter: { label: '适配器（驱动侧 / 被驱动侧）', v: '--color-neutral-500' },
-  dev: { label: '平台提供 · 开发期治理（不参与运行时）', v: '--color-neutral-400' },
+  dev: { label: '平台底座 · 工程层（不参与运行时）', v: '--color-neutral-400' },
 };
+const ZONE_LEGEND = [
+  ['--color-neutral-500', '驱动侧 / 被驱动侧适配器'],
+  ['--color-blue-600', '内圈：编排 · 内核 · 端口 · 装配根'],
+  ['--color-amber-600', '横切能力'],
+  ['--color-neutral-400', '平台底座 · 工程层（不参与运行时）'],
+];
+
+/* 楼层定义：自上而下。rows 里是层码，顺序即横排顺序；所有 83 层必须恰好出现一次（构建期校验）。 */
+const FLOORS = [
+  { key: 'drive', floor: '5F', title: '驱动侧适配器', sub: '谁在调用系统', zone: 'adapter',
+    rows: [['A01', 'A02', 'A03', 'A04', 'A05', 'A06', 'A07', 'A08', 'A09', 'A10', 'B03', 'B05', 'B06', 'B07']] },
+  { key: 'inner', floor: '4F', title: '内圈编排', sub: '应用编排', zone: 'inner',
+    rows: [['C01', 'C02', 'C03', 'C04', 'C05']] },
+  { key: 'core', floor: '3F', title: '内核逻辑（纯）', sub: '领域核心', zone: 'core',
+    rows: [['D01', 'D02', 'D03', 'D04', 'D05', 'D06', 'D07', 'D08', 'D09']] },
+  { key: 'cross', floor: '2F', title: '横切能力', sub: '公共能力', zone: 'cross',
+    rows: [['H01', 'H02', 'H03', 'H04', 'H05', 'H06', 'H07', 'H08']] },
+  { key: 'driven', floor: '1F', title: '被驱动侧适配器', sub: '数据·设施·智能', zone: 'adapter',
+    rows: [
+      ['E01', 'E02', 'E03', 'E04', 'E05', 'E06', 'E07', 'E08', 'E09'],
+      ['F01', 'F02', 'F03', 'F04', 'F05', 'F06', 'F07'],
+      ['G01', 'G02', 'G03', 'G04', 'G05', 'G06', 'G07', 'G08', 'G09'],
+    ] },
+  { key: 'base', floor: '0F', title: '平台底座', sub: '平台提供', zone: 'dev',
+    rows: [['B01', 'B02', 'B04', 'I06']] },
+  { key: 'eng', floor: 'B1', title: '工程层', sub: '不参与运行时', zone: 'dev', dashed: true,
+    rows: [
+      ['I01', 'I02', 'I03', 'I04', 'I05', 'I07', 'I08', 'I09'],
+      ['J01', 'J02', 'J03', 'J04', 'J05', 'J06', 'J07', 'J08', 'J09', 'J10'],
+    ] },
+];
 
 /* 规则底线：域级允许白名单，读自门禁脚本（唯一源，不抄一份） */
 function loadAllowedDomains(skeleton) {
@@ -142,75 +153,56 @@ function scanImports({ skeleton, layerDirs, codes, aliasToCode, allow }) {
   return { edges, layerFiles, fileCount, specCount, testFiles };
 }
 
-/* 扇出：按六边形环位由内到外摆成同心环，确定性布局（同源同坐标，产物可复现） */
+/* 楼层布局：自上而下逐层排版，确定性坐标（同源同坐标，产物可复现） */
 function layout({ domains, layers, layerFiles }) {
-  const rad = (deg) => (deg * Math.PI) / 180;
-  const pos = new Map();
-  const put = (code, ring, deg) => {
-    const r = RING_RADII[ring];
-    pos.set(code, { x: CX + r * Math.cos(rad(deg)), y: CY + r * Math.sin(rad(deg)), r: ring });
-  };
-  const byCode = (a, b) => a.code.localeCompare(b.code);
-  const ofRing = (k) => layers.filter((l) => RING_IDX[l.ring] === k).sort(byCode);
-
-  /* 环 0：内核逻辑（纯）——8 层均布 */
-  const r0 = ofRing(0);
-  r0.forEach((l, i) => put(l.code, 0, -90 + i * 360 / r0.length));
-
-  /* 环 1：端口＋内圈编排＋装配根——把 C05 装配根转到正上方 */
-  const r1 = ofRing(1);
-  const rot1 = r1.map((l, i) => ({ l, i })).sort((a, b) => a.l.code.localeCompare(b.l.code));
-  const at1 = rot1.findIndex((x) => x.l.code === 'C05');
-  const order1 = at1 >= 0 ? rot1.slice(at1).concat(rot1.slice(0, at1)) : rot1;
-  order1.forEach((x, i) => put(x.l.code, 1, -90 + i * 360 / order1.length));
-
-  /* 环 2：横切能力——8 层均布 */
-  const r2 = ofRing(2);
-  r2.forEach((l, i) => put(l.code, 2, -90 + i * 360 / r2.length));
-
-  /* 环 3：适配器——上半弧（驱动侧 A/B）＋下半弧（被驱动侧 E/F/G），弧间留 10° 缺口 */
-  const r3 = ofRing(3);
-  const drive = r3.filter((l) => l.domain === 'A' || l.domain === 'B');
-  const driven = r3.filter((l) => ['E', 'F', 'G'].includes(l.domain));
-  const span = (arr, ring, center, total) => arr.forEach((l, i) => put(l.code, ring, arr.length === 1 ? center : center - total / 2 + i * total / (arr.length - 1)));
-  span(drive, 3, -90, 130);
-  span(driven, 3, 90, 210);
-
-  /* 环 4：平台提供（正上小弧）＋开发期/治理（下半大弧） */
-  const r4 = ofRing(4);
-  const plat = r4.filter((l) => l.ring === '平台提供（不写代码）');
-  const dev = r4.filter((l) => l.ring !== '平台提供（不写代码）');
-  span(plat, 4, -90, 72);
-  span(dev, 4, 90, 250);
-
-  const nodes = layers.map((l) => {
-    const p = pos.get(l.code);
-    const ring = RING_IDX[l.ring] ?? 4;
-    const dom = domains.find((d) => d.letter === l.domain);
-    return {
-      c: l.code,
-      n: l.name,
-      d: l.domain,
-      dn: dom ? dom.cn : l.domain,
-      z: ZONE_OF[l.ring] || 'dev',
-      rg: l.ring,
-      r: ring,
-      rr: RING_NODE_R[ring],
-      b: (layerFiles.get(l.code) || 0) > 0 ? 1 : 0,
-      x: p ? Math.round(p.x * 10) / 10 : CX,
-      y: p ? Math.round(p.y * 10) / 10 : CY,
-    };
-  });
+  const meta = new Map(layers.map((l) => [l.code, l]));
+  const domCn = new Map(domains.map((d) => [d.letter, d.cn]));
+  const nodes = [];
+  const floors = [];
+  let y = 12;
+  for (const fd of FLOORS) {
+    const top = y;
+    y += FLOOR_PAD;
+    for (const row of fd.rows) {
+      const n = row.length;
+      const total = n * BOX_W + (n - 1) * GAP;
+      const x0 = PAD_L + Math.max(0, (W - PAD_L - PAD_R - total) / 2);
+      const rowTop = y;
+      row.forEach((code, i) => {
+        const l = meta.get(code);
+        if (!l) throw new Error('楼层布局里出现了层表没有的层码：' + code);
+        nodes.push({
+          c: code,
+          n: l.name,
+          d: l.domain,
+          dn: domCn.get(code[0]) || l.domain,
+          z: fd.zone,
+          rg: l.ring,
+          ft: fd.floor + ' ' + fd.title,
+          b: (layerFiles.get(code) || 0) > 0 ? 1 : 0,
+          x: Math.round((x0 + i * (BOX_W + GAP)) * 10) / 10,
+          y: rowTop,
+          w: BOX_W, h: BOX_H,
+        });
+      });
+      y += BOX_H + ROW_GAP;
+    }
+    y -= ROW_GAP;
+    const bottom = y + FLOOR_PAD;
+    floors.push({ k: fd.key, f: fd.floor, t: fd.title, s: fd.sub, z: fd.zone, dashed: !!fd.dashed, top, bottom });
+    y = bottom + FLOOR_GAP;
+  }
+  const H = Math.ceil(y - FLOOR_GAP + 12);
 
   /* 域质心：规则底线（域级允许方向）灰虚线的锚点 */
   const dom = domains.map((d) => {
     const ns = nodes.filter((n) => n.d === d.letter);
-    const mx = ns.reduce((s, n) => s + n.x, 0) / ns.length;
-    const my = ns.reduce((s, n) => s + n.y, 0) / ns.length;
+    const mx = ns.reduce((s, n) => s + n.x + n.w / 2, 0) / ns.length;
+    const my = ns.reduce((s, n) => s + n.y + n.h / 2, 0) / ns.length;
     return { l: d.letter, cn: d.cn, n: d.layers.length, x: Math.round(mx * 10) / 10, y: Math.round(my * 10) / 10 };
   });
 
-  return { nodes, dom };
+  return { nodes, dom, floors, h: H };
 }
 
 export function dependencyGraphPage({ skeleton, stdFile }) {
@@ -225,11 +217,17 @@ export function dependencyGraphPage({ skeleton, stdFile }) {
   for (const d of domains) for (const l of d.layers) if (l.dirName) layerDirs.push({ code: l.code, absDir: path.join(skeleton, d.dir, l.dirName) });
 
   const { edges, layerFiles, fileCount, specCount, testFiles } = scanImports({ skeleton, layerDirs, codes, aliasToCode, allow });
-  const { nodes, dom } = layout({ domains, layers, layerFiles });
+  const { nodes, dom, floors, h: H } = layout({ domains, layers, layerFiles });
+
+  /* 楼层定义必须恰好覆盖层表全部层（防止层表改动后新层漏进楼层） */
+  const placed = new Set(nodes.map((n) => n.c));
+  const missing = codes.filter((c) => !placed.has(c));
+  if (missing.length) throw new Error('楼层布局漏了这些层：' + missing.join('、'));
 
   const prodPairs = edges.filter((e) => e.n > 0).length;
   const testOnlyPairs = edges.filter((e) => !e.n && e.tn > 0).length;
   const violations = edges.filter((e) => e.bad).length;
+  const builtCount = nodes.filter((n) => n.b).length;
 
   /* 规则底线（域级）：allowedDomains 里除自域与通配（null）之外的方向 */
   const base = [];
@@ -238,78 +236,89 @@ export function dependencyGraphPage({ skeleton, stdFile }) {
     if (!a) continue;
     for (const T of a) if (T !== L) base.push([L, T]);
   }
-  const usedPairs = new Set();
-  for (const e of edges) usedPairs.add(e.s[0] + '>' + e.t[0]);
-  const baseUsed = base.filter(([a, b]) => usedPairs.has(a + '>' + b)).length;
+  const prodDomPairs = [...new Set(edges.filter((e) => e.n > 0).map((e) => e.s[0] + '>' + e.t[0]))];
+  const usedBase = base.filter(([a, b]) => prodDomPairs.includes(a + '>' + b));
+  const unusedBase = base.filter(([a, b]) => !prodDomPairs.includes(a + '>' + b));
 
-  const edgePayload = edges.map((e) => ({ s: e.s, t: e.t, n: e.n, tn: e.tn, bad: e.bad, why: e.why }));
   const nodeIdx = new Map(nodes.map((n, i) => [n.c, i]));
+  const edgePayload = edges.map((e) => ({ s: e.s, t: e.t, n: e.n, tn: e.tn, bad: e.bad, why: e.why }));
   for (const e of edges) if (e.bad) { nodes[nodeIdx.get(e.s)].bad = 1; nodes[nodeIdx.get(e.t)].bad = 1; }
 
   const G = {
-    w: W, h: H, cx: CX, cy: CY,
-    ringR: RING_RADII,
+    w: W, h: H,
     zones: ZONES,
     meta: {
       layers: layers.length, domains: domains.length, files: fileCount, tests: testFiles,
-      pairs: edges.length, prodPairs, testOnlyPairs, specCount, violations,
-      base: base.length, baseUsed,
+      pairs: edges.length, prodPairs, testOnlyPairs, specCount, violations, builtCount,
+      base: base.length, baseUsed: usedBase.length,
       allow,
-      src: {
-        std: 'J_governance/J02_docs/分层标准.md',
-        gate: 'J_governance/J03_rules/门禁/检查依赖方向.mjs',
-        imports: 'package.json imports（imports-map 生成器投影）',
-        gen: 'J_governance/J10_console/src/views/dependency-graph-page.mjs',
-      },
     },
-    nodes, dom, base, edges: edgePayload,
+    nodes, dom, floors, base, edges: edgePayload,
   };
 
-  /* 静态说明与明细表（无 JS 也能核对；画布只是同一份数据的图形投影） */
+  /* 结论（看图画不出来的话，用文字给结论；数字全部从同一份数据算出来） */
+  const verdictOk = violations === 0;
+  const badList = edges.filter((e) => e.bad).map((e) => e.s + '→' + e.t + '（' + e.why + '）').join('；');
+  const facts = [
+    '扫描 ' + fileCount + ' 个源文件（含 ' + testFiles + ' 个测试）：跨层 import 语句 ' + specCount + ' 处 → 聚成 ' + edges.length + ' 对层依赖，其中生产 ' + prodPairs + ' 对、仅测试 ' + testOnlyPairs + ' 对（画布默认只画生产，可勾选「显示仅测试依赖」）。',
+    verdictOk
+      ? '越界 0 处：所有跨层引用都落在门禁 allowedDomains 白名单允许的方向里。'
+      : '越界 ' + violations + ' 处（红闪线）：' + badList + '。',
+    '门禁允许的 ' + base.length + ' 条域级方向里，实况已用到 ' + usedBase.length + ' 条：' + (usedBase.map((p) => p.join('→')).join('、') || '无') + '；还没用到 ' + unusedBase.length + ' 条：' + (unusedBase.map((p) => p.join('→')).join('、') || '无') + '。',
+    layers.length + ' 层里有代码的 ' + builtCount + ' 层、仅层卡（还没盖的楼层，空心虚线框）' + (layers.length - builtCount) + ' 层。',
+  ];
+
   const nameOf = new Map(nodes.map((n) => [n.c, n.n]));
+  const floorOf = new Map(nodes.map((n) => [n.c, n.ft]));
   const edgeRows = edges
-    .map((e) => `<tr><td><code>${esc(e.s)}</code> ${esc(nameOf.get(e.s) || '')}</td><td><code>${esc(e.t)}</code> ${esc(nameOf.get(e.t) || '')}</td><td>${e.n}</td><td>${e.tn}</td><td>${e.n > 0 ? '生产' : '仅测试'}</td><td>${e.bad ? '<b class="depg__bad">越界</b>：' + esc(e.why) : '合规'}</td></tr>`)
+    .map((e) => '<tr><td><code>' + esc(e.s) + '</code> ' + esc(nameOf.get(e.s) || '') + '<br><span class="depg__muted">' + esc(floorOf.get(e.s) || '') + '</span></td><td><code>' + esc(e.t) + '</code> ' + esc(nameOf.get(e.t) || '') + '<br><span class="depg__muted">' + esc(floorOf.get(e.t) || '') + '</span></td><td>' + e.n + '</td><td>' + e.tn + '</td><td>' + (e.n > 0 ? '生产' : '仅测试') + '</td><td>' + (e.bad ? '<b class="depg__bad">越界</b>：' + esc(e.why) : '合规') + '</td></tr>')
     .join('\n');
   const allowRows = domains
     .map((d) => {
       const a = allow[d.letter];
-      const used = [...usedPairs].filter((p) => p[0] === d.letter).map((p) => p[2]);
+      const used = prodDomPairs.filter((p) => p[0] === d.letter).map((p) => p[2]);
       const allowedText = a === null ? '任意域（开发期，可读任意层）' : a.map((x) => x + ' 域').join('、');
       const usedText = used.length ? [...new Set(used)].join('、') + ' 域' : '（暂未用到）';
       const unusedText = a === null ? '—' : a.filter((x) => x !== d.letter && !used.includes(x)).map((x) => x + ' 域').join('、') || '无（除本域外全用到）';
-      return `<tr><td><code>${esc(d.letter)}</code> ${esc(d.cn)}域</td><td>${esc(allowedText)}</td><td>${esc(usedText)}</td><td>${a === null ? '—' : esc(unusedText)}</td></tr>`;
+      return '<tr><td><code>' + esc(d.letter) + '</code> ' + esc(d.cn) + '域</td><td>' + esc(allowedText) + '</td><td>' + esc(usedText) + '</td><td>' + (a === null ? '—' : esc(unusedText)) + '</td></tr>';
     })
     .join('\n');
 
-  const zoneLegend = Object.entries(ZONES)
-    .map(([k, z]) => `<span class="depg__chip"><i class="depg__dot" style="background:var(${z.v})"></i>${esc(z.label)}</span>`)
+  const zoneLegend = ZONE_LEGEND
+    .map(([v, label]) => '<span class="depg__chip"><i class="depg__dot" style="background:var(' + v + ')"></i>' + esc(label) + '</span>')
     .join('');
 
   const html = `<div class="page depg">
   <div class="page__head">
-    <h1>依赖关系 · 实况图 <small>10 域 · ${layers.length} 层 · 由生成器投影，不手绘</small></h1>
-    <p>实况＝扫描每层源码里的真实 import（<code>#层码</code> 别名＋跨层相对路径，与门禁 <code>检查依赖方向.mjs</code> 同语义）；底线＝同一门禁脚本里的域级允许白名单。不新增任何登记文件：仓库怎么变，图就怎么变。</p>
+    <h1>依赖关系 · 楼层实况图 <small>10 域 · ${layers.length} 层 · 由生成器投影，不手绘</small></h1>
+    <p>按「楼层」自上而下排：上面是主动发起，下面是被调用的底座；方块＝一层，带箭头实线＝源码里真实存在的跨层 import（粒子朝被依赖方流动）。不新增任何登记文件：仓库怎么变，图就怎么变。</p>
+  </div>
+
+  <div class="depg__verdict" data-s="${verdictOk ? 'ok' : 'fail'}">
+    <b>${verdictOk ? '分层秩序成立 · 越界 0 处' : '发现 ' + violations + ' 处越界'}</b>
+    <ul class="depg__facts">${facts.map((f) => '<li>' + esc(f) + '</li>').join('')}</ul>
   </div>
 
   <div class="depg__legend" aria-label="图例">${zoneLegend}</div>
   <div class="depg__legend depg__legend--edges">
-    <span class="depg__chip"><i class="depg__line depg__line--solid"></i>实况 import（合规）</span>
-    <span class="depg__chip"><i class="depg__line depg__line--dash"></i>仅测试 import</span>
-    <span class="depg__chip"><i class="depg__line depg__line--ghost"></i>规则允许但未用到（域级）</span>
+    <span class="depg__chip"><i class="depg__line depg__line--solid"></i>实况 import（生产，箭头指向被依赖方）</span>
+    <span class="depg__chip"><i class="depg__line depg__line--dash"></i>仅测试 import（勾选后显示）</span>
+    <span class="depg__chip"><i class="depg__line depg__line--ghost"></i>规则允许但未用到（域级底线）</span>
     <span class="depg__chip"><i class="depg__line depg__line--bad"></i>越界（红闪）</span>
     <span class="depg__chip"><i class="depg__dot depg__dot--hollow"></i>仅层卡（未实现）</span>
   </div>
 
   <div class="depg__controls">
     <label class="depg__ctl"><input type="checkbox" id="dep-base" checked> 显示规则底线</label>
+    <label class="depg__ctl"><input type="checkbox" id="dep-tests"> 显示仅测试依赖</label>
     <label class="depg__ctl"><input type="checkbox" id="dep-move" checked> 粒子流动</label>
     <button type="button" class="depg__btn" id="dep-reset">重置高亮</button>
-    <span class="depg__hint">悬停看层名 · 点击某层钉住看它的依赖与被依赖</span>
+    <span class="depg__hint">悬停看层名 · 点击某层钉住看它依赖谁、被谁依赖</span>
   </div>
 
   <div class="depg__main">
     <div class="depg__canvas-wrap">
-      <canvas id="dep-canvas" role="img" aria-label="分层依赖关系实况图：10 域 ${layers.length} 层按六边形环位同心排布，连线为源码里真实存在的跨层 import，背景灰虚线为门禁允许的域级依赖方向。明细见下方表格。"></canvas>
+      <canvas id="dep-canvas" role="img" aria-label="分层依赖关系楼层实况图：10 域 ${layers.length} 层按 5F 驱动侧、4F 编排、3F 内核、2F 横切、1F 被驱动侧、0F 平台底座、B1 工程层自上而下排布；带箭头实线为源码里真实存在的跨层 import，灰虚线为门禁允许但未用到的域级方向。明细见下方表格。"></canvas>
       <div class="depg__tip" id="dep-tip" hidden></div>
     </div>
     <aside class="depg__side" id="dep-side" aria-live="polite"></aside>
@@ -324,15 +333,15 @@ export function dependencyGraphPage({ skeleton, stdFile }) {
   </details>
 
   <details class="depg__audit">
-    <summary>规则底线：门禁允许的域级方向（${base.length} 条，已用到 ${baseUsed} 条）</summary>
+    <summary>规则底线：门禁允许的域级方向（${base.length} 条，已用到 ${usedBase.length} 条）</summary>
     <div class="table-wrap"><table>
-      <thead><tr><th>域</th><th>门禁白名单允许依赖</th><th>实况已用到</th><th>允许但未用到</th></tr></thead>
+      <thead><tr><th>域</th><th>门禁白名单允许依赖</th><th>实况已用到（生产）</th><th>允许但未用到</th></tr></thead>
       <tbody>${allowRows}</tbody>
     </table></div>
     <p class="su__note">白名单原样读自 <code>检查依赖方向.mjs</code> 的 <code>allowedDomains</code>（唯一源）；另有特例：C05 装配根允许认识所有层、B07 协议契约可被任何域引用——它们不画进灰虚线，判定时按门禁同口径放行。</p>
   </details>
 
-  <p class="su__note">口径：① 节点＝分层标准层表 83 层，位置按 §三·二 六边形环位由内到外同心排布；② 边＝源码里真实存在的跨层 import（同层内部 import 不算边；外部包不算层间边；absorbed/dist 等跳过清单与门禁一致）；③ 判定＝门禁 <code>allowedDomains</code> 白名单＋入口封装（跨层相对路径绕过 <code>#别名</code> 判越界）；④ 越界 ${violations} 处。</p>
+  <p class="su__note">口径：① 方块＝分层标准层表 ${layers.length} 层，按六边形环位归入七个楼层、同楼层按层码横排；② 箭头线＝源码里真实存在的跨层 import（同层内部 import 不算边；外部包不算层间边；absorbed/dist 等跳过清单与门禁一致），箭头指向被依赖方——1F 被驱动适配器有少量指向 3F 内核的箭头，那是实现端口时的依赖倒置，属正常；③ 判定＝门禁 <code>allowedDomains</code> 白名单＋入口封装（跨层相对路径绕过 <code>#别名</code> 判越界）；④ 越界 ${violations} 处。</p>
 </div>
 <script>window.__DEPGRAPH__=${JSON.stringify(G).replace(/</g, '\\u003c')};</script>
 <script>${CLIENT_JS}</script>`;
@@ -340,7 +349,7 @@ export function dependencyGraphPage({ skeleton, stdFile }) {
   return html;
 }
 
-/* 端上脚本：零依赖 canvas 渲染。刻意不用模板字面量（免去在生成器里转义）。 */
+/* 端上脚本：零依赖 canvas 绘制楼层式分层图。刻意不用模板字面量（免去在生成器里转义）。 */
 const CLIENT_JS = `(function () {
   var G = window.__DEPGRAPH__;
   if (!G) return;
@@ -349,7 +358,7 @@ const CLIENT_JS = `(function () {
   var side = document.getElementById('dep-side');
   if (!cv || !cv.getContext) return;
   var ctx = cv.getContext('2d');
-  var W = G.w, H = G.h, CX = G.cx, CY = G.cy;
+  var W = G.w, H = G.h;
 
   var probe = document.createElement('span');
   probe.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none';
@@ -378,16 +387,10 @@ const CLIENT_JS = `(function () {
   var ZC = {};
   for (var zk in G.zones) ZC[zk] = cvCol(G.zones[zk].v, 'rgb(108,119,137)');
 
-  var nodes = G.nodes, edges = G.edges;
+  var nodes = G.nodes, edges = G.edges, floors = G.floors;
   var byCode = {};
   for (var i = 0; i < nodes.length; i++) {
     var n0 = nodes[i]; n0.i = i; n0.out = []; n0.inn = []; byCode[n0.c] = i;
-    /* 标签一律朝环外放：外圈层的标签不会压到内一圈的节点 */
-    var dx0 = n0.x - CX, dy0 = n0.y - CY, dl0 = Math.hypot(dx0, dy0) || 1, ux0 = dx0 / dl0, uy0 = dy0 / dl0;
-    if (uy0 < -0.45) { n0.la = 'center'; n0.lx = n0.x; n0.ly = n0.y - n0.rr - 5; n0.lb = [n0.x - 12, n0.ly - 11, 24, 13]; }
-    else if (uy0 > 0.45) { n0.la = 'center'; n0.lx = n0.x; n0.ly = n0.y + n0.rr + 11.5; n0.lb = [n0.x - 12, n0.y + n0.rr + 1, 24, 13]; }
-    else if (ux0 > 0) { n0.la = 'left'; n0.lx = n0.x + n0.rr + 4; n0.ly = n0.y; n0.lb = [n0.x + n0.rr, n0.y - 7, 24, 14]; }
-    else { n0.la = 'right'; n0.lx = n0.x - n0.rr - 4; n0.ly = n0.y; n0.lb = [n0.x - n0.rr - 24, n0.y - 7, 24, 14]; }
   }
   for (var ei = 0; ei < edges.length; ei++) {
     var e0 = edges[ei]; var a0 = byCode[e0.s], b0 = byCode[e0.t];
@@ -395,29 +398,43 @@ const CLIENT_JS = `(function () {
     e0.a = a0; e0.b = b0; nodes[a0].out.push(e0); nodes[b0].inn.push(e0);
   }
 
-  function curve(ax, ay, bx, by, sameRing) {
-    var mx = (ax + bx) / 2, my = (ay + by) / 2;
-    var dx = bx - ax, dy = by - ay; var len = Math.hypot(dx, dy) || 1;
-    var vx = CX - mx, vy = CY - my; var dc = Math.hypot(vx, vy);
-    var k = sameRing ? 0.46 : 0.22;
-    var qx = mx + vx * k, qy = my + vy * k;
-    if (dc < 20) { var nx = -dy / len, ny = dx / len; qx = mx + nx * len * 0.17; qy = my + ny * len * 0.17; }
-    return { x0: ax, y0: ay, x1: bx, y1: by, cx: qx, cy: qy };
+  /* 边的三次贝塞尔几何：不同行→上下走 S 形；同一行→从侧边出发、向上拱一道弧 */
+  function edgeGeo(e) {
+    var a = nodes[e.a], b = nodes[e.b];
+    var axc = a.x + a.w / 2, bxc = b.x + b.w / 2;
+    if (b.y > a.y + 1) {
+      var y0 = a.y + a.h, dy = b.y - y0;
+      return [axc, y0, axc, y0 + dy * 0.45, bxc, b.y - dy * 0.45, bxc, b.y];
+    }
+    if (b.y < a.y - 1) {
+      var y1 = a.y, d2 = y1 - (b.y + b.h);
+      return [axc, y1, axc, y1 - d2 * 0.45, bxc, b.y + b.h + d2 * 0.45, bxc, b.y + b.h];
+    }
+    var goR = bxc > axc;
+    var px0 = goR ? a.x + a.w : a.x, px1 = goR ? b.x : b.x + b.w, py = a.y + a.h / 2;
+    var dx = Math.abs(px1 - px0), dir = goR ? 1 : -1;
+    var arc = 9 + Math.min(26, dx * 0.10);
+    return [px0, py, px0 + dir * dx * 0.33, py - arc * 2, px1 - dir * dx * 0.33, py - arc * 2, px1, py];
   }
   for (var gi = 0; gi < edges.length; gi++) {
-    var eg = edges[gi]; var na = nodes[eg.a], nb = nodes[eg.b];
-    eg.g = curve(na.x, na.y, nb.x, nb.y, na.r === nb.r);
+    var ee = edges[gi], na = nodes[ee.a], nb = nodes[ee.b];
+    /* 跨 >=4 层且朝上的长边（如工程层→运行时层）：绕右侧通道走，不穿中央楼层 */
+    if (nb.y < na.y - 1 && (na.y - nb.y) > 200) {
+      ee.pl = [[na.x + na.w, na.y + na.h / 2], [890, na.y + na.h / 2], [890, 6], [nb.x + nb.w / 2, 6], [nb.x + nb.w / 2, nb.y]];
+      ee.g = null;
+    } else { ee.g = edgeGeo(ee); ee.pl = null; }
   }
+
   var domBy = {};
   for (var di = 0; di < G.dom.length; di++) domBy[G.dom[di].l] = G.dom[di];
   var baseGeo = [];
   for (var bi = 0; bi < G.base.length; bi++) {
     var pa = domBy[G.base[bi][0]], pb = domBy[G.base[bi][1]];
     if (!pa || !pb) continue;
-    var bg = curve(pa.x, pa.y, pb.x, pb.y, false); bg.pair = G.base[bi]; baseGeo.push(bg);
+    baseGeo.push({ pair: G.base[bi], g: [pa.x, pa.y, pa.x + (pb.x - pa.x) * 0.35, pa.y + (pb.y - pa.y) * 0.35, pb.x - (pb.x - pa.x) * 0.35, pb.y - (pb.y - pa.y) * 0.35, pb.x, pb.y] });
   }
 
-  var state = { hover: -1, sel: -1, base: true, move: true, t: 0 };
+  var state = { hover: -1, sel: -1, base: true, tests: false, move: true, t: 0 };
   var reduced = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   var dpr = 1, vs = 1;
   function resize() {
@@ -429,18 +446,49 @@ const CLIENT_JS = `(function () {
     cv.width = Math.round(cw * dpr);
     cv.height = Math.round(ch * dpr);
     vs = cv.width / W;
+    fitNames();
     draw();
   }
-
+  function rrect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+  function fitName(s, maxW) {
+    if (ctx.measureText(s).width <= maxW) return s;
+    var t = s;
+    while (t.length > 1 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, t.length - 1);
+    return t + '…';
+  }
+  function fitNames() {
+    ctx.font = '400 8.5px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    for (var i = 0; i < nodes.length; i++) nodes[i].nm = fitName(nodes[i].n, nodes[i].w - 6);
+  }
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
-  function bpt(g, u) {
-    var v = 1 - u;
-    return { x: v * v * g.x0 + 2 * v * u * g.cx + u * u * g.x1, y: v * v * g.y0 + 2 * v * u * g.cy + u * u * g.y1 };
+  function ptOn(e, u) {
+    if (e.pl) {
+      var pl = e.pl, seg = [], tot = 0, k;
+      for (k = 1; k < pl.length; k++) { var d = Math.hypot(pl[k][0] - pl[k - 1][0], pl[k][1] - pl[k - 1][1]); seg.push(d); tot += d; }
+      var d2 = u * tot;
+      for (k = 0; k < seg.length; k++) {
+        if (d2 <= seg[k] || k === seg.length - 1) {
+          var t = seg[k] ? Math.min(1, d2 / seg[k]) : 0;
+          return { x: pl[k][0] + (pl[k + 1][0] - pl[k][0]) * t, y: pl[k][1] + (pl[k + 1][1] - pl[k][1]) * t };
+        }
+        d2 -= seg[k];
+      }
+    }
+    var g = e.g; var v = 1 - u, v2 = v * v, u2 = u * u;
+    return {
+      x: v2 * v * g[0] + 3 * v2 * u * g[2] + 3 * v * u2 * g[4] + u2 * u * g[6],
+      y: v2 * v * g[1] + 3 * v2 * u * g[3] + 3 * v * u2 * g[5] + u2 * u * g[7]
+    };
   }
-  function labelOf(code) {
-    for (var i = 0; i < nodes.length; i++) if (nodes[i].c === code) return nodes[i];
-    return null;
-  }
+  function labelOf(code) { for (var i = 0; i < nodes.length; i++) if (nodes[i].c === code) return nodes[i]; return null; }
 
   function draw() {
     if (!ctx) return;
@@ -455,109 +503,134 @@ const CLIENT_JS = `(function () {
     ctx.setTransform(vs, 0, 0, vs, 0, 0);
     ctx.clearRect(0, 0, W, H);
 
-    /* 同心环导轨 */
-    ctx.lineWidth = 1; ctx.setLineDash([2, 6]);
-    for (var r = 0; r < G.ringR.length; r++) {
-      ctx.beginPath(); ctx.arc(CX, CY, G.ringR[r], 0, Math.PI * 2);
-      ctx.strokeStyle = rgba(C.text3, 0.16); ctx.stroke();
+    /* 楼层带与楼层名牌 */
+    for (var fi = 0; fi < floors.length; fi++) {
+      var fl = floors[fi]; var zc = ZC[fl.z];
+      rrect(4, fl.top, W - 8, fl.bottom - fl.top, 10);
+      ctx.fillStyle = rgba(zc, f >= 0 ? 0.025 : 0.045); ctx.fill();
+      ctx.lineWidth = 1;
+      if (fl.dashed) ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = rgba(C.text3, 0.28); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+      ctx.font = '700 11px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      ctx.fillStyle = rgba(C.text1, f >= 0 ? 0.55 : 0.92);
+      ctx.fillText(fl.f + ' ' + fl.t, 12, fl.top + 20);
+      ctx.font = '400 8.5px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      ctx.fillStyle = rgba(C.text3, f >= 0 ? 0.5 : 0.9);
+      ctx.fillText(fl.s, 12, fl.top + 32);
     }
-    ctx.setLineDash([]);
 
-    /* 规则底线：域级允许方向（灰虚线） */
+    /* 规则底线：域级允许但未用到的方向（灰虚线） */
     if (state.base) {
-      ctx.lineWidth = 1.1; ctx.setLineDash([2, 6]);
+      ctx.lineWidth = 1; ctx.setLineDash([2, 5]);
       for (var b1 = 0; b1 < baseGeo.length; b1++) {
-        var bgg = baseGeo[b1];
-        var used = false;
-        for (var q = 0; q < edges.length; q++) if (edges[q].s[0] === bgg.pair[0] && edges[q].t[0] === bgg.pair[1]) { used = true; break; }
-        ctx.beginPath(); ctx.moveTo(bgg.x0, bgg.y0); ctx.quadraticCurveTo(bgg.cx, bgg.cy, bgg.x1, bgg.y1);
-        ctx.strokeStyle = rgba(C.text3, used ? (f >= 0 ? 0.10 : 0.22) : (f >= 0 ? 0.05 : 0.11));
-        ctx.stroke();
+        var bg = baseGeo[b1]; var used = false;
+        for (var q = 0; q < edges.length; q++) if (edges[q].n > 0 && edges[q].s[0] === bg.pair[0] && edges[q].t[0] === bg.pair[1]) { used = true; break; }
+        if (used) continue;
+        ctx.beginPath(); ctx.moveTo(bg.g[0], bg.g[1]); ctx.bezierCurveTo(bg.g[2], bg.g[3], bg.g[4], bg.g[5], bg.g[6], bg.g[7]);
+        ctx.strokeStyle = rgba(C.text3, f >= 0 ? 0.05 : 0.16); ctx.stroke();
       }
       ctx.setLineDash([]);
     }
 
-    /* 实况依赖边 */
+    /* 实况依赖边（带箭头，指向被依赖方） */
     for (var e1 = 0; e1 < edges.length; e1++) {
-      var e = edges[e1]; var g = e.g; if (!g) continue;
+      var e = edges[e1]; if (!e.g && !e.pl) continue;
       var testOnly = !e.n && e.tn > 0;
+      if (testOnly && !state.tests) continue;
       var hl = f < 0 || hlE[e.s + '>' + e.t];
       var col = e.bad ? C.danger : (testOnly ? C.text3 : C.brand);
-      var pulse = e.bad ? 0.62 + 0.36 * Math.sin(state.t * 6) : 0.5;
-      var al = hl ? pulse : pulse * 0.12;
-      var lw = (e.bad ? 1.9 : 1.1 + Math.min(e.n + e.tn, 6) * 0.34) * (hl ? 1 : 0.7);
-      ctx.beginPath(); ctx.moveTo(g.x0, g.y0); ctx.quadraticCurveTo(g.cx, g.cy, g.x1, g.y1);
+      var pulse = e.bad ? 0.62 + 0.36 * Math.sin(state.t * 6) : 0.62;
+      var al = hl ? pulse : pulse * 0.14;
+      var lw = (e.bad ? 2 : (testOnly ? 1 : 1.3 + Math.min(e.n, 5) * 0.28)) * (hl ? 1 : 0.75);
+      var endx, endy, tx, ty;
+      ctx.beginPath();
+      if (e.pl) {
+        ctx.moveTo(e.pl[0][0], e.pl[0][1]);
+        for (var pk = 1; pk < e.pl.length; pk++) ctx.lineTo(e.pl[pk][0], e.pl[pk][1]);
+        endx = e.pl[e.pl.length - 1][0]; endy = e.pl[e.pl.length - 1][1]; tx = 0; ty = 1;
+      } else {
+        var gg = e.g;
+        ctx.moveTo(gg[0], gg[1]); ctx.bezierCurveTo(gg[2], gg[3], gg[4], gg[5], gg[6], gg[7]);
+        endx = gg[6]; endy = gg[7]; tx = gg[6] - gg[4]; ty = gg[7] - gg[5];
+        var tl = Math.hypot(tx, ty) || 1; tx /= tl; ty /= tl;
+      }
+      ctx.lineJoin = 'round';
       ctx.strokeStyle = rgba(col, al); ctx.lineWidth = lw;
-      if (testOnly) ctx.setLineDash([3, 4]);
+      if (testOnly) ctx.setLineDash([3, 3]);
       ctx.stroke(); ctx.setLineDash([]);
+      var bx = endx - tx * 1.5, by = endy - ty * 1.5;
+      ctx.beginPath();
+      ctx.moveTo(bx, by);
+      ctx.lineTo(bx - tx * 6 - ty * 3.4, by - ty * 6 + tx * 3.4);
+      ctx.lineTo(bx - tx * 6 + ty * 3.4, by - ty * 6 - tx * 3.4);
+      ctx.closePath(); ctx.fillStyle = rgba(col, hl ? 0.95 : 0.2); ctx.fill();
     }
 
-    /* 粒子：沿边从「依赖方」流到「被依赖方」 */
+    /* 粒子：沿边从「依赖方」流向「被依赖方」 */
     if (state.move && !reduced) {
       for (var e2 = 0; e2 < edges.length; e2++) {
-        var e3 = edges[e2]; var g2 = e3.g; if (!g2) continue;
-        var hl2 = f < 0 || hlE[e3.s + '>' + e3.t];
-        if (!hl2) continue;
+        var e3 = edges[e2]; if (!e3.g && !e3.pl) continue;
+        if (!e3.n && e3.tn > 0 && !state.tests) continue;
+        if (f >= 0 && !hlE[e3.s + '>' + e3.t]) continue;
         var cnt = Math.min(3, 1 + Math.floor((e3.n + e3.tn) / 2));
-        var spd = 0.09 + 0.028 * Math.min(e3.n + e3.tn, 4);
+        var spd = 0.10 + 0.03 * Math.min(e3.n + e3.tn, 4);
         var col2 = e3.bad ? C.danger : ((!e3.n && e3.tn > 0) ? C.text3 : C.brand);
         for (var j = 0; j < cnt; j++) {
           var u = (state.t * spd + j / cnt + (e2 * 0.37) % 1) % 1;
-          var p = bpt(g2, u);
-          ctx.beginPath(); ctx.arc(p.x, p.y, 2.8, 0, Math.PI * 2); ctx.fillStyle = rgba(col2, 0.20); ctx.fill();
-          ctx.beginPath(); ctx.arc(p.x, p.y, 1.25, 0, Math.PI * 2); ctx.fillStyle = rgba(col2, 0.95); ctx.fill();
+          var p = ptOn(e3, u);
+          ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, Math.PI * 2); ctx.fillStyle = rgba(col2, 0.20); ctx.fill();
+          ctx.beginPath(); ctx.arc(p.x, p.y, 1.4, 0, Math.PI * 2); ctx.fillStyle = rgba(col2, 0.95); ctx.fill();
         }
       }
     }
 
-    /* 节点与层码标签 */
+    /* 层方块与文字 */
     for (var i2 = 0; i2 < nodes.length; i2++) {
-      var n = nodes[i2]; var zc = ZC[n.z];
+      var n = nodes[i2]; var zc2 = ZC[n.z];
       var active = f < 0 || conn[n.i];
       var isF = n.i === f;
-      if (isF) {
-        var pr = n.rr + 7 + (state.sel === n.i ? Math.sin(state.t * 3) * 1.1 : 0);
-        ctx.beginPath(); ctx.arc(n.x, n.y, pr, 0, Math.PI * 2);
-        ctx.strokeStyle = rgba(zc, 0.42); ctx.lineWidth = 2; ctx.stroke();
+      rrect(n.x, n.y, n.w, n.h, 7);
+      if (n.b) {
+        ctx.fillStyle = rgba(zc2, active ? 0.16 : 0.04); ctx.fill();
+        ctx.lineWidth = isF ? 2 : 1.2;
+        ctx.strokeStyle = n.bad ? rgba(C.danger, active ? 0.95 : 0.3) : rgba(zc2, active ? 0.85 : 0.2);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = rgba(C.surface, active ? 0.6 : 0.2); ctx.fill();
+        ctx.lineWidth = isF ? 1.8 : 1;
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = n.bad ? rgba(C.danger, active ? 0.9 : 0.3) : rgba(zc2, active ? 0.6 : 0.18);
+        ctx.stroke(); ctx.setLineDash([]);
       }
-      ctx.beginPath(); ctx.arc(n.x, n.y, n.rr, 0, Math.PI * 2);
-      if (n.b) { ctx.fillStyle = rgba(zc, active ? 0.92 : 0.22); ctx.fill(); }
-      else { ctx.strokeStyle = rgba(zc, active ? 0.75 : 0.22); ctx.lineWidth = 1.2; ctx.setLineDash([2, 2]); ctx.stroke(); ctx.setLineDash([]); }
-      if (n.bad) { ctx.beginPath(); ctx.arc(n.x, n.y, n.rr + 3, 0, Math.PI * 2); ctx.strokeStyle = rgba(C.danger, 0.8); ctx.lineWidth = 1.4; ctx.stroke(); }
-      ctx.font = (n.r <= 2 ? '600 10px ' : '500 9.5px ') + 'ui-monospace, SFMono-Regular, Menlo, monospace';
-      ctx.fillStyle = isF ? C.text1 : (active ? rgba(C.text2, 0.95) : rgba(C.text3, 0.32));
-      ctx.textAlign = n.la; ctx.textBaseline = n.la === 'center' ? 'alphabetic' : 'middle';
-      ctx.fillText(n.c, n.lx, n.ly);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+      ctx.font = '600 11px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.fillStyle = isF ? C.text1 : (active ? rgba(C.text1, 0.92) : rgba(C.text3, 0.45));
+      ctx.fillText(n.c, n.x + n.w / 2, n.y + 15);
+      ctx.font = '400 8.5px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      ctx.fillStyle = active ? rgba(C.text2, 0.95) : rgba(C.text3, 0.4);
+      ctx.fillText(n.nm || n.n, n.x + n.w / 2, n.y + 27);
     }
   }
 
-  /* 命中：圆点或它的层码标签 */
   function pick(p) {
-    var best = -1, bd = 1e9;
     for (var i = 0; i < nodes.length; i++) {
       var n = nodes[i];
-      var d = Math.hypot(n.x - p.x, n.y - p.y);
-      var hitDot = d <= Math.max(13, n.rr + 9);
-      var b = n.lb;
-      var hitLab = p.x >= b[0] && p.x <= b[0] + b[2] && p.y >= b[1] && p.y <= b[1] + b[3];
-      if (hitDot && d < bd) { bd = d; best = i; }
-      else if (!hitDot && best === -1 && hitLab) { best = i; }
-      else if (!hitDot && hitLab && best >= 0 && Math.hypot(nodes[best].x - p.x, nodes[best].y - p.y) > Math.max(13, nodes[best].rr + 9)) { best = i; }
+      if (p.x >= n.x - 3 && p.x <= n.x + n.w + 3 && p.y >= n.y - 3 && p.y <= n.y + n.h + 3) return i;
     }
-    return best;
+    return -1;
   }
   function loc(ev) {
     var r = cv.getBoundingClientRect();
-    var x = (ev.clientX - r.left) / r.width * W;
-    var y = (ev.clientY - r.top) / r.height * H;
-    return { x: x, y: y };
+    return { x: (ev.clientX - r.left) / r.width * W, y: (ev.clientY - r.top) / r.height * H };
   }
 
   function sideHtml() {
     var m = G.meta;
     var s = state.sel >= 0 ? nodes[state.sel] : null;
     if (!s) {
-      var pct = m.pairs ? Math.round(m.baseUsed / m.base * 100) : 0;
+      var pct = m.base ? Math.round(m.baseUsed / m.base * 100) : 0;
       return '<h3>实况概览</h3>' +
         '<div class="depg__kpi">' +
         '<div><b>' + m.layers + '</b><span>层 / ' + m.domains + ' 域</span></div>' +
@@ -566,7 +639,7 @@ const CLIENT_JS = `(function () {
         '</div>' +
         '<p class="depg__p">扫描 ' + m.files + ' 个源文件（含 ' + m.tests + ' 个测试），跨层 import 语句 ' + m.specCount + ' 处 → 聚合为 ' + m.pairs + ' 对层依赖：生产 ' + m.prodPairs + ' 对 · 仅测试 ' + m.testOnlyPairs + ' 对。</p>' +
         '<p class="depg__p">规则底线（门禁白名单，域级）共 ' + m.base + ' 条方向，实况已用到 ' + m.baseUsed + ' 条（' + pct + '%）。</p>' +
-        '<p class="depg__p depg__muted">点任意层：看它依赖谁、被谁依赖、规则允许它依赖哪些域。</p>';
+        '<p class="depg__p depg__muted">点任意层：看它在哪一楼层、依赖谁、被谁依赖、规则允许它依赖哪些域。</p>';
     }
     var allow = m.allow, L = s.d[0];
     var allowText;
@@ -583,7 +656,7 @@ const CLIENT_JS = `(function () {
       }).join('') + '</ul>';
     }
     return '<h3><code>' + esc(s.c) + '</code> ' + esc(s.n) + '</h3>' +
-      '<p class="depg__p depg__muted">' + esc(s.dn) + '域 · ' + esc(s.rg) + (s.b ? '' : ' · 仅层卡（未实现）') + '</p>' +
+      '<p class="depg__p depg__muted">' + esc(s.ft) + ' · ' + esc(s.dn) + '域 · ' + esc(s.rg) + (s.b ? '' : ' · 仅层卡（未实现）') + '</p>' +
       '<p class="depg__p"><b>规则允许依赖的域</b>：' + esc(allowText) + '</p>' +
       '<p class="depg__p"><b>它依赖谁</b>（' + s.out.length + ' 对）</p>' + list(s.out, 'out') +
       '<p class="depg__p"><b>谁依赖它</b>（' + s.inn.length + ' 对）</p>' + list(s.inn, 'in');
@@ -594,11 +667,11 @@ const CLIENT_JS = `(function () {
     if (!tip) return;
     if (i < 0) { tip.hidden = true; return; }
     var n = nodes[i];
-    tip.innerHTML = '<b>' + esc(n.c) + '</b> ' + esc(n.n) + '<span>' + esc(n.dn) + '域 · ' + esc(n.rg) + ' · 出 ' + n.out.length + ' 入 ' + n.inn.length + '</span>';
+    tip.innerHTML = '<b>' + esc(n.c) + '</b> ' + esc(n.n) + '<span>' + esc(n.ft) + ' · ' + esc(n.dn) + '域 · 出 ' + n.out.length + ' 入 ' + n.inn.length + '</span>';
     tip.hidden = false;
     var wrap = cv.parentElement.getBoundingClientRect();
     var x = ev.clientX - wrap.left + 14, y = ev.clientY - wrap.top + 14;
-    if (x + 230 > wrap.width) x = Math.max(4, x - 260);
+    if (x + 260 > wrap.width) x = Math.max(4, x - 280);
     if (y + 70 > wrap.height) y = Math.max(4, y - 74);
     tip.style.left = x + 'px'; tip.style.top = y + 'px';
   }
@@ -617,21 +690,23 @@ const CLIENT_JS = `(function () {
   });
 
   var cbBase = document.getElementById('dep-base');
+  var cbTests = document.getElementById('dep-tests');
   var cbMove = document.getElementById('dep-move');
   var btnReset = document.getElementById('dep-reset');
   if (cbBase) cbBase.addEventListener('change', function () { state.base = cbBase.checked; if (reduced) draw(); });
+  if (cbTests) cbTests.addEventListener('change', function () { state.tests = cbTests.checked; if (reduced) draw(); });
   if (cbMove) cbMove.addEventListener('change', function () { state.move = cbMove.checked; });
   if (btnReset) btnReset.addEventListener('click', function () { state.sel = -1; state.hover = -1; if (tip) tip.hidden = true; renderSide(); if (reduced) draw(); });
 
   renderSide();
-  var last = 0, raf = 0;
+  var last = 0;
   function frame(ts) {
     var dt = Math.min(0.05, ((ts - last) || 16) / 1000); last = ts;
     if (state.move) state.t += dt;
     draw();
-    raf = requestAnimationFrame(frame);
+    requestAnimationFrame(frame);
   }
   window.addEventListener('resize', resize);
   resize();
-  if (reduced) draw(); else { last = performance.now(); raf = requestAnimationFrame(frame); }
+  if (reduced) draw(); else { last = performance.now(); requestAnimationFrame(frame); }
 })();`;
