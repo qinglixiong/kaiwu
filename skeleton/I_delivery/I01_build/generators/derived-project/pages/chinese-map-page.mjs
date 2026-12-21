@@ -13,7 +13,8 @@ function countFiles(dir) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     if (e.name === 'README.md' || e.name.startsWith('.')) continue;
     if (e.isDirectory()) {
-      if (SKIP_DIRS.has(e.name)) continue;
+      /* 与目录树同一口径：运行态/派生物、迁入保真存档（absorbed）与隐藏目录不计入受管文件数 */
+      if (e.name === 'absorbed' || SKIP_DIRS.has(e.name)) continue;
       n += countFiles(path.join(dir, e.name));
     } else n++;
   }
