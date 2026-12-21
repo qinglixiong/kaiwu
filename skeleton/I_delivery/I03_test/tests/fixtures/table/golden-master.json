@@ -1,0 +1,43 @@
+{
+  "schema": "table-golden-master/1",
+  "source": "公开规格语义（AG Grid/MUI X/TanStack 公开文档对齐）+ 自研样本数据，未读取/复制任何外部源码",
+  "columns": [
+    { "field": "id", "headerName": "订单号", "width": 120 },
+    { "field": "customer", "headerName": "客户", "width": 160 },
+    { "field": "amount", "headerName": "金额", "width": 110, "cellType": "number" },
+    { "field": "status", "headerName": "状态", "width": 100, "cellType": "tag" }
+  ],
+  "rows": [
+    { "id": "ORD-001", "customer": "华东建材", "amount": 12800, "status": "已付款" },
+    { "id": "ORD-002", "customer": "西南装饰", "amount": 8600, "status": "待付款" },
+    { "id": "ORD-003", "customer": "华东仓储", "amount": 23500, "status": "已付款" },
+    { "id": "ORD-004", "customer": "北方物流", "amount": 4200, "status": "已取消" }
+  ],
+  "scenarios": {
+    "sort.multi": {
+      "sorting": [{ "field": "status", "dir": "asc" }, { "field": "amount", "dir": "desc" }],
+      "expectedIds": ["ORD-002", "ORD-003", "ORD-001", "ORD-004"]
+    },
+    "sort.null-last": {
+      "sorting": [{ "field": "amount", "dir": "desc" }],
+      "rows": [
+        { "id": "A", "amount": 10 },
+        { "id": "B", "amount": null },
+        { "id": "C", "amount": 30 }
+      ],
+      "expectedIds": ["C", "A", "B"]
+    },
+    "filter.column": {
+      "columnFilters": { "status": { "operator": "equals", "value": "已付款" } },
+      "expectedIds": ["ORD-001", "ORD-003"]
+    },
+    "filter.global": {
+      "globalFilter": "华东",
+      "expectedIds": ["ORD-001", "ORD-003"]
+    },
+    "pagination.client": {
+      "pagination": { "pageIndex": 1, "pageSize": 2 },
+      "expectedIds": ["ORD-003", "ORD-004"]
+    }
+  }
+}

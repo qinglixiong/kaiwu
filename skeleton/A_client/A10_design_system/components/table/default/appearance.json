@@ -4,6 +4,8 @@
   "recipe": "default",
   "anatomy": [
     "root",
+    "toolbar",
+    "scroll",
     "caption",
     "header",
     "header-cell",
@@ -11,7 +13,9 @@
     "cell",
     "divider",
     "empty",
-    "loading-mask"
+    "loading",
+    "error",
+    "pagination"
   ],
   "states": {
     "default": {
@@ -26,13 +30,15 @@
     "focus-visible": {
       "cell.ring": "var(--color-border-focus)"
     },
-    "disabled": "not-applicable",
+    "disabled": {
+      "row.fg": "var(--color-text-disabled)"
+    },
     "selected": {
       "row.bg": "var(--color-bg-selected)"
     },
     "invalid": "not-applicable",
     "loading": {
-      "loading-mask": "var(--color-bg-mask)"
+      "state.fg": "var(--color-text-tertiary)"
     }
   },
   "sizes": {
@@ -46,7 +52,9 @@
     "neutral": {
       "divider": "var(--color-border-hairline)"
     },
-    "danger": "not-applicable",
+    "danger": {
+      "error.fg": "var(--color-danger-text)"
+    },
     "success": "not-applicable",
     "warning": "not-applicable",
     "info": "not-applicable"
@@ -57,12 +65,22 @@
     "--table-cell-padding-y",
     "--table-bg",
     "--table-header-bg",
-    "--table-divider",
     "--table-row-hover",
-    "--table-row-selected"
+    "--table-row-selected",
+    "--table-row-stripe",
+    "--table-divider",
+    "--table-border-strong",
+    "--table-fg",
+    "--table-header-fg",
+    "--table-state-fg",
+    "--table-danger-fg",
+    "--table-ring",
+    "--table-radius"
   ],
   "layout": {
-    "density": "按 --size-row-compact / --size-row-regular 切换，尺寸档不适用",
+    "density": "按 density=compact/standard/comfortable 切换行高与内边距令牌，尺寸档不适用",
+    "variant": "default 基线 / bordered 全边框 / striped 斑马纹（组件内标准维度）",
+    "stickyHeader": "表头粘性由 data-sticky-header 与容器 maxHeight 配合",
     "align": "start",
     "divider": "var(--border-hairline)"
   }

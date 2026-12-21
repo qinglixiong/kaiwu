@@ -38,3 +38,11 @@ export function createAppStore(preloadedState) {
 export { createOfflineState, reduceOffline, pendingCountOf, openConflictCountOf } from './offline-state.mjs';
 // S41 Button 标准组件内部状态模型（声明式 API 的状态层实现）
 export { initialButtonState, buttonReducer, buttonActions, selectButtonBusy } from './button-state.mjs';
+// S42 Table 标准组件状态模型（受控/非受控切片 + 纯 reducer）
+export {
+  initialTableState,
+  createTableStateFromProps,
+  tableReducer,
+  tableActions,
+  syncTableStateWithProps,
+} from './table-state.mjs';

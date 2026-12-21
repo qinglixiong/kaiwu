@@ -123,6 +123,30 @@
       "due": "2027-03-21",
       "source_adr": "ADR-0033",
       "status": "accepted"
+    },
+    {
+      "id": "TD-0011",
+      "title": "表格标准高级能力（分组/聚合/透视/树形/虚拟滚动/编辑/导出/剪贴板/网格导航）尚未实现",
+      "principal": "首期只交付原生 <table> 语义下的排序/筛选/分页/选择/列显隐顺序宽固定与状态外观；行展开、行分组、聚合、透视、树形数据、行列虚拟滚动、单元格编辑、CSV/Excel 导出、剪贴板、列分组/跨列、筛选面板/分面、RTL、APG grid 二维方向键导航均列为 planned，约 8-15 人日。",
+      "interest_metric": "真实项目需要上述能力时只能在标准 Table 外绕行或退回旧表实现，产生两套表格与无障碍口径分叉。",
+      "repair_trigger": "首个真实项目需要任一 planned 能力时；或 S44 存量迁移验收时；或到期复审时。",
+      "owner": "A05_compute / A10_design_system / 治理者",
+      "risk_acceptor": "治理者",
+      "due": "2027-06-21",
+      "source_adr": "ADR-0035",
+      "status": "accepted"
+    },
+    {
+      "id": "TD-0012",
+      "title": "旧 D07/A01 headless 表格与项目手写表格冻结至 S44 迁移",
+      "principal": "旧 D07 排序/展示内核与 A01 旧无头表格仍保留到 S44，项目内 hs-table/直接 <table> 手写存量 6 项/43 次已登记在组件门禁基线 tableViolations；本批只冻结不新增，迁移预计 3-5 人日。",
+      "interest_metric": "两套表格并存，页面可能继续复制旧类名或直接拼表格 DOM，绕过表格清单与无障碍契约。",
+      "repair_trigger": "S44 逐项迁移关闭并删除 tableViolations 基线时；或出现新增手写表格被门禁拦截需迁移时。",
+      "owner": "A01_view / A10_design_system / C05 项目域",
+      "risk_acceptor": "治理者",
+      "due": "2027-06-21",
+      "source_adr": "ADR-0035",
+      "status": "accepted"
     }
   ]
 }

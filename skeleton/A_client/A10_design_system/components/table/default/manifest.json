@@ -1,0 +1,3646 @@
+{
+  "$schema": "../../registry/component-manifest.schema.json",
+  "schema": "a10/component-manifest@1",
+  "component": "table",
+  "recipe": "default",
+  "version": "0.2.0",
+  "status": "active",
+  "description": "标准数据表格：声明式列模型 + 客户端/服务端数据模式 + 排序/筛选/分页/选择/列状态 + 原生表格语义无障碍。",
+  "anatomy": [
+    "root",
+    "toolbar",
+    "scroll",
+    "caption",
+    "header",
+    "header-cell",
+    "sort-button",
+    "resizer",
+    "body",
+    "row",
+    "cell",
+    "empty",
+    "loading",
+    "error",
+    "pagination"
+  ],
+  "props": {
+    "columns": {
+      "type": "array",
+      "required": true,
+      "description": "标准列定义数组：field/headerName/width/minWidth/maxWidth/sortable/filterable/hideable/resizable/pinnable/pinned/align/cellType/valueFormatter/sortComparator/accessorFn/globalFilterable/hide。"
+    },
+    "rows": {
+      "type": "array",
+      "required": true,
+      "description": "行数据数组；每行可用 rowKey 字段唯一标识。"
+    },
+    "rowKey": {
+      "type": "string|function",
+      "required": false,
+      "default": "id",
+      "description": "行唯一键字段名或函数，用于稳定更新与跨页选择。"
+    },
+    "caption": {
+      "type": "string",
+      "required": false,
+      "description": "表格标题（caption），也是首选可访问名称来源。"
+    },
+    "variant": {
+      "type": "enum",
+      "required": false,
+      "default": "default",
+      "enum": [
+        "default",
+        "bordered",
+        "striped"
+      ],
+      "description": "视觉变体：default 基线 / bordered 全边框 / striped 斑马纹。"
+    },
+    "density": {
+      "type": "enum",
+      "required": false,
+      "default": "standard",
+      "enum": [
+        "compact",
+        "standard",
+        "comfortable"
+      ],
+      "description": "密度：compact / standard / comfortable（独立维度，不占用 sizes）。"
+    },
+    "dataMode": {
+      "type": "enum",
+      "required": false,
+      "default": "client",
+      "enum": [
+        "client",
+        "server"
+      ],
+      "description": "数据模式：client 本地管线；server 透传当前页并配合 rowCount 与回调。"
+    },
+    "loading": {
+      "type": "boolean",
+      "required": false,
+      "default": false,
+      "description": "加载态：aria-busy=true 并替换为加载状态行。"
+    },
+    "error": {
+      "type": "string",
+      "required": false,
+      "description": "错误信息；非空时输出 role=alert 错误状态行。"
+    },
+    "disabled": {
+      "type": "boolean",
+      "required": false,
+      "default": false,
+      "description": "禁用整表交互（排序/选择/分页/列宽手柄）。"
+    },
+    "emptyText": {
+      "type": "string",
+      "required": false,
+      "description": "空态文案（可被 slots.empty 覆盖）。"
+    },
+    "stickyHeader": {
+      "type": "boolean",
+      "required": false,
+      "default": false,
+      "description": "表头粘性，需配合 maxHeight 限定滚动容器。"
+    },
+    "maxHeight": {
+      "type": "number|string",
+      "required": false,
+      "description": "滚动容器最大高度（px 数字或 CSS 长度）。"
+    },
+    "sorting": {
+      "type": "array",
+      "required": false,
+      "description": "受控排序规则：[{ field, dir: asc|desc }]。"
+    },
+    "defaultSorting": {
+      "type": "array",
+      "required": false,
+      "description": "非受控初始排序规则。"
+    },
+    "columnFilters": {
+      "type": "object",
+      "required": false,
+      "description": "受控列筛选：{ field: { operator, value } }。"
+    },
+    "defaultColumnFilters": {
+      "type": "object",
+      "required": false,
+      "description": "非受控初始列筛选。"
+    },
+    "globalFilter": {
+      "type": "string",
+      "required": false,
+      "description": "受控全局快速搜索词。"
+    },
+    "defaultGlobalFilter": {
+      "type": "string",
+      "required": false,
+      "description": "非受控初始全局搜索词。"
+    },
+    "pagination": {
+      "type": "object",
+      "required": false,
+      "description": "受控分页：{ pageIndex, pageSize }，pageIndex 从 0 起。"
+    },
+    "defaultPagination": {
+      "type": "object",
+      "required": false,
+      "description": "非受控初始分页。"
+    },
+    "rowCount": {
+      "type": "number",
+      "required": false,
+      "description": "服务端模式总行数（用于分页计算）。"
+    },
+    "rowSelection": {
+      "type": "object",
+      "required": false,
+      "description": "受控行选择：{ mode, selectedKeys, anchorKey }。"
+    },
+    "defaultRowSelection": {
+      "type": "object",
+      "required": false,
+      "description": "非受控初始行选择。"
+    },
+    "selectionMode": {
+      "type": "enum",
+      "required": false,
+      "default": "multiple",
+      "enum": [
+        "single",
+        "multiple"
+      ],
+      "description": "选择模式：single 单选 / multiple 多选。"
+    },
+    "selectable": {
+      "type": "boolean",
+      "required": false,
+      "default": false,
+      "description": "是否显示选择列；传入 rowSelection/selectionMode 时自动启用。"
+    },
+    "isRowSelectable": {
+      "type": "function",
+      "required": false,
+      "description": "行可选判定函数 (row) => boolean。"
+    },
+    "columnVisibility": {
+      "type": "object",
+      "required": false,
+      "description": "受控列显隐：{ field: boolean }。"
+    },
+    "defaultColumnVisibility": {
+      "type": "object",
+      "required": false,
+      "description": "非受控初始列显隐。"
+    },
+    "columnOrder": {
+      "type": "array",
+      "required": false,
+      "description": "受控列顺序字段数组。"
+    },
+    "defaultColumnOrder": {
+      "type": "array",
+      "required": false,
+      "description": "非受控初始列顺序。"
+    },
+    "columnSizing": {
+      "type": "object",
+      "required": false,
+      "description": "受控列宽：{ field: px }。"
+    },
+    "defaultColumnSizing": {
+      "type": "object",
+      "required": false,
+      "description": "非受控初始列宽。"
+    },
+    "columnPinning": {
+      "type": "object",
+      "required": false,
+      "description": "受控列固定：{ start: [], end: [] }。"
+    },
+    "defaultColumnPinning": {
+      "type": "object",
+      "required": false,
+      "description": "非受控初始列固定。"
+    },
+    "localeText": {
+      "type": "object",
+      "required": false,
+      "description": "文案覆盖：empty/loading/previous/next/selectAll/selectRow/sortAsc/sortDesc/sortNone/resizeColumn。"
+    },
+    "renderCell": {
+      "type": "function",
+      "required": false,
+      "description": "自定义单元格渲染函数 (row, column) => VNode|string；不修改计算内核。"
+    },
+    "slots": {
+      "type": "object",
+      "required": false,
+      "description": "槽位：toolbar / header-cell / cell / empty / loading / error / footer。"
+    },
+    "autoResetPageIndex": {
+      "type": "boolean",
+      "required": false,
+      "default": true,
+      "description": "筛选/排序变化时自动回到第 1 页。"
+    },
+    "resizeStep": {
+      "type": "number",
+      "required": false,
+      "default": 16,
+      "description": "键盘调整列宽步长（px）。"
+    },
+    "aria-label": {
+      "type": "string",
+      "required": false,
+      "description": "无 caption 时的可访问名称。"
+    },
+    "aria-labelledby": {
+      "type": "string",
+      "required": false,
+      "description": "外部标题元素 id，作为可访问名称来源。"
+    },
+    "id": {
+      "type": "string",
+      "required": false,
+      "description": "原生 id。"
+    },
+    "className": {
+      "type": "string",
+      "required": false,
+      "description": "附加外壳类名（不改变内部结构类名）。"
+    }
+  },
+  "variants": [
+    "default",
+    "bordered",
+    "striped"
+  ],
+  "states": [
+    "default",
+    "hover",
+    "focus-visible",
+    "selected",
+    "loading",
+    "empty",
+    "error",
+    "disabled"
+  ],
+  "sizes": [],
+  "tones": [],
+  "slots": [
+    "caption",
+    "toolbar",
+    "header-cell",
+    "cell",
+    "empty",
+    "loading",
+    "error",
+    "footer"
+  ],
+  "tokens": [
+    "--table-row-height",
+    "--table-cell-padding-x",
+    "--table-cell-padding-y",
+    "--table-bg",
+    "--table-header-bg",
+    "--table-row-hover",
+    "--table-row-selected",
+    "--table-row-stripe",
+    "--table-divider",
+    "--table-border-strong",
+    "--table-fg",
+    "--table-header-fg",
+    "--table-state-fg",
+    "--table-danger-fg",
+    "--table-ring",
+    "--table-radius"
+  ],
+  "a11y": {
+    "apg": "table",
+    "nameFrom": [
+      "caption",
+      "aria-labelledby",
+      "aria-label"
+    ],
+    "keyboard": [
+      "原生 table 语义：caption/scope 建立行列关系；滚动容器可键盘聚焦（tabindex=0）。",
+      "表头排序按钮可 Tab 聚焦，Enter/Space 触发排序；Shift+Enter/Space 追加多键排序。",
+      "行选择复选框可 Tab 聚焦，Space 切换选中；Shift 点击/键盘执行当前页区间选择。",
+      "列宽手柄 role=separator 可 Tab 聚焦，ArrowLeft/ArrowRight 调整列宽。",
+      "Enter/Space/Shift 等交互意图由 A02 表格控制器统一处理；网格二维方向键导航列入 planned。"
+    ],
+    "contrast": "WCAG 2.2 AA：正文文字 ≥ 4.5:1，焦点环与非文本边界 ≥ 3:1；颜色全部来自 A10 语义令牌。",
+    "notes": "首期只承诺 W3C APG 原生 table 语义；aria-sort 仅出现在当前排序列；选中行使用 aria-selected；grid 角色与二维方向键导航未实现前明确阻断。"
+  },
+  "capabilityMatrix": {
+    "base": "supported",
+    "variant.default": "supported",
+    "variant.bordered": "supported",
+    "variant.striped": "supported",
+    "density.compact": "supported",
+    "density.standard": "supported",
+    "density.comfortable": "supported",
+    "state.default": "supported",
+    "state.hover": "supported",
+    "state.focus-visible": "supported",
+    "state.selected": "supported",
+    "state.loading": "supported",
+    "state.empty": "supported",
+    "state.error": "supported",
+    "state.disabled": "supported",
+    "data.client": "supported",
+    "data.server": "supported",
+    "column.definition": "supported",
+    "column.visibility": "supported",
+    "column.order": "supported",
+    "column.resizing": "supported",
+    "column.pinning": "supported",
+    "sort.single": "supported",
+    "sort.multi": "supported",
+    "filter.column": "supported",
+    "filter.global": "supported",
+    "pagination.client": "supported",
+    "pagination.server": "supported",
+    "selection.single": "supported",
+    "selection.multiple": "supported",
+    "selection.range": "supported",
+    "selection.all": "supported",
+    "layout.sticky-header": "supported",
+    "slots.custom-cells": "supported",
+    "a11y.table-semantics": "supported",
+    "a11y.sort-state": "supported",
+    "a11y.selection-state": "supported",
+    "a11y.focus-visible": "supported",
+    "a11y.contrast": "supported",
+    "keyboard.sort": "supported",
+    "keyboard.select": "supported",
+    "keyboard.resize": "supported",
+    "a11y.grid-navigation": "planned",
+    "keyboard.cell-navigation": "planned",
+    "row.expansion": "planned",
+    "row.grouping": "planned",
+    "row.aggregation": "planned",
+    "row.pivoting": "planned",
+    "tree.data": "planned",
+    "virtualization.row": "planned",
+    "virtualization.column": "planned",
+    "editing.cell": "planned",
+    "export.csv": "planned",
+    "export.excel": "planned",
+    "clipboard.copy": "planned",
+    "column.grouping": "planned",
+    "column.spanning": "planned",
+    "filter.panel": "planned",
+    "filter.faceting": "planned",
+    "selection.all-filtered": "planned",
+    "layout.rtl": "planned",
+    "ai.toolkit": "unsupported",
+    "charts.integrated": "unsupported",
+    "formulas.engine": "unsupported",
+    "export.pdf": "unsupported",
+    "layout.card-fallback": "unsupported"
+  },
+  "previews": [
+    {
+      "id": "base",
+      "capability": "base",
+      "description": "默认声明：声明式列定义 + 数据行 + caption。",
+      "props": {
+        "columns": [
+          {
+            "field": "orderNo",
+            "headerName": "订单号",
+            "width": 120
+          },
+          {
+            "field": "customer",
+            "headerName": "客户",
+            "width": 160
+          },
+          {
+            "field": "amount",
+            "headerName": "金额",
+            "width": 110,
+            "cellType": "number"
+          },
+          {
+            "field": "status",
+            "headerName": "状态",
+            "width": 100,
+            "cellType": "tag"
+          },
+          {
+            "field": "internalNote",
+            "headerName": "内部备注",
+            "width": 160,
+            "hide": true
+          }
+        ],
+        "rows": [
+          {
+            "id": "ORD-001",
+            "orderNo": "ORD-001",
+            "customer": "华东建材",
+            "amount": 12800,
+            "status": "已付款",
+            "internalNote": "A"
+          },
+          {
+            "id": "ORD-002",
+            "orderNo": "ORD-002",
+            "customer": "西南装饰",
+            "amount": 8600,
+            "status": "待付款",
+            "internalNote": "B"
+          },
+          {
+            "id": "ORD-003",
+            "orderNo": "ORD-003",
+            "customer": "华东仓储",
+            "amount": 23500,
+            "status": "已付款",
+            "internalNote": "C"
+          },
+          {
+            "id": "ORD-004",
+            "orderNo": "ORD-004",
+            "customer": "北方物流",
+            "amount": 4200,
+            "status": "已取消",
+            "internalNote": "D"
+          }
+        ],
+        "rowKey": "id",
+        "caption": "订单列表"
+      }
+    },
+    {
+      "id": "variant-default",
+      "capability": "variant.default",
+      "description": "默认外观变体（基线表格）。",
+      "props": {
+        "columns": [
+          {
+            "field": "orderNo",
+            "headerName": "订单号",
+            "width": 120
+          },
+          {
+            "field": "customer",
+            "headerName": "客户",
+            "width": 160
+          },
+          {
+            "field": "amount",
+            "headerName": "金额",
+            "width": 110,
+            "cellType": "number"
+          },
+          {
+            "field": "status",
+            "headerName": "状态",
+            "width": 100,
+            "cellType": "tag"
+          },
+          {
+            "field": "internalNote",
+            "headerName": "内部备注",
+            "width": 160,
+            "hide": true
+          }
+        ],
+        "rows": [
+          {
+            "id": "ORD-001",
+            "orderNo": "ORD-001",
+            "customer": "华东建材",
+            "amount": 12800,
+            "status": "已付款",
+            "internalNote": "A"
+          },
+          {
+            "id": "ORD-002",
+            "orderNo": "ORD-002",
+            "customer": "西南装饰",
+            "amount": 8600,
+            "status": "待付款",
+            "internalNote": "B"
+          },
+          {
+            "id": "ORD-003",
+            "orderNo": "ORD-003",
+            "customer": "华东仓储",
+            "amount": 23500,
+            "status": "已付款",
+            "internalNote": "C"
+          },
+          {
+            "id": "ORD-004",
+            "orderNo": "ORD-004",
+            "customer": "北方物流",
+            "amount": 4200,
+            "status": "已取消",
+            "internalNote": "D"
+          }
+        ],
+        "rowKey": "id",
+        "caption": "订单列表",
+        "variant": "default"
+      }
+    },
+    {
+      "id": "variant-bordered",
+      "capability": "variant.bordered",
+      "description": "variant=bordered：全边框表格。",
+      "props": {
+        "columns": [
+          {
+            "field": "orderNo",
+            "headerName": "订单号",
+            "width": 120
+          },
+          {
+            "field": "customer",
+            "headerName": "客户",
+            "width": 160
+          },
+          {
+            "field": "amount",
+            "headerName": "金额",
+            "width": 110,
+            "cellType": "number"
+          },
+          {
+            "field": "status",
+            "headerName": "状态",
+            "width": 100,
+            "cellType": "tag"
+          },
+          {
+            "field": "internalNote",
+            "headerName": "内部备注",
+            "width": 160,
+            "hide": true
+          }
+        ],
+        "rows": [
+          {
+            "id": "ORD-001",
+            "orderNo": "ORD-001",
+            "customer": "华东建材",
+            "amount": 12800,
+            "status": "已付款",
+            "internalNote": "A"
+          },
+          {
+            "id": "ORD-002",
+            "orderNo": "ORD-002",
+            "customer": "西南装饰",
+            "amount": 8600,
+            "status": "待付款",
+            "internalNote": "B"
+          },
+          {
+            "id": "ORD-003",
+            "orderNo": "ORD-003",
+            "customer": "华东仓储",
+            "amount": 23500,
+            "status": "已付款",
+            "internalNote": "C"
+          },
+          {
+            "id": "ORD-004",
+            "orderNo": "ORD-004",
+            "customer": "北方物流",
+            "amount": 4200,
+            "status": "已取消",
+            "internalNote": "D"
+          }
+        ],
+        "rowKey": "id",
+        "caption": "订单列表",
+        "variant": "bordered"
+      }
+    },
+    {
+      "id": "variant-striped",
+      "capability": "variant.striped",
+      "description": "variant=striped：偶数行斑马纹。",
+      "props": {
+        "columns": [
+          {
+            "field": "orderNo",
+            "headerName": "订单号",
+            "width": 120
+          },
+          {
+            "field": "customer",
+            "headerName": "客户",
+            "width": 160
+          },
+          {
+            "field": "amount",
+            "headerName": "金额",
+            "width": 110,
+            "cellType": "number"
+          },
+          {
+            "field": "status",
+            "headerName": "状态",
+            "width": 100,
+            "cellType": "tag"
+          },
+          {
+            "field": "internalNote",
+            "headerName": "内部备注",
+            "width": 160,
+            "hide": true
+          }
+        ],
+        "rows": [
+          {
+            "id": "ORD-001",
+            "orderNo": "ORD-001",
+            "customer": "华东建材",
+            "amount": 12800,
+            "status": "已付款",
+            "internalNote": "A"
+          },
+          {
+            "id": "ORD-002",
+            "orderNo": "ORD-002",
+            "customer": "西南装饰",
+            "amount": 8600,
+            "status": "待付款",
+            "internalNote": "B"
+          },
+          {
+            "id": "ORD-003",
+            "orderNo": "ORD-003",
+            "customer": "华东仓储",
+            "amount": 23500,
+            "status": "已付款",
+            "internalNote": "C"
+          },
+          {
+            "id": "ORD-004",
+            "orderNo": "ORD-004",
+            "customer": "北方物流",
+            "amount": 4200,
+            "status": "已取消",
+            "internalNote": "D"
+          }
+        ],
+        "rowKey": "id",
+        "caption": "订单列表",
+        "variant": "striped"
+      }
+    },
+    {
+      "id": "density-compact",
+      "capability": "density.compact",
+      "description": "density=compact：紧凑行高。",
+      "props": {
+        "columns": [
+          {
+            "field": "orderNo",
+            "headerName": "订单号",
+            "width": 120
+          },
+          {
+            "field": "customer",
+            "headerName": "客户",
+            "width": 160
+          },
+          {
+            "field": "amount",
+            "headerName": "金额",
+            "width": 110,
+            "cellType": "number"
+          },
+          {
+            "field": "status",
+            "headerName": "状态",
+            "width": 100,
+            "cellType": "tag"
+          },
+          {
+            "field": "internalNote",
+            "headerName": "内部备注",
+            "width": 160,
+            "hide": true
+          }
+        ],
+        "rows": [
+          {
+            "id": "ORD-001",
+            "orderNo": "ORD-001",
+            "customer": "华东建材",
+            "amount": 12800,
+            "status": "已付款",
+            "internalNote": "A"
+          },
+          {
+            "id": "ORD-002",
+            "orderNo": "ORD-002",
+            "customer": "西南装饰",
+            "amount": 8600,
+            "status": "待付款",
+            "internalNote": "B"
+          },
+          {
+            "id": "ORD-003",
+            "orderNo": "ORD-003",
+            "customer": "华东仓储",
+            "amount": 23500,
+            "status": "已付款",
+            "internalNote": "C"
+          },
+          {
+            "id": "ORD-004",
+            "orderNo": "ORD-004",
+            "customer": "北方物流",
+            "amount": 4200,
+            "status": "已取消",
+            "internalNote": "D"
+          }
+        ],
+        "rowKey": "id",
+        "caption": "订单列表",
+        "density": "compact"
+      }
+    },
+    {
+      "id": "density-standard",
+      "capability": "density.standard",
+      "description": "density=standard：标准行高。",
+      "props": {
+        "columns": [
+          {
+            "field": "orderNo",
+            "headerName": "订单号",
+            "width": 120
+          },
+          {
+            "field": "customer",
+            "headerName": "客户",
+            "width": 160
+          },
+          {
+            "field": "amount",
+            "headerName": "金额",
+            "width": 110,
+            "cellType": "number"
+          },
+          {
+            "field": "status",
+            "headerName": "状态",
+            "width": 100,
+            "cellType": "tag"
+          },
+          {
+            "field": "internalNote",
+            "headerName": "内部备注",
+            "width": 160,
+            "hide": true
+          }
+        ],
+        "rows": [
+          {
+            "id": "ORD-001",
+            "orderNo": "ORD-001",
+            "customer": "华东建材",
+            "amount": 12800,
+            "status": "已付款",
+            "internalNote": "A"
+          },
+          {
+            "id": "ORD-002",
+            "orderNo": "ORD-002",
+            "customer": "西南装饰",
+            "amount": 8600,
+            "status": "待付款",
+            "internalNote": "B"
+          },
+          {
+            "id": "ORD-003",
+            "orderNo": "ORD-003",
+            "customer": "华东仓储",
+            "amount": 23500,
+            "status": "已付款",
+            "internalNote": "C"
+          },
+          {
+            "id": "ORD-004",
+            "orderNo": "ORD-004",
+            "customer": "北方物流",
+            "amount": 4200,
+            "status": "已取消",
+            "internalNote": "D"
+          }
+        ],
+        "rowKey": "id",
+        "caption": "订单列表",
+        "density": "standard"
+      }
+    },
+    {
+      "id": "density-comfortable",
+      "capability": "density.comfortable",
+      "description": "density=comfortable：宽松行高与大内边距。",
+      "props": {
+        "columns": [
+          {
+            "field": "orderNo",
+            "headerName": "订单号",
+            "width": 120
+          },
+          {
+            "field": "customer",
+            "headerName": "客户",
+            "width": 160
+          },
+          {
+            "field": "amount",
+            "headerName": "金额",
+            "width": 110,
+            "cellType": "number"
+          },
+          {
+            "field": "status",
+            "headerName": "状态",
+            "width": 100,
+            "cellType": "tag"
+          },
+          {
+            "field": "internalNote",
+            "headerName": "内部备注",
+            "width": 160,
+            "hide": true
+          }
+        ],
+        "rows": [
+          {
+            "id": "ORD-001",
+            "orderNo": "ORD-001",
+            "customer": "华东建材",
+            "amount": 12800,
+            "status": "已付款",
+            "internalNote": "A"
+          },
+          {
+            "id": "ORD-002",
+            "orderNo": "ORD-002",
+            "customer": "西南装饰",
+            "amount": 8600,
+            "status": "待付款",
+            "internalNote": "B"
+          },
+          {
+            "id": "ORD-003",
+            "orderNo": "ORD-003",
+            "customer": "华东仓储",
+            "amount": 23500,
+            "status": "已付款",
+            "internalNote": "C"
+          },
+          {
+            "id": "ORD-004",
+            "orderNo": "ORD-004",
+            "customer": "北方物流",
+            "amount": 4200,
+            "status": "已取消",
+            "internalNote": "D"
+          }
+        ],
+        "rowKey": "id",
+        "caption": "订单列表",
+        "density": "comfortable"
+      }
+    },
+    {
+      "id": "state-default",
+      "capability": "state.default",
+      "description": "默认状态。",
+      "props": {
+        "columns": [
+          {
+            "field": "orderNo",
+            "headerName": "订单号",
+            "width": 120
+          },
+          {
+            "field": "customer",
+            "headerName": "客户",
+            "width": 160
+          },
+          {
+            "field": "amount",
+            "headerName": "金额",
+            "width": 110,
+            "cellType": "number"
+          },
+          {
+            "field": "status",
+            "headerName": "状态",
+            "width": 100,
+            "cellType": "tag"
+          },
+          {
+            "field": "internalNote",
+            "headerName": "内部备注",
+            "width": 160,
+            "hide": true
+          }
+        ],
+        "rows": [
+          {
+            "id": "ORD-001",
+            "orderNo": "ORD-001",
+            "customer": "华东建材",
+            "amount": 12800,
+            "status": "已付款",
+            "internalNote": "A"
+          },
+          {
+            "id": "ORD-002",
+            "orderNo": "ORD-002",
+            "customer": "西南装饰",
+            "amount": 8600,
+            "status": "待付款",
+            "internalNote": "B"
+          },
+          {
+            "id": "ORD-003",
+            "orderNo": "ORD-003",
+            "customer": "华东仓储",
+            "amount": 23500,
+            "status": "已付款",
+            "internalNote": "C"
+          },
+          {
+            "id": "ORD-004",
+            "orderNo": "ORD-004",
+            "customer": "北方物流",
+            "amount": 4200,
+            "status": "已取消",
+            "internalNote": "D"
+          }
+        ],
+        "rowKey": "id",
+        "caption": "订单列表"
+      }
+    },
+    {
+      "id": "state-hover",
+      "capability": "state.hover",
+      "description": "行悬停态（CSS :hover）。",
+      "props": {
+        "columns": [
+          {
+            "field": "orderNo",
+            "headerName": "订单号",
+            "width": 120
+          },
+          {
+            "field": "customer",
+            "headerName": "客户",
+            "width": 160
+          },
+          {
+            "field": "amount",
+            "headerName": "金额",
+            "width": 110,
+            "cellType": "number"
+          },
+          {
+            "field": "status",
+            "headerName": "状态",
+            "width": 100,
+            "cellType": "tag"
+          },
+          {
+            "field": "internalNote",
+            "headerName": "内部备注",
+            "width": 160,
+            "hide": true
+          }
+        ],
+        "rows": [
+          {
+            "id": "ORD-001",
+            "orderNo": "ORD-001",
+            "customer": "华东建材",
+            "amount": 12800,
+            "status": "已付款",
+            "internalNote": "A"
+          },
+          {
+            "id": "ORD-002",
+            "orderNo": "ORD-002",
+            "customer": "西南装饰",
+            "amount": 8600,
+            "status": "待付款",
+            "internalNote": "B"
+          },
+          {
+            "id": "ORD-003",
+            "orderNo": "ORD-003",
+            "customer": "华东仓储",
+            "amount": 23500,
+            "status": "已付款",
+            "internalNote": "C"
+          },
+          {
+            "id": "ORD-004",
+            "orderNo": "ORD-004",
+            "customer": "北方物流",
+            "amount": 4200,
+            "status": "已取消",
+            "internalNote": "D"
+          }
+        ],
+        "rowKey": "id",
+        "caption": "悬停态（CSS :hover 行高亮）"
+      }
+    },
+    {
+      "id": "state-focus-visible",
+      "capability": "state.focus-visible",
+      "description": "焦点可见态（键盘焦点环保留）。",
+      "props": {
+        "columns": [
+          {
+            "field": "orderNo",
+            "headerName": "订单号",
+            "width": 120
+          },
+          {
+            "field": "customer",
+            "headerName": "客户",
+            "width": 160
+          },
+          {
+            "field": "amount",
+            "headerName": "金额",
+            "width": 110,
+            "cellType": "number"
+          },
+          {
+            "field": "status",
+            "headerName": "状态",
+            "width": 100,
+            "cellType": "tag"
+          },
+          {
+            "field": "internalNote",
+            "headerName": "内部备注",
+            "width": 160,
+            "hide": true
+          }
+        ],
+        "rows": [
+          {
+            "id": "ORD-001",
+            "orderNo": "ORD-001",
+            "customer": "华东建材",
+            "amount": 12800,
+            "status": "已付款",
+            "internalNote": "A"
+          },
+          {
+            "id": "ORD-002",
+            "orderNo": "ORD-002",
+            "customer": "西南装饰",
+            "amount": 8600,
+            "status": "待付款",
+            "internalNote": "B"
+          },
+          {
+            "id": "ORD-003",
+            "orderNo": "ORD-003",
+            "customer": "华东仓储",
+            "amount": 23500,
+            "status": "已付款",
+            "internalNote": "C"
+          },
+          {
+            "id": "ORD-004",
+            "orderNo": "ORD-004",
+            "customer": "北方物流",
+            "amount": 4200,
+            "status": "已取消",
+            "internalNote": "D"
+          }
+        ],
+        "rowKey": "id",
+        "caption": "焦点可见态（:focus-visible 焦点环）"
+      }
+    },
+    {
+      "id": "state-selected",
+      "capability": "state.selected",
+      "description": "选中态（aria-selected + 选中背景）。",
+      "props": {
+        "columns": [
+          {
+            "field": "orderNo",
+            "headerName": "订单号",
+            "width": 120
+          },
+          {
+            "field": "customer",
+            "headerName": "客户",
+            "width": 160
+          },
+          {
+            "field": "amount",
+            "headerName": "金额",
+            "width": 110,
+            "cellType": "number"
+          },
+          {
+            "field": "status",
+            "headerName": "状态",
+            "width": 100,
+            "cellType": "tag"
+          },
+          {
+            "field": "internalNote",
+            "headerName": "内部备注",
+            "width": 160,
+            "hide": true
+          }
+        ],
+        "rows": [
+          {
+            "id": "ORD-001",
+            "orderNo": "ORD-001",
+            "customer": "华东建材",
+            "amount": 12800,
+            "status": "已付款",
+            "internalNote": "A"
+          },
+          {
+            "id": "ORD-002",
+            "orderNo": "ORD-002",
+            "customer": "西南装饰",
+            "amount": 8600,
+            "status": "待付款",
+            "internalNote": "B"
+          },
+          {
+            "id": "ORD-003",
+            "orderNo": "ORD-003",
+            "customer": "华东仓储",
+            "amount": 23500,
+            "status": "已付款",
+            "internalNote": "C"
+          },
+          {
+            "id": "ORD-004",
+            "orderNo": "ORD-004",
+            "customer": "北方物流",
+            "amount": 4200,
+            "status": "已取消",
+            "internalNote": "D"
+          }
+        ],
+        "rowKey": "id",
+        "caption": "订单列表",
+        "rowSelection": {
+          "mode": "multiple",
+          "selectedKeys": [
+            "ORD-001"
+          ]
+        }
+      }
+    },
+    {
+      "id": "state-loading",
+      "capability": "state.loading",
+      "description": "加载态（aria-busy=true + 状态行）。",
+      "props": {
+        "columns": [
+          {
+            "field": "orderNo",
+            "headerName": "订单号",
+            "width": 120
+          },
+          {
+            "field": "customer",
+            "headerName": "客户",
+            "width": 160
+          },
+          {
+            "field": "amount",
+            "headerName": "金额",
+            "width": 110,
+            "cellType": "number"
+          },
+          {
+            "field": "status",
+            "headerName": "状态",
+            "width": 100,
+            "cellType": "tag"
+          },
+          {
+            "field": "internalNote",
+            "headerName": "内部备注",
+            "width": 160,
+            "hide": true
+          }
+        ],
+        "rows": [
+          {
+            "id": "ORD-001",
+            "orderNo": "ORD-001",
+            "customer": "华东建材",
+            "amount": 12800,
+            "status": "已付款",
+            "internalNote": "A"
+          },
+          {
+            "id": "ORD-002",
+            "orderNo": "ORD-002",
+            "customer": "西南装饰",
+            "amount": 8600,
+            "status": "待付款",
+            "internalNote": "B"
+          },
+          {
+            "id": "ORD-003",
+            "orderNo": "ORD-003",
+            "customer": "华东仓储",
+            "amount": 23500,
+            "status": "已付款",
+            "internalNote": "C"
+          },
+          {
+            "id": "ORD-004",
+            "orderNo": "ORD-004",
+            "customer": "北方物流",
+            "amount": 4200,
+            "status": "已取消",
+            "internalNote": "D"
+          }
+        ],
+        "rowKey": "id",
+        "caption": "订单列表",
+        "loading": true
+      }
+    },
+    {
+      "id": "state-empty",
+      "capability": "state.empty",
+      "description": "空态（表格内空态行）。",
+      "props": {
+        "columns": [
+          {
+            "field": "orderNo",
+            "headerName": "订单号",
+            "width": 120
+          },
+          {
+            "field": "customer",
+            "headerName": "客户",
+            "width": 160
+          },
+          {
+            "field": "amount",
+            "headerName": "金额",
+            "width": 110,
+            "cellType": "number"
+          },
+          {
+            "field": "status",
+            "headerName": "状态",
+            "width": 100,
+            "cellType": "tag"
+          },
+          {
+            "field": "internalNote",
+            "headerName": "内部备注",
+            "width": 160,
+            "hide": true
+          }
+        ],
+        "rows": [],
+        "rowKey": "id",
+        "caption": "订单列表"
+      }
+    },
+    {
+      "id": "state-error",
+      "capability": "state.error",
+      "description": "错误态（role=alert 错误行）。",
+      "props": {
+        "columns": [
+          {
+            "field": "orderNo",
+            "headerName": "订单号",
+            "width": 120
+          },
+          {
+            "field": "customer",
+            "headerName": "客户",
+            "width": 160
+          },
+          {
+            "field": "amount",
+            "headerName": "金额",
+            "width": 110,
+            "cellType": "number"
+          },
+          {
+            "field": "status",
+            "headerName": "状态",
+            "width": 100,
+            "cellType": "tag"
+          },
+          {
+            "field": "internalNote",
+            "headerName": "内部备注",
+            "width": 160,
+            "hide": true
+          }
+        ],
+        "rows": [
+          {
+            "id": "ORD-001",
+            "orderNo": "ORD-001",
+            "customer": "华东建材",
+            "amount": 12800,
+            "status": "已付款",
+            "internalNote": "A"
+          },
+          {
+            "id": "ORD-002",
+            "orderNo": "ORD-002",
+            "customer": "西南装饰",
+            "amount": 8600,
+            "status": "待付款",
+            "internalNote": "B"
+          },
+          {
+            "id": "ORD-003",
+            "orderNo": "ORD-003",
+            "customer": "华东仓储",
+            "amount": 23500,
+            "status": "已付款",
+            "internalNote": "C"
+          },
+          {
+            "id": "ORD-004",
+            "orderNo": "ORD-004",
+            "customer": "北方物流",
+            "amount": 4200,
+            "status": "已取消",
+            "internalNote": "D"
+          }
+        ],
+        "rowKey": "id",
+        "caption": "订单列表",
+        "error": "加载失败，请稍后重试"
+      }
+    },
+    {
+      "id": "state-disabled",
+      "capability": "state.disabled",
+      "description": "禁用态（受控控件 disabled + aria-disabled）。",
+      "props": {
+        "columns": [
+          {
+            "field": "orderNo",
+            "headerName": "订单号",
+            "width": 120
+          },
+          {
+            "field": "customer",
+            "headerName": "客户",
+            "width": 160
+          },
+          {
+            "field": "amount",
+            "headerName": "金额",
+            "width": 110,
+            "cellType": "number"
+          },
+          {
+            "field": "status",
+            "headerName": "状态",
+            "width": 100,
+            "cellType": "tag"
+          },
+          {
+            "field": "internalNote",
+            "headerName": "内部备注",
+            "width": 160,
+            "hide": true
+          }
+        ],
+        "rows": [
+          {
+            "id": "ORD-001",
+            "orderNo": "ORD-001",
+            "customer": "华东建材",
+            "amount": 12800,
+            "status": "已付款",
+            "internalNote": "A"
+          },
+          {
+            "id": "ORD-002",
+            "orderNo": "ORD-002",
+            "customer": "西南装饰",
+            "amount": 8600,
+            "status": "待付款",
+            "internalNote": "B"
+          },
+          {
+            "id": "ORD-003",
+            "orderNo": "ORD-003",
+            "customer": "华东仓储",
+            "amount": 23500,
+            "status": "已付款",
+            "internalNote": "C"
+          },
+          {
+            "id": "ORD-004",
+            "orderNo": "ORD-004",
+            "customer": "北方物流",
+            "amount": 4200,
+            "status": "已取消",
+            "internalNote": "D"
+          }
+        ],
+        "rowKey": "id",
+        "caption": "订单列表",
+        "disabled": true
+      }
+    },
+    {
+      "id": "data-client",
+      "capability": "data.client",
+      "description": "客户端模式：本地筛选/排序/分页（pageSize=2）。",
+      "props": {
+        "columns": [
+          {
+            "field": "orderNo",
+            "headerName": "订单号",
+            "width": 120
+          },
+          {
+            "field": "customer",
+            "headerName": "客户",
+            "width": 160
+          },
+          {
+            "field": "amount",
+            "headerName": "金额",
+            "width": 110,
+            "cellType": "number"
+          },
+          {
+            "field": "status",
+            "headerName": "状态",
+            "width": 100,
+            "cellType": "tag"
+          },
+          {
+            "field": "internalNote",
+            "headerName": "内部备注",
+            "width": 160,
+            "hide": true
+          }
+        ],
+        "rows": [
+          {
+            "id": "ORD-001",
+            "orderNo": "ORD-001",
+            "customer": "华东建材",
+            "amount": 12800,
+            "status": "已付款",
+            "internalNote": "A"
+          },
+          {
+            "id": "ORD-002",
+            "orderNo": "ORD-002",
+            "customer": "西南装饰",
+            "amount": 8600,
+            "status": "待付款",
+            "internalNote": "B"
+          },
+          {
+            "id": "ORD-003",
+            "orderNo": "ORD-003",
+            "customer": "华东仓储",
+            "amount": 23500,
+            "status": "已付款",
+            "internalNote": "C"
+          },
+          {
+            "id": "ORD-004",
+            "orderNo": "ORD-004",
+            "customer": "北方物流",
+            "amount": 4200,
+            "status": "已取消",
+            "internalNote": "D"
+          }
+        ],
+        "rowKey": "id",
+        "caption": "订单列表",
+        "pagination": {
+          "pageIndex": 0,
+          "pageSize": 2
+        }
+      }
+    },
+    {
+      "id": "data-server",
+      "capability": "data.server",
+      "description": "服务端模式：透传当前页，分页由 rowCount 与回调驱动。",
+      "props": {
+        "columns": [
+          {
+            "field": "orderNo",
+            "headerName": "订单号",
+            "width": 120
+          },
+          {
+            "field": "customer",
+            "headerName": "客户",
+            "width": 160
+          },
+          {
+            "field": "amount",
+            "headerName": "金额",
+            "width": 110,
+            "cellType": "number"
+          },
+          {
+            "field": "status",
+            "headerName": "状态",
+            "width": 100,
+            "cellType": "tag"
+          },
+          {
+            "field": "internalNote",
+            "headerName": "内部备注",
+            "width": 160,
+            "hide": true
+          }
+        ],
+        "rows": [
+          {
+            "id": "ORD-001",
+            "orderNo": "ORD-001",
+            "customer": "华东建材",
+            "amount": 12800,
+            "status": "已付款",
+            "internalNote": "A"
+          },
+          {
+            "id": "ORD-002",
+            "orderNo": "ORD-002",
+            "customer": "西南装饰",
+            "amount": 8600,
+            "status": "待付款",
+            "internalNote": "B"
+          },
+          {
+            "id": "ORD-003",
+            "orderNo": "ORD-003",
+            "customer": "华东仓储",
+            "amount": 23500,
+            "status": "已付款",
+            "internalNote": "C"
+          }
+        ],
+        "rowKey": "id",
+        "caption": "订单列表",
+        "dataMode": "server",
+        "rowCount": 42,
+        "pagination": {
+          "pageIndex": 1,
+          "pageSize": 10
+        }
+      }
+    },
+    {
+      "id": "column-definition",
+      "capability": "column.definition",
+      "description": "列定义：field/headerName/width/cellType 等标准字段。",
+      "props": {
+        "columns": [
+          {
+            "field": "orderNo",
+            "headerName": "订单号",
+            "width": 120
+          },
+          {
+            "field": "customer",
+            "headerName": "客户",
+            "width": 160
+          },
+          {
+            "field": "amount",
+            "headerName": "金额",
+            "width": 110,
+            "cellType": "number"
+          },
+          {
+            "field": "status",
+            "headerName": "状态",
+            "width": 100,
+            "cellType": "tag"
+          },
+          {
+            "field": "internalNote",
+            "headerName": "内部备注",
+            "width": 160,
+            "hide": true
+          }
+        ],
+        "rows": [
+          {
+            "id": "ORD-001",
+            "orderNo": "ORD-001",
+            "customer": "华东建材",
+            "amount": 12800,
+            "status": "已付款",
+            "internalNote": "A"
+          },
+          {
+            "id": "ORD-002",
+            "orderNo": "ORD-002",
+            "customer": "西南装饰",
+            "amount": 8600,
+            "status": "待付款",
+            "internalNote": "B"
+          },
+          {
+            "id": "ORD-003",
+            "orderNo": "ORD-003",
+            "customer": "华东仓储",
+            "amount": 23500,
+            "status": "已付款",
+            "internalNote": "C"
+          },
+          {
+            "id": "ORD-004",
+            "orderNo": "ORD-004",
+            "customer": "北方物流",
+            "amount": 4200,
+            "status": "已取消",
+            "internalNote": "D"
+          }
+        ],
+        "rowKey": "id",
+        "caption": "订单列表"
+      }
+    },
+    {
+      "id": "column-visibility",
+      "capability": "column.visibility",
+      "description": "列显隐：隐藏 customer 列。",
+      "props": {
+        "columns": [
+          {
+            "field": "orderNo",
+            "headerName": "订单号",
+            "width": 120
+          },
+          {
+            "field": "customer",
+            "headerName": "客户",
+            "width": 160
+          },
+          {
+            "field": "amount",
+            "headerName": "金额",
+            "width": 110,
+            "cellType": "number"
+          },
+          {
+            "field": "status",
+            "headerName": "状态",
+            "width": 100,
+            "cellType": "tag"
+          },
+          {
+            "field": "internalNote",
+            "headerName": "内部备注",
+            "width": 160,
+            "hide": true
+          }
+        ],
+        "rows": [
+          {
+            "id": "ORD-001",
+            "orderNo": "ORD-001",
+            "customer": "华东建材",
+            "amount": 12800,
+            "status": "已付款",
+            "internalNote": "A"
+          },
+          {
+            "id": "ORD-002",
+            "orderNo": "ORD-002",
+            "customer": "西南装饰",
+            "amount": 8600,
+            "status": "待付款",
+            "internalNote": "B"
+          },
+          {
+            "id": "ORD-003",
+            "orderNo": "ORD-003",
+            "customer": "华东仓储",
+            "amount": 23500,
+            "status": "已付款",
+            "internalNote": "C"
+          },
+          {
+            "id": "ORD-004",
+            "orderNo": "ORD-004",
+            "customer": "北方物流",
+            "amount": 4200,
+            "status": "已取消",
+            "internalNote": "D"
+          }
+        ],
+        "rowKey": "id",
+        "caption": "订单列表",
+        "columnVisibility": {
+          "customer": false
+        }
+      }
+    },
+    {
+      "id": "column-order",
+      "capability": "column.order",
+      "description": "列顺序：通过 columnOrder 重排。",
+      "props": {
+        "columns": [
+          {
+            "field": "orderNo",
+            "headerName": "订单号",
+            "width": 120
+          },
+          {
+            "field": "customer",
+            "headerName": "客户",
+            "width": 160
+          },
+          {
+            "field": "amount",
+            "headerName": "金额",
+            "width": 110,
+            "cellType": "number"
+          },
+          {
+            "field": "status",
+            "headerName": "状态",
+            "width": 100,
+            "cellType": "tag"
+          },
+          {
+            "field": "internalNote",
+            "headerName": "内部备注",
+            "width": 160,
+            "hide": true
+          }
+        ],
+        "rows": [
+          {
+            "id": "ORD-001",
+            "orderNo": "ORD-001",
+            "customer": "华东建材",
+            "amount": 12800,
+            "status": "已付款",
+            "internalNote": "A"
+          },
+          {
+            "id": "ORD-002",
+            "orderNo": "ORD-002",
+            "customer": "西南装饰",
+            "amount": 8600,
+            "status": "待付款",
+            "internalNote": "B"
+          },
+          {
+            "id": "ORD-003",
+            "orderNo": "ORD-003",
+            "customer": "华东仓储",
+            "amount": 23500,
+            "status": "已付款",
+            "internalNote": "C"
+          },
+          {
+            "id": "ORD-004",
+            "orderNo": "ORD-004",
+            "customer": "北方物流",
+            "amount": 4200,
+            "status": "已取消",
+            "internalNote": "D"
+          }
+        ],
+        "rowKey": "id",
+        "caption": "订单列表",
+        "columnOrder": [
+          "customer",
+          "orderNo",
+          "amount",
+          "status",
+          "internalNote"
+        ]
+      }
+    },
+    {
+      "id": "column-resizing",
+      "capability": "column.resizing",
+      "description": "列宽：通过 columnSizing 设置客户列 220px。",
+      "props": {
+        "columns": [
+          {
+            "field": "orderNo",
+            "headerName": "订单号",
+            "width": 120
+          },
+          {
+            "field": "customer",
+            "headerName": "客户",
+            "width": 160
+          },
+          {
+            "field": "amount",
+            "headerName": "金额",
+            "width": 110,
+            "cellType": "number"
+          },
+          {
+            "field": "status",
+            "headerName": "状态",
+            "width": 100,
+            "cellType": "tag"
+          },
+          {
+            "field": "internalNote",
+            "headerName": "内部备注",
+            "width": 160,
+            "hide": true
+          }
+        ],
+        "rows": [
+          {
+            "id": "ORD-001",
+            "orderNo": "ORD-001",
+            "customer": "华东建材",
+            "amount": 12800,
+            "status": "已付款",
+            "internalNote": "A"
+          },
+          {
+            "id": "ORD-002",
+            "orderNo": "ORD-002",
+            "customer": "西南装饰",
+            "amount": 8600,
+            "status": "待付款",
+            "internalNote": "B"
+          },
+          {
+            "id": "ORD-003",
+            "orderNo": "ORD-003",
+            "customer": "华东仓储",
+            "amount": 23500,
+            "status": "已付款",
+            "internalNote": "C"
+          },
+          {
+            "id": "ORD-004",
+            "orderNo": "ORD-004",
+            "customer": "北方物流",
+            "amount": 4200,
+            "status": "已取消",
+            "internalNote": "D"
+          }
+        ],
+        "rowKey": "id",
+        "caption": "订单列表",
+        "columnSizing": {
+          "customer": 220,
+          "orderNo": 150
+        }
+      }
+    },
+    {
+      "id": "column-pinning",
+      "capability": "column.pinning",
+      "description": "列固定：订单号固定 start、状态固定 end。",
+      "props": {
+        "columns": [
+          {
+            "field": "orderNo",
+            "headerName": "订单号",
+            "width": 120
+          },
+          {
+            "field": "customer",
+            "headerName": "客户",
+            "width": 160
+          },
+          {
+            "field": "amount",
+            "headerName": "金额",
+            "width": 110,
+            "cellType": "number"
+          },
+          {
+            "field": "status",
+            "headerName": "状态",
+            "width": 100,
+            "cellType": "tag"
+          },
+          {
+            "field": "internalNote",
+            "headerName": "内部备注",
+            "width": 160,
+            "hide": true
+          }
+        ],
+        "rows": [
+          {
+            "id": "ORD-001",
+            "orderNo": "ORD-001",
+            "customer": "华东建材",
+            "amount": 12800,
+            "status": "已付款",
+            "internalNote": "A"
+          },
+          {
+            "id": "ORD-002",
+            "orderNo": "ORD-002",
+            "customer": "西南装饰",
+            "amount": 8600,
+            "status": "待付款",
+            "internalNote": "B"
+          },
+          {
+            "id": "ORD-003",
+            "orderNo": "ORD-003",
+            "customer": "华东仓储",
+            "amount": 23500,
+            "status": "已付款",
+            "internalNote": "C"
+          },
+          {
+            "id": "ORD-004",
+            "orderNo": "ORD-004",
+            "customer": "北方物流",
+            "amount": 4200,
+            "status": "已取消",
+            "internalNote": "D"
+          }
+        ],
+        "rowKey": "id",
+        "caption": "订单列表",
+        "columnPinning": {
+          "start": [
+            "orderNo"
+          ],
+          "end": [
+            "status"
+          ]
+        }
+      }
+    },
+    {
+      "id": "sort-single",
+      "capability": "sort.single",
+      "description": "单列排序：金额降序，表头 aria-sort=descending。",
+      "props": {
+        "columns": [
+          {
+            "field": "orderNo",
+            "headerName": "订单号",
+            "width": 120
+          },
+          {
+            "field": "customer",
+            "headerName": "客户",
+            "width": 160
+          },
+          {
+            "field": "amount",
+            "headerName": "金额",
+            "width": 110,
+            "cellType": "number"
+          },
+          {
+            "field": "status",
+            "headerName": "状态",
+            "width": 100,
+            "cellType": "tag"
+          },
+          {
+            "field": "internalNote",
+            "headerName": "内部备注",
+            "width": 160,
+            "hide": true
+          }
+        ],
+        "rows": [
+          {
+            "id": "ORD-001",
+            "orderNo": "ORD-001",
+            "customer": "华东建材",
+            "amount": 12800,
+            "status": "已付款",
+            "internalNote": "A"
+          },
+          {
+            "id": "ORD-002",
+            "orderNo": "ORD-002",
+            "customer": "西南装饰",
+            "amount": 8600,
+            "status": "待付款",
+            "internalNote": "B"
+          },
+          {
+            "id": "ORD-003",
+            "orderNo": "ORD-003",
+            "customer": "华东仓储",
+            "amount": 23500,
+            "status": "已付款",
+            "internalNote": "C"
+          },
+          {
+            "id": "ORD-004",
+            "orderNo": "ORD-004",
+            "customer": "北方物流",
+            "amount": 4200,
+            "status": "已取消",
+            "internalNote": "D"
+          }
+        ],
+        "rowKey": "id",
+        "caption": "订单列表",
+        "sorting": [
+          {
+            "field": "amount",
+            "dir": "desc"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sort-multi",
+      "capability": "sort.multi",
+      "description": "多列排序：状态升序 + 金额降序。",
+      "props": {
+        "columns": [
+          {
+            "field": "orderNo",
+            "headerName": "订单号",
+            "width": 120
+          },
+          {
+            "field": "customer",
+            "headerName": "客户",
+            "width": 160
+          },
+          {
+            "field": "amount",
+            "headerName": "金额",
+            "width": 110,
+            "cellType": "number"
+          },
+          {
+            "field": "status",
+            "headerName": "状态",
+            "width": 100,
+            "cellType": "tag"
+          },
+          {
+            "field": "internalNote",
+            "headerName": "内部备注",
+            "width": 160,
+            "hide": true
+          }
+        ],
+        "rows": [
+          {
+            "id": "ORD-001",
+            "orderNo": "ORD-001",
+            "customer": "华东建材",
+            "amount": 12800,
+            "status": "已付款",
+            "internalNote": "A"
+          },
+          {
+            "id": "ORD-002",
+            "orderNo": "ORD-002",
+            "customer": "西南装饰",
+            "amount": 8600,
+            "status": "待付款",
+            "internalNote": "B"
+          },
+          {
+            "id": "ORD-003",
+            "orderNo": "ORD-003",
+            "customer": "华东仓储",
+            "amount": 23500,
+            "status": "已付款",
+            "internalNote": "C"
+          },
+          {
+            "id": "ORD-004",
+            "orderNo": "ORD-004",
+            "customer": "北方物流",
+            "amount": 4200,
+            "status": "已取消",
+            "internalNote": "D"
+          }
+        ],
+        "rowKey": "id",
+        "caption": "订单列表",
+        "sorting": [
+          {
+            "field": "status",
+            "dir": "asc"
+          },
+          {
+            "field": "amount",
+            "dir": "desc"
+          }
+        ]
+      }
+    },
+    {
+      "id": "filter-column",
+      "capability": "filter.column",
+      "description": "列筛选：状态等于已付款。",
+      "props": {
+        "columns": [
+          {
+            "field": "orderNo",
+            "headerName": "订单号",
+            "width": 120
+          },
+          {
+            "field": "customer",
+            "headerName": "客户",
+            "width": 160
+          },
+          {
+            "field": "amount",
+            "headerName": "金额",
+            "width": 110,
+            "cellType": "number"
+          },
+          {
+            "field": "status",
+            "headerName": "状态",
+            "width": 100,
+            "cellType": "tag"
+          },
+          {
+            "field": "internalNote",
+            "headerName": "内部备注",
+            "width": 160,
+            "hide": true
+          }
+        ],
+        "rows": [
+          {
+            "id": "ORD-001",
+            "orderNo": "ORD-001",
+            "customer": "华东建材",
+            "amount": 12800,
+            "status": "已付款",
+            "internalNote": "A"
+          },
+          {
+            "id": "ORD-002",
+            "orderNo": "ORD-002",
+            "customer": "西南装饰",
+            "amount": 8600,
+            "status": "待付款",
+            "internalNote": "B"
+          },
+          {
+            "id": "ORD-003",
+            "orderNo": "ORD-003",
+            "customer": "华东仓储",
+            "amount": 23500,
+            "status": "已付款",
+            "internalNote": "C"
+          },
+          {
+            "id": "ORD-004",
+            "orderNo": "ORD-004",
+            "customer": "北方物流",
+            "amount": 4200,
+            "status": "已取消",
+            "internalNote": "D"
+          }
+        ],
+        "rowKey": "id",
+        "caption": "订单列表",
+        "columnFilters": {
+          "status": {
+            "operator": "equals",
+            "value": "已付款"
+          }
+        }
+      }
+    },
+    {
+      "id": "filter-global",
+      "capability": "filter.global",
+      "description": "全局快速搜索：匹配“华东”。",
+      "props": {
+        "columns": [
+          {
+            "field": "orderNo",
+            "headerName": "订单号",
+            "width": 120
+          },
+          {
+            "field": "customer",
+            "headerName": "客户",
+            "width": 160
+          },
+          {
+            "field": "amount",
+            "headerName": "金额",
+            "width": 110,
+            "cellType": "number"
+          },
+          {
+            "field": "status",
+            "headerName": "状态",
+            "width": 100,
+            "cellType": "tag"
+          },
+          {
+            "field": "internalNote",
+            "headerName": "内部备注",
+            "width": 160,
+            "hide": true
+          }
+        ],
+        "rows": [
+          {
+            "id": "ORD-001",
+            "orderNo": "ORD-001",
+            "customer": "华东建材",
+            "amount": 12800,
+            "status": "已付款",
+            "internalNote": "A"
+          },
+          {
+            "id": "ORD-002",
+            "orderNo": "ORD-002",
+            "customer": "西南装饰",
+            "amount": 8600,
+            "status": "待付款",
+            "internalNote": "B"
+          },
+          {
+            "id": "ORD-003",
+            "orderNo": "ORD-003",
+            "customer": "华东仓储",
+            "amount": 23500,
+            "status": "已付款",
+            "internalNote": "C"
+          },
+          {
+            "id": "ORD-004",
+            "orderNo": "ORD-004",
+            "customer": "北方物流",
+            "amount": 4200,
+            "status": "已取消",
+            "internalNote": "D"
+          }
+        ],
+        "rowKey": "id",
+        "caption": "订单列表",
+        "globalFilter": "华东"
+      }
+    },
+    {
+      "id": "pagination-client",
+      "capability": "pagination.client",
+      "description": "客户端分页：12 行、每页 5 条、第 2 页。",
+      "props": {
+        "columns": [
+          {
+            "field": "orderNo",
+            "headerName": "订单号",
+            "width": 120
+          },
+          {
+            "field": "customer",
+            "headerName": "客户",
+            "width": 160
+          },
+          {
+            "field": "amount",
+            "headerName": "金额",
+            "width": 110,
+            "cellType": "number"
+          },
+          {
+            "field": "status",
+            "headerName": "状态",
+            "width": 100,
+            "cellType": "tag"
+          },
+          {
+            "field": "internalNote",
+            "headerName": "内部备注",
+            "width": 160,
+            "hide": true
+          }
+        ],
+        "rows": [
+          {
+            "id": "ORD-001",
+            "orderNo": "ORD-001",
+            "customer": "华东建材",
+            "amount": 4200,
+            "status": "已付款",
+            "internalNote": "N1"
+          },
+          {
+            "id": "ORD-002",
+            "orderNo": "ORD-002",
+            "customer": "西南装饰",
+            "amount": 5500,
+            "status": "待付款",
+            "internalNote": "N2"
+          },
+          {
+            "id": "ORD-003",
+            "orderNo": "ORD-003",
+            "customer": "华东仓储",
+            "amount": 6800,
+            "status": "已取消",
+            "internalNote": "N3"
+          },
+          {
+            "id": "ORD-004",
+            "orderNo": "ORD-004",
+            "customer": "北方物流",
+            "amount": 8100,
+            "status": "已付款",
+            "internalNote": "N4"
+          },
+          {
+            "id": "ORD-005",
+            "orderNo": "ORD-005",
+            "customer": "华东建材",
+            "amount": 9400,
+            "status": "待付款",
+            "internalNote": "N5"
+          },
+          {
+            "id": "ORD-006",
+            "orderNo": "ORD-006",
+            "customer": "西南装饰",
+            "amount": 10700,
+            "status": "已取消",
+            "internalNote": "N6"
+          },
+          {
+            "id": "ORD-007",
+            "orderNo": "ORD-007",
+            "customer": "华东仓储",
+            "amount": 12000,
+            "status": "已付款",
+            "internalNote": "N7"
+          },
+          {
+            "id": "ORD-008",
+            "orderNo": "ORD-008",
+            "customer": "北方物流",
+            "amount": 13300,
+            "status": "待付款",
+            "internalNote": "N8"
+          },
+          {
+            "id": "ORD-009",
+            "orderNo": "ORD-009",
+            "customer": "华东建材",
+            "amount": 14600,
+            "status": "已取消",
+            "internalNote": "N9"
+          },
+          {
+            "id": "ORD-010",
+            "orderNo": "ORD-010",
+            "customer": "西南装饰",
+            "amount": 15900,
+            "status": "已付款",
+            "internalNote": "N10"
+          },
+          {
+            "id": "ORD-011",
+            "orderNo": "ORD-011",
+            "customer": "华东仓储",
+            "amount": 17200,
+            "status": "待付款",
+            "internalNote": "N11"
+          },
+          {
+            "id": "ORD-012",
+            "orderNo": "ORD-012",
+            "customer": "北方物流",
+            "amount": 18500,
+            "status": "已取消",
+            "internalNote": "N12"
+          }
+        ],
+        "rowKey": "id",
+        "caption": "订单列表",
+        "pagination": {
+          "pageIndex": 1,
+          "pageSize": 5
+        }
+      }
+    },
+    {
+      "id": "pagination-server",
+      "capability": "pagination.server",
+      "description": "服务端分页：rowCount=42、第 3 页、每页 10 条。",
+      "props": {
+        "columns": [
+          {
+            "field": "orderNo",
+            "headerName": "订单号",
+            "width": 120
+          },
+          {
+            "field": "customer",
+            "headerName": "客户",
+            "width": 160
+          },
+          {
+            "field": "amount",
+            "headerName": "金额",
+            "width": 110,
+            "cellType": "number"
+          },
+          {
+            "field": "status",
+            "headerName": "状态",
+            "width": 100,
+            "cellType": "tag"
+          },
+          {
+            "field": "internalNote",
+            "headerName": "内部备注",
+            "width": 160,
+            "hide": true
+          }
+        ],
+        "rows": [
+          {
+            "id": "ORD-001",
+            "orderNo": "ORD-001",
+            "customer": "华东建材",
+            "amount": 12800,
+            "status": "已付款",
+            "internalNote": "A"
+          },
+          {
+            "id": "ORD-002",
+            "orderNo": "ORD-002",
+            "customer": "西南装饰",
+            "amount": 8600,
+            "status": "待付款",
+            "internalNote": "B"
+          },
+          {
+            "id": "ORD-003",
+            "orderNo": "ORD-003",
+            "customer": "华东仓储",
+            "amount": 23500,
+            "status": "已付款",
+            "internalNote": "C"
+          }
+        ],
+        "rowKey": "id",
+        "caption": "订单列表",
+        "dataMode": "server",
+        "rowCount": 42,
+        "pagination": {
+          "pageIndex": 2,
+          "pageSize": 10
+        }
+      }
+    },
+    {
+      "id": "selection-single",
+      "capability": "selection.single",
+      "description": "单选：只选中 ORD-002。",
+      "props": {
+        "columns": [
+          {
+            "field": "orderNo",
+            "headerName": "订单号",
+            "width": 120
+          },
+          {
+            "field": "customer",
+            "headerName": "客户",
+            "width": 160
+          },
+          {
+            "field": "amount",
+            "headerName": "金额",
+            "width": 110,
+            "cellType": "number"
+          },
+          {
+            "field": "status",
+            "headerName": "状态",
+            "width": 100,
+            "cellType": "tag"
+          },
+          {
+            "field": "internalNote",
+            "headerName": "内部备注",
+            "width": 160,
+            "hide": true
+          }
+        ],
+        "rows": [
+          {
+            "id": "ORD-001",
+            "orderNo": "ORD-001",
+            "customer": "华东建材",
+            "amount": 12800,
+            "status": "已付款",
+            "internalNote": "A"
+          },
+          {
+            "id": "ORD-002",
+            "orderNo": "ORD-002",
+            "customer": "西南装饰",
+            "amount": 8600,
+            "status": "待付款",
+            "internalNote": "B"
+          },
+          {
+            "id": "ORD-003",
+            "orderNo": "ORD-003",
+            "customer": "华东仓储",
+            "amount": 23500,
+            "status": "已付款",
+            "internalNote": "C"
+          },
+          {
+            "id": "ORD-004",
+            "orderNo": "ORD-004",
+            "customer": "北方物流",
+            "amount": 4200,
+            "status": "已取消",
+            "internalNote": "D"
+          }
+        ],
+        "rowKey": "id",
+        "caption": "订单列表",
+        "selectable": true,
+        "selectionMode": "single",
+        "rowSelection": {
+          "mode": "single",
+          "selectedKeys": [
+            "ORD-002"
+          ]
+        }
+      }
+    },
+    {
+      "id": "selection-multiple",
+      "capability": "selection.multiple",
+      "description": "多选：选中 ORD-001 与 ORD-003。",
+      "props": {
+        "columns": [
+          {
+            "field": "orderNo",
+            "headerName": "订单号",
+            "width": 120
+          },
+          {
+            "field": "customer",
+            "headerName": "客户",
+            "width": 160
+          },
+          {
+            "field": "amount",
+            "headerName": "金额",
+            "width": 110,
+            "cellType": "number"
+          },
+          {
+            "field": "status",
+            "headerName": "状态",
+            "width": 100,
+            "cellType": "tag"
+          },
+          {
+            "field": "internalNote",
+            "headerName": "内部备注",
+            "width": 160,
+            "hide": true
+          }
+        ],
+        "rows": [
+          {
+            "id": "ORD-001",
+            "orderNo": "ORD-001",
+            "customer": "华东建材",
+            "amount": 12800,
+            "status": "已付款",
+            "internalNote": "A"
+          },
+          {
+            "id": "ORD-002",
+            "orderNo": "ORD-002",
+            "customer": "西南装饰",
+            "amount": 8600,
+            "status": "待付款",
+            "internalNote": "B"
+          },
+          {
+            "id": "ORD-003",
+            "orderNo": "ORD-003",
+            "customer": "华东仓储",
+            "amount": 23500,
+            "status": "已付款",
+            "internalNote": "C"
+          },
+          {
+            "id": "ORD-004",
+            "orderNo": "ORD-004",
+            "customer": "北方物流",
+            "amount": 4200,
+            "status": "已取消",
+            "internalNote": "D"
+          }
+        ],
+        "rowKey": "id",
+        "caption": "订单列表",
+        "selectable": true,
+        "selectionMode": "multiple",
+        "rowSelection": {
+          "mode": "multiple",
+          "selectedKeys": [
+            "ORD-001",
+            "ORD-003"
+          ]
+        }
+      }
+    },
+    {
+      "id": "selection-range",
+      "capability": "selection.range",
+      "description": "Shift 区间选择：当前页连续 3 行选中。",
+      "props": {
+        "columns": [
+          {
+            "field": "orderNo",
+            "headerName": "订单号",
+            "width": 120
+          },
+          {
+            "field": "customer",
+            "headerName": "客户",
+            "width": 160
+          },
+          {
+            "field": "amount",
+            "headerName": "金额",
+            "width": 110,
+            "cellType": "number"
+          },
+          {
+            "field": "status",
+            "headerName": "状态",
+            "width": 100,
+            "cellType": "tag"
+          },
+          {
+            "field": "internalNote",
+            "headerName": "内部备注",
+            "width": 160,
+            "hide": true
+          }
+        ],
+        "rows": [
+          {
+            "id": "ORD-001",
+            "orderNo": "ORD-001",
+            "customer": "华东建材",
+            "amount": 12800,
+            "status": "已付款",
+            "internalNote": "A"
+          },
+          {
+            "id": "ORD-002",
+            "orderNo": "ORD-002",
+            "customer": "西南装饰",
+            "amount": 8600,
+            "status": "待付款",
+            "internalNote": "B"
+          },
+          {
+            "id": "ORD-003",
+            "orderNo": "ORD-003",
+            "customer": "华东仓储",
+            "amount": 23500,
+            "status": "已付款",
+            "internalNote": "C"
+          },
+          {
+            "id": "ORD-004",
+            "orderNo": "ORD-004",
+            "customer": "北方物流",
+            "amount": 4200,
+            "status": "已取消",
+            "internalNote": "D"
+          }
+        ],
+        "rowKey": "id",
+        "caption": "订单列表",
+        "selectable": true,
+        "selectionMode": "multiple",
+        "rowSelection": {
+          "mode": "multiple",
+          "selectedKeys": [
+            "ORD-001",
+            "ORD-002",
+            "ORD-003"
+          ],
+          "anchorKey": "ORD-003"
+        }
+      }
+    },
+    {
+      "id": "selection-all",
+      "capability": "selection.all",
+      "description": "页内全选：当前 4 行全部选中。",
+      "props": {
+        "columns": [
+          {
+            "field": "orderNo",
+            "headerName": "订单号",
+            "width": 120
+          },
+          {
+            "field": "customer",
+            "headerName": "客户",
+            "width": 160
+          },
+          {
+            "field": "amount",
+            "headerName": "金额",
+            "width": 110,
+            "cellType": "number"
+          },
+          {
+            "field": "status",
+            "headerName": "状态",
+            "width": 100,
+            "cellType": "tag"
+          },
+          {
+            "field": "internalNote",
+            "headerName": "内部备注",
+            "width": 160,
+            "hide": true
+          }
+        ],
+        "rows": [
+          {
+            "id": "ORD-001",
+            "orderNo": "ORD-001",
+            "customer": "华东建材",
+            "amount": 12800,
+            "status": "已付款",
+            "internalNote": "A"
+          },
+          {
+            "id": "ORD-002",
+            "orderNo": "ORD-002",
+            "customer": "西南装饰",
+            "amount": 8600,
+            "status": "待付款",
+            "internalNote": "B"
+          },
+          {
+            "id": "ORD-003",
+            "orderNo": "ORD-003",
+            "customer": "华东仓储",
+            "amount": 23500,
+            "status": "已付款",
+            "internalNote": "C"
+          },
+          {
+            "id": "ORD-004",
+            "orderNo": "ORD-004",
+            "customer": "北方物流",
+            "amount": 4200,
+            "status": "已取消",
+            "internalNote": "D"
+          }
+        ],
+        "rowKey": "id",
+        "caption": "订单列表",
+        "selectable": true,
+        "selectionMode": "multiple",
+        "rowSelection": {
+          "mode": "multiple",
+          "selectedKeys": [
+            "ORD-001",
+            "ORD-002",
+            "ORD-003",
+            "ORD-004"
+          ]
+        }
+      }
+    },
+    {
+      "id": "layout-sticky-header",
+      "capability": "layout.sticky-header",
+      "description": "粘性表头：maxHeight=220 容器内滚动。",
+      "props": {
+        "columns": [
+          {
+            "field": "orderNo",
+            "headerName": "订单号",
+            "width": 120
+          },
+          {
+            "field": "customer",
+            "headerName": "客户",
+            "width": 160
+          },
+          {
+            "field": "amount",
+            "headerName": "金额",
+            "width": 110,
+            "cellType": "number"
+          },
+          {
+            "field": "status",
+            "headerName": "状态",
+            "width": 100,
+            "cellType": "tag"
+          },
+          {
+            "field": "internalNote",
+            "headerName": "内部备注",
+            "width": 160,
+            "hide": true
+          }
+        ],
+        "rows": [
+          {
+            "id": "ORD-001",
+            "orderNo": "ORD-001",
+            "customer": "华东建材",
+            "amount": 12800,
+            "status": "已付款",
+            "internalNote": "A"
+          },
+          {
+            "id": "ORD-002",
+            "orderNo": "ORD-002",
+            "customer": "西南装饰",
+            "amount": 8600,
+            "status": "待付款",
+            "internalNote": "B"
+          },
+          {
+            "id": "ORD-003",
+            "orderNo": "ORD-003",
+            "customer": "华东仓储",
+            "amount": 23500,
+            "status": "已付款",
+            "internalNote": "C"
+          },
+          {
+            "id": "ORD-004",
+            "orderNo": "ORD-004",
+            "customer": "北方物流",
+            "amount": 4200,
+            "status": "已取消",
+            "internalNote": "D"
+          }
+        ],
+        "rowKey": "id",
+        "caption": "订单列表",
+        "stickyHeader": true,
+        "maxHeight": 220
+      }
+    },
+    {
+      "id": "slots-custom-cells",
+      "capability": "slots.custom-cells",
+      "description": "槽位：工具栏槽位 + 状态标签单元格类型。",
+      "props": {
+        "columns": [
+          {
+            "field": "orderNo",
+            "headerName": "订单号",
+            "width": 120
+          },
+          {
+            "field": "customer",
+            "headerName": "客户",
+            "width": 160
+          },
+          {
+            "field": "amount",
+            "headerName": "金额",
+            "width": 110,
+            "cellType": "number"
+          },
+          {
+            "field": "status",
+            "headerName": "状态",
+            "width": 100,
+            "cellType": "tag"
+          },
+          {
+            "field": "internalNote",
+            "headerName": "内部备注",
+            "width": 160,
+            "hide": true
+          }
+        ],
+        "rows": [
+          {
+            "id": "ORD-001",
+            "orderNo": "ORD-001",
+            "customer": "华东建材",
+            "amount": 12800,
+            "status": "已付款",
+            "internalNote": "A"
+          },
+          {
+            "id": "ORD-002",
+            "orderNo": "ORD-002",
+            "customer": "西南装饰",
+            "amount": 8600,
+            "status": "待付款",
+            "internalNote": "B"
+          },
+          {
+            "id": "ORD-003",
+            "orderNo": "ORD-003",
+            "customer": "华东仓储",
+            "amount": 23500,
+            "status": "已付款",
+            "internalNote": "C"
+          },
+          {
+            "id": "ORD-004",
+            "orderNo": "ORD-004",
+            "customer": "北方物流",
+            "amount": 4200,
+            "status": "已取消",
+            "internalNote": "D"
+          }
+        ],
+        "rowKey": "id",
+        "caption": "订单列表",
+        "slots": {
+          "toolbar": "订单工具栏（工具栏槽位）"
+        }
+      }
+    },
+    {
+      "id": "a11y-table-semantics",
+      "capability": "a11y.table-semantics",
+      "description": "无障碍：原生 table/caption/scope 语义。",
+      "props": {
+        "columns": [
+          {
+            "field": "orderNo",
+            "headerName": "订单号",
+            "width": 120
+          },
+          {
+            "field": "customer",
+            "headerName": "客户",
+            "width": 160
+          },
+          {
+            "field": "amount",
+            "headerName": "金额",
+            "width": 110,
+            "cellType": "number"
+          },
+          {
+            "field": "status",
+            "headerName": "状态",
+            "width": 100,
+            "cellType": "tag"
+          },
+          {
+            "field": "internalNote",
+            "headerName": "内部备注",
+            "width": 160,
+            "hide": true
+          }
+        ],
+        "rows": [
+          {
+            "id": "ORD-001",
+            "orderNo": "ORD-001",
+            "customer": "华东建材",
+            "amount": 12800,
+            "status": "已付款",
+            "internalNote": "A"
+          },
+          {
+            "id": "ORD-002",
+            "orderNo": "ORD-002",
+            "customer": "西南装饰",
+            "amount": 8600,
+            "status": "待付款",
+            "internalNote": "B"
+          },
+          {
+            "id": "ORD-003",
+            "orderNo": "ORD-003",
+            "customer": "华东仓储",
+            "amount": 23500,
+            "status": "已付款",
+            "internalNote": "C"
+          },
+          {
+            "id": "ORD-004",
+            "orderNo": "ORD-004",
+            "customer": "北方物流",
+            "amount": 4200,
+            "status": "已取消",
+            "internalNote": "D"
+          }
+        ],
+        "rowKey": "id",
+        "caption": "订单列表（caption + scope + 原生表格语义）"
+      }
+    },
+    {
+      "id": "a11y-sort-state",
+      "capability": "a11y.sort-state",
+      "description": "无障碍：aria-sort 仅标注当前排序列。",
+      "props": {
+        "columns": [
+          {
+            "field": "orderNo",
+            "headerName": "订单号",
+            "width": 120
+          },
+          {
+            "field": "customer",
+            "headerName": "客户",
+            "width": 160
+          },
+          {
+            "field": "amount",
+            "headerName": "金额",
+            "width": 110,
+            "cellType": "number"
+          },
+          {
+            "field": "status",
+            "headerName": "状态",
+            "width": 100,
+            "cellType": "tag"
+          },
+          {
+            "field": "internalNote",
+            "headerName": "内部备注",
+            "width": 160,
+            "hide": true
+          }
+        ],
+        "rows": [
+          {
+            "id": "ORD-001",
+            "orderNo": "ORD-001",
+            "customer": "华东建材",
+            "amount": 12800,
+            "status": "已付款",
+            "internalNote": "A"
+          },
+          {
+            "id": "ORD-002",
+            "orderNo": "ORD-002",
+            "customer": "西南装饰",
+            "amount": 8600,
+            "status": "待付款",
+            "internalNote": "B"
+          },
+          {
+            "id": "ORD-003",
+            "orderNo": "ORD-003",
+            "customer": "华东仓储",
+            "amount": 23500,
+            "status": "已付款",
+            "internalNote": "C"
+          },
+          {
+            "id": "ORD-004",
+            "orderNo": "ORD-004",
+            "customer": "北方物流",
+            "amount": 4200,
+            "status": "已取消",
+            "internalNote": "D"
+          }
+        ],
+        "rowKey": "id",
+        "caption": "排序状态（仅当前排序列输出 aria-sort）",
+        "sorting": [
+          {
+            "field": "amount",
+            "dir": "desc"
+          }
+        ]
+      }
+    },
+    {
+      "id": "a11y-selection-state",
+      "capability": "a11y.selection-state",
+      "description": "无障碍：选中行 aria-selected + 复选框可读名称。",
+      "props": {
+        "columns": [
+          {
+            "field": "orderNo",
+            "headerName": "订单号",
+            "width": 120
+          },
+          {
+            "field": "customer",
+            "headerName": "客户",
+            "width": 160
+          },
+          {
+            "field": "amount",
+            "headerName": "金额",
+            "width": 110,
+            "cellType": "number"
+          },
+          {
+            "field": "status",
+            "headerName": "状态",
+            "width": 100,
+            "cellType": "tag"
+          },
+          {
+            "field": "internalNote",
+            "headerName": "内部备注",
+            "width": 160,
+            "hide": true
+          }
+        ],
+        "rows": [
+          {
+            "id": "ORD-001",
+            "orderNo": "ORD-001",
+            "customer": "华东建材",
+            "amount": 12800,
+            "status": "已付款",
+            "internalNote": "A"
+          },
+          {
+            "id": "ORD-002",
+            "orderNo": "ORD-002",
+            "customer": "西南装饰",
+            "amount": 8600,
+            "status": "待付款",
+            "internalNote": "B"
+          },
+          {
+            "id": "ORD-003",
+            "orderNo": "ORD-003",
+            "customer": "华东仓储",
+            "amount": 23500,
+            "status": "已付款",
+            "internalNote": "C"
+          },
+          {
+            "id": "ORD-004",
+            "orderNo": "ORD-004",
+            "customer": "北方物流",
+            "amount": 4200,
+            "status": "已取消",
+            "internalNote": "D"
+          }
+        ],
+        "rowKey": "id",
+        "caption": "选择状态（aria-selected + 可读复选框名称）",
+        "selectable": true,
+        "rowSelection": {
+          "mode": "multiple",
+          "selectedKeys": [
+            "ORD-001"
+          ]
+        }
+      }
+    },
+    {
+      "id": "a11y-focus-visible",
+      "capability": "a11y.focus-visible",
+      "description": "无障碍：键盘焦点可见与滚动容器可聚焦。",
+      "props": {
+        "columns": [
+          {
+            "field": "orderNo",
+            "headerName": "订单号",
+            "width": 120
+          },
+          {
+            "field": "customer",
+            "headerName": "客户",
+            "width": 160
+          },
+          {
+            "field": "amount",
+            "headerName": "金额",
+            "width": 110,
+            "cellType": "number"
+          },
+          {
+            "field": "status",
+            "headerName": "状态",
+            "width": 100,
+            "cellType": "tag"
+          },
+          {
+            "field": "internalNote",
+            "headerName": "内部备注",
+            "width": 160,
+            "hide": true
+          }
+        ],
+        "rows": [
+          {
+            "id": "ORD-001",
+            "orderNo": "ORD-001",
+            "customer": "华东建材",
+            "amount": 12800,
+            "status": "已付款",
+            "internalNote": "A"
+          },
+          {
+            "id": "ORD-002",
+            "orderNo": "ORD-002",
+            "customer": "西南装饰",
+            "amount": 8600,
+            "status": "待付款",
+            "internalNote": "B"
+          },
+          {
+            "id": "ORD-003",
+            "orderNo": "ORD-003",
+            "customer": "华东仓储",
+            "amount": 23500,
+            "status": "已付款",
+            "internalNote": "C"
+          },
+          {
+            "id": "ORD-004",
+            "orderNo": "ORD-004",
+            "customer": "北方物流",
+            "amount": 4200,
+            "status": "已取消",
+            "internalNote": "D"
+          }
+        ],
+        "rowKey": "id",
+        "caption": "焦点可见（可聚焦排序按钮/复选框/列宽手柄）",
+        "selectable": true
+      }
+    },
+    {
+      "id": "a11y-contrast",
+      "capability": "a11y.contrast",
+      "description": "无障碍：语义令牌保证 WCAG 2.2 AA 对比度。",
+      "props": {
+        "columns": [
+          {
+            "field": "orderNo",
+            "headerName": "订单号",
+            "width": 120
+          },
+          {
+            "field": "customer",
+            "headerName": "客户",
+            "width": 160
+          },
+          {
+            "field": "amount",
+            "headerName": "金额",
+            "width": 110,
+            "cellType": "number"
+          },
+          {
+            "field": "status",
+            "headerName": "状态",
+            "width": 100,
+            "cellType": "tag"
+          },
+          {
+            "field": "internalNote",
+            "headerName": "内部备注",
+            "width": 160,
+            "hide": true
+          }
+        ],
+        "rows": [
+          {
+            "id": "ORD-001",
+            "orderNo": "ORD-001",
+            "customer": "华东建材",
+            "amount": 12800,
+            "status": "已付款",
+            "internalNote": "A"
+          },
+          {
+            "id": "ORD-002",
+            "orderNo": "ORD-002",
+            "customer": "西南装饰",
+            "amount": 8600,
+            "status": "待付款",
+            "internalNote": "B"
+          },
+          {
+            "id": "ORD-003",
+            "orderNo": "ORD-003",
+            "customer": "华东仓储",
+            "amount": 23500,
+            "status": "已付款",
+            "internalNote": "C"
+          },
+          {
+            "id": "ORD-004",
+            "orderNo": "ORD-004",
+            "customer": "北方物流",
+            "amount": 4200,
+            "status": "已取消",
+            "internalNote": "D"
+          }
+        ],
+        "rowKey": "id",
+        "caption": "对比度（语义令牌保证 WCAG 2.2 AA）"
+      }
+    },
+    {
+      "id": "keyboard-sort",
+      "capability": "keyboard.sort",
+      "description": "键盘：表头排序按钮 Enter/Space 触发排序。",
+      "props": {
+        "columns": [
+          {
+            "field": "orderNo",
+            "headerName": "订单号",
+            "width": 120
+          },
+          {
+            "field": "customer",
+            "headerName": "客户",
+            "width": 160
+          },
+          {
+            "field": "amount",
+            "headerName": "金额",
+            "width": 110,
+            "cellType": "number"
+          },
+          {
+            "field": "status",
+            "headerName": "状态",
+            "width": 100,
+            "cellType": "tag"
+          },
+          {
+            "field": "internalNote",
+            "headerName": "内部备注",
+            "width": 160,
+            "hide": true
+          }
+        ],
+        "rows": [
+          {
+            "id": "ORD-001",
+            "orderNo": "ORD-001",
+            "customer": "华东建材",
+            "amount": 12800,
+            "status": "已付款",
+            "internalNote": "A"
+          },
+          {
+            "id": "ORD-002",
+            "orderNo": "ORD-002",
+            "customer": "西南装饰",
+            "amount": 8600,
+            "status": "待付款",
+            "internalNote": "B"
+          },
+          {
+            "id": "ORD-003",
+            "orderNo": "ORD-003",
+            "customer": "华东仓储",
+            "amount": 23500,
+            "status": "已付款",
+            "internalNote": "C"
+          },
+          {
+            "id": "ORD-004",
+            "orderNo": "ORD-004",
+            "customer": "北方物流",
+            "amount": 4200,
+            "status": "已取消",
+            "internalNote": "D"
+          }
+        ],
+        "rowKey": "id",
+        "caption": "键盘排序（Enter/Space 激活表头按钮）",
+        "sorting": [
+          {
+            "field": "customer",
+            "dir": "asc"
+          }
+        ]
+      }
+    },
+    {
+      "id": "keyboard-select",
+      "capability": "keyboard.select",
+      "description": "键盘：复选框 Space 切换选择并更新 aria-selected。",
+      "props": {
+        "columns": [
+          {
+            "field": "orderNo",
+            "headerName": "订单号",
+            "width": 120
+          },
+          {
+            "field": "customer",
+            "headerName": "客户",
+            "width": 160
+          },
+          {
+            "field": "amount",
+            "headerName": "金额",
+            "width": 110,
+            "cellType": "number"
+          },
+          {
+            "field": "status",
+            "headerName": "状态",
+            "width": 100,
+            "cellType": "tag"
+          },
+          {
+            "field": "internalNote",
+            "headerName": "内部备注",
+            "width": 160,
+            "hide": true
+          }
+        ],
+        "rows": [
+          {
+            "id": "ORD-001",
+            "orderNo": "ORD-001",
+            "customer": "华东建材",
+            "amount": 12800,
+            "status": "已付款",
+            "internalNote": "A"
+          },
+          {
+            "id": "ORD-002",
+            "orderNo": "ORD-002",
+            "customer": "西南装饰",
+            "amount": 8600,
+            "status": "待付款",
+            "internalNote": "B"
+          },
+          {
+            "id": "ORD-003",
+            "orderNo": "ORD-003",
+            "customer": "华东仓储",
+            "amount": 23500,
+            "status": "已付款",
+            "internalNote": "C"
+          },
+          {
+            "id": "ORD-004",
+            "orderNo": "ORD-004",
+            "customer": "北方物流",
+            "amount": 4200,
+            "status": "已取消",
+            "internalNote": "D"
+          }
+        ],
+        "rowKey": "id",
+        "caption": "键盘选择（Space 切换复选框）",
+        "selectable": true,
+        "selectionMode": "multiple"
+      }
+    },
+    {
+      "id": "keyboard-resize",
+      "capability": "keyboard.resize",
+      "description": "键盘：列宽手柄 ArrowLeft/ArrowRight 调整列宽。",
+      "props": {
+        "columns": [
+          {
+            "field": "orderNo",
+            "headerName": "订单号",
+            "width": 120
+          },
+          {
+            "field": "customer",
+            "headerName": "客户",
+            "width": 160
+          },
+          {
+            "field": "amount",
+            "headerName": "金额",
+            "width": 110,
+            "cellType": "number"
+          },
+          {
+            "field": "status",
+            "headerName": "状态",
+            "width": 100,
+            "cellType": "tag"
+          },
+          {
+            "field": "internalNote",
+            "headerName": "内部备注",
+            "width": 160,
+            "hide": true
+          }
+        ],
+        "rows": [
+          {
+            "id": "ORD-001",
+            "orderNo": "ORD-001",
+            "customer": "华东建材",
+            "amount": 12800,
+            "status": "已付款",
+            "internalNote": "A"
+          },
+          {
+            "id": "ORD-002",
+            "orderNo": "ORD-002",
+            "customer": "西南装饰",
+            "amount": 8600,
+            "status": "待付款",
+            "internalNote": "B"
+          },
+          {
+            "id": "ORD-003",
+            "orderNo": "ORD-003",
+            "customer": "华东仓储",
+            "amount": 23500,
+            "status": "已付款",
+            "internalNote": "C"
+          },
+          {
+            "id": "ORD-004",
+            "orderNo": "ORD-004",
+            "customer": "北方物流",
+            "amount": 4200,
+            "status": "已取消",
+            "internalNote": "D"
+          }
+        ],
+        "rowKey": "id",
+        "caption": "键盘列宽（列宽手柄 ArrowLeft/ArrowRight）",
+        "columnSizing": {
+          "customer": 180
+        }
+      }
+    }
+  ],
+  "provenance": {
+    "origin": "internalized",
+    "license": "internal",
+    "source": "公开文档/行为 clean-room 对标（检索 2026-12-21）：AG Grid Enterprise 功能矩阵、MUI X Data Grid Premium 功能表、TanStack Table v9/v8 公开文档、W3C APG Table/Grid + WCAG 2.2 AA；未读取/复制任何外部源码",
+    "version": "2026-12-21",
+    "notes": "许可路线 refactor：仅公开文档与公开行为，成品不含第三方许可文件；标准维度只使用行业通行语义，不自创维度。"
+  }
+}

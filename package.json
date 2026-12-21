@@ -7,6 +7,7 @@
     "#a01": "./skeleton/A_client/A01_view/src/index.mjs",
     "#a02": "./skeleton/A_client/A02_interaction/src/index.mjs",
     "#a03": "./skeleton/A_client/A03_state/src/index.mjs",
+    "#a05": "./skeleton/A_client/A05_compute/src/index.mjs",
     "#a06": "./skeleton/A_client/A06_data_access/src/index.mjs",
     "#a08": "./skeleton/A_client/A08_rendering/src/index.mjs",
     "#a10": "./skeleton/A_client/A10_design_system/src/index.mjs",

@@ -1,6 +1,6 @@
 {
   "schema": "component-gate-baseline/1",
-  "note": "S41 存量基线：只减不增，禁止新增白名单；S44 全项目组件迁移后清零。门禁脚本内置上限（missingManifests≤10、projectViolations≤36 项/67 次）。",
+  "note": "S41/S42 存量基线：按组件域分表、只减不增，禁止新增白名单；S44 全项目组件迁移后清零并删除。门禁脚本内置上限：missingManifests≤10、projectViolations（按钮域）≤36 项/67 次、tableViolations（表格域）≤6 项/43 次。",
   "missingManifests": [
     {
       "component": "counter-badge",
@@ -20,10 +20,6 @@
     },
     {
       "component": "select",
-      "reason": "S40 前既有组件，待 S44 补清单并迁移"
-    },
-    {
-      "component": "table",
       "reason": "S40 前既有组件，待 S44 补清单并迁移"
     },
     {
@@ -223,6 +219,38 @@
       "file": "projects/storefront/shared/ui/common.mjs",
       "rule": "legacy-class-hs-btn",
       "count": 2
+    }
+  ],
+  "tableViolations": [
+    {
+      "file": "projects/admin-demo/assets/app.js",
+      "rule": "raw-table-element",
+      "count": 1
+    },
+    {
+      "file": "projects/admin-demo/assets/index.html",
+      "rule": "raw-table-element",
+      "count": 1
+    },
+    {
+      "file": "projects/admin-scaffold/assets/pages.js",
+      "rule": "raw-table-element",
+      "count": 7
+    },
+    {
+      "file": "projects/admin-scaffold/assets/pages.js",
+      "rule": "table-class-attr",
+      "count": 10
+    },
+    {
+      "file": "projects/cockpit/shared/ui/kit.mjs",
+      "rule": "legacy-class-hs-table",
+      "count": 15
+    },
+    {
+      "file": "projects/cooladmin/assets/app.js",
+      "rule": "raw-table-element",
+      "count": 9
     }
   ]
 }

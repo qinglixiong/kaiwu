@@ -1,16 +1,23 @@
 {
   "name": "table",
   "recipe": "default",
-  "version": "0.1.0",
-  "origin": "自研；参照 W3C Design Tokens 2025.10 与 Adobe Spectrum 三档",
+  "component": "table",
+  "version": "0.2.0",
+  "origin": "自研；内化对标 AG Grid Enterprise / MUI X Data Grid Premium / TanStack Table / W3C APG Table + WCAG 2.2 AA（仅公开文档/行为，未取源码，clean-room refactor）",
   "license": "internal",
-  "updated": "2026-12-20",
+  "updated": "2026-12-21",
   "consumers": [
     "A01 视图与组件实现",
+    "A02 交互控制器",
+    "A03 状态模型",
+    "A05 端侧纯计算内核",
     "A08 渲染绑定"
   ],
   "tests": {
-    "contrast": "待建（WCAG 2.2 AA）",
-    "visual": "待建"
-  }
+    "contract": "I_delivery/I03_test/tests/components/table.conformance.test.mjs",
+    "equivalence": "I_delivery/I03_test/tests/components/table.conformance.test.mjs",
+    "contrast": "I_delivery/I03_test/tests/components/table.conformance.test.mjs",
+    "visual": "I_delivery/I03_test/tests/table.visual.baseline.json"
+  },
+  "notes": "标准维度：variant=default/bordered/striped；density=compact/standard/comfortable；无 sizes/tones 维度（空数组，不硬凑）。APG grid 二维方向键导航列入 planned，首期不声称已支持。"
 }

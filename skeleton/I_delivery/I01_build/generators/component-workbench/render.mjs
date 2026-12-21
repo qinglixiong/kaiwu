@@ -104,9 +104,9 @@ function jsLiteral(value) {
 function exampleCode(manifest, preview, apiName) {
   const props = { ...(preview.props || {}) };
   if (preview.id === 'base') {
-    props.variant = manifest.props?.variant?.default ?? 'solid';
-    props.tone = manifest.props?.tone?.default ?? 'brand';
-    props.size = manifest.props?.size?.default ?? 'md';
+    if (manifest.props?.variant) props.variant = manifest.props.variant.default ?? manifest.variants?.[0] ?? 'solid';
+    if (manifest.props?.tone) props.tone = manifest.props.tone.default ?? 'brand';
+    if (manifest.props?.size) props.size = manifest.props.size.default ?? 'md';
   }
   const orderedKeys = Object.keys(manifest.props || {}).filter((k) => k in props);
   const body = orderedKeys
@@ -139,16 +139,69 @@ function previewCard(manifest, preview, entry, api, renderVNodeToString) {
 
 function capabilityGroup(cap) {
   if (!cap) return 'other';
-  if (cap.startsWith('variant.')) return 'variant';
-  if (cap.startsWith('tone.')) return 'tone';
-  if (cap.startsWith('size.')) return 'size';
-  if (cap.startsWith('state.')) return 'state';
-  if (cap.startsWith('icon')) return 'icon';
   if (cap === 'base') return 'base';
+  for (const prefix of ['variant', 'tone', 'size', 'state', 'data', 'column', 'sort', 'filter', 'pagination', 'selection', 'layout', 'slots']) {
+    if (cap.startsWith(prefix + '.')) return prefix;
+  }
+  if (cap.startsWith('icon')) return 'icon';
+  if (cap.startsWith('a11y') || cap.startsWith('keyboard')) return 'a11y';
   return 'other';
 }
 
+function renderTablePlayground(manifest, entry, api, renderVNodeToString) {
+  const baseProps = structuredClone((manifest.previews || [])[0]?.props || {});
+  const variants = manifest.variants || ['default'];
+  const densities = manifest.props?.density?.enum || ['compact', 'standard', 'comfortable'];
+  const states = ['default', 'selected', 'loading'];
+  const items = [];
+  let first = true;
+  for (const variant of variants) {
+    for (const density of densities) {
+      for (const state of states) {
+        const props = { ...structuredClone(baseProps), variant, density };
+        if (state === 'selected') {
+          props.selectable = true;
+          props.rowSelection = { mode: 'multiple', selectedKeys: ['ORD-001'] };
+        }
+        if (state === 'loading') props.loading = true;
+        const html = renderPreview(manifest, { id: `pw-${variant}-${density}-${state}`, props }, entry, api, renderVNodeToString);
+        const hidden = first ? '' : ' hidden';
+        first = false;
+        items.push(`<div class="wb-playground__item" data-variant="${esc(variant)}" data-density="${esc(density)}" data-state="${esc(state)}"${hidden}>${html}</div>`);
+      }
+    }
+  }
+  const opts = (value, label) => `<option value="${esc(value)}">${esc(label)}</option>`;
+  const stateLabel = { default: '默认', selected: '已选中', loading: '加载中' };
+  return `<div class="wb-playground" data-wb-playground>
+  <div class="wb-controls">
+    <label class="wb-control">变体<select data-wb-control="variant">${variants.map((v) => opts(v, v)).join('')}</select></label>
+    <label class="wb-control">密度<select data-wb-control="density">${densities.map((v) => opts(v, v)).join('')}</select></label>
+    <label class="wb-control">状态<select data-wb-control="state">${states.map((v) => opts(v, stateLabel[v])).join('')}</select></label>
+  </div>
+  <div class="wb-stage">${items.join('')}</div>
+  <p>以上组合均由 A01 声明的 Table 入口真实渲染（${variants.length * densities.length * states.length} 组）；排序、筛选、分页、列宽拖拽/键盘与行选择的状态预览见下方全量能力预览。</p>
+</div>
+<script>
+(function () {
+  var root = document.querySelector('[data-wb-playground]');
+  if (!root) return;
+  function sync() {
+    var sel = {};
+    root.querySelectorAll('[data-wb-control]').forEach(function (el) { sel[el.getAttribute('data-wb-control')] = el.value; });
+    root.querySelectorAll('.wb-playground__item').forEach(function (el) {
+      var show = el.getAttribute('data-variant') === sel.variant && el.getAttribute('data-density') === sel.density && el.getAttribute('data-state') === sel.state;
+      if (show) el.removeAttribute('hidden'); else el.setAttribute('hidden', '');
+    });
+  }
+  root.querySelectorAll('[data-wb-control]').forEach(function (el) { el.addEventListener('change', sync); });
+  sync();
+})();
+</script>`;
+}
+
 function renderPlayground(manifest, entry, api, renderVNodeToString) {
+  if (manifest.component === 'table') return renderTablePlayground(manifest, entry, api, renderVNodeToString);
   const states = ['default', 'disabled', 'loading'];
   const items = [];
   let first = true;
@@ -199,15 +252,25 @@ function renderPlayground(manifest, entry, api, renderVNodeToString) {
 
 function renderComponentFragment(entry, { api, renderVNodeToString, icons, linkMode, skeleton }) {
   const m = entry.manifest;
-  const groupOrder = ['base', 'variant', 'tone', 'size', 'state', 'icon', 'other'];
+  const isTable = m.component === 'table';
+  const groupOrder = ['base', 'variant', 'tone', 'size', 'state', 'data', 'column', 'sort', 'filter', 'pagination', 'selection', 'layout', 'slots', 'a11y', 'icon', 'other'];
   const groupTitle = {
     base: '基础声明',
     variant: '变体（variants）',
     tone: '色调（tones）',
     size: '尺寸（sizes）',
     state: '状态（states）',
+    data: '数据模式（dataMode）',
+    column: '列模型与列状态',
+    sort: '排序',
+    filter: '筛选',
+    pagination: '分页',
+    selection: '行选择',
+    layout: '布局与粘性表头',
+    slots: '槽位与自定义单元格',
+    a11y: '无障碍与键盘',
     icon: '图标与特殊形态',
-    other: '无障碍与行为预览',
+    other: '能力与行为预览',
   };
   const grouped = new Map(groupOrder.map((g) => [g, []]));
   for (const p of m.previews || []) grouped.get(capabilityGroup(p.capability)).push(p);
@@ -222,8 +285,10 @@ function renderComponentFragment(entry, { api, renderVNodeToString, icons, linkM
     })
     .join('\n');
 
-  const exampleIds = ['base', 'variant-plain', 'variant-text', 'tone-danger', 'size-sm', 'state-loading', 'icon-start', 'icon-end', 'icon-only'];
-  const apiName = 'Button';
+  const exampleIds = isTable
+    ? ['base', 'variant-bordered', 'variant-striped', 'density-compact', 'sort-multi', 'filter-column', 'pagination-client', 'selection-multiple', 'state-empty']
+    : ['base', 'variant-plain', 'variant-text', 'tone-danger', 'size-sm', 'state-loading', 'icon-start', 'icon-end', 'icon-only'];
+  const apiName = isTable ? 'Table' : 'Button';
   const examples = exampleIds
     .map((id) => (m.previews || []).find((p) => p.id === id))
     .filter(Boolean)
@@ -270,14 +335,14 @@ ${iconSprite(skeleton, icons)}
 
   <section class="wb-card">
     <h2>声明式 API 示例</h2>
-    <p>唯一入口：A01 <code>Button(props, label)</code>；禁止页面直接书写组件内部类名或自建同类按钮。</p>
+    <p>唯一入口：A01 <code>${isTable ? 'Table(props)' : 'Button(props, label)'}</code>；禁止页面直接书写组件内部类名或自建同类${isTable ? '表格' : '按钮'}。</p>
     <pre class="wb-code">${esc(canonical)}</pre>
     <pre class="wb-code">${esc(examples)}</pre>
   </section>
 
   <section class="wb-card">
     <h2>全量维度真实预览</h2>
-    <p>清单列出的变体、色调、尺寸、状态与能力均有真实渲染预览；点击/悬停/键盘聚焦按钮可查看真实状态。</p>
+    <p>清单列出的变体、状态与能力均有真实渲染预览；${isTable ? '排序、筛选、分页、选择、列显隐/顺序/宽度/固定均可在预览与控制器测试中核查。' : '点击/悬停/键盘聚焦按钮可查看真实状态。'}</p>
     ${previewSections}
   </section>
 

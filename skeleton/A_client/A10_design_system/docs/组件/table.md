@@ -1,7 +1,7 @@
 <!-- 自动生成：node I_delivery/I01_build/generators/docs/build.mjs，请勿手改 -->
 # table · default
 
-版本 0.1.0｜更新 2026-12-20｜来源 自研；参照 W3C Design Tokens 2025.10 与 Adobe Spectrum 三档
+版本 0.2.0｜更新 2026-12-21｜来源 自研；内化对标 AG Grid Enterprise / MUI X Data Grid Premium / TanStack Table / W3C APG Table + WCAG 2.2 AA（仅公开文档/行为，未取源码，clean-room refactor）
 
 ## 何时用
 
@@ -9,7 +9,7 @@
 
 ## 部件
 
-共 9 个可样式化部件：`root`、`caption`、`header`、`header-cell`、`row`、`cell`、`divider`、`empty`、`loading-mask`
+共 13 个可样式化部件：`root`、`toolbar`、`scroll`、`caption`、`header`、`header-cell`、`row`、`cell`、`divider`、`empty`、`loading`、`error`、`pagination`
 
 ## 状态
 
@@ -19,10 +19,10 @@
 | `hover` | 悬停 | row.bg = `var(--color-bg-hover)` |
 | `active` | 按下 | 不适用 |
 | `focus-visible` | 键盘聚焦 | cell.ring = `var(--color-border-focus)` |
-| `disabled` | 禁用 | 不适用 |
+| `disabled` | 禁用 | row.fg = `var(--color-text-disabled)` |
 | `selected` | 选中 | row.bg = `var(--color-bg-selected)` |
 | `invalid` | 校验失败 | 不适用 |
-| `loading` | 加载中 | loading-mask = `var(--color-bg-mask)` |
+| `loading` | 加载中 | state.fg = `var(--color-text-tertiary)` |
 
 ## 尺寸档
 
@@ -39,20 +39,22 @@
 | 语义 | 底色 | 文字 |
 |---|---|---|
 | neutral | `—` | `—` |
-| danger | 不适用 | 不适用 |
+| danger | `—` | `—` |
 | success | 不适用 | 不适用 |
 | warning | 不适用 | 不适用 |
 | info | 不适用 | 不适用 |
 
 ## 组件令牌
 
-8 个，全部就地定义在 `look.css`：
+16 个，全部就地定义在 `look.css`：
 
-`--table-row-height`、`--table-cell-padding-x`、`--table-cell-padding-y`、`--table-bg`、`--table-header-bg`、`--table-divider`、`--table-row-hover`、`--table-row-selected`
+`--table-row-height`、`--table-cell-padding-x`、`--table-cell-padding-y`、`--table-bg`、`--table-header-bg`、`--table-row-hover`、`--table-row-selected`、`--table-row-stripe`、`--table-divider`、`--table-border-strong`、`--table-fg`、`--table-header-fg`、`--table-state-fg`、`--table-danger-fg`、`--table-ring`、`--table-radius`
 
 ## 布局
 
-- **density**：按 --size-row-compact / --size-row-regular 切换，尺寸档不适用
+- **density**：按 density=compact/standard/comfortable 切换行高与内边距令牌，尺寸档不适用
+- **variant**：default 基线 / bordered 全边框 / striped 斑马纹（组件内标准维度）
+- **stickyHeader**：表头粘性由 data-sticky-header 与容器 maxHeight 配合
 - **align**：start
 - **divider**：var(--border-hairline)
 

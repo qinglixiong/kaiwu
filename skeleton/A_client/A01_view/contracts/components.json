@@ -155,17 +155,25 @@
       }
     },
     "table": {
+      "manifestRef": "table/default",
       "element": "table",
       "role": null,
       "attrs": {},
       "dataAttributes": [
+        "data-variant",
         "data-density",
+        "data-mode",
         "data-state"
       ],
       "slots": [
         "caption",
-        "head",
-        "body"
+        "toolbar",
+        "header-cell",
+        "cell",
+        "empty",
+        "loading",
+        "error",
+        "footer"
       ],
       "intents": [
         "table.row.focus",
@@ -176,19 +184,28 @@
         "table.page.change"
       ],
       "constraints": [
-        "表头用 th + scope",
-        "行可聚焦时用 tabindex=0 并标记 aria-selected",
-        "排序状态用 aria-sort"
+        "使用原生 table/caption/scope 语义；首期不输出 role=grid",
+        "表头用 th + scope；可排序表头内使用 button，aria-sort 只标注当前排序列",
+        "滚动容器 tabindex=0 且提供可读区域名称",
+        "选择列复选框带可读 aria-label；选中行输出 aria-selected=true",
+        "列宽手柄使用 role=separator + aria-orientation=vertical + 键盘 ArrowLeft/ArrowRight",
+        "未知属性与非法枚举直接报错；不输出未登记暗参数"
       ],
-      "markup": "<table class=\"table\" data-density=\"comfortable\" data-state=\"default\">\n  <caption class=\"table__caption\">{{caption}}</caption>\n  <thead class=\"table__head\"><tr><th scope=\"col\">{{column}}</th></tr></thead>\n  <tbody class=\"table__body\"><tr tabindex=\"0\" aria-selected=\"false\"><td>{{cell}}</td></tr></tbody>\n</table>",
+      "markup": "<div class=\"table-shell\" data-variant=\"default\" data-density=\"standard\" data-mode=\"client\" data-state=\"default\">\n  <div class=\"table__toolbar\" role=\"toolbar\" aria-label=\"表格工具栏\" hidden></div>\n  <div class=\"table__scroll\" role=\"region\" aria-label=\"订单列表\" tabindex=\"0\">\n    <table class=\"table\">\n      <caption class=\"table__caption\">{{caption}}</caption>\n      <thead class=\"table__head\">\n        <tr>\n          <th scope=\"col\" class=\"table__head-cell header-cell\" aria-sort=\"ascending\"><button type=\"button\" class=\"table__sort\">{{column}}</button></th>\n        </tr>\n      </thead>\n      <tbody class=\"table__body\">\n        <tr class=\"table__row\" aria-selected=\"true\"><td class=\"table__cell\">{{cell}}</td></tr>\n      </tbody>\n      <tfoot class=\"table__footer\">\n        <tr><td class=\"table__state\" colspan=\"1\">{{footer}}</td></tr>\n      </tfoot>\n    </table>\n    <p class=\"table__empty\" hidden>{{empty}}</p>\n    <p class=\"table__loading\" hidden>{{loading}}</p>\n    <p class=\"table__error\" hidden>{{error}}</p>\n  </div>\n</div>",
       "apg": "table",
       "nameFrom": [
-        "caption"
+        "caption",
+        "aria-labelledby",
+        "aria-label"
       ],
       "sample": {
         "caption": "订单列表",
         "column": "订单号",
-        "cell": "SO-2026-001"
+        "cell": "SO-2026-001",
+        "footer": "共 1 条",
+        "empty": "暂无数据",
+        "loading": "加载中…",
+        "error": "加载失败"
       }
     },
     "dialog": {

@@ -22,14 +22,17 @@ const baseline = fs.existsSync(baselineFile) ? readJson(baselineFile) : null;
 if (!baseline || baseline.schema !== 'component-gate-baseline/1') {
   errors.push('缺少或非法存量基线：J_governance/J02_docs/组件门禁基线.json');
 }
-const baselineViolations = new Map((baseline?.projectViolations || []).map((v) => [`${v.file}||${v.rule}`, v.count]));
-const VIOLATION_ENTRY_CEILING = 36;
-const VIOLATION_TOTAL_CEILING = 67;
-if (baseline) {
-  const entries = baseline.projectViolations || [];
+/* 手写组件基线按组件域分表：各域独立上限、只减不增，避免新增域挤占既有域额度。
+   S41 按钮域（36 项/67 次）；S42 表格域（6 项/43 次）；均于 S44 迁移后清零并删除。 */
+const BASELINE_DOMAINS = [
+  { key: 'projectViolations', scan: 'button', label: '按钮域', entryCeiling: 36, totalCeiling: 67 },
+  { key: 'tableViolations', scan: 'table', label: '表格域', entryCeiling: 6, totalCeiling: 43 },
+];
+for (const d of BASELINE_DOMAINS) {
+  const entries = baseline?.[d.key] || [];
   const total = entries.reduce((n, v) => n + (v.count || 0), 0);
-  if (entries.length > VIOLATION_ENTRY_CEILING) errors.push(`基线 projectViolations 条目 ${entries.length} 超过上限 ${VIOLATION_ENTRY_CEILING}：存量基线只减不增`);
-  if (total > VIOLATION_TOTAL_CEILING) errors.push(`基线 projectViolations 总次数 ${total} 超过上限 ${VIOLATION_TOTAL_CEILING}：存量基线只减不增`);
+  if (entries.length > d.entryCeiling) errors.push(`基线 ${d.key}（${d.label}）条目 ${entries.length} 超过上限 ${d.entryCeiling}：存量基线只减不增`);
+  if (total > d.totalCeiling) errors.push(`基线 ${d.key}（${d.label}）总次数 ${total} 超过上限 ${d.totalCeiling}：存量基线只减不增`);
 }
 
 const entries = loadManifests(skeleton);
@@ -80,24 +83,28 @@ if (!fs.existsSync(outFile)) {
   }
 }
 
-/* 4) 项目手写组件类：存量基线只减不增 */
-const current = scanProjectViolations(repoRoot);
-const currentMap = new Map(current.map((v) => [`${v.file}||${v.rule}`, v]));
-for (const v of current) {
-  const key = `${v.file}||${v.rule}`;
-  const allowance = baselineViolations.get(key);
-  if (allowance === undefined) {
-    errors.push(`新增手写组件类（${projectRuleZh(v.rule)}）：${v.file} ×${v.count}；必须改用 A01 声明式 API，不得自建同类组件`);
-  } else if (v.count > allowance) {
-    errors.push(`手写组件类增量：${v.file} / ${v.rule} 现有 ${v.count} 次，基线只允许 ${allowance} 次`);
+/* 4) 项目手写组件类：按域独立基线，只减不增 */
+const domainStats = [];
+for (const d of BASELINE_DOMAINS) {
+  const baselineMap = new Map((baseline?.[d.key] || []).map((v) => [`${v.file}||${v.rule}`, v.count]));
+  const current = scanProjectViolations(repoRoot, d.scan);
+  const currentMap = new Map(current.map((v) => [`${v.file}||${v.rule}`, v]));
+  for (const v of current) {
+    const key = `${v.file}||${v.rule}`;
+    const allowance = baselineMap.get(key);
+    if (allowance === undefined) {
+      errors.push(`新增手写组件（${d.label}·${projectRuleZh(v.rule)}）：${v.file} ×${v.count}；必须改用 A01 声明式 API，不得自建同类组件`);
+    } else if (v.count > allowance) {
+      errors.push(`手写组件增量（${d.label}）：${v.file} / ${v.rule} 现有 ${v.count} 次，基线只允许 ${allowance} 次`);
+    }
   }
+  for (const [key, allowed] of baselineMap) {
+    const cur = currentMap.get(key);
+    if (!cur) warnings.push(`基线项已清零，可在收紧时删除：${key}（原 ${allowed} 次）`);
+    else if (cur.count < allowed) warnings.push(`基线项已收缩：${key} ${allowed}→${cur.count}，可同步收紧基线`);
+  }
+  domainStats.push({ ...d, entries: current.length, total: current.reduce((n, v) => n + v.count, 0) });
 }
-for (const [key, allowed] of baselineViolations) {
-  const cur = currentMap.get(key);
-  if (!cur) warnings.push(`基线项已清零，可在收紧时删除：${key}（原 ${allowed} 次）`);
-  else if (cur.count < allowed) warnings.push(`基线项已收缩：${key} ${allowed}→${cur.count}，可同步收紧基线`);
-}
-const totalNow = current.reduce((n, v) => n + v.count, 0);
 
 for (const w of warnings.slice(0, 8)) console.warn('· ' + w);
 if (warnings.length > 8) console.warn(`· 另有 ${warnings.length - 8} 条基线收紧提示`);
@@ -107,4 +114,4 @@ if (errors.length) {
   if (errors.length > 40) console.error(` ... 其余 ${errors.length - 40} 项省略`);
   process.exit(1);
 }
-console.log(`✓ R-CN-26 组件消费与展台：${entries.length} 个组件清单↔展台↔测试一致；项目存量手写 ${current.length} 项/${totalNow} 次（上限 ${VIOLATION_ENTRY_CEILING} 项/${VIOLATION_TOTAL_CEILING} 次，只减不增）`);
+console.log(`✓ R-CN-26 组件消费与展台：${entries.length} 个组件清单↔展台↔测试一致；${domainStats.map((d) => `${d.label}存量手写 ${d.entries} 项/${d.total} 次（上限 ${d.entryCeiling} 项/${d.totalCeiling} 次）`).join('；')}，只减不增`);

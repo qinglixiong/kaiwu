@@ -45,7 +45,7 @@ for (const e of reg.entries || []) {
       }
       if (Array.isArray(iso.kernel_layers) && iso.kernel_layers.length) {
         for (const c of iso.kernel_layers) {
-          if (!/^[DC]\d{2}$/.test(c)) errs.push(`${tag}: isolation.kernel_layers 含非内核层码 ${c}（须 Dxx/Cxx，R-CN-19）`);
+          if (!/^(?:[DC]\d{2}|A05)$/.test(c)) errs.push(`${tag}: isolation.kernel_layers 含非内核层码 ${c}（须 Dxx/Cxx，或端侧纯计算内核 A05 且经 ADR 说明，R-CN-19）`);
         }
       }
       if (Array.isArray(iso.forbidden_imports)) {

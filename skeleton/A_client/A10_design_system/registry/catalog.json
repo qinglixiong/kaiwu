@@ -423,10 +423,14 @@
     {
       "component": "table",
       "recipe": "default",
-      "version": "0.1.0",
-      "manifestRef": null,
-      "status": null,
-      "capabilities": null,
+      "version": "0.2.0",
+      "manifestRef": "table/default",
+      "status": "active",
+      "capabilities": {
+        "supported": 42,
+        "planned": 19,
+        "unsupported": 5
+      },
       "states": [
         {
           "state": "default",
@@ -446,7 +450,7 @@
         },
         {
           "state": "disabled",
-          "defined": false
+          "defined": true
         },
         {
           "state": "selected",
@@ -484,9 +488,10 @@
         }
       ],
       "tones": [
-        "neutral"
+        "neutral",
+        "danger"
       ],
-      "componentTokens": 8
+      "componentTokens": 16
     },
     {
       "component": "tabs",

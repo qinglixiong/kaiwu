@@ -82,6 +82,33 @@
         "note": "casbin 内核（model/policy/enforcer）为两套共享、不入变体轴；变体只替换权限/菜单语义。装配开关＝端侧 config.permissionSet → resolvePermissionSet（缺省回退基线 scaffold）"
       },
       "note": "S22/ADR-0006 归位：权限/数据范围套留 D09（可插拔策略），codegen/log-stats/crud-rules 归 D01 领域服务。基线＝sets/scaffold（scaffold-permission＋data-scope），变体＝sets/cooladmin（menu-model＋check-perm）；基线字节冻结，改基线须治理评审并同批更新指纹"
+    },
+    "A10_table_standard": {
+      "baseline": "A_client/A10_design_system/components/table/default",
+      "baseline_fingerprint": "c0f1c47c5e6ad8371561264654200ebb7ddb2ed695f888eaa5e2b106b1eef3eb",
+      "variants": [],
+      "compat": {
+        "axes": {
+          "variant": [
+            "default",
+            "bordered",
+            "striped"
+          ],
+          "density": [
+            "compact",
+            "standard",
+            "comfortable"
+          ],
+          "capability": [
+            "supported",
+            "planned",
+            "unsupported"
+          ]
+        },
+        "matrix": [],
+        "note": "同一清单内的标准轴（variant/density）与能力矩阵三态；不是独立选型套目录。基线指纹锁定清单/护照/外观/look.css，后续新增能力须新执行卡并同批更新指纹。"
+      },
+      "note": "S42 表格标准唯一基线（clean-room refactor）：A05 纯计算内核 + A03/A02/A01/A10/A08 分层；首期原生 table 语义；42 预览 / 66 能力（42 supported / 19 planned / 5 unsupported）；见 ADR-0035 与内化登记 table-standard。"
     }
   }
 }

@@ -141,14 +141,20 @@ export function checkManifestAgainstContract(entry, contracts, errors) {
 
 /* 项目手写标准组件类/自建 Button 扫描：存量基线只减不增，新增即红 */
 const PROJECT_RULES = [
-  { rule: 'legacy-class-hs-btn', re: /\bhs-btn\b/g, zh: '手写旧按钮类 hs-btn' },
-  { rule: 'component-class-button', re: /\bbutton__[a-z0-9-]+/g, zh: '手写 Button 内部 BEM 类' },
-  { rule: 'button-css-selector', re: /\.button(?![A-Za-z0-9_-])/g, zh: '项目样式自定义 .button 选择器' },
-  { rule: 'button-class-attr', re: /class\s*=\s*["'`][^"'`]*\bbutton\b/g, zh: '页面直接书写 class="button"' },
-  { rule: 'private-button-symbol', re: /(?:function|const|let|var)\s+Button\b/g, zh: '项目自建 Button 符号' },
+  { domain: 'button', rule: 'legacy-class-hs-btn', re: /\bhs-btn\b/g, zh: '手写旧按钮类 hs-btn' },
+  { domain: 'button', rule: 'component-class-button', re: /\bbutton__[a-z0-9-]+/g, zh: '手写 Button 内部 BEM 类' },
+  { domain: 'button', rule: 'button-css-selector', re: /\.button(?![A-Za-z0-9_-])/g, zh: '项目样式自定义 .button 选择器' },
+  { domain: 'button', rule: 'button-class-attr', re: /class\s*=\s*["'`][^"'`]*\bbutton\b/g, zh: '页面直接书写 class="button"' },
+  { domain: 'button', rule: 'private-button-symbol', re: /(?:function|const|let|var)\s+Button\b/g, zh: '项目自建 Button 符号' },
+  { domain: 'table', rule: 'legacy-class-hs-table', re: /\bhs-table\b/g, zh: '手写旧表格类 hs-table' },
+  { domain: 'table', rule: 'component-class-table', re: /\btable__[a-z0-9-]+/g, zh: '手写 Table 内部 BEM 类' },
+  { domain: 'table', rule: 'table-css-selector', re: /\.table(?![A-Za-z0-9_-])/g, zh: '项目样式自定义 .table 选择器' },
+  { domain: 'table', rule: 'table-class-attr', re: /class\s*=\s*["'`][^"'`]*\btable\b/g, zh: '页面直接书写 class="table"' },
+  { domain: 'table', rule: 'private-table-symbol', re: /(?:function|const|let|var)\s+Table\b/g, zh: '项目自建 Table 符号' },
+  { domain: 'table', rule: 'raw-table-element', re: /createElement\(\s*["'`]table["'`]\s*\)|<table\b/g, zh: '项目直接书写/创建原生 <table> DOM（应消费 A01 Table）' },
 ];
 
-export function scanProjectViolations(repoRoot) {
+export function scanProjectViolations(repoRoot, domain = 'all') {
   const dir = path.join(repoRoot, 'projects');
   const skipDirs = new Set(['node_modules', 'data', 'dist', 'dist_build', 'output', '.git']);
   const grouped = new Map();
@@ -162,7 +168,8 @@ export function scanProjectViolations(repoRoot) {
       }
       if (!/\.(mjs|js|ts|tsx|css|html)$/.test(e.name)) continue;
       const text = fs.readFileSync(p, 'utf8');
-      for (const { rule, re } of PROJECT_RULES) {
+      for (const { rule, re, domain: ruleDomain } of PROJECT_RULES) {
+        if (domain !== 'all' && ruleDomain !== domain) continue;
         const hits = text.match(re);
         if (!hits) continue;
         const key = `${path.relative(repoRoot, p).replaceAll(path.sep, '/')}||${rule}`;
