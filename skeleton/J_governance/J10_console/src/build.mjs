@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 验收台构建器：扫描仓库 → 树 + 内容 → 单文件壳。
+ * 验收台构建器：扫描仓库 → 树 + 内容 → 同源壳 + 按需分片（out/chunks/）。
  * 手写的只有 src/shell/{index.template.html,shell.css,shell.js}；
  * 结构、文档、契约、视图全部由本脚本从源头生成。
  * 用法：node build.mjs [--check]
@@ -216,17 +216,28 @@ if (!checkOnly) {
   const { execSync } = await import('node:child_process');
   let commit = 'unknown';
   try { commit = execSync('git rev-parse --short HEAD', { cwd: repoRoot }).toString().trim(); } catch {}
-  const { createHash } = await import('node:crypto');
+  const sha256 = (text) => createHash('sha256').update(text).digest('hex');
+  const md5 = (text) => createHash('md5').update(text).digest('hex');
+  const assets = [
+    { path: 'index.html', bytes: Buffer.byteLength(shell, 'utf8'), md5: md5(shell), sha256: sha256(shell) },
+    ...[...chunkFiles.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([id, code]) => ({ path: `chunks/${id}.js`, bytes: Buffer.byteLength(code, 'utf8'), md5: md5(code), sha256: sha256(code) })),
+  ];
+  const releaseDigest = sha256(assets.map((a) => `${a.path}:${a.sha256}`).join('\n'));
   const version = {
+    schema: 'console-release/2',
     commit,
     builtAt: new Date().toISOString(),
     artifact: 'index.html',
-    md5: createHash('md5').update(shell).digest('hex'),
+    md5: assets[0].md5,
     chunks: [...chunkFiles.keys()].sort(),
     chunkDigest,
+    releaseDigest,
+    assets,
   };
   fs.writeFileSync(path.join(consoleDir, 'out/version.json'), JSON.stringify(version, null, 2) + '\n');
-  console.log(`✓ out/version.json  ${commit}`);
+  console.log(`✓ out/version.json  ${commit} · ${assets.length} 个发布文件 · release ${releaseDigest.slice(0, 12)}`);
 }
 
 const files = nodes.filter((n) => !n.d).length;

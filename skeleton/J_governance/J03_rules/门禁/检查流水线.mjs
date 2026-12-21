@@ -54,6 +54,11 @@ if (!errors.length) {
   if (iGate >= 0 && iBuild >= 0 && iDeploy >= 0 && !(iGate < iBuild && iBuild < iDeploy)) {
     errors.push('工作流顺序必须是 质量门 → 构建 → 上传');
   }
+  /* R-GOV-09 S36 发布预检：上传之前必须核对壳/分片/版本清单整目录一致（在构建之后、上传之前） */
+  const iPre = wf.indexOf('发布预检.mjs');
+  if (iPre < 0) errors.push('工作流没有发布预检（壳/分片/版本清单未在上传前核对）');
+  else if (iBuild >= 0 && iPre < iBuild) errors.push('发布预检必须在重建验收台之后');
+  else if (iDeploy >= 0 && iPre > iDeploy) errors.push('发布预检必须在离线上传之前');
   /* R-GOV-10 交付证据链：上传成功 ≠ 发布成功，上传之后必须验证站点，且验证通过才写发布戳再上传 */
   const iVerify = wf.indexOf('发布后验证.mjs');
   if (iVerify < 0) errors.push('工作流没有发布后验证（上传成功≠发布成功，站点说成功才算）');

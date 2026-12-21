@@ -251,6 +251,19 @@
         "A_client/A06_data_access/src/offline-client.mjs"
       ],
       "gate": "J_governance/J03_rules/门禁/检查业务装配套.mjs"
+    },
+    {
+      "id": "console.publish",
+      "topic": "验收台整目录发布链路唯一口径：发布清单 console-release/2（assets/releaseDigest）、发布预检、整目录上传、发布后验证与本地/打包/预览同口径",
+      "owner": "J_governance/J06_scripts/脚本/发布预检.mjs",
+      "projections": [
+        "J_governance/J10_console/src/build.mjs",
+        "J_governance/J06_scripts/脚本/发布验收台.mjs",
+        "J_governance/J06_scripts/脚本/发布后验证.mjs",
+        "J_governance/J06_scripts/脚本/本地预览.mjs",
+        "J_governance/J06_scripts/脚本/打包验收台.mjs"
+      ],
+      "gate": "J_governance/J03_rules/门禁/检查发布链路.mjs"
     }
   ],
   "indexes": [

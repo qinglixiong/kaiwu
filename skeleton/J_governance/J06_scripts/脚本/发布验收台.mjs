@@ -8,6 +8,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { preflight } from './发布预检.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const skeleton = path.resolve(here, '../../..');
@@ -17,8 +18,11 @@ const recordFile = path.join(repo, '.local/publish.json');
 const outDir = path.join(skeleton, 'J_governance/J10_console/out');
 const ifChanged = process.argv.includes('--if-changed');
 
-if (!fs.existsSync(path.join(outDir, 'index.html'))) {
-  console.error('✗ 产物不存在：先跑 node skeleton/J_governance/J10_console/src/build.mjs');
+/* 发布预检是唯一事实源：外壳/全部分片/version.json 清单/HEAD 一致性任一不过都不上传 */
+const pre = preflight({ repoRoot: repo });
+if (!pre.ok) {
+  console.error('✗ 发布预检未通过，拒绝上传：');
+  for (const e of pre.errors) console.error(' - ' + e);
   process.exit(1);
 }
 if (!fs.existsSync(envFile)) {
@@ -44,12 +48,13 @@ const site = conf.RTH_SITE || 'layered-console';
 const deno = conf.RTH_DENO_PATH || path.join(process.env.HOME || '', '.deno/bin/deno');
 const url = site.includes('.') ? `https://${site}` : `https://${site}.rth1.xyz`;
 
-/* 内容指纹：同一份产物只发布一次（提交钩子按此判断要不要上传） */
-const md5 = crypto.createHash('md5').update(fs.readFileSync(path.join(outDir, 'index.html'))).digest('hex');
+/* 内容指纹：覆盖 index + 全部分片的 releaseDigest；同一份产物只发布一次（提交钩子按此判断） */
+const md5 = pre.info.md5;
+const releaseDigest = pre.info.releaseDigest;
 let last = {};
 try { last = JSON.parse(fs.readFileSync(recordFile, 'utf8')); } catch { last = {}; }
-if (ifChanged && last.md5 === md5) {
-  console.log(`= 产物未变（md5 ${md5.slice(0, 8)}），跳过发布：${last.url || url}`);
+if (ifChanged && last.releaseDigest === releaseDigest) {
+  console.log(`= 产物未变（release ${releaseDigest.slice(0, 12)}），跳过发布：${last.url || url}`);
   process.exit(0);
 }
 
@@ -85,8 +90,22 @@ if (dep.status !== 0) {
 }
 console.log(strip(dep.stdout).split('\n').slice(-6).join('\n'));
 
-const commit = spawnSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: repo, encoding: 'utf8' }).stdout?.trim() || '';
-fs.writeFileSync(recordFile, JSON.stringify({ site, url, commit, md5, at: new Date().toISOString() }, null, 2) + '\n');
+/* 发布成功 ≠ 上线成功：本地应急通道也跑同一份发布后验证，通过才落记录 */
+const verify = spawnSync(process.execPath, [path.join(here, '发布后验证.mjs'), '--no-stamp'], {
+  cwd: skeleton,
+  env: { ...process.env, RTH_API_KEY: key },
+  stdio: 'inherit',
+});
+if (verify.status !== 0) {
+  console.error('✗ 发布后验证未通过：不更新 .local/publish.json');
+  process.exit(1);
+}
 
-console.log(`\n✓ 已发布：${url}`);
-console.log(`  对应提交：${commit || '（未提交）'} · md5 ${md5.slice(0, 8)} · 记录写入 .local/publish.json`);
+const commit = spawnSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: repo, encoding: 'utf8' }).stdout?.trim() || '';
+fs.writeFileSync(recordFile, JSON.stringify({
+  schema: 'console-publish-local/2', site, url, commit, md5, releaseDigest,
+  chunks: pre.info.chunks, assets: pre.info.assets.map((a) => a.path), at: new Date().toISOString(),
+}, null, 2) + '\n');
+
+console.log(`\n✓ 已发布并验证：${url}`);
+console.log(`  对应提交：${commit || '（未提交）'} · release ${releaseDigest.slice(0, 12)} · ${pre.info.chunks.length} 个分片 · 记录写入 .local/publish.json`);

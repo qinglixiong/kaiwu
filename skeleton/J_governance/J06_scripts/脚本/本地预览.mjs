@@ -7,11 +7,22 @@ import http from 'node:http';
 import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { preflight } from './发布预检.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const skeleton = path.resolve(here, '../../..');
 const root = path.join(skeleton, 'J_governance/J10_console/out');
+const repoRoot = path.resolve(skeleton, '..');
 const port = Number(process.argv[2] || 8787);
+
+/* 预览前先过发布预检：分片缺失/版本清单不同步时直接报错，免得浏览器里只看到白屏 */
+const pre = preflight({ repoRoot });
+if (!pre.ok) {
+  console.error('✗ 本地预览启动失败：发布预检未通过');
+  for (const e of pre.errors) console.error(' - ' + e);
+  console.error('修法：node skeleton/J_governance/J10_console/src/build.mjs');
+  process.exit(1);
+}
 
 const types = { '.html': 'text/html; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };
 
@@ -31,7 +42,7 @@ http.createServer((req, res) => {
 }).listen(port, () => {
   const lan = Object.values(os.networkInterfaces()).flat()
     .filter((i) => i && i.family === 'IPv4' && !i.internal).map((i) => i.address);
-  console.log(`验收台已启动（内容随构建更新，刷新即最新）`);
+  console.log(`验收台已启动（release ${pre.info.releaseDigest.slice(0, 12)} · ${pre.info.chunks.length} 个分片）`);
   console.log(`  本机：http://localhost:${port}`);
   for (const ip of lan) console.log(`  手机（同一 Wi-Fi）：http://${ip}:${port}`);
   console.log('  停止：Ctrl+C');
