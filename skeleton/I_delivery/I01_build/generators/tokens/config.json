@@ -1,7 +1,8 @@
 {
   "name": "tokens",
   "inputs": [
-    "A_client/A10_design_system/tokens"
+    "A_client/A10_design_system/tokens",
+    "A_client/A10_design_system/components"
   ],
   "outputs": [
     "A_client/A10_design_system/tokens/generated"

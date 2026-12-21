@@ -36,3 +36,5 @@ export function createAppStore(preloadedState) {
   return createStore(rootReducer, preloadedState);
 }export { createImportWizardState, reduceImportWizard, createReportFilterState } from './data-ops-state.mjs';
 export { createOfflineState, reduceOffline, pendingCountOf, openConflictCountOf } from './offline-state.mjs';
+// S41 Button 标准组件内部状态模型（声明式 API 的状态层实现）
+export { initialButtonState, buttonReducer, buttonActions, selectButtonBusy } from './button-state.mjs';

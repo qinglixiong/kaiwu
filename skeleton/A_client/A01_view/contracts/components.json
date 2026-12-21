@@ -3,6 +3,7 @@
   "$description": "视图层契约：结构、语义、槽位、消费的交互意图；外观在 A10，行为在 A02",
   "components": {
     "button": {
+      "manifestRef": "button/default",
       "element": "button",
       "role": null,
       "attrs": {
@@ -10,6 +11,7 @@
       },
       "dataAttributes": [
         "data-variant",
+        "data-tone",
         "data-size",
         "data-state"
       ],
@@ -24,16 +26,18 @@
       "constraints": [
         "文本必须是动词短语",
         "图标与文字同时存在时图标 aria-hidden",
-        "加载态禁用点击但不移除焦点"
+        "加载态 aria-busy=true、aria-disabled=true，阻止重复激活且不移除焦点",
+        "禁用态使用原生 disabled，不进入 Tab 顺序",
+        "无可见文案时必须提供 aria-label"
       ],
-      "markup": "<button class=\"button\" type=\"button\" data-variant=\"primary\" data-size=\"md\" data-state=\"default\">\n  <span class=\"button__icon\" aria-hidden=\"true\">{{icon}}</span>\n  <span class=\"button__label\">{{label}}</span>\n  <span class=\"button__spinner\" hidden aria-hidden=\"true\">{{spinner}}</span>\n</button>",
+      "markup": "<button class=\"button\" type=\"button\" data-variant=\"solid\" data-tone=\"brand\" data-size=\"md\" data-state=\"default\">\n  <span class=\"button__icon\" aria-hidden=\"true\">{{icon}}</span>\n  <span class=\"button__label\">{{label}}</span>\n  <span class=\"button__spinner\" hidden aria-hidden=\"true\">{{spinner}}</span>\n</button>",
       "apg": "button",
       "nameFrom": [
         "content",
         "aria-label"
       ],
       "sample": {
-        "icon": "<svg width=\"16\" height=\"16\" aria-hidden=\"true\"><use href=\"#check\"/></svg>",
+        "icon": "<svg width=\"16\" height=\"16\" aria-hidden=\"true\"><use href=\"#icon-check\"/></svg>",
         "label": "保存",
         "spinner": ""
       }

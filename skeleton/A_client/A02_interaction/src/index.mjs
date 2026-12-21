@@ -7,4 +7,6 @@ import A02_KEYS from '../contracts/keys.json' with { type: 'json' };
 export * from '../behaviors/index.mjs';
 export * as headless from './headless/index.mjs';
 export { CONTROLLER_PROTOCOL, createStore, defineController } from './headless/core.mjs';
+// S41 标准组件声明式交互入口（Button；状态归 A03，行为归 A02）
+export { createButtonController } from './button.mjs';
 export const INTERACTION_BOOT = Object.freeze({ intents: A02_INTENTS, focus: A02_FOCUS, keys: A02_KEYS });

@@ -1,16 +1,18 @@
 {
   "name": "button",
   "recipe": "default",
-  "version": "0.1.0",
-  "origin": "自研；参照 W3C Design Tokens 2025.10 与 Adobe Spectrum 三档",
+  "version": "0.2.0",
+  "origin": "自研；参照 W3C WAI-ARIA APG Button pattern、WCAG 2.2 AA 与 A10 设计令牌",
   "license": "internal",
-  "updated": "2026-12-20",
+  "updated": "2026-12-21",
   "consumers": [
-    "A01 视图与组件实现",
+    "A01 声明式 API（Button）",
+    "A02 交互控制器（createButtonController）",
+    "A03 状态模型（button-state）",
     "A08 渲染绑定"
   ],
   "tests": {
-    "contrast": "待建（WCAG 2.2 AA）",
-    "visual": "待建"
+    "conformance": "I_delivery/I03_test/tests/components/button.conformance.test.mjs",
+    "visual": "I_delivery/I03_test/tests/button.visual.baseline.json"
   }
 }

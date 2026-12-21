@@ -4,7 +4,14 @@
     {
       "component": "button",
       "recipe": "default",
-      "version": "0.1.0",
+      "version": "0.2.0",
+      "manifestRef": "button/default",
+      "status": "active",
+      "capabilities": {
+        "supported": 24,
+        "planned": 1,
+        "unsupported": 5
+      },
       "states": [
         {
           "state": "default",
@@ -74,6 +81,9 @@
       "component": "counter-badge",
       "recipe": "default",
       "version": "0.1.0",
+      "manifestRef": null,
+      "status": null,
+      "capabilities": null,
       "states": [
         {
           "state": "default",
@@ -140,6 +150,9 @@
       "component": "dialog",
       "recipe": "default",
       "version": "0.1.0",
+      "manifestRef": null,
+      "status": null,
+      "capabilities": null,
       "states": [
         {
           "state": "default",
@@ -205,6 +218,9 @@
       "component": "field",
       "recipe": "default",
       "version": "0.1.0",
+      "manifestRef": null,
+      "status": null,
+      "capabilities": null,
       "states": [
         {
           "state": "default",
@@ -270,6 +286,9 @@
       "component": "input",
       "recipe": "default",
       "version": "0.1.0",
+      "manifestRef": null,
+      "status": null,
+      "capabilities": null,
       "states": [
         {
           "state": "default",
@@ -336,6 +355,9 @@
       "component": "select",
       "recipe": "default",
       "version": "0.1.0",
+      "manifestRef": null,
+      "status": null,
+      "capabilities": null,
       "states": [
         {
           "state": "default",
@@ -402,6 +424,9 @@
       "component": "table",
       "recipe": "default",
       "version": "0.1.0",
+      "manifestRef": null,
+      "status": null,
+      "capabilities": null,
       "states": [
         {
           "state": "default",
@@ -467,6 +492,9 @@
       "component": "tabs",
       "recipe": "default",
       "version": "0.1.0",
+      "manifestRef": null,
+      "status": null,
+      "capabilities": null,
       "states": [
         {
           "state": "default",
@@ -532,6 +560,9 @@
       "component": "tag",
       "recipe": "default",
       "version": "0.1.0",
+      "manifestRef": null,
+      "status": null,
+      "capabilities": null,
       "states": [
         {
           "state": "default",
@@ -601,6 +632,9 @@
       "component": "toast",
       "recipe": "default",
       "version": "0.1.0",
+      "manifestRef": null,
+      "status": null,
+      "capabilities": null,
       "states": [
         {
           "state": "default",
@@ -666,6 +700,9 @@
       "component": "tooltip",
       "recipe": "default",
       "version": "0.1.0",
+      "manifestRef": null,
+      "status": null,
+      "capabilities": null,
       "states": [
         {
           "state": "default",

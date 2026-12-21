@@ -175,10 +175,23 @@ if (fs.existsSync(compRoot)) {
       if (!fs.existsSync(ap)) continue;
       const a = JSON.parse(fs.readFileSync(ap, 'utf8'));
       const pp = path.join(dir, 'passport.json');
+      const mp = path.join(dir, 'manifest.json');
+      const m = fs.existsSync(mp) ? JSON.parse(fs.readFileSync(mp, 'utf8')) : null;
+      const cap = m?.capabilityMatrix || {};
+      const capSummary = m
+        ? {
+            supported: Object.values(cap).filter((v) => v === 'supported').length,
+            planned: Object.values(cap).filter((v) => v === 'planned').length,
+            unsupported: Object.values(cap).filter((v) => v === 'unsupported').length,
+          }
+        : null;
       catalog.push({
         component: comp,
         recipe,
         version: fs.existsSync(pp) ? JSON.parse(fs.readFileSync(pp, 'utf8')).version : null,
+        manifestRef: m ? `${m.component}/${m.recipe}` : null,
+        status: m?.status ?? null,
+        capabilities: capSummary,
         states: Object.entries(a.states || {}).map(([k, v]) => ({ state: k, defined: v !== 'not-applicable' })),
         sizes: Object.entries(a.sizes || {}).map(([k, v]) => ({ size: k, defined: v !== 'not-applicable' })),
         tones: Object.keys(a.tone || {}).filter((k) => a.tone[k] !== 'not-applicable'),

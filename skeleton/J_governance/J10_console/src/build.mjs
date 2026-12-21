@@ -22,6 +22,7 @@ import { layerStandardPage } from './views/layer-standard-page.mjs';
 import { appMapPage } from './views/app-map-page.mjs';
 import { dependencyGraphPage } from './views/dependency-graph-page.mjs';
 import { loadLayerMap } from './core/layer-map.mjs';
+import { renderWorkbenchViews } from '../../../I_delivery/I01_build/generators/component-workbench/render.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const consoleDir = path.resolve(here, '..');
@@ -112,6 +113,13 @@ const VIEWS = [
     html: dependencyGraphPage({ skeleton, stdFile: path.join(skeleton, 'J_governance/J02_docs/分层标准.md') }),
   },
 ];
+
+/* S41 组件展台：直接复用 I01 组件展台生成器渲染内核（读 A10 清单 + A01/A08 源码，不读 dist） */
+const workbench = await renderWorkbenchViews({ skeleton, linkMode: 'hash' });
+VIEWS.push({ p: workbench.catalog.path, t: '组件展台', layer: 'A10', html: workbench.catalog.html });
+for (const comp of workbench.components) {
+  VIEWS.push({ p: comp.path, t: comp.title, layer: 'A10', html: comp.html });
+}
 
 for (const v of VIEWS) {
   nodes.push({ p: v.p, t: v.t, d: 0, k: 'view', layer: v.layer });

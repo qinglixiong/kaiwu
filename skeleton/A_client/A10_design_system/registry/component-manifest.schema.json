@@ -26,6 +26,10 @@
   ],
   "additionalProperties": false,
   "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "JSON Schema 引用（可选）"
+    },
     "schema": {
       "const": "a10/component-manifest@1"
     },

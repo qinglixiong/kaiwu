@@ -4,7 +4,7 @@
   "standard": "J_governance/J02_docs/设计系统与组件标准.md",
   "note": "S40 存量清点；S41 落 Button 样板与展台门禁，S42 落表格，S44 逐项迁移关闭并删除门禁存量基线。基线只减不增，不留永久白名单。",
   "a10Components": [
-    { "component": "button", "path": "A_client/A10_design_system/components/button", "manifest": "pending(S41)", "targetCard": "S41" },
+    { "component": "button", "path": "A_client/A10_design_system/components/button", "manifest": "A_client/A10_design_system/components/button/default/manifest.json", "targetCard": "S41", "status": "done(S41 垂直样板)" },
     { "component": "input", "path": "A_client/A10_design_system/components/input", "manifest": "pending(S44)", "targetCard": "S44" },
     { "component": "select", "path": "A_client/A10_design_system/components/select", "manifest": "pending(S44)", "targetCard": "S44" },
     { "component": "field", "path": "A_client/A10_design_system/components/field", "manifest": "pending(S44)", "targetCard": "S44" },

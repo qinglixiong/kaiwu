@@ -1,7 +1,11 @@
 // A_client/A01_view 层公开面（#a01 唯一正门）：组件结构契约（components.json）之外，
 // 导出无头项目组件的单一契约清单（headless-components.json）与框架无关渲染模型。
 import manifest from '../contracts/headless-components.json' with { type: 'json' };
+import { Button } from './button.mjs';
 export { renderComponent, COMPONENT_RENDERERS, COMPONENT_NAMES, VNODE_PROTOCOL, h, portal, fragment, cls } from './headless/index.mjs';
+// S41 标准组件声明式 API（A10 清单为唯一规范源；项目只经这里声明式消费）
+export { Button };
+export const STANDARD_COMPONENTS = Object.freeze({ button: Button });
 export const HEADLESS_MANIFEST = manifest;
 export const HEADLESS_COMPONENTS = manifest.components;
 export const HEADLESS_PROTOCOLS = manifest.protocols;

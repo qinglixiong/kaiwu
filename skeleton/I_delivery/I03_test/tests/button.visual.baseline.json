@@ -1,0 +1,106 @@
+{
+  "schema": "component-visual-baseline/1",
+  "component": "button",
+  "recipe": "default",
+  "version": "0.2.0",
+  "lookCssSha256": "6fdd472a5cd4667fffa55c61249b93fc822a117910b4f289beb5e3adb2ef4543",
+  "tokensCssSha256": "fed460902ffefe2c80814172feb216e34618da37006e9ab3aed74e3a6c8513c7",
+  "previews": {
+    "base": {
+      "capability": "base",
+      "html": "<button type=\"button\" class=\"button\" data-variant=\"solid\" data-tone=\"brand\" data-size=\"md\" data-state=\"default\" value=\"\"><span class=\"button__label\">保存</span></button>"
+    },
+    "variant-solid": {
+      "capability": "variant.solid",
+      "html": "<button type=\"button\" class=\"button\" data-variant=\"solid\" data-tone=\"brand\" data-size=\"md\" data-state=\"default\" value=\"\"><span class=\"button__label\">保存</span></button>"
+    },
+    "variant-plain": {
+      "capability": "variant.plain",
+      "html": "<button type=\"button\" class=\"button\" data-variant=\"plain\" data-tone=\"brand\" data-size=\"md\" data-state=\"default\" value=\"\"><span class=\"button__label\">取消</span></button>"
+    },
+    "variant-text": {
+      "capability": "variant.text",
+      "html": "<button type=\"button\" class=\"button\" data-variant=\"text\" data-tone=\"brand\" data-size=\"md\" data-state=\"default\" value=\"\"><span class=\"button__label\">编辑</span></button>"
+    },
+    "tone-brand": {
+      "capability": "tone.brand",
+      "html": "<button type=\"button\" class=\"button\" data-variant=\"solid\" data-tone=\"brand\" data-size=\"md\" data-state=\"default\" value=\"\"><span class=\"button__label\">保存</span></button>"
+    },
+    "tone-danger": {
+      "capability": "tone.danger",
+      "html": "<button type=\"button\" class=\"button\" data-variant=\"solid\" data-tone=\"danger\" data-size=\"md\" data-state=\"default\" value=\"\"><span class=\"button__label\">删除</span></button>"
+    },
+    "tone-success": {
+      "capability": "tone.success",
+      "html": "<button type=\"button\" class=\"button\" data-variant=\"solid\" data-tone=\"success\" data-size=\"md\" data-state=\"default\" value=\"\"><span class=\"button__label\">通过</span></button>"
+    },
+    "tone-warning": {
+      "capability": "tone.warning",
+      "html": "<button type=\"button\" class=\"button\" data-variant=\"solid\" data-tone=\"warning\" data-size=\"md\" data-state=\"default\" value=\"\"><span class=\"button__label\">提醒</span></button>"
+    },
+    "tone-info": {
+      "capability": "tone.info",
+      "html": "<button type=\"button\" class=\"button\" data-variant=\"solid\" data-tone=\"info\" data-size=\"md\" data-state=\"default\" value=\"\"><span class=\"button__label\">详情</span></button>"
+    },
+    "size-sm": {
+      "capability": "size.sm",
+      "html": "<button type=\"button\" class=\"button\" data-variant=\"solid\" data-tone=\"brand\" data-size=\"sm\" data-state=\"default\" value=\"\"><span class=\"button__label\">小号</span></button>"
+    },
+    "size-md": {
+      "capability": "size.md",
+      "html": "<button type=\"button\" class=\"button\" data-variant=\"solid\" data-tone=\"brand\" data-size=\"md\" data-state=\"default\" value=\"\"><span class=\"button__label\">默认</span></button>"
+    },
+    "size-lg": {
+      "capability": "size.lg",
+      "html": "<button type=\"button\" class=\"button\" data-variant=\"solid\" data-tone=\"brand\" data-size=\"lg\" data-state=\"default\" value=\"\"><span class=\"button__label\">大号</span></button>"
+    },
+    "state-default": {
+      "capability": "state.default",
+      "html": "<button type=\"button\" class=\"button\" data-variant=\"solid\" data-tone=\"brand\" data-size=\"md\" data-state=\"default\" value=\"\"><span class=\"button__label\">保存</span></button>"
+    },
+    "state-hover": {
+      "capability": "state.hover",
+      "html": "<button type=\"button\" class=\"button\" data-variant=\"solid\" data-tone=\"brand\" data-size=\"md\" data-state=\"default\" value=\"\"><span class=\"button__label\">保存</span></button>"
+    },
+    "state-active": {
+      "capability": "state.active",
+      "html": "<button type=\"button\" class=\"button\" data-variant=\"solid\" data-tone=\"brand\" data-size=\"md\" data-state=\"default\" value=\"\"><span class=\"button__label\">保存</span></button>"
+    },
+    "state-focus-visible": {
+      "capability": "state.focus-visible",
+      "html": "<button type=\"button\" class=\"button\" data-variant=\"solid\" data-tone=\"brand\" data-size=\"md\" data-state=\"default\" value=\"\"><span class=\"button__label\">保存</span></button>"
+    },
+    "state-disabled": {
+      "capability": "state.disabled",
+      "html": "<button type=\"button\" class=\"button\" data-variant=\"solid\" data-tone=\"brand\" data-size=\"md\" data-state=\"disabled\" value=\"\" disabled><span class=\"button__label\">保存</span></button>"
+    },
+    "state-loading": {
+      "capability": "state.loading",
+      "html": "<button type=\"button\" class=\"button\" data-variant=\"solid\" data-tone=\"brand\" data-size=\"md\" data-state=\"loading\" value=\"\" aria-disabled=\"true\" aria-busy=\"true\"><span class=\"button__label\">保存中</span><span class=\"button__spinner\" aria-hidden=\"true\"></span></button>"
+    },
+    "icon-start": {
+      "capability": "icon.start",
+      "html": "<button type=\"button\" class=\"button\" data-variant=\"solid\" data-tone=\"brand\" data-size=\"md\" data-state=\"default\" value=\"\"><span class=\"button__icon\" aria-hidden=\"true\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><use href=\"#icon-save\"></use></svg></span><span class=\"button__label\">保存</span></button>"
+    },
+    "icon-end": {
+      "capability": "icon.end",
+      "html": "<button type=\"button\" class=\"button\" data-variant=\"solid\" data-tone=\"brand\" data-size=\"md\" data-state=\"default\" value=\"\"><span class=\"button__label\">下一步</span><span class=\"button__icon\" aria-hidden=\"true\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><use href=\"#icon-arrow-right\"></use></svg></span></button>"
+    },
+    "icon-only": {
+      "capability": "icon-only",
+      "html": "<button type=\"button\" class=\"button\" data-variant=\"solid\" data-tone=\"brand\" data-size=\"md\" data-state=\"default\" data-icon-only=\"true\" value=\"\" aria-label=\"确认\"><span class=\"button__icon\" aria-hidden=\"true\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><use href=\"#icon-check\"></use></svg></span></button>"
+    },
+    "keyboard-enter-space": {
+      "capability": "keyboard.enter-space",
+      "html": "<button type=\"button\" class=\"button\" data-variant=\"solid\" data-tone=\"brand\" data-size=\"md\" data-state=\"default\" value=\"\"><span class=\"button__label\">保存</span></button>"
+    },
+    "a11y-focus-visible": {
+      "capability": "a11y.focus-visible",
+      "html": "<button type=\"button\" class=\"button\" data-variant=\"solid\" data-tone=\"brand\" data-size=\"md\" data-state=\"default\" value=\"\"><span class=\"button__label\">保存</span></button>"
+    },
+    "loading-activation-lock": {
+      "capability": "loading.activation-lock",
+      "html": "<button type=\"button\" class=\"button\" data-variant=\"solid\" data-tone=\"brand\" data-size=\"md\" data-state=\"loading\" value=\"\" aria-disabled=\"true\" aria-busy=\"true\"><span class=\"button__label\">处理中</span><span class=\"button__spinner\" aria-hidden=\"true\"></span></button>"
+    }
+  }
+}
