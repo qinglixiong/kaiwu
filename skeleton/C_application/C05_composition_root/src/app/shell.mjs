@@ -1,85 +1,138 @@
-// C05 应用宿主 · 应用外壳（五区壳的 SSR 表达：左栏导航 + 顶栏 + 内容 + 账号栏）
+// C05 应用宿主 · 应用外壳（原无头项目五区 console 壳的等价转译：左栏导航 + 顶栏 + 标签行 + 内容 + 右栏浮层 + 底栏 + 手机抽屉）
 // 只认识「挂载后的项目清单」这种形态，不认识任何具体项目名。
 import { h, renderComponent } from '#a01';
-
-const text = (value) => (value === undefined || value === null || value === false ? '' : String(value));
 import { SECTIONS } from './discover.mjs';
 
-export const SECTION_LABEL = Object.freeze({ business: '前台业务', manage: '后台管理' });
+const text = (value) => (value === undefined || value === null || value === false ? '' : String(value));
 
-export function icon(name, extraClass = '') {
-  return h('svg', { class: `app-icon ${extraClass}`.trim(), viewBox: '0 0 24 24', 'aria-hidden': 'true' }, h('use', { href: `#icon-${name}` }));
-}
+export const SECTION_LABEL = Object.freeze({ business: '业务', manage: '后台管理' });
 
-function pageLink(p, activeRoute) {
-  const active = activeRoute === p.route || activeRoute.startsWith(`${p.route}/`);
-  return h('a', { class: `app-nav-page${active ? ' is-active' : ''}`, href: p.route, 'aria-current': active ? 'page' : undefined }, [
-    icon(p.icon ?? 'file', 'app-icon-sm'),
-    h('span', {}, text(p.title)),
-  ]);
-}
+const ICON_ALIAS = Object.freeze({
+  dashboard: 'grid',
+  'layout-grid': 'grid',
+  'folder-open': 'folder-open',
+  house: 'home',
+  'file-text': 'file',
+  'settings-2': 'settings',
+});
+export const icon = (name, extraClass = '') => {
+  const id = ICON_ALIAS[name] || name || 'file';
+  return h('svg', { class: `hs-shell-icon ${extraClass}`.trim(), viewBox: '0 0 24 24', 'data-size': 'sm', 'aria-hidden': 'true' }, h('use', { href: `#icon-${id}` }));
+};
+const iconSize = (name, size = 'sm', extraClass = '') => {
+  const id = ICON_ALIAS[name] || name || 'file';
+  return h('svg', { class: `hs-shell-icon${extraClass ? ' ' + extraClass : ''}`, viewBox: '0 0 24 24', 'data-size': size, 'aria-hidden': 'true' }, h('use', { href: `#icon-${id}` }));
+};
 
-export function renderShell({ mounted, currentProject, currentPage, title, session, profileName, flash, content, defaultShell = 'console', defaultAppearance = 'standard' }) {
+const projectHref = (p) => (p.runtime === 'standalone' && p.entry ? p.entry : (p.defaultPage ? p.defaultPage.route : (p.defaultRoute || `/${p.id}`)));
+
+export function renderShell({ mounted, currentProject, currentPage, title, session, profileName, flash, content, defaultShell = 'console', defaultAppearance = 'standard', version = '0.1.0' }) {
   const multi = mounted.length > 1;
   const shellKind = currentProject?.shell || defaultShell;
   const appearance = currentProject?.appearance || defaultAppearance;
-  const switcher = multi
-    ? h('div', { class: 'app-project-switch', role: 'navigation', 'aria-label': '项目切换' }, mounted.map((p) => {
-        const active = currentProject && p.id === currentProject.id;
-        const href = p.runtime === 'standalone' && p.entry ? p.entry : (p.defaultPage ? p.defaultPage.route : (p.defaultRoute || `/${p.id}`));
-        return h('a', {
-          class: `app-project-chip${active ? ' is-active' : ''}`,
-          href,
-          'aria-current': active ? 'true' : undefined,
-          'data-project': p.id,
-          'data-runtime': p.runtime ?? 'host',
-          'data-shell': p.shell || defaultShell,
-          'data-appearance': p.appearance || defaultAppearance,
-        }, [icon(p.icon ?? 'folder', 'app-icon-sm'), h('span', {}, text(p.title)), p.runtime === 'standalone' ? h('span', { class: 'app-chip-ext', title: '独立界面（自带登录）' }, '↗') : null]);
-      }))
-    : null;
+  const activeRoute = currentPage ? currentPage.route : '';
+  const currentHref = projectHref(currentProject || {});
 
-  const sections = currentProject
+  // 项目切换菜单项（原壳左栏顶部项目切换按钮 → 下拉菜单）
+  const projectMenuItems = mounted.map((p) => {
+    const active = currentProject && p.id === currentProject.id;
+    const href = projectHref(p);
+    return h('a', {
+      class: `hs-menu-item app-project-chip${active ? ' is-active' : ''}`,
+      href,
+      role: 'menuitem',
+      'aria-current': active ? 'page' : undefined,
+      'data-project': p.id,
+      'data-runtime': p.runtime ?? 'host',
+      'data-shell': p.shell || defaultShell,
+      'data-appearance': p.appearance || defaultAppearance,
+    }, [
+      icon(p.icon ?? 'folder', 'hs-menu-item-icon'),
+      h('span', { class: 'hs-menu-item-label' }, text(p.title)),
+      active ? iconSize('check', 'xs', 'hs-menu-item-check') : (p.runtime === 'standalone' ? iconSize('external-link', 'xs', 'hs-menu-item-check') : null),
+    ]);
+  });
+
+  const navSections = currentProject
     ? SECTIONS.filter((s) => currentProject.sections.includes(s) && currentProject.modules.some((m) => m.section === s)).map((s) => {
         const mods = currentProject.modules.filter((m) => m.section === s && m.pages.some((p) => !p.hidden));
         if (!mods.length) return null;
-        return h('div', { class: 'app-nav-section', 'data-section': s }, [
-          currentProject.sections.length > 1 || (currentProject.modules.some((m) => m.section !== s))
-            ? h('div', { class: 'app-nav-section-title' }, text(SECTION_LABEL[s]))
-            : null,
+        return h('section', { class: 'hs-nav-section', 'data-section': s }, [
+          h('p', { class: 'hs-nav-section-label' }, text(SECTION_LABEL[s] ?? s)),
           ...mods.map((m) => {
             const pages = m.pages.filter((p) => !p.hidden);
-            return h('div', { class: 'app-nav-module', 'data-module': m.id }, [
-              h('div', { class: 'app-nav-module-title' }, [icon(m.icon ?? 'folder', 'app-icon-sm'), h('span', {}, text(m.title))]),
-              h('div', { class: 'app-nav-pages' }, pages.map((p) => pageLink(p, currentPage ? currentPage.route : ''))),
+            const groupActive = pages.some((p) => p.route === activeRoute);
+            return h('div', { class: 'hs-nav-group' }, [
+              h('button', { type: 'button', class: `hs-btn is-ghost is-md hs-nav-row is-group${groupActive ? ' is-active' : ''}`, 'data-depth': '0', 'aria-expanded': 'true', title: text(m.title), 'data-nav-group': '1' }, [
+                icon(m.icon ?? 'folder', 'hs-nav-icon'),
+                h('span', { class: 'label' }, h('span', { class: 'hs-nav-copy' }, h('span', { class: 'hs-nav-title-line' }, h('span', { class: 'hs-nav-label' }, text(m.title))))),
+                iconSize('chevron-down', 'xs', 'hs-nav-chevron'),
+              ]),
+              h('div', { class: 'hs-nav-children is-open' }, h('div', { class: 'hs-nav-children-inner' }, pages.map((p) => {
+                const active = activeRoute === p.route || (p.route !== '/' && activeRoute.startsWith(`${p.route}/`));
+                return h('a', {
+                  class: `hs-btn is-ghost is-md hs-nav-row${active ? ' is-active' : ''}`,
+                  'data-depth': '1',
+                  href: p.route,
+                  title: text(p.title),
+                  'aria-current': active ? 'page' : undefined,
+                }, [
+                  icon(p.icon ?? m.icon ?? 'file', 'hs-nav-icon'),
+                  h('span', { class: 'hs-nav-copy' }, h('span', { class: 'hs-nav-title-line' }, h('span', { class: 'hs-nav-label' }, text(p.title)))),
+                ]);
+              }))),
             ]);
           }),
         ]);
       })
     : null;
 
-  const breadcrumb = currentProject
-    ? [
-        h('span', { class: 'app-crumb' }, text(currentProject.title)),
-        currentPage ? h('span', { class: 'app-crumb-sep' }, '›') : null,
-        currentPage ? h('span', { class: 'app-crumb' }, text(SECTION_LABEL[currentPage.section] ?? currentPage.section)) : null,
-        currentPage ? h('span', { class: 'app-crumb-sep' }, '›') : null,
-        currentPage ? h('span', { class: 'app-crumb' }, text(currentPage.moduleId)) : null,
-        currentPage ? h('span', { class: 'app-crumb-sep' }, '›') : null,
-        currentPage ? h('span', { class: 'app-crumb is-current' }, text(currentPage.title)) : null,
-      ]
-    : [h('span', { class: 'app-crumb is-current' }, text(title ?? '控制台'))];
+  const projectTrigger = h('button', {
+    type: 'button',
+    class: 'hs-btn is-ghost is-md hs-project-switch',
+    'aria-label': '切换项目',
+    'aria-haspopup': 'menu',
+    'aria-expanded': 'false',
+    'data-menu-trigger': 'project',
+  }, [
+    h('span', { class: 'hs-project-mark', 'aria-hidden': 'true' }, iconSize('dashboard', 'sm')),
+    h('span', { class: 'hs-nav-label' }, text(currentProject ? currentProject.title : title ?? '开物')),
+    iconSize('chevron-down', 'xs', 'hs-project-chevron'),
+  ]);
 
-  const userBox = session
-    ? h('div', { class: 'app-user' }, [
-        h('span', { class: 'app-user-name' }, text(session.user.name || session.user.username)),
-        renderComponent('badge', { props: { tone: 'neutral', size: 'sm', children: session.role.name || session.role.id } }),
-        h('form', { method: 'post', action: '/logout', class: 'app-logout-form' }, [
+  const projectMenu = h('div', { class: 'hs-menu-positioner', 'data-menu-for': 'project', hidden: true }, [
+    h('div', { class: 'hs-menu-content', role: 'menu', 'aria-label': '切换项目' }, projectMenuItems),
+  ]);
+
+  const userLabel = session ? (session.user.name || session.user.username || '账号') : '登录';
+  const accountMenuItems = session
+    ? [
+        h('form', { method: 'post', action: '/logout', class: 'hs-menu-form' }, [
           h('input', { type: 'hidden', name: '_csrf', value: session.csrf }),
-          h('button', { type: 'submit', class: 'hs-btn is-ghost is-sm' }, '退出'),
+          h('button', { type: 'submit', class: 'hs-menu-item', role: 'menuitem' }, [iconSize('external-link', 'xs'), h('span', { class: 'hs-menu-item-label' }, '退出登录')]),
         ]),
-      ])
-    : null;
+      ]
+    : [
+        h('a', { class: 'hs-menu-item', href: '/login', role: 'menuitem' }, [iconSize('user', 'xs'), h('span', { class: 'hs-menu-item-label' }, '登录')]),
+      ];
+
+  const accountBar = h('div', { class: 'hs-rail-foot hs-account-bar' }, [
+    h('button', {
+      type: 'button',
+      class: 'hs-btn is-ghost is-md hs-account-trigger',
+      'aria-label': session ? `账号：${userLabel}` : '登录驾驶舱',
+      'aria-haspopup': 'menu',
+      'aria-expanded': 'false',
+      'data-menu-trigger': 'account',
+    }, [
+      h('span', { class: 'hs-account-avatar', 'aria-hidden': 'true' }, session ? text(userLabel.slice(0, 1)) : iconSize('user', 'sm')),
+      h('span', { class: 'hs-nav-label' }, text(userLabel)),
+      iconSize('chevron-down', 'xs', 'hs-project-chevron'),
+    ]),
+    h('div', { class: 'hs-menu-positioner is-up', 'data-menu-for': 'account', hidden: true }, [
+      h('div', { class: 'hs-menu-content', role: 'menu', 'aria-label': '账号' }, accountMenuItems),
+    ]),
+  ]);
 
   const flashBox = flash && (flash.message || flash.error)
     ? renderComponent('alert', {
@@ -92,28 +145,85 @@ export function renderShell({ mounted, currentProject, currentPage, title, sessi
       })
     : null;
 
-  return h('div', { class: 'app-shell', 'data-profile': profileName ?? 'dev', 'data-shell': shellKind, 'data-appearance': appearance }, [
-    h('aside', { class: 'app-rail' }, [
-      h('div', { class: 'app-brand' }, [
-        icon('dashboard', 'app-brand-icon'),
-        h('div', { class: 'app-brand-text' }, [
-          h('div', { class: 'app-brand-title' }, text(currentProject ? currentProject.title : title ?? '开物')),
-          h('div', { class: 'app-brand-sub' }, text(multi ? `${mounted.length} 个项目` : currentProject ? currentProject.description || currentProject.id : '')),
+  const currentTitle = currentPage ? currentPage.title : (title ?? '控制台');
+  const currentIcon = currentPage?.icon ?? 'home';
+  const tabNav = h('div', { class: 'hs-row hs-tabbar' }, [
+    h('nav', { class: 'hs-tabstrip', 'aria-label': '已打开的页面' }, [
+      h('div', { class: 'hs-tab is-active', title: currentTitle }, [
+        h('a', { class: 'hs-tab-main', href: currentHref, 'aria-current': 'page' }, [
+          iconSize(currentIcon, 'sm'),
+          h('span', { class: 'hs-tab-name' }, text(currentTitle)),
         ]),
       ]),
-      switcher,
-      sections,
-      h('div', { class: 'app-rail-foot' }, [
-        h('div', { class: 'app-rail-foot-line' }, [icon('database', 'app-icon-sm'), h('span', {}, '本地文件持久化')]),
-        h('div', { class: 'app-rail-foot-line app-muted' }, h('span', {}, text(`装配剖面：${profileName ?? 'dev'}`))),
-      ]),
-    ]),
-    h('div', { class: 'app-main' }, [
-      h('header', { class: 'app-topbar' }, [
-        h('div', { class: 'app-crumbs', 'aria-label': '位置' }, breadcrumb),
-        userBox,
-      ]),
-      h('main', { class: 'app-content', id: 'main' }, [flashBox, content]),
     ]),
   ]);
+
+  const rail = h('aside', { id: 'hs-rail', class: 'hs-rail hs-panel', 'data-collapsed': 'false' }, [
+    h('div', { class: 'hs-row hs-rail-head' }, [projectTrigger, projectMenu]),
+    h('div', { class: 'hs-rail-scroll' }, [
+      h('nav', { class: 'hs-nav', 'aria-label': '主导航' }, navSections),
+    ]),
+    accountBar,
+  ]);
+
+  const shell = h('div', {
+    class: 'app-shell hs-shell',
+    'data-profile': profileName ?? 'dev',
+    'data-shell': shellKind,
+    'data-appearance': appearance,
+    style: '--hs-c-shell-frame-rail-width: 232px; --hs-c-shell-content-bottom: 34px;',
+  }, [
+    h('div', { class: 'hs-body' }, [
+      h('div', { class: 'hs-rail-space', 'aria-hidden': 'true' }),
+      rail,
+      h('div', { class: 'hs-main-col' }, [
+        h('div', { class: 'hs-topbar-band hs-panel' }, [
+          h('div', { class: 'hs-row hs-topbar' }, [
+            h('div', { class: 'hs-topbar-lead' }, [
+              h('div', { class: 'hs-topbar-window-controls', 'aria-hidden': 'true' }),
+              h('button', {
+                type: 'button',
+                class: 'hs-btn is-ghost is-md is-icon-only hs-topbar-toggle',
+                title: '收起侧栏',
+                'aria-label': '收起侧栏',
+                'aria-expanded': 'true',
+                'aria-controls': 'hs-rail',
+                'data-shell-action': 'rail-toggle',
+              }, iconSize('panel-left', 'md')),
+            ]),
+            h('div', { class: 'hs-top-center', 'data-shell-insert': 'top-actions' }, [
+              h('span', { 'data-action-id': 'theme' }, h('button', {
+                type: 'button',
+                title: '深浅色',
+                'aria-label': '深浅色',
+                class: 'hs-btn is-ghost is-sm',
+                'data-shell-action': 'theme-toggle',
+              }, [iconSize('sun', 'sm'), h('span', { class: 'label' }, '深浅色')])),
+            ]),
+            h('div', { class: 'hs-topbar-actions', 'data-shell-insert': 'topbar-actions' }),
+          ]),
+        ]),
+        h('div', { class: 'hs-tabs hs-panel' }, tabNav),
+        h('main', { class: 'hs-center hs-panel', id: 'hs-main', tabindex: '-1' }, [
+          h('div', { class: 'hs-toolbar-float', 'data-shell-insert': 'canvas-toolbar', hidden: true }),
+          h('div', { class: 'hs-view-toggle', 'data-shell-insert': 'view-toggle', hidden: true }),
+          h('div', { class: 'hs-canvas' }, [flashBox, content]),
+        ]),
+        h('div', { class: 'hs-bottom-wrap hs-panel' }, [
+          h('div', { class: 'hs-row hs-status', 'aria-label': '底栏' }, [
+            h('span', { class: 'hs-status-item is-default' }, ['存储', h('b', { class: 'hs-status-value' }, '本地')]),
+            h('span', { class: 'hs-status-item is-default' }, [h('span', { class: 'hs-status-sep', 'aria-hidden': 'true' }, '·'), '版本', h('b', { class: 'hs-status-value' }, text(version))]),
+          ]),
+        ]),
+      ]),
+      h('div', { class: 'hs-right', 'data-shell-insert': 'right-overlay', 'data-open': 'false', hidden: true }),
+    ]),
+    h('div', { class: 'hs-drawer', 'data-open': 'false' }, [
+      h('div', { class: 'hs-drawer-backdrop', 'data-shell-action': 'drawer-close' }),
+      h('div', { class: 'hs-drawer-panel hs-panel' }),
+    ]),
+  ]);
+  // 未使用变量但仍保留给模板后续增强
+  void multi; void shellKind;
+  return shell;
 }

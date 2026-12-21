@@ -48,6 +48,10 @@ function buildIconSprite(skeletonDir) {
     const id = file.replace(/\.svg$/, '');
     parts.push(`<symbol id="icon-${id}" viewBox="0 0 24 24">${inner}</symbol>`);
   }
+  // 原壳顶栏主题动作图标（lucide sun）；原图标集未纳入时在此补齐
+  if (!parts.some((p) => p.includes('id="icon-sun"'))) {
+    parts.push('<symbol id="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></symbol>');
+  }
   return parts.join('');
 }
 
@@ -57,6 +61,8 @@ function readCss(skeletonDir, projects) {
     path.join(a10, 'tokens/generated/tokens.css'),
     path.join(a10, 'tokens/generated/themes.css'),
     path.join(here, 'assets/app.css'),
+    path.join(here, 'assets/headless-console.css'),
+    path.join(here, 'assets/shell-bridge.css'),
   ];
   let css = '';
   for (const f of files) {
@@ -69,7 +75,7 @@ function readCss(skeletonDir, projects) {
   return css;
 }
 
-const CLIENT_JS = `// 应用壳最小增强：确认提示 + 筛选下拉自动提交 + 同壳项目切换（内容区热替换，不整页刷新）
+const CLIENT_JS = `// 应用壳交互（原无头五区 console 壳等价增强）：侧栏收放/悬停浮层 + 手机抽屉 + 菜单 + 深浅色 + 同壳项目切换 + 确认提示
 document.addEventListener('click', function (e) {
   var el = e.target.closest ? e.target.closest('[data-confirm]') : null;
   if (el && !window.confirm(el.getAttribute('data-confirm'))) { e.preventDefault(); e.stopPropagation(); }
@@ -79,6 +85,148 @@ document.addEventListener('change', function (e) {
   if (el && el.matches && el.matches('[data-autosubmit]')) { el.form && el.form.submit(); }
 });
 (function () {
+  var RAIL_KEY = 'hs.rail.collapsed';
+  var THEME_KEY = 'hs.theme';
+  function shellEl() { return document.querySelector('.hs-shell'); }
+  function isMobile() { return window.innerWidth < 768; }
+  function closeMenus(except) {
+    document.querySelectorAll('.hs-menu-positioner').forEach(function (m) {
+      if (m === except) return;
+      m.hidden = true;
+      var box = m.parentElement;
+      var tr = box && box.querySelector('[data-menu-trigger]');
+      if (tr) tr.setAttribute('aria-expanded', 'false');
+    });
+  }
+  function setCollapsed(sh, collapsed) {
+    sh = sh || shellEl(); if (!sh) return;
+    var rail = sh.querySelector('.hs-body > #hs-rail, #hs-rail');
+    var toggle = sh.querySelector('.hs-topbar-toggle');
+    if (!rail || !toggle) return;
+    rail.setAttribute('data-collapsed', collapsed ? 'true' : 'false');
+    rail.setAttribute('data-open', 'false');
+    if (collapsed) rail.setAttribute('aria-hidden', 'true'); else rail.removeAttribute('aria-hidden');
+    sh.style.setProperty('--hs-c-shell-frame-rail-width', collapsed ? '0px' : '232px');
+    toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    var label = collapsed ? '展开侧栏' : '收起侧栏';
+    toggle.title = label; toggle.setAttribute('aria-label', label);
+    try { localStorage.setItem(RAIL_KEY, collapsed ? '1' : '0'); } catch (err) {}
+  }
+  function openDrawer(sh, open) {
+    sh = sh || shellEl(); if (!sh) return;
+    var d = sh.querySelector('.hs-drawer'); if (!d) return;
+    d.setAttribute('data-open', open ? 'true' : 'false');
+    if (open) {
+      var panel = d.querySelector('.hs-drawer-panel');
+      var rail = sh.querySelector('.hs-body > #hs-rail');
+      if (panel && rail && !panel.firstChild) {
+        var clone = rail.cloneNode(true);
+        clone.classList.add('is-drawer');
+        clone.removeAttribute('id');
+        clone.setAttribute('data-collapsed', 'false');
+        clone.removeAttribute('data-open');
+        clone.removeAttribute('aria-hidden');
+        panel.appendChild(clone);
+      }
+    }
+  }
+  function applyLayout(sh) {
+    sh = sh || shellEl(); if (!sh) return;
+    var mobile = isMobile();
+    sh.setAttribute('data-mobile', mobile ? 'true' : 'false');
+    if (!mobile) openDrawer(sh, false);
+  }
+  function bindRail(sh) {
+    sh = sh || shellEl(); if (!sh) return;
+    var rail = sh.querySelector('.hs-body > #hs-rail');
+    var toggle = sh.querySelector('.hs-topbar-toggle');
+    if (!rail || !toggle || toggle.__railBound) return;
+    toggle.__railBound = true;
+    var timer = null;
+    function open() {
+      if (rail.getAttribute('data-collapsed') !== 'true' || isMobile()) return;
+      rail.setAttribute('data-open', 'true');
+      rail.removeAttribute('aria-hidden');
+    }
+    function close() {
+      if (rail.getAttribute('data-collapsed') !== 'true') return;
+      rail.setAttribute('data-open', 'false');
+      rail.setAttribute('aria-hidden', 'true');
+    }
+    toggle.addEventListener('pointerenter', function () { clearTimeout(timer); open(); });
+    toggle.addEventListener('focus', open);
+    rail.addEventListener('pointerenter', function () { clearTimeout(timer); open(); });
+    rail.addEventListener('pointerleave', function () {
+      clearTimeout(timer);
+      timer = setTimeout(function () { if (!toggle.matches(':hover')) close(); }, 220);
+    });
+    toggle.addEventListener('pointerleave', function () {
+      clearTimeout(timer);
+      timer = setTimeout(function () { if (!rail.matches(':hover')) close(); }, 220);
+    });
+    rail.addEventListener('focusin', open);
+    rail.addEventListener('focusout', function (ev) { if (!rail.contains(ev.relatedTarget)) close(); });
+  }
+  function applyTheme(theme) {
+    var html = document.documentElement;
+    html.setAttribute('data-theme', theme);
+    html.style.colorScheme = theme === 'qoder-dark' ? 'dark' : 'light';
+    try { localStorage.setItem(THEME_KEY, theme); } catch (err) {}
+  }
+  function initShell() {
+    var sh = shellEl(); if (!sh) return;
+    applyLayout(sh);
+    bindRail(sh);
+    var collapsed = false;
+    try { collapsed = localStorage.getItem(RAIL_KEY) === '1'; } catch (err) {}
+    if (!isMobile()) setCollapsed(sh, collapsed);
+  }
+  try {
+    var savedTheme = localStorage.getItem(THEME_KEY);
+    if (savedTheme === 'qoder-dark' || savedTheme === 'qoder') applyTheme(savedTheme);
+  } catch (err) {}
+  document.addEventListener('click', function (e) {
+    var trigger = e.target.closest ? e.target.closest('[data-menu-trigger]') : null;
+    if (trigger) {
+      e.preventDefault(); e.stopPropagation();
+      var box = trigger.parentElement;
+      var menu = box && box.querySelector('.hs-menu-positioner');
+      if (!menu) return;
+      var wasOpen = !menu.hidden;
+      closeMenus(menu);
+      menu.hidden = wasOpen;
+      trigger.setAttribute('aria-expanded', wasOpen ? 'false' : 'true');
+      return;
+    }
+    if (!(e.target.closest && e.target.closest('.hs-menu-positioner'))) closeMenus(null);
+    var action = e.target.closest ? e.target.closest('[data-shell-action]') : null;
+    if (!action) {
+      var group = e.target.closest ? e.target.closest('[data-nav-group]') : null;
+      if (group) {
+        var children = group.parentElement && group.parentElement.querySelector('.hs-nav-children');
+        if (children) {
+          var opened = children.classList.toggle('is-open');
+          group.setAttribute('aria-expanded', opened ? 'true' : 'false');
+        }
+      }
+      return;
+    }
+    var sh = shellEl(); if (!sh) return;
+    var act = action.getAttribute('data-shell-action');
+    if (act === 'rail-toggle') {
+      if (isMobile()) { openDrawer(sh, sh.querySelector('.hs-drawer').getAttribute('data-open') !== 'true'); }
+      else { var rail = sh.querySelector('.hs-body > #hs-rail'); setCollapsed(sh, rail.getAttribute('data-collapsed') !== 'true'); }
+    } else if (act === 'drawer-close') {
+      openDrawer(sh, false);
+    } else if (act === 'theme-toggle') {
+      applyTheme(document.documentElement.getAttribute('data-theme') === 'qoder-dark' ? 'qoder' : 'qoder-dark');
+    }
+  });
+  window.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeMenus(null); openDrawer(shellEl(), false); } });
+  window.addEventListener('resize', function () { applyLayout(shellEl()); });
+  document.addEventListener('DOMContentLoaded', initShell);
+  if (document.readyState !== 'loading') initShell();
+
   function swap(url, push) {
     fetch(url, { credentials: 'same-origin', headers: { 'X-Kaiwu-Shell': 'switch' } }).then(function (r) {
       if (!r.ok) throw new Error('status ' + r.status);
@@ -88,11 +236,15 @@ document.addEventListener('change', function (e) {
       var next = doc.getElementById('app');
       var cur = document.getElementById('app');
       if (!next || !cur) { location.href = url; return; }
+      var keepCollapsed = null;
+      try { keepCollapsed = localStorage.getItem(RAIL_KEY); } catch (err) {}
       cur.innerHTML = next.innerHTML;
       document.title = doc.title;
       if (doc.documentElement.getAttribute('data-brand')) document.documentElement.setAttribute('data-brand', doc.documentElement.getAttribute('data-brand'));
       if (doc.documentElement.getAttribute('data-shell')) document.documentElement.setAttribute('data-shell', doc.documentElement.getAttribute('data-shell'));
       if (push) history.pushState({ kaiwuShell: 1 }, '', url);
+      initShell();
+      if (keepCollapsed !== null && !isMobile()) setCollapsed(shellEl(), keepCollapsed === '1');
       window.scrollTo(0, 0);
     }).catch(function () { location.href = url; });
   }
@@ -100,7 +252,9 @@ document.addEventListener('change', function (e) {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     var a = e.target.closest ? e.target.closest('a.app-project-chip[data-runtime="host"]') : null;
     if (!a || !a.href) return;
+    if (a.getAttribute('aria-current') === 'page') { e.preventDefault(); closeMenus(null); return; }
     e.preventDefault();
+    closeMenus(null);
     swap(a.href, true);
   });
   window.addEventListener('popstate', function () { swap(location.href, false); });
@@ -128,7 +282,7 @@ function loginHtml({ csrf, next, error, config, projects }) {
       h('p', { class: 'app-login-hint' }, '初始管理员：admin / admin123（首次登录后请在 后台管理 › 系统 › 账户与安全 修改密码）'),
     ]),
   ]);
-  return `<!doctype html><html lang="zh-CN" data-brand="${escapeHtml(brand)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>登录 · ${escapeHtml(appTitle)}</title><link rel="stylesheet" href="/assets/app.css"></head><body class="app-login-body">${renderVNodeToString(body)}${spriteTagCache}</body></html>`;
+  return `<!doctype html><html lang="zh-CN" data-brand="${escapeHtml(brand)}" data-theme="qoder" data-tokens="qoder" data-density="comfortable" data-texture="glass" style="color-scheme: light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>登录 · ${escapeHtml(appTitle)}</title><link rel="stylesheet" href="/assets/app.css"></head><body class="app-login-body">${renderVNodeToString(body)}<svg class="app-sprite" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">${spriteTagCache}</svg></body></html>`;
 }
 
 let spriteTagCache = '';
@@ -137,7 +291,7 @@ function documentHtml({ title, config, body, sprite, project = null }) {
   const brand = project?.appearance ?? config.design?.theme ?? 'standard';
   const shellKind = project?.shell ?? config.design?.shell ?? 'console';
   const appTitle = config.name ?? '开物';
-  return `<!doctype html><html lang="zh-CN" data-brand="${escapeHtml(brand)}" data-shell="${escapeHtml(shellKind)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)} · ${escapeHtml(appTitle)}</title><link rel="stylesheet" href="/assets/app.css"></head><body><div class="app-sprite" aria-hidden="true">${sprite}</div><div id="app">${renderVNodeToString(body)}</div><script src="/assets/app.js" defer></script></body></html>`;
+  return `<!doctype html><html lang="zh-CN" data-brand="${escapeHtml(brand)}" data-shell="${escapeHtml(shellKind)}" data-theme="qoder" data-tokens="qoder" data-density="comfortable" data-texture="glass" style="color-scheme: light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)} · ${escapeHtml(appTitle)}</title><link rel="stylesheet" href="/assets/app.css"></head><body><svg class="app-sprite" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">${sprite}</svg><div id="app">${renderVNodeToString(body)}</div><script src="/assets/app.js" defer></script></body></html>`;
 }
 
 function redirect(res, location, status = 303) {
@@ -225,7 +379,7 @@ export async function createAppHost({ rootDir, config, profileName = 'dev', data
   }
 
   const sprite = buildIconSprite(skeletonDir);
-  spriteTagCache = `<div class="app-sprite" aria-hidden="true">${sprite}</div>`;
+  spriteTagCache = `<svg class="app-sprite" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">${sprite}</svg>`;
   const css = readCss(skeletonDir, mounted);
 
   async function loadView(page) {
