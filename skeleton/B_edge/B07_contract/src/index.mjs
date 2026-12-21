@@ -58,3 +58,13 @@ export {
   composeModules,
   moduleManifestDigest,
 } from './module-manifest.mjs';
+
+export {
+  ACTION_ERROR_CODES,
+  ACTION_ERROR_SCHEMA,
+  isActionErrorCode,
+  httpStatusForActionCode,
+  actionCodeForHttpStatus,
+  actionErrorBody,
+  isActionErrorBody,
+} from './action-error-contract.mjs';

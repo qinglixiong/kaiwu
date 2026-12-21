@@ -1,4 +1,5 @@
 // 商城前台 · 项目服务端（商品与订单，本地文件持久化；权限走 D09 分区策略）
+import { validationError, notFoundError } from '#c05';
 const trim = (v) => String(v ?? '').trim();
 const num = (v, fallback = 0) => {
   const n = Number(v);
@@ -19,27 +20,30 @@ const seed = {
   ],
 };
 
-function audit(ctx, action, detail) {
-  ctx.auth.audit({ actor: ctx.user.username, action: `storefront.${action}`, detail });
-}
 
 export default {
   seed,
   actions: {
-    'products.list'({ ctx }) {
+    'products.list': {
+      require: ['view', 'business'],
+      run({ ctx }) {
       ctx.require('view', 'business');
       return { rows: ctx.db.list('products') };
-    },
-    'orders.list'({ ctx }) {
+    } },
+    'orders.list': {
+      require: ['view', 'business'],
+      run({ ctx }) {
       ctx.require('view', 'business');
       return { rows: ctx.db.list('orders') };
-    },
-    'products.save'({ ctx, input }) {
+    } },
+    'products.save': {
+      require: ['write', 'business'],
+      run({ ctx, input }) {
       ctx.require('write', 'business');
       const name = trim(input.name);
-      if (!name) throw new Error('商品名称必填');
+      if (!name) throw validationError('商品名称必填');
       const price = num(input.price, NaN);
-      if (!Number.isFinite(price) || price < 0) throw new Error('价格需为不小于 0 的数字');
+      if (!Number.isFinite(price) || price < 0) throw validationError('价格需为不小于 0 的数字');
       const stock = Math.max(0, Math.floor(num(input.stock, 0)));
       const row = ctx.db.save('products', {
         id: trim(input.id),
@@ -50,23 +54,27 @@ export default {
         status: input.status === '下架' ? '下架' : '在售',
         note: trim(input.note),
       });
-      audit(ctx, 'products.save', `${row.name}（${row.sku}）`);
+      ctx.audit('products.save', `${row.name}（${row.sku}）`);
       return { message: `商品「${row.name}」已保存` };
-    },
-    'products.remove'({ ctx, input }) {
+    } },
+    'products.remove': {
+      require: ['write', 'business'],
+      run({ ctx, input }) {
       ctx.require('write', 'business');
       const row = ctx.db.get('products', trim(input.id));
-      if (!row) throw new Error('商品不存在');
+      if (!row) throw notFoundError('商品不存在');
       ctx.db.remove('products', trim(input.id));
-      audit(ctx, 'products.remove', row.name);
+      ctx.audit('products.remove', row.name);
       return { message: `商品「${row.name}」已删除` };
-    },
-    'orders.save'({ ctx, input }) {
+    } },
+    'orders.save': {
+      require: ['write', 'business'],
+      run({ ctx, input }) {
       ctx.require('write', 'business');
       const customer = trim(input.customer);
-      if (!customer) throw new Error('客户名称必填');
+      if (!customer) throw validationError('客户名称必填');
       const amount = num(input.amount, NaN);
-      if (!Number.isFinite(amount) || amount < 0) throw new Error('金额需为不小于 0 的数字');
+      if (!Number.isFinite(amount) || amount < 0) throw validationError('金额需为不小于 0 的数字');
       const status = ['待支付', '已支付', '已取消'].includes(input.status) ? input.status : '待支付';
       const existing = trim(input.id) ? ctx.db.get('orders', trim(input.id)) : null;
       const row = ctx.db.save('orders', {
@@ -78,26 +86,30 @@ export default {
         status,
         note: trim(input.note),
       });
-      audit(ctx, 'orders.save', `${row.orderNo} ${row.customer} ${row.status}`);
+      ctx.audit('orders.save', `${row.orderNo} ${row.customer} ${row.status}`);
       return { message: `订单「${row.orderNo}」已保存` };
-    },
-    'orders.status'({ ctx, input }) {
+    } },
+    'orders.status': {
+      require: ['write', 'business'],
+      run({ ctx, input }) {
       ctx.require('write', 'business');
       const row = ctx.db.get('orders', trim(input.id));
-      if (!row) throw new Error('订单不存在');
+      if (!row) throw notFoundError('订单不存在');
       const status = ['待支付', '已支付', '已取消'].includes(input.status) ? input.status : null;
-      if (!status) throw new Error('无效的订单状态');
+      if (!status) throw validationError('无效的订单状态');
       ctx.db.save('orders', { ...row, status });
-      audit(ctx, 'orders.status', `${row.orderNo} → ${status}`);
+      ctx.audit('orders.status', `${row.orderNo} → ${status}`);
       return { message: `订单「${row.orderNo}」状态已改为${status}` };
-    },
-    'orders.remove'({ ctx, input }) {
+    } },
+    'orders.remove': {
+      require: ['write', 'business'],
+      run({ ctx, input }) {
       ctx.require('write', 'business');
       const row = ctx.db.get('orders', trim(input.id));
-      if (!row) throw new Error('订单不存在');
+      if (!row) throw notFoundError('订单不存在');
       ctx.db.remove('orders', trim(input.id));
-      audit(ctx, 'orders.remove', row.orderNo);
+      ctx.audit('orders.remove', row.orderNo);
       return { message: `订单「${row.orderNo}」已删除` };
-    },
+    } },
   },
 };

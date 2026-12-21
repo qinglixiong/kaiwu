@@ -61,7 +61,7 @@ test('驾驶舱：统一宿主完整闭环', async (t) => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-cockpit-test-'));
   const app = await createAppHost({
     rootDir, config, profileName: 'dev', host: '127.0.0.1', port: 0, quiet: true,
-    dataDir: path.join(tmp, 'auth'), projectDataRoot: path.join(tmp, 'projects'),
+    dataDir: path.join(tmp, 'auth'), projectDataRoot: path.join(tmp, 'projects'), initialAdminPassword: 'admin123',
   });
   const addr = await app.listen();
   const base = `http://127.0.0.1:${addr.port}`;
@@ -237,7 +237,7 @@ test('驾驶舱：统一宿主完整闭环', async (t) => {
     const tmpLab = fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-lab-test-'));
     const lab = await createAppHost({
       rootDir, config, profileName: 'lab', host: '127.0.0.1', port: 0, quiet: true,
-      dataDir: path.join(tmpLab, 'auth'), projectDataRoot: path.join(tmpLab, 'projects'),
+      dataDir: path.join(tmpLab, 'auth'), projectDataRoot: path.join(tmpLab, 'projects'), initialAdminPassword: 'admin123',
     });
     const labAddr = await lab.listen();
     const labBase = `http://127.0.0.1:${labAddr.port}`;

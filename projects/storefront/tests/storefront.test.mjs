@@ -52,7 +52,7 @@ test('商城前台：商品与订单闭环', async (t) => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-storefront-test-'));
   const app = await createAppHost({
     rootDir, config, profileName: 'dev', host: '127.0.0.1', port: 0, quiet: true,
-    dataDir: path.join(tmp, 'auth'), projectDataRoot: path.join(tmp, 'projects'),
+    dataDir: path.join(tmp, 'auth'), projectDataRoot: path.join(tmp, 'projects'), initialAdminPassword: 'admin123',
   });
   const addr = await app.listen();
   const base = `http://127.0.0.1:${addr.port}`;

@@ -58,6 +58,8 @@ const steps = [
   ['派生站点发布预检负例', ['--test', 'J_governance/J10_console/tests/release-preflight.test.mjs'], 'J10'],
   ['构建脚本登记', ['J_governance/J03_rules/门禁/检查构建脚本.mjs'], 'I01'],
   ['规则与门禁可追溯', ['J_governance/J03_rules/门禁/检查规则追溯.mjs'], 'J03'],
+  ['书写规范（基线只减不增）', ['J_governance/J03_rules/门禁/检查书写规范.mjs'], '*'],
+  ['帮助一致性（R-HELP-01）', ['J_governance/J03_rules/门禁/检查帮助.mjs', '--strict'], '*'],
   ['脚本可用性', ['J_governance/J03_rules/门禁/检查脚本可用.mjs'], 'J06'],
   ['流水线单一', ['J_governance/J03_rules/门禁/检查流水线.mjs'], 'I08'],
   ['密钥不入库', ['J_governance/J03_rules/门禁/检查密钥.mjs'], 'H04'],
@@ -74,7 +76,7 @@ const steps = [
   /* Wave1 层内测试已接回（2026-12-20 工人四分支合并后，干净检出可跑通）；清单见 流程/wave1-接线清单.md */
   ['E01 仓储层内测试', ['--test', 'E_data/E01_repository/tests/repository.test.mjs'], 'E01'],
   ['E02 ORM层内测试', ['--test', 'E_data/E02_orm/tests/orm.test.mjs'], 'E02'],
-  ['B07 资源契约与协议层内测试', ['--test', 'B_edge/B07_contract/tests/resource-contract.test.mjs', 'B_edge/B07_contract/tests/resource-contract-v2.test.mjs', 'B_edge/B07_contract/tests/system-contracts.test.mjs', 'B_edge/B07_contract/tests/business-contracts.test.mjs', 'B_edge/B07_contract/tests/contract-dx-modules.test.mjs'], 'B07'],
+  ['B07 资源契约与协议层内测试', ['--test', 'B_edge/B07_contract/tests/resource-contract.test.mjs', 'B_edge/B07_contract/tests/resource-contract-v2.test.mjs', 'B_edge/B07_contract/tests/system-contracts.test.mjs', 'B_edge/B07_contract/tests/business-contracts.test.mjs', 'B_edge/B07_contract/tests/contract-dx-modules.test.mjs', 'B_edge/B07_contract/tests/action-error-contract.test.mjs'], 'B07'],
   ['A01 通用资源页层内测试', ['--test', 'A_client/A01_view/tests/crud-view.test.mjs', 'A_client/A01_view/tests/crud-view-v2.test.mjs', 'A_client/A01_view/tests/crud-runtime.test.mjs', 'A_client/A01_view/tests/i18n-view.test.mjs'], 'A01'],
   ['I02 业务资源生成器层内测试', ['--test', 'I_delivery/I02_codegen/tests/resource-kit.test.mjs', 'I_delivery/I02_codegen/tests/resource-kit-v2.test.mjs', 'I_delivery/I02_codegen/tests/resource-kit-s28.test.mjs', 'I_delivery/I02_codegen/tests/contract-dx-kit.test.mjs'], 'I02'],
   ['业务装配套试点示例端到端', ['--test', '../projects/crud-kit/tests/example.test.mjs', '../projects/crud-kit/tests/business.test.mjs', '../projects/crud-kit/tests/business-s28.test.mjs', '../projects/crud-kit/tests/business-s29.test.mjs', '../projects/crud-kit/tests/business-s30.test.mjs', '../projects/crud-kit/tests/business-s31.test.mjs'], 'I03'],
@@ -92,10 +94,10 @@ const steps = [
   ['D04 值对象层内测试', ['--test', 'D_domain/D04_value_object/tests/value-object.test.mjs', 'D_domain/D04_value_object/tests/query-kernel.test.mjs'], 'D04'],
   ['D06 不变量层内测试', ['--test', 'D_domain/D06_invariant/tests/invariant.test.mjs', 'D_domain/D06_invariant/tests/optimistic-concurrency.test.mjs', 'D_domain/D06_invariant/tests/state-machine.test.mjs'], 'D06'],
   ['D09 权限策略内核层内测试', ['--test', 'D_domain/D09_policy/tests/policy-kernel.test.mjs', 'D_domain/D09_policy/tests/menu-model.test.mjs', 'D_domain/D09_policy/tests/data-scope.test.mjs', 'D_domain/D09_policy/tests/scaffold-permission.test.mjs'], 'D09'],
-  ['项目端到端测试（全部标准项目）', ['--test', '../projects/cockpit/tests/cockpit.test.mjs', '../projects/crud-kit/tests/mount.test.mjs', '../projects/storefront/tests/storefront.test.mjs', '../projects/admin-demo/tests/admin-demo.test.mjs', '../projects/admin-scaffold/tests/app.test.mjs', '../projects/admin-scaffold/tests/log-view.test.mjs', '../projects/cooladmin/tests/permission.test.mjs', '../projects/console/tests/console.test.mjs'], 'C05'],
+  ['项目端到端测试（全部标准项目）', ['--test', '../projects/cockpit/tests/cockpit.test.mjs', '../projects/cockpit/tests/help.test.mjs', '../projects/crud-kit/tests/mount.test.mjs', '../projects/storefront/tests/storefront.test.mjs', '../projects/admin-demo/tests/admin-demo.test.mjs', '../projects/admin-scaffold/tests/app.test.mjs', '../projects/admin-scaffold/tests/log-view.test.mjs', '../projects/cooladmin/tests/permission.test.mjs', '../projects/console/tests/console.test.mjs'], 'C05'],
   ['D01 领域服务层内测试', ['--test', 'D_domain/D01_service/tests/codegen.test.mjs', 'D_domain/D01_service/tests/log-stats.test.mjs', 'D_domain/D01_service/tests/crud-rules.test.mjs', 'D_domain/D01_service/tests/crud-kit-rules.test.mjs', 'D_domain/D01_service/tests/crud-csv.test.mjs', 'D_domain/D01_service/tests/automation-rules.test.mjs', 'D_domain/D01_service/tests/data-policy-report.test.mjs', 'D_domain/D01_service/tests/ai-rules.test.mjs'], 'D01'],
   ['C01 应用服务层内测试', ['--test', 'C_application/C01_service/tests/service.test.mjs', 'C_application/C01_service/tests/crud-kit.test.mjs', 'C_application/C01_service/tests/crud-kit-v2.test.mjs', 'C_application/C01_service/tests/crud-kit-s28.test.mjs', 'C_application/C01_service/tests/use-case-kit.test.mjs', 'C_application/C01_service/tests/approvals.test.mjs', 'C_application/C01_service/tests/data-ops-report-jobs.test.mjs', 'C_application/C01_service/tests/ai-ops-tenant.test.mjs'], 'C01'],
-  ['C05 装配层内测试', ['--test', 'C_application/C05_composition_root/tests/composition-root.test.mjs', 'C_application/C05_composition_root/tests/routing.test.mjs', 'C_application/C05_composition_root/tests/crud-wiring.test.mjs', 'C_application/C05_composition_root/tests/crud-wiring-v2.test.mjs', 'C_application/C05_composition_root/tests/crud-system.test.mjs', 'C_application/C05_composition_root/tests/crud-automation.test.mjs', 'C_application/C05_composition_root/tests/crud-data-ops.test.mjs', 'C_application/C05_composition_root/tests/crud-ai-ops.test.mjs', 'C_application/C05_composition_root/tests/shell-port.test.mjs'], 'C05'],
+  ['C05 装配层内测试', ['--test', 'C_application/C05_composition_root/tests/composition-root.test.mjs', 'C_application/C05_composition_root/tests/routing.test.mjs', 'C_application/C05_composition_root/tests/crud-wiring.test.mjs', 'C_application/C05_composition_root/tests/crud-wiring-v2.test.mjs', 'C_application/C05_composition_root/tests/crud-system.test.mjs', 'C_application/C05_composition_root/tests/crud-automation.test.mjs', 'C_application/C05_composition_root/tests/crud-data-ops.test.mjs', 'C_application/C05_composition_root/tests/crud-ai-ops.test.mjs', 'C_application/C05_composition_root/tests/shell-port.test.mjs', 'C_application/C05_composition_root/tests/host-hardening.test.mjs'], 'C05'],
   ['A03 状态层内测试', ['--test', 'A_client/A03_state/tests/state.test.mjs', 'A_client/A03_state/tests/store.test.mjs', 'A_client/A03_state/tests/crud.test.mjs', 'A_client/A03_state/tests/crud-v2.test.mjs', 'A_client/A03_state/tests/offline-state.test.mjs'], 'A03'],
   ['A06 端侧数据访问层内测试', ['--test', 'A_client/A06_data_access/tests/memory_data_source.test.mjs', 'A_client/A06_data_access/tests/remote_data_source.test.mjs', 'A_client/A06_data_access/tests/crud_client.test.mjs', 'A_client/A06_data_access/tests/crud_client-v2.test.mjs', 'A_client/A06_data_access/tests/offline-client.test.mjs'], 'A06'],
   ['I03 测试与验收层内测试', ['--test', 'I_delivery/I03_test/tests/b07_wire_contract.test.mjs', 'I_delivery/I03_test/tests/parity.test.mjs', 'I_delivery/I03_test/tests/swap_store_zero_change.test.mjs', 'I_delivery/I03_test/tests/e2e_skeleton.test.mjs', 'I_delivery/I03_test/tests/crud_kit_e2e.test.mjs', 'I_delivery/I03_test/tests/crud_kit_v2_e2e.test.mjs', 'I_delivery/I03_test/tests/crud_kit_s29_e2e.test.mjs', 'I_delivery/I03_test/tests/crud_kit_s30_e2e.test.mjs', 'I_delivery/I03_test/tests/crud_kit_s31_e2e.test.mjs', 'I_delivery/I03_test/tests/shell-contract.test.mjs'], 'I03'],
@@ -147,7 +149,7 @@ if (fixFirst) rebuild();
    失败仍会拦提交；全量结论以手动一次与 CI 干净检出为准，不靠记忆保一致性。 */
 const FAST_NAMES = new Set([
   '目录结构', '项目层与统一装配', '层表口径一致', '依赖方向与内核纯性', '归位判定唯一源', '文档链接与白名单', '单一承载登记', '密钥不入库',
-  '层内标准数据与生成物',
+  '层内标准数据与生成物', '书写规范（基线只减不增）', '帮助一致性（R-HELP-01）',
   '流水线单一', '规则与门禁可追溯', '壳槽位节奏', '部署清单合规', '构建脚本登记',
 ]);
 

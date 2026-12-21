@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ActionError, validationError, notFoundError } from '#c05';
 
 const trim = (v) => String(v ?? '').trim();
 const dataRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), 'shared/data');
@@ -53,30 +54,35 @@ const seed = {
   ],
 };
 
-function audit(ctx, action, detail) {
-  ctx.auth.audit({ actor: ctx.user.username, action: `cockpit.${action}`, detail });
-}
 
 export default {
   seed,
   actions: {
-    'projects.list'({ ctx }) {
+    'projects.list': {
+      require: ['view', 'business'],
+      run({ ctx }) {
       ctx.require('view', 'business');
       return { rows: ctx.db.list('projects') };
-    },
-    'ledger.list'({ ctx }) {
+    } },
+    'ledger.list': {
+      require: ['view', 'business'],
+      run({ ctx }) {
       ctx.require('view', 'business');
       return { rows: ctx.db.list('ledger') };
-    },
-    'audit.list'({ ctx }) {
+    } },
+    'audit.list': {
+      require: ['view', 'manage'],
+      run({ ctx }) {
       ctx.require('view', 'manage');
       return { rows: ctx.auth.listAudit() };
-    },
-    'projects.save'({ ctx, input }) {
+    } },
+    'projects.save': {
+      require: ['write', 'business'],
+      run({ ctx, input }) {
       ctx.require('write', 'business');
       const db = ctx.db;
       const name = trim(input.name);
-      if (!name) throw new Error('项目名称必填');
+      if (!name) throw validationError('项目名称必填');
       const id = trim(input.id);
       const progress = clamp(num(input.progress, 0), 0, 100);
       const existing = id ? db.get('projects', id) : null;
@@ -92,45 +98,53 @@ export default {
         summary: trim(input.summary),
         repo: trim(input.repo),
       });
-      audit(ctx, 'projects.save', `${row.name}（${row.id}）`);
+      ctx.audit('projects.save', `${row.name}（${row.id}）`);
       return { message: `项目「${row.name}」已保存` };
-    },
-    'projects.archive'({ ctx, input }) {
+    } },
+    'projects.archive': {
+      require: ['write', 'business'],
+      run({ ctx, input }) {
       ctx.require('write', 'business');
       const id = trim(input.id);
       const row = ctx.db.get('projects', id);
-      if (!row) throw new Error('项目不存在');
+      if (!row) throw notFoundError('项目不存在');
       ctx.db.save('projects', { ...row, id, archived: true });
-      audit(ctx, 'projects.archive', `${row.name}（${id}）`);
+      ctx.audit('projects.archive', `${row.name}（${id}）`);
       return { message: `项目「${row.name}」已归档` };
-    },
-    'projects.restore'({ ctx, input }) {
+    } },
+    'projects.restore': {
+      require: ['write', 'business'],
+      run({ ctx, input }) {
       ctx.require('write', 'business');
       const id = trim(input.id);
       const row = ctx.db.get('projects', id);
-      if (!row) throw new Error('项目不存在');
+      if (!row) throw notFoundError('项目不存在');
       ctx.db.save('projects', { ...row, id, archived: false });
-      audit(ctx, 'projects.restore', `${row.name}（${id}）`);
+      ctx.audit('projects.restore', `${row.name}（${id}）`);
       return { message: `已解除归档：${row.name}` };
-    },
-    'projects.remove'({ ctx, input }) {
+    } },
+    'projects.remove': {
+      require: ['write', 'business'],
+      run({ ctx, input }) {
       ctx.require('write', 'business');
       const id = trim(input.id);
       const row = ctx.db.get('projects', id);
-      if (!row) throw new Error('项目不存在');
+      if (!row) throw notFoundError('项目不存在');
       ctx.db.remove('projects', id);
-      audit(ctx, 'projects.remove', `${row.name}（${id}）`);
+      ctx.audit('projects.remove', `${row.name}（${id}）`);
       return { message: `项目「${row.name}」已删除` };
-    },
-    'ledger.save'({ ctx, input }) {
+    } },
+    'ledger.save': {
+      require: ['write', 'business'],
+      run({ ctx, input }) {
       ctx.require('write', 'business');
       const title = trim(input.title);
-      if (!title) throw new Error('摘要必填');
+      if (!title) throw validationError('摘要必填');
       const amount = num(input.amount, NaN);
-      if (!Number.isFinite(amount) || amount <= 0) throw new Error('金额需为大于 0 的数字');
+      if (!Number.isFinite(amount) || amount <= 0) throw validationError('金额需为大于 0 的数字');
       const direction = input.direction === '支出' ? '支出' : '收入';
       const projectId = trim(input.projectId);
-      if (!projectId || !ctx.db.get('projects', projectId)) throw new Error('请选择有效项目');
+      if (!projectId || !ctx.db.get('projects', projectId)) throw validationError('请选择有效项目');
       const categoryId = trim(input.categoryId);
       const date = trim(input.date) || new Date().toISOString().slice(0, 10);
       const row = ctx.db.save('ledger', {
@@ -143,21 +157,25 @@ export default {
         title,
         note: trim(input.note),
       });
-      audit(ctx, 'ledger.save', `${direction} ${amount} ${title}`);
+      ctx.audit('ledger.save', `${direction} ${amount} ${title}`);
       return { message: `流水「${row.title}」已保存` };
-    },
-    'ledger.remove'({ ctx, input }) {
+    } },
+    'ledger.remove': {
+      require: ['write', 'business'],
+      run({ ctx, input }) {
       ctx.require('write', 'business');
       const row = ctx.db.get('ledger', trim(input.id));
-      if (!row) throw new Error('流水不存在');
+      if (!row) throw notFoundError('流水不存在');
       ctx.db.remove('ledger', trim(input.id));
-      audit(ctx, 'ledger.remove', row.title);
+      ctx.audit('ledger.remove', row.title);
       return { message: `流水「${row.title}」已删除` };
-    },
-    'categories.save'({ ctx, input }) {
+    } },
+    'categories.save': {
+      require: ['write', 'business'],
+      run({ ctx, input }) {
       ctx.require('write', 'business');
       const name = trim(input.name);
-      if (!name) throw new Error('类别名称必填');
+      if (!name) throw validationError('类别名称必填');
       const old = ctx.db.get('categories', trim(input.id));
       const row = ctx.db.save('categories', {
         id: trim(input.id),
@@ -167,25 +185,29 @@ export default {
         tone: trim(input.tone) || 'neutral',
         order: num(input.order, 100),
       });
-      audit(ctx, 'categories.save', row.name);
+      ctx.audit('categories.save', row.name);
       return { message: `类别「${row.name}」已保存` };
-    },
-    'categories.remove'({ ctx, input }) {
+    } },
+    'categories.remove': {
+      require: ['write', 'business'],
+      run({ ctx, input }) {
       ctx.require('write', 'business');
       const id = trim(input.id);
-      if (ctx.db.list('ledger').some((l) => l.categoryId === id)) throw new Error('该类别仍被流水引用，不能删除');
+      if (ctx.db.list('ledger').some((l) => l.categoryId === id)) throw new ActionError('CONFLICT', '该类别仍被流水引用，不能删除');
       const row = ctx.db.get('categories', id);
-      if (!row) throw new Error('类别不存在');
+      if (!row) throw notFoundError('类别不存在');
       ctx.db.remove('categories', id);
-      audit(ctx, 'categories.remove', row.name);
+      ctx.audit('categories.remove', row.name);
       return { message: `类别「${row.name}」已删除` };
-    },
-    'artifacts.save'({ ctx, input }) {
+    } },
+    'artifacts.save': {
+      require: ['write', 'business'],
+      run({ ctx, input }) {
       ctx.require('write', 'business');
       const name = trim(input.name);
-      if (!name) throw new Error('交付物名称必填');
+      if (!name) throw validationError('交付物名称必填');
       const projectId = trim(input.projectId);
-      if (!projectId || !ctx.db.get('projects', projectId)) throw new Error('请选择有效项目');
+      if (!projectId || !ctx.db.get('projects', projectId)) throw validationError('请选择有效项目');
       const row = ctx.db.save('artifacts', {
         id: trim(input.id),
         name,
@@ -196,59 +218,77 @@ export default {
         path: trim(input.path),
         note: trim(input.note),
       });
-      audit(ctx, 'artifacts.save', `${row.name} ${row.version}`);
+      ctx.audit('artifacts.save', `${row.name} ${row.version}`);
       return { message: `交付物「${row.name}」已保存` };
-    },
-    'artifacts.remove'({ ctx, input }) {
+    } },
+    'artifacts.remove': {
+      require: ['write', 'business'],
+      run({ ctx, input }) {
       ctx.require('write', 'business');
       const row = ctx.db.get('artifacts', trim(input.id));
-      if (!row) throw new Error('交付物不存在');
+      if (!row) throw notFoundError('交付物不存在');
       ctx.db.remove('artifacts', trim(input.id));
-      audit(ctx, 'artifacts.remove', row.name);
+      ctx.audit('artifacts.remove', row.name);
       return { message: `交付物「${row.name}」已删除` };
-    },
-    'accounts.create'({ ctx, input }) {
+    } },
+    'accounts.create': {
+      require: ['write', 'manage'],
+      run({ ctx, input }) {
       ctx.require('write', 'manage');
       const user = ctx.auth.createUser({ username: input.username, name: input.name, role: input.role || 'viewer', password: input.password });
-      audit(ctx, 'accounts.create', `${user.username}（${user.role}）`);
+      ctx.audit('accounts.create', `${user.username}（${user.role}）`);
       return { message: `账号「${user.username}」已创建` };
-    },
-    'accounts.toggle'({ ctx, input }) {
+    } },
+    'accounts.toggle': {
+      require: ['write', 'manage'],
+      run({ ctx, input }) {
       ctx.require('write', 'manage');
       const user = ctx.auth.toggleUser(trim(input.id));
-      audit(ctx, 'accounts.toggle', `${user.username} → ${user.active ? '启用' : '停用'}`);
+      ctx.audit('accounts.toggle', `${user.username} → ${user.active ? '启用' : '停用'}`);
       return { message: `账号「${user.username}」已${user.active ? '启用' : '停用'}` };
-    },
-    'accounts.role'({ ctx, input }) {
+    } },
+    'accounts.role': {
+      require: ['write', 'manage'],
+      run({ ctx, input }) {
       ctx.require('write', 'manage');
       const user = ctx.auth.setUserRole(trim(input.id), trim(input.role));
-      audit(ctx, 'accounts.role', `${user.username} → ${user.role}`);
+      ctx.audit('accounts.role', `${user.username} → ${user.role}`);
       return { message: `账号「${user.username}」角色已更新` };
-    },
-    'accounts.password'({ ctx, input }) {
+    } },
+    'accounts.password': {
+      self: true,
+      run({ ctx, input }) {
       ctx.auth.changeOwnPassword(ctx.session, input.current, input.next);
-      audit(ctx, 'accounts.password', '修改本人密码');
+      ctx.audit('accounts.password', '修改本人密码');
       return { message: '本人密码已修改' };
-    },
-    'accounts.reset'({ ctx, input }) {
+    } },
+    'accounts.reset': {
+      require: ['write', 'manage'],
+      run({ ctx, input }) {
       ctx.require('write', 'manage');
       ctx.auth.resetOtherPassword(ctx.session, trim(input.userId), input.next);
-      audit(ctx, 'accounts.reset', '重置其他账号密码');
+      ctx.audit('accounts.reset', '重置其他账号密码');
       return { message: '账号密码已重置' };
-    },
-    'roles.save'({ ctx, input }) {
+    } },
+    'roles.save': {
+      require: ['write', 'manage'],
+      run({ ctx, input }) {
       ctx.require('write', 'manage');
       const role = ctx.auth.saveRole({ id: input.id, name: input.name, description: input.description, permissions: input.permissions });
-      audit(ctx, 'roles.save', role.id);
+      ctx.audit('roles.save', role.id);
       return { message: `角色「${role.name}」已保存` };
-    },
-    'roles.remove'({ ctx, input }) {
+    } },
+    'roles.remove': {
+      require: ['write', 'manage'],
+      run({ ctx, input }) {
       ctx.require('write', 'manage');
       ctx.auth.deleteRole(trim(input.id));
-      audit(ctx, 'roles.remove', trim(input.id));
+      ctx.audit('roles.remove', trim(input.id));
       return { message: '角色已删除' };
-    },
-    'settings.save'({ ctx, input }) {
+    } },
+    'settings.save': {
+      require: ['write', 'manage'],
+      run({ ctx, input }) {
       ctx.require('write', 'manage');
       ctx.db.save('settings', {
         id: 'site',
@@ -258,8 +298,8 @@ export default {
         announcement: trim(input.announcement),
         maintenance: input.maintenance === '1',
       });
-      audit(ctx, 'settings.save', '更新系统设置');
+      ctx.audit('settings.save', '更新系统设置');
       return { message: '系统设置已保存' };
-    },
+    } },
   },
 };

@@ -1,0 +1,840 @@
+{
+  "schema": "writing-gate-baseline/1",
+  "note": "书写门禁存量基线：存量只减不增，先报告后阻断；默认模式当前违规≤基线 exit 0，超基线 exit 1；--report 仅报告 exit 0；--write-baseline 按当前扫描重写。强规则迁移完成后重跑 --write-baseline 收敛到 0。",
+  "generated": "2026-12-21",
+  "rules": {
+    "R-ERR-01": {
+      "strong": true,
+      "count": 0,
+      "note": "裸 throw new Error 只减不增；迁移到 ActionError 后为 0。",
+      "files": []
+    },
+    "R-SEC-01": {
+      "strong": true,
+      "count": 0,
+      "note": "写动作守卫只减不增；28 个 action 迁移为对象形态+run+require/self 后为 0。",
+      "entries": [],
+      "parseErrors": [],
+      "legacyHandlerFiles": [
+        "projects/admin-demo/server.mjs",
+        "projects/admin-scaffold/server.mjs",
+        "projects/console/server.mjs",
+        "projects/cooladmin/server.mjs",
+        "projects/crud-kit/server.mjs"
+      ]
+    },
+    "R-SEC-02": {
+      "strong": true,
+      "count": 0,
+      "note": "弱口令字面量只减不增；主 agent 清零后重跑 --write-baseline 收敛。",
+      "files": []
+    },
+    "R-DUP-01": {
+      "strong": true,
+      "count": 0,
+      "note": "重复源文件组只减不增；白名单为独立演示宿主同构夹具，新增重复即红。",
+      "groups": [],
+      "whitelistedGroups": [
+        {
+          "files": [
+            "projects/admin-demo/modules/business/app/pages/dashboard/page.json",
+            "projects/admin-scaffold/modules/business/app/pages/dashboard/page.json"
+          ],
+          "whitelist": "admin-demo↔admin-scaffold 同构 page.json",
+          "reason": "admin-demo 与 admin-scaffold 是两个独立可部署演示宿主；pages/<id>/page.json 为约定加载的极简清单（title/order），跨宿主同构属有意复制的演示夹具，非共享源模块。"
+        },
+        {
+          "files": [
+            "projects/admin-demo/modules/business/app/pages/roles/page.json",
+            "projects/admin-scaffold/modules/business/app/pages/roles/page.json"
+          ],
+          "whitelist": "admin-demo↔admin-scaffold 同构 page.json",
+          "reason": "admin-demo 与 admin-scaffold 是两个独立可部署演示宿主；pages/<id>/page.json 为约定加载的极简清单（title/order），跨宿主同构属有意复制的演示夹具，非共享源模块。"
+        },
+        {
+          "files": [
+            "projects/admin-demo/modules/business/app/pages/users/page.json",
+            "projects/admin-scaffold/modules/business/app/pages/users/page.json"
+          ],
+          "whitelist": "admin-demo↔admin-scaffold 同构 page.json",
+          "reason": "admin-demo 与 admin-scaffold 是两个独立可部署演示宿主；pages/<id>/page.json 为约定加载的极简清单（title/order），跨宿主同构属有意复制的演示夹具，非共享源模块。"
+        }
+      ]
+    },
+    "R-AUDIT-01": {
+      "strong": true,
+      "count": 0,
+      "note": "项目自写 audit 包装只减不增；迁移到宿主审计后为 0。",
+      "files": []
+    },
+    "R-NAME-01": {
+      "strong": false,
+      "count": 4,
+      "note": "导出短缩写存量只减不增；h/i/j/e 为框架惯例白名单。",
+      "files": [
+        {
+          "file": "projects/cockpit/shared/ui/kit.mjs",
+          "names": [
+            "t",
+            "ico"
+          ]
+        },
+        {
+          "file": "projects/storefront/shared/ui/common.mjs",
+          "names": [
+            "t",
+            "kv"
+          ]
+        }
+      ]
+    },
+    "R-NAME-03": {
+      "strong": false,
+      "count": 1,
+      "note": "名词段作动词的 action 键存量只减不增；accounts.password/accounts.role 为待迁移白名单。",
+      "entries": [
+        {
+          "file": "projects/storefront/server.mjs",
+          "action": "orders.status"
+        }
+      ]
+    },
+    "R-COMPLEX-01": {
+      "strong": false,
+      "count": 86,
+      "note": "复杂度报告型存量只减不增；桶文件（纯 export…from）豁免。",
+      "filesScanned": 371,
+      "over500": [
+        {
+          "file": "skeleton/A_client/A01_view/src/crud-runtime.client.mjs",
+          "lines": 848
+        },
+        {
+          "file": "skeleton/B_edge/B07_contract/src/contract-dx.mjs",
+          "lines": 535
+        },
+        {
+          "file": "skeleton/B_edge/B07_contract/src/resource-contract.mjs",
+          "lines": 613
+        },
+        {
+          "file": "skeleton/C_application/C01_service/src/crud-kit.mjs",
+          "lines": 906
+        },
+        {
+          "file": "skeleton/C_application/C05_composition_root/src/app/server.mjs",
+          "lines": 1098
+        },
+        {
+          "file": "skeleton/D_domain/D07_bounded_context/src/query.mjs",
+          "lines": 622
+        },
+        {
+          "file": "projects/cooladmin/server.mjs",
+          "lines": 530
+        }
+      ],
+      "overFunc": [
+        {
+          "file": "skeleton/A_client/A01_view/src/crud-runtime.client.mjs",
+          "line": 107,
+          "name": "mountCrudRuntime",
+          "lines": 737
+        },
+        {
+          "file": "skeleton/A_client/A01_view/src/crud-view.mjs",
+          "line": 41,
+          "name": "buildCrudView",
+          "lines": 87
+        },
+        {
+          "file": "skeleton/A_client/A01_view/src/crud-view.mjs",
+          "line": 148,
+          "name": "renderCrudTable",
+          "lines": 119
+        },
+        {
+          "file": "skeleton/A_client/A01_view/src/headless/interactive.mjs",
+          "line": 304,
+          "name": "renderTable",
+          "lines": 162
+        },
+        {
+          "file": "skeleton/A_client/A01_view/src/table.mjs",
+          "line": 68,
+          "name": "Table",
+          "lines": 262
+        },
+        {
+          "file": "skeleton/A_client/A02_interaction/src/headless/form.mjs",
+          "line": 67,
+          "name": "createSelectController",
+          "lines": 82
+        },
+        {
+          "file": "skeleton/A_client/A02_interaction/src/headless/nav.mjs",
+          "line": 205,
+          "name": "createTableController",
+          "lines": 101
+        },
+        {
+          "file": "skeleton/A_client/A02_interaction/src/table.mjs",
+          "line": 45,
+          "name": "createTableController",
+          "lines": 172
+        },
+        {
+          "file": "skeleton/A_client/A06_data_access/src/mock_wire.mjs",
+          "line": 29,
+          "name": "createB07MockServer",
+          "lines": 112
+        },
+        {
+          "file": "skeleton/A_client/A08_rendering/src/dom.mjs",
+          "line": 36,
+          "name": "mount",
+          "lines": 369
+        },
+        {
+          "file": "skeleton/B_edge/B07_contract/src/contract-dx.mjs",
+          "line": 198,
+          "name": "lintContract",
+          "lines": 107
+        },
+        {
+          "file": "skeleton/B_edge/B07_contract/src/contract-dx.mjs",
+          "line": 387,
+          "name": "deriveContractBundle",
+          "lines": 82
+        },
+        {
+          "file": "skeleton/C_application/C01_service/src/ai-operations.mjs",
+          "line": 53,
+          "name": "createAiOperations",
+          "lines": 168
+        },
+        {
+          "file": "skeleton/C_application/C01_service/src/approvals.mjs",
+          "line": 42,
+          "name": "createApprovalService",
+          "lines": 277
+        },
+        {
+          "file": "skeleton/C_application/C01_service/src/crud-kit.mjs",
+          "line": 87,
+          "name": "defineCrudModule",
+          "lines": 819
+        },
+        {
+          "file": "skeleton/C_application/C01_service/src/data-ops.mjs",
+          "line": 32,
+          "name": "createDataOperations",
+          "lines": 364
+        },
+        {
+          "file": "skeleton/C_application/C01_service/src/job-queue.mjs",
+          "line": 17,
+          "name": "createAsyncJobQueue",
+          "lines": 116
+        },
+        {
+          "file": "skeleton/C_application/C01_service/src/report-service.mjs",
+          "line": 20,
+          "name": "createReportService",
+          "lines": 123
+        },
+        {
+          "file": "skeleton/C_application/C01_service/src/tenant-ops.mjs",
+          "line": 42,
+          "name": "createTenantOperations",
+          "lines": 98
+        },
+        {
+          "file": "skeleton/C_application/C01_service/src/use-case-kit.mjs",
+          "line": 51,
+          "name": "createUseCaseRuntime",
+          "lines": 287
+        },
+        {
+          "file": "skeleton/C_application/C05_composition_root/src/app/auth.mjs",
+          "line": 59,
+          "name": "createAuth",
+          "lines": 256
+        },
+        {
+          "file": "skeleton/C_application/C05_composition_root/src/app/discover.mjs",
+          "line": 28,
+          "name": "discoverProjects",
+          "lines": 158
+        },
+        {
+          "file": "skeleton/C_application/C05_composition_root/src/app/server.mjs",
+          "line": 270,
+          "name": "initTables",
+          "lines": 92
+        },
+        {
+          "file": "skeleton/C_application/C05_composition_root/src/app/server.mjs",
+          "line": 636,
+          "name": "createAppHost",
+          "lines": 459
+        },
+        {
+          "file": "skeleton/C_application/C05_composition_root/src/app/shell.mjs",
+          "line": 29,
+          "name": "renderConsoleShell",
+          "lines": 269
+        },
+        {
+          "file": "skeleton/C_application/C05_composition_root/src/compose/config.mjs",
+          "line": 21,
+          "name": "validateConfig",
+          "lines": 81
+        },
+        {
+          "file": "skeleton/C_application/C05_composition_root/src/composition-root.mjs",
+          "line": 82,
+          "name": "composeApplication",
+          "lines": 110
+        },
+        {
+          "file": "skeleton/C_application/C05_composition_root/src/crud-automation.mjs",
+          "line": 116,
+          "name": "createAutomationEngine",
+          "lines": 218
+        },
+        {
+          "file": "skeleton/C_application/C05_composition_root/src/crud-data-ops.mjs",
+          "line": 93,
+          "name": "createDataOperationsBridge",
+          "lines": 161
+        },
+        {
+          "file": "skeleton/C_application/C05_composition_root/src/crud-offline.mjs",
+          "line": 36,
+          "name": "createOfflineSyncBridge",
+          "lines": 93
+        },
+        {
+          "file": "skeleton/C_application/C05_composition_root/src/crud-system.mjs",
+          "line": 62,
+          "name": "createSystemAdminBridge",
+          "lines": 343
+        },
+        {
+          "file": "skeleton/C_application/C05_composition_root/src/crud-wiring.mjs",
+          "line": 47,
+          "name": "createCrudApplication",
+          "lines": 252
+        },
+        {
+          "file": "skeleton/C_application/C05_composition_root/src/lifecycle.mjs",
+          "line": 22,
+          "name": "createLifecycle",
+          "lines": 96
+        },
+        {
+          "file": "skeleton/D_domain/D07_bounded_context/src/query.mjs",
+          "line": 35,
+          "name": "compileFilters",
+          "lines": 82
+        },
+        {
+          "file": "skeleton/D_domain/D07_bounded_context/src/table-import.mjs",
+          "line": 20,
+          "name": "planCsvImport",
+          "lines": 139
+        },
+        {
+          "file": "skeleton/D_domain/D09_policy/src/policy.mjs",
+          "line": 15,
+          "name": "createPolicySet",
+          "lines": 98
+        },
+        {
+          "file": "skeleton/E_data/E02_orm/src/mapper.mjs",
+          "line": 14,
+          "name": "createMapper",
+          "lines": 88
+        },
+        {
+          "file": "skeleton/E_data/E03_cache/src/cache-aside.mjs",
+          "line": 24,
+          "name": "withCacheAside",
+          "lines": 132
+        },
+        {
+          "file": "skeleton/E_data/E04_persistence/src/json_file_store.mjs",
+          "line": 16,
+          "name": "createJsonFileStore",
+          "lines": 84
+        },
+        {
+          "file": "skeleton/E_data/E04_persistence/src/kv.mjs",
+          "line": 38,
+          "name": "createKvDataSource",
+          "lines": 81
+        },
+        {
+          "file": "skeleton/E_data/E04_persistence/src/local.mjs",
+          "line": 47,
+          "name": "createLocalDataSource",
+          "lines": 102
+        },
+        {
+          "file": "skeleton/E_data/E04_persistence/src/remote.mjs",
+          "line": 27,
+          "name": "createHttpDataSource",
+          "lines": 105
+        },
+        {
+          "file": "skeleton/E_data/E04_persistence/src/sql.mjs",
+          "line": 63,
+          "name": "createSqlDataSource",
+          "lines": 174
+        },
+        {
+          "file": "skeleton/E_data/E05_read_model/src/read-model.mjs",
+          "line": 8,
+          "name": "createReadModel",
+          "lines": 100
+        },
+        {
+          "file": "skeleton/E_data/E05_read_model/src/versioned-view.mjs",
+          "line": 8,
+          "name": "createVersionedReadModel",
+          "lines": 100
+        },
+        {
+          "file": "skeleton/E_data/E06_event_store/src/event-store.mjs",
+          "line": 86,
+          "name": "createMemoryEventStore",
+          "lines": 129
+        },
+        {
+          "file": "skeleton/E_data/E07_search_index/src/search-index.mjs",
+          "line": 45,
+          "name": "createSearchIndex",
+          "lines": 221
+        },
+        {
+          "file": "skeleton/E_data/E08_migration/src/stores.mjs",
+          "line": 69,
+          "name": "migrateStores",
+          "lines": 108
+        },
+        {
+          "file": "skeleton/E_data/E09_replication/src/incremental-sync.mjs",
+          "line": 93,
+          "name": "runIncrementalSync",
+          "lines": 93
+        },
+        {
+          "file": "skeleton/F_infrastructure/F01_message_bus/src/bus.mjs",
+          "line": 26,
+          "name": "createMemoryBus",
+          "lines": 127
+        },
+        {
+          "file": "skeleton/F_infrastructure/F03_integration/src/outbound-webhook.mjs",
+          "line": 104,
+          "name": "createOutboundWebhookClient",
+          "lines": 96
+        },
+        {
+          "file": "skeleton/F_infrastructure/F04_auth/src/betterauth.mjs",
+          "line": 84,
+          "name": "createBetterAuthFacade",
+          "lines": 318
+        },
+        {
+          "file": "skeleton/F_infrastructure/F04_auth/src/memory.mjs",
+          "line": 26,
+          "name": "createMemoryAuth",
+          "lines": 295
+        },
+        {
+          "file": "skeleton/F_infrastructure/F05_object_storage/src/memory-store.mjs",
+          "line": 54,
+          "name": "createMemoryObjectStore",
+          "lines": 181
+        },
+        {
+          "file": "skeleton/F_infrastructure/F06_notification/src/service.mjs",
+          "line": 38,
+          "name": "createNotificationService",
+          "lines": 97
+        },
+        {
+          "file": "skeleton/G_ai/G03_model_gateway/src/gateway.mjs",
+          "line": 37,
+          "name": "createModelGateway",
+          "lines": 206
+        },
+        {
+          "file": "skeleton/G_ai/G03_model_gateway/src/provider-openai.mjs",
+          "line": 32,
+          "name": "createOpenAICompatibleProvider",
+          "lines": 91
+        },
+        {
+          "file": "skeleton/G_ai/G04_prompt_context/src/context.mjs",
+          "line": 33,
+          "name": "createContextBuilder",
+          "lines": 104
+        },
+        {
+          "file": "skeleton/G_ai/G04_prompt_context/src/memory.mjs",
+          "line": 28,
+          "name": "createMemoryStore",
+          "lines": 115
+        },
+        {
+          "file": "skeleton/G_ai/G04_prompt_context/src/registry.mjs",
+          "line": 13,
+          "name": "createPromptRegistry",
+          "lines": 86
+        },
+        {
+          "file": "skeleton/G_ai/G05_rag/src/pipeline.mjs",
+          "line": 24,
+          "name": "createRagPipeline",
+          "lines": 96
+        },
+        {
+          "file": "skeleton/G_ai/G06_agent/src/runner.mjs",
+          "line": 71,
+          "name": "createAgentRunner",
+          "lines": 137
+        },
+        {
+          "file": "skeleton/G_ai/G07_inference/src/scheduler.mjs",
+          "line": 22,
+          "name": "createInferenceScheduler",
+          "lines": 235
+        },
+        {
+          "file": "skeleton/G_ai/G08_evaluation/src/evaluator.mjs",
+          "line": 25,
+          "name": "runEval",
+          "lines": 88
+        },
+        {
+          "file": "skeleton/G_ai/G09_training/src/finetune.mjs",
+          "line": 20,
+          "name": "createFineTuneManager",
+          "lines": 144
+        },
+        {
+          "file": "skeleton/G_ai/G09_training/src/registry.mjs",
+          "line": 13,
+          "name": "createTrainingRegistry",
+          "lines": 115
+        },
+        {
+          "file": "skeleton/H_cross_cutting/H01_observability/src/metrics.mjs",
+          "line": 32,
+          "name": "createMetricsRegistry",
+          "lines": 132
+        },
+        {
+          "file": "skeleton/H_cross_cutting/H01_observability/src/tracing.mjs",
+          "line": 65,
+          "name": "createTracer",
+          "lines": 96
+        },
+        {
+          "file": "skeleton/H_cross_cutting/H04_security/src/validation.mjs",
+          "line": 65,
+          "name": "validateNode",
+          "lines": 109
+        },
+        {
+          "file": "projects/admin-scaffold/server.mjs",
+          "line": 40,
+          "name": "handleApi",
+          "lines": 140
+        },
+        {
+          "file": "projects/cooladmin/server.mjs",
+          "line": 70,
+          "name": "handler",
+          "lines": 458
+        }
+      ],
+      "overExports": [
+        {
+          "file": "skeleton/A_client/A01_view/src/headless/interactive.mjs",
+          "exports": 43
+        },
+        {
+          "file": "skeleton/A_client/A01_view/src/index.mjs",
+          "exports": 33
+        },
+        {
+          "file": "skeleton/A_client/A03_state/src/crud.mjs",
+          "exports": 62
+        },
+        {
+          "file": "skeleton/A_client/A03_state/src/index.mjs",
+          "exports": 28
+        },
+        {
+          "file": "skeleton/B_edge/B07_contract/src/resource-contract.mjs",
+          "exports": 29
+        },
+        {
+          "file": "skeleton/D_domain/D01_service/src/crud-rules.mjs",
+          "exports": 33
+        },
+        {
+          "file": "skeleton/D_domain/D01_service/src/report-rules.mjs",
+          "exports": 33
+        },
+        {
+          "file": "skeleton/D_domain/D07_bounded_context/src/nav.mjs",
+          "exports": 26
+        }
+      ]
+    },
+    "R-ERR-03": {
+      "strong": false,
+      "count": 10,
+      "note": "空 catch 存量只减不增。",
+      "files": [
+        {
+          "file": "skeleton/C_application/C05_composition_root/src/app/server.mjs",
+          "count": 10,
+          "lines": [
+            118,
+            179,
+            186,
+            192,
+            247,
+            254,
+            437,
+            457,
+            468,
+            521
+          ]
+        }
+      ]
+    },
+    "R-FMT-01": {
+      "strong": false,
+      "count": 207,
+      "note": "极简格式仅报告不自动修复；存量只减不增。",
+      "trailingWhitespace": [],
+      "missingFinalNewline": [
+        "skeleton/A_client/A01_view/src/button.mjs",
+        "skeleton/A_client/A01_view/src/table.mjs",
+        "skeleton/A_client/A02_interaction/src/button.mjs",
+        "skeleton/A_client/A02_interaction/src/table.mjs",
+        "skeleton/A_client/A03_state/src/actions.mjs",
+        "skeleton/A_client/A03_state/src/button-state.mjs",
+        "skeleton/A_client/A03_state/src/intents.mjs",
+        "skeleton/A_client/A03_state/src/resources.mjs",
+        "skeleton/A_client/A03_state/src/selectors.mjs",
+        "skeleton/A_client/A03_state/src/slices.mjs",
+        "skeleton/A_client/A03_state/src/store.mjs",
+        "skeleton/A_client/A03_state/src/table-state.mjs",
+        "skeleton/A_client/A05_compute/src/index.mjs",
+        "skeleton/A_client/A05_compute/src/table/column-state.mjs",
+        "skeleton/A_client/A05_compute/src/table/columns.mjs",
+        "skeleton/A_client/A05_compute/src/table/filtering.mjs",
+        "skeleton/A_client/A05_compute/src/table/index.mjs",
+        "skeleton/A_client/A05_compute/src/table/pagination.mjs",
+        "skeleton/A_client/A05_compute/src/table/query.mjs",
+        "skeleton/A_client/A05_compute/src/table/selection.mjs",
+        "skeleton/A_client/A05_compute/src/table/sorting.mjs",
+        "skeleton/A_client/A06_data_access/src/crud_client.mjs",
+        "skeleton/A_client/A06_data_access/src/errors.mjs",
+        "skeleton/A_client/A06_data_access/src/http_wire.mjs",
+        "skeleton/A_client/A06_data_access/src/memory_data_source.mjs",
+        "skeleton/A_client/A06_data_access/src/mock_wire.mjs",
+        "skeleton/A_client/A06_data_access/src/query_memory.mjs",
+        "skeleton/A_client/A06_data_access/src/remote_data_source.mjs",
+        "skeleton/A_client/A08_rendering/src/string.mjs",
+        "skeleton/A_client/A08_rendering/src/table-dom.mjs",
+        "skeleton/A_client/A10_design_system/shells/console/src/geometry.mjs",
+        "skeleton/A_client/A10_design_system/shells/console/src/index.mjs",
+        "skeleton/A_client/A10_design_system/shells/console/src/shell.mjs",
+        "skeleton/A_client/A10_design_system/shells/cooladmin/src/geometry.mjs",
+        "skeleton/A_client/A10_design_system/shells/cooladmin/src/index.mjs",
+        "skeleton/A_client/A10_design_system/shells/cooladmin/src/shell.mjs",
+        "skeleton/B_edge/B07_contract/src/action-error-contract.mjs",
+        "skeleton/B_edge/B07_contract/src/crud-protocol.mjs",
+        "skeleton/C_application/C01_service/src/aggregate-use-case.mjs",
+        "skeleton/C_application/C01_service/src/application-service.mjs",
+        "skeleton/C_application/C01_service/src/errors.mjs",
+        "skeleton/C_application/C05_composition_root/src/app/action-errors.mjs",
+        "skeleton/C_application/C05_composition_root/src/app/auth.mjs",
+        "skeleton/C_application/C05_composition_root/src/app/build.mjs",
+        "skeleton/C_application/C05_composition_root/src/app/discover.mjs",
+        "skeleton/C_application/C05_composition_root/src/app/server.mjs",
+        "skeleton/C_application/C05_composition_root/src/composition-root.mjs",
+        "skeleton/C_application/C05_composition_root/src/deployment.mjs",
+        "skeleton/C_application/C05_composition_root/src/errors.mjs",
+        "skeleton/C_application/C05_composition_root/src/lifecycle.mjs",
+        "skeleton/C_application/C05_composition_root/src/routing.mjs",
+        "skeleton/D_domain/D01_service/src/codegen.mjs",
+        "skeleton/D_domain/D01_service/src/crud-kit-rules.mjs",
+        "skeleton/D_domain/D01_service/src/crud-rules.mjs",
+        "skeleton/D_domain/D01_service/src/log-stats.mjs",
+        "skeleton/D_domain/D02_aggregate/src/aggregate-root.mjs",
+        "skeleton/D_domain/D03_entity/src/entity.mjs",
+        "skeleton/D_domain/D04_value_object/src/query-kernel.mjs",
+        "skeleton/D_domain/D04_value_object/src/value-object.mjs",
+        "skeleton/D_domain/D06_invariant/src/invariant.mjs",
+        "skeleton/D_domain/D06_invariant/src/optimistic-concurrency.mjs",
+        "skeleton/D_domain/D06_invariant/src/state-machine.mjs",
+        "skeleton/D_domain/D09_policy/src/index.mjs",
+        "skeleton/D_domain/D09_policy/src/permission-sets.mjs",
+        "skeleton/D_domain/D09_policy/src/sets/cooladmin/check-perm.mjs",
+        "skeleton/D_domain/D09_policy/src/sets/scaffold/data-scope.mjs",
+        "skeleton/D_domain/D09_policy/src/sets/scaffold/scaffold-permission.mjs",
+        "skeleton/E_data/E01_repository/src/bindings.mjs",
+        "skeleton/E_data/E01_repository/src/index.mjs",
+        "skeleton/E_data/E01_repository/src/repository.mjs",
+        "skeleton/E_data/E02_orm/src/index.mjs",
+        "skeleton/E_data/E02_orm/src/mapper.mjs",
+        "skeleton/E_data/E02_orm/src/sql-compiler.mjs",
+        "skeleton/E_data/E02_orm/src/table.mjs",
+        "skeleton/E_data/E03_cache/src/cache-aside.mjs",
+        "skeleton/E_data/E03_cache/src/index.mjs",
+        "skeleton/E_data/E03_cache/src/memory-cache.mjs",
+        "skeleton/E_data/E04_persistence/src/json_file_store.mjs",
+        "skeleton/E_data/E04_persistence/src/kv.mjs",
+        "skeleton/E_data/E04_persistence/src/local.mjs",
+        "skeleton/E_data/E04_persistence/src/memory.mjs",
+        "skeleton/E_data/E04_persistence/src/remote.mjs",
+        "skeleton/E_data/E04_persistence/src/sql.mjs",
+        "skeleton/E_data/E04_persistence/src/versioning.mjs",
+        "skeleton/E_data/E05_read_model/src/projection.mjs",
+        "skeleton/E_data/E05_read_model/src/read-model.mjs",
+        "skeleton/E_data/E05_read_model/src/runner.mjs",
+        "skeleton/E_data/E05_read_model/src/versioned-view.mjs",
+        "skeleton/E_data/E06_event_store/src/event-store.mjs",
+        "skeleton/E_data/E06_event_store/src/index.mjs",
+        "skeleton/E_data/E07_search_index/src/bm25.mjs",
+        "skeleton/E_data/E07_search_index/src/index.mjs",
+        "skeleton/E_data/E07_search_index/src/search-index.mjs",
+        "skeleton/E_data/E08_migration/src/index.mjs",
+        "skeleton/E_data/E08_migration/src/migrator.mjs",
+        "skeleton/E_data/E08_migration/src/schema-sync.mjs",
+        "skeleton/E_data/E08_migration/src/stores.mjs",
+        "skeleton/E_data/E09_replication/src/consistency.mjs",
+        "skeleton/E_data/E09_replication/src/errors.mjs",
+        "skeleton/E_data/E09_replication/src/incremental-sync.mjs",
+        "skeleton/E_data/E09_replication/src/index.mjs",
+        "skeleton/E_data/E09_replication/src/snapshot-sync.mjs",
+        "skeleton/F_infrastructure/F01_message_bus/src/bus.mjs",
+        "skeleton/F_infrastructure/F01_message_bus/src/envelope.mjs",
+        "skeleton/F_infrastructure/F01_message_bus/src/index.mjs",
+        "skeleton/F_infrastructure/F02_rpc/src/client.mjs",
+        "skeleton/F_infrastructure/F02_rpc/src/errors.mjs",
+        "skeleton/F_infrastructure/F02_rpc/src/index.mjs",
+        "skeleton/F_infrastructure/F02_rpc/src/problem.mjs",
+        "skeleton/F_infrastructure/F03_integration/src/adapter.mjs",
+        "skeleton/F_infrastructure/F03_integration/src/errors.mjs",
+        "skeleton/F_infrastructure/F03_integration/src/idempotency.mjs",
+        "skeleton/F_infrastructure/F03_integration/src/webhook.mjs",
+        "skeleton/F_infrastructure/F04_auth/src/betterauth.mjs",
+        "skeleton/F_infrastructure/F04_auth/src/index.mjs",
+        "skeleton/F_infrastructure/F04_auth/src/memory.mjs",
+        "skeleton/F_infrastructure/F04_auth/src/policy.mjs",
+        "skeleton/F_infrastructure/F04_auth/src/service.mjs",
+        "skeleton/F_infrastructure/F05_object_storage/src/errors.mjs",
+        "skeleton/F_infrastructure/F05_object_storage/src/index.mjs",
+        "skeleton/F_infrastructure/F05_object_storage/src/memory-store.mjs",
+        "skeleton/F_infrastructure/F05_object_storage/src/presign.mjs",
+        "skeleton/F_infrastructure/F06_notification/src/errors.mjs",
+        "skeleton/F_infrastructure/F06_notification/src/index.mjs",
+        "skeleton/F_infrastructure/F06_notification/src/mail-http.mjs",
+        "skeleton/F_infrastructure/F06_notification/src/service.mjs",
+        "skeleton/F_infrastructure/F06_notification/src/template.mjs",
+        "skeleton/F_infrastructure/F07_kernel_capability/src/clock.mjs",
+        "skeleton/F_infrastructure/F07_kernel_capability/src/crypto.mjs",
+        "skeleton/F_infrastructure/F07_kernel_capability/src/id.mjs",
+        "skeleton/F_infrastructure/F07_kernel_capability/src/password.mjs",
+        "skeleton/F_infrastructure/F07_kernel_capability/src/random.mjs",
+        "skeleton/G_ai/G03_model_gateway/src/errors.mjs",
+        "skeleton/G_ai/G03_model_gateway/src/gateway.mjs",
+        "skeleton/G_ai/G03_model_gateway/src/index.mjs",
+        "skeleton/G_ai/G03_model_gateway/src/normalize.mjs",
+        "skeleton/G_ai/G03_model_gateway/src/provider-openai.mjs",
+        "skeleton/G_ai/G04_prompt_context/src/context.mjs",
+        "skeleton/G_ai/G04_prompt_context/src/errors.mjs",
+        "skeleton/G_ai/G04_prompt_context/src/index.mjs",
+        "skeleton/G_ai/G04_prompt_context/src/memory.mjs",
+        "skeleton/G_ai/G04_prompt_context/src/registry.mjs",
+        "skeleton/G_ai/G04_prompt_context/src/template.mjs",
+        "skeleton/G_ai/G05_rag/src/chunk.mjs",
+        "skeleton/G_ai/G05_rag/src/embedder.mjs",
+        "skeleton/G_ai/G05_rag/src/errors.mjs",
+        "skeleton/G_ai/G05_rag/src/index.mjs",
+        "skeleton/G_ai/G05_rag/src/pipeline.mjs",
+        "skeleton/G_ai/G05_rag/src/vector-store.mjs",
+        "skeleton/G_ai/G06_agent/src/errors.mjs",
+        "skeleton/G_ai/G06_agent/src/runner.mjs",
+        "skeleton/G_ai/G06_agent/src/schema.mjs",
+        "skeleton/G_ai/G06_agent/src/tools.mjs",
+        "skeleton/G_ai/G07_inference/src/errors.mjs",
+        "skeleton/G_ai/G07_inference/src/index.mjs",
+        "skeleton/G_ai/G07_inference/src/model-registry.mjs",
+        "skeleton/G_ai/G07_inference/src/scheduler.mjs",
+        "skeleton/G_ai/G08_evaluation/src/errors.mjs",
+        "skeleton/G_ai/G08_evaluation/src/evaluator.mjs",
+        "skeleton/G_ai/G08_evaluation/src/guardrails.mjs",
+        "skeleton/G_ai/G08_evaluation/src/scorers.mjs",
+        "skeleton/G_ai/G09_training/src/dataset.mjs",
+        "skeleton/G_ai/G09_training/src/errors.mjs",
+        "skeleton/G_ai/G09_training/src/finetune.mjs",
+        "skeleton/G_ai/G09_training/src/hyperparams.mjs",
+        "skeleton/G_ai/G09_training/src/index.mjs",
+        "skeleton/G_ai/G09_training/src/registry.mjs",
+        "skeleton/H_cross_cutting/H01_observability/src/logger.mjs",
+        "skeleton/H_cross_cutting/H01_observability/src/metrics.mjs",
+        "skeleton/H_cross_cutting/H01_observability/src/tracing.mjs",
+        "skeleton/H_cross_cutting/H02_config/src/config.mjs",
+        "skeleton/H_cross_cutting/H02_config/src/index.mjs",
+        "skeleton/H_cross_cutting/H03_feature_flag/src/flags.mjs",
+        "skeleton/H_cross_cutting/H03_feature_flag/src/index.mjs",
+        "skeleton/H_cross_cutting/H04_security/src/index.mjs",
+        "skeleton/H_cross_cutting/H04_security/src/secrets.mjs",
+        "skeleton/H_cross_cutting/H04_security/src/sql.mjs",
+        "skeleton/H_cross_cutting/H04_security/src/validation.mjs",
+        "skeleton/H_cross_cutting/H05_resilience/src/index.mjs",
+        "skeleton/H_cross_cutting/H05_resilience/src/resilience.mjs",
+        "skeleton/H_cross_cutting/H06_concurrency/src/concurrency.mjs",
+        "skeleton/H_cross_cutting/H06_concurrency/src/index.mjs",
+        "skeleton/H_cross_cutting/H07_i18n/src/i18n.mjs",
+        "skeleton/H_cross_cutting/H08_privacy/src/index.mjs",
+        "skeleton/H_cross_cutting/H08_privacy/src/privacy.mjs",
+        "skeleton/I_delivery/I03_test/src/swap_store_demo.mjs",
+        "projects/admin-scaffold/shared/config.mjs",
+        "projects/admin-scaffold/shared/core.mjs",
+        "projects/admin-scaffold/shared/log-view.mjs",
+        "projects/admin-scaffold/shared/seed.mjs",
+        "projects/admin-scaffold/shared/zip.mjs",
+        "projects/cockpit/server.mjs",
+        "projects/cooladmin/shared/data.mjs",
+        "projects/crud-kit/shared/products-server.mjs",
+        "projects/crud-kit/shared/products.mjs",
+        "projects/storefront/modules/business/catalog/pages/catalog/view.mjs",
+        "projects/storefront/modules/business/orders/pages/orders/view.mjs",
+        "projects/storefront/server.mjs",
+        "projects/storefront/shared/ui/common.mjs",
+        "skeleton/J_governance/J03_rules/门禁/检查业务装配套.mjs",
+        "skeleton/J_governance/J03_rules/门禁/检查壳节奏.mjs",
+        "skeleton/J_governance/J03_rules/门禁/检查层内标准.mjs",
+        "skeleton/J_governance/J03_rules/门禁/检查归位判定.mjs",
+        "skeleton/J_governance/J03_rules/门禁/检查承载点.mjs",
+        "skeleton/J_governance/J03_rules/门禁/检查组件清单.mjs",
+        "skeleton/J_governance/J03_rules/门禁/检查表格内化.mjs",
+        "skeleton/J_governance/J03_rules/门禁/检查项目.mjs"
+      ],
+      "tabIndent": []
+    }
+  }
+}

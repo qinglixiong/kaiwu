@@ -140,7 +140,8 @@ async function main() {
   for (const p of app.mounted) {
     if (p.runtime === 'standalone' && p.entry) console.log(`  ${p.title}：http://localhost:${addr.port}${p.entry}`);
   }
-  console.log('  默认管理员：admin / admin123（首次登录后请修改密码）\n');
+  if (app.initialAdminPassword) console.log(`  首次启动管理员账号：admin / ${app.initialAdminPassword}（仅本次输出；首次登录后须修改密码）\n`);
+  else console.log('  管理员账号：admin（初始密码见首次启动输出；首次登录后须修改密码）\n');
   if (process.env.KAIWU_OPEN === '1') {
     const first = app.mounted.find((p) => p.runtime === 'standalone' && p.entry);
     const route = openPath || process.env.KAIWU_OPEN_PATH || (first ? first.entry : (app.mounted[0]?.defaultPage?.route ?? '/'));

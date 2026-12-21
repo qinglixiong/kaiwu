@@ -12,18 +12,22 @@ import { createAuth, SESSION_COOKIE, parseCookies } from './auth.mjs';
 import { icon, SECTION_LABEL } from './shell.mjs';
 import { renderShellWithPort, normalizePageModel, buildNoticePageModel, ShellContractError } from './shell-port.mjs';
 import { wrapStandaloneResponse } from './switcher.mjs';
+import { resolveRequestId, createLogger } from '#h01';
+import { ActionError, toActionError, toActionErrorBody } from './action-errors.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
 export class HostError extends Error {
-  constructor(status, message) {
+  constructor(status, message, code) {
     super(message);
+    this.name = 'HostError';
     this.status = status;
+    if (code) this.code = code;
   }
 }
 
-function httpError(status, message) {
-  return new HostError(status, message);
+function httpError(status, message, code) {
+  return new HostError(status, message, code);
 }
 
 export function resolveProfile(config, projects, profileName, { onlyExisting = false } = {}) {
@@ -536,13 +540,36 @@ function loginHtml({ csrf, next, error, config, projects }) {
         h('label', { class: 'app-field' }, [h('span', { class: 'app-field-label' }, '密码'), h('input', { class: 'app-input', type: 'password', name: 'password', autocomplete: 'current-password', required: true, placeholder: '••••••••' })]),
         h('button', { type: 'submit', class: 'hs-btn is-primary is-lg app-login-submit' }, '登录'),
       ]),
-      h('p', { class: 'app-login-hint' }, '初始管理员：admin / admin123（首次登录后请在 后台管理 › 系统 › 账户与安全 修改密码）'),
+      h('p', { class: 'app-login-hint' }, '首次启动的管理员初始密码见终端输出；首次登录后须先修改密码。'),
     ]),
   ]);
   return `<!doctype html><html lang="zh-CN" data-brand="${escapeHtml(brand)}" data-theme="qoder" data-tokens="qoder" data-density="comfortable" data-texture="glass" style="color-scheme: light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>登录 · ${escapeHtml(appTitle)}</title><link rel="stylesheet" href="/assets/app.css"></head><body class="app-login-body">${renderVNodeToString(body)}<svg class="app-sprite" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">${spriteTagCache}</svg></body></html>`;
 }
 
 let spriteTagCache = '';
+
+function accountPasswordHtml({ csrf, next, error, config, forced }) {
+  const brand = config.design?.theme ?? 'cockpit';
+  const appTitle = config.name ?? '开物';
+  const body = h('div', { class: 'app-login-wrap' }, [
+    h('div', { class: 'app-login-card' }, [
+      h('div', { class: 'app-login-brand' }, [
+        h('div', { class: 'app-login-logo' }, icon('layers')),
+        h('div', {}, [h('h1', {}, appTitle), h('p', {}, forced ? '首次登录须修改初始密码' : '修改本人密码')]),
+      ]),
+      error ? h('div', { class: 'hs-alert is-danger' }, [h('div', { class: 'hs-alert-title' }, '修改失败'), h('div', { class: 'hs-alert-desc' }, error)]) : null,
+      h('form', { method: 'post', action: '/account/password', class: 'app-form' }, [
+        h('input', { type: 'hidden', name: '_csrf', value: csrf }),
+        h('input', { type: 'hidden', name: '_next', value: next || '/' }),
+        h('label', { class: 'app-field' }, [h('span', { class: 'app-field-label' }, '当前密码'), h('input', { class: 'app-input', type: 'password', name: 'current', autocomplete: 'current-password', required: true, autofocus: true })]),
+        h('label', { class: 'app-field' }, [h('span', { class: 'app-field-label' }, '新密码（至少 6 位）'), h('input', { class: 'app-input', type: 'password', name: 'next', autocomplete: 'new-password', required: true, minlength: 6 })]),
+        h('label', { class: 'app-field' }, [h('span', { class: 'app-field-label' }, '确认新密码'), h('input', { class: 'app-input', type: 'password', name: 'confirm', autocomplete: 'new-password', required: true, minlength: 6 })]),
+        h('button', { type: 'submit', class: 'hs-btn is-primary is-lg app-login-submit' }, '保存并继续'),
+      ]),
+    ]),
+  ]);
+  return `<!doctype html><html lang="zh-CN" data-brand="${escapeHtml(brand)}" data-theme="qoder" data-tokens="qoder" data-density="comfortable" data-texture="glass" style="color-scheme: light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>修改密码 · ${escapeHtml(appTitle)}</title><link rel="stylesheet" href="/assets/app.css"></head><body class="app-login-body">${renderVNodeToString(body)}<svg class="app-sprite" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">${spriteTagCache}</svg></body></html>`;
+}
 
 function documentHtml({ title, config, body, sprite, project = null }) {
   const brand = project?.appearance ?? config.design?.theme ?? 'standard';
@@ -606,7 +633,7 @@ function safeNext(value) {
   return s.startsWith('/') && !s.startsWith('//') ? s : '/';
 }
 
-export async function createAppHost({ rootDir, config, profileName = 'dev', dataDir, projectDataRoot, host = '0.0.0.0', port, onlyExisting = false, quiet = false } = {}) {
+export async function createAppHost({ rootDir, config, profileName = 'dev', dataDir, projectDataRoot, host = '0.0.0.0', port, onlyExisting = false, quiet = false, initialAdminPassword, requireInitialPasswordChange, now } = {}) {
   const skeletonDir = path.join(rootDir, 'skeleton');
   const projectsRoot = path.join(rootDir, 'projects');
   const globalDataDir = dataDir || process.env.KAIWU_DATA_DIR || path.join(rootDir, '.local', 'app-data');
@@ -615,7 +642,11 @@ export async function createAppHost({ rootDir, config, profileName = 'dev', data
   const profile = resolveProfile(config, discovery.projects, profileName, { onlyExisting });
   const mounted = profile.projects;
   const mountedById = new Map(mounted.map((p) => [p.id, p]));
-  const auth = createAuth({ dataDir: globalDataDir });
+  const auth = createAuth({ dataDir: globalDataDir, initialPassword: initialAdminPassword, mustChangeOnInit: requireInitialPasswordChange, now });
+  if (auth.initialAdminPassword && !quiet) {
+    console.log(`[初始化] 管理员账号 admin 的初始随机密码：${auth.initialAdminPassword}（仅本次输出；首次登录后须修改密码）`);
+  }
+  const logger = createLogger({ name: 'kaiwu-host', level: quiet ? 'error' : 'info' });
   const stores = new Map();
   const servers = new Map();
   const viewCache = new Map();
@@ -648,7 +679,7 @@ export async function createAppHost({ rootDir, config, profileName = 'dev', data
     return fn;
   }
 
-  function baseCtx({ session, project, page, query = {}, extra = [], pathname }) {
+  function baseCtx({ session, project, page, query = {}, extra = [], pathname, requestId = '', ip = '' }) {
     const db = stores.get(project.id);
     const section = page?.section ?? 'business';
     const ctx = {
@@ -664,6 +695,8 @@ export async function createAppHost({ rootDir, config, profileName = 'dev', data
       query,
       extra,
       path: pathname,
+      requestId,
+      ip,
       auth,
       config,
       profile: profile.profileName,
@@ -671,9 +704,56 @@ export async function createAppHost({ rootDir, config, profileName = 'dev', data
       require: (act, sec = section) => {
         if (!auth.can(session, sec, act)) throw httpError(403, '无权执行该操作');
       },
+      // 统一审计出口：字段口径由宿主固定（actor/role/project/action/result/ip/requestId），项目只传动作与描述。
+      audit: (action, detail, extraAudit = {}) => {
+        auth.audit({
+          actor: session.user.username,
+          role: session.role?.id ?? session.user.role ?? '',
+          project: project.id,
+          action: `${project.id}.${action}`,
+          detail: String(detail ?? ''),
+          result: 'ok',
+          ip,
+          requestId,
+          ...extraAudit,
+        });
+      },
       flash: { message: query.flash ?? '', error: query.error ?? '' },
     };
     return ctx;
+  }
+
+  /** 动作访问策略（默认拒绝）：必须显式声明 require:[动作,分区] 或 self:true（仅认证即可）。 */
+  function assertActionGuard(def, actionName, session) {
+    if (def.self === true) return;
+    if (Array.isArray(def.require) && def.require.length === 2) {
+      const [act, sec] = def.require;
+      if (typeof act === 'string' && typeof sec === 'string' && auth.can(session, sec, act)) return;
+      throw httpError(403, '无权执行该操作', 'FORBIDDEN');
+    }
+    throw httpError(403, `动作未声明访问策略：${actionName}`, 'FORBIDDEN');
+  }
+
+  function resolveAction(project, actionName) {
+    const server = servers.get(project.id);
+    const raw = server.actions?.[actionName];
+    if (typeof raw === 'function') return { run: raw };
+    if (raw && typeof raw === 'object' && typeof raw.run === 'function') return raw;
+    return null;
+  }
+
+  function auditFailure({ session, project, actionName, aerr, ip, requestId }) {
+    auth.audit({
+      actor: session?.user?.username ?? 'system',
+      role: session?.role?.id ?? '',
+      project: project?.id ?? '',
+      action: `${project?.id ?? ''}.${actionName || 'unknown'}`,
+      detail: aerr.message,
+      result: aerr.status === 403 || aerr.status === 401 ? 'denied' : 'fail',
+      code: aerr.code,
+      ip,
+      requestId,
+    });
   }
 
   function visibleMounted(session) {
@@ -732,23 +812,27 @@ export async function createAppHost({ rootDir, config, profileName = 'dev', data
     send(res, status, 'text/html; charset=utf-8', documentHtml({ title: shellTitle, config, body, sprite, project }));
   }
 
-  async function handleAction({ req, res, session, project, page, input, query, pathname, extra }) {
+  async function handleAction({ req, res, session, project, page, input, query, pathname, extra, requestId, ip }) {
     const actionName = String(input._action ?? '');
-    const server = servers.get(project.id);
-    const action = server.actions?.[actionName];
-    if (typeof action !== 'function') throw httpError(404, `项目 ${project.id} 未登记动作：${actionName}`);
-    const ctx = baseCtx({ session, project, page, query, extra, pathname });
+    const def = resolveAction(project, actionName);
+    if (!def) {
+      const aerr = toActionError(httpError(404, `项目 ${project.id} 未登记动作：${actionName}`));
+      auditFailure({ session, project, actionName, aerr, ip, requestId });
+      throw new ActionError(aerr.code, aerr.message);
+    }
+    const ctx = baseCtx({ session, project, page, query, extra, pathname, requestId, ip });
     let result;
     try {
-      result = await action({ ctx, input, query });
+      assertActionGuard(def, actionName, session);
+      result = await def.run({ ctx, input, query });
     } catch (e) {
-      const status = e instanceof HostError ? e.status : 400;
-      if (status === 403) auth.audit({ actor: session.user.username, action: `${project.id}.${actionName}.denied`, detail: e.message, ip: req.socket.remoteAddress ?? '' });
+      const aerr = toActionError(e);
+      auditFailure({ session, project, actionName, aerr, ip, requestId });
       if (String(req.headers.accept ?? '').includes('application/json')) {
-        send(res, status, 'application/json; charset=utf-8', JSON.stringify({ ok: false, error: { code: status, message: e.message } }));
+        send(res, aerr.status, 'application/json; charset=utf-8', JSON.stringify(toActionErrorBody(aerr, { requestId })));
         return;
       }
-      redirect(res, withFlash(input._next || pathname, 'error', e.message));
+      redirect(res, withFlash(input._next || pathname, 'error', aerr.message));
       return;
     }
     if (result && result.redirect) {
@@ -763,28 +847,33 @@ export async function createAppHost({ rootDir, config, profileName = 'dev', data
     redirect(res, withFlash(input._next || pathname, 'flash', message));
   }
 
-  async function handleApi({ req, res, session, project, actionName, input, query }) {
-    const server = servers.get(project.id);
-    const action = server.actions?.[actionName];
-    if (typeof action !== 'function') {
-      send(res, 404, 'application/json; charset=utf-8', JSON.stringify({ ok: false, error: { code: 404, message: `未登记动作：${actionName}` } }));
+  async function handleApi({ req, res, session, project, actionName, input, query, requestId, ip }) {
+    const def = resolveAction(project, actionName);
+    if (!def) {
+      const aerr = { code: 'NOT_FOUND', status: 404, message: `未登记动作：${actionName}` };
+      auditFailure({ session, project, actionName, aerr, ip, requestId });
+      send(res, 404, 'application/json; charset=utf-8', JSON.stringify(toActionErrorBody(aerr, { requestId })));
       return;
     }
     if (req.method === 'POST') {
       const token = req.headers['x-csrf-token'] ?? input._csrf;
       if (!token || token !== session.csrf) {
-        send(res, 403, 'application/json; charset=utf-8', JSON.stringify({ ok: false, error: { code: 403, message: 'CSRF 校验失败' } }));
+        const aerr = { code: 'FORBIDDEN', status: 403, message: 'CSRF 校验失败' };
+        auditFailure({ session, project, actionName, aerr, ip, requestId });
+        send(res, 403, 'application/json; charset=utf-8', JSON.stringify(toActionErrorBody(aerr, { requestId })));
         return;
       }
     }
-    const ctx = baseCtx({ session, project, page: { route: `/api/${project.id}`, section: 'business' }, query, pathname: '' });
+    const ctx = baseCtx({ session, project, page: { route: `/api/${project.id}`, section: 'business' }, query, pathname: '', requestId, ip });
     ctx.section = typeof input.section === 'string' ? input.section : 'business';
     try {
-      const data = await action({ ctx, input, query });
+      assertActionGuard(def, actionName, session);
+      const data = await def.run({ ctx, input, query });
       send(res, 200, 'application/json; charset=utf-8', JSON.stringify({ ok: true, data }));
     } catch (e) {
-      const status = e instanceof HostError ? e.status : 400;
-      send(res, status, 'application/json; charset=utf-8', JSON.stringify({ ok: false, error: { code: status, message: e.message } }));
+      const aerr = toActionError(e);
+      auditFailure({ session, project, actionName, aerr, ip, requestId });
+      send(res, aerr.status, 'application/json; charset=utf-8', JSON.stringify(toActionErrorBody(aerr, { requestId })));
     }
   }
 
@@ -792,6 +881,10 @@ export async function createAppHost({ rootDir, config, profileName = 'dev', data
   const A10_MIME = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json; charset=utf-8', '.png': 'image/png' };
 
   const server = http.createServer(async (req, res) => {
+    const requestId = resolveRequestId(req.headers['x-request-id']);
+    res.setHeader('x-request-id', requestId);
+    const ip = req.socket.remoteAddress ?? '';
+    let currentSession = null;
     try {
       const url = new URL(req.url, 'http://localhost');
       const rawPathname = url.pathname;
@@ -833,6 +926,7 @@ export async function createAppHost({ rootDir, config, profileName = 'dev', data
 
       const cookies = parseCookies(req.headers.cookie ?? '');
       const session = auth.resolve(cookies[SESSION_COOKIE]);
+      currentSession = session;
 
       if (pathname === '/login' && req.method === 'GET') {
         if (session) { redirect(res, '/'); return; }
@@ -848,12 +942,18 @@ export async function createAppHost({ rootDir, config, profileName = 'dev', data
         const raw = await readBody(req);
         const form = parseForm(req, raw);
         if (!cookies.kaiwu_csrf || form._csrf !== cookies.kaiwu_csrf) { send(res, 403, 'text/html; charset=utf-8', 'CSRF 校验失败，请刷新登录页'); return; }
-        const created = auth.login(form.username, form.password, req.socket.remoteAddress ?? '');
+        const created = auth.login(form.username, form.password, ip, { requestId });
         if (!created) {
-          redirect(res, `/login?error=${encodeURIComponent('账号或密码不正确，或账号已停用')}&next=${encodeURIComponent(safeNext(form._next))}`);
+          const msg = auth.isLocked(form.username, ip) ? '登录失败次数过多，请 15 分钟后再试' : '账号或密码不正确，或账号已停用';
+          redirect(res, `/login?error=${encodeURIComponent(msg)}&next=${encodeURIComponent(safeNext(form._next))}`);
           return;
         }
         res.setHeader('Set-Cookie', `${SESSION_COOKIE}=${created.token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${7 * 24 * 3600}`);
+        const createdSession = auth.resolve(created.token);
+        if (createdSession?.user?.mustChangePassword) {
+          redirect(res, `/account/password?next=${encodeURIComponent(safeNext(form._next))}`);
+          return;
+        }
         redirect(res, safeNext(form._next));
         return;
       }
@@ -861,7 +961,7 @@ export async function createAppHost({ rootDir, config, profileName = 'dev', data
         const raw = await readBody(req);
         const form = parseForm(req, raw);
         if (session && form._csrf === session.csrf) {
-          auth.logout(session.token, session.user.username);
+          auth.logout(session.token, session.user.username, { role: session.role?.id ?? '', ip, requestId });
           res.setHeader('Set-Cookie', `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
         }
         redirect(res, '/login');
@@ -869,8 +969,36 @@ export async function createAppHost({ rootDir, config, profileName = 'dev', data
       }
       if (pathname === '/healthz') { send(res, 200, 'application/json; charset=utf-8', JSON.stringify({ ok: true, profile: profile.profileName, projects: mounted.map((p) => p.id), root: rootDir })); return; }
       if (!session) {
-        if (pathname.startsWith('/api/')) { send(res, 401, 'application/json; charset=utf-8', JSON.stringify({ ok: false, error: { code: 401, message: '未登录' } })); return; }
+        if (pathname.startsWith('/api/')) { send(res, 401, 'application/json; charset=utf-8', JSON.stringify(toActionErrorBody({ code: 'UNAUTHORIZED', status: 401, message: '未登录' }, { requestId }))); return; }
         redirect(res, `/login?next=${encodeURIComponent(pathname + url.search)}`);
+        return;
+      }
+
+      // 首次登录强制改密：除改密页/登出外，一律拦回改密页（API 返回 403 PASSWORD_CHANGE_REQUIRED）。
+      if (session.user.mustChangePassword && pathname !== '/account/password' && pathname !== '/logout') {
+        if (pathname.startsWith('/api/')) { send(res, 403, 'application/json; charset=utf-8', JSON.stringify(toActionErrorBody(new ActionError('PASSWORD_CHANGE_REQUIRED', '请先修改初始密码'), { requestId }))); return; }
+        redirect(res, '/account/password');
+        return;
+      }
+
+      if (pathname === '/account/password' && req.method === 'GET') {
+        send(res, 200, 'text/html; charset=utf-8', accountPasswordHtml({ csrf: session.csrf, next: safeNext(url.searchParams.get('next')), error: url.searchParams.get('error') ?? '', config, forced: Boolean(session.user.mustChangePassword) }));
+        return;
+      }
+      if (pathname === '/account/password' && req.method === 'POST') {
+        const raw = await readBody(req);
+        const form = parseForm(req, raw);
+        if (!form._csrf || form._csrf !== session.csrf) { send(res, 403, 'text/html; charset=utf-8', 'CSRF 校验失败，请返回刷新页面重试'); return; }
+        try {
+          if (String(form.next ?? '') !== String(form.confirm ?? '')) throw new ActionError('VALIDATION_FAILED', '两次输入的新密码不一致');
+          auth.changeOwnPassword(session, form.current, form.next);
+          auth.audit({ actor: session.user.username, role: session.role?.id ?? '', action: 'auth.password.change', detail: '修改本人密码', result: 'ok', ip, requestId });
+          redirect(res, safeNext(form._next || url.searchParams.get('next')));
+        } catch (e) {
+          const aerr = toActionError(e);
+          auth.audit({ actor: session.user.username, role: session.role?.id ?? '', action: 'auth.password.change', detail: aerr.message, result: 'fail', code: aerr.code, ip, requestId });
+          redirect(res, `/account/password?error=${encodeURIComponent(aerr.message)}&next=${encodeURIComponent(safeNext(form._next))}`);
+        }
         return;
       }
 
@@ -878,11 +1006,11 @@ export async function createAppHost({ rootDir, config, profileName = 'dev', data
 
       if (segs[0] === 'api') {
         const project = mountedById.get(segs[1]);
-        if (!project) { send(res, 404, 'application/json; charset=utf-8', JSON.stringify({ ok: false, error: { code: 404, message: '项目未挂载或不存在' } })); return; }
+        if (!project) { send(res, 404, 'application/json; charset=utf-8', JSON.stringify(toActionErrorBody({ code: 'NOT_FOUND', status: 404, message: '项目未挂载或不存在' }, { requestId }))); return; }
         const actionName = segs.slice(2).join('/');
         const raw = req.method === 'POST' ? await readBody(req) : '';
         const input = req.method === 'POST' ? parseForm(req, raw) : {};
-        await handleApi({ req, res, session, project, actionName, input, query });
+        await handleApi({ req, res, session, project, actionName, input, query, requestId, ip });
         return;
       }
 
@@ -921,17 +1049,27 @@ export async function createAppHost({ rootDir, config, profileName = 'dev', data
         const raw = await readBody(req);
         const input = parseForm(req, raw);
         if (!input._csrf || input._csrf !== session.csrf) { send(res, 403, 'text/html; charset=utf-8', 'CSRF 校验失败，请返回刷新页面重试'); return; }
-        await handleAction({ req, res, session, project, page, input, query, pathname, extra });
+        await handleAction({ req, res, session, project, page, input, query, pathname, extra, requestId, ip });
         return;
       }
       if (req.method !== 'GET') { send(res, 405, 'text/plain; charset=utf-8', 'Method Not Allowed'); return; }
       await renderPage({ res, session, project, page, query, extra, pathname });
     } catch (e) {
-      const status = e instanceof HostError ? e.status : 500;
-      if (!quiet) console.error(`[host] ${req.method} ${req.url} → ${status} ${e.stack ?? e.message}`);
+      const aerr = toActionError(e);
+      if (!quiet) logger.error('请求处理失败', {
+        requestId,
+        method: req.method,
+        url: req.url,
+        status: aerr.status,
+        code: aerr.code,
+        user: currentSession?.user?.username ?? '',
+        role: currentSession?.role?.id ?? '',
+        message: e?.message ?? String(e),
+        stack: e?.stack ?? '',
+      });
       if (!res.headersSent) {
-        if (String(req.url).startsWith('/api/')) send(res, status, 'application/json; charset=utf-8', JSON.stringify({ ok: false, error: { code: status, message: e.message } }));
-        else send(res, status, 'text/html; charset=utf-8', `<!doctype html><meta charset="utf-8"><title>${status}</title><div style="padding:32px;font-family:sans-serif"><h1>${status}</h1><p>${escapeHtml(e.message)}</p><p><a href="/">返回首页</a></p></div>`);
+        if (String(req.url).startsWith('/api/')) send(res, aerr.status, 'application/json; charset=utf-8', JSON.stringify(toActionErrorBody(aerr, { requestId })));
+        else send(res, aerr.status, 'text/html; charset=utf-8', `<!doctype html><meta charset="utf-8"><title>${aerr.status}</title><div style="padding:32px;font-family:sans-serif"><h1>${aerr.status}</h1><p>${escapeHtml(aerr.message)}</p><p><a href="/">返回首页</a></p></div>`);
       }
     }
   });
@@ -952,7 +1090,7 @@ export async function createAppHost({ rootDir, config, profileName = 'dev', data
     return new Promise((resolve) => server.close(() => resolve()));
   }
 
-  return { server, listen, close, auth, discovery, mounted, profile, stores, servers, config };
+  return { server, listen, close, auth, discovery, mounted, profile, stores, servers, config, initialAdminPassword: auth.initialAdminPassword };
 }
 
 function createNonce() {

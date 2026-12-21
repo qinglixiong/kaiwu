@@ -125,7 +125,7 @@
       ],
       "kind": "旧版 UI helper 与 kit.mjs 重复",
       "target": "标准组件或组合层；删除重复 helper",
-      "status": "pending(S44)"
+      "status": "done(删除死副本:2026-12-22)"
     },
     {
       "project": "cockpit",

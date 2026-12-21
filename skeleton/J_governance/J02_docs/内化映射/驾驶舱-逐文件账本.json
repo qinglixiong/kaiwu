@@ -34,7 +34,7 @@
     },
     {
       "source": "projects/cockpit/shared/ui/** + projects/cockpit/modules/**（35 个视图/页面组件）",
-      "target": "projects/cockpit/modules/**/view.mjs + projects/cockpit/shared/ui/common.mjs",
+      "target": "projects/cockpit/modules/**/view.mjs",
       "layer": "A01/A10",
       "method": "rewrite",
       "status": "verified",

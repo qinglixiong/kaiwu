@@ -24,7 +24,7 @@ export function renderHelpPage(ctx, scope) {
 
   const intro = h('section', { class: 'hs-panel hs-help-article' }, [
     h('div', { class: 'hs-help-prose' }, h('p', {}, t(topic.intro || ''))),
-    h('div', { class: 'hs-help-meta' }, h('span', { class: 'hs-text', 'data-variant': 'caption', 'data-tone': 'tertiary' }, '更新于 2026/12/21')),
+    h('div', { class: 'hs-help-meta' }, h('span', { class: 'hs-text', 'data-variant': 'caption', 'data-tone': 'tertiary' }, t(`更新于 ${record.updatedAt}`))),
   ]);
 
   const checks = topic.checks ? h('section', { class: 'hs-panel hs-help-article hs-help-check-panel' }, [

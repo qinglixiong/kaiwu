@@ -14,7 +14,19 @@ export { CompositionError, isCompositionError } from './errors.mjs';
 export { discoverProjects, applyMount, SECTIONS } from './app/discover.mjs';
 export { createAppHost, resolveProfile, HostError } from './app/server.mjs';
 export { buildDelivery } from './app/build.mjs';
-export { createAuth, hashPassword, verifyPassword } from './app/auth.mjs';
+export { createAuth, hashPassword, verifyPassword, generateInitialPassword, LOGIN_MAX_FAILURES, LOGIN_WINDOW_MS, LOGIN_LOCK_MS } from './app/auth.mjs';
+export {
+  ActionError,
+  validationError,
+  invalidArgumentError,
+  unauthorizedError,
+  forbiddenError,
+  notFoundError,
+  conflictError,
+  ruleViolationError,
+  toActionError,
+  toActionErrorBody,
+} from './app/action-errors.mjs';
 
 export { createCrudApplication } from './crud-wiring.mjs';
 export {

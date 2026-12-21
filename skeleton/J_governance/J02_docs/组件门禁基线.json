@@ -126,11 +126,6 @@
       "count": 1
     },
     {
-      "file": "projects/cockpit/shared/ui/common.mjs",
-      "rule": "legacy-class-hs-btn",
-      "count": 2
-    },
-    {
       "file": "projects/cockpit/shared/ui/kit.mjs",
       "rule": "legacy-class-hs-btn",
       "count": 6
