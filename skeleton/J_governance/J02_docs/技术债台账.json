@@ -29,7 +29,7 @@
     {
       "id": "TD-0003",
       "title": "cool-admin 已内化规则+菜单模型，Vue 前端与 Midway 后端未整体改造",
-      "principal": "已等价内化 checkPerm 与菜单权限模型（collectPerms/visibleMenus/buildMenuTree）进 D09；cool-admin 的 Vue3 前端（页面/组件/路由）与 Midway 后端（控制器/服务/ORM/中间件）未整体重实现。剩余工作量数十人日。",
+      "principal": "已等价内化 checkPerm 与菜单权限模型（collectPerms/visibleMenus/buildMenuTree）进 D09；cool-admin 的 Vue3 前端（页面/组件/路由）与 Midway 后端（控制器/服务/ORM/中间件）未整体重实现。剩余工作量数十人日。 进展（S25/S26）：界面表现面已以内化外观套（A10 admin-blue 主题＋cooladmin 壳＋组件）＋demo 单文件 SPA 规格重实现 14 页基准；Vue 源码与 Midway 后端仍不搬码、未整体改造。",
       "interest_metric": "项目若想直接拿 cool-admin 的完整后台，需自行补其前端/后端；当前仅能复用其权限模型（规则+菜单）。",
       "repair_trigger": "用户明确要完整内化 cool-admin 后台（前端+后端）时；或出现需要这套后台能力的真实项目时。",
       "owner": "D09_policy 域 / 治理者",

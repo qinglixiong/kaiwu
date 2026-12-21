@@ -887,6 +887,13 @@
       "value": "#6c7789"
     },
     {
+      "name": "--color-text-placeholder",
+      "tier": "semantic",
+      "type": "color",
+      "description": "文字·占位",
+      "value": "#919bac"
+    },
+    {
       "name": "--color-text-disabled",
       "tier": "semantic",
       "type": "color",
@@ -943,6 +950,13 @@
       "value": "#f0f2f4"
     },
     {
+      "name": "--color-bg-fill-strong",
+      "tier": "semantic",
+      "type": "color",
+      "description": "背景·较重填充（控件描边/图标底）",
+      "value": "#f0f2f4"
+    },
+    {
       "name": "--color-bg-selected",
       "tier": "semantic",
       "type": "color",
@@ -969,6 +983,27 @@
       "type": "color",
       "description": "边框·细线",
       "value": "#dcdfe5"
+    },
+    {
+      "name": "--color-border-light",
+      "tier": "semantic",
+      "type": "color",
+      "description": "边框·浅",
+      "value": "#dcdfe5"
+    },
+    {
+      "name": "--color-border-lighter",
+      "tier": "semantic",
+      "type": "color",
+      "description": "边框·更浅（表格栅格）",
+      "value": "#f0f2f4"
+    },
+    {
+      "name": "--color-border-extra-light",
+      "tier": "semantic",
+      "type": "color",
+      "description": "边框·极浅（栏分隔线）",
+      "value": "#f0f2f4"
     },
     {
       "name": "--color-border-strong",
@@ -1097,6 +1132,27 @@
       "value": "#7d5a1c"
     },
     {
+      "name": "--color-info-bg",
+      "tier": "semantic",
+      "type": "color",
+      "description": "中性·背景",
+      "value": "#6c7789"
+    },
+    {
+      "name": "--color-info-bg-soft",
+      "tier": "semantic",
+      "type": "color",
+      "description": "中性·浅底",
+      "value": "#f0f2f4"
+    },
+    {
+      "name": "--color-info-text",
+      "tier": "semantic",
+      "type": "color",
+      "description": "中性·文字",
+      "value": "#6c7789"
+    },
+    {
       "name": "--color-badge-state-ok-bg",
       "tier": "semantic",
       "type": "color",
@@ -1209,6 +1265,20 @@
       "value": "16px"
     },
     {
+      "name": "--space-inset-control",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "内边距·按钮控件（源 Element 8/15，取刻度 16）",
+      "value": "16px"
+    },
+    {
+      "name": "--space-inset-field",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "内边距·输入框（源 Element 1/11，取刻度 12）",
+      "value": "12px"
+    },
+    {
       "name": "--space-stack-xs",
       "tier": "semantic",
       "type": "dimension",
@@ -1277,6 +1347,20 @@
       "type": "dimension",
       "description": "控件高·大",
       "value": "40px"
+    },
+    {
+      "name": "--size-control-compact",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "控件高·卡片小按钮（源 28）",
+      "value": "28px"
+    },
+    {
+      "name": "--size-tag-sm",
+      "tier": "semantic",
+      "type": "dimension",
+      "description": "标签高·小（源 Element small 20）",
+      "value": "20px"
     },
     {
       "name": "--size-icon-sm",
@@ -1460,6 +1544,18 @@
         "fontSize": "12px",
         "lineHeight": "20px",
         "fontWeight": 400
+      }
+    },
+    {
+      "name": "--text-control",
+      "tier": "semantic",
+      "type": "typography",
+      "description": "排版·控件文字（按钮 500）",
+      "value": {
+        "fontFamily": "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif",
+        "fontSize": "14px",
+        "lineHeight": "22px",
+        "fontWeight": 500
       }
     },
     {

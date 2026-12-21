@@ -14,6 +14,10 @@
         "$value": "{color.neutral.500}",
         "$description": "文字·辅助"
       },
+      "placeholder": {
+        "$value": "{color.neutral.400}",
+        "$description": "文字·占位"
+      },
       "disabled": {
         "$value": "{color.neutral.400}",
         "$description": "文字·禁用"
@@ -48,6 +52,10 @@
         "$value": "{color.neutral.100}",
         "$description": "背景·悬停"
       },
+      "fill-strong": {
+        "$value": "{color.neutral.100}",
+        "$description": "背景·较重填充（控件描边/图标底）"
+      },
       "selected": {
         "$value": "{color.blue.50}",
         "$description": "背景·选中"
@@ -65,6 +73,18 @@
       "hairline": {
         "$value": "{color.neutral.200}",
         "$description": "边框·细线"
+      },
+      "light": {
+        "$value": "{color.neutral.200}",
+        "$description": "边框·浅"
+      },
+      "lighter": {
+        "$value": "{color.neutral.100}",
+        "$description": "边框·更浅（表格栅格）"
+      },
+      "extra-light": {
+        "$value": "{color.neutral.100}",
+        "$description": "边框·极浅（栏分隔线）"
       },
       "strong": {
         "$value": "{color.neutral.500}",
@@ -147,6 +167,20 @@
         "$description": "提醒·文字"
       }
     },
+    "info": {
+      "bg": {
+        "$value": "{color.neutral.500}",
+        "$description": "中性·背景"
+      },
+      "bg-soft": {
+        "$value": "{color.neutral.100}",
+        "$description": "中性·浅底"
+      },
+      "text": {
+        "$value": "{color.neutral.500}",
+        "$description": "中性·文字"
+      }
+    },
     "badge": {
       "$description": "层状态徽标：状态语义见 分层标准.md §十四；此处只做词表→视觉映射",
       "state": {
@@ -227,6 +261,14 @@
       "lg": {
         "$value": "{space.16}",
         "$description": "内边距·大"
+      },
+      "control": {
+        "$value": "{space.16}",
+        "$description": "内边距·按钮控件（源 Element 8/15，取刻度 16）"
+      },
+      "field": {
+        "$value": "{space.12}",
+        "$description": "内边距·输入框（源 Element 1/11，取刻度 12）"
       }
     },
     "stack": {
@@ -276,6 +318,16 @@
       "lg": {
         "$value": "{size.40}",
         "$description": "控件高·大"
+      },
+      "compact": {
+        "$value": "28px",
+        "$description": "控件高·卡片小按钮（源 28）"
+      }
+    },
+    "tag": {
+      "sm": {
+        "$value": "20px",
+        "$description": "标签高·小（源 Element small 20）"
       }
     },
     "icon": {
@@ -410,6 +462,15 @@
         "fontWeight": "{font-weight.regular}"
       },
       "$description": "排版·等宽"
+    },
+    "control": {
+      "$value": {
+        "fontFamily": "{font-family.sans}",
+        "fontSize": "{font-size.14}",
+        "lineHeight": "{line-height.22}",
+        "fontWeight": "{font-weight.medium}"
+      },
+      "$description": "排版·控件文字（按钮 500）"
     }
   },
   "elevation": {

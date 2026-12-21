@@ -1,7 +1,7 @@
-/* cool-admin 外观套壳体 look.css —— 源 cool-admin-vue@a2d4ee9 主布局规格重实现。
+/* cool-admin 外观套壳体 look.css —— 源 cool-admin-vue@a2d4ee9 主布局（main/index.vue＋slider.vue＋topbar.vue＋process.vue＋views.vue）规格重实现。
    契约唯一源＝同目录 appearance.json（anatomy slider/topbar/process/views）＋tokens/semantic.json ca 组几何镜像。
    本文件只消费 A10 语义令牌（var(--ca-*) 几何/侧栏色 ＋ var(--color-*)/var(--radius-*)/var(--text-*)），不写裸色值。
-   布局＝左全高侧栏(255/折叠67)＋右列(顶栏46＋标签页＋内容)；断点768侧栏转抽屉。值照源、格式按 A10。 */
+   布局＝左全高侧栏(255/折叠67)＋右列(顶栏46＋标签页＋10间距＋内容)；断点768侧栏转抽屉。值照源、格式按 A10。 */
 *, *::before, *::after { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
 body { background: var(--ca-canvas); color: var(--ca-fg); font: var(--text-body); }
@@ -15,8 +15,8 @@ body { background: var(--ca-canvas); color: var(--ca-fg); font: var(--text-body)
 .ca-layout[data-full="true"] .ca-layout__right { width: 100%; }
 .ca-layout[data-full="true"] .ca-topbar, .ca-layout[data-full="true"] .ca-process { height: 0; padding: 0; overflow: hidden; }
 
-/* 侧栏 */
-.ca-slider { height: 100%; background: var(--ca-slider-bg); color: var(--ca-slider-fg); border-right: 1px solid var(--ca-line); display: flex; flex-direction: column; }
+/* 侧栏（slider.vue：--slider-bg-color #2c3147；logo 66；搜索 36；菜单项 50；激活 #4165d7；悬停 rgba(0,0,0,.25)；子级缩进 63） */
+.ca-slider { height: 100%; background: var(--ca-slider-bg); color: var(--ca-slider-fg); border-right: 1px solid var(--color-border-extra-light); display: flex; flex-direction: column; }
 .ca-slider__logo { display: flex; align-items: center; height: var(--ca-logo-h); padding: 0 21px; user-select: none; flex-shrink: 0; }
 .ca-slider__logo img, .ca-slider__logo svg { height: 24px; width: 24px; }
 .ca-slider__logo span { color: var(--color-brand-text-on); font-weight: bold; font-size: 20px; margin-left: 10px; white-space: nowrap; letter-spacing: 1px; }
@@ -25,45 +25,56 @@ body { background: var(--ca-canvas); color: var(--ca-fg); font: var(--text-body)
 .ca-slider__search input::placeholder { color: var(--ca-slider-fg); opacity: 0.6; }
 .ca-slider__container { flex: 1; overflow-y: auto; overflow-x: hidden; }
 .ca-slider__menu { user-select: none; padding: 0; margin: 0; list-style: none; }
+.ca-slider__menu li { list-style: none; }
 .ca-slider__item { display: flex; align-items: center; height: var(--ca-menu-h); padding: 0 23px; color: var(--ca-slider-fg); cursor: pointer; white-space: nowrap; transition: background-color 0.3s; font: var(--text-body); }
-.ca-slider__item svg { flex-shrink: 0; margin-right: 10px; }
+.ca-slider__item svg { flex-shrink: 0; margin-right: 8px; }
 .ca-slider__item:hover { background: var(--ca-slider-hover); color: var(--color-brand-text-on); }
 .ca-slider__item.is-active { background: var(--ca-slider-active); color: var(--color-brand-text-on); }
-.ca-slider__group { padding: 16px 23px 6px; font-size: 12px; color: var(--ca-slider-fg); opacity: 0.5; white-space: nowrap; }
-.ca-layout[data-fold="true"] .ca-slider__logo span, .ca-layout[data-fold="true"] .ca-slider__item span, .ca-layout[data-fold="true"] .ca-slider__group, .ca-layout[data-fold="true"] .ca-slider__search { display: none; }
+.ca-slider__item--sub { padding-left: 63px; }
+.ca-slider__label { margin-right: auto; overflow: hidden; text-overflow: ellipsis; letter-spacing: 0.05em; font-size: 14px; }
+.ca-slider__arrow { margin-left: auto; width: 12px; height: 12px; transition: transform 0.3s; opacity: 0.9; }
+.ca-slider__item.is-open .ca-slider__arrow { transform: rotate(180deg); }
+.ca-slider__sub { display: none; }
+.ca-slider__sub.is-open { display: block; }
+.ca-layout[data-fold="true"] .ca-slider__logo span, .ca-layout[data-fold="true"] .ca-slider__label, .ca-layout[data-fold="true"] .ca-slider__arrow, .ca-layout[data-fold="true"] .ca-slider__search { display: none; }
 .ca-layout[data-fold="true"] .ca-slider__item { justify-content: center; padding: 0; }
 .ca-layout[data-fold="true"] .ca-slider__item svg { margin-right: 0; }
 
-/* 顶栏 */
-.ca-topbar { display: flex; align-items: center; height: var(--ca-topbar-h); padding: 0 10px; background: var(--ca-panel); border-bottom: 1px solid var(--ca-line); flex-shrink: 0; }
-.ca-topbar__fold { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; cursor: pointer; color: var(--ca-fg-2); border-radius: var(--radius-control); }
-.ca-topbar__fold:hover { color: var(--color-brand-text); }
+/* 顶栏（topbar.vue：高 46；底边 var(--el-border-color-extra-light)；左折叠钮 cl-comm__icon 26×26） */
+.ca-topbar { display: flex; align-items: center; height: var(--ca-topbar-h); padding: 0 10px; background: var(--ca-panel); border-bottom: 1px solid var(--color-border-extra-light); flex-shrink: 0; }
+.ca-topbar__fold { display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; margin-right: 10px; cursor: pointer; color: var(--color-text-primary); background: var(--color-bg-surface); border: 1px solid var(--color-bg-fill-strong); border-radius: 6px; transition: all 0.2s ease-in-out; flex-shrink: 0; }
+.ca-topbar__fold:hover { border-color: var(--color-brand-bg); }
 .ca-topbar__flex { flex: 1; }
-.ca-topbar__tools { display: flex; align-items: center; gap: 4px; margin-right: 10px; }
-.ca-topbar__tool { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; cursor: pointer; color: var(--ca-fg-2); border-radius: var(--radius-control); }
-.ca-topbar__tool:hover { color: var(--color-brand-text); background: var(--color-bg-hover); }
-.ca-topbar__user { display: flex; align-items: center; gap: 8px; padding: 5px 5px 5px 10px; border-radius: 6px; cursor: pointer; white-space: nowrap; color: var(--ca-fg); }
+.ca-topbar__tools { display: flex; align-items: center; gap: 15px; margin-right: 10px; }
+.ca-topbar__tool { display: flex; align-items: center; justify-content: center; height: 26px; cursor: pointer; color: var(--color-text-primary); }
+.ca-topbar__tool:hover { color: var(--color-brand-text); }
+.ca-topbar__user { display: flex; align-items: center; gap: 10px; padding: 5px 5px 5px 10px; border-radius: 6px; cursor: pointer; white-space: nowrap; color: var(--color-text-primary); }
 .ca-topbar__user:hover { background: var(--color-bg-hover); }
-.ca-topbar__avatar { width: 28px; height: 28px; border-radius: 50%; background: var(--color-brand-bg); color: var(--color-brand-text-on); display: flex; align-items: center; justify-content: center; font-size: 12px; }
+.ca-topbar__avatar { width: 26px; height: 26px; border-radius: 5px; background: var(--color-text-disabled); color: var(--color-bg-surface); display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
 
-/* 标签页 */
-.ca-process { display: flex; align-items: center; padding: 5px 10px; background: var(--ca-panel); margin-bottom: 10px; flex-shrink: 0; overflow: hidden; }
+/* 标签页（process.vue：padding 5 10；margin-bottom 10；图标钮 26×26；容器高 26、滚动区绝对定位高 40；单项高 26 圆角 5 边 #ebedf0 字号 12） */
+.ca-process { display: flex; align-items: center; padding: 5px 10px; background: var(--ca-panel); margin-bottom: 10px; flex-shrink: 0; overflow: hidden; position: relative; user-select: none; }
 .ca-process__op { display: flex; align-items: center; gap: 5px; }
-.ca-process__op-btn { display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: var(--radius-control); cursor: pointer; color: var(--ca-fg-2); border: 1px solid var(--color-border-hairline); background: var(--ca-panel); }
-.ca-process__op-btn:hover { color: var(--color-brand-text); border-color: var(--color-brand-text); }
-.ca-process__container { flex: 1; margin: 0 5px; overflow: hidden; }
-.ca-process__scroller { display: flex; align-items: center; height: var(--ca-tab-h); white-space: nowrap; gap: 5px; }
-.ca-process__item { display: inline-flex; align-items: center; height: var(--ca-tab-item-h); padding: 0 8px; cursor: pointer; color: var(--ca-fg-2); border-radius: var(--radius-control); border: 1px solid var(--color-border-hairline); background: var(--ca-panel); font: var(--text-caption); }
-.ca-process__item.is-active { background: var(--color-brand-bg); color: var(--color-brand-text-on); border-color: var(--color-brand-bg); }
-.ca-process__item .close { margin-left: 6px; font-size: 12px; opacity: 0.7; }
+.ca-process__op-btn { display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 6px; cursor: pointer; color: var(--color-text-primary); border: 1px solid var(--color-bg-fill-strong); background: var(--ca-panel); transition: all 0.2s ease-in-out; flex-shrink: 0; }
+.ca-process__op-btn:hover { background: var(--color-bg-sunken); }
+.ca-process__container { height: var(--ca-tab-item-h); flex: 1; position: relative; margin: 0 5px; overflow: hidden; }
+.ca-process__scroller { display: flex; align-items: center; height: var(--ca-tab-h); white-space: nowrap; position: absolute; left: 0; top: 0; }
+.ca-process__item { display: inline-flex; align-items: center; justify-content: space-between; height: var(--ca-tab-item-h); padding: 0 8px; cursor: pointer; color: var(--color-text-secondary); border-radius: var(--radius-control); margin-right: 5px; border: 1px solid var(--color-bg-fill-strong); background: var(--ca-panel); font: var(--text-caption); flex-shrink: 0; }
+.ca-process__item:last-child { margin-right: 0; }
+.ca-process__item:hover:not(.is-active) { background: var(--color-bg-sunken); }
+.ca-process__item.is-active { background: var(--color-brand-bg); border-color: var(--color-brand-bg); color: var(--color-brand-text-on); }
+.ca-process__item .close { width: 0; overflow: hidden; transition: width 0.2s ease-in-out; font-size: 14px; border-radius: 4px; opacity: 0; line-height: 1; }
+.ca-process__item:hover .close, .ca-process__item.is-active .close { margin-left: 10px; margin-right: -2px; width: 14px; opacity: 1; }
+.ca-process__item .close:hover { background: rgba(0, 0, 0, 0.1); }
 
-/* 内容区 */
-.ca-views { flex: 1; overflow: auto; margin: 0 var(--ca-view-margin) var(--ca-view-margin); width: calc(100% - var(--ca-view-margin) * 2); border-radius: var(--ca-view-radius); position: relative; background: var(--ca-panel); }
+/* 内容区（views.vue：flex:1；margin 0 10 10；圆角 6；底透明＝画布色） */
+.ca-views { flex: 1; overflow: auto; margin: 0 var(--ca-view-margin) var(--ca-view-margin); width: calc(100% - var(--ca-view-margin) * 2); border-radius: var(--ca-view-radius); position: relative; }
 
 /* 断点 768：侧栏转抽屉浮层 */
 @media (max-width: 768px) {
-  .ca-layout__left { position: absolute; left: 0; z-index: 9999; height: 100%; box-shadow: 0 0 0 1px var(--ca-line); }
+  .ca-layout__left { position: absolute; left: 0; z-index: 9999; height: 100%; box-shadow: 0 0 0 1px var(--ca-line); transition: transform 0.3s cubic-bezier(0.7, 0.3, 0.1, 1); }
   .ca-layout__right { width: 100%; }
   .ca-layout[data-fold="true"] .ca-layout__left { transform: translateX(-100%); width: var(--ca-slider-w); }
   .ca-layout__mask { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); z-index: 999; }
+  .ca-layout[data-fold="true"] .ca-layout__mask { display: none; }
 }

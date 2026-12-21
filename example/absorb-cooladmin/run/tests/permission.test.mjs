@@ -28,22 +28,31 @@ test('普通用户：只有用户页只读权限，无新建用户', () => {
   assert.ok(!v.perms.includes('base:sys:user:add'));
 });
 
-test('菜单树：根含 工作台 与 系统管理，系统管理下有 用户/角色/菜单', () => {
+test('菜单树：根含 系统管理，系统管理下有 权限管理，权限管理下有 用户/菜单/角色 列表', () => {
   const v = permissionViewOf(u('admin'));
   const names = v.menuTree.map((m) => m.name);
-  assert.ok(names.includes('工作台'));
   assert.ok(names.includes('系统管理'));
+  assert.ok(names.includes('数据管理'));
+  assert.ok(names.includes('扩展管理'));
+  assert.ok(names.includes('用户管理'));
+  assert.ok(names.includes('框架教程'));
   const sys = v.menuTree.find((m) => m.name === '系统管理');
   const childNames = sys.children.map((m) => m.name);
-  assert.ok(childNames.includes('用户管理'));
-  assert.ok(childNames.includes('角色管理'));
-  assert.ok(childNames.includes('菜单管理'));
+  for (const n of ['权限管理', '参数配置', '监控管理', '任务管理']) assert.ok(childNames.includes(n));
+  const auth = sys.children.find((m) => m.name === '权限管理');
+  const leafNames = auth.children.map((m) => m.name);
+  assert.ok(leafNames.includes('用户列表'));
+  assert.ok(leafNames.includes('菜单列表'));
+  assert.ok(leafNames.includes('角色列表'));
 });
 
-test('普通用户菜单树只含工作台与用户管理', () => {
+test('普通用户菜单树：系统管理→权限管理 下只含 用户列表', () => {
   const v = permissionViewOf(u('user'));
   const top = v.menuTree.map((m) => m.name);
-  assert.ok(top.includes('工作台'));
-  assert.ok(top.includes('用户管理'));
-  assert.ok(!top.includes('系统管理'));
+  assert.ok(top.includes('系统管理'));
+  assert.ok(!top.includes('数据管理'));
+  assert.ok(!top.includes('扩展管理'));
+  const sys = v.menuTree.find((m) => m.name === '系统管理');
+  assert.deepEqual(sys.children.map((m) => m.name), ['权限管理']);
+  assert.deepEqual(sys.children[0].children.map((m) => m.name), ['用户列表']);
 });

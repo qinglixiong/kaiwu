@@ -8,13 +8,16 @@
         "bg": { "$value": "#4165d7" },
         "bg-hover": { "$value": "#3554b8" },
         "bg-active": { "$value": "#2f4aa3" },
-        "bg-soft": { "$value": "#ecf1fc" },
+        "bg-soft": { "$value": "#ecf0fb" },
         "text": { "$value": "#4165d7" },
         "text-on": { "$value": "#ffffff" }
       },
       "border": {
         "focus": { "$value": "#4165d7" },
         "hairline": { "$value": "#dcdfe6" },
+        "light": { "$value": "#e4e7ed" },
+        "lighter": { "$value": "#ebeef5" },
+        "extra-light": { "$value": "#f2f6fc" },
         "strong": { "$value": "#dcdfe6" },
         "danger": { "$value": "#f56c6c" }
       },
@@ -22,16 +25,23 @@
         "link": { "$value": "#4165d7" },
         "primary": { "$value": "#303133" },
         "secondary": { "$value": "#606266" },
-        "tertiary": { "$value": "#909399" }
+        "tertiary": { "$value": "#909399" },
+        "placeholder": { "$value": "#a8abb2" }
       },
       "bg": {
-        "canvas": { "$value": "#f0f2f5" },
+        "canvas": { "$value": "#fafafa" },
         "surface": { "$value": "#ffffff" },
         "raised": { "$value": "#ffffff" },
         "sunken": { "$value": "#f5f7fa" },
         "hover": { "$value": "#f5f7fa" },
-        "selected": { "$value": "#ecf1fc" },
+        "fill-strong": { "$value": "#ebedf0" },
+        "selected": { "$value": "#ecf0fb" },
         "disabled": { "$value": "#f5f7fa" }
+      },
+      "info": {
+        "bg": { "$value": "#909399" },
+        "bg-soft": { "$value": "#f4f4f5" },
+        "text": { "$value": "#909399" }
       },
       "danger": {
         "bg": { "$value": "#f56c6c" },
@@ -92,6 +102,14 @@
           "fontSize": "{font-size.12}",
           "lineHeight": "{line-height.16}",
           "fontWeight": "{font-weight.regular}"
+        }
+      },
+      "control": {
+        "$value": {
+          "fontFamily": "\"Helvetica Neue\", Helvetica, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", 微软雅黑, Arial, sans-serif",
+          "fontSize": "{font-size.14}",
+          "lineHeight": "{line-height.22}",
+          "fontWeight": "{font-weight.medium}"
         }
       },
       "code": {

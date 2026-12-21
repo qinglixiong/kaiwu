@@ -122,6 +122,7 @@
     --color-text-primary: var(--color-neutral-900);              /* 文字·主要 */
     --color-text-secondary: var(--color-neutral-600);            /* 文字·次要 */
     --color-text-tertiary: var(--color-neutral-500);             /* 文字·辅助 */
+    --color-text-placeholder: var(--color-neutral-400);          /* 文字·占位 */
     --color-text-disabled: var(--color-neutral-400);             /* 文字·禁用 */
     --color-text-inverse: var(--color-neutral-0);              /* 文字·反白 */
     --color-text-link: var(--color-blue-600);                 /* 文字·链接 */
@@ -130,10 +131,14 @@
     --color-bg-raised: var(--color-neutral-0);                 /* 背景·浮层 */
     --color-bg-sunken: var(--color-neutral-100);                 /* 背景·凹陷 */
     --color-bg-hover: var(--color-neutral-100);                  /* 背景·悬停 */
+    --color-bg-fill-strong: var(--color-neutral-100);            /* 背景·较重填充（控件描边/图标底） */
     --color-bg-selected: var(--color-blue-50);               /* 背景·选中 */
     --color-bg-mask: rgba(16,24,40,.45);                   /* 背景·遮罩 */
     --color-bg-disabled: var(--color-neutral-100);               /* 背景·禁用 */
     --color-border-hairline: var(--color-neutral-200);           /* 边框·细线 */
+    --color-border-light: var(--color-neutral-200);              /* 边框·浅 */
+    --color-border-lighter: var(--color-neutral-100);            /* 边框·更浅（表格栅格） */
+    --color-border-extra-light: var(--color-neutral-100);        /* 边框·极浅（栏分隔线） */
     --color-border-strong: var(--color-neutral-500);             /* 边框·加重 */
     --color-border-focus: var(--color-blue-500);              /* 边框·焦点 */
     --color-border-danger: var(--color-red-600);             /* 边框·危险 */
@@ -152,6 +157,9 @@
     --color-warning-bg: var(--color-amber-800);                /* 提醒·背景 */
     --color-warning-bg-soft: var(--color-amber-50);           /* 提醒·浅底 */
     --color-warning-text: var(--color-amber-800);              /* 提醒·文字 */
+    --color-info-bg: var(--color-neutral-500);                   /* 中性·背景 */
+    --color-info-bg-soft: var(--color-neutral-100);              /* 中性·浅底 */
+    --color-info-text: var(--color-neutral-500);                 /* 中性·文字 */
     --color-badge-state-ok-bg: var(--color-blue-600);         /* 已实现·门禁全绿·底 */
     --color-badge-state-ok-fg: var(--color-neutral-0);         /* 已实现·门禁全绿·字 */
     --color-badge-state-ok-border: var(--color-blue-600);     /* 已实现·门禁全绿·边 */
@@ -168,6 +176,8 @@
     --space-inset-sm: var(--space-8);                  /* 内边距·小 */
     --space-inset-md: var(--space-12);                  /* 内边距·中 */
     --space-inset-lg: var(--space-16);                  /* 内边距·大 */
+    --space-inset-control: var(--space-16);             /* 内边距·按钮控件（源 Element 8/15，取刻度 16） */
+    --space-inset-field: var(--space-12);               /* 内边距·输入框（源 Element 1/11，取刻度 12） */
     --space-stack-xs: var(--space-4);                  /* 纵向间距·超小 */
     --space-stack-sm: var(--space-8);                  /* 纵向间距·小 */
     --space-stack-md: var(--space-16);                  /* 纵向间距·中 */
@@ -178,6 +188,8 @@
     --size-control-sm: var(--size-24);                 /* 控件高·小 */
     --size-control-md: var(--size-32);                 /* 控件高·中 */
     --size-control-lg: var(--size-40);                 /* 控件高·大 */
+    --size-control-compact: 28px;            /* 控件高·卡片小按钮（源 28） */
+    --size-tag-sm: 20px;                     /* 标签高·小（源 Element small 20） */
     --size-icon-sm: var(--size-16);                    /* 图标·小 */
     --size-icon-md: var(--size-24);                    /* 图标·中 */
     --size-row-compact: var(--size-24);                /* 行高·紧凑 */
@@ -200,6 +212,7 @@
     --text-heading: 600 20px/28px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;                    /* 排版·页面标题 */
     --text-caption: 400 12px/16px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;                    /* 排版·辅助 */
     --text-code: 400 12px/20px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;                       /* 排版·等宽 */
+    --text-control: 500 14px/22px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;                    /* 排版·控件文字（按钮 500） */
     --elevation-raised: var(--shadow-1);                /* 投影·抬起 */
     --elevation-overlay: var(--shadow-2);               /* 投影·浮层 */
     --elevation-modal: var(--shadow-3);                 /* 投影·弹窗 */

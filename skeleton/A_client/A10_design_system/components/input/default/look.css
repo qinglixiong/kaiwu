@@ -1,12 +1,12 @@
 /* input · 默认方案 —— 只写外观，行为与绑定不在本层 */
 :where(.input) {
   --input-height: var(--size-control-md);
-  --input-padding-x: var(--space-inset-md);
+  --input-padding-x: var(--space-inset-field);
   --input-radius: var(--radius-control);
   --input-font: var(--text-body);
   --input-bg: var(--color-bg-surface);
   --input-fg: var(--color-text-primary);
-  --input-placeholder: var(--color-text-tertiary);
+  --input-placeholder: var(--color-text-placeholder);
   --input-border: var(--color-border-hairline);
   --input-ring: var(--color-border-focus);
   --input-disabled-bg: var(--color-bg-disabled);

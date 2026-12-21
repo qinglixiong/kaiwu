@@ -14,7 +14,7 @@ const MAX_TEXT = 400 * 1024;
 /* 已在生成视图投影的机器读取源数据：不内嵌进单页 HTML（托管平台单文件上限 R-CN-18）。
    层内标准 data → 「层内标准总览」视图；设计系统令牌/图标/契约源数据 → 各自视图。
    树节点仍保留（R-CN-01 覆盖），只把内容换成指引 stub，与层内标准 data 同一范式。 */
-const VIEW_PROJECTED_SOURCE = /^(skeleton\/J_governance\/J02_docs\/层内结构\/data\/[^/]+\.json|skeleton\/A_client\/A10_design_system\/tokens\/generated\/manifest\.json|skeleton\/A_client\/A10_design_system\/tokens\/(core|semantic)\.json|skeleton\/A_client\/A10_design_system\/themes\/[^/]+\/theme\.json|skeleton\/A_client\/A10_design_system\/icons\/(source|index)\.json|skeleton\/A_client\/A02_interaction\/contracts\/intents\.json|skeleton\/A_client\/A01_view\/contracts\/components\.json)$/;
+const VIEW_PROJECTED_SOURCE = /^(skeleton\/J_governance\/J02_docs\/层内结构\/data\/[^/]+\.json|skeleton\/A_client\/A10_design_system\/tokens\/generated\/(manifest\.json|tokens\.css|themes\.css|令牌对照表\.md)|skeleton\/A_client\/A10_design_system\/tokens\/(core|semantic)\.json|skeleton\/A_client\/A10_design_system\/themes\/[^/]+\/theme\.json|skeleton\/A_client\/A10_design_system\/icons\/(source|index)\.json|skeleton\/A_client\/A02_interaction\/contracts\/intents\.json|skeleton\/A_client\/A01_view\/contracts\/components\.json)$/;
 function viewProjectedStub(name, rel) {
   if (rel.includes('/层内结构/data/')) {
     return `<div class="meta"><p><b>${esc(name)}</b></p><p>层内标准源数据（docs-as-code 唯一事实源，机器读取，不在单页内嵌）。<br>阅读请打开「层内标准总览」视图，或看同层生成物 <code>${esc(name.replace(/\.json$/, ''))}_*层内结构标准.md</code>。</p></div>`;

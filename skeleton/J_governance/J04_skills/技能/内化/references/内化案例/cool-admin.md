@@ -55,7 +55,7 @@ ACL 翻译：cool-admin 的权限字符串/对象（`string` 或 `{or:[...]}`/`{
 ## 9. 未完成（如实）
 
 - cool-admin 的 Midway 后端控制器/适配器**未整体改造**（内核只到权限规则层）；Vue 前端不搬码，但 S25 已把界面规格重实现为 A10 外观套（见 §11）。
-- 逐模块全像素还原非本期范围（设计语言级忠实，见 §11 已知差异）。
+- 逐模块全像素还原（S26 已补齐 14 页基准，见 §12；后端仍为规划见 §9）。
 - 相关决策见 ADR-0002/0009。
 
 ## 10. 完整后台内化 · 权限模型（用户-角色-菜单/按钮）
@@ -80,3 +80,14 @@ ACL 翻译：cool-admin 的权限字符串/对象（`string` 或 `{or:[...]}`/`{
 - 等价证明：设计值 getComputedStyle 逐项对照源值差异=0（表现契约.md 对照表）＋同视口实际渲染 evidence/actual；A10 五门禁全绿＋cooladmin 壳单测 6/6。
 - 已知差异（登记非缺陷）：菜单/用户为演示数据；登录弧形/仪表盘迷你图为规格重实现占位；逐模块全像素另批。
 - 相关决策见 ADR-0009。
+
+
+## 12. 全页面像素补齐（S26，2026-12-21）
+
+- 起因：用户实测 S25 页面「各种效果相差非常远」；追问「不是有源码为什么靠截图？」，取证方式改为**先读源 Vue 模板＋SCSS＋源站 computedStyle**，截图只作对照。
+- 基准扩为 14 页：`evidence/baseline/`（login/main-dashboard/user-list/menu/role/param-list/log/task-list/dict/file/recycle/plugin/userlist/crud），同视口 `evidence/actual/` 由 `run/scripts/shot.mjs` 自动截取并跑交互冒烟（增删闭环/折叠/用户下拉/退出登录，0 console error）。
+- 重实现：demo 前端改为无依赖单页 `run/public/app.js`（约 1700 行）＋`index.html` live 引入 A10 令牌/主题/壳/组件 CSS；13 个页面全部带真实增删改查弹窗与 `/admin-api` 闭环；权限走 D09 permmenu（超管返回 `*` 通配）。
+- A10 校正（值照源、格式按我们）：cooladmin 壳目录图标 18px 圆章＋展开行不加深；button text 变体主色蓝字浅蓝边；input/tag 按源值；semantic.json `space.inset.control→{space.16}`、`field→{space.12}` 归入节奏刻度（源 15/11 差 1px 登记）。
+- 门禁/体积：统一门禁 76/76；J10 验收台把 `tokens/generated/{tokens,themes}.css`、`令牌对照表.md` 纳入 VIEW_PROJECTED_SOURCE，单页 3.33MiB < 4MiB。
+- 已知差异（登记非缺陷）：演示数据；弧形背景为等价 SVG；仪表盘图表为手写 SVG；跨平台字体亚像素差异。
+- 相关决策见 ADR-0009（S26 补记）。
