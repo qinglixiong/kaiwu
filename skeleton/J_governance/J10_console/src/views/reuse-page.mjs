@@ -21,6 +21,7 @@ export function startupPage({ layerMap, cats }) {
     <h2>新项目启动 · 最小代价清单</h2>
     <p class="su__lead">拿到的是已经在上面长出来的<b>成熟整源</b>，不是空骨架。三栏只说换项目时通常要动多少：左栏内核基本不用动、中栏选型挑一套即可、右栏业务通常要调——但右栏现成实现同样成熟、直接可用。换一套业务零改动是硬验收。</p>
     <div class="startup">${cols.join('')}</div>
+    <p class="su__entry"><a href="#/${encodeURIComponent('skeleton/J_governance/J02_docs/~依赖关系图')}" target="_top">看各层之间的依赖关系 · 实况图 →</a></p>
     <p class="su__note">类别唯一源：J02_docs/复用类别.json；判据＝换这一套业务改动行数是否为 0。多源并存（一个应用挂多种存储）属中栏能力，组合契约见 D08 multi-source。</p>
   </div>`;
 }

@@ -19,6 +19,7 @@ import { chineseMapPage } from './views/chinese-map-page.mjs';
 import { deliveryPage } from './views/delivery-page.mjs';
 import { startupPage, legendPage } from './views/reuse-page.mjs';
 import { layerStandardPage } from './views/layer-standard-page.mjs';
+import { dependencyGraphPage } from './views/dependency-graph-page.mjs';
 import { loadLayerMap } from './core/layer-map.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -102,6 +103,12 @@ const VIEWS = [
   { p: 'skeleton/A_client/A02_interaction/~交互契约矩阵', t: '交互契约矩阵', layer: 'A02', html: interactionPage({ a02Dir: a02 }) },
   { p: 'skeleton/J_governance/J02_docs/~新项目启动', t: '新项目启动', layer: 'J02', html: startupPage({ layerMap, cats: reuseCats }) },
   { p: 'skeleton/J_governance/J02_docs/~状态与类别解读', t: '状态与类别解读', layer: 'J02', html: legendPage() },
+  {
+    p: 'skeleton/J_governance/J02_docs/~依赖关系图',
+    t: '依赖关系 · 实况图',
+    layer: 'J02',
+    html: dependencyGraphPage({ skeleton, stdFile: path.join(skeleton, 'J_governance/J02_docs/分层标准.md') }),
+  },
 ];
 
 for (const v of VIEWS) {
@@ -146,7 +153,8 @@ function makeShell() {
   return read(path.join(here, 'shell/index.template.html'))
     .replace('@@SHELL_CSS@@', () => tokensCss + '\n' + read(path.join(here, 'shell/shell.css')))
     .replace('@@SHELL_JS@@', () => read(path.join(here, 'shell/shell.js')))
-    .replace('@@CONSOLE_DATA@@', () => `window.__CONSOLE__=${JSON.stringify(data)};`)
+    // 内嵌数据里的 `</script>`、`<!--` 会打断外层脚本解析：只在这些位置转义（JSON 语义不变，体积几乎不涨）
+    .replace('@@CONSOLE_DATA@@', () => `window.__CONSOLE__=${JSON.stringify(data).replace(/<\/(script|style)/gi, '<\\/$1').replace(/<!--/g, '\\u003c!--')};`)
     .replace('@@CONSOLE_STATUS@@', () => '<script id="console-status" type="application/json">null</script>');
 }
 
