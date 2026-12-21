@@ -13,7 +13,7 @@ import {
   tableAddColumnSql,
   tableCreateSql,
 } from '../src/index.mjs';
-import { QueryError, encodeCursor } from '../../../D_domain/D04_value_object/src/index.mjs';
+import { QueryError, encodeCursor } from '#d04';
 
 const noteTable = defineTable({
   collection: 'notes',

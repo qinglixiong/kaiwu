@@ -4,7 +4,7 @@
  * 取值优先级（低→高）：字段默认值 → 当前环境 profile → .local/env.local（非生产）→ 进程环境变量。
  */
 import fs from 'node:fs';
-import { validate, parseEnvFile } from '../../H04_security/src/index.mjs';
+import { validate, parseEnvFile } from '#h04';
 
 export class ConfigError extends Error {
   /**

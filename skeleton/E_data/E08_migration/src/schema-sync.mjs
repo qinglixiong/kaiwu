@@ -6,7 +6,7 @@
  * 升级：按 dialect 分派探测 SQL（sqlite: PRAGMA table_info；postgres: information_schema.columns）；
  *       给已有表补 NOT NULL 且无默认值的列直接拒绝（旧行无法满足约束，破坏性变更走版本化迁移）。
  */
-import { tableAddColumnSql, tableCreateSql } from '../../E02_orm/src/index.mjs';
+import { tableAddColumnSql, tableCreateSql } from '#e02';
 import { MigrationError } from './migrator.mjs';
 
 export const SUPPORTED_DIALECTS = Object.freeze(['sqlite', 'postgres']);

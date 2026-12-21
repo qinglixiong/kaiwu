@@ -3,8 +3,8 @@
 // 口径来源：D_domain/D08_port/contracts/data-source.md（迁移自旧地基 kernel/domain/query.ts 的 SQL 编译口径）。
 // E04 真实适配器落地后，可把本文件替换为 E04 适配器，套件断言不变。
 import { DatabaseSync } from 'node:sqlite';
-import { ConflictError, QueryError } from '../../../A_client/A06_data_access/src/index.mjs';
-import { decodeCursor, encodeCursor, metricName } from '../../../A_client/A06_data_access/src/index.mjs';
+import { ConflictError, QueryError } from '#a06';
+import { decodeCursor, encodeCursor, metricName } from '#a06';
 
 const IDENT = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const MAX_LIMIT = 1000;

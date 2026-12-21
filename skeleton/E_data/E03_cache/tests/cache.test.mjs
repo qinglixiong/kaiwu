@@ -12,13 +12,13 @@ import {
   createMemoryDataSource,
   createSqlDataSource,
   createSqliteStore,
-} from '../../E04_persistence/src/index.mjs';
+} from '#e04';
 import {
   contractTable,
   createContractTable,
   seedNotes,
 } from '../../E04_persistence/tests/contract-suite.mjs';
-import { createRepository } from '../../E01_repository/src/index.mjs';
+import { createRepository } from '#e01';
 
 function spySource(base) {
   const calls = { get: 0, list: 0, save: 0, remove: 0, transaction: 0 };

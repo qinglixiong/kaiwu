@@ -5,7 +5,7 @@
  * 反序 stop 再 dispose，尽力清完所有组件（单个钩子失败不阻断其余清理），失败启动要回滚已启动组件。
  * 状态迁移复用 D06 状态机守卫：created → starting → running → stopping → stopped，异常进 failed。
  */
-import { createStateMachine } from '../../../D_domain/D06_invariant/src/index.mjs';
+import { createStateMachine } from '#d06';
 import { CompositionError } from './errors.mjs';
 
 export const LIFECYCLE_TRANSITIONS = Object.freeze({

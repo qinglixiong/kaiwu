@@ -11,7 +11,7 @@ import {
   encodeCursor,
   paginateCursor,
   paginateOffset,
-} from '../../../D_domain/D04_value_object/src/index.mjs';
+} from '#d04';
 
 function normalizeListQuery(query) {
   if (query === undefined || query === null) return {};

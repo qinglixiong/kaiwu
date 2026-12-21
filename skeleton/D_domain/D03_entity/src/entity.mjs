@@ -10,8 +10,8 @@
  *  - 版本（version）与是否已落库（persisted）是持久化元数据：新建不预设 expectVersion，
  *    已落库对象保存时带 expectVersion，成功后由 markPersisted() 推进，时间戳不在此自动生成（Clock 归端口）。
  */
-import { InvariantViolation, ensure } from '../../D06_invariant/src/index.mjs';
-import { initialVersion, isValidVersion, nextVersion, VERSION_FIELD } from '../../D06_invariant/src/index.mjs';
+import { InvariantViolation, ensure } from '#d06';
+import { initialVersion, isValidVersion, nextVersion, VERSION_FIELD } from '#d06';
 
 /** 实体 id 必须是去除首尾空白后非空的字符串（data-source 契约：实体必须带字符串 id）。 */
 export function assertEntityId(id) {

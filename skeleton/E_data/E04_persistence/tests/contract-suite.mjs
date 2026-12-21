@@ -12,7 +12,7 @@
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { defineTable, tableCreateSql } from '../../E02_orm/src/index.mjs';
+import { defineTable, tableCreateSql } from '#e02';
 import {
   aggregateSource,
   encodeCursor,
@@ -23,8 +23,8 @@ import {
   runGroupedQueryInMemory,
   runKeyQueryInMemory,
   runQueryInMemory,
-} from '../../../D_domain/D04_value_object/src/index.mjs';
-import { ConflictError } from '../../../D_domain/D06_invariant/src/index.mjs';
+} from '#d04';
+import { ConflictError } from '#d06';
 
 /** 契约测试共用表声明：覆盖 TEXT/INTEGER/布尔/JSON/版本列。 */
 export const contractTable = defineTable({

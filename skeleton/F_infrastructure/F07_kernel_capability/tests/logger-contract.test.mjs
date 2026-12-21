@@ -1,7 +1,7 @@
 // F07 对 Logger 的契约测试（契约：D_domain/D08_port/contracts/logger.md；实现落点 H01_observability）
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createLogger, createMemoryLogger, createNoopLogger } from '../../../H_cross_cutting/H01_observability/src/index.mjs';
+import { createLogger, createMemoryLogger, createNoopLogger } from '#h01';
 
 const factories = [
   ['createLogger(内存 sink)', () => {

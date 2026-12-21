@@ -8,7 +8,7 @@
  *  - allowMigrate(store, target) 返回 false 跳过并记录（支持 async）；
  *  - 非关系型 store（无 sql）不执行，记录在 report.nonSqlStores，不假装成功。
  */
-import { defineRepositoryRoutes } from '../../E01_repository/src/index.mjs';
+import { defineRepositoryRoutes } from '#e01';
 import { MigrationError, runSchemaMigrations, validateMigrations } from './migrator.mjs';
 import { ensureSchema } from './schema-sync.mjs';
 

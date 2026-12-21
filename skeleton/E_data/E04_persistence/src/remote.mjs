@@ -11,7 +11,7 @@
  * （RFC 9110 §13.1.1；B07 wire 的增量提案，服务端未支持时忽略该头、保持旧语义——见层内标准「未尽项」）。
  * 不实现 transaction（HTTP 无跨请求事务，调用方判空）。
  */
-import { ConflictError } from '../../../D_domain/D06_invariant/src/index.mjs';
+import { ConflictError } from '#d06';
 
 async function readError(res, fallback) {
   try {

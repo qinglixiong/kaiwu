@@ -24,13 +24,13 @@ import {
   selectCanSubmit,
   selectIsSubmitting,
   selectSubmitError,
-} from '../../../A_client/A03_state/src/index.mjs';
+} from '#a03';
 import {
   createMemoryDataSource,
   HttpDataSource,
   createMockFetch,
   ConflictError,
-} from '../../../A_client/A06_data_access/src/index.mjs';
+} from '#a06';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 

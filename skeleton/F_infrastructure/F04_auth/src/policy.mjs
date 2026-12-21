@@ -7,7 +7,7 @@
  *   - createD09RolePolicy：内化 Casbin 的 D09 内核实现（模型即配置、策略即数据）。
  * 两者同签名、同行为，双跑测试证明等价（tests/policy-parity.test.mjs）。
  */
-import { createEnforcer, createPolicySet } from '../../../D_domain/D09_policy/src/index.mjs';
+import { createEnforcer, createPolicySet } from '#d09';
 
 /** 契约数值口径（限制条款） */
 export const AUTH_LIMITS = Object.freeze({

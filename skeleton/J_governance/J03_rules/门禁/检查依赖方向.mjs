@@ -6,7 +6,9 @@
 //   3) C_application（内圈编排，除 C05 装配根）：禁止外部包 / node 内置模块
 //   4) C05 composition_root：装配根特例，允许认识所有层
 //   5) B07_contract：协议与契约，允许被任何域引用
-//   6) R-ARCH-05 入口封装：跨层 import 只准经目标层 src/index 门面（tests 夹具/J06 共享 lib 豁免）
+//   6) R-ARCH-05 入口封装（更好线·原生预防）：跨层 import 只准用 "#层码" 别名（经根 package.json imports
+//      映射到目标层 src/index 正门，Node 原生拒绝内部子路径）；跨层相对 src 引用判红（相对路径会绕过 imports）。
+//      tests 夹具/J06 共享 lib 豁免。别名映射由 imports-map 生成器投影，新鲜度由 build-all --check 看守。
 // 用法：node J_governance/J03_rules/门禁/检查依赖方向.mjs
 import fs from 'node:fs';
 import path from 'node:path';
@@ -70,9 +72,31 @@ const relOf = p => path.relative(root, p);
 const errors = [];
 const lineOf = (text, idx) => text.slice(0, idx).split('\n').length;
 
-// R-ARCH-05 入口封装：跨层 import 只准经目标层 src/index 门面，禁止直达别层 src 内部模块。
-// 豁免：目标层 tests/ 夹具（共享契约测试套件，非生产公开面）；J06 脚本/lib（门禁/生成器共享工具库，非层公开 API）。
-// 同层内部 import 不受此约束（层内高内聚）；src/index.* 是唯一公开入口（与层内标准"冻结公开面"一致）。
+// R-ARCH-05 入口封装（更好线）：读根 package.json 的 imports 别名映射（imports-map 生成器投影）。
+// 别名 "#d06" → D06 的 src/index.mjs 正门；Node 对未列出子路径原生拒绝（ERR_PACKAGE_IMPORT_NOT_DEFINED）。
+const importsMap = (() => {
+  const p = path.join(root, 'package.json');
+  if (!fs.existsSync(p)) { errors.push('缺根 package.json（imports 别名映射）：运行 imports-map 生成器'); return {}; }
+  try { return JSON.parse(fs.readFileSync(p, 'utf8')).imports || {}; }
+  catch (e) { errors.push(`package.json imports 解析失败：${e.message}`); return {}; }
+})();
+const aliasToCode = new Map(); // '#d06' -> 'D06'
+for (const [alias, target] of Object.entries(importsMap)) {
+  if (!alias.startsWith('#')) { errors.push(`imports 键须以 # 开头：${alias}`); continue; }
+  const code = alias.slice(1).toUpperCase();
+  const tl = layers.find(l => l.code === code);
+  if (!tl) { errors.push(`imports 别名 ${alias} 指向未登记层 ${code}`); continue; }
+  const abs = path.resolve(root, target);
+  const relT = path.relative(tl.absDir, abs).split(path.sep);
+  if (path.basename(abs) !== 'index.mjs' || !relT.includes('src') || !fs.existsSync(abs)) {
+    errors.push(`imports 别名 ${alias} 须指向 ${code} 的 src/index.mjs 正门（实际 ${target}）`); continue;
+  }
+  aliasToCode.set(alias, code);
+}
+
+// 跨层相对 src 引用＝绕过 imports 原生封装的 loophole，判红须改用 #别名。
+// 豁免：目标层 tests/ 夹具（共享契约测试套件，非生产公开面）；J06 脚本/lib（门禁/生成器共享工具库）。
+// 同层内部相对 import 不受约束（层内高内聚）。正门强制由 imports 字段原生完成，门禁堵相对路径绕过。
 function encapsulationViolation(file, targetAbs, targetCode, spec, text, idx) {
   const tl = layers.find(l => l.code === targetCode);
   if (!tl) return null;
@@ -80,10 +104,9 @@ function encapsulationViolation(file, targetAbs, targetCode, spec, text, idx) {
   const segs = relTarget.split(path.sep);
   if (targetCode === 'J06' && segs[0] === '脚本' && segs[1] === 'lib') return null; // 共享工具库豁免
   if (segs[0] !== 'src') return null; // tests 夹具/契约/根入口不在此列
-  if (/^index\.(mjs|js|ts|cjs)$/.test(path.basename(targetAbs))) return null; // 正门
-  return `${relOf(file)}:${lineOf(text, idx)} (${layerCodeOfPath(file)}) → 跨层须走 ${targetCode} 的 src/index 门面，禁止直达内部 "${spec}"（R-ARCH-05 入口封装）`;
+  return `${relOf(file)}:${lineOf(text, idx)} (${layerCodeOfPath(file)}) → 跨层须用 "#${targetCode.toLowerCase()}" 别名（imports 原生封装），禁止相对路径直达 ${targetCode} 的 src "${spec}"（R-ARCH-05 入口封装）`;
 }
-// 负例自测：证明封装规则真的会咬人（内部穿透判红、正门与共享库放行）
+// 负例自测：证明封装规则真的会咬人（相对跨层 src 判红、共享库放行、别名映射正确、原生拒绝内部子路径）
 (function selfTest() {
   const src = path.join(root, 'D_domain/D01_service/src/crud-rules.mjs');
   const internal = path.join(root, 'D_domain/D06_invariant/src/invariant.mjs');
@@ -91,13 +114,27 @@ function encapsulationViolation(file, targetAbs, targetCode, spec, text, idx) {
   const lib = path.join(root, 'J_governance/J06_scripts/脚本/lib/layer-meta.mjs');
   const t = 'import x from "y";';
   if (!encapsulationViolation(src, internal, 'D06', '../../D06_invariant/src/invariant.mjs', t, 0)) {
-    console.error('✗ 入口封装自测失败：跨层直达 src 内部未被判红（门禁是 no-op）'); process.exit(1);
+    console.error('✗ 入口封装自测失败：跨层相对直达 src 内部未被判红（门禁是 no-op）'); process.exit(1);
   }
-  if (encapsulationViolation(src, index, 'D06', '../../D06_invariant/src/index.mjs', t, 0)) {
-    console.error('✗ 入口封装自测失败：src/index 正门被误判'); process.exit(1);
+  if (!encapsulationViolation(src, index, 'D06', '../../D06_invariant/src/index.mjs', t, 0)) {
+    console.error('✗ 入口封装自测失败：跨层相对直达 src/index 未被判红（相对路径绕过 imports 的 loophole 未堵）'); process.exit(1);
   }
   if (encapsulationViolation(src, lib, 'J06', '../../J06_scripts/脚本/lib/layer-meta.mjs', t, 0)) {
     console.error('✗ 入口封装自测失败：J06 共享工具库豁免失效'); process.exit(1);
+  }
+  if (aliasToCode.get('#d06') !== 'D06') {
+    console.error('✗ 入口封装自测失败：别名 #d06 未映射到 D06（imports 映射缺失或错误）'); process.exit(1);
+  }
+  // 原生预防实证：正门可解析、内部子路径被 Node 原生拒绝（更好线的核心证据）
+  try {
+    import.meta.resolve('#d06');
+  } catch (e) {
+    console.error('✗ 入口封装自测失败：正门 #d06 无法原生解析：' + e.code); process.exit(1);
+  }
+  let refused = false;
+  try { import.meta.resolve('#d06/invariant.mjs'); } catch (e) { refused = e.code === 'ERR_PACKAGE_IMPORT_NOT_DEFINED'; }
+  if (!refused) {
+    console.error('✗ 入口封装自测失败：#d06/invariant.mjs 未被 Node 原生拒绝（更好线封装失效）'); process.exit(1);
   }
 })();
 
@@ -203,6 +240,23 @@ for (const layer of layers) {
 
     for (const { spec, idx } of specifiers) {
       const isRelative = spec.startsWith('./') || spec.startsWith('../');
+      const isAlias = spec.startsWith('#');
+      if (isAlias) {
+        // #层码 别名：经 imports 映射到目标层 index 正门（原生封装），按跨层依赖查方向
+        const targetCode = aliasToCode.get(spec);
+        if (!targetCode) {
+          errors.push(`${relOf(file)}:${lineOf(text, idx)} (${code}) → 未定义的 imports 别名 "${spec}"（Node 原生会拒绝；跨层须用 "#层码" 正门，R-ARCH-05）`);
+          continue;
+        }
+        if (targetCode === code) continue; // 同层别名
+        if (targetCode === 'B07') continue; // 协议与契约共享
+        if (letter === 'I' || letter === 'J' || code === 'C05') continue;
+        const allowed = allowedDomains[letter];
+        if (allowed && !allowed.includes(targetCode[0])) {
+          errors.push(`${relOf(file)}:${lineOf(text, idx)} (${code}) → 禁止依赖 ${targetCode}（${spec}）：${letter} 域只允许依赖 ${allowed.join('/')} 域`);
+        }
+        continue;
+      }
       if (isRelative) {
         const targetAbs = path.resolve(path.dirname(file), spec);
         const targetCode = layerCodeOfPath(targetAbs);
@@ -242,4 +296,4 @@ if (errors.length) {
   console.error(`依赖方向检查失败（${errors.length} 项）：\n- ` + errors.join('\n- '));
   process.exit(1);
 }
-console.log(`依赖方向检查通过：扫描 ${fileCount} 个源文件（层目录 ${layers.length} 个），无越权依赖、内核保持纯净、跨层均走 index 门面（入口封装自测通过）。`);
+console.log(`依赖方向检查通过：扫描 ${fileCount} 个源文件（层目录 ${layers.length} 个），无越权依赖、内核保持纯净、跨层均用 #别名 经 imports 原生封装（正门可解析/内部子路径原生拒绝/相对跨层判红，自测通过）。`);

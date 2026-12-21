@@ -6,7 +6,7 @@
  */
 import {
   SystemClock, FakeIdGenerator, SecureRandom, createPasswordHasher, DEFAULT_PBKDF2_ITERATIONS, sha256Hex,
-} from '../../F07_kernel_capability/src/index.mjs';
+} from '#f07';
 import {
   AUTH_LIMITS, AUTH_COOKIE, assertPasswordPolicy, splitAccount, normalizeIdentifier,
   readCookie, extractSessionToken, createLoginLockout, createRolePolicy,

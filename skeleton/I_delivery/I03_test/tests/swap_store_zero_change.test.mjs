@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { createMemoryDataSource, HttpDataSource, createMockFetch } from '../../../A_client/A06_data_access/src/index.mjs';
+import { createMemoryDataSource, HttpDataSource, createMockFetch } from '#a06';
 import { runBusinessFlow } from './todo_business.mjs';
 import { createSqliteDataSource } from './sqlite_baseline_source.mjs';
 

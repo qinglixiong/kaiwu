@@ -12,8 +12,8 @@
  * （KV 无服务端索引：单次批量读取后在适配器内按 D04 内核等价求值，engine='memory'，不伪称下推）。
  * 不实现 transaction（KV 无事务，调用方判空）。
  */
-import { runAggregateInMemory, runGroupedQueryInMemory, runKeyQueryInMemory, runQueryInMemory } from '../../../D_domain/D04_value_object/src/index.mjs';
-import { hasVersionColumn } from '../../E02_orm/src/index.mjs';
+import { runAggregateInMemory, runGroupedQueryInMemory, runKeyQueryInMemory, runQueryInMemory } from '#d04';
+import { hasVersionColumn } from '#e02';
 import { runList, fieldsOfTable } from './list.mjs';
 import { assertWritableEntity, planVersionedSave } from './versioning.mjs';
 

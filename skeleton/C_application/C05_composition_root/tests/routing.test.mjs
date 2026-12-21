@@ -11,7 +11,7 @@ import {
   defineRoutes,
 } from '../src/routing.mjs';
 import { isCompositionError } from '../src/errors.mjs';
-import { runQueryInMemory } from '../../../D_domain/D04_value_object/src/index.mjs';
+import { runQueryInMemory } from '#d04';
 
 function createFakeSource(label, seed = []) {
   const rows = new Map(seed.map((r) => [r.id, { ...r }]));

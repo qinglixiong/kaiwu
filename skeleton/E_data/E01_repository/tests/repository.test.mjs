@@ -17,15 +17,15 @@ import {
   createMemoryDataSource,
   createSqlDataSource,
   createSqliteStore,
-} from '../../E04_persistence/src/index.mjs';
+} from '#e04';
 import {
   contractTable,
   createContractTable,
   defineDataSourceContractTests,
   seedNotes,
 } from '../../E04_persistence/tests/contract-suite.mjs';
-import { createSqliteStore as newSqliteStore } from '../../E04_persistence/src/index.mjs';
-import { querySource } from '../../../D_domain/D04_value_object/src/index.mjs';
+import { createSqliteStore as newSqliteStore } from '#e04';
+import { querySource } from '#d04';
 
 // ---------- 1) 契约套件：仓储实现 DataSource 端口形状（换装只换 store 绑定） ----------
 

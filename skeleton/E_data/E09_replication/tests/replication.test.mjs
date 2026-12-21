@@ -15,7 +15,7 @@ import {
   runSnapshotSync,
   verifyConsistency,
 } from '../src/index.mjs';
-import { createMemoryDataSource } from '../../E04_persistence/src/index.mjs';
+import { createMemoryDataSource } from '#e04';
 
 const pad = (n) => String(n).padStart(3, '0');
 const row = (n, extra = {}) => ({ id: `r${pad(n)}`, name: `row-${n}`, version: 1, ...extra });

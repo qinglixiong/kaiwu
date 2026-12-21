@@ -16,14 +16,14 @@ import {
   compileQuerySelect,
   createMapper,
   hasVersionColumn,
-} from '../../E02_orm/src/index.mjs';
+} from '#e02';
 import {
   ConflictError,
   assertVersion,
   initialVersion,
   nextVersion,
-} from '../../../D_domain/D06_invariant/src/index.mjs';
-import { clampLimit, decodeCursor, encodeCursor, metricName } from '../../../D_domain/D04_value_object/src/index.mjs';
+} from '#d06';
+import { clampLimit, decodeCursor, encodeCursor, metricName } from '#d04';
 import { runList } from './list.mjs';
 import { assertWritableEntity } from './versioning.mjs';
 

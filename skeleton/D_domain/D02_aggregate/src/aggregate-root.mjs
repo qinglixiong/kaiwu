@@ -10,9 +10,9 @@
  *  - 事件只进内存缓冲：raise(event) 记录，由应用层在保存事务内经端口落 Outbox（禁止在聚合内直接发消息）；
  *  - 事件里的时间/操作者等外部事实由调用方通过端口取好后传入，内核不取当前时间、不生成随机数。
  */
-import { Entity } from '../../D03_entity/src/index.mjs';
-import { deepFreeze } from '../../D04_value_object/src/index.mjs';
-import { InvariantViolation, collectViolations } from '../../D06_invariant/src/index.mjs';
+import { Entity } from '#d03';
+import { deepFreeze } from '#d04';
+import { InvariantViolation, collectViolations } from '#d06';
 
 export class AggregateRoot extends Entity {
   #events = [];

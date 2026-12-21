@@ -9,7 +9,7 @@ import {
   assertVersion,
   initialVersion,
   nextVersion,
-} from '../../../D_domain/D06_invariant/src/index.mjs';
+} from '#d06';
 
 export function assertWritableEntity(entity) {
   if (!entity || typeof entity !== 'object' || Array.isArray(entity)) throw new TypeError('实体必须是对象');

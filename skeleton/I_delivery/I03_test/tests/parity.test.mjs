@@ -2,11 +2,11 @@
 // 口径来源：D_domain/D08_port/contracts/data-source.md；SQL 侧同时覆盖：I03 内置 node:sqlite 基准适配器（独立参照）+ E02/E04 真实关系适配器（生产下推路径）。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createMemoryDataSource, QueryError } from '../../../A_client/A06_data_access/src/index.mjs';
-import { defineTable } from '../../../E_data/E02_orm/src/index.mjs';
-import { createSqlDataSource } from '../../../E_data/E04_persistence/src/index.mjs';
-import { ensureSchema } from '../../../E_data/E08_migration/src/index.mjs';
-import { createSqliteStore } from '../../../E_data/E04_persistence/src/index.mjs';
+import { createMemoryDataSource, QueryError } from '#a06';
+import { defineTable } from '#e02';
+import { createSqlDataSource } from '#e04';
+import { ensureSchema } from '#e08';
+import { createSqliteStore } from '#e04';
 import { createSqliteDataSource } from './sqlite_baseline_source.mjs';
 
 const NOTES = [

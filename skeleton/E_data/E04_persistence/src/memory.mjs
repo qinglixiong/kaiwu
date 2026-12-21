@@ -7,7 +7,7 @@
  * 能力：CRUD、list、版本比较写（表声明 version 列时）、transaction（串行＋失败回滚快照）。
  * 不实现可选查询下推（select/selectGrouped/selectKeys/aggregate 不挂）——由 D04 querySource 显式走内存求值。
  */
-import { hasVersionColumn } from '../../E02_orm/src/index.mjs';
+import { hasVersionColumn } from '#e02';
 import { assertWritableEntity, planVersionedSave } from './versioning.mjs';
 import { fieldsOfTable, runList } from './list.mjs';
 

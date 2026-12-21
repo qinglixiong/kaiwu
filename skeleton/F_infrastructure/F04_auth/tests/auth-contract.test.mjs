@@ -6,7 +6,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FakeClock, FakeRandom, sha256Hex } from '../../F07_kernel_capability/src/index.mjs';
+import { FakeClock, FakeRandom, sha256Hex } from '#f07';
 import {
   createBetterAuthFacade, createMemoryAuth,
   AUTH_LIMITS, AUTH_COOKIE,

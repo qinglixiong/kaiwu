@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { HttpDataSource, ConflictError } from '../../../A_client/A06_data_access/src/index.mjs';
+import { HttpDataSource, ConflictError } from '#a06';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const wireContractPath = path.resolve(here, '../../../B_edge/B07_contract/contracts/remote-wire.md');

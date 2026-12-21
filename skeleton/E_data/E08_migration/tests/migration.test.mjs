@@ -14,8 +14,8 @@ import {
   runSchemaMigrations,
   validateMigrations,
 } from '../src/index.mjs';
-import { createSqliteStore } from '../../E04_persistence/src/index.mjs';
-import { defineTable } from '../../E02_orm/src/index.mjs';
+import { createSqliteStore } from '#e04';
+import { defineTable } from '#e02';
 
 async function tableExists(sql, name) {
   const rows = await sql.exec(`SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?`, [name]);

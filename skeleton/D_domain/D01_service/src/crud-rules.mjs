@@ -4,7 +4,7 @@
  *          规则用 D06 不变量原语（invariant）表达——D06 只收原语不收业务内容（D06.json 边界），业务域用原语写规则。
  * 表单校验规则＋实体写保护，零 IO、零框架。守卫返回错误文案，返回 null 表示通过（文案与判定逐字不变）。
  */
-import { invariant } from '../../D06_invariant/src/index.mjs';
+import { invariant } from '#d06';
 
 const isEmpty = (v) => v === undefined || v === null || String(v).trim() === '';
 

@@ -4,7 +4,7 @@
  * 结构化字段走 fields；凭据（token/password/API Key）不得写入日志，无例外。
  * 输出：一行一条 JSON（12-Factor XI），字段先经 H04 脱敏。
  */
-import { redactObject, redactText } from '../../H04_security/src/index.mjs';
+import { redactObject, redactText } from '#h04';
 
 export const LOG_LEVELS = Object.freeze({ debug: 10, info: 20, warn: 30, error: 40 });
 
