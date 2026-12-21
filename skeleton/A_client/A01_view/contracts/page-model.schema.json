@@ -7,7 +7,6 @@
   "required": [
     "id",
     "title",
-    "chrome",
     "content"
   ],
   "additionalProperties": false,
@@ -29,13 +28,6 @@
       "items": {
         "$ref": "#/$defs/breadcrumb"
       }
-    },
-    "chrome": {
-      "enum": [
-        "shell",
-        "content"
-      ],
-      "description": "shell=壳按 title/description/actions 渲染标准页头；content=页面自带页头（过渡态，S45 清除）"
     },
     "actions": {
       "type": "array",

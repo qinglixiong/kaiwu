@@ -2,7 +2,7 @@
 card: S43
 title: cooladmin 壳按槽位契约规格重实现并通过同一套契约测试
 level: card
-status: pending
+status: done
 date: 2026-12-21
 deciders: 用户（换壳页面不改；不留口子）＋治理 AI
 depends: [S39, S40, S41]

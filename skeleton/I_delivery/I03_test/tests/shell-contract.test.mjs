@@ -62,8 +62,7 @@ test('页面模型可脱离壳构造并通过契约校验；壳布局类一律�
   const model = createPageModel({
     id: 'demo',
     title: '演示页',
-    chrome: 'shell',
-    requiredSlots: ['main'],
+      requiredSlots: ['main'],
     content: [h('section', { class: 'app-page' }, [h('p', {}, 'hello')])],
   });
   assert.deepEqual(validatePageModel(model), []);
@@ -89,7 +88,6 @@ const SAMPLE_PROJECT = (shell) => ({
 const sampleModel = () => createPageModel({
   id: 'demo-page',
   title: '示例页',
-  chrome: 'shell',
   description: '用于双壳契约测试的页面模型',
   requiredSlots: ['main', 'overlay'],
   actions: [h('a', { class: 'button', 'data-variant': 'solid', 'data-tone': 'brand', 'data-size': 'sm', href: '#act', 'data-testid': 'action-marker' }, '动作')],
@@ -131,16 +129,16 @@ test('壳契约双跑：槽位能力声明与实际渲染一致（降级/不支�
     const unsupported = Object.entries(cap.slots).find(([, c]) => c.state === 'unsupported')?.[0];
     assert.ok(unsupported, `${shell} 至少应有一个 unsupported 槽位用于验证显式失败`);
     assert.throws(() => renderFor(shell, createPageModel({
-      id: 'need-unsupported', title: '不支持槽位', chrome: 'shell', requiredSlots: ['main', unsupported],
+      id: 'need-unsupported', title: '不支持槽位', requiredSlots: ['main', unsupported],
       content: [h('p', {}, 'x')],
     })), (e) => e instanceof ShellContractError && e.message.includes(unsupported), `${shell} requiredSlots 含 unsupported 未报错`);
     assert.throws(() => renderFor(shell, createPageModel({
-      id: 'inject-unsupported', title: '注入不支持槽位', chrome: 'shell', requiredSlots: ['main'],
+      id: 'inject-unsupported', title: '注入不支持槽位', requiredSlots: ['main'],
       slots: { [unsupported]: [h('div', {}, 'x')] }, content: [h('p', {}, 'x')],
     })), (e) => e instanceof ShellContractError && e.message.includes(unsupported), `${shell} 注入 unsupported 槽位未报错`);
     // 2) 壳自有槽位不得由页面注入
     assert.throws(() => renderFor(shell, createPageModel({
-      id: 'inject-owned', title: '注入自有槽位', chrome: 'shell', requiredSlots: ['main'],
+      id: 'inject-owned', title: '注入自有槽位', requiredSlots: ['main'],
       slots: { main: [h('div', {}, 'x')] }, content: [h('p', {}, 'x')],
     })), (e) => e instanceof ShellContractError || e instanceof Error, `${shell} 允许页面注入壳自有 main 槽位`);
     // 3) degraded 槽位必须按声明降级到目标槽（cooladmin：page-header → main inline；project-switcher → topbar replace）
@@ -163,8 +161,7 @@ test('页面模型跨壳验证：同一份驾驶舱形态页面模型在 console
   const cockpitModel = createPageModel({
     id: 'ledger',
     title: '流水台账',
-    chrome: 'shell',
-    description: '先选项目，再按类别、状态或关键词查找流水。',
+      description: '先选项目，再按类别、状态或关键词查找流水。',
     requiredSlots: ['main', 'overlay'],
     actions: [h('a', { class: 'button', 'data-variant': 'solid', 'data-tone': 'brand', 'data-size': 'sm', href: '#create', 'data-testid': 'ledger-action' }, '登记一条')],
     content: [

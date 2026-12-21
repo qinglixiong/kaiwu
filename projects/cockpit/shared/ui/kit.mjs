@@ -63,7 +63,6 @@ export function pageModel(ctx, { title, desc = '', actions = [], children = [], 
   return createPageModel({
     id: ctx.page.id,
     title,
-    chrome: 'shell',
     ...(desc ? { description: desc } : {}),
     ...(ctx.page.icon ? { icon: ctx.page.icon } : {}),
     actions: (Array.isArray(actions) ? actions : [actions]).filter(Boolean),

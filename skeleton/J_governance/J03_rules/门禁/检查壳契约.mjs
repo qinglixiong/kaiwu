@@ -3,8 +3,10 @@
 //   1) A10 壳槽位契约唯一源合法：版本语义化、槽位 id 唯一 kebab-case、requiredSlots ⊆ slots；
 //   2) 每套已登记壳（shells/<name>/passport.json）必须有 capabilities.json，过 schema，覆盖全部槽位、
 //      无未知槽位、版本一致、adapter 合法；requiredSlots 必须 provided；degraded 必须显式指向 provided 目标槽；
-//   3) 页面侧不得出现壳布局类 / 壳指令属性 / 壳节点查询（当前存量 0；迁移期禁止新增）；
-//   4) A01 页面模型契约 schema 在位。
+//   3) 页面侧不得出现壳布局类 / 壳指令属性 / 壳节点查询（零容忍）；
+//   3b) S45 完整形态：页面必须返回页面模型（覆盖率 100%），不得裸 VNode 直返；C05 不得残留 VNode/chrome 过渡分支；
+//   3c) 壳声明的适配器必须在 C05 真实实现（native → ADAPTERS 注册 + 文件存在；未实现容器适配器禁止声明可用）；
+//   4) A01 页面模型契约 schema 在位且无过渡字段 chrome。
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -85,6 +87,38 @@ for (const name of shells) {
   }
 }
 
+
+/* 2b) 壳适配器必须声明并实现能力（S45：禁止只声明不实现或静默回落） */
+const portPath = path.join(skeletonRoot, 'C_application/C05_composition_root/src/app/shell-port.mjs');
+const portSrc = fs.existsSync(portPath) ? fs.readFileSync(portPath, 'utf8') : '';
+if (!portSrc) errors.push('C05 shell-port.mjs 不存在');
+const adaptersBlock = portSrc.match(/const ADAPTERS = \{([\s\S]*?)\};/)?.[1] ?? '';
+let implementedAdapters = 0;
+for (const name of shells) {
+  const capPath = path.join(shellsDir, name, 'capabilities.json');
+  if (!fs.existsSync(capPath)) continue;
+  const caps = readJson(capPath, `shells/${name}/capabilities.json`);
+  if (!caps) continue;
+  if (caps.adapter !== 'native') {
+    errors.push(`shells/${name}：声明 adapter=${caps.adapter}，但容器适配器尚未按 S46 规程实现与验收，禁止声明可用`);
+    continue;
+  }
+  const binding = adaptersBlock.match(new RegExp(`(?:^|[,{\\s])${name}\\s*:\\s*([A-Za-z_$][\\w$]*)`, 'm'))?.[1];
+  if (!binding) { errors.push(`shells/${name}：声明 adapter=native，但 C05 shell-port.mjs 的 ADAPTERS 未注册该壳适配器`); continue; }
+  const imp = portSrc.match(new RegExp(`import\\s*\\{[^}]*\\b${binding}\\b[^}]*\\}\\s*from\\s*['"]([^'"]+)['"]`));
+  if (!imp) { errors.push(`shells/${name}：ADAPTERS.${name} 绑定的 ${binding} 未从模块导入（禁止内联假实现）`); continue; }
+  const adapterFile = path.resolve(path.dirname(portPath), imp[1]);
+  if (!fs.existsSync(adapterFile)) { errors.push(`shells/${name}：适配器实现文件不存在（${path.relative(repoRoot, adapterFile)}）`); continue; }
+  const adapterSrc = fs.readFileSync(adapterFile, 'utf8');
+  if (!new RegExp(`export\\s+(?:function|const)\\s+${binding}\\b`).test(adapterSrc)) { errors.push(`shells/${name}：适配器模块 ${path.relative(repoRoot, adapterFile)} 未导出 ${binding}`); continue; }
+  implementedAdapters++;
+}
+// 禁止过渡分支回潮（S45）：C05/A01 不得恢复裸 VNode 适配或 chrome 过渡字段
+for (const rel of ['C_application/C05_composition_root/src/app/shell-port.mjs', 'C_application/C05_composition_root/src/app/shell.mjs', 'C_application/C05_composition_root/src/app/shell-cooladmin.mjs']) {
+  const src = fs.readFileSync(path.join(skeletonRoot, rel), 'utf8');
+  if (/chrome\s*===\s*['"]content['"]|chrome\s*:\s*['"]content['"]|\bisVNode\s*\(/.test(src)) errors.push(`${rel}：残留已废弃的 VNode/chrome 过渡分支（R-CN-24・S45）`);
+}
+
 /* 3) 页面侧壳耦合扫描（禁止壳布局类 / 壳指令属性 / 壳节点查询；存量 0） */
 const SHELL_CLASS = /\bhs-(?:shell|rail|topbar|topbar-band|tabstrip|tabbar|center|canvas|body|main-col|right|drawer|status|bottom-wrap|dash-fragment|dash-page-scroll|dash-page-scroll-body|page|page-head|page-titles|page-desc|page-actions|page-body)\b/;
 const SHELL_DIRECTIVE = /data-shell-(?:action|insert)/;
@@ -113,12 +147,42 @@ for (const file of walk(projectsDir)) {
   });
 }
 
+
+/* 3b) 页面模型覆盖率 100%：每个页面视图必须返回页面模型，不得裸 VNode 直返 */
+const PAGE_MODEL_TOKEN = /\b(?:createPageModel|pageModel|renderDesignPage|renderHelpPage|listPageModel)\b/;
+const RAW_VNODE_RETURN = /(?:^|\s)return\s+h\s*\(/m;
+let viewFiles = 0;
+let pageModelViews = 0;
+const viewViolations = [];
+const walkViews = (dir, out = []) => {
+  if (!fs.existsSync(dir)) return out;
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (['node_modules', '.git', 'tests', 'assets', 'out', '.local'].includes(e.name)) continue;
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) walkViews(p, out);
+    else if (e.name === 'view.mjs' && p.includes(`${path.sep}modules${path.sep}`)) out.push(p);
+  }
+  return out;
+};
+for (const file of walkViews(path.join(repoRoot, 'projects'))) {
+  viewFiles++;
+  const rel = path.relative(repoRoot, file);
+  const src = fs.readFileSync(file, 'utf8');
+  const ok = PAGE_MODEL_TOKEN.test(src) && !RAW_VNODE_RETURN.test(src);
+  if (ok) pageModelViews++;
+  else viewViolations.push(`${rel}：页面视图未返回页面模型（必须使用创建页面模型 / 声明式页面模型助手）${RAW_VNODE_RETURN.test(src) ? '，且存在裸 return h(...)' : ''}`);
+}
+for (const v of viewViolations.slice(0, 20)) errors.push(`${v}（R-CN-24・S45 页面模型覆盖）`);
+if (viewFiles === 0) errors.push('未扫描到任何页面视图（页面模型覆盖检查异常）');
+
 /* 4) A01 页面模型契约 schema 在位 */
 const pmSchema = readJson(pageModelSchemaPath, 'A01 page-model.schema.json');
 if (pmSchema) {
   if (pmSchema.$schema !== 'https://json-schema.org/draft/2020-12/schema') errors.push('page-model.schema.json：$schema 非 JSON Schema 2020-12');
   for (const k of ['id', 'title', 'content']) if (!(pmSchema.required || []).includes(k)) errors.push(`page-model.schema.json：required 缺 ${k}`);
   if (pmSchema.additionalProperties !== false) errors.push('page-model.schema.json：顶层必须 additionalProperties:false（禁止夹带壳私有字段）');
+  if ('chrome' in (pmSchema.properties || {})) errors.push('page-model.schema.json：残留已废弃的 chrome 过渡字段（S45 清除）');
+  if ((pmSchema.required || []).includes('chrome')) errors.push('page-model.schema.json：required 不得再包含 chrome');
 }
 
 if (errors.length) {
@@ -127,4 +191,4 @@ if (errors.length) {
   if (errors.length > 30) console.error(` - …另有 ${errors.length - 30} 项`);
   process.exit(1);
 }
-console.log(`✓ R-CN-24 壳槽位契约：契约 v${contract.version}（${ids.size} 槽）· ${declared} 套壳能力声明完整 · 页面侧壳耦合扫描 ${scannedFiles} 文件 0 处`);
+console.log(`✓ R-CN-24 壳槽位契约：契约 v${contract.version}（${ids.size} 槽）· ${declared} 套壳能力声明完整 · ${implementedAdapters} 个 native 适配器已注册实现 · 页面侧壳耦合扫描 ${scannedFiles} 文件 0 处 · 页面模型覆盖 ${pageModelViews}/${viewFiles}（100%）`);

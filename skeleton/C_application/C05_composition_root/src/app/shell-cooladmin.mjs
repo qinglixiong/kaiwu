@@ -66,7 +66,6 @@ function buildMainNodes({ pageModel, slots, flash, title }) {
   const flashBox = flash && (flash.message || flash.error)
     ? h('div', { class: `ca-alert${flash.error ? ' is-danger' : ''}`, role: 'status' }, text(flash.error || flash.message))
     : null;
-  if (pageModel.chrome === 'content') return [flashBox, ...pageNodes];
   const headerActions = [...(pageModel.actions || []), ...(slots['page-header'] || [])];
   const header = h('header', { class: 'ca-page-head', 'data-slot': 'page-header' }, [
     h('div', { class: 'ca-page-titles' }, [

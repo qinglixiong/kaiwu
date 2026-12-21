@@ -1,6 +1,6 @@
-import { h } from '#a01';
+import { h, createPageModel } from '#a01';
 import {
-  pageHead, card, stat, btnLink, submitBtn, statusBadge, field, selectField, form, table,
+  card, stat, btnLink, submitBtn, statusBadge, field, selectField, form, table,
   money, csrfInput, hiddenInput, icon,
 } from '../../../../../shared/ui/common.mjs';
 
@@ -57,21 +57,26 @@ export default function view(ctx) {
     ]),
   ]);
 
-  return h('div', { class: 'app-page' }, [
-    h('div', { class: 'storefront-hero' }, [
-      h('div', {}, [h('h2', {}, [icon('cart', 'app-icon-sm'), ' 商城前台 · 商品目录']), h('p', {}, '多项目共享同一套地基与外壳：左上角项目切换可回到驾驶舱，数据独立存放在 projects/storefront/data。')]),
-      btnLink('/cockpit/business/registry/projects', '回到驾驶舱', { variant: 'secondary', size: 'sm', iconName: 'arrow-left' }),
+  return createPageModel({
+    id: ctx.page.id,
+    title: '商品目录',
+    description: '商品增删改查、库存预警与在售状态管理。',
+    ...(ctx.page.icon ? { icon: ctx.page.icon } : {}),
+    actions: [canWrite ? btnLink(`${ctx.page.route}?new=1`, '新建商品', { variant: 'primary', iconName: 'plus' }) : null].filter(Boolean),
+    requiredSlots: ['main'],
+    content: h('div', { class: 'app-page' }, [
+      h('div', { class: 'storefront-hero' }, [
+        h('div', {}, [h('h2', {}, [icon('cart', 'app-icon-sm'), ' 商城前台 · 商品目录']), h('p', {}, '多项目共享同一套地基与外壳：左上角项目切换可回到驾驶舱，数据独立存放在 projects/storefront/data。')]),
+        btnLink('/cockpit/business/registry/projects', '回到驾驶舱', { variant: 'secondary', size: 'sm', iconName: 'arrow-left' }),
+      ]),
+      h('div', { class: 'app-stats' }, [
+        stat('商品总数', products.length, `在售 ${onSale.length}`),
+        stat('库存告警', lowStock.length, '在售且库存 ≤ 10'),
+        stat('平均价格', money(avg), '在售商品'),
+        stat('数据位置', '本地文件', 'projects/storefront/data'),
+      ]),
+      formCard,
+      card({ title: '商品列表', sub: `共 ${products.length} 个`, body: table({ headers: ['商品', 'SKU', { label: '价格', right: true }, { label: '库存', right: true }, '状态', { label: '操作', right: true }], rows, empty: '还没有商品' }) }),
     ]),
-    pageHead('商品目录', '商品增删改查、库存预警与在售状态管理。', [
-      canWrite ? btnLink(`${ctx.page.route}?new=1`, '新建商品', { variant: 'primary', iconName: 'plus' }) : null,
-    ]),
-    h('div', { class: 'app-stats' }, [
-      stat('商品总数', products.length, `在售 ${onSale.length}`),
-      stat('库存告警', lowStock.length, '在售且库存 ≤ 10'),
-      stat('平均价格', money(avg), '在售商品'),
-      stat('数据位置', '本地文件', 'projects/storefront/data'),
-    ]),
-    formCard,
-    card({ title: '商品列表', sub: `共 ${products.length} 个`, body: table({ headers: ['商品', 'SKU', { label: '价格', right: true }, { label: '库存', right: true }, '状态', { label: '操作', right: true }], rows, empty: '还没有商品' }) }),
-  ]);
+  });
 }

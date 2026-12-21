@@ -1,6 +1,6 @@
-import { h } from '#a01';
+import { h, createPageModel } from '#a01';
 import {
-  pageHead, card, stat, btnLink, submitBtn, statusBadge, field, selectField, form, table,
+  card, stat, btnLink, submitBtn, statusBadge, field, selectField, form, table,
   money, csrfInput, hiddenInput, dateShort,
 } from '../../../../../shared/ui/common.mjs';
 
@@ -72,19 +72,23 @@ export default function view(ctx) {
     ]),
   ]);
 
-  return h('div', { class: 'app-page' }, [
-    pageHead('订单列表', '订单增删改、状态流转与金额汇总。', [
-      btnLink('/storefront/business/catalog/catalog', '去商品目录', { variant: 'ghost', size: 'sm', iconName: 'grid' }),
-      canWrite ? btnLink(`${ctx.page.route}?new=1`, '新建订单', { variant: 'primary', iconName: 'plus' }) : null,
+  return createPageModel({
+    id: ctx.page.id,
+    title: '订单列表',
+    description: '订单增删改、状态流转与金额汇总。',
+    ...(ctx.page.icon ? { icon: ctx.page.icon } : {}),
+    actions: [btnLink('/storefront/business/catalog/catalog', '去商品目录', { variant: 'ghost', size: 'sm', iconName: 'grid' }), canWrite ? btnLink(`${ctx.page.route}?new=1`, '新建订单', { variant: 'primary', iconName: 'plus' }) : null].filter(Boolean),
+    requiredSlots: ['main'],
+    content: h('div', { class: 'app-page' }, [
+      h('div', { class: 'app-stats' }, [
+        stat('订单数', rowsData.length, statusFilter ? `筛选：${statusFilter}` : '全部状态'),
+        stat('已支付金额', money(paid.reduce((s, o) => s + Number(o.amount || 0), 0)), `${paid.length} 笔`),
+        stat('待支付', pending, '需要跟进'),
+        stat('平均客单', money(rowsData.length ? rowsData.reduce((s, o) => s + Number(o.amount || 0), 0) / rowsData.length : 0), '筛选范围内'),
+      ]),
+      card({ title: '按状态筛选', body: filter }),
+      formCard,
+      card({ title: '订单', sub: `当前 ${rowsData.length} 条`, body: table({ headers: ['订单号', '客户', { label: '金额', right: true }, '状态', '流转', { label: '操作', right: true }], rows, empty: '暂无订单' }) }),
     ]),
-    h('div', { class: 'app-stats' }, [
-      stat('订单数', rowsData.length, statusFilter ? `筛选：${statusFilter}` : '全部状态'),
-      stat('已支付金额', money(paid.reduce((s, o) => s + Number(o.amount || 0), 0)), `${paid.length} 笔`),
-      stat('待支付', pending, '需要跟进'),
-      stat('平均客单', money(rowsData.length ? rowsData.reduce((s, o) => s + Number(o.amount || 0), 0) / rowsData.length : 0), '筛选范围内'),
-    ]),
-    card({ title: '按状态筛选', body: filter }),
-    formCard,
-    card({ title: '订单', sub: `当前 ${rowsData.length} 条`, body: table({ headers: ['订单号', '客户', { label: '金额', right: true }, '状态', '流转', { label: '操作', right: true }], rows, empty: '暂无订单' }) }),
-  ]);
+  });
 }

@@ -813,7 +813,7 @@ export async function createAppHost({ rootDir, config, profileName = 'dev', data
     }
     const shellMounted = visibleMounted(session);
     const currentProject = shellMounted.find((p) => p.id === project.id) ?? project;
-    const shellTitle = ctx.shellTitle || page.title;
+    const shellTitle = pageModel.title || page.title;
     let body;
     try {
       body = renderShellWithPort({

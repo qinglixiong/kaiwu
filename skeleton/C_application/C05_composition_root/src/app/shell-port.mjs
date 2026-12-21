@@ -48,40 +48,22 @@ export function loadShellCapabilities(skeletonDir, shellKind) {
   return { contract, capabilities: caps };
 }
 
-const isVNode = (v) => v !== null && typeof v === 'object' && !Array.isArray(v) && typeof v.tag === 'string';
 const isPageModelLike = (v) => v !== null && typeof v === 'object' && !Array.isArray(v) && !('tag' in v) && 'content' in v && 'id' in v && 'title' in v;
 
-// 页面视图返回值 → 页面模型。旧 VNode 是过渡输入：必须显式适配并过契约校验，不得绕过。
+// 页面视图返回值 → 页面模型。S45 起不再接受裸 VNode：页面必须显式返回页面模型，不接受过渡适配。
 export function normalizePageModel(page, result) {
-  let model;
-  if (isPageModelLike(result)) {
-    model = result;
-  } else if (isVNode(result)) {
-    try {
-      model = createPageModel({
-        id: page?.id ?? 'page',
-        title: page?.title ?? '页面',
-        chrome: 'content',
-        ...(page?.icon ? { icon: page.icon } : {}),
-        requiredSlots: ['main'],
-        content: result,
-      });
-    } catch (e) {
-      throw new ShellContractError(e.message);
-    }
-  } else {
-    throw new ShellContractError(`页面 ${page?.route ?? page?.id ?? '?'} 视图返回值既不是页面模型也不是 VNode`);
+  if (!isPageModelLike(result)) {
+    throw new ShellContractError(`页面 ${page?.route ?? page?.id ?? '?'} 视图必须返回页面模型（createPageModel），不接受裸 VNode 或其他返回值`);
   }
-  const errs = validatePageModel(model);
+  const errs = validatePageModel(result);
   if (errs.length) throw new ShellContractError(`页面模型不合法：${errs.join('；')}`);
-  return model;
+  return result;
 }
 
 export function buildNoticePageModel({ page = null, id = 'notice', title, content }) {
   return createPageModel({
     id: page?.id ?? id,
     title,
-    chrome: 'shell',
     ...(page?.icon ? { icon: page.icon } : {}),
     requiredSlots: ['main'],
     content,

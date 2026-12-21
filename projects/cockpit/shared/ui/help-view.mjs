@@ -20,7 +20,6 @@ export function renderHelpPage(ctx, scope) {
   const activeId = String(ctx.query.atom || '');
   const topic = topics.find((tp) => tp.atomId === activeId) || topics[0];
   if (!topic) return pageModel(ctx, { title: record.title, desc: record.desc, children: h('div', { class: 'hs-empty' }, '暂无文档') });
-  ctx.shellTitle = topic.title;
 
   const intro = h('section', { class: 'hs-panel hs-help-article' }, [
     h('div', { class: 'hs-help-prose' }, h('p', {}, t(topic.intro || ''))),

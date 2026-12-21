@@ -26,15 +26,10 @@ test('槽位契约与两套壳能力声明可加载且互相一致', () => {
   assert.throws(() => loadShellCapabilities(skeletonDir, 'not-a-shell'), ShellContractError);
 });
 
-test('视图返回值归一化：旧 VNode 显式适配为 chrome=content 页面模型；已构造页面模型原样接受；非法返回值拒绝', () => {
+test('视图返回值契约：只接受显式页面模型；裸 VNode 与其他返回值一律拒绝（S45 无过渡适配）', () => {
   const vnode = h('div', { class: 'app-page' }, 'x');
-  const legacy = normalizePageModel(page, vnode);
-  assert.equal(legacy.id, 'demo');
-  assert.equal(legacy.chrome, 'content');
-  assert.equal(legacy.content, vnode);
-  assert.deepEqual(legacy.requiredSlots, ['main']);
-  assert.ok(Object.isFrozen(legacy));
-  const explicit = createPageModel({ id: 'demo', title: '演示页', chrome: 'shell', requiredSlots: ['main'], content: vnode });
+  assert.throws(() => normalizePageModel(page, vnode), /必须返回页面模型/);
+  const explicit = createPageModel({ id: 'demo', title: '演示页', requiredSlots: ['main'], content: vnode });
   assert.equal(normalizePageModel(page, explicit), explicit);
   assert.throws(() => normalizePageModel(page, null), ShellContractError);
   assert.throws(() => normalizePageModel(page, { nope: true }), ShellContractError);
@@ -43,7 +38,7 @@ test('视图返回值归一化：旧 VNode 显式适配为 chrome=content 页面
 
 test('console 适配器渲染 shell 页头/正文/浮层槽位并保留壳标记', () => {
   const model = createPageModel({
-    id: 'demo', title: '演示页', chrome: 'shell', description: '说明文字', requiredSlots: ['main', 'overlay'],
+    id: 'demo', title: '演示页', description: '说明文字', requiredSlots: ['main', 'overlay'],
     actions: [h('button', { type: 'button', class: 'hs-btn' }, '主按钮')],
     content: [h('div', { class: 'app-body' }, '页面正文')],
     slots: { overlay: [h('div', { class: 'hs-dialog' }, '对话框')] },
@@ -62,7 +57,7 @@ test('console 适配器渲染 shell 页头/正文/浮层槽位并保留壳标记
 
 test('console 适配器支持 detail-panel/topbar/footer 槽位；壳自有槽位注入显式失败', () => {
   const model = createPageModel({
-    id: 'demo', title: '演示页', chrome: 'shell', requiredSlots: ['main', 'detail-panel', 'topbar', 'footer'],
+    id: 'demo', title: '演示页', requiredSlots: ['main', 'detail-panel', 'topbar', 'footer'],
     content: [h('div', {}, '正文')],
     slots: {
       'detail-panel': [h('aside', {}, '右侧详情')],
@@ -74,16 +69,8 @@ test('console 适配器支持 detail-panel/topbar/footer 槽位；壳自有槽�
   assert.match(text, /右侧详情/);
   assert.match(text, /顶栏注入/);
   assert.match(text, /底栏注入/);
-  const owned = createPageModel({ id: 'demo', title: '演示页', chrome: 'shell', requiredSlots: ['main'], content: [h('div')], slots: { 'primary-nav': [h('a', {}, 'x')] } });
+  const owned = createPageModel({ id: 'demo', title: '演示页', requiredSlots: ['main'], content: [h('div')], slots: { 'primary-nav': [h('a', {}, 'x')] } });
   assert.throws(() => render(owned), /槽位 primary-nav 由 console 壳自有/);
-});
-
-test('chrome=content 的过渡页面原样渲染，不额外套页头', () => {
-  const legacy = normalizePageModel(page, h('div', { class: 'app-card' }, '旧页面'));
-  const html = render(legacy);
-  const text = JSON.stringify(html);
-  assert.match(text, /旧页面/);
-  assert.doesNotMatch(text, /hs-page-head/);
 });
 
 test('通知页：没有当前页也能构造页面模型并渲染 shell 页头', () => {
@@ -95,9 +82,9 @@ test('通知页：没有当前页也能构造页面模型并渲染 shell 页头'
 });
 
 test('缺槽且无降级时显式失败；已登记壳走各自适配器，未登记壳显式失败不回落到 console', () => {
-  const needsUnsupported = createPageModel({ id: 'demo', title: '演示页', chrome: 'shell', requiredSlots: ['notifications'], content: h('div') });
+  const needsUnsupported = createPageModel({ id: 'demo', title: '演示页', requiredSlots: ['notifications'], content: h('div') });
   assert.throws(() => render(needsUnsupported), /不支持页面所需槽位 notifications/);
-  const model = createPageModel({ id: 'demo', title: '演示页', chrome: 'shell', requiredSlots: ['main'], content: h('div', {}, '正文') });
+  const model = createPageModel({ id: 'demo', title: '演示页', requiredSlots: ['main'], content: h('div', {}, '正文') });
   const coolProject = { ...project, shell: 'cooladmin', appearance: 'admin-blue' };
   const coolHtml = render(model, { currentProject: coolProject, mounted: [coolProject] });
   assert.equal(coolHtml.props['data-shell'], 'cooladmin');

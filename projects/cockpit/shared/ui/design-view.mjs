@@ -182,7 +182,6 @@ function renderDetail(ctx, data, group, name) {
   if (!c) return renderDesignPage(ctx, group.id);
   const props = (data.api || {})[name] || [];
   const back = btn('返回' + group.title, { variant: 'ghost', href: `${base}/${group.id}`, icon: 'arrow-left' });
-  ctx.shellTitle = `${c.zh} ${c.name}`;
 
   const tabs = h('div', { class: 'hs-tabs hs-view-bar-tabs' }, h('div', { class: 'hs-tabs-list', role: 'tablist' }, [
     h('button', { type: 'button', role: 'tab', class: 'hs-tabs-trigger', 'data-selected': '1', 'aria-selected': 'true', 'data-detail-tab': 'scene' }, '场景预览'),

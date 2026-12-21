@@ -46,9 +46,8 @@ export function validatePageModel(model) {
   if (typeof model.id !== 'string' || !/^[a-z][a-z0-9-]*$/.test(model.id)) errs.push('$.id: 须为小写 kebab-case');
   if (typeof model.title !== 'string' || !model.title.trim()) errs.push('$.title: 必填非空字符串');
   if (model.icon !== undefined && (typeof model.icon !== 'string' || !model.icon)) errs.push('$.icon: 须为非空字符串');
-  if (!['shell', 'content'].includes(model.chrome)) errs.push('$.chrome: 必填（shell=壳渲染标准页头；content=页面自带页头，过渡态）');
   if (model.description !== undefined && (typeof model.description !== 'string' || !model.description.trim())) errs.push('$.description: 须为非空字符串');
-  const allowed = new Set(['id', 'title', 'chrome', 'description', 'icon', 'breadcrumb', 'actions', 'requiredSlots', 'content', 'slots']);
+  const allowed = new Set(['id', 'title', 'description', 'icon', 'breadcrumb', 'actions', 'requiredSlots', 'content', 'slots']);
   for (const k of Object.keys(model)) if (!allowed.has(k)) errs.push(`$.${k}: 不允许的字段`);
   if (model.breadcrumb !== undefined) {
     if (!Array.isArray(model.breadcrumb)) errs.push('$.breadcrumb: 须为数组');
@@ -91,7 +90,6 @@ export function createPageModel(input) {
   const model = {
     id: input?.id,
     title: input?.title,
-    chrome: input?.chrome,
     ...(input?.description !== undefined ? { description: input.description } : {}),
     ...(input?.icon !== undefined ? { icon: input.icon } : {}),
     breadcrumb: input?.breadcrumb ?? [],

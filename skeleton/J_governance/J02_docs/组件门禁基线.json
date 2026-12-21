@@ -1,5 +1,0 @@
-{
-  "schema": "component-gate-baseline/1",
-  "note": "S44 全项目迁移（2026-12-22）完成：按钮域 projectViolations 与表格域 tableViolations 已清零并从本文件删除；检查组件消费与展台已改为零容忍，不再读取本文件。本文件只保留 检查组件清单 仍引用的 missingManifests（空数组）。",
-  "missingManifests": []
-}

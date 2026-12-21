@@ -43,24 +43,19 @@ export function renderConsoleShell({ mounted, currentProject, currentPage, title
       throw new Error(`console 适配器不支持页面注入槽位：${sid}`);
     }
   }
-  let content;
-  if (pageModel.chrome === 'content') {
-    content = Array.isArray(pageModel.content) ? h('div', { class: 'hs-dash-fragment' }, pageNodes) : pageModel.content;
-  } else {
-    const headerChildren = [
-      h('div', { class: 'hs-page-titles' }, [
-        h('h1', { class: 'hs-heading-1' }, text(pageModel.title)),
-        pageModel.description ? h('p', { class: 'hs-page-desc' }, text(pageModel.description)) : null,
-      ]),
-      (pageModel.actions || []).length || slots['page-header'] ? h('div', { class: 'hs-page-actions' }, [...(pageModel.actions || []), ...(slots['page-header'] || [])]) : null,
-    ];
-    const pageSection = h('section', { class: 'hs-page' }, [
-      h('header', { class: 'hs-page-head' }, headerChildren),
-      h('div', { class: 'hs-page-body' }, pageNodes),
-    ]);
-    const pageScroll = h('div', { class: 'hs-dash-page-scroll' }, h('div', { class: 'hs-dash-page-scroll-body' }, pageSection));
-    content = h('div', { class: 'hs-dash-fragment' }, [pageScroll, ...(slots.overlay || [])]);
-  }
+  const headerChildren = [
+    h('div', { class: 'hs-page-titles' }, [
+      h('h1', { class: 'hs-heading-1' }, text(pageModel.title)),
+      pageModel.description ? h('p', { class: 'hs-page-desc' }, text(pageModel.description)) : null,
+    ]),
+    (pageModel.actions || []).length || slots['page-header'] ? h('div', { class: 'hs-page-actions' }, [...(pageModel.actions || []), ...(slots['page-header'] || [])]) : null,
+  ];
+  const pageSection = h('section', { class: 'hs-page' }, [
+    h('header', { class: 'hs-page-head' }, headerChildren),
+    h('div', { class: 'hs-page-body' }, pageNodes),
+  ]);
+  const pageScroll = h('div', { class: 'hs-dash-page-scroll' }, h('div', { class: 'hs-dash-page-scroll-body' }, pageSection));
+  const content = h('div', { class: 'hs-dash-fragment' }, [pageScroll, ...(slots.overlay || [])]);
   const detailNodes = slots['detail-panel'] || [];
   const topbarNodes = slots.topbar || [];
   const footerNodes = slots.footer || [];

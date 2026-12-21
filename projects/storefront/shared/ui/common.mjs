@@ -9,16 +9,6 @@ export const icon = (name, cls = '') =>
 export const csrfInput = (ctx) => h('input', { type: 'hidden', name: '_csrf', value: ctx.session.csrf });
 export const hiddenInput = (name, value) => h('input', { type: 'hidden', name, value: t(value) });
 
-export function pageHead(title, desc, actions = []) {
-  return h('div', { class: 'app-page-head' }, [
-    h('div', {}, [
-      h('h1', { class: 'app-page-title' }, title),
-      desc ? h('p', { class: 'app-page-desc' }, desc) : null,
-    ]),
-    actions.length ? h('div', { class: 'app-actions' }, actions) : null,
-  ]);
-}
-
 export function card({ title, sub, actions = [], body, className = '' }) {
   return h('section', { class: `app-card ${className}`.trim() }, [
     title || actions.length

@@ -4,7 +4,7 @@
 //   2) 清单 ↔ A01 结构契约（manifestRef / slots / apg / nameFrom / dataAttributes）一致
 //   3) 清单 ↔ passport（版本、许可证、测试指针）一致，外观 look.css 覆盖各维度与令牌
 //   4) registry/catalog.json 是清单派生投影，两处必须一致（禁止手改 catalog）
-//   5) 存量缺清单组件只能出现在基线里，只减不增；新增组件缺清单直接红
+//   5) 零容忍无存量基线：任何 A10 组件目录缺清单、A01 契约缺 manifestRef 直接红（S45 删除最后一份组件基线）
 // 用法：node J_governance/J03_rules/门禁/检查组件清单.mjs
 import fs from 'node:fs';
 import path from 'node:path';
@@ -21,22 +21,10 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const skeleton = path.resolve(here, '../../..');
 const a10 = path.join(skeleton, 'A_client/A10_design_system');
 const errors = [];
-const warnings = [];
 
 const schema = readJson(path.join(a10, 'registry/component-manifest.schema.json'));
 const contracts = readJson(path.join(skeleton, 'A_client/A01_view/contracts/components.json')).components;
 const catalog = readJson(path.join(a10, 'registry/catalog.json'));
-const baselineFile = path.join(skeleton, 'J_governance/J02_docs/组件门禁基线.json');
-const baseline = fs.existsSync(baselineFile) ? readJson(baselineFile) : null;
-if (!baseline || baseline.schema !== 'component-gate-baseline/1') {
-  errors.push('缺少或非法存量基线：J_governance/J02_docs/组件门禁基线.json（schema 须为 component-gate-baseline/1）');
-}
-const baselineMissing = new Set(baseline?.missingManifests?.map((x) => x.component || x) || []);
-const MISSING_CEILING = 10;
-if (baseline && (baseline.missingManifests || []).length > MISSING_CEILING) {
-  errors.push(`组件门禁基线 missingManifests 条目 ${baseline.missingManifests.length} 超过上限 ${MISSING_CEILING}：存量基线只减不增`);
-}
-
 const entries = loadManifests(skeleton);
 const tokensCss = fs.readFileSync(path.join(a10, 'tokens/generated/tokens.css'), 'utf8');
 const iconsFile = path.join(a10, 'icons/index.json');
@@ -110,27 +98,21 @@ for (const c of catalog.components || []) {
   }
 }
 
-/* 存量缺清单组件：只减不增 */
+/* 零容忍：任何组件目录缺清单、A01 契约缺 manifestRef 直接红（无白名单、无存量基线） */
 const missing = componentsWithoutManifest(skeleton);
 for (const component of missing) {
-  if (!baselineMissing.has(component)) errors.push(`新增组件目录 A10/components/${component} 缺 manifest.json（S40 起新组件必须登记清单，不进基线）`);
+  errors.push(`组件目录 A10/components/${component} 缺 manifest.json（零容忍：任何组件都必须登记清单与护照）`);
 }
-for (const c of baselineMissing) {
-  if (!missing.includes(c)) warnings.push(`基线 missingManifests 中 ${c} 已有清单，可在下一次收紧时从基线删除`);
-}
-/* A01 契约未登记 manifestRef：如果对应组件已有清单或不在基线里则红 */
 for (const [name, contract] of Object.entries(contracts)) {
   if (contract.manifestRef) continue;
   const hasManifest = entries.some((e) => e.component === name);
-  if (hasManifest) errors.push(`A01 components.json 的 ${name} 已有 A10 清单，但契约缺 manifestRef`);
-  else if (!baselineMissing.has(name)) errors.push(`A01 components.json 的 ${name} 既无 manifestRef 也不在存量基线：新组件必须接清单（或补齐基线说明）`);
+  errors.push(`A01 components.json 的 ${name} ${hasManifest ? '已有 A10 清单' : '缺 manifestRef'}：组件必须接入 A10 清单（零容忍）`);
 }
 
-for (const w of warnings) console.warn('· ' + w);
 if (errors.length) {
   console.error(`\n✗ R-CN-25 组件清单单一源未通过（${errors.length} 项）：`);
   for (const e of errors.slice(0, 40)) console.error(' - ' + e);
   if (errors.length > 40) console.error(` ... 其余 ${errors.length - 40} 项省略`);
   process.exit(1);
 }
-console.log(`✓ R-CN-25 组件清单单一源：${entries.length} 份清单符合 schema/契约/护照/目录投影；存量缺清单 ${missing.length}/${MISSING_CEILING}（只减不增）`);
+console.log(`✓ R-CN-25 组件清单单一源：${entries.length} 份清单符合 schema/契约/护照/目录投影；缺清单组件 ${missing.length}（零容忍）`);
