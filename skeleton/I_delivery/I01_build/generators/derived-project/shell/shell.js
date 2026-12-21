@@ -1,5 +1,7 @@
-/* 派生项目外壳行为：按「导航片契约」渲染侧栏分组（每片一棵独立树）、路由、搜索、主题、窄屏抽屉。
-   数据全部来自生成器写入的 __CONSOLE__；壳不认识任何具体片或项目名。 */
+/* 派生项目外壳行为：按「导航片契约」渲染侧栏分组（每片一组；视图型片平铺、目录型片成树）、路由、搜索、主题、窄屏抽屉。
+   数据全部来自生成器写入的 __CONSOLE__；壳不认识任何具体片或项目名。
+   侧栏结构对齐驾驶舱五区外壳的成熟做法：分组是 section + button[aria-expanded]，
+   整组共享 .rail__groups 单一滚动区，任何分组都不抢弹性高度、不溢出盖住别的分组。 */
 (function () {
   const D = window.__CONSOLE__;
   const groupsEl = document.getElementById('slice-groups');
@@ -10,6 +12,8 @@
   const crumbEl = document.getElementById('crumb');
   const searchEl = document.getElementById('search');
   const railEl = document.getElementById('rail');
+  const railToggle = document.getElementById('rail-toggle');
+  const scrimEl = document.getElementById('scrim');
   const appTitle = (D.project && D.project.title) || '项目';
 
   /* 检查状态：产物里永远不写（否则同源不同机产物就不同），运行时向 ./status.json 取一次；
@@ -57,24 +61,58 @@
   const CAT_G = { u: '内核', s: '选型', b: '业务' };
   const CAT_T = { u: '内核：换项目基本不用动', s: '选型：挑一套或加一套即可，业务不动', b: '业务：换项目通常要调；现成实现成熟、直接可用' };
   const escAttr = (x) => String(x).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  const escHtml = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
   const nameHtml = (n) => n.cn && n.cn !== n.t
-    ? `<span class="tw__name">${n.cn}</span><span class="tw__en">${n.en || n.t}</span>`
-    : `<span class="tw__name">${n.cn || n.t}</span>`;
+    ? `<span class="tw__name">${escHtml(n.cn)}</span><span class="tw__en">${escHtml(n.en || n.t)}</span>`
+    : `<span class="tw__name">${escHtml(n.cn || n.t)}</span>`;
 
-  /* 每片各自建立「节点索引 + 父子树」，互不干扰：同一路径可以分别出现在目录树与文档树 */
-  const sliceStates = new Map();
-  for (const slice of D.slices || []) {
+  /* 每片各自建立索引，互不干扰：
+     - 视图型片（全部叶子都是生成视图）：平铺成一项一行的页面入口，不按文件路径建树；
+     - 目录型片（目录树/文档树）：按路径建树，缺失的中间目录补成虚拟目录节点，保证任何节点都能显示出来。 */
+  function buildSliceState(slice) {
+    const leaves = slice.nodes.filter((n) => n.d === 0);
+    /* 视图型片默认平铺；若显式声明了不带层的分组目录（如组件展台按分类分组），则按目录成树（目录型片不适用此分支） */
+    const isViewLeaves = leaves.length > 0 && leaves.every((n) => n.k === 'view');
+    const hasGroupDir = isViewLeaves && slice.nodes.some((n) => n.d === 1 && !n.layer);
+    const flat = isViewLeaves && !hasGroupDir;
     const byPath = new Map(slice.nodes.map((n) => [n.p, n]));
+    const synth = [];
+    if (!flat) {
+      const rootGuard = hasGroupDir && slice.entry ? slice.entry : '';
+      for (const n of slice.nodes) {
+        let cur = n.p;
+        while (cur.includes('/')) {
+          cur = cur.slice(0, cur.lastIndexOf('/'));
+          if (rootGuard && cur === rootGuard) break;
+          if (rootGuard && !cur.startsWith(rootGuard + '/')) break;
+          if (byPath.has(cur)) continue;
+          const v = { p: cur, d: 1, t: cur.split('/').pop() };
+          byPath.set(cur, v);
+          synth.push(v);
+        }
+      }
+    }
+    const all = flat ? slice.nodes : slice.nodes.concat(synth);
+    /* 带分组目录的视图片以入口为树根（如组件展台：入口即根，分类/组件挂在入口之下），其余目录片照旧从仓库根起 */
+    const groupRoot = !flat && hasGroupDir && slice.entry ? slice.entry : '';
+    const keyOf = (p) => {
+      if (!groupRoot) return p;
+      if (p === groupRoot) return '';
+      return p.startsWith(groupRoot + '/') ? p.slice(groupRoot.length + 1) : p;
+    };
     const children = new Map();
-    for (const n of slice.nodes) {
-      const cut = n.p.lastIndexOf('/');
-      const parent = cut === -1 ? '' : n.p.slice(0, cut);
+    for (const n of all) {
+      const k = keyOf(n.p);
+      const cut = k.lastIndexOf('/');
+      const parent = cut === -1 ? '' : k.slice(0, cut);
       if (!children.has(parent)) children.set(parent, []);
       children.get(parent).push(n);
     }
-    sliceStates.set(slice.id, { slice, byPath, children });
+    return { slice, byPath, children, flat, keyOf, entries: flat ? leaves : null };
   }
+  const sliceStates = new Map();
+  for (const slice of D.slices || []) sliceStates.set(slice.id, buildSliceState(slice));
   const firstSlice = (D.slices || [])[0];
   const dirSlice = (D.slices || []).find((s) => s.id === 'directory') || firstSlice;
   const dirState = dirSlice ? sliceStates.get(dirSlice.id) : null;
@@ -82,7 +120,7 @@
 
   function countFiles(state, p) {
     let c = 0;
-    for (const n of state.slice.nodes) if (n.p === p || n.p.startsWith(p + '/')) c++;
+    for (const n of state.slice.nodes) if (n.d === 0 && n.p.startsWith(p + '/')) c++;
     return c;
   }
 
@@ -144,6 +182,24 @@
     return wrap;
   }
 
+  function buildFlat(state) {
+    const wrap = document.createElement('div');
+    wrap.className = 'tree__root';
+    for (const n of state.entries) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'node node--view';
+      b.dataset.p = n.p;
+      b.dataset.cn = n.cn || '';
+      b.dataset.slice = state.slice.id;
+      b.title = n.p;
+      b.innerHTML = `<span class="node__ico">${KIND_ICO.view}</span><span class="tw__name">${escHtml(n.t)}</span>` +
+        (n.layer ? `<span class="node__code">${escHtml(n.layer)}</span>` : '');
+      wrap.appendChild(b);
+    }
+    return wrap;
+  }
+
   function layerNode(state, n, depth) {
     const d = document.createElement('details');
     d.dataset.p = n.p;
@@ -162,10 +218,10 @@
       badge +
       (n.cat && CAT_G[n.cat] ? `<span class="tw__cat cat--${n.cat}" title="${escAttr(CAT_T[n.cat])}" aria-label="${escAttr(CAT_T[n.cat])}">${CAT_G[n.cat]}</span>` : '') +
       nameHtml(n) +
-      (n.layer || n.code ? `<span class="tw__count">${countFiles(state, n.p)}</span>` : `<span class="tw__count">${countFiles(state, n.p)}</span>`);
+      `<span class="tw__count">${countFiles(state, n.p)}</span>`;
     if (st) s2.setAttribute('aria-description', st.t);
     d.appendChild(s2);
-    d.appendChild(buildBranch(state, n.p, depth));
+    d.appendChild(buildBranch(state, state.keyOf(n.p), depth));
     return d;
   }
 
@@ -195,26 +251,34 @@
 
   let current = resolveEntry();
 
-  /* 侧栏：每个导航片是一组（details.rgroup），组内是这片自己的树；壳不写死任何分组 */
+  const groupOf = (sliceId) => groupsEl.querySelector(`section.rgroup[data-slice="${CSS.escape(sliceId)}"]`);
+  function setGroupOpen(group, open) {
+    if (!group) return;
+    const head = group.querySelector(':scope > .rgroup__head');
+    const body = group.querySelector(':scope > .rgroup__body');
+    if (head) head.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (body) body.hidden = !open;
+  }
+
+  /* 侧栏：每个导航片是一组（section.rgroup），组内是这片自己的内容；壳不写死任何分组 */
   function renderSliceGroups() {
     groupsEl.innerHTML = (D.slices || []).map((s) => {
       const open = current.sliceId === s.id || s.open;
-      return `<details class="rgroup${s.id === 'directory' ? ' rgroup--tree' : ''}" data-slice="${escAttr(s.id)}"${open ? ' open' : ''}>` +
-        `<summary class="rgroup__head"><span class="rgroup__t">${escAttr(s.title)}</span><span class="rgroup__h">${escAttr(s.hint || '')}</span></summary>` +
-        '<div class="rgroup__body" role="tree"></div>' +
-        '</details>';
+      const bodyId = 'slice-body-' + s.id;
+      return `<section class="rgroup" data-slice="${escAttr(s.id)}">` +
+        `<button type="button" class="rgroup__head" aria-expanded="${open ? 'true' : 'false'}" aria-controls="${escAttr(bodyId)}" title="${escAttr(s.hint || '')}">` +
+        `<span class="rgroup__t">${escAttr(s.title)}</span><span class="rgroup__h">${escAttr(s.hint || '')}</span></button>` +
+        `<div class="rgroup__body" role="group" id="${escAttr(bodyId)}"${open ? '' : ' hidden'}></div></section>`;
     }).join('');
     for (const s of D.slices || []) {
-      const group = groupsEl.querySelector(`details[data-slice="${CSS.escape(s.id)}"]`);
-      const body = group ? group.querySelector('.rgroup__body') : null;
+      const group = groupOf(s.id);
+      const body = group ? group.querySelector(':scope > .rgroup__body') : null;
       if (!body) continue;
       const state = sliceStates.get(s.id);
-      body.appendChild(buildBranch(state, '', 0));
+      body.appendChild(state.flat ? buildFlat(state) : buildBranch(state, '', 0));
     }
   }
   renderSliceGroups();
-
-  const treeEls = () => [...groupsEl.querySelectorAll('.rgroup__body')];
 
   /* S31 拆包：内容/视图按需从同源 chunks/ 分片加载（script 标签兼容 file:// 离线打开） */
   const loadedChunks = new Map();
@@ -237,12 +301,12 @@
     const bits = [];
     if (n.size) bits.push('大小 ' + n.size);
     if (n.lines) bits.push(n.lines + ' 行');
-    return '<div class="meta"><p><b>' + escAttr(n.cn || n.t) + '</b></p>' +
-      '<p>路径：<code>' + escAttr(n.p) + '</code></p>' +
-      '<p>类型：' + escAttr(kind) + (bits.length ? ' · ' + escAttr(bits.join(' · ')) : '') + '</p>' +
+    return '<div class="meta"><p><b>' + escHtml(n.cn || n.t) + '</b></p>' +
+      '<p>路径：<code>' + escHtml(n.p) + '</code></p>' +
+      '<p>类型：' + escHtml(kind) + (bits.length ? ' · ' + escHtml(bits.join(' · ')) : '') + '</p>' +
       '<p>当前分组只做结构映射，不内嵌文件正文；需要阅读正文请打开对应的内容分组。</p></div>';
   };
-  const noContentHtml = (n) => '<div class="meta"><p><b>' + escAttr(n.cn || n.t) + '</b></p><p>该节点没有可显示的内容。</p></div>';
+  const noContentHtml = (n) => '<div class="meta"><p><b>' + escHtml(n.cn || n.t) + '</b></p><p>该节点没有可显示的内容。</p></div>';
 
   async function select(sliceId, p, push) {
     let state = sliceStates.get(sliceId);
@@ -258,12 +322,20 @@
     current = { sliceId, p };
     /* metadataOnly 分组（如目录树）只显示节点元数据，即使同路径在内容分组里有正文也不加载 */
     const metadataOnly = state.slice.metadataOnly === true;
+    let contentKey = p;
     let c = metadataOnly ? null : D.content[p];
+    if (!metadataOnly && !c) {
+      let base = p;
+      while (base.includes('/')) {
+        base = base.slice(0, base.lastIndexOf('/'));
+        if (D.content[base]) { c = D.content[base]; contentKey = base; break; }
+      }
+    }
     if (c && c.chunk && !c.html) {
       try {
         await loadChunk(c.chunk);
         const pack = (window.__KAIWU_CHUNKS__ && window.__KAIWU_CHUNKS__[c.chunk]) || {};
-        c = Object.assign({}, c, pack[p] || {});
+        c = Object.assign({}, c, pack[contentKey] || {});
       } catch (e) {
         c = Object.assign({}, c, { html: '<p style="padding:20px">内容分片加载失败，请重新构建派生项目。</p>' });
       }
@@ -271,33 +343,36 @@
     const needs = c ? c.needs : 'base';
     const theme = c && c.theme ? c.theme : document.documentElement.dataset.theme || 'light';
     const css = needs === 'design' ? D.css.design : D.css.base;
+    const entryHash = typeof n.h === 'string' ? n.h : '';
     stage.srcdoc =
       '<!doctype html><html lang="zh-CN" data-brand="cockpit" data-theme="' + theme + '"><head><meta charset="utf-8">' +
-      '<meta name="viewport" content="width=device-width,initial-scale=1"><style>' + css + '</style></head><body>' +
+      '<meta name="viewport" content="width=device-width,initial-scale=1"><style>' + css + '</style>' +
+      (entryHash ? '<script>window.__ENTRY_HASH__=' + JSON.stringify(entryHash).replace(/</g, '\\u003c') + ';<\/script>' : '') +
+      '</head><body>' +
       (metadataOnly ? metaHtml(n) : (c && c.html ? c.html : noContentHtml(n))) + '</body></html>';
     titleEl.textContent = n.t;
     subEl.textContent = p + (n.size ? ' · ' + n.size : '') + (n.lines ? ' · ' + n.lines + ' 行' : '');
     badgeEl.textContent = KIND_LABEL[n.k] || '文件';
-    const nameOf = (x) => (state.byPath.get(x) && state.byPath.get(x).cn) || x.split('/').pop();
-    crumbEl.innerHTML = '<b>' + escAttr(state.slice.title) + '</b><span>/</span>' + ancestors(p)
-      .reverse()
-      .filter((x) => x)
-      .map((x) => '<b>' + escAttr(nameOf(x)) + '</b>')
-      .join('<span>/</span>') + '<span>/</span><span>' + escAttr(n.cn || n.t) + '</span>';
+    const nameOf = (x) => { const a = state.byPath.get(x); return (a && (a.cn || a.t)) || x.split('/').pop(); };
+    const grand = ancestors(p).filter((x) => state.byPath.has(x)).reverse();
+    const selfLabel = n.cn && n.en ? (n.en + ' ' + n.cn) : (n.cn || n.t);
+    crumbEl.innerHTML = '<b>' + escAttr(state.slice.title) + '</b>' + grand
+      .map((x) => '<span>/</span><b>' + escAttr(nameOf(x)) + '</b>')
+      .join('') + '<span>/</span><span>' + escAttr(selfLabel) + '</span>';
 
     document.querySelectorAll('.node[aria-current]').forEach((b) => b.removeAttribute('aria-current'));
-    const group = groupsEl.querySelector(`details[data-slice="${CSS.escape(sliceId)}"]`);
+    const group = groupOf(sliceId);
     if (group) {
-      group.open = true;
-      group.querySelectorAll(':scope > .rgroup__body details').forEach((d) => {
-        if (p.startsWith(d.dataset.p + '/')) d.open = true;
+      setGroupOpen(group, true);
+      group.querySelectorAll('.rgroup__body details[data-p]').forEach((d) => {
+        if (p === d.dataset.p || p.startsWith(d.dataset.p + '/')) d.open = true;
       });
       const cur = group.querySelector('.node[data-p="' + CSS.escape(p) + '"]');
       if (cur) {
         cur.setAttribute('aria-current', 'true');
         let parent = cur.parentElement;
         while (parent && parent !== group) {
-          if (parent.tagName === 'DETAILS' && parent.dataset.slice) parent.open = true;
+          if (parent.tagName === 'DETAILS' && parent.dataset.p) parent.open = true;
           parent = parent.parentElement;
         }
         cur.scrollIntoView({ block: 'nearest' });
@@ -305,13 +380,19 @@
     }
     if (push) history.replaceState(null, '', '#/' + encodeURIComponent(sliceId) + '/' + encodeURIComponent(p));
     document.title = (n.cn || n.t) + ' · ' + appTitle;
-    document.body.removeAttribute('data-rail');
+    setRail(false);
   }
 
   groupsEl.addEventListener('click', (e) => {
+    const head = e.target.closest('.rgroup__head');
+    if (head) {
+      const group = head.closest('section.rgroup');
+      setGroupOpen(group, head.getAttribute('aria-expanded') !== 'true');
+      return;
+    }
     const btn = e.target.closest('.node[data-p]');
     if (!btn) return;
-    const group = btn.closest('details[data-slice]');
+    const group = btn.closest('section[data-slice]');
     if (group) select(group.dataset.slice, btn.dataset.p, true);
   });
 
@@ -334,7 +415,7 @@
   searchEl.addEventListener('input', () => {
     const q = searchEl.value.trim().toLowerCase();
     const match = (el) => {
-      const text = ((el.dataset.p || '') + ' ' + (el.dataset.cn || '')).toLowerCase();
+      const text = ((el.dataset.p || '') + ' ' + (el.dataset.cn || '') + ' ' + (el.textContent || '')).toLowerCase();
       if (text.includes(q)) return true;
       if (!/[\u4e00-\u9fa5]/.test(q)) return false;
       let i = 0;
@@ -344,7 +425,7 @@
       }
       return false;
     };
-    for (const group of groupsEl.querySelectorAll('details.rgroup')) {
+    for (const group of groupsEl.querySelectorAll('section.rgroup')) {
       const tree = group.querySelector(':scope > .rgroup__body');
       if (!tree) continue;
       tree.querySelectorAll('.node').forEach((b) => { b.hidden = q ? !match(b) : false; });
@@ -358,12 +439,29 @@
       const labelHit = q && ((group.dataset.slice || '') + ' ' + (group.querySelector('.rgroup__t')?.textContent || '')).toLowerCase().includes(q);
       const hasHit = [...tree.querySelectorAll('.node')].some((b) => !b.hidden);
       group.hidden = q ? !(hasHit || labelHit) : false;
-      if (q && (hasHit || labelHit)) group.open = true;
+      if (q && (hasHit || labelHit)) setGroupOpen(group, true);
     }
   });
+
+  function setRail(open) {
+    if (open) document.body.dataset.rail = 'open';
+    else document.body.removeAttribute('data-rail');
+    if (railToggle) {
+      railToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      railToggle.setAttribute('aria-label', open ? '关闭导航' : '打开导航');
+    }
+  }
+  if (railToggle) railToggle.addEventListener('click', () => setRail(document.body.dataset.rail !== 'open'));
+  if (scrimEl) scrimEl.addEventListener('click', () => setRail(false));
+
   document.addEventListener('keydown', (e) => {
     if (e.key === '/' && document.activeElement !== searchEl) { e.preventDefault(); searchEl.focus(); }
-    if (e.key === 'Escape') { searchEl.value = ''; searchEl.dispatchEvent(new Event('input')); railEl.blur(); }
+    if (e.key === 'Escape') {
+      if (document.body.dataset.rail === 'open') { setRail(false); return; }
+      searchEl.value = '';
+      searchEl.dispatchEvent(new Event('input'));
+      railEl.blur();
+    }
   });
 
   /* 主题：跟随系统，可手动切换 */
@@ -378,11 +476,6 @@
   applyTheme(saved || (prefersDark.matches ? 'dark' : 'light'));
   document.getElementById('theme').addEventListener('click', () => {
     applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
-  });
-
-  /* 窄屏抽屉 */
-  document.getElementById('rail-toggle').addEventListener('click', () => {
-    document.body.dataset.rail = document.body.dataset.rail === 'open' ? '' : 'open';
   });
 
   /* 底栏只出一行摘要；明细与图例都在同一个弹层里（默认零噪声） */

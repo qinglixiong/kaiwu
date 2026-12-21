@@ -1,3 +1,6 @@
+import { Button, Table, Tag, h } from '/framework/a01/standard.mjs';
+import { renderVNodeToString } from '/framework/a08/string.mjs';
+
 /* 内化版 CoolAdmin 前端应用（无依赖 SPA）—— 菜单权限驱动路由 ＋ A10 外观套（themes/admin-blue · shells/cooladmin · components/*）。
    页面结构/文案/列/交互对齐源 cool-admin-vue@a2d4ee9 视图：login / main / home / sys(user/menu/role/param/log) / task / dict / space / recycle / helper.plugins / user / demo.crud。 */
 (() => {
@@ -105,10 +108,49 @@
   const post = (path, body, query) => api(path, { method: 'POST', body, query });
 
   /* ================= 通用控件 ================= */
-  const btn = (label, { variant = '', tone = '', size = '', disabled = false, act = '', icon = '', cls = '', title = '' } = {}) =>
-    `<button type="button" class="button ${cls}"${variant ? ` data-variant="${variant}"` : ''}${tone ? ` data-tone="${tone}"` : ''}${size ? ` data-size="${size}"` : ''}${disabled ? ' disabled' : ''}${act ? ` data-act="${act}"` : ''}${title ? ` title="${esc(title)}"` : ''}>${icon ? ic(icon, 14) : ''}${esc(label)}</button>`;
+  // 标准 A01 组件（零构建 ESM）：按钮/标签/表格全部走声明式 API，模板只做字符串序列化
+  const rawHtml = (html) => h('#raw', { html: String(html ?? '') });
+  const ICON_ALIAS = { delete: 'trash' };
+  const btn = (label, { variant = '', tone = '', size = '', disabled = false, act = '', icon = '', title = '', type = 'button', id = '', data = {} } = {}) => {
+    const props = {
+      variant: ['solid', 'plain', 'text'].includes(variant) ? variant : 'solid',
+      tone: ['brand', 'danger', 'success', 'warning', 'info'].includes(tone) ? tone : 'brand',
+      size: ['sm', 'md', 'lg'].includes(size) ? size : 'md',
+      type,
+      disabled: Boolean(disabled),
+      ...(icon ? { icon: ICON_ALIAS[icon] || icon } : {}),
+      ...(title ? { title } : {}),
+      ...(act ? { 'data-act': act } : {}),
+      ...(id ? { id } : {}),
+    };
+    for (const [k, v] of Object.entries(data || {})) if (v !== undefined && v !== null) props['data-' + k] = String(v);
+    return renderVNodeToString(Button(props, label));
+  };
   const tag = (text, { tone = '', variant = '', size = '' } = {}) =>
-    `<span class="tag"${variant ? ` data-variant="${variant}"` : ''}${tone ? ` data-tone="${tone}"` : ''}${size ? ` data-size="${size}"` : ''}>${esc(text)}</span>`;
+    renderVNodeToString(Tag({
+      tone: ['brand', 'danger', 'success', 'warning', 'info'].includes(tone) ? tone : 'brand',
+      variant: ['light', 'dark', 'plain'].includes(variant) ? variant : 'light',
+      size: ['sm', 'md'].includes(size) ? size : 'md',
+    }, text));
+  /** 标准 Table 渲染为 HTML 字符串：供 SPA 页面内嵌（选择列/空态/数据列均由 A01 Table 生成）。 */
+  const stdTableHtml = ({ columns, rows, selected = [], selectable = true, empty = '暂无数据', label = '数据表格', minWidth } = {}) => renderVNodeToString(Table({
+    columns: columns.map((c) => ({
+      field: c.key ?? c.field,
+      headerName: c.title ?? c.headerName ?? ' ',
+      align: c.align === 'right' ? 'end' : c.align === 'center' ? 'center' : 'start',
+      sortable: false,
+      resizable: false,
+      ...(c.width ? { width: c.width } : {}),
+    })),
+    rows,
+    rowKey: '__key',
+    selectable,
+    ...(selectable ? { rowSelection: { mode: 'multiple', selectedKeys: selected.map(String) } } : {}),
+    emptyText: empty,
+    renderCell: (row, col) => rawHtml(row[col.field] ?? ''),
+    'aria-label': label,
+    ...(minWidth ? { maxHeight: undefined } : {}),
+  }));
   const sel = (opts, { value = '', placeholder = '', act = '', cls = '', id = '' } = {}) => {
     const has = opts.some((o) => String(o.value) === String(value));
     return `<span class="sel ${cls}"><select class="${has ? '' : 'is-empty'}"${act ? ` data-act="${act}"` : ''}${id ? ` id="${id}"` : ''}>${placeholder !== null ? `<option value="" ${has ? '' : 'selected'} ${placeholder === '' ? 'hidden' : ''}>${esc(placeholder || '请选择')}</option>` : ''}${opts.map((o) => `<option value="${esc(o.value)}" ${String(o.value) === String(value) ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select>${ic('down', 14)}</span>`;
@@ -151,7 +193,7 @@
     mask.innerHTML = `<div class="modal ${width === 'sm' ? 'modal--sm' : ''}" role="dialog" aria-modal="true">
       <div class="modal__head"><span>${esc(title)}</span><button type="button" class="modal__close" data-m="close">${ic('close', 16)}</button></div>
       <div class="modal__body">${body}</div>
-      <div class="modal__foot">${hideOk ? '' : `<button type="button" class="button" data-variant="plain" data-m="close">${esc(cancelText)}</button><button type="button" class="button" data-m="ok">${esc(okText)}</button>`}</div>
+      <div class="modal__foot">${hideOk ? '' : `${btn(cancelText, { variant: 'plain', data: { m: 'close' } })}${btn(okText, { data: { m: 'ok' } })}`}</div>
     </div>`;
     document.body.appendChild(mask);
     mask.addEventListener('click', async (e) => {
@@ -237,7 +279,7 @@
             <div class="login__item"><label>密码</label><div class="login__field"><input name="password" type="password" placeholder="请输入密码" maxlength="20"><span class="login__eye" data-eye>${ic('eyeOff', 16)}</span></div></div>
             <div class="login__item login__item--code"><label>验证码</label><div class="login__field"><input name="verifyCode" placeholder="验证码" maxlength="4"><div class="login__captcha" data-captcha title="点击刷新"></div></div></div>
             <div class="login__err" id="loginErr"></div>
-            <div class="login__op"><button type="submit" class="button" id="loginBtn">登录</button></div>
+            <div class="login__op">${btn('登录', { type: 'submit', id: 'loginBtn' })}</div>
           </form>
         </div>
       </div>
@@ -546,10 +588,11 @@
           <div class="dcard__head"><span class="dcard__label">热门商品排行</span>
             <div class="seg seg--sm"><button type="button" class="seg__item is-active">今日</button><button type="button" class="seg__item">本周</button><button type="button" class="seg__item">本月</button><button type="button" class="seg__item">全年</button></div>
           </div>
-          <div class="hot"><table>
-            <thead><tr><th>排名</th><th>商品名称</th><th>商品金额</th><th>下单次数</th><th>日涨幅</th><th>上架时间</th></tr></thead>
-            <tbody>${d.hotGoods.map((g) => `<tr><td>${g.rank}</td><td class="name">${esc(g.name)}</td><td>${fmtNum(g.amount)}</td><td>${g.orders}</td><td class="${String(g.dayRate).startsWith('-') ? 'down' : 'up'}">${esc(g.dayRate)}</td><td>${esc(g.onSale)}</td></tr>`).join('')}</tbody>
-          </table></div>
+          <div class="hot">${stdTableHtml({
+            label: '热门商品排行', selectable: false,
+            columns: [{ key: 'rank', title: '排名' }, { key: 'name', title: '商品名称' }, { key: 'amount', title: '商品金额' }, { key: 'orders', title: '下单次数' }, { key: 'dayRate', title: '日涨幅' }, { key: 'onSale', title: '上架时间' }],
+            rows: d.hotGoods.map((g, i) => ({ __key: String(i), rank: String(g.rank), name: `<span class="name">${esc(g.name)}</span>`, amount: fmtNum(g.amount), orders: String(g.orders), dayRate: `<span class="${String(g.dayRate).startsWith('-') ? 'down' : 'up'}">${esc(g.dayRate)}</span>`, onSale: esc(g.onSale) })),
+          })}</div>
         </div>
         <div class="dcard">
           <div class="dcard__head"><span class="dcard__label">类别占比</span></div>
@@ -627,13 +670,7 @@
               ${btn('搜索', { icon: 'search', act: 'search' })}
             </div>
           </div>
-          <div class="tbl-wrap"><table class="tbl" style="min-width:1194px">
-            <colgroup><col style="width:50px"><col style="width:78px"><col style="width:130px"><col style="width:120px"><col style="width:140px"><col style="width:110px"><col style="width:150px"><col style="width:180px"><col style="width:236px"></colgroup>
-            <thead><tr>
-              <th><div class="cell cell--center">${cbx('data-check="all"')}</div></th><th><div class="cell cell--center">头像</div></th><th><div class="cell">用户名</div></th><th><div class="cell">姓名</div></th><th><div class="cell">昵称</div></th><th><div class="cell">部门名称</div></th><th><div class="cell">角色</div></th><th><div class="cell">创建时间</div></th><th class="is-sticky"><div class="cell">操作</div></th>
-            </tr></thead>
-            <tbody id="tb"></tbody>
-          </table></div>
+          <div id="tableHost"></div>
           <div id="pager"></div>
         </div></div>
       </div>
@@ -661,11 +698,9 @@
       const n = st.sel.size;
       const del = $('[data-act="del"]', root), mv = $('[data-act="move"]', root);
       if (del) del.disabled = n === 0; if (mv) mv.disabled = n === 0;
-      const all = $('[data-check="all"]', root); if (all) all.checked = n > 0 && n === st.filtered.length;
     }
     function renderTable() {
       const kw = st.kw.toLowerCase();
-      let list = st.depts.length ? st.list : st.list;
       const arr = st.list.filter((u) => {
         if (st.deptId != null) { const ids = subIds(st.deptId); if (!ids.includes(u.departmentId)) return false; }
         if (kw && !(u.username.toLowerCase().includes(kw) || (u.nickName || '').includes(kw) || (u.name || '').includes(kw))) return false;
@@ -673,21 +708,30 @@
       });
       st.filtered = arr;
       const { rows, total } = pageSlice(arr, st.page, st.size);
-      $('#tb', root).innerHTML = rows.length ? rows.map((u) => `<tr>
-        <td><div class="cell cell--center">${cbx(`data-check="row" data-id="${u.id}" ${st.sel.has(u.id) ? 'checked' : ''}`)}</div></td>
-        <td><div class="cell cell--center"><span class="cell-avatar">${ic('user', 20)}</span></div></td>
-        <td><div class="cell cell--center">${esc(u.username)}</div></td>
-        <td><div class="cell cell--center">${esc(u.name || '-')}</div></td>
-        <td><div class="cell cell--center">${esc(u.nickName || '-')}</div></td>
-        <td><div class="cell cell--center">${esc(dname(u.departmentId))}</div></td>
-        <td><div class="cell cell--center">${esc((u.roleNames || []).join('、') || '-')}</div></td>
-        <td><div class="cell cell--center">${esc(u.createTime || '-')}</div></td>
-        <td class="is-sticky"><div class="cell"><div class="ops">
-          ${can('base:sys:user:move') ? btn('转移', { variant: 'text', size: 'sm', act: 'row-move', title: '转移', cls: '' }).replace('>转移<', ` data-id="${u.id}">转移<`) : ''}
-          ${can('base:sys:user:update') ? btn('编辑', { variant: 'text', act: 'row-edit', }).replace('>编辑<', ` data-id="${u.id}">编辑<`) : ''}
-          ${can('base:sys:user:delete') ? btn('删除', { variant: 'text', tone: 'danger', act: 'row-del' }).replace('>删除<', ` data-id="${u.id}">删除<`) : ''}
-        </div></div></td>
-      </tr>`).join('') : `<tr><td colspan="9"><div class="tbl-empty">暂无数据</div></td></tr>`;
+      $('#tableHost', root).innerHTML = stdTableHtml({
+        label: '用户列表', empty: '暂无数据', selected: [...st.sel],
+        columns: [
+          { key: 'avatar', title: '头像', align: 'center' }, { key: 'username', title: '用户名', align: 'center' },
+          { key: 'name', title: '姓名', align: 'center' }, { key: 'nickName', title: '昵称', align: 'center' },
+          { key: 'dept', title: '部门名称', align: 'center' }, { key: 'roles', title: '角色', align: 'center' },
+          { key: 'createTime', title: '创建时间', align: 'center' }, { key: 'ops', title: '操作' },
+        ],
+        rows: rows.map((u) => ({
+          __key: String(u.id),
+          avatar: `<div class="cell cell--center"><span class="cell-avatar">${ic('user', 20)}</span></div>`,
+          username: `<div class="cell cell--center">${esc(u.username)}</div>`,
+          name: `<div class="cell cell--center">${esc(u.name || '-')}</div>`,
+          nickName: `<div class="cell cell--center">${esc(u.nickName || '-')}</div>`,
+          dept: `<div class="cell cell--center">${esc(dname(u.departmentId))}</div>`,
+          roles: `<div class="cell cell--center">${esc((u.roleNames || []).join('、') || '-')}</div>`,
+          createTime: `<div class="cell cell--center">${esc(u.createTime || '-')}</div>`,
+          ops: `<div class="cell"><div class="ops">
+            ${can('base:sys:user:move') ? btn('转移', { variant: 'text', size: 'sm', act: 'row-move', title: '转移', data: { id: u.id } }) : ''}
+            ${can('base:sys:user:update') ? btn('编辑', { variant: 'text', size: 'sm', act: 'row-edit', data: { id: u.id } }) : ''}
+            ${can('base:sys:user:delete') ? btn('删除', { variant: 'text', tone: 'danger', size: 'sm', act: 'row-del', data: { id: u.id } }) : ''}
+          </div></div>`,
+        })),
+      });
       $('#pager', root).innerHTML = pagerHTML({ total, page: st.page, size: st.size });
       syncSel();
     }
@@ -762,14 +806,14 @@
       else if (act === 'page' || act === 'prev' || act === 'next') { /* handled by pager listener */ }
     });
     root.addEventListener('change', (e) => {
-      if (e.target.matches('[data-check="all"]')) {
+      if (e.target.matches('[data-select-all]')) {
         const on = e.target.checked;
         st.filtered.forEach((u) => (on ? st.sel.add(u.id) : st.sel.delete(u.id)));
         renderTable();
-      } else if (e.target.matches('[data-check="row"]')) {
-        const id = Number(e.target.dataset.id);
+      } else if (e.target.matches('[data-row-select]')) {
+        const id = Number(e.target.dataset.rowSelect);
         if (e.target.checked) st.sel.add(id); else st.sel.delete(id);
-        syncSel();
+        renderTable();
       }
     });
     bindPager(root, st, renderTable);
@@ -784,27 +828,14 @@
         ${btn('刷新', { variant: 'plain', icon: 'refresh', act: 'refresh' })}
         ${can('base:sys:menu:add') ? btn('新增', { act: 'add' }) : ''}
         ${can('base:sys:menu:delete') ? btn('删除', { tone: 'danger', disabled: true, act: 'del' }) : ''}
+        ${btn(`排序号 ${st.sort.key === 'orderNum' ? (st.sort.dir === 'asc' ? '↑' : '↓') : '↕'}`, { variant: 'plain', size: 'sm', act: 'sort', data: { key: 'orderNum' } })}
         <div class="toolbar__right">
           ${btn('导入', { tone: 'success', icon: 'download', act: 'import' })}
           ${btn('导出', { tone: 'info', icon: 'upload', act: 'export' })}
           <input type="file" accept=".json" class="hidden" id="menuImportFile">
         </div>
       </div>
-      <div class="tbl-wrap"><table class="tbl">
-        <colgroup><col style="width:50px"><col><col style="width:92px"><col style="width:86px"><col style="width:84px"><col style="width:170px"><col style="width:100px"><col style="width:92px"><col style="width:250px"></colgroup>
-        <thead><tr>
-          <th><div class="cell cell--center">${cbx('data-check="all"')}</div></th>
-          <th><div class="cell">名称</div></th>
-          <th><div class="cell cell--center">是否显示</div></th>
-          <th><div class="cell cell--center">图标</div></th>
-          <th><div class="cell cell--center">类型</div></th>
-          <th><div class="cell">节点路由</div></th>
-          <th><div class="cell cell--center">路由缓存</div></th>
-          ${sortTh('排序号', 'orderNum', st.sort, 'sort')}
-          <th class="is-sticky"><div class="cell">操作</div></th>
-        </tr></thead>
-        <tbody id="tb"></tbody>
-      </table></div>
+      <div id="tableHost"></div>
       <div id="pager"></div>
     </div>`;
     const root = $('.page', views);
@@ -829,27 +860,33 @@
       const { rows: pageRows, total } = pageSlice(rows, st.page, st.size);
       const typeTag = (t) => (t === 0 ? tag('目录', { tone: 'warning', variant: 'dark' }) : t === 1 ? tag('菜单', { tone: 'success', variant: 'dark' }) : tag('权限', { tone: 'danger', variant: 'dark' }));
       const children = rows.length;
-      $('#tb', root).innerHTML = pageRows.length ? pageRows.map(({ m, depth, hasKids }) => `<tr>
-        <td><div class="cell cell--center">${cbx(`data-check="row" data-id="${m.id}" ${st.sel.has(m.id) ? 'checked' : ''}`)}</div></td>
-        <td><div class="cell" style="padding-left:${12 + depth * 20}px">
-          <span style="display:inline-flex;width:16px;flex-shrink:0;cursor:pointer;color:var(--color-text-secondary)" ${hasKids ? `data-tree-toggle="${m.id}"` : ''}>${hasKids ? ic(st.collapsed.has(m.id) ? 'right' : 'down', 14) : ''}</span>${esc(m.name)}
-        </div></td>
-        <td><div class="cell cell--center">${sw(m.isShow !== false, 'toggle-show', m.id)}</div></td>
-        <td><div class="cell cell--center">${m.icon && ICON[m.icon] ? ic(m.icon, 16) : ''}</div></td>
-        <td><div class="cell cell--center">${typeTag(m.type)}</div></td>
-        <td><div class="cell" title="${esc(m.router || '')}">${esc(m.router || '/')}</div></td>
-        <td><div class="cell cell--center">${m.type === 2 ? '' : sw(m.keepAlive !== false, 'toggle-keep', m.id)}</div></td>
-        <td><div class="cell cell--center">${esc(m.orderNum ?? 0)}</div></td>
-        <td class="is-sticky"><div class="cell"><div class="ops">
-          ${can('base:sys:menu:add') ? `<button type="button" class="button" data-variant="text" data-tone="success" data-size="sm" data-act="row-add" data-id="${m.id}">新增</button>` : ''}
-          ${can('base:sys:menu:update') ? `<button type="button" class="button" data-variant="text" data-size="sm" data-act="row-edit" data-id="${m.id}">编辑</button>` : ''}
-          ${can('base:sys:menu:delete') ? `<button type="button" class="button" data-variant="text" data-tone="danger" data-size="sm" data-act="row-del" data-id="${m.id}">删除</button>` : ''}
-        </div></div></td>
-      </tr>`).join('') : `<tr><td colspan="9"><div class="tbl-empty">暂无数据</div></td></tr>`;
+      $('#tableHost', root).innerHTML = stdTableHtml({
+        label: '菜单列表', empty: '暂无数据', selected: [...st.sel],
+        columns: [
+          { key: 'name', title: '名称' }, { key: 'show', title: '是否显示', align: 'center' }, { key: 'icon', title: '图标', align: 'center' },
+          { key: 'type', title: '类型', align: 'center' }, { key: 'router', title: '节点路由' }, { key: 'keep', title: '路由缓存', align: 'center' },
+          { key: 'orderNum', title: '排序号', align: 'center' }, { key: 'ops', title: '操作' },
+        ],
+        rows: pageRows.map(({ m, depth, hasKids }) => ({
+          __key: String(m.id),
+          name: `<div class="cell" style="padding-left:${12 + depth * 20}px"><span style="display:inline-flex;width:16px;flex-shrink:0;cursor:pointer;color:var(--color-text-secondary)" ${hasKids ? `data-tree-toggle="${m.id}"` : ''}>${hasKids ? ic(st.collapsed.has(m.id) ? 'right' : 'down', 14) : ''}</span>${esc(m.name)}</div>`,
+          show: `<div class="cell cell--center">${sw(m.isShow !== false, 'toggle-show', m.id)}</div>`,
+          icon: `<div class="cell cell--center">${m.icon && ICON[m.icon] ? ic(m.icon, 16) : ''}</div>`,
+          type: `<div class="cell cell--center">${typeTag(m.type)}</div>`,
+          router: `<div class="cell" title="${esc(m.router || '')}">${esc(m.router || '/')}</div>`,
+          keep: `<div class="cell cell--center">${m.type === 2 ? '' : sw(m.keepAlive !== false, 'toggle-keep', m.id)}</div>`,
+          orderNum: `<div class="cell cell--center">${esc(m.orderNum ?? 0)}</div>`,
+          ops: `<div class="cell"><div class="ops">
+            ${can('base:sys:menu:add') ? btn('新增', { variant: 'text', tone: 'success', size: 'sm', act: 'row-add', data: { id: m.id } }) : ''}
+            ${can('base:sys:menu:update') ? btn('编辑', { variant: 'text', size: 'sm', act: 'row-edit', data: { id: m.id } }) : ''}
+            ${can('base:sys:menu:delete') ? btn('删除', { variant: 'text', tone: 'danger', size: 'sm', act: 'row-del', data: { id: m.id } }) : ''}
+          </div></div>`,
+        })),
+      });
       $('#pager', root).innerHTML = pagerHTML({ total, page: st.page, size: st.size });
       const selCount = st.sel.size;
       const delBtn = $('[data-act="del"]', root); if (delBtn) delBtn.disabled = selCount === 0;
-      const all = $('[data-check="all"]', root); if (all) all.checked = selCount > 0 && selCount === children;
+      const sortBtn = $('[data-act="sort"]', root); if (sortBtn) sortBtn.textContent = `排序号 ${st.sort.key === 'orderNum' ? (st.sort.dir === 'asc' ? '↑' : '↓') : '↕'}`;
     }
     async function load() {
       const r = await api('/base/sys/menu/list');
@@ -917,12 +954,12 @@
       }
     });
     root.addEventListener('change', async (e) => {
-      if (e.target.matches('[data-check="all"]')) {
+      if (e.target.matches('[data-select-all]')) {
         const rows = rowsFlat().map((r) => r.m.id);
         if (e.target.checked) rows.forEach((id) => st.sel.add(id)); else rows.forEach((id) => st.sel.delete(id));
         renderTable();
-      } else if (e.target.matches('[data-check="row"]')) {
-        const id = Number(e.target.dataset.id);
+      } else if (e.target.matches('[data-row-select]')) {
+        const id = Number(e.target.dataset.rowSelect);
         if (e.target.checked) st.sel.add(id); else st.sel.delete(id);
         renderTable();
       } else if (e.target.id === 'menuImportFile') {
@@ -951,19 +988,14 @@
         ${btn('刷新', { variant: 'plain', icon: 'refresh', act: 'refresh' })}
         ${can('base:sys:role:add') ? btn('新增', { act: 'add' }) : ''}
         ${can('base:sys:role:delete') ? btn('删除', { tone: 'danger', disabled: true, act: 'del' }) : ''}
+        ${btn(`创建时间 ${st.sort.key === 'createTime' ? (st.sort.dir === 'asc' ? '↑' : '↓') : '↕'}`, { variant: 'plain', size: 'sm', act: 'sort', data: { key: 'createTime' } })}
+        ${btn(`更新时间 ${st.sort.key === 'updateTime' ? (st.sort.dir === 'asc' ? '↑' : '↓') : '↕'}`, { variant: 'plain', size: 'sm', act: 'sort', data: { key: 'updateTime' } })}
         <div class="toolbar__right">
           <input class="ctl ctl--search" placeholder="搜索名称" data-act="kw">
           ${btn('搜索', { icon: 'search', act: 'search' })}
         </div>
       </div>
-      <div class="tbl-wrap"><table class="tbl">
-        <colgroup><col style="width:50px"><col style="width:180px"><col style="width:180px"><col><col style="width:180px"><col style="width:180px"><col style="width:180px"></colgroup>
-        <thead><tr>
-          <th><div class="cell cell--center">${cbx('data-check="all"')}</div></th><th><div class="cell">名称</div></th><th><div class="cell">标识</div></th><th><div class="cell">备注</div></th>
-          ${sortTh('创建时间', 'createTime', st.sort, 'sort')}${sortTh('更新时间', 'updateTime', st.sort, 'sort')}<th class="is-sticky"><div class="cell">操作</div></th>
-        </tr></thead>
-        <tbody id="tb"></tbody>
-      </table></div>
+      <div id="tableHost"></div>
       <div id="pager"></div>
     </div>`;
     const root = $('.page', views);
@@ -975,18 +1007,28 @@
     function renderTable() {
       const arr = filtered();
       const { rows, total } = pageSlice(arr, st.page, st.size);
-      $('#tb', root).innerHTML = rows.length ? rows.map((r) => `<tr>
-        <td><div class="cell cell--center">${cbx(`data-check="row" data-id="${r.id}" ${st.sel.has(r.id) ? 'checked' : ''}`)}</div></td>
-        <td><div class="cell">${esc(r.name)}</div></td><td><div class="cell">${esc(r.label)}</div></td><td><div class="cell">${esc(r.remark || '-')}</div></td>
-        <td><div class="cell">${esc(r.createTime || '-')}</div></td><td><div class="cell">${esc(r.updateTime || '-')}</div></td>
-        <td class="is-sticky"><div class="cell"><div class="ops">
-          ${can('base:sys:role:update') ? `<button type="button" class="button" data-variant="text" data-size="sm" data-act="row-edit" data-id="${r.id}">编辑</button>` : ''}
-          ${can('base:sys:role:delete') ? `<button type="button" class="button" data-variant="text" data-tone="danger" data-size="sm" data-act="row-del" data-id="${r.id}">删除</button>` : ''}
-        </div></div></td>
-      </tr>`).join('') : `<tr><td colspan="8"><div class="tbl-empty">暂无数据</div></td></tr>`;
+      $('#tableHost', root).innerHTML = stdTableHtml({
+        label: '角色列表', empty: '暂无数据', selected: [...st.sel],
+        columns: [{ key: 'name', title: '名称' }, { key: 'label', title: '标识' }, { key: 'remark', title: '备注' }, { key: 'createTime', title: '创建时间' }, { key: 'updateTime', title: '更新时间' }, { key: 'ops', title: '操作' }],
+        rows: rows.map((r) => ({
+          __key: String(r.id),
+          name: `<div class="cell">${esc(r.name)}</div>`,
+          label: `<div class="cell">${esc(r.label)}</div>`,
+          remark: `<div class="cell">${esc(r.remark || '-')}</div>`,
+          createTime: `<div class="cell">${esc(r.createTime || '-')}</div>`,
+          updateTime: `<div class="cell">${esc(r.updateTime || '-')}</div>`,
+          ops: `<div class="cell"><div class="ops">
+            ${can('base:sys:role:update') ? btn('编辑', { variant: 'text', size: 'sm', act: 'row-edit', data: { id: r.id } }) : ''}
+            ${can('base:sys:role:delete') ? btn('删除', { variant: 'text', tone: 'danger', size: 'sm', act: 'row-del', data: { id: r.id } }) : ''}
+          </div></div>`,
+        })),
+      });
       $('#pager', root).innerHTML = pagerHTML({ total, page: st.page, size: st.size });
       const del = $('[data-act="del"]', root); if (del) del.disabled = st.sel.size === 0;
-      const all = $('[data-check="all"]', root); if (all) all.checked = st.sel.size > 0 && st.sel.size === arr.length;
+      root.querySelectorAll('[data-act="sort"]').forEach((b) => {
+        const k = b.dataset.key; const label = k === 'createTime' ? '创建时间' : '更新时间';
+        b.textContent = `${label} ${st.sort.key === k ? (st.sort.dir === 'asc' ? '↑' : '↓') : '↕'}`;
+      });
     }
     async function load() { const r = await api('/base/sys/role/list'); st.list = r.list; st.sel.clear(); renderTable(); }
     function menuChecks(selected = []) {
@@ -1032,8 +1074,8 @@
       else if (act === 'row-del') { const r = st.list.find((x) => x.id === Number(b.dataset.id)); confirmModal('提示', `确定删除角色「${r?.name}」吗？`, async () => { try { await post('/base/sys/role/delete', { id: r.id }); toast('删除成功', 'success'); await load(); } catch (err) { toast(err.message, 'error'); return false; } }, '删除'); }
     });
     root.addEventListener('change', (e) => {
-      if (e.target.matches('[data-check="all"]')) { const on = e.target.checked; filtered().forEach((r) => (on ? st.sel.add(r.id) : st.sel.delete(r.id))); renderTable(); }
-      else if (e.target.matches('[data-check="row"]')) { const id = Number(e.target.dataset.id); if (e.target.checked) st.sel.add(id); else st.sel.delete(id); renderTable(); }
+      if (e.target.matches('[data-select-all]')) { const on = e.target.checked; filtered().forEach((r) => (on ? st.sel.add(r.id) : st.sel.delete(r.id))); renderTable(); }
+      else if (e.target.matches('[data-row-select]')) { const id = Number(e.target.dataset.rowSelect); if (e.target.checked) st.sel.add(id); else st.sel.delete(id); renderTable(); }
     });
     bindPager(root, st, renderTable);
     try { const m = await api('/base/sys/menu/list'); st.menus = m.list; } catch { st.menus = []; }
@@ -1055,13 +1097,7 @@
           ${btn('搜索', { icon: 'search', act: 'search' })}
         </div>
       </div>
-      <div class="tbl-wrap"><table class="tbl">
-        <colgroup><col style="width:50px"><col style="width:140px"><col style="width:150px"><col><col style="width:110px"><col style="width:140px"><col style="width:170px"></colgroup>
-        <thead><tr>
-          <th><div class="cell cell--center">${cbx('data-check="all"')}</div></th><th><div class="cell">名称</div></th><th><div class="cell">keyName</div></th><th><div class="cell">数据</div></th><th><div class="cell cell--center">数据类型</div></th><th><div class="cell">备注</div></th><th class="is-sticky"><div class="cell">操作</div></th>
-        </tr></thead>
-        <tbody id="tb"></tbody>
-      </table></div>
+      <div id="tableHost"></div>
       <div id="pager"></div>
     </div>`;
     const root = $('.page', views);
@@ -1072,23 +1108,27 @@
     function renderTable() {
       const arr = filtered();
       const { rows, total } = pageSlice(arr, st.page, st.size);
-      $('#tb', root).innerHTML = rows.length ? rows.map((x) => {
-        const [tName, tTone] = dtMap[x.dataType] || ['字符串', 'info'];
-        return `<tr>
-          <td><div class="cell cell--center">${cbx(`data-check="row" data-id="${x.id}" ${st.sel.has(x.id) ? 'checked' : ''}`)}</div></td>
-          <td><div class="cell cell--center">${esc(x.name)}</div></td><td><div class="cell">${esc(x.keyName)}</div></td>
-          <td><div class="cell" title="${esc(x.data)}">${esc(x.data)}</div></td>
-          <td><div class="cell cell--center">${tag(tName, { tone: tTone, variant: 'dark' })}</div></td>
-          <td><div class="cell cell--center">${esc(x.remark || '-')}</div></td>
-          <td class="is-sticky"><div class="cell"><div class="ops">
-            ${can('base:sys:param:update') ? `<button type="button" class="button" data-variant="text" data-size="sm" data-act="row-edit" data-id="${x.id}">编辑</button>` : ''}
-            ${can('base:sys:param:delete') ? `<button type="button" class="button" data-variant="text" data-tone="danger" data-size="sm" data-act="row-del" data-id="${x.id}">删除</button>` : ''}
-          </div></div></td>
-        </tr>`;
-      }).join('') : `<tr><td colspan="7"><div class="tbl-empty">暂无数据</div></td></tr>`;
+      $('#tableHost', root).innerHTML = stdTableHtml({
+        label: '参数列表', empty: '暂无数据', selected: [...st.sel],
+        columns: [{ key: 'name', title: '名称', align: 'center' }, { key: 'keyName', title: 'keyName' }, { key: 'data', title: '数据' }, { key: 'dataType', title: '数据类型', align: 'center' }, { key: 'remark', title: '备注', align: 'center' }, { key: 'ops', title: '操作' }],
+        rows: rows.map((x) => {
+          const [tName, tTone] = dtMap[x.dataType] || ['字符串', 'info'];
+          return {
+            __key: String(x.id),
+            name: `<div class="cell cell--center">${esc(x.name)}</div>`,
+            keyName: `<div class="cell">${esc(x.keyName)}</div>`,
+            data: `<div class="cell" title="${esc(x.data)}">${esc(x.data)}</div>`,
+            dataType: `<div class="cell cell--center">${tag(tName, { tone: tTone, variant: 'dark' })}</div>`,
+            remark: `<div class="cell cell--center">${esc(x.remark || '-')}</div>`,
+            ops: `<div class="cell"><div class="ops">
+              ${can('base:sys:param:update') ? btn('编辑', { variant: 'text', size: 'sm', act: 'row-edit', data: { id: x.id } }) : ''}
+              ${can('base:sys:param:delete') ? btn('删除', { variant: 'text', tone: 'danger', size: 'sm', act: 'row-del', data: { id: x.id } }) : ''}
+            </div></div>`,
+          };
+        }),
+      });
       $('#pager', root).innerHTML = pagerHTML({ total, page: st.page, size: st.size });
       const del = $('[data-act="del"]', root); if (del) del.disabled = st.sel.size === 0;
-      const all = $('[data-check="all"]', root); if (all) all.checked = st.sel.size > 0 && st.sel.size === arr.length;
     }
     async function load() { const r = await api('/base/sys/param/list'); st.list = r.list; st.sel.clear(); renderTable(); }
     const fields = () => [
@@ -1110,8 +1150,8 @@
     });
     root.addEventListener('change', (e) => {
       if (e.target.matches('[data-act="dt"]')) { st.dataType = e.target.value; st.page = 1; renderTable(); }
-      else if (e.target.matches('[data-check="all"]')) { const on = e.target.checked; filtered().forEach((x) => (on ? st.sel.add(x.id) : st.sel.delete(x.id))); renderTable(); }
-      else if (e.target.matches('[data-check="row"]')) { const id = Number(e.target.dataset.id); if (e.target.checked) st.sel.add(id); else st.sel.delete(id); renderTable(); }
+      else if (e.target.matches('[data-select-all]')) { const on = e.target.checked; filtered().forEach((x) => (on ? st.sel.add(x.id) : st.sel.delete(x.id))); renderTable(); }
+      else if (e.target.matches('[data-row-select]')) { const id = Number(e.target.dataset.rowSelect); if (e.target.checked) st.sel.add(id); else st.sel.delete(id); renderTable(); }
     });
     bindPager(root, st, renderTable);
     await load();
@@ -1124,6 +1164,7 @@
       <div class="toolbar">
         ${btn('刷新', { variant: 'plain', icon: 'refresh', act: 'refresh' })}
         ${can('base:sys:log:clear') ? btn('清空', { tone: 'danger', act: 'clear' }) : ''}
+        ${btn(`请求时间 ${st.sort.key === 'createTime' ? (st.sort.dir === 'asc' ? '↑' : '↓') : '↕'}`, { variant: 'plain', size: 'sm', act: 'sort', data: { key: 'createTime' } })}
         <span class="toolbar__label">日志保存天数</span>
         <span class="stepper"><input type="number" min="1" max="999" id="logKeep" value="31"><span class="stepper__btns"><button type="button" data-step="1">▲</button><button type="button" data-step="-1">▼</button></span></span>
         <div class="toolbar__right">
@@ -1131,13 +1172,7 @@
           ${btn('搜索', { icon: 'search', act: 'search' })}
         </div>
       </div>
-      <div class="tbl-wrap"><table class="tbl">
-        <colgroup><col style="width:50px"><col style="width:82px"><col style="width:130px"><col><col style="width:230px"><col style="width:130px"><col style="width:170px"></colgroup>
-        <thead><tr>
-          <th><div class="cell cell--center">#</div></th><th><div class="cell">用户ID</div></th><th><div class="cell">用户昵称</div></th><th><div class="cell">请求地址</div></th><th><div class="cell">参数</div></th><th><div class="cell">ip</div></th>${sortTh('请求时间', 'createTime', st.sort, 'sort')}
-        </tr></thead>
-        <tbody id="tb"></tbody>
-      </table></div>
+      <div id="tableHost"></div>
       <div id="pager"></div>
     </div>`;
     const root = $('.page', views);
@@ -1150,14 +1185,22 @@
     function renderTable() {
       const arr = filtered();
       const { rows, total } = pageSlice(arr, st.page, st.size);
-      $('#tb', root).innerHTML = rows.length ? rows.map((l, i) => `<tr>
-        <td><div class="cell cell--center">${(st.page - 1) * st.size + i + 1}</div></td>
-        <td><div class="cell">${l.userId}</div></td><td><div class="cell">${esc(l.name)}</div></td>
-        <td><div class="cell" title="${esc(l.action)}">${esc(l.action)}</div></td>
-        <td><div class="cell" title="${esc(l.params)}">${esc(l.params)}</div></td>
-        <td><div class="cell">${esc(l.ip)}</div></td><td><div class="cell">${esc(l.createTime)}</div></td>
-      </tr>`).join('') : `<tr><td colspan="7"><div class="tbl-empty">暂无数据</div></td></tr>`;
+      $('#tableHost', root).innerHTML = stdTableHtml({
+        label: '请求日志', empty: '暂无数据', selectable: false,
+        columns: [{ key: 'idx', title: '#', align: 'center' }, { key: 'userId', title: '用户ID' }, { key: 'name', title: '用户昵称' }, { key: 'action', title: '请求地址' }, { key: 'params', title: '参数' }, { key: 'ip', title: 'ip' }, { key: 'createTime', title: '请求时间' }],
+        rows: rows.map((l, i) => ({
+          __key: String(l.id ?? i),
+          idx: `<div class="cell cell--center">${(st.page - 1) * st.size + i + 1}</div>`,
+          userId: `<div class="cell">${l.userId}</div>`,
+          name: `<div class="cell">${esc(l.name)}</div>`,
+          action: `<div class="cell" title="${esc(l.action)}">${esc(l.action)}</div>`,
+          params: `<div class="cell" title="${esc(l.params)}">${esc(l.params)}</div>`,
+          ip: `<div class="cell">${esc(l.ip)}</div>`,
+          createTime: `<div class="cell">${esc(l.createTime)}</div>`,
+        })),
+      });
       $('#pager', root).innerHTML = pagerHTML({ total, page: st.page, size: st.size });
+      const sb = $('[data-act="sort"]', root); if (sb) sb.textContent = `请求时间 ${st.sort.key === 'createTime' ? (st.sort.dir === 'asc' ? '↑' : '↓') : '↕'}`;
     }
     async function load() { const r = await api('/base/sys/log/list'); st.list = r.list; st.keep = r.keep; const k = $('#logKeep', root); if (k) k.value = st.keep; renderTable(); }
     root.addEventListener('click', async (e) => {
@@ -1247,19 +1290,13 @@
             ${btn('刷新', { variant: 'plain', icon: 'refresh', act: 'refresh' })}
             ${btn('新增', { act: 'add' })}
             ${btn('删除', { tone: 'danger', disabled: true, act: 'del' })}
+            ${btn(`排序号 ${st.sort.key === 'orderNum' ? (st.sort.dir === 'asc' ? '↑' : '↓') : '↕'}`, { variant: 'plain', size: 'sm', act: 'sort', data: { key: 'orderNum' } })}
             <div class="toolbar__right">
               <input class="ctl ctl--search" placeholder="搜索名称" data-act="kw">
               ${btn('搜索', { icon: 'search', act: 'search' })}
             </div>
           </div>
-          <div class="tbl-wrap"><table class="tbl">
-            <colgroup><col style="width:50px"><col><col style="width:90px"><col style="width:220px"><col style="width:100px"><col style="width:256px"></colgroup>
-            <thead><tr>
-              <th><div class="cell cell--center">${cbx('data-check="all"')}</div></th><th><div class="cell">名称</div></th><th><div class="cell cell--center">ID</div></th><th><div class="cell">值</div></th>
-              ${sortTh('排序号', 'orderNum', st.sort, 'sort', '')}<th><div class="cell">操作</div></th>
-            </tr></thead>
-            <tbody id="tb"></tbody>
-          </table></div>
+          <div id="tableHost"></div>
           <div id="pager"></div>
         </div></div>
       </div>
@@ -1281,19 +1318,25 @@
     function renderTable() {
       const arr = filtered();
       const { rows, total } = pageSlice(arr, st.page, st.size);
-      $('#tb', right).innerHTML = rows.length ? rows.map((x) => `<tr>
-        <td><div class="cell cell--center">${cbx(`data-check="row" data-id="${x.id}" ${st.sel.has(x.id) ? 'checked' : ''}`)}</div></td>
-        <td><div class="cell">${esc(x.name)}</div></td><td><div class="cell cell--center">${x.id}</div></td><td><div class="cell">${esc(x.value)}</div></td>
-        <td><div class="cell cell--center">${x.orderNum}</div></td>
-        <td><div class="cell"><div class="ops">
-          <button type="button" class="button" data-variant="text" data-tone="success" data-size="sm" data-act="row-add" data-id="${x.id}">新增</button>
-          <button type="button" class="button" data-variant="text" data-size="sm" data-act="row-edit" data-id="${x.id}">编辑</button>
-          <button type="button" class="button" data-variant="text" data-tone="danger" data-size="sm" data-act="row-del" data-id="${x.id}">删除</button>
-        </div></div></td>
-      </tr>`).join('') : `<tr><td colspan="6"><div class="tbl-empty">暂无数据</div></td></tr>`;
+      $('#tableHost', right).innerHTML = stdTableHtml({
+        label: '字典列表', empty: '暂无数据', selected: [...st.sel],
+        columns: [{ key: 'name', title: '名称' }, { key: 'id', title: 'ID', align: 'center' }, { key: 'value', title: '值' }, { key: 'orderNum', title: '排序号', align: 'center' }, { key: 'ops', title: '操作' }],
+        rows: rows.map((x) => ({
+          __key: String(x.id),
+          name: `<div class="cell">${esc(x.name)}</div>`,
+          id: `<div class="cell cell--center">${x.id}</div>`,
+          value: `<div class="cell">${esc(x.value)}</div>`,
+          orderNum: `<div class="cell cell--center">${x.orderNum}</div>`,
+          ops: `<div class="cell"><div class="ops">
+            ${btn('新增', { variant: 'text', tone: 'success', size: 'sm', act: 'row-add', data: { id: x.id } })}
+            ${btn('编辑', { variant: 'text', size: 'sm', act: 'row-edit', data: { id: x.id } })}
+            ${btn('删除', { variant: 'text', tone: 'danger', size: 'sm', act: 'row-del', data: { id: x.id } })}
+          </div></div>`,
+        })),
+      });
       $('#pager', right).innerHTML = pagerHTML({ total, page: st.page, size: st.size });
       const del = $('[data-act="del"]', right); if (del) del.disabled = st.sel.size === 0;
-      const all = $('[data-check="all"]', right); if (all) all.checked = st.sel.size > 0 && st.sel.size === arr.length;
+      const sb = $('[data-act="sort"]', right); if (sb) sb.textContent = `排序号 ${st.sort.key === 'orderNum' ? (st.sort.dir === 'asc' ? '↑' : '↓') : '↕'}`;
     }
     async function loadTypes(keep) {
       const r = await api('/dict/type/list');
@@ -1334,8 +1377,8 @@
       else if (act === 'row-del') { const x = st.items.find((i) => i.id === Number(b.dataset.id)); confirmModal('提示', `确定删除「${x?.name}」吗？`, async () => { try { await post('/dict/info/delete', { id: x.id }); toast('删除成功', 'success'); await loadItems(); } catch (err) { toast(err.message, 'error'); return false; } }, '删除'); }
     });
     right.addEventListener('change', (e) => {
-      if (e.target.matches('[data-check="all"]')) { const on = e.target.checked; filtered().forEach((x) => (on ? st.sel.add(x.id) : st.sel.delete(x.id))); renderTable(); }
-      else if (e.target.matches('[data-check="row"]')) { const id = Number(e.target.dataset.id); if (e.target.checked) st.sel.add(id); else st.sel.delete(id); renderTable(); }
+      if (e.target.matches('[data-select-all]')) { const on = e.target.checked; filtered().forEach((x) => (on ? st.sel.add(x.id) : st.sel.delete(x.id))); renderTable(); }
+      else if (e.target.matches('[data-row-select]')) { const id = Number(e.target.dataset.rowSelect); if (e.target.checked) st.sel.add(id); else st.sel.delete(id); renderTable(); }
     });
     bindPager(right, st, renderTable);
     await loadTypes(false);
@@ -1434,15 +1477,10 @@
       <div class="toolbar">
         ${btn('刷新', { variant: 'plain', icon: 'refresh', act: 'refresh' })}
         ${btn('批量恢复', { tone: 'success', disabled: true, act: 'restore' })}
+        ${btn(`删除条数 ${st.sort.key === 'count' ? (st.sort.dir === 'asc' ? '↑' : '↓') : '↕'}`, { variant: 'plain', size: 'sm', act: 'sort', data: { key: 'count' } })}
+        ${btn(`创建时间 ${st.sort.key === 'createTime' ? (st.sort.dir === 'asc' ? '↑' : '↓') : '↕'}`, { variant: 'plain', size: 'sm', act: 'sort', data: { key: 'createTime' } })}
       </div>
-      <div class="tbl-wrap"><table class="tbl">
-        <colgroup><col style="width:50px"><col style="width:120px"><col><col style="width:240px"><col style="width:170px"><col style="width:100px"><col style="width:180px"><col style="width:100px"></colgroup>
-        <thead><tr>
-          <th><div class="cell cell--center">${cbx('data-check="all"')}</div></th><th><div class="cell">操作人</div></th><th><div class="cell">被删除的数据</div></th><th><div class="cell">请求的接口</div></th><th><div class="cell">请求参数</div></th>
-          ${sortTh('删除条数', 'count', st.sort, 'sort')}${sortTh('创建时间', 'createTime', st.sort, 'sort')}<th><div class="cell cell--center">操作</div></th>
-        </tr></thead>
-        <tbody id="tb"></tbody>
-      </table></div>
+      <div id="tableHost"></div>
       <div id="pager"></div>
     </div>`;
     const root = $('.page', views);
@@ -1454,19 +1492,26 @@
     function renderTable() {
       const arr = filtered();
       const { rows, total } = pageSlice(arr, st.page, st.size);
-      $('#tb', root).innerHTML = rows.length ? rows.map((r) => `<tr>
-        <td><div class="cell cell--center">${cbx(`data-check="row" data-id="${r.id}" ${st.sel.has(r.id) ? 'checked' : ''}`)}</div></td>
-        <td><div class="cell">${esc(r.name)}</div></td>
-        <td><div class="cell" title="${esc(r.data)}">${esc(r.data)}</div></td>
-        <td><div class="cell" title="${esc(r.url)}">${esc(r.url)}</div></td>
-        <td><div class="cell" title="${esc(r.params)}">${esc(r.params)}</div></td>
-        <td><div class="cell cell--center">${r.count}</div></td>
-        <td><div class="cell">${esc(r.createTime)}</div></td>
-        <td><div class="cell cell--center"><button type="button" class="button" data-variant="text" data-tone="success" data-size="sm" data-act="row-restore" data-id="${r.id}">恢复</button></div></td>
-      </tr>`).join('') : `<tr><td colspan="8"><div class="tbl-empty">暂无数据</div></td></tr>`;
+      $('#tableHost', root).innerHTML = stdTableHtml({
+        label: '回收站数据', empty: '暂无数据', selected: [...st.sel],
+        columns: [{ key: 'name', title: '操作人' }, { key: 'data', title: '被删除的数据' }, { key: 'url', title: '请求的接口' }, { key: 'params', title: '请求参数' }, { key: 'count', title: '删除条数', align: 'center' }, { key: 'createTime', title: '创建时间' }, { key: 'ops', title: '操作', align: 'center' }],
+        rows: rows.map((r) => ({
+          __key: String(r.id),
+          name: `<div class="cell">${esc(r.name)}</div>`,
+          data: `<div class="cell" title="${esc(r.data)}">${esc(r.data)}</div>`,
+          url: `<div class="cell" title="${esc(r.url)}">${esc(r.url)}</div>`,
+          params: `<div class="cell" title="${esc(r.params)}">${esc(r.params)}</div>`,
+          count: `<div class="cell cell--center">${r.count}</div>`,
+          createTime: `<div class="cell">${esc(r.createTime)}</div>`,
+          ops: `<div class="cell cell--center">${btn('恢复', { variant: 'text', tone: 'success', size: 'sm', act: 'row-restore', data: { id: r.id } })}</div>`,
+        })),
+      });
       $('#pager', root).innerHTML = pagerHTML({ total, page: st.page, size: st.size });
       const b = $('[data-act="restore"]', root); if (b) b.disabled = st.sel.size === 0;
-      const all = $('[data-check="all"]', root); if (all) all.checked = st.sel.size > 0 && st.sel.size === arr.length;
+      root.querySelectorAll('[data-act="sort"]').forEach((btnEl) => {
+        const k = btnEl.dataset.key; const label = k === 'count' ? '删除条数' : '创建时间';
+        btnEl.textContent = `${label} ${st.sort.key === k ? (st.sort.dir === 'asc' ? '↑' : '↓') : '↕'}`;
+      });
     }
     async function load() { const r = await api('/recycle/data/list'); st.list = r.list; st.sel.clear(); renderTable(); }
     async function restore(ids) {
@@ -1480,8 +1525,8 @@
       else if (b.dataset.act === 'row-restore') { restore([Number(b.dataset.id)]); }
     });
     root.addEventListener('change', (e) => {
-      if (e.target.matches('[data-check="all"]')) { const on = e.target.checked; filtered().forEach((x) => (on ? st.sel.add(x.id) : st.sel.delete(x.id))); renderTable(); }
-      else if (e.target.matches('[data-check="row"]')) { const id = Number(e.target.dataset.id); if (e.target.checked) st.sel.add(id); else st.sel.delete(id); renderTable(); }
+      if (e.target.matches('[data-select-all]')) { const on = e.target.checked; filtered().forEach((x) => (on ? st.sel.add(x.id) : st.sel.delete(x.id))); renderTable(); }
+      else if (e.target.matches('[data-row-select]')) { const id = Number(e.target.dataset.rowSelect); if (e.target.checked) st.sel.add(id); else st.sel.delete(id); renderTable(); }
     });
     bindPager(root, st, renderTable);
     await load();
@@ -1533,8 +1578,8 @@
           <div class="plugin-card__foot">
             ${p.installed && (p.isVue ? p.enable : true) ? sw(p.status === 1, 'status', p.id) : ''}
             <span class="mr-auto"></span>
-            ${p.example ? `<button type="button" class="button" data-tone="success" data-size="sm" data-act="example" data-id="${esc(p.id)}">示例</button>` : ''}
-            ${p.doc ? `<button type="button" class="button" data-variant="plain" data-size="sm" data-act="doc" data-id="${esc(p.id)}">文档</button>` : ''}
+            ${p.example ? btn('示例', { tone: 'success', size: 'sm', act: 'example', data: { id: p.id } }) : ''}
+            ${p.doc ? btn('文档', { variant: 'plain', size: 'sm', act: 'doc', data: { id: p.id } }) : ''}
           </div>
         </div>
       </div>`).join('');
@@ -1575,6 +1620,7 @@
       <div class="toolbar">
         ${btn('刷新', { variant: 'plain', icon: 'refresh', act: 'refresh' })}
         ${btn('删除', { tone: 'danger', disabled: true, act: 'del' })}
+        ${btn(`创建时间 ${st.sort.key === 'createTime' ? (st.sort.dir === 'asc' ? '↑' : '↓') : '↕'}`, { variant: 'plain', size: 'sm', act: 'sort', data: { key: 'createTime' } })}
         <div class="toolbar__right">
           ${sel([{ value: 1, label: '正常' }, { value: 2, label: '已注销' }], { placeholder: '搜索状态', act: 'f-status' })}
           ${sel([{ value: 1, label: '男' }, { value: 2, label: '女' }, { value: 0, label: '未知' }], { placeholder: '搜索性别', act: 'f-gender' })}
@@ -1583,14 +1629,7 @@
           ${btn('搜索', { icon: 'search', act: 'search' })}
         </div>
       </div>
-      <div class="tbl-wrap"><table class="tbl">
-        <colgroup><col style="width:50px"><col style="width:130px"><col style="width:86px"><col style="width:150px"><col style="width:100px"><col style="width:120px"><col style="width:100px"><col style="width:180px"><col style="width:186px"></colgroup>
-        <thead><tr>
-          <th><div class="cell cell--center">${cbx('data-check="all"')}</div></th><th><div class="cell">昵称</div></th><th><div class="cell cell--center">头像</div></th><th><div class="cell">手机号</div></th><th><div class="cell cell--center">性别</div></th><th><div class="cell cell--center">登录方式</div></th><th><div class="cell cell--center">状态</div></th>
-          ${sortTh('创建时间', 'createTime', st.sort, 'sort')}<th class="is-sticky"><div class="cell">操作</div></th>
-        </tr></thead>
-        <tbody id="tb"></tbody>
-      </table></div>
+      <div id="tableHost"></div>
       <div id="pager"></div>
     </div>`;
     const root = $('.page', views);
@@ -1602,23 +1641,27 @@
     function renderTable() {
       const arr = filtered();
       const { rows, total } = pageSlice(arr, st.page, st.size);
-      $('#tb', root).innerHTML = rows.length ? rows.map((u) => `<tr>
-        <td><div class="cell cell--center">${cbx(`data-check="row" data-id="${u.id}" ${st.sel.has(u.id) ? 'checked' : ''}`)}</div></td>
-        <td><div class="cell cell--center">${esc(u.nickname)}</div></td>
-        <td><div class="cell cell--center"><span class="cell-avatar">${ic('user', 20)}</span></div></td>
-        <td><div class="cell cell--center">${esc(u.phone || '')}</div></td>
-        <td><div class="cell cell--center">${u.gender === 1 ? tag('男', { tone: 'success', variant: 'dark' }) : u.gender === 2 ? tag('女', { tone: 'danger', variant: 'dark' }) : tag('未知', { tone: 'info', variant: 'dark' })}</div></td>
-        <td><div class="cell cell--center">${u.loginType === 'miniprogram' ? tag('小程序', { tone: 'danger', variant: 'dark' }) : tag(u.loginType || '-', { tone: 'info', variant: 'dark' })}</div></td>
-        <td><div class="cell cell--center">${u.status === 1 ? tag('正常', { tone: 'success', variant: 'dark' }) : tag('已注销', { tone: 'warning', variant: 'dark' })}</div></td>
-        <td><div class="cell cell--center">${esc(u.createTime || '')}</div></td>
-        <td class="is-sticky"><div class="cell"><div class="ops">
-          <button type="button" class="button" data-variant="text" data-size="sm" data-act="row-edit" data-id="${u.id}">编辑</button>
-          <button type="button" class="button" data-variant="text" data-tone="danger" data-size="sm" data-act="row-del" data-id="${u.id}">删除</button>
-        </div></div></td>
-      </tr>`).join('') : `<tr><td colspan="9"><div class="tbl-empty">暂无数据</div></td></tr>`;
+      $('#tableHost', root).innerHTML = stdTableHtml({
+        label: '用户列表', empty: '暂无数据', selected: [...st.sel],
+        columns: [{ key: 'nickname', title: '昵称', align: 'center' }, { key: 'avatar', title: '头像', align: 'center' }, { key: 'phone', title: '手机号', align: 'center' }, { key: 'gender', title: '性别', align: 'center' }, { key: 'loginType', title: '登录方式', align: 'center' }, { key: 'status', title: '状态', align: 'center' }, { key: 'createTime', title: '创建时间', align: 'center' }, { key: 'ops', title: '操作' }],
+        rows: rows.map((u) => ({
+          __key: String(u.id),
+          nickname: `<div class="cell cell--center">${esc(u.nickname)}</div>`,
+          avatar: `<div class="cell cell--center"><span class="cell-avatar">${ic('user', 20)}</span></div>`,
+          phone: `<div class="cell cell--center">${esc(u.phone || '')}</div>`,
+          gender: `<div class="cell cell--center">${u.gender === 1 ? tag('男', { tone: 'success', variant: 'dark' }) : u.gender === 2 ? tag('女', { tone: 'danger', variant: 'dark' }) : tag('未知', { tone: 'info', variant: 'dark' })}</div>`,
+          loginType: `<div class="cell cell--center">${u.loginType === 'miniprogram' ? tag('小程序', { tone: 'danger', variant: 'dark' }) : tag(u.loginType || '-', { tone: 'info', variant: 'dark' })}</div>`,
+          status: `<div class="cell cell--center">${u.status === 1 ? tag('正常', { tone: 'success', variant: 'dark' }) : tag('已注销', { tone: 'warning', variant: 'dark' })}</div>`,
+          createTime: `<div class="cell cell--center">${esc(u.createTime || '')}</div>`,
+          ops: `<div class="cell"><div class="ops">
+            ${btn('编辑', { variant: 'text', size: 'sm', act: 'row-edit', data: { id: u.id } })}
+            ${btn('删除', { variant: 'text', tone: 'danger', size: 'sm', act: 'row-del', data: { id: u.id } })}
+          </div></div>`,
+        })),
+      });
       $('#pager', root).innerHTML = pagerHTML({ total, page: st.page, size: st.size });
       const del = $('[data-act="del"]', root); if (del) del.disabled = st.sel.size === 0;
-      const all = $('[data-check="all"]', root); if (all) all.checked = st.sel.size > 0 && st.sel.size === arr.length;
+      const sb = $('[data-act="sort"]', root); if (sb) sb.textContent = `创建时间 ${st.sort.key === 'createTime' ? (st.sort.dir === 'asc' ? '↑' : '↓') : '↕'}`;
     }
     async function load() {
       const r = await api('/user/info/list', { query: st.filters });
@@ -1651,8 +1694,8 @@
       if (act === 'f-status') { st.filters.status = e.target.value; st.page = 1; await load(); }
       else if (act === 'f-gender') { st.filters.gender = e.target.value; st.page = 1; await load(); }
       else if (act === 'f-login') { st.filters.loginType = e.target.value; st.page = 1; await load(); }
-      else if (e.target.matches('[data-check="all"]')) { const on = e.target.checked; filtered().forEach((x) => (on ? st.sel.add(x.id) : st.sel.delete(x.id))); renderTable(); }
-      else if (e.target.matches('[data-check="row"]')) { const id = Number(e.target.dataset.id); if (e.target.checked) st.sel.add(id); else st.sel.delete(id); renderTable(); }
+      else if (e.target.matches('[data-select-all]')) { const on = e.target.checked; filtered().forEach((x) => (on ? st.sel.add(x.id) : st.sel.delete(x.id))); renderTable(); }
+      else if (e.target.matches('[data-row-select]')) { const id = Number(e.target.dataset.rowSelect); if (e.target.checked) st.sel.add(id); else st.sel.delete(id); renderTable(); }
     });
     bindPager(root, st, renderTable);
     await load();
@@ -1672,7 +1715,7 @@
       $('#crudBody', root).innerHTML = panels.map((sec) => `<div class="crud-section"># ${esc(sec.title)}</div>
         <div class="crud-grid">${sec.items.map((it) => `<div class="crud-card">
           <div class="crud-card__head">${tag(it.key, { variant: 'dark', size: 'sm' })}<span class="crud-card__title">${esc(it.label)}</span></div>
-          <div class="crud-card__btns"><button type="button" class="button" data-variant="plain" data-size="sm" data-act="preview" data-key="${esc(it.key)}">预览</button><button type="button" class="button" data-variant="plain" data-size="sm" data-act="code" data-key="${esc(it.key)}">代码</button></div>
+          <div class="crud-card__btns">${btn('预览', { variant: 'plain', size: 'sm', act: 'preview', data: { key: it.key } })}${btn('代码', { variant: 'plain', size: 'sm', act: 'code', data: { key: it.key } })}</div>
           <div class="crud-card__date">${esc(it.date)}</div>
         </div>`).join('')}</div>`).join('');
     }

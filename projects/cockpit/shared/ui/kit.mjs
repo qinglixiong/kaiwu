@@ -1,6 +1,6 @@
 // 驾驶舱页面公共 UI 套件：按原无头项目 PageShell / ListPage / ManagedTable / FormDialog / 表单控件 DOM 与类名转译。
 // 只输出原外观套已定义的 hs-* 类，交互由 C05 客户端增强（搜索/排序/分页/显示列/导出/弹窗/确认）。
-import { h, createPageModel } from '#a01';
+import { h, createPageModel, Button, Table } from '#a01';
 
 export const t = (v) => (v === undefined || v === null || v === false ? '' : String(v));
 const ICON_ALIAS = { columns3: 'columns', 'columns-3': 'columns', house: 'home', 'file-text': 'file', 'panel-left-close': 'panel-left' };
@@ -9,15 +9,51 @@ export const ico = (name, size = 'sm', tone = 'inherit', extra = '') => {
   return h('svg', { class: `hs-icon ${extra}`.trim(), viewBox: '0 0 24 24', 'data-size': size, 'data-tone': tone, 'aria-hidden': 'true' }, h('use', { href: `#icon-${id}` }));
 };
 
-export function btn(label, { variant = 'secondary', size = 'sm', icon, type = 'button', attrs = {}, href } = {}) {
-  const cls = `hs-btn is-${size} is-${variant}`;
-  const children = [icon ? ico(icon, size, variant === 'primary' ? 'inherit' : 'tertiary') : null, icon ? ' ' : null, label];
-  if (href) return h('a', { class: cls, href, ...attrs }, children);
-  return h('button', { type, class: cls, ...attrs }, children);
+const BTN_VARIANTS = {
+  primary: { variant: 'solid', tone: 'brand' },
+  secondary: { variant: 'plain', tone: 'brand' },
+  ghost: { variant: 'text', tone: 'brand' },
+  danger: { variant: 'solid', tone: 'danger' },
+  success: { variant: 'solid', tone: 'success' },
+};
+const PASS_ATTR = /^(data-[a-z][a-z0-9-]*|aria-[a-z][a-z0-9-]*|title|id|name|value|form)$/;
+
+function passAttrs(attrs = {}) {
+  const out = {};
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === undefined || v === null || v === false) continue;
+    if (!PASS_ATTR.test(k)) throw new TypeError(`Button 行为钩子属性仅允许 data-* / aria-* / title 等透传属性，收到：${k}`);
+    out[k] = v === true ? '' : String(v);
+  }
+  return out;
+}
+
+/** 标准 Button 声明式入口（variant/tone 映射到 A10 标准维度，不输出私有类名）。 */
+export function btn(label, { variant = 'secondary', size = 'sm', icon, type = 'button', attrs = {}, href, disabled = false, tone } = {}) {
+  const mapped = BTN_VARIANTS[variant] || BTN_VARIANTS.secondary;
+  const props = {
+    variant: mapped.variant,
+    tone: tone || mapped.tone,
+    size,
+    type,
+    disabled,
+    ...(icon ? { icon: ICON_ALIAS[icon] || icon } : {}),
+    ...(href ? { href } : {}),
+    ...passAttrs(attrs),
+  };
+  return Button(props, label);
 }
 
 export function iconBtn(label, icon, attrs = {}) {
-  return h('button', { type: 'button', class: 'hs-btn is-sm is-ghost', 'aria-label': label, ...attrs }, [ico(icon, 'sm', 'tertiary'), h('span', { class: 'hs-toolbar-label' }, label)]);
+  const props = {
+    variant: 'text',
+    tone: 'brand',
+    size: 'sm',
+    icon: ICON_ALIAS[icon] || icon,
+    'aria-label': attrs['aria-label'] || label,
+    ...passAttrs(attrs),
+  };
+  return Button(props, label);
 }
 
 // 驾驶舱页面模型工厂：页面只交 Page Model（标题/说明/页头动作/正文/浮层槽位），页头与正文框架由壳适配器渲染。
@@ -69,6 +105,9 @@ export const csrf = (ctx) => h('input', { type: 'hidden', name: '_csrf', value: 
 export const formGrid = (children, cols = 1) => h('div', { class: `hs-form-grid is-cols-${cols}` }, children);
 
 export function dialog({ id, title, description, children, submitText = '保存', cancelText = '取消', formAction, ctx, next, error = '', extra = null }) {
+  const closeIcon = Button({ variant: 'text', tone: 'brand', size: 'sm', icon: 'close', 'aria-label': '关闭', 'data-dialog-close': id });
+  const cancelBtn = btn(cancelText, { variant: 'secondary', size: 'md', attrs: { 'data-dialog-close': id } });
+  const submitBtn = btn(submitText, { variant: 'primary', size: 'md', type: 'submit' });
   return h('div', { class: 'hs-dialog-positioner', 'data-dialog': id, hidden: true }, [
     h('div', { class: 'hs-dialog-backdrop', 'data-dialog-close': id }),
     h('div', { class: 'hs-dialog-content', role: 'dialog', 'aria-modal': 'true', 'aria-label': title }, [
@@ -77,49 +116,42 @@ export function dialog({ id, title, description, children, submitText = '保存'
           h('h2', { class: 'hs-dialog-title' }, title),
           description ? h('p', { class: 'hs-dialog-description' }, description) : null,
         ]),
-        h('button', { type: 'button', class: 'hs-btn is-ghost is-sm is-icon-only hs-dialog-close', 'aria-label': '关闭', 'data-dialog-close': id }, ico('close', 'sm', 'tertiary')),
+        closeIcon,
       ]),
       formAction
         ? h('form', { method: 'post', action: formAction, class: 'hs-form' }, [
             csrf(ctx), hiddenInput('_next', next ?? ctx.page.route), error ? h('p', { class: 'hs-form-error' }, error) : null, ...children,
-            h('div', { class: 'hs-dialog-footer' }, [
-              extra,
-              h('button', { type: 'button', class: 'hs-btn is-md is-secondary', 'data-dialog-close': id }, cancelText),
-              h('button', { type: 'submit', class: 'hs-btn is-md is-primary' }, submitText),
-            ]),
+            h('div', { class: 'hs-dialog-footer' }, [extra, cancelBtn, submitBtn]),
           ])
-        : h('div', null, [error ? h('p', { class: 'hs-form-error' }, error) : null, ...children, h('div', { class: 'hs-dialog-footer' }, [extra, h('button', { type: 'button', class: 'hs-btn is-md is-secondary', 'data-dialog-close': id }, cancelText)])]),
+        : h('div', null, [error ? h('p', { class: 'hs-form-error' }, error) : null, ...children, h('div', { class: 'hs-dialog-footer' }, [extra, cancelBtn])]),
     ]),
   ]);
 }
 
-/** 表头 + 表体 + 页脚：完整复刻原 ManagedTable 静态 DOM，交互由客户端增强按 data-* 接管 */
+/** 标准 Table 声明式封装：工具栏/搜索/列显隐/导出/分页交互由宿主客户端脚本按 data-* 接管，表格结构与外观来自 A01/A10。 */
 export function managedTable({
   id = 'tbl', rows, columns, rowKey = (r, i) => String(i), searchPlaceholder = '搜索…', exportName = 'export.csv',
   emptyTitle = '暂无数据', emptyDesc = '', emptyIcon = 'folder', toolbarActions = [], pageSize = 20, minWidth = 960,
   defaultSort = null, searchText = null, emptyAction = null, toolbarLeft = [], showSearch = true, head = null, compactToolbar = false,
 }) {
-  const allText = (r) => (searchText ? searchText(r) : columns.map((c) => (c.text ? c.text(r) : '')).join(' ')).toLowerCase();
   const footId = `${id}-foot`;
-  const colStyle = (c) => {
-    const parts = [];
-    if (typeof c.widthPx === 'number') parts.push(`--hs-c-shell-col-width: ${c.widthPx}px`);
-    else if (c.widthVar) parts.push(`--hs-c-shell-col-width: var(${c.widthVar})`);
-    return parts.join(';') || undefined;
+  const byKey = new Map(columns.map((c) => [c.key, c]));
+  const tableColumns = columns.map((c) => ({
+    field: c.key,
+    headerName: c.title || c.key || ' ',
+    sortable: Boolean(c.sortable),
+    resizable: false,
+    hideable: c.key !== 'actions',
+    align: c.align === 'right' ? 'end' : c.align === 'center' ? 'center' : 'start',
+    ...(typeof c.widthPx === 'number' ? { width: c.widthPx } : {}),
+  }));
+  const tableRows = rows.map((r, idx) => ({ __key: String(rowKey(r, idx)), __row: r }));
+  const renderCell = (row, col) => {
+    const def = byKey.get(col.field);
+    if (!def) return '';
+    if (typeof def.render === 'function') return def.render(row.__row);
+    return t(row.__row[def.key]);
   };
-  const headCells = columns.map((c) => h('th', {
-    scope: 'col', 'data-col-key': c.key, class: `hs-table-head-cell${c.align === 'right' ? ' is-align-right' : c.align === 'center' ? ' is-align-center' : ''}${c.sortable ? ' is-sortable' : ''}`,
-    style: colStyle(c), 'data-sortable': c.sortable ? '1' : undefined, 'data-sort-type': c.sortType ?? 'text', 'data-column-title': c.title,
-  }, [
-    h('span', { class: 'hs-table-head-inner' }, c.sortable ? [c.title, ico('chevron-down', 'xs', 'tertiary', 'hs-col-sort-icon')] : c.title),
-    h('span', { class: 'hs-table-col-resize', role: 'separator', 'aria-orientation': 'vertical', 'aria-label': `调整 ${c.title} 列宽`, title: '拖拽调整列宽，双击自适应内容' }),
-  ]));
-  const bodyRows = rows.length ? rows.map((r, idx) => h('tr', {
-    tabindex: idx === 0 ? '0' : '-1', class: 'hs-table-row', 'data-row-index': idx, 'data-state': 'idle', 'data-row-key': rowKey(r, idx),
-    'data-search': allText(r), 'data-sort-name': t(r.name ?? r.title ?? ''),
-  }, columns.map((c) => h('td', {
-    'data-col-key': c.key, class: `hs-table-cell${c.muted ? ' is-muted' : ''}${c.mono ? ' is-mono' : ''}${c.align === 'right' ? ' is-align-right' : c.align === 'center' ? ' is-align-center' : ''}`, style: colStyle(c),
-  }, h('div', { class: 'hs-table-cell-inner' }, c.render ? c.render(r) : t(r[c.key])))))) : [];
   const empty = h('div', { class: 'hs-empty', 'data-empty-state': '1', hidden: rows.length > 0 }, [
     ico(emptyIcon, 'lg', 'tertiary'),
     h('div', { class: 'hs-empty-title' }, emptyTitle),
@@ -132,7 +164,7 @@ export function managedTable({
     h('div', { class: 'hs-stack is-column is-gap-3 is-align-stretch is-justify-start' }, [
       head,
       h('div', { class: 'hs-toolbar hs-managed-toolbar' }, [
-        showSearch ? h('span', { class: 'hs-input hs-table-search', 'data-size': 'md' }, [ico('search', 'sm', 'tertiary'), h('input', { class: 'hs-input-el', placeholder: searchPlaceholder, value: '', 'data-table-search': id })]) : null,
+        showSearch ? h('span', { class: 'hs-input hs-managed-search', 'data-size': 'md' }, [ico('search', 'sm', 'tertiary'), h('input', { class: 'hs-input-el', placeholder: searchPlaceholder, value: '', 'data-table-search': id })]) : null,
         ...toolbarLeft,
         h('span', { class: 'hs-toolbar-spacer' }),
         compactToolbar ? null : h('div', { class: 'hs-toolbar-group' }, [
@@ -153,11 +185,13 @@ export function managedTable({
         h('div', { class: 'hs-toolbar-group' }, toolbarActions),
       ]),
       empty,
-      h('div', { class: 'hs-table', 'data-density': 'comfortable', 'data-overflow': 'none', style: `--hs-c-table-min-width: ${minWidth}px;` }, [
-        h('div', { class: 'hs-table-head' }, h('table', { class: 'hs-table-el' }, h('thead', { class: 'hs-table-head-row' }, h('tr', {}, headCells)))),
-        h('div', { class: 'hs-table-body-frame' }, h('div', { class: 'hs-table-scroll' }, h('table', { class: 'hs-table-el' }, h('tbody', { class: 'hs-table-body' }, bodyRows)))),
-        h('div', { class: 'hs-empty-inline', 'data-empty-inline': id, hidden: true }, [h('span', {}, '没有匹配的记录')]),
-      ]),
+      h('div', { 'data-table-surface': id, style: `--table-min-width: ${minWidth}px;` }, Table({
+        columns: tableColumns,
+        rows: tableRows,
+        rowKey: '__key',
+        renderCell,
+        'aria-label': `${id} 数据表格`,
+      })),
       h('div', { class: 'hs-stack is-row is-gap-2 is-align-center is-justify-between is-wrap hs-managed-footer', 'data-table-footer': id }, [
         h('div', { class: 'hs-stack is-row is-gap-2 is-align-center is-justify-start is-wrap' }, [
           h('span', { class: 'hs-text', 'data-variant': 'caption', 'data-tone': 'tertiary', 'data-table-count': id }, `共 ${total} 条 · 第 1/${pages} 页`),

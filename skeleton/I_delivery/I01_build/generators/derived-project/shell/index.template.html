@@ -10,7 +10,7 @@
 <a class="skip-link" href="#main">跳到主要内容</a>
 <div class="shell">
   <header class="topbar">
-    <button class="icon-btn rail-toggle" id="rail-toggle" type="button" aria-label="打开导航" aria-controls="rail">☰</button>
+    <button class="icon-btn rail-toggle" id="rail-toggle" type="button" aria-label="打开导航" aria-controls="rail" aria-expanded="false">☰</button>
     <div class="brand"><span class="mark" aria-hidden="true"></span><b>@@BRAND@@</b><span>@@PROJECT_TITLE@@</span></div>
     <nav class="crumb" id="crumb" aria-label="位置"></nav>
     <div class="spacer"></div>
@@ -18,8 +18,9 @@
     <button class="icon-btn" id="theme" type="button" aria-label="切换深浅色">☀</button>
   </header>
   <div class="body">
-    <aside class="rail" id="rail">
-      <div class="rail__groups" id="slice-groups"></div>
+    <button class="scrim" id="scrim" type="button" aria-label="关闭导航" tabindex="-1"></button>
+    <aside class="rail" id="rail" aria-label="主导航">
+      <nav class="rail__groups" id="slice-groups" aria-label="验收台导航"></nav>
       <div class="rail__foot">
         <details class="foot">
           <summary>

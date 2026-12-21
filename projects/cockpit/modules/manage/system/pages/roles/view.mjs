@@ -36,7 +36,7 @@ export default function view(ctx) {
       btn('编辑', { variant: 'ghost', size: 'sm', href: `${ctx.page.route}?edit=${r.id}` }),
       r.builtin ? null : h('form', { method: 'post', action: ctx.page.route, class: 'app-inline-form' }, [
         csrf(ctx), hiddenInput('_action', 'roles.remove'), hiddenInput('id', r.id), hiddenInput('_next', ctx.page.route),
-        btn('删除', { variant: 'ghost', size: 'sm', type: 'submit', attrs: { onclick: `return confirm('确定删除角色「${r.name}」？（仍有账号使用时会被拒绝）')` } }),
+        btn('删除', { variant: 'ghost', size: 'sm', type: 'submit', attrs: { 'data-confirm': `确定删除角色「${r.name}」？（仍有账号使用时会被拒绝）` } }),
       ]),
     ]) } : null,
   ].filter(Boolean);

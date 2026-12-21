@@ -36,3 +36,6 @@
 .input[data-size="lg"] { --input-height: var(--size-control-lg); --input-padding-x: var(--space-inset-lg); }
 .input[data-invalid="true"] .input__field { border-color: var(--color-border-danger); }
 .input__error { color: var(--input-error); font: var(--text-caption); }
+
+.input__label { display: inline-flex; gap: var(--space-inline-sm); }
+.input[data-size="md"] { --input-height: var(--size-control-md); }

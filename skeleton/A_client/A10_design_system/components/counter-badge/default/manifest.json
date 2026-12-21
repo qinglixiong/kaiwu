@@ -1,0 +1,149 @@
+{
+  "$schema": "../../registry/component-manifest.schema.json",
+  "schema": "a10/component-manifest@1",
+  "component": "counter-badge",
+  "recipe": "default",
+  "version": "0.2.0",
+  "status": "active",
+  "description": "计数角标：叠放在宿主图标/入口右上角的常驻计数标记，支持危险/行动两种色调与 9+ 封顶；圆点形态与动效不在本组件。",
+  "anatomy": [
+    "root",
+    "value"
+  ],
+  "props": {
+    "value": {
+      "type": "number",
+      "description": "计数值；≤0 或非有限数不渲染。",
+      "required": true
+    },
+    "max": {
+      "type": "number",
+      "description": "封顶值，超过显示 max+。",
+      "default": 9
+    },
+    "tone": {
+      "type": "enum",
+      "description": "语义色调。",
+      "default": "danger",
+      "enum": [
+        "danger",
+        "action"
+      ]
+    },
+    "label": {
+      "type": "string",
+      "description": "显式可读名称（给出时以 role=status 播报，不再 aria-hidden）。"
+    }
+  },
+  "variants": [],
+  "states": [],
+  "sizes": [],
+  "tones": [
+    "danger",
+    "action"
+  ],
+  "slots": [
+    "value"
+  ],
+  "tokens": [
+    "--counter-badge-diameter",
+    "--counter-badge-offset",
+    "--counter-badge-min-width",
+    "--counter-badge-bg",
+    "--counter-badge-fg",
+    "--counter-badge-border",
+    "--counter-badge-padding-x"
+  ],
+  "a11y": {
+    "apg": "static",
+    "nameFrom": [
+      "aria-label"
+    ],
+    "keyboard": [
+      "非交互元素，不进入 Tab 顺序。",
+      "默认 aria-hidden=true，可读名称并入宿主（如「域 J，3 层门禁红」）；显式传 label 时以 role=status 播报。"
+    ],
+    "contrast": "WCAG 2.2 AA：正文文字对比度 ≥ 4.5:1，焦点环 ≥ 3:1，颜色由语义令牌统一保证。",
+    "notes": "一个宿主只放一个角标；常驻显示，选中宿主后不得消失。角标自身为绝对定位叠放（inset 由 --counter-badge-offset 控制），宿主容器须为定位上下文（如 position: relative）。"
+  },
+  "capabilityMatrix": {
+    "base": "supported",
+    "tone.danger": "supported",
+    "tone.action": "supported",
+    "overflow.cap": "supported",
+    "empty.hidden": "supported",
+    "a11y.hidden-by-default": "supported",
+    "a11y.label-override": "supported",
+    "indicator.dot": "planned",
+    "animation.pulse": "planned",
+    "progress-bar": "unsupported"
+  },
+  "previews": [
+    {
+      "id": "base",
+      "capability": "base",
+      "description": "默认计数角标：值 3、危险色。",
+      "props": {
+        "value": 3
+      }
+    },
+    {
+      "id": "tone-danger",
+      "capability": "tone.danger",
+      "description": "危险色调（默认）。",
+      "props": {
+        "value": 3,
+        "tone": "danger"
+      }
+    },
+    {
+      "id": "tone-action",
+      "capability": "tone.action",
+      "description": "行动色调。",
+      "props": {
+        "value": 2,
+        "tone": "action"
+      }
+    },
+    {
+      "id": "overflow-cap",
+      "capability": "overflow.cap",
+      "description": "计数封顶：value 超过 max=9 显示 9+ 并置 data-overflow=true。",
+      "props": {
+        "value": 12
+      }
+    },
+    {
+      "id": "empty-hidden",
+      "capability": "empty.hidden",
+      "description": "值为 0 时不渲染任何节点。",
+      "props": {
+        "value": 0
+      }
+    },
+    {
+      "id": "a11y-hidden-by-default",
+      "capability": "a11y.hidden-by-default",
+      "description": "默认 aria-hidden=true，可读名称由宿主提供。",
+      "props": {
+        "value": 3
+      }
+    },
+    {
+      "id": "a11y-label-override",
+      "capability": "a11y.label-override",
+      "description": "显式传 label 时以 status 角色向读屏播报真实语义。",
+      "props": {
+        "value": 3,
+        "label": "域 J，3 层门禁红"
+      }
+    }
+  ],
+  "provenance": {
+    "origin": "self",
+    "license": "internal",
+    "source": "自研（驾驶舱/验收台计数角标语义）+ WCAG 2.2 AA + A10 令牌/外观",
+    "version": "0.2.0",
+    "notes": "声明式 API 由 A01 提供，键盘/焦点行为由 A02 控制器提供，内部状态模型在 A03；外观与令牌只在 A10；按 S40/S41 既定标准补齐组件基础。"
+  }
+}

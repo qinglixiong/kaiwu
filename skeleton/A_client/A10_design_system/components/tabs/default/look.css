@@ -32,3 +32,21 @@
 .tabs__tab:hover { color: var(--tabs-fg-selected); }
 .tabs__tab[aria-selected="true"] { color: var(--tabs-fg-selected); border-block-end-color: var(--tabs-indicator); }
 .tabs__tab:focus-visible { outline: var(--border-strong) solid var(--tabs-ring); outline-offset: calc(-1 * var(--border-strong)); }
+
+/* 变体：underline（默认，底边指示条）与 enclosed（卡片包围） */
+.tabs[data-variant="underline"] { background: transparent; }
+.tabs[data-variant="enclosed"] { gap: 0; padding-inline: var(--space-inset-sm); border-block-end: var(--border-hairline) solid var(--tabs-border); }
+.tabs[data-variant="enclosed"] .tabs__tab {
+  border: var(--border-hairline) solid transparent;
+  border-block-end: 0;
+  border-start-start-radius: var(--radius-control);
+  border-start-end-radius: var(--radius-control);
+}
+.tabs[data-variant="enclosed"] .tabs__tab[aria-selected="true"] {
+  border-color: var(--tabs-border);
+  background: var(--color-bg-surface);
+  color: var(--tabs-fg-selected);
+}
+.tabs__tab:disabled { color: var(--color-text-disabled); cursor: not-allowed; }
+.tabs__panel { padding-block: var(--space-inset-md); color: var(--tabs-fg); font: var(--text-body); }
+.tabs__panel:focus-visible { outline: var(--border-strong) solid var(--tabs-ring); outline-offset: var(--border-strong); }

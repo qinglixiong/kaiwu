@@ -11,4 +11,11 @@ export { CONTROLLER_PROTOCOL, createStore, defineController } from './headless/c
 export { createButtonController } from './button.mjs';
 // S42 Table 标准组件交互控制器（排序/筛选/分页/选择/列状态/键盘列宽）
 export { createTableController } from './table.mjs';
+// S44 前置 · 标准组件基础补齐：无头交互控制器（Input/Select/Dialog/Tabs/Tooltip/Toast）
+export { createInputController } from './input.mjs';
+export { createSelectController } from './select.mjs';
+export { createDialogController } from './dialog.mjs';
+export { createTabsController } from './tabs.mjs';
+export { createTooltipController } from './tooltip.mjs';
+export { createToastController } from './toast.mjs';
 export const INTERACTION_BOOT = Object.freeze({ intents: A02_INTENTS, focus: A02_FOCUS, keys: A02_KEYS });

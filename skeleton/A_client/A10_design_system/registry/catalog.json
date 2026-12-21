@@ -8,7 +8,7 @@
       "manifestRef": "button/default",
       "status": "active",
       "capabilities": {
-        "supported": 24,
+        "supported": 25,
         "planned": 1,
         "unsupported": 5
       },
@@ -80,10 +80,14 @@
     {
       "component": "counter-badge",
       "recipe": "default",
-      "version": "0.1.0",
-      "manifestRef": null,
-      "status": null,
-      "capabilities": null,
+      "version": "0.2.0",
+      "manifestRef": "counter-badge/default",
+      "status": "active",
+      "capabilities": {
+        "supported": 7,
+        "planned": 2,
+        "unsupported": 1
+      },
       "states": [
         {
           "state": "default",
@@ -149,10 +153,14 @@
     {
       "component": "dialog",
       "recipe": "default",
-      "version": "0.1.0",
-      "manifestRef": null,
-      "status": null,
-      "capabilities": null,
+      "version": "0.2.0",
+      "manifestRef": "dialog/default",
+      "status": "active",
+      "capabilities": {
+        "supported": 15,
+        "planned": 2,
+        "unsupported": 2
+      },
       "states": [
         {
           "state": "default",
@@ -217,10 +225,14 @@
     {
       "component": "field",
       "recipe": "default",
-      "version": "0.1.0",
-      "manifestRef": null,
-      "status": null,
-      "capabilities": null,
+      "version": "0.2.0",
+      "manifestRef": "field/default",
+      "status": "active",
+      "capabilities": {
+        "supported": 12,
+        "planned": 2,
+        "unsupported": 1
+      },
       "states": [
         {
           "state": "default",
@@ -285,10 +297,14 @@
     {
       "component": "input",
       "recipe": "default",
-      "version": "0.1.0",
-      "manifestRef": null,
-      "status": null,
-      "capabilities": null,
+      "version": "0.2.0",
+      "manifestRef": "input/default",
+      "status": "active",
+      "capabilities": {
+        "supported": 18,
+        "planned": 6,
+        "unsupported": 2
+      },
       "states": [
         {
           "state": "default",
@@ -354,10 +370,14 @@
     {
       "component": "select",
       "recipe": "default",
-      "version": "0.1.0",
-      "manifestRef": null,
-      "status": null,
-      "capabilities": null,
+      "version": "0.2.0",
+      "manifestRef": "select/default",
+      "status": "active",
+      "capabilities": {
+        "supported": 15,
+        "planned": 2,
+        "unsupported": 2
+      },
       "states": [
         {
           "state": "default",
@@ -496,10 +516,14 @@
     {
       "component": "tabs",
       "recipe": "default",
-      "version": "0.1.0",
-      "manifestRef": null,
-      "status": null,
-      "capabilities": null,
+      "version": "0.2.0",
+      "manifestRef": "tabs/default",
+      "status": "active",
+      "capabilities": {
+        "supported": 11,
+        "planned": 2,
+        "unsupported": 1
+      },
       "states": [
         {
           "state": "default",
@@ -564,10 +588,14 @@
     {
       "component": "tag",
       "recipe": "default",
-      "version": "0.1.0",
-      "manifestRef": null,
-      "status": null,
-      "capabilities": null,
+      "version": "0.2.0",
+      "manifestRef": "tag/default",
+      "status": "active",
+      "capabilities": {
+        "supported": 17,
+        "planned": 2,
+        "unsupported": 1
+      },
       "states": [
         {
           "state": "default",
@@ -636,10 +664,14 @@
     {
       "component": "toast",
       "recipe": "default",
-      "version": "0.1.0",
-      "manifestRef": null,
-      "status": null,
-      "capabilities": null,
+      "version": "0.2.0",
+      "manifestRef": "toast/default",
+      "status": "active",
+      "capabilities": {
+        "supported": 12,
+        "planned": 2,
+        "unsupported": 1
+      },
       "states": [
         {
           "state": "default",
@@ -704,10 +736,14 @@
     {
       "component": "tooltip",
       "recipe": "default",
-      "version": "0.1.0",
-      "manifestRef": null,
-      "status": null,
-      "capabilities": null,
+      "version": "0.2.0",
+      "manifestRef": "tooltip/default",
+      "status": "active",
+      "capabilities": {
+        "supported": 10,
+        "planned": 2,
+        "unsupported": 1
+      },
       "states": [
         {
           "state": "default",

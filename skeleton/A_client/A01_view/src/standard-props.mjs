@@ -1,0 +1,32 @@
+// A01 视图层 · 标准组件声明式入口共用属性校验（与 A10 清单登记属性一一对应）
+// 规则：未知属性直接拒绝、枚举越界抛 RangeError、布尔/函数类型显式校验；防止页面私加暗参数。
+export function assertProps(name, props, allowed) {
+  if (props === null || typeof props !== 'object' || Array.isArray(props)) {
+    throw new TypeError(`${name} 第一个参数必须是属性对象`);
+  }
+  for (const key of Object.keys(props)) {
+    if (!allowed.includes(key)) throw new TypeError(`${name} 未登记属性：${key}`);
+  }
+}
+
+export function pickEnum(name, prop, value, list, fallback) {
+  const v = value === undefined ? fallback : value;
+  if (!list.includes(v)) {
+    throw new RangeError(`${name} 属性 ${prop} 不在标准取值内：${String(v)}（允许：${list.join(' / ')}）`);
+  }
+  return v;
+}
+
+export function pickBool(name, prop, value) {
+  if (value !== undefined && typeof value !== 'boolean') {
+    throw new TypeError(`${name} 属性 ${prop} 必须是布尔值`);
+  }
+  return Boolean(value);
+}
+
+export function pickFn(name, prop, value) {
+  if (value !== undefined && typeof value !== 'function') {
+    throw new TypeError(`${name} 属性 ${prop} 必须是函数`);
+  }
+  return value;
+}

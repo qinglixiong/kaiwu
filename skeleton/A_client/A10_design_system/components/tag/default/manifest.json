@@ -1,0 +1,302 @@
+{
+  "$schema": "../../registry/component-manifest.schema.json",
+  "schema": "a10/component-manifest@1",
+  "component": "tag",
+  "recipe": "default",
+  "version": "0.2.0",
+  "status": "active",
+  "description": "标签：三种变体、五种色调、两档尺寸与选中/禁用状态，可选可移除按钮；可编辑标签不在本组件。",
+  "anatomy": [
+    "root",
+    "label",
+    "remove"
+  ],
+  "props": {
+    "variant": {
+      "type": "enum",
+      "description": "视觉变体。",
+      "default": "light",
+      "enum": [
+        "light",
+        "dark",
+        "plain"
+      ]
+    },
+    "tone": {
+      "type": "enum",
+      "description": "语义色调，映射 A10 语义色令牌。",
+      "default": "brand",
+      "enum": [
+        "brand",
+        "danger",
+        "success",
+        "warning",
+        "info"
+      ]
+    },
+    "size": {
+      "type": "enum",
+      "description": "尺寸。",
+      "default": "md",
+      "enum": [
+        "sm",
+        "md"
+      ]
+    },
+    "selected": {
+      "type": "boolean",
+      "description": "选中态（aria-selected=true）。",
+      "default": false
+    },
+    "disabled": {
+      "type": "boolean",
+      "description": "禁用态（aria-disabled=true）。",
+      "default": false
+    },
+    "closable": {
+      "type": "boolean",
+      "description": "显示移除按钮。",
+      "default": false
+    },
+    "onClick": {
+      "type": "function",
+      "description": "可激活标签的点击回调（提供后获得焦点能力）。"
+    },
+    "onRemove": {
+      "type": "function",
+      "description": "移除回调。"
+    },
+    "aria-label": {
+      "type": "string",
+      "description": "无文案标签的可读名称。"
+    }
+  },
+  "variants": [
+    "light",
+    "dark",
+    "plain"
+  ],
+  "states": [
+    "default",
+    "selected",
+    "disabled"
+  ],
+  "sizes": [
+    "sm",
+    "md"
+  ],
+  "tones": [
+    "brand",
+    "danger",
+    "success",
+    "warning",
+    "info"
+  ],
+  "slots": [
+    "label",
+    "remove"
+  ],
+  "tokens": [
+    "--tag-height",
+    "--tag-padding-x",
+    "--tag-radius",
+    "--tag-font",
+    "--tag-bg",
+    "--tag-fg",
+    "--tag-border"
+  ],
+  "a11y": {
+    "apg": "static",
+    "nameFrom": [
+      "content",
+      "aria-label"
+    ],
+    "keyboard": [
+      "标签本身默认可聚焦性关闭（非交互）；提供 onClick 时可聚焦并响应 Enter/Space。",
+      "移除按钮可聚焦，可读名称为「移除 + 标签名」。"
+    ],
+    "contrast": "WCAG 2.2 AA：正文文字对比度 ≥ 4.5:1，焦点环 ≥ 3:1，颜色由语义令牌统一保证。",
+    "notes": "标签只展示短状态文本；不承载可编辑输入。"
+  },
+  "capabilityMatrix": {
+    "base": "supported",
+    "variant.light": "supported",
+    "variant.dark": "supported",
+    "variant.plain": "supported",
+    "tone.brand": "supported",
+    "tone.danger": "supported",
+    "tone.success": "supported",
+    "tone.warning": "supported",
+    "tone.info": "supported",
+    "size.sm": "supported",
+    "size.md": "supported",
+    "state.default": "supported",
+    "state.selected": "supported",
+    "state.disabled": "supported",
+    "removable": "supported",
+    "slots.remove": "supported",
+    "a11y.remove-label": "supported",
+    "icon.start": "planned",
+    "variant.outline": "planned",
+    "editable-tag": "unsupported"
+  },
+  "previews": [
+    {
+      "id": "base",
+      "capability": "base",
+      "description": "默认标签：浅色底、品牌色调、中号。",
+      "props": {},
+      "content": "标签"
+    },
+    {
+      "id": "variant-light",
+      "capability": "variant.light",
+      "description": "浅底变体（默认）。",
+      "props": {
+        "variant": "light"
+      },
+      "content": "标签"
+    },
+    {
+      "id": "variant-dark",
+      "capability": "variant.dark",
+      "description": "实底白字变体。",
+      "props": {
+        "variant": "dark"
+      },
+      "content": "已发布"
+    },
+    {
+      "id": "variant-plain",
+      "capability": "variant.plain",
+      "description": "白底描边变体。",
+      "props": {
+        "variant": "plain"
+      },
+      "content": "草稿"
+    },
+    {
+      "id": "tone-brand",
+      "capability": "tone.brand",
+      "description": "品牌色调。",
+      "props": {
+        "tone": "brand"
+      },
+      "content": "品牌"
+    },
+    {
+      "id": "tone-danger",
+      "capability": "tone.danger",
+      "description": "危险色调。",
+      "props": {
+        "tone": "danger"
+      },
+      "content": "失败"
+    },
+    {
+      "id": "tone-success",
+      "capability": "tone.success",
+      "description": "成功色调。",
+      "props": {
+        "tone": "success"
+      },
+      "content": "通过"
+    },
+    {
+      "id": "tone-warning",
+      "capability": "tone.warning",
+      "description": "警告色调。",
+      "props": {
+        "tone": "warning"
+      },
+      "content": "待复核"
+    },
+    {
+      "id": "tone-info",
+      "capability": "tone.info",
+      "description": "信息色调。",
+      "props": {
+        "tone": "info"
+      },
+      "content": "提示"
+    },
+    {
+      "id": "size-sm",
+      "capability": "size.sm",
+      "description": "小号标签。",
+      "props": {
+        "size": "sm"
+      },
+      "content": "小号"
+    },
+    {
+      "id": "size-md",
+      "capability": "size.md",
+      "description": "中号标签（默认）。",
+      "props": {
+        "size": "md"
+      },
+      "content": "中号"
+    },
+    {
+      "id": "state-default",
+      "capability": "state.default",
+      "description": "默认态。",
+      "props": {},
+      "content": "标签"
+    },
+    {
+      "id": "state-selected",
+      "capability": "state.selected",
+      "description": "选中态：aria-selected=true 与选中底色。",
+      "props": {
+        "selected": true
+      },
+      "content": "已选中"
+    },
+    {
+      "id": "state-disabled",
+      "capability": "state.disabled",
+      "description": "禁用态：aria-disabled=true。",
+      "props": {
+        "disabled": true
+      },
+      "content": "已禁用"
+    },
+    {
+      "id": "removable",
+      "capability": "removable",
+      "description": "可移除：右侧关闭按钮。",
+      "props": {
+        "closable": true
+      },
+      "content": "可移除"
+    },
+    {
+      "id": "slots-remove",
+      "capability": "slots.remove",
+      "description": "remove 槽位：带可读名称的移除按钮。",
+      "props": {
+        "closable": true,
+        "tone": "info"
+      },
+      "content": "已启用"
+    },
+    {
+      "id": "a11y-remove-label",
+      "capability": "a11y.remove-label",
+      "description": "移除按钮可读名称为「移除 + 标签名」。",
+      "props": {
+        "closable": true
+      },
+      "content": "已启用"
+    }
+  ],
+  "provenance": {
+    "origin": "self",
+    "license": "internal",
+    "source": "自研（配色令牌体系）+ WCAG 2.2 AA + A10 令牌/外观",
+    "version": "0.2.0",
+    "notes": "声明式 API 由 A01 提供，键盘/焦点行为由 A02 控制器提供，内部状态模型在 A03；外观与令牌只在 A10；按 S40/S41 既定标准补齐组件基础。"
+  }
+}

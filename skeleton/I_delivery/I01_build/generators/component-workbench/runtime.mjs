@@ -1,5 +1,6 @@
-// I01 组件展台 · 单壳运行时（被 J10 验收台内嵌与独立展台共用）
-// 职责：只负责目录 ↔ 组件详情的路由、按需分片加载与挂载；不生成业务 HTML，不复制外壳样式。
+// I01 组件展台 · 单壳运行时（被验收台内嵌与独立展台共用）
+// 职责：只负责「总览 ↔ 组件文档」路由、按需分片加载与页内目录滚动；不生成业务 HTML，不嵌自带导航。
+// 组件树导航由宿主壳承担：验收台内为统一侧栏的「组件展台」树，独立导出为总览页卡片。
 export const WORKBENCH_RUNTIME = `
 (function () {
   var doc = document;
@@ -10,6 +11,7 @@ export const WORKBENCH_RUNTIME = `
   var catalog = root.querySelector('[data-workbench-catalog]');
   var detail = root.querySelector('[data-workbench-detail]');
   var loadingKey = '';
+  var observer = null;
 
   function chunkRegistry() {
     window.__KAIWU_CHUNKS__ = window.__KAIWU_CHUNKS__ || {};
@@ -22,19 +24,29 @@ export const WORKBENCH_RUNTIME = `
     });
   }
 
+  function teardownDetail() {
+    if (observer) {
+      observer.disconnect();
+      observer = null;
+    }
+    if (detail) detail.innerHTML = '';
+  }
+
   function showCatalog() {
     if (catalog) catalog.removeAttribute('hidden');
     if (detail) {
       detail.setAttribute('hidden', '');
-      detail.innerHTML = '';
+      teardownDetail();
     }
     loadingKey = '';
+    window.scrollTo(0, 0);
   }
 
   function showError(message) {
     if (!detail) return;
     if (catalog) catalog.setAttribute('hidden', '');
-    detail.innerHTML = '<article class="wb"><div class="wb-card wb-missing">' + escapeHtml(message) + '</div></article>';
+    teardownDetail();
+    detail.innerHTML = '<article class="wb"><div class="wb-note wb-note--danger">' + escapeHtml(message) + '</div></article>';
     detail.removeAttribute('hidden');
     loadingKey = '';
   }
@@ -44,12 +56,37 @@ export const WORKBENCH_RUNTIME = `
     for (var i = 0; i < scripts.length; i++) {
       var old = scripts[i];
       var next = doc.createElement('script');
-      for (var j = 0; j < old.attributes.length; j++) {
-        next.setAttribute(old.attributes[j].name, old.attributes[j].value);
-      }
+      for (var j = 0; j < old.attributes.length; j++) next.setAttribute(old.attributes[j].name, old.attributes[j].value);
       next.textContent = old.textContent;
       old.parentNode.replaceChild(next, old);
     }
+  }
+
+  /* 页内目录（组件文档页顶部锚点条）：点击滚动到对应区块，滚动时高亮当前区块 */
+  function initDetail() {
+    if (!detail) return;
+    var toc = detail.querySelectorAll('[data-wb-toc]');
+    for (var i = 0; i < toc.length; i++) {
+      toc[i].addEventListener('click', function (event) {
+        var id = this.getAttribute('data-wb-toc');
+        var target = doc.getElementById(id);
+        if (!target) return;
+        event.preventDefault();
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+    if (!('IntersectionObserver' in window) || !toc.length) return;
+    var watched = {};
+    for (var j = 0; j < toc.length; j++) watched[toc[j].getAttribute('data-wb-toc')] = true;
+    observer = new IntersectionObserver(function (entries) {
+      for (var k = 0; k < entries.length; k++) {
+        if (!entries[k].isIntersecting) continue;
+        var activeId = entries[k].target.id;
+        for (var m = 0; m < toc.length; m++) toc[m].classList.toggle('is-active', toc[m].getAttribute('data-wb-toc') === activeId);
+      }
+    }, { rootMargin: '-10% 0px -70% 0px', threshold: 0 });
+    var sections = detail.querySelectorAll('section[id]');
+    for (var s = 0; s < sections.length; s++) if (watched[sections[s].id]) observer.observe(sections[s]);
   }
 
   function renderDetail(key) {
@@ -70,10 +107,13 @@ export const WORKBENCH_RUNTIME = `
       return;
     }
     if (!detail) return;
+    teardownDetail();
     detail.innerHTML = item.html;
     activateScripts(detail);
     if (catalog) catalog.setAttribute('hidden', '');
     detail.removeAttribute('hidden');
+    initDetail();
+    window.scrollTo(0, 0);
     loadingKey = '';
   }
 
@@ -92,7 +132,7 @@ export const WORKBENCH_RUNTIME = `
     if (loadingKey === key) return;
     loadingKey = key;
     if (detail) {
-      detail.innerHTML = '<article class="wb"><div class="wb-card"><p>正在加载组件展台…</p></div></article>';
+      detail.innerHTML = '<article class="wb"><div class="wb-note">正在加载组件文档…</div></article>';
       detail.removeAttribute('hidden');
       if (catalog) catalog.setAttribute('hidden', '');
     }
@@ -108,8 +148,11 @@ export const WORKBENCH_RUNTIME = `
     doc.head.appendChild(script);
   }
 
+  /* 宿主壳（验收台侧栏）打开某个组件时，会把入口路由通过 __ENTRY_HASH__ 传进来；
+     独立导出直接走 location.hash。 */
   function routeFromHash() {
     var raw = (window.location.hash || '').replace(/^#/, '');
+    if (!raw && typeof window.__ENTRY_HASH__ === 'string') raw = window.__ENTRY_HASH__;
     if (raw.indexOf('component=') === 0) {
       try {
         return decodeURIComponent(raw.slice('component='.length));
@@ -123,7 +166,8 @@ export const WORKBENCH_RUNTIME = `
   function navigate(key) {
     var target = key ? '#component=' + encodeURIComponent(key) : '#catalog';
     if (window.location.hash === target) {
-      if (key) loadRoute(key); else showCatalog();
+      if (key) loadRoute(key);
+      else showCatalog();
     } else {
       window.location.hash = target;
     }
@@ -148,9 +192,11 @@ export const WORKBENCH_RUNTIME = `
   });
   window.addEventListener('hashchange', function () {
     var key = routeFromHash();
-    if (key) loadRoute(key); else showCatalog();
+    if (key) loadRoute(key);
+    else showCatalog();
   });
   var initial = routeFromHash();
-  if (initial) loadRoute(initial); else showCatalog();
+  if (initial) loadRoute(initial);
+  else showCatalog();
 })();
 `;

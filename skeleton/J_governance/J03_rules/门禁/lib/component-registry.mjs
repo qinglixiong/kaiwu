@@ -142,6 +142,8 @@ export function checkManifestAgainstContract(entry, contracts, errors) {
 /* 项目手写标准组件类/自建 Button 扫描：存量基线只减不增，新增即红 */
 const PROJECT_RULES = [
   { domain: 'button', rule: 'legacy-class-hs-btn', re: /\bhs-btn\b/g, zh: '手写旧按钮类 hs-btn' },
+  { domain: 'button', rule: 'legacy-class-btn', re: /\bclass\s*=\s*["'`][^>]{0,200}?(?<![A-Za-z0-9_-])btn(?![A-Za-z0-9_])/g, zh: '手写旧按钮类 btn / btn-*' },
+  { domain: 'button', rule: 'legacy-css-btn', re: /(?<![A-Za-z0-9_-])\.btn(?![A-Za-z0-9_])/g, zh: '项目样式自定义旧 .btn 选择器' },
   { domain: 'button', rule: 'component-class-button', re: /\bbutton__[a-z0-9-]+/g, zh: '手写 Button 内部 BEM 类' },
   { domain: 'button', rule: 'button-css-selector', re: /\.button(?![A-Za-z0-9_-])/g, zh: '项目样式自定义 .button 选择器' },
   { domain: 'button', rule: 'button-class-attr', re: /class\s*=\s*["'`][^"'`]*\bbutton\b/g, zh: '页面直接书写 class="button"' },

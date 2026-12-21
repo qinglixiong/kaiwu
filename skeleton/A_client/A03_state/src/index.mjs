@@ -46,3 +46,10 @@ export {
   tableActions,
   syncTableStateWithProps,
 } from './table-state.mjs';
+
+// 标准组件基础补齐 · 内部状态模型（Select/Dialog/Tabs/Tooltip/Toast）
+export { initialSelectState, selectReducer, selectActions, moveSelectActive } from './select-state.mjs';
+export { initialDialogState, dialogReducer, dialogActions } from './dialog-state.mjs';
+export { initialTabsState, tabsReducer, tabsActions, resolveTabsTarget } from './tabs-state.mjs';
+export { initialTooltipState, tooltipReducer, tooltipActions } from './tooltip-state.mjs';
+export { initialToastState, toastReducer, toastActions } from './toast-state.mjs';

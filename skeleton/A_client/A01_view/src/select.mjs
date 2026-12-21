@@ -1,0 +1,93 @@
+// A01 视图层 · Select 标准声明式 API（与 A10 select 清单/外观同源）
+//   Select({ options: [{ value, label, disabled? }], value, size, open, disabled, invalid, label, placeholder })
+// 结构对齐 WAI-ARIA APG Combobox：触发器 role=combobox + aria-expanded，弹层 role=listbox，选项 aria-selected。
+import { h } from './headless/vnode.mjs';
+import { assertProps, pickEnum, pickBool, pickFn } from './standard-props.mjs';
+
+const PROPS = [
+  'options', 'value', 'placeholder', 'size', 'open', 'disabled', 'invalid', 'name', 'id', 'label',
+  'onChange', 'onOpenChange', 'aria-label',
+];
+const SIZES = Object.freeze(['sm', 'md', 'lg']);
+
+export function Select(props = {}, content) {
+  assertProps('Select', props, PROPS);
+  const size = pickEnum('Select', 'size', props.size, SIZES, 'md');
+  const open = pickBool('Select', 'open', props.open);
+  const disabled = pickBool('Select', 'disabled', props.disabled);
+  const invalid = pickBool('Select', 'invalid', props.invalid);
+  const onChange = pickFn('Select', 'onChange', props.onChange);
+  const onOpenChange = pickFn('Select', 'onOpenChange', props.onOpenChange);
+  const options = props.options;
+  if (!Array.isArray(options) || options.length === 0) throw new TypeError('Select 属性 options 必须是非空数组');
+  for (const o of options) {
+    if (!o || typeof o !== 'object' || o.value === undefined || typeof o.label !== 'string') {
+      throw new TypeError('Select 选项必须是 { value, label, disabled? }');
+    }
+  }
+  const selected = options.find((o) => String(o.value) === String(props.value));
+  const state = disabled ? 'disabled' : invalid ? 'invalid' : open ? 'open' : 'default';
+  const id = props.id;
+  const menuId = id ? `${id}-listbox` : undefined;
+
+  const trigger = h(
+    'button',
+    {
+      type: 'button',
+      class: 'select__field',
+      id,
+      role: 'combobox',
+      'aria-haspopup': 'listbox',
+      'aria-expanded': open ? 'true' : 'false',
+      'aria-controls': menuId,
+      'aria-invalid': invalid ? 'true' : undefined,
+      'aria-label': props.label ? undefined : props['aria-label'],
+      name: props.name,
+      disabled: disabled || undefined,
+      onClick: disabled ? undefined : () => onOpenChange?.(!open),
+      onKeydown: disabled ? undefined : (ev) => {
+        if (ev && (ev.key === 'ArrowDown' || ev.key === 'Enter' || ev.key === ' ')) onOpenChange?.(true);
+        if (ev && ev.key === 'Escape') onOpenChange?.(false);
+      },
+    },
+    [
+      h('span', { class: 'select__value' }, selected ? selected.label : props.placeholder || '请选择'),
+      h('svg', { class: 'select__chevron', width: 14, height: 14, viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' }, h('use', { href: '#icon-chevron-down' })),
+    ],
+  );
+
+  const menu = h(
+    'ul',
+    { class: 'select__menu', id: menuId, role: 'listbox', hidden: open ? undefined : true },
+    options.map((o) =>
+      h(
+        'li',
+        {
+          class: 'select__option',
+          role: 'option',
+          'data-value': String(o.value),
+          'aria-selected': selected && String(selected.value) === String(o.value) ? 'true' : 'false',
+          'aria-disabled': o.disabled ? 'true' : undefined,
+          onClick: o.disabled ? undefined : () => onChange?.(o.value),
+        },
+        o.label,
+      ),
+    ),
+  );
+
+  return h(
+    'div',
+    {
+      class: 'select',
+      'data-size': size,
+      'data-state': state,
+      'data-open': open ? 'true' : 'false',
+      'data-invalid': invalid ? 'true' : 'false',
+    },
+    [
+      props.label ? h('label', { class: 'select__label', for: id }, props.label) : null,
+      trigger,
+      menu,
+    ],
+  );
+}

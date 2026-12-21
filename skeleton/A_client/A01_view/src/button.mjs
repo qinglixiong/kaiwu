@@ -8,6 +8,7 @@ import { h } from './headless/vnode.mjs';
 const PROPS = Object.freeze([
   'variant', 'tone', 'size', 'type', 'disabled', 'loading', 'icon', 'iconPosition',
   'label', 'aria-label', 'title', 'id', 'name', 'value', 'form', 'onClick',
+  'href', 'target', 'rel',
 ]);
 const ENUMS = Object.freeze({
   variant: ['solid', 'plain', 'text'],
@@ -38,8 +39,11 @@ function pickEnum(name, value) {
  */
 export function Button(props = {}, label) {
   if (props === null || typeof props !== 'object' || Array.isArray(props)) throw new TypeError('Button 第一个参数必须是属性对象');
-  for (const key of Object.keys(props)) {
-    if (!PROPS.includes(key)) throw new TypeError(`Button 未登记属性：${key}`);
+  const dataProps = {};
+  for (const [key, value] of Object.entries(props)) {
+    if (PROPS.includes(key)) continue;
+    if (/^(data|aria)-[a-z][a-z0-9-]*$/.test(key)) { dataProps[key] = value; continue; }
+    throw new TypeError(`Button 未登记属性：${key}`);
   }
   const variant = pickEnum('variant', props.variant);
   const tone = pickEnum('tone', props.tone);
@@ -51,6 +55,9 @@ export function Button(props = {}, label) {
   }
   if (props.onClick !== undefined && typeof props.onClick !== 'function') throw new TypeError('Button 属性 onClick 必须是函数');
   if (props.label !== undefined && label !== undefined) throw new TypeError('Button 文案只能二选一：第二参数或 props.label');
+  for (const k of ['href', 'target', 'rel']) {
+    if (props[k] !== undefined && (typeof props[k] !== 'string' || !props[k].trim())) throw new TypeError(`Button 属性 ${k} 必须是非空字符串`);
+  }
 
   const content = label !== undefined ? label : props.label;
   const hasLabel = content !== undefined && content !== null && content !== '';
@@ -75,25 +82,49 @@ export function Button(props = {}, label) {
     iconVNode && iconPosition === 'end' ? iconVNode : null,
   ].filter(Boolean);
 
+  const baseAttrs = {
+    class: 'button',
+    'data-variant': variant,
+    'data-tone': tone,
+    'data-size': size,
+    'data-state': state,
+    'data-icon-only': !hasLabel ? 'true' : undefined,
+    id: props.id,
+    'aria-label': ariaLabel,
+    title: props.title,
+    ...dataProps,
+  };
+  if (props.href) {
+    // 行业通用做法（Ant Design / MUI / Bootstrap .btn）：href 存在时渲染为链接 <a>，保留按钮外观但不伪装 button 语义。
+    // 禁用/加载态移除 href 并声明 aria-disabled，阻止导航与激活。
+    const active = !disabled && !loading;
+    return h(
+      'a',
+      {
+        ...baseAttrs,
+        href: active ? props.href : undefined,
+        target: props.target,
+        rel: props.target === '_blank' ? (props.rel || 'noopener noreferrer') : props.rel,
+        role: active ? undefined : 'link',
+        tabindex: active ? undefined : '-1',
+        'aria-disabled': !active ? 'true' : undefined,
+        'aria-busy': loading ? 'true' : undefined,
+        onClick: active ? props.onClick : (ev) => ev?.preventDefault?.(),
+      },
+      children,
+    );
+  }
   return h(
     'button',
     {
+      ...baseAttrs,
       type,
-      class: 'button',
-      'data-variant': variant,
-      'data-tone': tone,
-      'data-size': size,
-      'data-state': state,
-      'data-icon-only': !hasLabel ? 'true' : undefined,
-      id: props.id,
       name: props.name,
       value: props.value,
       form: props.form,
       disabled: disabled || undefined,
       'aria-disabled': loading ? 'true' : undefined,
       'aria-busy': loading ? 'true' : undefined,
-      'aria-label': ariaLabel,
-      title: props.title,
       onClick: disabled || loading ? undefined : props.onClick,
     },
     children,

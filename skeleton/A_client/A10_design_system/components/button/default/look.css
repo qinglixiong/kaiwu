@@ -31,6 +31,7 @@
   color: var(--button-fg);
   font: var(--button-font);
   white-space: nowrap;
+  text-decoration: none;
   cursor: pointer;
   transition: background var(--button-duration) var(--button-ease), border-color var(--button-duration) var(--button-ease), color var(--button-duration) var(--button-ease);
 }

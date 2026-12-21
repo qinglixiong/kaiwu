@@ -42,7 +42,7 @@ export default function view(ctx) {
       ]));
       actions.push(h('form', { method: 'post', action: ctx.page.route, class: 'app-inline-form' }, [
         csrf(ctx), hiddenInput('_action', 'accounts.toggle'), hiddenInput('id', u.id), hiddenInput('_next', ctx.page.route),
-        btn(u.active ? '停用' : '启用', { variant: 'ghost', size: 'sm', type: 'submit', attrs: { onclick: `return confirm('确定${u.active ? '停用' : '启用'}账号「${u.username}」？')` } }),
+        btn(u.active ? '停用' : '启用', { variant: 'ghost', size: 'sm', type: 'submit', attrs: { 'data-confirm': `确定${u.active ? '停用' : '启用'}账号「${u.username}」？` } }),
       ]));
       actions.push(h('form', { method: 'post', action: ctx.page.route, class: 'app-inline-form' }, [
         csrf(ctx), hiddenInput('_action', 'accounts.reset'), hiddenInput('userId', u.id), hiddenInput('_next', ctx.page.route),

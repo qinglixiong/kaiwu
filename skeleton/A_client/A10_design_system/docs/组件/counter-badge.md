@@ -1,7 +1,7 @@
 <!-- 自动生成：node I_delivery/I01_build/generators/docs/build.mjs，请勿手改 -->
 # counter-badge · default
 
-版本 0.1.0｜更新 2026-12-21｜来源 自研；参照 Vega Counter Badge / MD3 Badge / changedetection.io 常驻计数范式
+版本 0.2.0｜更新 2026-12-22｜来源 自研；参照 Vega Counter Badge / MD3 Badge / changedetection.io 常驻计数范式
 
 ## 何时用
 

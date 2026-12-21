@@ -40,3 +40,9 @@
   --counter-badge-bg: var(--color-badge-state-ok-bg);
   --counter-badge-fg: var(--color-badge-state-ok-fg);
 }
+
+.counter-badge[data-tone="danger"] {
+  --counter-badge-bg: var(--color-badge-state-fail-bg);
+  --counter-badge-fg: var(--color-badge-state-fail-fg);
+}
+.counter-badge__value { display: inline-flex; align-items: center; justify-content: center; }
