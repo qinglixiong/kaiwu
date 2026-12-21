@@ -154,6 +154,9 @@ export function discoverProjects(projectsRoot) {
     const styleFile = path.join(rootDir, 'style.css');
     const runtime = manifest.runtime === 'standalone' ? 'standalone' : 'host';
     const entry = manifest.entry ?? (runtime === 'standalone' ? `/${manifest.id}/` : null);
+    /* 壳声明：每个项目自选壳与外观套；缺省走默认套（原无头五区外壳 + 标准设计） */
+    const shell = typeof manifest.shell === 'string' && manifest.shell.trim() ? manifest.shell.trim() : 'console';
+    const appearance = typeof manifest.appearance === 'string' && manifest.appearance.trim() ? manifest.appearance.trim() : 'standard';
     projects.push({
       id: manifest.id,
       title: manifest.title,
@@ -162,6 +165,8 @@ export function discoverProjects(projectsRoot) {
       order: Number.isFinite(manifest.order) ? manifest.order : 100,
       runtime,
       entry,
+      shell,
+      appearance,
       extraLayers: Array.isArray(manifest.extraLayers) ? manifest.extraLayers : [],
       defaultRoute: manifest.defaultRoute ?? (defaultPage ? defaultPage.route : `/${manifest.id}`),
       rootDir,

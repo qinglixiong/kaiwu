@@ -19,8 +19,10 @@ function pageLink(p, activeRoute) {
   ]);
 }
 
-export function renderShell({ mounted, currentProject, currentPage, title, session, profileName, flash, content }) {
+export function renderShell({ mounted, currentProject, currentPage, title, session, profileName, flash, content, defaultShell = 'console', defaultAppearance = 'standard' }) {
   const multi = mounted.length > 1;
+  const shellKind = currentProject?.shell || defaultShell;
+  const appearance = currentProject?.appearance || defaultAppearance;
   const switcher = multi
     ? h('div', { class: 'app-project-switch', role: 'navigation', 'aria-label': '项目切换' }, mounted.map((p) => {
         const active = currentProject && p.id === currentProject.id;
@@ -31,6 +33,8 @@ export function renderShell({ mounted, currentProject, currentPage, title, sessi
           'aria-current': active ? 'true' : undefined,
           'data-project': p.id,
           'data-runtime': p.runtime ?? 'host',
+          'data-shell': p.shell || defaultShell,
+          'data-appearance': p.appearance || defaultAppearance,
         }, [icon(p.icon ?? 'folder', 'app-icon-sm'), h('span', {}, text(p.title)), p.runtime === 'standalone' ? h('span', { class: 'app-chip-ext', title: '独立界面（自带登录）' }, '↗') : null]);
       }))
     : null;
@@ -88,7 +92,7 @@ export function renderShell({ mounted, currentProject, currentPage, title, sessi
       })
     : null;
 
-  return h('div', { class: 'app-shell', 'data-profile': profileName ?? 'dev' }, [
+  return h('div', { class: 'app-shell', 'data-profile': profileName ?? 'dev', 'data-shell': shellKind, 'data-appearance': appearance }, [
     h('aside', { class: 'app-rail' }, [
       h('div', { class: 'app-brand' }, [
         icon('dashboard', 'app-brand-icon'),

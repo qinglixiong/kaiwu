@@ -87,6 +87,15 @@ for (const id of projectDirs) {
     if (manifest.entry !== `/${id}/`) errors.push(`projects/${id}/project.json 独立界面项目 entry 应为 "/${id}/"（收到 ${String(manifest.entry)}）`);
   }
   if (manifest.extraLayers !== undefined && !Array.isArray(manifest.extraLayers)) errors.push(`projects/${id}/project.json extraLayers 应为数组`);
+  /* 壳声明与默认套：缺省 console/standard；显式声明必须是 A10 已登记壳体套/主题 */
+  const shellName = manifest.shell ?? 'console';
+  const appearance = manifest.appearance ?? 'standard';
+  if (typeof shellName !== 'string' || !fs.existsSync(path.join(skeletonRoot, 'A_client/A10_design_system/shells', shellName, 'passport.json'))) {
+    errors.push(`projects/${id}/project.json shell="${String(shellName)}" 未在 A10 shells/ 登记（默认 console）`);
+  }
+  if (typeof appearance !== 'string' || !fs.existsSync(path.join(skeletonRoot, 'A_client/A10_design_system/themes', appearance, 'theme.json'))) {
+    errors.push(`projects/${id}/project.json appearance="${String(appearance)}" 未在 A10 themes/ 登记（默认 standard）`);
+  }
   if (runtime === 'standalone') {
     const serverSrc = fs.readFileSync(path.join(dir, 'server.mjs'), 'utf8');
     if (/createServer\s*\(|\.listen\s*\(/.test(serverSrc)) errors.push(`projects/${id}/server.mjs 是 standalone 项目，不得自己 createServer/listen 另占端口（由 C05 宿主按 /<id>/ 前缀挂载，导出 handler）`);
@@ -195,6 +204,9 @@ if (config) {
   const theme = config.design?.theme;
   if (!theme) errors.push('shell.config.mjs 缺少 design.theme');
   else if (!fs.existsSync(path.join(skeletonRoot, 'A_client/A10_design_system/themes', theme))) errors.push(`shell.config.mjs design.theme="${theme}" 在 A10 themes/ 下不存在`);
+  const defaultShell = config.design?.shell;
+  if (!defaultShell) errors.push('shell.config.mjs 缺少 design.shell（默认外壳套，基线 console）');
+  else if (!fs.existsSync(path.join(skeletonRoot, 'A_client/A10_design_system/shells', defaultShell, 'passport.json'))) errors.push(`shell.config.mjs design.shell="${defaultShell}" 在 A10 shells/ 下不存在`);
   const port = Number(config.dev?.port);
   if (!Number.isInteger(port) || port < 1024 || port > 65535) errors.push(`shell.config.mjs dev.port 无效：${config.dev?.port}`);
   if (config.dev?.host !== '0.0.0.0') errors.push('shell.config.mjs dev.host 应为 0.0.0.0（局域网/手机可访问）');

@@ -105,10 +105,11 @@ function loginHtml({ csrf, next, error, config, projects }) {
 
 let spriteTagCache = '';
 
-function documentHtml({ title, config, body, sprite }) {
-  const brand = config.design?.theme ?? 'cockpit';
+function documentHtml({ title, config, body, sprite, project = null }) {
+  const brand = project?.appearance ?? config.design?.theme ?? 'standard';
+  const shellKind = project?.shell ?? config.design?.shell ?? 'console';
   const appTitle = config.name ?? '开物';
-  return `<!doctype html><html lang="zh-CN" data-brand="${escapeHtml(brand)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)} · ${escapeHtml(appTitle)}</title><link rel="stylesheet" href="/assets/app.css"></head><body><div class="app-sprite" aria-hidden="true">${sprite}</div><div id="app">${renderVNodeToString(body)}</div><script src="/assets/app.js" defer></script></body></html>`;
+  return `<!doctype html><html lang="zh-CN" data-brand="${escapeHtml(brand)}" data-shell="${escapeHtml(shellKind)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)} · ${escapeHtml(appTitle)}</title><link rel="stylesheet" href="/assets/app.css"></head><body><div class="app-sprite" aria-hidden="true">${sprite}</div><div id="app">${renderVNodeToString(body)}</div><script src="/assets/app.js" defer></script></body></html>`;
 }
 
 function redirect(res, location, status = 303) {
@@ -255,7 +256,7 @@ export async function createAppHost({ rootDir, config, profileName = 'dev', data
       content = await view(ctx);
     } catch (e) {
       if (e instanceof HostError) {
-        send(res, e.status, 'text/html; charset=utf-8', documentHtml({ title: '无权访问', config, body: renderShell({ mounted: visibleMounted(session), currentProject: project, currentPage: page, title: '无权访问', session, profileName: profile.profileName, flash: { error: e.message }, content: h('div', { class: 'app-card' }, e.message) }), sprite }));
+        send(res, e.status, 'text/html; charset=utf-8', documentHtml({ title: '无权访问', config, project, body: renderShell({ mounted: visibleMounted(session), currentProject: project, currentPage: page, title: '无权访问', session, profileName: profile.profileName, flash: { error: e.message }, content: h('div', { class: 'app-card' }, e.message) }), sprite }));
         return;
       }
       throw e;
@@ -272,7 +273,7 @@ export async function createAppHost({ rootDir, config, profileName = 'dev', data
       flash: ctx.flash,
       content,
     });
-    send(res, status, 'text/html; charset=utf-8', documentHtml({ title: page.title, config, body, sprite }));
+    send(res, status, 'text/html; charset=utf-8', documentHtml({ title: page.title, config, body, sprite, project }));
   }
 
   async function handleAction({ req, res, session, project, page, input, query, pathname, extra }) {
@@ -449,7 +450,7 @@ export async function createAppHost({ rootDir, config, profileName = 'dev', data
       const page = mod.pages.find((p) => p.id === pageId);
       if (!page) { send(res, 404, 'text/html; charset=utf-8', '404 · 页面不存在'); return; }
       if (!auth.can(session, page.section, 'view')) {
-        send(res, 403, 'text/html; charset=utf-8', documentHtml({ title: '无权访问', config, body: renderShell({ mounted: visibleMounted(session), currentProject: project, currentPage: page, title: '无权访问', session, profileName: profile.profileName, flash: { error: '当前角色无权访问该分区' }, content: h('div', { class: 'app-card' }, '当前角色无权访问该分区') }), sprite }));
+        send(res, 403, 'text/html; charset=utf-8', documentHtml({ title: '无权访问', config, project, body: renderShell({ mounted: visibleMounted(session), currentProject: project, currentPage: page, title: '无权访问', session, profileName: profile.profileName, flash: { error: '当前角色无权访问该分区' }, content: h('div', { class: 'app-card' }, '当前角色无权访问该分区') }), sprite }));
         return;
       }
       const extra = segs.slice(4);
