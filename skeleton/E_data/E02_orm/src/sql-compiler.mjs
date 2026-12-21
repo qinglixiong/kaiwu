@@ -8,7 +8,7 @@
  * （占位符统一写 `?`，Postgres 驱动在 E04 统一翻成 `$n`）。
  * 迁移源：foundation/kernel/domain/query.ts（SQL 编译部分）；迁移时修正 NULL 语义以与内存内核逐行一致。
  */
-import { QueryError, clampLimit, decodeCursor, metricName } from '../../../D_domain/D04_value_object/src/query-kernel.mjs';
+import { QueryError, clampLimit, decodeCursor, metricName } from '../../../D_domain/D04_value_object/src/index.mjs';
 
 const IDENT = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const DIALECTS = new Set(['sqlite', 'postgres']);

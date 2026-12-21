@@ -6,6 +6,7 @@
 //   3) C_application（内圈编排，除 C05 装配根）：禁止外部包 / node 内置模块
 //   4) C05 composition_root：装配根特例，允许认识所有层
 //   5) B07_contract：协议与契约，允许被任何域引用
+//   6) R-ARCH-05 入口封装：跨层 import 只准经目标层 src/index 门面（tests 夹具/J06 共享 lib 豁免）
 // 用法：node J_governance/J03_rules/门禁/检查依赖方向.mjs
 import fs from 'node:fs';
 import path from 'node:path';
@@ -68,6 +69,37 @@ const layerCodeOfPath = absPath => {
 const relOf = p => path.relative(root, p);
 const errors = [];
 const lineOf = (text, idx) => text.slice(0, idx).split('\n').length;
+
+// R-ARCH-05 入口封装：跨层 import 只准经目标层 src/index 门面，禁止直达别层 src 内部模块。
+// 豁免：目标层 tests/ 夹具（共享契约测试套件，非生产公开面）；J06 脚本/lib（门禁/生成器共享工具库，非层公开 API）。
+// 同层内部 import 不受此约束（层内高内聚）；src/index.* 是唯一公开入口（与层内标准"冻结公开面"一致）。
+function encapsulationViolation(file, targetAbs, targetCode, spec, text, idx) {
+  const tl = layers.find(l => l.code === targetCode);
+  if (!tl) return null;
+  const relTarget = path.relative(tl.absDir, targetAbs);
+  const segs = relTarget.split(path.sep);
+  if (targetCode === 'J06' && segs[0] === '脚本' && segs[1] === 'lib') return null; // 共享工具库豁免
+  if (segs[0] !== 'src') return null; // tests 夹具/契约/根入口不在此列
+  if (/^index\.(mjs|js|ts|cjs)$/.test(path.basename(targetAbs))) return null; // 正门
+  return `${relOf(file)}:${lineOf(text, idx)} (${layerCodeOfPath(file)}) → 跨层须走 ${targetCode} 的 src/index 门面，禁止直达内部 "${spec}"（R-ARCH-05 入口封装）`;
+}
+// 负例自测：证明封装规则真的会咬人（内部穿透判红、正门与共享库放行）
+(function selfTest() {
+  const src = path.join(root, 'D_domain/D01_service/src/crud-rules.mjs');
+  const internal = path.join(root, 'D_domain/D06_invariant/src/invariant.mjs');
+  const index = path.join(root, 'D_domain/D06_invariant/src/index.mjs');
+  const lib = path.join(root, 'J_governance/J06_scripts/脚本/lib/layer-meta.mjs');
+  const t = 'import x from "y";';
+  if (!encapsulationViolation(src, internal, 'D06', '../../D06_invariant/src/invariant.mjs', t, 0)) {
+    console.error('✗ 入口封装自测失败：跨层直达 src 内部未被判红（门禁是 no-op）'); process.exit(1);
+  }
+  if (encapsulationViolation(src, index, 'D06', '../../D06_invariant/src/index.mjs', t, 0)) {
+    console.error('✗ 入口封装自测失败：src/index 正门被误判'); process.exit(1);
+  }
+  if (encapsulationViolation(src, lib, 'J06', '../../J06_scripts/脚本/lib/layer-meta.mjs', t, 0)) {
+    console.error('✗ 入口封装自测失败：J06 共享工具库豁免失效'); process.exit(1);
+  }
+})();
 
 // 字面量区间识别：字符串/模板文本/注释里的 import、IO 文本是「数据」不是「代码」，
 // 不应被当成真实依赖或副作用（S22：修复模板字符串内 import 文本误判，免除 'im'+'port' 拆字畸形写法）。
@@ -176,6 +208,8 @@ for (const layer of layers) {
         const targetCode = layerCodeOfPath(targetAbs);
         if (!targetCode) continue;
         if (targetCode === code) continue;
+        const encErr = encapsulationViolation(file, targetAbs, targetCode, spec, text, idx);
+        if (encErr) errors.push(encErr);
         if (targetCode === 'B07') continue; // 协议与契约共享
         if (letter === 'I' || letter === 'J' || code === 'C05') continue;
         const allowed = allowedDomains[letter];
@@ -208,4 +242,4 @@ if (errors.length) {
   console.error(`依赖方向检查失败（${errors.length} 项）：\n- ` + errors.join('\n- '));
   process.exit(1);
 }
-console.log(`依赖方向检查通过：扫描 ${fileCount} 个源文件（层目录 ${layers.length} 个），无越权依赖、内核保持纯净。`);
+console.log(`依赖方向检查通过：扫描 ${fileCount} 个源文件（层目录 ${layers.length} 个），无越权依赖、内核保持纯净、跨层均走 index 门面（入口封装自测通过）。`);

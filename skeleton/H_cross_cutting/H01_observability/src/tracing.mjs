@@ -3,7 +3,7 @@
  * 对标：W3C Trace Context（traceparent: version-traceid-spanid-flags）；
  *       OpenTelemetry 基础概念（Tracer / Span / Exporter / attributes / status）。
  */
-import { redactObject, redactText } from '../../H04_security/src/secrets.mjs';
+import { redactObject, redactText } from '../../H04_security/src/index.mjs';
 
 const TRACEPARENT = /^([0-9a-f]{2})-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})(-.+)?$/;
 const ZERO_TRACE = '0'.repeat(32);

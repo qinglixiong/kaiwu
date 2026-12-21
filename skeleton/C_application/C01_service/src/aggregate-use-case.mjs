@@ -8,7 +8,7 @@
  * 业务规则一律不在本层：不变量/状态机/余额等判定都由领域对象抛，错误原样上抛给调用方（接口层再映射状态码）。
  * 事件：聚合产生的事件只留在聚合缓冲里；与业务行同事务落 Outbox 属 C03/F01（见 consistency.md，禁 dual-write）。
  */
-import { assertAggregateRoot } from '../../../D_domain/D02_aggregate/src/aggregate-root.mjs';
+import { assertAggregateRoot } from '../../../D_domain/D02_aggregate/src/index.mjs';
 import { NotFoundError } from './errors.mjs';
 
 function assertDataSource(source, label) {

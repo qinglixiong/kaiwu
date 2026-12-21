@@ -8,11 +8,11 @@
 import { ApplicationService, defineService } from '../src/application-service.mjs';
 import { AggregateUseCase } from '../src/aggregate-use-case.mjs';
 import { NotFoundError, isNotFound } from '../src/errors.mjs';
-import { AggregateRoot } from '../../../D_domain/D02_aggregate/src/aggregate-root.mjs';
-import { ValueObject } from '../../../D_domain/D04_value_object/src/value-object.mjs';
-import { InvariantViolation, invariant } from '../../../D_domain/D06_invariant/src/invariant.mjs';
-import { assertTransition } from '../../../D_domain/D06_invariant/src/state-machine.mjs';
-import { ConflictError, nextVersion } from '../../../D_domain/D06_invariant/src/optimistic-concurrency.mjs';
+import { AggregateRoot } from '../../../D_domain/D02_aggregate/src/index.mjs';
+import { ValueObject } from '../../../D_domain/D04_value_object/src/index.mjs';
+import { InvariantViolation, invariant } from '../../../D_domain/D06_invariant/src/index.mjs';
+import { assertTransition } from '../../../D_domain/D06_invariant/src/index.mjs';
+import { ConflictError, nextVersion } from '../../../D_domain/D06_invariant/src/index.mjs';
 
 const failures = [];
 const ok = (cond, msg) => { if (!cond) failures.push(msg); };

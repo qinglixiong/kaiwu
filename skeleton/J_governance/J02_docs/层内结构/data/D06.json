@@ -15,7 +15,7 @@
     },
     {
       "label": "消费者",
-      "text": "D02 聚合（`invariants()` + `assertInvariants`）、D03 实体（版本推进）、业务域的领域规则、C05 生命周期状态机。"
+      "text": "D02 聚合（`invariants()` + `assertInvariants`）、D03 实体（版本推进）、D01 领域服务与 D09 策略（用本层原语表达业务规则内容，机制与内容分家）、C05 生命周期状态机。"
     },
     {
       "label": "不管",

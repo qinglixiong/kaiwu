@@ -66,6 +66,21 @@ if (registry) {
     if (typeof ix === 'string' && normRel(ix).endsWith('.md')) allowedRel.add(normRel(ix));
   }
 }
+// 登记投影自动豁免：从 generators 各包 config.json 的 outputs 收集（文件精确匹配或目录前缀），
+// 与 检查承载点.mjs 的投影识别一致——合法生成物不必登记为 owner，也不靠硬编码路径清单。
+const genOutputs = [];
+const genRoot = path.join(root, 'I_delivery/I01_build/generators');
+if (fs.existsSync(genRoot)) {
+  for (const d of fs.readdirSync(genRoot).sort()) {
+    const cf = path.join(genRoot, d, 'config.json');
+    if (!fs.existsSync(cf)) continue;
+    try {
+      const c = JSON.parse(fs.readFileSync(cf, 'utf8'));
+      for (const o of c.outputs || []) genOutputs.push(normRel(o).replace(/\/+$/, ''));
+    } catch { /* 配置非法由 检查构建脚本/检查承载点 报红 */ }
+  }
+}
+const isGenOutput = rel => genOutputs.some(o => rel === o || rel.startsWith(o + '/'));
 // 受豁免的文档类（生成物/契约/层内标准/规则/技能流程），其余非 README 文档必须登记为承载点或索引
 const sanctioned = rel => {
   const base = path.basename(rel);
@@ -74,6 +89,7 @@ const sanctioned = rel => {
   if (rel.startsWith('J_governance/J02_docs/层内结构/')) return true;
   if (rel.startsWith('J_governance/J03_rules/')) return true;
   if (rel.startsWith('J_governance/J04_skills/')) return true;
+  if (isGenOutput(rel)) return true;
   return false;
 };
 const guarded = mdFiles.filter(f => {

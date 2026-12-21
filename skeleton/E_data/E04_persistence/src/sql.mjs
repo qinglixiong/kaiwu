@@ -22,8 +22,8 @@ import {
   assertVersion,
   initialVersion,
   nextVersion,
-} from '../../../D_domain/D06_invariant/src/optimistic-concurrency.mjs';
-import { clampLimit, decodeCursor, encodeCursor, metricName } from '../../../D_domain/D04_value_object/src/query-kernel.mjs';
+} from '../../../D_domain/D06_invariant/src/index.mjs';
+import { clampLimit, decodeCursor, encodeCursor, metricName } from '../../../D_domain/D04_value_object/src/index.mjs';
 import { runList } from './list.mjs';
 import { assertWritableEntity } from './versioning.mjs';
 

@@ -1,0 +1,12 @@
+{
+  "name": "placement-tree",
+  "inputs": [
+    "J_governance/J02_docs/归位判定.json",
+    "J_governance/J02_docs/分层标准.md"
+  ],
+  "outputs": [
+    "J_governance/J02_docs/归位决策树.md"
+  ],
+  "dependsOn": [],
+  "gate": "J_governance/J03_rules/门禁/检查归位判定.mjs"
+}

@@ -10,6 +10,15 @@
       "gate": "J_governance/J03_rules/门禁/检查层表口径.mjs"
     },
     {
+      "id": "placement.rules",
+      "topic": "归位判定唯一结构化源（概念→层＋kind 封闭词表＋D 域组合关系）；权威＝层边界，决策树为其投影",
+      "owner": "J_governance/J02_docs/归位判定.json",
+      "projections": [
+        "I_delivery/I01_build/generators/placement-tree"
+      ],
+      "gate": "J_governance/J03_rules/门禁/检查归位判定.mjs"
+    },
+    {
       "id": "governance.domain.standards",
       "topic": "工程治理域各层行业对标与最小治理包",
       "owner": "J_governance/J02_docs/工程治理域对标标准.md",

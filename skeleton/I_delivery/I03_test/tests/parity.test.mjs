@@ -6,7 +6,7 @@ import { createMemoryDataSource, QueryError } from '../../../A_client/A06_data_a
 import { defineTable } from '../../../E_data/E02_orm/src/index.mjs';
 import { createSqlDataSource } from '../../../E_data/E04_persistence/src/index.mjs';
 import { ensureSchema } from '../../../E_data/E08_migration/src/index.mjs';
-import { createSqliteStore } from '../../../E_data/E04_persistence/src/sqlite.mjs';
+import { createSqliteStore } from '../../../E_data/E04_persistence/src/index.mjs';
 import { createSqliteDataSource } from './sqlite_baseline_source.mjs';
 
 const NOTES = [

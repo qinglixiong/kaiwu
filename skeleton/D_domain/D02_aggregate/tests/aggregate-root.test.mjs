@@ -1,8 +1,8 @@
 /** D02 聚合根基类纯单测（node --test 直接跑，无 node 内置依赖）。 */
 import { AggregateRoot, assertAggregateRoot, isAggregateRoot } from '../src/aggregate-root.mjs';
-import { Entity } from '../../D03_entity/src/entity.mjs';
-import { InvariantViolation, invariant } from '../../D06_invariant/src/invariant.mjs';
-import { assertTransition } from '../../D06_invariant/src/state-machine.mjs';
+import { Entity } from '../../D03_entity/src/index.mjs';
+import { InvariantViolation, invariant } from '../../D06_invariant/src/index.mjs';
+import { assertTransition } from '../../D06_invariant/src/index.mjs';
 
 const failures = [];
 const ok = (cond, msg) => { if (!cond) failures.push(msg); };

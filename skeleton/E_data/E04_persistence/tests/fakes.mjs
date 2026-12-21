@@ -13,8 +13,8 @@ import {
   groupedQuerySource,
   queryKeysSource,
   querySource,
-} from '../../../D_domain/D04_value_object/src/query-kernel.mjs';
-import { ConflictError } from '../../../D_domain/D06_invariant/src/optimistic-concurrency.mjs';
+} from '../../../D_domain/D04_value_object/src/index.mjs';
+import { ConflictError } from '../../../D_domain/D06_invariant/src/index.mjs';
 
 const require = createRequire(import.meta.url);
 
