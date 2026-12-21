@@ -1,0 +1,30 @@
+{
+  "$schema": "a10/appearance@1",
+  "component": "shell",
+  "recipe": "cooladmin",
+  "anatomy": ["slider", "topbar", "process", "views"],
+  "states": {
+    "docked": {
+      "slider.width": "var(--ca-slider-w)",
+      "topbar.height": "var(--ca-topbar-h)",
+      "process.height": "var(--ca-tab-h)",
+      "views.margin": "var(--ca-view-margin)",
+      "views.radius": "var(--ca-view-radius)"
+    },
+    "folded": {
+      "slider.width": "var(--ca-slider-fold-w)"
+    },
+    "drawer": {
+      "slider.position": "fixed",
+      "slider.width": "var(--ca-slider-w)",
+      "slider.z": "9999"
+    },
+    "full": {
+      "slider.width": "0",
+      "topbar.height": "0",
+      "process.height": "0"
+    }
+  },
+  "breakpoint": { "drawer": "var(--ca-breakpoint)" },
+  "geometrySource": "tokens/semantic.json ca 组（源 cool-admin-vue@a2d4ee9 main/index.vue＋slider.vue＋topbar.vue＋process.vue＋views.vue 几何镜像）"
+}

@@ -238,6 +238,26 @@
     --sh-gap-s: var(--space-stack-xs);                        /* 壳体槽位·小间隙 */
     --sh-fs: var(--font-size-12);                           /* 壳体槽位·字号 */
     --sh-lh: var(--line-height-16);                           /* 壳体槽位·行高值 */
+    --ca-slider-w: 255px;                     /* 侧栏默认宽（main/index.vue __left width:255px） */
+    --ca-slider-fold-w: 67px;                /* 侧栏折叠宽（is-collapse __left width:67px） */
+    --ca-topbar-h: 46px;                     /* 顶栏高（topbar.vue height:46px） */
+    --ca-logo-h: 66px;                       /* 侧栏 logo 区高（slider.vue __logo height:66px） */
+    --ca-search-h: 36px;                     /* 侧栏搜索框高（slider.vue __search wrapper height:36px） */
+    --ca-menu-h: 50px;                       /* 侧栏菜单项高（slider.vue $slider-menu-height:50px） */
+    --ca-tab-h: 40px;                        /* 标签页滚动区高（process.vue __scroller height:40px） */
+    --ca-tab-item-h: 26px;                   /* 标签页单项高（process.vue __item height:26px） */
+    --ca-view-margin: 10px;                  /* 内容区外边距（views.vue margin:0 10px 10px） */
+    --ca-view-radius: 6px;                  /* 内容区圆角（views.vue border-radius:6px） */
+    --ca-breakpoint: 768px;                   /* 抽屉断点（main/index.vue @media max-width:768px） */
+    --ca-slider-bg: #2c3147;                    /* 侧栏底（slider.vue --slider-bg-color:#2c3147） */
+    --ca-slider-fg: #e5eaf3;                    /* 侧栏文字（slider.vue --slider-text-color:#e5eaf3） */
+    --ca-slider-active: var(--color-brand-bg);                /* 侧栏选中项底（slider.vue is-active background:var(--el-color-primary)） */
+    --ca-slider-hover: rgba(0,0,0,0.25);                 /* 侧栏悬停项底（slider.vue hover background:rgba(0,0,0,0.25)） */
+    --ca-panel: var(--color-bg-surface);                        /* 顶栏/标签页面板底（topbar/process background:var(--el-bg-color)） */
+    --ca-canvas: var(--color-bg-canvas);                       /* 布局画布底（main/index.vue background:var(--bg-color)=el-fill-color-lighter） */
+    --ca-line: var(--color-border-hairline);                         /* 分隔线（topbar border-bottom:var(--el-border-color-extra-light)） */
+    --ca-fg: var(--color-text-primary);                           /* 主文字 */
+    --ca-fg-2: var(--color-text-secondary);                         /* 次文字 */
   }
 
   :where([data-theme="dark"]) {

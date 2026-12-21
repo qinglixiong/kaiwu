@@ -40,7 +40,7 @@ ACL 翻译：cool-admin 的权限字符串/对象（`string` 或 `{or:[...]}`/`{
 ## 6. 等价与双跑
 
 - 等价证据：`D_domain/D09_policy/tests/policy-kernel.test.mjs` 第 9 组 8 个断言覆盖 or/and/空值/失败关闭，全绿；内核纯性与依赖方向门禁绿。
-- 表现契约：`example/absorb-cooladmin/表现契约.md`（登录页结构/文案/字段、主界面布局）；像素级截图因本环境无浏览器工具如实标「未取证」。
+- 表现契约：`example/absorb-cooladmin/表现契约.md`（登录页结构/文案/字段、主界面布局）；S25 已取证像素基准三图（show.cool-admin.com 1440×900@2x，evidence/baseline）＋设计值 getComputedStyle 逐项对照差异=0。
 
 ## 7. 责任、保修与资产存亡
 
@@ -54,9 +54,9 @@ ACL 翻译：cool-admin 的权限字符串/对象（`string` 或 `{or:[...]}`/`{
 
 ## 9. 未完成（如实）
 
-- cool-admin 的 Vue 前端与 Midway 后端**未整体改造**（本批只到权限规则层）。
-- 表现契约的像素级截图未取证（环境无浏览器工具）。
-- 相关决策见 ADR-0002。
+- cool-admin 的 Midway 后端控制器/适配器**未整体改造**（内核只到权限规则层）；Vue 前端不搬码，但 S25 已把界面规格重实现为 A10 外观套（见 §11）。
+- 逐模块全像素还原非本期范围（设计语言级忠实，见 §11 已知差异）。
+- 相关决策见 ADR-0002/0009。
 
 ## 10. 完整后台内化 · 权限模型（用户-角色-菜单/按钮）
 
@@ -67,3 +67,16 @@ ACL 翻译：cool-admin 的权限字符串/对象（`string` 或 `{or:[...]}`/`{
 - 映射方案：`example/absorb-cooladmin/映射方案.md`（前后端逐层归位；其余部件为规划）。
 - 未做：数据权限（部门/数据范围）、Vue 前端页面、Midway 控制器/适配器等——记 TD-0003/TD-0004，后续分批。
 - 相关决策见 ADR-0003。
+
+## 11. 表现面补齐 · A10 独立外观套（S25，2026-12-21）
+
+- 起因：用户打开 demo 发现样式/组件与源相差远——内化至今未解决的是表现面。用户选路径 A（落地 A10 外观套）＋目标 cool-admin。
+- 取证：登录 show.cool-admin.com 截 login/main-dashboard/user-list 三张像素基准（1440×900@2x，evidence/baseline）；读源 theme/config.ts＋element-ui/css＋slider/main/topbar/process/views 取精确色值/几何。
+- 产出（值照源、格式按我们）：
+  - 主题包 `A_client/A10_design_system/themes/admin-blue`（44 语义角色 override；用途命名，来源 cool-admin 记 description）。
+  - 壳 `shells/cooladmin`（四区 slider/topbar/process/views；几何入 semantic.json ca 组单一事实源，geometry.mjs 镜像＋单测守门；look.css 只消费令牌）。
+  - button 增 plain 描边变体＋色调感知禁用态（color-mix）。
+  - demo `example/absorb-cooladmin` 经 /a10/* live 消费外观套，重建完整 SPA（登录/仪表盘/用户列表 CRUD/角色/菜单），权限走 D09（等价测试 5/5 绿）。
+- 等价证明：设计值 getComputedStyle 逐项对照源值差异=0（表现契约.md 对照表）＋同视口实际渲染 evidence/actual；A10 五门禁全绿＋cooladmin 壳单测 6/6。
+- 已知差异（登记非缺陷）：菜单/用户为演示数据；登录弧形/仪表盘迷你图为规格重实现占位；逐模块全像素另批。
+- 相关决策见 ADR-0009。

@@ -8,10 +8,12 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { randomBytes } from 'node:crypto';
-import { MENUS, ROLES, USERS, permissionViewOf, rolesOfUser } from './data.mjs';
+import { MENUS, ROLES, USERS, DEPTS, DASHBOARD, permissionViewOf, rolesOfUser } from './data.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
+const A10 = join(HERE, '../../../skeleton/A_client/A10_design_system');
 const PORT = Number(process.env.PORT || 8790);
+const MIME = { '.css': 'text/css; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json; charset=utf-8', '.png': 'image/png' };
 
 const sessions = new Map(); // token -> userId
 const captchas = new Map(); // captchaId -> code
@@ -65,6 +67,30 @@ export function createAppServer() {
       return json(res, 1000, 'success', { token, user: { id: user.id, username: user.username, nickName: user.nickName } });
     }
 
+    // ---- 公开静态：A10 设计系统资产（live 消费外观套）＋登录页（无需登录）----
+    if (p.startsWith('/a10/')) {
+      const rel = p.slice('/a10/'.length);
+      const file = join(A10, rel);
+      if (!file.startsWith(A10) || rel.includes('..')) return json(res, 404, 'not found', null);
+      try {
+        const buf = await readFile(file);
+        const ext = file.slice(file.lastIndexOf('.'));
+        res.writeHead(200, { 'content-type': MIME[ext] || 'application/octet-stream', 'cache-control': 'no-cache' });
+        return res.end(buf);
+      } catch {
+        return json(res, 404, 'asset not found', null);
+      }
+    }
+    if (p === '/') {
+      try {
+        const html = await readFile(join(HERE, 'public', 'index.html'));
+        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+        return res.end(html);
+      } catch {
+        return json(res, 1001, '界面文件缺失', null);
+      }
+    }
+
     // ---- 需登录 ----
     const user = authUser(req);
     if (!user) return json(res, 1001, '登录失效，请重新登录', null);
@@ -101,19 +127,32 @@ export function createAppServer() {
       if (!body.username) return json(res, 1001, '用户名不能为空', null);
       if (USERS.some((u) => u.username === body.username)) return json(res, 1001, '用户已存在', null);
       const id = Math.max(0, ...USERS.map((u) => u.id)) + 1;
-      USERS.push({ id, username: body.username, password: body.password || '123456', nickName: body.nickName || body.username, roleIds: body.roleIds || [3], status: 1 });
+      USERS.push({ id, username: body.username, password: body.password || '123456', nickName: body.nickName || body.username, name: body.name || body.username, roleIds: body.roleIds || [3], departmentId: body.departmentId || 1, status: 1 });
       return json(res, 1000, 'success', { id });
     }
-
-    // ---- 静态页面 ----
-    if (p === '/') {
-      try {
-        const html = await readFile(join(HERE, 'public', 'index.html'));
-        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-        return res.end(html);
-      } catch {
-        return json(res, 1001, '界面文件缺失', null);
-      }
+    if (p === '/admin-api/base/sys/user/update' && method === 'POST') {
+      if (!can('base:sys:user:update')) return json(res, 1001, '无权限', null);
+      const body = await readBody(req);
+      const u = USERS.find((x) => x.id === body.id);
+      if (!u) return json(res, 1001, '用户不存在', null);
+      if (body.nickName !== undefined) u.nickName = body.nickName;
+      if (body.name !== undefined) u.name = body.name;
+      if (body.departmentId !== undefined) u.departmentId = body.departmentId;
+      if (body.roleIds !== undefined) u.roleIds = body.roleIds;
+      return json(res, 1000, 'success', null);
+    }
+    if (p === '/admin-api/base/sys/user/delete' && method === 'POST') {
+      if (!can('base:sys:user:delete')) return json(res, 1001, '无权限', null);
+      const body = await readBody(req);
+      const ids = Array.isArray(body.ids) ? body.ids : [body.id];
+      for (const id of ids) { const i = USERS.findIndex((x) => x.id === id); if (i >= 0 && USERS[i].username !== 'admin') USERS.splice(i, 1); }
+      return json(res, 1000, 'success', null);
+    }
+    if (p === '/admin-api/base/sys/dept/list' && method === 'GET') {
+      return json(res, 1000, 'success', { list: DEPTS });
+    }
+    if (p === '/admin-api/base/sys/dashboard' && method === 'GET') {
+      return json(res, 1000, 'success', DASHBOARD);
     }
 
     return json(res, 404, 'not found', null);

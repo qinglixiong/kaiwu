@@ -1,0 +1,121 @@
+{
+  "$schema": "a10/theme@1",
+  "name": "admin-blue",
+  "description": "蓝色管理后台基线（Element Plus 风格）：主色 #4165d7、危险 #f56c6c、成功 #67c23a、提醒 #e6a23c，控件圆角 5/面板 6，控件 24/32/40，正文 14/22，字体 Helvetica Neue/PingFang SC。来源 cool-admin-vue@a2d4ee9（MIT，厦门闪酷科技）默认主题，值照源、格式按 A10；像素基准见 example/absorb-cooladmin/evidence/baseline。命名描述用途，来源只记此处。",
+  "overrides": {
+    "color": {
+      "brand": {
+        "bg": { "$value": "#4165d7" },
+        "bg-hover": { "$value": "#3554b8" },
+        "bg-active": { "$value": "#2f4aa3" },
+        "bg-soft": { "$value": "#ecf1fc" },
+        "text": { "$value": "#4165d7" },
+        "text-on": { "$value": "#ffffff" }
+      },
+      "border": {
+        "focus": { "$value": "#4165d7" },
+        "hairline": { "$value": "#dcdfe6" },
+        "strong": { "$value": "#dcdfe6" },
+        "danger": { "$value": "#f56c6c" }
+      },
+      "text": {
+        "link": { "$value": "#4165d7" },
+        "primary": { "$value": "#303133" },
+        "secondary": { "$value": "#606266" },
+        "tertiary": { "$value": "#909399" }
+      },
+      "bg": {
+        "canvas": { "$value": "#f0f2f5" },
+        "surface": { "$value": "#ffffff" },
+        "raised": { "$value": "#ffffff" },
+        "sunken": { "$value": "#f5f7fa" },
+        "hover": { "$value": "#f5f7fa" },
+        "selected": { "$value": "#ecf1fc" },
+        "disabled": { "$value": "#f5f7fa" }
+      },
+      "danger": {
+        "bg": { "$value": "#f56c6c" },
+        "bg-soft": { "$value": "#fef0f0" },
+        "text": { "$value": "#f56c6c" }
+      },
+      "success": {
+        "bg": { "$value": "#67c23a" },
+        "bg-soft": { "$value": "#f0f9eb" },
+        "text": { "$value": "#67c23a" }
+      },
+      "warning": {
+        "bg": { "$value": "#e6a23c" },
+        "bg-soft": { "$value": "#fdf6ec" },
+        "text": { "$value": "#e6a23c" }
+      }
+    },
+    "radius": {
+      "control": { "$value": "5px" },
+      "surface": { "$value": "6px" }
+    },
+    "text": {
+      "body": {
+        "$value": {
+          "fontFamily": "\"Helvetica Neue\", Helvetica, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", 微软雅黑, Arial, sans-serif",
+          "fontSize": "{font-size.14}",
+          "lineHeight": "{line-height.22}",
+          "fontWeight": "{font-weight.regular}"
+        }
+      },
+      "body-strong": {
+        "$value": {
+          "fontFamily": "\"Helvetica Neue\", Helvetica, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", 微软雅黑, Arial, sans-serif",
+          "fontSize": "{font-size.14}",
+          "lineHeight": "{line-height.22}",
+          "fontWeight": "{font-weight.semibold}"
+        }
+      },
+      "title": {
+        "$value": {
+          "fontFamily": "\"Helvetica Neue\", Helvetica, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", 微软雅黑, Arial, sans-serif",
+          "fontSize": "{font-size.16}",
+          "lineHeight": "{line-height.24}",
+          "fontWeight": "{font-weight.medium}"
+        }
+      },
+      "heading": {
+        "$value": {
+          "fontFamily": "\"Helvetica Neue\", Helvetica, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", 微软雅黑, Arial, sans-serif",
+          "fontSize": "{font-size.20}",
+          "lineHeight": "{line-height.28}",
+          "fontWeight": "{font-weight.semibold}"
+        }
+      },
+      "caption": {
+        "$value": {
+          "fontFamily": "\"Helvetica Neue\", Helvetica, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", 微软雅黑, Arial, sans-serif",
+          "fontSize": "{font-size.12}",
+          "lineHeight": "{line-height.16}",
+          "fontWeight": "{font-weight.regular}"
+        }
+      },
+      "code": {
+        "$value": {
+          "fontFamily": "{font-family.mono}",
+          "fontSize": "{font-size.12}",
+          "lineHeight": "{line-height.20}",
+          "fontWeight": "{font-weight.regular}"
+        }
+      }
+    },
+    "size": {
+      "control": {
+        "sm": { "$value": "24px" },
+        "md": { "$value": "32px" },
+        "lg": { "$value": "40px" }
+      },
+      "row": {
+        "compact": { "$value": "40px" },
+        "regular": { "$value": "48px" }
+      },
+      "icon": {
+        "md": { "$value": "18px" }
+      }
+    }
+  }
+}

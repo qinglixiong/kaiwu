@@ -36,10 +36,19 @@
 .button[data-tone="success"] { --button-bg: var(--color-success-bg); }
 .button[data-tone="warning"] { --button-bg: var(--color-warning-bg); }
 .button[data-tone="info"] { --button-bg: var(--color-brand-bg-soft); --button-fg: var(--color-brand-text); }
+.button[data-variant="plain"] { --button-bg: var(--color-bg-surface); --button-bg-hover: var(--color-bg-hover); --button-bg-active: var(--color-bg-selected); --button-fg: var(--color-brand-text); --button-border: var(--color-border-hairline); }
+.button[data-variant="plain"][data-tone="danger"] { --button-fg: var(--color-danger-text); --button-border: var(--color-danger-bg-soft); }
+.button[data-variant="plain"][data-tone="success"] { --button-fg: var(--color-success-text); --button-border: var(--color-success-bg-soft); }
 
 .button:hover { background: var(--button-bg-hover); }
 .button:active { background: var(--button-bg-active); }
 .button:focus-visible { outline: var(--border-strong) solid var(--button-ring); outline-offset: var(--border-strong); }
 .button:disabled,
 .button[aria-disabled="true"] { background: var(--color-bg-disabled); color: var(--color-text-disabled); }
+.button[data-tone="danger"]:disabled,
+.button[data-tone="danger"][aria-disabled="true"] { background: color-mix(in srgb, var(--color-danger-bg) 50%, var(--color-bg-surface)); color: var(--color-brand-text-on); }
+.button[data-tone="success"]:disabled,
+.button[data-tone="success"][aria-disabled="true"] { background: color-mix(in srgb, var(--color-success-bg) 50%, var(--color-bg-surface)); color: var(--color-brand-text-on); }
+.button[data-tone="warning"]:disabled,
+.button[data-tone="warning"][aria-disabled="true"] { background: color-mix(in srgb, var(--color-warning-bg) 50%, var(--color-bg-surface)); color: var(--color-brand-text-on); }
 .button[aria-busy="true"] { background: var(--button-bg-hover); }

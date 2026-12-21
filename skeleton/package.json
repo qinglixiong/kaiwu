@@ -5,7 +5,7 @@
   "imports": {
     "#a03": "./A_client/A03_state/src/index.mjs",
     "#a06": "./A_client/A06_data_access/src/index.mjs",
-    "#a10": "./A_client/A10_design_system/shells/console/src/index.mjs",
+    "#a10": "./A_client/A10_design_system/src/index.mjs",
     "#c01": "./C_application/C01_service/src/index.mjs",
     "#c05": "./C_application/C05_composition_root/src/index.mjs",
     "#d01": "./D_domain/D01_service/src/index.mjs",

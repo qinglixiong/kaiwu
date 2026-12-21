@@ -36,7 +36,7 @@
         "ref": "src/modules/base/utils/permission.ts（checkPerm 权限判定规则取证；commit a2d4ee9, 2025-12-17）"
       },
       "license_spdx": "MIT",
-      "owner": "S17/S19 治理自施工 / D09_policy 域",
+      "owner": "S17/S19/S25 治理自施工 / D09_policy 域＋A10_design_system 表现层",
       "warranty_until": "2027-01-21",
       "exit_condition": "用户/开发者判定本规则已无价值并明确决定下线；或被更成熟的多套之一取代且不再装配时",
       "isolation": {
@@ -46,7 +46,7 @@
         "forbidden_imports": ["vue", "element-plus", "pinia", "node:fs", "node:path", "lodash-es"],
         "verify_command": "node J_governance/J03_rules/门禁/检查依赖方向.mjs"
       },
-      "note": "已内化 cool-admin 权限判定规则 checkPerm（单权限点/or/and 组合）与菜单权限模型（用户-角色-菜单/按钮：collectPerms/visibleMenus/buildMenuTree/isAdminRole/isSuperRole）进 D09 纯内核；其 Vue 前端 v-permission 指令只是表现层调用。表现契约见 example/absorb-cooladmin/表现契约.md，逐层映射见 example/absorb-cooladmin/映射方案.md；Vue 前端/Midway 控制器/数据权限未整体改造。案例见 references/内化案例/cool-admin.md。ADR-0002/0003。"
+      "note": "已内化 cool-admin 权限判定规则 checkPerm（单权限点/or/and 组合）与菜单权限模型（用户-角色-菜单/按钮：collectPerms/visibleMenus/buildMenuTree/isAdminRole/isSuperRole）进 D09 纯内核；其 Vue 前端 v-permission 指令只是表现层调用。S25 补齐表现面：cool-admin Element Plus 界面内化为 A10 独立外观套——主题包 themes/admin-blue（44 语义角色 override，主色#4165d7/危险#f56c6c/成功#67c23a/圆角5·6/Element 字体栈，用途命名来源记 description）＋壳 shells/cooladmin（ca 几何组镜像源 main/slider/topbar/process/views，侧栏255·深蓝#2c3147/顶栏46/标签页/内容）＋组件消费同一套语义令牌（button 增 plain 描边变体与色调感知禁用态）；demo example/absorb-cooladmin 经 /a10/* 路由 live 消费外观套（登录/仪表盘/用户列表 CRUD/角色/菜单），不复制裸值。像素基准 evidence/baseline 三图（show.cool-admin.com 1440×900@2x）＋实际渲染 evidence/actual＋设计值 getComputedStyle 逐项对照差异=0（表现契约.md）。值照源格式按我们。表现契约见 example/absorb-cooladmin/表现契约.md，逐层映射见 example/absorb-cooladmin/映射方案.md；Vue 前端/Midway 控制器/数据权限未整体改造（外观套为规格重实现非搬码）。案例见 references/内化案例/cool-admin.md。ADR-0002/0003/0009。"
     },
     {
       "name": "scaffold-master",

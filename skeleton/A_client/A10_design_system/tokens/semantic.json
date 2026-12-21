@@ -610,5 +610,108 @@
       "$value": "{line-height.16}",
       "$description": "壳体槽位·行高值"
     }
+  },
+  "ca": {
+    "$description": "cool-admin 外观套壳体槽位（源 cool-admin-vue@a2d4ee9 main/index.vue＋slider.vue＋topbar.vue＋process.vue＋views.vue 几何镜像；单一事实源，geometry.mjs 镜像本组）",
+    "slider-w": {
+      "$type": "dimension",
+      "$value": "255px",
+      "$description": "侧栏默认宽（main/index.vue __left width:255px）"
+    },
+    "slider-fold-w": {
+      "$type": "dimension",
+      "$value": "67px",
+      "$description": "侧栏折叠宽（is-collapse __left width:67px）"
+    },
+    "topbar-h": {
+      "$type": "dimension",
+      "$value": "46px",
+      "$description": "顶栏高（topbar.vue height:46px）"
+    },
+    "logo-h": {
+      "$type": "dimension",
+      "$value": "66px",
+      "$description": "侧栏 logo 区高（slider.vue __logo height:66px）"
+    },
+    "search-h": {
+      "$type": "dimension",
+      "$value": "36px",
+      "$description": "侧栏搜索框高（slider.vue __search wrapper height:36px）"
+    },
+    "menu-h": {
+      "$type": "dimension",
+      "$value": "50px",
+      "$description": "侧栏菜单项高（slider.vue $slider-menu-height:50px）"
+    },
+    "tab-h": {
+      "$type": "dimension",
+      "$value": "40px",
+      "$description": "标签页滚动区高（process.vue __scroller height:40px）"
+    },
+    "tab-item-h": {
+      "$type": "dimension",
+      "$value": "26px",
+      "$description": "标签页单项高（process.vue __item height:26px）"
+    },
+    "view-margin": {
+      "$type": "dimension",
+      "$value": "10px",
+      "$description": "内容区外边距（views.vue margin:0 10px 10px）"
+    },
+    "view-radius": {
+      "$type": "dimension",
+      "$value": "6px",
+      "$description": "内容区圆角（views.vue border-radius:6px）"
+    },
+    "breakpoint": {
+      "$type": "dimension",
+      "$value": "768px",
+      "$description": "抽屉断点（main/index.vue @media max-width:768px）"
+    },
+    "slider-bg": {
+      "$type": "color",
+      "$value": "#2c3147",
+      "$description": "侧栏底（slider.vue --slider-bg-color:#2c3147）"
+    },
+    "slider-fg": {
+      "$type": "color",
+      "$value": "#e5eaf3",
+      "$description": "侧栏文字（slider.vue --slider-text-color:#e5eaf3）"
+    },
+    "slider-active": {
+      "$type": "color",
+      "$value": "{color.brand.bg}",
+      "$description": "侧栏选中项底（slider.vue is-active background:var(--el-color-primary)）"
+    },
+    "slider-hover": {
+      "$type": "color",
+      "$value": "rgba(0,0,0,0.25)",
+      "$description": "侧栏悬停项底（slider.vue hover background:rgba(0,0,0,0.25)）"
+    },
+    "panel": {
+      "$type": "color",
+      "$value": "{color.bg.surface}",
+      "$description": "顶栏/标签页面板底（topbar/process background:var(--el-bg-color)）"
+    },
+    "canvas": {
+      "$type": "color",
+      "$value": "{color.bg.canvas}",
+      "$description": "布局画布底（main/index.vue background:var(--bg-color)=el-fill-color-lighter）"
+    },
+    "line": {
+      "$type": "color",
+      "$value": "{color.border.hairline}",
+      "$description": "分隔线（topbar border-bottom:var(--el-border-color-extra-light)）"
+    },
+    "fg": {
+      "$type": "color",
+      "$value": "{color.text.primary}",
+      "$description": "主文字"
+    },
+    "fg-2": {
+      "$type": "color",
+      "$value": "{color.text.secondary}",
+      "$description": "次文字"
+    }
   }
 }

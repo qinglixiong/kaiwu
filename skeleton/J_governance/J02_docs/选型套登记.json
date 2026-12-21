@@ -8,8 +8,8 @@
       "variants": [],
       "compat": {
         "axes": {
-          "shell": ["console", "list-detail", "mix", "supporting-pane", "workbench", "top-nav", "feed"],
-          "theme": ["standard", "cockpit"],
+          "shell": ["console", "cooladmin", "list-detail", "mix", "supporting-pane", "workbench", "top-nav", "feed"],
+          "theme": ["standard", "cockpit", "admin-blue"],
           "layout": ["default（未开变体点，单套；开点另走 variant-set-design 判因）"]
         },
         "matrix": [],

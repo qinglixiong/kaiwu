@@ -20,7 +20,9 @@ const domDirs = { A:'A_client', B:'B_edge', C:'C_application', D:'D_domain', E:'
 
 function fail(msg) { console.error(`✗ imports-map：${msg}`); process.exit(2); }
 
-// 在层目录内找 src/index.mjs（A10 公开面在 shells/console/src/index.mjs，需递归限定 src/index.mjs）
+// 在层目录内找层公开面＝最浅的 src/index.mjs（A10 顶层 src/index.mjs 聚合各壳）。
+// 更深的嵌套 src/index.mjs（如 A10 shells/console|cooladmin/src/index.mjs）是层内子模块公开面，
+// 供层内相对引用，非层公开面；只有同一最浅深度出现多个才是真歧义（调用方 fail）。
 function findIndex(layerAbs) {
   const hits = [];
   (function walk(d) {
@@ -31,7 +33,10 @@ function findIndex(layerAbs) {
       else if (e.name === 'index.mjs' && path.basename(d) === 'src') hits.push(p);
     }
   })(layerAbs);
-  return hits;
+  if (!hits.length) return [];
+  const depth = (p) => path.relative(layerAbs, p).split(path.sep).length;
+  const min = Math.min(...hits.map(depth));
+  return hits.filter((p) => depth(p) === min);
 }
 
 const meta = loadLayerMeta(root, { fresh: true });
