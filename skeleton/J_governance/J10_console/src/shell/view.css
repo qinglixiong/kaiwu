@@ -182,3 +182,11 @@ details summary{cursor:pointer;color:var(--color-text-tertiary,#706f6a);font:var
 .depg__facts{margin:6px 0 0;padding-inline-start:18px;display:grid;gap:3px;font:var(--text-caption,400 12px/18px sans-serif);color:var(--color-text-secondary,#636261)}
 .depg__side{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:4px 18px;align-items:start}
 .depg__side>h3,.depg__side>.depg__kpi{grid-column:1/-1}
+
+/* 图层开关 ＋ 按域聚焦标签 */
+.depg__grp{font:var(--text-caption,400 12px/18px sans-serif);color:var(--color-text-tertiary,#706f6a)}
+.depg__doms{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-block-start:8px}
+.depg__dom{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border:1px solid var(--color-border-hairline,#e6e6e6);border-radius:999px;background:var(--color-bg-surface,#fff);font:var(--text-caption,400 12px/18px sans-serif);color:var(--color-text-secondary,#636261);cursor:pointer}
+.depg__dom:hover{border-color:var(--color-brand-text,#3f5d4c)}
+.depg__dom.is-on{border-color:var(--color-brand-text,#3f5d4c);color:var(--color-brand-text,#3f5d4c);background:var(--color-brand-bg-soft,#f2f4f2);font-weight:600}
+.depg__line--up{border-block-start-color:var(--color-amber-600,#d38e17)}
