@@ -9,7 +9,7 @@ import server from '../server.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const htmlPath = path.resolve(here, '../out/index.html');
 
-function call(pathname) {
+function call(pathname, method = 'GET') {
   return new Promise((resolve) => {
     const chunks = [];
     const res = {
@@ -18,7 +18,7 @@ function call(pathname) {
       writeHead(status, headers = {}) { this.status = status; this.headers = headers; },
       end(body = '') { chunks.push(String(body)); resolve({ status: this.status, headers: this.headers, body: chunks.join('') }); },
     };
-    Promise.resolve(server.handler({ method: 'GET', url: pathname, headers: {} }, res, { pathname })).catch((e) => {
+    Promise.resolve(server.handler({ method, url: pathname, headers: {} }, res, { pathname })).catch((e) => {
       resolve({ status: 500, body: String(e?.message) });
     });
   });
@@ -40,8 +40,27 @@ test('验收台产物存在且由派生项目入口提供', async () => {
   assert.ok(chunk.body.includes('__KAIWU_CHUNKS__'), '分片应为可执行加载脚本');
 });
 
-test('非入口子路径与越级路径返回 404', async () => {
+test('非入口子路径与越级路径返回 404，旧默认页面路径跳回站点入口', async () => {
   assert.equal((await call('/not-a-page')).status, 404);
   assert.equal((await call('/chunks/../index.html')).status, 404);
   assert.equal((await call('/../package.json')).status, 404);
+  const legacy = await call('/business/governance/console');
+  assert.equal(legacy.status, 302);
+  assert.equal(legacy.headers.location, '/console/');
+  assert.equal((await call('/', 'POST')).status, 405);
+  const head = await call('/', 'HEAD');
+  assert.equal(head.status, 200);
+  assert.equal(head.body, '');
+});
+
+test('派生站点在项目内声明 modules/derived 导航模块', () => {
+  const manifest = JSON.parse(fs.readFileSync(path.resolve(here, '../project.json'), 'utf8'));
+  assert.ok(manifest.derived && !('primary' in manifest.derived) && !('slices' in manifest.derived));
+  const mods = fs.readdirSync(path.resolve(here, '../modules/derived')).filter((f) => fs.statSync(path.resolve(here, '../modules/derived', f)).isDirectory());
+  assert.equal(mods.length, 6);
+  for (const id of mods) {
+    const mm = JSON.parse(fs.readFileSync(path.resolve(here, '../modules/derived', id, 'module.json'), 'utf8'));
+    assert.equal(mm.id, id);
+    assert.ok(mm.title && mm.hint && mm.provider && Number.isFinite(mm.order));
+  }
 });

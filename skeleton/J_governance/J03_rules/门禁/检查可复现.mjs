@@ -15,7 +15,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { primaryDerivedOut } from '../../J06_scripts/脚本/lib/derived-project.mjs';
+import { derivedOut } from '../../J06_scripts/脚本/lib/derived-project.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '../../../..');
@@ -72,7 +72,7 @@ const clean = run(copy, build, ['--check']);
 if (!clean.ok) fails.push(`干净检出（无 out/status.json、目录名不同）产物不一致：\n${clean.out.slice(0, 400)}`);
 
 /* 运行态：塞一个假的 status.json，判定不得受影响 */
-const copyOut = primaryDerivedOut(copy) || path.join(copy, 'projects');
+const copyOut = derivedOut(copy) || path.join(copy, 'projects');
 fs.mkdirSync(copyOut, { recursive: true });
 fs.writeFileSync(
   path.join(copyOut, 'status.json'),

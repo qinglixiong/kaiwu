@@ -15,14 +15,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { primaryDerivedProject, primaryDerivedOut } from '../../J06_scripts/脚本/lib/derived-project.mjs';
+import { derivedSite, derivedOut } from '../../J06_scripts/脚本/lib/derived-project.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '../../../..');
 const generatorDir = path.join(repoRoot, 'skeleton/I_delivery/I01_build/generators/derived-project');
-const derived = primaryDerivedProject(repoRoot);
+const derived = derivedSite(repoRoot);
 const consoleDir = derived ? derived.dir : '';
-const outDir = primaryDerivedOut(repoRoot) || '';
+const outDir = derivedOut(repoRoot) || '';
 const outFile = outDir ? path.join(outDir, 'index.html') : '';
 const errors = [];
 const relRepo = (p) => path.relative(repoRoot, p).split(path.sep).join('/');

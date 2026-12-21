@@ -1,5 +1,6 @@
-/* 地基标准片注册表：派生项目在 project.json 的 derived.slices 里声明启用哪些片；
-   壳/构建器只认片契约（id/title/hint/order/nodes/contents），新增片不改壳。 */
+/* 地基派生模块提供者注册表：项目在 modules/derived/<module>/module.json 声明启用哪些模块，
+   提供者只负责产出节点/内容；标题、顺序、提示等模块元数据以项目清单为唯一事实源。
+   壳/构建器只认模块产物契约（id/title/hint/order/nodes/contents），新增模块不改壳。 */
 import * as directory from './directory-tree.mjs';
 import * as docs from './document-tree.mjs';
 import * as workbench from './component-workbench.mjs';
@@ -8,20 +9,20 @@ import * as contracts from './contracts.mjs';
 import * as delivery from './delivery.mjs';
 
 const providers = new Map([
-  [directory.manifest.id, directory],
-  [docs.manifest.id, docs],
-  [workbench.manifest.id, workbench],
-  [design.manifest.id, design],
-  [contracts.manifest.id, contracts],
-  [delivery.manifest.id, delivery],
+  ['directory', directory],
+  ['docs', docs],
+  ['workbench', workbench],
+  ['design', design],
+  ['contracts', contracts],
+  ['delivery', delivery],
 ]);
 
-export const SLICE_IDS = [...providers.keys()];
+export const PROVIDER_IDS = [...providers.keys()];
 export const getSliceProvider = (id) => providers.get(id);
 
 export function assertSlice(slice, id) {
   const errs = [];
-  if (!slice || typeof slice !== 'object') throw new Error(`切片 ${id} 构建结果为空`);
+  if (!slice || typeof slice !== 'object') throw new Error(`模块 ${id} 构建结果为空`);
   if (slice.id !== id) errs.push(`id=${slice.id} 与声明 ${id} 不一致`);
   if (!String(slice.title ?? '').trim()) errs.push('缺 title');
   if (!String(slice.hint ?? '').trim()) errs.push('缺 hint');
@@ -37,10 +38,10 @@ export function assertSlice(slice, id) {
     if (!String(n.t ?? '').trim()) errs.push(`节点 ${n.p} 缺名称`);
   }
   for (const [p, c] of Object.entries(slice.contents || {})) {
-    if (!seen.has(p)) errs.push(`内容 ${p} 不在本片节点里`);
+    if (!seen.has(p)) errs.push(`内容 ${p} 不在本模块节点里`);
     if (!c || typeof c.html !== 'string' || !c.html) errs.push(`内容 ${p} 缺 html`);
     if (!['base', 'design'].includes(c.needs)) errs.push(`内容 ${p} needs 只能是 base/design`);
   }
-  if (errs.length) throw new Error(`切片 ${id} 不符合契约：${errs.join('；')}`);
+  if (errs.length) throw new Error(`模块 ${id} 不符合契约：${errs.join('；')}`);
   return slice;
 }

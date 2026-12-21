@@ -13,6 +13,9 @@ const TYPES = {
   '.json': 'application/json; charset=utf-8',
 };
 
+/* 旧默认页面路径兼容：早期 project.json/defaultRoute 指向业务页，standalone 下统一跳回派生站点入口 */
+const LEGACY_PATHS = new Set(['/business/governance/console', '/business/governance/console/']);
+
 /* 只放行派生项目发布清单允许的相对路径：入口、分片、版本/状态/发布戳；其它一律 404 */
 function resolveAllowed(p) {
   if (p === '/' || p === '/index.html') return { rel: 'index.html', type: TYPES['.html'], cache: 'no-cache' };
@@ -25,6 +28,16 @@ function resolveAllowed(p) {
 
 export async function handler(req, res, ctx = {}) {
   const p = ctx.pathname || '/';
+  if (LEGACY_PATHS.has(p)) {
+    res.writeHead(302, { location: '/console/' });
+    res.end();
+    return;
+  }
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.writeHead(405, { 'content-type': 'text/plain; charset=utf-8', allow: 'GET, HEAD' });
+    res.end('Method Not Allowed');
+    return;
+  }
   const hit = resolveAllowed(p);
   if (!hit) {
     res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
@@ -43,7 +56,7 @@ export async function handler(req, res, ctx = {}) {
     return;
   }
   res.writeHead(200, { 'content-type': hit.type, 'cache-control': hit.cache });
-  res.end(fs.readFileSync(file));
+  res.end(req.method === 'HEAD' ? undefined : fs.readFileSync(file));
 }
 
 export default { handler };

@@ -39,22 +39,20 @@ for (const key of ['releaseDigest', 'sha256', 'cache: \'no-store\'', 'chunks/'])
   if (!verify.includes(key)) errors.push(`发布后验证缺少关键校验：${key}`);
 }
 
-const preview = req('J_governance/J06_scripts/脚本/本地预览.mjs', '本地预览脚本');
-if (!preview.includes("from './发布预检.mjs'") || !preview.includes('preflight(')) errors.push('本地预览未过发布预检');
+/* 单入口：本地验收台只保留统一启动器 5173 /console/，不再有第二个静态预览端口/脚本 */
+if (fs.existsSync(path.join(root, 'J_governance/J06_scripts/脚本/本地预览.mjs'))) errors.push('本地预览.mjs 应已下线：验收台只保留统一启动器 5173 /console/ 单入口');
 const command = fs.existsSync(path.join(repo, '打开验收台.command')) ? fs.readFileSync(path.join(repo, '打开验收台.command'), 'utf8') : '';
 if (!command) errors.push('缺少根目录 打开验收台.command');
 else {
   if (/if\s+\[\s*!\s*-f\s+projects\/console\/out\/index\.html\s*\]/.test(command)) errors.push('打开验收台.command 仍只在缺产物时构建：源码变化后可能预览旧版');
   if (!/node skeleton\/I_delivery\/I01_build\/generators\/derived-project\/build\.mjs/.test(command)) errors.push('打开验收台.command 未调用派生项目 build.mjs');
-  const unified = /启动\.mjs\s+console/.test(command);
-  const localPreview = /本地预览\.mjs/.test(command);
-  if (!unified && !localPreview) errors.push('打开验收台.command 未调用本地预览或统一启动器（启动.mjs console）');
-  if (unified) {
-    // 统一启动器下由 projects/console 服务同源整目录；必须放行 chunks 与 version/status/publish，否则分片 404
-    const ps = fs.existsSync(path.join(repo, 'projects/console/server.mjs')) ? fs.readFileSync(path.join(repo, 'projects/console/server.mjs'), 'utf8') : '';
-    if (!ps.includes('chunks') || !ps.includes('version|status|publish') || !ps.includes("startsWith(CONSOLE_OUT")) errors.push('projects/console/server.mjs 未按整目录发布口径提供 chunks/version/status/publish 且限制越级路径');
-  }
+  if (!/启动\.mjs\s+console/.test(command)) errors.push('打开验收台.command 必须走统一启动器（启动.mjs console → 5173 /console/）');
+  if (/本地预览\.mjs/.test(command)) errors.push('打开验收台.command 不应再引用已下线的本地预览脚本');
 }
+// 统一启动器下由 projects/console 服务同源整目录；必须放行 chunks 与 version/status/publish，否则分片 404
+const ps = fs.existsSync(path.join(repo, 'projects/console/server.mjs')) ? fs.readFileSync(path.join(repo, 'projects/console/server.mjs'), 'utf8') : '';
+if (!ps.includes('chunks') || !ps.includes('version|status|publish') || !ps.includes("startsWith(CONSOLE_OUT")) errors.push('projects/console/server.mjs 未按整目录发布口径提供 chunks/version/status/publish 且限制越级路径');
+if (!ps.includes('LEGACY_PATHS') || !ps.includes("location: '/console/'")) errors.push('projects/console/server.mjs 缺旧 defaultRoute 到 /console/ 的跳转兼容');
 
 const pack = req('J_governance/J06_scripts/脚本/打包验收台.mjs', '打包脚本');
 if (!pack.includes('preflight(') || !pack.includes('version.json') || !pack.includes('chunks')) errors.push('打包验收台.mjs 未按预检清单打整目录包');
@@ -103,4 +101,4 @@ if (errors.length) {
   for (const e of errors) console.error(' - ' + e);
   process.exit(1);
 }
-console.log('派生项目发布链路闭环：版本清单(releaseDigest) → 发布预检 → 整目录上传 → 发布后验证(分片抽检/全量内容校验) → 发布戳，CI/本地/预览/打包同口径');
+console.log('派生站点发布链路闭环：版本清单(releaseDigest) → 发布预检 → 整目录上传 → 发布后验证(分片抽检/全量内容校验) → 发布戳，CI/本地/打包同口径');

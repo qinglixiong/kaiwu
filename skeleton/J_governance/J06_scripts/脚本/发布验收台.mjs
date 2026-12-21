@@ -9,19 +9,29 @@ import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { preflight } from './发布预检.mjs';
-import { primaryDerivedOut } from './lib/derived-project.mjs';
+import { derivedOut } from './lib/derived-project.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const skeleton = path.resolve(here, '../../..');
 const repo = path.resolve(skeleton, '..');
 const envFile = path.join(repo, '.local/env.local');
 const recordFile = path.join(repo, '.local/publish.json');
-const outDir = primaryDerivedOut(repo);
-if (!outDir) { console.error('✗ 未找到派生项目产物目录'); process.exit(1); }
+const outDir = derivedOut(repo);
+if (!outDir) { console.error('✗ 未找到派生站点产物目录（projects/<id>/project.json 需声明 derived）'); process.exit(1); }
 const ifChanged = process.argv.includes('--if-changed');
+/* 部署单一事实源：站点名与产物目录以 I05 部署清单 base 为准，应急发布与 CI 同口径 */
+const deployYaml = fs.readFileSync(path.join(skeleton, 'I_delivery/I05_deploy/部署清单.yaml'), 'utf8');
+const yamlVal = (key) => { const m = deployYaml.match(new RegExp('^' + key + ':\\s*(.+)$', 'm')); return m ? m[1].trim() : ''; };
+const manifestSite = yamlVal('site');
+const manifestOut = yamlVal('outdir');
+const publishOutDir = manifestOut ? path.join(repo, manifestOut) : outDir;
+if (path.resolve(publishOutDir) !== path.resolve(outDir)) {
+  console.error(`✗ 部署清单 outdir=${manifestOut} 与派生站点产物目录不一致`);
+  process.exit(1);
+}
 
 /* 发布预检是唯一事实源：外壳/全部分片/version.json 清单/HEAD 一致性任一不过都不上传 */
-const pre = preflight({ repoRoot: repo });
+const pre = preflight({ repoRoot: repo, outDir: publishOutDir });
 if (!pre.ok) {
   console.error('✗ 发布预检未通过，拒绝上传：');
   for (const e of pre.errors) console.error(' - ' + e);
@@ -46,7 +56,8 @@ if (!key) {
   process.exit(2);
 }
 
-const site = conf.RTH_SITE || 'layered-console';
+const site = conf.RTH_SITE || manifestSite;
+if (!site) { console.error('✗ 部署清单缺 site，且 RTH_SITE 未设置'); process.exit(1); }
 const deno = conf.RTH_DENO_PATH || path.join(process.env.HOME || '', '.deno/bin/deno');
 const url = site.includes('.') ? `https://${site}` : `https://${site}.rth1.xyz`;
 
@@ -61,7 +72,7 @@ if (ifChanged && last.releaseDigest === releaseDigest) {
 }
 
 const cli = (args) => spawnSync(deno, ['-Ar', 'https://host.retiehe.com/cli', ...args], {
-  cwd: skeleton,
+  cwd: repo,
   env: { ...process.env, RTH_API_KEY: key, NO_COLOR: '1' },
   encoding: 'utf8',
 });
@@ -84,8 +95,8 @@ if (!sites.includes(site)) {
   }
 }
 
-console.log(`→ 部署 ${path.relative(repo, outDir)} → ${site}`);
-const dep = cli(['deploy', '--site', site, '--outdir', path.relative(skeleton, outDir)]);
+console.log(`→ 部署 ${path.relative(repo, publishOutDir)} → ${site}`);
+const dep = cli(['deploy', '--site', site, '--outdir', path.relative(repo, publishOutDir)]);
 if (dep.status !== 0) {
   console.error('✗ 部署失败：' + strip(dep.stderr).split('\n').slice(-3).join(' '));
   process.exit(1);

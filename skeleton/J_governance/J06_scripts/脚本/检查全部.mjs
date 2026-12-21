@@ -13,7 +13,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { primaryDerivedOut, primaryDerivedProject } from './lib/derived-project.mjs';
+import { derivedOut, derivedSite } from './lib/derived-project.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../../..');
@@ -54,8 +54,8 @@ const steps = [
   ['节奏（间距/字号/行高）', ['J_governance/J06_scripts/脚本/检查节奏.mjs'], 'A10'],
   ['验收台产物一致', ['J_governance/J03_rules/门禁/检查验收台.mjs', '--strict'], 'J10'],
   ['产物可复现', ['J_governance/J03_rules/门禁/检查可复现.mjs'], 'J10'],
-  ['J10 发布链路闭环', ['J_governance/J03_rules/门禁/检查发布链路.mjs'], 'J10'],
-  ['J10 发布预检负例', ['--test', 'J_governance/J10_console/tests/release-preflight.test.mjs'], 'J10'],
+  ['派生站点发布链路闭环', ['J_governance/J03_rules/门禁/检查发布链路.mjs'], 'J10'],
+  ['派生站点发布预检负例', ['--test', 'J_governance/J10_console/tests/release-preflight.test.mjs'], 'J10'],
   ['构建脚本登记', ['J_governance/J03_rules/门禁/检查构建脚本.mjs'], 'I01'],
   ['规则与门禁可追溯', ['J_governance/J03_rules/门禁/检查规则追溯.mjs'], 'J03'],
   ['脚本可用性', ['J_governance/J03_rules/门禁/检查脚本可用.mjs'], 'J06'],
@@ -255,8 +255,8 @@ if (writeStatus && !fastMode) {
   /* 状态必须可证新鲜：把当前产物的构建指纹一并写入，界面指纹不一致就视为过期，不显示状态 */
   let artifactStamp = null;
   const repoRoot = path.resolve(root, '..');
-  const derivedOut = primaryDerivedOut(repoRoot);
-  const outHtml = path.join(derivedOut || root, 'index.html');
+  const siteOut = derivedOut(repoRoot);
+  const outHtml = path.join(siteOut || root, 'index.html');
   if (fs.existsSync(outHtml)) {
     const m = fs.readFileSync(outHtml, 'utf8').match(/"stamp":"(c-[0-9a-f]{7})"/);
     if (m) artifactStamp = m[1];
@@ -318,7 +318,7 @@ if (writeStatus && !fastMode) {
     layers,
   };
   const statusRepoRoot = path.resolve(root, '..');
-  const statusOutDir = primaryDerivedOut(statusRepoRoot) || path.join(statusRepoRoot, 'projects');
+  const statusOutDir = derivedOut(statusRepoRoot) || path.join(statusRepoRoot, 'projects');
   const out = path.join(statusOutDir, 'status.json');
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, JSON.stringify(status, null, 2) + '\n');

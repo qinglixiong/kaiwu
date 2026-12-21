@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { primaryDerivedOut } from '../../J06_scripts/脚本/lib/derived-project.mjs';
+import { derivedOut } from '../../J06_scripts/脚本/lib/derived-project.mjs';
 import { loadManifests, scanProjectViolations, projectRuleZh, readJson } from './lib/component-registry.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -71,8 +71,8 @@ if (r.status !== 0) {
 }
 
 /* 3) 派生验收台：组件展台作为导航片（workbench）提供单壳视图 + 侧栏分组入口 + 每组件详情分片；旧每组件独立视图必须清零 */
-const derivedOut = primaryDerivedOut(repoRoot);
-const outFile = derivedOut ? path.join(derivedOut, 'index.html') : '';
+const siteOut = derivedOut(repoRoot);
+const outFile = siteOut ? path.join(siteOut, 'index.html') : '';
 if (!outFile || !fs.existsSync(outFile)) {
   errors.push('派生验收项目产物缺失：projects/<id>/out/index.html（需用 derived-project/build.mjs 重建）');
 } else {
@@ -93,7 +93,7 @@ if (!outFile || !fs.existsSync(outFile)) {
     if (!wbSlice || !wbSlice.nodes.some((n) => n.p === catalogPath)) {
       errors.push('侧栏缺组件展台导航片分组入口（应来自导航片契约 workbench）');
     }
-    const chunkDir = path.join(derivedOut, 'chunks');
+    const chunkDir = path.join(siteOut, 'chunks');
     const packByChunk = new Map();
     for (const id of data.chunks || []) {
       const f = path.join(chunkDir, `${id}.js`);

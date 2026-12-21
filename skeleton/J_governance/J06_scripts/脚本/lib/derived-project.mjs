@@ -1,9 +1,9 @@
-/* 派生项目发现工具：按 projects/<id>/project.json 的 derived 声明发现项目与产物目录。
-   不在骨架脚本里写死任何项目名/目录名；部署/门禁默认取 primary 或排序第一个派生项目。 */
+/* 派生站点发现工具：单站点模型——全仓只允许一个项目在 project.json 声明 derived。
+   各派生模块属于该项目自己的 modules/derived，不再做 primary 选择或多派生站点发现。 */
 import fs from 'node:fs';
 import path from 'node:path';
 
-export function listDerivedProjects(repoRoot) {
+export function listDerivedSites(repoRoot) {
   const root = path.join(repoRoot, 'projects');
   if (!fs.existsSync(root)) return [];
   const out = [];
@@ -15,18 +15,18 @@ export function listDerivedProjects(repoRoot) {
     let manifest;
     try { manifest = JSON.parse(fs.readFileSync(mf, 'utf8')); } catch { continue; }
     if (!manifest || typeof manifest.derived !== 'object' || manifest.derived === null) continue;
-    out.push({ id: manifest.id || ent.name, dir, manifest, outDir: path.join(dir, 'out'), primary: !!manifest.derived.primary });
+    out.push({ id: manifest.id || ent.name, dir, manifest, outDir: path.join(dir, 'out') });
   }
   return out;
 }
 
-export function primaryDerivedProject(repoRoot) {
-  const all = listDerivedProjects(repoRoot);
-  if (!all.length) return null;
-  return all.find((p) => p.primary) || all[0];
+export function derivedSite(repoRoot) {
+  const all = listDerivedSites(repoRoot);
+  if (all.length > 1) throw new Error(`派生站点只允许一个：发现多个声明 derived 的项目 → ${all.map((p) => p.id).join('、')}`);
+  return all[0] ?? null;
 }
 
-export function primaryDerivedOut(repoRoot) {
-  const p = primaryDerivedProject(repoRoot);
-  return p ? p.outDir : null;
+export function derivedOut(repoRoot) {
+  const site = derivedSite(repoRoot);
+  return site ? site.outDir : null;
 }

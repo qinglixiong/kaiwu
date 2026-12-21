@@ -3,13 +3,11 @@
   "title": "验收台",
   "icon": "clipboard",
   "order": 60,
-  "description": "派生验收项目：由地基派生项目生成器按导航片（目录树/文档树/组件展台/设计系统/契约与依赖/验收与交付）生成，统一经 /console/ 访问（只读骨架）",
+  "description": "派生验收站点：由地基派生项目生成器把本项目 modules/derived 下的导航模块装配成一个站点，统一经 /console/ 访问（只读骨架）",
   "runtime": "standalone",
   "entry": "/console/",
   "defaultRoute": "/console/business/governance/console",
   "derived": {
-    "primary": true,
-    "slices": ["directory", "docs", "workbench", "design", "contracts", "delivery"],
     "entry": "skeleton/J_governance/J02_docs/~中文架构地图"
   }
 }

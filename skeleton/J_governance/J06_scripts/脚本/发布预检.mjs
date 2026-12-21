@@ -9,14 +9,14 @@
  *   3) 壳层无外链，仅允许同源相对 chunks/*.js；
  *   4) version.json（console-release/2）与本次产物逐项一致：commit==HEAD、md5、chunks、assets、releaseDigest。
  *
- * 任何一项失败即退出码 1：供 CI、发布验收台、本地预览、打包脚本共同调用。
+ * 任何一项失败即退出码 1：供 CI、发布验收台、导出打包脚本共同调用（本地入口统一走 启动.mjs console → server.mjs 的产物服务）。
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { primaryDerivedOut } from './lib/derived-project.mjs';
+import { derivedOut } from './lib/derived-project.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const defaultSkeleton = path.resolve(here, '../../..');
@@ -28,7 +28,7 @@ const md5 = (text) => createHash('md5').update(text).digest('hex');
 
 export function preflight({ repoRoot = defaultRepo, outDir = null, checkHead = true } = {}) {
   const skeleton = path.join(repoRoot, 'skeleton');
-  const dir = outDir || primaryDerivedOut(repoRoot);
+  const dir = outDir || derivedOut(repoRoot);
   if (!dir) return { ok: false, errors: ['未找到声明 derived 的项目（projects/<id>/project.json）'], warnings: [], info: { outDir: null, chunks: [], assets: [], releaseDigest: null, md5: null, commit: null } };
   const errors = [];
   const warnings = [];

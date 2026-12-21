@@ -104,11 +104,33 @@ for (const id of projectDirs) {
   const modulesDir = path.join(dir, 'modules');
   const routes = new Set();
   let pageCount = 0;
+  let derivedModuleCount = 0;
   if (!fs.existsSync(modulesDir)) errors.push(`projects/${id}/ 缺少 modules/`);
   else {
     for (const section of fs.readdirSync(modulesDir, { withFileTypes: true })) {
       if (!section.isDirectory()) { errors.push(`projects/${id}/modules/${section.name} 应为分区目录`); continue; }
-      if (!ALLOWED_SECTIONS.includes(section.name)) { errors.push(`projects/${id}/modules/${section.name}/ 分区未登记（只允许 business、manage）`); continue; }
+      if (section.name === 'derived') {
+        /* 派生站点内部模块：项目自己声明 modules/derived/<module>/module.json，不参与宿主页面路由 */
+        if (!manifest.derived) { errors.push(`projects/${id}/modules/derived 只允许派生站点项目（project.json 声明 derived）使用`); continue; }
+        const secDir = path.join(modulesDir, section.name);
+        const modDirs = fs.readdirSync(secDir, { withFileTypes: true }).filter((e) => e.isDirectory()).sort((a, b) => a.name.localeCompare(b.name));
+        if (!modDirs.length) errors.push(`projects/${id}/modules/derived 下没有派生模块`);
+        const seenOrder = new Map();
+        for (const mod of modDirs) {
+          const mf = path.join(secDir, mod.name, 'module.json');
+          if (!fs.existsSync(mf)) { errors.push(`projects/${id}/modules/derived/${mod.name}/ 缺少 module.json`); continue; }
+          const mm = readJson(mf, `projects/${id}/modules/derived/${mod.name}/module.json`);
+          if (!mm) continue;
+          if (mm.id !== mod.name) errors.push(`projects/${id}/modules/derived/${mod.name}/module.json 的 id="${mm.id}" 必须等于目录名`);
+          for (const k of ['title', 'hint', 'provider']) if (!String(mm[k] ?? '').trim()) errors.push(`projects/${id}/modules/derived/${mod.name}/module.json 缺少 ${k}`);
+          if (typeof mm.order !== 'number' || !Number.isFinite(mm.order)) errors.push(`projects/${id}/modules/derived/${mod.name}/module.json 缺少数字 order`);
+          else if (seenOrder.has(mm.order)) errors.push(`projects/${id}/modules/derived 的模块 order 重复：${seenOrder.get(mm.order)} / ${mod.name}`);
+          else seenOrder.set(mm.order, mod.name);
+          derivedModuleCount += 1;
+        }
+        continue;
+      }
+      if (!ALLOWED_SECTIONS.includes(section.name)) { errors.push(`projects/${id}/modules/${section.name}/ 分区未登记（只允许 business、manage，派生站点可另用 derived）`); continue; }
       const secDir = path.join(modulesDir, section.name);
       const modDirs = fs.readdirSync(secDir, { withFileTypes: true }).filter((e) => e.isDirectory());
       if (!modDirs.length) errors.push(`projects/${id}/modules/${section.name}/ 下没有模块`);
@@ -137,6 +159,15 @@ for (const id of projectDirs) {
     }
   }
   if (!pageCount) errors.push(`projects/${id}/ 没有任何页面`);
+  if (manifest.derived !== undefined) {
+    if (typeof manifest.derived !== 'object' || manifest.derived === null || Array.isArray(manifest.derived)) errors.push(`projects/${id}/project.json derived 必须是对象`);
+    else {
+      if (!String(manifest.derived.entry ?? '').trim()) errors.push(`projects/${id}/project.json derived.entry 必须是非空字符串`);
+      if ('primary' in manifest.derived) errors.push(`projects/${id}/project.json derived.primary 已废弃：派生站点只有一个，不再做 primary 选择`);
+      if ('slices' in manifest.derived) errors.push(`projects/${id}/project.json derived.slices 已废弃：导航模块改放在 modules/derived/<module>/module.json`);
+      if (!derivedModuleCount) errors.push(`projects/${id}/modules/derived 至少需要一个派生模块声明`);
+    }
+  }
   if (manifest.defaultRoute && !routes.has(manifest.defaultRoute)) errors.push(`projects/${id}/project.json defaultRoute=${manifest.defaultRoute} 未对应到真实页面`);
   const testsDir = path.join(dir, 'tests');
   const testFiles = fs.existsSync(testsDir) ? fs.readdirSync(testsDir).filter((f) => f.endsWith('.test.mjs')) : [];
@@ -144,6 +175,8 @@ for (const id of projectDirs) {
   projects.set(id, { id, dir, manifest, routes, pageCount });
 }
 const projectIds = [...projects.keys()];
+const derivedIds = [...projects.values()].filter((p) => p.manifest.derived).map((p) => p.id);
+if (derivedIds.length > 1) errors.push(`派生站点只允许一个：发现多个声明 derived 的项目 → ${derivedIds.join('、')}`);
 const exampleRoot = path.join(repoRoot, 'example');
 if (fs.existsSync(exampleRoot)) {
   for (const f of walk(exampleRoot)) {

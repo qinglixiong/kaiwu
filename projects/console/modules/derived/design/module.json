@@ -1,0 +1,7 @@
+{
+  "id": "design",
+  "title": "设计系统",
+  "hint": "亮/暗令牌 · 图标",
+  "order": 40,
+  "provider": "design"
+}

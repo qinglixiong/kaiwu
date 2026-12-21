@@ -16,7 +16,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { validate } from './lib/schema-lite.mjs';
-import { primaryDerivedOut } from '../../J06_scripts/脚本/lib/derived-project.mjs';
+import { derivedOut } from '../../J06_scripts/脚本/lib/derived-project.mjs';
 
 const args = process.argv.slice(2);
 const getArg = (n, fb = '') => {
@@ -129,8 +129,8 @@ if (build.status !== 0) {
 }
 
 // R-VW-10 真实界面遵循页面骨架：验收台产物必须满足页面契约的最小可比对项
-const derivedOut = primaryDerivedOut(path.resolve(rootDir, '..'));
-const consoleOut = derivedOut ? path.join(derivedOut, 'index.html') : '';
+const siteOut = derivedOut(path.resolve(rootDir, '..'));
+const consoleOut = siteOut ? path.join(siteOut, 'index.html') : '';
 if (fs.existsSync(consoleOut) && pagesDoc.pages && pagesDoc.pages.console) {
   const real = fs.readFileSync(consoleOut, 'utf8');
   const pg = pagesDoc.pages.console;

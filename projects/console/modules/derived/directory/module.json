@@ -1,0 +1,8 @@
+{
+  "id": "directory",
+  "title": "目录树",
+  "hint": "地基 skeleton + 项目 projects",
+  "order": 10,
+  "open": true,
+  "provider": "directory"
+}
