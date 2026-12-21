@@ -1,6 +1,0 @@
-@import './spec.generated.css';
-
-.hs-codeview { position: relative; overflow: hidden; border: var(--hs-s-border-hairline) solid var(--hs-s-color-border-l2); border-radius: var(--hs-s-radius-panel); background: var(--hs-s-color-bg-layer-1); }
-.hs-codeview-pre { margin: 0; overflow: auto; padding: var(--hs-s-space-field); font-family: var(--hs-s-font-family-code); font-size: var(--hs-s-font-label); }
-.hs-codeview-code { white-space: pre; color: var(--hs-s-color-label-primary); }
-.hs-codeview-copy { position: absolute; top: var(--hs-s-space-stack); right: var(--hs-s-space-stack); }

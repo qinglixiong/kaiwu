@@ -1,9 +1,0 @@
-@import './spec.generated.css';
-
-/* 方案差异：经典按钮小圆角＋发丝边；语义色仍归 primitives/button.css。 */
-.hs-btn { border-radius: var(--hs-s-radius-pill); border-width: var(--hs-s-border-hairline); border-style: solid; border-color: var(--hs-s-color-border-l2); }
-.hs-btn.is-primary, .hs-btn.is-ghost, .hs-btn.is-danger { border-color: transparent; }
-.hs-btn.is-sm { padding-inline: var(--hs-c-button-padding-x-md); }
-.hs-btn.is-md { padding-inline: var(--hs-c-button-padding-x-lg); }
-.hs-btn.is-lg { padding-inline: var(--hs-c-button-padding-x-lg); }
-.hs-btn.is-icon-only { padding-inline: 0; }

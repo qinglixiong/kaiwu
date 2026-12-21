@@ -1,7 +1,0 @@
-@import './spec.generated.css';
-
-/* 四语气长相复用 primitives 的 .hs-alert.is-*；这里只加图标/标题/描述的布局。 */
-.hs-alert-component { display: flex; align-items: flex-start; gap: var(--hs-s-space-stack); }
-.hs-alert-icon { flex: none; display: inline-flex; }
-.hs-alert-body { display: flex; flex-direction: column; gap: var(--hs-s-space-hairline); }
-.hs-alert-title { font-size: var(--hs-s-font-emphasis); font-weight: var(--hs-s-weight-heading); }
