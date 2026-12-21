@@ -1,5 +1,0 @@
-/* ⚙️ 本文件由 foundation/tools/build-specs.mjs 从 contract.json.spec 生成——勿手改。 */
-:root {
-  --hs-c-toast-contract-placement: top-end;
-  --hs-c-toast-contract-border: 1px solid var(--hs-s-color-border-l1);
-}

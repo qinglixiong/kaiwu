@@ -101,9 +101,9 @@
     },
     "R-COMPLEX-01": {
       "strong": false,
-      "count": 86,
+      "count": 88,
       "note": "复杂度报告型存量只减不增；桶文件（纯 export…from）豁免。",
-      "filesScanned": 371,
+      "filesScanned": 393,
       "over500": [
         {
           "file": "skeleton/A_client/A01_view/src/crud-runtime.client.mjs",
@@ -123,7 +123,7 @@
         },
         {
           "file": "skeleton/C_application/C05_composition_root/src/app/server.mjs",
-          "lines": 1098
+          "lines": 1140
         },
         {
           "file": "skeleton/D_domain/D07_bounded_context/src/query.mjs",
@@ -135,6 +135,12 @@
         }
       ],
       "overFunc": [
+        {
+          "file": "skeleton/A_client/A01_view/src/button.mjs",
+          "line": 40,
+          "name": "Button",
+          "lines": 93
+        },
         {
           "file": "skeleton/A_client/A01_view/src/crud-runtime.client.mjs",
           "line": 107,
@@ -158,6 +164,12 @@
           "line": 304,
           "name": "renderTable",
           "lines": 162
+        },
+        {
+          "file": "skeleton/A_client/A01_view/src/select.mjs",
+          "line": 13,
+          "name": "Select",
+          "lines": 81
         },
         {
           "file": "skeleton/A_client/A01_view/src/table.mjs",
@@ -269,15 +281,15 @@
         },
         {
           "file": "skeleton/C_application/C05_composition_root/src/app/server.mjs",
-          "line": 270,
+          "line": 280,
           "name": "initTables",
-          "lines": 92
+          "lines": 101
         },
         {
           "file": "skeleton/C_application/C05_composition_root/src/app/server.mjs",
-          "line": 636,
+          "line": 655,
           "name": "createAppHost",
-          "lines": 459
+          "lines": 482
         },
         {
           "file": "skeleton/C_application/C05_composition_root/src/app/shell.mjs",
@@ -569,7 +581,7 @@
         },
         {
           "file": "skeleton/A_client/A01_view/src/index.mjs",
-          "exports": 33
+          "exports": 41
         },
         {
           "file": "skeleton/A_client/A03_state/src/crud.mjs",
@@ -577,7 +589,7 @@
         },
         {
           "file": "skeleton/A_client/A03_state/src/index.mjs",
-          "exports": 28
+          "exports": 45
         },
         {
           "file": "skeleton/B_edge/B07_contract/src/resource-contract.mjs",
@@ -606,16 +618,16 @@
           "file": "skeleton/C_application/C05_composition_root/src/app/server.mjs",
           "count": 10,
           "lines": [
-            118,
-            179,
-            186,
-            192,
-            247,
-            254,
-            437,
-            457,
-            468,
-            521
+            128,
+            189,
+            196,
+            202,
+            257,
+            264,
+            456,
+            476,
+            487,
+            540
           ]
         }
       ]

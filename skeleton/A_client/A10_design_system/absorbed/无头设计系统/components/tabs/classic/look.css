@@ -1,8 +1,0 @@
-@import './spec.generated.css';
-
-/* Tabs：下划线指示条横滑；状态色归 state.css。 */
-.hs-tabs { display: flex; flex-direction: column; gap: var(--hs-s-space-field); min-width: 0; }
-.hs-tabs-list { position: relative; display: flex; gap: var(--hs-s-space-stack); overflow-x: auto; border-bottom: var(--hs-s-border-hairline) solid var(--hs-s-color-border-l2); scrollbar-width: none; }
-.hs-tabs-trigger { height: var(--hs-s-size-control-md); padding: 0 var(--hs-s-space-field); border: none; background: none; color: var(--hs-s-color-label-secondary); font-size: var(--hs-s-font-body); white-space: nowrap; cursor: pointer; }
-.hs-tabs-indicator { position: absolute; bottom: calc(-1 * var(--hs-s-border-hairline)); left: var(--left); width: var(--width); height: var(--hs-c-tabs-indicator-height); background: var(--hs-s-color-brand-fill); border-radius: var(--hs-s-radius-pill); transition: left var(--hs-s-motion-duration-normal) var(--hs-s-motion-ease-out), width var(--hs-s-motion-duration-normal) var(--hs-s-motion-ease-out); }
-.hs-tabs-content { padding-top: var(--hs-s-space-inline); min-width: 0; }

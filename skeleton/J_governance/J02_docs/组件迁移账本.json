@@ -1,8 +1,8 @@
 {
   "schema": "component-migration-ledger/1",
-  "generated": "2026-12-21",
+  "generated": "2026-12-22",
   "standard": "J_governance/J02_docs/设计系统与组件标准.md",
-  "note": "S40 存量清点；S41 落 Button 样板与展台门禁，S42 落表格标准组件与垂直样板（含手写表格域基线 tableViolations），S44 逐项迁移关闭并删除门禁存量基线。基线只减不增，不留永久白名单。",
+  "note": "S40 存量清点；S41 落 Button 样板与展台门禁，S42 落表格标准组件与垂直样板；S44 完成：前置补齐 9 个标准组件基础（清单/声明式 API/A02 控制器/A03 状态/一致性测试/视觉基线/展台通用 playground），随后把全部项目手写按钮/表格副本迁移到标准 Button/Table，projectViolations（原 36 项/67 次）与 tableViolations（原 6 项/43 次）清零并从 组件门禁基线.json 删除，检查组件消费与展台改为零容忍（并把旧 .btn/btn-* 类与 .btn 样式纳入扫描；admin-scaffold 残留旧 btn 类已改标准 Button 并删除旧样式）。壳槽位契约归 S43，不在 S44 范围。",
   "a10Components": [
     {
       "component": "button",
@@ -14,20 +14,23 @@
     {
       "component": "input",
       "path": "A_client/A10_design_system/components/input",
-      "manifest": "pending(S44)",
-      "targetCard": "S44"
+      "manifest": "A_client/A10_design_system/components/input/default/manifest.json",
+      "targetCard": "S44",
+      "status": "done(S44·2026-12-22 基础补齐，全项目消费已迁至标准组件)"
     },
     {
       "component": "select",
       "path": "A_client/A10_design_system/components/select",
-      "manifest": "pending(S44)",
-      "targetCard": "S44"
+      "manifest": "A_client/A10_design_system/components/select/default/manifest.json",
+      "targetCard": "S44",
+      "status": "done(S44·2026-12-22 基础补齐，全项目消费已迁至标准组件)"
     },
     {
       "component": "field",
       "path": "A_client/A10_design_system/components/field",
-      "manifest": "pending(S44)",
-      "targetCard": "S44"
+      "manifest": "A_client/A10_design_system/components/field/default/manifest.json",
+      "targetCard": "S44",
+      "status": "done(S44·2026-12-22 基础补齐，全项目消费已迁至标准组件)"
     },
     {
       "component": "table",
@@ -39,38 +42,44 @@
     {
       "component": "dialog",
       "path": "A_client/A10_design_system/components/dialog",
-      "manifest": "pending(S44)",
-      "targetCard": "S44"
+      "manifest": "A_client/A10_design_system/components/dialog/default/manifest.json",
+      "targetCard": "S44",
+      "status": "done(S44·2026-12-22 基础补齐，全项目消费已迁至标准组件)"
     },
     {
       "component": "tabs",
       "path": "A_client/A10_design_system/components/tabs",
-      "manifest": "pending(S44)",
-      "targetCard": "S44"
+      "manifest": "A_client/A10_design_system/components/tabs/default/manifest.json",
+      "targetCard": "S44",
+      "status": "done(S44·2026-12-22 基础补齐，全项目消费已迁至标准组件)"
     },
     {
       "component": "tag",
       "path": "A_client/A10_design_system/components/tag",
-      "manifest": "pending(S44)",
-      "targetCard": "S44"
+      "manifest": "A_client/A10_design_system/components/tag/default/manifest.json",
+      "targetCard": "S44",
+      "status": "done(S44·2026-12-22 基础补齐，全项目消费已迁至标准组件)"
     },
     {
       "component": "tooltip",
       "path": "A_client/A10_design_system/components/tooltip",
-      "manifest": "pending(S44)",
-      "targetCard": "S44"
+      "manifest": "A_client/A10_design_system/components/tooltip/default/manifest.json",
+      "targetCard": "S44",
+      "status": "done(S44·2026-12-22 基础补齐，全项目消费已迁至标准组件)"
     },
     {
       "component": "toast",
       "path": "A_client/A10_design_system/components/toast",
-      "manifest": "pending(S44)",
-      "targetCard": "S44"
+      "manifest": "A_client/A10_design_system/components/toast/default/manifest.json",
+      "targetCard": "S44",
+      "status": "done(S44·2026-12-22 基础补齐，全项目消费已迁至标准组件)"
     },
     {
       "component": "counter-badge",
       "path": "A_client/A10_design_system/components/counter-badge",
-      "manifest": "pending(S44)",
-      "targetCard": "S44"
+      "manifest": "A_client/A10_design_system/components/counter-badge/default/manifest.json",
+      "targetCard": "S44",
+      "status": "done(S44·2026-12-22 基础补齐，全项目消费已迁至标准组件)"
     }
   ],
   "projectLocal": [
@@ -96,7 +105,7 @@
       ],
       "kind": "项目私有组件与页面工具混层",
       "target": "A01 结构/声明式入口 + A10 外观；表格迁标准 Table",
-      "status": "pending(S44)"
+      "status": "done(S44·已迁标准 Button/Table 与 A01 声明式 API)"
     },
     {
       "project": "cockpit",
@@ -124,8 +133,8 @@
         "hs-table"
       ],
       "kind": "旧版 UI helper 与 kit.mjs 重复",
-      "target": "标准组件或组合层；删除重复 helper",
-      "status": "done(删除死副本:2026-12-22)"
+      "target": "已删除（重复副本）",
+      "status": "done(S44·重复 helper 已删除，功能由 kit.mjs 标准组件承载)"
     },
     {
       "project": "cockpit",
@@ -138,7 +147,7 @@
       ],
       "kind": "页面直写组件类名",
       "target": "标准 Button 声明式 API",
-      "status": "pending(S44)"
+      "status": "done(S44·已迁标准 Button/Table 与 A01 声明式 API)"
     },
     {
       "project": "storefront",
@@ -167,7 +176,7 @@
       ],
       "kind": "项目私有 UI helper（与 cockpit 旧版重复）",
       "target": "标准组件或组合层；删除重复 helper",
-      "status": "pending(S44)"
+      "status": "done(S44·btnLink/submitBtn/table 已改标准 Button/Table 并更新文字替代表达)"
     },
     {
       "project": "admin-demo",
@@ -180,7 +189,7 @@
       ],
       "kind": "页面直写组件类名",
       "target": "标准 Button 声明式 API",
-      "status": "pending(S44)"
+      "status": "done(S44·已迁标准 Button/Table，assets/index.html 去内联重复脚本改 ES module)"
     },
     {
       "project": "admin-demo",
@@ -191,7 +200,7 @@
       "classes": [],
       "kind": "项目静态资源内的组件实现",
       "target": "清点后按 S44 迁移；不改壳槽位契约",
-      "status": "pending(S44)"
+      "status": "done(S44·已迁标准 Button/Table，assets/index.html 去内联重复脚本改 ES module)"
     },
     {
       "project": "admin-scaffold",
@@ -204,7 +213,7 @@
       ],
       "kind": "页面直写组件类名",
       "target": "标准 Button 声明式 API",
-      "status": "pending(S44)"
+      "status": "done(S44·7 张表改标准 Table，es module 消费 A01/A08，保留 window 桥接兼容)"
     },
     {
       "project": "admin-scaffold",
@@ -215,7 +224,7 @@
       "classes": [],
       "kind": "项目静态资源内的组件实现",
       "target": "清点后按 S44 迁移；不改壳槽位契约",
-      "status": "pending(S44)"
+      "status": "done(S44·7 张表改标准 Table，es module 消费 A01/A08，保留 window 桥接兼容)"
     },
     {
       "project": "cooladmin",
@@ -241,7 +250,7 @@
       ],
       "kind": "standalone 壳脚本内含组件与壳模板",
       "target": "壳槽位契约归 S43；基础组件归 S44 迁标准组件",
-      "status": "pending(S43/S44)"
+      "status": "partial(S44·基础 Button/Tag/Table 已迁标准组件；壳模板 ca-* 仍留 S43 未动)"
     },
     {
       "project": "cooladmin",
@@ -254,7 +263,7 @@
       ],
       "kind": "页面直写组件类名",
       "target": "标准 Button 声明式 API",
-      "status": "pending(S44)"
+      "status": "done(S44·已迁标准 Button/Table 与 A01 声明式 API)"
     },
     {
       "project": "console",
@@ -267,11 +276,11 @@
       ],
       "kind": "页面直写组件类名",
       "target": "标准 Button 声明式 API",
-      "status": "pending(S44)"
+      "status": "done(S44·已迁标准 Button)"
     }
   ],
   "baseline": {
-    "rule": "存量基线只减不增；S41 生成基线，S44 清零并删除基线文件",
+    "rule": "S44 完成：按钮域/表格域手写组件清零，组件门禁基线.json 删除 projectViolations/tableViolations，门禁改为零容忍",
     "permanentWhitelist": false
   }
 }

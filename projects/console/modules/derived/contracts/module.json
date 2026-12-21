@@ -2,6 +2,6 @@
   "id": "contracts",
   "title": "契约与依赖",
   "hint": "组件 / 交互 / 视图 · 依赖 · 应用地图",
-  "order": 50,
+  "order": 20,
   "provider": "contracts"
 }

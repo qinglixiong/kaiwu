@@ -1,8 +1,0 @@
-@import './spec.generated.css';
-
-/* 方案差异：药丸按钮全圆角、无边框。 */
-.hs-btn { border-radius: var(--hs-s-radius-pill); border: none; }
-.hs-btn.is-sm { padding-inline: var(--hs-c-button-padding-x-md); }
-.hs-btn.is-md { padding-inline: var(--hs-c-button-padding-x-lg); }
-.hs-btn.is-lg { padding-inline: var(--hs-c-button-padding-x-lg); }
-.hs-btn.is-icon-only { padding-inline: 0; }

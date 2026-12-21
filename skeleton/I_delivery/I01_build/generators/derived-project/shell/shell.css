@@ -3,6 +3,7 @@
    不写裸 px——同类槽位（组头/组内入口/树节点/底栏）共用同一组变量，加新组自动同度量。
    颜色只用 A10 语义令牌。刻度与角色见 A10/guidelines/间距.md（S-01..S-05）。 */
 *,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{height:100%}
 :root{
   /* 槽位度量：同一档同类共用（S-02）；组间距 ≥ 组内间距×2（S-03） */
@@ -56,6 +57,7 @@ body{
 
 /* ---------- 主体 ---------- */
 .body{display:grid;grid-template-columns:var(--layout-sidebar-width,240px) minmax(0,1fr);gap:var(--slot-gap);min-block-size:0}
+.scrim{display:none}
 .rail{
   display:flex;flex-direction:column;min-block-size:0;overflow:hidden;
   background:var(--color-bg-surface,#fff);border:1px solid var(--color-border-hairline,#e6e6e6);
@@ -206,7 +208,7 @@ details:has(> summary .tw__badge[data-s="fail"]) > summary{
   border:1px solid currentColor;font-size:var(--slot-fs);line-height:1;flex:none;
 }
 .foot__pop{
-  position:absolute;inset-inline-start:0;inset-block-end:calc(100% + 6px);inline-size:250px;z-index:20;
+  position:fixed;inset-inline-start:calc(var(--slot-gap, 4px) + var(--slot-pad-x, 8px));inset-block-end:calc(var(--slot-gap, 4px) + var(--slot-min-h, 24px) + var(--group-gap, 8px));inline-size:min(260px, calc(100vw - 24px));z-index:30;
   padding:var(--group-pad-y) var(--group-pad-x);border-radius:8px;border:1px solid var(--color-border-hairline,#e6e6e6);
   background:var(--color-bg-raised,#fff);box-shadow:var(--elevation-raised,0 2px 8px rgba(0,0,0,.12));
   display:grid;gap:var(--group-gap);font-size:var(--slot-fs);line-height:var(--line-height-20,20px);color:var(--color-text-secondary,#636261);
@@ -263,7 +265,8 @@ iframe{flex:1;inline-size:100%;border:0;background:var(--color-bg-surface,#fff)}
     box-shadow:0 8px 30px rgb(15 19 25 / 18%);
   }
   body[data-rail="open"] .rail{transform:none}
-  .scrim{position:fixed;inset:var(--layout-topbar-height,56px) 0 0;background:rgb(15 19 25 / 28%);z-index:19;border:0;padding:0}
+  .scrim{display:none;position:fixed;inset:var(--layout-topbar-height,56px) 0 0;background:rgb(15 19 25 / 28%);z-index:19;border:0;padding:0;cursor:pointer}
+  body[data-rail="open"] .scrim{display:block}
   .body>.main{border-radius:0;border:0;box-shadow:none;block-size:100%}
   .main__head{padding:var(--group-pad-y) var(--group-pad-x)}
   iframe{block-size:100%}
@@ -292,29 +295,27 @@ iframe{flex:1;inline-size:100%;border:0;background:var(--color-bg-surface,#fff)}
 }
 .skip-link:focus-visible { inset-block-start: var(--slot-pad-x); }
 
-/* 侧栏分组折叠：长远承载多组功能；每组一个可折叠块，未来按组追加。
-   树组用 section+button（不用 details）：details 的阴影 slot 会让内部 flex:1 失效、树无法内滚。
-   组头/组内入口/树节点/底栏共用 :root 槽位变量 → 加新组自动同度量（S-02）。 */
-.rail__groups { display: flex; flex-direction: column; flex: 1; min-block-size: 0; gap: var(--slot-gap); overflow: auto; }
-.rgroup { display: flex; flex-direction: column; min-block-size: 0; border-block-end: 1px solid var(--color-border-hairline, #e6e6e6); padding-block-end: 0; }
-details.rgroup:not([open]) > .rgroup__body { display: none; }
-.rgroup--tree { flex: 1; min-block-size: 0; border-block-end: 0; padding-block-end: 0; }
-.rgroup--tree > .rgroup__body { flex: 1; min-block-size: 0; overflow: visible; }
+/* 侧栏分组：对齐驾驶舱五区外壳的成熟做法（单一滚动区，分组按声明顺序从上往下连续排列）。
+   分组用 section + button[aria-expanded]，不用 details（details 的阴影 slot 会让内部 flex/折叠失效）。
+   任何一个分组都不抢弹性高度：树再大也只让 .rail__groups 这一个容器滚动，不会溢出盖到下面分组或底栏。 */
+.rail__groups { display: flex; flex-direction: column; gap: var(--slot-gap); flex: 1; min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--slot-gap) var(--slot-pad-x) var(--group-gap); }
+.rgroup { flex: none; display: flex; flex-direction: column; border-block-end: 1px solid var(--color-border-hairline, #e6e6e6); padding-block-end: 0; }
+.rgroup:last-child { border-block-end: 0; }
 .rgroup__head {
   display: flex; align-items: center; gap: var(--space-inline-sm, 4px); inline-size: 100%; text-align: start;
-  min-block-size: var(--slot-min-h); padding: 0 var(--slot-pad-x); border: 0; background: transparent; cursor: pointer;
+  min-block-size: var(--slot-min-h); padding: 0 var(--slot-pad-x); border: 0; border-radius: 5px; background: transparent; cursor: pointer;
   font-family: inherit; font-size: var(--slot-fs); line-height: var(--slot-lh); color: var(--color-text-secondary, #636261);
 }
 .rgroup__head:hover { background: var(--color-bg-hover, #f6f6f6); color: var(--color-text-primary, #141414); }
+.rgroup__head:focus-visible { outline: 2px solid var(--color-border-focus, #2563eb); outline-offset: -2px; }
 .rgroup__head::before { content: "›"; flex: none; inline-size: 10px; text-align: center; color: var(--color-text-tertiary, #706f6a); transition: transform .12s; }
-.rgroup > summary.rgroup__head::before { content: "›"; }
-.rgroup[open] > .rgroup__head::before, .rgroup__head[aria-expanded="true"]::before { transform: rotate(90deg); }
-.rgroup__head[aria-expanded="false"] + .rgroup__body { display: none; }
-.rgroup__t { font-weight: 600; color: var(--color-text-primary, #141414); }
-.rgroup__h { font-size: var(--slot-fs); font-weight: 400; color: var(--color-text-tertiary, #706f6a); }
-.rgroup__body { display: flex; flex-direction: column; gap: var(--slot-gap); padding: 0 var(--slot-pad-x); }
+.rgroup__head[aria-expanded="true"]::before { transform: rotate(90deg); }
+.rgroup__t { font-weight: 600; color: var(--color-text-primary, #141414); flex: none; white-space: nowrap; }
+.rgroup__h { flex: 0 1 auto; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--slot-fs); font-weight: 400; color: var(--color-text-tertiary, #706f6a); }
+.rgroup__body { display: flex; flex-direction: column; gap: var(--slot-gap); padding: var(--slot-gap) var(--slot-pad-x) 0; min-inline-size: 0; }
 /* 组内入口度量完全同树节点（.node 共用槽位变量），不再另写盒模型 */
 .rail__btn { font-weight: 400; }
+.node__code { margin-inline-start: auto; flex: none; color: var(--color-text-tertiary, #706f6a); font-size: var(--slot-fs); font-variant-numeric: tabular-nums; }
 
 /* 复用类别：中文语义小字＋纯语义色文字（树内/图例/卡片同形态，不带底色不做成按钮）；原状态徽标不动。
    业务=需要注意=warning 琥珀；选型=focus 蓝；内核=中性弱字。 */

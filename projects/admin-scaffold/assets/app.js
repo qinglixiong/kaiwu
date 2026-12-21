@@ -1,4 +1,5 @@
 /* scaffold-master 内化演示 · 前端框架（珍珠玻璃）。菜单/权限/数据范围/校验全由后端 D09 内核裁决。 */
+import { btn } from './ui.js';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const app = $('#app');
@@ -38,8 +39,8 @@ function confirm({ title, message, confirmText = '确认', danger = false }) {
     const m = $('#modal');
     m.innerHTML = `<div class="overlay"><div class="confirm-box">
       <h3>${esc(title)}</h3><p>${esc(message)}</p>
-      <div class="confirm-foot"><button class="btn btn-ghost" id="cNo">取消</button>
-      <button class="btn ${danger ? 'btn-danger' : 'btn-primary'}" id="cYes">${esc(confirmText)}</button></div>
+      <div class="confirm-foot">${btn('取消', { variant: 'plain', id: 'cNo' })}
+      ${btn(confirmText, { tone: danger ? 'danger' : 'brand', id: 'cYes' })}</div>
     </div></div>`;
     const close = (v) => { m.innerHTML = ''; resolve(v); };
     $('#cNo').onclick = () => close(false);
@@ -54,7 +55,7 @@ function openDialog({ title, sub = '', body, submitText = '保存', onSubmit, wi
   m.innerHTML = `<div class="overlay"><div class="dialog" ${width ? `style="width:${width}px"` : ''}>
     <div class="dialog-head"><div class="dialog-title">${esc(title)}</div>${sub ? `<div class="dialog-sub">${esc(sub)}</div>` : ''}</div>
     <div class="dialog-body">${body}</div>
-    <div class="dialog-foot"><button class="btn btn-ghost" id="dCancel">取消</button><button class="btn btn-primary" id="dSubmit">${esc(submitText)}</button></div>
+    <div class="dialog-foot">${btn('取消', { variant: 'plain', id: 'dCancel' })}${btn(submitText, { id: 'dSubmit' })}</div>
   </div></div>`;
   const close = () => { m.innerHTML = ''; };
   $('#dCancel').onclick = close;
@@ -78,7 +79,7 @@ function renderLogin(err = '') {
     <div class="sub">Spring Boot + Vue 脚手架 · 开物内化版 · 珍珠玻璃</div>
     <label>用户名</label><input class="input" id="u" value="admin" autocomplete="username" />
     <label>口令</label><input class="input" id="p" type="password" value="admin123" autocomplete="current-password" />
-    <button class="btn btn-primary" id="loginBtn" style="width:100%;margin-top:24px;justify-content:center">登 录</button>
+    <div class="login-actions">${btn('登 录', { id: 'loginBtn' })}</div>
     <div class="login-err">${esc(err)}</div>
     <div class="accounts">演示账号（口令均 admin123）：<br>admin＝超级管理员·全部数据<br>chensy＝系统管理员·本部门及以下<br>wumin＝业务管理员·仅本部门</div>
   </div></div>`;
@@ -118,7 +119,7 @@ function renderShell() {
     <div class="main">
       <div class="topbar"><span class="crumb" id="crumb"></span><span class="spacer"></span>
         <div class="who"><span class="avatar">${esc((USER?.nickname || '?').slice(0, 1))}</span><span><b>${esc(USER?.nickname || '')}</b> <span class="faint">@${esc(USER?.username || '')}</span></span></div>
-        <button class="btn btn-ghost btn-sm" id="logout">退出</button>
+        ${btn('退出', { variant: 'plain', size: 'sm', id: 'logout' })}
       </div>
       <div class="content" id="content"></div>
     </div>
@@ -142,6 +143,9 @@ function findMenuName(nodes, path) {
 const pageHead = (title, desc) => `<div class="page-head"><div class="page-title">${esc(title)}</div><div class="page-desc">${esc(desc)}</div></div>`;
 const statusTag = (s) => s === 1 ? '<span class="status">正常</span>' : '<span class="status off">停用</span>';
 const permBtn = (perm, html) => has(perm) ? html : '';
+
+/* 模块边界：暴露页面/可视化脚本共享的宿主 helper（与旧经典脚本等价） */
+Object.assign(window, { $, $$, api, has, esc, toast, toastError, confirm, openDialog, fieldVal, fieldErr, readForm, pageHead, statusTag, permBtn });
 
 /* ── 启动 ── */
 (async () => { if (TOKEN) { try { await enter(); return; } catch (e) {} } renderLogin(); })();

@@ -1,8 +1,0 @@
-@import './spec.generated.css';
-
-.hs-switch { display: inline-flex; align-items: center; gap: var(--hs-s-space-stack); cursor: pointer; }
-.hs-switch[data-size='sm'] { --hs-c-switch-track-width: var(--hs-c-switch-track-w-sm); --hs-c-switch-track-height: var(--hs-c-switch-track-h-sm); --hs-c-switch-thumb: var(--hs-c-switch-thumb-sm); }
-.hs-switch[data-size='md'] { --hs-c-switch-track-width: var(--hs-c-switch-track-w-md); --hs-c-switch-track-height: var(--hs-c-switch-track-h-md); --hs-c-switch-thumb: var(--hs-c-switch-thumb-md); }
-.hs-switch-control { position: relative; flex-shrink: 0; box-sizing: border-box; width: var(--hs-c-switch-track-width); height: var(--hs-c-switch-track-height); border-radius: var(--hs-s-radius-pill); border: var(--hs-s-border-hairline) solid var(--hs-s-color-border-l2); transition: background var(--hs-s-motion-duration-fast) var(--hs-s-motion-ease-out), border-color var(--hs-s-motion-duration-fast) var(--hs-s-motion-ease-out); --hs-c-switch-travel: calc(var(--hs-c-switch-track-width) - var(--hs-c-switch-thumb) - var(--hs-c-switch-inset) * 2 - var(--hs-s-border-hairline) * 2); }
-.hs-switch-thumb { position: absolute; top: calc(50% - var(--hs-c-switch-thumb) / 2); left: var(--hs-c-switch-inset); width: var(--hs-c-switch-thumb); height: var(--hs-c-switch-thumb); border-radius: var(--hs-s-radius-pill); background: var(--hs-s-color-surface-panel); box-shadow: var(--hs-s-shadow-1); transition: transform var(--hs-s-motion-duration-fast) var(--hs-s-motion-ease-out); }
-.hs-switch-label { font-size: var(--hs-s-font-body); color: var(--hs-s-color-label-primary); }

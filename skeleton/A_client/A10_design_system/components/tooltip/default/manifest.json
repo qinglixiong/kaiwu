@@ -1,0 +1,193 @@
+{
+  "$schema": "../../registry/component-manifest.schema.json",
+  "schema": "a10/component-manifest@1",
+  "component": "tooltip",
+  "recipe": "default",
+  "version": "0.2.0",
+  "status": "active",
+  "description": "文字提示：鼠标悬停或键盘聚焦时显示的短文本气泡，支持四个方位；交互式内容与富文本不在本组件。",
+  "anatomy": [
+    "root",
+    "text"
+  ],
+  "props": {
+    "text": {
+      "type": "string",
+      "description": "提示文本（短文本）。",
+      "required": true
+    },
+    "placement": {
+      "type": "enum",
+      "description": "相对触发元素的方位。",
+      "default": "top",
+      "enum": [
+        "top",
+        "right",
+        "bottom",
+        "left"
+      ]
+    },
+    "open": {
+      "type": "boolean",
+      "description": "是否显示（受控）。",
+      "default": true
+    },
+    "id": {
+      "type": "string",
+      "description": "提示 id；触发元素用 aria-describedby 指向它。"
+    },
+    "aria-label": {
+      "type": "string",
+      "description": "附加可读说明（可选）。"
+    }
+  },
+  "variants": [],
+  "states": [],
+  "sizes": [],
+  "tones": [],
+  "slots": [
+    "text"
+  ],
+  "tokens": [
+    "--tooltip-bg",
+    "--tooltip-fg",
+    "--tooltip-radius",
+    "--tooltip-padding",
+    "--tooltip-font",
+    "--tooltip-shadow",
+    "--tooltip-max"
+  ],
+  "a11y": {
+    "apg": "tooltip",
+    "nameFrom": [
+      "content"
+    ],
+    "keyboard": [
+      "触发元素聚焦或悬停时显示，失焦/移出隐藏（A02 控制器）。",
+      "Escape 关闭提示。",
+      "触发元素不要用 title 属性替代，改用 aria-describedby 指向提示 id。"
+    ],
+    "contrast": "WCAG 2.2 AA：正文文字对比度 ≥ 4.5:1，焦点环 ≥ 3:1，颜色由语义令牌统一保证。",
+    "notes": "只放短文本，不放可聚焦内容。"
+  },
+  "capabilityMatrix": {
+    "base": "supported",
+    "placement.top": "supported",
+    "placement.right": "supported",
+    "placement.bottom": "supported",
+    "placement.left": "supported",
+    "visibility.open": "supported",
+    "visibility.hidden": "supported",
+    "keyboard.escape-close": "supported",
+    "a11y.describedby": "supported",
+    "slots.text": "supported",
+    "delay.open": "planned",
+    "interactive.content": "planned",
+    "rich.content": "unsupported"
+  },
+  "previews": [
+    {
+      "id": "base",
+      "capability": "base",
+      "description": "默认文字提示：顶部、展开态。",
+      "props": {
+        "text": "最近一次检查时间",
+        "id": "tip-1"
+      }
+    },
+    {
+      "id": "placement-top",
+      "capability": "placement.top",
+      "description": "上方位置（默认）。",
+      "props": {
+        "text": "最近一次检查时间",
+        "id": "tip-top",
+        "placement": "top"
+      }
+    },
+    {
+      "id": "placement-right",
+      "capability": "placement.right",
+      "description": "右侧位置。",
+      "props": {
+        "text": "右侧提示",
+        "id": "tip-right",
+        "placement": "right"
+      }
+    },
+    {
+      "id": "placement-bottom",
+      "capability": "placement.bottom",
+      "description": "下方位置。",
+      "props": {
+        "text": "下方提示",
+        "id": "tip-bottom",
+        "placement": "bottom"
+      }
+    },
+    {
+      "id": "placement-left",
+      "capability": "placement.left",
+      "description": "左侧位置。",
+      "props": {
+        "text": "左侧提示",
+        "id": "tip-left",
+        "placement": "left"
+      }
+    },
+    {
+      "id": "visibility-open",
+      "capability": "visibility.open",
+      "description": "展开态：open=true。",
+      "props": {
+        "text": "最近一次检查时间",
+        "id": "tip-open",
+        "open": true
+      }
+    },
+    {
+      "id": "visibility-hidden",
+      "capability": "visibility.hidden",
+      "description": "隐藏态：open=false，hidden 移出可访问树。",
+      "props": {
+        "text": "最近一次检查时间",
+        "id": "tip-hidden",
+        "open": false
+      }
+    },
+    {
+      "id": "keyboard-escape-close",
+      "capability": "keyboard.escape-close",
+      "description": "Escape 关闭提示（A02 控制器）。",
+      "props": {
+        "text": "按 Esc 关闭",
+        "id": "tip-esc"
+      }
+    },
+    {
+      "id": "a11y-describedby",
+      "capability": "a11y.describedby",
+      "description": "触发元素用 aria-describedby 指向本提示 id。",
+      "props": {
+        "text": "最近一次检查时间",
+        "id": "tip-desc"
+      }
+    },
+    {
+      "id": "slots-text",
+      "capability": "slots.text",
+      "description": "text 槽位：只放短文本。",
+      "props": {
+        "text": "仅支持短文本提示",
+        "id": "tip-text"
+      }
+    }
+  ],
+  "provenance": {
+    "origin": "self",
+    "license": "internal",
+    "source": "W3C WAI-ARIA APG Tooltip Pattern + WCAG 2.2 AA + A10 令牌/外观",
+    "version": "0.2.0",
+    "notes": "声明式 API 由 A01 提供，键盘/焦点行为由 A02 控制器提供，内部状态模型在 A03；外观与令牌只在 A10；按 S40/S41 既定标准补齐组件基础。"
+  }
+}

@@ -1,7 +1,7 @@
 <!-- 自动生成：node I_delivery/I01_build/generators/docs/build.mjs，请勿手改 -->
 # field · default
 
-版本 0.1.0｜更新 2026-12-20｜来源 自研；参照 W3C WAI Forms Tutorial 2025（label/aria-describedby/aria-invalid）
+版本 0.2.0｜更新 2026-12-22｜来源 自研；参照 W3C WAI Forms Tutorial 2025（label/aria-describedby/aria-invalid）
 
 ## 何时用
 

@@ -32,3 +32,9 @@
 .toast__text { flex: 1 1 auto; }
 .toast__close { border: 0; background: transparent; color: var(--color-text-tertiary); font: var(--text-body); cursor: pointer; }
 .toast__close:focus-visible { outline: var(--border-strong) solid var(--color-border-focus); outline-offset: var(--border-strong); }
+
+.toast[data-tone="warning"] { border-inline-start-color: var(--color-warning-text); }
+.toast[data-tone="info"] { border-inline-start-color: var(--color-info-text); }
+.toast[data-tone="brand"] { border-inline-start-color: var(--toast-accent); }
+.toast__icon { display: inline-flex; align-items: center; color: var(--color-text-tertiary); }
+.toast__title { display: block; font: var(--text-body-strong); }

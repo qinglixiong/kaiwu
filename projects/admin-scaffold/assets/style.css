@@ -72,22 +72,9 @@ textarea.input { height: auto; padding: 10px 12px; resize: vertical; }
 .input.invalid { border-color: var(--red); }
 .select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%237e888c' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
 
-/* ── 按钮 ── */
-.btn { display: inline-flex; align-items: center; gap: 6px; height: var(--control-h); padding: 0 16px; border-radius: var(--r-xs); font-weight: 600; font-size: 13px; transition: all .15s var(--ease-premium); white-space: nowrap; }
-.btn-primary { background: var(--blue); color: #fff; box-shadow: var(--e-accent); }
-.btn-primary:hover { background: var(--blue-hover); box-shadow: var(--e-accent-hover); }
-.btn-ghost { background: var(--surface-solid); color: var(--ink-muted); border: 1px solid var(--line-strong); box-shadow: var(--e1); }
-.btn-ghost:hover { background: var(--hover-bg); color: var(--ink); }
-.btn-text { color: var(--blue); padding: 0 8px; height: var(--control-h-sm); }
-.btn-text:hover { background: var(--blue-soft); }
-.btn-danger { background: var(--red); color: #fff; box-shadow: var(--e-danger); }
-.btn-text.danger { color: var(--red-text); }
-.btn-text.danger:hover { background: var(--red-soft); }
-.btn-sm { height: var(--control-h-sm); padding: 0 12px; font-size: 12px; }
-.btn-icon { width: var(--control-h-sm); height: var(--control-h-sm); padding: 0; display: inline-grid; place-items: center; border-radius: var(--r-xs); color: var(--ink-soft); }
-.btn-icon:hover { background: var(--hover-bg); color: var(--ink); }
-.btn-icon.danger:hover { background: var(--red-soft); color: var(--red-text); }
-.btn:disabled { opacity: .5; cursor: not-allowed; }
+/* ── 登录页按钮布局（外观由 A10 标准 Button 提供） ── */
+.login-actions { margin-top: 24px; display: flex; }
+.login-actions > button { width: 100%; justify-content: center; }
 
 /* ── 主框架 ── */
 .shell { display: grid; grid-template-columns: var(--rail-w) 1fr; min-height: 100vh; }
@@ -123,7 +110,6 @@ textarea.input { height: auto; padding: 10px 12px; resize: vertical; }
 .field.wide .input { width: 100%; }
 
 /* ── 表格 ── */
-.table-wrap { overflow-x: auto; border-radius: var(--r-sm); border: 1px solid var(--line); }
 table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 thead th { text-align: left; padding: 12px var(--cell-px); background: var(--groove-bg); color: var(--ink-soft); font-weight: 600; font-size: 12px; letter-spacing: .02em; border-bottom: 1px solid var(--line-strong); white-space: nowrap; }
 tbody td { padding: 0 var(--cell-px); height: var(--row-h); border-bottom: 1px solid var(--line); vertical-align: middle; }
@@ -230,11 +216,11 @@ tbody tr:hover { background: var(--hover-bg); }
 .file-tab { padding: 6px 12px; border-radius: var(--r-xs); font-size: 12px; font-family: var(--font-mono); background: var(--groove-bg); color: var(--ink-soft); }
 .file-tab.active { background: var(--blue); color: #fff; }
 .gen-layout { display: grid; grid-template-columns: 300px 1fr; gap: 16px; }
-.table-list-item { padding: 10px 12px; border-radius: var(--r-xs); cursor: pointer; border: 1px solid transparent; }
-.table-list-item:hover { background: var(--hover-bg); }
-.table-list-item.active { background: var(--blue-soft); border-color: var(--blue); }
-.table-list-item .tn { font-weight: 600; font-family: var(--font-mono); font-size: 13px; }
-.table-list-item .tc { font-size: 12px; color: var(--ink-faint); }
+.db-list-item { padding: 10px 12px; border-radius: var(--r-xs); cursor: pointer; border: 1px solid transparent; }
+.db-list-item:hover { background: var(--hover-bg); }
+.db-list-item.active { background: var(--blue-soft); border-color: var(--blue); }
+.db-list-item .tn { font-weight: 600; font-family: var(--font-mono); font-size: 13px; }
+.db-list-item .tc { font-size: 12px; color: var(--ink-faint); }
 .empty { color: var(--ink-faint); padding: 40px; text-align: center; font-size: 13px; }
 .viz-hero { position: relative; height: 380px; background: var(--frame); border-radius: var(--r-md); overflow: hidden; }
 .viz-card { background: var(--surface); border: 1px solid var(--glass-line); border-radius: var(--r-md); box-shadow: var(--e1), var(--edge); padding: 16px; }

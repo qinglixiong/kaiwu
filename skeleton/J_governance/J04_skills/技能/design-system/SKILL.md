@@ -15,7 +15,7 @@ when: 新增或修改组件、设计令牌、主题、组件展台/文档；页�
 3. **分层落位**：纯计算进 A05、状态进 A03、交互进 A02、结构与声明式入口进 A01、外观/主题/令牌进 A10；生成展台归 I01、验收测试归 I03、门禁归 J03/J06。
 4. **必须有证据**：清单字段完整、能力矩阵真实、每个 `supported` 变体有展台预览与测试；组件展台按 ADR-0036 为单壳派生视图（`~组件展台#component=<component>/<recipe>`，按需分片），不新增每组件独立 HTML/视图；生成物禁止手改。展台生成器 `I_delivery/I01_build/generators/component-workbench/build.mjs`、一致性测试 `I_delivery/I03_test/tests/components/{button,table}.conformance.test.mjs`、门禁 `J_governance/J03_rules/门禁/检查组件清单.mjs`、`J_governance/J03_rules/门禁/检查组件消费与展台.mjs`（按钮/表格手写域基线）与 `J_governance/J03_rules/门禁/检查表格内化.mjs`（表格清洁室与能力诚实）。存量基线 `J_governance/J02_docs/组件门禁基线.json` 按域只减不增；S42 决策见 `J_governance/J02_docs/adr/ADR-0035-表格标准组件内化与垂直样板.md`。
 5. **外部对标/内化**：需要拿成熟项目做能力或行为参照时，按 `J_governance/J04_skills/技能/内化/SKILL.md` 九步走；先出 ⓪ 套规划表过目，不复制商业源码，不留许可隐患。
-6. **不越权**：项目只消费标准组件（槽位/主题/组合层做差异），不手写组件类名；存量迁移跟迁移账本与 S44 收口。
+6. **不越权**：项目只消费标准组件（槽位/主题/组合层做差异），不手写组件类名；存量迁移按迁移账本执行，S44（2026-12-22）已收口：按钮/表格手写域清零，门禁零容忍。
 
 ## 与其他技能的关系
 

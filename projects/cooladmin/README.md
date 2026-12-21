@@ -11,9 +11,9 @@ node 启动.mjs
 # 浏览 http://localhost:5180/cooladmin/
 ```
 
-项目位于 `projects/cooladmin/`，按标准项目结构声明（project.json / modules / pages / server.mjs / assets / tests）；运行时为独立界面项目（`runtime: standalone`），由 C05 宿主按 `/<id>/` 前缀统一挂载，自己负责登录页与界面。映射与表现契约证据仍在 `example/absorb-cooladmin/`。
+项目位于 `projects/cooladmin/`，按标准项目结构声明（project.json / modules / pages / server.mjs / assets / tests）；运行时为独立界面项目（`runtime: standalone`），由 C05 宿主按 `/<id>/` 前缀统一挂载，自己负责登录页与界面。映射与表现契约证据由 Git 历史跟踪（原 `example/` 目录已清理）。
 
-打开 `http://localhost:8791`：
+打开 `http://localhost:5180/cooladmin/`（与全部项目同一入口，无私有端口）：
 
 - 登录页：Logo + 「Cool Admin」+ 描述「快速开发后台权限管理系统」+ 用户名/密码/验证码 + 登录 + Copyright © COOL
 - 演示账号：`admin/123456`（超管，看全部）、`operation/123456`（运营：用户/角色/菜单+新建用户）、`user/123456`（普通：工作台+用户只读）

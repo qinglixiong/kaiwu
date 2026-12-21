@@ -1,7 +1,0 @@
-@import './spec.generated.css';
-
-.hs-field { display: flex; flex-direction: column; gap: var(--hs-c-field-gap); }
-.hs-field-label { font-size: var(--hs-c-field-label-size); color: var(--hs-s-color-label-secondary); }
-.hs-field-required { color: var(--hs-s-color-state-danger); }
-.hs-field-error { font-size: var(--hs-c-field-helper-size); color: var(--hs-s-color-state-danger); }
-.hs-field-helper { font-size: var(--hs-c-field-helper-size); color: var(--hs-s-color-label-tertiary); }

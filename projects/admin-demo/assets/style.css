@@ -7,9 +7,6 @@
 * { box-sizing: border-box; }
 body { margin: 0; font-family: system-ui, -apple-system, "PingFang SC", sans-serif; color: var(--text); background: var(--bg); font-size: 14px; line-height: 1.6; }
 h1 { font-size: 18px; font-weight: 500; margin: 0 0 16px; }
-.btn { border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: var(--radius); padding: 6px 14px; cursor: pointer; font-size: 13px; }
-.btn:hover { border-color: var(--brand); }
-.btn-primary { background: var(--brand); color: #fff; border-color: var(--brand); }
 .error { color: var(--danger); font-size: 13px; min-height: 1.2em; }
 
 .login-view { display: grid; place-items: center; min-height: 100vh; }
@@ -33,7 +30,4 @@ h1 { font-size: 18px; font-weight: 500; margin: 0 0 16px; }
 .page__main { padding: 24px; }
 .placeholder { color: var(--muted); background: var(--surface); border: 1px dashed var(--border); border-radius: var(--radius); padding: 24px; }
 .toolbar { display: flex; gap: 8px; margin-bottom: 16px; }
-table { border-collapse: collapse; width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
-th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
-th { color: var(--muted); font-weight: 500; background: var(--bg); }
 ul { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 16px 16px 32px; }

@@ -9,7 +9,7 @@
 ```bash
 node 启动.mjs              # 开发入口：一个服务自动发现 projects/ 全部项目 → http://localhost:5180（页面右下角项目切换；监听 0.0.0.0，手机用启动时打印的局域网地址）
 node 启动.mjs open /console/  # 复用已运行的默认开发服务打开验收台；没有才启动默认 dev 服务（打开验收台.command 即走此入口）
-node 启动.mjs list         # 文本版应用地图：6 个项目 / 模块 / 页面 / 统一入口 / 剖面
+node 启动.mjs list         # 文本版应用地图：7 个项目 / 模块 / 页面 / 统一入口 / 剖面
 node 启动.mjs cockpit      # 仅按 shell.config.mjs 的 apps.cockpit 剖面起（驾驶舱 + 商城前台），用于单独调试/交付
 node 启动.mjs lab          # 仅挂驾驶舱 business 分区（内部台剖面）
 node 启动.mjs demo         # 仅挂三个独立界面示例（/admin-demo/、/admin-scaffold/、/cooladmin/）
@@ -17,7 +17,7 @@ node 启动.mjs console      # 仅挂验收台剖面（/console/），用于单�
 node 启动.mjs build all    # 交付构建到 output/cockpit、output/lab、output/demo、output/console（进目录 node server.mjs 可独立运行）
 ```
 
-首次启动会用种子数据初始化 `projects/<id>/data/*.json`（本地文件持久化，已 gitignore）。默认管理员 `admin / admin123`，登录后请在 后台管理 › 系统 › 账号与安全 修改密码。改主题/数据/剖面只改根 `shell.config.mjs`，不用动业务代码。
+首次启动会用种子数据初始化 `projects/<id>/data/*.json`（本地文件持久化，已 gitignore）。默认管理员账号 `admin` 无固定弱口令：首次启动生成一次性随机口令（只在启动日志输出），首次登录强制改密。改主题/数据/剖面只改根 `shell.config.mjs`，不用动业务代码。
 
 ## 应用地图
 
@@ -32,7 +32,7 @@ node 启动.mjs build all    # 交付构建到 output/cockpit、output/lab、out
 | CoolAdmin 内化版 `projects/cooladmin` | `http://localhost:5180/cooladmin/` | standalone（自带登录） | cool-admin 像素级界面内化 + D09 权限内核 |
 | 验收台 `projects/console` | `http://localhost:5180/console/` | standalone（派生站点） | 工程验收唯一入口；派生站点只有这一个，导航模块声明在 `projects/console/modules/derived/*/module.json`，由地基生成器构建到 `projects/console/out/`（统一壳 + 各模块独立侧栏树 + 同源分片；目录树只做结构映射、文档树拥有 Markdown 正文）。开发时由默认统一开发服务托管（`node 启动.mjs` 全部项目可切换；`打开验收台.command` 走 `启动.mjs open /console/`，已有服务则复用、不另起进程）；线上按静态站点独立发布 `projects/console/out/` |
 
-- **host 项目**：宿主统一登录（默认 `admin / admin123`），页面由 C05 五区外壳 SSR 渲染，`/api/<项目>/<动作>` 同源 JSON。
+- **host 项目**：宿主统一登录（首次启动输出一次性随机口令，首登强制改密），页面由 C05 五区外壳 SSR 渲染，`/api/<项目>/<动作>` 同源 JSON。
 - **standalone 项目**：也有完整的标准目录（`project.json`/`modules`/`pages`/`server.mjs`/`assets`/`tests`），但界面自带、由宿主按 `/<id>/` 前缀统一转发，保留各自原登录页与像素级界面，不再各自 `createServer/listen` 占端口。
 - **交付剖面**：`shell.config.mjs` 的 `apps`——`cockpit` = cockpit + storefront；`lab` = cockpit 仅 business；`demo` = 三个独立界面示例；`console` = 验收台。
 
@@ -44,7 +44,7 @@ kaiwu/
 ├── AGENTS/                  # 本仓通用技能副本（user-profile / communication）
 ├── 启动.mjs                 # 唯一运行/构建入口（dev / list / <剖面> / build）
 ├── shell.config.mjs         # 唯一装配开关：design.theme / backends / deploy / dev / apps 剖面
-├── package.json             # 根公开面 imports（#a01…#e04、#c05、#shell-config）同源于 skeleton/package.json
+├── package.json             # 根公开面 imports（#层码 白名单，如 #b07、#c05、#shell-config）同源于 skeleton/package.json
 ├── skeleton/                # 分层地基：A–J 10 域 83 层资产（不写死任何项目名）
 │   ├── A_client/…           # 视图/交互/状态/渲染/设计系统（含无头组件契约与多宿主薄绑定）
 │   ├── C_application/C05_composition_root/src/app/   # 通用应用宿主：发现/认证/外壳/HTTP/交付构建
@@ -58,12 +58,11 @@ kaiwu/
 │   ├── admin-scaffold/      # Scaffold 管理后台（standalone）
 │   ├── cooladmin/           # CoolAdmin 内化版（standalone）
 │   └── console/             # 验收台（standalone 派生项目；声明导航片，本地 out/ 由地基生成器产出）
-├── example/                 # 只留不可运行的内化证据与映射/契约文档（absorb-headless、absorb-cooladmin 映射与契约）
 ├── output/                  # 交付构建产物（gitignore）
 └── .local/                  # 本机运行态（账号审计/密钥，gitignore）
 ```
 
-项目内部约定（`project.json`、`runtime: host|standalone`、`modules/{business,manage}`、`pages`、`server.mjs`、`assets`、`tests/`、引用边界）见 `skeleton/J_governance/J02_docs/分层标准.md` §五·二 与 `skeleton/J_governance/J02_docs/adr/ADR-0012-统一装配与项目层规范.md`、`skeleton/J_governance/J02_docs/adr/ADR-0013-全部可运行资产收编projects标准项目.md`；六个项目的端到端测试在各自 `projects/<id>/tests`。设计/治理口径见 `skeleton/J_governance/J02_docs/分层标准.md`、`skeleton/J_governance/J03_rules/规则清单.md`、`skeleton/AGENTS.md`。
+项目内部约定（`project.json`、`runtime: host|standalone`、`modules/{business,manage}`、`pages`、`server.mjs`、`assets`、`tests/`、引用边界）见 `skeleton/J_governance/J02_docs/分层标准.md` §五·二 与 `skeleton/J_governance/J02_docs/adr/ADR-0012-统一装配与项目层规范.md`、`skeleton/J_governance/J02_docs/adr/ADR-0013-全部可运行资产收编projects标准项目.md`；各项目的端到端测试在各自 `projects/<id>/tests`；7 个项目＝admin-demo、admin-scaffold、cockpit、console、cooladmin、crud-kit、storefront。设计/治理口径见 `skeleton/J_governance/J02_docs/分层标准.md`、`skeleton/J_governance/J03_rules/规则清单.md`、`skeleton/AGENTS.md`。
 
 ## 增项目 / 改页面
 

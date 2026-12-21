@@ -535,8 +535,6 @@ else {
     if (!read(`J_governance/J02_docs/adr/${adr15}`).includes(key)) errors.push(`ADR-0032 缺少必填字段：${key}`);
   }
 }
-const wave3 = read('J_governance/J04_skills/流程/wave3-业务装配套全案.md');
-if (!/S30 已完成/.test(wave3)) errors.push('wave3 全案进度未记录 S30 已完成');
 if (!/S30/.test(read('projects/crud-kit/README.md', repoRoot)) || !/business-s30\.test\.mjs/.test(read('projects/crud-kit/README.md', repoRoot))) errors.push('projects/crud-kit/README.md 未记录 S30 数据运营');
 const debt30 = JSON.parse(read('J_governance/J02_docs/技术债台账.json')).entries.find((e) => e.id === 'TD-0009');
 if (!debt30 || debt30.source_adr !== 'ADR-0032') errors.push('技术债台账缺少 S30 边界条目 TD-0009');

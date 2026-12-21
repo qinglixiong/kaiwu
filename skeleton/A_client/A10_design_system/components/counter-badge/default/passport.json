@@ -1,15 +1,15 @@
 {
   "name": "counter-badge",
   "recipe": "default",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "origin": "自研；参照 Vega Counter Badge / MD3 Badge / changedetection.io 常驻计数范式",
   "license": "internal",
-  "updated": "2026-12-21",
+  "updated": "2026-12-22",
   "consumers": [
     "J10 验收台 · 域级门禁红层预警"
   ],
   "tests": {
-    "contrast": "待建（WCAG 2.2 AA，反白字对 danger 底 ≥4.5:1）",
-    "visual": "待建"
+    "conformance": "I_delivery/I03_test/tests/components/counter-badge.conformance.test.mjs",
+    "visual": "I_delivery/I03_test/tests/counter-badge.visual.baseline.json"
   }
 }

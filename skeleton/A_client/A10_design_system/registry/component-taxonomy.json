@@ -1,0 +1,76 @@
+{
+  "$schema": "a10/component-taxonomy@1",
+  "description": "组件展台文档分类与中文名唯一事实源（按行业通行五类）。组件是否有文档页由 manifest.json 是否存在决定；补齐清单后自动进入组件树。",
+  "categories": [
+    {
+      "id": "general",
+      "title": "通用"
+    },
+    {
+      "id": "data-entry",
+      "title": "数据录入"
+    },
+    {
+      "id": "data-display",
+      "title": "数据展示"
+    },
+    {
+      "id": "navigation",
+      "title": "导航"
+    },
+    {
+      "id": "feedback",
+      "title": "反馈"
+    },
+    {
+      "id": "other",
+      "title": "其他"
+    }
+  ],
+  "components": {
+    "button": {
+      "cn": "按钮",
+      "category": "general"
+    },
+    "input": {
+      "cn": "输入框",
+      "category": "data-entry"
+    },
+    "select": {
+      "cn": "选择器",
+      "category": "data-entry"
+    },
+    "field": {
+      "cn": "表单字段",
+      "category": "data-entry"
+    },
+    "table": {
+      "cn": "表格",
+      "category": "data-display"
+    },
+    "tag": {
+      "cn": "标签",
+      "category": "data-display"
+    },
+    "counter-badge": {
+      "cn": "计数徽标",
+      "category": "data-display"
+    },
+    "tooltip": {
+      "cn": "文字提示",
+      "category": "data-display"
+    },
+    "tabs": {
+      "cn": "标签页",
+      "category": "navigation"
+    },
+    "dialog": {
+      "cn": "对话框",
+      "category": "feedback"
+    },
+    "toast": {
+      "cn": "轻提示",
+      "category": "feedback"
+    }
+  }
+}
