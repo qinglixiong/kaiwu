@@ -63,7 +63,7 @@ export async function appMapPage({ repoRoot }) {
   return `<article class="page">
   <header class="page__head">
     <h1>应用地图 <small>projects/ 项目 × shell.config 剖面 · 只读声明</small></h1>
-    <p>一个项目一个目录，不复制地基；统一入口 <code>node 启动.mjs</code> 自动发现全部项目（默认 <code>${esc(config.dev?.host || '0.0.0.0')}:${esc(String(config.dev?.port ?? 5173))}</code>，同进程同源提供页面与 /api）。本页只读 <code>projects/*/project.json</code>、模块/页面声明与装配开关，不扫项目源码。所有可运行项目（产品、示例、验收台）统一在 <code>projects/</code>、统一走 <code>/id/</code> 同域名入口。</p>
+    <p>一个项目一个目录，不复制地基；统一入口 <code>node 启动.mjs</code> 自动发现全部项目（默认 <code>${esc(config.dev?.host || '0.0.0.0')}:${esc(String(config.dev?.port ?? 5180))}</code>，同进程同源提供页面与 /api）。本页只读 <code>projects/*/project.json</code>、模块/页面声明与装配开关，不扫项目源码。所有可运行项目（产品、示例、验收台）统一在 <code>projects/</code>、统一走 <code>/id/</code> 同域名入口。</p>
   </header>
   <details class="dep" open>
     <summary><b>产品项目</b><span class="dim">${projects.length} 个项目 · ${totalPages} 个页面 · 数据存 projects/&lt;id&gt;/data</span></summary>

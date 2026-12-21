@@ -30,3 +30,6 @@ projects/console/out/publish.json
 # 统一装配运行态：交付产物、项目本地数据、用户运行数据（不进库；历史与源码由 Git 跟踪）
 output/
 projects/*/data/
+
+# 本机 AI 工具运行记忆（不进 Git；上下文边界由根 AGENTS.md 约束）
+.workbuddy/

@@ -37,7 +37,7 @@ function portAvailable(port, host) {
   });
 }
 async function pickPort(host) {
-  const configured = Number(process.env.PORT || config.dev.port || 5173);
+  const configured = Number(process.env.PORT || config.dev.port || 5180);
   if (process.env.PORT) return configured;
   for (let p = configured; p < configured + 20; p++) {
     if (await portAvailable(p, host)) {
@@ -63,13 +63,15 @@ async function probeDevServer(port, host) {
     if (!r.ok) return null;
     const j = await r.json();
     if (!j || j.ok !== true || j.profile !== 'dev' || !Array.isArray(j.projects)) return null;
+    // 仓库身份：只复用同一仓库根启动的统一开发服务，避免同机其它仓/旧路径进程被误认
+    if (!j.root || path.resolve(String(j.root)) !== path.resolve(rootDir)) return null;
     return { port, projects: j.projects };
   } catch { return null; }
 }
 async function findRunningDevServer() {
   const rawHost = process.env.HOST || config.dev.host || '0.0.0.0';
   const host = rawHost === '0.0.0.0' ? '127.0.0.1' : rawHost;
-  const base = Number(config.dev.port || 5173);
+  const base = Number(config.dev.port || 5180);
   for (let p = base; p < base + 20; p++) {
     const hit = await probeDevServer(p, host);
     if (hit) return hit;
@@ -92,7 +94,7 @@ function printList() {
     for (const s of d.skipped) console.log(`  - projects/${s.dir}：${s.reason}`);
   }
   console.log('\n装配剖面：' + Object.entries(config.apps).map(([k, v]) => `${k}=${v.mount.map((m) => m.project).join('+')}`).join('  '));
-  const base = `http://localhost:${config.dev?.port ?? 5173}`;
+  const base = `http://localhost:${config.dev?.port ?? 5180}`;
   for (const p of d.projects) {
     const entry = p.runtime === 'standalone' && p.entry ? p.entry : (p.defaultPage ? p.defaultPage.route : p.defaultRoute);
     console.log(`  ${p.runtime === 'standalone' ? '独立界面项目' : '壳内项目'}  ${base}${entry}`);

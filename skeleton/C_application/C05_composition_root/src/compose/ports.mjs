@@ -6,7 +6,7 @@
  * - 分类纯函数描述独立后端进程的健康复用/清场/拒绝规则（真实探测在 tools/api-face.mjs）。
  */
 /** 默认对外开发入口端口（一体化=应用服务端口；分离=前端开发端口）。 */
-export const DEV_ENTRY_PORT = 5173;
+export const DEV_ENTRY_PORT = 5180;
 /** full-server 独立运行 / 分离形态后端进程的默认端口（可用 PORT 覆盖）。 */
 export const FULL_SERVER_PORT = 18090;
 export const devEntryUrl = (port = DEV_ENTRY_PORT) => `http://localhost:${port}`;

@@ -40,7 +40,7 @@ for (const key of ['releaseDigest', 'sha256', 'cache: \'no-store\'', 'chunks/'])
 }
 
 /* 单入口：开发统一默认 dev 服务（全项目可切换）；验收台只经启动器 open /console/ 复用/启动该服务，不再有第二个静态预览端口/脚本或 console 单剖面独立进程 */
-if (fs.existsSync(path.join(root, 'J_governance/J06_scripts/脚本/本地预览.mjs'))) errors.push('本地预览.mjs 应已下线：验收台只保留统一启动器 5173 /console/ 单入口');
+if (fs.existsSync(path.join(root, 'J_governance/J06_scripts/脚本/本地预览.mjs'))) errors.push('本地预览.mjs 应已下线：验收台只保留统一启动器 open /console/ 单入口');
 const command = fs.existsSync(path.join(repo, '打开验收台.command')) ? fs.readFileSync(path.join(repo, '打开验收台.command'), 'utf8') : '';
 if (!command) errors.push('缺少根目录 打开验收台.command');
 else {
@@ -51,7 +51,23 @@ else {
   if (/本地预览\.mjs/.test(command)) errors.push('打开验收台.command 不应再引用已下线的本地预览脚本');
 }
 const starter = fs.existsSync(path.join(repo, '启动.mjs')) ? fs.readFileSync(path.join(repo, '启动.mjs'), 'utf8') : '';
-if (!starter.includes('findRunningDevServer') || !starter.includes('/healthz') || !starter.includes("j.profile !== 'dev'")) errors.push('启动.mjs 缺少统一开发服务探测/复用逻辑（/healthz profile=dev），打开页面时可能重复起进程或落到 console 单剖面');
+if (!starter.includes('findRunningDevServer') || !starter.includes('/healthz') || !starter.includes("j.profile !== 'dev'") || !starter.includes('j.root') || !starter.includes('rootDir')) errors.push('启动.mjs 缺少统一开发服务探测/复用逻辑（/healthz profile=dev 且按仓库根识别），打开页面时可能重复起进程、跨仓误复用或落到 console 单剖面');
+
+/* 独立仓边界：不嵌套旧仓、不继承旧控制面/记忆；仓库级端口与服务身份隔离 */
+const rootAgentsPath = path.join(repo, 'AGENTS.md');
+const rootAgentsText = fs.existsSync(rootAgentsPath) ? fs.readFileSync(rootAgentsPath, 'utf8') : '';
+if (!rootAgentsText) errors.push('缺少根 AGENTS.md：新仓须自带的上下文入口与旧仓边界');
+else if (!rootAgentsText.includes('独立顶层') || !rootAgentsText.includes('不得读取或依赖')) errors.push('根 AGENTS.md 缺少独立顶层仓边界声明（不得读取或依赖旧仓控制面/记忆/契约）');
+for (const relSkill of ['AGENTS/技能/user-profile/SKILL.md', 'AGENTS/技能/communication/SKILL.md']) {
+  if (!fs.existsSync(path.join(repo, relSkill))) errors.push(`缺少通用技能副本 ${relSkill}：独立仓固定读取路径不能落空`);
+}
+const ignoreText = fs.existsSync(path.join(repo, '.gitignore')) ? fs.readFileSync(path.join(repo, '.gitignore'), 'utf8') : '';
+if (!ignoreText.includes('.workbuddy/')) errors.push('.gitignore 须忽略 .workbuddy/：本机工具记忆不入库');
+const cfgText = fs.existsSync(path.join(repo, 'shell.config.mjs')) ? fs.readFileSync(path.join(repo, 'shell.config.mjs'), 'utf8') : '';
+if (!/dev:\s*\{[^}]*port:\s*5180\b/s.test(cfgText)) errors.push('shell.config.mjs dev.port 应为独立开发端口 5180（避免与旧 foundation 5173 冲突）');
+const c05Server = fs.existsSync(path.join(root, 'C_application/C05_composition_root/src/app/server.mjs')) ? fs.readFileSync(path.join(root, 'C_application/C05_composition_root/src/app/server.mjs'), 'utf8') : '';
+if (!c05Server.includes('root: rootDir') || !c05Server.includes("pathname === '/healthz'")) errors.push('C05 /healthz 须返回 root（仓库根），供启动器只复用同仓统一开发服务');
+
 // 统一启动器下由 projects/console 服务同源整目录；必须放行 chunks 与 version/status/publish，否则分片 404
 const ps = fs.existsSync(path.join(repo, 'projects/console/server.mjs')) ? fs.readFileSync(path.join(repo, 'projects/console/server.mjs'), 'utf8') : '';
 if (!ps.includes('chunks') || !ps.includes('version|status|publish') || !ps.includes("startsWith(CONSOLE_OUT")) errors.push('projects/console/server.mjs 未按整目录发布口径提供 chunks/version/status/publish 且限制越级路径');

@@ -7,7 +7,7 @@
 标准项目结构：`project.json` / `server.mjs`（导出 handler，统一宿主按 `/crud-kit/` 挂载）/ `modules/` / `shared/` / `assets/` / `tests/`；不再放在 `example/`，不再自占端口。
 
 ```bash
-# 统一入口（推荐，默认 http://localhost:5173/crud-kit/）
+# 统一入口（推荐，默认 http://localhost:5180/crud-kit/）
 node 启动.mjs
 
 # 直接启动多资源薄壳（默认 http://localhost:4311，admin / sales / viewer，口令 123456）

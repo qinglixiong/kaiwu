@@ -2,10 +2,12 @@
 
 **开物（Kaiwu）· 万能开发脚手架**：按层归位的资产地基（`skeleton/`）＋长在地基上的全部可运行项目（`projects/`，含产品、示例演示、验收台），靠根 `shell.config.mjs` 一处开关与 `启动.mjs` 一个入口统一装配、同一域名访问。零依赖纯 ESM（Node 22+）。
 
+本仓是独立顶层仓库 `/Users/mac/Desktop/kaiwu`，不依赖旧外层 `headless-shell`；默认开发端口为 `5180`（避开旧 foundation 的 5173），上下文与加载顺序见根 `AGENTS.md`。
+
 ## 怎么启动（最常用）
 
 ```bash
-node 启动.mjs              # 开发入口：一个服务自动发现 projects/ 全部项目 → http://localhost:5173（页面右下角项目切换；监听 0.0.0.0，手机用启动时打印的局域网地址）
+node 启动.mjs              # 开发入口：一个服务自动发现 projects/ 全部项目 → http://localhost:5180（页面右下角项目切换；监听 0.0.0.0，手机用启动时打印的局域网地址）
 node 启动.mjs open /console/  # 复用已运行的默认开发服务打开验收台；没有才启动默认 dev 服务（打开验收台.command 即走此入口）
 node 启动.mjs list         # 文本版应用地图：6 个项目 / 模块 / 页面 / 统一入口 / 剖面
 node 启动.mjs cockpit      # 仅按 shell.config.mjs 的 apps.cockpit 剖面起（驾驶舱 + 商城前台），用于单独调试/交付
@@ -23,12 +25,12 @@ node 启动.mjs build all    # 交付构建到 output/cockpit、output/lab、out
 
 | 项目 | 统一地址 | 运行形态 | 说明 |
 |---|---|---|---|
-| 驾驶舱 `projects/cockpit` | `http://localhost:5173/cockpit` | host（壳内 SSR） | business：设计资产（7 页）/ 项目台账（5 页）/ 帮助（4 页）；manage：系统管理＋服务与适配器；21 页 |
-| 商城前台 `projects/storefront` | `http://localhost:5173/storefront` | host（壳内 SSR） | business：商品目录、订单列表（增删改、状态流转、筛选、权限） |
-| 管理后台演示 `projects/admin-demo` | `http://localhost:5173/admin-demo/` | standalone（自带登录） | 权限内核演示：admin / manager / viewer 看不同菜单与按钮 |
-| Scaffold 管理后台 `projects/admin-scaffold` | `http://localhost:5173/admin-scaffold/` | standalone（自带登录） | scaffold-master 全量内化：权限/数据范围/CRUD/日志/代码生成/GSAP 可视化 |
-| CoolAdmin 内化版 `projects/cooladmin` | `http://localhost:5173/cooladmin/` | standalone（自带登录） | cool-admin 像素级界面内化 + D09 权限内核 |
-| 验收台 `projects/console` | `http://localhost:5173/console/` | standalone（派生站点） | 工程验收唯一入口；派生站点只有这一个，导航模块声明在 `projects/console/modules/derived/*/module.json`，由地基生成器构建到 `projects/console/out/`（统一壳 + 各模块独立侧栏树 + 同源分片；目录树只做结构映射、文档树拥有 Markdown 正文）。开发时由默认统一开发服务托管（`node 启动.mjs` 全部项目可切换；`打开验收台.command` 走 `启动.mjs open /console/`，已有服务则复用、不另起进程）；线上按静态站点独立发布 `projects/console/out/` |
+| 驾驶舱 `projects/cockpit` | `http://localhost:5180/cockpit` | host（壳内 SSR） | business：设计资产（7 页）/ 项目台账（5 页）/ 帮助（4 页）；manage：系统管理＋服务与适配器；21 页 |
+| 商城前台 `projects/storefront` | `http://localhost:5180/storefront` | host（壳内 SSR） | business：商品目录、订单列表（增删改、状态流转、筛选、权限） |
+| 管理后台演示 `projects/admin-demo` | `http://localhost:5180/admin-demo/` | standalone（自带登录） | 权限内核演示：admin / manager / viewer 看不同菜单与按钮 |
+| Scaffold 管理后台 `projects/admin-scaffold` | `http://localhost:5180/admin-scaffold/` | standalone（自带登录） | scaffold-master 全量内化：权限/数据范围/CRUD/日志/代码生成/GSAP 可视化 |
+| CoolAdmin 内化版 `projects/cooladmin` | `http://localhost:5180/cooladmin/` | standalone（自带登录） | cool-admin 像素级界面内化 + D09 权限内核 |
+| 验收台 `projects/console` | `http://localhost:5180/console/` | standalone（派生站点） | 工程验收唯一入口；派生站点只有这一个，导航模块声明在 `projects/console/modules/derived/*/module.json`，由地基生成器构建到 `projects/console/out/`（统一壳 + 各模块独立侧栏树 + 同源分片；目录树只做结构映射、文档树拥有 Markdown 正文）。开发时由默认统一开发服务托管（`node 启动.mjs` 全部项目可切换；`打开验收台.command` 走 `启动.mjs open /console/`，已有服务则复用、不另起进程）；线上按静态站点独立发布 `projects/console/out/` |
 
 - **host 项目**：宿主统一登录（默认 `admin / admin123`），页面由 C05 五区外壳 SSR 渲染，`/api/<项目>/<动作>` 同源 JSON。
 - **standalone 项目**：也有完整的标准目录（`project.json`/`modules`/`pages`/`server.mjs`/`assets`/`tests`），但界面自带、由宿主按 `/<id>/` 前缀统一转发，保留各自原登录页与像素级界面，不再各自 `createServer/listen` 占端口。
@@ -37,7 +39,9 @@ node 启动.mjs build all    # 交付构建到 output/cockpit、output/lab、out
 ## 仓库结构
 
 ```
-分层重构/
+kaiwu/
+├── AGENTS.md                # 独立仓上下文入口与旧仓边界（固定加载顺序）
+├── AGENTS/                  # 本仓通用技能副本（user-profile / communication）
 ├── 启动.mjs                 # 唯一运行/构建入口（dev / list / <剖面> / build）
 ├── shell.config.mjs         # 唯一装配开关：design.theme / backends / deploy / dev / apps 剖面
 ├── package.json             # 根公开面 imports（#a01…#e04、#c05、#shell-config）同源于 skeleton/package.json

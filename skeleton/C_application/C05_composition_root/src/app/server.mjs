@@ -867,7 +867,7 @@ export async function createAppHost({ rootDir, config, profileName = 'dev', data
         redirect(res, '/login');
         return;
       }
-      if (pathname === '/healthz') { send(res, 200, 'application/json; charset=utf-8', JSON.stringify({ ok: true, profile: profile.profileName, projects: mounted.map((p) => p.id) })); return; }
+      if (pathname === '/healthz') { send(res, 200, 'application/json; charset=utf-8', JSON.stringify({ ok: true, profile: profile.profileName, projects: mounted.map((p) => p.id), root: rootDir })); return; }
       if (!session) {
         if (pathname.startsWith('/api/')) { send(res, 401, 'application/json; charset=utf-8', JSON.stringify({ ok: false, error: { code: 401, message: '未登录' } })); return; }
         redirect(res, `/login?next=${encodeURIComponent(pathname + url.search)}`);
@@ -938,7 +938,7 @@ export async function createAppHost({ rootDir, config, profileName = 'dev', data
 
   function listen() {
     return new Promise((resolve, reject) => {
-      const p = port ?? config.dev?.port ?? 5173;
+      const p = port ?? config.dev?.port ?? 5180;
       server.once('error', reject);
       server.listen(p, host, () => {
         const addr = server.address();

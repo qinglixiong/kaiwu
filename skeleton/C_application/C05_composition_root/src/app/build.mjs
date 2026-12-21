@@ -78,7 +78,7 @@ import config from './shell.config.mjs';
 import { createAppHost } from './skeleton/C_application/C05_composition_root/src/index.mjs';
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
-const port = Number(process.env.PORT || config.dev?.port || 5173);
+const port = Number(process.env.PORT || config.dev?.port || 5180);
 const host = process.env.HOST || '0.0.0.0';
 const app = await createAppHost({
   rootDir,

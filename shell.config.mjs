@@ -25,7 +25,7 @@ export default {
   // 开发运行轴：一个产品一个地址，页面与 /api 同进程同源，无需构建
   dev: {
     topology: 'integrated',
-    port: 5173,
+    port: 5180,
     host: '0.0.0.0',
   },
   // 交付剖面轴：一个入口挂哪些项目/分区；开发态（dev）自动发现全部项目
