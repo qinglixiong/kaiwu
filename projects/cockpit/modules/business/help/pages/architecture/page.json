@@ -1,5 +1,19 @@
 {
   "title": "地基架构手册",
   "order": 10,
-  "icon": "layers"
+  "icon": "layers",
+  "children": [
+    {
+      "id": "topic-overview",
+      "title": "01 总览与落点"
+    },
+    {
+      "id": "topic-layering",
+      "title": "02 分层与依赖方向"
+    },
+    {
+      "id": "topic-composition",
+      "title": "03 统一装配与剖面"
+    }
+  ]
 }

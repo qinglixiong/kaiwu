@@ -1,8 +1,12 @@
 import { h } from '#a01';
-import { pageHead, card, btnLink } from '../../../../../shared/ui/common.mjs';
+import { btn, pageShell, stack } from '../../../../../shared/ui/kit.mjs';
+
 export default function view() {
-  return h('div', { class: 'app-page' }, [
-    pageHead('帮助文档旧入口', '隐藏兼容页：旧地址统一归到「地基架构手册」。'),
-    card({ body: btnLink('/cockpit/business/help/architecture', '前往地基架构手册', { variant: 'primary', size: 'md' }) }),
+  return h('div', { class: 'hs-dash-fragment' }, [
+    pageShell({
+      title: '帮助文档旧入口',
+      desc: '隐藏兼容页：旧地址统一归到「地基架构手册」。',
+      children: stack([h('div', {}, btn('前往地基架构手册', { variant: 'primary', size: 'md', href: '/cockpit/business/help/architecture', icon: 'arrow-right' }))]),
+    }),
   ]);
 }

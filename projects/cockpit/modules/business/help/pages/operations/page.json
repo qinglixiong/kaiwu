@@ -1,5 +1,19 @@
 {
   "title": "操作指南与排障",
   "order": 30,
-  "icon": "settings"
+  "icon": "settings",
+  "children": [
+    {
+      "id": "topic-start",
+      "title": "01 启动与端口"
+    },
+    {
+      "id": "topic-data",
+      "title": "02 数据与备份"
+    },
+    {
+      "id": "topic-trouble",
+      "title": "03 排障"
+    }
+  ]
 }

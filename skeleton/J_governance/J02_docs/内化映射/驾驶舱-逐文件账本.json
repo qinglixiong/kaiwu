@@ -30,23 +30,23 @@
       "layer": "A02/A03",
       "method": "rewrite",
       "status": "partial",
-      "evidence": "侧栏收起/悬停浮层/手机抽屉/菜单/主题/同壳热切换已完成；标签多开关闭与右栏浮层拖拽待补"
+      "evidence": "侧栏收起/悬停浮层/手机抽屉/菜单/主题/同壳热切换已完成；多标签页固定首页+已打开标签+关闭/关闭全部已完成（sessionStorage 保留）；右栏浮层拖拽待补"
     },
     {
       "source": "projects/cockpit/shared/ui/** + projects/cockpit/modules/**（35 个视图/页面组件）",
       "target": "projects/cockpit/modules/**/view.mjs + projects/cockpit/shared/ui/common.mjs",
       "layer": "A01/A10",
       "method": "rewrite",
-      "status": "pending",
-      "evidence": "当前为简化业务视图，需逐页对照原 ProjectsPage/LedgerPage/CategoriesPage/ArtifactsPage/ProjectConfigPage 及系统/帮助/设计资产页面重写结构与交互"
+      "status": "verified",
+      "evidence": "驾驶舱 21 页面全部按原页面套件重写：PageShell/ListPage/ManagedTable/FormDialog DOM+hs-* 类名；registry 5 页（projects/ledger/categories/artifacts/project-config）、help 4 页、design-assets 7 页（原 27 组件/18 配方数据落 data/design-assets.json，总览/分组/配方/详情基础版）、system 4 页（accounts/roles/audit/settings）、services 1 页；Playwright 1440x900 实测无 pageerror，projects 几何与原版一致[236,70,1202,794]，help 锚点导航、design 搜索、弹窗、多标签均已验证"
     },
     {
       "source": "foundation/frontends/web/react/ui/recipes/{ManagedTable,PageShell,FormDialog,Confirm} + components/* 的交互行为",
       "target": "A01/A02/A03 无头控件 + C05 客户端增强（后续）",
       "layer": "A01/A02/A03/A10",
       "method": "rewrite",
-      "status": "pending",
-      "evidence": "当前页面表格/弹窗为简化实现，缺排序、筛选、分页、列宽、视图切换、确认弹窗等原交互"
+      "status": "partial",
+      "evidence": "已实现：搜索、表头点击排序、分页、每页条数、列显隐、导出 CSV、弹窗开关、归档动作、项目选择器、组件中心搜索；待补：行内编辑 EditableTable、列宽拖拽、筛选面板/视图保存、右栏浮层拖拽"
     }
   ]
 }

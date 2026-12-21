@@ -125,6 +125,24 @@ export default {
       audit(ctx, 'projects.save', `${row.name}（${row.id}）`);
       return { message: `项目「${row.name}」已保存` };
     },
+    'projects.archive'({ ctx, input }) {
+      ctx.require('write', 'business');
+      const id = trim(input.id);
+      const row = ctx.db.get('projects', id);
+      if (!row) throw new Error('项目不存在');
+      ctx.db.save('projects', { ...row, id, archived: true });
+      audit(ctx, 'projects.archive', `${row.name}（${id}）`);
+      return { message: `项目「${row.name}」已归档` };
+    },
+    'projects.restore'({ ctx, input }) {
+      ctx.require('write', 'business');
+      const id = trim(input.id);
+      const row = ctx.db.get('projects', id);
+      if (!row) throw new Error('项目不存在');
+      ctx.db.save('projects', { ...row, id, archived: false });
+      audit(ctx, 'projects.restore', `${row.name}（${id}）`);
+      return { message: `已解除归档：${row.name}` };
+    },
     'projects.remove'({ ctx, input }) {
       ctx.require('write', 'business');
       const id = trim(input.id);
@@ -170,9 +188,12 @@ export default {
       ctx.require('write', 'business');
       const name = trim(input.name);
       if (!name) throw new Error('类别名称必填');
+      const old = ctx.db.get('categories', trim(input.id));
       const row = ctx.db.save('categories', {
         id: trim(input.id),
         name,
+        description: trim(input.description) || old?.description || '',
+        rule: trim(input.rule) || old?.rule || '',
         tone: trim(input.tone) || 'neutral',
         order: num(input.order, 100),
       });

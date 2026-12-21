@@ -2,5 +2,6 @@
   "id": "system",
   "title": "系统",
   "icon": "settings",
-  "order": 20
+  "order": 20,
+  "collapsed": true
 }

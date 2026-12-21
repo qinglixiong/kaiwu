@@ -1,5 +1,19 @@
 {
   "title": "项目开发手册",
   "order": 20,
-  "icon": "code"
+  "icon": "code",
+  "children": [
+    {
+      "id": "topic-new-project",
+      "title": "01 新增项目"
+    },
+    {
+      "id": "topic-new-page",
+      "title": "02 新增页面"
+    },
+    {
+      "id": "topic-conventions",
+      "title": "03 依赖与命名约定"
+    }
+  ]
 }
