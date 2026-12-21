@@ -43,6 +43,9 @@ jobs:
       - name: 产物必须与仓库一致（剥离运行态后字节比对）
         run: node skeleton/J_governance/J03_rules/门禁/检查可复现.mjs
 
+      - name: 发布预检（壳/分片/版本清单整目录一致性）
+        run: node skeleton/J_governance/J06_scripts/脚本/发布预检.mjs
+
       - name: 上传到热铁盒
         env:
           RTH_API_KEY: ${{ secrets.RTH_API_KEY }}

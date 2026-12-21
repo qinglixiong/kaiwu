@@ -17,6 +17,11 @@ export {
 export * from './selectors.mjs';
 export { intentToActions, connectIntents, STATE_INTENT_IDS } from './intents.mjs';
 export { loadResource, saveEntity, removeEntity, submitForm } from './resources.mjs';
+export {
+  loadCrudPage, createCrudRecord, updateCrudRecord, deleteCrudRecord,
+  restoreCrudRecord, purgeCrudRecord, batchUpdateCrudRecords, batchRemoveCrudRecords,
+  importCrudRecords, exportCrudRecords, runCrudAction,
+} from './crud.mjs';
 
 /** 根 reducer：四个切片合并，单 store 单一状态树 */
 export const rootReducer = combineReducers({
@@ -29,4 +34,5 @@ export const rootReducer = combineReducers({
 /** 创建带四个切片的端侧 store */
 export function createAppStore(preloadedState) {
   return createStore(rootReducer, preloadedState);
-}
+}export { createImportWizardState, reduceImportWizard, createReportFilterState } from './data-ops-state.mjs';
+export { createOfflineState, reduceOffline, pendingCountOf, openConflictCountOf } from './offline-state.mjs';

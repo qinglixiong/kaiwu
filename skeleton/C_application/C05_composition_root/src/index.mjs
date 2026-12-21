@@ -15,3 +15,28 @@ export { discoverProjects, applyMount, SECTIONS } from './app/discover.mjs';
 export { createAppHost, resolveProfile, HostError } from './app/server.mjs';
 export { buildDelivery } from './app/build.mjs';
 export { createAuth, hashPassword, verifyPassword } from './app/auth.mjs';
+
+export { createCrudApplication } from './crud-wiring.mjs';
+export {
+  createSessionActorResolver,
+  createAuthPolicy,
+  sessionTokenFromRequest,
+} from './crud-auth.mjs';
+export {
+  createCrudEventStoreSink,
+  searchFieldsOf,
+  createCrudSearchBridge,
+  toReadModelEvent,
+  createCrudReadModelBridge,
+  createCrudEventFeed,
+  syncCrudReplicaSnapshot,
+  syncCrudReplicaFromEvents,
+} from './crud-integrations.mjs';
+export { aiToolsFromContract, createCrudToolkit } from './crud-ai.mjs';
+export { createSystemAdminBridge } from './crud-system.mjs';
+export { CONNECTOR_MANIFEST, createConnectorRegistry, createWebhookConnector, createAutomationEngine, createOutboxWorker } from './crud-automation.mjs';
+export { createTenantQuotaManager, createRateLimiter, createEventCacheInvalidator, createDataOperationsBridge } from './crud-data-ops.mjs';
+export { createAiOperationsBridge, createMcpGateway } from './crud-ai-ops.mjs';
+export { assembleModules } from './crud-modules.mjs';
+export { createTenantConsoleBridge } from './crud-tenant-ops.mjs';
+export { OfflineSyncError, createOfflineSyncBridge } from './crud-offline.mjs';

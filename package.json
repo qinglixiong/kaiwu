@@ -10,6 +10,7 @@
     "#a06": "./skeleton/A_client/A06_data_access/src/index.mjs",
     "#a08": "./skeleton/A_client/A08_rendering/src/index.mjs",
     "#a10": "./skeleton/A_client/A10_design_system/src/index.mjs",
+    "#b07": "./skeleton/B_edge/B07_contract/src/index.mjs",
     "#c01": "./skeleton/C_application/C01_service/src/index.mjs",
     "#c05": "./skeleton/C_application/C05_composition_root/src/index.mjs",
     "#d01": "./skeleton/D_domain/D01_service/src/index.mjs",
@@ -50,6 +51,7 @@
     "#h06": "./skeleton/H_cross_cutting/H06_concurrency/src/index.mjs",
     "#h07": "./skeleton/H_cross_cutting/H07_i18n/src/index.mjs",
     "#h08": "./skeleton/H_cross_cutting/H08_privacy/src/index.mjs",
+    "#i02": "./skeleton/I_delivery/I02_codegen/src/index.mjs",
     "#shell-config": "./shell.config.mjs"
   }
 }

@@ -11,3 +11,4 @@ export {
   projectionLag,
 } from './runner.mjs';
 export { createVersionedReadModel } from './versioned-view.mjs';
+export { createReportRowProjection } from './report-snapshot.mjs';

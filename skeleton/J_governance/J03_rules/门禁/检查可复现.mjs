@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /* 检查可复现（R-CN-02 的结构性守卫）
    口径：验收台产物必须是「受管内容的纯函数」——同一份源码，换机器、换目录名、
-   有没有运行态文件，产出的 out/index.html 必须逐字节一致。
+   有没有运行态文件，产出的 out/index.html 与 out/chunks/*.js 必须逐字节一致，且版本清单每次重建后一致。
 
    做法（不看本机结果，直接造三种环境重跑）：
      1. 拷一份工作树到临时目录，目录名故意与本地不同（本地叫「分层重构」，CI 叫 kaiwu）；
      2. 删掉运行态与派生物（out、dist、.local、node_modules、.git）——模拟干净检出；
-     3. 跑全部生成器 + build.mjs --check：必须通过（产物与源码自洽，且不依赖目录名）；
+     3. 跑全部生成器 + build.mjs --check：必须通过（壳/分片与源码自洽，且不依赖目录名）；
      4. 再塞一个内容为假的 out/status.json，重跑 --check：仍需通过（运行态不得影响判定）。
 
    失败即意味着有人把本机信息（目录名、时间、本机状态、生成器残留）漏进了产物。 */
@@ -23,7 +23,7 @@ const skeleton = path.join(repoRoot, 'skeleton');
 /* 目录级排除：.git/node_modules/dist(生成器输出)/.local(本机密钥) */
 const DROP = new Set(['.git', 'node_modules', 'dist', 'dist_bundle', '.local']);
 /* 文件级排除：out/ 里已入库的 index.html 是金标产物要保留，运行态的一律不留 */
-const DROP_FILES = new Set(['status.json', 'publish.json', 'publish.log']);
+const DROP_FILES = new Set(['status.json', 'version.json', 'publish.json', 'publish.log']);
 
 function copyTree(src, dst) {
   fs.mkdirSync(dst, { recursive: true });

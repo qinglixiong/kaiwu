@@ -6,3 +6,4 @@ export { IntegrationError } from './errors.mjs';
 export { createIdempotencyGuard, stableStringify, MAX_IDEMPOTENCY_KEY_LENGTH } from './idempotency.mjs';
 export { createIntegrationAdapter } from './adapter.mjs';
 export { signWebhook, verifyWebhook, createWebhookReceiver, createMemorySeenStore } from './webhook.mjs';
+export { createOutboundWebhookClient, assertSafeOutboundUrl, isPrivateAddress } from './outbound-webhook.mjs';

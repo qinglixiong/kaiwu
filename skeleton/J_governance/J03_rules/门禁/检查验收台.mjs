@@ -37,6 +37,9 @@ function walk(dir, acc = []) {
 }
 
 let data = null;
+let chunkRawAll = '';
+const chunkFilesOnDisk = [];
+const chunkPack = {};
 if (!fs.existsSync(outFile)) {
   errors.push('缺产物 J10_console/out/index.html（跑 node src/build.mjs）');
 } else {
@@ -51,16 +54,49 @@ if (!fs.existsSync(outFile)) {
     }
   }
 
-  /* R-CN-04 单文件自包含：只扫壳层真实标签与 <style>，不扫嵌入的受管内容文本
-     （树会嵌入源码/文档原文，其中的 url()/src= 字样是内容不是引用，扫全文会误报） */
+  /* R-CN-04 同源自包含：壳层不得引用外链；S31 拆包后允许同源相对 chunks/*.js 分片 */
   const shellHtml = html.replace(/<script>window\.__CONSOLE__=[\s\S]*?<\/script>/, '');
   const external = [...shellHtml.matchAll(/(?:src|href)="([^"]+)"/g)]
     .map((x) => x[1])
     .filter((u) => !/^(#|data:)/.test(u));
-  for (const u of external) errors.push(`产物含外部引用：${u}`);
+  for (const u of external) {
+    if (!/^chunks\/[A-Za-z0-9._-]+\.js$/.test(u)) errors.push(`产物含外部引用：${u}`);
+  }
   const styleCss = [...shellHtml.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((x) => x[1]).join('\n');
   const badUrl = styleCss.match(/url\(\s*["']?(?!data:)[^)"']+["']?\s*\)/g) || [];
   if (badUrl.length) errors.push('产物 CSS 含外部 url() 引用：' + badUrl.slice(0, 3).join(', '));
+
+  /* R-CN-19 S31 拆包：按元信息校验每个分片存在/可解析/不超过 4MiB，并回填 html 供后续门禁合并检查 */
+  const chunkDir = path.join(consoleDir, 'out/chunks');
+  if (data && Array.isArray(data.chunks) && data.chunks.length) {
+    for (const id of data.chunks) {
+      const f = path.join(chunkDir, `${id}.js`);
+      if (!fs.existsSync(f)) { errors.push(`缺分片 out/chunks/${id}.js（跑 node build.mjs）`); continue; }
+      const code = fs.readFileSync(f, 'utf8');
+      chunkFilesOnDisk.push(f);
+      chunkRawAll += '\n' + code;
+      if (Buffer.byteLength(code, 'utf8') > 4 * 1024 * 1024) errors.push(`分片 ${id}.js 超过 4 MiB 上限`);
+      const prefix = `window.__KAIWU_CHUNKS__=window.__KAIWU_CHUNKS__||{};window.__KAIWU_CHUNKS__[${JSON.stringify(id)}]=`;
+      if (!code.startsWith(prefix) || !code.trim().endsWith(';')) { errors.push(`分片 ${id}.js 结构非法`); continue; }
+      try { chunkPack[id] = JSON.parse(code.slice(prefix.length, -1)); } catch (e) { errors.push(`分片 ${id}.js 不是合法 JSON：${e.message}`); }
+    }
+    for (const [p, meta] of Object.entries(data.content || {})) {
+      if (!meta.chunk) continue;
+      const pack = chunkPack[meta.chunk];
+      if (!pack || !pack[p] || typeof pack[p].html !== 'string') errors.push(`内容 ${p} 在分片 ${meta.chunk} 中缺失`);
+      else data.content[p] = { ...meta, ...pack[p] };
+    }
+    for (const id of data.chunks) {
+      if (!chunkFilesOnDisk.some((f) => path.basename(f) === `${id}.js`)) continue;
+      const tracked = spawnSync('git', ['ls-files', '--error-unmatch', `skeleton/J_governance/J10_console/out/chunks/${id}.js`], { cwd: repoRoot, stdio: 'ignore' });
+      if (tracked.status !== 0) errors.push(`分片 out/chunks/${id}.js 未被 git 跟踪：clone 后验收台内容缺失`);
+      const ignored = spawnSync('git', ['check-ignore', '-q', `skeleton/J_governance/J10_console/out/chunks/${id}.js`], { cwd: repoRoot });
+      if (ignored.status === 0) errors.push(`分片 out/chunks/${id}.js 被 .gitignore 忽略`);
+    }
+    console.log(`S31 拆包：索引 ${chunkFilesOnDisk.length} 个同源分片，共 ${(chunkRawAll.length / 1024).toFixed(0)} KB`);
+  } else if (data) {
+    errors.push('产物缺 S31 内容分片映射：大块内容必须拆包到 out/chunks/');
+  }
 }
 
 if (data) {
@@ -255,7 +291,7 @@ function checkDelivery(raw) {
   return errs;
 }
 if (fs.existsSync(outFile)) {
-  const derrs = checkDelivery(fs.readFileSync(outFile, 'utf8'));
+  const derrs = checkDelivery(fs.readFileSync(outFile, 'utf8') + chunkRawAll);
   for (const e of derrs) errors.push(e);
   if (!derrs.length) console.log('✓ R-CN-13 交付与密钥：面板在位、密钥位行可回填、产物内无密钥值、声明值不显示');
 }

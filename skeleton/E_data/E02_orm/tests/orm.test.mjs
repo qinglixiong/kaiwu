@@ -43,7 +43,7 @@ test('defineTable：声明冻结、标识符白名单、重复字段/列名与�
   assert.equal(tableAddColumnSql('c_notes', { field: 'newCol', col: 'new_col', type: 'INTEGER', notNull: true, default: '0' }), 'ALTER TABLE c_notes ADD COLUMN new_col INTEGER NOT NULL DEFAULT 0');
 
   assert.throws(() => defineTable({ schema: { table: 'bad-name', columns: [{ field: 'a', col: 'a', type: 'TEXT' }] } }), MappingError);
-  assert.throws(() => defineTable({ schema: { table: 't', columns: [{ field: 'a', col: 'a', type: 'BLOB' }] } }), /只允许 TEXT 或 INTEGER/);
+  assert.throws(() => defineTable({ schema: { table: 't', columns: [{ field: 'a', col: 'a', type: 'BLOB' }] } }), /只允许 TEXT、INTEGER 或 REAL/);
   assert.throws(() => defineTable({ schema: { table: 't', columns: [{ field: 'a', col: 'a', type: 'TEXT' }, { field: 'a', col: 'b', type: 'TEXT' }] } }), /字段重复/);
   assert.throws(() => defineTable({ schema: { table: 't', columns: [{ field: 'a', col: 'x', type: 'TEXT' }, { field: 'b', col: 'x', type: 'TEXT' }] } }), /列名重复/);
   assert.throws(() => defineTable({ schema: { table: 't', columns: [{ field: 'a', col: 'a', type: 'TEXT', default: ' ' }] } }), /default/);

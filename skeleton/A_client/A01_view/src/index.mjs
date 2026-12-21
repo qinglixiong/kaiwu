@@ -5,3 +5,16 @@ export { renderComponent, COMPONENT_RENDERERS, COMPONENT_NAMES, VNODE_PROTOCOL, 
 export const HEADLESS_MANIFEST = manifest;
 export const HEADLESS_COMPONENTS = manifest.components;
 export const HEADLESS_PROTOCOLS = manifest.protocols;
+// S26 新增通用资源页投影；既有契约/壳生成物不变。
+export {
+  escapeHtml,
+  buildCrudView,
+  renderCrudTable,
+  renderCrudForm,
+  renderCrudPage,
+  renderAppShell,
+  renderCrudRuntimePage,
+} from './crud-view.mjs';
+export { buildReportView, renderReportPage, renderImportWizard, renderPrintPreview } from './data-ops-view.mjs';
+export { renderLocaleSwitcher, renderResponsivePage, renderAiAssistantPanel, renderOfflineBanner } from './i18n-view.mjs';
+export { VIEWPORTS, MOBILE_NAV_SLOTS, viewportOf, layoutClassOf } from './mobile-view.mjs';

@@ -120,26 +120,150 @@
       "projections": [],
       "gate": "J_governance/J06_scripts/脚本/检查内化与教学.mjs"
     },
-  {
-   "id": "architecture.decisions",
-   "topic": "架构决策记录（ADR，决策日志非设计文档）：内化选型/权衡/刻意差异，历史不可修改",
-   "owner": "J_governance/J02_docs/adr/*.md",
-   "projections": [],
-   "gate": null
-  },
-  {
-   "id": "tech.debt.ledger",
-   "topic": "技术债台账：内化期临时方案与刻意差异（本金/利息/触发/负责人/风险接受人/到期）",
-   "owner": "J_governance/J02_docs/技术债台账.json",
-   "projections": [],
-   "gate": null
-  },
-  {
-   "id": "rules.registry",
+    {
+      "id": "architecture.decisions",
+      "topic": "架构决策记录（ADR，决策日志非设计文档）：内化选型/权衡/刻意差异，历史不可修改",
+      "owner": "J_governance/J02_docs/adr/*.md",
+      "projections": [],
+      "gate": null
+    },
+    {
+      "id": "tech.debt.ledger",
+      "topic": "技术债台账：内化期临时方案与刻意差异（本金/利息/触发/负责人/风险接受人/到期）",
+      "owner": "J_governance/J02_docs/技术债台账.json",
+      "projections": [],
+      "gate": null
+    },
+    {
+      "id": "rules.registry",
       "topic": "可检查规则清单：编号、判据、反例、落地门禁与退役条件",
       "owner": "J_governance/J03_rules/规则清单.md",
       "projections": [],
       "gate": "J_governance/J03_rules/门禁/检查规则追溯.mjs"
+    },
+    {
+      "id": "process.wave3-plan",
+      "topic": "Wave3 业务装配套全案（S28–S31 范围、14 维覆盖、P0–P2 映射、边界与共同验收的唯一正本）",
+      "owner": "J_governance/J04_skills/流程/wave3-业务装配套全案.md",
+      "projections": [],
+      "gate": "J_governance/J03_rules/门禁/检查文档.mjs"
+    },
+    {
+      "id": "crud.resource-kit",
+      "topic": "业务装配套资源契约口径：字段/动作/权限派生/数据范围/审计/统一错误信封，以及 v2 软删/关联/流程/字段权限/附件/批量/CSV/AI 工具/迁移的单一业务声明",
+      "owner": "B_edge/B07_contract/contracts/resource.md",
+      "projections": [],
+      "gate": "J_governance/J03_rules/门禁/检查业务装配套.mjs"
+    },
+    {
+      "id": "crud.system-admin",
+      "topic": "系统管理域 9 类契约与安全默认：虚拟密码字段不落库不回传、只读审计、F04 账户/角色/会话同步、空租户幂等种子",
+      "owner": "B_edge/B07_contract/src/system-contracts.mjs",
+      "projections": [],
+      "gate": "J_governance/J03_rules/门禁/检查业务装配套.mjs"
+    },
+    {
+      "id": "crud.use-case",
+      "topic": "业务装配套 S29 跨资源用例口径：主从/跨资源原子事务、同事务校验/守卫/审计/outbox、幂等键与乐观锁",
+      "owner": "C_application/C01_service/src/use-case-kit.mjs",
+      "projections": [],
+      "gate": "J_governance/J03_rules/门禁/检查业务装配套.mjs"
+    },
+    {
+      "id": "crud.outbox-automation",
+      "topic": "业务装配套 S29 Outbox 中继/消费去重、声明式自动化步骤日志/退避/死信重放与连接器清单口径",
+      "owner": "C_application/C05_composition_root/src/crud-automation.mjs",
+      "projections": [],
+      "gate": "J_governance/J03_rules/门禁/检查业务装配套.mjs"
+    },
+    {
+      "id": "crud.approval",
+      "topic": "业务装配套 S29 轻量多级审批口径：多级/或签/会签/转办/撤回/催办/超时/待办与审计 outbox",
+      "owner": "C_application/C01_service/src/approvals.mjs",
+      "projections": [],
+      "gate": "J_governance/J03_rules/门禁/检查业务装配套.mjs"
+    },
+    {
+      "id": "integration.outbound-webhook",
+      "topic": "业务装配套 S29 出站 Webhook 安全口径：签名/幂等/超时/SSRF 私网拒绝/重定向逐跳复检与上限/secret 不入日志",
+      "owner": "F_infrastructure/F03_integration/src/outbound-webhook.mjs",
+      "projections": [],
+      "gate": "J_governance/J03_rules/门禁/检查业务装配套.mjs"
+    },
+    {
+      "id": "crud.data-ops",
+      "topic": "业务装配套 S30 数据运营口径：行级条件 DSL、部门树、共享协作者过期、字段条件读写、字段加密/脱敏、异步导入导出与配额限流",
+      "owner": "C_application/C01_service/src/data-ops.mjs",
+      "projections": [
+        "C_application/C05_composition_root/src/crud-data-ops.mjs"
+      ],
+      "gate": "J_governance/J03_rules/门禁/检查业务装配套.mjs"
+    },
+    {
+      "id": "crud.reporting-print",
+      "topic": "业务装配套 S30 声明式报表/看板/打印口径：聚合分组时间桶、纯 SVG 图表、CSV/XLSX 导出、打印转义/水印/页码/批量",
+      "owner": "D_domain/D01_service/src/report-rules.mjs",
+      "projections": [
+        "C_application/C01_service/src/report-service.mjs",
+        "A_client/A01_view/src/data-ops-view.mjs"
+      ],
+      "gate": "J_governance/J03_rules/门禁/检查业务装配套.mjs"
+    },
+    {
+      "id": "security.field-cipher",
+      "topic": "业务装配套 S30 敏感字段加密与 XLSX 安全口径：AES-256-GCM AAD 绑定与密钥轮换、ZIP/OOXML 限额、公式注入防护",
+      "owner": "F_infrastructure/F07_kernel_capability/src/field-cipher.mjs",
+      "projections": [
+        "F_infrastructure/F07_kernel_capability/src/xlsx.mjs"
+      ],
+      "gate": "J_governance/J03_rules/门禁/检查业务装配套.mjs"
+    },
+    {
+      "id": "crud.contract-dx",
+      "topic": "业务装配套 S31 契约 DX 与模块清单口径：表格→草案/lint/影响分析/派生包/版本废弃窗口、模块 DAG 编译期组合与行业样例",
+      "owner": "B_edge/B07_contract/src/contract-dx.mjs",
+      "projections": [
+        "B_edge/B07_contract/src/module-manifest.mjs",
+        "I_delivery/I02_codegen/src/contract-dx-kit.mjs"
+      ],
+      "gate": "J_governance/J03_rules/门禁/检查业务装配套.mjs"
+    },
+    {
+      "id": "crud.ai-ops",
+      "topic": "业务装配套 S31 AI 操作闭环与 MCP 口径：写强制审批/幂等/dry-run/审计无明文/回滚或补偿、自然语言筛选禁 SQL、schema 仅管理员与 Skills 按需",
+      "owner": "C_application/C01_service/src/ai-operations.mjs",
+      "projections": [
+        "C_application/C05_composition_root/src/crud-ai-ops.mjs",
+        "D_domain/D01_service/src/nl-filter.mjs",
+        "G_ai/G06_agent/src/contract-tools.mjs",
+        "G_ai/G08_evaluation/src/ai-eval.mjs"
+      ],
+      "gate": "J_governance/J03_rules/门禁/检查业务装配套.mjs"
+    },
+    {
+      "id": "crud.offline-sync",
+      "topic": "业务装配套 S31 离线同步口径：带幂等键写队列、版本冲突不静默覆盖、pull 游标/缓存与解决策略、跨租户运营台平台权限隔离",
+      "owner": "C_application/C05_composition_root/src/crud-offline.mjs",
+      "projections": [
+        "C_application/C01_service/src/tenant-ops.mjs",
+        "C_application/C05_composition_root/src/crud-tenant-ops.mjs",
+        "A_client/A03_state/src/offline-state.mjs",
+        "A_client/A06_data_access/src/offline-client.mjs"
+      ],
+      "gate": "J_governance/J03_rules/门禁/检查业务装配套.mjs"
+    },
+    {
+      "id": "console.publish",
+      "topic": "验收台整目录发布链路唯一口径：发布清单 console-release/2（assets/releaseDigest）、发布预检、整目录上传、发布后验证与本地/打包/预览同口径",
+      "owner": "J_governance/J06_scripts/脚本/发布预检.mjs",
+      "projections": [
+        "J_governance/J10_console/src/build.mjs",
+        "J_governance/J06_scripts/脚本/发布验收台.mjs",
+        "J_governance/J06_scripts/脚本/发布后验证.mjs",
+        "J_governance/J06_scripts/脚本/本地预览.mjs",
+        "J_governance/J06_scripts/脚本/打包验收台.mjs"
+      ],
+      "gate": "J_governance/J03_rules/门禁/检查发布链路.mjs"
     }
   ],
   "indexes": [

@@ -1,0 +1,77 @@
+schema: asset-ledger/1
+updated: 2026-12-21
+note: 可复用资产台账（先查后用）；每项写清契约/位置/负责人/状态/示例与来源，新增资产先在此登记。
+assets:
+  - id: crud-kit
+    name: 业务装配套（资源契约驱动 CRUD）
+    type: 业务装配方案
+    position:
+      contract: B_edge/B07_contract/contracts/resource.md
+      rules: D_domain/D01_service/src/crud-kit-rules.mjs
+      usecase: C_application/C01_service/src/crud-kit.mjs
+      wiring: C_application/C05_composition_root/src/crud-wiring.mjs
+      client: A_client/A06_data_access/src/crud_client.mjs
+      state: A_client/A03_state/src/crud.mjs
+      view: A_client/A01_view/src/crud-view.mjs
+      runtime: A_client/A01_view/src/crud-runtime.client.mjs
+      system_contracts: B_edge/B07_contract/src/system-contracts.mjs
+      system_bridge: C_application/C05_composition_root/src/crud-system.mjs
+      use_case: C_application/C01_service/src/use-case-kit.mjs
+      approvals: C_application/C01_service/src/approvals.mjs
+      outbox_store: E_data/E04_persistence/src/outbox-store.mjs
+      automation: C_application/C05_composition_root/src/crud-automation.mjs
+      outbound_webhook: F_infrastructure/F03_integration/src/outbound-webhook.mjs
+      automation_rules: D_domain/D01_service/src/automation-rules.mjs
+      data_ops: C_application/C01_service/src/data-ops.mjs
+      report_service: C_application/C01_service/src/report-service.mjs
+      job_queue: C_application/C01_service/src/job-queue.mjs
+      data_ops_bridge: C_application/C05_composition_root/src/crud-data-ops.mjs
+      data_policy: D_domain/D01_service/src/data-policy.mjs
+      report_rules: D_domain/D01_service/src/report-rules.mjs
+      xlsx: F_infrastructure/F07_kernel_capability/src/xlsx.mjs
+      field_cipher: F_infrastructure/F07_kernel_capability/src/field-cipher.mjs
+      report_snapshot: E_data/E05_read_model/src/report-snapshot.mjs
+      data_ops_view: A_client/A01_view/src/data-ops-view.mjs
+      data_ops_state: A_client/A03_state/src/data-ops-state.mjs
+      data_ops_client: A_client/A06_data_access/src/data-ops-client.mjs
+      data_ops_slots: A_client/A10_design_system/src/data-ops-slots.mjs
+      generator: I_delivery/I02_codegen/src/resource-kit.mjs
+      test: I_delivery/I03_test/tests/crud_kit_s30_e2e.test.mjs
+      contract_dx: B_edge/B07_contract/src/contract-dx.mjs
+      module_manifest: B_edge/B07_contract/src/module-manifest.mjs
+      nl_filter: D_domain/D01_service/src/nl-filter.mjs
+      ai_audit_rules: D_domain/D01_service/src/ai-audit-rules.mjs
+      ai_operations: C_application/C01_service/src/ai-operations.mjs
+      tenant_ops: C_application/C01_service/src/tenant-ops.mjs
+      ai_ops_bridge: C_application/C05_composition_root/src/crud-ai-ops.mjs
+      modules_bridge: C_application/C05_composition_root/src/crud-modules.mjs
+      tenant_console_bridge: C_application/C05_composition_root/src/crud-tenant-ops.mjs
+      offline_sync: C_application/C05_composition_root/src/crud-offline.mjs
+      i18n_catalog: H_cross_cutting/H07_i18n/src/i18n-catalog.mjs
+      contract_tools: G_ai/G06_agent/src/contract-tools.mjs
+      ai_eval: G_ai/G08_evaluation/src/ai-eval.mjs
+      i18n_view: A_client/A01_view/src/i18n-view.mjs
+      mobile_view: A_client/A01_view/src/mobile-view.mjs
+      offline_state: A_client/A03_state/src/offline-state.mjs
+      offline_client: A_client/A06_data_access/src/offline-client.mjs
+      s31_slots: A_client/A10_design_system/src/s31-slots.mjs
+      contract_dx_kit: I_delivery/I02_codegen/src/contract-dx-kit.mjs
+      test_s31: I_delivery/I03_test/tests/crud_kit_s31_e2e.test.mjs
+      retail_module: example/crud-kit/modules/retail-module.mjs
+    contract: B_edge/B07_contract/contracts/resource.md
+    owner: 治理者 / 业务装配套批次
+    status: active
+    scenarios:
+      - 新业务资源的标准增删改查（列表/分页/详情/新增/更新/删除）
+      - 需要权限点/数据范围/字段校验/业务守卫/审计/通用页的资源
+      - 从资源契约派生 E02 表声明、菜单权限种子、OpenAPI 与资源骨架
+    example: example/crud-kit
+    source_license: 本项目原创（AGPL-3.0）；对标公开文档见 ADR-0018，未搬运外部代码
+    decision: J_governance/J02_docs/adr/ADR-0018-业务装配套资源契约驱动CRUD.md
+    decision_v2: J_governance/J02_docs/adr/ADR-0019-业务装配套v2能力边界与安全默认.md
+    decision_v3: J_governance/J02_docs/adr/ADR-0021-业务装配套可用性底座实现决策.md
+    decision_v4: J_governance/J02_docs/adr/ADR-0022-S29业务闭环实现决策.md
+    decision_v5: J_governance/J02_docs/adr/ADR-0023-S30数据运营实现决策.md
+    decision_v6: J_governance/J02_docs/adr/ADR-0024-S31规模化与智能实现决策.md
+    gate: J_governance/J03_rules/门禁/检查业务装配套.mjs
+    notes: 不整体内化 cool-admin；不做低代码平台；不自动建表；存量 example/admin-scaffold 并存过渡；S27 增 v2 显式能力与 example/crud-kit/business.mjs 多资源试点；S28 增通用页浏览器运行时、系统域 9 类契约与桥、基础附件上传下载与 12 资源试点；S29 增跨资源用例、Outbox 自动化、出站 Webhook 安全与轻量多级审批，example 扩至 14 契约并接业务闭环；S30 增 XLSX/异步导入导出、行级/字段条件权限与共享、AES-256-GCM 字段加密、声明式报表/看板/打印、缓存失效/配额限流与大报表读模型快照；S31 增契约 DX/模块清单/行业样例、AI 写审批幂等审计补偿与 MCP、多语言/响应式/离线同步、跨租户运营台、工具编排评测与 J10 同源分片拆包

@@ -24,16 +24,23 @@ function call(pathname) {
   });
 }
 
-test('验收台产物存在且由单页入口提供', async () => {
+test('验收台产物存在且由同源壳入口提供', async () => {
   assert.ok(fs.existsSync(htmlPath), 'J10 验收台产物应已构建入库');
   const r = await call('/');
   assert.equal(r.status, 200);
   assert.ok(r.headers['content-type'].includes('text/html'));
   assert.ok(r.body.length > 100000, '应为完整单文件验收台');
   assert.ok(r.body.includes('<!doctype html') || r.body.includes('<!DOCTYPE html'));
+  const ids = [...r.body.matchAll(/c-[0-9a-f]{10}/g)].map((m) => m[0]);
+  assert.ok(ids.length > 0, '入口应引用至少一个分片');
+  const chunk = await call(`/chunks/${ids[0]}.js`);
+  assert.equal(chunk.status, 200);
+  assert.ok(chunk.headers['content-type'].includes('javascript'));
+  assert.ok(chunk.body.includes('__KAIWU_CHUNKS__'), '分片应为可执行加载脚本');
 });
 
-test('非入口子路径返回 404', async () => {
-  const r = await call('/not-a-page');
-  assert.equal(r.status, 404);
+test('非入口子路径与越级路径返回 404', async () => {
+  assert.equal((await call('/not-a-page')).status, 404);
+  assert.equal((await call('/chunks/../index.html')).status, 404);
+  assert.equal((await call('/../package.json')).status, 404);
 });

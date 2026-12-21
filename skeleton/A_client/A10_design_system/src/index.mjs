@@ -3,4 +3,5 @@
 // 层公开面在此聚合，按命名空间导出，避免同名冲突（console 与 cooladmin 均导出 createShellState/REGIONS/GEOMETRY）。
 // 跨层消费用 #a10；壳内部子路径不被 imports 列出，Node 原生拒绝（R-ARCH-05 入口封装更好线）。
 export * as consoleShell from '../shells/console/src/index.mjs';
-export * as cooladminShell from '../shells/cooladmin/src/index.mjs';
+export * as cooladminShell from '../shells/cooladmin/src/index.mjs';export { DATA_OPS_SLOTS, slotOf } from './data-ops-slots.mjs';
+export { S31_SLOTS, slotOf as s31SlotOf } from './s31-slots.mjs';

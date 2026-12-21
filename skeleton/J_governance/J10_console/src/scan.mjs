@@ -10,8 +10,8 @@ import { mdToHtml } from './core/markdown.mjs';
 export const SKIP_DIRS = new Set(['node_modules', '.git', 'out', 'dist', 'dist_bundle', '.local']);
 const SKIP_FILES = new Set(['.DS_Store']);
 const MAX_TEXT = 400 * 1024;
-/* 长测试源码（>16KB）不进单页内嵌：测试结论以各层测试入口为准，源码在仓库查看（R-CN-18 单页 ≤4MiB 留余量）。 */
-const HEAVY_TEST_BYTES = 16 * 1024;
+/* 层内测试/夹具源码（>4KB）不进单页内嵌：测试结论以各层测试入口为准，源码在仓库查看（R-CN-18 单文件 ≤4MiB 留余量）。 */
+const TEST_EMBED_LIMIT = 4 * 1024;
 /* 大块源码（>12KB 的 .mjs/.js）不进单页内嵌：验收台保留文档/契约/关键片段，单页体积随仓库增长仍守得住 R-CN-18；原文以仓库为准。 */
 const HEAVY_SOURCE_BYTES = 12 * 1024;
 
@@ -19,6 +19,8 @@ const HEAVY_SOURCE_BYTES = 12 * 1024;
 /* 已在生成视图投影的机器读取源数据：不内嵌进单页 HTML（托管平台单文件上限 R-CN-18）。
    层内标准 data → 「层内标准总览」视图；设计系统令牌/图标/契约源数据 → 各自视图。
    树节点仍保留（R-CN-01 覆盖），只把内容换成指引 stub，与层内标准 data 同一范式。 */
+const TEST_CODE = /\/tests\/[^/]+$/;
+const LAYER_STANDARD_DOC = /^skeleton\/J_governance\/J02_docs\/层内结构\/[^/]+层内结构标准\.md$/;
 const VIEW_PROJECTED_SOURCE = /^(skeleton\/J_governance\/J02_docs\/层内结构\/data\/[^/]+\.json|skeleton\/A_client\/A10_design_system\/tokens\/generated\/(manifest\.json|tokens\.css|themes\.css|令牌对照表\.md)|skeleton\/A_client\/A10_design_system\/tokens\/(core|semantic)\.json|skeleton\/A_client\/A10_design_system\/themes\/[^/]+\/theme\.json|skeleton\/A_client\/A10_design_system\/icons\/(source|index)\.json|skeleton\/A_client\/A02_interaction\/contracts\/intents\.json|skeleton\/A_client\/A01_view\/contracts\/(components|headless-components)\.json)$/;
 function viewProjectedStub(name, rel) {
   if (rel.includes('/层内结构/data/')) {
@@ -58,15 +60,19 @@ function walk(dir, root, nodes, contents) {
     if (TEXT_EXT.has(ext) && size <= MAX_TEXT) {
       const raw = fs.readFileSync(full, 'utf8');
       node.lines = raw.split('\n').length;
-      if (ext === '.md') {
+      if (ext === '.md' && LAYER_STANDARD_DOC.test(rel)) {
+        // 层内结构标准生成物：已由「层内标准总览」视图投影，不重复内嵌全文（R-CN-18 单文件体积上限）。
+        contents[rel] = `<div class="meta"><p><b>${esc(e.name)}</b></p><p>层内结构标准生成物（由 <code>J02_docs/层内结构/data/</code> 投影，不手改）。<br>阅读请打开「层内标准总览」视图，避免在单页内重复内嵌全部 42 份层标准。</p></div>`;
+      } else if (ext === '.md') {
         contents[rel] = `<article class="doc">${mdToHtml(raw)}</article>`;
       } else if (VIEW_PROJECTED_SOURCE.test(rel)) {
         // 机器读取源数据（已在生成视图投影）：不内嵌进单页 HTML（托管平台单文件上限 R-CN-18）。
         contents[rel] = viewProjectedStub(e.name, rel);
-      } else if (/\.test\.mjs$/.test(rel) && size > HEAVY_TEST_BYTES) {
-        contents[rel] = '<p>长测试源码（>16KB）不在单页内嵌，以仓库文件与测试入口为准。</p>';
-        } else if (/\.(mjs|js)$/.test(rel) && size > HEAVY_SOURCE_BYTES) {
-          contents[rel] = '<div class="meta"><p><b>' + esc(e.name) + '</b></p><p>大块源码（>' + HEAVY_SOURCE_BYTES / 1024 + 'KB）：为守住单页 4MiB 上限不重复内嵌，源码以仓库文件为准。</p></div>';
+      } else if (TEST_CODE.test(rel) && node.s > TEST_EMBED_LIMIT) {
+        // 层内测试/夹具代码属回归入口（R-CN-18 单文件 4 MiB 上限）：树节点保留元信息，不内嵌全文。
+        contents[rel] = `<div class="meta"><p><b>${esc(e.name)}</b></p><p>层内测试/夹具代码（${esc(node.size)}，${node.lines} 行）不内嵌单页；请在仓库对应层 <code>tests/</code> 目录阅读，或经统一入口运行。</p></div>`;
+      } else if (/\.(mjs|js)$/.test(rel) && size > HEAVY_SOURCE_BYTES) {
+        contents[rel] = '<div class="meta"><p><b>' + esc(e.name) + '</b></p><p>大块源码（>' + HEAVY_SOURCE_BYTES / 1024 + 'KB）：为守住单页 4MiB 上限不重复内嵌，源码以仓库文件为准。</p></div>';
       } else if (/\/absorbed\//.test(rel)) {
         contents[rel] = '<p>迁入保真存档（原样保留，非运行态）；按迁移账本 example/absorb-headless/迁移账本.json 查来源与归位。</p>';
       } else if (ABSORBED_SOURCE.test(rel)) {

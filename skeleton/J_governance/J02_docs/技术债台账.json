@@ -63,6 +63,78 @@
       "source_adr": "ADR-0004",
       "status": "repaid",
       "repaid_note": "S21 全量偿还：①代码生成器（D09 codegen.mjs：information_schema 列→7 文件模板 entity/mapper/service/controller/api.ts/index.vue/menu.sql→预览→ZIP，example zip.mjs 最小打包器）②操作/登录日志完整查询 UI（D09 log-query.mjs：筛选/分页/统计/趋势/星期×小时热力/失败告警/模块泳道/CSV 导出）③GSAP 酷炫可视化六图（PermissionTrace/MenuStarMap/PostLadder/DictSwatchbook/GeneratorPipeline/NeuralNet，表现层 CDN，内核禁 gsap）④全页面珍珠玻璃设计语言还原（tokens.css 令牌逐字，蓝#236de9/青柠#82dd2d；诚实口径＝设计语言忠实还原非认证字节级像素一致）⑤增删改完整闭环（D09 crud-rules.mjs：校验＋内置守卫，用户/角色/部门/岗位/菜单/字典/参数全套 CRUD）。D09 新增三套纯内核＋测试全绿，demo tests 10 绿，门禁 73/73。ADR-0005。2026-12-21 偿还。"
+    },
+    {
+      "id": "TD-0006",
+      "title": "业务装配套剩余边界：动态插件、XLSX、完整 BPMN、多语言/离线同步/打印模板",
+      "principal": "S27 已补齐软删除/恢复/彻底删、批量、CSV 导入导出、关联/子表、轻量流程状态机、字段级权限、附件引用、真实会话/多租户、AI 工具入口、事件/搜索/读模型/复制桥与 E08 迁移封装；未做动态插件热加载、XLSX 解析、完整 BPMN 审批流、多实例共享会话/限流存储、多语言/离线同步/打印模板与内置模型供应商调用，预计每个方向 1-3 人日。",
+      "interest_metric": "遇到插件热插拔、Excel 文件、跨部门审批流、多语言/离线或打印套版需求时，仍需业务或后续批次单独补能力。",
+      "repair_trigger": "出现第一个真实业务明确要求插件热加载/XLSX/完整 BPMN/多语言/离线/打印时，或到期复审时。",
+      "owner": "业务装配套治理 / C01·C05",
+      "risk_acceptor": "治理者",
+      "due": "2027-06-21",
+      "source_adr": "ADR-0018 / ADR-0019",
+      "status": "accepted"
+    },
+    {
+      "id": "TD-0007",
+      "title": "S28 通用页浏览器真实 DOM 交互未自动化走查",
+      "principal": "本环境无稳定浏览器运行器，crud-runtime.client.mjs 的点击/上传进度/对话框焦点/子表增删仅由纯函数与视图单测＋本地 HTTP smoke＋验收台结构检查覆盖，未做真实浏览器回归。预计引入稳定运行器后 1-2 人日补齐。",
+      "interest_metric": "运行时 DOM 绑定回归可能漏过单测，发布前需人工走查通用页关键链路。",
+      "repair_trigger": "引入稳定浏览器运行器时，或 S31 移动端/多语言验收需要真实浏览器自动化时，或到期复审时。",
+      "owner": "A_client/A01·A02 / 治理者",
+      "risk_acceptor": "治理者",
+      "due": "2027-03-21",
+      "source_adr": "ADR-0021",
+      "status": "accepted"
+    },
+    {
+      "id": "TD-0008",
+      "title": "S29 自动化/审批调度与审批目录快照缺产品化接线",
+      "principal": "S29 自动化重试与审批超时以 runOnce/sweepTimeouts 轮询端口提供，未内置后台调度器与 HTTP 路由；example 审批目录在启动时由 F04 用户快照构造，账户/角色后续变更需重建目录；example 的 Webhook/通知使用内存演示适配器。预计接线调度器、目录热刷新与通用 API 路由 2-3 人日。",
+      "interest_metric": "生产部署需自行定时驱动 runOnce/sweepTimeouts；审批人变更后若不重建目录可能指向旧审批人；示例人工触发 outbox/automation。",
+      "repair_trigger": "接入首个真实部署需要后台调度/审批 HTTP 入口时，或 S31 AI 操作闭环/MCP 暴露自动化与审批入口时，或到期复审时。",
+      "owner": "C_application/C01·C05 / 治理者",
+      "risk_acceptor": "治理者",
+      "due": "2027-03-21",
+      "source_adr": "ADR-0022",
+      "status": "accepted"
+    },
+    {
+      "id": "TD-0009",
+      "title": "S30 数据运营边界：最小 XLSX、内存报表聚合、任务调度与演示适配器",
+      "principal": "S30 的 XLSX 只支持首工作表与基础类型（不含样式/合并/多 sheet 复杂特性），报表聚合/排序在内存完成，异步导入导出由任务队列 tick 驱动但未内置后台调度器，配额/限流/缓存/对象存储为可替换的内存适配器，打印依赖浏览器原生打印。预计补专业 XLSX 特性、SQL 下推聚合与后台调度接线 3-5 人日。",
+      "interest_metric": "遇到复杂 Excel 样式/多 sheet 导入、超大报表或生产级限流/调度时，需要装配方替换适配器或后续批次扩展；打印/PDF 样式受浏览器打印引擎影响。",
+      "repair_trigger": "出现首个真实项目要求复杂 XLSX、SQL 下推大报表或生产限流/调度时，或 S31 接线 AI 工具/后台任务时，或到期复审时。",
+      "owner": "C_application/C01·C05 / F07 / 治理者",
+      "risk_acceptor": "治理者",
+      "due": "2027-03-21",
+      "source_adr": "ADR-0023",
+      "status": "accepted"
+    },
+    {
+      "id": "TD-0010",
+      "title": "S31 AI 操作/离线/跨租户状态为进程内实现，J10 分片需同目录发布",
+      "principal": "S31 的 AI 审批单/幂等记录/审计缓冲、离线同步幂等记录与冲突列表、跨租户套餐/开关状态默认存进程内 Map，多实例与重启恢复需替换为 E04 持久化适配器；J10 拆包后除 index.html 外还需同源 chunks/ 目录，不再支持单文件拷贝脱离分片；示例的租户/离线/审计为演示适配器；工具评测为规则断言，不含真实模型质量评估。预计持久化适配与单文件打包选项 3-5 人日。",
+      "interest_metric": "生产多实例部署时 AI 幂等/审批与离线幂等可能跨实例失效；只拷 index.html 会缺内容分片；真实模型工具选择质量需另行评测。",
+      "repair_trigger": "首个真实多实例部署需要 AI/离线/租户状态持久化时，或发布只允许单文件分发时，或引入真实模型工具评测时，或到期复审时。",
+      "owner": "C_application/C01·C05 / J10 / 治理者",
+      "risk_acceptor": "治理者",
+      "due": "2027-03-21",
+      "source_adr": "ADR-0024",
+      "status": "accepted"
+    },
+    {
+      "id": "TD-0011",
+      "title": "example/crud-kit 业务装配套试点待迁入 projects/ 标准项目",
+      "principal": "S26–S31 业务装配套试点 example/crud-kit 含可运行 server.mjs（走查/端到端测试入口），与 main 的 R-PROJ-01「example 只留不可运行证据」冲突；当前以具名过渡例外放行，尚未迁入 projects/ 标准项目结构（project.json/模块/页面/handler）。预计迁移与测试/门禁/文档同步 1-2 人日。",
+      "interest_metric": "example/ 内仍可运行服务端示例，统一入口与项目门禁不能完全覆盖该试点的启动与装配检查。",
+      "repair_trigger": "下一次业务装配套功能迭代时，或统一装配门禁收紧前，或到期复审时。",
+      "owner": "业务装配套治理 / C05",
+      "risk_acceptor": "治理者",
+      "due": "2027-03-21",
+      "source_adr": "ADR-0018",
+      "status": "accepted"
     }
   ]
 }
