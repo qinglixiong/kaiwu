@@ -7,3 +7,5 @@ export { createApprovalService, createApprovalDirectory } from './approvals.mjs'
 export { createDataOperations } from './data-ops.mjs';
 export { createReportService } from './report-service.mjs';
 export { createAsyncJobQueue } from './job-queue.mjs';
+export { AiOperationError, createAiOperations } from './ai-operations.mjs';
+export { TenantOpsError, createTenantOperations } from './tenant-ops.mjs';

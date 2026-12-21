@@ -9,3 +9,5 @@ export {
   renderCrudRuntimePage,
 } from './crud-view.mjs';
 export { buildReportView, renderReportPage, renderImportWizard, renderPrintPreview } from './data-ops-view.mjs';
+export { renderLocaleSwitcher, renderResponsivePage, renderAiAssistantPanel, renderOfflineBanner } from './i18n-view.mjs';
+export { VIEWPORTS, MOBILE_NAV_SLOTS, viewportOf, layoutClassOf } from './mobile-view.mjs';

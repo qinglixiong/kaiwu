@@ -73,6 +73,26 @@ const REQUIRED = [
   'A_client/A03_state/src/data-ops-state.mjs',
   'A_client/A06_data_access/src/data-ops-client.mjs',
   'A_client/A10_design_system/src/data-ops-slots.mjs',
+  'B_edge/B07_contract/src/contract-dx.mjs',
+  'B_edge/B07_contract/src/module-manifest.mjs',
+  'D_domain/D01_service/src/nl-filter.mjs',
+  'D_domain/D01_service/src/ai-audit-rules.mjs',
+  'C_application/C01_service/src/ai-operations.mjs',
+  'C_application/C01_service/src/tenant-ops.mjs',
+  'C_application/C05_composition_root/src/crud-ai-ops.mjs',
+  'C_application/C05_composition_root/src/crud-modules.mjs',
+  'C_application/C05_composition_root/src/crud-tenant-ops.mjs',
+  'C_application/C05_composition_root/src/crud-offline.mjs',
+  'H_cross_cutting/H07_i18n/src/i18n-catalog.mjs',
+  'G_ai/G06_agent/src/contract-tools.mjs',
+  'G_ai/G08_evaluation/src/ai-eval.mjs',
+  'A_client/A01_view/src/i18n-view.mjs',
+  'A_client/A01_view/src/mobile-view.mjs',
+  'A_client/A03_state/src/offline-state.mjs',
+  'A_client/A06_data_access/src/offline-client.mjs',
+  'A_client/A10_design_system/src/s31-slots.mjs',
+  'I_delivery/I02_codegen/src/contract-dx-kit.mjs',
+  'I_delivery/I03_test/tests/crud_kit_s31_e2e.test.mjs',
 ];
 for (const rel of REQUIRED) expectFile(rel);
 if (!/REAL/.test(read('E_data/E02_orm/src/table.mjs'))) errors.push('E02 缺少 REAL 列类型（金额/单价等非整数数值）');
@@ -88,6 +108,8 @@ const EXAMPLE_FILES = [
   'tests/business-s28.test.mjs',
   'tests/business-s29.test.mjs',
   'tests/business-s30.test.mjs',
+  'modules/retail-module.mjs',
+  'tests/business-s31.test.mjs',
   'README.md',
 ];
 for (const rel of EXAMPLE_FILES) expectFile(`example/crud-kit/${rel}`, repoRoot);
@@ -107,6 +129,35 @@ if (!read('example/crud-kit/business.mjs', repoRoot).includes('createUseCaseRunt
 if (!read('example/crud-kit/business.mjs', repoRoot).includes('createAutomationEngine')) errors.push('S29 试点 business.mjs 未接入声明式自动化');
 if (!read('example/crud-kit/business.mjs', repoRoot).includes('createDataOperationsBridge') || !read('example/crud-kit/business.mjs', repoRoot).includes('createFieldCipher')) errors.push('S30 试点 business.mjs 未接入数据运营桥与字段加密');
 if (!/S30/.test(exampleReadme) || !/business-s30\.test\.mjs/.test(exampleReadme)) errors.push('试点 README 未记录 S30 数据运营验证');
+const exampleBusiness = read('example/crud-kit/business.mjs', repoRoot);
+if (!exampleBusiness.includes('createAiOperationsBridge') || !exampleBusiness.includes('createMcpGateway')) errors.push('S31 试点 business.mjs 未接入 AI 操作桥与 MCP 网关');
+if (!exampleBusiness.includes('createOfflineSyncBridge') || !exampleBusiness.includes('assembleModules')) errors.push('S31 试点 business.mjs 未接入离线同步与模块组合');
+if (!fs.existsSync(path.join(repoRoot, 'example/crud-kit/modules/retail-module.mjs'))) errors.push('缺少 S31 行业样例模块 modules/retail-module.mjs');
+if (!/S31/.test(exampleReadme) || !/business-s31\.test\.mjs/.test(exampleReadme)) errors.push('试点 README 未记录 S31 规模化与智能验证');
+
+/* S31 静态安全红线：不引第三方/不 eval/不拼接 SQL；写动作强制审批；MCP schema 仅管理员；J10 拆包分片 */
+const S31_RUNTIME = [
+  'B_edge/B07_contract/src/contract-dx.mjs', 'B_edge/B07_contract/src/module-manifest.mjs',
+  'D_domain/D01_service/src/nl-filter.mjs', 'D_domain/D01_service/src/ai-audit-rules.mjs',
+  'C_application/C01_service/src/ai-operations.mjs', 'C_application/C01_service/src/tenant-ops.mjs',
+  'C_application/C05_composition_root/src/crud-ai-ops.mjs', 'C_application/C05_composition_root/src/crud-modules.mjs',
+  'C_application/C05_composition_root/src/crud-tenant-ops.mjs', 'C_application/C05_composition_root/src/crud-offline.mjs',
+  'H_cross_cutting/H07_i18n/src/i18n-catalog.mjs', 'G_ai/G06_agent/src/contract-tools.mjs', 'G_ai/G08_evaluation/src/ai-eval.mjs',
+  'A_client/A01_view/src/i18n-view.mjs', 'A_client/A01_view/src/mobile-view.mjs', 'A_client/A03_state/src/offline-state.mjs',
+  'A_client/A06_data_access/src/offline-client.mjs', 'A_client/A10_design_system/src/s31-slots.mjs',
+  'I_delivery/I02_codegen/src/contract-dx-kit.mjs',
+];
+for (const rel of S31_RUNTIME) {
+  const src = read(rel);
+  if (/\beval\s*\(|new\s+Function\s*\(|child_process|from\s+['"](?!\.|#)[^'"]+['"]/.test(src)) errors.push(`S31 运行时出现禁用能力（eval/Function/子进程/第三方依赖）：${rel}`);
+}
+if (!read('C_application/C01_service/src/ai-operations.mjs').includes('AI_WRITE_APPROVAL_REQUIRED')) errors.push('AI 操作未强制写动作 requiresApproval');
+if (!read('C_application/C01_service/src/ai-operations.mjs').includes('AI_IDEMPOTENCY_REQUIRED')) errors.push('AI 操作未强制写动作幂等键');
+if (!read('C_application/C01_service/src/tenant-ops.mjs').includes('platform:admin')) errors.push('跨租户运营台未要求平台管理员显式权限');
+if (!read('C_application/C05_composition_root/src/crud-ai-ops.mjs').includes('schema:admin')) errors.push('MCP schema 管理操作未要求 schema:admin');
+if (!read('C_application/C05_composition_root/src/crud-offline.mjs').includes('OFFLINE_IDEMPOTENCY_REQUIRED')) errors.push('离线同步未强制幂等键');
+if (!read('D_domain/D01_service/src/nl-filter.mjs').includes('NL_SQL_FORBIDDEN')) errors.push('自然语言筛选未拒绝 SQL 片段');
+if (!read('J_governance/J10_console/src/build.mjs').includes('chunks') || !read('J_governance/J03_rules/门禁/检查验收台.mjs').includes('R-CN-19')) errors.push('J10 验收台未拆包或门禁未兼容同源分片');
 
 /* 治理落位 */
 const adrDir = path.join(root, 'J_governance/J02_docs/adr');
@@ -127,6 +178,14 @@ else {
     if (!adrText.includes(key)) errors.push(`ADR-0011 缺少必填字段：${key}`);
   }
 }
+const adr16 = adrFiles.find((n) => /^ADR-0016-.*\.md$/.test(n));
+if (!adr16) errors.push('缺少 ADR-0016（S31 规模化与智能实现决策）');
+else {
+  const adrText = read(`J_governance/J02_docs/adr/${adr16}`);
+  for (const key of ['状态', '日期', 'deciders', 'next_review_due', '背景', '决策', '考虑过的选项', '后果']) {
+    if (!adrText.includes(key)) errors.push(`ADR-0016 缺少必填字段：${key}`);
+  }
+}
 try {
   const registry = JSON.parse(read('J_governance/J02_docs/承载点登记.json'));
   const carrier = (registry.carriers || []).find((c) => c.id === 'crud.resource-kit');
@@ -135,7 +194,7 @@ try {
     if (!exists(carrier.owner)) errors.push(`crud.resource-kit owner 不存在：${carrier.owner}`);
     if (carrier.gate !== 'J_governance/J03_rules/门禁/检查业务装配套.mjs') errors.push('crud.resource-kit gate 应指向 检查业务装配套.mjs');
   }
-  for (const id of ['crud.data-ops', 'crud.reporting-print', 'security.field-cipher']) {
+  for (const id of ['crud.data-ops', 'crud.reporting-print', 'security.field-cipher', 'crud.ai-ops', 'crud.contract-dx', 'crud.offline-sync']) {
     const c = (registry.carriers || []).find((x) => x.id === id);
     if (!c) errors.push(`承载点登记.json 缺少 ${id} 口径`);
     else {
@@ -147,7 +206,7 @@ try {
   errors.push(`承载点登记.json 解析失败：${e.message}`);
 }
 const rulesText = read('J_governance/J03_rules/规则清单.md');
-for (const id of ['R-CRUD-01', 'R-CRUD-02', 'R-CRUD-03', 'R-CRUD-04']) {
+for (const id of ['R-CRUD-01', 'R-CRUD-02', 'R-CRUD-03', 'R-CRUD-04', 'R-CRUD-05']) {
   const line = rulesText.split('\n').find((l) => l.startsWith(`| ${id} `));
   if (!line) errors.push(`规则清单缺少 ${id}`);
   else if (!line.includes('检查业务装配套.mjs')) errors.push(`${id} 未指向 检查业务装配套.mjs`);

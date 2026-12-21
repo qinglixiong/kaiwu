@@ -217,6 +217,40 @@
         "F_infrastructure/F07_kernel_capability/src/xlsx.mjs"
       ],
       "gate": "J_governance/J03_rules/门禁/检查业务装配套.mjs"
+    },
+    {
+      "id": "crud.contract-dx",
+      "topic": "业务装配套 S31 契约 DX 与模块清单口径：表格→草案/lint/影响分析/派生包/版本废弃窗口、模块 DAG 编译期组合与行业样例",
+      "owner": "B_edge/B07_contract/src/contract-dx.mjs",
+      "projections": [
+        "B_edge/B07_contract/src/module-manifest.mjs",
+        "I_delivery/I02_codegen/src/contract-dx-kit.mjs"
+      ],
+      "gate": "J_governance/J03_rules/门禁/检查业务装配套.mjs"
+    },
+    {
+      "id": "crud.ai-ops",
+      "topic": "业务装配套 S31 AI 操作闭环与 MCP 口径：写强制审批/幂等/dry-run/审计无明文/回滚或补偿、自然语言筛选禁 SQL、schema 仅管理员与 Skills 按需",
+      "owner": "C_application/C01_service/src/ai-operations.mjs",
+      "projections": [
+        "C_application/C05_composition_root/src/crud-ai-ops.mjs",
+        "D_domain/D01_service/src/nl-filter.mjs",
+        "G_ai/G06_agent/src/contract-tools.mjs",
+        "G_ai/G08_evaluation/src/ai-eval.mjs"
+      ],
+      "gate": "J_governance/J03_rules/门禁/检查业务装配套.mjs"
+    },
+    {
+      "id": "crud.offline-sync",
+      "topic": "业务装配套 S31 离线同步口径：带幂等键写队列、版本冲突不静默覆盖、pull 游标/缓存与解决策略、跨租户运营台平台权限隔离",
+      "owner": "C_application/C05_composition_root/src/crud-offline.mjs",
+      "projections": [
+        "C_application/C01_service/src/tenant-ops.mjs",
+        "C_application/C05_composition_root/src/crud-tenant-ops.mjs",
+        "A_client/A03_state/src/offline-state.mjs",
+        "A_client/A06_data_access/src/offline-client.mjs"
+      ],
+      "gate": "J_governance/J03_rules/门禁/检查业务装配套.mjs"
     }
   ],
   "indexes": [

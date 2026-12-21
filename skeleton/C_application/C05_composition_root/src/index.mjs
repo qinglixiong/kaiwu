@@ -29,3 +29,8 @@ export { aiToolsFromContract, createCrudToolkit } from './crud-ai.mjs';
 export { createSystemAdminBridge } from './crud-system.mjs';
 export { CONNECTOR_MANIFEST, createConnectorRegistry, createWebhookConnector, createAutomationEngine, createOutboxWorker } from './crud-automation.mjs';
 export { createTenantQuotaManager, createRateLimiter, createEventCacheInvalidator, createDataOperationsBridge } from './crud-data-ops.mjs';
+
+export { createAiOperationsBridge, createMcpGateway } from './crud-ai-ops.mjs';
+export { assembleModules } from './crud-modules.mjs';
+export { createTenantConsoleBridge } from './crud-tenant-ops.mjs';
+export { OfflineSyncError, createOfflineSyncBridge } from './crud-offline.mjs';

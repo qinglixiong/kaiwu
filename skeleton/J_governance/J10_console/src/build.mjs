@@ -125,6 +125,36 @@ const lookCss = fs
 const viewCss = read(path.join(here, 'shell/view.css'));
 
 /* 构建指纹：对源数据取哈希，而非时间或提交号——同源重复构建必须逐字节一致 */
+/* S31 拆包：把体量大的内容/视图按 ~300KB 切到 out/chunks/*.js 按需加载，
+   索引只保留树/元信息/分片映射，单文件不再逼近 4 MiB 上限；分片内容仍是受管内容的纯函数。 */
+const CHUNK_MAX = 300 * 1024;
+const chunkEntries = [];
+const chunkFiles = new Map();
+{
+  const entries = Object.entries(contents);
+  let cur = {}; let curSize = 0;
+  const flush = () => {
+    if (!Object.keys(cur).length) return;
+    const json = JSON.stringify(cur);
+    const id = 'c-' + createHash('sha256').update(json).digest('hex').slice(0, 10);
+    const code = `window.__KAIWU_CHUNKS__=window.__KAIWU_CHUNKS__||{};window.__KAIWU_CHUNKS__[${JSON.stringify(id)}]=${json};`;
+    chunkFiles.set(id, code);
+    chunkEntries.push({ id, json });
+    cur = {}; curSize = 0;
+  };
+  for (const [p, c] of entries) {
+    const size = JSON.stringify(c).length;
+    if (curSize && curSize + size > CHUNK_MAX) flush();
+    cur[p] = c; curSize += size;
+  }
+  flush();
+}
+const contentMeta = {};
+for (const [p, c] of Object.entries(contents)) contentMeta[p] = { needs: c.needs, ...(c.theme ? { theme: c.theme } : {}) };
+for (const { id, json } of chunkEntries) {
+  for (const p of Object.keys(JSON.parse(json))) contentMeta[p].chunk = id;
+}
+const chunkDigest = createHash('sha256').update(chunkEntries.map((x) => x.id + ':' + x.json).join('\n')).digest('hex').slice(0, 16);
 const data = {
   /* 固定项目名，不取本地目录名：否则换机器或进 CI（目录叫 kaiwu）产物就不可复现（R-CN-02） */
   root: 'kaiwu',
@@ -132,11 +162,13 @@ const data = {
   entry: 'skeleton/J_governance/J02_docs/~中文架构地图',
   cats: reuseCats,
   nodes,
-  content: contents,
+  content: contentMeta,
+  chunks: chunkEntries.map((x) => x.id),
+  chunkDigest,
   css: { base: tokensCss + '\n' + viewCss, design: tokensCss + '\n' + lookCss + '\n' + viewCss },
 };
 
-data.stamp = 'c-' + createHash('sha256').update(JSON.stringify(data)).digest('hex').slice(0, 7);
+data.stamp = 'c-' + createHash('sha256').update(JSON.stringify({ data, chunkDigest })).digest('hex').slice(0, 7);
 
 /* 检查状态不写进产物：status.json 是本机/CI 的运行态，写进去就会让「同一份源码、不同机器」
    产出不同字节（本机有 status → 19 个文件，CI 无 → 18 个）。产物只依赖受管内容；
@@ -152,8 +184,15 @@ function makeShell() {
 
 const shell = makeShell();
 const outputs = [[path.join(consoleDir, 'out/index.html'), shell]];
+for (const [id, code] of chunkFiles) outputs.push([path.join(consoleDir, 'out/chunks', `${id}.js`), code]);
 
 let bad = 0;
+const chunkDir = path.join(consoleDir, 'out/chunks');
+if (!checkOnly) {
+  if (fs.existsSync(chunkDir)) {
+    for (const f of fs.readdirSync(chunkDir)) if (/^c-[0-9a-f]+\.js$/.test(f)) fs.rmSync(path.join(chunkDir, f));
+  }
+}
 for (const [file, content] of outputs) {
   const rel = path.relative(repoRoot, file);
   if (checkOnly) {
@@ -165,6 +204,10 @@ for (const [file, content] of outputs) {
     fs.writeFileSync(file, content);
     console.log(`✓ ${rel}  ${(content.length / 1024).toFixed(0)} KB`);
   }
+}
+if (checkOnly && fs.existsSync(chunkDir)) {
+  const expected = new Set([...chunkFiles.keys()].map((id) => `${id}.js`));
+  for (const f of fs.readdirSync(chunkDir)) if (/^c-[0-9a-f]+\.js$/.test(f) && !expected.has(f)) { console.log(`✗ 多余分片 out/chunks/${f}（跑 node build.mjs 重新生成）`); bad++; }
 }
 
 /* 线上版本标记：发布出去的产物自带"这是哪个提交、什么时候、md5 多少"，
@@ -179,6 +222,8 @@ if (!checkOnly) {
     builtAt: new Date().toISOString(),
     artifact: 'index.html',
     md5: createHash('md5').update(shell).digest('hex'),
+    chunks: [...chunkFiles.keys()].sort(),
+    chunkDigest,
   };
   fs.writeFileSync(path.join(consoleDir, 'out/version.json'), JSON.stringify(version, null, 2) + '\n');
   console.log(`✓ out/version.json  ${commit}`);

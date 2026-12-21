@@ -191,10 +191,35 @@
     return out;
   }
 
-  function select(p, push) {
+  /* S31 拆包：内容/视图按需从同源 chunks/ 分片加载（script 标签兼容 file:// 离线打开） */
+  const loadedChunks = new Map();
+  function loadChunk(id) {
+    if (!id) return Promise.resolve();
+    if (loadedChunks.has(id)) return loadedChunks.get(id);
+    const job = new Promise((resolve, reject) => {
+      const sc = document.createElement('script');
+      sc.src = 'chunks/' + encodeURIComponent(id) + '.js';
+      sc.onload = () => resolve();
+      sc.onerror = () => reject(new Error('分片加载失败：' + id));
+      document.head.appendChild(sc);
+    });
+    loadedChunks.set(id, job);
+    return job;
+  }
+
+  async function select(p, push) {
     const n = byPath.get(p);
     if (!n) return;
-    const c = D.content[p];
+    let c = D.content[p];
+    if (c && c.chunk && !c.html) {
+      try {
+        await loadChunk(c.chunk);
+        const pack = (window.__KAIWU_CHUNKS__ && window.__KAIWU_CHUNKS__[c.chunk]) || {};
+        c = Object.assign({}, c, pack[p] || {});
+      } catch (e) {
+        c = Object.assign({}, c, { html: '<p style="padding:20px">内容分片加载失败，请重新构建验收台。</p>' });
+      }
+    }
     const needs = c ? c.needs : 'doc';
     const theme = c && c.theme ? c.theme : document.documentElement.dataset.theme || 'light';
     const css = needs === 'design' ? D.css.design : D.css.base;

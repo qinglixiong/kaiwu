@@ -6,3 +6,4 @@ export { AgentError } from './errors.mjs';
 export { validateArgs, assertArgs } from './schema.mjs';
 export { createToolRegistry } from './tools.mjs';
 export { createAgentRunner } from './runner.mjs';
+export { buildContractToolDefinitions, createContractToolOrchestrator } from './contract-tools.mjs';

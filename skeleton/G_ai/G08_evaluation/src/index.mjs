@@ -19,3 +19,4 @@ export {
   piiRule,
   promptInjectionRule,
 } from './guardrails.mjs';
+export { buildContractEvalCases, createAiToolTarget, runToolEval, replayToolEval, evalDigest } from './ai-eval.mjs';

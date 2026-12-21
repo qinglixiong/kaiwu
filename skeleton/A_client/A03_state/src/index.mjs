@@ -35,3 +35,4 @@ export const rootReducer = combineReducers({
 export function createAppStore(preloadedState) {
   return createStore(rootReducer, preloadedState);
 }export { createImportWizardState, reduceImportWizard, createReportFilterState } from './data-ops-state.mjs';
+export { createOfflineState, reduceOffline, pendingCountOf, openConflictCountOf } from './offline-state.mjs';

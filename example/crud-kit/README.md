@@ -103,3 +103,14 @@ F03 出站安全客户端 `F_infrastructure/F03_integration/src/outbound-webhook
 | 客户端投影 | `A_client/A01_view/src/data-ops-view.mjs`、`A03_state/src/data-ops-state.mjs`、`A06_data_access/src/data-ops-client.mjs`、`A10_design_system/src/data-ops-slots.mjs` | 报表页/导入向导/打印预览视图、导入向导状态机、数据运营客户端与新增槽位；不改壳体既有交互 |
 
 验收证据见 `example/crud-kit/tests/business-s30.test.mjs`、`skeleton/I_delivery/I03_test/tests/crud_kit_s30_e2e.test.mjs`、各层单测与 `检查业务装配套.mjs` 的 S30 负例/静态安全断言。未达标边界登记为 TD-0009（最小 XLSX、内存报表聚合、任务队列未内置调度器、演示适配器与原生打印）。
+
+
+## S31 规模化与智能装配（契约 DX / AI 闭环 / MCP / 离线 / 多语言 / 模块组合）
+
+`business.mjs` 在 S30 之上追加 S31 装配（全部复用既有层，不新增层、不引入第三方依赖、不改壳体交互）：
+
+- 入口：`example/crud-kit/modules/retail-module.mjs`（供应商/采购单/入库单三资源模块清单＋菜单/权限/订阅/连接器/迁移/特性开关＋报表/打印规格），`assembleModules` 做编译期 DAG 组合，`deriveContractBundle` 仅靠契约派生 API/权限/AI 工具/测试清单。
+- AI 闭环：`createAiOperationsBridge` 复用 `dispatchAs`，写动作强制审批＋幂等键，`dryRun` 预览差异，审计只记指纹不落明文，成功后生成补偿任务；`createMcpGateway` 暴露 JSON-RPC 工具并限制 schema 管理仅 `schema:admin`，Agent Skill 列表只给摘要、`skills/get` 按需取正文。
+- 离线/多语言/运营台：`createOfflineSyncBridge` 支持幂等重放与版本冲突；`deriveI18nCatalog`/`createI18nRuntime` 派生并切换 zh-CN/en；`createTenantConsoleBridge` 仅显式 `platform:admin` 可管租户套餐/开关/用量/审计 CSV。
+
+验收证据见 `example/crud-kit/tests/business-s31.test.mjs`、`skeleton/I_delivery/I03_test/tests/crud_kit_s31_e2e.test.mjs`、各层 S31 单测与 `检查业务装配套.mjs` 的 S31 静态安全断言；J10 验收台已改为壳＋`out/chunks/` 同源分片按需加载（索引约 0.45 MiB，门禁 R-CN-19 校验分片体积/入库）。未达标边界登记为 TD-0010。

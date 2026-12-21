@@ -33,7 +33,7 @@ const allowedDomains = {
   J: null,
 };
 const SOURCE_EXT = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.vue', '.svelte', '.py', '.go', '.java', '.kt', '.swift', '.rb', '.rs', '.php', '.cs']);
-const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', 'output']);
+const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', 'output', 'out']);
 
 // 收集层目录与源码文件
 const layers = []; // {code, letter, absDir}

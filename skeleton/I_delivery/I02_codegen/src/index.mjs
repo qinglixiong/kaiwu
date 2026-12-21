@@ -11,3 +11,5 @@ export {
 } from './resource-kit.mjs';
 export { aiToolsFromContract } from '#b07';
 export { migrationFromContract, migrateContracts } from './resource-migration.mjs';
+
+export { contractDxPlan } from './contract-dx-kit.mjs';

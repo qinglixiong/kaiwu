@@ -39,3 +39,22 @@ export {
   createCrudProtocol,
   describeCrudActions,
 } from './crud-protocol.mjs';
+export {
+  ContractDxError,
+  contractDraftFromTable,
+  renderContractSource,
+  lintContract,
+  formatLintReport,
+  analyzeContractImpact,
+  deriveContractBundle,
+  defineContractVersion,
+  assertContractUsable,
+  diffContractVersions,
+} from './contract-dx.mjs';
+export {
+  ModuleGraphError,
+  defineModuleManifest,
+  validateModuleGraph,
+  composeModules,
+  moduleManifestDigest,
+} from './module-manifest.mjs';

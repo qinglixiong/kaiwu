@@ -4,13 +4,14 @@
  * 由 B07 契约套件提供、C05 系统域桥接 F04 会话/角色策略并完成空租户种子初始化。
  */
 import { readFile } from 'node:fs/promises';
-import { defineResourceContract, allActionsOf, systemAdminContractsByName } from '../../skeleton/B_edge/B07_contract/src/index.mjs';
+import { defineResourceContract, defineModuleManifest, allActionsOf, systemAdminContractsByName } from '../../skeleton/B_edge/B07_contract/src/index.mjs';
 import {
   createCrudApplication, createStoreRegistry, defineRoutes,
   createSessionActorResolver, createAuthPolicy, createSystemAdminBridge,
   createCrudEventStoreSink, createCrudSearchBridge, createCrudReadModelBridge, createCrudToolkit,
   createConnectorRegistry, createAutomationEngine, createOutboxWorker,
   createDataOperationsBridge, createTenantQuotaManager, createRateLimiter, createEventCacheInvalidator,
+  createAiOperationsBridge, createMcpGateway, assembleModules, createTenantConsoleBridge, createOfflineSyncBridge,
 } from '../../skeleton/C_application/C05_composition_root/src/index.mjs';
 import { createUseCaseRuntime, createApprovalService, createApprovalDirectory } from '../../skeleton/C_application/C01_service/src/index.mjs';
 import { createMemoryAuth, buildSessionCookie } from '../../skeleton/F_infrastructure/F04_auth/src/index.mjs';
@@ -24,6 +25,13 @@ import { createMemoryBus, createMemoryCursorStore } from '../../skeleton/F_infra
 import { createNotificationService } from '../../skeleton/F_infrastructure/F06_notification/src/index.mjs';
 import { menuSeedFromContract } from '../../skeleton/I_delivery/I02_codegen/src/index.mjs';
 import { productContract, productGuards } from './products.mjs';
+import { retailModule, retailReports, retailPrints } from './modules/retail-module.mjs';
+import { deriveI18nCatalog, createI18nRuntime } from '../../skeleton/H_cross_cutting/H07_i18n/src/index.mjs';
+import { buildContractToolDefinitions, createContractToolOrchestrator } from '../../skeleton/G_ai/G06_agent/src/index.mjs';
+import { buildContractEvalCases, runToolEval } from '../../skeleton/G_ai/G08_evaluation/src/index.mjs';
+import { parseNaturalLanguageFilter } from '../../skeleton/D_domain/D01_service/src/index.mjs';
+import { deriveContractBundle } from '../../skeleton/B_edge/B07_contract/src/index.mjs';
+import { S31_SLOTS } from '../../skeleton/A_client/A10_design_system/src/index.mjs';
 
 export const rolePermissions = {
   admin: ['*'],
@@ -461,9 +469,55 @@ export async function createBusinessExample() {
     view: { renderReportPage, renderImportWizard },
   };
 
+  // ---- S31 规模化与智能装配：模块组合、契约 DX、AI 审批闭环、MCP、离线、多语言、评测 ----
+  const pilotModule = defineModuleManifest({
+    name: 'crud-pilot', title: '通用试点模块', version: '1.0.0',
+    resources: pilotContracts,
+    menus: pilotContracts.map((c) => ({ id: c.name, title: c.title, permission: `${c.name}:list` })),
+    permissions: pilotContracts.flatMap((c) => [`${c.name}:list`, `${c.name}:add`, `${c.name}:update`]),
+    connectors: ['erp'], featureFlags: ['crud.ai-assistant'],
+  });
+  const s31Modules = assembleModules([pilotModule, retailModule]);
+  const s31CompQueue = { tasks: [], async enqueue(task) { const t = { id: `comp${++seq}`, ...task }; this.tasks.push(t); return t; } };
+  const s31AiOps = createAiOperationsBridge({
+    app, contracts: pilotContracts, policy: createAuthPolicy({ authService: auth }), audit: auditPort, clock: { now: s30Clock }, compensationQueue: s31CompQueue, allowDelete: false,
+  });
+  const s31Mcp = createMcpGateway({
+    aiOps: s31AiOps, contracts: pilotContracts, schemaOpsEnabled: true, allowedOrigins: ['https://console.demo'],
+    schemaTools: [{ name: 'schema_add_field', description: '管理员新增契约字段', handler: async () => ({ ok: true }) }],
+    skills: [{ name: 'crud-guide', description: '平台 CRUD 操作指南（按需读取）', body: '# CRUD 操作指南\n写动作需审批与幂等键。' }],
+    audit: auditPort, clock: { now: s30Clock },
+  });
+  const s31Offline = createOfflineSyncBridge({ app, contracts: pilotContracts, clock: { now: s30Clock } });
+  const s31Tenant = createTenantConsoleBridge({
+    tenants: [{ id: 't1', name: '演示租户', plan: 'pro', status: 'active' }, { id: 't2', name: '二号租户', plan: 'free', status: 'active' }],
+    flags: { 'retail.ai-assistant': false, 'retail.offline-sync': true },
+    audit: auditPort, clock: { now: s30Clock }, quotaManager: s30Quotas,
+  });
+  const s31Catalog = deriveI18nCatalog({
+    contracts: pilotContracts, menus: s31Modules.menus,
+    notifications: { 'order-paid': '订单已收款' }, prints: { purchaseOrder: retailPrints.purchaseOrder.title },
+  });
+  const s31I18n = createI18nRuntime({ catalogs: s31Catalog.catalogs, fallback: 'zh-CN' });
+  const s31Orchestrator = createContractToolOrchestrator({ aiOps: s31AiOps, contracts: pilotContracts });
+  const s31ToolDefs = buildContractToolDefinitions(pilotContracts);
+  const s31EvalCases = buildContractEvalCases([orderContract, customerContract]);
+  const s31RetailBundle = deriveContractBundle(retailModule.contracts[0], { specs: retailModule.contracts });
+  const s31 = {
+    modules: s31Modules, retail: { module: retailModule, reports: retailReports, prints: retailPrints, bundle: s31RetailBundle, contracts: retailModule.contracts },
+    aiOps: s31AiOps, mcp: s31Mcp, offline: s31Offline, tenantConsole: s31Tenant, compensationQueue: s31CompQueue,
+    i18n: { catalog: s31Catalog, runtime: s31I18n },
+    orchestrator: s31Orchestrator, toolDefinitions: s31ToolDefs, evalCases: s31EvalCases, runToolEval,
+    parseFilter: (text, fields) => parseNaturalLanguageFilter(text, { fields }),
+    slots: S31_SLOTS,
+    platformAdmin: { id: 'platform-ops', perms: ['platform:admin'] },
+    schemaAdmin: { id: userIdOf.admin, perms: ['*'], schema: 'admin' },
+    actions: { buildContractEvalCases },
+  };
+
   return {
     app, auth, tokens, objectStore, eventStore, toolkit, observed,
-    s29, s30,
+    s29, s30, s31,
     auditEntries, sources, contracts: pilotContracts, seedCustomer: customer, seedOrder: order,
     systemAdmin, bootstrap, tenant: 't1',
     searchBridge: createCrudSearchBridge(customerContract),
