@@ -10,6 +10,7 @@ import { h } from '#a01';
 import { discoverProjects, applyMount, SECTIONS } from './discover.mjs';
 import { createAuth, SESSION_COOKIE, parseCookies } from './auth.mjs';
 import { renderShell, icon, SECTION_LABEL } from './shell.mjs';
+import { wrapStandaloneResponse } from './switcher.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -68,7 +69,7 @@ function readCss(skeletonDir, projects) {
   return css;
 }
 
-const CLIENT_JS = `// 应用壳最小增强：确认提示 + 筛选下拉自动提交 + 返回上一页
+const CLIENT_JS = `// 应用壳最小增强：确认提示 + 筛选下拉自动提交 + 同壳项目切换（内容区热替换，不整页刷新）
 document.addEventListener('click', function (e) {
   var el = e.target.closest ? e.target.closest('[data-confirm]') : null;
   if (el && !window.confirm(el.getAttribute('data-confirm'))) { e.preventDefault(); e.stopPropagation(); }
@@ -77,6 +78,33 @@ document.addEventListener('change', function (e) {
   var el = e.target;
   if (el && el.matches && el.matches('[data-autosubmit]')) { el.form && el.form.submit(); }
 });
+(function () {
+  function swap(url, push) {
+    fetch(url, { credentials: 'same-origin', headers: { 'X-Kaiwu-Shell': 'switch' } }).then(function (r) {
+      if (!r.ok) throw new Error('status ' + r.status);
+      return r.text();
+    }).then(function (html) {
+      var doc = new DOMParser().parseFromString(html, 'text/html');
+      var next = doc.getElementById('app');
+      var cur = document.getElementById('app');
+      if (!next || !cur) { location.href = url; return; }
+      cur.innerHTML = next.innerHTML;
+      document.title = doc.title;
+      if (doc.documentElement.getAttribute('data-brand')) document.documentElement.setAttribute('data-brand', doc.documentElement.getAttribute('data-brand'));
+      if (doc.documentElement.getAttribute('data-shell')) document.documentElement.setAttribute('data-shell', doc.documentElement.getAttribute('data-shell'));
+      if (push) history.pushState({ kaiwuShell: 1 }, '', url);
+      window.scrollTo(0, 0);
+    }).catch(function () { location.href = url; });
+  }
+  document.addEventListener('click', function (e) {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var a = e.target.closest ? e.target.closest('a.app-project-chip[data-runtime="host"]') : null;
+    if (!a || !a.href) return;
+    e.preventDefault();
+    swap(a.href, true);
+  });
+  window.addEventListener('popstate', function () { swap(location.href, false); });
+})();
 `;
 
 function loginHtml({ csrf, next, error, config, projects }) {
@@ -368,7 +396,7 @@ export async function createAppHost({ rootDir, config, profileName = 'dev', data
         const savedUrl = req.url;
         req.url = stripped + url.search;
         try {
-          await handler(req, res, { project: standalone, pathname: stripped, query });
+          await wrapStandaloneResponse(req, res, handler, { project: standalone, pathname: stripped, query }, { mounted, currentId: standalone.id });
         } finally {
           req.url = savedUrl;
         }
