@@ -1,0 +1,29 @@
+schema: asset-ledger/1
+updated: 2026-12-21
+note: 可复用资产台账（先查后用）；每项写清契约/位置/负责人/状态/示例与来源，新增资产先在此登记。
+assets:
+  - id: crud-kit
+    name: 业务装配套（资源契约驱动 CRUD）
+    type: 业务装配方案
+    position:
+      contract: B_edge/B07_contract/contracts/resource.md
+      rules: D_domain/D01_service/src/crud-kit-rules.mjs
+      usecase: C_application/C01_service/src/crud-kit.mjs
+      wiring: C_application/C05_composition_root/src/crud-wiring.mjs
+      client: A_client/A06_data_access/src/crud_client.mjs
+      state: A_client/A03_state/src/crud.mjs
+      view: A_client/A01_view/src/crud-view.mjs
+      generator: I_delivery/I02_codegen/src/resource-kit.mjs
+      test: I_delivery/I03_test/tests/crud_kit_e2e.test.mjs
+    contract: B_edge/B07_contract/contracts/resource.md
+    owner: 治理者 / 业务装配套批次
+    status: active
+    scenarios:
+      - 新业务资源的标准增删改查（列表/分页/详情/新增/更新/删除）
+      - 需要权限点/数据范围/字段校验/业务守卫/审计/通用页的资源
+      - 从资源契约派生 E02 表声明、菜单权限种子、OpenAPI 与资源骨架
+    example: example/crud-kit
+    source_license: 本项目原创（AGPL-3.0）；对标公开文档见 ADR-0010，未搬运外部代码
+    decision: J_governance/J02_docs/adr/ADR-0010-业务装配套资源契约驱动CRUD.md
+    gate: J_governance/J03_rules/门禁/检查业务装配套.mjs
+    notes: 不整体内化 cool-admin；不做低代码平台；不自动建表；存量 example/admin-scaffold 并存过渡

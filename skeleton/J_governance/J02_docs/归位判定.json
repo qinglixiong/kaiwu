@@ -46,6 +46,10 @@
     { "concept": "大模型统一调用网关/多供应商路由", "kind": "适配器", "layer": "G03", "basis": "data/G03.json boundary" },
     { "concept": "跨层集成/契约/E2E/验收测试", "kind": "交付", "layer": "I03", "basis": "分层标准§三 I03 duty" },
     { "concept": "架构规则/检查脚本/质量门", "kind": "治理", "layer": "J03", "basis": "分层标准§三 J03 duty" },
-    { "concept": "文档体系/设计说明/ADR/操作指南", "kind": "治理", "layer": "J02", "basis": "分层标准§三 J02 duty" }
+    { "concept": "文档体系/设计说明/ADR/操作指南", "kind": "治理", "layer": "J02", "basis": "分层标准§三 J02 duty" },
+    { "concept": "资源契约与 CRUD 动作协议（字段/动作/权限派生/错误信封）", "kind": "端口", "layer": "B07", "basis": "data/B07.json boundary＋分层标准§三 B07 duty" },
+    { "concept": "资源字段通用校验规则与纯守卫编排（零 IO）", "kind": "内容", "layer": "D01", "basis": "data/D01.json boundary" },
+    { "concept": "通用 CRUD 六动作用例编排（鉴权→校验→范围→守卫→保存→审计）", "kind": "编排", "layer": "C01", "basis": "data/C01.json boundary" },
+    { "concept": "业务装配套装配根（createCrudApplication：选源/路由/策略/审计/租户落章）", "kind": "装配", "layer": "C05", "basis": "data/C05.json boundary" }
   ]
 }

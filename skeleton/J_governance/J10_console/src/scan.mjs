@@ -14,6 +14,7 @@ const MAX_TEXT = 400 * 1024;
 /* 已在生成视图投影的机器读取源数据：不内嵌进单页 HTML（托管平台单文件上限 R-CN-18）。
    层内标准 data → 「层内标准总览」视图；设计系统令牌/图标/契约源数据 → 各自视图。
    树节点仍保留（R-CN-01 覆盖），只把内容换成指引 stub，与层内标准 data 同一范式。 */
+const LAYER_STANDARD_DOC = /^skeleton\/J_governance\/J02_docs\/层内结构\/[^/]+层内结构标准\.md$/;
 const VIEW_PROJECTED_SOURCE = /^(skeleton\/J_governance\/J02_docs\/层内结构\/data\/[^/]+\.json|skeleton\/A_client\/A10_design_system\/tokens\/generated\/manifest\.json|skeleton\/A_client\/A10_design_system\/tokens\/(core|semantic)\.json|skeleton\/A_client\/A10_design_system\/themes\/[^/]+\/theme\.json|skeleton\/A_client\/A10_design_system\/icons\/(source|index)\.json|skeleton\/A_client\/A02_interaction\/contracts\/intents\.json|skeleton\/A_client\/A01_view\/contracts\/components\.json)$/;
 function viewProjectedStub(name, rel) {
   if (rel.includes('/层内结构/data/')) {
@@ -47,7 +48,10 @@ function walk(dir, root, nodes, contents) {
     if (TEXT_EXT.has(ext) && size <= MAX_TEXT) {
       const raw = fs.readFileSync(full, 'utf8');
       node.lines = raw.split('\n').length;
-      if (ext === '.md') {
+      if (ext === '.md' && LAYER_STANDARD_DOC.test(rel)) {
+        // 层内结构标准生成物：已由「层内标准总览」视图投影，不重复内嵌全文（R-CN-18 单文件体积上限）。
+        contents[rel] = `<div class="meta"><p><b>${esc(e.name)}</b></p><p>层内结构标准生成物（由 <code>J02_docs/层内结构/data/</code> 投影，不手改）。<br>阅读请打开「层内标准总览」视图，避免在单页内重复内嵌全部 42 份层标准。</p></div>`;
+      } else if (ext === '.md') {
         contents[rel] = `<article class="doc">${mdToHtml(raw)}</article>`;
       } else if (VIEW_PROJECTED_SOURCE.test(rel)) {
         // 机器读取源数据（已在生成视图投影）：不内嵌进单页 HTML（托管平台单文件上限 R-CN-18）。

@@ -140,6 +140,13 @@
       "owner": "J_governance/J03_rules/规则清单.md",
       "projections": [],
       "gate": "J_governance/J03_rules/门禁/检查规则追溯.mjs"
+    },
+    {
+      "id": "crud.resource-kit",
+      "topic": "业务装配套资源契约口径：字段/动作/权限派生/数据范围/审计/统一错误信封的单一业务声明",
+      "owner": "B_edge/B07_contract/contracts/resource.md",
+      "projections": [],
+      "gate": "J_governance/J03_rules/门禁/检查业务装配套.mjs"
     }
   ],
   "indexes": [

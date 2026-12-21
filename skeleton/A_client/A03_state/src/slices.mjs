@@ -132,7 +132,7 @@ export function sessionReducer(state = initialSession, action) {
   }
 }
 
-const IDLE_RESOURCE = Object.freeze({ status: 'idle', rows: [], nextCursor: null, error: null, updatedAt: null });
+const IDLE_RESOURCE = Object.freeze({ status: 'idle', rows: [], nextCursor: null, total: null, page: null, pageSize: null, engine: null, error: null, updatedAt: null });
 
 export function resourceEntry(resources, key) {
   return resources[key] ?? IDLE_RESOURCE;
@@ -156,6 +156,10 @@ export function resourcesReducer(state = {}, action) {
           status: 'success',
           rows: Array.isArray(page.rows) ? page.rows : [],
           nextCursor: page.nextCursor ?? null,
+          total: page.total ?? null,
+          page: page.page ?? null,
+          pageSize: page.pageSize ?? null,
+          engine: page.engine ?? null,
           error: null,
           updatedAt: action.payload?.updatedAt ?? null,
         },
@@ -174,7 +178,7 @@ export function resourcesReducer(state = {}, action) {
       for (const raw of keys) {
         const key = String(raw ?? '');
         if (!key || !(key in next)) continue;
-        next[key] = { ...next[key], status: 'idle', rows: [], nextCursor: null, error: null, updatedAt: null };
+        next[key] = { ...next[key], status: 'idle', rows: [], nextCursor: null, total: null, page: null, pageSize: null, engine: null, error: null, updatedAt: null };
         changed = true;
       }
       return changed ? next : state;

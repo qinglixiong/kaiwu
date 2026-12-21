@@ -17,6 +17,7 @@ export {
 export * from './selectors.mjs';
 export { intentToActions, connectIntents, STATE_INTENT_IDS } from './intents.mjs';
 export { loadResource, saveEntity, removeEntity, submitForm } from './resources.mjs';
+export { loadCrudPage, createCrudRecord, updateCrudRecord, deleteCrudRecord } from './crud.mjs';
 
 /** 根 reducer：四个切片合并，单 store 单一状态树 */
 export const rootReducer = combineReducers({

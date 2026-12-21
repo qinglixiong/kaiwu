@@ -16,7 +16,7 @@ export class MappingError extends Error {
 }
 
 const IDENT = /^[A-Za-z_][A-Za-z0-9_]*$/;
-const TYPES = new Set(['TEXT', 'INTEGER']);
+const TYPES = new Set(['TEXT', 'INTEGER', 'REAL']);
 
 /** 标识符白名单：表名、列名、集合名只允许字母/数字/下划线且不以数字开头。 */
 export function safeIdentifier(name, what = '标识符') {
@@ -35,7 +35,7 @@ function normalizeColumn(col) {
   const field = safeIdentifier(col.field, '字段名');
   const column = safeIdentifier(col.col ?? field, '列名');
   const type = col.type ?? 'TEXT';
-  if (!TYPES.has(type)) throw new MappingError(`列 ${column} 类型只允许 TEXT 或 INTEGER：${String(type)}`);
+  if (!TYPES.has(type)) throw new MappingError(`列 ${column} 类型只允许 TEXT、INTEGER 或 REAL：${String(type)}`);
   const out = { field, col: column, type };
   if (col.notNull !== undefined) out.notNull = Boolean(col.notNull);
   if (col.default !== undefined) {

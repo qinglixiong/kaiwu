@@ -9,3 +9,4 @@ export {
 export { DEPLOYMENT_KINDS, DEPLOYMENT_PROFILES, profileFor } from './deployment.mjs';
 export { LIFECYCLE_TRANSITIONS, createLifecycle } from './lifecycle.mjs';
 export { CompositionError, isCompositionError } from './errors.mjs';
+export { createCrudApplication } from './crud-wiring.mjs';

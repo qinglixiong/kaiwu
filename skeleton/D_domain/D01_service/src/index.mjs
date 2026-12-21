@@ -6,3 +6,4 @@
 export * from './codegen.mjs';
 export * from './log-stats.mjs';
 export * from './crud-rules.mjs';
+export * from './crud-kit-rules.mjs';

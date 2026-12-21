@@ -1,0 +1,23 @@
+/**
+ * B07 契约层公开面：资源契约与 CRUD 动作协议。
+ * 既有 server.md / remote-wire.md 仍为独立冻结契约；本入口只新增资源声明能力。
+ */
+export {
+  RESOURCE_CONTRACT_SCHEMA,
+  FIELD_TYPES,
+  ContractError,
+  defineResourceContract,
+  isResourceContract,
+  fieldOf,
+  permissionsOf,
+  actionOf,
+  actionsOf,
+  writableFieldsOf,
+  publicFieldsOf,
+} from './resource-contract.mjs';
+export {
+  CRUD_VERBS,
+  ProtocolError,
+  createCrudProtocol,
+  describeCrudActions,
+} from './crud-protocol.mjs';

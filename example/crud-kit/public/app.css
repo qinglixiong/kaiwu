@@ -1,0 +1,26 @@
+:root { color-scheme: light; --border: #d9dee7; --muted: #667085; --accent: #1f6feb; --bg: #f6f8fb; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: #101828; font: 14px/1.6 system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
+.crud-app { max-width: 960px; margin: 32px auto; padding: 0 20px; display: grid; gap: 20px; }
+.crud-resource, .crud-form { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; }
+.crud-resource__head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.crud-resource__head h2 { margin: 0; font-size: 18px; }
+.crud-resource__search { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+.crud-resource__search input { width: 190px; }
+button { border: 1px solid var(--border); background: #fff; border-radius: 6px; padding: 6px 12px; cursor: pointer; color: #101828; }
+button[type="submit"], button[data-action="create"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+button[data-action="delete"] { color: #b42318; border-color: #f3c7c4; }
+.crud-resource__table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+.crud-resource__table th, .crud-resource__table td { border-bottom: 1px solid var(--border); padding: 8px 10px; text-align: left; }
+.crud-resource__table th { background: #f8fafc; color: var(--muted); font-weight: 600; }
+.crud-resource__actions { display: flex; gap: 6px; }
+.crud-resource__summary { color: var(--muted); font-size: 12px; margin: 10px 0 0; }
+.crud-form { display: grid; gap: 12px; }
+.crud-form h3 { margin: 0; font-size: 16px; }
+.crud-form__field { display: grid; gap: 4px; }
+.crud-form__field label { color: #344054; font-weight: 500; }
+.crud-form input[type="text"], .crud-form input[type="number"], .crud-form input[type="search"], .crud-form select, .crud-form textarea { width: 100%; border: 1px solid var(--border); border-radius: 6px; padding: 7px 9px; font: inherit; }
+.crud-form input[type="checkbox"] { width: 18px; height: 18px; justify-self: start; }
+.crud-form__actions { display: flex; gap: 8px; }
+.crud-form [role="alert"] { margin: 0; color: #b42318; font-size: 12px; }
+@media (max-width: 640px) { .crud-app { margin: 16px auto; } .crud-resource, .crud-form { padding: 14px; } }
