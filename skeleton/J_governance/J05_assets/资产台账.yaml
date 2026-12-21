@@ -66,12 +66,12 @@ assets:
       - 需要权限点/数据范围/字段校验/业务守卫/审计/通用页的资源
       - 从资源契约派生 E02 表声明、菜单权限种子、OpenAPI 与资源骨架
     example: projects/crud-kit
-    source_license: 本项目原创（AGPL-3.0）；对标公开文档见 ADR-0018，未搬运外部代码
-    decision: J_governance/J02_docs/adr/ADR-0018-业务装配套资源契约驱动CRUD.md
-    decision_v2: J_governance/J02_docs/adr/ADR-0019-业务装配套v2能力边界与安全默认.md
-    decision_v3: J_governance/J02_docs/adr/ADR-0021-业务装配套可用性底座实现决策.md
-    decision_v4: J_governance/J02_docs/adr/ADR-0022-S29业务闭环实现决策.md
-    decision_v5: J_governance/J02_docs/adr/ADR-0023-S30数据运营实现决策.md
-    decision_v6: J_governance/J02_docs/adr/ADR-0024-S31规模化与智能实现决策.md
+    source_license: 本项目原创（AGPL-3.0）；对标公开文档见 ADR-0027，未搬运外部代码
+    decision: J_governance/J02_docs/adr/ADR-0027-业务装配套资源契约驱动CRUD.md
+    decision_v2: J_governance/J02_docs/adr/ADR-0028-业务装配套v2能力边界与安全默认.md
+    decision_v3: J_governance/J02_docs/adr/ADR-0030-业务装配套可用性底座实现决策.md
+    decision_v4: J_governance/J02_docs/adr/ADR-0031-S29业务闭环实现决策.md
+    decision_v5: J_governance/J02_docs/adr/ADR-0032-S30数据运营实现决策.md
+    decision_v6: J_governance/J02_docs/adr/ADR-0033-S31规模化与智能实现决策.md
     gate: J_governance/J03_rules/门禁/检查业务装配套.mjs
     notes: 不整体内化 cool-admin；不做低代码平台；不自动建表；存量 projects/admin-scaffold 并存过渡；S27 增 v2 显式能力与 projects/crud-kit/shared/business.mjs 多资源试点；S28 增通用页浏览器运行时、系统域 9 类契约与桥、基础附件上传下载与 12 资源试点；S29 增跨资源用例、Outbox 自动化、出站 Webhook 安全与轻量多级审批，example 扩至 14 契约并接业务闭环；S30 增 XLSX/异步导入导出、行级/字段条件权限与共享、AES-256-GCM 字段加密、声明式报表/看板/打印、缓存失效/配额限流与大报表读模型快照；S31 增契约 DX/模块清单/行业样例、AI 写审批幂等审计补偿与 MCP、多语言/响应式/离线同步、跨租户运营台、工具编排评测与 J10 同源分片拆包

@@ -82,7 +82,7 @@ node --test projects/crud-kit/tests/business.test.mjs projects/crud-kit/tests/bu
 
 相比 S26，单个资源仍然只需声明契约；登录会话、租户隔离、关联展开脱敏、流程状态机、软删除与恢复、批量修改删除、CSV 导入导出、附件上传下载、密码虚拟字段（只写不落库不回传）、只读审计、AI 工具定义与权限、事件/搜索/读模型桥都由既有层提供。通用页浏览器运行时由 `A_client/A01_view/src/crud-runtime.client.mjs` 提供（846 行，属 A01 视图层），系统域桥由 `C_application/C05_composition_root/src/crud-system.mjs`（404 行）提供，系统域契约由 `B_edge/B07_contract/src/system-contracts.mjs`（143 行）提供，业务文件不复制这些实现。
 
-剩余边界与 ADR-0011/ADR-0012 一致：不做低代码拖拽、完整 BPMN、生产自动 DDL、动态插件热加载、XLSX 解析、多语言/离线同步/打印模板与内置模型供应商调用。
+剩余边界与 ADR-0028/ADR-0029 一致：不做低代码拖拽、完整 BPMN、生产自动 DDL、动态插件热加载、XLSX 解析、多语言/离线同步/打印模板与内置模型供应商调用。
 
 ## S29 业务闭环装配（用例 / Outbox / 自动化 / 审批）
 

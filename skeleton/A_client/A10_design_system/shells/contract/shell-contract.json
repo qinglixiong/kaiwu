@@ -1,0 +1,102 @@
+{
+  "$schema": "a10/shell-contract@1",
+  "name": "kaiwu-shell-contract",
+  "version": "1.0.0",
+  "status": "active",
+  "source": "ADR-0017",
+  "description": "A10 壳槽位契约唯一源：槽位词典（Named Slots）+ 壳能力声明规则（Shell Capability Declaration）。页面模型契约见 A01 contracts/page-model.schema.json。",
+  "requiredSlots": [
+    "main"
+  ],
+  "slots": [
+    {
+      "id": "project-switcher",
+      "group": "global",
+      "label": "项目切换",
+      "description": "项目切换入口与当前项目标识"
+    },
+    {
+      "id": "brand",
+      "group": "global",
+      "label": "品牌",
+      "description": "产品/品牌标识与名称"
+    },
+    {
+      "id": "primary-nav",
+      "group": "navigation",
+      "label": "主导航",
+      "description": "模块与页面导航树"
+    },
+    {
+      "id": "topbar",
+      "group": "navigation",
+      "label": "顶栏",
+      "description": "全局操作区（主题、折叠、工具入口）"
+    },
+    {
+      "id": "tabs",
+      "group": "navigation",
+      "label": "页签",
+      "description": "已打开页面标签条与关闭动作"
+    },
+    {
+      "id": "page-header",
+      "group": "content",
+      "label": "页头",
+      "description": "页面标题、面包屑、页面级动作区"
+    },
+    {
+      "id": "main",
+      "group": "content",
+      "label": "主内容",
+      "description": "当前页面的主内容容器（必填槽位）"
+    },
+    {
+      "id": "detail-panel",
+      "group": "content",
+      "label": "右侧详情",
+      "description": "右栏/抽屉式详情面板"
+    },
+    {
+      "id": "notifications",
+      "group": "global",
+      "label": "通知",
+      "description": "消息与通知入口"
+    },
+    {
+      "id": "user-menu",
+      "group": "global",
+      "label": "用户菜单",
+      "description": "账号信息与退出等账号动作"
+    },
+    {
+      "id": "footer",
+      "group": "content",
+      "label": "底栏",
+      "description": "状态信息与版本等底栏内容"
+    },
+    {
+      "id": "overlay",
+      "group": "global",
+      "label": "浮层",
+      "description": "弹窗、提示与抽屉等顶层浮层容器"
+    }
+  ],
+  "capabilityStates": [
+    "provided",
+    "degraded",
+    "unsupported"
+  ],
+  "adapterKinds": [
+    "native",
+    "web-component",
+    "iframe"
+  ],
+  "policies": {
+    "unknownSlot": "error",
+    "missingRequiredSlot": "error",
+    "missingOptionalSlot": "error-unless-declared",
+    "degradation": "explicit-and-targeted",
+    "implicitFallback": false
+  }
+}

@@ -1,19 +1,19 @@
-# ADR-0025 · 主干整合：main（S32–S35）× Wave3 业务装配套（S26–S31/S36）
+# ADR-0034 · 主干整合：main（S32–S39）× Wave3 业务装配套（S26–S31/S36）
 
 - 状态：accepted
 - 日期：2026-12-21
 - deciders：用户（明确要求完美解决、不留过渡例外）＋治理 AI（整合执行）
 - next_review_due：2027-03-21
-- 关联：ADR-0017、ADR-0018～ADR-0024、ADR-0010～ADR-0016（main 线，编号保留）
+- 关联：ADR-0017（main 壳槽位契约与页面模型标准）、ADR-0004～ADR-0016（main 线，编号保留）；本分支 ADR-0026～ADR-0033
 
 ## 背景
 
-`main` 已演进至 S32–S35（统一装配、项目层规范、驾驶舱壳/内化方法、J10 单页视图增强），`wave2/j10-publish` 承载 S26–S31 业务装配套与 S36 整目录发布链路；两条线共同祖先 `3085e93`，重叠 16 个文件、12 处文本冲突，并存在 ADR 编号碰撞、验收台统一入口静态服务缺口、`example/crud-kit` 与 `R-PROJ-01` 冲突三个非标记冲突。
+`main` 已演进至 S39（统一装配、项目层规范、驾驶舱壳/内化方法、J10 单页视图增强、S35 驾驶舱 21 页复刻与多标签、S36 行业标准默认对标、S37 壳槽位契约与页面模型标准、S38 C05 壳改造端口与适配器、S39 驾驶舱页面迁到页面模型），`wave2/j10-publish` 承载 S26–S31 业务装配套与 S36 整目录发布链路；两条线共同祖先 `3085e93`，重叠 16 个文件、12 处文本冲突，并存在 ADR 编号碰撞、验收台统一入口静态服务缺口、`example/crud-kit` 与 `R-PROJ-01` 冲突三个非标记冲突。
 
 ## 决策
 
 1. **整合方式**：以 `main` 为基线新建 `integration/s36-into-main`，合入 `wave2/j10-publish`；冲突逐项按语义合并，不整侧覆盖：层公开面取并集；规则/门禁/测试同时保留两边条目；`scan.mjs` 合并视图投影、层标准/测试不内嵌与 main 的大源码/absorbed 跳过逻辑；J10 统一走同源壳 + chunks + releaseDigest 整目录发布。
-2. **ADR 编号治理**：main 保留 ADR-0010～0016；业务装配套 7 份 ADR 重编号为 ADR-0018～0024，S36 保持 ADR-0017；门禁、台账、执行卡、README 引用同步。
+2. **ADR 编号治理**：main 保留 ADR-0004～0017（含 S37 的 ADR-0017）；业务装配套 ADR 重编号为 ADR-0027～ADR-0033，S36 J10 发布链路为 ADR-0026，本次整合为 ADR-0034；门禁、台账、执行卡、README 引用同步，避免 R-CN-23 编号重复。
 3. **验收台统一入口**：`projects/console/server.mjs` 从只放行 index 改为白名单放行 `/`、`/chunks/c-*.js`、`/version/status/publish.json`（路径越界 404）；`打开验收台.command` 每次先重建再走 `启动.mjs console`，同时保留 `本地预览.mjs` 供独立应急发布使用。
 4. **根 imports 同源**：根 `package.json` 的 `#别名` 与 `skeleton/package.json` 同步（补 `#b07`、`#i02`），并保留 `#shell-config`。
 5. **crud-kit 正式迁入 projects 标准项目（不设过渡例外、不留技术债）**：

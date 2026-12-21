@@ -1,0 +1,136 @@
+{
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "reference": "原无头项目（5173）与重构驾驶舱（5199）同视口对照",
+  "geometry": {
+    "shell": [
+      0,
+      0,
+      1440,
+      900
+    ],
+    "rail": [
+      2,
+      2,
+      232,
+      896
+    ],
+    "top": [
+      236,
+      2,
+      1202,
+      32
+    ],
+    "tabs": [
+      236,
+      36,
+      1202,
+      32
+    ],
+    "center": [
+      236,
+      70,
+      1202,
+      794
+    ],
+    "bottom": [
+      236,
+      866,
+      1202,
+      32
+    ],
+    "pagePadding": 24,
+    "h1": [
+      261,
+      95
+    ],
+    "toolbar": [
+      261,
+      163,
+      1152,
+      32
+    ],
+    "search": [
+      269,
+      167,
+      224,
+      24
+    ]
+  },
+  "pages": [
+    {
+      "route": "/cockpit/business/registry/projects",
+      "h1": "项目表",
+      "selector": "[data-managed-table=\"projects\"]"
+    },
+    {
+      "route": "/cockpit/business/registry/ledger",
+      "h1": "流水台账",
+      "selector": ".hs-view-bar-tabs"
+    },
+    {
+      "route": "/cockpit/business/registry/categories",
+      "h1": "类别表",
+      "selector": "[data-managed-table=\"categories\"]"
+    },
+    {
+      "route": "/cockpit/business/registry/artifacts",
+      "h1": "交付物回放",
+      "selector": "[data-managed-table=\"artifacts\"]"
+    },
+    {
+      "route": "/cockpit/business/registry/project-config?project=p-cockpit",
+      "h1": "项目工作台 · 驾驶舱",
+      "selector": ".hs-form"
+    },
+    {
+      "route": "/cockpit/business/help/architecture",
+      "h1": "地基架构手册",
+      "selector": ".hs-help-article"
+    },
+    {
+      "route": "/cockpit/business/design-assets/components",
+      "h1": "组件中心",
+      "selector": ".hs-cc-card"
+    },
+    {
+      "route": "/cockpit/business/design-assets/recipes",
+      "h1": "组合配方",
+      "selector": ".hs-cc-card"
+    },
+    {
+      "route": "/cockpit/manage/system/accounts",
+      "h1": "账户与安全",
+      "selector": "[data-managed-table=\"sys-accounts\"]"
+    },
+    {
+      "route": "/cockpit/manage/system/roles",
+      "h1": "角色与权限",
+      "selector": "[data-managed-table=\"sys-roles\"]"
+    },
+    {
+      "route": "/cockpit/manage/system/audit",
+      "h1": "审计日志",
+      "selector": "[data-managed-table=\"sys-audit\"]"
+    },
+    {
+      "route": "/cockpit/manage/system/settings",
+      "h1": "系统设置",
+      "selector": "[data-managed-table=\"sys-settings\"]"
+    },
+    {
+      "route": "/cockpit/manage/services/adapters",
+      "h1": "服务总览",
+      "selector": "[data-managed-table=\"svc-adapters\"]"
+    }
+  ],
+  "interactions": [
+    "多标签：固定首页+打开标签+关闭单个/关闭全部（sessionStorage）",
+    "侧栏：模块收起/展开、帮助文章锚点高亮",
+    "表格：搜索/排序/分页/每页条数/列显隐/导出 CSV",
+    "弹窗：修改密码/邀请账号/登记记录/规则编辑",
+    "组件中心：搜索过滤/总数徽标"
+  ]
+}

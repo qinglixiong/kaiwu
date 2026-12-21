@@ -5,11 +5,12 @@
 > **开工加载顺序（必须）**：先读本页 → 再读 `J_governance/J09_control_plane/加载协议.md` → 再按任务按需读对应层 README / 文档。**任何按卡施工/派工会话同样先读本页与加载协议：第一回合只出归口回执（加载协议 §七）并停下，等用户回「开工」后再建 worktree/改文件。**
 > **通用流程**：`J_governance/J04_skills/流程/交付与复盘流程.md`（开工→计划→执行→验证→复盘回写，每轮走完）；文档纪律见 `J_governance/J02_docs/分层标准.md` §十二。
 
-## 三条总则
+## 四条总则
 
 1. **依赖朝内**：`A_client / B_edge → C_application → D_domain`；`E_data / F_infrastructure / G_ai` 依赖 `D_domain/D08_port` 并实现它；`H_cross_cutting` 可被任何层用；`I_delivery / J_governance` 属开发期，不被运行时依赖。
 2. **内核是纯的**：`D_domain` 只写业务规则（聚合、实体、值对象、领域服务、领域事件、不变量、策略），不 import 框架/数据库/网络/UI/时间/随机，不产生副作用；需要外部能力只在 `D_domain/D08_port` 声明接口。
 3. **外圈做适配**：界面、接口、数据库、消息、模型、文件等具体实现全部住在外圈层，经端口接入；`C_application/C05_composition_root` 是唯一允许认识所有层的地方（只接线，不写规则）。
+4. **对标行业标准**：代码命名、目录结构、架构模式、契约接口、工程实践、交互与视觉一律用行业通用说法与顶级共识做法，不自创叫法、不凑合；常态对标方法唯一源＝`J_governance/J04_skills/技能/industry-best-practice/SKILL.md` §零，默认生效、不必用户提醒。
 
 ## 目录 = 层（域字母 A–J，层码 = 域字母 + 两位层序号）
 

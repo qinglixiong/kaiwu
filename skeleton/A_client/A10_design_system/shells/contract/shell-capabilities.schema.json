@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "a10/shell-capabilities.schema.json",
+  "title": "A10 壳能力声明（Shell Capability Declaration）",
+  "description": "每套壳声明自己相对 shell-contract.json 12 个标准槽位的能力：provided / degraded / unsupported。必须覆盖全部槽位，不允许未知槽位；degraded 必须指出降级目标与方式。",
+  "type": "object",
+  "required": [
+    "$schema",
+    "shell",
+    "contractVersion",
+    "adapter",
+    "slots"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "const": "a10/shell-capabilities@1"
+    },
+    "shell": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "contractVersion": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "adapter": {
+      "enum": [
+        "native",
+        "web-component",
+        "iframe"
+      ]
+    },
+    "slots": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "project-switcher",
+        "brand",
+        "primary-nav",
+        "topbar",
+        "tabs",
+        "page-header",
+        "main",
+        "detail-panel",
+        "notifications",
+        "user-menu",
+        "footer",
+        "overlay"
+      ],
+      "properties": {
+        "project-switcher": {
+          "$ref": "#/$defs/capability"
+        },
+        "brand": {
+          "$ref": "#/$defs/capability"
+        },
+        "primary-nav": {
+          "$ref": "#/$defs/capability"
+        },
+        "topbar": {
+          "$ref": "#/$defs/capability"
+        },
+        "tabs": {
+          "$ref": "#/$defs/capability"
+        },
+        "page-header": {
+          "$ref": "#/$defs/capability"
+        },
+        "main": {
+          "$ref": "#/$defs/capability"
+        },
+        "detail-panel": {
+          "$ref": "#/$defs/capability"
+        },
+        "notifications": {
+          "$ref": "#/$defs/capability"
+        },
+        "user-menu": {
+          "$ref": "#/$defs/capability"
+        },
+        "footer": {
+          "$ref": "#/$defs/capability"
+        },
+        "overlay": {
+          "$ref": "#/$defs/capability"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "capability": {
+      "type": "object",
+      "required": [
+        "state"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "state": {
+          "enum": [
+            "provided",
+            "degraded",
+            "unsupported"
+          ]
+        },
+        "degradation": {
+          "type": "object",
+          "required": [
+            "target",
+            "mode"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "target": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$"
+            },
+            "mode": {
+              "enum": [
+                "inline",
+                "replace"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

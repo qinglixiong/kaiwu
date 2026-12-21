@@ -123,6 +123,7 @@ export function discoverProjects(projectsRoot) {
                 order: Number.isFinite(pm.order) ? pm.order : 100,
                 hidden: pm.hidden === true,
                 icon: pm.icon ?? mm.icon ?? 'file',
+                children: Array.isArray(pm.children) ? pm.children : [],
                 route: `/${dir}/${section}/${modDir}/${pageDir}`,
                 pageDir: pageRoot,
                 viewFile,
@@ -135,6 +136,7 @@ export function discoverProjects(projectsRoot) {
             title: mm.title ?? modDir,
             icon: mm.icon ?? 'folder',
             order: Number.isFinite(mm.order) ? mm.order : 100,
+            collapsed: mm.collapsed === true,
             section,
             route: `/${dir}/${section}/${modDir}`,
             moduleDir: moduleRoot,
@@ -196,7 +198,8 @@ export function applyMount(projects, mount) {
       sections,
       modules,
       pages,
-      defaultPage: pages.find((p) => !p.hidden && p.section === sections[0])
+      defaultPage: pages.find((p) => !p.hidden && p.route === project.defaultRoute)
+        ?? pages.find((p) => !p.hidden && p.section === sections[0])
         ?? pages.find((p) => !p.hidden)
         ?? null,
     });

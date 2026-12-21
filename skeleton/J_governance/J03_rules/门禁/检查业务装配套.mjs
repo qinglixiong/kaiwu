@@ -164,28 +164,28 @@ if (!read('J_governance/J10_console/src/build.mjs').includes('chunks') || !read(
 /* 治理落位 */
 const adrDir = path.join(root, 'J_governance/J02_docs/adr');
 const adrFiles = fs.existsSync(adrDir) ? fs.readdirSync(adrDir) : [];
-const adrFile = adrFiles.find((n) => /^ADR-0018-.*\.md$/.test(n));
-if (!adrFile) errors.push('缺少 ADR-0018（业务装配套决策）');
+const adrFile = adrFiles.find((n) => /^ADR-0027-.*\.md$/.test(n));
+if (!adrFile) errors.push('缺少 ADR-0027（业务装配套决策）');
 else {
   const adrText = read(`J_governance/J02_docs/adr/${adrFile}`);
   for (const key of ['状态', '日期', 'deciders', 'next_review_due', '背景', '决策', '考虑过的选项', '后果']) {
-    if (!adrText.includes(key)) errors.push(`ADR-0018 缺少必填字段：${key}`);
+    if (!adrText.includes(key)) errors.push(`ADR-0027 缺少必填字段：${key}`);
   }
 }
-const adr11 = adrFiles.find((n) => /^ADR-0019-.*\.md$/.test(n));
-if (!adr11) errors.push('缺少 ADR-0019（业务装配套 v2 边界与安全默认）');
+const adr11 = adrFiles.find((n) => /^ADR-0028-.*\.md$/.test(n));
+if (!adr11) errors.push('缺少 ADR-0028（业务装配套 v2 边界与安全默认）');
 else {
   const adrText = read(`J_governance/J02_docs/adr/${adr11}`);
   for (const key of ['状态', '日期', 'deciders', 'next_review_due', '背景', '决策', '考虑过的选项', '后果']) {
-    if (!adrText.includes(key)) errors.push(`ADR-0019 缺少必填字段：${key}`);
+    if (!adrText.includes(key)) errors.push(`ADR-0028 缺少必填字段：${key}`);
   }
 }
-const adr16 = adrFiles.find((n) => /^ADR-0024-.*\.md$/.test(n));
-if (!adr16) errors.push('缺少 ADR-0024（S31 规模化与智能实现决策）');
+const adr16 = adrFiles.find((n) => /^ADR-0033-.*\.md$/.test(n));
+if (!adr16) errors.push('缺少 ADR-0033（S31 规模化与智能实现决策）');
 else {
   const adrText = read(`J_governance/J02_docs/adr/${adr16}`);
   for (const key of ['状态', '日期', 'deciders', 'next_review_due', '背景', '决策', '考虑过的选项', '后果']) {
-    if (!adrText.includes(key)) errors.push(`ADR-0024 缺少必填字段：${key}`);
+    if (!adrText.includes(key)) errors.push(`ADR-0033 缺少必填字段：${key}`);
   }
 }
 try {
@@ -452,8 +452,8 @@ for (const needle of ['CONNECTOR_MANIFEST', 'replayDead', 'listDead', 'createOut
 }
 const rulesS29 = read('J_governance/J03_rules/规则清单.md');
 if (!rulesS29.includes('检查业务装配套.mjs')) errors.push('规则清单缺少业务装配套门禁指向');
-const adr14 = adrFiles.find((n) => /^ADR-0022-.*\.md$/.test(n));
-if (!adr14) errors.push('缺少 ADR-0022（S29 业务闭环实现决策）');
+const adr14 = adrFiles.find((n) => /^ADR-0031-.*\.md$/.test(n));
+if (!adr14) errors.push('缺少 ADR-0031（S29 业务闭环实现决策）');
 
 
 /* 5) S30 数据运营门禁：声明加法兼容 + 安全边界静态断言 */
@@ -528,20 +528,20 @@ const jobSrc = read('C_application/C01_service/src/job-queue.mjs');
 for (const needle of ['errorReportCsv', 'progress', 'maxAttempts', 'attempts']) {
   if (!jobSrc.includes(needle)) errors.push(`S30 异步任务缺少：${needle}`);
 }
-const adr15 = adrFiles.find((n) => /^ADR-0023-.*\.md$/.test(n));
-if (!adr15) errors.push('缺少 ADR-0023（S30 数据运营实现决策）');
+const adr15 = adrFiles.find((n) => /^ADR-0032-.*\.md$/.test(n));
+if (!adr15) errors.push('缺少 ADR-0032（S30 数据运营实现决策）');
 else {
   for (const key of ['状态', '日期', 'deciders', 'next_review_due', '背景', '决策', '考虑过的选项', '后果']) {
-    if (!read(`J_governance/J02_docs/adr/${adr15}`).includes(key)) errors.push(`ADR-0023 缺少必填字段：${key}`);
+    if (!read(`J_governance/J02_docs/adr/${adr15}`).includes(key)) errors.push(`ADR-0032 缺少必填字段：${key}`);
   }
 }
 const wave3 = read('J_governance/J04_skills/流程/wave3-业务装配套全案.md');
 if (!/S30 已完成/.test(wave3)) errors.push('wave3 全案进度未记录 S30 已完成');
 if (!/S30/.test(read('projects/crud-kit/README.md', repoRoot)) || !/business-s30\.test\.mjs/.test(read('projects/crud-kit/README.md', repoRoot))) errors.push('projects/crud-kit/README.md 未记录 S30 数据运营');
 const debt30 = JSON.parse(read('J_governance/J02_docs/技术债台账.json')).entries.find((e) => e.id === 'TD-0009');
-if (!debt30 || debt30.source_adr !== 'ADR-0023') errors.push('技术债台账缺少 S30 边界条目 TD-0009');
+if (!debt30 || debt30.source_adr !== 'ADR-0032') errors.push('技术债台账缺少 S30 边界条目 TD-0009');
 const ledger30 = read('J_governance/J05_assets/资产台账.yaml');
-if (!/decision_v5:.*ADR-0023/.test(ledger30) || !/S30 增/.test(ledger30)) errors.push('资产台账未登记 S30/ADR-0023');
+if (!/decision_v5:.*ADR-0032/.test(ledger30) || !/S30 增/.test(ledger30)) errors.push('资产台账未登记 S30/ADR-0032');
 
 if (errors.length) {
   console.error(`✗ 业务装配套门禁未通过（${errors.length} 项）：\n- ${errors.join('\n- ')}`);

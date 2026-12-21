@@ -1,83 +1,93 @@
-import { h, renderComponent } from '#a01';
+import { h } from '#a01';
 import {
-  pageHead, card, btnLink, submitBtn, statusBadge, field, selectField, form, table,
-  csrfInput, hiddenInput, dateShort, money, stat,
-} from '../../../../../shared/ui/common.mjs';
+  btn, ico, pageModel, stack, field, selectField, hiddenInput, csrf, formGrid,
+  managedTable, badge, badgeTone, t, dash,
+} from '../../../../../shared/ui/kit.mjs';
 
 export default function view(ctx) {
   const projects = ctx.db.list('projects');
   const pid = String(ctx.query.project ?? '');
   const project = projects.find((p) => p.id === pid) || projects[0] || null;
   const canWrite = ctx.can('write', 'business');
-  const back = btnLink('/cockpit/business/registry/projects', '返回项目表', { variant: 'ghost', size: 'sm', iconName: 'arrow-left' });
-  if (!project) return h('div', { class: 'app-page' }, [pageHead('项目配置', '还没有项目可配置。', [back])]);
-
+  const back = btn('返回项目表', { variant: 'ghost', href: '/cockpit/business/registry/projects', icon: 'arrow-left' });
+  if (!project) {
+    return pageModel(ctx, { title: '项目配置', desc: '还没有项目可配置。', actions: [back], children: stack([h('div', { class: 'hs-empty' }, [ico('folder', 'lg', 'tertiary'), h('div', { class: 'hs-empty-title' }, '还没有项目')])]) });
+  }
   const ledger = ctx.db.list('ledger').filter((l) => l.projectId === project.id);
   const artifacts = ctx.db.list('artifacts').filter((a) => a.projectId === project.id);
-  const income = ledger.filter((l) => l.direction === '收入').reduce((s, l) => s + Number(l.amount || 0), 0);
-  const expense = ledger.filter((l) => l.direction === '支出').reduce((s, l) => s + Number(l.amount || 0), 0);
+  const categories = ctx.db.list('categories');
+  const cName = (id) => categories.find((c) => c.id === id)?.name ?? '未分类';
+  const canEdit = canWrite;
 
-  const switcher = h('form', { method: 'get', action: ctx.page.route, class: 'app-actions' }, [
-    h('select', { class: 'app-select', name: 'project', 'data-autosubmit': '1', style: { width: '200px' } }, projects.map((p) => h('option', { value: p.id, selected: p.id === project.id }, p.name))),
+  const switcher = h('span', { class: 'hs-input hs-select hs-select-auto', 'data-size': 'md', style: 'width:auto;min-width:160px' },
+    h('select', { class: 'hs-input-el hs-select-el', 'data-project-select': '1', 'data-route': ctx.page.route, 'aria-label': '切换项目' },
+      projects.map((p) => h('option', { value: p.id, selected: p.id === project.id }, p.name))));
+
+  const tabs = h('div', { class: 'hs-view-bar' }, [
+    h('div', { class: 'hs-tabs hs-view-bar-tabs' }, h('div', { class: 'hs-tabs-list', role: 'tablist' }, [
+      h('button', { type: 'button', role: 'tab', class: 'hs-tabs-trigger', 'aria-selected': 'true', 'data-selected': '1' }, `工作协作（${ledger.length}）`),
+      h('button', { type: 'button', role: 'tab', class: 'hs-tabs-trigger', 'aria-selected': 'false' }, `服务与配置（${artifacts.length + 1}）`),
+    ])),
   ]);
 
-  const editor = canWrite
-    ? card({
-        title: `配置：${project.name}`,
-        body: form({
-          action: ctx.page.route,
-          ctx,
-          next: `${ctx.page.route}?project=${project.id}`,
-          children: [
-            hiddenInput('_action', 'projects.save'),
-            hiddenInput('id', project.id),
-            h('div', { class: 'app-form-row-3' }, [
-              field({ label: '项目名称', name: 'name', value: project.name, required: true }),
-              field({ label: '负责人', name: 'owner', value: project.owner ?? '' }),
-              selectField({ label: '状态', name: 'status', value: project.status ?? '规划中', options: ['规划中', '进行中', '已交付', '暂停'].map((v) => ({ value: v, label: v })) }),
-            ]),
-            h('div', { class: 'app-form-row' }, [
-              field({ label: '进度（0-100）', name: 'progress', type: 'number', value: project.progress ?? 0, attrs: { min: 0, max: 100 } }),
-              field({ label: '源码位置', name: 'repo', value: project.repo ?? '' }),
-            ]),
-            field({ label: '项目说明', name: 'summary', value: project.summary ?? '', textarea: true }),
-            h('div', { class: 'app-actions' }, [submitBtn('保存配置', { variant: 'primary', iconName: 'save' })]),
-          ],
-        }),
-      })
-    : card({ title: '只读模式', body: '当前角色只有查看权限。' });
-
-  return h('div', { class: 'app-page' }, [
-    pageHead('项目配置', `当前项目：${project.name}（隐藏页，可从项目表进入）`, [switcher, back]),
-    h('div', { class: 'app-stats' }, [
-      stat('项目状态', project.status || '—', formatStatus(project.status)),
-      stat('项目进度', `${Number(project.progress || 0)}%`, project.code || ''),
-      stat('项目流水净额', money(income - expense), `${ledger.length} 笔`),
-      stat('交付物', artifacts.length, '本项目'),
+  const editorCard = h('section', { class: 'hs-dash-card' }, [
+    h('h2', { class: 'hs-dash-card-title' }, `当前状态 · ${project.name}`),
+    h('dl', { class: 'hs-dash-kv' }, [
+      h('dt', {}, '项目标识'), h('dd', {}, project.id),
+      h('dt', {}, '仓库地址'), h('dd', {}, project.repo || '—'),
+      h('dt', {}, '当前状态'), h('dd', {}, project.status || '—'),
+      h('dt', {}, '项目进度'), h('dd', {}, `${Number(project.progress || 0)}%`),
+      h('dt', {}, '负责人'), h('dd', {}, project.owner || '—'),
+      h('dt', {}, '一句话简介'), h('dd', {}, project.summary || '—'),
     ]),
-    editor,
-    card({
-      title: '本项目流水',
-      body: table({
-        headers: ['日期', '摘要', '收支', { label: '金额', right: true }],
-        rows: ledger.slice(0, 8).map((l) => [dateShort(l.date), l.title, statusBadge(l.direction), money(l.amount)]),
-        empty: '本项目暂无流水',
-      }),
-    }),
-    card({
-      title: '本项目交付物',
-      body: table({
-        headers: ['名称', '版本', '状态', '更新'],
-        rows: artifacts.map((a) => [a.name, a.version || '—', statusBadge(a.status), dateShort(a.updatedAt)]),
-        empty: '本项目暂无交付物',
-      }),
-    }),
   ]);
-}
 
-function formatStatus(s) {
-  if (s === '进行中') return '正在推进';
-  if (s === '已交付') return '已完成交付';
-  if (s === '暂停') return '暂时挂起';
-  return '尚未开始';
+  const formCard = canEdit ? h('section', { class: 'hs-dash-card' }, [
+    h('h2', { class: 'hs-dash-card-title' }, '更新当前状态'),
+    h('form', { method: 'post', action: ctx.page.route, class: 'hs-form' }, [
+      csrf(ctx), hiddenInput('_action', 'projects.save'), hiddenInput('id', project.id), hiddenInput('_next', `${ctx.page.route}?project=${encodeURIComponent(project.id)}`),
+      formGrid([
+        field({ label: '项目名称', name: 'name', value: project.name, required: true }),
+        field({ label: '负责人', name: 'owner', value: project.owner ?? '' }),
+        selectField({ label: '状态', name: 'status', value: project.status ?? '规划中', options: ['规划中', '进行中', '已交付', '暂停'].map((v) => ({ value: v, label: v })) }),
+        field({ label: '进度（0-100）', name: 'progress', type: 'number', value: project.progress ?? 0, attrs: { min: 0, max: 100 } }),
+        field({ label: '源码位置', name: 'repo', value: project.repo ?? '' }),
+        field({ label: '项目编码', name: 'code', value: project.code ?? '' }),
+      ], 2),
+      field({ label: '项目说明', name: 'summary', value: project.summary ?? '', textarea: true }),
+      h('div', { class: 'hs-dialog-footer' }, [btn('保存配置', { variant: 'primary', type: 'submit', icon: 'save' })]),
+    ]),
+  ]) : null;
+
+  const ledgerRows = ledger.map((l) => ({ ...l, at: l.date, category: cName(l.categoryId), summary: l.title, status: l.direction, amount: `¥${Number(l.amount || 0).toFixed(2)}` }));
+  const ledgerCols = [
+    { key: 'at', title: '时间', widthVar: '--hs-c-table-col-datetime', render: (r) => t(r.at) },
+    { key: 'category', title: '类别', widthVar: '--hs-c-table-col-name-sm', render: (r) => t(r.category) },
+    { key: 'summary', title: '摘要', render: (r) => t(r.summary) },
+    { key: 'status', title: '状态', widthVar: '--hs-c-table-col-tag-sm', align: 'center', render: (r) => badge(r.status, badgeTone[r.status] || 'neutral') },
+    { key: 'amount', title: '金额', widthVar: '--hs-c-table-col-amount', align: 'right', render: (r) => t(r.amount) },
+  ];
+  const artifactRows = artifacts.map((a) => ({ ...a, verdict: a.status || '草稿' }));
+  const artifactCols = [
+    { key: 'name', title: '名称', render: (r) => t(r.name) },
+    { key: 'version', title: '版本', widthVar: '--hs-c-table-col-text-sm', muted: true, render: (r) => t(r.version || '—') },
+    { key: 'kind', title: '类型', widthVar: '--hs-c-table-col-name-sm', muted: true, render: (r) => t(r.kind || '—') },
+    { key: 'verdict', title: '判定', widthVar: '--hs-c-table-col-tag-sm', render: (r) => badge(r.verdict, badgeTone[r.verdict] || 'neutral') },
+    { key: 'path', title: '来源', widthVar: '--hs-c-table-col-text-lg', muted: true, mono: true, render: (r) => t(r.path || '—') },
+  ];
+
+  return pageModel(ctx, {
+    title: `项目工作台 · ${project.name}`,
+    desc: `项目标识：${project.id} · 仓库：${project.repo || '—'}。凭据/服务只归本项目；工作协作记录谁在做什么、下一步是什么。`,
+    actions: [switcher, back],
+    children: stack([
+      tabs,
+      editorCard,
+      formCard,
+      h('div', { class: 'hs-dash-card-title' }, `进展记录 · ${ledger.length}`),
+      managedTable({ id: 'proj-ledger', rows: ledgerRows, columns: ledgerCols, rowKey: (r) => r.id, showSearch: false, exportName: 'ledger.csv', pageSize: 20, minWidth: 720, emptyTitle: '本项目暂无流水', emptyIcon: 'credit-card' }),
+      h('div', { class: 'hs-dash-card-title' }, `交付物 · ${artifacts.length}`),
+      managedTable({ id: 'proj-artifacts', rows: artifactRows, columns: artifactCols, rowKey: (r) => r.id, showSearch: false, exportName: 'artifacts.csv', pageSize: 20, minWidth: 720, emptyTitle: '本项目暂无交付物', emptyIcon: 'package' }),
+    ]),
+  });
 }

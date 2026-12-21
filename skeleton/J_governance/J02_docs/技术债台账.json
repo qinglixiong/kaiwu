@@ -73,7 +73,7 @@
       "owner": "业务装配套治理 / C01·C05",
       "risk_acceptor": "治理者",
       "due": "2027-06-21",
-      "source_adr": "ADR-0018 / ADR-0019",
+      "source_adr": "ADR-0027 / ADR-0028",
       "status": "accepted"
     },
     {
@@ -85,7 +85,7 @@
       "owner": "A_client/A01·A02 / 治理者",
       "risk_acceptor": "治理者",
       "due": "2027-03-21",
-      "source_adr": "ADR-0021",
+      "source_adr": "ADR-0030",
       "status": "accepted"
     },
     {
@@ -97,7 +97,7 @@
       "owner": "C_application/C01·C05 / 治理者",
       "risk_acceptor": "治理者",
       "due": "2027-03-21",
-      "source_adr": "ADR-0022",
+      "source_adr": "ADR-0031",
       "status": "accepted"
     },
     {
@@ -109,7 +109,7 @@
       "owner": "C_application/C01·C05 / F07 / 治理者",
       "risk_acceptor": "治理者",
       "due": "2027-03-21",
-      "source_adr": "ADR-0023",
+      "source_adr": "ADR-0032",
       "status": "accepted"
     },
     {
@@ -121,7 +121,7 @@
       "owner": "C_application/C01·C05 / J10 / 治理者",
       "risk_acceptor": "治理者",
       "due": "2027-03-21",
-      "source_adr": "ADR-0024",
+      "source_adr": "ADR-0033",
       "status": "accepted"
     }
   ]

@@ -1,38 +1,53 @@
-// 帮助文档页共用渲染：左侧知识条目，右侧正文；scope 决定读哪些条目。
+// 帮助文档页：按原 HelpCenter 页面结构转译（方面说明 + 本方面检查 + 文档文章），数据来自 shared/data/help-topics.json。
 import { h } from '#a01';
-import { pageHead, card, icon, t } from './common.mjs';
+import { btn, ico, pageModel, t } from './kit.mjs';
 
-export function renderHelpPage(ctx, scope, intro) {
-  const docs = ctx.db.list('help').filter((d) => d.scope === scope).sort((a, b) => Number(a.order || 0) - Number(b.order || 0));
-  const fromPath = Array.isArray(ctx.extra) && ctx.extra[0] ? ctx.extra[0] : '';
-  const activeId = String(ctx.query.atom || fromPath || docs[0]?.atomId || '');
-  const active = docs.find((d) => d.atomId === activeId) || docs[0] || null;
+function renderBlocks(blocks) {
+  return (blocks || []).map((b) => {
+    if (b.t === 'h') return h('h4', {}, t(b.text));
+    if (b.t === 'ol' || b.t === 'ul') return h(b.t, {}, (b.items || []).map((it) => h('li', {}, t(it))));
+    if (b.t === 'code') return h('pre', { class: 'hs-help-code' }, h('code', {}, t(b.text)));
+    if (b.t === 'quote') return h('blockquote', {}, t(b.text));
+    return h('p', {}, t(b.text));
+  });
+}
 
-  const side = h('div', { class: 'app-side-list' }, docs.map((d) => {
-    const isActive = active && d.atomId === active.atomId;
-    return h('a', { class: `app-side-item${isActive ? ' is-active' : ''}`, href: `${ctx.page.route}/${d.atomId}` }, d.title);
-  }));
+export function renderHelpPage(ctx, scope) {
+  const scopes = ctx.db.list('help');
+  const record = scopes.find((s) => s.scope === scope) || scopes[0];
+  if (!record) return pageModel(ctx, { title: '帮助文档', desc: '', children: h('div', { class: 'hs-empty' }, '暂无帮助内容') });
+  const topics = record.topics || [];
+  const activeId = String(ctx.query.atom || '');
+  const topic = topics.find((tp) => tp.atomId === activeId) || topics[0];
+  if (!topic) return pageModel(ctx, { title: record.title, desc: record.desc, children: h('div', { class: 'hs-empty' }, '暂无文档') });
+  ctx.shellTitle = topic.title;
 
-  const body = active
-    ? h('article', { class: 'app-prose' }, String(active.body || '')
-        .split(/\n{2,}/)
-        .filter(Boolean)
-        .map((para) => h('p', {}, para)))
-    : h('div', { class: 'hs-empty' }, [h('div', { class: 'hs-empty-title' }, '该手册还没有条目')]);
-
-  return h('div', { class: 'app-page' }, [
-    pageHead(ctx.page.title, intro),
-    card({
-      body: h('div', { class: 'app-split' }, [
-        h('aside', { 'aria-label': '帮助条目' }, side),
-        h('div', {}, [
-          active ? h('div', { class: 'app-card-head', style: { marginBottom: '10px' } }, [
-            h('div', { class: 'app-card-title' }, [icon('help', 'app-icon-sm'), h('span', {}, active.title)]),
-            h('span', { class: 'app-card-sub' }, `路径：${ctx.page.route}/${active.atomId}`),
-          ]) : null,
-          body,
-        ]),
-      ]),
-    }),
+  const intro = h('section', { class: 'hs-panel hs-help-article' }, [
+    h('div', { class: 'hs-help-prose' }, h('p', {}, t(topic.intro || ''))),
+    h('div', { class: 'hs-help-meta' }, h('span', { class: 'hs-text', 'data-variant': 'caption', 'data-tone': 'tertiary' }, '更新于 2026/12/21')),
   ]);
+
+  const checks = topic.checks ? h('section', { class: 'hs-panel hs-help-article hs-help-check-panel' }, [
+    h('div', { class: 'hs-help-title-row' }, [
+      h('h2', { class: 'hs-help-article-title' }, '本方面检查'),
+      topic.checks.meta ? h('span', { class: 'hs-text', 'data-variant': 'caption', 'data-tone': 'tertiary' }, t(topic.checks.meta)) : null,
+    ]),
+    (topic.checks.badges || []).length ? h('div', { class: 'hs-help-check-row' }, topic.checks.badges.map((b) => h('span', { class: 'hs-help-badge is-pass' }, t(b)))) : null,
+    (topic.checks.commands || []).length ? h('div', { class: 'hs-help-check-commands' }, topic.checks.commands.map((c) => h('div', { class: 'hs-help-command-row' }, [
+      h('span', { class: 'hs-text', 'data-variant': 'caption', 'data-tone': 'secondary' }, t(c.label)),
+      h('code', { class: 'hs-help-command-code' }, t(c.code)),
+    ]))) : null,
+  ]) : null;
+
+  const articles = (topic.docs || []).map((doc) => h('article', { class: 'hs-panel hs-help-article' }, [
+    h('header', { class: 'hs-help-article-head' }, h('div', { class: 'hs-help-title-row' }, h('h2', { class: 'hs-help-article-title' }, t(doc.title)))),
+    h('div', { class: 'hs-help-prose' }, renderBlocks(doc.blocks)),
+  ]));
+
+  return pageModel(ctx, {
+    title: topic.title,
+    desc: record.desc || `${record.title} · 以下按文档条目列出这一方面的说明。`,
+    actions: [btn('AI 接入', { variant: 'secondary', icon: 'link' })],
+    children: h('div', { class: 'hs-help-docs' }, [intro, checks, ...articles].filter(Boolean)),
+  });
 }

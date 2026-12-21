@@ -1,5 +1,31 @@
 {
   "title": "项目开发手册",
   "order": 20,
-  "icon": "code"
+  "icon": "code",
+  "children": [
+    {
+      "id": "topic-project",
+      "title": "02 新增项目"
+    },
+    {
+      "id": "topic-module",
+      "title": "03 新增模块"
+    },
+    {
+      "id": "topic-page",
+      "title": "04 新增页面"
+    },
+    {
+      "id": "topic-nav",
+      "title": "05 导航与标签模型"
+    },
+    {
+      "id": "topic-template",
+      "title": "06 新增页面模板"
+    },
+    {
+      "id": "topic-component",
+      "title": "07 新增组件"
+    }
+  ]
 }
