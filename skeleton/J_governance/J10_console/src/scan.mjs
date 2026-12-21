@@ -12,6 +12,8 @@ const SKIP_FILES = new Set(['.DS_Store']);
 const MAX_TEXT = 400 * 1024;
 /* 长测试源码（>16KB）不进单页内嵌：测试结论以各层测试入口为准，源码在仓库查看（R-CN-18 单页 ≤4MiB 留余量）。 */
 const HEAVY_TEST_BYTES = 16 * 1024;
+/* 大块源码（>12KB 的 .mjs/.js）不进单页内嵌：验收台保留文档/契约/关键片段，单页体积随仓库增长仍守得住 R-CN-18；原文以仓库为准。 */
+const HEAVY_SOURCE_BYTES = 12 * 1024;
 
 
 /* 已在生成视图投影的机器读取源数据：不内嵌进单页 HTML（托管平台单文件上限 R-CN-18）。
@@ -63,6 +65,8 @@ function walk(dir, root, nodes, contents) {
         contents[rel] = viewProjectedStub(e.name, rel);
       } else if (/\.test\.mjs$/.test(rel) && size > HEAVY_TEST_BYTES) {
         contents[rel] = '<p>长测试源码（>16KB）不在单页内嵌，以仓库文件与测试入口为准。</p>';
+        } else if (/\.(mjs|js)$/.test(rel) && size > HEAVY_SOURCE_BYTES) {
+          contents[rel] = '<div class="meta"><p><b>' + esc(e.name) + '</b></p><p>大块源码（>' + HEAVY_SOURCE_BYTES / 1024 + 'KB）：为守住单页 4MiB 上限不重复内嵌，源码以仓库文件为准。</p></div>';
       } else if (/\/absorbed\//.test(rel)) {
         contents[rel] = '<p>迁入保真存档（原样保留，非运行态）；按迁移账本 example/absorb-headless/迁移账本.json 查来源与归位。</p>';
       } else if (ABSORBED_SOURCE.test(rel)) {

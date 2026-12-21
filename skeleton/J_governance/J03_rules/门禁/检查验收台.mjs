@@ -12,7 +12,6 @@
  * 用法：node 检查验收台.mjs [--strict] [--check-build]
  */
 import fs from 'node:fs';
-import { gunzipSync } from 'node:zlib';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -42,15 +41,8 @@ if (!fs.existsSync(outFile)) {
   errors.push('缺产物 J10_console/out/index.html（跑 node src/build.mjs）');
 } else {
   const html = fs.readFileSync(outFile, 'utf8');
-  const gz = html.match(/window\.__CONSOLE_GZ__="([A-Za-z0-9+/=]+)";<\/script>/);
   const m = html.match(/window\.__CONSOLE__=(\{[\s\S]*?\});<\/script>/);
-  if (gz) {
-    try {
-      data = JSON.parse(gunzipSync(Buffer.from(gz[1], 'base64')).toString('utf8'));
-    } catch (e) {
-      errors.push('压缩数据块解压或解析失败：' + e.message);
-    }
-  } else if (!m) errors.push('产物里找不到 __CONSOLE__ 数据块');
+  if (!m) errors.push('产物里找不到 __CONSOLE__ 数据块');
   else {
     try {
       data = JSON.parse(m[1]);
@@ -61,7 +53,7 @@ if (!fs.existsSync(outFile)) {
 
   /* R-CN-04 单文件自包含：只扫壳层真实标签与 <style>，不扫嵌入的受管内容文本
      （树会嵌入源码/文档原文，其中的 url()/src= 字样是内容不是引用，扫全文会误报） */
-  const shellHtml = html.replace(/<script>window\.__CONSOLE_GZ__="[A-Za-z0-9+/=]+";<\/script>/, '').replace(/<script>window\.__CONSOLE__=[\s\S]*?<\/script>/, '');
+  const shellHtml = html.replace(/<script>window\.__CONSOLE__=[\s\S]*?<\/script>/, '');
   const external = [...shellHtml.matchAll(/(?:src|href)="([^"]+)"/g)]
     .map((x) => x[1])
     .filter((u) => !/^(#|data:)/.test(u));
@@ -263,7 +255,7 @@ function checkDelivery(raw) {
   return errs;
 }
 if (fs.existsSync(outFile)) {
-  const derrs = checkDelivery(fs.readFileSync(outFile, 'utf8') + (data ? '\n' + JSON.stringify(data) : ''));
+  const derrs = checkDelivery(fs.readFileSync(outFile, 'utf8'));
   for (const e of derrs) errors.push(e);
   if (!derrs.length) console.log('✓ R-CN-13 交付与密钥：面板在位、密钥位行可回填、产物内无密钥值、声明值不显示');
 }

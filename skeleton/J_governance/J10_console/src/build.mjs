@@ -8,7 +8,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
-import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { scanRepo } from './scan.mjs';
 import { tokensPage } from './views/tokens-page.mjs';
@@ -156,8 +155,8 @@ function makeShell() {
   return read(path.join(here, 'shell/index.template.html'))
     .replace('@@SHELL_CSS@@', () => tokensCss + '\n' + read(path.join(here, 'shell/shell.css')))
     .replace('@@SHELL_JS@@', () => read(path.join(here, 'shell/shell.js')))
-    // 内嵌数据 gzip+base64 压缩后写入（纯 ASCII，不会打断外层 <script>）：单页从 ~4.2MiB 降到 ~1.4MiB，给 R-CN-18 留足余量
-    .replace('@@CONSOLE_DATA@@', () => `window.__CONSOLE_GZ__="${gzipSync(Buffer.from(JSON.stringify(data), 'utf8'), { level: 9 }).toString('base64')}";`)
+    // 内嵌数据里的 `</script>`、`<!--` 会打断外层脚本解析：只在这些位置转义（JSON 语义不变，体积几乎不涨）
+    .replace('@@CONSOLE_DATA@@', () => `window.__CONSOLE__=${JSON.stringify(data).replace(/<\/(script|style)/gi, '<\\/$1').replace(/<!--/g, '\\u003c!--')};`)
     .replace('@@CONSOLE_STATUS@@', () => '<script id="console-status" type="application/json">null</script>');
 }
 
