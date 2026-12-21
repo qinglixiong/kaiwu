@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createProductsExample, createHttpServer } from '../server.mjs';
+import { createProductsExample, createHttpServer } from '../shared/products-server.mjs';
 
 async function start() {
   const example = await createProductsExample();
@@ -19,7 +19,7 @@ async function start() {
   return { example, server, base, call, close: () => new Promise((resolve) => server.close(resolve)) };
 }
 
-test('example/crud-kit：一份契约 → 页面 + 六动作 API 全链可用', async () => {
+test('projects/crud-kit：一份契约 → 页面 + 六动作 API 全链可用', async () => {
   const ctx = await start();
   try {
     const home = await fetch(`${ctx.base}/`);

@@ -86,7 +86,7 @@
           "D01"
         ],
         "port_contract": "D_domain/D08_port/contracts/auth.md",
-        "adapters": "example/admin-scaffold/core.mjs",
+        "adapters": "projects/admin-scaffold/core.mjs",
         "forbidden_imports": [
           "vue",
           "gsap",
@@ -99,7 +99,7 @@
         ],
         "verify_command": "node J_governance/J03_rules/门禁/检查依赖方向.mjs"
       },
-      "note": "用户自有 MIT 脚手架。权限判定（super_admin 按 role_code bypass/状态门/权限点）与五种数据范围（ALL/DEPT/DEPT_AND_CHILD/CUSTOM/SELF，ancestors 子树展开，行过滤 allScope OR id=userId OR deptId∈deptIds）在 D09 纯内核 sets/scaffold（scaffold-permission/data-scope），经变体点 D09_permission_rules 与 cooladmin 套（sets/cooladmin：menu-model/check-perm）多套并存，端侧 resolvePermissionSet(config) 按配置装配（默认 scaffold）。代码生成 codegen（7 文件模板→预览→ZIP）、监控日志统计 log-stats（筛选/概览/趋势/热力/泳道）、CRUD 校验与写保护守卫 crud-rules（用 D06 invariant 原语表达）归 D01 领域服务；分页/CSV 序列化属端侧 example/admin-scaffold/log-view.mjs。可运行消费样例 example/admin-scaffold（零依赖 Node http＋珍珠玻璃前端＋GSAP 六图，GSAP 仅表现层 CDN）。等价证据：D09 四测试＋D01 三测试全绿（含 Golden Master＋plant-violation＋双跑），demo tests（app 10＋log-view）全绿，门禁全绿。偿还 TD-0004（S20）与 TD-0005（S21 全量）；S22 结构归位＋选型套机制（ADR-0006）。取证副本 .local/vendor/scaffold-master 验收后删。ADR-0004/0005/0006，案例 references/内化案例/scaffold-master.md。"
+      "note": "用户自有 MIT 脚手架。权限判定（super_admin 按 role_code bypass/状态门/权限点）与五种数据范围（ALL/DEPT/DEPT_AND_CHILD/CUSTOM/SELF，ancestors 子树展开，行过滤 allScope OR id=userId OR deptId∈deptIds）在 D09 纯内核 sets/scaffold（scaffold-permission/data-scope），经变体点 D09_permission_rules 与 cooladmin 套（sets/cooladmin：menu-model/check-perm）多套并存，端侧 resolvePermissionSet(config) 按配置装配（默认 scaffold）。代码生成 codegen（7 文件模板→预览→ZIP）、监控日志统计 log-stats（筛选/概览/趋势/热力/泳道）、CRUD 校验与写保护守卫 crud-rules（用 D06 invariant 原语表达）归 D01 领域服务；分页/CSV 序列化属端侧 projects/admin-scaffold/log-view.mjs。可运行消费样例 projects/admin-scaffold（零依赖 Node http＋珍珠玻璃前端＋GSAP 六图，GSAP 仅表现层 CDN）。等价证据：D09 四测试＋D01 三测试全绿（含 Golden Master＋plant-violation＋双跑），demo tests（app 10＋log-view）全绿，门禁全绿。偿还 TD-0004（S20）与 TD-0005（S21 全量）；S22 结构归位＋选型套机制（ADR-0006）。取证副本 .local/vendor/scaffold-master 验收后删。ADR-0004/0005/0006，案例 references/内化案例/scaffold-master.md。"
     },
     {
       "name": "headless-shell",

@@ -121,7 +121,8 @@ export function mountCrudRuntime(options = {}) {
     if (boot.allScope === true) headers['x-all-scope'] = '1';
     return headers;
   };
-  const makeClient = (resourceName) => createCrudClient({ resource: resourceName, baseUrl: '/api', fetchImpl, getAuthHeaders: authHeaders });
+  const apiBase = typeof boot.apiBase === 'string' && boot.apiBase ? boot.apiBase : '/api';
+  const makeClient = (resourceName) => createCrudClient({ resource: resourceName, baseUrl: apiBase, fetchImpl, getAuthHeaders: authHeaders });
   const client = makeClient(resource);
   const store = createAppStore();
   const initialRows = Array.isArray(boot.state?.rows) ? boot.state.rows : [];

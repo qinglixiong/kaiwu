@@ -1,5 +1,5 @@
 // 示例页的薄交互层：只负责收集表单与调用六动作 API，规则/权限/校验全部在服务端内核。
-const API = '/api/products';
+const API = './api/products';
 // 演示用身份头；正式接入请改为登录会话（cookie/Authorization），不要把角色权限放进前端。
 const DEMO_HEADERS = { 'content-type': 'application/json', 'x-user-id': 'admin' };
 

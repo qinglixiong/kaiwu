@@ -2,7 +2,7 @@
  * 行业样例模块 · 建材零售进销存（S31）。
  * 仅靠资源契约 + 模块清单声明，即可派生 API/通用页/权限/报表规格/打印/AI 工具/测试清单。
  */
-import { defineResourceContract, defineModuleManifest } from '../../../skeleton/B_edge/B07_contract/src/index.mjs';
+import { defineResourceContract, defineModuleManifest } from '#b07';
 
 const ownerFields = [
   { name: 'ownerId', label: '归属人', type: 'string', default: 'u-admin', query: 'eq', list: false, form: false },

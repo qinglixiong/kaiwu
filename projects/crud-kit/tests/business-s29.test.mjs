@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createBusinessExample, headersFor } from '../business.mjs';
+import { createBusinessExample, headersFor } from '../shared/business.mjs';
 
 test('S29 业务闭环：主从下单回滚/幂等/Outbox 自动化/两级审批端到端', async () => {
   const example = await createBusinessExample();

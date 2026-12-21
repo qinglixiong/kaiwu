@@ -40,7 +40,7 @@ export default {
     },
     demo: {
       title: '示例演示',
-      mount: [{ project: 'admin-demo' }, { project: 'admin-scaffold' }, { project: 'cooladmin' }],
+      mount: [{ project: 'admin-demo' }, { project: 'admin-scaffold' }, { project: 'cooladmin' }, { project: 'crud-kit' }],
     },
     console: {
       title: '验收台',

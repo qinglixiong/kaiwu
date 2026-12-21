@@ -4,7 +4,7 @@
  * 由 B07 契约套件提供、C05 系统域桥接 F04 会话/角色策略并完成空租户种子初始化。
  */
 import { readFile } from 'node:fs/promises';
-import { defineResourceContract, defineModuleManifest, allActionsOf, systemAdminContractsByName } from '../../skeleton/B_edge/B07_contract/src/index.mjs';
+import { defineResourceContract, defineModuleManifest, allActionsOf, systemAdminContractsByName } from '#b07';
 import {
   createCrudApplication, createStoreRegistry, defineRoutes,
   createSessionActorResolver, createAuthPolicy, createSystemAdminBridge,
@@ -12,26 +12,26 @@ import {
   createConnectorRegistry, createAutomationEngine, createOutboxWorker,
   createDataOperationsBridge, createTenantQuotaManager, createRateLimiter, createEventCacheInvalidator,
   createAiOperationsBridge, createMcpGateway, assembleModules, createTenantConsoleBridge, createOfflineSyncBridge,
-} from '../../skeleton/C_application/C05_composition_root/src/index.mjs';
-import { createUseCaseRuntime, createApprovalService, createApprovalDirectory } from '../../skeleton/C_application/C01_service/src/index.mjs';
-import { createMemoryAuth, buildSessionCookie } from '../../skeleton/F_infrastructure/F04_auth/src/index.mjs';
-import { createMemoryObjectStore } from '../../skeleton/F_infrastructure/F05_object_storage/src/index.mjs';
-import { createFieldCipher, bytesToBase64Url, sha256 } from '../../skeleton/F_infrastructure/F07_kernel_capability/src/index.mjs';
-import { createMemoryCache } from '../../skeleton/E_data/E03_cache/src/index.mjs';
-import { renderReportPage, renderImportWizard } from '../../skeleton/A_client/A01_view/src/index.mjs';
-import { createMemoryDataSource, createOutboxStore } from '../../skeleton/E_data/E04_persistence/src/index.mjs';
-import { createMemoryEventStore } from '../../skeleton/E_data/E06_event_store/src/index.mjs';
-import { createMemoryBus, createMemoryCursorStore } from '../../skeleton/F_infrastructure/F01_message_bus/src/index.mjs';
-import { createNotificationService } from '../../skeleton/F_infrastructure/F06_notification/src/index.mjs';
-import { menuSeedFromContract } from '../../skeleton/I_delivery/I02_codegen/src/index.mjs';
+} from '#c05';
+import { createUseCaseRuntime, createApprovalService, createApprovalDirectory } from '#c01';
+import { createMemoryAuth, buildSessionCookie } from '#f04';
+import { createMemoryObjectStore } from '#f05';
+import { createFieldCipher, bytesToBase64Url, sha256 } from '#f07';
+import { createMemoryCache } from '#e03';
+import { renderReportPage, renderImportWizard } from '#a01';
+import { createMemoryDataSource, createOutboxStore } from '#e04';
+import { createMemoryEventStore } from '#e06';
+import { createMemoryBus, createMemoryCursorStore } from '#f01';
+import { createNotificationService } from '#f06';
+import { menuSeedFromContract } from '#i02';
 import { productContract, productGuards } from './products.mjs';
-import { retailModule, retailReports, retailPrints } from './modules/retail-module.mjs';
-import { deriveI18nCatalog, createI18nRuntime } from '../../skeleton/H_cross_cutting/H07_i18n/src/index.mjs';
-import { buildContractToolDefinitions, createContractToolOrchestrator } from '../../skeleton/G_ai/G06_agent/src/index.mjs';
-import { buildContractEvalCases, runToolEval } from '../../skeleton/G_ai/G08_evaluation/src/index.mjs';
-import { parseNaturalLanguageFilter } from '../../skeleton/D_domain/D01_service/src/index.mjs';
-import { deriveContractBundle } from '../../skeleton/B_edge/B07_contract/src/index.mjs';
-import { S31_SLOTS } from '../../skeleton/A_client/A10_design_system/src/index.mjs';
+import { retailModule, retailReports, retailPrints } from './retail-module.mjs';
+import { deriveI18nCatalog, createI18nRuntime } from '#h07';
+import { buildContractToolDefinitions, createContractToolOrchestrator } from '#g06';
+import { buildContractEvalCases, runToolEval } from '#g08';
+import { parseNaturalLanguageFilter } from '#d01';
+import { deriveContractBundle } from '#b07';
+import { S31_SLOTS } from '#a10';
 
 export const rolePermissions = {
   admin: ['*'],
@@ -528,6 +528,6 @@ export async function createBusinessExample() {
 
 /** 薄 HTTP 适配：Cookie 会话 + 多租户头 + 通用页（多资源菜单），不写业务规则。 */
 export async function readStatic(file) {
-  const dir = new URL('./public/', import.meta.url);
+  const dir = new URL('../assets/', import.meta.url);
   return readFile(new URL(file, dir), 'utf8');
 }

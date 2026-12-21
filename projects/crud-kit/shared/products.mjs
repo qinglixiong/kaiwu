@@ -2,7 +2,7 @@
  * 一份资源契约 = 商品模块的唯一业务声明（S26 业务装配套示例）。
  * 路由 / API / 权限点 / 校验 / 页面列与表单 / 表声明全部由它派生，不另写手写 CRUD。
  */
-import { defineResourceContract } from '../../skeleton/B_edge/B07_contract/src/index.mjs';
+import { defineResourceContract } from '#b07';
 
 export const productContract = defineResourceContract({
   name: 'products',

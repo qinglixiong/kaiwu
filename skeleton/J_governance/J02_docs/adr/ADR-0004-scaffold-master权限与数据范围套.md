@@ -20,7 +20,7 @@ scaffold-master（`github.com/wbr664393425-lgtm/scaffold-master`，Spring Boot 3
 - `data-scope.mjs`：`DATA_SCOPE` 词表、`deptAndChildIds`（子树）、`allScope/selfOnly/limited` 判据构造、`resolveDataScope`（角色→判据）、`rowInScope/filterByScope`（行过滤）。函数式传判据，替代 thread-local。
 - `scaffold-permission.mjs`：`SUPER_ADMIN_CODE='super_admin'`、`SCAFFOLD_MENU_TYPE{dir,menu,btn}`、`isSuperAdmin/hasPermission/collectPermissions/visibleMenus/buildMenuTree`。超管按 role_code（区别于 cool-admin 套的 label/roleId=1）。
 
-数据以普通对象/数组传入，零框架零 IO。可运行消费样例 `example/admin-scaffold`（Node 原生 http + 零依赖前端）演示登录/菜单/数据范围过滤/组织/字典/参数。
+数据以普通对象/数组传入，零框架零 IO。可运行消费样例 `projects/admin-scaffold`（Node 原生 http + 零依赖前端）演示登录/菜单/数据范围过滤/组织/字典/参数。
 
 ## 考虑过的选项及利弊
 
@@ -35,10 +35,10 @@ scaffold-master（`github.com/wbr664393425-lgtm/scaffold-master`，Spring Boot 3
 
 - 正：D09 拥有 scaffold-master 权限＋数据范围套；**偿还 TD-0004**（数据权限/部门数据范围已内化，cool-admin 与 scaffold-master 两套数据范围语义均可装配）。可运行 demo 早上可启动验收。
 - 负：codegen/日志完整 UI/GSAP 可视化/全页面像素级 parity/写操作 CRUD 闭环未做（TD-0005）。
-- 相关：`内化登记.json` scaffold-master 条目、`example/admin-scaffold/映射方案.md`、`references/内化案例/scaffold-master.md`、`技术债台账.json` TD-0004(repaid)/TD-0005。
+- 相关：`内化登记.json` scaffold-master 条目、`projects/admin-scaffold/映射方案.md`、`references/内化案例/scaffold-master.md`、`技术债台账.json` TD-0004(repaid)/TD-0005。
 
 ## 自动化验证
 
 - `D09_policy/tests/data-scope.test.mjs`（12）＋`scaffold-permission.test.mjs`（9）全绿：Golden Master 锁种子三用户、plant-violation 自证子树展开路径覆盖、双跑确定性、纯函数不改入参。
-- `example/admin-scaffold/tests/app.test.mjs`（6）全绿：登录鉴权、超管/非超管权限门、数据范围过滤后可见用户集（admin[1,2,3]/chensy[1,2]/wumin[3]）。
+- `projects/admin-scaffold/tests/app.test.mjs`（6）全绿：登录鉴权、超管/非超管权限门、数据范围过滤后可见用户集（admin[1,2,3]/chensy[1,2]/wumin[3]）。
 - `检查依赖方向.mjs` 绿（D09 零框架 import）；R-CN-19/20/23 绿。

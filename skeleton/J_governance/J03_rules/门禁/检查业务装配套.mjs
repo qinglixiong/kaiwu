@@ -98,41 +98,43 @@ for (const rel of REQUIRED) expectFile(rel);
 if (!/REAL/.test(read('E_data/E02_orm/src/table.mjs'))) errors.push('E02 缺少 REAL 列类型（金额/单价等非整数数值）');
 
 const EXAMPLE_FILES = [
-  'products.mjs',
+  'shared/products.mjs',
   'server.mjs',
-  'public/app.js',
+  'assets/app.js',
   'tests/example.test.mjs',
-  'business.mjs',
-  'business-server.mjs',
+  'shared/business.mjs',
+  'shared/business-server.mjs',
   'tests/business.test.mjs',
   'tests/business-s28.test.mjs',
   'tests/business-s29.test.mjs',
   'tests/business-s30.test.mjs',
-  'modules/retail-module.mjs',
+  'shared/retail-module.mjs',
   'tests/business-s31.test.mjs',
   'README.md',
 ];
-for (const rel of EXAMPLE_FILES) expectFile(`example/crud-kit/${rel}`, repoRoot);
-const exampleContract = read('example/crud-kit/products.mjs', repoRoot);
-const exampleServer = read('example/crud-kit/server.mjs', repoRoot);
-const exampleReadme = read('example/crud-kit/README.md', repoRoot);
+for (const rel of EXAMPLE_FILES) expectFile(`projects/crud-kit/${rel}`, repoRoot);
+const exampleContract = read('projects/crud-kit/shared/products.mjs', repoRoot);
+const exampleServer = read('projects/crud-kit/server.mjs', repoRoot);
+const exampleReadme = read('projects/crud-kit/README.md', repoRoot);
 if (!exampleContract.includes('defineResourceContract')) errors.push('试点 products.mjs 未用 B07 defineResourceContract 声明契约');
-if (!exampleServer.includes('createCrudApplication')) errors.push('试点 server.mjs 未用 C05 createCrudApplication 装配');
-if (!read('example/crud-kit/business.mjs', repoRoot).includes('defineResourceContract') || !read('example/crud-kit/business.mjs', repoRoot).includes('createCrudApplication')) errors.push('S27 试点 business.mjs 未用 B07 契约 + C05 装配');
-if (!read('example/crud-kit/business.mjs', repoRoot).includes('createSystemAdminBridge')) errors.push('S28 试点 business.mjs 未装配系统域桥');
-if (!/\/files\/upload/.test(read('example/crud-kit/business-server.mjs', repoRoot))) errors.push('S28 试点 business-server.mjs 缺少附件上传路由');
+if (!exampleServer.includes('createBusinessExample') || !exampleServer.includes('createBusinessHandler')) errors.push('标准项目 server.mjs 未用 C05 业务装配套装配并导出统一 handler');
+const productsServer = read('projects/crud-kit/shared/products-server.mjs', repoRoot);
+if (!productsServer.includes('createCrudApplication')) errors.push('最小商品示例 shared/products-server.mjs 未用 C05 createCrudApplication 装配');
+if (!read('projects/crud-kit/shared/business.mjs', repoRoot).includes('defineResourceContract') || !read('projects/crud-kit/shared/business.mjs', repoRoot).includes('createCrudApplication')) errors.push('S27 试点 business.mjs 未用 B07 契约 + C05 装配');
+if (!read('projects/crud-kit/shared/business.mjs', repoRoot).includes('createSystemAdminBridge')) errors.push('S28 试点 business.mjs 未装配系统域桥');
+if (!/\/files\/upload/.test(read('projects/crud-kit/shared/business-server.mjs', repoRoot))) errors.push('S28 试点 business-server.mjs 缺少附件上传路由');
 if (!/12\s*份契约|12 个资源/.test(exampleReadme)) errors.push('试点 README 未记录 S28 12 资源试点');
 if (!/business-s28\.test\.mjs/.test(exampleReadme)) errors.push('试点 README 未记录 S28 可用性底座验证');
 if (!/行数|手写/.test(exampleReadme) || !/2173/.test(exampleReadme)) errors.push('试点 README 缺少与手写版的代码量对比证据');
 if (!/S29/.test(exampleReadme) || !/business-s29\.test\.mjs/.test(exampleReadme)) errors.push('试点 README 未记录 S29 业务闭环验证');
-if (!read('example/crud-kit/business.mjs', repoRoot).includes('createUseCaseRuntime') || !read('example/crud-kit/business.mjs', repoRoot).includes('createApprovalService')) errors.push('S29 试点 business.mjs 未接入用例编排与审批服务');
-if (!read('example/crud-kit/business.mjs', repoRoot).includes('createAutomationEngine')) errors.push('S29 试点 business.mjs 未接入声明式自动化');
-if (!read('example/crud-kit/business.mjs', repoRoot).includes('createDataOperationsBridge') || !read('example/crud-kit/business.mjs', repoRoot).includes('createFieldCipher')) errors.push('S30 试点 business.mjs 未接入数据运营桥与字段加密');
+if (!read('projects/crud-kit/shared/business.mjs', repoRoot).includes('createUseCaseRuntime') || !read('projects/crud-kit/shared/business.mjs', repoRoot).includes('createApprovalService')) errors.push('S29 试点 business.mjs 未接入用例编排与审批服务');
+if (!read('projects/crud-kit/shared/business.mjs', repoRoot).includes('createAutomationEngine')) errors.push('S29 试点 business.mjs 未接入声明式自动化');
+if (!read('projects/crud-kit/shared/business.mjs', repoRoot).includes('createDataOperationsBridge') || !read('projects/crud-kit/shared/business.mjs', repoRoot).includes('createFieldCipher')) errors.push('S30 试点 business.mjs 未接入数据运营桥与字段加密');
 if (!/S30/.test(exampleReadme) || !/business-s30\.test\.mjs/.test(exampleReadme)) errors.push('试点 README 未记录 S30 数据运营验证');
-const exampleBusiness = read('example/crud-kit/business.mjs', repoRoot);
+const exampleBusiness = read('projects/crud-kit/shared/business.mjs', repoRoot);
 if (!exampleBusiness.includes('createAiOperationsBridge') || !exampleBusiness.includes('createMcpGateway')) errors.push('S31 试点 business.mjs 未接入 AI 操作桥与 MCP 网关');
 if (!exampleBusiness.includes('createOfflineSyncBridge') || !exampleBusiness.includes('assembleModules')) errors.push('S31 试点 business.mjs 未接入离线同步与模块组合');
-if (!fs.existsSync(path.join(repoRoot, 'example/crud-kit/modules/retail-module.mjs'))) errors.push('缺少 S31 行业样例模块 modules/retail-module.mjs');
+if (!fs.existsSync(path.join(repoRoot, 'projects/crud-kit/shared/retail-module.mjs'))) errors.push('缺少 S31 行业样例模块 shared/retail-module.mjs');
 if (!/S31/.test(exampleReadme) || !/business-s31\.test\.mjs/.test(exampleReadme)) errors.push('试点 README 未记录 S31 规模化与智能验证');
 
 /* S31 静态安全红线：不引第三方/不 eval/不拼接 SQL；写动作强制审批；MCP schema 仅管理员；J10 拆包分片 */
@@ -535,7 +537,7 @@ else {
 }
 const wave3 = read('J_governance/J04_skills/流程/wave3-业务装配套全案.md');
 if (!/S30 已完成/.test(wave3)) errors.push('wave3 全案进度未记录 S30 已完成');
-if (!/S30/.test(read('example/crud-kit/README.md', repoRoot)) || !/business-s30\.test\.mjs/.test(read('example/crud-kit/README.md', repoRoot))) errors.push('example/crud-kit/README.md 未记录 S30 数据运营');
+if (!/S30/.test(read('projects/crud-kit/README.md', repoRoot)) || !/business-s30\.test\.mjs/.test(read('projects/crud-kit/README.md', repoRoot))) errors.push('projects/crud-kit/README.md 未记录 S30 数据运营');
 const debt30 = JSON.parse(read('J_governance/J02_docs/技术债台账.json')).entries.find((e) => e.id === 'TD-0009');
 if (!debt30 || debt30.source_adr !== 'ADR-0023') errors.push('技术债台账缺少 S30 边界条目 TD-0009');
 const ledger30 = read('J_governance/J05_assets/资产台账.yaml');

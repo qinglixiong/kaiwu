@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createBusinessExample, headersFor } from '../business.mjs';
-import { createBusinessHttpServer } from '../business-server.mjs';
+import { createBusinessExample, headersFor } from '../shared/business.mjs';
+import { createBusinessHttpServer } from '../shared/business-server.mjs';
 
 async function start() {
   const example = await createBusinessExample();
@@ -45,7 +45,7 @@ test('试点多资源：14 契约（S29 增订单明细/库存）、F04 登录�
     assert.match(home, /遵义铝业/);
     assert.match(home, /data-app-shell/);
     assert.match(home, /data-action="batch-update"/);
-    assert.match(home, /href="\/\?resource=orders"/);
+    assert.match(home, /href="\.\/\?resource=orders"/);
     const ordersPage = await (await fetch(`${ctx.base}/?resource=orders`, { headers: { cookie: admin.cookie } })).text();
     assert.match(ordersPage, /data-resource="orders"/);
     assert.match(ordersPage, /data-action="workflow" data-verb="submit"/);

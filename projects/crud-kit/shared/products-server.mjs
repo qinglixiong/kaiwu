@@ -7,12 +7,12 @@ import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
-import { buildCrudView, renderCrudPage, escapeHtml } from '../../skeleton/A_client/A01_view/src/index.mjs';
-import { resolveDataScope } from '../../skeleton/D_domain/D09_policy/src/index.mjs';
-import { createMemoryDataSource } from '../../skeleton/E_data/E04_persistence/src/index.mjs';
-import { defineTable } from '../../skeleton/E_data/E02_orm/src/index.mjs';
-import { tableFromContract } from '../../skeleton/I_delivery/I02_codegen/src/index.mjs';
-import { createCrudApplication, createStoreRegistry, defineRoutes } from '../../skeleton/C_application/C05_composition_root/src/index.mjs';
+import { buildCrudView, renderCrudPage, escapeHtml } from '#a01';
+import { resolveDataScope } from '#d09';
+import { createMemoryDataSource } from '#e04';
+import { defineTable } from '#e02';
+import { tableFromContract } from '#i02';
+import { createCrudApplication, createStoreRegistry, defineRoutes } from '#c05';
 import { productContract, productGuards } from './products.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -69,8 +69,8 @@ function pageShell(fragment) {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${escapeHtml(productContract.title)} · 业务装配套示例</title>
-  <link rel="stylesheet" href="/app.css">
-  <script src="/app.js" defer></script>
+  <link rel="stylesheet" href="./app.css">
+  <script src="./app.js" defer></script>
 </head>
 <body>
   <main class="crud-app">${fragment}</main>
@@ -115,7 +115,7 @@ export function createHttpServer(example) {
       }
       if (req.method === 'GET' && (url.pathname === '/app.js' || url.pathname === '/app.css')) {
         const file = url.pathname === '/app.js' ? 'app.js' : 'app.css';
-        const body = await readFile(join(HERE, 'public', file), 'utf8');
+        const body = await readFile(join(HERE, '..', 'assets', file), 'utf8');
         res.writeHead(200, { 'content-type': file.endsWith('.js') ? 'text/javascript; charset=utf-8' : 'text/css; charset=utf-8' });
         res.end(body);
         return;

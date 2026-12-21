@@ -1,5 +1,10 @@
+import A02_INTENTS from '../contracts/intents.json' with { type: 'json' };
+import A02_FOCUS from '../contracts/focus.json' with { type: 'json' };
+import A02_KEYS from '../contracts/keys.json' with { type: 'json' };
+
 // A_client/A02_interaction 层公开面（#a02 唯一正门）：
-// 既有 behaviors（旧交互模型）+ 无头项目行为内核（框架无关控制器，行业 Headless 模式）。
+// 既有 behaviors（旧交互模型）+ 无头项目行为内核（框架无关控制器，行业 Headless 模式）+ 声明式交互契约。
 export * from '../behaviors/index.mjs';
 export * as headless from './headless/index.mjs';
 export { CONTROLLER_PROTOCOL, createStore, defineController } from './headless/core.mjs';
+export const INTERACTION_BOOT = Object.freeze({ intents: A02_INTENTS, focus: A02_FOCUS, keys: A02_KEYS });

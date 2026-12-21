@@ -3,7 +3,7 @@
 - 批次：S20（权限＋数据范围）→ S21（全量补齐）→ S22（结构归位＋选型套机制）｜ADR-0004/0005/0006｜深度：refactor｜状态：active
 - 源：`github.com/wbr664393425-lgtm/scaffold-master`（Spring Boot 3.5 + Vue3，MIT，用户自有版权），commit 577079e（2026-10-11）
 - 落点：权限/数据范围套在 D09_policy（变体点 D09_permission_rules：基线 sets/scaffold，变体 sets/cooladmin，casbin 内核共享）；codegen/log-stats/crud-rules 在 D01_service（S22 归位）；分页/CSV 在 example/log-view.mjs
-- 可运行样例：example/admin-scaffold（零依赖 Node http＋珍珠玻璃前端＋GSAP 六图）
+- 可运行样例：projects/admin-scaffold（零依赖 Node http＋珍珠玻璃前端＋GSAP 六图）
 
 ## 1. 为什么内化它
 用户要把这个完整开源脚手架按内化技能做到「早上可打开运行使用」。其核心业务规则（权限判定＋五种数据范围）是内核，应从 Spring AOP/MyBatis 抽出为纯函数，可被任何项目装配。

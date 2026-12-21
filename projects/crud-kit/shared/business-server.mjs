@@ -5,16 +5,16 @@
  */
 import http from 'node:http';
 import path from 'node:path';
-import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import {
   buildCrudView, renderCrudRuntimePage, escapeHtml,
-} from '../../skeleton/A_client/A01_view/src/index.mjs';
-import { sessionTokenFromRequest } from '../../skeleton/C_application/C05_composition_root/src/index.mjs';
-import { AUTH_COOKIE } from '../../skeleton/F_infrastructure/F04_auth/src/index.mjs';
-import { permissionsOf } from '../../skeleton/B_edge/B07_contract/src/index.mjs';
+} from '#a01';
+import { sessionTokenFromRequest } from '#c05';
+import { AUTH_COOKIE } from '#f04';
+import { permissionsOf } from '#b07';
+import { INTERACTION_BOOT } from '#a02';
 import { createBusinessExample, pilotContracts } from './business.mjs';
 
 const UPLOAD_LIMIT = 10 * 1024 * 1024;
@@ -26,9 +26,6 @@ const RUNTIME_PREFIXES = [
   'A_client/A03_state/src/',
   'A_client/A06_data_access/src/',
 ];
-const A02_DIR = new URL('../../skeleton/A_client/A02_interaction/contracts/', import.meta.url);
-const readJson = (name) => JSON.parse(readFileSync(new URL(name, A02_DIR), 'utf8'));
-const A02_BOOT = { intents: readJson('intents.json'), focus: readJson('focus.json'), keys: readJson('keys.json') };
 
 async function readRawBody(req, limit = MAX_BODY) {
   const chunks = [];
@@ -47,14 +44,14 @@ async function readBody(req, limit = 1024 * 1024) {
 }
 
 function loginPage(error = '') {
-  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>登录 · 业务装配套试点</title><link rel="stylesheet" href="/app.css"></head><body><main class="crud-app"><h1>业务装配套试点 · 登录</h1>${error ? `<p role="alert">${escapeHtml(error)}</p>` : ''}<form method="post" action="/login" class="crud-form"><label for="account">账号</label><input id="account" name="account" value="admin" required><label for="password">密码</label><input id="password" name="password" type="password" required><button type="submit">登录</button></form><p>演示账号：admin / sales / viewer，口令 123456</p></main></body></html>`;
+  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>登录 · 业务装配套试点</title><link rel="stylesheet" href="./app.css"></head><body><main class="crud-app"><h1>业务装配套试点 · 登录</h1>${error ? `<p role="alert">${escapeHtml(error)}</p>` : ''}<form method="post" action="./login" class="crud-form"><label for="account">账号</label><input id="account" name="account" value="admin" required><label for="password">密码</label><input id="password" name="password" type="password" required><button type="submit">登录</button></form><p>演示账号：admin / sales / viewer，口令 123456</p></main></body></html>`;
 }
 
 function pageShell(title, fragment) {
-  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(title)} · 业务装配套试点</title><link rel="stylesheet" href="/app.css"></head><body><div class="crud-app">${fragment}</div></body></html>`;
+  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(title)} · 业务装配套试点</title><link rel="stylesheet" href="./app.css"></head><body><div class="crud-app">${fragment}</div></body></html>`;
 }
 
-const menuOf = (contracts) => contracts.map((c) => ({ key: c.name, label: c.title, href: `/?resource=${encodeURIComponent(c.name)}` }));
+const menuOf = (contracts) => contracts.map((c) => ({ key: c.name, label: c.title, href: `./?resource=${encodeURIComponent(c.name)}` }));
 
 function actorCan(actor, permission) {
   if (!actor) return false;
@@ -148,12 +145,12 @@ function parseMultipartFile(buf, contentType) {
   return null;
 }
 
-export function createBusinessHttpServer(example) {
-  return http.createServer(async (req, res) => {
+export function createBusinessHandler(example, { cookiePath = '/' } = {}) {
+  return async (req, res, ctx = {}) => {
     try {
       const url = new URL(req.url, 'http://localhost');
       if (req.method === 'GET' && (url.pathname === '/app.css' || url.pathname === '/app.js')) {
-        const body = await readFile(new URL(`./public${url.pathname}`, import.meta.url), 'utf8');
+        const body = await readFile(new URL(`../assets${url.pathname}`, import.meta.url), 'utf8');
         res.writeHead(200, { 'content-type': url.pathname.endsWith('.js') ? 'text/javascript; charset=utf-8' : 'text/css; charset=utf-8' });
         res.end(body);
         return;
@@ -169,7 +166,7 @@ export function createBusinessHttpServer(example) {
           return;
         }
         try {
-          const body = await readFile(new URL(`../../skeleton/${rel}`, import.meta.url));
+          const body = await readFile(new URL(`../../../skeleton/${rel}`, import.meta.url));
           res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store' });
           res.end(body);
         } catch {
@@ -198,12 +195,12 @@ export function createBusinessHttpServer(example) {
           else { res.writeHead(401, { 'content-type': 'text/html; charset=utf-8' }); res.end(loginPage('账号或密码不正确')); }
           return;
         }
-        const cookie = `${AUTH_COOKIE}=${encodeURIComponent(session.token)}; HttpOnly; Path=/; SameSite=Lax`;
+        const cookie = `${AUTH_COOKIE}=${encodeURIComponent(session.token)}; HttpOnly; Path=${cookiePath}; SameSite=Lax`;
         if (isJson) {
           res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'set-cookie': cookie });
           res.end(JSON.stringify({ ok: true, userId: session.userId }));
         } else {
-          res.writeHead(303, { 'set-cookie': cookie, location: '/' });
+          res.writeHead(303, { 'set-cookie': cookie, location: './' });
           res.end();
         }
         return;
@@ -333,7 +330,8 @@ export function createBusinessHttpServer(example) {
             pageSize: 20,
             error: page.status === 200 ? null : page.body.error,
           },
-          a02: A02_BOOT,
+          a02: INTERACTION_BOOT,
+          apiBase: './api',
           uploadMaxBytes: UPLOAD_LIMIT,
         };
         const html = pageShell(contract.title, renderCrudRuntimePage({
@@ -342,7 +340,15 @@ export function createBusinessHttpServer(example) {
           current: contract.name,
           view,
           state: { status: boot.state.status, rows: boot.state.rows, total: boot.state.total, page: 1, pageSize: 20, error: boot.state.error },
-          runtime: { scriptUrl: '/runtime/A_client/A01_view/src/crud-runtime.client.mjs', boot },
+          runtime: {
+            scriptUrl: './runtime/A_client/A01_view/src/crud-runtime.client.mjs',
+            importMap: { imports: {
+              '#a03': './runtime/A_client/A03_state/src/index.mjs',
+              '#a06': './runtime/A_client/A06_data_access/src/index.mjs',
+              '#b07': './runtime/B_edge/B07_contract/src/index.mjs',
+            } },
+            boot,
+          },
         }));
         res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
         res.end(html);
@@ -398,12 +404,18 @@ export function createBusinessHttpServer(example) {
       res.writeHead(500, { 'content-type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify({ error: error?.message || '服务器内部错误', code: 'INTERNAL' }));
     }
-  });
+  };
+}
+
+/** 独立运行薄壳（测试与本机直连用）；统一入口由项目根 server.mjs 导出 handler 挂到 /crud-kit/。 */
+export function createBusinessHttpServer(example, options = {}) {
+  const handler = createBusinessHandler(example, options);
+  return http.createServer((req, res) => handler(req, res, {}));
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const port = Number(process.env.PORT || 4311);
   const example = await createBusinessExample();
   const server = createBusinessHttpServer(example);
-  server.listen(port, () => console.log(`业务装配套多资源试点已启动：http://localhost:${port}（admin / 123456）`));
+  server.listen(port, () => console.log(`业务装配套项目已启动：http://localhost:${port}（admin / 123456）`));
 }

@@ -123,18 +123,6 @@
       "due": "2027-03-21",
       "source_adr": "ADR-0024",
       "status": "accepted"
-    },
-    {
-      "id": "TD-0011",
-      "title": "example/crud-kit 业务装配套试点待迁入 projects/ 标准项目",
-      "principal": "S26–S31 业务装配套试点 example/crud-kit 含可运行 server.mjs（走查/端到端测试入口），与 main 的 R-PROJ-01「example 只留不可运行证据」冲突；当前以具名过渡例外放行，尚未迁入 projects/ 标准项目结构（project.json/模块/页面/handler）。预计迁移与测试/门禁/文档同步 1-2 人日。",
-      "interest_metric": "example/ 内仍可运行服务端示例，统一入口与项目门禁不能完全覆盖该试点的启动与装配检查。",
-      "repair_trigger": "下一次业务装配套功能迭代时，或统一装配门禁收紧前，或到期复审时。",
-      "owner": "业务装配套治理 / C05",
-      "risk_acceptor": "治理者",
-      "due": "2027-03-21",
-      "source_adr": "ADR-0018",
-      "status": "accepted"
     }
   ]
 }

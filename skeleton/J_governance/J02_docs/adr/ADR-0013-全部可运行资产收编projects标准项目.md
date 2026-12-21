@@ -8,7 +8,7 @@
 
 ## 背景
 
-S29 立起 `projects/` 产品项目区与统一入口，但只收编了驾驶舱与商城前台；验收台（8787 独立入口）、三个演示（example/admin-demo 8788、admin-scaffold 8790、absorb-cooladmin/run 8791）仍各有 server.mjs 与端口，`example/cockpit` 是与 `projects/cockpit` 重复的旧存档，驾驶舱种子里还留着「后台能力清单 → example/admin-scaffold · 待迁入 projects/」。用户指出：既然统一装配与标准结构已立，验收台和其他欠着的遗留物也必须按标准结构来，否则仓库仍有散落的隐藏项目、边界不清晰。
+S29 立起 `projects/` 产品项目区与统一入口，但只收编了驾驶舱与商城前台；验收台（8787 独立入口）、三个演示（example/admin-demo 8788、admin-scaffold 8790、absorb-cooladmin/run 8791）仍各有 server.mjs 与端口，`example/cockpit` 是与 `projects/cockpit` 重复的旧存档，驾驶舱种子里还留着「后台能力清单 → projects/admin-scaffold · 待迁入 projects/」。用户指出：既然统一装配与标准结构已立，验收台和其他欠着的遗留物也必须按标准结构来，否则仓库仍有散落的隐藏项目、边界不清晰。
 
 ## 决策
 

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createBusinessExample } from '../business.mjs';
-import { createBusinessHttpServer } from '../business-server.mjs';
+import { createBusinessExample } from '../shared/business.mjs';
+import { createBusinessHttpServer } from '../shared/business-server.mjs';
 
 async function start() {
   const example = await createBusinessExample();

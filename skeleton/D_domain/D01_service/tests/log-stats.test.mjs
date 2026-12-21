@@ -1,7 +1,7 @@
 /**
  * D01 监控日志统计 · 等价证据（纯断言 harness；时间由入参注入，确定性）。
  * control 规格＝scaffold-master MonitorStatsService 概览/趋势/热力/泳道＋日志查询过滤。
- * 分页/CSV 的等价证据在 example/admin-scaffold/tests/log-view.test.mjs（端侧表现）。
+ * 分页/CSV 的等价证据在 projects/admin-scaffold/tests/log-view.test.mjs（端侧表现）。
  */
 import {
   parseTime, filterOperLogs, filterLoginLogs,

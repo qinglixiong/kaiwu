@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createBusinessExample } from '../business.mjs';
+import { createBusinessExample } from '../shared/business.mjs';
 
 test('S30 数据运营端到端：字段加密/脱敏审计、行级条件/共享过期、报表打印、缓存与预签名', async () => {
   const example = await createBusinessExample();

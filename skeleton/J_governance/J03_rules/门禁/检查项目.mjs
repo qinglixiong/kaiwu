@@ -145,11 +145,9 @@ for (const id of projectDirs) {
 }
 const projectIds = [...projects.keys()];
 const exampleRoot = path.join(repoRoot, 'example');
-/* 过渡例外：S26–S31 业务装配套试点 example/crud-kit 自带走查服务入口，随业务套整体迁移 projects/ 前暂留（技术债 TD-0011） */
-const EXAMPLE_SERVER_TRANSITION = new Set(['example/crud-kit/server.mjs']);
 if (fs.existsSync(exampleRoot)) {
   for (const f of walk(exampleRoot)) {
-    if (path.basename(f) === 'server.mjs' && !EXAMPLE_SERVER_TRANSITION.has(rel(f))) errors.push(`${rel(f)}：example/ 只留不可运行的证据与映射文档，可运行项目一律迁入 projects/`);
+    if (path.basename(f) === 'server.mjs') errors.push(`${rel(f)}：example/ 只留不可运行的证据与映射文档，可运行项目一律迁入 projects/`);
   }
 }
 

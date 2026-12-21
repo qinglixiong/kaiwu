@@ -31,13 +31,13 @@ ADR-0004（S20）已把 scaffold-master 的权限判定＋五种数据范围等�
 
 ## 后果（Consequences）
 
-- 正：**偿还 TD-0005**。D09 拥有 scaffold-master 完整套（权限＋数据范围＋codegen＋日志＋CRUD 守卫）；example/admin-scaffold 全模块可运行（全页面 CRUD 闭环＋日志查询统计热力泳道 CSV＋代码生成导入预览 ZIP＋GSAP 六图＋珍珠玻璃主题）。
+- 正：**偿还 TD-0005**。D09 拥有 scaffold-master 完整套（权限＋数据范围＋codegen＋日志＋CRUD 守卫）；projects/admin-scaffold 全模块可运行（全页面 CRUD 闭环＋日志查询统计热力泳道 CSV＋代码生成导入预览 ZIP＋GSAP 六图＋珍珠玻璃主题）。
 - 负：全页面 parity 是设计语言级而非字节级（已诚实声明）；GSAP 依赖 CDN（离线时静态降级，内核不受影响）。
-- 相关：`内化登记.json` scaffold-master 条目、`技术债台账.json` TD-0005(repaid)、`example/admin-scaffold/映射方案.md`、`references/内化案例/scaffold-master.md`。
+- 相关：`内化登记.json` scaffold-master 条目、`技术债台账.json` TD-0005(repaid)、`projects/admin-scaffold/映射方案.md`、`references/内化案例/scaffold-master.md`。
 
 ## 自动化验证
 
 - D09 新增 `codegen.test.mjs`/`log-query.test.mjs`/`crud-rules.test.mjs`（纯断言 harness，零 node: 依赖）全绿；既有 data-scope/scaffold-permission 测试不变绿。
-- `example/admin-scaffold/tests/app.test.mjs`（10）全绿：登录鉴权（含停用账号）、超管/非超管权限门、数据范围过滤（admin[1,2,3,4,5]/chensy[1,2]/wumin[3]）、CRUD 守卫（内置管理员/部门占用/角色占用/编码唯一）、CRUD 闭环（新增→编辑→重置密码→新密码登录→删除）、日志统计热力告警、代码生成导入→7 文件预览→幂等重导、双跑确定性。
+- `projects/admin-scaffold/tests/app.test.mjs`（10）全绿：登录鉴权（含停用账号）、超管/非超管权限门、数据范围过滤（admin[1,2,3,4,5]/chensy[1,2]/wumin[3]）、CRUD 守卫（内置管理员/部门占用/角色占用/编码唯一）、CRUD 闭环（新增→编辑→重置密码→新密码登录→删除）、日志统计热力告警、代码生成导入→7 文件预览→幂等重导、双跑确定性。
 - HTTP 实证：18 端点 200；CRUD roundtrip 201/200；越权 403；守卫失败 400；CSV 带 BOM；ZIP unzip 7 文件齐全。
 - `检查依赖方向.mjs` 绿（D09 零框架零 IO，334 文件）；门禁 73/73；R-CN-19/20/23 绿。
