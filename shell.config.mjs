@@ -37,5 +37,13 @@ export default {
       title: '内部台',
       mount: [{ project: 'cockpit', sections: ['business'] }],
     },
+    demo: {
+      title: '示例演示',
+      mount: [{ project: 'admin-demo' }, { project: 'admin-scaffold' }, { project: 'cooladmin' }],
+    },
+    console: {
+      title: '验收台',
+      mount: [{ project: 'console' }],
+    },
   },
 };

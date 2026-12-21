@@ -1,0 +1,10 @@
+{
+  "id": "admin-demo",
+  "title": "管理后台演示",
+  "icon": "settings",
+  "order": 30,
+  "description": "权限内核演示：不同角色看到不同菜单与按钮（独立界面，自带登录）",
+  "runtime": "standalone",
+  "entry": "/admin-demo/",
+  "defaultRoute": "/admin-demo/business/app/dashboard"
+}

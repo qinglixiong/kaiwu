@@ -12,7 +12,7 @@ const seed = {
   projects: [
     { id: 'p-cockpit', name: '驾驶舱', code: 'COCKPIT', owner: '产品组', status: '进行中', progress: 65, summary: '分层底座的主控台：项目、台账、交付物与系统管理。', repo: 'projects/cockpit' },
     { id: 'p-storefront', name: '商城前台', code: 'STOREFRONT', owner: '前台组', status: '进行中', progress: 40, summary: '商品目录与订单列表，验证多项目同壳切换。', repo: 'projects/storefront' },
-    { id: 'p-admin', name: '管理后台脚手架', code: 'SCAFFOLD', owner: '后台组', status: '规划中', progress: 10, summary: 'CRUD、日志、代码生成等后台能力继续接入。', repo: 'example/admin-scaffold' },
+    { id: 'p-admin', name: 'Scaffold 管理后台', code: 'SCAFFOLD', owner: '后台组', status: '进行中', progress: 70, summary: 'scaffold-master 全量内化演示：CRUD、日志、代码生成与可视化。', repo: 'projects/admin-scaffold' },
   ],
   categories: [
     { id: 'c-rnd', name: '研发', tone: 'info', order: 10 },
@@ -31,7 +31,7 @@ const seed = {
     { id: 'a-1', name: '统一装配运行时', projectId: 'p-cockpit', version: 'v0.1.0', kind: '交付包', status: '已发布', path: 'output/cockpit', note: 'node server.mjs 一条命令运行' },
     { id: 'a-2', name: '设计资产快照', projectId: 'p-cockpit', version: 'v0.1.0', kind: '设计', status: '已完成', path: 'skeleton/A_client/A10_design_system', note: '令牌/主题/图标/外观套' },
     { id: 'a-3', name: '商城前台页面', projectId: 'p-storefront', version: 'v0.1.0', kind: '页面', status: '草稿', path: 'projects/storefront', note: '商品目录 + 订单列表' },
-    { id: 'a-4', name: '后台能力清单', projectId: 'p-admin', version: 'v0.0.1', kind: '文档', status: '草稿', path: 'example/admin-scaffold', note: '待迁入 projects/' },
+    { id: 'a-4', name: '后台能力清单', projectId: 'p-admin', version: 'v0.1.0', kind: '项目', status: '已完成', path: 'projects/admin-scaffold', note: '标准项目结构（独立界面）' },
   ],
   services: [
     { id: 's-file', name: '本地文件存储（E04）', kind: '数据', status: '正常', note: 'projects/*/data 原子写 JSON，不进 Git' },
@@ -43,7 +43,7 @@ const seed = {
   help: [
     {
       id: 'h-arch-overview', scope: 'architecture', atomId: 'topic-overview', title: '01 总览与落点', order: 1,
-      body: '开物把仓库分成三块：skeleton/ 是按层归位的资产地基，projects/ 是交付项目，example/ 是教学演示与内化证据。\n\n资产永远只长在地基里；产品只长在项目里；两者靠根目录 shell.config.mjs 和 启动.mjs 装配在一起。',
+      body: '开物把仓库分成三块：skeleton/ 是按层归位的资产地基，projects/ 是交付项目（含产品、演示、验收台，全部按标准项目结构声明），example/ 只保留不可运行的内化证据与映射文档。\n\n资产永远只长在地基里；产品、演示、验收台都长在 projects/ 里；靠根目录 shell.config.mjs 和 启动.mjs 装配在一起、统一入口访问。',
     },
     {
       id: 'h-arch-layering', scope: 'architecture', atomId: 'topic-layering', title: '02 分层与依赖方向', order: 2,
@@ -67,7 +67,7 @@ const seed = {
     },
     {
       id: 'h-ops-start', scope: 'operations', atomId: 'topic-start', title: '01 启动与端口', order: 1,
-      body: '开发：根目录执行 node 启动.mjs（默认 5173，监听 0.0.0.0 供手机局域网访问）。列项目：node 启动.mjs list；指定剖面：node 启动.mjs cockpit 或 lab；交付构建：node 启动.mjs build cockpit。\n\n其他入口：验收台 8787；教学演示 example/admin-demo 8788、admin-scaffold 8790、absorb-cooladmin 8791。',
+      body: '开发：根目录执行 node 启动.mjs（默认 5173，监听 0.0.0.0 供手机局域网访问）。列项目：node 启动.mjs list；指定剖面：node 启动.mjs cockpit、lab、demo、console；交付构建：node 启动.mjs build cockpit。\n\n全部项目统一同域名访问：驾驶舱与商城前台走应用壳；独立界面项目 admin-demo、admin-scaffold、cooladmin、console 分别挂载在 /admin-demo/、/admin-scaffold/、/cooladmin/、/console/。',
     },
     {
       id: 'h-ops-data', scope: 'operations', atomId: 'topic-data', title: '02 数据与备份', order: 2,

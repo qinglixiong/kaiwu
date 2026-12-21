@@ -3,7 +3,7 @@
 // 用法：node J_governance/J03_rules/门禁/检查项目.mjs
 // 约束：① projects/<id> 结构（project.json / modules/{business,manage}/<模块>/module.json / pages/<页>/{page.json,view.mjs} / server.mjs / tests）
 //       ② id 等于目录名、无嵌套 .git、顶层只允许约定条目
-//       ③ 项目只经 #别名 或项目内相对路径引用（不逃出项目根、不互引、不写裸包名）
+//       ③ 项目只经 #别名、项目内相对路径或 node: 内建引用（不逃出项目根、不互引、不写裸包名）
 //       ④ skeleton 运行时不写死项目名（组合根零项目引用）
 //       ⑤ shell.config.mjs 是唯一装配开关：design.theme 存在、apps.mount 项目/分区有效、dev 端口不与 example 冲突
 //       ⑥ 根 package.json 的公开面 imports 映射与 skeleton/package.json 同源且指向真实文件
@@ -62,7 +62,7 @@ for (const [alias, target] of Object.entries(rootImports)) {
 
 /* 项目收集与基础结构 */
 const projects = new Map();
-const ALLOWED_TOP = new Set(['project.json', 'server.mjs', 'style.css', 'README.md', 'modules', 'shared', 'tests', 'data']);
+const ALLOWED_TOP = new Set(['project.json', 'server.mjs', 'style.css', 'README.md', 'modules', 'shared', 'assets', 'tests', 'data']);
 const ALLOWED_SECTIONS = ['business', 'manage'];
 for (const id of projectDirs) {
   const dir = path.join(projectsRoot, id);
@@ -81,6 +81,17 @@ for (const id of projectDirs) {
   if (manifest.id !== id) errors.push(`projects/${id}/project.json 的 id="${manifest.id}" 必须等于目录名`);
   if (!String(manifest.title ?? '').trim()) errors.push(`projects/${id}/project.json 缺少 title`);
   if (!fs.existsSync(path.join(dir, 'server.mjs'))) errors.push(`projects/${id}/ 缺少 server.mjs（项目动作/种子）`);
+  const runtime = manifest.runtime ?? 'host';
+  if (!['host', 'standalone'].includes(runtime)) errors.push(`projects/${id}/project.json runtime 只允许 host 或 standalone（收到 ${runtime}）`);
+  if (runtime === 'standalone') {
+    if (manifest.entry !== `/${id}/`) errors.push(`projects/${id}/project.json 独立界面项目 entry 应为 "/${id}/"（收到 ${String(manifest.entry)}）`);
+  }
+  if (manifest.extraLayers !== undefined && !Array.isArray(manifest.extraLayers)) errors.push(`projects/${id}/project.json extraLayers 应为数组`);
+  if (runtime === 'standalone') {
+    const serverSrc = fs.readFileSync(path.join(dir, 'server.mjs'), 'utf8');
+    if (/createServer\s*\(|\.listen\s*\(/.test(serverSrc)) errors.push(`projects/${id}/server.mjs 是 standalone 项目，不得自己 createServer/listen 另占端口（由 C05 宿主按 /<id>/ 前缀挂载，导出 handler）`);
+    if (!/handler/.test(serverSrc)) errors.push(`projects/${id}/server.mjs 是 standalone 项目，必须导出 handler(req,res,ctx)`);
+  }
   const modulesDir = path.join(dir, 'modules');
   const routes = new Set();
   let pageCount = 0;
@@ -124,6 +135,12 @@ for (const id of projectDirs) {
   projects.set(id, { id, dir, manifest, routes, pageCount });
 }
 const projectIds = [...projects.keys()];
+const exampleRoot = path.join(repoRoot, 'example');
+if (fs.existsSync(exampleRoot)) {
+  for (const f of walk(exampleRoot)) {
+    if (path.basename(f) === 'server.mjs') errors.push(`${rel(f)}：example/ 只留不可运行的证据与映射文档，可运行项目一律迁入 projects/`);
+  }
+}
 
 /* ③ 项目引用边界 */
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -138,7 +155,7 @@ for (const [id, info] of projects) {
         if (!(spec in rootImports)) errors.push(`${rel(file)} 引用了未在根 package.json 登记的别名：${spec}`);
         continue;
       }
-      if (spec.startsWith('node:') && isTestFile) continue;
+      if (spec.startsWith('node:')) continue; // node: 标准内建库不算外部依赖（仅服务端/测试使用）
       if (spec.startsWith('.')) {
         const abs = path.resolve(path.dirname(file), spec);
         const inside = abs === info.dir || abs.startsWith(info.dir + path.sep);
@@ -146,7 +163,7 @@ for (const [id, info] of projects) {
         else if (!fs.existsSync(abs)) errors.push(`${rel(file)} 相对引用目标不存在：${spec}`);
         continue;
       }
-      errors.push(`${rel(file)} 使用了未封装的外部依赖：${spec}（项目只允许 #别名 与项目内相对引用）`);
+      errors.push(`${rel(file)} 使用了未封装的外部依赖：${spec}（项目只允许 #别名、项目内相对引用与 node: 内建）`);
     }
   }
 }

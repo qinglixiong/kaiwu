@@ -152,12 +152,17 @@ export function discoverProjects(projectsRoot) {
       ?? null;
     const serverFile = path.join(rootDir, 'server.mjs');
     const styleFile = path.join(rootDir, 'style.css');
+    const runtime = manifest.runtime === 'standalone' ? 'standalone' : 'host';
+    const entry = manifest.entry ?? (runtime === 'standalone' ? `/${manifest.id}/` : null);
     projects.push({
       id: manifest.id,
       title: manifest.title,
       description: manifest.description ?? '',
       icon: manifest.icon ?? 'folder',
       order: Number.isFinite(manifest.order) ? manifest.order : 100,
+      runtime,
+      entry,
+      extraLayers: Array.isArray(manifest.extraLayers) ? manifest.extraLayers : [],
       defaultRoute: manifest.defaultRoute ?? (defaultPage ? defaultPage.route : `/${manifest.id}`),
       rootDir,
       serverFile: fs.existsSync(serverFile) ? serverFile : null,

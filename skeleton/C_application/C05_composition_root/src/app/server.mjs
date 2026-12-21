@@ -331,15 +331,48 @@ export async function createAppHost({ rootDir, config, profileName = 'dev', data
     }
   }
 
+  const A10_DIR = path.join(skeletonDir, 'A_client/A10_design_system');
+  const A10_MIME = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json; charset=utf-8', '.png': 'image/png' };
+
   const server = http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url, 'http://localhost');
-      const pathname = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : url.pathname;
+      const rawPathname = url.pathname;
+      const pathname = rawPathname.length > 1 ? rawPathname.replace(/\/+$/, '') : rawPathname;
       const query = Object.fromEntries(url.searchParams.entries());
 
       if (req.method === 'GET' && pathname === '/assets/app.css') { send(res, 200, 'text/css; charset=utf-8', css); return; }
       if (req.method === 'GET' && pathname === '/assets/app.js') { send(res, 200, 'text/javascript; charset=utf-8', CLIENT_JS); return; }
       if (req.method === 'GET' && pathname === '/assets/icons.svg') { send(res, 200, 'image/svg+xml; charset=utf-8', `<svg xmlns="http://www.w3.org/2000/svg">${sprite}</svg>`); return; }
+
+      // 设计系统静态资源（A10）：供消费外观套的独立项目按 /framework/a10/<相对路径> 取用
+      if (req.method === 'GET' && pathname.startsWith('/framework/a10/')) {
+        const rel = pathname.slice('/framework/a10/'.length);
+        const abs = path.resolve(A10_DIR, rel);
+        if (rel.includes('..') || !(abs === A10_DIR || abs.startsWith(A10_DIR + path.sep))) { send(res, 400, 'text/plain; charset=utf-8', 'bad path'); return; }
+        try {
+          const buf = fs.readFileSync(abs);
+          send(res, 200, A10_MIME[path.extname(abs)] || 'application/octet-stream', buf, { 'Cache-Control': 'no-cache' });
+        } catch { send(res, 404, 'text/plain; charset=utf-8', 'asset not found'); }
+        return;
+      }
+
+      // 独立界面项目（runtime=standalone）：挂载在 /<项目id>/ 前缀下，自带登录与界面，宿主只做统一域名与前缀转发
+      const standalone = mounted.find((p) => p.runtime === 'standalone' && (rawPathname === `/${p.id}` || rawPathname.startsWith(`/${p.id}/`)));
+      if (standalone) {
+        if (rawPathname === `/${standalone.id}`) { redirect(res, `/${standalone.id}/`); return; }
+        const handler = servers.get(standalone.id)?.handler;
+        if (typeof handler !== 'function') { send(res, 500, 'text/plain; charset=utf-8', `项目 ${standalone.id} 缺少 handler 导出`); return; }
+        const stripped = rawPathname.slice(standalone.id.length + 1) || '/';
+        const savedUrl = req.url;
+        req.url = stripped + url.search;
+        try {
+          await handler(req, res, { project: standalone, pathname: stripped, query });
+        } finally {
+          req.url = savedUrl;
+        }
+        return;
+      }
 
       const cookies = parseCookies(req.headers.cookie ?? '');
       const session = auth.resolve(cookies[SESSION_COOKIE]);

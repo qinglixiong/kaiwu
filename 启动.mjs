@@ -6,6 +6,7 @@
 //   node 启动.mjs build cockpit | build all   交付构建到 output/<剖面>/
 import os from 'node:os';
 import path from 'node:path';
+import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import config from './shell.config.mjs';
 import { createAppHost, discoverProjects, buildDelivery } from './skeleton/C_application/C05_composition_root/src/index.mjs';
@@ -30,7 +31,7 @@ function printList() {
   for (const p of d.projects) {
     console.log(`\n● ${p.title}（${p.id}）`);
     console.log(`  路径：projects/${p.id}`);
-    console.log(`  页面：${p.pages.length} 个（${p.pages.filter((x) => !x.hidden).length} 可见）  入口：${p.defaultPage ? p.defaultPage.route : p.defaultRoute}`);
+    console.log(`  页面：${p.pages.length} 个（${p.pages.filter((x) => !x.hidden).length} 可见）  ${p.runtime === 'standalone' ? '独立界面入口' : '入口'}：${p.runtime === 'standalone' && p.entry ? p.entry : (p.defaultPage ? p.defaultPage.route : p.defaultRoute)}`);
     console.log('  模块：' + p.modules.map((m) => `${m.section}/${m.id}(${m.pages.length})`).join('  '));
     if (p.description) console.log(`  说明：${p.description}`);
   }
@@ -39,7 +40,12 @@ function printList() {
     for (const s of d.skipped) console.log(`  - projects/${s.dir}：${s.reason}`);
   }
   console.log('\n装配剖面：' + Object.entries(config.apps).map(([k, v]) => `${k}=${v.mount.map((m) => m.project).join('+')}`).join('  '));
-  console.log('其他入口：验收台 8787（打开验收台.command）｜教学演示 example/admin-demo:8788、admin-scaffold:8790、absorb-cooladmin:8791');
+  const base = `http://localhost:${config.dev?.port ?? 5173}`;
+  for (const p of d.projects) {
+    const entry = p.runtime === 'standalone' && p.entry ? p.entry : (p.defaultPage ? p.defaultPage.route : p.defaultRoute);
+    console.log(`  ${p.runtime === 'standalone' ? '独立界面项目' : '壳内项目'}  ${base}${entry}`);
+  }
+  console.log('验收台也可双击「打开验收台.command」打开（自动启动并打开浏览器）。');
 }
 
 async function main() {
@@ -64,6 +70,14 @@ async function main() {
   console.log(`  挂载项目：${mountedNames}`);
   console.log(`  本机访问：http://localhost:${addr.port}`);
   if (host === '0.0.0.0') for (const ip of lanAddresses()) console.log(`  局域网（手机）：http://${ip}:${addr.port}`);
+  for (const p of app.mounted) {
+    if (p.runtime === 'standalone' && p.entry) console.log(`  ${p.title}：http://localhost:${addr.port}${p.entry}`);
+  }
   console.log('  默认管理员：admin / admin123（首次登录后请修改密码）\n');
+  if (process.env.KAIWU_OPEN === '1' && process.platform === 'darwin') {
+    const first = app.mounted.find((p) => p.runtime === 'standalone' && p.entry);
+    const route = first ? first.entry : (app.mounted[0]?.defaultPage?.route ?? '/');
+    spawn('open', [`http://localhost:${addr.port}${route}`], { detached: true, stdio: 'ignore' }).unref();
+  }
 }
 main().catch((e) => { console.error(e.message); process.exit(1); });

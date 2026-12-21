@@ -184,7 +184,7 @@ test('商城前台：商品与订单闭环', async (t) => {
     assert.equal(health.status, 200);
     const body = JSON.parse(health.text);
     assert.equal(body.ok, true);
-    assert.deepEqual(body.projects, ['cockpit', 'storefront']);
+    assert.deepEqual(body.projects, ['cockpit', 'storefront', 'admin-demo', 'admin-scaffold', 'cooladmin', 'console']);
     assert.equal((await admin.req('/nope/business/x/y')).status, 404);
     assert.equal((await admin.req('/storefront/business/catalog/nope')).status, 404);
     assert.equal((await admin.req('/api/nope/anything')).status, 404);

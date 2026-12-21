@@ -24,13 +24,14 @@ export function renderShell({ mounted, currentProject, currentPage, title, sessi
   const switcher = multi
     ? h('div', { class: 'app-project-switch', role: 'navigation', 'aria-label': '项目切换' }, mounted.map((p) => {
         const active = currentProject && p.id === currentProject.id;
-        const href = p.defaultPage ? p.defaultPage.route : (p.defaultRoute || `/${p.id}`);
+        const href = p.runtime === 'standalone' && p.entry ? p.entry : (p.defaultPage ? p.defaultPage.route : (p.defaultRoute || `/${p.id}`));
         return h('a', {
           class: `app-project-chip${active ? ' is-active' : ''}`,
           href,
           'aria-current': active ? 'true' : undefined,
           'data-project': p.id,
-        }, [icon(p.icon ?? 'folder', 'app-icon-sm'), h('span', {}, text(p.title))]);
+          'data-runtime': p.runtime ?? 'host',
+        }, [icon(p.icon ?? 'folder', 'app-icon-sm'), h('span', {}, text(p.title)), p.runtime === 'standalone' ? h('span', { class: 'app-chip-ext', title: '独立界面（自带登录）' }, '↗') : null]);
       }))
     : null;
 

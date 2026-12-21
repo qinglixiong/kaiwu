@@ -50,7 +50,9 @@ export async function appMapPage({ repoRoot }) {
   const pRows = projects.map((p) => {
     const pages = p.mods.reduce((a, m) => a + m.pages.length, 0);
     const modText = p.mods.map((m) => `${m.section}/${m.title}(${m.pages.length})`).join(' · ') || '—';
-    return `<tr><th scope="row"><code>${esc(p.id)}</code><br>${esc(p.manifest.title || '')}</th><td>${esc(modText)}</td><td>${pages}</td><td>${p.tests}</td><td class="dep-note">${esc(p.manifest.description || '')}<br>入口 <code>${esc(p.manifest.defaultRoute || '—')}</code></td></tr>`;
+    const standalone = p.manifest.runtime === 'standalone';
+    const entry = standalone ? (p.manifest.entry || `/${p.id}/`) : (p.manifest.defaultRoute || '—');
+    return `<tr><th scope="row"><code>${esc(p.id)}</code><br>${esc(p.manifest.title || '')} <span class="dim">· ${standalone ? '独立界面' : '壳内页面'}</span></th><td>${esc(modText)}</td><td>${pages}</td><td>${p.tests}</td><td class="dep-note">${esc(p.manifest.description || '')}<br>入口 <code>${esc(entry)}</code></td></tr>`;
   }).join('');
 
   const aRows = apps.map(([name, app]) => {
@@ -61,7 +63,7 @@ export async function appMapPage({ repoRoot }) {
   return `<article class="page">
   <header class="page__head">
     <h1>应用地图 <small>projects/ 项目 × shell.config 剖面 · 只读声明</small></h1>
-    <p>一个项目一个目录，不复制地基；统一入口 <code>node 启动.mjs</code> 自动发现全部项目（默认 <code>${esc(config.dev?.host || '0.0.0.0')}:${esc(String(config.dev?.port ?? 5173))}</code>，同进程同源提供页面与 /api）。本页只读 <code>projects/*/project.json</code>、模块/页面声明与装配开关，不扫项目源码。</p>
+    <p>一个项目一个目录，不复制地基；统一入口 <code>node 启动.mjs</code> 自动发现全部项目（默认 <code>${esc(config.dev?.host || '0.0.0.0')}:${esc(String(config.dev?.port ?? 5173))}</code>，同进程同源提供页面与 /api）。本页只读 <code>projects/*/project.json</code>、模块/页面声明与装配开关，不扫项目源码。所有可运行项目（产品、示例、验收台）统一在 <code>projects/</code>、统一走 <code>/id/</code> 同域名入口。</p>
   </header>
   <details class="dep" open>
     <summary><b>产品项目</b><span class="dim">${projects.length} 个项目 · ${totalPages} 个页面 · 数据存 projects/&lt;id&gt;/data</span></summary>

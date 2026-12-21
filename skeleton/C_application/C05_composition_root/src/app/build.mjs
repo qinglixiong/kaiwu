@@ -48,6 +48,14 @@ export function buildDelivery({ rootDir, config, entry, outDir }) {
     copyTree(path.join(skeletonSrc, layer), path.join(outRoot, 'skeleton', layer), (p, name) => !EXCLUDE_DIRS.has(name) && !name.endsWith('.test.mjs'));
   }
 
+  // 独立项目可按 project.json.extraLayers 声明额外必需的骨架层（例如验收台项目需要 J10 产物）
+  const extraLayers = new Set(mounted.flatMap((project) => project.extraLayers ?? []));
+  for (const layer of extraLayers) {
+    const rel = String(layer).replace(/^\.\//, '');
+    if (!rel.startsWith('J_governance/')) throw new Error(`extraLayers 只允许声明治理层（J_governance/…），收到：${layer}`);
+    copyTree(path.join(skeletonSrc, rel), path.join(outRoot, 'skeleton', rel), (p, name) => !EXCLUDE_DIRS.has(name) && !name.endsWith('.test.mjs'));
+  }
+
   for (const project of mounted) {
     copyTree(project.rootDir, path.join(outRoot, 'projects', project.id), (p, name) => !EXCLUDE_DIRS.has(name));
   }

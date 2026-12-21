@@ -1,0 +1,13 @@
+{
+  "id": "console",
+  "title": "验收台",
+  "icon": "clipboard",
+  "order": 60,
+  "description": "工程验收单页控制台：由 J10 验收台层扫描生成，统一经 /console/ 访问（只读骨架）",
+  "runtime": "standalone",
+  "entry": "/console/",
+  "extraLayers": [
+    "J_governance/J10_console"
+  ],
+  "defaultRoute": "/console/business/governance/console"
+}

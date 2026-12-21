@@ -81,7 +81,7 @@ const steps = [
   ['D01 领域服务层内测试', ['--test', 'D_domain/D01_service/tests/codegen.test.mjs', 'D_domain/D01_service/tests/log-stats.test.mjs', 'D_domain/D01_service/tests/crud-rules.test.mjs'], 'D01'],
   ['C01 应用服务层内测试', ['--test', 'C_application/C01_service/tests/service.test.mjs'], 'C01'],
   ['C05 装配层内测试', ['--test', 'C_application/C05_composition_root/tests/composition-root.test.mjs', 'C_application/C05_composition_root/tests/routing.test.mjs'], 'C05'],
-  ['项目端到端测试（驾驶舱 + 商城前台）', ['--test', '../projects/cockpit/tests/cockpit.test.mjs', '../projects/storefront/tests/storefront.test.mjs'], 'C05'],
+  ['项目端到端测试（全部标准项目）', ['--test', '../projects/cockpit/tests/cockpit.test.mjs', '../projects/storefront/tests/storefront.test.mjs', '../projects/admin-demo/tests/admin-demo.test.mjs', '../projects/admin-scaffold/tests/app.test.mjs', '../projects/admin-scaffold/tests/log-view.test.mjs', '../projects/cooladmin/tests/permission.test.mjs', '../projects/console/tests/console.test.mjs'], 'C05'],
   ['A03 状态层内测试', ['--test', 'A_client/A03_state/tests/state.test.mjs', 'A_client/A03_state/tests/store.test.mjs'], 'A03'],
   ['A06 端侧数据访问层内测试', ['--test', 'A_client/A06_data_access/tests/memory_data_source.test.mjs', 'A_client/A06_data_access/tests/remote_data_source.test.mjs'], 'A06'],
   ['I03 测试与验收层内测试', ['--test', 'I_delivery/I03_test/tests/b07_wire_contract.test.mjs', 'I_delivery/I03_test/tests/parity.test.mjs', 'I_delivery/I03_test/tests/swap_store_zero_change.test.mjs', 'I_delivery/I03_test/tests/e2e_skeleton.test.mjs'], 'I03'],

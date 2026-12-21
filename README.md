@@ -1,29 +1,37 @@
 # 开物（Kaiwu）· 分层重构仓
 
-**开物（Kaiwu）· 万能开发脚手架**：按层归位的资产地基（`skeleton/`）＋长在地基上的产品项目（`projects/`），靠根 `shell.config.mjs` 一处开关与 `启动.mjs` 一个入口统一装配。零依赖纯 ESM（Node 22+），页面与 `/api` 同进程同源。
+**开物（Kaiwu）· 万能开发脚手架**：按层归位的资产地基（`skeleton/`）＋长在地基上的全部可运行项目（`projects/`，含产品、示例演示、验收台），靠根 `shell.config.mjs` 一处开关与 `启动.mjs` 一个入口统一装配、同一域名访问。零依赖纯 ESM（Node 22+）。
 
 ## 怎么启动（最常用）
 
 ```bash
-node 启动.mjs              # 开发入口：自动发现 projects/ 全部项目 → http://localhost:5173（监听 0.0.0.0，手机用启动时打印的局域网地址）
-node 启动.mjs list         # 文本版应用地图：项目 / 模块 / 页面 / 入口 / 剖面
+node 启动.mjs              # 开发入口：自动发现 projects/ 全部 6 个项目 → http://localhost:5173（监听 0.0.0.0，手机用启动时打印的局域网地址）
+node 启动.mjs list         # 文本版应用地图：6 个项目 / 模块 / 页面 / 统一入口 / 剖面
 node 启动.mjs cockpit      # 按 shell.config.mjs 的 apps.cockpit 剖面起（驾驶舱 + 商城前台）
 node 启动.mjs lab          # 只挂驾驶舱 business 分区（内部台剖面）
-node 启动.mjs build all    # 交付构建到 output/cockpit、output/lab（进目录 node server.mjs 可独立运行）
+node 启动.mjs demo         # 只挂三个独立界面示例（/admin-demo/、/admin-scaffold/、/cooladmin/）
+node 启动.mjs console      # 只挂验收台（/console/）；双击 打开验收台.command 等价于自动启动并打开浏览器
+node 启动.mjs build all    # 交付构建到 output/cockpit、output/lab、output/demo、output/console（进目录 node server.mjs 可独立运行）
 ```
 
 首次启动会用种子数据初始化 `projects/<id>/data/*.json`（本地文件持久化，已 gitignore）。默认管理员 `admin / admin123`，登录后请在 后台管理 › 系统 › 账号与安全 修改密码。改主题/数据/剖面只改根 `shell.config.mjs`，不用动业务代码。
 
 ## 应用地图
 
-| 入口 | 地址 / 命令 | 说明 |
-|---|---|---|
-| 统一入口（产品） | `node 启动.mjs` → `http://localhost:5173` | 驾驶舱 5 模块 21 页 + 商城前台 2 页，同壳切换 |
-| 驾驶舱项目 | `projects/cockpit` | business：设计资产（7 页）/ 项目台账（5 页）/ 帮助（4 页）；manage：系统管理（账号、角色、审计、设置）＋ 服务与适配器 |
-| 商城前台项目 | `projects/storefront` | business：商品目录、订单列表（商品/订单增删改、状态流转、筛选、权限） |
-| 验收台 | 打开验收台（8787）或 `skeleton/J_governance/J10_console/out/index.html` | 只扫 `skeleton/`；重点视图「应用地图」投影项目与剖面 |
-| 教学演示 / 内化证据 | `example/admin-demo` 8788、`example/admin-scaffold` 8790、`example/absorb-cooladmin` 8791 | 保留作内化证据与教学，不是产品入口 |
-| 交付剖面 | `shell.config.mjs` 的 `apps` | `cockpit` = cockpit + storefront；`lab` = cockpit 仅 business 分区 |
+全部可运行项目都在 `projects/`，全部经 `node 启动.mjs` 同一域名访问（无任何私有端口或散落启动脚本）：
+
+| 项目 | 统一地址 | 运行形态 | 说明 |
+|---|---|---|---|
+| 驾驶舱 `projects/cockpit` | `http://localhost:5173/cockpit` | host（壳内 SSR） | business：设计资产（7 页）/ 项目台账（5 页）/ 帮助（4 页）；manage：系统管理＋服务与适配器；21 页 |
+| 商城前台 `projects/storefront` | `http://localhost:5173/storefront` | host（壳内 SSR） | business：商品目录、订单列表（增删改、状态流转、筛选、权限） |
+| 管理后台演示 `projects/admin-demo` | `http://localhost:5173/admin-demo/` | standalone（自带登录） | 权限内核演示：admin / manager / viewer 看不同菜单与按钮 |
+| Scaffold 管理后台 `projects/admin-scaffold` | `http://localhost:5173/admin-scaffold/` | standalone（自带登录） | scaffold-master 全量内化：权限/数据范围/CRUD/日志/代码生成/GSAP 可视化 |
+| CoolAdmin 内化版 `projects/cooladmin` | `http://localhost:5173/cooladmin/` | standalone（自带登录） | cool-admin 像素级界面内化 + D09 权限内核 |
+| 验收台 `projects/console` | `http://localhost:5173/console/` | standalone（单页控制台） | 工程验收唯一入口；产物唯一源在 J10 验收台层 |
+
+- **host 项目**：宿主统一登录（默认 `admin / admin123`），页面由 C05 五区外壳 SSR 渲染，`/api/<项目>/<动作>` 同源 JSON。
+- **standalone 项目**：也有完整的标准目录（`project.json`/`modules`/`pages`/`server.mjs`/`assets`/`tests`），但界面自带、由宿主按 `/<id>/` 前缀统一转发，保留各自原登录页与像素级界面，不再各自 `createServer/listen` 占端口。
+- **交付剖面**：`shell.config.mjs` 的 `apps`——`cockpit` = cockpit + storefront；`lab` = cockpit 仅 business；`demo` = 三个独立界面示例；`console` = 验收台。
 
 ## 仓库结构
 
@@ -38,22 +46,26 @@ node 启动.mjs build all    # 交付构建到 output/cockpit、output/lab（进
 │   ├── D_domain/… E_data/…  # 领域内核与持久化（E04 含本地 JSON 文件仓）
 │   ├── J_governance/…       # 标准/规则/门禁/技能/验收台
 │   └── package.json
-├── projects/                # 产品项目区：一项目一目录，互不复制地基（data/ 与 output/ 不进 Git）
-│   ├── cockpit/             # 驾驶舱（modules/{business,manage}/<模块>/pages/<页>/{page.json,view.mjs}）
-│   └── storefront/          # 商城前台
-├── example/                 # 教学演示与内化证据
+├── projects/                # 唯一可运行项目区：一项目一目录，互不复制地基（data/ 与 output/ 不进 Git）
+│   ├── cockpit/             # 驾驶舱（host：modules/{business,manage}/<模块>/pages/<页>/{page.json,view.mjs}）
+│   ├── storefront/          # 商城前台（host）
+│   ├── admin-demo/          # 管理后台演示（standalone：assets + server.mjs handler + 功能页声明）
+│   ├── admin-scaffold/      # Scaffold 管理后台（standalone）
+│   ├── cooladmin/           # CoolAdmin 内化版（standalone）
+│   └── console/             # 验收台（standalone；读取 J10 唯一产物，不复制）
+├── example/                 # 只留不可运行的内化证据与映射/契约文档（absorb-headless、absorb-cooladmin 映射与契约）
 ├── output/                  # 交付构建产物（gitignore）
 └── .local/                  # 本机运行态（账号审计/密钥，gitignore）
 ```
 
-项目内部约定（`project.json`、`modules/{business,manage}`、`pages`、`server.mjs`、`tests/`、引用边界）见 `skeleton/J_governance/J02_docs/分层标准.md` §五·二 与 `skeleton/J_governance/J02_docs/adr/ADR-0012-统一装配与项目层规范.md`；项目端到端测试在 `projects/cockpit/tests` 与 `projects/storefront/tests`。设计/治理口径见 `skeleton/J_governance/J02_docs/分层标准.md`、`skeleton/J_governance/J03_rules/规则清单.md`、`skeleton/AGENTS.md`。
+项目内部约定（`project.json`、`runtime: host|standalone`、`modules/{business,manage}`、`pages`、`server.mjs`、`assets`、`tests/`、引用边界）见 `skeleton/J_governance/J02_docs/分层标准.md` §五·二 与 `skeleton/J_governance/J02_docs/adr/ADR-0012-统一装配与项目层规范.md`、`skeleton/J_governance/J02_docs/adr/ADR-0013-全部可运行资产收编projects标准项目.md`；六个项目的端到端测试在各自 `projects/<id>/tests`。设计/治理口径见 `skeleton/J_governance/J02_docs/分层标准.md`、`skeleton/J_governance/J03_rules/规则清单.md`、`skeleton/AGENTS.md`。
 
 ## 增项目 / 改页面
 
-1. 在 `projects/` 下新建 `<id>/`，写 `project.json`（`id` 等于目录名，可设 `defaultRoute`）。
+1. 在 `projects/` 下新建 `<id>/`，写 `project.json`（`id` 等于目录名；默认 `runtime: host`，可设 `defaultRoute`）。
 2. 在 `modules/business` 或 `modules/manage` 下建模块（`module.json`）与页面（`pages/<页>/page.json` + `view.mjs`，用 `#a01` 的 `h` 返回 VNode）。
-3. 写 `server.mjs`（`seed` + `actions`，动作内用 `ctx.require('write', 分区)` 守权，数据用 `ctx.db`）；写 `tests/*.test.mjs`。
-4. 重启 `node 启动.mjs` 即自动发现；要进交付剖面就挂进 `shell.config.mjs` 的 `apps`。
+3. 写 `server.mjs`（host：`seed` + `actions`，动作内用 `ctx.require('write', 分区)` 守权，数据用 `ctx.db`；standalone：导出 `handler(req,res,ctx)` 并把自带界面放 `assets/`，在 `project.json` 写 `"runtime":"standalone","entry":"/<id>/"`）；写 `tests/*.test.mjs`。
+4. 重启 `node 启动.mjs` 即自动发现（host 走 `/<id>/<分区>/<模块>/<页>`，standalone 走 `/<id>/`）；要进交付剖面就挂进 `shell.config.mjs` 的 `apps`。
 
 ## 质量门与验证
 
@@ -61,10 +73,10 @@ node 启动.mjs build all    # 交付构建到 output/cockpit、output/lab（进
 cd skeleton && node J_governance/J06_scripts/脚本/检查全部.mjs      # 全量门禁（含项目层与端到端测试）
 cd skeleton && node J_governance/J03_rules/门禁/检查项目.mjs        # 项目结构 / 引用边界 / 装配开关
 cd skeleton && node J_governance/J10_console/src/build.mjs          # 重建验收台产物（守 4MiB 单页上限）
-node --test projects/cockpit/tests/cockpit.test.mjs projects/storefront/tests/storefront.test.mjs
+node --test projects/*/tests/*.test.mjs
 ```
 
-架构决策见 `skeleton/J_governance/J02_docs/adr/ADR-0012-统一装配与项目层规范.md`，本轮执行记录见 `skeleton/J_governance/J04_skills/流程/执行卡/S29-统一装配与驾驶舱恢复.md`。
+架构决策见 `skeleton/J_governance/J02_docs/adr/ADR-0012-统一装配与项目层规范.md` 与 `skeleton/J_governance/J02_docs/adr/ADR-0013-全部可运行资产收编projects标准项目.md`，执行记录见 `skeleton/J_governance/J04_skills/流程/执行卡/S29-统一装配与驾驶舱恢复.md`、`skeleton/J_governance/J04_skills/流程/执行卡/S30-全部可运行资产收编projects.md`。
 
 ## 开放设计：层状态是公共契约
 
