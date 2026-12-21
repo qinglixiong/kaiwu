@@ -35,7 +35,7 @@
         "shell",
         "content"
       ],
-      "description": "shell=壳按 title/description/actions 渲染标准页头；content=页面自带页头（过渡态，S41 清除）"
+      "description": "shell=壳按 title/description/actions 渲染标准页头；content=页面自带页头（过渡态，S45 清除）"
     },
     "actions": {
       "type": "array",
