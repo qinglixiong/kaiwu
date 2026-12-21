@@ -1,5 +1,5 @@
 /**
- * D09 代码生成器套 · 等价证据（纯断言 harness，零 node: 依赖）。
+ * D01 代码生成器 · 等价证据（纯断言 harness，零 node: 依赖）。
  * control 规格＝scaffold-master GeneratorService 命名/类型映射/列默认/7文件模板。
  */
 import {
@@ -95,4 +95,4 @@ ok(pv.code.includes('class BizProductController'), '预览 code 是 Controller')
 // 双跑确定性
 deepEq(renderFiles(table, columns), renderFiles(table, columns), '渲染双跑一致');
 
-if (failures.length) throw new Error(`D09 代码生成器套测试失败 ${failures.length} 项：\n- ${failures.join('\n- ')}`);
+if (failures.length) throw new Error(`D01 代码生成器测试失败 ${failures.length} 项：\n- ${failures.join('\n- ')}`);

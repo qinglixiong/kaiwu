@@ -1,5 +1,5 @@
 /**
- * D09 CRUD 校验套 · 等价证据（纯断言 harness，零 node: 依赖）。
+ * D01 CRUD 校验与写保护 · 等价证据（纯断言 harness，零 node: 依赖）。
  * control 规格＝scaffold-master validate.ts 规则＋SystemManagementService 写保护守卫。
  */
 import {
@@ -67,4 +67,4 @@ eq(guardDeptInUse([{ id: 1, deptId: 5 }], 5), '部门已关联用户，不能删
 eq(guardDictTypeUnique([{ id: 1, type: 'sys_user_sex' }], 'sys_user_sex'), '字典类型已存在', '字典类型重复');
 eq(guardConfigKeyUnique([{ id: 1, key: 'sys.user.initPassword' }], 'sys.user.initPassword'), '参数键名已存在', '参数键名重复');
 
-if (failures.length) throw new Error(`D09 CRUD 校验套测试失败 ${failures.length} 项：\n- ${failures.join('\n- ')}`);
+if (failures.length) throw new Error(`D01 CRUD 校验与写保护测试失败 ${failures.length} 项：\n- ${failures.join('\n- ')}`);

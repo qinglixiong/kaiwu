@@ -1,12 +1,12 @@
 /**
- * D09 监控日志套 · 等价证据（纯断言 harness，零 node: 依赖；时间由入参注入，确定性）。
- * control 规格＝scaffold-master MonitorStatsService 概览/趋势/热力/泳道＋日志查询过滤分页。
+ * D01 监控日志统计 · 等价证据（纯断言 harness；时间由入参注入，确定性）。
+ * control 规格＝scaffold-master MonitorStatsService 概览/趋势/热力/泳道＋日志查询过滤。
+ * 分页/CSV 的等价证据在 example/admin-scaffold/tests/log-view.test.mjs（端侧表现）。
  */
 import {
-  parseTime, normalizePage, paginate, filterOperLogs, filterLoginLogs,
-  operStats, loginStats, loginHeatmap, operTimeline, operLogsCsv, loginLogsCsv,
-  MERGE_GAP_SECONDS,
-} from '../src/log-query.mjs';
+  parseTime, filterOperLogs, filterLoginLogs,
+  operStats, loginStats, loginHeatmap, operTimeline, MERGE_GAP_SECONDS,
+} from '../src/log-stats.mjs';
 
 const failures = [];
 const ok = (c, m) => { if (!c) failures.push(m); };
@@ -19,11 +19,6 @@ const NOW = '2026-12-21 12:00:00';
 eq(parseTime('1970-01-01 00:00:00'), 0, 'epoch 起点');
 eq(parseTime('1970-01-02 00:00:00'), 86400, '一天秒数');
 eq(parseTime('2026-12-21 12:00:00') - parseTime('2026-12-21 00:00:00'), 43200, '半天秒数');
-
-// 分页规范化
-deepEq(normalizePage({}), { pageNum: 1, pageSize: 10, offset: 0 }, '默认分页');
-deepEq(normalizePage({ pageNum: 0, pageSize: 999 }), { pageNum: 1, pageSize: 100, offset: 0 }, '分页钳制');
-deepEq(normalizePage({ pageNum: 3, pageSize: 20 }), { pageNum: 3, pageSize: 20, offset: 40 }, 'offset 计算');
 
 const OPER = [
   { id: 1, module: '用户管理', action: '新增', requestMethod: 'POST', requestUrl: '/api/system/users', operName: 'admin', deptName: '平台架构部', ip: '10.0.0.1', location: '本地', cost: 30, result: 1, errorMsg: '', operTime: '2026-12-21 11:30:00' },
@@ -46,11 +41,6 @@ eq(filterOperLogs(OPER, { keyword: 'admin' }).length, 3, '关键词操作人过�
 eq(filterOperLogs(OPER, {})[0].id, 2, '按时间倒序最新在前（11:40>11:30）');
 eq(filterLoginLogs(LOGIN, { status: 0 }).length, 1, '登录 status=0 过滤');
 eq(filterLoginLogs(LOGIN, { keyword: 'wumin' }).length, 1, '登录账号过滤');
-
-// 分页
-const pg = paginate(filterOperLogs(OPER, {}), { pageNum: 1, pageSize: 2 });
-eq(pg.total, 4, '分页 total');
-eq(pg.rows.length, 2, '分页 rows');
 
 // 操作概览（24h 窗口含 id1/2/3，id4 在 20 号 09:00 距 now>24h 排除）
 const os = operStats(OPER, { range: '24h', now: NOW });
@@ -78,7 +68,6 @@ eq(hm.days, 7, '热力天数');
 ok(hm.cells.length > 0, '热力格子非空');
 eq(hm.cells.reduce((a, b) => a + b.total, 0), 4, '热力总数=窗口登录数');
 ok(hm.anomalies.some((a) => a.kind === 'user' && a.key === 'wumin' && a.failed === 1), 'wumin 失败告警');
-// 默认阈值5时无告警
 eq(loginHeatmap(LOGIN, { days: 7, now: NOW }).anomalies.length, 0, '默认阈值5无告警');
 
 // 泳道（当日）：用户管理 id1(11:30)/id2(11:40) 间隔10min<15min 合一块；角色管理 id3 单独
@@ -99,13 +88,8 @@ const spread = [
 eq(operTimeline(spread, { now: NOW }).lanes[0].blocks.length, 2, '间隔20min>15min分两块');
 eq(MERGE_GAP_SECONDS, 900, '合并间隔15min');
 
-// CSV 导出
-ok(operLogsCsv(OPER).split('\n')[0].includes('模块'), '操作CSV表头');
-ok(operLogsCsv(OPER).includes('"内置管理员不允许删除"'), '操作CSV含错误信息');
-ok(loginLogsCsv(LOGIN).split('\n')[0].includes('账号'), '登录CSV表头');
-
 // 双跑确定性
 deepEq(operStats(OPER, { range: '24h', now: NOW }), operStats(OPER, { range: '24h', now: NOW }), '操作概览双跑一致');
 deepEq(loginHeatmap(LOGIN, { days: 7, now: NOW }), loginHeatmap(LOGIN, { days: 7, now: NOW }), '热力双跑一致');
 
-if (failures.length) throw new Error(`D09 监控日志套测试失败 ${failures.length} 项：\n- ${failures.join('\n- ')}`);
+if (failures.length) throw new Error(`D01 监控日志统计测试失败 ${failures.length} 项：\n- ${failures.join('\n- ')}`);

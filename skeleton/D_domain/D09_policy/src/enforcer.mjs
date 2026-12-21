@@ -75,24 +75,6 @@ export function createEnforcer(model, policy) {
 }
 
 /**
- * 权限组合判定（等价内化自 cool-admin 的 checkPerm 业务规则）。
- * 纯函数：把「单一权限点」与「or/and 组合」统一收敛到同一个 can 判定上。
- *   - 字符串：直接 can
- *   - { or: [...] }：任一满足即真
- *   - { and: [...] }：全部满足才真
- * 这是业务规则，不是 UI 逻辑——故进内核，前端 v-permission 只是它的表现层调用。
- */
-export function checkPerm(can, value) {
-  if (!value) return false;
-  if (typeof value === 'string') return can(value);
-  if (typeof value === 'object') {
-    if (Array.isArray(value.or)) return value.or.some((v) => checkPerm(can, v));
-    if (Array.isArray(value.and)) return value.and.every((v) => checkPerm(can, v));
-  }
-  return false;
-}
-
-/**
  * 一次性判定便捷函数：给定模型 + 策略行数组 + 角色边数组 + 请求。
  * 内部构造 policy/enforcer，用完即弃——适合无状态场景。
  */

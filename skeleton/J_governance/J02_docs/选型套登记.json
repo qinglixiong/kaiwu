@@ -16,6 +16,30 @@
         "note": "shell×theme 逐格（ok/blocked＋依据）由 S10 工人交付时登记；layout 轴当前单套不入矩阵格"
       },
       "note": "基线＝原五区壳按重构骨架范式落地：appearance/passport/look.css/src/*.mjs/tests；几何唯一源 tokens sh 组；原 .ts/spec 生成体系不入库；J10 验收台手写壳仅为视觉投影"
+    },
+    "D09_permission_rules": {
+      "baseline": "D_domain/D09_policy/src/sets/scaffold",
+      "baseline_fingerprint": "f57749a2971a596d7a0bf8c19f88c8119801afd2b4cb11f54a698123702a010f",
+      "variants": [
+        {
+          "name": "cooladmin",
+          "exit_condition": "cooladmin 权限语义不再被消费时删除 sets/cooladmin 并注销本行（历史由 Git 跟踪）"
+        }
+      ],
+      "compat": {
+        "axes": {
+          "permission_set": ["scaffold", "cooladmin"],
+          "consumer": ["admin-scaffold", "absorb-cooladmin", "admin-demo"]
+        },
+        "matrix": [
+          { "set": "scaffold", "consumer": "admin-scaffold", "status": "ok", "why": "基线：种子/超管 isSuperAdmin(roleCodes) 口径与数据范围 resolveDataScope 齐备，端侧 config 默认 scaffold" },
+          { "set": "cooladmin", "consumer": "admin-scaffold", "status": "blocked", "why": "种子为 scaffold 口径；超管判定 isSuperRole(roleIds) 与 isSuperAdmin(roleCodes) 语义不同，且 cooladmin 套不提供数据范围，强行装配会破坏 CRUD 守卫与可见范围" },
+          { "set": "cooladmin", "consumer": "absorb-cooladmin", "status": "ok", "why": "该示例本就消费 cooladmin 菜单/权限语义（buildMenuTree/collectPerms/isSuperRole/checkPerm）" },
+          { "set": "scaffold", "consumer": "admin-demo", "status": "ok", "why": "admin-demo 只用 casbin 内核（createPolicySet/createEnforcer/MODEL_RBAC），与权限套无关，任意套皆可" }
+        ],
+        "note": "casbin 内核（model/policy/enforcer）为两套共享、不入变体轴；变体只替换权限/菜单语义。装配开关＝端侧 config.permissionSet → resolvePermissionSet（缺省回退基线 scaffold）"
+      },
+      "note": "S22/ADR-0006 归位：权限/数据范围套留 D09（可插拔策略），codegen/log-stats/crud-rules 归 D01 领域服务。基线＝sets/scaffold（scaffold-permission＋data-scope），变体＝sets/cooladmin（menu-model＋check-perm）；基线字节冻结，改基线须治理评审并同批更新指纹"
     }
   }
 }

@@ -69,6 +69,60 @@ const relOf = p => path.relative(root, p);
 const errors = [];
 const lineOf = (text, idx) => text.slice(0, idx).split('\n').length;
 
+// 字面量区间识别：字符串/模板文本/注释里的 import、IO 文本是「数据」不是「代码」，
+// 不应被当成真实依赖或副作用（S22：修复模板字符串内 import 文本误判，免除 'im'+'port' 拆字畸形写法）。
+// 模板的 ${...} 表达式内部是真实代码，仍参与扫描；仅模板的纯文本段计为字面量。
+// 区间带 kind：import 判定只排除「模板文本/注释」里的匹配（真实 import 的 specifier 本就是普通字符串，须保留）；
+// IO 判定排除一切字面量（字符串里的 IO 文本是数据；真实 import 的 node: 由 specifier 扫描负责）。
+function literalRanges(text) {
+  const ranges = [];
+  const n = text.length;
+  const add = (a, b, kind) => { if (b > a) ranges.push([a, b, kind]); };
+  function scanString(i, q) {
+    let j = i + 1;
+    while (j < n) {
+      if (text[j] === '\\') { j += 2; continue; }
+      if (text[j] === q) { j++; break; }
+      if (text[j] === '\n') { j++; break; }
+      j++;
+    }
+    add(i, j, 'string'); return j;
+  }
+  function scanTemplate(i) {
+    let j = i + 1; let litStart = i;
+    while (j < n) {
+      if (text[j] === '\\') { j += 2; continue; }
+      if (text[j] === '`') { add(litStart, j + 1, 'template'); return j + 1; }
+      if (text[j] === '$' && text[j + 1] === '{') {
+        add(litStart, j, 'template'); j += 2; let bd = 1;
+        while (j < n && bd > 0) {
+          const ch = text[j];
+          if (ch === '{') { bd++; j++; }
+          else if (ch === '}') { bd--; if (bd === 0) { j++; break; } j++; }
+          else if (ch === '"' || ch === "'") { j = scanString(j, ch); }
+          else if (ch === '`') { j = scanTemplate(j); }
+          else j++;
+        }
+        litStart = j; continue;
+      }
+      j++;
+    }
+    add(litStart, n, 'template'); return n;
+  }
+  let i = 0;
+  while (i < n) {
+    const c = text[i];
+    if (c === '/' && text[i + 1] === '/') { let j = i; while (j < n && text[j] !== '\n') j++; add(i, j, 'comment'); i = j; continue; }
+    if (c === '/' && text[i + 1] === '*') { let j = i + 2; while (j < n && !(text[j] === '*' && text[j + 1] === '/')) j++; j = Math.min(n, j + 2); add(i, j, 'comment'); i = j; continue; }
+    if (c === '"' || c === "'") { i = scanString(i, c); continue; }
+    if (c === '`') { i = scanTemplate(i); continue; }
+    i++;
+  }
+  return ranges;
+}
+const inLiteral = (ranges, idx) => ranges.some(([a, b]) => idx >= a && idx < b);
+const inDataLiteral = (ranges, idx) => ranges.some(([a, b, k]) => idx >= a && idx < b && (k === 'template' || k === 'comment'));
+
 // 外部依赖与纯性扫描
 const BARE_FORBIDDEN_SRC = code => code[0] === 'D' || (code[0] === 'C' && code !== 'C05');
 const IO_PATTERNS = [
@@ -92,6 +146,8 @@ for (const layer of layers) {
     const text = fs.readFileSync(file, 'utf8');
     const code = layer.code;
     const letter = code[0];
+    const isTest = /\.test\.[mc]?[jt]s$/.test(path.basename(file));
+    const ranges = literalRanges(text);
     const specifiers = []; // {spec, idx}
 
     if (['.js', '.jsx', '.mjs', '.cjs', '.ts', '.tsx', '.vue', '.svelte'].includes(ext)) {
@@ -100,7 +156,12 @@ for (const layer of layers) {
         /require\s*\(\s*['"]([^'"]+)['"]\s*\)/g,
         /import\s*\(\s*['"]([^'"]+)['"]\s*\)/g,
       ];
-      for (const re of pats) for (const m of text.matchAll(re)) specifiers.push({ spec: m[1], idx: m.index });
+      for (const re of pats) for (const m of text.matchAll(re)) {
+        // 关键字或 specifier 落在模板文本/注释里＝数据，跳过（普通字符串 specifier 是真实 import，保留）
+        const specIdx = m.index + m[0].lastIndexOf(m[1]);
+        if (inDataLiteral(ranges, m.index) || inDataLiteral(ranges, specIdx)) continue;
+        specifiers.push({ spec: m[1], idx: m.index });
+      }
     } else if (ext === '.py') {
       for (const m of text.matchAll(/^\s*(?:from\s+([.\w]+)\s+import|import\s+([.\w]+))/gm)) {
         const s = m[1] || m[2];
@@ -122,18 +183,23 @@ for (const layer of layers) {
           errors.push(`${relOf(file)}:${lineOf(text, idx)} (${code}) → 禁止依赖 ${targetCode}（${spec}）：${letter} 域只允许依赖 ${allowed.join('/')} 域`);
         }
       } else if (BARE_FORBIDDEN_SRC(code)) {
+        if (isTest && spec.startsWith('node:')) continue; // 测试豁免 node 内置（node:test/assert 等），可用标准测试范式
         errors.push(`${relOf(file)}:${lineOf(text, idx)} (${code}) → 禁止外部/框架/IO 依赖 "${spec}"${code[0] === 'D' ? '（内核必须纯）' : '（内圈编排不得依赖框架/适配器）'}`);
       }
     }
 
     if (code[0] === 'D') {
-      const lines = text.split('\n');
-      lines.forEach((line, i) => {
-        if (/^\s*(\/\/|#|\*)/.test(line)) return;
-        for (const [re, label] of IO_PATTERNS) {
-          if (re.test(line)) errors.push(`${relOf(file)}:${i + 1} (${code}) → 内核疑似副作用/IO：${label}`);
+      for (const [re, label] of IO_PATTERNS) {
+        if (isTest && /node:/.test(label)) continue; // 测试豁免 node 内置
+        const gre = new RegExp(re.source, re.flags.includes('g') ? re.flags : re.flags + 'g');
+        for (const m of text.matchAll(gre)) {
+          if (inLiteral(ranges, m.index)) continue; // 字面量里的 IO 文本是数据，跳过
+          const lineNo = lineOf(text, m.index);
+          const lineText = text.split('\n')[lineNo - 1];
+          if (/^\s*(\/\/|#|\*)/.test(lineText)) continue;
+          errors.push(`${relOf(file)}:${lineNo} (${code}) → 内核疑似副作用/IO：${label}`);
         }
-      });
+      }
     }
   }
 }

@@ -1,6 +1,7 @@
 /**
- * D09 监控日志套 · 纯函数内核（规格重实现自 scaffold-master MonitorStatsService + 日志查询）。
- * 过滤/分页/概览/趋势/热力/泳道，零 IO、零框架、零全局状态；时间由入参 now 注入（确定性，不读系统时钟）。
+ * D01 领域服务 · 监控日志统计（规格重实现自 scaffold-master MonitorStatsService + 日志查询过滤）。
+ * 过滤/概览/趋势/热力/泳道，零 IO、零框架、零全局状态；时间由入参 now 注入（确定性，不读系统时钟）。
+ * 归位依据：日志聚合是跨对象领域计算 → D01；分页与 CSV 序列化属端侧表现（example/log-view.mjs），不在内核。
  * 日志时间格式 'yyyy-MM-dd HH:mm:ss'，按 UTC 解析为 epoch 秒以保证跨环境逐字节一致。
  */
 
@@ -26,7 +27,6 @@ function fmtTime(sec) {
   let rem = sec - days * 86400;
   const h = Math.floor(rem / 3600); rem -= h * 3600;
   const mi = Math.floor(rem / 60); const se = rem - mi * 60;
-  // civil from days
   const z = days + 719468;
   const era = Math.floor(z / 146097);
   const doe = z - era * 146097;
@@ -42,17 +42,6 @@ function fmtTime(sec) {
 const dayStart = (sec) => Math.floor(sec / 86400) * 86400;
 const hourLabel = (sec) => `${pad(Math.floor((sec % 86400) / 3600))}:00`;
 const dayLabel = (sec) => fmtTime(sec).slice(5, 10);
-
-/* ── 分页 ── */
-export function normalizePage(query) {
-  const pageNum = Math.max(1, Number(query?.pageNum) || 1);
-  const pageSize = Math.min(100, Math.max(1, Number(query?.pageSize) || 10));
-  return { pageNum, pageSize, offset: (pageNum - 1) * pageSize };
-}
-export function paginate(rows, query) {
-  const { pageNum, pageSize, offset } = normalizePage(query);
-  return { rows: rows.slice(offset, offset + pageSize), total: rows.length, pageNum, pageSize };
-}
 
 /* ── 过滤 ── */
 const like = (v, kw) => String(v ?? '').toLowerCase().includes(kw);
@@ -201,20 +190,4 @@ export function operTimeline(logs, { date, now } = {}) {
   })).sort((a, b) => b.count - a.count);
   const isToday = day === dayStart(nowSec);
   return { date: fmtTime(day).slice(0, 10), nowSec: isToday ? nowSec - day : null, lanes: laneRows };
-}
-
-/** CSV 导出（操作日志）。 */
-export function operLogsCsv(logs) {
-  const head = ['ID', '模块', '操作', '请求方法', '请求地址', '操作人', '部门', 'IP', '地点', '耗时ms', '结果', '错误信息', '操作时间'];
-  const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const lines = [head.join(',')];
-  for (const l of logs) lines.push([l.id, l.module, l.action, l.requestMethod, l.requestUrl, l.operName, l.deptName, l.ip, l.location, l.cost, Number(l.result) === 1 ? '成功' : '失败', l.errorMsg, l.operTime].map(esc).join(','));
-  return lines.join('\n');
-}
-export function loginLogsCsv(logs) {
-  const head = ['ID', '账号', 'IP', '地点', '浏览器', '操作系统', '状态', '提示消息', '登录时间'];
-  const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const lines = [head.join(',')];
-  for (const l of logs) lines.push([l.id, l.username, l.ip, l.location, l.browser, l.os, Number(l.status) === 1 ? '成功' : '失败', l.msg, l.loginTime].map(esc).join(','));
-  return lines.join('\n');
 }

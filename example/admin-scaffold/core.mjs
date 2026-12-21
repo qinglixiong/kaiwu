@@ -1,18 +1,19 @@
 /**
  * scaffold-master 内化演示 · 核心编排（零依赖、可测）。
- * 消费 D09 内核：权限/数据范围（scaffold-permission/data-scope）、代码生成（codegen）、
- *               日志查询统计（log-query）、CRUD 校验守卫（crud-rules）。
- * 本文件只做编排与端侧 mutable 状态，业务规则全在 D09 纯内核。示例应用，非骨架业务层。
+ * 权限/数据范围经 D09 变体点 resolvePermissionSet(config) 按配置选套（默认 scaffold）；
+ * 代码生成/日志统计/CRUD 守卫消费 D01 领域服务；分页/CSV 属端侧 log-view。
+ * 本文件只做编排与端侧 mutable 状态，业务规则全在纯内核。示例应用，非骨架业务层。
  */
 import { createHash, randomBytes } from 'node:crypto';
+import { resolvePermissionSet, resolveDataScope, filterByScope } from '../../skeleton/D_domain/D09_policy/src/index.mjs';
 import {
-  hasPermission, collectPermissions, visibleMenus, buildMenuTree, resolveDataScope, filterByScope,
-  tableRow, columnRow, renderFiles, codegenPreview,
-  filterOperLogs, filterLoginLogs, paginate, operStats, loginStats, loginHeatmap, operTimeline, operLogsCsv, loginLogsCsv,
+  tableRow, columnRow, renderFiles, preview as codegenPreview,
+  filterOperLogs, filterLoginLogs, operStats, loginStats, loginHeatmap, operTimeline,
   validate, required, phone, email, guardPassword, guardUserStatus, guardUsernameUnique, guardBuiltinAdmin,
   guardRoleCodeUnique, guardBuiltinRole, guardRoleInUse, guardPostCodeUnique, guardDeptHasChildren, guardDeptInUse,
   guardDictTypeUnique, guardConfigKeyUnique,
-} from '../../skeleton/D_domain/D09_policy/src/index.mjs';
+} from '../../skeleton/D_domain/D01_service/src/index.mjs';
+import { paginate, operLogsCsv, loginLogsCsv } from './log-view.mjs';
 import {
   DEPTS, POSTS, ROLES, USERS, USER_ROLE, USER_POST, MENUS, ROLE_MENU, ROLE_DEPTS,
   DICT_TYPES, DICT_DATA, CONFIGS, GEN_DB_TABLES, GEN_DB_COLUMNS, seedLogs,
@@ -33,7 +34,10 @@ function nowStr() {
 }
 const clone = (a) => a.map((x) => ({ ...x }));
 
-export function createAppState() {
+export function createAppState(config = {}) {
+  // 权限套按配置装配（变体点 D09_permission_rules）；缺省回退基线 scaffold。
+  const perm = resolvePermissionSet(config);
+  const { hasPermission, collectPermissions, visibleMenus, buildMenuTree } = perm;
   // mutable 状态（种子副本）
   const users = USERS.map((u) => ({ ...u, passwordHash: hashPassword(u.password) }));
   const roles = clone(ROLES);

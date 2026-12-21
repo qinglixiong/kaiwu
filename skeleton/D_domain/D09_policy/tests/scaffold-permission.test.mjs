@@ -6,7 +6,7 @@
 import {
   SUPER_ADMIN_CODE, SCAFFOLD_MENU_TYPE, isSuperAdmin, hasPermission,
   collectPermissions, visibleMenus, buildMenuTree,
-} from '../src/scaffold-permission.mjs';
+} from '../src/sets/scaffold/scaffold-permission.mjs';
 import { MENUS, ROLE_MENU, activeRolesOf, roleCodesOf, userById } from './scaffold-seed.mjs';
 
 const failures = [];

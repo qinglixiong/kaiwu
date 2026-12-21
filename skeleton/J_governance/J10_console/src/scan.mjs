@@ -11,6 +11,17 @@ export const SKIP_DIRS = new Set(['node_modules', '.git', 'out', 'dist', 'dist_b
 const SKIP_FILES = new Set(['.DS_Store']);
 const MAX_TEXT = 400 * 1024;
 
+/* 已在生成视图投影的机器读取源数据：不内嵌进单页 HTML（托管平台单文件上限 R-CN-18）。
+   层内标准 data → 「层内标准总览」视图；设计系统令牌/图标/契约源数据 → 各自视图。
+   树节点仍保留（R-CN-01 覆盖），只把内容换成指引 stub，与层内标准 data 同一范式。 */
+const VIEW_PROJECTED_SOURCE = /^(skeleton\/J_governance\/J02_docs\/层内结构\/data\/[^/]+\.json|skeleton\/A_client\/A10_design_system\/tokens\/generated\/manifest\.json|skeleton\/A_client\/A10_design_system\/icons\/(source|index)\.json|skeleton\/A_client\/A02_interaction\/contracts\/intents\.json|skeleton\/A_client\/A01_view\/contracts\/components\.json)$/;
+function viewProjectedStub(name, rel) {
+  if (rel.includes('/层内结构/data/')) {
+    return `<div class="meta"><p><b>${esc(name)}</b></p><p>层内标准源数据（docs-as-code 唯一事实源，机器读取，不在单页内嵌）。<br>阅读请打开「层内标准总览」视图，或看同层生成物 <code>${esc(name.replace(/\.json$/, ''))}_*层内结构标准.md</code>。</p></div>`;
+  }
+  return `<div class="meta"><p><b>${esc(name)}</b></p><p>设计系统/契约源数据（机器读取，已在生成视图投影，不在单页内嵌）。<br>阅读请打开对应视图（设计系统亮/暗色 · 图标总览 · 组件契约矩阵 · 交互契约矩阵）。</p></div>`;
+}
+
 const isLayerDir = (name) => /^[A-J]\d\d_/.test(name);
 
 function walk(dir, root, nodes, contents) {
@@ -38,10 +49,9 @@ function walk(dir, root, nodes, contents) {
       node.lines = raw.split('\n').length;
       if (ext === '.md') {
         contents[rel] = `<article class="doc">${mdToHtml(raw)}</article>`;
-      } else if (/^skeleton\/J_governance\/J02_docs\/层内结构\/data\/[^/]+\.json$/.test(rel)) {
-        // 层内标准源数据（机器读取，42 份合计约 400KB）：不内嵌进单页 HTML（托管平台有单文件上限）；
-        // 人类可读版由生成器渲染为同目录生成物 md，并在「层内标准总览」视图投影。
-        contents[rel] = `<div class="meta"><p><b>${esc(e.name)}</b></p><p>层内标准源数据（docs-as-code 唯一事实源，机器读取，不在单页内嵌）。<br>阅读请打开「层内标准总览」视图，或看同层生成物 <code>${esc(e.name.replace(/\.json$/, ''))}_*层内结构标准.md</code>。</p></div>`;
+      } else if (VIEW_PROJECTED_SOURCE.test(rel)) {
+        // 机器读取源数据（已在生成视图投影）：不内嵌进单页 HTML（托管平台单文件上限 R-CN-18）。
+        contents[rel] = viewProjectedStub(e.name, rel);
       } else {
         contents[rel] = `<pre class="code"><code>${esc(raw)}</code></pre>`;
       }

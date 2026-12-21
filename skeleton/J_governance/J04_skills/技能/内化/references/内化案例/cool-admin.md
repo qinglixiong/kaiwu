@@ -62,7 +62,7 @@ ACL 翻译：cool-admin 的权限字符串/对象（`string` 或 `{or:[...]}`/`{
 
 - 追加来源：cool-admin-midway（后端），commit `e545ef6f3b0c08581e34bd3207ca57d851ccc3ae`（2026-07-17），MIT；取证件 `perms.ts` sha256 `7a4a590d…5d15f31`、`menu.ts` `63914909…1cff918`。
 - 模型：用户 →(user_role)→ 角色 →(role_menu)→ 菜单；菜单字段 parentId/name/router/perms/type(0目录1菜单2按钮)/orderNum/isShow；`getPerms` 拆 perms 逗号去重；`roleIds` 含超管(1) → 全部菜单；`isAdmin` 看角色 label 含 admin。
-- 重实现：`D_domain/D09_policy/src/menu-model.mjs` —— `collectPerms` / `visibleMenus` / `buildMenuTree` / `isAdminRole` / `isSuperRole` / `allowedMenuIds`（纯函数，零 IO）。
+- 重实现：`D_domain/D09_policy/src/sets/cooladmin/menu-model.mjs` —— `collectPerms` / `visibleMenus` / `buildMenuTree` / `isAdminRole` / `isSuperRole` / `allowedMenuIds`（纯函数，零 IO；S22 归入 cooladmin 权限套）。
 - 等价测试：`D_domain/D09_policy/tests/menu-model.test.mjs` 全绿（角色过滤/超管特例/去重/排序/树）。
 - 映射方案：`example/absorb-cooladmin/映射方案.md`（前后端逐层归位；其余部件为规划）。
 - 未做：数据权限（部门/数据范围）、Vue 前端页面、Midway 控制器/适配器等——记 TD-0003/TD-0004，后续分批。

@@ -1,6 +1,7 @@
 /**
- * D09 代码生成器套 · 纯函数内核（规格重实现自 scaffold-master GeneratorService）。
+ * D01 领域服务 · 代码生成器（规格重实现自 scaffold-master GeneratorService）。
  * 表结构→命名约定→7 文件模板渲染，零 IO、零框架。ZIP 打包属端侧编排（example），不在内核。
+ * 归位依据：代码生成是管理后台的运行时产品功能（跨对象无状态纯逻辑）→ D01 领域服务，非 D09 可插拔策略。
  * 控制规格：GeneratorService.java 的 lowerCamel/upperCamel/moduleName/businessName/javaType/formType/
  *          queryField/columnRow/renderFiles（entity/mapper/service/controller/api.ts/index.vue/menu.sql）。
  */
@@ -134,11 +135,8 @@ function controllerCode(module, className, resource) {
 }
 
 function apiCode(module, resource) {
-  // 生成的是「文本产物」而非本模块的真实依赖：拆分 import 关键字与路径变量，
-  // 避免内核纯性扫描把产物里的 import 语句误判为本模块外部依赖。
-  const imp = 'im' + 'port';
-  const httpPath = '@/api/http';
-  return `${imp} { httpClient } from '${httpPath}'\n\nexport const ${resource}Api = {\n  list: (query?: Record<string, unknown>) => httpClient.get('/${module}/${resource}', query as any),\n}\n`;
+  // 模板里的 import 语句是「文本产物」而非本模块真实依赖；依赖门禁已做字面量感知扫描（S22），无需拆字。
+  return `import { httpClient } from '@/api/http'\n\nexport const ${resource}Api = {\n  list: (query?: Record<string, unknown>) => httpClient.get('/${module}/${resource}', query as any),\n}\n`;
 }
 
 function viewCode(tableName, className, columns) {

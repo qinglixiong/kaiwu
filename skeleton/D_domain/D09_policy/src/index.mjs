@@ -1,6 +1,8 @@
 /**
- * D09 权限策略内核 · 统一出口。
- * 纯内核：模型即配置、策略即数据、判定即纯函数。零 IO、零框架、零全局状态。
+ * D09 策略规则层 · 统一出口（只收可插拔策略：casbin 权限内核＋权限套＋数据范围）。
+ * 代码生成/日志统计/CRUD 守卫属领域服务，已归位 D01_service（S22 / ADR-0006）。
+ * 权限套经变体点 D09_permission_rules 装配：基线 sets/scaffold，变体 sets/cooladmin；
+ * 端侧用 resolvePermissionSet(config) 按配置选套；下列稳定别名保持消费方零改动。
  */
 
 export {
@@ -14,8 +16,12 @@ export {
 
 export { createPolicySet } from './policy.mjs';
 
-export { WILDCARD, createEnforcer, checkPerm, enforceWith } from './enforcer.mjs';
+export { WILDCARD, createEnforcer, enforceWith } from './enforcer.mjs';
 
+// 权限套选型门面（变体点 D09_permission_rules）
+export { PERMISSION_SETS, resolvePermissionSet } from './permission-sets.mjs';
+
+// cooladmin 套（菜单/超管/权限组合口径）
 export {
   MENU_TYPE,
   SUPER_ROLE_ID,
@@ -25,9 +31,10 @@ export {
   collectPerms,
   visibleMenus,
   buildMenuTree,
-} from './menu-model.mjs';
+} from './sets/cooladmin/menu-model.mjs';
+export { checkPerm } from './sets/cooladmin/check-perm.mjs';
 
-// scaffold-master 套（菜单/按钮权限＋超管 bypass＋数据范围；多套并存，按配置装配）
+// scaffold 套（菜单/按钮权限＋超管 bypass；与 cooladmin 同名函数以 scaffold* 别名区分）
 export {
   SUPER_ADMIN_CODE,
   SCAFFOLD_MENU_TYPE,
@@ -37,8 +44,9 @@ export {
   collectPermissions,
   visibleMenus as scaffoldVisibleMenus,
   buildMenuTree as scaffoldBuildMenuTree,
-} from './scaffold-permission.mjs';
+} from './sets/scaffold/scaffold-permission.mjs';
 
+// scaffold 套数据范围（cooladmin 套不提供）
 export {
   DATA_SCOPE,
   isDataScope,
@@ -49,61 +57,4 @@ export {
   resolveDataScope,
   rowInScope,
   filterByScope,
-} from './data-scope.mjs';
-
-// scaffold-master 代码生成器套（表结构→命名→7文件模板；ZIP 打包属端侧编排）
-export {
-  lowerCamel,
-  upperCamel,
-  decapitalize,
-  moduleName,
-  businessName,
-  javaType,
-  formType,
-  queryField,
-  tableRow,
-  columnRow,
-  renderFiles,
-  preview as codegenPreview,
-} from './codegen.mjs';
-
-// scaffold-master 监控日志套（过滤/分页/概览/趋势/热力/泳道/CSV；时间由入参注入）
-export {
-  parseTime,
-  normalizePage,
-  paginate,
-  filterOperLogs,
-  filterLoginLogs,
-  operStats,
-  loginStats,
-  loginHeatmap,
-  operTimeline,
-  operLogsCsv,
-  loginLogsCsv,
-  DEFAULT_ALERT_THRESHOLD,
-  MERGE_GAP_SECONDS,
-  BLOCK_ID_LIMIT,
-} from './log-query.mjs';
-
-// scaffold-master CRUD 校验套（表单规则＋实体写保护守卫）
-export {
-  required,
-  pattern,
-  maxLength,
-  minLength,
-  phone,
-  email,
-  validate,
-  guardPassword,
-  guardUserStatus,
-  guardUsernameUnique,
-  guardBuiltinAdmin,
-  guardRoleCodeUnique,
-  guardBuiltinRole,
-  guardRoleInUse,
-  guardPostCodeUnique,
-  guardDeptHasChildren,
-  guardDeptInUse,
-  guardDictTypeUnique,
-  guardConfigKeyUnique,
-} from './crud-rules.mjs';
+} from './sets/scaffold/data-scope.mjs';

@@ -6,7 +6,7 @@
 import {
   DATA_SCOPE, isDataScope, deptAndChildIds, allScope, selfOnly, limited,
   resolveDataScope, rowInScope, filterByScope,
-} from '../src/data-scope.mjs';
+} from '../src/sets/scaffold/data-scope.mjs';
 import { DEPTS, ROLES, USERS, ROLE_DEPTS, activeRolesOf, userById } from './scaffold-seed.mjs';
 
 const failures = [];
