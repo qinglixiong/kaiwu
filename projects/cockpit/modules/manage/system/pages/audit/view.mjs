@@ -1,5 +1,5 @@
 import { h } from '#a01';
-import { btn, pageShell, stack, managedTable, badge, t } from '../../../../../shared/ui/kit.mjs';
+import { btn, pageModel, stack, managedTable, badge, t } from '../../../../../shared/ui/kit.mjs';
 
 export default function view(ctx) {
   const all = ctx.auth.listAudit(300);
@@ -23,20 +23,18 @@ export default function view(ctx) {
     { key: 'detail', title: '说明', render: (r) => t(r.detail || '—') },
   ];
 
-  return h('div', { class: 'hs-dash-fragment' }, [
-    pageShell({
-      title: '审计日志',
-      desc: '所有写动作、被拒绝访问与敏感读取都会留痕：谁在何时、对什么对象、做了什么、结果如何。',
-      actions: [btn('重新加载', { variant: 'ghost', href: ctx.page.route })],
-      children: stack([
-        h('div', { class: 'hs-stack is-row is-gap-2 is-align-center is-wrap' }, [filterSelect]),
-        managedTable({
-          id: 'sys-audit', rows: logs, columns, rowKey: (r, i) => r.id || String(i), showSearch: true, compactToolbar: true,
-          searchPlaceholder: '搜索动作 / 操作人 / 目标 / 请求号', pageSize: 30, minWidth: 920, exportName: 'audit.csv',
-          searchText: (r) => `${time(r)} ${r.action || ''} ${r.actor || ''} ${r.target || ''} ${r.projectId || ''} ${r.detail || ''} ${r.ip || ''}`,
-          emptyTitle: '还没有审计记录', emptyDesc: '执行写操作或触发权限拒绝后会出现在这里。', emptyIcon: 'file',
-        }),
-      ]),
-    }),
-  ]);
+  return pageModel(ctx, {
+    title: '审计日志',
+    desc: '所有写动作、被拒绝访问与敏感读取都会留痕：谁在何时、对什么对象、做了什么、结果如何。',
+    actions: [btn('重新加载', { variant: 'ghost', href: ctx.page.route })],
+    children: stack([
+      h('div', { class: 'hs-stack is-row is-gap-2 is-align-center is-wrap' }, [filterSelect]),
+      managedTable({
+        id: 'sys-audit', rows: logs, columns, rowKey: (r, i) => r.id || String(i), showSearch: true, compactToolbar: true,
+        searchPlaceholder: '搜索动作 / 操作人 / 目标 / 请求号', pageSize: 30, minWidth: 920, exportName: 'audit.csv',
+        searchText: (r) => `${time(r)} ${r.action || ''} ${r.actor || ''} ${r.target || ''} ${r.projectId || ''} ${r.detail || ''} ${r.ip || ''}`,
+        emptyTitle: '还没有审计记录', emptyDesc: '执行写操作或触发权限拒绝后会出现在这里。', emptyIcon: 'file',
+      }),
+    ]),
+  });
 }

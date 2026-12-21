@@ -7,6 +7,7 @@
   "required": [
     "id",
     "title",
+    "chrome",
     "content"
   ],
   "additionalProperties": false,
@@ -29,10 +30,17 @@
         "$ref": "#/$defs/breadcrumb"
       }
     },
+    "chrome": {
+      "enum": [
+        "shell",
+        "content"
+      ],
+      "description": "shell=壳按 title/description/actions 渲染标准页头；content=页面自带页头（过渡态，S41 清除）"
+    },
     "actions": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/action"
+        "$ref": "#/$defs/vnode"
       }
     },
     "requiredSlots": {
@@ -55,8 +63,11 @@
       },
       "uniqueItems": true
     },
+    "description": {
+      "type": "string"
+    },
     "content": {
-      "$ref": "#/$defs/vnode"
+      "$ref": "#/$defs/vnodeOrList"
     },
     "slots": {
       "type": "object",
@@ -118,41 +129,6 @@
         }
       }
     },
-    "action": {
-      "type": "object",
-      "required": [
-        "id",
-        "label"
-      ],
-      "additionalProperties": false,
-      "properties": {
-        "id": {
-          "type": "string",
-          "pattern": "^[a-z][a-z0-9-]*$"
-        },
-        "label": {
-          "type": "string",
-          "minLength": 1
-        },
-        "intent": {
-          "enum": [
-            "primary",
-            "secondary",
-            "ghost",
-            "danger"
-          ]
-        },
-        "icon": {
-          "type": "string"
-        },
-        "href": {
-          "type": "string"
-        },
-        "disabled": {
-          "type": "boolean"
-        }
-      }
-    },
     "vnode": {
       "type": "object",
       "required": [
@@ -175,10 +151,17 @@
       }
     },
     "vnodeOrList": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/vnode"
-      }
+      "oneOf": [
+        {
+          "$ref": "#/$defs/vnode"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/vnode"
+          }
+        }
+      ]
     }
   }
 }

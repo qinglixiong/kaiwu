@@ -1,7 +1,7 @@
 import { h } from '#a01';
 import {
-  btn, iconBtn, pageShell, stack, field, selectField, hiddenInput, csrf, dialog,
-  managedTable, t, listPage,
+  btn, iconBtn, stack, field, selectField, hiddenInput, csrf, dialog,
+  managedTable, t, listPageModel,
 } from '../../../../../shared/ui/kit.mjs';
 
 const ROUTE = '/cockpit/business/registry/categories';
@@ -73,13 +73,11 @@ export default function view(ctx) {
     ]),
   })) : [];
 
-  return h('div', { class: 'hs-dash-fragment' }, [
-    listPage({
-      title: '类别表', desc: '类别规定流水能记什么、每类存什么。写入前先在这里登记类别；未知类别会被程序拦截。',
-      rows, columns, rowKey: (r) => r.id, searchPlaceholder: '搜索类别 / 说明', exportName: 'ledger-categories.csv', pageSize: 20, minWidth: 960,
-      emptyTitle: '还没有类别', emptyDesc: '类别说明是 AI 协作的入口，写清这类信息存什么、内容按什么约定写。', emptyIcon: 'grid',
-      toolbarActions: toolbarActions.filter(Boolean),
-    }),
-    createDialog, ...editDialogs,
-  ]);
+  return listPageModel(ctx, {
+    title: '类别表', desc: '类别规定流水能记什么、每类存什么。写入前先在这里登记类别；未知类别会被程序拦截。',
+    rows, columns, rowKey: (r) => r.id, searchPlaceholder: '搜索类别 / 说明', exportName: 'ledger-categories.csv', pageSize: 20, minWidth: 960,
+    emptyTitle: '还没有类别', emptyDesc: '类别说明是 AI 协作的入口，写清这类信息存什么、内容按什么约定写。', emptyIcon: 'grid',
+    toolbarActions: toolbarActions.filter(Boolean),
+    dialogs: [createDialog, ...editDialogs],
+  });
 }

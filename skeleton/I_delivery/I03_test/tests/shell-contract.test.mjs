@@ -60,9 +60,11 @@ test('页面模型可脱离壳构造并通过契约校验；壳布局类一律�
   const model = createPageModel({
     id: 'demo',
     title: '演示页',
+    chrome: 'shell',
     requiredSlots: ['main'],
-    content: h('section', { class: 'app-page' }, [h('p', {}, 'hello')]),
+    content: [h('section', { class: 'app-page' }, [h('p', {}, 'hello')])],
   });
   assert.deepEqual(validatePageModel(model), []);
-  assert.ok(validatePageModel({ ...model, content: h('div', { class: 'hs-canvas' }) }).some((e) => e.includes('壳布局类')));
+  assert.ok(validatePageModel({ ...model, content: [h('div', { class: 'hs-canvas' })] }).some((e) => e.includes('壳布局类')));
+  assert.ok(validatePageModel({ ...model, content: [h('div', { class: 'hs-page-head' })] }).some((e) => e.includes('壳布局类')));
 });

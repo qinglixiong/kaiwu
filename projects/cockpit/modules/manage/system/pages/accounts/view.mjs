@@ -1,5 +1,5 @@
 import { h } from '#a01';
-import { btn, ico, pageShell, stack, field, selectField, hiddenInput, csrf, formGrid, managedTable, badge, dialog, t } from '../../../../../shared/ui/kit.mjs';
+import { btn, ico, pageModel, stack, field, selectField, hiddenInput, csrf, formGrid, managedTable, badge, dialog, t } from '../../../../../shared/ui/kit.mjs';
 
 export default function view(ctx) {
   const users = ctx.auth.listUsers();
@@ -69,27 +69,25 @@ export default function view(ctx) {
     h('button', { type: 'button', role: 'tab', class: 'hs-tabs-trigger', 'aria-selected': 'false' }, '两步验证'),
   ]));
 
-  return h('div', { class: 'hs-dash-fragment' }, [
-    pageShell({
-      title: '账户与安全',
-      desc: '管理自己的密码与登录设备；管理员在账户清单里邀请、审批和管理成员账号。所有敏感操作都会写入审计日志。',
-      actions: [
-        btn('修改密码', { variant: 'secondary', icon: 'lock', attrs: { 'data-dialog-open': 'acc-pwd' } }),
-        btn('重新加载', { variant: 'ghost', href: ctx.page.route }),
-        canManage ? btn('邀请账号', { variant: 'primary', attrs: { 'data-dialog-open': 'acc-new' } }) : null,
-      ],
-      children: stack([
-        h('p', { class: 'hs-text', 'data-variant': 'caption', 'data-tone': 'secondary' }, `当前登录：${ctx.user.name}（${ctx.user.username} · ${roleName(ctx.user.role)}）`),
-        tabs,
-        managedTable({
-          id: 'sys-accounts', rows, columns, rowKey: (r) => r.username, showSearch: true, compactToolbar: true,
-          searchPlaceholder: '搜索账号 / 姓名 / 邮箱', pageSize: 20, minWidth: 820, exportName: 'accounts.csv',
-          searchText: (r) => `${r.username} ${r.name} ${r.email} ${roleName(r.role)} ${r.status}`,
-          emptyTitle: '还没有账号', emptyDesc: '点击右上角「邀请账号」创建成员账号。', emptyIcon: 'users',
-        }),
-        h('p', { class: 'hs-text', 'data-variant': 'caption', 'data-tone': 'tertiary' }, '忘记密码：已配置邮件通道可在登录页点「忘记密码？」；未配置时联系管理员在账户清单里协助重置密码。'),
-      ]),
-    }),
-    pwdDialog, canManage ? newDialog : null,
-  ]);
+  return pageModel(ctx, {
+    title: '账户与安全',
+    desc: '管理自己的密码与登录设备；管理员在账户清单里邀请、审批和管理成员账号。所有敏感操作都会写入审计日志。',
+    actions: [
+      btn('修改密码', { variant: 'secondary', icon: 'lock', attrs: { 'data-dialog-open': 'acc-pwd' } }),
+      btn('重新加载', { variant: 'ghost', href: ctx.page.route }),
+      canManage ? btn('邀请账号', { variant: 'primary', attrs: { 'data-dialog-open': 'acc-new' } }) : null,
+    ],
+    children: stack([
+      h('p', { class: 'hs-text', 'data-variant': 'caption', 'data-tone': 'secondary' }, `当前登录：${ctx.user.name}（${ctx.user.username} · ${roleName(ctx.user.role)}）`),
+      tabs,
+      managedTable({
+        id: 'sys-accounts', rows, columns, rowKey: (r) => r.username, showSearch: true, compactToolbar: true,
+        searchPlaceholder: '搜索账号 / 姓名 / 邮箱', pageSize: 20, minWidth: 820, exportName: 'accounts.csv',
+        searchText: (r) => `${r.username} ${r.name} ${r.email} ${roleName(r.role)} ${r.status}`,
+        emptyTitle: '还没有账号', emptyDesc: '点击右上角「邀请账号」创建成员账号。', emptyIcon: 'users',
+      }),
+      h('p', { class: 'hs-text', 'data-variant': 'caption', 'data-tone': 'tertiary' }, '忘记密码：已配置邮件通道可在登录页点「忘记密码？」；未配置时联系管理员在账户清单里协助重置密码。'),
+    ]),
+    dialogs: [pwdDialog, canManage ? newDialog : null],
+  });
 }

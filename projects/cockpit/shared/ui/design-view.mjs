@@ -1,6 +1,6 @@
 // 设计资产（原 ComponentCenterPage 结构转译）：总览 / 分组页 / 配方目录 / 组件详情基础版。
 import { h } from '#a01';
-import { ico, pageShell, badge, btn, t } from './kit.mjs';
+import { ico, pageModel, badge, btn, t } from './kit.mjs';
 
 const ARK = new Set(['checkbox', 'dialog', 'field', 'menu', 'pagination', 'select', 'sheet', 'switch', 'tabs', 'toast', 'tree']);
 const engineOf = (name) => (ARK.has(name) ? 'Ark UI 引擎' : (name === 'icon' ? 'Lucide 图标' : '原生语义'));
@@ -64,8 +64,7 @@ export function renderDesignPage(ctx, groupId = null) {
     ]),
   ])) : null;
 
-  return h('div', { class: 'hs-dash-fragment' }, [
-    pageShell({
+  return pageModel(ctx, {
       title: group ? group.title : '组件中心',
       desc: group ? group.blurb : '设计资产里的界面零件。按你要做的事分组，点开就能看到真实长相与交互；还没接入页面的组件，也能先看清它接入后的样子。',
       actions: [h('span', { class: 'hs-badge', 'data-tone': 'neutral' }, countText)],
@@ -78,8 +77,7 @@ export function renderDesignPage(ctx, groupId = null) {
         h('div', { class: 'hs-empty', 'data-cc-empty': '1', hidden: true }, [ico('search', 'lg', 'tertiary'), h('div', { class: 'hs-empty-title' }, '没有匹配的组件'), h('div', { class: 'hs-empty-desc' }, '换个关键词试试，比如「表格」「录入」「弹窗」。'), btn('清空搜索', { size: 'sm', attrs: { 'data-cc-clear': '1' } })]),
         recipesBlock,
       ],
-    }),
-  ]);
+  });
 }
 
 function card(c, groupId) {
@@ -101,8 +99,7 @@ function card(c, groupId) {
 function renderRecipes(ctx, data) {
   const recipes = data.recipes || [];
   const groups = data.recipeCategories || [];
-  return h('div', { class: 'hs-dash-fragment' }, [
-    pageShell({
+  return pageModel(ctx, {
       title: '组合配方',
       desc: '常见页面范式，把基层组件拼成可直接用的组合。',
       actions: [h('span', { class: 'hs-badge', 'data-tone': 'neutral' }, `${recipes.length} 个配方`)],
@@ -134,8 +131,7 @@ function renderRecipes(ctx, data) {
         })),
         h('div', { class: 'hs-empty', 'data-cc-empty': '1', hidden: true }, [ico('search', 'lg', 'tertiary'), h('div', { class: 'hs-empty-title' }, '没有匹配的配方'), btn('清空搜索', { size: 'sm', attrs: { 'data-cc-clear': '1' } })]),
       ],
-    }),
-  ]);
+  });
 }
 
 function renderDetail(ctx, data, group, name) {
@@ -143,8 +139,7 @@ function renderDetail(ctx, data, group, name) {
   if (!c) return renderDesignPage(ctx, group.id);
   const back = btn(`返回${group.title}`, { variant: 'ghost', href: `${base}/${group.id}`, icon: 'arrow-left' });
   const block = (title, body) => h('section', { class: 'hs-dash-card' }, [h('h2', { class: 'hs-dash-card-title' }, title), body]);
-  return h('div', { class: 'hs-dash-fragment' }, [
-    pageShell({
+  return pageModel(ctx, {
       title: `${c.zh} · ${c.name}`,
       desc: c.summary,
       actions: [h('span', { class: 'hs-badge', 'data-tone': 'brand' }, engineOf(c.name)), back],
@@ -160,6 +155,5 @@ function renderDetail(ctx, data, group, name) {
           h('pre', { class: 'hs-code-block' }, h('code', {}, ex.code)),
         ])))) : null,
       ],
-    }),
-  ]);
+  });
 }

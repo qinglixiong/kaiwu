@@ -1,7 +1,7 @@
 import { h } from '#a01';
 import {
-  btn, ico, iconBtn, pageShell, stack, field, selectField, hiddenInput, csrf, dialog,
-  managedTable, badge, badgeTone, t, dash, listPage,
+  btn, ico, iconBtn, stack, field, selectField, hiddenInput, csrf, dialog,
+  managedTable, badge, badgeTone, t, dash, listPageModel,
 } from '../../../../../shared/ui/kit.mjs';
 
 const ROUTE = '/cockpit/business/registry/ledger';
@@ -81,14 +81,12 @@ export default function view(ctx) {
   });
 
   const toolbarActions = canWrite ? [btn('登记一条', { variant: 'primary', attrs: { 'data-dialog-open': 'ledger-create' } })] : [];
-  return h('div', { class: 'hs-dash-fragment' }, [
-    listPage({
-      title: '流水台账', desc: '先选项目，再按类别、状态或关键词查找流水；点开一行可看详情并追加跟进。',
-      rows, columns, rowKey: (r) => r.id, searchPlaceholder: '搜索流水（摘要 / 内容）', exportName: 'ledger.csv', pageSize: 20, minWidth: 880,
-      emptyTitle: '还没有流水记录', emptyDesc: '点击「登记一条」记录第一笔；登记前需要先有项目和类别。', emptyIcon: 'credit-card',
-      emptyAction: canWrite ? btn('登记一条', { variant: 'primary', attrs: { 'data-dialog-open': 'ledger-create' } }) : null,
-      head: viewBar, toolbarLeft: [projectSelect, filterBtn], toolbarActions,
-    }),
-    createDialog,
-  ]);
+  return listPageModel(ctx, {
+    title: '流水台账', desc: '先选项目，再按类别、状态或关键词查找流水；点开一行可看详情并追加跟进。',
+    rows, columns, rowKey: (r) => r.id, searchPlaceholder: '搜索流水（摘要 / 内容）', exportName: 'ledger.csv', pageSize: 20, minWidth: 880,
+    emptyTitle: '还没有流水记录', emptyDesc: '点击「登记一条」记录第一笔；登记前需要先有项目和类别。', emptyIcon: 'credit-card',
+    emptyAction: canWrite ? btn('登记一条', { variant: 'primary', attrs: { 'data-dialog-open': 'ledger-create' } }) : null,
+    head: viewBar, toolbarLeft: [projectSelect, filterBtn], toolbarActions,
+    dialogs: [createDialog],
+  });
 }

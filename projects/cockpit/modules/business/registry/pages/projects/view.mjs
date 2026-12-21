@@ -1,6 +1,6 @@
 import { h } from '#a01';
 import {
-  ico, btn, pageShell, stack, field, hiddenInput, csrf, dialog,
+  ico, btn, pageModel, stack, field, hiddenInput, csrf, dialog,
   managedTable, badge, badgeTone, t, dash,
 } from '../../../../../shared/ui/kit.mjs';
 
@@ -62,19 +62,17 @@ export default function view(ctx) {
     submitText: '关闭', cancelText: '关闭', ctx,
   });
 
-  return h('div', { class: 'hs-dash-fragment' }, [
-    pageShell({
-      title: '项目表',
-      desc: '项目表只登记项目身份和仓库地址：标识、名称、简介、仓库地址。行操作「工作台」进入项目的工作协作与服务配置；流水按项目查看。',
-      children: stack([managedTable({
-        id: 'projects', rows: live, columns, rowKey: (r) => r.id,
-        searchPlaceholder: '搜索项目名 / 标识 / 简介 / 仓库地址', exportName: 'projects.csv', pageSize: 20, minWidth: 960,
-        emptyTitle: '还没有项目',
-        emptyDesc: '先登记第一个项目：给标识、名称、简介和仓库地址，别的设备上的 AI 才能找到代码并开工。',
-        emptyIcon: 'folder', emptyAction: canWrite ? btn('登记项目', { variant: 'primary', attrs: { 'data-dialog-open': 'create' } }) : null,
-        toolbarActions: toolbarActions.filter(Boolean),
-      })]),
-    }),
-    ...archiveForms, canWrite ? createDialog : null, canWrite ? archivedDialog : null,
-  ]);
+  return pageModel(ctx, {
+    title: '项目表',
+    desc: '项目表只登记项目身份和仓库地址：标识、名称、简介、仓库地址。行操作「工作台」进入项目的工作协作与服务配置；流水按项目查看。',
+    children: stack([managedTable({
+      id: 'projects', rows: live, columns, rowKey: (r) => r.id,
+      searchPlaceholder: '搜索项目名 / 标识 / 简介 / 仓库地址', exportName: 'projects.csv', pageSize: 20, minWidth: 960,
+      emptyTitle: '还没有项目',
+      emptyDesc: '先登记第一个项目：给标识、名称、简介和仓库地址，别的设备上的 AI 才能找到代码并开工。',
+      emptyIcon: 'folder', emptyAction: canWrite ? btn('登记项目', { variant: 'primary', attrs: { 'data-dialog-open': 'create' } }) : null,
+      toolbarActions: toolbarActions.filter(Boolean),
+    })]),
+    dialogs: [...archiveForms, canWrite ? createDialog : null, canWrite ? archivedDialog : null],
+  });
 }

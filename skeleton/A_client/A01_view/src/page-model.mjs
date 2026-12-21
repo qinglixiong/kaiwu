@@ -11,6 +11,9 @@ const SLOT_SET = new Set(SLOT_IDS);
 export const SHELL_LAYOUT_CLASSES = Object.freeze([
   'hs-shell', 'hs-rail', 'hs-topbar', 'hs-topbar-band', 'hs-tabstrip', 'hs-tabbar',
   'hs-center', 'hs-canvas', 'hs-body', 'hs-main-col', 'hs-right', 'hs-drawer', 'hs-status', 'hs-bottom-wrap',
+  // 页头/正文框架归壳适配器渲染（S39 起），页面模型不得自带：
+  'hs-dash-fragment', 'hs-dash-page-scroll', 'hs-dash-page-scroll-body',
+  'hs-page', 'hs-page-head', 'hs-page-titles', 'hs-page-desc', 'hs-page-actions', 'hs-page-body',
 ]);
 const SHELL_LAYOUT_SET = new Set(SHELL_LAYOUT_CLASSES);
 const SHELL_ATTRS = ['data-shell-action', 'data-shell-insert'];
@@ -43,7 +46,9 @@ export function validatePageModel(model) {
   if (typeof model.id !== 'string' || !/^[a-z][a-z0-9-]*$/.test(model.id)) errs.push('$.id: 须为小写 kebab-case');
   if (typeof model.title !== 'string' || !model.title.trim()) errs.push('$.title: 必填非空字符串');
   if (model.icon !== undefined && (typeof model.icon !== 'string' || !model.icon)) errs.push('$.icon: 须为非空字符串');
-  const allowed = new Set(['id', 'title', 'icon', 'breadcrumb', 'actions', 'requiredSlots', 'content', 'slots']);
+  if (!['shell', 'content'].includes(model.chrome)) errs.push('$.chrome: 必填（shell=壳渲染标准页头；content=页面自带页头，过渡态）');
+  if (model.description !== undefined && (typeof model.description !== 'string' || !model.description.trim())) errs.push('$.description: 须为非空字符串');
+  const allowed = new Set(['id', 'title', 'chrome', 'description', 'icon', 'breadcrumb', 'actions', 'requiredSlots', 'content', 'slots']);
   for (const k of Object.keys(model)) if (!allowed.has(k)) errs.push(`$.${k}: 不允许的字段`);
   if (model.breadcrumb !== undefined) {
     if (!Array.isArray(model.breadcrumb)) errs.push('$.breadcrumb: 须为数组');
@@ -54,14 +59,7 @@ export function validatePageModel(model) {
   }
   if (model.actions !== undefined) {
     if (!Array.isArray(model.actions)) errs.push('$.actions: 须为数组');
-    else model.actions.forEach((a, i) => {
-      if (!isPlainObject(a) || typeof a.id !== 'string' || !/^[a-z][a-z0-9-]*$/.test(a.id) || typeof a.label !== 'string' || !a.label.trim()) {
-        errs.push(`$.actions[${i}]: 须含 id(kebab-case) 与 label`);
-        return;
-      }
-      for (const k of Object.keys(a)) if (!['id', 'label', 'intent', 'icon', 'href', 'disabled'].includes(k)) errs.push(`$.actions[${i}].${k}: 不允许的字段`);
-      if (a.intent !== undefined && !['primary', 'secondary', 'ghost', 'danger'].includes(a.intent)) errs.push(`$.actions[${i}].intent: 非法值`);
-    });
+    else model.actions.forEach((a, i) => walkVNode(a, `$.actions[${i}]`, errs));
   }
   const req = model.requiredSlots ?? [];
   if (!Array.isArray(req)) errs.push('$.requiredSlots: 须为数组');
@@ -73,8 +71,11 @@ export function validatePageModel(model) {
       seen.add(s);
     });
   }
-  if (!isPlainObject(model.content)) errs.push('$.content: 必填 VNode');
-  else walkVNode(model.content, '$.content', errs);
+  if (Array.isArray(model.content)) {
+    model.content.forEach((n, i) => walkVNode(n, `$.content[${i}]`, errs));
+  } else if (!isPlainObject(model.content)) {
+    errs.push('$.content: 必填 VNode 或 VNode 数组');
+  } else walkVNode(model.content, '$.content', errs);
   if (model.slots !== undefined) {
     if (!isPlainObject(model.slots)) errs.push('$.slots: 须为对象');
     else for (const [k, v] of Object.entries(model.slots)) {
@@ -90,6 +91,8 @@ export function createPageModel(input) {
   const model = {
     id: input?.id,
     title: input?.title,
+    chrome: input?.chrome,
+    ...(input?.description !== undefined ? { description: input.description } : {}),
     ...(input?.icon !== undefined ? { icon: input.icon } : {}),
     breadcrumb: input?.breadcrumb ?? [],
     actions: input?.actions ?? [],

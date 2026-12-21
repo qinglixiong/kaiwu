@@ -1,5 +1,5 @@
 import { h } from '#a01';
-import { btn, pageShell, stack, field, selectField, hiddenInput, csrf, formGrid, managedTable, dialog, t } from '../../../../../shared/ui/kit.mjs';
+import { btn, pageModel, stack, field, selectField, hiddenInput, csrf, formGrid, managedTable, dialog, t } from '../../../../../shared/ui/kit.mjs';
 
 export default function view(ctx) {
   const site = ctx.db.get('settings', 'site') || { id: 'site', siteName: '开物 · 驾驶舱', brand: 'cockpit', locale: 'zh-CN', announcement: '', maintenance: false };
@@ -32,20 +32,18 @@ export default function view(ctx) {
     ],
   });
 
-  return h('div', { class: 'hs-dash-fragment' }, [
-    pageShell({
-      title: '系统设置',
-      desc: '驾驶舱自身的账户与登录策略（不同项目可各有自己的设置）。每行一项，点击「修改」弹窗调整；验证通道只读，由服务绑定自动推导。',
-      actions: [canWrite ? btn('修改', { variant: 'secondary', icon: 'edit', attrs: { 'data-dialog-open': 'set-site' } }) : null],
-      children: stack([
-        managedTable({
-          id: 'sys-settings', rows, columns, rowKey: (r) => r.key, showSearch: true, compactToolbar: true,
-          searchPlaceholder: '搜索设置项', pageSize: 20, minWidth: 720, exportName: 'settings.csv',
-          searchText: (r) => `${r.key} ${r.value} ${r.desc}`,
-          emptyTitle: '没有设置项', emptyIcon: 'settings',
-        }),
-      ]),
-    }),
-    canWrite ? dlg : null,
-  ]);
+  return pageModel(ctx, {
+    title: '系统设置',
+    desc: '驾驶舱自身的账户与登录策略（不同项目可各有自己的设置）。每行一项，点击「修改」弹窗调整；验证通道只读，由服务绑定自动推导。',
+    actions: [canWrite ? btn('修改', { variant: 'secondary', icon: 'edit', attrs: { 'data-dialog-open': 'set-site' } }) : null],
+    children: stack([
+      managedTable({
+        id: 'sys-settings', rows, columns, rowKey: (r) => r.key, showSearch: true, compactToolbar: true,
+        searchPlaceholder: '搜索设置项', pageSize: 20, minWidth: 720, exportName: 'settings.csv',
+        searchText: (r) => `${r.key} ${r.value} ${r.desc}`,
+        emptyTitle: '没有设置项', emptyIcon: 'settings',
+      }),
+    ]),
+    dialogs: [canWrite ? dlg : null],
+  });
 }

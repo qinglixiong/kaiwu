@@ -1,6 +1,6 @@
 // 驾驶舱页面公共 UI 套件：按原无头项目 PageShell / ListPage / ManagedTable / FormDialog / 表单控件 DOM 与类名转译。
 // 只输出原外观套已定义的 hs-* 类，交互由 C05 客户端增强（搜索/排序/分页/显示列/导出/弹窗/确认）。
-import { h } from '#a01';
+import { h, createPageModel } from '#a01';
 
 export const t = (v) => (v === undefined || v === null || v === false ? '' : String(v));
 const ICON_ALIAS = { columns3: 'columns', 'columns-3': 'columns', house: 'home', 'file-text': 'file', 'panel-left-close': 'panel-left' };
@@ -20,17 +20,21 @@ export function iconBtn(label, icon, attrs = {}) {
   return h('button', { type: 'button', class: 'hs-btn is-sm is-ghost', 'aria-label': label, ...attrs }, [ico(icon, 'sm', 'tertiary'), h('span', { class: 'hs-toolbar-label' }, label)]);
 }
 
-export function pageShell({ title, desc, actions, children, className = '' }) {
-  return h('div', { class: 'hs-dash-page-scroll' }, h('div', { class: 'hs-dash-page-scroll-body' }, h('section', { class: `hs-page ${className}`.trim() }, [
-    h('header', { class: 'hs-page-head' }, [
-      h('div', { class: 'hs-page-titles' }, [
-        h('h1', { class: 'hs-heading-1' }, title),
-        desc ? h('p', { class: 'hs-page-desc' }, desc) : null,
-      ]),
-      actions && actions.length ? h('div', { class: 'hs-page-actions' }, actions) : null,
-    ]),
-    h('div', { class: 'hs-page-body' }, children),
-  ])));
+// 驾驶舱页面模型工厂：页面只交 Page Model（标题/说明/页头动作/正文/浮层槽位），页头与正文框架由壳适配器渲染。
+export function pageModel(ctx, { title, desc = '', actions = [], children = [], dialogs = [] } = {}) {
+  const body = (Array.isArray(children) ? children : [children]).filter((x) => x !== null && x !== undefined && x !== false);
+  const overlay = (Array.isArray(dialogs) ? dialogs : [dialogs]).filter(Boolean);
+  return createPageModel({
+    id: ctx.page.id,
+    title,
+    chrome: 'shell',
+    ...(desc ? { description: desc } : {}),
+    ...(ctx.page.icon ? { icon: ctx.page.icon } : {}),
+    actions: (Array.isArray(actions) ? actions : [actions]).filter(Boolean),
+    requiredSlots: overlay.length ? ['main', 'overlay'] : ['main'],
+    content: body,
+    ...(overlay.length ? { slots: { overlay } } : {}),
+  });
 }
 
 export const stack = (children, { row = false, gap = 3, wrap = false, between = false, center = false, extra = '' } = {}) =>
@@ -170,9 +174,9 @@ export function managedTable({
     ]));
 }
 
-export function listPage(opts) {
-  const { title, desc, rows, columns, toolbarActions = [], ...rest } = opts;
-  return pageShell({ title, desc, children: stack([managedTable({ ...rest, rows, columns, toolbarActions })]) });
+export function listPageModel(ctx, opts) {
+  const { title, desc, rows, columns, dialogs = [], ...rest } = opts;
+  return pageModel(ctx, { title, desc, children: stack([managedTable({ ...rest, rows, columns })]), dialogs });
 }
 
 export const emptyState = ({ icon = 'folder', title = '暂无数据', desc = '', action = null } = {}) =>

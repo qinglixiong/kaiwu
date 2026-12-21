@@ -4,7 +4,7 @@
   "points": {
     "J10_shell": {
       "baseline": "A_client/A10_design_system/shells/console",
-      "baseline_fingerprint": "459923a797c76c688754f8bb4b3171c995978d1638e4157ec65b9886ef8d8d65",
+      "baseline_fingerprint": "fbb17c5b24b35e7231887859888352acd2b6dc1f846f6473204a4905443405e8",
       "variants": [],
       "compat": {
         "axes": {
@@ -30,7 +30,7 @@
         "matrix": [],
         "note": "shell×theme 逐格（ok/blocked＋依据）由 S10 工人交付时登记；layout 轴当前单套不入矩阵格"
       },
-      "note": "基线＝原五区壳按重构骨架范式落地：appearance/passport/look.css/src/*.mjs/tests；几何唯一源 tokens sh 组；原 .ts/spec 生成体系不入库；J10 验收台手写壳仅为视觉投影；S37 增 capabilities.json（壳能力声明）并同批更新指纹"
+      "note": "基线＝原五区壳按重构骨架范式落地：appearance/passport/look.css/src/*.mjs/tests；几何唯一源 tokens sh 组；原 .ts/spec 生成体系不入库；J10 验收台手写壳仅为视觉投影；S37 增 capabilities.json（壳能力声明），S39 console 能力补 page-header=provided"
     },
     "D09_permission_rules": {
       "baseline": "D_domain/D09_policy/src/sets/scaffold",

@@ -32,9 +32,38 @@ export function renderConsoleShell({ mounted, currentProject, currentPage, title
   const activeRoute = currentPage ? currentPage.route : '';
   const currentHref = projectHref(currentProject || {});
   if (!pageModel || typeof pageModel !== 'object' || !pageModel.content) throw new Error('renderConsoleShell 需要页面模型（pageModel.content）');
-  const injectedSlots = Object.keys(pageModel.slots || {});
-  if (injectedSlots.length) throw new Error(`console 壳适配器尚未支持页面槽位注入：${injectedSlots.join(', ')}`);
-  const content = pageModel.content;
+  const pageNodes = Array.isArray(pageModel.content) ? pageModel.content : [pageModel.content];
+  const slots = pageModel.slots || {};
+  const shellOwnedSlots = ['main', 'project-switcher', 'primary-nav', 'tabs', 'user-menu'];
+  for (const sid of shellOwnedSlots) {
+    if (slots[sid] !== undefined) throw new Error(`槽位 ${sid} 由 console 壳自有，页面不得注入`);
+  }
+  for (const sid of Object.keys(slots)) {
+    if (!['topbar', 'page-header', 'detail-panel', 'footer', 'overlay'].includes(sid)) {
+      throw new Error(`console 适配器不支持页面注入槽位：${sid}`);
+    }
+  }
+  let content;
+  if (pageModel.chrome === 'content') {
+    content = Array.isArray(pageModel.content) ? h('div', { class: 'hs-dash-fragment' }, pageNodes) : pageModel.content;
+  } else {
+    const headerChildren = [
+      h('div', { class: 'hs-page-titles' }, [
+        h('h1', { class: 'hs-heading-1' }, text(pageModel.title)),
+        pageModel.description ? h('p', { class: 'hs-page-desc' }, text(pageModel.description)) : null,
+      ]),
+      (pageModel.actions || []).length || slots['page-header'] ? h('div', { class: 'hs-page-actions' }, [...(pageModel.actions || []), ...(slots['page-header'] || [])]) : null,
+    ];
+    const pageSection = h('section', { class: 'hs-page' }, [
+      h('header', { class: 'hs-page-head' }, headerChildren),
+      h('div', { class: 'hs-page-body' }, pageNodes),
+    ]);
+    const pageScroll = h('div', { class: 'hs-dash-page-scroll' }, h('div', { class: 'hs-dash-page-scroll-body' }, pageSection));
+    content = h('div', { class: 'hs-dash-fragment' }, [pageScroll, ...(slots.overlay || [])]);
+  }
+  const detailNodes = slots['detail-panel'] || [];
+  const topbarNodes = slots.topbar || [];
+  const footerNodes = slots.footer || [];
 
   // 项目切换菜单项（原壳左栏顶部项目切换按钮 → 下拉菜单）
   const projectMenuItems = mounted.map((p) => {
@@ -235,7 +264,7 @@ export function renderConsoleShell({ mounted, currentProject, currentPage, title
                 'data-shell-action': 'theme-toggle',
               }, [iconSize('sun', 'sm'), h('span', { class: 'label' }, '深浅色')])),
             ]),
-            h('div', { class: 'hs-topbar-actions', 'data-shell-insert': 'topbar-actions' }),
+            h('div', { class: 'hs-topbar-actions', 'data-shell-insert': 'topbar-actions' }, topbarNodes),
           ]),
         ]),
         h('div', { class: 'hs-tabs hs-panel' }, tabNav),
@@ -248,10 +277,15 @@ export function renderConsoleShell({ mounted, currentProject, currentPage, title
           h('div', { class: 'hs-row hs-status', 'aria-label': '底栏' }, [
             h('span', { class: 'hs-status-item is-default' }, ['存储', h('b', { class: 'hs-status-value' }, '本地')]),
             h('span', { class: 'hs-status-item is-default' }, [h('span', { class: 'hs-status-sep', 'aria-hidden': 'true' }, '·'), '版本', h('b', { class: 'hs-status-value' }, text(version))]),
+            ...footerNodes,
           ]),
         ]),
       ]),
-      h('div', { class: 'hs-right', 'data-shell-insert': 'right-overlay', 'data-open': 'false', hidden: true }),
+      h('div', {
+        class: 'hs-right', 'data-shell-insert': 'right-overlay',
+        'data-open': detailNodes.length ? 'true' : 'false',
+        ...(detailNodes.length ? {} : { hidden: true }),
+      }, detailNodes),
     ]),
     h('div', { class: 'hs-drawer', 'data-open': 'false' }, [
       h('div', { class: 'hs-drawer-backdrop', 'data-shell-action': 'drawer-close' }),

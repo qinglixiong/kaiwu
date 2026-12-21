@@ -86,7 +86,7 @@ for (const name of shells) {
 }
 
 /* 3) 页面侧壳耦合扫描（禁止壳布局类 / 壳指令属性 / 壳节点查询；存量 0） */
-const SHELL_CLASS = /\bhs-(?:shell|rail|topbar|topbar-band|tabstrip|tabbar|center|canvas|body|main-col|right|drawer|status|bottom-wrap)\b/;
+const SHELL_CLASS = /\bhs-(?:shell|rail|topbar|topbar-band|tabstrip|tabbar|center|canvas|body|main-col|right|drawer|status|bottom-wrap|dash-fragment|dash-page-scroll|dash-page-scroll-body|page|page-head|page-titles|page-desc|page-actions|page-body)\b/;
 const SHELL_DIRECTIVE = /data-shell-(?:action|insert)/;
 const SHELL_QUERY = /(?:querySelector|querySelectorAll|closest)\(\s*['"`][^'"`]*\.hs-(?:shell|rail|main|drawer|topbar)/;
 const projectsDir = path.join(repoRoot, 'projects');

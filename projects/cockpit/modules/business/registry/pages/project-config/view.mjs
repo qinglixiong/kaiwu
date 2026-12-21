@@ -1,6 +1,6 @@
 import { h } from '#a01';
 import {
-  btn, ico, pageShell, stack, field, selectField, hiddenInput, csrf, formGrid,
+  btn, ico, pageModel, stack, field, selectField, hiddenInput, csrf, formGrid,
   managedTable, badge, badgeTone, t, dash,
 } from '../../../../../shared/ui/kit.mjs';
 
@@ -11,7 +11,7 @@ export default function view(ctx) {
   const canWrite = ctx.can('write', 'business');
   const back = btn('返回项目表', { variant: 'ghost', href: '/cockpit/business/registry/projects', icon: 'arrow-left' });
   if (!project) {
-    return pageShell({ title: '项目配置', desc: '还没有项目可配置。', actions: [back], children: stack([h('div', { class: 'hs-empty' }, [ico('folder', 'lg', 'tertiary'), h('div', { class: 'hs-empty-title' }, '还没有项目')])]) });
+    return pageModel(ctx, { title: '项目配置', desc: '还没有项目可配置。', actions: [back], children: stack([h('div', { class: 'hs-empty' }, [ico('folder', 'lg', 'tertiary'), h('div', { class: 'hs-empty-title' }, '还没有项目')])]) });
   }
   const ledger = ctx.db.list('ledger').filter((l) => l.projectId === project.id);
   const artifacts = ctx.db.list('artifacts').filter((a) => a.projectId === project.id);
@@ -76,20 +76,18 @@ export default function view(ctx) {
     { key: 'path', title: '来源', widthVar: '--hs-c-table-col-text-lg', muted: true, mono: true, render: (r) => t(r.path || '—') },
   ];
 
-  return h('div', { class: 'hs-dash-fragment' }, [
-    pageShell({
-      title: `项目工作台 · ${project.name}`,
-      desc: `项目标识：${project.id} · 仓库：${project.repo || '—'}。凭据/服务只归本项目；工作协作记录谁在做什么、下一步是什么。`,
-      actions: [switcher, back],
-      children: stack([
-        tabs,
-        editorCard,
-        formCard,
-        h('div', { class: 'hs-dash-card-title' }, `进展记录 · ${ledger.length}`),
-        managedTable({ id: 'proj-ledger', rows: ledgerRows, columns: ledgerCols, rowKey: (r) => r.id, showSearch: false, exportName: 'ledger.csv', pageSize: 20, minWidth: 720, emptyTitle: '本项目暂无流水', emptyIcon: 'credit-card' }),
-        h('div', { class: 'hs-dash-card-title' }, `交付物 · ${artifacts.length}`),
-        managedTable({ id: 'proj-artifacts', rows: artifactRows, columns: artifactCols, rowKey: (r) => r.id, showSearch: false, exportName: 'artifacts.csv', pageSize: 20, minWidth: 720, emptyTitle: '本项目暂无交付物', emptyIcon: 'package' }),
-      ]),
-    }),
-  ]);
+  return pageModel(ctx, {
+    title: `项目工作台 · ${project.name}`,
+    desc: `项目标识：${project.id} · 仓库：${project.repo || '—'}。凭据/服务只归本项目；工作协作记录谁在做什么、下一步是什么。`,
+    actions: [switcher, back],
+    children: stack([
+      tabs,
+      editorCard,
+      formCard,
+      h('div', { class: 'hs-dash-card-title' }, `进展记录 · ${ledger.length}`),
+      managedTable({ id: 'proj-ledger', rows: ledgerRows, columns: ledgerCols, rowKey: (r) => r.id, showSearch: false, exportName: 'ledger.csv', pageSize: 20, minWidth: 720, emptyTitle: '本项目暂无流水', emptyIcon: 'credit-card' }),
+      h('div', { class: 'hs-dash-card-title' }, `交付物 · ${artifacts.length}`),
+      managedTable({ id: 'proj-artifacts', rows: artifactRows, columns: artifactCols, rowKey: (r) => r.id, showSearch: false, exportName: 'artifacts.csv', pageSize: 20, minWidth: 720, emptyTitle: '本项目暂无交付物', emptyIcon: 'package' }),
+    ]),
+  });
 }

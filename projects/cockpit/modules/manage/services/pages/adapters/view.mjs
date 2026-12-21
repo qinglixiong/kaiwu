@@ -1,5 +1,5 @@
 import { h } from '#a01';
-import { btn, pageShell, stack, managedTable, badge, t } from '../../../../../shared/ui/kit.mjs';
+import { btn, pageModel, stack, managedTable, badge, t } from '../../../../../shared/ui/kit.mjs';
 
 export default function view(ctx) {
   const services = ctx.db.list('services');
@@ -17,23 +17,21 @@ export default function view(ctx) {
     { key: 'status', title: '状态', widthVar: '--hs-c-table-col-tag-sm', render: (r) => badge(r.status || '正常', r.status === '正常' ? 'success' : 'warn') },
     { key: 'id', title: '标识', widthVar: '--hs-c-table-col-text-sm', muted: true, mono: true, render: (r) => t(r.id) },
   ];
-  return h('div', { class: 'hs-dash-fragment' }, [
-    pageShell({
-      title: '服务总览',
-      desc: '跨项目只读汇总当前运行依赖与适配器；维护入口在「系统 › 系统设置」。',
-      actions: [btn('查看装配配置', { variant: 'ghost', href: '/cockpit/manage/system/settings', icon: 'settings' })],
-      children: stack([
-        h('div', { class: 'hs-stack is-row is-gap-4 is-align-stretch is-wrap' }, [
-          statCard('运行组件', services.length, `${kinds.length} 类`),
-          statCard('状态正常', healthy, healthy === services.length ? '全部正常' : `${services.length - healthy} 项异常`),
-          statCard('数据落地', '本地文件', 'projects/*/data'),
-          statCard('访问协议', 'HTTP 同源', '页面与 /api 同进程'),
-        ]),
-        managedTable({
-          id: 'svc-adapters', rows, columns, rowKey: (r) => r.id, showSearch: false, compactToolbar: true,
-          pageSize: 20, minWidth: 720, exportName: 'services.csv', emptyTitle: '暂无服务登记', emptyIcon: 'cloud',
-        }),
+  return pageModel(ctx, {
+    title: '服务总览',
+    desc: '跨项目只读汇总当前运行依赖与适配器；维护入口在「系统 › 系统设置」。',
+    actions: [btn('查看装配配置', { variant: 'ghost', href: '/cockpit/manage/system/settings', icon: 'settings' })],
+    children: stack([
+      h('div', { class: 'hs-stack is-row is-gap-4 is-align-stretch is-wrap' }, [
+        statCard('运行组件', services.length, `${kinds.length} 类`),
+        statCard('状态正常', healthy, healthy === services.length ? '全部正常' : `${services.length - healthy} 项异常`),
+        statCard('数据落地', '本地文件', 'projects/*/data'),
+        statCard('访问协议', 'HTTP 同源', '页面与 /api 同进程'),
       ]),
-    }),
-  ]);
+      managedTable({
+        id: 'svc-adapters', rows, columns, rowKey: (r) => r.id, showSearch: false, compactToolbar: true,
+        pageSize: 20, minWidth: 720, exportName: 'services.csv', emptyTitle: '暂无服务登记', emptyIcon: 'cloud',
+      }),
+    ]),
+  });
 }

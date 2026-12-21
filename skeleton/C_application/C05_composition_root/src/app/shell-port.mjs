@@ -60,6 +60,7 @@ export function normalizePageModel(page, result) {
       model = createPageModel({
         id: page?.id ?? 'page',
         title: page?.title ?? '页面',
+        chrome: 'content',
         ...(page?.icon ? { icon: page.icon } : {}),
         requiredSlots: ['main'],
         content: result,
@@ -78,7 +79,8 @@ export function normalizePageModel(page, result) {
 export function buildNoticePageModel({ page = null, id = 'notice', title, content }) {
   return createPageModel({
     id: page?.id ?? id,
-    title: page?.title ?? title,
+    title,
+    chrome: 'shell',
     ...(page?.icon ? { icon: page.icon } : {}),
     requiredSlots: ['main'],
     content,

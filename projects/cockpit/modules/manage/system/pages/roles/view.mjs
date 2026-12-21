@@ -1,5 +1,5 @@
 import { h } from '#a01';
-import { btn, pageShell, stack, field, hiddenInput, csrf, formGrid, managedTable, badge, dialog, t } from '../../../../../shared/ui/kit.mjs';
+import { btn, pageModel, stack, field, hiddenInput, csrf, formGrid, managedTable, badge, dialog, t } from '../../../../../shared/ui/kit.mjs';
 
 export default function view(ctx) {
   const roles = ctx.auth.listRoles();
@@ -41,20 +41,18 @@ export default function view(ctx) {
     ]) } : null,
   ].filter(Boolean);
 
-  return h('div', { class: 'hs-dash-fragment' }, [
-    pageShell({
-      title: '角色与权限',
-      desc: '角色决定账号能做什么：内置管理员、成员、访客三档；也可新建自定义角色，按组勾选权限点。',
-      actions: [canWrite ? btn('新建角色', { variant: 'primary', href: `${ctx.page.route}?new=1` }) : null],
-      children: stack([
-        formCard,
-        managedTable({
-          id: 'sys-roles', rows, columns, rowKey: (r) => r.id, showSearch: true, compactToolbar: true,
-          searchPlaceholder: '搜索角色名称 / 标识', pageSize: 20, minWidth: 860, exportName: 'roles.csv',
-          searchText: (r) => `${r.name} ${r.id} ${r.description || ''} ${(r.permissions || []).join(' ')}`,
-          emptyTitle: '还没有角色', emptyDesc: '点击右上角「新建角色」创建自定义角色。', emptyIcon: 'lock',
-        }),
-      ]),
-    }),
-  ]);
+  return pageModel(ctx, {
+    title: '角色与权限',
+    desc: '角色决定账号能做什么：内置管理员、成员、访客三档；也可新建自定义角色，按组勾选权限点。',
+    actions: [canWrite ? btn('新建角色', { variant: 'primary', href: `${ctx.page.route}?new=1` }) : null],
+    children: stack([
+      formCard,
+      managedTable({
+        id: 'sys-roles', rows, columns, rowKey: (r) => r.id, showSearch: true, compactToolbar: true,
+        searchPlaceholder: '搜索角色名称 / 标识', pageSize: 20, minWidth: 860, exportName: 'roles.csv',
+        searchText: (r) => `${r.name} ${r.id} ${r.description || ''} ${(r.permissions || []).join(' ')}`,
+        emptyTitle: '还没有角色', emptyDesc: '点击右上角「新建角色」创建自定义角色。', emptyIcon: 'lock',
+      }),
+    ]),
+  });
 }
