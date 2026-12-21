@@ -13,6 +13,7 @@
     "#d03": "./D_domain/D03_entity/src/index.mjs",
     "#d04": "./D_domain/D04_value_object/src/index.mjs",
     "#d06": "./D_domain/D06_invariant/src/index.mjs",
+    "#d07": "./D_domain/D07_bounded_context/src/index.mjs",
     "#d09": "./D_domain/D09_policy/src/index.mjs",
     "#e01": "./E_data/E01_repository/src/index.mjs",
     "#e02": "./E_data/E02_orm/src/index.mjs",

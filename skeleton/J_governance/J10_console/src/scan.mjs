@@ -10,6 +10,9 @@ import { mdToHtml } from './core/markdown.mjs';
 export const SKIP_DIRS = new Set(['node_modules', '.git', 'out', 'dist', 'dist_bundle', '.local']);
 const SKIP_FILES = new Set(['.DS_Store']);
 const MAX_TEXT = 400 * 1024;
+/* 长测试源码（>16KB）不进单页内嵌：测试结论以各层测试入口为准，源码在仓库查看（R-CN-18 单页 ≤4MiB 留余量）。 */
+const HEAVY_TEST_BYTES = 16 * 1024;
+
 
 /* 已在生成视图投影的机器读取源数据：不内嵌进单页 HTML（托管平台单文件上限 R-CN-18）。
    层内标准 data → 「层内标准总览」视图；设计系统令牌/图标/契约源数据 → 各自视图。
@@ -22,6 +25,9 @@ function viewProjectedStub(name, rel) {
   return `<div class="meta"><p><b>${esc(name)}</b></p><p>设计系统/契约源数据（机器读取，已在生成视图投影，不在单页内嵌）。<br>阅读请打开对应视图（设计系统亮/暗色 · 图标总览 · 组件契约矩阵 · 交互契约矩阵）。</p></div>`;
 }
 
+/* 从 headless-shell 迁入的原样源码（absorbed，已按层归位并进迁移账本）：树保留、内容不在单页重复内嵌，
+   控 R-CN-18 单页体积；源码以仓库为准（example/absorb-headless/迁移账本.json 一一对应）。 */
+const ABSORBED_SOURCE = /^(skeleton\/D_domain\/D07_bounded_context\/src\/[^/]+|skeleton\/D_domain\/D08_port\/contracts\/[^/]+\.contract\.md|skeleton\/C_application\/C05_composition_root\/src\/compose\/[^/]+|skeleton\/F_infrastructure\/F07_kernel_capability\/src\/defaults\/[^/]+|skeleton\/E_data\/E08_migration\/src\/relational[^/]*|skeleton\/H_cross_cutting\/H01_observability\/src\/(perf|http-trace)[^/]*|skeleton\/H_cross_cutting\/H07_i18n\/src\/format\.mjs)$/;
 const isLayerDir = (name) => /^[A-J]\d\d_/.test(name);
 
 function walk(dir, root, nodes, contents) {
@@ -32,7 +38,7 @@ function walk(dir, root, nodes, contents) {
   for (const e of entries) {
     if (e.name.startsWith('.') && e.name !== '.gitignore') continue;
     const full = path.join(dir, e.name);
-    const rel = path.relative(root, full).split(path.sep).join('/');
+    const rel = path.relative(root, full).split(path.sep).join('/').normalize('NFC');
     if (e.isDirectory()) {
       if (SKIP_DIRS.has(e.name)) continue;
       nodes.push({ p: rel, t: e.name, d: 1, layer: isLayerDir(e.name) ? e.name.slice(0, 3) : undefined });
@@ -52,6 +58,10 @@ function walk(dir, root, nodes, contents) {
       } else if (VIEW_PROJECTED_SOURCE.test(rel)) {
         // 机器读取源数据（已在生成视图投影）：不内嵌进单页 HTML（托管平台单文件上限 R-CN-18）。
         contents[rel] = viewProjectedStub(e.name, rel);
+      } else if (/\.test\.mjs$/.test(rel) && size > HEAVY_TEST_BYTES) {
+        contents[rel] = '<p>长测试源码（>16KB）不在单页内嵌，以仓库文件与测试入口为准。</p>';
+      } else if (ABSORBED_SOURCE.test(rel)) {
+        contents[rel] = '<p>无头迁入源码（账本 example/absorb-headless/迁移账本.json），原文以仓库为准。</p>';
       } else {
         contents[rel] = `<pre class="code"><code>${esc(raw)}</code></pre>`;
       }

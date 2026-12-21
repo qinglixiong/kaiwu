@@ -5,4 +5,4 @@ export {
   sha256, sha256Hex, hmacSha256, hmacSha256Hex, pbkdf2Sha256, pbkdf2Sha256Hex,
   timingSafeEqual, deriveSubkey, aesGcmEncrypt, aesGcmDecrypt, createAesGcmCipher, utf8Encode,
 } from './crypto.mjs';
-export { hashPassword, verifyPassword, createPasswordHasher, DEFAULT_PBKDF2_ITERATIONS, PASSWORD_ALGORITHM } from './password.mjs';
+export { hashPassword, verifyPassword, createPasswordHasher, DEFAULT_PBKDF2_ITERATIONS, PASSWORD_ALGORITHM } from './password.mjs';export { ConsoleLogger } from './logger.mjs';
