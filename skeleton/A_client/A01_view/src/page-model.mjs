@@ -23,7 +23,7 @@ function walkVNode(node, at, errs) {
   if (!isPlainObject(node)) { errs.push(`${at}: 必须是 VNode 对象`); return; }
   if (typeof node.tag !== 'string' || !node.tag) { errs.push(`${at}: VNode 缺 tag`); return; }
   const props = node.props;
-  if (props !== undefined && !isPlainObject(props)) errs.push(`${at}: props 必须是对象`);
+  if (props !== undefined && props !== null && !isPlainObject(props)) errs.push(`${at}: props 必须是对象`);
   if (isPlainObject(props)) {
     const cls = typeof props.class === 'string' ? props.class.split(/\s+/).filter(Boolean) : [];
     for (const c of cls) if (SHELL_LAYOUT_SET.has(c)) errs.push(`${at}: 页面模型不得含壳布局类 ${c}`);

@@ -26,12 +26,15 @@ const iconSize = (name, size = 'sm', extraClass = '') => {
 
 const projectHref = (p) => (p.runtime === 'standalone' && p.entry ? p.entry : (p.defaultPage ? p.defaultPage.route : (p.defaultRoute || `/${p.id}`)));
 
-export function renderShell({ mounted, currentProject, currentPage, title, session, profileName, flash, content, defaultShell = 'console', defaultAppearance = 'standard', version = '0.1.0' }) {
-  const multi = mounted.length > 1;
-  const shellKind = currentProject?.shell || defaultShell;
-  const appearance = currentProject?.appearance || defaultAppearance;
+export function renderConsoleShell({ mounted, currentProject, currentPage, title, session, profileName, flash, pageModel, layout, defaultShell = 'console', defaultAppearance = 'standard', version = '0.1.0' }) {
+  const shellKind = layout?.shellKind || currentProject?.shell || defaultShell;
+  const appearance = layout?.appearance || currentProject?.appearance || defaultAppearance;
   const activeRoute = currentPage ? currentPage.route : '';
   const currentHref = projectHref(currentProject || {});
+  if (!pageModel || typeof pageModel !== 'object' || !pageModel.content) throw new Error('renderConsoleShell 需要页面模型（pageModel.content）');
+  const injectedSlots = Object.keys(pageModel.slots || {});
+  if (injectedSlots.length) throw new Error(`console 壳适配器尚未支持页面槽位注入：${injectedSlots.join(', ')}`);
+  const content = pageModel.content;
 
   // 项目切换菜单项（原壳左栏顶部项目切换按钮 → 下拉菜单）
   const projectMenuItems = mounted.map((p) => {
@@ -255,7 +258,5 @@ export function renderShell({ mounted, currentProject, currentPage, title, sessi
       h('div', { class: 'hs-drawer-panel hs-panel' }),
     ]),
   ]);
-  // 未使用变量但仍保留给模板后续增强
-  void multi; void shellKind;
   return shell;
 }

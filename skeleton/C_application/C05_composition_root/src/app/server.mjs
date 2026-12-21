@@ -9,7 +9,8 @@ import { renderVNodeToString, escapeHtml } from '#a08';
 import { h } from '#a01';
 import { discoverProjects, applyMount, SECTIONS } from './discover.mjs';
 import { createAuth, SESSION_COOKIE, parseCookies } from './auth.mjs';
-import { renderShell, icon, SECTION_LABEL } from './shell.mjs';
+import { icon, SECTION_LABEL } from './shell.mjs';
+import { renderShellWithPort, normalizePageModel, buildNoticePageModel, ShellContractError } from './shell-port.mjs';
 import { wrapStandaloneResponse } from './switcher.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -682,23 +683,38 @@ export async function createAppHost({ rootDir, config, profileName = 'dev', data
       content = await view(ctx);
     } catch (e) {
       if (e instanceof HostError) {
-        send(res, e.status, 'text/html; charset=utf-8', documentHtml({ title: '无权访问', config, project, body: renderShell({ mounted: visibleMounted(session), currentProject: project, currentPage: page, title: '无权访问', session, profileName: profile.profileName, flash: { error: e.message }, content: h('div', { class: 'app-card' }, e.message) }), sprite }));
+        const noticeModel = buildNoticePageModel({ page, title: '无权访问', content: h('div', { class: 'app-card' }, e.message) });
+        const noticeBody = renderShellWithPort({ skeletonDir, mounted: visibleMounted(session), currentProject: project, currentPage: page, title: '无权访问', session, profileName: profile.profileName, flash: { error: e.message }, pageModel: noticeModel });
+        send(res, e.status, 'text/html; charset=utf-8', documentHtml({ title: '无权访问', config, project, body: noticeBody, sprite }));
         return;
       }
+      if (e instanceof ShellContractError) { send(res, 500, 'text/plain; charset=utf-8', `壳契约错误：${e.message}`); return; }
+      throw e;
+    }
+    let pageModel;
+    try { pageModel = normalizePageModel(page, content); } catch (e) {
+      if (e instanceof ShellContractError) { send(res, 500, 'text/plain; charset=utf-8', `页面模型错误：${e.message}`); return; }
       throw e;
     }
     const shellMounted = visibleMounted(session);
     const currentProject = shellMounted.find((p) => p.id === project.id) ?? project;
-    const body = renderShell({
-      mounted: shellMounted,
-      currentProject,
-      currentPage: page,
-      title: page.title,
-      session,
-      profileName: profile.profileName,
-      flash: ctx.flash,
-      content,
-    });
+    let body;
+    try {
+      body = renderShellWithPort({
+        skeletonDir,
+        mounted: shellMounted,
+        currentProject,
+        currentPage: page,
+        title: page.title,
+        session,
+        profileName: profile.profileName,
+        flash: ctx.flash,
+        pageModel,
+      });
+    } catch (e) {
+      if (e instanceof ShellContractError) { send(res, 500, 'text/plain; charset=utf-8', `壳契约错误：${e.message}`); return; }
+      throw e;
+    }
     send(res, status, 'text/html; charset=utf-8', documentHtml({ title: page.title, config, body, sprite, project }));
   }
 
@@ -858,7 +874,11 @@ export async function createAppHost({ rootDir, config, profileName = 'dev', data
 
       if (pathname === '/') {
         const first = mounted.find((p) => p.defaultPage);
-        if (!first) { send(res, 200, 'text/html; charset=utf-8', documentHtml({ title: '开物', config, body: renderShell({ mounted: visibleMounted(session), currentProject: null, currentPage: null, title: '开物', session, profileName: profile.profileName, flash: {}, content: h('div', { class: 'app-card' }, '还没有可显示的项目') }), sprite })); return; }
+        if (!first) {
+          const homeModel = buildNoticePageModel({ id: 'home', title: '开物', content: h('div', { class: 'app-card' }, '还没有可显示的项目') });
+          const homeBody = renderShellWithPort({ skeletonDir, mounted: visibleMounted(session), currentProject: null, currentPage: null, title: '开物', session, profileName: profile.profileName, flash: {}, pageModel: homeModel });
+          send(res, 200, 'text/html; charset=utf-8', documentHtml({ title: '开物', config, body: homeBody, sprite })); return;
+        }
         redirect(res, first.defaultPage.route, 302);
         return;
       }
@@ -876,7 +896,9 @@ export async function createAppHost({ rootDir, config, profileName = 'dev', data
       const page = mod.pages.find((p) => p.id === pageId);
       if (!page) { send(res, 404, 'text/html; charset=utf-8', '404 · 页面不存在'); return; }
       if (!auth.can(session, page.section, 'view')) {
-        send(res, 403, 'text/html; charset=utf-8', documentHtml({ title: '无权访问', config, project, body: renderShell({ mounted: visibleMounted(session), currentProject: project, currentPage: page, title: '无权访问', session, profileName: profile.profileName, flash: { error: '当前角色无权访问该分区' }, content: h('div', { class: 'app-card' }, '当前角色无权访问该分区') }), sprite }));
+        const deniedModel = buildNoticePageModel({ page, title: '无权访问', content: h('div', { class: 'app-card' }, '当前角色无权访问该分区') });
+        const deniedBody = renderShellWithPort({ skeletonDir, mounted: visibleMounted(session), currentProject: project, currentPage: page, title: '无权访问', session, profileName: profile.profileName, flash: { error: '当前角色无权访问该分区' }, pageModel: deniedModel });
+        send(res, 403, 'text/html; charset=utf-8', documentHtml({ title: '无权访问', config, project, body: deniedBody, sprite }));
         return;
       }
       const extra = segs.slice(4);
