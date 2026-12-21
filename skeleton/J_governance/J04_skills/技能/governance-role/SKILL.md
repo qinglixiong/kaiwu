@@ -54,6 +54,7 @@ commit message 必须带标签（`.githooks/commit-msg` 拒无标签提交；门
 命中内化 → 读该技能（唯一入口：标准、方式、流程、外观对齐、许可、登记、门禁都在那儿）；**本技能不再复述内化内容**。
 治理者在内化中的职责：准入裁决／登记／门禁／合并；工人按卡施工重实现与双跑。
 - 登记：`J_governance/J02_docs/内化登记.json`；ADR：`J_governance/J02_docs/adr/`；技术债：`J_governance/J02_docs/技术债台账.json`
+- 组件/设计系统类内化：同时按 `J_governance/J02_docs/设计系统与组件标准.md`（技能 `design-system`）落组件清单、展台与一致性测试。
 - 门禁：R-CN-19 / R-CN-23（`检查内化与教学.mjs`）＋ `检查依赖方向.mjs`（内核纯/依赖朝内）
 - 禁：搬外部文件进层、无许可核查引入、无退出条件永久 vendor、无 isolation 声明的 refactor/replatform。
 

@@ -1,0 +1,124 @@
+{
+  "schema": "component-migration-ledger/1",
+  "generated": "2026-12-21",
+  "standard": "J_governance/J02_docs/设计系统与组件标准.md",
+  "note": "S40 存量清点；S41 落 Button 样板与展台门禁，S42 落表格，S44 逐项迁移关闭并删除门禁存量基线。基线只减不增，不留永久白名单。",
+  "a10Components": [
+    { "component": "button", "path": "A_client/A10_design_system/components/button", "manifest": "pending(S41)", "targetCard": "S41" },
+    { "component": "input", "path": "A_client/A10_design_system/components/input", "manifest": "pending(S44)", "targetCard": "S44" },
+    { "component": "select", "path": "A_client/A10_design_system/components/select", "manifest": "pending(S44)", "targetCard": "S44" },
+    { "component": "field", "path": "A_client/A10_design_system/components/field", "manifest": "pending(S44)", "targetCard": "S44" },
+    { "component": "table", "path": "A_client/A10_design_system/components/table", "manifest": "pending(S42)", "targetCard": "S42" },
+    { "component": "dialog", "path": "A_client/A10_design_system/components/dialog", "manifest": "pending(S44)", "targetCard": "S44" },
+    { "component": "tabs", "path": "A_client/A10_design_system/components/tabs", "manifest": "pending(S44)", "targetCard": "S44" },
+    { "component": "tag", "path": "A_client/A10_design_system/components/tag", "manifest": "pending(S44)", "targetCard": "S44" },
+    { "component": "tooltip", "path": "A_client/A10_design_system/components/tooltip", "manifest": "pending(S44)", "targetCard": "S44" },
+    { "component": "toast", "path": "A_client/A10_design_system/components/toast", "manifest": "pending(S44)", "targetCard": "S44" },
+    { "component": "counter-badge", "path": "A_client/A10_design_system/components/counter-badge", "manifest": "pending(S44)", "targetCard": "S44" }
+  ],
+  "projectLocal": [
+    {
+      "project": "cockpit",
+      "path": "projects/cockpit/shared/ui/kit.mjs",
+      "symbols": ["btn", "iconBtn", "field", "selectField", "dialog", "managedTable", "badge", "emptyState"],
+      "classes": ["hs-btn", "hs-input", "hs-select", "hs-dialog", "hs-table"],
+      "kind": "项目私有组件与页面工具混层",
+      "target": "A01 结构/声明式入口 + A10 外观；表格迁标准 Table",
+      "status": "pending(S44)"
+    },
+    {
+      "project": "cockpit",
+      "path": "projects/cockpit/shared/ui/common.mjs",
+      "symbols": ["pageHead", "card", "stat", "btnLink", "submitBtn", "badge", "alertBox", "field", "selectField", "form", "table", "statusBadge", "kv", "pageWrap"],
+      "classes": ["hs-btn", "hs-input", "hs-select", "hs-table"],
+      "kind": "旧版 UI helper 与 kit.mjs 重复",
+      "target": "标准组件或组合层；删除重复 helper",
+      "status": "pending(S44)"
+    },
+    {
+      "project": "cockpit",
+      "path": "projects/cockpit/modules/business/registry/pages/ledger/view.mjs",
+      "symbols": ["页面内手写 hs-btn 类"],
+      "classes": ["hs-btn"],
+      "kind": "页面直写组件类名",
+      "target": "标准 Button 声明式 API",
+      "status": "pending(S44)"
+    },
+    {
+      "project": "storefront",
+      "path": "projects/storefront/shared/ui/common.mjs",
+      "symbols": ["pageHead", "card", "stat", "btnLink", "submitBtn", "badge", "alertBox", "field", "selectField", "form", "table", "statusBadge", "kv", "pageWrap"],
+      "classes": ["hs-btn", "hs-input", "hs-select", "hs-table"],
+      "kind": "项目私有 UI helper（与 cockpit 旧版重复）",
+      "target": "标准组件或组合层；删除重复 helper",
+      "status": "pending(S44)"
+    },
+    {
+      "project": "admin-demo",
+      "path": "projects/admin-demo/modules/business/app/pages/{dashboard,reports,roles,settings,users}/view.mjs",
+      "symbols": ["页面内手写 hs-btn 类"],
+      "classes": ["hs-btn"],
+      "kind": "页面直写组件类名",
+      "target": "标准 Button 声明式 API",
+      "status": "pending(S44)"
+    },
+    {
+      "project": "admin-demo",
+      "path": "projects/admin-demo/assets/{app.js,style.css}",
+      "symbols": ["独立前端壳脚本与样式"],
+      "classes": [],
+      "kind": "项目静态资源内的组件实现",
+      "target": "清点后按 S44 迁移；不改壳槽位契约",
+      "status": "pending(S44)"
+    },
+    {
+      "project": "admin-scaffold",
+      "path": "projects/admin-scaffold/modules/business/app/pages/{codegen,configs,dashboard,depts,dicts,logs,menus,posts,roles,users,viz}/view.mjs",
+      "symbols": ["页面内手写 hs-btn 类"],
+      "classes": ["hs-btn"],
+      "kind": "页面直写组件类名",
+      "target": "标准 Button 声明式 API",
+      "status": "pending(S44)"
+    },
+    {
+      "project": "admin-scaffold",
+      "path": "projects/admin-scaffold/assets/{app.js,pages.js,viz.js,style.css}",
+      "symbols": ["独立前端壳脚本与样式"],
+      "classes": [],
+      "kind": "项目静态资源内的组件实现",
+      "target": "清点后按 S44 迁移；不改壳槽位契约",
+      "status": "pending(S44)"
+    },
+    {
+      "project": "cooladmin",
+      "path": "projects/cooladmin/assets/app.js",
+      "symbols": ["btn", "tag", "sel", "cbx", "sw", "sortTh", "pagerHTML", "toast", "壳模板 ca-layout/ca-slider/ca-topbar/ca-process/ca-views"],
+      "classes": ["ca-layout", "ca-slider", "ca-topbar", "ca-process", "ca-views", "hs-btn"],
+      "kind": "standalone 壳脚本内含组件与壳模板",
+      "target": "壳槽位契约归 S43；基础组件归 S44 迁标准组件",
+      "status": "pending(S43/S44)"
+    },
+    {
+      "project": "cooladmin",
+      "path": "projects/cooladmin/modules/business/app/pages/*/view.mjs",
+      "symbols": ["页面内手写 hs-btn 类"],
+      "classes": ["hs-btn"],
+      "kind": "页面直写组件类名",
+      "target": "标准 Button 声明式 API",
+      "status": "pending(S44)"
+    },
+    {
+      "project": "console",
+      "path": "projects/console/modules/business/governance/pages/console/view.mjs",
+      "symbols": ["页面内手写 hs-btn 类"],
+      "classes": ["hs-btn"],
+      "kind": "页面直写组件类名",
+      "target": "标准 Button 声明式 API",
+      "status": "pending(S44)"
+    }
+  ],
+  "baseline": {
+    "rule": "存量基线只减不增；S41 生成基线，S44 清零并删除基线文件",
+    "permanentWhitelist": false
+  }
+}

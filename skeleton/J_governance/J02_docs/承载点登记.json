@@ -10,6 +10,13 @@
       "gate": "J_governance/J03_rules/门禁/检查层表口径.mjs"
     },
     {
+      "id": "design-system.standard",
+      "topic": "组件与设计系统标准：唯一清单、分层职责、能力矩阵、展台、一致性验收、内化与门禁口径",
+      "owner": "J_governance/J02_docs/设计系统与组件标准.md",
+      "projections": [],
+      "gate": null
+    },
+    {
       "id": "placement.rules",
       "topic": "归位判定唯一结构化源（概念→层＋kind 封闭词表＋D 域组合关系）；权威＝层边界，决策树为其投影",
       "owner": "J_governance/J02_docs/归位判定.json",
