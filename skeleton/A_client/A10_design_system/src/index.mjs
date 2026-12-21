@@ -4,3 +4,6 @@
 // 跨层消费用 #a10；壳内部子路径不被 imports 列出，Node 原生拒绝（R-ARCH-05 入口封装更好线）。
 export * as consoleShell from '../shells/console/src/index.mjs';
 export * as cooladminShell from '../shells/cooladmin/src/index.mjs';
+import shellContract from '../shells/contract/shell-contract.json' with { type: 'json' };
+export const SHELL_CONTRACT = shellContract;
+export const SHELL_SLOTS = shellContract.slots;

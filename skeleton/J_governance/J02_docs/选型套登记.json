@@ -4,18 +4,33 @@
   "points": {
     "J10_shell": {
       "baseline": "A_client/A10_design_system/shells/console",
-      "baseline_fingerprint": "8348f35db3ac4df8254f08c797f50c107c73df0c7974e7f6c20c489b3111c5e0",
+      "baseline_fingerprint": "459923a797c76c688754f8bb4b3171c995978d1638e4157ec65b9886ef8d8d65",
       "variants": [],
       "compat": {
         "axes": {
-          "shell": ["console", "cooladmin", "list-detail", "mix", "supporting-pane", "workbench", "top-nav", "feed"],
-          "theme": ["standard", "cockpit", "admin-blue"],
-          "layout": ["default（未开变体点，单套；开点另走 variant-set-design 判因）"]
+          "shell": [
+            "console",
+            "cooladmin",
+            "list-detail",
+            "mix",
+            "supporting-pane",
+            "workbench",
+            "top-nav",
+            "feed"
+          ],
+          "theme": [
+            "standard",
+            "cockpit",
+            "admin-blue"
+          ],
+          "layout": [
+            "default（未开变体点，单套；开点另走 variant-set-design 判因）"
+          ]
         },
         "matrix": [],
         "note": "shell×theme 逐格（ok/blocked＋依据）由 S10 工人交付时登记；layout 轴当前单套不入矩阵格"
       },
-      "note": "基线＝原五区壳按重构骨架范式落地：appearance/passport/look.css/src/*.mjs/tests；几何唯一源 tokens sh 组；原 .ts/spec 生成体系不入库；J10 验收台手写壳仅为视觉投影"
+      "note": "基线＝原五区壳按重构骨架范式落地：appearance/passport/look.css/src/*.mjs/tests；几何唯一源 tokens sh 组；原 .ts/spec 生成体系不入库；J10 验收台手写壳仅为视觉投影；S37 增 capabilities.json（壳能力声明）并同批更新指纹"
     },
     "D09_permission_rules": {
       "baseline": "D_domain/D09_policy/src/sets/scaffold",
@@ -28,14 +43,41 @@
       ],
       "compat": {
         "axes": {
-          "permission_set": ["scaffold", "cooladmin"],
-          "consumer": ["admin-scaffold", "absorb-cooladmin", "admin-demo"]
+          "permission_set": [
+            "scaffold",
+            "cooladmin"
+          ],
+          "consumer": [
+            "admin-scaffold",
+            "absorb-cooladmin",
+            "admin-demo"
+          ]
         },
         "matrix": [
-          { "set": "scaffold", "consumer": "admin-scaffold", "status": "ok", "why": "基线：种子/超管 isSuperAdmin(roleCodes) 口径与数据范围 resolveDataScope 齐备，端侧 config 默认 scaffold" },
-          { "set": "cooladmin", "consumer": "admin-scaffold", "status": "blocked", "why": "种子为 scaffold 口径；超管判定 isSuperRole(roleIds) 与 isSuperAdmin(roleCodes) 语义不同，且 cooladmin 套不提供数据范围，强行装配会破坏 CRUD 守卫与可见范围" },
-          { "set": "cooladmin", "consumer": "absorb-cooladmin", "status": "ok", "why": "该示例本就消费 cooladmin 菜单/权限语义（buildMenuTree/collectPerms/isSuperRole/checkPerm）" },
-          { "set": "scaffold", "consumer": "admin-demo", "status": "ok", "why": "admin-demo 只用 casbin 内核（createPolicySet/createEnforcer/MODEL_RBAC），与权限套无关，任意套皆可" }
+          {
+            "set": "scaffold",
+            "consumer": "admin-scaffold",
+            "status": "ok",
+            "why": "基线：种子/超管 isSuperAdmin(roleCodes) 口径与数据范围 resolveDataScope 齐备，端侧 config 默认 scaffold"
+          },
+          {
+            "set": "cooladmin",
+            "consumer": "admin-scaffold",
+            "status": "blocked",
+            "why": "种子为 scaffold 口径；超管判定 isSuperRole(roleIds) 与 isSuperAdmin(roleCodes) 语义不同，且 cooladmin 套不提供数据范围，强行装配会破坏 CRUD 守卫与可见范围"
+          },
+          {
+            "set": "cooladmin",
+            "consumer": "absorb-cooladmin",
+            "status": "ok",
+            "why": "该示例本就消费 cooladmin 菜单/权限语义（buildMenuTree/collectPerms/isSuperRole/checkPerm）"
+          },
+          {
+            "set": "scaffold",
+            "consumer": "admin-demo",
+            "status": "ok",
+            "why": "admin-demo 只用 casbin 内核（createPolicySet/createEnforcer/MODEL_RBAC），与权限套无关，任意套皆可"
+          }
         ],
         "note": "casbin 内核（model/policy/enforcer）为两套共享、不入变体轴；变体只替换权限/菜单语义。装配开关＝端侧 config.permissionSet → resolvePermissionSet（缺省回退基线 scaffold）"
       },

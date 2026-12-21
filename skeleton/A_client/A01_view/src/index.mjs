@@ -5,3 +5,4 @@ export { renderComponent, COMPONENT_RENDERERS, COMPONENT_NAMES, VNODE_PROTOCOL, 
 export const HEADLESS_MANIFEST = manifest;
 export const HEADLESS_COMPONENTS = manifest.components;
 export const HEADLESS_PROTOCOLS = manifest.protocols;
+export { PAGE_MODEL_PROTOCOL, SLOT_IDS, SHELL_LAYOUT_CLASSES, validatePageModel, createPageModel } from './page-model.mjs';

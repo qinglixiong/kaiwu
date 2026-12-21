@@ -1,0 +1,48 @@
+{
+  "$schema": "a10/shell-capabilities@1",
+  "shell": "cooladmin",
+  "contractVersion": "1.0.0",
+  "adapter": "native",
+  "slots": {
+    "project-switcher": {
+      "state": "degraded",
+      "degradation": {
+        "target": "topbar",
+        "mode": "replace"
+      }
+    },
+    "brand": {
+      "state": "provided"
+    },
+    "primary-nav": {
+      "state": "provided"
+    },
+    "topbar": {
+      "state": "provided"
+    },
+    "tabs": {
+      "state": "provided"
+    },
+    "page-header": {
+      "state": "unsupported"
+    },
+    "main": {
+      "state": "provided"
+    },
+    "detail-panel": {
+      "state": "unsupported"
+    },
+    "notifications": {
+      "state": "unsupported"
+    },
+    "user-menu": {
+      "state": "provided"
+    },
+    "footer": {
+      "state": "unsupported"
+    },
+    "overlay": {
+      "state": "unsupported"
+    }
+  }
+}

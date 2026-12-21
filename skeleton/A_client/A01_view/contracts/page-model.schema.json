@@ -1,0 +1,181 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "a01/page-model.schema.json",
+  "title": "A01 页面模型契约（Page Model，App Shell 无关）",
+  "description": "页面交给壳的全部信息：身份/标题/图标/面包屑/动作/所需槽位/主内容 VNode/槽位注入。页面不写壳布局类名与壳指令属性。",
+  "type": "object",
+  "required": [
+    "id",
+    "title",
+    "content"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "icon": {
+      "type": "string",
+      "minLength": 1
+    },
+    "breadcrumb": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/breadcrumb"
+      }
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/action"
+      }
+    },
+    "requiredSlots": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "project-switcher",
+          "brand",
+          "primary-nav",
+          "topbar",
+          "tabs",
+          "page-header",
+          "main",
+          "detail-panel",
+          "notifications",
+          "user-menu",
+          "footer",
+          "overlay"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "content": {
+      "$ref": "#/$defs/vnode"
+    },
+    "slots": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "project-switcher": {
+          "$ref": "#/$defs/vnodeOrList"
+        },
+        "brand": {
+          "$ref": "#/$defs/vnodeOrList"
+        },
+        "primary-nav": {
+          "$ref": "#/$defs/vnodeOrList"
+        },
+        "topbar": {
+          "$ref": "#/$defs/vnodeOrList"
+        },
+        "tabs": {
+          "$ref": "#/$defs/vnodeOrList"
+        },
+        "page-header": {
+          "$ref": "#/$defs/vnodeOrList"
+        },
+        "main": {
+          "$ref": "#/$defs/vnodeOrList"
+        },
+        "detail-panel": {
+          "$ref": "#/$defs/vnodeOrList"
+        },
+        "notifications": {
+          "$ref": "#/$defs/vnodeOrList"
+        },
+        "user-menu": {
+          "$ref": "#/$defs/vnodeOrList"
+        },
+        "footer": {
+          "$ref": "#/$defs/vnodeOrList"
+        },
+        "overlay": {
+          "$ref": "#/$defs/vnodeOrList"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "breadcrumb": {
+      "type": "object",
+      "required": [
+        "label"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "href": {
+          "type": "string"
+        }
+      }
+    },
+    "action": {
+      "type": "object",
+      "required": [
+        "id",
+        "label"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "intent": {
+          "enum": [
+            "primary",
+            "secondary",
+            "ghost",
+            "danger"
+          ]
+        },
+        "icon": {
+          "type": "string"
+        },
+        "href": {
+          "type": "string"
+        },
+        "disabled": {
+          "type": "boolean"
+        }
+      }
+    },
+    "vnode": {
+      "type": "object",
+      "required": [
+        "tag"
+      ],
+      "properties": {
+        "tag": {
+          "type": "string",
+          "minLength": 1
+        },
+        "props": {
+          "type": "object"
+        },
+        "children": {
+          "type": "array"
+        }
+      }
+    },
+    "vnodeOrList": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/vnode"
+      }
+    }
+  }
+}
