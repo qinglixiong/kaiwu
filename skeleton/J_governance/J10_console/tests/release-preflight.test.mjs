@@ -82,13 +82,21 @@ test('S36 发布预检：完整发布物通过；缺分片/旧分片/分片被�
     assert.equal(r.ok, false);
     assert.ok(r.errors.some((e) => e.includes('缺 version.json')));
 
-    // 整站上传请求体超预算（热铁盒 CLI 文本文件整包一次 JSON POST，平台约 5 MiB）
+    // 整站上传请求体超预算（热铁盒 CLI 文本文件整包一次 JSON POST，平台约 5 MiB；每个文件都低于单文件 5 MiB 上限）
     const fx7 = makeFixture();
-    fs.writeFileSync(path.join(fx7.out, 'oversized-extra.json'), JSON.stringify({ pad: 'x'.repeat(5 * 1024 * 1024) }));
+    fs.writeFileSync(path.join(fx7.out, 'oversized-extra-a.json'), JSON.stringify({ pad: 'a'.repeat(3 * 1024 * 1024) }));
+    fs.writeFileSync(path.join(fx7.out, 'oversized-extra-b.json'), JSON.stringify({ pad: 'b'.repeat(3 * 1024 * 1024) }));
     r = preflight({ repoRoot: fx7.root, checkHead: false });
     assert.equal(r.ok, false);
     assert.ok(r.errors.some((e) => e.includes('上传请求体') && e.includes('发布预算')), r.errors.join('; '));
     assert.ok(r.info.upload && r.info.upload.bodyBytes > r.info.upload.maxBodyBytes, '应报告精确上传请求体体积');
+
+    // 单文件超过平台 5 MiB 上限：CLI 会静默跳过，预检必须提前拒绝
+    const fx8 = makeFixture();
+    fs.writeFileSync(path.join(fx8.out, 'too-large.json'), JSON.stringify({ pad: 'z'.repeat(5 * 1024 * 1024 + 1024) }));
+    r = preflight({ repoRoot: fx8.root, checkHead: false });
+    assert.equal(r.ok, false);
+    assert.ok(r.errors.some((e) => e.includes('单文件 5 MiB')), r.errors.join('; '));
   } finally {
     for (const dir of fs.readdirSync(os.tmpdir()).filter((n) => n.startsWith('j10-pre-'))) {
       try { fs.rmSync(path.join(os.tmpdir(), dir), { recursive: true, force: true }); } catch {}

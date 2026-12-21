@@ -38,7 +38,7 @@ const isSkippedUpload = (rel) => SKIP_NAMES.has(path.basename(rel)) || SKIP_UPLO
 
 function walkFiles(dir, root = dir, acc = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
-    if (e.name.startsWith('.')) continue;
+    if (e.name.startsWith('.') || e.name === 'node_modules') continue;
     const full = path.join(dir, e.name);
     if (e.isDirectory()) walkFiles(full, root, acc);
     else if (e.isFile()) acc.push(full.slice(root.length + 1).split(path.sep).join('/'));
@@ -56,7 +56,16 @@ function deploySite(repoRoot) {
 
 function measureUpload(dir, repoRoot) {
   const files = walkFiles(dir);
-  const textFiles = files.filter((rel) => isTextUpload(rel) && !isSkippedUpload(rel));
+  const entries = files.map((rel) => {
+    const full = path.join(dir, rel);
+    return { rel, size: fs.statSync(full).size, full };
+  });
+  /* 与 CLI qA 一致：HA 跳过不传；单文件 >5 MiB 会被 CLI 跳过（但发布物不允许关键文件静默丢失，预检单列拒绝）；
+     Bd 命中且未跳过 .min. 的文本文件整包进一次 JSON POST；其余二进制走 multipart、不计入文本请求体。 */
+  const oversized = entries.filter((e) => e.size > PLATFORM_UPLOAD_LIMIT);
+  const textFiles = entries
+    .filter((e) => e.size <= PLATFORM_UPLOAD_LIMIT && !isSkippedUpload(e.rel) && isTextUpload(e.rel))
+    .map((e) => e.rel);
   const changes = textFiles.map((rel) => ({
     content: fs.readFileSync(path.join(dir, rel), 'utf8'),
     operation: 'write',
@@ -67,6 +76,7 @@ function measureUpload(dir, repoRoot) {
     files: files.length,
     textFiles: textFiles.length,
     textFileList: textFiles,
+    oversizedFiles: oversized.map((e) => ({ path: e.rel, bytes: e.size })),
     bodyBytes: Buffer.byteLength(body, 'utf8'),
     maxBodyBytes: MAX_UPLOAD_BODY_BYTES,
     platformLimitBytes: PLATFORM_UPLOAD_LIMIT,
@@ -99,6 +109,10 @@ export function preflight({ repoRoot = defaultRepo, outDir = null, checkHead = t
   const upload = measureUpload(dir, repoRoot);
   info.upload = upload;
   if (upload.files > MAX_UPLOAD_FILES) errors.push(`发布文件数 ${upload.files} 超过平台单次上限 ${MAX_UPLOAD_FILES}（请减少产物文件或按需拆分）`);
+  if (upload.oversizedFiles.length) {
+    const sample = upload.oversizedFiles.slice(0, 3).map((f) => `${f.path}(${(f.bytes / 1048576).toFixed(2)} MiB)`).join('、');
+    errors.push(`发布产物存在超过平台单文件 5 MiB 上限的文件（CLI 会直接跳过导致线上缺文件）：${sample}${upload.oversizedFiles.length > 3 ? ' 等' : ''}`);
+  }
   if (upload.bodyBytes > MAX_UPLOAD_BODY_BYTES) {
     errors.push(`整站文本上传请求体 ${(upload.bodyBytes / 1048576).toFixed(2)} MiB 超过发布预算 ${(MAX_UPLOAD_BODY_BYTES / 1048576).toFixed(2)} MiB（平台上限 5.00 MiB，预留 ${(UPLOAD_HEADROOM / 1024).toFixed(0)} KiB 余量；${upload.textFiles} 个文本文件）。请收敛内容体积，不要把非展示正文塞进页面产物`);
   }

@@ -24,7 +24,7 @@ for (const key of ["schema: 'console-release/2'", 'releaseDigest', 'assets', 'ch
 }
 
 const pre = req('J_governance/J06_scripts/脚本/发布预检.mjs', '发布预检脚本');
-for (const key of ['chunks/', 'releaseDigest', 'version.json', '多余旧分片', 'checkHead', 'MAX_UPLOAD_BODY_BYTES', 'measureUpload', '上传请求体']) {
+for (const key of ['chunks/', 'releaseDigest', 'version.json', '多余旧分片', 'checkHead', 'MAX_UPLOAD_BODY_BYTES', 'measureUpload', '上传请求体', 'oversizedFiles']) {
   if (!pre.includes(key)) errors.push(`发布预检.mjs 缺少关键校验：${key}`);
 }
 
