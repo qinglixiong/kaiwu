@@ -8,3 +8,4 @@ export * from './log-stats.mjs';
 export * from './crud-rules.mjs';
 export * from './crud-kit-rules.mjs';
 export * from './crud-csv.mjs';
+export * from './automation-rules.mjs';

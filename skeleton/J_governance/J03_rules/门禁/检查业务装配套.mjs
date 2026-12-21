@@ -13,7 +13,7 @@ import { defineResourceContract, actionsOf, permissionsOf, allVerbsOf, workflowA
 import { defineCrudModule } from '#c01';
 import { defineTable } from '#e02';
 import { createMemoryDataSource } from '#e04';
-import { tableFromContract, menuSeedFromContract, openApiFromContract, resourceScaffoldFull } from '#i02';
+import { tableFromContract, menuSeedFromContract, openApiFromContract, resourceScaffoldFull, contractSuitePlan } from '#i02';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../../..');
@@ -54,6 +54,12 @@ const REQUIRED = [
   'B_edge/B07_contract/src/system-contracts.mjs',
   'C_application/C05_composition_root/src/crud-system.mjs',
   'A_client/A01_view/src/crud-runtime.client.mjs',
+  'D_domain/D01_service/src/automation-rules.mjs',
+  'C_application/C01_service/src/use-case-kit.mjs',
+  'C_application/C01_service/src/approvals.mjs',
+  'E_data/E04_persistence/src/outbox-store.mjs',
+  'F_infrastructure/F03_integration/src/outbound-webhook.mjs',
+  'C_application/C05_composition_root/src/crud-automation.mjs',
 ];
 for (const rel of REQUIRED) expectFile(rel);
 if (!/REAL/.test(read('E_data/E02_orm/src/table.mjs'))) errors.push('E02 缺少 REAL 列类型（金额/单价等非整数数值）');
@@ -67,6 +73,7 @@ const EXAMPLE_FILES = [
   'business-server.mjs',
   'tests/business.test.mjs',
   'tests/business-s28.test.mjs',
+  'tests/business-s29.test.mjs',
   'README.md',
 ];
 for (const rel of EXAMPLE_FILES) expectFile(`example/crud-kit/${rel}`, repoRoot);
@@ -81,6 +88,9 @@ if (!/\/files\/upload/.test(read('example/crud-kit/business-server.mjs', repoRoo
 if (!/12\s*份契约|12 个资源/.test(exampleReadme)) errors.push('试点 README 未记录 S28 12 资源试点');
 if (!/business-s28\.test\.mjs/.test(exampleReadme)) errors.push('试点 README 未记录 S28 可用性底座验证');
 if (!/行数|手写/.test(exampleReadme) || !/2173/.test(exampleReadme)) errors.push('试点 README 缺少与手写版的代码量对比证据');
+if (!/S29/.test(exampleReadme) || !/business-s29\.test\.mjs/.test(exampleReadme)) errors.push('试点 README 未记录 S29 业务闭环验证');
+if (!read('example/crud-kit/business.mjs', repoRoot).includes('createUseCaseRuntime') || !read('example/crud-kit/business.mjs', repoRoot).includes('createApprovalService')) errors.push('S29 试点 business.mjs 未接入用例编排与审批服务');
+if (!read('example/crud-kit/business.mjs', repoRoot).includes('createAutomationEngine')) errors.push('S29 试点 business.mjs 未接入声明式自动化');
 
 /* 治理落位 */
 const adrDir = path.join(root, 'J_governance/J02_docs/adr');
@@ -305,6 +315,60 @@ await expectStatus(v2Module.restore({ user: v2Viewer }, { id: v2Order.id }), 403
 const v2Restored = await v2Module.restore({ user: v2Admin }, { id: v2Order.id });
 if (v2Restored.deleted !== false) errors.push('v2 恢复后 deleted 应为 false');
 if (!v2Audits.some((a) => a.action === 'pay') || !v2Audits.some((a) => a.action === 'restore')) errors.push('v2 流程/恢复动作未写审计');
+
+/* 4) S29 业务闭环门禁：声明加法兼容 + 安全边界静态断言 */
+const s29Files = [
+  'D_domain/D01_service/src/automation-rules.mjs',
+  'C_application/C01_service/src/use-case-kit.mjs',
+  'C_application/C01_service/src/approvals.mjs',
+  'E_data/E04_persistence/src/outbox-store.mjs',
+  'F_infrastructure/F03_integration/src/outbound-webhook.mjs',
+  'C_application/C05_composition_root/src/crud-automation.mjs',
+  'D_domain/D01_service/tests/automation-rules.test.mjs',
+  'B_edge/B07_contract/tests/business-contracts.test.mjs',
+  'E_data/E04_persistence/tests/outbox-store.test.mjs',
+  'C_application/C01_service/tests/use-case-kit.test.mjs',
+  'C_application/C01_service/tests/approvals.test.mjs',
+  'F_infrastructure/F03_integration/tests/outbound-webhook.test.mjs',
+  'C_application/C05_composition_root/tests/crud-automation.test.mjs',
+  'I_delivery/I03_test/tests/crud_kit_s29_e2e.test.mjs',
+];
+for (const rel of s29Files) expectFile(rel);
+mustThrow(() => defineResourceContract({
+  name: 'bad-auto', title: '坏自动化', fields: [{ name: 'x', label: 'X', type: 'string' }],
+  automations: [{ name: 'a', event: 'bad-auto.add', actions: [{ type: 'script', code: 'x' }] }],
+}), 'S29 自动化任意脚本动作');
+mustThrow(() => defineResourceContract({
+  name: 'bad-approval', title: '坏审批', fields: [{ name: 'x', label: 'X', type: 'string' }],
+  approvals: [{ name: 'ap', levels: [] }],
+}), 'S29 审批空级别');
+mustThrow(() => defineResourceContract({
+  name: 'bad-webhook', title: '坏 Webhook', fields: [{ name: 'x', label: 'X', type: 'string' }],
+  automations: [{ name: 'a', event: 'bad-webhook.add', actions: [{ type: 'webhook' }] }],
+}), 'S29 Webhook 缺连接器名');
+const s29Contract = defineResourceContract({
+  name: 's29-orders', title: 'S29 订单', fields: [{ name: 'amount', label: '金额', type: 'number' }],
+  useCases: [{ name: 'payOrder', title: '收款', permission: 's29-orders:update' }],
+  automations: [{ name: 'paid', event: 's29-orders.paid', when: { field: 'amount', op: 'gt', value: 0 }, actions: [{ type: 'inbox', kind: 'todo', to: 'u1', title: '收款' }] }],
+  approvals: [{ name: 'large', title: '大额', levels: [{ name: 'L1', mode: 'any', roles: ['mgr'], timeoutMs: 1000 }, { name: 'L2', mode: 'all', roles: ['fin'] }] }],
+});
+if (s29Contract.useCases?.[0]?.permission !== 's29-orders:update') errors.push('S29 用例权限归一化错误');
+if (s29Contract.automations?.[0]?.maxAttempts !== 3 || s29Contract.automations?.[0]?.actions?.[0]?.kind !== 'todo') errors.push('S29 自动化默认值错误');
+if (s29Contract.approvals?.[0]?.levels?.[0]?.timeoutAction !== 'autoReject' || s29Contract.approvals?.[0]?.levels?.[1]?.mode !== 'all' || s29Contract.approvals?.[0]?.permission !== 's29-orders:approval:large') errors.push('S29 审批默认值错误');
+const s29Plan = contractSuitePlan([s29Contract])[0];
+if (s29Plan.useCases.length !== 1 || s29Plan.automations.length !== 1 || s29Plan.approvals.length !== 1) errors.push('S29 I02 交付计划未投影用例/自动化/审批');
+const webhookSrc = read('F_infrastructure/F03_integration/src/outbound-webhook.mjs');
+for (const needle of ['WEBHOOK_SSRF_BLOCKED', "redirect: 'manual'", 'WEBHOOK_REDIRECT_LIMIT', 'WEBHOOK_TIMEOUT', 'idempotencyKey']) {
+  if (!webhookSrc.includes(needle)) errors.push(`S29 出站 Webhook 缺少安全机制：${needle}`);
+}
+const autoSrc = read('C_application/C05_composition_root/src/crud-automation.mjs');
+for (const needle of ['CONNECTOR_MANIFEST', 'replayDead', 'listDead', 'createOutboxWorker', 'backoffMs']) {
+  if (!autoSrc.includes(needle)) errors.push(`S29 自动化引擎缺少：${needle}`);
+}
+const rulesS29 = read('J_governance/J03_rules/规则清单.md');
+if (!rulesS29.includes('检查业务装配套.mjs')) errors.push('规则清单缺少业务装配套门禁指向');
+const adr14 = adrFiles.find((n) => /^ADR-0014-.*\.md$/.test(n));
+if (!adr14) errors.push('缺少 ADR-0014（S29 业务闭环实现决策）');
 
 if (errors.length) {
   console.error(`✗ 业务装配套门禁未通过（${errors.length} 项）：\n- ${errors.join('\n- ')}`);

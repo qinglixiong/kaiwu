@@ -52,23 +52,37 @@ node --test example/crud-kit/tests/example.test.mjs
 
 ## S27/S28 多资源试点与可用性底座（business.mjs）
 
-S26 的 `products.mjs + server.mjs` 保持原样可跑；S27/S28 用契约驱动 12 个资源（客户/订单/商品 + 组织/部门/字典/菜单/角色/用户/参数/通知模板/审计日志），业务文件仍然只有契约与纯守卫：
+S26 的 `products.mjs + server.mjs` 保持原样可跑；S27/S28 用契约驱动 12 个资源（客户/订单/商品 + 组织/部门/字典/菜单/角色/用户/参数/通知模板/审计日志），S29 再增订单明细与库存共 14 份契约，业务文件仍然只有契约与纯守卫：
 
 ```bash
 # 启动多资源试点（默认 http://localhost:4311，账号 admin / sales / viewer，口令 123456）
 node example/crud-kit/business-server.mjs
 # 跑多资源端到端测试（业务闭环 + S28 可用性底座）
-node --test example/crud-kit/tests/business.test.mjs example/crud-kit/tests/business-s28.test.mjs
+node --test example/crud-kit/tests/business.test.mjs example/crud-kit/tests/business-s28.test.mjs example/crud-kit/tests/business-s29.test.mjs
 ```
 
 | 文件 | 行数 | 职责 |
 | --- | ---: | --- |
-| `business.mjs` | 236 | 12 份资源契约（业务 3 + 系统域 9：关系/流程/软删除/字段级权限/附件/密码虚拟字段/只读审计）＋ 装配根与桥（F04 会话与策略、F05 附件、E06 事件、AI 工具、搜索/读模型桥、系统域桥）与种子 |
+| `business.mjs` | 413 | 14 份资源契约（业务 5：客户/订单/订单明细/库存/商品 + 系统域 9）＋ 装配根与桥（F04 会话与策略、F05 附件、E06 事件、AI 工具、搜索/读模型桥、系统域桥）＋ S29 用例/Outbox/自动化/审批装配与种子 |
 | `business-server.mjs` | 409 | 薄 HTTP 适配：`/login` F04 会话 Cookie、C05 API、A01 通用运行时页、`/runtime/**` 白名单模块、`/files/upload` 与受保护下载、`/api/users/{add,update,remove}` 桥接 |
 | `public/app.css` | 78 | 通用页外壳/侧栏/对话框/子表/上传进度/可访问性样式，沿用 A10 基线套经壳槽位接入 |
 | `tests/business.test.mjs` | 163 | S27 端到端：登录/多租户隔离/字段脱敏/关联/流程/守卫/附件/批量/CSV/软删除恢复/审计/AI 工具/事件桥 |
 | `tests/business-s28.test.mjs` | 198 | S28 端到端：运行时页与 boot/模块白名单、空租户初始化、系统用户密码闭环/角色同步/禁用/改密/只读审计、附件上传下载与 MIME/权限拒绝 |
+| `tests/business-s29.test.mjs` | 123 | S29 端到端：主从下单库存不足全回滚、幂等重复提交、取消回补库存、Outbox relay/worker 去重、通知/站内待办/Webhook 连接器自动化、两级审批（或签+会签）与越权拒绝 |
 
 相比 S26，单个资源仍然只需声明契约；登录会话、租户隔离、关联展开脱敏、流程状态机、软删除与恢复、批量修改删除、CSV 导入导出、附件上传下载、密码虚拟字段（只写不落库不回传）、只读审计、AI 工具定义与权限、事件/搜索/读模型桥都由既有层提供。通用页浏览器运行时由 `A_client/A01_view/src/crud-runtime.client.mjs` 提供（846 行，属 A01 视图层），系统域桥由 `C_application/C05_composition_root/src/crud-system.mjs`（404 行）提供，系统域契约由 `B_edge/B07_contract/src/system-contracts.mjs`（143 行）提供，业务文件不复制这些实现。
 
 剩余边界与 ADR-0011/ADR-0012 一致：不做低代码拖拽、完整 BPMN、生产自动 DDL、动态插件热加载、XLSX 解析、多语言/离线同步/打印模板与内置模型供应商调用。
+
+## S29 业务闭环装配（用例 / Outbox / 自动化 / 审批）
+
+`business.mjs` 在既有 CRUD 与系统域上追加四个业务闭环，全部由既有层组合，不新增层、不引入第三方依赖：
+
+| 能力 | 承载层/文件 | 试点接法 |
+| --- | --- | --- |
+| 主从/跨资源用例 | `C_application/C01_service/src/use-case-kit.mjs` | 订单契约声明 `createOrderWithItems` / `cancelOrderWithStock` / `payOrder`；事务内统一校验、守卫、审计、outbox，失败整体回滚，幂等键重放返回首次结果 |
+| Transactional Outbox | `E_data/E04_persistence/src/outbox-store.mjs` + `F01` relay | 状态与事件同源同事务写入；`pumpOutbox()` 运行 relay→worker，消费端按事件 ID 去重 |
+| 声明式自动化 | `D_domain/D01_service/src/automation-rules.mjs` + `C05/crud-automation.mjs` + `F06` | `orders.pay` 且金额 ≥ 5000 触发：F06 内存通知渠道 → 站内待办 → `erp` 连接器；步骤日志/失败即停/退避/死信/重放由引擎统一处理；外部 Webhook 可换 `F03 createWebhookConnector` |
+| 轻量多级审批 | `C_application/C01_service/src/approvals.mjs` | 订单契约声明 `large-order`：销售或签 → 复核会签（超时自动驳回），用户与角色来自 F04 账户；转办/撤回/催办/超时/待办中心可用 |
+
+F03 出站安全客户端 `F_infrastructure/F03_integration/src/outbound-webhook.mjs` 提供签名、幂等、超时、私网/回环/元数据地址拒绝、重定向逐跳复检与次数上限，secret 不写入日志或错误信息；邮件/短信/存储/支付只提供 `CONNECTOR_MANIFEST` 清单与适配接口，不内置供应商账号。仍禁止完整 BPMN、可视化流程设计器、任意服务端脚本与把外部 HTTP 放进数据库事务。

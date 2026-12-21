@@ -26,6 +26,9 @@ export {
   writableFieldsOf,
   publicFieldsOf,
   virtualFieldsOf,
+  useCaseOf,
+  automationsOf,
+  approvalOf,
 } from './resource-contract.mjs';
 export { aiToolsFromContract, aiToolNameOf } from './resource-ai.mjs';
 export { systemAdminContracts, systemAdminContractsByName } from './system-contracts.mjs';

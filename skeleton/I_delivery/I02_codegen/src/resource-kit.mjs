@@ -141,6 +141,9 @@ export function isV2Contract(contract) {
     contract.softDelete
     || contract.workflow
     || (Array.isArray(contract.relations) && contract.relations.length > 0)
+    || (Array.isArray(contract.useCases) && contract.useCases.length > 0)
+    || (Array.isArray(contract.automations) && contract.automations.length > 0)
+    || (Array.isArray(contract.approvals) && contract.approvals.length > 0)
     || contract.fields?.some((f) => f.type === 'file' || f.sensitive || f.readPermission || f.writePermission),
   );
 }
@@ -286,6 +289,9 @@ export function contractSuitePlan(contracts, options = {}) {
     actions: allActionsOf(contract),
     menuSeed: menuSeedFromContract(contract, options),
     aiTools: aiToolsFromContract(contract, options),
+    useCases: Object.freeze((contract.useCases ?? []).map((u) => Object.freeze({ name: u.name, title: u.title ?? u.name, permission: u.permission, idempotent: u.idempotent }))),
+    automations: Object.freeze((contract.automations ?? []).map((a) => Object.freeze({ name: a.name, event: a.event, enabled: a.enabled, actions: a.actions.length, maxAttempts: a.maxAttempts, backoffMs: a.backoffMs }))),
+    approvals: Object.freeze((contract.approvals ?? []).map((a) => Object.freeze({ name: a.name, title: a.title ?? a.name, permission: a.permission, levels: a.levels.length }))),
     table: tableFromContract(contract, { tableName: options.tablePrefix ? `${options.tablePrefix}_${contract.name}` : contract.name }),
     scaffold: resourceScaffoldFull(contract, { baseDir: options.baseDir ?? 'src/modules', ...options }),
   })));

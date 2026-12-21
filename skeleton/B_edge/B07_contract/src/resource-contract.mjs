@@ -235,6 +235,178 @@ function normalizeWorkflow(raw, fields, contractName) {
   return Object.freeze({ stateField, actions: Object.freeze(actions) });
 }
 
+
+/* S29：声明式用例/自动化/审批契约（全部默认关闭，未声明不改变行为）。 */
+const ACTION_TYPES = new Set(['notify', 'inbox', 'webhook', 'useCase']);
+const APPROVAL_MODES = new Set(['any', 'all']);
+const TIMEOUT_ACTIONS = new Set(['autoApprove', 'autoReject']);
+
+function normalizeStringList(raw, contractName, path) {
+  if (raw === undefined || raw === null) return undefined;
+  if (!Array.isArray(raw) || raw.some((v) => typeof v !== 'string' || !v.trim())) {
+    fail(`${contractName}.${path} 必须是非空字符串数组`);
+  }
+  return Object.freeze([...new Set(raw.map((v) => v.trim()))]);
+}
+
+function normalizeUseCases(raw, contractName) {
+  if (raw === undefined || raw === null) return Object.freeze([]);
+  if (!Array.isArray(raw)) fail(`${contractName}.useCases 必须是数组`);
+  const seen = new Set();
+  const out = [];
+  for (const item of raw) {
+    if (!isPlainObject(item)) fail(`${contractName}.useCases 项必须是对象`);
+    const name = typeof item.name === 'string' ? item.name.trim() : '';
+    if (!/^[a-z][A-Za-z0-9]*(?:[-_][A-Za-z0-9]+)*$/.test(name)) fail(`${contractName}.useCases: 用例名非法「${String(item.name)}」`);
+    if (seen.has(name)) fail(`${contractName}.useCases: 用例重复「${name}」`);
+    seen.add(name);
+    if (item.idempotent !== undefined && typeof item.idempotent !== 'boolean') fail(`${contractName}.useCases.${name}: idempotent 必须是布尔值`);
+    const permission = normalizePermission(item.permission, contractName, name, 'useCase.permission');
+    const guards = normalizeStringList(item.guards, contractName, `useCases.${name}.guards`) ?? Object.freeze([]);
+    out.push(Object.freeze({
+      name,
+      title: typeof item.title === 'string' && item.title.trim() ? item.title.trim() : name,
+      permission: permission ?? `${contractName}:usecase:${name}`,
+      idempotent: item.idempotent !== false,
+      guards,
+      ...(typeof item.description === 'string' ? { description: item.description } : {}),
+    }));
+  }
+  return Object.freeze(out);
+}
+
+function normalizeAutomationActions(raw, contractName, autoName) {
+  if (!Array.isArray(raw) || raw.length === 0) fail(`${contractName}.automations.${autoName}: actions 必须是非空数组`);
+  const out = [];
+  for (const [index, action] of raw.entries()) {
+    if (!isPlainObject(action)) fail(`${contractName}.automations.${autoName}.actions[${index}] 必须是对象`);
+    if (!ACTION_TYPES.has(action.type)) fail(`${contractName}.automations.${autoName}.actions[${index}]: 不支持的动作类型「${String(action.type)}」`, 'AUTOMATION_ACTION_UNSUPPORTED');
+    if (action.type === 'notify') {
+      if (typeof action.template !== 'string' || !action.template.trim()) fail(`${contractName}.automations.${autoName}: notify 需要 template`);
+      if (typeof action.to !== 'string' || !action.to.trim()) fail(`${contractName}.automations.${autoName}: notify 需要 to`);
+      if (action.vars !== undefined && !isPlainObject(action.vars)) fail(`${contractName}.automations.${autoName}: notify.vars 必须是对象`);
+      out.push(Object.freeze({
+        type: action.type,
+        ...(typeof action.channel === 'string' && action.channel.trim() ? { channel: action.channel.trim() } : {}),
+        template: action.template.trim(),
+        to: action.to.trim(),
+        ...(action.vars ? { vars: action.vars } : {}),
+      }));
+    } else if (action.type === 'inbox') {
+      if (typeof action.to !== 'string' || !action.to.trim()) fail(`${contractName}.automations.${autoName}: inbox 需要 to`);
+      if (typeof action.title !== 'string' || !action.title.trim()) fail(`${contractName}.automations.${autoName}: inbox 需要 title`);
+      if (action.kind !== undefined && action.kind !== 'inbox' && action.kind !== 'todo') fail(`${contractName}.automations.${autoName}: inbox.kind 只支持 inbox/todo`);
+      out.push(Object.freeze({
+        type: action.type,
+        kind: action.kind ?? 'inbox',
+        to: action.to.trim(),
+        title: action.title.trim(),
+        ...(typeof action.body === 'string' ? { body: action.body } : {}),
+      }));
+    } else if (action.type === 'webhook') {
+      if (typeof action.connector !== 'string' || !action.connector.trim()) fail(`${contractName}.automations.${autoName}: webhook 需要 connector 名称`);
+      if (action.headers !== undefined && !isPlainObject(action.headers)) fail(`${contractName}.automations.${autoName}: webhook.headers 必须是对象`);
+      out.push(Object.freeze({
+        type: action.type,
+        connector: action.connector.trim(),
+        ...(action.payload !== undefined ? { payload: action.payload } : {}),
+        ...(action.headers ? { headers: action.headers } : {}),
+      }));
+    } else {
+      const useCase = typeof action.useCase === 'string' ? action.useCase.trim() : '';
+      if (!useCase) fail(`${contractName}.automations.${autoName}: useCase 动作需要 useCase 名称`);
+      if (action.payload !== undefined && !isPlainObject(action.payload)) fail(`${contractName}.automations.${autoName}: useCase.payload 必须是对象`);
+      out.push(Object.freeze({
+        type: action.type,
+        useCase,
+        ...(action.payload ? { payload: action.payload } : {}),
+      }));
+    }
+  }
+  return Object.freeze(out);
+}
+
+function normalizeAutomations(raw, contractName) {
+  if (raw === undefined || raw === null) return Object.freeze([]);
+  if (!Array.isArray(raw)) fail(`${contractName}.automations 必须是数组`);
+  const seen = new Set();
+  const out = [];
+  for (const item of raw) {
+    if (!isPlainObject(item)) fail(`${contractName}.automations 项必须是对象`);
+    const name = typeof item.name === 'string' ? item.name.trim() : '';
+    if (!NAME_RE.test(name)) fail(`${contractName}.automations: 名称非法「${String(item.name)}」`);
+    if (seen.has(name)) fail(`${contractName}.automations: 自动化重复「${name}」`);
+    seen.add(name);
+    const event = typeof item.event === 'string' ? item.event.trim() : '';
+    if (!/^[a-z][a-z0-9_-]*(?:\.[a-z][a-z0-9_-]*)+$/.test(event)) fail(`${contractName}.automations.${name}: event 必须是合法事件类型（如 orders.paid）`);
+    if (item.when !== undefined && item.when !== null && !isPlainObject(item.when)) fail(`${contractName}.automations.${name}: when 必须是条件对象`);
+    const maxAttempts = item.maxAttempts === undefined ? 3 : item.maxAttempts;
+    if (!Number.isInteger(maxAttempts) || maxAttempts < 1 || maxAttempts > 10) fail(`${contractName}.automations.${name}: maxAttempts 必须是 1..10 整数`);
+    const backoffMs = item.backoffMs === undefined ? 1000 : item.backoffMs;
+    if (!Number.isInteger(backoffMs) || backoffMs < 0) fail(`${contractName}.automations.${name}: backoffMs 必须是非负整数`);
+    const actions = normalizeAutomationActions(item.actions, contractName, name);
+    out.push(Object.freeze({
+      name,
+      title: typeof item.title === 'string' && item.title.trim() ? item.title.trim() : name,
+      event,
+      ...(item.when ? { when: item.when } : {}),
+      actions,
+      maxAttempts,
+      backoffMs,
+      enabled: item.enabled !== false,
+    }));
+  }
+  return Object.freeze(out);
+}
+
+function normalizeApprovals(raw, contractName) {
+  if (raw === undefined || raw === null) return Object.freeze([]);
+  if (!Array.isArray(raw)) fail(`${contractName}.approvals 必须是数组`);
+  const seen = new Set();
+  const out = [];
+  for (const item of raw) {
+    if (!isPlainObject(item)) fail(`${contractName}.approvals 项必须是对象`);
+    const name = typeof item.name === 'string' ? item.name.trim() : '';
+    if (!NAME_RE.test(name)) fail(`${contractName}.approvals: 名称非法「${String(item.name)}」`);
+    if (seen.has(name)) fail(`${contractName}.approvals: 审批流重复「${name}」`);
+    seen.add(name);
+    if (!Array.isArray(item.levels) || item.levels.length === 0) fail(`${contractName}.approvals.${name}: levels 必须是非空数组`);
+    const levels = [];
+    for (const [index, level] of item.levels.entries()) {
+      if (!isPlainObject(level)) fail(`${contractName}.approvals.${name}.levels[${index}] 必须是对象`);
+      const mode = level.mode ?? 'any';
+      if (!APPROVAL_MODES.has(mode)) fail(`${contractName}.approvals.${name}.levels[${index}]: mode 只支持 any/all`);
+      const roles = normalizeStringList(level.roles, contractName, `approvals.${name}.levels[${index}].roles`) ?? Object.freeze([]);
+      const users = normalizeStringList(level.users, contractName, `approvals.${name}.levels[${index}].users`) ?? Object.freeze([]);
+      const depts = normalizeStringList(level.depts, contractName, `approvals.${name}.levels[${index}].depts`) ?? Object.freeze([]);
+      if (roles.length + users.length + depts.length === 0) fail(`${contractName}.approvals.${name}.levels[${index}]: 至少声明 roles/users/depts 之一`);
+      let timeoutMs;
+      if (level.timeoutMs !== undefined) {
+        if (!Number.isInteger(level.timeoutMs) || level.timeoutMs <= 0) fail(`${contractName}.approvals.${name}.levels[${index}]: timeoutMs 必须是正整数`);
+        timeoutMs = level.timeoutMs;
+      }
+      const timeoutAction = level.timeoutAction ?? 'autoReject';
+      if (!TIMEOUT_ACTIONS.has(timeoutAction)) fail(`${contractName}.approvals.${name}.levels[${index}]: timeoutAction 只支持 autoApprove/autoReject`);
+      levels.push(Object.freeze({
+        name: typeof level.name === 'string' && level.name.trim() ? level.name.trim() : `level-${index + 1}`,
+        mode,
+        roles, users, depts,
+        ...(timeoutMs !== undefined ? { timeoutMs, timeoutAction } : {}),
+      }));
+    }
+    const permission = normalizePermission(item.permission, contractName, name, 'approval.permission');
+    const guards = normalizeStringList(item.guards, contractName, `approvals.${name}.guards`) ?? Object.freeze([]);
+    out.push(Object.freeze({
+      name,
+      title: typeof item.title === 'string' && item.title.trim() ? item.title.trim() : name,
+      permission: permission ?? `${contractName}:approval:${name}`,
+      levels: Object.freeze(levels),
+      guards,
+    }));
+  }
+  return Object.freeze(out);
+}
+
 export function defineResourceContract(input) {
   if (!isPlainObject(input)) fail('资源契约必须是对象');
   const name = typeof input.name === 'string' ? input.name.trim() : '';
@@ -274,6 +446,9 @@ export function defineResourceContract(input) {
   }
   const relations = normalizeRelations(input.relations, fields, name);
   const workflow = normalizeWorkflow(input.workflow, fields, name);
+  const useCases = normalizeUseCases(input.useCases, name);
+  const automations = normalizeAutomations(input.automations, name);
+  const approvals = normalizeApprovals(input.approvals, name);
 
   const contract = {
     schema: RESOURCE_CONTRACT_SCHEMA,
@@ -295,6 +470,9 @@ export function defineResourceContract(input) {
     softDelete,
     relations,
     workflow,
+    useCases,
+    automations,
+    approvals,
   };
   if (!FIELD_RE.test(contract.dataScope.ownerField) || !FIELD_RE.test(contract.dataScope.deptField)) fail(`${name}: dataScope 字段名非法`);
   return Object.freeze(contract);
@@ -391,4 +569,19 @@ export function writePermissionOf(contract, field) {
   if (field.writePermission) return field.writePermission;
   if (field.sensitive) return `${contract.permissionPrefix}:write:${field.name}`;
   return null;
+}
+
+export function useCaseOf(contract, name) {
+  if (!isResourceContract(contract)) fail('不是合法的资源契约');
+  return (contract.useCases ?? []).find((u) => u.name === name) ?? null;
+}
+
+export function automationsOf(contract) {
+  if (!isResourceContract(contract)) fail('不是合法的资源契约');
+  return contract.automations ?? Object.freeze([]);
+}
+
+export function approvalOf(contract, name) {
+  if (!isResourceContract(contract)) fail('不是合法的资源契约');
+  return (contract.approvals ?? []).find((a) => a.name === name) ?? null;
 }

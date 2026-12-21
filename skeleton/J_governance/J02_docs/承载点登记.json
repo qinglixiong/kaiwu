@@ -161,6 +161,34 @@
       "owner": "B_edge/B07_contract/src/system-contracts.mjs",
       "projections": [],
       "gate": "J_governance/J03_rules/门禁/检查业务装配套.mjs"
+    },
+    {
+      "id": "crud.use-case",
+      "topic": "业务装配套 S29 跨资源用例口径：主从/跨资源原子事务、同事务校验/守卫/审计/outbox、幂等键与乐观锁",
+      "owner": "C_application/C01_service/src/use-case-kit.mjs",
+      "projections": [],
+      "gate": "J_governance/J03_rules/门禁/检查业务装配套.mjs"
+    },
+    {
+      "id": "crud.outbox-automation",
+      "topic": "业务装配套 S29 Outbox 中继/消费去重、声明式自动化步骤日志/退避/死信重放与连接器清单口径",
+      "owner": "C_application/C05_composition_root/src/crud-automation.mjs",
+      "projections": [],
+      "gate": "J_governance/J03_rules/门禁/检查业务装配套.mjs"
+    },
+    {
+      "id": "crud.approval",
+      "topic": "业务装配套 S29 轻量多级审批口径：多级/或签/会签/转办/撤回/催办/超时/待办与审计 outbox",
+      "owner": "C_application/C01_service/src/approvals.mjs",
+      "projections": [],
+      "gate": "J_governance/J03_rules/门禁/检查业务装配套.mjs"
+    },
+    {
+      "id": "integration.outbound-webhook",
+      "topic": "业务装配套 S29 出站 Webhook 安全口径：签名/幂等/超时/SSRF 私网拒绝/重定向逐跳复检与上限/secret 不入日志",
+      "owner": "F_infrastructure/F03_integration/src/outbound-webhook.mjs",
+      "projections": [],
+      "gate": "J_governance/J03_rules/门禁/检查业务装配套.mjs"
     }
   ],
   "indexes": [

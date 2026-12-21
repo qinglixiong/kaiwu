@@ -9,11 +9,15 @@ import {
   createCrudApplication, createStoreRegistry, defineRoutes,
   createSessionActorResolver, createAuthPolicy, createSystemAdminBridge,
   createCrudEventStoreSink, createCrudSearchBridge, createCrudReadModelBridge, createCrudToolkit,
+  createConnectorRegistry, createAutomationEngine, createOutboxWorker,
 } from '../../skeleton/C_application/C05_composition_root/src/index.mjs';
+import { createUseCaseRuntime, createApprovalService, createApprovalDirectory } from '../../skeleton/C_application/C01_service/src/index.mjs';
 import { createMemoryAuth, buildSessionCookie } from '../../skeleton/F_infrastructure/F04_auth/src/index.mjs';
 import { createMemoryObjectStore } from '../../skeleton/F_infrastructure/F05_object_storage/src/index.mjs';
-import { createMemoryDataSource } from '../../skeleton/E_data/E04_persistence/src/index.mjs';
+import { createMemoryDataSource, createOutboxStore } from '../../skeleton/E_data/E04_persistence/src/index.mjs';
 import { createMemoryEventStore } from '../../skeleton/E_data/E06_event_store/src/index.mjs';
+import { createMemoryBus, createMemoryCursorStore } from '../../skeleton/F_infrastructure/F01_message_bus/src/index.mjs';
+import { createNotificationService } from '../../skeleton/F_infrastructure/F06_notification/src/index.mjs';
 import { menuSeedFromContract } from '../../skeleton/I_delivery/I02_codegen/src/index.mjs';
 import { productContract, productGuards } from './products.mjs';
 
@@ -21,7 +25,8 @@ export const rolePermissions = {
   admin: ['*'],
   sales: [
     'customers:list', 'customers:add', 'customers:update',
-    'orders:list', 'orders:add', 'orders:update', 'orders:pay',
+    'orders:list', 'orders:add', 'orders:update', 'orders:pay', 'orders:approval:large-order',
+    'order-items:list', 'inventory:list',
     'products:list', 'files:upload', 'files:download',
   ],
   viewer: ['customers:list', 'orders:list', 'products:list', 'dictionaries:list', 'menus:list', 'files:download'],
@@ -64,7 +69,51 @@ export const orderContract = defineResourceContract({
       cancel: { title: '取消', from: ['draft', 'submitted'], to: 'cancelled', permission: 'orders:update', confirm: true },
     },
   },
+  useCases: [
+    { name: 'createOrderWithItems', title: '主从下单并扣减库存', permission: 'orders:add' },
+    { name: 'cancelOrderWithStock', title: '取消订单并回补库存', permission: 'orders:update' },
+    { name: 'payOrder', title: '收款并写入 Outbox 事件', permission: 'orders:pay' },
+  ],
+  automations: [{
+    name: 'paid-followup', event: 'orders.pay',
+    when: { field: 'amount', op: 'gte', value: 5000 },
+    maxAttempts: 2, backoffMs: 1000,
+    actions: [
+      { type: 'notify', channel: 'memory', template: 'order-paid', to: '{{ownerId}}' },
+      { type: 'inbox', kind: 'todo', to: '{{ownerId}}', title: '大额订单待跟进 {{id}}', body: '金额 {{amount}}' },
+      { type: 'webhook', connector: 'erp', payload: { orderId: '{{id}}', amount: '{{amount}}' } },
+    ],
+  }],
+  approvals: [{
+    name: 'large-order', title: '大额订单审批', permission: 'orders:approval:large-order', guards: ['positiveAmount'],
+    levels: [
+      { name: '销售主管', mode: 'any', roles: ['sales'] },
+      { name: '复核会签', mode: 'all', roles: ['viewer'], timeoutMs: 86400000, timeoutAction: 'autoReject' },
+    ],
+  }],
   timestamps: true, audit: true, dataScope: scope,
+});
+
+export const orderItemContract = defineResourceContract({
+  name: 'order-items', title: '订单明细',
+  fields: [
+    { name: 'orderId', label: '订单', type: 'string', required: true, query: 'eq' },
+    { name: 'sku', label: 'SKU', type: 'string', required: true, query: 'eq' },
+    { name: 'qty', label: '数量', type: 'integer', required: true, min: 1 },
+    { name: 'price', label: '单价', type: 'number', required: true, min: 0 },
+    ...ownerFields,
+  ],
+  timestamps: true, audit: true,
+});
+
+export const inventoryContract = defineResourceContract({
+  name: 'inventory', title: '库存',
+  fields: [
+    { name: 'sku', label: 'SKU', type: 'string', required: true, unique: true, query: 'eq' },
+    { name: 'stock', label: '库存', type: 'integer', required: true, min: 0 },
+    ...ownerFields,
+  ],
+  timestamps: true, audit: true,
 });
 
 export const dictionaryContract = systemAdminContractsByName.dictionaries;
@@ -78,7 +127,7 @@ export const parameterContract = systemAdminContractsByName.parameters;
 export const notificationTemplateContract = systemAdminContractsByName['notification-templates'];
 
 export const pilotContracts = Object.freeze([
-  customerContract, orderContract, productContract,
+  customerContract, orderContract, orderItemContract, inventoryContract, productContract,
   organizationContract, departmentContract,
   dictionaryContract, menuContract, roleContract, userContract,
   parameterContract, notificationTemplateContract, auditLogContract,
@@ -87,16 +136,17 @@ export const pilotContracts = Object.freeze([
 export const pilotGuards = {
   ...productGuards,
   payLimit: ({ input }) => (input.amount > 10000 ? '单笔收款不得超过 10000' : null),
+  positiveAmount: ({ input }) => (Number(input?.amount) > 0 ? null : '金额必须大于 0'),
 };
 
 function sourceWithFields(fields) {
   const raw = createMemoryDataSource({ versioned: true });
-  return { fields, get: (id) => raw.get(id), list: (q) => raw.list(q), save: (e, o) => raw.save(e, o), remove: (id) => raw.remove(id) };
+  return { fields, get: (id) => raw.get(id), list: (q) => raw.list(q), save: (e, o) => raw.save(e, o), remove: (id) => raw.remove(id), transaction: (work) => raw.transaction(work) };
 }
 
 function plainSourceWithFields(fields) {
   const raw = createMemoryDataSource();
-  return { fields, get: (id) => raw.get(id), list: (q) => raw.list(q), save: (e, o) => raw.save(e, o), remove: (id) => raw.remove(id) };
+  return { fields, get: (id) => raw.get(id), list: (q) => raw.list(q), save: (e, o) => raw.save(e, o), remove: (id) => raw.remove(id), transaction: (work) => raw.transaction(work) };
 }
 
 export function headersFor(token, { tenant = 't1', allScope = true } = {}) {
@@ -107,6 +157,8 @@ export async function createBusinessExample() {
   const fieldsOf = {
     customers: ['id', 'name', 'phone', 'level', 'ownerId', 'deptId', 'tenantId', 'deleted', 'deletedAt', 'version', 'createdAt', 'updatedAt'],
     orders: ['id', 'customerId', 'amount', 'status', 'attachment', 'remark', 'ownerId', 'deptId', 'tenantId', 'version', 'createdAt', 'updatedAt'],
+    'order-items': ['id', 'orderId', 'sku', 'qty', 'price', 'ownerId', 'deptId', 'tenantId', 'version', 'createdAt', 'updatedAt'],
+    inventory: ['id', 'sku', 'stock', 'ownerId', 'deptId', 'tenantId', 'version', 'createdAt', 'updatedAt'],
     products: ['id', 'name', 'sku', 'price', 'active', 'status', 'meta', 'ownerId', 'deptId', 'tenantId', 'version', 'createdAt', 'updatedAt'],
     organizations: ['id', 'code', 'name', 'parentId', 'sort', 'remark', 'tenantId', 'version', 'createdAt', 'updatedAt'],
     departments: ['id', 'code', 'name', 'orgId', 'parentId', 'sort', 'remark', 'tenantId', 'version', 'createdAt', 'updatedAt'],
@@ -135,14 +187,19 @@ export async function createBusinessExample() {
   const adminCookie = buildSessionCookie((await auth.login('admin', '123456')).token);
   await auth.createUser(adminCookie, { account: 'sales', password: '123456', name: '销售' });
   await auth.createUser(adminCookie, { account: 'viewer', password: '123456', name: '访客' });
-  const userRows = await auth.listUsers(adminCookie);
+  await auth.createUser(adminCookie, { account: 'review1', password: '123456', name: '复核一' });
+  await auth.createUser(adminCookie, { account: 'review2', password: '123456', name: '复核二' });
+  let userRows = await auth.listUsers(adminCookie);
   const userIdOf = Object.fromEntries(userRows.map((u) => [u.account, u.id]));
   await auth.accountControl.setUserRole(adminCookie, userIdOf.sales, 'sales');
-  await auth.accountControl.setUserRole(adminCookie, userIdOf.viewer, 'viewer');
+  for (const account of ['viewer', 'review1', 'review2']) await auth.accountControl.setUserRole(adminCookie, userIdOf[account], 'viewer');
+  userRows = await auth.listUsers(adminCookie);
   const tokens = {
     admin: (await auth.login('admin', '123456')).token,
     sales: (await auth.login('sales', '123456')).token,
     viewer: (await auth.login('viewer', '123456')).token,
+    review1: (await auth.login('review1', '123456')).token,
+    review2: (await auth.login('review2', '123456')).token,
   };
 
   const objectStore = createMemoryObjectStore({ bucket: 'crud-kit' });
@@ -211,6 +268,7 @@ export async function createBusinessExample() {
   const customer = await seed('api/customers/add', { name: '遵义铝业', phone: '0851-1234567', level: 'vip', ownerId: 'u-admin', deptId: 'd-root' });
   const order = await seed('api/orders/add', { customerId: customer.id, amount: 8800, attachment: 'contracts/demo.pdf', remark: '首批铜线', ownerId: 'u-admin', deptId: 'd-root' });
   await seed('api/products/add', { name: 'BV2.5 铜线', sku: 'CU-BV25', price: 128.5, active: true, status: 'on' });
+  await seed('api/inventory/add', { sku: 'CU-BV25', stock: 10, ownerId: 'u-admin', deptId: 'd-root' });
 
   const toolkit = createCrudToolkit({
     app,
@@ -219,8 +277,127 @@ export async function createBusinessExample() {
     resolveTenant: () => 't1',
   });
 
+  // ---- S29 业务闭环装配：用例 + Outbox + 声明式自动化 + 轻量审批 ----
+  const outboxSource = plainSourceWithFields(['id', 'position', 'topic', 'key', 'event', 'createdAt']);
+  const outbox = createOutboxStore({ source: outboxSource, ids: { newId: () => `ob${++seq}` }, now: () => 1700000000000 + seq });
+  const useCaseRuntime = createUseCaseRuntime({
+    contracts: [orderContract, orderItemContract, inventoryContract],
+    sources: {
+      orders: sources.orders, 'order-items': sources['order-items'], inventory: sources.inventory,
+      'audit-logs': sources['audit-logs'],
+    },
+    handlers: {
+      async createOrderWithItems(ctx) {
+        const { customerId, items = [], remark = '', ownerId = 'u-admin', deptId = 'd-root' } = ctx.payload;
+        if (!Array.isArray(items) || items.length === 0) throw Object.assign(new Error('订单明细不能为空'), { status: 400, code: 'ITEMS_REQUIRED' });
+        let total = 0;
+        for (const it of items) total += Number(it.qty) * Number(it.price);
+        const order = await ctx.addRow('orders', { customerId, amount: total, remark, ownerId, deptId });
+        const createdItems = [];
+        for (const it of items) {
+          const stockRows = (await ctx.list('inventory', { filters: [{ field: 'sku', op: 'eq', value: it.sku }] })).rows;
+          const stock = stockRows[0];
+          if (!stock || stock.stock < it.qty) {
+            throw Object.assign(new Error(`库存不足：${it.sku}`), { status: 422, code: 'INSUFFICIENT_STOCK' });
+          }
+          const item = await ctx.addRow('order-items', { orderId: order.id, sku: it.sku, qty: it.qty, price: it.price, ownerId, deptId });
+          createdItems.push(item);
+          await ctx.updateRow('inventory', stock.id, { stock: stock.stock - it.qty }, { action: 'deduct' });
+        }
+        return { order, items: createdItems };
+      },
+      async cancelOrderWithStock(ctx) {
+        const order = await ctx.get('orders', ctx.payload.orderId);
+        if (!order) throw Object.assign(new Error('订单不存在'), { status: 404 });
+        const items = (await ctx.list('order-items', { filters: [{ field: 'orderId', op: 'eq', value: order.id }] })).rows;
+        const cancelled = await ctx.updateRow('orders', order.id, { status: 'cancelled' }, { action: 'cancel', expectVersion: ctx.payload.version ?? order.version });
+        let restored = 0;
+        for (const it of items) {
+          const stock = (await ctx.list('inventory', { filters: [{ field: 'sku', op: 'eq', value: it.sku }] })).rows[0];
+          if (stock) await ctx.updateRow('inventory', stock.id, { stock: stock.stock + it.qty }, { action: 'restock' });
+          restored += it.qty;
+        }
+        return { order: cancelled, restored };
+      },
+      async payOrder(ctx) {
+        const order = await ctx.get('orders', ctx.payload.orderId);
+        if (!order) throw Object.assign(new Error('订单不存在'), { status: 404 });
+        if (order.status !== 'submitted') throw Object.assign(new Error('仅已提交订单可收款'), { status: 422, code: 'ORDER_STATE_INVALID' });
+        ctx.guard(['payLimit'], { action: 'pay', contract: ctx.contracts.get('orders'), input: { amount: order.amount }, current: order, user: ctx.actor, tenant: ctx.tenant });
+        const paid = await ctx.updateRow('orders', order.id, { status: 'paid' }, { action: 'pay', expectVersion: ctx.payload.version ?? order.version });
+        return { order: paid };
+      },
+    },
+    outbox,
+    ids: { newId: () => `uc${++seq}` },
+    clock: { now: () => 1700000000000 + seq },
+    policy: createAuthPolicy({ authService: auth }),
+    guards: pilotGuards,
+    audit: auditPort,
+  });
+
+  // 审批：用户/角色来自 F04 账户（deptId 兜底为根部门），两级（销售或签 + 复核会签）
+  const approvalsSource = sourceWithFields(['id', 'resource', 'approval', 'title', 'resourceId', 'tenantId', 'applicantId', 'status', 'currentLevel', 'levels', 'history', 'data', 'version', 'createdAt', 'updatedAt']);
+  const approvalUrges = [];
+  const approvalUsers = userRows.map((u) => ({ id: u.id, role: u.role, deptId: u.deptId ?? 'd-root' }));
+  const approvalService = createApprovalService({
+    contracts: [orderContract], source: approvalsSource, ids: { newId: () => `ap${++seq}` },
+    clock: { now: () => 1700000000000 + seq }, policy: createAuthPolicy({ authService: auth }),
+    directory: createApprovalDirectory({ users: approvalUsers }),
+    guards: pilotGuards, audit: auditPort, outbox, notify: (msg) => approvalUrges.push(msg),
+  });
+
+  // 自动化：F06 通知 + 内存渠道（演示无供应商账号）+ 连接器清单 + Outbox relay/worker
+  const notificationsSent = [];
+  const notificationService = createNotificationService({
+    channels: { memory: { send: async (message) => { notificationsSent.push(message); } } },
+    now: () => 1700000000000 + seq, idFactory: () => `ntf${++seq}`,
+  });
+  notificationService.registerTemplate('order-paid', { subject: '订单 {{id}} 已收款', text: '金额 {{amount}}' });
+  const webhookDeliveries = [];
+  const connectors = createConnectorRegistry({
+    adapters: {
+      erp: { kind: 'webhook', title: 'ERP 演示连接器（内存）', invoke: async ({ payload, idempotencyKey }) => { webhookDeliveries.push({ payload, idempotencyKey }); return { status: 200, replayed: false }; } },
+    },
+  });
+  // 站内信/待办使用专用内存源（不进入菜单契约）
+  sources['inbox-messages'] = plainSourceWithFields(['id', 'tenantId', 'kind', 'to', 'title', 'body', 'status', 'sourceRunId', 'createdAt']);
+  const automationRunsSource = plainSourceWithFields(['id', 'automation', 'contract', 'autoName', 'eventKey', 'event', 'tenant', 'status', 'attempts', 'stepIndex', 'steps', 'error', 'nextRunAt', 'createdAt', 'updatedAt', 'finishedAt', 'deadAt']);
+  const automationEngine = createAutomationEngine({
+    contracts: [orderContract], source: automationRunsSource, ids: { newId: () => `au${++seq}` },
+    clock: { now: () => 1700000000000 + seq }, connectors, notificationService, inboxSource: sources['inbox-messages'],
+    audit: auditPort,
+  });
+  const bus = createMemoryBus();
+  const cursorStore = createMemoryCursorStore();
+  const seenSet = new Set();
+  const seenStore = { async has(key) { return seenSet.has(key); }, async mark(key) { seenSet.add(key); } };
+  const outboxSink = createCrudEventStoreSink(eventStore, { namespace: 'outbox:' });
+  const worker = createOutboxWorker({
+    outbox, bus, cursorStore, seenStore, group: 'crud-example',
+    handler: async (event) => {
+      const data = event.data ?? {};
+      await outboxSink.emit({ resource: data.resource ?? 'events', id: data.id ?? event.id, action: data.action ?? 'event', type: event.type, ...data });
+      if (event.type === 'orders.pay') await automationEngine.handleEvent(event);
+    },
+  });
+  const pumpOutbox = () => worker.pump();
+  const runAutomations = () => automationEngine.runOnce({ now: 1700000000000 + seq });
+  const s29 = {
+    useCases: useCaseRuntime, outbox, bus, cursorStore, worker, pumpOutbox, runAutomations,
+    automationEngine, connectors, notificationService, approvals: approvalService, approvalsSource,
+    approvalUrges, notificationsSent, webhookDeliveries, connectorManifest: connectors.manifest(),
+    adminActor: { id: userIdOf.admin, perms: ['*'], allScope: true },
+    salesActor: { id: userIdOf.sales, perms: [] },
+    viewerActor: { id: userIdOf.viewer, perms: [] },
+    review1Actor: { id: userIdOf.review1, perms: [] },
+    review2Actor: { id: userIdOf.review2, perms: [] },
+    userIdOf,
+  };
+
   return {
     app, auth, tokens, objectStore, eventStore, toolkit, observed,
+    s29,
     auditEntries, sources, contracts: pilotContracts, seedCustomer: customer, seedOrder: order,
     systemAdmin, bootstrap, tenant: 't1',
     searchBridge: createCrudSearchBridge(customerContract),

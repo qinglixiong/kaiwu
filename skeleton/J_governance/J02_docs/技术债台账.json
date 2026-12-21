@@ -87,6 +87,18 @@
       "due": "2027-03-21",
       "source_adr": "ADR-0013",
       "status": "accepted"
+    },
+    {
+      "id": "TD-0008",
+      "title": "S29 自动化/审批调度与审批目录快照缺产品化接线",
+      "principal": "S29 自动化重试与审批超时以 runOnce/sweepTimeouts 轮询端口提供，未内置后台调度器与 HTTP 路由；example 审批目录在启动时由 F04 用户快照构造，账户/角色后续变更需重建目录；example 的 Webhook/通知使用内存演示适配器。预计接线调度器、目录热刷新与通用 API 路由 2-3 人日。",
+      "interest_metric": "生产部署需自行定时驱动 runOnce/sweepTimeouts；审批人变更后若不重建目录可能指向旧审批人；示例人工触发 outbox/automation。",
+      "repair_trigger": "接入首个真实部署需要后台调度/审批 HTTP 入口时，或 S31 AI 操作闭环/MCP 暴露自动化与审批入口时，或到期复审时。",
+      "owner": "C_application/C01·C05 / 治理者",
+      "risk_acceptor": "治理者",
+      "due": "2027-03-21",
+      "source_adr": "ADR-0014",
+      "status": "accepted"
     }
   ]
 }
