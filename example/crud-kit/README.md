@@ -49,3 +49,24 @@ node --test example/crud-kit/tests/example.test.mjs
 - 示例使用内存源；把 `createMemoryDataSource` 换成 `createSqliteStore` + `createSqlDataSource` 即可切到 SQLite（I03 双存储等价测试已验证），生产数据库同理经 E04 适配器接入。
 - 示例未启用多租户路由（`tenantId` 仅声明为只读占位），启用时由 C05 多租户路由按租户缓存模块并强制落章 `tenantKey`；数据范围可接 D09 `resolveDataScope` 与 `ownerField/deptField`。
 - 真实项目应把 `x-user-id` 演示头换为登录态解析，并把 `ownerId/deptId` 由身份注入或设为表单字段。
+
+## S27 多资源试点（business.mjs）
+
+S26 的 `products.mjs + server.mjs` 保持原样可跑；S27 新增多资源试点，用一份契约驱动 8 个资源（客户/订单/商品/字典/菜单/角色/用户/审计日志），业务文件仍然只有契约与纯守卫：
+
+```bash
+# 启动多资源试点（默认 http://localhost:4311，账号 admin / sales / viewer，口令 123456）
+node example/crud-kit/business-server.mjs
+# 跑多资源端到端测试
+node --test example/crud-kit/tests/business.test.mjs
+```
+
+| 文件 | 行数 | 职责 |
+| --- | ---: | --- |
+| `business.mjs` | 281 | 8 份资源契约（关系/流程/软删除/字段级权限/附件/审计日志）＋ 装配根（F04 会话、F05 附件、E06 事件、AI 工具、搜索/读模型桥）与少量种子 |
+| `business-server.mjs` | 162 | 薄 HTTP 适配：`/login` F04 会话 Cookie、C05 API、A01 多资源运行时页 |
+| `business.test.mjs` | 163 | 端到端：登录/多租户隔离/字段脱敏/关联/流程/守卫/附件/批量/CSV/软删除恢复/审计/AI 工具/事件桥 |
+
+相比 S26，单个资源仍然只需声明契约；登录会话、租户隔离、关联展开脱敏、流程状态机、软删除与恢复、批量修改删除、CSV 导入导出、附件 key 校验、审计查询资源、AI 工具定义与权限、事件/搜索/读模型桥都由既有层提供。真实附件上传请先用 F05 对象存储取得 key，再写入 `file` 字段；演示的通用页由 A01 `renderCrudRuntimePage` 生成应用外壳，按钮按会话权限投影。
+
+剩余边界与 S27 ADR-0011 一致：不做低代码拖拽、完整 BPMN、生产自动 DDL、动态插件热加载、XLSX 解析、多语言/离线同步/打印模板与内置模型供应商调用。

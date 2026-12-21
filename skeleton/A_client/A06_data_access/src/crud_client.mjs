@@ -69,7 +69,11 @@ export class CrudClient {
 
   page(query = {}) { return this.call('page', query); }
   list(query = {}) { return this.call('list', query); }
-  info(id) { return this.call('info', { id }); }
+  info(id, options = {}) {
+    const payload = { id };
+    if (options.include !== undefined) payload.include = options.include;
+    return this.call('info', payload);
+  }
   add(values) { return this.call('add', values); }
   update(id, values, options = {}) {
     const payload = { id, values };
@@ -81,6 +85,32 @@ export class CrudClient {
     if (options.version !== undefined) payload.version = options.version;
     return this.call('remove', payload);
   }
+  restore(id, options = {}) {
+    const payload = { id };
+    if (options.version !== undefined) payload.version = options.version;
+    return this.call('restore', payload);
+  }
+  purge(id, options = {}) {
+    const payload = { id };
+    if (options.version !== undefined) payload.version = options.version;
+    return this.call('purge', payload);
+  }
+  batchUpdate(ids, values, options = {}) {
+    const payload = { ids, values };
+    if (options.versions !== undefined) payload.versions = options.versions;
+    return this.call('batchUpdate', payload);
+  }
+  batchRemove(ids, options = {}) {
+    const payload = { ids };
+    if (options.versions !== undefined) payload.versions = options.versions;
+    return this.call('batchRemove', payload);
+  }
+  importRows(payload) {
+    if (typeof payload === 'string') return this.call('import', { csv: payload });
+    return this.call('import', payload ?? {});
+  }
+  exportRows(query = {}) { return this.call('export', query); }
+  runAction(action, payload = {}) { return this.call(action, payload); }
   dispatch(verb, payload = {}) { return this.call(verb, payload); }
 }
 

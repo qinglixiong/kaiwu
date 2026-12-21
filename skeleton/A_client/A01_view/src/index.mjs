@@ -5,4 +5,6 @@ export {
   renderCrudTable,
   renderCrudForm,
   renderCrudPage,
+  renderAppShell,
+  renderCrudRuntimePage,
 } from './crud-view.mjs';

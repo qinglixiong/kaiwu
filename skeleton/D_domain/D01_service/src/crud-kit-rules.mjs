@@ -71,9 +71,34 @@ function coerce(field, raw) {
       return { value: raw };
     }
     case 'json': {
-      if (!isPlainObject(raw) && !Array.isArray(raw)) return { error: `${label}必须是对象或数组` };
-      try { JSON.stringify(raw); } catch { return { error: `${label}不是合法 JSON 值` }; }
-      return { value: raw };
+      let parsed = raw;
+      if (typeof raw === 'string') {
+        try { parsed = JSON.parse(raw); } catch { return { error: `${label}必须是对象或数组（或合法 JSON 字符串）` }; }
+      }
+      if (!isPlainObject(parsed) && !Array.isArray(parsed)) return { error: `${label}必须是对象或数组` };
+      try { JSON.stringify(parsed); } catch { return { error: `${label}不是合法 JSON 值` }; }
+      return { value: parsed };
+    }
+    case 'file': {
+      if (typeof raw === 'string') {
+        if (raw.trim() === '') return { error: `${label}必须是文件引用` };
+        return { value: raw };
+      }
+      if (!isPlainObject(raw)) return { error: `${label}必须是文件 key 字符串或文件引用对象` };
+      const key = typeof raw.key === 'string' ? raw.key.trim() : '';
+      if (!key) return { error: `${label}的文件引用缺少 key` };
+      const out = { key };
+      for (const k of ['url', 'name', 'mime', 'etag']) {
+        if (raw[k] !== undefined) {
+          if (typeof raw[k] !== 'string') return { error: `${label}.${k} 必须是字符串` };
+          out[k] = raw[k];
+        }
+      }
+      if (raw.size !== undefined) {
+        if (!Number.isInteger(raw.size) || raw.size < 0) return { error: `${label}.size 必须是非负整数` };
+        out.size = raw.size;
+      }
+      return { value: out };
     }
     default:
       return { error: `${label}的字段类型不受支持` };

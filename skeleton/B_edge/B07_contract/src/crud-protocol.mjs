@@ -3,9 +3,9 @@
  * 路由键仍是 action（server.md 契约）：api/<resource>/<list|page|info|add|update|remove>。
  * 成功响应体为动作原始结果；失败统一 { error, code?, fields? }。
  */
-import { actionOf } from './resource-contract.mjs';
+import { actionOf, allVerbsOf, allActionsOf, CRUD_VERBS as CONTRACT_CRUD_VERBS } from './resource-contract.mjs';
 
-export const CRUD_VERBS = Object.freeze(['list', 'page', 'info', 'add', 'update', 'remove']);
+export const CRUD_VERBS = CONTRACT_CRUD_VERBS;
 
 export class ProtocolError extends Error {
   constructor(message, code = 'PROTOCOL_INVALID', status = 400) {
@@ -31,13 +31,14 @@ function parseBody(raw) {
   throw new ProtocolError('请求体必须是 JSON 对象', 'BODY_NOT_OBJECT', 400);
 }
 
-function verbFromAction(action, basePath) {
+function verbFromAction(action, basePath, contract) {
   if (typeof action !== 'string' || !action.trim()) throw new ProtocolError('缺少 action', 'ACTION_MISSING', 400);
   const clean = action.trim().replace(/^\/+/, '');
   const prefix = `${basePath.replace(/^\/+|\/+$/g, '')}/`;
   if (!clean.startsWith(prefix)) throw new ProtocolError(`action 不属于资源 ${basePath}`, 'ACTION_UNKNOWN', 404);
   const verb = clean.slice(prefix.length);
-  if (!CRUD_VERBS.includes(verb)) throw new ProtocolError(`未知的 CRUD 动作：${verb}`, 'ACTION_UNKNOWN', 404);
+  const allowed = allVerbsOf(contract);
+  if (!allowed.includes(verb)) throw new ProtocolError(`未知的资源动作：${verb}`, 'ACTION_UNKNOWN', 404);
   return verb;
 }
 
@@ -78,16 +79,16 @@ export function createCrudProtocol({ contract, module, resolveActor, basePath } 
   const base = (basePath ?? `api/${contract.name}`).replace(/^\/+|\/+$/g, '');
   if (!base) throw new ProtocolError('basePath 不能为空', 'PROTOCOL_CONFIG_INVALID', 500);
 
-  async function handle(request = {}) {
+  async function handle(request = {}, extraContext = {}) {
     try {
-      const verb = verbFromAction(request.action, base);
+      const verb = verbFromAction(request.action, base, contract);
       const payload = parseBody(request.body);
       let actor;
       try { actor = await resolveActor(request); } catch { actor = null; }
       if (actor === null || actor === undefined) {
         return { status: 401, body: { error: '未登录或会话已失效', code: 'UNAUTHORIZED' } };
       }
-      const result = await module.dispatch({ user: actor, request }, verb, payload);
+      const result = await module.dispatch({ user: actor, request, ...(extraContext && typeof extraContext === 'object' ? extraContext : {}) }, verb, payload);
       return { status: 200, body: result };
     } catch (err) {
       return errorResult(err);
@@ -98,10 +99,11 @@ export function createCrudProtocol({ contract, module, resolveActor, basePath } 
     contract: contract.name,
     basePath: base,
     actions: Object.freeze(CRUD_VERBS.map((verb) => actionOf(contract, verb))),
+    allActions: allActionsOf(contract),
     handle,
   });
 }
 
 export function describeCrudActions(contract) {
-  return Object.freeze(Object.fromEntries(CRUD_VERBS.map((verb) => [verb, actionOf(contract, verb)])));
+  return Object.freeze(Object.fromEntries(allVerbsOf(contract).map((verb) => [verb, actionOf(contract, verb)])));
 }

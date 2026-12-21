@@ -71,3 +71,68 @@ export function deleteCrudRecord({ client, id, version, key, invalidates, onSucc
     }
   };
 }
+
+
+function actionThunk({ method, client, args, key, invalidates, onSuccess }) {
+  return async (dispatch, getState) => {
+    dispatch(formActions.submitStart());
+    try {
+      const result = await client[method](...args);
+      dispatch(formActions.submitSuccess());
+      const targets = keysOf(key, invalidates);
+      if (targets.length) dispatch(resourceActions.invalidate(...targets));
+      if (onSuccess) onSuccess(result, getState());
+      return result;
+    } catch (error) {
+      if (error?.fields && typeof error.fields === 'object') dispatch(formActions.setErrors(error.fields));
+      dispatch(formActions.submitFailure(error?.message ?? '操作失败'));
+      throw error;
+    }
+  };
+}
+
+/** 恢复软删除记录：成功后失效资源键 */
+export function restoreCrudRecord({ client, id, version, key, invalidates, onSuccess } = {}) {
+  if (!client || typeof client.restore !== 'function') throw new TypeError('restoreCrudRecord 需要 client.restore()');
+  const options = version === undefined ? {} : { version };
+  return actionThunk({ method: 'restore', client, args: [id, options], key, invalidates, onSuccess });
+}
+
+/** 彻底删除软删除记录 */
+export function purgeCrudRecord({ client, id, version, key, invalidates, onSuccess } = {}) {
+  if (!client || typeof client.purge !== 'function') throw new TypeError('purgeCrudRecord 需要 client.purge()');
+  const options = version === undefined ? {} : { version };
+  return actionThunk({ method: 'purge', client, args: [id, options], key, invalidates, onSuccess });
+}
+
+/** 批量更新：values 会应用到 ids 中每条记录 */
+export function batchUpdateCrudRecords({ client, ids, values, versions, key, invalidates, onSuccess } = {}) {
+  if (!client || typeof client.batchUpdate !== 'function') throw new TypeError('batchUpdateCrudRecords 需要 client.batchUpdate()');
+  const options = versions === undefined ? {} : { versions };
+  return actionThunk({ method: 'batchUpdate', client, args: [ids, values, options], key, invalidates, onSuccess });
+}
+
+/** 批量删除（软删除资源走软删除；否则物理删除） */
+export function batchRemoveCrudRecords({ client, ids, versions, key, invalidates, onSuccess } = {}) {
+  if (!client || typeof client.batchRemove !== 'function') throw new TypeError('batchRemoveCrudRecords 需要 client.batchRemove()');
+  const options = versions === undefined ? {} : { versions };
+  return actionThunk({ method: 'batchRemove', client, args: [ids, options], key, invalidates, onSuccess });
+}
+
+/** CSV/对象行导入：返回 {ok, created, failed, errors, ids} */
+export function importCrudRecords({ client, payload, key, invalidates, onSuccess } = {}) {
+  if (!client || typeof client.importRows !== 'function') throw new TypeError('importCrudRecords 需要 client.importRows()');
+  return actionThunk({ method: 'importRows', client, args: [payload], key, invalidates, onSuccess });
+}
+
+/** 导出当前筛选结果为 {columns, rows, total, truncated, csv} */
+export function exportCrudRecords({ client, query, key, invalidates, onSuccess } = {}) {
+  if (!client || typeof client.exportRows !== 'function') throw new TypeError('exportCrudRecords 需要 client.exportRows()');
+  return actionThunk({ method: 'exportRows', client, args: [query ?? {}], key, invalidates, onSuccess });
+}
+
+/** 执行流程业务动作（契约 workflow.actions 中的动作名） */
+export function runCrudAction({ client, action, payload, key, invalidates, onSuccess } = {}) {
+  if (!client || typeof client.runAction !== 'function') throw new TypeError('runCrudAction 需要 client.runAction()');
+  return actionThunk({ method: 'runAction', client, args: [action, payload ?? {}], key, invalidates, onSuccess });
+}

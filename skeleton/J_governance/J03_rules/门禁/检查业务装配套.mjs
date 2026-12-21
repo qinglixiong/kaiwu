@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 门禁 R-CRUD-01 / R-CRUD-02：业务装配套（资源契约驱动 CRUD）
+// 门禁 R-CRUD-01 / R-CRUD-02 / R-CRUD-03：业务装配套（资源契约驱动 CRUD + v2 显式能力）
 //   1) 结构在位：契约/规则/用例/装配/端侧/生成器/E2E/试点/ADR/承载登记/资产台账
 //   2) 契约派生：六动作、四权限点、菜单种子、OpenAPI 与 E02 表声明一致
 //   3) 安全默认行为自检（负例必须咬人）：缺策略/缺时钟/缺审计/缺守卫映射/坏契约在装配期抛错；
@@ -9,11 +9,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { defineResourceContract, actionsOf, permissionsOf } from '#b07';
+import { defineResourceContract, actionsOf, permissionsOf, allVerbsOf, workflowActionsOf, readPermissionOf, aiToolsFromContract } from '#b07';
 import { defineCrudModule } from '#c01';
 import { defineTable } from '#e02';
 import { createMemoryDataSource } from '#e04';
-import { tableFromContract, menuSeedFromContract, openApiFromContract } from '#i02';
+import { tableFromContract, menuSeedFromContract, openApiFromContract, resourceScaffoldFull } from '#i02';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../../..');
@@ -43,7 +43,14 @@ const REQUIRED = [
   'A_client/A01_view/src/crud-view.mjs',
   'E_data/E02_orm/src/table.mjs',
   'I_delivery/I02_codegen/src/resource-kit.mjs',
+  'I_delivery/I02_codegen/src/resource-migration.mjs',
   'I_delivery/I03_test/tests/crud_kit_e2e.test.mjs',
+  'I_delivery/I03_test/tests/crud_kit_v2_e2e.test.mjs',
+  'B_edge/B07_contract/src/resource-ai.mjs',
+  'D_domain/D01_service/src/crud-csv.mjs',
+  'C_application/C05_composition_root/src/crud-auth.mjs',
+  'C_application/C05_composition_root/src/crud-integrations.mjs',
+  'C_application/C05_composition_root/src/crud-ai.mjs',
 ];
 for (const rel of REQUIRED) expectFile(rel);
 if (!/REAL/.test(read('E_data/E02_orm/src/table.mjs'))) errors.push('E02 缺少 REAL 列类型（金额/单价等非整数数值）');
@@ -53,6 +60,9 @@ const EXAMPLE_FILES = [
   'server.mjs',
   'public/app.js',
   'tests/example.test.mjs',
+  'business.mjs',
+  'business-server.mjs',
+  'tests/business.test.mjs',
   'README.md',
 ];
 for (const rel of EXAMPLE_FILES) expectFile(`example/crud-kit/${rel}`, repoRoot);
@@ -61,6 +71,8 @@ const exampleServer = read('example/crud-kit/server.mjs', repoRoot);
 const exampleReadme = read('example/crud-kit/README.md', repoRoot);
 if (!exampleContract.includes('defineResourceContract')) errors.push('试点 products.mjs 未用 B07 defineResourceContract 声明契约');
 if (!exampleServer.includes('createCrudApplication')) errors.push('试点 server.mjs 未用 C05 createCrudApplication 装配');
+if (!read('example/crud-kit/business.mjs', repoRoot).includes('defineResourceContract') || !read('example/crud-kit/business.mjs', repoRoot).includes('createCrudApplication')) errors.push('S27 试点 business.mjs 未用 B07 契约 + C05 装配');
+if (!/8\s*份契约|8 个资源/.test(exampleReadme)) errors.push('试点 README 未记录 S27 多资源试点');
 if (!/行数|手写/.test(exampleReadme) || !/2173/.test(exampleReadme)) errors.push('试点 README 缺少与手写版的代码量对比证据');
 
 /* 治理落位 */
@@ -72,6 +84,14 @@ else {
   const adrText = read(`J_governance/J02_docs/adr/${adrFile}`);
   for (const key of ['状态', '日期', 'deciders', 'next_review_due', '背景', '决策', '考虑过的选项', '后果']) {
     if (!adrText.includes(key)) errors.push(`ADR-0010 缺少必填字段：${key}`);
+  }
+}
+const adr11 = adrFiles.find((n) => /^ADR-0011-.*\.md$/.test(n));
+if (!adr11) errors.push('缺少 ADR-0011（业务装配套 v2 边界与安全默认）');
+else {
+  const adrText = read(`J_governance/J02_docs/adr/${adr11}`);
+  for (const key of ['状态', '日期', 'deciders', 'next_review_due', '背景', '决策', '考虑过的选项', '后果']) {
+    if (!adrText.includes(key)) errors.push(`ADR-0011 缺少必填字段：${key}`);
   }
 }
 try {
@@ -86,7 +106,7 @@ try {
   errors.push(`承载点登记.json 解析失败：${e.message}`);
 }
 const rulesText = read('J_governance/J03_rules/规则清单.md');
-for (const id of ['R-CRUD-01', 'R-CRUD-02']) {
+for (const id of ['R-CRUD-01', 'R-CRUD-02', 'R-CRUD-03']) {
   const line = rulesText.split('\n').find((l) => l.startsWith(`| ${id} `));
   if (!line) errors.push(`规则清单缺少 ${id}`);
   else if (!line.includes('检查业务装配套.mjs')) errors.push(`${id} 未指向 检查业务装配套.mjs`);
@@ -189,8 +209,98 @@ if (updated.version !== 2) errors.push('更新后版本号未递增');
 await module.remove({ user: admin }, { id: first.id, version: 2 });
 await expectStatus(module.info({ user: admin }, { id: first.id }), 404, '删除后仍可读');
 
+
+/* 2.5) v2 契约派生一致性（R-CRUD-03） */
+const v2Contract = defineResourceContract({
+  name: 'orders',
+  title: '订单',
+  fields: [
+    { name: 'customerId', label: '客户', type: 'string', required: true, query: 'eq' },
+    { name: 'amount', label: '金额', type: 'number', required: true, min: 0, sensitive: true },
+    { name: 'status', label: '状态', type: 'enum', enum: ['draft', 'submitted', 'paid'], default: 'draft', query: 'eq' },
+    { name: 'attachment', label: '附件', type: 'file' },
+  ],
+  relations: [{ name: 'customer', type: 'belongsTo', target: 'customers', foreignKey: 'customerId', label: '客户' }],
+  workflow: {
+    stateField: 'status',
+    actions: {
+      submit: { title: '提交', from: 'draft', to: 'submitted' },
+      pay: { title: '收款', from: 'submitted', to: 'paid', guards: ['payLimit'] },
+    },
+  },
+  softDelete: true,
+  timestamps: true,
+  audit: true,
+});
+const v2Verbs = allVerbsOf(v2Contract);
+for (const verb of ['list', 'page', 'info', 'add', 'update', 'remove', 'batchUpdate', 'batchRemove', 'import', 'export', 'restore', 'purge', 'submit', 'pay']) {
+  if (!v2Verbs.includes(verb)) errors.push(`v2 契约动词缺失：${verb}`);
+}
+if (actionsOf(v2Contract).length !== 6) errors.push('v2 契约 actionsOf 必须保持 S26 六动作兼容');
+if (readPermissionOf(v2Contract, v2Contract.fields.find((f) => f.name === 'amount')) !== 'orders:read:amount') errors.push('v2 敏感字段默认读权限派生错误');
+if (workflowActionsOf(v2Contract).find((a) => a.name === 'pay')?.permission !== 'orders:pay') errors.push('v2 流程动作默认权限派生错误');
+if (!v2Contract.softDelete || v2Contract.softDelete.deletedField !== 'deleted') errors.push('v2 softDelete 归一化错误');
+const v2Table = defineTable(tableFromContract(v2Contract));
+const v2Columns = Object.fromEntries(v2Table.schema.columns.map((c) => [c.field, c]));
+if (v2Columns.attachment?.type !== 'TEXT') errors.push('v2 file 字段应派生 TEXT 列');
+if (v2Columns.deleted?.default !== '0' || !v2Table.boolFields.includes('deleted')) errors.push('v2 软删列应派生 INTEGER default 0 并进入 boolFields');
+const v2Menu = menuSeedFromContract(v2Contract);
+if (v2Menu.length !== 7) errors.push(`v2 菜单种子应含四权限点+restore+两个流程动作共 7 个，实际 ${v2Menu.length}`);
+const v2OpenApi = openApiFromContract(v2Contract);
+if (Object.keys(v2OpenApi.paths || {}).length !== v2Verbs.length) errors.push('v2 OpenAPI 路径数应与 allVerbsOf 一致');
+const v2Tools = aiToolsFromContract(v2Contract);
+if (!v2Tools.find((t) => t.name === 'orders_pay')?.requiresApproval || v2Tools.find((t) => t.name === 'orders_export')?.requiresApproval !== false) errors.push('v2 AI 工具审批标注错误');
+if (resourceScaffoldFull(v2Contract).length !== 6) errors.push('resourceScaffoldFull 应生成六件套（含 ai-tools.json/migration.mjs）');
+
+/* 3.5) v2 安全默认行为自检（负例必须咬人） */
+let v2seq = 0;
+const v2Audits = [];
+const v2Source = createMemoryDataSource({ versioned: true });
+const customerStub = Object.freeze({
+  get: async (id) => (id === 'c1' ? { id: 'c1', name: '客户甲' } : null),
+  list: async () => ({ rows: [], nextCursor: null, engine: 'memory' }),
+  save: async () => { throw new Error('stub'); },
+  remove: async () => {},
+});
+const v2BaseDeps = () => ({
+  source: v2Source,
+  ids: { newId: () => `o${++v2seq}` },
+  clock: { now: () => 5000 },
+  policy: { can: (u, p) => u.perms.includes('*') || u.perms.includes(p), scope: () => ({ allScope: true, userId: null, deptIds: [] }) },
+  guards: { payLimit: ({ input }) => (input.amount > 100 ? '单笔金额超限' : null) },
+  audit: { record: (entry) => v2Audits.push(entry) },
+  files: { exists: async (key) => key === 'ok/1.pdf' },
+  relatedSources: { customers: { source: customerStub } },
+});
+mustThrow(() => defineCrudModule(v2Contract, { ...v2BaseDeps(), relatedSources: undefined }), 'v2 契约缺关联源');
+mustThrow(() => defineCrudModule(v2Contract, { ...v2BaseDeps(), files: undefined }), 'v2 契约缺 files 端口');
+mustThrow(() => defineCrudModule(v2Contract, { ...v2BaseDeps(), guards: {} }), 'v2 流程守卫缺映射');
+const v2Module = defineCrudModule(v2Contract, v2BaseDeps());
+const v2Admin = { id: 'admin', perms: ['*'] };
+const v2Viewer = { id: 'viewer', perms: ['orders:list', 'orders:update', 'orders:submit', 'orders:remove'] };
+await expectStatus(v2Module.add({ user: v2Admin }, { customerId: 'missing', amount: 10, attachment: 'ok/1.pdf' }), 400, 'v2 belongsTo 目标不存在');
+await expectStatus(v2Module.add({ user: v2Admin }, { customerId: 'c1', amount: 10, attachment: 'missing.pdf' }), 400, 'v2 附件引用不存在');
+await expectStatus(v2Module.add({ user: v2Viewer }, { customerId: 'c1', amount: 10 }), 403, 'v2 无新增权限');
+const v2Order = await v2Module.add({ user: v2Admin }, { customerId: 'c1', amount: 10, attachment: 'ok/1.pdf' });
+const v2Masked = await v2Module.info({ user: v2Viewer }, { id: v2Order.id });
+if (v2Masked.amount !== '***') errors.push('v2 敏感字段无读权限未脱敏为 ***');
+await expectStatus(v2Module.update({ user: v2Viewer }, { id: v2Order.id, values: { amount: 20 } }), 403, 'v2 敏感字段无写权限');
+await expectStatus(v2Module.dispatch({ user: v2Admin }, 'pay', { id: v2Order.id }), 422, 'v2 流程非法迁移');
+const v2Submitted = await v2Module.dispatch({ user: v2Viewer }, 'submit', { id: v2Order.id });
+if (v2Submitted.status !== 'submitted') errors.push('v2 流程动作未迁移状态');
+await expectStatus(v2Module.dispatch({ user: v2Viewer }, 'pay', { id: v2Order.id }), 403, 'v2 流程动作缺权限');
+const v2Paid = await v2Module.dispatch({ user: v2Admin }, 'pay', { id: v2Order.id });
+if (v2Paid.status !== 'paid') errors.push('v2 流程动作未按序收款');
+const v2Removed = await v2Module.remove({ user: v2Admin }, { id: v2Order.id });
+if (!v2Removed.softDeleted) errors.push('v2 软删未返回 softDeleted');
+if ((await v2Module.page({ user: v2Admin }, {})).total !== 0) errors.push('v2 软删后默认查询仍可见');
+await expectStatus(v2Module.restore({ user: v2Viewer }, { id: v2Order.id }), 403, 'v2 恢复动作缺权限');
+const v2Restored = await v2Module.restore({ user: v2Admin }, { id: v2Order.id });
+if (v2Restored.deleted !== false) errors.push('v2 恢复后 deleted 应为 false');
+if (!v2Audits.some((a) => a.action === 'pay') || !v2Audits.some((a) => a.action === 'restore')) errors.push('v2 流程/恢复动作未写审计');
+
 if (errors.length) {
   console.error(`✗ 业务装配套门禁未通过（${errors.length} 项）：\n- ${errors.join('\n- ')}`);
   process.exit(1);
 }
-console.log(`业务装配套门禁通过：结构 ${REQUIRED.length} 文件＋试点 ${EXAMPLE_FILES.length} 文件 / 六动作与四权限派生一致 / 安全默认负例自检（缺策略·401·403·400·422·409·404·数据范围·审计）通过`);
+console.log(`业务装配套门禁通过：结构 ${REQUIRED.length} 文件＋试点 ${EXAMPLE_FILES.length} 文件 / 六动作与 v2 派生一致 / 安全默认负例自检（缺策略缺端口·401·403·400·422·409·404·数据范围·字段脱敏·流程·软删恢复·审计）通过`);

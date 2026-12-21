@@ -3,7 +3,7 @@
  * 只把资源契约翻译成界面结构（列/筛选/表单/按钮/三态），并输出纯语义 HTML；
  * 不写业务规则、不直接访问存储、不含内联脚本/样式，交互由调用方通过 data-action 绑定。
  */
-import { permissionsOf } from '#b07';
+import { permissionsOf, readPermissionOf, writePermissionOf } from '#b07';
 
 const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 
@@ -18,6 +18,7 @@ function publicField(f) {
     type: f.type,
     required: f.required === true,
     readonly: f.readonly === true,
+    ...(f.sensitive === true ? { sensitive: true } : {}),
     ...(f.enum ? { enum: [...f.enum] } : {}),
     ...(Array.isArray(f.dict) ? { dict: [...f.dict] } : {}),
     ...(f.default !== undefined ? { default: f.default } : {}),
@@ -53,8 +54,52 @@ export function buildCrudView(contract, options = {}) {
     .map((f) => ({ ...withDict(publicField(f)), query: f.query }));
   const formFields = contract.fields
     .filter((f) => f.form !== false && !f.readonly)
-    .map((f) => publicField(f));
-  const searchFields = contract.fields.filter((f) => f.searchable || f.query === 'like').map((f) => f.name);
+    .map((f) => {
+      const base = publicField(f);
+      const writeNeed = writePermissionOf(contract, f);
+      if (writeNeed && !can(writeNeed)) return { ...base, readonly: true, writeRestricted: true };
+      return base;
+    });
+  const searchFields = contract.fields
+    .filter((f) => (f.searchable || f.query === 'like') && !f.sensitive && !f.readPermission)
+    .map((f) => f.name);
+
+  const actions = Object.freeze({
+    create: can(permissions.add),
+    edit: can(permissions.update),
+    remove: can(permissions.remove),
+  });
+  const capabilities = Object.freeze({
+    create: actions.create,
+    edit: actions.edit,
+    remove: actions.remove,
+    batchUpdate: can(permissions.update),
+    batchRemove: can(permissions.remove),
+    import: can(permissions.add),
+    export: can(permissions.list),
+    restore: Boolean(contract.softDelete) && can(permissions.restore ?? `${contract.permissionPrefix}:restore`),
+    purge: Boolean(contract.softDelete) && can(permissions.remove),
+    include: Array.isArray(contract.relations) ? contract.relations.map((r) => r.name) : [],
+  });
+  const workflow = contract.workflow ? Object.freeze({
+    stateField: contract.workflow.stateField,
+    actions: Object.freeze(Object.values(contract.workflow.actions).map((a) => Object.freeze({
+      name: a.name,
+      title: a.title,
+      from: [...a.from],
+      to: a.to,
+      confirm: a.confirm === true,
+      allowed: can(a.permission),
+    }))),
+  }) : null;
+  const relations = Object.freeze((contract.relations ?? []).map((r) => Object.freeze({
+    name: r.name,
+    label: r.label ?? r.name,
+    type: r.type,
+    target: r.target,
+    ...(r.foreignKey ? { foreignKey: r.foreignKey } : {}),
+    ...(r.type === 'belongsTo' ? { field: r.foreignKey } : {}),
+  })));
 
   return Object.freeze({
     resource: contract.name,
@@ -67,11 +112,11 @@ export function buildCrudView(contract, options = {}) {
     defaultSort: contract.defaultSort,
     pageSize: contract.pageSize,
     permissions,
-    actions: Object.freeze({
-      create: can(permissions.add),
-      edit: can(permissions.update),
-      remove: can(permissions.remove),
-    }),
+    actions,
+    capabilities,
+    relations,
+    workflow,
+    softDelete: contract.softDelete ? Object.freeze({ ...contract.softDelete }) : null,
   });
 }
 
@@ -83,6 +128,7 @@ function displayValue(field, value, dictionaries) {
     if (hit) return hit.label;
   }
   if (field.type === 'boolean') return value ? '是' : '否';
+  if (field.type === 'file' && typeof value === 'object') return String(value.name ?? value.url ?? value.key ?? '');
   if (field.type === 'enum' && Array.isArray(field.enum) && !field.enum.includes(String(value))) return String(value);
   if (typeof value === 'object') return JSON.stringify(value);
   return String(value);
@@ -102,24 +148,45 @@ export function renderCrudTable(view, state = {}) {
   if (view.searchable) {
     parts.push(`<label class="crud-resource__search">搜索<input type="search" name="keyword" data-role="search" aria-label="搜索${escapeHtml(view.title)}"></label>`);
   }
+  if (view.capabilities?.export) parts.push('<button type="button" data-action="export">导出 CSV</button>');
+  if (view.capabilities?.import) parts.push('<button type="button" data-action="import">导入 CSV</button>');
   if (view.actions.create) parts.push(`<button type="button" data-action="create">新增${escapeHtml(view.title)}</button>`);
   parts.push('</header>');
+  if (view.capabilities?.batchUpdate || view.capabilities?.batchRemove) {
+    parts.push('<div class="crud-resource__toolbar" data-role="toolbar">');
+    if (view.capabilities.batchRemove) parts.push('<button type="button" data-action="batch-delete">批量删除</button>');
+    if (view.capabilities.batchUpdate) parts.push('<button type="button" data-action="batch-update">批量修改</button>');
+    parts.push('</div>');
+  }
   if (status === 'loading') parts.push('<p role="status" data-state="loading">加载中…</p>');
   if (status === 'error') parts.push(`<p role="alert" data-state="error">${escapeHtml(state.error ?? '加载失败')}</p>`);
   if (status !== 'loading' && rows.length === 0) parts.push('<p role="status" data-state="empty">暂无数据</p>');
   if (rows.length > 0) {
+    const selectable = view.capabilities?.batchUpdate || view.capabilities?.batchRemove;
+    const hasRowActions = view.actions.edit || view.actions.remove || (view.capabilities?.restore) || view.workflow?.actions?.length;
     parts.push('<table class="crud-resource__table"><thead><tr>');
+    if (selectable) parts.push('<th scope="col"><span class="visually-hidden">选择</span></th>');
     for (const col of view.columns) parts.push(`<th scope="col">${escapeHtml(col.label)}</th>`);
-    if (view.actions.edit || view.actions.remove) parts.push('<th scope="col">操作</th>');
+    if (hasRowActions) parts.push('<th scope="col">操作</th>');
     parts.push('</tr></thead><tbody>');
     for (const row of rows) {
       const id = escapeHtml(row.id ?? '');
+      const deleted = view.softDelete ? row[view.softDelete.deletedField] === true : false;
       parts.push(`<tr data-id="${id}">`);
+      if (selectable) parts.push(`<td><input type="checkbox" data-role="row-select" value="${id}" aria-label="选择 ${id}"></td>`);
       for (const col of view.columns) parts.push(`<td>${escapeHtml(displayValue(col, row[col.name], col.dict ? { [col.name]: col.dict } : null))}</td>`);
-      if (view.actions.edit || view.actions.remove) {
+      if (hasRowActions) {
         parts.push('<td class="crud-resource__actions">');
-        if (view.actions.edit) parts.push(`<button type="button" data-action="edit" data-id="${id}">编辑</button>`);
-        if (view.actions.remove) parts.push(`<button type="button" data-action="delete" data-id="${id}">删除</button>`);
+        if (view.actions.edit && !deleted) parts.push(`<button type="button" data-action="edit" data-id="${id}">编辑</button>`);
+        if (view.workflow?.actions?.length && !deleted) {
+          const stateValue = row[view.workflow.stateField];
+          for (const act of view.workflow.actions) {
+            if (!act.allowed || !act.from.includes(stateValue)) continue;
+            parts.push(`<button type="button" data-action="workflow" data-verb="${escapeHtml(act.name)}" data-id="${id}" data-confirm="${act.confirm ? 'true' : 'false'}">${escapeHtml(act.title)}</button>`);
+          }
+        }
+        if (view.capabilities?.restore && deleted) parts.push(`<button type="button" data-action="restore" data-id="${id}">恢复</button>`);
+        if (view.actions.remove && !deleted) parts.push(`<button type="button" data-action="delete" data-id="${id}">删除</button>`);
         parts.push('</td>');
       }
       parts.push('</tr>');
@@ -127,7 +194,15 @@ export function renderCrudTable(view, state = {}) {
     parts.push('</tbody></table>');
   }
   if (state.total !== undefined && state.total !== null) {
-    parts.push(`<p class="crud-resource__summary" data-role="summary">共 ${Number(state.total) || 0} 条 · 第 ${Number(state.page ?? 1) || 1} 页</p>`);
+    const total = Number(state.total) || 0;
+    const pageNo = Number(state.page ?? 1) || 1;
+    const pageSize = Number(state.pageSize ?? view.pageSize ?? 20) || 20;
+    const pages = Math.max(1, Math.ceil(total / pageSize));
+    parts.push(`<nav class="crud-resource__pager" data-role="pager" aria-label="分页">`);
+    parts.push(`<button type="button" data-action="page-prev"${pageNo <= 1 ? ' disabled' : ''}>上一页</button>`);
+    parts.push(`<span data-role="summary">共 ${total} 条 · 第 ${pageNo} 页</span>`);
+    parts.push(`<button type="button" data-action="page-next"${pageNo >= pages ? ' disabled' : ''}>下一页</button>`);
+    parts.push('</nav>');
   }
   parts.push('</section>');
   return parts.join('');
@@ -139,17 +214,20 @@ function fieldControl(field, value, error) {
   const label = `<label for="${id}">${escapeHtml(field.label)}${field.required ? ' *' : ''}</label>`;
   const describedBy = error ? ` aria-describedby="${id}-error" aria-invalid="true"` : '';
   let control;
-  if (field.type === 'enum' && Array.isArray(field.enum)) {
+  if (field.type === 'file') {
+    const current = typeof value === 'object' && value ? (value.key ?? '') : (value ?? '');
+    control = `<input id="${id}" name="${name}" type="file" data-role="file"${describedBy}><input type="hidden" name="${name}Key" value="${escapeHtml(current)}"${field.readonly ? ' disabled' : ''}>`;
+  } else if (field.type === 'enum' && Array.isArray(field.enum)) {
     const opts = ['<option value="">请选择</option>', ...field.enum.map((item) => {
       const labelText = field.dict?.find((d) => String(d.value) === String(item))?.label ?? item;
       return `<option value="${escapeHtml(item)}"${String(value ?? '') === String(item) ? ' selected' : ''}>${escapeHtml(labelText)}</option>`;
     })];
-    control = `<select id="${id}" name="${name}"${describedBy}>${opts.join('')}</select>`;
+    control = `<select id="${id}" name="${name}"${describedBy}${field.readonly ? ' disabled' : ''}>${opts.join('')}</select>`;
   } else if (field.type === 'boolean') {
-    control = `<input id="${id}" name="${name}" type="checkbox"${value === true ? ' checked' : ''}>`;
+    control = `<input id="${id}" name="${name}" type="checkbox"${value === true ? ' checked' : ''}${field.readonly ? ' disabled' : ''}>`;
   } else if (field.type === 'text' || field.type === 'json') {
     const text = value === null || value === undefined ? '' : (typeof value === 'object' ? JSON.stringify(value) : String(value));
-    control = `<textarea id="${id}" name="${name}"${describedBy}>${escapeHtml(text)}</textarea>`;
+    control = `<textarea id="${id}" name="${name}"${describedBy}${field.readonly ? ' disabled' : ''}>${escapeHtml(text)}</textarea>`;
   } else {
     const type = field.type === 'number' || field.type === 'integer' ? 'number'
       : field.type === 'date' ? 'date'
@@ -161,7 +239,7 @@ function fieldControl(field, value, error) {
       field.maxLength !== undefined ? `maxlength="${escapeHtml(field.maxLength)}"` : '',
       field.placeholder ? `placeholder="${escapeHtml(field.placeholder)}"` : '',
     ].filter(Boolean).join(' ');
-    control = `<input id="${id}" name="${name}" type="${type}"${extra ? ` ${extra}` : ''}${describedBy} value="${escapeHtml(value ?? '')}">`;
+    control = `<input id="${id}" name="${name}" type="${type}"${extra ? ` ${extra}` : ''}${describedBy}${field.readonly ? ' disabled' : ''} value="${escapeHtml(value ?? '')}">`;
   }
   return `<div class="crud-form__field">${label}${control}${error ? `<p id="${id}-error" role="alert">${escapeHtml(error)}</p>` : ''}</div>`;
 }
@@ -189,4 +267,39 @@ export function renderCrudPage(view, state = {}) {
     state.form ? renderCrudForm(view, state.form) : '',
   ];
   return parts.join('');
+}
+
+/**
+ * 通用应用外壳（S27）：跳过链接 + 顶栏 + 侧栏菜单 + 主内容区。
+ * menu = [{ key, label, href, permission? }]；纯语义 HTML，不含脚本/样式。
+ */
+export function renderAppShell({ title = '业务后台', brand = title, menu = [], current = null, content = '' } = {}) {
+  const nav = [];
+  for (const item of menu) {
+    if (!item || typeof item !== 'object' || !item.href) continue;
+    const active = current !== null && item.key === current;
+    nav.push(`<li><a href="${escapeHtml(item.href)}"${active ? ' aria-current="page"' : ''}>${escapeHtml(item.label ?? item.key ?? item.href)}</a></li>`);
+  }
+  return [
+    '<div class="app-shell" data-app-shell>',
+    '<a class="skip-link" href="#main">跳到主内容</a>',
+    `<header class="app-shell__top"><strong class="app-shell__brand">${escapeHtml(brand)}</strong><span class="app-shell__title">${escapeHtml(title)}</span></header>`,
+    '<div class="app-shell__body">',
+    `<nav class="app-shell__nav" aria-label="主导航"><ul>${nav.join('')}</ul></nav>`,
+    `<main id="main" class="app-shell__main" tabindex="-1">${content}</main>`,
+    '</div>',
+    '</div>',
+  ].join('');
+}
+
+/** 通用运行时整页：应用外壳 + 资源页（表格/表单/分页/流程/批量按钮）。 */
+export function renderCrudRuntimePage({ app = {}, menu = [], current = null, view, state = {} } = {}) {
+  if (!view) throw new TypeError('renderCrudRuntimePage 需要 view');
+  return renderAppShell({
+    title: app.title ?? view.title,
+    brand: app.brand ?? app.title ?? view.title,
+    menu,
+    current: current ?? view.resource,
+    content: renderCrudPage(view, state),
+  });
 }

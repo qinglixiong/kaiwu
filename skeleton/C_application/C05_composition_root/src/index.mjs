@@ -10,3 +10,19 @@ export { DEPLOYMENT_KINDS, DEPLOYMENT_PROFILES, profileFor } from './deployment.
 export { LIFECYCLE_TRANSITIONS, createLifecycle } from './lifecycle.mjs';
 export { CompositionError, isCompositionError } from './errors.mjs';
 export { createCrudApplication } from './crud-wiring.mjs';
+export {
+  createSessionActorResolver,
+  createAuthPolicy,
+  sessionTokenFromRequest,
+} from './crud-auth.mjs';
+export {
+  createCrudEventStoreSink,
+  searchFieldsOf,
+  createCrudSearchBridge,
+  toReadModelEvent,
+  createCrudReadModelBridge,
+  createCrudEventFeed,
+  syncCrudReplicaSnapshot,
+  syncCrudReplicaFromEvents,
+} from './crud-integrations.mjs';
+export { aiToolsFromContract, createCrudToolkit } from './crud-ai.mjs';

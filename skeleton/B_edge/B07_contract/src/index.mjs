@@ -5,6 +5,9 @@
 export {
   RESOURCE_CONTRACT_SCHEMA,
   FIELD_TYPES,
+  RELATION_TYPES,
+  V2_COMMON_VERBS,
+  V2_SPECIAL_VERBS,
   ContractError,
   defineResourceContract,
   isResourceContract,
@@ -12,9 +15,18 @@ export {
   permissionsOf,
   actionOf,
   actionsOf,
+  allVerbsOf,
+  allActionsOf,
+  workflowActionsOf,
+  relationOf,
+  relationsOf,
+  sensitiveFieldsOf,
+  readPermissionOf,
+  writePermissionOf,
   writableFieldsOf,
   publicFieldsOf,
 } from './resource-contract.mjs';
+export { aiToolsFromContract, aiToolNameOf } from './resource-ai.mjs';
 export {
   CRUD_VERBS,
   ProtocolError,

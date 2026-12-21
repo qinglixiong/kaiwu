@@ -93,3 +93,18 @@ defineResourceContract({
 - 契约只描述**形状、权限点名称、字段能力**；业务守卫（价格规则、禁止删管理员、跨表唯一等）放 D01 纯函数，经 `guards` 名单引用，不写进 B07 或 C01。
 - 不暴露裸 DataSource 查询接口；数据范围由 C01 用 D09 判据转成 `filters/orFilters` 与行判定执行。
 - 与 `remote-wire.md` 的 DataSource 级 REST 契约是两条通道：前者给 A06 `HttpDataSource`，本协议给业务动作客户端 `CrudClient`；共用同一套 `{ error }` 错误外形与领域实体/DTO。
+## 5. v2 能力（S27 显式声明启用，S26 行为默认不变）
+
+| 能力 | 契约声明 | 默认与约束 |
+| --- | --- | --- |
+| 附件引用 | 字段 `type: 'file'` | 值为非空字符串 key 或 `{ key, url?, name?, mime?, etag?, size? }`；C01 经注入的 `files.exists(key)` 校验存在性，装配缺 `files` fail-fast；上传/下载由 F05 负责 |
+| 字段级权限 | 字段 `sensitive: true` 或 `readPermission` / `writePermission` | 默认权限点 `<prefix>:read:<field>` / `<prefix>:write:<field>`；无读权限读投影置 `'***'` 且排除搜索字段；无写权限更新返回 403 |
+| 软删除 | `softDelete: true`（或 `{ deletedField, deletedAtField }`） | 新增写 `deleted=false/deletedAt=null`；list/page/info/unique 自动过滤已删；`remove` 置已删并返回 `{ ok, id, softDeleted: true }`；新增动作 `restore`（权限 `<prefix>:restore`）与 `purge`（`remove` 权限，仅已删记录）；`fields` 不得声明软删列名 |
+| 关联关系 | `relations: [{ name, type, target, foreignKey?, through?, targetForeignKey?, readPermission? }]` | `belongsTo` 外键必须已在 fields 声明且写入校验目标存在；`hasMany` 必须显式 foreignKey；`manyToMany` 必须 through/foreignKey/targetForeignKey；`include`（字符串/数组）展开前校验 `readPermission ?? '<target>:list'` 并按目标字段权限脱敏；装配缺关联源 fail-fast，C05 自动按租户隔离 |
+| 流程业务动作 | `workflow: { stateField, actions: { [name]: { title?, from, to, permission?, guards?, confirm? } } }` | stateField 必须是 string/enum 字段；动作名不得占用内建动作；from/to 必须在 enum 值内；权限默认 `<prefix>:<action>`；执行校验迁移合法性（不匹配 422）、动作权限、守卫（可见当前值+变更后状态）、乐观锁、审计、事件；禁止借动作改状态字段 |
+| 通用批量 | 无需声明 | `batchUpdate` / `batchRemove`（1..500 条，去重，逐条走权限/数据范围/守卫/版本/审计） |
+| CSV 导入导出 | 无需声明 | `import`（最多 1000 行，逐行新增并返回 `{ created, failed, errors, ids }`；401/403 立即中止）；`export`（最多 5000 行，`{ columns, rows, total, truncated, csv }`）；CSV 由 D01 纯函数编解码，防公式注入前缀 `'`，不解析 XLSX |
+
+- 动词全集由 `allVerbsOf(contract)` 派生：六动作 + `batchUpdate/batchRemove/import/export` +（软删时）`restore/purge` + 流程动作；`actionsOf(contract)` 仍只返回 S26 六动作；`actions()` 同样保持六动作，扩展动作由 `allActions()` 暴露。
+- 领域事件：`add/update/remove/restore/purge/流程动作` 发出 `{ type: '<resource>.<action>', resource, action, id, actor, tenant, at, before, after }`，emit 异常不打断业务；AI 工具由 `aiToolsFromContract(contract)` 投影为 G06 工具（写动作与流程动作 `requiresApproval: true`），执行仍走 C05 `dispatchAs` 的权限/数据范围/租户校验。
+- 迁移边界：I02 `migrationFromContract`/`migrateContracts` 仅生成并执行显式迁移计划（E08），不在生产自动改库；软删/文件/流程/敏感字段均在契约显式声明，未声明不偷偷开启。
