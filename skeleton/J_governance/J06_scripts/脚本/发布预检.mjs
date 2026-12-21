@@ -7,7 +7,10 @@
  *   1) index.html 存在且 ≤4 MiB，数据块可解析，内容分片映射完整；
  *   2) 每个 out/chunks/<id>.js 存在、结构合法（prefix + JSON + ;）、≤4 MiB，且没有多余旧分片；
  *   3) 壳层无外链，仅允许同源相对 chunks/*.js；
- *   4) version.json（console-release/2）与本次产物逐项一致：commit==HEAD、md5、chunks、assets、releaseDigest。
+ *   4) version.json（console-release/2）与本次产物逐项一致：commit==HEAD、md5、chunks、assets、releaseDigest；
+ *   5) 平台上传预算：热铁盒 CLI 把全部浏览器文本文件（.html/.css/.js/.json/.md/...）合并成一次 JSON POST，
+ *      平台上限约 5 MiB；发布预检按「全部文本文件都需上传」的最坏情况量测精确请求体，预留 256 KiB 余量，
+ *      超预算或文件数超过 1000 时在上传前直接拒绝（避免 CI 到上传步骤才 Payload Too Large）。
  *
  * 任何一项失败即退出码 1：供 CI、发布验收台、导出打包脚本共同调用（本地入口统一走 启动.mjs console → server.mjs 的产物服务）。
  */
@@ -22,6 +25,54 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const defaultSkeleton = path.resolve(here, '../../..');
 const defaultRepo = path.resolve(defaultSkeleton, '..');
 const MAX_BYTES = 4 * 1024 * 1024;
+const PLATFORM_UPLOAD_LIMIT = 5 * 1024 * 1024;
+const UPLOAD_HEADROOM = 256 * 1024;
+export const MAX_UPLOAD_BODY_BYTES = PLATFORM_UPLOAD_LIMIT - UPLOAD_HEADROOM;
+export const MAX_UPLOAD_FILES = 1000;
+/* 与热铁盒 CLI 的文本上传判定保持一致（Bd/HA）：包含 .min. 或命中此扩展名的走整包 JSON；其余走 binary multipart。 */
+const TEXT_UPLOAD_EXT = /\.(html?|css|[cm]?js|json|md|php|py|rth|txt|vue|webmanifest|xml)$/i;
+const SKIP_UPLOAD_EXT = /\.(apk|doc[mx]?|exe|jsx|less|ppt[mx]?|sass|scss|tsx?|vue|xls[mx]?)$/i;
+const SKIP_NAMES = new Set(['bun.lock', 'bun.lockb', 'package.json', 'package-lock.json', 'pnpm-lock.yaml', 'tsconfig.json', 'yarn.lock']);
+const isTextUpload = (rel) => !rel.includes('.min.') && TEXT_UPLOAD_EXT.test(path.extname(rel));
+const isSkippedUpload = (rel) => SKIP_NAMES.has(path.basename(rel)) || SKIP_UPLOAD_EXT.test(path.extname(rel));
+
+function walkFiles(dir, root = dir, acc = []) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+    if (e.name.startsWith('.')) continue;
+    const full = path.join(dir, e.name);
+    if (e.isDirectory()) walkFiles(full, root, acc);
+    else if (e.isFile()) acc.push(full.slice(root.length + 1).split(path.sep).join('/'));
+  }
+  return acc;
+}
+
+function deploySite(repoRoot) {
+  try {
+    const yaml = fs.readFileSync(path.join(repoRoot, 'skeleton/I_delivery/I05_deploy/部署清单.yaml'), 'utf8');
+    const m = yaml.match(/^site:\s*(.+)$/m);
+    return m ? m[1].trim().replace(/^['"]|['"]$/g, '') : '';
+  } catch { return ''; }
+}
+
+function measureUpload(dir, repoRoot) {
+  const files = walkFiles(dir);
+  const textFiles = files.filter((rel) => isTextUpload(rel) && !isSkippedUpload(rel));
+  const changes = textFiles.map((rel) => ({
+    content: fs.readFileSync(path.join(dir, rel), 'utf8'),
+    operation: 'write',
+    path: rel,
+  }));
+  const body = JSON.stringify({ changes, domain: deploySite(repoRoot) });
+  return {
+    files: files.length,
+    textFiles: textFiles.length,
+    textFileList: textFiles,
+    bodyBytes: Buffer.byteLength(body, 'utf8'),
+    maxBodyBytes: MAX_UPLOAD_BODY_BYTES,
+    platformLimitBytes: PLATFORM_UPLOAD_LIMIT,
+    headroomBytes: UPLOAD_HEADROOM,
+  };
+}
 
 const sha256 = (text) => createHash('sha256').update(text).digest('hex');
 const md5 = (text) => createHash('md5').update(text).digest('hex');
@@ -32,7 +83,7 @@ export function preflight({ repoRoot = defaultRepo, outDir = null, checkHead = t
   if (!dir) return { ok: false, errors: ['未找到声明 derived 的项目（projects/<id>/project.json）'], warnings: [], info: { outDir: null, chunks: [], assets: [], releaseDigest: null, md5: null, commit: null } };
   const errors = [];
   const warnings = [];
-  const info = { outDir: dir, chunks: [], assets: [], releaseDigest: null, md5: null, commit: null };
+  const info = { outDir: dir, chunks: [], assets: [], releaseDigest: null, md5: null, commit: null, upload: null };
 
   const indexFile = path.join(dir, 'index.html');
   if (!fs.existsSync(indexFile)) {
@@ -43,6 +94,14 @@ export function preflight({ repoRoot = defaultRepo, outDir = null, checkHead = t
   const htmlBytes = Buffer.byteLength(html, 'utf8');
   info.md5 = md5(html);
   if (htmlBytes > MAX_BYTES) errors.push(`index.html ${(htmlBytes / 1048576).toFixed(2)} MiB 超过 4 MiB 单文件上限`);
+
+  /* 平台上传预算：按整目录文本文件全量上传的最坏请求体量测，先于构建校验之外的任何上传动作拦截 */
+  const upload = measureUpload(dir, repoRoot);
+  info.upload = upload;
+  if (upload.files > MAX_UPLOAD_FILES) errors.push(`发布文件数 ${upload.files} 超过平台单次上限 ${MAX_UPLOAD_FILES}（请减少产物文件或按需拆分）`);
+  if (upload.bodyBytes > MAX_UPLOAD_BODY_BYTES) {
+    errors.push(`整站文本上传请求体 ${(upload.bodyBytes / 1048576).toFixed(2)} MiB 超过发布预算 ${(MAX_UPLOAD_BODY_BYTES / 1048576).toFixed(2)} MiB（平台上限 5.00 MiB，预留 ${(UPLOAD_HEADROOM / 1024).toFixed(0)} KiB 余量；${upload.textFiles} 个文本文件）。请收敛内容体积，不要把非展示正文塞进页面产物`);
+  }
 
   const dataMatch = html.match(/window\.__CONSOLE__=(\{[\s\S]*?\});<\/script>/);
   if (!dataMatch) {
@@ -147,7 +206,8 @@ if (isMain) {
     for (const e of r.errors) console.error(' - ' + e);
   } else {
     const total = r.info.assets.reduce((n, a) => n + a.bytes, 0);
-    console.log(`✓ 发布预检通过：index ${(r.info.assets[0].bytes / 1024).toFixed(0)} KB + ${r.info.chunks.length} 个分片 / 共 ${(total / 1024).toFixed(0)} KB · release ${r.info.releaseDigest.slice(0, 12)} · commit ${r.info.commit}`);
+    const up = r.info.upload;
+    console.log(`✓ 发布预检通过：index ${(r.info.assets[0].bytes / 1024).toFixed(0)} KB + ${r.info.chunks.length} 个分片 / 共 ${(total / 1024).toFixed(0)} KB · 上传请求体 ${(up.bodyBytes / 1024).toFixed(0)} KB（预算 ${(up.maxBodyBytes / 1024).toFixed(0)} KB，${up.textFiles} 个文本文件）· release ${r.info.releaseDigest.slice(0, 12)} · commit ${r.info.commit}`);
   }
   process.exit(r.ok ? 0 : 1);
 }

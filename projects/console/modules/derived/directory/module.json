@@ -1,7 +1,7 @@
 {
   "id": "directory",
   "title": "目录树",
-  "hint": "地基 skeleton + 项目 projects",
+  "hint": "只读结构映射 · 不内嵌正文",
   "order": 10,
   "open": true,
   "provider": "directory"

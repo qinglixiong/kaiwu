@@ -128,6 +128,22 @@ if (data) {
   if (!slices.some((s) => s.id === 'directory')) errors.push('缺目录树导航片（directory）');
   if (!slices.some((s) => s.id === 'docs')) errors.push('缺文档树导航片（docs）');
 
+  /* 内容所有权（R-CN-28）：目录树只映射元数据；文档树拥有全部 Markdown 正文；生成视图归各模块；
+     除 doc/view 外的文件正文不得进入内容表（避免整仓源码堆进页面导致上传超预算）。 */
+  const docsSlice = slices.find((s) => s.id === 'docs');
+  if (dirSlice && dirSlice.metadataOnly !== true) errors.push('目录树导航片必须声明 metadataOnly=true：只做物理结构映射，不拥有文件正文');
+  const kindByPath = new Map();
+  for (const s of slices) for (const n of s.nodes || []) if (!kindByPath.has(n.p)) kindByPath.set(n.p, n.k);
+  const docLeaves = (docsSlice?.nodes || []).filter((n) => n.d === 0 && n.k === 'doc');
+  const missingDocContent = docLeaves.filter((n) => !data.content || !data.content[n.p]);
+  if (!docLeaves.length) errors.push('文档树没有 Markdown 文档叶子节点');
+  if (missingDocContent.length) errors.push(`文档树有 ${missingDocContent.length} 个 Markdown 文档缺正文（例如 ${missingDocContent.slice(0, 3).map((n) => n.p).join('、')}）`);
+  const badOwnership = Object.keys(data.content || {}).filter((p) => {
+    const k = kindByPath.get(p);
+    return k !== 'doc' && k !== 'view';
+  });
+  if (badOwnership.length) errors.push(`内容表混入非文档/非生成视图正文 ${badOwnership.length} 项（例如 ${badOwnership.slice(0, 3).join('、')}）：源码/数据正文不应内嵌进派生站点`);
+
   /* R-CN-05 视图可打开：生成视图必须在某个导航片树里且内容非空 */
   const views = Object.keys(data.content || {}).filter((k) => k.includes('/~'));
   if (!views.length) errors.push('没有任何生成视图');

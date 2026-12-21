@@ -40,6 +40,27 @@ test('验收台产物存在且由派生项目入口提供', async () => {
   assert.ok(chunk.body.includes('__KAIWU_CHUNKS__'), '分片应为可执行加载脚本');
 });
 
+test('内容所有权清晰：目录树只映射元数据，文档树拥有 Markdown 正文，其他文件正文不进产物', () => {
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  const m = html.match(/window\.__CONSOLE__=(\{[\s\S]*?\});<\/script>/);
+  assert.ok(m, '产物应含 __CONSOLE__ 数据块');
+  const data = JSON.parse(m[1]);
+  const dir = data.slices.find((s) => s.id === 'directory');
+  const docs = data.slices.find((s) => s.id === 'docs');
+  assert.equal(dir.metadataOnly, true, '目录树必须是 metadataOnly 结构映射片');
+  assert.ok(!docs.metadataOnly, '文档树必须拥有并加载文档正文');
+  const kinds = new Map();
+  for (const s of data.slices) for (const n of s.nodes) if (!kinds.has(n.p)) kinds.set(n.p, n.k);
+  const keys = Object.keys(data.content || {});
+  assert.ok(keys.length > 0, '应存在内容表');
+  const nonDoc = keys.filter((p) => kinds.get(p) !== 'doc' && kinds.get(p) !== 'view');
+  assert.deepEqual(nonDoc, [], '除 Markdown 文档与生成视图外，不得把其他文件正文写入内容表');
+  const docKeys = keys.filter((p) => kinds.get(p) === 'doc');
+  assert.ok(docKeys.length > 0, '文档树应拥有至少一个 Markdown 文档正文');
+  assert.ok(docKeys.every((p) => docs.nodes.some((n) => n.p === p && n.d === 0)), '文档正文键必须属于文档树节点');
+  assert.ok(Object.keys(data.content).every((p) => !p.includes('/out/')), '运行态/产物目录不得进入内容表');
+});
+
 test('非入口子路径与越级路径返回 404，旧默认页面路径跳回站点入口', async () => {
   assert.equal((await call('/not-a-page')).status, 404);
   assert.equal((await call('/chunks/../index.html')).status, 404);

@@ -29,6 +29,7 @@ export function assertSlice(slice, id) {
   if (typeof slice.order !== 'number' || !Number.isFinite(slice.order)) errs.push('缺数字 order');
   if (!Array.isArray(slice.nodes) || !slice.nodes.length) errs.push('缺 nodes');
   if (!slice.contents || typeof slice.contents !== 'object') errs.push('缺 contents 对象');
+  if (slice.metadataOnly === true && Object.keys(slice.contents || {}).length) errs.push('metadataOnly 模块不得产出 contents（只允许节点元数据）');
   const seen = new Set();
   for (const n of slice.nodes || []) {
     if (!n || typeof n.p !== 'string' || !n.p) { errs.push('存在缺 p 的节点'); continue; }

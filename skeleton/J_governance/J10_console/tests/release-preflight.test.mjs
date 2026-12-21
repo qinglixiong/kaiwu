@@ -81,6 +81,14 @@ test('S36 发布预检：完整发布物通过；缺分片/旧分片/分片被�
     r = preflight({ repoRoot: fx6.root, checkHead: false });
     assert.equal(r.ok, false);
     assert.ok(r.errors.some((e) => e.includes('缺 version.json')));
+
+    // 整站上传请求体超预算（热铁盒 CLI 文本文件整包一次 JSON POST，平台约 5 MiB）
+    const fx7 = makeFixture();
+    fs.writeFileSync(path.join(fx7.out, 'oversized-extra.json'), JSON.stringify({ pad: 'x'.repeat(5 * 1024 * 1024) }));
+    r = preflight({ repoRoot: fx7.root, checkHead: false });
+    assert.equal(r.ok, false);
+    assert.ok(r.errors.some((e) => e.includes('上传请求体') && e.includes('发布预算')), r.errors.join('; '));
+    assert.ok(r.info.upload && r.info.upload.bodyBytes > r.info.upload.maxBodyBytes, '应报告精确上传请求体体积');
   } finally {
     for (const dir of fs.readdirSync(os.tmpdir()).filter((n) => n.startsWith('j10-pre-'))) {
       try { fs.rmSync(path.join(os.tmpdir(), dir), { recursive: true, force: true }); } catch {}

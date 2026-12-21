@@ -158,15 +158,17 @@ async function buildProject({ id, dir, manifest }) {
   if (!modules.length) throw new Error(`projects/${id}/modules/derived 下没有任何模块`);
   if (new Set(modules.map((m) => m.id)).size !== modules.length) throw new Error(`projects/${id}/modules/derived 模块 id 重复`);
 
-  const { nodes: rawNodes, contents: rawContents } = scanRepo(repoRoot);
+  const { nodes: rawNodes } = scanRepo(repoRoot);
   const nodes = decorateNodes(rawNodes);
   const ctx = {
     skeleton, repoRoot, a10, a01, a02, fixtures, contracts, catalog, layerMap, cats: reuseCats, stdFile,
-    projectId: id, projectDir: dir, manifest, nodes, contents: Object.fromEntries(Object.entries(rawContents).map(([p, html]) => [p, { needs: 'base', html }])),
+    projectId: id, projectDir: dir, manifest, nodes,
   };
 
+  /* 内容所有权：构建器不预置全仓正文；每个模块只提交自己节点树拥有的内容，
+     目录树 metadataOnly 不产出内容，Markdown 正文归文档树，生成视图归各自模块。 */
   const slices = [];
-  const contents = ctx.contents;
+  const contents = {};
   const extraChunks = new Map();
   for (const mod of modules) {
     const provider = getSliceProvider(mod.provider);
@@ -192,6 +194,7 @@ async function buildProject({ id, dir, manifest }) {
     slices.push({
       id: slice.id, title: slice.title, hint: slice.hint, order: slice.order,
       ...(slice.open ? { open: true } : {}),
+      ...(slice.metadataOnly ? { metadataOnly: true } : {}),
       ...(slice.entry ? { entry: slice.entry } : {}),
       nodes: slice.nodes,
     });
@@ -239,8 +242,8 @@ async function buildProject({ id, dir, manifest }) {
     project: { id, title: manifest.title || id, brand },
     entry,
     cats: reuseCats,
-    slices: slices.map(({ id: sid, title, hint, order, open, entry: se, nodes: sn }) => ({
-      id: sid, title, hint, order, ...(open ? { open: true } : {}), ...(se ? { entry: se } : {}), nodes: sn,
+    slices: slices.map(({ id: sid, title, hint, order, open, metadataOnly, entry: se, nodes: sn }) => ({
+      id: sid, title, hint, order, ...(open ? { open: true } : {}), ...(metadataOnly ? { metadataOnly: true } : {}), ...(se ? { entry: se } : {}), nodes: sn,
     })),
     content: contentMeta,
     chunks: chunkEntries.map((x) => x.id),

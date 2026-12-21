@@ -232,6 +232,18 @@
     return job;
   }
 
+  const metaHtml = (n) => {
+    const kind = n.d ? '目录' : (KIND_LABEL[n.k] || '文件');
+    const bits = [];
+    if (n.size) bits.push('大小 ' + n.size);
+    if (n.lines) bits.push(n.lines + ' 行');
+    return '<div class="meta"><p><b>' + escAttr(n.cn || n.t) + '</b></p>' +
+      '<p>路径：<code>' + escAttr(n.p) + '</code></p>' +
+      '<p>类型：' + escAttr(kind) + (bits.length ? ' · ' + escAttr(bits.join(' · ')) : '') + '</p>' +
+      '<p>当前分组只做结构映射，不内嵌文件正文；需要阅读正文请打开对应的内容分组。</p></div>';
+  };
+  const noContentHtml = (n) => '<div class="meta"><p><b>' + escAttr(n.cn || n.t) + '</b></p><p>该节点没有可显示的内容。</p></div>';
+
   async function select(sliceId, p, push) {
     let state = sliceStates.get(sliceId);
     if (!state || !state.byPath.has(p)) {
@@ -244,7 +256,9 @@
     const n = state.byPath.get(p);
     if (!n) return;
     current = { sliceId, p };
-    let c = D.content[p];
+    /* metadataOnly 分组（如目录树）只显示节点元数据，即使同路径在内容分组里有正文也不加载 */
+    const metadataOnly = state.slice.metadataOnly === true;
+    let c = metadataOnly ? null : D.content[p];
     if (c && c.chunk && !c.html) {
       try {
         await loadChunk(c.chunk);
@@ -254,13 +268,13 @@
         c = Object.assign({}, c, { html: '<p style="padding:20px">内容分片加载失败，请重新构建派生项目。</p>' });
       }
     }
-    const needs = c ? c.needs : 'doc';
+    const needs = c ? c.needs : 'base';
     const theme = c && c.theme ? c.theme : document.documentElement.dataset.theme || 'light';
     const css = needs === 'design' ? D.css.design : D.css.base;
     stage.srcdoc =
       '<!doctype html><html lang="zh-CN" data-brand="cockpit" data-theme="' + theme + '"><head><meta charset="utf-8">' +
       '<meta name="viewport" content="width=device-width,initial-scale=1"><style>' + css + '</style></head><body>' +
-      (c ? c.html : '<p style="padding:20px">无内容</p>') + '</body></html>';
+      (metadataOnly ? metaHtml(n) : (c && c.html ? c.html : noContentHtml(n))) + '</body></html>';
     titleEl.textContent = n.t;
     subEl.textContent = p + (n.size ? ' · ' + n.size : '') + (n.lines ? ' · ' + n.lines + ' 行' : '');
     badgeEl.textContent = KIND_LABEL[n.k] || '文件';

@@ -3,6 +3,7 @@
 - 项目位置：`projects/console/`；产物目录：`projects/console/out/`（生成物不手改）。
 - 项目性质：**正常项目 + 地基派生站点**。本目录只写项目声明（`project.json`）、内部模块声明（`modules/derived/*/module.json`）、服务端托管（`server.mjs`）与端到端测试；页面内容、导航、外壳、样式全部由地基生成器按模块装配生成。
 - 模块声明（都在本项目 `modules/derived/` 下）：`directory` 目录树、`docs` 文档树、`workbench` 组件展台、`design` 设计系统、`contracts` 契约与依赖、`delivery` 验收与交付；各模块只有一份 `module.json`（标题/顺序/提供者唯一事实源），合在一起生成同一个站点。
+- 内容边界（ADR-0039）：目录树只做物理结构映射（`metadataOnly`，点开只看路径/类型/大小/行数元数据，不内嵌正文）；文档树拥有全部受管 Markdown 的正文；组件展台/设计系统/契约/交付各自拥有生成的 `~` 视图；源码/JSON/测试等正文不进入站点产物。整站上传预算由发布预检守住（≤4.75 MiB）。
 - 生成源：`skeleton/I_delivery/I01_build/generators/derived-project/`（统一静态壳 + 模块契约 + 标准提供者库）；模块与壳解耦，新增模块不改壳、不各自写样式。
-- 访问方式（单入口）：本地 `node 启动.mjs console` → `http://localhost:5173/console/`（或双击 `打开验收台.command`）；线上静态发布站点 `layered-console` 上传同一个 `projects/console/out/`。旧 `defaultRoute` 业务页路径会 302 回 `/console/`。
+- 访问方式（单入口）：本地 `node 启动.mjs console` → `http://localhost:5173/console/`（或双击 `打开验收台.command`；未显式设置 `PORT` 且 5173 被占用时启动器自动顺延到下一个可用端口并打印实际地址）；线上静态发布站点 `layered-console` 上传同一个 `projects/console/out/`。旧 `defaultRoute` 业务页路径会 302 回 `/console/`。
 - 重建：`node skeleton/I_delivery/I01_build/generators/derived-project/build.mjs [--check]`。

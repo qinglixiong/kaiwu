@@ -24,7 +24,7 @@ for (const key of ["schema: 'console-release/2'", 'releaseDigest', 'assets', 'ch
 }
 
 const pre = req('J_governance/J06_scripts/脚本/发布预检.mjs', '发布预检脚本');
-for (const key of ['chunks/', 'releaseDigest', 'version.json', '多余旧分片', 'checkHead']) {
+for (const key of ['chunks/', 'releaseDigest', 'version.json', '多余旧分片', 'checkHead', 'MAX_UPLOAD_BODY_BYTES', 'measureUpload', '上传请求体']) {
   if (!pre.includes(key)) errors.push(`发布预检.mjs 缺少关键校验：${key}`);
 }
 
@@ -94,7 +94,10 @@ const rules = req('J_governance/J03_rules/规则清单.md', '规则清单');
 const gov9 = rules.split('\n').find((l) => l.startsWith('| R-GOV-09 ')) || '';
 const gov10 = rules.split('\n').find((l) => l.startsWith('| R-GOV-10 ')) || '';
 if (!gov9.includes('releaseDigest') || !gov9.includes('发布预检')) errors.push('R-GOV-09 未写清发布清单 releaseDigest 与发布预检');
+if (!gov9.includes('上传预算') && !gov9.includes('请求体')) errors.push('R-GOV-09 未写清整站上传请求体预算门禁');
 if (!gov10.includes('分片') || !gov10.includes('整目录')) errors.push('R-GOV-10 未写清整目录/分片发布后验证');
+const cn28 = rules.split('\n').find((l) => l.startsWith('| R-CN-28 ')) || '';
+if (!cn28.includes('metadataOnly') || !cn28.includes('文档树') || !cn28.includes('正文')) errors.push('R-CN-28 未写清派生站点内容所有权（目录树只做结构映射/文档树拥有 Markdown 正文）');
 
 if (errors.length) {
   console.error('✗ 派生项目发布链路闭环 未通过：');

@@ -32,6 +32,10 @@
       "type": "boolean",
       "description": "侧栏该分组默认是否展开"
     },
+    "metadataOnly": {
+      "type": "boolean",
+      "description": "结构映射型导航片：只展示节点元数据、不拥有/不加载页面内容；为 true 时 contents 必须为空"
+    },
     "entry": {
       "type": "string",
       "description": "该片默认选中的节点键（p）"

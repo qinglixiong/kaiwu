@@ -321,7 +321,8 @@ if (writeStatus && !fastMode) {
   const statusOutDir = derivedOut(statusRepoRoot) || path.join(statusRepoRoot, 'projects');
   const out = path.join(statusOutDir, 'status.json');
   fs.mkdirSync(path.dirname(out), { recursive: true });
-  fs.writeFileSync(out, JSON.stringify(status, null, 2) + '\n');
+  /* status.json 是运行态上传元数据，紧凑写入以节省整站上传预算 */
+  fs.writeFileSync(out, JSON.stringify(status));
   console.log(`\n已写出检查状态：${path.relative(statusRepoRoot, out)}`);
 }
 

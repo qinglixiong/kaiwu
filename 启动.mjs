@@ -6,6 +6,7 @@
 //   node 启动.mjs build cockpit | build all   交付构建到 output/<剖面>/
 import os from 'node:os';
 import path from 'node:path';
+import { createServer } from 'node:net';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import config from './shell.config.mjs';
@@ -23,6 +24,27 @@ function lanAddresses() {
     }
   }
   return out;
+}
+
+/* 默认端口被其它项目/服务占用时，自动顺延到下一个可用端口；显式设置 PORT 时严格按用户指定端口（冲突即报错） */
+function portAvailable(port, host) {
+  return new Promise((resolve) => {
+    const probe = createServer();
+    probe.unref();
+    probe.once('error', () => resolve(false));
+    probe.listen({ port, host, exclusive: true }, () => probe.close(() => resolve(true)));
+  });
+}
+async function pickPort(host) {
+  const configured = Number(process.env.PORT || config.dev.port || 5173);
+  if (process.env.PORT) return configured;
+  for (let p = configured; p < configured + 20; p++) {
+    if (await portAvailable(p, host)) {
+      if (p !== configured) console.warn(`! 默认端口 ${configured} 被占用，自动改用 ${p}`);
+      return p;
+    }
+  }
+  return configured;
 }
 
 function printList() {
@@ -62,7 +84,7 @@ async function main() {
   }
   const profileName = cmd === 'dev' ? 'dev' : cmd;
   const host = process.env.HOST || config.dev.host || '0.0.0.0';
-  const port = Number(process.env.PORT || config.dev.port || 5173);
+  const port = await pickPort(host);
   const app = await createAppHost({ rootDir, config, profileName, host, port });
   const addr = await app.listen();
   const mountedNames = app.mounted.map((p) => `${p.title}(${p.id})`).join('、');
