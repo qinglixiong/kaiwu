@@ -1,6 +1,22 @@
 /* 验收台外壳行为：树、路由、搜索、主题、窄屏抽屉。数据全部来自生成器写入的 __CONSOLE__。 */
-(function () {
-  const D = window.__CONSOLE__;
+(async function () {
+  /* 数据块 gzip+base64 内嵌（控单页 ≤4MiB）：先解压再启动；离线单文件同样可用 */
+  let D = window.__CONSOLE__;
+  if (!D) {
+    try {
+      const b64 = (window.__CONSOLE_GZ__ || '').trim();
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+      D = JSON.parse(await new Response(stream).text());
+      window.__CONSOLE__ = D;
+    } catch (e) {
+      const st = document.getElementById('stage');
+      if (st) st.innerHTML = '<div class="meta"><p><b>验收台数据块解压失败</b></p><p>当前浏览器不支持 DecompressionStream，或产物损坏；请用新版 Chrome / Safari / Edge 打开，或重新生成产物。' + String(e) + '</p></div>';
+      return;
+    }
+  }
   const treeEl = document.getElementById('tree');
   const stage = document.getElementById('stage');
   const titleEl = document.getElementById('title');

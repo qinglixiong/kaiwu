@@ -8,6 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
+import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { scanRepo } from './scan.mjs';
 import { tokensPage } from './views/tokens-page.mjs';
@@ -20,6 +21,7 @@ import { deliveryPage } from './views/delivery-page.mjs';
 import { startupPage, legendPage } from './views/reuse-page.mjs';
 import { layerStandardPage } from './views/layer-standard-page.mjs';
 import { appMapPage } from './views/app-map-page.mjs';
+import { dependencyGraphPage } from './views/dependency-graph-page.mjs';
 import { loadLayerMap } from './core/layer-map.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -104,6 +106,12 @@ const VIEWS = [
   { p: 'skeleton/J_governance/J02_docs/~应用地图', t: '应用地图', layer: 'J02', html: await appMapPage({ repoRoot }) },
   { p: 'skeleton/J_governance/J02_docs/~新项目启动', t: '新项目启动', layer: 'J02', html: startupPage({ layerMap, cats: reuseCats }) },
   { p: 'skeleton/J_governance/J02_docs/~状态与类别解读', t: '状态与类别解读', layer: 'J02', html: legendPage() },
+  {
+    p: 'skeleton/J_governance/J02_docs/~依赖关系图',
+    t: '依赖关系 · 实况图',
+    layer: 'J02',
+    html: dependencyGraphPage({ skeleton, stdFile: path.join(skeleton, 'J_governance/J02_docs/分层标准.md') }),
+  },
 ];
 
 for (const v of VIEWS) {
@@ -148,7 +156,8 @@ function makeShell() {
   return read(path.join(here, 'shell/index.template.html'))
     .replace('@@SHELL_CSS@@', () => tokensCss + '\n' + read(path.join(here, 'shell/shell.css')))
     .replace('@@SHELL_JS@@', () => read(path.join(here, 'shell/shell.js')))
-    .replace('@@CONSOLE_DATA@@', () => `window.__CONSOLE__=${JSON.stringify(data)};`)
+    // 内嵌数据 gzip+base64 压缩后写入（纯 ASCII，不会打断外层 <script>）：单页从 ~4.2MiB 降到 ~1.4MiB，给 R-CN-18 留足余量
+    .replace('@@CONSOLE_DATA@@', () => `window.__CONSOLE_GZ__="${gzipSync(Buffer.from(JSON.stringify(data), 'utf8'), { level: 9 }).toString('base64')}";`)
     .replace('@@CONSOLE_STATUS@@', () => '<script id="console-status" type="application/json">null</script>');
 }
 
