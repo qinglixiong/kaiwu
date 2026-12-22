@@ -25,6 +25,51 @@ export function tokenizeForMatch(text) {
 /**
  * @param {{ now?: () => number, maxItemsPerScope?: number }} deps
  */
+function pruneMemoryList(list, maxItemsPerScope) {
+  if (list.length <= maxItemsPerScope) return;
+  // 淘汰顺序：重要度低的先淘汰，同重要度淘汰更早的
+  const sorted = [...list].sort((a, b) => a.importance - b.importance || a.createdAt - b.createdAt);
+  const remove = new Set(sorted.slice(0, list.length - maxItemsPerScope).map((i) => i.id));
+  const kept = list.filter((i) => !remove.has(i.id));
+  list.length = 0;
+  list.push(...kept);
+}
+
+function scoreMemoryItem(item, queryTokens, time) {
+  let score = item.importance * 0.1;
+  if (queryTokens.size > 0) {
+    const itemTokens = new Set(tokenizeForMatch(`${item.content} ${item.tags.join(' ')}`));
+    let overlap = 0;
+    for (const tok of queryTokens) if (itemTokens.has(tok)) overlap += 1;
+    score += (overlap / queryTokens.size) * 2;
+  }
+  const ageHours = Math.max(0, time - item.createdAt) / 3600000;
+  score += 1 / (1 + ageHours); // 越新越靠前（注入时钟保证确定性）
+  return Math.round(score * 1e6) / 1e6;
+}
+
+function recallMemories({ scopes, now }, scope, { query = '', tags = [], limit = 5 } = {}) {
+  requireMemoryScope(scope);
+  if (typeof query !== 'string') throw new PromptError('INVALID_ARGUMENT', 'query 必须是字符串');
+  if (!Array.isArray(tags)) throw new PromptError('INVALID_ARGUMENT', 'tags 必须是数组');
+  if (!Number.isInteger(limit) || limit < 1) throw new PromptError('INVALID_ARGUMENT', `limit 必须是正整数：${String(limit)}`);
+  const list = scopes.get(scope) ?? [];
+  const queryTokens = new Set(tokenizeForMatch(query));
+  const time = now();
+  const rows = [];
+  for (const item of list) {
+    if (tags.some((tag) => !item.tags.includes(tag))) continue;
+    rows.push({ item, score: scoreMemoryItem(item, queryTokens, time) });
+  }
+  rows.sort((a, b) => b.score - a.score || b.item.createdAt - a.item.createdAt || (a.item.id < b.item.id ? -1 : 1));
+  return rows.slice(0, limit).map((r) => ({ ...r.item, tags: [...r.item.tags], score: r.score }));
+}
+
+function requireMemoryScope(scope) {
+  if (typeof scope !== 'string' || scope.trim() === '') throw new PromptError('INVALID_ARGUMENT', 'scope 必须是非空字符串');
+  return scope;
+}
+
 export function createMemoryStore({ now = Date.now, maxItemsPerScope = 100 } = {}) {
   if (typeof now !== 'function') throw new PromptError('INVALID_ARGUMENT', 'now 必须是函数');
   if (!Number.isInteger(maxItemsPerScope) || maxItemsPerScope < 1) {
@@ -32,11 +77,6 @@ export function createMemoryStore({ now = Date.now, maxItemsPerScope = 100 } = {
   }
   const scopes = new Map(); // scope → item[]
   let sequence = 0;
-
-  function requireScope(scope) {
-    if (typeof scope !== 'string' || scope.trim() === '') throw new PromptError('INVALID_ARGUMENT', 'scope 必须是非空字符串');
-    return scope;
-  }
 
   function bucket(scope) {
     let list = scopes.get(scope);
@@ -47,18 +87,10 @@ export function createMemoryStore({ now = Date.now, maxItemsPerScope = 100 } = {
     return list;
   }
 
-  function prune(list) {
-    if (list.length <= maxItemsPerScope) return;
-    // 淘汰顺序：重要度低的先淘汰，同重要度淘汰更早的
-    const sorted = [...list].sort((a, b) => a.importance - b.importance || a.createdAt - b.createdAt);
-    const remove = new Set(sorted.slice(0, list.length - maxItemsPerScope).map((i) => i.id));
-    const kept = list.filter((i) => !remove.has(i.id));
-    list.length = 0;
-    list.push(...kept);
-  }
+  const prune = (list) => pruneMemoryList(list, maxItemsPerScope);
 
   function remember(scope, { content, tags = [], importance = 1 } = {}) {
-    requireScope(scope);
+    requireMemoryScope(scope);
     if (typeof content !== 'string' || content.trim() === '') throw new PromptError('INVALID_ARGUMENT', 'content 必须是非空字符串');
     if (!Array.isArray(tags) || tags.some((t) => typeof t !== 'string' || t.trim() === '')) {
       throw new PromptError('INVALID_ARGUMENT', 'tags 必须是非空字符串数组');
@@ -73,9 +105,7 @@ export function createMemoryStore({ now = Date.now, maxItemsPerScope = 100 } = {
       importance,
       createdAt: now(),
     };
-    const list = bucket(scope);
-    list.push(item);
-    prune(list);
+    const list = bucket(scope); list.push(item); prune(list);
     return { ...item, tags: [...item.tags] };
   }
 
@@ -87,39 +117,17 @@ export function createMemoryStore({ now = Date.now, maxItemsPerScope = 100 } = {
   }
 
   /** 召回：按 tags 过滤（需全部命中）+ 关键词重合度 + 重要度 + 时间衰减综合打分。 */
-  function recall(scope, { query = '', tags = [], limit = 5 } = {}) {
-    requireScope(scope);
-    if (typeof query !== 'string') throw new PromptError('INVALID_ARGUMENT', 'query 必须是字符串');
-    if (!Array.isArray(tags)) throw new PromptError('INVALID_ARGUMENT', 'tags 必须是数组');
-    if (!Number.isInteger(limit) || limit < 1) throw new PromptError('INVALID_ARGUMENT', `limit 必须是正整数：${String(limit)}`);
-    const list = scopes.get(scope) ?? [];
-    const queryTokens = new Set(tokenizeForMatch(query));
-    const t = now();
-    const rows = [];
-    for (const item of list) {
-      if (tags.some((tag) => !item.tags.includes(tag))) continue;
-      let score = item.importance * 0.1;
-      if (queryTokens.size > 0) {
-        const itemTokens = new Set(tokenizeForMatch(`${item.content} ${item.tags.join(' ')}`));
-        let overlap = 0;
-        for (const tok of queryTokens) if (itemTokens.has(tok)) overlap += 1;
-        score += (overlap / queryTokens.size) * 2;
-      }
-      const ageHours = Math.max(0, t - item.createdAt) / 3600000;
-      score += 1 / (1 + ageHours); // 越新越靠前（注入时钟保证确定性）
-      rows.push({ item, score: Math.round(score * 1e6) / 1e6 });
-    }
-    rows.sort((a, b) => b.score - a.score || b.item.createdAt - a.item.createdAt || (a.item.id < b.item.id ? -1 : 1));
-    return rows.slice(0, limit).map((r) => clone(r.item, r.score));
+  function recall(scope, opts = {}) {
+    return recallMemories({ scopes, now }, scope, opts);
   }
 
   function list(scope) {
-    requireScope(scope);
+    requireMemoryScope(scope);
     return (scopes.get(scope) ?? []).map((i) => clone(i));
   }
 
   function forget(scope, id) {
-    requireScope(scope);
+    requireMemoryScope(scope);
     const list = scopes.get(scope);
     if (!list) return false;
     const idx = list.findIndex((i) => i.id === id);
@@ -129,12 +137,12 @@ export function createMemoryStore({ now = Date.now, maxItemsPerScope = 100 } = {
   }
 
   function clear(scope) {
-    requireScope(scope);
+    requireMemoryScope(scope);
     return scopes.delete(scope);
   }
 
   function size(scope) {
-    requireScope(scope);
+    requireMemoryScope(scope);
     return (scopes.get(scope) ?? []).length;
   }
 

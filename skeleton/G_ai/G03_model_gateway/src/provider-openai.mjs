@@ -29,6 +29,69 @@ function parseRetryAfter(headers) {
  *   timeoutMs?: number,
  * }} config
  */
+async function chatWithOpenAI({ name, endpoint, apiKey, fetchImpl, supports }, request) {
+  const { model, messages, temperature, maxTokens } = request;
+if (!supports(model)) throw new ModelGatewayError('MODEL_NOT_SUPPORTED', `${name} 不支持模型 ${String(model)}`, { provider: name });
+const payload = {
+  model,
+  messages: messages.map((m) => ({ role: m.role, content: m.content })),
+  ...(temperature !== undefined ? { temperature } : {}),
+  ...(maxTokens !== undefined ? { max_tokens: maxTokens } : {}),
+};
+let response;
+try {
+  response = await fetchImpl(endpoint, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      Authorization: `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify(payload),
+  });
+} catch (err) {
+  throw new ModelGatewayError('PROVIDER_ERROR', `${name} 请求失败：${err?.message ?? String(err)}`, { retryable: true, provider: name, cause: err });
+}
+const status = response?.status;
+if (!Number.isInteger(status)) throw new ModelGatewayError('INVALID_RESPONSE', `${name} 响应缺少状态码`, { provider: name });
+const rawBody = typeof response.body === 'string' ? response.body : undefined;
+let data;
+if (rawBody !== undefined) {
+  try { data = JSON.parse(rawBody); } catch { data = undefined; }
+} else if (response.json && typeof response.json === 'function') {
+  try { data = await response.json(); } catch { data = undefined; }
+} else {
+  data = response.body;
+}
+if (status < 200 || status >= 300) {
+  const message = data?.error?.message ?? data?.message ?? `HTTP ${status}`;
+  if (status === 429) {
+    const retryAfterMs = parseRetryAfter(response.headers);
+    throw new ModelGatewayError('RATE_LIMITED', `${name} 限流：${message}`, { retryable: true, status, provider: name, ...(retryAfterMs !== undefined ? { details: { retryAfterMs } } : {}) });
+  }
+  if (status === 400 || status === 422) throw new ModelGatewayError('INVALID_REQUEST', `${name} 拒绝请求：${message}`, { status, provider: name });
+  if (status === 401 || status === 403) throw new ModelGatewayError('AUTH_FAILED', `${name} 鉴权失败：${message}`, { status, provider: name });
+  if (status === 404) throw new ModelGatewayError('MODEL_NOT_SUPPORTED', `${name} 模型不存在：${message}`, { status, provider: name });
+  if (status >= 500) throw new ModelGatewayError('PROVIDER_ERROR', `${name} 服务端错误：${message}`, { retryable: true, status, provider: name });
+  throw new ModelGatewayError('PROVIDER_ERROR', `${name} 返回 HTTP ${status}：${message}`, { status, provider: name });
+}
+const choice = data?.choices?.[0];
+const content = choice?.message?.content;
+if (typeof content !== 'string') {
+  throw new ModelGatewayError('INVALID_RESPONSE', `${name} 响应缺少 choices[0].message.content`, { provider: name });
+}
+const finishReason = choice?.finish_reason ?? 'stop';
+const usage = normalizeUsage({ prompt_tokens: data?.usage?.prompt_tokens ?? 0, completion_tokens: data?.usage?.completion_tokens ?? 0 }, { provider: name });
+return {
+  provider: name,
+  model: typeof data?.model === 'string' ? data.model : model,
+  content,
+  finishReason,
+  usage,
+  raw: undefined,
+};
+}
+
 export function createOpenAICompatibleProvider(config) {
   const {
     name,
@@ -50,66 +113,7 @@ export function createOpenAICompatibleProvider(config) {
 
   async function chat(request) {
     assertChatRequest(request);
-    const { model, messages, temperature, maxTokens } = request;
-    if (!supports(model)) throw new ModelGatewayError('MODEL_NOT_SUPPORTED', `${name} 不支持模型 ${String(model)}`, { provider: name });
-    const payload = {
-      model,
-      messages: messages.map((m) => ({ role: m.role, content: m.content })),
-      ...(temperature !== undefined ? { temperature } : {}),
-      ...(maxTokens !== undefined ? { max_tokens: maxTokens } : {}),
-    };
-    let response;
-    try {
-      response = await fetchImpl(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-          Authorization: `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify(payload),
-      });
-    } catch (err) {
-      throw new ModelGatewayError('PROVIDER_ERROR', `${name} 请求失败：${err?.message ?? String(err)}`, { retryable: true, provider: name, cause: err });
-    }
-    const status = response?.status;
-    if (!Number.isInteger(status)) throw new ModelGatewayError('INVALID_RESPONSE', `${name} 响应缺少状态码`, { provider: name });
-    const rawBody = typeof response.body === 'string' ? response.body : undefined;
-    let data;
-    if (rawBody !== undefined) {
-      try { data = JSON.parse(rawBody); } catch { data = undefined; }
-    } else if (response.json && typeof response.json === 'function') {
-      try { data = await response.json(); } catch { data = undefined; }
-    } else {
-      data = response.body;
-    }
-    if (status < 200 || status >= 300) {
-      const message = data?.error?.message ?? data?.message ?? `HTTP ${status}`;
-      if (status === 429) {
-        const retryAfterMs = parseRetryAfter(response.headers);
-        throw new ModelGatewayError('RATE_LIMITED', `${name} 限流：${message}`, { retryable: true, status, provider: name, ...(retryAfterMs !== undefined ? { details: { retryAfterMs } } : {}) });
-      }
-      if (status === 400 || status === 422) throw new ModelGatewayError('INVALID_REQUEST', `${name} 拒绝请求：${message}`, { status, provider: name });
-      if (status === 401 || status === 403) throw new ModelGatewayError('AUTH_FAILED', `${name} 鉴权失败：${message}`, { status, provider: name });
-      if (status === 404) throw new ModelGatewayError('MODEL_NOT_SUPPORTED', `${name} 模型不存在：${message}`, { status, provider: name });
-      if (status >= 500) throw new ModelGatewayError('PROVIDER_ERROR', `${name} 服务端错误：${message}`, { retryable: true, status, provider: name });
-      throw new ModelGatewayError('PROVIDER_ERROR', `${name} 返回 HTTP ${status}：${message}`, { status, provider: name });
-    }
-    const choice = data?.choices?.[0];
-    const content = choice?.message?.content;
-    if (typeof content !== 'string') {
-      throw new ModelGatewayError('INVALID_RESPONSE', `${name} 响应缺少 choices[0].message.content`, { provider: name });
-    }
-    const finishReason = choice?.finish_reason ?? 'stop';
-    const usage = normalizeUsage({ prompt_tokens: data?.usage?.prompt_tokens ?? 0, completion_tokens: data?.usage?.completion_tokens ?? 0 }, { provider: name });
-    return {
-      provider: name,
-      model: typeof data?.model === 'string' ? data.model : model,
-      content,
-      finishReason,
-      usage,
-      raw: undefined,
-    };
+    return chatWithOpenAI({ name, endpoint, apiKey, fetchImpl, supports }, request);
   }
 
   return Object.freeze({

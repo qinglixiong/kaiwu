@@ -22,6 +22,29 @@ function mean(nums) {
  *   now?: () => number,
  * }} config
  */
+function summarizeEval({ results, scorers, perScorerScores, threshold }) {
+  const allScores = [...perScorerScores.values()].flat();
+  const perScorer = {};
+  for (const s of scorers) {
+    const scores = perScorerScores.get(s.name);
+    perScorer[s.name] = {
+      mean: mean(scores),
+      passRate: round6(scores.filter((x) => x >= threshold).length / scores.length),
+      count: scores.length,
+      scores,
+    };
+  }
+  const failures = results.filter((r) => !r.passed).map((r) => ({
+    id: r.id,
+    input: r.input,
+    expected: r.expected,
+    actual: r.actual,
+    ...(r.error ? { error: r.error } : {}),
+    scores: r.scores,
+  }));
+  return { allScores, perScorer, failures };
+}
+
 export function runEval({ dataset, target, scorers, threshold = 0.5, now = Date.now } = {}) {
   if (!Array.isArray(dataset) || dataset.length === 0) throw new EvaluationError('INVALID_ARGUMENT', 'dataset 必须是非空数组');
   if (typeof target !== 'function') throw new EvaluationError('INVALID_ARGUMENT', 'target 必须是函数');
@@ -75,25 +98,7 @@ export function runEval({ dataset, target, scorers, threshold = 0.5, now = Date.
     results.push(row);
   });
 
-  const allScores = [...perScorerScores.values()].flat();
-  const perScorer = {};
-  for (const s of scorers) {
-    const scores = perScorerScores.get(s.name);
-    perScorer[s.name] = {
-      mean: mean(scores),
-      passRate: round6(scores.filter((x) => x >= threshold).length / scores.length),
-      count: scores.length,
-      scores,
-    };
-  }
-  const failures = results.filter((r) => !r.passed).map((r) => ({
-    id: r.id,
-    input: r.input,
-    expected: r.expected,
-    actual: r.actual,
-    ...(r.error ? { error: r.error } : {}),
-    scores: r.scores,
-  }));
+  const { allScores, perScorer, failures } = summarizeEval({ results, scorers, perScorerScores, threshold });
 
   return {
     total: dataset.length,

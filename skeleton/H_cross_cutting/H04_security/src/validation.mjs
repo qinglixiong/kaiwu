@@ -62,6 +62,54 @@ export function assertValid(value, schema, label) {
   return r.value;
 }
 
+function validateStringNode(value, schema, path, errors) {
+  let s = value;
+  if (schema.trim) s = s.trim();
+  if (schema.stripControl) s = stripControlChars(s);
+  if (schema.lowercase) s = s.toLowerCase();
+  if (hasOwn(schema, 'min') && s.length < schema.min) errors.push({ path, message: `长度不足 ${schema.min}` });
+  if (hasOwn(schema, 'max') && s.length > schema.max) errors.push({ path, message: `长度超过 ${schema.max}` });
+  if (schema.pattern instanceof RegExp && !schema.pattern.test(s)) errors.push({ path, message: `格式不符合 ${schema.pattern}` });
+  if (schema.format) {
+    const fn = FORMATS[schema.format];
+    if (!fn) errors.push({ path, message: `未知格式 ${schema.format}` });
+    else if (!fn(s)) errors.push({ path, message: `不是合法 ${schema.format}` });
+  }
+  return errors.some((e) => e.path === path) ? undefined : s;
+}
+
+function validateArrayNode(value, schema, path, errors) {
+  if (hasOwn(schema, 'min') && value.length < schema.min) errors.push({ path, message: `至少 ${schema.min} 项` });
+  if (hasOwn(schema, 'max') && value.length > schema.max) errors.push({ path, message: `至多 ${schema.max} 项` });
+  const items = [];
+  value.forEach((item, i) => {
+    const r = validateNode(item, schema.items || { type: 'any' }, `${path}[${i}]`, errors);
+    items.push(r);
+  });
+  if (schema.unique && new Set(items.map((x) => JSON.stringify(x))).size !== items.length) {
+    errors.push({ path, message: '存在重复项' });
+  }
+  return items;
+}
+
+function checkNodeType(value, t, actual, path, errors) {
+  if (t === 'integer') {
+    if (actual !== 'number' || !Number.isInteger(value)) {
+      errors.push({ path, message: `应为整数，实际 ${actual}` });
+      return false;
+    }
+  } else if (t === 'number') {
+    if (actual !== 'number' || !Number.isFinite(value)) {
+      errors.push({ path, message: `应为有限数字，实际 ${actual}` });
+      return false;
+    }
+  } else if (actual !== t) {
+    errors.push({ path, message: `应为 ${t}，实际 ${actual}` });
+    return false;
+  }
+  return true;
+}
+
 function validateNode(value, schema, path, errors) {
   if (!schema || typeof schema !== 'object') return value;
   const nullable = schema.nullable === true;
@@ -76,22 +124,7 @@ function validateNode(value, schema, path, errors) {
   const t = schema.type || 'any';
   const actual = typeOf(value);
 
-  if (t !== 'any') {
-    if (t === 'integer') {
-      if (actual !== 'number' || !Number.isInteger(value)) {
-        errors.push({ path, message: `应为整数，实际 ${actual}` });
-        return undefined;
-      }
-    } else if (t === 'number') {
-      if (actual !== 'number' || !Number.isFinite(value)) {
-        errors.push({ path, message: `应为有限数字，实际 ${actual}` });
-        return undefined;
-      }
-    } else if (actual !== t) {
-      errors.push({ path, message: `应为 ${t}，实际 ${actual}` });
-      return undefined;
-    }
-  }
+  if (t !== 'any' && !checkNodeType(value, t, actual, path, errors)) return undefined;
 
   if (hasOwn(schema, 'enum') && !schema.enum.includes(value)) {
     errors.push({ path, message: `不在允许取值内` });
@@ -100,21 +133,7 @@ function validateNode(value, schema, path, errors) {
 
   if (t === 'any' && !schema.fields) return value;
 
-  if (t === 'string') {
-    let s = value;
-    if (schema.trim) s = s.trim();
-    if (schema.stripControl) s = stripControlChars(s);
-    if (schema.lowercase) s = s.toLowerCase();
-    if (hasOwn(schema, 'min') && s.length < schema.min) errors.push({ path, message: `长度不足 ${schema.min}` });
-    if (hasOwn(schema, 'max') && s.length > schema.max) errors.push({ path, message: `长度超过 ${schema.max}` });
-    if (schema.pattern instanceof RegExp && !schema.pattern.test(s)) errors.push({ path, message: `格式不符合 ${schema.pattern}` });
-    if (schema.format) {
-      const fn = FORMATS[schema.format];
-      if (!fn) errors.push({ path, message: `未知格式 ${schema.format}` });
-      else if (!fn(s)) errors.push({ path, message: `不是合法 ${schema.format}` });
-    }
-    return errors.some((e) => e.path === path) ? undefined : s;
-  }
+  if (t === 'string') return validateStringNode(value, schema, path, errors);
 
   if (t === 'number' || t === 'integer') {
     if (hasOwn(schema, 'min') && value < schema.min) errors.push({ path, message: `不得小于 ${schema.min}` });
@@ -124,19 +143,7 @@ function validateNode(value, schema, path, errors) {
 
   if (t === 'boolean') return value;
 
-  if (t === 'array') {
-    if (hasOwn(schema, 'min') && value.length < schema.min) errors.push({ path, message: `至少 ${schema.min} 项` });
-    if (hasOwn(schema, 'max') && value.length > schema.max) errors.push({ path, message: `至多 ${schema.max} 项` });
-    const items = [];
-    value.forEach((item, i) => {
-      const r = validateNode(item, schema.items || { type: 'any' }, `${path}[${i}]`, errors);
-      items.push(r);
-    });
-    if (schema.unique && new Set(items.map((x) => JSON.stringify(x))).size !== items.length) {
-      errors.push({ path, message: '存在重复项' });
-    }
-    return items;
-  }
+  if (t === 'array') return validateArrayNode(value, schema, path, errors);
 
   if (t === 'object' || t === 'any') {
     if (actual !== 'object') return value;

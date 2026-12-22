@@ -24,12 +24,49 @@ async function readError(res, fallback) {
 /**
  * @param {{ baseUrl: string, resource: string, fetchImpl?: typeof fetch }} options
  */
+function listQueryString(query = {}) {
+  const qs = new URLSearchParams();
+  if (query.limit != null) qs.set('limit', String(query.limit));
+  if (query.offset != null) qs.set('offset', String(query.offset));
+  if (query.cursor != null) qs.set('cursor', query.cursor);
+  if (query.orderBy) {
+    qs.set('orderBy', query.orderBy.field);
+    qs.set('direction', query.orderBy.direction);
+  }
+  if (query.where) qs.set('where', JSON.stringify(query.where));
+  return qs.toString();
+}
+
+async function saveRemoteEntity({ http, url, readError, entity, saveOptions = {} }) {
+  if (!entity || typeof entity !== 'object' || typeof entity.id !== 'string' || !entity.id.trim()) {
+    throw new TypeError('实体必须带非空字符串 id');
+  }
+  const headers = { 'content-type': 'application/json' };
+  const expectVersion = saveOptions?.expectVersion;
+  if (expectVersion !== undefined) {
+    if (!Number.isInteger(expectVersion) || expectVersion < 1) throw new ConflictError(`期望版本不合法：${String(expectVersion)}`, expectVersion, null);
+    headers['if-match'] = String(expectVersion);
+  }
+  const target = url(entity.id);
+  const res = await http(target, { method: 'PUT', headers, body: JSON.stringify(entity) });
+  if (res.status === 409) {
+    const { message, data } = await readError(res, `PUT ${target} -> 409`);
+    throw new ConflictError(message, expectVersion ?? null, data && data.version !== undefined ? data.version : null);
+  }
+  if (!res.ok) {
+    const { message } = await readError(res, `PUT ${target} -> ${res.status}`);
+    throw new Error(message);
+  }
+}
+
+/**
+ * @param {{ baseUrl: string, resource: string, fetchImpl?: typeof fetch }} options
+ */
 export function createHttpDataSource({ baseUrl, resource, fetchImpl } = {}) {
   if (typeof baseUrl !== 'string' || !baseUrl) throw new TypeError('createHttpDataSource 需要 baseUrl');
   if (typeof resource !== 'string' || !resource) throw new TypeError('createHttpDataSource 需要 resource');
   const cleanBase = baseUrl.replace(/\/$/, '');
   const base = `${cleanBase}/${resource}`;
-
   const http = (...args) => {
     const fn = fetchImpl ?? globalThis.fetch;
     if (typeof fn !== 'function') throw new Error('当前环境没有 fetch，请注入 fetchImpl');
@@ -63,16 +100,8 @@ export function createHttpDataSource({ baseUrl, resource, fetchImpl } = {}) {
     },
 
     async list(query = {}) {
-      const qs = new URLSearchParams();
-      if (query.limit != null) qs.set('limit', String(query.limit));
-      if (query.offset != null) qs.set('offset', String(query.offset));
-      if (query.cursor != null) qs.set('cursor', query.cursor);
-      if (query.orderBy) {
-        qs.set('orderBy', query.orderBy.field);
-        qs.set('direction', query.orderBy.direction);
-      }
-      if (query.where) qs.set('where', JSON.stringify(query.where));
-      const target = qs.toString() ? `${base}?${qs.toString()}` : base;
+      const qs = listQueryString(query);
+      const target = qs ? `${base}?${qs}` : base;
       const res = await http(target);
       if (!res.ok) {
         const { message } = await readError(res, `GET ${target} -> ${res.status}`);
@@ -98,25 +127,7 @@ export function createHttpDataSource({ baseUrl, resource, fetchImpl } = {}) {
     },
 
     async save(entity, saveOptions = {}) {
-      if (!entity || typeof entity !== 'object' || typeof entity.id !== 'string' || !entity.id.trim()) {
-        throw new TypeError('实体必须带非空字符串 id');
-      }
-      const headers = { 'content-type': 'application/json' };
-      const expectVersion = saveOptions?.expectVersion;
-      if (expectVersion !== undefined) {
-        if (!Number.isInteger(expectVersion) || expectVersion < 1) throw new ConflictError(`期望版本不合法：${String(expectVersion)}`, expectVersion, null);
-        headers['if-match'] = String(expectVersion);
-      }
-      const target = url(entity.id);
-      const res = await http(target, { method: 'PUT', headers, body: JSON.stringify(entity) });
-      if (res.status === 409) {
-        const { message, data } = await readError(res, `PUT ${target} -> 409`);
-        throw new ConflictError(message, expectVersion ?? null, data && data.version !== undefined ? data.version : null);
-      }
-      if (!res.ok) {
-        const { message } = await readError(res, `PUT ${target} -> ${res.status}`);
-        throw new Error(message);
-      }
+      await saveRemoteEntity({ http, url, readError, entity, saveOptions });
     },
 
     async remove(id) {

@@ -30,20 +30,45 @@ function asItem(x, index) {
 /**
  * @param {{ countTokens?: (text: string) => number, system?: string, maxTokens?: number }} config
  */
-export function createContextBuilder({ countTokens = estimateTokens, system, maxTokens = 4096 } = {}) {
+function validateBuildInput({ user, baseSystem, memories, retrieved, history }) {
+  if (typeof user !== 'string' || user.trim() === '') throw new PromptError('INVALID_ARGUMENT', 'user 必须是非空字符串');
+  if (baseSystem !== undefined && typeof baseSystem !== 'string') throw new PromptError('INVALID_ARGUMENT', 'system 必须是字符串');
+  if (!Array.isArray(memories) || !Array.isArray(retrieved) || !Array.isArray(history)) {
+    throw new PromptError('INVALID_ARGUMENT', 'memories/retrieved/history 必须是数组');
+  }
+  assertMessages(history);
+}
+
+function buildSystemContent(baseSystem, memories, retrieved) {
+  const parts = [];
+  if (baseSystem !== undefined) parts.push(baseSystem);
+  if (memories.length > 0) parts.push(`[记忆]\n${memories.map((m) => `- ${m.content}`).join('\n')}`);
+  if (retrieved.length > 0) parts.push(`[检索资料]\n${retrieved.map((m, i) => `[${i + 1}] ${m.content}`).join('\n')}`);
+  return parts.length > 0 ? parts.join('\n\n') : undefined;
+}
+
+function keepRecentHistory({ history, keptHistory, dropped, totalTokens, maxTokens }) {
+  for (let i = history.length - 1; i >= 0; i -= 1) {
+    keptHistory.unshift(history[i]);
+    if (totalTokens() > maxTokens) {
+      keptHistory.shift();
+      for (let j = i; j >= 0; j -= 1) dropped.push({ source: 'history', index: j });
+      break;
+    }
+  }
+}
+
+function messageTokens(countTokens, content) { return countTokens(content) + PER_MESSAGE_OVERHEAD; }
+
+function validateContextConfig({ countTokens, system, maxTokens }) {
   if (typeof countTokens !== 'function') throw new PromptError('INVALID_ARGUMENT', 'countTokens 必须是函数');
   if (system !== undefined && (typeof system !== 'string' || system.trim() === '')) throw new PromptError('INVALID_ARGUMENT', 'system 必须是非空字符串');
   if (!Number.isInteger(maxTokens) || maxTokens < 1) throw new PromptError('INVALID_ARGUMENT', `maxTokens 必须是正整数：${String(maxTokens)}`);
+}
 
-  const tokensOf = (content) => countTokens(content) + PER_MESSAGE_OVERHEAD;
+export function createContextBuilder({ countTokens = estimateTokens, system, maxTokens = 4096 } = {}) {
+  validateContextConfig({ countTokens, system, maxTokens });
 
-  function buildSystemContent(baseSystem, memories, retrieved) {
-    const parts = [];
-    if (baseSystem !== undefined) parts.push(baseSystem);
-    if (memories.length > 0) parts.push(`[记忆]\n${memories.map((m) => `- ${m.content}`).join('\n')}`);
-    if (retrieved.length > 0) parts.push(`[检索资料]\n${retrieved.map((m, i) => `[${i + 1}] ${m.content}`).join('\n')}`);
-    return parts.length > 0 ? parts.join('\n\n') : undefined;
-  }
 
   /**
    * @param {{
@@ -57,15 +82,10 @@ export function createContextBuilder({ countTokens = estimateTokens, system, max
   function build(input = {}) {
     const { system: callSystem, memories = [], retrieved = [], history = [], user } = input;
     const baseSystem = callSystem ?? system;
-    if (typeof user !== 'string' || user.trim() === '') throw new PromptError('INVALID_ARGUMENT', 'user 必须是非空字符串');
-    if (baseSystem !== undefined && typeof baseSystem !== 'string') throw new PromptError('INVALID_ARGUMENT', 'system 必须是字符串');
-    if (!Array.isArray(memories) || !Array.isArray(retrieved) || !Array.isArray(history)) {
-      throw new PromptError('INVALID_ARGUMENT', 'memories/retrieved/history 必须是数组');
-    }
-    assertMessages(history);
+    validateBuildInput({ user, baseSystem, memories, retrieved, history });
 
-    const userTokens = tokensOf(user);
-    const baseSystemTokens = baseSystem !== undefined ? tokensOf(baseSystem) : 0;
+    const userTokens = messageTokens(countTokens, user);
+    const baseSystemTokens = baseSystem !== undefined ? messageTokens(countTokens, baseSystem) : 0;
     if (userTokens + baseSystemTokens > maxTokens) {
       throw new PromptError('CONTEXT_OVERFLOW', `必留的 system+user 已超过预算 ${maxTokens}（需要 ${userTokens + baseSystemTokens}）`, { maxTokens });
     }
@@ -74,11 +94,10 @@ export function createContextBuilder({ countTokens = estimateTokens, system, max
     const keptMemories = [];
     const keptHistory = [];
     const dropped = [];
-
     const totalTokens = () => {
       const sys = buildSystemContent(baseSystem, keptMemories, keptRetrieved);
-      const sysTokens = sys !== undefined ? tokensOf(sys) : 0;
-      const histTokens = keptHistory.reduce((sum, m) => sum + tokensOf(m.content), 0);
+      const sysTokens = sys !== undefined ? messageTokens(countTokens, sys) : 0;
+      const histTokens = keptHistory.reduce((sum, m) => sum + messageTokens(countTokens, m.content), 0);
       return sysTokens + histTokens + userTokens;
     };
 
@@ -103,14 +122,7 @@ export function createContextBuilder({ countTokens = estimateTokens, system, max
     }
 
     // 3) 历史：保留最近的连续后缀（从新往旧装入，遇到装不下即停，更旧的都算丢弃）
-    for (let i = history.length - 1; i >= 0; i -= 1) {
-      keptHistory.unshift(history[i]);
-      if (totalTokens() > maxTokens) {
-        keptHistory.shift();
-        for (let j = i; j >= 0; j -= 1) dropped.push({ source: 'history', index: j });
-        break;
-      }
-    }
+    keepRecentHistory({ history, keptHistory, dropped, totalTokens, maxTokens });
 
     const systemContent = buildSystemContent(baseSystem, keptMemories, keptRetrieved);
     const messages = [];

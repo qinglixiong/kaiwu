@@ -58,6 +58,78 @@ export function createMemoryExporter() {
   };
 }
 
+function startTracerSpan({ clock, random, exporter, serviceName }, name, spanOpts = {}) {
+  const hex = (n) => { const b = random.bytes(n); let out = ''; for (const x of b) out += x.toString(16).padStart(2, '0'); return out; };
+  const newTraceId = () => { for (;;) { const id = hex(16); if (id !== ZERO_TRACE) return id; } };
+  const newSpanId = () => { for (;;) { const id = hex(8); if (id !== ZERO_SPAN) return id; } };
+  const parent = normalizeParent(spanOpts.parent);
+  const traceId = parent ? parent.traceId : newTraceId();
+  const parentSpanId = parent ? parent.spanId : undefined;
+  const traceFlags = parent ? parent.traceFlags : 0x01;
+  const spanId = newSpanId();
+  const startTime = clock.now();
+  let endTime = null;
+  let status = { code: 'unset' };
+  const attributes = redactObject(spanOpts.attributes || {});
+  const events = [];
+
+  const span = {
+    traceId,
+    spanId,
+    parentSpanId,
+    name: String(name),
+    traceFlags,
+    sampled: (traceFlags & 0x01) === 0x01,
+    startTime,
+    endTime: null,
+    status,
+    attributes,
+    events,
+    setAttribute(key, value) {
+      attributes[key] = redactObject({ [key]: value })[key];
+      return span;
+    },
+    addEvent(eventName, eventAttrs = {}) {
+      events.push({ name: String(eventName), time: clock.now(), attributes: redactObject(eventAttrs) });
+      return span;
+    },
+    setStatus(code, message) {
+      status = message ? { code, message: redactText(String(message)) } : { code };
+      return span;
+    },
+    context() {
+      return { traceId, spanId, traceFlags };
+    },
+    traceparent() {
+      return formatTraceparent({ traceId, spanId, traceFlags });
+    },
+    end() {
+      if (endTime !== null) return span;
+      endTime = clock.now();
+      span.endTime = endTime;
+      try {
+        exporter.export({
+          name: span.name,
+          ...(serviceName ? { serviceName } : {}),
+          traceId,
+          spanId,
+          ...(parentSpanId ? { parentSpanId } : {}),
+          startTime,
+          endTime,
+          durationMs: endTime - startTime,
+          status,
+          attributes: { ...attributes },
+          events: events.map((e) => ({ ...e })),
+        });
+      } catch {
+        /* 导出失败不得打断业务 */
+      }
+      return span;
+    },
+  };
+  return span;
+}
+
 /**
  * 追踪器工厂。随机源与时钟可注入，测试完全确定。
  * @param {{clock?: {now: () => number}, random?: {bytes: (n: number) => Uint8Array}, exporter?: {export: (r: any) => void}, serviceName?: string}} [opts]
@@ -87,74 +159,7 @@ export function createTracer(opts = {}) {
     }
   };
 
-  function startSpan(name, spanOpts = {}) {
-    const parent = normalizeParent(spanOpts.parent);
-    const traceId = parent ? parent.traceId : newTraceId();
-    const parentSpanId = parent ? parent.spanId : undefined;
-    const traceFlags = parent ? parent.traceFlags : 0x01;
-    const spanId = newSpanId();
-    const startTime = clock.now();
-    let endTime = null;
-    let status = { code: 'unset' };
-    const attributes = redactObject(spanOpts.attributes || {});
-    const events = [];
-
-    const span = {
-      traceId,
-      spanId,
-      parentSpanId,
-      name: String(name),
-      traceFlags,
-      sampled: (traceFlags & 0x01) === 0x01,
-      startTime,
-      endTime: null,
-      status,
-      attributes,
-      events,
-      setAttribute(key, value) {
-        attributes[key] = redactObject({ [key]: value })[key];
-        return span;
-      },
-      addEvent(eventName, eventAttrs = {}) {
-        events.push({ name: String(eventName), time: clock.now(), attributes: redactObject(eventAttrs) });
-        return span;
-      },
-      setStatus(code, message) {
-        status = message ? { code, message: redactText(String(message)) } : { code };
-        return span;
-      },
-      context() {
-        return { traceId, spanId, traceFlags };
-      },
-      traceparent() {
-        return formatTraceparent({ traceId, spanId, traceFlags });
-      },
-      end() {
-        if (endTime !== null) return span;
-        endTime = clock.now();
-        span.endTime = endTime;
-        try {
-          exporter.export({
-            name: span.name,
-            ...(serviceName ? { serviceName } : {}),
-            traceId,
-            spanId,
-            ...(parentSpanId ? { parentSpanId } : {}),
-            startTime,
-            endTime,
-            durationMs: endTime - startTime,
-            status,
-            attributes: { ...attributes },
-            events: events.map((e) => ({ ...e })),
-          });
-        } catch {
-          /* 导出失败不得打断业务 */
-        }
-        return span;
-      },
-    };
-    return span;
-  }
+  const startSpan = (name, spanOpts = {}) => startTracerSpan({ clock, random, exporter, serviceName }, name, spanOpts);
 
   return { startSpan, exporter, serviceName };
 }

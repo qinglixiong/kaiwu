@@ -21,6 +21,32 @@ function asPositiveInt(value, fallback, name) {
  *   maxContextChars?: number,
  * }} config
  */
+function assembleRagContext({ query, results, budget }) {
+  const used = [];
+  const skipped = [];
+  // 估算装配后长度：[n] + 空格 + 文本，块间两个换行
+  let length = 0;
+  for (const r of results) {
+    const marker = `[${used.length + 1}] `;
+    const addition = (used.length > 0 ? 2 : 0) + marker.length + r.text.length;
+    if (length + addition > budget) {
+      skipped.push(r.id);
+      continue;
+    }
+    used.push(r);
+    length += addition;
+  }
+  const context = used.map((r, i) => `[${i + 1}] ${r.text}`).join('\n\n');
+  const citations = used.map((r, i) => ({
+    marker: `[${i + 1}]`,
+    chunkId: r.id,
+    docId: r.docId,
+    chunkIndex: r.chunkIndex,
+    score: r.score,
+  }));
+  return { query, context, citations, used: used.length, skipped, results: used };
+}
+
 export function createRagPipeline(config = {}) {
   const { store, maxChars = 500, overlap = 50 } = config;
   if (!store || typeof store.add !== 'function' || typeof store.delete !== 'function' || typeof store.search !== 'function') {
@@ -90,29 +116,7 @@ export function createRagPipeline(config = {}) {
   function buildContext(query, { topK, minScore, filter, maxChars: contextBudget } = {}) {
     const budget = asPositiveInt(contextBudget, defaultMaxContextChars, 'maxChars');
     const { results } = retrieve(query, { topK, minScore, filter });
-    const used = [];
-    const skipped = [];
-    // 估算装配后长度：[n] + 空格 + 文本，块间两个换行
-    let length = 0;
-    for (const r of results) {
-      const marker = `[${used.length + 1}] `;
-      const addition = (used.length > 0 ? 2 : 0) + marker.length + r.text.length;
-      if (length + addition > budget) {
-        skipped.push(r.id);
-        continue;
-      }
-      used.push(r);
-      length += addition;
-    }
-    const context = used.map((r, i) => `[${i + 1}] ${r.text}`).join('\n\n');
-    const citations = used.map((r, i) => ({
-      marker: `[${i + 1}]`,
-      chunkId: r.id,
-      docId: r.docId,
-      chunkIndex: r.chunkIndex,
-      score: r.score,
-    }));
-    return { query, context, citations, used: used.length, skipped, results: used };
+    return assembleRagContext({ query, results, budget });
   }
 
   return Object.freeze({ ingest, remove, retrieve, buildContext, docs: () => [...docChunks.keys()] });

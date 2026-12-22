@@ -33,6 +33,24 @@ function rowsOf(data) {
   return [];
 }
 
+async function applyOfflineChange({ app, ensureContract }, { u, tenant, change }) {
+  const { op, resource, id, payload = {}, baseVersion } = change;
+  ensureContract(resource);
+  if (!['create', 'update', 'remove'].includes(op)) throw new OfflineSyncError('OFFLINE_OP_INVALID', `未知离线操作：${String(op)}`, 400);
+  if (op === 'create') return unwrap(await app.dispatchAs({ resource, action: 'add', actor: u, payload, tenant }));
+  if (id === undefined || id === null) throw new OfflineSyncError('OFFLINE_ID_REQUIRED', '离线更新/删除需要 id', 400);
+  if (baseVersion !== undefined && baseVersion !== null) {
+    let current;
+    try { current = unwrap(await app.dispatchAs({ resource, action: 'info', actor: u, payload: { id }, tenant })); }
+    catch (e) { if (e.status === 404) return { __conflict: { code: 'OFFLINE_NOT_FOUND', resource, id, baseVersion, current: null } }; throw e; }
+    const currentVersion = current?.version ?? 0;
+    if (Number(currentVersion) !== Number(baseVersion)) return { __conflict: { code: 'OFFLINE_CONFLICT', resource, id, baseVersion, currentVersion, current } };
+  }
+  const action = op === 'update' ? 'update' : 'remove';
+  const body = op === 'update' ? { id, ...payload, ...(baseVersion !== undefined && baseVersion !== null ? { version: baseVersion } : {}) } : { id, ...(baseVersion !== undefined && baseVersion !== null ? { version: baseVersion } : {}) };
+  return unwrap(await app.dispatchAs({ resource, action, actor: u, payload: body, tenant }));
+}
+
 export function createOfflineSyncBridge({ app, contracts = [], clock = { now: () => 1700000000000 } } = {}) {
   if (!app || typeof app.dispatchAs !== 'function') throw new OfflineSyncError('OFFLINE_CONFIG_INVALID', '离线同步需要 CRUD 应用', 500);
   const contractMap = new Map(contracts.map((c) => [c.name, c]));
@@ -53,23 +71,7 @@ export function createOfflineSyncBridge({ app, contracts = [], clock = { now: ()
     const changed = since ? rows.filter((r) => stamp(r) > Number(since)) : rows;
     return Object.freeze({ resource, cursor: clock.now(), since, full: !since, rows: changed, degraded: !since, etag: fingerprintOf(changed) });
   }
-  async function applyOne({ u, tenant, change }) {
-    const { op, resource, id, payload = {}, baseVersion } = change;
-    ensureContract(resource);
-    if (!['create', 'update', 'remove'].includes(op)) throw new OfflineSyncError('OFFLINE_OP_INVALID', `未知离线操作：${String(op)}`, 400);
-    if (op === 'create') return unwrap(await app.dispatchAs({ resource, action: 'add', actor: u, payload, tenant }));
-    if (id === undefined || id === null) throw new OfflineSyncError('OFFLINE_ID_REQUIRED', '离线更新/删除需要 id', 400);
-    if (baseVersion !== undefined && baseVersion !== null) {
-      let current;
-      try { current = unwrap(await app.dispatchAs({ resource, action: 'info', actor: u, payload: { id }, tenant })); }
-      catch (e) { if (e.status === 404) return { __conflict: { code: 'OFFLINE_NOT_FOUND', resource, id, baseVersion, current: null } }; throw e; }
-      const currentVersion = current?.version ?? 0;
-      if (Number(currentVersion) !== Number(baseVersion)) return { __conflict: { code: 'OFFLINE_CONFLICT', resource, id, baseVersion, currentVersion, current } };
-    }
-    const action = op === 'update' ? 'update' : 'remove';
-    const body = op === 'update' ? { id, ...payload, ...(baseVersion !== undefined && baseVersion !== null ? { version: baseVersion } : {}) } : { id, ...(baseVersion !== undefined && baseVersion !== null ? { version: baseVersion } : {}) };
-    return unwrap(await app.dispatchAs({ resource, action, actor: u, payload: body, tenant }));
-  }
+  const applyOne = (args) => applyOfflineChange({ app, ensureContract }, args);
   async function push({ user, tenant = 't1', changes = [] } = {}) {
     const u = normalizeUser(user);
     if (!u?.id) throw new OfflineSyncError('UNAUTHORIZED', '未登录', 401);

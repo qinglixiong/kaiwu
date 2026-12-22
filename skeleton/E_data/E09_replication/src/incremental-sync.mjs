@@ -90,6 +90,32 @@ export async function applyChange(target, change, { conflictPolicy = 'source-win
  *   onBatch?: (info: object) => void,
  * }} options
  */
+function validateSyncOptions({ feed, target, batchSize, conflictPolicy }) {
+  if (!feed || typeof feed.readChanges !== 'function') {
+    throw new SyncError('FEED_INVALID', '变更流必须提供 readChanges({ since, limit })');
+  }
+  assertDataSourceLike(target, 'target');
+  if (!Number.isInteger(batchSize) || batchSize < 1) {
+    throw new SyncError('BATCH_SIZE_INVALID', `batchSize 必须是 >=1 的整数：${String(batchSize)}`);
+  }
+  if (!POLICIES.has(conflictPolicy)) {
+    throw new SyncError('CONFLICT_POLICY_INVALID', `conflictPolicy 只支持 source-wins/target-wins/fail：${String(conflictPolicy)}`);
+  }
+}
+
+function assertChangeOrder(changes) {
+  let previous = null;
+  for (const change of changes) {
+    if (!change || !Number.isInteger(change.position) || change.position < 0) {
+      throw new SyncError('CHANGE_INVALID', `变更缺少合法 position：${String(change?.position)}`);
+    }
+    if (previous !== null && change.position <= previous) {
+      throw new SyncError('CHANGE_ORDER_INVALID', `变更未按 position 严格升序：${change.position} <= ${previous}`, { position: change.position, previous });
+    }
+    previous = change.position;
+  }
+}
+
 export async function runIncrementalSync({
   feed,
   target,
@@ -102,16 +128,7 @@ export async function runIncrementalSync({
   versionField = 'version',
   onBatch,
 } = {}) {
-  if (!feed || typeof feed.readChanges !== 'function') {
-    throw new SyncError('FEED_INVALID', '变更流必须提供 readChanges({ since, limit })');
-  }
-  assertDataSourceLike(target, 'target');
-  if (!Number.isInteger(batchSize) || batchSize < 1) {
-    throw new SyncError('BATCH_SIZE_INVALID', `batchSize 必须是 >=1 的整数：${String(batchSize)}`);
-  }
-  if (!POLICIES.has(conflictPolicy)) {
-    throw new SyncError('CONFLICT_POLICY_INVALID', `conflictPolicy 只支持 source-wins/target-wins/fail：${String(conflictPolicy)}`);
-  }
+  validateSyncOptions({ feed, target, batchSize, conflictPolicy });
 
   let checkpoint = since;
   let resumedFrom = null;
@@ -141,16 +158,7 @@ export async function runIncrementalSync({
       }
       break;
     }
-    let previous = null;
-    for (const change of changes) {
-      if (!change || !Number.isInteger(change.position) || change.position < 0) {
-        throw new SyncError('CHANGE_INVALID', `变更缺少合法 position：${String(change?.position)}`);
-      }
-      if (previous !== null && change.position <= previous) {
-        throw new SyncError('CHANGE_ORDER_INVALID', `变更未按 position 严格升序：${change.position} <= ${previous}`, { position: change.position, previous });
-      }
-      previous = change.position;
-    }
+    assertChangeOrder(changes);
 
     for (const change of changes) {
       const result = await applyChange(target, change, { conflictPolicy, versionField });

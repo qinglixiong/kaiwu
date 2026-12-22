@@ -124,7 +124,7 @@ test('商城前台：商品与订单闭环', async (t) => {
     assert.equal(row.amount, 88.5);
 
     const s = await admin.postForm('/storefront/business/orders/orders', {
-      _action: 'orders.status', _next: '/storefront/business/orders/orders', id: row.id, status: '已支付',
+      _action: 'orders.updateStatus', _next: '/storefront/business/orders/orders', id: row.id, status: '已支付',
     });
     assert.equal(s.status, 303);
     assert.equal(app.stores.get('storefront').get('orders', row.id).status, '已支付');

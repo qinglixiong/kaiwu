@@ -23,6 +23,78 @@ function assertTopic(topic) {
  * 创建内存消息总线。
  * @param {{ now?: () => number }} deps
  */
+
+function publishToBus({ topics, now }, topic, rawEvent, { key } = {}) {
+  assertTopic(topic);
+  // 缺 specversion/time 时按 CloudEvents 1.0 补齐（构造错误仍按 BusError 抛出）
+  const event = rawEvent && typeof rawEvent === 'object' && rawEvent.specversion === undefined
+    ? createEvent(rawEvent, { now })
+    : assertEvent(rawEvent);
+  if (key !== undefined && (typeof key !== 'string' || key.trim() === '')) {
+    throw new BusError('KEY_INVALID', `分区键 key 必须是非空字符串：${String(key)}`);
+  }
+  let log = topics.get(topic);
+  if (!log) { log = []; topics.set(topic, log); }
+  const partitionKey = key ?? event.subject ?? event.id;
+  const message = Object.freeze({
+    topic,
+    offset: log.length + 1,
+    key: partitionKey,
+    event: structuredClone(event),
+    publishedAt: now(),
+  });
+  log.push(message);
+  return { topic, offset: message.offset, key: partitionKey, event: structuredClone(event) };
+}
+
+function createSubscription({ topicLog, state, topic, group }) {
+  let position = state.committedOffset;
+
+  function poll({ max = 100 } = {}) {
+    if (!Number.isInteger(max) || max < 1) throw new BusError('MAX_INVALID', `max 必须是正整数：${String(max)}`);
+    const log = topicLog(topic);
+    const pending = log.slice(position, position + max).map((m) => Object.freeze(structuredClone(m)));
+    return { messages: pending, committedOffset: state.committedOffset, position };
+  }
+
+  /** ack(message | offset)：提交到该消息/偏移（只能前进不能倒退）。 */
+  function ack(target) {
+    const offset = typeof target === 'number' ? target : target?.offset;
+    if (!Number.isInteger(offset) || offset < 0) throw new BusError('ACK_INVALID', `ack 需要消息对象或非负整数 offset：${String(offset)}`);
+    const log = topicLog(topic);
+    if (offset > log.length) throw new BusError('ACK_INVALID', `ack offset ${offset} 超过日志末位 ${log.length}`);
+    if (offset > state.committedOffset) {
+      state.committedOffset = offset;
+      if (position < offset) position = offset;
+    }
+    return { committedOffset: state.committedOffset };
+  }
+
+  /**
+   * 消费循环：顺序调用 handler(message)；整批成功才 ack 末条（默认提交）。
+   * handler 抛错时：默认不提交（next poll 重投该批），可选 autoCommit=false 由调用方自己 ack。
+   */
+  async function consume({ max = 100, maxBatches = Infinity, handler, autoCommit = true } = {}) {
+    if (typeof handler !== 'function') throw new BusError('HANDLER_INVALID', 'consume 需要 handler 函数');
+    let handled = 0;
+    let batches = 0;
+    while (batches < maxBatches) {
+      const { messages } = poll({ max });
+      if (messages.length === 0) break;
+      for (const message of messages) {
+        await handler(message);
+        handled += 1;
+      }
+      batches += 1;
+      if (autoCommit) ack(messages[messages.length - 1].offset);
+      if (messages.length < max) break;
+    }
+    return { handled, batches, committedOffset: state.committedOffset };
+  }
+
+  return { poll, ack, consume };
+}
+
 export function createMemoryBus({ now = Date.now } = {}) {
   if (typeof now !== 'function') throw new BusError('NOW_INVALID', 'now 必须是返回毫秒数的函数');
   const topics = new Map(); // topic → message[]
@@ -37,27 +109,7 @@ export function createMemoryBus({ now = Date.now } = {}) {
     return log;
   }
 
-  function publish(topic, rawEvent, { key } = {}) {
-    assertTopic(topic);
-    // 缺 specversion/time 时按 CloudEvents 1.0 补齐（构造错误仍按 BusError 抛出）
-    const event = rawEvent && typeof rawEvent === 'object' && rawEvent.specversion === undefined
-      ? createEvent(rawEvent, { now })
-      : assertEvent(rawEvent);
-    if (key !== undefined && (typeof key !== 'string' || key.trim() === '')) {
-      throw new BusError('KEY_INVALID', `分区键 key 必须是非空字符串：${String(key)}`);
-    }
-    const log = topicLog(topic);
-    const partitionKey = key ?? event.subject ?? event.id;
-    const message = Object.freeze({
-      topic,
-      offset: log.length + 1,
-      key: partitionKey,
-      event: structuredClone(event),
-      publishedAt: now(),
-    });
-    log.push(message);
-    return { topic, offset: message.offset, key: partitionKey, event: structuredClone(event) };
-  }
+  const publish = (topic, rawEvent, opts) => publishToBus({ topics, now }, topic, rawEvent, opts);
 
   function publishMany(topic, items) {
     if (!Array.isArray(items)) throw new BusError('MESSAGES_INVALID', 'publishMany 需要数组');
@@ -95,49 +147,7 @@ export function createMemoryBus({ now = Date.now } = {}) {
     } else if (from !== 'earliest' && from !== 'latest') {
       throw new BusError('FROM_INVALID', `from 只支持 earliest/latest/非负整数：${String(from)}`);
     }
-    let position = state.committedOffset;
-
-    function poll({ max = 100 } = {}) {
-      if (!Number.isInteger(max) || max < 1) throw new BusError('MAX_INVALID', `max 必须是正整数：${String(max)}`);
-      const log = topicLog(topic);
-      const pending = log.slice(position, position + max).map((m) => Object.freeze(structuredClone(m)));
-      return { messages: pending, committedOffset: state.committedOffset, position };
-    }
-
-    /** ack(message | offset)：提交到该消息/偏移（只能前进不能倒退）。 */
-    function ack(target) {
-      const offset = typeof target === 'number' ? target : target?.offset;
-      if (!Number.isInteger(offset) || offset < 0) throw new BusError('ACK_INVALID', `ack 需要消息对象或非负整数 offset：${String(offset)}`);
-      const log = topicLog(topic);
-      if (offset > log.length) throw new BusError('ACK_INVALID', `ack offset ${offset} 超过日志末位 ${log.length}`);
-      if (offset > state.committedOffset) {
-        state.committedOffset = offset;
-        if (position < offset) position = offset;
-      }
-      return { committedOffset: state.committedOffset };
-    }
-
-    /**
-     * 消费循环：顺序调用 handler(message)；整批成功才 ack 末条（默认提交）。
-     * handler 抛错时：默认不提交（next poll 重投该批），可选 autoCommit=false 由调用方自己 ack。
-     */
-    async function consume({ max = 100, maxBatches = Infinity, handler, autoCommit = true } = {}) {
-      if (typeof handler !== 'function') throw new BusError('HANDLER_INVALID', 'consume 需要 handler 函数');
-      let handled = 0;
-      let batches = 0;
-      while (batches < maxBatches) {
-        const { messages } = poll({ max });
-        if (messages.length === 0) break;
-        for (const message of messages) {
-          await handler(message);
-          handled += 1;
-        }
-        batches += 1;
-        if (autoCommit) ack(messages[messages.length - 1].offset);
-        if (messages.length < max) break;
-      }
-      return { handled, batches, committedOffset: state.committedOffset };
-    }
+    const { poll, ack, consume } = createSubscription({ topicLog, state, topic, group });
 
     return Object.freeze({ topic, group, poll, ack, consume });
   }

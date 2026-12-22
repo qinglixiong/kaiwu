@@ -56,7 +56,7 @@ export default function view(ctx) {
     statusBadge(o.status),
     canWrite
       ? h('form', { method: 'post', action: ctx.page.route, class: 'app-inline-form app-actions' }, [
-          csrfInput(ctx), hiddenInput('_action', 'orders.status'), hiddenInput('id', o.id), hiddenInput('_next', ctx.page.route),
+          csrfInput(ctx), hiddenInput('_action', 'orders.updateStatus'), hiddenInput('id', o.id), hiddenInput('_next', ctx.page.route),
           h('select', { class: 'app-select', name: 'status', style: { width: '104px', height: '26px' } }, STATUSES.map((s) => h('option', { value: s, selected: s === o.status }, s))),
           submitBtn('改状态', { variant: 'ghost', size: 'sm' }),
         ])

@@ -64,6 +64,43 @@ export const createSwitchController = (props = {}) => createToggleController('sw
 export function selectItemsOf(props) {
   return (props.items ?? []).map((it) => (typeof it === 'string' ? { label: it, value: it } : it));
 }
+function selectOpenWith(state, p, open, highlight) {
+  if (open !== state.open) p.onOpenChange?.(open);
+  return { state: { ...state, open, highlighted: highlight } };
+}
+
+function selectKeydownResult(state, ev, p, { items, enabled, cur }) {
+  const openWith = (open, highlight) => selectOpenWith(state, p, open, highlight);
+  const k = ev.key;
+  if (!state.open && (k === 'ArrowDown' || k === 'ArrowUp' || k === 'Enter' || k === ' ')) {
+    if (p.disabled) return null;
+    return openWith(true, cur >= 0 ? cur : enabled[0] ?? -1);
+  }
+  if (k === 'Escape' && state.open) return openWith(false, -1);
+  if (k === 'ArrowDown' || k === 'ArrowUp') {
+    const at = enabled.indexOf(state.highlighted);
+    const step = k === 'ArrowDown' ? 1 : -1;
+    const pos = at < 0 ? (step > 0 ? 0 : enabled.length - 1) : (at + step + enabled.length) % enabled.length;
+    return { state: { ...state, highlighted: enabled[pos] ?? -1 } };
+  }
+  if (k === 'Home') return { state: { ...state, highlighted: enabled[0] ?? -1 } };
+  if (k === 'End') return { state: { ...state, highlighted: enabled[enabled.length - 1] ?? -1 } };
+  if (k === 'Enter' || k === ' ') return k === ' ' && !state.open ? null : (state.highlighted >= 0 ? { handled: true, state: selectCommit(state, state.highlighted, items, p) } : null);
+  if (k === 'Tab') return state.open ? openWith(false, -1) : null;
+  if (typeof k === 'string' && k.length === 1) {
+    const key = k.toLowerCase();
+    const buf = (state.typeahead + key).slice(-20);
+    const hit = items.findIndex((it) => !it.disabled && String(it.label ?? it.value).toLowerCase().startsWith(buf));
+    const fallback = hit >= 0 ? hit : items.findIndex((it) => !it.disabled && String(it.label ?? it.value).toLowerCase().startsWith(key));
+    if (fallback >= 0) {
+      if (p.onTypeahead) p.onTypeahead(buf);
+      return { state: { ...state, highlighted: fallback, typeahead: fallback === hit ? buf : key } };
+    }
+    return { state: { ...state, typeahead: key } };
+  }
+  return null;
+}
+
 export function createSelectController(props = {}) {
   return defineController(
     'select',
@@ -73,10 +110,7 @@ export function createSelectController(props = {}) {
       const items = selectItemsOf(p);
       const enabled = items.map((it, i) => (it.disabled ? -1 : i)).filter((i) => i >= 0);
       const cur = items.findIndex((it) => it.value === state.value);
-      const openWith = (open, highlight) => {
-        if (open !== state.open) p.onOpenChange?.(open);
-        return { state: { ...state, open, highlighted: highlight } };
-      };
+      const openWith = (open, highlight) => selectOpenWith(state, p, open, highlight);
       switch (ev.type) {
         case 'open':
           if (p.disabled || state.open) return null;
@@ -101,36 +135,8 @@ export function createSelectController(props = {}) {
           if (p.value !== undefined) return { state: { ...state, open: false, highlighted: -1 }, handled: true };
           return { state: { ...state, value: item.value, open: false, highlighted: -1 } };
         }
-        case 'keydown': {
-          const k = ev.key;
-          if (!state.open && (k === 'ArrowDown' || k === 'ArrowUp' || k === 'Enter' || k === ' ')) {
-            if (p.disabled) return null;
-            return openWith(true, cur >= 0 ? cur : enabled[0] ?? -1);
-          }
-          if (k === 'Escape' && state.open) return openWith(false, -1);
-          if (k === 'ArrowDown' || k === 'ArrowUp') {
-            const at = enabled.indexOf(state.highlighted);
-            const step = k === 'ArrowDown' ? 1 : -1;
-            const pos = at < 0 ? (step > 0 ? 0 : enabled.length - 1) : (at + step + enabled.length) % enabled.length;
-            return { state: { ...state, highlighted: enabled[pos] ?? -1 } };
-          }
-          if (k === 'Home') return { state: { ...state, highlighted: enabled[0] ?? -1 } };
-          if (k === 'End') return { state: { ...state, highlighted: enabled[enabled.length - 1] ?? -1 } };
-          if (k === 'Enter' || k === ' ') return k === ' ' && !state.open ? null : (state.highlighted >= 0 ? { handled: true, state: selectCommit(state, state.highlighted, items, p) } : null);
-          if (k === 'Tab') return state.open ? openWith(false, -1) : null;
-          if (typeof k === 'string' && k.length === 1) {
-            const key = k.toLowerCase();
-            const buf = (state.typeahead + key).slice(-20);
-            const hit = items.findIndex((it) => !it.disabled && String(it.label ?? it.value).toLowerCase().startsWith(buf));
-            const fallback = hit >= 0 ? hit : items.findIndex((it) => !it.disabled && String(it.label ?? it.value).toLowerCase().startsWith(key));
-            if (fallback >= 0) {
-              if (p.onTypeahead) p.onTypeahead(buf);
-              return { state: { ...state, highlighted: fallback, typeahead: fallback === hit ? buf : key } };
-            }
-            return { state: { ...state, typeahead: key } };
-          }
-          return null;
-        }
+        case 'keydown':
+          return selectKeydownResult(state, ev, p, { items, enabled, cur });
         case 'typeahead.timeout':
           return state.typeahead ? { state: { ...state, typeahead: '' } } : null;
         default:

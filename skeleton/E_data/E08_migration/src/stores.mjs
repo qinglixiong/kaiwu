@@ -66,19 +66,7 @@ function writeStoreOf(compiled, collection, context) {
  *   historyTable?: string,
  * }} options
  */
-export async function migrateStores(options = {}) {
-  const { tables = [], migrations = [], allowMigrate = () => true, now = () => Date.now(), historyTable } = options;
-  if (typeof allowMigrate !== 'function') throw new MigrationError('ALLOW_MIGRATE_INVALID', 'allowMigrate 必须是函数');
-  const storeMap = normalizeStores(options.stores);
-  if (!options.routes || typeof options.routes !== 'object') throw new MigrationError('ROUTES_REQUIRED', 'migrateStores 需要 routes（声明表或已编译路由投影）');
-  const compiled = typeof options.routes.require === 'function' && typeof options.routes.names === 'function'
-    ? options.routes
-    : defineRepositoryRoutes(options.routes, { has: (name) => storeMap.has(name) });
-
-  // 先全局校验迁移清单（id/重复/升序/up），避免某 store 过滤后才漏检
-  const migrationList = validateMigrations(migrations);
-  const allowed = async (storeName, target) => Boolean(await allowMigrate(storeName, target));
-
+async function collectTableTargets({ tables, compiled, storeMap, allowed }) {
   const tableTargets = new Map();
   const skippedTables = new Map();
   const nonSqlTables = new Map();
@@ -102,7 +90,10 @@ export async function migrateStores(options = {}) {
     }
     pushTo(tableTargets, storeName, table);
   }
+  return { tableTargets, skippedTables, nonSqlTables };
+}
 
+async function collectMigrationTargets({ migrationList, compiled, storeMap, allowed }) {
   const migrationTargets = new Map();
   const skippedMigrations = new Map();
   const nonSqlMigrations = new Map();
@@ -135,6 +126,25 @@ export async function migrateStores(options = {}) {
       }
     }
   }
+  return { migrationTargets, skippedMigrations, nonSqlMigrations };
+}
+
+export async function migrateStores(options = {}) {
+  const { tables = [], migrations = [], allowMigrate = () => true, now = () => Date.now(), historyTable } = options;
+  if (typeof allowMigrate !== 'function') throw new MigrationError('ALLOW_MIGRATE_INVALID', 'allowMigrate 必须是函数');
+  const storeMap = normalizeStores(options.stores);
+  if (!options.routes || typeof options.routes !== 'object') throw new MigrationError('ROUTES_REQUIRED', 'migrateStores 需要 routes（声明表或已编译路由投影）');
+  const compiled = typeof options.routes.require === 'function' && typeof options.routes.names === 'function'
+    ? options.routes
+    : defineRepositoryRoutes(options.routes, { has: (name) => storeMap.has(name) });
+
+  // 先全局校验迁移清单（id/重复/升序/up），避免某 store 过滤后才漏检
+  const migrationList = validateMigrations(migrations);
+  const allowed = async (storeName, target) => Boolean(await allowMigrate(storeName, target));
+
+  const { tableTargets, skippedTables, nonSqlTables } = await collectTableTargets({ tables, compiled, storeMap, allowed });
+
+  const { migrationTargets, skippedMigrations, nonSqlMigrations } = await collectMigrationTargets({ migrationList, compiled, storeMap, allowed });
 
   const reportStores = [];
   for (const store of storeMap.values()) {

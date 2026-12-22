@@ -202,6 +202,81 @@ export function rowKeyOf(row, index, rowKey) {
   if (typeof rowKey === 'string') return String(row[rowKey]);
   return String(index);
 }
+function tableSortResult(state, ev, p, sortNow) {
+  const cur = sortNow.find((r) => r.key === ev.key);
+  const nextDir = !cur ? 'asc' : cur.dir === 'asc' ? 'desc' : null;
+  let next;
+  if (ev.shiftKey) {
+    const rest = sortNow.filter((r) => r.key !== ev.key);
+    next = nextDir ? [...rest, { key: ev.key, dir: nextDir }] : rest;
+  } else {
+    next = nextDir ? [{ key: ev.key, dir: nextDir }] : [];
+  }
+  p.onSortChange?.(next);
+  return p.sort !== undefined ? { handled: true } : { state: { ...state, sort: next } };
+}
+
+function tableSelectResult(state, ev, p, selNow) {
+  if (ev.type === 'select.all') {
+    const keys = (ev.allKeys ?? []).map(String);
+    const checked = Boolean(ev.checked);
+    const next = checked ? [...new Set([...selNow, ...keys])] : selNow.filter((k) => !keys.includes(k));
+    p.onSelectionChange?.(next);
+    return p.selectedKeys !== undefined ? { state: { ...state, anchor: null }, handled: true } : { state: { ...state, selectedKeys: next, anchor: null } };
+  }
+  const key = String(ev.key);
+  const checked = ev.checked !== undefined ? Boolean(ev.checked) : !selNow.includes(key);
+  let next;
+  if (ev.shiftKey && state.anchor && state.anchor !== key) {
+    const keys = (ev.allKeys ?? []).map(String);
+    const a = keys.indexOf(state.anchor);
+    const b = keys.indexOf(key);
+    if (a >= 0 && b >= 0) {
+      const [lo, hi] = a < b ? [a, b] : [b, a];
+      const range = keys.slice(lo, hi + 1);
+      next = checked ? [...new Set([...selNow, ...range])] : selNow.filter((k) => !range.includes(k));
+    } else next = checked ? [...new Set([...selNow, key])] : selNow.filter((k) => k !== key);
+  } else {
+    next = checked ? [...new Set([...selNow, key])] : selNow.filter((k) => k !== key);
+  }
+  p.onSelectionChange?.(next);
+  const anchor = ev.shiftKey ? state.anchor : key;
+  return p.selectedKeys !== undefined ? { state: { ...state, anchor }, handled: true } : { state: { ...state, selectedKeys: next, anchor } };
+}
+
+function commitTableWidths(state, p, widthsNow, next) {
+  const changed = JSON.stringify(next) !== JSON.stringify(widthsNow);
+  if (changed) p.onColumnWidthsChange?.(next);
+  return p.columnWidths !== undefined ? { handled: true } : { state: { ...state, columnWidths: next } };
+}
+
+function tableResizeResult(state, ev, p, { widthsNow, minWidth }) {
+  switch (ev.type) {
+    case 'col.resize.start': {
+      const startWidth = Math.max(minWidth, Number(widthsNow[ev.key] ?? ev.width ?? 120));
+      return { state: { ...state, resizing: { key: String(ev.key), startX: Number(ev.clientX ?? 0), startWidth } } };
+    }
+    case 'col.resize.move': {
+      if (!state.resizing) return null;
+      const width = Math.max(minWidth, Math.round(state.resizing.startWidth + (Number(ev.clientX ?? 0) - state.resizing.startX)));
+      const next = { ...widthsNow, [state.resizing.key]: width };
+      if (JSON.stringify(next) === JSON.stringify(widthsNow)) return { handled: true };
+      p.onColumnWidthsChange?.(next);
+      return p.columnWidths !== undefined ? { state: { ...state, resizing: { ...state.resizing, startWidth: width, startX: Number(ev.clientX ?? 0) }, handled: true } } : { state: { ...state, columnWidths: next } };
+    }
+    case 'col.resize.end':
+      return state.resizing ? { state: { ...state, resizing: null } } : null;
+    case 'col.resize.by': {
+      const cur = Math.max(minWidth, Number(widthsNow[ev.key] ?? 120));
+      const next = { ...widthsNow, [ev.key]: Math.max(minWidth, Math.round(cur + Number(ev.delta ?? 0))) };
+      if (next[ev.key] === widthsNow[ev.key]) return { handled: true };
+      return commitTableWidths(state, p, widthsNow, next);
+    }
+    default:
+      return null;
+  }
+}
+
 export function createTableController(props = {}) {
   return defineController(
     'table',
@@ -212,52 +287,13 @@ export function createTableController(props = {}) {
       const selNow = p.selectedKeys !== undefined ? p.selectedKeys : state.selectedKeys;
       const widthsNow = p.columnWidths !== undefined ? p.columnWidths : state.columnWidths;
       const minWidth = Math.max(24, Number(p.minColumnWidth ?? 64));
-      const commitWidths = (next) => {
-        const changed = JSON.stringify(next) !== JSON.stringify(widthsNow);
-        if (changed) p.onColumnWidthsChange?.(next);
-        return p.columnWidths !== undefined ? { handled: true } : { state: { ...state, columnWidths: next } };
-      };
+      const commitWidths = (next) => commitTableWidths(state, p, widthsNow, next);
       switch (ev.type) {
-        case 'sort.cycle': {
-          const cur = sortNow.find((r) => r.key === ev.key);
-          const nextDir = !cur ? 'asc' : cur.dir === 'asc' ? 'desc' : null;
-          let next;
-          if (ev.shiftKey) {
-            const rest = sortNow.filter((r) => r.key !== ev.key);
-            next = nextDir ? [...rest, { key: ev.key, dir: nextDir }] : rest;
-          } else {
-            next = nextDir ? [{ key: ev.key, dir: nextDir }] : [];
-          }
-          p.onSortChange?.(next);
-          return p.sort !== undefined ? { handled: true } : { state: { ...state, sort: next } };
-        }
-        case 'select.toggle': {
-          const key = String(ev.key);
-          const checked = ev.checked !== undefined ? Boolean(ev.checked) : !selNow.includes(key);
-          let next;
-          if (ev.shiftKey && state.anchor && state.anchor !== key) {
-            const keys = (ev.allKeys ?? []).map(String);
-            const a = keys.indexOf(state.anchor);
-            const b = keys.indexOf(key);
-            if (a >= 0 && b >= 0) {
-              const [lo, hi] = a < b ? [a, b] : [b, a];
-              const range = keys.slice(lo, hi + 1);
-              next = checked ? [...new Set([...selNow, ...range])] : selNow.filter((k) => !range.includes(k));
-            } else next = checked ? [...new Set([...selNow, key])] : selNow.filter((k) => k !== key);
-          } else {
-            next = checked ? [...new Set([...selNow, key])] : selNow.filter((k) => k !== key);
-          }
-          p.onSelectionChange?.(next);
-          const anchor = ev.shiftKey ? state.anchor : key;
-          return p.selectedKeys !== undefined ? { state: { ...state, anchor }, handled: true } : { state: { ...state, selectedKeys: next, anchor } };
-        }
-        case 'select.all': {
-          const keys = (ev.allKeys ?? []).map(String);
-          const checked = Boolean(ev.checked);
-          const next = checked ? [...new Set([...selNow, ...keys])] : selNow.filter((k) => !keys.includes(k));
-          p.onSelectionChange?.(next);
-          return p.selectedKeys !== undefined ? { state: { ...state, anchor: null }, handled: true } : { state: { ...state, selectedKeys: next, anchor: null } };
-        }
+        case 'sort.cycle':
+          return tableSortResult(state, ev, p, sortNow);
+        case 'select.toggle':
+        case 'select.all':
+          return tableSelectResult(state, ev, p, selNow);
         case 'group.toggle': {
           const id = String(ev.key);
           const collapsed = state.collapsedGroups.includes(id) ? state.collapsedGroups.filter((x) => x !== id) : [...state.collapsedGroups, id];
@@ -269,26 +305,11 @@ export function createTableController(props = {}) {
           p.onScroll?.(top);
           return { state: { ...state, scrollTop: top } };
         }
-        case 'col.resize.start': {
-          const startWidth = Math.max(minWidth, Number(widthsNow[ev.key] ?? ev.width ?? 120));
-          return { state: { ...state, resizing: { key: String(ev.key), startX: Number(ev.clientX ?? 0), startWidth } } };
-        }
-        case 'col.resize.move': {
-          if (!state.resizing) return null;
-          const width = Math.max(minWidth, Math.round(state.resizing.startWidth + (Number(ev.clientX ?? 0) - state.resizing.startX)));
-          const next = { ...widthsNow, [state.resizing.key]: width };
-          if (JSON.stringify(next) === JSON.stringify(widthsNow)) return { handled: true };
-          p.onColumnWidthsChange?.(next);
-          return p.columnWidths !== undefined ? { state: { ...state, resizing: { ...state.resizing, startWidth: width, startX: Number(ev.clientX ?? 0) }, handled: true } } : { state: { ...state, columnWidths: next } };
-        }
+        case 'col.resize.start':
+        case 'col.resize.move':
         case 'col.resize.end':
-          return state.resizing ? { state: { ...state, resizing: null } } : null;
-        case 'col.resize.by': {
-          const cur = Math.max(minWidth, Number(widthsNow[ev.key] ?? 120));
-          const next = { ...widthsNow, [ev.key]: Math.max(minWidth, Math.round(cur + Number(ev.delta ?? 0))) };
-          if (next[ev.key] === widthsNow[ev.key]) return { handled: true };
-          return commitWidths(next);
-        }
+        case 'col.resize.by':
+          return tableResizeResult(state, ev, p, { widthsNow, minWidth });
         default: return null;
       }
     },

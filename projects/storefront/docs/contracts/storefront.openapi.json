@@ -114,9 +114,9 @@
         }
       }
     },
-    "/api/storefront/orders.status": {
+    "/api/storefront/orders.updateStatus": {
       "post": {
-        "x-kaiwu-action": "orders.status",
+        "x-kaiwu-action": "orders.updateStatus",
         "x-kaiwu-require": ["write", "business"],
         "summary": "修改订单状态",
         "requestBody": {

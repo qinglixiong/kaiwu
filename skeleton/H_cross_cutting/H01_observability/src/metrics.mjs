@@ -29,17 +29,56 @@ function formatLabels(pairs) {
   return `{${pairs.map(([k, v]) => `${k}="${escapeLabelValue(v)}"`).join(',')}}`;
 }
 
+function cloneMetricLabels(labels) {
+  if (!labels || typeof labels !== 'object') return {};
+  const out = {};
+  for (const k of Object.keys(labels).sort()) out[k] = labels[k];
+  return out;
+}
+
+function recordHistogramObservation(def, labels, value) {
+  const clean = cloneMetricLabels(labels);
+  const key = labelKey(clean);
+  let entry = def.values.get(key);
+  if (!entry) {
+    entry = { labels: clean, buckets: new Array(def.buckets.length).fill(0), sum: 0, count: 0 };
+    def.values.set(key, entry);
+  }
+  let idx = def.buckets.findIndex((b) => value <= b);
+  if (idx === -1) idx = def.buckets.length; // +Inf 只计入 count/sum
+  for (let i = idx; i < def.buckets.length; i++) entry.buckets[i] += 1;
+  entry.sum += value;
+  entry.count += 1;
+}
+
+function renderPrometheusText(metrics) {
+  const lines = [];
+  for (const d of [...metrics.values()].sort((a, b) => a.name.localeCompare(b.name))) {
+    if (d.help) lines.push(`# HELP ${d.name} ${d.help.replace(/\n/g, '\\n')}`);
+    lines.push(`# TYPE ${d.name} ${d.type}`);
+    const series = [...d.values.values()].sort((a, b) => labelKey(a.labels).localeCompare(labelKey(b.labels)));
+    for (const s of series) {
+      const pairs = Object.entries(s.labels).sort(([a], [b]) => a.localeCompare(b));
+      if (d.type === 'histogram') {
+        d.buckets.forEach((bound, i) => {
+          lines.push(`${d.name}_bucket${formatLabels([...pairs, ['le', String(bound)]])} ${s.buckets[i]}`);
+        });
+        lines.push(`${d.name}_bucket${formatLabels([...pairs, ['le', '+Inf']])} ${s.count}`);
+        lines.push(`${d.name}_sum${formatLabels(pairs)} ${s.sum}`);
+        lines.push(`${d.name}_count${formatLabels(pairs)} ${s.count}`);
+      } else {
+        lines.push(`${d.name}${formatLabels(pairs)} ${s.value}`);
+      }
+    }
+  }
+  return lines.join('\n') + (lines.length ? '\n' : '');
+}
+
 export function createMetricsRegistry({ clock } = {}) {
   /** @type {Map<string, any>} */
   const metrics = new Map();
   const now = () => (clock && typeof clock.now === 'function' ? clock.now() : Date.now());
 
-  function cloneLabels(labels) {
-    if (!labels || typeof labels !== 'object') return {};
-    const out = {};
-    for (const k of Object.keys(labels).sort()) out[k] = labels[k];
-    return out;
-  }
 
   function define(name, type, help, extra = {}) {
     assertMetricName(name);
@@ -64,7 +103,7 @@ export function createMetricsRegistry({ clock } = {}) {
     inc(name, labels, value = 1) {
       const def = requireType(name, 'counter');
       if (!Number.isFinite(value) || value < 0) throw new RangeError('counter 增量必须是非负有限数');
-      const clean = cloneLabels(labels);
+      const clean = cloneMetricLabels(labels);
       const key = labelKey(clean);
       const cur = def.values.get(key) || { labels: clean, value: 0 };
       cur.value += value;
@@ -78,7 +117,7 @@ export function createMetricsRegistry({ clock } = {}) {
     setGauge(name, labels, value) {
       const def = requireType(name, 'gauge');
       if (!Number.isFinite(value)) throw new RangeError('gauge 值必须是有限数');
-      const clean = cloneLabels(labels);
+      const clean = cloneMetricLabels(labels);
       def.values.set(labelKey(clean), { labels: clean, value });
     },
 
@@ -93,18 +132,7 @@ export function createMetricsRegistry({ clock } = {}) {
     observe(name, labels, value) {
       const def = requireType(name, 'histogram');
       if (!Number.isFinite(value)) throw new RangeError('observe 值必须是有限数');
-      const clean = cloneLabels(labels);
-      const key = labelKey(clean);
-      let entry = def.values.get(key);
-      if (!entry) {
-        entry = { labels: clean, buckets: new Array(def.buckets.length).fill(0), sum: 0, count: 0 };
-        def.values.set(key, entry);
-      }
-      let idx = def.buckets.findIndex((b) => value <= b);
-      if (idx === -1) idx = def.buckets.length; // +Inf 只计入 count/sum
-      for (let i = idx; i < def.buckets.length; i++) entry.buckets[i] += 1;
-      entry.sum += value;
-      entry.count += 1;
+      recordHistogramObservation(def, labels, value);
     },
 
     /** 计时器：返回 stop()，耗时毫秒写入直方图（时钟可注入） */
@@ -137,26 +165,7 @@ export function createMetricsRegistry({ clock } = {}) {
 
     /** Prometheus 文本格式 0.0.4（确定性排序） */
     renderPrometheus() {
-      const lines = [];
-      for (const d of [...metrics.values()].sort((a, b) => a.name.localeCompare(b.name))) {
-        if (d.help) lines.push(`# HELP ${d.name} ${d.help.replace(/\n/g, '\\n')}`);
-        lines.push(`# TYPE ${d.name} ${d.type}`);
-        const series = [...d.values.values()].sort((a, b) => labelKey(a.labels).localeCompare(labelKey(b.labels)));
-        for (const s of series) {
-          const pairs = Object.entries(s.labels).sort(([a], [b]) => a.localeCompare(b));
-          if (d.type === 'histogram') {
-            d.buckets.forEach((bound, i) => {
-              lines.push(`${d.name}_bucket${formatLabels([...pairs, ['le', String(bound)]])} ${s.buckets[i]}`);
-            });
-            lines.push(`${d.name}_bucket${formatLabels([...pairs, ['le', '+Inf']])} ${s.count}`);
-            lines.push(`${d.name}_sum${formatLabels(pairs)} ${s.sum}`);
-            lines.push(`${d.name}_count${formatLabels(pairs)} ${s.count}`);
-          } else {
-            lines.push(`${d.name}${formatLabels(pairs)} ${s.value}`);
-          }
-        }
-      }
-      return lines.join('\n') + (lines.length ? '\n' : '');
+      return renderPrometheusText(metrics);
     },
   };
   return registry;

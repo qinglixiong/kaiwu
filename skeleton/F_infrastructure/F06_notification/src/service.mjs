@@ -35,6 +35,53 @@ function validateTemplateDefinition(def) {
  *   dedupeStore?: { has: Function, mark: Function },
  * }} config
  */
+function buildNotificationMessage({ def, vars, to, channel, template }) {
+  const subject = renderTemplate(def.subject, vars, { escape: false });
+  const html = def.html !== undefined ? renderTemplate(def.html, vars, { escape: true }) : undefined;
+  const text = def.text !== undefined ? renderTemplate(def.text, vars, { escape: false }) : undefined;
+  if (hasHeaderInjection(subject)) throw new NotificationError('HEADER_INJECTION', 'subject 含有禁止的换行/控制字符', { channel, template });
+  let message = { to: to.trim(), subject, html, text };
+  if (channel === 'email') {
+    return validateMailMessage(message);
+  }
+  if (typeof to !== 'string' || hasHeaderInjection(to)) throw new NotificationError('HEADER_INJECTION', 'to 含有禁止的换行/控制字符', { channel, template });
+  if (html === undefined && text === undefined) throw new NotificationError('INVALID_MESSAGE', '通知消息缺少正文', { channel, template });
+  return message;
+}
+
+async function sendNotification({ channelMap, templates, dedupe, nextId, logEntry, now }, { channel, template, to, vars = {}, idempotencyKey } = {}) {
+  const channelAdapter = channelMap.get(channel);
+  if (!channelAdapter) throw new NotificationError('CHANNEL_UNKNOWN', `未知通知渠道：${String(channel)}`, { channel, template });
+  const def = templates.get(template);
+  if (!def) throw new NotificationError('TEMPLATE_UNKNOWN', `未知通知模板：${String(template)}`, { channel, template });
+  if (typeof to !== 'string' || to.trim() === '') throw new NotificationError('INVALID_RECIPIENT', 'to 必须是非空字符串', { channel, template });
+  if (idempotencyKey !== undefined && (typeof idempotencyKey !== 'string' || idempotencyKey.trim() === '')) {
+    throw new NotificationError('INVALID_ARGUMENT', 'idempotencyKey 必须是非空字符串');
+  }
+  const dedupeScope = idempotencyKey !== undefined ? `${channel}\u0000${idempotencyKey}` : undefined;
+  if (dedupeScope !== undefined && await dedupe.has(dedupeScope)) {
+    return { id: null, status: 'duplicate', skipped: true, channel, template, to, at: now(), idempotencyKey };
+  }
+  const id = nextId();
+  const at = now();
+  try {
+    const message = buildNotificationMessage({ def, vars, to, channel, template });
+    try {
+      await channelAdapter.send(message);
+    } catch (err) {
+      if (err instanceof NotificationError) throw err;
+      throw new NotificationError('DELIVERY_FAILED', `渠道 ${channel} 发送失败：${err?.message ?? String(err)}`, { channel, template, cause: err });
+    }
+    logEntry({ id, channel, template, to: to.trim(), status: 'sent', at, ...(idempotencyKey !== undefined ? { idempotencyKey } : {}) });
+    if (dedupeScope !== undefined) await dedupe.mark(dedupeScope);
+    return { id, status: 'sent', channel, template, to: to.trim(), at };
+  } catch (err) {
+    const error = err instanceof NotificationError ? err : new NotificationError('DELIVERY_FAILED', err?.message ?? String(err), { channel, template, cause: err });
+    logEntry({ id, channel, template, to: typeof to === 'string' ? to.trim() : to, status: 'failed', at, errorCode: error.code });
+    throw error;
+  }
+}
+
 export function createNotificationService(config) {
   const { channels = {}, now = Date.now, dedupeStore, idFactory } = config ?? {};
   if (typeof now !== 'function') throw new NotificationError('INVALID_CONFIG', 'now 必须是函数');
@@ -65,48 +112,7 @@ export function createNotificationService(config) {
    * 渲染并发送通知。返回 { id, status: 'sent'|'duplicate', channel, template, to, at }。
    * 失败抛 NotificationError（渲染/校验/渠道错误），同时在投递日志留下 failed 记录；不占用幂等键，可重试。
    */
-  async function send({ channel, template, to, vars = {}, idempotencyKey } = {}) {
-    const channelAdapter = channelMap.get(channel);
-    if (!channelAdapter) throw new NotificationError('CHANNEL_UNKNOWN', `未知通知渠道：${String(channel)}`, { channel, template });
-    const def = templates.get(template);
-    if (!def) throw new NotificationError('TEMPLATE_UNKNOWN', `未知通知模板：${String(template)}`, { channel, template });
-    if (typeof to !== 'string' || to.trim() === '') throw new NotificationError('INVALID_RECIPIENT', 'to 必须是非空字符串', { channel, template });
-    if (idempotencyKey !== undefined && (typeof idempotencyKey !== 'string' || idempotencyKey.trim() === '')) {
-      throw new NotificationError('INVALID_ARGUMENT', 'idempotencyKey 必须是非空字符串');
-    }
-    const dedupeScope = idempotencyKey !== undefined ? `${channel}\u0000${idempotencyKey}` : undefined;
-    if (dedupeScope !== undefined && await dedupe.has(dedupeScope)) {
-      return { id: null, status: 'duplicate', skipped: true, channel, template, to, at: now(), idempotencyKey };
-    }
-    const id = nextId();
-    const at = now();
-    try {
-      const subject = renderTemplate(def.subject, vars, { escape: false });
-      const html = def.html !== undefined ? renderTemplate(def.html, vars, { escape: true }) : undefined;
-      const text = def.text !== undefined ? renderTemplate(def.text, vars, { escape: false }) : undefined;
-      if (hasHeaderInjection(subject)) throw new NotificationError('HEADER_INJECTION', 'subject 含有禁止的换行/控制字符', { channel, template });
-      let message = { to: to.trim(), subject, html, text };
-      if (channel === 'email') {
-        message = validateMailMessage(message);
-      } else {
-        if (typeof to !== 'string' || hasHeaderInjection(to)) throw new NotificationError('HEADER_INJECTION', 'to 含有禁止的换行/控制字符', { channel, template });
-        if (html === undefined && text === undefined) throw new NotificationError('INVALID_MESSAGE', '通知消息缺少正文', { channel, template });
-      }
-      try {
-        await channelAdapter.send(message);
-      } catch (err) {
-        if (err instanceof NotificationError) throw err;
-        throw new NotificationError('DELIVERY_FAILED', `渠道 ${channel} 发送失败：${err?.message ?? String(err)}`, { channel, template, cause: err });
-      }
-      logEntry({ id, channel, template, to: to.trim(), status: 'sent', at, ...(idempotencyKey !== undefined ? { idempotencyKey } : {}) });
-      if (dedupeScope !== undefined) await dedupe.mark(dedupeScope);
-      return { id, status: 'sent', channel, template, to: to.trim(), at };
-    } catch (err) {
-      const error = err instanceof NotificationError ? err : new NotificationError('DELIVERY_FAILED', err?.message ?? String(err), { channel, template, cause: err });
-      logEntry({ id, channel, template, to: typeof to === 'string' ? to.trim() : to, status: 'failed', at, errorCode: error.code });
-      throw error;
-    }
-  }
+  const send = (args) => sendNotification({ channelMap, templates, dedupe, nextId, logEntry, now }, args);
 
   function log({ channel, status, limit } = {}) {
     let rows = logs;

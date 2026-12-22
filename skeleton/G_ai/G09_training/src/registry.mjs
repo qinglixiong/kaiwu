@@ -10,6 +10,54 @@ const NAME_RE = /^[A-Za-z0-9_.:/-]{1,128}$/;
 /**
  * @param {{ now?: () => number }} config
  */
+function cloneTrainingEntry(entry) { return { ...entry, meta: structuredClone(entry.meta), audit: entry.audit.map((a) => structuredClone(a)) }; }
+
+function registerTrainingModel(models, now, name, meta = {}) {
+  if (typeof name !== 'string' || !NAME_RE.test(name)) throw new TrainingError('INVALID_ARGUMENT', `模型名非法：${String(name)}`);
+  if (meta === null || typeof meta !== 'object' || Array.isArray(meta)) throw new TrainingError('INVALID_ARGUMENT', 'meta 必须是对象');
+  if (!models.has(name)) models.set(name, new Map());
+  const versions = models.get(name);
+  let version = meta.version;
+  if (version === undefined) version = versions.size === 0 ? 1 : Math.max(...versions.keys()) + 1;
+  if (!Number.isInteger(version) || version < 1) throw new TrainingError('INVALID_ARGUMENT', `version 必须是正整数：${String(version)}`);
+  if (versions.has(version)) throw new TrainingError('VERSION_CONFLICT', `模型 ${name} 版本 ${version} 已存在`);
+  const extra = {};
+  for (const key of ['baseModel', 'jobId', 'metrics', 'metadata']) {
+    if (meta[key] !== undefined) extra[key] = structuredClone(meta[key]);
+  }
+  const entry = { name, version, status: 'candidate', createdAt: now(), meta: extra, audit: [] };
+  versions.set(version, entry);
+  return cloneTrainingEntry(entry);
+}
+
+function admitTrainingModel({ requireEntry, now }, name, version, { eval: evalInput, thresholds = {} } = {}) {
+  const entry = requireEntry(name, version);
+  if (entry.status === 'approved') throw new TrainingError('INVALID_STATE', `模型 ${name} 版本 ${version} 已通过准入`);
+  if (!evalInput || typeof evalInput !== 'object' || typeof evalInput.score !== 'number' || Number.isNaN(evalInput.score)) {
+    throw new TrainingError('INVALID_ARGUMENT', 'admit 需要 eval.score（数值）');
+  }
+  const { score, baseline } = evalInput;
+  if (score < 0 || score > 1) throw new TrainingError('INVALID_ARGUMENT', 'eval.score 必须在 0..1 之间');
+  if (baseline !== undefined && (typeof baseline !== 'number' || Number.isNaN(baseline) || baseline < 0 || baseline > 1)) {
+    throw new TrainingError('INVALID_ARGUMENT', 'eval.baseline 必须在 0..1 之间');
+  }
+  if (thresholds === null || typeof thresholds !== 'object') throw new TrainingError('INVALID_ARGUMENT', 'thresholds 必须是对象');
+  const minScore = thresholds.minScore ?? 0.8;
+  const maxRegression = thresholds.maxRegression ?? 0.02;
+  if (typeof minScore !== 'number' || minScore < 0 || minScore > 1) throw new TrainingError('INVALID_ARGUMENT', 'thresholds.minScore 必须在 0..1 之间');
+  if (typeof maxRegression !== 'number' || maxRegression < 0) throw new TrainingError('INVALID_ARGUMENT', 'thresholds.maxRegression 必须是非负数');
+
+  const reasons = [];
+  if (score < minScore) reasons.push(`得分 ${score} 低于最低要求 ${minScore}`);
+  if (baseline !== undefined && score < Math.round((baseline - maxRegression) * 1e9) / 1e9) {
+    reasons.push(`得分 ${score} 相对基线 ${baseline} 回退超过容忍 ${maxRegression}`);
+  }
+  const decision = reasons.length === 0 ? 'approved' : 'rejected';
+  entry.status = decision;
+  entry.audit.push({ action: 'admit', at: now(), decision, eval: { score, ...(baseline !== undefined ? { baseline } : {}) }, thresholds: { minScore, maxRegression }, reasons });
+  return { name, version, decision, status: entry.status, reasons, audit: entry.audit.length };
+}
+
 export function createTrainingRegistry({ now = Date.now } = {}) {
   if (typeof now !== 'function') throw new TrainingError('INVALID_ARGUMENT', 'now 必须是函数');
   const models = new Map(); // name → Map(version(number) → entry)
@@ -35,23 +83,7 @@ export function createTrainingRegistry({ now = Date.now } = {}) {
    * @param {string} name
    * @param {{ version?: number, baseModel?: string, jobId?: string, metrics?: object, metadata?: object }} meta
    */
-  function register(name, meta = {}) {
-    if (typeof name !== 'string' || !NAME_RE.test(name)) throw new TrainingError('INVALID_ARGUMENT', `模型名非法：${String(name)}`);
-    if (meta === null || typeof meta !== 'object' || Array.isArray(meta)) throw new TrainingError('INVALID_ARGUMENT', 'meta 必须是对象');
-    if (!models.has(name)) models.set(name, new Map());
-    const versions = models.get(name);
-    let version = meta.version;
-    if (version === undefined) version = versions.size === 0 ? 1 : Math.max(...versions.keys()) + 1;
-    if (!Number.isInteger(version) || version < 1) throw new TrainingError('INVALID_ARGUMENT', `version 必须是正整数：${String(version)}`);
-    if (versions.has(version)) throw new TrainingError('VERSION_CONFLICT', `模型 ${name} 版本 ${version} 已存在`);
-    const extra = {};
-    for (const key of ['baseModel', 'jobId', 'metrics', 'metadata']) {
-      if (meta[key] !== undefined) extra[key] = structuredClone(meta[key]);
-    }
-    const entry = { name, version, status: 'candidate', createdAt: now(), meta: extra, audit: [] };
-    versions.set(version, entry);
-    return clone(entry);
-  }
+  const register = (name, meta = {}) => registerTrainingModel(models, now, name, meta);
 
   /**
    * 发布准入：score ≥ minScore 且（若给 baseline）score ≥ baseline - maxRegression → approved，否则 rejected。
@@ -59,33 +91,7 @@ export function createTrainingRegistry({ now = Date.now } = {}) {
    * @param {number} version
    * @param {{ eval: { score: number, baseline?: number }, thresholds?: { minScore?: number, maxRegression?: number } }} input
    */
-  function admit(name, version, { eval: evalInput, thresholds = {} } = {}) {
-    const entry = requireEntry(name, version);
-    if (entry.status === 'approved') throw new TrainingError('INVALID_STATE', `模型 ${name} 版本 ${version} 已通过准入`);
-    if (!evalInput || typeof evalInput !== 'object' || typeof evalInput.score !== 'number' || Number.isNaN(evalInput.score)) {
-      throw new TrainingError('INVALID_ARGUMENT', 'admit 需要 eval.score（数值）');
-    }
-    const { score, baseline } = evalInput;
-    if (score < 0 || score > 1) throw new TrainingError('INVALID_ARGUMENT', 'eval.score 必须在 0..1 之间');
-    if (baseline !== undefined && (typeof baseline !== 'number' || Number.isNaN(baseline) || baseline < 0 || baseline > 1)) {
-      throw new TrainingError('INVALID_ARGUMENT', 'eval.baseline 必须在 0..1 之间');
-    }
-    if (thresholds === null || typeof thresholds !== 'object') throw new TrainingError('INVALID_ARGUMENT', 'thresholds 必须是对象');
-    const minScore = thresholds.minScore ?? 0.8;
-    const maxRegression = thresholds.maxRegression ?? 0.02;
-    if (typeof minScore !== 'number' || minScore < 0 || minScore > 1) throw new TrainingError('INVALID_ARGUMENT', 'thresholds.minScore 必须在 0..1 之间');
-    if (typeof maxRegression !== 'number' || maxRegression < 0) throw new TrainingError('INVALID_ARGUMENT', 'thresholds.maxRegression 必须是非负数');
-
-    const reasons = [];
-    if (score < minScore) reasons.push(`得分 ${score} 低于最低要求 ${minScore}`);
-    if (baseline !== undefined && score < Math.round((baseline - maxRegression) * 1e9) / 1e9) {
-      reasons.push(`得分 ${score} 相对基线 ${baseline} 回退超过容忍 ${maxRegression}`);
-    }
-    const decision = reasons.length === 0 ? 'approved' : 'rejected';
-    entry.status = decision;
-    entry.audit.push({ action: 'admit', at: now(), decision, eval: { score, ...(baseline !== undefined ? { baseline } : {}) }, thresholds: { minScore, maxRegression }, reasons });
-    return { name, version, decision, status: entry.status, reasons, audit: entry.audit.length };
-  }
+  const admit = (name, version, input = {}) => admitTrainingModel({ requireEntry, now }, name, version, input);
 
   /** 晋升：仅 approved 版本可设别名（默认 champion），同一别名指向新版本即切换线上模型。 */
   function promote(name, version, { alias = 'champion' } = {}) {

@@ -101,6 +101,69 @@ function safeHeaders(headers) {
  *   idempotency?: object,
  * }} config
  */
+async function runWebhookAttempt({ fetchImpl, lookup, now, timeoutMs, maxRedirects, allowPrivateNetwork, target, body, webhookId, headers, secret }) {
+  let current = target;
+  let method = 'POST';
+  let bodyToSend = body;
+  let redirects = 0;
+  let previousOrigin = target.origin;
+  let extraHeaders = safeHeaders(headers);
+  for (;;) {
+    await assertHostResolvesPublic(current, { allowPrivateNetwork, lookup });
+    const timestamp = Math.floor(now() / 1000);
+    const signature = signWebhook({ id: webhookId, timestamp, payload: bodyToSend, secret });
+    const requestHeaders = {
+      'content-type': 'application/json',
+      ...extraHeaders,
+      'webhook-id': webhookId,
+      'webhook-timestamp': String(timestamp),
+      'webhook-signature': signature,
+    };
+    if (current.origin !== previousOrigin) delete requestHeaders.authorization;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    let response;
+    try {
+      response = await fetchImpl(current.toString(), {
+        method,
+        headers: requestHeaders,
+        ...(method === 'GET' ? {} : { body: bodyToSend }),
+        redirect: 'manual',
+        signal: controller.signal,
+      });
+    } catch (error) {
+      if (error?.name === 'AbortError' || controller.signal.aborted) {
+        throw new IntegrationError('WEBHOOK_TIMEOUT', `Webhook 请求超时（${timeoutMs}ms）`, { retryable: true });
+      }
+      throw new IntegrationError('WEBHOOK_NETWORK_ERROR', 'Webhook 网络请求失败', { retryable: true });
+    } finally {
+      clearTimeout(timer);
+    }
+    if (REDIRECT_STATUS.has(response.status)) {
+      if (redirects >= maxRedirects) throw new IntegrationError('WEBHOOK_REDIRECT_LIMIT', `Webhook 重定向超过上限 ${maxRedirects}`);
+      const location = response.headers?.get?.('location');
+      if (!location) throw new IntegrationError('WEBHOOK_REDIRECT_INVALID', 'Webhook 重定向缺少 Location');
+      let next;
+      try { next = new URL(location, current); } catch { throw new IntegrationError('WEBHOOK_REDIRECT_INVALID', 'Webhook 重定向地址非法'); }
+      next = assertSafeOutboundUrl(next.toString(), { allowPrivateNetwork });
+      await assertHostResolvesPublic(next, { allowPrivateNetwork, lookup });
+      if (response.status === 303 || ((response.status === 301 || response.status === 302) && method === 'POST')) {
+        method = 'GET';
+        bodyToSend = '';
+      }
+      redirects += 1;
+      previousOrigin = current.origin;
+      current = next;
+      continue;
+    }
+    if (response.status < 200 || response.status >= 300) {
+      const retryable = response.status === 429 || response.status >= 500;
+      throw new IntegrationError('WEBHOOK_DELIVERY_FAILED', `Webhook 返回非 2xx：${response.status}`, { retryable, details: { status: response.status } });
+    }
+    return { status: response.status, redirects, id: webhookId, timestamp, url: current.toString() };
+  }
+}
+
 export function createOutboundWebhookClient(config = {}) {
   const {
     fetchImpl = globalThis.fetch,
@@ -124,68 +187,7 @@ export function createOutboundWebhookClient(config = {}) {
     const body = typeof payload === 'string' ? payload : JSON.stringify(payload ?? {});
     const webhookId = typeof id === 'string' && id ? id : `wh_${now().toString(36)}`;
 
-    const runOnce = async () => {
-      let current = target;
-      let method = 'POST';
-      let bodyToSend = body;
-      let redirects = 0;
-      let previousOrigin = target.origin;
-      let extraHeaders = safeHeaders(headers);
-      for (;;) {
-        await assertHostResolvesPublic(current, { allowPrivateNetwork, lookup });
-        const timestamp = Math.floor(now() / 1000);
-        const signature = signWebhook({ id: webhookId, timestamp, payload: bodyToSend, secret });
-        const requestHeaders = {
-          'content-type': 'application/json',
-          ...extraHeaders,
-          'webhook-id': webhookId,
-          'webhook-timestamp': String(timestamp),
-          'webhook-signature': signature,
-        };
-        if (current.origin !== previousOrigin) delete requestHeaders.authorization;
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), timeoutMs);
-        let response;
-        try {
-          response = await fetchImpl(current.toString(), {
-            method,
-            headers: requestHeaders,
-            ...(method === 'GET' ? {} : { body: bodyToSend }),
-            redirect: 'manual',
-            signal: controller.signal,
-          });
-        } catch (error) {
-          if (error?.name === 'AbortError' || controller.signal.aborted) {
-            throw new IntegrationError('WEBHOOK_TIMEOUT', `Webhook 请求超时（${timeoutMs}ms）`, { retryable: true });
-          }
-          throw new IntegrationError('WEBHOOK_NETWORK_ERROR', 'Webhook 网络请求失败', { retryable: true });
-        } finally {
-          clearTimeout(timer);
-        }
-        if (REDIRECT_STATUS.has(response.status)) {
-          if (redirects >= maxRedirects) throw new IntegrationError('WEBHOOK_REDIRECT_LIMIT', `Webhook 重定向超过上限 ${maxRedirects}`);
-          const location = response.headers?.get?.('location');
-          if (!location) throw new IntegrationError('WEBHOOK_REDIRECT_INVALID', 'Webhook 重定向缺少 Location');
-          let next;
-          try { next = new URL(location, current); } catch { throw new IntegrationError('WEBHOOK_REDIRECT_INVALID', 'Webhook 重定向地址非法'); }
-          next = assertSafeOutboundUrl(next.toString(), { allowPrivateNetwork });
-          await assertHostResolvesPublic(next, { allowPrivateNetwork, lookup });
-          if (response.status === 303 || ((response.status === 301 || response.status === 302) && method === 'POST')) {
-            method = 'GET';
-            bodyToSend = '';
-          }
-          redirects += 1;
-          previousOrigin = current.origin;
-          current = next;
-          continue;
-        }
-        if (response.status < 200 || response.status >= 300) {
-          const retryable = response.status === 429 || response.status >= 500;
-          throw new IntegrationError('WEBHOOK_DELIVERY_FAILED', `Webhook 返回非 2xx：${response.status}`, { retryable, details: { status: response.status } });
-        }
-        return { status: response.status, redirects, id: webhookId, timestamp, url: current.toString() };
-      }
-    };
+    const runOnce = () => runWebhookAttempt({ fetchImpl, lookup, now, timeoutMs, maxRedirects, allowPrivateNetwork, target, body, webhookId, headers, secret });
 
     if (idempotencyKey !== undefined) {
       if (typeof idempotencyKey !== 'string' || !idempotencyKey.trim()) throw new IntegrationError('INVALID_ARGUMENT', 'idempotencyKey 必须是非空字符串');

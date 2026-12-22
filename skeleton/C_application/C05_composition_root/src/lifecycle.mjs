@@ -19,9 +19,9 @@ export const LIFECYCLE_TRANSITIONS = Object.freeze({
 
 const HOOKS = ['init', 'start', 'stop', 'dispose'];
 
-export function createLifecycle({ name = 'app', components = [] } = {}) {
+function normalizeLifecycleComponents(components) {
   if (!Array.isArray(components)) throw new TypeError('Lifecycle components 必须是数组');
-  const list = components.map((raw, i) => {
+  return components.map((raw, i) => {
     if (!raw || typeof raw !== 'object') throw new TypeError(`第 ${i + 1} 个生命周期组件必须是对象`);
     const component = { name: raw.name ?? `component-${i + 1}` };
     for (const hook of HOOKS) {
@@ -32,33 +32,36 @@ export function createLifecycle({ name = 'app', components = [] } = {}) {
     }
     return Object.freeze(component);
   });
+}
+
+async function safeLifecycleHook(component, hook, errors) {
+  if (typeof component[hook] !== 'function') return;
+  try {
+    await component[hook]();
+  } catch (error) {
+    errors.push({ component: component.name, hook, message: error instanceof Error ? error.message : String(error) });
+  }
+}
+
+async function rollbackLifecycle({ initialized, started, disposed }, errors) {
+  for (const component of [...started].reverse()) {
+    if (!disposed.has(component)) await safeLifecycleHook(component, 'stop', errors);
+  }
+  for (const component of [...started].reverse()) {
+    if (!disposed.has(component)) { await safeLifecycleHook(component, 'dispose', errors); disposed.add(component); }
+  }
+  for (const component of [...initialized].reverse()) {
+    if (!disposed.has(component)) { await safeLifecycleHook(component, 'dispose', errors); disposed.add(component); }
+  }
+  initialized.length = 0;
+  started.length = 0;
+}
+
+export function createLifecycle({ name = 'app', components = [] } = {}) {
+  const list = normalizeLifecycleComponents(components);
   const machine = createStateMachine({ transitions: LIFECYCLE_TRANSITIONS, initial: 'created', label: `生命周期(${name})` });
-  let initialized = [];
-  let started = [];
-  const disposed = new Set();
-
-  const safeHook = async (component, hook, errors) => {
-    if (typeof component[hook] !== 'function') return;
-    try {
-      await component[hook]();
-    } catch (error) {
-      errors.push({ component: component.name, hook, message: error instanceof Error ? error.message : String(error) });
-    }
-  };
-
-  const rollback = async (errors) => {
-    for (const component of [...started].reverse()) {
-      if (!disposed.has(component)) await safeHook(component, 'stop', errors);
-    }
-    for (const component of [...started].reverse()) {
-      if (!disposed.has(component)) { await safeHook(component, 'dispose', errors); disposed.add(component); }
-    }
-    for (const component of [...initialized].reverse()) {
-      if (!disposed.has(component)) { await safeHook(component, 'dispose', errors); disposed.add(component); }
-    }
-    initialized = [];
-    started = [];
-  };
+  const runtime = { initialized: [], started: [], disposed: new Set() };
+  const rollback = (errors) => rollbackLifecycle(runtime, errors);
 
   const api = {
     get state() { return machine.state; },
@@ -78,11 +81,11 @@ export function createLifecycle({ name = 'app', components = [] } = {}) {
       const cleanupErrors = [];
       try {
         for (const component of list) {
-          initialized.push(component);
+          runtime.initialized.push(component);
           if (typeof component.init === 'function') await component.init();
         }
         for (const component of list) {
-          started.push(component);
+          runtime.started.push(component);
           if (typeof component.start === 'function') await component.start();
         }
         machine.transition('running');

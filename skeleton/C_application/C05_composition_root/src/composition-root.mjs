@@ -79,6 +79,66 @@ function lifecycleComponent(name, built) {
   };
 }
 
+async function buildStoreComponents({ storeSpecs, adapters, config, select, logger }) {
+  const components = [];
+  const storeEntries = [];
+  const storeWiring = [];
+  for (const spec of storeSpecs) {
+  if (!spec || typeof spec !== 'object') throw new CompositionError('STORE_SPEC_INVALID', 'config.stores 每项必须是对象');
+  const variant = spec.adapter ?? select('store');
+  const engine = spec.engine ?? variant;
+  const factory = factoryOf(adapters, 'stores', variant);
+  const built = await factory({
+    name: spec.name,
+    kind: spec.kind ?? 'primary',
+    engine,
+    config: spec.config ?? {},
+    logger,
+  });
+  if (built === null || typeof built !== 'object') {
+    throw new CompositionError('ADAPTER_INVALID', `store 适配器 ${variant} 未返回有效实例`, { variant });
+  }
+  const directSource = isDataSourceLike(built);
+  const source = directSource ? built : built.source;
+  const ports = directSource ? {} : (built.ports ?? {});
+  storeEntries.push({
+    name: spec.name,
+    kind: spec.kind ?? 'primary',
+    engine,
+    capabilities: directSource ? undefined : built.capabilities,
+    source,
+    ports,
+  });
+  storeWiring.push(Object.freeze({ name: spec.name, kind: spec.kind ?? 'primary', adapter: variant, engine }));
+  components.push(lifecycleComponent(`store:${spec.name}`, built));
+}
+  return { components, storeEntries, storeWiring };
+}
+
+async function buildServiceAdapters({ adapters, config, select, overrides }) {
+  const serviceComponents = [];
+const serviceInstances = {};
+const serviceWiring = {};
+for (const cap of ['auth', 'mail']) {
+  const variant = select(cap);
+  if (!variant || variant === 'none') continue;
+  const explicit = Object.prototype.hasOwnProperty.call(overrides, cap);
+  const factory = adapters?.[cap]?.[variant];
+  if (typeof factory !== 'function') {
+    if (explicit) throw new CompositionError('ADAPTER_MISSING', `缺少适配器：${cap}/${String(variant)}`, { capability: cap, variant });
+    continue;
+  }
+  const built = await factory(config[cap] ?? {});
+  const wrapped = built !== null && typeof built === 'object'
+    && ('service' in built || 'init' in built || 'start' in built || 'stop' in built || 'dispose' in built);
+  serviceInstances[cap] = wrapped ? built.service : built;
+  serviceWiring[cap] = variant;
+  serviceComponents.push(lifecycleComponent(`service:${cap}`, wrapped ? built : null));
+}
+
+  return { serviceInstances, serviceWiring, serviceComponents };
+}
+
 export async function composeApplication(options = {}) {
   const { deployment, adapters = {}, config = {}, routes: routesOverride, components: extraComponents = [] } = options;
   const profile = profileFor(deployment);
@@ -104,59 +164,12 @@ export async function composeApplication(options = {}) {
   if (!Array.isArray(storeSpecs) || storeSpecs.length === 0) {
     throw new CompositionError('NO_STORES', '应用至少要启用一个 store（config.stores 为空）');
   }
-  const components = [];
-  const storeEntries = [];
-  const storeWiring = [];
-  for (const spec of storeSpecs) {
-    if (!spec || typeof spec !== 'object') throw new CompositionError('STORE_SPEC_INVALID', 'config.stores 每项必须是对象');
-    const variant = spec.adapter ?? select('store');
-    const engine = spec.engine ?? variant;
-    const factory = factoryOf(adapters, 'stores', variant);
-    const built = await factory({
-      name: spec.name,
-      kind: spec.kind ?? 'primary',
-      engine,
-      config: spec.config ?? {},
-      logger,
-    });
-    if (built === null || typeof built !== 'object') {
-      throw new CompositionError('ADAPTER_INVALID', `store 适配器 ${variant} 未返回有效实例`, { variant });
-    }
-    const directSource = isDataSourceLike(built);
-    const source = directSource ? built : built.source;
-    const ports = directSource ? {} : (built.ports ?? {});
-    storeEntries.push({
-      name: spec.name,
-      kind: spec.kind ?? 'primary',
-      engine,
-      capabilities: directSource ? undefined : built.capabilities,
-      source,
-      ports,
-    });
-    storeWiring.push(Object.freeze({ name: spec.name, kind: spec.kind ?? 'primary', adapter: variant, engine }));
-    components.push(lifecycleComponent(`store:${spec.name}`, built));
-  }
+  const { components, storeEntries, storeWiring } = await buildStoreComponents({ storeSpecs, adapters, config, select, logger });
   const registry = createStoreRegistry(storeEntries);
 
   // 3) 可选服务适配器（auth / mail）：缺席即跳过，调用方按端口判空；显式点名却缺实现则红灯
-  const serviceInstances = {};
-  const serviceWiring = {};
-  for (const cap of ['auth', 'mail']) {
-    const variant = select(cap);
-    if (!variant || variant === 'none') continue;
-    const explicit = Object.prototype.hasOwnProperty.call(overrides, cap);
-    const factory = adapters?.[cap]?.[variant];
-    if (typeof factory !== 'function') {
-      if (explicit) throw new CompositionError('ADAPTER_MISSING', `缺少适配器：${cap}/${String(variant)}`, { capability: cap, variant });
-      continue;
-    }
-    const built = await factory(config[cap] ?? {});
-    const wrapped = built !== null && typeof built === 'object'
-      && ('service' in built || 'init' in built || 'start' in built || 'stop' in built || 'dispose' in built);
-    serviceInstances[cap] = wrapped ? built.service : built;
-    serviceWiring[cap] = variant;
-    components.push(lifecycleComponent(`service:${cap}`, wrapped ? built : null));
-  }
+  const { serviceInstances, serviceWiring, serviceComponents } = await buildServiceAdapters({ adapters, config, select, overrides });
+  components.push(...serviceComponents);
 
   // 4) 路由表投影 + 装配上下文（只暴露 D08 AssemblyContext 约定的四件，不暴露部署开关/适配器实例）
   const compiledRoutes = defineRoutes(routesOverride ?? config.routes ?? {}, registry);

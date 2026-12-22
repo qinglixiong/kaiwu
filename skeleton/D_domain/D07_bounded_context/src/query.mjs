@@ -38,82 +38,43 @@ export function compileFilters(filters, resolve) {
     for (const f of filters ?? []) {
         const col = resolveField(resolve, f.field);
         const c = col.col;
-        switch (f.op) {
-            case 'eq':
-                parts.push(`${c} = ?`);
-                params.push(encodeValue(col, f.value));
-                break;
-            case 'ne':
-                parts.push(`${c} IS NOT ?`);
-                params.push(encodeValue(col, f.value));
-                break;
-            case 'gt':
-                parts.push(`${c} > ?`);
-                params.push(encodeValue(col, f.value));
-                break;
-            case 'gte':
-                parts.push(`${c} >= ?`);
-                params.push(encodeValue(col, f.value));
-                break;
-            case 'lt':
-                parts.push(`${c} < ?`);
-                params.push(encodeValue(col, f.value));
-                break;
-            case 'lte':
-                parts.push(`${c} <= ?`);
-                params.push(encodeValue(col, f.value));
-                break;
-            case 'in': {
-                const list = Array.isArray(f.value) ? f.value : [f.value];
-                if (!list.length) {
-                    parts.push('1 = 0');
-                    break;
-                }
-                parts.push(`${c} IN (${list.map(() => '?').join(', ')})`);
-                for (const v of list)
-                    params.push(encodeValue(col, v));
-                break;
-            }
-            case 'between': {
-                const pair = Array.isArray(f.value) ? f.value : [];
-                if (pair.length !== 2)
-                    throw new QueryError(`between 需要两个值：${f.field}`);
-                parts.push(`${c} BETWEEN ? AND ?`);
-                params.push(encodeValue(col, pair[0]), encodeValue(col, pair[1]));
-                break;
-            }
-            case 'like': {
-                parts.push(`${c} LIKE ? ESCAPE '\\'`);
-                params.push(`%${escapeLike(String(f.value ?? ''))}%`);
-                break;
-            }
-            case 'notLike': {
-                parts.push(`${c} NOT LIKE ? ESCAPE '\\'`);
-                params.push(`%${escapeLike(String(f.value ?? ''))}%`);
-                break;
-            }
-            case 'prefix': {
-                parts.push(`${c} LIKE ? ESCAPE '\\'`);
-                params.push(`${escapeLike(String(f.value ?? ''))}%`);
-                break;
-            }
-            case 'isNull':
-                parts.push(`${c} IS NULL`);
-                break;
-            case 'notNull':
-                parts.push(`${c} IS NOT NULL`);
-                break;
-            case 'isEmpty':
-                parts.push(`(${c} IS NULL OR ${c} = '')`);
-                break;
-            case 'isNotEmpty':
-                parts.push(`(${c} IS NOT NULL AND ${c} != '')`);
-                break;
-            default: throw new QueryError(`不支持的过滤操作：${String(f.op)}`);
-        }
+        const part = compileFilterOperator(f, col);
+        parts.push(part.sql);
+        params.push(...part.params);
     }
     return { sql: parts.join(' AND '), params };
 }
+function compileFilterOperator(f, col) {
+  const c = col.col;
+  const encode = (value) => encodeValue(col, value);
+  switch (f.op) {
+    case 'eq': return { sql: `${c} = ?`, params: [encode(f.value)] };
+    case 'ne': return { sql: `${c} IS NOT ?`, params: [encode(f.value)] };
+    case 'gt': return { sql: `${c} > ?`, params: [encode(f.value)] };
+    case 'gte': return { sql: `${c} >= ?`, params: [encode(f.value)] };
+    case 'lt': return { sql: `${c} < ?`, params: [encode(f.value)] };
+    case 'lte': return { sql: `${c} <= ?`, params: [encode(f.value)] };
+    case 'in': {
+      const list = Array.isArray(f.value) ? f.value : [f.value];
+      if (!list.length) return { sql: '1 = 0', params: [] };
+      return { sql: `${c} IN (${list.map(() => '?').join(', ')})`, params: list.map(encode) };
+    }
+    case 'between': {
+      const pair = Array.isArray(f.value) ? f.value : [];
+      if (pair.length !== 2) throw new QueryError(`between 需要两个值：${f.field}`);
+      return { sql: `${c} BETWEEN ? AND ?`, params: [encode(pair[0]), encode(pair[1])] };
+    }
+    case 'like': return { sql: `${c} LIKE ? ESCAPE '\\'`, params: [`%${escapeLike(String(f.value ?? ''))}%`] };
+    case 'notLike': return { sql: `${c} NOT LIKE ? ESCAPE '\\'`, params: [`%${escapeLike(String(f.value ?? ''))}%`] };
+    case 'prefix': return { sql: `${c} LIKE ? ESCAPE '\\'`, params: [`${escapeLike(String(f.value ?? ''))}%`] };
+    case 'isNull': return { sql: `${c} IS NULL`, params: [] };
+    case 'notNull': return { sql: `${c} IS NOT NULL`, params: [] };
+    case 'isEmpty': return { sql: `(${c} IS NULL OR ${c} = '')`, params: [] };
+    case 'isNotEmpty': return { sql: `(${c} IS NOT NULL AND ${c} != '')`, params: [] };
+    default: throw new QueryError(`不支持的过滤操作：${String(f.op)}`);
+  }
+}
+
 /** 关键字匹配 → SQL 片段：多字段 OR + 大小写不敏感包含 */
 export function compileMatch(match, resolve) {
     const term = match?.term?.trim();

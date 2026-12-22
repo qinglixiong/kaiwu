@@ -89,7 +89,7 @@ export default {
       ctx.audit('orders.save', `${row.orderNo} ${row.customer} ${row.status}`);
       return { message: `订单「${row.orderNo}」已保存` };
     } },
-    'orders.status': {
+    'orders.updateStatus': {
       require: ['write', 'business'],
       run({ ctx, input }) {
       ctx.require('write', 'business');
@@ -98,7 +98,7 @@ export default {
       const status = ['待支付', '已支付', '已取消'].includes(input.status) ? input.status : null;
       if (!status) throw validationError('无效的订单状态');
       ctx.db.save('orders', { ...row, status });
-      ctx.audit('orders.status', `${row.orderNo} → ${status}`);
+      ctx.audit('orders.updateStatus', `${row.orderNo} → ${status}`);
       return { message: `订单「${row.orderNo}」状态已改为${status}` };
     } },
     'orders.remove': {

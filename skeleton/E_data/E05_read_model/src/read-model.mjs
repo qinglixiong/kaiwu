@@ -5,6 +5,36 @@
  */
 import { ProjectionError, assertEvent, createProjection, foldEvents } from './projection.mjs';
 
+function validateEventBatch(events) {
+  if (!Array.isArray(events)) {
+    throw new ProjectionError('EVENTS_INVALID', 'applyBatch 需要事件数组');
+  }
+  let previous = null;
+  for (const event of events) {
+    assertEvent(event);
+    if (previous !== null && event.position < previous) {
+      throw new ProjectionError('EVENT_ORDER_INVALID', `批内事件未按 position 升序：${event.position} < ${previous}`, { position: event.position, previous });
+    }
+    previous = event.position;
+  }
+}
+
+function restoreSnapshot(projection, snap) {
+  if (!snap || typeof snap !== 'object') {
+    throw new ProjectionError('SNAPSHOT_INVALID', '快照必须是对象');
+  }
+  if (snap.projectionId !== projection.id) {
+    throw new ProjectionError('SNAPSHOT_PROJECTION_MISMATCH', `快照属于 ${String(snap.projectionId)}，不能恢复到 ${projection.id}`);
+  }
+  if (!Number.isInteger(snap.checkpoint) || snap.checkpoint < 0) {
+    throw new ProjectionError('SNAPSHOT_INVALID', `快照 checkpoint 必须是 >=0 的整数：${String(snap.checkpoint)}`);
+  }
+  if (!snap.state || typeof snap.state !== 'object' || Array.isArray(snap.state)) {
+    throw new ProjectionError('SNAPSHOT_INVALID', '快照 state 必须是对象');
+  }
+  return structuredClone(snap.state);
+}
+
 export function createReadModel(projection) {
   if (!projection || typeof projection.applyEvent !== 'function' || typeof projection.initialState !== 'function') {
     throw new ProjectionError('PROJECTION_INVALID', 'createReadModel 需要 createProjection 产出的投影');
@@ -20,27 +50,16 @@ export function createReadModel(projection) {
       skipped += 1;
       return { applied: false, skipped: true, checkpoint };
     }
-    const next = projection.applyEvent(state, event);
-    state = next;
+    state = projection.applyEvent(state, event);
     checkpoint = event.position;
     applied += 1;
     return { applied: true, skipped: false, checkpoint };
   }
 
   function applyBatch(events) {
-    if (!Array.isArray(events)) {
-      throw new ProjectionError('EVENTS_INVALID', 'applyBatch 需要事件数组');
-    }
-    let previous = null;
+    validateEventBatch(events);
     let batchApplied = 0;
     let batchSkipped = 0;
-    for (const event of events) {
-      assertEvent(event);
-      if (previous !== null && event.position < previous) {
-        throw new ProjectionError('EVENT_ORDER_INVALID', `批内事件未按 position 升序：${event.position} < ${previous}`, { position: event.position, previous });
-      }
-      previous = event.position;
-    }
     for (const event of events) {
       const r = apply(event);
       if (r.applied) batchApplied += 1;
@@ -59,19 +78,7 @@ export function createReadModel(projection) {
   }
 
   function restore(snap) {
-    if (!snap || typeof snap !== 'object') {
-      throw new ProjectionError('SNAPSHOT_INVALID', '快照必须是对象');
-    }
-    if (snap.projectionId !== projection.id) {
-      throw new ProjectionError('SNAPSHOT_PROJECTION_MISMATCH', `快照属于 ${String(snap.projectionId)}，不能恢复到 ${projection.id}`);
-    }
-    if (!Number.isInteger(snap.checkpoint) || snap.checkpoint < 0) {
-      throw new ProjectionError('SNAPSHOT_INVALID', `快照 checkpoint 必须是 >=0 的整数：${String(snap.checkpoint)}`);
-    }
-    if (!snap.state || typeof snap.state !== 'object' || Array.isArray(snap.state)) {
-      throw new ProjectionError('SNAPSHOT_INVALID', '快照 state 必须是对象');
-    }
-    state = structuredClone(snap.state);
+    state = restoreSnapshot(projection, snap);
     checkpoint = snap.checkpoint;
     return { checkpoint };
   }

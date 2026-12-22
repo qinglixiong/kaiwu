@@ -11,25 +11,9 @@
  */
 import { MappingError, hasVersionColumn, schemaOf } from './table.mjs';
 
-export function createMapper(tableOrSchema) {
-  if (tableOrSchema === null || typeof tableOrSchema !== 'object') throw new MappingError('createMapper 需要表声明或 schema');
-  const schema = schemaOf(tableOrSchema);
-  const jsonFields = new Set(tableOrSchema.jsonFields ?? []);
-  const boolFields = new Set(tableOrSchema.boolFields ?? []);
-  const intFields = new Set(tableOrSchema.intFields ?? []);
-  const colByField = new Map();
-  const colByColumn = new Map();
-  for (const c of schema.columns) {
-    colByField.set(c.field, c);
-    colByColumn.set(c.col, c);
-    // INTEGER 列天然按整数处理（版本、时间戳、分数等），不必重复写 intFields
-    if (c.type === 'INTEGER') intFields.add(c.field);
-  }
-  const fields = [...new Set(['id', ...schema.columns.map((c) => c.field)])];
-
+function createFieldCodec({ boolFields, jsonFields, intFields }) {
   function encode(field, value) {
-    if (value === undefined) return null;
-    if (value === null) return null;
+    if (value === undefined || value === null) return null;
     if (boolFields.has(field)) return value ? 1 : 0;
     if (jsonFields.has(field)) return JSON.stringify(value);
     if (intFields.has(field)) {
@@ -39,7 +23,6 @@ export function createMapper(tableOrSchema) {
     }
     return value;
   }
-
   function decode(field, value) {
     if (value === null || value === undefined) return undefined;
     if (boolFields.has(field)) return value === 1 || value === true || value === '1';
@@ -53,28 +36,48 @@ export function createMapper(tableOrSchema) {
     }
     return value;
   }
+  return { encode, decode };
+}
 
-  function toRow(entity) {
+function rowFromColumns(schema, entity, encode) {
+  const row = { id: entity.id };
+  for (const c of schema.columns) {
+    if (c.field === 'id') continue;
+    row[c.col] = encode(c.field, entity[c.field]);
+  }
+  return row;
+}
+
+function entityFromColumns(schema, row, decode) {
+  if (!row || typeof row !== 'object' || row.id === undefined || row.id === null) return null;
+  const entity = { id: row.id };
+  for (const c of schema.columns) {
+    if (c.field === 'id') continue;
+    const value = decode(c.field, row[c.col]);
+    if (value !== undefined) entity[c.field] = value;
+  }
+  return entity;
+}
+
+export function createMapper(tableOrSchema) {
+  if (tableOrSchema === null || typeof tableOrSchema !== 'object') throw new MappingError('createMapper 需要表声明或 schema');
+  const schema = schemaOf(tableOrSchema);
+  const jsonFields = new Set(tableOrSchema.jsonFields ?? []);
+  const boolFields = new Set(tableOrSchema.boolFields ?? []);
+  const intFields = new Set(tableOrSchema.intFields ?? []);
+  const colByField = new Map();
+  for (const c of schema.columns) {
+    colByField.set(c.field, c);
+    // INTEGER 列天然按整数处理（版本、时间戳、分数等），不必重复写 intFields
+    if (c.type === 'INTEGER') intFields.add(c.field);
+  }
+  const fields = [...new Set(['id', ...schema.columns.map((c) => c.field)])];
+  const { encode, decode } = createFieldCodec({ boolFields, jsonFields, intFields });
+  const toRow = (entity) => {
     if (!entity || typeof entity !== 'object') throw new MappingError('toRow 需要实体对象');
-    const row = { id: entity.id };
-    for (const c of schema.columns) {
-      if (c.field === 'id') continue;
-      row[c.col] = encode(c.field, entity[c.field]);
-    }
-    return row;
-  }
-
-  function fromRow(row) {
-    if (!row || typeof row !== 'object' || row.id === undefined || row.id === null) return null;
-    const entity = { id: row.id };
-    for (const c of schema.columns) {
-      if (c.field === 'id') continue;
-      const value = decode(c.field, row[c.col]);
-      if (value !== undefined) entity[c.field] = value;
-    }
-    return entity;
-  }
-
+    return rowFromColumns(schema, entity, encode);
+  };
+  const fromRow = (row) => entityFromColumns(schema, row, decode);
   /** 查询字段 → 物理列 + 值编码；未声明字段返回 undefined（编译器会据此抛 QueryError）。 */
   function resolve(field) {
     if (field === 'id' || field === schema.primaryKey) return { col: schema.primaryKey ?? 'id' };
@@ -82,11 +85,9 @@ export function createMapper(tableOrSchema) {
     if (!c) return undefined;
     return { col: c.col, encode: (value) => encode(field, value) };
   }
-
   function columnOf(field) {
     return resolve(field)?.col;
   }
-
   return Object.freeze({
     schema,
     fields: Object.freeze(fields),

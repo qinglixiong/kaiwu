@@ -44,31 +44,14 @@ function openDatabase(factory, dbName, storeName) {
 /**
  * @param {{ dbName?: string, store?: string, indexedDB?: object, table?: object }} deps
  */
-export function createLocalDataSource({ dbName = 'kaiwu-local', store: storeName = 'rows', indexedDB: idbFactory, table } = {}) {
-  const factory = idbFactory ?? globalThis.indexedDB;
-  if (!factory || typeof factory.open !== 'function') {
-    throw new Error('当前环境没有 IndexedDB；请注入 indexedDB 替身或在浏览器中使用');
-  }
+function createIndexedDbOps(factory, dbName, storeName) {
   const dbPromise = openDatabase(factory, dbName, storeName);
-  const versioned = table ? hasVersionColumn(table) : false;
-  const fields = fieldsOfTable(table);
-  const scope = fields ? { fields } : undefined;
-
-  // 同实例写操作串行化：版本比较写是「读→判→写」，不能交错
-  let chain = Promise.resolve();
-  const serial = (task) => {
-    const run = chain.then(task, task);
-    chain = run.then(() => undefined, () => undefined);
-    return run;
-  };
-
   async function readAll() {
     const db = await dbPromise;
     const tx = db.transaction(storeName, 'readonly');
     const request = tx.objectStore(storeName).getAll();
     return (await requestResult(request)) ?? [];
   }
-
   async function readOne(id) {
     const db = await dbPromise;
     const tx = db.transaction(storeName, 'readonly');
@@ -76,7 +59,6 @@ export function createLocalDataSource({ dbName = 'kaiwu-local', store: storeName
     const value = await requestResult(request);
     return value ?? null;
   }
-
   async function writeOne(entity) {
     const db = await dbPromise;
     const tx = db.transaction(storeName, 'readwrite');
@@ -84,7 +66,6 @@ export function createLocalDataSource({ dbName = 'kaiwu-local', store: storeName
     tx.objectStore(storeName).put(entity);
     await done;
   }
-
   async function deleteOne(id) {
     const db = await dbPromise;
     const tx = db.transaction(storeName, 'readwrite');
@@ -92,16 +73,46 @@ export function createLocalDataSource({ dbName = 'kaiwu-local', store: storeName
     tx.objectStore(storeName).delete(id);
     await done;
   }
+  async function close() {
+    const db = await dbPromise;
+    if (typeof db.close === 'function') db.close();
+  }
+  return { readAll, readOne, writeOne, deleteOne, close };
+}
+
+function createSerialQueue() {
+  let chain = Promise.resolve();
+  return (task) => {
+    const run = chain.then(task, task);
+    chain = run.then(() => undefined, () => undefined);
+    return run;
+  };
+}
+
+/**
+ * @param {{ dbName?: string, store?: string, indexedDB?: object, table?: object }} deps
+ */
+export function createLocalDataSource({ dbName = 'kaiwu-local', store: storeName = 'rows', indexedDB: idbFactory, table } = {}) {
+  const factory = idbFactory ?? globalThis.indexedDB;
+  if (!factory || typeof factory.open !== 'function') {
+    throw new Error('当前环境没有 IndexedDB；请注入 indexedDB 替身或在浏览器中使用');
+  }
+  const ops = createIndexedDbOps(factory, dbName, storeName);
+  const versioned = table ? hasVersionColumn(table) : false;
+  const fields = fieldsOfTable(table);
+  const scope = fields ? { fields } : undefined;
+  // 同实例写操作串行化：版本比较写是「读→判→写」，不能交错
+  const serial = createSerialQueue();
 
   return Object.freeze({
     ...(fields ? { fields: Object.freeze(fields) } : {}),
 
     async get(id) {
-      return readOne(id);
+      return ops.readOne(id);
     },
 
     async list(query) {
-      return runList(await readAll(), query);
+      return runList(await ops.readAll(), query);
     },
 
     save(entity, saveOptions = {}) {
@@ -109,40 +120,39 @@ export function createLocalDataSource({ dbName = 'kaiwu-local', store: storeName
       return serial(async () => {
         const copy = structuredClone(entity);
         if (versioned) {
-          const existing = await readOne(entity.id);
+          const existing = await ops.readOne(entity.id);
           const next = planVersionedSave(existing, saveOptions);
           copy.version = next;
           entity.version = next;
         }
-        await writeOne(copy);
+        await ops.writeOne(copy);
       });
     },
 
     remove(id) {
       return serial(async () => {
-        await deleteOne(id);
+        await ops.deleteOne(id);
       });
     },
 
     async select(spec = {}) {
-      return runQueryInMemory(await readAll(), spec, scope);
+      return runQueryInMemory(await ops.readAll(), spec, scope);
     },
 
     async selectGrouped(spec) {
-      return runGroupedQueryInMemory(await readAll(), spec, scope);
+      return runGroupedQueryInMemory(await ops.readAll(), spec, scope);
     },
 
     async selectKeys(spec = {}) {
-      return runKeyQueryInMemory(await readAll(), spec, scope);
+      return runKeyQueryInMemory(await ops.readAll(), spec, scope);
     },
 
     async aggregate(spec) {
-      return runAggregateInMemory(await readAll(), spec, scope);
+      return runAggregateInMemory(await ops.readAll(), spec, scope);
     },
 
     async close() {
-      const db = await dbPromise;
-      if (typeof db.close === 'function') db.close();
+      await ops.close();
     },
   });
 }

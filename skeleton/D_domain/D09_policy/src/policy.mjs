@@ -12,6 +12,31 @@
  *   params = { domain: boolean }
  * 返回带 addPolicy/removePolicy/hasPolicy/addRoleEdge/removeRoleEdge/rolesOf/snapshot 的纯对象。
  */
+
+function roleClosure(edges, domain, dom, subject) {
+  const out = [];
+  const seen = new Set();
+  const stack = [subject];
+  while (stack.length) {
+    const cur = stack.pop();
+    if (seen.has(cur)) continue;
+    seen.add(cur);
+    out.push(cur);
+    for (const e of edges) {
+      if (e.child !== cur) continue;
+      if (domain && e.dom !== dom) continue;
+      if (!seen.has(e.parent)) stack.push(e.parent);
+    }
+  }
+  return out;
+}
+
+function policyRow(domain, sub, domOrObj, objOrAct, actMaybe) {
+  return domain
+    ? { sub, dom: domOrObj, obj: objOrAct, act: actMaybe }
+    : { sub, dom: null, obj: domOrObj, act: objOrAct };
+}
+
 export function createPolicySet({ domain = false } = {}) {
   /** @type {Array<{sub,dom,obj,act}>} p 行；非 domain 模型 dom=null */
   const policies = [];
@@ -27,9 +52,7 @@ export function createPolicySet({ domain = false } = {}) {
   return {
     /** 添加策略行；返回是否发生新增（幂等：重复添加返回 false） */
     addPolicy(sub, domOrObj, objOrAct, actMaybe) {
-      const row = domain
-        ? { sub, dom: domOrObj, obj: objOrAct, act: actMaybe }
-        : { sub, dom: null, obj: domOrObj, act: objOrAct };
+      const row = policyRow(domain, sub, domOrObj, objOrAct, actMaybe);
       if (policies.some((p) => samePolicy(p, row))) return false;
       policies.push(row);
       return true;
@@ -37,9 +60,7 @@ export function createPolicySet({ domain = false } = {}) {
 
     /** 删除策略行；返回是否删除成功 */
     removePolicy(sub, domOrObj, objOrAct, actMaybe) {
-      const row = domain
-        ? { sub, dom: domOrObj, obj: objOrAct, act: actMaybe }
-        : { sub, dom: null, obj: domOrObj, act: objOrAct };
+      const row = policyRow(domain, sub, domOrObj, objOrAct, actMaybe);
       const i = policies.findIndex((p) => samePolicy(p, row));
       if (i < 0) return false;
       policies.splice(i, 1);
@@ -48,9 +69,7 @@ export function createPolicySet({ domain = false } = {}) {
 
     /** 是否存在完全相同的策略行 */
     hasPolicy(sub, domOrObj, objOrAct, actMaybe) {
-      const row = domain
-        ? { sub, dom: domOrObj, obj: objOrAct, act: actMaybe }
-        : { sub, dom: null, obj: domOrObj, act: objOrAct };
+      const row = policyRow(domain, sub, domOrObj, objOrAct, actMaybe);
       return policies.some((p) => samePolicy(p, row));
     },
 
@@ -76,22 +95,7 @@ export function createPolicySet({ domain = false } = {}) {
      * domain 模型下只沿同 domain 的边。
      */
     rolesOf(subject, dom) {
-      const d = domKey(dom);
-      const out = [];
-      const seen = new Set();
-      const stack = [subject];
-      while (stack.length) {
-        const cur = stack.pop();
-        if (seen.has(cur)) continue;
-        seen.add(cur);
-        out.push(cur);
-        for (const e of edges) {
-          if (e.child !== cur) continue;
-          if (domain && e.dom !== d) continue;
-          if (!seen.has(e.parent)) stack.push(e.parent);
-        }
-      }
-      return out;
+      return roleClosure(edges, domain, domKey(dom), subject);
     },
 
     /** 当前策略行快照（防御性拷贝，外部改不动内部） */
