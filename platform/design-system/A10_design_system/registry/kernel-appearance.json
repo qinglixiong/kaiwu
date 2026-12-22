@@ -1,0 +1,405 @@
+{
+  "schema": "a10/kernel-appearance@1",
+  "note": "无头组件内核外观唯一登记（A10 管外观）。与 A01 contracts/headless-components.json 的 27 个内核组件一一对应：standard 组件复用 A10 components/<name>/default 的清单与 look.css；其余组件的外观由运行时样式表 headless-runtime（hs-* 类 + --hs-* 令牌）承载。styled = 有样式规则的选择器；structural = 仅作结构/查询钩子、无样式规则。所有路径相对 platform/。",
+  "prefix": {
+    "classes": "hs-",
+    "tokens": "--hs-"
+  },
+  "stylesheets": {
+    "headless-runtime": {
+      "path": "host/C05_composition_root/src/app/assets/headless-console.css",
+      "tokensPrefix": "--hs-",
+      "classesPrefix": "hs-",
+      "loader": "host/C05_composition_root/src/app/server.mjs（运行时以 <style> 注入）"
+    }
+  },
+  "components": {
+    "alert": {
+      "source": "kernel-headless",
+      "manifestRef": null,
+      "look": null,
+      "stylesheet": "headless-runtime",
+      "styled": [
+        "hs-alert",
+        "hs-alert-body",
+        "hs-alert-component",
+        "hs-alert-desc",
+        "hs-alert-icon",
+        "hs-alert-title"
+      ],
+      "structural": []
+    },
+    "badge": {
+      "source": "kernel-headless",
+      "manifestRef": null,
+      "look": null,
+      "stylesheet": "headless-runtime",
+      "styled": [
+        "hs-badge"
+      ],
+      "structural": []
+    },
+    "button": {
+      "source": "standard+kernel-headless",
+      "manifestRef": "button/default",
+      "look": "design-system/A10_design_system/components/button/default/look.css",
+      "stylesheet": "headless-runtime",
+      "styled": [
+        "hs-btn"
+      ],
+      "structural": []
+    },
+    "checkbox": {
+      "source": "kernel-headless",
+      "manifestRef": null,
+      "look": null,
+      "stylesheet": "headless-runtime",
+      "styled": [
+        "hs-checkbox",
+        "hs-checkbox-control",
+        "hs-checkbox-indicator",
+        "hs-checkbox-label"
+      ],
+      "structural": [
+        "hs-checkbox-input"
+      ]
+    },
+    "codeview": {
+      "source": "kernel-headless",
+      "manifestRef": null,
+      "look": null,
+      "stylesheet": "headless-runtime",
+      "styled": [
+        "hs-btn",
+        "hs-codeview",
+        "hs-codeview-code",
+        "hs-codeview-copy",
+        "hs-codeview-pre"
+      ],
+      "structural": []
+    },
+    "dialog": {
+      "source": "standard+kernel-headless",
+      "manifestRef": "dialog/default",
+      "look": "design-system/A10_design_system/components/dialog/default/look.css",
+      "stylesheet": "headless-runtime",
+      "styled": [
+        "hs-dialog",
+        "hs-dialog-backdrop",
+        "hs-dialog-close",
+        "hs-dialog-content",
+        "hs-dialog-description",
+        "hs-dialog-footer",
+        "hs-dialog-positioner",
+        "hs-dialog-title"
+      ],
+      "structural": [
+        "hs-dialog-wrap"
+      ]
+    },
+    "empty": {
+      "source": "kernel-headless",
+      "manifestRef": null,
+      "look": null,
+      "stylesheet": "headless-runtime",
+      "styled": [
+        "hs-empty",
+        "hs-empty-action",
+        "hs-empty-desc",
+        "hs-empty-icon",
+        "hs-empty-title"
+      ],
+      "structural": []
+    },
+    "field": {
+      "source": "standard+kernel-headless",
+      "manifestRef": "field/default",
+      "look": "design-system/A10_design_system/components/field/default/look.css",
+      "stylesheet": "headless-runtime",
+      "styled": [
+        "hs-field",
+        "hs-field-error",
+        "hs-field-helper",
+        "hs-field-label",
+        "hs-field-required"
+      ],
+      "structural": []
+    },
+    "icon": {
+      "source": "kernel-headless",
+      "manifestRef": null,
+      "look": null,
+      "stylesheet": "headless-runtime",
+      "styled": [],
+      "structural": []
+    },
+    "input": {
+      "source": "standard+kernel-headless",
+      "manifestRef": "input/default",
+      "look": "design-system/A10_design_system/components/input/default/look.css",
+      "stylesheet": "headless-runtime",
+      "styled": [
+        "hs-input",
+        "hs-input-clear",
+        "hs-input-el",
+        "hs-input-reveal"
+      ],
+      "structural": []
+    },
+    "menu": {
+      "source": "kernel-headless",
+      "manifestRef": null,
+      "look": null,
+      "stylesheet": "headless-runtime",
+      "styled": [
+        "hs-menu-content",
+        "hs-menu-item",
+        "hs-menu-item-check",
+        "hs-menu-positioner"
+      ],
+      "structural": [
+        "hs-menu-root",
+        "hs-menu-trigger"
+      ]
+    },
+    "pagination": {
+      "source": "kernel-headless",
+      "manifestRef": null,
+      "look": null,
+      "stylesheet": "headless-runtime",
+      "styled": [
+        "hs-pag",
+        "hs-pag-btn",
+        "hs-pag-ellipsis",
+        "hs-pag-item"
+      ],
+      "structural": []
+    },
+    "popover": {
+      "source": "kernel-headless",
+      "manifestRef": null,
+      "look": null,
+      "stylesheet": "headless-runtime",
+      "styled": [
+        "hs-popover",
+        "hs-popover-arrow",
+        "hs-popover-close",
+        "hs-popover-content",
+        "hs-popover-positioner",
+        "hs-popover-title"
+      ],
+      "structural": [
+        "hs-popover-root",
+        "hs-popover-trigger"
+      ]
+    },
+    "progress": {
+      "source": "kernel-headless",
+      "manifestRef": null,
+      "look": null,
+      "stylesheet": "headless-runtime",
+      "styled": [
+        "hs-progress-header",
+        "hs-progress-label",
+        "hs-progress-range",
+        "hs-progress-root",
+        "hs-progress-track",
+        "hs-progress-value"
+      ],
+      "structural": []
+    },
+    "select": {
+      "source": "standard+kernel-headless",
+      "manifestRef": "select/default",
+      "look": "design-system/A10_design_system/components/select/default/look.css",
+      "stylesheet": "headless-runtime",
+      "styled": [
+        "hs-select",
+        "hs-select-content",
+        "hs-select-indicator",
+        "hs-select-item",
+        "hs-select-item-indicator",
+        "hs-select-item-text",
+        "hs-select-positioner",
+        "hs-select-trigger",
+        "hs-select-value"
+      ],
+      "structural": []
+    },
+    "sheet": {
+      "source": "kernel-headless",
+      "manifestRef": null,
+      "look": null,
+      "stylesheet": "headless-runtime",
+      "styled": [
+        "hs-sheet",
+        "hs-sheet-backdrop",
+        "hs-sheet-bottom",
+        "hs-sheet-close",
+        "hs-sheet-content",
+        "hs-sheet-footer",
+        "hs-sheet-positioner",
+        "hs-sheet-title"
+      ],
+      "structural": [
+        "hs-sheet-wrap"
+      ]
+    },
+    "skeleton": {
+      "source": "kernel-headless",
+      "manifestRef": null,
+      "look": null,
+      "stylesheet": "headless-runtime",
+      "styled": [
+        "hs-skeleton"
+      ],
+      "structural": []
+    },
+    "stack": {
+      "source": "kernel-headless",
+      "manifestRef": null,
+      "look": null,
+      "stylesheet": "headless-runtime",
+      "styled": [
+        "hs-stack"
+      ],
+      "structural": []
+    },
+    "surface": {
+      "source": "kernel-headless",
+      "manifestRef": null,
+      "look": null,
+      "stylesheet": "headless-runtime",
+      "styled": [
+        "hs-surface"
+      ],
+      "structural": []
+    },
+    "switch": {
+      "source": "kernel-headless",
+      "manifestRef": null,
+      "look": null,
+      "stylesheet": "headless-runtime",
+      "styled": [
+        "hs-switch",
+        "hs-switch-control",
+        "hs-switch-label",
+        "hs-switch-thumb"
+      ],
+      "structural": []
+    },
+    "table": {
+      "source": "standard+kernel-headless",
+      "manifestRef": "table/default",
+      "look": "design-system/A10_design_system/components/table/default/look.css",
+      "stylesheet": "headless-runtime",
+      "styled": [
+        "hs-table",
+        "hs-table-body-frame",
+        "hs-table-cell",
+        "hs-table-cell-inner",
+        "hs-table-col-resize",
+        "hs-table-el",
+        "hs-table-empty",
+        "hs-table-footer",
+        "hs-table-group-arrow",
+        "hs-table-group-row",
+        "hs-table-group-toggle",
+        "hs-table-head",
+        "hs-table-head-cell",
+        "hs-table-head-inner",
+        "hs-table-pad",
+        "hs-table-row",
+        "hs-table-scroll",
+        "hs-table-select",
+        "hs-table-select-cell",
+        "hs-table-select-hit",
+        "hs-table-sort",
+        "hs-table-sort-arrow",
+        "hs-table-sort-rank"
+      ],
+      "structural": [
+        "hs-table-head-row",
+        "hs-table-select-col"
+      ]
+    },
+    "tabs": {
+      "source": "standard+kernel-headless",
+      "manifestRef": "tabs/default",
+      "look": "design-system/A10_design_system/components/tabs/default/look.css",
+      "stylesheet": "headless-runtime",
+      "styled": [
+        "hs-tabs",
+        "hs-tabs-content",
+        "hs-tabs-indicator",
+        "hs-tabs-list",
+        "hs-tabs-trigger"
+      ],
+      "structural": []
+    },
+    "text": {
+      "source": "kernel-headless",
+      "manifestRef": null,
+      "look": null,
+      "stylesheet": "headless-runtime",
+      "styled": [
+        "hs-text"
+      ],
+      "structural": []
+    },
+    "toast": {
+      "source": "standard+kernel-headless",
+      "manifestRef": "toast/default",
+      "look": "design-system/A10_design_system/components/toast/default/look.css",
+      "stylesheet": "headless-runtime",
+      "styled": [
+        "hs-toast-close",
+        "hs-toast-description",
+        "hs-toast-root",
+        "hs-toast-title",
+        "hs-toast-viewport"
+      ],
+      "structural": []
+    },
+    "toolbar": {
+      "source": "kernel-headless",
+      "manifestRef": null,
+      "look": null,
+      "stylesheet": "headless-runtime",
+      "styled": [
+        "hs-toolbar"
+      ],
+      "structural": []
+    },
+    "tooltip": {
+      "source": "standard+kernel-headless",
+      "manifestRef": "tooltip/default",
+      "look": "design-system/A10_design_system/components/tooltip/default/look.css",
+      "stylesheet": "headless-runtime",
+      "styled": [
+        "hs-tooltip",
+        "hs-tooltip-arrow",
+        "hs-tooltip-content",
+        "hs-tooltip-positioner"
+      ],
+      "structural": [
+        "hs-tooltip-root",
+        "hs-tooltip-trigger"
+      ]
+    },
+    "tree": {
+      "source": "kernel-headless",
+      "manifestRef": null,
+      "look": null,
+      "stylesheet": "headless-runtime",
+      "styled": [
+        "hs-tree",
+        "hs-tree-arrow",
+        "hs-tree-label",
+        "hs-tree-list",
+        "hs-tree-row"
+      ],
+      "structural": []
+    }
+  }
+}

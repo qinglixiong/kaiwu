@@ -10,3 +10,27 @@ export { toReactNative, createReactNativeBindings, RN_TAG_MAP } from './native.m
 export { defineHeadlessElement, defineHeadlessElements } from './web-component.mjs';
 export { renderVNodeToString, escapeHtml } from './string.mjs';
 export { bindTableDom } from './table-dom.mjs';
+
+// S63 标准组件统一运行时与多宿主薄绑定（结构 A01 + 状态 A02/A03 + 外观 A10）
+export {
+  STANDARD_COMPONENT_NAMES,
+  createStandardController,
+  resolveStandardProps,
+  renderStandardVNode,
+  renderStandardToString,
+  isStandardComponent,
+} from './standard.mjs';
+export { mountStandard, renderStandardToDom } from './standard-dom.mjs';
+export {
+  createStandardReactBindings,
+  createStandardVueBindings,
+  defineStandardElement,
+  defineStandardElements,
+} from './standard-bindings.mjs';
+export {
+  renderStaticDocument,
+  renderStaticPage,
+  createFetchHandler,
+  createCloudFunctionHandler,
+  createEdgeHandler,
+} from './deploy.mjs';

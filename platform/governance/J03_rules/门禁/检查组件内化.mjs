@@ -118,6 +118,40 @@ for (const host of ['react', 'vue', 'web-component']) {
   const src = read(f);
   if (!src.includes('@generated') || !src.includes('manifest-sha256:')) errors.push(`${rel(f)} 缺生成头/哈希`);
 }
+try {
+  execFileSync(process.execPath, ['resource-engine/I02_codegen/generators/standard-client-runtime/build.mjs', '--check'], { cwd: root, stdio: 'pipe', encoding: 'utf8' });
+} catch (e) {
+  errors.push(`I02 标准客户端运行时生成物过期或被手改：${String(e.stderr || e.stdout || e.message).trim().split('\n').slice(-1)[0]}`);
+}
+const kernelAppearanceFile = path.join(root, 'design-system/A10_design_system/registry/kernel-appearance.json');
+if (!fs.existsSync(kernelAppearanceFile)) errors.push('缺少内核外观统一登记：design-system/A10_design_system/registry/kernel-appearance.json');
+else {
+  try {
+    const ka = JSON.parse(read(kernelAppearanceFile));
+    const kaNames = Object.keys(ka.components ?? {}).sort();
+    if (JSON.stringify(kaNames) !== JSON.stringify(names)) errors.push('A10 kernel-appearance.json 与内核组件契约不一致');
+  } catch (e) { errors.push(`kernel-appearance.json 解析失败：${e.message}`); }
+}
+if (!Array.isArray(A08.STANDARD_COMPONENT_NAMES) || A08.STANDARD_COMPONENT_NAMES.length !== 11) {
+  errors.push(`A08 标准组件统一运行时未覆盖 11 个标准组件（当前 ${A08.STANDARD_COMPONENT_NAMES?.length ?? 0}）`);
+} else {
+  const stdSample = {
+    button: { props: {}, content: '保存' }, table: { props: { columns: [{ field: 'name', headerName: '名称' }], rows: [{ id: 1, name: '甲' }] } },
+    input: { props: { placeholder: '请输入' } }, select: { props: { options: [{ value: 'a', label: 'A' }] } },
+    field: { props: { label: '名称' } }, dialog: { props: { title: '标题', open: true }, content: '正文' },
+    tabs: { props: { tabs: [{ id: 'a', label: 'A', panel: '甲' }] } }, tag: { props: { tone: 'brand' }, content: '标签' },
+    tooltip: { props: { text: '提示' } }, toast: { props: { title: '成功', open: true }, content: '已保存' },
+    'counter-badge': { props: { value: 3 } },
+  };
+  for (const n of A08.STANDARD_COMPONENT_NAMES) {
+    try {
+      const v = A08.renderStandardVNode(n, stdSample[n]);
+      if (!v || typeof v.tag !== 'string') errors.push(`标准组件 ${n} 统一运行时未返回 VNode`);
+      const s = A08.renderStandardToString(n, stdSample[n]);
+      if (!s.startsWith('<')) errors.push(`标准组件 ${n} 字符串直出异常`);
+    } catch (e) { errors.push(`标准组件 ${n} 统一运行时异常：${e.message}`); }
+  }
+}
 
 // ⑤ 运行时等价冒烟：A08 能装配全部组件且名称与契约一致
 const a08Names = [...A08.HEADLESS_NAMES].sort();
