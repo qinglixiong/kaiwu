@@ -98,6 +98,38 @@ for (const c of catalog.components || []) {
   }
 }
 
+/* 组件体系单一源对账（P1-B）：A01 headless 清单（27）↔ A10 标准组件清单（manifest 唯一源，11）
+   - 同名 headless 组件须有 A10 清单；
+   - 不同名的 headless 组件必须在 registry/headless-adapters.json 登记（mapped 或 headlessOnly），未登记即红（防两套体系再次失联）；
+   - mapped / headlessOnly / a10Only 条目双向无孤儿、目标真实存在。 */
+let reconciliation = null;
+{
+  const headlessPath = path.join(skeleton, 'app-shell/A01_view/contracts/headless-components.json');
+  const adaptersPath = path.join(a10, 'registry/headless-adapters.json');
+  if (!fs.existsSync(headlessPath)) errors.push('缺 A01 headless 组件清单 contracts/headless-components.json');
+  else if (!fs.existsSync(adaptersPath)) errors.push('缺组件体系对账表 registry/headless-adapters.json（headless 与 A10 清单必须对账）');
+  else {
+    const headless = Object.keys(readJson(headlessPath).components || {});
+    const adapters = readJson(adaptersPath);
+    const a10Names = new Set(entries.map((e) => e.component));
+    const mapped = adapters.mapped || {};
+    const only = adapters.headlessOnly || {};
+    const a10Only = adapters.a10Only || [];
+    for (const n of headless) {
+      if (a10Names.has(n)) continue;
+      if (mapped[n]) { if (!a10Names.has(mapped[n])) errors.push(`headless-adapters: ${n} 映射目标 ${mapped[n]} 不在 A10 清单`); continue; }
+      const reg = only[n];
+      if (!reg) errors.push(`headless 组件 ${n} 既无 A10 标准清单也未在 registry/headless-adapters.json 登记归类（两套组件体系失联）`);
+      else if (!['headless-only', 'planned'].includes(reg.status) || !reg.reason) errors.push(`headless-adapters: ${n} 需 status=headless-only|planned 且有 reason`);
+    }
+    for (const n of Object.keys(mapped)) if (!headless.includes(n)) errors.push(`headless-adapters: mapped 条目 ${n} 不在 headless 清单`);
+    for (const n of Object.keys(only)) if (!headless.includes(n)) errors.push(`headless-adapters: headlessOnly 条目 ${n} 不在 headless 清单`);
+    for (const it of a10Only) if (!a10Names.has(it.component)) errors.push(`headless-adapters: a10Only 条目 ${it.component} 不在 A10 清单`);
+    const covered = new Set([...Object.keys(mapped), ...Object.keys(only)]);
+    reconciliation = { headless: headless.length, a10: a10Names.size, unmapped: headless.filter((n) => !a10Names.has(n) && !covered.has(n)).length };
+  }
+}
+
 /* 零容忍：任何组件目录缺清单、A01 契约缺 manifestRef 直接红（无白名单、无存量基线） */
 const missing = componentsWithoutManifest(skeleton);
 for (const component of missing) {
@@ -115,4 +147,4 @@ if (errors.length) {
   if (errors.length > 40) console.error(` ... 其余 ${errors.length - 40} 项省略`);
   process.exit(1);
 }
-console.log(`✓ R-CN-25 组件清单单一源：${entries.length} 份清单符合 schema/契约/护照/目录投影；缺清单组件 ${missing.length}（零容忍）`);
+console.log(`✓ R-CN-25 组件清单单一源：${entries.length} 份清单符合 schema/契约/护照/目录投影；缺清单组件 ${missing.length}（零容忍）${reconciliation ? `；headless↔A10 对账 ${reconciliation.headless}↔${reconciliation.a10}（未登记 ${reconciliation.unmapped}）` : ''}`);

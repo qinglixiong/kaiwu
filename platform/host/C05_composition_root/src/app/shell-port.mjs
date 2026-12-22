@@ -44,6 +44,24 @@ export function loadShellCapabilities(platformDir, shellKind) {
       throw new ShellContractError(`壳 ${shellKind} 槽位 ${sid} 非 degraded 不得声明 degradation`);
     }
   }
+  // 壳级能力 features（可选，向后兼容）：未知能力 / 状态 / 降级指向均显式报错
+  const featureIds = new Set(contract.features || []);
+  const features = caps.features || {};
+  for (const fk of Object.keys(features)) {
+    if (!featureIds.has(fk)) throw new ShellContractError(`壳 ${shellKind} 能力声明含未知壳级能力 ${fk}`);
+  }
+  for (const [fid, fc] of Object.entries(features)) {
+    if (!['provided', 'degraded', 'unsupported'].includes(fc.state)) throw new ShellContractError(`壳 ${shellKind} 能力 ${fid} 状态非法`);
+    if (fc.state === 'degraded') {
+      const d = fc.degradation;
+      const targetKnown = d && (ids.includes(d.target) || featureIds.has(d.target));
+      if (!targetKnown || d.target === fid) throw new ShellContractError(`壳 ${shellKind} 能力 ${fid} 降级声明非法`);
+      const targetState = ids.includes(d.target) ? slots[d.target]?.state : features[d.target]?.state;
+      if (targetState !== 'provided') throw new ShellContractError(`壳 ${shellKind} 能力 ${fid} 降级目标 ${d.target} 必须为 provided`);
+    } else if (fc.degradation !== undefined) {
+      throw new ShellContractError(`壳 ${shellKind} 能力 ${fid} 非 degraded 不得声明 degradation`);
+    }
+  }
   return { contract, capabilities: caps };
 }
 

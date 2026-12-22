@@ -10,7 +10,7 @@
 //   5) S46 容器适配器类型契约（容器协议信封、7 项必测一致性项、桥接端口与测试骨架在位；生产启用清单为空时禁止壳声明容器适配器）。
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { validate } from './lib/schema-lite.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -25,6 +25,74 @@ const errors = [];
 const readJson = (p, label) => {
   try { return JSON.parse(fs.readFileSync(p, 'utf8')); } catch (e) { errors.push(`${label}: JSON 解析失败（${e.message}）`); return null; }
 };
+
+/* 可单测辅助：解析 look.css 头部“同目录 <file>.json”外观唯一源声明 */
+export function parseLookCssSource(lookSrc) {
+  const m = String(lookSrc || '').match(/同目录\s*([A-Za-z0-9_.-]+\.json)/);
+  return m ? m[1] : null;
+}
+
+/* 可单测辅助：壳级能力 features 校验（未知能力 / 状态 / 降级指向）；返回错误字符串数组 */
+export function validateShellFeatures(caps, contract) {
+  const out = [];
+  const featureCatalog = contract?.features || [];
+  const featureIds = new Set(featureCatalog);
+  const slotIds = new Set((contract?.slots || []).map((s) => s.id));
+  const slots = caps?.slots || {};
+  const features = caps?.features || {};
+  for (const fk of Object.keys(features)) {
+    if (!featureIds.has(fk)) out.push(`未知壳级能力 ${fk}（不在 shell-contract.json features 目录）`);
+  }
+  for (const [fid, fc] of Object.entries(features)) {
+    if (!['provided', 'degraded', 'unsupported'].includes(fc?.state)) { out.push(`能力 ${fid} 状态非法`); continue; }
+    if (fc.state === 'degraded') {
+      const d = fc.degradation;
+      const targetKnown = d && (slotIds.has(d.target) || featureIds.has(d.target));
+      if (!d || !targetKnown) out.push(`能力 ${fid} 缺合法降级目标（须为已声明槽位或能力）`);
+      else if (d.target === fid) out.push(`能力 ${fid} 不能降级到自身`);
+      else {
+        const targetState = slotIds.has(d.target) ? slots[d.target]?.state : features[d.target]?.state;
+        if (targetState !== 'provided') out.push(`能力 ${fid} 降级目标 ${d.target} 必须为 provided`);
+      }
+    } else if (fc.degradation !== undefined) {
+      out.push(`能力 ${fid} 非 degraded 却声明了 degradation`);
+    }
+  }
+  return out;
+}
+
+/* 可单测辅助：扫描 platform 运行时壳客户端耦合；A10 shells/<kind>/src 为唯一合法宿主 */
+const PLATFORM_COUPLING_PATTERNS = [
+  { re: /\.hs-shell\b/, label: '.hs-shell 选择器' },
+  { re: /#hs-rail\b/, label: '#hs-rail 节点查询' },
+  { re: /--hs-c-shell-frame-rail-width/, label: '--hs-c-shell-frame-rail-width 耦合变量' },
+];
+export function scanPlatformShellCoupling(platformDir, { legalHostRoot = null, selfFile = null } = {}) {
+  const hits = [];
+  const skipDirs = new Set(['node_modules', '.git', 'tests', 'test', 'out', 'dist', 'fixtures']);
+  const walk = (dir, out = []) => {
+    if (!fs.existsSync(dir)) return out;
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (skipDirs.has(e.name)) continue;
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) walk(p, out);
+      else if (/\.(mjs|js)$/.test(e.name)) out.push(p);
+    }
+    return out;
+  };
+  for (const file of walk(platformDir)) {
+    if (selfFile && path.resolve(file) === path.resolve(selfFile)) continue;
+    if (legalHostRoot && path.resolve(file).startsWith(path.resolve(legalHostRoot)) && file.includes(`${path.sep}src${path.sep}`)) continue;
+    const lines = fs.readFileSync(file, 'utf8').split('\n');
+    lines.forEach((line, i) => {
+      const code = line.replace(/\/\/.*$/, '');
+      for (const { re, label } of PLATFORM_COUPLING_PATTERNS) {
+        if (re.test(code)) hits.push({ file, line: i + 1, label });
+      }
+    });
+  }
+  return hits;
+}
 
 /* 1) 槽位契约 */
 const contract = readJson(contractPath, 'shell-contract.json');
@@ -86,6 +154,16 @@ for (const name of shells) {
       errors.push(`shells/${name}：槽位 ${sid} 非 degraded 却声明了 degradation`);
     }
   }
+  // 2a) look.css 头部“同目录 <file>.json”外观唯一源必须真实存在（抓 console 死引用）
+  const lookPath = path.join(dir, 'look.css');
+  if (!fs.existsSync(lookPath)) errors.push(`shells/${name}：缺 look.css`);
+  else {
+    const declared = parseLookCssSource(fs.readFileSync(lookPath, 'utf8'));
+    if (!declared) errors.push(`shells/${name}/look.css：头部注释未声明“同目录 <file>.json”外观唯一源`);
+    else if (!fs.existsSync(path.join(dir, declared))) errors.push(`shells/${name}/look.css：声明的同目录源 ${declared} 不存在（死引用）`);
+  }
+  // 2c) 壳级能力 features：未知能力 / 降级指向校验（向后兼容：features 可选）
+  for (const e of validateShellFeatures(caps, contract)) errors.push(`shells/${name}/capabilities.json：${e}`);
 }
 
 
@@ -146,6 +224,16 @@ for (const file of walk(projectsDir)) {
     if (SHELL_DIRECTIVE.test(code)) errors.push(`${rel}:${i + 1} 页面侧出现壳指令属性（R-CN-24）`);
     if (SHELL_QUERY.test(code)) errors.push(`${rel}:${i + 1} 页面侧直接查询壳节点（R-CN-24）`);
   });
+}
+
+/* 3d) platform 运行时壳客户端耦合扫描：A10 shells/<kind>/src 适配器目录是唯一合法宿主；
+   其余 platform 源码出现裸 .hs-shell / #hs-rail / --hs-c-shell-frame-rail-width 即红。 */
+const platformCouplingHits = scanPlatformShellCoupling(skeletonRoot, {
+  legalHostRoot: path.join(A10, 'shells'),
+  selfFile: path.join(here, '检查壳契约.mjs'),
+});
+for (const hit of platformCouplingHits) {
+  errors.push(`${path.relative(repoRoot, hit.file)}:${hit.line} platform 运行时出现壳客户端耦合（${hit.label}）；壳行为唯一合法宿主为 A10 shells/<kind>/src 适配器（R-CN-24）`);
 }
 
 
@@ -235,10 +323,15 @@ if (containerContract) {
   }
 }
 
-if (errors.length) {
-  console.error('✗ R-CN-24 壳槽位契约门禁未通过：');
-  for (const e of errors.slice(0, 30)) console.error(' - ' + e);
-  if (errors.length > 30) console.error(` - …另有 ${errors.length - 30} 项`);
-  process.exit(1);
+const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+if (isMain) {
+  if (errors.length) {
+    console.error('✗ R-CN-24 壳槽位契约门禁未通过：');
+    for (const e of errors.slice(0, 30)) console.error(' - ' + e);
+    if (errors.length > 30) console.error(` - …另有 ${errors.length - 30} 项`);
+    process.exit(1);
+  }
+  console.log(`✓ R-CN-24 壳槽位契约：契约 v${contract.version}（${ids.size} 槽）· ${declared} 套壳能力声明完整 · ${implementedAdapters} 个 native 适配器已注册实现 · 容器适配器契约 v${containerContract?.version ?? '?'}（7 项必测，生产启用 ${containerContract?.productionEnabled?.length ?? 0} 类）· 页面侧壳耦合扫描 ${scannedFiles} 文件 0 处 · platform 运行时壳耦合扫描 ${platformCouplingHits.length} 处 · 页面模型覆盖 ${pageModelViews}/${viewFiles}（100%）`);
 }
-console.log(`✓ R-CN-24 壳槽位契约：契约 v${contract.version}（${ids.size} 槽）· ${declared} 套壳能力声明完整 · ${implementedAdapters} 个 native 适配器已注册实现 · 容器适配器契约 v${containerContract?.version ?? '?'}（7 项必测，生产启用 ${containerContract?.productionEnabled?.length ?? 0} 类）· 页面侧壳耦合扫描 ${scannedFiles} 文件 0 处 · 页面模型覆盖 ${pageModelViews}/${viewFiles}（100%）`);
+
+export { errors as shellContractErrors };

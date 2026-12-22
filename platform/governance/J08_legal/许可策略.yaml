@@ -1,0 +1,12 @@
+# J08 · 许可策略（许可 / 品牌 / 合规唯一承载；法务正本为准）
+schema: j08/license-policy@1
+license:
+  spdx: AGPL-3.0
+  file: LICENSE
+  notice: NOTICE
+  contribution: CONTRIBUTING.md
+third_party:
+  registry: platform/governance/J02_docs/内化登记.json
+  rule: R-GOV-07
+security_disclosure:
+  policy: platform/governance/J08_legal/README.md

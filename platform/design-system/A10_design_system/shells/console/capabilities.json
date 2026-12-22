@@ -40,5 +40,18 @@
     "overlay": {
       "state": "provided"
     }
+  },
+  "features": {
+    "rail-collapse": { "state": "provided" },
+    "drawer": { "state": "provided" },
+    "tabs": { "state": "provided" },
+    "project-switcher": { "state": "provided" },
+    "right-overlay": { "state": "provided" },
+    "bottom-status": { "state": "provided" },
+    "theme-toggle": { "state": "provided" },
+    "keyboard-shortcuts": { "state": "provided" },
+    "dock-bar": { "state": "unsupported" },
+    "flush-layout": { "state": "unsupported" },
+    "motion-reduce": { "state": "unsupported" }
   }
 }

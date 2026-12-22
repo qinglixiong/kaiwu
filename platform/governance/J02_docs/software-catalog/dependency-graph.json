@@ -276,7 +276,7 @@
     {
       "from": "A01",
       "to": "A03",
-      "count": 1
+      "count": 2
     },
     {
       "from": "A01",
@@ -301,12 +301,12 @@
     {
       "from": "A02",
       "to": "A03",
-      "count": 7
+      "count": 8
     },
     {
       "from": "A02",
       "to": "A05",
-      "count": 1
+      "count": 2
     },
     {
       "from": "A03",
@@ -329,6 +329,11 @@
       "count": 3
     },
     {
+      "from": "A10",
+      "to": "A01",
+      "count": 3
+    },
+    {
       "from": "B07",
       "to": "B07",
       "count": 1
@@ -341,7 +346,7 @@
     {
       "from": "C01",
       "to": "D01",
-      "count": 7
+      "count": 8
     },
     {
       "from": "C01",
@@ -371,12 +376,12 @@
     {
       "from": "C05",
       "to": "A01",
-      "count": 5
+      "count": 7
     },
     {
       "from": "C05",
       "to": "A08",
-      "count": 1
+      "count": 2
     },
     {
       "from": "C05",
@@ -451,7 +456,7 @@
     {
       "from": "C05",
       "to": "H01",
-      "count": 1
+      "count": 2
     },
     {
       "from": "D01",
@@ -501,7 +506,7 @@
     {
       "from": "E04",
       "to": "E02",
-      "count": 4
+      "count": 5
     },
     {
       "from": "E08",
@@ -526,7 +531,7 @@
     {
       "from": "F04",
       "to": "F07",
-      "count": 2
+      "count": 4
     },
     {
       "from": "G06",
@@ -608,7 +613,7 @@
     {
       "from": "app-shell",
       "to": "client-runtime",
-      "count": 3
+      "count": 4
     },
     {
       "from": "app-shell",
@@ -633,12 +638,12 @@
     {
       "from": "design-system",
       "to": "app-shell",
-      "count": 1
+      "count": 4
     },
     {
       "from": "design-system",
       "to": "client-runtime",
-      "count": 8
+      "count": 10
     },
     {
       "from": "governance",
@@ -663,7 +668,7 @@
     {
       "from": "host",
       "to": "app-shell",
-      "count": 5
+      "count": 7
     },
     {
       "from": "host",
@@ -673,7 +678,7 @@
     {
       "from": "host",
       "to": "cross-cutting",
-      "count": 1
+      "count": 2
     },
     {
       "from": "host",
@@ -683,7 +688,7 @@
     {
       "from": "host",
       "to": "design-system",
-      "count": 2
+      "count": 3
     },
     {
       "from": "host",
@@ -703,7 +708,7 @@
     {
       "from": "iam",
       "to": "host",
-      "count": 2
+      "count": 4
     },
     {
       "from": "quality",
@@ -892,12 +897,12 @@
     "systems": 15,
     "layers": 83,
     "projects": 7,
-    "platformFilesScanned": 510,
-    "layerEdges": 65,
+    "platformFilesScanned": 549,
+    "layerEdges": 66,
     "systemEdges": 27,
     "projectEdges": 25,
-    "layerEdgeOccurrences": 117,
-    "systemEdgeOccurrences": 80,
+    "layerEdgeOccurrences": 131,
+    "systemEdgeOccurrences": 92,
     "projectEdgeOccurrences": 85
   }
 }

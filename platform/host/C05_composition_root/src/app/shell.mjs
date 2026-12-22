@@ -3,6 +3,7 @@
 import { h, renderComponent } from '#a01';
 import { ShellContractError } from './shell-errors.mjs';
 import { SECTIONS } from './discover.mjs';
+import { CONSOLE_SHELL_CONSTANTS } from '../../../../design-system/A10_design_system/shells/console/src/client-adapter.mjs';
 
 const text = (value) => (value === undefined || value === null || value === false ? '' : String(value));
 
@@ -237,7 +238,7 @@ function buildShellRoot({ shellKind, appearance, profileName, version, rail, tab
     'data-profile': profileName ?? 'dev',
     'data-shell': shellKind,
     'data-appearance': appearance,
-    style: '--hs-c-shell-frame-rail-width: 232px; --hs-c-shell-content-bottom: 34px;',
+    style: `${CONSOLE_SHELL_CONSTANTS.cssVars.railWidth}: ${CONSOLE_SHELL_CONSTANTS.railWidthExpanded}; --hs-c-shell-content-bottom: 34px;`,
   }, [
     h('div', { class: 'hs-body' }, [
       h('div', { class: 'hs-rail-space', 'aria-hidden': 'true' }),

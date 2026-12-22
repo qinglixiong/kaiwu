@@ -18,6 +18,7 @@ export {
 } from './app/shell-port.mjs';
 export { createContainerBridge, ContainerAdapterError } from './app/container-adapter.mjs';
 export { buildDelivery } from './app/build.mjs';
+export { CLIENT_JS } from './app/server-client-js.mjs';
 export { createAuth, hashPassword, verifyPassword, generateInitialPassword, LOGIN_MAX_FAILURES, LOGIN_WINDOW_MS, LOGIN_LOCK_MS } from './app/auth.mjs';
 export {
   ActionError,

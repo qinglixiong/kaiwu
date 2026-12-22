@@ -15,7 +15,7 @@ const reg = JSON.parse(read('governance/J02_docs/内化登记.json'));
 for (const e of reg.entries || []) {
   const tag = `内化/${e.name || '?'}`;
   if (!e.name) errs.push(`${tag}: 缺 name（R-CN-19）`);
-  if (!DEPTHS.has(e.depth)) errs.push(`${tag}: depth 非 7R 封闭值（R-CN-19）`);
+  if (!DEPTHS.has(e.depth)) errs.push(`${tag}: depth 不在 6 类内化深度封闭词表（DEPTHS）（R-CN-19）`);
   if (e.status === 'active') {
     for (const k of ['license_spdx', 'owner', 'warranty_until', 'exit_condition']) {
       if (!e[k]) errs.push(`${tag}: active 缺 ${k}（R-CN-19）`);

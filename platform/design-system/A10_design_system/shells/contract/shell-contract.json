@@ -92,6 +92,19 @@
     "web-component",
     "iframe"
   ],
+  "features": [
+    "rail-collapse",
+    "drawer",
+    "tabs",
+    "project-switcher",
+    "right-overlay",
+    "bottom-status",
+    "theme-toggle",
+    "dock-bar",
+    "flush-layout",
+    "keyboard-shortcuts",
+    "motion-reduce"
+  ],
   "policies": {
     "unknownSlot": "error",
     "missingRequiredSlot": "error",

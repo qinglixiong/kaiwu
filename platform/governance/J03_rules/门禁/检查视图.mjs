@@ -55,7 +55,9 @@ for (const d of designComps) if (!comps[d]) errors.push(`A10 有组件 ${d}，�
 for (const n of Object.keys(comps)) if (!designComps.includes(n)) errors.push(`视图层多出 A10 不存在的组件：${n}`);
 
 /* 语义白名单 = HTML 语义元素全集（不是自造标签），角色白名单 = APG 用到的角色 */
-const ELEMENTS = new Set(['a','article','aside','button','caption','dialog','div','fieldset','footer','form','h1','h2','h3','h4','h5','h6','header','input','label','legend','li','main','nav','ol','p','section','select','span','table','tbody','td','textarea','tfoot','th','thead','tr','ul']);
+// P1-B 收紧：select/textarea 不再作为视图契约根元素白名单（原生控件由 检查原生控件残留.mjs 门禁；
+// Select 标准组件根元素为 div[role=combobox]，见 contracts/components.json）。
+const ELEMENTS = new Set(['a','article','aside','button','caption','dialog','div','fieldset','footer','form','h1','h2','h3','h4','h5','h6','header','input','label','legend','li','main','nav','ol','p','section','span','table','tbody','td','tfoot','th','thead','tr','ul']);
 const ROLES = new Set(['', 'alert', 'banner', 'combobox', 'contentinfo', 'dialog', 'grid', 'group', 'listbox', 'main', 'navigation', 'status', 'tab', 'tablist', 'tabpanel', 'tooltip']);
 const shellDir = path.join(target, 'shells');
 for (const [name, c] of Object.entries(comps)) {

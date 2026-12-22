@@ -7,7 +7,7 @@ const toText = (v) => (v === undefined || v === null || v === false ? '' : Strin
 export const icon = (name, cls = '') =>
   h('svg', { class: `app-icon ${cls}`.trim(), viewBox: '0 0 24 24', 'aria-hidden': 'true' }, h('use', { href: `#icon-${name}` }));
 
-export const csrfInput = (ctx) => h('input', { type: 'hidden', name: '_csrf', value: ctx.session.csrf });
+export const csrfInput = (ctx) => h('input', { type: 'hidden', name: '_csrf', value: ctx.csrf });
 export const hiddenInput = (name, value) => h('input', { type: 'hidden', name, value: toText(value) });
 
 export function card({ title, sub, actions = [], body, className = '' }) {

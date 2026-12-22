@@ -86,6 +86,24 @@
           "$ref": "#/$defs/capability"
         }
       }
+    },
+    "features": {
+      "type": "object",
+      "description": "壳级交互能力（区别于 12 个标准槽位）。可选：缺省视为未声明，保持向后兼容；键必须取自 shell-contract.json 的 features 目录，degraded 必须显式指向 provided 的槽位或能力。",
+      "additionalProperties": false,
+      "properties": {
+        "rail-collapse": { "$ref": "#/$defs/capability" },
+        "drawer": { "$ref": "#/$defs/capability" },
+        "tabs": { "$ref": "#/$defs/capability" },
+        "project-switcher": { "$ref": "#/$defs/capability" },
+        "right-overlay": { "$ref": "#/$defs/capability" },
+        "bottom-status": { "$ref": "#/$defs/capability" },
+        "theme-toggle": { "$ref": "#/$defs/capability" },
+        "dock-bar": { "$ref": "#/$defs/capability" },
+        "flush-layout": { "$ref": "#/$defs/capability" },
+        "keyboard-shortcuts": { "$ref": "#/$defs/capability" },
+        "motion-reduce": { "$ref": "#/$defs/capability" }
+      }
     }
   },
   "$defs": {

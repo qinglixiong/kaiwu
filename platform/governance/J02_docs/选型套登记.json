@@ -4,7 +4,7 @@
   "points": {
     "J10_shell": {
       "baseline": "design-system/A10_design_system/shells/console",
-      "baseline_fingerprint": "07ebded4ffd1464c1629822d24cdc731d959d5cb8a75fcc10a5b74553f4f0a25",
+      "baseline_fingerprint": "f36627d176355112a350583f2b3e2a5095f58824bd919d0ab1c6844ff9f36d2c",
       "variants": [],
       "compat": {
         "axes": {
@@ -30,7 +30,7 @@
         "matrix": [],
         "note": "shell×theme 逐格（ok/blocked＋依据）由 S10 工人交付时登记；layout 轴当前单套不入矩阵格"
       },
-      "note": "基线＝原五区壳按重构骨架范式落地：appearance/passport/look.css/src/*.mjs/tests；几何唯一源 tokens sh 组；原 .ts/spec 生成体系不入库；J10 验收台手写壳仅为视觉投影；S37 增 capabilities.json（壳能力声明），S39 console 能力补 page-header=provided；2026-12-22 书写规范清理仅补齐文件末尾换行并同步登记指纹；S56 物理目录迁移（platform/<system>/<layer>）后层卡/测试内路径同步改写，同批更新基线指纹"
+      "note": "基线＝原五区壳按重构骨架范式落地：appearance/passport/look.css/src/*.mjs/tests；几何唯一源 tokens sh 组；原 .ts/spec 生成体系不入库；J10 验收台手写壳仅为视觉投影；S37 增 capabilities.json（壳能力声明），S39 console 能力补 page-header=provided；2026-12-22 书写规范清理仅补齐文件末尾换行并同步登记指纹；S56 物理目录迁移（platform/<system>/<layer>）后层卡/测试内路径同步改写，同批更新基线指纹；2026-12-22 外壳契约收口 S1（look.css 声明源修正、features 能力目录、壳行为下沉 A10 console/src/client-adapter.mjs）同批更新基线指纹"
     },
     "D09_permission_rules": {
       "baseline": "iam/D09_policy/src/sets/scaffold",

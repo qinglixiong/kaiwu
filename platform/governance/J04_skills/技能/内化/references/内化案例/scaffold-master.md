@@ -8,7 +8,7 @@
 ## 1. 为什么内化它
 用户要把这个完整开源脚手架按内化技能做到「早上可打开运行使用」。其核心业务规则（权限判定＋五种数据范围）是内核，应从 Spring AOP/MyBatis 抽出为纯函数，可被任何项目装配。
 
-## 2. 深度判定（7R）
+## 2. 深度判定（6 类 DEPTHS）
 refactor：源是 Java/MyBatis/MySQL/Redis 绑定的完整框架项目，不能 rehost（搬运行）；规则可规格重实现为纯函数 → refactor。许可 MIT＋用户自有版权 → 准入平凡满足（owner 同意）。GSAP 第三方许可风险通过「仅表现层 CDN、内核 forbidden_imports 含 gsap」隔离规避（S21 已落地六图）。
 
 ## 3. 取证

@@ -1,6 +1,6 @@
 /* 五区控制台基线套 shell.css —— 骨架令牌体系落地版。
-   契约唯一源＝同目录 contract.json（区域 rail/topbar/tabstrip/content/bottom、行高 30、
-   左栏 232/收起 0、右栏 overlay、断点 768）；本文件只消费 A10 语义组 sh 槽位令牌（tokens/semantic.json sh 组，几何镜像 contract.json）。
+   外观/几何唯一源＝同目录 appearance.json（区域 rail/topbar/tabstrip/content/bottom、行高 30、
+   左栏 232/收起 0、右栏 overlay、断点 768）；本文件只消费 A10 语义组 sh 槽位令牌（tokens/semantic.json sh 组，几何镜像 appearance.json）。
    原项目 shell.css 的 --hs-* 令牌名不入库（骨架令牌体系不同），映射关系见 选型套登记.json note。 */
 *,*::before,*::after{box-sizing:border-box}
 html,body{height:100%;margin:0}

@@ -1,0 +1,28 @@
+{
+  "$schema": "a10/templates@1",
+  "$description": "起手模板注册表（唯一源）：landing＝官网/落地页（standalone，公开页面 + 线索表单接口）；workbench＝后台工作台（host，console 壳，概览 + 列表页）。生成器：templates/scaffold.mjs；门禁：检查起手模板.mjs。",
+  "templates": [
+    {
+      "id": "landing",
+      "title": "官网 / 落地页",
+      "description": "公开站点：Hero/特性/CTA 单页落地页 + 线索表单接口（standalone 运行时，独立 assets 渲染，遵循语义 HTML 与无障碍最小骨架）。",
+      "runtime": "standalone",
+      "entry": "/<id>/",
+      "shell": null,
+      "defaultPage": "home",
+      "module": "site",
+      "pages": ["home"]
+    },
+    {
+      "id": "workbench",
+      "title": "后台工作台",
+      "description": "控制台后台：console 壳 + 业务模块（概览页 + 任务列表页），server.mjs 动作走 ctx.db 端口与 require 权限声明。",
+      "runtime": "host",
+      "entry": null,
+      "shell": "console",
+      "defaultPage": "overview",
+      "module": "workbench",
+      "pages": ["overview", "items"]
+    }
+  ]
+}

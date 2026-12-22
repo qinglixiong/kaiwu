@@ -48,5 +48,21 @@
     "overlay": {
       "state": "provided"
     }
+  },
+  "features": {
+    "rail-collapse": { "state": "provided" },
+    "drawer": { "state": "provided" },
+    "tabs": { "state": "provided" },
+    "project-switcher": {
+      "state": "degraded",
+      "degradation": { "target": "topbar", "mode": "replace" }
+    },
+    "right-overlay": { "state": "unsupported" },
+    "bottom-status": { "state": "unsupported" },
+    "theme-toggle": { "state": "provided" },
+    "keyboard-shortcuts": { "state": "provided" },
+    "dock-bar": { "state": "unsupported" },
+    "flush-layout": { "state": "unsupported" },
+    "motion-reduce": { "state": "unsupported" }
   }
 }

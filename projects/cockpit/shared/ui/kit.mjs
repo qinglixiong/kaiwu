@@ -101,7 +101,7 @@ export function selectField({ label, name, value = '', options = [], required = 
 }
 
 export const hiddenInput = (name, value) => h('input', { type: 'hidden', name, value: toText(value) });
-export const csrf = (ctx) => h('input', { type: 'hidden', name: '_csrf', value: ctx.session.csrf });
+export const csrf = (ctx) => h('input', { type: 'hidden', name: '_csrf', value: ctx.csrf });
 export const formGrid = (children, cols = 1) => h('div', { class: `hs-form-grid is-cols-${cols}` }, children);
 
 export function dialog({ id, title, description, children, submitText = '保存', cancelText = '取消', formAction, ctx, next, error = '', extra = null }) {

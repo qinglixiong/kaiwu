@@ -1,0 +1,41 @@
+{
+  "$schema": "a10/headless-adapters@1",
+  "$description": "A01 headless 组件清单（contracts/headless-components.json，27 项）与 A10 标准组件清单（components/<name>/default/manifest.json，11 项）的唯一对账表。标准组件清单唯一源仍是 A10 manifest；headless 独有组件必须在此登记归类（headless-only/planned），由 检查组件清单.mjs 对账，未登记即红。",
+  "canonicalManifestSource": "design-system/A10_design_system/components/<name>/default/manifest.json",
+  "headlessContract": "app-shell/A01_view/contracts/headless-components.json",
+  "mapped": {
+    "button": "button",
+    "dialog": "dialog",
+    "field": "field",
+    "input": "input",
+    "select": "select",
+    "table": "table",
+    "tabs": "tabs",
+    "toast": "toast",
+    "tooltip": "tooltip"
+  },
+  "headlessOnly": {
+    "alert": { "status": "headless-only", "reason": "轻提示/反馈：A10 以 toast 承接，alert 不单列标准组件", "plannedA10": null },
+    "badge": { "status": "headless-only", "reason": "徽标计数：A10 以 counter-badge 承接，待决定映射或独立", "plannedA10": null },
+    "checkbox": { "status": "planned", "reason": "表单布尔选择：K3 待补标准组件（manifest+外观+测试）", "plannedA10": "checkbox" },
+    "codeview": { "status": "headless-only", "reason": "代码查看：展示类 headless 内核，未纳入 A10 标准组件", "plannedA10": null },
+    "empty": { "status": "planned", "reason": "空状态：展示类 headless 内核，待并入标准组件（K4）", "plannedA10": "empty" },
+    "icon": { "status": "headless-only", "reason": "图标：由 A10 icons 令牌/索引承接，非组件清单成员", "plannedA10": null },
+    "menu": { "status": "planned", "reason": "菜单：交互 headless 内核，待并入标准菜单组件（K4）", "plannedA10": "menu" },
+    "pagination": { "status": "planned", "reason": "分页：待并入标准组件（K4）", "plannedA10": "pagination" },
+    "popover": { "status": "planned", "reason": "浮层：交互 headless 内核，待并入标准组件（K4）", "plannedA10": "popover" },
+    "progress": { "status": "planned", "reason": "进度：展示类 headless 内核，待并入标准组件（K4）", "plannedA10": "progress" },
+    "sheet": { "status": "planned", "reason": "抽屉/面板：交互 headless 内核，待并入标准组件（K4）", "plannedA10": "sheet" },
+    "skeleton": { "status": "planned", "reason": "骨架屏：展示类 headless 内核，待并入标准组件（K4）", "plannedA10": "skeleton" },
+    "stack": { "status": "headless-only", "reason": "布局原语：非视觉组件，由布局样式承接", "plannedA10": null },
+    "surface": { "status": "headless-only", "reason": "容器表面：布局原语，由 A10 外观令牌承接", "plannedA10": null },
+    "switch": { "status": "planned", "reason": "开关：K3 待补标准组件（manifest+外观+测试）", "plannedA10": "switch" },
+    "text": { "status": "headless-only", "reason": "文本原语：非独立组件，由语义排版承接", "plannedA10": null },
+    "toolbar": { "status": "planned", "reason": "工具条：布局/交互原语，待并入标准组件（K4）", "plannedA10": "toolbar" },
+    "tree": { "status": "planned", "reason": "树形：交互 headless 内核，待并入标准组件（K4）", "plannedA10": "tree" }
+  },
+  "a10Only": [
+    { "component": "counter-badge", "note": "A10 标准组件：徽标计数（headless 以 badge 承接）" },
+    { "component": "tag", "note": "A10 标准组件：标签（headless 清单未单列）" }
+  ]
+}
