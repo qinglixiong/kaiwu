@@ -1,8 +1,8 @@
 import { view as appShellView } from '#platform/app-shell';
-const { h } = appShellView;
+const { h, Tabs, Select } = appShellView;
 import {
   btn, iconSvg, pageModel, stack, field, selectField, hiddenInput, csrf, formGrid,
-  managedTable, badge, badgeTone, toText, dash,
+  managedTable, badge, badgeTone, toText,
 } from '../../../../../shared/ui/kit.mjs';
 
 export default function view(ctx) {
@@ -20,15 +20,13 @@ export default function view(ctx) {
   const cName = (id) => categories.find((c) => c.id === id)?.name ?? '未分类';
   const canEdit = canWrite;
 
-  const switcher = h('span', { class: 'hs-input hs-select hs-select-auto', 'data-size': 'md', style: 'width:auto;min-width:160px' },
-    h('select', { class: 'hs-input-el hs-select-el', 'data-project-select': '1', 'data-route': ctx.page.route, 'aria-label': '切换项目' },
-      projects.map((p) => h('option', { value: p.id, selected: p.id === project.id }, p.name))));
-
-  const tabs = h('div', { class: 'hs-view-bar' }, [
-    h('div', { class: 'hs-tabs hs-view-bar-tabs' }, h('div', { class: 'hs-tabs-list', role: 'tablist' }, [
-      h('button', { type: 'button', role: 'tab', class: 'hs-tabs-trigger', 'aria-selected': 'true', 'data-selected': '1' }, `工作协作（${ledger.length}）`),
-      h('button', { type: 'button', role: 'tab', class: 'hs-tabs-trigger', 'aria-selected': 'false' }, `服务与配置（${artifacts.length + 1}）`),
-    ])),
+  const switcher = h('form', { method: 'get', action: ctx.page.route, class: 'app-inline-filter', 'data-autosubmit': '1' }, [
+    Select({
+      id: 'project-switcher', name: 'project', size: 'md', 'aria-label': '切换项目',
+      value: project.id,
+      options: projects.map((p) => ({ value: p.id, label: p.name })),
+    }),
+    h('noscript', {}, btn('切换项目', { variant: 'secondary', size: 'sm', type: 'submit' })),
   ]);
 
   const editorCard = h('section', { class: 'hs-dash-card' }, [
@@ -56,7 +54,7 @@ export default function view(ctx) {
         field({ label: '项目编码', name: 'code', value: project.code ?? '' }),
       ], 2),
       field({ label: '项目说明', name: 'summary', value: project.summary ?? '', textarea: true }),
-      h('div', { class: 'hs-dialog-footer' }, [btn('保存配置', { variant: 'primary', type: 'submit', icon: 'save' })]),
+      h('div', { class: 'app-dialog-actions' }, [btn('保存配置', { variant: 'primary', type: 'submit', icon: 'save' })]),
     ]),
   ]) : null;
 
@@ -77,18 +75,34 @@ export default function view(ctx) {
     { key: 'path', title: '来源', widthVar: '--hs-c-table-col-text-lg', muted: true, mono: true, render: (r) => toText(r.path || '—') },
   ];
 
+  const workTabs = Tabs({
+    label: '项目工作台视图',
+    tabs: [
+      {
+        id: 'proj-work',
+        label: `工作协作（${ledger.length}）`,
+        panel: stack([
+          editorCard,
+          formCard,
+          h('div', { class: 'hs-dash-card-title' }, `进展记录 · ${ledger.length}`),
+          managedTable({ id: 'proj-ledger', rows: ledgerRows, columns: ledgerCols, rowKey: (r) => r.id, showSearch: false, exportName: 'ledger.csv', pageSize: 20, minWidth: 720, emptyTitle: '本项目暂无流水', emptyIcon: 'credit-card' }),
+        ]),
+      },
+      {
+        id: 'proj-service',
+        label: `服务与配置（${artifacts.length + 1}）`,
+        panel: stack([
+          h('div', { class: 'hs-dash-card-title' }, `交付物 · ${artifacts.length}`),
+          managedTable({ id: 'proj-artifacts', rows: artifactRows, columns: artifactCols, rowKey: (r) => r.id, showSearch: false, exportName: 'artifacts.csv', pageSize: 20, minWidth: 720, emptyTitle: '本项目暂无交付物', emptyIcon: 'package' }),
+        ]),
+      },
+    ],
+  });
+
   return pageModel(ctx, {
     title: `项目工作台 · ${project.name}`,
     desc: `项目标识：${project.id} · 仓库：${project.repo || '—'}。凭据/服务只归本项目；工作协作记录谁在做什么、下一步是什么。`,
     actions: [switcher, back],
-    children: stack([
-      tabs,
-      editorCard,
-      formCard,
-      h('div', { class: 'hs-dash-card-title' }, `进展记录 · ${ledger.length}`),
-      managedTable({ id: 'proj-ledger', rows: ledgerRows, columns: ledgerCols, rowKey: (r) => r.id, showSearch: false, exportName: 'ledger.csv', pageSize: 20, minWidth: 720, emptyTitle: '本项目暂无流水', emptyIcon: 'credit-card' }),
-      h('div', { class: 'hs-dash-card-title' }, `交付物 · ${artifacts.length}`),
-      managedTable({ id: 'proj-artifacts', rows: artifactRows, columns: artifactCols, rowKey: (r) => r.id, showSearch: false, exportName: 'artifacts.csv', pageSize: 20, minWidth: 720, emptyTitle: '本项目暂无交付物', emptyIcon: 'package' }),
-    ]),
+    children: stack([workTabs]),
   });
 }

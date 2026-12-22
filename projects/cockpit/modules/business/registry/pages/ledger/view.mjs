@@ -1,8 +1,8 @@
 import { view as appShellView } from '#platform/app-shell';
-const { h } = appShellView;
+const { h, Tabs, Select } = appShellView;
 import {
-  btn, iconSvg, iconBtn, stack, field, selectField, hiddenInput, csrf, dialog,
-  managedTable, badge, badgeTone, toText, dash, listPageModel,
+  btn, stack, field, selectField, hiddenInput, csrf, dialog,
+  managedTable, badge, toText, toText as txt, pageModel,
 } from '../../../../../shared/ui/kit.mjs';
 
 const ROUTE = '/cockpit/business/registry/ledger';
@@ -43,24 +43,15 @@ export default function view(ctx) {
     { key: 'by', title: '登记者', widthVar: '--hs-c-table-col-name-sm', muted: true, sortable: true, render: (r) => toText(r.by), text: (r) => r.by },
   ];
 
-  const viewBar = h('div', { class: 'hs-view-bar' }, [
-    h('div', { class: 'hs-tabs hs-view-bar-tabs' }, h('div', { class: 'hs-tabs-list', role: 'tablist' }, [
-      h('button', { type: 'button', role: 'tab', class: 'hs-tabs-trigger', 'data-value': 'all', 'aria-selected': 'true', 'data-selected': '1' }, '全部'),
-      h('button', { type: 'button', role: 'tab', class: 'hs-tabs-trigger', 'data-value': 'active', 'aria-selected': 'false' }, '未完成'),
-      h('button', { type: 'button', role: 'tab', class: 'hs-tabs-trigger', 'data-value': 'done', 'aria-selected': 'false' }, '已完成'),
-    ])),
-    h('div', { class: 'hs-stack is-row is-gap-1 is-align-center is-justify-start' }, [
-      iconBtn('保存视图', 'plus', { 'aria-label': '另存为视图', title: '另存为视图' }),
-      iconBtn('管理当前视图', 'more-horizontal', { title: '管理当前视图', 'aria-label': '管理当前视图' }),
-    ]),
+  const projectSelect = h('form', { method: 'get', action: ROUTE, class: 'app-inline-filter', 'data-autosubmit': '1' }, [
+    Select({
+      id: 'ledger-project-filter', name: 'project', size: 'md', 'aria-label': '选择项目',
+      value: projectFilter,
+      options: [{ value: '', label: '全部项目' }, ...projects.map((p) => ({ value: p.id, label: p.name }))],
+    }),
+    h('noscript', {}, btn('切换项目', { variant: 'secondary', size: 'sm', type: 'submit' })),
   ]);
-
-  const projectSelect = h('span', { class: 'hs-input hs-select hs-select-auto', 'data-size': 'md', style: 'width:auto;min-width:120px' },
-    h('select', { class: 'hs-input-el hs-select-el', 'data-project-select': '1', 'data-route': ROUTE, 'aria-label': '选择项目' }, [
-      h('option', { value: '' }, '全部项目'),
-      ...projects.map((p) => h('option', { value: p.id, selected: p.id === projectFilter }, p.name)),
-    ]));
-  const filterBtn = btn('筛选', { variant: 'ghost', size: 'sm', icon: 'filter', attrs: { 'data-filter-trigger': 'ledger' } });
+  const filterBar = h('div', { class: 'hs-view-bar' }, [projectSelect]);
 
   const createDialog = dialog({
     id: 'ledger-create', title: '登记一条信息流水',
@@ -81,13 +72,26 @@ export default function view(ctx) {
     submitText: '登记流水', cancelText: '取消', formAction: ROUTE, ctx, next: projectFilter ? `${ROUTE}?project=${encodeURIComponent(projectFilter)}` : ROUTE,
   });
 
-  const toolbarActions = canWrite ? [btn('登记一条', { variant: 'primary', attrs: { 'data-dialog-open': 'ledger-create' } })] : [];
-  return listPageModel(ctx, {
+  const toolbarActions = canWrite ? [btn('登记一条', { variant: 'primary', dialog: 'ledger-create' })] : [];
+  const tableFor = (id, subset, emptyTitle) => managedTable({
+    id, rows: subset, columns, rowKey: (r) => r.id, searchPlaceholder: '搜索流水（摘要 / 内容）', exportName: id + '.csv', pageSize: 20, minWidth: 880,
+    emptyTitle, emptyDesc: '点击「登记一条」记录第一笔；登记前需要先有项目和类别。', emptyIcon: 'credit-card',
+    emptyAction: canWrite ? btn('登记一条', { variant: 'primary', dialog: 'ledger-create' }) : null,
+    toolbarActions,
+  });
+  const activeRows = rows.filter((r) => r.status !== 'done');
+  const doneRows = rows.filter((r) => r.status === 'done');
+  const tabs = Tabs({
+    label: '流水状态视图',
+    tabs: [
+      { id: 'ledger-all', label: `全部（${rows.length}）`, panel: tableFor('ledger-all', rows, '还没有流水记录') },
+      { id: 'ledger-active', label: `未完成（${activeRows.length}）`, panel: tableFor('ledger-active', activeRows, '没有未完成的流水') },
+      { id: 'ledger-done', label: `已完成（${doneRows.length}）`, panel: tableFor('ledger-done', doneRows, '还没有已完成的流水') },
+    ],
+  });
+  return pageModel(ctx, {
     title: '流水台账', desc: '先选项目，再按类别、状态或关键词查找流水；点开一行可看详情并追加跟进。',
-    rows, columns, rowKey: (r) => r.id, searchPlaceholder: '搜索流水（摘要 / 内容）', exportName: 'ledger.csv', pageSize: 20, minWidth: 880,
-    emptyTitle: '还没有流水记录', emptyDesc: '点击「登记一条」记录第一笔；登记前需要先有项目和类别。', emptyIcon: 'credit-card',
-    emptyAction: canWrite ? btn('登记一条', { variant: 'primary', attrs: { 'data-dialog-open': 'ledger-create' } }) : null,
-    head: viewBar, toolbarLeft: [projectSelect, filterBtn], toolbarActions,
+    children: stack([filterBar, tabs]),
     dialogs: [createDialog],
   });
 }

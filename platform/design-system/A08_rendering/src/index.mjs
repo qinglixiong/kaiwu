@@ -34,3 +34,5 @@ export {
   createCloudFunctionHandler,
   createEdgeHandler,
 } from './deploy.mjs';
+
+export { hydrateStandard } from './hydrate.mjs';

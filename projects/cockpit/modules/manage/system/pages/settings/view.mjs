@@ -36,7 +36,7 @@ export default function view(ctx) {
   return pageModel(ctx, {
     title: '系统设置',
     desc: '驾驶舱自身的账户与登录策略（不同项目可各有自己的设置）。每行一项，点击「修改」弹窗调整；验证通道只读，由服务绑定自动推导。',
-    actions: [canWrite ? btn('修改', { variant: 'secondary', icon: 'edit', attrs: { 'data-dialog-open': 'set-site' } }) : null],
+    actions: [canWrite ? btn('修改', { variant: 'secondary', icon: 'edit', dialog: 'set-site' }) : null],
     children: stack([
       managedTable({
         id: 'sys-settings', rows, columns, rowKey: (r) => r.key, showSearch: true, compactToolbar: true,

@@ -289,8 +289,9 @@ document.addEventListener('change', function (e) {
     window.addEventListener('hashchange', mark);
     mark();
   }
-  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ initTabs(); initHelpAnchors(); initComponentSearch(); initDetailTabs(); initPage(); });
-  else { initTabs(); initHelpAnchors(); initComponentSearch(); initDetailTabs(); initPage(); }
+  /* 浏览器水合（A08 hydrateStandard）：标准组件的组合行为交给水合层，缺失时静默跳过 */
+  function bootPage(){ initTabs(); initHelpAnchors(); initComponentSearch(); initDetailTabs(); initPage(); if (window.__standardHydrate) window.__standardHydrate(document); }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootPage); else bootPage();
  document.addEventListener('DOMContentLoaded', function () { initPage(document); }); if (document.readyState !== 'loading') initPage(document); } catch (err) { /* 降级：存储或初始化不可用时忽略，不阻塞主流程 */ }
 })();
 `;

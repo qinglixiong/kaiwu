@@ -1,5 +1,6 @@
 /* scaffold-master 内化演示 · 前端框架（珍珠玻璃）。菜单/权限/数据范围/校验全由后端 D09 内核裁决。 */
-import { btn, stdInput, confirmDialog } from './ui.js';
+import { btn, uiInput, uiToast, uiDialog, uiTag } from './ui.js';
+import { hydrateStandard } from '/framework/a08/hydrate.mjs';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const app = $('#app');
@@ -23,39 +24,60 @@ async function api(path, opts = {}) {
 const has = (p) => PERMS.includes(p);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-/* ── Toast ── */
+/* ── Toast（标准 Toast 组件，由 A08 水合接管关闭）── */
 function toast(msg, type = 'ok') {
-  const el = document.createElement('div');
-  el.className = 'toast ' + type;
-  el.textContent = msg;
+  const wrap = document.createElement('div');
+  wrap.innerHTML = uiToast(msg, type);
+  const el = wrap.firstElementChild;
   $('#toasts').appendChild(el);
+  hydrateStandard(el.parentElement);
   setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .3s'; setTimeout(() => el.remove(), 300); }, 2600);
 }
 const toastError = (e, fallback) => toast(e?.message || fallback || '操作失败', 'err');
 
-/* ── 确认对话框：统一使用 ui.js 的 confirmDialog（A01 Dialog 标准组件，Promise<boolean>）── */
+/* ── 确认对话框（Promise）── */
+function confirm({ title, message, confirmText = '确认', danger = false }) {
+  return new Promise((resolve) => {
+    const m = $('#modal');
+    m.innerHTML = uiDialog({ id: 'confirm-dialog', title, sub: message, body: '', submitText: confirmText, cancelText: '取消', danger });
+    const close = (v) => { document.removeEventListener('keydown', onKey); m.innerHTML = ''; resolve(v); };
+    const onKey = (e) => { if (e.key === 'Escape') close(false); };
+    document.addEventListener('keydown', onKey);
+    $('#dCancel', m).onclick = () => close(false);
+    $('#dSubmit', m).onclick = () => close(true);
+    m.onclick = (e) => { if (e.target.closest('[aria-label="关闭"]') || e.target.matches('div[aria-hidden="true"]')) close(false); };
+    hydrateStandard(m);
+  });
+}
 
 /* ── 表单对话框 ── */
 function openDialog({ title, sub = '', body, submitText = '保存', onSubmit, width }) {
   const m = $('#modal');
-  m.innerHTML = `<div class="overlay"><div class="dialog" ${width ? `style="width:${width}px"` : ''}>
-    <div class="dialog-head"><div class="dialog-title">${esc(title)}</div>${sub ? `<div class="dialog-sub">${esc(sub)}</div>` : ''}</div>
-    <div class="dialog-body">${body}</div>
-    <div class="dialog-foot">${btn('取消', { variant: 'plain', id: 'dCancel' })}${btn(submitText, { id: 'dSubmit' })}</div>
-  </div></div>`;
-  const close = () => { m.innerHTML = ''; };
-  $('#dCancel').onclick = close;
-  $('.overlay', m).onclick = (e) => { if (e.target.classList.contains('overlay')) close(); };
-  $('#dSubmit').onclick = async () => {
-    const btn = $('#dSubmit'); btn.disabled = true;
+  m.innerHTML = uiDialog({ id: 'app-dialog', title, sub, body, submitText });
+  const root = $('#app-dialog', m);
+  if (width && root) root.style.setProperty('--dialog-max-inline', `min(${Number(width)}px, calc(100vw - 40px))`);
+  const close = () => { document.removeEventListener('keydown', onKey); m.innerHTML = ''; };
+  const onKey = (e) => { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', onKey);
+  $('#dCancel', m).onclick = close;
+  m.onclick = (e) => { if (e.target.closest('[aria-label="关闭"]') || e.target.matches('div[aria-hidden="true"]')) close(); };
+  $('#dSubmit', m).onclick = async () => {
+    const submit = $('#dSubmit', m); submit.disabled = true;
     try { const ok = await onSubmit(); if (ok !== false) close(); }
     catch (e) { toastError(e); }
-    finally { btn.disabled = false; }
+    finally { submit.disabled = false; }
   };
-  return { close, root: $('.dialog', m) };
+  hydrateStandard(m);
+  return { close, root };
 }
 const fieldVal = (name) => { const el = $(`[name="${name}"]`); return el ? el.value : ''; };
-const fieldErr = (name, msg) => { const el = $(`[data-err="${name}"]`); if (el) el.textContent = msg || ''; const inp = $(`[name="${name}"]`); if (inp) { inp.classList.toggle('invalid', !!msg); const wrap = inp.closest('.select,.input,.textarea,.checkbox'); if (wrap) wrap.classList.toggle('invalid', !!msg); } };
+const fieldErr = (name, msg) => {
+  const el = $(`[data-err="${name}"]`); if (el) el.textContent = msg || '';
+  const inp = $(`[name="${name}"]`); if (!inp) return;
+  inp.classList.toggle('invalid', !!msg);
+  const box = inp.closest('.input, .select');
+  if (box) { box.setAttribute('data-invalid', msg ? 'true' : 'false'); if (box.classList.contains('select')) box.setAttribute('data-state', msg ? 'invalid' : 'default'); }
+};
 function readForm(names) { const o = {}; names.forEach((n) => { const el = $(`[name="${n}"]`); o[n] = el ? (el.type === 'checkbox' ? (el.checked ? 1 : 0) : el.value) : ''; }); return o; }
 
 /* ── 登录 ── */
@@ -63,8 +85,7 @@ function renderLogin(err = '') {
   app.innerHTML = `<div class="login-wrap"><div class="login-card">
     <h1>Scaffold 管理后台</h1>
     <div class="sub">Spring Boot + Vue 脚手架 · 开物内化版 · 珍珠玻璃</div>
-    <label for="u">用户名</label>${stdInput({ id: 'u', value: 'admin', autocomplete: 'username' })}
-    <label for="p">口令</label>${stdInput({ id: 'p', type: 'password', value: 'admin123', autocomplete: 'current-password' })}
+    <div class="login-fields">${uiInput({ label: '用户名', name: 'username', id: 'u', value: 'admin', autocomplete: 'username' })}${uiInput({ label: '口令', name: 'password', id: 'p', type: 'password', value: 'admin123', autocomplete: 'current-password' })}</div>
     <div class="login-actions">${btn('登 录', { id: 'loginBtn' })}</div>
     <div class="login-err">${esc(err)}</div>
     <div class="accounts">演示账号（口令均 admin123）：<br>admin＝超级管理员·全部数据<br>chensy＝系统管理员·本部门及以下<br>wumin＝业务管理员·仅本部门</div>
@@ -127,11 +148,15 @@ function findMenuName(nodes, path) {
   return null;
 }
 const pageHead = (title, desc) => `<div class="page-head"><div class="page-title">${esc(title)}</div><div class="page-desc">${esc(desc)}</div></div>`;
-const statusTag = (s) => s === 1 ? '<span class="status">正常</span>' : '<span class="status off">停用</span>';
+const statusTag = (s) => uiTag(s === 1 ? '正常' : '停用', s === 1 ? 'success' : 'neutral');
 const permBtn = (perm, html) => has(perm) ? html : '';
 
 /* 模块边界：暴露页面/可视化脚本共享的宿主 helper（与旧经典脚本等价） */
-Object.assign(window, { $, $$, api, has, esc, toast, toastError, confirmDialog, openDialog, fieldVal, fieldErr, readForm, pageHead, statusTag, permBtn });
+Object.assign(window, { $, $$, api, has, esc, toast, toastError, confirm, openDialog, fieldVal, fieldErr, readForm, pageHead, statusTag, permBtn });
+
+/* 标准组件水合：页面片段替换后自动把标准 Select/Dialog/Tag/Toast 等交互接上 */
+new MutationObserver(() => hydrateStandard(document)).observe(document.body, { childList: true, subtree: true });
+hydrateStandard(document);
 
 /* ── 启动 ── */
 (async () => { if (TOKEN) { try { await enter(); return; } catch (e) {} } renderLogin(); })();

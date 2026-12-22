@@ -29,6 +29,7 @@ test('标准客户端运行时生成物：零 Node 内建、零框架裸导入�
     const mod = await import(pathToFileURL(path.join(dir, 'index.mjs')).href);
     assert.equal(mod.STANDARD_COMPONENT_NAMES.length, 11);
     assert.equal(typeof mod.mountStandard, 'function');
+    assert.equal(typeof mod.hydrateStandard, 'function');
     assert.equal(typeof mod.createStandardReactBindings, 'function');
     assert.equal(typeof mod.createStandardVueBindings, 'function');
     assert.equal(typeof mod.defineStandardElement, 'function');

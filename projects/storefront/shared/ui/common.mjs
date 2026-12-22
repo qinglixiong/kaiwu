@@ -1,6 +1,6 @@
 // 驾驶舱项目内共用 UI 小件（只消费 skeleton 公开面 #a01 的 VNode 与无头组件渲染模型）
 import { view } from '#platform/app-shell';
-const { h, renderComponent, Button, Table } = view;
+const { h, renderComponent, Button, Table, Input, Select, Field, Tag } = view;
 
 const toText = (v) => (v === undefined || v === null || v === false ? '' : String(v));
 
@@ -58,8 +58,9 @@ export function submitBtn(label, { variant = 'primary', size = 'sm', iconName, c
   }, label);
 }
 
+const TAG_TONES = { neutral: 'brand', brand: 'brand', info: 'info', success: 'success', ok: 'success', warn: 'warning', warning: 'warning', danger: 'danger', fail: 'danger' };
 export function badge(text, tone = 'neutral') {
-  return renderComponent('badge', { props: { tone, size: 'sm', children: text } });
+  return Tag({ variant: tone === 'neutral' ? 'plain' : 'light', tone: TAG_TONES[tone] || 'brand', size: 'sm' }, toText(text));
 }
 
 export function alertBox(tone, title, desc = '') {
@@ -67,25 +68,49 @@ export function alertBox(tone, title, desc = '') {
 }
 
 export function field({ label, name, value = '', type = 'text', placeholder = '', required = false, help = '', textarea = false, attrs = {} }) {
-  const control = textarea
-    ? h('textarea', { class: 'app-textarea', name, placeholder, required, ...attrs }, toText(value))
-    : h('input', { class: 'app-input', name, type, value: toText(value), placeholder, required, ...attrs });
-  return h('label', { class: 'app-field' }, [
-    h('span', { class: 'app-field-label' }, [label, required ? ' *' : '']),
-    control,
-    help ? h('span', { class: 'app-card-sub' }, help) : null,
-  ]);
+  const id = `fld-${name}`;
+  if (textarea) {
+    return Field({ id, label, hint: help || undefined, required }, h('textarea', {
+      id, name, placeholder, required, rows: '4', ...attrs,
+    }, toText(value)));
+  }
+  const a = attrs || {};
+  return Input({
+    id, name, label, type, value: toText(value), placeholder, required, hint: help || undefined,
+    ...(a.readonly ? { readonly: true } : {}),
+    ...(a.disabled ? { disabled: true } : {}),
+    ...(a.min !== undefined ? { min: String(a.min) } : {}),
+    ...(a.max !== undefined ? { max: String(a.max) } : {}),
+    ...(a.step !== undefined ? { step: String(a.step) } : {}),
+    ...(a.autocomplete ? { autocomplete: String(a.autocomplete) } : {}),
+  });
 }
 
 export function selectField({ label, name, value = '', options = [], required = false, help = '', empty = '' }) {
-  return h('label', { class: 'app-field' }, [
-    h('span', { class: 'app-field-label' }, [label, required ? ' *' : '']),
-    h('select', { class: 'app-select', name, required }, [
-      empty ? h('option', { value: '' }, empty) : null,
-      ...options.map((o) => h('option', { value: toText(o.value), selected: String(o.value) === String(value) }, toText(o.label))),
-    ]),
-    help ? h('span', { class: 'app-card-sub' }, help) : null,
-  ]);
+  const id = `fld-${name}`;
+  const opts = [
+    ...(empty ? [{ value: '', label: empty }] : []),
+    ...options.map((o) => ({ value: toText(o.value), label: toText(o.label) })),
+  ];
+  if (opts.length === 0) opts.push({ value: '', label: '暂无可选项' });
+  const select = Select({
+    id, name, label: required ? `${label} *` : label, options: opts, value: toText(value),
+    placeholder: empty || '请选择', size: 'md',
+  });
+  return help ? h('div', { class: 'app-field-stack' }, [select, h('span', { class: 'app-card-sub' }, help)]) : select;
+}
+
+/** 行内标准 Select（筛选用），不输出项目私有的下拉组件类。 */
+export function inlineSelect({ name, value = '', options = [], label = '', size = 'md', attrs = {} }) {
+  return Select({
+    id: `sel-${name}-${label || 'inline'}`,
+    ...(name ? { name } : {}),
+    size,
+    'aria-label': label || name || '选择',
+    value: toText(value),
+    options: options.map((o) => (typeof o === 'object' ? { value: toText(o.value), label: toText(o.label) } : { value: toText(o), label: toText(o) })),
+    ...attrs,
+  });
 }
 
 export function form({ action, ctx, next, children }) {

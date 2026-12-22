@@ -1,8 +1,8 @@
 import { view as appShellView } from '#platform/app-shell';
 const { h, createPageModel } = appShellView;
 import {
-  card, stat, btnLink, submitBtn, statusBadge, field, selectField, form, table,
-  money, csrfInput, hiddenInput, dateShort,
+  card, stat, btnLink, submitBtn, statusBadge, field, selectField, inlineSelect, form, table,
+  money, csrfInput, hiddenInput, dateShort, badge,
 } from '../../../../../shared/ui/common.mjs';
 
 const STATUSES = ['待支付', '已支付', '已取消'];
@@ -18,11 +18,12 @@ export default function view(ctx) {
   const editing = editId ? orders.find((o) => o.id === editId) : null;
   const showForm = canWrite && (ctx.query.new === '1' || Boolean(editing));
 
-  const filter = h('form', { method: 'get', action: ctx.page.route, class: 'app-actions' }, [
-    h('select', { class: 'app-select', name: 'status', 'data-autosubmit': '1', style: { width: '160px' } }, [
-      h('option', { value: '' }, '全部状态'),
-      ...STATUSES.map((s) => h('option', { value: s, selected: s === statusFilter }, s)),
-    ]),
+  const filter = h('form', { method: 'get', action: ctx.page.route, class: 'app-actions', 'data-autosubmit': '1' }, [
+    h('span', { style: { width: '160px' } }, inlineSelect({
+      name: 'status', value: statusFilter, label: '订单状态',
+      options: [{ value: '', label: '全部状态' }, ...STATUSES.map((s) => ({ value: s, label: s }))],
+    })),
+    h('noscript', {}, submitBtn('筛选', { variant: 'secondary' })),
   ]);
 
   const formCard = showForm
@@ -51,14 +52,14 @@ export default function view(ctx) {
     : null;
 
   const rows = rowsData.map((o) => [
-    h('div', {}, [h('span', { class: 'app-tag' }, o.orderNo || '—'), h('div', { class: 'app-card-sub' }, dateShort(o.createdAt))]),
+    h('div', {}, [badge(o.orderNo || '—', 'neutral'), h('div', { class: 'app-card-sub' }, dateShort(o.createdAt))]),
     h('div', {}, [h('div', { style: { fontWeight: 600 } }, o.customer), o.note ? h('div', { class: 'app-card-sub' }, o.note) : null]),
     h('span', { style: { fontWeight: 600 } }, money(o.amount)),
     statusBadge(o.status),
     canWrite
       ? h('form', { method: 'post', action: ctx.page.route, class: 'app-inline-form app-actions' }, [
           csrfInput(ctx), hiddenInput('_action', 'orders.updateStatus'), hiddenInput('id', o.id), hiddenInput('_next', ctx.page.route),
-          h('select', { class: 'app-select', name: 'status', style: { width: '104px', height: '26px' } }, STATUSES.map((s) => h('option', { value: s, selected: s === o.status }, s))),
+          h('span', { style: { width: '104px' } }, inlineSelect({ name: 'status', value: o.status, label: `订单 ${o.orderNo || o.id} 状态`, size: 'sm', options: STATUSES.map((s) => ({ value: s, label: s })) })),
           submitBtn('改状态', { variant: 'ghost', size: 'sm' }),
         ])
       : '—',

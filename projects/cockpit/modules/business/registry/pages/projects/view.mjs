@@ -20,19 +20,17 @@ export default function view(ctx) {
     { key: 'repo', title: '仓库地址', widthVar: '--hs-c-table-col-text-lg', muted: true, mono: true, render: (r) => toText(r.repo || '—'), text: (r) => r.repo },
     { key: 'actions', title: '操作', widthPx: 195, align: 'right', render: (r) => h('span', { class: 'hs-dash-cell-actions' }, [
       btn('工作台', { variant: 'secondary', href: `/cockpit/business/registry/project-config?project=${encodeURIComponent(r.id)}`, attrs: { 'data-action': 'workbench' } }),
-      canWrite ? btn('归档', { variant: 'ghost', attrs: { 'data-action': 'archive', 'data-id': r.id } }) : null,
+      canWrite ? h('form', { method: 'post', action: ROUTE, class: 'app-inline-form' }, [
+        csrf(ctx), hiddenInput('_action', 'projects.archive'), hiddenInput('id', r.id), hiddenInput('_next', ROUTE),
+        btn('归档', { variant: 'ghost', type: 'submit', attrs: { 'data-confirm': `确定归档项目「${r.name}」？` } }),
+      ]) : null,
       btn('流水', { variant: 'ghost', href: `/cockpit/business/registry/ledger?project=${encodeURIComponent(r.id)}` }),
     ]) },
   ];
 
-  // 归档行内操作：独立表单（隐藏），由客户端把点击 [data-action=archive] 转成对应表单提交
-  const archiveForms = live.filter((r) => canWrite).map((r) => h('form', { method: 'post', action: ROUTE, class: 'app-inline-form', hidden: true, 'data-inline-form': `archive:${r.id}` }, [
-    csrf(ctx), hiddenInput('_action', 'projects.archive'), hiddenInput('id', r.id), hiddenInput('_next', ROUTE),
-  ]));
-
   const toolbarActions = [
-    canWrite ? btn(`已归档${archived.length ? `（${archived.length}）` : ''}`, { variant: 'ghost', attrs: { 'data-dialog-open': 'archived' } }) : null,
-    canWrite ? btn('登记项目', { variant: 'primary', icon: 'plus', attrs: { 'data-dialog-open': 'create' } }) : null,
+    canWrite ? btn(`已归档${archived.length ? `（${archived.length}）` : ''}`, { variant: 'ghost', dialog: 'archived' }) : null,
+    canWrite ? btn('登记项目', { variant: 'primary', icon: 'plus', dialog: 'create' }) : null,
   ];
 
   const createDialog = dialog({
@@ -71,9 +69,9 @@ export default function view(ctx) {
       searchPlaceholder: '搜索项目名 / 标识 / 简介 / 仓库地址', exportName: 'projects.csv', pageSize: 20, minWidth: 960,
       emptyTitle: '还没有项目',
       emptyDesc: '先登记第一个项目：给标识、名称、简介和仓库地址，别的设备上的 AI 才能找到代码并开工。',
-      emptyIcon: 'folder', emptyAction: canWrite ? btn('登记项目', { variant: 'primary', attrs: { 'data-dialog-open': 'create' } }) : null,
+      emptyIcon: 'folder', emptyAction: canWrite ? btn('登记项目', { variant: 'primary', dialog: 'create' }) : null,
       toolbarActions: toolbarActions.filter(Boolean),
     })]),
-    dialogs: [...archiveForms, canWrite ? createDialog : null, canWrite ? archivedDialog : null],
+    dialogs: [canWrite ? createDialog : null, canWrite ? archivedDialog : null],
   });
 }

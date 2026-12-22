@@ -141,19 +141,73 @@ export function checkManifestAgainstContract(entry, contracts, errors) {
 
 /* 项目手写标准组件类/自建 Button 扫描：存量基线只减不增，新增即红 */
 const PROJECT_RULES = [
-  { domain: 'button', rule: 'legacy-class-hs-btn', re: /\bhs-btn\b/g, zh: '手写旧按钮类 hs-btn' },
+  { domain: 'button', rule: 'legacy-class-hs-btn', re: /(?<![A-Za-z0-9_-])hs-btn(?![A-Za-z0-9_-])/g, zh: '手写旧按钮类 hs-btn' },
   { domain: 'button', rule: 'legacy-class-btn', re: /\bclass\s*=\s*["'`][^>]{0,200}?(?<![A-Za-z0-9_-])btn(?![A-Za-z0-9_])/g, zh: '手写旧按钮类 btn / btn-*' },
-  { domain: 'button', rule: 'legacy-css-btn', re: /(?<![A-Za-z0-9_-])\.btn(?![A-Za-z0-9_])/g, zh: '项目样式自定义旧 .btn 选择器' },
+  { domain: 'button', rule: 'legacy-css-btn', cssOnly: true, re: /(?<![A-Za-z0-9_-])\.btn(?![A-Za-z0-9_])/g, zh: '项目样式自定义旧 .btn 选择器' },
   { domain: 'button', rule: 'component-class-button', re: /\bbutton__[a-z0-9-]+/g, zh: '手写 Button 内部 BEM 类' },
-  { domain: 'button', rule: 'button-css-selector', re: /\.button(?![A-Za-z0-9_-])/g, zh: '项目样式自定义 .button 选择器' },
-  { domain: 'button', rule: 'button-class-attr', re: /class\s*=\s*["'`][^"'`]*\bbutton\b/g, zh: '页面直接书写 class="button"' },
+  { domain: 'button', rule: 'button-css-selector', cssOnly: true, re: /\.button(?![A-Za-z0-9_-])/g, zh: '项目样式自定义 .button 选择器' },
+  { domain: 'button', rule: 'button-class-attr', re: /class\s*=\s*["'`][^"'`]*(?<![A-Za-z0-9_-])button(?![A-Za-z0-9_-])/g, zh: '页面直接书写 class="button"' },
   { domain: 'button', rule: 'private-button-symbol', re: /(?:function|const|let|var)\s+Button\b/g, zh: '项目自建 Button 符号' },
-  { domain: 'table', rule: 'legacy-class-hs-table', re: /\bhs-table\b/g, zh: '手写旧表格类 hs-table' },
+  { domain: 'table', rule: 'legacy-class-hs-table', re: /(?<![A-Za-z0-9_-])hs-table(?![A-Za-z0-9_-])/g, zh: '手写旧表格类 hs-table' },
   { domain: 'table', rule: 'component-class-table', re: /\btable__[a-z0-9-]+/g, zh: '手写 Table 内部 BEM 类' },
-  { domain: 'table', rule: 'table-css-selector', re: /\.table(?![A-Za-z0-9_-])/g, zh: '项目样式自定义 .table 选择器' },
-  { domain: 'table', rule: 'table-class-attr', re: /class\s*=\s*["'`][^"'`]*\btable\b/g, zh: '页面直接书写 class="table"' },
+  { domain: 'table', rule: 'table-css-selector', cssOnly: true, re: /\.table(?![A-Za-z0-9_-])/g, zh: '项目样式自定义 .table 选择器' },
+  { domain: 'table', rule: 'table-class-attr', re: /class\s*=\s*["'`][^"'`]*(?<![A-Za-z0-9_-])table(?![A-Za-z0-9_-])/g, zh: '页面直接书写 class="table"' },
   { domain: 'table', rule: 'private-table-symbol', re: /(?:function|const|let|var)\s+Table\b/g, zh: '项目自建 Table 符号' },
   { domain: 'table', rule: 'raw-table-element', re: /createElement\(\s*["'`]table["'`]\s*\)|<table\b/g, zh: '项目直接书写/创建原生 <table> DOM（应消费 A01 Table）' },
+  { domain: 'input', rule: 'legacy-class-hs-input', re: /(?<![A-Za-z0-9_-])hs-input(?![A-Za-z0-9_-])/g, zh: '手写旧输入类 hs-input' },
+  { domain: 'input', rule: 'legacy-class-app-input', re: /(?<![A-Za-z0-9_-])app-input(?![A-Za-z0-9_-])/g, zh: '项目自建 app-input 类' },
+  { domain: 'input', rule: 'component-class-input', re: /\binput__[a-z0-9-]+/g, zh: '手写 Input 内部 BEM 类' },
+  { domain: 'input', rule: 'input-css-selector', cssOnly: true, re: /\.input(?![A-Za-z0-9_-])/g, zh: '项目样式自定义 .input 选择器' },
+  { domain: 'input', rule: 'input-class-attr', re: /class\s*=\s*["'`][^"'`]*(?<![A-Za-z0-9_-])input(?![A-Za-z0-9_-])/g, zh: '页面直接书写 class="input"' },
+  { domain: 'input', rule: 'private-input-symbol', re: /(?:function|const|let|var)\s+Input\b/g, zh: '项目自建 Input 符号' },
+  { domain: 'input', rule: 'raw-input-element', re: /createElement\(\s*["'`]input["'`]\s*\)|<input\b(?![^>]*\btype\s*=\s*["'`]?(?:hidden|checkbox|radio|file)\b)/g, zh: '项目直接书写/创建原生文本 <input> DOM（应消费 A01 Input）' },
+  { domain: 'select', rule: 'legacy-class-hs-select', re: /(?<![A-Za-z0-9_-])hs-select(?![A-Za-z0-9_-])/g, zh: '手写旧下拉类 hs-select' },
+  { domain: 'select', rule: 'legacy-class-app-select', re: /(?<![A-Za-z0-9_-])app-select(?![A-Za-z0-9_-])/g, zh: '项目自建 app-select 类' },
+  { domain: 'select', rule: 'component-class-select', re: /\bselect__[a-z0-9-]+/g, zh: '手写 Select 内部 BEM 类' },
+  { domain: 'select', rule: 'select-css-selector', cssOnly: true, re: /\.select(?![A-Za-z0-9_-])/g, zh: '项目样式自定义 .select 选择器' },
+  { domain: 'select', rule: 'select-class-attr', re: /class\s*=\s*["'`][^"'`]*(?<![A-Za-z0-9_-])select(?![A-Za-z0-9_-])/g, zh: '页面直接书写 class="select"' },
+  { domain: 'select', rule: 'private-select-symbol', re: /(?:function|const|let|var)\s+Select\b/g, zh: '项目自建 Select 符号' },
+  { domain: 'select', rule: 'raw-select-element', re: /createElement\(\s*["'`]select["'`]\s*\)|(?<![A-Za-z0-9_-])<select\b/g, zh: '项目直接书写/创建原生 <select> DOM（应消费 A01 Select）' },
+  { domain: 'field', rule: 'legacy-class-hs-field', re: /(?<![A-Za-z0-9_-])hs-field(?![A-Za-z0-9_-])/g, zh: '手写旧字段类 hs-field' },
+  { domain: 'field', rule: 'legacy-class-app-field', re: /(?<![A-Za-z0-9_-])app-field(?![A-Za-z0-9_-])/g, zh: '项目自建 app-field 类' },
+  { domain: 'field', rule: 'legacy-class-form-field', re: /(?<![A-Za-z0-9_-])form-field(?![A-Za-z0-9_-])/g, zh: '项目自建 form-field 类' },
+  { domain: 'field', rule: 'component-class-field', re: /(?<![A-Za-z0-9_-])field__[a-z0-9-]+/g, zh: '手写 Field 内部 BEM 类' },
+  { domain: 'field', rule: 'field-css-selector', cssOnly: true, re: /\.field(?![A-Za-z0-9_-])/g, zh: '项目样式自定义 .field 选择器' },
+  { domain: 'field', rule: 'field-class-attr', re: /class\s*=\s*["'`][^"'`]*(?<![A-Za-z0-9_-])field(?![A-Za-z0-9_-])/g, zh: '页面直接书写 class="field"' },
+  { domain: 'field', rule: 'private-field-symbol', re: /(?:function|const|let|var)\s+Field\b/g, zh: '项目自建 Field 符号' },
+  { domain: 'dialog', rule: 'legacy-class-hs-dialog', re: /(?<![A-Za-z0-9_-])hs-dialog(?![A-Za-z0-9_-])/g, zh: '手写旧弹窗类 hs-dialog' },
+  { domain: 'dialog', rule: 'component-class-dialog', re: /(?<![A-Za-z0-9_-])dialog__[a-z0-9-]+/g, zh: '手写 Dialog 内部 BEM 类' },
+  { domain: 'dialog', rule: 'dialog-css-selector', cssOnly: true, re: /\.dialog(?![A-Za-z0-9_-])/g, zh: '项目样式自定义 .dialog 选择器' },
+  { domain: 'dialog', rule: 'dialog-class-attr', re: /class\s*=\s*["'`][^"'`]*(?<![A-Za-z0-9_-])dialog(?![A-Za-z0-9_-])/g, zh: '页面直接书写 class="dialog"' },
+  { domain: 'dialog', rule: 'private-dialog-symbol', re: /(?:function|const|let|var)\s+Dialog\b/g, zh: '项目自建 Dialog 符号' },
+  { domain: 'dialog', rule: 'raw-dialog-element', re: /createElement\(\s*["'`]dialog["'`]\s*\)|<dialog\b/g, zh: '项目直接书写/创建原生 <dialog> DOM（应消费 A01 Dialog）' },
+  { domain: 'tabs', rule: 'legacy-class-hs-tabs', re: /(?<![A-Za-z0-9_-])hs-tabs?(?![A-Za-z0-9_-])/g, zh: '手写旧标签页类 hs-tabs' },
+  { domain: 'tabs', rule: 'component-class-tabs', re: /(?<![A-Za-z0-9_-])tabs?__[a-z0-9-]+/g, zh: '手写 Tabs 内部 BEM 类' },
+  { domain: 'tabs', rule: 'tabs-css-selector', cssOnly: true, re: /\.tabs?(?![A-Za-z0-9_-])/g, zh: '项目样式自定义 .tabs 选择器' },
+  { domain: 'tabs', rule: 'tabs-class-attr', re: /class\s*=\s*["'`][^"'`]*(?<![A-Za-z0-9_-])tabs?(?![A-Za-z0-9_-])/g, zh: '页面直接书写 class="tabs"' },
+  { domain: 'tabs', rule: 'private-tabs-symbol', re: /(?:function|const|let|var)\s+Tabs\b/g, zh: '项目自建 Tabs 符号' },
+  { domain: 'tag', rule: 'legacy-class-hs-badge', re: /(?<![A-Za-z0-9_-])hs-badge(?![A-Za-z0-9_-])/g, zh: '手写旧徽标类 hs-badge' },
+  { domain: 'tag', rule: 'legacy-class-app-tag', re: /(?<![A-Za-z0-9_-])app-tag(?![A-Za-z0-9_-])/g, zh: '项目自建 app-tag 类' },
+  { domain: 'tag', rule: 'component-class-tag', re: /\btag__[a-z0-9-]+/g, zh: '手写 Tag 内部 BEM 类' },
+  { domain: 'tag', rule: 'tag-css-selector', cssOnly: true, re: /\.tag(?![A-Za-z0-9_-])/g, zh: '项目样式自定义 .tag 选择器' },
+  { domain: 'tag', rule: 'tag-class-attr', re: /class\s*=\s*["'`][^"'`]*(?<![A-Za-z0-9_-])tag(?![A-Za-z0-9_-])/g, zh: '页面直接书写 class="tag"' },
+  { domain: 'tag', rule: 'private-tag-symbol', re: /(?:function|const|let|var)\s+Tag\b/g, zh: '项目自建 Tag 符号' },
+  { domain: 'tooltip', rule: 'legacy-class-hs-tooltip', re: /(?<![A-Za-z0-9_-])hs-tooltip(?![A-Za-z0-9_-])/g, zh: '手写旧提示类 hs-tooltip' },
+  { domain: 'tooltip', rule: 'component-class-tooltip', re: /\btooltip__[a-z0-9-]+/g, zh: '手写 Tooltip 内部 BEM 类' },
+  { domain: 'tooltip', rule: 'tooltip-css-selector', cssOnly: true, re: /\.tooltip(?![A-Za-z0-9_-])/g, zh: '项目样式自定义 .tooltip 选择器' },
+  { domain: 'tooltip', rule: 'tooltip-class-attr', re: /class\s*=\s*["'`][^"'`]*(?<![A-Za-z0-9_-])tooltip(?![A-Za-z0-9_-])/g, zh: '页面直接书写 class="tooltip"' },
+  { domain: 'tooltip', rule: 'private-tooltip-symbol', re: /(?:function|const|let|var)\s+Tooltip\b/g, zh: '项目自建 Tooltip 符号' },
+  { domain: 'toast', rule: 'legacy-class-hs-toast', re: /(?<![A-Za-z0-9_-])hs-toast(?![A-Za-z0-9_-])/g, zh: '手写旧轻提示类 hs-toast' },
+  { domain: 'toast', rule: 'component-class-toast', re: /\btoast__[a-z0-9-]+/g, zh: '手写 Toast 内部 BEM 类' },
+  { domain: 'toast', rule: 'toast-css-selector', cssOnly: true, re: /\.toast(?![A-Za-z0-9_-])/g, zh: '项目样式自定义 .toast 选择器' },
+  { domain: 'toast', rule: 'toast-class-name', re: /className\s*=\s*["'`][^"'`]*(?<![A-Za-z0-9_-])toast(?![A-Za-z0-9_-])/g, zh: '脚本直接设置 className=toast' },
+  { domain: 'toast', rule: 'toast-class-attr', re: /class\s*=\s*["'`][^"'`]*(?<![A-Za-z0-9_-])toast(?![A-Za-z0-9_-])/g, zh: '页面直接书写 class="toast"' },
+  { domain: 'toast', rule: 'private-toast-symbol', re: /(?:function|const|let|var)\s+Toast\b/g, zh: '项目自建 Toast 符号' },
+  { domain: 'counter-badge', rule: 'legacy-class-hs-counter-badge', re: /(?<![A-Za-z0-9_-])hs-counter-badge(?![A-Za-z0-9_-])/g, zh: '手写旧计数徽标类 hs-counter-badge' },
+  { domain: 'counter-badge', rule: 'component-class-counter-badge', re: /(?<![A-Za-z0-9_-])(?:counter-badge|counterBadge)__[a-z0-9-]+/g, zh: '手写 CounterBadge 内部 BEM 类' },
+  { domain: 'counter-badge', rule: 'counter-badge-css-selector', cssOnly: true, re: /\.counter-badge(?![A-Za-z0-9_-])/g, zh: '项目样式自定义 .counter-badge 选择器' },
+  { domain: 'counter-badge', rule: 'counter-badge-class-attr', re: /class\s*=\s*["'`][^"'`]*(?<![A-Za-z0-9_-])counter-badge(?![A-Za-z0-9_-])/g, zh: '页面直接书写 class="counter-badge"' },
+  { domain: 'counter-badge', rule: 'private-counter-badge-symbol', re: /(?:function|const|let|var)\s+CounterBadge\b/g, zh: '项目自建 CounterBadge 符号' },
 ];
 
 export function scanProjectViolations(repoRoot, domain = 'all') {
@@ -170,8 +224,9 @@ export function scanProjectViolations(repoRoot, domain = 'all') {
       }
       if (!/\.(mjs|js|ts|tsx|css|html)$/.test(e.name)) continue;
       const text = fs.readFileSync(p, 'utf8');
-      for (const { rule, re, domain: ruleDomain } of PROJECT_RULES) {
+      for (const { rule, re, domain: ruleDomain, cssOnly } of PROJECT_RULES) {
         if (domain !== 'all' && ruleDomain !== domain) continue;
+        if (cssOnly && !/\.(css|html)$/.test(e.name)) continue;
         const hits = text.match(re);
         if (!hits) continue;
         const key = `${path.relative(repoRoot, p).replaceAll(path.sep, '/')}||${rule}`;

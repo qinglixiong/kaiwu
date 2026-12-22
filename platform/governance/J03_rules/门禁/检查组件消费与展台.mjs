@@ -22,6 +22,15 @@ const warnings = [];
 const BASELINE_DOMAINS = [
   { key: 'button', scan: 'button', label: '按钮域' },
   { key: 'table', scan: 'table', label: '表格域' },
+  { key: 'input', scan: 'input', label: '输入域' },
+  { key: 'select', scan: 'select', label: '下拉域' },
+  { key: 'field', scan: 'field', label: '字段域' },
+  { key: 'dialog', scan: 'dialog', label: '弹窗域' },
+  { key: 'tabs', scan: 'tabs', label: '标签页域' },
+  { key: 'tag', scan: 'tag', label: '标签域' },
+  { key: 'tooltip', scan: 'tooltip', label: '提示域' },
+  { key: 'toast', scan: 'toast', label: '轻提示域' },
+  { key: 'counter-badge', scan: 'counter-badge', label: '计数徽标域' },
 ];
 
 const entries = loadManifests(skeleton);

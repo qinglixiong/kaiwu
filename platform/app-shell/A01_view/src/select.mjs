@@ -2,7 +2,7 @@
 //   Select({ options: [{ value, label, disabled? }], value, size, open, disabled, invalid, label, placeholder })
 // 结构对齐 WAI-ARIA APG Combobox：触发器 role=combobox + aria-expanded，弹层 role=listbox，选项 aria-selected。
 import { h } from './headless/vnode.mjs';
-import { assertProps, pickEnum, pickBool, pickFn } from './standard-props.mjs';
+import { assertProps, pickEnum, pickBool, pickFn, pickDataAriaProps } from './standard-props.mjs';
 
 const PROPS = [
   'options', 'value', 'placeholder', 'size', 'open', 'disabled', 'invalid', 'name', 'id', 'label',
@@ -33,8 +33,7 @@ function buildSelectTrigger(props, { id, menuId, open, disabled, invalid, select
       'aria-controls': menuId,
       'aria-invalid': invalid ? 'true' : undefined,
       'aria-label': props.label ? undefined : props['aria-label'],
-      name: props.name,
-      disabled: disabled || undefined,
+        disabled: disabled || undefined,
       onClick: disabled ? undefined : () => onOpenChange?.(!open),
       onKeydown: disabled ? undefined : (ev) => {
         if (ev && (ev.key === 'ArrowDown' || ev.key === 'Enter' || ev.key === ' ')) onOpenChange?.(true);
@@ -70,7 +69,8 @@ function buildSelectMenu({ menuId, open, options, selected, onChange }) {
 }
 
 export function Select(props = {}, content) {
-  assertProps('Select', props, PROPS);
+  assertProps('Select', props, PROPS, { allowDataAria: true });
+  const dataAria = pickDataAriaProps(props, ['aria-label']);
   const size = pickEnum('Select', 'size', props.size, SIZES, 'md');
   const open = pickBool('Select', 'open', props.open);
   const disabled = pickBool('Select', 'disabled', props.disabled);
@@ -97,6 +97,7 @@ export function Select(props = {}, content) {
       props.label ? h('label', { class: 'select__label', for: id }, props.label) : null,
       trigger,
       menu,
+      props.name ? h('input', { type: 'hidden', name: props.name, value: selected ? String(selected.value) : '', 'data-select-value': 'true', ...dataAria }) : null,
     ],
   );
 }

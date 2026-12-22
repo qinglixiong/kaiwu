@@ -130,7 +130,7 @@ export function documentHtml({ title, config, body, sprite, project = null }) {
   const shellCssLink = shellKind !== 'console' && fs.existsSync(shellLook)
     ? `<link rel="stylesheet" href="/framework/a10/shells/${escapeHtml(shellKind)}/look.css">`
     : '';
-  return `<!doctype html><html lang="zh-CN" data-brand="${escapeHtml(brand)}" data-shell="${escapeHtml(shellKind)}" data-theme="qoder" data-tokens="qoder" data-density="comfortable" data-texture="glass" style="color-scheme: light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)} · ${escapeHtml(appTitle)}</title>${shellCssLink}<link rel="stylesheet" href="/assets/app.css"></head><body><svg class="app-sprite" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">${sprite}</svg><div id="app">${renderVNodeToString(body)}</div><script src="/assets/app.js" defer></script></body></html>`;
+  return `<!doctype html><html lang="zh-CN" data-brand="${escapeHtml(brand)}" data-shell="${escapeHtml(shellKind)}" data-theme="qoder" data-tokens="qoder" data-density="comfortable" data-texture="glass" style="color-scheme: light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)} · ${escapeHtml(appTitle)}</title>${shellCssLink}<link rel="stylesheet" href="/assets/app.css"></head><body><svg class="app-sprite" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">${sprite}</svg><div id="app">${renderVNodeToString(body)}</div><script type="module" src="/framework/a08/hydrate.mjs"></script><script src="/assets/app.js" defer></script></body></html>`;
 }
 
 export function redirect(res, location, status = 303) {

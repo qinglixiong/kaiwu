@@ -26,7 +26,8 @@
         "number",
         "date",
         "tel",
-        "url"
+        "url",
+        "date"
       ]
     },
     "size": {
@@ -106,6 +107,18 @@
     "onKeydown": {
       "type": "function",
       "description": "键盘事件回调。"
+    },
+    "min": {
+      "type": "string",
+      "description": "数值/日期输入最小值（原生 min）。"
+    },
+    "max": {
+      "type": "string",
+      "description": "数值/日期输入最大值（原生 max）。"
+    },
+    "step": {
+      "type": "string",
+      "description": "数值/日期步进值（原生 step）。"
     }
   },
   "variants": [],

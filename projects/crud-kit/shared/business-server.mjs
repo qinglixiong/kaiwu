@@ -9,6 +9,7 @@ import { readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { view as appShellView } from '#platform/app-shell';
+import { rendering } from '#platform/design-system';
 const { buildCrudView, renderCrudRuntimePage, escapeHtml } = appShellView;
 import { compositionRoot } from '#platform/host';
 const { sessionTokenFromRequest } = compositionRoot;
@@ -47,7 +48,12 @@ async function readBody(req, limit = 1024 * 1024) {
 }
 
 function loginPage(error = '') {
-  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>登录 · 业务装配套试点</title><link rel="stylesheet" href="./app.css"></head><body><main class="crud-app"><h1>业务装配套试点 · 登录</h1>${error ? `<p role="alert">${escapeHtml(error)}</p>` : ''}<form method="post" action="./login" class="crud-form"><label for="account">账号</label><input id="account" name="account" value="admin" required><label for="password">密码</label><input id="password" name="password" type="password" required><button type="submit">登录</button></form><p>演示账号：admin / sales / viewer，口令 123456</p></main></body></html>`;
+  const fields = rendering.renderVNodeToString(appShellView.h('div', { class: 'crud-form' }, [
+    appShellView.Input({ id: 'account', name: 'account', label: '账号', value: 'admin', required: true, autocomplete: 'username' }),
+    appShellView.Input({ id: 'password', name: 'password', type: 'password', label: '密码', required: true, autocomplete: 'current-password' }),
+    appShellView.Button({ type: 'submit', variant: 'solid', tone: 'brand' }, '登录'),
+  ]));
+  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>登录 · 业务装配套试点</title><link rel="stylesheet" href="/framework/a10/tokens/generated/tokens.css"><link rel="stylesheet" href="/framework/a10/components/input/default/look.css"><link rel="stylesheet" href="/framework/a10/components/button/default/look.css"><link rel="stylesheet" href="./app.css"></head><body><main class="crud-app"><h1>业务装配套试点 · 登录</h1>${error ? `<p role="alert">${escapeHtml(error)}</p>` : ''}<form method="post" action="./login">${fields}</form><p>演示账号：admin / sales / viewer，口令 123456</p></main></body></html>`;
 }
 
 function pageShell(title, fragment) {

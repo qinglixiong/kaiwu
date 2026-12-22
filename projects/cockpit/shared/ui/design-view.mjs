@@ -1,11 +1,16 @@
 // 设计资产（原 ComponentCenterPage 结构转译）：总览 / 分组页 / 配方目录 / 组件详情基础版。
 import { view as appShellView } from '#platform/app-shell';
-const { h } = appShellView;
+const { h, Tabs, Input, Select } = appShellView;
 import { iconSvg, pageModel, badge, btn, toText, field, selectField, managedTable } from './kit.mjs';
 
 const ARK = new Set(['checkbox', 'dialog', 'field', 'menu', 'pagination', 'select', 'sheet', 'switch', 'tabs', 'toast', 'tree']);
 const engineOf = (name) => (ARK.has(name) ? 'Ark UI 引擎' : (name === 'icon' ? 'Lucide 图标' : '原生语义'));
 const base = '/cockpit/business/design-assets';
+const matches = (hay, q) => !q || hay.toLowerCase().includes(q);
+const searchForm = (action, q, placeholder, label) => h('form', { method: 'get', action, class: 'hs-cc-toolbar' }, [
+  Input({ id: 'design-search', name: 'q', type: 'search', size: 'md', value: q, placeholder, 'aria-label': label }),
+  h('noscript', {}, btn('搜索', { variant: 'secondary', size: 'sm', type: 'submit' })),
+]);
 
 export function renderDesignPage(ctx, groupId = null) {
   const data = ctx.db.list('design-assets')[0] || {};
@@ -13,6 +18,8 @@ export function renderDesignPage(ctx, groupId = null) {
   const comps = data.components || [];
   const recipes = data.recipes || [];
   const group = groups.find((g) => g.id === groupId) || null;
+  const q = String(ctx.query.q ?? '').trim();
+  const qLower = q.toLowerCase();
 
   if (groupId === 'recipes') return renderRecipes(ctx, data);
   const componentName = String(ctx.query.component || '');
@@ -23,7 +30,8 @@ export function renderDesignPage(ctx, groupId = null) {
   const countText = group ? `${total} 个组件` : `${total} 个组件 · ${groups.length} 组 · ${recipes.length} 个配方`;
 
   const sections = scope.map((g) => {
-    const items = g.items.map((it) => comps.find((c) => c.name === it.name)).filter(Boolean);
+    const items = g.items.map((it) => comps.find((c) => c.name === it.name)).filter((c) => c && matches([c.zh, c.name, c.summary, ...(c.useCases || []), ...(c.aliases || [])].join(' '), qLower));
+    if (q && !items.length) return null;
     return h('section', { class: 'hs-cc-group', 'aria-labelledby': group ? undefined : `hs-cc-group-${g.id}` }, [
       group ? null : h('div', { class: 'hs-cc-group-head' }, [
         h('div', { class: 'hs-cc-group-titles' }, [
@@ -39,7 +47,8 @@ export function renderDesignPage(ctx, groupId = null) {
     ]);
   });
 
-  const recipesBlock = (!group) ? h('div', { class: 'hs-cc-groups' }, h('section', { 'aria-labelledby': 'hs-cc-group-recipes' }, [
+  const recipeCats = (data.recipeCategories || []).map((cat) => ({ cat, items: recipes.filter((r) => r.category === cat.id && matches([r.title, r.name, r.summary, r.note, ...(r.useCases || []), ...(r.composition || [])].join(' '), qLower)) })).filter((x) => !q || x.items.length);
+  const recipesBlock = (!group && recipeCats.length) ? h('div', { class: 'hs-cc-groups' }, h('section', { 'aria-labelledby': 'hs-cc-group-recipes' }, [
     h('div', { class: 'hs-stack is-column is-gap-4' }, [
       h('div', { class: 'hs-cc-group-head' }, [
         h('div', { class: 'hs-cc-group-titles' }, [
@@ -51,31 +60,27 @@ export function renderDesignPage(ctx, groupId = null) {
           btn('查看配方', { variant: 'ghost', size: 'sm', href: `${base}/recipes`, icon: 'arrow-right' }),
         ]),
       ]),
-      h('div', { class: 'hs-cc-grid' }, (data.recipeCategories || []).map((cat) => {
-        const items = recipes.filter((r) => r.category === cat.id);
-        return h('div', { class: 'hs-surface hs-cc-recipe-cat', 'data-variant': 'outline', 'data-padding': 'md' }, h('div', { class: 'hs-stack is-column is-gap-2' }, [
-          h('span', { class: 'hs-cc-card-top' }, [h('span', { class: 'hs-cc-card-title' }, cat.title), h('span', { class: 'hs-cc-engine' }, `${items.length} 个`)]),
-          h('span', { class: 'hs-cc-card-desc' }, cat.blurb),
-          h('span', { class: 'hs-cc-chips' }, [
-            ...items.slice(0, 4).map((r) => badge(r.title, 'neutral')),
-            items.length > 4 ? badge(`+${items.length - 4}`, 'neutral') : null,
-          ]),
-        ]));
-      })),
+      h('div', { class: 'hs-cc-grid' }, recipeCats.map(({ cat, items }) => h('div', { class: 'hs-surface hs-cc-recipe-cat', 'data-variant': 'outline', 'data-padding': 'md' }, h('div', { class: 'hs-stack is-column is-gap-2' }, [
+        h('span', { class: 'hs-cc-card-top' }, [h('span', { class: 'hs-cc-card-title' }, cat.title), h('span', { class: 'hs-cc-engine' }, `${items.length} 个`)]),
+        h('span', { class: 'hs-cc-card-desc' }, cat.blurb),
+        h('span', { class: 'hs-cc-chips' }, [
+          ...items.slice(0, 4).map((r) => badge(r.title, 'neutral')),
+          items.length > 4 ? badge(`+${items.length - 4}`, 'neutral') : null,
+        ]),
+      ])))),
     ]),
   ])) : null;
 
   return pageModel(ctx, {
       title: group ? group.title : '组件中心',
       desc: group ? group.blurb : '设计资产里的界面零件。按你要做的事分组，点开就能看到真实长相与交互；还没接入页面的组件，也能先看清它接入后的样子。',
-      actions: [h('span', { class: 'hs-badge', 'data-tone': 'neutral' }, countText)],
+      actions: [badge(countText, 'neutral')],
       children: [
-        h('div', { class: 'hs-cc-toolbar' }, h('span', { class: 'hs-input hs-cc-search', 'data-size': 'md' }, [
-          iconSvg('search', 'sm', 'tertiary'),
-          h('input', { class: 'hs-input-el', placeholder: group ? `在${group.title}中搜索组件…` : '搜索组件：表格、录入、弹窗…', 'aria-label': '搜索组件', 'data-cc-search': '1' }),
-        ])),
-        h('div', { class: 'hs-cc-groups', 'data-cc-groups': '1' }, sections),
-        h('div', { class: 'hs-empty', 'data-cc-empty': '1', hidden: true }, [iconSvg('search', 'lg', 'tertiary'), h('div', { class: 'hs-empty-title' }, '没有匹配的组件'), h('div', { class: 'hs-empty-desc' }, '换个关键词试试，比如「表格」「录入」「弹窗」。'), btn('清空搜索', { size: 'sm', attrs: { 'data-cc-clear': '1' } })]),
+        searchForm(group ? `${base}/${group.id}` : base, q, group ? `在${group.title}中搜索组件…` : '搜索组件：表格、录入、弹窗…', '搜索组件'),
+        (q && sections.filter(Boolean).length === 0 && !recipesBlock)
+          ? h('div', { class: 'hs-empty' }, [iconSvg('search', 'lg', 'tertiary'), h('div', { class: 'hs-empty-title' }, '没有匹配的组件'), h('div', { class: 'hs-empty-desc' }, '换个关键词试试，比如「表格」「录入」「弹窗」。'), btn('清空搜索', { size: 'sm', href: group ? `${base}/${group.id}` : base })])
+          : null,
+        h('div', { class: 'hs-cc-groups' }, sections),
         recipesBlock,
       ],
   });
@@ -100,38 +105,34 @@ function card(c, groupId) {
 function renderRecipes(ctx, data) {
   const recipes = data.recipes || [];
   const groups = data.recipeCategories || [];
+  const q = String(ctx.query.q ?? '').trim();
+  const qLower = q.toLowerCase();
+  const visibleGroups = groups.map((cat) => ({ cat, items: recipes.filter((r) => r.category === cat.id && matches([r.title, r.name, r.summary, r.note, ...(r.useCases || []), ...(r.composition || [])].join(' '), qLower)) })).filter((x) => x.items.length);
   return pageModel(ctx, {
-      title: '组合配方',
-      desc: '常见页面范式，把基层组件拼成可直接用的组合。',
-      actions: [h('span', { class: 'hs-badge', 'data-tone': 'neutral' }, `${recipes.length} 个配方`)],
-      children: [
-        h('div', { class: 'hs-cc-toolbar' }, h('span', { class: 'hs-input hs-cc-search', 'data-size': 'md' }, [
-          iconSvg('search', 'sm', 'tertiary'),
-          h('input', { class: 'hs-input-el', placeholder: '搜索配方：表格、弹层、页面…', 'aria-label': '搜索配方', 'data-cc-search': '1' }),
-        ])),
-        h('div', { class: 'hs-cc-groups', 'data-cc-groups': '1' }, groups.map((cat) => {
-          const items = recipes.filter((r) => r.category === cat.id);
-          return h('section', { class: 'hs-cc-group' }, [
-            h('div', { class: 'hs-cc-group-head' }, [
-              h('div', { class: 'hs-cc-group-titles' }, [h('h2', { class: 'hs-heading-2 hs-cc-group-title' }, cat.title), h('p', { class: 'hs-cc-group-blurb' }, cat.blurb)]),
-              h('div', { class: 'hs-cc-group-actions' }, h('span', { class: 'hs-cc-group-count' }, `${items.length} 个配方`)),
-            ]),
-            h('div', { class: 'hs-cc-grid' }, items.map((r) => {
-              const hay = [r.title, r.name, r.summary, r.note, ...(r.useCases || []), ...(r.composition || [])].join(' ').toLowerCase();
-              return h('div', { class: 'hs-cc-card', 'data-search': hay }, [
-                h('span', { class: 'hs-cc-card-top' }, [h('span', { class: 'hs-cc-card-title' }, r.title), iconSvg('chevron-right', 'sm', 'tertiary', 'hs-cc-card-arrow')]),
-                h('span', { class: 'hs-cc-card-name' }, r.name),
-                h('span', { class: 'hs-cc-card-desc' }, r.summary),
-                h('span', { class: 'hs-cc-card-foot' }, [
-                  h('span', { class: 'hs-cc-card-uses' }, (r.composition || []).slice(0, 3).join(' · ')),
-                  badge(`${(r.composition || []).length} 个件`, 'brand'),
-                ]),
-              ]);
-            })),
-          ]);
-        })),
-        h('div', { class: 'hs-empty', 'data-cc-empty': '1', hidden: true }, [iconSvg('search', 'lg', 'tertiary'), h('div', { class: 'hs-empty-title' }, '没有匹配的配方'), btn('清空搜索', { size: 'sm', attrs: { 'data-cc-clear': '1' } })]),
-      ],
+    title: '组合配方',
+    desc: '常见页面范式，把基层组件拼成可直接用的组合。',
+    actions: [badge(`${recipes.length} 个配方`, 'neutral')],
+    children: [
+      searchForm(`${base}/recipes`, q, '搜索配方：表格、弹层、页面…', '搜索配方'),
+      visibleGroups.length === 0
+        ? h('div', { class: 'hs-empty' }, [iconSvg('search', 'lg', 'tertiary'), h('div', { class: 'hs-empty-title' }, '没有匹配的配方'), btn('清空搜索', { size: 'sm', href: `${base}/recipes` })])
+        : null,
+      h('div', { class: 'hs-cc-groups' }, visibleGroups.map(({ cat, items }) => h('section', { class: 'hs-cc-group' }, [
+        h('div', { class: 'hs-cc-group-head' }, [
+          h('div', { class: 'hs-cc-group-titles' }, [h('h2', { class: 'hs-heading-2 hs-cc-group-title' }, cat.title), h('p', { class: 'hs-cc-group-blurb' }, cat.blurb)]),
+          h('div', { class: 'hs-cc-group-actions' }, h('span', { class: 'hs-cc-group-count' }, `${items.length} 个配方`)),
+        ]),
+        h('div', { class: 'hs-cc-grid' }, items.map((r) => h('div', { class: 'hs-cc-card' }, [
+          h('span', { class: 'hs-cc-card-top' }, [h('span', { class: 'hs-cc-card-title' }, r.title), iconSvg('chevron-right', 'sm', 'tertiary', 'hs-cc-card-arrow')]),
+          h('span', { class: 'hs-cc-card-name' }, r.name),
+          h('span', { class: 'hs-cc-card-desc' }, r.summary),
+          h('span', { class: 'hs-cc-card-foot' }, [
+            h('span', { class: 'hs-cc-card-uses' }, (r.composition || []).slice(0, 3).join(' · ')),
+            badge(`${(r.composition || []).length} 个件`, 'brand'),
+          ]),
+        ]))),
+      ]))),
+    ],
   });
 }
 
@@ -139,7 +140,7 @@ function previewStage(c) {
   const n = c.name;
   if (n === 'button') return h('div', { class: 'hs-stack is-row is-gap-3 is-align-center is-wrap' }, [
     btn('主按钮', { variant: 'primary', size: 'md' }), btn('次按钮', { variant: 'secondary', size: 'md' }), btn('幽灵按钮', { variant: 'ghost', size: 'md' }),
-    btn('禁用', { variant: 'secondary', size: 'md', attrs: { disabled: true } }),
+    btn('禁用', { variant: 'secondary', size: 'md', disabled: true }),
   ]);
   if (n === 'badge') return h('div', { class: 'hs-stack is-row is-gap-2 is-align-center is-wrap' }, [
     badge('进行中', 'brand'), badge('已完成', 'success'), badge('待处理', 'warn'), badge('异常', 'danger'), badge('默认', 'neutral'),
@@ -184,12 +185,6 @@ function renderDetail(ctx, data, group, name) {
   const props = (data.api || {})[name] || [];
   const back = btn('返回' + group.title, { variant: 'ghost', href: `${base}/${group.id}`, icon: 'arrow-left' });
 
-  const tabs = h('div', { class: 'hs-tabs hs-view-bar-tabs' }, h('div', { class: 'hs-tabs-list', role: 'tablist' }, [
-    h('button', { type: 'button', role: 'tab', class: 'hs-tabs-trigger', 'data-selected': '1', 'aria-selected': 'true', 'data-detail-tab': 'scene' }, '场景预览'),
-    h('button', { type: 'button', role: 'tab', class: 'hs-tabs-trigger', 'data-detail-tab': 'usage', 'aria-selected': 'false' }, '用法'),
-    h('button', { type: 'button', role: 'tab', class: 'hs-tabs-trigger', 'data-detail-tab': 'props', 'aria-selected': 'false' }, '属性'),
-    h('button', { type: 'button', role: 'tab', class: 'hs-tabs-trigger', 'data-detail-tab': 'design', 'aria-selected': 'false' }, '设计'),
-  ]));
 
   const facts = h('div', { class: 'hs-cc-facts' }, [
     h('div', { class: 'hs-cc-fact' }, [
@@ -200,7 +195,7 @@ function renderDetail(ctx, data, group, name) {
     h('div', { class: 'hs-cc-fact' }, [h('span', { class: 'hs-cc-fact-label' }, '使用提醒'), h('div', { class: 'hs-cc-fact-text' }, c.caveat || '—')]),
   ]);
 
-  const scene = h('div', { 'data-detail-panel': 'scene' }, [
+  const scene = h('div', {}, [
     h('div', { class: 'hs-cc-preview' }, [
       h('div', { class: 'hs-cc-scenarios' }, h('button', { type: 'button', class: 'hs-cc-scenario', 'aria-pressed': 'true' }, '默认场景')),
       h('div', { class: 'hs-cc-stage' }, previewStage(c)),
@@ -211,7 +206,7 @@ function renderDetail(ctx, data, group, name) {
     ]) : null,
   ]);
 
-  const usage = h('div', { 'data-detail-panel': 'usage', hidden: true }, [
+  const usage = h('div', {}, [
     h('section', { class: 'hs-dash-card' }, [
       h('h2', { class: 'hs-dash-card-title' }, '用法'),
       h('dl', { class: 'hs-dash-kv' }, [
@@ -227,7 +222,7 @@ function renderDetail(ctx, data, group, name) {
     ]) : null,
   ]);
 
-  const propsPanel = h('div', { 'data-detail-panel': 'props', hidden: true }, h('section', { class: 'hs-dash-card' }, [
+  const propsPanel = h('div', {}, h('section', { class: 'hs-dash-card' }, [
     h('h2', { class: 'hs-dash-card-title' }, `属性 · ${props.length} 项`),
     props.length ? h('div', { class: 'hs-cc-prop-list' }, props.map((p) => h('div', { class: 'hs-cc-prop' }, [
       h('span', { class: 'hs-cc-prop-name' }, p.name),
@@ -235,7 +230,7 @@ function renderDetail(ctx, data, group, name) {
     ]))) : h('div', { class: 'hs-empty-desc' }, '该组件暂无属性说明。'),
   ]));
 
-  const design = h('div', { 'data-detail-panel': 'design', hidden: true }, h('section', { class: 'hs-dash-card' }, [
+  const design = h('div', {}, h('section', { class: 'hs-dash-card' }, [
     h('h2', { class: 'hs-dash-card-title' }, '设计说明'),
     h('dl', { class: 'hs-dash-kv' }, [
       h('dt', {}, '行为引擎'), h('dd', {}, engineOf(c.name)),
@@ -244,10 +239,19 @@ function renderDetail(ctx, data, group, name) {
     ]),
   ]));
 
+  const tabs = Tabs({
+    label: `${c.zh} 详情视图`,
+    tabs: [
+      { id: 'design-scene', label: '场景预览', panel: scene },
+      { id: 'design-usage', label: '用法', panel: usage },
+      { id: 'design-props', label: '属性', panel: propsPanel },
+      { id: 'design-design', label: '设计', panel: design },
+    ],
+  });
   return pageModel(ctx, {
     title: `${c.zh} ${c.name}`,
     desc: c.summary,
-    actions: [h('span', { class: 'hs-badge', 'data-tone': 'brand' }, engineOf(c.name)), back],
-    children: h('div', { class: 'hs-stack is-column is-gap-4' }, [tabs, facts, scene, usage, propsPanel, design]),
+    actions: [badge(engineOf(c.name), 'brand'), back],
+    children: h('div', { class: 'hs-stack is-column is-gap-4' }, [facts, tabs]),
   });
 }

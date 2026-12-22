@@ -35,11 +35,11 @@ export default function view(ctx) {
     { key: 'count', title: '累计', widthVar: '--hs-c-table-col-amount', align: 'right', render: (r) => String(r.count), text: (r) => String(r.count) },
     { key: 'rule', title: '清理规则', widthVar: '--hs-c-table-col-text-md', render: (r) => toText(r.rule), text: (r) => r.rule },
     { key: 'lastAt', title: '最近登记', widthVar: '--hs-c-table-col-datetime', render: (r) => toText(r.lastAt), text: (r) => r.lastAt },
-    { key: 'actions', title: '', widthPx: 64, align: 'right', render: (r) => btn('规则', { variant: 'ghost', attrs: { 'data-dialog-open': `cat-${r.id}` } }) },
+    { key: 'actions', title: '', widthPx: 64, align: 'right', render: (r) => btn('规则', { variant: 'ghost', dialog: `cat-${r.id}` }) },
   ];
 
   const toolbarActions = [
-    canWrite ? btn('登记类别', { variant: 'primary', attrs: { 'data-dialog-open': 'cat-create' } }) : null,
+    canWrite ? btn('登记类别', { variant: 'primary', dialog: 'cat-create' }) : null,
     canWrite ? btn('手动清扫', { variant: 'secondary', attrs: { 'data-confirm': '手动清扫会按各分类的清理规则删除过期流水，确定继续？' } }) : null,
   ];
 

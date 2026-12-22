@@ -32,7 +32,7 @@ export default function view(ctx) {
     { key: 'summary', title: '摘要', muted: true, render: (r) => toText(r.summary), text: (r) => r.summary },
     { key: 'verdict', title: '判定', widthVar: '--hs-c-table-col-tag-md', render: (r) => badge(verdictText(r.verdict), verdictTone(r.verdict)), text: (r) => verdictText(r.verdict) },
     { key: 'source', title: '来源', widthVar: '--hs-c-table-col-text-lg', muted: true, mono: true, render: (r) => toText(r.source), text: (r) => r.source },
-    { key: 'actions', title: '', widthPx: 64, align: 'right', render: (r) => btn('回放', { variant: 'ghost', attrs: { 'data-dialog-open': `replay-${r.id}` } }) },
+    { key: 'actions', title: '', widthPx: 64, align: 'right', render: (r) => btn('回放', { variant: 'ghost', dialog: `replay-${r.id}` }) },
   ];
 
   const replayDialogs = rows.map((r) => dialog({
@@ -66,7 +66,7 @@ export default function view(ctx) {
 
   // 刷新按钮按原页面用次按钮（link reload）
   const refreshBtn = btn('刷新', { variant: 'secondary', icon: 'refresh', href: ROUTE + (projectFilter ? `?project=${encodeURIComponent(projectFilter)}` : '') });
-  const addBtn = canWrite ? btn('登记交付物', { variant: 'primary', attrs: { 'data-dialog-open': 'artifact-create' } }) : null;
+  const addBtn = canWrite ? btn('登记交付物', { variant: 'primary', dialog: 'artifact-create' }) : null;
   return listPageModel(ctx, {
     title: '交付物回放', desc: '查看专家角色产出的交付物与终审判定；点「回放」沿来源链还原它是怎么做出来的。',
     rows, columns, rowKey: (r) => r.id, searchPlaceholder: '搜索角色 / 摘要 / 来源', exportName: 'artifacts.csv', pageSize: 20, minWidth: 960,

@@ -1,19 +1,21 @@
 import { view as appShellView } from '#platform/app-shell';
-const { h } = appShellView;
+const { h, Select } = appShellView;
 import { btn, pageModel, stack, managedTable, badge, toText } from '../../../../../shared/ui/kit.mjs';
 
 export default function view(ctx) {
+  const resultFilter = String(ctx.query.result ?? '');
   const all = ctx.auth.listAudit(300);
-  const logs = all.map((l) => ({ ...l }));
   const time = (l) => String(l.at || '').replace('T', ' ').slice(0, 19);
   const result = (l) => (String(l.action || '').includes('denied') || String(l.action || '').includes('failed') ? '失败' : '成功');
+  const logs = all.map((l) => ({ ...l })).filter((l) => !resultFilter || result(l) === resultFilter);
 
-  const filterSelect = h('span', { class: 'hs-input hs-select hs-select-auto', 'data-size': 'md', style: 'width:auto;min-width:132px' },
-    h('select', { class: 'hs-input-el hs-select-el', 'aria-label': '结果筛选' }, [
-      h('option', { value: '' }, '全部结果'),
-      h('option', { value: '成功' }, '成功'),
-      h('option', { value: '失败' }, '失败'),
-    ]));
+  const filterSelect = h('form', { method: 'get', action: ctx.page.route, class: 'app-inline-filter', 'data-autosubmit': '1' }, [
+    Select({
+      id: 'audit-result-filter', name: 'result', size: 'md', 'aria-label': '结果筛选', value: resultFilter,
+      options: [{ value: '', label: '全部结果' }, { value: '成功', label: '成功' }, { value: '失败', label: '失败' }],
+    }),
+    h('noscript', {}, btn('筛选', { variant: 'secondary', size: 'sm', type: 'submit' })),
+  ]);
 
   const columns = [
     { key: 'at', title: '时间', widthVar: '--hs-c-table-col-datetime', render: (r) => h('span', { class: 'hs-text', 'data-variant': 'caption', 'data-tone': 'secondary' }, time(r)) },

@@ -18,8 +18,24 @@ export function Field(props = {}, content) {
   const invalid = Boolean(props.error);
 
   const isVNode = content && typeof content === 'object' && typeof content.tag === 'string';
+  const ownAria = { 'aria-invalid': invalid ? 'true' : undefined, 'aria-describedby': describedBy };
   const control = isVNode
-    ? content
+    ? (() => {
+        const p = content.props || {};
+        const native = ['input', 'select', 'textarea'].includes(content.tag);
+        const cls = native ? ['field__control', p.class].filter(Boolean).join(' ') : p.class;
+        return {
+          ...content,
+          props: {
+            ...p,
+            ...(cls ? { class: cls } : {}),
+            id: p.id ?? id,
+            ...ownAria,
+            ...(disabled ? { disabled: true } : {}),
+            ...(required ? { required: true } : {}),
+          },
+        };
+      })()
     : h('input', {
         class: 'field__control',
         type: 'text',

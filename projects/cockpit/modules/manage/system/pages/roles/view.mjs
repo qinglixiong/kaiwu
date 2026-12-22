@@ -20,7 +20,7 @@ export default function view(ctx) {
       ], 2),
       field({ label: '说明', name: 'description', value: editing?.description ?? '', placeholder: '这个角色能做什么' }),
       field({ label: '权限项（逗号或换行分隔）', name: 'permissions', value: (editing?.permissions ?? []).join(', '), textarea: true, help: '格式：资源:动作。分区资源为 business / manage；* 表示通配。例：business:view, business:write, manage:view 或 *:*' }),
-      h('div', { class: 'hs-dialog-footer' }, [
+      h('div', { class: 'app-dialog-actions' }, [
         btn('取消', { variant: 'secondary', href: ctx.page.route }),
         btn(editing ? '保存角色' : '创建角色', { variant: 'primary', type: 'submit', icon: 'save' }),
       ]),

@@ -1,6 +1,6 @@
 import { view as appShellView } from '#platform/app-shell';
-const { h } = appShellView;
-import { btn, iconSvg, pageModel, stack, field, selectField, hiddenInput, csrf, formGrid, managedTable, badge, dialog, toText } from '../../../../../shared/ui/kit.mjs';
+const { h, Tabs, Select, Input } = appShellView;
+import { btn, pageModel, stack, field, selectField, hiddenInput, csrf, formGrid, managedTable, badge, dialog, toText, emptyState } from '../../../../../shared/ui/kit.mjs';
 
 export default function view(ctx) {
   const users = ctx.auth.listUsers();
@@ -38,7 +38,7 @@ export default function view(ctx) {
     if (canManage && !isBuiltin) {
       actions.push(h('form', { method: 'post', action: ctx.page.route, class: 'app-inline-form' }, [
         csrf(ctx), hiddenInput('_action', 'accounts.role'), hiddenInput('id', u.id), hiddenInput('_next', ctx.page.route),
-        h('span', { class: 'hs-input hs-select-el', 'data-size': 'sm' }, h('select', { class: 'hs-input-el hs-select-el', name: 'role' }, roles.map((r) => h('option', { value: r.id, selected: r.id === u.role }, r.name)))),
+        Select({ id: `acc-role-${u.id}`, name: 'role', size: 'sm', 'aria-label': '角色', value: u.role, options: roles.map((r) => ({ value: r.id, label: r.name })) }),
         btn('改角色', { variant: 'ghost', size: 'sm', type: 'submit' }),
       ]));
       actions.push(h('form', { method: 'post', action: ctx.page.route, class: 'app-inline-form' }, [
@@ -47,7 +47,7 @@ export default function view(ctx) {
       ]));
       actions.push(h('form', { method: 'post', action: ctx.page.route, class: 'app-inline-form' }, [
         csrf(ctx), hiddenInput('_action', 'accounts.reset'), hiddenInput('userId', u.id), hiddenInput('_next', ctx.page.route),
-        h('span', { class: 'hs-input', 'data-size': 'sm' }, h('input', { class: 'hs-input-el', name: 'next', type: 'password', placeholder: '新密码', required: true, style: 'width:88px' })),
+        h('span', { style: 'width:96px' }, Input({ id: `acc-reset-${u.id}`, name: 'next', type: 'password', size: 'sm', placeholder: '新密码', required: true, 'aria-label': `重置 ${u.username} 的密码` })),
         btn('重置', { variant: 'ghost', size: 'sm', type: 'submit' }),
       ]));
     }
@@ -64,29 +64,32 @@ export default function view(ctx) {
     canManage ? { key: 'actions', title: '操作', widthVar: '--hs-c-table-col-actions', align: 'right', render: (r) => h('div', { class: 'hs-stack is-row is-gap-2 is-align-center is-justify-end is-wrap' }, r.actions.length ? r.actions : [h('span', { class: 'hs-text', 'data-variant': 'caption', 'data-tone': 'tertiary' }, '—')]) } : null,
   ].filter(Boolean);
 
-  const tabs = h('div', { class: 'hs-tabs hs-view-bar-tabs' }, h('div', { class: 'hs-tabs-list', role: 'tablist' }, [
-    h('button', { type: 'button', role: 'tab', class: 'hs-tabs-trigger', 'aria-selected': 'true', 'data-selected': '1' }, `账户清单（${users.length}）`),
-    h('button', { type: 'button', role: 'tab', class: 'hs-tabs-trigger', 'aria-selected': 'false' }, '我的登录设备（0）'),
-    h('button', { type: 'button', role: 'tab', class: 'hs-tabs-trigger', 'aria-selected': 'false' }, '两步验证'),
-  ]));
+  const accountTable = managedTable({
+    id: 'sys-accounts', rows, columns, rowKey: (r) => r.username, showSearch: true, compactToolbar: true,
+    searchPlaceholder: '搜索账号 / 姓名 / 邮箱', pageSize: 20, minWidth: 820, exportName: 'accounts.csv',
+    searchText: (r) => `${r.username} ${r.name} ${r.email} ${roleName(r.role)} ${r.status}`,
+    emptyTitle: '还没有账号', emptyDesc: '点击右上角「邀请账号」创建成员账号。', emptyIcon: 'users',
+  });
+  const tabs = Tabs({
+    label: '账户与安全视图',
+    tabs: [
+      { id: 'acc-list', label: `账户清单（${users.length}）`, panel: accountTable },
+      { id: 'acc-devices', label: '我的登录设备（0）', panel: emptyState({ icon: 'monitor', title: '暂未接入登录设备列表', desc: '当前版本的设备会话管理尚未开放，后续接入时在这里展示并支持下线。' }) },
+      { id: 'acc-mfa', label: '两步验证', panel: emptyState({ icon: 'lock', title: '暂未接入两步验证', desc: '当前版本仅支持密码登录；两步验证配置将在后续版本提供。' }) },
+    ],
+  });
 
   return pageModel(ctx, {
     title: '账户与安全',
     desc: '管理自己的密码与登录设备；管理员在账户清单里邀请、审批和管理成员账号。所有敏感操作都会写入审计日志。',
     actions: [
-      btn('修改密码', { variant: 'secondary', icon: 'lock', attrs: { 'data-dialog-open': 'acc-pwd' } }),
+      btn('修改密码', { variant: 'secondary', icon: 'lock', dialog: 'acc-pwd' }),
       btn('重新加载', { variant: 'ghost', href: ctx.page.route }),
-      canManage ? btn('邀请账号', { variant: 'primary', attrs: { 'data-dialog-open': 'acc-new' } }) : null,
+      canManage ? btn('邀请账号', { variant: 'primary', dialog: 'acc-new' }) : null,
     ],
     children: stack([
       h('p', { class: 'hs-text', 'data-variant': 'caption', 'data-tone': 'secondary' }, `当前登录：${ctx.user.name}（${ctx.user.username} · ${roleName(ctx.user.role)}）`),
       tabs,
-      managedTable({
-        id: 'sys-accounts', rows, columns, rowKey: (r) => r.username, showSearch: true, compactToolbar: true,
-        searchPlaceholder: '搜索账号 / 姓名 / 邮箱', pageSize: 20, minWidth: 820, exportName: 'accounts.csv',
-        searchText: (r) => `${r.username} ${r.name} ${r.email} ${roleName(r.role)} ${r.status}`,
-        emptyTitle: '还没有账号', emptyDesc: '点击右上角「邀请账号」创建成员账号。', emptyIcon: 'users',
-      }),
       h('p', { class: 'hs-text', 'data-variant': 'caption', 'data-tone': 'tertiary' }, '忘记密码：已配置邮件通道可在登录页点「忘记密码？」；未配置时联系管理员在账户清单里协助重置密码。'),
     ]),
     dialogs: [pwdDialog, canManage ? newDialog : null],

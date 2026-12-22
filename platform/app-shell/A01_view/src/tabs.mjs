@@ -50,16 +50,19 @@ export function Tabs(props = {}, content) {
         );
       }),
     ),
-    h(
-      'div',
-      {
-        class: 'tabs__panel',
-        role: 'tabpanel',
-        id: `${selected.id}-panel`,
-        'aria-labelledby': `${selected.id}-tab`,
-        tabindex: '0',
-      },
-      selected.panel ?? (content !== undefined && content !== null ? content : ''),
+    ...tabs.map((t) =>
+      h(
+        'div',
+        {
+          class: 'tabs__panel',
+          role: 'tabpanel',
+          id: `${t.id}-panel`,
+          'aria-labelledby': `${t.id}-tab`,
+          tabindex: '0',
+          hidden: t.id === selectedId ? undefined : true,
+        },
+        t.panel ?? (t.id === selectedId && content !== undefined && content !== null ? content : ''),
+      ),
     ),
   ]);
 }

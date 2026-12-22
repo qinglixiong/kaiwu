@@ -25,7 +25,7 @@ const A02_CONTROLLERS = [
   ['tooltip', 'createTooltipController'],
   ['toast', 'createToastController'],
 ];
-const A08_FILES = ['standard.mjs', 'standard-dom.mjs', 'standard-bindings.mjs', 'vnode-translators.mjs', 'string.mjs', 'table-dom.mjs', 'deploy.mjs'];
+const A08_FILES = ['standard.mjs', 'standard-dom.mjs', 'standard-bindings.mjs', 'vnode-translators.mjs', 'string.mjs', 'table-dom.mjs', 'deploy.mjs', 'hydrate.mjs'];
 
 function read(rel, skeleton = SKELETON) {
   return fs.readFileSync(path.join(skeleton, rel), 'utf8');
@@ -131,6 +131,7 @@ export function collectClientRuntimeFiles(skeleton = SKELETON) {
     "  renderStaticDocument, renderStaticPage,",
     "  createFetchHandler, createCloudFunctionHandler, createEdgeHandler,",
     "} from './a08/deploy.mjs';",
+    "export { hydrateStandard } from './a08/hydrate.mjs';",
     '',
   ].join('\n'));
 

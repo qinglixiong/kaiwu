@@ -1,5 +1,5 @@
 /* 管理后台演示 · 前端逻辑（标准 A01 组件 + 零构建 ESM；权限由后端 D09 内核下发的 nav/perms 驱动）。 */
-import { Button, Table, h } from '/framework/a01/standard.mjs';
+import { Button, Table, Input, h } from '/framework/a01/standard.mjs';
 import { renderVNodeToString } from '/framework/a08/string.mjs';
 import { stdInput, showToast } from './ui.js';
 
@@ -21,7 +21,11 @@ window.addEventListener('error', (e) => {
   try { token = sessionStorage.getItem('demo_token') || null; } catch { /* 无 storage 时用内存 token */ }
   const saveToken = (t) => { try { if (t) sessionStorage.setItem('demo_token', t); else sessionStorage.removeItem('demo_token'); } catch { /* 忽略 */ } };
 
-  // 静态骨架里的登录/退出按钮由标准 Button 统一渲染
+  // 静态骨架里的登录/退出按钮由标准 Button 统一渲染，登录输入由标准 Input 渲染
+  $('login-fields').innerHTML = [
+    html(Input({ id: 'login-user', name: 'username', label: '用户名', value: 'admin', autocomplete: 'username' })),
+    html(Input({ id: 'login-pass', name: 'password', type: 'password', label: '口令', value: 'admin123', autocomplete: 'current-password' })),
+  ].join('');
   const loginSlot = $('login-submit');
   loginSlot.innerHTML = html(Button({ variant: 'solid', tone: 'brand', type: 'submit', id: 'login-btn' }, '登录'));
   $('logout-slot').innerHTML = html(Button({ variant: 'plain', tone: 'brand', size: 'sm', id: 'logout' }, '退出'));

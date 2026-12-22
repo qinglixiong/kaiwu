@@ -2,18 +2,19 @@
 //   Input({ size, type, value, placeholder, label, hint, error, disabled, readonly, invalid }, content?)
 // 只产结构 VNode：类名与 data-* 由本入口统一输出；外观在 A10 look.css，交互行为由 A02 控制器负责。
 import { h } from './headless/vnode.mjs';
-import { assertProps, pickEnum, pickBool, pickFn } from './standard-props.mjs';
+import { assertProps, pickEnum, pickBool, pickFn, pickDataAriaProps } from './standard-props.mjs';
 
 const PROPS = [
   'type', 'size', 'value', 'placeholder', 'name', 'id', 'label', 'hint', 'error',
-  'disabled', 'readonly', 'invalid', 'required', 'autocomplete', 'aria-label',
+  'disabled', 'readonly', 'invalid', 'required', 'autocomplete', 'aria-label', 'min', 'max', 'step',
   'onChange', 'onBlur', 'onKeydown',
 ];
-const TYPES = Object.freeze(['text', 'email', 'password', 'search', 'number', 'date', 'tel', 'url']);
+const TYPES = Object.freeze(['text', 'email', 'password', 'search', 'number', 'tel', 'url', 'date']);
 const SIZES = Object.freeze(['sm', 'md', 'lg']);
 
 export function Input(props = {}, content) {
-  assertProps('Input', props, PROPS);
+  assertProps('Input', props, PROPS, { allowDataAria: true });
+  const dataAria = pickDataAriaProps(props, ['aria-label']);
   const type = pickEnum('Input', 'type', props.type, TYPES, 'text');
   const size = pickEnum('Input', 'size', props.size, SIZES, 'md');
   const disabled = pickBool('Input', 'disabled', props.disabled);
@@ -41,12 +42,16 @@ export function Input(props = {}, content) {
     value,
     placeholder: props.placeholder,
     autocomplete: props.autocomplete,
+    min: props.min,
+    max: props.max,
+    step: props.step,
     required: required || undefined,
     disabled: disabled || undefined,
     readonly: readonly || undefined,
     'aria-invalid': invalid ? 'true' : undefined,
     'aria-describedby': describedBy,
     'aria-label': props.label ? undefined : props['aria-label'],
+    ...dataAria,
     onChange,
     onBlur,
     onKeydown,

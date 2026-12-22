@@ -1,7 +1,7 @@
 import { view as appShellView } from '#platform/app-shell';
 const { h, createPageModel } = appShellView;
 import {
-  card, stat, btnLink, submitBtn, statusBadge, field, selectField, form, table,
+  card, stat, btnLink, submitBtn, statusBadge, badge, field, selectField, form, table,
   money, csrfInput, hiddenInput, icon,
 } from '../../../../../shared/ui/common.mjs';
 
@@ -43,7 +43,7 @@ export default function view(ctx) {
 
   const rows = products.map((p) => [
     h('div', {}, [h('div', { style: { fontWeight: 600 } }, p.name), p.note ? h('div', { class: 'app-card-sub' }, p.note) : null]),
-    h('span', { class: 'app-tag' }, p.sku || '—'),
+    badge(p.sku || '—', 'neutral'),
     money(p.price),
     h('span', { style: { color: Number(p.stock || 0) <= 10 ? '#b91c1c' : undefined, fontWeight: Number(p.stock || 0) <= 10 ? 600 : 400 } }, String(p.stock ?? 0)),
     statusBadge(p.status),

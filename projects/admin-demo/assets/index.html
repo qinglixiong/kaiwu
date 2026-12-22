@@ -9,7 +9,6 @@
   <link rel="stylesheet" href="/framework/a10/components/button/default/look.css">
   <link rel="stylesheet" href="/framework/a10/components/table/default/look.css">
   <link rel="stylesheet" href="/framework/a10/components/input/default/look.css">
-  <link rel="stylesheet" href="/framework/a10/components/toast/default/look.css">
   <link rel="stylesheet" href="style.css">
   <script type="importmap">{ "imports": { "#a05": "/framework/a05/index.mjs" } }</script>
 </head>
@@ -18,10 +17,7 @@
     <form id="login-form" class="login-card">
       <h1>管理后台</h1>
       <p class="login-hint">开物脚手架 · 权限内核演示</p>
-      <label for="login-user">用户名</label>
-      <div id="login-user-slot"></div>
-      <label for="login-pass">口令</label>
-      <div id="login-pass-slot"></div>
+      <div id="login-fields"></div>
       <span id="login-submit"></span>
       <p id="login-error" class="error" role="alert"></p>
       <p class="demo-accounts">演示账号：admin/admin123 · manager/manager123 · viewer/viewer123</p>

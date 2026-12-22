@@ -1,6 +1,6 @@
-import { Button, Table, Tag, h } from '/framework/a01/standard.mjs';
+import { Button, Table, Tag, Input, Select, Tabs, Toast, h } from '/framework/a01/standard.mjs';
 import { renderVNodeToString } from '/framework/a08/string.mjs';
-import { stdSelect, stdInput, stdTextarea, stdCheckbox, stdFileInput } from './ui.js';
+import { hydrateStandard } from '/framework/a08/hydrate.mjs';
 import { isDrawer } from '/framework/a10/shells/cooladmin/src/index.mjs';
 
 /* 内化版 CoolAdmin 前端应用（无依赖 SPA）—— 菜单权限驱动路由 ＋ A10 外观套（themes/admin-blue · shells/cooladmin · components/*）。
@@ -153,13 +153,27 @@ import { isDrawer } from '/framework/a10/shells/cooladmin/src/index.mjs';
     'aria-label': label,
     ...(minWidth ? { maxHeight: undefined } : {}),
   }));
-  const sel = (opts, { value = '', placeholder = '', act = '', cls = '', id = '' } = {}) => {
-    const options = [];
-    if (placeholder !== null) options.push({ value: '', label: placeholder || '请选择' });
-    for (const o of opts || []) options.push({ value: o.value, label: o.label });
-    return stdSelect({ id, value, placeholder: '', act, cls, options });
+  /** 标准 Input 渲染为 HTML 字符串（供 SPA 模板组合）；type=checkbox/file 仍用原生控件（标准 Input 未覆盖）。 */
+  const stdInput = (props = {}) => renderVNodeToString(Input({
+    ...props,
+    ...(props.value !== undefined ? { value: String(props.value) } : {}),
+  }));
+  const inputBox = (props = {}, width = 0) => `<span class="ctl-field"${width ? ` style="width:${width}px"` : ''}>${stdInput(props)}</span>`;
+  /** 标准 Select 渲染为 HTML 字符串（供 SPA 模板组合）；data-act 透传到隐藏值 input 以保持事件委托。 */
+  const sel = (opts, { value = '', placeholder = '', act = '', cls = '', id = '', name = '' } = {}) => {
+    const list = [
+      ...(placeholder !== null ? [{ value: '', label: placeholder || '请选择' }] : []),
+      ...opts.map((o) => ({ value: String(o.value), label: String(o.label) })),
+    ];
+    const vnode = Select({
+      options: list, value: String(value ?? ''), id: id || undefined,
+      name: name || (act ? `sel-${act}` : undefined),
+      label: undefined, 'aria-label': placeholder || name || '选择',
+      ...(act ? { 'data-act': act } : {}),
+    });
+    return `<span class="sel ${cls}">${renderVNodeToString(vnode)}</span>`;
   };
-  const cbx = (attrs = {}) => stdCheckbox({ checked: Boolean(attrs.checked), name: attrs.name, value: attrs.value, inputClass: 'cbx', data: attrs.data });
+  const cbx = (attrs = '') => `<input type="checkbox" class="cbx" ${attrs}>`;
   const sw = (on, act, id) => `<button type="button" class="switch ${on ? 'is-on' : ''}" data-act="${act}" data-id="${esc(id)}" aria-pressed="${on ? 'true' : 'false'}"></button>`;
   const sortTh = (label, key, sort, act = 'sort', cls = '') => `<th class="${cls}"><span class="th-sort ${sort.key === key ? 'is-' + sort.dir : ''}" data-act="${act}" data-key="${key}">${esc(label)}<span class="carets"><i></i><i></i></span></span></th>`;
 
@@ -169,11 +183,11 @@ import { isDrawer } from '/framework/a10/shells/cooladmin/src/index.mjs';
     for (let i = 1; i <= totalPages; i += 1) nums.push(i);
     return `<div class="pager ${center ? 'pager--center' : ''}">
       ${center ? '' : `<span class="pager__total">共 ${total} 条</span>`}
-      ${center ? '' : stdSelect({ value: size, act: 'size', options: [10, 20, 30, 40, 50, 100].map((n) => ({ value: n, label: `${n}条/页` })) })}
+      ${center ? '' : sel([10, 20, 30, 40, 50, 100].map((n) => ({ value: n, label: `${n}条/页` })), { value: size, placeholder: null, act: 'size' })}
       <button type="button" class="pager__btn ${center ? 'pager__btn--small' : ''}" data-act="prev" ${page <= 1 ? 'disabled' : ''}>${ic('back', 14)}</button>
       ${nums.map((n) => `<button type="button" class="pager__btn ${center ? 'pager__btn--small' : ''} ${n === page ? 'is-active' : ''}" data-act="page" data-page="${n}">${n}</button>`).join('')}
       <button type="button" class="pager__btn ${center ? 'pager__btn--small' : ''}" data-act="next" ${page >= totalPages ? 'disabled' : ''}>${ic('right', 14)}</button>
-      ${center ? `<span class="pager__total">共 ${total} 条</span>` : `<span class="pager__jump">前往${stdInput({ cls: 'ctl', type: 'number', min: 1, max: totalPages, value: page, act: 'jump', ariaLabel: '跳转页码' })}页</span>`}
+      ${center ? `<span class="pager__total">共 ${total} 条</span>` : `<span class="pager__jump">前往${inputBox({ type: 'number', min: 1, max: totalPages, value: page, 'data-act': 'jump', 'aria-label': '跳转页码' }, 70)}页</span>`}
     </div>`;
   }
   /** 分页切片（服务端一次返回全量 list，前端切页保持每页 20 条的分页条一致） */
@@ -183,11 +197,13 @@ import { isDrawer } from '/framework/a10/shells/cooladmin/src/index.mjs';
   function toast(msg, type = '') {
     let wrap = $('.toast-wrap');
     if (!wrap) { wrap = document.createElement('div'); wrap.className = 'toast-wrap'; document.body.appendChild(wrap); }
-    const el = document.createElement('div');
-    el.className = 'toast' + (type ? ' toast--' + type : '');
-    el.textContent = msg;
+    const tone = type === 'error' ? 'danger' : type === 'success' ? 'success' : 'brand';
+    const tmp = document.createElement('div');
+    tmp.innerHTML = renderVNodeToString(Toast({ tone, open: true, dismissible: true }, String(msg)));
+    const el = tmp.firstElementChild;
     wrap.appendChild(el);
-    setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .2s'; setTimeout(() => el.remove(), 220); }, 2200);
+    hydrateStandard(wrap);
+    setTimeout(() => { el.hidden = true; setTimeout(() => el.remove(), 220); }, 2200);
   }
   function closeModal() { const m = $('.modal-mask'); if (m) m.remove(); }
   function openModal({ title, body, onOk, okText = '确定', cancelText = '取消', width = '', hideOk = false, onMount }) {
@@ -208,7 +224,7 @@ import { isDrawer } from '/framework/a10/shells/cooladmin/src/index.mjs';
         try { const done = await onOk(mask); if (done !== false) closeModal(); } catch (err) { toast(err.message || '操作失败', 'error'); } finally { okBtn.disabled = false; }
       }
     });
-    const first = $('.input__field, .textarea__field, .std-select__trigger', mask);
+    const first = $('input,select,textarea', mask);
     if (first && !onMount) setTimeout(() => first.focus(), 30);
     if (onMount) onMount(mask);
     return mask;
@@ -221,10 +237,10 @@ import { isDrawer } from '/framework/a10/shells/cooladmin/src/index.mjs';
     const html = fields.map((f) => {
       const v = values[f.key] ?? f.default ?? '';
       let ctl = '';
-      if (f.type === 'textarea') ctl = stdTextarea({ name: f.key, value: v, placeholder: f.placeholder || '', rows: 3, cls: 'ctl ctl--area', readonly: Boolean(f.readonly) });
-      else if (f.type === 'select') ctl = stdSelect({ name: f.key, value: v, options: f.options || [] });
-      else if (f.type === 'checkbox') ctl = stdCheckbox({ name: f.key, checked: Boolean(v), label: f.checkboxText || '', inputClass: 'cbx', style: 'display:flex;align-items:center;gap:8px;font-size:14px;color:var(--color-text-secondary)' });
-      else ctl = stdInput({ cls: 'ctl', type: f.type === 'number' ? 'number' : f.type === 'password' ? 'password' : 'text', name: f.key, value: v, placeholder: f.placeholder || '', readonly: Boolean(f.readonly) });
+      if (f.type === 'textarea') ctl = `<textarea class="ctl-area" name="${f.key}" placeholder="${esc(f.placeholder || '')}" ${f.readonly ? 'readonly' : ''}>${esc(v)}</textarea>`;
+      else if (f.type === 'select') ctl = sel(f.options || [], { value: v, placeholder: null, name: f.key });
+      else if (f.type === 'checkbox') ctl = `<label style="display:flex;align-items:center;gap:8px;font-size:14px;color:var(--color-text-secondary)"><input type="checkbox" class="cbx" name="${f.key}" ${v ? 'checked' : ''}>${esc(f.checkboxText || '')}</label>`;
+      else ctl = stdInput({ type: f.type === 'number' ? 'number' : f.type === 'password' ? 'password' : 'text', name: f.key, value: v, placeholder: f.placeholder || '', ...(f.readonly ? { readonly: true } : {}) });
       return `<div class="form-item" data-field="${f.key}"><label>${f.required ? '<i>*</i>' : ''}${esc(f.label)}</label>${ctl}${f.hint ? `<span class="form-hint">${esc(f.hint)}</span>` : ''}</div>`;
     }).join('');
     return openModal({
@@ -279,9 +295,9 @@ import { isDrawer } from '/framework/a10/shells/cooladmin/src/index.mjs';
         <p class="login__desc">快速开发后台权限管理系统</p>
         <div class="login__form">
           <form id="loginForm" autocomplete="off">
-            <div class="login__item"><label>用户名</label><div class="login__field">${stdInput({ name: 'username', placeholder: '请输入用户名', maxlength: 20 })}</div></div>
-            <div class="login__item"><label>密码</label><div class="login__field">${stdInput({ name: 'password', type: 'password', placeholder: '请输入密码', maxlength: 20 })}<span class="login__eye" data-eye>${ic('eyeOff', 16)}</span></div></div>
-            <div class="login__item login__item--code"><label>验证码</label><div class="login__field">${stdInput({ name: 'verifyCode', placeholder: '验证码', maxlength: 4 })}<div class="login__captcha" data-captcha title="点击刷新"></div></div></div>
+            <div class="login__item"><label>用户名</label><div class="login__field">${stdInput({ name: 'username', placeholder: '请输入用户名', autocomplete: 'username' })}</div></div>
+            <div class="login__item"><label>密码</label><div class="login__field">${stdInput({ name: 'password', type: 'password', placeholder: '请输入密码', autocomplete: 'current-password' })}<span class="login__eye" data-eye>${ic('eyeOff', 16)}</span></div></div>
+            <div class="login__item login__item--code"><label>验证码</label><div class="login__field">${stdInput({ name: 'verifyCode', placeholder: '验证码', autocomplete: 'one-time-code' })}<div class="login__captcha" data-captcha title="点击刷新"></div></div></div>
             <div class="login__err" id="loginErr"></div>
             <div class="login__op">${btn('登录', { type: 'submit', id: 'loginBtn' })}</div>
           </form>
@@ -311,7 +327,7 @@ import { isDrawer } from '/framework/a10/shells/cooladmin/src/index.mjs';
       const btnEl = $('#loginBtn');
       const errEl = $('#loginErr');
       errEl.textContent = '';
-      btnEl.disabled = true; btnEl.textContent = '登录中...';
+      btnEl.disabled = true; btnEl.setAttribute('data-state', 'disabled');
       try {
         const data = await post('/base/open/login', { username: fd.get('username'), password: fd.get('password'), captchaId, verifyCode: fd.get('verifyCode') });
         S.token = data.token;
@@ -324,7 +340,7 @@ import { isDrawer } from '/framework/a10/shells/cooladmin/src/index.mjs';
       } catch (err) {
         errEl.textContent = err.message || '登录失败';
         refreshCaptcha();
-        btnEl.disabled = false; btnEl.textContent = '登录';
+        btnEl.disabled = false; btnEl.setAttribute('data-state', 'default');
       }
     });
   }
@@ -658,7 +674,7 @@ import { isDrawer } from '/framework/a10/shells/cooladmin/src/index.mjs';
     views.innerHTML = `<div class="split">
       <div class="split__left">
         <div class="split__head"><span>组织架构</span><span class="split__head-ops"><button type="button" class="head-icon" data-act="dept-refresh" title="刷新">${ic('refresh', 14)}</button><button type="button" class="head-icon" data-act="dept-add" title="展开/收起">${ic('menu', 14)}</button></span></div>
-        <div class="pane-search">${ic('search', 15)}${stdInput({ placeholder: '搜索关键字', act: 'dept-search' })}</div>
+        <div class="pane-search">${ic('search', 15)}${inputBox({ placeholder: '搜索关键字', 'data-act': 'dept-search', 'aria-label': '搜索关键字' })}</div>
         <div id="deptTree"></div>
       </div>
       <div class="split__right">
@@ -670,7 +686,7 @@ import { isDrawer } from '/framework/a10/shells/cooladmin/src/index.mjs';
             ${can('base:sys:user:delete') ? btn('删除', { tone: 'danger', disabled: true, act: 'del' }) : ''}
             ${can('base:sys:user:move') ? btn('转移', { tone: 'success', disabled: true, act: 'move' }) : ''}
             <div class="toolbar__right">
-              ${stdInput({ cls: 'ctl ctl--search', placeholder: '搜索用户名、姓名', act: 'kw', style: 'width:240px' })}
+              ${inputBox({ placeholder: '搜索用户名、姓名', 'data-act': 'kw', 'aria-label': '搜索用户名、姓名' }, 240)}
               ${btn('搜索', { icon: 'search', act: 'search' })}
             </div>
           </div>
@@ -836,7 +852,7 @@ import { isDrawer } from '/framework/a10/shells/cooladmin/src/index.mjs';
         <div class="toolbar__right">
           ${btn('导入', { tone: 'success', icon: 'download', act: 'import' })}
           ${btn('导出', { tone: 'info', icon: 'upload', act: 'export' })}
-          ${stdFileInput({ accept: '.json', cls: 'hidden', id: 'menuImportFile' })}
+          <input type="file" accept=".json" class="hidden" id="menuImportFile">
         </div>
       </div>
       <div id="tableHost"></div>
@@ -995,7 +1011,7 @@ import { isDrawer } from '/framework/a10/shells/cooladmin/src/index.mjs';
         ${btn(`创建时间 ${st.sort.key === 'createTime' ? (st.sort.dir === 'asc' ? '↑' : '↓') : '↕'}`, { variant: 'plain', size: 'sm', act: 'sort', data: { key: 'createTime' } })}
         ${btn(`更新时间 ${st.sort.key === 'updateTime' ? (st.sort.dir === 'asc' ? '↑' : '↓') : '↕'}`, { variant: 'plain', size: 'sm', act: 'sort', data: { key: 'updateTime' } })}
         <div class="toolbar__right">
-          ${stdInput({ cls: 'ctl ctl--search', placeholder: '搜索名称', act: 'kw' })}
+          ${inputBox({ placeholder: '搜索名称', 'data-act': 'kw', 'aria-label': '搜索名称' })}
           ${btn('搜索', { icon: 'search', act: 'search' })}
         </div>
       </div>
@@ -1040,7 +1056,7 @@ import { isDrawer } from '/framework/a10/shells/cooladmin/src/index.mjs';
       const rows = [];
       const walk = (pid, depth) => {
         st.menus.filter((m) => (m.parentId ?? null) === pid).sort((a, b) => (a.orderNum || 0) - (b.orderNum || 0) || a.id - b.id).forEach((m) => {
-          rows.push(`<label style="display:flex;align-items:center;gap:8px;padding-left:${depth * 18}px;font-size:13px;color:var(--color-text-secondary);height:28px">${stdCheckbox({ name: 'menus', value: m.id, checked: selSet.has(m.id), inputClass: 'cbx', bare: true })}<span>${esc(m.name)}</span><span style="color:var(--color-text-tertiary)">${m.type === 2 ? '按钮' : m.type === 0 ? '目录' : '菜单'}</span></label>`);
+          rows.push(`<label style="display:flex;align-items:center;gap:8px;padding-left:${depth * 18}px;font-size:13px;color:var(--color-text-secondary);height:28px"><input type="checkbox" class="cbx" name="menus" value="${m.id}" ${selSet.has(m.id) ? 'checked' : ''}><span>${esc(m.name)}</span><span style="color:var(--color-text-tertiary)">${m.type === 2 ? '按钮' : m.type === 0 ? '目录' : '菜单'}</span></label>`);
           if (m.children || st.menus.some((x) => x.parentId === m.id)) walk(m.id, depth + 1);
         });
       };
@@ -1049,9 +1065,9 @@ import { isDrawer } from '/framework/a10/shells/cooladmin/src/index.mjs';
     }
     function openForm(r) {
       const baseBody = `
-        <div class="form-item"><label>名称</label>${stdInput({ cls: 'ctl', name: 'name', value: r?.name || '', placeholder: '请输入角色名称' })}</div>
-        <div class="form-item"><label>标识</label>${stdInput({ cls: 'ctl', name: 'label', value: r?.label || '', placeholder: '如 manager（英文标识）' })}</div>
-        <div class="form-item"><label>备注</label>${stdInput({ cls: 'ctl', name: 'remark', value: r?.remark || '', placeholder: '请输入备注' })}</div>`;
+        <div class="form-item"><label>名称</label>${stdInput({ name: 'name', value: r?.name || '', placeholder: '请输入角色名称' })}</div>
+        <div class="form-item"><label>标识</label>${stdInput({ name: 'label', value: r?.label || '', placeholder: '如 manager（英文标识）' })}</div>
+        <div class="form-item"><label>备注</label>${stdInput({ name: 'remark', value: r?.remark || '', placeholder: '请输入备注' })}</div>`;
       openModal({
         title: r ? '编辑角色' : '新增角色', okText: '保存', body: baseBody + menuChecks(r?.menuIdList || []),
         onOk: async (mask) => {
@@ -1097,7 +1113,7 @@ import { isDrawer } from '/framework/a10/shells/cooladmin/src/index.mjs';
         ${can('base:sys:param:delete') ? btn('删除', { tone: 'danger', disabled: true, act: 'del' }) : ''}
         <div class="toolbar__right">
           ${sel([{ value: 0, label: '字符串' }, { value: 1, label: '富文本' }, { value: 2, label: '文件' }, { value: 3, label: 'JSON' }], { placeholder: '数据类型', act: 'dt' })}
-          ${stdInput({ cls: 'ctl ctl--search', placeholder: '搜索名称、keyName', act: 'kw', style: 'width:240px' })}
+          ${inputBox({ placeholder: '搜索名称、keyName', 'data-act': 'kw', 'aria-label': '搜索名称、keyName' }, 240)}
           ${btn('搜索', { icon: 'search', act: 'search' })}
         </div>
       </div>
@@ -1170,9 +1186,9 @@ import { isDrawer } from '/framework/a10/shells/cooladmin/src/index.mjs';
         ${can('base:sys:log:clear') ? btn('清空', { tone: 'danger', act: 'clear' }) : ''}
         ${btn(`请求时间 ${st.sort.key === 'createTime' ? (st.sort.dir === 'asc' ? '↑' : '↓') : '↕'}`, { variant: 'plain', size: 'sm', act: 'sort', data: { key: 'createTime' } })}
         <span class="toolbar__label">日志保存天数</span>
-        <span class="stepper">${stdInput({ id: 'logKeep', cls: 'ctl', type: 'number', min: 1, max: 999, value: 31 })}<span class="stepper__btns"><button type="button" data-step="1">▲</button><button type="button" data-step="-1">▼</button></span></span>
+        <span class="stepper">${inputBox({ type: 'number', min: 1, max: 999, id: 'logKeep', value: 31, 'aria-label': '日志保存天数' }, 78)}<span class="stepper__btns"><button type="button" data-step="1">▲</button><button type="button" data-step="-1">▼</button></span></span>
         <div class="toolbar__right">
-          ${stdInput({ cls: 'ctl ctl--search', placeholder: '搜索', act: 'kw', style: 'width:240px' })}
+          ${inputBox({ placeholder: '搜索', 'data-act': 'kw', 'aria-label': '搜索' }, 240)}
           ${btn('搜索', { icon: 'search', act: 'search' })}
         </div>
       </div>
@@ -1284,7 +1300,7 @@ import { isDrawer } from '/framework/a10/shells/cooladmin/src/index.mjs';
     views.innerHTML = `<div class="split">
       <div class="split__left">
         <div class="split__head"><span>类型</span><span class="split__head-ops"><button type="button" class="head-icon" data-act="type-refresh" title="刷新">${ic('refresh', 14)}</button><button type="button" class="head-icon" data-act="type-add" title="新增">${ic('plus', 14)}</button></span></div>
-        <div class="pane-search">${ic('search', 15)}${stdInput({ placeholder: '搜索关键字', act: 'type-search' })}</div>
+        <div class="pane-search">${ic('search', 15)}${inputBox({ placeholder: '搜索关键字', 'data-act': 'type-search', 'aria-label': '搜索关键字' })}</div>
         <div id="typeList"></div>
       </div>
       <div class="split__right">
@@ -1296,7 +1312,7 @@ import { isDrawer } from '/framework/a10/shells/cooladmin/src/index.mjs';
             ${btn('删除', { tone: 'danger', disabled: true, act: 'del' })}
             ${btn(`排序号 ${st.sort.key === 'orderNum' ? (st.sort.dir === 'asc' ? '↑' : '↓') : '↕'}`, { variant: 'plain', size: 'sm', act: 'sort', data: { key: 'orderNum' } })}
             <div class="toolbar__right">
-              ${stdInput({ cls: 'ctl ctl--search', placeholder: '搜索名称', act: 'kw' })}
+              ${inputBox({ placeholder: '搜索名称', 'data-act': 'kw', 'aria-label': '搜索名称' })}
               ${btn('搜索', { icon: 'search', act: 'search' })}
             </div>
           </div>
@@ -1395,7 +1411,7 @@ import { isDrawer } from '/framework/a10/shells/cooladmin/src/index.mjs';
     views.innerHTML = `<div class="split">
       <div class="split__left">
         <div class="split__head"><span>分类</span><span class="split__head-ops"><button type="button" class="head-icon" data-act="space-refresh" title="刷新">${ic('refresh', 14)}</button><button type="button" class="head-icon" data-act="space-add" title="新增">${ic('plus', 14)}</button></span></div>
-        <div class="pane-search">${ic('search', 15)}${stdInput({ placeholder: '搜索关键字', act: 'space-search' })}</div>
+        <div class="pane-search">${ic('search', 15)}${inputBox({ placeholder: '搜索关键字', 'data-act': 'space-search', 'aria-label': '搜索关键字' })}</div>
         <div id="spaceList"></div>
       </div>
       <div class="split__right">
@@ -1425,7 +1441,7 @@ import { isDrawer } from '/framework/a10/shells/cooladmin/src/index.mjs';
       const { rows, total } = pageSlice(arr, st.page, st.size);
       $('#fileGrid', right).innerHTML = rows.length ? rows.map((f) => `<div class="file-card ${st.sel.has(f.id) ? 'is-sel' : ''}" data-file="${f.id}">
         <span class="file-card__tag">${tag(f.ext, { tone: 'success', variant: 'dark', size: 'sm' })}</span>
-        ${st.sel.has(f.id) ? `<span style="position:absolute;right:8px;top:8px;display:flex">${cbx({ checked: true, data: { check: 'row', id: f.id } })}</span>` : ''}
+        ${st.sel.has(f.id) ? `<span style="position:absolute;right:8px;top:8px;display:flex">${cbx('checked data-check="row" data-id="' + f.id + '"')}</span>` : ''}
         <span class="file-card__ph">${ic('image', 58)}</span>
         <span class="file-card__name" title="${esc(f.name)}">${esc(f.name)}</span>
         ${f.err ? `<span class="file-card__err">加载失败</span>` : ''}
@@ -1453,7 +1469,7 @@ import { isDrawer } from '/framework/a10/shells/cooladmin/src/index.mjs';
     left.addEventListener('input', (e) => { if (e.target.matches('[data-act="space-search"]')) renderSpaces(); });
     right.addEventListener('click', async (e) => {
       const card = e.target.closest('[data-file]');
-      if (card && !e.target.closest('[data-check]')) { const id = Number(card.dataset.file); if (st.sel.has(id)) st.sel.delete(id); else st.sel.add(id); renderFiles(); return; }
+      if (card && !e.target.matches('[data-check]')) { const id = Number(card.dataset.file); if (st.sel.has(id)) st.sel.delete(id); else st.sel.add(id); renderFiles(); return; }
       const b = e.target.closest('[data-act]'); if (!b) return;
       const act = b.dataset.act;
       if (act === 'back') { left.style.display = left.style.display === 'none' ? '' : 'none'; }
@@ -1546,7 +1562,7 @@ import { isDrawer } from '/framework/a10/shells/cooladmin/src/index.mjs';
           <button type="button" class="seg__item ${st.type === 'all' ? 'is-active' : ''}" data-seg="all">全部插件</button>
           <button type="button" class="seg__item ${st.type === 'dev' ? 'is-active' : ''}" data-seg="dev">插件开发</button>
         </div>
-        <label class="search-soft">${ic('search', 15)}${stdInput({ id: 'plugSearch', placeholder: '搜索插件名称' })}</label>
+        <label class="search-soft">${ic('search', 15)}${inputBox({ id: 'plugSearch', placeholder: '搜索插件名称', 'aria-label': '搜索插件名称' })}</label>
       </div>
       <div id="plugBody"></div>
     </div>`;
@@ -1629,7 +1645,7 @@ import { isDrawer } from '/framework/a10/shells/cooladmin/src/index.mjs';
           ${sel([{ value: 1, label: '正常' }, { value: 2, label: '已注销' }], { placeholder: '搜索状态', act: 'f-status' })}
           ${sel([{ value: 1, label: '男' }, { value: 2, label: '女' }, { value: 0, label: '未知' }], { placeholder: '搜索性别', act: 'f-gender' })}
           ${sel([{ value: 'miniprogram', label: '小程序' }], { placeholder: '搜索登录方式', act: 'f-login' })}
-          ${stdInput({ cls: 'ctl ctl--search', placeholder: '搜索昵称、手机号', act: 'kw', style: 'width:230px' })}
+          ${inputBox({ placeholder: '搜索昵称、手机号', 'data-act': 'kw', 'aria-label': '搜索昵称、手机号' }, 230)}
           ${btn('搜索', { icon: 'search', act: 'search' })}
         </div>
       </div>
@@ -1709,28 +1725,26 @@ import { isDrawer } from '/framework/a10/shells/cooladmin/src/index.mjs';
   async function renderCrudPage(views) {
     const st = { tab: 'cl-crud', data: null };
     try { st.data = await api('/demo/crud/get'); } catch (err) { views.innerHTML = `<div class="page"><div class="tbl-empty">${esc(err.message)}</div></div>`; return; }
-    views.innerHTML = `<div class="crud-page">
-      <div class="crud-tabs" id="crudTabs">${st.data.tabs.map((t) => `<div class="crud-tab ${t === st.tab ? 'is-active' : ''}" data-crud="${esc(t)}">${esc(t)}</div>`).join('')}</div>
-      <div class="crud-body" id="crudBody"></div>
-    </div>`;
-    const root = $('.crud-page', views);
-    function renderPanel() {
-      const panels = st.data.panels[st.tab] || [];
-      $('#crudBody', root).innerHTML = panels.map((sec) => `<div class="crud-section"># ${esc(sec.title)}</div>
+    const panelHtml = (tab) => (st.data.panels[tab] || []).map((sec) => `<div class="crud-section"># ${esc(sec.title)}</div>
         <div class="crud-grid">${sec.items.map((it) => `<div class="crud-card">
           <div class="crud-card__head">${tag(it.key, { variant: 'dark', size: 'sm' })}<span class="crud-card__title">${esc(it.label)}</span></div>
           <div class="crud-card__btns">${btn('预览', { variant: 'plain', size: 'sm', act: 'preview', data: { key: it.key } })}${btn('代码', { variant: 'plain', size: 'sm', act: 'code', data: { key: it.key } })}</div>
           <div class="crud-card__date">${esc(it.date)}</div>
         </div>`).join('')}</div>`).join('');
-    }
+    const tabList = st.data.tabs.map((t, i) => ({ id: `crud-tab-${i}`, label: t, panel: rawHtml(panelHtml(t)) }));
+    const activeIdx = Math.max(0, st.data.tabs.indexOf(st.tab));
+    views.innerHTML = `<div class="crud-page">
+      <div id="crudTabs">${renderVNodeToString(Tabs({ tabs: tabList, value: `crud-tab-${activeIdx}`, label: '示例分类', variant: 'underline' }))}</div>
+    </div>`;
+    const root = $('.crud-page', views);
+    hydrateStandard(root);
     root.addEventListener('click', (e) => {
-      const tab = e.target.closest('[data-crud]');
-      if (tab) { st.tab = tab.dataset.crud; $$('.crud-tab', root).forEach((x) => x.classList.toggle('is-active', x.dataset.crud === st.tab)); renderPanel(); return; }
+      const tab = e.target.closest('[role="tab"][id^="crud-tab-"]');
+      if (tab) { const idx = Number(tab.id.slice('crud-tab-'.length)); if (Number.isInteger(idx) && st.data.tabs[idx]) st.tab = st.data.tabs[idx]; return; }
       const b = e.target.closest('[data-act]'); if (!b) return;
       if (b.dataset.act === 'preview') toast(`预览：${st.tab} / ${b.dataset.key}（示例预览）`);
       else if (b.dataset.act === 'code') openModal({ title: `代码示例 · ${st.tab} / ${b.dataset.key}`, hideOk: true, cancelText: '关闭', body: `<pre class="code-box">&lt;template&gt;\n  &lt;cl-crud ref="Crud" :service="service" @load="onLoad"&gt;\n    &lt;el-row&gt;\n      &lt;el-button type="primary" @click="Crud.value?.open('add')"&gt;新增&lt;/el-button&gt;\n    &lt;/el-row&gt;\n  &lt;/cl-crud&gt;\n&lt;/template&gt;</pre>` });
     });
-    renderPanel();
   }
 
   /* ================= 分页绑定 ================= */
@@ -1746,6 +1760,18 @@ import { isDrawer } from '/framework/a10/shells/cooladmin/src/index.mjs';
       if (e.target.matches('.pager [data-act="size"]')) { st.size = Number(e.target.value); st.page = 1; rerender(); }
       if (e.target.matches('.pager [data-act="jump"]')) { const n = Math.max(1, Number(e.target.value) || 1); st.page = n; rerender(); }
     });
+  }
+
+  /* 标准组件水合：SPA 每次 innerHTML 变化后绑定 Select/Tabs/Toast 等交互（A08 hydrate 单一实现） */
+  if (typeof MutationObserver !== 'undefined') {
+    const hydrate = () => hydrateStandard(document.getElementById('views') || document);
+    const startHydrate = () => {
+      const appEl = document.getElementById('app');
+      if (appEl) new MutationObserver(hydrate).observe(appEl, { childList: true, subtree: true });
+      hydrate();
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startHydrate);
+    else startHydrate();
   }
 
   /* ================= 路由表 ================= */
