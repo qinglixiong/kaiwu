@@ -1,6 +1,6 @@
 // A02 交互层 · Dialog 无头交互控制器（APG Dialog Modal：open/close、Escape 关闭、遮罩点击关闭）
 // 受控字段：open（给出即受控，只回调不自行改源）；焦点进入/归还由宿主适配层接入。
-import { dialogActions, dialogReducer, initialDialogState } from '../a03/index.mjs';
+import { dialogActions, dialogReducer, initialDialogState } from '../A03_state/index.mjs';
 import { defineController } from './headless/core.mjs';
 
 export function createDialogController(props = {}) {

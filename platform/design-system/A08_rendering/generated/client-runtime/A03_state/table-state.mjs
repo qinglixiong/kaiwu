@@ -21,7 +21,7 @@ import {
   resizeColumnBy as computeResizeColumnBy,
   normalizeColumnPinning,
   pinColumn as computePinColumn,
-} from '../a05/index.mjs';
+} from '../A05_compute/index.mjs';
 
 export const initialTableState = Object.freeze(emptyTableState());
 

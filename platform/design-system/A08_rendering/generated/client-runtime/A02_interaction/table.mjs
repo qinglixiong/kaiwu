@@ -3,11 +3,11 @@
 // 受控/非受控：props 传入的切片（sorting/columnFilters/globalFilter/pagination/rowSelection/
 // columnVisibility/columnOrder/columnSizing/columnPinning）视为受控，事件只回调不自行改源；
 // 未传入的切片由控制器内部维护，并同时触发对应 onChange 回调。
-import { normalizeColumns } from '../a05/index.mjs';
+import { normalizeColumns } from '../A05_compute/index.mjs';
 import {
   createTableStateFromProps,
   syncTableStateWithProps,
-} from '../a03/index.mjs';
+} from '../A03_state/index.mjs';
 import { defineController } from './headless/core.mjs';
 import { handleTableEvent } from './table-controller-helpers.mjs';
 

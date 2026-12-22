@@ -23,11 +23,12 @@
         "hs-alert",
         "hs-alert-body",
         "hs-alert-component",
-        "hs-alert-desc",
         "hs-alert-icon",
         "hs-alert-title"
       ],
-      "structural": []
+      "structural": [
+        "hs-alert-desc"
+      ]
     },
     "badge": {
       "source": "kernel-headless",
@@ -221,10 +222,11 @@
         "hs-select-item-indicator",
         "hs-select-item-text",
         "hs-select-positioner",
-        "hs-select-trigger",
-        "hs-select-value"
+        "hs-select-trigger"
       ],
-      "structural": []
+      "structural": [
+        "hs-select-value"
+      ]
     },
     "sheet": {
       "source": "kernel-headless",

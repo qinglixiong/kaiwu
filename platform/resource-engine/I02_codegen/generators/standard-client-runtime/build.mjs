@@ -1,6 +1,6 @@
 // resource-engine/I02_codegen · 标准组件零构建浏览器运行时生成器
 // 用法：node resource-engine/I02_codegen/generators/standard-client-runtime/build.mjs [--check] [--out <dir>]
-// 产物：design-system/A08_rendering/runtime/client-runtime/**（浏览器可直接 <script type="module"> 导入，无 Node 内建模块）
+// 产物：design-system/A08_rendering/generated/client-runtime/**（浏览器可直接 <script type="module"> 导入，无 Node 内建模块）
 // 落位口径：产物随仓库入库（可逐字节比对、可干净检出复跑）；不放 dist/ 等被 .gitignore 排除的目录，
 //   否则干净检出的 CI 缺产物 → --check 必红，违反「产物入库＝可重建」的单一事实源。
 // 来源单一事实源：A01 标准声明式 API + A02 标准控制器 + A03 状态 + A05 表格纯计算 + A08 多宿主薄绑定 + A10 外观 CSS。
@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SKELETON = path.resolve(HERE, '../../../..');
-const OUT_DIR = path.join(SKELETON, 'design-system/A08_rendering/runtime/client-runtime');
+const OUT_DIR = path.join(SKELETON, 'design-system/A08_rendering/generated/client-runtime');
 const SCHEMA_VERSION = 'standard-client-runtime/1';
 
 const STANDARD_NAMES = [
@@ -179,7 +179,17 @@ export function collectClientRuntimeFiles(skeleton = SKELETON) {
   /* 补齐相对依赖闭包（浏览器零构建：无打包器解析 import） */
   copyRelativeClosure(copied, put, skeleton);
 
-  return files;
+  /* 落位命名对齐平台层目录约定：运行时镜像目录用层目录名（A01_view…），
+     免得在目录显示名词典里重复登记层码副本（层名真源＝§三 层表）。 */
+  const DIR_RENAME = { a01: 'A01_view', a02: 'A02_interaction', a03: 'A03_state', a05: 'A05_compute', a08: 'A08_rendering' };
+  const renamed = new Map();
+  for (const [k, v] of files) {
+    const nk = k.replace(/^(a01|a02|a03|a05|a08)\//, (m, d) => `${DIR_RENAME[d]}/`);
+    const nv = v.replace(/(['"])(\.\.\/|\.\/)(a01|a02|a03|a05|a08)\//g, (m, q, pre, d) => `${q}${pre}${DIR_RENAME[d]}/`);
+    renamed.set(nk, nv);
+  }
+
+  return renamed;
 }
 
 function hashFiles(files) {

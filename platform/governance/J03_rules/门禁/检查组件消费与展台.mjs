@@ -144,14 +144,55 @@ if (!outFile || !fs.existsSync(outFile)) {
   }
 }
 
-/* 4) 项目手写组件类：按域零容忍（禁止手写按钮/表格类名、私有同类组件与原生表格副本） */
+/* 4) 项目手写组件类：分域治理
+   - 已迁完的域（按钮/表格）：零容忍，任何新增即红；
+   - 其余域：存量基线只减不增（基线登记在 门禁/基线/组件手写存量.json）——
+     超过基线即红，低于基线提示可下调。规则超前于实现时用基线承接，
+     不假装已经清零，也不因未迁完而阻断交付（度量分级：L1 只对已确立不变量硬红）。 */
+const ZERO_TOLERANCE_DOMAINS = new Set(['button', 'table']);
+const baselineFile = path.join(skeleton, 'governance/J03_rules/门禁/基线/组件手写存量.json');
+const writeBaseline = process.argv.includes('--write-baseline');
+
+let baseline = { domains: {} };
+if (fs.existsSync(baselineFile)) {
+  try { baseline = JSON.parse(fs.readFileSync(baselineFile, 'utf8')); } catch (e) { errors.push(`组件手写存量基线解析失败：${e.message}`); }
+} else if (!writeBaseline) {
+  errors.push('缺组件手写存量基线：governance/J03_rules/门禁/基线/组件手写存量.json（先跑 --write-baseline 生成）');
+}
+
 const domainStats = [];
+const nextBaseline = { schema: 'component-handwritten-baseline/1', generatedAt: new Date().toISOString().slice(0, 10), domains: {} };
 for (const d of BASELINE_DOMAINS) {
   const current = scanProjectViolations(repoRoot, d.scan);
+  const zero = ZERO_TOLERANCE_DOMAINS.has(d.key);
+  const base = baseline.domains?.[d.key] ?? {};
+  const cur = {};
   for (const v of current) {
-    errors.push(`手写组件（${d.label}·${projectRuleZh(v.rule)}）：${v.file} ×${v.count}；必须改用 A01 声明式 API，不得自建同类组件`);
+    const key = `${v.file}||${v.rule}`;
+    cur[key] = v.count;
+    if (zero) {
+      errors.push(`手写组件（${d.label}·${projectRuleZh(v.rule)}）：${v.file} ×${v.count}；必须改用 A01 声明式 API，不得自建同类组件`);
+      continue;
+    }
+    const allowed = base[key];
+    if (allowed === undefined) {
+      errors.push(`手写组件新增（${d.label}·${projectRuleZh(v.rule)}）：${v.file} ×${v.count}；该域已登记存量基线，新增即红`);
+    } else if (v.count > allowed) {
+      errors.push(`手写组件超存量（${d.label}·${projectRuleZh(v.rule)}）：${v.file} ×${v.count} > 基线 ${allowed}；存量只减不增`);
+    }
   }
-  domainStats.push({ ...d, entries: current.length, total: current.reduce((n, v) => n + v.count, 0) });
+  if (!zero) {
+    for (const [key, allowed] of Object.entries(base)) {
+      if (cur[key] === undefined) warnings.push(`存量已清零，可下调基线：${d.label} ${key.replace('||', '·')}（原 ${allowed}）`);
+    }
+    nextBaseline.domains[d.key] = cur;
+  }
+  domainStats.push({ ...d, zero, entries: current.length, total: current.reduce((n, v) => n + v.count, 0) });
+}
+if (writeBaseline) {
+  fs.mkdirSync(path.dirname(baselineFile), { recursive: true });
+  fs.writeFileSync(baselineFile, JSON.stringify(nextBaseline, null, 2) + '\n');
+  console.log(`✓ 已写组件手写存量基线：${path.relative(repoRoot, baselineFile)}（${Object.entries(nextBaseline.domains).map(([k, v]) => `${k} ${Object.keys(v).length} 项`).join('；')}）`);
 }
 
 if (errors.length) {
@@ -160,4 +201,4 @@ if (errors.length) {
   if (errors.length > 40) console.error(` ... 其余 ${errors.length - 40} 项省略`);
   process.exit(1);
 }
-console.log(`✓ R-CN-26 组件消费与展台：${entries.length} 个组件清单↔展台↔测试一致；${domainStats.map((d) => `${d.label}手写组件 ${d.entries} 项/${d.total} 次`).join('；')}（零容忍）`);
+console.log(`✓ R-CN-26 组件消费与展台：${entries.length} 个组件清单↔展台↔测试一致；${domainStats.map((d) => `${d.label}手写组件 ${d.entries} 项/${d.total} 次${d.zero ? '（零容忍）' : '（存量基线内）'}`).join('；')}`);

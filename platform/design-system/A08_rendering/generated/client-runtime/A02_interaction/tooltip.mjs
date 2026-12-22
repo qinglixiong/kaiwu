@@ -1,6 +1,6 @@
 // A02 交互层 · Tooltip 无头交互控制器（APG Tooltip：hover/focus 显示、blur/pointerleave/Escape 隐藏）
 // 受控字段：open（给出即受控，只回调不自行改源）；未给出由 A03 tooltip-state 维护。
-import { initialTooltipState, tooltipActions, tooltipReducer } from '../a03/index.mjs';
+import { initialTooltipState, tooltipActions, tooltipReducer } from '../A03_state/index.mjs';
 import { defineController } from './headless/core.mjs';
 
 export function createTooltipController(props = {}) {

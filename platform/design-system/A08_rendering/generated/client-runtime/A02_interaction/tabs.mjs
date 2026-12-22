@@ -1,6 +1,6 @@
 // A02 交互层 · Tabs 无头交互控制器（WAI-ARIA APG Tabs：漫游焦点 ArrowLeft/Right/Home/End + 选中）
 // 受控字段：value（给出即受控，只回调不自行改源）；未给出由 A03 tabs-state 维护。
-import { initialTabsState, tabsActions, tabsReducer, resolveTabsTarget } from '../a03/index.mjs';
+import { initialTabsState, tabsActions, tabsReducer, resolveTabsTarget } from '../A03_state/index.mjs';
 import { defineController } from './headless/core.mjs';
 
 export function createTabsController(props = {}) {

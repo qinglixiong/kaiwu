@@ -3,7 +3,7 @@
 //   - 禁用或加载中阻止激活，但加载中不移除焦点；
 //   - Enter 在 keydown 激活；Space 在 keydown 进入按压、keyup 激活（对齐 APG Button 键盘语义）；
 //   - 受控 loading 变化经 setProps 同步，不复制状态源。
-import { buttonActions, buttonReducer, initialButtonState, selectButtonBusy } from '../a03/index.mjs';
+import { buttonActions, buttonReducer, initialButtonState, selectButtonBusy } from '../A03_state/index.mjs';
 import { defineController } from './headless/core.mjs';
 
 export function createButtonController(props = {}) {

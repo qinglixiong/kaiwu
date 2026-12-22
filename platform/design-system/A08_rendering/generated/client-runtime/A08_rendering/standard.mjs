@@ -1,7 +1,7 @@
 // A08 渲染与平台绑定层 · 标准组件统一运行时（单一无头内核 + 标准门面）
 // 标准 11 组件的结构来自 A01 声明式 API，交互状态来自 A02 标准控制器/A03，
 // 外观来自 A10 清单与 look.css；本文件只负责把二者接起来，不复制任何行为或样式。
-import { STANDARD_COMPONENTS } from '../a01/index-browser.mjs';
+import { STANDARD_COMPONENTS } from '../A01_view/index-browser.mjs';
 import {
   createButtonController,
   createTableController,
@@ -11,7 +11,7 @@ import {
   createTabsController,
   createTooltipController,
   createToastController,
-} from '../a02/index-browser.mjs';
+} from '../A02_interaction/index-browser.mjs';
 import { renderVNodeToString } from './string.mjs';
 
 export const STANDARD_COMPONENT_NAMES = Object.freeze(Object.keys(STANDARD_COMPONENTS));

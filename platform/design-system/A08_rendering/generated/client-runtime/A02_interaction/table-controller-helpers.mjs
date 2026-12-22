@@ -13,8 +13,8 @@ import {
   resizeColumn,
   resizeColumnBy,
   pinColumn,
-} from '../a05/index.mjs';
-import { createTableStateFromProps } from '../a03/index.mjs';
+} from '../A05_compute/index.mjs';
+import { createTableStateFromProps } from '../A03_state/index.mjs';
 
 function controlled(props, key) {
   return props[key] !== undefined;

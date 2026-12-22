@@ -19,7 +19,6 @@ const read = (p) => fs.readFileSync(p, 'utf8');
 const stripComments = (src) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
 
 const manifestFile = path.join(root, 'app-shell/A01_view/contracts/headless-components.json');
-const designDir = path.join(root, 'design-system/A10_design_system/absorbed/无头设计系统/components');
 
 if (!fs.existsSync(manifestFile)) {
   console.error(`✗ 缺少无头组件契约清单：${rel(manifestFile)}`);
@@ -31,15 +30,19 @@ const comps = manifest.components ?? {};
 const names = Object.keys(comps).sort();
 if (!names.length) errors.push('契约清单 components 为空');
 
-// ① 与设计系统外观一一对应
-if (fs.existsSync(designDir)) {
-  const designNames = fs.readdirSync(designDir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort();
-  const onlyManifest = names.filter((n) => !designNames.includes(n));
-  const onlyDesign = designNames.filter((n) => !names.includes(n));
-  if (onlyManifest.length) errors.push(`契约有但 A10 外观缺失：${onlyManifest.join('、')}`);
-  if (onlyDesign.length) errors.push(`A10 外观有但契约缺失：${onlyDesign.join('、')}`);
-} else {
-  warnings.push(`未找到设计系统外观目录：${rel(designDir)}`);
+// ① 与设计系统外观一一对应（真实校验，不再靠目录存在与否放行）
+//   标准 13 组件：A10 components/<name>/default 的清单与 look.css 必须在位；
+//   内核 27 组件：外观唯一登记＝A10 registry/kernel-appearance.json（样式表存在且 styled 根类在该样式表中有定义）。
+const a10ComponentsDir = path.join(root, 'design-system/A10_design_system/components');
+const standardComponentNames = fs.existsSync(a10ComponentsDir)
+  ? fs.readdirSync(a10ComponentsDir, { withFileTypes: true })
+    .filter((d) => d.isDirectory() && fs.existsSync(path.join(a10ComponentsDir, d.name, 'default', 'manifest.json')))
+    .map((d) => d.name).sort()
+  : [];
+if (!standardComponentNames.length) errors.push(`A10 组件目录为空或缺 default/manifest.json：${rel(a10ComponentsDir)}`);
+for (const n of standardComponentNames) {
+  const look = path.join(a10ComponentsDir, n, 'default', 'look.css');
+  if (!fs.existsSync(look)) errors.push(`标准组件 ${n} 缺外观样式：${rel(look)}`);
 }
 
 // ② 与运行时实现一一对应（A01 渲染 + A02 控制器）
@@ -130,10 +133,27 @@ else {
     const ka = JSON.parse(read(kernelAppearanceFile));
     const kaNames = Object.keys(ka.components ?? {}).sort();
     if (JSON.stringify(kaNames) !== JSON.stringify(names)) errors.push('A10 kernel-appearance.json 与内核组件契约不一致');
+    /* 外观真实校验：登记的样式表必须存在，且 styled 根类必须在该样式表中有定义（否则外观声明形同虚设） */
+    const sheets = ka.stylesheets ?? {};
+    const sheetText = new Map();
+    for (const [key, def] of Object.entries(sheets)) {
+      const abs = path.join(root, def.path ?? '');
+      if (!fs.existsSync(abs)) { errors.push(`内核外观登记的样式表不存在：${def.path}`); continue; }
+      sheetText.set(key, read(abs));
+    }
+    for (const [n, def] of Object.entries(ka.components ?? {})) {
+      if (def.stylesheet && !sheetText.has(def.stylesheet)) errors.push(`${n} 引用了未登记的样式表 ${def.stylesheet}`);
+      const text = def.stylesheet ? sheetText.get(def.stylesheet) ?? '' : '';
+      for (const cls of def.styled ?? []) {
+        if (!text.includes(`.${cls}`)) errors.push(`${n} 声明的样式类 .${cls} 未在 ${def.stylesheet} 中定义`);
+      }
+    }
   } catch (e) { errors.push(`kernel-appearance.json 解析失败：${e.message}`); }
 }
-if (!Array.isArray(A08.STANDARD_COMPONENT_NAMES) || A08.STANDARD_COMPONENT_NAMES.length !== 11) {
-  errors.push(`A08 标准组件统一运行时未覆盖 11 个标准组件（当前 ${A08.STANDARD_COMPONENT_NAMES?.length ?? 0}）`);
+/* 标准组件期望集＝A10 组件目录（单一事实源），不写死个数：新增组件不必改门禁，缺一即红 */
+const stdNames = [...(A08.STANDARD_COMPONENT_NAMES ?? [])].sort();
+if (JSON.stringify(stdNames) !== JSON.stringify(standardComponentNames)) {
+  errors.push(`A08 标准组件统一运行时与 A10 组件目录不一致：缺 [${standardComponentNames.filter((n) => !stdNames.includes(n)).join('、')}] / 多 [${stdNames.filter((n) => !standardComponentNames.includes(n)).join('、')}]`);
 } else {
   const stdSample = {
     button: { props: {}, content: '保存' }, table: { props: { columns: [{ field: 'name', headerName: '名称' }], rows: [{ id: 1, name: '甲' }] } },
@@ -142,6 +162,8 @@ if (!Array.isArray(A08.STANDARD_COMPONENT_NAMES) || A08.STANDARD_COMPONENT_NAMES
     tabs: { props: { tabs: [{ id: 'a', label: 'A', panel: '甲' }] } }, tag: { props: { tone: 'brand' }, content: '标签' },
     tooltip: { props: { text: '提示' } }, toast: { props: { title: '成功', open: true }, content: '已保存' },
     'counter-badge': { props: { value: 3 } },
+    checkbox: { props: { checked: true, label: '启用' } },
+    textarea: { props: { placeholder: '请输入' } },
   };
   for (const n of A08.STANDARD_COMPONENT_NAMES) {
     try {

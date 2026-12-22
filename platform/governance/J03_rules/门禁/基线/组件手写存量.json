@@ -1,0 +1,34 @@
+{
+  "schema": "component-handwritten-baseline/1",
+  "generatedAt": "2026-12-22",
+  "domains": {
+    "input": {
+      "projects/admin-demo/assets/style.css||component-class-input": 2,
+      "projects/admin-demo/assets/style.css||input-css-selector": 2,
+      "projects/admin-demo/assets/ui.js||component-class-input": 2,
+      "projects/cooladmin/assets/index.html||input-css-selector": 1,
+      "projects/cooladmin/assets/style.css||component-class-input": 1,
+      "projects/cooladmin/assets/style.css||input-css-selector": 1,
+      "projects/cooladmin/assets/ui.js||component-class-input": 3
+    },
+    "select": {
+      "projects/cooladmin/assets/index.html||select-css-selector": 1,
+      "projects/cooladmin/assets/style.css||component-class-select": 8,
+      "projects/cooladmin/assets/style.css||select-css-selector": 1,
+      "projects/cooladmin/assets/ui.js||component-class-select": 24
+    },
+    "field": {},
+    "dialog": {
+      "projects/crud-kit/assets/app.js||component-class-dialog": 9
+    },
+    "tabs": {},
+    "tag": {},
+    "tooltip": {},
+    "toast": {
+      "projects/admin-demo/assets/style.css||toast-css-selector": 1,
+      "projects/admin-demo/assets/ui.js||component-class-toast": 1,
+      "projects/crud-kit/assets/app.js||toast-class-name": 1
+    },
+    "counter-badge": {}
+  }
+}

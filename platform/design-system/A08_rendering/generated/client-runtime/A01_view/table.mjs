@@ -11,7 +11,7 @@ import {
   isRowSelectable,
   selectionSummary,
   sortStateOf,
-} from '../a05/index.mjs';
+} from '../A05_compute/index.mjs';
 
 const PROPS = Object.freeze([
   'columns', 'rows', 'rowKey', 'caption', 'variant', 'density', 'dataMode',

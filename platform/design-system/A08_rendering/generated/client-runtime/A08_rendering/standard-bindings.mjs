@@ -1,6 +1,6 @@
 // A08 渲染与平台绑定层 · 标准组件多宿主薄绑定（React / Vue / Web Components）
 // 宿主差异只在这里翻译；组件结构、状态、无障碍与外观全部复用同一份 A01/A02/A03/A10。
-import { STANDARD_COMPONENTS } from '../a01/index-browser.mjs';
+import { STANDARD_COMPONENTS } from '../A01_view/index-browser.mjs';
 import { createStandardController, renderStandardVNode, STANDARD_COMPONENT_NAMES } from './standard.mjs';
 import { toReact } from './vnode-translators.mjs';
 import { toVue } from './vnode-translators.mjs';

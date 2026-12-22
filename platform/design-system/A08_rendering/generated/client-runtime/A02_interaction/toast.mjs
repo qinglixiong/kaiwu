@@ -1,5 +1,5 @@
 // A02 交互层 · Toast 无头交互控制器（关闭/受控 open；自动消失策略由宿主计时器调用 dismiss 实现）
-import { initialToastState, toastActions, toastReducer } from '../a03/index.mjs';
+import { initialToastState, toastActions, toastReducer } from '../A03_state/index.mjs';
 import { defineController } from './headless/core.mjs';
 
 export function createToastController(props = {}) {

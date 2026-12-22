@@ -1,6 +1,6 @@
 // A02 交互层 · Select 无头交互控制器（WAI-ARIA APG Combobox：展开/关闭/方向键高亮/Escape）
 // 受控字段：open、value（给出即受控，只回调不自行改源）；未给出由 A03 select-state 维护。
-import { selectActions, selectReducer, initialSelectState, moveSelectActive } from '../a03/index.mjs';
+import { selectActions, selectReducer, initialSelectState, moveSelectActive } from '../A03_state/index.mjs';
 import { defineController } from './headless/core.mjs';
 
 export function createSelectController(props = {}) {
