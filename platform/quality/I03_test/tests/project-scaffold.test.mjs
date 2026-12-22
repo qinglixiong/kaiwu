@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { buildProjectFiles, resolveSystems } from '../../J06_scripts/脚本/新建项目.mjs';
+import { buildProjectFiles, createProject, resolveSystems } from '../../J06_scripts/脚本/新建项目.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const platformRoot = path.resolve(here, '../../..');
@@ -29,12 +29,27 @@ test('buildProjectFiles：默认生成标准项目骨架，systems 含 app-shell
   assert.match(files.get('modules/business/main/pages/home/view.mjs'), /#a01/);
   assert.match(files.get('modules/business/main/pages/home/view.mjs'), /"示例小店 · 首页"/);
   assert.equal(JSON.parse(files.get('docs/contracts/demo-shop.openapi.json')).openapi, '3.1.0');
+  assert.match(files.get('docs/一页纸.md'), /projects\/demo-shop\/tests\/demo-shop\.test\.mjs/);
+  assert.doesNotMatch(files.get('docs/一页纸.md'), /project\.test\.mjs/);
 });
 
 test('resolveSystems：未登记系统报错；缺省仅 app-shell', () => {
   assert.deepEqual(resolveSystems(undefined, catalog), { systems: ['app-shell'], autoAdded: true });
   assert.deepEqual(resolveSystems('app-shell', catalog), { systems: ['app-shell'], autoAdded: false });
   assert.throws(() => resolveSystems('host,no-such-system', catalog), /未登记的 System：no-such-system/);
+});
+
+test('createProject：程序化入口可被外层命令调用，已存在目录拒绝覆盖', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-scaffold-api-'));
+  try {
+    const created = createProject({ rootDir: tmp, id: 'demo-api', title: '接口小店', systems: ['host'] });
+    assert.deepEqual(created.manifest.systems, ['app-shell', 'host']);
+    assert.equal(created.files.length, 10);
+    assert.ok(fs.existsSync(path.join(tmp, 'projects/demo-api/project.json')));
+    assert.throws(() => createProject({ rootDir: tmp, id: 'demo-api', title: '重复' }), /拒绝覆盖/);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
 });
 
 test('CLI：--root 临时目录可生成；已存在目录拒绝覆盖且不破坏原文件', () => {

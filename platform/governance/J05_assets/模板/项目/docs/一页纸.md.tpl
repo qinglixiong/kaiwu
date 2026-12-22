@@ -26,4 +26,4 @@
 
 ## 成功度量
 
-- `projects/{{projectId}}/tests/project.test.mjs` 全绿；全量门禁 `node platform/quality/J06_scripts/脚本/检查全部.mjs` 通过。
+- `projects/{{projectId}}/tests/{{projectId}}.test.mjs` 全绿；全量门禁 `node platform/quality/J06_scripts/脚本/检查全部.mjs` 通过。

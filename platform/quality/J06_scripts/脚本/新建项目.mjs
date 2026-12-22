@@ -88,6 +88,26 @@ export function buildProjectFiles({ id, title, description = '', systems, order 
   return { manifest, files, autoAdded };
 }
 
+/** 程序化入口（供 启动.mjs new 等外层入口调用）：校验 → 拒绝覆盖 → 写入 → 真实仓库根自动重建 live-docs。
+ *  返回 { id, dir, manifest, files, autoAdded }；不在这里做 CLI 打印，便于外层统一埋点与提示。 */
+export function createProject({ rootDir = repoRoot, id, title, description, systems, order = 90, icon = 'grid' } = {}) {
+  const outRoot = path.resolve(rootDir);
+  const built = buildProjectFiles({ id, title, description, systems, order, icon });
+  const target = path.join(outRoot, 'projects', id);
+  if (fs.existsSync(target)) throw new Error(`项目目录已存在，拒绝覆盖：${target}`);
+  fs.mkdirSync(target, { recursive: true });
+  for (const [rel, text] of built.files) {
+    const abs = path.join(target, rel);
+    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    fs.writeFileSync(abs, text);
+  }
+  if (outRoot === repoRoot) {
+    const r = spawnSync(process.execPath, [path.join(platformRoot, 'delivery/I01_build/generators/live-docs/build.mjs')], { cwd: repoRoot, encoding: 'utf8' });
+    if (r.status !== 0) throw new Error(`脚手架已写入，但 live-docs 生成失败：${(r.stderr || r.stdout || '').trim().split('\n')[0]}`);
+  }
+  return { id, dir: target, manifest: built.manifest, files: [...built.files.keys()], autoAdded: built.autoAdded };
+}
+
 function parseArgs(argv) {
   const opts = {};
   for (let i = 0; i < argv.length; i++) {
@@ -125,10 +145,10 @@ function main() {
   try { opts = parseArgs(process.argv.slice(2)); } catch (e) { console.error(`✗ ${e.message}\n${usage()}`); process.exit(2); }
   if (opts.help) { console.log(usage()); return; }
   if (!opts.id || !opts.title) { console.error(`✗ 缺少必填参数 --id 与 --title\n${usage()}`); process.exit(2); }
-  const outRoot = path.resolve(opts.root || repoRoot);
   let built;
   try {
-    built = buildProjectFiles({
+    built = createProject({
+      rootDir: opts.root || repoRoot,
       id: opts.id,
       title: opts.title,
       description: opts.description,
@@ -137,18 +157,6 @@ function main() {
       icon: opts.icon || 'grid',
     });
   } catch (e) { console.error(`✗ ${e.message}`); process.exit(1); }
-  const target = path.join(outRoot, 'projects', opts.id);
-  if (fs.existsSync(target)) { console.error(`✗ 项目目录已存在，拒绝覆盖：${target}`); process.exit(1); }
-  fs.mkdirSync(target, { recursive: true });
-  for (const [rel, text] of built.files) {
-    const abs = path.join(target, rel);
-    fs.mkdirSync(path.dirname(abs), { recursive: true });
-    fs.writeFileSync(abs, text);
-  }
-  if (outRoot === repoRoot) {
-    const r = spawnSync(process.execPath, [path.join(platformRoot, 'delivery/I01_build/generators/live-docs/build.mjs')], { cwd: repoRoot, encoding: 'utf8' });
-    if (r.status !== 0) { console.error(`✗ 脚手架已写入，但 live-docs 生成失败：${(r.stderr || r.stdout || '').trim().split('\n')[0]}`); process.exit(1); }
-  }
   console.log(`✓ 已创建项目 projects/${opts.id}（${built.manifest.title}），systems=${built.manifest.systems.join(', ')}`);
   if (built.autoAdded) console.log('! 模板页面使用 #a01，已自动加入 app-shell；如页面改为不依赖它，请同步删减 project.json.systems');
   console.log('下一步：');
