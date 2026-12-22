@@ -5,10 +5,11 @@
 //   node 启动.mjs list       列出项目/模块/页面/入口（人视角的应用地图）
 //   node 启动.mjs <剖面>      按 shell.config.mjs 的 apps 剖面起（仅交付/调试单剖面用，不作为日常开发入口）
 //   node 启动.mjs build cockpit | build all   交付构建到 output/<剖面>/
+//   node 启动.mjs new <id> [标题] --template landing|workbench  按起手模板新建项目（A10 templates 唯一源）
 import os from 'node:os';
 import path from 'node:path';
 import { createServer } from 'node:net';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import config from './shell.config.mjs';
 import { createAppHost, discoverProjects, buildDelivery } from './platform/host/C05_composition_root/src/index.mjs';
@@ -117,6 +118,11 @@ async function main() {
     process.env.KAIWU_OPEN = '1';
   }
   if (cmd === 'list') { printList(); return; }
+  if (cmd === 'new') {
+    const { runNewCommand } = await import('./platform/quality/J06_scripts/脚本/新建项目.mjs');
+    const { scaffoldProjectFromTemplate, listTemplates } = await import('./platform/design-system/A10_design_system/templates/scaffold.mjs');
+    return runNewCommand({ args: args.slice(1), rootDir, defaultRoot: rootDir, scaffoldProjectFromTemplate, listTemplates, spawnSync, nodeBin: process.execPath, path, platformDir: path.join(rootDir, 'platform') });
+  }
   if (cmd === 'build') {
     const target = args[1];
     const entries = target === 'all' ? Object.keys(config.apps) : [target];

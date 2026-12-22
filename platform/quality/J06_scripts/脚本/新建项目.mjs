@@ -182,6 +182,64 @@ export function createProject({ rootDir = repoRoot, id, title, description, syst
   return { id, dir: target, manifest: built.manifest, files: [...built.files.keys()], autoAdded: built.autoAdded };
 }
 
+/** 统一入口 new 子命令：node 启动.mjs new <id> [标题] [--template landing|workbench] [选项]
+ *  - 带 --template：走 A10 templates 起手模板（landing/workbench，唯一源 templates/index.json + scaffold.mjs）
+ *  - 不带 --template：走本脚本标准项目模板（默认 runtime:host，自动 app-shell+host）
+ *  - 新项目写入后若落在真实仓库根，自动重建 live-docs，保证生成即通过活文档门禁。 */
+export function runNewCommand({ args, defaultRoot, scaffoldProjectFromTemplate, listTemplates, spawnSync, nodeBin, path: pathMod, platformDir }) {
+  const argv = args || [];
+  const positional = [];
+  const flags = {};
+  const valueFlags = new Set(['template', 'description', 'systems', 'order', 'icon', 'root', 'recipe']);
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '--help' || a === '-h') { flags.help = true; continue; }
+    if (a.startsWith('--')) {
+      const key = a.slice(2);
+      if (!valueFlags.has(key)) throw new Error(`未知选项 --${key}（可用：--template landing|workbench）`);
+      const val = argv[++i];
+      if (val === undefined || val.startsWith('--')) throw new Error(`选项 --${key} 缺少值`);
+      flags[key] = val;
+      continue;
+    }
+    positional.push(a);
+  }
+  const templates = listTemplates().map((t) => t.id);
+  if (flags.help) {
+    console.log(['用法：node 启动.mjs new <id> [标题] --template landing|workbench [选项]', '', '  --template <t>  起手模板：' + templates.join(' | ') + '（不传则走标准项目模板）', '  --description  项目描述', '  --systems      追加选用 System（逗号分隔）', '  --order        切换器排序', '  --icon         图标名', '  --root         输出根目录（测试/演练用，默认仓库根）'].join('\n'));
+    return;
+  }
+  const id = positional[0];
+  const title = positional.slice(1).join(' ').trim();
+  if (!id) throw new Error(`缺少项目 id。用法：node 启动.mjs new <id> [标题] --template ${templates.join('|')}`);
+  const rootDir = flags.root ? pathMod.resolve(flags.root) : defaultRoot;
+  const repoRoot = pathMod.resolve(defaultRoot);
+  const template = flags.template;
+  if (template && flags.recipe) throw new Error('--template 与 --recipe 不能同时使用');
+  if (template) {
+    if (!templates.includes(template)) throw new Error(`未知模板：${template}（可选：${templates.join(' / ')}）`);
+    const out = scaffoldProjectFromTemplate({ rootDir, id, title: title || undefined, template });
+    if (rootDir === repoRoot) {
+      const r = spawnSync(nodeBin, [pathMod.join(platformDir, 'delivery/I01_build/generators/live-docs/build.mjs')], { cwd: repoRoot, encoding: 'utf8' });
+      if (r.status !== 0) throw new Error(`模板已写入，但 live-docs 生成失败：${(r.stderr || r.stdout || '').trim().split('\n')[0]}`);
+    }
+    console.log(`✓ 已按模板 ${out.template} 创建项目 projects/${id}（${title || template}），共 ${out.files.length} 个文件`);
+    console.log(`  目录：${pathMod.relative(repoRoot, out.dir) || out.dir}`);
+    console.log('下一步：');
+    console.log('  1. 跑模板与项目测试：node --test projects/' + id + '/tests/' + id + '.test.mjs');
+    console.log('  2. 跑门禁：node platform/quality/J06_scripts/脚本/检查全部.mjs --quiet');
+    console.log('  3. 启动：node 启动.mjs（浏览器打开项目入口）');
+    return { id, template: out.template, dir: out.dir, files: out.files };
+  }
+  const built = createProject({
+    rootDir, id, title: title || id, description: flags.description, systems: flags.systems, recipe: flags.recipe,
+    order: flags.order === undefined ? 90 : Number(flags.order), icon: flags.icon || 'grid',
+  });
+  console.log(`✓ 已创建项目 projects/${id}（${built.manifest.title}），systems=${built.manifest.systems.join(', ')}`);
+  console.log('下一步：node platform/quality/J06_scripts/脚本/检查全部.mjs --quiet；node 启动.mjs');
+  return built;
+}
+
 function parseArgs(argv) {
   const opts = {};
   for (let i = 0; i < argv.length; i++) {

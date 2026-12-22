@@ -7,6 +7,7 @@
 // 用法：node governance/J03_rules/门禁/检查起手模板.mjs
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { loadTemplateRegistry, listTemplates, scaffoldProjectFromTemplate } from '../../../design-system/A10_design_system/templates/scaffold.mjs';
 
@@ -62,6 +63,13 @@ for (const t of templates) {
       if (!Array.isArray(model.requiredSlots) || !model.requiredSlots.includes('main')) errors.push(`${t.id}/${pg}: 页面模型 requiredSlots 必须含 main`);
       if (!model.content) errors.push(`${t.id}/${pg}: 页面模型缺 content`);
     }
+    // CLI 接入：统一入口 启动.mjs new <id> --template <id> 必须可用（真实仓库根之外用 --root 隔离）
+    const cliRoot = path.join(tmpRoot, 'cli');
+    fs.mkdirSync(cliRoot, { recursive: true });
+    const cliId = `cli-${t.id}`;
+    const cli = spawnSync(process.execPath, [path.join(repoRoot, '01_启动.mjs').replace('01_启动.mjs', '启动.mjs'), 'new', cliId, 'CLI 自检', '--template', t.id, '--root', cliRoot], { cwd: repoRoot, encoding: 'utf8' });
+    if (cli.status !== 0) errors.push(`${t.id}: 启动.mjs new --template 失败：${(cli.stderr || cli.stdout || '').trim().split('\n')[0]}`);
+    else if (!fs.existsSync(path.join(cliRoot, 'projects', cliId, 'project.json'))) errors.push(`${t.id}: CLI 未生成 projects/${cliId}/project.json`);
     // 原生控件残留（模板生成物必须 0）
     for (const f of out.files) {
       const abs = path.join(out.dir, f);

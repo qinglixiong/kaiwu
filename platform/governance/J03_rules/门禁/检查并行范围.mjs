@@ -81,7 +81,7 @@ let files = [];
 let branch = '';
 try {
   branch = execFileSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: repoRoot, encoding: 'utf8' }).trim();
-  const porcelain = execFileSync('git', ['status', '--porcelain', '-uall'], { cwd: repoRoot, encoding: 'utf8' });
+  const porcelain = execFileSync('git', ['-c', 'core.quotepath=false', 'status', '--porcelain', '-uall'], { cwd: repoRoot, encoding: 'utf8' });
   files = parseStatusPaths(porcelain);
 } catch {
   console.log('✓ R-GOV-22 并行文件范围：当前目录非 git 工作树，仅校验 claim schema');
