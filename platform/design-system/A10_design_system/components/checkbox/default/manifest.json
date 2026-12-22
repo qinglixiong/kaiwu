@@ -1,0 +1,256 @@
+{
+  "$schema": "../../registry/component-manifest.schema.json",
+  "schema": "a10/component-manifest@1",
+  "component": "checkbox",
+  "recipe": "default",
+  "version": "0.1.0",
+  "status": "active",
+  "description": "复选框：布尔选择控件，支持三档尺寸与默认/选中/禁用/校验失败状态，可带可见标签；单选组请使用 radio（本批不提供）。",
+  "anatomy": [
+    "root",
+    "label",
+    "input",
+    "box",
+    "check",
+    "text"
+  ],
+  "props": {
+    "checked": {
+      "type": "boolean",
+      "description": "受控选中态；给出即受控。",
+      "default": false
+    },
+    "defaultChecked": {
+      "type": "boolean",
+      "description": "非受控初始选中态。",
+      "default": false
+    },
+    "size": {
+      "type": "enum",
+      "description": "控件尺寸，映射 --checkbox-size 令牌。",
+      "default": "md",
+      "enum": [
+        "sm",
+        "md",
+        "lg"
+      ]
+    },
+    "disabled": {
+      "type": "boolean",
+      "description": "禁用态：输出原生 disabled，不进入 Tab 顺序。",
+      "default": false
+    },
+    "invalid": {
+      "type": "boolean",
+      "description": "校验失败态：输出 aria-invalid=true 与错误边框。",
+      "default": false
+    },
+    "required": {
+      "type": "boolean",
+      "description": "必填：输出原生 required。",
+      "default": false
+    },
+    "name": {
+      "type": "string",
+      "description": "表单字段名。"
+    },
+    "id": {
+      "type": "string",
+      "description": "控件 id；与 label for 关联。"
+    },
+    "value": {
+      "type": "string",
+      "description": "选中时提交的表单值。"
+    },
+    "label": {
+      "type": "string",
+      "description": "可见标签文本。"
+    },
+    "aria-label": {
+      "type": "string",
+      "description": "无可见 label 时的可读名称。"
+    },
+    "onChange": {
+      "type": "function",
+      "description": "原生 change 事件回调。"
+    },
+    "onCheckedChange": {
+      "type": "function",
+      "description": "选中态变化回调，参数为最新布尔值。"
+    },
+    "onBlur": {
+      "type": "function",
+      "description": "失焦回调。"
+    }
+  },
+  "variants": [],
+  "states": [
+    "default",
+    "checked",
+    "disabled",
+    "invalid"
+  ],
+  "sizes": [
+    "sm",
+    "md",
+    "lg"
+  ],
+  "tones": [],
+  "slots": [
+    "label"
+  ],
+  "tokens": [
+    "--checkbox-size",
+    "--checkbox-box-bg",
+    "--checkbox-border",
+    "--checkbox-checked-bg",
+    "--checkbox-checked-border",
+    "--checkbox-check-color",
+    "--checkbox-focus-ring",
+    "--checkbox-disabled-bg",
+    "--checkbox-error"
+  ],
+  "a11y": {
+    "apg": "checkbox",
+    "nameFrom": [
+      "label"
+    ],
+    "keyboard": [
+      "Tab 聚焦复选框；聚焦态以 :focus-visible 焦点环呈现。",
+      "Space 切换选中态（原生 checkbox 语义），Enter 同效。",
+      "禁用态使用原生 disabled，不进入 Tab 顺序。",
+      "选中态输出 aria-checked=true；校验失败输出 aria-invalid=true。"
+    ],
+    "contrast": "WCAG 2.2 AA：控件边框与勾选标记对比度 ≥ 3:1，标签正文 ≥ 4.5:1，颜色由语义令牌统一保证。",
+    "notes": "可见标签用 label 包裹或 for 关联；无可见 label 时必须提供 aria-label；原生 input 保留以支持表单提交与键盘语义。"
+  },
+  "capabilityMatrix": {
+    "base": "supported",
+    "size.sm": "supported",
+    "size.md": "supported",
+    "size.lg": "supported",
+    "state.default": "supported",
+    "state.checked": "supported",
+    "state.disabled": "supported",
+    "state.invalid": "supported",
+    "slots.label": "supported",
+    "a11y.label": "supported",
+    "keyboard.space-toggle": "supported",
+    "indeterminate": "planned",
+    "selection.multiple": "unsupported"
+  },
+  "previews": [
+    {
+      "id": "base",
+      "capability": "base",
+      "description": "默认复选框：中号、未选中、带标签。",
+      "props": {
+        "id": "cb-base",
+        "label": "启用"
+      }
+    },
+    {
+      "id": "size-sm",
+      "capability": "size.sm",
+      "description": "小号复选框（sm）。",
+      "props": {
+        "id": "cb-sm",
+        "label": "小号",
+        "size": "sm"
+      }
+    },
+    {
+      "id": "size-md",
+      "capability": "size.md",
+      "description": "中号复选框（md）。",
+      "props": {
+        "id": "cb-md",
+        "label": "中号",
+        "size": "md"
+      }
+    },
+    {
+      "id": "size-lg",
+      "capability": "size.lg",
+      "description": "大号复选框（lg）。",
+      "props": {
+        "id": "cb-lg",
+        "label": "大号",
+        "size": "lg"
+      }
+    },
+    {
+      "id": "state-default",
+      "capability": "state.default",
+      "description": "默认未选中态。",
+      "props": {
+        "id": "cb-def",
+        "label": "默认"
+      }
+    },
+    {
+      "id": "state-checked",
+      "capability": "state.checked",
+      "description": "选中态：勾选标记与强调底色。",
+      "props": {
+        "id": "cb-chk",
+        "label": "已选中",
+        "checked": true
+      }
+    },
+    {
+      "id": "state-disabled",
+      "capability": "state.disabled",
+      "description": "禁用态：原生 disabled，不进入 Tab 顺序。",
+      "props": {
+        "id": "cb-dis",
+        "label": "不可用",
+        "disabled": true
+      }
+    },
+    {
+      "id": "state-invalid",
+      "capability": "state.invalid",
+      "description": "校验失败态：aria-invalid=true 与错误边框。",
+      "props": {
+        "id": "cb-err",
+        "label": "必选项",
+        "invalid": true
+      }
+    },
+    {
+      "id": "slots-label",
+      "capability": "slots.label",
+      "description": "label 槽位：可见文本与控件关联。",
+      "props": {
+        "id": "cb-lb",
+        "label": "我已阅读并同意条款"
+      }
+    },
+    {
+      "id": "a11y-label",
+      "capability": "a11y.label",
+      "description": "可读名称来自 label 关联。",
+      "props": {
+        "id": "cb-a11y",
+        "label": "记住我"
+      }
+    },
+    {
+      "id": "keyboard-space-toggle",
+      "capability": "keyboard.space-toggle",
+      "description": "Space 切换选中态（原生 checkbox 键盘语义）。",
+      "props": {
+        "id": "cb-kb",
+        "label": "Tab 聚焦后按 Space"
+      }
+    }
+  ],
+  "provenance": {
+    "origin": "self",
+    "license": "internal",
+    "source": "W3C WAI-ARIA APG Checkbox + WAI Forms Tutorial + WCAG 2.2 AA + A10 令牌/外观",
+    "version": "0.1.0",
+    "notes": "声明式 API 由 A01 提供，键盘/焦点行为由原生 checkbox 与 A02 控制器负责；外观与令牌只在 A10；P1 平台侧标准组件补齐，承接生成器复选框原生控件迁移。"
+  }
+}

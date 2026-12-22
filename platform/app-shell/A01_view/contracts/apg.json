@@ -42,6 +42,10 @@
     "form-field": {
       "zh": "表单字段组合（label + 控件 + 说明 + 错误）",
       "url": "https://www.w3.org/WAI/tutorials/forms/"
+    },
+    "checkbox": {
+      "zh": "复选框",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/checkbox/"
     }
   }
 }

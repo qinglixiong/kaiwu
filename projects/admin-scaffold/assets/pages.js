@@ -1,6 +1,6 @@
 import { h, Table } from '/framework/a01/standard.mjs';
 import { renderVNodeToString } from '/framework/a08/string.mjs';
-import { btn, iconBtn } from './ui.js';
+import { btn, iconBtn, stdInput, stdSelect, stdCheckbox, confirmDialog } from './ui.js';
 
 const raw = (html) => h('#raw', { html: String(html ?? '') });
 /** 标准 Table 渲染（A01 声明式组件 + A08 字符串序列化），替代页面内手写原生表格模板。 */
@@ -98,8 +98,8 @@ async function pageUsers(c) {
           ${permBtn('system:user:add', btn('＋ 新增用户', { id: 'addUser' }))}
         </div>
         <div class="searchbar">
-          <div class="field wide"><label>关键词</label><input class="input" id="kw" placeholder="账号 / 姓名 / 手机号" value="${esc(state.keyword)}" /></div>
-          <div class="field"><label>状态</label><select class="select" id="st"><option value="">全部状态</option><option value="1" ${state.status === '1' ? 'selected' : ''}>正常</option><option value="0" ${state.status === '0' ? 'selected' : ''}>停用</option></select></div>
+          <div class="field wide"><label for="kw">关键词</label>${stdInput({ id: 'kw', placeholder: '账号 / 姓名 / 手机号', value: state.keyword })}</div>
+          <div class="field"><label for="st">状态</label>${stdSelect({ id: 'st', value: state.status, options: [{ value: '', label: '全部状态' }, { value: '1', label: '正常' }, { value: '0', label: '停用' }] })}</div>
         </div>
         ${state.view === 'table' ? `<div class="panel" style="padding:0">${stdTable({
           label: '用户列表', empty: '无可见用户',
@@ -117,7 +117,7 @@ async function pageUsers(c) {
     const add = $('#addUser', c); if (add) add.onclick = () => userForm(opts, null, load);
     $$('[data-edit]', c).forEach((b) => { b.onclick = () => userForm(opts, users.find((u) => u.id === Number(b.dataset.edit)), load); });
     $$('[data-reset]', c).forEach((b) => { b.onclick = () => resetPwdForm(users.find((u) => u.id === Number(b.dataset.reset)), opts.initPassword); });
-    $$('[data-del]', c).forEach((b) => { b.onclick = async () => { const u = users.find((x) => x.id === Number(b.dataset.del)); if (await confirm({ title: '删除用户', message: `确认删除用户「${u.nickname}」吗？删除后该账号将无法登录。`, confirmText: '删除', danger: true })) { try { await api('/users/' + u.id, { method: 'DELETE' }); toast('用户已删除'); load(); } catch (e) { toastError(e); } } }; });
+    $$('[data-del]', c).forEach((b) => { b.onclick = async () => { const u = users.find((x) => x.id === Number(b.dataset.del)); if (await confirmDialog({ title: '删除用户', message: `确认删除用户「${u.nickname}」吗？删除后该账号将无法登录。`, confirmText: '删除', danger: true })) { try { await api('/users/' + u.id, { method: 'DELETE' }); toast('用户已删除'); load(); } catch (e) { toastError(e); } } }; });
   }
   await load();
 }
@@ -128,21 +128,21 @@ function renderUserBoard(users) {
 }
 function userForm(opts, user, reload) {
   const isEdit = !!user;
-  const roleOpts = opts.roles.map((r) => `<option value="${r.id}" ${user && user.roleName === r.name ? 'selected' : ''}>${esc(r.name)}</option>`).join('');
-  const postOpts = opts.posts.map((p) => `<option value="${p.id}" ${user && user.postName === p.name ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
-  const deptOpts = opts.depts.map((d) => `<option value="${d.id}" ${user && user.deptId === d.id ? 'selected' : ''}>${esc(d.name)}</option>`).join('');
+  const roleOptions = opts.roles.map((r) => ({ value: r.id, label: r.name }));
+  const postOptions = opts.posts.map((p) => ({ value: p.id, label: p.name }));
+  const deptOptions = opts.depts.map((d) => ({ value: d.id, label: d.name }));
   openDialog({
     title: isEdit ? '编辑用户' : '新增用户',
     body: `
-      <div class="form-field"><label>登录账号 <span class="req">*</span></label><input class="input" name="username" value="${esc(user?.username || '')}" ${isEdit ? 'disabled' : ''} /><div class="err" data-err="username"></div></div>
-      <div class="form-field"><label>用户姓名 <span class="req">*</span></label><input class="input" name="nickname" value="${esc(user?.nickname || '')}" /><div class="err" data-err="nickname"></div></div>
-      ${isEdit ? '' : `<div class="form-field span"><label>初始密码 <span class="req">*</span></label><input class="input" name="password" value="${esc(opts.initPassword)}" /><div class="hint">默认取自系统参数中的用户初始密码</div><div class="err" data-err="password"></div></div>`}
-      <div class="form-field"><label>手机号码</label><input class="input" name="phone" value="${esc(user?.phone || '')}" /><div class="err" data-err="phone"></div></div>
-      <div class="form-field"><label>电子邮箱</label><input class="input" name="email" value="${esc(user?.email || '')}" /><div class="err" data-err="email"></div></div>
-      <div class="form-field"><label>所属部门 <span class="req">*</span></label><select class="select" name="deptId"><option value="">请选择</option>${deptOpts}</select><div class="err" data-err="deptId"></div></div>
-      <div class="form-field"><label>岗位</label><select class="select" name="postId"><option value="">选填</option>${postOpts}</select></div>
-      <div class="form-field"><label>角色 <span class="req">*</span></label><select class="select" name="roleId"><option value="">请选择</option>${roleOpts}</select><div class="err" data-err="roleId"></div></div>
-      <div class="form-field"><label>账号状态</label><select class="select" name="status"><option value="1" ${!user || user.status === 1 ? 'selected' : ''}>正常，允许登录</option><option value="0" ${user && user.status === 0 ? 'selected' : ''}>停用，禁止登录</option></select></div>`,
+      <div class="form-field"><label>登录账号 <span class="req">*</span></label>${stdInput({ name: 'username', value: user?.username || '', disabled: isEdit })}<div class="err" data-err="username"></div></div>
+      <div class="form-field"><label>用户姓名 <span class="req">*</span></label>${stdInput({ name: 'nickname', value: user?.nickname || '' })}<div class="err" data-err="nickname"></div></div>
+      ${isEdit ? '' : `<div class="form-field span"><label>初始密码 <span class="req">*</span></label>${stdInput({ name: 'password', value: opts.initPassword })}<div class="hint">默认取自系统参数中的用户初始密码</div><div class="err" data-err="password"></div></div>`}
+      <div class="form-field"><label>手机号码</label>${stdInput({ name: 'phone', value: user?.phone || '' })}<div class="err" data-err="phone"></div></div>
+      <div class="form-field"><label>电子邮箱</label>${stdInput({ name: 'email', value: user?.email || '' })}<div class="err" data-err="email"></div></div>
+      <div class="form-field"><label>所属部门 <span class="req">*</span></label>${stdSelect({ name: 'deptId', value: user?.deptId ?? '', options: [{ value: '', label: '请选择' }, ...deptOptions] })}<div class="err" data-err="deptId"></div></div>
+      <div class="form-field"><label>岗位</label>${stdSelect({ name: 'postId', value: user?.postId ?? '', options: [{ value: '', label: '选填' }, ...postOptions] })}</div>
+      <div class="form-field"><label>角色 <span class="req">*</span></label>${stdSelect({ name: 'roleId', value: user?.roleId ?? '', options: [{ value: '', label: '请选择' }, ...roleOptions] })}<div class="err" data-err="roleId"></div></div>
+      <div class="form-field"><label>账号状态</label>${stdSelect({ name: 'status', value: user?.status ?? 1, options: [{ value: '1', label: '正常，允许登录' }, { value: '0', label: '停用，禁止登录' }] })}</div>`,
     onSubmit: async () => {
       const f = readForm(['username', 'nickname', 'password', 'phone', 'email', 'deptId', 'postId', 'roleId', 'status']);
       ['username', 'nickname', 'password', 'phone', 'email', 'deptId', 'roleId'].forEach((n) => fieldErr(n, ''));
@@ -163,7 +163,7 @@ function userForm(opts, user, reload) {
 function resetPwdForm(user, initPassword) {
   openDialog({
     title: '重置密码', sub: `${user.nickname}（@${user.username}）`, width: 440, submitText: '确认重置',
-    body: `<div class="form-field span"><label>新密码 <span class="req">*</span></label><input class="input" name="password" value="${esc(initPassword)}" /><div class="hint">默认取自用户初始密码，请通知用户登录后修改</div><div class="err" data-err="password"></div></div>`,
+    body: `<div class="form-field span"><label>新密码 <span class="req">*</span></label>${stdInput({ name: 'password', value: initPassword })}<div class="hint">默认取自用户初始密码，请通知用户登录后修改</div><div class="err" data-err="password"></div></div>`,
     onSubmit: async () => {
       const pwd = fieldVal('password');
       if (String(pwd).length < 6) { fieldErr('password', '密码至少 6 位'); return false; }
@@ -198,20 +198,20 @@ async function pageRoles(c) {
     })}</div>`;
     const add = $('#addRole', c); if (add) add.onclick = () => roleForm(null, menus, load);
     $$('[data-edit]', c).forEach((b) => { b.onclick = () => roleForm(roles.find((r) => r.id === Number(b.dataset.edit)), menus, load); });
-    $$('[data-del]', c).forEach((b) => { b.onclick = async () => { const r = roles.find((x) => x.id === Number(b.dataset.del)); if (await confirm({ title: '删除角色', message: `确认删除角色「${r.name}」吗？`, confirmText: '删除', danger: true })) { try { await api('/roles/' + r.id, { method: 'DELETE' }); toast('角色已删除'); load(); } catch (e) { toastError(e); } } }; });
+    $$('[data-del]', c).forEach((b) => { b.onclick = async () => { const r = roles.find((x) => x.id === Number(b.dataset.del)); if (await confirmDialog({ title: '删除角色', message: `确认删除角色「${r.name}」吗？`, confirmText: '删除', danger: true })) { try { await api('/roles/' + r.id, { method: 'DELETE' }); toast('角色已删除'); load(); } catch (e) { toastError(e); } } }; });
   }
   await load();
 }
 function roleForm(role, menus, reload) {
   const isEdit = !!role;
-  const menuChecks = menus.filter((m) => m.menuType !== 'btn').map((m) => `<label style="display:flex;gap:6px;align-items:center;font-size:13px;padding:3px 0"><input type="checkbox" name="menu_${m.id}" ${role && role.menuIds?.includes(m.id) ? 'checked' : ''} /> ${esc(m.name)}</label>`).join('');
+  const menuChecks = menus.filter((m) => m.menuType !== 'btn').map((m) => stdCheckbox({ name: `menu_${m.id}`, checked: Boolean(role && role.menuIds?.includes(m.id)), label: m.name, style: 'display:flex;gap:6px;align-items:center;font-size:13px;padding:3px 0' })).join('');
   openDialog({
     title: isEdit ? '编辑角色' : '新增角色',
     body: `
-      <div class="form-field"><label>角色名称 <span class="req">*</span></label><input class="input" name="name" value="${esc(role?.name || '')}" /><div class="err" data-err="name"></div></div>
-      <div class="form-field"><label>权限字符 <span class="req">*</span></label><input class="input" name="code" value="${esc(role?.code || '')}" /><div class="err" data-err="code"></div></div>
-      <div class="form-field"><label>数据范围 <span class="req">*</span></label><select class="select" name="dataScope">${Object.entries(SCOPE_LABEL).map(([v, l]) => `<option value="${v}" ${role?.dataScope === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
-      <div class="form-field"><label>状态</label><select class="select" name="status"><option value="1" ${!role || role.status === 1 ? 'selected' : ''}>正常</option><option value="0" ${role?.status === 0 ? 'selected' : ''}>停用</option></select></div>
+      <div class="form-field"><label>角色名称 <span class="req">*</span></label>${stdInput({ name: 'name', value: role?.name || '' })}<div class="err" data-err="name"></div></div>
+      <div class="form-field"><label>权限字符 <span class="req">*</span></label>${stdInput({ name: 'code', value: role?.code || '' })}<div class="err" data-err="code"></div></div>
+      <div class="form-field"><label>数据范围 <span class="req">*</span></label>${stdSelect({ name: 'dataScope', value: role?.dataScope ?? 'ALL', options: Object.entries(SCOPE_LABEL).map(([v, l]) => ({ value: v, label: l })) })}</div>
+      <div class="form-field"><label>状态</label>${stdSelect({ name: 'status', value: role?.status ?? 1, options: [{ value: '1', label: '正常' }, { value: '0', label: '停用' }] })}</div>
       <div class="form-field span"><label>菜单权限</label><div style="max-height:180px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:10px">${menuChecks}</div></div>`,
     onSubmit: async () => {
       const f = readForm(['name', 'code', 'dataScope', 'status']);
@@ -242,21 +242,21 @@ async function pageDepts(c) {
     const add = $('#addDept', c); if (add) add.onclick = () => deptForm(depts, null, 0, load);
     $$('[data-addchild]', c).forEach((b) => { b.onclick = () => deptForm(depts, null, Number(b.dataset.addchild), load); });
     $$('[data-edit]', c).forEach((b) => { b.onclick = () => deptForm(depts, depts.find((d) => d.id === Number(b.dataset.edit)), null, load); });
-    $$('[data-del]', c).forEach((b) => { b.onclick = async () => { const d = depts.find((x) => x.id === Number(b.dataset.del)); if (await confirm({ title: '删除部门', message: `确认删除部门「${d.name}」吗？`, confirmText: '删除', danger: true })) { try { await api('/depts/' + d.id, { method: 'DELETE' }); toast('部门已删除'); load(); } catch (e) { toastError(e); } } }; });
+    $$('[data-del]', c).forEach((b) => { b.onclick = async () => { const d = depts.find((x) => x.id === Number(b.dataset.del)); if (await confirmDialog({ title: '删除部门', message: `确认删除部门「${d.name}」吗？`, confirmText: '删除', danger: true })) { try { await api('/depts/' + d.id, { method: 'DELETE' }); toast('部门已删除'); load(); } catch (e) { toastError(e); } } }; });
   }
   await load();
 }
 function deptForm(depts, dept, parentId, reload) {
   const isEdit = !!dept;
-  const parentOpts = depts.map((d) => `<option value="${d.id}" ${(isEdit ? dept.parentId : parentId) === d.id ? 'selected' : ''}>${esc(d.name)}</option>`).join('');
+  const parentOptions = depts.map((d) => ({ value: d.id, label: d.name }));
   openDialog({
     title: isEdit ? '编辑部门' : '新增部门',
     body: `
-      <div class="form-field"><label>部门名称 <span class="req">*</span></label><input class="input" name="name" value="${esc(dept?.name || '')}" /><div class="err" data-err="name"></div></div>
-      <div class="form-field"><label>上级部门</label><select class="select" name="parentId"><option value="0">顶级部门</option>${parentOpts}</select></div>
-      <div class="form-field"><label>负责人</label><input class="input" name="leader" value="${esc(dept?.leader || '')}" /></div>
-      <div class="form-field"><label>排序</label><input class="input" name="sort" type="number" value="${dept?.sort ?? depts.length + 1}" /></div>
-      <div class="form-field"><label>状态</label><select class="select" name="status"><option value="1" ${!dept || dept.status === 1 ? 'selected' : ''}>正常</option><option value="0" ${dept?.status === 0 ? 'selected' : ''}>停用</option></select></div>`,
+      <div class="form-field"><label>部门名称 <span class="req">*</span></label>${stdInput({ name: 'name', value: dept?.name || '' })}<div class="err" data-err="name"></div></div>
+      <div class="form-field"><label>上级部门</label>${stdSelect({ name: 'parentId', value: isEdit ? (dept.parentId ?? 0) : parentId, options: [{ value: '0', label: '顶级部门' }, ...parentOptions] })}</div>
+      <div class="form-field"><label>负责人</label>${stdInput({ name: 'leader', value: dept?.leader || '' })}</div>
+      <div class="form-field"><label>排序</label>${stdInput({ name: 'sort', type: 'number', value: dept?.sort ?? depts.length + 1 })}</div>
+      <div class="form-field"><label>状态</label>${stdSelect({ name: 'status', value: dept?.status ?? 1, options: [{ value: '1', label: '正常' }, { value: '0', label: '停用' }] })}</div>`,
     onSubmit: async () => {
       const f = readForm(['name', 'parentId', 'leader', 'sort', 'status']);
       if (!f.name.trim()) { fieldErr('name', '请输入部门名称'); return false; }
@@ -287,7 +287,7 @@ async function pagePosts(c) {
     })}</div>`;
     const add = $('#addPost', c); if (add) add.onclick = () => postForm(null, load);
     $$('[data-edit]', c).forEach((b) => { b.onclick = () => postForm(posts.find((p) => p.id === Number(b.dataset.edit)), load); });
-    $$('[data-del]', c).forEach((b) => { b.onclick = async () => { const p = posts.find((x) => x.id === Number(b.dataset.del)); if (await confirm({ title: '删除岗位', message: `确认删除岗位「${p.name}」吗？`, confirmText: '删除', danger: true })) { try { await api('/posts/' + p.id, { method: 'DELETE' }); toast('岗位已删除'); load(); } catch (e) { toastError(e); } } }; });
+    $$('[data-del]', c).forEach((b) => { b.onclick = async () => { const p = posts.find((x) => x.id === Number(b.dataset.del)); if (await confirmDialog({ title: '删除岗位', message: `确认删除岗位「${p.name}」吗？`, confirmText: '删除', danger: true })) { try { await api('/posts/' + p.id, { method: 'DELETE' }); toast('岗位已删除'); load(); } catch (e) { toastError(e); } } }; });
   }
   await load();
 }
@@ -296,10 +296,10 @@ function postForm(post, reload) {
   openDialog({
     title: isEdit ? '编辑岗位' : '新增岗位',
     body: `
-      <div class="form-field"><label>岗位名称 <span class="req">*</span></label><input class="input" name="name" value="${esc(post?.name || '')}" /><div class="err" data-err="name"></div></div>
-      <div class="form-field"><label>岗位编码 <span class="req">*</span></label><input class="input" name="code" value="${esc(post?.code || '')}" /><div class="err" data-err="code"></div></div>
-      <div class="form-field"><label>排序</label><input class="input" name="sort" type="number" value="${post?.sort ?? 1}" /></div>
-      <div class="form-field"><label>状态</label><select class="select" name="status"><option value="1" ${!post || post.status === 1 ? 'selected' : ''}>正常</option><option value="0" ${post?.status === 0 ? 'selected' : ''}>停用</option></select></div>`,
+      <div class="form-field"><label>岗位名称 <span class="req">*</span></label>${stdInput({ name: 'name', value: post?.name || '' })}<div class="err" data-err="name"></div></div>
+      <div class="form-field"><label>岗位编码 <span class="req">*</span></label>${stdInput({ name: 'code', value: post?.code || '' })}<div class="err" data-err="code"></div></div>
+      <div class="form-field"><label>排序</label>${stdInput({ name: 'sort', type: 'number', value: post?.sort ?? 1 })}</div>
+      <div class="form-field"><label>状态</label>${stdSelect({ name: 'status', value: post?.status ?? 1, options: [{ value: '1', label: '正常' }, { value: '0', label: '停用' }] })}</div>`,
     onSubmit: async () => {
       const f = readForm(['name', 'code', 'sort', 'status']);
       if (!f.name.trim()) { fieldErr('name', '请输入岗位名称'); return false; }
@@ -327,23 +327,23 @@ async function pageMenus(c) {
     <div class="panel">${menus.map(node).join('')}</div>`;
     const add = $('#addMenu', c); if (add) add.onclick = () => menuForm(flat, null, load);
     $$('[data-edit]', c).forEach((b) => { b.onclick = () => menuForm(flat, flat.find((m) => m.id === Number(b.dataset.edit)), load); });
-    $$('[data-del]', c).forEach((b) => { b.onclick = async () => { const m = flat.find((x) => x.id === Number(b.dataset.del)); if (await confirm({ title: '删除菜单', message: `确认删除菜单「${m.name}」吗？`, confirmText: '删除', danger: true })) { try { await api('/menus/' + m.id, { method: 'DELETE' }); toast('菜单已删除'); load(); } catch (e) { toastError(e); } } }; });
+    $$('[data-del]', c).forEach((b) => { b.onclick = async () => { const m = flat.find((x) => x.id === Number(b.dataset.del)); if (await confirmDialog({ title: '删除菜单', message: `确认删除菜单「${m.name}」吗？`, confirmText: '删除', danger: true })) { try { await api('/menus/' + m.id, { method: 'DELETE' }); toast('菜单已删除'); load(); } catch (e) { toastError(e); } } }; });
   }
   await load();
 }
 function menuForm(flat, menu, reload) {
   const isEdit = !!menu;
-  const parentOpts = flat.filter((m) => m.menuType !== 'btn').map((m) => `<option value="${m.id}" ${menu?.parentId === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('');
+  const parentOptions = flat.filter((m) => m.menuType !== 'btn').map((m) => ({ value: m.id, label: m.name }));
   openDialog({
     title: isEdit ? '编辑菜单' : '新增菜单',
     body: `
-      <div class="form-field"><label>菜单名称 <span class="req">*</span></label><input class="input" name="name" value="${esc(menu?.name || '')}" /><div class="err" data-err="name"></div></div>
-      <div class="form-field"><label>菜单类型 <span class="req">*</span></label><select class="select" name="menuType">${Object.entries(MENU_TYPE_LABEL).map(([v, l]) => `<option value="${v}" ${menu?.menuType === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
-      <div class="form-field"><label>上级菜单</label><select class="select" name="parentId"><option value="0">顶级</option>${parentOpts}</select></div>
-      <div class="form-field"><label>权限码</label><input class="input" name="permission" value="${esc(menu?.permission || '')}" placeholder="如 system:user:list" /></div>
-      <div class="form-field"><label>路由路径</label><input class="input" name="path" value="${esc(menu?.path || '')}" /></div>
-      <div class="form-field"><label>排序</label><input class="input" name="sort" type="number" value="${menu?.sort ?? 1}" /></div>
-      <div class="form-field"><label>状态</label><select class="select" name="status"><option value="1" ${!menu || menu.status === 1 ? 'selected' : ''}>正常</option><option value="0" ${menu?.status === 0 ? 'selected' : ''}>停用</option></select></div>`,
+      <div class="form-field"><label>菜单名称 <span class="req">*</span></label>${stdInput({ name: 'name', value: menu?.name || '' })}<div class="err" data-err="name"></div></div>
+      <div class="form-field"><label>菜单类型 <span class="req">*</span></label>${stdSelect({ name: 'menuType', value: menu?.menuType ?? 'dir', options: Object.entries(MENU_TYPE_LABEL).map(([v, l]) => ({ value: v, label: l })) })}</div>
+      <div class="form-field"><label>上级菜单</label>${stdSelect({ name: 'parentId', value: menu?.parentId ?? 0, options: [{ value: '0', label: '顶级' }, ...parentOptions] })}</div>
+      <div class="form-field"><label>权限码</label>${stdInput({ name: 'permission', value: menu?.permission || '', placeholder: '如 system:user:list' })}</div>
+      <div class="form-field"><label>路由路径</label>${stdInput({ name: 'path', value: menu?.path || '' })}</div>
+      <div class="form-field"><label>排序</label>${stdInput({ name: 'sort', type: 'number', value: menu?.sort ?? 1 })}</div>
+      <div class="form-field"><label>状态</label>${stdSelect({ name: 'status', value: menu?.status ?? 1, options: [{ value: '1', label: '正常' }, { value: '0', label: '停用' }] })}</div>`,
     onSubmit: async () => {
       const f = readForm(['name', 'menuType', 'parentId', 'permission', 'path', 'sort', 'status']);
       if (!f.name.trim()) { fieldErr('name', '请输入菜单名称'); return false; }
@@ -396,16 +396,16 @@ async function pageDict(c) {
     $$('[data-type]', c).forEach((n) => { n.onclick = () => { curType = n.dataset.type; load(); }; });
     const at = $('#addType', c); if (at) at.onclick = () => dictTypeForm(load);
     const ad = $('#addData', c); if (ad) ad.onclick = () => dictDataForm(curType, load);
-    const dt = $('#delType', c); if (dt) dt.onclick = async () => { const t = types.find((x) => x.type === curType); if (await confirm({ title: '删除字典类型', message: `确认删除「${t.name}」及其全部数据吗？`, confirmText: '删除', danger: true })) { try { await api('/dict/types/' + t.id, { method: 'DELETE' }); curType = null; toast('字典类型已删除'); load(); } catch (e) { toastError(e); } } };
-    $$('[data-deldata]', c).forEach((b) => { b.onclick = async () => { if (await confirm({ title: '删除字典数据', message: '确认删除该条字典数据吗？', confirmText: '删除', danger: true })) { try { await api('/dict/data/' + b.dataset.deldata, { method: 'DELETE' }); toast('字典数据已删除'); load(); } catch (e) { toastError(e); } } }; });
+    const dt = $('#delType', c); if (dt) dt.onclick = async () => { const t = types.find((x) => x.type === curType); if (await confirmDialog({ title: '删除字典类型', message: `确认删除「${t.name}」及其全部数据吗？`, confirmText: '删除', danger: true })) { try { await api('/dict/types/' + t.id, { method: 'DELETE' }); curType = null; toast('字典类型已删除'); load(); } catch (e) { toastError(e); } } };
+    $$('[data-deldata]', c).forEach((b) => { b.onclick = async () => { if (await confirmDialog({ title: '删除字典数据', message: '确认删除该条字典数据吗？', confirmText: '删除', danger: true })) { try { await api('/dict/data/' + b.dataset.deldata, { method: 'DELETE' }); toast('字典数据已删除'); load(); } catch (e) { toastError(e); } } }; });
   }
   await load();
 }
 function dictTypeForm(reload) {
   openDialog({
     title: '新增字典类型',
-    body: `<div class="form-field"><label>字典名称 <span class="req">*</span></label><input class="input" name="name" /><div class="err" data-err="name"></div></div>
-      <div class="form-field"><label>字典类型 <span class="req">*</span></label><input class="input" name="type" placeholder="如 sys_user_sex" /><div class="err" data-err="type"></div></div>`,
+    body: `<div class="form-field"><label>字典名称 <span class="req">*</span></label>${stdInput({ name: 'name' })}<div class="err" data-err="name"></div></div>
+      <div class="form-field"><label>字典类型 <span class="req">*</span></label>${stdInput({ name: 'type', placeholder: '如 sys_user_sex' })}<div class="err" data-err="type"></div></div>`,
     onSubmit: async () => {
       const f = readForm(['name', 'type']);
       if (!f.name.trim()) { fieldErr('name', '请输入字典名称'); return false; }
@@ -418,10 +418,10 @@ function dictTypeForm(reload) {
 function dictDataForm(type, reload) {
   openDialog({
     title: '新增字典数据',
-    body: `<div class="form-field"><label>数据标签 <span class="req">*</span></label><input class="input" name="label" /><div class="err" data-err="label"></div></div>
-      <div class="form-field"><label>数据键值 <span class="req">*</span></label><input class="input" name="value" /><div class="err" data-err="value"></div></div>
-      <div class="form-field"><label>色调</label><select class="select" name="tone">${Object.keys(TONE_COLOR).map((t) => `<option value="${t}">${t}</option>`).join('')}</select></div>
-      <div class="form-field"><label>排序</label><input class="input" name="sort" type="number" value="1" /></div>`,
+    body: `<div class="form-field"><label>数据标签 <span class="req">*</span></label>${stdInput({ name: 'label' })}<div class="err" data-err="label"></div></div>
+      <div class="form-field"><label>数据键值 <span class="req">*</span></label>${stdInput({ name: 'value' })}<div class="err" data-err="value"></div></div>
+      <div class="form-field"><label>色调</label>${stdSelect({ name: 'tone', value: 'info', options: Object.keys(TONE_COLOR).map((t) => ({ value: t, label: t })) })}</div>
+      <div class="form-field"><label>排序</label>${stdInput({ name: 'sort', type: 'number', value: 1 })}</div>`,
     onSubmit: async () => {
       const f = readForm(['label', 'value', 'tone', 'sort']);
       if (!f.label.trim()) { fieldErr('label', '请输入数据标签'); return false; }
@@ -451,7 +451,7 @@ async function pageConfigs(c) {
     })}</div>`;
     const add = $('#addCfg', c); if (add) add.onclick = () => configForm(null, load);
     $$('[data-edit]', c).forEach((b) => { b.onclick = () => configForm(configs.find((x) => x.id === Number(b.dataset.edit)), load); });
-    $$('[data-del]', c).forEach((b) => { b.onclick = async () => { const x = configs.find((y) => y.id === Number(b.dataset.del)); if (await confirm({ title: '删除参数', message: `确认删除参数「${x.name}」吗？`, confirmText: '删除', danger: true })) { try { await api('/configs/' + x.id, { method: 'DELETE' }); toast('参数已删除'); load(); } catch (e) { toastError(e); } } }; });
+    $$('[data-del]', c).forEach((b) => { b.onclick = async () => { const x = configs.find((y) => y.id === Number(b.dataset.del)); if (await confirmDialog({ title: '删除参数', message: `确认删除参数「${x.name}」吗？`, confirmText: '删除', danger: true })) { try { await api('/configs/' + x.id, { method: 'DELETE' }); toast('参数已删除'); load(); } catch (e) { toastError(e); } } }; });
   }
   await load();
 }
@@ -460,9 +460,9 @@ function configForm(cfg, reload) {
   openDialog({
     title: isEdit ? '编辑参数' : '新增参数',
     body: `
-      <div class="form-field span"><label>参数名称 <span class="req">*</span></label><input class="input" name="name" value="${esc(cfg?.name || '')}" /><div class="err" data-err="name"></div></div>
-      <div class="form-field"><label>参数键名 <span class="req">*</span></label><input class="input" name="key" value="${esc(cfg?.key || '')}" ${isEdit ? 'disabled' : ''} /><div class="err" data-err="key"></div></div>
-      <div class="form-field"><label>参数键值 <span class="req">*</span></label><input class="input" name="value" value="${esc(cfg?.value || '')}" /><div class="err" data-err="value"></div></div>`,
+      <div class="form-field span"><label>参数名称 <span class="req">*</span></label>${stdInput({ name: 'name', value: cfg?.name || '' })}<div class="err" data-err="name"></div></div>
+      <div class="form-field"><label>参数键名 <span class="req">*</span></label>${stdInput({ name: 'key', value: cfg?.key || '', disabled: isEdit })}<div class="err" data-err="key"></div></div>
+      <div class="form-field"><label>参数键值 <span class="req">*</span></label>${stdInput({ name: 'value', value: cfg?.value || '' })}<div class="err" data-err="value"></div></div>`,
     onSubmit: async () => {
       const f = readForm(['name', 'key', 'value']);
       if (!f.name.trim()) { fieldErr('name', '请输入参数名称'); return false; }
@@ -498,8 +498,8 @@ async function pageOperLog(c) {
     </div>
     <div class="panel" style="margin-top:16px">
       <div class="searchbar">
-        <div class="field wide"><label>关键词</label><input class="input" id="kw" placeholder="模块 / 操作 / 操作人 / 地址" value="${esc(state.keyword)}" /></div>
-        <div class="field"><label>结果</label><select class="select" id="rs"><option value="">全部</option><option value="1" ${state.result === '1' ? 'selected' : ''}>成功</option><option value="0" ${state.result === '0' ? 'selected' : ''}>失败</option></select></div>
+        <div class="field wide"><label for="kw">关键词</label>${stdInput({ id: 'kw', placeholder: '模块 / 操作 / 操作人 / 地址', value: state.keyword })}</div>
+        <div class="field"><label for="rs">结果</label>${stdSelect({ id: 'rs', value: state.result, options: [{ value: '', label: '全部' }, { value: '1', label: '成功' }, { value: '0', label: '失败' }] })}</div>
         <span class="spacer"></span>
         ${btn('导出 CSV', { variant: 'plain', size: 'sm', id: 'exportBtn' })}
         ${permBtn('monitor:operlog:remove', btn('清空', { variant: 'text', tone: 'danger', size: 'sm', id: 'clearBtn' }))}
@@ -527,7 +527,7 @@ async function pageOperLog(c) {
     $('#kw', c).onkeydown = (e) => { if (e.key === 'Enter') { state.keyword = e.target.value; state.pageNum = 1; load(); } };
     $('#rs', c).onchange = (e) => { state.result = e.target.value; state.pageNum = 1; load(); };
     $('#exportBtn', c).onclick = () => { window.open('api/monitor/oper-logs/export?' + q); };
-    const clr = $('#clearBtn', c); if (clr) clr.onclick = async () => { if (await confirm({ title: '清空操作日志', message: '确认清空全部操作日志吗？此操作不可恢复。', confirmText: '清空', danger: true })) { try { await api('/monitor/oper-logs', { method: 'DELETE' }); toast('操作日志已清空'); load(); } catch (e) { toastError(e); } } };
+    const clr = $('#clearBtn', c); if (clr) clr.onclick = async () => { if (await confirmDialog({ title: '清空操作日志', message: '确认清空全部操作日志吗？此操作不可恢复。', confirmText: '清空', danger: true })) { try { await api('/monitor/oper-logs', { method: 'DELETE' }); toast('操作日志已清空'); load(); } catch (e) { toastError(e); } } };
     $$('[data-del]', c).forEach((b) => { b.onclick = async () => { try { await api('/monitor/oper-logs/' + b.dataset.del, { method: 'DELETE' }); toast('已删除'); load(); } catch (e) { toastError(e); } }; });
     bindPager(c, state, load);
   }
@@ -565,8 +565,8 @@ async function pageLoginLog(c) {
       ${heat.anomalies.map((a) => `<div style="font-size:13px;padding:6px 0;border-bottom:1px solid var(--line)"><span class="tag danger">${a.kind === 'ip' ? 'IP' : '账号'}</span> <code>${esc(a.key)}</code> 失败 <b>${a.failed}</b>/${a.total} 次 · 波及 ${a.spread} 账号 · ${esc(a.firstTime)} ~ ${esc(a.lastTime)}</div>`).join('')}</div>` : ''}
     <div class="panel" style="margin-top:16px">
       <div class="searchbar">
-        <div class="field wide"><label>关键词</label><input class="input" id="kw" placeholder="账号 / IP / 地点 / 浏览器" value="${esc(state.keyword)}" /></div>
-        <div class="field"><label>状态</label><select class="select" id="st"><option value="">全部</option><option value="1" ${state.status === '1' ? 'selected' : ''}>成功</option><option value="0" ${state.status === '0' ? 'selected' : ''}>失败</option></select></div>
+        <div class="field wide"><label for="kw">关键词</label>${stdInput({ id: 'kw', placeholder: '账号 / IP / 地点 / 浏览器', value: state.keyword })}</div>
+        <div class="field"><label for="st">状态</label>${stdSelect({ id: 'st', value: state.status, options: [{ value: '', label: '全部' }, { value: '1', label: '成功' }, { value: '0', label: '失败' }] })}</div>
         <span class="spacer"></span>${btn('导出 CSV', { variant: 'plain', size: 'sm', id: 'exportBtn' })}
         ${permBtn('monitor:loginlog:remove', btn('清空', { variant: 'text', tone: 'danger', size: 'sm', id: 'clearBtn' }))}
       </div>
@@ -592,7 +592,7 @@ async function pageLoginLog(c) {
     $('#kw', c).onkeydown = (e) => { if (e.key === 'Enter') { state.keyword = e.target.value; state.pageNum = 1; load(); } };
     $('#st', c).onchange = (e) => { state.status = e.target.value; state.pageNum = 1; load(); };
     $('#exportBtn', c).onclick = () => { window.open('api/monitor/login-logs/export?' + q); };
-    const clr = $('#clearBtn', c); if (clr) clr.onclick = async () => { if (await confirm({ title: '清空登录日志', message: '确认清空全部登录日志吗？', confirmText: '清空', danger: true })) { try { await api('/monitor/login-logs', { method: 'DELETE' }); toast('登录日志已清空'); load(); } catch (e) { toastError(e); } } };
+    const clr = $('#clearBtn', c); if (clr) clr.onclick = async () => { if (await confirmDialog({ title: '清空登录日志', message: '确认清空全部登录日志吗？', confirmText: '清空', danger: true })) { try { await api('/monitor/login-logs', { method: 'DELETE' }); toast('登录日志已清空'); load(); } catch (e) { toastError(e); } } };
     $$('[data-del]', c).forEach((b) => { b.onclick = async () => { try { await api('/monitor/login-logs/' + b.dataset.del, { method: 'DELETE' }); toast('已删除'); load(); } catch (e) { toastError(e); } }; });
     bindPager(c, state, load);
   }

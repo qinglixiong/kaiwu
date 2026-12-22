@@ -1,10 +1,11 @@
 {
   "$schema": "a10/headless-adapters@1",
-  "$description": "A01 headless 组件清单（contracts/headless-components.json，27 项）与 A10 标准组件清单（components/<name>/default/manifest.json，11 项）的唯一对账表。标准组件清单唯一源仍是 A10 manifest；headless 独有组件必须在此登记归类（headless-only/planned），由 检查组件清单.mjs 对账，未登记即红。",
+  "$description": "A01 headless 组件清单（contracts/headless-components.json，27 项）与 A10 标准组件清单（components/<name>/default/manifest.json，13 项）的唯一对账表。标准组件清单唯一源仍是 A10 manifest；headless 独有组件必须在此登记归类（headless-only/planned），由 检查组件清单.mjs 对账，未登记即红。",
   "canonicalManifestSource": "design-system/A10_design_system/components/<name>/default/manifest.json",
   "headlessContract": "app-shell/A01_view/contracts/headless-components.json",
   "mapped": {
     "button": "button",
+    "checkbox": "checkbox",
     "dialog": "dialog",
     "field": "field",
     "input": "input",
@@ -17,7 +18,6 @@
   "headlessOnly": {
     "alert": { "status": "headless-only", "reason": "轻提示/反馈：A10 以 toast 承接，alert 不单列标准组件", "plannedA10": null },
     "badge": { "status": "headless-only", "reason": "徽标计数：A10 以 counter-badge 承接，待决定映射或独立", "plannedA10": null },
-    "checkbox": { "status": "planned", "reason": "表单布尔选择：K3 待补标准组件（manifest+外观+测试）", "plannedA10": "checkbox" },
     "codeview": { "status": "headless-only", "reason": "代码查看：展示类 headless 内核，未纳入 A10 标准组件", "plannedA10": null },
     "empty": { "status": "planned", "reason": "空状态：展示类 headless 内核，待并入标准组件（K4）", "plannedA10": "empty" },
     "icon": { "status": "headless-only", "reason": "图标：由 A10 icons 令牌/索引承接，非组件清单成员", "plannedA10": null },
@@ -36,6 +36,7 @@
   },
   "a10Only": [
     { "component": "counter-badge", "note": "A10 标准组件：徽标计数（headless 以 badge 承接）" },
-    { "component": "tag", "note": "A10 标准组件：标签（headless 清单未单列）" }
+    { "component": "tag", "note": "A10 标准组件：标签（headless 清单未单列）" },
+    { "component": "textarea", "note": "A10 标准组件：多行文本（headless 契约以 input 的 multiline 能力承接，不单列 headless 名）" }
   ]
 }

@@ -1,5 +1,5 @@
 /* scaffold-master 内化演示 · 前端框架（珍珠玻璃）。菜单/权限/数据范围/校验全由后端 D09 内核裁决。 */
-import { btn } from './ui.js';
+import { btn, stdInput, confirmDialog } from './ui.js';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const app = $('#app');
@@ -33,21 +33,7 @@ function toast(msg, type = 'ok') {
 }
 const toastError = (e, fallback) => toast(e?.message || fallback || '操作失败', 'err');
 
-/* ── 确认对话框（Promise）── */
-function confirm({ title, message, confirmText = '确认', danger = false }) {
-  return new Promise((resolve) => {
-    const m = $('#modal');
-    m.innerHTML = `<div class="overlay"><div class="confirm-box">
-      <h3>${esc(title)}</h3><p>${esc(message)}</p>
-      <div class="confirm-foot">${btn('取消', { variant: 'plain', id: 'cNo' })}
-      ${btn(confirmText, { tone: danger ? 'danger' : 'brand', id: 'cYes' })}</div>
-    </div></div>`;
-    const close = (v) => { m.innerHTML = ''; resolve(v); };
-    $('#cNo').onclick = () => close(false);
-    $('#cYes').onclick = () => close(true);
-    $('.overlay', m).onclick = (e) => { if (e.target.classList.contains('overlay')) close(false); };
-  });
-}
+/* ── 确认对话框：统一使用 ui.js 的 confirmDialog（A01 Dialog 标准组件，Promise<boolean>）── */
 
 /* ── 表单对话框 ── */
 function openDialog({ title, sub = '', body, submitText = '保存', onSubmit, width }) {
@@ -69,7 +55,7 @@ function openDialog({ title, sub = '', body, submitText = '保存', onSubmit, wi
   return { close, root: $('.dialog', m) };
 }
 const fieldVal = (name) => { const el = $(`[name="${name}"]`); return el ? el.value : ''; };
-const fieldErr = (name, msg) => { const el = $(`[data-err="${name}"]`); if (el) el.textContent = msg || ''; const inp = $(`[name="${name}"]`); if (inp) inp.classList.toggle('invalid', !!msg); };
+const fieldErr = (name, msg) => { const el = $(`[data-err="${name}"]`); if (el) el.textContent = msg || ''; const inp = $(`[name="${name}"]`); if (inp) { inp.classList.toggle('invalid', !!msg); const wrap = inp.closest('.select,.input,.textarea,.checkbox'); if (wrap) wrap.classList.toggle('invalid', !!msg); } };
 function readForm(names) { const o = {}; names.forEach((n) => { const el = $(`[name="${n}"]`); o[n] = el ? (el.type === 'checkbox' ? (el.checked ? 1 : 0) : el.value) : ''; }); return o; }
 
 /* ── 登录 ── */
@@ -77,8 +63,8 @@ function renderLogin(err = '') {
   app.innerHTML = `<div class="login-wrap"><div class="login-card">
     <h1>Scaffold 管理后台</h1>
     <div class="sub">Spring Boot + Vue 脚手架 · 开物内化版 · 珍珠玻璃</div>
-    <label>用户名</label><input class="input" id="u" value="admin" autocomplete="username" />
-    <label>口令</label><input class="input" id="p" type="password" value="admin123" autocomplete="current-password" />
+    <label for="u">用户名</label>${stdInput({ id: 'u', value: 'admin', autocomplete: 'username' })}
+    <label for="p">口令</label>${stdInput({ id: 'p', type: 'password', value: 'admin123', autocomplete: 'current-password' })}
     <div class="login-actions">${btn('登 录', { id: 'loginBtn' })}</div>
     <div class="login-err">${esc(err)}</div>
     <div class="accounts">演示账号（口令均 admin123）：<br>admin＝超级管理员·全部数据<br>chensy＝系统管理员·本部门及以下<br>wumin＝业务管理员·仅本部门</div>
@@ -145,7 +131,7 @@ const statusTag = (s) => s === 1 ? '<span class="status">正常</span>' : '<span
 const permBtn = (perm, html) => has(perm) ? html : '';
 
 /* 模块边界：暴露页面/可视化脚本共享的宿主 helper（与旧经典脚本等价） */
-Object.assign(window, { $, $$, api, has, esc, toast, toastError, confirm, openDialog, fieldVal, fieldErr, readForm, pageHead, statusTag, permBtn });
+Object.assign(window, { $, $$, api, has, esc, toast, toastError, confirmDialog, openDialog, fieldVal, fieldErr, readForm, pageHead, statusTag, permBtn });
 
 /* ── 启动 ── */
 (async () => { if (TOKEN) { try { await enter(); return; } catch (e) {} } renderLogin(); })();

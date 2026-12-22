@@ -1,0 +1,355 @@
+{
+  "$schema": "../../registry/component-manifest.schema.json",
+  "schema": "a10/component-manifest@1",
+  "component": "textarea",
+  "recipe": "default",
+  "version": "0.1.0",
+  "status": "active",
+  "description": "多行文本输入：支持三档尺寸与默认/聚焦/禁用/只读/校验失败状态，可带标签、说明与错误文本，可配置行数与最大长度；单行输入请使用 input。",
+  "anatomy": [
+    "root",
+    "label",
+    "field",
+    "hint",
+    "error"
+  ],
+  "props": {
+    "value": {
+      "type": "string",
+      "description": "受控值（也可经 children 传入初始文本）。"
+    },
+    "placeholder": {
+      "type": "string",
+      "description": "占位提示，不得替代可读标签。"
+    },
+    "name": {
+      "type": "string",
+      "description": "表单字段名。"
+    },
+    "id": {
+      "type": "string",
+      "description": "控件 id；与 label for、aria-describedby 关联。"
+    },
+    "label": {
+      "type": "string",
+      "description": "可见标签文本。"
+    },
+    "hint": {
+      "type": "string",
+      "description": "说明文本（aria-describedby 关联）。"
+    },
+    "error": {
+      "type": "string",
+      "description": "错误文本；出现时视为 invalid 并用 role=alert 关联。"
+    },
+    "size": {
+      "type": "enum",
+      "description": "控件尺寸，映射 --size-control-* 令牌。",
+      "default": "md",
+      "enum": [
+        "sm",
+        "md",
+        "lg"
+      ]
+    },
+    "rows": {
+      "type": "number",
+      "description": "可见行数，映射原生 rows 属性；默认 4。",
+      "default": 4
+    },
+    "maxlength": {
+      "type": "number",
+      "description": "最大字符数（原生 maxlength）。"
+    },
+    "disabled": {
+      "type": "boolean",
+      "description": "禁用态：输出原生 disabled，不进入 Tab 顺序。",
+      "default": false
+    },
+    "readonly": {
+      "type": "boolean",
+      "description": "只读态：可聚焦可复制，不可编辑。",
+      "default": false
+    },
+    "invalid": {
+      "type": "boolean",
+      "description": "校验失败态：输出 aria-invalid=true 与错误边框。",
+      "default": false
+    },
+    "required": {
+      "type": "boolean",
+      "description": "必填：输出原生 required。",
+      "default": false
+    },
+    "aria-label": {
+      "type": "string",
+      "description": "无可见 label 时的可读名称。"
+    },
+    "onChange": {
+      "type": "function",
+      "description": "值变化回调（A02 控制器触发）。"
+    },
+    "onBlur": {
+      "type": "function",
+      "description": "失焦回调。"
+    },
+    "onKeydown": {
+      "type": "function",
+      "description": "键盘事件回调。"
+    }
+  },
+  "variants": [],
+  "states": [
+    "default",
+    "hover",
+    "active",
+    "focus-visible",
+    "disabled",
+    "invalid"
+  ],
+  "sizes": [
+    "sm",
+    "md",
+    "lg"
+  ],
+  "tones": [],
+  "slots": [
+    "label",
+    "hint",
+    "error"
+  ],
+  "tokens": [
+    "--textarea-min-height",
+    "--textarea-padding-x",
+    "--textarea-padding-y",
+    "--textarea-radius",
+    "--textarea-font",
+    "--textarea-bg",
+    "--textarea-fg",
+    "--textarea-placeholder",
+    "--textarea-border",
+    "--textarea-ring",
+    "--textarea-disabled-bg",
+    "--textarea-error"
+  ],
+  "a11y": {
+    "apg": "textbox",
+    "nameFrom": [
+      "label"
+    ],
+    "keyboard": [
+      "Tab 聚焦多行输入框；聚焦态以 :focus-visible 焦点环呈现。",
+      "Enter 在文本内换行；Ctrl/Cmd+Enter 可由 A02 控制器触发提交。",
+      "禁用态使用原生 disabled，不进入 Tab 顺序；只读态可聚焦可复制。",
+      "错误文本 role=alert 并由 aria-describedby 关联到输入框。"
+    ],
+    "contrast": "WCAG 2.2 AA：正文文字对比度 ≥ 4.5:1，焦点环 ≥ 3:1，颜色由语义令牌统一保证。",
+    "notes": "占位符不得替代标签；无可见 label 时必须提供 aria-label；多行文本使用原生 textarea 语义。"
+  },
+  "capabilityMatrix": {
+    "base": "supported",
+    "size.sm": "supported",
+    "size.md": "supported",
+    "size.lg": "supported",
+    "state.default": "supported",
+    "state.hover": "supported",
+    "state.active": "supported",
+    "state.focus-visible": "supported",
+    "state.disabled": "supported",
+    "state.invalid": "supported",
+    "slots.label": "supported",
+    "slots.hint": "supported",
+    "slots.error": "supported",
+    "a11y.label": "supported",
+    "a11y.error-describedby": "supported",
+    "keyboard.tab": "supported",
+    "multiline.rows": "supported",
+    "auto-resize": "planned",
+    "character-count": "planned",
+    "type.file": "unsupported"
+  },
+  "previews": [
+    {
+      "id": "base",
+      "capability": "base",
+      "description": "默认多行输入：中号、带标签与占位符。",
+      "props": {
+        "id": "ta-name",
+        "label": "备注",
+        "placeholder": "请输入备注"
+      }
+    },
+    {
+      "id": "size-sm",
+      "capability": "size.sm",
+      "description": "小号多行输入（sm）：紧凑内边距与字号。",
+      "props": {
+        "id": "ta-sm",
+        "label": "备注",
+        "placeholder": "小号",
+        "size": "sm"
+      }
+    },
+    {
+      "id": "size-md",
+      "capability": "size.md",
+      "description": "默认中号多行输入（md）。",
+      "props": {
+        "id": "ta-md",
+        "label": "备注",
+        "placeholder": "中号",
+        "size": "md"
+      }
+    },
+    {
+      "id": "size-lg",
+      "capability": "size.lg",
+      "description": "大号多行输入（lg）：更大内边距与字号。",
+      "props": {
+        "id": "ta-lg",
+        "label": "备注",
+        "placeholder": "大号",
+        "size": "lg"
+      }
+    },
+    {
+      "id": "state-default",
+      "capability": "state.default",
+      "description": "默认态外观。",
+      "props": {
+        "id": "ta-def",
+        "label": "备注",
+        "placeholder": "请输入备注"
+      }
+    },
+    {
+      "id": "state-hover",
+      "capability": "state.hover",
+      "description": "悬停态：边框加深（:hover 样式，由真实指针触发）。",
+      "props": {
+        "id": "ta-hv",
+        "label": "备注",
+        "placeholder": "悬停查看边框变化"
+      }
+    },
+    {
+      "id": "state-active",
+      "capability": "state.active",
+      "description": "激活态外观。",
+      "props": {
+        "id": "ta-ac",
+        "label": "备注",
+        "placeholder": "激活态"
+      }
+    },
+    {
+      "id": "state-focus-visible",
+      "capability": "state.focus-visible",
+      "description": "焦点可见态：:focus-visible 焦点环。",
+      "props": {
+        "id": "ta-fv",
+        "label": "备注",
+        "placeholder": "Tab 聚焦查看焦点环"
+      }
+    },
+    {
+      "id": "state-disabled",
+      "capability": "state.disabled",
+      "description": "禁用态：原生 disabled，不进入 Tab 顺序。",
+      "props": {
+        "id": "ta-dis",
+        "label": "备注",
+        "placeholder": "不可编辑",
+        "disabled": true
+      }
+    },
+    {
+      "id": "state-invalid",
+      "capability": "state.invalid",
+      "description": "校验失败态：aria-invalid=true，错误文本 role=alert 关联。",
+      "props": {
+        "id": "ta-err",
+        "label": "备注",
+        "invalid": true,
+        "error": "备注不能超过 200 字"
+      }
+    },
+    {
+      "id": "slots-label",
+      "capability": "slots.label",
+      "description": "label 槽位：label for 指向输入框 id。",
+      "props": {
+        "id": "ta-lb",
+        "label": "采购说明"
+      }
+    },
+    {
+      "id": "slots-hint",
+      "capability": "slots.hint",
+      "description": "hint 槽位：说明文本由 aria-describedby 关联。",
+      "props": {
+        "id": "ta-hint",
+        "label": "采购说明",
+        "hint": "支持多行，最多 500 字"
+      }
+    },
+    {
+      "id": "slots-error",
+      "capability": "slots.error",
+      "description": "error 槽位：错误文本由 aria-describedby 关联。",
+      "props": {
+        "id": "ta-err2",
+        "label": "采购说明",
+        "error": "说明不能为空"
+      }
+    },
+    {
+      "id": "a11y-label",
+      "capability": "a11y.label",
+      "description": "可读名称来自 label 关联（for=id）。",
+      "props": {
+        "id": "ta-a11y",
+        "label": "客户备注"
+      }
+    },
+    {
+      "id": "a11y-error-describedby",
+      "capability": "a11y.error-describedby",
+      "description": "错误态：aria-invalid=true 且 aria-describedby 指向错误文本。",
+      "props": {
+        "id": "ta-desc",
+        "label": "客户备注",
+        "invalid": true,
+        "error": "备注格式不正确"
+      }
+    },
+    {
+      "id": "keyboard-tab",
+      "capability": "keyboard.tab",
+      "description": "Tab 可聚焦多行输入框并显示焦点环。",
+      "props": {
+        "id": "ta-kb",
+        "label": "备注",
+        "placeholder": "Tab 聚焦"
+      }
+    },
+    {
+      "id": "multiline-rows",
+      "capability": "multiline.rows",
+      "description": "多行文本：原生 textarea 语义，rows 控制可见行数。",
+      "props": {
+        "id": "ta-rows",
+        "label": "备注",
+        "rows": 6,
+        "placeholder": "可输入多行文本"
+      }
+    }
+  ],
+  "provenance": {
+    "origin": "self",
+    "license": "internal",
+    "source": "W3C WAI-ARIA APG Textbox + WAI Forms Tutorial + WCAG 2.2 AA + A10 令牌/外观",
+    "version": "0.1.0",
+    "notes": "声明式 API 由 A01 提供，键盘/焦点行为由 A02 控制器提供，内部状态模型在 A03；外观与令牌只在 A10；P1 平台侧标准组件补齐，承接生成器多行文本原生控件迁移。"
+  }
+}

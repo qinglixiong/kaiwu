@@ -1,0 +1,45 @@
+/* textarea · 默认方案 —— 只写外观，行为与绑定不在本层 */
+:where(.textarea) {
+  --textarea-min-height: calc(var(--size-control-md) * 2);
+  --textarea-padding-x: var(--space-inset-field);
+  --textarea-padding-y: var(--space-inset-sm);
+  --textarea-radius: var(--radius-control);
+  --textarea-font: var(--text-body);
+  --textarea-bg: var(--color-bg-surface);
+  --textarea-fg: var(--color-text-primary);
+  --textarea-placeholder: var(--color-text-placeholder);
+  --textarea-border: var(--color-border-hairline);
+  --textarea-ring: var(--color-border-focus);
+  --textarea-disabled-bg: var(--color-bg-disabled);
+  --textarea-error: var(--color-danger-text);
+}
+
+.textarea { display: flex; flex-direction: column; gap: var(--space-stack-xs); }
+
+.textarea__field {
+  min-block-size: var(--textarea-min-height);
+  padding-inline: var(--textarea-padding-x);
+  padding-block: var(--textarea-padding-y);
+  border: var(--border-hairline) solid var(--textarea-border);
+  border-radius: var(--textarea-radius);
+  background: var(--textarea-bg);
+  color: var(--textarea-fg);
+  font: var(--textarea-font);
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.textarea__label { font: var(--text-body-strong); color: var(--color-text-primary); }
+.textarea__hint { font: var(--text-caption); color: var(--color-text-tertiary); margin: 0; }
+
+.textarea__field::placeholder { color: var(--textarea-placeholder); }
+.textarea__field:hover { border-color: var(--color-border-strong); }
+.textarea__field:focus-visible { border-color: var(--textarea-ring); outline: var(--border-strong) solid var(--textarea-ring); outline-offset: 0; }
+.textarea__field:disabled { background: var(--textarea-disabled-bg); color: var(--color-text-disabled); resize: none; }
+.textarea[data-size="sm"] { --textarea-min-height: calc(var(--size-control-sm) * 2); --textarea-padding-x: var(--space-inset-sm); --textarea-padding-y: var(--space-inset-xs); --textarea-font: var(--text-caption); }
+.textarea[data-size="lg"] { --textarea-min-height: calc(var(--size-control-lg) * 2); --textarea-padding-x: var(--space-inset-lg); --textarea-padding-y: var(--space-inset-md); }
+.textarea[data-invalid="true"] .textarea__field { border-color: var(--color-border-danger); }
+.textarea__error { color: var(--textarea-error); font: var(--text-caption); }
+
+.textarea__label { display: inline-flex; gap: var(--space-inline-sm); }
+.textarea[data-size="md"] { --textarea-min-height: calc(var(--size-control-md) * 2); }

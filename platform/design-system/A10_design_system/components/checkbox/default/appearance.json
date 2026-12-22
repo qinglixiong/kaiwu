@@ -1,0 +1,89 @@
+{
+  "$schema": "a10/appearance@1",
+  "component": "checkbox",
+  "recipe": "default",
+  "anatomy": [
+    "root",
+    "label",
+    "input",
+    "box",
+    "check",
+    "text"
+  ],
+  "states": {
+    "default": {
+      "box.bg": "var(--color-bg-surface)",
+      "box.border": "var(--color-border-strong)"
+    },
+    "hover": {
+      "box.border": "var(--color-border-focus)"
+    },
+    "active": {
+      "box.border": "var(--color-border-focus)"
+    },
+    "focus-visible": {
+      "box.ring": "var(--color-border-focus)"
+    },
+    "disabled": {
+      "box.bg": "var(--color-bg-disabled)",
+      "box.border": "var(--color-border-hairline)",
+      "text.fg": "var(--color-text-disabled)"
+    },
+    "selected": {
+      "box.bg": "var(--color-brand-bg)",
+      "box.border": "var(--color-brand-bg)",
+      "check.fg": "var(--color-brand-text-on)"
+    },
+    "invalid": {
+      "box.border": "var(--color-border-danger)"
+    },
+    "loading": "not-applicable"
+  },
+  "sizes": {
+    "xs": "not-applicable",
+    "sm": {
+      "size": "var(--size-control-sm)",
+      "font": "var(--text-caption)"
+    },
+    "md": {
+      "size": "var(--size-control-md)",
+      "font": "var(--text-body)"
+    },
+    "lg": {
+      "size": "var(--size-control-lg)",
+      "font": "var(--text-body)"
+    },
+    "xl": "not-applicable"
+  },
+  "tone": {
+    "neutral": {
+      "border": "var(--color-border-strong)"
+    },
+    "brand": {
+      "checked-bg": "var(--color-brand-bg)"
+    },
+    "danger": {
+      "border": "var(--color-border-danger)"
+    },
+    "success": "not-applicable",
+    "warning": "not-applicable",
+    "info": "not-applicable"
+  },
+  "tokens": [
+    "--checkbox-size",
+    "--checkbox-box-bg",
+    "--checkbox-border",
+    "--checkbox-checked-bg",
+    "--checkbox-checked-border",
+    "--checkbox-check-color",
+    "--checkbox-focus-ring",
+    "--checkbox-disabled-bg",
+    "--checkbox-error"
+  ],
+  "layout": {
+    "display": "inline-flex",
+    "direction": "row",
+    "align-items": "center",
+    "gap": "var(--space-inline-sm)"
+  }
+}

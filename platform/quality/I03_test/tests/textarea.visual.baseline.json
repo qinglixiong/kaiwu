@@ -1,0 +1,78 @@
+{
+  "schema": "component-visual-baseline/1",
+  "component": "textarea",
+  "recipe": "default",
+  "version": "0.1.0",
+  "lookCssSha256": "029ba184548e394450760f7ba9e8b7e466d2bc99cfe57de5880cea4a3dc6a9b6",
+  "tokensCssSha256": "c714faa7de1bbc9fcfa2762461b8009585f6b3f9829897d49558b2fb12cc2ee8",
+  "previews": {
+    "base": {
+      "capability": "base",
+      "html": "<div class=\"textarea\" data-size=\"md\" data-state=\"default\" data-invalid=\"false\"><label class=\"textarea__label\" for=\"ta-name\">备注</label><textarea class=\"textarea__field\" id=\"ta-name\" rows=\"4\" placeholder=\"请输入备注\"></textarea></div>"
+    },
+    "size-sm": {
+      "capability": "size.sm",
+      "html": "<div class=\"textarea\" data-size=\"sm\" data-state=\"default\" data-invalid=\"false\"><label class=\"textarea__label\" for=\"ta-sm\">备注</label><textarea class=\"textarea__field\" id=\"ta-sm\" rows=\"4\" placeholder=\"小号\"></textarea></div>"
+    },
+    "size-md": {
+      "capability": "size.md",
+      "html": "<div class=\"textarea\" data-size=\"md\" data-state=\"default\" data-invalid=\"false\"><label class=\"textarea__label\" for=\"ta-md\">备注</label><textarea class=\"textarea__field\" id=\"ta-md\" rows=\"4\" placeholder=\"中号\"></textarea></div>"
+    },
+    "size-lg": {
+      "capability": "size.lg",
+      "html": "<div class=\"textarea\" data-size=\"lg\" data-state=\"default\" data-invalid=\"false\"><label class=\"textarea__label\" for=\"ta-lg\">备注</label><textarea class=\"textarea__field\" id=\"ta-lg\" rows=\"4\" placeholder=\"大号\"></textarea></div>"
+    },
+    "state-default": {
+      "capability": "state.default",
+      "html": "<div class=\"textarea\" data-size=\"md\" data-state=\"default\" data-invalid=\"false\"><label class=\"textarea__label\" for=\"ta-def\">备注</label><textarea class=\"textarea__field\" id=\"ta-def\" rows=\"4\" placeholder=\"请输入备注\"></textarea></div>"
+    },
+    "state-hover": {
+      "capability": "state.hover",
+      "html": "<div class=\"textarea\" data-size=\"md\" data-state=\"default\" data-invalid=\"false\"><label class=\"textarea__label\" for=\"ta-hv\">备注</label><textarea class=\"textarea__field\" id=\"ta-hv\" rows=\"4\" placeholder=\"悬停查看边框变化\"></textarea></div>"
+    },
+    "state-active": {
+      "capability": "state.active",
+      "html": "<div class=\"textarea\" data-size=\"md\" data-state=\"default\" data-invalid=\"false\"><label class=\"textarea__label\" for=\"ta-ac\">备注</label><textarea class=\"textarea__field\" id=\"ta-ac\" rows=\"4\" placeholder=\"激活态\"></textarea></div>"
+    },
+    "state-focus-visible": {
+      "capability": "state.focus-visible",
+      "html": "<div class=\"textarea\" data-size=\"md\" data-state=\"default\" data-invalid=\"false\"><label class=\"textarea__label\" for=\"ta-fv\">备注</label><textarea class=\"textarea__field\" id=\"ta-fv\" rows=\"4\" placeholder=\"Tab 聚焦查看焦点环\"></textarea></div>"
+    },
+    "state-disabled": {
+      "capability": "state.disabled",
+      "html": "<div class=\"textarea\" data-size=\"md\" data-state=\"disabled\" data-invalid=\"false\"><label class=\"textarea__label\" for=\"ta-dis\">备注</label><textarea class=\"textarea__field\" id=\"ta-dis\" rows=\"4\" placeholder=\"不可编辑\" disabled></textarea></div>"
+    },
+    "state-invalid": {
+      "capability": "state.invalid",
+      "html": "<div class=\"textarea\" data-size=\"md\" data-state=\"invalid\" data-invalid=\"true\"><label class=\"textarea__label\" for=\"ta-err\">备注</label><textarea class=\"textarea__field\" id=\"ta-err\" rows=\"4\" aria-invalid=\"true\" aria-describedby=\"ta-err-error\"></textarea><p class=\"textarea__error\" id=\"ta-err-error\" role=\"alert\">备注不能超过 200 字</p></div>"
+    },
+    "slots-label": {
+      "capability": "slots.label",
+      "html": "<div class=\"textarea\" data-size=\"md\" data-state=\"default\" data-invalid=\"false\"><label class=\"textarea__label\" for=\"ta-lb\">采购说明</label><textarea class=\"textarea__field\" id=\"ta-lb\" rows=\"4\"></textarea></div>"
+    },
+    "slots-hint": {
+      "capability": "slots.hint",
+      "html": "<div class=\"textarea\" data-size=\"md\" data-state=\"default\" data-invalid=\"false\"><label class=\"textarea__label\" for=\"ta-hint\">采购说明</label><textarea class=\"textarea__field\" id=\"ta-hint\" rows=\"4\" aria-describedby=\"ta-hint-hint\"></textarea><p class=\"textarea__hint\" id=\"ta-hint-hint\">支持多行，最多 500 字</p></div>"
+    },
+    "slots-error": {
+      "capability": "slots.error",
+      "html": "<div class=\"textarea\" data-size=\"md\" data-state=\"invalid\" data-invalid=\"true\"><label class=\"textarea__label\" for=\"ta-err2\">采购说明</label><textarea class=\"textarea__field\" id=\"ta-err2\" rows=\"4\" aria-invalid=\"true\" aria-describedby=\"ta-err2-error\"></textarea><p class=\"textarea__error\" id=\"ta-err2-error\" role=\"alert\">说明不能为空</p></div>"
+    },
+    "a11y-label": {
+      "capability": "a11y.label",
+      "html": "<div class=\"textarea\" data-size=\"md\" data-state=\"default\" data-invalid=\"false\"><label class=\"textarea__label\" for=\"ta-a11y\">客户备注</label><textarea class=\"textarea__field\" id=\"ta-a11y\" rows=\"4\"></textarea></div>"
+    },
+    "a11y-error-describedby": {
+      "capability": "a11y.error-describedby",
+      "html": "<div class=\"textarea\" data-size=\"md\" data-state=\"invalid\" data-invalid=\"true\"><label class=\"textarea__label\" for=\"ta-desc\">客户备注</label><textarea class=\"textarea__field\" id=\"ta-desc\" rows=\"4\" aria-invalid=\"true\" aria-describedby=\"ta-desc-error\"></textarea><p class=\"textarea__error\" id=\"ta-desc-error\" role=\"alert\">备注格式不正确</p></div>"
+    },
+    "keyboard-tab": {
+      "capability": "keyboard.tab",
+      "html": "<div class=\"textarea\" data-size=\"md\" data-state=\"default\" data-invalid=\"false\"><label class=\"textarea__label\" for=\"ta-kb\">备注</label><textarea class=\"textarea__field\" id=\"ta-kb\" rows=\"4\" placeholder=\"Tab 聚焦\"></textarea></div>"
+    },
+    "multiline-rows": {
+      "capability": "multiline.rows",
+      "html": "<div class=\"textarea\" data-size=\"md\" data-state=\"default\" data-invalid=\"false\"><label class=\"textarea__label\" for=\"ta-rows\">备注</label><textarea class=\"textarea__field\" id=\"ta-rows\" rows=\"6\" placeholder=\"可输入多行文本\"></textarea></div>"
+    }
+  }
+}

@@ -1,0 +1,95 @@
+{
+  "$schema": "a10/appearance@1",
+  "component": "textarea",
+  "recipe": "default",
+  "anatomy": [
+    "root",
+    "label",
+    "field",
+    "placeholder",
+    "helper",
+    "error"
+  ],
+  "states": {
+    "default": {
+      "field.bg": "var(--color-bg-surface)",
+      "field.fg": "var(--color-text-primary)",
+      "field.border": "var(--color-border-hairline)",
+      "placeholder": "var(--color-text-tertiary)"
+    },
+    "hover": {
+      "field.border": "var(--color-border-strong)"
+    },
+    "active": {
+      "field.border": "var(--color-border-strong)"
+    },
+    "focus-visible": {
+      "field.border": "var(--color-border-focus)",
+      "field.ring": "var(--color-border-focus)"
+    },
+    "disabled": {
+      "field.bg": "var(--color-bg-disabled)",
+      "field.fg": "var(--color-text-disabled)"
+    },
+    "selected": "not-applicable",
+    "invalid": {
+      "field.border": "var(--color-border-danger)",
+      "error": "var(--color-danger-text)"
+    },
+    "loading": "not-applicable"
+  },
+  "sizes": {
+    "xs": "not-applicable",
+    "sm": {
+      "min-height": "var(--size-control-sm)",
+      "padding-x": "var(--space-inset-sm)",
+      "padding-y": "var(--space-inset-xs)",
+      "font": "var(--text-caption)"
+    },
+    "md": {
+      "min-height": "var(--size-control-md)",
+      "padding-x": "var(--space-inset-md)",
+      "padding-y": "var(--space-inset-sm)",
+      "font": "var(--text-body)"
+    },
+    "lg": {
+      "min-height": "var(--size-control-lg)",
+      "padding-x": "var(--space-inset-lg)",
+      "padding-y": "var(--space-inset-md)",
+      "font": "var(--text-body)"
+    },
+    "xl": "not-applicable"
+  },
+  "tone": {
+    "neutral": {
+      "border": "var(--color-border-hairline)"
+    },
+    "danger": {
+      "border": "var(--color-border-danger)",
+      "fg": "var(--color-danger-text)"
+    },
+    "success": "not-applicable",
+    "warning": "not-applicable",
+    "info": "not-applicable"
+  },
+  "tokens": [
+    "--textarea-min-height",
+    "--textarea-padding-x",
+    "--textarea-padding-y",
+    "--textarea-radius",
+    "--textarea-font",
+    "--textarea-bg",
+    "--textarea-fg",
+    "--textarea-placeholder",
+    "--textarea-border",
+    "--textarea-ring",
+    "--textarea-disabled-bg",
+    "--textarea-error"
+  ],
+  "layout": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "var(--space-stack-xs)",
+    "radius": "var(--radius-control)"
+  }
+}

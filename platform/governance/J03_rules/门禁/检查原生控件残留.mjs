@@ -42,32 +42,18 @@ const RULES = [
 /* ── 显式豁免台账：文件 / 规则 / 符号(可选) / 原因 / owner / 到期日 ──
  * 到期日必须晚于当前日期；到期未迁移即红。迁移完成后应删除对应条目。 */
 const EXEMPTIONS = [
-  // ── projects 资产：P1-B 分批迁移（动态 option 模板，需项目级 stdSelect 助手与事件水合）──
-  { file: 'projects/admin-scaffold/assets/pages.js', rule: 'select', reason: 'P1-B 第二批：30 处动态 option 模板，随项目级 stdSelect 助手迁移', owner: 'frontend-coord', expires: '2027-01-15' },
-  { file: 'projects/cooladmin/assets/app.js', rule: 'select', reason: 'P1-B 第二批：10 处，随项目级 stdSelect 助手迁移', owner: 'frontend-coord', expires: '2027-01-15' },
-  { file: 'projects/crud-kit/assets/app.js', rule: 'select', reason: 'P1-B 第二批：3 处', owner: 'frontend-coord', expires: '2027-01-15' },
-  { file: 'projects/admin-scaffold/assets/app.js', rule: 'select', reason: 'P1-B 第二批：1 处', owner: 'frontend-coord', expires: '2027-01-15' },
-  { file: 'projects/admin-demo/assets/app.js', rule: 'select', reason: 'P1-B 第二批：1 处', owner: 'frontend-coord', expires: '2027-01-15' },
+  // ── 技术边界：CRUD 运行时对原生 select 的 FormData/change 语义与联动依赖，待 A02 Select 控制器客户端水合 ──
+  { file: 'platform/app-shell/A01_view/src/crud-view.mjs', rule: 'select', reason: 'CRUD 筛选/表单 enum 与联动依赖原生 select 的 FormData/change 语义；A01 Select combobox 客户端水合尚未接入（技术边界）', owner: 'frontend-coord', expires: '2027-01-15' },
+  { file: 'platform/app-shell/A01_view/src/crud-runtime.client-helpers-1.mjs', rule: 'select', reason: '批量修改弹窗 batch-field 复用原生 select 语义，同上待 Select 客户端水合（技术边界）', owner: 'frontend-coord', expires: '2027-01-15' },
 
-  // ── A01 crud-view.mjs：select 待客户端水合迁移（K2 第二批）；其余表单基础控件待 K3 标准组件补齐 ──
-  { file: 'platform/app-shell/A01_view/src/crud-view.mjs', rule: 'input-native-type', symbol: 'type="checkbox"', reason: 'checkbox 标准组件尚未补齐（改造清单 K3），P1-B 仅迁移 select', owner: 'frontend-coord', expires: '2027-01-15' },
-  { file: 'platform/app-shell/A01_view/src/crud-view.mjs', rule: 'input-native-type', symbol: 'type="file"', reason: 'file 上传标准组件尚未补齐（K3），保留运行时上传钩子', owner: 'frontend-coord', expires: '2027-01-15' },
-  { file: 'platform/app-shell/A01_view/src/crud-view.mjs', rule: 'textarea', reason: '多行文本标准组件尚未补齐（K3）', owner: 'frontend-coord', expires: '2027-01-15' },
-  { file: 'platform/app-shell/A01_view/src/crud-view.mjs', rule: 'dialog', reason: 'CRUD 运行时弹窗骨架，待 A01 Dialog 运行时水合迁移', owner: 'frontend-coord', expires: '2027-01-15' },
+  // ── 技术边界：CRUD 运行时弹窗依赖原生 dialog.showModal/close 与 A02 createDialog 焦点陷阱状态机，待 Dialog 运行时水合 ──
+  { file: 'platform/app-shell/A01_view/src/crud-view.mjs', rule: 'dialog', reason: 'CRUD 主弹窗骨架依赖原生 dialog.showModal/close 与 A02 createDialog 状态机，待 A01 Dialog 运行时水合（技术边界）', owner: 'frontend-coord', expires: '2027-01-15' },
+  { file: 'platform/app-shell/A01_view/src/crud-runtime.client-helpers-3.mjs', rule: 'dialog', reason: '主/子/确认弹窗容器依赖原生 dialog.open/showModal/close 与焦点陷阱，待 A01 Dialog 运行时水合（技术边界）', owner: 'frontend-coord', expires: '2027-01-15' },
 
-  // ── A01 客户端运行时弹窗模板：依赖原生 select/textarea 的表单收集与焦点逻辑 ──
-  { file: 'platform/app-shell/A01_view/src/crud-runtime.client-helpers-1.mjs', rule: 'select', reason: '客户端批量修改弹窗模板（batch-field），待 Select 客户端水合后迁移', owner: 'frontend-coord', expires: '2027-01-15' },
-  { file: 'platform/app-shell/A01_view/src/crud-runtime.client-helpers-1.mjs', rule: 'textarea', reason: '客户端导入 CSV 弹窗模板，待标准多行输入迁移', owner: 'frontend-coord', expires: '2027-01-15' },
-  { file: 'platform/app-shell/A01_view/src/crud-runtime.client-helpers-3.mjs', rule: 'dialog', reason: '客户端运行时 dialog 容器（crud-dialog/sub/confirm），待 Dialog 水合迁移', owner: 'frontend-coord', expires: '2027-01-15' },
-  { file: 'platform/app-shell/A01_view/src/crud-view.mjs', rule: 'select', reason: 'CRUD SSR HTML 字符串生成器 + 客户端表单收集/联动依赖原生 select 语义；待 Select 客户端水合方案（K2 第二批）', owner: 'frontend-coord', expires: '2027-01-15' },
-  { file: 'platform/app-shell/A01_view/src/crud-runtime.client-helpers-1.mjs', rule: 'input-native-type', reason: '客户端导入 CSV 弹窗表单原生 date/number 输入，待 K3 标准输入组件补齐', owner: 'frontend-coord', expires: '2027-01-15' },
-  { file: 'projects/admin-scaffold/assets/pages.js', rule: 'input-native-type', reason: 'number/checkbox 标准组件尚未补齐（K3）', owner: 'frontend-coord', expires: '2027-01-15' },
-  { file: 'projects/cooladmin/assets/app.js', rule: 'input-native-type', reason: 'number/checkbox/file 标准组件尚未补齐（K3）', owner: 'frontend-coord', expires: '2027-01-15' },
-  { file: 'projects/cooladmin/assets/app.js', rule: 'textarea', reason: '标准多行输入组件尚未补齐（K3）', owner: 'frontend-coord', expires: '2027-01-15' },
-  { file: 'projects/admin-demo/assets/app.js', rule: 'alert', reason: '演示页原生 alert，待统一接入 A01 Toast（K3）', owner: 'frontend-coord', expires: '2027-01-15' },
-  { file: 'projects/crud-kit/assets/app.js', rule: 'alert', reason: '错误提示原生 alert，待统一接入 A01 Toast（K3）', owner: 'frontend-coord', expires: '2027-01-15' },
-  { file: 'projects/crud-kit/assets/app.js', rule: 'confirm', reason: '删除确认原生 confirm，待统一接入 Dialog 确认态（K3）', owner: 'frontend-coord', expires: '2027-01-15' },
-  { file: 'platform/app-shell/A01_view/src/data-ops-view.mjs', rule: 'input-native-type', symbol: 'type="file"', reason: '导入向导文件选择，待 file 标准组件补齐（K3）', owner: 'frontend-coord', expires: '2027-01-15' },
+  // ── 技术边界：文件选择必须由浏览器原生 input[type=file] 提供安全文件句柄，A10 尚无 file 标准组件 ──
+  { file: 'platform/app-shell/A01_view/src/crud-view.mjs', rule: 'input-native-type', symbol: 'type="file"', reason: '文件字段上传依赖原生 input[type=file] 与 helpers-2 XHR 上传钩子；A10 尚无 file 标准组件（技术边界）', owner: 'frontend-coord', expires: '2027-01-15' },
+  { file: 'platform/app-shell/A01_view/src/crud-runtime.client-helpers-1.mjs', rule: 'input-native-type', symbol: 'type="file"', reason: 'CSV 导入弹窗文件选择依赖原生 input[type=file]；A10 尚无 file 标准组件（技术边界）', owner: 'frontend-coord', expires: '2027-01-15' },
+  { file: 'platform/app-shell/A01_view/src/data-ops-view.mjs', rule: 'input-native-type', symbol: 'type="file"', reason: '导入向导文件选择依赖原生 input[type=file]；A10 尚无 file 标准组件（技术边界）', owner: 'frontend-coord', expires: '2027-01-15' },
 ];
 
 /* 标准组件自身实现：不扫（它们用 h() vnode，本就不含原生标记；显式登记防误报） */
@@ -118,6 +104,7 @@ function lineOf(text, index) {
   return text.slice(0, index).split('\n').length;
 }
 
+const usedExemptions = new Set();
 function findExemption(rel, ruleId, lineText) {
   return EXEMPTIONS.find((e) => {
     if (e.file !== rel || e.rule !== ruleId) return false;
@@ -154,7 +141,7 @@ for (const root of collectRoots()) {
         const lineNo = lineOf(text, m.index);
         const lineText = lines[lineNo - 1] || '';
         const ex = findExemption(rel, rule.id, lineText);
-        if (ex) continue;
+        if (ex) { usedExemptions.add(ex); continue; }
         findings.push({ file: rel, line: lineNo, rule: rule.id, zh: rule.zh, snippet: lineText.trim().slice(0, 160) });
       }
     }
@@ -163,6 +150,10 @@ for (const root of collectRoots()) {
 
 if (asJson) {
   console.log(JSON.stringify({ scannedFiles: scanned.length, findings, ledgerErrors, exemptions: EXEMPTIONS.length }, null, 2));
+}
+
+for (const e of EXEMPTIONS) {
+  if (!usedExemptions.has(e)) ledgerErrors.push(`冗余豁免（无实际命中，请删除）：${e.file} ${e.rule}`);
 }
 
 if (ledgerErrors.length || findings.length) {

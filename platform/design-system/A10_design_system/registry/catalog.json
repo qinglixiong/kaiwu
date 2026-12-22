@@ -78,6 +78,80 @@
       "componentTokens": 13
     },
     {
+      "component": "checkbox",
+      "recipe": "default",
+      "version": "0.1.0",
+      "manifestRef": "checkbox/default",
+      "status": "active",
+      "capabilities": {
+        "supported": 11,
+        "planned": 1,
+        "unsupported": 1
+      },
+      "states": [
+        {
+          "state": "default",
+          "defined": true
+        },
+        {
+          "state": "hover",
+          "defined": true
+        },
+        {
+          "state": "active",
+          "defined": true
+        },
+        {
+          "state": "focus-visible",
+          "defined": true
+        },
+        {
+          "state": "disabled",
+          "defined": true
+        },
+        {
+          "state": "selected",
+          "defined": true
+        },
+        {
+          "state": "invalid",
+          "defined": true
+        },
+        {
+          "state": "loading",
+          "defined": false
+        }
+      ],
+      "sizes": [
+        {
+          "size": "xs",
+          "defined": false
+        },
+        {
+          "size": "sm",
+          "defined": true
+        },
+        {
+          "size": "md",
+          "defined": true
+        },
+        {
+          "size": "lg",
+          "defined": true
+        },
+        {
+          "size": "xl",
+          "defined": false
+        }
+      ],
+      "tones": [
+        "neutral",
+        "brand",
+        "danger"
+      ],
+      "componentTokens": 9
+    },
+    {
       "component": "counter-badge",
       "recipe": "default",
       "version": "0.2.0",
@@ -660,6 +734,79 @@
         "info"
       ],
       "componentTokens": 7
+    },
+    {
+      "component": "textarea",
+      "recipe": "default",
+      "version": "0.1.0",
+      "manifestRef": "textarea/default",
+      "status": "active",
+      "capabilities": {
+        "supported": 17,
+        "planned": 2,
+        "unsupported": 1
+      },
+      "states": [
+        {
+          "state": "default",
+          "defined": true
+        },
+        {
+          "state": "hover",
+          "defined": true
+        },
+        {
+          "state": "active",
+          "defined": true
+        },
+        {
+          "state": "focus-visible",
+          "defined": true
+        },
+        {
+          "state": "disabled",
+          "defined": true
+        },
+        {
+          "state": "selected",
+          "defined": false
+        },
+        {
+          "state": "invalid",
+          "defined": true
+        },
+        {
+          "state": "loading",
+          "defined": false
+        }
+      ],
+      "sizes": [
+        {
+          "size": "xs",
+          "defined": false
+        },
+        {
+          "size": "sm",
+          "defined": true
+        },
+        {
+          "size": "md",
+          "defined": true
+        },
+        {
+          "size": "lg",
+          "defined": true
+        },
+        {
+          "size": "xl",
+          "defined": false
+        }
+      ],
+      "tones": [
+        "neutral",
+        "danger"
+      ],
+      "componentTokens": 12
     },
     {
       "component": "toast",

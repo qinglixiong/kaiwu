@@ -5,11 +5,11 @@
  */
 import { permissionsOf, readPermissionOf, writePermissionOf } from '#b07';
 
-const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-
-export function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, (ch) => ESCAPES[ch]);
-}
+// 标准标记助手与 escapeHtml 抽到 crud-view-markup.mjs（浏览器运行时共用，零构建 ESM）；
+// 这里重新导出 escapeHtml 以保持既有公开面（data-ops-view / index.mjs 仍从本模块引用）。
+import { escapeHtml, standardCheckboxMarkup } from './crud-view-markup.mjs';
+import { renderTextareaHtml } from './textarea.mjs';
+export { escapeHtml };
 
 function publicField(f) {
   return {
@@ -190,7 +190,7 @@ function pushCrudFilterFields(parts, view, runtime, filters) {
       parts.push(`<label for="${id}">${escapeHtml(f.label)}</label><select id="${id}" name="filter-${escapeHtml(f.name)}"><option value="">全部</option><option value="true"${val === 'true' ? ' selected' : ''}>是</option><option value="false"${val === 'false' ? ' selected' : ''}>否</option></select>`);
     } else {
       const type = f.type === 'date' ? 'date' : f.type === 'number' || f.type === 'integer' ? 'number' : 'text';
-      parts.push(`<label for="${id}">${escapeHtml(f.label)}</label><input id="${id}" type="${type}" name="filter-${escapeHtml(f.name)}" value="${escapeHtml(value)}">`);
+      parts.push(`<label for="${id}">${escapeHtml(f.label)}</label><div class="input" data-size="md" data-state="default" data-invalid="false"><input class="input__field" id="${id}" type="${type}" name="filter-${escapeHtml(f.name)}" value="${escapeHtml(value)}"></div>`);
     }
   }
   parts.push('<button type="submit">筛选</button><button type="button" data-action="clear-filters">清空</button></form>');
@@ -218,7 +218,7 @@ function renderCrudToolbar(view, runtime, selectedIds, showDeleted) {
     if (view.capabilities.batchRemove) parts.push('<button type="button" data-action="batch-delete">批量删除</button>');
     if (view.capabilities.batchUpdate) parts.push('<button type="button" data-action="batch-update">批量修改</button>');
     parts.push(`<span data-role="selected-count">已选 ${selectedIds.length} 条</span>`);
-    if (view.softDelete && view.capabilities?.restore) parts.push(`<label><input type="checkbox" data-role="show-deleted"${showDeleted ? ' checked' : ''}> 回收站</label>`);
+    if (view.softDelete && view.capabilities?.restore) parts.push(standardCheckboxMarkup({ dataRole: 'show-deleted', checked: showDeleted === true, label: '回收站' }));
     parts.push('</div>');
   } else if (view.capabilities?.batchUpdate || view.capabilities?.batchRemove) {
     parts.push('<div class="crud-resource__toolbar" data-role="toolbar">');
@@ -233,7 +233,7 @@ function renderCrudHeaderCells(view, runtime, sort) {
   const parts = ['<table class="crud-resource__table"><thead><tr>'];
   const selectable = view.capabilities?.batchUpdate || view.capabilities?.batchRemove;
   const hasRowActions = view.actions.edit || view.actions.remove || (view.capabilities?.restore) || view.workflow?.actions?.length;
-  if (selectable) parts.push(runtime ? '<th scope="col"><input type="checkbox" data-role="select-all" aria-label="全选本页"></th>' : '<th scope="col"><span class="visually-hidden">选择</span></th>');
+  if (selectable) parts.push(runtime ? `<th scope="col">${standardCheckboxMarkup({ dataRole: 'select-all', ariaLabel: '全选本页' })}</th>` : '<th scope="col"><span class="visually-hidden">选择</span></th>');
   for (const col of view.columns) {
     if (runtime) {
       const active = sort && sort.field === col.name;
@@ -277,7 +277,7 @@ function renderCrudTableBody(view, runtime, rows, selectedIds, sort) {
     const id = escapeHtml(row.id ?? '');
     const deleted = view.softDelete ? row[view.softDelete.deletedField] === true : false;
     parts.push(`<tr data-id="${id}"${runtime && deleted ? ' data-deleted="true"' : ''}>`);
-    if (selectable) parts.push(`<td><input type="checkbox" data-role="row-select" value="${id}" aria-label="选择 ${id}"${selectedIds.includes(row.id) ? ' checked' : ''}></td>`);
+    if (selectable) parts.push(`<td>${standardCheckboxMarkup({ dataRole: 'row-select', value: row.id ?? '', checked: selectedIds.includes(row.id), ariaLabel: `选择 ${id}` })}</td>`);
     for (const col of view.columns) parts.push(`<td>${escapeHtml(displayValue(col, row[col.name], col.dict ? { [col.name]: col.dict } : null))}</td>`);
     if (hasRowActions) parts.push(renderCrudRowActions(view, runtime, row, id, deleted));
     parts.push('</tr>');
@@ -348,10 +348,10 @@ function fieldControl(field, value, error, relation = null) {
     })];
     control = `<select id="${id}" name="${name}"${describedBy}${required}${field.readonly ? ' disabled' : ''}>${opts.join('')}</select>`;
   } else if (field.type === 'boolean') {
-    control = `<input id="${id}" name="${name}" type="checkbox"${value === true ? ' checked' : ''}${field.readonly ? ' disabled' : ''}>`;
+    control = standardCheckboxMarkup({ id, name: field.name, checked: value === true, disabled: field.readonly === true, withLabelWrap: false });
   } else if (field.type === 'text' || field.type === 'json') {
     const text = value === null || value === undefined ? '' : (typeof value === 'object' ? JSON.stringify(value) : String(value));
-    control = `<textarea id="${id}" name="${name}"${describedBy}${required}${field.readonly ? ' disabled' : ''}${field.placeholder ? ` placeholder="${escapeHtml(field.placeholder)}"` : ''}>${escapeHtml(text)}</textarea>`;
+    control = renderTextareaHtml({ id, name, rows: 4, value: text, placeholder: field.placeholder || '', readonly: field.readonly === true, required: Boolean(required), describedBy, invalid: Boolean(error) });
   } else {
     const isPassword = field.persist === false && field.name === 'password';
     const type = isPassword ? 'password'
@@ -368,7 +368,7 @@ function fieldControl(field, value, error, relation = null) {
       isPassword ? 'autocomplete="new-password"' : '',
       relation ? `data-relation="${escapeHtml(relation.name)}" data-target="${escapeHtml(relation.target)}"` : '',
     ].filter(Boolean).join(' ');
-    control = `<input id="${id}" name="${name}" type="${type}"${extra ? ` ${extra}` : ''}${describedBy}${required}${field.readonly ? ' disabled' : ''} value="${isPassword ? '' : escapeHtml(value ?? '')}">`;
+    control = `<div class="input" data-size="md" data-state="${field.readonly ? 'disabled' : error ? 'invalid' : 'default'}" data-invalid="${error ? 'true' : 'false'}"><input class="input__field" id="${id}" name="${name}" type="${type}"${extra ? ` ${extra}` : ''}${describedBy}${required}${field.readonly ? ' disabled' : ''} value="${isPassword ? '' : escapeHtml(value ?? '')}"></div>`;
   }
   return `<div class="crud-form__field" data-field="${escapeHtml(field.name)}">${label}${control}${error ? `<p id="${id}-error" role="alert">${escapeHtml(error)}</p>` : ''}</div>`;
 }

@@ -1,3 +1,4 @@
+import { renderTextareaHtml } from './textarea.mjs';
 
 // 由 crud-runtime.client.mjs 拆分出的纯函数实现（经 __ctx 注入依赖）
 export function liveImpl(__ctx, message) {
@@ -326,7 +327,7 @@ export function openImportDialogImpl(__ctx) {
 
     const entry = openSimpleDialog({
       el: subDialogEl,
-      html: '<form class="crud-form crud-import" data-role="import-form"><h3 id="sub-dialog-title">导入 CSV</h3><div class="crud-form__field"><label for="import-file">选择 CSV 文件</label><input id="import-file" name="file" type="file" accept=".csv,text/csv"></div><div class="crud-form__field"><label for="import-text">或直接粘贴 CSV</label><textarea id="import-text" name="csv" rows="6"></textarea></div><div class="crud-form__actions"><button type="submit">开始导入</button><button type="button" data-action="cancel-simple">取消</button></div></form>',
+      html: `<form class="crud-form crud-import" data-role="import-form"><h3 id="sub-dialog-title">导入 CSV</h3><div class="crud-form__field"><label for="import-file">选择 CSV 文件</label><input id="import-file" name="file" type="file" accept=".csv,text/csv"></div><div class="crud-form__field"><label for="import-text">或直接粘贴 CSV</label>${renderTextareaHtml({ id: 'import-text', name: 'csv', rows: 6 })}</div><div class="crud-form__actions"><button type="submit">开始导入</button><button type="button" data-action="cancel-simple">取消</button></div></form>`,
     });
     entry.el.querySelector('[data-action="cancel-simple"]').addEventListener('click', () => entry.close());
     entry.el.querySelector('form').addEventListener('submit', async (e) => {

@@ -40,6 +40,14 @@
       "cn": "选择器",
       "category": "data-entry"
     },
+    "textarea": {
+      "cn": "多行文本",
+      "category": "data-entry"
+    },
+    "checkbox": {
+      "cn": "复选框",
+      "category": "data-entry"
+    },
     "field": {
       "cn": "表单字段",
       "category": "data-entry"

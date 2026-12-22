@@ -1,6 +1,7 @@
 /* 管理后台演示 · 前端逻辑（标准 A01 组件 + 零构建 ESM；权限由后端 D09 内核下发的 nav/perms 驱动）。 */
 import { Button, Table, h } from '/framework/a01/standard.mjs';
 import { renderVNodeToString } from '/framework/a08/string.mjs';
+import { stdInput, showToast } from './ui.js';
 
 window.addEventListener('error', (e) => {
   const el = document.getElementById('login-error');
@@ -24,6 +25,9 @@ window.addEventListener('error', (e) => {
   const loginSlot = $('login-submit');
   loginSlot.innerHTML = html(Button({ variant: 'solid', tone: 'brand', type: 'submit', id: 'login-btn' }, '登录'));
   $('logout-slot').innerHTML = html(Button({ variant: 'plain', tone: 'brand', size: 'sm', id: 'logout' }, '退出'));
+  // 登录表单原生 input 迁移为标准 Input 渲染（字段保留原 id/name，提交值与既有读取逻辑不变）
+  $('login-user-slot').innerHTML = stdInput({ id: 'login-user', name: 'username', value: 'admin', autocomplete: 'username' });
+  $('login-pass-slot').innerHTML = stdInput({ id: 'login-pass', name: 'password', type: 'password', value: 'admin123', autocomplete: 'current-password' });
 
   async function api(path, options = {}) {
     const headers = { ...(options.headers || {}) };
@@ -94,7 +98,7 @@ window.addEventListener('error', (e) => {
       bar.innerHTML = item.children.map((child) => html(Button({ variant: 'solid', tone: 'brand', size: 'sm' }, child.label))).join('');
       [...bar.querySelectorAll('button')].forEach((b, i) => {
         const child = item.children[i];
-        b.addEventListener('click', () => alert(`${child.label}（演示：需 ${child.perm} 权限才能看到此按钮）`));
+        b.addEventListener('click', () => showToast(`${child.label}（演示：需 ${child.perm} 权限才能看到此按钮）`, 'info'));
       });
       c.appendChild(bar);
       renderUsers(c);

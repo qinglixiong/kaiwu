@@ -3,6 +3,8 @@ import manifest from '../contracts/headless-components.json' with { type: 'json'
 import { Button } from './button.mjs';
 import { Table } from './table.mjs';
 import { Input } from './input.mjs';
+import { Textarea } from './textarea.mjs';
+import { Checkbox } from './checkbox.mjs';
 import { Select } from './select.mjs';
 import { Field } from './field.mjs';
 import { Dialog } from './dialog.mjs';
@@ -12,12 +14,14 @@ import { Tooltip } from './tooltip.mjs';
 import { Toast } from './toast.mjs';
 import { CounterBadge } from './counter-badge.mjs';
 
-export { Button, Table, Input, Select, Field, Dialog, Tabs, Tag, Tooltip, Toast, CounterBadge };
+export { Button, Table, Input, Textarea, Checkbox, Select, Field, Dialog, Tabs, Tag, Tooltip, Toast, CounterBadge };
 
 export const STANDARD_COMPONENTS = Object.freeze({
   button: Button,
   table: Table,
   input: Input,
+  textarea: Textarea,
+  checkbox: Checkbox,
   select: Select,
   field: Field,
   dialog: Dialog,

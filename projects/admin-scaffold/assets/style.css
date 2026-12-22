@@ -65,12 +65,30 @@ code, .tnum { font-family: var(--font-mono); font-variant-numeric: tabular-nums;
 .login-err { color: var(--red-text); font-size: 13px; margin-top: 14px; min-height: 18px; }
 .accounts { margin-top: 20px; font-size: 12px; color: var(--ink-soft); line-height: 1.8; border-top: 1px solid var(--line); padding-top: 16px; }
 
-/* ── 输入控件 ── */
-.input, .select, textarea.input { width: 100%; height: var(--control-h); padding: 0 12px; background: var(--input-bg); border: 1px solid var(--line-strong); border-radius: var(--r-xs); box-shadow: var(--edge); transition: border-color .15s, box-shadow .15s; }
-textarea.input { height: auto; padding: 10px 12px; resize: vertical; }
-.input:focus, .select:focus, textarea.input:focus { outline: none; border-color: var(--focus); box-shadow: 0 0 0 3px var(--blue-soft); }
-.input.invalid { border-color: var(--red); }
-.select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%237e888c' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
+/* ── 输入控件（A01/A10 标准结构：.input>.input__field、.select>.select__field、.textarea>.textarea__field） ── */
+.std-input, .std-select, .std-textarea { width: 100%; }
+.std-input .input__field, .std-textarea .textarea__field { width: 100%; }
+.std-input .input__field { height: var(--control-h); padding: 0 12px; background: var(--input-bg); border: 1px solid var(--line-strong); border-radius: var(--r-xs); box-shadow: var(--edge); transition: border-color .15s, box-shadow .15s; }
+.std-input .input__field:focus { outline: none; border-color: var(--focus); box-shadow: 0 0 0 3px var(--blue-soft); }
+.std-input.invalid .input__field { border-color: var(--red); }
+.std-textarea .textarea__field { min-height: 84px; padding: 10px 12px; background: var(--input-bg); border: 1px solid var(--line-strong); border-radius: var(--r-xs); resize: vertical; font: inherit; }
+.std-textarea .textarea__field:focus { outline: none; border-color: var(--focus); box-shadow: 0 0 0 3px var(--blue-soft); }
+.std-select .select__field { width: 100%; justify-content: space-between; height: var(--control-h); padding-inline: 12px; background: var(--input-bg); border: 1px solid var(--line-strong); border-radius: var(--r-xs); box-shadow: var(--edge); }
+.std-select .select__field:hover { border-color: var(--focus); }
+.std-select[data-open="true"] .select__field { border-color: var(--focus); box-shadow: 0 0 0 3px var(--blue-soft); }
+.std-select.invalid .select__field { border-color: var(--red); }
+.std-select .select__menu { width: 100%; z-index: 80; background: var(--surface-solid); border: 1px solid var(--line-strong); border-radius: var(--r-xs); box-shadow: var(--e3); padding: 4px; }
+.std-select .select__option { padding: 7px 12px; border-radius: var(--r-xs); cursor: pointer; font-size: 13px; }
+.std-select .select__option:hover { background: var(--blue-soft); }
+.std-select .select__option[aria-selected="true"] { background: var(--blue-soft); color: var(--blue); font-weight: 600; }
+.std-checkbox { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; color: var(--ink); }
+.std-checkbox .checkbox__input { width: 15px; height: 15px; accent-color: var(--blue); }
+.std-checkbox .checkbox__box { display: none; }
+/* A01 Dialog 确认框宿主（A10 .dialog__overlay 为相对定位，这里用固定宿主承载遮罩） */
+.std-modal-host { position: fixed; inset: 0; z-index: 300; display: grid; place-items: center; padding: 20px; background: var(--overlay); backdrop-filter: blur(3px); }
+.std-modal-host .dialog { inline-size: min(420px, 100%); }
+.std-modal-host .dialog__overlay { display: none; }
+.std-modal-host .dialog__surface { background: var(--surface-solid); border: 1px solid var(--glass-line); border-radius: var(--r-lg); box-shadow: var(--e3); }
 
 /* ── 登录页按钮布局（外观由 A10 标准 Button 提供） ── */
 .login-actions { margin-top: 24px; display: flex; }

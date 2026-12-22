@@ -417,6 +417,78 @@
         "value": "1"
       },
       "manifestRef": "counter-badge/default"
+    },
+    "textarea": {
+      "element": "div",
+      "role": null,
+      "attrs": {
+        "rows": "4"
+      },
+      "dataAttributes": [
+        "data-size",
+        "data-state",
+        "data-invalid"
+      ],
+      "slots": [
+        "label",
+        "hint",
+        "error"
+      ],
+      "intents": [],
+      "constraints": [
+        "必须有可见 label 或 aria-label",
+        "错误信息用 aria-describedby 关联并以 role=alert 播报",
+        "占位符不得替代标签；多行文本使用原生 textarea 语义",
+        "只读态可聚焦可复制，禁用态不进入 Tab 顺序"
+      ],
+      "markup": "<div class=\"textarea\" data-size=\"md\" data-state=\"default\" data-invalid=\"false\">\n  <label class=\"textarea__label\" for=\"{{id}}\">{{label}}</label>\n  <textarea class=\"textarea__field\" id=\"{{id}}\" name=\"{{name}}\" rows=\"4\" aria-describedby=\"{{id}}-hint {{id}}-error\">{{value}}</textarea>\n  <p class=\"textarea__hint\" id=\"{{id}}-hint\">{{hint}}</p>\n  <p class=\"textarea__error\" id=\"{{id}}-error\" role=\"alert\">{{error}}</p>\n</div>",
+      "apg": "textbox",
+      "nameFrom": [
+        "label"
+      ],
+      "sample": {
+        "id": "remark",
+        "label": "备注",
+        "name": "remark",
+        "hint": "支持多行输入",
+        "error": "",
+        "value": ""
+      },
+      "manifestRef": "textarea/default"
+    },
+    "checkbox": {
+      "element": "div",
+      "role": null,
+      "attrs": {
+        "type": "checkbox"
+      },
+      "dataAttributes": [
+        "data-size",
+        "data-state",
+        "data-invalid"
+      ],
+      "slots": [
+        "label"
+      ],
+      "intents": [],
+      "constraints": [
+        "必须有可见 label 或 aria-label",
+        "原生 input[type=checkbox] 保留以支持表单提交与 Space 键盘语义",
+        "选中态由原生 checked 与 data-state=checked 共同表达",
+        "禁用态不进入 Tab 顺序；校验失败输出 aria-invalid=true"
+      ],
+      "markup": "<div class=\"checkbox\" data-size=\"md\" data-state=\"default\" data-invalid=\"false\">\n  <label class=\"checkbox__label\" for=\"{{id}}\">\n    <input class=\"checkbox__input\" id=\"{{id}}\" name=\"{{name}}\" type=\"checkbox\" value=\"{{value}}\" />\n    <span class=\"checkbox__box\" aria-hidden=\"true\"></span>\n    <span class=\"checkbox__text\">{{label}}</span>\n  </label>\n</div>",
+      "apg": "checkbox",
+      "nameFrom": [
+        "label"
+      ],
+      "sample": {
+        "id": "agree",
+        "label": "我已阅读并同意",
+        "name": "agree",
+        "value": "1"
+      },
+      "manifestRef": "checkbox/default"
     }
   }
 }

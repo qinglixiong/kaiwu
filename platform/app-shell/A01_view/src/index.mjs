@@ -3,7 +3,7 @@
 export { renderComponent, COMPONENT_RENDERERS, COMPONENT_NAMES, VNODE_PROTOCOL, h, portal, fragment, cls } from './headless/index.mjs';
 // S41/S42 标准组件声明式 API（A10 清单为唯一规范源；项目只经这里声明式消费）
 export {
-  Button, Table, Input, Select, Field, Dialog, Tabs, Tag, Tooltip, Toast, CounterBadge,
+  Button, Table, Input, Textarea, Checkbox, Select, Field, Dialog, Tabs, Tag, Tooltip, Toast, CounterBadge,
   STANDARD_COMPONENTS, HEADLESS_MANIFEST, HEADLESS_COMPONENTS, HEADLESS_PROTOCOLS,
 } from './public-exports.mjs';
 // S26 新增通用资源页投影；既有契约/壳生成物不变。

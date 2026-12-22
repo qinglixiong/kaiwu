@@ -4,6 +4,8 @@ export { h, portal, fragment, cls } from './headless/vnode.mjs';
 export { Button } from './button.mjs';
 export { Table } from './table.mjs';
 export { Input } from './input.mjs';
+export { Textarea } from './textarea.mjs';
+export { Checkbox } from './checkbox.mjs';
 export { Select } from './select.mjs';
 export { Field } from './field.mjs';
 export { Dialog } from './dialog.mjs';

@@ -62,7 +62,8 @@ test('S28 运行时视图：筛选/排序/回收站/附件进度/只读投影', 
   assert.match(html, /name="filter-name" value="甲"/);
   assert.match(html, /data-role="select-all"/);
   assert.match(html, /data-role="row-select"/);
-  assert.match(html, /data-role="show-deleted" checked/);
+  // 标准 Checkbox 标记后属性顺序由组件助手统一输出，断言改为顺序无关：同一 input 同时带 data-role 与 checked
+  assert.match(html, /<input[^>]*data-role="show-deleted"[^>]*checked|<input[^>]*checked[^>]*data-role="show-deleted"/);
   assert.match(html, /data-action="sort" data-field="name"/);
   assert.match(html, /aria-sort="descending"/);
   assert.match(html, /data-action="workflow" data-verb="pay"/);

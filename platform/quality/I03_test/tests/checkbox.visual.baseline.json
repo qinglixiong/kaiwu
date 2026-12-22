@@ -1,0 +1,54 @@
+{
+  "schema": "component-visual-baseline/1",
+  "component": "checkbox",
+  "recipe": "default",
+  "version": "0.1.0",
+  "lookCssSha256": "1d862b4a962226c57f0842644ab16c160760f56a06d6d5962d6773088e947b55",
+  "tokensCssSha256": "c714faa7de1bbc9fcfa2762461b8009585f6b3f9829897d49558b2fb12cc2ee8",
+  "previews": {
+    "base": {
+      "capability": "base",
+      "html": "<div class=\"checkbox\" data-size=\"md\" data-state=\"default\" data-checked=\"false\" data-invalid=\"false\"><label class=\"checkbox__label\" for=\"cb-base\"><input class=\"checkbox__input\" type=\"checkbox\" id=\"cb-base\" value=\"\"><span class=\"checkbox__box\" aria-hidden=\"true\"></span><span class=\"checkbox__text\">启用</span></label></div>"
+    },
+    "size-sm": {
+      "capability": "size.sm",
+      "html": "<div class=\"checkbox\" data-size=\"sm\" data-state=\"default\" data-checked=\"false\" data-invalid=\"false\"><label class=\"checkbox__label\" for=\"cb-sm\"><input class=\"checkbox__input\" type=\"checkbox\" id=\"cb-sm\" value=\"\"><span class=\"checkbox__box\" aria-hidden=\"true\"></span><span class=\"checkbox__text\">小号</span></label></div>"
+    },
+    "size-md": {
+      "capability": "size.md",
+      "html": "<div class=\"checkbox\" data-size=\"md\" data-state=\"default\" data-checked=\"false\" data-invalid=\"false\"><label class=\"checkbox__label\" for=\"cb-md\"><input class=\"checkbox__input\" type=\"checkbox\" id=\"cb-md\" value=\"\"><span class=\"checkbox__box\" aria-hidden=\"true\"></span><span class=\"checkbox__text\">中号</span></label></div>"
+    },
+    "size-lg": {
+      "capability": "size.lg",
+      "html": "<div class=\"checkbox\" data-size=\"lg\" data-state=\"default\" data-checked=\"false\" data-invalid=\"false\"><label class=\"checkbox__label\" for=\"cb-lg\"><input class=\"checkbox__input\" type=\"checkbox\" id=\"cb-lg\" value=\"\"><span class=\"checkbox__box\" aria-hidden=\"true\"></span><span class=\"checkbox__text\">大号</span></label></div>"
+    },
+    "state-default": {
+      "capability": "state.default",
+      "html": "<div class=\"checkbox\" data-size=\"md\" data-state=\"default\" data-checked=\"false\" data-invalid=\"false\"><label class=\"checkbox__label\" for=\"cb-def\"><input class=\"checkbox__input\" type=\"checkbox\" id=\"cb-def\" value=\"\"><span class=\"checkbox__box\" aria-hidden=\"true\"></span><span class=\"checkbox__text\">默认</span></label></div>"
+    },
+    "state-checked": {
+      "capability": "state.checked",
+      "html": "<div class=\"checkbox\" data-size=\"md\" data-state=\"checked\" data-checked=\"true\" data-invalid=\"false\"><label class=\"checkbox__label\" for=\"cb-chk\"><input class=\"checkbox__input\" type=\"checkbox\" id=\"cb-chk\" value=\"\" checked><span class=\"checkbox__box\" aria-hidden=\"true\"></span><span class=\"checkbox__text\">已选中</span></label></div>"
+    },
+    "state-disabled": {
+      "capability": "state.disabled",
+      "html": "<div class=\"checkbox\" data-size=\"md\" data-state=\"disabled\" data-checked=\"false\" data-invalid=\"false\"><label class=\"checkbox__label\" for=\"cb-dis\"><input class=\"checkbox__input\" type=\"checkbox\" id=\"cb-dis\" value=\"\" disabled><span class=\"checkbox__box\" aria-hidden=\"true\"></span><span class=\"checkbox__text\">不可用</span></label></div>"
+    },
+    "state-invalid": {
+      "capability": "state.invalid",
+      "html": "<div class=\"checkbox\" data-size=\"md\" data-state=\"invalid\" data-checked=\"false\" data-invalid=\"true\"><label class=\"checkbox__label\" for=\"cb-err\"><input class=\"checkbox__input\" type=\"checkbox\" id=\"cb-err\" value=\"\" aria-invalid=\"true\"><span class=\"checkbox__box\" aria-hidden=\"true\"></span><span class=\"checkbox__text\">必选项</span></label></div>"
+    },
+    "slots-label": {
+      "capability": "slots.label",
+      "html": "<div class=\"checkbox\" data-size=\"md\" data-state=\"default\" data-checked=\"false\" data-invalid=\"false\"><label class=\"checkbox__label\" for=\"cb-lb\"><input class=\"checkbox__input\" type=\"checkbox\" id=\"cb-lb\" value=\"\"><span class=\"checkbox__box\" aria-hidden=\"true\"></span><span class=\"checkbox__text\">我已阅读并同意条款</span></label></div>"
+    },
+    "a11y-label": {
+      "capability": "a11y.label",
+      "html": "<div class=\"checkbox\" data-size=\"md\" data-state=\"default\" data-checked=\"false\" data-invalid=\"false\"><label class=\"checkbox__label\" for=\"cb-a11y\"><input class=\"checkbox__input\" type=\"checkbox\" id=\"cb-a11y\" value=\"\"><span class=\"checkbox__box\" aria-hidden=\"true\"></span><span class=\"checkbox__text\">记住我</span></label></div>"
+    },
+    "keyboard-space-toggle": {
+      "capability": "keyboard.space-toggle",
+      "html": "<div class=\"checkbox\" data-size=\"md\" data-state=\"default\" data-checked=\"false\" data-invalid=\"false\"><label class=\"checkbox__label\" for=\"cb-kb\"><input class=\"checkbox__input\" type=\"checkbox\" id=\"cb-kb\" value=\"\"><span class=\"checkbox__box\" aria-hidden=\"true\"></span><span class=\"checkbox__text\">Tab 聚焦后按 Space</span></label></div>"
+    }
+  }
+}

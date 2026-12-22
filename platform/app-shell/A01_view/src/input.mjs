@@ -9,7 +9,7 @@ const PROPS = [
   'disabled', 'readonly', 'invalid', 'required', 'autocomplete', 'aria-label',
   'onChange', 'onBlur', 'onKeydown',
 ];
-const TYPES = Object.freeze(['text', 'email', 'password', 'search', 'number', 'tel', 'url']);
+const TYPES = Object.freeze(['text', 'email', 'password', 'search', 'number', 'date', 'tel', 'url']);
 const SIZES = Object.freeze(['sm', 'md', 'lg']);
 
 export function Input(props = {}, content) {

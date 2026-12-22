@@ -1,0 +1,51 @@
+/* checkbox · 默认方案 —— 只写外观，行为与绑定不在本层 */
+:where(.checkbox) {
+  --checkbox-size: var(--size-control-md);
+  --checkbox-box-bg: var(--color-bg-surface);
+  --checkbox-border: var(--color-border-strong);
+  --checkbox-checked-bg: var(--color-brand-bg);
+  --checkbox-checked-border: var(--color-brand-bg);
+  --checkbox-check-color: var(--color-brand-text-on);
+  --checkbox-focus-ring: var(--color-border-focus);
+  --checkbox-disabled-bg: var(--color-bg-disabled);
+  --checkbox-error: var(--color-border-danger);
+}
+
+.checkbox { display: inline-flex; align-items: center; gap: var(--space-inline-sm); cursor: pointer; font: var(--text-body); color: var(--color-text-primary); }
+.checkbox__label { display: inline-flex; align-items: center; gap: var(--space-inline-sm); cursor: pointer; }
+
+/* 原生 input 保留在 DOM 中以支持表单提交与键盘语义，视觉上隐藏（零尺寸 + 透明，仍可聚焦） */
+.checkbox__input { position: absolute; inline-size: 0; block-size: 0; padding: 0; border: 0; opacity: 0; overflow: hidden; }
+
+.checkbox__box {
+  position: relative;
+  inline-size: var(--checkbox-size);
+  block-size: var(--checkbox-size);
+  flex: 0 0 auto;
+  border: var(--border-hairline) solid var(--checkbox-border);
+  border-radius: var(--radius-control);
+  background: var(--checkbox-box-bg);
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+.checkbox__box::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  inline-size: 30%;
+  block-size: 55%;
+  border-inline-end: var(--border-strong) solid var(--checkbox-check-color);
+  border-block-end: var(--border-strong) solid var(--checkbox-check-color);
+  transform: rotate(45deg) scale(0);
+  transition: transform 120ms ease;
+}
+.checkbox__input:checked + .checkbox__box { background: var(--checkbox-checked-bg); border-color: var(--checkbox-checked-border); }
+.checkbox__input:checked + .checkbox__box::after { transform: rotate(45deg) scale(1); }
+.checkbox__input:hover + .checkbox__box { border-color: var(--checkbox-focus-ring); }
+.checkbox__input:focus-visible + .checkbox__box { outline: var(--border-strong) solid var(--checkbox-focus-ring); outline-offset: 0; }
+.checkbox__input:disabled + .checkbox__box { background: var(--checkbox-disabled-bg); border-color: var(--color-border-hairline); }
+.checkbox__input:disabled ~ .checkbox__text { color: var(--color-text-disabled); cursor: not-allowed; }
+.checkbox[data-invalid="true"] .checkbox__box { border-color: var(--checkbox-error); }
+.checkbox[data-size="sm"] { --checkbox-size: var(--size-control-sm); font: var(--text-caption); }
+.checkbox[data-size="lg"] { --checkbox-size: var(--size-control-lg); }
+.checkbox__text { line-height: 1.4; }
