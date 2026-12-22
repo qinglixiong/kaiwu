@@ -1,7 +1,7 @@
 import { h } from '#a01';
 import {
-  btn, ico, iconBtn, stack, field, selectField, hiddenInput, csrf, dialog,
-  managedTable, badge, badgeTone, t, dash, listPageModel,
+  btn, iconSvg, iconBtn, stack, field, selectField, hiddenInput, csrf, dialog,
+  managedTable, badge, badgeTone, toText, dash, listPageModel,
 } from '../../../../../shared/ui/kit.mjs';
 
 const ROUTE = '/cockpit/business/registry/ledger';
@@ -35,11 +35,11 @@ export default function view(ctx) {
 
   const columns = [
     { key: 'at', title: '时间', widthVar: '--hs-c-table-col-datetime', sortable: true, render: (r) => fmtAt(r.at), text: (r) => r.at },
-    { key: 'category', title: '类别', widthVar: '--hs-c-table-col-name-sm', sortable: true, render: (r) => t(r.categoryName), text: (r) => r.categoryName },
-    { key: 'subject', title: '主体', widthVar: '--hs-c-table-col-text-sm', muted: true, sortable: true, render: (r) => t(r.subject), text: (r) => r.subject },
-    { key: 'summary', title: '摘要', sortable: true, render: (r) => t(r.summary), text: (r) => r.summary + ' ' + r.content },
+    { key: 'category', title: '类别', widthVar: '--hs-c-table-col-name-sm', sortable: true, render: (r) => toText(r.categoryName), text: (r) => r.categoryName },
+    { key: 'subject', title: '主体', widthVar: '--hs-c-table-col-text-sm', muted: true, sortable: true, render: (r) => toText(r.subject), text: (r) => r.subject },
+    { key: 'summary', title: '摘要', sortable: true, render: (r) => toText(r.summary), text: (r) => r.summary + ' ' + r.content },
     { key: 'status', title: '状态', widthVar: '--hs-c-table-col-tag-sm', align: 'center', sortable: true, render: (r) => badge(statusText(r.status), r.status === 'done' ? 'success' : r.status === 'doing' ? 'brand' : r.status === 'open' ? 'warn' : 'neutral'), text: (r) => statusText(r.status) },
-    { key: 'by', title: '登记者', widthVar: '--hs-c-table-col-name-sm', muted: true, sortable: true, render: (r) => t(r.by), text: (r) => r.by },
+    { key: 'by', title: '登记者', widthVar: '--hs-c-table-col-name-sm', muted: true, sortable: true, render: (r) => toText(r.by), text: (r) => r.by },
   ];
 
   const viewBar = h('div', { class: 'hs-view-bar' }, [

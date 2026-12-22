@@ -2,9 +2,9 @@
 // 只输出原外观套已定义的 hs-* 类，交互由 C05 客户端增强（搜索/排序/分页/显示列/导出/弹窗/确认）。
 import { h, createPageModel, Button, Table } from '#a01';
 
-export const t = (v) => (v === undefined || v === null || v === false ? '' : String(v));
+export const toText = (v) => (v === undefined || v === null || v === false ? '' : String(v));
 const ICON_ALIAS = { columns3: 'columns', 'columns-3': 'columns', house: 'home', 'file-text': 'file', 'panel-left-close': 'panel-left' };
-export const ico = (name, size = 'sm', tone = 'inherit', extra = '') => {
+export const iconSvg = (name, size = 'sm', tone = 'inherit', extra = '') => {
   const id = ICON_ALIAS[name] || name;
   return h('svg', { class: `hs-icon ${extra}`.trim(), viewBox: '0 0 24 24', 'data-size': size, 'data-tone': tone, 'aria-hidden': 'true' }, h('use', { href: `#icon-${id}` }));
 };
@@ -75,13 +75,13 @@ export function pageModel(ctx, { title, desc = '', actions = [], children = [], 
 export const stack = (children, { row = false, gap = 3, wrap = false, between = false, center = false, extra = '' } = {}) =>
   h('div', { class: `hs-stack ${row ? 'is-row' : 'is-column'} is-gap-${gap} is-align-${center ? 'center' : (row ? 'center' : 'stretch')} is-justify-${between ? 'between' : 'start'}${wrap ? ' is-wrap' : ''} ${extra}`.trim() }, children);
 
-export const text = (v, variant = 'body', tone = 'secondary') => h('span', { class: 'hs-text', 'data-variant': variant, 'data-tone': tone }, t(v));
+export const text = (v, variant = 'body', tone = 'secondary') => h('span', { class: 'hs-text', 'data-variant': variant, 'data-tone': tone }, toText(v));
 
 export function field({ label, name, value = '', type = 'text', placeholder = '', required = false, help = '', textarea = false, attrs = {} }) {
   const id = `fld-${name}`;
   const control = textarea
-    ? h('textarea', { id, class: 'hs-input-el hs-textarea-el', name, placeholder, required, ...attrs }, t(value))
-    : h('input', { id, class: 'hs-input-el', name, type, value: t(value), placeholder, required, ...attrs });
+    ? h('textarea', { id, class: 'hs-input-el hs-textarea-el', name, placeholder, required, ...attrs }, toText(value))
+    : h('input', { id, class: 'hs-input-el', name, type, value: toText(value), placeholder, required, ...attrs });
   return h('div', { class: 'hs-field hs-form-field', 'data-scope': 'field', 'data-part': 'root' }, [
     h('label', { class: 'hs-field-label', for: id }, [label, required ? ' *' : '']),
     h('span', { class: 'hs-input', 'data-size': 'md' }, control),
@@ -91,7 +91,7 @@ export function field({ label, name, value = '', type = 'text', placeholder = ''
 
 export function selectField({ label, name, value = '', options = [], required = false, help = '', empty = '' }) {
   const id = `fld-${name}`;
-  const opts = [empty ? h('option', { value: '' }, empty) : null, ...options.map((o) => h('option', { value: t(o.value), selected: String(o.value) === String(value) }, t(o.label)))];
+  const opts = [empty ? h('option', { value: '' }, empty) : null, ...options.map((o) => h('option', { value: toText(o.value), selected: String(o.value) === String(value) }, toText(o.label)))];
   return h('div', { class: 'hs-field hs-form-field', 'data-scope': 'field', 'data-part': 'root' }, [
     h('label', { class: 'hs-field-label', for: id }, [label, required ? ' *' : '']),
     h('span', { class: 'hs-input', 'data-size': 'md' }, h('select', { id, class: 'hs-input-el hs-select-el', name, required }, opts)),
@@ -99,7 +99,7 @@ export function selectField({ label, name, value = '', options = [], required = 
   ]);
 }
 
-export const hiddenInput = (name, value) => h('input', { type: 'hidden', name, value: t(value) });
+export const hiddenInput = (name, value) => h('input', { type: 'hidden', name, value: toText(value) });
 export const csrf = (ctx) => h('input', { type: 'hidden', name: '_csrf', value: ctx.session.csrf });
 export const formGrid = (children, cols = 1) => h('div', { class: `hs-form-grid is-cols-${cols}` }, children);
 
@@ -149,10 +149,10 @@ export function managedTable({
     const def = byKey.get(col.field);
     if (!def) return '';
     if (typeof def.render === 'function') return def.render(row.__row);
-    return t(row.__row[def.key]);
+    return toText(row.__row[def.key]);
   };
   const empty = h('div', { class: 'hs-empty', 'data-empty-state': '1', hidden: rows.length > 0 }, [
-    ico(emptyIcon, 'lg', 'tertiary'),
+    iconSvg(emptyIcon, 'lg', 'tertiary'),
     h('div', { class: 'hs-empty-title' }, emptyTitle),
     emptyDesc ? h('div', { class: 'hs-empty-desc' }, emptyDesc) : null,
     emptyAction,
@@ -163,7 +163,7 @@ export function managedTable({
     h('div', { class: 'hs-stack is-column is-gap-3 is-align-stretch is-justify-start' }, [
       head,
       h('div', { class: 'hs-toolbar hs-managed-toolbar' }, [
-        showSearch ? h('span', { class: 'hs-input hs-managed-search', 'data-size': 'md' }, [ico('search', 'sm', 'tertiary'), h('input', { class: 'hs-input-el', placeholder: searchPlaceholder, value: '', 'data-table-search': id })]) : null,
+        showSearch ? h('span', { class: 'hs-input hs-managed-search', 'data-size': 'md' }, [iconSvg('search', 'sm', 'tertiary'), h('input', { class: 'hs-input-el', placeholder: searchPlaceholder, value: '', 'data-table-search': id })]) : null,
         ...toolbarLeft,
         h('span', { class: 'hs-toolbar-spacer' }),
         compactToolbar ? null : h('div', { class: 'hs-toolbar-group' }, [
@@ -195,7 +195,7 @@ export function managedTable({
         h('div', { class: 'hs-stack is-row is-gap-2 is-align-center is-justify-start is-wrap' }, [
           h('span', { class: 'hs-text', 'data-variant': 'caption', 'data-tone': 'tertiary', 'data-table-count': id }, `共 ${total} 条 · 第 1/${pages} 页`),
           h('span', { class: 'hs-select hs-managed-page-size' }, h('button', { type: 'button', class: 'hs-select-trigger', 'data-page-size-trigger': id, 'aria-haspopup': 'listbox', 'aria-expanded': 'false' }, [
-            h('span', { 'data-page-size-label': id }, `${pageSize} 条/页`), ico('chevron-down', 'xs', 'inherit'),
+            h('span', { 'data-page-size-label': id }, `${pageSize} 条/页`), iconSvg('chevron-down', 'xs', 'inherit'),
           ])),
         ]),
         h('nav', { class: 'hs-pag', 'aria-label': 'pagination', 'data-pag': id }, [
@@ -213,9 +213,9 @@ export function listPageModel(ctx, opts) {
 }
 
 export const emptyState = ({ icon = 'folder', title = '暂无数据', desc = '', action = null } = {}) =>
-  h('div', { class: 'hs-empty' }, [ico(icon, 'lg', 'tertiary'), h('div', { class: 'hs-empty-title' }, title), desc ? h('div', { class: 'hs-empty-desc' }, desc) : null, action]);
+  h('div', { class: 'hs-empty' }, [iconSvg(icon, 'lg', 'tertiary'), h('div', { class: 'hs-empty-title' }, title), desc ? h('div', { class: 'hs-empty-desc' }, desc) : null, action]);
 
-export const badge = (label, tone = 'neutral') => h('span', { class: 'hs-badge', 'data-tone': tone }, t(label));
+export const badge = (label, tone = 'neutral') => h('span', { class: 'hs-badge', 'data-tone': tone }, toText(label));
 export const badgeTone = { 已发布: 'success', 已完成: 'success', 已交付: 'success', 进行中: 'brand', 规划中: 'warn', 暂停: 'neutral', 草稿: 'neutral', 已归档: 'neutral', 收入: 'success', 支出: 'warn', 正常: 'success', 启用: 'success', 停用: 'neutral' };
 
 export const dash = ($ => $)('—');

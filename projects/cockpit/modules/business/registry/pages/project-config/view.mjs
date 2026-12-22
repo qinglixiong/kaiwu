@@ -1,7 +1,7 @@
 import { h } from '#a01';
 import {
-  btn, ico, pageModel, stack, field, selectField, hiddenInput, csrf, formGrid,
-  managedTable, badge, badgeTone, t, dash,
+  btn, iconSvg, pageModel, stack, field, selectField, hiddenInput, csrf, formGrid,
+  managedTable, badge, badgeTone, toText, dash,
 } from '../../../../../shared/ui/kit.mjs';
 
 export default function view(ctx) {
@@ -11,7 +11,7 @@ export default function view(ctx) {
   const canWrite = ctx.can('write', 'business');
   const back = btn('返回项目表', { variant: 'ghost', href: '/cockpit/business/registry/projects', icon: 'arrow-left' });
   if (!project) {
-    return pageModel(ctx, { title: '项目配置', desc: '还没有项目可配置。', actions: [back], children: stack([h('div', { class: 'hs-empty' }, [ico('folder', 'lg', 'tertiary'), h('div', { class: 'hs-empty-title' }, '还没有项目')])]) });
+    return pageModel(ctx, { title: '项目配置', desc: '还没有项目可配置。', actions: [back], children: stack([h('div', { class: 'hs-empty' }, [iconSvg('folder', 'lg', 'tertiary'), h('div', { class: 'hs-empty-title' }, '还没有项目')])]) });
   }
   const ledger = ctx.db.list('ledger').filter((l) => l.projectId === project.id);
   const artifacts = ctx.db.list('artifacts').filter((a) => a.projectId === project.id);
@@ -61,19 +61,19 @@ export default function view(ctx) {
 
   const ledgerRows = ledger.map((l) => ({ ...l, at: l.date, category: cName(l.categoryId), summary: l.title, status: l.direction, amount: `¥${Number(l.amount || 0).toFixed(2)}` }));
   const ledgerCols = [
-    { key: 'at', title: '时间', widthVar: '--hs-c-table-col-datetime', render: (r) => t(r.at) },
-    { key: 'category', title: '类别', widthVar: '--hs-c-table-col-name-sm', render: (r) => t(r.category) },
-    { key: 'summary', title: '摘要', render: (r) => t(r.summary) },
+    { key: 'at', title: '时间', widthVar: '--hs-c-table-col-datetime', render: (r) => toText(r.at) },
+    { key: 'category', title: '类别', widthVar: '--hs-c-table-col-name-sm', render: (r) => toText(r.category) },
+    { key: 'summary', title: '摘要', render: (r) => toText(r.summary) },
     { key: 'status', title: '状态', widthVar: '--hs-c-table-col-tag-sm', align: 'center', render: (r) => badge(r.status, badgeTone[r.status] || 'neutral') },
-    { key: 'amount', title: '金额', widthVar: '--hs-c-table-col-amount', align: 'right', render: (r) => t(r.amount) },
+    { key: 'amount', title: '金额', widthVar: '--hs-c-table-col-amount', align: 'right', render: (r) => toText(r.amount) },
   ];
   const artifactRows = artifacts.map((a) => ({ ...a, verdict: a.status || '草稿' }));
   const artifactCols = [
-    { key: 'name', title: '名称', render: (r) => t(r.name) },
-    { key: 'version', title: '版本', widthVar: '--hs-c-table-col-text-sm', muted: true, render: (r) => t(r.version || '—') },
-    { key: 'kind', title: '类型', widthVar: '--hs-c-table-col-name-sm', muted: true, render: (r) => t(r.kind || '—') },
+    { key: 'name', title: '名称', render: (r) => toText(r.name) },
+    { key: 'version', title: '版本', widthVar: '--hs-c-table-col-text-sm', muted: true, render: (r) => toText(r.version || '—') },
+    { key: 'kind', title: '类型', widthVar: '--hs-c-table-col-name-sm', muted: true, render: (r) => toText(r.kind || '—') },
     { key: 'verdict', title: '判定', widthVar: '--hs-c-table-col-tag-sm', render: (r) => badge(r.verdict, badgeTone[r.verdict] || 'neutral') },
-    { key: 'path', title: '来源', widthVar: '--hs-c-table-col-text-lg', muted: true, mono: true, render: (r) => t(r.path || '—') },
+    { key: 'path', title: '来源', widthVar: '--hs-c-table-col-text-lg', muted: true, mono: true, render: (r) => toText(r.path || '—') },
   ];
 
   return pageModel(ctx, {

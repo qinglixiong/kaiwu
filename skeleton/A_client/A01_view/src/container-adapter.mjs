@@ -3,6 +3,13 @@
 // 本模块只做信封编解码、主题令牌与浮层排序校验；宿主生命周期与错误隔离由 C05 容器桥接端口负责。
 import { CONTAINER_ADAPTER_CONTRACT } from '#a10';
 
+export class ContainerProtocolError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = 'ContainerProtocolError';
+  }
+}
+
 const PROTOCOL = CONTAINER_ADAPTER_CONTRACT.protocol;
 export const CONTAINER_CHANNEL = PROTOCOL.channel;
 export const CONTAINER_PROTOCOL_VERSION = PROTOCOL.version;
@@ -19,9 +26,9 @@ const typesFor = (direction) => {
 
 export function createContainerEnvelope({ id, direction, type, payload, replyTo } = {}) {
   const types = typesFor(direction);
-  if (!types) throw new Error(`容器消息方向非法：${String(direction)}`);
-  if (!types.has(type)) throw new Error(`容器消息类型 ${String(type)} 不属于方向 ${direction}`);
-  if (!isPlainObject(payload)) throw new Error('容器消息 payload 必须是对象');
+  if (!types) throw new ContainerProtocolError(`容器消息方向非法：${String(direction)}`);
+  if (!types.has(type)) throw new ContainerProtocolError(`容器消息类型 ${String(type)} 不属于方向 ${direction}`);
+  if (!isPlainObject(payload)) throw new ContainerProtocolError('容器消息 payload 必须是对象');
   return {
     channel: CONTAINER_CHANNEL,
     protocolVersion: CONTAINER_PROTOCOL_VERSION,

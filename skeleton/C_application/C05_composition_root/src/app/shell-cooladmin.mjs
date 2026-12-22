@@ -2,6 +2,7 @@
 // 槽位能力唯一源＝A10 shells/cooladmin/capabilities.json；外观唯一源＝shells/cooladmin/look.css（本文件只产结构 VNode）。
 // 不支持/降级槽位一律按能力声明显式处理：provided 渲染、degraded 嵌入目标槽、unsupported 直接抛壳契约错误，不静默丢内容。
 import { h, Button } from '#a01';
+import { ShellContractError } from './shell-errors.mjs';
 
 const text = (v) => (v === undefined || v === null || v === false ? '' : String(v));
 const SHELL_OWNED = Object.freeze(['project-switcher', 'brand', 'primary-nav', 'tabs', 'user-menu', 'main']);
@@ -14,12 +15,12 @@ const icon = (name, size = 'sm') => h('svg', { class: 'ca-icon', viewBox: '0 0 2
 
 function assertPageSlots(slots, caps) {
   for (const sid of Object.keys(slots)) {
-    if (SHELL_OWNED.includes(sid)) throw new Error(`槽位 ${sid} 由 cooladmin 壳自有，页面不得注入`);
+    if (SHELL_OWNED.includes(sid)) throw new ShellContractError(`槽位 ${sid} 由 cooladmin 壳自有，页面不得注入`);
     const cap = caps[sid];
-    if (!cap) throw new Error(`cooladmin 适配器不认识槽位：${sid}`);
-    if (cap.state === 'unsupported') throw new Error(`壳 cooladmin 不支持槽位 ${sid}（未声明降级）`);
-    if (cap.state === 'degraded' && cap.degradation?.target !== INLINE_DEGRADED[sid]) throw new Error(`cooladmin 适配器未实现槽位 ${sid} 的降级目标 ${cap.degradation?.target}`);
-    if (cap.state === 'provided' && !INJECTABLE_PROVIDED.includes(sid)) throw new Error(`cooladmin 适配器尚未实现页面注入槽位：${sid}`);
+    if (!cap) throw new ShellContractError(`cooladmin 适配器不认识槽位：${sid}`);
+    if (cap.state === 'unsupported') throw new ShellContractError(`壳 cooladmin 不支持槽位 ${sid}（未声明降级）`);
+    if (cap.state === 'degraded' && cap.degradation?.target !== INLINE_DEGRADED[sid]) throw new ShellContractError(`cooladmin 适配器未实现槽位 ${sid} 的降级目标 ${cap.degradation?.target}`);
+    if (cap.state === 'provided' && !INJECTABLE_PROVIDED.includes(sid)) throw new ShellContractError(`cooladmin 适配器尚未实现页面注入槽位：${sid}`);
   }
 }
 
@@ -120,7 +121,7 @@ function buildProcessBar(currentTitle, currentHref) {
 }
 
 export function renderCooladminShell({ mounted = [], currentProject, currentPage, title, session, profileName, flash, pageModel, layout, query = {}, defaultShell = 'console', defaultAppearance = 'standard', version = '0.1.0' }) {
-  if (!pageModel || typeof pageModel !== 'object' || !pageModel.content) throw new Error('renderCooladminShell 需要页面模型（pageModel.content）');
+  if (!pageModel || typeof pageModel !== 'object' || !pageModel.content) throw new ShellContractError('renderCooladminShell 需要页面模型（pageModel.content）');
   const shellKind = layout?.shellKind || currentProject?.shell || defaultShell;
   const appearance = layout?.appearance || currentProject?.appearance || defaultAppearance;
   const slots = pageModel.slots || {};

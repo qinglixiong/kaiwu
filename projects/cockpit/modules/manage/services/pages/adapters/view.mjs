@@ -1,5 +1,5 @@
 import { h } from '#a01';
-import { btn, pageModel, stack, managedTable, badge, t } from '../../../../../shared/ui/kit.mjs';
+import { btn, pageModel, stack, managedTable, badge, toText } from '../../../../../shared/ui/kit.mjs';
 
 export default function view(ctx) {
   const services = ctx.db.list('services');
@@ -15,7 +15,7 @@ export default function view(ctx) {
     { key: 'name', title: '组件', render: (r) => h('div', {}, [h('div', { style: 'font-weight:600' }, r.name), h('div', { class: 'hs-text', 'data-variant': 'caption', 'data-tone': 'tertiary' }, r.note || '')]) },
     { key: 'kind', title: '类别', widthVar: '--hs-c-table-col-tag-sm', render: (r) => badge(r.kind || '运行', 'info') },
     { key: 'status', title: '状态', widthVar: '--hs-c-table-col-tag-sm', render: (r) => badge(r.status || '正常', r.status === '正常' ? 'success' : 'warn') },
-    { key: 'id', title: '标识', widthVar: '--hs-c-table-col-text-sm', muted: true, mono: true, render: (r) => t(r.id) },
+    { key: 'id', title: '标识', widthVar: '--hs-c-table-col-text-sm', muted: true, mono: true, render: (r) => toText(r.id) },
   ];
   return pageModel(ctx, {
     title: '服务总览',

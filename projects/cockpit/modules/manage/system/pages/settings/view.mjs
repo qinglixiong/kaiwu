@@ -1,5 +1,5 @@
 import { h } from '#a01';
-import { btn, pageModel, stack, field, selectField, hiddenInput, csrf, formGrid, managedTable, dialog, t } from '../../../../../shared/ui/kit.mjs';
+import { btn, pageModel, stack, field, selectField, hiddenInput, csrf, formGrid, managedTable, dialog, toText } from '../../../../../shared/ui/kit.mjs';
 
 export default function view(ctx) {
   const site = ctx.db.get('settings', 'site') || { id: 'site', siteName: '开物 · 驾驶舱', brand: 'cockpit', locale: 'zh-CN', announcement: '', maintenance: false };
@@ -14,9 +14,9 @@ export default function view(ctx) {
     { key: 'assembly', value: `${cfg.design?.brand ?? '—'} / ${cfg.design?.theme ?? '—'}`, desc: '当前装配（只读，由 shell.config.mjs 决定）' },
   ];
   const columns = [
-    { key: 'key', title: '配置项', widthVar: '--hs-c-table-col-name-sm', render: (r) => t(r.key) },
-    { key: 'value', title: '当前值', widthVar: '--hs-c-table-col-name', render: (r) => t(r.value) },
-    { key: 'desc', title: '说明', muted: true, render: (r) => t(r.desc) },
+    { key: 'key', title: '配置项', widthVar: '--hs-c-table-col-name-sm', render: (r) => toText(r.key) },
+    { key: 'value', title: '当前值', widthVar: '--hs-c-table-col-name', render: (r) => toText(r.value) },
+    { key: 'desc', title: '说明', muted: true, render: (r) => toText(r.desc) },
   ];
   const dlg = dialog({
     id: 'set-site', title: '修改系统设置', description: '修改后点击保存；真正的装配开关仍是根目录 shell.config.mjs。', ctx, formAction: ctx.page.route, submitText: '保存设置', next: ctx.page.route,

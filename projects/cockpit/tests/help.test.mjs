@@ -73,7 +73,7 @@ test('help-view.mjs 无硬编码日期，且渲染引用数据字段 updatedAt',
   const src = fs.readFileSync(helpViewFile, 'utf8');
   assert.equal(/\d{4}\/\d{1,2}\/\d{1,2}/.test(src), false, 'help-view.mjs 不得出现 yyyy/mm/dd 硬编码日期');
   assert.match(src, /updatedAt/, 'help-view.mjs 必须引用 updatedAt 数据字段');
-  assert.match(src, /t\([^)]*updatedAt/, 'updatedAt 必须经 t() 投影渲染');
+  assert.match(src, /toText\([^)]*updatedAt/, 'updatedAt 必须经 toText() 投影渲染');
   for (const scope of scopes) {
     assert.match(String(scope.updatedAt || ''), /^\d{4}-\d{2}-\d{2}$/, `${scope.scope} 缺少合法 updatedAt（YYYY-MM-DD）`);
   }

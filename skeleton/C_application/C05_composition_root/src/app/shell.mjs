@@ -1,6 +1,7 @@
 // C05 应用宿主 · 应用外壳（原无头项目五区 console 壳的等价转译：左栏导航 + 顶栏 + 标签行 + 内容 + 右栏浮层 + 底栏 + 手机抽屉）
 // 只认识「挂载后的项目清单」这种形态，不认识任何具体项目名。
 import { h, renderComponent } from '#a01';
+import { ShellContractError } from './shell-errors.mjs';
 import { SECTIONS } from './discover.mjs';
 
 const text = (value) => (value === undefined || value === null || value === false ? '' : String(value));
@@ -31,16 +32,16 @@ export function renderConsoleShell({ mounted, currentProject, currentPage, title
   const appearance = layout?.appearance || currentProject?.appearance || defaultAppearance;
   const activeRoute = currentPage ? currentPage.route : '';
   const currentHref = projectHref(currentProject || {});
-  if (!pageModel || typeof pageModel !== 'object' || !pageModel.content) throw new Error('renderConsoleShell 需要页面模型（pageModel.content）');
+  if (!pageModel || typeof pageModel !== 'object' || !pageModel.content) throw new ShellContractError('renderConsoleShell 需要页面模型（pageModel.content）');
   const pageNodes = Array.isArray(pageModel.content) ? pageModel.content : [pageModel.content];
   const slots = pageModel.slots || {};
   const shellOwnedSlots = ['main', 'project-switcher', 'primary-nav', 'tabs', 'user-menu'];
   for (const sid of shellOwnedSlots) {
-    if (slots[sid] !== undefined) throw new Error(`槽位 ${sid} 由 console 壳自有，页面不得注入`);
+    if (slots[sid] !== undefined) throw new ShellContractError(`槽位 ${sid} 由 console 壳自有，页面不得注入`);
   }
   for (const sid of Object.keys(slots)) {
     if (!['topbar', 'page-header', 'detail-panel', 'footer', 'overlay'].includes(sid)) {
-      throw new Error(`console 适配器不支持页面注入槽位：${sid}`);
+      throw new ShellContractError(`console 适配器不支持页面注入槽位：${sid}`);
     }
   }
   const headerChildren = [

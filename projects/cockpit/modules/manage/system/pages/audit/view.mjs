@@ -1,5 +1,5 @@
 import { h } from '#a01';
-import { btn, pageModel, stack, managedTable, badge, t } from '../../../../../shared/ui/kit.mjs';
+import { btn, pageModel, stack, managedTable, badge, toText } from '../../../../../shared/ui/kit.mjs';
 
 export default function view(ctx) {
   const all = ctx.auth.listAudit(300);
@@ -16,11 +16,11 @@ export default function view(ctx) {
 
   const columns = [
     { key: 'at', title: '时间', widthVar: '--hs-c-table-col-datetime', render: (r) => h('span', { class: 'hs-text', 'data-variant': 'caption', 'data-tone': 'secondary' }, time(r)) },
-    { key: 'action', title: '动作', widthVar: '--hs-c-table-col-name-sm', mono: true, render: (r) => t(r.action || '—') },
-    { key: 'actor', title: '操作人', widthVar: '--hs-c-table-col-name-sm', render: (r) => t(r.actor || '—') },
-    { key: 'target', title: '目标 / 项目', widthVar: '--hs-c-table-col-text-sm', muted: true, render: (r) => t(r.target || r.projectId || '—') },
+    { key: 'action', title: '动作', widthVar: '--hs-c-table-col-name-sm', mono: true, render: (r) => toText(r.action || '—') },
+    { key: 'actor', title: '操作人', widthVar: '--hs-c-table-col-name-sm', render: (r) => toText(r.actor || '—') },
+    { key: 'target', title: '目标 / 项目', widthVar: '--hs-c-table-col-text-sm', muted: true, render: (r) => toText(r.target || r.projectId || '—') },
     { key: 'result', title: '结果', widthVar: '--hs-c-table-col-tag-sm', render: (r) => badge(result(r), result(r) === '成功' ? 'success' : 'danger') },
-    { key: 'detail', title: '说明', render: (r) => t(r.detail || '—') },
+    { key: 'detail', title: '说明', render: (r) => toText(r.detail || '—') },
   ];
 
   return pageModel(ctx, {

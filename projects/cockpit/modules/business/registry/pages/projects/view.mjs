@@ -1,7 +1,7 @@
 import { h } from '#a01';
 import {
-  ico, btn, pageModel, stack, field, hiddenInput, csrf, dialog,
-  managedTable, badge, badgeTone, t, dash,
+  iconSvg, btn, pageModel, stack, field, hiddenInput, csrf, dialog,
+  managedTable, badge, badgeTone, toText, dash,
 } from '../../../../../shared/ui/kit.mjs';
 
 const ROUTE = '/cockpit/business/registry/projects';
@@ -13,10 +13,10 @@ export default function view(ctx) {
   const canWrite = ctx.can('write', 'business');
 
   const columns = [
-    { key: 'name', title: '项目', widthPx: 204, render: (r) => t(r.name), text: (r) => r.name },
-    { key: 'id', title: '标识', widthVar: '--hs-c-table-col-text-sm', muted: true, mono: true, render: (r) => t(r.id), text: (r) => r.id },
-    { key: 'summary', title: '简介', muted: true, render: (r) => t(r.summary || '—'), text: (r) => r.summary },
-    { key: 'repo', title: '仓库地址', widthVar: '--hs-c-table-col-text-lg', muted: true, mono: true, render: (r) => t(r.repo || '—'), text: (r) => r.repo },
+    { key: 'name', title: '项目', widthPx: 204, render: (r) => toText(r.name), text: (r) => r.name },
+    { key: 'id', title: '标识', widthVar: '--hs-c-table-col-text-sm', muted: true, mono: true, render: (r) => toText(r.id), text: (r) => r.id },
+    { key: 'summary', title: '简介', muted: true, render: (r) => toText(r.summary || '—'), text: (r) => r.summary },
+    { key: 'repo', title: '仓库地址', widthVar: '--hs-c-table-col-text-lg', muted: true, mono: true, render: (r) => toText(r.repo || '—'), text: (r) => r.repo },
     { key: 'actions', title: '操作', widthPx: 195, align: 'right', render: (r) => h('span', { class: 'hs-dash-cell-actions' }, [
       btn('工作台', { variant: 'secondary', href: `/cockpit/business/registry/project-config?project=${encodeURIComponent(r.id)}`, attrs: { 'data-action': 'workbench' } }),
       canWrite ? btn('归档', { variant: 'ghost', attrs: { 'data-action': 'archive', 'data-id': r.id } }) : null,
@@ -53,7 +53,7 @@ export default function view(ctx) {
     children: archived.length === 0
       ? [h('p', { class: 'hs-dash-muted-note' }, '没有已归档的项目。')]
       : [h('ul', { class: 'hs-dash-kv-list' }, archived.map((r) => h('li', {}, [
-          h('span', {}, [t(r.name), h('span', { class: 'hs-dash-muted-note' }, `（${r.id}）`)]),
+          h('span', {}, [toText(r.name), h('span', { class: 'hs-dash-muted-note' }, `（${r.id}）`)]),
           canWrite ? h('form', { method: 'post', action: ROUTE, class: 'app-inline-form' }, [
             csrf(ctx), hiddenInput('_action', 'projects.restore'), hiddenInput('id', r.id), hiddenInput('_next', ROUTE),
             btn('解除归档', { variant: 'secondary', type: 'submit' }),

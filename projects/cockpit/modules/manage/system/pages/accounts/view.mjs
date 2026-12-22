@@ -1,5 +1,5 @@
 import { h } from '#a01';
-import { btn, ico, pageModel, stack, field, selectField, hiddenInput, csrf, formGrid, managedTable, badge, dialog, t } from '../../../../../shared/ui/kit.mjs';
+import { btn, iconSvg, pageModel, stack, field, selectField, hiddenInput, csrf, formGrid, managedTable, badge, dialog, toText } from '../../../../../shared/ui/kit.mjs';
 
 export default function view(ctx) {
   const users = ctx.auth.listUsers();
@@ -57,7 +57,7 @@ export default function view(ctx) {
 
   const columns = [
     { key: 'username', title: '账号', widthVar: '--hs-c-table-col-name', render: (r) => h('div', {}, [h('div', { style: 'font-weight:600' }, r.username), r.isSelf ? h('div', { class: 'hs-text', 'data-variant': 'caption', 'data-tone': 'tertiary' }, '当前登录') : null]) },
-    { key: 'email', title: '邮箱', widthVar: '--hs-c-table-col-text-lg', muted: true, render: (r) => t(r.email || '未绑定') },
+    { key: 'email', title: '邮箱', widthVar: '--hs-c-table-col-text-lg', muted: true, render: (r) => toText(r.email || '未绑定') },
     { key: 'role', title: '角色', widthVar: '--hs-c-table-col-text-sm', render: (r) => badge(roleName(r.role), 'neutral') },
     { key: 'status', title: '状态', widthVar: '--hs-c-table-col-tag-sm', render: (r) => badge(r.status, r.active ? 'success' : 'neutral') },
     canManage ? { key: 'actions', title: '操作', widthVar: '--hs-c-table-col-actions', align: 'right', render: (r) => h('div', { class: 'hs-stack is-row is-gap-2 is-align-center is-justify-end is-wrap' }, r.actions.length ? r.actions : [h('span', { class: 'hs-text', 'data-variant': 'caption', 'data-tone': 'tertiary' }, '—')]) } : null,

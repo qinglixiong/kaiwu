@@ -1,13 +1,13 @@
 // 驾驶舱项目内共用 UI 小件（只消费 skeleton 公开面 #a01 的 VNode 与无头组件渲染模型）
 import { h, renderComponent, Button, Table } from '#a01';
 
-export const t = (v) => (v === undefined || v === null || v === false ? '' : String(v));
+const toText = (v) => (v === undefined || v === null || v === false ? '' : String(v));
 
 export const icon = (name, cls = '') =>
   h('svg', { class: `app-icon ${cls}`.trim(), viewBox: '0 0 24 24', 'aria-hidden': 'true' }, h('use', { href: `#icon-${name}` }));
 
 export const csrfInput = (ctx) => h('input', { type: 'hidden', name: '_csrf', value: ctx.session.csrf });
-export const hiddenInput = (name, value) => h('input', { type: 'hidden', name, value: t(value) });
+export const hiddenInput = (name, value) => h('input', { type: 'hidden', name, value: toText(value) });
 
 export function card({ title, sub, actions = [], body, className = '' }) {
   return h('section', { class: `app-card ${className}`.trim() }, [
@@ -27,7 +27,7 @@ export function card({ title, sub, actions = [], body, className = '' }) {
 export function stat(label, value, sub = '') {
   return h('div', { class: 'app-stat' }, [
     h('div', { class: 'app-stat-label' }, label),
-    h('div', { class: 'app-stat-value' }, t(value)),
+    h('div', { class: 'app-stat-value' }, toText(value)),
     sub ? h('div', { class: 'app-stat-sub' }, sub) : null,
   ]);
 }
@@ -67,8 +67,8 @@ export function alertBox(tone, title, desc = '') {
 
 export function field({ label, name, value = '', type = 'text', placeholder = '', required = false, help = '', textarea = false, attrs = {} }) {
   const control = textarea
-    ? h('textarea', { class: 'app-textarea', name, placeholder, required, ...attrs }, t(value))
-    : h('input', { class: 'app-input', name, type, value: t(value), placeholder, required, ...attrs });
+    ? h('textarea', { class: 'app-textarea', name, placeholder, required, ...attrs }, toText(value))
+    : h('input', { class: 'app-input', name, type, value: toText(value), placeholder, required, ...attrs });
   return h('label', { class: 'app-field' }, [
     h('span', { class: 'app-field-label' }, [label, required ? ' *' : '']),
     control,
@@ -81,7 +81,7 @@ export function selectField({ label, name, value = '', options = [], required = 
     h('span', { class: 'app-field-label' }, [label, required ? ' *' : '']),
     h('select', { class: 'app-select', name, required }, [
       empty ? h('option', { value: '' }, empty) : null,
-      ...options.map((o) => h('option', { value: t(o.value), selected: String(o.value) === String(value) }, t(o.label))),
+      ...options.map((o) => h('option', { value: toText(o.value), selected: String(o.value) === String(value) }, toText(o.label))),
     ]),
     help ? h('span', { class: 'app-card-sub' }, help) : null,
   ]);
@@ -127,9 +127,6 @@ export function statusBadge(status) {
 export const money = (n) => `¥ ${Number(n || 0).toFixed(2)}`;
 export const dateShort = (iso) => (iso ? String(iso).slice(0, 10) : '—');
 
-export function kv(label, value) {
-  return h('div', { class: 'app-stat' }, [h('div', { class: 'app-stat-label' }, label), h('div', { style: { fontSize: '13px' } }, value)]);
-}
 
 export function pageWrap(children) {
   return h('div', { class: 'app-page' }, children);

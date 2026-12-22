@@ -1,7 +1,7 @@
 import { h } from '#a01';
 import {
   btn, iconBtn, listPageModel, stack, field, selectField, hiddenInput, csrf, dialog,
-  managedTable, badge, badgeTone, t,
+  managedTable, badge, badgeTone, toText,
 } from '../../../../../shared/ui/kit.mjs';
 
 const ROUTE = '/cockpit/business/registry/artifacts';
@@ -26,11 +26,11 @@ export default function view(ctx) {
   }));
 
   const columns = [
-    { key: 'role', title: '角色', widthVar: '--hs-c-table-col-name-md', render: (r) => t(r.role), text: (r) => r.role },
-    { key: 'type', title: '类型', widthVar: '--hs-c-table-col-name-sm', muted: true, render: (r) => t(r.type), text: (r) => r.type },
-    { key: 'summary', title: '摘要', muted: true, render: (r) => t(r.summary), text: (r) => r.summary },
+    { key: 'role', title: '角色', widthVar: '--hs-c-table-col-name-md', render: (r) => toText(r.role), text: (r) => r.role },
+    { key: 'type', title: '类型', widthVar: '--hs-c-table-col-name-sm', muted: true, render: (r) => toText(r.type), text: (r) => r.type },
+    { key: 'summary', title: '摘要', muted: true, render: (r) => toText(r.summary), text: (r) => r.summary },
     { key: 'verdict', title: '判定', widthVar: '--hs-c-table-col-tag-md', render: (r) => badge(verdictText(r.verdict), verdictTone(r.verdict)), text: (r) => verdictText(r.verdict) },
-    { key: 'source', title: '来源', widthVar: '--hs-c-table-col-text-lg', muted: true, mono: true, render: (r) => t(r.source), text: (r) => r.source },
+    { key: 'source', title: '来源', widthVar: '--hs-c-table-col-text-lg', muted: true, mono: true, render: (r) => toText(r.source), text: (r) => r.source },
     { key: 'actions', title: '', widthPx: 64, align: 'right', render: (r) => btn('回放', { variant: 'ghost', attrs: { 'data-dialog-open': `replay-${r.id}` } }) },
   ];
 
@@ -38,9 +38,9 @@ export default function view(ctx) {
     id: `replay-${r.id}`, title: `回放链 · ${r.role}`,
     description: `源头 → 当前，共 1 条。`,
     children: [h('div', { class: 'hs-dash-chain' }, h('div', { class: 'hs-dash-chain-item' }, [
-      h('div', { class: 'hs-dash-chain-meta' }, [h('strong', {}, t(r.name)), badge(r.type, 'neutral'), badge(verdictText(r.verdict), verdictTone(r.verdict))]),
-      h('p', { class: 'hs-dash-muted-note' }, t(r.note || r.summary)),
-      h('code', { class: 'hs-dash-muted-note' }, t(r.path || '—')),
+      h('div', { class: 'hs-dash-chain-meta' }, [h('strong', {}, toText(r.name)), badge(r.type, 'neutral'), badge(verdictText(r.verdict), verdictTone(r.verdict))]),
+      h('p', { class: 'hs-dash-muted-note' }, toText(r.note || r.summary)),
+      h('code', { class: 'hs-dash-muted-note' }, toText(r.path || '—')),
     ]))],
     submitText: '关闭', cancelText: '关闭', ctx,
   }));

@@ -1,7 +1,7 @@
 import { h } from '#a01';
 import {
   btn, iconBtn, stack, field, selectField, hiddenInput, csrf, dialog,
-  managedTable, t, listPageModel,
+  managedTable, toText, listPageModel,
 } from '../../../../../shared/ui/kit.mjs';
 
 const ROUTE = '/cockpit/business/registry/categories';
@@ -29,11 +29,11 @@ export default function view(ctx) {
   });
 
   const columns = [
-    { key: 'name', title: '类别', widthVar: '--hs-c-table-col-name-sm', render: (r) => t(r.name), text: (r) => r.name },
-    { key: 'description', title: '说明（存什么、内容怎么写）', muted: true, render: (r) => t(r.description), text: (r) => r.description },
+    { key: 'name', title: '类别', widthVar: '--hs-c-table-col-name-sm', render: (r) => toText(r.name), text: (r) => r.name },
+    { key: 'description', title: '说明（存什么、内容怎么写）', muted: true, render: (r) => toText(r.description), text: (r) => r.description },
     { key: 'count', title: '累计', widthVar: '--hs-c-table-col-amount', align: 'right', render: (r) => String(r.count), text: (r) => String(r.count) },
-    { key: 'rule', title: '清理规则', widthVar: '--hs-c-table-col-text-md', render: (r) => t(r.rule), text: (r) => r.rule },
-    { key: 'lastAt', title: '最近登记', widthVar: '--hs-c-table-col-datetime', render: (r) => t(r.lastAt), text: (r) => r.lastAt },
+    { key: 'rule', title: '清理规则', widthVar: '--hs-c-table-col-text-md', render: (r) => toText(r.rule), text: (r) => r.rule },
+    { key: 'lastAt', title: '最近登记', widthVar: '--hs-c-table-col-datetime', render: (r) => toText(r.lastAt), text: (r) => r.lastAt },
     { key: 'actions', title: '', widthPx: 64, align: 'right', render: (r) => btn('规则', { variant: 'ghost', attrs: { 'data-dialog-open': `cat-${r.id}` } }) },
   ];
 

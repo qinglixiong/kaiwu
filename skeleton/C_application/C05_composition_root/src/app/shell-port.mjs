@@ -4,12 +4,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createPageModel, validatePageModel } from '#a01';
+import { ShellContractError } from './shell-errors.mjs';
 import { renderConsoleShell } from './shell.mjs';
 import { renderCooladminShell } from './shell-cooladmin.mjs';
 
-export class ShellContractError extends Error {
-  constructor(message) { super(message); this.name = 'ShellContractError'; }
-}
+export { ShellContractError };
 
 const contractCache = new Map();
 export function loadShellContract(skeletonDir) {

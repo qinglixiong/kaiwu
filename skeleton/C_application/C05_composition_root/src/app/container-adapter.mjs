@@ -65,7 +65,9 @@ function createContext({ origin, onError, onEvent, onNavigate, onOverlayRequest 
   };
   ctx.reportError = (err) => {
     const error = err instanceof Error ? err : new Error(String(err));
-    try { onError?.(error); } catch { /* 错误通道自身异常不得击穿宿主 */ }
+    if (typeof onError !== 'function') return error;
+    try { onError(error); } catch (reportingFailure) { return reportingFailure; }
+    return error;
   };
   ctx.emit = (event, payload) => {
     try {
@@ -163,7 +165,7 @@ function createBridgeActions(ctx, post, unsubscribe, capabilities) {
     },
     destroy() {
       if (ctx.destroyed) return;
-      try { post('destroy', { reason: 'host-unmount' }); } catch { /* 发送失败仍须完成本地清理 */ }
+      try { post('destroy', { reason: 'host-unmount' }); } catch (err) { ctx.reportError(err); }
       try { if (typeof unsubscribe === 'function') unsubscribe(); } catch (err) { ctx.reportError(err); }
       if (ctx.readyTimer) clearTimeout(ctx.readyTimer);
       ctx.readyTimer = null;
@@ -219,7 +221,7 @@ export function createContainerBridge({
       overlays: [],
     });
   } catch (err) {
-    try { if (typeof unsubscribe === 'function') unsubscribe(); } catch { /* ignore */ }
+    try { if (typeof unsubscribe === 'function') unsubscribe(); } catch (cleanupErr) { ctx.reportError(cleanupErr); }
     if (ctx.readyTimer) clearTimeout(ctx.readyTimer);
     ctx.destroyed = true;
     throw err;
