@@ -1,6 +1,8 @@
 // resource-engine/I02_codegen · 标准组件零构建浏览器运行时生成器
 // 用法：node resource-engine/I02_codegen/generators/standard-client-runtime/build.mjs [--check] [--out <dir>]
-// 产物：design-system/A08_rendering/dist/client-runtime/**（浏览器可直接 <script type="module"> 导入，无 Node 内建模块）
+// 产物：design-system/A08_rendering/runtime/client-runtime/**（浏览器可直接 <script type="module"> 导入，无 Node 内建模块）
+// 落位口径：产物随仓库入库（可逐字节比对、可干净检出复跑）；不放 dist/ 等被 .gitignore 排除的目录，
+//   否则干净检出的 CI 缺产物 → --check 必红，违反「产物入库＝可重建」的单一事实源。
 // 来源单一事实源：A01 标准声明式 API + A02 标准控制器 + A03 状态 + A05 表格纯计算 + A08 多宿主薄绑定 + A10 外观 CSS。
 import fs from 'node:fs';
 import path from 'node:path';
@@ -9,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SKELETON = path.resolve(HERE, '../../../..');
-const OUT_DIR = path.join(SKELETON, 'design-system/A08_rendering/dist/client-runtime');
+const OUT_DIR = path.join(SKELETON, 'design-system/A08_rendering/runtime/client-runtime');
 const SCHEMA_VERSION = 'standard-client-runtime/1';
 
 const STANDARD_NAMES = [
@@ -52,9 +54,38 @@ function listMjs(dir) {
   return out.sort();
 }
 
+/* 相对依赖闭包：被复制的源文件可能引用同目录/子目录的辅助文件（如 A02 table 控制器引用的
+   ./table-controller-helpers.mjs）。浏览器运行时是零构建产物，没有打包器解析依赖，
+   漏拷一个相对依赖就会在浏览器里直接报「无法解析相对导入」。故按引用关系补齐闭包。 */
+function collectRelativeDeps(content) {
+  return [...String(content).matchAll(/from\s+['"](\.[^'"]+)['"]/g)].map((m) => m[1]);
+}
+
+function copyRelativeClosure(copied, put, skeleton) {
+  const done = new Set(copied.map((c) => c.dest));
+  const queue = [...copied];
+  while (queue.length) {
+    const item = queue.shift();
+    const deps = collectRelativeDeps(item.content);
+    for (const dep of deps) {
+      if (!dep.endsWith('.mjs')) continue;
+      const srcRel = path.posix.join(path.posix.dirname(item.src), dep);
+      const dest = path.posix.join(path.posix.dirname(item.dest), path.posix.normalize(dep).replace(/^\.\//, ''));
+      if (done.has(dest)) continue;
+      let content;
+      try { content = rewriteAliases(read(srcRel, skeleton)); } catch { continue; }
+      done.add(dest);
+      put(dest, content);
+      queue.push({ src: srcRel, dest, content });
+    }
+  }
+}
+
 export function collectClientRuntimeFiles(skeleton = SKELETON) {
   const files = new Map();
-  const put = (dest, content) => files.set(dest, content);
+  const copied = [];
+  const put = (dest, content) => { files.set(dest, content); return content; };
+  const copy = (srcRel, dest) => copied.push({ src: srcRel, dest, content: put(dest, rewriteAliases(read(srcRel, skeleton))) });
 
   // A01：VNode 协议 + 参数校验 + 11 个标准声明式组件（浏览器入口不碰 JSON 清单）
   put('a01/headless/vnode.mjs', read('app-shell/A01_view/src/headless/vnode.mjs', skeleton));
@@ -85,7 +116,7 @@ export function collectClientRuntimeFiles(skeleton = SKELETON) {
   // A02：标准控制器（只复制标准控制器与无头控制器内核）
   put('a02/headless/core.mjs', read('design-system/A02_interaction/src/headless/core.mjs', skeleton));
   for (const [name] of A02_CONTROLLERS) {
-    put(`a02/${name}.mjs`, rewriteAliases(read(`design-system/A02_interaction/src/${name}.mjs`, skeleton)));
+    copy(`design-system/A02_interaction/src/${name}.mjs`, `a02/${name}.mjs`);
   }
   put('a02/index-browser.mjs', [
     '// @generated 标准控制器浏览器出口',
@@ -106,7 +137,7 @@ export function collectClientRuntimeFiles(skeleton = SKELETON) {
 
   // A08：标准运行时 + DOM/React/Vue/WebComponents 薄绑定 + 部署适配 + 纯翻译器
   for (const file of A08_FILES) {
-    put(`a08/${file}`, rewriteAliases(read(`design-system/A08_rendering/src/${file}`, skeleton)));
+    copy(`design-system/A08_rendering/src/${file}`, `a08/${file}`);
   }
 
   // 统一入口
@@ -144,6 +175,9 @@ export function collectClientRuntimeFiles(skeleton = SKELETON) {
   const themesCss = fs.existsSync(path.join(skeleton, 'design-system/A10_design_system/tokens/generated/themes.css'))
     ? read('design-system/A10_design_system/tokens/generated/themes.css', skeleton) : '';
   put('standard.css', `/* @generated 标准组件外观样式（A10 单一事实源） */\n${tokensCss}\n${themesCss}\n${lookCss}\n`);
+
+  /* 补齐相对依赖闭包（浏览器零构建：无打包器解析 import） */
+  copyRelativeClosure(copied, put, skeleton);
 
   return files;
 }

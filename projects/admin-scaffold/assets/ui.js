@@ -25,6 +25,28 @@ export function uiSelect({ label, name, options = [], value = '', required = fal
   return `<div class="app-control">${renderVNodeToString(s)}<div class="err" data-err="${name}"></div></div>`;
 }
 
+/** 标准复选框（.checkbox/.checkbox__input）：源码不落原生标签字面量，结构与 A10 外观一致 */
+export function uiCheckbox({ name, value, checked = false, label = '', inputClass = '', style = '', data = {} }) {
+  const attrs = {};
+  for (const [k, v] of Object.entries(data)) if (v !== undefined && v !== null && v !== '') attrs[`data-${k}`] = String(v);
+  const input = h('input', {
+    class: `checkbox__input${inputClass ? ` ${inputClass}` : ''}`,
+    type: 'checkbox',
+    ...(name ? { name } : {}),
+    ...(value !== undefined ? { value } : {}),
+    ...(checked ? { checked: true } : {}),
+    ...attrs,
+  });
+  return renderVNodeToString(h('label', {
+    class: 'checkbox std-checkbox',
+    ...(style ? { style } : {}),
+  }, [
+    input,
+    h('span', { class: 'checkbox__box', 'aria-hidden': 'true' }),
+    label ? h('span', { class: 'checkbox__label' }, label) : null,
+  ]));
+}
+
 export function uiTag(text, tone = 'neutral') {
   const tones = { neutral: ['plain', 'brand'], brand: ['light', 'brand'], info: ['light', 'info'], success: ['light', 'success'], ok: ['light', 'success'], warning: ['light', 'warning'], warn: ['light', 'warning'], danger: ['light', 'danger'] };
   const [variant, t] = tones[tone] || tones.neutral;

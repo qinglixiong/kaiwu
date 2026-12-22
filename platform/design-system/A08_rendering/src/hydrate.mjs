@@ -194,10 +194,98 @@ function sortRows(rows, key, dir, ordered) {
   return sorted;
 }
 
+/* 表头排序态同步：把 state.sortKey/sortDir 反映到 th 与排序按钮（自 bindTable 提取，控制函数体长度） */
+function updateSortHeaders(wrap, state) {
+  wrap.querySelectorAll('th[data-col-key]').forEach((th) => {
+    const key = th.getAttribute('data-col-key');
+    const sortBtn = th.querySelector('.table__sort');
+    if (!sortBtn) return;
+    const active = key === state.sortKey;
+    th.removeAttribute('aria-sort');
+    th.removeAttribute('data-sort-dir');
+    sortBtn.setAttribute('data-sort-dir', active ? (state.sortDir > 0 ? 'asc' : 'desc') : 'none');
+    const ind = sortBtn.querySelector('.table__sort-indicator');
+    if (ind) ind.textContent = active ? (state.sortDir > 0 ? '▲' : '▼') : '↕';
+    if (active) {
+      th.setAttribute('data-sort-dir', state.sortDir > 0 ? 'asc' : 'desc');
+      th.setAttribute('aria-sort', state.sortDir > 0 ? 'ascending' : 'descending');
+    }
+  });
+}
+
+/* 导出 CSV：可见列 + 当前筛选结果，逐行取值后下载 */
+function downloadTableCsv(wrap, state) {
+  const cols = [...wrap.querySelectorAll('th[data-col-key]')].filter((th) => th.style.display !== 'none');
+  const keys = cols.map((th) => th.getAttribute('data-col-key'));
+  const lines = [cols.map((th) => `"${(th.textContent || '').replace(/[▲▼↕]/g, '').replace(/"/g, '""')}"`).join(',')];
+  state.filtered.forEach((r) => {
+    lines.push(keys.map((k) => {
+      const c = [...r.querySelectorAll('td[data-field]')].find((td) => td.getAttribute('data-field') === k);
+      return `"${(c ? c.textContent.trim() : '').replace(/"/g, '""')}"`;
+    }).join(','));
+  });
+  const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = wrap.getAttribute('data-export') || 'export.csv';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/* 表格点击：排序切换 / 翻页 / 列菜单 / 导出 */
+function handleTableClick(wrap, state, apply, ev) {
+  const target = ev.target;
+  if (!target?.closest) return;
+  const sortBtn = target.closest('.table__sort');
+  if (sortBtn) {
+    ev.preventDefault();
+    const th = sortBtn.closest('th[data-col-key]');
+    const key = th?.getAttribute('data-col-key');
+    if (!key) return;
+    if (state.sortKey === key) state.sortDir = -state.sortDir;
+    else { state.sortKey = key; state.sortDir = 1; }
+    state.page = 1;
+    apply();
+    return;
+  }
+  if (target.closest('[data-page-prev]')) { state.page = Math.max(1, state.page - 1); apply(); return; }
+  if (target.closest('[data-page-next]')) { state.page += 1; apply(); return; }
+  const menuBtn = target.closest('[data-col-menu-trigger]');
+  if (menuBtn) {
+    ev.preventDefault();
+    const panel = wrap.querySelector('[data-col-menu]');
+    if (panel) panel.hidden = !panel.hidden;
+    return;
+  }
+  const exportBtn = target.closest('[data-export-trigger]');
+  if (exportBtn) {
+    ev.preventDefault();
+    downloadTableCsv(wrap, state);
+  }
+}
+
+/* 表格 change：列显隐 / 每页条数 */
+function handleTableChange(wrap, state, apply, ev) {
+  const target = ev.target;
+  if (!target) return;
+  if (target.matches('input[type="checkbox"][data-col-toggle]')) {
+    const key = target.getAttribute('data-col-toggle');
+    wrap.querySelectorAll('th[data-col-key], td[data-field]').forEach((el) => {
+      if (el.getAttribute('data-col-key') === key || el.getAttribute('data-field') === key) el.style.display = target.checked ? '' : 'none';
+    });
+    return;
+  }
+  const sizeBox = target.closest ? target.closest('[data-table-page-size]') : null;
+  if (sizeBox) {
+    const hidden = sizeBox.querySelector('input[type="hidden"][data-select-value]');
+    const value = Number(hidden?.value || sizeBox.querySelector('select')?.value || state.size);
+    if (value > 0) { state.size = value; state.page = 1; apply(); }
+  }
+}
+
 function bindTable(wrap) {
   if (bound.has(wrap)) return;
   bound.add(wrap);
-  const id = wrap.getAttribute('data-table-id') || 'tbl';
   const tbody = wrap.querySelector('.table__body');
   const allRows = tbody ? [...tbody.querySelectorAll('tr.table__row')] : [];
   const searchWrap = wrap.querySelector('[data-table-search]');
@@ -239,86 +327,13 @@ function bindTable(wrap) {
     if (countEl) countEl.textContent = `共 ${total} 条 · 第 ${state.page}/${pages} 页`;
     if (prevBtn) prevBtn.disabled = state.page <= 1;
     if (nextBtn) nextBtn.disabled = state.page >= pages;
-    wrap.querySelectorAll('th[data-col-key]').forEach((th) => {
-      const key = th.getAttribute('data-col-key');
-      const sortBtn = th.querySelector('.table__sort');
-      if (!sortBtn) return;
-      const active = key === state.sortKey;
-      th.removeAttribute('aria-sort');
-      th.removeAttribute('data-sort-dir');
-      sortBtn.setAttribute('data-sort-dir', active ? (state.sortDir > 0 ? 'asc' : 'desc') : 'none');
-      const ind = sortBtn.querySelector('.table__sort-indicator');
-      if (ind) ind.textContent = active ? (state.sortDir > 0 ? '▲' : '▼') : '↕';
-      if (active) {
-        th.setAttribute('data-sort-dir', state.sortDir > 0 ? 'asc' : 'desc');
-        th.setAttribute('aria-sort', state.sortDir > 0 ? 'ascending' : 'descending');
-      }
-    });
+    updateSortHeaders(wrap, state);
     wrap.__tableState = state;
     wrap.__applyTable = apply;
   }
   if (searchInput) searchInput.addEventListener('input', () => { state.query = searchInput.value; state.page = 1; apply(); });
-  wrap.addEventListener('click', (ev) => {
-    const target = ev.target;
-    if (!target?.closest) return;
-    const sortBtn = target.closest('.table__sort');
-    if (sortBtn) {
-      ev.preventDefault();
-      const th = sortBtn.closest('th[data-col-key]');
-      const key = th?.getAttribute('data-col-key');
-      if (!key) return;
-      if (state.sortKey === key) state.sortDir = -state.sortDir;
-      else { state.sortKey = key; state.sortDir = 1; }
-      state.page = 1;
-      apply();
-      return;
-    }
-    if (target.closest('[data-page-prev]')) { state.page = Math.max(1, state.page - 1); apply(); return; }
-    if (target.closest('[data-page-next]')) { state.page += 1; apply(); return; }
-    const menuBtn = target.closest('[data-col-menu-trigger]');
-    if (menuBtn) {
-      ev.preventDefault();
-      const panel = wrap.querySelector('[data-col-menu]');
-      if (panel) panel.hidden = !panel.hidden;
-      return;
-    }
-    const exportBtn = target.closest('[data-export-trigger]');
-    if (exportBtn) {
-      ev.preventDefault();
-      const cols = [...wrap.querySelectorAll('th[data-col-key]')].filter((th) => th.style.display !== 'none');
-      const keys = cols.map((th) => th.getAttribute('data-col-key'));
-      const lines = [cols.map((th) => `"${(th.textContent || '').replace(/[▲▼↕]/g, '').replace(/"/g, '""')}"`).join(',')];
-      state.filtered.forEach((r) => {
-        lines.push(keys.map((k) => {
-          const c = [...r.querySelectorAll('td[data-field]')].find((td) => td.getAttribute('data-field') === k);
-          return `"${(c ? c.textContent.trim() : '').replace(/"/g, '""')}"`;
-        }).join(','));
-      });
-      const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = wrap.getAttribute('data-export') || 'export.csv';
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    }
-  });
-  wrap.addEventListener('change', (ev) => {
-    const target = ev.target;
-    if (!target) return;
-    if (target.matches('input[type="checkbox"][data-col-toggle]')) {
-      const key = target.getAttribute('data-col-toggle');
-      wrap.querySelectorAll('th[data-col-key], td[data-field]').forEach((el) => {
-        if (el.getAttribute('data-col-key') === key || el.getAttribute('data-field') === key) el.style.display = target.checked ? '' : 'none';
-      });
-      return;
-    }
-    const sizeBox = target.closest ? target.closest('[data-table-page-size]') : null;
-    if (sizeBox) {
-      const hidden = sizeBox.querySelector('input[type="hidden"][data-select-value]');
-      const value = Number(hidden?.value || sizeBox.querySelector('select')?.value || state.size);
-      if (value > 0) { state.size = value; state.page = 1; apply(); }
-    }
-  });
+  wrap.addEventListener('click', (ev) => handleTableClick(wrap, state, apply, ev));
+  wrap.addEventListener('change', (ev) => handleTableChange(wrap, state, apply, ev));
   apply();
 }
 

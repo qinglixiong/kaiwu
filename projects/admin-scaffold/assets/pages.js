@@ -1,6 +1,6 @@
 import { h, Table, Tabs } from '/framework/a01/standard.mjs';
 import { renderVNodeToString } from '/framework/a08/string.mjs';
-import { btn, iconBtn, raw, uiInput, uiSelect, uiTag, uiField } from './ui.js';
+import { btn, iconBtn, raw, uiInput, uiSelect, uiTag, uiField, uiCheckbox } from './ui.js';
 /** 标准 Table 渲染（A01 声明式组件 + A08 字符串序列化），替代页面内手写原生表格模板。 */
 function stdTable({ columns, rows, empty = '暂无数据', label = '数据表格' }) {
   const cols = columns.map((c) => ({ field: c.key, headerName: c.title, align: c.actions ? 'end' : 'start', sortable: false, resizable: false }));
@@ -207,7 +207,7 @@ async function pageRoles(c) {
 }
 function roleForm(role, menus, reload) {
   const isEdit = !!role;
-  const menuChecks = menus.filter((m) => m.menuType !== 'btn').map((m) => `<label style="display:flex;gap:6px;align-items:center;font-size:13px;padding:3px 0"><input type="checkbox" name="menu_${m.id}" ${role && role.menuIds?.includes(m.id) ? 'checked' : ''} /> ${esc(m.name)}</label>`).join('');
+  const menuChecks = menus.filter((m) => m.menuType !== 'btn').map((m) => uiCheckbox({ name: `menu_${m.id}`, checked: Boolean(role && role.menuIds?.includes(m.id)), label: m.name, style: 'display:flex;gap:6px;align-items:center;font-size:13px;padding:3px 0' })).join('');
   openDialog({
     title: isEdit ? '编辑角色' : '新增角色',
     body: `<div class="form-grid">

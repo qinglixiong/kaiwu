@@ -316,12 +316,12 @@
     {
       "from": "A08",
       "to": "A01",
-      "count": 1
+      "count": 3
     },
     {
       "from": "A08",
       "to": "A02",
-      "count": 2
+      "count": 3
     },
     {
       "from": "A08",
@@ -638,7 +638,7 @@
     {
       "from": "design-system",
       "to": "app-shell",
-      "count": 4
+      "count": 6
     },
     {
       "from": "design-system",
@@ -860,7 +860,7 @@
       "project": "crud-kit",
       "alias": "#platform/design-system",
       "system": "design-system",
-      "count": 2
+      "count": 3
     },
     {
       "project": "crud-kit",
@@ -897,12 +897,12 @@
     "systems": 15,
     "layers": 83,
     "projects": 7,
-    "platformFilesScanned": 554,
+    "platformFilesScanned": 622,
     "layerEdges": 66,
     "systemEdges": 27,
     "projectEdges": 25,
-    "layerEdgeOccurrences": 131,
-    "systemEdgeOccurrences": 92,
-    "projectEdgeOccurrences": 85
+    "layerEdgeOccurrences": 134,
+    "systemEdgeOccurrences": 94,
+    "projectEdgeOccurrences": 86
   }
 }

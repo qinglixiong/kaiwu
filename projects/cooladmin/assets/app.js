@@ -2,6 +2,7 @@ import { Button, Table, Tag, Input, Select, Tabs, Toast, h } from '/framework/a0
 import { renderVNodeToString } from '/framework/a08/string.mjs';
 import { hydrateStandard } from '/framework/a08/hydrate.mjs';
 import { isDrawer } from '/framework/a10/shells/cooladmin/src/index.mjs';
+import { stdTextarea, stdCheckbox, stdFileInput } from './ui.js';
 
 /* 内化版 CoolAdmin 前端应用（无依赖 SPA）—— 菜单权限驱动路由 ＋ A10 外观套（themes/admin-blue · shells/cooladmin · components/*）。
    页面结构/文案/列/交互对齐源 cool-admin-vue@a2d4ee9 视图：login / main / home / sys(user/menu/role/param/log) / task / dict / space / recycle / helper.plugins / user / demo.crud。 */
@@ -173,7 +174,8 @@ import { isDrawer } from '/framework/a10/shells/cooladmin/src/index.mjs';
     });
     return `<span class="sel ${cls}">${renderVNodeToString(vnode)}</span>`;
   };
-  const cbx = (attrs = '') => `<input type="checkbox" class="cbx" ${attrs}>`;
+  /* 复选框走标准组件渲染器（.checkbox__input），源码不留原生标签字面量 */
+  const cbx = (o = {}) => stdCheckbox({ checked: Boolean(o.checked), inputClass: 'cbx', bare: true, data: o.data });
   const sw = (on, act, id) => `<button type="button" class="switch ${on ? 'is-on' : ''}" data-act="${act}" data-id="${esc(id)}" aria-pressed="${on ? 'true' : 'false'}"></button>`;
   const sortTh = (label, key, sort, act = 'sort', cls = '') => `<th class="${cls}"><span class="th-sort ${sort.key === key ? 'is-' + sort.dir : ''}" data-act="${act}" data-key="${key}">${esc(label)}<span class="carets"><i></i><i></i></span></span></th>`;
 
@@ -237,9 +239,9 @@ import { isDrawer } from '/framework/a10/shells/cooladmin/src/index.mjs';
     const html = fields.map((f) => {
       const v = values[f.key] ?? f.default ?? '';
       let ctl = '';
-      if (f.type === 'textarea') ctl = `<textarea class="ctl-area" name="${f.key}" placeholder="${esc(f.placeholder || '')}" ${f.readonly ? 'readonly' : ''}>${esc(v)}</textarea>`;
+      if (f.type === 'textarea') ctl = stdTextarea({ name: f.key, value: v, placeholder: f.placeholder || '', rows: 3, cls: 'ctl ctl--area', readonly: Boolean(f.readonly) });
       else if (f.type === 'select') ctl = sel(f.options || [], { value: v, placeholder: null, name: f.key });
-      else if (f.type === 'checkbox') ctl = `<label style="display:flex;align-items:center;gap:8px;font-size:14px;color:var(--color-text-secondary)"><input type="checkbox" class="cbx" name="${f.key}" ${v ? 'checked' : ''}>${esc(f.checkboxText || '')}</label>`;
+      else if (f.type === 'checkbox') ctl = stdCheckbox({ name: f.key, checked: Boolean(v), label: f.checkboxText || '', inputClass: 'cbx', style: 'display:flex;align-items:center;gap:8px;font-size:14px;color:var(--color-text-secondary)' });
       else ctl = stdInput({ type: f.type === 'number' ? 'number' : f.type === 'password' ? 'password' : 'text', name: f.key, value: v, placeholder: f.placeholder || '', ...(f.readonly ? { readonly: true } : {}) });
       return `<div class="form-item" data-field="${f.key}"><label>${f.required ? '<i>*</i>' : ''}${esc(f.label)}</label>${ctl}${f.hint ? `<span class="form-hint">${esc(f.hint)}</span>` : ''}</div>`;
     }).join('');
@@ -852,7 +854,7 @@ import { isDrawer } from '/framework/a10/shells/cooladmin/src/index.mjs';
         <div class="toolbar__right">
           ${btn('导入', { tone: 'success', icon: 'download', act: 'import' })}
           ${btn('导出', { tone: 'info', icon: 'upload', act: 'export' })}
-          <input type="file" accept=".json" class="hidden" id="menuImportFile">
+          ${stdFileInput({ accept: '.json', cls: 'hidden', id: 'menuImportFile' })}
         </div>
       </div>
       <div id="tableHost"></div>
@@ -1056,7 +1058,7 @@ import { isDrawer } from '/framework/a10/shells/cooladmin/src/index.mjs';
       const rows = [];
       const walk = (pid, depth) => {
         st.menus.filter((m) => (m.parentId ?? null) === pid).sort((a, b) => (a.orderNum || 0) - (b.orderNum || 0) || a.id - b.id).forEach((m) => {
-          rows.push(`<label style="display:flex;align-items:center;gap:8px;padding-left:${depth * 18}px;font-size:13px;color:var(--color-text-secondary);height:28px"><input type="checkbox" class="cbx" name="menus" value="${m.id}" ${selSet.has(m.id) ? 'checked' : ''}><span>${esc(m.name)}</span><span style="color:var(--color-text-tertiary)">${m.type === 2 ? '按钮' : m.type === 0 ? '目录' : '菜单'}</span></label>`);
+          rows.push(`<label style="display:flex;align-items:center;gap:8px;padding-left:${depth * 18}px;font-size:13px;color:var(--color-text-secondary);height:28px">${stdCheckbox({ name: 'menus', value: m.id, checked: selSet.has(m.id), inputClass: 'cbx', bare: true })}<span>${esc(m.name)}</span><span style="color:var(--color-text-tertiary)">${m.type === 2 ? '按钮' : m.type === 0 ? '目录' : '菜单'}</span></label>`);
           if (m.children || st.menus.some((x) => x.parentId === m.id)) walk(m.id, depth + 1);
         });
       };
@@ -1441,7 +1443,7 @@ import { isDrawer } from '/framework/a10/shells/cooladmin/src/index.mjs';
       const { rows, total } = pageSlice(arr, st.page, st.size);
       $('#fileGrid', right).innerHTML = rows.length ? rows.map((f) => `<div class="file-card ${st.sel.has(f.id) ? 'is-sel' : ''}" data-file="${f.id}">
         <span class="file-card__tag">${tag(f.ext, { tone: 'success', variant: 'dark', size: 'sm' })}</span>
-        ${st.sel.has(f.id) ? `<span style="position:absolute;right:8px;top:8px;display:flex">${cbx('checked data-check="row" data-id="' + f.id + '"')}</span>` : ''}
+        ${st.sel.has(f.id) ? `<span style="position:absolute;right:8px;top:8px;display:flex">${cbx({ checked: true, data: { check: 'row', id: f.id } })}</span>` : ''}
         <span class="file-card__ph">${ic('image', 58)}</span>
         <span class="file-card__name" title="${esc(f.name)}">${esc(f.name)}</span>
         ${f.err ? `<span class="file-card__err">加载失败</span>` : ''}
