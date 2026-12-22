@@ -36,6 +36,8 @@ const steps = [
   ['活文档落地（地图·骨架·契约·生成物）', ['governance/J03_rules/门禁/检查活文档.mjs'], '*'],
   ['软件目录（15 系统·83 层归位）', ['governance/J03_rules/门禁/检查软件目录.mjs'], '*'],
   ['系统自描述与项目装配', ['governance/J03_rules/门禁/检查系统装配.mjs'], '*'],
+  ['真实依赖图（系统间实况=声明）', ['governance/J03_rules/门禁/检查依赖图.mjs'], '*'],
+  ['黄金路径配方（recipes）', ['governance/J03_rules/门禁/检查配方.mjs'], '*'],
   ['单一承载登记', ['governance/J03_rules/门禁/检查承载点.mjs'], '*'],
   ['业务装配套安全默认', ['governance/J03_rules/门禁/检查业务装配套.mjs'], '*'],
   ['层内结构（逐层）', ['governance/J03_rules/门禁/检查层结构.mjs'], '*'],
@@ -84,6 +86,9 @@ const steps = [
   ['I02 业务资源生成器层内测试', ['--test', 'resource-engine/I02_codegen/tests/resource-kit.test.mjs', 'resource-engine/I02_codegen/tests/resource-kit-v2.test.mjs', 'resource-engine/I02_codegen/tests/resource-kit-s28.test.mjs', 'resource-engine/I02_codegen/tests/contract-dx-kit.test.mjs'], 'I02'],
   ['live-docs 生成器层内测试', ['--test', 'delivery/I01_build/generators/live-docs/tests/live-docs.test.mjs'], 'I01'],
   ['software-catalog 生成器层内测试', ['--test', 'delivery/I01_build/generators/software-catalog/tests/software-catalog.test.mjs'], 'I01'],
+  ['dependency-graph 生成器层内测试', ['--test', 'delivery/I01_build/generators/dependency-graph/tests/dependency-graph.test.mjs'], 'I01'],
+  ['recipes 生成器层内测试', ['--test', 'delivery/I01_build/generators/recipes/tests/recipes.test.mjs'], 'I01'],
+  ['黄金路径配方门禁测试', ['--test', 'quality/I03_test/tests/recipes.test.mjs'], 'J03'],
   ['业务装配套试点示例端到端', ['--test', '../projects/crud-kit/tests/example.test.mjs', '../projects/crud-kit/tests/business.test.mjs', '../projects/crud-kit/tests/business-s28.test.mjs', '../projects/crud-kit/tests/business-s29.test.mjs', '../projects/crud-kit/tests/business-s30.test.mjs', '../projects/crud-kit/tests/business-s31.test.mjs'], 'I03'],
   ['E03 缓存层内测试', ['--test', 'data/E03_cache/tests/cache.test.mjs'], 'E03'],
   ['E04 持久化层内测试', ['--test', 'data/E04_persistence/tests/data-source-contract.test.mjs', 'data/E04_persistence/tests/sql-adapters.test.mjs', 'data/E04_persistence/tests/outbox-store.test.mjs'], 'E04'],
@@ -105,7 +110,8 @@ const steps = [
   ['C05 装配层内测试', ['--test', 'host/C05_composition_root/tests/composition-root.test.mjs', 'host/C05_composition_root/tests/routing.test.mjs', 'host/C05_composition_root/tests/crud-wiring.test.mjs', 'host/C05_composition_root/tests/crud-wiring-v2.test.mjs', 'host/C05_composition_root/tests/crud-system.test.mjs', 'host/C05_composition_root/tests/crud-automation.test.mjs', 'host/C05_composition_root/tests/crud-data-ops.test.mjs', 'host/C05_composition_root/tests/crud-ai-ops.test.mjs', 'host/C05_composition_root/tests/shell-port.test.mjs', 'host/C05_composition_root/tests/host-hardening.test.mjs'], 'C05'],
   ['A03 状态层内测试', ['--test', 'client-runtime/A03_state/tests/state.test.mjs', 'client-runtime/A03_state/tests/store.test.mjs', 'client-runtime/A03_state/tests/crud.test.mjs', 'client-runtime/A03_state/tests/crud-v2.test.mjs', 'client-runtime/A03_state/tests/offline-state.test.mjs'], 'A03'],
   ['A06 端侧数据访问层内测试', ['--test', 'client-runtime/A06_data_access/tests/memory_data_source.test.mjs', 'client-runtime/A06_data_access/tests/remote_data_source.test.mjs', 'client-runtime/A06_data_access/tests/crud_client.test.mjs', 'client-runtime/A06_data_access/tests/crud_client-v2.test.mjs', 'client-runtime/A06_data_access/tests/offline-client.test.mjs'], 'A06'],
-  ['I03 测试与验收层内测试', ['--test', 'quality/I03_test/tests/b07_wire_contract.test.mjs', 'quality/I03_test/tests/parity.test.mjs', 'quality/I03_test/tests/swap_store_zero_change.test.mjs', 'quality/I03_test/tests/e2e_skeleton.test.mjs', 'quality/I03_test/tests/crud_kit_e2e.test.mjs', 'quality/I03_test/tests/crud_kit_v2_e2e.test.mjs', 'quality/I03_test/tests/crud_kit_s29_e2e.test.mjs', 'quality/I03_test/tests/crud_kit_s30_e2e.test.mjs', 'quality/I03_test/tests/crud_kit_s31_e2e.test.mjs', 'quality/I03_test/tests/shell-contract.test.mjs'], 'I03'],
+  ['I03 测试与验收层内测试', ['--test', 'quality/I03_test/tests/b07_wire_contract.test.mjs', 'quality/I03_test/tests/parity.test.mjs', 'quality/I03_test/tests/swap_store_zero_change.test.mjs', 'quality/I03_test/tests/e2e_skeleton.test.mjs', 'quality/I03_test/tests/crud_kit_e2e.test.mjs', 'quality/I03_test/tests/crud_kit_v2_e2e.test.mjs', 'quality/I03_test/tests/crud_kit_s29_e2e.test.mjs', 'quality/I03_test/tests/crud_kit_s30_e2e.test.mjs', 'quality/I03_test/tests/crud_kit_s31_e2e.test.mjs', 'quality/I03_test/tests/shell-contract.test.mjs', 'quality/I03_test/tests/platform-entry.test.mjs', 'quality/I03_test/tests/delivery-manifest.test.mjs'], 'I03'],
+  ['新项目脚手架生成器测试', ['--test', 'quality/I03_test/tests/project-scaffold.test.mjs'], 'J05'],
   ['组件一致性验收（Button 垂直样板）', ['--test', 'quality/I03_test/tests/components/button.conformance.test.mjs'], 'I03'],
   ['组件一致性验收（Table 垂直样板）', ['--test', 'quality/I03_test/tests/components/table.conformance.test.mjs'], 'I03'],
   ['H03 特征开关层内测试', ['--test', 'cross-cutting/H03_feature_flag/tests/flags.test.mjs'], 'H03'],
@@ -155,7 +161,7 @@ if (fixFirst) rebuild();
 const FAST_NAMES = new Set([
   '目录结构', '项目层与统一装配', '层表口径一致', '依赖方向与内核纯性', '归位判定唯一源', '文档链接与白名单', '单一承载登记', '密钥不入库',
   '层内标准数据与生成物', '书写规范（基线只减不增）', '帮助一致性（R-HELP-01）', '软件目录（15 系统·83 层归位）', '系统自描述与项目装配',
-  '流水线单一', '规则与门禁可追溯', '壳槽位节奏', '部署清单合规', '构建脚本登记',
+  '流水线单一', '规则与门禁可追溯', '真实依赖图（系统间实况=声明）', '黄金路径配方（recipes）', '壳槽位节奏', '部署清单合规', '构建脚本登记',
 ]);
 
 /* 产物可复现（干净检出）只对「已提交树」有意义：pre-commit 面对的是含未提交编辑的工作树，

@@ -8,7 +8,35 @@
 | Domain | governance-ai |
 | Owner | `group:platform/ai-platform` |
 | Lifecycle | experimental |
+| 版本 | 0.1.0 |
+| 消费类型 | runtime |
+| 兼容策略 | semver |
+| 支持渠道 | 平台治理（governance 系统）：提交执行卡或 ADR 变更记录（响应口径：随仓库迭代批次响应；每季度复核版本与生命周期） |
 | 一句话职责 | 数据管道、模型网关、提示上下文、RAG、Agent、推理、评测、训练 |
+
+## 适用场景（whenToUse）
+
+- 评估模型网关、提示上下文、RAG、Agent 编排、推理、评测或训练能力
+- 实验性 AI 业务闭环
+
+## 不适用场景（whenNotToUse）
+
+- 新项目的稳定起步能力（尚未到 production）
+- 要求兼容承诺的对外交付
+
+## 示例（examples）
+
+- `projects/crud-kit`
+
+## 发布记录（releases）
+
+| 版本 | 日期 | 摘要 |
+|---|---|---|
+| 0.1.0 | 2026-12-22 | 定为 0.1.0 实验基线：AI 能力七层运行部分仍在收敛 |
+
+## 系统门面命名空间
+
+本系统未开门面：门面仅面向 `consumption=runtime` 且 `lifecycle=production` 的系统；按归位层 `#层码` 正门使用。
 
 ## 对外契约（providesApis）
 
@@ -18,12 +46,13 @@
 
 ## 依赖（dependsOn / consumesApis）
 
+- 依赖 `system:kaiwu/contracts`（[contracts](./contracts.md)）
 - 依赖 `system:kaiwu/cross-cutting`（[cross-cutting](./cross-cutting.md)）
 - 消费契约 `api:cross-cutting/observability`
 
 ## 被依赖（反向）
 
-暂无其他系统依赖本系统。
+[host](./host.md)
 
 ## 归位层（9 层，一层一主）
 

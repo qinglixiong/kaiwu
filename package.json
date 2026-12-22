@@ -1,5 +1,5 @@
 {
-  "$comment": "imports-map 生成器产出，勿手改；唯一源＝platform/<system>/<layer>/src/index.mjs。跨层引用用 #层码 别名（Node 原生拒绝内部子路径，R-ARCH-05）。重建：node platform/delivery/I01_build/generators/imports-map/build.mjs",
+  "$comment": "imports-map 生成器产出，勿手改；唯一源＝platform/<system>/<layer>/src/index.mjs 与 catalog.json 的 kaiwu.dev/system-entry。跨层引用用 #层码；项目可用 #platform/<system> 系统门面（Node 原生拒绝未登记路径）。重建：node platform/delivery/I01_build/generators/imports-map/build.mjs",
   "name": "kaiwu",
   "private": true,
   "type": "module",
@@ -53,6 +53,14 @@
     "#h07": "./platform/cross-cutting/H07_i18n/src/index.mjs",
     "#h08": "./platform/cross-cutting/H08_privacy/src/index.mjs",
     "#i02": "./platform/resource-engine/I02_codegen/src/index.mjs",
+    "#platform/app-shell": "./platform/app-shell/index.mjs",
+    "#platform/contracts": "./platform/contracts/index.mjs",
+    "#platform/cross-cutting": "./platform/cross-cutting/index.mjs",
+    "#platform/data": "./platform/data/index.mjs",
+    "#platform/design-system": "./platform/design-system/index.mjs",
+    "#platform/host": "./platform/host/index.mjs",
+    "#platform/iam": "./platform/iam/index.mjs",
+    "#platform/resource-engine": "./platform/resource-engine/index.mjs",
     "#shell-config": "./shell.config.mjs"
   }
 }

@@ -1,5 +1,6 @@
 // 驾驶舱项目内共用 UI 小件（只消费 skeleton 公开面 #a01 的 VNode 与无头组件渲染模型）
-import { h, renderComponent, Button, Table } from '#a01';
+import { view } from '#platform/app-shell';
+const { h, renderComponent, Button, Table } = view;
 
 const toText = (v) => (v === undefined || v === null || v === false ? '' : String(v));
 

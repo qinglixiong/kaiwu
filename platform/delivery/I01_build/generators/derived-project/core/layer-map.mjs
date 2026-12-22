@@ -23,7 +23,7 @@ export function loadLayerMap({ stdFile, skeleton }) {
   const domains = [];
   let cur = null;
   for (const line of std.slice(s3, s32).split('\n')) {
-    const h = line.match(/^###\s+([A-J])\s+(.+?)域\s+—\s+(\w+)（(\d+)\s*层）(?:——(.+))?/);
+    const h = line.match(/^###\s+([A-J])\s+(.+?)(?:环位组|域)\s+—\s+(\w+)（(\d+)\s*层）(?:——(.+))?/);
     if (h) {
       cur = { letter: h[1], cn: h[2], dir: h[3], declared: Number(h[4]), tagline: (h[5] || '').trim(), layers: [] };
       domains.push(cur);

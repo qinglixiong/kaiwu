@@ -97,7 +97,7 @@ function printList() {
   const base = `http://localhost:${config.dev?.port ?? 5180}`;
   for (const p of d.projects) {
     const entry = p.runtime === 'standalone' && p.entry ? p.entry : (p.defaultPage ? p.defaultPage.route : p.defaultRoute);
-    console.log(`  ${p.runtime === 'standalone' ? '独立界面项目' : '壳内项目'}  ${base}${entry}`);
+    console.log(`  ${p.runtime === 'standalone' ? 'standalone（自带界面）' : 'host（选用通用宿主）'}  ${base}${entry}`);
   }
   console.log('验收台也可双击「打开验收台.command」打开（自动启动并打开浏览器）。');
 }

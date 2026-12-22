@@ -8,7 +8,47 @@
 | Domain | core |
 | Owner | `group:platform/resource-engine` |
 | Lifecycle | production |
+| 版本 | 1.0.0 |
+| 消费类型 | runtime |
+| 兼容策略 | semver |
+| 支持渠道 | 平台治理（governance 系统）：提交执行卡或 ADR 变更记录（响应口径：随仓库迭代批次响应；每季度复核版本与生命周期） |
 | 一句话职责 | 契约驱动的 API 与页面生成、领域建模、应用服务与工作流编排 |
+
+## 适用场景（whenToUse）
+
+- 契约驱动的 CRUD 生成、领域建模与应用服务编排
+- 需要聚合、实体、值对象、不变量与限界上下文原语
+
+## 不适用场景（whenNotToUse）
+
+- 只需单一静态页面的轻量项目
+- 把具体业务规则下沉到平台层
+
+## 示例（examples）
+
+- `projects/admin-scaffold`
+- `projects/crud-kit`
+
+## 发布记录（releases）
+
+| 版本 | 日期 | 摘要 |
+|---|---|---|
+| 1.0.0 | 2026-12-22 | 定为 1.0.0 稳定基线：八层运行能力与代码生成定版 |
+
+## 系统门面命名空间
+
+入口 `platform/resource-engine/index.mjs`，按层命名空间导出（不做扁平合并，避免同名导出碰撞）：
+
+| 命名空间 | 来源模块 |
+|---|---|
+| `applicationService` | `platform/resource-engine/C01_service/src/index.mjs` |
+| `domainService` | `platform/resource-engine/D01_service/src/index.mjs` |
+| `aggregate` | `platform/resource-engine/D02_aggregate/src/index.mjs` |
+| `entity` | `platform/resource-engine/D03_entity/src/index.mjs` |
+| `valueObject` | `platform/resource-engine/D04_value_object/src/index.mjs` |
+| `invariant` | `platform/resource-engine/D06_invariant/src/index.mjs` |
+| `boundedContext` | `platform/resource-engine/D07_bounded_context/src/index.mjs` |
+| `codegen` | `platform/resource-engine/I02_codegen/src/index.mjs` |
 
 ## 对外契约（providesApis）
 
@@ -19,7 +59,9 @@
 ## 依赖（dependsOn / consumesApis）
 
 - 依赖 `system:kaiwu/contracts`（[contracts](./contracts.md)）
+- 依赖 `system:kaiwu/cross-cutting`（[cross-cutting](./cross-cutting.md)）
 - 依赖 `system:kaiwu/data`（[data](./data.md)）
+- 依赖 `system:kaiwu/design-system`（[design-system](./design-system.md)）
 - 依赖 `system:kaiwu/iam`（[iam](./iam.md)）
 - 消费契约 `api:contracts/resource`
 - 消费契约 `api:data/persistence`
@@ -27,7 +69,7 @@
 
 ## 被依赖（反向）
 
-暂无其他系统依赖本系统。
+[data](./data.md)、[host](./host.md)、[governance](./governance.md)
 
 ## 归位层（10 层，一层一主）
 

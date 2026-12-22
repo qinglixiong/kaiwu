@@ -8,11 +8,40 @@ metadata:
   tags:
     - "kaiwu"
     - "delivery-runtime"
+  annotations:
+    "kaiwu.dev/system-entry": "platform/host/index.mjs"
 spec:
   owner: "group:platform/host"
   lifecycle: "production"
+  version: "1.0.0"
+  consumption: "runtime"
+  compatibility: "semver"
+  support:
+    channel: "平台治理（governance 系统）：提交执行卡或 ADR 变更记录"
+    response: "随仓库迭代批次响应；每季度复核版本与生命周期"
+  whenToUse:
+    - "选用 host 运行形态的通用宿主：登录、SSR、同源 API、权限与审计上下文"
+    - "需要装配根 C05 或内核能力 F07"
+  whenNotToUse:
+    - "runtime: standalone 且自带界面与登录的项目"
+    - "在业务代码里直接依赖宿主内部实现"
+  examples:
+    - "projects/cockpit"
+    - "projects/storefront"
+  releases:
+    - version: "1.0.0"
+      date: "2026-12-22"
+      summary: "定为 1.0.0 稳定基线：装配根、通用宿主与内核能力定版"
   dependsOn:
+    - "system:kaiwu/ai-platform"
+    - "system:kaiwu/app-shell"
     - "system:kaiwu/contracts"
+    - "system:kaiwu/cross-cutting"
+    - "system:kaiwu/data"
+    - "system:kaiwu/design-system"
+    - "system:kaiwu/iam"
+    - "system:kaiwu/integration"
+    - "system:kaiwu/resource-engine"
   providesApis:
     - "api:host/composition"
   consumesApis:

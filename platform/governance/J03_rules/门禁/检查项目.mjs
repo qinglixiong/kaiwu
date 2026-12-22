@@ -1,12 +1,14 @@
 #!/usr/bin/env node
-// 门禁：项目层规范与统一装配（projects/ 目录即项目；地基只按目录发现，不硬编码项目名）
+// 门禁：项目层规范与统一装配（项目是主体、平台是可复用能力库；projects/ 目录即独立项目；平台只按目录发现，不硬编码项目名）
 // 用法：node governance/J03_rules/门禁/检查项目.mjs
 // 约束：① projects/<id> 结构（project.json / modules/{business,manage}/<模块>/module.json / pages/<页>/{page.json,view.mjs} / server.mjs / tests）
 //       ② id 等于目录名、无嵌套 .git、顶层只允许约定条目
 //       ③ 项目只经 #别名、项目内相对路径或 node: 内建引用（不逃出项目根、不互引、不写裸包名）
 //       ④ skeleton 运行时不写死项目名（组合根零项目引用）
-//       ⑤ shell.config.mjs 是唯一装配开关：design.theme 存在、apps.mount 项目/分区有效、dev 端口不与 example 冲突
+//       ⑤ shell.config.mjs 是本仓开发/交付的统一装配开关：design.theme 存在、apps.mount 项目/分区有效、dev 端口不与 example 冲突
 //       ⑥ 根 package.json 的公开面 imports 映射指向 ./platform/<system>/<layer>/src/index.mjs 且真实存在
+//       ⑦ 项目主体口径（ADR-0047）：现行文档/模板/系统总览不得写“长在平台/属于平台”，须写明项目为主体、平台系统按需选用
+//       ⑧ project.json 可选键 recipe/experimentalAcknowledgements 的类型与格式；项目源码门面边界：已开门面系统只准 #platform/<system>，#platform/<system> 须为已登记门面（ADR-0048/R-ARCH-10）
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -31,12 +33,44 @@ const walk = (dir, out = []) => {
   return out;
 };
 
+/* project.json 允许键白名单：新增可选键须同步此处与错误提示；语义校验分别归 检查系统装配.mjs（systems/ack）与 检查配方.mjs（recipe 存在性/一致性） */
+const PROJECT_JSON_ALLOWED_KEYS = new Set([
+  'id', 'title', 'icon', 'order', 'description', 'runtime', 'entry', 'defaultRoute',
+  'shell', 'appearance', 'derived', 'extraLayers', 'systems', 'systemReservations',
+  'recipe', 'experimentalAcknowledgements',
+]);
+const RECIPE_ID_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const SYSTEM_NAME_RE = /^[a-z0-9][a-z0-9-]*$/;
+function validateProjectManifest(id, manifest) {
+  const out = [];
+  for (const key of Object.keys(manifest)) {
+    if (!PROJECT_JSON_ALLOWED_KEYS.has(key)) {
+      out.push(`projects/${id}/project.json 含未允许键 "${key}"（允许键：${[...PROJECT_JSON_ALLOWED_KEYS].join('、')}）`);
+    }
+  }
+  if (manifest.recipe !== undefined && (typeof manifest.recipe !== 'string' || !RECIPE_ID_RE.test(manifest.recipe))) {
+    out.push(`projects/${id}/project.json recipe 必须是 kebab-case 字符串（小写字母/数字/连字符，如 admin-crud；配方是否存在与一致性由 检查配方.mjs 校验）`);
+  }
+  const ack = manifest.experimentalAcknowledgements;
+  if (ack !== undefined) {
+    if (typeof ack !== 'object' || ack === null || Array.isArray(ack)) {
+      out.push(`projects/${id}/project.json experimentalAcknowledgements 必须是对象：键为系统名、值为非空字符串理由`);
+    } else {
+      for (const [sys, reason] of Object.entries(ack)) {
+        if (!SYSTEM_NAME_RE.test(sys)) out.push(`projects/${id}/project.json experimentalAcknowledgements 键 "${sys}" 必须是合法系统名（kebab-case）`);
+        if (typeof reason !== 'string' || !reason.trim()) out.push(`projects/${id}/project.json experimentalAcknowledgements.${sys} 必须是非空字符串理由`);
+      }
+    }
+  }
+  return out;
+}
+
 /* ① 根装配件与目录 */
 for (const f of ['shell.config.mjs', '启动.mjs', 'package.json']) {
   if (!fs.existsSync(path.join(repoRoot, f))) errors.push(`缺少根装配件：${f}`);
 }
 const projectsRoot = path.join(repoRoot, 'projects');
-if (!fs.existsSync(projectsRoot)) errors.push('缺少 projects/ 产品项目区（一项目一目录）');
+if (!fs.existsSync(projectsRoot)) errors.push('缺少 projects/ 独立项目区（一项目一目录）');
 const projectDirs = fs.existsSync(projectsRoot)
   ? fs.readdirSync(projectsRoot, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith('.') && e.name !== 'node_modules').map((e) => e.name).sort()
   : [];
@@ -48,9 +82,30 @@ const rootImports = rootPkg?.imports ?? {};
 if (rootImports['#shell-config'] !== './shell.config.mjs') errors.push('根 package.json imports 应包含 "#shell-config": "./shell.config.mjs"（供项目测试读取唯一装配开关）');
 for (const [alias, target] of Object.entries(rootImports)) {
   if (alias === '#shell-config') continue;
+  if (alias.startsWith('#platform/')) {
+    const sys = alias.slice('#platform/'.length);
+    if (!/^[a-z0-9][a-z0-9-]*$/.test(sys)) { errors.push(`根 package.json imports 出现非法系统门面别名：${alias}`); continue; }
+    const expected = `./platform/${sys}/index.mjs`;
+    if (String(target) !== expected) errors.push(`系统门面别名 ${alias} 应指向 ${expected}，实际 ${target}`);
+    if (!fs.existsSync(path.resolve(repoRoot, String(target)))) errors.push(`imports ${alias} 指向不存在的文件：${target}`);
+    continue;
+  }
   if (!/^#[a-j]\d{2}$/.test(alias)) { errors.push(`根 package.json imports 出现非层码别名：${alias}`); continue; }
   if (!String(target).startsWith('./platform/')) errors.push(`根 package.json imports ${alias} 应指向 ./platform/<system>/<layer>/src/index.mjs，实际 ${target}`);
   if (!fs.existsSync(path.resolve(repoRoot, String(target)))) errors.push(`imports ${alias} 指向不存在的文件：${target}`);
+}
+
+/* 系统门面索引：catalog.json 中带 kaiwu.dev/system-entry 注解的系统才算已登记门面（ADR-0048/R-ARCH-10） */
+const catalog = readJson(path.join(skeletonRoot, 'governance/J02_docs/software-catalog/catalog.json'), 'software-catalog/catalog.json');
+const facadeSystems = new Set();
+const layerToFacadeSystem = new Map();
+if (catalog) {
+  for (const e of catalog.entities ?? []) {
+    if (e.kind === 'System' && e.metadata?.annotations?.['kaiwu.dev/system-entry']) facadeSystems.add(e.metadata.name);
+  }
+  for (const e of catalog.entities ?? []) {
+    if (e.kind === 'Component' && facadeSystems.has(e.spec?.system)) layerToFacadeSystem.set(String(e.spec.layer).toUpperCase(), e.spec.system);
+  }
 }
 
 /* 项目收集与基础结构 */
@@ -71,6 +126,7 @@ for (const id of projectDirs) {
   if (!fs.existsSync(manifestPath)) { errors.push(`projects/${id}/ 缺少 project.json`); continue; }
   const manifest = readJson(manifestPath, `projects/${id}/project.json`);
   if (!manifest) continue;
+  for (const e of validateProjectManifest(id, manifest)) errors.push(e);
   if (manifest.id !== id) errors.push(`projects/${id}/project.json 的 id="${manifest.id}" 必须等于目录名`);
   if (!String(manifest.title ?? '').trim()) errors.push(`projects/${id}/project.json 缺少 title`);
   if (!fs.existsSync(path.join(dir, 'server.mjs'))) errors.push(`projects/${id}/ 缺少 server.mjs（项目动作/种子）`);
@@ -91,7 +147,7 @@ for (const id of projectDirs) {
   }
   if (runtime === 'standalone') {
     const serverSrc = fs.readFileSync(path.join(dir, 'server.mjs'), 'utf8');
-    if (/createServer\s*\(|\.listen\s*\(/.test(serverSrc)) errors.push(`projects/${id}/server.mjs 是 standalone 项目，不得自己 createServer/listen 另占端口（由 C05 宿主按 /<id>/ 前缀挂载，导出 handler）`);
+    if (/createServer\s*\(|\.listen\s*\(/.test(serverSrc)) errors.push(`projects/${id}/server.mjs 是 standalone 项目，本仓开发期不另占端口（由统一开发服务按 /<id>/ 前缀托管，导出 handler；独立部署走交付构建）`);
     if (!/handler/.test(serverSrc)) errors.push(`projects/${id}/server.mjs 是 standalone 项目，必须导出 handler(req,res,ctx)`);
   }
   const modulesDir = path.join(dir, 'modules');
@@ -177,17 +233,31 @@ if (fs.existsSync(exampleRoot)) {
   }
 }
 
-/* ③ 项目引用边界 */
+/* ③ 项目引用边界（含 ADR-0048/R-ARCH-10 系统门面边界） */
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 for (const [id, info] of projects) {
   for (const file of walk(info.dir)) {
     if (!file.endsWith('.mjs')) continue;
+    if (file.split(path.sep).includes('out')) continue; // 构建产物不参与源码边界扫描（data/node_modules 已由 walk 排除）
     const src = fs.readFileSync(file, 'utf8');
-    const isTestFile = file.includes(`${path.sep}tests${path.sep}`) || file.endsWith('.test.mjs');
     const specs = [...src.matchAll(/(?:from\s+|import\s*\(\s*|import\s+)['"]([^'"]+)['"]/g)].map((m) => m[1]);
     for (const spec of specs) {
+      if (spec.startsWith('#platform/')) {
+        const sys = spec.slice('#platform/'.length).split('/')[0];
+        if (!facadeSystems.has(sys)) {
+          errors.push(`${rel(file)} 引用了未登记系统门面 ${spec}：已开门面系统为 ${[...facadeSystems].join('、')}；稳定系统只能经 #platform/<system> 引用（ADR-0048/R-ARCH-10），实验性系统仍可用 #层码`);
+        } else if (!(spec in rootImports)) {
+          errors.push(`${rel(file)} 引用了未在根 package.json 登记的别名：${spec}`);
+        }
+        continue;
+      }
       if (spec.startsWith('#')) {
         if (!(spec in rootImports)) errors.push(`${rel(file)} 引用了未在根 package.json 登记的别名：${spec}`);
+        const layerM = spec.match(/^#([a-j]\d{2})(?:\/|$)/i);
+        const facadeSys = layerM ? layerToFacadeSystem.get(layerM[1].toUpperCase()) : null;
+        if (facadeSys) {
+          errors.push(`${rel(file)} 经层别名 ${spec} 引用了已开门面的稳定系统 ${facadeSys}：项目只能经系统门面 #platform/${facadeSys} 引用稳定系统（ADR-0048/R-ARCH-10），实验性系统仍可用 #层码；请改为从 '#platform/${facadeSys}' 导入（按层命名空间取用，见 platform/${facadeSys}/index.mjs）`);
+        }
         continue;
       }
       if (spec.startsWith('node:')) continue; // node: 标准内建库不算外部依赖（仅服务端/测试使用）
@@ -275,9 +345,38 @@ else {
   }
 }
 
+/* ⑦ 项目主体口径（R-PROJ-02，ADR-0047）：项目是主体、平台是可复用能力库；防止归属措辞回潮 */
+const BAD_RELATION_RE = /长在平台|项目属于平台|平台属于项目|平台内项目|资产永远只长在平台|只长在平台里/;
+const relationDocs = [
+  ['README.md', path.join(repoRoot, 'README.md')],
+  ['platform/governance/J02_docs/分层标准.md', path.join(skeletonRoot, 'governance/J02_docs/分层标准.md')],
+  ['platform/governance/J05_assets/模板/项目/README.md.tpl', path.join(skeletonRoot, 'governance/J05_assets/模板/项目/README.md.tpl')],
+  ['platform/delivery/I01_build/generators/derived-project/pages/system-catalog-page.mjs', path.join(skeletonRoot, 'delivery/I01_build/generators/derived-project/pages/system-catalog-page.mjs')],
+];
+for (const [label, abs] of relationDocs) {
+  if (!fs.existsSync(abs)) { errors.push(`项目主体口径检查缺文件：${label}`); continue; }
+  const hit = fs.readFileSync(abs, 'utf8').match(BAD_RELATION_RE);
+  if (hit) errors.push(`${label} 出现平台归属类措辞「${hit[0]}」：项目是主体、平台系统按需选用（ADR-0047）`);
+}
+const readmeAbs = path.join(repoRoot, 'README.md');
+if (fs.existsSync(readmeAbs)) {
+  const src = fs.readFileSync(readmeAbs, 'utf8');
+  for (const word of ['独立项目', '按需']) if (!src.includes(word)) errors.push(`README.md 缺少项目主体口径关键词「${word}」（ADR-0047）`);
+}
+const stdAbs = path.join(skeletonRoot, 'governance/J02_docs/分层标准.md');
+if (fs.existsSync(stdAbs)) {
+  const src = fs.readFileSync(stdAbs, 'utf8');
+  for (const word of ['项目是主体', '可复用平台能力库', 'ADR-0047']) if (!src.includes(word)) errors.push(`分层标准.md 缺少项目主体口径关键词「${word}」（ADR-0047）`);
+}
+const tplAbs = path.join(skeletonRoot, 'governance/J05_assets/模板/项目/README.md.tpl');
+if (fs.existsSync(tplAbs)) {
+  const src = fs.readFileSync(tplAbs, 'utf8');
+  for (const word of ['独立项目', '按需选用']) if (!src.includes(word)) errors.push(`脚手架项目模板 README 缺少项目主体口径关键词「${word}」（ADR-0047）`);
+}
+
 if (errors.length) {
   console.error('项目层与统一装配门禁未通过：');
   for (const e of errors) console.error(' ✗ ' + e);
   process.exit(1);
 }
-console.log(`✓ 项目层与统一装配：${projects.size} 个项目 / ${[...projects.values()].reduce((s, p) => s + p.pageCount, 0)} 个页面 / ${Object.keys(config?.apps ?? {}).length} 个交付剖面；引用不越界、装配开关有效、端口无冲突`);
+console.log(`✓ 项目层与统一装配：${projects.size} 个项目 / ${[...projects.values()].reduce((s, p) => s + p.pageCount, 0)} 个页面 / ${Object.keys(config?.apps ?? {}).length} 个交付剖面；引用不越界、装配开关有效、项目主体口径一致、端口无冲突`);

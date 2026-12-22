@@ -1,4 +1,5 @@
-import { h, createPageModel } from '#a01';
+import { view as appShellView } from '#platform/app-shell';
+const { h, createPageModel } = appShellView;
 import {
   card, stat, btnLink, submitBtn, statusBadge, field, selectField, form, table,
   money, csrfInput, hiddenInput, dateShort,

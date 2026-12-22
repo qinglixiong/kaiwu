@@ -8,9 +8,32 @@ metadata:
   tags:
     - "kaiwu"
     - "core"
+  annotations:
+    "kaiwu.dev/system-entry": "platform/iam/index.mjs"
 spec:
   owner: "group:platform/iam"
   lifecycle: "production"
+  version: "1.0.0"
+  consumption: "runtime"
+  compatibility: "semver"
+  support:
+    channel: "平台治理（governance 系统）：提交执行卡或 ADR 变更记录"
+    response: "随仓库迭代批次响应；每季度复核版本与生命周期"
+  whenToUse:
+    - "需要登录会话、角色策略、权限点或数据范围判定"
+    - "后台类项目的账号与授权内核"
+  whenNotToUse:
+    - "无需身份与权限的纯展示页"
+    - "把业务规则写进权限策略层"
+  examples:
+    - "projects/admin-demo"
+    - "projects/cooladmin"
+  releases:
+    - version: "1.0.0"
+      date: "2026-12-22"
+      summary: "定为 1.0.0 稳定基线：权限内核 D09 与认证授权 F04 定版"
+  dependsOn:
+    - "system:kaiwu/host"
   providesApis:
     - "api:iam/session"
     - "api:iam/policy"

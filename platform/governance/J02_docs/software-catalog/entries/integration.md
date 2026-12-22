@@ -8,7 +8,35 @@
 | Domain | data-integration |
 | Owner | `group:platform/integration` |
 | Lifecycle | experimental |
+| 版本 | 0.1.0 |
+| 消费类型 | runtime |
+| 兼容策略 | semver |
+| 支持渠道 | 平台治理（governance 系统）：提交执行卡或 ADR 变更记录（响应口径：随仓库迭代批次响应；每季度复核版本与生命周期） |
 | 一句话职责 | DNS、CDN、网关、BFF、消息总线、服务间通信、外部集成、对象存储、通知 |
+
+## 适用场景（whenToUse）
+
+- 评估消息总线、RPC、外部集成、对象存储或通知能力
+- 实验性接入第三方系统与服务间通信
+
+## 不适用场景（whenNotToUse）
+
+- 新项目的稳定起步能力（尚未到 production）
+- 要求兼容承诺的对外交付
+
+## 示例（examples）
+
+- `projects/crud-kit`
+
+## 发布记录（releases）
+
+| 版本 | 日期 | 摘要 |
+|---|---|---|
+| 0.1.0 | 2026-12-22 | 定为 0.1.0 实验基线：接入与集成能力仍在收敛 |
+
+## 系统门面命名空间
+
+本系统未开门面：门面仅面向 `consumption=runtime` 且 `lifecycle=production` 的系统；按归位层 `#层码` 正门使用。
 
 ## 对外契约（providesApis）
 
@@ -23,7 +51,7 @@
 
 ## 被依赖（反向）
 
-暂无其他系统依赖本系统。
+[host](./host.md)
 
 ## 归位层（11 层，一层一主）
 

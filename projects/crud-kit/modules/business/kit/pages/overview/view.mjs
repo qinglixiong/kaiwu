@@ -1,4 +1,5 @@
-import { h, createPageModel } from '#a01';
+import { view as appShellView } from '#platform/app-shell';
+const { h, createPageModel } = appShellView;
 
 /** 业务装配套总览页元信息（独立界面项目由 /crud-kit/ 自带界面承载，此页供项目发现与文档入口）。 */
 export default function view() {

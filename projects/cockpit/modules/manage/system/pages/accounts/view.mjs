@@ -1,4 +1,5 @@
-import { h } from '#a01';
+import { view as appShellView } from '#platform/app-shell';
+const { h } = appShellView;
 import { btn, iconSvg, pageModel, stack, field, selectField, hiddenInput, csrf, formGrid, managedTable, badge, dialog, toText } from '../../../../../shared/ui/kit.mjs';
 
 export default function view(ctx) {

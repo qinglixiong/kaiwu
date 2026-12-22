@@ -9,5 +9,8 @@
   "defaultRoute": "/console/business/governance/console",
   "derived": {
     "entry": "platform/governance/J02_docs/~中文架构地图"
-  }
+  },
+  "systems": [
+    "app-shell"
+  ]
 }

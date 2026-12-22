@@ -102,7 +102,7 @@ function decorateNodes(nodes) {
   const codeByDir = new Map();
   const enByDir = new Map();
   for (const d of layerMap.domains) {
-    cnByDir.set(d.dir, `${d.cn}域`);
+    cnByDir.set(d.dir, `${d.cn}环位组`);
     codeByDir.set(d.dir, d.letter);
     if (d.tail) enByDir.set(d.dir, d.tail);
     for (const l of d.layers) if (l.dirName) {

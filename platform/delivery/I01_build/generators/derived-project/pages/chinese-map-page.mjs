@@ -56,7 +56,7 @@ export function chineseMapPage({ skeleton, stdFile }) {
         })
         .join('\n');
       return `<details class="map-domain" id="${d.letter}"${d.letter === 'A' ? ' open' : ''}>
-  <summary><b>${d.letter} ${esc(d.cn)}域</b> <span class="dim">${esc((d.systems || []).join(' · '))} · ${d.layers.length} 层 · ${done} 层已有实现${d.tagline ? ' · ' + esc(d.tagline) : ''}</span></summary>
+  <summary><b>${d.letter} ${esc(d.cn)}环位组</b> <span class="dim">${esc((d.systems || []).join(' · '))} · ${d.layers.length} 层 · ${done} 层已有实现${d.tagline ? ' · ' + esc(d.tagline) : ''}</span></summary>
   <div class="map-grid">
 ${rows}
   </div>
@@ -70,7 +70,7 @@ ${rows}
     <p>${total} 层 · 已有实现 ${built.length} 层 · 仅层卡 ${total - built.length} 层。中文是阅读名，英文目录是唯一物理路径；本页每次构建从 <code>分层标准.md</code> 重新投影，不手写、不存副本。</p>
   </header>
   <nav class="map-nav">${nav}</nav>
-  <p class="note">怎么用：按域点开 → 找中文层名 → 同行的英文路径就是代码所在目录。左侧目录树同样显示中文名，路径栏仍是英文实际路径。</p>
+  <p class="note">怎么用：按层码环位组点开 → 找中文层名 → 同行的英文路径就是代码所在目录。左侧目录树同样显示中文名，路径栏仍是英文实际路径。</p>
 ${sections}
 </article>`;
 }

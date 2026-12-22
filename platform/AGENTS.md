@@ -32,7 +32,7 @@
 | `developer-portal` | 开发者门户 | J10 |
 | `ai-platform` | AI 能力 | G01、G02、G03、G04、G05、G06、G07、G08、G09 |
 
-> 物理顶层系统与逻辑层码（A–J）不是一一对应：一个 System 可含多层组件，一个逻辑域也可拆到多个 System（如 D 环分属 resource-engine/iam/contracts）。查归位只看 `catalog.json`；系统自描述（系统 README/catalog-info）由生成器从 catalog 投影，勿手写。
+> 物理顶层系统与逻辑层码（A–J）不是一一对应：一个 System 可含多层组件，一个层码环位组也可拆到多个 System（如 D 环位组分别归 resource-engine / iam / contracts）。查归位只看 `catalog.json`；系统自描述（系统 README/catalog-info）由生成器从 catalog 投影，勿手写。
 
 ## 硬规则
 

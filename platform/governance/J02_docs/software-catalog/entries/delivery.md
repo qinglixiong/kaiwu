@@ -8,7 +8,35 @@
 | Domain | delivery-runtime |
 | Owner | `group:platform/delivery` |
 | Lifecycle | production |
+| 版本 | 1.0.0 |
+| 消费类型 | tooling |
+| 兼容策略 | semver |
+| 支持渠道 | 平台治理（governance 系统）：提交执行卡或 ADR 变更记录（响应口径：随仓库迭代批次响应；每季度复核版本与生命周期） |
 | 一句话职责 | 构建编排、制品、部署、发布回滚、流水线与基础设施即代码 |
+
+## 适用场景（whenToUse）
+
+- 开发/交付期：构建编排、制品、部署清单、发布流水线与 IaC 配置
+- 仓库生成器与交付剖面构建
+
+## 不适用场景（whenNotToUse）
+
+- 项目运行时代码引用（工具型系统不提供运行时门面）
+- 业务页面或 API 逻辑
+
+## 示例（examples）
+
+- `platform/delivery/README.md`
+
+## 发布记录（releases）
+
+| 版本 | 日期 | 摘要 |
+|---|---|---|
+| 1.0.0 | 2026-12-22 | 定为 1.0.0 稳定基线：构建编排与交付工具定版 |
+
+## 系统门面命名空间
+
+本系统未开门面：门面仅面向 `consumption=runtime` 且 `lifecycle=production` 的系统；按归位层 `#层码` 正门使用。
 
 ## 对外契约（providesApis）
 

@@ -11,7 +11,7 @@ node 启动.mjs
 # 浏览 http://localhost:5180/cooladmin/
 ```
 
-项目位于 `projects/cooladmin/`，按标准项目结构声明（project.json / modules / pages / server.mjs / assets / tests）；运行时为独立界面项目（`runtime: standalone`），由 C05 宿主按 `/<id>/` 前缀统一挂载，自己负责登录页与界面。映射与表现契约证据由 Git 历史跟踪（原 `example/` 目录已清理）。
+项目位于 `projects/cooladmin/`，按标准项目结构声明（project.json / modules / pages / server.mjs / assets / tests）；运行时为独立界面项目（`runtime: standalone`），自带登录页与界面，不套用 `host` 通用宿主；本仓开发期由统一开发服务按 `/cooladmin/` 前缀托管便于单地址联调（装配不代表项目归属平台，独立部署走交付构建）。映射与表现契约证据由 Git 历史跟踪（原 `example/` 目录已清理）。
 
 打开 `http://localhost:5180/cooladmin/`（与全部项目同一入口，无私有端口）：
 

@@ -1,0 +1,11 @@
+{
+  "name": "recipes",
+  "inputs": [
+    "governance/J05_assets/recipes/recipes.json"
+  ],
+  "outputs": [
+    "governance/J05_assets/recipes/README.md"
+  ],
+  "dependsOn": [],
+  "gate": "governance/J03_rules/门禁/检查配方.mjs"
+}

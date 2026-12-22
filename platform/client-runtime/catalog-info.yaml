@@ -11,9 +11,27 @@ metadata:
 spec:
   owner: "group:platform/client-runtime"
   lifecycle: "experimental"
+  version: "0.1.0"
+  consumption: "runtime"
+  compatibility: "semver"
+  support:
+    channel: "平台治理（governance 系统）：提交执行卡或 ADR 变更记录"
+    response: "随仓库迭代批次响应；每季度复核版本与生命周期"
+  whenToUse:
+    - "端侧状态管理、本地存储或远程数据访问的评估性使用"
+    - "设计端侧离线与平台适配方案时参考"
+  whenNotToUse:
+    - "新项目的稳定起步能力（尚未到 production）"
+    - "需要长期兼容承诺的对外交付"
+  examples:
+    - "platform/client-runtime/A03_state/README.md"
+  releases:
+    - version: "0.1.0"
+      date: "2026-12-22"
+      summary: "定为 0.1.0 实验基线：端侧状态与数据访问仍在收敛"
   dependsOn:
-    - "system:kaiwu/design-system"
     - "system:kaiwu/contracts"
+    - "system:kaiwu/design-system"
   providesApis:
     - "api:client-runtime/state"
   consumesApis:

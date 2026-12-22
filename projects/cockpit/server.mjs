@@ -4,7 +4,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ActionError, validationError, notFoundError } from '#c05';
+import { compositionRoot } from '#platform/host';
+const { ActionError, validationError, notFoundError } = compositionRoot;
 
 const trim = (v) => String(v ?? '').trim();
 const dataRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), 'shared/data');

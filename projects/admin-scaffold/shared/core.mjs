@@ -5,14 +5,10 @@
  * 本文件只做编排与端侧 mutable 状态，业务规则全在纯内核。示例应用，非骨架业务层。
  */
 import { createHash, randomBytes } from 'node:crypto';
-import { resolvePermissionSet, resolveDataScope, filterByScope } from '#d09';
-import {
-  tableRow, columnRow, renderFiles, preview as codegenPreview,
-  filterOperLogs, filterLoginLogs, operStats, loginStats, loginHeatmap, operTimeline,
-  validate, required, phone, email, guardPassword, guardUserStatus, guardUsernameUnique, guardBuiltinAdmin,
-  guardRoleCodeUnique, guardBuiltinRole, guardRoleInUse, guardPostCodeUnique, guardDeptHasChildren, guardDeptInUse,
-  guardDictTypeUnique, guardConfigKeyUnique,
-} from '#d01';
+import { policy } from '#platform/iam';
+const { resolvePermissionSet, resolveDataScope, filterByScope } = policy;
+import { domainService } from '#platform/resource-engine';
+const { tableRow, columnRow, renderFiles, preview: codegenPreview, filterOperLogs, filterLoginLogs, operStats, loginStats, loginHeatmap, operTimeline, validate, required, phone, email, guardPassword, guardUserStatus, guardUsernameUnique, guardBuiltinAdmin, guardRoleCodeUnique, guardBuiltinRole, guardRoleInUse, guardPostCodeUnique, guardDeptHasChildren, guardDeptInUse, guardDictTypeUnique, guardConfigKeyUnique } = domainService;
 import { paginate, operLogsCsv, loginLogsCsv } from './log-view.mjs';
 import {
   DEPTS, POSTS, ROLES, USERS, USER_ROLE, USER_POST, MENUS, ROLE_MENU, ROLE_DEPTS,

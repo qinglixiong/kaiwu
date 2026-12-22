@@ -1,0 +1,51 @@
+{
+  "schema": "kaiwu.recipes/1",
+  "note": "黄金路径配方（Golden Path Recipes）唯一正本：每条配方写明默认装配、必选系统、可选系统、版本范围、适用场景与示例；README.md 与验收台由生成器投影，勿手改；改配方先改本文件再跑生成器与门禁（ADR-0048 / R-ARCH-13）。",
+  "recipes": [
+    {
+      "id": "admin-crud",
+      "version": "1.0.0",
+      "title": "后台 CRUD 管理端",
+      "description": "按统一宿主起步的标准后台：登录、SSR 页面、同源动作 API 与权限上下文开箱即用，再按需接入权限、契约、资源引擎与数据能力。",
+      "whenToUse": [
+        "需要账号登录与后台管理界面的内部系统、运营台、台账类应用",
+        "列表/表单/状态流转等标准 CRUD 场景，希望从可过门禁的标准骨架起步"
+      ],
+      "scaffold": { "runtime": "host", "shell": "console", "appearance": "standard" },
+      "requiredSystems": ["app-shell", "host"],
+      "optionalSystems": ["iam", "contracts", "resource-engine", "data", "cross-cutting"],
+      "versions": { "app-shell": "^1.0.0", "host": "^1.0.0", "iam": "^1.0.0", "contracts": "^1.0.0", "resource-engine": "^1.0.0", "data": "^1.0.0", "cross-cutting": "^1.0.0" },
+      "examples": ["projects/cockpit"]
+    },
+    {
+      "id": "storefront",
+      "version": "1.0.0",
+      "title": "商城/业务前台",
+      "description": "面向外部访客的业务前台：沿用统一宿主与标准外壳，先做商品、订单这类业务页面，再按需接入契约与数据能力。",
+      "whenToUse": [
+        "商城前台、门户首页、面向客户的查询与下单页面",
+        "需要 host 通用宿主的同源 API 与权限上下文，但业务域偏前台展示"
+      ],
+      "scaffold": { "runtime": "host", "shell": "console", "appearance": "standard" },
+      "requiredSystems": ["app-shell", "host"],
+      "optionalSystems": ["contracts", "data", "iam", "cross-cutting"],
+      "versions": { "app-shell": "^1.0.0", "host": "^1.0.0", "contracts": "^1.0.0", "data": "^1.0.0", "iam": "^1.0.0", "cross-cutting": "^1.0.0" },
+      "examples": ["projects/storefront"]
+    },
+    {
+      "id": "landing-site",
+      "version": "1.0.0",
+      "title": "展示站/轻门户",
+      "description": "以展示信息为主的轻量站点：只依赖统一宿主与外壳两件必选能力，按需再加设计系统或契约，保持最小能力面。",
+      "whenToUse": [
+        "产品介绍、说明文档、活动页等以静态展示为主的站点",
+        "希望用最小系统集合快速起步并保持后续可扩展"
+      ],
+      "scaffold": { "runtime": "host", "shell": "console", "appearance": "standard" },
+      "requiredSystems": ["app-shell", "host"],
+      "optionalSystems": ["design-system", "contracts"],
+      "versions": { "app-shell": "^1.0.0", "host": "^1.0.0", "design-system": "^1.0.0", "contracts": "^1.0.0" },
+      "examples": ["projects/storefront"]
+    }
+  ]
+}

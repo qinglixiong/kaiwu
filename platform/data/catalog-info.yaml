@@ -8,8 +8,30 @@ metadata:
   tags:
     - "kaiwu"
     - "data-integration"
+  annotations:
+    "kaiwu.dev/system-entry": "platform/data/index.mjs"
 spec:
   owner: "group:platform/data"
   lifecycle: "production"
+  version: "1.0.0"
+  consumption: "runtime"
+  compatibility: "semver"
+  support:
+    channel: "平台治理（governance 系统）：提交执行卡或 ADR 变更记录"
+    response: "随仓库迭代批次响应；每季度复核版本与生命周期"
+  whenToUse:
+    - "需要仓储、ORM、缓存、读模型、事件存储或本地 JSON 文件持久化"
+    - "数据迁移与多源持久化接入"
+  whenNotToUse:
+    - "不持久化任何状态的纯前端页面"
+    - "绕过契约直接拼 SQL 到视图层"
+  examples:
+    - "projects/crud-kit"
+  releases:
+    - version: "1.0.0"
+      date: "2026-12-22"
+      summary: "定为 1.0.0 稳定基线：九层数据能力定版"
+  dependsOn:
+    - "system:kaiwu/resource-engine"
   providesApis:
     - "api:data/persistence"

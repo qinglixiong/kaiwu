@@ -1,17 +1,22 @@
 #!/usr/bin/env node
 // 门禁 R-ARCH-07：平台软件目录（Software Catalog）
-//   1) 结构：catalog.json 合法，System / Component / API 三类实体字段齐全，name 唯一
+//   1) 结构：catalog.json 合法（schema=software-catalog/2），System / Component / API 三类实体字段齐全，name 唯一
 //   2) 引用：providesApis / consumesApis / dependsOn 都能解析到实体；owner 指向真实 System
 //   3) 路径：每个实体 spec.path 真实存在
 //   4) 归位：83 层目录与 Component 一一对应，一层一主、不重不漏
-//   5) 项目：projects/<id>/project.json 如声明 systems，每个名字必须是已登记 System
-//   6) 生成物：目录.md 与 entries/ 必须与 catalog.json 一致（software-catalog 生成器 --check）
-// 口径：governance/J02_docs/software-catalog/catalog.json
+//   5) 项目：projects/<id>/project.json 的 systems 必须是已登记 System 数组（缺声明由检查系统装配拦）
+//   6) 能力目录 v2（R-ARCH-11）：System 的 version/consumption/compatibility/support/whenToUse/
+//      whenNotToUse/examples/releases 合规，版本与生命周期阈值、deprecated 迁移信息；
+//      系统门面策略（R-ARCH-10）：kaiwu.dev/system-entry 注解与 platform/<system>/index.mjs 一一对应，
+//      且仅 runtime+production 系统允许开门面（详见 lib/software-catalog-v2.mjs）
+//   7) 生成物：目录.md 与 entries/ 必须与 catalog.json 一致（software-catalog 生成器 --check）
+// 口径：governance/J02_docs/software-catalog/catalog.json；ADR-0048
 // 用法：node governance/J03_rules/门禁/检查软件目录.mjs
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { checkSystemV2 } from './lib/software-catalog-v2.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const platformRoot = path.resolve(here, '../../..');
@@ -26,7 +31,7 @@ const errors = [];
 function readCatalog() {
   try {
     const c = JSON.parse(fs.readFileSync(catalogFile, 'utf8'));
-    if (c.schema !== 'software-catalog/1') errors.push(`catalog.json schema 应为 software-catalog/1（现为 ${c.schema || '空'}）`);
+    if (c.schema !== 'software-catalog/2') errors.push(`catalog.json schema 应为 software-catalog/2（现为 ${c.schema || '空'}）`);
     if (!Array.isArray(c.domains) || !c.domains.length) errors.push('catalog.json 缺 domains');
     if (!Array.isArray(c.entities) || !c.entities.length) errors.push('catalog.json 缺 entities');
     return c;
@@ -74,6 +79,7 @@ function checkStructure(cat) {
       for (const k of ['providesApis', 'dependsOn', 'consumesApis']) {
         if (!Array.isArray(spec[k])) errors.push(`${tag}：spec.${k} 必须是数组`);
       }
+      checkSystemV2(e, repoRoot, errors);
       systems.set(name, e);
     } else if (e.kind === 'API') {
       if (!spec.path || !fs.existsSync(path.join(repoRoot, spec.path))) errors.push(`${tag}：spec.path 不存在（${spec.path || '空'}）`);

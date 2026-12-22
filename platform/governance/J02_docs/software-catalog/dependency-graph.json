@@ -1,0 +1,903 @@
+{
+  "schema": "kaiwu.dependency-graph/1",
+  "note": "自动生成：dependency-graph 生成器产出，勿手改；源＝governance/J02_docs/software-catalog/catalog.json（System/Component/API 实体）＋platform/<system> 源码 #层码 import 实况＋projects/* 源码 #platform/#层码 引用；重跑 node platform/delivery/I01_build/generators/dependency-graph/build.mjs",
+  "generatedBy": {
+    "generator": "dependency-graph",
+    "version": "1.0.0"
+  },
+  "nodes": {
+    "systems": [
+      {
+        "id": "ai-platform",
+        "version": "0.1.0",
+        "lifecycle": "experimental",
+        "consumption": "runtime",
+        "facade": false
+      },
+      {
+        "id": "app-shell",
+        "version": "1.0.0",
+        "lifecycle": "production",
+        "consumption": "runtime",
+        "facade": true
+      },
+      {
+        "id": "client-runtime",
+        "version": "0.1.0",
+        "lifecycle": "experimental",
+        "consumption": "runtime",
+        "facade": false
+      },
+      {
+        "id": "contracts",
+        "version": "1.0.0",
+        "lifecycle": "production",
+        "consumption": "runtime",
+        "facade": true
+      },
+      {
+        "id": "cross-cutting",
+        "version": "1.0.0",
+        "lifecycle": "production",
+        "consumption": "runtime",
+        "facade": true
+      },
+      {
+        "id": "data",
+        "version": "1.0.0",
+        "lifecycle": "production",
+        "consumption": "runtime",
+        "facade": true
+      },
+      {
+        "id": "delivery",
+        "version": "1.0.0",
+        "lifecycle": "production",
+        "consumption": "tooling",
+        "facade": false
+      },
+      {
+        "id": "design-system",
+        "version": "1.0.0",
+        "lifecycle": "production",
+        "consumption": "runtime",
+        "facade": true
+      },
+      {
+        "id": "developer-portal",
+        "version": "0.1.0",
+        "lifecycle": "experimental",
+        "consumption": "tooling",
+        "facade": false
+      },
+      {
+        "id": "governance",
+        "version": "1.0.0",
+        "lifecycle": "production",
+        "consumption": "tooling",
+        "facade": false
+      },
+      {
+        "id": "host",
+        "version": "1.0.0",
+        "lifecycle": "production",
+        "consumption": "runtime",
+        "facade": true
+      },
+      {
+        "id": "iam",
+        "version": "1.0.0",
+        "lifecycle": "production",
+        "consumption": "runtime",
+        "facade": true
+      },
+      {
+        "id": "integration",
+        "version": "0.1.0",
+        "lifecycle": "experimental",
+        "consumption": "runtime",
+        "facade": false
+      },
+      {
+        "id": "quality",
+        "version": "1.0.0",
+        "lifecycle": "production",
+        "consumption": "tooling",
+        "facade": false
+      },
+      {
+        "id": "resource-engine",
+        "version": "1.0.0",
+        "lifecycle": "production",
+        "consumption": "runtime",
+        "facade": true
+      }
+    ],
+    "layers": {
+      "A01": "app-shell",
+      "A02": "design-system",
+      "A03": "client-runtime",
+      "A04": "client-runtime",
+      "A05": "client-runtime",
+      "A06": "client-runtime",
+      "A07": "client-runtime",
+      "A08": "design-system",
+      "A09": "client-runtime",
+      "A10": "design-system",
+      "B01": "integration",
+      "B02": "integration",
+      "B03": "integration",
+      "B04": "integration",
+      "B05": "integration",
+      "B06": "integration",
+      "B07": "contracts",
+      "C01": "resource-engine",
+      "C02": "resource-engine",
+      "C03": "host",
+      "C04": "host",
+      "C05": "host",
+      "D01": "resource-engine",
+      "D02": "resource-engine",
+      "D03": "resource-engine",
+      "D04": "resource-engine",
+      "D05": "resource-engine",
+      "D06": "resource-engine",
+      "D07": "resource-engine",
+      "D08": "contracts",
+      "D09": "iam",
+      "E01": "data",
+      "E02": "data",
+      "E03": "data",
+      "E04": "data",
+      "E05": "data",
+      "E06": "data",
+      "E07": "data",
+      "E08": "data",
+      "E09": "data",
+      "F01": "integration",
+      "F02": "integration",
+      "F03": "integration",
+      "F04": "iam",
+      "F05": "integration",
+      "F06": "integration",
+      "F07": "host",
+      "G01": "ai-platform",
+      "G02": "ai-platform",
+      "G03": "ai-platform",
+      "G04": "ai-platform",
+      "G05": "ai-platform",
+      "G06": "ai-platform",
+      "G07": "ai-platform",
+      "G08": "ai-platform",
+      "G09": "ai-platform",
+      "H01": "cross-cutting",
+      "H02": "cross-cutting",
+      "H03": "cross-cutting",
+      "H04": "cross-cutting",
+      "H05": "cross-cutting",
+      "H06": "cross-cutting",
+      "H07": "cross-cutting",
+      "H08": "cross-cutting",
+      "I01": "delivery",
+      "I02": "resource-engine",
+      "I03": "quality",
+      "I04": "delivery",
+      "I05": "delivery",
+      "I06": "host",
+      "I07": "delivery",
+      "I08": "delivery",
+      "I09": "delivery",
+      "J01": "governance",
+      "J02": "governance",
+      "J03": "governance",
+      "J04": "governance",
+      "J05": "governance",
+      "J06": "quality",
+      "J07": "quality",
+      "J08": "governance",
+      "J09": "governance",
+      "J10": "developer-portal"
+    },
+    "projects": [
+      {
+        "id": "admin-demo",
+        "runtime": "standalone",
+        "systems": [
+          "app-shell",
+          "iam"
+        ],
+        "recipe": null
+      },
+      {
+        "id": "admin-scaffold",
+        "runtime": "standalone",
+        "systems": [
+          "app-shell",
+          "iam",
+          "resource-engine"
+        ],
+        "recipe": null
+      },
+      {
+        "id": "cockpit",
+        "runtime": "host",
+        "systems": [
+          "app-shell",
+          "host"
+        ],
+        "recipe": null
+      },
+      {
+        "id": "console",
+        "runtime": "standalone",
+        "systems": [
+          "app-shell"
+        ],
+        "recipe": null
+      },
+      {
+        "id": "cooladmin",
+        "runtime": "standalone",
+        "systems": [
+          "app-shell",
+          "iam"
+        ],
+        "recipe": null
+      },
+      {
+        "id": "crud-kit",
+        "runtime": "standalone",
+        "systems": [
+          "ai-platform",
+          "app-shell",
+          "contracts",
+          "cross-cutting",
+          "data",
+          "design-system",
+          "host",
+          "iam",
+          "integration",
+          "resource-engine"
+        ],
+        "recipe": null
+      },
+      {
+        "id": "storefront",
+        "runtime": "host",
+        "systems": [
+          "app-shell",
+          "host"
+        ],
+        "recipe": null
+      }
+    ]
+  },
+  "layerEdges": [
+    {
+      "from": "A01",
+      "to": "A03",
+      "count": 1
+    },
+    {
+      "from": "A01",
+      "to": "A05",
+      "count": 1
+    },
+    {
+      "from": "A01",
+      "to": "A06",
+      "count": 1
+    },
+    {
+      "from": "A01",
+      "to": "A10",
+      "count": 2
+    },
+    {
+      "from": "A01",
+      "to": "B07",
+      "count": 1
+    },
+    {
+      "from": "A02",
+      "to": "A03",
+      "count": 7
+    },
+    {
+      "from": "A02",
+      "to": "A05",
+      "count": 1
+    },
+    {
+      "from": "A03",
+      "to": "A05",
+      "count": 1
+    },
+    {
+      "from": "A08",
+      "to": "A01",
+      "count": 1
+    },
+    {
+      "from": "A08",
+      "to": "A02",
+      "count": 2
+    },
+    {
+      "from": "A08",
+      "to": "A08",
+      "count": 3
+    },
+    {
+      "from": "B07",
+      "to": "B07",
+      "count": 1
+    },
+    {
+      "from": "C01",
+      "to": "B07",
+      "count": 3
+    },
+    {
+      "from": "C01",
+      "to": "D01",
+      "count": 7
+    },
+    {
+      "from": "C01",
+      "to": "D02",
+      "count": 1
+    },
+    {
+      "from": "C01",
+      "to": "D04",
+      "count": 2
+    },
+    {
+      "from": "C01",
+      "to": "D06",
+      "count": 3
+    },
+    {
+      "from": "C01",
+      "to": "D09",
+      "count": 2
+    },
+    {
+      "from": "C01",
+      "to": "H03",
+      "count": 1
+    },
+    {
+      "from": "C05",
+      "to": "A01",
+      "count": 5
+    },
+    {
+      "from": "C05",
+      "to": "A08",
+      "count": 1
+    },
+    {
+      "from": "C05",
+      "to": "A10",
+      "count": 1
+    },
+    {
+      "from": "C05",
+      "to": "B07",
+      "count": 4
+    },
+    {
+      "from": "C05",
+      "to": "C01",
+      "count": 4
+    },
+    {
+      "from": "C05",
+      "to": "D01",
+      "count": 4
+    },
+    {
+      "from": "C05",
+      "to": "D06",
+      "count": 1
+    },
+    {
+      "from": "C05",
+      "to": "D09",
+      "count": 1
+    },
+    {
+      "from": "C05",
+      "to": "E04",
+      "count": 2
+    },
+    {
+      "from": "C05",
+      "to": "E05",
+      "count": 1
+    },
+    {
+      "from": "C05",
+      "to": "E07",
+      "count": 1
+    },
+    {
+      "from": "C05",
+      "to": "E09",
+      "count": 1
+    },
+    {
+      "from": "C05",
+      "to": "F01",
+      "count": 1
+    },
+    {
+      "from": "C05",
+      "to": "F04",
+      "count": 1
+    },
+    {
+      "from": "C05",
+      "to": "F07",
+      "count": 1
+    },
+    {
+      "from": "C05",
+      "to": "G06",
+      "count": 1
+    },
+    {
+      "from": "C05",
+      "to": "H01",
+      "count": 1
+    },
+    {
+      "from": "D01",
+      "to": "D06",
+      "count": 1
+    },
+    {
+      "from": "D02",
+      "to": "D03",
+      "count": 1
+    },
+    {
+      "from": "D02",
+      "to": "D04",
+      "count": 1
+    },
+    {
+      "from": "D02",
+      "to": "D06",
+      "count": 1
+    },
+    {
+      "from": "D03",
+      "to": "D06",
+      "count": 2
+    },
+    {
+      "from": "D07",
+      "to": "H01",
+      "count": 1
+    },
+    {
+      "from": "E02",
+      "to": "D04",
+      "count": 1
+    },
+    {
+      "from": "E04",
+      "to": "D04",
+      "count": 4
+    },
+    {
+      "from": "E04",
+      "to": "D06",
+      "count": 3
+    },
+    {
+      "from": "E04",
+      "to": "E02",
+      "count": 4
+    },
+    {
+      "from": "E08",
+      "to": "D07",
+      "count": 1
+    },
+    {
+      "from": "E08",
+      "to": "E01",
+      "count": 1
+    },
+    {
+      "from": "E08",
+      "to": "E02",
+      "count": 1
+    },
+    {
+      "from": "F04",
+      "to": "D09",
+      "count": 1
+    },
+    {
+      "from": "F04",
+      "to": "F07",
+      "count": 2
+    },
+    {
+      "from": "G06",
+      "to": "B07",
+      "count": 1
+    },
+    {
+      "from": "H01",
+      "to": "H04",
+      "count": 2
+    },
+    {
+      "from": "H02",
+      "to": "H04",
+      "count": 1
+    },
+    {
+      "from": "H07",
+      "to": "B07",
+      "count": 1
+    },
+    {
+      "from": "I02",
+      "to": "A08",
+      "count": 3
+    },
+    {
+      "from": "I02",
+      "to": "B07",
+      "count": 3
+    },
+    {
+      "from": "I02",
+      "to": "E02",
+      "count": 2
+    },
+    {
+      "from": "I02",
+      "to": "E08",
+      "count": 1
+    },
+    {
+      "from": "I03",
+      "to": "A06",
+      "count": 1
+    },
+    {
+      "from": "J03",
+      "to": "B07",
+      "count": 1
+    },
+    {
+      "from": "J03",
+      "to": "C01",
+      "count": 1
+    },
+    {
+      "from": "J03",
+      "to": "E02",
+      "count": 1
+    },
+    {
+      "from": "J03",
+      "to": "E04",
+      "count": 1
+    },
+    {
+      "from": "J03",
+      "to": "I02",
+      "count": 1
+    }
+  ],
+  "systemEdges": [
+    {
+      "from": "ai-platform",
+      "to": "contracts",
+      "count": 1
+    },
+    {
+      "from": "app-shell",
+      "to": "client-runtime",
+      "count": 3
+    },
+    {
+      "from": "app-shell",
+      "to": "contracts",
+      "count": 1
+    },
+    {
+      "from": "app-shell",
+      "to": "design-system",
+      "count": 2
+    },
+    {
+      "from": "cross-cutting",
+      "to": "contracts",
+      "count": 1
+    },
+    {
+      "from": "data",
+      "to": "resource-engine",
+      "count": 9
+    },
+    {
+      "from": "design-system",
+      "to": "app-shell",
+      "count": 1
+    },
+    {
+      "from": "design-system",
+      "to": "client-runtime",
+      "count": 8
+    },
+    {
+      "from": "governance",
+      "to": "contracts",
+      "count": 1
+    },
+    {
+      "from": "governance",
+      "to": "data",
+      "count": 2
+    },
+    {
+      "from": "governance",
+      "to": "resource-engine",
+      "count": 2
+    },
+    {
+      "from": "host",
+      "to": "ai-platform",
+      "count": 1
+    },
+    {
+      "from": "host",
+      "to": "app-shell",
+      "count": 5
+    },
+    {
+      "from": "host",
+      "to": "contracts",
+      "count": 4
+    },
+    {
+      "from": "host",
+      "to": "cross-cutting",
+      "count": 1
+    },
+    {
+      "from": "host",
+      "to": "data",
+      "count": 5
+    },
+    {
+      "from": "host",
+      "to": "design-system",
+      "count": 2
+    },
+    {
+      "from": "host",
+      "to": "iam",
+      "count": 2
+    },
+    {
+      "from": "host",
+      "to": "integration",
+      "count": 1
+    },
+    {
+      "from": "host",
+      "to": "resource-engine",
+      "count": 9
+    },
+    {
+      "from": "iam",
+      "to": "host",
+      "count": 2
+    },
+    {
+      "from": "quality",
+      "to": "client-runtime",
+      "count": 1
+    },
+    {
+      "from": "resource-engine",
+      "to": "contracts",
+      "count": 6
+    },
+    {
+      "from": "resource-engine",
+      "to": "cross-cutting",
+      "count": 2
+    },
+    {
+      "from": "resource-engine",
+      "to": "data",
+      "count": 3
+    },
+    {
+      "from": "resource-engine",
+      "to": "design-system",
+      "count": 3
+    },
+    {
+      "from": "resource-engine",
+      "to": "iam",
+      "count": 2
+    }
+  ],
+  "projectEdges": [
+    {
+      "project": "admin-demo",
+      "alias": "#platform/app-shell",
+      "system": "app-shell",
+      "count": 5
+    },
+    {
+      "project": "admin-demo",
+      "alias": "#platform/iam",
+      "system": "iam",
+      "count": 1
+    },
+    {
+      "project": "admin-scaffold",
+      "alias": "#platform/app-shell",
+      "system": "app-shell",
+      "count": 11
+    },
+    {
+      "project": "admin-scaffold",
+      "alias": "#platform/iam",
+      "system": "iam",
+      "count": 1
+    },
+    {
+      "project": "admin-scaffold",
+      "alias": "#platform/resource-engine",
+      "system": "resource-engine",
+      "count": 1
+    },
+    {
+      "project": "cockpit",
+      "alias": "#platform/app-shell",
+      "system": "app-shell",
+      "count": 14
+    },
+    {
+      "project": "cockpit",
+      "alias": "#platform/host",
+      "system": "host",
+      "count": 1
+    },
+    {
+      "project": "console",
+      "alias": "#platform/app-shell",
+      "system": "app-shell",
+      "count": 1
+    },
+    {
+      "project": "cooladmin",
+      "alias": "#platform/app-shell",
+      "system": "app-shell",
+      "count": 13
+    },
+    {
+      "project": "cooladmin",
+      "alias": "#platform/iam",
+      "system": "iam",
+      "count": 1
+    },
+    {
+      "project": "crud-kit",
+      "alias": "#f01",
+      "system": "integration",
+      "count": 1
+    },
+    {
+      "project": "crud-kit",
+      "alias": "#f05",
+      "system": "integration",
+      "count": 1
+    },
+    {
+      "project": "crud-kit",
+      "alias": "#f06",
+      "system": "integration",
+      "count": 1
+    },
+    {
+      "project": "crud-kit",
+      "alias": "#g06",
+      "system": "ai-platform",
+      "count": 1
+    },
+    {
+      "project": "crud-kit",
+      "alias": "#g08",
+      "system": "ai-platform",
+      "count": 1
+    },
+    {
+      "project": "crud-kit",
+      "alias": "#platform/app-shell",
+      "system": "app-shell",
+      "count": 4
+    },
+    {
+      "project": "crud-kit",
+      "alias": "#platform/contracts",
+      "system": "contracts",
+      "count": 4
+    },
+    {
+      "project": "crud-kit",
+      "alias": "#platform/cross-cutting",
+      "system": "cross-cutting",
+      "count": 1
+    },
+    {
+      "project": "crud-kit",
+      "alias": "#platform/data",
+      "system": "data",
+      "count": 5
+    },
+    {
+      "project": "crud-kit",
+      "alias": "#platform/design-system",
+      "system": "design-system",
+      "count": 2
+    },
+    {
+      "project": "crud-kit",
+      "alias": "#platform/host",
+      "system": "host",
+      "count": 4
+    },
+    {
+      "project": "crud-kit",
+      "alias": "#platform/iam",
+      "system": "iam",
+      "count": 3
+    },
+    {
+      "project": "crud-kit",
+      "alias": "#platform/resource-engine",
+      "system": "resource-engine",
+      "count": 4
+    },
+    {
+      "project": "storefront",
+      "alias": "#platform/app-shell",
+      "system": "app-shell",
+      "count": 3
+    },
+    {
+      "project": "storefront",
+      "alias": "#platform/host",
+      "system": "host",
+      "count": 1
+    }
+  ],
+  "summary": {
+    "systems": 15,
+    "layers": 83,
+    "projects": 7,
+    "platformFilesScanned": 510,
+    "layerEdges": 65,
+    "systemEdges": 27,
+    "projectEdges": 25,
+    "layerEdgeOccurrences": 117,
+    "systemEdgeOccurrences": 80,
+    "projectEdgeOccurrences": 85
+  }
+}

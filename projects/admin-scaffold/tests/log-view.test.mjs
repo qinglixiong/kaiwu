@@ -3,7 +3,8 @@
  * control 规格＝scaffold-master 日志分页（pageNum/pageSize 钳制）＋CSV 导出表头/转义。
  */
 import { normalizePage, paginate, operLogsCsv, loginLogsCsv } from '../shared/log-view.mjs';
-import { filterOperLogs } from '#d01';
+import { domainService } from '#platform/resource-engine';
+const { filterOperLogs } = domainService;
 
 const failures = [];
 const ok = (c, m) => { if (!c) failures.push(m); };

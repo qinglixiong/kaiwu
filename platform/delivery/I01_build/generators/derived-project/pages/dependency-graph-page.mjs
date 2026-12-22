@@ -112,7 +112,7 @@ function scanImports({ skeleton, layerDirs, codes, aliasToCode, allow }) {
           let tgt = null, why = '';
           if (spec.startsWith('#')) {
             tgt = aliasToCode.get(spec);
-            if (!tgt) continue; /* 未定义别名由门禁报红，图里不画 */
+            if (!tgt || !codes.includes(tgt)) continue; /* 未定义别名或系统门面别名（#platform/<sys>、#shell-config）不是层间边，图里不画 */
           } else if (spec.startsWith('./') || spec.startsWith('../')) {
             const abs = path.resolve(path.dirname(file), spec);
             const rel = path.relative(skeleton, abs).split(path.sep);
@@ -240,7 +240,7 @@ function buildDomView({ domains, nodes, edges }) {
   const dby = new Map(dnodes.map((q) => [q.l, q]));
   const agg = new Map();
   for (const e of edges) {
-    if (!e.n || e.s[0] === e.t[0]) continue;
+    if (!e.n || !dby.has(e.s[0]) || !dby.has(e.t[0]) || e.s[0] === e.t[0]) continue;
     const k = e.s[0] + '>' + e.t[0];
     let a = agg.get(k);
     if (!a) { a = { s: e.s[0], t: e.t[0], n: 0, p: 0, bad: 0 }; agg.set(k, a); }
@@ -340,7 +340,7 @@ export function dependencyGraphPage({ skeleton, stdFile }) {
 
   const html = `<div class="page depg">
   <div class="page__head">
-    <h1>依赖关系 · 楼层实况图 <small>10 域 · ${layers.length} 层 · 由生成器投影，不手绘</small></h1>
+    <h1>依赖关系 · 楼层实况图 <small>10 个层码环位组 · ${layers.length} 层 · 由生成器投影，不手绘</small></h1>
     <p>按「楼层」自上而下排：上面是主动发起，下面是被调用的底座；方块＝一层，带箭头实线＝源码里真实存在的跨层 import（粒子朝被依赖方流动）。不新增任何登记文件：仓库怎么变，图就怎么变。</p>
   </div>
 
@@ -382,7 +382,7 @@ export function dependencyGraphPage({ skeleton, stdFile }) {
 
   <div class="depg__main">
     <div class="depg__canvas-wrap">
-      <canvas id="dep-canvas" role="img" aria-label="分层依赖关系楼层实况图：10 域 ${layers.length} 层按 5F 驱动侧、4F 编排、3F 内核、2F 横切、1F 被驱动侧、0F 平台底座、B1 工程层自上而下排布；带箭头实线为源码里真实存在的跨层 import，灰虚线为门禁允许但未用到的域级方向。明细见下方表格。"></canvas>
+      <canvas id="dep-canvas" role="img" aria-label="分层依赖关系楼层实况图：10 个层码环位组 ${layers.length} 层按 5F 驱动侧、4F 编排、3F 内核、2F 横切、1F 被驱动侧、0F 平台底座、B1 工程层自上而下排布；带箭头实线为源码里真实存在的跨层 import，灰虚线为门禁允许但未用到的环位组级方向。明细见下方表格。"></canvas>
       <div class="depg__tip" id="dep-tip" hidden></div>
     </div>
     <aside class="depg__side" id="dep-side" aria-live="polite"></aside>

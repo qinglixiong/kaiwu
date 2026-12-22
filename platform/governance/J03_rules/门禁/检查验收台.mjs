@@ -427,6 +427,38 @@ if (data) {
   }
   if (!lg) errors.push('缺「状态与类别解读」视图');
   if (!missing.length && !badv.length && !extra.length && su && lg) console.log(`R-CN-14 复用类别：${codes.length} 层全覆盖、三值封闭，启动三栏与图例在位`);
+  /* R-ARCH-09/R-ARCH-14 平台系统总览：catalog/project/recipes 只读投影，系统卡、项目行、术语、门面、黄金路径配方与运营记分卡须在位 */
+  const sc = Object.keys(data.content || {}).find((k) => k.includes('~平台系统总览'));
+  if (!sc) errors.push('缺「平台系统总览」视图（应出现在 验收与交付 导航片）');
+  else {
+    const h = data.content[sc].html || '';
+    const cat = JSON.parse(fs.readFileSync(path.join(repoRoot, 'platform/governance/J02_docs/software-catalog/catalog.json'), 'utf8'));
+    const sys = cat.entities.filter((e) => e.kind === 'System');
+    for (const s of sys) {
+      const name = s.metadata.name;
+      if (!h.includes(`id="sys-${name}"`)) errors.push(`平台系统总览缺系统卡片：${name}`);
+      if (!h.includes(`id="score-${name}"`)) errors.push(`平台运营记分卡缺系统行：score-${name}`);
+      if (s.metadata.annotations?.['kaiwu.dev/system-entry'] && !h.includes(`#platform/${name}`)) errors.push(`平台系统总览缺门面别名：#platform/${name}`);
+    }
+    const projDir = path.join(repoRoot, 'projects');
+    for (const id of fs.readdirSync(projDir).sort()) {
+      if (!fs.existsSync(path.join(projDir, id, 'project.json'))) continue;
+      if (!h.includes(`<code>${id}</code>`)) errors.push(`平台系统总览缺项目装配行：${id}`);
+    }
+    for (const word of ['Domain 领域', 'System 系统', 'Component 层组件', '项目装配', 'ADR-0046', '项目是主体', '按需选用', '不代表归属', 'experimental', '1.0.0']) {
+      if (!h.includes(word)) errors.push(`平台系统总览缺口径说明：${word}`);
+    }
+    for (const recipeId of ['admin-crud', 'storefront', 'landing-site']) {
+      if (!h.includes(`id="recipe-${recipeId}"`)) errors.push(`黄金路径配方板块缺配方：${recipeId}`);
+    }
+    if (!h.includes('id="score-summary"') || !/A 级系统/.test(h) || !/B 级系统/.test(h) || !/C 级系统/.test(h)) {
+      errors.push('平台运营记分卡缺 A/B/C 等级汇总');
+    }
+    if (!h.includes('#platform/app-shell') || !h.includes('#platform/contracts') || !h.includes('#platform/data')) {
+      errors.push('平台系统总览缺关键门面别名（app-shell/contracts/data）');
+    }
+    console.log(`R-ARCH-09/R-ARCH-14 平台系统总览：${sys.length} 个系统卡片与记分卡行、3 条黄金路径配方、全部项目装配在位`);
+  }
 }
 
 if (errors.length) {

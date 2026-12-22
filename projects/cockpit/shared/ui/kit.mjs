@@ -1,6 +1,7 @@
 // 驾驶舱页面公共 UI 套件：按原无头项目 PageShell / ListPage / ManagedTable / FormDialog / 表单控件 DOM 与类名转译。
 // 只输出原外观套已定义的 hs-* 类，交互由 C05 客户端增强（搜索/排序/分页/显示列/导出/弹窗/确认）。
-import { h, createPageModel, Button, Table } from '#a01';
+import { view } from '#platform/app-shell';
+const { h, createPageModel, Button, Table } = view;
 
 export const toText = (v) => (v === undefined || v === null || v === false ? '' : String(v));
 const ICON_ALIAS = { columns3: 'columns', 'columns-3': 'columns', house: 'home', 'file-text': 'file', 'panel-left-close': 'panel-left' };

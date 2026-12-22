@@ -8,7 +8,35 @@
 | Domain | delivery-runtime |
 | Owner | `group:platform/quality` |
 | Lifecycle | production |
+| 版本 | 1.0.0 |
+| 消费类型 | tooling |
+| 兼容策略 | semver |
+| 支持渠道 | 平台治理（governance 系统）：提交执行卡或 ADR 变更记录（响应口径：随仓库迭代批次响应；每季度复核版本与生命周期） |
 | 一句话职责 | 测试与验收、门禁脚本与工具、测试夹具与数据 |
+
+## 适用场景（whenToUse）
+
+- 开发期：测试与验收、统一门禁脚本、测试夹具与数据
+- 新增或调整门禁时登记到检查全部.mjs
+
+## 不适用场景（whenNotToUse）
+
+- 项目运行时引用（工具型系统不提供运行时门面）
+- 产物或业务功能实现
+
+## 示例（examples）
+
+- `platform/quality/README.md`
+
+## 发布记录（releases）
+
+| 版本 | 日期 | 摘要 |
+|---|---|---|
+| 1.0.0 | 2026-12-22 | 定为 1.0.0 稳定基线：质量与测试工具定版 |
+
+## 系统门面命名空间
+
+本系统未开门面：门面仅面向 `consumption=runtime` 且 `lifecycle=production` 的系统；按归位层 `#层码` 正门使用。
 
 ## 对外契约（providesApis）
 
@@ -18,6 +46,7 @@
 
 ## 依赖（dependsOn / consumesApis）
 
+- 依赖 `system:kaiwu/client-runtime`（[client-runtime](./client-runtime.md)）
 - 依赖 `system:kaiwu/governance`（[governance](./governance.md)）
 - 消费契约 `api:governance/rules`
 

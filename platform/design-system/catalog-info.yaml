@@ -8,9 +8,32 @@ metadata:
   tags:
     - "kaiwu"
     - "experience"
+  annotations:
+    "kaiwu.dev/system-entry": "platform/design-system/index.mjs"
 spec:
   owner: "group:platform/design-system"
   lifecycle: "production"
+  version: "1.0.0"
+  consumption: "runtime"
+  compatibility: "semver"
+  support:
+    channel: "平台治理（governance 系统）：提交执行卡或 ADR 变更记录"
+    response: "随仓库迭代批次响应；每季度复核版本与生命周期"
+  whenToUse:
+    - "需要统一设计令牌、主题、外观套或组件库的界面开发"
+    - "通过 #platform/design-system 取用交互、渲染、设计系统三层能力"
+  whenNotToUse:
+    - "与界面无关的服务端脚本或纯数据任务"
+    - "想绕过设计令牌直接写裸色或临时组件"
+  examples:
+    - "projects/crud-kit"
+  releases:
+    - version: "1.0.0"
+      date: "2026-12-22"
+      summary: "定为 1.0.0 稳定基线：三套外观与组件规范随目录 v2 定版"
+  dependsOn:
+    - "system:kaiwu/app-shell"
+    - "system:kaiwu/client-runtime"
   providesApis:
     - "api:design-system/tokens"
     - "api:design-system/components"

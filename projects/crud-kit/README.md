@@ -4,7 +4,7 @@
 
 ## 怎么跑
 
-标准项目结构：`project.json` / `server.mjs`（导出 handler，统一宿主按 `/crud-kit/` 挂载）/ `modules/` / `shared/` / `assets/` / `tests/`；不再放在 `example/`，不再自占端口。
+标准项目结构：`project.json` / `server.mjs`（导出 handler；本仓开发期由统一开发服务按 `/crud-kit/` 前缀托管，不代表项目归属平台）/ `modules/` / `shared/` / `assets/` / `tests/`；不再放在 `example/`，不再自占端口。
 
 ```bash
 # 统一入口（推荐，默认 http://localhost:5180/crud-kit/）

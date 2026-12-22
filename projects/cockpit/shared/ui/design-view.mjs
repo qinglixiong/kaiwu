@@ -1,5 +1,6 @@
 // 设计资产（原 ComponentCenterPage 结构转译）：总览 / 分组页 / 配方目录 / 组件详情基础版。
-import { h } from '#a01';
+import { view as appShellView } from '#platform/app-shell';
+const { h } = appShellView;
 import { iconSvg, pageModel, badge, btn, toText, field, selectField, managedTable } from './kit.mjs';
 
 const ARK = new Set(['checkbox', 'dialog', 'field', 'menu', 'pagination', 'select', 'sheet', 'switch', 'tabs', 'toast', 'tree']);

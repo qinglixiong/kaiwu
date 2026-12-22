@@ -1,5 +1,6 @@
 // 帮助文档页：按原 HelpCenter 页面结构转译（方面说明 + 本方面检查 + 文档文章），数据来自 shared/data/help-topics.json。
-import { h } from '#a01';
+import { view } from '#platform/app-shell';
+const { h } = view;
 import { btn, iconSvg, pageModel, toText } from './kit.mjs';
 
 function renderBlocks(blocks) {

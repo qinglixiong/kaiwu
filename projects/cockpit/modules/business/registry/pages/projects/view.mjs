@@ -1,4 +1,5 @@
-import { h } from '#a01';
+import { view as appShellView } from '#platform/app-shell';
+const { h } = appShellView;
 import {
   iconSvg, btn, pageModel, stack, field, hiddenInput, csrf, dialog,
   managedTable, badge, badgeTone, toText, dash,

@@ -8,10 +8,33 @@ metadata:
   tags:
     - "kaiwu"
     - "experience"
+  annotations:
+    "kaiwu.dev/system-entry": "platform/app-shell/index.mjs"
 spec:
   owner: "group:platform/app-shell"
   lifecycle: "production"
+  version: "1.0.0"
+  consumption: "runtime"
+  compatibility: "semver"
+  support:
+    channel: "平台治理（governance 系统）：提交执行卡或 ADR 变更记录"
+    response: "随仓库迭代批次响应；每季度复核版本与生命周期"
+  whenToUse:
+    - "需要五区外壳、槽位契约、导航与页面模型（h、createPageModel）"
+    - "host 或 standalone 项目的页面 view.mjs"
+  whenNotToUse:
+    - "只需要纯静态 HTML 资产而不使用页面模型"
+    - "要在平台层间替代 #层码 直接依赖外壳实现"
+  examples:
+    - "projects/cockpit"
+    - "projects/storefront"
+  releases:
+    - version: "1.0.0"
+      date: "2026-12-22"
+      summary: "定为 1.0.0 稳定基线：页面模型、五区外壳与槽位契约定版"
   dependsOn:
+    - "system:kaiwu/client-runtime"
+    - "system:kaiwu/contracts"
     - "system:kaiwu/design-system"
   providesApis:
     - "api:app-shell/slots"

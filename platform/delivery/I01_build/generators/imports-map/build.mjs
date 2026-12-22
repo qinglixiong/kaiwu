@@ -3,9 +3,9 @@
 //   node delivery/I01_build/generators/imports-map/build.mjs          重建 package.json imports
 //   node delivery/I01_build/generators/imports-map/build.mjs --check  只比对：缺失/过期即退出 1
 // 口径（R-ARCH-05 入口封装·更好线）：每层别名 "#<层码小写>" 只映射到该层 src/index.mjs；
-//   Node 的 imports 字段对未列出的子路径原生拒绝（ERR_PACKAGE_IMPORT_NOT_DEFINED），
-//   跨层翻墙在解析时即失败——比门禁事后检测强一档。零 npm、零 node_modules、零构建，克隆即跑。
-// 唯一事实源＝各层 src/index.mjs 的存在与位置（机器扫描）；本文件是投影，勿手改 package.json。
+//   系统门面别名 "#platform/<system>" 只投影 catalog.json 登记了 kaiwu.dev/system-entry 的 System（ADR-0046 试点）；
+//   Node 的 imports 字段对未列出的路径原生拒绝（ERR_PACKAGE_IMPORT_NOT_DEFINED），跨层翻墙与影子入口在解析时即失败。
+// 唯一事实源＝各层 src/index.mjs 的位置 + catalog.json 的系统门面注解；本文件是投影，勿手改 package.json。
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -39,6 +39,7 @@ function findIndex(layerAbs) {
 }
 
 const meta = loadLayerMeta(root, { fresh: true });
+const catalog = JSON.parse(fs.readFileSync(path.join(root, 'governance/J02_docs/software-catalog/catalog.json'), 'utf8'));
 const imports = { '#shell-config': './shell.config.mjs' };
 const seen = new Set();
 for (const r of meta.rows) {
@@ -53,10 +54,20 @@ for (const r of meta.rows) {
   imports[alias] = './' + path.relative(repoRoot, hits[0]).split(path.sep).join('/');
 }
 
+for (const s of catalog.entities.filter((e) => e.kind === 'System')) {
+  const entry = s.metadata?.annotations?.['kaiwu.dev/system-entry'];
+  if (!entry) continue;
+  const rel = entry.replace(/^platform\//, '');
+  if (!entry.startsWith(`platform/${s.metadata.name}/`) || !fs.existsSync(path.join(root, rel))) {
+    fail(`System ${s.metadata.name} 的 kaiwu.dev/system-entry 无效或文件不存在：${entry}`);
+  }
+  imports[`#platform/${s.metadata.name}`] = './' + entry;
+}
+
 const sorted = {};
 for (const k of Object.keys(imports).sort()) sorted[k] = imports[k];
 const pkg = {
-  $comment: 'imports-map 生成器产出，勿手改；唯一源＝platform/<system>/<layer>/src/index.mjs。跨层引用用 #层码 别名（Node 原生拒绝内部子路径，R-ARCH-05）。重建：node platform/delivery/I01_build/generators/imports-map/build.mjs',
+  $comment: 'imports-map 生成器产出，勿手改；唯一源＝platform/<system>/<layer>/src/index.mjs 与 catalog.json 的 kaiwu.dev/system-entry。跨层引用用 #层码；项目可用 #platform/<system> 系统门面（Node 原生拒绝未登记路径）。重建：node platform/delivery/I01_build/generators/imports-map/build.mjs',
   name: 'kaiwu',
   private: true,
   type: 'module',

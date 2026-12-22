@@ -1,5 +1,6 @@
 # PR 质量门：并行会话合入 main 前必须全绿（required status check 候选）。
 # 启用方式：Repo Settings → Rules → Require status checks → 选 "PR Checks / check"；并开 merge queue。
+# Node 版本必须与发布工作流及仓库要求一致（Node 22+，node:sqlite 等能力在 Node 20 不可用）。
 name: PR Checks
 on:
   pull_request:
@@ -11,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: '22'
       - name: PR 交接回执（归口回执＋卡号）
         run: node platform/quality/J06_scripts/脚本/检查PR回执.mjs
       - name: 统一检查（质量门）

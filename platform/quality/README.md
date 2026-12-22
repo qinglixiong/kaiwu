@@ -10,7 +10,25 @@
 | Domain | delivery-runtime |
 | Owner | `group:platform/quality` |
 | Lifecycle | production |
+| 版本 | 1.0.0（兼容策略 semver） |
+| 消费类型 | tooling |
+| 支持渠道 | 平台治理（governance 系统）：提交执行卡或 ADR 变更记录（响应口径：随仓库迭代批次响应；每季度复核版本与生命周期） |
 | 组件数 | 3 层 |
+
+## 怎么用
+
+- **项目按需选用**：项目是主体，本系统是可复用平台能力；需要时在 `projects/<id>/project.json` 的 `systems` 中声明 `quality`（门禁 R-ARCH-08 校验；源码引用必须声明对应系统；`runtime: host`（含缺省）须声明 `host`）。
+- **代码入口**：本系统不提供 `#platform/quality` 门面（门面仅面向 runtime 且 production 的系统）；按归位层使用 `#层码` 正门。
+- **改能力**：先改 `governance/J02_docs/software-catalog/catalog.json` 与对应契约，再跑 `node platform/quality/J06_scripts/脚本/检查全部.mjs --fix`。
+
+## 适用场景
+
+- 开发期：测试与验收、统一门禁脚本、测试夹具与数据
+- 新增或调整门禁时登记到检查全部.mjs
+
+## 示例
+
+- `platform/quality/README.md`
 
 ## 对外契约（providesApis）
 
@@ -24,6 +42,7 @@
 
 ## 依赖系统（dependsOn）
 
+- `system:kaiwu/client-runtime`（[client-runtime](../client-runtime/README.md)）
 - `system:kaiwu/governance`（[governance](../governance/README.md)）
 
 ## 被依赖（反向）
