@@ -43,5 +43,5 @@ when: 新增或修改组件、设计令牌、主题、组件展台/文档、外�
 
 - 常态行业对标口径：`governance/J04_skills/技能/industry-best-practice/SKILL.md` §零。
 - 外部资产内化唯一入口：`governance/J04_skills/技能/内化/SKILL.md`。
-- 多代理并行/分支/worktree/合并：`governance/J04_skills/技能/parallel-delivery/SKILL.md`。
+- 多代理并行/分支/worktree/合并：`governance/J04_skills/技能/多代理并行交付/SKILL.md`。
 - 治理、变更分级、出卡与教学义务：`governance/J04_skills/技能/governance-role/SKILL.md`。
