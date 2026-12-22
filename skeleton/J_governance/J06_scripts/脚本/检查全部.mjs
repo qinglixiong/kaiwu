@@ -34,6 +34,7 @@ const steps = [
   ['归位判定唯一源', ['J_governance/J03_rules/门禁/检查归位判定.mjs'], '*'],
   ['文档链接与白名单', ['J_governance/J03_rules/门禁/检查文档.mjs'], '*'],
   ['活文档落地（地图·骨架·契约·生成物）', ['J_governance/J03_rules/门禁/检查活文档.mjs'], '*'],
+  ['软件目录（15 系统·83 层归位）', ['J_governance/J03_rules/门禁/检查软件目录.mjs'], '*'],
   ['单一承载登记', ['J_governance/J03_rules/门禁/检查承载点.mjs'], '*'],
   ['业务装配套安全默认', ['J_governance/J03_rules/门禁/检查业务装配套.mjs'], '*'],
   ['层内结构（逐层）', ['J_governance/J03_rules/门禁/检查层结构.mjs'], '*'],
@@ -81,6 +82,7 @@ const steps = [
   ['A01 通用资源页层内测试', ['--test', 'A_client/A01_view/tests/crud-view.test.mjs', 'A_client/A01_view/tests/crud-view-v2.test.mjs', 'A_client/A01_view/tests/crud-runtime.test.mjs', 'A_client/A01_view/tests/i18n-view.test.mjs'], 'A01'],
   ['I02 业务资源生成器层内测试', ['--test', 'I_delivery/I02_codegen/tests/resource-kit.test.mjs', 'I_delivery/I02_codegen/tests/resource-kit-v2.test.mjs', 'I_delivery/I02_codegen/tests/resource-kit-s28.test.mjs', 'I_delivery/I02_codegen/tests/contract-dx-kit.test.mjs'], 'I02'],
   ['live-docs 生成器层内测试', ['--test', 'I_delivery/I01_build/generators/live-docs/tests/live-docs.test.mjs'], 'I01'],
+  ['software-catalog 生成器层内测试', ['--test', 'I_delivery/I01_build/generators/software-catalog/tests/software-catalog.test.mjs'], 'I01'],
   ['业务装配套试点示例端到端', ['--test', '../projects/crud-kit/tests/example.test.mjs', '../projects/crud-kit/tests/business.test.mjs', '../projects/crud-kit/tests/business-s28.test.mjs', '../projects/crud-kit/tests/business-s29.test.mjs', '../projects/crud-kit/tests/business-s30.test.mjs', '../projects/crud-kit/tests/business-s31.test.mjs'], 'I03'],
   ['E03 缓存层内测试', ['--test', 'E_data/E03_cache/tests/cache.test.mjs'], 'E03'],
   ['E04 持久化层内测试', ['--test', 'E_data/E04_persistence/tests/data-source-contract.test.mjs', 'E_data/E04_persistence/tests/sql-adapters.test.mjs', 'E_data/E04_persistence/tests/outbox-store.test.mjs'], 'E04'],
@@ -151,7 +153,7 @@ if (fixFirst) rebuild();
    失败仍会拦提交；全量结论以手动一次与 CI 干净检出为准，不靠记忆保一致性。 */
 const FAST_NAMES = new Set([
   '目录结构', '项目层与统一装配', '层表口径一致', '依赖方向与内核纯性', '归位判定唯一源', '文档链接与白名单', '单一承载登记', '密钥不入库',
-  '层内标准数据与生成物', '书写规范（基线只减不增）', '帮助一致性（R-HELP-01）',
+  '层内标准数据与生成物', '书写规范（基线只减不增）', '帮助一致性（R-HELP-01）', '软件目录（15 系统·83 层归位）',
   '流水线单一', '规则与门禁可追溯', '壳槽位节奏', '部署清单合规', '构建脚本登记',
 ]);
 

@@ -4,5 +4,18 @@
   "icon": "cart",
   "order": 20,
   "description": "商品目录与订单列表：多项目同壳切换演示",
-  "defaultRoute": "/storefront/business/catalog/catalog"
+  "defaultRoute": "/storefront/business/catalog/catalog",
+  "systems": [
+    "design-system",
+    "app-shell",
+    "iam",
+    "contracts",
+    "resource-engine",
+    "data",
+    "host",
+    "delivery",
+    "cross-cutting",
+    "quality",
+    "governance"
+  ]
 }

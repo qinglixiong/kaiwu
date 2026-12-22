@@ -1,0 +1,12 @@
+{
+  "name": "software-catalog",
+  "inputs": [
+    "J_governance/J02_docs/software-catalog/catalog.json"
+  ],
+  "outputs": [
+    "J_governance/J02_docs/software-catalog/目录.md",
+    "J_governance/J02_docs/software-catalog/entries"
+  ],
+  "dependsOn": [],
+  "gate": "J_governance/J03_rules/门禁/检查软件目录.mjs"
+}

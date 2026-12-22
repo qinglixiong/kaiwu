@@ -284,6 +284,15 @@
       "owner": "J_governance/J02_docs/活文档地图.md",
       "projections": [],
       "gate": "J_governance/J03_rules/门禁/检查活文档.mjs"
+    },
+    {
+      "id": "architecture.catalog",
+      "topic": "平台软件目录（Software Catalog）：15 个 System、5 个 Domain 分组、83 层 Component 归位、API 契约与 owner/lifecycle/dependsOn 口径",
+      "owner": "J_governance/J02_docs/software-catalog/catalog.json",
+      "projections": [
+        "I_delivery/I01_build/generators/software-catalog"
+      ],
+      "gate": "J_governance/J03_rules/门禁/检查软件目录.mjs"
     }
   ],
   "indexes": [
