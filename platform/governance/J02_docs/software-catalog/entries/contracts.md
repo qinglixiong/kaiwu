@@ -8,7 +8,39 @@
 | Domain | core |
 | Owner | `group:platform/contracts` |
 | Lifecycle | production |
+| 版本 | 1.0.0 |
+| 消费类型 | runtime |
+| 兼容策略 | semver |
+| 支持渠道 | 平台治理（governance 系统）：提交执行卡或 ADR 变更记录（响应口径：随仓库迭代批次响应；每季度复核版本与生命周期） |
 | 一句话职责 | 资源契约、模块契约、系统契约、端口声明与错误码词表 |
+
+## 适用场景（whenToUse）
+
+- 定义资源契约、模块契约、系统契约或端口声明
+- 需要统一错误码词表与动作错误契约
+
+## 不适用场景（whenNotToUse）
+
+- 运行期业务编排逻辑
+- 替代领域层的端口实现
+
+## 示例（examples）
+
+- `projects/crud-kit`
+
+## 发布记录（releases）
+
+| 版本 | 日期 | 摘要 |
+|---|---|---|
+| 1.0.0 | 2026-12-22 | 定为 1.0.0 稳定基线：契约声明与协议工具定版 |
+
+## 系统门面命名空间
+
+入口 `platform/contracts/index.mjs`，按层命名空间导出（不做扁平合并，避免同名导出碰撞）：
+
+| 命名空间 | 来源模块 |
+|---|---|
+| `contract` | `platform/contracts/B07_contract/src/index.mjs` |
 
 ## 对外契约（providesApis）
 
@@ -23,7 +55,7 @@
 
 ## 被依赖（反向）
 
-[client-runtime](./client-runtime.md)、[resource-engine](./resource-engine.md)、[integration](./integration.md)、[host](./host.md)、[delivery](./delivery.md)
+[app-shell](./app-shell.md)、[client-runtime](./client-runtime.md)、[resource-engine](./resource-engine.md)、[integration](./integration.md)、[host](./host.md)、[delivery](./delivery.md)、[cross-cutting](./cross-cutting.md)、[governance](./governance.md)、[ai-platform](./ai-platform.md)
 
 ## 归位层（2 层，一层一主）
 

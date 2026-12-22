@@ -10,14 +10,26 @@
 | Domain | experience |
 | Owner | `group:platform/client-runtime` |
 | Lifecycle | experimental |
+| 版本 | 0.1.0（兼容策略 semver） |
+| 消费类型 | runtime |
+| 支持渠道 | 平台治理（governance 系统）：提交执行卡或 ADR 变更记录（响应口径：随仓库迭代批次响应；每季度复核版本与生命周期） |
 | 组件数 | 6 层 |
 
 ## 怎么用
 
 - **项目按需选用**：项目是主体，本系统是可复用平台能力；需要时在 `projects/<id>/project.json` 的 `systems` 中声明 `client-runtime`（门禁 R-ARCH-08 校验；源码引用必须声明对应系统；`runtime: host`（含缺省）须声明 `host`）。
 - **稳定性提示**：本系统 lifecycle=experimental，属于实验性能力，不是稳定可选；新项目默认不选用，须显式评估后再声明。
-- **代码入口**：按归位层使用 `#层码` 正门（本系统暂未启用系统级门面，准入标准见 ADR-0046）。
+- **代码入口**：本系统不提供 `#platform/client-runtime` 门面（门面仅面向 runtime 且 production 的系统）；按归位层使用 `#层码` 正门。
 - **改能力**：先改 `governance/J02_docs/software-catalog/catalog.json` 与对应契约，再跑 `node platform/quality/J06_scripts/脚本/检查全部.mjs --fix`。
+
+## 适用场景
+
+- 端侧状态管理、本地存储或远程数据访问的评估性使用
+- 设计端侧离线与平台适配方案时参考
+
+## 示例
+
+- `platform/client-runtime/A03_state/README.md`
 
 ## 对外契约（providesApis）
 
@@ -32,12 +44,12 @@
 
 ## 依赖系统（dependsOn）
 
-- `system:kaiwu/design-system`（[design-system](../design-system/README.md)）
 - `system:kaiwu/contracts`（[contracts](../contracts/README.md)）
+- `system:kaiwu/design-system`（[design-system](../design-system/README.md)）
 
 ## 被依赖（反向）
 
-暂无其他系统依赖本系统。
+[design-system](../design-system/README.md)、[app-shell](../app-shell/README.md)、[quality](../quality/README.md)
 
 ## 归位组件（6 层，一层一主）
 

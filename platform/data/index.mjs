@@ -1,5 +1,6 @@
-// data 系统门面（试点，ADR-0046）：按层命名空间聚合 9 个数据层，避免同名导出冲突。
-// 项目用法：import * as data from '#platform/data';（例如 data.orm、data.persistence）
+// data 系统门面（ADR-0048）：项目唯一稳定入口，按层命名空间导出（不扁平合并，避免同名碰撞）。
+// 项目用法：import { repository, orm, persistence } from '#platform/data';（例如 orm.defineModel、persistence.createJsonFileStore）
+// 平台层间依赖仍走 #层码 正门（如 #e02 / #e04）。
 export * as repository from './E01_repository/src/index.mjs';
 export * as orm from './E02_orm/src/index.mjs';
 export * as cache from './E03_cache/src/index.mjs';

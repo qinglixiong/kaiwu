@@ -4,7 +4,9 @@
 //   2) 所有项目都必须在 project.json 声明 systems（缺字段/空数组=红，不允许静默绕过）：
 //      源码（不含 tests/ 与 out/ 等）中 #层码 别名引用的层（或 #platform/<system> 系统门面），其所属 System 必须在 systems 中；
 //      runtime: host（含缺省）视为项目选用 host 系统的通用宿主能力，systems 必须包含 host；
-//      声明了却未被使用的 System 须在 systemReservations 写明理由，否则要求删除声明保持最小。
+//      声明了却未被使用的 System 须在 systemReservations 写明理由，否则要求删除声明保持最小；
+//   3) 实验性系统（catalog lifecycle=experimental）必须在 project.json.experimentalAcknowledgements 给出非空理由；
+//      ack 每个键必须是 systems 已声明且确为 experimental 的系统，多写/写错报错（ADR-0048/R-ARCH-11）。
 // 真源：governance/J02_docs/software-catalog/catalog.json；生成器：delivery/I01_build/generators/software-catalog/build.mjs
 // 用法：node governance/J03_rules/门禁/检查系统装配.mjs
 import fs from 'node:fs';
@@ -41,6 +43,7 @@ for (const s of idx.systems) {
 /* 2) 项目装配声明：用到的层所属 System 必须在 project.json.systems；声明未使用须写预留理由 */
 const SKIP_DIRS = new Set(['node_modules', 'out', 'dist', 'tests', 'data', 'assets', 'output', '.local', 'docs', 'absorbed']);
 const LAYER_IMPORT_RE = /(?:^|[\s;])(?:import|export)\s+(?:[^'";]*?\s+from\s+)?['"]#([a-j]\d{2})(?:\/[^'"]*)?['"]|\bimport\s*\(\s*['"]#([a-j]\d{2})(?:\/[^'"]*)?['"]/gm;
+// 系统门面引用：覆盖 import { view as appShellView } from '#platform/app-shell' 等命名/别名导入（含多行）与动态 import
 const SYSTEM_IMPORT_RE = /(?:^|[\s;])(?:import|export)\s+(?:[^'";]*?\s+from\s+)?['"]#platform\/([a-z0-9-]+)['"]|\bimport\s*\(\s*['"]#platform\/([a-z0-9-]+)['"]/gm;
 function scanProjectUsage(projectDir) {
   const used = new Map(); // system -> Set(layer)
@@ -76,6 +79,7 @@ const projects = fs.existsSync(projectsDir)
   ? fs.readdirSync(projectsDir, { withFileTypes: true }).filter((e) => e.isDirectory() && fs.existsSync(path.join(projectsDir, e.name, 'project.json'))).map((e) => e.name).sort()
   : [];
 const systemNames = new Set(idx.systems.map((s) => s.metadata.name));
+const systemByName = new Map(idx.systems.map((s) => [s.metadata.name, s]));
 const enforced = [];
 for (const id of projects) {
   const pjFile = path.join(projectsDir, id, 'project.json');
@@ -89,6 +93,25 @@ for (const id of projects) {
   for (const s of declared) if (!systemNames.has(s)) errors.push(`projects/${id}/project.json 声明了未登记 System：${s}`);
   const reservations = pj.systemReservations && typeof pj.systemReservations === 'object' && !Array.isArray(pj.systemReservations) ? pj.systemReservations : {};
   for (const k of Object.keys(reservations)) if (!declSet.has(k)) errors.push(`projects/${id}/project.json 的 systemReservations 含未声明 System：${k}`);
+
+  /* 实验性系统选用确认（ADR-0048/R-ARCH-11）：声明的 experimental 系统须有非空理由；ack 键须为已声明且确为 experimental，多写/写错报错 */
+  const ack = pj.experimentalAcknowledgements;
+  const ackObj = ack && typeof ack === 'object' && !Array.isArray(ack) ? ack : null;
+  if (ack !== undefined && !ackObj) errors.push(`projects/${id}/project.json experimentalAcknowledgements 必须是对象（系统名 → 非空字符串理由）`);
+  if (ackObj) {
+    for (const [sys, reason] of Object.entries(ackObj)) {
+      const def = systemByName.get(sys);
+      if (!declSet.has(sys)) errors.push(`projects/${id}/project.json experimentalAcknowledgements.${sys} 必须对应 systems 中已声明的系统（多写/写错均不允许）`);
+      else if (!def || def.spec?.lifecycle !== 'experimental') errors.push(`projects/${id}/project.json experimentalAcknowledgements.${sys} 只能确认 lifecycle=experimental 的系统（该系统当前为 ${def?.spec?.lifecycle ?? '未登记'}）`);
+      if (typeof reason !== 'string' || !reason.trim()) errors.push(`projects/${id}/project.json experimentalAcknowledgements.${sys} 的理由必须是非空字符串`);
+    }
+  }
+  for (const sys of declared) {
+    const def = systemByName.get(sys);
+    if (def?.spec?.lifecycle === 'experimental' && ackObj?.[sys] === undefined) {
+      errors.push(`projects/${id} 声明了实验性系统 ${sys}（lifecycle=experimental），必须在 project.json.experimentalAcknowledgements.${sys} 写明非空选用理由（ADR-0048/R-ARCH-11）`);
+    }
+  }
 
   const { used, unknown } = scanProjectUsage(path.join(projectsDir, id));
   errors.push(...unknown);

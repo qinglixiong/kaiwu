@@ -287,12 +287,22 @@
     },
     {
       "id": "architecture.catalog",
-      "topic": "平台软件目录（Software Catalog）：15 个 System、5 个 Domain 分组、83 层 Component 归位、API 契约与 owner/lifecycle/dependsOn 口径",
+      "topic": "平台软件目录（Software Catalog v2）：15 个 System 的版本/生命周期/适用场景/示例/支持渠道与 5 Domain、83 层 Component 归位、API 契约、owner/dependsOn 口径",
       "owner": "governance/J02_docs/software-catalog/catalog.json",
       "projections": [
-        "delivery/I01_build/generators/software-catalog"
+        "delivery/I01_build/generators/software-catalog",
+        "delivery/I01_build/generators/dependency-graph"
       ],
       "gate": "governance/J03_rules/门禁/检查软件目录.mjs"
+    },
+    {
+      "id": "architecture.recipes",
+      "topic": "黄金路径配方（Golden Path Recipes）：内置配方的必选/可选系统、版本范围、默认装配、适用场景与示例项目",
+      "owner": "governance/J05_assets/recipes/recipes.json",
+      "projections": [
+        "delivery/I01_build/generators/recipes"
+      ],
+      "gate": "governance/J03_rules/门禁/检查配方.mjs"
     }
   ],
   "indexes": [

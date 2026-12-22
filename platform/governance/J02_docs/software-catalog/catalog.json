@@ -1,6 +1,6 @@
 {
-  "schema": "software-catalog/1",
-  "note": "平台软件目录唯一正本（Backstage Software Catalog 实体模型：Domain 领域/System 系统/Component 层组件/API 契约）；目录.md 与 entries/ 由此生成，勿手改；改系统边界先改本文件再跑生成器与门禁。",
+  "schema": "software-catalog/2",
+  "note": "平台软件目录唯一正本（schema software-catalog/2：Backstage Software Catalog 实体模型 + 能力版本/生命周期/适用场景/示例/支持渠道，ADR-0048）；目录.md、entries/ 与 dependency-graph.json 由此或其源码投影生成，勿手改；改系统边界先改本文件再跑生成器与门禁。",
   "domains": [
     {
       "name": "experience",
@@ -33,7 +33,10 @@
         "tags": [
           "kaiwu",
           "experience"
-        ]
+        ],
+        "annotations": {
+          "kaiwu.dev/system-entry": "platform/design-system/index.mjs"
+        }
       },
       "spec": {
         "domain": "experience",
@@ -43,8 +46,36 @@
           "api:design-system/tokens",
           "api:design-system/components"
         ],
-        "dependsOn": [],
-        "consumesApis": []
+        "dependsOn": [
+          "system:kaiwu/app-shell",
+          "system:kaiwu/client-runtime"
+        ],
+        "consumesApis": [],
+        "version": "1.0.0",
+        "consumption": "runtime",
+        "compatibility": "semver",
+        "support": {
+          "channel": "平台治理（governance 系统）：提交执行卡或 ADR 变更记录",
+          "response": "随仓库迭代批次响应；每季度复核版本与生命周期"
+        },
+        "whenToUse": [
+          "需要统一设计令牌、主题、外观套或组件库的界面开发",
+          "通过 #platform/design-system 取用交互、渲染、设计系统三层能力"
+        ],
+        "whenNotToUse": [
+          "与界面无关的服务端脚本或纯数据任务",
+          "想绕过设计令牌直接写裸色或临时组件"
+        ],
+        "examples": [
+          "projects/crud-kit"
+        ],
+        "releases": [
+          {
+            "version": "1.0.0",
+            "date": "2026-12-22",
+            "summary": "定为 1.0.0 稳定基线：三套外观与组件规范随目录 v2 定版"
+          }
+        ]
       }
     },
     {
@@ -56,7 +87,10 @@
         "tags": [
           "kaiwu",
           "experience"
-        ]
+        ],
+        "annotations": {
+          "kaiwu.dev/system-entry": "platform/app-shell/index.mjs"
+        }
       },
       "spec": {
         "domain": "experience",
@@ -66,11 +100,39 @@
           "api:app-shell/slots"
         ],
         "dependsOn": [
+          "system:kaiwu/client-runtime",
+          "system:kaiwu/contracts",
           "system:kaiwu/design-system"
         ],
         "consumesApis": [
           "api:design-system/tokens",
           "api:design-system/components"
+        ],
+        "version": "1.0.0",
+        "consumption": "runtime",
+        "compatibility": "semver",
+        "support": {
+          "channel": "平台治理（governance 系统）：提交执行卡或 ADR 变更记录",
+          "response": "随仓库迭代批次响应；每季度复核版本与生命周期"
+        },
+        "whenToUse": [
+          "需要五区外壳、槽位契约、导航与页面模型（h、createPageModel）",
+          "host 或 standalone 项目的页面 view.mjs"
+        ],
+        "whenNotToUse": [
+          "只需要纯静态 HTML 资产而不使用页面模型",
+          "要在平台层间替代 #层码 直接依赖外壳实现"
+        ],
+        "examples": [
+          "projects/cockpit",
+          "projects/storefront"
+        ],
+        "releases": [
+          {
+            "version": "1.0.0",
+            "date": "2026-12-22",
+            "summary": "定为 1.0.0 稳定基线：页面模型、五区外壳与槽位契约定版"
+          }
         ]
       }
     },
@@ -93,12 +155,37 @@
           "api:client-runtime/state"
         ],
         "dependsOn": [
-          "system:kaiwu/design-system",
-          "system:kaiwu/contracts"
+          "system:kaiwu/contracts",
+          "system:kaiwu/design-system"
         ],
         "consumesApis": [
           "api:design-system/components",
           "api:contracts/ports"
+        ],
+        "version": "0.1.0",
+        "consumption": "runtime",
+        "compatibility": "semver",
+        "support": {
+          "channel": "平台治理（governance 系统）：提交执行卡或 ADR 变更记录",
+          "response": "随仓库迭代批次响应；每季度复核版本与生命周期"
+        },
+        "whenToUse": [
+          "端侧状态管理、本地存储或远程数据访问的评估性使用",
+          "设计端侧离线与平台适配方案时参考"
+        ],
+        "whenNotToUse": [
+          "新项目的稳定起步能力（尚未到 production）",
+          "需要长期兼容承诺的对外交付"
+        ],
+        "examples": [
+          "platform/client-runtime/A03_state/README.md"
+        ],
+        "releases": [
+          {
+            "version": "0.1.0",
+            "date": "2026-12-22",
+            "summary": "定为 0.1.0 实验基线：端侧状态与数据访问仍在收敛"
+          }
         ]
       }
     },
@@ -111,7 +198,10 @@
         "tags": [
           "kaiwu",
           "core"
-        ]
+        ],
+        "annotations": {
+          "kaiwu.dev/system-entry": "platform/iam/index.mjs"
+        }
       },
       "spec": {
         "domain": "core",
@@ -121,8 +211,36 @@
           "api:iam/session",
           "api:iam/policy"
         ],
-        "dependsOn": [],
-        "consumesApis": []
+        "dependsOn": [
+          "system:kaiwu/host"
+        ],
+        "consumesApis": [],
+        "version": "1.0.0",
+        "consumption": "runtime",
+        "compatibility": "semver",
+        "support": {
+          "channel": "平台治理（governance 系统）：提交执行卡或 ADR 变更记录",
+          "response": "随仓库迭代批次响应；每季度复核版本与生命周期"
+        },
+        "whenToUse": [
+          "需要登录会话、角色策略、权限点或数据范围判定",
+          "后台类项目的账号与授权内核"
+        ],
+        "whenNotToUse": [
+          "无需身份与权限的纯展示页",
+          "把业务规则写进权限策略层"
+        ],
+        "examples": [
+          "projects/admin-demo",
+          "projects/cooladmin"
+        ],
+        "releases": [
+          {
+            "version": "1.0.0",
+            "date": "2026-12-22",
+            "summary": "定为 1.0.0 稳定基线：权限内核 D09 与认证授权 F04 定版"
+          }
+        ]
       }
     },
     {
@@ -148,7 +266,32 @@
           "api:contracts/ports"
         ],
         "dependsOn": [],
-        "consumesApis": []
+        "consumesApis": [],
+        "version": "1.0.0",
+        "consumption": "runtime",
+        "compatibility": "semver",
+        "support": {
+          "channel": "平台治理（governance 系统）：提交执行卡或 ADR 变更记录",
+          "response": "随仓库迭代批次响应；每季度复核版本与生命周期"
+        },
+        "whenToUse": [
+          "定义资源契约、模块契约、系统契约或端口声明",
+          "需要统一错误码词表与动作错误契约"
+        ],
+        "whenNotToUse": [
+          "运行期业务编排逻辑",
+          "替代领域层的端口实现"
+        ],
+        "examples": [
+          "projects/crud-kit"
+        ],
+        "releases": [
+          {
+            "version": "1.0.0",
+            "date": "2026-12-22",
+            "summary": "定为 1.0.0 稳定基线：契约声明与协议工具定版"
+          }
+        ]
       }
     },
     {
@@ -160,7 +303,10 @@
         "tags": [
           "kaiwu",
           "core"
-        ]
+        ],
+        "annotations": {
+          "kaiwu.dev/system-entry": "platform/resource-engine/index.mjs"
+        }
       },
       "spec": {
         "domain": "core",
@@ -171,13 +317,41 @@
         ],
         "dependsOn": [
           "system:kaiwu/contracts",
+          "system:kaiwu/cross-cutting",
           "system:kaiwu/data",
+          "system:kaiwu/design-system",
           "system:kaiwu/iam"
         ],
         "consumesApis": [
           "api:contracts/resource",
           "api:data/persistence",
           "api:iam/policy"
+        ],
+        "version": "1.0.0",
+        "consumption": "runtime",
+        "compatibility": "semver",
+        "support": {
+          "channel": "平台治理（governance 系统）：提交执行卡或 ADR 变更记录",
+          "response": "随仓库迭代批次响应；每季度复核版本与生命周期"
+        },
+        "whenToUse": [
+          "契约驱动的 CRUD 生成、领域建模与应用服务编排",
+          "需要聚合、实体、值对象、不变量与限界上下文原语"
+        ],
+        "whenNotToUse": [
+          "只需单一静态页面的轻量项目",
+          "把具体业务规则下沉到平台层"
+        ],
+        "examples": [
+          "projects/admin-scaffold",
+          "projects/crud-kit"
+        ],
+        "releases": [
+          {
+            "version": "1.0.0",
+            "date": "2026-12-22",
+            "summary": "定为 1.0.0 稳定基线：八层运行能力与代码生成定版"
+          }
         ]
       }
     },
@@ -202,8 +376,35 @@
         "providesApis": [
           "api:data/persistence"
         ],
-        "dependsOn": [],
-        "consumesApis": []
+        "dependsOn": [
+          "system:kaiwu/resource-engine"
+        ],
+        "consumesApis": [],
+        "version": "1.0.0",
+        "consumption": "runtime",
+        "compatibility": "semver",
+        "support": {
+          "channel": "平台治理（governance 系统）：提交执行卡或 ADR 变更记录",
+          "response": "随仓库迭代批次响应；每季度复核版本与生命周期"
+        },
+        "whenToUse": [
+          "需要仓储、ORM、缓存、读模型、事件存储或本地 JSON 文件持久化",
+          "数据迁移与多源持久化接入"
+        ],
+        "whenNotToUse": [
+          "不持久化任何状态的纯前端页面",
+          "绕过契约直接拼 SQL 到视图层"
+        ],
+        "examples": [
+          "projects/crud-kit"
+        ],
+        "releases": [
+          {
+            "version": "1.0.0",
+            "date": "2026-12-22",
+            "summary": "定为 1.0.0 稳定基线：九层数据能力定版"
+          }
+        ]
       }
     },
     {
@@ -229,6 +430,31 @@
         ],
         "consumesApis": [
           "api:contracts/resource"
+        ],
+        "version": "0.1.0",
+        "consumption": "runtime",
+        "compatibility": "semver",
+        "support": {
+          "channel": "平台治理（governance 系统）：提交执行卡或 ADR 变更记录",
+          "response": "随仓库迭代批次响应；每季度复核版本与生命周期"
+        },
+        "whenToUse": [
+          "评估消息总线、RPC、外部集成、对象存储或通知能力",
+          "实验性接入第三方系统与服务间通信"
+        ],
+        "whenNotToUse": [
+          "新项目的稳定起步能力（尚未到 production）",
+          "要求兼容承诺的对外交付"
+        ],
+        "examples": [
+          "projects/crud-kit"
+        ],
+        "releases": [
+          {
+            "version": "0.1.0",
+            "date": "2026-12-22",
+            "summary": "定为 0.1.0 实验基线：接入与集成能力仍在收敛"
+          }
         ]
       }
     },
@@ -241,7 +467,10 @@
         "tags": [
           "kaiwu",
           "delivery-runtime"
-        ]
+        ],
+        "annotations": {
+          "kaiwu.dev/system-entry": "platform/host/index.mjs"
+        }
       },
       "spec": {
         "domain": "delivery-runtime",
@@ -251,10 +480,44 @@
           "api:host/composition"
         ],
         "dependsOn": [
-          "system:kaiwu/contracts"
+          "system:kaiwu/ai-platform",
+          "system:kaiwu/app-shell",
+          "system:kaiwu/contracts",
+          "system:kaiwu/cross-cutting",
+          "system:kaiwu/data",
+          "system:kaiwu/design-system",
+          "system:kaiwu/iam",
+          "system:kaiwu/integration",
+          "system:kaiwu/resource-engine"
         ],
         "consumesApis": [
           "api:contracts/ports"
+        ],
+        "version": "1.0.0",
+        "consumption": "runtime",
+        "compatibility": "semver",
+        "support": {
+          "channel": "平台治理（governance 系统）：提交执行卡或 ADR 变更记录",
+          "response": "随仓库迭代批次响应；每季度复核版本与生命周期"
+        },
+        "whenToUse": [
+          "选用 host 运行形态的通用宿主：登录、SSR、同源 API、权限与审计上下文",
+          "需要装配根 C05 或内核能力 F07"
+        ],
+        "whenNotToUse": [
+          "runtime: standalone 且自带界面与登录的项目",
+          "在业务代码里直接依赖宿主内部实现"
+        ],
+        "examples": [
+          "projects/cockpit",
+          "projects/storefront"
+        ],
+        "releases": [
+          {
+            "version": "1.0.0",
+            "date": "2026-12-22",
+            "summary": "定为 1.0.0 稳定基线：装配根、通用宿主与内核能力定版"
+          }
         ]
       }
     },
@@ -282,6 +545,31 @@
         ],
         "consumesApis": [
           "api:contracts/ports"
+        ],
+        "version": "1.0.0",
+        "consumption": "tooling",
+        "compatibility": "semver",
+        "support": {
+          "channel": "平台治理（governance 系统）：提交执行卡或 ADR 变更记录",
+          "response": "随仓库迭代批次响应；每季度复核版本与生命周期"
+        },
+        "whenToUse": [
+          "开发/交付期：构建编排、制品、部署清单、发布流水线与 IaC 配置",
+          "仓库生成器与交付剖面构建"
+        ],
+        "whenNotToUse": [
+          "项目运行时代码引用（工具型系统不提供运行时门面）",
+          "业务页面或 API 逻辑"
+        ],
+        "examples": [
+          "platform/delivery/README.md"
+        ],
+        "releases": [
+          {
+            "version": "1.0.0",
+            "date": "2026-12-22",
+            "summary": "定为 1.0.0 稳定基线：构建编排与交付工具定版"
+          }
         ]
       }
     },
@@ -294,7 +582,10 @@
         "tags": [
           "kaiwu",
           "delivery-runtime"
-        ]
+        ],
+        "annotations": {
+          "kaiwu.dev/system-entry": "platform/cross-cutting/index.mjs"
+        }
       },
       "spec": {
         "domain": "delivery-runtime",
@@ -303,8 +594,35 @@
         "providesApis": [
           "api:cross-cutting/observability"
         ],
-        "dependsOn": [],
-        "consumesApis": []
+        "dependsOn": [
+          "system:kaiwu/contracts"
+        ],
+        "consumesApis": [],
+        "version": "1.0.0",
+        "consumption": "runtime",
+        "compatibility": "semver",
+        "support": {
+          "channel": "平台治理（governance 系统）：提交执行卡或 ADR 变更记录",
+          "response": "随仓库迭代批次响应；每季度复核版本与生命周期"
+        },
+        "whenToUse": [
+          "需要可观测、配置、特性开关、安全、弹性、并发、国际化或隐私能力",
+          "跨业务的横切技术能力接入"
+        ],
+        "whenNotToUse": [
+          "藏业务规则的实现",
+          "替代领域层的不变量与策略"
+        ],
+        "examples": [
+          "projects/crud-kit"
+        ],
+        "releases": [
+          {
+            "version": "1.0.0",
+            "date": "2026-12-22",
+            "summary": "定为 1.0.0 稳定基线：八层运行支撑能力定版"
+          }
+        ]
       }
     },
     {
@@ -326,10 +644,36 @@
           "api:quality/gate"
         ],
         "dependsOn": [
+          "system:kaiwu/client-runtime",
           "system:kaiwu/governance"
         ],
         "consumesApis": [
           "api:governance/rules"
+        ],
+        "version": "1.0.0",
+        "consumption": "tooling",
+        "compatibility": "semver",
+        "support": {
+          "channel": "平台治理（governance 系统）：提交执行卡或 ADR 变更记录",
+          "response": "随仓库迭代批次响应；每季度复核版本与生命周期"
+        },
+        "whenToUse": [
+          "开发期：测试与验收、统一门禁脚本、测试夹具与数据",
+          "新增或调整门禁时登记到检查全部.mjs"
+        ],
+        "whenNotToUse": [
+          "项目运行时引用（工具型系统不提供运行时门面）",
+          "产物或业务功能实现"
+        ],
+        "examples": [
+          "platform/quality/README.md"
+        ],
+        "releases": [
+          {
+            "version": "1.0.0",
+            "date": "2026-12-22",
+            "summary": "定为 1.0.0 稳定基线：质量与测试工具定版"
+          }
         ]
       }
     },
@@ -352,8 +696,37 @@
           "api:governance/rules",
           "api:governance/loading"
         ],
-        "dependsOn": [],
-        "consumesApis": []
+        "dependsOn": [
+          "system:kaiwu/contracts",
+          "system:kaiwu/data",
+          "system:kaiwu/resource-engine"
+        ],
+        "consumesApis": [],
+        "version": "1.0.0",
+        "consumption": "tooling",
+        "compatibility": "semver",
+        "support": {
+          "channel": "平台治理（governance 系统）：提交执行卡或 ADR 变更记录",
+          "response": "随仓库迭代批次响应；每季度复核版本与生命周期"
+        },
+        "whenToUse": [
+          "开发期：需求、文档、规则门禁、技能流程、资产模板与控制面",
+          "查规则清单、承载点登记或 ADR"
+        ],
+        "whenNotToUse": [
+          "项目运行时引用（工具型系统不提供运行时门面）",
+          "绕过规则直接改生成物"
+        ],
+        "examples": [
+          "platform/governance/README.md"
+        ],
+        "releases": [
+          {
+            "version": "1.0.0",
+            "date": "2026-12-22",
+            "summary": "定为 1.0.0 稳定基线：治理域七层定版"
+          }
+        ]
       }
     },
     {
@@ -377,6 +750,31 @@
         ],
         "consumesApis": [
           "api:governance/rules"
+        ],
+        "version": "0.1.0",
+        "consumption": "tooling",
+        "compatibility": "semver",
+        "support": {
+          "channel": "平台治理（governance 系统）：提交执行卡或 ADR 变更记录",
+          "response": "随仓库迭代批次响应；每季度复核版本与生命周期"
+        },
+        "whenToUse": [
+          "查看验收台与平台系统总览（由 projects/console 承载）",
+          "评估开发者门户层口径"
+        ],
+        "whenNotToUse": [
+          "新项目的稳定起步能力（尚未到 production）",
+          "项目运行时引用"
+        ],
+        "examples": [
+          "projects/console"
+        ],
+        "releases": [
+          {
+            "version": "0.1.0",
+            "date": "2026-12-22",
+            "summary": "定为 0.1.0 实验基线：门户层口径仍在收敛"
+          }
         ]
       }
     },
@@ -399,10 +797,36 @@
           "api:ai-platform/model-gateway"
         ],
         "dependsOn": [
+          "system:kaiwu/contracts",
           "system:kaiwu/cross-cutting"
         ],
         "consumesApis": [
           "api:cross-cutting/observability"
+        ],
+        "version": "0.1.0",
+        "consumption": "runtime",
+        "compatibility": "semver",
+        "support": {
+          "channel": "平台治理（governance 系统）：提交执行卡或 ADR 变更记录",
+          "response": "随仓库迭代批次响应；每季度复核版本与生命周期"
+        },
+        "whenToUse": [
+          "评估模型网关、提示上下文、RAG、Agent 编排、推理、评测或训练能力",
+          "实验性 AI 业务闭环"
+        ],
+        "whenNotToUse": [
+          "新项目的稳定起步能力（尚未到 production）",
+          "要求兼容承诺的对外交付"
+        ],
+        "examples": [
+          "projects/crud-kit"
+        ],
+        "releases": [
+          {
+            "version": "0.1.0",
+            "date": "2026-12-22",
+            "summary": "定为 0.1.0 实验基线：AI 能力七层运行部分仍在收敛"
+          }
         ]
       }
     },

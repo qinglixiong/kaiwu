@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createBusinessExample } from '../shared/business.mjs';
-import { renderResponsivePage, renderAiAssistantPanel } from '#a01';
+import { view } from '#platform/app-shell';
+const { renderResponsivePage, renderAiAssistantPanel } = view;
 
 test('S31 行业样例端到端：模块清单/契约 DX → AI 审批幂等补偿 → MCP → 离线 → 多语言/运营台 → 评测', async () => {
   const ex = await createBusinessExample();

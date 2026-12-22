@@ -1,5 +1,6 @@
 // 商城前台 · 项目服务端（商品与订单，本地文件持久化；权限走 D09 分区策略）
-import { validationError, notFoundError } from '#c05';
+import { compositionRoot } from '#platform/host';
+const { validationError, notFoundError } = compositionRoot;
 const trim = (v) => String(v ?? '').trim();
 const num = (v, fallback = 0) => {
   const n = Number(v);

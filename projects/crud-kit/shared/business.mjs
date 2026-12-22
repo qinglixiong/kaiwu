@@ -4,34 +4,40 @@
  * 由 B07 契约套件提供、C05 系统域桥接 F04 会话/角色策略并完成空租户种子初始化。
  */
 import { readFile } from 'node:fs/promises';
-import { defineResourceContract, defineModuleManifest, allActionsOf, systemAdminContractsByName } from '#b07';
-import {
-  createCrudApplication, createStoreRegistry, defineRoutes,
-  createSessionActorResolver, createAuthPolicy, createSystemAdminBridge,
-  createCrudEventStoreSink, createCrudSearchBridge, createCrudReadModelBridge, createCrudToolkit,
-  createConnectorRegistry, createAutomationEngine, createOutboxWorker,
-  createDataOperationsBridge, createTenantQuotaManager, createRateLimiter, createEventCacheInvalidator,
-  createAiOperationsBridge, createMcpGateway, assembleModules, createTenantConsoleBridge, createOfflineSyncBridge,
-} from '#c05';
-import { createUseCaseRuntime, createApprovalService, createApprovalDirectory } from '#c01';
-import { createMemoryAuth, buildSessionCookie } from '#f04';
+import { contract as contractsApi } from '#platform/contracts';
+const { defineResourceContract, defineModuleManifest, allActionsOf, systemAdminContractsByName } = contractsApi;
+import { compositionRoot } from '#platform/host';
+const { createCrudApplication, createStoreRegistry, defineRoutes, createSessionActorResolver, createAuthPolicy, createSystemAdminBridge, createCrudEventStoreSink, createCrudSearchBridge, createCrudReadModelBridge, createCrudToolkit, createConnectorRegistry, createAutomationEngine, createOutboxWorker, createDataOperationsBridge, createTenantQuotaManager, createRateLimiter, createEventCacheInvalidator, createAiOperationsBridge, createMcpGateway, assembleModules, createTenantConsoleBridge, createOfflineSyncBridge } = compositionRoot;
+import { applicationService } from '#platform/resource-engine';
+const { createUseCaseRuntime, createApprovalService, createApprovalDirectory } = applicationService;
+import { auth as iamAuth } from '#platform/iam';
+const { createMemoryAuth, buildSessionCookie } = iamAuth;
 import { createMemoryObjectStore } from '#f05';
-import { createFieldCipher, bytesToBase64Url, sha256 } from '#f07';
-import { createMemoryCache } from '#e03';
-import { renderReportPage, renderImportWizard } from '#a01';
-import { createMemoryDataSource, createOutboxStore } from '#e04';
-import { createMemoryEventStore } from '#e06';
+import { kernel } from '#platform/host';
+const { createFieldCipher, bytesToBase64Url, sha256 } = kernel;
+import { cache as dataCache } from '#platform/data';
+const { createMemoryCache } = dataCache;
+import { view as appShellView } from '#platform/app-shell';
+const { renderReportPage, renderImportWizard } = appShellView;
+import { persistence } from '#platform/data';
+const { createMemoryDataSource, createOutboxStore } = persistence;
+import { eventStore as dataEventStore } from '#platform/data';
+const { createMemoryEventStore } = dataEventStore;
 import { createMemoryBus, createMemoryCursorStore } from '#f01';
 import { createNotificationService } from '#f06';
-import { menuSeedFromContract } from '#i02';
+import { codegen } from '#platform/resource-engine';
+const { menuSeedFromContract } = codegen;
 import { productContract, productGuards } from './products.mjs';
 import { retailModule, retailReports, retailPrints } from './retail-module.mjs';
-import { deriveI18nCatalog, createI18nRuntime } from '#h07';
+import { i18n as i18n_ } from '#platform/cross-cutting';
+const { deriveI18nCatalog, createI18nRuntime } = i18n_;
 import { buildContractToolDefinitions, createContractToolOrchestrator } from '#g06';
 import { buildContractEvalCases, runToolEval } from '#g08';
-import { parseNaturalLanguageFilter } from '#d01';
-import { deriveContractBundle } from '#b07';
-import { S31_SLOTS } from '#a10';
+import { domainService } from '#platform/resource-engine';
+const { parseNaturalLanguageFilter } = domainService;
+const { deriveContractBundle } = contractsApi;
+import { designSystem } from '#platform/design-system';
+const { S31_SLOTS } = designSystem;
 
 export const rolePermissions = {
   admin: ['*'],

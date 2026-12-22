@@ -9,7 +9,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const skeletonRoot = path.resolve(here, '../../../..');
+const skeletonRoot = path.resolve(here, '../../../..'); // platform/
+const repoRoot = path.resolve(skeletonRoot, '..'); // 仓库根
 const catalogDir = path.join(skeletonRoot, 'governance/J02_docs/software-catalog');
 const catalogFile = path.join(catalogDir, 'catalog.json');
 const entriesDir = path.join(catalogDir, 'entries');
@@ -20,6 +21,75 @@ export const cell = (v) => String(v ?? '').replace(/\|/g, '\\|').replace(/\n/g, 
 const shortPath = (p) => String(p || '').replace(/^platform\//, '');
 const refOf = (kind, name) => `${kind.toLowerCase()}:kaiwu/${name}`;
 const apiRef = (name) => `api:${name}`;
+
+/* 解析系统门面 platform/<system>/index.mjs 里的 `export * as <ns> from './<layerDir>/...'`，
+   供条目页与系统门牌投影命名空间清单；无门面或文件缺失时返回空数组。 */
+export function facadeNamespaces(system) {
+  const entry = system.metadata?.annotations?.['kaiwu.dev/system-entry'];
+  if (!entry) return [];
+  const abs = path.join(repoRoot, entry);
+  if (!fs.existsSync(abs)) return [];
+  const text = fs.readFileSync(abs, 'utf8');
+  const out = [];
+  const re = /export\s+\*\s+as\s+([A-Za-z_$][\w$]*)\s+from\s+['"]([^'"]+)['"]/g;
+  for (const m of text.matchAll(re)) {
+    const source = m[2].replace(/^\.\//, '');
+    out.push({ ns: m[1], source: path.posix.join('platform', system.metadata.name, source) });
+  }
+  return out;
+}
+
+function bulletSection(title, items, emptyText) {
+  const lines = ['', `## ${title}`, ''];
+  if (!Array.isArray(items) || !items.length) lines.push(emptyText);
+  else for (const it of items) lines.push(`- ${cell(it)}`);
+  return lines.join('\n');
+}
+
+function codeBulletSection(title, items, emptyText) {
+  const lines = ['', `## ${title}`, ''];
+  if (!Array.isArray(items) || !items.length) lines.push(emptyText);
+  else for (const it of items) lines.push(`- \`${cell(it)}\``);
+  return lines.join('\n');
+}
+
+function renderReleasesSection(releases) {
+  const lines = ['', '## 发布记录（releases）', ''];
+  if (!Array.isArray(releases) || !releases.length) { lines.push('（暂未登记发布记录）'); return lines.join('\n'); }
+  lines.push('| 版本 | 日期 | 摘要 |', '|---|---|---|');
+  for (const r of releases) lines.push(`| ${cell(r.version)} | ${cell(r.date)} | ${cell(r.summary)} |`);
+  return lines.join('\n');
+}
+
+function renderFacadeSection(system, namespaces) {
+  const name = system.metadata.name;
+  const lines = ['', '## 系统门面命名空间', ''];
+  if (!namespaces.length) {
+    lines.push(`本系统未开门面：门面仅面向 \`consumption=runtime\` 且 \`lifecycle=production\` 的系统；按归位层 \`#层码\` 正门使用。`);
+    return lines.join('\n');
+  }
+  lines.push(`入口 \`platform/${name}/index.mjs\`，按层命名空间导出（不做扁平合并，避免同名导出碰撞）：`, '');
+  lines.push('| 命名空间 | 来源模块 |', '|---|---|');
+  for (const n of namespaces) lines.push(`| \`${cell(n.ns)}\` | \`${cell(n.source)}\` |`);
+  return lines.join('\n');
+}
+
+function renderDeprecationSection(dep) {
+  if (!dep) return '';
+  return ['', '## 弃用说明（deprecation）', '',
+    `- 宣布版本：${cell(dep.since)}`,
+    `- 替代系统：${cell(dep.successor)}`,
+    `- 迁移指南：\`${cell(dep.guide)}\``].join('\n');
+}
+
+function entryIdentityRows(spec) {
+  return [
+    `| 版本 | ${cell(spec.version)} |`,
+    `| 消费类型 | ${cell(spec.consumption)} |`,
+    `| 兼容策略 | ${cell(spec.compatibility)} |`,
+    `| 支持渠道 | ${cell(spec.support?.channel)}（响应口径：${cell(spec.support?.response)}） |`,
+  ].join('\n');
+}
 
 export function indexCatalog(catalog) {
   const entities = Array.isArray(catalog?.entities) ? catalog.entities : [];
@@ -54,13 +124,22 @@ export function renderEntry(catalog, system, idx, rev) {
   const name = system.metadata.name;
   const spec = system.spec;
   const layers = idx.compBySystem.get(name) || [];
+  const namespaces = facadeNamespaces(system);
   const lines = [GENERATED_HEAD, '', `# ${cell(name)} · ${cell(system.metadata.title)}`, ''];
   lines.push('| 栏 | 内容 |', '|---|---|');
   lines.push(`| 实体引用 | \`${refOf('System', name)}\` |`);
   lines.push(`| Domain | ${cell(spec.domain)} |`);
   lines.push(`| Owner | \`${cell(spec.owner)}\` |`);
   lines.push(`| Lifecycle | ${cell(spec.lifecycle)} |`);
+  lines.push(entryIdentityRows(spec));
   lines.push(`| 一句话职责 | ${cell(system.metadata.description)} |`);
+  lines.push(bulletSection('适用场景（whenToUse）', spec.whenToUse, '（暂未登记适用场景）'));
+  lines.push(bulletSection('不适用场景（whenNotToUse）', spec.whenNotToUse, '（暂未登记不适用场景）'));
+  lines.push(codeBulletSection('示例（examples）', spec.examples, '（暂未登记示例）'));
+  lines.push(renderReleasesSection(spec.releases));
+  lines.push(renderFacadeSection(system, namespaces));
+  const depSection = renderDeprecationSection(spec.deprecation);
+  if (depSection) lines.push(depSection);
   lines.push('', '## 对外契约（providesApis）', '');
   if (!spec.providesApis?.length) lines.push('（暂未声明对外契约）');
   else {
@@ -89,10 +168,28 @@ export function renderEntry(catalog, system, idx, rev) {
 }
 
 /* 系统门牌：README.md（面向人）+ catalog-info.yaml（Backstage 实体格式，面向机器）。二者只投影 catalog.json，不手改。 */
+function readmeIdentityRows(spec) {
+  return [
+    `| 版本 | ${cell(spec.version)}（兼容策略 ${cell(spec.compatibility)}） |`,
+    `| 消费类型 | ${cell(spec.consumption)} |`,
+    `| 支持渠道 | ${cell(spec.support?.channel)}（响应口径：${cell(spec.support?.response)}） |`,
+  ].join('\n');
+}
+
+function readmeCodeBullet(system, namespaces) {
+  const name = system.metadata.name;
+  if (namespaces.length) {
+    const ns = namespaces.map((n) => n.ns).join(', ');
+    return `- **代码入口（系统门面）**：项目经 \`#platform/${name}\` 按层命名空间取用，例如 \`import { ${ns} } from '#platform/${name}'\`；门面入口 \`platform/${name}/index.mjs\`，平台层间依赖仍走 \`#层码\` 正门。`;
+  }
+  return `- **代码入口**：本系统不提供 \`#platform/${name}\` 门面（门面仅面向 runtime 且 production 的系统）；按归位层使用 \`#层码\` 正门。`;
+}
+
 export function renderSystemReadme(system, idx, rev) {
   const name = system.metadata.name;
   const spec = system.spec;
   const layers = idx.compBySystem.get(name) || [];
+  const namespaces = facadeNamespaces(system);
   const lines = [GENERATED_HEAD, '', `# ${cell(name)} · ${cell(system.metadata.title)}`, ''];
   lines.push(`> ${cell(system.metadata.description)}`, '');
   lines.push('| 栏 | 内容 |', '|---|---|');
@@ -100,14 +197,15 @@ export function renderSystemReadme(system, idx, rev) {
   lines.push(`| Domain | ${cell(spec.domain)} |`);
   lines.push(`| Owner | \`${cell(spec.owner)}\` |`);
   lines.push(`| Lifecycle | ${cell(spec.lifecycle)} |`);
+  lines.push(readmeIdentityRows(spec));
   lines.push(`| 组件数 | ${layers.length} 层 |`);
   lines.push('', '## 怎么用', '');
   lines.push(`- **项目按需选用**：项目是主体，本系统是可复用平台能力；需要时在 \`projects/<id>/project.json\` 的 \`systems\` 中声明 \`${cell(name)}\`（门禁 R-ARCH-08 校验；源码引用必须声明对应系统；\`runtime: host\`（含缺省）须声明 \`host\`）。`);
   if (spec.lifecycle !== 'production') lines.push(`- **稳定性提示**：本系统 lifecycle=${cell(spec.lifecycle)}，属于实验性能力，不是稳定可选；新项目默认不选用，须显式评估后再声明。`);
-  const entry = system.metadata.annotations?.['kaiwu.dev/system-entry'];
-  if (entry) lines.push(`- **代码入口（系统门面）**：\`import * as api from '#platform/${cell(name)}'\`，入口 \`${cell(shortPath(entry))}\`；也可按归位层使用 \`#层码\` 正门。`);
-  else lines.push('- **代码入口**：按归位层使用 `#层码` 正门（本系统暂未启用系统级门面，准入标准见 ADR-0046）。');
+  lines.push(readmeCodeBullet(system, namespaces));
   lines.push('- **改能力**：先改 `governance/J02_docs/software-catalog/catalog.json` 与对应契约，再跑 `node platform/quality/J06_scripts/脚本/检查全部.mjs --fix`。');
+  lines.push(bulletSection('适用场景', spec.whenToUse, '（暂未登记适用场景）'));
+  lines.push(codeBulletSection('示例', spec.examples, '（暂未登记示例）'));
   lines.push('', '## 对外契约（providesApis）', '');
   if (!spec.providesApis?.length) lines.push('（暂未声明对外契约）');
   else {
@@ -157,11 +255,30 @@ export function renderSystemCatalogInfo(system, idx) {
   lines.push('spec:');
   lines.push(`  owner: ${q(sp.owner)}`);
   lines.push(`  lifecycle: ${q(sp.lifecycle)}`);
+  lines.push(`  version: ${q(sp.version)}`);
+  lines.push(`  consumption: ${q(sp.consumption)}`);
+  lines.push(`  compatibility: ${q(sp.compatibility)}`);
+  if (sp.support && typeof sp.support === 'object') {
+    lines.push('  support:');
+    lines.push(`    channel: ${q(sp.support.channel)}`);
+    lines.push(`    response: ${q(sp.support.response)}`);
+  }
   const list = (key, arr) => {
     if (!arr?.length) return;
     lines.push(`  ${key}:`);
     for (const v of arr) lines.push(`    - ${q(v)}`);
   };
+  list('whenToUse', sp.whenToUse);
+  list('whenNotToUse', sp.whenNotToUse);
+  list('examples', sp.examples);
+  if (Array.isArray(sp.releases) && sp.releases.length) {
+    lines.push('  releases:');
+    for (const r of sp.releases) {
+      lines.push(`    - version: ${q(r.version)}`);
+      lines.push(`      date: ${q(r.date)}`);
+      lines.push(`      summary: ${q(r.summary)}`);
+    }
+  }
   list('dependsOn', sp.dependsOn);
   list('providesApis', sp.providesApis);
   list('consumesApis', sp.consumesApis);
@@ -188,17 +305,29 @@ export function renderCatalog(catalog, idx, rev) {
   const { systems, components, apis } = idx;
   const prod = systems.filter((s) => s.spec.lifecycle === 'production').length;
   const exp = systems.filter((s) => s.spec.lifecycle === 'experimental').length;
+  const facadeSystems = systems.filter((s) => s.metadata.annotations?.['kaiwu.dev/system-entry']);
+  const facadeList = facadeSystems.map((s) => s.metadata.name).join('、');
   const lines = [GENERATED_HEAD, '', '# kaiwu 平台软件目录（Software Catalog）', ''];
-  lines.push('> 顶层看系统，系统内部看层。每个 System 是一件可独立演进的平台资产；Component 是它名下的原分层（83 层全部归位、一层一主）；API 是它对外的契约。实体字段沿用行业通用模型（kind / metadata.name / spec.owner / spec.lifecycle / dependsOn / providesApis / consumesApis）。**项目是主体，平台是可复用能力库：项目按需选用本目录里的 System，装配不代表归属。**', '');
+  lines.push('> 顶层看系统，系统内部看层。每个 System 是一件可独立演进的平台资产；Component 是它名下的原分层（83 层全部归位、一层一主）；API 是它对外的契约。实体沿用行业通用模型（kind / metadata.name / spec.owner / spec.lifecycle / dependsOn / providesApis / consumesApis），v2 起另含 version / consumption / compatibility / support / whenToUse / whenNotToUse / examples / releases。**项目是主体，平台是可复用能力库：项目按需选用本目录里的 System，装配不代表归属。**', '');
   lines.push('## 怎么用', '');
-  lines.push('- 决策与新人：看下面「系统总表」与「层级图」，细节进 `entries/<system>.md`；', '- 项目：项目是主体，按需在 `projects/<id>/project.json` 的 `systems` 选用 System（只写 System 名，写错或漏写由门禁拦；`runtime: host`（含缺省）须声明 `host`）；', '- 代码：默认按归位层的 `#层码` 正门；声明了 `kaiwu.dev/system-entry` 的系统可经 `#platform/<system>` 系统门面（ADR-0046 试点）；', '- 改边界：先改 `catalog.json`，再跑生成器与门禁；本文件与 `entries/` 是投影，不手改；', '- 一条命令：`node platform/governance/J03_rules/门禁/检查软件目录.mjs`。', '');
+  lines.push('- 决策与新人：看下面「系统总表」与「层级图」，细节进 `entries/<system>.md`；', '- 项目：项目是主体，按需在 `projects/<id>/project.json` 的 `systems` 选用 System（只写 System 名，写错或漏写由门禁拦；`runtime: host`（含缺省）须声明 `host`）；');
+  lines.push(`- 代码：${facadeSystems.length} 个稳定运行时系统（${facadeList}）统一经 \`#platform/<system>\` 门面按层命名空间取用（ADR-0048）；experimental 与 tooling 系统仍按归位层 \`#层码\` 使用；平台层间依赖继续走 \`#层码\` 正门；`);
+  lines.push('- 改边界：先改 `catalog.json`，再跑生成器与门禁；本文件与 `entries/` 是投影，不手改；', '- 一条命令：`node platform/governance/J03_rules/门禁/检查软件目录.mjs`。', '');
   lines.push('## 总览', '');
   lines.push(`- Domain ${(catalog.domains || []).length} 个 / System ${systems.length} 个 / Component ${components.length} 个 / API ${apis.length} 个`);
-  lines.push(`- System lifecycle：production ${prod} 个（稳定可选） / experimental ${exp} 个（实验性，不是稳定可选，新项目默认不选用）`, '');
-  lines.push('## 系统总表', '', '| Domain | System | 中文 | 一句话职责 | owner | lifecycle | 层数 | 归位层 |', '|---|---|---|---|---|---|---|---|');
+  lines.push(`- System lifecycle：production ${prod} 个（稳定可选） / experimental ${exp} 个（实验性，不是稳定可选，新项目默认不选用）`);
+  lines.push(`- System 门面：${facadeSystems.length} 个 runtime+production 系统提供 \`#platform/<system>\` 门面，其余系统不开门面`, '');
+  lines.push('## 版本与生命周期口径', '');
+  lines.push('- **版本**：每个 System 登记 SemVer 版本与固定兼容策略 `semver`；production 系统版本 ≥1.0.0，experimental 系统为 0.x；同一 major 内 minor/patch 只增不改，破坏性变更升 major 并在发布记录写明升级路径。');
+  lines.push('- **生命周期**：production 为稳定可选；experimental 为评估性能力，新项目默认不选用；deprecated 进入兼容窗口，须登记宣布版本、替代系统与迁移指南。');
+  lines.push('- **系统门面**：仅 `consumption=runtime` 且 `lifecycle=production` 的系统提供 `#platform/<system>` 门面，注解与 `platform/<system>/index.mjs` 一一对应，门面按层命名空间导出；tooling 与 experimental 系统不开门面。');
+  lines.push('- **支持渠道**：每个系统在条目页登记 `support.channel` 与响应口径，使用问题先查对应条目与发布记录。', '');
+  lines.push('## 系统总表', '', '| Domain | System | 中文 | 一句话职责 | owner | lifecycle | 版本 | 门面 | 层数 | 归位层 |', '|---|---|---|---|---|---|---|---|---|---|');
   for (const s of systems) {
     const layers = (idx.compBySystem.get(s.metadata.name) || []).map((c) => c.spec.layer).join(' ');
-    lines.push(`| ${cell(s.spec.domain)} | [\`${cell(s.metadata.name)}\`](entries/${cell(s.metadata.name)}.md) | ${cell(s.metadata.title)} | ${cell(s.metadata.description)} | \`${cell(s.spec.owner)}\` | ${cell(s.spec.lifecycle)} | ${(idx.compBySystem.get(s.metadata.name) || []).length} | ${layers} |`);
+    const entry = s.metadata.annotations?.['kaiwu.dev/system-entry'];
+    const facadeCell = entry ? `\`#platform/${s.metadata.name}\`` : '—';
+    lines.push(`| ${cell(s.spec.domain)} | [\`${cell(s.metadata.name)}\`](entries/${cell(s.metadata.name)}.md) | ${cell(s.metadata.title)} | ${cell(s.metadata.description)} | \`${cell(s.spec.owner)}\` | ${cell(s.spec.lifecycle)} | ${cell(s.spec.version)} | ${facadeCell} | ${(idx.compBySystem.get(s.metadata.name) || []).length} | ${layers} |`);
   }
   lines.push('', '## 层级图', '', '```', renderTree(catalog, idx), '```', '');
   lines.push('## 归位全表（83 层，一层一主）', '');

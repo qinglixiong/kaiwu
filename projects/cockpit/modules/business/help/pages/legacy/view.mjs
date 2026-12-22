@@ -1,4 +1,5 @@
-import { h } from '#a01';
+import { view as appShellView } from '#platform/app-shell';
+const { h } = appShellView;
 import { btn, pageModel, stack } from '../../../../../shared/ui/kit.mjs';
 
 export default function view(ctx) {

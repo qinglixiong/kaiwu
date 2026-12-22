@@ -8,8 +8,30 @@ metadata:
   tags:
     - "kaiwu"
     - "delivery-runtime"
+  annotations:
+    "kaiwu.dev/system-entry": "platform/cross-cutting/index.mjs"
 spec:
   owner: "group:platform/cross-cutting"
   lifecycle: "production"
+  version: "1.0.0"
+  consumption: "runtime"
+  compatibility: "semver"
+  support:
+    channel: "平台治理（governance 系统）：提交执行卡或 ADR 变更记录"
+    response: "随仓库迭代批次响应；每季度复核版本与生命周期"
+  whenToUse:
+    - "需要可观测、配置、特性开关、安全、弹性、并发、国际化或隐私能力"
+    - "跨业务的横切技术能力接入"
+  whenNotToUse:
+    - "藏业务规则的实现"
+    - "替代领域层的不变量与策略"
+  examples:
+    - "projects/crud-kit"
+  releases:
+    - version: "1.0.0"
+      date: "2026-12-22"
+      summary: "定为 1.0.0 稳定基线：八层运行支撑能力定版"
+  dependsOn:
+    - "system:kaiwu/contracts"
   providesApis:
     - "api:cross-cutting/observability"

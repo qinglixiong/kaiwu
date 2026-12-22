@@ -11,6 +11,24 @@ metadata:
 spec:
   owner: "group:platform/developer-portal"
   lifecycle: "experimental"
+  version: "0.1.0"
+  consumption: "tooling"
+  compatibility: "semver"
+  support:
+    channel: "平台治理（governance 系统）：提交执行卡或 ADR 变更记录"
+    response: "随仓库迭代批次响应；每季度复核版本与生命周期"
+  whenToUse:
+    - "查看验收台与平台系统总览（由 projects/console 承载）"
+    - "评估开发者门户层口径"
+  whenNotToUse:
+    - "新项目的稳定起步能力（尚未到 production）"
+    - "项目运行时引用"
+  examples:
+    - "projects/console"
+  releases:
+    - version: "0.1.0"
+      date: "2026-12-22"
+      summary: "定为 0.1.0 实验基线：门户层口径仍在收敛"
   dependsOn:
     - "system:kaiwu/governance"
   consumesApis:

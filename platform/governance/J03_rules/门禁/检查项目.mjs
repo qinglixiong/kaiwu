@@ -8,6 +8,7 @@
 //       ⑤ shell.config.mjs 是本仓开发/交付的统一装配开关：design.theme 存在、apps.mount 项目/分区有效、dev 端口不与 example 冲突
 //       ⑥ 根 package.json 的公开面 imports 映射指向 ./platform/<system>/<layer>/src/index.mjs 且真实存在
 //       ⑦ 项目主体口径（ADR-0047）：现行文档/模板/系统总览不得写“长在平台/属于平台”，须写明项目为主体、平台系统按需选用
+//       ⑧ project.json 可选键 recipe/experimentalAcknowledgements 的类型与格式；项目源码门面边界：已开门面系统只准 #platform/<system>，#platform/<system> 须为已登记门面（ADR-0048/R-ARCH-10）
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -31,6 +32,38 @@ const walk = (dir, out = []) => {
   }
   return out;
 };
+
+/* project.json 允许键白名单：新增可选键须同步此处与错误提示；语义校验分别归 检查系统装配.mjs（systems/ack）与 检查配方.mjs（recipe 存在性/一致性） */
+const PROJECT_JSON_ALLOWED_KEYS = new Set([
+  'id', 'title', 'icon', 'order', 'description', 'runtime', 'entry', 'defaultRoute',
+  'shell', 'appearance', 'derived', 'extraLayers', 'systems', 'systemReservations',
+  'recipe', 'experimentalAcknowledgements',
+]);
+const RECIPE_ID_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const SYSTEM_NAME_RE = /^[a-z0-9][a-z0-9-]*$/;
+function validateProjectManifest(id, manifest) {
+  const out = [];
+  for (const key of Object.keys(manifest)) {
+    if (!PROJECT_JSON_ALLOWED_KEYS.has(key)) {
+      out.push(`projects/${id}/project.json 含未允许键 "${key}"（允许键：${[...PROJECT_JSON_ALLOWED_KEYS].join('、')}）`);
+    }
+  }
+  if (manifest.recipe !== undefined && (typeof manifest.recipe !== 'string' || !RECIPE_ID_RE.test(manifest.recipe))) {
+    out.push(`projects/${id}/project.json recipe 必须是 kebab-case 字符串（小写字母/数字/连字符，如 admin-crud；配方是否存在与一致性由 检查配方.mjs 校验）`);
+  }
+  const ack = manifest.experimentalAcknowledgements;
+  if (ack !== undefined) {
+    if (typeof ack !== 'object' || ack === null || Array.isArray(ack)) {
+      out.push(`projects/${id}/project.json experimentalAcknowledgements 必须是对象：键为系统名、值为非空字符串理由`);
+    } else {
+      for (const [sys, reason] of Object.entries(ack)) {
+        if (!SYSTEM_NAME_RE.test(sys)) out.push(`projects/${id}/project.json experimentalAcknowledgements 键 "${sys}" 必须是合法系统名（kebab-case）`);
+        if (typeof reason !== 'string' || !reason.trim()) out.push(`projects/${id}/project.json experimentalAcknowledgements.${sys} 必须是非空字符串理由`);
+      }
+    }
+  }
+  return out;
+}
 
 /* ① 根装配件与目录 */
 for (const f of ['shell.config.mjs', '启动.mjs', 'package.json']) {
@@ -62,6 +95,19 @@ for (const [alias, target] of Object.entries(rootImports)) {
   if (!fs.existsSync(path.resolve(repoRoot, String(target)))) errors.push(`imports ${alias} 指向不存在的文件：${target}`);
 }
 
+/* 系统门面索引：catalog.json 中带 kaiwu.dev/system-entry 注解的系统才算已登记门面（ADR-0048/R-ARCH-10） */
+const catalog = readJson(path.join(skeletonRoot, 'governance/J02_docs/software-catalog/catalog.json'), 'software-catalog/catalog.json');
+const facadeSystems = new Set();
+const layerToFacadeSystem = new Map();
+if (catalog) {
+  for (const e of catalog.entities ?? []) {
+    if (e.kind === 'System' && e.metadata?.annotations?.['kaiwu.dev/system-entry']) facadeSystems.add(e.metadata.name);
+  }
+  for (const e of catalog.entities ?? []) {
+    if (e.kind === 'Component' && facadeSystems.has(e.spec?.system)) layerToFacadeSystem.set(String(e.spec.layer).toUpperCase(), e.spec.system);
+  }
+}
+
 /* 项目收集与基础结构 */
 const projects = new Map();
 const ALLOWED_TOP = new Set(['project.json', 'server.mjs', 'style.css', 'README.md', 'modules', 'shared', 'assets', 'tests', 'data', 'out', 'docs']);
@@ -80,6 +126,7 @@ for (const id of projectDirs) {
   if (!fs.existsSync(manifestPath)) { errors.push(`projects/${id}/ 缺少 project.json`); continue; }
   const manifest = readJson(manifestPath, `projects/${id}/project.json`);
   if (!manifest) continue;
+  for (const e of validateProjectManifest(id, manifest)) errors.push(e);
   if (manifest.id !== id) errors.push(`projects/${id}/project.json 的 id="${manifest.id}" 必须等于目录名`);
   if (!String(manifest.title ?? '').trim()) errors.push(`projects/${id}/project.json 缺少 title`);
   if (!fs.existsSync(path.join(dir, 'server.mjs'))) errors.push(`projects/${id}/ 缺少 server.mjs（项目动作/种子）`);
@@ -186,17 +233,31 @@ if (fs.existsSync(exampleRoot)) {
   }
 }
 
-/* ③ 项目引用边界 */
+/* ③ 项目引用边界（含 ADR-0048/R-ARCH-10 系统门面边界） */
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 for (const [id, info] of projects) {
   for (const file of walk(info.dir)) {
     if (!file.endsWith('.mjs')) continue;
+    if (file.split(path.sep).includes('out')) continue; // 构建产物不参与源码边界扫描（data/node_modules 已由 walk 排除）
     const src = fs.readFileSync(file, 'utf8');
-    const isTestFile = file.includes(`${path.sep}tests${path.sep}`) || file.endsWith('.test.mjs');
     const specs = [...src.matchAll(/(?:from\s+|import\s*\(\s*|import\s+)['"]([^'"]+)['"]/g)].map((m) => m[1]);
     for (const spec of specs) {
+      if (spec.startsWith('#platform/')) {
+        const sys = spec.slice('#platform/'.length).split('/')[0];
+        if (!facadeSystems.has(sys)) {
+          errors.push(`${rel(file)} 引用了未登记系统门面 ${spec}：已开门面系统为 ${[...facadeSystems].join('、')}；稳定系统只能经 #platform/<system> 引用（ADR-0048/R-ARCH-10），实验性系统仍可用 #层码`);
+        } else if (!(spec in rootImports)) {
+          errors.push(`${rel(file)} 引用了未在根 package.json 登记的别名：${spec}`);
+        }
+        continue;
+      }
       if (spec.startsWith('#')) {
         if (!(spec in rootImports)) errors.push(`${rel(file)} 引用了未在根 package.json 登记的别名：${spec}`);
+        const layerM = spec.match(/^#([a-j]\d{2})(?:\/|$)/i);
+        const facadeSys = layerM ? layerToFacadeSystem.get(layerM[1].toUpperCase()) : null;
+        if (facadeSys) {
+          errors.push(`${rel(file)} 经层别名 ${spec} 引用了已开门面的稳定系统 ${facadeSys}：项目只能经系统门面 #platform/${facadeSys} 引用稳定系统（ADR-0048/R-ARCH-10），实验性系统仍可用 #层码；请改为从 '#platform/${facadeSys}' 导入（按层命名空间取用，见 platform/${facadeSys}/index.mjs）`);
+        }
         continue;
       }
       if (spec.startsWith('node:')) continue; // node: 标准内建库不算外部依赖（仅服务端/测试使用）

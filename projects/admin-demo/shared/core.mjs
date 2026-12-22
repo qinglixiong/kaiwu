@@ -5,7 +5,8 @@
  * 这是「示例应用」，消费骨架层但不被骨架层表当作业务层。
  */
 import { createHash, randomBytes } from 'node:crypto';
-import { createPolicySet, createEnforcer, MODEL_RBAC } from '#d09';
+import { policy } from '#platform/iam';
+const { createPolicySet, createEnforcer, MODEL_RBAC } = policy;
 
 /** 角色 → 权限点（演示数据；admin 用内核通配 '*'） */
 export const ROLE_PERMISSIONS = Object.freeze({

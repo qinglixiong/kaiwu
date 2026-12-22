@@ -4,13 +4,8 @@
  * 菜单树、文案、排序对齐源站 show.cool-admin.com（源视图见 src/modules/{base,dict,space,recycle,task,helper,user,demo}）。
  * 权限判定走 D09 纯内核（collectPerms / visibleMenus / buildMenuTree / isAdminRole / isSuperRole）。
  */
-import {
-  buildMenuTree,
-  collectPerms,
-  isAdminRole,
-  isSuperRole,
-  visibleMenus,
-} from '#d09';
+import { policy } from '#platform/iam';
+const { buildMenuTree, collectPerms, isAdminRole, isSuperRole, visibleMenus } = policy;
 
 /** 菜单：type 0-目录 1-菜单 2-按钮；perms 逗号分隔（cool-admin 语义）；路由/图标/排序对齐源站 base 菜单种子 */
 export const MENUS = [

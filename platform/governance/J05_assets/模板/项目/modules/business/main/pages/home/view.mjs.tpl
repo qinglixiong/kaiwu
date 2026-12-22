@@ -1,4 +1,5 @@
-import { h, createPageModel } from '#a01';
+import { view as appShellView } from '#platform/app-shell';
+const { h, createPageModel } = appShellView;
 
 export default function view(ctx) {
   const items = ctx.db.list('items');

@@ -11,6 +11,28 @@ metadata:
 spec:
   owner: "group:platform/governance"
   lifecycle: "production"
+  version: "1.0.0"
+  consumption: "tooling"
+  compatibility: "semver"
+  support:
+    channel: "平台治理（governance 系统）：提交执行卡或 ADR 变更记录"
+    response: "随仓库迭代批次响应；每季度复核版本与生命周期"
+  whenToUse:
+    - "开发期：需求、文档、规则门禁、技能流程、资产模板与控制面"
+    - "查规则清单、承载点登记或 ADR"
+  whenNotToUse:
+    - "项目运行时引用（工具型系统不提供运行时门面）"
+    - "绕过规则直接改生成物"
+  examples:
+    - "platform/governance/README.md"
+  releases:
+    - version: "1.0.0"
+      date: "2026-12-22"
+      summary: "定为 1.0.0 稳定基线：治理域七层定版"
+  dependsOn:
+    - "system:kaiwu/contracts"
+    - "system:kaiwu/data"
+    - "system:kaiwu/resource-engine"
   providesApis:
     - "api:governance/rules"
     - "api:governance/loading"

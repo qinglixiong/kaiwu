@@ -1,4 +1,4 @@
-// contracts 系统门面（试点，ADR-0046）：系统级公开面聚合本系统运行层的层正门。
-// 项目用法：import * as contracts from '#platform/contracts';
-// 细粒度仍可按层使用 #b07；D08_port 是文档型端口契约（无运行时代码）。
-export * from './B07_contract/src/index.mjs';
+// contracts 系统门面（ADR-0048）：项目唯一稳定入口，按层命名空间导出（不扁平合并，避免同名碰撞）。
+// 项目用法：import { contract } from '#platform/contracts';（D08_port 是文档型端口契约，无运行时代码）
+// 平台层间依赖仍走 #层码 正门（如 #b07）。
+export * as contract from './B07_contract/src/index.mjs';

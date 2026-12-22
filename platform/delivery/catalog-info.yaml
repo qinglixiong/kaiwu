@@ -11,6 +11,24 @@ metadata:
 spec:
   owner: "group:platform/delivery"
   lifecycle: "production"
+  version: "1.0.0"
+  consumption: "tooling"
+  compatibility: "semver"
+  support:
+    channel: "平台治理（governance 系统）：提交执行卡或 ADR 变更记录"
+    response: "随仓库迭代批次响应；每季度复核版本与生命周期"
+  whenToUse:
+    - "开发/交付期：构建编排、制品、部署清单、发布流水线与 IaC 配置"
+    - "仓库生成器与交付剖面构建"
+  whenNotToUse:
+    - "项目运行时代码引用（工具型系统不提供运行时门面）"
+    - "业务页面或 API 逻辑"
+  examples:
+    - "platform/delivery/README.md"
+  releases:
+    - version: "1.0.0"
+      date: "2026-12-22"
+      summary: "定为 1.0.0 稳定基线：构建编排与交付工具定版"
   dependsOn:
     - "system:kaiwu/contracts"
   providesApis:

@@ -11,7 +11,26 @@ metadata:
 spec:
   owner: "group:platform/quality"
   lifecycle: "production"
+  version: "1.0.0"
+  consumption: "tooling"
+  compatibility: "semver"
+  support:
+    channel: "平台治理（governance 系统）：提交执行卡或 ADR 变更记录"
+    response: "随仓库迭代批次响应；每季度复核版本与生命周期"
+  whenToUse:
+    - "开发期：测试与验收、统一门禁脚本、测试夹具与数据"
+    - "新增或调整门禁时登记到检查全部.mjs"
+  whenNotToUse:
+    - "项目运行时引用（工具型系统不提供运行时门面）"
+    - "产物或业务功能实现"
+  examples:
+    - "platform/quality/README.md"
+  releases:
+    - version: "1.0.0"
+      date: "2026-12-22"
+      summary: "定为 1.0.0 稳定基线：质量与测试工具定版"
   dependsOn:
+    - "system:kaiwu/client-runtime"
     - "system:kaiwu/governance"
   providesApis:
     - "api:quality/gate"

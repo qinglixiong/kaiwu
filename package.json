@@ -53,8 +53,14 @@
     "#h07": "./platform/cross-cutting/H07_i18n/src/index.mjs",
     "#h08": "./platform/cross-cutting/H08_privacy/src/index.mjs",
     "#i02": "./platform/resource-engine/I02_codegen/src/index.mjs",
+    "#platform/app-shell": "./platform/app-shell/index.mjs",
     "#platform/contracts": "./platform/contracts/index.mjs",
+    "#platform/cross-cutting": "./platform/cross-cutting/index.mjs",
     "#platform/data": "./platform/data/index.mjs",
+    "#platform/design-system": "./platform/design-system/index.mjs",
+    "#platform/host": "./platform/host/index.mjs",
+    "#platform/iam": "./platform/iam/index.mjs",
+    "#platform/resource-engine": "./platform/resource-engine/index.mjs",
     "#shell-config": "./shell.config.mjs"
   }
 }

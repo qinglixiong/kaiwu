@@ -35,7 +35,7 @@ node 启动.mjs build all    # 交付构建到 output/cockpit、output/lab、out
 
 - **host 运行形态（项目选用 `host` 系统）**：项目在 `project.json` 选择 `runtime: host`（缺省）并在 `systems` 中包含 `host`；由 `host` 系统提供通用宿主内核——统一登录（首次启动输出一次性随机口令，首登强制改密）、C05 五区外壳 SSR、`/api/<项目>/<动作>` 同源 JSON、权限与审计上下文。
 - **standalone 运行形态（项目自带界面与入口）**：同样使用标准目录（`project.json`/`modules`/`pages`/`server.mjs`/`assets`/`tests`），但自带客户端界面与原登录页；`project.json` 写 `runtime:"standalone"`、`entry:"/<id>/"`。本仓开发工具仍按 `/<id>/` 前缀托管便于联调，项目不因此属于平台。
-- **能力选用**：项目是主体，平台 15 个系统是可选能力库；只声明实际选用或使用的系统（`runtime: host` ⇒ `host`；页面用 `#a01` ⇒ `app-shell`；用到其他层按引用声明），未验收的实验性系统不算稳定可选。
+- **能力选用**：项目是主体，平台 15 个系统是可选能力库；只声明实际选用或使用的系统（`runtime: host` ⇒ `host`；页面用 `#platform/app-shell` ⇒ `app-shell`；用到其他系统按引用声明）。8 个 runtime+production 系统经 `#platform/<system>` 系统门面引用（按层命名空间），实验性系统仍用 `#层码` 且须在 `project.json.experimentalAcknowledgements` 写明确认；新项目可用黄金路径配方 `--recipe admin-crud|storefront|landing-site` 起步（ADR-0048）。
 - **交付剖面**：`shell.config.mjs` 的 `apps` 是本仓交付聚合配置——`cockpit` = cockpit + storefront；`lab` = cockpit 仅 business；`demo` = 三个独立界面示例；`console` = 验收台。
 
 ## 仓库结构
@@ -46,7 +46,7 @@ kaiwu/
 ├── AGENTS/                  # 本仓通用技能副本（user-profile / communication）
 ├── 启动.mjs                 # 唯一运行/构建入口（dev / list / <剖面> / build）
 ├── shell.config.mjs         # 唯一装配开关：design.theme / backends / deploy / dev / apps 剖面
-├── package.json             # 根公开面 imports（#层码 白名单，如 #b07、#c05、#shell-config；由 imports-map 单一事实源生成）
+├── package.json             # 根公开面 imports（#层码 正门 + #platform/<system> 系统门面 + #shell-config；由 imports-map 生成）
 ├── platform/                # 可复用平台能力库：15 个 System / 83 个 Component（不写死任何项目名）
 │   ├── design-system/       # 设计系统：A02 交互 / A08 渲染 / A10 设计系统与外壳
 │   ├── app-shell/           # 外壳与导航：A01 视图
@@ -60,7 +60,7 @@ kaiwu/
 │   ├── delivery/            # 交付与发布：I01/I04/I05/I07/I08/I09
 │   ├── cross-cutting/       # 运行支撑：H01–H08
 │   ├── quality/             # 质量与测试：I03、J06、J07
-│   ├── governance/          # 治理与知识：J01–J05、J08、J09
+│   ├── governance/          # 治理与知识：J01–J05、J08、J09（J05 内含黄金路径配方 recipes/）
 │   ├── developer-portal/    # 开发者门户：J10（验收台层口径；界面由 projects/console 承载）
 │   ├── ai-platform/         # AI 能力：G01–G09
 │   └── AGENTS.md            # 平台结构索引（顶层 15 系统 + 层表/门禁说明）
@@ -85,15 +85,17 @@ kaiwu/
 ```bash
 node platform/quality/J06_scripts/脚本/新建项目.mjs --id demo-shop --title "示例小店"
 # 默认生成 runtime:host 的项目，systems 自动含 app-shell（外壳）与 host（通用宿主）；其余系统按实际引用再加；目录已存在时拒绝覆盖
+node platform/quality/J06_scripts/脚本/新建项目.mjs --id demo-admin --title "示例后台" --recipe admin-crud
+# 按黄金路径配方起步：必选 app-shell+host，--systems 只能追加该配方的可选系统（如 data）；project.json 记录 recipe
 ```
 
-生成的 `projects/<id>/` 已含 `project.json`（`runtime: host`、`systems` 必填并含 `app-shell`/`host`，R-ARCH-08）、`docs/{一页纸,需求清单}.md`、`docs/contracts/<id>.openapi.json`、`modules/business/main/pages/home/`、`server.mjs`、`tests/<id>.test.mjs`。生成后直接改文档与页面；`node 启动.mjs` 会自动发现并托管，交付剖面仍手动挂进 `shell.config.mjs` 的 `apps`。`--help` 可看全部参数（`--description/--order/--icon/--root/--systems`）。
+生成的 `projects/<id>/` 已含 `project.json`（`runtime: host`、`systems` 必填并含 `app-shell`/`host`，R-ARCH-08）、`docs/{一页纸,需求清单}.md`、`docs/contracts/<id>.openapi.json`、`modules/business/main/pages/home/`、`server.mjs`、`tests/<id>.test.mjs`。生成后直接改文档与页面；`node 启动.mjs` 会自动发现并托管，交付剖面仍手动挂进 `shell.config.mjs` 的 `apps`。`--help` 可看全部参数（`--description/--order/--icon/--root/--systems/--recipe`）。
 
 **手工增改（在已有项目里加页面，或 standalone 项目）**：
 
-1. 在 `projects/<id>/modules/business` 或 `modules/manage` 下建模块（`module.json`）与页面（`pages/<页>/page.json` + `view.mjs`，用 `#a01` 的 `h` 返回 VNode）。
+1. 在 `projects/<id>/modules/business` 或 `modules/manage` 下建模块（`module.json`）与页面（`pages/<页>/page.json` + `view.mjs`，从 `#platform/app-shell` 取 `view.h` 返回 VNode）。
 2. 写 `server.mjs`（host：`seed` + `actions`，动作内用 `ctx.require('write', 分区)` 守权，数据用 `ctx.db`；standalone：导出 `handler(req,res,ctx)` 并把自带界面放 `assets/`，在 `project.json` 写 `"runtime":"standalone","entry":"/<id>/"`）；写 `tests/*.test.mjs`。
-3. 项目用到的每个 System 都要写进 `project.json.systems`（`#层码` 或 `#platform/<system>` 引用都算；`runtime: host` 还必须声明 `host`）；预留未用的必须写 `systemReservations` 理由，否则 `检查系统装配` 判红。
+3. 项目用到的每个 System 都要写进 `project.json.systems`（`#platform/<system>` 或实验性系统的 `#层码` 引用都算；`runtime: host` 还必须声明 `host`）；预留未用的必须写 `systemReservations` 理由、选用实验性系统必须写 `experimentalAcknowledgements` 确认，否则 `检查系统装配` 判红；已开门面系统不得再用 `#层码`（`检查项目` 判红）。
 4. 重启 `node 启动.mjs` 即会被开发工具发现并托管（host 走 `/<id>/<分区>/<模块>/<页>`，standalone 走 `/<id>/`）；要进交付剖面就挂进 `shell.config.mjs` 的 `apps`。
 
 ## 质量门与验证
@@ -101,11 +103,13 @@ node platform/quality/J06_scripts/脚本/新建项目.mjs --id demo-shop --title
 ```bash
 cd platform && node quality/J06_scripts/脚本/检查全部.mjs      # 全量门禁（含项目层与端到端测试）
 cd platform && node governance/J03_rules/门禁/检查项目.mjs        # 项目结构 / 引用边界 / 装配开关
+cd platform && node governance/J03_rules/门禁/检查依赖图.mjs      # 真实依赖图：源码 import 实况须被 catalog 声明覆盖
+cd platform && node governance/J03_rules/门禁/检查配方.mjs        # 黄金路径配方：正本、版本范围、示例项目与生成项目一致性
 node platform/delivery/I01_build/generators/derived-project/build.mjs  # 重建派生验收台产物（统一壳 + 同源分片，守 4MiB 上限；新增「平台系统总览」视图）
 node --test projects/*/tests/*.test.mjs
 ```
 
-架构决策见 `platform/governance/J02_docs/adr/ADR-0012-统一装配与项目层规范.md`、`platform/governance/J02_docs/adr/ADR-0013-全部可运行资产收编projects标准项目.md` 与 `platform/governance/J02_docs/adr/ADR-0047-项目为主体与地基能力选用口径.md`，执行记录见 `platform/governance/J04_skills/流程/执行卡/S29-统一装配与驾驶舱恢复.md`、`platform/governance/J04_skills/流程/执行卡/S30-全部可运行资产收编projects.md`。
+架构决策见 `platform/governance/J02_docs/adr/ADR-0012-统一装配与项目层规范.md`、`platform/governance/J02_docs/adr/ADR-0013-全部可运行资产收编projects标准项目.md`、`platform/governance/J02_docs/adr/ADR-0047-项目为主体与地基能力选用口径.md` 与 `platform/governance/J02_docs/adr/ADR-0048-平台能力化五层补齐.md`，执行记录见 `platform/governance/J04_skills/流程/执行卡/S29-统一装配与驾驶舱恢复.md`、`platform/governance/J04_skills/流程/执行卡/S30-全部可运行资产收编projects.md`。
 
 ## 开放设计：层状态是公共契约
 

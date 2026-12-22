@@ -8,12 +8,35 @@ metadata:
   tags:
     - "kaiwu"
     - "core"
+  annotations:
+    "kaiwu.dev/system-entry": "platform/resource-engine/index.mjs"
 spec:
   owner: "group:platform/resource-engine"
   lifecycle: "production"
+  version: "1.0.0"
+  consumption: "runtime"
+  compatibility: "semver"
+  support:
+    channel: "平台治理（governance 系统）：提交执行卡或 ADR 变更记录"
+    response: "随仓库迭代批次响应；每季度复核版本与生命周期"
+  whenToUse:
+    - "契约驱动的 CRUD 生成、领域建模与应用服务编排"
+    - "需要聚合、实体、值对象、不变量与限界上下文原语"
+  whenNotToUse:
+    - "只需单一静态页面的轻量项目"
+    - "把具体业务规则下沉到平台层"
+  examples:
+    - "projects/admin-scaffold"
+    - "projects/crud-kit"
+  releases:
+    - version: "1.0.0"
+      date: "2026-12-22"
+      summary: "定为 1.0.0 稳定基线：八层运行能力与代码生成定版"
   dependsOn:
     - "system:kaiwu/contracts"
+    - "system:kaiwu/cross-cutting"
     - "system:kaiwu/data"
+    - "system:kaiwu/design-system"
     - "system:kaiwu/iam"
   providesApis:
     - "api:resource-engine/codegen"

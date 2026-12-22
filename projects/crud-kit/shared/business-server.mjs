@@ -8,13 +8,16 @@ import path from 'node:path';
 import { readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
-import {
-  buildCrudView, renderCrudRuntimePage, escapeHtml,
-} from '#a01';
-import { sessionTokenFromRequest } from '#c05';
-import { AUTH_COOKIE } from '#f04';
-import { permissionsOf } from '#b07';
-import { INTERACTION_BOOT } from '#a02';
+import { view as appShellView } from '#platform/app-shell';
+const { buildCrudView, renderCrudRuntimePage, escapeHtml } = appShellView;
+import { compositionRoot } from '#platform/host';
+const { sessionTokenFromRequest } = compositionRoot;
+import { auth as iamAuth } from '#platform/iam';
+const { AUTH_COOKIE } = iamAuth;
+import { contract as contractsApi } from '#platform/contracts';
+const { permissionsOf } = contractsApi;
+import { interaction } from '#platform/design-system';
+const { INTERACTION_BOOT } = interaction;
 import { createBusinessExample, pilotContracts } from './business.mjs';
 
 const UPLOAD_LIMIT = 10 * 1024 * 1024;

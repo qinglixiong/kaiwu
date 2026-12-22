@@ -13,6 +13,24 @@ metadata:
 spec:
   owner: "group:platform/contracts"
   lifecycle: "production"
+  version: "1.0.0"
+  consumption: "runtime"
+  compatibility: "semver"
+  support:
+    channel: "平台治理（governance 系统）：提交执行卡或 ADR 变更记录"
+    response: "随仓库迭代批次响应；每季度复核版本与生命周期"
+  whenToUse:
+    - "定义资源契约、模块契约、系统契约或端口声明"
+    - "需要统一错误码词表与动作错误契约"
+  whenNotToUse:
+    - "运行期业务编排逻辑"
+    - "替代领域层的端口实现"
+  examples:
+    - "projects/crud-kit"
+  releases:
+    - version: "1.0.0"
+      date: "2026-12-22"
+      summary: "定为 1.0.0 稳定基线：契约声明与协议工具定版"
   providesApis:
     - "api:contracts/resource"
     - "api:contracts/ports"

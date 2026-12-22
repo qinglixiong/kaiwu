@@ -6,7 +6,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import config from '#shell-config';
-import { createAppHost, buildDelivery } from '#c05';
+import { compositionRoot } from '#platform/host';
+const { createAppHost, buildDelivery } = compositionRoot;
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const PAGES = [

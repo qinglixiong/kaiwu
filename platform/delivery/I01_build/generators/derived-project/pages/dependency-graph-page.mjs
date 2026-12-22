@@ -112,7 +112,7 @@ function scanImports({ skeleton, layerDirs, codes, aliasToCode, allow }) {
           let tgt = null, why = '';
           if (spec.startsWith('#')) {
             tgt = aliasToCode.get(spec);
-            if (!tgt) continue; /* 未定义别名由门禁报红，图里不画 */
+            if (!tgt || !codes.includes(tgt)) continue; /* 未定义别名或系统门面别名（#platform/<sys>、#shell-config）不是层间边，图里不画 */
           } else if (spec.startsWith('./') || spec.startsWith('../')) {
             const abs = path.resolve(path.dirname(file), spec);
             const rel = path.relative(skeleton, abs).split(path.sep);
@@ -240,7 +240,7 @@ function buildDomView({ domains, nodes, edges }) {
   const dby = new Map(dnodes.map((q) => [q.l, q]));
   const agg = new Map();
   for (const e of edges) {
-    if (!e.n || e.s[0] === e.t[0]) continue;
+    if (!e.n || !dby.has(e.s[0]) || !dby.has(e.t[0]) || e.s[0] === e.t[0]) continue;
     const k = e.s[0] + '>' + e.t[0];
     let a = agg.get(k);
     if (!a) { a = { s: e.s[0], t: e.t[0], n: 0, p: 0, bad: 0 }; agg.set(k, a); }

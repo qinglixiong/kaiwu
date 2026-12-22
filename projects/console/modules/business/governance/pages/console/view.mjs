@@ -1,5 +1,6 @@
 // 工程验收台：内容由地基派生项目生成器按导航片生成，产物在 projects/console/out/，经宿主 /console/ 挂载直接提供；此处为声明与兜底提示。
-import { h, Button, createPageModel } from '#a01';
+import { view as appShellView } from '#platform/app-shell';
+const { h, Button, createPageModel } = appShellView;
 
 export default function view() {
   return createPageModel({

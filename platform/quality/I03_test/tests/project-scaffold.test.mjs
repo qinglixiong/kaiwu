@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { buildProjectFiles, createProject, resolveSystems } from '../../J06_scripts/脚本/新建项目.mjs';
+import { buildProjectFiles, createProject, resolveSystems, resolveRecipeSystems, assertRecipeScaffold } from '../../J06_scripts/脚本/新建项目.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const platformRoot = path.resolve(here, '../../..');
@@ -27,7 +27,7 @@ test('buildProjectFiles：默认生成标准项目骨架，runtime=host，system
   ];
   for (const f of expect) assert.ok(files.has(f), `缺生成文件 ${f}`);
   for (const [f, text] of files) assert.ok(!/\{\{[a-zA-Z]+\}\}/.test(text), `${f} 有残留占位符`);
-  assert.match(files.get('modules/business/main/pages/home/view.mjs'), /#a01/);
+  assert.match(files.get('modules/business/main/pages/home/view.mjs'), /#platform\/app-shell/);
   assert.match(files.get('modules/business/main/pages/home/view.mjs'), /"示例小店 · 首页"/);
   assert.equal(JSON.parse(files.get('docs/contracts/demo-shop.openapi.json')).openapi, '3.1.0');
   assert.match(files.get('docs/一页纸.md'), /projects\/demo-shop\/tests\/demo-shop\.test\.mjs/);
@@ -67,6 +67,66 @@ test('CLI：--root 临时目录可生成；已存在目录拒绝覆盖且不破�
     const again = spawnSync(process.execPath, [script, '--id', 'demo-shop', '--title', '示例小店', '--root', tmp], { encoding: 'utf8' });
     assert.equal(again.status, 1);
     assert.match(again.stderr, /已存在，拒绝覆盖/);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('配方 admin-crud：buildProjectFiles 写入 manifest.recipe，默认 systems=必选（app-shell、host）', () => {
+  const { manifest, autoAdded } = buildProjectFiles({ id: 'demo-crud', title: '示例后台', recipe: 'admin-crud', catalog });
+  assert.equal(manifest.recipe, 'admin-crud');
+  assert.equal(manifest.runtime, 'host');
+  assert.equal(autoAdded, false);
+  const order = catalog.entities.filter((e) => e.kind === 'System').map((e) => e.metadata.name);
+  assert.deepEqual(manifest.systems, order.filter((s) => ['app-shell', 'host'].includes(s)));
+});
+
+test('配方 admin-crud：追加可选系统 data 成功并按 catalog 序排列', () => {
+  const { manifest } = buildProjectFiles({ id: 'demo-crud2', title: '示例后台2', recipe: 'admin-crud', systems: 'data', catalog });
+  assert.equal(manifest.recipe, 'admin-crud');
+  const order = catalog.entities.filter((e) => e.kind === 'System').map((e) => e.metadata.name);
+  assert.deepEqual(manifest.systems, order.filter((s) => ['app-shell', 'host', 'data'].includes(s)));
+});
+
+test('配方 admin-crud：追加非可选系统 integration 被拒并列出允许的可选项', () => {
+  assert.throws(
+    () => buildProjectFiles({ id: 'demo-bad', title: '坏', recipe: 'admin-crud', systems: 'integration', catalog }),
+    /不允许追加系统：integration[\s\S]*iam、contracts、resource-engine、data、cross-cutting/,
+  );
+});
+
+test('配方：未知 id 报错并列可用配方；非 host/非默认装配 scaffold 明确不支持', () => {
+  assert.throws(() => buildProjectFiles({ id: 'demo-x', title: 'x', recipe: 'nope', catalog }), /未知配方：nope/);
+  assert.throws(
+    () => assertRecipeScaffold({ id: 'fake', scaffold: { runtime: 'standalone', shell: 'console', appearance: 'standard' } }),
+    /standalone["']?\s*暂不支持/,
+  );
+  assert.throws(
+    () => assertRecipeScaffold({ id: 'fake', scaffold: { runtime: 'host', shell: 'cooladmin', appearance: 'standard' } }),
+    /仅支持 console\/standard/,
+  );
+});
+
+test('resolveRecipeSystems：必选幂等、可选追加、越界拒绝', () => {
+  const recipe = { id: 'r', requiredSystems: ['app-shell', 'host'], optionalSystems: ['data'] };
+  assert.deepEqual(resolveRecipeSystems(recipe, undefined, catalog), ['app-shell', 'host']);
+  assert.deepEqual(resolveRecipeSystems(recipe, 'app-shell,data', catalog), ['app-shell', 'data', 'host']);
+  assert.throws(() => resolveRecipeSystems(recipe, 'integration', catalog), /不允许追加系统：integration/);
+});
+
+test('CLI --recipe：临时目录生成 manifest.recipe/systems；越界追加退出 1', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-scaffold-recipe-'));
+  try {
+    const ok = spawnSync(process.execPath, [script, '--id', 'demo-recipe', '--title', '配方示例', '--recipe', 'admin-crud', '--systems', 'data', '--root', tmp], { encoding: 'utf8' });
+    assert.equal(ok.status, 0, ok.stderr || ok.stdout);
+    const pj = JSON.parse(fs.readFileSync(path.join(tmp, 'projects/demo-recipe/project.json'), 'utf8'));
+    assert.equal(pj.recipe, 'admin-crud');
+    assert.ok(pj.systems.includes('data'));
+    assert.ok(pj.systems.includes('app-shell'));
+    assert.ok(pj.systems.includes('host'));
+    const bad = spawnSync(process.execPath, [script, '--id', 'demo-bad', '--title', '坏', '--recipe', 'admin-crud', '--systems', 'integration', '--root', tmp], { encoding: 'utf8' });
+    assert.equal(bad.status, 1);
+    assert.match(bad.stderr, /不允许追加系统：integration/);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

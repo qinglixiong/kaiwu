@@ -1,5 +1,6 @@
 // 角色管理：本页面由独立界面演示 /admin-demo/ 提供（client-side 路由 + 自带登录）；此处为声明与兜底提示。
-import { h, Button, createPageModel } from '#a01';
+import { view as appShellView } from '#platform/app-shell';
+const { h, Button, createPageModel } = appShellView;
 
 export default function view() {
   return createPageModel({

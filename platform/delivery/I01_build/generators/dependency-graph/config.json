@@ -1,0 +1,28 @@
+{
+  "name": "dependency-graph",
+  "inputs": [
+    "governance/J02_docs/software-catalog/catalog.json",
+    "design-system",
+    "app-shell",
+    "client-runtime",
+    "iam",
+    "contracts",
+    "resource-engine",
+    "data",
+    "integration",
+    "host",
+    "delivery",
+    "cross-cutting",
+    "quality",
+    "governance",
+    "developer-portal",
+    "ai-platform",
+    "../projects",
+    "../package.json"
+  ],
+  "outputs": [
+    "governance/J02_docs/software-catalog/dependency-graph.json"
+  ],
+  "dependsOn": [],
+  "gate": "governance/J03_rules/门禁/检查依赖图.mjs"
+}
