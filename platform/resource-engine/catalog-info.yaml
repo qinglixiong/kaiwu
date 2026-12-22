@@ -1,0 +1,23 @@
+# 自动生成：software-catalog 生成器产出（Backstage 实体格式），勿手改；源＝governance/J02_docs/software-catalog/catalog.json
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: "resource-engine"
+  title: "资源引擎"
+  description: "契约驱动的 API 与页面生成、领域建模、应用服务与工作流编排"
+  tags:
+    - "kaiwu"
+    - "core"
+spec:
+  owner: "group:platform/resource-engine"
+  lifecycle: "production"
+  dependsOn:
+    - "system:kaiwu/contracts"
+    - "system:kaiwu/data"
+    - "system:kaiwu/iam"
+  providesApis:
+    - "api:resource-engine/codegen"
+  consumesApis:
+    - "api:contracts/resource"
+    - "api:data/persistence"
+    - "api:iam/policy"

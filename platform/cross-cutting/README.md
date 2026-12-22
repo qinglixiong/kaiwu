@@ -1,0 +1,51 @@
+<!-- 自动生成：software-catalog 生成器产出，勿手改；源＝governance/J02_docs/software-catalog/catalog.json；重跑 node platform/delivery/I01_build/generators/software-catalog/build.mjs -->
+
+# cross-cutting · 运行支撑
+
+> 可观测、配置、特性开关、安全、弹性、并发、国际化、隐私
+
+| 栏 | 内容 |
+|---|---|
+| System | `cross-cutting` |
+| Domain | delivery-runtime |
+| Owner | `group:platform/cross-cutting` |
+| Lifecycle | production |
+| 组件数 | 8 层 |
+
+## 对外契约（providesApis）
+
+| API | 名称 | 路径 |
+|---|---|---|
+| `cross-cutting/observability` | 可观测接口 | `cross-cutting/H01_observability/src` |
+
+## 消费契约（consumesApis）
+
+不消费其他系统的对外契约。
+
+## 依赖系统（dependsOn）
+
+不依赖其他系统。
+
+## 被依赖（反向）
+
+[ai-platform](../ai-platform/README.md)、[ai-platform](../ai-platform/README.md)
+
+## 归位组件（8 层，一层一主）
+
+| 层 | 标题 | 类型 | lifecycle | 路径 | 层卡 |
+|---|---|---|---|---|---|
+| H01 | H01 可观测性层 | library | production | `cross-cutting/H01_observability` | [README](./H01_observability/README.md) |
+| H02 | H02 配置层 | library | production | `cross-cutting/H02_config` | [README](./H02_config/README.md) |
+| H03 | H03 特性开关层 | library | production | `cross-cutting/H03_feature_flag` | [README](./H03_feature_flag/README.md) |
+| H04 | H04 安全层 | library | production | `cross-cutting/H04_security` | [README](./H04_security/README.md) |
+| H05 | H05 弹性层 | library | production | `cross-cutting/H05_resilience` | [README](./H05_resilience/README.md) |
+| H06 | H06 幂等与并发层 | library | production | `cross-cutting/H06_concurrency` | [README](./H06_concurrency/README.md) |
+| H07 | H07 国际化与本地化层 | library | production | `cross-cutting/H07_i18n` | [README](./H07_i18n/README.md) |
+| H08 | H08 隐私与合规层 | library | production | `cross-cutting/H08_privacy` | [README](./H08_privacy/README.md) |
+
+## 验收信号
+
+- 系统门牌一致：`node platform/governance/J03_rules/门禁/检查系统装配.mjs`
+- 全量门禁：`node platform/quality/J06_scripts/脚本/检查全部.mjs --quiet`
+
+[查看软件目录条目](../governance/J02_docs/software-catalog/entries/cross-cutting.md)

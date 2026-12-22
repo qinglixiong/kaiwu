@@ -1,0 +1,15 @@
+# 自动生成：software-catalog 生成器产出（Backstage 实体格式），勿手改；源＝governance/J02_docs/software-catalog/catalog.json
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: "cross-cutting"
+  title: "运行支撑"
+  description: "可观测、配置、特性开关、安全、弹性、并发、国际化、隐私"
+  tags:
+    - "kaiwu"
+    - "delivery-runtime"
+spec:
+  owner: "group:platform/cross-cutting"
+  lifecycle: "production"
+  providesApis:
+    - "api:cross-cutting/observability"

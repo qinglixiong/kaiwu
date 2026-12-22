@@ -1,0 +1,19 @@
+# 自动生成：software-catalog 生成器产出（Backstage 实体格式），勿手改；源＝governance/J02_docs/software-catalog/catalog.json
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: "ai-platform"
+  title: "AI 能力"
+  description: "数据管道、模型网关、提示上下文、RAG、Agent、推理、评测、训练"
+  tags:
+    - "kaiwu"
+    - "governance-ai"
+spec:
+  owner: "group:platform/ai-platform"
+  lifecycle: "experimental"
+  dependsOn:
+    - "system:kaiwu/cross-cutting"
+  providesApis:
+    - "api:ai-platform/model-gateway"
+  consumesApis:
+    - "api:cross-cutting/observability"

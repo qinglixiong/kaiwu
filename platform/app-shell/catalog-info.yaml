@@ -1,0 +1,20 @@
+# 自动生成：software-catalog 生成器产出（Backstage 实体格式），勿手改；源＝governance/J02_docs/software-catalog/catalog.json
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: "app-shell"
+  title: "外壳与导航"
+  description: "五区壳、槽位契约、多壳切换、导航"
+  tags:
+    - "kaiwu"
+    - "experience"
+spec:
+  owner: "group:platform/app-shell"
+  lifecycle: "production"
+  dependsOn:
+    - "system:kaiwu/design-system"
+  providesApis:
+    - "api:app-shell/slots"
+  consumesApis:
+    - "api:design-system/tokens"
+    - "api:design-system/components"

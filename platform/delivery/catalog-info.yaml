@@ -1,0 +1,20 @@
+# 自动生成：software-catalog 生成器产出（Backstage 实体格式），勿手改；源＝governance/J02_docs/software-catalog/catalog.json
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: "delivery"
+  title: "交付与发布"
+  description: "构建编排、制品、部署、发布回滚、流水线与基础设施即代码"
+  tags:
+    - "kaiwu"
+    - "delivery-runtime"
+spec:
+  owner: "group:platform/delivery"
+  lifecycle: "production"
+  dependsOn:
+    - "system:kaiwu/contracts"
+  providesApis:
+    - "api:delivery/build"
+    - "api:delivery/deploy"
+  consumesApis:
+    - "api:contracts/ports"

@@ -1,0 +1,51 @@
+<!-- 自动生成：software-catalog 生成器产出，勿手改；源＝governance/J02_docs/software-catalog/catalog.json；重跑 node platform/delivery/I01_build/generators/software-catalog/build.mjs -->
+
+# client-runtime · 端侧运行时
+
+> 端侧状态、用例、计算、数据访问、本地存储、平台适配
+
+| 栏 | 内容 |
+|---|---|
+| System | `client-runtime` |
+| Domain | experience |
+| Owner | `group:platform/client-runtime` |
+| Lifecycle | experimental |
+| 组件数 | 6 层 |
+
+## 对外契约（providesApis）
+
+| API | 名称 | 路径 |
+|---|---|---|
+| `client-runtime/state` | 端侧状态接口 | `client-runtime/A03_state/src` |
+
+## 消费契约（consumesApis）
+
+- `api:design-system/components`
+- `api:contracts/ports`
+
+## 依赖系统（dependsOn）
+
+- `system:kaiwu/design-system`（[design-system](../design-system/README.md)）
+- `system:kaiwu/contracts`（[contracts](../contracts/README.md)）
+
+## 被依赖（反向）
+
+暂无其他系统依赖本系统。
+
+## 归位组件（6 层，一层一主）
+
+| 层 | 标题 | 类型 | lifecycle | 路径 | 层卡 |
+|---|---|---|---|---|---|
+| A03 | A03 状态层 | library | production | `client-runtime/A03_state` | [README](./A03_state/README.md) |
+| A04 | A04 端侧用例层 | scaffold | experimental | `client-runtime/A04_use_case` | [README](./A04_use_case/README.md) |
+| A05 | A05 端侧计算层 | library | production | `client-runtime/A05_compute` | [README](./A05_compute/README.md) |
+| A06 | A06 端侧数据访问层 | library | production | `client-runtime/A06_data_access` | [README](./A06_data_access/README.md) |
+| A07 | A07 端侧存储层 | scaffold | experimental | `client-runtime/A07_local_storage` | [README](./A07_local_storage/README.md) |
+| A09 | A09 平台适配层 | scaffold | experimental | `client-runtime/A09_platform_adapter` | [README](./A09_platform_adapter/README.md) |
+
+## 验收信号
+
+- 系统门牌一致：`node platform/governance/J03_rules/门禁/检查系统装配.mjs`
+- 全量门禁：`node platform/quality/J06_scripts/脚本/检查全部.mjs --quiet`
+
+[查看软件目录条目](../governance/J02_docs/software-catalog/entries/client-runtime.md)

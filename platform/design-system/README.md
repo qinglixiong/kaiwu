@@ -1,0 +1,47 @@
+<!-- 自动生成：software-catalog 生成器产出，勿手改；源＝governance/J02_docs/software-catalog/catalog.json；重跑 node platform/delivery/I01_build/generators/software-catalog/build.mjs -->
+
+# design-system · 设计系统
+
+> 令牌、主题、组件、规范与展台
+
+| 栏 | 内容 |
+|---|---|
+| System | `design-system` |
+| Domain | experience |
+| Owner | `group:platform/design-system` |
+| Lifecycle | production |
+| 组件数 | 3 层 |
+
+## 对外契约（providesApis）
+
+| API | 名称 | 路径 |
+|---|---|---|
+| `design-system/tokens` | 设计令牌 | `design-system/A10_design_system/tokens` |
+| `design-system/components` | 组件契约 | `design-system/A10_design_system/components` |
+
+## 消费契约（consumesApis）
+
+不消费其他系统的对外契约。
+
+## 依赖系统（dependsOn）
+
+不依赖其他系统。
+
+## 被依赖（反向）
+
+[app-shell](../app-shell/README.md)、[app-shell](../app-shell/README.md)、[app-shell](../app-shell/README.md)、[client-runtime](../client-runtime/README.md)、[client-runtime](../client-runtime/README.md)
+
+## 归位组件（3 层，一层一主）
+
+| 层 | 标题 | 类型 | lifecycle | 路径 | 层卡 |
+|---|---|---|---|---|---|
+| A02 | A02 交互层 | library | production | `design-system/A02_interaction` | [README](./A02_interaction/README.md) |
+| A08 | A08 渲染与平台绑定层 | library | production | `design-system/A08_rendering` | [README](./A08_rendering/README.md) |
+| A10 | A10 设计系统层 | library | production | `design-system/A10_design_system` | [README](./A10_design_system/README.md) |
+
+## 验收信号
+
+- 系统门牌一致：`node platform/governance/J03_rules/门禁/检查系统装配.mjs`
+- 全量门禁：`node platform/quality/J06_scripts/脚本/检查全部.mjs --quiet`
+
+[查看软件目录条目](../governance/J02_docs/software-catalog/entries/design-system.md)

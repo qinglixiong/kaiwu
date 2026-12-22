@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { indexCatalog, renderCatalog, renderEntry } from '../build.mjs';
+import { indexCatalog, renderCatalog, renderEntry, renderSystemReadme, renderSystemCatalogInfo } from '../build.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const genRoot = path.resolve(here, '..');
@@ -35,6 +35,32 @@ test('渲染：目录含系统总表与全部系统名；条目含实体引用�
   const entry = renderEntry(catalog, first, idx, rev);
   assert.ok(entry.includes(`system:kaiwu/${first.metadata.name}`));
   assert.ok(entry.includes('归位层'));
+});
+
+test('系统门牌 README：15 个系统均有标题/职责/归位组件/契约区块', () => {
+  const idx = indexCatalog(catalog);
+  const rev = new Map(idx.systems.map((s) => [s.metadata.name, []]));
+  for (const s of idx.systems) {
+    const md = renderSystemReadme(s, idx, rev);
+    assert.ok(md.includes(`# ${s.metadata.name} · ${s.metadata.title}`));
+    assert.ok(md.includes('归位组件'));
+    assert.ok(md.includes('对外契约'));
+    for (const c of idx.compBySystem.get(s.metadata.name)) assert.ok(md.includes(c.spec.layer));
+  }
+});
+
+test('catalog-info.yaml：Backstage System 实体字段由 catalog.json 原样投影', () => {
+  const idx = indexCatalog(catalog);
+  for (const s of idx.systems) {
+    const y = renderSystemCatalogInfo(s, idx);
+    assert.ok(y.includes('apiVersion: backstage.io/v1alpha1'));
+    assert.ok(y.includes('kind: System'));
+    assert.ok(y.includes(`name: ${JSON.stringify(s.metadata.name)}`));
+    assert.ok(y.includes(`owner: ${JSON.stringify(s.spec.owner)}`));
+    assert.ok(y.includes(`lifecycle: ${JSON.stringify(s.spec.lifecycle)}`));
+    for (const d of s.spec.dependsOn || []) assert.ok(y.includes(`- ${JSON.stringify(d)}`));
+    for (const a of s.spec.providesApis || []) assert.ok(y.includes(`- ${JSON.stringify(a)}`));
+  }
 });
 
 test('生成物与正本一致（--check 通过）', () => {

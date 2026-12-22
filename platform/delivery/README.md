@@ -1,0 +1,50 @@
+<!-- 自动生成：software-catalog 生成器产出，勿手改；源＝governance/J02_docs/software-catalog/catalog.json；重跑 node platform/delivery/I01_build/generators/software-catalog/build.mjs -->
+
+# delivery · 交付与发布
+
+> 构建编排、制品、部署、发布回滚、流水线与基础设施即代码
+
+| 栏 | 内容 |
+|---|---|
+| System | `delivery` |
+| Domain | delivery-runtime |
+| Owner | `group:platform/delivery` |
+| Lifecycle | production |
+| 组件数 | 6 层 |
+
+## 对外契约（providesApis）
+
+| API | 名称 | 路径 |
+|---|---|---|
+| `delivery/build` | 构建编排入口 | `delivery/I01_build/build-all.mjs` |
+| `delivery/deploy` | 部署清单 | `delivery/I05_deploy/部署清单.yaml` |
+
+## 消费契约（consumesApis）
+
+- `api:contracts/ports`
+
+## 依赖系统（dependsOn）
+
+- `system:kaiwu/contracts`（[contracts](../contracts/README.md)）
+
+## 被依赖（反向）
+
+暂无其他系统依赖本系统。
+
+## 归位组件（6 层，一层一主）
+
+| 层 | 标题 | 类型 | lifecycle | 路径 | 层卡 |
+|---|---|---|---|---|---|
+| I01 | I01 构建与打包层 | tooling | production | `delivery/I01_build` | [README](./I01_build/README.md) |
+| I04 | I04 制品与依赖层 | scaffold | experimental | `delivery/I04_artifact` | [README](./I04_artifact/README.md) |
+| I05 | I05 部署编排层 | tooling | production | `delivery/I05_deploy` | [README](./I05_deploy/README.md) |
+| I07 | I07 发布与回滚层 | scaffold | experimental | `delivery/I07_release` | [README](./I07_release/README.md) |
+| I08 | I08 流水线层 | tooling | production | `delivery/I08_pipeline` | [README](./I08_pipeline/README.md) |
+| I09 | I09 基础设施即代码层 | scaffold | experimental | `delivery/I09_iac` | [README](./I09_iac/README.md) |
+
+## 验收信号
+
+- 系统门牌一致：`node platform/governance/J03_rules/门禁/检查系统装配.mjs`
+- 全量门禁：`node platform/quality/J06_scripts/脚本/检查全部.mjs --quiet`
+
+[查看软件目录条目](../governance/J02_docs/software-catalog/entries/delivery.md)

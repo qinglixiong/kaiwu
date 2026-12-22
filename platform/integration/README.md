@@ -1,0 +1,54 @@
+<!-- 自动生成：software-catalog 生成器产出，勿手改；源＝governance/J02_docs/software-catalog/catalog.json；重跑 node platform/delivery/I01_build/generators/software-catalog/build.mjs -->
+
+# integration · 接入与集成
+
+> DNS、CDN、网关、BFF、消息总线、服务间通信、外部集成、对象存储、通知
+
+| 栏 | 内容 |
+|---|---|
+| System | `integration` |
+| Domain | data-integration |
+| Owner | `group:platform/integration` |
+| Lifecycle | experimental |
+| 组件数 | 11 层 |
+
+## 对外契约（providesApis）
+
+| API | 名称 | 路径 |
+|---|---|---|
+| `integration/messaging` | 消息总线接口 | `integration/F01_message_bus/src` |
+
+## 消费契约（consumesApis）
+
+- `api:contracts/resource`
+
+## 依赖系统（dependsOn）
+
+- `system:kaiwu/contracts`（[contracts](../contracts/README.md)）
+
+## 被依赖（反向）
+
+暂无其他系统依赖本系统。
+
+## 归位组件（11 层，一层一主）
+
+| 层 | 标题 | 类型 | lifecycle | 路径 | 层卡 |
+|---|---|---|---|---|---|
+| B01 | B01 DNS解析层 | scaffold | experimental | `integration/B01_dns` | [README](./B01_dns/README.md) |
+| B02 | B02 CDN分发层 | scaffold | experimental | `integration/B02_cdn` | [README](./B02_cdn/README.md) |
+| B03 | B03 边缘计算层 | scaffold | experimental | `integration/B03_compute` | [README](./B03_compute/README.md) |
+| B04 | B04 负载均衡层 | scaffold | experimental | `integration/B04_load_balancer` | [README](./B04_load_balancer/README.md) |
+| B05 | B05 API网关层 | scaffold | experimental | `integration/B05_api_gateway` | [README](./B05_api_gateway/README.md) |
+| B06 | B06 BFF层 | scaffold | experimental | `integration/B06_bff` | [README](./B06_bff/README.md) |
+| F01 | F01 消息与事件总线层 | library | production | `integration/F01_message_bus` | [README](./F01_message_bus/README.md) |
+| F02 | F02 服务间通信层 | library | production | `integration/F02_rpc` | [README](./F02_rpc/README.md) |
+| F03 | F03 外部集成适配层 | library | production | `integration/F03_integration` | [README](./F03_integration/README.md) |
+| F05 | F05 对象存储与媒体层 | library | production | `integration/F05_object_storage` | [README](./F05_object_storage/README.md) |
+| F06 | F06 通知与推送层 | library | production | `integration/F06_notification` | [README](./F06_notification/README.md) |
+
+## 验收信号
+
+- 系统门牌一致：`node platform/governance/J03_rules/门禁/检查系统装配.mjs`
+- 全量门禁：`node platform/quality/J06_scripts/脚本/检查全部.mjs --quiet`
+
+[查看软件目录条目](../governance/J02_docs/software-catalog/entries/integration.md)

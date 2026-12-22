@@ -1,0 +1,48 @@
+<!-- 自动生成：software-catalog 生成器产出，勿手改；源＝governance/J02_docs/software-catalog/catalog.json；重跑 node platform/delivery/I01_build/generators/software-catalog/build.mjs -->
+
+# host · 宿主与运行时
+
+> 装配根、事务协调、任务调度、内核能力、运行时挂载
+
+| 栏 | 内容 |
+|---|---|
+| System | `host` |
+| Domain | delivery-runtime |
+| Owner | `group:platform/host` |
+| Lifecycle | production |
+| 组件数 | 5 层 |
+
+## 对外契约（providesApis）
+
+| API | 名称 | 路径 |
+|---|---|---|
+| `host/composition` | 宿主装配入口 | `host/C05_composition_root/src` |
+
+## 消费契约（consumesApis）
+
+- `api:contracts/ports`
+
+## 依赖系统（dependsOn）
+
+- `system:kaiwu/contracts`（[contracts](../contracts/README.md)）
+
+## 被依赖（反向）
+
+暂无其他系统依赖本系统。
+
+## 归位组件（5 层，一层一主）
+
+| 层 | 标题 | 类型 | lifecycle | 路径 | 层卡 |
+|---|---|---|---|---|---|
+| C03 | C03 事务协调层 | scaffold | experimental | `host/C03_transaction` | [README](./C03_transaction/README.md) |
+| C04 | C04 任务调度与后台作业层 | scaffold | experimental | `host/C04_scheduler` | [README](./C04_scheduler/README.md) |
+| C05 | C05 入口与装配层 | library | production | `host/C05_composition_root` | [README](./C05_composition_root/README.md) |
+| F07 | F07 内核能力层 | library | production | `host/F07_kernel_capability` | [README](./F07_kernel_capability/README.md) |
+| I06 | I06 运行时与资源层 | scaffold | experimental | `host/I06_runtime` | [README](./I06_runtime/README.md) |
+
+## 验收信号
+
+- 系统门牌一致：`node platform/governance/J03_rules/门禁/检查系统装配.mjs`
+- 全量门禁：`node platform/quality/J06_scripts/脚本/检查全部.mjs --quiet`
+
+[查看软件目录条目](../governance/J02_docs/software-catalog/entries/host.md)

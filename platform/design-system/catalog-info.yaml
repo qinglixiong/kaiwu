@@ -1,0 +1,16 @@
+# 自动生成：software-catalog 生成器产出（Backstage 实体格式），勿手改；源＝governance/J02_docs/software-catalog/catalog.json
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: "design-system"
+  title: "设计系统"
+  description: "令牌、主题、组件、规范与展台"
+  tags:
+    - "kaiwu"
+    - "experience"
+spec:
+  owner: "group:platform/design-system"
+  lifecycle: "production"
+  providesApis:
+    - "api:design-system/tokens"
+    - "api:design-system/components"
