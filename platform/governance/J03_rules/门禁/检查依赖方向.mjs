@@ -77,6 +77,13 @@ const aliasToCode = new Map(); // '#d06' -> 'D06'
 for (const [alias, target] of Object.entries(importsMap)) {
   if (!alias.startsWith('#')) { errors.push(`imports 键须以 # 开头：${alias}`); continue; }
   if (alias === '#shell-config') continue; // 根装配开关，不属层别名
+  if (alias.startsWith('#platform/')) { // 系统门面（ADR-0046 试点）：只能指向该 System 根 index.mjs
+    const sys = alias.slice('#platform/'.length);
+    if (!/^[a-z0-9][a-z0-9-]*$/.test(sys) || String(target) !== `./platform/${sys}/index.mjs` || !fs.existsSync(path.resolve(path.dirname(root), String(target)))) {
+      errors.push(`imports 系统门面别名 ${alias} 须指向已存在的 ./platform/${sys}/index.mjs（实际 ${target}）`);
+    }
+    continue;
+  }
   const code = alias.slice(1).toUpperCase();
   const tl = layers.find(l => l.code === code);
   if (!tl) { errors.push(`imports 别名 ${alias} 指向未登记层 ${code}`); continue; }
@@ -236,6 +243,13 @@ for (const layer of layers) {
       const isRelative = spec.startsWith('./') || spec.startsWith('../');
       const isAlias = spec.startsWith('#');
       if (isAlias) {
+        if (spec.startsWith('#platform/')) {
+          // 契约测试是系统门面的外部消费者：只有 I03 测试区的 system-entry 契约测试可导入，平台生产代码与其他测试一律禁止
+          const rel = relOf(file).split(path.sep).join('/');
+          if (rel === 'quality/I03_test/tests/platform-entry.test.mjs') continue;
+          errors.push(`${relOf(file)}:${lineOf(text, idx)} (${code}) → 平台层禁止引用系统门面 "${spec}"（系统门面只面向项目；层间依赖必须显式经 #层码；仅 I03 的系统门面契约测试豁免，R-ARCH-05）`);
+          continue;
+        }
         // #层码 别名：经 imports 映射到目标层 index 正门（原生封装），按跨层依赖查方向
         const targetCode = aliasToCode.get(spec);
         if (!targetCode) {
@@ -247,7 +261,7 @@ for (const layer of layers) {
         if (letter === 'I' || letter === 'J' || code === 'C05') continue;
         const allowed = allowedDomains[letter];
         if (allowed && !allowed.includes(targetCode[0])) {
-          errors.push(`${relOf(file)}:${lineOf(text, idx)} (${code}) → 禁止依赖 ${targetCode}（${spec}）：${letter} 域只允许依赖 ${allowed.join('/')} 域`);
+          errors.push(`${relOf(file)}:${lineOf(text, idx)} (${code}) → 禁止依赖 ${targetCode}（${spec}）：${letter} 环位组只允许依赖 ${allowed.join('/')} 环位组`);
         }
         continue;
       }
@@ -262,7 +276,7 @@ for (const layer of layers) {
         if (letter === 'I' || letter === 'J' || code === 'C05') continue;
         const allowed = allowedDomains[letter];
         if (allowed && !allowed.includes(targetCode[0])) {
-          errors.push(`${relOf(file)}:${lineOf(text, idx)} (${code}) → 禁止依赖 ${targetCode}（${spec}）：${letter} 域只允许依赖 ${allowed.join('/')} 域`);
+          errors.push(`${relOf(file)}:${lineOf(text, idx)} (${code}) → 禁止依赖 ${targetCode}（${spec}）：${letter} 环位组只允许依赖 ${allowed.join('/')} 环位组`);
         }
       } else if (BARE_FORBIDDEN_SRC(code)) {
         if (isTest && spec.startsWith('node:')) continue; // 测试豁免 node 内置（node:test/assert 等），可用标准测试范式

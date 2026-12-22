@@ -23,7 +23,7 @@
 
 ## 被依赖（反向）
 
-[app-shell](./app-shell.md)、[app-shell](./app-shell.md)、[app-shell](./app-shell.md)、[client-runtime](./client-runtime.md)、[client-runtime](./client-runtime.md)
+[app-shell](./app-shell.md)、[client-runtime](./client-runtime.md)
 
 ## 归位层（3 层，一层一主）
 

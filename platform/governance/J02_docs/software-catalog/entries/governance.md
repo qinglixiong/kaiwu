@@ -23,7 +23,7 @@
 
 ## 被依赖（反向）
 
-[quality](./quality.md)、[quality](./quality.md)、[developer-portal](./developer-portal.md)、[developer-portal](./developer-portal.md)
+[quality](./quality.md)、[developer-portal](./developer-portal.md)
 
 ## 归位层（7 层，一层一主）
 

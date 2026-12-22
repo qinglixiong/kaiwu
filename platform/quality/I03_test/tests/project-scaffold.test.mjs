@@ -1,0 +1,53 @@
+// 新项目脚手架测试（J05 模板 + J06 CLI）：生成物合规、systems 自动含 app-shell、拒绝覆盖/非法输入。
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { buildProjectFiles, resolveSystems } from '../../J06_scripts/脚本/新建项目.mjs';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const platformRoot = path.resolve(here, '../../..');
+const script = path.join(platformRoot, 'quality/J06_scripts/脚本/新建项目.mjs');
+const catalog = JSON.parse(fs.readFileSync(path.join(platformRoot, 'governance/J02_docs/software-catalog/catalog.json'), 'utf8'));
+
+test('buildProjectFiles：默认生成标准项目骨架，systems 含 app-shell 且无残留占位符', () => {
+  const { manifest, files, autoAdded } = buildProjectFiles({ id: 'demo-shop', title: '示例小店', systems: 'host', catalog });
+  assert.equal(autoAdded, true);
+  assert.deepEqual(manifest.systems, ['app-shell', 'host']);
+  assert.equal(manifest.defaultRoute, '/demo-shop/business/main/home');
+  const expect = [
+    'project.json', 'server.mjs', 'README.md',
+    'docs/一页纸.md', 'docs/需求清单.md', 'docs/contracts/demo-shop.openapi.json',
+    'modules/business/main/module.json', 'modules/business/main/pages/home/page.json',
+    'modules/business/main/pages/home/view.mjs', 'tests/demo-shop.test.mjs',
+  ];
+  for (const f of expect) assert.ok(files.has(f), `缺生成文件 ${f}`);
+  for (const [f, text] of files) assert.ok(!/\{\{[a-zA-Z]+\}\}/.test(text), `${f} 有残留占位符`);
+  assert.match(files.get('modules/business/main/pages/home/view.mjs'), /#a01/);
+  assert.match(files.get('modules/business/main/pages/home/view.mjs'), /"示例小店 · 首页"/);
+  assert.equal(JSON.parse(files.get('docs/contracts/demo-shop.openapi.json')).openapi, '3.1.0');
+});
+
+test('resolveSystems：未登记系统报错；缺省仅 app-shell', () => {
+  assert.deepEqual(resolveSystems(undefined, catalog), { systems: ['app-shell'], autoAdded: true });
+  assert.deepEqual(resolveSystems('app-shell', catalog), { systems: ['app-shell'], autoAdded: false });
+  assert.throws(() => resolveSystems('host,no-such-system', catalog), /未登记的 System：no-such-system/);
+});
+
+test('CLI：--root 临时目录可生成；已存在目录拒绝覆盖且不破坏原文件', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-scaffold-'));
+  try {
+    const ok = spawnSync(process.execPath, [script, '--id', 'demo-shop', '--title', '示例小店', '--systems', 'host', '--root', tmp], { encoding: 'utf8' });
+    assert.equal(ok.status, 0, ok.stderr || ok.stdout);
+    const pj = JSON.parse(fs.readFileSync(path.join(tmp, 'projects/demo-shop/project.json'), 'utf8'));
+    assert.deepEqual(pj.systems, ['app-shell', 'host']);
+    const again = spawnSync(process.execPath, [script, '--id', 'demo-shop', '--title', '示例小店', '--root', tmp], { encoding: 'utf8' });
+    assert.equal(again.status, 1);
+    assert.match(again.stderr, /已存在，拒绝覆盖/);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});

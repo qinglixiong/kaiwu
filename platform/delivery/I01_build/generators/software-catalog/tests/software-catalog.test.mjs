@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { indexCatalog, renderCatalog, renderEntry, renderSystemReadme, renderSystemCatalogInfo } from '../build.mjs';
+import { indexCatalog, consumerMap, renderCatalog, renderEntry, renderSystemReadme, renderSystemCatalogInfo } from '../build.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const genRoot = path.resolve(here, '..');
@@ -66,4 +66,34 @@ test('catalog-info.yaml：Backstage System 实体字段由 catalog.json 原样�
 test('生成物与正本一致（--check 通过）', () => {
   const r = spawnSync(process.execPath, [path.join(genRoot, 'build.mjs'), '--check'], { encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr || r.stdout);
+});
+
+test('反向依赖按系统去重：同一系统被多条契约引用只列一次', () => {
+  const fake = [
+    { kind: 'System', metadata: { name: 'a' }, spec: { dependsOn: [], consumesApis: ['api:b/x', 'api:b/y'] } },
+    { kind: 'System', metadata: { name: 'b' }, spec: { dependsOn: [], consumesApis: [] } },
+  ];
+  const rev = consumerMap(fake);
+  assert.deepEqual(rev.get('b'), ['a']);
+  const idx = indexCatalog(catalog);
+  for (const [target, users] of consumerMap(idx.systems)) {
+    assert.equal(new Set(users).size, users.length, `${target} 反向依赖有重复`);
+  }
+});
+
+test('系统门面：catalog 注解投影到 catalog-info 与 README 怎么用', () => {
+  const idx = indexCatalog(catalog);
+  const rev = consumerMap(idx.systems);
+  for (const name of ['contracts', 'data']) {
+    const s = idx.systems.find((x) => x.metadata.name === name);
+    assert.ok(s.metadata.annotations?.['kaiwu.dev/system-entry'] === `platform/${name}/index.mjs`);
+    const y = renderSystemCatalogInfo(s, idx);
+    assert.ok(y.includes('annotations:'));
+    assert.ok(y.includes('"kaiwu.dev/system-entry": "platform/' + name + '/index.mjs"'));
+    const md = renderSystemReadme(s, idx, rev);
+    assert.ok(md.includes('## 怎么用'));
+    assert.ok(md.includes(`#platform/${name}`));
+  }
+  const other = idx.systems.find((x) => !x.metadata.annotations?.['kaiwu.dev/system-entry']);
+  assert.ok(renderSystemReadme(other, idx, rev).includes('暂未启用系统级门面'));
 });

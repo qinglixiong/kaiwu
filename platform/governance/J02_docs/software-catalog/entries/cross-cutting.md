@@ -22,7 +22,7 @@
 
 ## 被依赖（反向）
 
-[ai-platform](./ai-platform.md)、[ai-platform](./ai-platform.md)
+[ai-platform](./ai-platform.md)
 
 ## 归位层（8 层，一层一主）
 

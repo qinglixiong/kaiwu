@@ -1,7 +1,8 @@
 {
   "name": "imports-map",
   "inputs": [
-    "governance/J02_docs/分层标准.md"
+    "governance/J02_docs/分层标准.md",
+    "governance/J02_docs/software-catalog/catalog.json"
   ],
   "outputs": [
     "../package.json"

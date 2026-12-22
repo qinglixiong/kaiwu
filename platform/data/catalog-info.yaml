@@ -8,6 +8,8 @@ metadata:
   tags:
     - "kaiwu"
     - "data-integration"
+  annotations:
+    "kaiwu.dev/system-entry": "platform/data/index.mjs"
 spec:
   owner: "group:platform/data"
   lifecycle: "production"

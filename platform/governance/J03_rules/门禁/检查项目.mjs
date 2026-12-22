@@ -48,6 +48,14 @@ const rootImports = rootPkg?.imports ?? {};
 if (rootImports['#shell-config'] !== './shell.config.mjs') errors.push('根 package.json imports 应包含 "#shell-config": "./shell.config.mjs"（供项目测试读取唯一装配开关）');
 for (const [alias, target] of Object.entries(rootImports)) {
   if (alias === '#shell-config') continue;
+  if (alias.startsWith('#platform/')) {
+    const sys = alias.slice('#platform/'.length);
+    if (!/^[a-z0-9][a-z0-9-]*$/.test(sys)) { errors.push(`根 package.json imports 出现非法系统门面别名：${alias}`); continue; }
+    const expected = `./platform/${sys}/index.mjs`;
+    if (String(target) !== expected) errors.push(`系统门面别名 ${alias} 应指向 ${expected}，实际 ${target}`);
+    if (!fs.existsSync(path.resolve(repoRoot, String(target)))) errors.push(`imports ${alias} 指向不存在的文件：${target}`);
+    continue;
+  }
   if (!/^#[a-j]\d{2}$/.test(alias)) { errors.push(`根 package.json imports 出现非层码别名：${alias}`); continue; }
   if (!String(target).startsWith('./platform/')) errors.push(`根 package.json imports ${alias} 应指向 ./platform/<system>/<layer>/src/index.mjs，实际 ${target}`);
   if (!fs.existsSync(path.resolve(repoRoot, String(target)))) errors.push(`imports ${alias} 指向不存在的文件：${target}`);

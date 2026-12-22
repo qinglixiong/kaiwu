@@ -12,6 +12,12 @@
 | Lifecycle | experimental |
 | 组件数 | 9 层 |
 
+## 怎么用
+
+- **项目装配**：在 `projects/<id>/project.json` 的 `systems` 中声明 `ai-platform`（门禁 R-ARCH-08 校验；未声明不得引用）。
+- **代码入口**：按归位层使用 `#层码` 正门（本系统暂未启用系统级门面，准入标准见 ADR-0046）。
+- **改能力**：先改 `governance/J02_docs/software-catalog/catalog.json` 与对应契约，再跑 `node platform/quality/J06_scripts/脚本/检查全部.mjs --fix`。
+
 ## 对外契约（providesApis）
 
 | API | 名称 | 路径 |

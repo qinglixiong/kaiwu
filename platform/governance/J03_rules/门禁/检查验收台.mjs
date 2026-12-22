@@ -427,6 +427,26 @@ if (data) {
   }
   if (!lg) errors.push('缺「状态与类别解读」视图');
   if (!missing.length && !badv.length && !extra.length && su && lg) console.log(`R-CN-14 复用类别：${codes.length} 层全覆盖、三值封闭，启动三栏与图例在位`);
+  /* R-ARCH-09 平台系统总览：从 catalog.json 与 project.json 投影，15 系统/全部项目/术语/门面说明须在位 */
+  const sc = Object.keys(data.content || {}).find((k) => k.includes('~平台系统总览'));
+  if (!sc) errors.push('缺「平台系统总览」视图（应出现在 验收与交付 导航片）');
+  else {
+    const h = data.content[sc].html || '';
+    const cat = JSON.parse(fs.readFileSync(path.join(repoRoot, 'platform/governance/J02_docs/software-catalog/catalog.json'), 'utf8'));
+    const sys = cat.entities.filter((e) => e.kind === 'System');
+    for (const s of sys) if (!h.includes(`id="sys-${s.metadata.name}"`)) errors.push(`平台系统总览缺系统卡片：${s.metadata.name}`);
+    const projDir = path.join(repoRoot, 'projects');
+    for (const id of fs.readdirSync(projDir).sort()) {
+      const f = path.join(projDir, id, 'project.json');
+      if (!fs.existsSync(f)) continue;
+      if (!h.includes(`<code>${id}</code>`)) errors.push(`平台系统总览缺项目装配行：${id}`);
+    }
+    for (const word of ['Domain 领域', 'System 系统', 'Component 层组件', '项目装配', 'ADR-0046']) {
+      if (!h.includes(word)) errors.push(`平台系统总览缺口径说明：${word}`);
+    }
+    if (!h.includes('#platform/contracts') || !h.includes('#platform/data')) errors.push('平台系统总览缺系统门面试点入口（contracts/data）');
+    console.log(`R-ARCH-09 平台系统总览：${sys.length} 个 System 与全部项目装配在位`);
+  }
 }
 
 if (errors.length) {

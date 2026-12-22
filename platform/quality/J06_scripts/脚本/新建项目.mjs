@@ -1,0 +1,161 @@
+#!/usr/bin/env node
+// 新建项目脚手架（J05 模板 + J06 CLI）：按平台标准生成一个可通过门禁的最小项目。
+// 用法：
+//   node platform/quality/J06_scripts/脚本/新建项目.mjs --id <kebab-id> --title "<标题>" [--description "<一句话>"] [--systems app-shell,host] [--order 90] [--icon grid]
+// 产物：projects/<id>/{project.json,server.mjs,README.md,modules/,tests/,docs/}（docs/generated 由 live-docs 生成）
+// 口径：systems 只填实际使用的 System；模板页面使用 #a01，因此 app-shell 必含（缺省自动加入并提示）。
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const platformRoot = path.resolve(here, '../../..');
+const repoRoot = path.resolve(platformRoot, '..');
+const templateRoot = path.join(platformRoot, 'governance/J05_assets/模板/项目');
+const catalogFile = path.join(platformRoot, 'governance/J02_docs/software-catalog/catalog.json');
+const ID_RE = /^[a-z][a-z0-9-]{1,30}$/;
+
+function readCatalog() {
+  return JSON.parse(fs.readFileSync(catalogFile, 'utf8'));
+}
+
+function walkFiles(dir, base = dir, out = []) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const abs = path.join(dir, e.name);
+    if (e.isDirectory()) walkFiles(abs, base, out);
+    else out.push(path.relative(base, abs).split(path.sep).join('/'));
+  }
+  return out.sort();
+}
+
+export function resolveSystems(raw, catalog) {
+  const order = catalog.entities.filter((e) => e.kind === 'System').map((e) => e.metadata.name);
+  const known = new Set(order);
+  const requested = raw === undefined || raw === null || raw === ''
+    ? []
+    : (Array.isArray(raw) ? raw : String(raw).split(',')).map((s) => String(s).trim()).filter(Boolean);
+  const unknown = requested.filter((s) => !known.has(s));
+  if (unknown.length) throw new Error(`未登记的 System：${[...new Set(unknown)].join('、')}（可选：${order.join('、')}）`);
+  const set = new Set(requested);
+  let autoAdded = false;
+  if (!set.has('app-shell')) { set.add('app-shell'); autoAdded = true; }
+  return { systems: order.filter((s) => set.has(s)), autoAdded };
+}
+
+export function buildProjectFiles({ id, title, description = '', systems, order = 90, icon = 'grid', templateDir = templateRoot, catalog = readCatalog() }) {
+  if (!ID_RE.test(String(id || ''))) throw new Error(`项目 id 不合规：${JSON.stringify(id)}（小写英文开头，2-31 位，允许数字和连字符）`);
+  const cleanTitle = String(title ?? '').trim();
+  if (!cleanTitle) throw new Error('缺少 --title（项目中文名）');
+  const cleanDesc = String(description ?? '').trim() || `${cleanTitle}（脚手架起步项目）`;
+  const numOrder = Number(order);
+  if (!Number.isFinite(numOrder) || numOrder < 0) throw new Error(`--order 必须是非负数字：${JSON.stringify(order)}`);
+  const { systems: resolved, autoAdded } = resolveSystems(systems, catalog);
+  const manifest = {
+    id,
+    title: cleanTitle,
+    icon: String(icon || 'grid'),
+    order: Math.floor(numOrder),
+    description: cleanDesc,
+    defaultRoute: `/${id}/business/main/home`,
+    systems: resolved,
+  };
+  const files = new Map();
+  files.set('project.json', JSON.stringify(manifest, null, 2) + '\n');
+  const ctx = {
+    projectId: id,
+    projectTitle: cleanTitle,
+    projectTitleJson: JSON.stringify(cleanTitle).slice(1, -1),
+    projectDescription: cleanDesc,
+    projectDescriptionJson: JSON.stringify(cleanDesc).slice(1, -1),
+    homeHeadingJs: JSON.stringify(`${cleanTitle} · 首页`),
+  };
+  const rename = (rel) => {
+    let out = rel.replace(/\.tpl$/, '');
+    if (out === 'tests/project.test.mjs') out = `tests/${id}.test.mjs`;
+    if (out === 'docs/contracts/project.openapi.json') out = `docs/contracts/${id}.openapi.json`;
+    return out;
+  };
+  for (const rel of walkFiles(templateDir)) {
+    let text = fs.readFileSync(path.join(templateDir, rel), 'utf8');
+    for (const [k, v] of Object.entries(ctx)) text = text.replaceAll(`{{${k}}}`, v);
+    const leftover = text.match(/\{\{[a-zA-Z]+\}\}/);
+    if (leftover) throw new Error(`模板 ${rel} 存在未替换占位符 ${leftover[0]}`);
+    const outRel = rename(rel);
+    if (files.has(outRel)) throw new Error(`模板输出路径冲突：${outRel}`);
+    files.set(outRel, text);
+  }
+  return { manifest, files, autoAdded };
+}
+
+function parseArgs(argv) {
+  const opts = {};
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '--help' || a === '-h') { opts.help = true; continue; }
+    if (!a.startsWith('--')) throw new Error(`无法识别的参数：${a}`);
+    const key = a.slice(2);
+    const val = argv[++i];
+    if (val === undefined || val.startsWith('--')) throw new Error(`参数 ${a} 缺少值`);
+    opts[key] = val;
+  }
+  return opts;
+}
+
+function usage() {
+  return [
+    '用法：node platform/quality/J06_scripts/脚本/新建项目.mjs --id <kebab-id> --title "<中文名>" [选项]',
+    '',
+    '必填：',
+    '  --id <kebab-id>       项目目录名（等于 project.json.id，小写英文/数字/连字符，2-31 位）',
+    '  --title "<中文名>"    项目显示名',
+    '选填：',
+    '  --description "<一句话>"  项目一页纸与清单里的描述',
+    '  --systems a,b            声明使用的 System（逗号分隔，必须已登记；缺省 app-shell，模板页面使用 #a01）',
+    '  --order <数字>           项目切换器排序（默认 90，越大越靠后）',
+    '  --icon <图标名>          项目图标（默认 grid）',
+    '  --root <目录>            输出根（默认仓库根；用于测试/演练）',
+    '',
+    '例：node platform/quality/J06_scripts/脚本/新建项目.mjs --id demo-shop --title "示例小店" --systems app-shell,host',
+  ].join('\n');
+}
+
+function main() {
+  let opts;
+  try { opts = parseArgs(process.argv.slice(2)); } catch (e) { console.error(`✗ ${e.message}\n${usage()}`); process.exit(2); }
+  if (opts.help) { console.log(usage()); return; }
+  if (!opts.id || !opts.title) { console.error(`✗ 缺少必填参数 --id 与 --title\n${usage()}`); process.exit(2); }
+  const outRoot = path.resolve(opts.root || repoRoot);
+  let built;
+  try {
+    built = buildProjectFiles({
+      id: opts.id,
+      title: opts.title,
+      description: opts.description,
+      systems: opts.systems,
+      order: opts.order === undefined ? 90 : opts.order,
+      icon: opts.icon || 'grid',
+    });
+  } catch (e) { console.error(`✗ ${e.message}`); process.exit(1); }
+  const target = path.join(outRoot, 'projects', opts.id);
+  if (fs.existsSync(target)) { console.error(`✗ 项目目录已存在，拒绝覆盖：${target}`); process.exit(1); }
+  fs.mkdirSync(target, { recursive: true });
+  for (const [rel, text] of built.files) {
+    const abs = path.join(target, rel);
+    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    fs.writeFileSync(abs, text);
+  }
+  if (outRoot === repoRoot) {
+    const r = spawnSync(process.execPath, [path.join(platformRoot, 'delivery/I01_build/generators/live-docs/build.mjs')], { cwd: repoRoot, encoding: 'utf8' });
+    if (r.status !== 0) { console.error(`✗ 脚手架已写入，但 live-docs 生成失败：${(r.stderr || r.stdout || '').trim().split('\n')[0]}`); process.exit(1); }
+  }
+  console.log(`✓ 已创建项目 projects/${opts.id}（${built.manifest.title}），systems=${built.manifest.systems.join(', ')}`);
+  if (built.autoAdded) console.log('! 模板页面使用 #a01，已自动加入 app-shell；如页面改为不依赖它，请同步删减 project.json.systems');
+  console.log('下一步：');
+  console.log('  1. 编辑 docs/一页纸.md 与 docs/需求清单.md，写清范围与验收现象');
+  console.log('  2. 先改 docs/contracts/*.openapi.json 再改 server.mjs 与页面（检查活文档会校验契约↔动作一致）');
+  console.log('  3. 跑全量门禁：node platform/quality/J06_scripts/脚本/检查全部.mjs --fix --quiet');
+  console.log('  4. 启动：node 启动.mjs（浏览器打开项目默认页）');
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

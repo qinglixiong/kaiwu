@@ -12,6 +12,12 @@
 | Lifecycle | production |
 | 组件数 | 9 层 |
 
+## 怎么用
+
+- **项目装配**：在 `projects/<id>/project.json` 的 `systems` 中声明 `data`（门禁 R-ARCH-08 校验；未声明不得引用）。
+- **代码入口（系统门面）**：`import * as api from '#platform/data'`，入口 `data/index.mjs`；也可按归位层使用 `#层码` 正门。
+- **改能力**：先改 `governance/J02_docs/software-catalog/catalog.json` 与对应契约，再跑 `node platform/quality/J06_scripts/脚本/检查全部.mjs --fix`。
+
 ## 对外契约（providesApis）
 
 | API | 名称 | 路径 |
@@ -28,7 +34,7 @@
 
 ## 被依赖（反向）
 
-[resource-engine](../resource-engine/README.md)、[resource-engine](../resource-engine/README.md)
+[resource-engine](../resource-engine/README.md)
 
 ## 归位组件（9 层，一层一主）
 

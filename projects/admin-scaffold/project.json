@@ -6,5 +6,10 @@
   "description": "scaffold-master 全量内化演示：权限/数据范围/代码生成/日志/CRUD/GSAP 可视化（独立界面）",
   "runtime": "standalone",
   "entry": "/admin-scaffold/",
-  "defaultRoute": "/admin-scaffold/business/app/dashboard"
+  "defaultRoute": "/admin-scaffold/business/app/dashboard",
+  "systems": [
+    "app-shell",
+    "iam",
+    "resource-engine"
+  ]
 }

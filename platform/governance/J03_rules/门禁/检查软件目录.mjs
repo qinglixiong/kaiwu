@@ -4,8 +4,10 @@
 //   2) 引用：providesApis / consumesApis / dependsOn 都能解析到实体；owner 指向真实 System
 //   3) 路径：每个实体 spec.path 真实存在
 //   4) 归位：83 层目录与 Component 一一对应，一层一主、不重不漏
-//   5) 项目：projects/<id>/project.json 如声明 systems，每个名字必须是已登记 System
-//   6) 生成物：目录.md 与 entries/ 必须与 catalog.json 一致（software-catalog 生成器 --check）
+//   5) 项目：projects/<id>/project.json 的 systems 必须是已登记 System 数组（缺声明由检查系统装配拦）
+//   6) 系统门面：catalog.json 的 metadata.annotations["kaiwu.dev/system-entry"] 必须指向已存在文件；
+//      平台内存在 platform/<system>/index.mjs 时必须在 catalog 注解登记（防影子入口）
+//   7) 生成物：目录.md 与 entries/ 必须与 catalog.json 一致（software-catalog 生成器 --check）
 // 口径：governance/J02_docs/software-catalog/catalog.json
 // 用法：node governance/J03_rules/门禁/检查软件目录.mjs
 import fs from 'node:fs';
@@ -73,6 +75,14 @@ function checkStructure(cat) {
       if (!String(spec.owner || '').startsWith('group:')) errors.push(`${tag}：spec.owner 须指向 group:`);
       for (const k of ['providesApis', 'dependsOn', 'consumesApis']) {
         if (!Array.isArray(spec[k])) errors.push(`${tag}：spec.${k} 必须是数组`);
+      }
+      const entry = e.metadata.annotations?.['kaiwu.dev/system-entry'];
+      const expectedEntry = `platform/${name}/index.mjs`;
+      if (entry !== undefined) {
+        if (typeof entry !== 'string' || entry !== expectedEntry) errors.push(`${tag}：kaiwu.dev/system-entry 必须是 "${expectedEntry}"（现为 ${JSON.stringify(entry)}）`);
+        else if (!fs.existsSync(path.join(repoRoot, entry))) errors.push(`${tag}：系统门面文件不存在 ${entry}`);
+      } else if (fs.existsSync(path.join(repoRoot, expectedEntry))) {
+        errors.push(`${tag}：存在 ${expectedEntry} 但 catalog.json 未登记 kaiwu.dev/system-entry（影子入口）`);
       }
       systems.set(name, e);
     } else if (e.kind === 'API') {

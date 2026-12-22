@@ -1,26 +1,26 @@
 {
   "schema": "software-catalog/1",
-  "note": "平台软件目录唯一正本（Backstage Software Catalog 实体模型：Domain/System/Component/API）；目录.md 与 entries/ 由此生成，勿手改；改系统边界先改本文件再跑生成器与门禁。",
+  "note": "平台软件目录唯一正本（Backstage Software Catalog 实体模型：Domain 领域/System 系统/Component 层组件/API 契约）；目录.md 与 entries/ 由此生成，勿手改；改系统边界先改本文件再跑生成器与门禁。",
   "domains": [
     {
       "name": "experience",
-      "title": "体验域"
+      "title": "体验领域"
     },
     {
       "name": "core",
-      "title": "内核域"
+      "title": "内核领域"
     },
     {
       "name": "data-integration",
-      "title": "数据与集成域"
+      "title": "数据与集成领域"
     },
     {
       "name": "delivery-runtime",
-      "title": "交付运行域"
+      "title": "交付运行领域"
     },
     {
       "name": "governance-ai",
-      "title": "治理与智能域"
+      "title": "治理与智能领域"
     }
   ],
   "entities": [
@@ -134,7 +134,10 @@
         "tags": [
           "kaiwu",
           "core"
-        ]
+        ],
+        "annotations": {
+          "kaiwu.dev/system-entry": "platform/contracts/index.mjs"
+        }
       },
       "spec": {
         "domain": "core",
@@ -187,7 +190,10 @@
         "tags": [
           "kaiwu",
           "data-integration"
-        ]
+        ],
+        "annotations": {
+          "kaiwu.dev/system-entry": "platform/data/index.mjs"
+        }
       },
       "spec": {
         "domain": "data-integration",

@@ -23,7 +23,7 @@
 
 ## 被依赖（反向）
 
-[client-runtime](./client-runtime.md)、[client-runtime](./client-runtime.md)、[resource-engine](./resource-engine.md)、[resource-engine](./resource-engine.md)、[integration](./integration.md)、[integration](./integration.md)、[host](./host.md)、[host](./host.md)、[delivery](./delivery.md)、[delivery](./delivery.md)
+[client-runtime](./client-runtime.md)、[resource-engine](./resource-engine.md)、[integration](./integration.md)、[host](./host.md)、[delivery](./delivery.md)
 
 ## 归位层（2 层，一层一主）
 

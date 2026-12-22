@@ -23,7 +23,7 @@
 
 ## 被依赖（反向）
 
-[resource-engine](./resource-engine.md)、[resource-engine](./resource-engine.md)
+[resource-engine](./resource-engine.md)
 
 ## 归位层（2 层，一层一主）
 

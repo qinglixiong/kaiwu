@@ -77,9 +77,20 @@ kaiwu/
 
 ## 增项目 / 改页面
 
-1. 在 `projects/` 下新建 `<id>/`，写 `project.json`（`id` 等于目录名；默认 `runtime: host`，可设 `defaultRoute`）。
-2. 在 `modules/business` 或 `modules/manage` 下建模块（`module.json`）与页面（`pages/<页>/page.json` + `view.mjs`，用 `#a01` 的 `h` 返回 VNode）。
-3. 写 `server.mjs`（host：`seed` + `actions`，动作内用 `ctx.require('write', 分区)` 守权，数据用 `ctx.db`；standalone：导出 `handler(req,res,ctx)` 并把自带界面放 `assets/`，在 `project.json` 写 `"runtime":"standalone","entry":"/<id>/"`）；写 `tests/*.test.mjs`。
+**新项目起步（推荐，一条命令）**：
+
+```bash
+node platform/quality/J06_scripts/脚本/新建项目.mjs --id demo-shop --title "示例小店" --systems host,data
+# 默认只装 app-shell；模板页面用 #a01 会自动补 app-shell，其余系统按需声明；目录已存在时拒绝覆盖
+```
+
+生成的 `projects/<id>/` 已含 `project.json`（`systems` 必填，R-ARCH-08）、`docs/{一页纸,需求清单}.md`、`docs/contracts/<id>.openapi.json`、`modules/business/main/pages/home/`、`server.mjs`、`tests/<id>.test.mjs`。生成后直接改文档与页面；`node 启动.mjs` 自动发现，交付剖面仍手动挂进 `shell.config.mjs` 的 `apps`。`--help` 可看全部参数（`--description/--order/--icon/--root`）。
+
+**手工增改（在已有项目里加页面，或 standalone 项目）**：
+
+1. 在 `projects/<id>/modules/business` 或 `modules/manage` 下建模块（`module.json`）与页面（`pages/<页>/page.json` + `view.mjs`，用 `#a01` 的 `h` 返回 VNode）。
+2. 写 `server.mjs`（host：`seed` + `actions`，动作内用 `ctx.require('write', 分区)` 守权，数据用 `ctx.db`；standalone：导出 `handler(req,res,ctx)` 并把自带界面放 `assets/`，在 `project.json` 写 `"runtime":"standalone","entry":"/<id>/"`）；写 `tests/*.test.mjs`。
+3. 项目用到的每个 System 都要写进 `project.json.systems`（`#层码` 或 `#platform/<system>` 引用都算）；预留未用的必须写 `systemReservations` 理由，否则 `检查系统装配` 判红。
 4. 重启 `node 启动.mjs` 即自动发现（host 走 `/<id>/<分区>/<模块>/<页>`，standalone 走 `/<id>/`）；要进交付剖面就挂进 `shell.config.mjs` 的 `apps`。
 
 ## 质量门与验证
@@ -87,7 +98,7 @@ kaiwu/
 ```bash
 cd platform && node quality/J06_scripts/脚本/检查全部.mjs      # 全量门禁（含项目层与端到端测试）
 cd platform && node governance/J03_rules/门禁/检查项目.mjs        # 项目结构 / 引用边界 / 装配开关
-node platform/delivery/I01_build/generators/derived-project/build.mjs  # 重建派生验收台产物（统一壳 + 同源分片，守 4MiB 上限）
+node platform/delivery/I01_build/generators/derived-project/build.mjs  # 重建派生验收台产物（统一壳 + 同源分片，守 4MiB 上限；新增「平台系统总览」视图）
 node --test projects/*/tests/*.test.mjs
 ```
 

@@ -37,15 +37,17 @@ export function indexCatalog(catalog) {
 }
 
 export function consumerMap(systems) {
-  const rev = new Map(systems.map((s) => [s.metadata.name, []]));
+  const rev = new Map(systems.map((s) => [s.metadata.name, new Set()]));
   for (const s of systems) {
     const deps = new Set([...(s.spec.dependsOn || []), ...(s.spec.consumesApis || [])]);
     for (const ref of deps) {
       const target = ref.startsWith('system:kaiwu/') ? ref.slice('system:kaiwu/'.length) : (ref.match(/^api:([^/]+)\//) || [])[1];
-      if (target && rev.has(target) && target !== s.metadata.name) rev.get(target).push(s.metadata.name);
+      if (target && rev.has(target) && target !== s.metadata.name) rev.get(target).add(s.metadata.name);
     }
   }
-  return rev;
+  const out = new Map();
+  for (const [k, set] of rev) out.set(k, [...set]);
+  return out;
 }
 
 export function renderEntry(catalog, system, idx, rev) {
@@ -99,6 +101,12 @@ export function renderSystemReadme(system, idx, rev) {
   lines.push(`| Owner | \`${cell(spec.owner)}\` |`);
   lines.push(`| Lifecycle | ${cell(spec.lifecycle)} |`);
   lines.push(`| 组件数 | ${layers.length} 层 |`);
+  lines.push('', '## 怎么用', '');
+  lines.push(`- **项目装配**：在 \`projects/<id>/project.json\` 的 \`systems\` 中声明 \`${cell(name)}\`（门禁 R-ARCH-08 校验；未声明不得引用）。`);
+  const entry = system.metadata.annotations?.['kaiwu.dev/system-entry'];
+  if (entry) lines.push(`- **代码入口（系统门面）**：\`import * as api from '#platform/${cell(name)}'\`，入口 \`${cell(shortPath(entry))}\`；也可按归位层使用 \`#层码\` 正门。`);
+  else lines.push('- **代码入口**：按归位层使用 `#层码` 正门（本系统暂未启用系统级门面，准入标准见 ADR-0046）。');
+  lines.push('- **改能力**：先改 `governance/J02_docs/software-catalog/catalog.json` 与对应契约，再跑 `node platform/quality/J06_scripts/脚本/检查全部.mjs --fix`。');
   lines.push('', '## 对外契约（providesApis）', '');
   if (!spec.providesApis?.length) lines.push('（暂未声明对外契约）');
   else {
@@ -141,6 +149,10 @@ export function renderSystemCatalogInfo(system, idx) {
     lines.push('  tags:');
     for (const t of m.tags) lines.push(`    - ${q(t)}`);
   }
+  if (m.annotations && Object.keys(m.annotations).length) {
+    lines.push('  annotations:');
+    for (const [k, v] of Object.entries(m.annotations)) lines.push(`    ${q(k)}: ${q(v)}`);
+  }
   lines.push('spec:');
   lines.push(`  owner: ${q(sp.owner)}`);
   lines.push(`  lifecycle: ${q(sp.lifecycle)}`);
@@ -178,7 +190,7 @@ export function renderCatalog(catalog, idx, rev) {
   const lines = [GENERATED_HEAD, '', '# kaiwu 平台软件目录（Software Catalog）', ''];
   lines.push('> 顶层看系统，系统内部看层。每个 System 是一件可独立演进的平台资产；Component 是它名下的原分层（83 层全部归位、一层一主）；API 是它对外的契约。实体字段沿用行业通用模型（kind / metadata.name / spec.owner / spec.lifecycle / dependsOn / providesApis / consumesApis）。', '');
   lines.push('## 怎么用', '');
-  lines.push('- 决策与新人：看下面「系统总表」与「层级图」，细节进 `entries/<system>.md`；', '- 项目：`projects/<id>/project.json` 的 `systems` 只写 System 名，写错由门禁拦；', '- 改边界：先改 `catalog.json`，再跑生成器与门禁；本文件与 `entries/` 是投影，不手改；', '- 一条命令：`node platform/governance/J03_rules/门禁/检查软件目录.mjs`。', '');
+  lines.push('- 决策与新人：看下面「系统总表」与「层级图」，细节进 `entries/<system>.md`；', '- 项目：`projects/<id>/project.json` 的 `systems` 必填（只写 System 名，写错或漏写由门禁拦）；', '- 代码：默认按归位层的 `#层码` 正门；声明了 `kaiwu.dev/system-entry` 的系统可经 `#platform/<system>` 系统门面（ADR-0046 试点）；', '- 改边界：先改 `catalog.json`，再跑生成器与门禁；本文件与 `entries/` 是投影，不手改；', '- 一条命令：`node platform/governance/J03_rules/门禁/检查软件目录.mjs`。', '');
   lines.push('## 总览', '');
   lines.push(`- Domain ${(catalog.domains || []).length} 个 / System ${systems.length} 个 / Component ${components.length} 个 / API ${apis.length} 个`);
   lines.push(`- System lifecycle：production ${prod} 个 / experimental ${exp} 个`, '');

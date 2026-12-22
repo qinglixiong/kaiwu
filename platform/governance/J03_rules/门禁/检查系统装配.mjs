@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // 门禁 R-ARCH-08：系统自描述（门牌）与项目装配约束
 //   1) 15 个 System 的 platform/<system>/README.md 与 catalog-info.yaml 必须存在且与 catalog.json 投影逐字节一致（漂移即红→重跑 software-catalog 生成器）
-//   2) 在 project.json 声明了 systems 的项目：源码（不含 tests/ 与 out/ 等）中 #层码 别名引用的层，其所属 System 必须在 systems 中；
+//   2) 所有项目都必须在 project.json 声明 systems（缺字段/空数组=红，不允许静默绕过）：
+//      源码（不含 tests/ 与 out/ 等）中 #层码 别名引用的层（或 #platform/<system> 系统门面），其所属 System 必须在 systems 中；
 //      声明了却未被使用的 System 须在 systemReservations 写明理由，否则要求删除声明保持最小。
 // 真源：governance/J02_docs/software-catalog/catalog.json；生成器：delivery/I01_build/generators/software-catalog/build.mjs
 // 用法：node governance/J03_rules/门禁/检查系统装配.mjs
@@ -38,7 +39,8 @@ for (const s of idx.systems) {
 
 /* 2) 项目装配声明：用到的层所属 System 必须在 project.json.systems；声明未使用须写预留理由 */
 const SKIP_DIRS = new Set(['node_modules', 'out', 'dist', 'tests', 'data', 'assets', 'output', '.local', 'docs', 'absorbed']);
-const IMPORT_RE = /(?:^|[\s;])(?:import|export)\s+(?:[^'";]*?\s+from\s+)?['"]#([a-j]\d{2})(?:\/[^'"]*)?['"]|\bimport\s*\(\s*['"]#([a-j]\d{2})(?:\/[^'"]*)?['"]/gm;
+const LAYER_IMPORT_RE = /(?:^|[\s;])(?:import|export)\s+(?:[^'";]*?\s+from\s+)?['"]#([a-j]\d{2})(?:\/[^'"]*)?['"]|\bimport\s*\(\s*['"]#([a-j]\d{2})(?:\/[^'"]*)?['"]/gm;
+const SYSTEM_IMPORT_RE = /(?:^|[\s;])(?:import|export)\s+(?:[^'";]*?\s+from\s+)?['"]#platform\/([a-z0-9-]+)['"]|\bimport\s*\(\s*['"]#platform\/([a-z0-9-]+)['"]/gm;
 function scanProjectUsage(projectDir) {
   const used = new Map(); // system -> Set(layer)
   const unknown = [];
@@ -49,13 +51,19 @@ function scanProjectUsage(projectDir) {
       if (e.isDirectory()) { walk(p); continue; }
       if (!e.name.endsWith('.mjs') || e.name.endsWith('.test.mjs')) continue;
       const text = fs.readFileSync(p, 'utf8');
-      for (const m of text.matchAll(IMPORT_RE)) {
+      for (const m of text.matchAll(LAYER_IMPORT_RE)) {
         const code = '#' + (m[1] || m[2]).toUpperCase();
         const layer = code.slice(1);
         const sys = layerToSystem.get(layer);
         if (!sys) { unknown.push(`${path.relative(repoRoot, p)} 引入未知层别名 ${code}`); continue; }
         if (!used.has(sys)) used.set(sys, new Set());
         used.get(sys).add(layer);
+      }
+      for (const m of text.matchAll(SYSTEM_IMPORT_RE)) {
+        const sys = m[1] || m[2];
+        if (!systemNames.has(sys)) { unknown.push(`${path.relative(repoRoot, p)} 引入未知系统门面 #platform/${sys}`); continue; }
+        if (!used.has(sys)) used.set(sys, new Set());
+        used.get(sys).add(`#platform/${sys}`);
       }
     }
   })(projectDir);
@@ -72,9 +80,8 @@ for (const id of projects) {
   const pjFile = path.join(projectsDir, id, 'project.json');
   let pj;
   try { pj = JSON.parse(fs.readFileSync(pjFile, 'utf8')); } catch { errors.push(`projects/${id}/project.json 不是合法 JSON`); continue; }
-  if (pj.systems === undefined) continue; // 未声明 systems 的项目暂不强制（按各自补齐后自动纳入）
   enforced.push(id);
-  if (!Array.isArray(pj.systems) || pj.systems.some((x) => typeof x !== 'string' || !x)) { errors.push(`projects/${id}/project.json 的 systems 必须是非空字符串数组`); continue; }
+  if (!Array.isArray(pj.systems) || pj.systems.some((x) => typeof x !== 'string' || !x)) { errors.push(`projects/${id}/project.json 缺少合法的 systems 数组（所有项目必须声明实际使用的 System，禁止静默绕过）`); continue; }
   const declared = pj.systems;
   const declSet = new Set(declared);
   if (declSet.size !== declared.length) errors.push(`projects/${id}/project.json 的 systems 有重复项`);
@@ -85,7 +92,7 @@ for (const id of projects) {
   const { used, unknown } = scanProjectUsage(path.join(projectsDir, id));
   errors.push(...unknown);
   for (const [sys, layers] of used) {
-    if (!declSet.has(sys)) errors.push(`projects/${id} 源码使用了 ${[...layers].sort().map((l) => '#' + l.toLowerCase()).join('、')}（属 ${sys}），但 project.json.systems 未声明 ${sys}`);
+    if (!declSet.has(sys)) errors.push(`projects/${id} 源码使用了 ${[...layers].sort().map((l) => (l.startsWith('#') ? l : '#' + l.toLowerCase())).join('、')}（属 ${sys}），但 project.json.systems 未声明 ${sys}`);
   }
   for (const sys of declared) {
     if (used.has(sys)) continue;
@@ -98,4 +105,4 @@ if (errors.length) {
   console.error(`系统装配检查失败（${errors.length} 项）：\n- ` + errors.join('\n- '));
   process.exit(1);
 }
-console.log(`系统装配检查通过：15 个系统门牌（README.md + catalog-info.yaml）与 catalog.json 投影一致；已声明 systems 的项目 ${enforced.length} 个（${enforced.join('、') || '无'}）装配声明与实际引用一致。`);
+console.log(`系统装配检查通过：15 个系统门牌（README.md + catalog-info.yaml）与 catalog.json 投影一致；全部 ${enforced.length} 个项目（${enforced.join('、')}）均已声明 systems 且与实际引用一致。`);

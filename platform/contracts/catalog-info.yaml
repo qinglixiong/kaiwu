@@ -8,6 +8,8 @@ metadata:
   tags:
     - "kaiwu"
     - "core"
+  annotations:
+    "kaiwu.dev/system-entry": "platform/contracts/index.mjs"
 spec:
   owner: "group:platform/contracts"
   lifecycle: "production"
