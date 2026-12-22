@@ -1,12 +1,13 @@
 #!/usr/bin/env node
-// 门禁：项目层规范与统一装配（projects/ 目录即项目；地基只按目录发现，不硬编码项目名）
+// 门禁：项目层规范与统一装配（项目是主体、平台是可复用能力库；projects/ 目录即独立项目；平台只按目录发现，不硬编码项目名）
 // 用法：node governance/J03_rules/门禁/检查项目.mjs
 // 约束：① projects/<id> 结构（project.json / modules/{business,manage}/<模块>/module.json / pages/<页>/{page.json,view.mjs} / server.mjs / tests）
 //       ② id 等于目录名、无嵌套 .git、顶层只允许约定条目
 //       ③ 项目只经 #别名、项目内相对路径或 node: 内建引用（不逃出项目根、不互引、不写裸包名）
 //       ④ skeleton 运行时不写死项目名（组合根零项目引用）
-//       ⑤ shell.config.mjs 是唯一装配开关：design.theme 存在、apps.mount 项目/分区有效、dev 端口不与 example 冲突
+//       ⑤ shell.config.mjs 是本仓开发/交付的统一装配开关：design.theme 存在、apps.mount 项目/分区有效、dev 端口不与 example 冲突
 //       ⑥ 根 package.json 的公开面 imports 映射指向 ./platform/<system>/<layer>/src/index.mjs 且真实存在
+//       ⑦ 项目主体口径（ADR-0047）：现行文档/模板/系统总览不得写“长在平台/属于平台”，须写明项目为主体、平台系统按需选用
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -36,7 +37,7 @@ for (const f of ['shell.config.mjs', '启动.mjs', 'package.json']) {
   if (!fs.existsSync(path.join(repoRoot, f))) errors.push(`缺少根装配件：${f}`);
 }
 const projectsRoot = path.join(repoRoot, 'projects');
-if (!fs.existsSync(projectsRoot)) errors.push('缺少 projects/ 产品项目区（一项目一目录）');
+if (!fs.existsSync(projectsRoot)) errors.push('缺少 projects/ 独立项目区（一项目一目录）');
 const projectDirs = fs.existsSync(projectsRoot)
   ? fs.readdirSync(projectsRoot, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith('.') && e.name !== 'node_modules').map((e) => e.name).sort()
   : [];
@@ -99,7 +100,7 @@ for (const id of projectDirs) {
   }
   if (runtime === 'standalone') {
     const serverSrc = fs.readFileSync(path.join(dir, 'server.mjs'), 'utf8');
-    if (/createServer\s*\(|\.listen\s*\(/.test(serverSrc)) errors.push(`projects/${id}/server.mjs 是 standalone 项目，不得自己 createServer/listen 另占端口（由 C05 宿主按 /<id>/ 前缀挂载，导出 handler）`);
+    if (/createServer\s*\(|\.listen\s*\(/.test(serverSrc)) errors.push(`projects/${id}/server.mjs 是 standalone 项目，本仓开发期不另占端口（由统一开发服务按 /<id>/ 前缀托管，导出 handler；独立部署走交付构建）`);
     if (!/handler/.test(serverSrc)) errors.push(`projects/${id}/server.mjs 是 standalone 项目，必须导出 handler(req,res,ctx)`);
   }
   const modulesDir = path.join(dir, 'modules');
@@ -283,9 +284,38 @@ else {
   }
 }
 
+/* ⑦ 项目主体口径（R-PROJ-02，ADR-0047）：项目是主体、平台是可复用能力库；防止归属措辞回潮 */
+const BAD_RELATION_RE = /长在平台|项目属于平台|平台属于项目|平台内项目|资产永远只长在平台|只长在平台里/;
+const relationDocs = [
+  ['README.md', path.join(repoRoot, 'README.md')],
+  ['platform/governance/J02_docs/分层标准.md', path.join(skeletonRoot, 'governance/J02_docs/分层标准.md')],
+  ['platform/governance/J05_assets/模板/项目/README.md.tpl', path.join(skeletonRoot, 'governance/J05_assets/模板/项目/README.md.tpl')],
+  ['platform/delivery/I01_build/generators/derived-project/pages/system-catalog-page.mjs', path.join(skeletonRoot, 'delivery/I01_build/generators/derived-project/pages/system-catalog-page.mjs')],
+];
+for (const [label, abs] of relationDocs) {
+  if (!fs.existsSync(abs)) { errors.push(`项目主体口径检查缺文件：${label}`); continue; }
+  const hit = fs.readFileSync(abs, 'utf8').match(BAD_RELATION_RE);
+  if (hit) errors.push(`${label} 出现平台归属类措辞「${hit[0]}」：项目是主体、平台系统按需选用（ADR-0047）`);
+}
+const readmeAbs = path.join(repoRoot, 'README.md');
+if (fs.existsSync(readmeAbs)) {
+  const src = fs.readFileSync(readmeAbs, 'utf8');
+  for (const word of ['独立项目', '按需']) if (!src.includes(word)) errors.push(`README.md 缺少项目主体口径关键词「${word}」（ADR-0047）`);
+}
+const stdAbs = path.join(skeletonRoot, 'governance/J02_docs/分层标准.md');
+if (fs.existsSync(stdAbs)) {
+  const src = fs.readFileSync(stdAbs, 'utf8');
+  for (const word of ['项目是主体', '可复用平台能力库', 'ADR-0047']) if (!src.includes(word)) errors.push(`分层标准.md 缺少项目主体口径关键词「${word}」（ADR-0047）`);
+}
+const tplAbs = path.join(skeletonRoot, 'governance/J05_assets/模板/项目/README.md.tpl');
+if (fs.existsSync(tplAbs)) {
+  const src = fs.readFileSync(tplAbs, 'utf8');
+  for (const word of ['独立项目', '按需选用']) if (!src.includes(word)) errors.push(`脚手架项目模板 README 缺少项目主体口径关键词「${word}」（ADR-0047）`);
+}
+
 if (errors.length) {
   console.error('项目层与统一装配门禁未通过：');
   for (const e of errors) console.error(' ✗ ' + e);
   process.exit(1);
 }
-console.log(`✓ 项目层与统一装配：${projects.size} 个项目 / ${[...projects.values()].reduce((s, p) => s + p.pageCount, 0)} 个页面 / ${Object.keys(config?.apps ?? {}).length} 个交付剖面；引用不越界、装配开关有效、端口无冲突`);
+console.log(`✓ 项目层与统一装配：${projects.size} 个项目 / ${[...projects.values()].reduce((s, p) => s + p.pageCount, 0)} 个页面 / ${Object.keys(config?.apps ?? {}).length} 个交付剖面；引用不越界、装配开关有效、项目主体口径一致、端口无冲突`);

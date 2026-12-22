@@ -441,7 +441,7 @@ if (data) {
       if (!fs.existsSync(f)) continue;
       if (!h.includes(`<code>${id}</code>`)) errors.push(`平台系统总览缺项目装配行：${id}`);
     }
-    for (const word of ['Domain 领域', 'System 系统', 'Component 层组件', '项目装配', 'ADR-0046']) {
+    for (const word of ['Domain 领域', 'System 系统', 'Component 层组件', '项目装配', 'ADR-0046', '项目是主体', '按需选用', '不代表归属', 'experimental']) {
       if (!h.includes(word)) errors.push(`平台系统总览缺口径说明：${word}`);
     }
     if (!h.includes('#platform/contracts') || !h.includes('#platform/data')) errors.push('平台系统总览缺系统门面试点入口（contracts/data）');

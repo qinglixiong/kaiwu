@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-// 门禁 R-ARCH-08：系统自描述（门牌）与项目装配约束
+// 门禁 R-ARCH-08：系统自描述（门牌）与项目能力选用声明（项目为主体、平台系统按需选用，ADR-0047）
 //   1) 15 个 System 的 platform/<system>/README.md 与 catalog-info.yaml 必须存在且与 catalog.json 投影逐字节一致（漂移即红→重跑 software-catalog 生成器）
 //   2) 所有项目都必须在 project.json 声明 systems（缺字段/空数组=红，不允许静默绕过）：
 //      源码（不含 tests/ 与 out/ 等）中 #层码 别名引用的层（或 #platform/<system> 系统门面），其所属 System 必须在 systems 中；
+//      runtime: host（含缺省）视为项目选用 host 系统的通用宿主能力，systems 必须包含 host；
 //      声明了却未被使用的 System 须在 systemReservations 写明理由，否则要求删除声明保持最小。
 // 真源：governance/J02_docs/software-catalog/catalog.json；生成器：delivery/I01_build/generators/software-catalog/build.mjs
 // 用法：node governance/J03_rules/门禁/检查系统装配.mjs
@@ -91,6 +92,11 @@ for (const id of projects) {
 
   const { used, unknown } = scanProjectUsage(path.join(projectsDir, id));
   errors.push(...unknown);
+  const runtime = pj.runtime ?? 'host';
+  if (runtime === 'host') {
+    if (!declSet.has('host')) errors.push(`projects/${id} 使用 host 运行形态（runtime 缺省即 host），即选用了 host 系统的通用宿主能力，但 project.json.systems 未声明 host`);
+    if (!used.has('host')) used.set('host', new Set(['runtime:host']));
+  }
   for (const [sys, layers] of used) {
     if (!declSet.has(sys)) errors.push(`projects/${id} 源码使用了 ${[...layers].sort().map((l) => (l.startsWith('#') ? l : '#' + l.toLowerCase())).join('、')}（属 ${sys}），但 project.json.systems 未声明 ${sys}`);
   }
@@ -105,4 +111,4 @@ if (errors.length) {
   console.error(`系统装配检查失败（${errors.length} 项）：\n- ` + errors.join('\n- '));
   process.exit(1);
 }
-console.log(`系统装配检查通过：15 个系统门牌（README.md + catalog-info.yaml）与 catalog.json 投影一致；全部 ${enforced.length} 个项目（${enforced.join('、')}）均已声明 systems 且与实际引用一致。`);
+console.log(`系统装配检查通过：15 个系统门牌（README.md + catalog-info.yaml）与 catalog.json 投影一致；全部 ${enforced.length} 个项目（${enforced.join('、')}）均已声明选用的 systems（含 runtime:host ⇒ host）且与实际引用一致。`);

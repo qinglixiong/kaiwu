@@ -102,7 +102,8 @@ export function renderSystemReadme(system, idx, rev) {
   lines.push(`| Lifecycle | ${cell(spec.lifecycle)} |`);
   lines.push(`| 组件数 | ${layers.length} 层 |`);
   lines.push('', '## 怎么用', '');
-  lines.push(`- **项目装配**：在 \`projects/<id>/project.json\` 的 \`systems\` 中声明 \`${cell(name)}\`（门禁 R-ARCH-08 校验；未声明不得引用）。`);
+  lines.push(`- **项目按需选用**：项目是主体，本系统是可复用平台能力；需要时在 \`projects/<id>/project.json\` 的 \`systems\` 中声明 \`${cell(name)}\`（门禁 R-ARCH-08 校验；源码引用必须声明对应系统；\`runtime: host\`（含缺省）须声明 \`host\`）。`);
+  if (spec.lifecycle !== 'production') lines.push(`- **稳定性提示**：本系统 lifecycle=${cell(spec.lifecycle)}，属于实验性能力，不是稳定可选；新项目默认不选用，须显式评估后再声明。`);
   const entry = system.metadata.annotations?.['kaiwu.dev/system-entry'];
   if (entry) lines.push(`- **代码入口（系统门面）**：\`import * as api from '#platform/${cell(name)}'\`，入口 \`${cell(shortPath(entry))}\`；也可按归位层使用 \`#层码\` 正门。`);
   else lines.push('- **代码入口**：按归位层使用 `#层码` 正门（本系统暂未启用系统级门面，准入标准见 ADR-0046）。');
@@ -188,12 +189,12 @@ export function renderCatalog(catalog, idx, rev) {
   const prod = systems.filter((s) => s.spec.lifecycle === 'production').length;
   const exp = systems.filter((s) => s.spec.lifecycle === 'experimental').length;
   const lines = [GENERATED_HEAD, '', '# kaiwu 平台软件目录（Software Catalog）', ''];
-  lines.push('> 顶层看系统，系统内部看层。每个 System 是一件可独立演进的平台资产；Component 是它名下的原分层（83 层全部归位、一层一主）；API 是它对外的契约。实体字段沿用行业通用模型（kind / metadata.name / spec.owner / spec.lifecycle / dependsOn / providesApis / consumesApis）。', '');
+  lines.push('> 顶层看系统，系统内部看层。每个 System 是一件可独立演进的平台资产；Component 是它名下的原分层（83 层全部归位、一层一主）；API 是它对外的契约。实体字段沿用行业通用模型（kind / metadata.name / spec.owner / spec.lifecycle / dependsOn / providesApis / consumesApis）。**项目是主体，平台是可复用能力库：项目按需选用本目录里的 System，装配不代表归属。**', '');
   lines.push('## 怎么用', '');
-  lines.push('- 决策与新人：看下面「系统总表」与「层级图」，细节进 `entries/<system>.md`；', '- 项目：`projects/<id>/project.json` 的 `systems` 必填（只写 System 名，写错或漏写由门禁拦）；', '- 代码：默认按归位层的 `#层码` 正门；声明了 `kaiwu.dev/system-entry` 的系统可经 `#platform/<system>` 系统门面（ADR-0046 试点）；', '- 改边界：先改 `catalog.json`，再跑生成器与门禁；本文件与 `entries/` 是投影，不手改；', '- 一条命令：`node platform/governance/J03_rules/门禁/检查软件目录.mjs`。', '');
+  lines.push('- 决策与新人：看下面「系统总表」与「层级图」，细节进 `entries/<system>.md`；', '- 项目：项目是主体，按需在 `projects/<id>/project.json` 的 `systems` 选用 System（只写 System 名，写错或漏写由门禁拦；`runtime: host`（含缺省）须声明 `host`）；', '- 代码：默认按归位层的 `#层码` 正门；声明了 `kaiwu.dev/system-entry` 的系统可经 `#platform/<system>` 系统门面（ADR-0046 试点）；', '- 改边界：先改 `catalog.json`，再跑生成器与门禁；本文件与 `entries/` 是投影，不手改；', '- 一条命令：`node platform/governance/J03_rules/门禁/检查软件目录.mjs`。', '');
   lines.push('## 总览', '');
   lines.push(`- Domain ${(catalog.domains || []).length} 个 / System ${systems.length} 个 / Component ${components.length} 个 / API ${apis.length} 个`);
-  lines.push(`- System lifecycle：production ${prod} 个 / experimental ${exp} 个`, '');
+  lines.push(`- System lifecycle：production ${prod} 个（稳定可选） / experimental ${exp} 个（实验性，不是稳定可选，新项目默认不选用）`, '');
   lines.push('## 系统总表', '', '| Domain | System | 中文 | 一句话职责 | owner | lifecycle | 层数 | 归位层 |', '|---|---|---|---|---|---|---|---|');
   for (const s of systems) {
     const layers = (idx.compBySystem.get(s.metadata.name) || []).map((c) => c.spec.layer).join(' ');

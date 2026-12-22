@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// 新建项目脚手架（J05 模板 + J06 CLI）：按平台标准生成一个可通过门禁的最小项目。
+// 新建项目脚手架（J05 模板 + J06 CLI）：按平台标准生成一个项目独立、能力按需选用的最小项目。
 // 用法：
 //   node platform/quality/J06_scripts/脚本/新建项目.mjs --id <kebab-id> --title "<标题>" [--description "<一句话>"] [--systems app-shell,host] [--order 90] [--icon grid]
 // 产物：projects/<id>/{project.json,server.mjs,README.md,modules/,tests/,docs/}（docs/generated 由 live-docs 生成）
-// 口径：systems 只填实际使用的 System；模板页面使用 #a01，因此 app-shell 必含（缺省自动加入并提示）。
+// 口径（ADR-0047）：项目是主体；模板生成 runtime:"host" 的项目，故自动选用 app-shell（页面用 #a01）与 host（通用宿主），其余系统按实际引用追加。
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -40,6 +40,7 @@ export function resolveSystems(raw, catalog) {
   const set = new Set(requested);
   let autoAdded = false;
   if (!set.has('app-shell')) { set.add('app-shell'); autoAdded = true; }
+  if (!set.has('host')) { set.add('host'); autoAdded = true; }
   return { systems: order.filter((s) => set.has(s)), autoAdded };
 }
 
@@ -57,6 +58,7 @@ export function buildProjectFiles({ id, title, description = '', systems, order 
     icon: String(icon || 'grid'),
     order: Math.floor(numOrder),
     description: cleanDesc,
+    runtime: 'host',
     defaultRoute: `/${id}/business/main/home`,
     systems: resolved,
   };
@@ -131,7 +133,7 @@ function usage() {
     '  --title "<中文名>"    项目显示名',
     '选填：',
     '  --description "<一句话>"  项目一页纸与清单里的描述',
-    '  --systems a,b            声明使用的 System（逗号分隔，必须已登记；缺省 app-shell，模板页面使用 #a01）',
+    '  --systems a,b            追加选用的 System（逗号分隔，必须已登记；模板自动选用 app-shell 与 host）',
     '  --order <数字>           项目切换器排序（默认 90，越大越靠后）',
     '  --icon <图标名>          项目图标（默认 grid）',
     '  --root <目录>            输出根（默认仓库根；用于测试/演练）',
@@ -158,7 +160,7 @@ function main() {
     });
   } catch (e) { console.error(`✗ ${e.message}`); process.exit(1); }
   console.log(`✓ 已创建项目 projects/${opts.id}（${built.manifest.title}），systems=${built.manifest.systems.join(', ')}`);
-  if (built.autoAdded) console.log('! 模板页面使用 #a01，已自动加入 app-shell；如页面改为不依赖它，请同步删减 project.json.systems');
+  if (built.autoAdded) console.log('! 模板生成 runtime:host 项目，已自动选用 app-shell（页面 #a01）与 host（通用宿主）；如改动 runtime/页面依赖请同步调整 project.json.systems');
   console.log('下一步：');
   console.log('  1. 编辑 docs/一页纸.md 与 docs/需求清单.md，写清范围与验收现象');
   console.log('  2. 先改 docs/contracts/*.openapi.json 再改 server.mjs 与页面（检查活文档会校验契约↔动作一致）');

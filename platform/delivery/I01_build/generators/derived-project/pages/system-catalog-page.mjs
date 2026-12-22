@@ -104,7 +104,7 @@ export function softwareCatalogPage({ skeleton, repoRoot }) {
     <div><b>${comps.length}</b><span>Component 层组件</span></div>
     <div><b>${projects.length}</b><span>已装配项目</span></div>
   </div>
-  <p class="note">怎么读：顶层按 5 个领域分组；每个 System 是独立可演进的平台资产，内部归位 83 个层组件；项目只声明它使用的 System（<code>project.json.systems</code>，门禁 R-ARCH-08 强制）。<code>#层码</code> 是层组件正门；带「系统门面」徽标的系统另提供 <code>#platform/&lt;system&gt;</code> 项目级入口（ADR-0046 试点）。</p>
+  <p class="note">怎么读：项目是主体，平台系统是可复用可选能力库，项目按需选用、装配不代表归属；顶层按 5 个领域分组，每个 System 是独立可演进的平台资产，内部归位 83 个层组件；项目在 <code>project.json.systems</code> 声明选用的 System（门禁 R-ARCH-08 强制；<code>runtime: host</code> 含缺省须声明 <code>host</code>）。lifecycle 为 <code>production</code> 的是稳定可选，<code>experimental</code> 是实验性能力、不是稳定可选，新项目默认不选用。<code>#层码</code> 是层组件正门；带「系统门面」徽标的系统另提供 <code>#platform/&lt;system&gt;</code> 项目级入口（ADR-0046 试点）。</p>
   <section>
     <h2>按领域看系统 <small>共 ${systems.length} 个 System / ${apis.length} 个 API</small></h2>
     ${domainCards}
