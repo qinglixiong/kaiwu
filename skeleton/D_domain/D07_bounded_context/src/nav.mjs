@@ -239,16 +239,6 @@ export function breadcrumbs(sections, activePath) {
     }
     return [];
 }
-/**
- * 校验真正渲染的导航：多项目时项目节点是切换器（左栏只显示当前项目的树），
- * 不占侧栏层级，必须先投影再套三级上限；单项目原样校验。
- */
-export function validateVisibleNav(sections) {
-    const projects = projectOptions(sections);
-    if (projects.length === 0)
-        return validateNav(sections);
-    return [...new Set(projects.flatMap((project) => validateNav(navForProject(sections, project.id))))];
-}
 /** 校验整棵树：返回人可读的错误清单，空数组 = 合法 */
 export function validateNav(sections) {
     const errors = [];

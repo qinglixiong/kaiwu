@@ -75,20 +75,15 @@
     },
     "R-NAME-03": {
       "strong": false,
-      "count": 1,
+      "count": 0,
       "note": "名词段作动词的 action 键存量只减不增；accounts.password/accounts.role 为待迁移白名单。",
-      "entries": [
-        {
-          "file": "projects/storefront/server.mjs",
-          "action": "orders.status"
-        }
-      ]
+      "entries": []
     },
     "R-COMPLEX-01": {
       "strong": false,
-      "count": 88,
+      "count": 70,
       "note": "复杂度报告型存量只减不增；桶文件（纯 export…from）豁免。",
-      "filesScanned": 397,
+      "filesScanned": 402,
       "over500": [
         {
           "file": "skeleton/A_client/A01_view/src/crud-runtime.client.mjs",
@@ -96,11 +91,7 @@
         },
         {
           "file": "skeleton/B_edge/B07_contract/src/contract-dx.mjs",
-          "lines": 535
-        },
-        {
-          "file": "skeleton/B_edge/B07_contract/src/resource-contract.mjs",
-          "lines": 613
+          "lines": 536
         },
         {
           "file": "skeleton/C_application/C01_service/src/crud-kit.mjs",
@@ -121,46 +112,16 @@
       ],
       "overFunc": [
         {
-          "file": "skeleton/A_client/A01_view/src/button.mjs",
-          "line": 40,
-          "name": "Button",
-          "lines": 93
-        },
-        {
           "file": "skeleton/A_client/A01_view/src/crud-runtime.client.mjs",
           "line": 107,
           "name": "mountCrudRuntime",
           "lines": 737
         },
         {
-          "file": "skeleton/A_client/A01_view/src/crud-view.mjs",
-          "line": 41,
-          "name": "buildCrudView",
-          "lines": 87
-        },
-        {
-          "file": "skeleton/A_client/A01_view/src/crud-view.mjs",
-          "line": 148,
-          "name": "renderCrudTable",
-          "lines": 119
-        },
-        {
           "file": "skeleton/A_client/A01_view/src/headless/interactive.mjs",
           "line": 304,
           "name": "renderTable",
           "lines": 162
-        },
-        {
-          "file": "skeleton/A_client/A01_view/src/select.mjs",
-          "line": 13,
-          "name": "Select",
-          "lines": 81
-        },
-        {
-          "file": "skeleton/A_client/A01_view/src/table.mjs",
-          "line": 68,
-          "name": "Table",
-          "lines": 262
         },
         {
           "file": "skeleton/A_client/A02_interaction/src/headless/form.mjs",
@@ -194,13 +155,13 @@
         },
         {
           "file": "skeleton/B_edge/B07_contract/src/contract-dx.mjs",
-          "line": 198,
+          "line": 199,
           "name": "lintContract",
           "lines": 107
         },
         {
           "file": "skeleton/B_edge/B07_contract/src/contract-dx.mjs",
-          "line": 387,
+          "line": 388,
           "name": "deriveContractBundle",
           "lines": 82
         },
@@ -277,18 +238,6 @@
           "lines": 482
         },
         {
-          "file": "skeleton/C_application/C05_composition_root/src/app/shell.mjs",
-          "line": 30,
-          "name": "renderConsoleShell",
-          "lines": 264
-        },
-        {
-          "file": "skeleton/C_application/C05_composition_root/src/compose/config.mjs",
-          "line": 21,
-          "name": "validateConfig",
-          "lines": 81
-        },
-        {
           "file": "skeleton/C_application/C05_composition_root/src/composition-root.mjs",
           "line": 82,
           "name": "composeApplication",
@@ -359,18 +308,6 @@
           "line": 24,
           "name": "withCacheAside",
           "lines": 132
-        },
-        {
-          "file": "skeleton/E_data/E04_persistence/src/json_file_store.mjs",
-          "line": 16,
-          "name": "createJsonFileStore",
-          "lines": 84
-        },
-        {
-          "file": "skeleton/E_data/E04_persistence/src/kv.mjs",
-          "line": 38,
-          "name": "createKvDataSource",
-          "lines": 81
         },
         {
           "file": "skeleton/E_data/E04_persistence/src/local.mjs",
@@ -559,40 +496,7 @@
           "lines": 458
         }
       ],
-      "overExports": [
-        {
-          "file": "skeleton/A_client/A01_view/src/headless/interactive.mjs",
-          "exports": 43
-        },
-        {
-          "file": "skeleton/A_client/A01_view/src/index.mjs",
-          "exports": 42
-        },
-        {
-          "file": "skeleton/A_client/A03_state/src/crud.mjs",
-          "exports": 62
-        },
-        {
-          "file": "skeleton/A_client/A03_state/src/index.mjs",
-          "exports": 45
-        },
-        {
-          "file": "skeleton/B_edge/B07_contract/src/resource-contract.mjs",
-          "exports": 29
-        },
-        {
-          "file": "skeleton/D_domain/D01_service/src/crud-rules.mjs",
-          "exports": 33
-        },
-        {
-          "file": "skeleton/D_domain/D01_service/src/report-rules.mjs",
-          "exports": 33
-        },
-        {
-          "file": "skeleton/D_domain/D07_bounded_context/src/nav.mjs",
-          "exports": 26
-        }
-      ]
+      "overExports": []
     },
     "R-ERR-03": {
       "strong": false,

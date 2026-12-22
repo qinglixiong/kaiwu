@@ -15,7 +15,8 @@ export { HTTP_CSP, HTTP_HSTS, HTTP_MAX_JSON_BYTES, HTTP_SECURITY_HEADERS, securi
 export { IDEMPOTENCY_HEADER, IDEMPOTENCY_TTL_MS, IdempotencyError, beginIdempotency, canonicalJson, completeIdempotency, decideIdempotency, fingerprintPayload, idempotencyExpired, idempotencyId, isValidIdempotencyKey, isWriteMethod } from './idempotency.mjs';
 export { DEFAULT_LAYOUT_CONST, GEOMETRY_BASE_WIDTH, shouldAutoCollapse, solveLayout } from './layout.mjs';
 export { buildAppNav, findModulePage, resolveModuleTab, validateModules, validatePlacements } from './module.mjs';
-export { activationPath, activeNavPath, attrsOf, behaviorOf, blockedOf, breadcrumbs, canCollapse, deriveNavPermissions, filterNavByAccess, findActivePath, flattenLeaves, iconLeaves, isGroup, isNodeActive, isOpen, isReachable, kindOf, navForProject, projectOfPath, projectOptions, reachableChildren, resolvedOpen, sectionEntry, splitSections, validateNav, validateVisibleNav } from './nav.mjs';
+export { activationPath, activeNavPath, attrsOf, behaviorOf, blockedOf, breadcrumbs, canCollapse, deriveNavPermissions, filterNavByAccess, findActivePath, flattenLeaves, iconLeaves, isGroup, isNodeActive, isOpen, isReachable, kindOf, navForProject, projectOfPath, projectOptions, reachableChildren, resolvedOpen, sectionEntry, splitSections, validateNav } from './nav.mjs';
+export { validateVisibleNav } from './nav-validation.mjs';
 export { paginateCursor, paginateOffset } from './pagination.mjs';
 export { canAll, canAny, permissionGranted } from './permission.mjs';
 export { ANONYMOUS, decide, ipMatches, policyRevision } from './policy.mjs';

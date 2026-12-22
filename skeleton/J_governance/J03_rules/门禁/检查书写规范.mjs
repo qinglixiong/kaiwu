@@ -317,15 +317,21 @@ function isBarrelIndex(text) {
 }
 function countExports(text) {
   let n = 0;
-  for (const line of text.split('\n')) {
-    const m = /^\s*export\b(.*)$/.exec(line);
-    if (!m) continue;
-    const rest = m[1];
-    if (/^default\b/.test(rest)) { n++; continue; }
-    if (/^\s*\*\s+from\b/.test(rest)) { n++; continue; }
-    const brace = /\{([^}]*)\}/.exec(rest);
-    if (brace) { n += brace[1].split(',').map((s) => s.trim()).filter(Boolean).length; continue; }
+  const re = /^[ \t]*export\b/gm;
+  let m;
+  while ((m = re.exec(text))) {
+    const rest = text.slice(m.index + m[0].length);
+    if (/^\s*default\b/.test(rest)) { n++; continue; }
+    if (/^\s*\*\s*(?:from|as)\b/.test(rest)) { n++; continue; }
     if (/^\s*(function|const|let|var|class)\b/.test(rest)) { n++; continue; }
+    if (/^\s*\{/.test(rest)) {
+      const open = rest.indexOf('{');
+      const close = matchBracket(rest, open, '{', '}');
+      if (close !== -1) {
+        n += rest.slice(open + 1, close).split(',').map((s) => s.trim()).filter(Boolean).length;
+        continue;
+      }
+    }
     n++;
   }
   return n;

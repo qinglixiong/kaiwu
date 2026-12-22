@@ -4,8 +4,9 @@
  * 只做声明与派生，不写库、不调用模型、不使用 eval/Function。
  */
 import {
-  defineResourceContract, FIELD_TYPES, allVerbsOf, permissionsOf, workflowActionsOf, relationsOf, rowPolicyOf,
+  defineResourceContract, FIELD_TYPES, allVerbsOf, permissionsOf, workflowActionsOf, rowPolicyOf,
 } from './resource-contract.mjs';
+import { relationsOf } from './resource-contract-accessors.mjs';
 import { aiToolsFromContract } from './resource-ai.mjs';
 
 export class ContractDxError extends Error {

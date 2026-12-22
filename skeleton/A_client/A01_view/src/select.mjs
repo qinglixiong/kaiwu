@@ -10,27 +10,18 @@ const PROPS = [
 ];
 const SIZES = Object.freeze(['sm', 'md', 'lg']);
 
-export function Select(props = {}, content) {
-  assertProps('Select', props, PROPS);
-  const size = pickEnum('Select', 'size', props.size, SIZES, 'md');
-  const open = pickBool('Select', 'open', props.open);
-  const disabled = pickBool('Select', 'disabled', props.disabled);
-  const invalid = pickBool('Select', 'invalid', props.invalid);
-  const onChange = pickFn('Select', 'onChange', props.onChange);
-  const onOpenChange = pickFn('Select', 'onOpenChange', props.onOpenChange);
-  const options = props.options;
+function validateOptions(options) {
   if (!Array.isArray(options) || options.length === 0) throw new TypeError('Select 属性 options 必须是非空数组');
   for (const o of options) {
     if (!o || typeof o !== 'object' || o.value === undefined || typeof o.label !== 'string') {
       throw new TypeError('Select 选项必须是 { value, label, disabled? }');
     }
   }
-  const selected = options.find((o) => String(o.value) === String(props.value));
-  const state = disabled ? 'disabled' : invalid ? 'invalid' : open ? 'open' : 'default';
-  const id = props.id;
-  const menuId = id ? `${id}-listbox` : undefined;
+  return options;
+}
 
-  const trigger = h(
+function buildSelectTrigger(props, { id, menuId, open, disabled, invalid, selected, onOpenChange }) {
+  return h(
     'button',
     {
       type: 'button',
@@ -55,8 +46,10 @@ export function Select(props = {}, content) {
       h('svg', { class: 'select__chevron', width: 14, height: 14, viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' }, h('use', { href: '#icon-chevron-down' })),
     ],
   );
+}
 
-  const menu = h(
+function buildSelectMenu({ menuId, open, options, selected, onChange }) {
+  return h(
     'ul',
     { class: 'select__menu', id: menuId, role: 'listbox', hidden: open ? undefined : true },
     options.map((o) =>
@@ -74,7 +67,23 @@ export function Select(props = {}, content) {
       ),
     ),
   );
+}
 
+export function Select(props = {}, content) {
+  assertProps('Select', props, PROPS);
+  const size = pickEnum('Select', 'size', props.size, SIZES, 'md');
+  const open = pickBool('Select', 'open', props.open);
+  const disabled = pickBool('Select', 'disabled', props.disabled);
+  const invalid = pickBool('Select', 'invalid', props.invalid);
+  const onChange = pickFn('Select', 'onChange', props.onChange);
+  const onOpenChange = pickFn('Select', 'onOpenChange', props.onOpenChange);
+  const options = validateOptions(props.options);
+  const selected = options.find((o) => String(o.value) === String(props.value));
+  const state = disabled ? 'disabled' : invalid ? 'invalid' : open ? 'open' : 'default';
+  const id = props.id;
+  const menuId = id ? `${id}-listbox` : undefined;
+  const trigger = buildSelectTrigger(props, { id, menuId, open, disabled, invalid, selected, onOpenChange });
+  const menu = buildSelectMenu({ menuId, open, options, selected, onChange });
   return h(
     'div',
     {

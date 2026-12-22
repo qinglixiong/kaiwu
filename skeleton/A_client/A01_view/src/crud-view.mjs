@@ -38,24 +38,24 @@ function publicField(f) {
  * @param {object} contract B07 资源契约
  * @param {{ can?: (permission: string) => boolean, dictionaries?: Record<string, Array<{value:string,label:string}>> }} [options]
  */
-export function buildCrudView(contract, options = {}) {
-  if (!contract || typeof contract !== 'object' || !Array.isArray(contract.fields)) throw new TypeError('buildCrudView 需要资源契约');
-  const can = typeof options.can === 'function' ? options.can : () => true;
-  const dicts = options.dictionaries ?? {};
-  const permissions = permissionsOf(contract);
-  const withDict = (f) => (dicts[f.name] ? { ...f, dict: dicts[f.name] } : f);
-
-  const columns = contract.fields
+function buildCrudColumns(contract, dicts) {
+  return contract.fields
     .filter((f) => f.list !== false)
     .map((f) => {
       const base = publicField(f);
       const dict = dicts[f.name];
       return dict ? { ...base, dict } : base;
     });
-  const filters = contract.fields
-    .filter((f) => f.query !== false && f.query !== undefined && f.query !== false)
-    .map((f) => ({ ...withDict(publicField(f)), query: f.query }));
-  const formFields = contract.fields
+}
+
+function buildCrudFilters(contract, dicts) {
+  return contract.fields
+    .filter((f) => f.query !== false && f.query !== undefined)
+    .map((f) => ({ ...(dicts[f.name] ? { ...publicField(f), dict: dicts[f.name] } : publicField(f)), query: f.query }));
+}
+
+function buildCrudFormFields(contract, dicts, can) {
+  return contract.fields
     .filter((f) => f.form !== false && !f.readonly)
     .map((f) => {
       const base = publicField(f);
@@ -63,10 +63,9 @@ export function buildCrudView(contract, options = {}) {
       if (writeNeed && !can(writeNeed)) return { ...base, readonly: true, writeRestricted: true };
       return base;
     });
-  const searchFields = contract.fields
-    .filter((f) => (f.searchable || f.query === 'like') && !f.sensitive && !f.readPermission)
-    .map((f) => f.name);
+}
 
+function buildCrudCapabilities(contract, permissions, can) {
   const readOnly = contract.readOnly === true;
   const actions = Object.freeze({
     create: !readOnly && can(permissions.add),
@@ -86,7 +85,12 @@ export function buildCrudView(contract, options = {}) {
     readOnly,
     include: Array.isArray(contract.relations) ? contract.relations.map((r) => r.name) : [],
   });
-  const workflow = contract.workflow ? Object.freeze({
+  return { readOnly, actions, capabilities };
+}
+
+function buildCrudWorkflow(contract, can) {
+  if (!contract.workflow) return null;
+  return Object.freeze({
     stateField: contract.workflow.stateField,
     actions: Object.freeze(Object.values(contract.workflow.actions).map((a) => Object.freeze({
       name: a.name,
@@ -96,8 +100,11 @@ export function buildCrudView(contract, options = {}) {
       confirm: a.confirm === true,
       allowed: can(a.permission),
     }))),
-  }) : null;
-  const relations = Object.freeze((contract.relations ?? []).map((r) => Object.freeze({
+  });
+}
+
+function buildCrudRelations(contract) {
+  return Object.freeze((contract.relations ?? []).map((r) => Object.freeze({
     name: r.name,
     label: r.label ?? r.name,
     type: r.type,
@@ -105,7 +112,25 @@ export function buildCrudView(contract, options = {}) {
     ...(r.foreignKey ? { foreignKey: r.foreignKey } : {}),
     ...(r.type === 'belongsTo' ? { field: r.foreignKey } : {}),
   })));
+}
 
+/**
+ * 契约 → 页面视图模型。
+ * @param {object} contract B07 资源契约
+ * @param {{ can?: (permission: string) => boolean, dictionaries?: Record<string, Array<{value:string,label:string}>> }} [options]
+ */
+export function buildCrudView(contract, options = {}) {
+  if (!contract || typeof contract !== 'object' || !Array.isArray(contract.fields)) throw new TypeError('buildCrudView 需要资源契约');
+  const can = typeof options.can === 'function' ? options.can : () => true;
+  const dicts = options.dictionaries ?? {};
+  const permissions = permissionsOf(contract);
+  const columns = buildCrudColumns(contract, dicts);
+  const filters = buildCrudFilters(contract, dicts);
+  const formFields = buildCrudFormFields(contract, dicts, can);
+  const searchFields = contract.fields
+    .filter((f) => (f.searchable || f.query === 'like') && !f.sensitive && !f.readPermission)
+    .map((f) => f.name);
+  const { readOnly, actions, capabilities } = buildCrudCapabilities(contract, permissions, can);
   return Object.freeze({
     resource: contract.name,
     title: contract.title,
@@ -119,8 +144,8 @@ export function buildCrudView(contract, options = {}) {
     permissions,
     actions,
     capabilities,
-    relations,
-    workflow,
+    relations: buildCrudRelations(contract),
+    workflow: buildCrudWorkflow(contract, can),
     readOnly,
     softDelete: contract.softDelete ? Object.freeze({ ...contract.softDelete }) : null,
   });
@@ -145,49 +170,49 @@ function displayValue(field, value, dictionaries) {
  * @param {ReturnType<typeof buildCrudView>} view
  * @param {{ status?: string, rows?: Array<object>, total?: number|null, error?: string|null, page?: number, pageSize?: number, rowActions?: boolean }} [state]
  */
-export function renderCrudTable(view, state = {}) {
-  const status = state.status ?? 'idle';
-  const rows = Array.isArray(state.rows) ? state.rows : [];
-  const runtime = state.runtime === true;
-  const keyword = state.keyword ?? '';
-  const filters = state.filters && typeof state.filters === 'object' ? state.filters : {};
-  const selectedIds = Array.isArray(state.selectedIds) ? state.selectedIds : [];
-  const sort = state.sort && typeof state.sort === 'object' ? state.sort : null;
-  const showDeleted = state.deleted === true;
+function pushCrudFilterFields(parts, view, runtime, filters) {
+  if (!runtime || !view.filters?.length) return;
+  parts.push('<form class="crud-resource__filters" data-role="filters" aria-label="筛选">');
+  for (const f of view.filters) {
+    const raw = filters[f.name];
+    const value = raw === undefined || raw === null ? '' : (Array.isArray(raw) ? raw : String(raw));
+    const id = `crud-filter-${f.name}`;
+    if (f.query === 'range') {
+      const lo = Array.isArray(value) ? value[0] ?? '' : '';
+      const hi = Array.isArray(value) ? value[1] ?? '' : '';
+      parts.push(`<label for="${id}-min">${escapeHtml(f.label)}从</label><input id="${id}-min" type="text" name="filter-${escapeHtml(f.name)}-min" value="${escapeHtml(lo)}" inputmode="decimal">`);
+      parts.push(`<label for="${id}-max">${escapeHtml(f.label)}到</label><input id="${id}-max" type="text" name="filter-${escapeHtml(f.name)}-max" value="${escapeHtml(hi)}" inputmode="decimal">`);
+    } else if (f.type === 'enum' && Array.isArray(f.enum)) {
+      const opts = ['<option value="">全部</option>', ...f.enum.map((item) => `<option value="${escapeHtml(item)}"${String(value) === String(item) ? ' selected' : ''}>${escapeHtml(f.dict?.find((d) => String(d.value) === String(item))?.label ?? item)}</option>`)];
+      parts.push(`<label for="${id}">${escapeHtml(f.label)}</label><select id="${id}" name="filter-${escapeHtml(f.name)}">${opts.join('')}</select>`);
+    } else if (f.type === 'boolean') {
+      const val = value === true || value === 'true' ? 'true' : value === false || value === 'false' ? 'false' : '';
+      parts.push(`<label for="${id}">${escapeHtml(f.label)}</label><select id="${id}" name="filter-${escapeHtml(f.name)}"><option value="">全部</option><option value="true"${val === 'true' ? ' selected' : ''}>是</option><option value="false"${val === 'false' ? ' selected' : ''}>否</option></select>`);
+    } else {
+      const type = f.type === 'date' ? 'date' : f.type === 'number' || f.type === 'integer' ? 'number' : 'text';
+      parts.push(`<label for="${id}">${escapeHtml(f.label)}</label><input id="${id}" type="${type}" name="filter-${escapeHtml(f.name)}" value="${escapeHtml(value)}">`);
+    }
+  }
+  parts.push('<button type="submit">筛选</button><button type="button" data-action="clear-filters">清空</button></form>');
+}
+
+function renderCrudTableHeader(view, runtime, keyword, filters) {
   const parts = [];
   parts.push(`<section class="crud-resource" data-resource="${escapeHtml(view.resource)}" aria-label="${escapeHtml(view.title)}">`);
   parts.push(`<header class="crud-resource__head"><h2>${escapeHtml(view.title)}</h2>`);
   if (view.searchable) {
     parts.push(`<label class="crud-resource__search">搜索<input type="search" name="keyword" data-role="search" aria-label="搜索${escapeHtml(view.title)}"${runtime && keyword ? ` value="${escapeHtml(keyword)}"` : ''}></label>`);
   }
-  if (runtime && view.filters?.length) {
-    parts.push('<form class="crud-resource__filters" data-role="filters" aria-label="筛选">');
-    for (const f of view.filters) {
-      const raw = filters[f.name];
-      const value = raw === undefined || raw === null ? '' : (Array.isArray(raw) ? raw : String(raw));
-      const id = `crud-filter-${f.name}`;
-      if (f.query === 'range') {
-        const lo = Array.isArray(value) ? value[0] ?? '' : '';
-        const hi = Array.isArray(value) ? value[1] ?? '' : '';
-        parts.push(`<label for="${id}-min">${escapeHtml(f.label)}从</label><input id="${id}-min" type="text" name="filter-${escapeHtml(f.name)}-min" value="${escapeHtml(lo)}" inputmode="decimal">`);
-        parts.push(`<label for="${id}-max">${escapeHtml(f.label)}到</label><input id="${id}-max" type="text" name="filter-${escapeHtml(f.name)}-max" value="${escapeHtml(hi)}" inputmode="decimal">`);
-      } else if (f.type === 'enum' && Array.isArray(f.enum)) {
-        const opts = ['<option value="">全部</option>', ...f.enum.map((item) => `<option value="${escapeHtml(item)}"${String(value) === String(item) ? ' selected' : ''}>${escapeHtml(f.dict?.find((d) => String(d.value) === String(item))?.label ?? item)}</option>`)];
-        parts.push(`<label for="${id}">${escapeHtml(f.label)}</label><select id="${id}" name="filter-${escapeHtml(f.name)}">${opts.join('')}</select>`);
-      } else if (f.type === 'boolean') {
-        const val = value === true || value === 'true' ? 'true' : value === false || value === 'false' ? 'false' : '';
-        parts.push(`<label for="${id}">${escapeHtml(f.label)}</label><select id="${id}" name="filter-${escapeHtml(f.name)}"><option value="">全部</option><option value="true"${val === 'true' ? ' selected' : ''}>是</option><option value="false"${val === 'false' ? ' selected' : ''}>否</option></select>`);
-      } else {
-        const type = f.type === 'date' ? 'date' : f.type === 'number' || f.type === 'integer' ? 'number' : 'text';
-        parts.push(`<label for="${id}">${escapeHtml(f.label)}</label><input id="${id}" type="${type}" name="filter-${escapeHtml(f.name)}" value="${escapeHtml(value)}">`);
-      }
-    }
-    parts.push('<button type="submit">筛选</button><button type="button" data-action="clear-filters">清空</button></form>');
-  }
+  pushCrudFilterFields(parts, view, runtime, filters);
   if (view.capabilities?.export) parts.push('<button type="button" data-action="export">导出 CSV</button>');
   if (view.capabilities?.import) parts.push('<button type="button" data-action="import">导入 CSV</button>');
   if (view.actions.create) parts.push(`<button type="button" data-action="create">新增${escapeHtml(view.title)}</button>`);
   parts.push('</header>');
+  return parts.join('');
+}
+
+function renderCrudToolbar(view, runtime, selectedIds, showDeleted) {
+  const parts = [];
   if (runtime && (view.capabilities?.batchUpdate || view.capabilities?.batchRemove || (view.softDelete && view.capabilities?.restore))) {
     parts.push('<div class="crud-resource__toolbar" data-role="toolbar">');
     if (view.capabilities.batchRemove) parts.push('<button type="button" data-action="batch-delete">批量删除</button>');
@@ -201,66 +226,105 @@ export function renderCrudTable(view, state = {}) {
     if (view.capabilities.batchUpdate) parts.push('<button type="button" data-action="batch-update">批量修改</button>');
     parts.push('</div>');
   }
-  if (status === 'loading') parts.push('<p role="status" data-state="loading">加载中…</p>');
-  if (status === 'error') parts.push(`<p role="alert" data-state="error">${escapeHtml(state.error ?? '加载失败')}</p>`);
-  if (status !== 'loading' && rows.length === 0) parts.push('<p role="status" data-state="empty">暂无数据</p>');
-  if (rows.length > 0) {
-    const selectable = view.capabilities?.batchUpdate || view.capabilities?.batchRemove;
-    const hasRowActions = view.actions.edit || view.actions.remove || (view.capabilities?.restore) || view.workflow?.actions?.length;
-    parts.push('<table class="crud-resource__table"><thead><tr>');
-    if (selectable) parts.push(runtime ? '<th scope="col"><input type="checkbox" data-role="select-all" aria-label="全选本页"></th>' : '<th scope="col"><span class="visually-hidden">选择</span></th>');
-    for (const col of view.columns) {
-      if (runtime) {
-        const active = sort && sort.field === col.name;
-        const ariaSort = active ? (sort.direction === 'desc' ? 'descending' : 'ascending') : 'none';
-        if (col.sortable !== false) {
-          const mark = active ? (sort.direction === 'desc' ? ' ▼' : ' ▲') : '';
-          parts.push(`<th scope="col" aria-sort="${ariaSort}"><button type="button" class="crud-sort" data-action="sort" data-field="${escapeHtml(col.name)}">${escapeHtml(col.label)}${mark}</button></th>`);
-        } else {
-          parts.push(`<th scope="col">${escapeHtml(col.label)}</th>`);
-        }
+  return parts.join('');
+}
+
+function renderCrudHeaderCells(view, runtime, sort) {
+  const parts = ['<table class="crud-resource__table"><thead><tr>'];
+  const selectable = view.capabilities?.batchUpdate || view.capabilities?.batchRemove;
+  const hasRowActions = view.actions.edit || view.actions.remove || (view.capabilities?.restore) || view.workflow?.actions?.length;
+  if (selectable) parts.push(runtime ? '<th scope="col"><input type="checkbox" data-role="select-all" aria-label="全选本页"></th>' : '<th scope="col"><span class="visually-hidden">选择</span></th>');
+  for (const col of view.columns) {
+    if (runtime) {
+      const active = sort && sort.field === col.name;
+      const ariaSort = active ? (sort.direction === 'desc' ? 'descending' : 'ascending') : 'none';
+      if (col.sortable !== false) {
+        const mark = active ? (sort.direction === 'desc' ? ' ▼' : ' ▲') : '';
+        parts.push(`<th scope="col" aria-sort="${ariaSort}"><button type="button" class="crud-sort" data-action="sort" data-field="${escapeHtml(col.name)}">${escapeHtml(col.label)}${mark}</button></th>`);
       } else {
         parts.push(`<th scope="col">${escapeHtml(col.label)}</th>`);
       }
+    } else {
+      parts.push(`<th scope="col">${escapeHtml(col.label)}</th>`);
     }
-    if (hasRowActions) parts.push('<th scope="col">操作</th>');
-    parts.push('</tr></thead><tbody>');
-    for (const row of rows) {
-      const id = escapeHtml(row.id ?? '');
-      const deleted = view.softDelete ? row[view.softDelete.deletedField] === true : false;
-      parts.push(`<tr data-id="${id}"${runtime && deleted ? ' data-deleted="true"' : ''}>`);
-      if (selectable) parts.push(`<td><input type="checkbox" data-role="row-select" value="${id}" aria-label="选择 ${id}"${selectedIds.includes(row.id) ? ' checked' : ''}></td>`);
-      for (const col of view.columns) parts.push(`<td>${escapeHtml(displayValue(col, row[col.name], col.dict ? { [col.name]: col.dict } : null))}</td>`);
-      if (hasRowActions) {
-        parts.push('<td class="crud-resource__actions">');
-        if (view.actions.edit && !deleted) parts.push(`<button type="button" data-action="edit" data-id="${id}">编辑</button>`);
-        if (view.workflow?.actions?.length && !deleted) {
-          const stateValue = row[view.workflow.stateField];
-          for (const act of view.workflow.actions) {
-            if (!act.allowed || !act.from.includes(stateValue)) continue;
-            parts.push(`<button type="button" data-action="workflow" data-verb="${escapeHtml(act.name)}" data-id="${id}" data-confirm="${act.confirm ? 'true' : 'false'}">${escapeHtml(act.title)}</button>`);
-          }
-        }
-        if (view.capabilities?.restore && deleted) parts.push(`<button type="button" data-action="restore" data-id="${id}">恢复</button>`);
-        if (runtime && view.capabilities?.purge && deleted) parts.push(`<button type="button" data-action="purge" data-id="${id}">彻底删除</button>`);
-        if (view.actions.remove && !deleted) parts.push(`<button type="button" data-action="delete" data-id="${id}">删除</button>`);
-        parts.push('</td>');
-      }
-      parts.push('</tr>');
+  }
+  if (hasRowActions) parts.push('<th scope="col">操作</th>');
+  parts.push('</tr></thead><tbody>');
+  return { parts, selectable, hasRowActions };
+}
+
+function renderCrudRowActions(view, runtime, row, id, deleted) {
+  const parts = ['<td class="crud-resource__actions">'];
+  if (view.actions.edit && !deleted) parts.push(`<button type="button" data-action="edit" data-id="${id}">编辑</button>`);
+  if (view.workflow?.actions?.length && !deleted) {
+    const stateValue = row[view.workflow.stateField];
+    for (const act of view.workflow.actions) {
+      if (!act.allowed || !act.from.includes(stateValue)) continue;
+      parts.push(`<button type="button" data-action="workflow" data-verb="${escapeHtml(act.name)}" data-id="${id}" data-confirm="${act.confirm ? 'true' : 'false'}">${escapeHtml(act.title)}</button>`);
     }
-    parts.push('</tbody></table>');
   }
-  if (state.total !== undefined && state.total !== null) {
-    const total = Number(state.total) || 0;
-    const pageNo = Number(state.page ?? 1) || 1;
-    const pageSize = Number(state.pageSize ?? view.pageSize ?? 20) || 20;
-    const pages = Math.max(1, Math.ceil(total / pageSize));
-    parts.push(`<nav class="crud-resource__pager" data-role="pager" aria-label="分页">`);
-    parts.push(`<button type="button" data-action="page-prev"${pageNo <= 1 ? ' disabled' : ''}>上一页</button>`);
-    parts.push(`<span data-role="summary">共 ${total} 条 · 第 ${pageNo} 页</span>`);
-    parts.push(`<button type="button" data-action="page-next"${pageNo >= pages ? ' disabled' : ''}>下一页</button>`);
-    parts.push('</nav>');
+  if (view.capabilities?.restore && deleted) parts.push(`<button type="button" data-action="restore" data-id="${id}">恢复</button>`);
+  if (runtime && view.capabilities?.purge && deleted) parts.push(`<button type="button" data-action="purge" data-id="${id}">彻底删除</button>`);
+  if (view.actions.remove && !deleted) parts.push(`<button type="button" data-action="delete" data-id="${id}">删除</button>`);
+  parts.push('</td>');
+  return parts.join('');
+}
+
+function renderCrudTableBody(view, runtime, rows, selectedIds, sort) {
+  if (rows.length === 0) return '';
+  const { parts, selectable, hasRowActions } = renderCrudHeaderCells(view, runtime, sort);
+  for (const row of rows) {
+    const id = escapeHtml(row.id ?? '');
+    const deleted = view.softDelete ? row[view.softDelete.deletedField] === true : false;
+    parts.push(`<tr data-id="${id}"${runtime && deleted ? ' data-deleted="true"' : ''}>`);
+    if (selectable) parts.push(`<td><input type="checkbox" data-role="row-select" value="${id}" aria-label="选择 ${id}"${selectedIds.includes(row.id) ? ' checked' : ''}></td>`);
+    for (const col of view.columns) parts.push(`<td>${escapeHtml(displayValue(col, row[col.name], col.dict ? { [col.name]: col.dict } : null))}</td>`);
+    if (hasRowActions) parts.push(renderCrudRowActions(view, runtime, row, id, deleted));
+    parts.push('</tr>');
   }
+  parts.push('</tbody></table>');
+  return parts.join('');
+}
+
+function renderCrudPager(view, state) {
+  if (state.total === undefined || state.total === null) return '';
+  const total = Number(state.total) || 0;
+  const pageNo = Number(state.page ?? 1) || 1;
+  const pageSize = Number(state.pageSize ?? view.pageSize ?? 20) || 20;
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  return [
+    '<nav class="crud-resource__pager" data-role="pager" aria-label="分页">',
+    `<button type="button" data-action="page-prev"${pageNo <= 1 ? ' disabled' : ''}>上一页</button>`,
+    `<span data-role="summary">共 ${total} 条 · 第 ${pageNo} 页</span>`,
+    `<button type="button" data-action="page-next"${pageNo >= pages ? ' disabled' : ''}>下一页</button>`,
+    '</nav>',
+  ].join('');
+}
+
+/**
+ * 渲染列表区（纯语义 HTML，不含脚本/样式）。
+ * @param {ReturnType<typeof buildCrudView>} view
+ * @param {{ status?: string, rows?: Array<object>, total?: number|null, error?: string|null, page?: number, pageSize?: number, rowActions?: boolean }} [state]
+ */
+export function renderCrudTable(view, state = {}) {
+  const status = state.status ?? 'idle';
+  const rows = Array.isArray(state.rows) ? state.rows : [];
+  const runtime = state.runtime === true;
+  const keyword = state.keyword ?? '';
+  const filters = state.filters && typeof state.filters === 'object' ? state.filters : {};
+  const selectedIds = Array.isArray(state.selectedIds) ? state.selectedIds : [];
+  const sort = state.sort && typeof state.sort === 'object' ? state.sort : null;
+  const showDeleted = state.deleted === true;
+  const parts = [renderCrudTableHeader(view, runtime, keyword, filters)];
+  const toolbar = renderCrudToolbar(view, runtime, selectedIds, showDeleted);
+  if (toolbar) parts.push(toolbar);
+  if (status === 'loading') parts.push('<p role="status" data-state="loading">加载中…</p>');
+  if (status === 'error') parts.push(`<p role="alert" data-state="error">${escapeHtml(state.error ?? '加载失败')}</p>`);
+  if (status !== 'loading' && rows.length === 0) parts.push('<p role="status" data-state="empty">暂无数据</p>');
+  const body = renderCrudTableBody(view, runtime, rows, selectedIds, sort);
+  if (body) parts.push(body);
+  const pager = renderCrudPager(view, state);
+  if (pager) parts.push(pager);
   parts.push('</section>');
   return parts.join('');
 }

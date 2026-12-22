@@ -13,6 +13,27 @@ function assertCollection(collection) {
   }
 }
 
+function readCollection(collection, { fileOf, cache, seed, write }) {
+  if (cache.has(collection)) return cache.get(collection);
+  const file = fileOf(collection);
+  let rows;
+  if (fs.existsSync(file)) {
+    try {
+      rows = JSON.parse(fs.readFileSync(file, 'utf8'));
+      if (!Array.isArray(rows)) rows = [];
+    } catch {
+      rows = [];
+    }
+  } else if (Array.isArray(seed[collection])) {
+    rows = seed[collection].map((r) => ({ ...r }));
+    write(collection, rows);
+  } else {
+    rows = [];
+  }
+  cache.set(collection, rows);
+  return rows;
+}
+
 export function createJsonFileStore({ dir, seed = {}, now = () => new Date().toISOString() } = {}) {
   if (typeof dir !== 'string' || !dir) throw new Error('createJsonFileStore 需要 dir');
   fs.mkdirSync(dir, { recursive: true });
@@ -21,27 +42,8 @@ export function createJsonFileStore({ dir, seed = {}, now = () => new Date().toI
     return path.join(dir, `${collection}.json`);
   };
   const cache = new Map();
-
-  function read(collection) {
-    if (cache.has(collection)) return cache.get(collection);
-    const file = fileOf(collection);
-    let rows;
-    if (fs.existsSync(file)) {
-      try {
-        rows = JSON.parse(fs.readFileSync(file, 'utf8'));
-        if (!Array.isArray(rows)) rows = [];
-      } catch {
-        rows = [];
-      }
-    } else if (Array.isArray(seed[collection])) {
-      rows = seed[collection].map((r) => ({ ...r }));
-      write(collection, rows);
-    } else {
-      rows = [];
-    }
-    cache.set(collection, rows);
-    return rows;
-  }
+  const ctx = { fileOf, cache, seed, write };
+  const read = (collection) => readCollection(collection, ctx);
 
   function write(collection, rows) {
     const file = fileOf(collection);
@@ -51,6 +53,7 @@ export function createJsonFileStore({ dir, seed = {}, now = () => new Date().toI
     cache.set(collection, rows);
     return rows;
   }
+  ctx.write = write;
 
   function list(collection) {
     return read(collection).map((r) => ({ ...r }));

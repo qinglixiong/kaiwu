@@ -33,6 +33,33 @@ function parseEntity(raw) {
 }
 
 /**
+ * 读取当前集合前缀下的所有实体（KV 无服务端索引，统一在此批量读取）。
+ */
+async function loadAllEntries(db, prefix) {
+  const allKeys = await db.listKeys();
+  const keys = (allKeys ?? []).filter((key) => key.startsWith(prefix));
+  let entries;
+  if (typeof db.getMany === 'function') {
+    const map = await db.getMany(keys);
+    entries = keys.map((key) => map.get(key) ?? null);
+  } else {
+    // 平台未提供 getMany 时小并发批量读，仍远快于逐键串行往返
+    entries = [];
+    for (let i = 0; i < keys.length; i += 20) {
+      const chunk = keys.slice(i, i + 20);
+      const values = await Promise.all(chunk.map((key) => db.get(key)));
+      entries.push(...values);
+    }
+  }
+  const rows = [];
+  for (const raw of entries) {
+    const entity = parseEntity(raw);
+    if (entity && typeof entity.id === 'string') rows.push(entity);
+  }
+  return rows;
+}
+
+/**
  * @param {{ db: { get: Function, set: Function, delete: Function, listKeys: Function, getMany?: Function }, collection: string, table?: object }} deps
  */
 export function createKvDataSource({ db, collection, table } = {}) {
@@ -45,30 +72,7 @@ export function createKvDataSource({ db, collection, table } = {}) {
   const fields = fieldsOfTable(table);
   const scope = fields ? { fields } : undefined;
   const keyOf = (id) => prefix + keyPart(id);
-
-  async function loadAll() {
-    const allKeys = await db.listKeys();
-    const keys = (allKeys ?? []).filter((key) => key.startsWith(prefix));
-    let entries;
-    if (typeof db.getMany === 'function') {
-      const map = await db.getMany(keys);
-      entries = keys.map((key) => map.get(key) ?? null);
-    } else {
-      // 平台未提供 getMany 时小并发批量读，仍远快于逐键串行往返
-      entries = [];
-      for (let i = 0; i < keys.length; i += 20) {
-        const chunk = keys.slice(i, i + 20);
-        const values = await Promise.all(chunk.map((key) => db.get(key)));
-        entries.push(...values);
-      }
-    }
-    const rows = [];
-    for (const raw of entries) {
-      const entity = parseEntity(raw);
-      if (entity && typeof entity.id === 'string') rows.push(entity);
-    }
-    return rows;
-  }
+  const loadAll = () => loadAllEntries(db, prefix);
 
   async function get(id) {
     return parseEntity(await db.get(keyOf(id)));

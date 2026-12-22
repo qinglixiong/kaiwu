@@ -18,11 +18,6 @@ export {
   allVerbsOf,
   allActionsOf,
   workflowActionsOf,
-  relationOf,
-  relationsOf,
-  sensitiveFieldsOf,
-  readPermissionOf,
-  writePermissionOf,
   writableFieldsOf,
   publicFieldsOf,
   virtualFieldsOf,
@@ -30,6 +25,7 @@ export {
   automationsOf,
   approvalOf,
 } from './resource-contract.mjs';
+export { relationOf, relationsOf, sensitiveFieldsOf, readPermissionOf, writePermissionOf } from './resource-contract-accessors.mjs';
 export { aiToolsFromContract, aiToolNameOf } from './resource-ai.mjs';
 export { systemAdminContracts, systemAdminContractsByName } from './system-contracts.mjs';
 
