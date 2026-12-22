@@ -9,6 +9,9 @@
 //   --affected-tests 在现有集合上附加受影响测试（pre-commit 快子集用）；共享源改动=global 全跑
 //   并行：各门禁互不写共享文件（--fix 的重建在检查前串行完成），故无依赖者并发跑（池 6，KAIWU_POOL 可调），
 //   结果按登记序汇总；单项失败不影响其余项跑完，一次给全结论。
+//   流式：进度逐项实时打到 stderr（▶ 开始 / ✓✗ 结束带耗时），慢项每 10s 一行心跳（KAIWU_HEARTBEAT_MS 可调），
+//   把"看着像卡死"变成"可判断在跑还是卡住"；stdout 仍只在结尾按登记序汇总，--quiet / KAIWU_PROGRESS=0 全静默，
+//   钩子与管道契约不变。
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -40,7 +43,8 @@ const steps = [
   ['黄金路径配方（recipes）', ['governance/J03_rules/门禁/检查配方.mjs'], '*'],
   ['单一承载登记', ['governance/J03_rules/门禁/检查承载点.mjs'], '*'],
   ['业务装配套安全默认', ['governance/J03_rules/门禁/检查业务装配套.mjs'], '*'],
-  ['层内结构（逐层）', ['governance/J03_rules/门禁/检查层结构.mjs'], '*'],
+  /* --json：本项产出结构化层结构，收尾按摘要打印，--status 复用同一次结果（不再二次 spawnSync 重跑） */
+  ['层内结构（逐层）', ['governance/J03_rules/门禁/检查层结构.mjs', '--json'], '*'],
   ['设计系统层内结构', ['governance/J03_rules/门禁/检查设计系统.mjs', '--strict'], 'A10'],
   ['组件清单单一源', ['governance/J03_rules/门禁/检查组件清单.mjs'], 'A10'],
   ['组件消费与展台一致性', ['governance/J03_rules/门禁/检查组件消费与展台.mjs'], 'A10'],
@@ -76,6 +80,7 @@ const steps = [
   ['并行锁与占用租约', ['governance/J03_rules/门禁/检查并行锁.mjs'], '*'],
   ['并行子代理片段契约', ['governance/J03_rules/门禁/检查并行片段.mjs'], '*'],
   ['合并就绪与冲突预检', ['governance/J03_rules/门禁/检查合并就绪.mjs'], '*'],
+  ['工作区收口与在途不悬空', ['governance/J03_rules/门禁/检查工作区收口.mjs', '--close'], '*'],
   ['原生控件残留', ['governance/J03_rules/门禁/检查原生控件残留.mjs'], 'A10'],
   ['起手模板 landing·workbench', ['governance/J03_rules/门禁/检查起手模板.mjs'], '*'],
   ['选型套基线与变体', ['quality/J06_scripts/脚本/检查选型套.mjs'], 'J10'],
@@ -196,10 +201,42 @@ if (affectedTests) {
 }
 if (amap && !quiet) console.log(`受影响：${amap.global ? 'global（共享源改动）' : amap.layers.join(', ') || '无层'}；测试按此过滤`);
 
+/* 收口边界（R-GOV-26）：全量检查要求工作区干净；--fast/--affected/--affected-tests/pre-commit 属过程调试，
+   只保留观察不传 --close，避免在途改动被误判为红灯（收口前仍须提交到任务分支再跑全量）。 */
+const processMode = fastMode || affectedMode || affectedTests || !!process.env.KAIWU_PRECOMMIT;
+if (processMode) {
+  activeSteps = activeSteps.map((s) => (s[0] === '工作区收口与在途不悬空'
+    ? [s[0], s[1].filter((a) => a !== '--close'), s[2]]
+    : s));
+}
+
 /* 并发池：门禁皆只读（重建已在前面串行完成），互不写共享文件，可安全并行 */
 const POOL = Math.max(1, Number(process.env.KAIWU_POOL || 6));
-const runOne = (args) => new Promise((resolve) => {
-  const c = spawn(process.execPath, args, { cwd: root });
+const total = activeSteps.length;
+
+/* 进度走 stderr：stdout 留给收尾汇总（管道/钩子只读 stdout），互不污染 */
+const progressOn = !quiet && process.env.KAIWU_PROGRESS !== '0';
+const progressWrite = (line) => { if (progressOn) process.stderr.write(line + '\n'); };
+const elapsed = (ms) => (ms < 1000 ? `${ms}ms` : `${(ms / 1000).toFixed(1)}s`);
+const running = new Map(); /* i -> { name, startedAt }：还在跑的项，心跳据此认出慢项 */
+let begun = 0;
+let finished = 0;
+
+/* 心跳：慢项超过阈值就报一行"还在跑 + 已跑多久"，避免长项把面板晾成黑箱 */
+const HEARTBEAT_MS = Math.max(1000, Number(process.env.KAIWU_HEARTBEAT_MS || 10000));
+const heartbeat = progressOn
+  ? setInterval(() => {
+      const now = Date.now();
+      const slow = [...running.values()].filter((a) => now - a.startedAt >= HEARTBEAT_MS);
+      if (!slow.length) return;
+      const list = slow.map((a) => `${a.name} ${elapsed(now - a.startedAt)}`).join(' / ');
+      progressWrite(`… 仍在跑 ${slow.length} 项：${list}`);
+    }, HEARTBEAT_MS)
+  : null;
+heartbeat?.unref?.();
+
+const runOne = (args, env = null) => new Promise((resolve) => {
+  const c = spawn(process.execPath, args, { cwd: root, env: env ? { ...process.env, ...env } : process.env });
   let out = '', err = '';
   c.stdout.on('data', (d) => { out += d; });
   c.stderr.on('data', (d) => { err += d; });
@@ -207,45 +244,104 @@ const runOne = (args) => new Promise((resolve) => {
   c.on('error', () => resolve({ code: 1, out, err: err + '\nspawn 失败' }));
 });
 
+/* 调度顺序（Nx critical-path / dynamic packing 同思路）：按上一轮实测耗时降序派发（LPT），
+   重项先起跑、小项填缝，消掉"重型测试排在 100 位之后才启动"造成的长尾；无历史＝登记序。 */
+const timingsFile = path.join(path.resolve(root, '..'), '.local/check-timings.json');
+let prevTimings = {};
+try { prevTimings = JSON.parse(fs.readFileSync(timingsFile, 'utf8')) || {}; } catch { prevTimings = {}; }
+/* 去重前置（单一真源）：build-all --check 就是「全部生成物比对」的唯一一次真实重算；
+   验收台 --strict 内部还会再起一遍 derived-project build --check（同命令、同输入）。先跑它，
+   通过后把结论经 env 下传，验收台跳过重复比对；失败时不传，验收台照常自查。 */
+const BUILD_ALL_CHECK_NAME = '派生产物一致（I01 生成器包）';
+const precheckIdx = activeSteps.findIndex(([n]) => n === BUILD_ALL_CHECK_NAME);
+const dispatchOrder = activeSteps
+  .map((_, i) => i)
+  .filter((i) => i !== precheckIdx)
+  .sort((a, b) => (prevTimings[activeSteps[b][0]] || 0) - (prevTimings[activeSteps[a][0]] || 0) || a - b);
+
 const results = new Array(activeSteps.length);
 let failed = 0;
 let cursor = 0;
+if (precheckIdx >= 0) {
+  const [name, args, layer] = activeSteps[precheckIdx];
+  const startedAt = Date.now();
+  running.set(precheckIdx, { name, startedAt });
+  progressWrite(`▶ [${++begun}/${total}] ${name}`);
+  const r = await runOne(args);
+  const ok = r.code === 0;
+  const ms = Date.now() - startedAt;
+  running.delete(precheckIdx);
+  results[precheckIdx] = { name, ok, layer, out: r.out, err: r.err, ms };
+  progressWrite(`${ok ? '✓' : '✗'} [${++finished}/${total}] ${name} ${elapsed(ms)}`);
+  if (!ok) failed++;
+}
+const stepEnv = results[precheckIdx]?.ok ? { KAIWU_DERIVED_PRECHECKED: '1' } : null;
+
 async function worker() {
-  while (cursor < activeSteps.length) {
-    const i = cursor++;
+  while (cursor < dispatchOrder.length) {
+    const i = dispatchOrder[cursor++];
     const [name, args, layer] = activeSteps[i];
-    const r = await runOne(args);
+    const startedAt = Date.now();
+    running.set(i, { name, startedAt });
+    progressWrite(`▶ [${++begun}/${total}] ${name}`);
+    const r = await runOne(args, stepEnv);
     const ok = r.code === 0;
-    results[i] = { name, ok, layer, out: r.out, err: r.err };
+    const ms = Date.now() - startedAt;
+    running.delete(i);
+    results[i] = { name, ok, layer, out: r.out, err: r.err, ms };
+    progressWrite(`${ok ? '✓' : '✗'} [${++finished}/${total}] ${name} ${elapsed(ms)}`);
     if (!ok) failed++;
   }
 }
-await Promise.all(Array.from({ length: Math.min(POOL, activeSteps.length) }, worker));
+const wallStart = Date.now();
+await Promise.all(Array.from({ length: Math.min(POOL, total) }, worker));
+if (heartbeat) clearInterval(heartbeat);
+const wall = `${((Date.now() - wallStart) / 1000).toFixed(1)}s`;
+
+/* 回写本轮实测耗时给下一轮调度用（.local 不入库；写失败只影响调度顺序，不拦检查） */
+try {
+  const next = { ...prevTimings };
+  for (const r of results) if (r && typeof r.ms === 'number') next[r.name] = r.ms;
+  fs.mkdirSync(path.dirname(timingsFile), { recursive: true });
+  fs.writeFileSync(timingsFile, JSON.stringify(next));
+} catch { /* 非关键路径 */ }
+
+/* 结构化门禁（stdout 是 JSON 契约）：收尾按人读摘要打印，不吐原始 JSON；
+   --status 直接复用同一次结果，不再 spawnSync 重跑一遍（曾造成收尾同步阻塞 + 重复体检）。 */
+const parseStructure = (text) => {
+  try { return JSON.parse(text); } catch { return null; }
+};
+const structured = (s) => (s.name === '层内结构（逐层）' ? parseStructure(s.out) : null);
+const printStructure = (st) => {
+  const sm = st.summary || {};
+  console.log(`层结构：共 ${sm.total} 层 · 已建 ${sm.built} · 未建 ${sm.todo} · 错误 ${sm.errors} · 警告 ${sm.warnings}`);
+  for (const e of st.errors || []) console.log(`  ✗ ${e}`);
+  for (const w of st.warnings || []) console.log(`  ! ${w}`);
+};
 
 for (const s of results) {
+  const st = structured(s);
   if (!quiet) {
     console.log(`\n== ${s.name} ==`);
-    if (s.out.trim()) console.log(s.out.trim());
+    if (st) printStructure(st);
+    else if (s.out.trim()) console.log(s.out.trim());
   }
   if (!s.ok) {
     console.error(`✗ ${s.name} 未通过`);
-    const tail = (s.err || s.out).trim().split('\n').slice(-12).join('\n');
-    if (tail) console.error(tail);
+    if (st && st.errors?.length) {
+      for (const e of st.errors) console.error(`  ✗ ${e}`);
+    } else {
+      const tail = (s.err || s.out).trim().split('\n').slice(-12).join('\n');
+      if (tail) console.error(tail);
+    }
   }
 }
 
 if (writeStatus && !fastMode) {
-  /* 逐层结构结果：由层内结构门禁单独产出，用来区分"已建/未建"和逐层错误 */
-  let structure = null;
-  try {
-    const r = spawnSync(process.execPath, ['governance/J03_rules/门禁/检查层结构.mjs', '--json'], {
-      cwd: root,
-      encoding: 'utf8',
-    });
-    if (r.stdout) structure = JSON.parse(r.stdout);
-  } catch {
-    structure = null;
-  }
+  /* 逐层结构结果：复用同一次「层内结构（逐层）」的 JSON 输出（单一事实源），
+     不再同步 spawnSync 重跑——收尾不阻塞，也省掉一遍全层体检 */
+  const structureStep = results.find((s) => s.name === '层内结构（逐层）');
+  const structure = structureStep ? structured(structureStep) : null;
 
   const layers = {};
   for (const s of results) {
@@ -256,7 +352,7 @@ if (writeStatus && !fastMode) {
   }
   /* 把结构体检结果并进每层：结构错误 → 该层红；未建层 → todo 名单 */
   const todo = [];
-  const structureWarnings = structure ? structure.warnings : [];
+  const structureWarnings = structure ? (structure.warnings || []) : [];
   if (structure) {
     for (const [code, L] of Object.entries(structure.layers)) {
       if (L.state === 'todo') {
@@ -347,7 +443,7 @@ if (writeStatus && !fastMode) {
 }
 
 if (failed) {
-  console.error(`\n统一检查失败：${failed}/${activeSteps.length} 项未通过${fastMode ? '（快子集）' : ''}`);
+  console.error(`\n统一检查失败：${failed}/${activeSteps.length} 项未通过${fastMode ? '（快子集）' : ''} · 用时 ${wall}`);
   process.exit(1);
 }
-console.log(`\n统一检查通过：${activeSteps.length}/${activeSteps.length} 项${fastMode ? '（快子集）' : ''}`);
+console.log(`\n统一检查通过：${activeSteps.length}/${activeSteps.length} 项${fastMode ? '（快子集）' : ''} · 用时 ${wall}`);
