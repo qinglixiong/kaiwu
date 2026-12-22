@@ -1,5 +1,5 @@
 // 验收台项目 · 服务端：把本项目由地基派生项目生成器生成的产物（out/）挂到统一域名 /console/ 下。
-// 生成器唯一源：skeleton/I_delivery/I01_build/generators/derived-project（壳/片契约/构建）；
+// 生成器唯一源：platform/delivery/I01_build/generators/derived-project（壳/片契约/构建）；
 // 本项目只做标准项目声明、导航片清单与产物服务，不手写页面/外壳/样式。
 import fs from 'node:fs';
 import path from 'node:path';
@@ -48,7 +48,7 @@ export async function handler(req, res, ctx = {}) {
   if (!file.startsWith(CONSOLE_OUT + path.sep) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
     if (hit.rel === 'index.html') {
       res.writeHead(503, { 'content-type': 'text/html; charset=utf-8' });
-      res.end('<!doctype html><meta charset="utf-8"><title>验收台未构建</title><p>验收台产物尚未生成，请执行：<code>node skeleton/I_delivery/I01_build/generators/derived-project/build.mjs</code></p>');
+      res.end('<!doctype html><meta charset="utf-8"><title>验收台未构建</title><p>验收台产物尚未生成，请执行：<code>node platform/delivery/I01_build/generators/derived-project/build.mjs</code></p>');
       return;
     }
     res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });

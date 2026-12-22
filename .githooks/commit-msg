@@ -6,5 +6,5 @@ MSG="$1"
 head -1 "$MSG" | grep -q '^Merge ' && exit 0
 grep -Eq '\[(std|card:S[0-9]+|emg)\]' "$MSG" && exit 0
 echo "✗ commit message 缺分级标签：须含 [std]（小改预授权）/ [card:S<n>]（卡改过目）/ [emg]（急修先修后补）之一。" >&2
-echo "  口径见 skeleton/J_governance/J04_skills/技能/governance-role/SKILL.md §三。" >&2
+echo "  口径见 platform/governance/J04_skills/技能/governance-role/SKILL.md §三。" >&2
 exit 1

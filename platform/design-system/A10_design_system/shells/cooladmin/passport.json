@@ -1,0 +1,19 @@
+{
+  "name": "shell",
+  "recipe": "cooladmin",
+  "version": "0.1.0",
+  "origin": "源 cool-admin-vue@a2d4ee9bbfd6bfce880382f0bf6f8dd8f3397a2d（MIT，厦门闪酷科技）主布局 main/index.vue＋slider/topbar/process/views 整源规格重实现；几何镜像入 tokens ca 组；行业对标 Element Plus admin 侧栏布局与 Ant Pro side layout",
+  "license": "MIT（源）；本层规格重实现 internal",
+  "updated": "2026-12-22",
+  "consumers": [
+    "example/absorb-cooladmin 演示",
+    "A01 视图层壳体绑定",
+    "客户项目 cool-admin 外观套"
+  ],
+  "tests": {
+    "unit": "tests/shell.test.mjs",
+    "contract": "quality/I03_test/tests/shell-contract.test.mjs（console/cooladmin 双壳同一套壳契约测试）",
+    "gate": "governance/J03_rules/门禁/检查设计系统.mjs（R1b/R2/R7）＋检查壳契约.mjs（R-CN-24）＋检查节奏.mjs"
+  },
+  "adapter": "C05 shell-cooladmin.mjs（native，按 A10 capabilities.json 渲染槽位）"
+}

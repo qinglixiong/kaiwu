@@ -1,0 +1,11 @@
+{
+  "name": "icons",
+  "inputs": [
+    "design-system/A10_design_system/icons"
+  ],
+  "outputs": [
+    "design-system/A10_design_system/icons"
+  ],
+  "dependsOn": [],
+  "gate": "governance/J03_rules/门禁/检查图标.mjs"
+}

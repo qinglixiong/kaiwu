@@ -41,11 +41,11 @@ test('业务装配套：统一入口 /crud-kit/ 挂载与相对路径全链', as
     const html = await page.text();
     assert.match(html, /data-resource="customers"/);
     assert.match(html, /href="\.\/\?resource=orders"/, '菜单链接应保持 /crud-kit/ 前缀');
-    assert.match(html, /src="\.\/runtime\/A_client\/A01_view\/src\/crud-runtime\.client\.mjs"/);
+    assert.match(html, /src="\.\/runtime\/app-shell\/A01_view\/src\/crud-runtime\.client\.mjs"/);
     assert.match(html, /"apiBase":"\.\/api"/);
-    assert.match(html, /&quot;#a06&quot;:&quot;\.\/runtime\/A_client\/A06_data_access\/src\/index\.mjs&quot;|"#a06":"\.\/runtime\/A_client\/A06_data_access\/src\/index\.mjs"/);
+    assert.match(html, /&quot;#a06&quot;:&quot;\.\/runtime\/client-runtime\/A06_data_access\/src\/index\.mjs&quot;|"#a06":"\.\/runtime\/client-runtime\/A06_data_access\/src\/index\.mjs"/);
 
-    const runtime = await fetch(`${base}/crud-kit/runtime/A_client/A01_view/src/crud-runtime.client.mjs`);
+    const runtime = await fetch(`${base}/crud-kit/runtime/app-shell/A01_view/src/crud-runtime.client.mjs`);
     assert.equal(runtime.status, 200);
     assert.match(runtime.headers.get('content-type') || '', /javascript/);
     assert.match(await runtime.text(), /mountCrudRuntime/);

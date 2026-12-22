@@ -1,0 +1,11 @@
+{
+  "name": "interaction",
+  "inputs": [
+    "design-system/A02_interaction/contracts"
+  ],
+  "outputs": [
+    "design-system/A02_interaction"
+  ],
+  "dependsOn": [],
+  "gate": "governance/J03_rules/门禁/检查交互.mjs"
+}

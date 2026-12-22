@@ -1,0 +1,52 @@
+{
+  "project": "cockpit",
+  "source": {
+    "path": "/Users/mac/Desktop/headless-shell",
+    "commit": "50aa7dc",
+    "role": "原无头项目（React+TS）"
+  },
+  "status": "in_progress",
+  "rules": "每源文件→目标层/目标文件→处理方式→证据；absorbed 仅快照不算完成；无 pending 且表现等价通过才可标 done",
+  "entries": [
+    {
+      "source": "foundation/kernel/design/tokens/qoder/* + themes/qoder/theme.css + primitives/base/*.css + components/*/classic & base look.css + shell/console/shell.css",
+      "target": "platform/host/C05_composition_root/src/app/assets/headless-console.css（原外观套运行投影）、platform/design-system/A10_design_system/absorbed/无头设计系统/",
+      "layer": "A10/C05",
+      "method": "transfer+rewrite",
+      "status": "verified",
+      "evidence": "默认 console 壳与 --hs-* 令牌实际生效；与原项目同视口(1440x900)几何完全一致：shell[0,0,1440,900]、rail[2,2,232,896]、top[236,2,1202,32]、tabs[236,36,1202,32]、center[236,70,1202,794]、bottom[236,866,1202,32]"
+    },
+    {
+      "source": "foundation/frontends/web/react/shell/layouts/console/Layout.tsx + shell/frame/{ShellRail,ShellTopBar,ShellTabs,ShellStatusBar,ShellSlots,ShellAccountBar}.tsx",
+      "target": "platform/host/C05_composition_root/src/app/shell.mjs",
+      "layer": "A01/C05",
+      "method": "rewrite",
+      "status": "verified",
+      "evidence": "五区 DOM/槽位 data-shell-insert/项目切换菜单/账号栏/底栏；Playwright 实测收起(占位0/opacity0)、悬停浮层归位、手机抽屉、菜单、深浅色、同壳热切换 marker 保留"
+    },
+    {
+      "source": "foundation/frontends/web/react/shell/frame/shell-state.tsx（侧栏/抽屉/右栏/标签状态机）",
+      "target": "platform/host/C05_composition_root/src/app/server.mjs CLIENT_JS",
+      "layer": "A02/A03",
+      "method": "rewrite",
+      "status": "partial",
+      "evidence": "侧栏收起/悬停浮层/手机抽屉/菜单/主题/同壳热切换已完成；多标签页固定首页+已打开标签+关闭/关闭全部已完成（sessionStorage 保留）；右栏浮层拖拽待补"
+    },
+    {
+      "source": "projects/cockpit/shared/ui/** + projects/cockpit/modules/**（35 个视图/页面组件）",
+      "target": "projects/cockpit/modules/**/view.mjs",
+      "layer": "A01/A10",
+      "method": "rewrite",
+      "status": "verified",
+      "evidence": "驾驶舱 21 页面全部按原页面套件重写：PageShell/ListPage/ManagedTable/FormDialog DOM+hs-* 类名；registry 5 页、help 4 页（14 个主题全文/检查面板/文档文章落 shared/data/help-topics.json，?atom 路由+动态标签标题）、design-assets 7 页（27 组件/18 配方/26 组件属性表落 shared/data/design-assets.json，详情含 场景预览/用法/属性/设计 四页签与常用组件实时预览）、system 4 页、services 1 页；Playwright 1440x900 实测无 pageerror，26 个组件详情均 200"
+    },
+    {
+      "source": "foundation/frontends/web/react/ui/recipes/{ManagedTable,PageShell,FormDialog,Confirm} + components/* 的交互行为",
+      "target": "A01/A02/A03 无头控件 + C05 客户端增强（后续）",
+      "layer": "A01/A02/A03/A10",
+      "method": "rewrite",
+      "status": "partial",
+      "evidence": "已实现：搜索、表头点击排序、分页、每页条数、列显隐、导出 CSV、弹窗开关、归档动作、项目选择器、组件中心搜索；待补：行内编辑 EditableTable、列宽拖拽、筛选面板/视图保存、右栏浮层拖拽"
+    }
+  ]
+}

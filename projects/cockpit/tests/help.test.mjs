@@ -15,7 +15,7 @@ const repoRoot = path.resolve(here, '../../..');
 const helpDataFile = path.join(repoRoot, 'projects/cockpit/shared/data/help-topics.json');
 const helpViewFile = path.join(repoRoot, 'projects/cockpit/shared/ui/help-view.mjs');
 const helpPagesDir = path.join(repoRoot, 'projects/cockpit/modules/business/help/pages');
-const gateFile = path.join(repoRoot, 'skeleton/J_governance/J03_rules/门禁/检查帮助.mjs');
+const gateFile = path.join(repoRoot, 'platform/governance/J03_rules/门禁/检查帮助.mjs');
 
 const data = JSON.parse(fs.readFileSync(helpDataFile, 'utf8'));
 const scopes = Array.isArray(data) ? data : [];
@@ -27,7 +27,7 @@ function walkStrings(value, visit) {
 }
 
 /* 与门禁 R-HELP-01a 同口径的仓库路径 token 提取（项目测试不越出项目根 import 治理脚本） */
-const PATH_PREFIXES = ['projects', 'skeleton', 'AGENTS', 'example', 'foundation', 'shared', 'tests', 'assets', 'modules', 'kernel', 'frontends', 'backends', 'deploys', 'tools', 'docs', 'output', 'apps', 'verify', 'pages', 'ui', 'entry', 'shell', 'remote', 'kv', 'domain'];
+const PATH_PREFIXES = ['projects', 'platform', 'AGENTS', 'example', 'foundation', 'shared', 'tests', 'assets', 'modules', 'kernel', 'frontends', 'backends', 'deploys', 'tools', 'docs', 'output', 'apps', 'verify', 'pages', 'ui', 'entry', 'shell', 'remote', 'kv', 'domain'];
 const PREFIX_RE = new RegExp(`(?<![\\w./-])(?:\\./)?(?:${PATH_PREFIXES.join('|')})(?:/[A-Za-z0-9_.\\-]+)+/?`, 'g');
 function findRepoPathTokens(text) {
   if (typeof text !== 'string') return [];

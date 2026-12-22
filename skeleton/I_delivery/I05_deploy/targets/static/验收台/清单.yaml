@@ -1,9 +1,0 @@
-# static · 静态托管 overlay（唯一启用的形态）
-# 只写与 base 不同的东西；base 已写的键在这里出现即红灯。
-enabled: true
-hosting: 静态托管（热铁盒）
-url: https://layered-console.rth1.xyz
-access: 站点密码（平台后台设置，未认证返回 401；密码不入库，存本机 .local 与密码管理器）
-strategy: 覆盖式整目录发布（平台机制）：index.html + chunks/ 同源分片 + version.json/status.json 一起上传，不做灰度与蓝绿
-rollback: 检出旧提交 → 重建产物 → `发布预检` → `node skeleton/J_governance/J06_scripts/脚本/发布验收台.mjs`（整目录重传并发布后验证）；每次发布记录在 `.local/publish.json`（site/url/commit/md5/releaseDigest/chunks）
-runtime: 静态托管（无云函数、无 KV），同源壳 out/index.html + out/chunks/*.js 分片目录（R-CN-04/R-CN-19）；发布必须整目录上传，index 与单个分片各 ≤4 MiB

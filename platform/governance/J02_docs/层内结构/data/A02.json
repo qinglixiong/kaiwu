@@ -1,0 +1,55 @@
+{
+  "code": "A02",
+  "variant": "spec",
+  "notes": [
+    "适用范围：任何项目里的 `design-system/A02_interaction/`。",
+    "上位文件：`J02_docs/分层标准.md`（层表与依赖规则）。本文只定层内结构、命名、检查口径，不改层表、不改别层职责。",
+    "门禁：`governance/J03_rules/门禁/检查交互.mjs`；生成器：`delivery/I01_build/generators/interaction/build.mjs`。"
+  ],
+  "sections": [
+    {
+      "title": "零、一页结论",
+      "body": "A02 是**人的动作到系统意图的唯一翻译口**：点击、输入、手势、键盘、导航触发，翻译成带载荷的意图，交给 A03（状态）与 A04（用例）。\n\n判据一句话：**离开任何 UI 框架还能独立描述，就属于 A02；必须靠 React/Vue 才成立，就属于 A01 或 A08。**\n\n三条不可协商：**不存状态、不写业务规则、不画界面。**"
+    },
+    {
+      "title": "一、职责边界",
+      "body": "| 事项 | 归属层 | A02 是否承载 |\n|---|---|---|\n| 意图、键位、焦点策略、反馈时机 | A02 | 是 |\n| 事件的原始监听、平台默认行为屏蔽 | A02（适配器薄层） | 是 |\n| 组件长什么样、状态色、尺寸 | A10 | 否 |\n| 选中项、表单值、会话、端缓存 | A03 | 否 |\n| 提交→校验→保存→跳转的流程编排 | A04 | 否 |\n| 排序/筛选/校验的算法 | A05 | 否 |\n| 渲染绑定、框架组件 | A08 / A01 | 否 |\n| 读屏、动态字号、系统手势等平台能力接入 | A09 | 否 |\n\n对照 A10 的反向约束：**A10 不写行为，A02 不写外观**。契约里出现 `px`、`#hex`、`var(--…)` 即红灯。"
+    },
+    {
+      "title": "二、层内地图",
+      "body": "```\nA02_interaction/\n├── contracts/\n│   ├── intents.json            # 意图字典（唯一真源）\n│   ├── keys.json               # 键盘映射（作用域 + 优先级 + 保留键）\n│   ├── focus.json              # 焦点策略（每个表面五字段）\n├── behaviors/                  # 框架无关行为：activation/keyboard/focus/input/select/table/dialog/tag/navigation/tabs/tooltip/toast\n├── adapters/                   # 到 DOM/框架的薄绑定，不含判断（P2 未建：当前由 A08 渲染绑定承接，本层只出意图与行为纯逻辑）\n├── tests/                      # 假输入重放\n├── docs/交互契约对照表.md        # 生成物\n├── dist/interaction-contracts.json  # 生成物（给 A03/A04 消费）\n└── README.md                   # 层卡（生成，不改）\n```\n\n单一真源：**意图、键位、焦点、对标模式只住 `contracts/*.json`**；`docs/`、`dist/` 全部由 `build-interaction.mjs` 产出；矩阵页由派生验收台生成器 `delivery/I01_build/generators/derived-project` 从契约直接生成（`~交互契约矩阵`，归「契约与依赖」导航片），手改即红灯。"
+    },
+    {
+      "title": "三、意图命名语法",
+      "body": "| 项 | 规则 | 例 |\n|---|---|---|\n| 形状 | `{对象}.{动词}` 或 `{对象}.{子对象}.{动词}` | `dialog.close`、`table.row.activate` |\n| 动词 | 只能用受控动词表（`activate/open/close/change/commit/clear/move/select/sort/submit/reset/remove/request/paste/focus/confirm/cancel`） | 禁 `toggle`、`do`、`fire` |\n| 禁止 | `onXxx`、`handleXxx`、`click`、`keydown`、`changeEvent` 这类事件名 | `button.onClick` ✗ |\n| 语义 | 说“用户想干什么”，不说“哪个 DOM 事件发生了” | `input.commit` ✓ / `keydownEnter` ✗ |\n| 中文 | 每个意图必须有 `zh`；每个载荷字段必须有 `zh` | `\"zh\": \"确认输入\"` |\n| 载荷 | 字段必须带 `type`（string/number/boolean/enum）与 `required`；禁用 `any` | `value: {type:\"string\",required:true,zh:\"提交内容\"}` |\n\n受控动词表是封闭集合。要加新动词，先改 `intents.json` 的 `naming.verbs` 并说明理由，不许在意图里临时造词。"
+    },
+    {
+      "title": "四、键位规则",
+      "body": "1. **键位只指向意图**，不指向函数：`{\"key\":\"escape\",\"intent\":\"dialog.close\",\"payload\":{\"reason\":\"escape\"}}`。\n2. **组合键写法固定**：`mod+alt+shift+键`，`mod` 在 macOS 是 Command、其他平台是 Ctrl；键名取 `KeyboardEvent.key` 小写形式。\n3. **作用域 + 优先级裁决**：内层优先（数值大者先接收）。当前：`global 10 < form 20 < table 25 < input 30 = tag 30 < select 40 < dialog 50`。同键跨作用域必须优先级不同，否则判冲突。\n4. **条件用受控词表**：`when` 只能取 `intents.json → conditions` 里已登记的条件（`notComposing`、`popupOpen`、`rowFocused`…），不许写代码表达式。\n5. **保留键不得占用**：`mod+w/t/n/r/l/q`、`F5/F11/F12` 等列在 `keys.reserved`；确实要接管须加 `override:true` 并写理由。\n6. **输入法优先**：`Enter` 类键位必须带 `notComposing`，拼音/日文组合中不触发提交。\n7. **全局命令键延后**：本阶段只做组件内键位与 `?` 帮助面板，不做 `Cmd+K` 一类全局命令，等有真实页面再定。"
+    },
+    {
+      "title": "五、焦点规则",
+      "body": "每个表面必须答五问，缺一即红灯：\n\n| 字段 | 取值 | 含义 |\n|---|---|---|\n| `order` | `dom` / `managed` / `roving` | 顺序从 DOM 来、由脚本管、还是组内游标 |\n| `initial` | 如 `skip-link`、`first-focusable-unless-destructive` | 进场焦点落在哪 |\n| `trap` | `none` / `cycle` / `soft` | 是否锁焦点、锁多死 |\n| `restore` | `trigger` / `neighbor` / `last-focused-row` / `none` | 离开或元素消失后焦点回哪 |\n| `visible` | `always` / `keyboard-only` | 焦点环何时可见 |\n\n硬约束：\n\n- `trap: \"cycle\"` 必须同时 `inertBackground: true`（对话框不得让 Tab 跑到背后页面）。\n- 破坏性操作默认焦点不落在破坏性按钮（`first-focusable-unless-destructive`）。\n- 被移除的元素持有焦点时，交给相邻元素，不能掉到 `body`。\n- 页面必须有跳过链接（`skipLinks`），键盘用户不必逐条穿导航。"
+    },
+    {
+      "title": "六、事件到反馈",
+      "body": "意图必须声明反馈时机，不许“点了没反应”：\n\n| `feedback.mode` | 用在什么意图 | 表现 |\n|---|---|---|\n| `immediate` | 本地即可生效：`input.change`、`select.move`、`dialog.close` | 立刻回显，不等后端 |\n| `pending` | 需要后端：`form.submit`、`table.sort`、`button.activate` | 进入等待态（转圈/骨架/禁用），失败按 `failure` 处理 |\n| `optimistic` | 成功概率高且可回滚：勾选、标签 | 先当成功，失败回滚 |\n\n`failure` 只允许 `keep-open / keep-enabled / rollback / close` 四档，与 A10 的禁用态、加载态一一对应，不另造。"
+    },
+    {
+      "title": "七、门禁",
+      "body": "入口：`node governance/J03_rules/门禁/检查交互.mjs --strict`；统一入口已并入 `检查全部.mjs`。\n\n| # | 规则 | 判据 |\n|---|---|---|\n| R-IX-01 | 意图命名合规 | 匹配 `{对象}.{动词}` 语法；动词在受控表；不出现 `onXxx`/`handleXxx`/事件名 |\n| R-IX-02 | 意图完整唯一 | id 不重复；每个意图有中文名；载荷字段有类型、必填标记与中文；阶段合法 |\n| R-IX-03 | 键位可解析且指向存在意图 | 组合键写法合规；`intent` 必须存在；预设载荷字段与取值合法；`when` 条件已登记；保留键不得占用 |\n| R-IX-04 | 键位不冲突 | 同作用域同键只能一条；跨作用域同键必须优先级不同 |\n| R-IX-05 | 焦点策略完备 | 五个字段齐全；`roving` 必须声明容器与项；`cycle` 必须 inert 背景 |\n| R-IX-06 | 六组件最小意图集 | `coverage` 表列出的意图必须存在，每个组件至少一条 |\n| R-IX-07 | 生成物与契约一致 | `build-interaction.mjs --check`：对照表、分发包、矩阵页与契约不符即红灯 |\n| R-IX-08 | 不越界 | 契约里出现 `px`、`#hex`、`var(--`、`rgb(` 或框架/原生事件名即红灯 |\n| R-IX-09 | 行为层纯性 | 行为不得 import 框架/Node 内置、不得碰 DOM/存储/网络；发出的意图必须已登记；有行为必须有 `tests/*.test.mjs` |\n| R-IX-10 | 行业模式对标 | `patterns.json` 声明每个组件的 APG 模式、必需键位、焦点要求与非目标；门禁核对键位存在、焦点一致、来源为 W3C/MDN |\n| R-IX-11 | 单字符快捷键合规 | 单字符键位必须 `singleChar`，且 `shortcutPolicy` 声明可关闭、可改键（WCAG 2.1.4） |\n\n空层处理：`--strict` 下契约缺失直接红灯；报告模式只告警，不假装通过。"
+    },
+    {
+      "title": "八、在\"行业线\"之上再进一档（更好线）",
+      "body": "| 事项 | 做法 | 为什么是更好 |\n|---|---|---|\n| 意图而非事件 | 对外只有意图，A03/A04 不接触 DOM 事件 | 换框架不用改用例；交互可脱离界面测试 |\n| 键位有裁决规则 | 作用域 + 优先级 + 条件词表，冲突机器判 | 组件各写各的快捷键不会互相抢键 |\n| 输入法显式建模 | `composing` 进载荷，`notComposing` 进键位条件 | 中文/日文用户不会拼音打到一半被提交 |\n| 焦点五问 | 每个表面强制答完，`cycle` 必 inert | 键盘与读屏用户能走完全流程，不靠开发者自觉 |\n| 契约三件套生成 | 对照表、分发包、可搜索矩阵页全部由契约生成 | 产品/评审在手机上看得到全貌，文档不会过期 |\n| 载荷带类型 | 每个字段有 type/required/中文 | A04 接缝有形状，不靠口头约定 |\n| 行为纯函数化 | 所有行为不碰 DOM，注入分发器；测试用假事件驱动 | 换框架不用重写交互，测试毫秒级跑完 |\n| 覆盖层层级栈 | 后开的层在上；Esc/外点只归最上层；有层时键位只进最上层作用域 | 嵌套对话框不会一次关两层，模态真的模态 |\n| 输入法双判定 | `isComposing` 或 `keyCode === 229` 一律不路由（Safari compositionend 早于 keydown） | 中文/日文输入按回车不会误提交 |\n| 单字符快捷键可关闭 | `shortcutPolicy` + `shortcutsEnabled` 条件 | 满足 WCAG 2.1.4，语音输入用户不会误触 |\n| 对标模式进门禁 | `patterns.json` 声明 APG 模式与必需键，门禁逐项核对 | “自己觉得够用”不再算数，缺键直接红灯 |\n| 意图只发已登记项 | 门禁扫描 `dispatch('…')`，未登记即红灯 | 不会出现“代码里偷偷发了个没人认识的意图” |"
+    },
+    {
+      "title": "九、四个阶段",
+      "body": "| 阶段 | 做什么 | 验收 |\n|---|---|---|\n| P0 契约（✅ 已落） | 意图字典 26 条、键位 7 作用域 22 条、焦点 5 表面；校验与三条生成物 | R-IX-01..08 全绿 |\n| P1 六组件行为（✅ 已落） | button/input/select/table/dialog/tag/form 的触发、键盘、焦点、禁用、loading；键盘路由、焦点策略、导航守卫同步落地 | R-IX-09 绿；24 条行为测试全过（含契约覆盖） |\n| P2 手势与输入法 | 滑动/长按阈值、方向锁、组合输入、粘贴清洗 | 手势不与滚动打架；组合输入不误触发 |\n| P3 可发现与可测 | `?` 快捷键面板、假输入重放、交互延迟预算 | 新人按 `?` 能看到键位；交互可回放 |\n\n不追求一次做全。每一步只要求该步规则转绿，其余不动。"
+    },
+    {
+      "title": "十、自检",
+      "body": "1. 我加的是“人的动作怎么变成意思”，还是偷偷加了状态、业务规则、样式？\n2. 这个意图名，A04 的同学不看代码能不能看懂？\n3. 这个键位在输入法组合中会不会误触发？在对话框里会不会被外层抢走？\n4. 焦点进来落在哪、出去回到哪、看不见焦点时键盘用户怎么办？\n5. 门禁是绿的，还是“因为空层所以绿”？"
+    }
+  ]
+}

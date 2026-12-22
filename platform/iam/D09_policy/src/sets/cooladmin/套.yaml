@@ -1,0 +1,4 @@
+name: cooladmin
+point: D09_permission_rules
+contract: contracts/D08_port/contracts/admin.md
+exit_condition: cooladmin 权限语义不再被消费时删除本套并注销选型套登记对应行（历史由 Git 跟踪）

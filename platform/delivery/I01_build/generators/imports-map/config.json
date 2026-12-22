@@ -1,0 +1,11 @@
+{
+  "name": "imports-map",
+  "inputs": [
+    "governance/J02_docs/分层标准.md"
+  ],
+  "outputs": [
+    "../package.json"
+  ],
+  "dependsOn": [],
+  "gate": "governance/J03_rules/门禁/检查依赖方向.mjs"
+}

@@ -8,6 +8,6 @@
   "entry": "/console/",
   "defaultRoute": "/console/business/governance/console",
   "derived": {
-    "entry": "skeleton/J_governance/J02_docs/~中文架构地图"
+    "entry": "platform/governance/J02_docs/~中文架构地图"
   }
 }

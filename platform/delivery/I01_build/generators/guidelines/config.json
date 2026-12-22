@@ -1,0 +1,11 @@
+{
+  "name": "guidelines",
+  "inputs": [
+    "design-system/A10_design_system/guidelines"
+  ],
+  "outputs": [
+    "design-system/A10_design_system/guidelines"
+  ],
+  "dependsOn": [],
+  "gate": "governance/J03_rules/门禁/检查设计系统.mjs"
+}

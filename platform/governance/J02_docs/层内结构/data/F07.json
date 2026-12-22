@@ -1,0 +1,177 @@
+{
+  "code": "F07",
+  "variant": "matrix",
+  "notes": [
+    "实现 `D08_port` 冻结契约：`clock.md` / `id.md` / `logger.md`。"
+  ],
+  "boundary": [
+    {
+      "label": "对象",
+      "text": "时钟、ID 生成、安全随机数、加解密与口令哈希原语；每项给「默认件 + 测试假件」。"
+    },
+    {
+      "label": "交付物",
+      "text": "`src/` 零依赖纯 ESM + `tests/` 契约测试；`Clock` / `IdGenerator` / `Logger` 三份端口契约的契约测试归本层。"
+    },
+    {
+      "label": "消费者",
+      "text": "F04 认证、C05 装配根、所有需要时间/ID/随机的适配器与测试。"
+    },
+    {
+      "label": "不管",
+      "text": "定时调度（C04）、会话/权限（F04）、日志输出渠道与指标（H01，Logger 契约指定实现落 H01）、业务规则（D）。"
+    }
+  ],
+  "sources": [
+    "时间：Unix epoch 毫秒 / ECMAScript `Date.now()`（UTC 毫秒整数，无时区）。",
+    "ID：ULID 规范（github.com/ulid/spec，48bit 时间 + 80bit 随机、Crockford Base32、同毫秒单调）；RFC 9562（UUID v4/v7）。",
+    "随机：NIST SP 800-90A（DRBG）、OWASP Password Storage / Session Management Cheat Sheet（令牌必须来自 CSPRNG，禁止 `Math.random`）。",
+    "哈希/口令：NIST FIPS 180-4（SHA-256）、RFC 2104（HMAC）、RFC 8018（PBKDF2）、OWASP Password Storage Cheat Sheet（PBKDF2-HMAC-SHA256 600,000 次迭代，Argon2id 优先）。",
+    "对称加密：NIST SP 800-38D（GCM）、OWASP Cryptographic Storage Cheat Sheet（AES-256-GCM、96bit 随机 nonce、禁止复用 nonce）。",
+    "比较：恒定时间比较（防时序侧信道）。"
+  ],
+  "structure": {
+    "tree": "host/F07_kernel_capability/\n├── README.md                      # 层卡（生成物，不手改）\n├── src/\n│   ├── index.mjs                  # 统一出口\n│   ├── clock.mjs                  # SystemClock / FakeClock\n│   ├── id.mjs                     # UuidGenerator / UlidGenerator / FakeIdGenerator\n│   ├── random.mjs                 # SecureRandom / FakeRandom\n│   ├── crypto.mjs                 # SHA-256 / HMAC / PBKDF2 / AES-256-GCM / 恒定时间比较\n│   └── password.mjs               # hashPassword / verifyPassword / createPasswordHasher\n└── tests/\n    ├── clock-contract.test.mjs    # Clock 契约\n    ├── id-contract.test.mjs       # Id 契约\n    ├── logger-contract.test.mjs   # Logger 契约（实现由 H01 提供，契约测试随 F07）\n    └── random-crypto.test.mjs     # 随机/哈希/加解密/口令",
+    "rules": [
+      "禁止 `Math.random()` 生成任何安全令牌；`FakeRandom` 只允许测试显式注入。",
+      "口令存储记录只存 `algorithm/salt/hash/iterations/updatedAt`，不存明文；",
+      "`Logger` 实现只住 `H01_observability`（`logger.md` 指定新落点），本层负责契约测试。"
+    ]
+  },
+  "acceptance": [
+    "契约与向量测试：`node --test host/F07_kernel_capability/tests/*.test.mjs`"
+  ],
+  "completeness": [
+    "覆盖 14 维；排除：调度定时器（C04 契约明确不支持）、Argon2id/scrypt 外部库、硬件密钥库/HSM。",
+    "前提：Node 22（Web Crypto `subtle` 可用）；纯 JS 兜底可在无 Node 内置模块平台运行哈希与随机，AES-GCM 需要平台 `crypto.subtle`。"
+  ],
+  "dims": [
+    {
+      "n": 1,
+      "best": "外部不确定性（时间/随机/ID/算法）全部经接口注入，业务与测试可完全确定性",
+      "now": "F07 仅层卡（todo）",
+      "tier": "合格线",
+      "gap": "全缺",
+      "cost": "中",
+      "act": "做"
+    },
+    {
+      "n": 2,
+      "best": "每能力一文件；默认件与假件同接口；不碰业务",
+      "now": "无",
+      "tier": "合格线",
+      "gap": "无量",
+      "cost": "小",
+      "act": "做"
+    },
+    {
+      "n": 3,
+      "best": "严格实现 D08 clock/id/logger 契约；Crypto/Random 增补可注入接口",
+      "now": "契约已冻，无实现",
+      "tier": "合格线",
+      "gap": "无实现",
+      "cost": "中",
+      "act": "做"
+    },
+    {
+      "n": 4,
+      "best": "沿用端口名 `Clock` / `IdGenerator` / `Logger`；算法名即类名",
+      "now": "—",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 5,
+      "best": "端口只在 D08 契约；实现只住 F07；Logger 实现只住 H01（契约指定）",
+      "now": "—",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 6,
+      "best": "零依赖 ESM、JSDoc、可注入 `clock/random`",
+      "now": "新写",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 7,
+      "best": "Clock/Id/Logger 契约测试随层；SHA/HMAC/PBKDF2 官方向量；假件确定性",
+      "now": "新写",
+      "tier": "行业线",
+      "gap": "统一入口未登记（共享源提案）",
+      "cost": "小",
+      "act": "做"
+    },
+    {
+      "n": 8,
+      "best": "不适用（服务端能力）",
+      "now": "—",
+      "tier": "不适用",
+      "gap": "—",
+      "cost": "—",
+      "act": "不适用"
+    },
+    {
+      "n": 9,
+      "best": "零依赖；纯 JS 哈希兜底，PBKDF2 迭代可配；测试用小迭代",
+      "now": "新写",
+      "tier": "合格线",
+      "gap": "非 Node 平台 PBKDF2 600k 偏慢（约数秒级登录）",
+      "cost": "中",
+      "act": "记录，后续接原生 scrypt/argon2"
+    },
+    {
+      "n": 10,
+      "best": "CSPRNG、PBKDF2-SHA256 600k、加盐、恒定时间比较、AES-GCM 随机 nonce",
+      "now": "无",
+      "tier": "行业线",
+      "gap": "未接 Argon2id（需依赖）",
+      "cost": "大",
+      "act": "不做（依赖提案）"
+    },
+    {
+      "n": 11,
+      "best": "层内标准 + 契约测试即可当用法示例",
+      "now": "新写",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 12,
+      "best": "换算法只换实现件；`needsRehash` 支持平滑升级迭代数",
+      "now": "—",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 13,
+      "best": "与 Web Crypto/Node 生态同语义；AES-GCM 走平台 `crypto.subtle`",
+      "now": "—",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 14,
+      "best": "不 import node 内置；纯 JS 可在浏览器/边缘/Node 运行；`crypto.subtle` 为平台标准",
+      "now": "—",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    }
+  ],
+  "tiers": "三条线：合格=可注入、默认件可用；行业=ULID 单调+CSPRNG+PBKDF2-600k+AES-GCM+恒定时间比较+契约测试；更好=原生 Argon2id/scrypt 与 HSM 托管密钥（代价：依赖与运维，本轮不做）。"
+}

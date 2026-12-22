@@ -1,0 +1,190 @@
+{
+  "code": "G03",
+  "variant": "matrix",
+  "notes": [
+    "上位：`governance/J02_docs/分层标准.md` §三（G03 模型接入层：模型网关、多供应商路由与降级）；§四 依赖规则（G 域允许依赖 G→D/G/H 与 Node 内置）。",
+    "迁移源：无旧实现（Wave2 前 G03 仅层卡）。"
+  ],
+  "boundary": [
+    {
+      "label": "对象",
+      "text": "**对话请求归一化**（`role ∈ system/user/assistant`、`finish_reason` 归一、`usage` 归一、`model` 目录归一）、**成本估算**（按目录单价 × token 用量，四舍五入 6 位）、**供应商适配器**（OpenAI 兼容 `/chat/completions`：`createOpenAICompatibleProvider`，可注入 `fetchImpl` 与 `baseUrl`）、**模型网关**（多供应商注册序 + 模型回退链 + 同目标重试 + 指数退避 + 限流冷却）。"
+    },
+    {
+      "label": "交付物",
+      "text": "`src/errors.mjs`（`ModelGatewayError{code,retryable,status,provider,details,cause}`）、`src/normalize.mjs`、`src/provider-openai.mjs`、`src/gateway.mjs`、`src/index.mjs`＋`tests/model-gateway.test.mjs`。"
+    },
+    {
+      "label": "消费者",
+      "text": "G04 上下文装配（消息数组直接喂网关）、G06 编排循环（`model.chat` 适配）、C 域业务调用方；新增供应商只加适配器（同形状）。"
+    },
+    {
+      "label": "不管",
+      "text": "真实 API Key 管理（H02/H04）、限流计数与配额（H06）、熔断器（H05）、提示模板与上下文预算（G04）、调用日志的持久化落库（E 域/可观测 H01）、真实网络外呼测试（一律注入替身）。"
+    }
+  ],
+  "sources": [
+    "OpenAI Help《Troubleshooting API rate limits and 429 errors》（429 可重试、Retry-After、退避）：https://help.openai.com/zh-hans-cn/articles/5955604-troubleshooting-api-rate-limits-and-429-errors",
+    "LiteLLM《Retries, fallbacks and cooldowns》（按模型组重试/回退/冷却）：https://docs.litellm.ai/docs/router/learn/reliability",
+    "LiteLLM Router 配置参考（`model_list`、`fallbacks`、`num_retries`）：https://docs.litellm.ai/docs/router/api_reference/configuration",
+    "LiteLLM Proxy Fallbacks（跨部署回退链）：https://docs.litellm.ai/docs/proxy/reliability",
+    "LiteLLM Router 负载均衡/加权故障切换：https://docs.litellm.ai/docs/routing?ref=aigateway.dev"
+  ],
+  "structure": {
+    "tree": "ai-platform/G03_model_gateway/\n├── README.md                  # 层卡（生成物，不手改）\n├── src/\n│   ├── index.mjs              # 统一出口\n│   ├── errors.mjs             # ModelGatewayError\n│   ├── normalize.mjs          # ROLES / FINISH_REASONS / assertChatRequest / normalizeUsage / estimateCost / normalizeModelCatalog\n│   ├── provider-openai.mjs    # createOpenAICompatibleProvider\n│   └── gateway.mjs            # createModelGateway\n└── tests/model-gateway.test.mjs",
+    "rules": [
+      "**请求校验**：`assertChatRequest` 要求 `messages` 非空、每条 `role ∈ ROLES`、`content` 为字符串；不合法抛 `INVALID_REQUEST`（不重试、不降级）。",
+      "**供应商适配器**：`createOpenAICompatibleProvider` 只用 `fetchImpl` 发 `POST {baseUrl}/chat/completions`（`Authorization: Bearer <apiKey>`），解析 `choices[0].message.content`、`finish_reason`、`usage`；错误映射：429→`RATE_LIMITED`（可重试，带 `details.retryAfterMs` 读 `Retry-After`）、400/422→`INVALID_REQUEST`、401/403→`AUTH_FAILED`、404→`MODEL_NOT_SUPPORTED`、5xx→`PROVIDER_ERROR`（可重试）、网络异常→`PROVIDER_ERROR`（可重试）、响应形状不对→`INVALID_RESPONSE`。适配器只声明自己支持的模型目录（含 `contextWindow/inputPrice/outputPrice` 等）。",
+      "**网关路由**：目标顺序＝请求模型在各供应商（按注册序）→ fallback 模型（`fallbacks[model]` 注册表＋调用级 `fallbacks`）；同一目标可重试错误按 `maxAttempts` 重试（`sleep(backoff(attempt))`，`retryAfterMs` 超过 `maxRetryAfterMs` 时钳制/放弃该目标），耗尽切下一个目标；`INVALID_REQUEST`/`MODEL_NOT_SUPPORTED` 立即抛（不重试、不降级）；`AUTH_FAILED` 不重试同供应商但可降级到其他供应商；全部失败抛 `ALL_PROVIDERS_FAILED`（`details.attempts` 列全部尝试）。",
+      "**调用日志与统计**：每次 `chat` 生成 `callId = ${idPrefix}-${now().toString(36)}-${seq}`，日志记录 `requestedModel/provider/model/trail/usage/cost/startedAt/finishedAt/ok/error`；`fallbackUsed = 成功 provider ≠ 首个目标 provider 或 成功 model ≠ 请求 model`；`models()` 聚合各供应商目录；`stats()` 汇总调用数/成功数/回退数/各供应商成功数。"
+    ]
+  },
+  "development": [
+    "**模型调用只准出现在适配器里**：业务代码不得直接 `fetch` 模型供应商地址；一律经 G03 `gateway.chat()`（实例由 `C05_composition_root` 装配根注入）。将来换供应商/加回退链只改装配，不改业务。",
+    "**业务只说“模型档位”，不说供应商模型名**：业务代码写语义档位（如 `chat.default` / `chat.cheap`）或读配置（H02），档位到真实模型的映射表放配置与供应商目录（`models()`），单价/上下文上限不进业务代码。",
+    "**请求从第一天就用归一形状**：`messages: [{role, content}]` ＋可选 `model / fallbacks / maxAttempts`；业务不依赖任何供应商私有字段，未支持的参数不要偷偷塞进 content 传。",
+    "**回退与重试意图是部署配置**：允许的 fallback 链、`maxAttempts`、`maxRetryAfterMs`、调用级超时与额度作为配置项由装配时提供，不写死在业务分支里。",
+    "**计量不二次解析**：业务要按租户/用户记用量或成本时，从 `log()` / `stats()` 的 `usage / cost / callId` 取，不要自己再解析供应商响应算一遍 token；日志里不落 API Key 与完整提示正文。",
+    "**密钥与域名是部署项不是代码项**：供应商 API Key 放运行环境变量（`.local` 不入库，门禁“密钥不入库”会拦）；部署清单预留供应商域名白名单（H04/I05），将来接的时候只填域名和密钥。"
+  ],
+  "acceptance": [
+    "本层单测：`node --test ai-platform/G03_model_gateway/tests/model-gateway.test.mjs`（13 用例）",
+    "统一入口已登记：`检查全部.mjs` steps `G03 模型网关层内测试`。"
+  ],
+  "completeness": [
+    "覆盖 14 维；排除：真实外呼测试（一律 `fetchImpl` 替身）、流式响应、原生 tools/function-calling 透传、多模态输入、embedding/rerank 端点（归 G05 适配器）、熔断与限流计数（H05/H06）、用量账本持久化（E 域）、加权负载均衡与并发竞速（第 9 维，演进项）。",
+    "前提：供应商遵循 OpenAI 兼容 Chat Completions 形状（其他形状写新适配器即可）；单价由目录提供，缺单价时 `estimateCost` 返回 0 并在日志中标注。"
+  ],
+  "dimsNote": [
+    "现状证据（迁移前）：G03 仅层卡（无实现）。"
+  ],
+  "dims": [
+    {
+      "n": 1,
+      "best": "一次调用可跨供应商自动回退，失败不抛给业务；调用留痕可查成本",
+      "now": "仅层卡",
+      "tier": "行业线",
+      "gap": "缺实现",
+      "cost": "中",
+      "act": "做"
+    },
+    {
+      "n": 2,
+      "best": "归一（请求/响应/用量/目录）／供应商适配器（IO）／网关（路由/重试/降级/日志）三层分离",
+      "now": "无",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "小",
+      "act": "做"
+    },
+    {
+      "n": 3,
+      "best": "`createOpenAICompatibleProvider({name,baseUrl,apiKey,models,fetchImpl})` → `{name, chat, listModels}`；`createModelGateway({providers,fallbacks,maxAttempts,backoff,maxRetryAfterMs,now,sleep,idPrefix})` → `chat(request,{model,fallbacks,maxAttempts})/models()/log()/stats()`",
+      "now": "无",
+      "tier": "行业线",
+      "gap": "形状由本层定义",
+      "cost": "中",
+      "act": "做"
+    },
+    {
+      "n": 4,
+      "best": "provider / target（provider+model）/ attempt / trail / fallbackUsed / retryAfterMs / finish_reason（stop/length/tool_calls/content_filter） / usage{promptTokens,completionTokens,totalTokens}",
+      "now": "无",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 5,
+      "best": "模型能力与单价只在供应商 `models` 目录声明；路由顺序只由 `providers` 注册序与 `fallbacks` 决定；每次调用产出唯一 `callId` 与一条日志",
+      "now": "无",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 6,
+      "best": "零外部依赖 ESM（仅 Node 内置 `fetch` 以 `fetchImpl` 注入）；`now/sleep` 注入；错误统一 `ModelGatewayError{code,retryable}`；请求/响应克隆隔离",
+      "now": "无",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "小",
+      "act": "做"
+    },
+    {
+      "n": 7,
+      "best": "成功调用与用量/成本归一、429 退避重试（尊重 `retryAfterMs`，上限 `maxRetryAfterMs`）、5xx 重试、400/422 不重试不降级、401/403 不重试同供应商但可降级、404→MODEL_NOT_SUPPORTED、网络异常可重试、坏响应 INVALID_RESPONSE、耗尽全部目标抛 ALL_PROVIDERS_FAILED 带 attempts、fallbackUsed 判定、调用日志与统计、模型目录聚合、确定性（常量时钟/睡眠替身）",
+      "now": "无",
+      "tier": "行业线",
+      "gap": "统一入口登记",
+      "cost": "中",
+      "act": "做"
+    },
+    {
+      "n": 8,
+      "best": "不适用（服务端基础设施）；日志不记录 API Key 与完整提示内容（只记目标/用量/耗时/错误码）",
+      "now": "—",
+      "tier": "不适用",
+      "gap": "—",
+      "cost": "—",
+      "act": "不适用"
+    },
+    {
+      "n": 9,
+      "best": "纯内存路由 O(目标数)；重试有上限（`maxAttempts`）+ 退避 + `retryAfterMs` 钳制；不做连接池/流式",
+      "now": "无",
+      "tier": "合格线（参考实现）",
+      "gap": "无流式/并发批量/缓存（缓存归 E03，流式后置）",
+      "cost": "中",
+      "act": "本轮不做（接口已留）"
+    },
+    {
+      "n": 10,
+      "best": "API Key 仅驻适配器闭包；错误 details 不含密钥；`baseUrl` 与模型名白名单字符校验",
+      "now": "无",
+      "tier": "行业线",
+      "gap": "密钥托管归 H02/H04",
+      "cost": "小",
+      "act": "做（校验层）"
+    },
+    {
+      "n": 11,
+      "best": "层内标准＋测试即用法",
+      "now": "新写",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 12,
+      "best": "新增供应商＝新增适配器文件＋注册一行；图片/工具调用/embeddings 后续以新适配器方法扩展",
+      "now": "无",
+      "tier": "行业线",
+      "gap": "流式、多模态、原生 tools 透传未落",
+      "cost": "中",
+      "act": "本轮不做（演进项）"
+    },
+    {
+      "n": 13,
+      "best": "请求/响应形状对齐 OpenAI Chat Completions；错误语义对齐 LiteLLM Router（重试/回退/冷却）",
+      "now": "无",
+      "tier": "行业线",
+      "gap": "未接真实 LiteLLM/Portkey 适配器（可替换项）",
+      "cost": "中",
+      "act": "提案"
+    },
+    {
+      "n": 14,
+      "best": "纯 JS ESM，无 Node 专属内置依赖；fetch 可替换（浏览器/边缘/Node 同跑）",
+      "now": "无",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    }
+  ],
+  "tiers": "三条线：**合格**＝能调通一个供应商并失败时报错；**行业（本轮目标）**＝OpenAI 兼容适配器＋多供应商按注册序路由＋模型级 fallback＋同目标重试/退避/`retryAfterMs`＋按错误码分类（可重试/不可重试/鉴权/模型不存在）＋调用日志与成本；**更好**＝真实多供应商并发竞速/加权负载均衡＋熔断与冷却（H05）＋流式与多模态＋持久化用量账本（代价：引入共享源依赖与运维，本轮不做）。"
+}

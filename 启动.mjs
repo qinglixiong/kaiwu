@@ -11,7 +11,7 @@ import { createServer } from 'node:net';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import config from './shell.config.mjs';
-import { createAppHost, discoverProjects, buildDelivery } from './skeleton/C_application/C05_composition_root/src/index.mjs';
+import { createAppHost, discoverProjects, buildDelivery } from './platform/host/C05_composition_root/src/index.mjs';
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);

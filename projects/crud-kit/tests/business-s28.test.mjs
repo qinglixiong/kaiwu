@@ -35,7 +35,7 @@ test('S28 通用页运行时与系统域 HTTP：页面装配/boot/静态模块/�
     const admin = await ctx.login('admin');
     assert.equal(admin.status, 200);
     const home = await (await fetch(`${ctx.base}/`, { headers: { cookie: admin.cookie } })).text();
-    assert.match(home, /\/runtime\/A_client\/A01_view\/src\/crud-runtime\.client\.mjs/);
+    assert.match(home, /\/runtime\/app-shell\/A01_view\/src\/crud-runtime\.client\.mjs/);
     assert.match(home, /id="crud-runtime-boot"/);
     const boot = bootOf(home);
     assert.equal(boot.resource, 'customers');
@@ -58,18 +58,18 @@ test('S28 通用页运行时与系统域 HTTP：页面装配/boot/静态模块/�
     assert.doesNotMatch(auditPage, /data-action="batch-delete"/);
 
     for (const rel of [
-      'B_edge/B07_contract/src/index.mjs',
-      'A_client/A01_view/src/crud-view.mjs',
-      'A_client/A02_interaction/behaviors/index.mjs',
-      'A_client/A03_state/src/index.mjs',
-      'A_client/A06_data_access/src/crud_client.mjs',
+      'contracts/B07_contract/src/index.mjs',
+      'app-shell/A01_view/src/crud-view.mjs',
+      'design-system/A02_interaction/behaviors/index.mjs',
+      'client-runtime/A03_state/src/index.mjs',
+      'client-runtime/A06_data_access/src/crud_client.mjs',
     ]) {
       const res = await fetch(`${ctx.base}/runtime/${rel}`, { headers: { cookie: admin.cookie } });
       assert.equal(res.status, 200, `运行时模块应可访问：${rel}`);
       assert.match(res.headers.get('content-type'), /javascript/);
     }
     assert.equal((await fetch(`${ctx.base}/runtime/../../package.json`)).status, 404);
-    assert.equal((await fetch(`${ctx.base}/runtime/A_client/A01_view/tests/crud-view.test.mjs`)).status, 404);
+    assert.equal((await fetch(`${ctx.base}/runtime/app-shell/A01_view/tests/crud-view.test.mjs`)).status, 404);
 
     // 空租户 t2 初始化：角色/组织/部门/参数/字典/通知模板/菜单种子幂等可用
     const t2 = await ctx.example.systemAdmin.bootstrap({ tenant: 't2', actor: ctx.example.systemAdmin.bootstrapActor });

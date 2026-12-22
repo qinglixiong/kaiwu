@@ -1,0 +1,11 @@
+{
+  "name": "live-docs",
+  "inputs": [
+    "../projects"
+  ],
+  "outputs": [
+    "../projects/storefront/docs/generated"
+  ],
+  "dependsOn": [],
+  "gate": "governance/J03_rules/门禁/检查活文档.mjs"
+}

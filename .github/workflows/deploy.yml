@@ -1,5 +1,5 @@
 name: 发布验收台
-# 本文件是 I08 流水线层的实体，来源模板：skeleton/I_delivery/I08_pipeline/deploy.workflow.yml
+# 本文件是 I08 流水线层的实体，来源模板：platform/delivery/I08_pipeline/deploy.workflow.yml
 # 两边必须逐字节一致（门禁 检查流水线.mjs 会比对）；要改就改模板再复制过来
 on:
   push:
@@ -29,22 +29,22 @@ jobs:
           deno-version: v2.x
 
       - name: 生成派生产物（dist/ 不入库，CI 必须先重建）
-        run: node skeleton/I_delivery/I01_build/build-all.mjs
+        run: node platform/delivery/I01_build/build-all.mjs
 
       - name: 质量门（与本地同一入口）
         env:
           # 只用来给"密钥位"报 已配/未配：脚本只判断变量是否存在，从不打印
           RTH_API_KEY: ${{ secrets.RTH_API_KEY }}
-        run: node skeleton/J_governance/J06_scripts/脚本/检查全部.mjs --fix --status
+        run: node platform/quality/J06_scripts/脚本/检查全部.mjs --fix --status
 
       - name: 重建验收台（派生项目）
-        run: node skeleton/I_delivery/I01_build/generators/derived-project/build.mjs
+        run: node platform/delivery/I01_build/generators/derived-project/build.mjs
 
       - name: 产物必须与仓库一致（剥离运行态后字节比对）
-        run: node skeleton/J_governance/J03_rules/门禁/检查可复现.mjs
+        run: node platform/governance/J03_rules/门禁/检查可复现.mjs
 
       - name: 发布预检（壳/分片/版本清单整目录一致性）
-        run: node skeleton/J_governance/J06_scripts/脚本/发布预检.mjs
+        run: node platform/quality/J06_scripts/脚本/发布预检.mjs
 
       - name: 上传到热铁盒
         env:
@@ -56,7 +56,7 @@ jobs:
           --outdir projects/console/out
 
       - name: 发布后验证（站点说成功才算）
-        run: node skeleton/J_governance/J06_scripts/脚本/发布后验证.mjs
+        run: node platform/quality/J06_scripts/脚本/发布后验证.mjs
 
       - name: 上传发布戳（线上显示"最近一次验证通过的发布"）
         env:

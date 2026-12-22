@@ -1,0 +1,178 @@
+{
+  "code": "D06",
+  "variant": "matrix",
+  "notes": [
+    "六边形环位：内核逻辑（纯）· 契约引用 `contracts/D08_port/contracts/data-source.md`「版本语义」与 `consistency.md`，不复制。"
+  ],
+  "boundary": [
+    {
+      "label": "对象",
+      "text": "业务规则原语——不变量规则（`invariant / ensure / collectViolations / assertAll / allOf / anyOf`）、状态迁移守卫（`canTransition / assertTransition / nextState / createStateMachine`）、乐观并发版本口径（`initialVersion / nextVersion / versionMatches / assertVersion / ConflictError`）。"
+    },
+    {
+      "label": "交付物",
+      "text": "`src/invariant.mjs`、`src/state-machine.mjs`、`src/optimistic-concurrency.mjs`、`src/index.mjs` 统一出口、三份单测。"
+    },
+    {
+      "label": "消费者",
+      "text": "D02 聚合（`invariants()` + `assertInvariants`）、D03 实体（版本推进）、D01 领域服务与 D09 策略（用本层原语表达业务规则内容，机制与内容分家）、C05 生命周期状态机。"
+    },
+    {
+      "label": "不管",
+      "text": "业务规则内容本身（业务域写 `invariant(...)`）、HTTP 状态码映射（B 域/接口层）、存储层比较写实现（E_data 适配器）。"
+    }
+  ],
+  "sources": [
+    "Martin Fowler《Anemic Domain Model》引 Evans：领域层承载业务规则与状态，应用层薄、不含业务规则。https://www.martinfowler.com/bliki/AnemicDomainModel.html",
+    "Microsoft Azure Architecture Center《Tactical DDD》：聚合为事务性不变量而存在。https://learn.microsoft.com/en-us/azure/architecture/microservices/model/tactical-ddd",
+    "UML 状态机卫式（guard）语义：迁移仅在 guard 为真时触发，否则事件被丢弃。http://sce.carleton.ca/courses/sysc-3120/w15/notes/sysc3120_4_stateBasedModeling.pdf",
+    "OPC UA Part 16 State Machines：状态机迁移带 Guards，非法迁移不成立。https://reference.opcfoundation.org/specs/OPC-10000-16/full",
+    "RFC 9110 §13.1.1 `If-Match` / §15.5.10 `409 Conflict`：条件写防丢失更新；冲突用 409 表达。https://datatracker.ietf.org/doc/html/rfc9110.html",
+    "本仓迁移源：旧地基 `foundation/kernel/domain/state-machine.ts` 与 `consistency.ts`（语义与常量一致，错误改为具名 `InvariantViolation`）。"
+  ],
+  "structure": {
+    "tree": "resource-engine/D06_invariant/\n├── README.md\n├── src/\n│   ├── index.mjs                    # 统一出口\n│   ├── invariant.mjs                # InvariantViolation / invariant / ensure / collectViolations / assertAll / allOf / anyOf\n│   ├── state-machine.mjs            # canTransition / assertTransition / nextState / createStateMachine\n│   └── optimistic-concurrency.mjs   # VERSION_FIELD / ConflictError / version helpers / assertVersion\n└── tests/\n    ├── invariant.test.mjs\n    ├── state-machine.test.mjs\n    └── optimistic-concurrency.test.mjs",
+    "rules": [
+      "`invariant(code, message, check)`：check 返回真值=满足；抛错统一转 `InvariantViolation` 并保留 `details.cause`；check 主动抛 `InvariantViolation` 原样保留（内层错误码优先）。",
+      "`ensure(condition, code, message, details)` 是最短守卫；`assertAll` 多条违规合并为一条并在 `details.violations` 给明细。",
+      "状态迁移：同状态视为幂等允许（`canTransition(X,X)=true`）；未声明状态一律拒绝；非法迁移抛 `InvariantViolation('STATE_TRANSITION_ILLEGAL')` 并带 `{from,to,allowed}`；`createStateMachine` 构造时拷贝冻结迁移表。",
+      "版本语义：新行 1；`nextVersion` 非数按 0 起算；`versionMatches(current, expected)` 对 `undefined` 按 1；不匹配抛 `ConflictError`（`status=409`，带 `expected/actual`）。"
+    ]
+  },
+  "acceptance": [
+    "本层单测：`node --test resource-engine/D06_invariant/tests/invariant.test.mjs resource-engine/D06_invariant/tests/state-machine.test.mjs resource-engine/D06_invariant/tests/optimistic-concurrency.test.mjs`"
+  ],
+  "completeness": [
+    "覆盖 14 维；排除：带卫式/动作的扩展状态机、规则目录生成与版本化、HTTP 409 响应组装（B 域）。",
+    "前提：业务域用 `invariant()` 声明规则并在聚合/值对象构造与每次动作后调用；若绕过守卫直接改字段，始终合法不成立。"
+  ],
+  "dims": [
+    {
+      "n": 1,
+      "best": "始终合法（Always-Valid）：非法状态造不出来；规则违规失败关闭并给稳定错误码",
+      "now": "规则原语 + 状态机 + 乐观并发三模块 + 单测",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 2,
+      "best": "纯内核零依赖；不认业务类型、不认存储",
+      "now": "三模块零 import/仅内部 import",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 3,
+      "best": "`invariant(code,message,check) → {validate,assert,isSatisfiedBy}`；`ensure`；`collectViolations/assertAll/allOf/anyOf`；`createStateMachine`；`assertVersion/ConflictError(409)`",
+      "now": "已实现并经 `src/index.mjs` 冻结公开面",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 4,
+      "best": "错误码大写下划线稳定唯一；`CONFLICT` 带 `status=409`、`expected/actual`",
+      "now": "沿用契约与旧地基命名",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 5,
+      "best": "版本规则只在 `optimistic-concurrency.mjs`；状态迁移规则只在 `state-machine.mjs`；聚合与实体只引用不重写",
+      "now": "已实现",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 6,
+      "best": "零依赖 ESM、JSDoc；规则对象冻结；`check` 抛错转违规并保留 `cause`",
+      "now": "已实现",
+      "tier": "行业线",
+      "gap": "无格式/风格门禁单独约束本层",
+      "cost": "小",
+      "act": "门禁后续提案"
+    },
+    {
+      "n": 7,
+      "best": "规则判定/失败关闭/批量收集/组合规则/形状校验；状态迁移合法与非法及幂等；版本比较与 409",
+      "now": "`tests/invariant.test.mjs`、`tests/state-machine.test.mjs`、`tests/optimistic-concurrency.test.mjs`",
+      "tier": "行业线",
+      "gap": "统一入口登记需共享源提案",
+      "cost": "小",
+      "act": "做"
+    },
+    {
+      "n": 8,
+      "best": "不适用（纯内核无 UI）",
+      "now": "—",
+      "tier": "不适用",
+      "gap": "—",
+      "cost": "—",
+      "act": "不适用"
+    },
+    {
+      "n": 9,
+      "best": "校验 O(规则数)；状态迁移 O(1) 查表；零依赖",
+      "now": "一致",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 10,
+      "best": "失败关闭：`check` 异常/未声明状态/版本不匹配一律拒绝，不静默放行",
+      "now": "已实现（同状态幂等允许，未声明状态拒绝）",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 11,
+      "best": "层内标准 + 单测即用法",
+      "now": "本文件 + 三份单测",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 12,
+      "best": "状态机迁移表创建时拷贝冻结，外部后续改动不影响已建实例；版本口径冻结",
+      "now": "已实现",
+      "tier": "行业线",
+      "gap": "迁移带卫式/动作（guards/actions）未做",
+      "cost": "中",
+      "act": "暂不做（唯一需要处再扩）"
+    },
+    {
+      "n": 13,
+      "best": "可脱离框架/数据库单测",
+      "now": "`node --test` 直接跑",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 14,
+      "best": "纯 ESM，无 node 内置依赖",
+      "now": "零内置依赖",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    }
+  ],
+  "tiers": "三条线：合格=能写 if 校验并抛错；行业=命名规则对象可复用、一次收集全部违规、组合规则 allOf/anyOf、状态迁移表冻结、409 冲突带期望/实际版本、失败关闭；更好=迁移带卫式与动作（UML/UML-Extended 状态机）＋规则集版本化与规则目录生成（代价：状态表结构升级、需要存量迁移，本轮不做，晋级条件=出现带条件迁移的真实业务）。"
+}

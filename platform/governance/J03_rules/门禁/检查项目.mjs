@@ -1,0 +1,283 @@
+#!/usr/bin/env node
+// 门禁：项目层规范与统一装配（projects/ 目录即项目；地基只按目录发现，不硬编码项目名）
+// 用法：node governance/J03_rules/门禁/检查项目.mjs
+// 约束：① projects/<id> 结构（project.json / modules/{business,manage}/<模块>/module.json / pages/<页>/{page.json,view.mjs} / server.mjs / tests）
+//       ② id 等于目录名、无嵌套 .git、顶层只允许约定条目
+//       ③ 项目只经 #别名、项目内相对路径或 node: 内建引用（不逃出项目根、不互引、不写裸包名）
+//       ④ skeleton 运行时不写死项目名（组合根零项目引用）
+//       ⑤ shell.config.mjs 是唯一装配开关：design.theme 存在、apps.mount 项目/分区有效、dev 端口不与 example 冲突
+//       ⑥ 根 package.json 的公开面 imports 映射指向 ./platform/<system>/<layer>/src/index.mjs 且真实存在
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const skeletonRoot = path.resolve(here, '../../..');
+const repoRoot = path.resolve(skeletonRoot, '..');
+const errors = [];
+const rel = (p) => path.relative(repoRoot, p).split(path.sep).join('/');
+const readJson = (file, label) => {
+  try { return JSON.parse(fs.readFileSync(file, 'utf8')); }
+  catch (e) { errors.push(`${label} 无法解析为 JSON：${e.message}`); return null; }
+};
+const walk = (dir, out = []) => {
+  if (!fs.existsSync(dir)) return out;
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const abs = path.join(dir, e.name);
+    if (e.name === 'node_modules' || e.name === 'data' || e.name === '.git') continue;
+    if (e.isDirectory()) walk(abs, out);
+    else out.push(abs);
+  }
+  return out;
+};
+
+/* ① 根装配件与目录 */
+for (const f of ['shell.config.mjs', '启动.mjs', 'package.json']) {
+  if (!fs.existsSync(path.join(repoRoot, f))) errors.push(`缺少根装配件：${f}`);
+}
+const projectsRoot = path.join(repoRoot, 'projects');
+if (!fs.existsSync(projectsRoot)) errors.push('缺少 projects/ 产品项目区（一项目一目录）');
+const projectDirs = fs.existsSync(projectsRoot)
+  ? fs.readdirSync(projectsRoot, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith('.') && e.name !== 'node_modules').map((e) => e.name).sort()
+  : [];
+if (!projectDirs.length) errors.push('projects/ 下没有任何项目目录');
+
+/* ⑥ 公开面 imports（唯一根 package.json，由 imports-map 生成器投影） */
+const rootPkg = readJson(path.join(repoRoot, 'package.json'), 'package.json');
+const rootImports = rootPkg?.imports ?? {};
+if (rootImports['#shell-config'] !== './shell.config.mjs') errors.push('根 package.json imports 应包含 "#shell-config": "./shell.config.mjs"（供项目测试读取唯一装配开关）');
+for (const [alias, target] of Object.entries(rootImports)) {
+  if (alias === '#shell-config') continue;
+  if (!/^#[a-j]\d{2}$/.test(alias)) { errors.push(`根 package.json imports 出现非层码别名：${alias}`); continue; }
+  if (!String(target).startsWith('./platform/')) errors.push(`根 package.json imports ${alias} 应指向 ./platform/<system>/<layer>/src/index.mjs，实际 ${target}`);
+  if (!fs.existsSync(path.resolve(repoRoot, String(target)))) errors.push(`imports ${alias} 指向不存在的文件：${target}`);
+}
+
+/* 项目收集与基础结构 */
+const projects = new Map();
+const ALLOWED_TOP = new Set(['project.json', 'server.mjs', 'style.css', 'README.md', 'modules', 'shared', 'assets', 'tests', 'data', 'out', 'docs']);
+const ALLOWED_SECTIONS = ['business', 'manage'];
+for (const id of projectDirs) {
+  const dir = path.join(projectsRoot, id);
+  if (!/^[a-z][a-z0-9-]{1,30}$/.test(id)) { errors.push(`projects/${id}/ 目录名不合规（小写英文、数字、连字符，2-31 位）`); continue; }
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (!ALLOWED_TOP.has(entry.name)) errors.push(`projects/${id}/${entry.name} 是未约定条目（项目顶层只允许：${[...ALLOWED_TOP].join('、')}）`);
+  }
+  if (fs.existsSync(path.join(dir, '.git'))) errors.push(`projects/${id}/.git 不允许存在（Git 单仓单历史；项目目录可复制出去独立跟踪）`);
+  for (const f of walk(dir)) {
+    if (path.basename(f) === '.git') errors.push(`${rel(f)} 不允许嵌套 .git（单仓单历史）`);
+  }
+  const manifestPath = path.join(dir, 'project.json');
+  if (!fs.existsSync(manifestPath)) { errors.push(`projects/${id}/ 缺少 project.json`); continue; }
+  const manifest = readJson(manifestPath, `projects/${id}/project.json`);
+  if (!manifest) continue;
+  if (manifest.id !== id) errors.push(`projects/${id}/project.json 的 id="${manifest.id}" 必须等于目录名`);
+  if (!String(manifest.title ?? '').trim()) errors.push(`projects/${id}/project.json 缺少 title`);
+  if (!fs.existsSync(path.join(dir, 'server.mjs'))) errors.push(`projects/${id}/ 缺少 server.mjs（项目动作/种子）`);
+  const runtime = manifest.runtime ?? 'host';
+  if (!['host', 'standalone'].includes(runtime)) errors.push(`projects/${id}/project.json runtime 只允许 host 或 standalone（收到 ${runtime}）`);
+  if (runtime === 'standalone') {
+    if (manifest.entry !== `/${id}/`) errors.push(`projects/${id}/project.json 独立界面项目 entry 应为 "/${id}/"（收到 ${String(manifest.entry)}）`);
+  }
+  if (manifest.extraLayers !== undefined && !Array.isArray(manifest.extraLayers)) errors.push(`projects/${id}/project.json extraLayers 应为数组`);
+  /* 壳声明与默认套：缺省 console/standard；显式声明必须是 A10 已登记壳体套/主题 */
+  const shellName = manifest.shell ?? 'console';
+  const appearance = manifest.appearance ?? 'standard';
+  if (typeof shellName !== 'string' || !fs.existsSync(path.join(skeletonRoot, 'design-system/A10_design_system/shells', shellName, 'passport.json'))) {
+    errors.push(`projects/${id}/project.json shell="${String(shellName)}" 未在 A10 shells/ 登记（默认 console）`);
+  }
+  if (typeof appearance !== 'string' || !fs.existsSync(path.join(skeletonRoot, 'design-system/A10_design_system/themes', appearance, 'theme.json'))) {
+    errors.push(`projects/${id}/project.json appearance="${String(appearance)}" 未在 A10 themes/ 登记（默认 standard）`);
+  }
+  if (runtime === 'standalone') {
+    const serverSrc = fs.readFileSync(path.join(dir, 'server.mjs'), 'utf8');
+    if (/createServer\s*\(|\.listen\s*\(/.test(serverSrc)) errors.push(`projects/${id}/server.mjs 是 standalone 项目，不得自己 createServer/listen 另占端口（由 C05 宿主按 /<id>/ 前缀挂载，导出 handler）`);
+    if (!/handler/.test(serverSrc)) errors.push(`projects/${id}/server.mjs 是 standalone 项目，必须导出 handler(req,res,ctx)`);
+  }
+  const modulesDir = path.join(dir, 'modules');
+  const routes = new Set();
+  let pageCount = 0;
+  let derivedModuleCount = 0;
+  if (!fs.existsSync(modulesDir)) errors.push(`projects/${id}/ 缺少 modules/`);
+  else {
+    for (const section of fs.readdirSync(modulesDir, { withFileTypes: true })) {
+      if (!section.isDirectory()) { errors.push(`projects/${id}/modules/${section.name} 应为分区目录`); continue; }
+      if (section.name === 'derived') {
+        /* 派生站点内部模块：项目自己声明 modules/derived/<module>/module.json，不参与宿主页面路由 */
+        if (!manifest.derived) { errors.push(`projects/${id}/modules/derived 只允许派生站点项目（project.json 声明 derived）使用`); continue; }
+        const secDir = path.join(modulesDir, section.name);
+        const modDirs = fs.readdirSync(secDir, { withFileTypes: true }).filter((e) => e.isDirectory()).sort((a, b) => a.name.localeCompare(b.name));
+        if (!modDirs.length) errors.push(`projects/${id}/modules/derived 下没有派生模块`);
+        const seenOrder = new Map();
+        for (const mod of modDirs) {
+          const mf = path.join(secDir, mod.name, 'module.json');
+          if (!fs.existsSync(mf)) { errors.push(`projects/${id}/modules/derived/${mod.name}/ 缺少 module.json`); continue; }
+          const mm = readJson(mf, `projects/${id}/modules/derived/${mod.name}/module.json`);
+          if (!mm) continue;
+          if (mm.id !== mod.name) errors.push(`projects/${id}/modules/derived/${mod.name}/module.json 的 id="${mm.id}" 必须等于目录名`);
+          for (const k of ['title', 'hint', 'provider']) if (!String(mm[k] ?? '').trim()) errors.push(`projects/${id}/modules/derived/${mod.name}/module.json 缺少 ${k}`);
+          if (typeof mm.order !== 'number' || !Number.isFinite(mm.order)) errors.push(`projects/${id}/modules/derived/${mod.name}/module.json 缺少数字 order`);
+          else if (seenOrder.has(mm.order)) errors.push(`projects/${id}/modules/derived 的模块 order 重复：${seenOrder.get(mm.order)} / ${mod.name}`);
+          else seenOrder.set(mm.order, mod.name);
+          derivedModuleCount += 1;
+        }
+        continue;
+      }
+      if (!ALLOWED_SECTIONS.includes(section.name)) { errors.push(`projects/${id}/modules/${section.name}/ 分区未登记（只允许 business、manage，派生站点可另用 derived）`); continue; }
+      const secDir = path.join(modulesDir, section.name);
+      const modDirs = fs.readdirSync(secDir, { withFileTypes: true }).filter((e) => e.isDirectory());
+      if (!modDirs.length) errors.push(`projects/${id}/modules/${section.name}/ 下没有模块`);
+      for (const mod of modDirs) {
+        const modDir = path.join(secDir, mod.name);
+        const modJson = path.join(modDir, 'module.json');
+        if (!fs.existsSync(modJson)) { errors.push(`projects/${id}/modules/${section.name}/${mod.name}/ 缺少 module.json`); continue; }
+        const mm = readJson(modJson, `projects/${id}/modules/${section.name}/${mod.name}/module.json`);
+        if (mm && mm.id !== mod.name) errors.push(`projects/${id}/modules/${section.name}/${mod.name}/module.json 的 id="${mm.id}" 必须等于目录名`);
+        if (mm && !String(mm.title ?? '').trim()) errors.push(`projects/${id}/modules/${section.name}/${mod.name}/module.json 缺少 title`);
+        const pagesDir = path.join(modDir, 'pages');
+        if (!fs.existsSync(pagesDir)) { errors.push(`projects/${id}/modules/${section.name}/${mod.name}/ 缺少 pages/`); continue; }
+        const pageDirs = fs.readdirSync(pagesDir, { withFileTypes: true }).filter((e) => e.isDirectory());
+        if (!pageDirs.length) errors.push(`projects/${id}/modules/${section.name}/${mod.name}/pages/ 下没有页面`);
+        for (const pg of pageDirs) {
+          const pgDir = path.join(pagesDir, pg.name);
+          const pj = path.join(pgDir, 'page.json');
+          if (!fs.existsSync(pj)) { errors.push(`projects/${id}/modules/${section.name}/${mod.name}/pages/${pg.name}/ 缺少 page.json`); continue; }
+          const meta = readJson(pj, `projects/${id}/modules/${section.name}/${mod.name}/pages/${pg.name}/page.json`);
+          if (meta && !String(meta.title ?? '').trim()) errors.push(`projects/${id}/modules/${section.name}/${mod.name}/pages/${pg.name}/page.json 缺少 title`);
+          if (!fs.existsSync(path.join(pgDir, 'view.mjs'))) errors.push(`projects/${id}/modules/${section.name}/${mod.name}/pages/${pg.name}/ 缺少 view.mjs`);
+          pageCount += 1;
+          routes.add(`/${id}/${section.name}/${mod.name}/${pg.name}`);
+        }
+      }
+    }
+  }
+  if (!pageCount) errors.push(`projects/${id}/ 没有任何页面`);
+  if (manifest.derived !== undefined) {
+    if (typeof manifest.derived !== 'object' || manifest.derived === null || Array.isArray(manifest.derived)) errors.push(`projects/${id}/project.json derived 必须是对象`);
+    else {
+      if (!String(manifest.derived.entry ?? '').trim()) errors.push(`projects/${id}/project.json derived.entry 必须是非空字符串`);
+      if ('primary' in manifest.derived) errors.push(`projects/${id}/project.json derived.primary 已废弃：派生站点只有一个，不再做 primary 选择`);
+      if ('slices' in manifest.derived) errors.push(`projects/${id}/project.json derived.slices 已废弃：导航模块改放在 modules/derived/<module>/module.json`);
+      if (!derivedModuleCount) errors.push(`projects/${id}/modules/derived 至少需要一个派生模块声明`);
+    }
+  }
+  if (manifest.defaultRoute && !routes.has(manifest.defaultRoute)) errors.push(`projects/${id}/project.json defaultRoute=${manifest.defaultRoute} 未对应到真实页面`);
+  const testsDir = path.join(dir, 'tests');
+  const testFiles = fs.existsSync(testsDir) ? fs.readdirSync(testsDir).filter((f) => f.endsWith('.test.mjs')) : [];
+  if (!testFiles.length) errors.push(`projects/${id}/tests/ 至少需要一个 *.test.mjs（项目端到端闭环）`);
+  projects.set(id, { id, dir, manifest, routes, pageCount });
+}
+const projectIds = [...projects.keys()];
+const derivedIds = [...projects.values()].filter((p) => p.manifest.derived).map((p) => p.id);
+if (derivedIds.length > 1) errors.push(`派生站点只允许一个：发现多个声明 derived 的项目 → ${derivedIds.join('、')}`);
+const exampleRoot = path.join(repoRoot, 'example');
+if (fs.existsSync(exampleRoot)) {
+  for (const f of walk(exampleRoot)) {
+    if (path.basename(f) === 'server.mjs') errors.push(`${rel(f)}：example/ 只留不可运行的证据与映射文档，可运行项目一律迁入 projects/`);
+  }
+}
+
+/* ③ 项目引用边界 */
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+for (const [id, info] of projects) {
+  for (const file of walk(info.dir)) {
+    if (!file.endsWith('.mjs')) continue;
+    const src = fs.readFileSync(file, 'utf8');
+    const isTestFile = file.includes(`${path.sep}tests${path.sep}`) || file.endsWith('.test.mjs');
+    const specs = [...src.matchAll(/(?:from\s+|import\s*\(\s*|import\s+)['"]([^'"]+)['"]/g)].map((m) => m[1]);
+    for (const spec of specs) {
+      if (spec.startsWith('#')) {
+        if (!(spec in rootImports)) errors.push(`${rel(file)} 引用了未在根 package.json 登记的别名：${spec}`);
+        continue;
+      }
+      if (spec.startsWith('node:')) continue; // node: 标准内建库不算外部依赖（仅服务端/测试使用）
+      if (spec.startsWith('.')) {
+        const abs = path.resolve(path.dirname(file), spec);
+        const inside = abs === info.dir || abs.startsWith(info.dir + path.sep);
+        if (!inside) errors.push(`${rel(file)} 相对引用逃出项目根：${spec}（项目只能引 #别名 或项目内相对路径）`);
+        else if (!fs.existsSync(abs)) errors.push(`${rel(file)} 相对引用目标不存在：${spec}`);
+        continue;
+      }
+      errors.push(`${rel(file)} 使用了未封装的外部依赖：${spec}（项目只允许 #别名、项目内相对引用与 node: 内建）`);
+    }
+  }
+}
+
+/* ④ platform 运行时不写死项目名（只按目录发现，组合根零项目引用） */
+const RUNTIME_SYSTEM_DIRS = ['design-system', 'app-shell', 'client-runtime', 'iam', 'contracts', 'resource-engine', 'data', 'integration', 'host', 'cross-cutting', 'ai-platform'];
+for (const sysDir of RUNTIME_SYSTEM_DIRS) for (const f of walk(path.join(skeletonRoot, sysDir))) {
+  if (!f.endsWith('.mjs')) continue;
+  if (f.includes(`${path.sep}absorbed${path.sep}`) || f.includes(`${path.sep}tests${path.sep}`) || f.endsWith('.test.mjs')) continue;
+  const src = fs.readFileSync(f, 'utf8');
+  for (const id of projectIds) {
+    const patterns = [
+      new RegExp(`projects/${escapeRe(id)}\\b`),
+      new RegExp(`project\\s*:\\s*['"]${escapeRe(id)}['"]`),
+      new RegExp(`projectId\\s*:\\s*['"]${escapeRe(id)}['"]`),
+    ];
+    if (patterns.some((re) => re.test(src))) errors.push(`${rel(f)} 写死了项目名 ${id}（平台只按目录发现，组合根零项目引用）`);
+  }
+}
+
+/* ⑤ 唯一装配开关 */
+const cfgPath = path.join(repoRoot, 'shell.config.mjs');
+let config = null;
+if (fs.existsSync(cfgPath)) {
+  try { config = (await import(pathToFileURL(cfgPath).href)).default ?? {}; }
+  catch (e) { errors.push(`shell.config.mjs 无法加载：${e.message}`); }
+}
+if (config) {
+  const theme = config.design?.theme;
+  if (!theme) errors.push('shell.config.mjs 缺少 design.theme');
+  else if (!fs.existsSync(path.join(skeletonRoot, 'design-system/A10_design_system/themes', theme))) errors.push(`shell.config.mjs design.theme="${theme}" 在 A10 themes/ 下不存在`);
+  const defaultShell = config.design?.shell;
+  if (!defaultShell) errors.push('shell.config.mjs 缺少 design.shell（默认外壳套，基线 console）');
+  else if (!fs.existsSync(path.join(skeletonRoot, 'design-system/A10_design_system/shells', defaultShell, 'passport.json'))) errors.push(`shell.config.mjs design.shell="${defaultShell}" 在 A10 shells/ 下不存在`);
+  const port = Number(config.dev?.port);
+  if (!Number.isInteger(port) || port < 1024 || port > 65535) errors.push(`shell.config.mjs dev.port 无效：${config.dev?.port}`);
+  if (config.dev?.host !== '0.0.0.0') errors.push('shell.config.mjs dev.host 应为 0.0.0.0（局域网/手机可访问）');
+  if (!config.apps || typeof config.apps !== 'object' || !Object.keys(config.apps).length) errors.push('shell.config.mjs 缺少 apps 剖面声明');
+  for (const [entry, app] of Object.entries(config.apps ?? {})) {
+    if (!Array.isArray(app.mount) || !app.mount.length) { errors.push(`shell.config.mjs apps.${entry}.mount 必须是非空数组`); continue; }
+    for (const m of app.mount) {
+      if (!projects.has(m.project)) { errors.push(`shell.config.mjs apps.${entry}.mount 引用了不存在的项目：${m.project}`); continue; }
+      const info = projects.get(m.project);
+      for (const s of m.sections ?? []) {
+        if (!ALLOWED_SECTIONS.includes(s)) errors.push(`shell.config.mjs apps.${entry} 挂载 ${m.project} 的未知分区：${s}`);
+        else if (m.project && !info.routes.size) errors.push(`项目 ${m.project} 无页面`);
+      }
+      if (m.sections) {
+        const hasSection = [...info.routes].some((r) => r.startsWith(`/${m.project}/${m.sections[0]}/`));
+        if (!hasSection) errors.push(`shell.config.mjs apps.${entry} 挂载 ${m.project} 的分区 ${m.sections.join('/')} 下没有任何页面`);
+      }
+    }
+  }
+  /* 示例入口端口不冲突、也不占产品端口 */
+  const reserved = new Map([[port, '统一入口 dev.port']]);
+  if (config.apps && fs.existsSync(path.join(repoRoot, 'example'))) {
+    for (const ex of fs.readdirSync(path.join(repoRoot, 'example'), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name)) {
+      for (const cand of [path.join(repoRoot, 'example', ex, 'server.mjs'), path.join(repoRoot, 'example', ex, 'run', 'server.mjs')]) {
+        if (!fs.existsSync(cand)) continue;
+        const m = fs.readFileSync(cand, 'utf8').match(/process\.env\.PORT\s*\|\|\s*(\d{4,5})/);
+        if (!m) continue;
+        const p = Number(m[1]);
+        if (reserved.has(p)) errors.push(`端口冲突：example/${rel(cand).split('/').slice(2).join('/')} 默认端口 ${p} 与 ${reserved.get(p)} 相同`);
+        else reserved.set(p, `example/${ex}`);
+      }
+    }
+  }
+}
+if (!fs.existsSync(path.join(repoRoot, '.gitignore'))) errors.push('缺少根 .gitignore');
+else {
+  const gi = fs.readFileSync(path.join(repoRoot, '.gitignore'), 'utf8');
+  for (const rule of ['output/', 'projects/*/data/']) {
+    if (!gi.includes(rule)) errors.push(`根 .gitignore 缺少忽略项：${rule}`);
+  }
+}
+
+if (errors.length) {
+  console.error('项目层与统一装配门禁未通过：');
+  for (const e of errors) console.error(' ✗ ' + e);
+  process.exit(1);
+}
+console.log(`✓ 项目层与统一装配：${projects.size} 个项目 / ${[...projects.values()].reduce((s, p) => s + p.pageCount, 0)} 个页面 / ${Object.keys(config?.apps ?? {}).length} 个交付剖面；引用不越界、装配开关有效、端口无冲突`);

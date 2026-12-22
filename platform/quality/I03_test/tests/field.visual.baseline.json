@@ -1,0 +1,58 @@
+{
+  "schema": "component-visual-baseline/1",
+  "component": "field",
+  "recipe": "default",
+  "version": "0.2.0",
+  "lookCssSha256": "786be6e524d118f53dac61e12beaba26ab3dcdbc262471f5ac07877e2e0f872d",
+  "tokensCssSha256": "c714faa7de1bbc9fcfa2762461b8009585f6b3f9829897d49558b2fb12cc2ee8",
+  "previews": {
+    "base": {
+      "capability": "base",
+      "html": "<div class=\"field\" data-state=\"default\"><label class=\"field__label\" for=\"price\">单价</label><input class=\"field__control\" type=\"text\" id=\"price\" value=\"18.50\" aria-describedby=\"price-hint\"><span class=\"field__hint\" id=\"price-hint\">单位：元/米</span></div>"
+    },
+    "state-default": {
+      "capability": "state.default",
+      "html": "<div class=\"field\" data-state=\"default\"><label class=\"field__label\" for=\"price-def\">单价</label><input class=\"field__control\" type=\"text\" id=\"price-def\" value=\"18.50\"></div>"
+    },
+    "state-focus-visible": {
+      "capability": "state.focus-visible",
+      "html": "<div class=\"field\" data-state=\"default\"><label class=\"field__label\" for=\"price-fv\">单价</label><input class=\"field__control\" type=\"text\" id=\"price-fv\" value=\"18.50\"></div>"
+    },
+    "state-disabled": {
+      "capability": "state.disabled",
+      "html": "<div class=\"field\" data-state=\"disabled\"><label class=\"field__label\" for=\"price-dis\">单价</label><input class=\"field__control\" type=\"text\" id=\"price-dis\" value=\"18.50\" disabled></div>"
+    },
+    "state-invalid": {
+      "capability": "state.invalid",
+      "html": "<div class=\"field\" data-state=\"invalid\"><label class=\"field__label\" for=\"price-err\">单价</label><input class=\"field__control\" type=\"text\" id=\"price-err\" value=\"\" aria-invalid=\"true\" aria-describedby=\"price-err-hint price-err-error\"><span class=\"field__hint\" id=\"price-err-hint\">单位：元/米</span><span class=\"field__error\" id=\"price-err-error\" role=\"alert\">请输入单价</span></div>"
+    },
+    "slots-label": {
+      "capability": "slots.label",
+      "html": "<div class=\"field\" data-state=\"default\"><label class=\"field__label\" for=\"f-lb\">采购单位</label><input class=\"field__control\" type=\"text\" id=\"f-lb\" value=\"元/米\"></div>"
+    },
+    "slots-control": {
+      "capability": "slots.control",
+      "html": "<div class=\"field\" data-state=\"default\"><label class=\"field__label\" for=\"f-ctrl\">数量</label><input class=\"field__control\" type=\"text\" id=\"f-ctrl\" value=\"100\"></div>"
+    },
+    "slots-hint": {
+      "capability": "slots.hint",
+      "html": "<div class=\"field\" data-state=\"default\"><label class=\"field__label\" for=\"f-hint\">宽度</label><input class=\"field__control\" type=\"text\" id=\"f-hint\" value=\"600\" aria-describedby=\"f-hint-hint\"><span class=\"field__hint\" id=\"f-hint-hint\">单位：毫米</span></div>"
+    },
+    "slots-error": {
+      "capability": "slots.error",
+      "html": "<div class=\"field\" data-state=\"invalid\"><label class=\"field__label\" for=\"f-err\">宽度</label><input class=\"field__control\" type=\"text\" id=\"f-err\" value=\"-1\" aria-invalid=\"true\" aria-describedby=\"f-err-error\"><span class=\"field__error\" id=\"f-err-error\" role=\"alert\">宽度必须是正数</span></div>"
+    },
+    "a11y-label-for": {
+      "capability": "a11y.label-for",
+      "html": "<div class=\"field\" data-state=\"default\"><label class=\"field__label\" for=\"f-a11y\">联系人</label><input class=\"field__control\" type=\"text\" id=\"f-a11y\" value=\"张三\"></div>"
+    },
+    "a11y-error-describedby": {
+      "capability": "a11y.error-describedby",
+      "html": "<div class=\"field\" data-state=\"invalid\"><label class=\"field__label\" for=\"f-desc\">手机号</label><input class=\"field__control\" type=\"text\" id=\"f-desc\" value=\"123\" aria-invalid=\"true\" aria-describedby=\"f-desc-hint f-desc-error\"><span class=\"field__hint\" id=\"f-desc-hint\">11 位数字</span><span class=\"field__error\" id=\"f-desc-error\" role=\"alert\">格式不正确</span></div>"
+    },
+    "required-indicator": {
+      "capability": "required-indicator",
+      "html": "<div class=\"field\" data-state=\"default\"><label class=\"field__label\" for=\"f-req\">名称<span class=\"field__required\" aria-hidden=\"true\"> *</span></label><input class=\"field__control\" type=\"text\" id=\"f-req\" value=\"示例\" required></div>"
+    }
+  }
+}

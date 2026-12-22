@@ -1,0 +1,238 @@
+{
+  "$description": "自动生成：node delivery/I01_build/generators/guidelines/build.mjs（真源是各 .md 的规则表）",
+  "count": 29,
+  "rules": [
+    {
+      "id": "L-01",
+      "guide": "hierarchy",
+      "guideLabel": "层级",
+      "rule": "阴影只用三档令牌，不写自定义 box-shadow",
+      "counterexample": "某卡片单独写 `0 2px 12px rgba(0,0,0,.1)`",
+      "source": "Material 的 elevation 语义、本项目 `--elevation-*` 与 z 令牌。"
+    },
+    {
+      "id": "L-02",
+      "guide": "hierarchy",
+      "guideLabel": "层级",
+      "rule": "浮层必须有遮罩，遮罩色用 `--color-bg-mask`",
+      "counterexample": "弹窗直接浮在页面上，背后仍可点",
+      "source": "Material 的 elevation 语义、本项目 `--elevation-*` 与 z 令牌。"
+    },
+    {
+      "id": "L-03",
+      "guide": "hierarchy",
+      "guideLabel": "层级",
+      "rule": "同屏最多两层浮层叠加；第三层出现即说明流程该拆",
+      "counterexample": "弹窗里再开弹窗再开下拉",
+      "source": "Material 的 elevation 语义、本项目 `--elevation-*` 与 z 令牌。"
+    },
+    {
+      "id": "L-04",
+      "guide": "hierarchy",
+      "guideLabel": "层级",
+      "rule": "z 轴只用 z 令牌，禁止魔法数字",
+      "counterexample": "写 `z-index: 9999`",
+      "source": "Material 的 elevation 语义、本项目 `--elevation-*` 与 z 令牌。"
+    },
+    {
+      "id": "L-05",
+      "guide": "hierarchy",
+      "guideLabel": "层级",
+      "rule": "深度不靠颜色深浅表达，靠阴影与遮罩",
+      "counterexample": "用越来越深的灰表示层级",
+      "source": "Material 的 elevation 语义、本项目 `--elevation-*` 与 z 令牌。"
+    },
+    {
+      "id": "S-01",
+      "guide": "spacing",
+      "guideLabel": "间距",
+      "rule": "间距只能取令牌值，不写 10px、18px 这类非刻度值",
+      "counterexample": "卡片内边距写 20px，与其它卡片不齐",
+      "source": "WCAG 2.2 AA（2.5.8 目标尺寸最小 24×24）、本项目 `--space-*` 与 `--size-row-*` 令牌。"
+    },
+    {
+      "id": "S-02",
+      "guide": "spacing",
+      "guideLabel": "间距",
+      "rule": "同类关系用同一档：同级卡片间距一致，父子间距一致",
+      "counterexample": "列表项间距有的 8 有的 12，扫描时跳行",
+      "source": "WCAG 2.2 AA（2.5.8 目标尺寸最小 24×24）、本项目 `--space-*` 与 `--size-row-*` 令牌。"
+    },
+    {
+      "id": "S-03",
+      "guide": "spacing",
+      "guideLabel": "间距",
+      "rule": "层级靠\"间距差\"表达：组间距 ≥ 组内间距 × 2",
+      "counterexample": "组内 12、组间 16，看不出分组",
+      "source": "WCAG 2.2 AA（2.5.8 目标尺寸最小 24×24）、本项目 `--space-*` 与 `--size-row-*` 令牌。"
+    },
+    {
+      "id": "S-04",
+      "guide": "spacing",
+      "guideLabel": "间距",
+      "rule": "密集表格用紧凑密度（行高 24），普通列表用 32；同屏不混用",
+      "counterexample": "同一表格一部分行高 24 一部分 32",
+      "source": "WCAG 2.2 AA（2.5.8 目标尺寸最小 24×24）、本项目 `--space-*` 与 `--size-row-*` 令牌。"
+    },
+    {
+      "id": "S-05",
+      "guide": "spacing",
+      "guideLabel": "间距",
+      "rule": "触达区域不因视觉缩小而缩小：可点元素热区 ≥ 24×24（移动 ≥ 44×44）",
+      "counterexample": "图标按钮视觉 16，热区也只有 16，点不中",
+      "source": "WCAG 2.2 AA（2.5.8 目标尺寸最小 24×24）、本项目 `--space-*` 与 `--size-row-*` 令牌。"
+    },
+    {
+      "id": "T-01",
+      "guide": "typography",
+      "guideLabel": "排版",
+      "rule": "正文固定 14/22，不因页面密度变化",
+      "counterexample": "某页把正文改成 15px，导致两页并排字高不齐",
+      "source": "WCAG 2.2 AA（1.4.4 文字缩放、1.4.12 行距）、本项目 A10 排版令牌（`--text-*`）。"
+    },
+    {
+      "id": "T-02",
+      "guide": "typography",
+      "guideLabel": "排版",
+      "rule": "正文最小 14；辅助信息最小 12；小于 12 一律不出现",
+      "counterexample": "图表注释用 10px，投影上看不清",
+      "source": "WCAG 2.2 AA（1.4.4 文字缩放、1.4.12 行距）、本项目 A10 排版令牌（`--text-*`）。"
+    },
+    {
+      "id": "T-03",
+      "guide": "typography",
+      "guideLabel": "排版",
+      "rule": "标题只能从 16/24、20/28 中选，禁止自定义第三档",
+      "counterexample": "页面出现 18px 标题，层级变成四档",
+      "source": "WCAG 2.2 AA（1.4.4 文字缩放、1.4.12 行距）、本项目 A10 排版令牌（`--text-*`）。"
+    },
+    {
+      "id": "T-04",
+      "guide": "typography",
+      "guideLabel": "排版",
+      "rule": "标题层级不跳级：20 → 16 → 14，不允许 20 直接到 12",
+      "counterexample": "大标题下直接放辅助字号，视觉断档",
+      "source": "WCAG 2.2 AA（1.4.4 文字缩放、1.4.12 行距）、本项目 A10 排版令牌（`--text-*`）。"
+    },
+    {
+      "id": "T-05",
+      "guide": "typography",
+      "guideLabel": "排版",
+      "rule": "一屏最多两个层级参与对比，超过即结构问题",
+      "counterexample": "同屏出现 20、16、14、12 四层",
+      "source": "WCAG 2.2 AA（1.4.4 文字缩放、1.4.12 行距）、本项目 A10 排版令牌（`--text-*`）。"
+    },
+    {
+      "id": "T-06",
+      "guide": "typography",
+      "guideLabel": "排版",
+      "rule": "字重只用 400 / 600 两档；不用 500、700",
+      "counterexample": "同一列表里 500 和 600 混用，看不出差别",
+      "source": "WCAG 2.2 AA（1.4.4 文字缩放、1.4.12 行距）、本项目 A10 排版令牌（`--text-*`）。"
+    },
+    {
+      "id": "T-07",
+      "guide": "typography",
+      "guideLabel": "排版",
+      "rule": "表格数字列右对齐，单位与数字同字号",
+      "counterexample": "金额左对齐且单位小一号，扫读费劲",
+      "source": "WCAG 2.2 AA（1.4.4 文字缩放、1.4.12 行距）、本项目 A10 排版令牌（`--text-*`）。"
+    },
+    {
+      "id": "T-08",
+      "guide": "typography",
+      "guideLabel": "排版",
+      "rule": "单行文字宽度控制在 60–75 个汉字；超宽容器内文本设最大宽度",
+      "counterexample": "1200px 宽的卡片里正文拉满一行",
+      "source": "WCAG 2.2 AA（1.4.4 文字缩放、1.4.12 行距）、本项目 A10 排版令牌（`--text-*`）。"
+    },
+    {
+      "id": "T-09",
+      "guide": "typography",
+      "guideLabel": "排版",
+      "rule": "中文正文不用斜体；强调用字重或颜色角色，不靠斜体",
+      "counterexample": "中文斜体渲染为伪斜，边缘发虚",
+      "source": "WCAG 2.2 AA（1.4.4 文字缩放、1.4.12 行距）、本项目 A10 排版令牌（`--text-*`）。"
+    },
+    {
+      "id": "U-01",
+      "guide": "usage",
+      "guideLabel": "用法与禁忌",
+      "rule": "一个视区只能有一个主按钮（brand 实底）；其余用弱化或文字按钮",
+      "counterexample": "底部并排两个蓝色实底按钮，用户不知道点哪个",
+      "source": "WCAG 2.2 AA（1.4.1 颜色不作为唯一信息、2.5.8 目标尺寸）、Nielsen Norman 可用性启发式、本项目组件契约。"
+    },
+    {
+      "id": "U-02",
+      "guide": "usage",
+      "guideLabel": "用法与禁忌",
+      "rule": "危险操作按钮用 danger 色，且必须二次确认",
+      "counterexample": "删除按钮和取消按钮同为蓝色",
+      "source": "WCAG 2.2 AA（1.4.1 颜色不作为唯一信息、2.5.8 目标尺寸）、Nielsen Norman 可用性启发式、本项目组件契约。"
+    },
+    {
+      "id": "U-03",
+      "guide": "usage",
+      "guideLabel": "用法与禁忌",
+      "rule": "禁用态必须说明原因（气泡或旁注），不能只置灰",
+      "counterexample": "提交按钮灰着，用户不知道为什么不能点",
+      "source": "WCAG 2.2 AA（1.4.1 颜色不作为唯一信息、2.5.8 目标尺寸）、Nielsen Norman 可用性启发式、本项目组件契约。"
+    },
+    {
+      "id": "U-04",
+      "guide": "usage",
+      "guideLabel": "用法与禁忌",
+      "rule": "状态不能只靠颜色表达，必须配文字或图标",
+      "counterexample": "只用红点表示\"逾期\"，色弱用户读不出",
+      "source": "WCAG 2.2 AA（1.4.1 颜色不作为唯一信息、2.5.8 目标尺寸）、Nielsen Norman 可用性启发式、本项目组件契约。"
+    },
+    {
+      "id": "U-05",
+      "guide": "usage",
+      "guideLabel": "用法与禁忌",
+      "rule": "颜色语义固定：红=错误/危险、绿=成功、琥珀=提醒、蓝=主操作，不得挪用",
+      "counterexample": "用红色表示\"重要\"而非\"危险\"",
+      "source": "WCAG 2.2 AA（1.4.1 颜色不作为唯一信息、2.5.8 目标尺寸）、Nielsen Norman 可用性启发式、本项目组件契约。"
+    },
+    {
+      "id": "U-06",
+      "guide": "usage",
+      "guideLabel": "用法与禁忌",
+      "rule": "标签最多同时出现 3 种色（含中性），超过即噪音",
+      "counterexample": "一行 6 个彩色标签，扫读失效",
+      "source": "WCAG 2.2 AA（1.4.1 颜色不作为唯一信息、2.5.8 目标尺寸）、Nielsen Norman 可用性启发式、本项目组件契约。"
+    },
+    {
+      "id": "U-07",
+      "guide": "usage",
+      "guideLabel": "用法与禁忌",
+      "rule": "表单错误提示紧贴字段下方，不集中在顶部",
+      "counterexample": "报错写页面顶部，用户要来回找",
+      "source": "WCAG 2.2 AA（1.4.1 颜色不作为唯一信息、2.5.8 目标尺寸）、Nielsen Norman 可用性启发式、本项目组件契约。"
+    },
+    {
+      "id": "U-08",
+      "guide": "usage",
+      "guideLabel": "用法与禁忌",
+      "rule": "空状态必须给下一步动作，不能只写\"暂无数据\"",
+      "counterexample": "空列表只有一行灰字",
+      "source": "WCAG 2.2 AA（1.4.1 颜色不作为唯一信息、2.5.8 目标尺寸）、Nielsen Norman 可用性启发式、本项目组件契约。"
+    },
+    {
+      "id": "U-09",
+      "guide": "usage",
+      "guideLabel": "用法与禁忌",
+      "rule": "加载态优先用骨架屏；超过 1 秒才显示转圈",
+      "counterexample": "每次刷新都闪一下 loading 图标",
+      "source": "WCAG 2.2 AA（1.4.1 颜色不作为唯一信息、2.5.8 目标尺寸）、Nielsen Norman 可用性启发式、本项目组件契约。"
+    },
+    {
+      "id": "U-10",
+      "guide": "usage",
+      "guideLabel": "用法与禁忌",
+      "rule": "图标必须有可读文本或 aria-label，纯图标按钮不单独存在",
+      "counterexample": "一个只有垃圾桶图标的按钮，无提示",
+      "source": "WCAG 2.2 AA（1.4.1 颜色不作为唯一信息、2.5.8 目标尺寸）、Nielsen Norman 可用性启发式、本项目组件契约。"
+    }
+  ]
+}

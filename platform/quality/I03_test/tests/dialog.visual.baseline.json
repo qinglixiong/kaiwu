@@ -1,0 +1,70 @@
+{
+  "schema": "component-visual-baseline/1",
+  "component": "dialog",
+  "recipe": "default",
+  "version": "0.2.0",
+  "lookCssSha256": "7b1143193996a2192f86e97e7fb2c59e27b6c84100d6d409279108ed5aa0bf4d",
+  "tokensCssSha256": "c714faa7de1bbc9fcfa2762461b8009585f6b3f9829897d49558b2fb12cc2ee8",
+  "previews": {
+    "base": {
+      "capability": "base",
+      "html": "<div class=\"dialog\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"dlg-basic-title\" data-size=\"md\" data-state=\"open\" id=\"dlg-basic\"><div class=\"dialog__overlay\" aria-hidden=\"true\"></div><div class=\"dialog__surface\"><div class=\"dialog__header\"><h2 class=\"dialog__title\" id=\"dlg-basic-title\">确认发布</h2></div><button type=\"button\" class=\"dialog__close\" aria-label=\"关闭\">×</button><div class=\"dialog__body\">发布后将立即对线上生效，请确认检查全部通过。</div></div></div>"
+    },
+    "size-sm": {
+      "capability": "size.sm",
+      "html": "<div class=\"dialog\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"dlg-sm-title\" data-size=\"sm\" data-state=\"open\" id=\"dlg-sm\"><div class=\"dialog__overlay\" aria-hidden=\"true\"></div><div class=\"dialog__surface\"><div class=\"dialog__header\"><h2 class=\"dialog__title\" id=\"dlg-sm-title\">删除确认</h2></div><button type=\"button\" class=\"dialog__close\" aria-label=\"关闭\">×</button><div class=\"dialog__body\">删除后不可恢复。</div></div></div>"
+    },
+    "size-md": {
+      "capability": "size.md",
+      "html": "<div class=\"dialog\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"dlg-md-title\" data-size=\"md\" data-state=\"open\" id=\"dlg-md\"><div class=\"dialog__overlay\" aria-hidden=\"true\"></div><div class=\"dialog__surface\"><div class=\"dialog__header\"><h2 class=\"dialog__title\" id=\"dlg-md-title\">确认发布</h2></div><button type=\"button\" class=\"dialog__close\" aria-label=\"关闭\">×</button><div class=\"dialog__body\">发布后将立即对线上生效。</div></div></div>"
+    },
+    "size-lg": {
+      "capability": "size.lg",
+      "html": "<div class=\"dialog\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"dlg-lg-title\" data-size=\"lg\" data-state=\"open\" id=\"dlg-lg\"><div class=\"dialog__overlay\" aria-hidden=\"true\"></div><div class=\"dialog__surface\"><div class=\"dialog__header\"><h2 class=\"dialog__title\" id=\"dlg-lg-title\">查看明细</h2></div><button type=\"button\" class=\"dialog__close\" aria-label=\"关闭\">×</button><div class=\"dialog__body\">大号对话框用于承载较长内容。</div></div></div>"
+    },
+    "state-default": {
+      "capability": "state.default",
+      "html": "<div class=\"dialog\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"dlg-def-title\" data-size=\"md\" data-state=\"open\" id=\"dlg-def\"><div class=\"dialog__overlay\" aria-hidden=\"true\"></div><div class=\"dialog__surface\"><div class=\"dialog__header\"><h2 class=\"dialog__title\" id=\"dlg-def-title\">确认发布</h2></div><button type=\"button\" class=\"dialog__close\" aria-label=\"关闭\">×</button><div class=\"dialog__body\">发布后将立即对线上生效。</div></div></div>"
+    },
+    "state-open": {
+      "capability": "state.open",
+      "html": "<div class=\"dialog\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"dlg-open-title\" data-size=\"md\" data-state=\"open\" id=\"dlg-open\"><div class=\"dialog__overlay\" aria-hidden=\"true\"></div><div class=\"dialog__surface\"><div class=\"dialog__header\"><h2 class=\"dialog__title\" id=\"dlg-open-title\">确认发布</h2></div><button type=\"button\" class=\"dialog__close\" aria-label=\"关闭\">×</button><div class=\"dialog__body\">发布后将立即对线上生效。</div></div></div>"
+    },
+    "state-closed": {
+      "capability": "state.closed",
+      "html": "<div class=\"dialog\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"dlg-closed-title\" data-size=\"md\" data-state=\"closed\" id=\"dlg-closed\" hidden><div class=\"dialog__overlay\" aria-hidden=\"true\"></div><div class=\"dialog__surface\"><div class=\"dialog__header\"><h2 class=\"dialog__title\" id=\"dlg-closed-title\">确认发布</h2></div><button type=\"button\" class=\"dialog__close\" aria-label=\"关闭\">×</button><div class=\"dialog__body\">发布后将立即对线上生效。</div></div></div>"
+    },
+    "slots-title": {
+      "capability": "slots.title",
+      "html": "<div class=\"dialog\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"dlg-title-title\" data-size=\"md\" data-state=\"open\" id=\"dlg-title\"><div class=\"dialog__overlay\" aria-hidden=\"true\"></div><div class=\"dialog__surface\"><div class=\"dialog__header\"><h2 class=\"dialog__title\" id=\"dlg-title-title\">选择仓库</h2></div><button type=\"button\" class=\"dialog__close\" aria-label=\"关闭\">×</button><div class=\"dialog__body\">请选择要发布的项目。</div></div></div>"
+    },
+    "slots-body": {
+      "capability": "slots.body",
+      "html": "<div class=\"dialog\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"dlg-body-title\" data-size=\"md\" data-state=\"open\" id=\"dlg-body\"><div class=\"dialog__overlay\" aria-hidden=\"true\"></div><div class=\"dialog__surface\"><div class=\"dialog__header\"><h2 class=\"dialog__title\" id=\"dlg-body-title\">确认发布</h2></div><button type=\"button\" class=\"dialog__close\" aria-label=\"关闭\">×</button><div class=\"dialog__body\">正文由页面通过第二参数注入。</div></div></div>"
+    },
+    "slots-footer": {
+      "capability": "slots.footer",
+      "html": "<div class=\"dialog\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"dlg-foot-title\" data-size=\"md\" data-state=\"open\" id=\"dlg-foot\"><div class=\"dialog__overlay\" aria-hidden=\"true\"></div><div class=\"dialog__surface\"><div class=\"dialog__header\"><h2 class=\"dialog__title\" id=\"dlg-foot-title\">确认发布</h2></div><button type=\"button\" class=\"dialog__close\" aria-label=\"关闭\">×</button><div class=\"dialog__body\">发布后将立即对线上生效。</div><div class=\"dialog__footer\">取消 / 确认发布</div></div></div>"
+    },
+    "slots-close": {
+      "capability": "slots.close",
+      "html": "<div class=\"dialog\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"dlg-close-title\" data-size=\"md\" data-state=\"open\" id=\"dlg-close\"><div class=\"dialog__overlay\" aria-hidden=\"true\"></div><div class=\"dialog__surface\"><div class=\"dialog__header\"><h2 class=\"dialog__title\" id=\"dlg-close-title\">确认发布</h2></div><button type=\"button\" class=\"dialog__close\" aria-label=\"关闭\">×</button><div class=\"dialog__body\">点击右上角关闭按钮可关闭。</div></div></div>"
+    },
+    "keyboard-escape-close": {
+      "capability": "keyboard.escape-close",
+      "html": "<div class=\"dialog\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"dlg-esc-title\" data-size=\"md\" data-state=\"open\" id=\"dlg-esc\"><div class=\"dialog__overlay\" aria-hidden=\"true\"></div><div class=\"dialog__surface\"><div class=\"dialog__header\"><h2 class=\"dialog__title\" id=\"dlg-esc-title\">确认发布</h2></div><button type=\"button\" class=\"dialog__close\" aria-label=\"关闭\">×</button><div class=\"dialog__body\">按 Esc 触发关闭回调。</div></div></div>"
+    },
+    "a11y-aria-labelledby": {
+      "capability": "a11y.aria-labelledby",
+      "html": "<div class=\"dialog\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"dlg-lab-title\" data-size=\"md\" data-state=\"open\" id=\"dlg-lab\"><div class=\"dialog__overlay\" aria-hidden=\"true\"></div><div class=\"dialog__surface\"><div class=\"dialog__header\"><h2 class=\"dialog__title\" id=\"dlg-lab-title\">确认发布</h2></div><button type=\"button\" class=\"dialog__close\" aria-label=\"关闭\">×</button><div class=\"dialog__body\">可读名称来自标题。</div></div></div>"
+    },
+    "a11y-aria-modal": {
+      "capability": "a11y.aria-modal",
+      "html": "<div class=\"dialog\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"dlg-modal-title\" data-size=\"md\" data-state=\"open\" id=\"dlg-modal\"><div class=\"dialog__overlay\" aria-hidden=\"true\"></div><div class=\"dialog__surface\"><div class=\"dialog__header\"><h2 class=\"dialog__title\" id=\"dlg-modal-title\">确认发布</h2></div><button type=\"button\" class=\"dialog__close\" aria-label=\"关闭\">×</button><div class=\"dialog__body\">背景内容对辅助技术不可交互。</div></div></div>"
+    },
+    "dismissible-overlay": {
+      "capability": "dismissible.overlay",
+      "html": "<div class=\"dialog\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"dlg-overlay-title\" data-size=\"md\" data-state=\"open\" id=\"dlg-overlay\"><div class=\"dialog__overlay\" aria-hidden=\"true\"></div><div class=\"dialog__surface\"><div class=\"dialog__header\"><h2 class=\"dialog__title\" id=\"dlg-overlay-title\">确认发布</h2></div><button type=\"button\" class=\"dialog__close\" aria-label=\"关闭\">×</button><div class=\"dialog__body\">点击遮罩或按 Esc 关闭。</div></div></div>"
+    }
+  }
+}

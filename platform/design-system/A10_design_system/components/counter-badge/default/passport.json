@@ -1,0 +1,15 @@
+{
+  "name": "counter-badge",
+  "recipe": "default",
+  "version": "0.2.0",
+  "origin": "自研；参照 Vega Counter Badge / MD3 Badge / changedetection.io 常驻计数范式",
+  "license": "internal",
+  "updated": "2026-12-22",
+  "consumers": [
+    "J10 验收台 · 域级门禁红层预警"
+  ],
+  "tests": {
+    "conformance": "quality/I03_test/tests/components/counter-badge.conformance.test.mjs",
+    "visual": "quality/I03_test/tests/counter-badge.visual.baseline.json"
+  }
+}

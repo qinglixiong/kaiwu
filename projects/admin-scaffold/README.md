@@ -60,4 +60,4 @@ node 启动.mjs
 
 - 内核＝按源项目 `SystemDataScopeResolver`/`SystemPermissionResolver`/`GeneratorService`/`MonitorStatsService`/`SystemManagementService` 写保护守卫**规格重实现**（非源码翻译），落 D09。
 - 种子数据事实取自源 `V1/V2 SQL`；演示给非超管角色样例菜单授权以便观察数据范围（原种子仅超管有菜单）。
-- 决策见 `skeleton/J_governance/J02_docs/adr/ADR-0004`（权限＋数据范围）与 `ADR-0005`（全量补齐）；登记见 `内化登记.json` scaffold-master 条目；逐层映射见 `映射方案.md`。
+- 决策见 `platform/governance/J02_docs/adr/ADR-0004`（权限＋数据范围）与 `ADR-0005`（全量补齐）；登记见 `内化登记.json` scaffold-master 条目；逐层映射见 `映射方案.md`。

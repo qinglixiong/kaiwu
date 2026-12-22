@@ -269,9 +269,9 @@ test('驾驶舱：统一宿主完整闭环', async (t) => {
       assert.ok(fs.existsSync(path.join(outDir, 'projects/storefront/project.json')));
       assert.equal(fs.existsSync(path.join(outDir, 'projects/cockpit/data')), false);
       assert.equal(fs.existsSync(path.join(outDir, 'projects/cockpit/tests')), false);
-      assert.ok(fs.existsSync(path.join(outDir, 'skeleton/D_domain/D06_invariant/src/index.mjs')));
+      assert.ok(fs.existsSync(path.join(outDir, 'platform/resource-engine/D06_invariant/src/index.mjs')));
       const pkg = JSON.parse(fs.readFileSync(path.join(outDir, 'package.json'), 'utf8'));
-      assert.equal(pkg.imports['#c05'], './skeleton/C_application/C05_composition_root/src/index.mjs');
+      assert.equal(pkg.imports['#c05'], './platform/host/C05_composition_root/src/index.mjs');
     } finally {
       fs.rmSync(outRoot, { recursive: true, force: true });
     }

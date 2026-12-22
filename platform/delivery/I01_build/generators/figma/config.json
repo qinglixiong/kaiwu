@@ -1,0 +1,13 @@
+{
+  "name": "figma",
+  "inputs": [
+    "design-system/A10_design_system/tokens"
+  ],
+  "outputs": [
+    "design-system/A10_design_system/dist"
+  ],
+  "dependsOn": [
+    "tokens"
+  ],
+  "gate": "governance/J03_rules/门禁/检查设计系统.mjs"
+}

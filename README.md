@@ -1,6 +1,6 @@
 # 开物（Kaiwu）· 分层重构仓
 
-**开物（Kaiwu）· 万能开发脚手架**：按层归位的资产地基（`skeleton/`）＋长在地基上的全部可运行项目（`projects/`，含产品、示例演示、验收台），靠根 `shell.config.mjs` 一处开关与 `启动.mjs` 一个入口统一装配、同一域名访问。零依赖纯 ESM（Node 22+）。
+**开物（Kaiwu）· 万能开发脚手架**：按 15 个产品级系统组织的平台资产（`platform/`，83 个层组件）＋长在平台上的全部可运行项目（`projects/`，含产品、示例演示、验收台），靠根 `shell.config.mjs` 一处开关与 `启动.mjs` 一个入口统一装配、同一域名访问。零依赖纯 ESM（Node 22+）。
 
 本仓是独立顶层仓库 `/Users/mac/Desktop/kaiwu`，不依赖旧外层 `headless-shell`；默认开发端口为 `5180`（避开旧 foundation 的 5173），上下文与加载顺序见根 `AGENTS.md`。
 
@@ -30,7 +30,7 @@ node 启动.mjs build all    # 交付构建到 output/cockpit、output/lab、out
 | 管理后台演示 `projects/admin-demo` | `http://localhost:5180/admin-demo/` | standalone（自带登录） | 权限内核演示：admin / manager / viewer 看不同菜单与按钮 |
 | Scaffold 管理后台 `projects/admin-scaffold` | `http://localhost:5180/admin-scaffold/` | standalone（自带登录） | scaffold-master 全量内化：权限/数据范围/CRUD/日志/代码生成/GSAP 可视化 |
 | CoolAdmin 内化版 `projects/cooladmin` | `http://localhost:5180/cooladmin/` | standalone（自带登录） | cool-admin 像素级界面内化 + D09 权限内核 |
-| 验收台 `projects/console` | `http://localhost:5180/console/` | standalone（派生站点） | 工程验收唯一入口；派生站点只有这一个，导航模块声明在 `projects/console/modules/derived/*/module.json`，由地基生成器构建到 `projects/console/out/`（统一壳 + 各模块独立侧栏树 + 同源分片；目录树只做结构映射、文档树拥有 Markdown 正文）。开发时由默认统一开发服务托管（`node 启动.mjs` 全部项目可切换；`打开验收台.command` 走 `启动.mjs open /console/`，已有服务则复用、不另起进程）；线上按静态站点独立发布 `projects/console/out/` |
+| 验收台 `projects/console` | `http://localhost:5180/console/` | standalone（派生站点） | 工程验收唯一入口；派生站点只有这一个，导航模块声明在 `projects/console/modules/derived/*/module.json`，由平台生成器构建到 `projects/console/out/`（统一壳 + 各模块独立侧栏树 + 同源分片；目录树只做结构映射、文档树拥有 Markdown 正文）。开发时由默认统一开发服务托管（`node 启动.mjs` 全部项目可切换；`打开验收台.command` 走 `启动.mjs open /console/`，已有服务则复用、不另起进程）；线上按静态站点独立发布 `projects/console/out/` |
 
 - **host 项目**：宿主统一登录（首次启动输出一次性随机口令，首登强制改密），页面由 C05 五区外壳 SSR 渲染，`/api/<项目>/<动作>` 同源 JSON。
 - **standalone 项目**：也有完整的标准目录（`project.json`/`modules`/`pages`/`server.mjs`/`assets`/`tests`），但界面自带、由宿主按 `/<id>/` 前缀统一转发，保留各自原登录页与像素级界面，不再各自 `createServer/listen` 占端口。
@@ -44,13 +44,24 @@ kaiwu/
 ├── AGENTS/                  # 本仓通用技能副本（user-profile / communication）
 ├── 启动.mjs                 # 唯一运行/构建入口（dev / list / <剖面> / build）
 ├── shell.config.mjs         # 唯一装配开关：design.theme / backends / deploy / dev / apps 剖面
-├── package.json             # 根公开面 imports（#层码 白名单，如 #b07、#c05、#shell-config）同源于 skeleton/package.json
-├── skeleton/                # 分层地基：A–J 10 域 83 层资产（不写死任何项目名）
-│   ├── A_client/…           # 视图/交互/状态/渲染/设计系统（含无头组件契约与多宿主薄绑定）
-│   ├── C_application/C05_composition_root/src/app/   # 通用应用宿主：发现/认证/外壳/HTTP/交付构建
-│   ├── D_domain/… E_data/…  # 领域内核与持久化（E04 含本地 JSON 文件仓）
-│   ├── J_governance/…       # 标准/规则/门禁/技能/验收台
-│   └── package.json
+├── package.json             # 根公开面 imports（#层码 白名单，如 #b07、#c05、#shell-config；由 imports-map 单一事实源生成）
+├── platform/                # 平台：15 个 System / 83 个 Component（不写死任何项目名）
+│   ├── design-system/       # 设计系统：A02 交互 / A08 渲染 / A10 设计系统与外壳
+│   ├── app-shell/           # 外壳与导航：A01 视图
+│   ├── client-runtime/      # 端侧运行时：A03–A07、A09
+│   ├── iam/                 # 身份与权限：D09、F04
+│   ├── contracts/           # 契约与协议：B07、D08
+│   ├── resource-engine/     # 资源引擎：C01/C02、D01–D07、I02
+│   ├── data/                # 数据与持久化：E01–E09（E04 含本地 JSON 文件仓）
+│   ├── integration/         # 接入与集成：B01–B06、F01–F03/F05/F06
+│   ├── host/                # 宿主与运行时：C03/C04、C05 组合根、F07、I06
+│   ├── delivery/            # 交付与发布：I01/I04/I05/I07/I08/I09
+│   ├── cross-cutting/       # 运行支撑：H01–H08
+│   ├── quality/             # 质量与测试：I03、J06、J07
+│   ├── governance/          # 治理与知识：J01–J05、J08、J09
+│   ├── developer-portal/    # 开发者门户：J10（验收台层口径；界面由 projects/console 承载）
+│   ├── ai-platform/         # AI 能力：G01–G09
+│   └── AGENTS.md            # 平台结构索引（顶层 15 系统 + 层表/门禁说明）
 ├── projects/                # 唯一可运行项目区：一项目一目录，互不复制地基（data/ 与 output/ 不进 Git）
 │   ├── cockpit/             # 驾驶舱（host：modules/{business,manage}/<模块>/pages/<页>/{page.json,view.mjs}）
 │   ├── storefront/          # 商城前台（host）
@@ -62,7 +73,7 @@ kaiwu/
 └── .local/                  # 本机运行态（账号审计/密钥，gitignore）
 ```
 
-项目内部约定（`project.json`、`runtime: host|standalone`、`modules/{business,manage}`、`pages`、`server.mjs`、`assets`、`tests/`、引用边界）见 `skeleton/J_governance/J02_docs/分层标准.md` §五·二 与 `skeleton/J_governance/J02_docs/adr/ADR-0012-统一装配与项目层规范.md`、`skeleton/J_governance/J02_docs/adr/ADR-0013-全部可运行资产收编projects标准项目.md`；各项目的端到端测试在各自 `projects/<id>/tests`；7 个项目＝admin-demo、admin-scaffold、cockpit、console、cooladmin、crud-kit、storefront。设计/治理口径见 `skeleton/J_governance/J02_docs/分层标准.md`、`skeleton/J_governance/J03_rules/规则清单.md`、`skeleton/AGENTS.md`。
+项目内部约定（`project.json`、`runtime: host|standalone`、`modules/{business,manage}`、`pages`、`server.mjs`、`assets`、`tests/`、引用边界）见 `platform/governance/J02_docs/分层标准.md` §五·二 与 `platform/governance/J02_docs/adr/ADR-0012-统一装配与项目层规范.md`、`platform/governance/J02_docs/adr/ADR-0013-全部可运行资产收编projects标准项目.md`；各项目的端到端测试在各自 `projects/<id>/tests`；7 个项目＝admin-demo、admin-scaffold、cockpit、console、cooladmin、crud-kit、storefront。设计/治理口径见 `platform/governance/J02_docs/分层标准.md`、`platform/governance/J03_rules/规则清单.md`、`platform/AGENTS.md`。
 
 ## 增项目 / 改页面
 
@@ -74,13 +85,13 @@ kaiwu/
 ## 质量门与验证
 
 ```bash
-cd skeleton && node J_governance/J06_scripts/脚本/检查全部.mjs      # 全量门禁（含项目层与端到端测试）
-cd skeleton && node J_governance/J03_rules/门禁/检查项目.mjs        # 项目结构 / 引用边界 / 装配开关
-node skeleton/I_delivery/I01_build/generators/derived-project/build.mjs  # 重建派生验收台产物（统一壳 + 同源分片，守 4MiB 上限）
+cd platform && node quality/J06_scripts/脚本/检查全部.mjs      # 全量门禁（含项目层与端到端测试）
+cd platform && node governance/J03_rules/门禁/检查项目.mjs        # 项目结构 / 引用边界 / 装配开关
+node platform/delivery/I01_build/generators/derived-project/build.mjs  # 重建派生验收台产物（统一壳 + 同源分片，守 4MiB 上限）
 node --test projects/*/tests/*.test.mjs
 ```
 
-架构决策见 `skeleton/J_governance/J02_docs/adr/ADR-0012-统一装配与项目层规范.md` 与 `skeleton/J_governance/J02_docs/adr/ADR-0013-全部可运行资产收编projects标准项目.md`，执行记录见 `skeleton/J_governance/J04_skills/流程/执行卡/S29-统一装配与驾驶舱恢复.md`、`skeleton/J_governance/J04_skills/流程/执行卡/S30-全部可运行资产收编projects.md`。
+架构决策见 `platform/governance/J02_docs/adr/ADR-0012-统一装配与项目层规范.md` 与 `platform/governance/J02_docs/adr/ADR-0013-全部可运行资产收编projects标准项目.md`，执行记录见 `platform/governance/J04_skills/流程/执行卡/S29-统一装配与驾驶舱恢复.md`、`platform/governance/J04_skills/流程/执行卡/S30-全部可运行资产收编projects.md`。
 
 ## 开放设计：层状态是公共契约
 

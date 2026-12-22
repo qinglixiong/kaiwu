@@ -20,11 +20,11 @@ import { createBusinessExample, pilotContracts } from './business.mjs';
 const UPLOAD_LIMIT = 10 * 1024 * 1024;
 const MAX_BODY = 12 * 1024 * 1024;
 const RUNTIME_PREFIXES = [
-  'B_edge/B07_contract/src/',
-  'A_client/A01_view/src/',
-  'A_client/A02_interaction/behaviors/',
-  'A_client/A03_state/src/',
-  'A_client/A06_data_access/src/',
+  'contracts/B07_contract/src/',
+  'app-shell/A01_view/src/',
+  'design-system/A02_interaction/behaviors/',
+  'client-runtime/A03_state/src/',
+  'client-runtime/A06_data_access/src/',
 ];
 
 async function readRawBody(req, limit = MAX_BODY) {
@@ -166,7 +166,7 @@ export function createBusinessHandler(example, { cookiePath = '/' } = {}) {
           return;
         }
         try {
-          const body = await readFile(new URL(`../../../skeleton/${rel}`, import.meta.url));
+          const body = await readFile(new URL(`../../../platform/${rel}`, import.meta.url));
           res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store' });
           res.end(body);
         } catch {
@@ -341,11 +341,11 @@ export function createBusinessHandler(example, { cookiePath = '/' } = {}) {
           view,
           state: { status: boot.state.status, rows: boot.state.rows, total: boot.state.total, page: 1, pageSize: 20, error: boot.state.error },
           runtime: {
-            scriptUrl: './runtime/A_client/A01_view/src/crud-runtime.client.mjs',
+            scriptUrl: './runtime/app-shell/A01_view/src/crud-runtime.client.mjs',
             importMap: { imports: {
-              '#a03': './runtime/A_client/A03_state/src/index.mjs',
-              '#a06': './runtime/A_client/A06_data_access/src/index.mjs',
-              '#b07': './runtime/B_edge/B07_contract/src/index.mjs',
+              '#a03': './runtime/client-runtime/A03_state/src/index.mjs',
+              '#a06': './runtime/client-runtime/A06_data_access/src/index.mjs',
+              '#b07': './runtime/contracts/B07_contract/src/index.mjs',
             } },
             boot,
           },

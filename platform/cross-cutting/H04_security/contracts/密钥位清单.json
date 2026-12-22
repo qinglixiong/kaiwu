@@ -1,0 +1,35 @@
+{
+  "schema": "secret-slots/1",
+  "note": "只登记密钥位（名字/去向/用途），值一律不写。值只存三处：GitHub 仓库 Secrets、本机 .local/env.local、发布平台后台。部署发布用密钥位（如 RTH_API_KEY）以 delivery/I05_deploy/部署清单.yaml 的 secrets: 段为准，本清单只登记运行期应用密钥槽，不复制部署清单。",
+  "storagePlaces": [
+    { "id": "github-secrets", "label": "GitHub 仓库 Secrets" },
+    { "id": "local-env", "label": "本机 .local/env.local" },
+    { "id": "platform-console", "label": "发布平台后台" }
+  ],
+  "slots": [
+    {
+      "name": "AUTH_SECRET",
+      "where": ["github-secrets", "local-env"],
+      "purpose": "认证适配器会话/校验辅助密钥（装配时经 H02 注入，不进日志）",
+      "ci_env": "AUTH_SECRET",
+      "local_key": "AUTH_SECRET",
+      "required": true
+    },
+    {
+      "name": "DATA_ENCRYPTION_KEY",
+      "where": ["github-secrets", "local-env", "platform-console"],
+      "purpose": "敏感字段对称加密主密钥（AES-256-GCM，32 字节，装配时注入 F07 加解密件）",
+      "ci_env": "DATA_ENCRYPTION_KEY",
+      "local_key": "DATA_ENCRYPTION_KEY",
+      "required": true
+    },
+    {
+      "name": "SITE_ACCESS_PASSWORD",
+      "where": ["platform-console"],
+      "purpose": "公开站点访问控制密码（只在平台后台配置，不入仓库、不进 CI 环境）",
+      "ci_env": null,
+      "local_key": null,
+      "required": true
+    }
+  ]
+}

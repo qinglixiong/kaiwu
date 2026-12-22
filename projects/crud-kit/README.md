@@ -80,7 +80,7 @@ node --test projects/crud-kit/tests/business.test.mjs projects/crud-kit/tests/bu
 | `tests/business-s29.test.mjs` | 123 | S29 端到端：主从下单库存不足全回滚、幂等重复提交、取消回补库存、Outbox relay/worker 去重、通知/站内待办/Webhook 连接器自动化、两级审批（或签+会签）与越权拒绝 |
 | `tests/business-s30.test.mjs` | 112 | S30 端到端：字段加密落库/审计无明文、行级条件覆盖列表/详情/更新/删除/导出/报表、共享与过期、报表/看板/打印转义、缓存失效、配额限流、预签名直传、CSV/XLSX 异步导入与错误报告、异步导出对象存储 |
 
-相比 S26，单个资源仍然只需声明契约；登录会话、租户隔离、关联展开脱敏、流程状态机、软删除与恢复、批量修改删除、CSV 导入导出、附件上传下载、密码虚拟字段（只写不落库不回传）、只读审计、AI 工具定义与权限、事件/搜索/读模型桥都由既有层提供。通用页浏览器运行时由 `A_client/A01_view/src/crud-runtime.client.mjs` 提供（846 行，属 A01 视图层），系统域桥由 `C_application/C05_composition_root/src/crud-system.mjs`（404 行）提供，系统域契约由 `B_edge/B07_contract/src/system-contracts.mjs`（143 行）提供，业务文件不复制这些实现。
+相比 S26，单个资源仍然只需声明契约；登录会话、租户隔离、关联展开脱敏、流程状态机、软删除与恢复、批量修改删除、CSV 导入导出、附件上传下载、密码虚拟字段（只写不落库不回传）、只读审计、AI 工具定义与权限、事件/搜索/读模型桥都由既有层提供。通用页浏览器运行时由 `app-shell/A01_view/src/crud-runtime.client.mjs` 提供（846 行，属 A01 视图层），系统域桥由 `host/C05_composition_root/src/crud-system.mjs`（404 行）提供，系统域契约由 `contracts/B07_contract/src/system-contracts.mjs`（143 行）提供，业务文件不复制这些实现。
 
 剩余边界与 ADR-0028/ADR-0029 一致：不做低代码拖拽、完整 BPMN、生产自动 DDL、动态插件热加载、XLSX 解析、多语言/离线同步/打印模板与内置模型供应商调用。
 
@@ -90,12 +90,12 @@ node --test projects/crud-kit/tests/business.test.mjs projects/crud-kit/tests/bu
 
 | 能力 | 承载层/文件 | 试点接法 |
 | --- | --- | --- |
-| 主从/跨资源用例 | `C_application/C01_service/src/use-case-kit.mjs` | 订单契约声明 `createOrderWithItems` / `cancelOrderWithStock` / `payOrder`；事务内统一校验、守卫、审计、outbox，失败整体回滚，幂等键重放返回首次结果 |
-| Transactional Outbox | `E_data/E04_persistence/src/outbox-store.mjs` + `F01` relay | 状态与事件同源同事务写入；`pumpOutbox()` 运行 relay→worker，消费端按事件 ID 去重 |
-| 声明式自动化 | `D_domain/D01_service/src/automation-rules.mjs` + `C05/crud-automation.mjs` + `F06` | `orders.pay` 且金额 ≥ 5000 触发：F06 内存通知渠道 → 站内待办 → `erp` 连接器；步骤日志/失败即停/退避/死信/重放由引擎统一处理；外部 Webhook 可换 `F03 createWebhookConnector` |
-| 轻量多级审批 | `C_application/C01_service/src/approvals.mjs` | 订单契约声明 `large-order`：销售或签 → 复核会签（超时自动驳回），用户与角色来自 F04 账户；转办/撤回/催办/超时/待办中心可用 |
+| 主从/跨资源用例 | `resource-engine/C01_service/src/use-case-kit.mjs` | 订单契约声明 `createOrderWithItems` / `cancelOrderWithStock` / `payOrder`；事务内统一校验、守卫、审计、outbox，失败整体回滚，幂等键重放返回首次结果 |
+| Transactional Outbox | `data/E04_persistence/src/outbox-store.mjs` + `F01` relay | 状态与事件同源同事务写入；`pumpOutbox()` 运行 relay→worker，消费端按事件 ID 去重 |
+| 声明式自动化 | `resource-engine/D01_service/src/automation-rules.mjs` + `C05/crud-automation.mjs` + `F06` | `orders.pay` 且金额 ≥ 5000 触发：F06 内存通知渠道 → 站内待办 → `erp` 连接器；步骤日志/失败即停/退避/死信/重放由引擎统一处理；外部 Webhook 可换 `F03 createWebhookConnector` |
+| 轻量多级审批 | `resource-engine/C01_service/src/approvals.mjs` | 订单契约声明 `large-order`：销售或签 → 复核会签（超时自动驳回），用户与角色来自 F04 账户；转办/撤回/催办/超时/待办中心可用 |
 
-F03 出站安全客户端 `F_infrastructure/F03_integration/src/outbound-webhook.mjs` 提供签名、幂等、超时、私网/回环/元数据地址拒绝、重定向逐跳复检与次数上限，secret 不写入日志或错误信息；邮件/短信/存储/支付只提供 `CONNECTOR_MANIFEST` 清单与适配接口，不内置供应商账号。仍禁止完整 BPMN、可视化流程设计器、任意服务端脚本与把外部 HTTP 放进数据库事务。
+F03 出站安全客户端 `integration/F03_integration/src/outbound-webhook.mjs` 提供签名、幂等、超时、私网/回环/元数据地址拒绝、重定向逐跳复检与次数上限，secret 不写入日志或错误信息；邮件/短信/存储/支付只提供 `CONNECTOR_MANIFEST` 清单与适配接口，不内置供应商账号。仍禁止完整 BPMN、可视化流程设计器、任意服务端脚本与把外部 HTTP 放进数据库事务。
 
 
 ## S30 数据运营装配（XLSX / 权限进阶 / 加密 / 报表看板打印 / 缓存配额）
@@ -104,14 +104,14 @@ F03 出站安全客户端 `F_infrastructure/F03_integration/src/outbound-webhook
 
 | 能力 | 承载层/文件 | 试点接法 |
 | --- | --- | --- |
-| 行级/字段条件与共享 | `D_domain/D01_service/src/data-policy.mjs` + `C_application/C01_service/src/data-ops.mjs` | 订单声明 `rowPolicy`（本人或本部门子树可见，`orders:list:all` 可越权看全量）与 `sharing: true`；共享协作者带过期；字段 `readWhen/writeWhen` 条件读写；列表/详情/更新/删除/导出/报表统一收口 |
-| 敏感字段加密 | `F_infrastructure/F07_kernel_capability/src/field-cipher.mjs` | 客户 `phone` 声明 `encrypted: true`；AES-256-GCM + AAD 绑定租户/资源/记录/字段，密文 `k:v1:...` 落库，审计与日志无明文，读取按权限解密/脱敏 `***`；支持密钥版本轮换 |
-| XLSX/CSV 与异步任务 | `F_infrastructure/F07_kernel_capability/src/xlsx.mjs` + `C_application/C01_service/src/job-queue.mjs` + `C_application/C05_composition_root/src/crud-data-ops.mjs` | 内置 `zlib` 最小 ZIP/OOXML 读写，限制文件/解压/行列/单元格并拦截公式注入与坏包；导入映射/唯一键 upsert/dry-run/分块进度/行号错误报告；导出写对象存储 `exports/<jobId>.<format>` |
-| 报表/看板/打印 | `D_domain/D01_service/src/report-rules.mjs` + `C_application/C01_service/src/report-service.mjs` + `A_client/A01_view/src/data-ops-view.mjs` | 声明式报表（聚合/分组/时间桶/过滤/排序）、纯 SVG 表格/KPI/柱状/折线/饼图、CSV/XLSX 导出、栅格看板、打印模板转义/水印/页码/批量打印；大报表可选 E05 `createReportRowProjection` 行快照并经 `dataOps.secureRows` 二次裁决 |
+| 行级/字段条件与共享 | `resource-engine/D01_service/src/data-policy.mjs` + `resource-engine/C01_service/src/data-ops.mjs` | 订单声明 `rowPolicy`（本人或本部门子树可见，`orders:list:all` 可越权看全量）与 `sharing: true`；共享协作者带过期；字段 `readWhen/writeWhen` 条件读写；列表/详情/更新/删除/导出/报表统一收口 |
+| 敏感字段加密 | `host/F07_kernel_capability/src/field-cipher.mjs` | 客户 `phone` 声明 `encrypted: true`；AES-256-GCM + AAD 绑定租户/资源/记录/字段，密文 `k:v1:...` 落库，审计与日志无明文，读取按权限解密/脱敏 `***`；支持密钥版本轮换 |
+| XLSX/CSV 与异步任务 | `host/F07_kernel_capability/src/xlsx.mjs` + `resource-engine/C01_service/src/job-queue.mjs` + `host/C05_composition_root/src/crud-data-ops.mjs` | 内置 `zlib` 最小 ZIP/OOXML 读写，限制文件/解压/行列/单元格并拦截公式注入与坏包；导入映射/唯一键 upsert/dry-run/分块进度/行号错误报告；导出写对象存储 `exports/<jobId>.<format>` |
+| 报表/看板/打印 | `resource-engine/D01_service/src/report-rules.mjs` + `resource-engine/C01_service/src/report-service.mjs` + `app-shell/A01_view/src/data-ops-view.mjs` | 声明式报表（聚合/分组/时间桶/过滤/排序）、纯 SVG 表格/KPI/柱状/折线/饼图、CSV/XLSX 导出、栅格看板、打印模板转义/水印/页码/批量打印；大报表可选 E05 `createReportRowProjection` 行快照并经 `dataOps.secureRows` 二次裁决 |
 | 缓存与租户运营 | `E03` + `C05/crud-data-ops.mjs` | 列表读缓存命中与事件驱动失效；每租户存储/行数/导入导出/报表配额（413 `QUOTA_EXCEEDED`）与固定窗口限流（429 `RATE_LIMITED`）；列表/筛选/排序/搜索字段推导索引建议 |
-| 客户端投影 | `A_client/A01_view/src/data-ops-view.mjs`、`A03_state/src/data-ops-state.mjs`、`A06_data_access/src/data-ops-client.mjs`、`A10_design_system/src/data-ops-slots.mjs` | 报表页/导入向导/打印预览视图、导入向导状态机、数据运营客户端与新增槽位；不改壳体既有交互 |
+| 客户端投影 | `app-shell/A01_view/src/data-ops-view.mjs`、`A03_state/src/data-ops-state.mjs`、`A06_data_access/src/data-ops-client.mjs`、`A10_design_system/src/data-ops-slots.mjs` | 报表页/导入向导/打印预览视图、导入向导状态机、数据运营客户端与新增槽位；不改壳体既有交互 |
 
-验收证据见 `projects/crud-kit/tests/business-s30.test.mjs`、`skeleton/I_delivery/I03_test/tests/crud_kit_s30_e2e.test.mjs`、各层单测与 `检查业务装配套.mjs` 的 S30 负例/静态安全断言。未达标边界登记为 TD-0009（最小 XLSX、内存报表聚合、任务队列未内置调度器、演示适配器与原生打印）。
+验收证据见 `projects/crud-kit/tests/business-s30.test.mjs`、`platform/quality/I03_test/tests/crud_kit_s30_e2e.test.mjs`、各层单测与 `检查业务装配套.mjs` 的 S30 负例/静态安全断言。未达标边界登记为 TD-0009（最小 XLSX、内存报表聚合、任务队列未内置调度器、演示适配器与原生打印）。
 
 
 ## S31 规模化与智能装配（契约 DX / AI 闭环 / MCP / 离线 / 多语言 / 模块组合）
@@ -122,4 +122,4 @@ F03 出站安全客户端 `F_infrastructure/F03_integration/src/outbound-webhook
 - AI 闭环：`createAiOperationsBridge` 复用 `dispatchAs`，写动作强制审批＋幂等键，`dryRun` 预览差异，审计只记指纹不落明文，成功后生成补偿任务；`createMcpGateway` 暴露 JSON-RPC 工具并限制 schema 管理仅 `schema:admin`，Agent Skill 列表只给摘要、`skills/get` 按需取正文。
 - 离线/多语言/运营台：`createOfflineSyncBridge` 支持幂等重放与版本冲突；`deriveI18nCatalog`/`createI18nRuntime` 派生并切换 zh-CN/en；`createTenantConsoleBridge` 仅显式 `platform:admin` 可管租户套餐/开关/用量/审计 CSV。
 
-验收证据见 `projects/crud-kit/tests/business-s31.test.mjs`、`skeleton/I_delivery/I03_test/tests/crud_kit_s31_e2e.test.mjs`、各层 S31 单测与 `检查业务装配套.mjs` 的 S31 静态安全断言；J10 验收台已改为壳＋`out/chunks/` 同源分片按需加载（索引约 0.45 MiB，门禁 R-CN-19 校验分片体积/入库）。未达标边界登记为 TD-0010。
+验收证据见 `projects/crud-kit/tests/business-s31.test.mjs`、`platform/quality/I03_test/tests/crud_kit_s31_e2e.test.mjs`、各层 S31 单测与 `检查业务装配套.mjs` 的 S31 静态安全断言；J10 验收台已改为壳＋`out/chunks/` 同源分片按需加载（索引约 0.45 MiB，门禁 R-CN-19 校验分片体积/入库）。未达标边界登记为 TD-0010。

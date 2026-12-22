@@ -26,7 +26,7 @@
             },
             {
               "label": "架构门禁",
-              "code": "node skeleton/J_governance/J06_scripts/脚本/检查全部.mjs"
+              "code": "node platform/quality/J06_scripts/脚本/检查全部.mjs"
             }
           ]
         },
@@ -53,7 +53,7 @@
               },
               {
                 "t": "code",
-                "text": "kaiwu-audit-fix/（当前仓库真实落点）\n├─ AGENTS.md                                                  仓库入口：固定加载顺序与改动纪律\n├─ README.md                                                  项目说明\n├─ shell.config.mjs                                            唯一开关：项目入口与开发剖面\n├─ projects/cockpit/server.mjs                                驾驶舱服务端（动作 / RPC / 种子数据）\n├─ projects/cockpit/shared/data/help-topics.json              帮助内容（本文件）\n├─ projects/cockpit/shared/ui/kit.mjs                         UI 套件\n├─ projects/cockpit/shared/ui/help-view.mjs                   帮助视图\n├─ projects/cockpit/modules/business/                         业务模块（page.json + view.mjs）\n├─ projects/cockpit/modules/manage/                           管理模块\n├─ projects/cockpit/tests/cockpit.test.mjs                    驾驶舱回归测试\n├─ projects/cockpit/tests/help.test.mjs                        帮助一致性测试\n├─ skeleton/C_application/C05_composition_root/src/app/server.mjs  骨架装配根\n└─ skeleton/J_governance/J03_rules/门禁/检查帮助.mjs         帮助一致性门禁（R-HELP-01）"
+                "text": "kaiwu-audit-fix/（当前仓库真实落点）\n├─ AGENTS.md                                                  仓库入口：固定加载顺序与改动纪律\n├─ README.md                                                  项目说明\n├─ shell.config.mjs                                            唯一开关：项目入口与开发剖面\n├─ projects/cockpit/server.mjs                                驾驶舱服务端（动作 / RPC / 种子数据）\n├─ projects/cockpit/shared/data/help-topics.json              帮助内容（本文件）\n├─ projects/cockpit/shared/ui/kit.mjs                         UI 套件\n├─ projects/cockpit/shared/ui/help-view.mjs                   帮助视图\n├─ projects/cockpit/modules/business/                         业务模块（page.json + view.mjs）\n├─ projects/cockpit/modules/manage/                           管理模块\n├─ projects/cockpit/tests/cockpit.test.mjs                    驾驶舱回归测试\n├─ projects/cockpit/tests/help.test.mjs                        帮助一致性测试\n├─ platform/host/C05_composition_root/src/app/server.mjs  骨架装配根\n└─ platform/governance/J03_rules/门禁/检查帮助.mjs         帮助一致性门禁（R-HELP-01）"
               },
               {
                 "t": "h",
@@ -61,7 +61,7 @@
               },
               {
                 "t": "code",
-                "text": "控制面 AGENTS/      规则、流程、开发前置 ──────▶ 约束人与 AI 的每次施工\n地基 skeleton/    内核端口、组件、生成器、门禁 ─▶ 被项目引用（不复制）\n项目 projects/<id>/ 声明 + 业务实现 ──▶ 生成物 ──▶ 页面与服务运行"
+                "text": "控制面 AGENTS/      规则、流程、开发前置 ──────▶ 约束人与 AI 的每次施工\n平台 platform/    内核端口、组件、生成器、门禁 ─▶ 被项目引用（不复制）\n项目 projects/<id>/ 声明 + 业务实现 ──▶ 生成物 ──▶ 页面与服务运行"
               },
               {
                 "t": "h",
@@ -179,11 +179,11 @@
               },
               {
                 "t": "p",
-                "text": "从仓库根往下看：地基资产都收在 skeleton/A_client/A10_design_system/ 与 skeleton/A_client/，最后由配置开关选中。"
+                "text": "从仓库根往下看：地基资产都收在 platform/design-system/A10_design_system/ 与 platform/app-shell/，最后由配置开关选中。"
               },
               {
                 "t": "code",
-                "text": "kaiwu/\n├─ skeleton/A_client/A10_design_system/\n│  ├─ tokens/<name>/…             ← 新增/修改：设计令牌\n│  ├─ themes/<name>/…             ← 新增/修改：主题\n│  ├─ primitives/<name>/…         ← 新增/修改：基础样式原语\n│  ├─ shell/<name>/…              ← 新增/修改：外壳规格\n│  ├─ components/<组件>/<方案>/   ← 新增/修改：图纸 + 长相\n│  │  └─ {contract.json, look.css}\n│  ├─ passports/<type>-<id>.passport.json   ← 新增：护照\n│  └─ catalog.json                ← 自动生成：build-assets\n├─ skeleton/A_client/A01_view/\n│  ├─ projects/cockpit/shared/ui/                 ← 新增/修改：组合配方\n│  ├─ projects/cockpit/shared/ui/          ← 新增/修改：页面模板\n│  └─ skeleton/A_client/A01_view/<name>/Layout.tsx   ← 新增/修改：外壳布局\n└─ shell.config.ts                ← 改这里：design.layout / tokens / theme / uiSpecs"
+                "text": "kaiwu/\n├─ platform/design-system/A10_design_system/\n│  ├─ tokens/<name>/…             ← 新增/修改：设计令牌\n│  ├─ themes/<name>/…             ← 新增/修改：主题\n│  ├─ primitives/<name>/…         ← 新增/修改：基础样式原语\n│  ├─ shell/<name>/…              ← 新增/修改：外壳规格\n│  ├─ components/<组件>/<方案>/   ← 新增/修改：图纸 + 长相\n│  │  └─ {contract.json, look.css}\n│  ├─ passports/<type>-<id>.passport.json   ← 新增：护照\n│  └─ catalog.json                ← 自动生成：build-assets\n├─ platform/app-shell/A01_view/\n│  ├─ projects/cockpit/shared/ui/                 ← 新增/修改：组合配方\n│  ├─ projects/cockpit/shared/ui/          ← 新增/修改：页面模板\n│  └─ platform/app-shell/A01_view/<name>/Layout.tsx   ← 新增/修改：外壳布局\n└─ shell.config.ts                ← 改这里：design.layout / tokens / theme / uiSpecs"
               },
               {
                 "t": "h",
@@ -200,10 +200,10 @@
               {
                 "t": "ul",
                 "items": [
-                  "令牌 skeleton/A_client/A10_design_system/<name>/{tokens.css,base.css,texture.css}；主题 skeleton/A_client/A10_design_system/<name>/theme.css",
-                  "原语 skeleton/A_client/A10_design_system/<name>/spec.ts + css；外壳 skeleton/A_client/A10_design_system/<name>/spec.ts + shell.css",
-                  "组件 skeleton/A_client/A10_design_system/components/<组件>/<方案>/contract.json + look.css；配方 projects/cockpit/shared/ui/",
-                  "页面模板 projects/cockpit/shared/ui/；布局 skeleton/A_client/A01_view/<name>/Layout.tsx"
+                  "令牌 platform/design-system/A10_design_system/<name>/{tokens.css,base.css,texture.css}；主题 platform/design-system/A10_design_system/<name>/theme.css",
+                  "原语 platform/design-system/A10_design_system/<name>/spec.ts + css；外壳 platform/design-system/A10_design_system/<name>/spec.ts + shell.css",
+                  "组件 platform/design-system/A10_design_system/components/<组件>/<方案>/contract.json + look.css；配方 projects/cockpit/shared/ui/",
+                  "页面模板 projects/cockpit/shared/ui/；布局 platform/app-shell/A01_view/<name>/Layout.tsx"
                 ]
               },
               {
@@ -214,8 +214,8 @@
                 "t": "ol",
                 "items": [
                   "建源目录；CSS 只消费 --hs-* 令牌，几何写类契约，不内联。",
-                  "写护照 skeleton/A_client/A10_design_system/<type>-<id>.passport.json（身份、层、状态、血统、契约、测试、文档、迁移）。",
-                  "跑 node skeleton/J_governance/J06_scripts/脚本/检查全部.mjs 重投目录。"
+                  "写护照 platform/design-system/A10_design_system/<type>-<id>.passport.json（身份、层、状态、血统、契约、测试、文档、迁移）。",
+                  "跑 node platform/quality/J06_scripts/脚本/检查全部.mjs 重投目录。"
                 ]
               }
             ]
@@ -261,7 +261,7 @@
               {
                 "t": "ul",
                 "items": [
-                  "node skeleton/J_governance/J06_scripts/脚本/检查全部.mjs：modules 查护照完整，generated 查 catalog 同步，architecture 查配置选中的名字真实存在。"
+                  "node platform/quality/J06_scripts/脚本/检查全部.mjs：modules 查护照完整，generated 查 catalog 同步，architecture 查配置选中的名字真实存在。"
                 ]
               }
             ]
@@ -298,7 +298,7 @@
               },
               {
                 "t": "p",
-                "text": "新增供应商 = 在 skeleton/F_infrastructure/<能力>/<适配器>/adapter.ts 导出 adapterSpec，重跑生成器；不在数据库登记适配器本身。"
+                "text": "新增供应商 = 在 platform/integration/<能力>/<适配器>/adapter.ts 导出 adapterSpec，重跑生成器；不在数据库登记适配器本身。"
               },
               {
                 "t": "h",
@@ -306,11 +306,11 @@
               },
               {
                 "t": "p",
-                "text": "从仓库根往下看：适配器是 skeleton/F_infrastructure/ 下的一个代码目录，目录本身不进数据库登记。"
+                "text": "从仓库根往下看：适配器是 platform/integration/ 下的一个代码目录，目录本身不进数据库登记。"
               },
               {
                 "t": "code",
-                "text": "kaiwu/\n└─ skeleton/\n   ├─ backends/\n   │  ├─ <能力>/<适配器>/\n   │  │  └─ adapter.ts           ← 新增：实现端口 + 导出 adapterSpec\n   │  └─ adapters.generated.ts   ← 自动生成：build-adapters\n   └─ tests/                     ← 新增/修改：适配器契约测试\n\n消费方：驾驶舱「项目工作台 › 服务与配置」按 adapterSpec 自动出表单（不用手改）"
+                "text": "kaiwu/\n└─ platform/\n   ├─ backends/\n   │  ├─ <能力>/<适配器>/\n   │  │  └─ adapter.ts           ← 新增：实现端口 + 导出 adapterSpec\n   │  └─ adapters.generated.ts   ← 自动生成：build-adapters\n   └─ tests/                     ← 新增/修改：适配器契约测试\n\n消费方：驾驶舱「项目工作台 › 服务与配置」按 adapterSpec 自动出表单（不用手改）"
               },
               {
                 "t": "h",
@@ -327,10 +327,10 @@
               {
                 "t": "ol",
                 "items": [
-                  "在 skeleton/F_infrastructure/<能力>/<适配器>/adapter.ts 实现端口，导出 adapterSpec（身份、字段、哪些字段是 secret）。",
-                  "驱动与 SDK 只 import 在 skeleton/F_infrastructure/；适配器实现端口，不导出业务规则；项目与前端不得直接引用。",
-                  "重投目录：node skeleton/J_governance/J06_scripts/脚本/检查全部.mjs。",
-                  "按 skeleton/J_governance/J03_rules/门禁/ 与 skeleton/J_governance/J03_rules/规则清单.md 补契约测试；不能运行的写清原因，不静默跳过。"
+                  "在 platform/integration/<能力>/<适配器>/adapter.ts 实现端口，导出 adapterSpec（身份、字段、哪些字段是 secret）。",
+                  "驱动与 SDK 只 import 在 platform/integration/；适配器实现端口，不导出业务规则；项目与前端不得直接引用。",
+                  "重投目录：node platform/quality/J06_scripts/脚本/检查全部.mjs。",
+                  "按 platform/governance/J03_rules/门禁/ 与 platform/governance/J03_rules/规则清单.md 补契约测试；不能运行的写清原因，不静默跳过。"
                 ]
               }
             ]
@@ -376,7 +376,7 @@
                 "t": "ul",
                 "items": [
                   "只在数据库登记某供应商服务，却没有 adapter.ts 对应实现（假上架）。",
-                  "把密钥、域名写死在页面或项目代码；或为某个项目在 skeleton/F_infrastructure/ 写业务规则。"
+                  "把密钥、域名写死在页面或项目代码；或为某个项目在 platform/integration/ 写业务规则。"
                 ]
               }
             ]
@@ -442,7 +442,7 @@
               {
                 "t": "ol",
                 "items": [
-                  "在 projects/cockpit/server.mjs 写服务方法；纯规则下沉到 skeleton/D_domain/ 纯函数；补测试。",
+                  "在 projects/cockpit/server.mjs 写服务方法；纯规则下沉到 platform/resource-engine/ 纯函数；补测试。",
                   "在 projects/cockpit/server.mjs 的 DASHBOARD_API_CATALOG 加 { name, method, auth, description }，并在 DASHBOARD_ACTIONS 加同名处理器 { level, run }；名字必须两边一致。",
                   "页面直调时把方法名加入 DASHBOARD_RPC_METHODS，并在前端 DashboardService 补同名封装；不改壳代码，组合根经生成物直达项目服务。",
                   "跑 npm run check；公开目录接口 list 会自动列出新动作。"
@@ -480,9 +480,9 @@
               {
                 "t": "ol",
                 "items": [
-                  "在 projects/cockpit/server.mjs 的 PERMISSIONS 加 { key, label, group }，key 用 资源.动作（如 services.manage、ledger.write）；在 skeleton/C_application/C05_composition_root/src/app/server.mjs 为新动作声明 { permission, audit }（rpc 方法进 RPC_METHOD_ACCESS，壳动作进 SHELL_ACTION_ACCESS）。",
+                  "在 projects/cockpit/server.mjs 的 PERMISSIONS 加 { key, label, group }，key 用 资源.动作（如 services.manage、ledger.write）；在 platform/host/C05_composition_root/src/app/server.mjs 为新动作声明 { permission, audit }（rpc 方法进 RPC_METHOD_ACCESS，壳动作进 SHELL_ACTION_ACCESS）。",
                   "内置角色：admin 为 * 全权限不可改；member 业务面读写；viewer 业务面只读。自定义角色由管理员勾选，内置角色不可删、在用角色不可删、至少保留一个管理员。",
-                  "壳在动作执行前统一调用 decide(policy, subject, context)（@skeleton/D_domain/D09_policy/）：通道分 public / credential（运行面凭证）/ session / self / any；权限点、条件（角色、IP、时段、二次验证、资源归属）、deny 与审计义务都在同一出口；会话首登未改密除\"本人动作\"外一律拒绝，服务凭证不能进管理面；缺策略直接拒绝。",
+                  "壳在动作执行前统一调用 decide(policy, subject, context)（@platform/iam/D09_policy/）：通道分 public / credential（运行面凭证）/ session / self / any；权限点、条件（角色、IP、时段、二次验证、资源归属）、deny 与审计义务都在同一出口；会话首登未改密除\"本人动作\"外一律拒绝，服务凭证不能进管理面；缺策略直接拒绝。",
                   "新增权限点后检查内置 member/viewer 是否应包含；写动作由壳统一记录成功/失败/拒绝审计（字段含 requestId、actor、project、target、outcome、permission、reason、policy 版本），敏感读（取密钥明文、审计列表）也记成功，metadata 自动脱敏。",
                   "行级数据范围在服务边界一次判完（scope-service.ts）：项目清单按 relations 成员关系裁剪；单项目方法（brief、tasks、ledger、artifact、service…）先判所属项目再执行，越界按 404 返回、不泄露存在性；跨项目聚合对非全量主体直接 403。新增带项目维度的方法必须在 SERVICE_BINDINGS 登记（测试守着）。"
                 ]
@@ -541,7 +541,7 @@
               },
               {
                 "t": "code",
-                "text": "kaiwu/\n├─ projects/cockpit/\n│  ├─ skeleton/D_domain/                 ← 实体类型（表字段编译期校验）\n│  ├─ projects/cockpit/shared/data/\n│  │  ├─ tables/<业务域>/<表名>.table.ts     ← 主改这里：一表一声明（列/索引/JSON 转换）\n│  │  ├─ migrations/<id>.ts                  ← 按需新增：回填、拆行、删列、改类型\n│  │  ├─ queries/<业务>.ts                   ← 读路径：条件/排序/分页/统计的 QuerySpec\n│  │  ├─ tables.generated.ts                 ← 生成物：表与迁移汇总、指纹、校验和（禁手改）\n│  │  ├─ registry.ts                         ← 固定：集合名 → DataSource 适配配置\n│  │  └─ ensure-schema.ts                    ← 固定：启动同步（声明式加法 + 版本化迁移）\n│  ├─ projects/cockpit/server.mjs                 ← 对外可读写时：声明 source(集合名)\n│  └─ projects/cockpit/tests/cockpit.test.mjs              ← 守装配与表登记一致、禁止别处手写 DDL\n└─ skeleton/E_data/E04_persistence/    ← 通用 defineTable / syncTableSchemas / runSchemaMigrations（一般不改）"
+                "text": "kaiwu/\n├─ projects/cockpit/\n│  ├─ platform/resource-engine/                 ← 实体类型（表字段编译期校验）\n│  ├─ projects/cockpit/shared/data/\n│  │  ├─ tables/<业务域>/<表名>.table.ts     ← 主改这里：一表一声明（列/索引/JSON 转换）\n│  │  ├─ migrations/<id>.ts                  ← 按需新增：回填、拆行、删列、改类型\n│  │  ├─ queries/<业务>.ts                   ← 读路径：条件/排序/分页/统计的 QuerySpec\n│  │  ├─ tables.generated.ts                 ← 生成物：表与迁移汇总、指纹、校验和（禁手改）\n│  │  ├─ registry.ts                         ← 固定：集合名 → DataSource 适配配置\n│  │  └─ ensure-schema.ts                    ← 固定：启动同步（声明式加法 + 版本化迁移）\n│  ├─ projects/cockpit/server.mjs                 ← 对外可读写时：声明 source(集合名)\n│  └─ projects/cockpit/tests/cockpit.test.mjs              ← 守装配与表登记一致、禁止别处手写 DDL\n└─ platform/data/E04_persistence/    ← 通用 defineTable / syncTableSchemas / runSchemaMigrations（一般不改）"
               },
               {
                 "t": "h",
@@ -558,7 +558,7 @@
               {
                 "t": "ol",
                 "items": [
-                  "在 skeleton/D_domain/ 加/改实体类型。",
+                  "在 platform/resource-engine/ 加/改实体类型。",
                   "在 projects/cockpit/shared/data/<业务域>/<表名>.table.ts 用 defineTable<实体类型>({...}) 声明表名、集合名、列映射、索引；壳自管表可省略 collection。",
                   "只新增表或加可空列：声明式同步会自动建表/补列，不用写迁移；凡回填、拆行、改名、删列、改类型、加约束，在 projects/cockpit/shared/data/<时间序号>-<说明>.ts 新增迁移。历史迁移已发布不可改，改了校验和会报错。",
                   "运行 npm run gen 刷新表登记，再跑 npm run check。",
@@ -591,7 +591,7 @@
               },
               {
                 "t": "p",
-                "text": "新增实体 = 实体类型进 skeleton/D_domain/ + 表声明进 projects/cockpit/shared/data/<业务域>/ + 需要 DataSource 时在 assembly.ts 声明 source('集合名') + 业务经 DataSource<T> 端口读写。"
+                "text": "新增实体 = 实体类型进 platform/resource-engine/ + 表声明进 projects/cockpit/shared/data/<业务域>/ + 需要 DataSource 时在 assembly.ts 声明 source('集合名') + 业务经 DataSource<T> 端口读写。"
               },
               {
                 "t": "h",
@@ -599,7 +599,7 @@
               },
               {
                 "t": "code",
-                "text": "skeleton/D_domain/ 实体类型 → tables/<业务域>/*.table.ts 声明 → tables.generated.ts 自动登记\n→ registry.ts 按集合名映射 → assembly.ts source('集合名') → service 用例 → DataSource 端口 → Turso/SQLite/KV 实现"
+                "text": "platform/resource-engine/ 实体类型 → tables/<业务域>/*.table.ts 声明 → tables.generated.ts 自动登记\n→ registry.ts 按集合名映射 → assembly.ts source('集合名') → service 用例 → DataSource 端口 → Turso/SQLite/KV 实现"
               },
               {
                 "t": "h",
@@ -608,10 +608,10 @@
               {
                 "t": "ol",
                 "items": [
-                  "领域类型放 skeleton/D_domain/（纯类型/纯函数）；字段变化同步表声明、业务用例、数据契约与前端。",
+                  "领域类型放 platform/resource-engine/（纯类型/纯函数）；字段变化同步表声明、业务用例、数据契约与前端。",
                   "在 projects/cockpit/shared/data/<业务域>/<表名>.table.ts 声明该表，跑 npm run gen 自动进入登记；不在装配里手抄 schema。",
                   "在 projects/cockpit/server.mjs 为集合声明 source('集合名')；集合名对应表声明的 collection（物理表名可以不同）。",
-                  "页面与处理器不直接碰数据库连接；驱动与 SDK 只住 skeleton/F_infrastructure/；项目不 import 后端适配器与部署目标。",
+                  "页面与处理器不直接碰数据库连接；驱动与 SDK 只住 platform/integration/；项目不 import 后端适配器与部署目标。",
                   "旧集合仍走 KV 兜底时，新真表要同时处理读取兼容与迁移，完整迁移后再切读写；KV 兜底清单是显式台账，不允许悄悄兜底。"
                 ]
               },
@@ -646,7 +646,7 @@
               },
               {
                 "t": "code",
-                "text": "projects/cockpit/shared/data/<业务>.ts   ← 只写\"查什么\"：过滤/关键字/排序/游标/统计\nskeleton/E_data/E04_persistence/                ← 通用规则：过滤操作符/键集游标/聚合编译（改它先过一致性测试）\nskeleton/E_data/E04_persistence/tests/            ← 守 SQL 下推与内存求值逐行一致"
+                "text": "projects/cockpit/shared/data/<业务>.ts   ← 只写\"查什么\"：过滤/关键字/排序/游标/统计\nplatform/data/E04_persistence/                ← 通用规则：过滤操作符/键集游标/聚合编译（改它先过一致性测试）\nplatform/data/E04_persistence/tests/            ← 守 SQL 下推与内存求值逐行一致"
               },
               {
                 "t": "h",
@@ -694,7 +694,7 @@
               },
               {
                 "t": "code",
-                "text": "skeleton/D_domain/D06_invariant/         ← 幂等键规则：指纹规范化、重放/409/422 判定、TTL\nskeleton/D_domain/D06_invariant/         ← 版本规则：初始版本、自增、比较写、ConflictError(409)\nprojects/cockpit/server.mjs ← 壳落地：SQL 表抢锁 / KV 兜底，挂在分发器上\n幂等记录表声明 ← 幂等记录表"
+                "text": "platform/resource-engine/D06_invariant/         ← 幂等键规则：指纹规范化、重放/409/422 判定、TTL\nplatform/resource-engine/D06_invariant/         ← 版本规则：初始版本、自增、比较写、ConflictError(409)\nprojects/cockpit/server.mjs ← 壳落地：SQL 表抢锁 / KV 兜底，挂在分发器上\n幂等记录表声明 ← 幂等记录表"
               },
               {
                 "t": "h",
@@ -755,7 +755,7 @@
               },
               {
                 "t": "p",
-                "text": "新增部署目标 = 在 skeleton/I_delivery/<目标>/ 写组合根（入口 + HTTP 胶水 + 认证会话分发）+ 能力声明 + 打包/冒烟；项目代码零改动。"
+                "text": "新增部署目标 = 在 platform/delivery/<目标>/ 写组合根（入口 + HTTP 胶水 + 认证会话分发）+ 能力声明 + 打包/冒烟；项目代码零改动。"
               },
               {
                 "t": "h",
@@ -763,11 +763,11 @@
               },
               {
                 "t": "p",
-                "text": "从仓库根往下看：部署目标是 skeleton/I_delivery/ 下的一个目录，由 shell.config.ts 选中。"
+                "text": "从仓库根往下看：部署目标是 platform/delivery/ 下的一个目录，由 shell.config.ts 选中。"
               },
               {
                 "t": "code",
-                "text": "kaiwu/\n├─ shell.config.ts                     ← 改这里：apps 入口 / deploy.target / 前后端轴\n├─ skeleton/\n│  ├─ skeleton/C_application/C05_composition_root/          ← 改这里：部署形态与能力声明\n│  └─ deploys/\n│     ├─ full-server/                  （已有部署目标）\n│     ├─ hotbox/                       （已有部署目标）\n│     ├─ static/                       （已有部署目标）\n│     ├─ edge/                         （已有部署目标）\n│     └─ <新目标>/                     ← 新增：运行时入口、HTTP 胶水、认证会话分发\n│        ├─ server/                    entry.ts / api.ts / normalize.ts\n│        └─ build/                     vite.*.config.ts / index.ts\n└─ output/<入口>/                      ← 构建产物（不进库）"
+                "text": "kaiwu/\n├─ shell.config.ts                     ← 改这里：apps 入口 / deploy.target / 前后端轴\n├─ platform/\n│  ├─ platform/host/C05_composition_root/          ← 改这里：部署形态与能力声明\n│  └─ deploys/\n│     ├─ full-server/                  （已有部署目标）\n│     ├─ hotbox/                       （已有部署目标）\n│     ├─ static/                       （已有部署目标）\n│     ├─ edge/                         （已有部署目标）\n│     └─ <新目标>/                     ← 新增：运行时入口、HTTP 胶水、认证会话分发\n│        ├─ server/                    entry.ts / api.ts / normalize.ts\n│        └─ build/                     vite.*.config.ts / index.ts\n└─ output/<入口>/                      ← 构建产物（不进库）"
               },
               {
                 "t": "h",
@@ -784,8 +784,8 @@
               {
                 "t": "ol",
                 "items": [
-                  "在 skeleton/I_delivery/<目标>/ 写运行时入口、HTTP 胶水与产物打包；当前有 full-server、hotbox、static、edge。",
-                  "目标声明提供什么能力（存储、网络、运行时），项目声明需要什么；能力契约在 skeleton/C_application/C05_composition_root/src/app/server.mjs，构建期不匹配直接报错。",
+                  "在 platform/delivery/<目标>/ 写运行时入口、HTTP 胶水与产物打包；当前有 full-server、hotbox、static、edge。",
+                  "目标声明提供什么能力（存储、网络、运行时），项目声明需要什么；能力契约在 platform/host/C05_composition_root/src/app/server.mjs，构建期不匹配直接报错。",
                   "项目源码零引用部署目标；壳通过生成物认识项目，换项目只改 shell.config.ts 的 apps 与 deploy.target。",
                   "补齐该目标的平台硬约束文档、本地模拟与冒烟脚本，再在 shell.config.ts 启用。"
                 ]
@@ -836,7 +836,7 @@
                   "新项目要进交付包：在 shell.config.ts 对应入口 apps.mount 精确声明；开发入口 dev 按 projects/ 目录自动发现，不写登记表。",
                   "appShell: true 全工作区最多一个，由提供项目显式声明，不按 apps.mount 顺序猜。",
                   "npm run deploy:build 只用于交付，开发态不喂 output/ 构建产物。",
-                  "上线前跑 node skeleton/J_governance/J06_scripts/脚本/检查全部.mjs；热铁盒按 skeleton/I_delivery/ 部署目标与 skeleton/J_governance/J06_scripts/脚本/检查全部.mjs 打包、模拟、冒烟；部署与 Git 推送前先确认安全状态。"
+                  "上线前跑 node platform/quality/J06_scripts/脚本/检查全部.mjs；热铁盒按 platform/delivery/ 部署目标与 platform/quality/J06_scripts/脚本/检查全部.mjs 打包、模拟、冒烟；部署与 Git 推送前先确认安全状态。"
                 ]
               }
             ]
@@ -888,7 +888,7 @@
               },
               {
                 "t": "code",
-                "text": "性能关注点（当前仓落点）\n├─ 前端 UI：projects/cockpit/shared/ui/kit.mjs、projects/cockpit/shared/ui/help-view.mjs（零依赖 ESM，按需渲染）\n├─ 项目服务端：projects/cockpit/server.mjs（动作 / RPC / 种子数据，帮助内容短缓存）\n├─ 骨架装配：skeleton/C_application/C05_composition_root/src/app/server.mjs\n├─ 缓存与持久化：skeleton/E_data/E03_cache/、skeleton/E_data/E04_persistence/\n├─ 边缘与认证：skeleton/B_edge/、skeleton/F_infrastructure/F04_auth/\n├─ 回归测试：projects/cockpit/tests/cockpit.test.mjs、projects/cockpit/tests/help.test.mjs\n└─ 统一门禁：skeleton/J_governance/J06_scripts/脚本/检查全部.mjs"
+                "text": "性能关注点（当前仓落点）\n├─ 前端 UI：projects/cockpit/shared/ui/kit.mjs、projects/cockpit/shared/ui/help-view.mjs（零依赖 ESM，按需渲染）\n├─ 项目服务端：projects/cockpit/server.mjs（动作 / RPC / 种子数据，帮助内容短缓存）\n├─ 骨架装配：platform/host/C05_composition_root/src/app/server.mjs\n├─ 缓存与持久化：platform/data/E03_cache/、platform/data/E04_persistence/\n├─ 边缘与认证：platform/integration/、platform/iam/F04_auth/\n├─ 回归测试：projects/cockpit/tests/cockpit.test.mjs、projects/cockpit/tests/help.test.mjs\n└─ 统一门禁：platform/quality/J06_scripts/脚本/检查全部.mjs"
               },
               {
                 "t": "h",
@@ -966,7 +966,7 @@
                 "items": [
                   "浏览器 Network：记录文档、JS/CSS、action=me、首屏业务接口的数量、大小、耗时；冷/热各测一次对比。切页验证：悬停后首开不闪骨架，回访页面同步渲染，切页不闪“正在检查登录状态”。生产构建看 chunk 大小，主包不应随项目数量变大；npm run build 末尾的 perf-budget 必须全绿（入口 JS 原始 ≤380kB/gzip ≤130kB、CSS 原始 ≤130kB/gzip ≤30kB、单异步块 ≤180kB）。本地开发页可在控制台执行 __HS_PERF__() 查看 bootstrap/page/rpc 分段汇总；超过 800ms 自动 console.warn。",
                   "慢接口先记接口名、耗时、是否首次冷启动、返回体大小；不要用“加缓存”代替定位。",
-                  "结构不回归跑 npm run check，交付前跑 node skeleton/J_governance/J06_scripts/脚本/检查全部.mjs。"
+                  "结构不回归跑 npm run check，交付前跑 node platform/quality/J06_scripts/脚本/检查全部.mjs。"
                 ]
               }
             ]
@@ -1026,7 +1026,7 @@
               },
               {
                 "t": "code",
-                "text": "kaiwu/\n├─ projects/\n│  ├─ cockpit/                     （已有项目，照它的结构复制）\n│  └─ <新项目>/                    ← 新增：整个项目目录\n│     ├─ project.ts                项目声明（id = 目录名、title、appShell…）\n│     ├─ modules/\n│     │  ├─ business/              前台业务模块（module.ts + pages/<页面id>/…）\n│     │  └─ manage/                后台管理模块\n│     ├─ shared/\n│     │  ├─ domain/                纯规则、类型\n│     │  ├─ app/                   业务用例、装配\n│     │  └─ ui/                    共享视图\n│     └─ README.md、AGENTS.md、文档/   项目文档骨架\n├─ shell.config.ts                ← 改这里：apps.mount 挂上新项目入口\n└─ skeleton/A_client/A01_view/<入口>/   ← 自动生成：build-loaders"
+                "text": "kaiwu/\n├─ projects/\n│  ├─ cockpit/                     （已有项目，照它的结构复制）\n│  └─ <新项目>/                    ← 新增：整个项目目录\n│     ├─ project.ts                项目声明（id = 目录名、title、appShell…）\n│     ├─ modules/\n│     │  ├─ business/              前台业务模块（module.ts + pages/<页面id>/…）\n│     │  └─ manage/                后台管理模块\n│     ├─ shared/\n│     │  ├─ domain/                纯规则、类型\n│     │  ├─ app/                   业务用例、装配\n│     │  └─ ui/                    共享视图\n│     └─ README.md、AGENTS.md、文档/   项目文档骨架\n├─ shell.config.ts                ← 改这里：apps.mount 挂上新项目入口\n└─ platform/app-shell/A01_view/<入口>/   ← 自动生成：build-loaders"
               },
               {
                 "t": "h",
@@ -1055,11 +1055,11 @@
               {
                 "t": "ol",
                 "items": [
-                  "按 AGENTS.md 与 skeleton/J_governance/J02_docs/分层标准.md 对接需求，登记驾驶舱（动作 project.register，字段：项目标识、名称、简介、仓库地址）。",
-                  "按 skeleton/J_governance/J02_docs/分层标准.md 与 skeleton/J_governance/J03_rules/规则清单.md 建文档与代码目录。",
+                  "按 AGENTS.md 与 platform/governance/J02_docs/分层标准.md 对接需求，登记驾驶舱（动作 project.register，字段：项目标识、名称、简介、仓库地址）。",
+                  "按 platform/governance/J02_docs/分层标准.md 与 platform/governance/J03_rules/规则清单.md 建文档与代码目录。",
                   "写 project.ts；全局服务端应用壳的提供项目写 appShell: true。",
                   "开发入口 dev 按 projects/ 目录自动发现，不用登记；要进交付包，挂进 shell.config.ts 对应入口 apps.mount。",
-                  "跑 node skeleton/J_governance/J06_scripts/脚本/检查全部.mjs，再跑 npm run check。"
+                  "跑 node platform/quality/J06_scripts/脚本/检查全部.mjs，再跑 npm run check。"
                 ]
               }
             ]
@@ -1074,7 +1074,7 @@
               },
               {
                 "t": "p",
-                "text": "项目只装自己的业务，内核、组件、构建、部署都引用共用 skeleton/；方向只有「分区 → shared → 地基」。"
+                "text": "项目只装自己的业务，内核、组件、构建、部署都引用共用 platform/；方向只有「分区 → shared → 地基」。"
               },
               {
                 "t": "h",
@@ -1095,8 +1095,8 @@
               {
                 "t": "ul",
                 "items": [
-                  "skeleton/ 里出现具体项目 id 或项目专属页面；组合根硬编码项目符号而不是经生成物进入。",
-                  "新项目复制一份 skeleton/ 再改；或开发态另设项目登记表。",
+                  "platform/ 里出现具体项目 id 或项目专属页面；组合根硬编码项目符号而不是经生成物进入。",
+                  "新项目复制一份 platform/ 再改；或开发态另设项目登记表。",
                   "交付入口不挂 apps.mount 却期望产物里出现该项目。"
                 ]
               },
@@ -1107,7 +1107,7 @@
               {
                 "t": "ul",
                 "items": [
-                  "node skeleton/J_governance/J06_scripts/脚本/检查全部.mjs 后跑 npm run check；architecture 门禁按依赖表逐条比对。"
+                  "node platform/quality/J06_scripts/脚本/检查全部.mjs 后跑 npm run check；architecture 门禁按依赖表逐条比对。"
                 ]
               }
             ]
@@ -1156,7 +1156,7 @@
               },
               {
                 "t": "code",
-                "text": "kaiwu/\n├─ projects/<项目>/\n│  ├─ modules/\n│  │  ├─ business/                 前台业务分区\n│  │  │  └─ <新模块>/              ← 新增：整个模块目录\n│  │  │     ├─ module.ts           模块声明（id = 目录名，禁写 pages）\n│  │  │     └─ pages/<页面id>/\n│  │  │        ├─ page.ts          页面导航（id = 目录名，不写 id）\n│  │  │        └─ view.tsx         页面组件（默认导出）\n│  │  └─ manage/                   后台管理分区（模块也按同样结构放这里）\n│  └─ shared/                      跨模块共用（本次不动）\n└─ skeleton/A_client/A01_view/<入口>/\n   ├─ module-registry.generated.ts ← 自动生成：build-loaders\n   └─ module-loaders.generated.ts  ← 自动生成：build-loaders"
+                "text": "kaiwu/\n├─ projects/<项目>/\n│  ├─ modules/\n│  │  ├─ business/                 前台业务分区\n│  │  │  └─ <新模块>/              ← 新增：整个模块目录\n│  │  │     ├─ module.ts           模块声明（id = 目录名，禁写 pages）\n│  │  │     └─ pages/<页面id>/\n│  │  │        ├─ page.ts          页面导航（id = 目录名，不写 id）\n│  │  │        └─ view.tsx         页面组件（默认导出）\n│  │  └─ manage/                   后台管理分区（模块也按同样结构放这里）\n│  └─ shared/                      跨模块共用（本次不动）\n└─ platform/app-shell/A01_view/<入口>/\n   ├─ module-registry.generated.ts ← 自动生成：build-loaders\n   └─ module-loaders.generated.ts  ← 自动生成：build-loaders"
               },
               {
                 "t": "h",
@@ -1187,7 +1187,7 @@
                   "选分区：前台业务 → projects/cockpit/modules/business/；配置、账号、权限 → projects/cockpit/modules/manage/（不需要就不建）。",
                   "建模块目录并写 module.ts，例如 id: 'notes'、title: '笔记'、order: 30。",
                   "建页面目录并写 page.ts 与 view.tsx（见 04 新增页面）。",
-                  "重跑 node skeleton/J_governance/J06_scripts/脚本/检查全部.mjs，再跑 npm run check。"
+                  "重跑 node platform/quality/J06_scripts/脚本/检查全部.mjs，再跑 npm run check。"
                 ]
               }
             ]
@@ -1286,7 +1286,7 @@
               },
               {
                 "t": "code",
-                "text": "kaiwu/\n├─ projects/<项目>/modules/<分区>/<模块>/\n│  ├─ module.ts                    已有模块声明（本次不用改）\n│  └─ pages/\n│     └─ <新页面id>/               ← 新增：整个页面目录（目录名 = 页面 id）\n│        ├─ page.ts                导航声明（title / path / children…，不写 id）\n│        └─ view.tsx               页面组件（默认导出）\n└─ skeleton/A_client/A01_view/<入口>/\n   ├─ module-loaders.generated.ts  ← 自动生成：build-loaders\n   └─ module-registry.generated.ts ← 自动生成：build-loaders"
+                "text": "kaiwu/\n├─ projects/<项目>/modules/<分区>/<模块>/\n│  ├─ module.ts                    已有模块声明（本次不用改）\n│  └─ pages/\n│     └─ <新页面id>/               ← 新增：整个页面目录（目录名 = 页面 id）\n│        ├─ page.ts                导航声明（title / path / children…，不写 id）\n│        └─ view.tsx               页面组件（默认导出）\n└─ platform/app-shell/A01_view/<入口>/\n   ├─ module-loaders.generated.ts  ← 自动生成：build-loaders\n   └─ module-registry.generated.ts ← 自动生成：build-loaders"
               },
               {
                 "t": "h",
@@ -1316,7 +1316,7 @@
                 "items": [
                   "在模块下建 pages/<页面id>/，写 page.ts 与 view.tsx。",
                   "视图只 import @kernel、已登记组件绑定与本项目 shared；禁 import 后端适配器与部署目标，也不得跨项目或分区引用；跨项目根用契约别名。",
-                  "重跑 node skeleton/J_governance/J06_scripts/脚本/检查全部.mjs，再跑 npm run check。"
+                  "重跑 node platform/quality/J06_scripts/脚本/检查全部.mjs，再跑 npm run check。"
                 ]
               }
             ]
@@ -1625,7 +1625,7 @@
               },
               {
                 "t": "code",
-                "text": "kaiwu/\n└─ skeleton/\n   ├─ projects/cockpit/shared/ui/\n   │  ├─ page-templates/\n   │  │  ├─ <Name>.tsx             ← 新增：模板组件（整页骨架）\n   │  │  └─ README.md              ← 改这里：补模板用法说明\n   │  └─ recipes/\n   │     └─ recipes.css            ← 改这里：模板需要的新样式类\n   └─ skeleton/A_client/A10_design_system/\n      ├─ passports/\n      │  └─ <name>.passport.json   ← 新增：模板护照（如 list-page.passport.json）\n      └─ catalog.json              ← 自动生成：build-assets"
+                "text": "kaiwu/\n└─ platform/\n   ├─ projects/cockpit/shared/ui/\n   │  ├─ page-templates/\n   │  │  ├─ <Name>.tsx             ← 新增：模板组件（整页骨架）\n   │  │  └─ README.md              ← 改这里：补模板用法说明\n   │  └─ recipes/\n   │     └─ recipes.css            ← 改这里：模板需要的新样式类\n   └─ platform/design-system/A10_design_system/\n      ├─ passports/\n      │  └─ <name>.passport.json   ← 新增：模板护照（如 list-page.passport.json）\n      └─ catalog.json              ← 自动生成：build-assets"
               },
               {
                 "t": "h",
@@ -1645,9 +1645,9 @@
                   "在 projects/cockpit/shared/ui/<Name>.tsx 写模板，默认导出 PascalCase。",
                   "只组合组件与 recipe：页头、筛选、表格、表单槽位；不写业务字段，不 import projects/、backends/、deploys/。",
                   "样式写进 projects/cockpit/shared/ui/kit.mjs 的 hs-* 类；禁止内联。",
-                  "在 skeleton/A_client/A10_design_system/ 补用法说明。",
-                  "写护照 skeleton/A_client/A10_design_system/<name>.passport.json，contract 指向模板 tsx。",
-                  "跑 node skeleton/J_governance/J06_scripts/脚本/检查全部.mjs 收口。"
+                  "在 platform/design-system/A10_design_system/ 补用法说明。",
+                  "写护照 platform/design-system/A10_design_system/<name>.passport.json，contract 指向模板 tsx。",
+                  "跑 node platform/quality/J06_scripts/脚本/检查全部.mjs 收口。"
                 ]
               }
             ]
@@ -1694,7 +1694,7 @@
               {
                 "t": "ul",
                 "items": [
-                  "node skeleton/J_governance/J06_scripts/脚本/检查全部.mjs：modules 查页面组合模板；design 查静态视觉零内联；generated 查护照与 catalog 同步。"
+                  "node platform/quality/J06_scripts/脚本/检查全部.mjs：modules 查页面组合模板；design 查静态视觉零内联；generated 查护照与 catalog 同步。"
                 ]
               }
             ]
@@ -1743,7 +1743,7 @@
               },
               {
                 "t": "code",
-                "text": "kaiwu/\n└─ skeleton/\n   ├─ skeleton/A_client/A10_design_system/\n   │  ├─ components/<name>/<variant>/\n   │  │  ├─ contract.json          ← 新增：图纸（结构契约）\n   │  │  └─ look.css               ← 新增：长相（视觉）\n   │  ├─ passports/\n   │  │  └─ <name>-<variant>.passport.json   ← 新增：护照\n   │  └─ catalog.json              ← 自动生成：build-assets\n   ├─ projects/cockpit/shared/ui/\n   │  ├─ components/<Name>.tsx     ← 新增：React 绑定\n   │  ├─ registry.json             ← 自动生成：build-docs\n   │  └─ component-api.json        ← 自动生成：build-component-api\n   └─ skeleton/A_client/A10_design_system/    ← 改这里：登记组件意图元数据"
+                "text": "kaiwu/\n└─ platform/\n   ├─ platform/design-system/A10_design_system/\n   │  ├─ components/<name>/<variant>/\n   │  │  ├─ contract.json          ← 新增：图纸（结构契约）\n   │  │  └─ look.css               ← 新增：长相（视觉）\n   │  ├─ passports/\n   │  │  └─ <name>-<variant>.passport.json   ← 新增：护照\n   │  └─ catalog.json              ← 自动生成：build-assets\n   ├─ projects/cockpit/shared/ui/\n   │  ├─ components/<Name>.tsx     ← 新增：React 绑定\n   │  ├─ registry.json             ← 自动生成：build-docs\n   │  └─ component-api.json        ← 自动生成：build-component-api\n   └─ platform/design-system/A10_design_system/    ← 改这里：登记组件意图元数据"
               },
               {
                 "t": "h",
@@ -1760,13 +1760,13 @@
               {
                 "t": "ol",
                 "items": [
-                  "先查：在 skeleton/A_client/A10_design_system 与 projects/cockpit/shared/ui/ 查找可复用组件；有可复用的直接组合。",
-                  "图纸 skeleton/A_client/A10_design_system/components/<name>/<variant>/contract.json：只放尺寸与结构数据，颜色/间距引用 var(--hs-*)。",
+                  "先查：在 platform/design-system/A10_design_system 与 projects/cockpit/shared/ui/ 查找可复用组件；有可复用的直接组合。",
+                  "图纸 platform/design-system/A10_design_system/components/<name>/<variant>/contract.json：只放尺寸与结构数据，颜色/间距引用 var(--hs-*)。",
                   "长相：同目录 look.css，类契约 .hs-<name>，静态视觉零内联。",
-                  "绑定 skeleton/A_client/A10_design_system/components/<Name>.tsx：行为交原生/引擎，禁手写内联键盘/焦点/ARIA，props 不含 style。",
-                  "意图元数据写 skeleton/A_client/A10_design_system/（中文名、用途、检索词、限制、示例），不另建清单。",
-                  "跑 build-specs.mjs、build-component-api.mjs、build-docs.mjs、build-assets.mjs，写护照 skeleton/A_client/A10_design_system/<name>-<variant>.passport.json。",
-                  "可选预览：skeleton/A_client/A10_design_system/<name>.preview.tsx，默认导出按文件名自动发现。"
+                  "绑定 platform/design-system/A10_design_system/components/<Name>.tsx：行为交原生/引擎，禁手写内联键盘/焦点/ARIA，props 不含 style。",
+                  "意图元数据写 platform/design-system/A10_design_system/（中文名、用途、检索词、限制、示例），不另建清单。",
+                  "跑 build-specs.mjs、build-component-api.mjs、build-docs.mjs、build-assets.mjs，写护照 platform/design-system/A10_design_system/<name>-<variant>.passport.json。",
+                  "可选预览：platform/design-system/A10_design_system/<name>.preview.tsx，默认导出按文件名自动发现。"
                 ]
               }
             ]
@@ -1812,7 +1812,7 @@
               {
                 "t": "ul",
                 "items": [
-                  "node skeleton/J_governance/J06_scripts/脚本/检查全部.mjs：generated 查投影同步，design 查无内联键盘/标题层级，modules 查图纸/绑定/注册表一致。"
+                  "node platform/quality/J06_scripts/脚本/检查全部.mjs：generated 查投影同步，design 查无内联键盘/标题层级，modules 查图纸/绑定/注册表一致。"
                 ]
               }
             ]
@@ -1852,7 +1852,7 @@
             },
             {
               "label": "架构门禁",
-              "code": "node skeleton/J_governance/J06_scripts/脚本/检查全部.mjs"
+              "code": "node platform/quality/J06_scripts/脚本/检查全部.mjs"
             }
           ]
         },
@@ -1879,7 +1879,7 @@
               },
               {
                 "t": "code",
-                "text": "帮助与门禁一致性（当前仓落点）\n├─ 帮助数据：projects/cockpit/shared/data/help-topics.json（scope + topics + updatedAt）\n├─ 帮助页面：projects/cockpit/modules/business/help/pages/<scope>/page.json\n├─ 帮助视图：projects/cockpit/shared/ui/help-view.mjs\n├─ 一致性门禁：skeleton/J_governance/J03_rules/门禁/检查帮助.mjs（规则 R-HELP-01）\n├─ 帮助测试：projects/cockpit/tests/help.test.mjs\n└─ 统一入口：skeleton/J_governance/J06_scripts/脚本/检查全部.mjs"
+                "text": "帮助与门禁一致性（当前仓落点）\n├─ 帮助数据：projects/cockpit/shared/data/help-topics.json（scope + topics + updatedAt）\n├─ 帮助页面：projects/cockpit/modules/business/help/pages/<scope>/page.json\n├─ 帮助视图：projects/cockpit/shared/ui/help-view.mjs\n├─ 一致性门禁：platform/governance/J03_rules/门禁/检查帮助.mjs（规则 R-HELP-01）\n├─ 帮助测试：projects/cockpit/tests/help.test.mjs\n└─ 统一入口：platform/quality/J06_scripts/脚本/检查全部.mjs"
               },
               {
                 "t": "h",
@@ -1896,13 +1896,13 @@
               {
                 "t": "ul",
                 "items": [
-                  "node skeleton/J_governance/J06_scripts/脚本/检查全部.mjs：模块/页面加载器与装配清单；改了模块、页面目录必跑。",
-                  "node skeleton/J_governance/J06_scripts/脚本/检查全部.mjs：服务适配器目录；新增适配器必跑。",
-                  "node skeleton/J_governance/J06_scripts/脚本/检查全部.mjs / build-component-api.mjs / build-docs.mjs / build-assets.mjs：设计资产与文档投影。",
+                  "node platform/quality/J06_scripts/脚本/检查全部.mjs：模块/页面加载器与装配清单；改了模块、页面目录必跑。",
+                  "node platform/quality/J06_scripts/脚本/检查全部.mjs：服务适配器目录；新增适配器必跑。",
+                  "node platform/quality/J06_scripts/脚本/检查全部.mjs / build-component-api.mjs / build-docs.mjs / build-assets.mjs：设计资产与文档投影。",
                   "node verify.mjs：七道门禁（结构、生成物、模块、契约、架构依赖、设计、文档路径等）。",
                   "node --test、npx tsc --noEmit：测试与类型；npm run check 一条命令全跑。",
                   "npm run help:verify：跑架构门禁并把最近各门禁状态记入帮助中心；每方面页显示对应检查项与状态，未通过时给出具体报错和修复步骤；默认内容在代码种子维护，数据库只放覆盖/自建/隐藏增量，用 npm run help:sync 校验冗余副本、npm run help:sync:apply 清理。",
-                  "node skeleton/J_governance/J06_scripts/脚本/检查全部.mjs：交付前验收（门禁+测试+类型+构建+部署模拟）。"
+                  "node platform/quality/J06_scripts/脚本/检查全部.mjs：交付前验收（门禁+测试+类型+构建+部署模拟）。"
                 ]
               }
             ]
@@ -1932,7 +1932,7 @@
                   "页面模板：业务页面入口没有组合 PageShell/ListPage/FormPage/ManagedTable。",
                   "design：硬编码颜色、裸 px（media 行除外）、TSX 内联 style、手写键盘或焦点逻辑。",
                   "architecture：跨层 import（kernel 引框架、项目引 后端适配器与部署目标、shared 引分区、项目互引）。",
-                  "generated/文档路径：文档路径必须是真实仓库相对路径（如 projects/cockpit/...、skeleton/...）。"
+                  "generated/文档路径：文档路径必须是真实仓库相对路径（如 projects/cockpit/...、platform/...）。"
                 ]
               },
               {

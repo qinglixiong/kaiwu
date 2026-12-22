@@ -1,0 +1,189 @@
+{
+  "code": "E04",
+  "variant": "matrix",
+  "notes": [
+    "上位：`governance/J02_docs/分层标准.md` §三（E04 职责）、§四 依赖规则；契约锚（只读）：`contracts/D08_port/contracts/data-source.md`、`multi-source.md`、`contracts/D08_port/contracts/assembly.md`、`contracts/B07_contract/contracts/server.md`（SqlStore）、`remote-wire.md`（HTTP wire）。",
+    "迁移源：`foundation/backends/{memory,sqlite,sql,postgres,turso,kv,local,remote}` 与 `foundation/kernel/domain/relational.ts`；迁移不照抄，按本文标准升级（版本语义、方言、事务、契约测试逐适配器）。"
+  ],
+  "boundary": [
+    {
+      "label": "对象",
+      "text": "**真正读写存储的驱动适配**——把内存、SQLite、Turso(libSQL HTTP)、Postgres、通用 SQL、热铁盒 KV、浏览器 IndexedDB、HTTP 远端八种存储统一成同一个 `DataSource` 端口形状（`get/list/save/remove` + 可选 `transaction/select/selectGrouped/selectKeys/aggregate` + `fields`），以及 B07 `SqlStore` 形状的驱动器（`exec/batch/transaction?`）。"
+    },
+    {
+      "label": "交付物",
+      "text": "`src/{index,memory,list,sql,sqlite,postgres,turso,kv,local,remote}.mjs` + `tests/data-source-contract.test.mjs`（逐适配器跑同一套契约）＋ `tests/sql-adapters.test.mjs`（方言/事务/Hrana 管线细节）＋ `tests/contract-suite.mjs`、`tests/fakes.mjs`（只在测试用的契约套件与替身，平铺在 tests/ 下以遵守 §十三显示名词典）。"
+    },
+    {
+      "label": "消费者",
+      "text": "E01 仓储（薄封装/按聚合绑定）、E08 迁移（拿 SqlStore 跑 DDL）、C05 装配根（按 `config.stores` 实例化）、S5/I03 parity 与换装演示。"
+    },
+    {
+      "label": "不管",
+      "text": "表定义与查询 SQL 编译（E02 唯一源，本层只调用）；内存等价求值语义（D04 `query-kernel.mjs`，本层只调用）；迁移账本与多 store 路由（E08）；缓存（E03）；业务规则（D_domain）。"
+    }
+  ],
+  "sources": [
+    "Alistair Cockburn《Hexagonal Architecture 2023》——同一端口多适配器、可替换驱动：https://alistaircockburn.com/Hexagonal%20Budapest%2023-05-18.pdf",
+    "Martin Fowler《Repository》《Data Mapper》《Unit of Work》：https://martinfowler.com/eaaCatalog/repository.html 、https://martinfowler.com/eaaCatalog/dataMapper.html 、https://martinfowler.com/eaaCatalog/unitOfWork.html",
+    "Microsoft Azure Architecture Center《Cache-Aside》（读 miss 回填、写后失效的边界）：https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside",
+    "SQLite 3：事务与 RETURNING（https://www.sqlite.org/lang_transaction.html 、https://www.sqlite.org/lang_returning.html）、ON CONFLICT（https://www.sqlite.org/lang_conflict.html）",
+    "PostgreSQL 17：事务隔离（https://www.postgresql.org/docs/17/transaction-iso.html）、比较函数 IS [NOT] DISTINCT FROM（https://www.postgresql.org/docs/17/functions-comparison.html）",
+    "Turso / libSQL Hrana v2 HTTP 管线与 baton 事务：https://github.com/tursodatabase/libsql/blob/main/docs/HTTP_V2_SPEC.md",
+    "MDN IndexedDB API（对象仓库、事务模型、keyPath）：https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API",
+    "热铁盒云数据库 KV 平台约束（值≤65535 字符、键名 ASCII、get/listKeys 异步）：https://docs.retiehe.com/host/database.html",
+    "RFC 9110 HTTP 条件请求 If-Match（远端比较写的标准载体）：https://www.rfc-editor.org/rfc/rfc9110#name-if-match",
+    "Python DB-API 2.0 / JDBC 参数化与占位符差异（驱动层收敛方言差异的行业惯例）：https://peps.python.org/pep-0249/"
+  ],
+  "structure": {
+    "tree": "data/E04_persistence/\n├── README.md                     # 层卡（生成物，不手改）\n├── src/\n│   ├── index.mjs                 # 统一出口\n│   ├── list.mjs                  # DataSource.list 的共享分页/排序语义（D04 compareValues/paginate*）\n│   ├── memory.mjs                # createMemoryDataSource（测试/演示假面；串行事务可回滚；版本）\n│   ├── sql.mjs                   # createSqlDataSource：任何 SqlStore 上的关系 DataSource（E02 映射＋下推）\n│   ├── sqlite.mjs                # createSqliteStore（node:sqlite；B07 SqlStore）\n│   ├── postgres.mjs              # createPostgresStore（? → $n；query/transact 注入）\n│   ├── turso.mjs                 # createTursoStore / startTursoTransaction（Hrana v2 管线＋baton 事务）\n│   ├── kv.mjs                    # createKvDataSource（热铁盒 Database 形状；getMany 批量读）\n│   ├── local.mjs                 # createLocalDataSource（原生 IndexedDB，零 Dexie）\n│   └── remote.mjs                # createHttpDataSource（B07 remote-wire：REST＋查询端点＋If-Match）\n└── tests/\n    ├── contract-suite.mjs                # 可复用契约测试套件（E01/E03 也复用）\n    ├── fakes.mjs                         # 测试替身：fake-fetch Turso/Hrana、伪 IndexedDB、伪远端服务、Postgres 方言替身\n    ├── data-source-contract.test.mjs     # 逐适配器跑同一契约\n    └── sql-adapters.test.mjs             # 方言/事务/下推/管线细节",
+    "rules": [
+      "**版本语义（表声明 `version` 列时）**：新行落 1；普通 `save` 版本由库自增（不信任实体带来的旧版本）；带 `expectVersion` 走比较写，不匹配抛 D06 `ConflictError`（status=409，带 expected/actual）；`expectVersion` 指向不存在的行同样 409（不猜、不插）。成功后把新版本写回实体对象（与 D03 `Entity.markPersisted` 口径一致）。",
+      "**事务**：`sqlite`（`BEGIN IMMEDIATE` / COMMIT / ROLLBACK，嵌套复用最外层）、`turso`（Hrana baton 同一会话）、`postgres`（仅当注入 `transact` 时提供）、`memory`（串行＋失败回滚快照）；`kv` / `local` / `remote` **不实现** `transaction`（调用方判空，绝不假装原子）。",
+      "**查询能力**：`sql`（含 sqlite/turso/postgres）实现 `select/selectGrouped/selectKeys/aggregate`，结果 `engine='sql'`；`kv`/`local` 实现同方法但走 D04 内存等价求值、`engine='memory'`（不伪称下推）；`memory` 不实现可选方法，由 D04 `querySource` 等显式走内存求值并标 `engine='memory'`；`remote` 透传服务端查询端点结果。",
+      "**Postgres 占位符**：所有 SQL 一律写 `?`；`createPostgresStore` 在单引号字符串之外把第 n 个 `?` 翻成 `$n`，保证同一套 SQL 在 sqlite/turso/postgres 可互换。",
+      "**SQL 写入**：`INSERT ... ON CONFLICT (id) DO UPDATE SET ... excluded.*`（SQLite 与 Postgres 通用）；比较写用 `UPDATE ... WHERE id = ? AND version = ? RETURNING ...`。",
+      "**`fields` 白名单**：给了表声明就有 `fields`；未给的适配器（remote）不声明，由服务端守。",
+      "**凭据**：Turso token 只经参数注入到请求头，不写日志、不进错误文案；测试不夹带真实 URL/token。"
+    ]
+  },
+  "acceptance": [
+    "本层单测：`node --test data/E04_persistence/tests/data-source-contract.test.mjs data/E04_persistence/tests/sql-adapters.test.mjs`"
+  ],
+  "completeness": [
+    "覆盖 14 维；排除：真实网络上的 Turso/Postgres 集成测试（无凭据，改用同协议替身＋方言替身验证到代码路径）、连接池/重试/熔断（S3 弹性层/基础设施）、缓存（E03）、迁移（E08）、跨层 parity 与换装演示（I03/S5）。",
+    "前提：Node 22 运行时（`node:sqlite`）；浏览器端只用原生 IndexedDB；热铁盒 KV 语义按公开平台约束（字符串值、键名 ASCII）；远端服务端按 B07 `remote-wire.md` 实现，`If-Match` 比较写为对 B07 wire 的增量提案（未支持时服务端忽略，不影响旧语义）。"
+  ],
+  "dimsNote": [
+    "现状证据（迁移前）：E04 仅层卡（无实现）；旧地基八个适配器在 `foundation/backends/*`，但 `sql`/`postgres` 的 `DataSource` 未做查询下推与版本列、`kv/data.ts` 内存求值、`remote/data.ts` 无缓存策略消费、`local/data.ts` 依赖 Dexie 第三方包。"
+  ],
+  "dims": [
+    {
+      "n": 1,
+      "best": "一个 DataSource 端口，多驱动可换可并存；换库只换适配器、业务 0 改动（Cockburn/Fowler）",
+      "now": "仅层卡＋旧地基雏形",
+      "tier": "行业线",
+      "gap": "版本语义/下推/方言不齐",
+      "cost": "高",
+      "act": "做"
+    },
+    {
+      "n": 2,
+      "best": "驱动只做「存储→行/值」与能力下推；不拼业务、不另造查询语义",
+      "now": "八适配器散落旧地基",
+      "tier": "行业线",
+      "gap": "统一出口与边界",
+      "cost": "中",
+      "act": "做"
+    },
+    {
+      "n": 3,
+      "best": "同一 `DataSource` 契约（含 SaveOptions.expectVersion、可选能力判空）＋ B07 `SqlStore`；`fields` 白名单",
+      "now": "契约已冻",
+      "tier": "行业线",
+      "gap": "八个实现不齐",
+      "cost": "高",
+      "act": "做"
+    },
+    {
+      "n": 4,
+      "best": "沿用契约术语：source / store / executor / pushdown / engine(sql|memory)；不发明同义词",
+      "now": "—",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 5,
+      "best": "查询语义只住 D04；SQL 编译只住 E02；版本规则只住 D06（ConflictError/initialVersion/nextVersion）；本层只组合",
+      "now": "旧地基混杂",
+      "tier": "行业线",
+      "gap": "拆清引用",
+      "cost": "小",
+      "act": "做"
+    },
+    {
+      "n": 6,
+      "best": "零第三方依赖 ESM；每驱动一文件；共享分页语义抽 `list.mjs`；不复制内存求值",
+      "now": "旧 local 依赖 Dexie",
+      "tier": "行业线",
+      "gap": "local 改原生 IndexedDB；turso 不装驱动直连 Hrana",
+      "cost": "中",
+      "act": "做"
+    },
+    {
+      "n": 7,
+      "best": "一套契约测试跑全部可本地演练适配器（memory/sqlite/kv/local/remote/假 Hrana Turso/Postgres 方言替身）；负向：坏游标/非法字段/陈旧版本 409/事务回滚",
+      "now": "旧地基仅零散单测",
+      "tier": "行业线",
+      "gap": "逐适配器契约缺位",
+      "cost": "中",
+      "act": "做（跨层 parity 交 I03/S5）"
+    },
+    {
+      "n": 8,
+      "best": "不适用（服务端/数据层无 UI）；凭据只看注入，不进日志、不进错误消息",
+      "now": "—",
+      "tier": "不适用",
+      "gap": "—",
+      "cost": "—",
+      "act": "不适用"
+    },
+    {
+      "n": 9,
+      "best": "大表走 SQL 下推（`engine='sql'`，LIMIT n+1 判下一页，不拉全量）；KV/IndexedDB 不伪称下推（`engine='memory'`）；KV 批量读（getMany）",
+      "now": "旧 sqlite/postgres 全量读后再过滤",
+      "tier": "行业线",
+      "gap": "下推与批量读",
+      "cost": "中",
+      "act": "做"
+    },
+    {
+      "n": 10,
+      "best": "表名/列名白名单、值全参数化；KV 键名按平台规则转义；远端 URL 只由注入 baseUrl 决定；Token 不出现在异常文本",
+      "now": "旧地基已有雏形",
+      "tier": "行业线",
+      "gap": "补齐",
+      "cost": "小",
+      "act": "做"
+    },
+    {
+      "n": 11,
+      "best": "层内标准＋契约测试即用法；新适配器只需过同一套契约",
+      "now": "新写",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 12,
+      "best": "新引擎＝新文件＋注册进契约测试；不返工端口；失败模式明示（无事务的适配器不实现 transaction）",
+      "now": "无",
+      "tier": "行业线",
+      "gap": "真实 Turso/Postgres 联网集成测试待 CI 凭据（未做，列为未尽项）",
+      "cost": "中",
+      "act": "本轮替身演练，联网列未尽项"
+    },
+    {
+      "n": 13,
+      "best": "同时产出 DataSource 与 B07 SqlStore：sqlite(node:sqlite) / Turso(Hrana HTTP) / Postgres(query 注入)；可被 C05 `adapters.stores` 工厂直接实例化",
+      "now": "旧地基 backends/factory.ts",
+      "tier": "行业线",
+      "gap": "无外置驱动依赖；官方驱动可注入 `query`/`fetchImpl` 替换",
+      "cost": "中",
+      "act": "做"
+    },
+    {
+      "n": 14,
+      "best": "sqlite/turso/postgres 同一套 SQL（`?` 占位符在 Postgres 驱动自动翻 `$n`）；local 只在浏览器、kv 只在热铁盒；memory 全环境；remote 有 fetch 即可",
+      "now": "旧 local Dexie 限浏览器",
+      "tier": "行业线",
+      "gap": "Postgres 方言差异",
+      "cost": "小",
+      "act": "做"
+    }
+  ],
+  "tiers": "三条线：**合格**＝CRUD 可用、单库能读写；**行业**＝同一契约八实例＋版本比较写 409＋真事务回滚＋SQL 下推与内存内核逐行一致＋方言适配＋零第三方依赖；**更好**＝按适配器自动跑契约测试的注册表＋真实 Turso/Postgres CI 集成矩阵＋连接池/重试/熔断（代价：需 CI 凭据与运维，属 S3 弹性/CI 后置，本轮列为未尽项）。"
+}

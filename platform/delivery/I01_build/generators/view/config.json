@@ -1,0 +1,14 @@
+{
+  "name": "view",
+  "inputs": [
+    "app-shell/A01_view/contracts"
+  ],
+  "outputs": [
+    "app-shell/A01_view"
+  ],
+  "dependsOn": [
+    "tokens",
+    "themes"
+  ],
+  "gate": "governance/J03_rules/门禁/检查视图.mjs"
+}

@@ -4,7 +4,7 @@
 # 应急离线发布：在 .local/env.local 里加一行 LOCAL_PUBLISH=1（外网/CI 不可用时才开）
 if [ -f .local/env.local ] && grep -qE '^LOCAL_PUBLISH=1$' .local/env.local; then
   mkdir -p .local
-  node skeleton/J_governance/J06_scripts/脚本/发布验收台.mjs --if-changed >>.local/publish.log 2>&1
+  node platform/quality/J06_scripts/脚本/发布验收台.mjs --if-changed >>.local/publish.log 2>&1
   if [ $? -ne 0 ]; then
     echo "⚠ 本地应急发布失败（提交已成功）：见 .local/publish.log 末尾" >&2
     tail -3 .local/publish.log >&2

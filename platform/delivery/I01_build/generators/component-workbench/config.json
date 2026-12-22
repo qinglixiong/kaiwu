@@ -1,0 +1,15 @@
+{
+  "name": "component-workbench",
+  "inputs": [
+    "design-system/A10_design_system/components",
+    "design-system/A10_design_system/icons",
+    "design-system/A10_design_system/tokens/generated",
+    "app-shell/A01_view/src",
+    "design-system/A08_rendering/src"
+  ],
+  "outputs": [
+    "design-system/A10_design_system/dist/workbench"
+  ],
+  "dependsOn": ["tokens"],
+  "gate": "governance/J03_rules/门禁/检查组件消费与展台.mjs"
+}

@@ -1,0 +1,12 @@
+{
+  "name": "tokens",
+  "inputs": [
+    "design-system/A10_design_system/tokens",
+    "design-system/A10_design_system/components"
+  ],
+  "outputs": [
+    "design-system/A10_design_system/tokens/generated"
+  ],
+  "dependsOn": [],
+  "gate": "governance/J03_rules/门禁/检查令牌格式.mjs"
+}

@@ -1,0 +1,183 @@
+{
+  "code": "F05",
+  "variant": "matrix",
+  "notes": [
+    "上位：`governance/J02_docs/分层标准.md` §三（F05 对象存储/签名 URL/转码）、§四 依赖规则。",
+    "迁移源：无旧实现（Wave2 前 F05 仅层卡）。"
+  ],
+  "boundary": [
+    {
+      "label": "对象",
+      "text": "**对象存储端口的内存参考实现**（put/get/head/delete/list）、**前缀分页列举**（continuationToken 游标，对标 S3 ListObjectsV2）、**条件写入**（`ifAbsent` 对应 If-None-Match、`ifMatch` 对应 If-Match 乐观并发）、**分片上传**（initiate/uploadPart/listParts/complete/abort，对标 S3 Multipart Upload）、**预签名 URL**（HMAC-SHA256 + 过期时间 + 限定方法/对象，GET/PUT）。"
+    },
+    {
+      "label": "交付物",
+      "text": "`src/errors.mjs`（`ObjectStoreError`）、`src/presign.mjs`（`signPresigned` / `createPresignedUrl` / `verifyPresignedUrl`）、`src/memory-store.mjs`（`createMemoryObjectStore`）、`src/index.mjs`＋`tests/object-storage.test.mjs`。"
+    },
+    {
+      "label": "消费者",
+      "text": "需要存文件/媒体的业务（头像、附件、导出件、图片视频源文件）；C05 装配根用真实 S3/OSS 适配器替换同形状内存实现；客户端拿预签名 URL 直传/直下。"
+    },
+    {
+      "label": "不管",
+      "text": "媒体转码/缩略图/格式转换（需外部转码服务适配器，本轮未落，见演进）、CDN 分发与防盗链（部署层）、桶 ACL/跨域策略（云厂商配置）、病毒扫描（H04 安全）、对象内容业务语义（D 域）。"
+    }
+  ],
+  "sources": [
+    "Amazon S3《ListObjectsV2》（`prefix`、`max-keys`、`continuation-token` / `NextContinuationToken` 分页，最多 1000）：https://docs.amazonaws.cn/en_us/AmazonS3/latest/API/API_ListObjectsV2.html",
+    "Amazon S3《ListMultipartUploads》（分页标记 `NextKeyMarker` / `NextUploadIdMarker`，最多 1000）：https://docs.aws.amazon.com/de_de/AmazonS3/latest/API/API_ListMultipartUploads.html",
+    "Amazon S3《ListParts》（`part-number-marker` 分页）：https://docs.aws.amazon.com/en_us/AmazonS3/latest/API/API_ListParts.html",
+    "Amazon S3 API Reference《Conditional Requests / CreateMultipartUpload / CompleteMultipartUpload / GetObject》：https://docs.amazonaws.cn/en_us/AmazonS3/latest/API/s3-api.pdf",
+    "AWS SDK for JavaScript v3《S3Client》：https://docs.amazonaws.com/AWSJavaScriptSDK/v3/latest/client/s3/?language=en_US"
+  ],
+  "structure": {
+    "tree": "integration/F05_object_storage/\n├── README.md                  # 层卡（生成物，不手改）\n├── src/\n│   ├── index.mjs              # 统一出口\n│   ├── errors.mjs             # ObjectStoreError\n│   ├── presign.mjs            # signPresigned / createPresignedUrl / verifyPresignedUrl\n│   └── memory-store.mjs       # createMemoryObjectStore\n└── tests/object-storage.test.mjs",
+    "rules": [
+      "**对象**：key 校验见 `assertKey`；body 接受字符串/Buffer/Uint8Array，写入与读取都复制隔离；`etag = sha256 hex`；`put` 每次更新 `lastModified = now()`；`get`/`head` 未命中返回 `null`；`delete` 返回布尔。",
+      "**条件写**：`ifAbsent` 仅当不存在才写入；`ifMatch` 必须等于现存 etag；不满足抛 `PRECONDITION_FAILED`；两者同时传抛 `PRECONDITION_INVALID`。",
+      "**列举**：按 key 字典序排序后前缀过滤；`limit` 1..1000；`continuationToken` 为上一页末 key 的 base64url（服务端校验可逆，非法抛 `LIST_TOKEN_INVALID`）；下一页取 `key > 游标`；无更多时 `nextContinuationToken: null`。",
+      "**分片上传**：`createMultipartUpload` 校验 key 与 `idFactory` 唯一性；`uploadPart` partNumber 1..10000，返回 ETag；分片在 complete 前不可见（不进 get/head/list）；`completeMultipartUpload({uploadId,parts})` 要求 parts 非空、partNumber 从 1 起连续不重复、与已上传分片逐一匹配且无多余未列分片，按 partNumber 升序拼接后覆盖写入目标对象，并删除 uploadId；任何失败不产生对象且保留 upload 可重试；`abortMultipartUpload` 返回是否存在并丢弃分片；`listParts(uploadId,{partNumberMarker,maxParts})` 分页返回 `nextPartNumberMarker`。",
+      "**预签名**：URL 形状 `{baseUrl}/{bucket}/{encodedKey}?X-Kaiwu-Method=&X-Kaiwu-Expires=&X-Kaiwu-Signature=`；签名 = `hex(HMAC-SHA256(secret, \"${method}\\n${key}\\n${expiresAt}\"))`；`expiresInSec` 1..604800；校验顺序：参数完整→方法匹配→未过期（`nowSec <= expiresAt`）→常量时间比对签名。存储未配 `presignSecret` 时 `presign/verifyPresigned` 抛 `PRESIGN_SECRET_INVALID`。"
+    ]
+  },
+  "acceptance": [
+    "本层单测：`node --test integration/F05_object_storage/tests/object-storage.test.mjs`",
+    "统一入口已登记：`检查全部.mjs` steps `F05 对象存储层内测试`。"
+  ],
+  "completeness": [
+    "覆盖 14 维；排除：媒体转码/缩略图/格式转换（需外部转码服务适配器，未落）、真实 S3/OSS/OSS SDK 适配器（依赖提案）、Range 读、流式与大对象断点续传、SigV4 预签名、CDN 与桶策略、对象加密/病毒扫描（H04/部署层）。",
+    "前提：内存实现仅作端口参考与测试替身，生产必须换持久化对象存储；预签名 URL 的 `baseUrl` 默认 `https://objects.local`，由装配根传入真实域名。"
+  ],
+  "dimsNote": [
+    "现状证据（迁移前）：F05 仅层卡（无实现）；仓库 `.local/env.local` 有 OSS_* 凭据但无本层实现。"
+  ],
+  "dims": [
+    {
+      "n": 1,
+      "best": "业务只依赖对象存储端口；直传/直下用限时预签名；大对象分片；并发覆盖用条件请求",
+      "now": "仅层卡",
+      "tier": "行业线",
+      "gap": "缺全部实现",
+      "cost": "中",
+      "act": "做"
+    },
+    {
+      "n": 2,
+      "best": "端口实现（memory-store）／预签名（presign，纯函数+HMAC）／错误（errors）三件分离；不绑定云厂商 SDK",
+      "now": "无",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "小",
+      "act": "做"
+    },
+    {
+      "n": 3,
+      "best": "`createMemoryObjectStore({now,bucket,presignSecret,idFactory})` → `put(key,body,{contentType,metadata,ifAbsent,ifMatch})`、`get`、`head`、`delete`、`list({prefix,limit,continuationToken})`、`createMultipartUpload`、`uploadPart`、`listParts`、`completeMultipartUpload`、`abortMultipartUpload`、`presign({method,key,expiresInSec})`、`verifyPresigned(url,{method})`；纯函数 `signPresigned` / `createPresignedUrl` / `verifyPresignedUrl`",
+      "now": "无",
+      "tier": "行业线",
+      "gap": "形状由本层定义",
+      "cost": "中",
+      "act": "做"
+    },
+    {
+      "n": 4,
+      "best": "key / bucket / etag / size / contentType / metadata / lastModified / prefix / continuationToken / uploadId / partNumber / partNumberMarker / ifAbsent / ifMatch / presign / expiresAt",
+      "now": "无",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 5,
+      "best": "内容摘要（etag=sha256 hex）只在 `sha256Hex` 一处计算；预签名公式只在 `signPresigned` 一处；key 规则只在 `assertKey`",
+      "now": "无",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 6,
+      "best": "零外部依赖 ESM（`node:crypto` 为 F 层允许）；时钟/ID 生成可注入；读写克隆隔离（Buffer 复制）；`ObjectStoreError{code}`",
+      "now": "无",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "小",
+      "act": "做"
+    },
+    {
+      "n": 7,
+      "best": "put/get/head/delete 闭环与摘要、读写隔离、覆盖与条件写、前缀排序分页与边界（整除/非法 token）、key/body/配置校验、分片乱序上传/不可见/升序拼接/覆盖已有/listParts 分页/abort、分片失败路径（缺片/不连续/重复/ETag 不符/多余未列分片/非法 partNumber）、预签名与独立 HMAC 复算一致/中文 key 编码/过期边界/篡改拒绝/参数校验、确定性",
+      "now": "无",
+      "tier": "行业线",
+      "gap": "统一入口登记走共享源提案",
+      "cost": "中",
+      "act": "做"
+    },
+    {
+      "n": 8,
+      "best": "不适用（服务端存储）；对象内容敏感度/保留期由业务与 H08 负责，本层不打印对象体",
+      "now": "—",
+      "tier": "不适用",
+      "gap": "—",
+      "cost": "—",
+      "act": "不适用"
+    },
+    {
+      "n": 9,
+      "best": "内存参考实现整对象存 Buffer（正确优先）；list 每次排序 O(n log n)；分片拼接一次 Buffer.concat",
+      "now": "无",
+      "tier": "合格线（内存参考）",
+      "gap": "大对象流式读写/断点续传/分片并发未做",
+      "cost": "大",
+      "act": "本轮不做（真实 S3 适配器承担）"
+    },
+    {
+      "n": 10,
+      "best": "key 禁止前导/尾随 `/`、`..`/`.` 段、空段、控制字符、超 1024；预签名仅 GET/PUT、有效期上限 7 天、过期拒绝、篡改 key/方法/过期时间/签名一律拒绝、常量时间比较；条件写防覆盖",
+      "now": "无",
+      "tier": "行业线",
+      "gap": "预签名 URL 未含 bucket 归属校验（单 bucket 实现）；对象级加密/访问日志未做",
+      "cost": "中",
+      "act": "做（校验层）"
+    },
+    {
+      "n": 11,
+      "best": "层内标准＋测试即用法",
+      "now": "新写",
+      "tier": "行业线",
+      "gap": "—",
+      "cost": "无",
+      "act": "做"
+    },
+    {
+      "n": 12,
+      "best": "真实 S3/OSS 适配器按同形状替换；分片上传状态接口可换持久化；预签名可升级 SigV4；转码适配另立端口或子模块后接外部服务",
+      "now": "无",
+      "tier": "行业线",
+      "gap": "真实云适配器、转码未落",
+      "cost": "大",
+      "act": "演进项"
+    },
+    {
+      "n": 13,
+      "best": "API 形状对标 S3（ListObjectsV2/ListParts/Multipart/Conditional Requests 语义），`OSS_*` 凭据可直接喂真实适配器",
+      "now": "无",
+      "tier": "行业线",
+      "gap": "未接 AWS SDK/阿里 OSS SDK（依赖提案）",
+      "cost": "中",
+      "act": "提案"
+    },
+    {
+      "n": 14,
+      "best": "预签名纯函数可在任意 JS 运行时；内存实现用 `node:crypto`（F 层允许）；浏览器可换 WebCrypto 同接口",
+      "now": "无",
+      "tier": "行业线",
+      "gap": "浏览器变体未写",
+      "cost": "小",
+      "act": "本轮不做"
+    }
+  ],
+  "tiers": "三条线：**合格**＝能存取对象；**行业（本轮目标）**＝S3 同语义的列举分页/条件写/分片上传/预签名 URL（限时+限方法+ HMAC）＋校验与确定性；**更好**＝真实 S3/OSS 适配器、流式分片直传、断点续传、SigV4 预签名、图片/视频转码适配（代价：云依赖与大工程量，本轮记录）。"
+}

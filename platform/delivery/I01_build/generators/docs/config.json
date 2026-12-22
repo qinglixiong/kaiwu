@@ -1,0 +1,11 @@
+{
+  "name": "docs",
+  "inputs": [
+    "app-shell/A01_view/contracts"
+  ],
+  "outputs": [
+    "design-system/A10_design_system/docs"
+  ],
+  "dependsOn": [],
+  "gate": "governance/J03_rules/门禁/检查设计系统.mjs"
+}
