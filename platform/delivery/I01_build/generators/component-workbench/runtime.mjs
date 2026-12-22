@@ -24,6 +24,47 @@ export const WORKBENCH_RUNTIME = `
     });
   }
 
+  function applyCatalogSearch() {
+    if (!catalog) return;
+    var input = catalog.querySelector('[data-wb-search]');
+    var count = catalog.querySelector('[data-wb-search-count]');
+    var empty = catalog.querySelector('[data-wb-search-empty]');
+    var gallery = catalog.querySelector('[data-wb-gallery]');
+    if (!gallery) return;
+    var keyword = String(input && input.value ? input.value : '').trim().toLowerCase();
+    var cards = gallery.querySelectorAll('.wb-card[data-wb-key]');
+    var total = cards.length;
+    var shown = 0;
+    for (var i = 0; i < cards.length; i++) {
+      var hit = !keyword || (cards[i].getAttribute('data-search') || '').indexOf(keyword) !== -1;
+      if (hit) { cards[i].removeAttribute('hidden'); shown++; }
+      else cards[i].setAttribute('hidden', '');
+    }
+    var sections = gallery.querySelectorAll('[data-wb-category]');
+    for (var j = 0; j < sections.length; j++) {
+      var sectionCards = sections[j].querySelectorAll('.wb-card[data-wb-key]');
+      var visible = 0;
+      for (var k = 0; k < sectionCards.length; k++) if (!sectionCards[k].hasAttribute('hidden')) visible++;
+      if (visible) sections[j].removeAttribute('hidden');
+      else sections[j].setAttribute('hidden', '');
+    }
+    if (count) count.textContent = keyword ? '显示 ' + shown + ' / ' + total + ' 个组件' : total + ' 个组件';
+    if (empty) {
+      if (shown === 0) empty.removeAttribute('hidden');
+      else empty.setAttribute('hidden', '');
+    }
+  }
+
+  function initCatalog() {
+    if (!catalog) return;
+    var input = catalog.querySelector('[data-wb-search]');
+    if (input && !input.__wbSearchBound) {
+      input.__wbSearchBound = true;
+      input.addEventListener('input', applyCatalogSearch);
+    }
+    applyCatalogSearch();
+  }
+
   function teardownDetail() {
     if (observer) {
       observer.disconnect();
@@ -33,7 +74,7 @@ export const WORKBENCH_RUNTIME = `
   }
 
   function showCatalog() {
-    if (catalog) catalog.removeAttribute('hidden');
+    if (catalog) { catalog.removeAttribute('hidden'); initCatalog(); }
     if (detail) {
       detail.setAttribute('hidden', '');
       teardownDetail();
@@ -198,5 +239,6 @@ export const WORKBENCH_RUNTIME = `
   var initial = routeFromHash();
   if (initial) loadRoute(initial);
   else showCatalog();
+  initCatalog();
 })();
 `;

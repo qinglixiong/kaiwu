@@ -1,7 +1,9 @@
 // I01 组件展台生成器 · 纯渲染内核（被 build.mjs 与验收台共用，读源码不读 dist）
 // 唯一数据源：A10 组件清单（components/<component>/<recipe>/manifest.json；分类与中文名读同目录 passport.json）
-// 形态对齐成熟 UI 组件库官方文档站：组件树归宿主壳（验收台统一侧栏）或总览页，文档主区不放自带导航；
-// 组件文档页 = 标题/描述 + 页内目录 + 交互预览 + 分组示例 + API 属性表 + 能力矩阵 + 无障碍 + 设计规范 + 版本来源。
+// 形态对齐成熟 UI 组件库官方文档站：组件树归宿主壳（验收台统一侧栏），文档主区不放第二套侧栏导航；
+// 画廊 = 可搜索的视觉组件索引（真实组件小样 + 中文名/英文名/一句话用途）；
+// 组件详情 = 精简页眉 + 交互体验舞台（真实控件轴 + 代码联动/复制）+ 精选场景示例（真实预览 + 可复制代码）
+//            + API 属性表 + 简短使用与无障碍 + 默认折叠的「质量与来源」。
 // 真实预览路径：A01 声明式 API → A08 VNode 字符串渲染器（与生产同源）。
 import fs from 'node:fs';
 import path from 'node:path';
@@ -140,7 +142,6 @@ const WORKBENCH_CSS = `
 .wb-sprite { position: absolute; inline-size: 0; block-size: 0; overflow: hidden; }
 .wb-app [hidden] { display: none !important; }
 .wb-body { margin: 0; padding: 0; background: var(--color-bg-canvas); }
-/* 文档主区：不自带导航（组件树归验收台侧栏或总览页），只做单栏文档排版 */
 .wb-app { display: block; min-block-size: 100vh; color: var(--color-text-primary); font: var(--text-body); }
 .wb-app * { box-sizing: border-box; }
 .wb-main { min-inline-size: 0; padding: var(--space-inset-lg) var(--space-inset-xl, 32px) 64px; }
@@ -151,16 +152,13 @@ const WORKBENCH_CSS = `
 .wb h3 { font: var(--text-body-strong); }
 .wb p { margin: 0; color: var(--color-text-secondary); }
 .wb a { color: var(--color-text-link, var(--color-brand-text)); text-decoration: none; }
-.wb a:hover { text-decoration: underline; }
+.wb a:hover { text-decoration: none; }
 .wb code { font: var(--text-code); }
 .wb-hero { display: flex; flex-direction: column; gap: 8px; min-inline-size: 0; }
 .wb-hero__crumb { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--color-text-tertiary); font: var(--text-caption); }
 .wb-hero__crumb a { color: var(--color-text-secondary); }
 .wb-hero__desc { color: var(--color-text-secondary); font: var(--text-body); max-inline-size: 72ch; }
-.wb-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-inline-sm); color: var(--color-text-secondary); font: var(--text-caption); }
 .wb-tag { display: inline-flex; align-items: center; padding-inline: var(--space-inset-xs); border: 1px solid var(--color-border-hairline); border-radius: var(--radius-pill); background: var(--color-bg-sunken); color: var(--color-text-secondary); font: var(--text-caption); white-space: nowrap; }
-.wb-tag--ok { background: var(--color-success-bg-soft); color: var(--color-success-text); border-color: transparent; }
-.wb-tag--warn { background: var(--color-warning-bg-soft); color: var(--color-warning-text); border-color: transparent; }
 .wb-note { display: flex; flex-direction: column; gap: 6px; padding: var(--space-inset-md); border: 1px solid var(--color-border-hairline); border-radius: var(--radius-surface); background: var(--color-bg-raised); color: var(--color-text-secondary); font: var(--text-control); }
 .wb-note--danger { border-color: var(--color-border-danger); color: var(--color-danger-text); }
 .wb-toc { position: sticky; top: 0; z-index: 2; display: flex; gap: 4px; overflow-x: auto; padding: 8px 0; background: var(--color-bg-canvas); border-block-end: 1px solid var(--color-border-hairline); }
@@ -169,26 +167,49 @@ const WORKBENCH_CSS = `
 .wb-toc button.is-active { background: var(--color-bg-selected, var(--color-bg-sunken)); color: var(--color-brand-text, var(--color-text-primary)); font-weight: 600; }
 .wb-section { display: flex; flex-direction: column; gap: var(--space-stack-md); min-inline-size: 0; scroll-margin-block-start: 56px; }
 .wb-section > h2 { padding-block-end: 6px; border-block-end: 1px solid var(--color-border-hairline); }
-.wb-sub { display: flex; flex-direction: column; gap: var(--space-stack-sm); min-inline-size: 0; }
-.wb-sub > h3 { color: var(--color-text-secondary); }
-/* 示例框：每格一张独立文档卡，内容自适应换行；宽内容（表格等）在舞台内横向滚动，绝不溢出/遮挡邻格 */
-.wb-demos { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--space-stack-md); align-items: start; }
-.wb-demo { display: flex; flex-direction: column; gap: 8px; min-inline-size: 0; padding: var(--space-inset-md); border: 1px solid var(--color-border-hairline); border-radius: var(--radius-surface); background: var(--color-bg-raised); overflow: hidden; }
-.wb-demo[data-wide] { grid-column: 1 / -1; }
-.wb-demo__cap { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; color: var(--color-text-secondary); font: var(--text-caption); }
-.wb-demo__stage { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-inline-md); min-block-size: var(--size-control-lg, 48px); max-inline-size: 100%; padding: var(--space-inset-md); overflow-x: auto; border-radius: var(--radius-control); background: var(--color-bg-canvas); }
-.wb-demo__stage > * { flex: none; max-inline-size: 100%; }
-.wb-demo__stage > table, .wb-demo__stage > [role="table"] { flex: 1 1 100%; }
-/* 预览舞台隔离：绝对定位型组件（计数角标）在文档卡里按常规位置展示，不逃逸到卡片外 */
-.wb-demo__stage > .counter-badge, .wb-playground__stage > .counter-badge, .wb-playground__item > .counter-badge { position: static; flex: none; }
-.wb-demo__desc { color: var(--color-text-secondary); font: var(--text-caption); }
+.wb-section__lead { color: var(--color-text-secondary); font: var(--text-caption); }
+.wb-gallery-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-inline-md); }
+.wb-search { display: flex; align-items: center; gap: 8px; min-inline-size: min(100%, 320px); flex: 1 1 260px; max-inline-size: 420px; padding: 0 var(--space-inset-sm); min-block-size: var(--size-control-md, 36px); border: 1px solid var(--color-border-hairline); border-radius: var(--radius-control); background: var(--color-bg-raised); }
+.wb-search:focus-within { border-color: var(--color-border-focus, var(--color-brand-text)); }
+.wb-search input { inline-size: 100%; border: 0; outline: 0; background: transparent; color: var(--color-text-primary); font: var(--text-control); }
+.wb-search__count { color: var(--color-text-tertiary); font: var(--text-caption); white-space: nowrap; }
+.wb-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: var(--space-stack-md); }
+.wb-card { display: flex; flex-direction: column; min-inline-size: 0; border: 1px solid var(--color-border-hairline); border-radius: var(--radius-surface); background: var(--color-bg-raised); color: inherit; overflow: hidden; transition: border-color .15s ease, box-shadow .15s ease; }
+.wb-card:hover { border-color: var(--color-border-focus, var(--color-border-hairline)); box-shadow: var(--shadow-card, 0 2px 8px rgba(0,0,0,.06)); }
+.wb-card__preview { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; min-block-size: 116px; max-block-size: 150px; padding: var(--space-inset-md); overflow: hidden; border-block-end: 1px solid var(--color-border-hairline); background: var(--color-bg-canvas); }
+.wb-card__preview > * { max-inline-size: 100%; }
+.wb-card__preview > table, .wb-card__preview > [role="table"] { transform: scale(.86); transform-origin: top left; }
+.wb-card__preview > .counter-badge { position: static; }
+.wb-card__body { display: flex; flex-direction: column; gap: 6px; padding: var(--space-inset-md); flex: 1; }
+.wb-card__top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+.wb-card__name { color: var(--color-text-primary); font: var(--text-body-strong); }
+.wb-card__en { color: var(--color-text-tertiary); font: var(--text-caption); }
+.wb-card__desc { color: var(--color-text-secondary); font: var(--text-caption); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.wb-card__more { margin-block-start: auto; padding-block-start: 6px; color: var(--color-brand-text, var(--color-text-link)); font: var(--text-caption); }
 .wb-playground { display: flex; flex-direction: column; gap: var(--space-stack-sm); min-inline-size: 0; }
+.wb-playground__bar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-inline-md); }
+.wb-playground__hint { color: var(--color-text-tertiary); font: var(--text-caption); }
 .wb-controls { display: flex; flex-wrap: wrap; gap: var(--space-inline-md); }
-.wb-control { display: flex; flex-direction: column; gap: var(--space-stack-xs); color: var(--color-text-secondary); font: var(--text-caption); }
-.wb-control select { min-block-size: var(--size-control-md); padding-inline: var(--space-inset-sm); border: 1px solid var(--color-border-hairline); border-radius: var(--radius-control); background: var(--color-bg-surface); color: var(--color-text-primary); font: var(--text-control); }
-.wb-playground__stage { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-inline-md); min-block-size: var(--size-control-lg, 48px); padding: var(--space-inset-md); overflow-x: auto; border: 1px solid var(--color-border-hairline); border-radius: var(--radius-surface); background: var(--color-bg-raised); }
+.wb-control { display: flex; flex-direction: column; gap: 4px; color: var(--color-text-secondary); font: var(--text-caption); }
+.wb-control select { min-block-size: var(--size-control-md, 36px); padding-inline: var(--space-inset-sm); border: 1px solid var(--color-border-hairline); border-radius: var(--radius-control); background: var(--color-bg-surface, var(--color-bg-raised)); color: var(--color-text-primary); font: var(--text-control); }
+.wb-playground__stage { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-inline-md); min-block-size: 112px; padding: var(--space-inset-lg); overflow-x: auto; border: 1px solid var(--color-border-hairline); border-radius: var(--radius-surface); background: var(--color-bg-raised); }
 .wb-playground__stage > * { flex: none; max-inline-size: 100%; }
-.wb-code { margin: 0; max-inline-size: 100%; padding: var(--space-inset-sm); overflow: auto; border-radius: var(--radius-control); background: var(--color-bg-sunken); color: var(--color-text-primary); font: var(--text-code); white-space: pre; }
+.wb-playground__item { display: contents; }
+.wb-playground__stage > .counter-badge, .wb-playground__item > .counter-badge { position: static; }
+.wb-codebar { position: relative; display: flex; flex-direction: column; min-inline-size: 0; border: 1px solid var(--color-border-hairline); border-radius: var(--radius-control); background: var(--color-bg-sunken); overflow: hidden; }
+.wb-codebar__bar { display: flex; justify-content: flex-end; padding: 6px 8px 0; }
+.wb-copy { border: 1px solid var(--color-border-hairline); border-radius: var(--radius-control); background: var(--color-bg-raised); color: var(--color-text-secondary); font: var(--text-caption); font-family: inherit; padding: 3px 8px; cursor: pointer; }
+.wb-copy:hover { color: var(--color-text-primary); background: var(--color-bg-hover); }
+.wb-code { margin: 0; max-inline-size: 100%; padding: var(--space-inset-sm) var(--space-inset-md, 16px); overflow: auto; background: transparent; color: var(--color-text-primary); font: var(--text-code); white-space: pre; tab-size: 2; }
+.wb-examples { display: flex; flex-direction: column; gap: var(--space-stack-md); }
+.wb-example { display: flex; flex-direction: column; gap: 0; min-inline-size: 0; border: 1px solid var(--color-border-hairline); border-radius: var(--radius-surface); background: var(--color-bg-raised); overflow: hidden; }
+.wb-example__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; padding: var(--space-inset-md) var(--space-inset-md) 0; }
+.wb-example__desc { color: var(--color-text-secondary); font: var(--text-caption); }
+.wb-example__stage { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-inline-md); min-block-size: 88px; padding: var(--space-inset-md); margin: var(--space-inset-sm) var(--space-inset-md) var(--space-inset-md); overflow-x: auto; border-radius: var(--radius-control); background: var(--color-bg-canvas); }
+.wb-example__stage > * { flex: none; max-inline-size: 100%; }
+.wb-example__stage > table, .wb-example__stage > [role="table"] { flex: 1 1 100%; }
+.wb-example__stage > .counter-badge { position: static; }
+.wb-example .wb-codebar { border-inline: 0; border-block-end: 0; border-radius: 0; }
 .wb-table-wrap { max-inline-size: 100%; overflow-x: auto; border: 1px solid var(--color-border-hairline); border-radius: var(--radius-surface); background: var(--color-bg-raised); }
 .wb-table { inline-size: 100%; min-inline-size: 40rem; border-collapse: collapse; font: var(--text-control); }
 .wb-table th, .wb-table td { padding: var(--space-inset-sm); border-block-end: 1px solid var(--color-border-hairline); text-align: start; vertical-align: top; }
@@ -196,14 +217,11 @@ const WORKBENCH_CSS = `
 .wb-table th { color: var(--color-text-secondary); font: var(--text-caption); white-space: nowrap; }
 .wb-table td { color: var(--color-text-primary); overflow-wrap: anywhere; }
 .wb-list { margin: 0; padding-inline-start: var(--space-inset-md); color: var(--color-text-secondary); }
-.wb-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: var(--space-stack-md); }
-.wb-card { display: flex; flex-direction: column; gap: 8px; min-inline-size: 0; padding: var(--space-inset-md); border: 1px solid var(--color-border-hairline); border-radius: var(--radius-surface); background: var(--color-bg-raised); color: inherit; text-decoration: none; }
-.wb-card:hover { border-color: var(--color-border-focus, var(--color-border-hairline)); text-decoration: none; }
-.wb-card__top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
-.wb-card__name { color: var(--color-text-primary); font: var(--text-body-strong); }
-.wb-card__en { color: var(--color-text-tertiary); font: var(--text-caption); }
-.wb-card__desc { color: var(--color-text-secondary); font: var(--text-caption); }
-.wb-card__more { margin-block-start: auto; color: var(--color-brand-text, var(--color-text-link)); font: var(--text-caption); }
+.wb-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-inline-sm); color: var(--color-text-secondary); font: var(--text-caption); }
+.wb-governance { border: 1px solid var(--color-border-hairline); border-radius: var(--radius-surface); background: var(--color-bg-raised); }
+.wb-governance > summary { padding: var(--space-inset-md); cursor: pointer; color: var(--color-text-secondary); font: var(--text-control); user-select: none; }
+.wb-governance > summary:hover { color: var(--color-text-primary); }
+.wb-governance__body { display: flex; flex-direction: column; gap: var(--space-stack-md); padding: 0 var(--space-inset-md) var(--space-inset-md); }
 .wb-badge { display: inline-flex; align-items: center; padding-inline: var(--space-inset-xs); border-radius: var(--radius-pill); font: var(--text-caption); white-space: nowrap; }
 .wb-badge--supported { background: var(--color-success-bg-soft); color: var(--color-success-text); }
 .wb-badge--planned { background: var(--color-warning-bg-soft); color: var(--color-warning-text); }
@@ -211,13 +229,19 @@ const WORKBENCH_CSS = `
 .wb-missing { padding: var(--space-inset-sm); border: 1px dashed var(--color-border-danger); border-radius: var(--radius-control); color: var(--color-danger-text); }
 @media (max-width: 860px) {
   .wb-main { padding: 16px 16px 48px; }
-  .wb-demos { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+  .wb-cards { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
 }
 `;
 
 function jsLiteral(value) {
-  if (typeof value === 'string') return `'${value.replaceAll('\\', '\\\\').replaceAll("'", "\\'")}'`;
   return JSON.stringify(value);
+}
+
+function formatValue(value, indent = 2) {
+  const raw = JSON.stringify(value);
+  if (raw === undefined) return 'undefined';
+  if (raw.length <= 64) return raw;
+  return JSON.stringify(value, null, 2).replace(/\n/g, `\n${' '.repeat(indent)}`);
 }
 
 function exampleCode(manifest, preview, apiName) {
@@ -228,105 +252,59 @@ function exampleCode(manifest, preview, apiName) {
     if (manifest.props?.size) props.size = manifest.props.size.default ?? 'md';
   }
   const orderedKeys = Object.keys(manifest.props || {}).filter((k) => k in props);
-  const body = orderedKeys
-    .map((k) => `${/^[A-Za-z_$][\w$]*$/.test(k) ? k : jsLiteral(k)}: ${jsLiteral(props[k])}`)
-    .join(', ');
+  const lines = orderedKeys.map((k) => {
+    const key = /^[A-Za-z_$][\\w$]*$/.test(k) ? k : jsLiteral(k);
+    return `  ${key}: ${formatValue(props[k], 2)},`;
+  });
+  const body = lines.length ? `{\n${lines.join('\n')}\n}` : '{}';
   const content = preview.content === null || preview.content === undefined ? '' : `, ${jsLiteral(preview.content)}`;
-  return `${apiName}({ ${body} }${content})`;
+  return `${apiName}(${body}${content})`;
 }
 
-function renderPreview(manifest, preview, entry, api, renderVNodeToString) {
+function renderPreview(manifest, preview, entry, api) {
   const Comp = api[manifest.component];
   if (!Comp) return `<div class="wb-missing">组件 ${esc(manifest.component)} 尚未在 A01 注册声明式 API</div>`;
   try {
     const props = preview.props || {};
     const content = preview.content === null ? undefined : preview.content;
-    return renderVNodeToString(Comp(props, content));
+    return renderVNodeToStringRef(Comp(props, content));
   } catch (err) {
     return `<div class="wb-missing">预览渲染失败（${esc(preview.id)}）：${esc(err.message)}</div>`;
   }
 }
 
-const WIDE_CAPABILITY = /^(data|column|sort|filter|pagination|selection|layout)\./;
+let renderVNodeToStringRef = () => '';
+function bindRenderer(fn) { renderVNodeToStringRef = fn; }
 
-function previewCard(manifest, preview, entry, api, renderVNodeToString) {
-  const html = renderPreview(manifest, preview, entry, api, renderVNodeToString);
-  const wide = manifest.component === 'table' || WIDE_CAPABILITY.test(preview.capability || '');
-  return `<figure class="wb-demo" data-preview-id="${esc(preview.id)}" data-capability="${esc(preview.capability || '')}"${wide ? ' data-wide' : ''}>
-  <figcaption class="wb-demo__cap"><b>${esc(preview.id)}</b><span class="wb-tag">${esc(preview.capability || '—')}</span></figcaption>
-  <div class="wb-demo__stage">${html}</div>
-  <p class="wb-demo__desc">${esc(preview.description)}</p>
-</figure>`;
+/* 示例标题：把机器能力键翻成开发者/设计者看得懂的中文场景名，不把 capability 键直接当标题 */
+const CAP_LABEL = {
+  base: '基础用法', variant: '样式变体', tone: '语义色调', size: '尺寸', state: '交互状态',
+  data: '数据模式', column: '列管理', sort: '排序', filter: '筛选', pagination: '分页',
+  selection: '行选择', layout: '布局', slots: '图标与插槽', icon: '图标', a11y: '无障碍',
+  keyboard: '键盘操作', placement: '弹出位置', overflow: '数量上限', empty: '空状态',
+};
+const VALUE_LABEL = {
+  solid: '实底', plain: '描边/浅底', text: '文字', brand: '品牌', danger: '危险', success: '成功',
+  warning: '警告', info: '信息', action: '操作', default: '默认', sm: '小号', md: '中号', lg: '大号',
+  disabled: '禁用', loading: '加载中', invalid: '校验失败', selected: '已选中', open: '展开', closed: '收起',
+  top: '上方', right: '右侧', bottom: '下方', left: '左侧', cap: '封顶', hidden: '自动隐藏',
+  bordered: '边框', striped: '斑马纹', compact: '紧凑', standard: '标准', comfortable: '宽松',
+};
+
+function humanCapability(manifest, preview) {
+  const cap = preview.capability || '';
+  if (!cap || cap === 'base') return { title: '基础用法', desc: preview.description || '' };
+  const [prefix, ...rest] = cap.split('.');
+  const label = CAP_LABEL[prefix] || '能力示例';
+  const rawValue = rest.join('.');
+  const value = VALUE_LABEL[rawValue] || VALUE_LABEL[rawValue.split('-')[0]] || rawValue;
+  const title = rawValue && prefix !== 'state' ? `${label} · ${value}` : rawValue && prefix === 'state' ? `${label} · ${value}` : label;
+  return { title, desc: preview.description || '' };
 }
 
-function capabilityGroup(cap) {
-  if (!cap) return 'other';
-  if (cap === 'base') return 'base';
-  for (const prefix of ['variant', 'tone', 'size', 'state', 'data', 'column', 'sort', 'filter', 'pagination', 'selection', 'layout', 'slots']) {
-    if (cap.startsWith(prefix + '.')) return prefix;
-  }
-  if (cap.startsWith('icon')) return 'icon';
-  if (cap.startsWith('a11y') || cap.startsWith('keyboard')) return 'a11y';
-  return 'other';
-}
+const STATE_AXIS_VALUES = new Set(['default', 'disabled', 'loading', 'invalid', 'readonly', 'open', 'closed', 'selected']);
 
-const PLAYGROUND_SCRIPT = `<script>
-(function () {
-  var root = document.querySelector('[data-wb-playground]');
-  if (!root) return;
-  function sync() {
-    var sel = {};
-    root.querySelectorAll('[data-wb-control]').forEach(function (el) { sel[el.getAttribute('data-wb-control')] = el.value; });
-    root.querySelectorAll('.wb-playground__item').forEach(function (el) {
-      var show = true;
-      for (var k in sel) if (el.getAttribute('data-' + k) !== sel[k]) show = false;
-      if (show) el.removeAttribute('hidden'); else el.setAttribute('hidden', '');
-    });
-  }
-  root.querySelectorAll('[data-wb-control]').forEach(function (el) { el.addEventListener('change', sync); });
-  sync();
-})();
-</script>`;
-
-function renderTablePlayground(manifest, entry, api, renderVNodeToString) {
-  const baseProps = structuredClone((manifest.previews || [])[0]?.props || {});
-  const variants = manifest.variants || ['default'];
-  const densities = manifest.props?.density?.enum || ['compact', 'standard', 'comfortable'];
-  const states = ['default', 'selected', 'loading'];
-  const items = [];
-  let first = true;
-  for (const variant of variants) {
-    for (const density of densities) {
-      for (const state of states) {
-        const props = { ...structuredClone(baseProps), variant, density };
-        if (state === 'selected') {
-          props.selectable = true;
-          props.rowSelection = { mode: 'multiple', selectedKeys: ['ORD-001'] };
-        }
-        if (state === 'loading') props.loading = true;
-        const html = renderPreview(manifest, { id: `pw-${variant}-${density}-${state}`, props }, entry, api, renderVNodeToString);
-        const hidden = first ? '' : ' hidden';
-        first = false;
-        items.push(`<div class="wb-playground__item" data-variant="${esc(variant)}" data-density="${esc(density)}" data-state="${esc(state)}"${hidden}>${html}</div>`);
-      }
-    }
-  }
-  const opts = (value, label) => `<option value="${esc(value)}">${esc(label)}</option>`;
-  const stateLabel = { default: '默认', selected: '已选中', loading: '加载中' };
-  return `<div class="wb-playground" data-wb-playground>
-  <div class="wb-controls">
-    <label class="wb-control">变体<select data-wb-control="variant">${variants.map((v) => opts(v, v)).join('')}</select></label>
-    <label class="wb-control">密度<select data-wb-control="density">${densities.map((v) => opts(v, v)).join('')}</select></label>
-    <label class="wb-control">状态<select data-wb-control="state">${states.map((v) => opts(v, stateLabel[v])).join('')}</select></label>
-  </div>
-  <div class="wb-playground__stage">${items.join('')}</div>
-  <p>以上组合均由 A01 声明的 Table 入口真实渲染（${variants.length * densities.length * states.length} 组）；排序、筛选、分页、列宽拖拽/键盘与行选择的状态预览见下方全量能力预览。</p>
-</div>
-${PLAYGROUND_SCRIPT}`;
-}
-
-/* 状态→属性映射：把清单 states 维度映射成可渲染的声明式属性；CSS 伪类态（hover/active/focus-visible）保持默认结构 */
-export function stateToProps(component, state) {
+export function stateToProps(component, state, baseProps = {}) {
   switch (state) {
     case 'disabled': return { disabled: true };
     case 'loading': return { loading: true };
@@ -334,78 +312,160 @@ export function stateToProps(component, state) {
     case 'readonly': return { readonly: true };
     case 'open': return { open: true };
     case 'closed': return { open: false };
-    case 'selected': return component === 'tag' ? { selected: true } : {};
+    case 'selected':
+      if (component === 'tag') return { selected: true };
+      if (component === 'table') {
+        const firstRow = (baseProps.rows || [])[0];
+        const key = firstRow?.id ?? firstRow?.key ?? Object.values(firstRow || {})[0] ?? 'row-1';
+        return { selectable: true, rowSelection: { mode: 'multiple', selectedKeys: [key] } };
+      }
+      return {};
     case 'default':
-    case 'hover':
-    case 'active':
-    case 'focus-visible':
-    default: return {};
+    default:
+      return {};
   }
 }
 
-/* 通用交互预览：清单驱动（变体 × 色调 × 尺寸 × 状态），无维度组件（Tooltip/CounterBadge）按清单预览切换 */
-function renderPlayground(manifest, entry, api, renderVNodeToString) {
-  if (manifest.component === 'table') return renderTablePlayground(manifest, entry, api, renderVNodeToString);
-  const apiName = componentApiName(manifest.component);
-  const basePreview = (manifest.previews || []).find((p) => p.id === 'base') || (manifest.previews || [])[0] || { props: {} };
-  const baseContent = basePreview.content === null ? undefined : basePreview.content;
-  const axes = [
-    ['variant', manifest.variants || []],
-    ['tone', manifest.tones || []],
-    ['size', manifest.sizes || []],
-    ['state', manifest.states || []],
-  ].filter(([, values]) => values.length > 0);
+function pickAxisValues(manifest) {
+  const axes = [];
+  if (Array.isArray(manifest.variants) && manifest.variants.length) axes.push(['variant', manifest.variants]);
+  if (Array.isArray(manifest.tones) && manifest.tones.length) axes.push(['tone', manifest.tones]);
+  if (Array.isArray(manifest.sizes) && manifest.sizes.length) axes.push(['size', manifest.sizes]);
+  if (Array.isArray(manifest.props?.density?.enum) && manifest.props.density.enum.length) axes.push(['density', manifest.props.density.enum]);
+  if (Array.isArray(manifest.props?.placement?.enum) && manifest.props.placement.enum.length) axes.push(['placement', manifest.props.placement.enum]);
+  const states = (manifest.states || []).filter((s) => STATE_AXIS_VALUES.has(s));
+  if (states.length > 1) axes.push(['state', states]);
+  return axes;
+}
 
-  if (!axes.length) {
-    const previews = manifest.previews || [];
-    const items = previews.map((p, i) => {
-      const html = renderPreview(manifest, p, entry, api, renderVNodeToString);
-      return `<div class="wb-playground__item" data-preview="${esc(p.id)}"${i === 0 ? '' : ' hidden'}>${html}</div>`;
-    });
-    return `<div class="wb-playground" data-wb-playground>
-  <div class="wb-controls">
-    <label class="wb-control">预览<select data-wb-control="preview">${previews.map((p) => `<option value="${esc(p.id)}">${esc(p.id)}</option>`).join('')}</select></label>
-  </div>
-  <div class="wb-playground__stage">${items.join('')}</div>
-  <p>以上预览均由 A01 声明的 ${esc(apiName)} 入口真实渲染；具体能力与状态见下方示例。</p>
-</div>
-${PLAYGROUND_SCRIPT}`;
+const AXIS_LABEL = { variant: '样式', tone: '色调', size: '尺寸', state: '状态', density: '密度', placement: '位置' };
+const STATE_LABEL = {
+  default: '默认', disabled: '禁用', loading: '加载中', invalid: '校验失败', readonly: '只读',
+  open: '展开', closed: '收起', selected: '已选中',
+};
+
+function axisValueLabel(axis, value) {
+  if (axis === 'state') return STATE_LABEL[value] || value;
+  return VALUE_LABEL[value] || value;
+}
+
+const PLAYGROUND_SCRIPT = `<script>
+(function () {
+  var root = document.querySelector('[data-wb-playground]');
+  if (root) {
+    var codesEl = root.querySelector('[data-wb-codes]');
+    var codes = {};
+    try { codes = JSON.parse(codesEl ? codesEl.textContent : '{}'); } catch (e) {}
+    var items = root.querySelectorAll('.wb-playground__item');
+    var codeEl = root.querySelector('[data-wb-live-code]');
+    function currentKey() {
+      var parts = [];
+      root.querySelectorAll('[data-wb-control]').forEach(function (el) {
+        parts.push(el.getAttribute('data-wb-control') + '=' + el.value);
+      });
+      return parts.join('&');
+    }
+    function sync() {
+      var key = currentKey();
+      items.forEach(function (el) {
+        if (el.getAttribute('data-combo') === key) el.removeAttribute('hidden');
+        else el.setAttribute('hidden', '');
+      });
+      if (codeEl && codes[key] != null) codeEl.textContent = codes[key];
+    }
+    root.querySelectorAll('[data-wb-control]').forEach(function (el) { el.addEventListener('change', sync); });
+    sync();
   }
+  document.querySelectorAll('[data-wb-copy]').forEach(function (btn) {
+    if (btn.__wbCopy) return;
+    btn.__wbCopy = true;
+    btn.addEventListener('click', function () {
+      var bar = btn.closest ? btn.closest('.wb-codebar') : null;
+      var codeEl = bar ? bar.querySelector('.wb-code') : null;
+      var text = codeEl ? codeEl.textContent : '';
+      function done() {
+        var old = btn.textContent;
+        btn.textContent = '已复制';
+        setTimeout(function () { btn.textContent = old; }, 1400);
+      }
+      function fallback() {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        ta.remove();
+        done();
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
+      else fallback();
+    });
+  });
+})();
+</script>`;
 
-  const combos = [{ props: {}, data: {} }];
+function codeBar(code, attrs = '') {
+  return `<div class="wb-codebar">
+  <div class="wb-codebar__bar"><button type="button" class="wb-copy" data-wb-copy>复制代码</button></div>
+  <pre class="wb-code"${attrs}>${esc(code)}</pre>
+</div>`;
+}
+
+function renderPlayground(manifest, entry, api) {
+  const apiName = componentApiName(manifest.component);
+  const basePreview = (manifest.previews || []).find((p) => p.id === 'base') || (manifest.previews || [])[0] || { props: {}, content: null };
+  const baseContent = basePreview.content === null ? undefined : basePreview.content;
+  const axes = pickAxisValues(manifest);
+  const controls = [];
+  const combos = [{ props: { ...structuredClone(basePreview.props || {}) }, data: {} }];
   for (const [axis, values] of axes) {
+    controls.push([axis, values]);
     const next = [];
     for (const combo of combos) {
       for (const value of values) {
         const props = { ...combo.props };
-        const data = { ...combo.data, [axis]: value };
-        if (axis === 'state') Object.assign(props, stateToProps(manifest.component, value));
+        if (axis === 'state') Object.assign(props, stateToProps(manifest.component, value, combo.props));
         else props[axis] = value;
-        next.push({ props, data });
+        next.push({ props, data: { ...combo.data, [axis]: value } });
       }
     }
     combos.splice(0, combos.length, ...next);
   }
-  const items = combos.map((combo, i) => {
-    const props = { ...structuredClone(basePreview.props || {}), ...combo.props };
-    const html = renderPreview(manifest, { id: `pw-${i}`, props, content: baseContent }, entry, api, renderVNodeToString);
-    const attrs = Object.entries(combo.data).map(([k, v]) => ` data-${k}="${esc(v)}"`).join('');
+  const limited = combos.length > 180 ? combos.slice(0, 180) : combos;
+  if (axes.length) {
+    // 防止极端组合爆炸：超出上限时给出提示，但所有控件仍真实联动
+    if (combos.length > 180) controls.push(['_note', ['组合过多，已限制舞台预渲染数量']]);
+  }
+  const codes = {};
+  const items = limited.map((combo, i) => {
+    // 组合键需与 currentKey() 一致；仅包含真实存在的控件轴
+    const key = controls.filter(([a]) => a !== '_note').map(([a]) => `${a}=${combo.data[a]}`).join('&');
+    const html = renderPreview(manifest, { id: `pw-${i}`, props: combo.props, content: baseContent }, entry, api);
+    const attrs = key ? ` data-combo="${esc(key)}"` : '';
+    const codeProps = { props: combo.props, content: basePreview.content };
+    codes[key] = exampleCode(manifest, { ...codeProps, id: `pw-${i}` }, apiName);
     return `<div class="wb-playground__item"${attrs}${i === 0 ? '' : ' hidden'}>${html}</div>`;
   });
-  const axisLabel = { variant: '变体', tone: '色调', size: '尺寸', state: '状态' };
-  const stateLabel = {
-    default: '默认', disabled: '禁用', loading: '加载中', invalid: '校验失败', readonly: '只读',
-    open: '展开', closed: '关闭', selected: '已选中', hover: '悬停（CSS）', active: '激活（CSS）', 'focus-visible': '焦点可见（CSS）',
-  };
-  const controls = axes
-    .map(([axis, values]) => `<label class="wb-control">${esc(axisLabel[axis] || axis)}<select data-wb-control="${esc(axis)}">${values.map((v) => `<option value="${esc(v)}">${esc(axis === 'state' ? stateLabel[v] || v : v)}</option>`).join('')}</select></label>`)
+  const controlsHtml = controls
+    .filter(([axis]) => axis !== '_note')
+    .map(([axis, values]) => {
+      const opts = values.map((v) => `<option value="${esc(v)}">${esc(axisValueLabel(axis, v))}</option>`).join('');
+      return `<label class="wb-control">${esc(AXIS_LABEL[axis] || axis)}<select data-wb-control="${esc(axis)}">${opts}</select></label>`;
+    })
     .join('');
+  const firstKey = limited.length ? controls.filter(([a]) => a !== '_note').map(([a]) => `${a}=${limited[0].data[a]}`).join('&') : '';
+  const firstCode = codes[firstKey] ?? exampleCode(manifest, basePreview, apiName);
   return `<div class="wb-playground" data-wb-playground>
-  <div class="wb-controls">${controls}</div>
+  <div class="wb-playground__bar">
+    ${controlsHtml ? `<div class="wb-controls">${controlsHtml}</div>` : ''}
+    <span class="wb-playground__hint">直接点击/悬停/聚焦舞台体验真实交互；状态变化会同步生成调用代码。</span>
+  </div>
   <div class="wb-playground__stage">${items.join('')}</div>
-  <p>以上 ${combos.length} 组组合均由 A01 声明的 ${esc(apiName)} 入口真实渲染；悬停、按下与键盘焦点等 CSS 伪类态请在预览上直接交互查看。</p>
-</div>
-${PLAYGROUND_SCRIPT}`;
+  ${codeBar(firstCode, ' data-wb-live-code')}
+  <script type="application/json" data-wb-codes>${scriptSafeJson(codes)}</script>
+</div>`;
 }
 
 function componentApiName(component) {
@@ -416,55 +476,66 @@ function tocHtml(items) {
   return `<nav class="wb-toc" aria-label="本页目录">${items.map(([id, label]) => `<button type="button" data-wb-toc="${esc(id)}">${esc(label)}</button>`).join('')}</nav>`;
 }
 
-function renderComponentBody(entry, { api, renderVNodeToString }) {
+function capabilityGroup(cap) {
+  if (!cap) return 'other';
+  if (cap === 'base') return 'base';
+  for (const prefix of ['variant', 'tone', 'size', 'state', 'data', 'column', 'sort', 'filter', 'pagination', 'selection', 'layout', 'slots', 'placement']) {
+    if (cap.startsWith(prefix + '.')) return prefix;
+  }
+  if (cap.startsWith('icon')) return 'icon';
+  if (cap.startsWith('a11y') || cap.startsWith('keyboard')) return 'a11y';
+  if (cap.startsWith('overflow')) return 'overflow';
+  if (cap.startsWith('empty')) return 'empty';
+  return 'other';
+}
+
+function pickExamplePreviews(manifest) {
+  const previews = manifest.previews || [];
+  if (!previews.length) return [];
+  const byId = new Map(previews.map((p) => [p.id, p]));
+  if (manifest.component === 'table') {
+    const ids = ['base', 'variant-bordered', 'density-compact', 'sort-multi', 'filter-column', 'pagination-client', 'selection-multiple', 'state-empty'];
+    const picked = ids.map((id) => byId.get(id)).filter(Boolean);
+    for (const p of previews) {
+      if (picked.length >= 8) break;
+      if (!picked.includes(p)) picked.push(p);
+    }
+    return picked.slice(0, 8);
+  }
+  const base = byId.get('base') || previews[0];
+  const picked = [base];
+  const seenGroups = new Set(['base']);
+  const skippedDefaults = new Set(['variant.solid', 'tone.brand', 'size.md', 'state.default', 'state.hover', 'state.active', 'state.focus-visible']);
+  const skip = (p) => skippedDefaults.has(p.capability) || /^state\\.(hover|active|focus-visible)$/.test(p.capability || '');
+  for (const p of previews) {
+    if (picked.length >= 6) break;
+    if (skip(p) || picked.includes(p)) continue;
+    const group = capabilityGroup(p.capability);
+    if (!seenGroups.has(group)) { picked.push(p); seenGroups.add(group); }
+  }
+  for (const p of previews) {
+    if (picked.length >= 6) break;
+    if (!skip(p) && !picked.includes(p)) picked.push(p);
+  }
+  return picked;
+}
+
+function renderExampleCard(manifest, preview, entry, api, apiName) {
+  const html = renderPreview(manifest, preview, entry, api);
+  const { title, desc } = humanCapability(manifest, preview);
+  const code = exampleCode(manifest, preview, apiName);
+  return `<article class="wb-example" data-example-id="${esc(preview.id)}">
+  <header class="wb-example__head"><h3>${esc(title)}</h3><span class="wb-example__desc">${esc(desc)}</span></header>
+  <div class="wb-example__stage">${html}</div>
+  ${codeBar(code)}
+</article>`;
+}
+
+function renderComponentBody(entry, { api }) {
   const m = entry.manifest;
-  const isTable = m.component === 'table';
   const apiName = componentApiName(m.component);
-  const basePreview = (m.previews || [])[0];
-  const needsContent = Boolean(basePreview && basePreview.content !== null && basePreview.content !== undefined) || ['field', 'tabs', 'dialog', 'toast', 'tag'].includes(m.component);
-  const groupOrder = ['base', 'variant', 'tone', 'size', 'state', 'data', 'column', 'sort', 'filter', 'pagination', 'selection', 'layout', 'slots', 'a11y', 'icon', 'other'];
-  const groupTitle = {
-    base: '基础用法',
-    variant: '变体（variants）',
-    tone: '色调（tones）',
-    size: '尺寸（sizes）',
-    state: '状态（states）',
-    data: '数据模式（dataMode）',
-    column: '列模型与列状态',
-    sort: '排序',
-    filter: '筛选',
-    pagination: '分页',
-    selection: '行选择',
-    layout: '布局与粘性表头',
-    slots: '槽位与自定义单元格',
-    a11y: '无障碍与键盘',
-    icon: '图标与特殊形态',
-    other: '能力与行为预览',
-  };
-  const grouped = new Map(groupOrder.map((g) => [g, []]));
-  for (const p of m.previews || []) grouped.get(capabilityGroup(p.capability)).push(p);
-  const previewSections = groupOrder
-    .filter((g) => grouped.get(g).length)
-    .map((g) => {
-      const cards = grouped
-        .get(g)
-        .map((p) => previewCard(m, p, entry, api, renderVNodeToString))
-        .join('\n');
-      return `<div class="wb-sub"><h3>${esc(groupTitle[g])} <span class="wb-tag">${grouped.get(g).length}</span></h3><div class="wb-demos">${cards}</div></div>`;
-    })
-    .join('\n');
-
-  const exampleIds = isTable
-    ? ['base', 'variant-bordered', 'variant-striped', 'density-compact', 'sort-multi', 'filter-column', 'pagination-client', 'selection-multiple', 'state-empty']
-    : (m.previews || []).slice(0, 9).map((p) => p.id);
-  const examples = exampleIds
-    .map((id) => (m.previews || []).find((p) => p.id === id))
-    .filter(Boolean)
-    .map((p) => exampleCode(m, p, apiName))
-    .join('\n');
-  const firstExample = (m.previews || [])[0];
-  const canonical = firstExample ? exampleCode(m, firstExample, apiName) : `${apiName}({})`;
-
+  const needsContent = Boolean((m.previews || []).some((p) => p.content !== null && p.content !== undefined) || ['field', 'tabs', 'dialog', 'toast', 'tag'].includes(m.component));
+  const examples = pickExamplePreviews(m).map((p) => renderExampleCard(m, p, entry, api, apiName)).join('\n');
   const propRows = Object.entries(m.props || {})
     .map(([name, spec]) => {
       const def = spec.default === undefined ? '—' : Array.isArray(spec.default) || typeof spec.default === 'object' ? JSON.stringify(spec.default) : String(spec.default);
@@ -472,127 +543,109 @@ function renderComponentBody(entry, { api, renderVNodeToString }) {
       return `<tr><td><code>${esc(name)}</code></td><td>${esc(spec.type)}</td><td>${esc(def)}</td><td>${spec.required ? '是' : '否'}</td><td>${esc(en)}</td><td>${esc(spec.description)}</td></tr>`;
     })
     .join('\n');
-
+  const propTable = propRows
+    ? `<div class="wb-table-wrap"><table class="wb-table"><thead><tr><th>属性</th><th>类型</th><th>默认值</th><th>必填</th><th>可选值</th><th>说明</th></tr></thead><tbody>${propRows}</tbody></table></div>`
+    : `<div class="wb-note">该组件没有外部属性，直接通过内容或插槽使用。</div>`;
   const capRows = Object.entries(m.capabilityMatrix || {})
     .map(([key, status]) => `<tr><td><code>${esc(key)}</code></td><td><span class="wb-badge wb-badge--${esc(status)}">${esc(status)}</span></td></tr>`)
     .join('\n');
-  const capCounts = Object.values(m.capabilityMatrix || {}).reduce(
-    (acc, s) => ({ ...acc, [s]: (acc[s] || 0) + 1 }),
-    { supported: 0, planned: 0, unsupported: 0 },
-  );
-
   const a11y = m.a11y || {};
   const provenance = m.provenance || {};
   const toc = [
-    ['sec-demo', '交互预览'],
-    ['sec-examples', '示例'],
+    ['sec-demo', '交互体验'],
+    ['sec-examples', '场景示例'],
     ['sec-api', 'API'],
-    ['sec-matrix', '能力矩阵'],
-    ['sec-a11y', '无障碍'],
-    ['sec-design', '设计规范'],
-    ['sec-source', '版本与来源'],
+    ['sec-guide', '使用与无障碍'],
+    ['sec-governance', '质量与来源'],
   ];
-
   return `<article class="wb" data-workbench-component="${esc(m.component)}" data-workbench-recipe="${esc(m.recipe)}">
   <header class="wb-hero">
-    <div class="wb-hero__crumb"><a href="#catalog" data-wb-back>组件展台</a><span>/</span><span>${esc(entry.categoryTitle || entry.category)}</span><span>/</span><span>${esc(entry.cn)}</span></div>
+    <div class="wb-hero__crumb"><a href="#catalog" data-wb-back>组件画廊</a><span>/</span><span>${esc(entry.categoryTitle || entry.category)}</span><span>/</span><span>${esc(entry.cn)}</span></div>
     <h1>${esc(entry.en)} ${esc(entry.cn)}</h1>
     <p class="wb-hero__desc">${esc(m.description)}</p>
-    <div class="wb-meta"><span class="wb-tag">${esc(entry.key)}</span><span class="wb-tag">v${esc(m.version)}</span><span class="wb-tag">${esc(m.status)}</span></div>
   </header>
 ${tocHtml(toc)}
 
   <section class="wb-section" id="sec-demo">
-    <h2>交互预览</h2>
-    ${renderPlayground(m, entry, api, renderVNodeToString)}
+    <h2>交互体验</h2>
+    ${renderPlayground(m, entry, api)}
   </section>
 
   <section class="wb-section" id="sec-examples">
-    <h2>示例</h2>
-    <p>清单列出的变体、状态、尺寸、色调与能力均有真实渲染预览；交互行为由 A02 控制器与 I03 一致性测试核查。</p>
-    ${previewSections}
-    <div class="wb-sub">
-      <h3>声明式 API 示例</h3>
-      <p>唯一入口：A01 <code>${apiName}(props${needsContent ? ', content' : ''})</code>；禁止页面直接书写组件内部类名或自建同类组件。</p>
-      <pre class="wb-code">${esc(canonical)}</pre>
-      <pre class="wb-code">${esc(examples)}</pre>
-    </div>
+    <h2>场景示例</h2>
+    <p class="wb-section__lead">精选常用场景，每例都由 A01 的 <code>${esc(apiName)}</code> 声明式入口实时渲染，可直接复制调用代码。</p>
+    <div class="wb-examples">${examples}</div>
   </section>
 
   <section class="wb-section" id="sec-api">
-    <h2>API · 属性（props）</h2>
-    <div class="wb-table-wrap"><table class="wb-table">
-      <thead><tr><th>属性</th><th>类型</th><th>默认值</th><th>必填</th><th>可选值</th><th>说明</th></tr></thead>
-      <tbody>${propRows}</tbody>
-    </table></div>
+    <h2>API · 属性</h2>
+    ${propTable}
   </section>
 
-  <section class="wb-section" id="sec-matrix">
-    <h2>能力矩阵</h2>
-    <p>supported ${capCounts.supported} 项 · planned ${capCounts.planned} 项 · unsupported ${capCounts.unsupported} 项；supported 项必须同时有清单预览与 I03 一致性测试。</p>
-    <div class="wb-table-wrap"><table class="wb-table">
-      <thead><tr><th>能力键</th><th>状态</th></tr></thead>
-      <tbody>${capRows}</tbody>
-    </table></div>
+  <section class="wb-section" id="sec-guide">
+    <h2>使用与无障碍</h2>
+    <div class="wb-meta"><span class="wb-tag">APG：${esc(a11y.apg || '—')}</span><span class="wb-tag">可读名称：${esc((a11y.nameFrom || []).join(' / ') || '—')}</span><span class="wb-tag">入口：${esc(apiName)}(props${needsContent ? ', content' : ''})</span></div>
+    ${a11y.contrast ? `<p>${esc(a11y.contrast)}</p>` : ''}
+    ${(a11y.keyboard || []).length ? `<ul class="wb-list">${a11y.keyboard.map((k) => `<li>${esc(k)}</li>`).join('')}</ul>` : ''}
+    ${a11y.notes ? `<p>${esc(a11y.notes)}</p>` : ''}
   </section>
 
-  <section class="wb-section" id="sec-a11y">
-    <h2>无障碍（a11y）</h2>
-    <div class="wb-meta"><span class="wb-tag">APG：${esc(a11y.apg || '—')}</span><span class="wb-tag">可读名称来源：${esc((a11y.nameFrom || []).join(' / '))}</span></div>
-    <p>${esc(a11y.contrast || '')}</p>
-    <ul class="wb-list">${(a11y.keyboard || []).map((k) => `<li>${esc(k)}</li>`).join('')}</ul>
-    <p>${esc(a11y.notes || '')}</p>
-  </section>
-
-  <section class="wb-section" id="sec-design">
-    <h2>设计规范 · 解剖、槽位与令牌</h2>
-    <div class="wb-meta"><span>anatomy：${esc((m.anatomy || []).join(' / '))}</span><span>slots：${esc((m.slots || []).join(' / '))}</span></div>
-    <div class="wb-meta"><span>令牌：${(m.tokens || []).map((t) => `<code>${esc(t)}</code>`).join('、')}</span></div>
-  </section>
-
-  <section class="wb-section" id="sec-source">
-    <h2>版本与来源</h2>
-    <div class="wb-meta"><span>version：${esc(m.version)}</span><span>origin：${esc(provenance.origin || '—')}</span><span>license：${esc(provenance.license || '—')}</span></div>
-    <p>${esc(provenance.source || '')}</p>
-    <p>${esc(provenance.notes || '')}</p>
-    <div class="wb-meta"><span>数据源：<code>${esc(entry.manifestPath)}</code></span><span>一致性测试：<code>quality/I03_test/tests/components/${esc(m.component)}.conformance.test.mjs</code></span><span>视觉基线：<code>quality/I03_test/tests/${esc(m.component)}.visual.baseline.json</code></span></div>
-  </section>
+  <details class="wb-governance" id="sec-governance">
+    <summary>质量与来源（能力矩阵、设计令牌、版本与测试）</summary>
+    <div class="wb-governance__body">
+      <div class="wb-meta"><span class="wb-tag">${esc(entry.key)}</span><span class="wb-tag">v${esc(m.version)}</span><span class="wb-tag">${esc(m.status)}</span><span>来源：${esc(provenance.origin || '—')}</span><span>许可：${esc(provenance.license || '—')}</span></div>
+      <p>${esc(provenance.source || '')}</p>
+      <p>${esc(provenance.notes || '')}</p>
+      <div class="wb-meta"><span>anatomy：${esc((m.anatomy || []).join(' / '))}</span><span>slots：${esc((m.slots || []).join(' / '))}</span></div>
+      <div class="wb-meta"><span>令牌：${(m.tokens || []).map((t) => `<code>${esc(t)}</code>`).join('、')}</span></div>
+      <div class="wb-table-wrap"><table class="wb-table"><thead><tr><th>能力键</th><th>状态</th></tr></thead><tbody>${capRows}</tbody></table></div>
+      <div class="wb-meta"><span>清单：<code>${esc(entry.manifestPath)}</code></span><span>一致性测试：<code>quality/I03_test/tests/components/${esc(m.component)}.conformance.test.mjs</code></span><span>视觉基线：<code>quality/I03_test/tests/${esc(m.component)}.visual.baseline.json</code></span></div>
+    </div>
+  </details>
+  ${PLAYGROUND_SCRIPT}
 </article>`;
 }
 
-/* 总览页（组件展台入口）：对齐成熟组件库的「组件总览」页——按类别列出全部已文档化组件卡片，点击进组件文档 */
-function renderCatalogBody(documented, pending, categories) {
+/* 总览页（组件画廊）：视觉优先、可搜索；不带第二套侧栏/导航，只做分类卡片与真实组件小样 */
+function renderCatalogBody(documented, pending, categories, { api }) {
   const groups = groupByCategory(documented, categories);
   const sections = groups
     .map((cat) => {
       const cards = cat.entries
         .map((e) => {
           const m = e.manifest;
-          const meta = `变体 ${(m.variants || []).length} · 色调 ${(m.tones || []).length} · 尺寸 ${(m.sizes || []).length} · 状态 ${(m.states || []).length}`;
-          return `<a class="wb-card" href="#component=${encodeURIComponent(e.key)}" data-wb-key="${esc(e.key)}">
-  <div class="wb-card__top"><span class="wb-card__name">${esc(e.cn)}</span><span class="wb-card__en">${esc(e.en)}</span></div>
-  <p class="wb-card__desc">${esc(m.description)}</p>
-  <div class="wb-meta"><span>${esc(meta)}</span></div>
-  <span class="wb-card__more">查看文档 →</span>
+          const base = (m.previews || []).find((p) => p.id === 'base') || (m.previews || [])[0] || { props: {}, content: null };
+          const previewHtml = renderPreview(m, base, e, api);
+          const search = [e.cn, e.en, e.component, cat.title, m.description].join(' ').toLowerCase();
+          return `<a class="wb-card" href="#component=${encodeURIComponent(e.key)}" data-wb-key="${esc(e.key)}" data-search="${esc(search)}" aria-label="查看 ${esc(e.cn)} ${esc(e.en)}">
+  <div class="wb-card__preview" aria-hidden="true">${previewHtml}</div>
+  <div class="wb-card__body">
+    <div class="wb-card__top"><span class="wb-card__name">${esc(e.cn)}</span><span class="wb-card__en">${esc(e.en)}</span></div>
+    <p class="wb-card__desc">${esc(m.description)}</p>
+    <span class="wb-card__more">查看用法与代码 →</span>
+  </div>
 </a>`;
         })
         .join('\n');
-      return `<section class="wb-section" id="cat-${esc(cat.id)}">
+      return `<section class="wb-section" id="cat-${esc(cat.id)}" data-wb-category>
     <h2>${esc(cat.title)} <span class="wb-tag">${cat.entries.length}</span></h2>
     <div class="wb-cards">${cards}</div>
   </section>`;
     })
     .join('\n');
   const pendingHtml = pending.length
-    ? `<div class="wb-note"><span>筹备中（已登记外观与护照、交互清单待补，补齐后自动进入左侧组件树）：${esc(pending.map((p) => `${p.cn} ${p.en}`).join('、'))}</span></div>`
+    ? `<div class="wb-note"><span>筹备中（已登记外观与护照，交互清单待补）：${esc(pending.map((p) => `${p.cn} ${p.en}`).join('、'))}</span></div>`
     : '';
   return `<article class="wb" data-workbench-catalog>
   <header class="wb-hero">
-    <h1>组件总览</h1>
-    <p class="wb-hero__desc">从 A10 组件清单自动生成的组件文档。选择组件查看交互预览、示例、API 与无障碍规范；组件清单是唯一事实源，本页禁止手改。</p>
-    <div class="wb-meta"><span class="wb-tag">已文档化组件 ${documented.length}</span>${pending.length ? `<span class="wb-tag wb-tag--warn">筹备中 ${pending.length}</span>` : ''}</div>
+    <h1>组件画廊</h1>
+    <p class="wb-hero__desc">先看真实长什么样，再点开体验交互、查 API、复制调用代码。共 ${documented.length} 个标准组件。</p>
+    <div class="wb-gallery-head">
+      <label class="wb-search"><input type="search" placeholder="搜索组件：按钮 / Button / 表格 / 弹窗…" aria-label="搜索组件" data-wb-search autocomplete="off"><span class="wb-search__count" data-wb-search-count>${documented.length} 个组件</span></label>
+    </div>
   </header>
-  ${sections}
+  <div class="wb-note" data-wb-search-empty hidden>没有匹配的组件，换个关键词试试（例如“按钮”“表格”“弹窗”）。</div>
+  <div data-wb-gallery>${sections}</div>
   ${pendingHtml}
 </article>`;
 }
@@ -600,6 +653,7 @@ function renderCatalogBody(documented, pending, categories) {
 async function loadProductionApi(skeleton) {
   const a01 = await import(pathToFileURL(path.join(skeleton, 'app-shell/A01_view/src/index.mjs')).href);
   const a08 = await import(pathToFileURL(path.join(skeleton, 'design-system/A08_rendering/src/string.mjs')).href);
+  bindRenderer(a08.renderVNodeToString);
   return { api: a01.STANDARD_COMPONENTS || {}, renderVNodeToString: a08.renderVNodeToString };
 }
 
@@ -616,16 +670,16 @@ function collectIcons(entries) {
 /** 解析 A10 组件目录并生成单壳组件展台投影（不写盘；验收台与独立导出共用，纯函数可复现） */
 export async function renderWorkbenchProjection({ skeleton }) {
   const { documented, pending, categories } = discoverComponents(skeleton);
-  const { api, renderVNodeToString } = await loadProductionApi(skeleton);
+  const { api } = await loadProductionApi(skeleton);
   const icons = collectIcons(documented);
-  const catalogHtml = renderCatalogBody(documented, pending, categories);
+  const catalogHtml = renderCatalogBody(documented, pending, categories, { api });
   const components = documented.map((entry) => ({
     key: entry.key,
     component: entry.component,
     recipe: entry.recipe,
     title: `${entry.en} ${entry.cn} · 组件展台`,
     route: `~组件展台#component=${entry.key}`,
-    html: renderComponentBody(entry, { api, renderVNodeToString }),
+    html: renderComponentBody(entry, { api }),
   }));
   /* 组件树供宿主壳（验收台侧栏）渲染：分类 → 组件；不在文档主区内再放一套导航 */
   const tree = groupByCategory(documented, categories).map((cat) => ({
@@ -634,7 +688,7 @@ export async function renderWorkbenchProjection({ skeleton }) {
     components: cat.entries.map((e) => ({ key: e.key, component: e.component, recipe: e.recipe, cn: e.cn, en: e.en })),
   }));
   return {
-    schema: 'a10/workbench-projection/4',
+    schema: 'a10/workbench-projection/5',
     path: WORKBENCH_CATALOG_PATH,
     title: '组件展台',
     quickLabel: WORKBENCH_QUICK_LABEL,
@@ -691,10 +745,10 @@ export function collectWorkbenchStandaloneCss(skeleton, projection) {
         .sort()
         .map((recipe) => path.join(compDir, recipe, 'look.css'))
         .filter((f) => fs.existsSync(f))
-        .map((f) => `/* ${path.relative(skeleton, f).replaceAll(path.sep, '/')} */\n${read(f)}`);
+        .map((f) => `/* ${path.relative(skeleton, f).replaceAll(path.sep, '/')} */\\n${read(f)}`);
     })
     .join('\n');
-  return `${tokensCss}\n${themesCss}\n${lookCss}\n${projection.css}`;
+  return `${tokensCss}\\n${themesCss}\\n${lookCss}\\n${projection.css}`;
 }
 
 /** 独立导出的单壳入口：共享 CSS/JS + 按组件详情分片，不再生成每组件 HTML */
@@ -705,7 +759,7 @@ export function composeWorkbenchStandalonePage(projection, { routes }) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(projection.title)} · 组件文档</title>
+<title>${esc(projection.title)} · 组件画廊</title>
 <link rel="stylesheet" href="./assets/workbench.css">
 </head>
 <body class="wb-body">
