@@ -12,7 +12,8 @@
       "risk_acceptor": "治理者",
       "due": "2027-06-21",
       "source_adr": "ADR-0001",
-      "status": "accepted"
+      "status": "repaid",
+      "repaid_note": "S61 在 D09 内核补齐 ABAC 结构化条件 matcher（白名单 AST、零 eval/Function、fail-closed）与多 effect（allow/deny + deny-override），须显式 model.abac=true 开启；既有 some(allow) 与 RBAC/domain RBAC 行为逐例不变。新增 8 组契约测试，D09 16/16 全绿，依赖方向与语义边界门禁通过。未接入宿主装配（按需另开）。"
     },
     {
       "id": "TD-0002",

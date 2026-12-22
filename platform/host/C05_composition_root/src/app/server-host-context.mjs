@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { createLogger } from '#h01';
 import { h } from '#a01';
 import { discoverProjects, applyMount, SECTIONS } from './discover.mjs';
-import { createAuth } from './auth.mjs';
+import { createAuthSelector } from './server-auth-selector.mjs';
 import { createProjectStore } from './server-project-store.mjs';
 import { buildIconSprite, readCss, setSpriteTagCache, HostError, httpError, send, redirect, withFlash, documentHtml } from './server-http.mjs';
 import { renderShellWithPort, normalizePageModel, buildNoticePageModel, ShellContractError } from './shell-port.mjs';
@@ -265,7 +265,7 @@ export async function buildHostContext(opts) {
   h.profile = resolveProfile(config, h.discovery.projects, profileName, { onlyExisting });
   h.mounted = h.profile.projects;
   h.mountedById = new Map(h.mounted.map((p) => [p.id, p]));
-  h.auth = createAuth({ dataDir: h.globalDataDir, initialPassword: initialAdminPassword, mustChangeOnInit: requireInitialPasswordChange, now });
+  h.auth = createAuthSelector(config?.backends?.auth, { dataDir: h.globalDataDir, initialPassword: initialAdminPassword, mustChangeOnInit: requireInitialPasswordChange, now });
   if (h.auth.initialAdminPassword && !quiet) {
     console.log(`[初始化] 管理员账号 admin 的初始随机密码：${h.auth.initialAdminPassword}（仅本次输出；首次登录后须修改密码）`);
   }

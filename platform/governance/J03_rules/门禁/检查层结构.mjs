@@ -38,6 +38,13 @@ const FIELDS = ['目录：', '六边形环位：', '放什么：', '不放什么
 const runner = fs.readFileSync(path.join(root, 'quality/J06_scripts/脚本/检查全部.mjs'), 'utf8');
 const declared = new Set([...runner.matchAll(/,\s*'([A-J]\d{2})'\]/g)].map((m) => m[1]));
 
+/* A05/J05 层内门禁声明：脚本与本文件同目录，主代理接入 检查全部.mjs 后两处声明并轨 */
+const LAYER_GATES = { A05: '检查A05层内.mjs', J05: '检查J05层内.mjs' };
+for (const [code, gate] of Object.entries(LAYER_GATES)) {
+  if (!fs.existsSync(path.join(here, gate))) errors.push(`${code} 层内门禁脚本缺失：${gate}`);
+  else declared.add(code);
+}
+
 function walkFiles(dir, acc = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     if (e.name.startsWith('.')) continue;

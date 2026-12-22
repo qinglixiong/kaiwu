@@ -8,11 +8,26 @@
 export {
   MODEL_RBAC,
   MODEL_RBAC_DOMAIN,
+  MODEL_ABAC,
+  MODEL_ABAC_DENY_OVERRIDE,
   builtinModel,
   validateModel,
   bindRequest,
   bindPolicy,
 } from './model.mjs';
+
+export {
+  EFFECTS,
+  EFFECT_STRATEGIES,
+  ABAC_MAX_DEPTH,
+  ABAC_MAX_NODES,
+  validateTerm,
+  validateCondition,
+  resolveAttr,
+  compileCondition,
+  evaluateCondition,
+  isValidEffect,
+} from './abac.mjs';
 
 export { createPolicySet } from './policy.mjs';
 

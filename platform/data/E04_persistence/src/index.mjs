@@ -23,4 +23,5 @@ export { createKvDataSource, keyPart } from './kv.mjs';
 export { createLocalDataSource } from './local.mjs';
 export { createHttpDataSource } from './remote.mjs';
 export { createJsonFileStore } from './json_file_store.mjs';
+export { createSqliteFileStore } from './sqlite_file_store.mjs';
 export { createOutboxStore } from './outbox-store.mjs';

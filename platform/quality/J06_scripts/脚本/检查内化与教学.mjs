@@ -65,22 +65,9 @@ for (const e of reg.entries || []) {
 }
 
 /* R-CN-20 教学义务结构在位（"讲没讲懂"靠 teach-back 人工兜，结构机器兜） */
-const must = [
-  ['governance/J04_skills/技能/governance-role/SKILL.md', '## 九、教学与说人话'],
-  ['governance/J02_docs/认知地图.md', '说人话三件套'],
-  ['governance/J02_docs/认知地图.md', 'teach-back'],
-  ['governance/J04_skills/流程/交付与复盘流程.md', 'teach-back'],
-  ['governance/J04_skills/流程/并行施工流程.md', '教学'],
-  ['governance/J04_skills/技能/governance-role/references/执行卡模板.md', '教学栏'],
-  ['governance/J04_skills/技能/governance-role/references/执行卡模板.md', '加载协议'],
-  ['governance/J04_skills/技能/governance-role/references/执行卡模板.md', '归口回执'],
-  ['governance/J04_skills/技能/governance-role/references/执行卡模板.md', '第一回合'],
-  ['governance/J04_skills/技能/governance-role/SKILL.md', '归口回执'],
-  ['governance/J04_skills/技能/governance-role/SKILL.md', '第一回合'],
-  ['governance/J09_control_plane/加载协议.md', '第一回合'],
-  ['governance/J04_skills/流程/并行施工流程.md', '归口回执'],
-  ['governance/J04_skills/流程/并行施工流程.md', '第一回合'],
-];
+/* 条款锚点唯一真源＝governance/J03_rules/门禁元数据.json 的 anchors（按 teaching 分组派生） */
+const must = JSON.parse(read('governance/J03_rules/门禁元数据.json'))
+  .anchors.filter((a) => a.groups.includes('teaching')).map((a) => [a.file, a.needle]);
 for (const [p, needle] of must) {
   if (!existsSync(join(ROOT, p))) { errs.push(`教学义务载体缺失：${p}（R-CN-20）`); continue; }
   if (!read(p).includes(needle)) errs.push(`${p} 缺「${needle}」（R-CN-20）`);

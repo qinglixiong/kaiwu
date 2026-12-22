@@ -1,1679 +1,1679 @@
 {
- "$schema": "headless-component-contract/1",
- "name": "headless",
- "title": "无头项目组件契约（框架无关单一事实源）",
- "source": "无头项目 foundation/frontends/web/react/ui/components（MIT，用户自有资产）；外观来自 A10/absorbed/无头设计系统（--hs-* 令牌 + hs-* 类）",
- "protocols": {
-  "controller": "01-controller-v1",
-  "vnode": "01-vnode-v1"
- },
- "layers": {
-  "contracts": "app-shell/A01_view/contracts/headless-components.json",
-  "controllers": "design-system/A02_interaction/src/headless（#a02 headless）",
-  "renderers": "app-shell/A01_view/src/headless（#a01 renderComponent）",
-  "hosts": "design-system/A08_rendering/src（DOM / React / Vue / React Native / Web Components 薄宿主）",
-  "generator": "resource-engine/I02_codegen/generators/headless-bindings/build.mjs"
- },
- "capabilities": {
-  "react": [
-   "DOM式VNode→React元素",
-   "useSyncExternalStore 订阅控制器",
-   "portal→createPortal(注入)",
-   "生成薄绑定"
-  ],
-  "vue": [
-   "VNode→h()",
-   "shallowRef 订阅",
-   "portal→Teleport(注入)",
-   "生成薄绑定"
-  ],
-  "native-dom": [
-   "VNode→DOM diff/挂载",
-   "事件委托绑定",
-   "portal→body",
-   "焦点陷阱与归还",
-   "层叠栈"
-  ],
-  "react-native": [
-   "VNode→RN 原语映射表（View/Text/Pressable/TextInput）",
-   "平台差异在宿主适配器，不再写组件"
-  ],
-  "web-components": [
-   "DOM 宿主包成自定义元素 <hs-*>，React/Vue/原生都可直接用"
-  ]
- },
- "components": {
-  "alert": {
-   "name": "alert",
-   "zh": "提示条",
-   "kind": "display",
-   "controller": null,
-   "render": "renderAlert",
-   "root": "div",
-   "appearance": {
-    "classes": "hs-*",
-    "look": "A10/absorbed/无头设计系统/components/alert"
-   },
-   "props": {
-    "tone": {
-     "type": "enum",
-     "default": "info",
-     "values": [
-      "info",
-      "success",
-      "warning",
-      "danger"
-     ]
-    },
-    "title": {
-     "type": "string"
-    },
-    "icon": {
-     "type": "string"
-    },
-    "className": {
-     "type": "string"
-    },
-    "children": {
-     "type": "node"
-    }
-   },
-   "states": [],
-   "events": [],
-   "callbacks": [],
-   "keyboard": [],
-   "aria": [
-    "根 role=alert（danger）/ status（其余）"
-   ]
+  "$schema": "headless-component-contract/1",
+  "name": "headless",
+  "title": "无头项目组件契约（框架无关单一事实源）",
+  "source": "无头项目 foundation/frontends/web/react/ui/components（MIT，用户自有资产）；外观样式归 host/C05_composition_root/src/app/assets/headless-console.css（hs-* 根类，由 C05 统一装配）",
+  "protocols": {
+    "controller": "01-controller-v1",
+    "vnode": "01-vnode-v1"
   },
-  "badge": {
-   "name": "badge",
-   "zh": "徽标",
-   "kind": "display",
-   "controller": null,
-   "render": "renderBadge",
-   "root": "span",
-   "appearance": {
-    "classes": "hs-*",
-    "look": "A10/absorbed/无头设计系统/components/badge"
-   },
-   "props": {
-    "tone": {
-     "type": "enum",
-     "default": "neutral",
-     "values": [
-      "neutral",
-      "brand",
-      "success",
-      "warning",
-      "danger",
-      "info"
-     ]
-    },
-    "size": {
-     "type": "enum",
-     "default": "sm",
-     "values": [
-      "sm",
-      "md"
-     ]
-    },
-    "className": {
-     "type": "string"
-    },
-    "children": {
-     "type": "node"
-    }
-   },
-   "states": [],
-   "events": [],
-   "callbacks": [],
-   "keyboard": [],
-   "aria": []
+  "layers": {
+    "contracts": "app-shell/A01_view/contracts/headless-components.json",
+    "controllers": "design-system/A02_interaction/src/headless（#a02 headless）",
+    "renderers": "app-shell/A01_view/src/headless（#a01 renderComponent）",
+    "hosts": "design-system/A08_rendering/src（DOM / React / Vue / React Native / Web Components 薄宿主）",
+    "generator": "resource-engine/I02_codegen/generators/headless-bindings/build.mjs"
   },
-  "button": {
-   "name": "button",
-   "zh": "按钮",
-   "kind": "interactive",
-   "controller": null,
-   "render": "renderButton",
-   "root": "button",
-   "appearance": {
-    "classes": "hs-*",
-    "look": "A10/absorbed/无头设计系统/components/button"
-   },
-   "props": {
-    "variant": {
-     "type": "enum",
-     "default": "secondary",
-     "values": [
-      "primary",
-      "secondary",
-      "ghost",
-      "danger"
-     ]
-    },
-    "size": {
-     "type": "enum",
-     "default": "md",
-     "values": [
-      "sm",
-      "md",
-      "lg"
-     ]
-    },
-    "loading": {
-     "type": "boolean",
-     "default": false
-    },
-    "iconOnly": {
-     "type": "boolean",
-     "default": false
-    },
-    "disabled": {
-     "type": "boolean",
-     "default": false
-    },
-    "type": {
-     "type": "enum",
-     "default": "button",
-     "values": [
-      "button",
-      "submit",
-      "reset"
-     ]
-    },
-    "onClick": {
-     "type": "function"
-    },
-    "children": {
-     "type": "node"
-    }
-   },
-   "states": [
-    "default",
-    "hover",
-    "active",
-    "focus-visible",
-    "disabled",
-    "loading"
-   ],
-   "events": [
-    "原生 click / Enter / Space（原生 button 语义，不需控制器）"
-   ],
-   "callbacks": [
-    "onClick"
-   ],
-   "keyboard": [
-    "Enter/Space 原生激活"
-   ],
-   "aria": []
+  "capabilities": {
+    "react": [
+      "DOM式VNode→React元素",
+      "useSyncExternalStore 订阅控制器",
+      "portal→createPortal(注入)",
+      "生成薄绑定"
+    ],
+    "vue": [
+      "VNode→h()",
+      "shallowRef 订阅",
+      "portal→Teleport(注入)",
+      "生成薄绑定"
+    ],
+    "native-dom": [
+      "VNode→DOM diff/挂载",
+      "事件委托绑定",
+      "portal→body",
+      "焦点陷阱与归还",
+      "层叠栈"
+    ],
+    "react-native": [
+      "VNode→RN 原语映射表（View/Text/Pressable/TextInput）",
+      "平台差异在宿主适配器，不再写组件"
+    ],
+    "web-components": [
+      "DOM 宿主包成自定义元素 <hs-*>，React/Vue/原生都可直接用"
+    ]
   },
-  "checkbox": {
-   "name": "checkbox",
-   "zh": "复选框",
-   "kind": "interactive",
-   "controller": "createCheckboxController",
-   "render": "renderCheckbox",
-   "root": "span",
-   "appearance": {
-    "classes": "hs-*",
-    "look": "A10/absorbed/无头设计系统/components/checkbox"
-   },
-   "props": {
-    "checked": {
-     "type": "boolean",
-     "controlled": true
-    },
-    "defaultChecked": {
-     "type": "boolean",
-     "default": false
-    },
-    "disabled": {
-     "type": "boolean",
-     "default": false
-    },
-    "label": {
-     "type": "string"
-    },
-    "name": {
-     "type": "string"
-    },
-    "value": {
-     "type": "string"
-    },
-    "onCheckedChange": {
-     "type": "function"
-    }
-   },
-   "states": [
-    "checked",
-    "unchecked",
-    "disabled"
-   ],
-   "events": [
-    "toggle",
-    "checked.change{checked}"
-   ],
-   "callbacks": [
-    "onCheckedChange"
-   ],
-   "keyboard": [
-    "Space/Enter 切换"
-   ],
-   "aria": [
-    "role=checkbox",
-    "aria-checked",
-    "aria-disabled",
-    "隐藏原生 input 供表单提交"
-   ]
-  },
-  "codeview": {
-   "name": "codeview",
-   "zh": "代码视图",
-   "kind": "interactive",
-   "controller": "createCodeviewController",
-   "render": "renderCodeview",
-   "root": "div",
-   "appearance": {
-    "classes": "hs-*",
-    "look": "A10/absorbed/无头设计系统/components/codeview"
-   },
-   "props": {
-    "code": {
-     "type": "string"
-    },
-    "language": {
-     "type": "string"
-    },
-    "copyable": {
-     "type": "boolean",
-     "default": true
-    },
-    "onCopy": {
-     "type": "function"
-    },
-    "className": {
-     "type": "string"
-    }
-   },
-   "states": [
-    "idle",
-    "copied"
-   ],
-   "events": [
-    "copy.request",
-    "copy.reset"
-   ],
-   "callbacks": [
-    "onCopy"
-   ],
-   "keyboard": [],
-   "aria": [
-    "复制按钮 aria-label=复制代码/已复制"
-   ]
-  },
-  "dialog": {
-   "name": "dialog",
-   "zh": "对话框",
-   "kind": "interactive",
-   "controller": "createDialogController",
-   "render": "renderDialog",
-   "root": "div",
-   "appearance": {
-    "classes": "hs-*",
-    "look": "A10/absorbed/无头设计系统/components/dialog"
-   },
-   "props": {
-    "open": {
-     "type": "boolean",
-     "controlled": true
-    },
-    "defaultOpen": {
-     "type": "boolean",
-     "default": false
-    },
-    "dismissible": {
-     "type": "boolean",
-     "default": true
-    },
-    "title": {
-     "type": "string"
-    },
-    "description": {
-     "type": "string"
-    },
-    "size": {
-     "type": "enum",
-     "default": "md",
-     "values": [
-      "sm",
-      "md",
-      "lg"
-     ]
-    },
-    "footer": {
-     "type": "node"
-    },
-    "children": {
-     "type": "node"
-    },
-    "onOpenChange": {
-     "type": "function"
-    },
-    "onClose": {
-     "type": "function"
-    }
-   },
-   "states": [
-    "open",
-    "closed"
-   ],
-   "events": [
-    "open",
-    "close{reason}",
-    "keydown"
-   ],
-   "callbacks": [
-    "onOpenChange",
-    "onClose"
-   ],
-   "keyboard": [
-    "Esc 关闭（dismissible=false 吞掉）",
-    "宿主负责焦点陷阱/归还、滚动锁、层叠栈（仅最上层响应 Esc）"
-   ],
-   "aria": [
-    "role=dialog",
-    "aria-modal=true",
-    "aria-labelledby/aria-describedby"
-   ]
-  },
-  "empty": {
-   "name": "empty",
-   "zh": "空状态",
-   "kind": "display",
-   "controller": null,
-   "render": "renderEmpty",
-   "root": "div",
-   "appearance": {
-    "classes": "hs-*",
-    "look": "A10/absorbed/无头设计系统/components/empty"
-   },
-   "props": {
-    "icon": {
-     "type": "string",
-     "default": "inbox"
-    },
-    "title": {
-     "type": "string",
-     "default": "暂无数据"
-    },
-    "description": {
-     "type": "string"
-    },
-    "action": {
-     "type": "node"
-    },
-    "className": {
-     "type": "string"
-    }
-   },
-   "states": [],
-   "events": [],
-   "callbacks": [],
-   "keyboard": [],
-   "aria": []
-  },
-  "field": {
-   "name": "field",
-   "zh": "表单字段",
-   "kind": "display",
-   "controller": null,
-   "render": "renderField",
-   "root": "div",
-   "appearance": {
-    "classes": "hs-*",
-    "look": "A10/absorbed/无头设计系统/components/field"
-   },
-   "props": {
-    "label": {
-     "type": "string"
-    },
-    "helper": {
-     "type": "string"
-    },
-    "error": {
-     "type": "string"
-    },
-    "required": {
-     "type": "boolean",
-     "default": false
-    },
-    "invalid": {
-     "type": "boolean",
-     "default": false
-    },
-    "disabled": {
-     "type": "boolean",
-     "default": false
-    },
-    "for": {
-     "type": "string"
-    },
-    "children": {
-     "type": "node"
-    }
-   },
-   "states": [],
-   "events": [],
-   "callbacks": [],
-   "keyboard": [],
-   "aria": [
-    "错误信息 role=alert"
-   ]
-  },
-  "icon": {
-   "name": "icon",
-   "zh": "图标",
-   "kind": "display",
-   "controller": null,
-   "render": "renderIcon",
-   "root": "svg",
-   "appearance": {
-    "classes": "hs-*",
-    "look": "A10/absorbed/无头设计系统/components/icon"
-   },
-   "props": {
-    "name": {
-     "type": "string"
-    },
-    "size": {
-     "type": "enum",
-     "default": "sm",
-     "values": [
-      "xs",
-      "sm",
-      "md",
-      "lg"
-     ]
-    },
-    "tone": {
-     "type": "enum",
-     "default": "inherit",
-     "values": [
-      "inherit",
-      "secondary",
-      "tertiary",
-      "brand",
-      "danger"
-     ]
-    },
-    "className": {
-     "type": "string"
-    }
-   },
-   "states": [],
-   "events": [],
-   "callbacks": [],
-   "keyboard": [],
-   "aria": [
-    "aria-hidden=true（装饰性）"
-   ]
-  },
-  "input": {
-   "name": "input",
-   "zh": "输入框",
-   "kind": "interactive",
-   "controller": "createInputController",
-   "render": "renderInput",
-   "root": "span",
-   "appearance": {
-    "classes": "hs-*",
-    "look": "A10/absorbed/无头设计系统/components/input"
-   },
-   "props": {
-    "value": {
-     "type": "string",
-     "controlled": true
-    },
-    "defaultValue": {
-     "type": "string"
-    },
-    "type": {
-     "type": "string",
-     "default": "text"
-    },
-    "placeholder": {
-     "type": "string"
-    },
-    "name": {
-     "type": "string"
-    },
-    "id": {
-     "type": "string"
-    },
-    "multiline": {
-     "type": "boolean",
-     "default": false
-    },
-    "rows": {
-     "type": "number",
-     "default": 3
-    },
-    "invalid": {
-     "type": "boolean",
-     "default": false
-    },
-    "inputSize": {
-     "type": "enum",
-     "default": "md",
-     "values": [
-      "sm",
-      "md"
-     ]
-    },
-    "disabled": {
-     "type": "boolean",
-     "default": false
-    },
-    "clearable": {
-     "type": "boolean",
-     "default": false
-    },
-    "revealable": {
-     "type": "boolean",
-     "default": false
-    },
-    "prefix": {
-     "type": "node"
-    },
-    "suffix": {
-     "type": "node"
-    },
-    "onChange": {
-     "type": "function"
-    },
-    "onClear": {
-     "type": "function"
-    }
-   },
-   "states": [
-    "value",
-    "revealed",
-    "focused",
-    "disabled",
-    "invalid"
-   ],
-   "events": [
-    "input.change{value}",
-    "input.clear",
-    "reveal.change",
-    "focus.change"
-   ],
-   "callbacks": [
-    "onChange",
-    "onClear"
-   ],
-   "keyboard": [],
-   "aria": [
-    "清除按钮 aria-label=清除输入",
-    "显隐按钮 aria-pressed"
-   ]
-  },
-  "menu": {
-   "name": "menu",
-   "zh": "菜单",
-   "kind": "interactive",
-   "controller": "createMenuController",
-   "render": "renderMenu",
-   "root": "span",
-   "appearance": {
-    "classes": "hs-*",
-    "look": "A10/absorbed/无头设计系统/components/menu"
-   },
-   "props": {
-    "trigger": {
-     "type": "node"
-    },
-    "items": {
-     "type": "array"
-    },
-    "open": {
-     "type": "boolean",
-     "controlled": true
-    },
-    "defaultOpen": {
-     "type": "boolean",
-     "default": false
-    },
-    "onSelect": {
-     "type": "function"
-    },
-    "onOpenChange": {
-     "type": "function"
-    }
-   },
-   "states": [
-    "open",
-    "highlighted",
-    "typeahead"
-   ],
-   "events": [
-    "open",
-    "close{reason}",
-    "toggle",
-    "highlight{delta|index}",
-    "select{id}",
-    "keydown"
-   ],
-   "callbacks": [
-    "onSelect",
-    "onOpenChange"
-   ],
-   "keyboard": [
-    "ArrowDown/Up 漫游（跳过禁用项）",
-    "Home/End",
-    "Enter/Space 选中",
-    "Esc 关闭",
-    "字母首字母跳转"
-   ],
-   "aria": [
-    "trigger aria-haspopup=menu aria-expanded",
-    "role=menu / menuitem / menuitemcheckbox aria-checked"
-   ]
-  },
-  "pagination": {
-   "name": "pagination",
-   "zh": "分页",
-   "kind": "interactive",
-   "controller": "createPaginationController",
-   "render": "renderPagination",
-   "root": "nav",
-   "appearance": {
-    "classes": "hs-*",
-    "look": "A10/absorbed/无头设计系统/components/pagination"
-   },
-   "props": {
-    "count": {
-     "type": "number"
-    },
-    "pageSize": {
-     "type": "number",
-     "default": 10
-    },
-    "page": {
-     "type": "number",
-     "controlled": true
-    },
-    "defaultPage": {
-     "type": "number",
-     "default": 1
-    },
-    "siblingCount": {
-     "type": "number",
-     "default": 1
-    },
-    "onPageChange": {
-     "type": "function"
-    }
-   },
-   "states": [
-    "page"
-   ],
-   "events": [
-    "page.change{page}",
-    "next",
-    "prev",
-    "keydown"
-   ],
-   "callbacks": [
-    "onPageChange"
-   ],
-   "keyboard": [
-    "ArrowLeft/Right、PageUp/PageDown、Home/End"
-   ],
-   "aria": [
-    "nav aria-label=分页",
-    "aria-current=page"
-   ]
-  },
-  "popover": {
-   "name": "popover",
-   "zh": "弹出层",
-   "kind": "interactive",
-   "controller": "createPopoverController",
-   "render": "renderPopover",
-   "root": "span",
-   "appearance": {
-    "classes": "hs-*",
-    "look": "A10/absorbed/无头设计系统/components/popover"
-   },
-   "props": {
-    "open": {
-     "type": "boolean",
-     "controlled": true
-    },
-    "defaultOpen": {
-     "type": "boolean",
-     "default": false
-    },
-    "trigger": {
-     "type": "node"
-    },
-    "title": {
-     "type": "string"
-    },
-    "children": {
-     "type": "node"
-    },
-    "onOpenChange": {
-     "type": "function"
-    }
-   },
-   "states": [
-    "open",
-    "closed"
-   ],
-   "events": [
-    "open",
-    "close",
-    "toggle",
-    "keydown"
-   ],
-   "callbacks": [
-    "onOpenChange"
-   ],
-   "keyboard": [
-    "Esc 关闭",
-    "宿主负责外部点击关闭"
-   ],
-   "aria": [
-    "trigger aria-haspopup=dialog aria-expanded",
-    "role=dialog"
-   ]
-  },
-  "progress": {
-   "name": "progress",
-   "zh": "进度条",
-   "kind": "display",
-   "controller": null,
-   "render": "renderProgress",
-   "root": "div",
-   "appearance": {
-    "classes": "hs-*",
-    "look": "A10/absorbed/无头设计系统/components/progress"
-   },
-   "props": {
-    "value": {
-     "type": "number"
-    },
-    "max": {
-     "type": "number",
-     "default": 100
-    },
-    "label": {
-     "type": "string"
-    },
-    "valueText": {
-     "type": "string"
-    }
-   },
-   "states": [],
-   "events": [],
-   "callbacks": [],
-   "keyboard": [],
-   "aria": [
-    "role=progressbar aria-valuemin/max/now/valuetext"
-   ]
-  },
-  "select": {
-   "name": "select",
-   "zh": "选择器",
-   "kind": "interactive",
-   "controller": "createSelectController",
-   "render": "renderSelect",
-   "root": "div",
-   "appearance": {
-    "classes": "hs-*",
-    "look": "A10/absorbed/无头设计系统/components/select"
-   },
-   "props": {
-    "items": {
-     "type": "array"
-    },
-    "value": {
-     "type": "string",
-     "controlled": true
-    },
-    "defaultValue": {
-     "type": "string"
-    },
-    "placeholder": {
-     "type": "string",
-     "default": "请选择"
-    },
-    "disabled": {
-     "type": "boolean",
-     "default": false
-    },
-    "name": {
-     "type": "string"
-    },
-    "onValueChange": {
-     "type": "function"
-    },
-    "onOpenChange": {
-     "type": "function"
-    }
-   },
-   "states": [
-    "value",
-    "open",
-    "highlighted",
-    "typeahead"
-   ],
-   "events": [
-    "open",
-    "close{reason}",
-    "toggle",
-    "highlight{delta|index}",
-    "select{value}",
-    "keydown",
-    "typeahead.timeout"
-   ],
-   "callbacks": [
-    "onValueChange",
-    "onOpenChange"
-   ],
-   "keyboard": [
-    "ArrowDown/Up 漫游",
-    "Home/End",
-    "Enter/Space 选中",
-    "Esc 关闭",
-    "字母首字母 typeahead",
-    "Tab 关闭"
-   ],
-   "aria": [
-    "trigger role=combobox aria-expanded aria-controls",
-    "role=listbox / option aria-selected"
-   ]
-  },
-  "sheet": {
-   "name": "sheet",
-   "zh": "抽屉",
-   "kind": "interactive",
-   "controller": "createSheetController",
-   "render": "renderSheet",
-   "root": "div",
-   "appearance": {
-    "classes": "hs-*",
-    "look": "A10/absorbed/无头设计系统/components/sheet"
-   },
-   "props": {
-    "open": {
-     "type": "boolean",
-     "controlled": true
-    },
-    "defaultOpen": {
-     "type": "boolean",
-     "default": false
-    },
-    "dismissible": {
-     "type": "boolean",
-     "default": true
-    },
-    "side": {
-     "type": "enum",
-     "default": "right",
-     "values": [
-      "right",
-      "left",
-      "top",
-      "bottom"
-     ]
-    },
-    "title": {
-     "type": "string"
-    },
-    "footer": {
-     "type": "node"
-    },
-    "children": {
-     "type": "node"
-    },
-    "onOpenChange": {
-     "type": "function"
-    }
-   },
-   "states": [
-    "open",
-    "closed"
-   ],
-   "events": [
-    "open",
-    "close{reason}",
-    "keydown"
-   ],
-   "callbacks": [
-    "onOpenChange"
-   ],
-   "keyboard": [
-    "Esc 关闭（仅最上层）"
-   ],
-   "aria": [
-    "role=dialog aria-modal=true"
-   ]
-  },
-  "skeleton": {
-   "name": "skeleton",
-   "zh": "骨架屏",
-   "kind": "display",
-   "controller": null,
-   "render": "renderSkeleton",
-   "root": "span",
-   "appearance": {
-    "classes": "hs-*",
-    "look": "A10/absorbed/无头设计系统/components/skeleton"
-   },
-   "props": {
-    "shape": {
-     "type": "enum",
-     "default": "line",
-     "values": [
-      "line",
-      "circle",
-      "rect"
-     ]
-    },
-    "width": {
-     "type": "string"
-    },
-    "className": {
-     "type": "string"
-    }
-   },
-   "states": [],
-   "events": [],
-   "callbacks": [],
-   "keyboard": [],
-   "aria": [
-    "aria-hidden=true（装饰性占位）"
-   ]
-  },
-  "stack": {
-   "name": "stack",
-   "zh": "堆叠布局",
-   "kind": "display",
-   "controller": null,
-   "render": "renderStack",
-   "root": "div",
-   "appearance": {
-    "classes": "hs-*",
-    "look": "A10/absorbed/无头设计系统/components/stack"
-   },
-   "props": {
-    "direction": {
-     "type": "enum",
-     "default": "column",
-     "values": [
-      "row",
-      "column"
-     ]
-    },
-    "gap": {
-     "type": "number",
-     "default": 2
-    },
-    "align": {
-     "type": "string",
-     "default": "stretch"
-    },
-    "justify": {
-     "type": "string",
-     "default": "start"
-    },
-    "wrap": {
-     "type": "boolean",
-     "default": false
-    },
-    "flex": {
-     "type": "boolean",
-     "default": false
-    },
-    "as": {
-     "type": "string",
-     "default": "div"
-    },
-    "className": {
-     "type": "string"
-    },
-    "children": {
-     "type": "node"
-    }
-   },
-   "states": [],
-   "events": [],
-   "callbacks": [],
-   "keyboard": [],
-   "aria": []
-  },
-  "surface": {
-   "name": "surface",
-   "zh": "表面容器",
-   "kind": "display",
-   "controller": null,
-   "render": "renderSurface",
-   "root": "div",
-   "appearance": {
-    "classes": "hs-*",
-    "look": "A10/absorbed/无头设计系统/components/surface"
-   },
-   "props": {
-    "variant": {
-     "type": "string",
-     "default": "flat"
-    },
-    "interactive": {
-     "type": "boolean",
-     "default": false
-    },
-    "padding": {
-     "type": "string",
-     "default": "md"
-    },
-    "radius": {
-     "type": "string",
-     "default": "lg"
-    },
-    "as": {
-     "type": "string",
-     "default": "div"
-    },
-    "className": {
-     "type": "string"
-    },
-    "onClick": {
-     "type": "function"
-    },
-    "children": {
-     "type": "node"
-    }
-   },
-   "states": [],
-   "events": [],
-   "callbacks": [],
-   "keyboard": [],
-   "aria": []
-  },
-  "switch": {
-   "name": "switch",
-   "zh": "开关",
-   "kind": "interactive",
-   "controller": "createSwitchController",
-   "render": "renderSwitch",
-   "root": "span",
-   "appearance": {
-    "classes": "hs-*",
-    "look": "A10/absorbed/无头设计系统/components/switch"
-   },
-   "props": {
-    "checked": {
-     "type": "boolean",
-     "controlled": true
-    },
-    "defaultChecked": {
-     "type": "boolean",
-     "default": false
-    },
-    "disabled": {
-     "type": "boolean",
-     "default": false
-    },
-    "size": {
-     "type": "enum",
-     "default": "md",
-     "values": [
-      "sm",
-      "md"
-     ]
-    },
-    "label": {
-     "type": "string"
-    },
-    "name": {
-     "type": "string"
-    },
-    "onCheckedChange": {
-     "type": "function"
-    }
-   },
-   "states": [
-    "checked",
-    "unchecked",
-    "disabled"
-   ],
-   "events": [
-    "toggle",
-    "checked.change{checked}"
-   ],
-   "callbacks": [
-    "onCheckedChange"
-   ],
-   "keyboard": [
-    "Space/Enter 切换"
-   ],
-   "aria": [
-    "button role=switch aria-checked"
-   ]
-  },
-  "table": {
-   "name": "table",
-   "zh": "数据表格",
-   "kind": "interactive",
-   "controller": "createTableController",
-   "render": "renderTable",
-   "root": "div",
-   "appearance": {
-    "classes": "hs-*",
-    "look": "A10/absorbed/无头设计系统/components/table"
-   },
-   "props": {
-    "columns": {
-     "type": "array"
-    },
-    "rows": {
-     "type": "array"
-    },
-    "groups": {
-     "type": "array"
-    },
-    "rowKey": {
-     "type": "function|string"
-    },
-    "sort": {
-     "type": "array",
-     "controlled": true
-    },
-    "defaultSort": {
-     "type": "array"
-    },
-    "onSortChange": {
-     "type": "function"
-    },
-    "selectedKeys": {
-     "type": "array",
-     "controlled": true
-    },
-    "onSelectionChange": {
-     "type": "function"
-    },
-    "selectable": {
-     "type": "boolean",
-     "default": false
-    },
-    "onRowClick": {
-     "type": "function"
+  "components": {
+    "alert": {
+      "name": "alert",
+      "zh": "提示条",
+      "kind": "display",
+      "controller": null,
+      "render": "renderAlert",
+      "root": "div",
+      "appearance": {
+        "classes": "hs-alert",
+        "look": "host/C05_composition_root/src/app/assets/headless-console.css"
+      },
+      "props": {
+        "tone": {
+          "type": "enum",
+          "default": "info",
+          "values": [
+            "info",
+            "success",
+            "warning",
+            "danger"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "icon": {
+          "type": "string"
+        },
+        "className": {
+          "type": "string"
+        },
+        "children": {
+          "type": "node"
+        }
+      },
+      "states": [],
+      "events": [],
+      "callbacks": [],
+      "keyboard": [],
+      "aria": [
+        "根 role=alert（danger）/ status（其余）"
+      ]
+    },
+    "badge": {
+      "name": "badge",
+      "zh": "徽标",
+      "kind": "display",
+      "controller": null,
+      "render": "renderBadge",
+      "root": "span",
+      "appearance": {
+        "classes": "hs-badge",
+        "look": "host/C05_composition_root/src/app/assets/headless-console.css"
+      },
+      "props": {
+        "tone": {
+          "type": "enum",
+          "default": "neutral",
+          "values": [
+            "neutral",
+            "brand",
+            "success",
+            "warning",
+            "danger",
+            "info"
+          ]
+        },
+        "size": {
+          "type": "enum",
+          "default": "sm",
+          "values": [
+            "sm",
+            "md"
+          ]
+        },
+        "className": {
+          "type": "string"
+        },
+        "children": {
+          "type": "node"
+        }
+      },
+      "states": [],
+      "events": [],
+      "callbacks": [],
+      "keyboard": [],
+      "aria": []
+    },
+    "button": {
+      "name": "button",
+      "zh": "按钮",
+      "kind": "interactive",
+      "controller": null,
+      "render": "renderButton",
+      "root": "button",
+      "appearance": {
+        "classes": "hs-btn",
+        "look": "host/C05_composition_root/src/app/assets/headless-console.css"
+      },
+      "props": {
+        "variant": {
+          "type": "enum",
+          "default": "secondary",
+          "values": [
+            "primary",
+            "secondary",
+            "ghost",
+            "danger"
+          ]
+        },
+        "size": {
+          "type": "enum",
+          "default": "md",
+          "values": [
+            "sm",
+            "md",
+            "lg"
+          ]
+        },
+        "loading": {
+          "type": "boolean",
+          "default": false
+        },
+        "iconOnly": {
+          "type": "boolean",
+          "default": false
+        },
+        "disabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "type": {
+          "type": "enum",
+          "default": "button",
+          "values": [
+            "button",
+            "submit",
+            "reset"
+          ]
+        },
+        "onClick": {
+          "type": "function"
+        },
+        "children": {
+          "type": "node"
+        }
+      },
+      "states": [
+        "default",
+        "hover",
+        "active",
+        "focus-visible",
+        "disabled",
+        "loading"
+      ],
+      "events": [
+        "原生 click / Enter / Space（原生 button 语义，不需控制器）"
+      ],
+      "callbacks": [
+        "onClick"
+      ],
+      "keyboard": [
+        "Enter/Space 原生激活"
+      ],
+      "aria": []
+    },
+    "checkbox": {
+      "name": "checkbox",
+      "zh": "复选框",
+      "kind": "interactive",
+      "controller": "createCheckboxController",
+      "render": "renderCheckbox",
+      "root": "span",
+      "appearance": {
+        "classes": "hs-checkbox",
+        "look": "host/C05_composition_root/src/app/assets/headless-console.css"
+      },
+      "props": {
+        "checked": {
+          "type": "boolean",
+          "controlled": true
+        },
+        "defaultChecked": {
+          "type": "boolean",
+          "default": false
+        },
+        "disabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "label": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        },
+        "onCheckedChange": {
+          "type": "function"
+        }
+      },
+      "states": [
+        "checked",
+        "unchecked",
+        "disabled"
+      ],
+      "events": [
+        "toggle",
+        "checked.change{checked}"
+      ],
+      "callbacks": [
+        "onCheckedChange"
+      ],
+      "keyboard": [
+        "Space/Enter 切换"
+      ],
+      "aria": [
+        "role=checkbox",
+        "aria-checked",
+        "aria-disabled",
+        "隐藏原生 input 供表单提交"
+      ]
+    },
+    "codeview": {
+      "name": "codeview",
+      "zh": "代码视图",
+      "kind": "interactive",
+      "controller": "createCodeviewController",
+      "render": "renderCodeview",
+      "root": "div",
+      "appearance": {
+        "classes": "hs-codeview",
+        "look": "host/C05_composition_root/src/app/assets/headless-console.css"
+      },
+      "props": {
+        "code": {
+          "type": "string"
+        },
+        "language": {
+          "type": "string"
+        },
+        "copyable": {
+          "type": "boolean",
+          "default": true
+        },
+        "onCopy": {
+          "type": "function"
+        },
+        "className": {
+          "type": "string"
+        }
+      },
+      "states": [
+        "idle",
+        "copied"
+      ],
+      "events": [
+        "copy.request",
+        "copy.reset"
+      ],
+      "callbacks": [
+        "onCopy"
+      ],
+      "keyboard": [],
+      "aria": [
+        "复制按钮 aria-label=复制代码/已复制"
+      ]
+    },
+    "dialog": {
+      "name": "dialog",
+      "zh": "对话框",
+      "kind": "interactive",
+      "controller": "createDialogController",
+      "render": "renderDialog",
+      "root": "div",
+      "appearance": {
+        "classes": "hs-dialog",
+        "look": "host/C05_composition_root/src/app/assets/headless-console.css"
+      },
+      "props": {
+        "open": {
+          "type": "boolean",
+          "controlled": true
+        },
+        "defaultOpen": {
+          "type": "boolean",
+          "default": false
+        },
+        "dismissible": {
+          "type": "boolean",
+          "default": true
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "size": {
+          "type": "enum",
+          "default": "md",
+          "values": [
+            "sm",
+            "md",
+            "lg"
+          ]
+        },
+        "footer": {
+          "type": "node"
+        },
+        "children": {
+          "type": "node"
+        },
+        "onOpenChange": {
+          "type": "function"
+        },
+        "onClose": {
+          "type": "function"
+        }
+      },
+      "states": [
+        "open",
+        "closed"
+      ],
+      "events": [
+        "open",
+        "close{reason}",
+        "keydown"
+      ],
+      "callbacks": [
+        "onOpenChange",
+        "onClose"
+      ],
+      "keyboard": [
+        "Esc 关闭（dismissible=false 吞掉）",
+        "宿主负责焦点陷阱/归还、滚动锁、层叠栈（仅最上层响应 Esc）"
+      ],
+      "aria": [
+        "role=dialog",
+        "aria-modal=true",
+        "aria-labelledby/aria-describedby"
+      ]
     },
     "empty": {
-     "type": "node"
+      "name": "empty",
+      "zh": "空状态",
+      "kind": "display",
+      "controller": null,
+      "render": "renderEmpty",
+      "root": "div",
+      "appearance": {
+        "classes": "hs-empty",
+        "look": "host/C05_composition_root/src/app/assets/headless-console.css"
+      },
+      "props": {
+        "icon": {
+          "type": "string",
+          "default": "inbox"
+        },
+        "title": {
+          "type": "string",
+          "default": "暂无数据"
+        },
+        "description": {
+          "type": "string"
+        },
+        "action": {
+          "type": "node"
+        },
+        "className": {
+          "type": "string"
+        }
+      },
+      "states": [],
+      "events": [],
+      "callbacks": [],
+      "keyboard": [],
+      "aria": []
     },
-    "density": {
-     "type": "enum",
-     "default": "comfortable",
-     "values": [
-      "comfortable",
-      "compact"
-     ]
+    "field": {
+      "name": "field",
+      "zh": "表单字段",
+      "kind": "display",
+      "controller": null,
+      "render": "renderField",
+      "root": "div",
+      "appearance": {
+        "classes": "hs-field",
+        "look": "host/C05_composition_root/src/app/assets/headless-console.css"
+      },
+      "props": {
+        "label": {
+          "type": "string"
+        },
+        "helper": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
+        },
+        "required": {
+          "type": "boolean",
+          "default": false
+        },
+        "invalid": {
+          "type": "boolean",
+          "default": false
+        },
+        "disabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "for": {
+          "type": "string"
+        },
+        "children": {
+          "type": "node"
+        }
+      },
+      "states": [],
+      "events": [],
+      "callbacks": [],
+      "keyboard": [],
+      "aria": [
+        "错误信息 role=alert"
+      ]
     },
-    "className": {
-     "type": "string"
+    "icon": {
+      "name": "icon",
+      "zh": "图标",
+      "kind": "display",
+      "controller": null,
+      "render": "renderIcon",
+      "root": "svg",
+      "appearance": {
+        "classes": "hs-icon",
+        "look": "host/C05_composition_root/src/app/assets/headless-console.css"
+      },
+      "props": {
+        "name": {
+          "type": "string"
+        },
+        "size": {
+          "type": "enum",
+          "default": "sm",
+          "values": [
+            "xs",
+            "sm",
+            "md",
+            "lg"
+          ]
+        },
+        "tone": {
+          "type": "enum",
+          "default": "inherit",
+          "values": [
+            "inherit",
+            "secondary",
+            "tertiary",
+            "brand",
+            "danger"
+          ]
+        },
+        "className": {
+          "type": "string"
+        }
+      },
+      "states": [],
+      "events": [],
+      "callbacks": [],
+      "keyboard": [],
+      "aria": [
+        "aria-hidden=true（装饰性）"
+      ]
     },
-    "virtual": {
-     "type": "boolean|object",
-     "default": false
+    "input": {
+      "name": "input",
+      "zh": "输入框",
+      "kind": "interactive",
+      "controller": "createInputController",
+      "render": "renderInput",
+      "root": "span",
+      "appearance": {
+        "classes": "hs-input",
+        "look": "host/C05_composition_root/src/app/assets/headless-console.css"
+      },
+      "props": {
+        "value": {
+          "type": "string",
+          "controlled": true
+        },
+        "defaultValue": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "default": "text"
+        },
+        "placeholder": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "multiline": {
+          "type": "boolean",
+          "default": false
+        },
+        "rows": {
+          "type": "number",
+          "default": 3
+        },
+        "invalid": {
+          "type": "boolean",
+          "default": false
+        },
+        "inputSize": {
+          "type": "enum",
+          "default": "md",
+          "values": [
+            "sm",
+            "md"
+          ]
+        },
+        "disabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "clearable": {
+          "type": "boolean",
+          "default": false
+        },
+        "revealable": {
+          "type": "boolean",
+          "default": false
+        },
+        "prefix": {
+          "type": "node"
+        },
+        "suffix": {
+          "type": "node"
+        },
+        "onChange": {
+          "type": "function"
+        },
+        "onClear": {
+          "type": "function"
+        }
+      },
+      "states": [
+        "value",
+        "revealed",
+        "focused",
+        "disabled",
+        "invalid"
+      ],
+      "events": [
+        "input.change{value}",
+        "input.clear",
+        "reveal.change",
+        "focus.change"
+      ],
+      "callbacks": [
+        "onChange",
+        "onClear"
+      ],
+      "keyboard": [],
+      "aria": [
+        "清除按钮 aria-label=清除输入",
+        "显隐按钮 aria-pressed"
+      ]
     },
-    "rowHeight": {
-     "type": "number",
-     "default": 40
+    "menu": {
+      "name": "menu",
+      "zh": "菜单",
+      "kind": "interactive",
+      "controller": "createMenuController",
+      "render": "renderMenu",
+      "root": "span",
+      "appearance": {
+        "classes": "hs-menu",
+        "look": "host/C05_composition_root/src/app/assets/headless-console.css"
+      },
+      "props": {
+        "trigger": {
+          "type": "node"
+        },
+        "items": {
+          "type": "array"
+        },
+        "open": {
+          "type": "boolean",
+          "controlled": true
+        },
+        "defaultOpen": {
+          "type": "boolean",
+          "default": false
+        },
+        "onSelect": {
+          "type": "function"
+        },
+        "onOpenChange": {
+          "type": "function"
+        }
+      },
+      "states": [
+        "open",
+        "highlighted",
+        "typeahead"
+      ],
+      "events": [
+        "open",
+        "close{reason}",
+        "toggle",
+        "highlight{delta|index}",
+        "select{id}",
+        "keydown"
+      ],
+      "callbacks": [
+        "onSelect",
+        "onOpenChange"
+      ],
+      "keyboard": [
+        "ArrowDown/Up 漫游（跳过禁用项）",
+        "Home/End",
+        "Enter/Space 选中",
+        "Esc 关闭",
+        "字母首字母跳转"
+      ],
+      "aria": [
+        "trigger aria-haspopup=menu aria-expanded",
+        "role=menu / menuitem / menuitemcheckbox aria-checked"
+      ]
     },
-    "viewportHeight": {
-     "type": "number",
-     "default": 400
+    "pagination": {
+      "name": "pagination",
+      "zh": "分页",
+      "kind": "interactive",
+      "controller": "createPaginationController",
+      "render": "renderPagination",
+      "root": "nav",
+      "appearance": {
+        "classes": "hs-pag",
+        "look": "host/C05_composition_root/src/app/assets/headless-console.css"
+      },
+      "props": {
+        "count": {
+          "type": "number"
+        },
+        "pageSize": {
+          "type": "number",
+          "default": 10
+        },
+        "page": {
+          "type": "number",
+          "controlled": true
+        },
+        "defaultPage": {
+          "type": "number",
+          "default": 1
+        },
+        "siblingCount": {
+          "type": "number",
+          "default": 1
+        },
+        "onPageChange": {
+          "type": "function"
+        }
+      },
+      "states": [
+        "page"
+      ],
+      "events": [
+        "page.change{page}",
+        "next",
+        "prev",
+        "keydown"
+      ],
+      "callbacks": [
+        "onPageChange"
+      ],
+      "keyboard": [
+        "ArrowLeft/Right、PageUp/PageDown、Home/End"
+      ],
+      "aria": [
+        "nav aria-label=分页",
+        "aria-current=page"
+      ]
     },
-    "overscan": {
-     "type": "number",
-     "default": 4
+    "popover": {
+      "name": "popover",
+      "zh": "弹出层",
+      "kind": "interactive",
+      "controller": "createPopoverController",
+      "render": "renderPopover",
+      "root": "span",
+      "appearance": {
+        "classes": "hs-popover",
+        "look": "host/C05_composition_root/src/app/assets/headless-console.css"
+      },
+      "props": {
+        "open": {
+          "type": "boolean",
+          "controlled": true
+        },
+        "defaultOpen": {
+          "type": "boolean",
+          "default": false
+        },
+        "trigger": {
+          "type": "node"
+        },
+        "title": {
+          "type": "string"
+        },
+        "children": {
+          "type": "node"
+        },
+        "onOpenChange": {
+          "type": "function"
+        }
+      },
+      "states": [
+        "open",
+        "closed"
+      ],
+      "events": [
+        "open",
+        "close",
+        "toggle",
+        "keydown"
+      ],
+      "callbacks": [
+        "onOpenChange"
+      ],
+      "keyboard": [
+        "Esc 关闭",
+        "宿主负责外部点击关闭"
+      ],
+      "aria": [
+        "trigger aria-haspopup=dialog aria-expanded",
+        "role=dialog"
+      ]
     },
-    "frozenColumns": {
-     "type": "number",
-     "default": 0
+    "progress": {
+      "name": "progress",
+      "zh": "进度条",
+      "kind": "display",
+      "controller": null,
+      "render": "renderProgress",
+      "root": "div",
+      "appearance": {
+        "classes": "hs-progress",
+        "look": "host/C05_composition_root/src/app/assets/headless-console.css"
+      },
+      "props": {
+        "value": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number",
+          "default": 100
+        },
+        "label": {
+          "type": "string"
+        },
+        "valueText": {
+          "type": "string"
+        }
+      },
+      "states": [],
+      "events": [],
+      "callbacks": [],
+      "keyboard": [],
+      "aria": [
+        "role=progressbar aria-valuemin/max/now/valuetext"
+      ]
     },
-    "resizable": {
-     "type": "boolean",
-     "default": false
+    "select": {
+      "name": "select",
+      "zh": "选择器",
+      "kind": "interactive",
+      "controller": "createSelectController",
+      "render": "renderSelect",
+      "root": "div",
+      "appearance": {
+        "classes": "hs-select",
+        "look": "host/C05_composition_root/src/app/assets/headless-console.css"
+      },
+      "props": {
+        "items": {
+          "type": "array"
+        },
+        "value": {
+          "type": "string",
+          "controlled": true
+        },
+        "defaultValue": {
+          "type": "string"
+        },
+        "placeholder": {
+          "type": "string",
+          "default": "请选择"
+        },
+        "disabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "name": {
+          "type": "string"
+        },
+        "onValueChange": {
+          "type": "function"
+        },
+        "onOpenChange": {
+          "type": "function"
+        }
+      },
+      "states": [
+        "value",
+        "open",
+        "highlighted",
+        "typeahead"
+      ],
+      "events": [
+        "open",
+        "close{reason}",
+        "toggle",
+        "highlight{delta|index}",
+        "select{value}",
+        "keydown",
+        "typeahead.timeout"
+      ],
+      "callbacks": [
+        "onValueChange",
+        "onOpenChange"
+      ],
+      "keyboard": [
+        "ArrowDown/Up 漫游",
+        "Home/End",
+        "Enter/Space 选中",
+        "Esc 关闭",
+        "字母首字母 typeahead",
+        "Tab 关闭"
+      ],
+      "aria": [
+        "trigger role=combobox aria-expanded aria-controls",
+        "role=listbox / option aria-selected"
+      ]
     },
-    "resizeStep": {
-     "type": "number",
-     "default": 16
+    "sheet": {
+      "name": "sheet",
+      "zh": "抽屉",
+      "kind": "interactive",
+      "controller": "createSheetController",
+      "render": "renderSheet",
+      "root": "div",
+      "appearance": {
+        "classes": "hs-sheet",
+        "look": "host/C05_composition_root/src/app/assets/headless-console.css"
+      },
+      "props": {
+        "open": {
+          "type": "boolean",
+          "controlled": true
+        },
+        "defaultOpen": {
+          "type": "boolean",
+          "default": false
+        },
+        "dismissible": {
+          "type": "boolean",
+          "default": true
+        },
+        "side": {
+          "type": "enum",
+          "default": "right",
+          "values": [
+            "right",
+            "left",
+            "top",
+            "bottom"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "footer": {
+          "type": "node"
+        },
+        "children": {
+          "type": "node"
+        },
+        "onOpenChange": {
+          "type": "function"
+        }
+      },
+      "states": [
+        "open",
+        "closed"
+      ],
+      "events": [
+        "open",
+        "close{reason}",
+        "keydown"
+      ],
+      "callbacks": [
+        "onOpenChange"
+      ],
+      "keyboard": [
+        "Esc 关闭（仅最上层）"
+      ],
+      "aria": [
+        "role=dialog aria-modal=true"
+      ]
     },
-    "minColumnWidth": {
-     "type": "number",
-     "default": 64
+    "skeleton": {
+      "name": "skeleton",
+      "zh": "骨架屏",
+      "kind": "display",
+      "controller": null,
+      "render": "renderSkeleton",
+      "root": "span",
+      "appearance": {
+        "classes": "hs-skeleton",
+        "look": "host/C05_composition_root/src/app/assets/headless-console.css"
+      },
+      "props": {
+        "shape": {
+          "type": "enum",
+          "default": "line",
+          "values": [
+            "line",
+            "circle",
+            "rect"
+          ]
+        },
+        "width": {
+          "type": "string"
+        },
+        "className": {
+          "type": "string"
+        }
+      },
+      "states": [],
+      "events": [],
+      "callbacks": [],
+      "keyboard": [],
+      "aria": [
+        "aria-hidden=true（装饰性占位）"
+      ]
     },
-    "defaultColumnWidth": {
-     "type": "number",
-     "default": 120
+    "stack": {
+      "name": "stack",
+      "zh": "堆叠布局",
+      "kind": "display",
+      "controller": null,
+      "render": "renderStack",
+      "root": "div",
+      "appearance": {
+        "classes": "hs-stack",
+        "look": "host/C05_composition_root/src/app/assets/headless-console.css"
+      },
+      "props": {
+        "direction": {
+          "type": "enum",
+          "default": "column",
+          "values": [
+            "row",
+            "column"
+          ]
+        },
+        "gap": {
+          "type": "number",
+          "default": 2
+        },
+        "align": {
+          "type": "string",
+          "default": "stretch"
+        },
+        "justify": {
+          "type": "string",
+          "default": "start"
+        },
+        "wrap": {
+          "type": "boolean",
+          "default": false
+        },
+        "flex": {
+          "type": "boolean",
+          "default": false
+        },
+        "as": {
+          "type": "string",
+          "default": "div"
+        },
+        "className": {
+          "type": "string"
+        },
+        "children": {
+          "type": "node"
+        }
+      },
+      "states": [],
+      "events": [],
+      "callbacks": [],
+      "keyboard": [],
+      "aria": []
     },
-    "columnWidths": {
-     "type": "object",
-     "controlled": true
+    "surface": {
+      "name": "surface",
+      "zh": "表面容器",
+      "kind": "display",
+      "controller": null,
+      "render": "renderSurface",
+      "root": "div",
+      "appearance": {
+        "classes": "hs-surface",
+        "look": "host/C05_composition_root/src/app/assets/headless-console.css"
+      },
+      "props": {
+        "variant": {
+          "type": "string",
+          "default": "flat"
+        },
+        "interactive": {
+          "type": "boolean",
+          "default": false
+        },
+        "padding": {
+          "type": "string",
+          "default": "md"
+        },
+        "radius": {
+          "type": "string",
+          "default": "lg"
+        },
+        "as": {
+          "type": "string",
+          "default": "div"
+        },
+        "className": {
+          "type": "string"
+        },
+        "onClick": {
+          "type": "function"
+        },
+        "children": {
+          "type": "node"
+        }
+      },
+      "states": [],
+      "events": [],
+      "callbacks": [],
+      "keyboard": [],
+      "aria": []
     },
-    "defaultColumnWidths": {
-     "type": "object"
+    "switch": {
+      "name": "switch",
+      "zh": "开关",
+      "kind": "interactive",
+      "controller": "createSwitchController",
+      "render": "renderSwitch",
+      "root": "span",
+      "appearance": {
+        "classes": "hs-switch",
+        "look": "host/C05_composition_root/src/app/assets/headless-console.css"
+      },
+      "props": {
+        "checked": {
+          "type": "boolean",
+          "controlled": true
+        },
+        "defaultChecked": {
+          "type": "boolean",
+          "default": false
+        },
+        "disabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "size": {
+          "type": "enum",
+          "default": "md",
+          "values": [
+            "sm",
+            "md"
+          ]
+        },
+        "label": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "onCheckedChange": {
+          "type": "function"
+        }
+      },
+      "states": [
+        "checked",
+        "unchecked",
+        "disabled"
+      ],
+      "events": [
+        "toggle",
+        "checked.change{checked}"
+      ],
+      "callbacks": [
+        "onCheckedChange"
+      ],
+      "keyboard": [
+        "Space/Enter 切换"
+      ],
+      "aria": [
+        "button role=switch aria-checked"
+      ]
     },
-    "onColumnWidthsChange": {
-     "type": "function"
+    "table": {
+      "name": "table",
+      "zh": "数据表格",
+      "kind": "interactive",
+      "controller": "createTableController",
+      "render": "renderTable",
+      "root": "div",
+      "appearance": {
+        "classes": "hs-table",
+        "look": "host/C05_composition_root/src/app/assets/headless-console.css"
+      },
+      "props": {
+        "columns": {
+          "type": "array"
+        },
+        "rows": {
+          "type": "array"
+        },
+        "groups": {
+          "type": "array"
+        },
+        "rowKey": {
+          "type": "function|string"
+        },
+        "sort": {
+          "type": "array",
+          "controlled": true
+        },
+        "defaultSort": {
+          "type": "array"
+        },
+        "onSortChange": {
+          "type": "function"
+        },
+        "selectedKeys": {
+          "type": "array",
+          "controlled": true
+        },
+        "onSelectionChange": {
+          "type": "function"
+        },
+        "selectable": {
+          "type": "boolean",
+          "default": false
+        },
+        "onRowClick": {
+          "type": "function"
+        },
+        "empty": {
+          "type": "node"
+        },
+        "density": {
+          "type": "enum",
+          "default": "comfortable",
+          "values": [
+            "comfortable",
+            "compact"
+          ]
+        },
+        "className": {
+          "type": "string"
+        },
+        "virtual": {
+          "type": "boolean|object",
+          "default": false
+        },
+        "rowHeight": {
+          "type": "number",
+          "default": 40
+        },
+        "viewportHeight": {
+          "type": "number",
+          "default": 400
+        },
+        "overscan": {
+          "type": "number",
+          "default": 4
+        },
+        "frozenColumns": {
+          "type": "number",
+          "default": 0
+        },
+        "resizable": {
+          "type": "boolean",
+          "default": false
+        },
+        "resizeStep": {
+          "type": "number",
+          "default": 16
+        },
+        "minColumnWidth": {
+          "type": "number",
+          "default": 64
+        },
+        "defaultColumnWidth": {
+          "type": "number",
+          "default": 120
+        },
+        "columnWidths": {
+          "type": "object",
+          "controlled": true
+        },
+        "defaultColumnWidths": {
+          "type": "object"
+        },
+        "onColumnWidthsChange": {
+          "type": "function"
+        },
+        "onScroll": {
+          "type": "function"
+        }
+      },
+      "states": [
+        "sort",
+        "selectedKeys",
+        "collapsedGroups",
+        "anchor",
+        "columnWidths",
+        "scrollTop",
+        "resizing"
+      ],
+      "events": [
+        "sort.cycle{key,shiftKey}",
+        "select.toggle{key,checked?,shiftKey,allKeys}",
+        "select.all{checked,allKeys}",
+        "group.toggle{key}",
+        "scroll{top}",
+        "col.resize.start{key,clientX,width?}",
+        "col.resize.move{clientX}",
+        "col.resize.end",
+        "col.resize.by{key,delta}"
+      ],
+      "callbacks": [
+        "onSortChange",
+        "onSelectionChange",
+        "onRowClick",
+        "onColumnWidthsChange",
+        "onScroll"
+      ],
+      "keyboard": [
+        "原生 checkbox/button 语义",
+        "列宽手柄聚焦后 ArrowLeft/ArrowRight 调宽"
+      ],
+      "aria": [
+        "aria-sort=ascending/descending/none",
+        "选择行 aria-label",
+        "分组 toggle aria-expanded",
+        "列宽手柄 role=separator aria-orientation=vertical",
+        "提示单元格 tabindex=0 data-tooltip"
+      ],
+      "capabilities": {
+        "virtual": true,
+        "columnResize": true,
+        "pinned": true,
+        "cellTooltip": true
+      },
+      "note": "排序（含 Shift 多键）、行选择（含 Shift 区间/全选）、分组折叠、空态、虚拟滚动（spacer 行 + scroll 事件）、列宽拖拽/键盘调宽、冻结列（start/end 与偏移累加）、单元格提示（data-tooltip + .hs-table-tip）均已实现"
     },
-    "onScroll": {
-     "type": "function"
+    "tabs": {
+      "name": "tabs",
+      "zh": "页签",
+      "kind": "interactive",
+      "controller": "createTabsController",
+      "render": "renderTabs",
+      "root": "div",
+      "appearance": {
+        "classes": "hs-tabs",
+        "look": "host/C05_composition_root/src/app/assets/headless-console.css"
+      },
+      "props": {
+        "items": {
+          "type": "array"
+        },
+        "panels": {
+          "type": "object"
+        },
+        "value": {
+          "type": "string",
+          "controlled": true
+        },
+        "defaultValue": {
+          "type": "string"
+        },
+        "orientation": {
+          "type": "enum",
+          "default": "horizontal",
+          "values": [
+            "horizontal",
+            "vertical"
+          ]
+        },
+        "activation": {
+          "type": "enum",
+          "default": "automatic",
+          "values": [
+            "automatic",
+            "manual"
+          ]
+        },
+        "onValueChange": {
+          "type": "function"
+        },
+        "children": {
+          "type": "node"
+        },
+        "id": {
+          "type": "string"
+        }
+      },
+      "states": [
+        "value",
+        "focused"
+      ],
+      "events": [
+        "select{value}",
+        "focus{value}",
+        "keydown"
+      ],
+      "callbacks": [
+        "onValueChange"
+      ],
+      "keyboard": [
+        "ArrowLeft/Right（纵向 Up/Down）循环漫游并跳过禁用",
+        "Home/End",
+        "manual 模式 Enter/Space 激活"
+      ],
+      "aria": [
+        "role=tablist / tab / tabpanel",
+        "aria-selected aria-controls aria-orientation"
+      ]
+    },
+    "text": {
+      "name": "text",
+      "zh": "文本",
+      "kind": "display",
+      "controller": null,
+      "render": "renderText",
+      "root": "span",
+      "appearance": {
+        "classes": "hs-text",
+        "look": "host/C05_composition_root/src/app/assets/headless-console.css"
+      },
+      "props": {
+        "variant": {
+          "type": "enum",
+          "default": "body",
+          "values": [
+            "body",
+            "caption",
+            "numeric",
+            "code"
+          ]
+        },
+        "tone": {
+          "type": "enum",
+          "default": "primary",
+          "values": [
+            "primary",
+            "secondary",
+            "tertiary",
+            "brand",
+            "danger"
+          ]
+        },
+        "weight": {
+          "type": "number"
+        },
+        "as": {
+          "type": "enum",
+          "default": "span",
+          "values": [
+            "span",
+            "p",
+            "code"
+          ]
+        },
+        "className": {
+          "type": "string"
+        },
+        "children": {
+          "type": "node"
+        }
+      },
+      "states": [],
+      "events": [],
+      "callbacks": [],
+      "keyboard": [],
+      "aria": []
+    },
+    "toast": {
+      "name": "toast",
+      "zh": "轻提示",
+      "kind": "interactive",
+      "controller": "createToastController",
+      "render": "renderToast",
+      "root": "div",
+      "appearance": {
+        "classes": "hs-toast",
+        "look": "host/C05_composition_root/src/app/assets/headless-console.css"
+      },
+      "props": {
+        "toasts": {
+          "type": "array"
+        },
+        "placement": {
+          "type": "string",
+          "default": "bottom-end"
+        },
+        "max": {
+          "type": "number",
+          "default": 5
+        },
+        "duration": {
+          "type": "number",
+          "default": 4000
+        },
+        "onDismiss": {
+          "type": "function"
+        },
+        "className": {
+          "type": "string"
+        }
+      },
+      "states": [
+        "toasts[]"
+      ],
+      "events": [
+        "show{id?,title,description?,type?,duration?}",
+        "dismiss{id}",
+        "dismiss.all"
+      ],
+      "callbacks": [
+        "onDismiss"
+      ],
+      "keyboard": [],
+      "aria": [
+        "viewport role=region aria-label=通知",
+        "item role=status / alert"
+      ],
+      "note": "计时自动关闭由宿主绑定按 item.duration 调度"
+    },
+    "toolbar": {
+      "name": "toolbar",
+      "zh": "工具栏",
+      "kind": "display",
+      "controller": null,
+      "render": "renderToolbar",
+      "root": "div",
+      "appearance": {
+        "classes": "hs-toolbar",
+        "look": "host/C05_composition_root/src/app/assets/headless-console.css"
+      },
+      "props": {
+        "className": {
+          "type": "string"
+        },
+        "children": {
+          "type": "node"
+        }
+      },
+      "states": [],
+      "events": [],
+      "callbacks": [],
+      "keyboard": [],
+      "aria": []
+    },
+    "tooltip": {
+      "name": "tooltip",
+      "zh": "工具提示",
+      "kind": "interactive",
+      "controller": "createTooltipController",
+      "render": "renderTooltip",
+      "root": "span",
+      "appearance": {
+        "classes": "hs-tooltip",
+        "look": "host/C05_composition_root/src/app/assets/headless-console.css"
+      },
+      "props": {
+        "content": {
+          "type": "node"
+        },
+        "open": {
+          "type": "boolean",
+          "controlled": true
+        },
+        "defaultOpen": {
+          "type": "boolean",
+          "default": false
+        },
+        "openDelay": {
+          "type": "number",
+          "default": 300
+        },
+        "closeDelay": {
+          "type": "number",
+          "default": 100
+        },
+        "onOpenChange": {
+          "type": "function"
+        },
+        "id": {
+          "type": "string"
+        },
+        "children": {
+          "type": "node"
+        }
+      },
+      "states": [
+        "open",
+        "source"
+      ],
+      "events": [
+        "pointer.enter",
+        "pointer.leave",
+        "focus",
+        "blur",
+        "dismiss",
+        "keydown"
+      ],
+      "callbacks": [
+        "onOpenChange"
+      ],
+      "keyboard": [
+        "Esc 关闭",
+        "focus/blur 触发"
+      ],
+      "aria": [
+        "trigger aria-describedby",
+        "role=tooltip"
+      ],
+      "note": "openDelay/closeDelay 计时由宿主绑定调度"
+    },
+    "tree": {
+      "name": "tree",
+      "zh": "树",
+      "kind": "interactive",
+      "controller": "createTreeController",
+      "render": "renderTree",
+      "root": "div",
+      "appearance": {
+        "classes": "hs-tree",
+        "look": "host/C05_composition_root/src/app/assets/headless-console.css"
+      },
+      "props": {
+        "nodes": {
+          "type": "array"
+        },
+        "selected": {
+          "type": "array",
+          "controlled": true
+        },
+        "defaultSelected": {
+          "type": "array"
+        },
+        "expanded": {
+          "type": "array",
+          "controlled": true
+        },
+        "defaultExpanded": {
+          "type": "array"
+        },
+        "selectionMode": {
+          "type": "enum",
+          "default": "single",
+          "values": [
+            "single",
+            "multiple"
+          ]
+        },
+        "renderLabel": {
+          "type": "function"
+        },
+        "onSelectedChange": {
+          "type": "function"
+        },
+        "onExpandedChange": {
+          "type": "function"
+        },
+        "className": {
+          "type": "string"
+        }
+      },
+      "states": [
+        "selected",
+        "expanded",
+        "focused"
+      ],
+      "events": [
+        "toggle{id}",
+        "select{id,keep?}",
+        "focus{id}",
+        "keydown"
+      ],
+      "callbacks": [
+        "onSelectedChange",
+        "onExpandedChange"
+      ],
+      "keyboard": [
+        "ArrowDown/Up 移动",
+        "ArrowRight 展开/进子",
+        "ArrowLeft 折叠/回父",
+        "Home/End",
+        "Enter/Space 选中"
+      ],
+      "aria": [
+        "role=tree / treeitem",
+        "aria-expanded aria-selected aria-level aria-multiselectable"
+      ]
     }
-   },
-   "states": [
-    "sort",
-    "selectedKeys",
-    "collapsedGroups",
-    "anchor",
-    "columnWidths",
-    "scrollTop",
-    "resizing"
-   ],
-   "events": [
-    "sort.cycle{key,shiftKey}",
-    "select.toggle{key,checked?,shiftKey,allKeys}",
-    "select.all{checked,allKeys}",
-    "group.toggle{key}",
-    "scroll{top}",
-    "col.resize.start{key,clientX,width?}",
-    "col.resize.move{clientX}",
-    "col.resize.end",
-    "col.resize.by{key,delta}"
-   ],
-   "callbacks": [
-    "onSortChange",
-    "onSelectionChange",
-    "onRowClick",
-    "onColumnWidthsChange",
-    "onScroll"
-   ],
-   "keyboard": [
-    "原生 checkbox/button 语义",
-    "列宽手柄聚焦后 ArrowLeft/ArrowRight 调宽"
-   ],
-   "aria": [
-    "aria-sort=ascending/descending/none",
-    "选择行 aria-label",
-    "分组 toggle aria-expanded",
-    "列宽手柄 role=separator aria-orientation=vertical",
-    "提示单元格 tabindex=0 data-tooltip"
-   ],
-   "capabilities": {
-    "virtual": true,
-    "columnResize": true,
-    "pinned": true,
-    "cellTooltip": true
-   },
-   "note": "排序（含 Shift 多键）、行选择（含 Shift 区间/全选）、分组折叠、空态、虚拟滚动（spacer 行 + scroll 事件）、列宽拖拽/键盘调宽、冻结列（start/end 与偏移累加）、单元格提示（data-tooltip + .hs-table-tip）均已实现"
-  },
-  "tabs": {
-   "name": "tabs",
-   "zh": "页签",
-   "kind": "interactive",
-   "controller": "createTabsController",
-   "render": "renderTabs",
-   "root": "div",
-   "appearance": {
-    "classes": "hs-*",
-    "look": "A10/absorbed/无头设计系统/components/tabs"
-   },
-   "props": {
-    "items": {
-     "type": "array"
-    },
-    "panels": {
-     "type": "object"
-    },
-    "value": {
-     "type": "string",
-     "controlled": true
-    },
-    "defaultValue": {
-     "type": "string"
-    },
-    "orientation": {
-     "type": "enum",
-     "default": "horizontal",
-     "values": [
-      "horizontal",
-      "vertical"
-     ]
-    },
-    "activation": {
-     "type": "enum",
-     "default": "automatic",
-     "values": [
-      "automatic",
-      "manual"
-     ]
-    },
-    "onValueChange": {
-     "type": "function"
-    },
-    "children": {
-     "type": "node"
-    },
-    "id": {
-     "type": "string"
-    }
-   },
-   "states": [
-    "value",
-    "focused"
-   ],
-   "events": [
-    "select{value}",
-    "focus{value}",
-    "keydown"
-   ],
-   "callbacks": [
-    "onValueChange"
-   ],
-   "keyboard": [
-    "ArrowLeft/Right（纵向 Up/Down）循环漫游并跳过禁用",
-    "Home/End",
-    "manual 模式 Enter/Space 激活"
-   ],
-   "aria": [
-    "role=tablist / tab / tabpanel",
-    "aria-selected aria-controls aria-orientation"
-   ]
-  },
-  "text": {
-   "name": "text",
-   "zh": "文本",
-   "kind": "display",
-   "controller": null,
-   "render": "renderText",
-   "root": "span",
-   "appearance": {
-    "classes": "hs-*",
-    "look": "A10/absorbed/无头设计系统/components/text"
-   },
-   "props": {
-    "variant": {
-     "type": "enum",
-     "default": "body",
-     "values": [
-      "body",
-      "caption",
-      "numeric",
-      "code"
-     ]
-    },
-    "tone": {
-     "type": "enum",
-     "default": "primary",
-     "values": [
-      "primary",
-      "secondary",
-      "tertiary",
-      "brand",
-      "danger"
-     ]
-    },
-    "weight": {
-     "type": "number"
-    },
-    "as": {
-     "type": "enum",
-     "default": "span",
-     "values": [
-      "span",
-      "p",
-      "code"
-     ]
-    },
-    "className": {
-     "type": "string"
-    },
-    "children": {
-     "type": "node"
-    }
-   },
-   "states": [],
-   "events": [],
-   "callbacks": [],
-   "keyboard": [],
-   "aria": []
-  },
-  "toast": {
-   "name": "toast",
-   "zh": "轻提示",
-   "kind": "interactive",
-   "controller": "createToastController",
-   "render": "renderToast",
-   "root": "div",
-   "appearance": {
-    "classes": "hs-*",
-    "look": "A10/absorbed/无头设计系统/components/toast"
-   },
-   "props": {
-    "toasts": {
-     "type": "array"
-    },
-    "placement": {
-     "type": "string",
-     "default": "bottom-end"
-    },
-    "max": {
-     "type": "number",
-     "default": 5
-    },
-    "duration": {
-     "type": "number",
-     "default": 4000
-    },
-    "onDismiss": {
-     "type": "function"
-    },
-    "className": {
-     "type": "string"
-    }
-   },
-   "states": [
-    "toasts[]"
-   ],
-   "events": [
-    "show{id?,title,description?,type?,duration?}",
-    "dismiss{id}",
-    "dismiss.all"
-   ],
-   "callbacks": [
-    "onDismiss"
-   ],
-   "keyboard": [],
-   "aria": [
-    "viewport role=region aria-label=通知",
-    "item role=status / alert"
-   ],
-   "note": "计时自动关闭由宿主绑定按 item.duration 调度"
-  },
-  "toolbar": {
-   "name": "toolbar",
-   "zh": "工具栏",
-   "kind": "display",
-   "controller": null,
-   "render": "renderToolbar",
-   "root": "div",
-   "appearance": {
-    "classes": "hs-*",
-    "look": "A10/absorbed/无头设计系统/components/toolbar"
-   },
-   "props": {
-    "className": {
-     "type": "string"
-    },
-    "children": {
-     "type": "node"
-    }
-   },
-   "states": [],
-   "events": [],
-   "callbacks": [],
-   "keyboard": [],
-   "aria": []
-  },
-  "tooltip": {
-   "name": "tooltip",
-   "zh": "工具提示",
-   "kind": "interactive",
-   "controller": "createTooltipController",
-   "render": "renderTooltip",
-   "root": "span",
-   "appearance": {
-    "classes": "hs-*",
-    "look": "A10/absorbed/无头设计系统/components/tooltip"
-   },
-   "props": {
-    "content": {
-     "type": "node"
-    },
-    "open": {
-     "type": "boolean",
-     "controlled": true
-    },
-    "defaultOpen": {
-     "type": "boolean",
-     "default": false
-    },
-    "openDelay": {
-     "type": "number",
-     "default": 300
-    },
-    "closeDelay": {
-     "type": "number",
-     "default": 100
-    },
-    "onOpenChange": {
-     "type": "function"
-    },
-    "id": {
-     "type": "string"
-    },
-    "children": {
-     "type": "node"
-    }
-   },
-   "states": [
-    "open",
-    "source"
-   ],
-   "events": [
-    "pointer.enter",
-    "pointer.leave",
-    "focus",
-    "blur",
-    "dismiss",
-    "keydown"
-   ],
-   "callbacks": [
-    "onOpenChange"
-   ],
-   "keyboard": [
-    "Esc 关闭",
-    "focus/blur 触发"
-   ],
-   "aria": [
-    "trigger aria-describedby",
-    "role=tooltip"
-   ],
-   "note": "openDelay/closeDelay 计时由宿主绑定调度"
-  },
-  "tree": {
-   "name": "tree",
-   "zh": "树",
-   "kind": "interactive",
-   "controller": "createTreeController",
-   "render": "renderTree",
-   "root": "div",
-   "appearance": {
-    "classes": "hs-*",
-    "look": "A10/absorbed/无头设计系统/components/tree"
-   },
-   "props": {
-    "nodes": {
-     "type": "array"
-    },
-    "selected": {
-     "type": "array",
-     "controlled": true
-    },
-    "defaultSelected": {
-     "type": "array"
-    },
-    "expanded": {
-     "type": "array",
-     "controlled": true
-    },
-    "defaultExpanded": {
-     "type": "array"
-    },
-    "selectionMode": {
-     "type": "enum",
-     "default": "single",
-     "values": [
-      "single",
-      "multiple"
-     ]
-    },
-    "renderLabel": {
-     "type": "function"
-    },
-    "onSelectedChange": {
-     "type": "function"
-    },
-    "onExpandedChange": {
-     "type": "function"
-    },
-    "className": {
-     "type": "string"
-    }
-   },
-   "states": [
-    "selected",
-    "expanded",
-    "focused"
-   ],
-   "events": [
-    "toggle{id}",
-    "select{id,keep?}",
-    "focus{id}",
-    "keydown"
-   ],
-   "callbacks": [
-    "onSelectedChange",
-    "onExpandedChange"
-   ],
-   "keyboard": [
-    "ArrowDown/Up 移动",
-    "ArrowRight 展开/进子",
-    "ArrowLeft 折叠/回父",
-    "Home/End",
-    "Enter/Space 选中"
-   ],
-   "aria": [
-    "role=tree / treeitem",
-    "aria-expanded aria-selected aria-level aria-multiselectable"
-   ]
   }
- }
 }

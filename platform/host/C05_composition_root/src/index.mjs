@@ -12,7 +12,9 @@ export { CompositionError, isCompositionError } from './errors.mjs';
 
 // 统一应用宿主（多项目装配 / 发现 / 登录会话 / 交付构建）
 export { discoverProjects, applyMount, SECTIONS } from './app/discover.mjs';
-export { createAppHost, resolveProfile, HostError } from './app/server.mjs';
+export { createAppHost, createProjectStore, resolveProfile, HostError } from './app/server.mjs';
+export { AUTH_BACKENDS, createAuthSelector } from './app/server-auth-selector.mjs';
+export { scaffoldProject, recordStartMetric } from './app/scaffold.mjs';
 export {
   renderShellWithPort, loadShellContract, loadShellCapabilities, normalizePageModel, buildNoticePageModel, ShellContractError,
 } from './app/shell-port.mjs';

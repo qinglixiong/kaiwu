@@ -1,0 +1,16 @@
+{
+  "schema": "semantic-exceptions/1",
+  "project": "admin-demo",
+  "owner": "零号",
+  "reason": "RBAC 权限内核演示项目（`runtime: standalone`）：刻意直接装配 D09 casbin 内核的 model='rbac' 展示不同角色看到不同菜单与按钮；验证的是权限内核本身而非业务换装，故显式登记语义豁免。",
+  "review": "演示项目改为声明式意图词装配，或不再直接构造 enforcer 时注销",
+  "entries": [
+    {
+      "file": "projects/admin-demo/shared/core.mjs",
+      "symbol": "rbac",
+      "line": 55,
+      "reason": "createEnforcer('rbac', ps) 演示 D09 casbin RBAC 模型装配，属项目声明而非业务规则",
+      "due": "2027-03-31"
+    }
+  ]
+}

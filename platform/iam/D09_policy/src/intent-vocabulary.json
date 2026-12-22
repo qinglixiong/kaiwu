@@ -1,0 +1,12 @@
+{
+  "schema": "semantic-intent-vocabulary/1",
+  "note": "业务与宿主之间的唯一意图词与分区封闭词表（R-SEM-01/02）：业务只认意图词与最小 ctx，不认角色、权限套或存储实现。改词表须同步 contracts/D08_port/contracts/auth.md、D09 策略内核、规则清单与本文件。",
+  "intents": ["view", "write"],
+  "sections": ["business", "manage"],
+  "businessContext": [
+    "project", "projects", "page", "module", "section", "user", "csrf", "db",
+    "query", "extra", "path", "requestId", "ip", "profile", "can", "require", "audit", "flash"
+  ],
+  "manageOnlyContext": ["session", "auth", "config"],
+  "gate": "governance/J03_rules/门禁/检查语义边界.mjs"
+}

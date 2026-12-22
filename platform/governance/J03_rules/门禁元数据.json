@@ -1,0 +1,429 @@
+{
+  "schema": "gate-metadata/1",
+  "note": "门禁体系的机器可读单一真源：阈值出处、运行预算、规则等级与流程条款锚点。文档与技能只讲原理/流程并指向本文件，不抄数字；检查度量口径.mjs 从本文件派生校验。",
+  "thresholds": {
+    "mccabe": {
+      "metric": "圈复杂度",
+      "value": "建议 ≤10",
+      "source": "McCabe 1976, A Complexity Measure, IEEE TSE SE-2(4):308-320；NIST SP 500-235 同口径",
+      "date": "1976",
+      "reviewWhen": "工具对 switch/&&/catch 计法变化时",
+      "note": "ESLint complexity 默认 20；只在同一工具内比较"
+    },
+    "sonar_cognitive": {
+      "metric": "认知复杂度",
+      "value": "S3776 默认 15（C/C++/ObjC 25），可调",
+      "source": "SonarSource Cognitive Complexity 白皮书 v1.7；社区说明 15 是从 10 调松而来",
+      "date": "2023-08-29",
+      "reviewWhen": "大版本更新阈值或本仓误报频发时",
+      "note": "白皮书不给阈值、不宣称实证验证"
+    },
+    "eslint_lines": {
+      "metric": "函数行数",
+      "value": "max-lines-per-function 默认 50（支持 skipBlankLines/skipComments）",
+      "source": "ESLint 官方文档",
+      "date": "2026-12-22 核对",
+      "reviewWhen": "ESLint 大版本变化时",
+      "note": "体量代理，非复杂度；本仓 80 行是工程取舍"
+    },
+    "esem_2020": {
+      "metric": "认知复杂度实证",
+      "value": "与理解时间 r=0.54，明确不给阈值推荐（as low as possible）",
+      "source": "Muñoz Barón, Wyrich & Wagner, ESEM 2020",
+      "date": "2020",
+      "reviewWhen": "出现新的复杂度实证元分析时",
+      "note": "样本几乎都 ≤15，高值区缺证据；不得冒充行业标准"
+    },
+    "crap": {
+      "metric": "复杂度×覆盖率",
+      "value": "CRAP < 5（高覆盖下约束 CC ≤4）",
+      "source": "Savoia (crap4j) / R. C. Martin",
+      "date": "2026-12-22 核对",
+      "reviewWhen": "覆盖率口径变化时",
+      "note": "仅适用有覆盖率数据的场景"
+    }
+  },
+  "budgets": {
+    "status": "calibrated（2026-12-23）",
+    "softStepMs": 45000,
+    "hardTimeoutMs": 135000,
+    "softTotalFastMs": 3000,
+    "softTotalFullMs": 50000,
+    "brokerErrorAlert": 3,
+    "calibration": "2026-12-23 实测标定：3 次干净全量总耗时 P95×1.2→50s、最慢单步 P95×1.2→45s、硬超时=软单步×3→135s；快子集 3 次 P95×1.2→3s。回归只告警不阻断，重标定照此规程改本文件。"
+  },
+  "rules": {
+    "R-COMPLEX-01": {
+      "level": "L2",
+      "failureMode": "单函数塞多职责、难局部替换，AI 改动爆炸半径大",
+      "proxy": "物理行数（体量代理复杂度，非复杂度本身）",
+      "thresholdRefs": [
+        "eslint_lines",
+        "mccabe",
+        "sonar_cognitive",
+        "esem_2020"
+      ],
+      "knownFalsePositive": "纯声明式长函数",
+      "knownFalseNegative": "短而深嵌套函数",
+      "nextStep": "补分支/嵌套主尺，行数退为兜底"
+    },
+    "R-SEM-01": {
+      "level": "L1",
+      "failureMode": "业务暗含角色/权限套/存储实现语义，换装后业务被迫重写",
+      "owner": "iam/D09_policy/src/intent-vocabulary.json"
+    },
+    "R-SEM-02": {
+      "level": "L1",
+      "failureMode": "业务直接依赖实现标识符且无登记/过期豁免",
+      "owner": "projects/*/semantic-exceptions.json"
+    },
+    "R-ARCH-15": {
+      "level": "L3",
+      "failureMode": "系统声明依赖与实际引用双向漂移",
+      "baseline": "A7+B21"
+    },
+    "R-GOV-20": {
+      "level": "L1",
+      "failureMode": "多代理同工作区无 worktree 隔离导致互相覆盖",
+      "owner": "governance/J04_skills/流程/并行施工流程.md"
+    },
+    "R-GOV-21": {
+      "level": "L1",
+      "failureMode": "交付完就完了，下一会话无锚可接",
+      "owner": "governance/J04_skills/流程/交付与复盘流程.md"
+    },
+    "R-GOV-27": {
+      "level": "L1",
+      "failureMode": "尺子无出处、读数腐烂、调度无超时",
+      "owner": "governance/J03_rules/门禁元数据.json"
+    }
+  },
+  "anchors": [
+    {
+      "file": "governance/J04_skills/技能/governance-role/SKILL.md",
+      "needle": "## 九、教学与说人话",
+      "groups": [
+        "teaching"
+      ]
+    },
+    {
+      "file": "governance/J02_docs/认知地图.md",
+      "needle": "说人话三件套",
+      "groups": [
+        "teaching"
+      ]
+    },
+    {
+      "file": "governance/J02_docs/认知地图.md",
+      "needle": "teach-back",
+      "groups": [
+        "teaching"
+      ]
+    },
+    {
+      "file": "governance/J04_skills/流程/交付与复盘流程.md",
+      "needle": "teach-back",
+      "groups": [
+        "teaching"
+      ]
+    },
+    {
+      "file": "governance/J04_skills/流程/并行施工流程.md",
+      "needle": "教学",
+      "groups": [
+        "teaching"
+      ]
+    },
+    {
+      "file": "governance/J04_skills/技能/governance-role/references/执行卡模板.md",
+      "needle": "教学栏",
+      "groups": [
+        "teaching"
+      ]
+    },
+    {
+      "file": "governance/J04_skills/技能/governance-role/references/执行卡模板.md",
+      "needle": "加载协议",
+      "groups": [
+        "teaching"
+      ]
+    },
+    {
+      "file": "governance/J04_skills/技能/governance-role/references/执行卡模板.md",
+      "needle": "归口回执",
+      "groups": [
+        "teaching"
+      ]
+    },
+    {
+      "file": "governance/J04_skills/技能/governance-role/references/执行卡模板.md",
+      "needle": "第一回合",
+      "groups": [
+        "teaching"
+      ]
+    },
+    {
+      "file": "governance/J04_skills/技能/governance-role/SKILL.md",
+      "needle": "归口回执",
+      "groups": [
+        "teaching"
+      ]
+    },
+    {
+      "file": "governance/J04_skills/技能/governance-role/SKILL.md",
+      "needle": "第一回合",
+      "groups": [
+        "teaching"
+      ]
+    },
+    {
+      "file": "governance/J09_control_plane/加载协议.md",
+      "needle": "第一回合",
+      "groups": [
+        "teaching"
+      ]
+    },
+    {
+      "file": "governance/J04_skills/流程/并行施工流程.md",
+      "needle": "归口回执",
+      "groups": [
+        "teaching"
+      ]
+    },
+    {
+      "file": "governance/J04_skills/流程/并行施工流程.md",
+      "needle": "第一回合",
+      "groups": [
+        "teaching"
+      ]
+    },
+    {
+      "file": "governance/J04_skills/流程/并行施工流程.md",
+      "needle": "子代理/teammates",
+      "groups": [
+        "teaching",
+        "parallel"
+      ]
+    },
+    {
+      "file": "governance/J04_skills/技能/governance-role/SKILL.md",
+      "needle": "R-GOV-20",
+      "groups": [
+        "teaching",
+        "parallel"
+      ]
+    },
+    {
+      "file": "governance/J04_skills/技能/governance-role/references/执行卡模板.md",
+      "needle": "R-GOV-20",
+      "groups": [
+        "teaching",
+        "parallel"
+      ]
+    },
+    {
+      "file": "governance/J04_skills/流程/交付与复盘流程.md",
+      "needle": "下一轮导航",
+      "groups": [
+        "teaching"
+      ]
+    },
+    {
+      "file": "governance/J04_skills/技能/governance-role/references/执行卡模板.md",
+      "needle": "R-GOV-21",
+      "groups": [
+        "teaching",
+        "runway"
+      ]
+    },
+    {
+      "file": "governance/J02_docs/度量标准与门禁设计.md",
+      "needle": "度量卡六要素",
+      "groups": [
+        "teaching"
+      ]
+    },
+    {
+      "file": "governance/J03_rules/规则清单.md",
+      "needle": "尺子是什么",
+      "groups": [
+        "teaching"
+      ]
+    },
+    {
+      "file": "governance/J04_skills/技能/度量标准审查/SKILL.md",
+      "needle": "触发词",
+      "groups": [
+        "teaching"
+      ]
+    },
+    {
+      "file": "governance/J04_skills/技能/度量标准审查/SKILL.md",
+      "needle": "诊断七步",
+      "groups": [
+        "teaching"
+      ]
+    },
+    {
+      "file": "governance/J09_control_plane/加载协议.md",
+      "needle": "度量标准审查/SKILL.md",
+      "groups": [
+        "teaching"
+      ]
+    },
+    {
+      "file": "governance/J04_skills/流程/并行施工流程.md",
+      "needle": "禁止治理会话在同一工作区直接口头分派多个子代理写盘",
+      "groups": [
+        "parallel"
+      ]
+    },
+    {
+      "file": "governance/J04_skills/流程/并行施工流程.md",
+      "needle": "git worktree add ../kaiwu-<域> -b wave1/<域>",
+      "groups": [
+        "parallel"
+      ]
+    },
+    {
+      "file": "governance/J04_skills/流程/交付与复盘流程.md",
+      "needle": "下一轮导航（跑道闭环",
+      "groups": [
+        "runway"
+      ]
+    },
+    {
+      "file": "governance/J04_skills/流程/交付与复盘流程.md",
+      "needle": "需求锚兑现读数",
+      "groups": [
+        "runway"
+      ]
+    },
+    {
+      "file": "governance/J04_skills/流程/交付与复盘流程.md",
+      "needle": "候选下一卡",
+      "groups": [
+        "runway"
+      ]
+    },
+    {
+      "file": "governance/J01_product/产品一页纸.md",
+      "needle": "验收现象",
+      "groups": [
+        "runway"
+      ]
+    },
+    {
+      "file": "governance/J01_product/产品一页纸.md",
+      "needle": "成功度量",
+      "groups": [
+        "runway"
+      ]
+    },
+    {
+      "file": "governance/J02_docs/度量标准与门禁设计.md",
+      "needle": "三条第一性原理",
+      "groups": [
+        "governance"
+      ]
+    },
+    {
+      "file": "governance/J02_docs/度量标准与门禁设计.md",
+      "needle": "L1 不变量",
+      "groups": [
+        "governance"
+      ]
+    },
+    {
+      "file": "governance/J02_docs/度量标准与门禁设计.md",
+      "needle": "L2 启发式阈值",
+      "groups": [
+        "governance"
+      ]
+    },
+    {
+      "file": "governance/J02_docs/度量标准与门禁设计.md",
+      "needle": "L3 观察报告",
+      "groups": [
+        "governance"
+      ]
+    },
+    {
+      "file": "governance/J02_docs/度量标准与门禁设计.md",
+      "needle": "读数不进正文",
+      "groups": [
+        "governance"
+      ]
+    },
+    {
+      "file": "governance/J02_docs/度量标准与门禁设计.md",
+      "needle": "执行架构防卡死",
+      "groups": [
+        "governance"
+      ]
+    },
+    {
+      "file": "governance/J02_docs/度量标准与门禁设计.md",
+      "needle": "门禁自监控与运行预算",
+      "groups": [
+        "governance"
+      ]
+    },
+    {
+      "file": "governance/J02_docs/度量标准与门禁设计.md",
+      "needle": "非阻塞反馈架构",
+      "groups": [
+        "governance"
+      ]
+    },
+    {
+      "file": "governance/J03_rules/规则清单.md",
+      "needle": "governance.metric-standards",
+      "groups": [
+        "governance"
+      ]
+    },
+    {
+      "file": "governance/J03_rules/门禁/检查书写规范.mjs",
+      "needle": "度量卡（R-COMPLEX-01，L2 启发式阈值",
+      "groups": [
+        "governance"
+      ]
+    },
+    {
+      "file": "governance/J04_skills/技能/度量标准审查/SKILL.md",
+      "needle": "常见偏差模式库",
+      "groups": [
+        "governance"
+      ]
+    },
+    {
+      "file": "governance/J04_skills/技能/度量标准审查/SKILL.md",
+      "needle": "调度无超时＝挂死",
+      "groups": [
+        "governance"
+      ]
+    },
+    {
+      "file": "governance/J04_skills/技能/度量标准审查/SKILL.md",
+      "needle": "检查默认阻塞主流程",
+      "groups": [
+        "governance"
+      ]
+    },
+    {
+      "file": "governance/J04_skills/技能/implementation-review/SKILL.md",
+      "needle": "长期三本账",
+      "groups": [
+        "governance"
+      ]
+    },
+    {
+      "file": "governance/J09_control_plane/加载协议.md",
+      "needle": "implementation-review/SKILL.md",
+      "groups": [
+        "governance"
+      ]
+    }
+  ]
+}

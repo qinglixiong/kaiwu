@@ -839,6 +839,7 @@
       "spec": {
         "type": "contract",
         "path": "platform/design-system/A10_design_system/tokens",
+        "definition": "platform/design-system/A10_design_system/tokens/primitives.json",
         "lifecycle": "production",
         "owner": "system:kaiwu/design-system"
       }
@@ -852,6 +853,7 @@
       "spec": {
         "type": "contract",
         "path": "platform/design-system/A10_design_system/components",
+        "definition": "platform/design-system/A10_design_system/registry/component-manifest.schema.json",
         "lifecycle": "production",
         "owner": "system:kaiwu/design-system"
       }
@@ -865,6 +867,7 @@
       "spec": {
         "type": "contract",
         "path": "platform/design-system/A10_design_system/shells",
+        "definition": "platform/design-system/A10_design_system/shells/contract/shell-contract.json",
         "lifecycle": "production",
         "owner": "system:kaiwu/app-shell"
       }
@@ -878,6 +881,7 @@
       "spec": {
         "type": "contract",
         "path": "platform/client-runtime/A03_state/src",
+        "definition": "platform/client-runtime/A03_state/src/index.mjs",
         "lifecycle": "production",
         "owner": "system:kaiwu/client-runtime"
       }
@@ -891,6 +895,7 @@
       "spec": {
         "type": "contract",
         "path": "platform/iam/F04_auth/src",
+        "definition": "platform/iam/F04_auth/src/index.mjs",
         "lifecycle": "production",
         "owner": "system:kaiwu/iam"
       }
@@ -904,6 +909,7 @@
       "spec": {
         "type": "contract",
         "path": "platform/iam/D09_policy/src",
+        "definition": "platform/iam/D09_policy/src/index.mjs",
         "lifecycle": "production",
         "owner": "system:kaiwu/iam"
       }
@@ -917,6 +923,7 @@
       "spec": {
         "type": "contract",
         "path": "platform/contracts/B07_contract/contracts",
+        "definition": "platform/contracts/B07_contract/contracts/resource.md",
         "lifecycle": "production",
         "owner": "system:kaiwu/contracts"
       }
@@ -930,6 +937,7 @@
       "spec": {
         "type": "contract",
         "path": "platform/contracts/D08_port/contracts",
+        "definition": "platform/contracts/D08_port/contracts/runtime.md",
         "lifecycle": "production",
         "owner": "system:kaiwu/contracts"
       }
@@ -943,6 +951,7 @@
       "spec": {
         "type": "contract",
         "path": "platform/resource-engine/I02_codegen/generators",
+        "definition": "platform/resource-engine/I02_codegen/src/index.mjs",
         "lifecycle": "production",
         "owner": "system:kaiwu/resource-engine"
       }
@@ -956,6 +965,7 @@
       "spec": {
         "type": "contract",
         "path": "platform/data/E04_persistence/src",
+        "definition": "platform/data/E04_persistence/src/index.mjs",
         "lifecycle": "production",
         "owner": "system:kaiwu/data"
       }
@@ -969,6 +979,7 @@
       "spec": {
         "type": "contract",
         "path": "platform/integration/F01_message_bus/src",
+        "definition": "platform/integration/F01_message_bus/src/index.mjs",
         "lifecycle": "production",
         "owner": "system:kaiwu/integration"
       }
@@ -982,6 +993,7 @@
       "spec": {
         "type": "contract",
         "path": "platform/host/C05_composition_root/src",
+        "definition": "platform/host/C05_composition_root/src/index.mjs",
         "lifecycle": "production",
         "owner": "system:kaiwu/host"
       }
@@ -995,6 +1007,7 @@
       "spec": {
         "type": "contract",
         "path": "platform/delivery/I01_build/build-all.mjs",
+        "definition": "platform/delivery/I01_build/build-all.mjs",
         "lifecycle": "production",
         "owner": "system:kaiwu/delivery"
       }
@@ -1008,6 +1021,7 @@
       "spec": {
         "type": "contract",
         "path": "platform/delivery/I05_deploy/部署清单.yaml",
+        "definition": "platform/delivery/I05_deploy/部署清单.yaml",
         "lifecycle": "production",
         "owner": "system:kaiwu/delivery"
       }
@@ -1021,6 +1035,7 @@
       "spec": {
         "type": "contract",
         "path": "platform/cross-cutting/H01_observability/src",
+        "definition": "platform/cross-cutting/H01_observability/src/index.mjs",
         "lifecycle": "production",
         "owner": "system:kaiwu/cross-cutting"
       }
@@ -1034,6 +1049,7 @@
       "spec": {
         "type": "contract",
         "path": "platform/quality/J06_scripts/脚本/检查全部.mjs",
+        "definition": "platform/quality/J06_scripts/脚本/检查全部.mjs",
         "lifecycle": "production",
         "owner": "system:kaiwu/quality"
       }
@@ -1047,6 +1063,7 @@
       "spec": {
         "type": "contract",
         "path": "platform/governance/J03_rules/规则清单.md",
+        "definition": "platform/governance/J03_rules/规则清单.md",
         "lifecycle": "production",
         "owner": "system:kaiwu/governance"
       }
@@ -1060,6 +1077,7 @@
       "spec": {
         "type": "contract",
         "path": "platform/governance/J09_control_plane/加载协议.md",
+        "definition": "platform/governance/J09_control_plane/加载协议.md",
         "lifecycle": "production",
         "owner": "system:kaiwu/governance"
       }
@@ -1073,6 +1091,7 @@
       "spec": {
         "type": "contract",
         "path": "platform/ai-platform/G03_model_gateway/src",
+        "definition": "platform/ai-platform/G03_model_gateway/src/index.mjs",
         "lifecycle": "production",
         "owner": "system:kaiwu/ai-platform"
       }

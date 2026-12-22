@@ -45,6 +45,7 @@ commit message 必须带标签（`.githooks/commit-msg` 拒无标签提交；门
 派工前先按 R-GOV-22~25 写 claim（`.local/parallel/claims/`）并核对文件范围不与在途 claim 重叠（`门禁/检查并行范围.mjs`/`检查合并就绪.mjs`）；worker 片段落 `.local/parallel/runs/<batch-id>/agents/<agent-id>/fragment.json`，总控汇总。
 
 口令模板：`按卡施工 S11｜分支 wave1/<域>｜worktree ../kaiwu-<域>｜先读 AGENTS.md→加载协议.md，第一回合只出归口回执等「开工」`。工人触发后按序自读：根 `AGENTS.md` → `加载协议.md`（§七 归口回执）→ 卡全文 → 并行施工流程 → 目标层 README → variant-set-design 施工步；第一回合只给归口回执四行并停下（不调工具），等用户回「开工」再按卡建 worktree/改文件，PR 描述首段贴同一回执（PR Checks 校验非空；交接模板 `.github/PULL_REQUEST_TEMPLATE.md`）。可选：治理者发飞书一行或建 GitHub Issue（标题含卡号）作派工队列；不建常驻派工文档（Git/Issue 即历史）。
+口令模板：`按卡施工 S11｜分支 wave1/<域>｜worktree ../kaiwu-<域>｜先读 AGENTS.md→加载协议.md，第一回合只出归口回执等「开工」`。**子代理/teammates 同样适用本模板与独立 worktree，禁止口头简派或在共享工作区直派多代理写盘（R-GOV-20）**；任何绕过第 0 步的并行施工视为流程违规，验收读数不得当基线。工人触发后按序自读：根 `AGENTS.md` → `加载协议.md`（§七 归口回执）→ 卡全文 → 并行施工流程 → 目标层 README → variant-set-design 施工步；第一回合只给归口回执四行并停下（不调工具），等用户回「开工」再按卡建 worktree/改文件，PR 描述首段贴同一回执（PR Checks 校验非空；交接模板 `.github/PULL_REQUEST_TEMPLATE.md`）。可选：治理者发飞书一行或建 GitHub Issue（标题含卡号）作派工队列；不建常驻派工文档（Git/Issue 即历史）。
 
 ## 五、施工者流程（指针式）
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 门禁：无头组件内化与多宿主薄绑定（A01 契约/渲染 · A02 控制器 · A08 宿主 · I02 生成器）
 // 用法：node governance/J03_rules/门禁/检查组件内化.mjs [--strict]
-// 校验：① 单一契约清单与 A01/A02/A10 实现与外观一一对应；② A01/A02 无头内核零框架/零 DOM 依赖；
+// 校验：① 单一契约清单与外观引用真实在位（look 文件存在且 classes 根类有定义）；② A01/A02 无头内核零框架/零 DOM 依赖；
 //       ③ A08 不直连框架包；④ I02 生成的 React/Vue/WebComponents 薄绑定与契约一致（哈希防手改）。
 import fs from 'node:fs';
 import path from 'node:path';
@@ -202,4 +202,4 @@ if (errors.length) {
   console.error(`✗ 无头组件内化门禁未通过（${errors.length} 项）：\n- ${errors.join('\n- ')}`);
   process.exit(1);
 }
-if (strict || true) console.log(`✓ 无头组件内化与多宿主绑定：${names.length} 组件 · 契约/渲染/控制器/外观/生成物一致（0 红）`);
+console.log(`✓ 无头组件内化与多宿主绑定：${names.length} 组件 · 契约/渲染/控制器/外观/生成物一致（0 红）`);

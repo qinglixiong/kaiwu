@@ -7,12 +7,18 @@
 //   --fast    只跑秒级结构/文档/密钥/流水线子集（pre-commit 用）；全量每批手动一次＋CI 干净检出兜底
 //   --affected      手动快检：结构全量＋只跑受影响层的测试（受影响映射.mjs 算反向依赖闭包）
 //   --affected-tests 在现有集合上附加受影响测试（pre-commit 快子集用）；共享源改动=global 全跑
+//   --async    非阻塞投递：立即返回（不跑检查），把本次请求入队（同工作树指纹防抖合并）
+//   --drain    消费队列中最近一条未完成请求，执行实际检查并写结果文件（可由钩子/调度器触发）
+//   --status-report 秒级读最近一次异步结果与预算告警，不执行任何检查
 //   并行：各门禁互不写共享文件（--fix 的重建在检查前串行完成），故无依赖者并发跑（池 6，KAIWU_POOL 可调），
 //   结果按登记序汇总；单项失败不影响其余项跑完，一次给全结论。
 //   流式：进度逐项实时打到 stderr（▶ 开始 / ✓✗ 结束带耗时），慢项每 10s 一行心跳（KAIWU_HEARTBEAT_MS 可调），
 //   把"看着像卡死"变成"可判断在跑还是卡住"；stdout 仍只在结尾按登记序汇总，--quiet / KAIWU_PROGRESS=0 全静默，
 //   钩子与管道契约不变。
+//   防挂死（行业不变量）：每个子进程硬超时 KAIWU_STEP_TIMEOUT_MS（默认见 门禁元数据.json budgets.hardTimeoutMs）→ SIGTERM → SIGKILL，
+//   超时记为明确失败而非静默挂起；--status 写完 status.json 后同步重建派生产物，消除「跑两遍全量」往返。
 import { spawn, spawnSync } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,9 +28,20 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../../..');
 const writeStatus = process.argv.includes('--status');
 const quiet = process.argv.includes('--quiet');
+const timingMode = process.argv.includes('--timing');
+const onlyArg = process.argv.find((a) => a.startsWith('--only='));
 const fixFirst = process.argv.includes('--fix');
 const fastMode = process.argv.includes('--fast');
 const BUILD_DIR = 'delivery/I01_build';
+
+/* 运行预算与并发参数（必须早于 rebuild/受影响映射使用，避免 TDZ） */
+const POOL = Math.max(1, Number(process.env.KAIWU_POOL || 6));
+const STEP_TIMEOUT = Math.max(1000, Number(process.env.KAIWU_STEP_TIMEOUT_MS || 135000));
+const SOFT_STEP_MS = Math.max(1000, Number(process.env.KAIWU_SOFT_STEP_MS || 45000));
+const SOFT_TOTAL_MS = Math.max(1000, Number(process.env.KAIWU_SOFT_TOTAL_MS || (fastMode ? 3000 : 50000)));
+const BROKER_RE = /CODEBUDDY_BROKER_(DENY|PROTOCOL_ERROR)|Broker records exceeded/g;
+const REPO_ROOT = path.resolve(root, '..');
+const startedAt = Date.now();
 
 /* 每项门禁声明它约束哪些层：'*' 表示全局约束（任一失败，全台转红） */
 const steps = [
@@ -41,6 +58,7 @@ const steps = [
   ['系统自描述与项目装配', ['governance/J03_rules/门禁/检查系统装配.mjs'], '*'],
   ['真实依赖图（系统间实况=声明）', ['governance/J03_rules/门禁/检查依赖图.mjs'], '*'],
   ['黄金路径配方（recipes）', ['governance/J03_rules/门禁/检查配方.mjs'], '*'],
+  ['系统依赖双向对账（R-ARCH-15）', ['governance/J03_rules/门禁/检查系统依赖对账.mjs'], '*'],
   ['单一承载登记', ['governance/J03_rules/门禁/检查承载点.mjs'], '*'],
   ['业务装配套安全默认', ['governance/J03_rules/门禁/检查业务装配套.mjs'], '*'],
   /* --json：本项产出结构化层结构，收尾按摘要打印，--status 复用同一次结果（不再二次 spawnSync 重跑） */
@@ -67,6 +85,11 @@ const steps = [
   ['派生站点发布预检负例', ['--test', 'developer-portal/J10_console/tests/release-preflight.test.mjs'], 'J10'],
   ['构建脚本登记', ['governance/J03_rules/门禁/检查构建脚本.mjs'], 'I01'],
   ['规则与门禁可追溯', ['governance/J03_rules/门禁/检查规则追溯.mjs'], 'J03'],
+  ['并行开工与派工纪律（R-GOV-20）', ['governance/J03_rules/门禁/检查并行开工.mjs'], 'J03'],
+  ['跑道闭环与交接导航（R-GOV-21）', ['governance/J03_rules/门禁/检查跑道闭环.mjs'], 'J03'],
+  ['度量标准与门禁设计口径（R-GOV-27）', ['governance/J03_rules/门禁/检查度量口径.mjs'], 'J03'],
+  ['语义边界（意图词·分区·豁免台账）', ['governance/J03_rules/门禁/检查语义边界.mjs'], '*'],
+  ['语义边界负例自测', ['governance/J03_rules/门禁/检查语义边界.mjs', '--self-test'], '*'],
   ['书写规范（基线只减不增）', ['governance/J03_rules/门禁/检查书写规范.mjs'], '*'],
   ['帮助一致性（R-HELP-01）', ['governance/J03_rules/门禁/检查帮助.mjs', '--strict'], '*'],
   ['脚本可用性', ['governance/J03_rules/门禁/检查脚本可用.mjs'], 'J06'],
@@ -114,11 +137,11 @@ const steps = [
   ['D03 实体层内测试', ['--test', 'resource-engine/D03_entity/tests/entity.test.mjs'], 'D03'],
   ['D04 值对象层内测试', ['--test', 'resource-engine/D04_value_object/tests/value-object.test.mjs', 'resource-engine/D04_value_object/tests/query-kernel.test.mjs'], 'D04'],
   ['D06 不变量层内测试', ['--test', 'resource-engine/D06_invariant/tests/invariant.test.mjs', 'resource-engine/D06_invariant/tests/optimistic-concurrency.test.mjs', 'resource-engine/D06_invariant/tests/state-machine.test.mjs'], 'D06'],
-  ['D09 权限策略内核层内测试', ['--test', 'iam/D09_policy/tests/policy-kernel.test.mjs', 'iam/D09_policy/tests/menu-model.test.mjs', 'iam/D09_policy/tests/data-scope.test.mjs', 'iam/D09_policy/tests/scaffold-permission.test.mjs'], 'D09'],
-  ['项目端到端测试（全部标准项目）', ['--test', '../projects/cockpit/tests/cockpit.test.mjs', '../projects/cockpit/tests/help.test.mjs', '../projects/crud-kit/tests/mount.test.mjs', '../projects/storefront/tests/storefront.test.mjs', '../projects/admin-demo/tests/admin-demo.test.mjs', '../projects/admin-scaffold/tests/app.test.mjs', '../projects/admin-scaffold/tests/log-view.test.mjs', '../projects/cooladmin/tests/permission.test.mjs', '../projects/console/tests/console.test.mjs'], 'C05'],
+  ['D09 权限策略内核层内测试', ['--test', 'iam/D09_policy/tests/policy-kernel.test.mjs', 'iam/D09_policy/tests/menu-model.test.mjs', 'iam/D09_policy/tests/data-scope.test.mjs', 'iam/D09_policy/tests/scaffold-permission.test.mjs', 'iam/D09_policy/tests/permission-set-equivalence.test.mjs'], 'D09'],
+  ['项目端到端测试（全部标准项目）', ['--test', '../projects/cockpit/tests/cockpit.test.mjs', '../projects/cockpit/tests/help.test.mjs', '../projects/crud-kit/tests/mount.test.mjs', '../projects/storefront/tests/storefront.test.mjs', '../projects/storefront/tests/backend-switch.test.mjs', '../projects/admin-demo/tests/admin-demo.test.mjs', '../projects/admin-scaffold/tests/app.test.mjs', '../projects/admin-scaffold/tests/log-view.test.mjs', '../projects/cooladmin/tests/permission.test.mjs', '../projects/console/tests/console.test.mjs'], 'C05'],
   ['D01 领域服务层内测试', ['--test', 'resource-engine/D01_service/tests/codegen.test.mjs', 'resource-engine/D01_service/tests/log-stats.test.mjs', 'resource-engine/D01_service/tests/crud-rules.test.mjs', 'resource-engine/D01_service/tests/crud-kit-rules.test.mjs', 'resource-engine/D01_service/tests/crud-csv.test.mjs', 'resource-engine/D01_service/tests/automation-rules.test.mjs', 'resource-engine/D01_service/tests/data-policy-report.test.mjs', 'resource-engine/D01_service/tests/ai-rules.test.mjs'], 'D01'],
   ['C01 应用服务层内测试', ['--test', 'resource-engine/C01_service/tests/service.test.mjs', 'resource-engine/C01_service/tests/crud-kit.test.mjs', 'resource-engine/C01_service/tests/crud-kit-v2.test.mjs', 'resource-engine/C01_service/tests/crud-kit-s28.test.mjs', 'resource-engine/C01_service/tests/use-case-kit.test.mjs', 'resource-engine/C01_service/tests/approvals.test.mjs', 'resource-engine/C01_service/tests/data-ops-report-jobs.test.mjs', 'resource-engine/C01_service/tests/ai-ops-tenant.test.mjs'], 'C01'],
-  ['C05 装配层内测试', ['--test', 'host/C05_composition_root/tests/composition-root.test.mjs', 'host/C05_composition_root/tests/routing.test.mjs', 'host/C05_composition_root/tests/crud-wiring.test.mjs', 'host/C05_composition_root/tests/crud-wiring-v2.test.mjs', 'host/C05_composition_root/tests/crud-system.test.mjs', 'host/C05_composition_root/tests/crud-automation.test.mjs', 'host/C05_composition_root/tests/crud-data-ops.test.mjs', 'host/C05_composition_root/tests/crud-ai-ops.test.mjs', 'host/C05_composition_root/tests/shell-port.test.mjs', 'host/C05_composition_root/tests/host-hardening.test.mjs'], 'C05'],
+  ['C05 装配层内测试', ['--test', 'host/C05_composition_root/tests/composition-root.test.mjs', 'host/C05_composition_root/tests/routing.test.mjs', 'host/C05_composition_root/tests/crud-wiring.test.mjs', 'host/C05_composition_root/tests/crud-wiring-v2.test.mjs', 'host/C05_composition_root/tests/crud-system.test.mjs', 'host/C05_composition_root/tests/crud-automation.test.mjs', 'host/C05_composition_root/tests/crud-data-ops.test.mjs', 'host/C05_composition_root/tests/crud-ai-ops.test.mjs', 'host/C05_composition_root/tests/shell-port.test.mjs', 'host/C05_composition_root/tests/host-hardening.test.mjs', 'host/C05_composition_root/tests/scaffold-golden-path.test.mjs'], 'C05'],
   ['A03 状态层内测试', ['--test', 'client-runtime/A03_state/tests/state.test.mjs', 'client-runtime/A03_state/tests/store.test.mjs', 'client-runtime/A03_state/tests/crud.test.mjs', 'client-runtime/A03_state/tests/crud-v2.test.mjs', 'client-runtime/A03_state/tests/offline-state.test.mjs'], 'A03'],
   ['A06 端侧数据访问层内测试', ['--test', 'client-runtime/A06_data_access/tests/memory_data_source.test.mjs', 'client-runtime/A06_data_access/tests/remote_data_source.test.mjs', 'client-runtime/A06_data_access/tests/crud_client.test.mjs', 'client-runtime/A06_data_access/tests/crud_client-v2.test.mjs', 'client-runtime/A06_data_access/tests/offline-client.test.mjs'], 'A06'],
   ['I03 测试与验收层内测试', ['--test', 'quality/I03_test/tests/b07_wire_contract.test.mjs', 'quality/I03_test/tests/parity.test.mjs', 'quality/I03_test/tests/swap_store_zero_change.test.mjs', 'quality/I03_test/tests/e2e_skeleton.test.mjs', 'quality/I03_test/tests/crud_kit_e2e.test.mjs', 'quality/I03_test/tests/crud_kit_v2_e2e.test.mjs', 'quality/I03_test/tests/crud_kit_s29_e2e.test.mjs', 'quality/I03_test/tests/crud_kit_s30_e2e.test.mjs', 'quality/I03_test/tests/crud_kit_s31_e2e.test.mjs', 'quality/I03_test/tests/shell-contract.test.mjs', 'quality/I03_test/tests/platform-entry.test.mjs', 'quality/I03_test/tests/delivery-manifest.test.mjs'], 'I03'],
@@ -146,7 +169,64 @@ const steps = [
   ['G07 模型托管与推理层内测试', ['--test', 'ai-platform/G07_inference/tests/inference.test.mjs'], 'G07'],
   ['G08 评测与护栏层内测试', ['--test', 'ai-platform/G08_evaluation/tests/evals-guardrails.test.mjs', 'ai-platform/G08_evaluation/tests/ai-eval.test.mjs'], 'G08'],
   ['G09 模型训练与微调层内测试', ['--test', 'ai-platform/G09_training/tests/training.test.mjs'], 'G09'],
+  ['A05 端侧计算层内结构', ['governance/J03_rules/门禁/检查A05层内.mjs'], 'A05'],
+  ['J05 资产与模板层内结构', ['governance/J03_rules/门禁/检查J05层内.mjs'], 'J05'],
 ];
+
+/* 非阻塞反馈通道（投递-消费）：开发态立即返回，检查异步执行，结果幂等落地，异常才提示。
+   发布/合并门禁仍走同步默认模式，不牺牲 CI 信用。 */
+const ASYNC_ROOT = path.resolve(root, '..');
+const ASYNC_DIR = path.join(ASYNC_ROOT, '.local/metrics');
+const QUEUE_FILE = path.join(ASYNC_DIR, 'gate-queue.jsonl');
+const RESULTS_DIR = path.join(ASYNC_DIR, 'gate-results');
+const readQueue = () => fs.existsSync(QUEUE_FILE)
+  ? fs.readFileSync(QUEUE_FILE, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l))
+  : [];
+const worktreeHash = () => crypto.createHash('sha256')
+  .update(spawnSync('git', ['status', '--porcelain', '--untracked-files=normal'], { cwd: ASYNC_ROOT, encoding: 'utf8' }).stdout || '')
+  .digest('hex').slice(0, 16);
+const resultOf = (runId) => path.join(RESULTS_DIR, `${runId}.json`);
+
+if (process.argv.includes('--async')) {
+  fs.mkdirSync(ASYNC_DIR, { recursive: true });
+  const hash = worktreeHash();
+  const pending = readQueue().filter((q) => !fs.existsSync(resultOf(q.runId)));
+  const dup = pending.find((q) => q.hash === hash);
+  if (dup) { console.log(`已入队（防抖合并，工作树未变）：runId=${dup.runId}；--drain 执行，--status-report 查看`); process.exit(0); }
+  const runId = `${Date.now().toString(36)}-${crypto.randomBytes(3).toString('hex')}`;
+  fs.appendFileSync(QUEUE_FILE, JSON.stringify({ runId, ts: new Date().toISOString(), hash, args: process.argv.slice(2).filter((a) => a !== '--async') }) + '\n');
+  console.log(`已异步投递：runId=${runId}（不阻塞开发；--drain 执行，--status-report 查看结论）`);
+  process.exit(0);
+}
+
+if (process.argv.includes('--drain')) {
+  const req = readQueue().reverse().find((q) => !fs.existsSync(resultOf(q.runId)));
+  if (!req) { console.log('[异步检查] 队列无未完成请求'); process.exit(0); }
+  fs.mkdirSync(RESULTS_DIR, { recursive: true });
+  const t0 = Date.now();
+  const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...req.args], {
+    cwd: root, encoding: 'utf8', timeout: 600000,
+  });
+  const lines = ((r.stdout || '') + '\n' + (r.stderr || '')).split('\n');
+  const summary = lines.filter((l) => /^\[预算\]|^统一检查(失败|通过)|^\s*! /.test(l)).slice(-12);
+  const rec = {
+    runId: req.runId, ts: new Date().toISOString(), durationMs: Date.now() - t0,
+    code: r.status, hash: req.hash, timedOut: r.error?.code === 'ETIMEDOUT', summary,
+  };
+  fs.writeFileSync(resultOf(req.runId), JSON.stringify(rec, null, 2));
+  console.log(`[异步检查] 完成 runId=${req.runId} code=${r.status}（${(rec.durationMs / 1000).toFixed(1)}s）`);
+  for (const l of summary) console.log('  ' + l);
+  process.exit(r.status === 0 ? 0 : 1);
+}
+
+if (process.argv.includes('--status-report')) {
+  const files = fs.existsSync(RESULTS_DIR) ? fs.readdirSync(RESULTS_DIR).filter((f) => f.endsWith('.json')).sort() : [];
+  if (!files.length) { console.log('[异步检查] 尚无完成结果'); process.exit(0); }
+  const latest = JSON.parse(fs.readFileSync(path.join(RESULTS_DIR, files[files.length - 1]), 'utf8'));
+  const alerts = [...latest.summary.filter((l) => l.startsWith('[预算]') || l.startsWith('统一检查失败')), ...(latest.timedOut ? ['[TIMEOUT]'] : [])];
+  console.log(`[异步检查] runId=${latest.runId} 结论=${latest.code === 0 ? '绿' : '红'} 耗时=${(latest.durationMs / 1000).toFixed(1)}s${alerts.length ? '；需关注：' + alerts.join(' | ') : '；无异常'}`);
+  process.exit(0);
+}
 
 /* --fix：先按登记重建全部生成物（构建脚本登记门禁保证"登记=可重建"），再走检查。
    目的：改一处源 → 不用人肉「重建→再检查」两段往返，一轮就能给出结论。 */
@@ -155,6 +235,7 @@ function rebuild() {
   const r = spawnSync(process.execPath, [path.join(root, BUILD_DIR, 'build-all.mjs')], {
     cwd: root,
     stdio: quiet ? 'pipe' : 'inherit',
+    timeout: STEP_TIMEOUT,
   });
   if (r.status !== 0) {
     console.error('✗ 重建失败：I01 build-all.mjs');
@@ -162,7 +243,7 @@ function rebuild() {
   }
   const repoRoot = path.resolve(root, '..');
   const derivedScript = path.join(root, 'delivery/I01_build/generators/derived-project/build.mjs');
-  spawnSync(process.execPath, [derivedScript], { cwd: repoRoot, stdio: quiet ? 'pipe' : 'inherit' });
+  spawnSync(process.execPath, [derivedScript], { cwd: repoRoot, stdio: quiet ? 'pipe' : 'inherit', timeout: STEP_TIMEOUT });
 }
 
 if (fixFirst) rebuild();
@@ -172,8 +253,7 @@ if (fixFirst) rebuild();
 const FAST_NAMES = new Set([
   '目录结构', '项目层与统一装配', '层表口径一致', '依赖方向与内核纯性', '归位判定唯一源', '文档链接与白名单', '单一承载登记', '密钥不入库',
   '层内标准数据与生成物', '书写规范（基线只减不增）', '帮助一致性（R-HELP-01）', '软件目录（15 系统·83 层归位）', '系统自描述与项目装配',
-  '流水线单一', '规则与门禁可追溯', '真实依赖图（系统间实况=声明）', '黄金路径配方（recipes）', '壳槽位节奏', '部署清单合规', '构建脚本登记', '并行文件范围与写前复核', '并行锁与占用租约', '并行子代理片段契约', '合并就绪与冲突预检', '原生控件残留', '起手模板 landing·workbench',
-
+  '流水线单一', '规则与门禁可追溯', '真实依赖图（系统间实况=声明）', '黄金路径配方（recipes）', '壳槽位节奏', '部署清单合规', '构建脚本登记', '并行文件范围与写前复核', '并行锁与占用租约', '并行子代理片段契约', '合并就绪与冲突预检', '原生控件残留', '起手模板 landing·workbench', '并行开工与派工纪律（R-GOV-20）', '跑道闭环与交接导航（R-GOV-21）', '度量标准与门禁设计口径（R-GOV-27）', '语义边界（意图词·分区·豁免台账）', '语义边界负例自测',
 ]);
 
 /* 产物可复现（干净检出）只对「已提交树」有意义：pre-commit 面对的是含未提交编辑的工作树，
@@ -188,7 +268,7 @@ const affectedMode = process.argv.includes('--affected');
 const affectedTests = process.argv.includes('--affected-tests');
 let amap = null;
 if (affectedMode || affectedTests) {
-  const r = spawnSync(process.execPath, [path.join(root, 'quality/J06_scripts/脚本/受影响映射.mjs'), affectedTests ? '--staged' : '--worktree', '--json'], { cwd: root, encoding: 'utf8' });
+  const r = spawnSync(process.execPath, [path.join(root, 'quality/J06_scripts/脚本/受影响映射.mjs'), affectedTests ? '--staged' : '--worktree', '--json'], { cwd: root, encoding: 'utf8', timeout: STEP_TIMEOUT });
   try { amap = JSON.parse(r.stdout); } catch { amap = null; }
   if (!amap) { console.error('! 受影响映射取不到，退回全量测试'); amap = { global: true, layers: [] }; }
 }
@@ -200,6 +280,11 @@ if (affectedTests) {
   activeSteps = activeSteps.concat(extra);
 }
 if (amap && !quiet) console.log(`受影响：${amap.global ? 'global（共享源改动）' : amap.layers.join(', ') || '无层'}；测试按此过滤`);
+if (onlyArg) {
+  const terms = onlyArg.slice('--only='.length).split(',').map((s) => s.trim()).filter(Boolean);
+  activeSteps = activeSteps.filter((s) => terms.some((t) => s[0].includes(t)));
+  if (!activeSteps.length) { console.error(`--only 未匹配到任何门禁项：${terms.join('、')}`); process.exit(1); }
+}
 
 /* 收口边界（R-GOV-26）：全量检查要求工作区干净；--fast/--affected/--affected-tests/pre-commit 属过程调试，
    只保留观察不传 --close，避免在途改动被误判为红灯（收口前仍须提交到任务分支再跑全量）。 */
@@ -210,8 +295,6 @@ if (processMode) {
     : s));
 }
 
-/* 并发池：门禁皆只读（重建已在前面串行完成），互不写共享文件，可安全并行 */
-const POOL = Math.max(1, Number(process.env.KAIWU_POOL || 6));
 const total = activeSteps.length;
 
 /* 进度走 stderr：stdout 留给收尾汇总（管道/钩子只读 stdout），互不污染 */
@@ -235,13 +318,26 @@ const heartbeat = progressOn
   : null;
 heartbeat?.unref?.();
 
-const runOne = (args, env = null) => new Promise((resolve) => {
+const runOne = (args, env = null, name = '') => new Promise((resolve) => {
+  const t0 = Date.now();
   const c = spawn(process.execPath, args, { cwd: root, env: env ? { ...process.env, ...env } : process.env });
-  let out = '', err = '';
+  let out = '', err = '', done = false;
+  const finish = (code, extra = '') => {
+    if (done) return;
+    done = true;
+    clearTimeout(timer);
+    const allErr = err + extra;
+    resolve({ code, out, err: allErr, ms: Date.now() - t0, brokerErrors: (allErr.match(BROKER_RE) || []).length });
+  };
+  const timer = setTimeout(() => {
+    try { c.kill('SIGTERM'); } catch {}
+    setTimeout(() => { try { c.kill('SIGKILL'); } catch {} }, 2000).unref();
+    finish(1, `\n[TIMEOUT] 单项超过 ${STEP_TIMEOUT}ms 已强制终止：${name}`);
+  }, STEP_TIMEOUT);
   c.stdout.on('data', (d) => { out += d; });
   c.stderr.on('data', (d) => { err += d; });
-  c.on('close', (code) => resolve({ code, out, err }));
-  c.on('error', () => resolve({ code: 1, out, err: err + '\nspawn 失败' }));
+  c.on('close', (code) => finish(code));
+  c.on('error', (e) => finish(1, `\nspawn 失败：${e.message}`));
 });
 
 /* 调度顺序（Nx critical-path / dynamic packing 同思路）：按上一轮实测耗时降序派发（LPT），
@@ -267,11 +363,11 @@ if (precheckIdx >= 0) {
   const startedAt = Date.now();
   running.set(precheckIdx, { name, startedAt });
   progressWrite(`▶ [${++begun}/${total}] ${name}`);
-  const r = await runOne(args);
+  const r = await runOne(args, null, name);
   const ok = r.code === 0;
   const ms = Date.now() - startedAt;
   running.delete(precheckIdx);
-  results[precheckIdx] = { name, ok, layer, out: r.out, err: r.err, ms };
+  results[precheckIdx] = { name, ok, layer, out: r.out, err: r.err, ms, brokerErrors: r.brokerErrors };
   progressWrite(`${ok ? '✓' : '✗'} [${++finished}/${total}] ${name} ${elapsed(ms)}`);
   if (!ok) failed++;
 }
@@ -281,16 +377,17 @@ async function worker() {
   while (cursor < dispatchOrder.length) {
     const i = dispatchOrder[cursor++];
     const [name, args, layer] = activeSteps[i];
-    const startedAt = Date.now();
-    running.set(i, { name, startedAt });
+    const stepStartedAt = Date.now();
+    running.set(i, { name, startedAt: stepStartedAt });
     progressWrite(`▶ [${++begun}/${total}] ${name}`);
-    const r = await runOne(args, stepEnv);
+    const r = await runOne(args, stepEnv, name);
     const ok = r.code === 0;
-    const ms = Date.now() - startedAt;
+    const ms = Date.now() - stepStartedAt;
     running.delete(i);
-    results[i] = { name, ok, layer, out: r.out, err: r.err, ms };
+    results[i] = { name, ok, layer, out: r.out, err: r.err, ms, brokerErrors: r.brokerErrors };
     progressWrite(`${ok ? '✓' : '✗'} [${++finished}/${total}] ${name} ${elapsed(ms)}`);
     if (!ok) failed++;
+    if (!quiet) console.log(`  [${i + 1}/${activeSteps.length}] ${ok ? '✓' : '✗'} ${name}（${(r.ms / 1000).toFixed(1)}s）`);
   }
 }
 const wallStart = Date.now();
@@ -318,6 +415,43 @@ const printStructure = (st) => {
   for (const e of st.errors || []) console.log(`  ✗ ${e}`);
   for (const w of st.warnings || []) console.log(`  ! ${w}`);
 };
+
+const totalMs = Date.now() - startedAt;
+const doneResults = results.filter(Boolean);
+const overSoft = doneResults.filter((s) => s.ms > SOFT_STEP_MS);
+const brokerErrors = doneResults.reduce((a, s) => a + (s.brokerErrors || 0), 0);
+const overTotal = totalMs > SOFT_TOTAL_MS;
+const mode = fastMode ? 'fast' : onlyArg ? 'only' : affectedMode ? 'affected' : 'full';
+
+/* 自监控遥测：每次运行追加一行结构化记录（.local/metrics 不入 Git，沿用 start-project.jsonl 范式） */
+const metricsFile = path.join(REPO_ROOT, '.local/metrics/gate-runs.jsonl');
+let prevTotalMs = null;
+try {
+  const lines = fs.readFileSync(metricsFile, 'utf8').trim().split('\n');
+  const sameMode = lines.reverse().map((l) => JSON.parse(l)).find((r) => r.mode === mode);
+  if (sameMode) prevTotalMs = sameMode.totalMs;
+} catch {}
+try {
+  fs.mkdirSync(path.dirname(metricsFile), { recursive: true });
+  fs.appendFileSync(metricsFile, JSON.stringify({
+    ts: new Date().toISOString(), mode, totalMs, totalBudgetMs: SOFT_TOTAL_MS, overTotal,
+    pool: POOL, steps: activeSteps.length, failed, overSoftStep: overSoft.length,
+    brokerErrors, prevTotalMs,
+    slow: [...doneResults].sort((a, b) => b.ms - a.ms).slice(0, 12)
+      .map((s) => ({ name: s.name, ms: s.ms, ok: s.ok, overBudget: s.ms > SOFT_STEP_MS, timedOut: s.err?.includes('[TIMEOUT]') ?? false, brokerErrors: s.brokerErrors || 0 })),
+  }) + '\n');
+} catch (e) { console.warn(`! 遥测写入失败：${e.message}`); }
+
+if (timingMode) {
+  const slow = [...doneResults].sort((a, b) => b.ms - a.ms).slice(0, 12);
+  console.log(`\n[计时] 池=${POOL} 项数=${activeSteps.length} 总耗时=${(totalMs / 1000).toFixed(1)}s；最慢 12 项：`);
+  for (const s of slow) console.log(`  ${String(s.ms).padStart(6)}ms  ${s.ok ? '✓' : '✗'} ${s.name}`);
+}
+if (overSoft.length || overTotal || brokerErrors >= 3) {
+  const delta = prevTotalMs == null ? '' : `，较上次同模式 ${totalMs >= prevTotalMs ? '+' : ''}${(((totalMs - prevTotalMs) / prevTotalMs) * 100).toFixed(0)}%`;
+  console.log(`[预算] 总耗时 ${(totalMs / 1000).toFixed(1)}s / 软预算 ${(SOFT_TOTAL_MS / 1000).toFixed(0)}s${overTotal ? '（超）' : ''}${delta}；超单步软预算 ${(SOFT_STEP_MS / 1000).toFixed(0)}s 的项 ${overSoft.length} 个；broker 错误 ${brokerErrors}${brokerErrors >= 3 ? '（环境噪声，读数不可信）' : ''}`);
+  for (const s of overSoft.slice(0, 5)) console.log(`  ! ${s.name} ${(s.ms / 1000).toFixed(1)}s`);
+}
 
 for (const s of results) {
   const st = structured(s);
@@ -440,6 +574,13 @@ if (writeStatus && !fastMode) {
   /* status.json 是运行态上传元数据，紧凑写入以节省整站上传预算 */
   fs.writeFileSync(out, JSON.stringify(status));
   console.log(`\n已写出检查状态：${path.relative(statusRepoRoot, out)}`);
+  /* 状态写入改变了派生产物输入：同一进程内立刻重建，消除「--status 后再跑一遍全量」的往返 */
+  const derivedBuild = path.join(root, 'delivery/I01_build/generators/derived-project/build.mjs');
+  const rb = spawnSync(process.execPath, [derivedBuild], {
+    cwd: statusRepoRoot, stdio: quiet ? 'pipe' : 'inherit', timeout: STEP_TIMEOUT,
+  });
+  if (rb.status !== 0) console.error('✗ --status 后重建派生产物失败，请手动重跑 derived-project/build.mjs');
+  else console.log('✓ 已同步重建派生产物（无需再跑第二遍全量）');
 }
 
 if (failed) {

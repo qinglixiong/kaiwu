@@ -21,6 +21,9 @@
 //     R-ERR-03 空 catch：catch 块体仅空白。
 //     R-FMT-01 极简格式：行尾空白、文件末尾缺换行、Tab 缩进（模板字符串内不计）；仅报告不自动修复。
 //
+// 度量卡（R-COMPLEX-01，L2 启发式阈值）：唯一真源＝governance/J03_rules/门禁元数据.json 的 rules["R-COMPLEX-01"]
+//   与 thresholds；本文件不抄具体出处数字，改口径只改元数据一处。
+//
 // 用法：
 //   node platform/governance/J03_rules/门禁/检查书写规范.mjs
 //   node platform/governance/J03_rules/门禁/检查书写规范.mjs --report

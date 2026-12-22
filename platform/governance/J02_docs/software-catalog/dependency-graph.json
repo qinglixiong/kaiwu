@@ -441,7 +441,7 @@
     {
       "from": "C05",
       "to": "F04",
-      "count": 1
+      "count": 2
     },
     {
       "from": "C05",
@@ -693,7 +693,7 @@
     {
       "from": "host",
       "to": "iam",
-      "count": 2
+      "count": 3
     },
     {
       "from": "host",
@@ -897,12 +897,12 @@
     "systems": 15,
     "layers": 83,
     "projects": 7,
-    "platformFilesScanned": 623,
+    "platformFilesScanned": 634,
     "layerEdges": 66,
     "systemEdges": 27,
     "projectEdges": 25,
-    "layerEdgeOccurrences": 134,
-    "systemEdgeOccurrences": 94,
+    "layerEdgeOccurrences": 135,
+    "systemEdgeOccurrences": 95,
     "projectEdgeOccurrences": 86
   }
 }

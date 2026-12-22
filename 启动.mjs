@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 // 开物 · 统一启动入口（零依赖）
 //   node 启动.mjs            开发入口：自动发现 projects/ 全部项目，一个地址同源起页面与 /api（页面右下角可切换项目）
+//   node 启动.mjs public     开发入口 + cpolar 公网 HTTPS 隧道（手机可访问，沿用开物登录）
 //   node 启动.mjs open <路径> 复用已运行的默认开发服务打开页面；没有才启动默认 dev 服务（打开验收台走 open /console/）
 //   node 启动.mjs list       列出项目/模块/页面/入口（人视角的应用地图）
+//   node 启动.mjs new <id> [标题]  生成最小可跑项目骨架并埋点（起项目黄金路径）
 //   node 启动.mjs <剖面>      按 shell.config.mjs 的 apps 剖面起（仅交付/调试单剖面用，不作为日常开发入口）
 //   node 启动.mjs build cockpit | build all   交付构建到 output/<剖面>/
 //   node 启动.mjs new <id> [标题] --template landing|workbench  按起手模板新建项目（A10 templates 唯一源）
@@ -12,11 +14,14 @@ import { createServer } from 'node:net';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import config from './shell.config.mjs';
-import { createAppHost, discoverProjects, buildDelivery } from './platform/host/C05_composition_root/src/index.mjs';
+import { createAppHost, discoverProjects, buildDelivery, scaffoldProject, recordStartMetric } from './platform/host/C05_composition_root/src/index.mjs';
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
-const args = process.argv.slice(2);
+let args = process.argv.slice(2);
 let cmd = args[0] ?? 'dev';
+let publicTunnel = args.includes('--public') || args.includes('--cpolar') || process.env.KAIWU_PUBLIC === '1';
+if (cmd === 'public') { publicTunnel = true; cmd = 'dev'; args = args.slice(1); }
+args = args.filter((a) => a !== '--public' && a !== '--cpolar');
 
 function lanAddresses() {
   const out = [];
@@ -47,6 +52,30 @@ async function pickPort(host) {
     }
   }
   return configured;
+}
+
+function startPublicTunnel(port) {
+  const child = spawn('cpolar', ['http', String(port), '-log', 'stdout'], { stdio: ['ignore', 'pipe', 'pipe'] });
+  let output = '';
+  let announced = false;
+  const scan = (chunk) => {
+    if (announced) return;
+    output += String(chunk);
+    const m = output.match(/Tunnel established at (https?:\/\/[^\s"']+)/) || output.match(/"PublicUrl":"(https?:\/\/[^"]+)"/);
+    if (!m) return;
+    announced = true;
+    console.log(`  公网访问（手机）：${m[1]}`);
+    console.log('  公网链接随本次启动有效，关闭服务即断开；业务数据沿用开物账号登录。');
+  };
+  child.stdout.on('data', scan);
+  child.stderr.on('data', scan);
+  child.once('error', (e) => {
+    console.warn(`  ! 公网隧道启动失败：${e.code === 'ENOENT' ? '未找到 cpolar 命令' : e.message}`);
+  });
+  child.once('exit', (code) => {
+    if (!announced) console.warn(`  ! cpolar 隧道提前退出（退出码 ${code}），请检查 cpolar authtoken 或网络`);
+  });
+  return child;
 }
 
 function openUrl(url) {
@@ -148,6 +177,13 @@ async function main() {
   }
   if (app.initialAdminPassword) console.log(`  首次启动管理员账号：admin / ${app.initialAdminPassword}（仅本次输出；首次登录后须修改密码）\n`);
   else console.log('  管理员账号：admin（初始密码见首次启动输出；首次登录后须修改密码）\n');
+  if (publicTunnel) {
+    const tunnel = startPublicTunnel(addr.port);
+    const stopTunnel = () => { try { tunnel.kill('SIGTERM'); } catch { /* 进程可能已退出 */ } };
+    process.once('SIGINT', () => { stopTunnel(); process.exit(0); });
+    process.once('SIGTERM', () => { stopTunnel(); process.exit(0); });
+    process.once('exit', stopTunnel);
+  }
   if (process.env.KAIWU_OPEN === '1') {
     const first = app.mounted.find((p) => p.runtime === 'standalone' && p.entry);
     const route = openPath || process.env.KAIWU_OPEN_PATH || (first ? first.entry : (app.mounted[0]?.defaultPage?.route ?? '/'));

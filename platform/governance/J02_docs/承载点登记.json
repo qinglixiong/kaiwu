@@ -303,6 +303,34 @@
         "delivery/I01_build/generators/recipes"
       ],
       "gate": "governance/J03_rules/门禁/检查配方.mjs"
+    },
+    {
+      "id": "semantic.intents",
+      "topic": "语义边界封闭词表：业务意图词、分区与 ctx 暴露面（R-SEM-01/02 意图词封闭、分区隔离、负向清单与豁免台账的唯一判据）",
+      "owner": "iam/D09_policy/src/intent-vocabulary.json",
+      "projections": [],
+      "gate": "governance/J03_rules/门禁/检查语义边界.mjs"
+    },
+    {
+      "id": "governance.metric-standards",
+      "topic": "度量标准与门禁设计元口径：L1 不变量/L2 启发式阈值/L3 观察报告三层分类、度量卡六要素、读数不进正文与准入要求",
+      "owner": "governance/J02_docs/度量标准与门禁设计.md",
+      "projections": [],
+      "gate": "governance/J03_rules/门禁/检查度量口径.mjs"
+    },
+    {
+      "id": "skill.metric-review",
+      "topic": "度量标准审查技能（发现尺子/阈值/指标偏差时的诊断七步、偏差模式库与一手阈值速查的操作入口）",
+      "owner": "governance/J04_skills/技能/度量标准审查/SKILL.md",
+      "projections": [],
+      "gate": "governance/J03_rules/门禁/检查度量口径.mjs"
+    },
+    {
+      "id": "governance.metric-data",
+      "topic": "门禁体系机器可读单一真源：阈值出处、运行预算、规则等级与流程条款锚点（文档与技能只留指针，不抄数字）",
+      "owner": "governance/J03_rules/门禁元数据.json",
+      "projections": [],
+      "gate": "governance/J03_rules/门禁/检查度量口径.mjs"
     }
   ],
   "indexes": [
