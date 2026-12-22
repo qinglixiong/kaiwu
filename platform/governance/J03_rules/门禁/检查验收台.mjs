@@ -28,6 +28,20 @@ const errors = [];
 const relRepo = (p) => path.relative(repoRoot, p).split(path.sep).join('/');
 const EXCLUDE = new Set(['node_modules', '.git', 'out', 'dist', 'dist_bundle', '.local', '.DS_Store']);
 
+/* git 批量查询：一次 ls-files + 一次 check-ignore 查完全部路径。
+   原来每分片各起 2 个 git 进程（18 分片 = 36 次进程启动），同步阻塞且纯启动开销就 2~4s。 */
+function gitBatch(paths) {
+  const tracked = new Set();
+  const ignored = new Set();
+  if (!paths.length) return { tracked, ignored };
+  const opts = { cwd: repoRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 };
+  const ls = spawnSync('git', ['ls-files', '-z', '--', ...paths], opts);
+  if (ls.status === 0) for (const p of (ls.stdout || '').split('\0').filter(Boolean)) tracked.add(p);
+  const ig = spawnSync('git', ['check-ignore', '--stdin', '-z', '--'], { ...opts, input: paths.join('\0') + '\0' });
+  if (ig.status === 0) for (const p of (ig.stdout || '').split('\0').filter(Boolean)) ignored.add(p);
+  return { tracked, ignored };
+}
+
 /* R-CN-01 树覆盖：与扫描器同源（骨架 + 项目；跳过运行态与保真存档） */
 function walk(dir, acc = []) {
   for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -86,13 +100,15 @@ if (!outFile || !fs.existsSync(outFile)) {
       if (!pack || !pack[p] || typeof pack[p].html !== 'string') errors.push(`内容 ${p} 在分片 ${meta.chunk} 中缺失`);
       else data.content[p] = { ...meta, ...pack[p] };
     }
+    const chunkChecks = [];
     for (const id of data.chunks) {
       if (!chunkFilesOnDisk.some((f) => path.basename(f) === `${id}.js`)) continue;
-      const relChunk = relRepo(path.join(chunkDir, `${id}.js`));
-      const tracked = spawnSync('git', ['ls-files', '--error-unmatch', relChunk], { cwd: repoRoot, stdio: 'ignore' });
-      if (tracked.status !== 0) errors.push(`分片 out/chunks/${id}.js 未被 git 跟踪：clone 后验收台内容缺失`);
-      const ignored = spawnSync('git', ['check-ignore', '-q', relChunk], { cwd: repoRoot });
-      if (ignored.status === 0) errors.push(`分片 out/chunks/${id}.js 被 .gitignore 忽略`);
+      chunkChecks.push([id, relRepo(path.join(chunkDir, `${id}.js`))]);
+    }
+    const chunkGit = gitBatch(chunkChecks.map(([, rel]) => rel));
+    for (const [id, relChunk] of chunkChecks) {
+      if (!chunkGit.tracked.has(relChunk)) errors.push(`分片 out/chunks/${id}.js 未被 git 跟踪：clone 后验收台内容缺失`);
+      if (chunkGit.ignored.has(relChunk)) errors.push(`分片 out/chunks/${id}.js 被 .gitignore 忽略`);
     }
     console.log(`S31 拆包：索引 ${chunkFilesOnDisk.length} 个同源分片，共 ${(chunkRawAll.length / 1024).toFixed(0)} KB`);
   } else if (data) {
@@ -326,10 +342,9 @@ if (outFile && fs.existsSync(outFile)) {
 /* R-CN-06 产物入库 ---------------------------------------------------- */
 if (outFile && fs.existsSync(outFile)) {
   const relIndex = relRepo(outFile);
-  const tracked = spawnSync('git', ['ls-files', '--error-unmatch', relIndex], { cwd: repoRoot, stdio: 'ignore' });
-  if (tracked.status !== 0) errors.push('out/index.html 未被 git 跟踪：clone 后验收台不存在（检查 .gitignore 例外）');
-  const ignored = spawnSync('git', ['check-ignore', '-q', relIndex], { cwd: repoRoot });
-  if (ignored.status === 0) errors.push('out/index.html 被 .gitignore 忽略，产物无法入库');
+  const indexGit = gitBatch([relIndex]);
+  if (!indexGit.tracked.has(relIndex)) errors.push('out/index.html 未被 git 跟踪：clone 后验收台不存在（检查 .gitignore 例外）');
+  if (indexGit.ignored.has(relIndex)) errors.push('out/index.html 被 .gitignore 忽略，产物无法入库');
 }
 
 /* R-CN-07 状态合规 ---------------------------------------------------- */
@@ -373,8 +388,8 @@ if (statusFile && fs.existsSync(statusFile)) {
     const before = JSON.parse(fs.readFileSync(statusFile, 'utf8'));
     if (JSON.stringify(before) !== JSON.stringify(st)) errors.push('status 读取不稳定');
   }
-  const ignoredStatus = spawnSync('git', ['check-ignore', '-q', relRepo(statusFile)], { cwd: repoRoot });
-  if (ignoredStatus.status !== 0) errors.push('out/status.json 未被忽略：运行态状态不应入库');
+  const statusGit = gitBatch([relRepo(statusFile)]);
+  if (!statusGit.ignored.has(relRepo(statusFile))) errors.push('out/status.json 未被忽略：运行态状态不应入库');
 }
 
 /* R-CN-03 壳极简 ------------------------------------------------------ */
@@ -389,9 +404,13 @@ else {
 
 /* R-CN-02 产物一致 ---------------------------------------------------- */
 if (process.argv.includes('--check-build') || process.argv.includes('--strict')) {
-  const r = spawnSync(process.execPath, [path.join(generatorDir, 'build.mjs'), '--check'], { cwd: repoRoot, encoding: 'utf8' });
-  if (r.status !== 0) errors.push('产物与源数据不一致（跑 node platform/delivery/I01_build/generators/derived-project/build.mjs 重新生成）');
-  else console.log('产物与源数据一致');
+  if (process.env.KAIWU_DERIVED_PRECHECKED === '1') {
+    console.log('产物与源数据一致（同轮 build-all --check 已验证 derived-project，跳过重复比对）');
+  } else {
+    const r = spawnSync(process.execPath, [path.join(generatorDir, 'build.mjs'), '--check'], { cwd: repoRoot, encoding: 'utf8' });
+    if (r.status !== 0) errors.push('产物与源数据不一致（跑 node platform/delivery/I01_build/generators/derived-project/build.mjs 重新生成）');
+    else console.log('产物与源数据一致');
+  }
 }
 
 /* R-CN-14 复用类别正交维度：覆盖全层＋三值封闭＋徽标/启动三栏/图例在位 */

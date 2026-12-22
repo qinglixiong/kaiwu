@@ -90,8 +90,10 @@ function stripComments(text) {
 function extractImportSpecifiers(text) {
   const out = [];
   const re = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*)['"]([^'"]+)['"]/g;
+  /* 注释剥离只做一次：原实现把 stripComments(text) 放在 while 条件里，每命中一个 import 就整文件重扫一遍 */
+  const code = stripComments(text);
   let m;
-  while ((m = re.exec(stripComments(text)))) out.push(m[1]);
+  while ((m = re.exec(code))) out.push(m[1]);
   return out;
 }
 
@@ -218,28 +220,31 @@ function collectClosure({ rootDir, mounted, importsMap, layerByCode }) {
   return { carriedDirs, extraFiles, facadeSystems };
 }
 
-// 层目录内容哈希：目录内被携带文件按相对路径排序，逐文件 sha256，再以「相对路径\0文件sha256\n」拼接整体 sha256。
-function hashLayerDir(outLayerDir) {
-  const entries = listFiles(outLayerDir).map((f) => ({
-    rel: path.relative(outLayerDir, f).split(path.sep).join('/'),
-    sha: sha256File(f),
-  })).sort((a, b) => a.rel.localeCompare(b.rel));
+/* 输出树一次遍历 + 每文件只读一次、只算一次 sha256：
+   层哈希与总哈希都从同一份条目派生（原实现 hashLayerDir 逐层读一遍、hashOutputTree 又整树读一遍）。 */
+function readOutputEntries(outRoot) {
+  return listFiles(outRoot)
+    .map((f) => ({
+      rel: path.relative(outRoot, f).split(path.sep).join('/'),
+      sha: sha256File(f),
+      bytes: fs.statSync(f).size,
+    }))
+    .sort((a, b) => a.rel.localeCompare(b.rel));
+}
+
+/* 以「相对路径\0文件sha256\n」拼接整体 sha256：层哈希与总哈希共用同一口径。 */
+function digestEntries(entries) {
   const canon = entries.map((e) => `${e.rel}\0${e.sha}\n`).join('');
   return crypto.createHash('sha256').update(canon).digest('hex');
 }
 
-// 输出根全量文件（manifest 自身除外）的路径+sha256 总哈希与汇总计数。
-function hashOutputTree(outRoot) {
-  const entries = listFiles(outRoot).filter((f) => path.basename(f) !== MANIFEST_FILE).map((f) => ({
-    rel: path.relative(outRoot, f).split(path.sep).join('/'),
-    sha: sha256File(f),
-    bytes: fs.statSync(f).size,
-  })).sort((a, b) => a.rel.localeCompare(b.rel));
-  const canon = entries.map((e) => `${e.rel}\0${e.sha}\n`).join('');
+/* 总哈希口径与原实现一致：清单文件（任意层级的 manifest.json）不计入全树汇总；层哈希则按原 hashLayerDir 全量计。 */
+function hashOutputTree(entries) {
+  const kept = entries.filter((e) => path.basename(e.rel) !== MANIFEST_FILE);
   return {
-    contentHash: crypto.createHash('sha256').update(canon).digest('hex'),
-    files: entries.length,
-    bytes: entries.reduce((sum, e) => sum + e.bytes, 0),
+    contentHash: digestEntries(kept),
+    files: kept.length,
+    bytes: kept.reduce((sum, e) => sum + e.bytes, 0),
   };
 }
 
@@ -266,9 +271,14 @@ function buildSystemsManifest({ catalog, facadeSystems, mounted }) {
 
 function buildManifest({ rootDir, entry, outRoot, mounted, carriedDirs, facadeSystems, catalog }) {
   const systems = buildSystemsManifest({ catalog, facadeSystems, mounted });
+  const entries = readOutputEntries(outRoot);
   const layers = [...carriedDirs].sort().map((abs) => {
     const rel = path.relative(path.join(rootDir, 'platform'), abs).split(path.sep).join('/');
-    return { path: `platform/${rel}`, sha256: hashLayerDir(path.join(outRoot, 'platform', rel)) };
+    const prefix = `platform/${rel}/`;
+    const sub = entries
+      .filter((e) => e.rel.startsWith(prefix))
+      .map((e) => ({ rel: e.rel.slice(prefix.length), sha: e.sha }));
+    return { path: `platform/${rel}`, sha256: digestEntries(sub) };
   });
   const projects = mounted.map((p) => {
     const pm = readProjectManifest(p);
@@ -276,7 +286,7 @@ function buildManifest({ rootDir, entry, outRoot, mounted, carriedDirs, facadeSy
     if (typeof pm.recipe === 'string' && pm.recipe) item.recipe = pm.recipe;
     return item;
   }).sort((a, b) => a.id.localeCompare(b.id));
-  const tree = hashOutputTree(outRoot);
+  const tree = hashOutputTree(entries);
   return {
     schema: MANIFEST_SCHEMA,
     profile: entry,

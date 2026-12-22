@@ -3,7 +3,7 @@
 //   2. 系统版本/生命周期与 catalog.json 一致，层哈希与内容哈希可在输出目录重算，门面文件在位；
 //   3. 两次构建 manifest 字节一致（无时间戳/绝对路径）；
 //   4. 把交付输出拷到仓库外临时目录，以 PORT=0 独立启动 server.mjs，健康检查与登录页可用，结束即清理。
-import test from 'node:test';
+import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -88,12 +88,21 @@ function startDelivery(outRoot, dataDir) {
   return { child, portPromise, getLogs: () => logs };
 }
 
-test('交付构建产出确定性 manifest，系统版本/层哈希/内容哈希可重算', async (t) => {
-  const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-dm-test-'));
-  t.after(() => fs.rmSync(tmpBase, { recursive: true, force: true }));
+/* 两个测试共用同一次 before 构建（first 供比对与搬迁启动、second 供确定性字节比对）：
+   原实现 test1 里构建 2 次 + test2 再构建 1 次 = 3 次全量交付构建，现为 2 次；断言语义不变。 */
+let sharedBase;
+let sharedFirst;
+let sharedSecond;
+before(() => {
+  sharedBase = fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-dm-test-'));
+  sharedFirst = buildCockpit(sharedBase);
+  sharedSecond = buildCockpit(sharedBase);
+});
+after(() => fs.rmSync(sharedBase, { recursive: true, force: true }));
 
-  const first = buildCockpit(tmpBase);
-  const second = buildCockpit(tmpBase);
+test('交付构建产出确定性 manifest，系统版本/层哈希/内容哈希可重算', async () => {
+  const first = sharedFirst;
+  const second = sharedSecond;
   const outRoot = first.outRoot;
   const manifestRaw = fs.readFileSync(path.join(outRoot, MANIFEST_NAME), 'utf8');
   const manifest = JSON.parse(manifestRaw);
@@ -159,13 +168,12 @@ test('交付构建产出确定性 manifest，系统版本/层哈希/内容哈希
 
 test('交付输出拷到仓库外临时目录可独立启动并通过健康检查', async (t) => {
   const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-dm-run-'));
-  const buildDir = fs.mkdtempSync(path.join(tmpBase, 'build-'));
   const runRoot = path.join(tmpBase, 'relocated-cockpit');
   const dataDir = path.join(tmpBase, 'data');
   t.after(() => fs.rmSync(tmpBase, { recursive: true, force: true }));
 
-  const built = buildDelivery({ rootDir: ROOT, config, entry: 'cockpit', outDir: buildDir });
-  fs.cpSync(built.outRoot, runRoot, { recursive: true }); // 拷到仓库外另一个临时目录，验证可搬迁
+  /* 复用 before 里已构建的产物：搬迁目录与数据目录仍是仓库外全新目录，验证目标不变 */
+  fs.cpSync(sharedFirst.outRoot, runRoot, { recursive: true });
 
   const { child, portPromise, getLogs } = startDelivery(runRoot, dataDir);
   t.after(async () => {
