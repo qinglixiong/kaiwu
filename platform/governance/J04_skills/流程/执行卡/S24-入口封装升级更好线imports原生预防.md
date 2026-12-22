@@ -24,7 +24,7 @@ supersedes_note: S23 的 A 是门禁检测版（行业线）；本卡升级到�
   ERR_PACKAGE_IMPORT_NOT_DEFINED；**无需 node_modules**，克隆即跑保住，零 npm 零构建。
 
 ## 方案
-1. 根 `skeleton/package.json`：type module＋imports 把每层别名 `#<层码小写>` 只映射到该层 src/index.mjs。
+1. 根 `旧平台根的 package.json`：type module＋imports 把每层别名 `#<层码小写>` 只映射到该层 src/index.mjs。
 2. 跨层 src 引用从相对路径改 `#<层码>`；同层引用保持相对。
 3. 检查依赖方向.mjs：解析 #别名→层（读 imports 映射）；跨层相对 src 引用判红（堵相对路径绕过 imports 的 loophole）；
    保留 tests/ 共享夹具＋J06 lib 豁免；依赖方向 u/p/x 照查。

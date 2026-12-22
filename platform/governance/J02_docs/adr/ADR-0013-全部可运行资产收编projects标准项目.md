@@ -24,7 +24,7 @@ S29 立起 `projects/` 产品项目区与统一入口，但只收编了驾驶舱
 
 ## 后果
 
-- 正面：仓库只剩三类清晰区域——`skeleton/` 资产、`projects/` 全部可运行项目、`example/` 不可运行证据；只有一个启动入口 `node 启动.mjs` 与一个域名，产品/演示/验收台统一在 `/cockpit…`、`/storefront…`、`/admin-demo/`、`/admin-scaffold/`、`/cooladmin/`、`/console/` 访问；应用地图与 `启动.mjs list` 一次列全 6 个项目；门禁守住“不得再有散落私有入口”。
+- 正面：仓库只剩三类清晰区域——`platform/` 资产、`projects/` 全部可运行项目、`example/` 不可运行证据；只有一个启动入口 `node 启动.mjs` 与一个域名，产品/演示/验收台统一在 `/cockpit…`、`/storefront…`、`/admin-demo/`、`/admin-scaffold/`、`/cooladmin/`、`/console/` 访问；应用地图与 `启动.mjs list` 一次列全 6 个项目；门禁守住“不得再有散落私有入口”。
 - 兼容：demo 的登录账号、页面文案、像素级样式与 API 路径语义不变（仅根路径前缀化/相对化）；验收台单页产物仍由 J10 唯一生成，不复制。
 - 代价：演示与验收台以 standalone 方式挂载，不共享宿主登录与五区外壳（它们本就自带登录或独立控制台）；演示服务端仍是内存态/示例级，不升级为生产后端；`runtime: standalone` 的页面声明用于应用地图与功能索引，不参与宿主 SSR 路由。
 

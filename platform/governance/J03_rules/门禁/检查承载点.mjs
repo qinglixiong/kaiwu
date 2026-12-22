@@ -12,11 +12,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const root = path.resolve(here, '../../..'); // skeleton/
+const root = path.resolve(here, '../../..'); // platform/
 const registryPath = path.join(root, 'governance/J02_docs/承载点登记.json');
 const errors = [];
 
-const norm = (p) => p.replace(/^skeleton\//, '').replace(/^\.\//, '').replace(/\/+$/, '');
+const norm = (p) => p.replace(/^platform\//, '').replace(/^\.\//, '').replace(/\/+$/, '');
 const isUnder = (p, base) => p === base || p.startsWith(base + '/');
 
 /* 生成器包配置：用于判定投影与追溯派生关系 */

@@ -19,7 +19,7 @@
     },
     {
       "label": "不管",
-      "text": "具体业务值类型（Money/Address 属业务域）、SQL 编译与下推实现（E_data/E02）、实体身份（D03）。"
+      "text": "具体业务值类型（Money/Address 属业务域）、SQL 编译与下推实现（data/E02_orm）、实体身份（D03）。"
     }
   ],
   "sources": [

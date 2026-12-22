@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { loadLayerMeta } from '../../../quality/J06_scripts/脚本/lib/layer-meta.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const root = path.resolve(here, '../../..'); // skeleton/
+const root = path.resolve(here, '../../..'); // platform/
 const docsDir = path.join(root, 'governance/J02_docs/层内结构');
 const dataDir = path.join(docsDir, 'data');
 const paradigmPath = path.join(root, 'governance/J02_docs/层内结构通用范式.md');

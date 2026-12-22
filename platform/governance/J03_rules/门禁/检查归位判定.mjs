@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { loadLayerMeta } from '../../../quality/J06_scripts/脚本/lib/layer-meta.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const root = path.resolve(here, '../../..'); // skeleton/
+const root = path.resolve(here, '../../..'); // platform/
 const srcPath = path.join(root, 'governance/J02_docs/归位判定.json');
 
 function validate(src, meta) {

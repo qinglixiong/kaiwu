@@ -7,7 +7,7 @@
  *
  * 检查项：
  *   R-HELP-01a  projects/<项目>/shared/data/help-topics.json 中所有仓库路径 token 必须真实存在。
- *               规则明确：只认「仓库根路径段前缀」（当前正本 projects/、skeleton/、AGENTS/、example/，
+ *               规则明确：只认「仓库根路径段前缀」（当前正本 projects/、platform/、AGENTS/，
  *               以及旧 headless-shell 迁移前缀 foundation/、shared/、tests/、assets/、modules/、kernel/、
  *               frontends/、backends/、deploys/、tools/、docs/、output/、apps/、verify/、pages/、ui/、
  *               entry/、shell/、remote/、kv/、domain/）；按仓库根解析存在性。
@@ -164,7 +164,7 @@ function checkHelpTopicsFile(repoRoot, { projectId, file }, errors, counts) {
 
 /**
  * 执行全部帮助一致性检查。
- * @param {string} repoRoot 仓库根（含 projects/ 与 skeleton/）
+ * @param {string} repoRoot 仓库根（含 projects/ 与 platform/）
  * @returns {{ errors: string[], counts: { missingPaths: number, topics: number, scopes: number } }}
  */
 export function checkHelp(repoRoot = defaultRepoRoot) {

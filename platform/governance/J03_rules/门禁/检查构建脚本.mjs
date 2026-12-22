@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const root = path.resolve(here, '../../..'); // skeleton/
+const root = path.resolve(here, '../../..'); // platform/
 const genDir = path.join(root, 'delivery/I01_build/generators');
 const entry = fs.readFileSync(path.join(root, 'quality/J06_scripts/脚本/检查全部.mjs'), 'utf8');
 const errors = [];

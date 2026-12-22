@@ -5,7 +5,7 @@ import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const ROOT = fileURLToPath(new URL('../../../', import.meta.url)); // skeleton/
+const ROOT = fileURLToPath(new URL('../../../', import.meta.url)); // platform/
 const reg = JSON.parse(readFileSync(join(ROOT, 'governance/J02_docs/选型套登记.json'), 'utf8'));
 const errs = [];
 

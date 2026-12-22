@@ -21,7 +21,7 @@ S23 的 A（入口封装）是**门禁事后检测**（行业线）：`检查依
 ## 决策
 
 采用 **imports 字段原生预防**（契合全部硬约束的更好线）：
-- 新建 `imports-map` 生成器（I01_build/generators/imports-map/）：扫描各层 `src/index.mjs`（含 A10 嵌套 shells/console/src/index.mjs），投影根 `skeleton/package.json` 的 `imports` 别名映射（`#<层码小写>` → 该层 index 正门，42 个别名）；type module、private true。package.json 是投影，勿手改。
+- 新建 `imports-map` 生成器（I01_build/generators/imports-map/）：扫描各层 `src/index.mjs`（含 A10 嵌套 shells/console/src/index.mjs），投影根 `platform/package.json` 的 `imports` 别名映射（`#<层码小写>` → 该层 index 正门，42 个别名）；type module、private true。package.json 是投影，勿手改。
 - 71 处跨层相对 src 引用（S23 后已全走 index）改为 `#层码` 别名；同层相对、tests 夹具、J06 lib 豁免保持相对。
 - `检查依赖方向.mjs` 升级：读 imports 建别名→层映射；`#别名` 按跨层查方向（不再误判 D/C 外部依赖）；跨层相对 src 引用判红（堵相对路径绕过 imports 的 loophole）；负例自测加"正门可原生解析＋内部子路径原生拒绝（ERR_PACKAGE_IMPORT_NOT_DEFINED）"实证。
 - 原生预防（imports 拒绝内部子路径）＋门禁（堵相对跨层＋查方向＋别名映射一致性）＝完整强制。映射新鲜度由统一入口 `build-all --check` 看守；可复现门禁丢 node_modules 重跑，实证零 node_modules 设计。

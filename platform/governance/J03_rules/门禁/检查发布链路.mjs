@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const root = path.resolve(here, '../../..'); // skeleton/
+const root = path.resolve(here, '../../..'); // platform/
 const repo = path.resolve(root, '..');
 const errors = [];
 const read = (rel) => {

@@ -1,4 +1,4 @@
-// I03 跨层测试 · SQLite 基准适配器（仅测试夹具，不是生产实现；生产适配器归 E_data/E04）
+// I03 跨层测试 · SQLite 基准适配器（仅测试夹具，不是生产实现；生产适配器归 data/E04_persistence）
 // 作用：用 Node 22 内置 node:sqlite 提供"真 SQL 下推"路径，与 A06 内存等价求值跑 parity。
 // 口径来源：contracts/D08_port/contracts/data-source.md（迁移自旧地基 kernel/domain/query.ts 的 SQL 编译口径）。
 // E04 真实适配器落地后，可把本文件替换为 E04 适配器，套件断言不变。

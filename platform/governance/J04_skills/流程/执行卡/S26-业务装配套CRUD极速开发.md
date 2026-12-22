@@ -28,7 +28,7 @@ supersedes_note: 吸收 cool-admin「一个资源一次声明→增删改查/页
   - `data/E02_orm/`（列类型补 REAL，供业务金额/单价等非整数数值；既有 TEXT/INTEGER 行为不变）
   - `resource-engine/I02_codegen/`、`quality/I03_test/`
   - `projects/crud-kit/`（新建试点，不改 `projects/admin-scaffold/**`、`example/absorb-cooladmin/**`）
-  - `J_governance/**`（执行卡、ADR、承载点登记、规则/门禁、选型套/内化登记如涉及、J05 资产台账、J10 产物重生成）
+  - `governance/**`（执行卡、ADR、承载点登记、规则/门禁、选型套/内化登记如涉及、J05 资产台账、J10 产物重生成）
 - 只读：D08 既有冻结契约（`contracts/D08_port/contracts/**`）、B07 既有 `server.md`/`remote-wire.md`、其他层表/生成层卡、A10 既有组件与主题基线。
 - 禁改：不整体内化 cool-admin 前后端（TD-0003 仍保留）；不把 entity/controller/service 混进同一层目录；不新增层；不做低代码拖拽平台；不在生产自动建表；不改主树未提交文件；遇契约冲突/范围外停下问治理。
 

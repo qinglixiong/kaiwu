@@ -30,7 +30,7 @@
         "matrix": [],
         "note": "shell×theme 逐格（ok/blocked＋依据）由 S10 工人交付时登记；layout 轴当前单套不入矩阵格"
       },
-      "note": "基线＝原五区壳按重构骨架范式落地：appearance/passport/look.css/src/*.mjs/tests；几何唯一源 tokens sh 组；原 .ts/spec 生成体系不入库；J10 验收台手写壳仅为视觉投影；S37 增 capabilities.json（壳能力声明），S39 console 能力补 page-header=provided；2026-12-22 书写规范清理仅补齐文件末尾换行并同步登记指纹；S56 迁移平台目录（platform/<system>/<layer>）后层卡/测试内路径同步改写，同批更新基线指纹"
+      "note": "基线＝原五区壳按重构骨架范式落地：appearance/passport/look.css/src/*.mjs/tests；几何唯一源 tokens sh 组；原 .ts/spec 生成体系不入库；J10 验收台手写壳仅为视觉投影；S37 增 capabilities.json（壳能力声明），S39 console 能力补 page-header=provided；2026-12-22 书写规范清理仅补齐文件末尾换行并同步登记指纹；S56 物理目录迁移（platform/<system>/<layer>）后层卡/测试内路径同步改写，同批更新基线指纹"
     },
     "D09_permission_rules": {
       "baseline": "iam/D09_policy/src/sets/scaffold",
@@ -108,7 +108,7 @@
         "matrix": [],
         "note": "同一清单内的标准轴（variant/density）与能力矩阵三态；不是独立选型套目录。基线指纹锁定清单/护照/外观/look.css，后续新增能力须新执行卡并同批更新指纹。"
       },
-      "note": "S42 表格标准唯一基线（clean-room refactor）：A05 纯计算内核 + A03/A02/A01/A10/A08 分层；首期原生 table 语义；42 预览 / 66 能力（42 supported / 19 planned / 5 unsupported）；见 ADR-0035 与内化登记 table-standard。；S56 迁移平台目录（platform/<system>/<layer>）后层卡/测试内路径同步改写，同批更新基线指纹"
+      "note": "S42 表格标准唯一基线（clean-room refactor）：A05 纯计算内核 + A03/A02/A01/A10/A08 分层；首期原生 table 语义；42 预览 / 66 能力（42 supported / 19 planned / 5 unsupported）；见 ADR-0035 与内化登记 table-standard。；S56 物理目录迁移（platform/<system>/<layer>）后层卡/测试内路径同步改写，同批更新基线指纹"
     }
   }
 }

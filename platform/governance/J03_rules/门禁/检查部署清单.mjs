@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const root = path.resolve(here, '../../..'); // skeleton/
+const root = path.resolve(here, '../../..'); // platform/
 const repo = path.resolve(root, '..');
 const dir = path.join(root, 'delivery/I05_deploy');
 const baseFile = path.join(dir, '部署清单.yaml');

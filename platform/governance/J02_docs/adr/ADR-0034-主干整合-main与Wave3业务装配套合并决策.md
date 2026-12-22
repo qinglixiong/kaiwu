@@ -15,7 +15,7 @@
 1. **整合方式**：以 `main` 为基线新建 `integration/s36-into-main`，合入 `wave2/j10-publish`；冲突逐项按语义合并，不整侧覆盖：层公开面取并集；规则/门禁/测试同时保留两边条目；`scan.mjs` 合并视图投影、层标准/测试不内嵌与 main 的大源码/absorbed 跳过逻辑；J10 统一走同源壳 + chunks + releaseDigest 整目录发布。
 2. **ADR 编号治理**：main 保留 ADR-0004～0017（含 S37 的 ADR-0017）；业务装配套 ADR 重编号为 ADR-0027～ADR-0033，S36 J10 发布链路为 ADR-0026，本次整合为 ADR-0034；门禁、台账、执行卡、README 引用同步，避免 R-CN-23 编号重复。
 3. **验收台统一入口**：`projects/console/server.mjs` 从只放行 index 改为白名单放行 `/`、`/chunks/c-*.js`、`/version/status/publish.json`（路径越界 404）；`打开验收台.command` 每次先重建再走 `启动.mjs console`，同时保留 `本地预览.mjs` 供独立应急发布使用。
-4. **根 imports 同源**：根 `package.json` 的 `#别名` 与 `skeleton/package.json` 同步（补 `#b07`、`#i02`），并保留 `#shell-config`。
+4. **根 imports 同源**：根 `package.json` 的 `#别名` 与 `platform/package.json` 同步（补 `#b07`、`#i02`），并保留 `#shell-config`。
 5. **crud-kit 正式迁入 projects 标准项目（不设过渡例外、不留技术债）**：
    - `example/crud-kit` 全量迁为 `projects/crud-kit`：`project.json`（runtime=standalone、entry `/crud-kit/`）、根 `server.mjs` 导出 `handler(req,res,ctx)` 懒加载业务装配、`modules/business/kit` 页面元信息、`shared/` 放业务声明与薄 HTTP 适配、`assets/` 放静态资源、`tests/` 放全部端到端测试；
    - 项目内引用全部改走 `#别名`；A02 增加公开导出 `INTERACTION_BOOT` 供项目消费交互契约，不再越界读 skeleton 文件；

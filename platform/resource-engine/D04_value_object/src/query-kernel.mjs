@@ -11,7 +11,7 @@
  *    limit 是每页最大组数（默认 100，上限 1000），同一组不可拆到两页；
  *  - 匹配键查询：只返回匹配行 id（按 id 升序键集游标），limit 为单页 id 数量（默认 100，上限 1000）；
  *  - fields 声明后，过滤/排序/关键字/分组/统计出现未声明字段一律报错，不静默返回全集。
- * 迁移源：foundation/kernel/domain/query.ts（纯函数部分；SQL 编译属 E_data/E02，不在此处）。
+ * 迁移源：foundation/kernel/domain/query.ts（纯函数部分；SQL 编译属 data/E02_orm，不在此处）。
  */
 
 export const DEFAULT_LIMIT = 100;

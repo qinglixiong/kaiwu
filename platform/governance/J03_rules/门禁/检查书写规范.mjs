@@ -12,10 +12,10 @@
 //               并满足 require 二元组或 self===true；写动词须 require[0]==='write'，
 //               self===true 仅允许 accounts.password（自服务改密）。
 //     R-SEC-02 弱口令：C05 auth.mjs / src/app/server.mjs / 根 启动.mjs 不得出现 admin123 字面量。
-//     R-DUP-01 重复源文件：projects/** 与 skeleton/**/src/** 下逐字节相同的多路径组（白名单见 DUP_WHITELIST）。
+//     R-DUP-01 重复源文件：projects/** 与 platform/**/src/** 下逐字节相同的多路径组（白名单见 DUP_WHITELIST）。
 //     R-AUDIT-01 禁止项目自写 audit 包装：projects/*/server.mjs 不得定义 function audit(。
 //   报告型规则（存量基线，只减不增）：
-//     R-NAME-01 导出短缩写：cockpit/storefront shared/ui 与 skeleton/**/src 的单/双字母等短导出。
+//     R-NAME-01 导出短缩写：cockpit/storefront shared/ui 与 platform/**/src 的单/双字母等短导出。
 //     R-NAME-03 宿主 action 动词受控：action 键名词段作动词（accounts.password/accounts.role 为待迁移存量白名单）。
 //     R-COMPLEX-01 复杂度：文件>500 行、单函数>80 行、单文件导出>25；纯 export…from 桶文件豁免。
 //     R-ERR-03 空 catch：catch 块体仅空白。
@@ -31,9 +31,9 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const skeleton = path.resolve(here, '../../..'); // skeleton/
-const repoRoot = path.resolve(skeleton, '..'); // 仓库根
-const baselineFile = path.join(skeleton, 'governance/J02_docs/书写门禁基线.json');
+const platformRoot = path.resolve(here, '../../..'); // platform/
+const repoRoot = path.resolve(platformRoot, '..'); // 仓库根
+const baselineFile = path.join(platformRoot, 'governance/J02_docs/书写门禁基线.json');
 
 const args = process.argv.slice(2);
 const REPORT_ONLY = args.includes('--report');
@@ -188,8 +188,8 @@ function scanRSEC01(serverFiles) {
 
 function scanRSEC02() {
   const targets = [
-    path.join(skeleton, 'host/C05_composition_root/src/app/auth.mjs'),
-    path.join(skeleton, 'host/C05_composition_root/src/app/server.mjs'),
+    path.join(platformRoot, 'host/C05_composition_root/src/app/auth.mjs'),
+    path.join(platformRoot, 'host/C05_composition_root/src/app/server.mjs'),
     path.join(repoRoot, '启动.mjs'),
   ];
   const files = [];
@@ -232,14 +232,14 @@ const DUP_WHITELIST = [
 function scanRDUP01() {
   const roots = [
     { dir: path.join(repoRoot, 'projects'), extraSkip: ['data'] },
-    { dir: path.join(skeleton), extraSkip: [] }, // 仅取 skeleton/**/src
+    { dir: path.join(platformRoot), extraSkip: [] }, // 仅取 platform/**/src
   ];
   const hashGroups = new Map();
   for (const { dir, extraSkip } of roots) {
     for (const f of walk(dir, { exts: ['.mjs', '.js', '.cjs', '.json', '.html', '.css'], extraSkip })) {
       const r = rel(f);
       if (isTestPath(r)) continue;
-      if (r.startsWith('skeleton/') && !/\/src\//.test(r)) continue; // skeleton 只扫 src
+      if (r.startsWith('platform/') && !/\/src\//.test(r)) continue; // platform 只扫 src
       if (BINARY_EXT.test(f)) continue;
       const t = readText(f); if (t == null || !t.trim()) continue;
       if (path.basename(f) === 'index.mjs' && /^(\s*export\s+(\*|\{[^}]*\})\s+from\s+['"][^'"]+['"]\s*;?\s*)+$/.test(t)) continue; // 纯导出桶文件
@@ -262,7 +262,7 @@ function scanRNAME01() {
   const targets = [
     ...walk(path.join(repoRoot, 'projects/cockpit/shared/ui'), { exts: ['.mjs'] }),
     ...walk(path.join(repoRoot, 'projects/storefront/shared/ui'), { exts: ['.mjs'] }),
-    ...walk(path.join(skeleton), { exts: ['.mjs'] }).filter((f) => /\/src\//.test(f)),
+    ...walk(path.join(platformRoot), { exts: ['.mjs'] }).filter((f) => /\/src\//.test(f)),
   ];
   // h/i/j/e 为框架惯例（h=createElement，i/j/e 常见事件/迭代短名），按需白名单；其余短导出报告。
   const WHITELIST = new Set(['h', 'i', 'j', 'e']);
@@ -362,7 +362,7 @@ function scanFunctionsOver80(text) {
 
 function scanRCOMPLEX01(serverFiles) {
   const files = [
-    ...walk(path.join(skeleton), { exts: ['.mjs'] }).filter((f) => /\/src\//.test(f)),
+    ...walk(path.join(platformRoot), { exts: ['.mjs'] }).filter((f) => /\/src\//.test(f)),
     ...serverFiles,
   ];
   const over500 = [], overFunc = [], overExports = [];
@@ -385,7 +385,7 @@ function scanRCOMPLEX01(serverFiles) {
 
 function scanRERR03(serverFiles) {
   const files = [
-    ...walk(path.join(skeleton), { exts: ['.mjs'] }).filter((f) => /\/src\//.test(f)),
+    ...walk(path.join(platformRoot), { exts: ['.mjs'] }).filter((f) => /\/src\//.test(f)),
     ...serverFiles,
   ];
   const perFile = [];
@@ -409,9 +409,9 @@ function scanRERR03(serverFiles) {
 
 function scanRFMT01() {
   const targets = [
-    ...walk(path.join(skeleton), { exts: ['.mjs'] }).filter((f) => /\/src\//.test(f)),
+    ...walk(path.join(platformRoot), { exts: ['.mjs'] }).filter((f) => /\/src\//.test(f)),
     ...walk(path.join(repoRoot, 'projects'), { exts: ['.mjs'] }),
-    ...fs.readdirSync(path.join(skeleton, 'governance/J03_rules/门禁')).filter((n) => n.endsWith('.mjs')).map((n) => path.join(skeleton, 'governance/J03_rules/门禁', n)),
+    ...fs.readdirSync(path.join(platformRoot, 'governance/J03_rules/门禁')).filter((n) => n.endsWith('.mjs')).map((n) => path.join(platformRoot, 'governance/J03_rules/门禁', n)),
   ];
   const trailing = [], missingNewline = [], tabIndent = [];
   let tw = 0, mn = 0, ti = 0;
