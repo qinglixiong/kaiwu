@@ -102,9 +102,10 @@ export function buildProjectFiles({ id, title, description = '', systems, recipe
   let resolved;
   let autoAdded = false;
   let recipeId = null;
+  let recipeObj = null;
   if (recipe) {
     const recipeData = recipesData || readRecipes();
-    const recipeObj = findRecipe(recipeData, recipe);
+    recipeObj = findRecipe(recipeData, recipe);
     assertRecipeScaffold(recipeObj);
     resolved = resolveRecipeSystems(recipeObj, systems, catalog);
     recipeId = recipeObj.id;
@@ -124,6 +125,15 @@ export function buildProjectFiles({ id, title, description = '', systems, recipe
     systems: resolved,
   };
   if (recipeId) manifest.recipe = recipeId;
+  if (recipeObj) {
+    // 模板当前只会用到 app-shell（页面导入）与 host（runtime）；配方里的其他系统（尤其是 --systems 追加的可选系统）
+    // 属于项目预选但源码尚未引用，按 R-ARCH-08 写入 systemReservations 说明，避免生成即触发“声明未使用”门禁。
+    const TEMPLATE_USED = new Set(['app-shell', 'host']);
+    const reserved = resolved.filter((s) => !TEMPLATE_USED.has(s));
+    if (reserved.length) {
+      manifest.systemReservations = Object.fromEntries(reserved.map((s) => [s, `配方 ${recipeId} 预选能力，脚手架模板当前未直接引用；项目接入该能力后请同步引用或删除本说明`]));
+    }
+  }
   const files = new Map();
   files.set('project.json', JSON.stringify(manifest, null, 2) + '\n');
   const ctx = {

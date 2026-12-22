@@ -34,6 +34,10 @@ test('渲染：总表每行含必选/可选/版本/装配/场景/示例，详情
   const table = renderOverviewTable(recipes.recipes);
   assert.match(table, /^\| 配方 \| 标题 \| 适用场景 \| 必选系统 \| 可选系统 \| 版本范围 \| 默认装配 \| 示例 \|/m);
   assert.equal(table.split('\n').length, recipes.recipes.length + 2);
+  for (const line of table.split('\n')) {
+    assert.match(line, /^\|.*\|$/, `总表行必须首尾带竖线：${line}`);
+    assert.equal(line.split('|').length, 10, `总表行必须有 8 列：${line}`);
+  }
   const section = renderRecipeSection(recipes.recipes[0]);
   assert.ok(section.includes('适用场景'));
   assert.ok(section.includes('版本范围'));

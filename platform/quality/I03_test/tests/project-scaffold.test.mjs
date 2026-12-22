@@ -81,11 +81,20 @@ test('配方 admin-crud：buildProjectFiles 写入 manifest.recipe，默认 syst
   assert.deepEqual(manifest.systems, order.filter((s) => ['app-shell', 'host'].includes(s)));
 });
 
-test('配方 admin-crud：追加可选系统 data 成功并按 catalog 序排列', () => {
+test('配方 admin-crud：追加可选系统 data 成功并按 catalog 序排列，且写入 systemReservations 避免未使用门禁报错', () => {
   const { manifest } = buildProjectFiles({ id: 'demo-crud2', title: '示例后台2', recipe: 'admin-crud', systems: 'data', catalog });
   assert.equal(manifest.recipe, 'admin-crud');
   const order = catalog.entities.filter((e) => e.kind === 'System').map((e) => e.metadata.name);
   assert.deepEqual(manifest.systems, order.filter((s) => ['app-shell', 'host', 'data'].includes(s)));
+  assert.equal(typeof manifest.systemReservations?.data, 'string');
+  assert.match(manifest.systemReservations.data, /配方 admin-crud 预选能力/);
+  assert.equal(manifest.systemReservations?.['app-shell'], undefined);
+  assert.equal(manifest.systemReservations?.host, undefined);
+});
+
+test('配方 admin-crud：默认必选不含未使用系统，不产生多余 systemReservations', () => {
+  const { manifest } = buildProjectFiles({ id: 'demo-crud3', title: '示例后台3', recipe: 'admin-crud', catalog });
+  assert.equal(manifest.systemReservations, undefined);
 });
 
 test('配方 admin-crud：追加非可选系统 integration 被拒并列出允许的可选项', () => {
@@ -124,6 +133,8 @@ test('CLI --recipe：临时目录生成 manifest.recipe/systems；越界追加�
     assert.ok(pj.systems.includes('data'));
     assert.ok(pj.systems.includes('app-shell'));
     assert.ok(pj.systems.includes('host'));
+    assert.equal(typeof pj.systemReservations?.data, 'string');
+    assert.match(pj.systemReservations.data, /配方 admin-crud 预选能力/);
     const bad = spawnSync(process.execPath, [script, '--id', 'demo-bad', '--title', '坏', '--recipe', 'admin-crud', '--systems', 'integration', '--root', tmp], { encoding: 'utf8' });
     assert.equal(bad.status, 1);
     assert.match(bad.stderr, /不允许追加系统：integration/);

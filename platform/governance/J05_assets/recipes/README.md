@@ -19,9 +19,9 @@ node platform/quality/J06_scripts/脚本/新建项目.mjs --id <id> --title "<�
 
 | 配方 | 标题 | 适用场景 | 必选系统 | 可选系统 | 版本范围 | 默认装配 | 示例 |
 |---|---|---|---|---|---|---|---|
-`admin-crud` | 后台 CRUD 管理端 | 需要账号登录与后台管理界面的内部系统、运营台、台账类应用；列表/表单/状态流转等标准 CRUD 场景，希望从可过门禁的标准骨架起步 | `app-shell`、`host` | `iam`、`contracts`、`resource-engine`、`data`、`cross-cutting` | `app-shell ^1.0.0`、`host ^1.0.0`、`iam ^1.0.0`、`contracts ^1.0.0`、`resource-engine ^1.0.0`、`data ^1.0.0`、`cross-cutting ^1.0.0` | runtime=`host` / shell=`console` / appearance=`standard` | `projects/cockpit`
-`storefront` | 商城/业务前台 | 商城前台、门户首页、面向客户的查询与下单页面；需要 host 通用宿主的同源 API 与权限上下文，但业务域偏前台展示 | `app-shell`、`host` | `contracts`、`data`、`iam`、`cross-cutting` | `app-shell ^1.0.0`、`host ^1.0.0`、`contracts ^1.0.0`、`data ^1.0.0`、`iam ^1.0.0`、`cross-cutting ^1.0.0` | runtime=`host` / shell=`console` / appearance=`standard` | `projects/storefront`
-`landing-site` | 展示站/轻门户 | 产品介绍、说明文档、活动页等以静态展示为主的站点；希望用最小系统集合快速起步并保持后续可扩展 | `app-shell`、`host` | `design-system`、`contracts` | `app-shell ^1.0.0`、`host ^1.0.0`、`design-system ^1.0.0`、`contracts ^1.0.0` | runtime=`host` / shell=`console` / appearance=`standard` | `projects/storefront`
+| `admin-crud` | 后台 CRUD 管理端 | 需要账号登录与后台管理界面的内部系统、运营台、台账类应用；列表/表单/状态流转等标准 CRUD 场景，希望从可过门禁的标准骨架起步 | `app-shell`、`host` | `iam`、`contracts`、`resource-engine`、`data`、`cross-cutting` | `app-shell ^1.0.0`、`host ^1.0.0`、`iam ^1.0.0`、`contracts ^1.0.0`、`resource-engine ^1.0.0`、`data ^1.0.0`、`cross-cutting ^1.0.0` | runtime=`host` / shell=`console` / appearance=`standard` | `projects/cockpit` |
+| `storefront` | 商城/业务前台 | 商城前台、门户首页、面向客户的查询与下单页面；需要 host 通用宿主的同源 API 与权限上下文，但业务域偏前台展示 | `app-shell`、`host` | `contracts`、`data`、`iam`、`cross-cutting` | `app-shell ^1.0.0`、`host ^1.0.0`、`contracts ^1.0.0`、`data ^1.0.0`、`iam ^1.0.0`、`cross-cutting ^1.0.0` | runtime=`host` / shell=`console` / appearance=`standard` | `projects/storefront` |
+| `landing-site` | 展示站/轻门户 | 产品介绍、说明文档、活动页等以静态展示为主的站点；希望用最小系统集合快速起步并保持后续可扩展 | `app-shell`、`host` | `design-system`、`contracts` | `app-shell ^1.0.0`、`host ^1.0.0`、`design-system ^1.0.0`、`contracts ^1.0.0` | runtime=`host` / shell=`console` / appearance=`standard` | `projects/storefront` |
 
 ## 配方详情
 

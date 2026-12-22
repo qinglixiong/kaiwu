@@ -29,7 +29,7 @@ export function renderOverviewTable(recipes) {
   ];
   for (const r of recipes) {
     const when = (r.whenToUse || []).map(cell).join('；');
-    lines.push([
+    lines.push('| ' + [
       `\`${cell(r.id)}\``,
       cell(r.title),
       when,
@@ -38,7 +38,7 @@ export function renderOverviewTable(recipes) {
       versionList(r.versions),
       scaffoldText(r.scaffold),
       exampleList(r.examples),
-    ].join(' | '));
+    ].join(' | ') + ' |');
   }
   return lines.join('\n');
 }
