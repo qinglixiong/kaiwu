@@ -19,22 +19,8 @@ const TERMINAL = new Set(['succeeded', 'failed', 'cancelled']);
  *   idPrefix?: string,
  * }} config
  */
-export function createInferenceScheduler({ models, runner, maxConcurrent = 2, maxQueue = 16, now = Date.now, idPrefix = 'job' } = {}) {
-  if (!runner || typeof runner !== 'function') throw new InferenceError('INVALID_ARGUMENT', 'scheduler 需要 runner 函数');
-  if (!Number.isInteger(maxConcurrent) || maxConcurrent < 1) throw new InferenceError('INVALID_ARGUMENT', `maxConcurrent 必须是正整数：${String(maxConcurrent)}`);
-  if (!Number.isInteger(maxQueue) || maxQueue < 0) throw new InferenceError('INVALID_ARGUMENT', `maxQueue 必须是非负整数：${String(maxQueue)}`);
-  if (typeof now !== 'function') throw new InferenceError('INVALID_ARGUMENT', 'now 必须是函数');
-  const registry = models ?? createModelRegistry();
-  if (typeof registry.resolve !== 'function') throw new InferenceError('INVALID_ARGUMENT', 'models 必须是模型注册表');
+function snapshotImpl(__ctx, job) {
 
-  const jobs = new Map();
-  let queue = [];
-  let running = 0;
-  let seq = 0;
-  const waiters = new Map(); // id → resolver[]
-  const idleWaiters = [];
-
-  function snapshot(job) {
     return {
       id: job.id,
       model: job.model,
@@ -52,26 +38,35 @@ export function createInferenceScheduler({ models, runner, maxConcurrent = 2, ma
       error: job.error,
       aborted: job.aborted,
     };
-  }
 
-  function resolveWaiters(job) {
+}
+
+function resolveWaitersImpl(__ctx, job) {
+  const { waiters, snapshot, get } = __ctx;
+
     const list = waiters.get(job.id);
     if (!list) return;
     waiters.delete(job.id);
     const snap = snapshot(job);
     for (const fn of list) fn(snap);
-  }
 
-  function checkIdle() {
-    if (running === 0 && queue.filter((j) => j.status === 'queued').length === 0) {
+}
+
+function checkIdleImpl(__ctx) {
+  const { idleWaiters } = __ctx;
+
+    if (__ctx.running === 0 && __ctx.queue.filter((j) => j.status === 'queued').length === 0) {
       while (idleWaiters.length > 0) idleWaiters.shift()();
     }
-  }
 
-  function settle(job, status, patch, { decrementRunning = false } = {}) {
+}
+
+function settleImpl(__ctx, job, status, patch, { decrementRunning = false } = {}) {
+  const { now, resolveWaiters, checkIdle, pump } = __ctx;
+
     if (job.settled) return false;
     job.settled = true;
-    if (decrementRunning) running -= 1;
+    if (decrementRunning) __ctx.running -= 1;
     if (job.timer) {
       clearTimeout(job.timer);
       job.timer = undefined;
@@ -80,19 +75,22 @@ export function createInferenceScheduler({ models, runner, maxConcurrent = 2, ma
     job.status = status;
     job.finishedAt = now();
     Object.assign(job, patch);
-    queue = queue.filter((j) => j !== job);
+    __ctx.queue = __ctx.queue.filter((j) => j !== job);
     resolveWaiters(job);
     pump();
     checkIdle();
     return true;
-  }
 
-  function startJob(job) {
+}
+
+function startJobImpl(__ctx, job) {
+  const { runner, now, settle } = __ctx;
+
     job.status = 'running';
     job.startedAt = now();
     const controller = new AbortController();
     job.controller = controller;
-    running += 1;
+    __ctx.running += 1;
 
     const deadlinePatch = { error: { code: 'DEADLINE_EXCEEDED', message: `任务 ${job.id} 超过截止时间（${job.deadlineAt - job.submittedAt}ms）` }, aborted: true };
     if (job.deadlineAt !== undefined) {
@@ -134,21 +132,26 @@ export function createInferenceScheduler({ models, runner, maxConcurrent = 2, ma
         }
         settle(job, 'failed', { error: { code: 'INFERENCE_FAILED', message: err?.message ?? String(err) } }, { decrementRunning: true });
       });
-  }
 
-  function pump() {
-    while (running < maxConcurrent) {
-      const queued = queue.filter((j) => j.status === 'queued');
+}
+
+function pumpImpl(__ctx) {
+  const { maxConcurrent, startJob } = __ctx;
+
+    while (__ctx.running < maxConcurrent) {
+      const queued = __ctx.queue.filter((j) => j.status === 'queued');
       if (queued.length === 0) break;
       queued.sort((a, b) => b.priority - a.priority || a.seq - b.seq);
       const job = queued[0];
-      queue = queue.filter((j) => j !== job);
+      __ctx.queue = __ctx.queue.filter((j) => j !== job);
       startJob(job);
     }
-  }
 
-  /** 提交推理任务；返回任务快照（含 id）。 */
-  function submit(req = {}) {
+}
+
+function submitImpl(__ctx, req = {}) {
+  const { maxConcurrent, maxQueue, now, idPrefix, registry, jobs, snapshot, pump } = __ctx;
+
     const { model, input, maxTokens, promptTokens, priority = 0, deadlineMs, metadata = {} } = req;
     if (typeof model !== 'string' || model.trim() === '') throw new InferenceError('INVALID_ARGUMENT', 'model 必须是非空字符串');
     if (typeof input !== 'string' || input.trim() === '') throw new InferenceError('INVALID_ARGUMENT', 'input 必须是非空字符串');
@@ -170,15 +173,15 @@ export function createInferenceScheduler({ models, runner, maxConcurrent = 2, ma
         throw new InferenceError('CONTEXT_TOO_LONG', `promptTokens ${promptTokens} + 输出预留 ${maxTokens ?? modelDef.maxOutputTokens} 超过上下文窗口 ${modelDef.contextWindow}`);
       }
     }
-    if (running >= maxConcurrent && queue.filter((j) => j.status === 'queued').length >= maxQueue) {
+    if (__ctx.running >= maxConcurrent && __ctx.queue.filter((j) => j.status === 'queued').length >= maxQueue) {
       throw new InferenceError('QUEUE_FULL', `推理队列已满（排队上限 ${maxQueue}）`);
     }
 
-    seq += 1;
+    __ctx.seq += 1;
     const submittedAt = now();
     const job = {
-      id: `${idPrefix}-${seq}`,
-      seq,
+      id: `${idPrefix}-${__ctx.seq}`,
+      seq: __ctx.seq,
       model,
       modelDef,
       input,
@@ -199,19 +202,24 @@ export function createInferenceScheduler({ models, runner, maxConcurrent = 2, ma
       timer: undefined,
     };
     jobs.set(job.id, job);
-    queue.push(job);
+    __ctx.queue.push(job);
     pump();
     return snapshot(job);
-  }
 
-  function requireJob(id) {
+}
+
+function requireJobImpl(__ctx, id) {
+  const { jobs, get } = __ctx;
+
     const job = jobs.get(id);
     if (!job) throw new InferenceError('JOB_NOT_FOUND', `任务不存在：${String(id)}`);
     return job;
-  }
 
-  /** 等待任务进入终态（succeeded/failed/cancelled）并返回快照。 */
-  function wait(id) {
+}
+
+function waitImpl(__ctx, id) {
+  const { waiters, snapshot, requireJob, get } = __ctx;
+
     const job = requireJob(id);
     if (TERMINAL.has(job.status)) return Promise.resolve(snapshot(job));
     return new Promise((resolve) => {
@@ -219,17 +227,21 @@ export function createInferenceScheduler({ models, runner, maxConcurrent = 2, ma
       list.push(resolve);
       waiters.set(id, list);
     });
-  }
 
-  /** 等所有任务结束且队列清空。 */
-  function waitIdle() {
+}
+
+function waitIdleImpl(__ctx) {
+  const { idleWaiters, checkIdle } = __ctx;
+
     checkIdle();
-    if (running === 0 && queue.filter((j) => j.status === 'queued').length === 0) return Promise.resolve(true);
+    if (__ctx.running === 0 && __ctx.queue.filter((j) => j.status === 'queued').length === 0) return Promise.resolve(true);
     return new Promise((resolve) => idleWaiters.push(() => resolve(true)));
-  }
 
-  /** 取消排队中或运行中的任务；终态任务返回 false。 */
-  function cancel(id) {
+}
+
+function cancelImpl(__ctx, id) {
+  const { settle, requireJob } = __ctx;
+
     const job = requireJob(id);
     if (TERMINAL.has(job.status)) return false;
     if (job.status === 'queued') {
@@ -239,18 +251,72 @@ export function createInferenceScheduler({ models, runner, maxConcurrent = 2, ma
     job.controller?.abort(new Error('CANCELLED'));
     settle(job, 'cancelled', {}, { decrementRunning: true });
     return true;
-  }
 
-  function get(id) {
+}
+
+function getImpl(__ctx, id) {
+  const { jobs, snapshot, get } = __ctx;
+
     const job = jobs.get(id);
     return job ? snapshot(job) : null;
-  }
 
-  function stats() {
+}
+
+function statsImpl(__ctx) {
+  const { maxConcurrent, maxQueue, jobs } = __ctx;
+
     const counts = { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0, total: jobs.size };
     for (const job of jobs.values()) counts[job.status] += 1;
     return { ...counts, maxConcurrent, maxQueue };
-  }
+
+}
+
+export function createInferenceScheduler({ models, runner, maxConcurrent = 2, maxQueue = 16, now = Date.now, idPrefix = 'job' } = {}) {
+  const __ctx = {};
+  Object.defineProperties(__ctx, { 'models': { get: () => models, enumerable: true }, 'runner': { get: () => runner, enumerable: true }, 'maxConcurrent': { get: () => maxConcurrent, enumerable: true }, 'maxQueue': { get: () => maxQueue, enumerable: true }, 'now': { get: () => now, enumerable: true }, 'idPrefix': { get: () => idPrefix, enumerable: true }, 'registry': { get: () => registry, enumerable: true }, 'jobs': { get: () => jobs, enumerable: true }, 'queue': { get: () => queue, set: (v) => { queue = v; }, enumerable: true }, 'running': { get: () => running, set: (v) => { running = v; }, enumerable: true }, 'seq': { get: () => seq, set: (v) => { seq = v; }, enumerable: true }, 'waiters': { get: () => waiters, enumerable: true }, 'idleWaiters': { get: () => idleWaiters, enumerable: true }, 'snapshot': { get: () => snapshot, enumerable: true }, 'resolveWaiters': { get: () => resolveWaiters, enumerable: true }, 'checkIdle': { get: () => checkIdle, enumerable: true }, 'settle': { get: () => settle, enumerable: true }, 'startJob': { get: () => startJob, enumerable: true }, 'pump': { get: () => pump, enumerable: true }, 'submit': { get: () => submit, enumerable: true }, 'requireJob': { get: () => requireJob, enumerable: true }, 'wait': { get: () => wait, enumerable: true }, 'waitIdle': { get: () => waitIdle, enumerable: true }, 'cancel': { get: () => cancel, enumerable: true }, 'get': { get: () => get, enumerable: true }, 'stats': { get: () => stats, enumerable: true } });
+  if (!runner || typeof runner !== 'function') throw new InferenceError('INVALID_ARGUMENT', 'scheduler 需要 runner 函数');
+  if (!Number.isInteger(maxConcurrent) || maxConcurrent < 1) throw new InferenceError('INVALID_ARGUMENT', `maxConcurrent 必须是正整数：${String(maxConcurrent)}`);
+  if (!Number.isInteger(maxQueue) || maxQueue < 0) throw new InferenceError('INVALID_ARGUMENT', `maxQueue 必须是非负整数：${String(maxQueue)}`);
+  if (typeof now !== 'function') throw new InferenceError('INVALID_ARGUMENT', 'now 必须是函数');
+  const registry = models ?? createModelRegistry();
+  if (typeof registry.resolve !== 'function') throw new InferenceError('INVALID_ARGUMENT', 'models 必须是模型注册表');
+
+  const jobs = new Map();
+  let queue = [];
+  let running = 0;
+  let seq = 0;
+  const waiters = new Map(); // id → resolver[]
+  const idleWaiters = [];
+
+  const snapshot = (...args) => snapshotImpl(__ctx, ...args);
+
+  const resolveWaiters = (...args) => resolveWaitersImpl(__ctx, ...args);
+
+  const checkIdle = (...args) => checkIdleImpl(__ctx, ...args);
+
+  const settle = (...args) => settleImpl(__ctx, ...args);
+
+  const startJob = (...args) => startJobImpl(__ctx, ...args);
+
+  const pump = (...args) => pumpImpl(__ctx, ...args);
+
+  /** 提交推理任务；返回任务快照（含 id）。 */
+  const submit = (...args) => submitImpl(__ctx, ...args);
+
+  const requireJob = (...args) => requireJobImpl(__ctx, ...args);
+
+  /** 等待任务进入终态（succeeded/failed/cancelled）并返回快照。 */
+  const wait = (...args) => waitImpl(__ctx, ...args);
+
+  /** 等所有任务结束且队列清空。 */
+  const waitIdle = (...args) => waitIdleImpl(__ctx, ...args);
+
+  /** 取消排队中或运行中的任务；终态任务返回 false。 */
+  const cancel = (...args) => cancelImpl(__ctx, ...args);
+
+  const get = (...args) => getImpl(__ctx, ...args);
+
+  const stats = (...args) => statsImpl(__ctx, ...args);
 
   return Object.freeze({ submit, wait, waitIdle, cancel, get, stats, models: registry });
 }

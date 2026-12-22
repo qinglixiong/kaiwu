@@ -51,17 +51,9 @@ function cloneMeta(entry) {
 /**
  * @param {{ now?: () => number, bucket?: string, presignSecret?: string, idFactory?: () => string }} deps
  */
-export function createMemoryObjectStore({ now = Date.now, bucket = 'default', presignSecret, idFactory } = {}) {
-  if (typeof now !== 'function') throw new ObjectStoreError('NOW_INVALID', 'now 必须是函数');
-  if (typeof bucket !== 'string' || bucket.length === 0) throw new ObjectStoreError('BUCKET_INVALID', 'bucket 必须是非空字符串');
-  if (presignSecret !== undefined && (typeof presignSecret !== 'string' || presignSecret.length === 0)) {
-    throw new ObjectStoreError('PRESIGN_SECRET_INVALID', 'presignSecret 必须是非空字符串');
-  }
-  const objects = new Map(); // key → entry
-  const uploads = new Map(); // uploadId → { key, contentType, metadata, parts: Map<number, { body, etag, size }> }
-  const newId = idFactory ?? (() => `up-${randomUUID()}`);
+function putInternalImpl(__ctx, key, bodyBuf, contentType, metadata) {
+  const { now, objects } = __ctx;
 
-  function putInternal(key, bodyBuf, contentType, metadata) {
     const entry = {
       key,
       body: bodyBuf,
@@ -73,9 +65,12 @@ export function createMemoryObjectStore({ now = Date.now, bucket = 'default', pr
     };
     objects.set(key, entry);
     return cloneMeta(entry);
-  }
 
-  function put(key, body, { contentType = 'application/octet-stream', metadata = {}, ifAbsent = false, ifMatch } = {}) {
+}
+
+function putImpl(__ctx, key, body, { contentType = 'application/octet-stream', metadata = {}, ifAbsent = false, ifMatch } = {}) {
+  const { objects, putInternal, get } = __ctx;
+
     assertKey(key);
     const buf = toBuffer(body);
     if (typeof contentType !== 'string' || contentType.trim() === '') throw new ObjectStoreError('CONTENT_TYPE_INVALID', 'contentType 必须是非空字符串');
@@ -87,9 +82,12 @@ export function createMemoryObjectStore({ now = Date.now, bucket = 'default', pr
       throw new ObjectStoreError('PRECONDITION_FAILED', `ETag 不匹配：${key}`);
     }
     return putInternal(key, buf, contentType, metadata);
-  }
 
-  function get(key) {
+}
+
+function getImpl(__ctx, key) {
+  const { objects, get } = __ctx;
+
     assertKey(key);
     const entry = objects.get(key);
     if (!entry) return null;
@@ -97,20 +95,29 @@ export function createMemoryObjectStore({ now = Date.now, bucket = 'default', pr
       ...cloneMeta(entry),
       body: Buffer.from(entry.body),
     };
-  }
 
-  function head(key) {
+}
+
+function headImpl(__ctx, key) {
+  const { objects, get } = __ctx;
+
     assertKey(key);
     const entry = objects.get(key);
     return entry ? cloneMeta(entry) : null;
-  }
 
-  function remove(key) {
+}
+
+function removeImpl(__ctx, key) {
+  const { objects } = __ctx;
+
     assertKey(key);
     return objects.delete(key);
-  }
 
-  function list({ prefix = '', limit = MAX_LIST_LIMIT, continuationToken } = {}) {
+}
+
+function listImpl(__ctx, { prefix = '', limit = MAX_LIST_LIMIT, continuationToken } = {}) {
+  const { objects, get } = __ctx;
+
     if (typeof prefix !== 'string') throw new ObjectStoreError('PREFIX_INVALID', 'prefix 必须是字符串');
     if (!Number.isInteger(limit) || limit < 1 || limit > MAX_LIST_LIMIT) {
       throw new ObjectStoreError('LIMIT_INVALID', `limit 必须在 1..${MAX_LIST_LIMIT} 之间：${String(limit)}`);
@@ -132,9 +139,12 @@ export function createMemoryObjectStore({ now = Date.now, bucket = 'default', pr
     const objectsPage = page.map((k) => cloneMeta(objects.get(k)));
     const nextContinuationToken = hasMore ? Buffer.from(page[page.length - 1], 'utf8').toString('base64url') : null;
     return { objects: objectsPage, nextContinuationToken };
-  }
 
-  function createMultipartUpload(key, { contentType = 'application/octet-stream', metadata = {} } = {}) {
+}
+
+function createMultipartUploadImpl(__ctx, key, { contentType = 'application/octet-stream', metadata = {} } = {}) {
+  const { idFactory, uploads, newId } = __ctx;
+
     assertKey(key);
     if (typeof contentType !== 'string' || contentType.trim() === '') throw new ObjectStoreError('CONTENT_TYPE_INVALID', 'contentType 必须是非空字符串');
     if (metadata === null || typeof metadata !== 'object' || Array.isArray(metadata)) throw new ObjectStoreError('METADATA_INVALID', 'metadata 必须是对象');
@@ -144,15 +154,21 @@ export function createMemoryObjectStore({ now = Date.now, bucket = 'default', pr
     }
     uploads.set(uploadId, { key, contentType, metadata: structuredClone(metadata), parts: new Map() });
     return { uploadId, key };
-  }
 
-  function requireUpload(uploadId) {
+}
+
+function requireUploadImpl(__ctx, uploadId) {
+  const { uploads, get } = __ctx;
+
     const upload = uploads.get(uploadId);
     if (!upload) throw new ObjectStoreError('UPLOAD_NOT_FOUND', `分片上传不存在：${String(uploadId)}`);
     return upload;
-  }
 
-  function uploadPart({ uploadId, partNumber, body } = {}) {
+}
+
+function uploadPartImpl(__ctx, { uploadId, partNumber, body } = {}) {
+  const { requireUpload } = __ctx;
+
     const upload = requireUpload(uploadId);
     if (!Number.isInteger(partNumber) || partNumber < 1 || partNumber > MAX_PART_NUMBER) {
       throw new ObjectStoreError('PART_NUMBER_INVALID', `partNumber 必须在 1..${MAX_PART_NUMBER} 之间：${String(partNumber)}`);
@@ -161,9 +177,12 @@ export function createMemoryObjectStore({ now = Date.now, bucket = 'default', pr
     const part = { body: buf, size: buf.length, etag: sha256Hex(buf) };
     upload.parts.set(partNumber, part);
     return { partNumber, etag: part.etag };
-  }
 
-  function listParts(uploadId, { partNumberMarker = 0, maxParts = MAX_LIST_LIMIT } = {}) {
+}
+
+function listPartsImpl(__ctx, uploadId, { partNumberMarker = 0, maxParts = MAX_LIST_LIMIT } = {}) {
+  const { get, requireUpload } = __ctx;
+
     const upload = requireUpload(uploadId);
     if (!Number.isInteger(partNumberMarker) || partNumberMarker < 0) throw new ObjectStoreError('MARKER_INVALID', 'partNumberMarker 必须是非负整数');
     if (!Number.isInteger(maxParts) || maxParts < 1 || maxParts > MAX_LIST_LIMIT) {
@@ -174,9 +193,12 @@ export function createMemoryObjectStore({ now = Date.now, bucket = 'default', pr
     const parts = page.map((n) => ({ partNumber: n, etag: upload.parts.get(n).etag, size: upload.parts.get(n).size }));
     const nextPartNumberMarker = numbers.length > maxParts ? page[page.length - 1] : null;
     return { uploadId, key: upload.key, parts, nextPartNumberMarker };
-  }
 
-  function completeMultipartUpload({ uploadId, parts } = {}) {
+}
+
+function completeMultipartUploadImpl(__ctx, { uploadId, parts } = {}) {
+  const { uploads, putInternal, get, requireUpload } = __ctx;
+
     const upload = requireUpload(uploadId);
     if (!Array.isArray(parts) || parts.length === 0) throw new ObjectStoreError('PARTS_INVALID', 'complete 需要非空 parts 数组');
     const sorted = [...parts].sort((a, b) => (a?.partNumber ?? 0) - (b?.partNumber ?? 0));
@@ -196,26 +218,81 @@ export function createMemoryObjectStore({ now = Date.now, bucket = 'default', pr
     const meta = putInternal(upload.key, full, upload.contentType, upload.metadata);
     uploads.delete(uploadId);
     return meta;
-  }
 
-  function abortMultipartUpload(uploadId) {
+}
+
+function abortMultipartUploadImpl(__ctx, uploadId) {
+  const { uploads } = __ctx;
+
     return uploads.delete(uploadId);
-  }
 
-  function requireSecret() {
+}
+
+function requireSecretImpl(__ctx) {
+  const { presignSecret } = __ctx;
+
     if (!presignSecret) throw new ObjectStoreError('PRESIGN_SECRET_INVALID', '未配置 presignSecret，无法生成/校验预签名 URL');
     return presignSecret;
-  }
 
-  function presign({ method = 'GET', key, expiresInSec = 900 } = {}) {
+}
+
+function presignImpl(__ctx, { method = 'GET', key, expiresInSec = 900 } = {}) {
+  const { now, bucket, requireSecret } = __ctx;
+
     assertKey(key);
     return createPresignedUrl({ secret: requireSecret(), method, key, expiresInSec, now, bucket });
-  }
 
-  function verifyPresigned(url, { method } = {}) {
+}
+
+function verifyPresignedImpl(__ctx, url, { method } = {}) {
+  const { now, requireSecret } = __ctx;
+
     return verifyPresignedUrl(url, { secret: requireSecret(), method, now });
-  }
 
+}
+
+export function createMemoryObjectStore({ now = Date.now, bucket = 'default', presignSecret, idFactory } = {}) {
+  const __ctx = {};
+  if (typeof now !== 'function') throw new ObjectStoreError('NOW_INVALID', 'now 必须是函数');
+  if (typeof bucket !== 'string' || bucket.length === 0) throw new ObjectStoreError('BUCKET_INVALID', 'bucket 必须是非空字符串');
+  if (presignSecret !== undefined && (typeof presignSecret !== 'string' || presignSecret.length === 0)) {
+    throw new ObjectStoreError('PRESIGN_SECRET_INVALID', 'presignSecret 必须是非空字符串');
+  }
+  const objects = new Map(); // key → entry
+  const uploads = new Map(); // uploadId → { key, contentType, metadata, parts: Map<number, { body, etag, size }> }
+  const newId = idFactory ?? (() => `up-${randomUUID()}`);
+
+  const putInternal = (...args) => putInternalImpl(__ctx, ...args);
+
+  const put = (...args) => putImpl(__ctx, ...args);
+
+  const get = (...args) => getImpl(__ctx, ...args);
+
+  const head = (...args) => headImpl(__ctx, ...args);
+
+  const remove = (...args) => removeImpl(__ctx, ...args);
+
+  const list = (...args) => listImpl(__ctx, ...args);
+
+  const createMultipartUpload = (...args) => createMultipartUploadImpl(__ctx, ...args);
+
+  const requireUpload = (...args) => requireUploadImpl(__ctx, ...args);
+
+  const uploadPart = (...args) => uploadPartImpl(__ctx, ...args);
+
+  const listParts = (...args) => listPartsImpl(__ctx, ...args);
+
+  const completeMultipartUpload = (...args) => completeMultipartUploadImpl(__ctx, ...args);
+
+  const abortMultipartUpload = (...args) => abortMultipartUploadImpl(__ctx, ...args);
+
+  const requireSecret = (...args) => requireSecretImpl(__ctx, ...args);
+
+  const presign = (...args) => presignImpl(__ctx, ...args);
+
+  const verifyPresigned = (...args) => verifyPresignedImpl(__ctx, ...args);
+
+  Object.assign(__ctx, { now, bucket, presignSecret, idFactory, objects, uploads, newId, putInternal, put, get, head, remove, list, createMultipartUpload, requireUpload, uploadPart, listParts, completeMultipartUpload, abortMultipartUpload, requireSecret, presign, verifyPresigned });
   return Object.freeze({
     bucket,
     put,

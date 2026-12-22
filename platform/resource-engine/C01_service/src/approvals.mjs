@@ -39,38 +39,18 @@ export function createApprovalDirectory({ users = [] } = {}) {
  *   notify?: Function,
  * }} options
  */
-export function createApprovalService(options = {}) {
-  const { contracts = [], source, ids, clock = { now: Date.now }, policy, directory, guards = {}, audit, outbox, notify } = options;
-  if (!source || typeof source.get !== 'function' || typeof source.save !== 'function' || typeof source.list !== 'function') {
-    throw new TypeError('createApprovalService 需要 DataSource');
-  }
-  if (!ids || typeof ids.newId !== 'function') throw new TypeError('需要 ids.newId');
-  if (!clock || typeof clock.now !== 'function') throw new TypeError('需要 clock.now');
-  if (!policy || typeof policy.can !== 'function') throw new TypeError('需要 policy.can');
-  if (!directory || typeof directory.getUser !== 'function' || typeof directory.getUsersByRole !== 'function' || typeof directory.getUsersByDept !== 'function') {
-    throw new TypeError('需要 directory（getUser/getUsersByRole/getUsersByDept）');
-  }
-  const definitions = new Map();
-  const guardNames = new Set();
-  for (const contract of contracts) {
-    for (const ap of contract.approvals ?? []) {
-      const key = `${contract.name}.${ap.name}`;
-      if (definitions.has(key)) throw new TypeError(`审批流重复：${key}`);
-      definitions.set(key, { contract, def: ap });
-      definitions.set(`name:${ap.name}`, definitions.get(key));
-      for (const g of ap.guards ?? []) guardNames.add(g);
-    }
-  }
-  assertGuardMap(guards, [...guardNames]);
-  const nowMs = () => clock.now();
-  const clone = (v) => (v === undefined ? undefined : structuredClone(v));
+async function recordAuditImpl(__ctx, entry) {
+  const { audit } = __ctx;
 
-  async function recordAudit(entry) {
     if (!audit) return;
     if (typeof audit === 'function') await audit(entry);
     else await audit.record(entry);
-  }
-  async function emit(type, data, row) {
+
+}
+
+async function emitImpl(__ctx, type, data, row) {
+  const { clone, source, ids, outbox } = __ctx;
+
     if (!outbox || typeof outbox.append !== 'function') return;
     await outbox.append({
       event: {
@@ -79,26 +59,42 @@ export function createApprovalService(options = {}) {
       },
       key: `approval:${row.tenantId ?? ''}:${row.id}`,
     });
-  }
-  async function checkPermission(actor, permission) {
+
+}
+
+async function checkPermissionImpl(__ctx, actor, permission) {
+  const { policy } = __ctx;
+
     if (!actor || !actor.id) throw new UnauthorizedError();
     let ok = false;
     try { ok = (await policy.can(actor, permission)) === true; } catch { ok = false; }
     if (!ok) throw new ForbiddenError(`没有审批权限：${permission}`);
-  }
-  function findDef(resource, approval) {
+
+}
+
+function findDefImpl(__ctx, resource, approval) {
+  const { definitions, get } = __ctx;
+
     const found = definitions.get(`${resource}.${approval}`) ?? definitions.get(`name:${approval}`);
     if (!found) throw actionError(404, 'APPROVAL_UNKNOWN', `未声明的审批流：${resource}.${approval}`);
     return found;
-  }
-  function resolveApprovers(level) {
+
+}
+
+function resolveApproversImpl(__ctx, level) {
+  const { directory } = __ctx;
+
     const set = new Set();
     for (const id of level.users ?? []) if (directory.getUser(id)) set.add(String(id));
     for (const role of level.roles ?? []) for (const id of directory.getUsersByRole(role) ?? []) set.add(String(id));
     for (const dept of level.depts ?? []) for (const id of directory.getUsersByDept(dept) ?? []) set.add(String(id));
     return [...set];
-  }
-  function startLevel(row, index) {
+
+}
+
+function startLevelImpl(__ctx, row, index) {
+  const { nowMs, resolveApprovers } = __ctx;
+
     const level = row.levels[index];
     const approvers = resolveApprovers(level);
     if (approvers.length === 0) throw new ValidationError(`审批级别「${level.name}」没有可用审批人`);
@@ -108,35 +104,56 @@ export function createApprovalService(options = {}) {
     level.startedAt = nowMs();
     if (level.timeoutMs) level.dueAt = nowMs() + level.timeoutMs;
     row.currentLevel = index;
-  }
-  function currentLevelOf(row) { return row.levels[row.currentLevel]; }
-  function isEligible(actorId, level) { return level.approvers.includes(String(actorId)); }
-  function touch(row) { row.updatedAt = nowMs(); }
 
-  async function persist(row, expectVersion) {
+}
+
+function currentLevelOfImpl(__ctx, row) {
+ return row.levels[row.currentLevel];
+}
+
+function isEligibleImpl(__ctx, actorId, level) {
+ return level.approvers.includes(String(actorId));
+}
+
+function touchImpl(__ctx, row) {
+  const { nowMs } = __ctx;
+ row.updatedAt = nowMs();
+}
+
+async function persistImpl(__ctx, row, expectVersion) {
+  const { source, get } = __ctx;
+
     const current = await source.get(row.id);
     if (current && expectVersion !== undefined) assertVersion(current.version, expectVersion, '审批单');
     await source.save(row, current && current.version !== undefined ? { expectVersion: current.version } : {});
     return (await source.get(row.id)) ?? row;
-  }
 
-  async function load(id, tenant) {
+}
+
+async function loadImpl(__ctx, id, tenant) {
+  const { source, get } = __ctx;
+
     if (typeof id !== 'string' || !id) throw new ValidationError('缺少审批单 id');
     const row = await source.get(id);
     if (!row || (tenant !== undefined && row.tenantId !== tenant)) throw new NotFoundError('审批单', id);
     return row;
-  }
 
-  function snapshotLevels(def) {
+}
+
+function snapshotLevelsImpl(__ctx, def) {
+
     return def.levels.map((l) => ({
       name: l.name, mode: l.mode,
       roles: [...l.roles], users: [...l.users], depts: [...l.depts],
       ...(l.timeoutMs !== undefined ? { timeoutMs: l.timeoutMs, timeoutAction: l.timeoutAction } : {}),
       status: 'waiting', approvers: [], decisions: [], startedAt: null, ...(l.timeoutMs ? { dueAt: null } : {}),
     }));
-  }
 
-  async function submit({ resource, approval, actor, applicant, tenant, resourceId, data = {}, version } = {}) {
+}
+
+async function submitImpl(__ctx, { resource, approval, actor, applicant, tenant, resourceId, data = {}, version } = {}) {
+  const { nowMs, clone, ids, guards, recordAudit, emit, checkPermission, findDef, startLevel, persist, snapshotLevels, submit } = __ctx;
+
     const found = findDef(resource, approval);
     const { contract, def } = found;
     const who = actor ?? applicant;
@@ -158,9 +175,12 @@ export function createApprovalService(options = {}) {
     await recordAudit({ resource: contract.name, action: 'approval.submit', id: saved.id, user: who.id, tenant: saved.tenantId, at: nowMs(), before: null, after: clone(saved) });
     await emit('approval.submitted', { id: saved.id, resource: contract.name, approval: def.name, resourceId: saved.resourceId, applicantId: saved.applicantId }, saved);
     return clone(saved);
-  }
 
-  async function approve({ id, actor, tenant, comment = '', version } = {}) {
+}
+
+async function approveImpl(__ctx, { id, actor, tenant, comment = '', version } = {}) {
+  const { nowMs, clone, recordAudit, emit, startLevel, currentLevelOf, isEligible, touch, persist, load, approve } = __ctx;
+
     if (!actor?.id) throw new UnauthorizedError();
     const row = await load(id, tenant);
     if (row.status !== 'pending') throw actionError(409, 'APPROVAL_NOT_PENDING', `审批单状态为 ${row.status}，不能审批`);
@@ -184,9 +204,12 @@ export function createApprovalService(options = {}) {
     await recordAudit({ resource: saved.resource, action: 'approval.approve', id: saved.id, user: actor.id, tenant: saved.tenantId, at: nowMs(), before, after: clone(saved) });
     await emit(saved.status === 'approved' ? 'approval.approved' : 'approval.level-approved', { id: saved.id, resource: saved.resource, status: saved.status, currentLevel: saved.currentLevel, actorId: actor.id }, saved);
     return clone(saved);
-  }
 
-  async function reject({ id, actor, tenant, comment = '', version } = {}) {
+}
+
+async function rejectImpl(__ctx, { id, actor, tenant, comment = '', version } = {}) {
+  const { nowMs, clone, recordAudit, emit, currentLevelOf, isEligible, touch, persist, load, reject } = __ctx;
+
     if (!actor?.id) throw new UnauthorizedError();
     const row = await load(id, tenant);
     if (row.status !== 'pending') throw actionError(409, 'APPROVAL_NOT_PENDING', `审批单状态为 ${row.status}，不能驳回`);
@@ -203,9 +226,12 @@ export function createApprovalService(options = {}) {
     await recordAudit({ resource: saved.resource, action: 'approval.reject', id: saved.id, user: actor.id, tenant: saved.tenantId, at: nowMs(), before, after: clone(saved) });
     await emit('approval.rejected', { id: saved.id, resource: saved.resource, actorId: actor.id }, saved);
     return clone(saved);
-  }
 
-  async function transfer({ id, actor, tenant, toUserId, comment = '', version } = {}) {
+}
+
+async function transferImpl(__ctx, { id, actor, tenant, toUserId, comment = '', version } = {}) {
+  const { nowMs, clone, directory, recordAudit, currentLevelOf, isEligible, touch, persist, load, transfer } = __ctx;
+
     if (!actor?.id) throw new UnauthorizedError();
     const row = await load(id, tenant);
     if (row.status !== 'pending') throw actionError(409, 'APPROVAL_NOT_PENDING', '仅待审批单可转办');
@@ -223,9 +249,12 @@ export function createApprovalService(options = {}) {
     const saved = await persist(row, version ?? before.version);
     await recordAudit({ resource: saved.resource, action: 'approval.transfer', id: saved.id, user: actor.id, tenant: saved.tenantId, at: nowMs(), before, after: clone(saved) });
     return clone(saved);
-  }
 
-  async function withdraw({ id, actor, tenant, comment = '', version } = {}) {
+}
+
+async function withdrawImpl(__ctx, { id, actor, tenant, comment = '', version } = {}) {
+  const { nowMs, clone, recordAudit, touch, persist, load, withdraw } = __ctx;
+
     if (!actor?.id) throw new UnauthorizedError();
     const row = await load(id, tenant);
     if (row.status !== 'pending') throw actionError(409, 'APPROVAL_NOT_PENDING', '仅待审批单可撤回');
@@ -237,9 +266,12 @@ export function createApprovalService(options = {}) {
     const saved = await persist(row, version ?? before.version);
     await recordAudit({ resource: saved.resource, action: 'approval.withdraw', id: saved.id, user: actor.id, tenant: saved.tenantId, at: nowMs(), before, after: clone(saved) });
     return clone(saved);
-  }
 
-  async function urge({ id, actor, tenant } = {}) {
+}
+
+async function urgeImpl(__ctx, { id, actor, tenant } = {}) {
+  const { nowMs, clone, notify, recordAudit, emit, currentLevelOf, isEligible, touch, persist, load, approve, urge } = __ctx;
+
     if (!actor?.id) throw new UnauthorizedError();
     const row = await load(id, tenant);
     if (row.status !== 'pending') throw actionError(409, 'APPROVAL_NOT_PENDING', '仅待审批单可催办');
@@ -258,10 +290,12 @@ export function createApprovalService(options = {}) {
     }
     await emit('approval.urged', { id: saved.id, resource: saved.resource, targets: pendingApprovers, actorId: actor.id }, saved);
     return { ...clone(saved), urged: pendingApprovers };
-  }
 
-  /** 超时扫描：当前级别到 dueAt 后按声明执行 autoApprove/autoReject。 */
-  async function sweepTimeouts({ tenant, now } = {}) {
+}
+
+async function sweepTimeoutsImpl(__ctx, { tenant, now } = {}) {
+  const { nowMs, clone, source, recordAudit, emit, startLevel, currentLevelOf, persist } = __ctx;
+
     const currentNow = now ?? nowMs();
     const all = (await source.list({})).rows ?? [];
     const changed = [];
@@ -289,10 +323,12 @@ export function createApprovalService(options = {}) {
       changed.push(clone(saved));
     }
     return changed;
-  }
 
-  /** 待办中心：某操作者当前可审批的单据。 */
-  async function todos({ actor, tenant } = {}) {
+}
+
+async function todosImpl(__ctx, { actor, tenant } = {}) {
+  const { source, currentLevelOf, isEligible, approve } = __ctx;
+
     if (!actor?.id) throw new UnauthorizedError();
     const all = (await source.list({})).rows ?? [];
     return all.filter((row) => {
@@ -307,9 +343,77 @@ export function createApprovalService(options = {}) {
       level: row.currentLevel, levelName: currentLevelOf(row).name, mode: currentLevelOf(row).mode,
       dueAt: currentLevelOf(row).dueAt ?? null, createdAt: row.createdAt,
     }));
-  }
 
-  async function get(id, { tenant } = {}) { return clone(await load(id, tenant)); }
+}
+
+async function getImpl(__ctx, id, { tenant } = {}) {
+  const { clone, load } = __ctx;
+ return clone(await load(id, tenant));
+}
+
+export function createApprovalService(options = {}) {
+  const __ctx = {};
+  Object.defineProperties(__ctx, { 'options': { get: () => options, enumerable: true }, 'definitions': { get: () => definitions, enumerable: true }, 'guardNames': { get: () => guardNames, enumerable: true }, 'nowMs': { get: () => nowMs, enumerable: true }, 'clone': { get: () => clone, enumerable: true }, 'contracts': { get: () => contracts, enumerable: true }, 'source': { get: () => source, enumerable: true }, 'ids': { get: () => ids, enumerable: true }, 'clock': { get: () => clock, enumerable: true }, 'policy': { get: () => policy, enumerable: true }, 'directory': { get: () => directory, enumerable: true }, 'guards': { get: () => guards, enumerable: true }, 'audit': { get: () => audit, enumerable: true }, 'outbox': { get: () => outbox, enumerable: true }, 'notify': { get: () => notify, enumerable: true }, 'recordAudit': { get: () => recordAudit, enumerable: true }, 'emit': { get: () => emit, enumerable: true }, 'checkPermission': { get: () => checkPermission, enumerable: true }, 'findDef': { get: () => findDef, enumerable: true }, 'resolveApprovers': { get: () => resolveApprovers, enumerable: true }, 'startLevel': { get: () => startLevel, enumerable: true }, 'currentLevelOf': { get: () => currentLevelOf, enumerable: true }, 'isEligible': { get: () => isEligible, enumerable: true }, 'touch': { get: () => touch, enumerable: true }, 'persist': { get: () => persist, enumerable: true }, 'load': { get: () => load, enumerable: true }, 'snapshotLevels': { get: () => snapshotLevels, enumerable: true }, 'submit': { get: () => submit, enumerable: true }, 'approve': { get: () => approve, enumerable: true }, 'reject': { get: () => reject, enumerable: true }, 'transfer': { get: () => transfer, enumerable: true }, 'withdraw': { get: () => withdraw, enumerable: true }, 'urge': { get: () => urge, enumerable: true }, 'sweepTimeouts': { get: () => sweepTimeouts, enumerable: true }, 'todos': { get: () => todos, enumerable: true }, 'get': { get: () => get, enumerable: true } });
+  const { contracts = [], source, ids, clock = { now: Date.now }, policy, directory, guards = {}, audit, outbox, notify } = options;
+  if (!source || typeof source.get !== 'function' || typeof source.save !== 'function' || typeof source.list !== 'function') {
+    throw new TypeError('createApprovalService 需要 DataSource');
+  }
+  if (!ids || typeof ids.newId !== 'function') throw new TypeError('需要 ids.newId');
+  if (!clock || typeof clock.now !== 'function') throw new TypeError('需要 clock.now');
+  if (!policy || typeof policy.can !== 'function') throw new TypeError('需要 policy.can');
+  if (!directory || typeof directory.getUser !== 'function' || typeof directory.getUsersByRole !== 'function' || typeof directory.getUsersByDept !== 'function') {
+    throw new TypeError('需要 directory（getUser/getUsersByRole/getUsersByDept）');
+  }
+  const definitions = new Map();
+  const guardNames = new Set();
+  for (const contract of contracts) {
+    for (const ap of contract.approvals ?? []) {
+      const key = `${contract.name}.${ap.name}`;
+      if (definitions.has(key)) throw new TypeError(`审批流重复：${key}`);
+      definitions.set(key, { contract, def: ap });
+      definitions.set(`name:${ap.name}`, definitions.get(key));
+      for (const g of ap.guards ?? []) guardNames.add(g);
+    }
+  }
+  assertGuardMap(guards, [...guardNames]);
+  const nowMs = () => clock.now();
+  const clone = (v) => (v === undefined ? undefined : structuredClone(v));
+
+  const recordAudit = (...args) => recordAuditImpl(__ctx, ...args);
+  const emit = (...args) => emitImpl(__ctx, ...args);
+  const checkPermission = (...args) => checkPermissionImpl(__ctx, ...args);
+  const findDef = (...args) => findDefImpl(__ctx, ...args);
+  const resolveApprovers = (...args) => resolveApproversImpl(__ctx, ...args);
+  const startLevel = (...args) => startLevelImpl(__ctx, ...args);
+  const currentLevelOf = (...args) => currentLevelOfImpl(__ctx, ...args);
+  const isEligible = (...args) => isEligibleImpl(__ctx, ...args);
+  const touch = (...args) => touchImpl(__ctx, ...args);
+
+  const persist = (...args) => persistImpl(__ctx, ...args);
+
+  const load = (...args) => loadImpl(__ctx, ...args);
+
+  const snapshotLevels = (...args) => snapshotLevelsImpl(__ctx, ...args);
+
+  const submit = (...args) => submitImpl(__ctx, ...args);
+
+  const approve = (...args) => approveImpl(__ctx, ...args);
+
+  const reject = (...args) => rejectImpl(__ctx, ...args);
+
+  const transfer = (...args) => transferImpl(__ctx, ...args);
+
+  const withdraw = (...args) => withdrawImpl(__ctx, ...args);
+
+  const urge = (...args) => urgeImpl(__ctx, ...args);
+
+  /** 超时扫描：当前级别到 dueAt 后按声明执行 autoApprove/autoReject。 */
+  const sweepTimeouts = (...args) => sweepTimeoutsImpl(__ctx, ...args);
+
+  /** 待办中心：某操作者当前可审批的单据。 */
+  const todos = (...args) => todosImpl(__ctx, ...args);
+
+  const get = (...args) => getImpl(__ctx, ...args);
 
   return Object.freeze({
     submit, approve, reject, transfer, withdraw, urge, sweepTimeouts, todos, get,

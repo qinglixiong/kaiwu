@@ -59,30 +59,16 @@ function actorHasPermission(actor, permission) {
  * @param {Array<object>} [options.contracts] 系统域/业务契约（菜单种子来源）
  * @param {(contract: object) => Array<object>} [options.menuSeedFor] 契约 → 菜单种子（由 I02 注入）
  */
-export function createSystemAdminBridge(options = {}) {
-  const {
-    app, auth, tenant = 't1', defaultRolePermissions = {},
-    contracts = [], menuSeedFor,
-  } = options;
-  if (!app || typeof app.dispatchAs !== 'function') throw new TypeError('createSystemAdminBridge 需要 C05 app');
-  if (!auth || typeof auth.listUsers !== 'function' || typeof auth.createUser !== 'function') {
-    throw new TypeError('createSystemAdminBridge 需要 F04 auth 适配器');
-  }
-  const bootstrapActor = Object.freeze({ id: 'system-bridge', name: '系统桥', role: 'admin', perms: ['*'], allScope: true });
-  const rolePermissions = new Map();
-  const roleDataScope = new Map();
-  const profileByAccount = new Map();
-  const profileById = new Map();
-  const authIdToAccount = new Map();
-  const accountToAuthId = new Map();
-  let refreshingRoles = false;
-  let refreshingProfiles = false;
+async function dispatchImpl(__ctx, resource, action, payload = {}, { tenantId = __ctx.tenant, actor = __ctx.bootstrapActor } = {}) {
+  const { app, tenant } = __ctx;
 
-  async function dispatch(resource, action, payload = {}, { tenantId = tenant, actor = bootstrapActor } = {}) {
     return app.dispatchAs({ resource, action, actor, tenant: tenantId, payload });
-  }
 
-  async function listAll(resource, tenantId = tenant) {
+}
+
+async function listAllImpl(__ctx, resource, tenantId = __ctx.tenant) {
+  const { dispatch } = __ctx;
+
     const rows = [];
     let page = 1;
     for (;;) {
@@ -95,11 +81,14 @@ export function createSystemAdminBridge(options = {}) {
       page += 1;
     }
     return rows;
-  }
 
-  async function refreshRoles(tenantId = tenant) {
-    if (refreshingRoles) return;
-    refreshingRoles = true;
+}
+
+async function refreshRolesImpl(__ctx, tenantId = __ctx.tenant) {
+  const { rolePermissions, roleDataScope, listAll } = __ctx;
+
+    if (__ctx.refreshingRoles) return;
+    __ctx.refreshingRoles = true;
     try {
       const rows = await listAll('roles', tenantId);
       const nextPerms = new Map();
@@ -115,13 +104,16 @@ export function createSystemAdminBridge(options = {}) {
       for (const [code, perms] of nextPerms) rolePermissions.set(code, perms);
       for (const [code, scope] of nextScope) roleDataScope.set(code, scope);
     } finally {
-      refreshingRoles = false;
+      __ctx.refreshingRoles = false;
     }
-  }
 
-  async function refreshProfiles(tenantId = tenant) {
-    if (refreshingProfiles) return;
-    refreshingProfiles = true;
+}
+
+async function refreshProfilesImpl(__ctx, tenantId = __ctx.tenant) {
+  const { profileByAccount, profileById, listAll } = __ctx;
+
+    if (__ctx.refreshingProfiles) return;
+    __ctx.refreshingProfiles = true;
     try {
       const rows = await listAll('users', tenantId);
       profileByAccount.clear();
@@ -131,11 +123,14 @@ export function createSystemAdminBridge(options = {}) {
         profileById.set(row.id, row);
       }
     } finally {
-      refreshingProfiles = false;
+      __ctx.refreshingProfiles = false;
     }
-  }
 
-  async function observe(info) {
+}
+
+async function observeImpl(__ctx, info) {
+  const { tenant, refreshRoles, refreshProfiles } = __ctx;
+
     if (!info || info.result?.status !== 200) return;
     if (info.resource === 'roles' && ['add', 'update', 'remove', 'restore', 'purge'].includes(info.verb)) {
       await refreshRoles(info.tenant ?? tenant);
@@ -143,9 +138,12 @@ export function createSystemAdminBridge(options = {}) {
     if (info.resource === 'users' && ['add', 'update', 'remove', 'restore', 'purge'].includes(info.verb)) {
       await refreshProfiles(info.tenant ?? tenant);
     }
-  }
 
-  async function syncFromAuth({ adminCookie, tenant: tenantId = tenant, actor = bootstrapActor } = {}) {
+}
+
+async function syncFromAuthImpl(__ctx, { adminCookie, tenant: tenantId = __ctx.tenant, actor = __ctx.bootstrapActor } = {}) {
+  const { authIdToAccount, accountToAuthId, auth, dispatch, listAll, refreshProfiles } = __ctx;
+
     if (!adminCookie) throw httpError(400, '需要管理员会话', 'ADMIN_SESSION_REQUIRED');
     const authUsers = await auth.listUsers(adminCookie);
     const existing = await listAll('users', tenantId);
@@ -182,9 +180,12 @@ export function createSystemAdminBridge(options = {}) {
     }
     await refreshProfiles(tenantId);
     return { accounts: authUsers.length, created, updated };
-  }
 
-  async function ensureUnique(resource, code, payload, tenantId, count) {
+}
+
+async function ensureUniqueImpl(__ctx, resource, code, payload, tenantId, count) {
+  const { bootstrapActor, dispatch, listAll } = __ctx;
+
     const rows = await listAll(resource, tenantId);
     const hit = rows.find((r) => String(r.code ?? '') === code);
     if (hit) return hit;
@@ -192,9 +193,12 @@ export function createSystemAdminBridge(options = {}) {
     if (res.status !== 200) throw resultError(res, `初始化 ${resource} 种子失败`);
     if (count) count.created += 1;
     return res.body;
-  }
 
-  async function bootstrap({ tenant: tenantId = tenant, actor = bootstrapActor } = {}) {
+}
+
+async function bootstrapImpl(__ctx, { tenant: tenantId = __ctx.tenant, actor = __ctx.bootstrapActor } = {}) {
+  const { tenant, defaultRolePermissions, contracts, menuSeedFor, dispatch, listAll, refreshRoles, ensureUnique } = __ctx;
+
     const counts = { roles: { created: 0 }, menus: { created: 0 }, organizations: { created: 0 }, departments: { created: 0 }, dictionaries: { created: 0 }, parameters: { created: 0 }, templates: { created: 0 } };
     const existingRoles = await listAll('roles', tenantId);
     const roleByCode = new Map(existingRoles.map((r) => [String(r.code), r]));
@@ -246,9 +250,12 @@ export function createSystemAdminBridge(options = {}) {
       }
     }
     return { tenant: tenantId, counts, deptRootId: deptRoot.id, orgRootId: orgRoot.id };
-  }
 
-  function actorFor(authUserId, req = {}) {
+}
+
+function actorForImpl(__ctx, authUserId, req = {}) {
+  const { rolePermissions, roleDataScope, profileByAccount, authIdToAccount, defaultRolePermissions } = __ctx;
+
     const account = authIdToAccount.get(authUserId);
     const header = req.headers ?? {};
     const allScopeHeader = header['x-all-scope'] === '1';
@@ -271,9 +278,11 @@ export function createSystemAdminBridge(options = {}) {
       deptIds: profile?.deptId ? [profile.deptId] : [],
       status: profile?.status ?? 'active',
     };
-  }
 
-  function errorWithFields(error, fallbackField = '_') {
+}
+
+function errorWithFieldsImpl(__ctx, error, fallbackField = '_') {
+
     const message = error?.message || '操作失败';
     const fields = {};
     if (/账号已存在|已存在/.test(message)) fields.account = '账号已存在';
@@ -281,9 +290,12 @@ export function createSystemAdminBridge(options = {}) {
     else fields[fallbackField] = message;
     const status = /已存在/.test(message) ? 409 : 400;
     return httpError(status, message, 'AUTH_SYNC_FAILED', fields);
-  }
 
-  async function createUser({ adminCookie, actor, tenant: tenantId = tenant, values } = {}) {
+}
+
+async function createUserImpl(__ctx, { adminCookie, actor, tenant: tenantId = __ctx.tenant, values } = {}) {
+  const { profileByAccount, profileById, authIdToAccount, accountToAuthId, auth, dispatch, errorWithFields, createUser } = __ctx;
+
     if (!isPlainObject(values)) throw httpError(400, '用户数据必须是对象', 'VALIDATION_FAILED');
     const password = typeof values.password === 'string' ? values.password : '';
     if (!password.trim()) throw httpError(400, '密码必填', 'VALIDATION_FAILED', { password: '密码必填' });
@@ -312,9 +324,12 @@ export function createSystemAdminBridge(options = {}) {
       } catch { /* 补偿失败交给审计/人工核对 */ }
       throw errorWithFields(error, 'password');
     }
-  }
 
-  async function findAuthUser(adminCookie, account) {
+}
+
+async function findAuthUserImpl(__ctx, adminCookie, account) {
+  const { authIdToAccount, accountToAuthId, auth } = __ctx;
+
     if (accountToAuthId.has(account)) return { id: accountToAuthId.get(account), account };
     const list = await auth.listUsers(adminCookie);
     const hit = list.find((u) => u.account === account);
@@ -323,9 +338,12 @@ export function createSystemAdminBridge(options = {}) {
       accountToAuthId.set(account, hit.id);
     }
     return hit ?? null;
-  }
 
-  async function updateUser({ adminCookie, actor, tenant: tenantId = tenant, payload } = {}) {
+}
+
+async function updateUserImpl(__ctx, { adminCookie, actor, tenant: tenantId = __ctx.tenant, payload } = {}) {
+  const { profileByAccount, profileById, auth, dispatch, errorWithFields, findAuthUser } = __ctx;
+
     if (!isPlainObject(payload)) throw httpError(400, '更新输入必须是对象', 'VALIDATION_FAILED');
     const { id, values, version } = payload;
     if (!isPlainObject(values)) throw httpError(400, 'values 必须是字段对象', 'VALIDATION_FAILED', { values: '必须是字段对象' });
@@ -363,9 +381,12 @@ export function createSystemAdminBridge(options = {}) {
       profileById.set(profile.id, profile);
     }
     return profile;
-  }
 
-  async function removeUser({ adminCookie, actor, tenant: tenantId = tenant, payload } = {}) {
+}
+
+async function removeUserImpl(__ctx, { adminCookie, actor, tenant: tenantId = __ctx.tenant, payload } = {}) {
+  const { profileByAccount, profileById, accountToAuthId, auth, dispatch, errorWithFields, findAuthUser } = __ctx;
+
     if (!isPlainObject(payload)) throw httpError(400, '删除输入必须是对象', 'VALIDATION_FAILED');
     const { id, version } = payload;
     const current = profileById.get(id) ?? (await dispatch('users', 'info', { id }, { tenantId, actor })).body;
@@ -386,7 +407,57 @@ export function createSystemAdminBridge(options = {}) {
     }
     profileById.delete(id);
     return res.body;
+
+}
+
+export function createSystemAdminBridge(options = {}) {
+  const __ctx = {};
+  Object.defineProperties(__ctx, { 'options': { get: () => options, enumerable: true }, 'bootstrapActor': { get: () => bootstrapActor, enumerable: true }, 'rolePermissions': { get: () => rolePermissions, enumerable: true }, 'roleDataScope': { get: () => roleDataScope, enumerable: true }, 'profileByAccount': { get: () => profileByAccount, enumerable: true }, 'profileById': { get: () => profileById, enumerable: true }, 'authIdToAccount': { get: () => authIdToAccount, enumerable: true }, 'accountToAuthId': { get: () => accountToAuthId, enumerable: true }, 'refreshingRoles': { get: () => refreshingRoles, set: (v) => { refreshingRoles = v; }, enumerable: true }, 'refreshingProfiles': { get: () => refreshingProfiles, set: (v) => { refreshingProfiles = v; }, enumerable: true }, 'app': { get: () => app, enumerable: true }, 'auth': { get: () => auth, enumerable: true }, 'tenant': { get: () => tenant, enumerable: true }, 'defaultRolePermissions': { get: () => defaultRolePermissions, enumerable: true }, 'contracts': { get: () => contracts, enumerable: true }, 'menuSeedFor': { get: () => menuSeedFor, enumerable: true }, 'dispatch': { get: () => dispatch, enumerable: true }, 'listAll': { get: () => listAll, enumerable: true }, 'refreshRoles': { get: () => refreshRoles, enumerable: true }, 'refreshProfiles': { get: () => refreshProfiles, enumerable: true }, 'observe': { get: () => observe, enumerable: true }, 'syncFromAuth': { get: () => syncFromAuth, enumerable: true }, 'ensureUnique': { get: () => ensureUnique, enumerable: true }, 'bootstrap': { get: () => bootstrap, enumerable: true }, 'actorFor': { get: () => actorFor, enumerable: true }, 'errorWithFields': { get: () => errorWithFields, enumerable: true }, 'createUser': { get: () => createUser, enumerable: true }, 'findAuthUser': { get: () => findAuthUser, enumerable: true }, 'updateUser': { get: () => updateUser, enumerable: true }, 'removeUser': { get: () => removeUser, enumerable: true } });
+  const {
+    app, auth, tenant = 't1', defaultRolePermissions = {},
+    contracts = [], menuSeedFor,
+  } = options;
+  if (!app || typeof app.dispatchAs !== 'function') throw new TypeError('createSystemAdminBridge 需要 C05 app');
+  if (!auth || typeof auth.listUsers !== 'function' || typeof auth.createUser !== 'function') {
+    throw new TypeError('createSystemAdminBridge 需要 F04 auth 适配器');
   }
+  const bootstrapActor = Object.freeze({ id: 'system-bridge', name: '系统桥', role: 'admin', perms: ['*'], allScope: true });
+  const rolePermissions = new Map();
+  const roleDataScope = new Map();
+  const profileByAccount = new Map();
+  const profileById = new Map();
+  const authIdToAccount = new Map();
+  const accountToAuthId = new Map();
+  let refreshingRoles = false;
+  let refreshingProfiles = false;
+
+  function dispatch(...args) { return dispatchImpl(__ctx, ...args); }
+
+  function listAll(...args) { return listAllImpl(__ctx, ...args); }
+
+  function refreshRoles(...args) { return refreshRolesImpl(__ctx, ...args); }
+
+  function refreshProfiles(...args) { return refreshProfilesImpl(__ctx, ...args); }
+
+  function observe(...args) { return observeImpl(__ctx, ...args); }
+
+  function syncFromAuth(...args) { return syncFromAuthImpl(__ctx, ...args); }
+
+  function ensureUnique(...args) { return ensureUniqueImpl(__ctx, ...args); }
+
+  function bootstrap(...args) { return bootstrapImpl(__ctx, ...args); }
+
+  function actorFor(...args) { return actorForImpl(__ctx, ...args); }
+
+  function errorWithFields(...args) { return errorWithFieldsImpl(__ctx, ...args); }
+
+  function createUser(...args) { return createUserImpl(__ctx, ...args); }
+
+  function findAuthUser(...args) { return findAuthUserImpl(__ctx, ...args); }
+
+  function updateUser(...args) { return updateUserImpl(__ctx, ...args); }
+
+  function removeUser(...args) { return removeUserImpl(__ctx, ...args); }
 
   return Object.freeze({
     bootstrap,

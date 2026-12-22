@@ -1,0 +1,288 @@
+// C05 应用宿主 · HTTP 路由分发（由 server.mjs 拆分）
+// createHostRequestHandler 产出原生 http 请求处理器；各 handle* 子函数按原顺序短路分发，行为与原内联 handler 一致。
+import fs from 'node:fs';
+import path from 'node:path';
+import { escapeHtml } from '#a08';
+import { h } from '#a01';
+import { resolveRequestId } from '#h01';
+import { SESSION_COOKIE, parseCookies } from './auth.mjs';
+import { SECTIONS } from './discover.mjs';
+import { wrapStandaloneResponse } from './switcher.mjs';
+import { ActionError, toActionError, toActionErrorBody } from './action-errors.mjs';
+import { renderShellWithPort, buildNoticePageModel } from './shell-port.mjs';
+import { CLIENT_JS } from './server-client-js.mjs';
+import {
+  send, redirect, readBody, parseForm, loginHtml, accountPasswordHtml,
+  safeNext, createNonce, documentHtml,
+} from './server-http.mjs';
+
+const A10_MIME = {
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+};
+
+function serveA10Asset(h, ctx) {
+  const { res, pathname } = ctx;
+  const a10Dir = path.join(h.platformDir, 'design-system/A10_design_system');
+  const rel = pathname.slice('/framework/a10/'.length);
+  const abs = path.resolve(a10Dir, rel);
+  if (rel.includes('..') || !(abs === a10Dir || abs.startsWith(a10Dir + path.sep))) {
+    send(res, 400, 'text/plain; charset=utf-8', 'bad path');
+    return true;
+  }
+  try {
+    const buf = fs.readFileSync(abs);
+    send(res, 200, A10_MIME[path.extname(abs)] || 'application/octet-stream', buf, { 'Cache-Control': 'no-cache' });
+  } catch {
+    send(res, 404, 'text/plain; charset=utf-8', 'asset not found');
+  }
+  return true;
+}
+
+function serveFrameworkAsset(h, ctx) {
+  const { res, pathname } = ctx;
+  const frameworkDirs = {
+    a01: path.join(h.platformDir, 'app-shell/A01_view/src'),
+    a05: path.join(h.platformDir, 'client-runtime/A05_compute/src'),
+    a08: path.join(h.platformDir, 'design-system/A08_rendering/src'),
+  };
+  const rest = pathname.slice('/framework/'.length);
+  const slash = rest.indexOf('/');
+  const layer = slash === -1 ? rest : rest.slice(0, slash);
+  const dir = frameworkDirs[layer];
+  if (!dir) return false; // 非框架模块路径，继续走后续路由
+  const rel = slash === -1 ? '' : rest.slice(slash + 1);
+  const abs = path.resolve(dir, rel);
+  if (!rel || rel.includes('..') || !(abs === dir || abs.startsWith(dir + path.sep))) {
+    send(res, 400, 'text/plain; charset=utf-8', 'bad path');
+    return true;
+  }
+  try {
+    const buf = fs.readFileSync(abs);
+    send(res, 200, A10_MIME[path.extname(abs)] || 'application/octet-stream', buf, { 'Cache-Control': 'no-cache' });
+  } catch {
+    send(res, 404, 'text/plain; charset=utf-8', 'asset not found');
+  }
+  return true;
+}
+
+async function handleStaticAssets(h, ctx) {
+  const { req, res, pathname } = ctx;
+  if (req.method === 'GET' && pathname === '/assets/app.css') { send(res, 200, 'text/css; charset=utf-8', h.css); return true; }
+  if (req.method === 'GET' && pathname === '/assets/app.js') { send(res, 200, 'text/javascript; charset=utf-8', CLIENT_JS); return true; }
+  if (req.method === 'GET' && pathname === '/assets/icons.svg') { send(res, 200, 'image/svg+xml; charset=utf-8', `<svg xmlns="http://www.w3.org/2000/svg">${h.sprite}</svg>`); return true; }
+  if (req.method === 'GET' && pathname.startsWith('/framework/a10/')) return serveA10Asset(h, ctx);
+  if (req.method === 'GET' && pathname.startsWith('/framework/')) return serveFrameworkAsset(h, ctx);
+  return false;
+}
+
+async function handleStandalone(h, ctx) {
+  const { req, res, url, rawPathname, query } = ctx;
+  const standalone = h.mounted.find((p) => p.runtime === 'standalone' && (rawPathname === `/${p.id}` || rawPathname.startsWith(`/${p.id}/`)));
+  if (!standalone) return false;
+  if (rawPathname === `/${standalone.id}`) { redirect(res, `/${standalone.id}/`); return true; }
+  const handler = h.servers.get(standalone.id)?.handler;
+  if (typeof handler !== 'function') { send(res, 500, 'text/plain; charset=utf-8', `项目 ${standalone.id} 缺少 handler 导出`); return true; }
+  const stripped = rawPathname.slice(standalone.id.length + 1) || '/';
+  const savedUrl = req.url;
+  req.url = stripped + url.search;
+  try {
+    await wrapStandaloneResponse(req, res, handler, { project: standalone, pathname: stripped, query }, { mounted: h.mounted, currentId: standalone.id });
+  } finally {
+    req.url = savedUrl;
+  }
+  return true;
+}
+
+async function handleLoginLogout(h, ctx, cookies) {
+  const { req, res, url, pathname, requestId, ip, session } = ctx;
+  if (pathname === '/login' && req.method === 'GET') {
+    if (session) { redirect(res, '/'); return true; }
+    let csrf = cookies.kaiwu_csrf;
+    if (!csrf) {
+      csrf = createNonce();
+      res.setHeader('Set-Cookie', `kaiwu_csrf=${csrf}; Path=/; HttpOnly; SameSite=Lax`);
+    }
+    send(res, 200, 'text/html; charset=utf-8', loginHtml({ csrf, next: safeNext(url.searchParams.get('next')), error: url.searchParams.get('error') ?? '', config: h.config, projects: h.mounted }));
+    return true;
+  }
+  if (pathname === '/login' && req.method === 'POST') {
+    const raw = await readBody(req);
+    const form = parseForm(req, raw);
+    if (!cookies.kaiwu_csrf || form._csrf !== cookies.kaiwu_csrf) { send(res, 403, 'text/html; charset=utf-8', 'CSRF 校验失败，请刷新登录页'); return true; }
+    const created = h.auth.login(form.username, form.password, ip, { requestId });
+    if (!created) {
+      const msg = h.auth.isLocked(form.username, ip) ? '登录失败次数过多，请 15 分钟后再试' : '账号或密码不正确，或账号已停用';
+      redirect(res, `/login?error=${encodeURIComponent(msg)}&next=${encodeURIComponent(safeNext(form._next))}`);
+      return true;
+    }
+    res.setHeader('Set-Cookie', `${SESSION_COOKIE}=${created.token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${7 * 24 * 3600}`);
+    const createdSession = h.auth.resolve(created.token);
+    if (createdSession?.user?.mustChangePassword) { redirect(res, `/account/password?next=${encodeURIComponent(safeNext(form._next))}`); return true; }
+    redirect(res, safeNext(form._next));
+    return true;
+  }
+  if (pathname === '/logout' && req.method === 'POST') {
+    const raw = await readBody(req);
+    const form = parseForm(req, raw);
+    if (session && form._csrf === session.csrf) {
+      h.auth.logout(session.token, session.user.username, { role: session.role?.id ?? '', ip, requestId });
+      res.setHeader('Set-Cookie', `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
+    }
+    redirect(res, '/login');
+    return true;
+  }
+  return false;
+}
+
+function handleHealthAndGuard(h, ctx, deps) {
+  const { res, pathname, url, session, requestId } = ctx;
+  if (deps.healthz && deps.healthz(ctx)) return true;
+  if (!session) {
+    if (pathname.startsWith('/api/')) { send(res, 401, 'application/json; charset=utf-8', JSON.stringify(toActionErrorBody({ code: 'UNAUTHORIZED', status: 401, message: '未登录' }, { requestId }))); return true; }
+    redirect(res, `/login?next=${encodeURIComponent(pathname + url.search)}`);
+    return true;
+  }
+  if (session.user.mustChangePassword && pathname !== '/account/password' && pathname !== '/logout') {
+    if (pathname.startsWith('/api/')) { send(res, 403, 'application/json; charset=utf-8', JSON.stringify(toActionErrorBody(new ActionError('PASSWORD_CHANGE_REQUIRED', '请先修改初始密码'), { requestId }))); return true; }
+    redirect(res, '/account/password');
+    return true;
+  }
+  return false;
+}
+
+async function handleAccountPassword(h, ctx) {
+  const { req, res, url, pathname, session, requestId, ip } = ctx;
+  if (pathname === '/account/password' && req.method === 'GET') {
+    send(res, 200, 'text/html; charset=utf-8', accountPasswordHtml({ csrf: session.csrf, next: safeNext(url.searchParams.get('next')), error: url.searchParams.get('error') ?? '', config: h.config, forced: Boolean(session.user.mustChangePassword) }));
+    return true;
+  }
+  if (pathname === '/account/password' && req.method === 'POST') {
+    const raw = await readBody(req);
+    const form = parseForm(req, raw);
+    if (!form._csrf || form._csrf !== session.csrf) { send(res, 403, 'text/html; charset=utf-8', 'CSRF 校验失败，请返回刷新页面重试'); return true; }
+    try {
+      if (String(form.next ?? '') !== String(form.confirm ?? '')) throw new ActionError('VALIDATION_FAILED', '两次输入的新密码不一致');
+      h.auth.changeOwnPassword(session, form.current, form.next);
+      h.auth.audit({ actor: session.user.username, role: session.role?.id ?? '', action: 'auth.password.change', detail: '修改本人密码', result: 'ok', ip, requestId });
+      redirect(res, safeNext(form._next || url.searchParams.get('next')));
+    } catch (e) {
+      const aerr = toActionError(e);
+      h.auth.audit({ actor: session.user.username, role: session.role?.id ?? '', action: 'auth.password.change', detail: aerr.message, result: 'fail', code: aerr.code, ip, requestId });
+      redirect(res, `/account/password?error=${encodeURIComponent(aerr.message)}&next=${encodeURIComponent(safeNext(form._next))}`);
+    }
+    return true;
+  }
+  return false;
+}
+
+async function handleApiRoute(h, ctx) {
+  const { req, res, segs, session, query, requestId, ip } = ctx;
+  if (segs[0] !== 'api') return false;
+  const project = h.mountedById.get(segs[1]);
+  if (!project) { send(res, 404, 'application/json; charset=utf-8', JSON.stringify(toActionErrorBody({ code: 'NOT_FOUND', status: 404, message: '项目未挂载或不存在' }, { requestId }))); return true; }
+  const actionName = segs.slice(2).join('/');
+  const raw = req.method === 'POST' ? await readBody(req) : '';
+  const input = req.method === 'POST' ? parseForm(req, raw) : {};
+  await h.handleApi({ req, res, session, project, actionName, input, query, requestId, ip });
+  return true;
+}
+
+function handleHomeRoute(h, ctx) {
+  const { res, pathname, session } = ctx;
+  if (pathname !== '/') return false;
+  const first = h.mounted.find((p) => p.defaultPage);
+  if (!first) {
+    const homeModel = buildNoticePageModel({ id: 'home', title: '开物', content: h('div', { class: 'app-card' }, '还没有可显示的项目') });
+    const homeBody = renderShellWithPort({ platformDir: h.platformDir, mounted: h.visibleMounted(session), currentProject: null, currentPage: null, title: '开物', session, profileName: h.profile.profileName, flash: {}, pageModel: homeModel });
+    send(res, 200, 'text/html; charset=utf-8', documentHtml({ title: '开物', config: h.config, body: homeBody, sprite: h.sprite }));
+    return true;
+  }
+  redirect(res, first.defaultPage.route, 302);
+  return true;
+}
+
+async function handlePageRoute(h, ctx) {
+  const { req, res, pathname, segs, session, query, requestId, ip } = ctx;
+  const project = h.mountedById.get(segs[0]);
+  if (!project) { send(res, 404, 'text/html; charset=utf-8', `<!doctype html><meta charset="utf-8"><title>404</title><p>404 · 未找到 ${escapeHtml(pathname)}（<a href="/">返回首页</a>）</p>`); return true; }
+  if (segs.length === 1) { redirect(res, project.defaultPage ? project.defaultPage.route : `/${project.id}`, 302); return true; }
+  const section = segs[1];
+  const moduleId = segs[2];
+  const pageId = segs[3];
+  if (!SECTIONS.includes(section)) { send(res, 404, 'text/html; charset=utf-8', '404 · 分区不存在'); return true; }
+  const mod = project.modules.find((m) => m.id === moduleId && m.section === section);
+  if (!mod) { send(res, 404, 'text/html; charset=utf-8', '404 · 模块不存在'); return true; }
+  if (!pageId) { redirect(res, mod.pages.find((p) => !p.hidden)?.route ?? `/${project.id}`, 302); return true; }
+  const page = mod.pages.find((p) => p.id === pageId);
+  if (!page) { send(res, 404, 'text/html; charset=utf-8', '404 · 页面不存在'); return true; }
+  if (!h.auth.can(session, page.section, 'view')) {
+    const deniedModel = buildNoticePageModel({ page, title: '无权访问', content: h('div', { class: 'app-card' }, '当前角色无权访问该分区') });
+    const deniedBody = renderShellWithPort({ platformDir: h.platformDir, mounted: h.visibleMounted(session), currentProject: project, currentPage: page, title: '无权访问', session, profileName: h.profile.profileName, flash: { error: '当前角色无权访问该分区' }, pageModel: deniedModel });
+    send(res, 403, 'text/html; charset=utf-8', documentHtml({ title: '无权访问', config: h.config, project, body: deniedBody, sprite: h.sprite }));
+    return true;
+  }
+  const extra = segs.slice(4);
+  if (req.method === 'POST') {
+    const raw = await readBody(req);
+    const input = parseForm(req, raw);
+    if (!input._csrf || input._csrf !== session.csrf) { send(res, 403, 'text/html; charset=utf-8', 'CSRF 校验失败，请返回刷新页面重试'); return true; }
+    await h.handleAction({ req, res, session, project, page, input, query, pathname, extra, requestId, ip });
+    return true;
+  }
+  if (req.method !== 'GET') { send(res, 405, 'text/plain; charset=utf-8', 'Method Not Allowed'); return true; }
+  await h.renderPage({ res, session, project, page, query, extra, pathname });
+  return true;
+}
+
+function handleRequestError(h, ctx, e) {
+  const { req, res, requestId, currentSession } = ctx;
+  const aerr = toActionError(e);
+  if (!h.quiet) h.logger.error('请求处理失败', {
+    requestId, method: req.method, url: req.url, status: aerr.status, code: aerr.code,
+    user: currentSession?.user?.username ?? '', role: currentSession?.role?.id ?? '',
+    message: e?.message ?? String(e), stack: e?.stack ?? '',
+  });
+  if (!res.headersSent) {
+    if (String(req.url).startsWith('/api/')) {
+      send(res, aerr.status, 'application/json; charset=utf-8', JSON.stringify(toActionErrorBody(aerr, { requestId })));
+    } else {
+      send(res, aerr.status, 'text/html; charset=utf-8', `<!doctype html><meta charset="utf-8"><title>${aerr.status}</title><div style="padding:32px;font-family:sans-serif"><h1>${aerr.status}</h1><p>${escapeHtml(aerr.message)}</p><p><a href="/">返回首页</a></p></div>`);
+    }
+  }
+}
+
+export function createHostRequestHandler(h, deps = {}) {
+  return async function hostRequestHandler(req, res) {
+    const requestId = resolveRequestId(req.headers['x-request-id']);
+    res.setHeader('x-request-id', requestId);
+    const ip = req.socket.remoteAddress ?? '';
+    let currentSession = null;
+    try {
+      const url = new URL(req.url, 'http://localhost');
+      const rawPathname = url.pathname;
+      const pathname = rawPathname.length > 1 ? rawPathname.replace(/\/+$/, '') : rawPathname;
+      const query = Object.fromEntries(url.searchParams.entries());
+      const segs = pathname.split('/').filter(Boolean);
+      const ctx = { req, res, url, rawPathname, pathname, query, segs, requestId, ip, session: null };
+      if (await handleStaticAssets(h, ctx)) return;
+      if (await handleStandalone(h, ctx)) return;
+      const cookies = parseCookies(req.headers.cookie ?? '');
+      const session = h.auth.resolve(cookies[SESSION_COOKIE]);
+      currentSession = session;
+      ctx.session = session;
+      if (await handleLoginLogout(h, ctx, cookies)) return;
+      if (handleHealthAndGuard(h, ctx, deps)) return;
+      if (await handleAccountPassword(h, ctx)) return;
+      if (await handleApiRoute(h, ctx)) return;
+      if (handleHomeRoute(h, ctx)) return;
+      if (await handlePageRoute(h, ctx)) return;
+    } catch (e) {
+      handleRequestError(h, { req, res, requestId, currentSession }, e);
+    }
+  };
+}

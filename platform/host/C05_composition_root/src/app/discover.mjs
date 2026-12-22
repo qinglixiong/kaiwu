@@ -21,6 +21,185 @@ function isDir(p) {
   }
 }
 
+/** 列出 projectsRoot 下合规的项目目录名（排除隐藏目录与 data/node_modules），按名排序。 */
+function listProjectDirs(projectsRoot) {
+  return fs.readdirSync(projectsRoot, { withFileTypes: true })
+    .filter((e) => e.isDirectory() && !e.name.startsWith('.') && e.name !== 'data' && e.name !== 'node_modules')
+    .map((e) => e.name)
+    .sort();
+}
+
+/** 读取并校验项目清单；不合规时按原顺序写入 errors/skipped 并返回 null。 */
+function loadProjectManifest(rootDir, dir, errors, skipped) {
+  const manifestFile = path.join(rootDir, 'project.json');
+  if (!fs.existsSync(manifestFile)) {
+    skipped.push({ dir, reason: '缺 project.json（不合规目录安静跳过）' });
+    return null;
+  }
+  let manifest;
+  try {
+    manifest = readJson(manifestFile);
+  } catch (e) {
+    errors.push(e.message);
+    skipped.push({ dir, reason: e.message });
+    return null;
+  }
+  if (manifest.id !== dir) {
+    const msg = `projects/${dir}/project.json 的 id（${String(manifest.id)}）必须等于目录名 ${dir}`;
+    errors.push(msg);
+    skipped.push({ dir, reason: msg });
+    return null;
+  }
+  if (!manifest.title) {
+    const msg = `projects/${dir}: 缺 title`;
+    errors.push(msg);
+    skipped.push({ dir, reason: msg });
+    return null;
+  }
+  return manifest;
+}
+
+/** 发现单个模块下的全部页面（page.json + view.mjs），重复页面留痕。 */
+function discoverModulePages(moduleRoot, section, modDir, dir, mm, errors, seenPages) {
+  const pages = [];
+  const pagesRoot = path.join(moduleRoot, 'pages');
+  if (!isDir(pagesRoot)) return pages;
+  const pageDirs = fs.readdirSync(pagesRoot, { withFileTypes: true })
+    .filter((e) => e.isDirectory()).map((e) => e.name).sort();
+  for (const pageDir of pageDirs) {
+    const pageRoot = path.join(pagesRoot, pageDir);
+    const pageFile = path.join(pageRoot, 'page.json');
+    const viewFile = path.join(pageRoot, 'view.mjs');
+    if (!fs.existsSync(pageFile)) {
+      errors.push(`projects/${dir}/modules/${section}/${modDir}/pages/${pageDir}: 缺 page.json`);
+      continue;
+    }
+    if (!fs.existsSync(viewFile)) {
+      errors.push(`projects/${dir}/modules/${section}/${modDir}/pages/${pageDir}: 缺 view.mjs`);
+      continue;
+    }
+    let pm;
+    try {
+      pm = readJson(pageFile);
+    } catch (e) {
+      errors.push(e.message);
+      continue;
+    }
+    const key = `${section}/${modDir}/${pageDir}`;
+    if (seenPages.has(key)) errors.push(`projects/${dir}: 重复页面 ${key}`);
+    seenPages.add(key);
+    pages.push({
+      id: pageDir,
+      section,
+      moduleId: modDir,
+      title: pm.title ?? pageDir,
+      order: Number.isFinite(pm.order) ? pm.order : 100,
+      hidden: pm.hidden === true,
+      icon: pm.icon ?? mm.icon ?? 'file',
+      children: Array.isArray(pm.children) ? pm.children : [],
+      route: `/${dir}/${section}/${modDir}/${pageDir}`,
+      pageDir: pageRoot,
+      viewFile,
+    });
+  }
+  return pages;
+}
+
+/** 发现单个模块：校验 module.json、收集页面并组装模块视图；失败返回 null。 */
+function discoverModule(sectionDir, section, modDir, dir, errors, seenPages) {
+  const moduleRoot = path.join(sectionDir, modDir);
+  const moduleFile = path.join(moduleRoot, 'module.json');
+  if (!fs.existsSync(moduleFile)) {
+    errors.push(`projects/${dir}/modules/${section}/${modDir}: 缺 module.json`);
+    return null;
+  }
+  let mm;
+  try {
+    mm = readJson(moduleFile);
+  } catch (e) {
+    errors.push(e.message);
+    return null;
+  }
+  if (mm.id !== modDir) {
+    errors.push(`projects/${dir}/modules/${section}/${modDir}/module.json 的 id（${String(mm.id)}）必须等于目录名`);
+    return null;
+  }
+  const pages = discoverModulePages(moduleRoot, section, modDir, dir, mm, errors, seenPages);
+  pages.sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
+  return {
+    id: modDir,
+    title: mm.title ?? modDir,
+    icon: mm.icon ?? 'folder',
+    order: Number.isFinite(mm.order) ? mm.order : 100,
+    collapsed: mm.collapsed === true,
+    section,
+    route: `/${dir}/${section}/${modDir}`,
+    moduleDir: moduleRoot,
+    pages,
+  };
+}
+
+/** 扫描项目 modules 目录下全部业务/管理分区与模块，返回模块视图数组。 */
+function discoverProjectModules(rootDir, dir, errors) {
+  const modules = [];
+  const seenPages = new Set();
+  const modulesRoot = path.join(rootDir, 'modules');
+  if (!isDir(modulesRoot)) return modules;
+  for (const section of SECTIONS) {
+    const sectionDir = path.join(modulesRoot, section);
+    if (!isDir(sectionDir)) continue;
+    const modDirs = fs.readdirSync(sectionDir, { withFileTypes: true })
+      .filter((e) => e.isDirectory()).map((e) => e.name).sort();
+    for (const modDir of modDirs) {
+      const mod = discoverModule(sectionDir, section, modDir, dir, errors, seenPages);
+      if (mod) modules.push(mod);
+    }
+  }
+  return modules;
+}
+
+/** 汇总模块下全部页面，按 manifest.defaultRoute / projects / 首个可见页解析默认页。 */
+function resolveDefaultPage(modules, manifest) {
+  const flatPages = modules.flatMap((m) => m.pages);
+  const visiblePages = flatPages.filter((p) => !p.hidden);
+  const defaultPage = visiblePages.find((p) => p.route === manifest.defaultRoute)
+    ?? visiblePages.find((p) => p.id === 'projects')
+    ?? visiblePages[0]
+    ?? null;
+  return { flatPages, defaultPage };
+}
+
+/** 组装单个项目的发现结果视图（运行时/入口/壳与外观声明、server/style 路径等）。 */
+function buildProjectView({ rootDir, manifest, modules, flatPages, defaultPage }) {
+  const serverFile = path.join(rootDir, 'server.mjs');
+  const styleFile = path.join(rootDir, 'style.css');
+  const runtime = manifest.runtime === 'standalone' ? 'standalone' : 'host';
+  const entry = manifest.entry ?? (runtime === 'standalone' ? `/${manifest.id}/` : null);
+  /* 壳声明：每个项目自选壳与外观套；缺省走默认套（原无头五区外壳 + 标准设计） */
+  const shell = typeof manifest.shell === 'string' && manifest.shell.trim() ? manifest.shell.trim() : 'console';
+  const appearance = typeof manifest.appearance === 'string' && manifest.appearance.trim() ? manifest.appearance.trim() : 'standard';
+  return {
+    id: manifest.id,
+    title: manifest.title,
+    description: manifest.description ?? '',
+    icon: manifest.icon ?? 'folder',
+    order: Number.isFinite(manifest.order) ? manifest.order : 100,
+    runtime,
+    entry,
+    shell,
+    appearance,
+    extraLayers: Array.isArray(manifest.extraLayers) ? manifest.extraLayers : [],
+    defaultRoute: manifest.defaultRoute ?? (defaultPage ? defaultPage.route : `/${manifest.id}`),
+    rootDir,
+    serverFile: fs.existsSync(serverFile) ? serverFile : null,
+    styleFile: fs.existsSync(styleFile) ? styleFile : null,
+    dataDir: path.join(rootDir, 'data'),
+    modules,
+    pages: flatPages,
+    defaultPage,
+  };
+}
+
 /**
  * 发现全部合规项目；不合规目录安静跳过并在 skipped 里留痕，绝不因一个坏项目拖垮宿主。
  * @returns {{projects: Array, skipped: Array<{dir:string, reason:string}>, errors: string[]}}
@@ -31,154 +210,15 @@ export function discoverProjects(projectsRoot) {
   const errors = [];
   if (!projectsRoot || !isDir(projectsRoot)) return { projects, skipped, errors };
 
-  const dirs = fs.readdirSync(projectsRoot, { withFileTypes: true })
-    .filter((e) => e.isDirectory() && !e.name.startsWith('.') && e.name !== 'data' && e.name !== 'node_modules')
-    .map((e) => e.name)
-    .sort();
-
+  const dirs = listProjectDirs(projectsRoot);
   for (const dir of dirs) {
     const rootDir = path.join(projectsRoot, dir);
-    const manifestFile = path.join(rootDir, 'project.json');
-    if (!fs.existsSync(manifestFile)) {
-      skipped.push({ dir, reason: '缺 project.json（不合规目录安静跳过）' });
-      continue;
-    }
-    let manifest;
-    try {
-      manifest = readJson(manifestFile);
-    } catch (e) {
-      errors.push(e.message);
-      skipped.push({ dir, reason: e.message });
-      continue;
-    }
-    if (manifest.id !== dir) {
-      const msg = `projects/${dir}/project.json 的 id（${String(manifest.id)}）必须等于目录名 ${dir}`;
-      errors.push(msg);
-      skipped.push({ dir, reason: msg });
-      continue;
-    }
-    if (!manifest.title) {
-      const msg = `projects/${dir}: 缺 title`;
-      errors.push(msg);
-      skipped.push({ dir, reason: msg });
-      continue;
-    }
-    const modules = [];
-    const seenPages = new Set();
-    const modulesRoot = path.join(rootDir, 'modules');
-    if (isDir(modulesRoot)) {
-      for (const section of SECTIONS) {
-        const sectionDir = path.join(modulesRoot, section);
-        if (!isDir(sectionDir)) continue;
-        const modDirs = fs.readdirSync(sectionDir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort();
-        for (const modDir of modDirs) {
-          const moduleRoot = path.join(sectionDir, modDir);
-          const moduleFile = path.join(moduleRoot, 'module.json');
-          if (!fs.existsSync(moduleFile)) {
-            errors.push(`projects/${dir}/modules/${section}/${modDir}: 缺 module.json`);
-            continue;
-          }
-          let mm;
-          try {
-            mm = readJson(moduleFile);
-          } catch (e) {
-            errors.push(e.message);
-            continue;
-          }
-          if (mm.id !== modDir) {
-            errors.push(`projects/${dir}/modules/${section}/${modDir}/module.json 的 id（${String(mm.id)}）必须等于目录名`);
-            continue;
-          }
-          const pages = [];
-          const pagesRoot = path.join(moduleRoot, 'pages');
-          if (isDir(pagesRoot)) {
-            const pageDirs = fs.readdirSync(pagesRoot, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort();
-            for (const pageDir of pageDirs) {
-              const pageRoot = path.join(pagesRoot, pageDir);
-              const pageFile = path.join(pageRoot, 'page.json');
-              const viewFile = path.join(pageRoot, 'view.mjs');
-              if (!fs.existsSync(pageFile)) {
-                errors.push(`projects/${dir}/modules/${section}/${modDir}/pages/${pageDir}: 缺 page.json`);
-                continue;
-              }
-              if (!fs.existsSync(viewFile)) {
-                errors.push(`projects/${dir}/modules/${section}/${modDir}/pages/${pageDir}: 缺 view.mjs`);
-                continue;
-              }
-              let pm;
-              try {
-                pm = readJson(pageFile);
-              } catch (e) {
-                errors.push(e.message);
-                continue;
-              }
-              const key = `${section}/${modDir}/${pageDir}`;
-              if (seenPages.has(key)) errors.push(`projects/${dir}: 重复页面 ${key}`);
-              seenPages.add(key);
-              pages.push({
-                id: pageDir,
-                section,
-                moduleId: modDir,
-                title: pm.title ?? pageDir,
-                order: Number.isFinite(pm.order) ? pm.order : 100,
-                hidden: pm.hidden === true,
-                icon: pm.icon ?? mm.icon ?? 'file',
-                children: Array.isArray(pm.children) ? pm.children : [],
-                route: `/${dir}/${section}/${modDir}/${pageDir}`,
-                pageDir: pageRoot,
-                viewFile,
-              });
-            }
-          }
-          pages.sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
-          modules.push({
-            id: modDir,
-            title: mm.title ?? modDir,
-            icon: mm.icon ?? 'folder',
-            order: Number.isFinite(mm.order) ? mm.order : 100,
-            collapsed: mm.collapsed === true,
-            section,
-            route: `/${dir}/${section}/${modDir}`,
-            moduleDir: moduleRoot,
-            pages,
-          });
-        }
-      }
-    }
+    const manifest = loadProjectManifest(rootDir, dir, errors, skipped);
+    if (!manifest) continue;
+    const modules = discoverProjectModules(rootDir, dir, errors);
     modules.sort((a, b) => SECTIONS.indexOf(a.section) - SECTIONS.indexOf(b.section) || a.order - b.order || a.id.localeCompare(b.id));
-    const flatPages = modules.flatMap((m) => m.pages);
-    const visiblePages = flatPages.filter((p) => !p.hidden);
-    const defaultPage = visiblePages.find((p) => p.route === manifest.defaultRoute)
-      ?? visiblePages.find((p) => p.id === 'projects')
-      ?? visiblePages[0]
-      ?? null;
-    const serverFile = path.join(rootDir, 'server.mjs');
-    const styleFile = path.join(rootDir, 'style.css');
-    const runtime = manifest.runtime === 'standalone' ? 'standalone' : 'host';
-    const entry = manifest.entry ?? (runtime === 'standalone' ? `/${manifest.id}/` : null);
-    /* 壳声明：每个项目自选壳与外观套；缺省走默认套（原无头五区外壳 + 标准设计） */
-    const shell = typeof manifest.shell === 'string' && manifest.shell.trim() ? manifest.shell.trim() : 'console';
-    const appearance = typeof manifest.appearance === 'string' && manifest.appearance.trim() ? manifest.appearance.trim() : 'standard';
-    projects.push({
-      id: manifest.id,
-      title: manifest.title,
-      description: manifest.description ?? '',
-      icon: manifest.icon ?? 'folder',
-      order: Number.isFinite(manifest.order) ? manifest.order : 100,
-      runtime,
-      entry,
-      shell,
-      appearance,
-      extraLayers: Array.isArray(manifest.extraLayers) ? manifest.extraLayers : [],
-      defaultRoute: manifest.defaultRoute ?? (defaultPage ? defaultPage.route : `/${manifest.id}`),
-      rootDir,
-      serverFile: fs.existsSync(serverFile) ? serverFile : null,
-      styleFile: fs.existsSync(styleFile) ? styleFile : null,
-      dataDir: path.join(rootDir, 'data'),
-      modules,
-      pages: flatPages,
-      defaultPage,
-    });
+    const { flatPages, defaultPage } = resolveDefaultPage(modules, manifest);
+    projects.push(buildProjectView({ rootDir, manifest, modules, flatPages, defaultPage }));
   }
   projects.sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
   return { projects, skipped, errors };

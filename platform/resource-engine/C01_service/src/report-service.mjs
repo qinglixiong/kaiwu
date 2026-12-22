@@ -17,20 +17,9 @@ function configError(message) {
   return error;
 }
 
-export function createReportService({ dataOps, reports = {}, dashboards = {}, xlsx = null, readModel = null } = {}) {
-  if (!dataOps || typeof dataOps.allRows !== 'function' || typeof dataOps.can !== 'function') throw configError('需要 dataOps');
-  const reportMap = new Map();
-  for (const spec of Object.values(reports)) {
-    assertReportSpec(spec);
-    reportMap.set(spec.name, spec);
-  }
-  const dashboardMap = new Map();
-  for (const spec of Object.values(dashboards)) {
-    if (!spec || typeof spec.name !== 'string' || !Array.isArray(spec.widgets)) throw configError('dashboard 规格非法');
-    dashboardMap.set(spec.name, spec);
-  }
+async function assertFieldPermissionsImpl(__ctx, spec, user) {
+  const { dataOps, collectFilterFields } = __ctx;
 
-  async function assertFieldPermissions(spec, user) {
     const contract = dataOps.contract(spec.resource);
     const fields = new Set();
     for (const g of spec.groupBy ?? []) fields.add(typeof g === 'string' ? g : g.field);
@@ -42,21 +31,32 @@ export function createReportService({ dataOps, reports = {}, dashboards = {}, xl
       const need = readPermissionOf(contract, field);
       if (need && !(await dataOps.can(user, need))) throw new ForbiddenError(`无权在报表中使用字段「${field.label || name}」`);
     }
-  }
-  function collectFilterFields(cond, out) {
+
+}
+
+function collectFilterFieldsImpl(__ctx, cond, out) {
+  const { collectFilterFields } = __ctx;
+
     if (!cond || typeof cond !== 'object') return;
     if ('all' in cond) return cond.all.forEach((c) => collectFilterFields(c, out));
     if ('any' in cond) return cond.any.forEach((c) => collectFilterFields(c, out));
     if ('not' in cond) return collectFilterFields(cond.not, out);
     if (cond.field) out.add(String(cond.field).split('.')[0]);
-  }
-  function specOf(name) {
+
+}
+
+function specOfImpl(__ctx, name) {
+  const { reportMap } = __ctx;
+
     const spec = reportMap.get(name);
     if (!spec) throw new NotFoundError('报表', String(name));
     return spec;
-  }
 
-  async function run({ name, user, tenant, filter } = {}) {
+}
+
+async function runImpl(__ctx, { name, user, tenant, filter } = {}) {
+  const { dataOps, readModel, assertFieldPermissions, specOf } = __ctx;
+
     const base = specOf(name);
     const contract = dataOps.contract(base.resource);
     if (!(await dataOps.can(user, permissionsOf(contract).list))) throw new ForbiddenError('没有报表查询权限');
@@ -68,9 +68,12 @@ export function createReportService({ dataOps, reports = {}, dashboards = {}, xl
       : await dataOps.allRows({ resource: spec.resource, user, tenant });
     const report = runReport(rows, spec);
     return report;
-  }
 
-  async function exportReport({ name, format = 'csv', user, tenant, filter } = {}) {
+}
+
+async function exportReportImpl(__ctx, { name, format = 'csv', user, tenant, filter } = {}) {
+  const { xlsx, run } = __ctx;
+
     const report = await run({ name, user, tenant, filter });
     if (format === 'csv') return { format, contentType: 'text/csv;charset=utf-8', body: reportToCsv(report), report };
     if (format === 'xlsx') {
@@ -79,9 +82,12 @@ export function createReportService({ dataOps, reports = {}, dashboards = {}, xl
       return { format, contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', body, report };
     }
     throw new ValidationError(`不支持的报表导出格式：${format}`);
-  }
 
-  async function dashboard({ name, user, tenant } = {}) {
+}
+
+async function dashboardImpl(__ctx, { name, user, tenant } = {}) {
+  const { dashboardMap, run } = __ctx;
+
     const spec = dashboardMap.get(name);
     if (!spec) throw new NotFoundError('看板', String(name));
     const rendered = {};
@@ -123,15 +129,46 @@ export function createReportService({ dataOps, reports = {}, dashboards = {}, xl
       }
     }
     return { spec, html: renderDashboardHtml(spec, rendered), rendered, results };
-  }
 
-  async function print({ resource, user, tenant, template, header, footer, watermark, title, filter, batch = false } = {}) {
+}
+
+async function printImpl(__ctx, { resource, user, tenant, template, header, footer, watermark, title, filter, batch = false } = {}) {
+  const { dataOps } = __ctx;
+
     if (!resource && !template) throw new ValidationError('打印需要 resource 或 template');
     const rows = resource ? await dataOps.allRows({ resource, user, tenant, filter }) : [];
     const options = { title: title ?? '打印', template, header, footer, watermark };
     if (batch) return { html: renderBatchPrintHtml({ ...options, rows }), count: rows.length };
     return { html: renderPrintHtml({ ...options, data: rows[0] ?? {}, header, footer, watermark }), count: rows.length };
+
+}
+
+export function createReportService({ dataOps, reports = {}, dashboards = {}, xlsx = null, readModel = null } = {}) {
+  const __ctx = {};
+  Object.defineProperties(__ctx, { 'dataOps': { get: () => dataOps, enumerable: true }, 'reports': { get: () => reports, enumerable: true }, 'dashboards': { get: () => dashboards, enumerable: true }, 'xlsx': { get: () => xlsx, enumerable: true }, 'readModel': { get: () => readModel, enumerable: true }, 'reportMap': { get: () => reportMap, enumerable: true }, 'dashboardMap': { get: () => dashboardMap, enumerable: true }, 'assertFieldPermissions': { get: () => assertFieldPermissions, enumerable: true }, 'collectFilterFields': { get: () => collectFilterFields, enumerable: true }, 'specOf': { get: () => specOf, enumerable: true }, 'run': { get: () => run, enumerable: true }, 'exportReport': { get: () => exportReport, enumerable: true }, 'dashboard': { get: () => dashboard, enumerable: true }, 'print': { get: () => print, enumerable: true } });
+  if (!dataOps || typeof dataOps.allRows !== 'function' || typeof dataOps.can !== 'function') throw configError('需要 dataOps');
+  const reportMap = new Map();
+  for (const spec of Object.values(reports)) {
+    assertReportSpec(spec);
+    reportMap.set(spec.name, spec);
   }
+  const dashboardMap = new Map();
+  for (const spec of Object.values(dashboards)) {
+    if (!spec || typeof spec.name !== 'string' || !Array.isArray(spec.widgets)) throw configError('dashboard 规格非法');
+    dashboardMap.set(spec.name, spec);
+  }
+
+  const assertFieldPermissions = (...args) => assertFieldPermissionsImpl(__ctx, ...args);
+  const collectFilterFields = (...args) => collectFilterFieldsImpl(__ctx, ...args);
+  const specOf = (...args) => specOfImpl(__ctx, ...args);
+
+  const run = (...args) => runImpl(__ctx, ...args);
+
+  const exportReport = (...args) => exportReportImpl(__ctx, ...args);
+
+  const dashboard = (...args) => dashboardImpl(__ctx, ...args);
+
+  const print = (...args) => printImpl(__ctx, ...args);
 
   return Object.freeze({
     run, exportReport, dashboard, print,

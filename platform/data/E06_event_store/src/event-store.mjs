@@ -83,13 +83,9 @@ function checkExpected(streamId, expectedRevision, actualRevision) {
  * 创建内存事件存储。
  * @param {{ now?: () => number }} deps
  */
-export function createMemoryEventStore({ now = Date.now } = {}) {
-  if (typeof now !== 'function') throw new EventStoreError('NOW_INVALID', 'now 必须是返回毫秒数的函数');
-  const streams = new Map(); // streamId → stored events[]
-  const eventIds = new Set();
-  let globalHead = 0;
+function appendImpl(__ctx, streamId, inputs, { expectedRevision = EXPECTED_ANY } = {}) {
+  const { now, streams, eventIds, append } = __ctx;
 
-  function append(streamId, inputs, { expectedRevision = EXPECTED_ANY } = {}) {
     assertStreamId(streamId);
     if (!Array.isArray(inputs) || inputs.length === 0) {
       throw new EventStoreError('EVENTS_REQUIRED', 'append 需要非空事件数组');
@@ -111,7 +107,7 @@ export function createMemoryEventStore({ now = Date.now } = {}) {
 
     const recordedAt = now();
     let revision = actualRevision;
-    let position = globalHead;
+    let position = __ctx.globalHead;
     const stored = normalized.map((item) => {
       revision += 1;
       position += 1;
@@ -139,7 +135,7 @@ export function createMemoryEventStore({ now = Date.now } = {}) {
       list.push(event);
       eventIds.add(event.id);
     }
-    globalHead = position;
+    __ctx.globalHead = position;
     return {
       streamId,
       fromRevision: actualRevision === NO_STREAM_REVISION ? 0 : actualRevision + 1,
@@ -147,19 +143,28 @@ export function createMemoryEventStore({ now = Date.now } = {}) {
       positions: stored.map((e) => e.globalPosition),
       events: stored.map(cloneEvent),
     };
-  }
 
-  function getRevision(streamId) {
+}
+
+function getRevisionImpl(__ctx, streamId) {
+  const { streams } = __ctx;
+
     assertStreamId(streamId);
     const list = streams.get(streamId);
     return list && list.length ? list[list.length - 1].revision : NO_STREAM_REVISION;
-  }
 
-  function streamExists(streamId) {
+}
+
+function streamExistsImpl(__ctx, streamId) {
+  const { getRevision } = __ctx;
+
     return getRevision(streamId) !== NO_STREAM_REVISION;
-  }
 
-  function readStream(streamId, { fromRevision, count = Infinity, direction = 'forward' } = {}) {
+}
+
+function readStreamImpl(__ctx, streamId, { fromRevision, count = Infinity, direction = 'forward' } = {}) {
+  const { streams } = __ctx;
+
     assertStreamId(streamId);
     const list = streams.get(streamId) ?? [];
     const last = list.length ? list[list.length - 1].revision : NO_STREAM_REVISION;
@@ -176,9 +181,12 @@ export function createMemoryEventStore({ now = Date.now } = {}) {
     }
     const limited = Number.isFinite(count) ? picked.slice(0, Math.max(0, count)) : picked;
     return { streamId, revision: last, events: limited.map(cloneEvent) };
-  }
 
-  function readAll({ from = 0, limit = Infinity, direction = 'forward' } = {}) {
+}
+
+function readAllImpl(__ctx, { from = 0, limit = Infinity, direction = 'forward' } = {}) {
+  const { streams } = __ctx;
+
     if (!Number.isInteger(from) || from < 0) {
       throw new EventStoreError('FROM_INVALID', `from 必须是 >=0 的整数：${String(from)}`);
     }
@@ -193,7 +201,7 @@ export function createMemoryEventStore({ now = Date.now } = {}) {
     if (direction === 'forward') {
       picked = all.filter((e) => e.globalPosition > from);
     } else {
-      const start = from === 0 ? globalHead : from;
+      const start = from === 0 ? __ctx.globalHead : from;
       picked = all.filter((e) => e.globalPosition <= start).reverse();
     }
     const limited = Number.isFinite(limit) ? picked.slice(0, Math.max(0, limit)) : picked;
@@ -201,14 +209,38 @@ export function createMemoryEventStore({ now = Date.now } = {}) {
     const nextFrom = direction === 'forward'
       ? (events.length ? events[events.length - 1].globalPosition : from)
       : (events.length ? events[events.length - 1].globalPosition - 1 : 0);
-    return { events, head: globalHead, nextFrom };
-  }
+    return { events, head: __ctx.globalHead, nextFrom };
 
-  function stats() {
+}
+
+function statsImpl(__ctx) {
+  const { streams } = __ctx;
+
     let count = 0;
     for (const list of streams.values()) count += list.length;
-    return { streams: streams.size, events: count, head: globalHead };
-  }
+    return { streams: streams.size, events: count, head: __ctx.globalHead };
 
+}
+
+export function createMemoryEventStore({ now = Date.now } = {}) {
+  const __ctx = {};
+  if (typeof now !== 'function') throw new EventStoreError('NOW_INVALID', 'now 必须是返回毫秒数的函数');
+  const streams = new Map(); // streamId → stored events[]
+  const eventIds = new Set();
+  let globalHead = 0;
+
+  const append = (...args) => appendImpl(__ctx, ...args);
+
+  const getRevision = (...args) => getRevisionImpl(__ctx, ...args);
+
+  const streamExists = (...args) => streamExistsImpl(__ctx, ...args);
+
+  const readStream = (...args) => readStreamImpl(__ctx, ...args);
+
+  const readAll = (...args) => readAllImpl(__ctx, ...args);
+
+  const stats = (...args) => statsImpl(__ctx, ...args);
+
+  Object.assign(__ctx, { now, streams, eventIds, globalHead, append, getRevision, streamExists, readStream, readAll, stats });
   return Object.freeze({ append, readStream, readAll, getRevision, streamExists, stats });
 }

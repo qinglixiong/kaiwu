@@ -74,67 +74,61 @@ function renderPrometheusText(metrics) {
   return lines.join('\n') + (lines.length ? '\n' : '');
 }
 
+function defineMetric(metrics, name, type, help, extra = {}) {
+  assertMetricName(name);
+  if (metrics.has(name)) throw new Error(`指标重复定义：${name}`);
+  const def = { name, type, help: help || '', ...extra, values: new Map() };
+  metrics.set(name, def);
+  return def;
+}
+
+function requireMetricType(metrics, name, type) {
+  const def = metrics.get(name);
+  if (!def) throw new Error(`未定义指标：${name}`);
+  if (def.type !== type) throw new Error(`指标 ${name} 类型是 ${def.type}，不是 ${type}`);
+  return def;
+}
+
+function incrementCounter(metrics, name, labels, value) {
+  const def = requireMetricType(metrics, name, 'counter');
+  if (!Number.isFinite(value) || value < 0) throw new RangeError('counter 增量必须是非负有限数');
+  const clean = cloneMetricLabels(labels);
+  const key = labelKey(clean);
+  const cur = def.values.get(key) || { labels: clean, value: 0 };
+  cur.value += value;
+  def.values.set(key, cur);
+}
+
+function setGaugeValue(metrics, name, labels, value) {
+  const def = requireMetricType(metrics, name, 'gauge');
+  if (!Number.isFinite(value)) throw new RangeError('gauge 值必须是有限数');
+  const clean = cloneMetricLabels(labels);
+  def.values.set(labelKey(clean), { labels: clean, value });
+}
+
+function observeHistogram(metrics, name, labels, value) {
+  const def = requireMetricType(metrics, name, 'histogram');
+  if (!Number.isFinite(value)) throw new RangeError('observe 值必须是有限数');
+  recordHistogramObservation(def, labels, value);
+}
+
 export function createMetricsRegistry({ clock } = {}) {
   /** @type {Map<string, any>} */
   const metrics = new Map();
   const now = () => (clock && typeof clock.now === 'function' ? clock.now() : Date.now());
-
-
-  function define(name, type, help, extra = {}) {
-    assertMetricName(name);
-    if (metrics.has(name)) throw new Error(`指标重复定义：${name}`);
-    const def = { name, type, help: help || '', ...extra, values: new Map() };
-    metrics.set(name, def);
-    return def;
-  }
-
-  function requireType(name, type) {
-    const def = metrics.get(name);
-    if (!def) throw new Error(`未定义指标：${name}`);
-    if (def.type !== type) throw new Error(`指标 ${name} 类型是 ${def.type}，不是 ${type}`);
-    return def;
-  }
-
-  const registry = {
-    counter(name, help = '') {
-      define(name, 'counter', help);
-    },
-
-    inc(name, labels, value = 1) {
-      const def = requireType(name, 'counter');
-      if (!Number.isFinite(value) || value < 0) throw new RangeError('counter 增量必须是非负有限数');
-      const clean = cloneMetricLabels(labels);
-      const key = labelKey(clean);
-      const cur = def.values.get(key) || { labels: clean, value: 0 };
-      cur.value += value;
-      def.values.set(key, cur);
-    },
-
-    gauge(name, help = '') {
-      define(name, 'gauge', help);
-    },
-
-    setGauge(name, labels, value) {
-      const def = requireType(name, 'gauge');
-      if (!Number.isFinite(value)) throw new RangeError('gauge 值必须是有限数');
-      const clean = cloneMetricLabels(labels);
-      def.values.set(labelKey(clean), { labels: clean, value });
-    },
-
+  return {
+    counter(name, help = '') { defineMetric(metrics, name, 'counter', help); },
+    inc(name, labels, value = 1) { incrementCounter(metrics, name, labels, value); },
+    gauge(name, help = '') { defineMetric(metrics, name, 'gauge', help); },
+    setGauge(name, labels, value) { setGaugeValue(metrics, name, labels, value); },
     histogram(name, help = '', buckets = DEFAULT_BUCKETS) {
       const list = [...buckets];
       if (!list.length || list.some((b, i) => !Number.isFinite(b) || (i > 0 && b <= list[i - 1]))) {
         throw new Error('直方图桶必须递增且为有限数');
       }
-      define(name, 'histogram', help, { buckets: Object.freeze(list) });
+      defineMetric(metrics, name, 'histogram', help, { buckets: Object.freeze(list) });
     },
-
-    observe(name, labels, value) {
-      const def = requireType(name, 'histogram');
-      if (!Number.isFinite(value)) throw new RangeError('observe 值必须是有限数');
-      recordHistogramObservation(def, labels, value);
-    },
-
+    observe(name, labels, value) { observeHistogram(metrics, name, labels, value); },
     /** 计时器：返回 stop()，耗时毫秒写入直方图（时钟可注入） */
     startTimer(name, labels) {
       const start = now();
@@ -143,30 +137,21 @@ export function createMetricsRegistry({ clock } = {}) {
         if (stopped) return 0;
         stopped = true;
         const elapsed = Math.max(0, now() - start);
-        registry.observe(name, labels, elapsed);
+        observeHistogram(metrics, name, labels, elapsed);
         return elapsed;
       };
     },
-
     /** 快照（测试/诊断用，深拷贝，不外泄内部表） */
     snapshot() {
-      return [...metrics.values()]
-        .sort((a, b) => a.name.localeCompare(b.name))
-        .map((d) => ({
-          name: d.name,
-          type: d.type,
-          help: d.help,
-          ...(d.buckets ? { buckets: [...d.buckets] } : {}),
-          series: [...d.values.values()]
-            .map((v) => (d.type === 'histogram' ? { ...v, buckets: [...v.buckets] } : { ...v }))
-            .sort((a, b) => JSON.stringify(a.labels).localeCompare(JSON.stringify(b.labels))),
-        }));
+      return [...metrics.values()].sort((a, b) => a.name.localeCompare(b.name)).map((d) => ({
+        name: d.name, type: d.type, help: d.help,
+        ...(d.buckets ? { buckets: [...d.buckets] } : {}),
+        series: [...d.values.values()]
+          .map((v) => (d.type === 'histogram' ? { ...v, buckets: [...v.buckets] } : { ...v }))
+          .sort((a, b) => JSON.stringify(a.labels).localeCompare(JSON.stringify(b.labels))),
+      }));
     },
-
     /** Prometheus 文本格式 0.0.4（确定性排序） */
-    renderPrometheus() {
-      return renderPrometheusText(metrics);
-    },
+    renderPrometheus() { return renderPrometheusText(metrics); },
   };
-  return registry;
 }

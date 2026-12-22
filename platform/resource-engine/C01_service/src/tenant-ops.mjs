@@ -39,18 +39,32 @@ function redact(entry) {
 /**
  * @param {{tenants?: object[], quotas?: object, flags?: object, audit?: object, clock?: object, platformPermission?: string, quotaManager?: object, featureFlags?: object}} options
  */
+function createTenantRecord(t, flags) {
+  if (!t?.id) throw new TenantOpsError('TENANT_INVALID', '租户需要 id', 500);
+  const plan = t.plan && PLANS[t.plan] ? t.plan : 'free';
+  return {
+    id: t.id, name: t.name ?? t.id, plan, status: t.status ?? 'active',
+    quotas: { ...PLANS[plan].quotas, ...(t.quotas ?? {}) },
+    flags: { ...(flags[t.id] ?? {}), ...(t.flags ?? {}) },
+    note: t.note ?? '',
+  };
+}
+
+function collectAuditEntries(audit, tenantId) {
+  if (typeof audit?.list === 'function') return audit.list({ tenant: tenantId });
+  if (Array.isArray(audit?.entries)) return audit.entries;
+  return Array.isArray(audit) ? audit : [];
+}
+
+function buildAuditCsv(entries, tenantId) {
+  const rows = entries.filter((e) => !tenantId || e.tenant === tenantId || e.tenantId === tenantId).map(redact);
+  const columns = [...new Set(rows.flatMap((r) => Object.keys(r)))];
+  const body = rows.map((r) => columns.map((c) => csvCell(r[c])).join(',')).join('\n');
+  return { columns, count: rows.length, csv: [columns.join(','), body].filter(Boolean).join('\n') };
+}
+
 export function createTenantOperations({ tenants = [], quotas = null, flags = {}, audit = null, clock = { now: () => 1700000000000 }, platformPermission = 'platform:admin', quotaManager = null } = {}) {
-  const registry = new Map();
-  for (const t of tenants) {
-    if (!t?.id) throw new TenantOpsError('TENANT_INVALID', '租户需要 id', 500);
-    const plan = t.plan && PLANS[t.plan] ? t.plan : 'free';
-    registry.set(t.id, {
-      id: t.id, name: t.name ?? t.id, plan, status: t.status ?? 'active',
-      quotas: { ...PLANS[plan].quotas, ...(t.quotas ?? {}) },
-      flags: { ...(flags[t.id] ?? {}), ...(t.flags ?? {}) },
-      note: t.note ?? '',
-    });
-  }
+  const registry = new Map(); for (const t of tenants) registry.set(t.id, createTenantRecord(t, flags));
   function buildFlags() {
     const merged = {};
     for (const t of registry.values()) merged[`tenant.${t.id}`] = { default: true };
@@ -113,18 +127,10 @@ export function createTenantOperations({ tenants = [], quotas = null, flags = {}
   async function exportAudit({ user, tenantId = null } = {}) {
     await requirePlatformAdmin(user);
     if (tenantId) tenantOf(tenantId);
-    let entries = [];
-    if (typeof audit?.list === 'function') entries = await audit.list({ tenant: tenantId });
-    else if (Array.isArray(audit?.entries)) entries = audit.entries;
-    else if (Array.isArray(audit)) entries = audit;
-    const rows = entries
-      .filter((e) => !tenantId || e.tenant === tenantId || e.tenantId === tenantId)
-      .map(redact);
-    const columns = [...new Set(rows.flatMap((r) => Object.keys(r)))];
-    const head = columns.join(',');
-    const body = rows.map((r) => columns.map((c) => csvCell(r[c])).join(',')).join('\n');
-    await audit?.record?.({ kind: 'tenant.ops', action: 'audit_export', tenantId, actorId: user.id, count: rows.length, at: clock.now() });
-    return { format: 'csv', columns, count: rows.length, csv: [head, body].filter(Boolean).join('\n') };
+    const entries = await collectAuditEntries(audit, tenantId);
+    const { columns, count, csv } = buildAuditCsv(entries, tenantId);
+    await audit?.record?.({ kind: 'tenant.ops', action: 'audit_export', tenantId, actorId: user.id, count, at: clock.now() });
+    return { format: 'csv', columns, count, csv };
   }
   async function setTenantStatus({ user, tenantId, status } = {}) {
     await requirePlatformAdmin(user);

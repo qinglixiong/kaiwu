@@ -512,7 +512,7 @@ for (const needle of ['compileRowCondition', 'deptSubtreeIds', 'isShareActive', 
   if (!dataPolicySrc.includes(needle)) errors.push(`S30 权限规则缺少：${needle}`);
 }
 if (/eval\s*\(|new Function\s*\(/.test(dataPolicySrc + read('resource-engine/D01_service/src/report-rules.mjs'))) errors.push('S30 条件/报表规则不得使用 eval/Function');
-const dataOpsSrc = read('resource-engine/C01_service/src/data-ops.mjs');
+const dataOpsSrc = read('resource-engine/C01_service/src/data-ops.mjs') + read('resource-engine/C01_service/src/data-ops-helpers.mjs') + read('resource-engine/C01_service/src/data-ops-helpers-2.mjs');
 for (const needle of ['allRows', 'secureRows', 'projectRow', 'skipUniqueCheck', 'share', 'revokeShare']) {
   if (!dataOpsSrc.includes(needle)) errors.push(`S30 数据运营用例缺少：${needle}`);
 }

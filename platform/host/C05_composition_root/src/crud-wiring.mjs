@@ -44,42 +44,9 @@ function projectRelatedRow(contract, policy, user, row) {
  * @param {(info: object) => void|Promise<void>} [options.afterAction] 动作完成钩子（系统域同步等；异常不打断业务）
  * @param {string} [options.basePath] action 前缀，默认 api
  */
-export function createCrudApplication(options = {}) {
-  const {
-    contracts, registry, routes, ids, clock, logger,
-    policy, guards = {}, audit, events, files, relatedSources,
-    resolveActor, resolveTenant, observe, afterAction,
-    basePath = 'api',
-  } = options;
-  if (!Array.isArray(contracts) || contracts.length === 0) throw new CompositionError('CRUD_CONTRACTS_REQUIRED', '至少提供一个资源契约');
-  if (!registry || typeof registry.sourceOf !== 'function') throw new CompositionError('CRUD_REGISTRY_REQUIRED', '需要 StoreRegistry');
-  if (!routes || typeof routes.require !== 'function') throw new CompositionError('CRUD_ROUTES_REQUIRED', '需要 defineRoutes 产物');
-  if (!ids || typeof ids.newId !== 'function') throw new CompositionError('CRUD_IDS_REQUIRED', '需要 ids 端口');
-  if (!policy || typeof policy.can !== 'function' || typeof policy.scope !== 'function') {
-    throw new CompositionError('CRUD_POLICY_REQUIRED', '需要 policy {can, scope}');
-  }
-  if (typeof resolveActor !== 'function') throw new CompositionError('CRUD_ACTOR_REQUIRED', '需要 resolveActor(req)');
-  if (events !== undefined && events !== null && typeof events !== 'function' && typeof events.emit !== 'function') {
-    throw new CompositionError('CRUD_EVENTS_INVALID', 'events 必须是函数或带 emit 方法的对象');
-  }
-  if (files !== undefined && files !== null && (typeof files !== 'object' || typeof files.exists !== 'function')) {
-    throw new CompositionError('CRUD_FILES_INVALID', 'files 必须是带 exists(key) 方法的对象');
-  }
-  if (observe !== undefined && typeof observe !== 'function') throw new CompositionError('CRUD_OBSERVE_INVALID', 'observe 必须是函数');
-  if (afterAction !== undefined && typeof afterAction !== 'function') throw new CompositionError('CRUD_AFTER_ACTION_INVALID', 'afterAction 必须是函数');
-  if (relatedSources !== undefined && relatedSources !== null && typeof relatedSources !== 'object') {
-    throw new CompositionError('CRUD_RELATED_SOURCES_INVALID', 'relatedSources 必须是 {资源名: 源条目} 对象');
-  }
+function scopedSourceForImpl(__ctx, contract, tenant) {
+  const { sourceResolver, routes } = __ctx;
 
-  const sourceResolver = createSourceResolver({ registry, routes });
-  const byName = new Map();
-  for (const contract of contracts) {
-    if (!contract || typeof contract.name !== 'string' || !contract.name) throw new CompositionError('CRUD_CONTRACT_INVALID', '契约缺少 name');
-    if (byName.has(contract.name)) throw new CompositionError('CRUD_CONTRACT_DUPLICATE', `资源契约重复：${contract.name}`);
-    byName.set(contract.name, contract);
-  }
-
-  function scopedSourceFor(contract, tenant) {
     const rule = routes.ruleOf(contract.collection);
     const rawSource = sourceResolver(contract.collection, tenant === undefined ? {} : { tenant });
     if (rule && rule.tenantKey) {
@@ -92,9 +59,12 @@ export function createCrudApplication(options = {}) {
       };
     }
     return rawSource;
-  }
 
-  function relatedSourcesFor(contract, tenant) {
+}
+
+function relatedSourcesForImpl(__ctx, contract, tenant) {
+  const { byName, policy, relatedSources, scopedSourceFor } = __ctx;
+
     if (!Array.isArray(contract.relations) || contract.relations.length === 0) return undefined;
     const needed = new Set();
     for (const rel of contract.relations) {
@@ -122,10 +92,12 @@ export function createCrudApplication(options = {}) {
       };
     }
     return out;
-  }
 
-  const cache = new Map();
-  function moduleFor(contract, tenant) {
+}
+
+function moduleForImpl(__ctx, contract, tenant) {
+  const { cache, ids, clock, logger, policy, guards, audit, events, files, relatedSources, resolveActor, basePath, scopedSourceFor, relatedSourcesFor } = __ctx;
+
     const key = `${contract.name}\u0000${tenant ?? ''}`;
     if (cache.has(key)) return cache.get(key);
     const source = scopedSourceFor(contract, tenant);
@@ -144,9 +116,12 @@ export function createCrudApplication(options = {}) {
     const protocol = createCrudProtocol({ contract, module, resolveActor, basePath: `${basePath.replace(/^\/+|\/+$/g, '')}/${contract.name}` });
     cache.set(key, { module, protocol });
     return cache.get(key);
-  }
 
-  function matchContract(action) {
+}
+
+function matchContractImpl(__ctx, action) {
+  const { byName, basePath } = __ctx;
+
     if (typeof action !== 'string') return null;
     const clean = action.trim().replace(/^\/+/, '');
     const prefix = `${basePath.replace(/^\/+|\/+$/g, '')}/`;
@@ -157,10 +132,12 @@ export function createCrudApplication(options = {}) {
     const name = rest.slice(0, slash);
     const contract = byName.get(name);
     return contract ? { contract, verb: rest.slice(slash + 1) } : null;
-  }
 
-  const metrics = { total: 0, byStatus: {}, byAction: {} };
-  function recordMetric(action, resource, status, durationMs, actor, tenant) {
+}
+
+function recordMetricImpl(__ctx, action, resource, status, durationMs, actor, tenant) {
+  const { metrics, logger, observe } = __ctx;
+
     metrics.total += 1;
     const s = String(status);
     metrics.byStatus[s] = (metrics.byStatus[s] ?? 0) + 1;
@@ -183,16 +160,22 @@ export function createCrudApplication(options = {}) {
         if (logger && typeof logger.error === 'function') logger.error('观测钩子执行失败', { error: String(error?.message ?? error) });
       }
     }
-  }
 
-  async function runAfterAction(info) {
+}
+
+async function runAfterActionImpl(__ctx, info) {
+  const { logger, afterAction } = __ctx;
+
     if (typeof afterAction !== 'function') return;
     try { await afterAction(info); } catch (error) {
       if (logger && typeof logger.error === 'function') logger.error('动作后钩子执行失败', { error: String(error?.message ?? error) });
     }
-  }
 
-  async function handle(request = {}) {
+}
+
+async function handleImpl(__ctx, request = {}) {
+  const { resolveActor, resolveTenant, moduleFor, matchContract, recordMetric, runAfterAction, handle } = __ctx;
+
     const startedAt = Date.now();
     const matched = matchContract(request.action);
     if (!matched) {
@@ -237,13 +220,12 @@ export function createCrudApplication(options = {}) {
     recordMetric(matched.verb, matched.contract.name, result.status, Date.now() - startedAt, actor, tenant);
     await runAfterAction({ action: request.action, resource: matched.contract.name, verb: matched.verb, request, actor, tenant, result });
     return result;
-  }
 
-  /**
-   * 受控内部动作入口（AI 工具/事件消费者等）：不经过 HTTP 头，但仍走同一协议、权限、数据范围与租户边界。
-   * @returns {Promise<{status:number, body:any}>} ApiResult
-   */
-  async function dispatchAs({ resource, action, actor, payload = {}, tenant } = {}) {
+}
+
+async function dispatchAsImpl(__ctx, { resource, action, actor, payload = {}, tenant } = {}) {
+  const { byName, resolveActor, basePath, moduleFor, recordMetric, runAfterAction, handle } = __ctx;
+
     const startedAt = Date.now();
     const contract = byName.get(resource);
     if (!contract) return { status: 404, body: { error: '未知的资源动作', code: 'ACTION_UNKNOWN' } };
@@ -276,15 +258,85 @@ export function createCrudApplication(options = {}) {
     recordMetric(action, contract.name, result.status, Date.now() - startedAt, actor, tenant);
     await runAfterAction({ action: `${basePath.replace(/^\/+|\/+$/g, '')}/${contract.name}/${action}`, resource: contract.name, verb: action, request: { action, body: payload, headers: {} }, actor, tenant, result });
     return result;
-  }
 
-  function actions() {
+}
+
+function actionsImpl(__ctx) {
+  const { byName } = __ctx;
+
     return Object.freeze(Object.fromEntries([...byName.values()].map((contract) => [contract.name, actionsOf(contract)])));
+
+}
+
+function allActionsImpl(__ctx) {
+  const { byName } = __ctx;
+
+    return Object.freeze(Object.fromEntries([...byName.values()].map((contract) => [contract.name, allActionsOf(contract)])));
+
+}
+
+export function createCrudApplication(options = {}) {
+  const __ctx = {};
+  Object.defineProperties(__ctx, { 'options': { get: () => options, enumerable: true }, 'sourceResolver': { get: () => sourceResolver, enumerable: true }, 'byName': { get: () => byName, enumerable: true }, 'cache': { get: () => cache, enumerable: true }, 'metrics': { get: () => metrics, enumerable: true }, 'contracts': { get: () => contracts, enumerable: true }, 'registry': { get: () => registry, enumerable: true }, 'routes': { get: () => routes, enumerable: true }, 'ids': { get: () => ids, enumerable: true }, 'clock': { get: () => clock, enumerable: true }, 'logger': { get: () => logger, enumerable: true }, 'policy': { get: () => policy, enumerable: true }, 'guards': { get: () => guards, enumerable: true }, 'audit': { get: () => audit, enumerable: true }, 'events': { get: () => events, enumerable: true }, 'files': { get: () => files, enumerable: true }, 'relatedSources': { get: () => relatedSources, enumerable: true }, 'resolveActor': { get: () => resolveActor, enumerable: true }, 'resolveTenant': { get: () => resolveTenant, enumerable: true }, 'observe': { get: () => observe, enumerable: true }, 'afterAction': { get: () => afterAction, enumerable: true }, 'basePath': { get: () => basePath, enumerable: true }, 'scopedSourceFor': { get: () => scopedSourceFor, enumerable: true }, 'relatedSourcesFor': { get: () => relatedSourcesFor, enumerable: true }, 'moduleFor': { get: () => moduleFor, enumerable: true }, 'matchContract': { get: () => matchContract, enumerable: true }, 'recordMetric': { get: () => recordMetric, enumerable: true }, 'runAfterAction': { get: () => runAfterAction, enumerable: true }, 'handle': { get: () => handle, enumerable: true }, 'dispatchAs': { get: () => dispatchAs, enumerable: true }, 'actions': { get: () => actions, enumerable: true }, 'allActions': { get: () => allActions, enumerable: true } });
+  const {
+    contracts, registry, routes, ids, clock, logger,
+    policy, guards = {}, audit, events, files, relatedSources,
+    resolveActor, resolveTenant, observe, afterAction,
+    basePath = 'api',
+  } = options;
+  if (!Array.isArray(contracts) || contracts.length === 0) throw new CompositionError('CRUD_CONTRACTS_REQUIRED', '至少提供一个资源契约');
+  if (!registry || typeof registry.sourceOf !== 'function') throw new CompositionError('CRUD_REGISTRY_REQUIRED', '需要 StoreRegistry');
+  if (!routes || typeof routes.require !== 'function') throw new CompositionError('CRUD_ROUTES_REQUIRED', '需要 defineRoutes 产物');
+  if (!ids || typeof ids.newId !== 'function') throw new CompositionError('CRUD_IDS_REQUIRED', '需要 ids 端口');
+  if (!policy || typeof policy.can !== 'function' || typeof policy.scope !== 'function') {
+    throw new CompositionError('CRUD_POLICY_REQUIRED', '需要 policy {can, scope}');
+  }
+  if (typeof resolveActor !== 'function') throw new CompositionError('CRUD_ACTOR_REQUIRED', '需要 resolveActor(req)');
+  if (events !== undefined && events !== null && typeof events !== 'function' && typeof events.emit !== 'function') {
+    throw new CompositionError('CRUD_EVENTS_INVALID', 'events 必须是函数或带 emit 方法的对象');
+  }
+  if (files !== undefined && files !== null && (typeof files !== 'object' || typeof files.exists !== 'function')) {
+    throw new CompositionError('CRUD_FILES_INVALID', 'files 必须是带 exists(key) 方法的对象');
+  }
+  if (observe !== undefined && typeof observe !== 'function') throw new CompositionError('CRUD_OBSERVE_INVALID', 'observe 必须是函数');
+  if (afterAction !== undefined && typeof afterAction !== 'function') throw new CompositionError('CRUD_AFTER_ACTION_INVALID', 'afterAction 必须是函数');
+  if (relatedSources !== undefined && relatedSources !== null && typeof relatedSources !== 'object') {
+    throw new CompositionError('CRUD_RELATED_SOURCES_INVALID', 'relatedSources 必须是 {资源名: 源条目} 对象');
   }
 
-  function allActions() {
-    return Object.freeze(Object.fromEntries([...byName.values()].map((contract) => [contract.name, allActionsOf(contract)])));
+  const sourceResolver = createSourceResolver({ registry, routes });
+  const byName = new Map();
+  for (const contract of contracts) {
+    if (!contract || typeof contract.name !== 'string' || !contract.name) throw new CompositionError('CRUD_CONTRACT_INVALID', '契约缺少 name');
+    if (byName.has(contract.name)) throw new CompositionError('CRUD_CONTRACT_DUPLICATE', `资源契约重复：${contract.name}`);
+    byName.set(contract.name, contract);
   }
+
+  function scopedSourceFor(...args) { return scopedSourceForImpl(__ctx, ...args); }
+
+  function relatedSourcesFor(...args) { return relatedSourcesForImpl(__ctx, ...args); }
+
+  const cache = new Map();
+  function moduleFor(...args) { return moduleForImpl(__ctx, ...args); }
+
+  function matchContract(...args) { return matchContractImpl(__ctx, ...args); }
+
+  const metrics = { total: 0, byStatus: {}, byAction: {} };
+  function recordMetric(...args) { return recordMetricImpl(__ctx, ...args); }
+
+  function runAfterAction(...args) { return runAfterActionImpl(__ctx, ...args); }
+
+  function handle(...args) { return handleImpl(__ctx, ...args); }
+
+  /**
+   * 受控内部动作入口（AI 工具/事件消费者等）：不经过 HTTP 头，但仍走同一协议、权限、数据范围与租户边界。
+   * @returns {Promise<{status:number, body:any}>} ApiResult
+   */
+  function dispatchAs(...args) { return dispatchAsImpl(__ctx, ...args); }
+
+  function actions(...args) { return actionsImpl(__ctx, ...args); }
+
+  function allActions(...args) { return allActionsImpl(__ctx, ...args); }
 
   return Object.freeze({
     handle,

@@ -19,6 +19,8 @@ import {
   NotFoundError, UnauthorizedError, ForbiddenError, ValidationError,
 } from './errors.mjs';
 
+import { canImpl, requireUserImpl, requirePermissionImpl, scopeOfImpl, ctxOfImpl, rowInScopeForImpl, rowAllowedImpl, maskAuditImpl, writeAuditImpl, aadOfImpl, projectRowImpl, encryptFieldsImpl, assertFieldWriteImpl, assertUniqueImpl, isDeletedImpl, loadRowImpl, invalidateImpl, listKeyImpl, allRowsImpl, secureRowsImpl, listImpl, infoImpl } from './data-ops-helpers.mjs';
+import { createImpl, updateImpl, removeImpl, shareImpl, revokeShareImpl, exportRowsImpl } from './data-ops-helpers-2.mjs';
 const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const clone = (v) => (v === undefined ? undefined : structuredClone(v));
 
@@ -29,11 +31,7 @@ function configError(message) {
   return error;
 }
 
-export function createDataOperations(options = {}) {
-  const {
-    contracts, sources, policy, ids, clock, audit, encryption,
-    cache, cacheTtlMs = 60000, deptRows = [], observe,
-  } = options;
+function validateDataOpsDeps({ contracts, sources, policy, ids, clock, audit, encryption, cache }) {
   if (!Array.isArray(contracts) || contracts.length === 0) throw configError('需要 contracts');
   if (!isPlainObject(sources)) throw configError('需要 sources {资源名: DataSource}');
   if (!policy || typeof policy.can !== 'function' || typeof policy.scope !== 'function') throw configError('需要 policy {can,scope}');
@@ -55,6 +53,17 @@ export function createDataOperations(options = {}) {
   else if ([...byName.values()].some((c) => c.audit !== false)) throw configError('资源启用审计，必须注入 audit');
   if (cache && (typeof cache.get !== 'function' || typeof cache.set !== 'function' || typeof cache.invalidate !== 'function')) throw configError('cache 必须实现 get/set/invalidate');
   const stats = { cacheHits: 0, cacheMisses: 0, invalidations: 0, writes: 0 };
+  return { byName, stats };
+}
+
+export function createDataOperations(options = {}) {
+  const __ctx = {};
+  Object.defineProperties(__ctx, { 'ForbiddenError': { get: () => ForbiddenError, enumerable: true }, 'NotFoundError': { get: () => NotFoundError, enumerable: true }, 'UnauthorizedError': { get: () => UnauthorizedError, enumerable: true }, 'ValidationError': { get: () => ValidationError, enumerable: true }, 'allowsFieldRead': { get: () => allowsFieldRead, enumerable: true }, 'allowsFieldWrite': { get: () => allowsFieldWrite, enumerable: true }, 'compileRowCondition': { get: () => compileRowCondition, enumerable: true }, 'configError': { get: () => configError, enumerable: true }, 'deptSubtreeIds': { get: () => deptSubtreeIds, enumerable: true }, 'isPlainObject': { get: () => isPlainObject, enumerable: true }, 'isShareActive': { get: () => isShareActive, enumerable: true }, 'maskFields': { get: () => maskFields, enumerable: true }, 'permissionsOf': { get: () => permissionsOf, enumerable: true }, 'readPermissionOf': { get: () => readPermissionOf, enumerable: true }, 'rowInScope': { get: () => rowInScope, enumerable: true }, 'validateResourceInput': { get: () => validateResourceInput, enumerable: true }, 'writePermissionOf': { get: () => writePermissionOf, enumerable: true }, 'options': { get: () => options, enumerable: true }, 'byName': { get: () => byName, enumerable: true }, 'stats': { get: () => stats, enumerable: true }, 'contract': { get: () => contract, enumerable: true }, 'source': { get: () => source, enumerable: true }, 'now': { get: () => now, enumerable: true }, 'contracts': { get: () => contracts, enumerable: true }, 'sources': { get: () => sources, enumerable: true }, 'policy': { get: () => policy, enumerable: true }, 'ids': { get: () => ids, enumerable: true }, 'clock': { get: () => clock, enumerable: true }, 'audit': { get: () => audit, enumerable: true }, 'encryption': { get: () => encryption, enumerable: true }, 'cache': { get: () => cache, enumerable: true }, 'cacheTtlMs': { get: () => cacheTtlMs, enumerable: true }, 'deptRows': { get: () => deptRows, enumerable: true }, 'observe': { get: () => observe, enumerable: true }, 'can': { get: () => can, enumerable: true }, 'requireUser': { get: () => requireUser, enumerable: true }, 'requirePermission': { get: () => requirePermission, enumerable: true }, 'scopeOf': { get: () => scopeOf, enumerable: true }, 'ctxOf': { get: () => ctxOf, enumerable: true }, 'rowInScopeFor': { get: () => rowInScopeFor, enumerable: true }, 'rowAllowed': { get: () => rowAllowed, enumerable: true }, 'maskAudit': { get: () => maskAudit, enumerable: true }, 'writeAudit': { get: () => writeAudit, enumerable: true }, 'aadOf': { get: () => aadOf, enumerable: true }, 'projectRow': { get: () => projectRow, enumerable: true }, 'encryptFields': { get: () => encryptFields, enumerable: true }, 'assertFieldWrite': { get: () => assertFieldWrite, enumerable: true }, 'assertUnique': { get: () => assertUnique, enumerable: true }, 'isDeleted': { get: () => isDeleted, enumerable: true }, 'loadRow': { get: () => loadRow, enumerable: true }, 'invalidate': { get: () => invalidate, enumerable: true }, 'listKey': { get: () => listKey, enumerable: true }, 'allRows': { get: () => allRows, enumerable: true }, 'secureRows': { get: () => secureRows, enumerable: true }, 'list': { get: () => list, enumerable: true }, 'info': { get: () => info, enumerable: true }, 'create': { get: () => create, enumerable: true }, 'update': { get: () => update, enumerable: true }, 'remove': { get: () => remove, enumerable: true }, 'share': { get: () => share, enumerable: true }, 'revokeShare': { get: () => revokeShare, enumerable: true }, 'exportRows': { get: () => exportRows, enumerable: true } });
+  const {
+    contracts, sources, policy, ids, clock, audit, encryption,
+    cache, cacheTtlMs = 60000, deptRows = [], observe,
+  } = options;
+  const { byName, stats } = validateDataOpsDeps({ contracts, sources, policy, ids, clock, audit, encryption, cache });
   const contract = (name) => {
     const c = byName.get(name);
     if (!c) throw new NotFoundError('资源', name);
@@ -66,327 +75,44 @@ export function createDataOperations(options = {}) {
     return t instanceof Date ? t.getTime() : Number(t);
   };
 
-  async function can(user, perm) {
-    try { return (await Promise.resolve(policy.can(user, perm))) === true; } catch { return false; }
-  }
-  async function requireUser(user) {
-    if (!user || user.id === undefined || user.id === null || user.id === '') throw new UnauthorizedError();
-    return user;
-  }
-  async function requirePermission(user, perm) {
-    await requireUser(user);
-    if (!(await can(user, perm))) throw new ForbiddenError(`没有操作权限：${perm}`);
-  }
-  async function scopeOf(user) {
-    const raw = await Promise.resolve(policy.scope(user));
-    if (!isPlainObject(raw) || typeof raw.allScope !== 'boolean') throw configError('policy.scope 必须返回 {allScope,userId,deptIds}');
-    let deptIds = Array.isArray(raw.deptIds) ? [...raw.deptIds] : [];
-    if (Array.isArray(deptRows) && deptRows.length && deptIds.length) {
-      deptIds = deptSubtreeIds(deptRows, deptIds);
-    }
-    return { allScope: raw.allScope === true, userId: raw.userId ?? null, deptIds };
-  }
-  function ctxOf(user, tenant) {
-    return { user, tenant, now: now() };
-  }
-  function rowInScopeFor(contractDef, row, criteria) {
-    const scope = contractDef.dataScope ?? { ownerField: 'id', deptField: 'deptId' };
-    return rowInScope({ id: row?.[scope.ownerField], deptId: row?.[scope.deptField] }, criteria);
-  }
-  async function rowAllowed(contractDef, row, user, criteria, ctx) {
-    if (rowInScopeFor(contractDef, row, criteria)) {
-      if (!contractDef.rowPolicy) return true;
-      if (await can(user, contractDef.rowPolicy.bypassPermission)) return true;
-      const compiled = compileRowCondition(contractDef.rowPolicy.condition, ctx);
-      if (compiled && compiled.matches(row)) return true;
-    }
-    if (contractDef.sharing === true && Array.isArray(row?._shares)) {
-      if (row._shares.some((s) => isShareActive(s, { userId: user.id, now: ctx.now }))) return true;
-    }
-    return false;
-  }
-  function maskAudit(contractDef, row) {
-    return maskFields(contractDef, row);
-  }
-  async function writeAudit(contractDef, action, user, id, before, after, tenant, extra = {}) {
-    if (contractDef.audit === false || !audit) return;
-    const entry = {
-      resource: contractDef.name,
-      action,
-      id,
-      user: user?.id ?? null,
-      tenant: tenant ?? user?.tenantId ?? null,
-      at: now(),
-      before: maskAudit(contractDef, before),
-      after: maskAudit(contractDef, after),
-      ...extra,
-    };
-    if (typeof audit === 'function') await audit(entry);
-    else await audit.record(entry);
-  }
-  function aadOf(contractDef, row, field) {
-    return `${row.tenantId ?? row.tenant ?? ''}:${contractDef.name}:${row.id}:${field}`;
-  }
-  async function projectRow(contractDef, row, user, tenant, criteria, ctx) {
-    if (!row) return row;
-    const out = { ...row };
-    delete out._shares;
-    for (const field of contractDef.fields) {
-      if (field.persist === false) { delete out[field.name]; continue; }
-      if (!Object.prototype.hasOwnProperty.call(row, field.name)) continue;
-      const need = readPermissionOf(contractDef, field);
-      const allowedPerm = !need || (await can(user, need));
-      if (!allowedPerm || !allowsFieldRead(field, row, ctx)) {
-        out[field.name] = '***';
-        continue;
-      }
-      if (field.encrypted && typeof row[field.name] === 'string' && row[field.name].startsWith('k:')) {
-        try {
-          out[field.name] = await encryption.decrypt(row[field.name], { aad: aadOf(contractDef, row, field.name) });
-        } catch {
-          out[field.name] = '***';
-        }
-      }
-    }
-    return out;
-  }
-  async function encryptFields(contractDef, row, input, existing = null) {
-    const out = { ...row };
-    for (const field of contractDef.fields) {
-      if (!field.encrypted) continue;
-      if (!Object.prototype.hasOwnProperty.call(input, field.name)) continue;
-      if (existing && input[field.name] === null) { out[field.name] = null; continue; }
-      if (input[field.name] === null || input[field.name] === undefined || input[field.name] === '') { out[field.name] = input[field.name] ?? null; continue; }
-      if (typeof input[field.name] === 'string' && input[field.name].startsWith('k:')) {
-        throw new ValidationError(`字段「${field.label || field.name}」不接受密文字面量`);
-      }
-      out[field.name] = await encryption.encrypt(String(input[field.name]), { aad: aadOf(contractDef, row, field.name) });
-    }
-    return out;
-  }
-  async function assertFieldWrite(contractDef, values, current, user, ctx) {
-    for (const field of contractDef.fields) {
-      if (!Object.prototype.hasOwnProperty.call(values, field.name)) continue;
-      if (field.readonly) continue;
-      const need = writePermissionOf(contractDef, field);
-      if (need && !(await can(user, need))) throw new ForbiddenError(`无权修改字段「${field.label || field.name}」`);
-      if (!allowsFieldWrite(field, values, current ?? {}, ctx)) throw new ForbiddenError(`字段「${field.label || field.name}」当前条件不允许写入`);
-    }
-  }
-  async function assertUnique(contractDef, values, excludeId, tenant) {
-    const uniques = contractDef.fields.filter((f) => f.unique && Object.prototype.hasOwnProperty.call(values, f.name));
-    if (uniques.length === 0) return;
-    const all = (await source(contractDef.name).list({})).rows ?? [];
-    for (const f of uniques) {
-      const v = values[f.name];
-      if (v === null || v === undefined || v === '') continue;
-      const conflict = all.some((r) => r.id !== excludeId && r[f.name] === v && !(contractDef.softDelete && r[contractDef.softDelete.deletedField] === true));
-      if (conflict) throw new ValidationError(`${f.label || f.name}已存在`, { [f.name]: '已存在' });
-    }
-  }
-  function isDeleted(contractDef, row) {
-    return Boolean(contractDef.softDelete && row?.[contractDef.softDelete.deletedField] === true);
-  }
-  async function loadRow(contractDef, id, user, tenant, { includeDeleted = false, allowShared = true } = {}) {
-    if (typeof id !== 'string' || !id.trim()) throw new ValidationError('缺少记录 id', { id: '缺少 id' });
-    const row = await source(contractDef.name).get(id);
-    if (!row) throw new NotFoundError(contractDef.title || contractDef.name, id);
-    if (!includeDeleted && isDeleted(contractDef, row)) throw new NotFoundError(contractDef.title || contractDef.name, id);
-    const criteria = await scopeOf(user);
-    const ctx = ctxOf(user, tenant);
-    if (allowShared) {
-      if (!(await rowAllowed(contractDef, row, user, criteria, ctx))) throw new ForbiddenError('无权访问该记录');
-    }
-    return { row, criteria, ctx };
-  }
-  async function invalidate(contractName, tenant = '*') {
-    stats.invalidations += 1;
-    if (!cache) return 0;
-    return cache.invalidate(`dataops:${tenant}:${contractName}:*`);
-  }
-  function listKey(contractDef, user, tenant, opts) {
-    return `dataops:${tenant ?? ''}:${contractDef.name}:list:${user.id}:${JSON.stringify({ includeDeleted: opts.includeDeleted === true, filter: opts.filter ?? null })}`;
-  }
-  async function allRows({ resource, user, tenant, includeDeleted = false, filter = null, bypassCache = false } = {}) {
-    const contractDef = contract(resource);
-    await requirePermission(user, permissionsOf(contractDef).list);
-    const criteria = await scopeOf(user);
-    const ctx = ctxOf(user, tenant);
-    const key = listKey(contractDef, user, tenant, { includeDeleted, filter });
-    const hasEncrypted = contractDef.fields.some((f) => f.encrypted);
-    if (cache && !bypassCache && !hasEncrypted && filter === null) {
-      const hit = await cache.get(key);
-      if (hit !== undefined) { stats.cacheHits += 1; return hit; }
-      stats.cacheMisses += 1;
-    }
-    const raw = (await source(contractDef.name).list({})).rows ?? [];
-    const visible = [];
-    for (const row of raw) {
-      if (!includeDeleted && isDeleted(contractDef, row)) continue;
-      if (!(await rowAllowed(contractDef, row, user, criteria, ctx))) continue;
-      if (filter) {
-        const compiled = typeof filter === 'function' ? filter : compileRowCondition(filter, ctx);
-        if (compiled && !(typeof compiled === 'function' ? compiled(row) : compiled.matches(row))) continue;
-      }
-      visible.push(row);
-    }
-    const projected = [];
-    for (const row of visible) projected.push(await projectRow(contractDef, row, user, tenant, criteria, ctx));
-    if (cache && !bypassCache && !hasEncrypted && filter === null) await cache.set(key, projected, cacheTtlMs);
-    return projected;
-  }
+  const can = (...args) => canImpl(__ctx, ...args);
+  const requireUser = (...args) => requireUserImpl(__ctx, ...args);
+  const requirePermission = (...args) => requirePermissionImpl(__ctx, ...args);
+  const scopeOf = (...args) => scopeOfImpl(__ctx, ...args);
+  const ctxOf = (...args) => ctxOfImpl(__ctx, ...args);
+  const rowInScopeFor = (...args) => rowInScopeForImpl(__ctx, ...args);
+  const rowAllowed = (...args) => rowAllowedImpl(__ctx, ...args);
+  const maskAudit = (...args) => maskAuditImpl(__ctx, ...args);
+  const writeAudit = (...args) => writeAuditImpl(__ctx, ...args);
+  const aadOf = (...args) => aadOfImpl(__ctx, ...args);
+  const projectRow = (...args) => projectRowImpl(__ctx, ...args);
+  const encryptFields = (...args) => encryptFieldsImpl(__ctx, ...args);
+  const assertFieldWrite = (...args) => assertFieldWriteImpl(__ctx, ...args);
+  const assertUnique = (...args) => assertUniqueImpl(__ctx, ...args);
+  const isDeleted = (...args) => isDeletedImpl(__ctx, ...args);
+  const loadRow = (...args) => loadRowImpl(__ctx, ...args);
+  const invalidate = (...args) => invalidateImpl(__ctx, ...args);
+  const listKey = (...args) => listKeyImpl(__ctx, ...args);
+  const allRows = (...args) => allRowsImpl(__ctx, ...args);
 
   /** 对大报表读模型/快照行做同一套权限、行级条件、共享、脱敏裁决。 */
-  async function secureRows({ resource, user, tenant, rows = [], includeDeleted = false, filter = null } = {}) {
-    const contractDef = contract(resource);
-    await requirePermission(user, permissionsOf(contractDef).list);
-    if (!Array.isArray(rows)) throw new ValidationError('rows 必须是数组');
-    const criteria = await scopeOf(user);
-    const ctx = ctxOf(user, tenant);
-    const out = [];
-    for (const row of rows) {
-      if (!includeDeleted && isDeleted(contractDef, row)) continue;
-      if (!(await rowAllowed(contractDef, row, user, criteria, ctx))) continue;
-      if (filter) {
-        const compiled = typeof filter === 'function' ? filter : compileRowCondition(filter, ctx);
-        if (compiled && !(typeof compiled === 'function' ? compiled(row) : compiled.matches(row))) continue;
-      }
-      out.push(await projectRow(contractDef, row, user, tenant, criteria, ctx));
-    }
-    return out;
-  }
+  const secureRows = (...args) => secureRowsImpl(__ctx, ...args);
 
-  async function list({ resource, user, tenant, includeDeleted = false, filter = null } = {}) {
-    return allRows({ resource, user, tenant, includeDeleted, filter });
-  }
+  const list = (...args) => listImpl(__ctx, ...args);
 
-  async function info({ resource, user, tenant, id } = {}) {
-    const contractDef = contract(resource);
-    await requirePermission(user, permissionsOf(contractDef).list);
-    const { row, criteria, ctx } = await loadRow(contractDef, id, user, tenant);
-    return projectRow(contractDef, row, user, tenant, criteria, ctx);
-  }
+  const info = (...args) => infoImpl(__ctx, ...args);
 
-  async function create({ resource, user, tenant, input, skipUniqueCheck = false } = {}) {
-    const contractDef = contract(resource);
-    await requirePermission(user, permissionsOf(contractDef).add);
-    if (!isPlainObject(input)) throw new ValidationError('新增输入必须是字段对象');
-    const { values, errors } = validateResourceInput(contractDef.fields, input, { partial: false });
-    if (Object.keys(errors).length) throw new ValidationError('字段校验失败', errors);
-    const criteria = await scopeOf(user);
-    const ctx = ctxOf(user, tenant);
-    await assertFieldWrite(contractDef, values, null, user, ctx);
-    if (!skipUniqueCheck) await assertUnique(contractDef, values, null, tenant);
-    const id = ids.newId();
-    if (typeof id !== 'string' || !id.trim()) throw configError('ids.newId() 必须返回非空字符串');
-    let entity = { ...values, id, ...(tenant !== undefined ? { tenantId: tenant } : {}) };
-    if (contractDef.softDelete) {
-      entity[contractDef.softDelete.deletedField] = false;
-      entity[contractDef.softDelete.deletedAtField] = null;
-    }
-    if (contractDef.timestamps) {
-      entity[contractDef.timestamps.createdAt] = now();
-      entity[contractDef.timestamps.updatedAt] = now();
-    }
-    const allowed = await rowAllowed(contractDef, entity, user, criteria, ctx);
-    if (!allowed) throw new ForbiddenError('新增记录超出数据范围或行级条件');
-    entity = await encryptFields(contractDef, entity, values);
-    await source(contractDef.name).save(entity);
-    const saved = (await source(contractDef.name).get(id)) ?? entity;
-    stats.writes += 1;
-    await invalidate(contractDef.name, tenant ?? '*');
-    await writeAudit(contractDef, 'add', user, id, null, saved, tenant);
-    return projectRow(contractDef, saved, user, tenant, criteria, ctx);
-  }
+  const create = (...args) => createImpl(__ctx, ...args);
 
-  async function update({ resource, user, tenant, id, input, version, skipUniqueCheck = false } = {}) {
-    const contractDef = contract(resource);
-    await requirePermission(user, permissionsOf(contractDef).update);
-    if (!isPlainObject(input)) throw new ValidationError('更新输入必须是字段对象');
-    const { row: current, criteria, ctx } = await loadRow(contractDef, id, user, tenant);
-    if (version !== undefined && current.version !== undefined && Number(version) !== current.version) {
-      const e = new Error('记录版本已变化，请刷新后重试'); e.status = 409; e.code = 'VERSION_CONFLICT'; throw e;
-    }
-    const { values, errors } = validateResourceInput(contractDef.fields, input, { partial: true });
-    if (Object.keys(errors).length) throw new ValidationError('字段校验失败', errors);
-    if (Object.keys(values).length === 0) throw new ValidationError('没有可写入的字段');
-    await assertFieldWrite(contractDef, values, current, user, ctx);
-    if (!skipUniqueCheck) await assertUnique(contractDef, values, id, tenant);
-    const next = { ...current, ...values };
-    if (contractDef.timestamps) next[contractDef.timestamps.updatedAt] = now();
-    const allowed = await rowAllowed(contractDef, next, user, criteria, ctx);
-    if (!allowed) throw new ForbiddenError('更新后记录超出数据范围或行级条件');
-    const encrypted = await encryptFields(contractDef, next, values, current);
-    const saveOptions = current.version !== undefined ? { expectVersion: current.version } : {};
-    await source(contractDef.name).save(encrypted, saveOptions);
-    const saved = (await source(contractDef.name).get(id)) ?? encrypted;
-    stats.writes += 1;
-    await invalidate(contractDef.name, tenant ?? '*');
-    await writeAudit(contractDef, 'update', user, id, current, saved, tenant);
-    return projectRow(contractDef, saved, user, tenant, criteria, ctx);
-  }
+  const update = (...args) => updateImpl(__ctx, ...args);
 
-  async function remove({ resource, user, tenant, id, version } = {}) {
-    const contractDef = contract(resource);
-    await requirePermission(user, permissionsOf(contractDef).remove);
-    const { row: current, criteria, ctx } = await loadRow(contractDef, id, user, tenant);
-    if (version !== undefined && current.version !== undefined && Number(version) !== current.version) {
-      const e = new Error('记录版本已变化，请刷新后重试'); e.status = 409; e.code = 'VERSION_CONFLICT'; throw e;
-    }
-    if (contractDef.softDelete) {
-      const next = { ...current, [contractDef.softDelete.deletedField]: true, [contractDef.softDelete.deletedAtField]: now() };
-      if (contractDef.timestamps) next[contractDef.timestamps.updatedAt] = now();
-      await source(contractDef.name).save(next, current.version !== undefined ? { expectVersion: current.version } : {});
-      stats.writes += 1;
-      await invalidate(contractDef.name, tenant ?? '*');
-      await writeAudit(contractDef, 'remove', user, id, current, next, tenant, { softDeleted: true });
-      return { ok: true, id, softDeleted: true };
-    }
-    await source(contractDef.name).remove(id);
-    stats.writes += 1;
-    await invalidate(contractDef.name, tenant ?? '*');
-    await writeAudit(contractDef, 'remove', user, id, current, null, tenant);
-    return { ok: true, id };
-  }
+  const remove = (...args) => removeImpl(__ctx, ...args);
 
-  async function share({ resource, user, tenant, id, targetUserId, expiresAt } = {}) {
-    const contractDef = contract(resource);
-    if (contractDef.sharing !== true) {
-      const e = new Error('该资源未启用共享协作者'); e.status = 400; e.code = 'SHARING_DISABLED'; throw e;
-    }
-    await requirePermission(user, permissionsOf(contractDef).update);
-    if (typeof targetUserId !== 'string' || !targetUserId) throw new ValidationError('targetUserId 必填');
-    const { row, criteria, ctx } = await loadRow(contractDef, id, user, tenant, { allowShared: false });
-    if (expiresAt !== undefined && expiresAt !== null && !Number.isFinite(Number(expiresAt))) throw new ValidationError('expiresAt 必须是毫秒时间戳');
-    const shares = (Array.isArray(row._shares) ? row._shares : []).filter((s) => s.userId !== targetUserId);
-    shares.push({ userId: targetUserId, expiresAt: expiresAt ?? null, grantedBy: user.id, grantedAt: now() });
-    const next = { ...row, _shares: shares };
-    await source(contractDef.name).save(next, row.version !== undefined ? { expectVersion: row.version } : {});
-    stats.writes += 1;
-    await invalidate(contractDef.name, tenant ?? '*');
-    await writeAudit(contractDef, 'share', user, id, row, next, tenant, { targetUserId, expiresAt: expiresAt ?? null });
-    return projectRow(contractDef, next, user, tenant, criteria, ctx);
-  }
+  const share = (...args) => shareImpl(__ctx, ...args);
 
-  async function revokeShare({ resource, user, tenant, id, targetUserId } = {}) {
-    const contractDef = contract(resource);
-    await requirePermission(user, permissionsOf(contractDef).update);
-    const { row } = await loadRow(contractDef, id, user, tenant, { allowShared: false });
-    const shares = (Array.isArray(row._shares) ? row._shares : []).map((s) => (s.userId === targetUserId ? { ...s, revoked: true } : s));
-    const next = { ...row, _shares: shares };
-    await source(contractDef.name).save(next, row.version !== undefined ? { expectVersion: row.version } : {});
-    stats.writes += 1;
-    await invalidate(contractDef.name, tenant ?? '*');
-    await writeAudit(contractDef, 'revokeShare', user, id, row, next, tenant, { targetUserId });
-    return { ok: true, id, targetUserId };
-  }
+  const revokeShare = (...args) => revokeShareImpl(__ctx, ...args);
 
-  async function exportRows({ resource, user, tenant, includeDeleted = false, filter = null } = {}) {
-    const contractDef = contract(resource);
-    const rows = await allRows({ resource, user, tenant, includeDeleted, filter });
-    const columns = contractDef.fields.filter((f) => f.persist !== false && f.list !== false).map((f) => ({ name: f.name, label: f.label }));
-    return { resource, columns, rows };
-  }
+  const exportRows = (...args) => exportRowsImpl(__ctx, ...args);
 
   return Object.freeze({
     contract, can, allRows, secureRows, list, info, create, update, remove, share, revokeShare, exportRows,

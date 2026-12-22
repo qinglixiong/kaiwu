@@ -42,36 +42,9 @@ function docKey(value) {
  *   fuzzyMaxDistance?: number,
  * }} options
  */
-export function createSearchIndex({
-  fields,
-  boost = {},
-  idField = 'id',
-  k1 = 1.2,
-  b = 0.75,
-  tokenizer = tokenize,
-  fuzzyMaxDistance = 1,
-} = {}) {
-  if (!Array.isArray(fields) || fields.length === 0 || fields.some((f) => typeof f !== 'string' || !f.trim())) {
-    throw new SearchIndexError('FIELDS_REQUIRED', 'fields 必须是非空字段名数组');
-  }
-  if (!(k1 >= 0) || !(b >= 0 && b <= 1)) {
-    throw new SearchIndexError('BM25_PARAMS_INVALID', `BM25 参数不合法：k1=${String(k1)}（>=0），b=${String(b)}（0..1）`);
-  }
-  if (typeof tokenizer !== 'function') {
-    throw new SearchIndexError('TOKENIZER_INVALID', 'tokenizer 必须是函数');
-  }
-  for (const f of Object.keys(boost)) {
-    if (!fields.includes(f)) throw new SearchIndexError('BOOST_FIELD_UNKNOWN', `boost 指定了未声明字段：${f}`);
-    if (!(boost[f] > 0)) throw new SearchIndexError('BOOST_INVALID', `boost.${f} 必须是正数`);
-  }
+function indexDocImpl(__ctx, id, doc, rawDoc) {
+  const { tokenizer, fieldList, postings, vocab, docs, totalLen, add } = __ctx;
 
-  const fieldList = Object.freeze([...new Set(fields)]);
-  const postings = new Map(fieldList.map((f) => [f, new Map()])); // field → token → Map<id, tf>
-  const vocab = new Map(fieldList.map((f) => [f, new Set()]));
-  const docs = new Map(); // id → { id, doc, lengths: { field: n } }
-  const totalLen = new Map(fieldList.map((f) => [f, 0]));
-
-  function indexDoc(id, doc, rawDoc) {
     const lengths = {};
     for (const field of fieldList) {
       const tokens = tokenizer(fieldValue(doc, field));
@@ -90,9 +63,12 @@ export function createSearchIndex({
       }
     }
     docs.set(id, { id, doc: rawDoc, lengths });
-  }
 
-  function deindexDoc(id) {
+}
+
+function deindexDocImpl(__ctx, id) {
+  const { tokenizer, fieldList, postings, vocab, docs, totalLen } = __ctx;
+
     const entry = docs.get(id);
     if (!entry) return false;
     // 用原始 doc 重新分词得到旧词项（与索引时同一分词器，确定性）
@@ -113,10 +89,12 @@ export function createSearchIndex({
     }
     docs.delete(id);
     return true;
-  }
 
-  /** 新增或整体替换一篇文档（同 id 先删旧词项再加新词项）。 */
-  function upsert(doc) {
+}
+
+function upsertImpl(__ctx, doc) {
+  const { idField, docs, indexDoc, deindexDoc, has } = __ctx;
+
     if (!doc || typeof doc !== 'object' || Array.isArray(doc)) {
       throw new SearchIndexError('DOCUMENT_INVALID', '文档必须是对象');
     }
@@ -125,14 +103,19 @@ export function createSearchIndex({
     if (existed) deindexDoc(id);
     indexDoc(id, doc, structuredClone(doc));
     return { id, replaced: existed };
-  }
 
-  /** 新增文档（同 id 已存在则整体替换，与 upsert 同义）。 */
-  function add(doc) {
+}
+
+function addImpl(__ctx, doc) {
+  const { upsert } = __ctx;
+
     return upsert(doc);
-  }
 
-  function addAll(list) {
+}
+
+function addAllImpl(__ctx, list) {
+  const { upsert, addAll } = __ctx;
+
     if (!Array.isArray(list)) throw new SearchIndexError('DOCUMENTS_INVALID', 'addAll 需要文档数组');
     let n = 0;
     for (const doc of list) {
@@ -140,17 +123,26 @@ export function createSearchIndex({
       n += 1;
     }
     return n;
-  }
 
-  function remove(id) {
+}
+
+function removeImpl(__ctx, id) {
+  const { deindexDoc } = __ctx;
+
     return deindexDoc(docKey(id));
-  }
 
-  function has(id) {
+}
+
+function hasImpl(__ctx, id) {
+  const { docs, has } = __ctx;
+
     try { return docs.has(docKey(id)); } catch { return false; }
-  }
 
-  function expandToken(field, term, { prefix, fuzzy }) {
+}
+
+function expandTokenImpl(__ctx, field, term, { prefix, fuzzy }) {
+  const { fuzzyMaxDistance, postings, vocab, add, has } = __ctx;
+
     const found = new Set();
     const fieldPostings = postings.get(field);
     if (fieldPostings.has(term)) found.add(term);
@@ -166,15 +158,12 @@ export function createSearchIndex({
       }
     }
     return found;
-  }
 
-  /**
-   * 检索。
-   * @param {string} query
-   * @param {{ fields?: string[], limit?: number, offset?: number, filter?: (doc: object) => boolean, prefix?: boolean, fuzzy?: boolean, operator?: 'or'|'and' }} options
-   * @returns {{ total: number, results: Array<{ id: string, score: number, doc: object }> }}
-   */
-  function search(query, options = {}) {
+}
+
+function searchImpl(__ctx, query, options = {}) {
+  const { boost, k1, b, tokenizer, fieldList, postings, docs, totalLen, add, expandToken } = __ctx;
+
     const { fields: queryFields, limit = 10, offset = 0, filter, prefix = false, fuzzy = false, operator = 'or' } = options;
     if (!['or', 'and'].includes(operator)) {
       throw new SearchIndexError('OPERATOR_INVALID', `operator 只支持 or/and：${String(operator)}`);
@@ -233,23 +222,91 @@ export function createSearchIndex({
     });
     const page = candidates.slice(offset, offset + limit).map((c) => ({ id: c.id, score: c.score, doc: structuredClone(c.doc) }));
     return { total: candidates.length, results: page };
-  }
 
-  function stats() {
+}
+
+function statsImpl(__ctx) {
+  const { fields, fieldList, vocab, docs } = __ctx;
+
     let terms = 0;
     for (const field of fieldList) terms += vocab.get(field).size;
     return { docs: docs.size, terms, fields: [...fieldList] };
-  }
 
-  function clear() {
+}
+
+function clearImpl(__ctx) {
+  const { fieldList, postings, vocab, docs, totalLen, clear } = __ctx;
+
     for (const field of fieldList) {
       postings.get(field).clear();
       vocab.get(field).clear();
       totalLen.set(field, 0);
     }
     docs.clear();
+
+}
+
+export function createSearchIndex({
+  fields,
+  boost = {},
+  idField = 'id',
+  k1 = 1.2,
+  b = 0.75,
+  tokenizer = tokenize,
+  fuzzyMaxDistance = 1,
+} = {}) {
+  const __ctx = {};
+  if (!Array.isArray(fields) || fields.length === 0 || fields.some((f) => typeof f !== 'string' || !f.trim())) {
+    throw new SearchIndexError('FIELDS_REQUIRED', 'fields 必须是非空字段名数组');
+  }
+  if (!(k1 >= 0) || !(b >= 0 && b <= 1)) {
+    throw new SearchIndexError('BM25_PARAMS_INVALID', `BM25 参数不合法：k1=${String(k1)}（>=0），b=${String(b)}（0..1）`);
+  }
+  if (typeof tokenizer !== 'function') {
+    throw new SearchIndexError('TOKENIZER_INVALID', 'tokenizer 必须是函数');
+  }
+  for (const f of Object.keys(boost)) {
+    if (!fields.includes(f)) throw new SearchIndexError('BOOST_FIELD_UNKNOWN', `boost 指定了未声明字段：${f}`);
+    if (!(boost[f] > 0)) throw new SearchIndexError('BOOST_INVALID', `boost.${f} 必须是正数`);
   }
 
+  const fieldList = Object.freeze([...new Set(fields)]);
+  const postings = new Map(fieldList.map((f) => [f, new Map()])); // field → token → Map<id, tf>
+  const vocab = new Map(fieldList.map((f) => [f, new Set()]));
+  const docs = new Map(); // id → { id, doc, lengths: { field: n } }
+  const totalLen = new Map(fieldList.map((f) => [f, 0]));
+
+  const indexDoc = (...args) => indexDocImpl(__ctx, ...args);
+
+  const deindexDoc = (...args) => deindexDocImpl(__ctx, ...args);
+
+  /** 新增或整体替换一篇文档（同 id 先删旧词项再加新词项）。 */
+  const upsert = (...args) => upsertImpl(__ctx, ...args);
+
+  /** 新增文档（同 id 已存在则整体替换，与 upsert 同义）。 */
+  const add = (...args) => addImpl(__ctx, ...args);
+
+  const addAll = (...args) => addAllImpl(__ctx, ...args);
+
+  const remove = (...args) => removeImpl(__ctx, ...args);
+
+  const has = (...args) => hasImpl(__ctx, ...args);
+
+  const expandToken = (...args) => expandTokenImpl(__ctx, ...args);
+
+  /**
+   * 检索。
+   * @param {string} query
+   * @param {{ fields?: string[], limit?: number, offset?: number, filter?: (doc: object) => boolean, prefix?: boolean, fuzzy?: boolean, operator?: 'or'|'and' }} options
+   * @returns {{ total: number, results: Array<{ id: string, score: number, doc: object }> }}
+   */
+  const search = (...args) => searchImpl(__ctx, ...args);
+
+  const stats = (...args) => statsImpl(__ctx, ...args);
+
+  const clear = (...args) => clearImpl(__ctx, ...args);
+
+  Object.assign(__ctx, { fields, boost, idField, k1, b, tokenizer, fuzzyMaxDistance, fieldList, postings, vocab, docs, totalLen, indexDoc, deindexDoc, upsert, add, addAll, remove, has, expandToken, search, stats, clear });
   return Object.freeze({
     fields: fieldList,
     get size() { return docs.size; },

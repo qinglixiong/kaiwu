@@ -68,16 +68,9 @@ function validateMessages(messages) {
  *   maxToolResultChars?: number,
  * }} config
  */
-export function createAgentRunner({ model, tools, maxSteps = 8, maxToolResultChars = DEFAULT_MAX_TOOL_RESULT_CHARS } = {}) {
-  if (!model || typeof model.chat !== 'function') throw new AgentError('INVALID_ARGUMENT', 'runner 需要 model.chat 函数');
-  if (!tools || typeof tools.definitions !== 'function' || typeof tools.get !== 'function' || typeof tools.execute !== 'function') {
-    throw new AgentError('INVALID_ARGUMENT', 'runner 需要 tools（definitions/get/execute）');
-  }
-  if (!Number.isInteger(maxSteps) || maxSteps < 1) throw new AgentError('INVALID_ARGUMENT', `maxSteps 必须是正整数：${String(maxSteps)}`);
-  if (!Number.isInteger(maxToolResultChars) || maxToolResultChars < 1) throw new AgentError('INVALID_ARGUMENT', 'maxToolResultChars 必须是正整数');
+async function executeBatchImpl(__ctx, toolCalls, step, approve, messages) {
+  const { tools, maxToolResultChars } = __ctx;
 
-  /** 执行一批工具调用（已追加 assistant 消息之后调用）：逐个执行并追加 tool 结果消息，返回本次 trace 记录。 */
-  async function executeBatch(toolCalls, step, approve, messages) {
     const records = [];
     for (const call of toolCalls) {
       const tool = tools.get(call.name);
@@ -121,10 +114,12 @@ export function createAgentRunner({ model, tools, maxSteps = 8, maxToolResultCha
       messages.push({ role: 'tool', toolCallId: call.id, name: call.name, content: resultText });
     }
     return records;
-  }
 
-  /** 主循环：从 startStep 跑到 stepLimit。 */
-  async function loop({ messages, trace, startStep, stepLimit, approve }) {
+}
+
+async function loopImpl(__ctx, { messages, trace, startStep, stepLimit, approve }) {
+  const { model, tools, executeBatch } = __ctx;
+
     for (let step = startStep; step <= stepLimit; step += 1) {
       let response;
       try {
@@ -154,13 +149,12 @@ export function createAgentRunner({ model, tools, maxSteps = 8, maxToolResultCha
       trace.push(...records);
     }
     return { status: 'max_steps', messages, steps: stepLimit, stepLimit, trace };
-  }
 
-  /**
-   * @param {{ messages?: any[], user?: string, approve?: Function, maxSteps?: number }} input
-   * approve 由调用方按需提供：(call:{id,name,arguments}, context:{step,tool}) => boolean | Promise<boolean>
-   */
-  async function run(input = {}) {
+}
+
+async function runImpl(__ctx, input = {}) {
+  const { maxSteps, loop } = __ctx;
+
     let messages;
     if (input.user !== undefined) {
       if (typeof input.user !== 'string' || input.user.trim() === '') throw new AgentError('INVALID_ARGUMENT', 'user 必须是非空字符串');
@@ -174,14 +168,12 @@ export function createAgentRunner({ model, tools, maxSteps = 8, maxToolResultCha
     const stepLimit = input.maxSteps ?? maxSteps;
     if (!Number.isInteger(stepLimit) || stepLimit < 1) throw new AgentError('INVALID_ARGUMENT', 'maxSteps 必须是正整数');
     return loop({ messages, trace: [], startStep: 1, stepLimit, approve });
-  }
 
-  /**
-   * 从 awaiting_approval 挂起状态继续：执行挂起批次（此时必须提供 approve 函数处理审批），再继续循环。
-   * @param {{ status: string, messages: any[], steps: number, stepLimit?: number, trace: any[] }} paused
-   * @param {{ approve: Function, maxSteps?: number }} options
-   */
-  async function resume(paused, { approve, maxSteps: nextMaxSteps } = {}) {
+}
+
+async function resumeImpl(__ctx, paused, { approve, maxSteps: nextMaxSteps } = {}) {
+  const { executeBatch, loop, resume } = __ctx;
+
     if (!paused || typeof paused !== 'object' || paused.status !== 'awaiting_approval' || !Array.isArray(paused.messages) || !Array.isArray(paused.trace) || !Number.isInteger(paused.steps)) {
       throw new AgentError('INVALID_ARGUMENT', 'resume 需要 awaiting_approval 状态的挂起结果');
     }
@@ -201,7 +193,37 @@ export function createAgentRunner({ model, tools, maxSteps = 8, maxToolResultCha
       return { status: 'max_steps', messages, steps: stepLimit, stepLimit, trace };
     }
     return loop({ messages, trace, startStep: paused.steps + 1, stepLimit, approve });
-  }
 
+}
+
+export function createAgentRunner({ model, tools, maxSteps = 8, maxToolResultChars = DEFAULT_MAX_TOOL_RESULT_CHARS } = {}) {
+  const __ctx = {};
+  if (!model || typeof model.chat !== 'function') throw new AgentError('INVALID_ARGUMENT', 'runner 需要 model.chat 函数');
+  if (!tools || typeof tools.definitions !== 'function' || typeof tools.get !== 'function' || typeof tools.execute !== 'function') {
+    throw new AgentError('INVALID_ARGUMENT', 'runner 需要 tools（definitions/get/execute）');
+  }
+  if (!Number.isInteger(maxSteps) || maxSteps < 1) throw new AgentError('INVALID_ARGUMENT', `maxSteps 必须是正整数：${String(maxSteps)}`);
+  if (!Number.isInteger(maxToolResultChars) || maxToolResultChars < 1) throw new AgentError('INVALID_ARGUMENT', 'maxToolResultChars 必须是正整数');
+
+  /** 执行一批工具调用（已追加 assistant 消息之后调用）：逐个执行并追加 tool 结果消息，返回本次 trace 记录。 */
+  const executeBatch = (...args) => executeBatchImpl(__ctx, ...args);
+
+  /** 主循环：从 startStep 跑到 stepLimit。 */
+  const loop = (...args) => loopImpl(__ctx, ...args);
+
+  /**
+   * @param {{ messages?: any[], user?: string, approve?: Function, maxSteps?: number }} input
+   * approve 由调用方按需提供：(call:{id,name,arguments}, context:{step,tool}) => boolean | Promise<boolean>
+   */
+  const run = (...args) => runImpl(__ctx, ...args);
+
+  /**
+   * 从 awaiting_approval 挂起状态继续：执行挂起批次（此时必须提供 approve 函数处理审批），再继续循环。
+   * @param {{ status: string, messages: any[], steps: number, stepLimit?: number, trace: any[] }} paused
+   * @param {{ approve: Function, maxSteps?: number }} options
+   */
+  const resume = (...args) => resumeImpl(__ctx, ...args);
+
+  Object.assign(__ctx, { model, tools, maxSteps, maxToolResultChars, executeBatch, loop, run, resume });
   return Object.freeze({ run, resume, maxSteps });
 }

@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join, extname } from 'node:path';
 import { createAppState } from './shared/core.mjs';
 import { config } from './shared/config.mjs';
-import { makeZip } from './shared/zip.mjs';
+import { dispatchApiRoute } from './shared/server/server-api-routes.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = join(HERE, 'assets');
@@ -71,110 +71,8 @@ async function handleApi(req, res, pathname, query) {
   const write = (fn) => { try { return json(res, 200, fn()); } catch (e) { return json(res, 400, { error: e.message }); } };
   const q = Object.fromEntries(query.entries());
 
-  /* ── 用户 ── */
-  if (seg[0] === 'users') {
-    if (seg[1] === 'options' && method === 'GET') { if (!need('system:user:list')) return; return json(res, 200, state.userOptions()); }
-    if (!seg[1] && method === 'GET') { if (!need('system:user:list')) return; return json(res, 200, { users: state.listUsers(user, q), scope: state.scopeOf(user) }); }
-    if (!seg[1] && method === 'POST') { if (!need('system:user:add')) return; return write(() => state.createUser(user, body)); }
-    if (seg[1] && seg[2] === 'status' && method === 'PUT') { if (!need('system:user:edit')) return; return write(() => state.updateUserStatus(user, seg[1], body.status)); }
-    if (seg[1] && seg[2] === 'password' && method === 'PUT') { if (!need('system:user:resetPwd')) return; return write(() => state.resetPassword(user, seg[1], body.password)); }
-    if (seg[1] && method === 'PUT') { if (!need('system:user:edit')) return; return write(() => state.updateUser(user, seg[1], body)); }
-    if (seg[1] && method === 'DELETE') { if (!need('system:user:remove')) return; return write(() => state.removeUser(user, seg[1])); }
-  }
-
-  /* ── 角色 ── */
-  if (seg[0] === 'roles') {
-    if (!seg[1] && method === 'GET') { if (!need('system:role:list')) return; return json(res, 200, { roles: state.roles() }); }
-    if (!seg[1] && method === 'POST') { if (!need('system:role:add')) return; return write(() => state.createRole(user, body)); }
-    if (seg[1] && method === 'PUT') { if (!need('system:role:edit')) return; return write(() => state.updateRole(user, seg[1], body)); }
-    if (seg[1] && method === 'DELETE') { if (!need('system:role:remove')) return; return write(() => state.removeRole(user, seg[1])); }
-  }
-
-  /* ── 部门 ── */
-  if (seg[0] === 'depts') {
-    if (!seg[1] && method === 'GET') { if (!need('system:dept:list')) return; return json(res, 200, { depts: state.depts() }); }
-    if (!seg[1] && method === 'POST') { if (!need('system:dept:add')) return; return write(() => state.createDept(user, body)); }
-    if (seg[1] && method === 'PUT') { if (!need('system:dept:edit')) return; return write(() => state.updateDept(user, seg[1], body)); }
-    if (seg[1] && method === 'DELETE') { if (!need('system:dept:remove')) return; return write(() => state.removeDept(user, seg[1])); }
-  }
-
-  /* ── 岗位 ── */
-  if (seg[0] === 'posts') {
-    if (!seg[1] && method === 'GET') { if (!need('system:post:list')) return; return json(res, 200, { posts: state.posts() }); }
-    if (!seg[1] && method === 'POST') { if (!need('system:post:add')) return; return write(() => state.createPost(user, body)); }
-    if (seg[1] && method === 'PUT') { if (!need('system:post:edit')) return; return write(() => state.updatePost(user, seg[1], body)); }
-    if (seg[1] && method === 'DELETE') { if (!need('system:post:remove')) return; return write(() => state.removePost(user, seg[1])); }
-  }
-
-  /* ── 菜单 ── */
-  if (seg[0] === 'menus') {
-    if (!seg[1] && method === 'GET') { if (!need('system:menu:list')) return; return json(res, 200, { menus: state.menus() }); }
-    if (!seg[1] && method === 'POST') { if (!need('system:menu:add')) return; return write(() => state.createMenu(user, body)); }
-    if (seg[1] && method === 'PUT') { if (!need('system:menu:edit')) return; return write(() => state.updateMenu(user, seg[1], body)); }
-    if (seg[1] && method === 'DELETE') { if (!need('system:menu:remove')) return; return write(() => state.removeMenu(user, seg[1])); }
-  }
-
-  /* ── 字典 ── */
-  if (seg[0] === 'dict') {
-    if (seg[1] === 'types') {
-      if (!seg[2] && method === 'GET') { if (!need('system:dict:list')) return; return json(res, 200, { types: state.dictTypes() }); }
-      if (!seg[2] && method === 'POST') { if (!need('system:dict:add')) return; return write(() => state.createDictType(user, body)); }
-      if (seg[2] && method === 'DELETE') { if (!need('system:dict:remove')) return; return write(() => state.removeDictType(user, seg[2])); }
-    }
-    if (seg[1] === 'data') {
-      if (!seg[2] && method === 'GET') { if (!need('system:dict:list')) return; return json(res, 200, { data: state.dictData(query.get('type')) }); }
-      if (!seg[2] && method === 'POST') { if (!need('system:dict:add')) return; return write(() => state.createDictData(user, body)); }
-      if (seg[2] && method === 'DELETE') { if (!need('system:dict:remove')) return; return write(() => state.removeDictData(user, seg[2])); }
-    }
-  }
-
-  /* ── 参数 ── */
-  if (seg[0] === 'configs') {
-    if (!seg[1] && method === 'GET') { if (!need('system:config:list')) return; return json(res, 200, { configs: state.configs() }); }
-    if (!seg[1] && method === 'POST') { if (!need('system:config:add')) return; return write(() => state.createConfig(user, body)); }
-    if (seg[1] && method === 'PUT') { if (!need('system:config:edit')) return; return write(() => state.updateConfig(user, seg[1], body)); }
-    if (seg[1] && method === 'DELETE') { if (!need('system:config:remove')) return; return write(() => state.removeConfig(user, seg[1])); }
-  }
-
-  /* ── 监控日志 ── */
-  if (seg[0] === 'monitor') {
-    if (seg[1] === 'oper-logs') {
-      if (seg[2] === 'stats' && method === 'GET') { if (!need('monitor:operlog:list')) return; return json(res, 200, state.operStats(query.get('range'))); }
-      if (seg[2] === 'timeline' && method === 'GET') { if (!need('monitor:operlog:list')) return; return json(res, 200, state.operTimeline(query.get('date'))); }
-      if (seg[2] === 'export' && method === 'GET') { if (!need('monitor:operlog:list')) return; res.writeHead(200, { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': 'attachment; filename="oper-logs.csv"' }); return res.end('\ufeff' + state.exportOperLogs(q)); }
-      if (!seg[2] && method === 'GET') { if (!need('monitor:operlog:list')) return; return json(res, 200, state.operLogs(q)); }
-      if (!seg[2] && method === 'DELETE') { if (!need('monitor:operlog:remove')) return; return write(() => state.clearOperLogs(user)); }
-      if (seg[2] && method === 'DELETE') { if (!need('monitor:operlog:remove')) return; return write(() => state.deleteOperLog(user, seg[2])); }
-    }
-    if (seg[1] === 'login-logs') {
-      if (seg[2] === 'stats' && method === 'GET') { if (!need('monitor:loginlog:list')) return; return json(res, 200, state.loginStats(query.get('range'))); }
-      if (seg[2] === 'heatmap' && method === 'GET') { if (!need('monitor:loginlog:list')) return; return json(res, 200, state.loginHeatmap(query.get('days'))); }
-      if (seg[2] === 'export' && method === 'GET') { if (!need('monitor:loginlog:list')) return; res.writeHead(200, { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': 'attachment; filename="login-logs.csv"' }); return res.end('\ufeff' + state.exportLoginLogs(q)); }
-      if (!seg[2] && method === 'GET') { if (!need('monitor:loginlog:list')) return; return json(res, 200, state.loginLogs(q)); }
-      if (!seg[2] && method === 'DELETE') { if (!need('monitor:loginlog:remove')) return; return write(() => state.clearLoginLogs(user)); }
-      if (seg[2] && method === 'DELETE') { if (!need('monitor:loginlog:remove')) return; return write(() => state.deleteLoginLog(user, seg[2])); }
-    }
-  }
-
-  /* ── 代码生成器 ── */
-  if (seg[0] === 'tool' && seg[1] === 'gen') {
-    if (seg[2] === 'tables' && !seg[3] && method === 'GET') { if (!need('tool:gen:list')) return; return json(res, 200, { tables: state.genTables(query.get('keyword')) }); }
-    if (seg[2] === 'importable' && method === 'GET') { if (!need('tool:gen:list')) return; return json(res, 200, { tables: state.genImportable(query.get('keyword')) }); }
-    if (seg[2] === 'import' && method === 'POST') { if (!need('tool:gen:edit')) return; return write(() => state.genImport(user, body.tableNames)); }
-    if (seg[2] === 'columns' && method === 'GET') { if (!need('tool:gen:list')) return; return json(res, 200, { columns: state.genColumns(query.get('tableId')) }); }
-    if (seg[2] === 'preview' && method === 'GET') { if (!need('tool:gen:list')) return; return write(() => state.genPreview(query.get('tableId'))); }
-    if (seg[2] === 'tables' && seg[3] && method === 'PUT') { if (!need('tool:gen:edit')) return; return write(() => state.genUpdateTable(user, seg[3], body)); }
-    if (seg[2] === 'download' && method === 'GET') {
-      if (!need('tool:gen:list')) return;
-      try {
-        const files = state.genFiles(query.get('tableId'));
-        const zip = makeZip(files);
-        res.writeHead(200, { 'content-type': 'application/zip', 'content-disposition': 'attachment; filename="scaffold-code.zip"' });
-        return res.end(Buffer.from(zip));
-      } catch (e) { return json(res, 400, { error: e.message }); }
-    }
-  }
-
+  const ctx = { res, state, user, body, q, query, method, seg, json, need, write };
+  if (dispatchApiRoute(ctx)) return;
   return json(res, 404, { error: 'unknown route' });
 }
 

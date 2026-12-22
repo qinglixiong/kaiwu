@@ -113,51 +113,35 @@ async function withTransactions(sources, work) {
  *   audit?: Function | { record: Function },
  * }} options
  */
-export function createAutomationEngine(options = {}) {
-  const {
-    contracts = [], source, ids, clock = { now: Date.now },
-    connectors = createConnectorRegistry(), notificationService, inboxSource, useCaseRuntime,
-    allowedUseCases, useCaseActor = { id: 'system:automation', perms: ['*'], allScope: true },
-    audit,
-  } = options;
-  if (!source || typeof source.get !== 'function' || typeof source.list !== 'function' || typeof source.save !== 'function') {
-    throw new TypeError('createAutomationEngine 需要 DataSource');
-  }
-  if (!ids || typeof ids.newId !== 'function') throw new TypeError('需要 ids.newId');
-  if (!clock || typeof clock.now !== 'function') throw new TypeError('需要 clock.now');
-  if (!connectors || typeof connectors.invoke !== 'function') throw new TypeError('需要 connectors 注册表');
-  const defs = automationDefinitionsOf(contracts);
-  const allowed = new Set(allowedUseCases ?? (typeof useCaseRuntime?.listDeclarations === 'function'
-    ? useCaseRuntime.listDeclarations().map((d) => d.name) : []));
-  // 自动化的 useCase 动作必须指向已声明且在白名单内的用例；未提供白名单时按运行时声明校验。
-  for (const { auto, key } of defs.values()) {
-    for (const action of auto.actions) {
-      if (action.type === 'useCase' && !allowed.has(action.useCase)) {
-        throw new TypeError(`自动化 ${key} 引用了未在白名单的用例：${action.useCase}`);
-      }
-    }
-  }
-  const running = new Set();
-  const nowMs = () => clock.now();
-  const clone = (v) => (v === undefined ? undefined : structuredClone(v));
+async function recordAuditImpl(__ctx, entry) {
+  const { audit } = __ctx;
 
-  async function recordAudit(entry) {
     if (!audit) return;
     if (typeof audit === 'function') await audit(entry);
     else await audit.record(entry);
-  }
-  async function readAllRuns() {
+
+}
+
+async function readAllRunsImpl(__ctx) {
+  const { source } = __ctx;
+
     const result = await source.list({});
     return Array.isArray(result?.rows) ? result.rows : [];
-  }
-  async function saveRun(run) {
+
+}
+
+async function saveRunImpl(__ctx, run) {
+  const { source } = __ctx;
+
     const current = await source.get(run.id);
     await source.save(run, current && current.version !== undefined ? { expectVersion: current.version } : {});
     return (await source.get(run.id)) ?? run;
-  }
 
-  /** 接收一个业务事件（CloudEvents）：按资源+事件+条件订阅并创建自动化运行记录（同一事件幂等）。 */
-  async function handleEvent(event) {
+}
+
+async function handleEventImpl(__ctx, event) {
+  const { defs, nowMs, clone, source, ids, readAllRuns, saveRun, handleEvent } = __ctx;
+
     if (!event || typeof event.type !== 'string' || !event.type) throw new TypeError('handleEvent 需要事件对象');
     const eventId = event.id ?? `${event.type}:${nowMs()}`;
     const created = [];
@@ -181,9 +165,12 @@ export function createAutomationEngine(options = {}) {
       created.push({ run: clone(run), duplicate: false });
     }
     return { created };
-  }
 
-  async function executeAction(action, run, stepIndex, now) {
+}
+
+async function executeActionImpl(__ctx, action, run, stepIndex, now) {
+  const { allowed, ids, connectors, notificationService, inboxSource, useCaseRuntime, useCaseActor } = __ctx;
+
     const ctx = buildContext(run.event);
     const idempotencyKey = `${run.id}:${stepIndex}`;
     if (action.type === 'inbox') {
@@ -225,9 +212,12 @@ export function createAutomationEngine(options = {}) {
       return { type: action.type, useCase: action.useCase, result };
     }
     throw Object.assign(new Error(`未知自动化动作：${action.type}`), { code: 'AUTOMATION_ACTION_UNKNOWN' });
-  }
 
-  async function processRun(runId, now) {
+}
+
+async function processRunImpl(__ctx, runId, now) {
+  const { defs, running, clone, source, inboxSource, saveRun, executeAction } = __ctx;
+
     if (running.has(runId)) return null;
     running.add(runId);
     try {
@@ -283,10 +273,12 @@ export function createAutomationEngine(options = {}) {
     } finally {
       running.delete(runId);
     }
-  }
 
-  /** 处理到期的 pending 运行（含到期重试）。 */
-  async function runOnce({ now, max = 100 } = {}) {
+}
+
+async function runOnceImpl(__ctx, { now, max = 100 } = {}) {
+  const { nowMs, readAllRuns, processRun } = __ctx;
+
     const at = now ?? nowMs();
     const runs = (await readAllRuns())
       .filter((r) => r.status === 'pending' && r.nextRunAt <= at)
@@ -298,17 +290,27 @@ export function createAutomationEngine(options = {}) {
       if (out) processed.push(out);
     }
     return { processed, count: processed.length };
-  }
 
-  async function listDead() {
+}
+
+async function listDeadImpl(__ctx) {
+  const { clone, readAllRuns } = __ctx;
+
     return (await readAllRuns()).filter((r) => r.status === 'dead').map(clone);
-  }
-  async function getRun(id) {
+
+}
+
+async function getRunImpl(__ctx, id) {
+  const { clone, source } = __ctx;
+
     const run = await source.get(id);
     return run ? clone(run) : null;
-  }
-  /** 手动重放死信：保留已完成步骤位点与外部幂等键，从失败步骤继续，不从头重放。 */
-  async function replayDead(id, { now, actor } = {}) {
+
+}
+
+async function replayDeadImpl(__ctx, id, { now, actor } = {}) {
+  const { nowMs, clone, source, recordAudit, saveRun } = __ctx;
+
     const at = now ?? nowMs();
     const run = await source.get(id);
     if (!run) throw Object.assign(new Error(`自动化运行不存在：${id}`), { status: 404, code: 'AUTOMATION_RUN_NOT_FOUND' });
@@ -323,9 +325,64 @@ export function createAutomationEngine(options = {}) {
     const saved = await saveRun(run);
     await recordAudit({ resource: 'automations', action: 'replay', id: run.id, user: actor?.id ?? actor ?? 'system', tenant: run.tenant, at, before: null, after: clone(saved) });
     return clone(saved);
-  }
-  async function listRuns() { return (await readAllRuns()).map(clone); }
 
+}
+
+async function listRunsImpl(__ctx) {
+  const { clone, readAllRuns } = __ctx;
+ return (await readAllRuns()).map(clone);
+}
+
+export function createAutomationEngine(options = {}) {
+  const __ctx = {};
+  const {
+    contracts = [], source, ids, clock = { now: Date.now },
+    connectors = createConnectorRegistry(), notificationService, inboxSource, useCaseRuntime,
+    allowedUseCases, useCaseActor = { id: 'system:automation', perms: ['*'], allScope: true },
+    audit,
+  } = options;
+  if (!source || typeof source.get !== 'function' || typeof source.list !== 'function' || typeof source.save !== 'function') {
+    throw new TypeError('createAutomationEngine 需要 DataSource');
+  }
+  if (!ids || typeof ids.newId !== 'function') throw new TypeError('需要 ids.newId');
+  if (!clock || typeof clock.now !== 'function') throw new TypeError('需要 clock.now');
+  if (!connectors || typeof connectors.invoke !== 'function') throw new TypeError('需要 connectors 注册表');
+  const defs = automationDefinitionsOf(contracts);
+  const allowed = new Set(allowedUseCases ?? (typeof useCaseRuntime?.listDeclarations === 'function'
+    ? useCaseRuntime.listDeclarations().map((d) => d.name) : []));
+  // 自动化的 useCase 动作必须指向已声明且在白名单内的用例；未提供白名单时按运行时声明校验。
+  for (const { auto, key } of defs.values()) {
+    for (const action of auto.actions) {
+      if (action.type === 'useCase' && !allowed.has(action.useCase)) {
+        throw new TypeError(`自动化 ${key} 引用了未在白名单的用例：${action.useCase}`);
+      }
+    }
+  }
+  const running = new Set();
+  const nowMs = () => clock.now();
+  const clone = (v) => (v === undefined ? undefined : structuredClone(v));
+
+  const recordAudit = (...args) => recordAuditImpl(__ctx, ...args);
+  const readAllRuns = (...args) => readAllRunsImpl(__ctx, ...args);
+  const saveRun = (...args) => saveRunImpl(__ctx, ...args);
+
+  /** 接收一个业务事件（CloudEvents）：按资源+事件+条件订阅并创建自动化运行记录（同一事件幂等）。 */
+  const handleEvent = (...args) => handleEventImpl(__ctx, ...args);
+
+  const executeAction = (...args) => executeActionImpl(__ctx, ...args);
+
+  const processRun = (...args) => processRunImpl(__ctx, ...args);
+
+  /** 处理到期的 pending 运行（含到期重试）。 */
+  const runOnce = (...args) => runOnceImpl(__ctx, ...args);
+
+  const listDead = (...args) => listDeadImpl(__ctx, ...args);
+  const getRun = (...args) => getRunImpl(__ctx, ...args);
+  /** 手动重放死信：保留已完成步骤位点与外部幂等键，从失败步骤继续，不从头重放。 */
+  const replayDead = (...args) => replayDeadImpl(__ctx, ...args);
+  const listRuns = (...args) => listRunsImpl(__ctx, ...args);
+
+  Object.assign(__ctx, { options, defs, allowed, running, nowMs, clone, contracts, source, ids, clock, connectors, notificationService, inboxSource, useCaseRuntime, allowedUseCases, useCaseActor, audit, recordAudit, readAllRuns, saveRun, handleEvent, executeAction, processRun, runOnce, listDead, getRun, replayDead, listRuns });
   return Object.freeze({
     handleEvent, runOnce, processRun, listDead, replayDead, getRun, listRuns,
     definitions: () => [...defs.values()].map(({ key, auto }) => ({ key, event: auto.event, actions: auto.actions.length, maxAttempts: auto.maxAttempts })),
