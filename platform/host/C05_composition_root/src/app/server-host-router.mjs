@@ -2,6 +2,8 @@
 // createHostRequestHandler 产出原生 http 请求处理器；各 handle* 子函数按原顺序短路分发，行为与原内联 handler 一致。
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
+import { gzipSync } from 'node:zlib';
 import { escapeHtml } from '#a08';
 import { h } from '#a01';
 import { resolveRequestId } from '#h01';
@@ -11,7 +13,7 @@ import { wrapStandaloneResponse } from './switcher.mjs';
 import { ActionError, toActionError, toActionErrorBody } from './action-errors.mjs';
 import { renderShellWithPort, buildNoticePageModel } from './shell-port.mjs';
 import { buildSettingsView, resolveSettingsProject, validatePreferenceInput } from './settings-center.mjs';
-import { CLIENT_JS } from './server-client-js.mjs';
+import { CLIENT_JS, BOOT_JS } from './server-client-js.mjs';
 import {
   send, redirect, readBody, parseForm, loginHtml, accountPasswordHtml,
   safeNext, createNonce, documentHtml,
@@ -28,8 +30,33 @@ const A10_MIME = {
   '.png': 'image/png',
 };
 
+/* 静态资产统一出口：ETag 协商 + gzip + 可重验证缓存；消除整页/首次加载重复传输与解析开销。 */
+function sendAsset(req, res, contentType, body) {
+  const buf = Buffer.isBuffer(body) ? body : Buffer.from(String(body));
+  const acceptEncoding = String(req.headers['accept-encoding'] || '');
+  const useGzip = buf.length > 1024 && /\bgzip\b/.test(acceptEncoding);
+  const hash = createHash('sha256').update(buf).digest('hex').slice(0, 16);
+  const etag = `"${hash}${useGzip ? '-gz' : ''}"`;
+  const headers = {
+    'Cache-Control': 'public, max-age=0, must-revalidate',
+    'Vary': 'Accept-Encoding',
+    'ETag': etag,
+  };
+  if (req.headers['if-none-match'] === etag) {
+    res.writeHead(304, headers);
+    res.end();
+    return;
+  }
+  if (useGzip) {
+    const compressed = gzipSync(buf);
+    send(res, 200, contentType, compressed, { ...headers, 'Content-Encoding': 'gzip' });
+  } else {
+    send(res, 200, contentType, buf, headers);
+  }
+}
+
 function serveFrameworkAsset(h, ctx) {
-  const { res, pathname } = ctx;
+  const { req, res, pathname } = ctx;
   const abs = resolveFrameworkFile(h.platformDir, pathname);
   if (!abs) {
     send(res, 404, 'text/plain; charset=utf-8', 'asset not found');
@@ -37,7 +64,7 @@ function serveFrameworkAsset(h, ctx) {
   }
   try {
     const buf = fs.readFileSync(abs);
-    send(res, 200, A10_MIME[path.extname(abs)] || 'application/octet-stream', buf, { 'Cache-Control': 'no-cache' });
+    sendAsset(req, res, A10_MIME[path.extname(abs)] || 'application/octet-stream', buf);
   } catch {
     send(res, 404, 'text/plain; charset=utf-8', 'asset not found');
   }
@@ -46,9 +73,10 @@ function serveFrameworkAsset(h, ctx) {
 
 async function handleStaticAssets(h, ctx) {
   const { req, res, pathname } = ctx;
-  if (req.method === 'GET' && pathname === '/assets/app.css') { send(res, 200, 'text/css; charset=utf-8', h.css); return true; }
-  if (req.method === 'GET' && pathname === '/assets/app.js') { send(res, 200, 'text/javascript; charset=utf-8', CLIENT_JS); return true; }
-  if (req.method === 'GET' && pathname === '/assets/icons.svg') { send(res, 200, 'image/svg+xml; charset=utf-8', `<svg xmlns="http://www.w3.org/2000/svg">${h.sprite}</svg>`); return true; }
+  if (req.method === 'GET' && pathname === '/assets/app.css') { sendAsset(req, res, 'text/css; charset=utf-8', h.css); return true; }
+  if (req.method === 'GET' && pathname === '/assets/app.js') { sendAsset(req, res, 'text/javascript; charset=utf-8', CLIENT_JS); return true; }
+  if (req.method === 'GET' && pathname === '/assets/boot.js') { sendAsset(req, res, 'text/javascript; charset=utf-8', BOOT_JS); return true; }
+  if (req.method === 'GET' && pathname === '/assets/icons.svg') { sendAsset(req, res, 'image/svg+xml; charset=utf-8', `<svg xmlns="http://www.w3.org/2000/svg">${h.sprite}</svg>`); return true; }
   if (req.method === 'GET' && pathname.startsWith('/framework/')) return serveFrameworkAsset(h, ctx);
   return false;
 }
@@ -259,7 +287,7 @@ async function handlePageRoute(h, ctx) {
     return true;
   }
   if (req.method !== 'GET') { send(res, 405, 'text/plain; charset=utf-8', 'Method Not Allowed'); return true; }
-  await h.renderPage({ res, session, project, page, query, extra, pathname });
+  await h.renderPage({ req, res, session, project, page, query, extra, pathname });
   return true;
 }
 

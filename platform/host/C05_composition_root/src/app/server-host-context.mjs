@@ -8,7 +8,8 @@ import { discoverProjects, applyMount, SECTIONS } from './discover.mjs';
 import { createAuthSelector } from './server-auth-selector.mjs';
 import { createProjectStore } from './server-project-store.mjs';
 import { buildIconSprite, readCss, setSpriteTagCache, HostError, httpError, send, redirect, withFlash, documentHtml } from './server-http.mjs';
-import { renderShellWithPort, normalizePageModel, buildNoticePageModel, ShellContractError } from './shell-port.mjs';
+import { renderShellWithPort, renderShellMainWithPort, normalizePageModel, buildNoticePageModel, ShellContractError } from './shell-port.mjs';
+import { pageIconHref } from './shell.mjs';
 import { buildSettingsView, resolveSettingsProject } from './settings-center.mjs';
 import { ActionError, toActionError, toActionErrorBody } from './action-errors.mjs';
 
@@ -147,7 +148,35 @@ function visibleMounted(h, session) {
   });
 }
 
-async function renderPage(h, { res, session, project, page, query, extra, pathname, flashOverride, status = 200 }) {
+function sendPartialPage(h, { res, shellRequest, settings, appearanceProject, pageModel, page, shellTitle, pathname, query, project }) {
+  let fragment;
+  try {
+    fragment = renderShellMainWithPort(shellRequest);
+  } catch (e) {
+    if (e instanceof ShellContractError) { send(res, 500, 'text/plain; charset=utf-8', `壳契约错误：${e.message}`); return; }
+    throw e;
+  }
+  const qs = new URLSearchParams();
+  for (const [k, v] of Object.entries(query ?? {})) if (v !== undefined && v !== null && v !== '') qs.set(k, String(v));
+  const qstr = qs.toString();
+  const brand = settings?.preferences?.theme ?? appearanceProject?.theme ?? h.config.design?.theme ?? 'standard';
+  const payload = {
+    protocol: 'kaiwu-shell-navigation@1',
+    url: qstr ? `${pathname}?${qstr}` : pathname,
+    title: `${shellTitle} · ${h.config.name ?? '开物'}`,
+    pageTitle: shellTitle,
+    pageIcon: pageIconHref(pageModel.icon ?? page.icon),
+    shell: fragment.shellKind,
+    projectId: project.id,
+    brand,
+    fallback: fragment.fallback,
+    navigation: fragment.navigation,
+    regions: { main: fragment.mainHtml, overlay: fragment.overlayHtml },
+  };
+  send(res, 200, 'application/json; charset=utf-8', JSON.stringify(payload), { Vary: 'X-Kaiwu-Partial' });
+}
+
+async function renderPage(h, { req = null, res, session, project, page, query, extra, pathname, flashOverride, status = 200 }) {
   const view = await loadView(h, page);
   const ctx = baseCtx(h, { session, project, page, query, extra, pathname });
   if (flashOverride) ctx.flash = flashOverride;
@@ -178,22 +207,27 @@ async function renderPage(h, { res, session, project, page, query, extra, pathna
   const returnTo = pageReturnTo(pathname, query);
   const settings = buildSettingsView({ platformDir: h.platformDir, session, returnTo });
   const appearanceProject = resolveSettingsProject(h.platformDir, currentProject, settings.preferences);
+  const shellRequest = {
+    platformDir: h.platformDir,
+    mounted: shellMounted,
+    currentProject: appearanceProject,
+    currentPage: page,
+    title: shellTitle,
+    session,
+    settings,
+    returnTo,
+    profileName: h.profile.profileName,
+    flash: ctx.flash,
+    query,
+    pageModel,
+  };
+  if (String(req?.headers?.['x-kaiwu-partial'] ?? '') === '1') {
+    sendPartialPage(h, { res, shellRequest, settings, appearanceProject, pageModel, page, shellTitle, pathname, query, project });
+    return;
+  }
   let body;
   try {
-    body = renderShellWithPort({
-      platformDir: h.platformDir,
-      mounted: shellMounted,
-      currentProject: appearanceProject,
-      currentPage: page,
-      title: shellTitle,
-      session,
-      settings,
-      returnTo,
-      profileName: h.profile.profileName,
-      flash: ctx.flash,
-      query,
-      pageModel,
-    });
+    body = renderShellWithPort(shellRequest);
   } catch (e) {
     if (e instanceof ShellContractError) { send(res, 500, 'text/plain; charset=utf-8', `壳契约错误：${e.message}`); return; }
     throw e;

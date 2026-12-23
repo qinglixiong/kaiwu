@@ -1,6 +1,8 @@
 // A10 cooladmin 壳客户端行为适配器（Shell Client Adapter）：壳框架交互单一事实源。
 // 选择器 / 存储键 / 行为常量集中于此；C05 宿主只负责加载与注入（server-client-js.mjs）。
 // 浏览器脚本由 buildCooladminShellClientScript() 生成，无构建依赖、可原样下发；.ca-layout 缺失时不做任何事，不干扰其它壳页面。
+import { buildShellPartialNavigationScript } from '../../shared/partial-navigation.mjs';
+
 export const COOLADMIN_SHELL_CONSTANTS = Object.freeze({
   shell: 'cooladmin',
   selectors: Object.freeze({
@@ -16,7 +18,7 @@ export const COOLADMIN_SHELL_CONSTANTS = Object.freeze({
 
 export function buildCooladminShellClientScript() {
   const C = COOLADMIN_SHELL_CONSTANTS;
-  return `(function () {
+  const script = `(function () {
   var SHELL = ${JSON.stringify(C.selectors.shell)};
   var SLIDER = ${JSON.stringify(C.selectors.slider)};
   var RAIL_TOGGLE = ${JSON.stringify(C.selectors.railToggle)};
@@ -82,6 +84,21 @@ export function buildCooladminShellClientScript() {
       setFold(sh, true, false);
     });
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+  if (document.readyState !== 'loading' || shellEl()) init(); else document.addEventListener('DOMContentLoaded', init);
 })();`;
+  return script + '\n' + buildShellPartialNavigationScript(cooladminPartialOptions(C));
+}
+
+function cooladminPartialOptions(C) {
+  return {
+    shell: C.shell,
+    root: C.selectors.shell,
+    mainSelector: '#ca-main',
+    overlaySelector: '.ca-overlay',
+    navSelector: '.ca-slider__container',
+    pageTitleSelectors: ['.ca-topbar__crumb'],
+    processTabSelector: '.ca-process__item',
+    scrollSelectors: ['#ca-main'],
+    focusSelector: '#ca-main',
+  };
 }

@@ -1,6 +1,7 @@
 // A10 console 壳客户端行为适配器（Shell Client Adapter）——壳框架交互的单一事实源。
 // 选择器 / 存储键 / CSS 变量 / 行为常量集中于此；C05 宿主只负责加载与注入（server-client-js.mjs）。
 // 浏览器脚本由 buildConsoleShellClientScript() 生成，保持无构建依赖、可原样下发。
+import { buildShellPartialNavigationScript } from '../../shared/partial-navigation.mjs';
 export const CONSOLE_SHELL_CONSTANTS = Object.freeze({
   shell: 'console',
   selectors: Object.freeze({
@@ -15,9 +16,11 @@ export const CONSOLE_SHELL_CONSTANTS = Object.freeze({
     menuTrigger: '[data-menu-trigger]',
     navChildren: '.hs-nav-children',
     navChevron: '.hs-nav-chevron',
+    navGroup: '[data-nav-group]',
+    navGroupContainer: '.hs-nav-group',
   }),
-  storageKeys: Object.freeze({ rail: 'hs.rail.collapsed', theme: 'hs.theme' }),
-  cssVars: Object.freeze({ railWidth: '--hs-c-shell-frame-rail-width' }),
+  storageKeys: Object.freeze({ rail: 'hs.rail.collapsed', theme: 'hs.theme', density: 'hs.density', groups: 'hs.nav.groups' }),
+  cssVars: Object.freeze({ railWidth: '--hs-c-shell-frame-rail-width', railBootstrapWidth: '--kaiwu-rail-width' }),
   railWidthExpanded: '232px',
   railWidthCollapsed: '0px',
   mobileBreakpoint: 768,
@@ -27,7 +30,17 @@ export const CONSOLE_SHELL_CONSTANTS = Object.freeze({
 
 export function buildConsoleShellClientScript() {
   const C = CONSOLE_SHELL_CONSTANTS;
-  return `(function () {\n` + consoleShellDomScript(C) + consoleShellRailScript(C) + consoleShellEventsScript(C) + consoleShellSwapScript(C) + `\n})();`;
+  return `(function () {\n` + consoleShellDomScript(C) + consoleShellGroupScript(C) + consoleShellRailScript(C) + consoleShellEventsScript(C) + `\n})();` + `\n` + buildShellPartialNavigationScript({
+    shell: C.shell,
+    root: C.selectors.shell,
+    mainSelector: '#hs-main .hs-canvas',
+    navSelector: '.hs-nav',
+    groupContainerSelector: C.selectors.navGroupContainer,
+    groupButtonSelector: C.selectors.navGroup,
+    scrollSelectors: ['#hs-main', '.hs-dash-page-scroll-body'],
+    focusSelector: '#hs-main',
+    tabs: true,
+  });
 }
 
 function consoleShellDomScript(C) {
@@ -105,6 +118,32 @@ function consoleShellDomScript(C) {
 `;
 }
 
+function consoleShellGroupScript(C) {
+  return `  var GROUP_KEY = ${JSON.stringify(C.storageKeys.groups)};
+  function readGroupState() {
+    try { var raw = localStorage.getItem(GROUP_KEY); var parsed = raw ? JSON.parse(raw) : {}; return parsed && typeof parsed === 'object' ? parsed : {}; } catch (err) { return {}; }
+  }
+  function writeGroupState(state) { try { localStorage.setItem(GROUP_KEY, JSON.stringify(state)); } catch (err) { /* 降级：存储不可用时忽略，不阻塞主流程 */ } }
+  function setGroupOpen(btn, open) {
+    if (!btn) return;
+    var children = btn.parentElement && btn.parentElement.querySelector(${JSON.stringify(C.selectors.navChildren)});
+    if (children) children.classList.toggle('is-open', !!open);
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    var chev = btn.querySelector(${JSON.stringify(C.selectors.navChevron)});
+    if (chev) chev.classList.toggle('is-closed', !open);
+  }
+  function applyStoredGroups(sh) {
+    sh = sh || shellEl(); if (!sh) return;
+    var state = readGroupState();
+    sh.querySelectorAll(${JSON.stringify(C.selectors.navGroup)} + '[data-nav-group-key]').forEach(function (btn) {
+      var key = btn.getAttribute('data-nav-group-key');
+      if (!Object.prototype.hasOwnProperty.call(state, key)) return;
+      setGroupOpen(btn, state[key]);
+    });
+  }
+`;
+}
+
 function consoleShellRailScript(C) {
   return `  function bindRail(sh) {
     sh = sh || shellEl(); if (!sh) return;
@@ -157,6 +196,7 @@ function consoleShellEventsScript(C) {
     var collapsed = false;
     try { collapsed = localStorage.getItem(RAIL_KEY) === '1'; } catch (err) { /* 降级：存储或初始化不可用时忽略，不阻塞主流程 */ }
     if (!isMobile()) setCollapsed(sh, collapsed);
+    applyStoredGroups(sh);
   }
   var savedTheme = null;
   try { savedTheme = localStorage.getItem(THEME_KEY); } catch (err) { savedTheme = null; }
@@ -181,9 +221,13 @@ function consoleShellEventsScript(C) {
         var children = group.parentElement && group.parentElement.querySelector(${JSON.stringify(C.selectors.navChildren)});
         if (children) {
           var opened = children.classList.toggle('is-open');
-          group.setAttribute('aria-expanded', opened ? 'true' : 'false');
-          var chev = group.querySelector(${JSON.stringify(C.selectors.navChevron)});
-          if (chev) chev.classList.toggle('is-closed', !opened);
+          setGroupOpen(group, opened);
+          var groupKey = group.getAttribute('data-nav-group-key');
+          if (groupKey) {
+            var groupState = readGroupState();
+            groupState[groupKey] = opened;
+            writeGroupState(groupState);
+          }
         }
       }
       return;
@@ -201,46 +245,10 @@ function consoleShellEventsScript(C) {
   });
   window.addEventListener('keydown', function (e) { if (e.key === 'Escape') { openDrawer(shellEl(), false); } });
   window.addEventListener('resize', function () { applyLayout(shellEl()); });
-  document.addEventListener('DOMContentLoaded', initShell);
-  if (document.readyState !== 'loading') initShell();
+  document.addEventListener('kaiwu:navigation-start', function () { closeMenus(null); openDrawer(shellEl(), false); });
+  if (document.readyState !== 'loading' || shellEl()) initShell();
+  else document.addEventListener('DOMContentLoaded', initShell);
 
 
-`;
-}
-
-function consoleShellSwapScript(C) {
-  return `  function swap(url, push) {
-    fetch(url, { credentials: 'same-origin', headers: { 'X-Kaiwu-Shell': 'switch' } }).then(function (r) {
-      if (!r.ok) throw new Error('status ' + r.status);
-      return r.text();
-    }).then(function (html) {
-      var doc = new DOMParser().parseFromString(html, 'text/html');
-      var next = doc.getElementById('app');
-      var cur = document.getElementById('app');
-      if (!next || !cur) { location.href = url; return; }
-      var keepCollapsed = null;
-      try { keepCollapsed = localStorage.getItem(RAIL_KEY); } catch (err) { /* 降级：存储或初始化不可用时忽略，不阻塞主流程 */ }
-      cur.innerHTML = next.innerHTML;
-      document.title = doc.title;
-      if (doc.documentElement.getAttribute('data-brand')) document.documentElement.setAttribute('data-brand', doc.documentElement.getAttribute('data-brand'));
-      if (doc.documentElement.getAttribute('data-theme')) document.documentElement.setAttribute('data-theme', doc.documentElement.getAttribute('data-theme'));
-      if (doc.documentElement.getAttribute('data-shell')) document.documentElement.setAttribute('data-shell', doc.documentElement.getAttribute('data-shell'));
-      if (push) history.pushState({ kaiwuShell: 1 }, '', url);
-      initShell();
-      try { if (window.__kaiwuInitPage) window.__kaiwuInitPage(document); } catch (err) { /* 降级：存储或初始化不可用时忽略，不阻塞主流程 */ }
-      if (keepCollapsed !== null && !isMobile()) setCollapsed(shellEl(), keepCollapsed === '1');
-      window.scrollTo(0, 0);
-    }).catch(function () { location.href = url; });
-  }
-  document.addEventListener('click', function (e) {
-    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    var a = e.target.closest ? e.target.closest('a.app-project-chip[data-runtime="host"]') : null;
-    if (!a || !a.href) return;
-    if (a.getAttribute('aria-current') === 'page') { e.preventDefault(); closeMenus(null); return; }
-    e.preventDefault();
-    closeMenus(null);
-    swap(a.href, true);
-  });
-  window.addEventListener('popstate', function () { swap(location.href, false); });
 `;
 }

@@ -1,9 +1,9 @@
 {
   "platform": {
     "catalogSchema": "software-catalog/2",
-    "commit": "5e7478f4ed208a23220053601f197ea08be77027",
+    "commit": "7a1aeae85515a2715e5e481587e21f8df53f1a5b",
     "name": "kaiwu",
-    "sourceDigest": "1f1576f25ffca1c53789e1baddafa07a5703f690146c0c3d1629c70512cef4bf",
+    "sourceDigest": "7e264df7b93607a7f294ec42d19b957ca2e2938be5f4d552ea589cd921ac38a3",
     "version": "0.0.0"
   },
   "schema": "kaiwu.platform-lock/2",
@@ -51,7 +51,7 @@
       "version": "1.0.0"
     },
     {
-      "contentDigest": "68dcc76f1825e5a7f518e36429e882a146f5ca22eca55a11c0e2fba2b75d006c",
+      "contentDigest": "8ed4535086f0318c38ebbd6beee2241689891e39e3757b20134b4a2d1e2020cb",
       "lifecycle": "production",
       "name": "design-system",
       "version": "1.0.0"
@@ -63,13 +63,13 @@
       "version": "0.1.0"
     },
     {
-      "contentDigest": "5ef6ace6ce2a2b9aa3504fe0e0d2327182fa015dc286e1d0f467a98ff37a5480",
+      "contentDigest": "4894ce8808b14adce61dd7899ee440e68bf88d67dc5b2a0cbbc95aa2a9af55d9",
       "lifecycle": "production",
       "name": "governance",
       "version": "1.0.0"
     },
     {
-      "contentDigest": "d2e452fb3d976a8446314983a571fc509f9979948b1f34067b9a672e83c25894",
+      "contentDigest": "10a16919d4acc417cfa229437563b06e403c485c43fbaa92e4f08d21ee6a1c82",
       "lifecycle": "production",
       "name": "host",
       "version": "1.0.0"

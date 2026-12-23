@@ -154,6 +154,16 @@ function buildProcessBar(currentTitle, currentHref) {
   ]);
 }
 
+export function renderCooladminPageFragment({ pageModel, layout, flash, title }) {
+  const slots = pageModel.slots || {};
+  assertPageSlots(slots, layout?.capabilities?.slots || {});
+  return {
+    main: buildMainNodes({ pageModel, slots, flash, title }),
+    overlay: slots.overlay || [],
+    fallback: Boolean((slots.topbar || []).length),
+  };
+}
+
 export function renderCooladminShell({ mounted = [], currentProject, currentPage, title, session, settings = null, profileName, flash, pageModel, layout, query = {}, defaultShell = 'console', defaultTheme = 'standard', version = '0.1.0' }) {
   if (!pageModel || typeof pageModel !== 'object' || !pageModel.content) throw new ShellContractError('renderCooladminShell 需要页面模型（pageModel.content）');
   const shellKind = layout?.shellKind || currentProject?.shell || defaultShell;
@@ -171,6 +181,7 @@ export function renderCooladminShell({ mounted = [], currentProject, currentPage
     'data-full': 'false',
     'data-profile': profileName ?? 'dev',
     'data-shell': shellKind,
+    'data-project': currentProject?.id ?? undefined,
     'data-contract-version': layout?.contractVersion || undefined,
     'data-ui-version': version,
   }, [

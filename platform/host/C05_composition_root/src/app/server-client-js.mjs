@@ -3,13 +3,25 @@
 //   platform/design-system/A10_design_system/shells/console/src/client-adapter.mjs
 // 本文件只负责加载 A10 壳脚本并注入宿主壳自身能力（页签条、帮助锚点）；旧无头页面套件（表格/弹窗/详情页签/
 // 组件搜索/项目切换/行内归档等）已由 A08 标准组件水合层（hydrateStandard）接管，此处不再保留重复处理器。
-import { buildConsoleShellClientScript } from '../../../../design-system/A10_design_system/shells/console/src/client-adapter.mjs';
-import { buildRetieheShellClientScript } from '../../../../design-system/A10_design_system/shells/retiehe/src/client-adapter.mjs';
-import { buildCooladminShellClientScript } from '../../../../design-system/A10_design_system/shells/cooladmin/src/client-adapter.mjs';
+import { CONSOLE_SHELL_CONSTANTS, buildConsoleShellClientScript } from '../../../../design-system/A10_design_system/shells/console/src/client-adapter.mjs';
+import { RETIEHE_SHELL_CONSTANTS, buildRetieheShellClientScript } from '../../../../design-system/A10_design_system/shells/retiehe/src/client-adapter.mjs';
+import { COOLADMIN_SHELL_CONSTANTS, buildCooladminShellClientScript } from '../../../../design-system/A10_design_system/shells/cooladmin/src/client-adapter.mjs';
+import { buildShellBootScript } from '../../../../design-system/A10_design_system/shells/shared/partial-navigation.mjs';
 
 const consoleShellClientScript = buildConsoleShellClientScript();
 const retieheShellClientScript = buildRetieheShellClientScript();
 const cooladminShellClientScript = buildCooladminShellClientScript();
+
+/* 首帧前置启动脚本：在任何 CSS/正文绘制前恢复主题、密度、动效偏好与 console 左栏宽度，消除切页 FOUC/CLS。 */
+export const BOOT_JS = buildShellBootScript({
+  themeKey: CONSOLE_SHELL_CONSTANTS.storageKeys.theme,
+  densityKey: CONSOLE_SHELL_CONSTANTS.storageKeys.density,
+  railKey: CONSOLE_SHELL_CONSTANTS.storageKeys.rail,
+  railVar: CONSOLE_SHELL_CONSTANTS.cssVars.railBootstrapWidth,
+  railExpanded: CONSOLE_SHELL_CONSTANTS.railWidthExpanded,
+  railCollapsed: CONSOLE_SHELL_CONSTANTS.railWidthCollapsed,
+  mobileBreakpoint: CONSOLE_SHELL_CONSTANTS.mobileBreakpoint,
+});
 
 /*
  * 设置中心（宿主级共享组件）浏览器行为：三壳同一份脚本，钩子全部是中性 data-settings-* / data-theme-mode。
@@ -148,87 +160,170 @@ ${retieheShellClientScript}
 ${cooladminShellClientScript}
 ${settingsCenterClientScript}
 (function () {
-  function initTabs(){
-    var strip = document.querySelector('.hs-tabstrip'); if(!strip) return;
-    var key = 'kaiwu_tabs_' + (strip.getAttribute('data-tab-store') || 'default');
-    var pHref = strip.getAttribute('data-tab-pinned-href') || '/';
-    var pTitle = strip.getAttribute('data-tab-pinned-title') || '首页';
-    var pIcon = strip.getAttribute('data-tab-pinned-icon') || '#icon-home';
-    var curHref = location.pathname + location.search;
+  var strip = null, storeKey = '', pHref = '', pTitle = '', pIcon = '#icon-home', tabList = [], curHref = '';
+  function normHref(h) {
+    try { var u = new URL(h, window.location.href); return u.pathname + u.search; } catch (err) { return String(h || ''); }
+  }
+  function currentHref() { return normHref(window.location.href); }
+  function persist() { try { sessionStorage.setItem(storeKey, JSON.stringify(tabList)); } catch (err) { /* 降级：存储不可用时忽略 */ } }
+  function tabSvg(href) {
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'hs-shell-icon'); svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('data-size', 'sm'); svg.setAttribute('aria-hidden', 'true');
+    var use = document.createElementNS('http://www.w3.org/2000/svg', 'use'); use.setAttribute('href', href || pIcon); svg.appendChild(use); return svg;
+  }
+  function go(href) {
+    var target = normHref(href);
+    if (typeof window.__kaiwuPartialNavigate === 'function') window.__kaiwuPartialNavigate(target, true);
+    else window.location.href = target;
+  }
+  function findTabEl(href) {
+    if (!strip) return null;
+    var tabs = strip.querySelectorAll('.hs-tab');
+    for (var i = 0; i < tabs.length; i++) {
+      var a = tabs[i].querySelector('.hs-tab-main');
+      if (a && normHref(a.getAttribute('href')) === href) return tabs[i];
+    }
+    return null;
+  }
+  function setActiveDom(href) {
+    if (!strip) return null;
+    var active = null;
+    var tabs = strip.querySelectorAll('.hs-tab');
+    for (var i = 0; i < tabs.length; i++) {
+      var a = tabs[i].querySelector('.hs-tab-main');
+      var on = !!(a && normHref(a.getAttribute('href')) === href);
+      tabs[i].classList.toggle('is-active', on);
+      if (a) { if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
+      if (on) active = tabs[i];
+    }
+    if (active && active.scrollIntoView && strip.parentElement && strip.scrollWidth > strip.clientWidth + 1) {
+      try { active.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (err) { /* 滚动增强失败忽略 */ }
+    }
+    return active;
+  }
+  function topTabEl() {
+    var d = document.createElement('div'); d.className = 'hs-tab'; d.title = pTitle; d.setAttribute('data-tab-pinned', '1');
+    var a = document.createElement('a'); a.className = 'hs-tab-main'; a.href = pHref;
+    a.appendChild(tabSvg(pIcon)); var sp = document.createElement('span'); sp.className = 'hs-tab-name'; sp.textContent = pTitle.replace(/（固定，不可关闭）/, ''); a.appendChild(sp); d.appendChild(a); return d;
+  }
+  function normalTabEl(t) {
+    var d = document.createElement('div'); d.className = 'hs-tab'; d.title = t.title; d.setAttribute('data-tab-href', t.href);
+    var a = document.createElement('a'); a.className = 'hs-tab-main'; a.href = t.href;
+    a.appendChild(tabSvg(t.icon || pIcon)); var sp = document.createElement('span'); sp.className = 'hs-tab-name'; sp.textContent = t.title; a.appendChild(sp); d.appendChild(a);
+    var x = document.createElement('button'); x.type = 'button'; x.className = 'hs-btn is-ghost is-sm is-icon-only hs-tab-close'; x.title = '关闭 ' + t.title; x.setAttribute('aria-label', '关闭 ' + t.title);
+    x.appendChild(tabSvg('#icon-close'));
+    x.addEventListener('click', function (ev) { ev.preventDefault(); ev.stopPropagation(); closeTab(t.href); });
+    d.appendChild(x); return d;
+  }
+  function closeTab(href) {
+    tabList = tabList.filter(function (o) { return o.href !== href; });
+    persist();
+    var el = findTabEl(href);
+    if (el && href !== pHref) el.remove();
+    if (href === curHref) go(tabList.length ? tabList[tabList.length - 1].href : pHref);
+    else setActiveDom(curHref);
+  }
+  function renderInitial() {
+    strip.innerHTML = ''; strip.appendChild(topTabEl());
+    tabList.forEach(function (t) { strip.appendChild(normalTabEl(t)); });
+    setActiveDom(curHref);
+  }
+  function syncTabs(detail) {
+    if (!strip) initTabs();
+    if (!strip) return;
+    detail = detail || {};
+    var href = normHref(detail.url || currentHref());
+    var title = detail.title || document.title || '';
+    var icon = detail.icon || pIcon;
+    curHref = href;
+    if (href !== pHref) {
+      var found = tabList.find(function (t) { return t.href === href; });
+      if (found) { found.title = title || found.title; found.icon = icon || found.icon; }
+      else tabList.push({ href: href, title: title || href, icon: icon || pIcon });
+      if (tabList.length > 7) tabList = tabList.slice(-7);
+    }
+    persist();
+    var existing = findTabEl(href);
+    if (!existing) {
+      if (href === pHref) existing = topTabEl(); else existing = normalTabEl({ href: href, title: title || href, icon: icon || pIcon });
+      strip.appendChild(existing);
+    } else {
+      var nameEl = existing.querySelector('.hs-tab-name'); if (nameEl && title) nameEl.textContent = title;
+      var useEl = existing.querySelector('use'); if (useEl && icon) useEl.setAttribute('href', icon);
+    }
+    var keep = {};
+    keep[pHref] = true; tabList.forEach(function (t) { keep[t.href] = true; });
+    Array.prototype.slice.call(strip.querySelectorAll('.hs-tab')).forEach(function (el) {
+      var a = el.querySelector('.hs-tab-main'); var h = a ? normHref(a.getAttribute('href')) : '';
+      if (h && !keep[h]) el.remove();
+    });
+    setActiveDom(href);
+  }
+  function initTabs() {
+    if (strip && strip.__kaiwuTabsReady) return;
+    strip = document.querySelector('.hs-tabstrip'); if (!strip) return;
+    storeKey = 'kaiwu_tabs_' + (strip.getAttribute('data-tab-store') || 'default');
+    pHref = normHref(strip.getAttribute('data-tab-pinned-href') || '/');
+    pTitle = strip.getAttribute('data-tab-pinned-title') || '首页';
+    pIcon = strip.getAttribute('data-tab-pinned-icon') || '#icon-home';
+    curHref = currentHref();
     var curTab = strip.querySelector('.hs-tab.is-active');
     var curName = curTab && curTab.querySelector('.hs-tab-name') ? curTab.querySelector('.hs-tab-name').textContent : (document.title || '');
     var curUse = curTab && curTab.querySelector('use');
     var curIcon = curUse ? (curUse.getAttribute('href') || curUse.getAttribute('xlink:href') || pIcon) : pIcon;
-    var list = []; try { list = JSON.parse(sessionStorage.getItem(key) || '[]'); } catch (e) { list = []; }
-    if(!Array.isArray(list)) list = [];
-    list = list.filter(function(t){ return t && t.href && t.href !== pHref; });
-    if(curHref !== pHref){
-      var found = list.find(function(t){ return t.href === curHref; });
-      if(found){ found.title = curName; found.icon = curIcon; }
-      else list.push({ href: curHref, title: curName, icon: curIcon });
+    try { tabList = JSON.parse(sessionStorage.getItem(storeKey) || '[]'); } catch (err) { tabList = []; }
+    if (!Array.isArray(tabList)) tabList = [];
+    tabList = tabList.filter(function (t) { return t && t.href; }).map(function (t) { return { href: normHref(t.href), title: t.title || t.href, icon: t.icon || pIcon }; }).filter(function (t) { return t.href !== pHref; });
+    if (curHref !== pHref) {
+      var found = tabList.find(function (t) { return t.href === curHref; });
+      if (found) { found.title = curName || found.title; found.icon = curIcon || found.icon; }
+      else tabList.push({ href: curHref, title: curName || document.title || curHref, icon: curIcon });
     }
-    list = list.slice(-7);
-    try { sessionStorage.setItem(key, JSON.stringify(list)); } catch (e) { /* 降级：会话/本地存储不可用时忽略，不阻塞主流程 */ }
-    function tabSvg(href){
-      var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      svg.setAttribute('class', 'hs-shell-icon'); svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('data-size', 'sm'); svg.setAttribute('aria-hidden', 'true');
-      var use = document.createElementNS('http://www.w3.org/2000/svg', 'use'); use.setAttribute('href', href); svg.appendChild(use); return svg;
-    }
-    function topTab(){
-      var d = document.createElement('div'); d.className = 'hs-tab' + (curHref === pHref ? ' is-active' : ''); d.title = pTitle;
-      var a = document.createElement('a'); a.className = 'hs-tab-main'; a.href = pHref; if(curHref === pHref) a.setAttribute('aria-current', 'page');
-      a.appendChild(tabSvg(pIcon)); var sp = document.createElement('span'); sp.className = 'hs-tab-name'; sp.textContent = pTitle.replace(/（固定，不可关闭）/, ''); a.appendChild(sp); d.appendChild(a); return d;
-    }
-    function normalTab(t){
-      var d = document.createElement('div'); d.className = 'hs-tab' + (t.href === curHref ? ' is-active' : ''); d.title = t.title;
-      var a = document.createElement('a'); a.className = 'hs-tab-main'; a.href = t.href; if(t.href === curHref) a.setAttribute('aria-current', 'page');
-      a.appendChild(tabSvg(t.icon || pIcon)); var sp = document.createElement('span'); sp.className = 'hs-tab-name'; sp.textContent = t.title; a.appendChild(sp); d.appendChild(a);
-      var x = document.createElement('button'); x.type = 'button'; x.className = 'hs-btn is-ghost is-sm is-icon-only hs-tab-close'; x.title = '关闭 ' + t.title; x.setAttribute('aria-label', '关闭 ' + t.title);
-      x.appendChild(tabSvg('#icon-close'));
-      x.addEventListener('click', function(ev){
-        ev.preventDefault(); ev.stopPropagation();
-        list = list.filter(function(o){ return o.href !== t.href; });
-        try { sessionStorage.setItem(key, JSON.stringify(list)); } catch (e) { /* 降级：会话/本地存储不可用时忽略，不阻塞主流程 */ }
-        if(t.href === curHref) location.href = list.length ? list[list.length - 1].href : pHref; else render();
-      });
-      d.appendChild(x); return d;
-    }
-    function render(){
-      strip.innerHTML = ''; strip.appendChild(topTab());
-      list.forEach(function(t){ strip.appendChild(normalTab(t)); });
-    }
-    render();
+    tabList = tabList.slice(-7);
+    persist();
+    renderInitial();
+    strip.__kaiwuTabsReady = true;
     var all = document.querySelector('[data-tab-close-all]');
-    if(all && !all.__bound){ all.__bound = true; all.addEventListener('click', function(){ list = []; try { sessionStorage.setItem(key, '[]'); } catch (e) { /* 降级：会话/本地存储不可用时忽略，不阻塞主流程 */ } if(curHref !== pHref) location.href = pHref; else render(); }); }
-  }
-
-  function initHelpAnchors(){
-    var links = Array.prototype.slice.call(document.querySelectorAll('a[data-help-anchor]'));
-    if(!links.length) return;
-    function mark(){
-      var id = decodeURIComponent(location.hash.replace(/^#/, ''));
-      if(!id) return;
-      links.forEach(function(a){
-        var on = a.getAttribute('data-help-anchor') === id;
-        a.classList.toggle('is-active', on);
-        if(on){ var el = document.getElementById(id); if(el) el.scrollIntoView({block:'start'}); }
+    if (all && !all.__bound) {
+      all.__bound = true; all.addEventListener('click', function () {
+        tabList = []; persist();
+        Array.prototype.slice.call(strip.querySelectorAll('.hs-tab')).forEach(function (el) { if (el.getAttribute('data-tab-pinned') !== '1') el.remove(); });
+        if (curHref !== pHref) go(pHref); else setActiveDom(curHref);
       });
     }
-    links.forEach(function(a){ a.addEventListener('click', function(){ setTimeout(mark, 30); }); });
-    window.addEventListener('hashchange', mark);
-    mark();
+  }
+  window.__kaiwuTabsSync = syncTabs;
+  window.addEventListener('kaiwu:navigate', function (ev) { syncTabs(ev && ev.detail ? ev.detail : null); });
+
+  function markHelpAnchors() {
+    var id = decodeURIComponent(location.hash.replace(/^#/, ''));
+    var links = Array.prototype.slice.call(document.querySelectorAll('a[data-help-anchor]'));
+    if (!links.length) return;
+    links.forEach(function (a) {
+      var on = !!id && a.getAttribute('data-help-anchor') === id;
+      a.classList.toggle('is-active', on);
+      if (on) { var el = document.getElementById(id); if (el) el.scrollIntoView({ block: 'start' }); }
+    });
+  }
+  function initHelpAnchors(root) {
+    root = root || document;
+    var links = Array.prototype.slice.call(root.querySelectorAll('a[data-help-anchor]'));
+    if (links.length) links.forEach(function (a) { if (!a.__anchorBound) { a.__anchorBound = true; a.addEventListener('click', function () { setTimeout(markHelpAnchors, 30); }); } });
+    if (!window.__kaiwuHelpHashBound) { window.__kaiwuHelpHashBound = true; window.addEventListener('hashchange', markHelpAnchors); }
+    markHelpAnchors();
   }
 
-  /* 浏览器水合（A08 hydrateStandard）：标准组件的组合行为交给水合层，缺失时静默跳过 */
+  /* 浏览器水合（A08 hydrateStandard）：标准组件组合行为交给水合层；局部导航只处理新内容区。 */
   function initPage(root) {
     initTabs();
-    initHelpAnchors();
+    initHelpAnchors(root || document);
     if (window.__standardHydrate) window.__standardHydrate(root || document);
   }
   window.__kaiwuInitPage = initPage;
   function bootPage() {
     try { initPage(document); } catch (err) { /* 降级：初始化不可用时忽略，不阻塞主流程 */ }
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootPage); else bootPage();
+  if (document.readyState === 'loading' && !document.querySelector('.hs-tabstrip, .rt-shell, .ca-layout')) document.addEventListener('DOMContentLoaded', bootPage);
+  else bootPage();
 })();
 `;

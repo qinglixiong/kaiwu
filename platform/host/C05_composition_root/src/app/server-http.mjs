@@ -103,7 +103,7 @@ export function loginHtml({ csrf, next, error, config, projects }) {
       h('p', { class: 'app-login-hint' }, '首次启动的管理员初始密码见终端输出；首次登录后须先修改密码。'),
     ]),
   ]);
-  return `<!doctype html><html lang="zh-CN" data-brand="${escapeHtml(brand)}" data-theme="light" style="color-scheme: light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>登录 · ${escapeHtml(appTitle)}</title><link rel="stylesheet" href="/assets/app.css"></head><body class="app-login-body">${renderVNodeToString(body)}<svg class="app-sprite" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">${spriteTagCache}</svg></body></html>`;
+  return `<!doctype html><html lang="zh-CN" data-brand="${escapeHtml(brand)}" data-theme="light" style="color-scheme: light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>登录 · ${escapeHtml(appTitle)}</title><script src="/assets/boot.js"></script><link rel="stylesheet" href="/assets/app.css"></head><body class="app-login-body">${renderVNodeToString(body)}<svg class="app-sprite" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">${spriteTagCache}</svg></body></html>`;
 }
 
 export function accountPasswordHtml({ csrf, next, error, config, forced }) {
@@ -126,7 +126,7 @@ export function accountPasswordHtml({ csrf, next, error, config, forced }) {
       ]),
     ]),
   ]);
-  return `<!doctype html><html lang="zh-CN" data-brand="${escapeHtml(brand)}" data-theme="light" style="color-scheme: light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>修改密码 · ${escapeHtml(appTitle)}</title><link rel="stylesheet" href="/assets/app.css"></head><body class="app-login-body">${renderVNodeToString(body)}<svg class="app-sprite" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">${spriteTagCache}</svg></body></html>`;
+  return `<!doctype html><html lang="zh-CN" data-brand="${escapeHtml(brand)}" data-theme="light" style="color-scheme: light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>修改密码 · ${escapeHtml(appTitle)}</title><script src="/assets/boot.js"></script><link rel="stylesheet" href="/assets/app.css"></head><body class="app-login-body">${renderVNodeToString(body)}<svg class="app-sprite" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">${spriteTagCache}</svg></body></html>`;
 }
 
 export function documentHtml({ title, config, body, sprite, project = null, settings = null }) {
@@ -138,7 +138,7 @@ export function documentHtml({ title, config, body, sprite, project = null, sett
   const shellCssLink = shellKind !== 'console' && fs.existsSync(shellLook)
     ? `<link rel="stylesheet" href="/framework/a10/shells/${escapeHtml(shellKind)}/look.css">`
     : '';
-  return `<!doctype html><html lang="zh-CN" data-brand="${escapeHtml(brand)}" data-shell="${escapeHtml(shellKind)}" data-theme="light" style="color-scheme: light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${escapeHtml(title)} · ${escapeHtml(appTitle)}</title><link rel="stylesheet" href="/assets/app.css">${shellCssLink}</head><body><svg class="app-sprite" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">${sprite}</svg><div id="app">${renderVNodeToString(body)}</div><script type="module" src="/framework/a08/hydrate.mjs"></script><script src="/assets/app.js" defer></script></body></html>`;
+  return `<!doctype html><html lang="zh-CN" data-brand="${escapeHtml(brand)}" data-shell="${escapeHtml(shellKind)}" data-theme="light" style="color-scheme: light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${escapeHtml(title)} · ${escapeHtml(appTitle)}</title><script src="/assets/boot.js"></script><link rel="stylesheet" href="/assets/app.css">${shellCssLink}</head><body><svg class="app-sprite" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">${sprite}</svg><div id="app">${renderVNodeToString(body)}</div><script src="/assets/app.js"></script><script type="module" src="/framework/a08/hydrate.mjs"></script></body></html>`;
 }
 
 export function redirect(res, location, status = 303) {

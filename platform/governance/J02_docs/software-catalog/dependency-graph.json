@@ -381,7 +381,7 @@
     {
       "from": "C05",
       "to": "A08",
-      "count": 2
+      "count": 3
     },
     {
       "from": "C05",
@@ -708,7 +708,7 @@
     {
       "from": "host",
       "to": "design-system",
-      "count": 3
+      "count": 4
     },
     {
       "from": "host",
@@ -922,12 +922,12 @@
     "systems": 15,
     "layers": 83,
     "projects": 7,
-    "platformFilesScanned": 730,
+    "platformFilesScanned": 731,
     "layerEdges": 69,
     "systemEdges": 29,
     "projectEdges": 25,
-    "layerEdgeOccurrences": 145,
-    "systemEdgeOccurrences": 105,
+    "layerEdgeOccurrences": 146,
+    "systemEdgeOccurrences": 106,
     "projectEdgeOccurrences": 86
   }
 }

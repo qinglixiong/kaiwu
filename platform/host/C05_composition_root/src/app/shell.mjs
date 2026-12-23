@@ -18,6 +18,10 @@ const ICON_ALIAS = Object.freeze({
   'file-text': 'file',
   'settings-2': 'settings',
 });
+export function pageIconHref(name, fallback = 'home') {
+  const id = ICON_ALIAS[name] || name || fallback;
+  return `#icon-${id}`;
+}
 export const icon = (name, extraClass = '') => {
   const id = ICON_ALIAS[name] || name || 'file';
   return h('svg', { class: `hs-shell-icon ${extraClass}`.trim(), viewBox: '0 0 24 24', 'data-size': 'sm', 'aria-hidden': 'true' }, h('use', { href: `#icon-${id}` }));
@@ -42,6 +46,16 @@ function validatePageSlots(pageModel) {
     }
   }
   return slots;
+}
+
+export function renderConsolePageFragment({ pageModel, flashBox }) {
+  const slots = validatePageSlots(pageModel);
+  const externalSlots = Object.keys(slots).filter((sid) => sid !== 'page-header' && sid !== 'overlay');
+  return {
+    main: [flashBox, buildPageContent(pageModel, slots)],
+    overlay: null,
+    fallback: externalSlots.length > 0,
+  };
 }
 
 function buildPageContent(pageModel, slots) {
@@ -124,7 +138,7 @@ function renderNavPage(p, depth, { activeRoute, query, moduleIcon }) {
   const active = activeRoute === p.route || (p.route !== '/' && activeRoute.startsWith(`${p.route}/`));
   if (p.children && p.children.length) {
     return h('div', { class: 'hs-nav-group is-sub' }, [
-      h('button', { type: 'button', class: `hs-btn is-ghost is-md hs-nav-row is-group${active ? ' is-active' : ''}`, 'data-depth': String(depth), 'aria-expanded': 'true', title: text(p.title), 'data-nav-group': '1' }, [
+      h('button', { type: 'button', class: `hs-btn is-ghost is-md hs-nav-row is-group${active ? ' is-active' : ''}`, 'data-depth': String(depth), 'aria-expanded': 'true', title: text(p.title), 'data-nav-group': '1', 'data-nav-group-key': `page:${p.route}` }, [
         icon(p.icon ?? moduleIcon ?? 'file', 'hs-nav-icon'),
         h('span', { class: 'hs-nav-copy' }, h('span', { class: 'hs-nav-title-line' }, h('span', { class: 'hs-nav-label' }, text(p.title)))),
         iconSize('chevron-down', 'xs', 'hs-nav-chevron'),
@@ -149,7 +163,7 @@ function buildNavModule(m, { activeRoute, query }) {
   const groupActive = pages.some((p) => p.route === activeRoute);
   const open = groupActive || !m.collapsed;
   return [h('div', { class: 'hs-nav-group' }, [
-    h('button', { type: 'button', class: `hs-btn is-ghost is-md hs-nav-row is-group${groupActive ? ' is-active' : ''}`, 'data-depth': '0', 'aria-expanded': open ? 'true' : 'false', title: text(m.title), 'data-nav-group': '1' }, [
+    h('button', { type: 'button', class: `hs-btn is-ghost is-md hs-nav-row is-group${groupActive ? ' is-active' : ''}`, 'data-depth': '0', 'aria-expanded': open ? 'true' : 'false', title: text(m.title), 'data-nav-group': '1', 'data-nav-group-key': `mod:${m.id}` }, [
       icon(m.icon ?? 'folder', 'hs-nav-icon'),
       h('span', { class: 'hs-nav-copy' }, h('span', { class: 'hs-nav-title-line' }, h('span', { class: 'hs-nav-label' }, text(m.title)))),
       iconSize('chevron-down', 'xs', `hs-nav-chevron${open ? '' : ' is-closed'}`),
@@ -247,12 +261,13 @@ function buildFlashBox(flash) {
   });
 }
 
-function buildShellRoot({ shellKind, profileName, version, rail, tabNav, content, topbarNodes, detailNodes, footerNodes, flashBox, settingsDialog }) {
+function buildShellRoot({ shellKind, projectId, profileName, version, rail, tabNav, content, topbarNodes, detailNodes, footerNodes, flashBox, settingsDialog }) {
   return h('div', {
     class: 'app-shell hs-shell',
     'data-profile': profileName ?? 'dev',
     'data-shell': shellKind,
-    style: `${CONSOLE_SHELL_CONSTANTS.cssVars.railWidth}: ${CONSOLE_SHELL_CONSTANTS.railWidthExpanded}; --hs-c-shell-content-bottom: 34px;`,
+    'data-project': projectId ?? undefined,
+    style: `${CONSOLE_SHELL_CONSTANTS.cssVars.railWidth}: var(${CONSOLE_SHELL_CONSTANTS.cssVars.railBootstrapWidth}, ${CONSOLE_SHELL_CONSTANTS.railWidthExpanded}); --hs-c-shell-content-bottom: 34px;`,
   }, [
     h('a', { class: 'hs-skip', href: '#hs-main' }, '跳到主内容'),
     h('div', { class: 'hs-body' }, [
@@ -357,5 +372,5 @@ export function renderConsoleShell({ mounted, currentProject, currentPage, title
   const tabNav = buildTabNav({ currentProject, currentPage, currentHref, title, currentIcon });
   const flashBox = buildFlashBox(flash);
   const settingsDialog = buildSettingsDialog(settings);
-  return buildShellRoot({ shellKind, theme, profileName, version, rail, tabNav, content, topbarNodes, detailNodes, footerNodes, flashBox, settingsDialog });
+  return buildShellRoot({ shellKind, projectId: currentProject?.id, theme, profileName, version, rail, tabNav, content, topbarNodes, detailNodes, footerNodes, flashBox, settingsDialog });
 }

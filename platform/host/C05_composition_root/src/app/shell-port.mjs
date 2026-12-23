@@ -7,9 +7,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createPageModel, validatePageModel } from '#a01';
 import { ShellContractError } from './shell-errors.mjs';
-import { renderConsoleShell } from './shell.mjs';
-import { renderCooladminShell } from './shell-cooladmin.mjs';
-import { renderRetieheShell } from './shell-retiehe.mjs';
+import { renderVNodeToString } from '#a08';
+import { renderConsoleShell, renderConsolePageFragment } from './shell.mjs';
+import { renderCooladminShell, renderCooladminPageFragment } from './shell-cooladmin.mjs';
+import { renderRetieheShell, renderRetiehePageFragment } from './shell-retiehe.mjs';
 import { buildSettingsView, resolveSettingsProject } from './settings-center.mjs';
 
 export { ShellContractError };
@@ -160,10 +161,13 @@ const ADAPTERS = {
   cooladmin: renderCooladminShell,
   retiehe: renderRetieheShell,
 };
+const PAGE_FRAGMENT_ADAPTERS = {
+  console: renderConsolePageFragment,
+  cooladmin: renderCooladminPageFragment,
+  retiehe: renderRetiehePageFragment,
+};
 
-/* 壳端口渲染：先按账号偏好（设置中心保存的外壳/主题套）解析有效外观，再按能力协商渲染。
-   settings 投影统一在这里构造（未传时由 platformDir + session 现算），壳适配器只读 settings 不查账号。 */
-export function renderShellWithPort(request) {
+function resolveShellRender(request) {
   const { platformDir, pageModel, currentProject, session = null, settings = null, returnTo = '/', defaultShell = 'console', defaultTheme = 'standard' } = request;
   const settingsView = settings || buildSettingsView({ platformDir, session, returnTo });
   const projectView = resolveSettingsProject(platformDir, currentProject, settingsView.preferences);
@@ -171,13 +175,42 @@ export function renderShellWithPort(request) {
   const { contract, capabilities } = loadShellCapabilities(platformDir, shellKind);
   if (capabilities.adapter !== 'native') throw new ShellContractError(`壳 ${shellKind} 适配器类型 ${capabilities.adapter} 在 C05 宿主未启用`);
   assertPageModelSupported(capabilities, contract, pageModel);
-  const adapter = ADAPTERS[shellKind];
-  if (!adapter) throw new ShellContractError(`壳 ${shellKind} 已在 A10 登记能力声明，但 C05 尚无对应渲染适配器（禁止静默回落 console）`);
+  if (!ADAPTERS[shellKind]) throw new ShellContractError(`壳 ${shellKind} 已在 A10 登记能力声明，但 C05 尚无对应渲染适配器（禁止静默回落 console）`);
   const layout = {
     shellKind,
     theme: projectView?.theme || defaultTheme,
     contractVersion: contract.version,
     capabilities,
   };
-  return adapter({ ...request, currentProject: projectView, settings: settingsView, pageModel, layout });
+  return { settingsView, projectView, shellKind, layout };
+}
+
+/* 壳端口渲染：先按账号偏好（设置中心保存的外壳/主题套）解析有效外观，再按能力协商渲染。
+   settings 投影统一在这里构造（未传时由 platformDir + session 现算），壳适配器只读 settings 不查账号。 */
+export function renderShellWithPort(request) {
+  const { pageModel } = request;
+  const ctx = resolveShellRender(request);
+  return ADAPTERS[ctx.shellKind]({ ...request, currentProject: ctx.projectView, settings: ctx.settingsView, pageModel, layout: ctx.layout });
+}
+
+/* 局部导航片段渲染：与整页渲染共用同一外观解析、能力校验与页面模型转换，只序列化主区/浮层片段。
+   返回 fallback=true 时（页面注入 topbar 等壳级槽位）客户端必须回退普通整页导航，禁止只换主区丢槽位。 */
+export function renderShellMainWithPort(request) {
+  const { pageModel } = request;
+  const ctx = resolveShellRender(request);
+  const fragment = PAGE_FRAGMENT_ADAPTERS[ctx.shellKind]({
+    ...request,
+    currentProject: ctx.projectView,
+    settings: ctx.settingsView,
+    pageModel,
+    layout: ctx.layout,
+  });
+  return {
+    shellKind: ctx.shellKind,
+    theme: ctx.layout.theme,
+    fallback: Boolean(fragment.fallback),
+    navigation: fragment.navigation || {},
+    mainHtml: fragment.main === null || fragment.main === undefined ? '' : renderVNodeToString(fragment.main),
+    overlayHtml: fragment.overlay === null || fragment.overlay === undefined ? '' : renderVNodeToString(fragment.overlay),
+  };
 }

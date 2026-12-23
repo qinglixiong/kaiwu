@@ -184,6 +184,21 @@ function buildMainNodes({ pageModel, slots, flash, title }) {
   return [flashBox, header, h('div', { class: 'rt-page-body' }, pageNodes)];
 }
 
+export function renderRetiehePageFragment({ pageModel, layout, flash, title, currentProject, currentPage, query = {} }) {
+  const slots = pageModel.slots || {};
+  assertPageSlots(pageModel, layout?.capabilities?.slots || {});
+  const activeRoute = currentPage ? currentPage.route : '';
+  const modules = currentProject?.modules || [];
+  const openedId = (modules.find((m) => (m.pages || []).some((p) => p.route === activeRoute))?.id) || modules[0]?.id;
+  const browsedId = query['rt-fn'] && modules.some((m) => m.id === query['rt-fn']) ? query['rt-fn'] : openedId;
+  return {
+    main: buildMainNodes({ pageModel, slots, flash, title }),
+    overlay: slots.overlay || [],
+    fallback: Boolean((slots.topbar || []).length),
+    navigation: { moduleId: browsedId || null },
+  };
+}
+
 export function renderRetieheShell({ mounted = [], currentProject, currentPage, title, session, settings = null, profileName, flash, pageModel, layout, query = {}, defaultShell = 'console', defaultTheme = 'standard', version = '0.1.0' }) {
   if (!pageModel || typeof pageModel !== 'object' || !pageModel.content) throw new ShellContractError('renderRetieheShell 需要页面模型（pageModel.content）');
   const shellKind = layout?.shellKind || currentProject?.shell || 'retiehe';
@@ -212,6 +227,7 @@ export function renderRetieheShell({ mounted = [], currentProject, currentPage, 
   return h('div', {
     class: 'rt-shell',
     'data-shell': shellKind,
+    'data-project': currentProject?.id ?? undefined,
     'data-seg': seg,
     'data-profile': profileName ?? 'dev',
     'data-contract-version': layout?.contractVersion || undefined,

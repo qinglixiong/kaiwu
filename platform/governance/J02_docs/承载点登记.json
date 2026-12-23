@@ -438,6 +438,13 @@
       "owner": "delivery/I01_build/tools/profile-probe.mjs",
       "projections": [],
       "gate": "quality/J06_scripts/脚本/检查全部.mjs"
+    },
+    {
+      "id": "design-system.partial-navigation",
+      "topic": "壳内局部导航协议与首屏稳定：A10 共享局部导航运行时、X-Kaiwu-Partial 片段契约、三壳接入、标签/历史/滚动与首帧恢复、静态资源协商缓存；R-DS-28 / ADR-0061 正本",
+      "owner": "governance/J02_docs/adr/ADR-0061-壳内局部导航协议与首屏性能收口.md",
+      "projections": [],
+      "gate": "host/C05_composition_root/tests/partial-navigation.test.mjs"
     }
   ],
   "indexes": [
