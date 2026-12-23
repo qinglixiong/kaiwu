@@ -2,7 +2,8 @@
  * 安全投影契约测试（S71C：信任模型匹配 + 降级实现优先不裁功能 + 运行环境风险告知，不做安全硬拒绝）。
  * 验证 security-projection.md：本机单机 local-realm + local-policy 一等合法；
  * 共享在线档 server-policy / db-rls-policy；Turso 无 RLS 不报开发者错，
- * 由平台降级实现（本机集合+local-policy+outbox/数据包，功能保留）或交付更高档；凭据暴露不阻断，只生成风险告知（位置+危害+建议）。
+ * 静态直连可运行；无 RLS 仅说明事实，需要行列级隔离由平台选服务端/每用户令牌/BaaS 规则或出告知；
+ * 只有离线/无出站才降级本机集合+local-policy+outbox/数据包；凭据暴露不阻断，只生成风险告知。
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -68,9 +69,10 @@ function resolveProjectionCore({ usecase, target, data, retainedScopeForcesShare
     if (rls) return { action: '直接支持', policy: 'db-rls-policy' };
     if (usecase.scope === 'public' && data.directFromBrowser === 'readonly-public-only') return { action: '直接支持', policy: 'token-scope' };
     if (usecase.sharing === 'local') return { action: '直接支持', policy: 'local-policy' };
+    if (usecase.offline) return { action: '降级实现', rule: 'R3-offline', policy: 'local-policy', dropped: false, fidelity: '离线/无出站：本机集合 local-collection + local-policy + outbox/数据包交换，功能与页面入口保留' };
     return retainedScopeForcesShared
-      ? { action: '需更高档位', rule: 'R3', suggestion: 'cloud-function/常驻 + server-policy' }
-      : { action: '降级实现', rule: 'R3', policy: 'local-policy', dropped: false, fidelity: '本机集合 local-collection + local-policy + outbox/数据包交换，功能与页面入口保留，标注“单机版/待同步”' };
+      ? { action: '需更高档位', rule: 'R3', suggestion: '需要行列级隔离：cloud-function/常驻 + server-policy 或每用户令牌/BaaS 规则（可选，不阻断直连）' }
+      : { action: '直接支持', rule: 'R3', policy: 'token-scope', dropped: false, isolationChoice: 'platform-choice-or-advisory', fidelity: '静态直连远程 DB/HTTP API 可运行；无 RLS 仅说明事实；需要行列级隔离选服务端/每用户令牌/BaaS 规则或告知由使用人决定' };
   }
   if (target.kind === 'static-rls') return { action: '直接支持', policy: 'db-rls-policy' };
   if (target.kind === 'server') return { action: '直接支持', policy: 'server-policy' };
@@ -103,7 +105,8 @@ test('契约在位：信任模型匹配、降级实现优先、风险告知、21
   const rows = matrix.split('\n').filter((l) => /^\| \d+ \|/.test(l));
   assert.ok(rows.length >= 16, `组合矩阵应 ≥16 格，当前 ${rows.length}`);
   assert.ok(rows.some((l) => l.includes('纯静态 + 本机账户 RBAC') && l.includes('直接支持') && l.includes('一等合法')));
-  assert.ok(rows.some((l) => l.includes('Turso 按用户/角色控权') && l.includes('降级实现') && l.includes('功能保留')));
+  assert.ok(rows.some((l) => l.includes('Turso 按用户/角色控权') && l.includes('直接支持（可运行）') && l.includes('无 RLS')));
+  assert.ok(doc.includes('tier-independent（要求 outboundHttp）'), '契约应声明外部 HTTP 服务环境无关');
   assert.ok(rows.every((l) => !l.includes('自动裁剪到单机版')), '矩阵判定不应再默认自动裁剪到单机版');
   assert.ok(rows.some((l) => l.includes('热铁盒静态 + 云函数 + Turso') && l.includes('直接支持')));
   assert.ok(rows.some((l) => l.includes('链锁') || l.includes('混合多后端') && l.includes('平台缺口')));
@@ -116,15 +119,20 @@ test('纯静态本机 + 本机账户 RBAC：直接支持（多操作员/防误�
   assert.equal(r.rule, 'R2');
 });
 
-test('纯静态 + Turso 按用户控权（无 RLS）：平台降级实现保留功能或需更高档位，不报开发者错、不裁功能', () => {
-  const cut = resolveProjection({ usecase: SHARED_UC, target: TARGET_STATIC_TURSO, data: DATA_TURSO });
-  assert.equal(cut.action, '降级实现');
-  assert.equal(cut.dropped, false);
-  assert.equal(cut.policy, 'local-policy');
-  assert.match(cut.fidelity, /outbox|数据包/);
+test('纯静态 + Turso 按用户控权（无 RLS）：直接支持可运行；说明无 RLS，按需选隔离方式或告知；仅离线才降级', () => {
+  const direct = resolveProjection({ usecase: SHARED_UC, target: TARGET_STATIC_TURSO, data: DATA_TURSO });
+  assert.equal(direct.action, '直接支持');
+  assert.equal(direct.dropped, false);
+  assert.equal(direct.policy, 'token-scope');
+  assert.match(direct.fidelity, /直连远程 DB\/HTTP API 可运行/);
+  assert.match(direct.fidelity, /无 RLS 仅说明事实/);
   const higher = resolveProjection({ usecase: SHARED_UC, target: TARGET_STATIC_TURSO, data: DATA_TURSO, retainedScopeForcesShared: true });
   assert.equal(higher.action, '需更高档位');
-  assert.match(higher.suggestion, /server-policy/);
+  assert.match(higher.suggestion, /server-policy|每用户令牌|BaaS 规则/);
+  const offline = resolveProjection({ usecase: { ...SHARED_UC, offline: true }, target: TARGET_STATIC_TURSO, data: DATA_TURSO });
+  assert.equal(offline.action, '降级实现');
+  assert.equal(offline.policy, 'local-policy');
+  assert.match(offline.fidelity, /outbox|数据包/);
 });
 
 test('纯静态 + Turso 公开只读：直接支持（token-scope，仅公开数据）', () => {
@@ -146,7 +154,7 @@ test('热铁盒 + 云函数 + Turso：直接支持（server-policy；出站 HTTP
   assert.equal(TARGET_HOTBOX.outboundHttp, 'unknown');
 });
 
-test('热铁盒 KV：直接支持（受限）/ 关系复杂需更高档位；按用户直连无降级配方为平台缺口', () => {
+test('热铁盒 KV：直接支持（受限）/ 关系复杂需更高档位；离线/无实现配方才列平台缺口', () => {
   assert.ok(doc.includes('热铁盒静态 + 云函数 + 热铁盒 KV') && doc.includes('直接支持（受限）'));
   assert.ok(doc.includes('平台缺口：缺降级配方'));
   const gap = resolveProjection({ usecase: SHARED_UC, target: { ...TARGET_STATIC_TURSO, gap: 'KV 在 G0 缺降级配方' }, data: DATA_LOCAL });
@@ -190,4 +198,7 @@ test('会话与授权形态由目标画像生成；混合多后端唯一权威�
   assert.match(doc, /策略 DSL 一套/);
   const gap = resolveProjection({ usecase: SHARED_UC, target: TARGET_HOTBOX, data: DATA_TURSO, uniqueAuthority: false });
   assert.equal(gap.action, '平台缺口');
+
+  // S71D：安全升级选项 + L2 一等公民 + 本机权限 UX 级
+  for (const h of ['L2 一等公民', 'publishable key 可公开', 'service/secret key 绝不进浏览器', '纯静态本机权限是 UX 级', '不冒充分享数据安全', '升级选项', '短时用户令牌', 'OIDC + PKCE', '代理函数', '列加密', 'allowlist', '换 L2 RLS 库']) assert.ok(doc.includes(h), `安全契约缺升级/L2 口径：${h}`);
 });

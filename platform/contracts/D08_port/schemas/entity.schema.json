@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kaiwu.local/contracts/D08_port/entity.schema.json",
+  "title": "Kaiwu Entity Schema v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "name", "fields", "id", "userId", "tenantId", "version", "syncState", "updatedAt", "deletedAt", "sensitiveLevel", "conflictGranularity", "migration"],
+  "properties": {
+    "schemaVersion": { "type": "integer", "minimum": 1 },
+    "name": { "type": "string" },
+    "fields": { "type": "object", "minProperties": 1, "additionalProperties": { "type": "object", "required": ["type"], "properties": { "type": { "enum": ["string", "number", "integer", "boolean", "object", "array", "datetime"] }, "sensitive": { "type": "boolean" } } } },
+    "id": { "type": "string", "minLength": 1 },
+    "userId": { "type": "boolean" },
+    "tenantId": { "type": "boolean" },
+    "version": { "type": "boolean" },
+    "syncState": { "type": "boolean" },
+    "updatedAt": { "type": "boolean" },
+    "deletedAt": { "type": "boolean" },
+    "sensitiveLevel": { "enum": ["public", "internal", "sensitive", "secret"] },
+    "conflictGranularity": { "enum": ["row", "field"] },
+    "migration": { "type": "object", "required": ["strategy", "from"], "additionalProperties": false, "properties": { "strategy": { "enum": ["expand-contract", "snapshot-rewrite"] }, "from": { "type": "array", "items": { "type": "integer" } } } },
+    "indexes": { "type": "array", "items": { "type": "array", "items": { "type": "string" } } },
+    "unique": { "type": "array", "items": { "type": "array", "items": { "type": "string" } } }
+  }
+}

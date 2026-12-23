@@ -1,6 +1,6 @@
 {
   "schema": "test-matrix/1",
-  "note": "测试覆盖矩阵：特性 × 形态 × 适配器 × 测试文件 × 状态。形态 full-server 是进程内 C05 装配替身（对应 paas/vm/container 一类有服务端进程形态的开发期替身）；static/paas/vm/container/edge/serverless 为 I05 部署形态，真实部署接线由部署特性矩阵（GOV 卡）与形态门禁守。状态口径：verified=测试文件在位且覆盖该单元；planned=并行/后续分支待接线，文件可暂缺；pending=尚未开始；skipped=显式跳过，须注明依赖卡。verified 单元门禁强校验 testFile 存在，不得把暂缺单元标 verified。PT-04 离线/本地存储、PT-08 对象存储/邮件、PT-12 AI、PT-13 缓存/读模型/搜索层内测试在位，I03 跨层接线按 planned 标；PT-11 壳契约由 I03 shell-contract 覆盖；拓扑装配由 topology-e2e.test.mjs 覆盖；运行时可移植（portability）由 runtime-portability-contract.test.mjs 覆盖常驻/函数模拟/边缘模拟三形态与幂等/超时/并发/重试负例。每条 entry 的 traits 映射项目特性画像 PT-01…PT-16（词汇表见 traitVocabulary）。",
+  "note": "测试覆盖矩阵：特性 × 形态 × 适配器 × 测试文件 × 状态。形态 full-server 是进程内 C05 装配替身（对应 paas/vm/container 一类有服务端进程形态的开发期替身）；static/paas/vm/container/edge/serverless 为 I05 部署形态，真实部署接线由部署特性矩阵（GOV 卡）与形态门禁守。状态口径：verified=测试文件在位且覆盖该单元；planned=并行/后续分支待接线，文件可暂缺；pending=尚未开始；skipped=显式跳过，须注明依赖卡。verified 单元门禁强校验 testFile 存在，不得把暂缺单元标 verified。PT-04 离线/本地存储、PT-08 对象存储/邮件、PT-12 AI、PT-13 缓存/读模型/搜索层内测试在位，I03 跨层接线按 planned 标；PT-11 壳契约由 I03 shell-contract 覆盖；拓扑装配由 topology-e2e.test.mjs 覆盖；运行时可移植（portability）由 runtime-portability-contract.test.mjs 覆盖常驻/函数模拟/边缘模拟三形态与幂等/超时/并发/重试负例；S71D/S72 开发契约 v1 12 条、4 份 Schema、Capability Profile 具名能力键/数值化、Transactional Outbox（at-least-once/幂等/按聚合保序/死信对账）、冲突策略五选一与端口一致性套件/静态分析器/投影工具由 development-contract / port-adapter-conformance / portability-analyzer / project-projection / profile-probe 测试覆盖，接线在 检查全部.mjs R-PORT-02 步骤。每条 entry 的 traits 映射项目特性画像 PT-01…PT-16（词汇表见 traitVocabulary）。",
   "forms": [
     "static",
     "paas",
@@ -853,7 +853,7 @@
       "adapter": "indexeddb",
       "testFile": "platform/contracts/D08_port/tests/security-projection-contract.test.mjs",
       "status": "verified",
-      "note": "纯静态+本机 IndexedDB(L0 本机) 可用；公开只读 Turso ✅；按用户/角色控权 ❌（R2/R3/R4/AUTHZ 拦下给替代）",
+      "note": "纯静态+本机 IndexedDB(L0 本机) 可用；公开只读 Turso ✅；按用户/角色控权 ✅ 静态直连可运行（外部 HTTP 服务 tier-independent，要求 outboundHttp；无 RLS 仅说明事实，需要行列级隔离由平台选服务端/每用户令牌/BaaS 规则或出告知由使用人决定；离线/无出站才降级本机集合+local-policy+outbox）",
       "traits": [
         "PT-05",
         "PT-06",

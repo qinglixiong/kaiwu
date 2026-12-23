@@ -473,16 +473,19 @@ test('S71C 理想态：开发只写业务契约、平台派生+降级实现优�
   assert.match(contract, /不再要求开发填写 `minTier\/requires\/authzModel\/credentialExposure\/fallback`/);
   for (const k of ['clients', 'modules', 'services', 'stores[]', 'kv[]', 'files[]', 'search[]', 'identities[]', 'policies[]', 'integrations[]', 'capabilities', 'deliveries']) assert.ok(contract.includes(k), `project.json v2 缺 ${k}`);
   for (const k of ['uses', 'permission', 'scope', 'transaction', 'idempotent', 'consistency']) assert.ok(contract.includes(k), `开发契约缺 ${k}`);
-  assert.match(contract, /full \/ approximate \/ degraded/);
+  assert.match(contract, /exact \/ local-equivalent \/ deferred \/ approximated/);
+  assert.match(contract, /adapter-manifest\.json/);
   for (const r of ['conversion-plan.json', 'conversion-report.md']) assert.ok(contract.includes(r), `缺报告 ${r}`);
   assert.match(contract, /同一项目可同时有多份 `deliveries\/\*\.json`/);
   assert.match(contract, /待同步\/离线/);
   assert.match(contract, /sharing: local \\\| shared \\\| multi-tenant/);
-  // 全档位适配器目录：14 个端口 × G0–G6 每格有默认落法
-  const catalog = contract.split('### 0-C.6 全档位适配器目录')[1].split('### 0-C.7')[0];
-  for (const port of ['store', 'kv / 缓存', '文件', '搜索', '队列/任务', '定时', '长任务', '实时', '服务间 rpc', '认证', '授权', '审计/日志', '外部集成', '密钥']) assert.ok(catalog.includes(port), `适配器目录缺端口 ${port}`);
+  // 技术中立端口契约 × 适配器目录：每端口业务命名 + 本地/HTTP 适配器 + G0–G6 每格有适配器/降级配方
+  const catalog = contract.split('### 0-C.6 技术中立端口契约 × 适配器目录')[1].split('### 0-C.7')[0];
+  for (const port of ['DocumentStore', 'KeyValueStore', 'BlobStore', 'IdentityProvider', 'PolicyDecisionPoint', 'Notifier', 'Clock', 'JobQueue', 'Scheduler', 'SearchIndex', 'RealtimeChannel', 'RpcEndpoint', 'AuditLog', 'PaymentGateway', 'MailGateway', 'BackupTransfer']) assert.ok(catalog.includes(port), `适配器目录缺端口 ${port}`);
   assert.ok(catalog.includes('G0 纯静态本机') && catalog.includes('G6 一体常驻'));
   for (const recipe of ['local-collection', 'local-realm', 'local-policy', 'local-job-queue', 'local-index', 'opfs', 'outbox-notify', 'ledger-pending-sync', 'data-package-sync', 'on-open-catchup', 'local-audit', 'in-process', 'broadcast']) assert.ok(catalog.includes(recipe), `适配器目录缺降级配方 ${recipe}`);
+  assert.ok(!catalog.includes('| `HTTP'), '端口目录不应以 HTTP 命名端口');
+  assert.ok(!catalog.includes('remote-store'), '端口目录不应再用 remote-store 旧名');
   // 降级实现优先、裁剪边界与 0 人工改码门禁
   assert.match(contract, /默认不裁剪任何模块\/用例/);
   assert.match(contract, /仅两种情况裁剪/);
@@ -498,12 +501,23 @@ test('S71C 理想态：开发只写业务契约、平台派生+降级实现优�
   assert.ok(!walk.includes('裁掉'), 'G0 走查不应再出现裁掉功能');
   assert.match(walk, /不裁剪任何功能模块/);
   assert.match(contract, /G0 构建后保留模块的所有用例均有本地可执行实现与页面入口/);
-  // 架构对齐：六概念、C1–C9 能力向量、G0–G6 预设、开发契约 8 条、延迟效果、实现格与三类报告
-  for (const c of ['语义内核 Core', '端口契约 Port', '适配器 Adapter', '档位画像 Profile', '投影求解 Projection', '延迟效果 Deferred Effect']) assert.ok(contract.includes(c), `缺概念 ${c}`);
-  for (const dim of ['C1 计算位置', 'C2 进程生命周期', 'C3 持久化与查询', 'C4 网络与可达性', 'C5 跨设备协作', 'C6 信任边界与密钥', 'C7 外部真实服务', 'C8 资源上限', 'C9 渲染宿主']) assert.ok(contract.includes(dim), `缺能力维度 ${dim}`);
-  assert.match(contract, /G0–G6 只是预设向量|G0–G6 预设对应向量/);
-  assert.match(contract, /### 0-C\.1\.1 开发契约 8 条/);
-  for (const r of ['纯核心', '命名端口实例，无全局默认', '用例 = 意图 + 状态机 + 幂等 + 权限/范围', '声明式策略与数据契约单一源', '页面只依赖视图模型与能力中立组件', '模块边界', '测试在端口层写', '清单声明意图，不声明实现']) assert.ok(contract.includes(r), `开发契约缺 ${r}`);
-  assert.match(contract, /### 0-C\.9 延迟效果（Deferred Effect）普遍机制/);
+  // 架构对齐：六概念、具名 Capability Profile、Tier Preset、开发契约 12 条、事务性 Outbox、适配器目录与报告
+  for (const c of ['语义内核 Core', '端口契约 Port', '适配器 Adapter', '档位画像 Capability Profile', '投影求解 Projection', '延迟效果 Deferred Effect']) assert.ok(contract.includes(c), `缺概念 ${c}`);
+  for (const dim of ['compute.location', 'compute.background', 'compute.cpuMs', 'compute.memoryMb', 'compute.wallClockSec', 'storage.persistent', 'storage.quota', 'storage.itemMaxBytes', 'network.outbound', 'network.inbound', 'network.outboundConcurrency', 'network.subrequests', 'realtime.duplex', 'secrets', 'collab.crossDevice', 'integrations.external', 'trust.model', 'artifact.maxBytes', 'render.host', 'browser']) assert.ok(contract.includes(dim), `缺能力键 ${dim}`);
+  assert.match(contract, /G0–G6 是 Tier Preset 预设组合|G0–G6 只是 Tier Preset 预设组合/);
+  assert.match(contract, /### 0-C\.1\.1 开发契约 12 条/);
+  assert.ok(!contract.includes('开发契约 8 条'), '旧 8 条口径应已被 12 条替代');
+  assert.ok(contract.includes('development-contract.md'), '应指向开发契约 12 条正本');
+  for (const r of ['核心纯净与模块边界', '端口技术中立', '数据契约单一源', '用例契约定型', '延迟效果显式声明', '策略声明式单一源', '界面只依赖视图模型', '清单只写业务意图', '配置与凭据分离', '测试在端口层', '可观测与隐私', '演进与兼容']) assert.ok(contract.includes(r), `开发契约缺 ${r}`);
+  assert.match(contract, /### 0-C\.9 延迟效果（Transactional Outbox \/ Deferred Effect/);
   for (const f of ['exact / local-equivalent / deferred / approximated', '实现格', '功能 × 档位实现表 + 运行环境风险告知 + 平台缺口清单']) assert.ok(contract.includes(f), `实现格/报告缺 ${f}`);
+  // S71D 行业标准纠错
+  for (const h of ['端口不绑定技术', 'DocumentStore', 'KeyValueStore', 'BlobStore', 'IdentityProvider', 'PolicyDecisionPoint', 'Notifier', 'Clock', '外部服务三分法', '① HTTP(S) 请求-响应', '② 浏览器原生长连接客户端', '③ 需服务端承载的外部服务', '构建期适配器投影', 'Composition Root Projection', 'Transactional Outbox', 'at-least-once（不是 exactly-once）', '稳定 `idempotencyKey`', '仅按聚合保序', '死信', '对账', 'LWW', 'field-merge', 'server-rule', 'manual', 'CRDT', '语义冲突必须由服务端/权威端校验', 'network.outbound', 'network.inbound', 'realtime.duplex', 'secrets', 'adapter-conformance.mjs', 'portability-analyze.mjs', 'profile-probe.mjs', '65535', 'Cloudflare Workers 128 MB']) assert.ok(contract.includes(h), `S71D 纠错缺 ${h}`);
+  assert.ok(!contract.includes('| `HTTP 服务类'), '不应把 HTTP 作为端口分类');
+  assert.ok(!contract.includes('### 0-C.5 转换编译器'), '不再称转换编译器');
+  assert.match(contract, /平台不重写业务代码/);
+  // 外部①类 HTTP 适配器仍 tier-independent（S71C 保留）
+  for (const h of ['tier-independent', '不看“用了哪个远程 API”', '纯静态 + 任意外部 HTTP 服务（DB/Auth/Storage/API，不限于 BaaS）', 'node:* / bun:*', 'process.env', 'mysql2', '进程内 session', '后台进程']) assert.ok(contract.includes(h), `HTTP 环境无关/本地依赖判定缺 ${h}`);
+  assert.ok(!contract.includes('G1 纯静态 + 托管 BaaS'), 'G1 不应再限定为托管 BaaS');
+  assert.ok(!contract.includes('| G1 BaaS'), '矩阵列头不应再写 G1 BaaS');
 });

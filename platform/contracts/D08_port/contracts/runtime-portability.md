@@ -13,36 +13,49 @@
 
 ---
 
-## 0.0 六个概念咬合与能力坐标系（C1–C9；G0–G6 只是预设向量）
+## 0.0 六个概念咬合与能力画像（具名 Capability Profile；G0–G6 是 Tier Preset 预设组合）
 
 > 定稿模型：**语义内核一份、运行实现任选**。开发契约只锁“不变的东西”（语义/端口/状态机/策略/测试），平台只换“会变的东西”（适配器/画像/求解/生成/glue）；两者靠命名端口、能力坐标系与投影求解器咬合。
 
 | 概念 | 是什么 | 谁拥有 |
 |---|---|---|
 | **语义内核 Core** | 领域规则、用例、视图模型、数据模型、声明式策略、页面；纯、确定性、可测 | 项目 |
-| **端口契约 Port** | 命名的外部依赖接口（store/kv/blob/search/queue/job/scheduler/rpc/realtime/authn/authz/notify/pay/ai/clock/ids/logger/config/secrets）+ 降级语义（`accepted_pending` / `queued` / `readonly`） | 平台定义，项目使用 |
-| **适配器 Adapter** | 某端口在某环境/引擎下的实现；声明依赖能力向量、保真度（`exact / local-equivalent / deferred / approximated`）、限制与风险告知素材 | 平台提供，项目不写 |
-| **档位画像 Profile** | 目标环境的能力向量（C1–C9）+ 信任模型 + 限制 + 垫片 + 配置生成器；G0–G6 是常用预设 | 平台定义 |
-| **投影求解 Projection** | 读清单 + 用例需求 + 画像 → 为每个端口实例选实现、合成延迟执行器、生成入口/本地实现/状态组件/门控、产报告 | 平台 |
-| **延迟效果 Deferred Effect** | 用例不假设外部动作瞬时完成：写意图/状态 + outbox，能执行就执行，不能就挂起，上线/导入数据包后由同步适配器按幂等键补做 | 开发按契约写，平台生成执行器 |
+| **端口契约 Port** | 只用业务语言命名的外部依赖接口（`DocumentStore`/`KeyValueStore`/`BlobStore`/`IdentityProvider`/`PolicyDecisionPoint`/`Notifier`/`Clock`/`JobQueue`/`Scheduler`/`SearchIndex`/`RealtimeChannel`/`RpcEndpoint`/`AuditLog`/`PaymentGateway`/`MailGateway`）+ 降级语义（`accepted_pending` / `queued` / `readonly`）；端口名不得出现 HTTP/SQL/DB/WebSocket 等技术词（Cockburn Ports & Adapters 强一致） | 平台定义，项目使用 |
+| **适配器 Adapter** | 某端口在某环境/引擎下的实现（本地适配器或 HTTP 适配器、浏览器长连接客户端适配器等）；声明依赖能力画像键、保真度（`exact / local-equivalent / deferred / approximated`）、限制与风险告知素材；HTTP 只是适配器协议 | 平台提供，项目不写 |
+| **档位画像 Capability Profile** | 目标环境的具名能力键（Capability Profile：`compute.*`/`storage.*`/`network.*`/`realtime.duplex`/`secrets` 等，数值字段为数字或 `null` 未实测）+ 信任模型 + 限制 + 垫片 + 配置生成器；G0–G6 是 Tier Preset 预设组合 | 平台定义 |
+| **投影求解 Projection** | 构建期适配器投影（Composition Root Projection）：读清单 + 用例需求 + 画像 → 为每个端口实例选适配器、生成 composition root 与适配器清单、合成延迟执行器/入口/状态组件、产报告；**平台不重写业务代码**，业务核心 0 改动 | 平台 |
+| **延迟效果 Deferred Effect** | 事务性 Outbox（Transactional Outbox）：用例不假设外部动作瞬时完成，写意图/状态 + outbox（at-least-once）；稳定 ID 幂等消费、仅按聚合保序、重试/死信/对账，上线/导入数据包后由同步适配器补做 | 开发按契约写，平台生成执行器 |
 
-**能力坐标系（档位不是名字，而是一组能力值；求解器按能力匹配）**：
+**能力画像（Capability Profile：档位不是名字，而是一组具名能力键；G0–G6 是 Tier Preset 预设组合；求解器按能力键匹配）**：
 
-| 维度 | 取值（从低到高） | 影响什么 |
+| 具名能力键 | 取值（从低到高；数值为数字或 `null` 未实测） | 影响什么 |
 |---|---|---|
-| C1 计算位置 | 端侧 / 边缘 / 请求级服务端 / 常驻服务端 | 哪些计算能跑、延迟 |
-| C2 进程生命周期 | 无 / 请求级 / 常驻；有无后台与定时 | worker、cron、长任务、连接池 |
-| C3 持久化与查询 | 无 / 浏览器本地 / 本机文件 / 远端库；有无事务、join、跨库 | 数据引擎与查询能力 |
-| C4 网络与可达性 | 离线 / 仅出站 / 双向可达 | 第三方调用、回调、SSR |
-| C5 跨设备协作 | 无 / 数据包交换 / 最终同步 / 实时 | 多端、多店、推送、冲突策略 |
-| C6 信任边界与密钥 | 设备可信（无秘密）/ 服务端权威 / 库 RLS / 平台密钥 | 谁能裁决、密钥放哪、风险告知 |
-| C7 外部真实服务 | 无 / 延迟 / 实时 | 支付、开票、短信、AI |
-| C8 资源上限 | 包体 / CPU / 内存 / 单请求时长 / 请求体 | 包大小、长任务、批量 |
-| C9 渲染宿主 | CSR / SSG / SSR | 页面渲染与首屏 |
+| `compute.location` | `client` / `edge` / `request-server` / `resident-server` | 哪些计算能跑、延迟 |
+| `compute.background` | `false` / `true`（是否有后台与定时/长任务） | worker、cron、长任务、连接池 |
+| `compute.cpuMs` | 数字（毫秒）或 `null`；`Infinity` 仅本机可表达为 `null`+`compute.background=true` | 单请求/单任务 CPU 预算 |
+| `compute.memoryMb` | 数字（MB）或 `null` | 内存上限 |
+| `compute.wallClockSec` | 数字（秒）或 `null`（无限制由宿主约束） | 单请求/单次执行墙钟 |
+| `storage.persistent` | `false` / `true` | 是否可持久化、有无本地盘/SQLite |
+| `storage.quota` | 数字（字节）或 `null` | 本地存储配额/对象大小上限 |
+| `storage.itemMaxBytes` | 数字（字节）或 `null`（如 KV 单值上限） | 单条记录/单文件最大长度 |
+| `network.outbound` | `false` / `true`（HTTP(S) 请求-响应可出站；`false`=离线档） | 外部 HTTP 适配器可用性、邮件/支付/远程 DB |
+| `network.inbound` | `false` / `true`（能否被外部回调/webhook 访问） | webhook、外部触发、SSR/常驻入口 |
+| `network.outboundConcurrency` | 数字或 `null`（同时出站连接数） | 批量调用/并发上限 |
+| `network.subrequests` | 数字或 `null`（单次执行子请求配额） | 批处理拆分策略 |
+| `realtime.duplex` | `none` / `client-websocket` / `client-sse` / `server-duplex` | 长连接能力（决定②类外部服务可用性） |
+| `secrets` | `false` / `true`（能否注入服务端密钥/Secret） | 密钥放哪、信任模型、风险告知 |
+| `collab.crossDevice` | `none` / `package` / `eventual` / `realtime` | 多端、多店、推送、冲突策略 |
+| `integrations.external` | `none` / `deferred` / `realtime` | 支付、开票、短信、AI 等真实服务保真度 |
+| `trust.model` | `device-owner` / `shared` / `database-rls` / `platform-key` | 谁能裁决、本机责任边界 |
+| `artifact.maxBytes` | 数字（字节）或 `null` | 包体/产物体积上限 |
+| `render.host` | `csr` / `ssg` / `ssr` | 页面渲染与首屏 |
+| `browser` | `false` / `true` | 是否在浏览器宿主执行 |
 
-**G0–G6 预设对应向量**：G0 端侧/无进程/浏览器存储/离线或仅出站/无跨设备（数据包交换）/设备可信/无秘密/浏览器配额/CSR；G1 端侧/无自写进程/远端 BaaS/在线/BaaS 实时/库规则 RLS/公开配置+用户令牌/CSR；G2 端侧+边缘请求级/无盘/远端 HTTP 库/在线/轮询/服务端或 RLS/密钥在边缘/包体 CPU 紧/CSR；G3 端侧+请求级服务端/无盘/远端库+对象存储/在线/外置触发或轮询/服务端裁决/密钥注入/时长内存有上限/CSR；G4 端侧+常驻/全外置状态/在线/WebSocket/服务端裁决/密钥管理/可水平扩展/CSR；G5＝G4+静态与 API 两包两部署单元；G6 单进程同源/可带本机盘 SQLite 进程内 worker/Cookie 会话/可 SSR。**功能能不能保留取决于该端口在所有向量下有无数实现或延迟实现，与档位名字无关。**
+> 命名对齐行业：Capability Profile（具名能力声明）、Tier Preset（G0–G6 预设组合）、Compute/Storage/Network 分域键、`realtime.duplex`、`secrets`。旧 C1–C9 编号仅作为历史编号，不再作为契约字段。**画像为数字/布尔/null，不允许文字 `unknown` 进入契约值**（探针未测即 `null`，不得当 `provides`）。
 
-**自由的定义与物理边界**：可自由选交付档/目标平台、数据引擎、身份与裁决实现、客户端子集、单进程或多服务、显式保留范围；不能改业务语义与物理事实（离线不能实时扣款/跨机即时同步、无中不能生有远端数据、无硬件不能打印）；本机信任模型不防设备所有者。0 人工改码成立条件：① 遵守 §0-C.1 开发契约 8 条；② 目标档每个所需端口有实现或延迟实现（没有=平台缺口，平台补）；③ 使用人接受报告里的保真度差异。**裁剪仅两种情况：物理无任何实现/无硬件，或用户显式选择只要部分模块。**
+**G0–G6 是 Tier Preset 预设组合**（每个预设是一组具名能力键的取值，不是契约本身）：G0：`compute.location=client`、`compute.background=false`、`storage.persistent=true`（IndexedDB/OPFS）、`network.outbound=false`（离线）或按画像可为 `true`、`realtime.duplex=none`、`secrets=false`、`trust.model=device-owner`、`render.host=csr`；G1：`compute.location=client`、`network.outbound=true`、`realtime.duplex` 依画像（`client-websocket`/`client-sse` 或 `none`）、`network.inbound=false`、`secrets=false`（公开配置+用户令牌）、`trust.model=database-rls`（有 RLS）或 `shared`（有服务端/API 裁决）；外部 HTTP 请求-响应服务（DB/Auth/Storage/REST，不限于 BaaS）在联网档共用一套 HTTP 适配器；G2 边缘：`compute.location=edge`、`compute.memoryMb`/`cpuMs` 数值紧、`storage.persistent=false`、`network.outbound=true`、`network.inbound=true`、`realtime.duplex` 依平台；G3 函数：`compute.location=request-server`、`compute.background=false`（或外部 tick）、`storage.persistent=false`、`network.outbound=true`、`network.inbound=true`、`secrets=true`；G4 常驻：`compute.location=resident-server`、`compute.background=true`、`network.inbound=true`、`realtime.duplex=server-duplex`、`secrets=true`；G5＝G4+静态与 API 两包两部署单元；G6 单进程同源，可带本机盘 SQLite、进程内 worker、Cookie 会话、SSR。**功能能不能保留取决于该端口在所有能力画像下有无适配器实现或降级实现，与档位名字无关。**
+
+**自由的定义与物理边界**：可自由选交付档/目标平台、数据引擎、身份与裁决实现、客户端子集、单进程或多服务、显式保留范围；不能改业务语义与物理事实（离线不能实时扣款/跨机即时同步、无中不能生有远端数据、无硬件不能打印）；本机信任模型不防设备所有者。0 人工改码成立条件：① 遵守 [`development-contract.md`](./development-contract.md) 开发契约 12 条；② 目标档每个所需端口有实现或延迟实现（没有=平台缺口，平台补）；③ 使用人接受报告里的保真度差异。**裁剪仅两种情况：物理无任何实现/无硬件，或用户显式选择只要部分模块。**
 
 ---
 
@@ -77,6 +90,7 @@
 | `permission` / `scope` | **开发** | 业务权限点与数据范围语义（own/tenant/role/public） |
 | `transaction` | **开发** | 仅 `single-store`（跨 store 只能在 `consistency` 声明 `outbox/read-model/compensation`） |
 | `idempotent` / `consistency` | **开发**（按需） | 幂等语义与一致性模式；不写运行档位或裁决点 |
+| `delivery` / `idempotencyKey` / `ordering` / `conflictPolicy` | **开发**（按需，两栏中的业务语义栏） | 交付语义（`at-most-once` / `at-least-once` / `exactly-once-effect`）、幂等键来源（业务 ID/客户端生成 UUID/命令 ID）、保序维度（`none` / `per-aggregate` / `per-tenant`）、冲突策略五选一（`LWW` / `field-merge` / `server-rule` / `manual` / `CRDT`）；语义冲突必须由服务端/权威端校验；平台据此生成 outbox 执行器与冲突处理，不写运行档位 |
 | `minTier` | **平台派生** | 从 `uses` 类别 + 操作语义（写/事务/文件/定时/长任务/实时）推导所需运行等级 T0–T3 |
 | `requires` | **平台派生** | 端口实例所需能力并集（storeKinds/auth/files/scheduling/streaming/idempotency/transaction/maxDuration/maxPayload/runtimeApis） |
 | `authzModel` | **平台派生** | 按目标档 + 数据端：G0 → `local-policy`；G3/G4/G6 → `server-policy`；G1 RLS → `db-rls-policy`；公开只读 → `token-scope` |
@@ -104,7 +118,27 @@
 - **平台自动处理（降级实现优先）**：对每个用例在目标档选择降级实现配方（§0-C.6）——本地集合/本地事务/串行、`local-realm + local-policy`、记账待同步、发件箱通知、本地索引、本机作业队列、打开时补算、进程内 rpc、本机广播+数据包交换等；**保留功能与页面入口**，页面用平台统一“待同步/离线”状态组件展示保真度变化。仅当物理上无任何配方，或用户显式选择只要部分模块时才裁剪该用例/模块并生成门控。
 - **平台缺口**：目标档某端口/安全适配器在目录中既无降级实现配方也无替代（物理不可能）→ 输出“平台缺口：缺降级配方（端口 X 在档位 Y）”，进平台待办补配方/适配器；不改业务代码、不要求开发者改。
 - 项目级 `sharing` 语义（`local | shared | multi-tenant`）与 `offline` 用于选择降级实现配方并标注“单机版”（共享/多租户出 G0 时按 `tenantId` 本机分区 + 数据包导出/导入/离线合并，**模块与页面入口全部保留**）；这是实现方式与保真度差异，不是安全否决，也不是默认裁剪。
+- **外部①类 HTTP 适配器不按档换**：`http-document-store/http-identity-provider/http-blob-store/http-notifier/http-rest` 等只要求目标画像 `network.outbound=true`，在 G1–G6 与静态浏览器共用同一适配器；**不在“用了哪个远程 API”上设限**。只有离线档（`network.outbound=false`）才为本地执行选 `local-collection`/`local-job-queue`/`outbox` + 延迟效果；②类浏览器长连接看 `realtime.duplex`，③类入站/原生协议/常驻消费需服务端承载；静态直连远程 DB/API 可运行，安全分级只用于告知与平台选择裁决方式（见 `security-projection.md`）。
 - 目标画像未实测能力标 `unknown`，不得当作 `provides`。派生安全字段与授权模型同 [`security-projection.md`](./security-projection.md) §二/§三。
+
+### 0.0.1 外部服务三分法、端口技术中立与可移植判定
+
+**端口不绑定技术**：端口只用业务语言命名（`DocumentStore`/`KeyValueStore`/`BlobStore`/`IdentityProvider`/`PolicyDecisionPoint`/`Notifier`/`Clock`/`JobQueue`/`Scheduler`/`SearchIndex`/`RealtimeChannel`/`RpcEndpoint`/`AuditLog`/`PaymentGateway`/`MailGateway`）；HTTP、SQL、WebSocket 都是**适配器协议**，不是端口。同一端口可以同时有本地适配器（`local-collection`/`local-realm`/`local-policy`/`local-index`/`local-job-queue`/`opfs`）与 HTTP 适配器（`http-document-store`/`http-identity-provider`/`http-blob-store`/`http-notifier`/`http-rest`），由构建期适配器投影按画像选择。
+
+**外部服务三分法（修正“外部服务都能跑”的过头表述）**：
+
+| 类别 | 包括 | 前置条件 | 哪些档可用 |
+|---|---|---|---|
+| **① HTTP(S) 请求-响应** | Turso SQL over HTTP、MySQL/Postgres HTTP Data API、Supabase/PostgREST、OSS/对象存储签名直传 API、OIDC/Auth API、邮件/短信 HTTP API、任意 REST | `network.outbound=true` + CORS 允许 + 鉴权方式匹配（Bearer/用户令牌/签名 URL） | **全联网档通用（`tier-independent`）**：静态浏览器、G1–G6 共用同一套 HTTP 适配器；离线档（`network.outbound=false`）才改本地适配器 + outbox/数据包 |
+| **② 浏览器原生长连接客户端** | WebSocket 客户端、SSE 客户端（浏览器原生可发起） | `network.outbound=true` + `realtime.duplex` 含客户端长连接（`client-websocket`/`client-sse`）+ 服务端支持 CORS/鉴权 | 依赖画像能力键，不是所有联网档都通用（G0 离线无；无 `realtime.duplex` 的档走轮询/`on-open refresh`/数据包） |
+| **③ 需服务端承载的外部服务** | 入站 webhook、原始 TCP/SMTP/AMQP、原生数据库驱动连接、服务端长驻 WebSocket 服务、消息队列消费、常驻 worker | `compute.location` 为请求级/常驻服务端 + `network.inbound=true`（入站）/ 原生协议能力/`compute.background=true`（消费） | **不通用**：只在能承载服务端的档（G3/G4/G5/G6 或外置 worker）可用；静态浏览器/G0/G1 无服务端时走降级实现（outbox/待同步/打开补算）或外部 HTTP 网关替代 |
+
+- **`tier-independent` 只用于①类 HTTP 适配器**：前提是目标画像 `network.outbound=true`（旧称 C4 `outboundHttp`）；不按档位编号切换，也不因“用了某个远程 API”改变。离线档（`network.outbound=false`）才需要本地适配器 + 延迟效果。
+- **档位/画像只约束本地能力、网络与信任模型**：本地存储/进程生命周期/定时/长任务/长连接/后台 worker 按画像给本地适配器或降级实现（`local-collection`、`local-realm`、`local-policy`、`local-job-queue`、`on-open-catchup`、`worker`、`realtime-local`、`opfs`、`local-index`、`in-process` 等）；`network.outbound`/`network.inbound` 决定①/②/③可用性；`trust.model` 决定裁决方式。
+- **迁移/可移植判定只看本地运行时依赖清单**：`node:* / bun:*`、`fs`、本地 SQLite 文件、`process.env`、原生 TCP 驱动（如 `mysql2`）、`setTimeout`/进程内定时、进程内 session、服务端 WebSocket/长连接、后台进程/worker、模块级可变状态。**不看“用了哪个远程 API”**——只依赖①类 HTTP API 的项目在所有 `network.outbound=true` 档可用；离线档才需要本地替代 + 延迟效果（outbox/数据包）。②/③类按对应能力键判定（`realtime.duplex`/`network.inbound`/`compute.background`）。
+- **静态分析器**：`platform/delivery/I01_build/tools/portability-analyze.mjs`（`analyze` 命令）扫描上述本地依赖、给出迁移评分与报告，替代人肉调研；静态门禁仍以 `检查可移植红线.mjs` 为准。
+- **凭据**：任何档都能用；特权令牌进客户端只出运行环境风险告知、不阻断；平台提供升级选项（短时用户令牌、OIDC+PKCE、代理函数、列加密、allowlist），见 `security-projection.md`。
+- **适配器一致性测试**：每个端口有统一 conformance suite，按适配器 × 档位矩阵跑（含离线/恢复/冲突/重复投递模拟），见 §4.5 与 `platform/delivery/I01_build/tools/adapter-conformance.mjs`。
 
 ## 零-B、能力阶梯 G0–G6 与调转链路（整体交付档位；开发时不定形态，只把调转成本降到最低）
 
@@ -117,7 +151,7 @@ T0–T3 描述单个请求的运行等级；G0–G6 描述一个项目的整体�
 | **G4** | 常驻 + 全外置状态 | 常驻只算不存，可多实例水平复制 | 远端 DB/对象存储/缓存/队列/会话全外置 | 容器/PaaS/多机 |
 | **G3** | 请求级云函数 | 静态 + 请求级无状态函数（同源热铁盒或跨域云函数） | 远端 DB/KV/对象存储；JWT 或外置会话表；`/tick` 外部触发 | 热铁盒 `.node.js` / Lambda 类 |
 | **G2** | 边缘函数 | 静态 + 边缘函数（API 更窄） | HTTP 数据端；无 fs/SQLite；包体/CPU 更小 | Workers 类 |
-| **G1** | 纯静态 + 托管 BaaS | 无自写后端 | BaaS 数据（RLS）+ Auth + Storage；库策略裁决 | 静态 + Supabase/Firebase/PocketBase 类 |
+| **G1** | 纯静态 + 任意外部 HTTP 服务（DB/Auth/Storage/API，不限于 BaaS） | 无自写后端 | 外部 HTTP DB（Turso/MySQL Data API/Supabase 等，可选 RLS）+ 外部 Auth API + 对象存储/任意 REST；可用 Supabase/Firebase/PocketBase 等 BaaS，也可自建 HTTP 服务 | 静态 + 任意外部 HTTP 后端 |
 | **G0** | 纯静态本机 | 无后端、无共享库 | IndexedDB/OPFS；本机账户（local-realm）+ 本机角色（local-policy）；可单机多操作员 | `client-only` 静态/本机打开/桌面壳 |
 
 ### 0-B.1 降档链路（保留 / 换掉 / 会断 / 接缝 / 平台动作 / 0 人工改码）
@@ -128,26 +162,26 @@ T0–T3 描述单个请求的运行等级；G0–G6 描述一个项目的整体�
 | **G5→G4** | 全部业务/页面 | 本机 SQLite/文件/会话/缓存 → 远端 DB/对象存储/外置会话缓存；进程内锁 → DB 约束/乐观锁 | 本机盘、SQLite、单实例内存、进程内锁 | 数据/文件/会话/缓存全走端口；无模块状态；写带版本/幂等键 | 选适配器、迁移脚本、连接/密钥注入、健康检查 | **0 人工改码**（换绑定+迁移） |
 | **G4→G3** | 全部用例/页面/契约 | `server.mjs` → 平台生成 `handler.mjs`；连接池→无状态 HTTP/短连接；会话→JWT 或外置表；cron→`/tick`；WebSocket→外置实时/轮询 | 常驻进程、长连接、超时/内存单请求、本地盘、进程内定时、缺 Node API（热铁盒无 crypto/Buffer/timer） | 薄入口、无进程态、outbox+tick、幂等、垫片、请求有界 | 生成函数入口/垫片、自动拆批/外置触发/平台缺口清单 | **0 人工改码**（超长请求自动拆批 tick） |
 | **G3→G2** | 业务/页面 | Node 垫片→Web API/平台垫片；仅 HTTP 出站；包体收紧 | Buffer/部分 crypto/Node timer/大包体/长 CPU；直连 TCP 库不行→HTTP 数据端 | 统一垫片；HTTP 数据适配器；无 TCP 驱动 | 禁引擎校验、包体/CPU 预算检查 | **0 人工改码** |
-| **G3/G2→G1** | 页面/纯领域 | 自写 API→BaaS SDK/HTTP；认证→BaaS Auth；授权→RLS/规则；文件→Storage 策略 | 服务端密钥调用、多步事务、复杂规则、第三方集成改为降级配方（云端函数/本地等价/outbox）；模型适配 RLS | 策略声明不绑裁决点；业务无“只有服务端能做”的隐含假设 | 校验数据端 L2/L3 + 每用户令牌；非 RLS 能力选降级配方/云函数；越权测试 | **0 人工改码**（降级实现，功能保留） |
+| **G3/G2→G1** | 页面/纯领域 | 自写 API→任意外部 HTTP API（DB/Auth/Storage/REST，不限于 BaaS）；认证→Auth API；授权→RLS/规则/API 裁决；文件→对象存储策略 | 服务端密钥调用、多步事务、复杂规则、第三方集成改为降级配方（云端函数/本地等价/outbox）；模型适配 RLS | 策略声明不绑裁决点；业务无“只有服务端能做”的隐含假设 | 校验数据端 L2/L3 + 每用户令牌；非 RLS 能力选降级配方/云函数；越权测试 | **0 人工改码**（降级实现，功能保留） |
 | **G1→G0** | 页面/纯领域 | 远端数据→`local-collection`；Auth→`local-realm`；授权→`local-policy`；真实副作用→降级配方 | 多人共享→本机 `tenantId` 分区 + 数据包交换；实时→本机广播/打开刷新；支付/邮件/发票→记账待同步/发件箱/开票队列；**模块/功能/入口全保留** | 数据端口；预留 `userId/tenantId/version/syncState`；纯函数计算；outbox/幂等 | 生成静态包；本机适配器绑定；输出功能×档位降级实现表（方式+保真度+用户可见变化） | **0 人工改码**（降级实现，功能不消失） |
 
 **反向升档（G0→G6）的预留要求**：实体第一天带 `id/userId/tenantId/version/createdAt/updatedAt`（可空）；数据只走端口、页面不直接调 IndexedDB；计算写成纯函数；写操作从第一天带幂等键与 outbox/任务记录；策略声明不绑裁决点（平台可切 local-policy/server-policy/db-rls-policy）；外部调用全收进端口；入口永远是平台生成的薄壳。升档只许“加适配器/加作业/加外置服务”，不得把临时状态、隐式定时或平台 API 写进业务。
 
-### 0-B.2 关键能力 × 档位矩阵
+### 0-B.2 关键能力 × 档位矩阵（本地能力按档变化；外部服务按①/②/③三分法）
 
-| 能力 | G6 | G5 | G4 | G3 | G2 | G1 | G0 |
+| 能力 | G6 | G5 | G4 | G3 | G2 | G1（纯静态+外部 HTTP） | G0 |
 |---|---|---|---|---|---|---|---|
 | 页面渲染 | SSR/CSR | CSR(+预渲染) | CSR | CSR 静态前端 | CSR | CSR | CSR |
-| 会话 | 进程/文件会话+Cookie | 服务端会话 Cookie/Bearer | 外置会话表或 JWT | JWT 或外置会话表（禁进程内） | JWT | BaaS 会话/JWT | 本机口令/无 |
-| 权限裁决 | 服务端 | 服务端 | 服务端 | 云函数服务端 | 服务端或库 RLS | 库 RLS/规则 | 端侧（本机可信） |
-| 业务数据 | 本地 SQLite/文件 | 本机或远端库 | 远端 DB | 远端 DB/HTTP Data API/Turso | HTTP 数据端 | BaaS(RLS) | IndexedDB |
-| 文件 | 本地盘 | 本地盘/对象存储 | 对象存储 | 对象存储签名直传 | 对象存储 | BaaS Storage | OPFS(小) |
-| 定时 | 进程内 cron | 进程内 cron | worker/外部 cron | 外部触发 `/tick` | 外部触发 | BaaS 定时/外部 | `on-open-catchup` 打开时补算+手动触发 |
+| 会话 | 进程/文件会话+Cookie | 服务端会话 Cookie/Bearer | 外置会话表或 JWT | JWT 或外置会话表（禁进程内） | JWT | 外部 Auth API/JWT（tier-independent） | 本机口令/无 |
+| 权限裁决 | 服务端 | 服务端 | 服务端 | 云函数服务端 | 服务端或库 RLS | 库 RLS/规则/API 裁决（tier-independent） | 端侧（本机可信） |
+| 业务数据 | 本地 SQLite/文件 | 本机或远端库 | 远端 DB | 远端 DB/HTTP Data API/Turso | HTTP 数据端 | ①类 HTTP DB（Turso/HTTP Data API/RLS；tier-independent） | IndexedDB（离线降级） |
+| 文件 | 本地盘 | 本地盘/对象存储 | 对象存储 | 对象存储签名直传 | 对象存储 | 任意外部 file-api（tier-independent） | OPFS(小) |
+| 定时 | 进程内 cron | 进程内 cron | worker/外部 cron | 外部触发 `/tick` | 外部触发 | 外部定时触发（HTTP，tier-independent）/无触发则 `on-open-catchup` | `on-open-catchup` 打开时补算+手动触发 |
 | 长任务 | 进程内 worker | worker | 独立 worker/队列 | outbox+tick 分段 | outbox+tick | 触发器/外部函数 | 端侧分片（有上限） |
 | 长连接 | WebSocket 进程内 | WebSocket | 独立实例/粘性 | 外置实时服务/轮询 | 平台能力 | BaaS Realtime | BroadcastChannel（同机多标签）+ 数据包交换 |
 | 重 CPU | 进程内 | 进程内 | 独立 worker | 外置或拆批 | 外置或端侧 | 端侧或外置 | 端侧 WASM/Worker |
 | 缓存 | 进程内存 | 进程/外置 | 外置缓存 | 外置缓存/KV | KV/HTTP 缓存 | BaaS 缓存 | 本机内存/IndexedDB |
-| 外部集成（邮件/支付/AI） | 服务端 | 服务端 | 服务端 | 服务端函数 | 服务端（若可用） | BaaS 函数/外部 | `outbox-notify` / `ledger-pending-sync` / 本地模拟 + 待同步 |
+| 外部集成（邮件/支付/AI） | 服务端 | 服务端 | 服务端 | 服务端函数 | 服务端（若可用） | ①类 HTTP API（tier-independent，需 `network.outbound`）；②/③类看 `realtime.duplex`/`network.inbound` | 离线无出站：`outbox-notify` / `ledger-pending-sync` / 本地模拟 + 待同步 |
 
 ### 0-B.3 项目类型落点与低档下限（低于下限时平台降级实现、保留功能；无配方才列平台缺口）
 
@@ -169,7 +203,7 @@ T0–T3 描述单个请求的运行等级；G0–G6 描述一个项目的整体�
 
 1. **端口插座库**：数据、认证、授权、文件、缓存、队列、邮件、时钟、随机、日志、配置、支付、AI 网关各端口有统一定义、契约测试与全档位降级实现目录（§0-C.6，G0–G6 每格有默认降级实现配方）；目录缺项=平台缺口（缺降级配方），不得静默降级或把功能删掉。
 2. **统一 `ctx`**：`config / secrets / clock / ids / rng / logger / auth / ports` 只由平台注入；业务不自行取环境或连接。
-3. **目标平台画像**：每个目标声明 G0–G6 档位上限与安全能力（processModel、persistentFs、nodeSqlite、outboundHttp、websocket、cronTrigger、npmDeps、crypto/encoding、时长/内存/包体上限、数据端 L0–L3）。
+3. **目标平台画像**：每个目标声明 Tier Preset（G0–G6 上限）、Capability Profile 具名能力键（`network.outbound/inbound`、`storage.persistent/quota`、`compute.*`、`realtime.duplex`、`secrets` 等）与数值限制（内存 MB/CPU ms/墙钟/包体/出站并发/单条存储上限）、数据端 L0–L3；未实测为 `null`。
 4. **构建投影引擎**：读 traits + 开发契约并由平台派生用例 `minTier/requires` → 为每个用例在目标档求解降级实现配方（绝不默认删功能）→ 生成入口（`server.mjs`/`handler.mjs`/边缘入口/tick）与配置（API 基址、同源/跨域、CORS、Cookie/Bearer、密钥注入、路由重写、上传布局）→ 生成统一“待同步/离线”状态组件与（仅显式范围时的）门控 → 出段清单/指纹/SBOM；无配方=平台缺口。
 5. **换挡影响报告（验收硬口径）**：每次切档输出**功能 × 档位降级实现表**（每个用例/功能：实现方式 + 保真度 + 用户可见变化，如“待同步”角标）+ **平台缺口（缺降级配方）** + **运行环境风险告知**；仅用户显式范围裁剪时列范围裁剪。不设“需改业务/改码清单”，也不默认出现“功能消失”。
 6. **“0 人工改码”门禁（升级原换挡 diff 归零）**：同一提交不改源码可构建所有选定交付档与保留范围；构建前后 `git diff` 为空，`modules/` 与 `shared/ui/` 摘要跨档一致；只允许 `deliveries/`、适配器绑定与生成产物变化；G0 构建后保留模块全部用例均有本地可执行实现与页面入口（无“功能消失”）；降级表逐项标注实现方式与保真度；平台缺口非 0 不得声称全档位支持。
@@ -217,20 +251,13 @@ projects/<id>/
 - **平台报告（统一三类）**：**功能 × 档位实现表 + 运行环境风险告知 + 平台缺口清单**——即 `conversion-report.md` 给出功能 × 档位实现表（实现方式 + 保真度 `exact/local-equivalent/deferred/approximated` + 用户可见变化，如“待同步”角标）、运行环境风险告知、平台缺口清单（缺降级配方/实现格为空）；仅显式范围裁剪时列范围裁剪。不再有“改码清单/需改业务”，也不默认出现“功能消失”。
 - **度量**：0 人工改码达成率、降级实现覆盖率（保留用例有本地实现与入口的比例）、平台缺口数、保真度变化（延后/非实时/端侧算/人工中转）。
 
-### 0-C.1.1 开发契约 8 条（唯一正本，最少必写集）
+### 0-C.1.1 开发契约 12 条（唯一正本：`development-contract.md`）
 
-1. **纯核心**：领域规则/用例/视图模型不直接接触环境（`fs`、`process`、`Buffer`、`crypto`、`setTimeout`、`window`、`localStorage`、`fetch`、数据库对象、平台对象）；一切非确定性由 `ctx.clock/ids/rng` 注入；一切外部访问经 `ctx.ports`。
-2. **命名端口实例，无全局默认**：`ctx.store('orders')`、`ctx.file('receipts')`、`ctx.integration('pay')`、`ctx.queue('events')`、`ctx.rpc('inventory')`；清单只声明逻辑名与业务语义，不写引擎/档位。
-3. **用例 = 意图 + 状态机 + 幂等 + 权限/范围**：外部动作不假设瞬时成功——状态显式（订单 `待付/已付/待同步/已同步`、退款 `待退/已退/待同步`）；写操作带幂等键与版本；事务声明“单 store 内”；跨 store 只许 outbox / 读模型 / 补偿。任何档位都能“执行意图→本地落状态→能就做、不能就挂起→以后补做”。
-4. **声明式策略与数据契约单一源**：角色/权限点/数据范围/字段脱敏用同一套中性 DSL 声明（不指定裁决点）；实体带 `id/userId/tenantId/version/syncState`；数据契约生成迁移、本地集合结构、索引、RLS 编译。
-5. **页面只依赖视图模型与能力中立组件**：不写 `if(平台)`/`if(档位)`；“待同步/离线/延后”用平台统一状态组件（按投影结果生成）；隐藏/置灰按实体状态/策略结果，不按环境判断。
-6. **模块边界**：模块只经导出用例或端口交互，不 import 别模块内部；服务只是模块部署分组——平台可在高档位拆服务、低档位并进程。
-7. **测试在端口层写**：用例测试用内存假端口；每个适配器有统一契约测试；跨档位跑同一套用例测试 + 降级冒烟；测试不依赖真实环境。
-8. **清单声明意图，不声明实现**：`project.json` 只写 `clients / modules / services（分组意图）/ ports（逻辑名+业务语义）/ identities / policies / integrations / sharing / offline` 等业务意图；**不写档位、引擎、适配器、部署拓扑**。
+S72 前置已把开发契约由 8 条升级为 **12 条**，唯一正本迁至 [`development-contract.md`](./development-contract.md)（含每条「开发者写 / 平台派生 / 门禁查」与 4 份 JSON Schema：`schemas/manifest.schema.json`、`schemas/use-case.schema.json`、`schemas/entity.schema.json`、`schemas/policy.schema.json`）。12 条：**1 核心纯净与模块边界；2 端口技术中立；3 数据契约单一源；4 用例契约定型；5 延迟效果显式声明；6 策略声明式单一源；7 界面只依赖视图模型；8 清单只写业务意图；9 配置与凭据分离；10 测试在端口层；11 可观测与隐私；12 演进与兼容**。本契约只承接运行侧投影/降级/画像；开发契约条款以 `development-contract.md` 为准，避免同一内容两处维护。所有机器检查由 `portability-analyze.mjs`（`analyze`）、`adapter-conformance.mjs`（`conformance`）、`project.mjs`（`project`）与测试/门禁执行。
 
 ### 0-C.2 项目清单 v2（多实例建模；无全局默认库/默认认证）
 
-`project.json` schema v2：`clients / modules / services（模块部署分组） / stores[] / kv[] / files[] / search[] / identities[]（realm：SSO、设备令牌、会员 OTP、M2M、本机、管理员） / policies[]（RBAC、ABAC/门店范围、ownership、platform-admin、fieldMask 多模型策略文件） / integrations[] / capabilities / deliveries`。访问必须写实例名（`ctx.store('orders')`、`ctx.kv('redis')`），无默认库/默认认证。
+`project.json` schema v2：`clients / modules / services（模块部署分组） / stores[] / kv[] / files[] / search[] / identities[]（realm：SSO、设备令牌、会员 OTP、M2M、本机、管理员） / policies[]（RBAC、ABAC/门店范围、ownership、platform-admin、fieldMask 多模型策略文件） / integrations[] / capabilities / deliveries`。访问必须写实例名（`ctx.port('DocumentStore','orders')`、`ctx.port('KeyValueStore','redis')`），无默认库/默认认证；端口名技术中立，HTTP/SQL/WebSocket 只出现在适配器。
 
 | 建模面 | 规则 |
 |---|---|
@@ -248,6 +275,7 @@ projects/<id>/
 | `permission` / `scope` | **开发** | 权限点与数据范围（own/tenant/role/public） |
 | `transaction` | **开发**（按需） | 仅 `single-store`；跨 store 在 `consistency` 声明 `outbox \| read-model \| compensation` |
 | `idempotent` / `consistency` | **开发**（按需） | 业务幂等与一致性模式；不假设外部同步成功或跨机即时一致 |
+| `delivery` / `idempotencyKey` / `ordering` / `conflictPolicy` | **开发**（按需） | 交付语义、稳定幂等键、保序维度（`none`/`per-aggregate`/`per-tenant`）、冲突策略五选一（`LWW`/`field-merge`/`server-rule`/`manual`/`CRDT`）；语义冲突必须权威端校验 |
 | `minTier` / `requires` | **平台派生** | 按 `uses` 类别 + 操作语义推导 |
 | `authzModel` / `tenantKey` / `credentialExposure` / `audit` | **平台派生** | 按目标档 + 数据端 + 策略文件推导（见 `security-projection.md` §2.3）；凭据暴露只出风险告知，不做门禁 |
 | `fallback` / 降级实现配方 | **平台目录默认** | 不写进用例；按 §0-C.6 每端口每档配方选实现（`ledger-pending-sync`、`outbox-notify`、`local-job-queue`、`on-open-catchup`、`local-index`、`opfs`、`broadcast+data-package`、`in-process`、`local-realm+local-policy`、`data-package-sync`、`local-audit` 等） |
@@ -259,50 +287,78 @@ projects/<id>/
 1. 平台按 `uses` + 操作语义推导用例所需档位与端口；对目标档按 §0-C.6 目录求解每个端口实例的**降级实现配方**。
 2. **默认不裁剪**：用例所需档位 > 目标档且无完整实现时，平台选择降级实现配方并保持用例/模块/页面入口；页面通过平台统一“待同步/离线”状态组件展示保真度变化（不写平台分支）。
 3. **仅两种情况裁剪**：① 物理上不存在任何降级实现（无配方且无替代，如依赖不存在的硬件）→ 标“平台缺口：缺降级配方”并优先找替代配方；② 用户显式选择只要部分模块/路由 → 按保留范围裁剪并生成门控（默认置灰 + 系统说明“不在本次保留范围”）。
-4. `sharing: shared/multi-tenant` 出 G0 单机版：不裁模块——本机按 `tenantId` 分区 + `local-policy` + 数据包导出/导入/离线合并（冲突规则 LWW/字段合并/人工保留），标注“单机版”。
+4. `sharing: shared/multi-tenant` 出 G0 单机版：不裁模块——本机按 `tenantId` 分区 + `local-policy` + 数据包导出/导入/离线合并（冲突规则 LWW/字段级合并/服务端规则/人工裁决/CRDT 五选一；语义冲突必须权威端校验），标注“单机版”。
 5. 外部真实副作用（支付/开票/短信/邮件）：按配方保留业务闭环——支付→`ledger-pending-sync`、短信/邮件→`outbox-notify`、发票→开票队列+本地票据号占位/打印凭证；若要立即真实扣款/发送，可选含服务端与集成的更高档位。
 6. 任何裁剪/门控都是平台构建产物中的声明与生成代码，不改业务源码；无配方 → 平台缺口清单，不进入改码流程。
 
-### 0-C.5 转换编译器（S72/S77 落地）
+### 0-C.5 构建期适配器投影（Composition Root Projection，S72/S77 落地）
 
-流水线：能力图（模块/用例→端口实例→身份域→策略→集成）→ 保留范围（clients/modules/routes）→ 目标画像 → 降级实现配方求解（`full / approximate / degraded` 保真度，默认无 `dropped`）→ 绑定降级适配器（`local-collection / local-realm / local-policy / local-job-queue / opfs / local-index / broadcast / in-process / outbox-notify / ledger-pending-sync / data-package-sync / on-open-catchup / local-audit`）→ 生成统一待同步/离线状态组件与（仅显式时的）门控 → 跑业务测试 + 降级实现冒烟 + 权限测试（local-policy / server-policy / RLS）→ 输出报告。求解硬规则：默认不裁功能；跨存储强一致不假装事务（走 outbox/best-effort/数据包合并）；真实副作用用降级配方（`ledger-pending-sync`/`outbox-notify`/开票队列/本地模拟），可选更高档位；凭据暴露不阻断、不失败，只生成运行环境风险告知；`unknown` 不当 provides。
+**平台不重写业务代码**：业务核心（core/用例/页面）保持不变；平台在构建期生成 **composition root（装配根）**、适配器清单与报告，用依赖注入/条件入口/tree-shaking 在装配根绑定适配器。依赖方向由架构测试与门禁守：`core`/用例不得 import 框架、驱动、DB 客户端、HTTP 客户端或 `node:*`（`R-ARCH-02/03` + `检查可移植红线.mjs`）；只有 composition root 认识适配器。
+
+流水线：能力图（模块/用例→端口实例→身份域→策略→集成）→ 保留范围（clients/modules/routes）→ 目标画像（Capability Profile）→ 适配器求解（`exact / local-equivalent / deferred / approximated` 保真度，默认无 `dropped`；按端口选本地/HTTP/长连接客户端适配器）→ 生成 composition root + 适配器清单 + 统一待同步/离线状态组件 +（仅显式时的）门控 → 跑业务测试 + 适配器一致性测试 + 优雅降级冒烟 + 权限测试 → 输出报告。求解硬规则：默认不裁功能；跨存储强一致不假装事务（走 Transactional Outbox/best-effort/数据包合并）；真实副作用用降级实现（`ledger-pending-sync`/`outbox-notify`/开票队列/本地模拟），可选更高档位；凭据暴露不阻断、只生成运行环境风险告知；未实测 `null` 不当 provides。
+
+> 术语对齐行业：**Composition Root Projection（构建期适配器投影）**、**Graceful Degradation（优雅降级）**、**Transactional Outbox**；不再称“转换编译器/平台改业务代码”。
 
 | 报告/产物 | 内容 |
 |---|---|
-| `conversion-plan.json` | 每用例/端口实例：**降级实现配方 + 保真度**、功能 × 档位降级实现表（实现方式 + 用户可见变化）、页面入口映射、显式保留范围、统一状态标记；仅物理无配方标 `平台缺口：缺降级配方` |
-| `conversion-report.md` | 0 人工改码达成率、降级实现覆盖率、功能 × 档位降级实现表（实现方式+保真度+用户可见变化，如“待同步”角标）、平台缺口清单（缺降级配方）、**运行环境风险告知（risk-advisory：凭据位置/可做操作/后果/使用建议/可选做法，不阻断）**；不列“需改业务/不可用” |
+| `adapter-manifest.json` | 每个端口实例：**选中的本地/HTTP/长连接适配器 + 能力依赖 + 保真度**、离线缓存/outbox 执行器配置、状态组件绑定；无适配器标 `平台缺口：缺降级配方` |
+| `conversion-plan.json` | 每用例/端口实例：**降级实现配方 + 保真度**、功能 × 档位降级实现表（实现方式 + 用户可见变化）、页面入口映射、显式保留范围、统一状态标记 |
+| `conversion-report.md` | 0 人工改码达成率、降级实现覆盖率、功能 × 档位降级实现表（实现方式+保真度+用户可见变化，如“待同步”角标）、平台缺口清单（缺降级配方）、**运行环境风险告知（risk-advisory：凭据位置/可做操作/后果/使用建议/升级选项，不阻断）**；不列“需改业务/不可用” |
 
 **多交付档并存**：同一项目可同时有多份 `deliveries/*.json`（如总部 G4 + 门店 G0 + 会员 G3），一份源码多次构建；每份交付档独立跑投影与报告。**不输出 `change-request.md` 或“需开发改业务”清单。**
 
-### 0-C.6 全档位适配器目录（每端口 × 每档“实现格”/延迟实现；空=平台缺口）
+### 0-C.6 技术中立端口契约 × 适配器目录（每个端口可同时有本地与 HTTP 适配器；空=平台缺口）
 
-| 端口 | G0 纯静态本机 | G1 BaaS | G2 边缘 | G3 云函数 | G4 常驻云原生 | G6 一体常驻 |
+**A. 端口契约目录（业务语言命名，不出现 HTTP/SQL/DB 等技术词；Cockburn 强一致）**
+
+| 端口 | 业务语义 | 本地适配器示例 | 网络/外部适配器示例（协议在适配器层） | 必需能力键 |
+|---|---|---|---|---|
+| `DocumentStore` | 文档/记录读写、事务、查询 | `local-collection`（IndexedDB 集合+本地事务/串行） | `http-document-store`（HTTP DB/Data API/PostgREST） | `storage.persistent` 或 `network.outbound` |
+| `KeyValueStore` | 按键存取小值/缓存 | `kv-collection`（IndexedDB） | `http-key-value-store` | `storage.persistent` 或 `network.outbound` |
+| `BlobStore` | 文件/图片/附件存取 | `opfs`（OPFS/IndexedDB blob） | `http-blob-store`（对象存储签名直传） | `storage.persistent` 或 `network.outbound` |
+| `IdentityProvider` | 登录、会话/令牌 | `local-realm`（本机账户+口令哈希+会话记录） | `http-identity-provider`（OIDC/JWT/Auth API） | 本地或 `network.outbound` |
+| `PolicyDecisionPoint` | 权限/范围/脱敏裁决 | `local-policy`（同一策略 DSL） | `db-rls-policy`/`baas-policy`/`server-policy`/`token-scope` | 本地或 `network.outbound`/`secrets` |
+| `Notifier` | 站内/短信/邮件通知 | `outbox-notify`（站内通知+待发队列） | `http-notifier`（邮件/短信 HTTP API） | `network.outbound`；③类网关需服务端 |
+| `Clock` | 当前时间/定时语义 | 平台 `clock` 垫片 | —（以注入时间为主，外部时钟可选） | 无 |
+| `JobQueue` | 异步任务/作业执行 | `local-job-queue`（空闲/手动/打开补跑） | `http-job-queue`（HTTP 任务 API） | 本地；外部队列消费需 `compute.background` |
+| `Scheduler` | 周期/延后调度 | `on-open-catchup`（记录上次执行时间补算） | 外部调度触发（入站需 `network.inbound`） | 本地或 `compute.background`+`network.inbound` |
+| `SearchIndex` | 全文/前缀/包含搜索 | `local-index` | `http-search-index` | `storage.persistent` 或 `network.outbound` |
+| `RealtimeChannel` | 变更推送/订阅 | `broadcast` + `on-open refresh` + `data-package` | `client-websocket`/`client-sse` 客户端适配器；`server-duplex` 服务 | ②类看 `realtime.duplex`；③类需服务端 |
+| `RpcEndpoint` | 服务间/模块间调用 | `in-process` | `http-rpc`（HTTP 请求-响应） | 本地或 `network.outbound` |
+| `AuditLog` | 操作审计 | `local-audit` 集合 + 导出 | `http-audit-log` | 本地或 `network.outbound` |
+| `PaymentGateway` | 收款/退款/支付状态 | `ledger-pending-sync`（本地记账+待同步指令） | `http-payment-gateway`（①类 REST） | ①类看 `network.outbound`；③类回调需服务端 |
+| `MailGateway` | 邮件/短信发送 | `outbox-notify` | `http-mail-gateway` | ①类看 `network.outbound`；③类 SMTP 需服务端 |
+| `BackupTransfer` | 备份/导入导出/数据包 | zip 数据包（`opfs`/File，端侧 Worker 分片） | `http-backup-transfer`（对象存储） | 本地或 `network.outbound` |
+
+**B. 适配器 × 档位矩阵（本地能力按档给适配器/降级实现；外部服务按三分法；空=平台缺口）**
+
+| 端口 | G0 纯静态本机 | G1 纯静态+外部①类 HTTP | G2 边缘 | G3 云函数 | G4 常驻云原生 | G6 一体常驻 |
 |---|---|---|---|---|---|---|
-| store | `local-collection`（IndexedDB 命名集合 + 本地事务/串行） | BaaS 表/RLS | HTTP 数据端 | HTTP DB/远端 SQL/KV | 远端库 | 本地 SQLite/远端 |
-| kv / 缓存 | 本机 `kv-collection`（IndexedDB） | BaaS cache/kv | KV | KV | 外置缓存 | 进程/外置 |
-| 文件 | `opfs`（OPFS/IndexedDB blob + 导入导出） | Storage 策略 | 对象存储 | 对象存储（签名直传） | 对象存储 | 本地盘/对象存储 |
-| 搜索 | `local-index`（本地前缀/包含/拼音索引） | BaaS 搜索，无则 `local-index` | 外部搜索，无则 `local-index` | 搜索服务，无则 `local-index` | 搜索服务 | 本地/外部 |
-| 队列/任务 | `local-job-queue`（空闲/手动/打开补跑） | BaaS 触发器，无则 `local-job-queue` | 外置队列 + tick，无则 `local-job-queue` | outbox + `/tick` | 队列 + worker | 进程内 worker（可外置） |
-| 定时 | `on-open-catchup`（记录上次执行时间，打开补算） | BaaS 定时/外部，无则 `on-open-catchup` | 外部触发，无则 `on-open-catchup` | 外部触发 `/tick` | 外部 cron/调度器 | 进程内 cron |
-| 长任务 | 端侧 Worker 分片（可续跑/有上限） | 外部函数/触发器，无则端侧分片 | 外置/端侧分片 | tick 分段 + 对象存储 | 独立 worker | 进程内 worker |
-| 实时 | `broadcast` + `on-open refresh` + `data-package` | BaaS Realtime，无则打开刷新 | 平台能力，无则轮询 | 外置实时/轮询 | WebSocket | 进程内 WebSocket |
-| 服务间 rpc | `in-process` | BaaS 函数/`in-process` | 边缘绑定/`in-process` | HTTP/`in-process` | HTTP | 进程内/HTTP |
-| 认证 | `local-realm`（本机账户/口令哈希/会话记录） | BaaS Auth | JWT | JWT/云函数会话 | 会话 Cookie/JWT | 会话 Cookie/JWT |
-| 授权 | `local-policy`（同一策略 DSL） | RLS/规则/`local-policy` | `server-policy`/RLS | `server-policy`/`local-policy` | `server-policy` | `server-policy` |
-| 审计/日志 | `local-audit` 集合 + 导出 | BaaS 表/`local-audit` | 边缘日志/`local-audit` | 服务端日志/`local-audit` | 服务端日志 | 本地/集中日志 |
-| 外部集成（邮件/短信/支付/税控/AI） | 支付 `ledger-pending-sync`；短信/邮件 `outbox-notify`；税控 `invoice-queue`；AI 本地规则/待调用队列 | BaaS 函数，无则降级配方 | 服务端，无则降级配方 | 服务端适配器/待同步队列 | 服务端适配器 | 服务端适配器 |
-| 密钥 | 不需要（本机无秘密；若注入则风险告知） | 平台密钥注入 | 边缘密钥 | 构建/运行注入 | 环境/密钥管理 | 环境/密钥管理 |
-| 数据同步 | `data-package-sync`（导出/导入数据包）+ `BroadcastChannel` | BaaS Realtime/查询 | 轮询/HTTP | outbox + `/tick` | 队列/CDC | 队列/CDC |
-| 备份/导入导出 | zip 数据包（`opfs`/File，端侧 Worker 分片解析） | BaaS 导出/Storage | 对象存储 + HTTP | 对象存储 + outbox | 快照 + 对象存储 | 快照/本地 |
-| 报表/对账（计算） | 端侧纯函数计算 + 跨店数据包离线合并 | BaaS 查询/函数 | 边缘/HTTP | 云函数聚合 | 读模型/报表引擎 | 读模型/报表引擎 |
+| `DocumentStore` | `local-collection` | `local-collection` 或 `http-document-store`（①） | 同左/边缘绑定 | 服务端库或 `http-document-store` | 服务端库/本地盘 | 本地 SQLite/远端 |
+| `KeyValueStore` | `kv-collection` | 本机 + `http-key-value-store`（①） | KV/HTTP | KV/HTTP | 外置缓存 | 进程/外置 |
+| `BlobStore` | `opfs` | `opfs` 或 `http-blob-store`（①） | 对象存储/HTTP | 对象存储/HTTP | 对象存储 | 本地盘/对象存储 |
+| `IdentityProvider` | `local-realm` | `local-realm` 或 `http-identity-provider`（①，OIDC+PKCE） | JWT/Auth API | JWT/云函数会话 | Cookie/JWT | Cookie/JWT |
+| `PolicyDecisionPoint` | `local-policy` | `local-policy` 或 `db-rls-policy`/`server-policy` | `server-policy`/RLS | `server-policy`/`local-policy` | `server-policy` | `server-policy` |
+| `Notifier` | `outbox-notify` | `outbox-notify` 或 `http-notifier`（①） | HTTP/`outbox-notify` | HTTP/`outbox-notify` | HTTP 网关/队列 | HTTP 网关 |
+| `JobQueue` | `local-job-queue` | `local-job-queue` 或 `http-job-queue`（①） | 外置队列 + tick | outbox + `/tick` | 队列 + worker | 进程内 worker（可外置） |
+| `Scheduler` | `on-open-catchup` | `on-open-catchup`（无入站，不能收外部触发） | 外部触发（②/③依画像） | 外部触发 `/tick`（③） | 外部 cron/调度器（③） | 进程内 cron |
+| `SearchIndex` | `local-index` | `local-index` 或 `http-search-index`（①） | 搜索服务/`local-index` | 搜索服务/`local-index` | 搜索服务 | 本地/外部 |
+| `RealtimeChannel` | `broadcast` + `on-open refresh` + `data-package` | 浏览器 WebSocket/SSE 客户端（②，要求 `realtime.duplex` 含客户端）或轮询 + 本机广播 | 平台能力/轮询 | 外置实时/轮询 | 服务端 WebSocket（③） | 进程内 WebSocket |
+| `RpcEndpoint` | `in-process` | `in-process` 或 `http-rpc`（①） | 边缘绑定/`in-process` | HTTP/`in-process` | HTTP | 进程内/HTTP |
+| `AuditLog` | `local-audit` | `local-audit` 或 `http-audit-log`（①） | 边缘日志/`local-audit` | 服务端日志/`local-audit` | 服务端日志 | 本地/集中日志 |
+| `PaymentGateway` | `ledger-pending-sync` | `ledger-pending-sync` 或 `http-payment-gateway`（①） | HTTP/降级 | HTTP/待同步队列 | HTTP/真实网关 | HTTP/真实网关 |
+| `MailGateway` | `outbox-notify` | `outbox-notify` 或 `http-mail-gateway`（①） | HTTP/降级 | HTTP/待同步队列 | SMTP/HTTP（③） | SMTP/HTTP |
+| `BackupTransfer` | zip 数据包（`data-package-sync` / `opfs` / File / Worker） | 数据包或 `http-backup-transfer`（①） | 对象存储 + HTTP | 对象存储 + outbox | 快照 + 对象存储 | 快照/本地 |
 
-**规则**：每个端口在每档必须至少有一个**实现或延迟实现**（`exact / local-equivalent / deferred / approximated`，不是“禁用/mock/裁剪”），并声明依赖能力向量 C1–C9、限制与风险告知素材；格子里空着且无替代（物理不可能）= **平台缺口：缺降级配方**（进平台待办），不得把功能删掉、也不让开发改代码。`unknown` 探针项按未提供处理。
+**C. 外部服务三分法（适配器层协议，不是端口）**：① HTTP(S) 请求-响应（`network.outbound=true` + CORS/鉴权匹配）→ **全联网档 `tier-independent`**，静态浏览器与 G1–G6 共用同一 HTTP 适配器；② 浏览器原生长连接客户端（WebSocket/SSE）→ 需 `network.outbound=true` + `realtime.duplex` 含客户端，只在该能力可用的档；③ 入站 webhook / 原始 TCP/SMTP/AMQP / 服务端长驻 WebSocket / 消息队列消费 / 常驻 worker → 需服务端承载（`network.inbound` / `compute.background` / 原生协议），仅 G3–G6 或外置 worker，静态浏览器/G0/G1 走降级实现或外部 HTTP 网关。**不存“HTTP 服务类端口”说法：HTTP 是适配器协议；同一端口可同时有本地适配器与 HTTP 适配器。**
+
+**规则**：每个端口在每档必须至少有一个适配器实现或优雅降级实现（`exact / local-equivalent / deferred / approximated`，不是“禁用/mock/裁剪”），并声明依赖的能力键、限制与风险告知素材；格子里空着且无替代（物理不可能）= **平台缺口：缺降级配方**（进平台待办），不得把功能删掉、也不让开发改代码；画像探针未测（`null`）按未提供处理。**Adapters declare capability and fidelity; Ports declare business capability.**
 
 ### 0-C.7 验收走查：连锁门店 SaaS（多库多身份多服务）→ G0 单机门店版（25 项功能降级实现）
 
 构建选择：`tier:"G0"`；默认**不裁剪任何功能模块**，同一套业务用例与页面全部保留，差别只在平台绑定的降级适配器。目标：**0 人工改码**，全部功能在 G0 有本地可执行实现。
 
-| # | 功能/用例 | 完整档 G6/G4 | G3 云函数 | G1 BaaS(RLS) | G0 降级实现（功能保留） | 保真度/用户可见变化 |
+| # | 功能/用例 | 完整档 G6/G4 | G3 云函数 | G1 纯静态+外部HTTP(可选RLS) | G0 降级实现（功能保留） | 保真度/用户可见变化 |
 |---|---|---|---|---|---|---|
 | 1 | 员工登录/SSO | OIDC SSO + 服务端会话 | 云函数会话/JWT，SSO 回调 | BaaS Auth（可接 OIDC） | `local-realm` 本机账户（从员工表导出，同角色；本机口令哈希） | 非线上 SSO，工号/角色一致；入口保留 |
 | 2 | 收银下单（含收款） | 事务写单+库存+真实支付回调 | 云函数事务+支付适配器 | BaaS 表+RLS+支付云函数 | `local-collection` 事务写单+库存；支付走 `ledger-pending-sync`（现金/扫码记账/待支付单） | 在线扣款→记账/待同步；状态机完整 |
@@ -340,12 +396,12 @@ projects/<id>/
 4. **测试全绿**：业务测试 + 降级实现冒烟（待同步、打开补算、数据包交换、进程内 rpc 等）+ 权限测试（G0 跑 local-policy；G3/G4 跑 server-policy；RLS 档跑策略回归）；G0 本机多账户越权测试通过。
 5. **平台缺口为空**：`conversion-report.md` 仅含降级实现/平台缺口（缺降级配方）；平台缺口为 0 才可声称“全档位支持”，非 0 进平台待办并阻断该声明（不归咎项目）。安全/凭据组合不构成门禁失败，只生成运行环境风险告知（不阻断构建/部署）。
 
-### 0-C.9 延迟效果（Deferred Effect）普遍机制（功能不消失，不靠逐功能特例）
+### 0-C.9 延迟效果（Transactional Outbox / Deferred Effect 普遍机制，功能不消失，不靠逐功能特例）
 
-1. **用例执行**：完成本地可完成的一切（校验、扣库存、写单、写策略审计），把外部动作写成**意图记录**（幂等键、状态、重试计数、payload）并落本机 outbox（与业务写同事务/本地事务）。
-2. **平台生成的执行器按档位工作**：高档位立刻调用真实适配器执行意图，成功→已同步，失败/超时按策略重试；低档位（无网络/无服务端）执行器为本地记录器，意图保持“待同步”，UI 统一状态组件显示“待同步/延后”；上线/升档/导入数据包时同步适配器 drain outbox，按幂等键补做，冲突按策略（LWW/字段合并/人工）。
-3. **三个例子**：支付（高档实时扣款；G0 本地记账/收款单，订单进入“已付（记账）/待同步”，流程不缺环）；退款（高档实时原路退；G0 本地退款单 + 原路退挂起“待同步”，上线补做）；跨店同步（高档 WebSocket/中心库；G0 数据包导出/导入 + 同机广播，游标/冲突策略/幂等键都在数据模型里，升档即接通）。
-4. **开发配合点**：领域模型要有状态/幂等/版本（正常业务建模，也是可移植红线）；开发不写“这是降级模式”、不写平台分支。延迟效果默认开启；本机版显示“数据截至最近同步/导入时间”与“待同步 N 条”（平台统一组件，默认开启，可关）。
+1. **用例执行**：完成本地可完成的一切（校验、扣库存、写单、写策略审计），把外部动作写成**意图记录**（稳定 `idempotencyKey`、状态、重试计数、`attempt`、死信原因、payload、`aggregateId`）并落本机 outbox（与业务写同事务/本地事务）。**Outbox 语义是 at-least-once（不是 exactly-once）**：消费端必须用稳定 ID 幂等去重，重复投递只产生一次业务效果。
+2. **平台生成的执行器按档位工作**：高档位立刻调用真实适配器执行意图，成功→已同步，失败/超时按策略重试（指数退避+最大重试次数）→进入死信队列/对账清单；低档位（无网络/无服务端）执行器为本地记录器，意图保持“待同步”，UI 统一状态组件显示“待同步/延后”；上线/升档/导入数据包时同步适配器 drain outbox，按幂等键补做。**仅按聚合保序**（同一 `aggregateId` 顺序处理，跨聚合可并发）。**冲突策略五选一**：LWW / 字段级合并 / 服务端规则 / 人工裁决 / CRDT；**语义冲突必须由服务端/权威端校验**（不能让客户端自行裁决金额、库存、权限等语义冲突）。**对账**：按稳定 ID/游标/版本对比本地与权威状态，差异进人工/自动修复队列。
+3. **三个例子**：支付（高档实时扣款；G0 本地记账/收款单，订单进入“已付（记账）/待同步”，流程不缺环）；退款（高档实时原路退；G0 本地退款单 + 原路退挂起“待同步”，上线补做，重复回调幂等）；跨店同步（高档 WebSocket/中心库；G0 数据包导出/导入 + 同机广播，游标/冲突策略/幂等键都在数据模型里，升档即接通；按聚合保序，聚合间冲突按声明策略）。
+4. **开发配合点**：领域模型要有状态/幂等/版本/聚合 ID（正常业务建模，也是可移植红线）；开发声明交付语义/幂等键/保序维度/冲突策略，不写“这是降级模式”、不写平台分支。延迟效果默认开启；本机版显示“数据截至最近同步/导入时间”与“待同步 N 条/死信 N 条/冲突 N 条”（平台统一组件，默认开启，可关）。
 
 ## 一、执行模型差异（常驻进程 vs 云函数 vs 边缘函数）
 
@@ -512,11 +568,12 @@ Ports & Adapters（六边形架构）、Clean Architecture / Onion Architecture�
 - 垫片在常驻下可直通 Node 能力，在函数/边缘下切到平台可用实现；缺 API 由平台垫片/本地实现/降级配方补齐，功能保留；无配方才列平台缺口；业务代码不感知差异。
 - 垫片实现归 S77；本批先固定契约与静态规则，确保新代码不新增直接 Node API 依赖。
 
-### 4.4 目标平台画像与探针
+### 4.4 目标平台画像（Capability Profile）与探针实测
 
-- 目标平台画像（target profile）字段：`capabilityVector`（能力向量 C1–C9）、`trustModel`、`provides`（能力集合）、`limits`（超时/内存/请求体/无盘/无定时/禁引擎/API 缺失）、`entry`（入口契约与文件名）、`placement`（静态/函数/服务放哪）、`configGenerator`（API 基址、CORS/Cookie/Bearer、路由重写、密钥注入、上传布局、客户端适配器绑定）、`probe`（实测能力回填）。
-- 目标平台能力未实测（如热铁盒限制）标 `unknown`，不得当作 `provides`；构建期求解读 `capabilityVector`/`provides/limits`，不匹配时平台优先选降级实现/延迟实现（本机集合、outbox、数据包、端侧分片）或更高档位；无实现格列平台缺口，不报开发者错。
-- 画像 schema 与部署矩阵字段对齐归 S72；真实探针回填归 S77。
+- 目标平台画像字段：`capabilityProfile`（具名能力键，见 §0.0）、`trustModel`、`provides`（由数值/布尔能力派生，`null` 不得当 provides）、`limits`（全部数值化：`compute.cpuMs`/`compute.memoryMb`/`compute.wallClockSec`/`artifact.maxBytes`/`network.outboundConcurrency`/`network.subrequests`/`storage.quota`/`storage.itemMaxBytes`，未实测 `null`）、`entry`、`placement`、`configGenerator`、`probe`（探针回填结果）。**不允许用文字 `unknown` 作为契约值**；未测即 `null` 并进探针待办。
+- **探针脚本**：`platform/delivery/I01_build/tools/profile-probe.mjs` 以数值探针实测回填（可注入 mock 运行时做单测）。热铁盒已有事实：KV 单值上限 **65535 字符**（已折字节数需按 UTF-8 实测）、FAQ 已说明支持 WebSocket（服务端承载属③类）；其余内存/CPU/墙钟/包体/出站 HTTP 与并发/超时/WebSocket 实测待跑探针，未测前一律 `null`，不靠猜。参考行业量级：Cloudflare Workers 128 MB 内存、CPU 默认 30 s 可配到 5 min、同时出站连接 6、单次调用子请求配额（以官方文档为准，落画像作为量级参考，不作为本项目契约值）。
+- 目标画像未实测字段为 `null`，构建期求解读 `capabilityProfile/provides/limits`，能力不匹配时平台优先选降级实现/延迟实现（本机集合、outbox、数据包、端侧分片）或更高档位；无适配器格列平台缺口，不报开发者错。
+- 画像 schema 数值字段与部署矩阵对齐归 S72；真实探针回填归 S77/S80（热铁盒探针报告写入 `platform/governance/J02_docs/` 对应画像文档）。
 
 ### 4.5 三形态业务契约测试矩阵
 
@@ -540,13 +597,31 @@ Ports & Adapters（六边形架构）、Clean Architecture / Onion Architecture�
 
 **落地状态（诚实口径）**：本批已建契约级三形态测试 `platform/contracts/D08_port/tests/runtime-portability-contract.test.mjs`（用一个最小可移植用例跑常驻/函数模拟/边缘模拟 + 幂等/超时/并发/重试负例）；真实宿主入口生成器、平台垫片、dev 函数模式模拟器尚未接线，归 S77。
 
+### 4.5.1 端口适配器一致性套件（Adapter Conformance）× 档位矩阵
+
+- **每个端口一套 conformance suite**（`DocumentStore`/`KeyValueStore`/`BlobStore`/`IdentityProvider`/`PolicyDecisionPoint`/`Notifier`/`Clock`/`JobQueue`/`RealtimeChannel`/`RpcEndpoint`/`AuditLog` 等），同一套断言跑每个适配器（本地适配器、HTTP 适配器、浏览器长连接客户端适配器、进程内适配器）；断言只依赖端口业务语义，不依赖 HTTP/SQL 细节。
+- **必须跑矩阵**：适配器 × Tier Preset（G0–G6）× 能力开关（`network.outbound`/`network.inbound`/`realtime.duplex`/`compute.background`），并模拟 **离线/恢复/冲突/重复投递**：
+  - 离线：`network.outbound=false` 时写操作落 outbox/本地状态，读按本机集合/缓存，返回 `accepted_pending`/`queued` 语义；
+  - 恢复：恢复后 drain outbox（at-least-once），按稳定幂等键去重，仅按聚合保序，失败进重试/死信/对账；
+  - 冲突：五种策略（LWW/字段级合并/服务端规则/人工裁决/CRDT）各有用例，语义冲突由权威端判定；
+  - 重复投递：同一幂等键重复执行只产生一次业务效果。
+- **契约测试（Pact 式）**：HTTP 适配器对①类服务在所有 `network.outbound=true` 档跑同一套；②/③类按能力键跑或断言“不在该档提供”→ 应选降级实现。
+- **落地脚本**：`platform/delivery/I01_build/tools/adapter-conformance.mjs`（参考适配器 + 套件运行器 + 矩阵），测试 `platform/delivery/I01_build/tools/tests/port-adapter-conformance.test.mjs`；真实适配器接线归 S77/S80。
+
+### 4.5.2 可移植性静态分析器（`analyze`，替代人肉调研）
+
+- 脚本：`platform/delivery/I01_build/tools/portability-analyze.mjs`（`--json` 输出机器报告，`--md` 输出可读报告，默认扫描给定路径）。
+- 扫描本地运行时依赖：`node:*`/`bun:*`、`fs`、本地 SQLite 文件、`process.env`、原生 TCP 驱动（`mysql2`/`pg`/`mysql` 等）、`setTimeout`/`setInterval`、进程内 session、服务端 WebSocket/`http.createServer`/监听端口、后台 `worker_threads`/子进程、模块级可变状态；**不因使用远程 HTTP API 扣分**。
+- 输出：按文件/规则的命中清单、阻断项（需服务端承载或改适配器）、迁移评分（0–100，越高越可移植）、建议目标档集合（G0/G1/G3/G4）与仍需人工确认项。②/③类能力单独标注（`realtime.duplex`/`network.inbound`/`compute.background`）。
+- 对 10 个本机项目重跑 `analyze` 并与手判对照，差分修正规则；测试 `platform/delivery/I01_build/tools/tests/portability-analyzer.test.mjs`。真实业务项目的打分报告归 S77/S80 输出。
+
 ### 4.6 门禁规则
 
 | 规则 | 机器可判部分（静态门禁） | 人工审查部分（评审清单） |
 |---|---|---|
-| `R-PORT-01` 开发期可移植红线 | 扫项目业务源码：禁用 `node:*`/`fs`/`path`/`child_process`/`net`/`worker_threads`/`http`/`https`/`os`/`stream`/`crypto`/`buffer`/`sqlite` 直引；禁 `process.env`；禁本地盘读写 API；禁隐式定时器/Worker；禁直接 `req.socket`/`res.end`/`res.write`；模块顶层 `let/var` 与状态型 `new Map/Set` 基线只减不增；禁原生依赖 | 模块级可变语义（是否误当静态常量）、顶层重 I/O 语义、锁/队列/进度是否外置、事务边界、幂等键设计 |
-| `R-PORT-02` 三形态契约测试 | 同一业务契约测试跑常驻/函数模拟/边缘模拟（含重复投递、超时、并发、重试负例）；测试矩阵登记 verified | 业务是否真的无状态、长任务是否走 outbox、外部触发是否同一业务代码 |
-| `R-PORT-03` 不可机器判定项清单 | 由本契约第二节与 `runtime-portability.md` 清单人工逐项核查（写进评审记录） | 全部 2.1–2.10 条红线 |
+| `R-PORT-01` 开发期可移植红线 + 迁移分析 | 静态门禁扫项目业务源码：禁用 `node:*`/`fs`/`path`/`child_process`/`net`/`worker_threads`/`http`/`https`/`os`/`stream`/`crypto`/`buffer`/`sqlite` 直引；禁 `process.env`；禁本地盘读写 API；禁隐式定时器/Worker；禁直接 `req.socket`/`res.end`/`res.write`；模块顶层 `let/var` 与状态型 `new Map/Set` 基线只减不增；禁原生依赖；`portability-analyze.mjs` 按本地依赖清单输出迁移评分报告（不因远程 HTTP API 扣分） | 模块级可变语义、顶层重 I/O、锁/队列/进度外置、事务边界、幂等键/交付语义/保序/冲突策略、端口技术中立、依赖方向（core 不 import 框架/驱动/DB/HTTP 客户端，R-ARCH-02/03） |
+| `R-PORT-02` 三形态契约测试 + 适配器一致性矩阵 | 同一业务契约测试跑常驻/函数模拟/边缘模拟（含重复投递、超时、并发、重试负例）；每端口 adapter conformance × 每档矩阵跑离线/恢复/冲突/重复投递模拟；HTTP 适配器跑所有 `network.outbound=true` 档（含静态浏览器模拟），②/③类按 `realtime.duplex`/`network.inbound` 断言；测试矩阵登记 verified | 业务是否真的无状态、长任务是否走 Transactional Outbox、外部触发是否同一业务代码、是否把技术词写进端口 |
+| `R-PORT-03` 不可机器判定项清单 | 由本契约第二节与 `runtime-portability.md` 清单人工逐项核查（写进评审记录）；外部服务按①/②/③分类、冲突策略与语义冲突权威端校验、at-least-once 幂等消费、仅按聚合保序、重试/死信/对账 | 全部 2.1–2.10 条红线；迁移报告 `analyze` 结论与人工复核 |
 
 **基线只减不增**：`platform/governance/J03_rules/门禁/可移植红线基线.json` 记录现有项目业务源码中的存量违规（按 `规则|文件` 计数）。门禁规则：
 - 新增违规文件或某文件某规则计数高于基线 → 红灯；
@@ -594,3 +669,5 @@ Ports & Adapters（六边形架构）、Clean Architecture / Onion Architecture�
 4. 三形态契约测试（T0 浏览器 / T1 函数模拟 / T2 常驻 / 边缘更严 + 幂等/超时/并发/重试负例 + 派生 maxTier/requires 与降级实现配方/平台缺口）通过，并登记测试矩阵 verified。
 5. 执行卡更新：S72 目标画像/交付矩阵加用例等级与执行限制/探针字段，S77 加入口生成器/垫片/函数模式模拟/投影流水线/门禁，S80 样板与脚手架自动写用例等级与交付档；总表新增 S71B 行并含“门店月结报表”端到端走查。
 6. 全量门禁通过；不改运行时代码，不 push。
+
+7. **S71D 行业标准纠错**：端口只用业务语言命名（无“HTTP 服务类端口”）；外部服务①/②/③三分法；构建期适配器投影（Composition Root Projection）不改业务代码；Transactional Outbox（at-least-once/稳定幂等键/按聚合保序/重试死信对账/冲突五策略+语义冲突权威校验）；Capability Profile 具名能力键与数值字段（`null` 未实测）；安全 L2 一等公民 + 风险告知 + 升级路径；`adapter-conformance.mjs` 每端口套件 × 档矩阵、`portability-analyze.mjs` 迁移评分报告与 `profile-probe.mjs` 探针脚本已落地并测试通过。

@@ -27,7 +27,7 @@
 - `directFromBrowser`: `allowed-with-user-token | readonly-public-only | forbidden`
 - `authIntegration`: `none` 或具体信任链（如 `postgrest-jwt` / `baas-auth`）
 
-Turso 标 `rowSecurity: none`、`credentialScope: db-wide|db-per-tenant`、`directFromBrowser: readonly-public-only|forbidden`；纯静态按用户/角色控权时平台默认**降级实现**（本机集合 `local-collection` + `local-policy` + outbox/数据包交换，功能与页面入口保留，标注“单机版/待同步”），也可交付到有服务端的更高档位（`server-policy`），不报开发者错、不默认裁功能；凭据暴露只生成“运行环境风险告知”。能力字段语义、平台派生授权模型、R1–R5 与风险告知见 [`security-projection.md`](./security-projection.md)，数据端分级 L0–L3 同见该契约 §一。
+Turso 标 `rowSecurity: none`、`credentialScope: db-wide|db-per-tenant`、`directFromBrowser: readonly-public-only|forbidden`；**数据端口技术中立**：端口是 `DocumentStore`（业务语言），`local-collection` 与 `http-document-store` 是它的本地/HTTP 适配器，HTTP/SQL 不出现在端口名。Turso/MySQL HTTP Data API/OSS/REST 属外部服务①类（HTTP 请求-响应）；在 `network.outbound=true` 的静态浏览器与 G1–G6 共用同一 HTTP 适配器（`tier-independent`），不按档换、不在“能不能跑”设限；数据端能力只说明是否有 RLS/用户级令牌。静态直连 + 用户令牌 + RLS 是 L2 一等公民（Supabase 官方模型：publishable key 可公开，service/secret key 仅服务端）；无 RLS/特权密钥进客户端时生成风险告知 + 平台升级选项（短时用户令牌/OIDC+PKCE/代理函数/列加密/allowlist/换 L2 库）由使用人决定；只有离线（`network.outbound=false`）或本机数据才用 `local-collection` + `local-policy` + outbox/数据包交换。②/③类（浏览器长连接/入站 webhook/原生 TCP/常驻消费）按 `realtime.duplex`/`network.inbound`/`compute.background` 判定，不等于①②类通用。能力字段语义、平台派生授权模型、R1–R5 与风险告知见 [`security-projection.md`](./security-projection.md)，数据端分级 L0–L3 同见该契约 §一。
 
 ## 数据契约与同步状态（S71C 架构对齐）
 - 实体数据契约统一带 `id / userId / tenantId / version / syncState`（`pending | synced | conflict`，可选但推荐）与必要的同步游标/冲突策略声明；数据契约是单一源，由平台生成远端迁移、本地集合结构/索引与 RLS 编译。

@@ -14,7 +14,7 @@
   - 云函数支持 PHP / Node.js / Python（`.node.js` 文件形态）；
   - 内置 KV 数据库（Database 类，值只能是字符串，≤65535 字符；用不用是自由选配，不是形态约束）；
   - 官方 FAQ 明确支持 WebSocket 长连接；
-  - **未核实（记 `unknown`，不许猜）**：函数出站 HTTP/TCP 是否开放；函数超时/内存/包体积上限；能否用 npm 依赖；是否有定时触发。
+  - **未核实（画像字段记 `null`，探针待测，不许猜）**：函数出站 HTTP/TCP 是否开放；函数超时/内存/包体积上限；能否用 npm 依赖；是否有定时触发。热铁盒 KV 单值上限 65535 字符为已知数值；FAQ 已有 WebSocket（服务端承载属③类）；其余由 `profile-probe.mjs` 实测回填。
 - 旧 headless-shell 热铁盒契约中「不支持 WebSocket / 不支持长驻 / 不支持定时」是当时记录，不作为新事实；本仓口径以上述基线为准，不照抄旧记录当云函数能力上限。
 
 ---
@@ -40,7 +40,8 @@
 
 ## 第二段 · 载体 provides（hostingForms）
 
-载体只声明宿主提供哪些能力，**不绑定适配器**。S71B 安全轴要求目标画像/载体声明安全相关能力：能否出站（`outboundHttp`，热铁盒现为 `unknown`）、加密与编码垫片（crypto/HMAC/SHA-256/base64/TextEncoder）、能否注入服务端密钥、支持的会话方式与授权模型（`server/database-rls/token-scope`）与 `provides.security`；这些字段与数据端 `security` 能力一起参与 [`security-projection.md`](./security-projection.md) 的安全投影处理（信任模型匹配 + 降级实现 + 风险告知，不做安全硬拒绝）。取值：`true`（已核实提供）/ `false`（已核实不提供）/ `unknown`（未核实，不许猜）。目标画像同时声明**能力向量 `capabilityVector`（C1–C9）**：计算位置、进程生命周期、持久化与查询、网络可达、跨设备协作、信任边界与密钥、外部真实服务、资源上限、渲染宿主；G0–G6 只是常用预设向量（映射见 [`runtime-portability.md`](./runtime-portability.md) §0.0）。原有 provides 键集与 C1–C9 对齐并保留：`processModel`、`runtimeNode`、`persistentFs`、`outboundHttp`、`outboundTcp`、`websocket`、`cronTrigger`、`npmDeps`、`browser`、`platformApi`、`nodeSqlite`、`staticAssets`、`envInjection`、`limits`；并增 `trustModel`（device-owner / shared）与 `provides.security`（认证/授权模型、密钥注入、垫片）。
+载体只声明宿主提供哪些能力，**不绑定适配器**。目标画像/载体声明 Capability Profile 具名能力键（`compute.location`/`compute.background`/`compute.cpuMs`/`compute.memoryMb`/`compute.wallClockSec`/`storage.persistent`/`storage.quota`/`storage.itemMaxBytes`/`network.outbound`/`network.inbound`/`network.outboundConcurrency`/`network.subrequests`/`realtime.duplex`/`secrets`/`collab.crossDevice`/`integrations.external`/`trust.model`/`artifact.maxBytes`/`render.host`/`browser`）与 `provides.security`（加密/编码垫片、能否注入服务端密钥、支持的认证/授权模型）；**数值字段为数字或 `null`（未实测），不再用文字 `unknown`**；未实测项由 `profile-probe.mjs` 回填。参考行业量级：Cloudflare Workers 128 MB 内存、CPU 默认 30 s 可配到 5 min、同时出站连接 6、单次子请求配额（量级参考，不写死为本项目契约值）。
+**外部服务三分法**：① HTTP(S) 请求-响应 + `network.outbound=true` + CORS/鉴权匹配 → 全联网档 `tier-independent`（静态浏览器/G1–G6 共用同一 HTTP 适配器）；② 浏览器原生长连接客户端（WebSocket/SSE）→ 需 `realtime.duplex` 含客户端；③ 入站 webhook、原始 TCP/SMTP/AMQP、服务端长驻 WebSocket、队列消费 → 需 `network.inbound`/`compute.background` 服务端承载，不通用。**端口技术中立**：`DocumentStore`/`KeyValueStore`/`BlobStore`/`IdentityProvider`/`PolicyDecisionPoint`/`Notifier` 等是端口，HTTP 是适配器协议；同一端口可同时有本地与 HTTP 适配器。`network.outbound` 是①类 HTTP 适配器可用性的唯一门；离线档才需本地替代 + 延迟效果。原有 provides 键集保留并映射：`processModel`、`runtimeNode`、`persistentFs`、`outboundHttp`、`outboundTcp`、`websocket`、`cronTrigger`、`npmDeps`、`browser`、`platformApi`、`nodeSqlite`、`staticAssets`、`envInjection`、`limits`；并增 `trustModel` 与 `provides.security`。G0–G6 只是 Tier Preset 预设组合，求解按具名能力键。
 
 ### static · 静态托管
 - `processModel`：`none`；`runtimeNode`：`none`（浏览器执行，无 Node 运行时）
@@ -49,12 +50,12 @@
 - `platformApi`：`false`；`nodeSqlite`：`false`
 - `staticAssets`：静态 CDN / 整目录覆盖式上传（`kinds/static.yaml`：verify `http-401-ok`，fingerprint）
 - `envInjection`：构建期注入公开配置（无服务端密钥）
-- `limits`：无服务端进程，应用根不装配（C05 传入 static 直接说明不可运行）；服务端能力全部缺位，数据与外部调用只能依赖浏览器或外部 HTTP 服务。
+- `limits`：无服务端进程，应用根不装配（C05 传入 static 直接说明不可运行）；服务端能力全部缺位，数据与外部调用只能依赖浏览器或外部①类 HTTP 服务；②/③类在此载体不可用。
 
 ### paas · 托管平台（Vercel / Netlify / Render / Zeabur 类）
 - `processModel`：`always-on`；`runtimeNode`：node（平台托管，版本随构建配置/平台）
-- `persistentFs`：`unknown`；`outboundHttp`：`true`；`outboundTcp`：`true`；`websocket`：`true`
-- `cronTrigger`：`unknown`；`npmDeps`：`true`；`browser`：`false`；`platformApi`：`false`；`nodeSqlite`：`unknown`
+- `storage.persistent`：`null`；`network.outbound`：`true`；`realtime.duplex`：`server-duplex`；`secrets`：`true`
+- `compute.background`：`null`；`browser`：`false`；`platformApi`：`false`
 - `staticAssets`：平台托管构建产物与静态 CDN（`kinds/paas.yaml`：verify `http-200`，fingerprint）
 - `envInjection`：平台侧环境变量注入
 - `limits`：本地文件系统是否可持久取决于平台/实例配置（未核实 → `unknown`）；常驻或按需启动的服务端应用根，平台负责构建与回滚。
@@ -69,7 +70,7 @@
 
 ### container · 容器（Compose / K8s / Cloud Run）
 - `processModel`：`always-on`；`runtimeNode`：node（镜像内固定版本）
-- `persistentFs`：`unknown`；`outboundHttp`：`true`；`outboundTcp`：`true`；`websocket`：`true`；`cronTrigger`：`true`
+- `storage.persistent`：`null`；`network.outbound`：`true`；`realtime.duplex`：`server-duplex`；`secrets`：`true`；`cronTrigger`：`true`
 - `npmDeps`：`true`；`browser`：`false`；`platformApi`：`false`；`nodeSqlite`：`true`
 - `staticAssets`：镜像内应用托管（`kinds/container.yaml`：verify `http-healthz`）
 - `envInjection`：容器环境变量 / Secret 注入
@@ -77,8 +78,8 @@
 
 ### edge · 边缘（Workers / 边缘函数）
 - `processModel`：`request-scoped`；`runtimeNode`：边缘运行时（非完整 Node，API 受限）
-- `persistentFs`：`false`；`outboundHttp`：`true`；`outboundTcp`：`unknown`；`websocket`：`true`
-- `cronTrigger`：`unknown`；`npmDeps`：`false`；`browser`：`false`；`platformApi`：`true`；`nodeSqlite`：`false`
+- `compute.location`：`edge`；`storage.persistent`：`false`；`network.outbound`：`true`；`network.inbound`：`true`；`realtime.duplex`：`null`；`compute.memoryMb`：`null`（以平台官方数值回填）；`compute.cpuMs`：`null`
+- `compute.background`：`null`；`browser`：`false`；`platformApi`：`true`
 - `staticAssets`：边缘站点 + 边缘函数（`kinds/edge.yaml`：verify `http-200`）
 - `envInjection`：平台环境变量/Secret 绑定
 - `limits`：无长驻内存、无本地文件系统、无 `node:sqlite`；受限 CPU/内存/子请求数；按比例放量，回滚=切回上一版本。
@@ -86,11 +87,11 @@
 ### serverless · 函数（Lambda / 云函数）
 - `processModel`：`request-scoped`（**函数入口（handler）形态：请求级无状态，适配器由兼容性检查选定**；不写死 remote/http 通道）
 - `runtimeNode`：node（平台提供；热铁盒云函数支持 PHP / Node.js `.node.js` / Python）
-- `persistentFs`：`false`；`outboundHttp`：`unknown`；`outboundTcp`：`unknown`；`websocket`：`true`
-- `cronTrigger`：`unknown`；`npmDeps`：`unknown`；`browser`：`false`；`platformApi`：`true`；`nodeSqlite`：`unknown`
+- `compute.location`：`request-server`；`storage.persistent`：`false`；`network.outbound`：`null`（热铁盒探针待测）；`network.inbound`：`true`（函数入口）；`realtime.duplex`：`server-duplex`（热铁盒 FAQ 支持 WebSocket，服务端承载）；`secrets`：`true`（服务端环境注入）
+- `compute.background`：`null`（定时触发待测）；`browser`：`false`；`platformApi`：`true`
 - `staticAssets`：静态 CDN 托管（热铁盒：静态 CDN + 自动部署；`kinds/serverless.yaml`：verify `invoke-once`）
 - `envInjection`：平台环境变量注入
-- `limits`：热铁盒事实基线见文首「事实基线与口径」；函数级超时/内存/包体积上限未核实，不在契约内写死数值；模块级装配须可复用（只创建一次）；版本+别名切换，回滚=别名指回旧版本。
+- `limits`：热铁盒事实基线见文首「事实基线与口径」；数值字段 `compute.cpuMs`/`compute.memoryMb`/`compute.wallClockSec`/`artifact.maxBytes`/`network.outboundConcurrency` 未实测记 `null`，由 `profile-probe.mjs` 回填，不在契约内写死猜测值；`storage.itemMaxBytes` 已知 KV 65535 字符（UTF-8 字节待实测；100 字节/字符上限 65535 字符）；模块级装配须可复用（只创建一次）；版本+别名切换，回滚=别名指回旧版本。
 
 ---
 

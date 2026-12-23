@@ -94,7 +94,7 @@ const steps = [
   ['可移植红线门禁自测', ['governance/J03_rules/门禁/检查可移植红线.mjs', '--self-test'], '*'],
   ['换挡 diff 归零门禁（R-PORT-04）', ['governance/J03_rules/门禁/检查换挡diff.mjs'], '*'],
   ['换挡 diff 归零门禁自测', ['governance/J03_rules/门禁/检查换挡diff.mjs', '--self-test'], '*'],
-  ['运行时可移植三形态契约测试（R-PORT-02）', ['--test', 'contracts/D08_port/tests/runtime-portability-contract.test.mjs'], '*'],
+  ['运行时可移植三形态契约测试（R-PORT-02）', ['--test', 'contracts/D08_port/tests/runtime-portability-contract.test.mjs', 'delivery/I01_build/tools/tests/development-contract.test.mjs', 'delivery/I01_build/tools/tests/port-adapter-conformance.test.mjs', 'delivery/I01_build/tools/tests/portability-analyzer.test.mjs', 'delivery/I01_build/tools/tests/project-projection.test.mjs', 'delivery/I01_build/tools/tests/profile-probe.test.mjs'], '*'],
   ['安全投影契约测试（R-SEC-03）', ['--test', 'contracts/D08_port/tests/security-projection-contract.test.mjs'], '*'],
   ['书写规范（基线只减不增）', ['governance/J03_rules/门禁/检查书写规范.mjs'], '*'],
   ['帮助一致性（R-HELP-01）', ['governance/J03_rules/门禁/检查帮助.mjs', '--strict'], '*'],
