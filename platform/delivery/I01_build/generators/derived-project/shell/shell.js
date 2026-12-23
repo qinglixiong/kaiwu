@@ -370,8 +370,10 @@
     const theme = c && c.theme ? c.theme : document.documentElement.dataset.theme || 'light';
     const css = needs === 'design' ? D.css.design : D.css.base;
     const entryHash = typeof n.h === 'string' ? n.h : '';
+    /* 主题 id 取文档根已注入的 data-brand（生成器按项目 theme 写入），回落产物内记录的项目主题；不写死主题名 */
+    const siteBrand = document.documentElement.dataset.brand || D.project.theme || 'standard';
     stage.srcdoc =
-      '<!doctype html><html lang="zh-CN" data-brand="cockpit" data-theme="' + theme + '"><head><meta charset="utf-8">' +
+      '<!doctype html><html lang="zh-CN" data-brand="' + escAttr(siteBrand) + '" data-theme="' + theme + '"><head><meta charset="utf-8">' +
       '<meta name="viewport" content="width=device-width,initial-scale=1"><style>' + css + '</style>' +
       (entryHash ? '<script>window.__ENTRY_HASH__=' + JSON.stringify(entryHash).replace(/</g, '\\u003c') + ';<\/script>' : '') +
       '</head><body>' +

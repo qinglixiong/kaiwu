@@ -13,6 +13,7 @@ import {
   buildWorkbenchRoutes,
   collectWorkbenchStandaloneCss,
   composeWorkbenchStandalonePage,
+  loadConfigTheme,
 } from './render.mjs';
 import { makeWorkbenchChunk } from './chunks.mjs';
 
@@ -23,6 +24,7 @@ const outDir = path.join(skeleton, 'design-system/A10_design_system/dist/workben
 const checkOnly = process.argv.includes('--check');
 
 const projection = await renderWorkbenchProjection({ skeleton });
+const workbenchTheme = await loadConfigTheme();
 const chunkIdByKey = new Map();
 const chunkFiles = new Map();
 for (const component of projection.components) {
@@ -36,7 +38,7 @@ for (const component of projection.components) {
 const routes = buildWorkbenchRoutes(projection.components, chunkIdByKey);
 
 const files = new Map();
-files.set('index.html', composeWorkbenchStandalonePage(projection, { routes }));
+files.set('index.html', composeWorkbenchStandalonePage(projection, { routes, theme: workbenchTheme }));
 files.set('assets/workbench.css', collectWorkbenchStandaloneCss(skeleton, projection));
 files.set('assets/workbench.js', projection.runtime);
 for (const [id, code] of chunkFiles) files.set(`data/chunks/${id}.js`, code);
