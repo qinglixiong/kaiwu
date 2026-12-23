@@ -229,7 +229,7 @@
       "planning_fields": [
         "套清单（tokens/theme/shell/contract/component recipe/icon/font/motion 各几套、目录名）",
         "轴（各自领域内复用基线/新增变体/不开轴；不做跨域混写）",
-        "契约（DTCG $type/$value、语义槽位名、几何 sh/ca 组、壳槽位 12 槽与能力状态、组件 manifestRef、动效令牌与 reduced-motion 规范）",
+        "契约（DTCG $type/$value、语义槽位名、壳自持几何变量 --sh-*/--ca-*/--cr-*、壳槽位 12 槽与能力状态、组件 manifestRef、动效令牌与 reduced-motion 规范）",
         "开关与绑定时机（项目只配 shell 与 theme；缺省取 shell.config.mjs design.shell/design.theme；theme/shell 运行期切换，前端资源构建期）",
         "兼容矩阵（不再设壳×主题矩阵；只登记 shell×component recipe×frontend 的同域约束与 requires/excludes，任意壳×任意主题默认允许）",
         "过渡与退出（双套并存、回退路径、退出条件）",
@@ -246,13 +246,13 @@
       "placement": [
         {
           "layer": "A10",
-          "artifact": "tokens/primitives.json、tokens/semantic.json、tokens/semantic.dark.json",
-          "contract": "DTCG 格式；基础令牌唯一源；组件只消费语义槽位，不写裸值"
+          "artifact": "tokens/primitives.json、tokens/semantic/<类别>.json（语义角色分片）",
+          "contract": "DTCG 格式；基础令牌唯一源；组件只消费语义槽位，不写裸值；旧 semantic.json / semantic.dark.json 已退役"
         },
         {
           "layer": "A10",
-          "artifact": "themes/<name>/theme.json",
-          "contract": "a10/theme@1 overrides，只覆盖语义令牌值（色/字体/字号/行高/圆角/阴影）；不写布局/槽位/组件结构，不写主题名分支"
+          "artifact": "themes/<name>/{theme.json,palette.json,light/<类别>.json,dark/<类别>.json}",
+          "contract": "a10/theme@2 小清单（theme.json 只留 $schema/name/description/modes/files/extends）；角色值只在 light/dark 分片覆语义角色；不写布局/槽位/组件结构，不写主题名分支；旧 overrides/overridesDark/内联 palette 已退役"
         },
         {
           "layer": "A10",
@@ -288,7 +288,7 @@
         "任意壳×任意主题默认允许，不设壳×主题兼容矩阵、不设外观包组合预设，只要守令牌边界即可",
         "项目配置只留 shell 与 theme，缺省取 shell.config.mjs 的 design.shell/design.theme；不再有项目 appearance 字段",
         "验收台默认壳保留原样；驾驶舱五区是可选第二套壳/壳变体，不是主题",
-        "组件只消费语义槽位 var(--…)，同槽位在主题/组件配方用 overrides 覆盖；壳与壳内配方不得解释主题名"
+        "组件只消费语义槽位 var(--…)，角色值由主题 light/dark 分片覆盖；壳与壳内配方不得解释主题名"
       ],
       "evidence": [
         "表现契约 + 同视口同状态并排截图/像素差异阈值",
@@ -353,14 +353,14 @@
         "design-system/A10_design_system/shells/console",
         "design-system/A10_design_system/components/table/default",
         "design-system/A10_design_system/components/button/default",
-        "design-system/A10_design_system/tokens/semantic.json"
+        "design-system/A10_design_system/tokens/semantic"
       ],
       "checklist": [
         "识别对象：令牌/主题/壳/组件配方/动效/图标/字体（可多套同批）",
         "冻结 Golden Master：截图+DOM+计算样式+几何+动效 token 原文",
-        "填 ⓪ 套规划（含 shell×theme×组件兼容矩阵与绑定时机）",
+        "填 ⓪ 套规划（任意壳×任意主题默认允许；只登记 shell×组件 recipe×前端的同域约束与绑定时机）",
         "写逐文件映射：原样式文件→A10 目标件；结构→A01，行为→A02，绑定→A08",
-        "值照原、格式按 A10 落盘：DTCG 令牌→主题 overrides→壳/组件 appearance/look.css→清单/护照",
+        "值照原、格式按 A10 落盘：DTCG 令牌→主题小清单+palette+light/dark 分片→壳/组件 appearance/look.css→清单/护照",
         "补表现对照证据与一致性测试；跑本类门禁与 检查全部.mjs",
         "登记内化登记（asset_classes 含 AC02）+ 选型套登记 + ADR/债"
       ],

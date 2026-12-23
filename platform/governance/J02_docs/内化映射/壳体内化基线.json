@@ -502,5 +502,35 @@
       ],
       "note": "当前无 appearance 机制"
     }
+  },
+  "migrationNotes": {
+    "schema": "kaiwu/shell-baseline-migration@1",
+    "updatedAt": "2026-12-23",
+    "adrs": ["ADR-0051"],
+    "proseSource": "platform/governance/J02_docs/内化映射/壳体内化基线.md",
+    "identity": {
+      "consoleProjectTheme": "cockpit",
+      "panelRadius": "10px",
+      "panelRadiusSource": "radius.10 基础刻度；cockpit 主题 radius.surface={radius.10}",
+      "shellPrivateVars": {
+        "console": "--sh-*",
+        "cooladmin": "--ca-*",
+        "consoleReview": "--cr-*"
+      }
+    },
+    "knownDiffs": [
+      {
+        "shell": "console",
+        "change": "几何 30/2/232/120/320/400/240/280/24/12/768 不变，迁壳自持 --sh-*（src/geometry.mjs ↔ look.css ↔ appearance.json 三方对账）；旧壳角色变量退役，绑 L2 语义角色"
+      },
+      {
+        "shell": "cooladmin",
+        "change": "几何 255/67/46/66/36/50/40/26/10/768 不变，迁壳自持 --ca-*；--ca-view-radius 删除，视图圆角绑 --radius-control（6px 等价）；侧栏 chrome 色迁 color.shell.sidebar-*"
+      },
+      {
+        "shell": "consoleReview",
+        "change": "旧 slot/foot/group/indent 变量退役，槽位迁壳自持 --cr-*；--radius-2(8px) → --radius-surface(cockpit 10px)；--space-2 → --space-inset-xs；字体迁 --text-caption/--text-body；--cr-* 与 geometry/app-shell/contract.json 逐一对应"
+      }
+    ]
   }
 }

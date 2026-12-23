@@ -48,7 +48,7 @@
       "guideLabel": "动效",
       "rule": "时长只取 `--motion-duration-fast / base / slow` 三档令牌，不写裸 `120ms`、`0.2s` 之类字面时长",
       "counterexample": "`transition: width 0.2s ease-in-out;` 写死时长，reduce 下不归零",
-      "source": "WCAG 2.2 AA（2.3.3 动态动画）、CSS Media Queries `prefers-reduced-motion`、本项目 `--motion-duration-*` 与 `--motion-ease-*` 令牌。"
+      "source": "WCAG 2.2 AA（2.3.3 动态动画）、CSS Media Queries `prefers-reduced-motion`、本项目 `--motion-duration-*` 与 `--motion-ease-*` 令牌；机读规则见 `rules.json`（M-01..M-05），口径正本见 `../docs/令牌与主题规范.md` §11。"
     },
     {
       "id": "M-02",
@@ -56,7 +56,7 @@
       "guideLabel": "动效",
       "rule": "缓动只取 `--motion-ease-standard / enter / exit`，不写裸 `ease`、`ease-in-out` 或 `cubic-bezier(...)`",
       "counterexample": "`transition: transform 200ms cubic-bezier(0.7,0.3,0.1,1);` 曲线绕过令牌",
-      "source": "WCAG 2.2 AA（2.3.3 动态动画）、CSS Media Queries `prefers-reduced-motion`、本项目 `--motion-duration-*` 与 `--motion-ease-*` 令牌。"
+      "source": "WCAG 2.2 AA（2.3.3 动态动画）、CSS Media Queries `prefers-reduced-motion`、本项目 `--motion-duration-*` 与 `--motion-ease-*` 令牌；机读规则见 `rules.json`（M-01..M-05），口径正本见 `../docs/令牌与主题规范.md` §11。"
     },
     {
       "id": "M-03",
@@ -64,7 +64,7 @@
       "guideLabel": "动效",
       "rule": "进入用 `enter`、退出用 `exit`，其余通用过渡用 `standard`；同一动作的进出曲线方向一致",
       "counterexample": "抽屉退出仍用 `enter` 曲线，回弹方向反了",
-      "source": "WCAG 2.2 AA（2.3.3 动态动画）、CSS Media Queries `prefers-reduced-motion`、本项目 `--motion-duration-*` 与 `--motion-ease-*` 令牌。"
+      "source": "WCAG 2.2 AA（2.3.3 动态动画）、CSS Media Queries `prefers-reduced-motion`、本项目 `--motion-duration-*` 与 `--motion-ease-*` 令牌；机读规则见 `rules.json`（M-01..M-05），口径正本见 `../docs/令牌与主题规范.md` §11。"
     },
     {
       "id": "M-04",
@@ -72,7 +72,7 @@
       "guideLabel": "动效",
       "rule": "减少动效：CSS 经令牌取值自动归零；JS 滚动 / 位移在 `matchMedia('(prefers-reduced-motion: reduce)').matches` 时跳过非必要动效",
       "counterexample": "reduce 下仍 `scrollTo({ behavior: 'smooth' })` 或继续跑位移动画",
-      "source": "WCAG 2.2 AA（2.3.3 动态动画）、CSS Media Queries `prefers-reduced-motion`、本项目 `--motion-duration-*` 与 `--motion-ease-*` 令牌。"
+      "source": "WCAG 2.2 AA（2.3.3 动态动画）、CSS Media Queries `prefers-reduced-motion`、本项目 `--motion-duration-*` 与 `--motion-ease-*` 令牌；机读规则见 `rules.json`（M-01..M-05），口径正本见 `../docs/令牌与主题规范.md` §11。"
     },
     {
       "id": "M-05",
@@ -80,7 +80,7 @@
       "guideLabel": "动效",
       "rule": "装饰性无限动画（spinner、呼吸点、自动轮播）在 reduce 下停用；只保留必要的状态反馈",
       "counterexample": "reduce 下 spinner 仍无限旋转、轮播仍自动翻页",
-      "source": "WCAG 2.2 AA（2.3.3 动态动画）、CSS Media Queries `prefers-reduced-motion`、本项目 `--motion-duration-*` 与 `--motion-ease-*` 令牌。"
+      "source": "WCAG 2.2 AA（2.3.3 动态动画）、CSS Media Queries `prefers-reduced-motion`、本项目 `--motion-duration-*` 与 `--motion-ease-*` 令牌；机读规则见 `rules.json`（M-01..M-05），口径正本见 `../docs/令牌与主题规范.md` §11。"
     },
     {
       "id": "S-01",

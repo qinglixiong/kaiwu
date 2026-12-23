@@ -148,6 +148,18 @@
       "due": "2027-06-21",
       "source_adr": "ADR-0035",
       "status": "repaid"
+    },
+    {
+      "id": "TD-0013",
+      "title": "页面级像素截图视觉回归（重型视觉回归设施）未建设",
+      "principal": "当前未接入浏览器截图/像素 diff 视觉回归流水线；表现等价靠现有轻量信号守门：DOM 结构/类名、壳契约几何对账、明暗对比度、主题分片 chunk smoke（theme-switch-smoke.test.mjs）。补齐截图基线、阈值与 CI 约 5-10 人日。",
+      "interest_metric": "主题/壳/组件的像素级视觉漂移只能在上述轻量信号层面发现，无自动像素回归兜底；视觉争议需人工对照 Golden Master。",
+      "repair_trigger": "出现视觉漂移争议、首批对外项目交付需要回归基线时；或到期复审。",
+      "owner": "design-system/A10_design_system · 治理者",
+      "risk_acceptor": "治理者",
+      "due": "2027-06-21",
+      "source_adr": "ADR-0051",
+      "status": "accepted"
     }
   ]
 }

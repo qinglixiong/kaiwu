@@ -1,17 +1,27 @@
 #!/usr/bin/env node
 // 门禁 R-DOM-01 / R-CFG-01：设计领域互斥 + 项目配置边界（A10 / 项目）
-//   1) 主题（themes/<主题>/theme.json）只覆盖语义令牌值（color/radius/text/size/elevation），
-//      不得含布局 / 槽位 / 组件结构 / 动效字段；
-//   2) 壳样式（A10 shells/*/look.css 与 J10 验收台手写壳 shell.css、view.css）：
-//      不得写死色值 / 实名字体 / raw 圆角数值，不得按主题名分支（[data-brand|data-theme|data-appearance=…]）；
-//   3) 组件样式（components/<组件>/<方案>/look.css）：不得写死色值、不得按主题名分支；
-//   4) 页面（projects/*/modules 与 A01_view/src）：不得内联主题色（壳布局类由 检查壳契约 守）；
-//   5) 项目配置（projects/*/project.json）：不得出现 appearance 字段；shell / theme 若写必须指向真实存在；
-//      项目源码不得出现 data-appearance 属性。
+// 四层口径（规范正本 A10/docs/令牌与主题规范.md、ADR-0051）：
+//   L1 primitives → L2 固定语义角色（tokens/semantic/<类别>.json）→ L3 壳/组件/页面只绑角色 → L4 主题同构填值
+// 1) 旧结构退役：tokens/semantic.json、semantic.dark.json、semantic/_shell-legacy.json 不得存在；
+// 2) 主题（经共享 resolver 解析全部 context）：theme.json 仅小清单字段，无 $value/overrides/overridesDark/内联 palette；
+//    分片只允许 color/text/radius/elevation/space/size 组，叶子只允许引用 primitives 或本主题 palette，不写裸值；
+// 3) 壳样式（shells/*/look.css 与验收台手写壳 shell.css/view.css）：无裸色值/实名字体/裸圆角/裸时长/主题名分支，
+//    不直接引用 L1 基础刻度变量；壳私有几何变量（--sh-*/--ca-*/--cr-*）由壳自持，不属于语义层；
+// 4) 组件样式（components/<组件>/<方案>/look.css、appearance.json）：无裸色值/主题名分支，不直接引用 L1 刻度变量；
+// 5) 页面（projects/*/modules 与 A01_view/src）：不内联主题色；
+// 6) 项目配置（projects/*/project.json）：只留 shell 与 theme；不得有 appearance/brand；源码不得出现 data-appearance。
 // 用法：node governance/J03_rules/门禁/检查领域互斥.mjs
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  resolveAll,
+  listThemes,
+  loadThemePackage,
+  loadPrimitives,
+  loadSemanticBase,
+  THEMEABLE_GROUPS,
+} from '../../../delivery/I01_build/generators/tokens/resolver.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const platformRoot = path.resolve(here, '../../..');
@@ -24,57 +34,109 @@ const rel = (p) => path.relative(repoRoot, p);
 const stripCss = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '');
 const stripJs = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:\\])\/\/[^\n]*/g, '$1');
 
-/* 允许主题覆盖的语义令牌组（色/字体·字号·行高/控件尺寸/圆角/阴影）；layout/sh/ca/space/motion 及其它一律禁 */
-const THEME_GROUPS = new Set(['color', 'radius', 'text', 'size', 'elevation']);
-const THEME_TOP = new Set(['$schema', 'name', 'description', 'overrides', 'overridesDark']);
-const TOKEN_META = new Set(['$value', '$type', '$description', '$extensions']);
-const FORBIDDEN_KEYS = /^(?:layout|sh|ca|space|motion|slots?|anatomy|regions?|components?|shell|geometry|breakpoint|row-h|rail-w|duration|ease|gutters?|inset|stack|inline)$/;
+/* 小清单允许字段（规范 §3 / theme.schema.json） */
+const MANIFEST_KEYS = new Set(['$schema', 'name', 'description', 'modes', 'files', 'extends']);
+const MANIFEST_BANNED = ['$value', 'overrides', 'overridesDark', 'palette'];
 
-/* 1) 主题纯度 */
-function walkTheme(node, ctx, key) {
-  if (key && FORBIDDEN_KEYS.test(key)) {
-    errors.push(`${ctx}：出现布局/槽位/组件/动效字段「${key}」（主题只覆盖语义令牌值）`);
-    return;
+/* L1 基础刻度变量名集合（--<组>-<键>，键按 primitives.json 实际层级派生）；消费方不得直接引用 */
+const primitives = loadPrimitives();
+const baseRoles = loadSemanticBase().roles;
+const PRIMITIVE_VARS = new Set([...primitives.keys()].map((k) => `--${k.replaceAll('.', '-')}`));
+
+/* ---------- 1) 旧结构退役（规范 §3.2） ---------- */
+for (const retired of ['tokens/semantic.json', 'tokens/semantic.dark.json', 'tokens/semantic/_shell-legacy.json']) {
+  if (fs.existsSync(path.join(A10, retired))) {
+    errors.push(`旧结构退役：tokens/${retired} 不得存在（语义分片 + 单暗色路径）`);
   }
-  if (!node || typeof node !== 'object' || Array.isArray(node)) return;
-  if ('$value' in node) {
-    for (const k of Object.keys(node)) if (!TOKEN_META.has(k)) errors.push(`${ctx}：令牌叶节点含非法字段「${k}」`);
-    return;
-  }
-  for (const [k, v] of Object.entries(node)) walkTheme(v, `${ctx}.${k}`, k);
 }
-const themesDir = path.join(A10, 'themes');
-const themes = fs.existsSync(themesDir) ? fs.readdirSync(themesDir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort() : [];
+
+/* ---------- 2) 主题层（经 resolver 全量解析） ---------- */
+let contexts = [];
+try {
+  contexts = resolveAll();
+} catch (e) {
+  errors.push(`主题 resolver 解析失败：${e.message}`);
+}
+const themes = listThemes();
+if (contexts.length && contexts.length !== themes.length * 2) {
+  errors.push(`主题 context 数 ${contexts.length} 不等于 主题数×2（${themes.length}×2），6 个 context 须完整同构`);
+}
+
 for (const name of themes) {
-  const file = path.join(themesDir, name, 'theme.json');
-  if (!fs.existsSync(file)) { errors.push(`${rel(file)}：主题目录缺 theme.json`); continue; }
+  const themeDir = path.join(A10, 'themes', name);
+  const manifestFile = path.join(themeDir, 'theme.json');
   let doc;
-  try { doc = JSON.parse(read(file)); } catch (e) { errors.push(`${rel(file)}：JSON 解析失败：${e.message}`); continue; }
-  for (const k of Object.keys(doc)) if (!THEME_TOP.has(k)) errors.push(`${rel(file)}：顶层含非法字段「${k}」`);
-  for (const key of ['overrides', 'overridesDark']) {
-    const ov = doc[key];
-    if (ov === undefined) continue;
-    if (!ov || typeof ov !== 'object' || Array.isArray(ov)) { errors.push(`${rel(file)}：${key} 须为对象`); continue; }
-    for (const [g, v] of Object.entries(ov)) {
-      if (!THEME_GROUPS.has(g)) {
-        errors.push(`${rel(file)}：${key}.${g} 不得覆盖（主题只允许 color/radius/text/size/elevation）`);
-        continue;
+  try {
+    doc = JSON.parse(read(manifestFile));
+  } catch (e) {
+    errors.push(`${rel(manifestFile)}：JSON 解析失败：${e.message}`);
+    continue;
+  }
+  for (const k of Object.keys(doc)) {
+    if (!MANIFEST_KEYS.has(k)) errors.push(`${rel(manifestFile)}：theme.json 顶层含非法字段「${k}」（小清单只允许 $schema/name/description/modes/files/extends）`);
+  }
+  for (const banned of MANIFEST_BANNED) {
+    if (banned in doc) errors.push(`${rel(manifestFile)}：theme.json 禁止内联 ${banned}（角色值放 light/dark 分片）`);
+  }
+  if (doc.name !== name) errors.push(`${rel(manifestFile)}：name「${doc.name}」与目录名「${name}」不一致`);
+
+  let pkg;
+  try {
+    pkg = loadThemePackage(name);
+  } catch (e) {
+    errors.push(`${rel(manifestFile)}：主题包读取失败：${e.message}`);
+    continue;
+  }
+
+  for (const mode of ['light', 'dark']) {
+    for (const [role, raw] of pkg.shards[mode]) {
+      const group = role.split('.')[0];
+      if (!THEMEABLE_GROUPS.includes(group)) {
+        errors.push(`${name}·${mode}：分片越界组 ${group}（角色 ${role}；主题只允许 ${THEMEABLE_GROUPS.join('/')}）`);
       }
-      walkTheme(v, `${rel(file)}:${key}.${g}`, g);
+      const walk = (v, p) => {
+        if (typeof v === 'string') {
+          const m = v.trim().match(/^\{([^}]+)\}$/);
+          if (!m) {
+            errors.push(`${name}·${mode}：${p} 分片禁止裸字面量「${v}」（只允许引用 primitives 或本主题 palette）`);
+            return;
+          }
+          const key = m[1];
+          if (key.startsWith('palette.')) {
+            const paletteKey = key.slice('palette.'.length);
+            if (!pkg.palette.has(paletteKey)) errors.push(`${name}·${mode}：${p} 引用了不存在的本主题色板 {${key}}`);
+          } else if (!primitives.has(key) && !baseRoles.has(key)) {
+            errors.push(`${name}·${mode}：${p} 引用了不存在的令牌 {${key}}（须指向 primitives、本主题 palette 或同层语义角色）`);
+          }
+        } else if (v && typeof v === 'object' && !Array.isArray(v)) {
+          for (const [k, child] of Object.entries(v)) walk(child, `${p}.${k}`);
+        }
+      };
+      walk(raw, role);
     }
   }
 }
 
-/* 2) 壳样式纯度 */
+/* ---------- 3)/4) 样式纯度扫描 ---------- */
 const COLOR_LITERAL = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\s*\(/;
 const THEME_BRANCH = /\[\s*data-(?:brand|theme|appearance)\b/;
-function checkStylePurity(file, { radius = true, font = true } = {}) {
+const L1_VAR_REF = new RegExp(`var\\(\\s*(${[...PRIMITIVE_VARS].map((v) => v.replaceAll('-', '\\-')).join('|')})\\b`);
+/* 裸时长：transition/animation/delay 声明里出现不带 var() 的时间值 */
+const TIME_PROP = /(?:^|;)\s*(?:-webkit-)?(?:transition|animation|transition-delay|animation-delay)\s*:/;
+const BARE_TIME = /\d+(?:\.\d+)?(?:ms|s)\b/;
+
+function checkStylePurity(file, { radius = true, font = true, component = false } = {}) {
   const raw = read(file);
   const css = stripCss(raw);
   const tag = rel(file);
+
   const colorHit = css.match(COLOR_LITERAL);
   if (colorHit) errors.push(`${tag}：写死色值「${colorHit[0]}」（颜色只经语义/主题令牌）`);
   if (THEME_BRANCH.test(css)) errors.push(`${tag}：按主题名分支（不得出现 [data-brand/data-theme/data-appearance=…]）`);
+
+  const l1Hit = css.match(L1_VAR_REF);
+  if (l1Hit) errors.push(`${tag}：直接引用 L1 基础刻度变量 ${l1Hit[1]}（消费方只绑 L2 语义角色）`);
+
   if (font) {
     for (const m of css.matchAll(/font-family\s*:\s*([^;}]+)/gi)) {
       const v = m[1].trim();
@@ -84,15 +146,32 @@ function checkStylePurity(file, { radius = true, font = true } = {}) {
   if (radius) {
     for (const m of css.matchAll(/border(?:-(?:start|end)-(?:start|end)-)?radius\s*:\s*([^;}]+)/gi)) {
       for (const tk of m[1].trim().split(/\s+/)) {
-        if (!tk || tk === '/' || tk === '0' || tk === '0px' || tk === '50%' || /^var\(--(?:radius|sh)-/.test(tk)) continue;
+        if (!tk || tk === '/' || tk === '0' || tk === '0px' || tk === '50%' || /^var\(--(?:radius|sh|ca|cr)-/.test(tk)) continue;
         errors.push(`${tag}：写死圆角「${m[1].trim()}」（圆角只经 --radius-* 令牌；0/50%/var 允许）`);
         break;
       }
     }
   }
+  /* 裸时长（壳/组件样式统一禁用；动效只消费 --motion-duration-* / --motion-ease-*） */
+  for (const line of css.split('\n')) {
+    if (!TIME_PROP.test(line)) continue;
+    const decl = line.split(':').slice(1).join(':');
+    for (const tk of decl.trim().split(/\s+/)) {
+      if (/^var\(/.test(tk)) continue;
+      if (BARE_TIME.test(tk)) {
+        errors.push(`${tag}：写死时长「${tk}」（动效只经 --motion-duration-* / --motion-ease-*）`);
+        break;
+      }
+    }
+  }
 }
+
+/* 壳样式 */
 const shellsDir = path.join(A10, 'shells');
-for (const name of fs.existsSync(shellsDir) ? fs.readdirSync(shellsDir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort() : []) {
+const shellDirs = fs.existsSync(shellsDir)
+  ? fs.readdirSync(shellsDir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort()
+  : [];
+for (const name of shellDirs) {
   const look = path.join(shellsDir, name, 'look.css');
   if (fs.existsSync(look)) checkStylePurity(look);
 }
@@ -102,17 +181,29 @@ for (const f of ['shell.css', 'view.css']) {
   if (fs.existsSync(p)) checkStylePurity(p);
 }
 
-/* 3) 组件样式纯度（只禁写死色值与主题分支；字体/圆角属组件配方，不在此限） */
+/* 组件样式（圆角/字体属组件配方，不在此限；禁裸色/主题分支/L1 刻度引用） */
 const compDir = path.join(A10, 'components');
-for (const comp of fs.existsSync(compDir) ? fs.readdirSync(compDir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort() : []) {
-  const variantRoot = path.join(compDir, comp);
-  for (const variant of fs.existsSync(variantRoot) ? fs.readdirSync(variantRoot, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort() : []) {
-    const look = path.join(variantRoot, variant, 'look.css');
-    if (fs.existsSync(look)) checkStylePurity(look, { radius: false, font: false });
+if (fs.existsSync(compDir)) {
+  for (const comp of fs.readdirSync(compDir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort()) {
+    const variantRoot = path.join(compDir, comp);
+    for (const variant of fs.readdirSync(variantRoot, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort()) {
+      const dir = path.join(variantRoot, variant);
+      const look = path.join(dir, 'look.css');
+      if (fs.existsSync(look)) checkStylePurity(look, { radius: false, font: false, component: true });
+      const appearance = path.join(dir, 'appearance.json');
+      if (fs.existsSync(appearance)) {
+        const txt = read(appearance);
+        if (COLOR_LITERAL.test(txt)) errors.push(`${rel(appearance)}：外观契约写死色值（颜色只经语义/主题令牌）`);
+        if (THEME_BRANCH.test(txt)) errors.push(`${rel(appearance)}：外观契约按主题名分支`);
+        for (const m of txt.matchAll(/var\(\s*(--[a-z0-9-]+)/g)) {
+          if (PRIMITIVE_VARS.has(m[1])) errors.push(`${rel(appearance)}：外观契约直接引用 L1 基础刻度变量 ${m[1]}`);
+        }
+      }
+    }
   }
 }
 
-/* 4) 页面纯度：内联主题色（style: / style= 里带 hex/rgb/hsl） */
+/* ---------- 5) 页面纯度：内联主题色 ---------- */
 const INLINE_COLOR = /\bstyle\s*[:=]\s*[`'"][^`'"\n]*(?:#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\()/;
 function walk(dir, filter, out = []) {
   if (!fs.existsSync(dir)) return out;
@@ -137,19 +228,24 @@ for (const file of pageFiles) {
   if (m) errors.push(`${rel(file)}：页面含内联主题色（${m[0].slice(0, 60)}…），颜色只经语义令牌/标准组件 data-variant`);
 }
 
-/* 5) 项目配置：只留 shell 与 theme 两个独立设计字段；取消 appearance */
+/* ---------- 6) 项目配置：只留 shell 与 theme；取消 appearance/brand ---------- */
 const allowedShells = new Set(
-  fs.existsSync(shellsDir)
-    ? fs.readdirSync(shellsDir, { withFileTypes: true }).filter((e) => e.isDirectory() && fs.existsSync(path.join(shellsDir, e.name, 'passport.json'))).map((e) => e.name)
-    : [],
+  shellDirs.filter((n) => fs.existsSync(path.join(shellsDir, n, 'passport.json'))),
 );
 const allowedThemes = new Set(themes);
 for (const proj of fs.existsSync(projectsDir) ? fs.readdirSync(projectsDir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort() : []) {
   const pj = path.join(projectsDir, proj, 'project.json');
   if (!fs.existsSync(pj)) continue;
   let doc;
-  try { doc = JSON.parse(read(pj)); } catch (e) { errors.push(`${rel(pj)}：JSON 解析失败：${e.message}`); continue; }
-  if ('appearance' in doc) errors.push(`${rel(pj)}：不得再出现 appearance 字段（改用 shell + theme 两个独立字段）`);
+  try {
+    doc = JSON.parse(read(pj));
+  } catch (e) {
+    errors.push(`${rel(pj)}：JSON 解析失败：${e.message}`);
+    continue;
+  }
+  for (const banned of ['appearance', 'brand']) {
+    if (banned in doc) errors.push(`${rel(pj)}：不得再出现 ${banned} 字段（设计字段只用 shell + theme）`);
+  }
   if ('shell' in doc) {
     if (typeof doc.shell !== 'string' || !doc.shell.trim()) errors.push(`${rel(pj)}：shell 须为非空字符串`);
     else if (!allowedShells.has(doc.shell)) errors.push(`${rel(pj)}：shell「${doc.shell}」不存在（可选：${[...allowedShells].join('/')}）`);
@@ -168,4 +264,4 @@ if (errors.length) {
   console.error(`✗ 设计领域互斥 / 项目配置边界 未通过（${errors.length} 项）：\n- ` + errors.join('\n- '));
   process.exit(1);
 }
-console.log(`✓ 设计领域互斥通过：主题 ${themes.length} 套只覆语义令牌值；壳/组件/页面样式无写死色值·字体·圆角与主题分支；项目配置只用 shell+theme（无 appearance）`);
+console.log(`✓ 设计领域互斥通过：主题 ${themes.length} 套经 resolver 解析、分片只覆语义角色且无裸值；壳/组件/页面样式无写死色值·字体·圆角·时长·主题分支且不引 L1 刻度；项目配置只用 shell+theme（无 appearance/brand）`);

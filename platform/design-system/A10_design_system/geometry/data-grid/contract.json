@@ -5,9 +5,9 @@
   "rowHeightCompact": 24,
   "headerHeight": 40,
   "cellPaddingX": 12,
-  "notes": "rowHeight 必须等于令牌 --size-row-regular（32）；compact 对应 --size-row-compact（24）；表头与单元格内边距由 bindings 绑到布局令牌",
+  "notes": "rowHeight 必须等于令牌 --size-row-regular（32）；compact 对应 --size-row-compact（24）；表头高度绑 --size-control-lg（40），单元格横向内边距绑 --space-inset-md（12）。退役的 layout 组令牌不再作为绑定来源。",
   "bindings": {
-    "headerHeight": "--layout-table-header-height",
-    "cellPaddingX": "--layout-cell-padding-x"
+    "headerHeight": "--size-control-lg",
+    "cellPaddingX": "--space-inset-md"
   }
 }

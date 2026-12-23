@@ -16,6 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { resolveContext, listThemes } from '../../../delivery/I01_build/generators/tokens/resolver.mjs';
 
 const args = process.argv.slice(2);
 const getArg = (name, fallback = '') => {
@@ -217,10 +218,12 @@ const componentDirs = fs.existsSync(path.join(target, 'components'))
   ? fs.readdirSync(path.join(target, 'components'), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name)
   : [];
 
-/* R1b 令牌必须有源：CSS 里出现的令牌必须来自令牌源或组件自己的前缀 */
+/* R1b 令牌必须有源：CSS 里出现的令牌必须来自令牌源、组件自己的前缀，或壳自持的私有几何变量 */
+/* 壳私有几何变量（--sh- / --ca- / --cr- 前缀）由壳 look.css/geometry.mjs 自持，不属于 tokens 语义层（规范 §5、ADR-0051 第 4 条） */
+const SHELL_PRIVATE_RE = /^--(sh|ca|cr)-/;
 const declaredNames = [...new Set(allDefs.filter((d) => !d.isGenerated).map((d) => d.name))];
 const orphanTok = manifest
-  ? declaredNames.filter((n) => !sourceNames.has(n) && !componentDirs.some((c) => n.startsWith(`--${c}-`)))
+  ? declaredNames.filter((n) => !sourceNames.has(n) && !SHELL_PRIVATE_RE.test(n) && !componentDirs.some((c) => n.startsWith(`--${c}-`)))
   : [];
 add(
   'R1b',
@@ -284,35 +287,27 @@ if (manifest && fs.existsSync(buildScript)) {
   add('R5', 'warn', '未找到令牌生成脚本，跳过生成物一致性检查');
 }
 
-/* R6 主题覆盖度（契约版：读每个主题的 theme.json，不再扫手写 theme.css） */
+/* R6 主题覆盖度（读 resolver 解析结果：分片只覆语义角色，角色集合与语义层同构；theme.json 仅小清单） */
 const themeDir = path.join(target, 'themes');
 const themeReports = [];
 let orphanTotal = 0;
 if (fs.existsSync(themeDir)) {
-  for (const entry of fs.readdirSync(themeDir, { withFileTypes: true })) {
-    if (!entry.isDirectory()) continue;
-    const themeFile = path.join(themeDir, entry.name, 'theme.json');
-    if (!fs.existsSync(themeFile)) continue;
+  for (const id of listThemes()) {
+    const themeFile = path.join(themeDir, id, 'theme.json');
     let doc;
-    try { doc = JSON.parse(fs.readFileSync(themeFile, 'utf8')); } catch { add('R6', 'error', `主题 ${entry.name} 的 theme.json 解析失败`); continue; }
-    const keys = [];
-    const walk = (node, prefix = []) => {
-      for (const [k, v] of Object.entries(node || {})) {
-        if (k.startsWith('$')) continue;
-        const p2 = [...prefix, k];
-        if (v && typeof v === 'object' && '$value' in v) keys.push('--' + p2.join('-'));
-        else if (v && typeof v === 'object') walk(v, p2);
-      }
-    };
-    walk(doc.overrides || {});
-    const orphanTokens = keys.filter((name) => !defNames.has(name));
-    orphanTotal += orphanTokens.length;
-    themeReports.push(`${entry.name}: 覆盖 ${keys.length} 个角色`);
-    if (orphanTokens.length) add('R6', 'error', `主题 ${entry.name} 有 ${orphanTokens.length} 个覆盖指向不存在的语义角色`, orphanTokens.slice(0, 10));
-    if (doc.name !== entry.name) add('R6', 'error', `主题目录与 name 不一致：${entry.name} / ${doc.name}`);
+    try { doc = JSON.parse(fs.readFileSync(themeFile, 'utf8')); } catch { add('R6', 'error', `主题 ${id} 的 theme.json 解析失败`); continue; }
+    if (doc.name !== id) add('R6', 'error', `主题目录与 name 不一致：${id} / ${doc.name}`);
+    let lightCtx;
+    try { lightCtx = resolveContext(id, 'light'); } catch (e) { add('R6', 'error', `主题 ${id} resolver 解析失败：${e.message}`); continue; }
+    const orphanRoles = [...lightCtx.roles.keys()]
+      .map((role) => `--${role.replaceAll('.', '-')}`)
+      .filter((name) => !sourceNames.has(name));
+    orphanTotal += orphanRoles.length;
+    themeReports.push(`${id}: 覆盖 ${lightCtx.roles.size} 个角色`);
+    if (orphanRoles.length) add('R6', 'error', `主题 ${id} 有 ${orphanRoles.length} 个覆盖指向不存在的语义角色`, orphanRoles.slice(0, 10));
   }
 }
-add('R6', orphanTotal ? 'error' : 'ok', '主题覆盖检查（只允许覆语义角色）', themeReports);
+add('R6', orphanTotal ? 'error' : 'ok', '主题覆盖检查（resolver 解析，只允许覆语义角色）', themeReports);
 
 /* R8 外观契约完整：六字段 + 八态 + 五档 + 护照 */
 const STATES = ['default','hover','active','focus-visible','disabled','selected','invalid','loading'];
@@ -399,13 +394,33 @@ for (const g of REQUIRED_GUIDES) {
 }
 add('R10', guideIssues.length ? 'error' : 'ok', `规范 ${REQUIRED_GUIDES.length} 篇（每篇 ≥5 条规则 + 出处）`, guideIssues.slice(0, 10));
 
-/* R11 几何：契约有 surface 与单位说明；行高与令牌一致 */
+/* R11 几何：契约有 surface 与单位说明；行高与令牌一致；绑定来源＝令牌源或壳自持私有变量 */
 const geoDir = path.join(target, 'geometry');
 const geoIssues = [];
 const geoRow = [];
 const tokenPx = (name) => {
   const t = (manifest?.tokens || []).find((x) => x.name === name);
   return t ? parseInt(String(t.value), 10) : null;
+};
+/* 壳自持私有几何变量（--sh- / --ca- / --cr- 前缀）：声明在壳 look.css / 验收台手写壳 shell.css，
+   不进 tokens 语义层；R11 绑定到这些变量时以壳内声明值为准对账（规范 §5、ADR-0051 第 4 条） */
+const shellHeld = new Map();
+const shellCssFiles = [
+  path.join(target, 'shells/console/look.css'),
+  path.join(target, 'shells/cooladmin/look.css'),
+  path.join(rootDir, 'delivery/I01_build/generators/derived-project/shell/shell.css'),
+];
+for (const f of shellCssFiles) {
+  if (!fs.existsSync(f)) continue;
+  for (const m of fs.readFileSync(f, 'utf8').matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/g)) {
+    shellHeld.set(m[1], m[2].trim());
+  }
+}
+const heldPx = (token) => {
+  const raw = shellHeld.get(token);
+  if (raw === undefined) return null;
+  const m = raw.match(/^(-?\d+(?:\.\d+)?)px$/);
+  return m ? Number(m[1]) : null;
 };
 for (const f of walkFor(geoDir, (n) => n === 'contract.json')) {
   let doc;
@@ -417,15 +432,20 @@ for (const f of walkFor(geoDir, (n) => n === 'contract.json')) {
     const reg = tokenPx('--size-row-regular');
     if (reg !== null && doc.rowHeight !== reg) geoIssues.push(`${surface}：rowHeight ${doc.rowHeight} ≠ 令牌 ${reg}`);
   }
-  // 绑定：契约的每个数值必须由某个令牌解析而来（更好线的要求）
+  // 绑定：契约的每个数值必须由令牌源或壳自持变量解析而来（更好线的要求）
   const getPath = (obj, p) => p.split('.').reduce((o, k) => (o == null ? undefined : o[k]), obj);
   if (doc.bindings) {
     for (const [field, token] of Object.entries(doc.bindings)) {
       const v = getPath(doc, field);
+      if (typeof v !== 'number') { geoIssues.push(`${surface}：bindings.${field} 在契约里不是数值`); continue; }
       const tv = tokenPx(token);
-      if (typeof v !== 'number') geoIssues.push(`${surface}：bindings.${field} 在契约里不是数值`);
-      else if (tv === null) geoIssues.push(`${surface}：${field} 绑定的令牌 ${token} 不存在`);
-      else if (v !== tv) geoIssues.push(`${surface}：${field} ${v} ≠ 令牌 ${token} ${tv}`);
+      if (tv !== null) {
+        if (v !== tv) geoIssues.push(`${surface}：${field} ${v} ≠ 令牌 ${token} ${tv}`);
+      } else {
+        const hp = heldPx(token);
+        if (hp === null) geoIssues.push(`${surface}：${field} 绑定的令牌 ${token} 不存在（既不在令牌源，也不在壳自持变量）`);
+        else if (v !== hp) geoIssues.push(`${surface}：${field} ${v} ≠ 壳自持变量 ${token} ${hp}`);
+      }
     }
   } else {
     const numeric = Object.entries(doc).filter(([k, v]) => typeof v === 'number' && k !== 'rowHeight' && k !== 'rowHeightCompact');
