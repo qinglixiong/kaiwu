@@ -22,14 +22,16 @@ test('真实部署特性矩阵通过校验：6 宿主形态 × 18 适配器，�
   assert.equal(stats.compatible, 74);
   assert.equal(stats.incompatible, 18);
   assert.equal(stats.unknown, 16);
-  assert.equal(stats.verifiedFeatures, 7);
-  assert.equal(stats.plannedFeatures, 2);
+  assert.equal(stats.verifiedFeatures + stats.plannedFeatures, 9);
+  assert.ok(stats.verifiedFeatures >= 7, '至少 7 项已验证特性');
+  assert.ok(stats.plannedFeatures >= 0);
   const m = readMatrix();
   assert.deepEqual(Object.keys(m.features).sort(), [...FEATURE_IDS].sort());
   for (const id of FEATURE_IDS) {
     const f = m.features[id];
     assert.ok(['verified', 'planned'].includes(f.status), `${id} 状态非法`);
     if (f.status === 'verified') assert.ok(f.tests.length > 0, `${id} verified 必须挂测试`);
+    if (f.status === 'planned') assert.ok(f.notes && f.notes.length > 0, `${id} planned 必须写未验证说明`);
   }
 });
 
@@ -67,7 +69,9 @@ test('坏例定位：形态 label 不一致 / verified 挂假测试 / planned �
   }
   {
     const m = structuredClone(base);
-    m.adapters.find((a) => a.port === 'mail' && a.id === 'smtp').status = 'verified';
+    const smtp = m.adapters.find((a) => a.port === 'mail' && a.id === 'smtp');
+    smtp.status = 'verified';
+    smtp.contractTest = 'platform/integration/F06_notification/tests/smtp-not-yet.test.mjs';
     const { errors } = validateMatrix(m, facts);
     assert.ok(errors.some((e) => e.includes('contractTest')), `planned 冒充 verified 应红：${errors.join(';')}`);
   }

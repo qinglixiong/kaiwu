@@ -374,9 +374,9 @@ export async function selfTest(repoRoot = REPO_ROOT) {
     ['store 适配器未覆盖 E04（删 memory）', (m) => { m.adapters = m.adapters.filter((a) => !(a.port === 'store' && a.id === 'memory')); }],
     ['verified 适配器缺 contractTest', (m) => { findAdapter(m, 'store', 'memory').contractTest = ''; }],
     ['verified 适配器 contractTest 不存在', (m) => { findAdapter(m, 'store', 'sqlite').contractTest = 'platform/nope/x.test.mjs'; }],
-    ['planned 适配器被标成 verified（kv 认证）', (m) => { findAdapter(m, 'auth', 'kv').status = 'verified'; }],
+    ['planned 适配器被标成 verified 却没有真实测试（kv 认证）', (m) => { const a = findAdapter(m, 'auth', 'kv'); a.status = 'verified'; a.contractTest = 'platform/iam/F04_auth/tests/kv-auth-not-yet.test.mjs'; }],
     ['适配器 status 非法（done）', (m) => { findAdapter(m, 'store', 'memory').status = 'done'; }],
-    ['planned 适配器缺 notes', (m) => { delete findAdapter(m, 'mail', 'smtp').notes; }],
+    ['planned 适配器缺 notes', (m) => { const a = findAdapter(m, 'store', 'memory'); a.status = 'planned'; delete a.notes; }],
     ['mail 缺必填适配器登记（smtp）', (m) => { m.adapters = m.adapters.filter((a) => !(a.port === 'mail' && a.id === 'smtp')); }],
     ['compatibility 手写 verdict 与规则不一致（static×local 应为 compatible）', (m) => { findCompat(m, 'static', 'store', 'local').verdict = 'incompatible'; }],
     ['compatibility 缺少组合', (m) => { m.compatibility = m.compatibility.slice(1); }],
@@ -385,7 +385,7 @@ export async function selfTest(repoRoot = REPO_ROOT) {
     ['feature 缺失（mfa）', (m) => { delete m.features.mfa; }],
     ['feature verified 但 tests 为空', (m) => { m.features.idempotency.tests = []; }],
     ['feature verified 但测试路径不存在', (m) => { m.features.audit.tests = ['platform/missing.test.mjs']; }],
-    ['feature planned 缺 notes', (m) => { delete m.features.tokenGovernance.notes; }],
+    ['feature planned 缺 notes', (m) => { m.features.mfa = { label: '多因素认证', status: 'planned', tests: [] }; }],
     ['truthSources 指向不存在路径', (m) => { m.truthSources.deploymentKinds = 'platform/nope/deployment.mjs'; }],
   ];
   for (const [name, mutate] of badCases) {
