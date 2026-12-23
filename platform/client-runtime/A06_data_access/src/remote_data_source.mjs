@@ -11,6 +11,9 @@ export class HttpDataSource {
    *   baseUrl: string,
    *   resource: string,
    *   fetchImpl?: typeof fetch,
+   *   auth?: { mode: 'bearer', token: string|(() => string|Promise<string>) } | (() => Promise<Record<string,string>>) | Record<string,string>,
+   *   credentials?: 'omit'|'same-origin'|'include',
+   *   headers?: Record<string,string>,
    *   cachePolicy?: { reads?: Record<string, {ttlMs:number, staleMs?:number}>, writes?: Record<string, readonly string[]|'*'>, bypass?: readonly string[] },
    *   now?: () => number,
    *   onBackgroundError?: (error: Error, method: string) => void,
@@ -33,6 +36,9 @@ export class HttpDataSource {
       resource: options.resource,
       fetchImpl: options.fetchImpl,
       now: this.now,
+      auth: options.auth,
+      credentials: options.credentials,
+      headers: options.headers,
     });
     if (options.fields) this.fields = [...options.fields];
   }

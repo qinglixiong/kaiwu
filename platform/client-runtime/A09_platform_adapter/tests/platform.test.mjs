@@ -54,3 +54,50 @@ test('能力清单随注入全局对象如实报告', () => {
   assert.equal(result.features.fetch, false);
   assert.equal(result.features.storage, false);
 });
+
+test('在线/离线与触屏识别：navigator.onLine、maxTouchPoints、pointer: coarse 如实报告', () => {
+  const desktop = detectPlatform({
+    document: { createElement: () => ({}) },
+    navigator: { onLine: false, maxTouchPoints: 0 },
+    matchMedia: () => ({ matches: false }),
+  });
+  assert.equal(desktop.features.online, false);
+  assert.equal(desktop.features.touch, false);
+
+  const touch = detectPlatform({
+    document: { createElement: () => ({}) },
+    navigator: { onLine: true, maxTouchPoints: 2 },
+    matchMedia: () => ({ matches: false }),
+  });
+  assert.equal(touch.features.online, true);
+  assert.equal(touch.features.touch, true);
+
+  const coarse = detectPlatform({
+    document: { createElement: () => ({}) },
+    navigator: { maxTouchPoints: 0 },
+    matchMedia: () => ({ matches: true }),
+  });
+  assert.equal(coarse.features.touch, true);
+
+  const node = detectPlatform({ process: { versions: { node: '1.0.0' } } });
+  assert.equal(node.features.online, null);
+  assert.equal(node.features.touch, false);
+});
+
+test('PlatformAdapter：isOnline / isTouch 与识别结果一致', () => {
+  const offline = new PlatformAdapter({
+    document: { createElement: () => ({}) },
+    navigator: { onLine: false, maxTouchPoints: 0 },
+    matchMedia: () => ({ matches: false }),
+  });
+  assert.equal(offline.isOnline(), false);
+  assert.equal(offline.isTouch(), false);
+
+  const touch = new PlatformAdapter({
+    document: { createElement: () => ({}) },
+    navigator: { onLine: true, maxTouchPoints: 1 },
+    matchMedia: () => ({ matches: false }),
+  });
+  assert.equal(touch.isOnline(), true);
+  assert.equal(touch.isTouch(), true);
+});

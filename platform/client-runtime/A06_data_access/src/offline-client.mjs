@@ -1,11 +1,17 @@
 /** A06 数据访问层 · 离线队列客户端（S31）：本地持久化队列/缓存 + 冲突重放，统一同源 fetch。 */
+import { TransportError } from './errors.mjs';
+
 export class OfflineClient {
-  constructor({ baseUrl = '', fetchImpl = globalThis.fetch, storage = null, headers = {}, now = () => Date.now() } = {}) {
+  constructor({ baseUrl = '', fetchImpl = globalThis.fetch, storage = null, headers = {}, credentials, now = () => Date.now() } = {}) {
     if (typeof fetchImpl !== 'function') throw new TypeError('需要 fetchImpl');
+    if (credentials !== undefined && !['omit', 'same-origin', 'include'].includes(credentials)) {
+      throw new TypeError('credentials 必须是 omit/same-origin/include');
+    }
     this.baseUrl = String(baseUrl).replace(/\/+$/, '');
     this.fetchImpl = fetchImpl;
     this.storage = storage;
     this.headers = { ...headers };
+    this.credentials = credentials;
     this.now = now;
     this.mem = new Map();
     this.seq = 0;
@@ -23,10 +29,18 @@ export class OfflineClient {
     else this.mem.set(key, structuredClone(value));
   }
   async request(path, { method = 'GET', body } = {}) {
-    const res = await this.fetchImpl(`${this.baseUrl}${path}`, {
-      method, headers: { 'content-type': 'application/json', ...this.headers },
+    const init = {
+      method,
+      headers: { 'content-type': 'application/json', ...this.headers },
+      ...(this.credentials ? { credentials: this.credentials } : {}),
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-    });
+    };
+    let res;
+    try {
+      res = await this.fetchImpl(`${this.baseUrl}${path}`, init);
+    } catch (cause) {
+      throw new TransportError(`请求失败（离线/断网/CORS 或 DNS 异常）：${method} ${path}（${cause?.message ?? '网络异常'}）`, { cause });
+    }
     const text = await res.text?.() ?? '';
     let data = {};
     try { data = text ? JSON.parse(text) : {}; } catch { data = { raw: text }; }

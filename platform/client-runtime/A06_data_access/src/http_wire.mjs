@@ -1,6 +1,7 @@
 // A06 端侧数据访问层 · B07 remote-wire 低层客户端（只认路由与 JSON 形状，不认存储）
 // 契约唯一源：contracts/B07_contract/contracts/remote-wire.md（冻结，只读）
 // 路由：GET/PUT/DELETE /:resource[/:id]；POST /:resource/{query,grouped,keys,aggregate}；错误响应 { error } 原样抛出。
+import { TransportError } from './errors.mjs';
 
 export function buildResourceUrl(baseUrl, resource, { id, endpoint } = {}) {
   const cleanBase = String(baseUrl ?? '').replace(/\/+$/, '');
@@ -29,19 +30,57 @@ async function readBody(res) {
   try { return JSON.parse(text); } catch { return { error: text }; }
 }
 
+const CREDENTIAL_MODES = ['omit', 'same-origin', 'include'];
+
+function assertCredentials(mode) {
+  if (mode === undefined) return undefined;
+  if (!CREDENTIAL_MODES.includes(mode)) {
+    throw new TypeError(`credentials 必须是 ${CREDENTIAL_MODES.join('/')}`);
+  }
+  return mode;
+}
+
+/**
+ * 解析鉴权头。支持：
+ *  - `{ mode: 'bearer', token }`：token 为字符串或 () => 字符串/Promise；
+ *  - `() => headers`：异步取头函数；
+ *  - 静态 headers 对象。
+ */
+async function resolveAuthHeaders(auth) {
+  if (!auth) return {};
+  if (typeof auth === 'function') {
+    const headers = await auth();
+    return headers ?? {};
+  }
+  if (typeof auth === 'object' && auth !== null) {
+    if (auth.mode === 'bearer') {
+      const token = typeof auth.token === 'function' ? await auth.token() : auth.token;
+      if (typeof token !== 'string' || token === '') throw new TypeError('bearer token 必须是非空字符串');
+      return { Authorization: `Bearer ${token}` };
+    }
+    const { mode, token, ...staticHeaders } = auth;
+    return staticHeaders;
+  }
+  throw new TypeError('auth 配置非法：支持 bearer 对象、headers 函数或静态 headers 对象');
+}
+
 /**
  * 发一次 wire 请求；非 2xx 抛出 Error（优先用响应里的 `{ error }` 文案）。
+ * 离线/断网/CORS 拦截等 fetch 拒绝归一为 TransportError（cause 保留原始错误）。
  * @returns {Promise<unknown>} 解析后的 JSON
  */
-export function wireRequest({ baseUrl, resource, fetchImpl, now } = {}) {
+export function wireRequest({ baseUrl, resource, fetchImpl, now, auth, credentials, headers: staticHeaders } = {}) {
   if (typeof baseUrl !== 'string' || !baseUrl) throw new TypeError('baseUrl 必须是非空字符串');
   if (typeof resource !== 'string' || !resource) throw new TypeError('resource 必须是非空字符串');
   if (fetchImpl != null && typeof fetchImpl !== 'function') throw new TypeError('fetchImpl 必须是函数');
   const doFetch = fetchImpl ?? globalThis.fetch;
   if (typeof doFetch !== 'function') throw new Error('当前环境没有 fetch，请注入 fetchImpl');
+  const credentialsMode = assertCredentials(credentials);
 
-  async function send(method, url, { body, headers } = {}) {
-    const init = { method, headers: { ...(headers ?? {}) } };
+  async function send(method, url, { body, headers: reqHeaders } = {}) {
+    const authHeaders = await resolveAuthHeaders(auth);
+    const headers = { ...(staticHeaders ?? {}), ...authHeaders, ...(reqHeaders ?? {}) };
+    const init = { method, headers, ...(credentialsMode ? { credentials: credentialsMode } : {}) };
     if (body !== undefined) {
       init.headers['content-type'] = 'application/json';
       init.body = JSON.stringify(body);
@@ -50,9 +89,7 @@ export function wireRequest({ baseUrl, resource, fetchImpl, now } = {}) {
     try {
       res = await doFetch(url, init);
     } catch (cause) {
-      const error = new Error(`请求失败：${method} ${url}（${cause?.message ?? '网络异常'}）`);
-      error.cause = cause;
-      throw error;
+      throw new TransportError(`请求失败（离线/断网/CORS 或 DNS 异常）：${method} ${url}（${cause?.message ?? '网络异常'}）`, { cause });
     }
     const data = await readBody(res);
     if (!res.ok) {

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createOfflineClient } from '#a06';
+import { createOfflineClient, TransportError } from '#a06';
 
 function memoryStorage() {
   const map = new Map();
@@ -46,4 +46,26 @@ test('S31 A06 离线客户端：本地队列持久化/去重、flush 成功与�
   // 错误响应转异常
   const badClient = createOfflineClient({ baseUrl: 'https://demo.test', fetchImpl: async () => ({ ok: false, status: 500, async text() { return JSON.stringify({ code: 'BOOM', message: '炸了' }); } }) });
   await assert.rejects(() => badClient.pull({ resource: 'orders' }), (e) => e.status === 500 && e.code === 'BOOM');
+});
+
+test('离线客户端：credentials include 透传；fetch 拒绝归一为 TransportError', async () => {
+  const calls = [];
+  const fetchImpl = async (url, init) => {
+    calls.push(init);
+    return { ok: true, status: 200, async text() { return JSON.stringify({ rows: [], cursor: 1 }); } };
+  };
+  const client = createOfflineClient({
+    baseUrl: 'https://demo.test', fetchImpl, credentials: 'include',
+  });
+  await client.pull({ resource: 'orders' });
+  assert.equal(calls[0].credentials, 'include');
+
+  const cause = new TypeError('Failed to fetch');
+  const netClient = createOfflineClient({ baseUrl: 'https://demo.test', fetchImpl: async () => { throw cause; } });
+  await assert.rejects(netClient.pull({ resource: 'orders' }), (e) => {
+    assert.ok(e instanceof TransportError);
+    assert.equal(e.code, 'TRANSPORT_ERROR');
+    assert.equal(e.cause, cause);
+    return true;
+  });
 });

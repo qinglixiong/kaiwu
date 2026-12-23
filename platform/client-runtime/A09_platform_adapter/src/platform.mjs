@@ -2,12 +2,22 @@
 // 能力检测（feature detection），不做 UA 嗅探：按全局对象上的能力判定 browser / node / edge / unknown；
 // globals 可注入，测试与多端适配不依赖真实运行时。本层只识别与暴露能力，不藏业务规则。
 
+function detectTouch(g) {
+  const nav = g.navigator;
+  const maxTouch = Number(nav?.maxTouchPoints) ?? 0;
+  const coarsePointer = typeof g.matchMedia === 'function'
+    ? g.matchMedia('(pointer: coarse)').matches
+    : false;
+  return maxTouch > 0 || coarsePointer;
+}
+
 /**
  * @param {object} [globals] 形如 globalThis 的全局对象；缺省取运行时 globalThis
- * @returns {{ kind: 'browser'|'node'|'edge'|'unknown', features: { dom:boolean, fetch:boolean, storage:boolean, indexedDB:boolean, node:boolean }, source: string }}
+ * @returns {{ kind: 'browser'|'node'|'edge'|'unknown', features: { dom:boolean, fetch:boolean, storage:boolean, indexedDB:boolean, node:boolean, online:boolean|null, touch:boolean }, source: string }}
  */
 export function detectPlatform(globals = globalThis) {
   const g = globals ?? globalThis;
+  const nav = g.navigator;
 
   const features = {
     dom: typeof g.document !== 'undefined' && typeof g.document.createElement === 'function',
@@ -15,6 +25,8 @@ export function detectPlatform(globals = globalThis) {
     storage: typeof g.localStorage !== 'undefined',
     indexedDB: typeof g.indexedDB !== 'undefined',
     node: typeof g.process !== 'undefined' && !!g.process.versions && !!g.process.versions.node,
+    online: nav && typeof nav.onLine === 'boolean' ? nav.onLine : null,
+    touch: detectTouch(g),
   };
 
   let kind;
@@ -55,5 +67,15 @@ export class PlatformAdapter {
 
   isEdge() {
     return this.detect().kind === 'edge';
+  }
+
+  /** 在线状态；无法判定的环境返回 false（online=null 视为不在线）。 */
+  isOnline() {
+    return this.detect().features.online === true;
+  }
+
+  /** 触屏/粗指针设备（手机/平板/触屏本）。 */
+  isTouch() {
+    return this.detect().features.touch === true;
   }
 }

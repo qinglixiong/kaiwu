@@ -17,3 +17,13 @@ export class QueryError extends Error {
     this.status = 400;
   }
 }
+
+/** 传输层失败（离线/断网/CORS 拦截/DNS 失败等）：fetch 拒绝被归一为此类型，cause 保留原始错误。 */
+export class TransportError extends Error {
+  constructor(message, { cause } = {}) {
+    super(message, cause !== undefined ? { cause } : undefined);
+    this.name = 'TransportError';
+    this.code = 'TRANSPORT_ERROR';
+    if (cause !== undefined) this.cause = cause;
+  }
+}

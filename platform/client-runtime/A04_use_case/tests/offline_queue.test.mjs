@@ -131,3 +131,60 @@ test('resolveConflict：server 采纳远端出队；local 按本地 payload 比�
     UseCaseError,
   );
 });
+
+test('内置 local/merge：local 本地覆盖回写；merge 用调用方合并结果回写', async () => {
+  const remoteLocal = memorySource([{ id: 'r8', title: '远端', tags: ['a'], version: 2 }]);
+  const localQueue = new OfflineUseCaseQueue({ queueStore: memorySource([]), remote: remoteLocal, now: () => 1 });
+  await localQueue.submit({ op: 'update', recordId: 'r8', payload: { title: '本地' }, baseVersion: 2, idempotencyKey: 'l1' });
+  const localRes = await localQueue.resolveConflict({ conflictId: (await localQueue.list())[0].id, strategy: 'local' });
+  assert.equal(localRes.strategy, 'local');
+  assert.deepEqual(await remoteLocal.get('r8'), { id: 'r8', title: '本地' });
+
+  const remoteMerge = memorySource([{ id: 'r8', title: '远端', tags: ['a'], version: 2 }]);
+  const mergeQueue = new OfflineUseCaseQueue({ queueStore: memorySource([]), remote: remoteMerge, now: () => 1 });
+  await mergeQueue.submit({ op: 'update', recordId: 'r8', payload: { title: '本地' }, baseVersion: 2, idempotencyKey: 'm1' });
+  const mergeRes = await mergeQueue.resolveConflict({
+    conflictId: (await mergeQueue.list())[0].id,
+    strategy: 'merge',
+    payload: { title: '合并', tags: ['a', 'b'] },
+  });
+  assert.equal(mergeRes.strategy, 'merge');
+  assert.deepEqual(await remoteMerge.get('r8'), { id: 'r8', title: '合并', tags: ['a', 'b'] });
+});
+
+test('可插拔 conflictResolver：插件返回合并记录回写；返回未知策略显式报错', async () => {
+  const remote = memorySource([{ id: 'r9', title: '远端', tags: ['a'], version: 2 }]);
+  const resolver = {
+    async resolve({ remoteRecord, localPayload }) {
+      return { strategy: 'merge', record: { ...remoteRecord, ...localPayload, tags: [...remoteRecord.tags, 'b'] } };
+    },
+  };
+  const queue = new OfflineUseCaseQueue({ queueStore: memorySource([]), remote, now: () => 1, conflictResolver: resolver });
+  await queue.submit({ op: 'update', recordId: 'r9', payload: { title: '本地' }, baseVersion: 2, idempotencyKey: 'p1' });
+  const resolved = await queue.resolveConflict({ conflictId: (await queue.list())[0].id });
+  assert.equal(resolved.strategy, 'merge');
+  assert.deepEqual(await remote.get('r9'), { id: 'r9', title: '本地', tags: ['a', 'b'], version: 2 });
+  assert.equal((await queue.list()).length, 0);
+
+  const badResolver = { async resolve() { return { strategy: 'lww' }; } };
+  const queue2 = new OfflineUseCaseQueue({ queueStore: memorySource([]), remote, conflictResolver: badResolver });
+  await queue2.submit({ op: 'update', recordId: 'r9', payload: { title: 'x' }, baseVersion: 2, idempotencyKey: 'p2' });
+  const badId = (await queue2.list())[0].id;
+  await assert.rejects(
+    () => queue2.resolveConflict({ conflictId: badId }),
+    UseCaseError,
+  );
+});
+
+test('clear：清空全部待重放/冲突命令，返回清除条数', async () => {
+  const failing = memorySource([]);
+  failing.save = async () => { const e = new Error('断网'); e.status = 500; throw e; };
+  const queue = new OfflineUseCaseQueue({ queueStore: memorySource([]), remote: failing, now: () => 1 });
+  await queue.submit({ op: 'create', recordId: 'r1', payload: { a: 1 }, idempotencyKey: 'c1' });
+  await queue.submit({ op: 'create', recordId: 'r2', payload: { a: 2 }, idempotencyKey: 'c2' });
+  await queue.replay();
+  assert.equal(await queue.pendingCount(), 2);
+  const cleared = await queue.clear();
+  assert.equal(cleared, 2);
+  assert.equal((await queue.list()).length, 0);
+});
