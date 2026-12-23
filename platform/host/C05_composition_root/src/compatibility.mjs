@@ -44,9 +44,16 @@ export function normalizeAdapter(descriptor) {
     if (typeof factory !== 'function') {
       throw new CompositionError('ADAPTER_INVALID', '适配器描述符必须提供工厂函数 factory');
     }
+    const requiresCaps = descriptor.requiresCaps && typeof descriptor.requiresCaps === 'object' && !Array.isArray(descriptor.requiresCaps)
+      ? { ...descriptor.requiresCaps }
+      : {};
     return {
       factory,
       requires: Array.isArray(descriptor.requires) ? [...descriptor.requires] : [],
+      requiresCaps,
+      tags: Array.isArray(descriptor.tags) ? [...descriptor.tags] : [],
+      kind: typeof descriptor.kind === 'string' && descriptor.kind ? descriptor.kind : undefined,
+      engine: typeof descriptor.engine === 'string' && descriptor.engine ? descriptor.engine : undefined,
       default: descriptor.default === true,
     };
   }
@@ -197,7 +204,8 @@ export function checkCombination({ topology, instances = [] } = {}) {
   }
 
   // COMBO-02：outbox → 需具备事务或版本写（versionedWrites）能力的 primary store。
-  const outbox = stores.find((s) => tagged(s, 'outbox'));
+  // outbox 实例挂在 event 端口（矩阵适配器模板），按标签在全部实例内查找，不局限于 store 端口。
+  const outbox = instances.find((s) => tagged(s, 'outbox'));
   if (outbox) {
     const transactionalPrimary = primaryStores.find((s) => tagged(s, 'transaction') || tagged(s, 'versionedWrites'));
     if (!transactionalPrimary) add('COMBO-02', 'outbox 需要具备事务或版本写（versionedWrites）能力的 primary 存储');
@@ -218,4 +226,77 @@ export function checkCombination({ topology, instances = [] } = {}) {
   }
 
   return { ok: violations.length === 0, violations };
+}
+
+/* ---------------- 装配期实例描述与 fail-fast 校验 ---------------- */
+
+/** 矩阵口径实例端口（与 deployment.md 第三段 PortName 对齐）。 */
+export const INSTANCE_PORTS = Object.freeze(['store', 'auth', 'mail', 'objectStorage', 'event']);
+
+/**
+ * 归一化适配器实例声明为校验描述符。
+ * @param {{port: string, kind: string, adapter?: string, engine?: string, requires?: object, tags?: string[]}} decl
+ * @returns {Readonly<{port: string, kind: string, adapter?: string, engine?: string, requires: object, tags: string[]}>}
+ */
+export function describeInstance(decl = {}) {
+  if (!decl || typeof decl !== 'object') {
+    throw new CompositionError('INSTANCE_INVALID', '实例声明必须是对象');
+  }
+  const { port, kind } = decl;
+  if (!INSTANCE_PORTS.includes(port)) {
+    throw new CompositionError('INSTANCE_PORT_INVALID', `实例端口不合法：${String(port)}`, { port, allowed: [...INSTANCE_PORTS] });
+  }
+  if (typeof kind !== 'string' || !kind.trim()) {
+    throw new CompositionError('INSTANCE_KIND_INVALID', `实例 ${String(decl.adapter ?? decl.engine ?? '')} 缺少 kind 角色`);
+  }
+  const requires = decl.requires && typeof decl.requires === 'object' && !Array.isArray(decl.requires)
+    ? { ...decl.requires }
+    : {};
+  const tags = Array.isArray(decl.tags) ? [...decl.tags] : [];
+  return Object.freeze({
+    port,
+    kind,
+    adapter: typeof decl.adapter === 'string' && decl.adapter ? decl.adapter : undefined,
+    engine: typeof decl.engine === 'string' && decl.engine ? decl.engine : undefined,
+    requires,
+    tags,
+  });
+}
+
+/**
+ * 装配期校验：逐实例过「requires ⊆ provides」兼容判定，再过跨端口组合规则。
+ * - incompatible：载体明确不提供所需能力 → ADAPTER_INCOMPATIBLE；
+ * - unknown：宿主能力未核实 → ADAPTER_UNKNOWN（unknown 不猜、不放行，先补载体 provides 事实）；
+ * - 组合规则违反 → COMBO_VIOLATION，details.violations 点名规则号与消息。
+ * @param {{profile: object, topology: string|object, instances: object[]}} input
+ * @returns {Readonly<{instances: ReadonlyArray<object>}>}
+ */
+export function validateAssembly({ profile, topology, instances = [] } = {}) {
+  if (!profile || typeof profile !== 'object') {
+    throw new CompositionError('PROFILE_MISSING', '装配校验缺少载体画像（profile）');
+  }
+  const described = instances.map(describeInstance);
+  for (const inst of described) {
+    const result = instanceCompatible(profile, inst);
+    const label = inst.adapter ?? inst.engine ?? '?';
+    if (result.verdict === 'incompatible') {
+      throw new CompositionError('ADAPTER_INCOMPATIBLE', `实例 ${inst.port}/${label} 不满足载体 ${profile.kind} 的宿主能力`, {
+        ...inst,
+        missing: result.missing,
+      });
+    }
+    if (result.verdict === 'unknown') {
+      throw new CompositionError('ADAPTER_UNKNOWN', `实例 ${inst.port}/${label} 的宿主能力未核实（unknown 不放行，先补载体 provides 事实再装配）`, {
+        ...inst,
+        unknowns: result.unknowns,
+      });
+    }
+  }
+  const combo = checkCombination({ topology, instances: described });
+  if (!combo.ok) {
+    throw new CompositionError('COMBO_VIOLATION', `适配器组合违反规则：${combo.violations.map((v) => v.ruleId).join('、')}`, {
+      violations: combo.violations,
+    });
+  }
+  return Object.freeze({ instances: described });
 }

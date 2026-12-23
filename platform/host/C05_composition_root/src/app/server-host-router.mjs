@@ -15,6 +15,7 @@ import {
   send, redirect, readBody, parseForm, loginHtml, accountPasswordHtml,
   safeNext, createNonce, documentHtml,
 } from './server-http.mjs';
+import { resolveCorsPolicy, handlePreflight, corsHeaders } from '../topology-cors.mjs';
 
 const A10_MIME = {
   '.css': 'text/css; charset=utf-8',
@@ -209,7 +210,11 @@ function handleHomeRoute(h, ctx) {
 async function handlePageRoute(h, ctx) {
   const { req, res, pathname, segs, session, query, requestId, ip } = ctx;
   const project = h.mountedById.get(segs[0]);
-  if (!project) { send(res, 404, 'text/html; charset=utf-8', `<!doctype html><meta charset="utf-8"><title>404</title><p>404 · 未找到 ${escapeHtml(pathname)}（<a href="/">返回首页</a>）</p>`); return true; }
+  if (!project) {
+    // 同源（integrated）拓扑：未匹配的深链回退站点入口；separate 拓扑前端独立产物，不在此兜底。
+    if (ctx.corsPolicy?.deepLinkFallback) { redirect(res, ctx.corsPolicy.deepLinkFallback, 302); return true; }
+    send(res, 404, 'text/html; charset=utf-8', `<!doctype html><meta charset="utf-8"><title>404</title><p>404 · 未找到 ${escapeHtml(pathname)}（<a href="/">返回首页</a>）</p>`); return true;
+  }
   if (segs.length === 1) { redirect(res, project.defaultPage ? project.defaultPage.route : `/${project.id}`, 302); return true; }
   const section = segs[1];
   const moduleId = segs[2];
@@ -261,6 +266,11 @@ export function createHostRequestHandler(h, deps = {}) {
     const requestId = resolveRequestId(req.headers['x-request-id']);
     res.setHeader('x-request-id', requestId);
     const ip = req.socket.remoteAddress ?? '';
+    const corsPolicy = resolveCorsPolicy(h.config?.dev?.topology ?? 'integrated', {
+      allowedOrigins: h.config?.cors?.allowedOrigins ?? [],
+    });
+    if (handlePreflight(req, res, corsPolicy)) return;
+    for (const [k, v] of Object.entries(corsHeaders(corsPolicy, req.headers.origin))) res.setHeader(k, v);
     let currentSession = null;
     try {
       const url = new URL(req.url, 'http://localhost');
@@ -268,7 +278,7 @@ export function createHostRequestHandler(h, deps = {}) {
       const pathname = rawPathname.length > 1 ? rawPathname.replace(/\/+$/, '') : rawPathname;
       const query = Object.fromEntries(url.searchParams.entries());
       const segs = pathname.split('/').filter(Boolean);
-      const ctx = { req, res, url, rawPathname, pathname, query, segs, requestId, ip, session: null };
+      const ctx = { req, res, url, rawPathname, pathname, query, segs, requestId, ip, session: null, corsPolicy };
       if (await handleStaticAssets(h, ctx)) return;
       if (await handleStandalone(h, ctx)) return;
       const cookies = parseCookies(req.headers.cookie ?? '');

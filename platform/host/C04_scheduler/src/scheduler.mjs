@@ -44,6 +44,13 @@ function addEntry(def, clock, entries) {
   if (!def || typeof def.name !== 'string' || !def.name) throw new TypeError('作业必须提供非空 name');
   if (entries.has(def.name)) throw new Error(`作业重复登记：${def.name}`);
   if (typeof def.handler !== 'function') throw new TypeError(`作业 ${def.name} 必须提供 handler`);
+  const retry = def.retry ?? {};
+  if (retry.maxAttempts !== undefined && (!Number.isSafeInteger(retry.maxAttempts) || retry.maxAttempts < 1)) {
+    throw new TypeError(`作业 ${def.name} 的 retry.maxAttempts 必须是 ≥1 的整数`);
+  }
+  if (retry.backoffMs !== undefined && (!Number.isSafeInteger(retry.backoffMs) || retry.backoffMs < 0)) {
+    throw new TypeError(`作业 ${def.name} 的 retry.backoffMs 必须是非负整数`);
+  }
   const schedule = resolveSchedule(def.schedule, clock);
   entries.set(def.name, {
     def,

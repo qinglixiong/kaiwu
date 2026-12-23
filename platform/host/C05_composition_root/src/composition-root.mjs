@@ -32,7 +32,8 @@
  *   await app.stop();
  */
 import { profileFor, resolveAssemblyTopology } from './deployment.mjs';
-import { selectVariant, isCompatible } from './compatibility.mjs';
+import { selectVariant, isCompatible, describeInstance, validateAssembly } from './compatibility.mjs';
+import { resolveCorsPolicy } from './topology-cors.mjs';
 import { createStoreRegistry, defineRoutes, createSourceResolver, createCrossStorePolicy } from './routing.mjs';
 import { createLifecycle } from './lifecycle.mjs';
 import { CompositionError, isCompositionError } from './errors.mjs';
@@ -75,6 +76,7 @@ async function buildStoreComponents({ storeSpecs, adapters, config, profile, ove
   const components = [];
   const storeEntries = [];
   const storeWiring = [];
+  const storeInstances = [];
   for (const spec of storeSpecs) {
   if (!spec || typeof spec !== 'object') throw new CompositionError('STORE_SPEC_INVALID', 'config.stores 每项必须是对象');
   const explicit = spec.adapter ?? (Object.prototype.hasOwnProperty.call(overrides, 'store') ? overrides.store : undefined);
@@ -106,16 +108,32 @@ async function buildStoreComponents({ storeSpecs, adapters, config, profile, ove
     ports,
   });
   storeWiring.push(Object.freeze({ name: spec.name, kind: spec.kind ?? 'primary', adapter: variant, engine }));
+  storeInstances.push(describeInstance({
+    port: 'store',
+    kind: spec.kind ?? 'primary',
+    adapter: variant,
+    engine,
+    requires: descriptor.requiresCaps,
+    tags: descriptor.tags,
+  }));
   components.push(lifecycleComponent(`store:${spec.name}`, built));
 }
-  return { components, storeEntries, storeWiring };
+  return { components, storeEntries, storeWiring, storeInstances };
 }
+
+const SERVICE_PORT_KIND = Object.freeze({
+  auth: 'identity-provider',
+  mail: 'notifier',
+  objectStorage: 'object',
+  event: 'event',
+});
 
 async function buildServiceAdapters({ adapters, config, profile, overrides }) {
   const serviceComponents = [];
-const serviceInstances = {};
-const serviceWiring = {};
-for (const cap of ['auth', 'mail']) {
+  const serviceInstances = [];
+  const serviceBuilt = {};
+  const serviceWiring = {};
+  for (const cap of ['auth', 'mail', 'objectStorage', 'event']) {
   const explicit = Object.prototype.hasOwnProperty.call(overrides, cap) ? overrides[cap] : undefined;
   if (explicit === null || explicit === 'none') continue; // 显式停用该可选服务
   let picked;
@@ -129,12 +147,20 @@ for (const cap of ['auth', 'mail']) {
   const built = await descriptor.factory(config[cap] ?? {});
   const wrapped = built !== null && typeof built === 'object'
     && ('service' in built || 'init' in built || 'start' in built || 'stop' in built || 'dispose' in built);
-  serviceInstances[cap] = wrapped ? built.service : built;
+  serviceInstances.push(describeInstance({
+    port: cap,
+    kind: descriptor.kind ?? SERVICE_PORT_KIND[cap],
+    adapter: variant,
+    engine: descriptor.engine,
+    requires: descriptor.requiresCaps,
+    tags: descriptor.tags,
+  }));
+  serviceBuilt[cap] = wrapped ? built.service : built;
   serviceWiring[cap] = variant;
   serviceComponents.push(lifecycleComponent(`service:${cap}`, wrapped ? built : null));
 }
 
-  return { serviceInstances, serviceWiring, serviceComponents };
+  return { serviceInstances, serviceBuilt, serviceWiring, serviceComponents };
 }
 
 export async function composeApplication(options = {}) {
@@ -163,12 +189,15 @@ export async function composeApplication(options = {}) {
   if (!Array.isArray(storeSpecs) || storeSpecs.length === 0) {
     throw new CompositionError('NO_STORES', '应用至少要启用一个 store（config.stores 为空）');
   }
-  const { components, storeEntries, storeWiring } = await buildStoreComponents({ storeSpecs, adapters, config, profile, overrides, logger });
+  const { components, storeEntries, storeWiring, storeInstances } = await buildStoreComponents({ storeSpecs, adapters, config, profile, overrides, logger });
   const registry = createStoreRegistry(storeEntries);
 
-  // 3) 可选服务适配器（auth / mail）：缺省且无兼容件即跳过，调用方按端口判空；显式点名却缺实现/不兼容则红灯
-  const { serviceInstances, serviceWiring, serviceComponents } = await buildServiceAdapters({ adapters, config, profile, overrides });
+  // 3) 可选服务适配器（auth / mail / objectStorage / event）：缺省且无兼容件即跳过，调用方按端口判空；显式点名却缺实现/不兼容则红灯
+  const { serviceInstances, serviceBuilt, serviceWiring, serviceComponents } = await buildServiceAdapters({ adapters, config, profile, overrides });
   components.push(...serviceComponents);
+
+  // 3.1) 装配期 fail-fast：实例 requires ⊆ 载体 provides；跨端口组合规则点名校验；unknown 不放行
+  validateAssembly({ profile, topology, instances: [...storeInstances, ...serviceInstances] });
 
   // 4) 路由表投影 + 装配上下文（只暴露 D08 AssemblyContext 约定的四件，不暴露部署开关/适配器实例）
   const compiledRoutes = defineRoutes(routesOverride ?? config.routes ?? {}, registry);
@@ -183,11 +212,12 @@ export async function composeApplication(options = {}) {
   return Object.freeze({
     deployment: profile.kind,
     topology,
+    cors: resolveCorsPolicy(topology, { allowedOrigins: config.cors?.allowedOrigins ?? [] }),
     context,
     registry,
     routes: compiledRoutes,
     policy,
-    services: Object.freeze({ ...serviceInstances }),
+    services: Object.freeze(serviceBuilt),
     wiring: Object.freeze({
       clock: clockPicked.variant,
       ids: idsPicked.variant,
