@@ -3,8 +3,8 @@
   "component": "checkbox",
   "recipe": "default",
   "version": "0.1.0",
-  "lookCssSha256": "1d862b4a962226c57f0842644ab16c160760f56a06d6d5962d6773088e947b55",
-  "tokensCssSha256": "c714faa7de1bbc9fcfa2762461b8009585f6b3f9829897d49558b2fb12cc2ee8",
+  "lookCssSha256": "72d9570834ccabab9ad559064b4b318edbde773ad3e08e63f7fb91479e077802",
+  "tokensCssSha256": "8baa16677ef4c94868228dae63b5dc73276c141bce69db5f0b872042fa74b906",
   "previews": {
     "base": {
       "capability": "base",

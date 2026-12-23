@@ -3,6 +3,8 @@ export { h, fragment, portal, cls } from './headless/vnode.mjs';
 import { Button } from './button.mjs';
 import { Table } from './table.mjs';
 import { Input } from './input.mjs';
+import { Textarea } from './textarea.mjs';
+import { Checkbox } from './checkbox.mjs';
 import { Select } from './select.mjs';
 import { Field } from './field.mjs';
 import { Dialog } from './dialog.mjs';
@@ -14,6 +16,8 @@ import { CounterBadge } from './counter-badge.mjs';
 export { Button } from './button.mjs';
 export { Table } from './table.mjs';
 export { Input } from './input.mjs';
+export { Textarea } from './textarea.mjs';
+export { Checkbox } from './checkbox.mjs';
 export { Select } from './select.mjs';
 export { Field } from './field.mjs';
 export { Dialog } from './dialog.mjs';
@@ -26,6 +30,8 @@ export const STANDARD_COMPONENTS = Object.freeze({
   'button': Button,
   'table': Table,
   'input': Input,
+  'textarea': Textarea,
+  'checkbox': Checkbox,
   'select': Select,
   'field': Field,
   'dialog': Dialog,

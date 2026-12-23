@@ -3,6 +3,8 @@ export { STANDARD_COMPONENTS, h, fragment, portal, cls } from './A01_view/index-
 export { Button } from './A01_view/index-browser.mjs';
 export { Table } from './A01_view/index-browser.mjs';
 export { Input } from './A01_view/index-browser.mjs';
+export { Textarea } from './A01_view/index-browser.mjs';
+export { Checkbox } from './A01_view/index-browser.mjs';
 export { Select } from './A01_view/index-browser.mjs';
 export { Field } from './A01_view/index-browser.mjs';
 export { Dialog } from './A01_view/index-browser.mjs';
