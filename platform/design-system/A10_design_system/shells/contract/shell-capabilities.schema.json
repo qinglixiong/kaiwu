@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "a10/shell-capabilities.schema.json",
   "title": "A10 壳能力声明（Shell Capability Declaration）",
-  "description": "每套壳声明自己相对 shell-contract.json 12 个标准槽位的能力：provided / degraded / unsupported。必须覆盖全部槽位，不允许未知槽位；degraded 必须指出降级目标与方式。",
+  "description": "每套壳声明自己相对 shell-contract.json 12 个标准槽位与壳级交互能力（features）的供给：provided / degraded / unsupported。必须覆盖全部槽位，不允许未知槽位；degraded 必须指出降级目标与方式；平台底线（baseline.slots / baseline.features）不得 unsupported，可选增强允许 unsupported。",
   "type": "object",
   "required": [
     "$schema",
@@ -92,17 +92,39 @@
       "description": "壳级交互能力（区别于 12 个标准槽位）。可选：缺省视为未声明，保持向后兼容；键必须取自 shell-contract.json 的 features 目录，degraded 必须显式指向 provided 的槽位或能力。",
       "additionalProperties": false,
       "properties": {
-        "rail-collapse": { "$ref": "#/$defs/capability" },
-        "drawer": { "$ref": "#/$defs/capability" },
-        "tabs": { "$ref": "#/$defs/capability" },
-        "project-switcher": { "$ref": "#/$defs/capability" },
-        "right-overlay": { "$ref": "#/$defs/capability" },
-        "bottom-status": { "$ref": "#/$defs/capability" },
-        "theme-toggle": { "$ref": "#/$defs/capability" },
-        "dock-bar": { "$ref": "#/$defs/capability" },
-        "flush-layout": { "$ref": "#/$defs/capability" },
-        "keyboard-shortcuts": { "$ref": "#/$defs/capability" },
-        "motion-reduce": { "$ref": "#/$defs/capability" }
+        "rail-collapse": {
+          "$ref": "#/$defs/capability"
+        },
+        "drawer": {
+          "$ref": "#/$defs/capability"
+        },
+        "tabs": {
+          "$ref": "#/$defs/capability"
+        },
+        "project-switcher": {
+          "$ref": "#/$defs/capability"
+        },
+        "right-overlay": {
+          "$ref": "#/$defs/capability"
+        },
+        "bottom-status": {
+          "$ref": "#/$defs/capability"
+        },
+        "theme-toggle": {
+          "$ref": "#/$defs/capability"
+        },
+        "dock-bar": {
+          "$ref": "#/$defs/capability"
+        },
+        "flush-layout": {
+          "$ref": "#/$defs/capability"
+        },
+        "keyboard-shortcuts": {
+          "$ref": "#/$defs/capability"
+        },
+        "motion-reduce": {
+          "$ref": "#/$defs/capability"
+        }
       }
     }
   },

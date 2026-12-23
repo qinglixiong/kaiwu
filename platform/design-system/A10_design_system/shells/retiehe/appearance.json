@@ -1,0 +1,28 @@
+{
+  "$schema": "a10/appearance@1",
+  "component": "shell",
+  "recipe": "retiehe",
+  "anatomy": ["topbar", "fn-nav", "mod-nav", "content", "overlay", "mobile-tabbar"],
+  "states": {
+    "docked": {
+      "topbar.height": "var(--rt-topbar-h)",
+      "fn-nav.width": "var(--rt-fn-w)",
+      "mod-nav.width": "var(--rt-mod-w)",
+      "mobile-tabbar.height": "var(--rt-tabbar-h)"
+    },
+    "compact": {
+      "fn-nav.display": "none",
+      "mod-nav.display": "none",
+      "mobile-tabbar.position": "fixed"
+    }
+  },
+  "breakpoint": { "compact": "var(--rt-breakpoint)" },
+  "geometrySource": { "kind": "shell", "file": "src/geometry.mjs" },
+  "geometry": {
+    "topbarHeight": 48,
+    "fnWidth": 88,
+    "modWidth": 208,
+    "tabbarHeight": 56,
+    "compactBreakpoint": 900
+  }
+}

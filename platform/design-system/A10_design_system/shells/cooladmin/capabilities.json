@@ -1,7 +1,7 @@
 {
   "$schema": "a10/shell-capabilities@1",
   "shell": "cooladmin",
-  "contractVersion": "1.0.0",
+  "contractVersion": "1.1.0",
   "adapter": "native",
   "slots": {
     "project-switcher": {
@@ -50,19 +50,42 @@
     }
   },
   "features": {
-    "rail-collapse": { "state": "provided" },
-    "drawer": { "state": "provided" },
-    "tabs": { "state": "provided" },
+    "rail-collapse": {
+      "state": "provided"
+    },
+    "drawer": {
+      "state": "provided"
+    },
+    "tabs": {
+      "state": "provided"
+    },
     "project-switcher": {
       "state": "degraded",
-      "degradation": { "target": "topbar", "mode": "replace" }
+      "degradation": {
+        "target": "topbar",
+        "mode": "replace"
+      }
     },
-    "right-overlay": { "state": "unsupported" },
-    "bottom-status": { "state": "unsupported" },
-    "theme-toggle": { "state": "provided" },
-    "keyboard-shortcuts": { "state": "provided" },
-    "dock-bar": { "state": "unsupported" },
-    "flush-layout": { "state": "unsupported" },
-    "motion-reduce": { "state": "provided" }
+    "right-overlay": {
+      "state": "unsupported"
+    },
+    "bottom-status": {
+      "state": "unsupported"
+    },
+    "theme-toggle": {
+      "state": "provided"
+    },
+    "keyboard-shortcuts": {
+      "state": "provided"
+    },
+    "dock-bar": {
+      "state": "unsupported"
+    },
+    "flush-layout": {
+      "state": "unsupported"
+    },
+    "motion-reduce": {
+      "state": "provided"
+    }
   }
 }

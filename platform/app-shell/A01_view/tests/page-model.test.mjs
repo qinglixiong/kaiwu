@@ -47,3 +47,15 @@ test('拒绝壳指令属性、壳节点 id、未知槽位、已废弃 chrome 字
   assert.ok(validatePageModel({ ...base, shellKind: 'console' }).some((e) => e.includes('不允许的字段')));
   assert.throws(() => createPageModel({ ...base, content: h('div', { class: 'hs-rail' }) }), /页面模型不合法/);
 });
+
+test('requiredFeatures：能力目录来自 A10 契约；合法保留、未知/重复拒绝', async () => {
+  const { FEATURE_IDS } = await import('../src/index.mjs');
+  assert.deepEqual([...FEATURE_IDS], SHELL_CONTRACT.features);
+  const m = createPageModel({ id: 'tabs-page', title: '页签页', requiredSlots: ['main'], requiredFeatures: ['tabs'], content: h('div', {}, 'x') });
+  assert.deepEqual([...m.requiredFeatures], ['tabs']);
+  assert.deepEqual(validatePageModel(m), []);
+  assert.deepEqual([...createPageModel({ id: 'plain', title: '普通页', content: h('div') }).requiredFeatures], []);
+  assert.ok(validatePageModel({ id: 'x', title: 'X', requiredFeatures: ['no-such-feature'], content: h('div') }).some((e) => e.includes('未知壳级能力')));
+  assert.ok(validatePageModel({ id: 'x', title: 'X', requiredFeatures: ['tabs', 'tabs'], content: h('div') }).some((e) => e.includes('重复能力')));
+  assert.ok(validatePageModel({ id: 'x', title: 'X', requiredFeatures: 'tabs', content: h('div') }).some((e) => e.includes('须为数组')));
+});

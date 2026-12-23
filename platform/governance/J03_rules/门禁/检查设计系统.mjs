@@ -220,7 +220,7 @@ const componentDirs = fs.existsSync(path.join(target, 'components'))
 
 /* R1b 令牌必须有源：CSS 里出现的令牌必须来自令牌源、组件自己的前缀，或壳自持的私有几何变量 */
 /* 壳私有几何变量（--sh- / --ca- / --cr- 前缀）由壳 look.css/geometry.mjs 自持，不属于 tokens 语义层（规范 §5、ADR-0051 第 4 条） */
-const SHELL_PRIVATE_RE = /^--(sh|ca|cr)-/;
+const SHELL_PRIVATE_RE = /^--(sh|ca|cr|rt)-/;
 const declaredNames = [...new Set(allDefs.filter((d) => !d.isGenerated).map((d) => d.name))];
 const orphanTok = manifest
   ? declaredNames.filter((n) => !sourceNames.has(n) && !SHELL_PRIVATE_RE.test(n) && !componentDirs.some((c) => n.startsWith(`--${c}-`)))
@@ -408,6 +408,7 @@ const shellHeld = new Map();
 const shellCssFiles = [
   path.join(target, 'shells/console/look.css'),
   path.join(target, 'shells/cooladmin/look.css'),
+  path.join(target, 'shells/retiehe/look.css'),
   path.join(rootDir, 'delivery/I01_build/generators/derived-project/shell/shell.css'),
 ];
 for (const f of shellCssFiles) {

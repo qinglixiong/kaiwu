@@ -97,6 +97,8 @@ export function scanPlatformShellCoupling(platformDir, { legalHostRoot = null, s
 /* 1) 槽位契约 */
 const contract = readJson(contractPath, 'shell-contract.json');
 const schema = readJson(schemaPath, 'shell-capabilities.schema.json');
+const baselineSlots = Array.isArray(contract?.baseline?.slots) ? contract.baseline.slots : [];
+const baselineFeatures = Array.isArray(contract?.baseline?.features) ? contract.baseline.features : [];
 if (contract) {
   if (contract.$schema !== 'a10/shell-contract@1') errors.push('shell-contract.json：$schema 须为 a10/shell-contract@1');
   if (!/^\d+\.\d+\.\d+$/.test(String(contract.version ?? ''))) errors.push('shell-contract.json：version 须为语义化版本 x.y.z');
@@ -113,6 +115,27 @@ if (contract) {
   if (!(contract.requiredSlots || []).includes('main')) errors.push('shell-contract.json：requiredSlots 必须包含 main');
   if (contract.policies?.implicitFallback !== false) errors.push('shell-contract.json：policies.implicitFallback 必须为 false（缺槽不得静默降级）');
   if (contract.policies?.unknownSlot !== 'error') errors.push('shell-contract.json：policies.unknownSlot 必须为 error');
+  if (contract.policies?.unknownFeature !== 'error') errors.push('shell-contract.json：policies.unknownFeature 必须为 error');
+  if (contract.policies?.missingRequiredFeature !== 'error') errors.push('shell-contract.json：policies.missingRequiredFeature 必须为 error');
+  if (contract.policies?.missingCapability !== 'preflight-block-and-runtime-error') errors.push('shell-contract.json：policies.missingCapability 必须为 preflight-block-and-runtime-error');
+  const slotIdSet = new Set(ids);
+  const featureIdSet = new Set(contract.features || []);
+  if (!baselineSlots.length) errors.push('shell-contract.json：baseline.slots 须非空数组');
+  for (const sid of baselineSlots) if (!slotIdSet.has(sid)) errors.push(`shell-contract.json：baseline.slots 含未声明槽位 ${sid}`);
+  if (!baselineSlots.includes('main')) errors.push('shell-contract.json：baseline.slots 必须包含 main');
+  if (!baselineFeatures.length) errors.push('shell-contract.json：baseline.features 须非空数组');
+  for (const fid of baselineFeatures) if (!featureIdSet.has(fid)) errors.push(`shell-contract.json：baseline.features 含未声明能力 ${fid}`);
+  const duties = Array.isArray(contract.baseline?.duties) ? contract.baseline.duties : [];
+  if (!duties.length) errors.push('shell-contract.json：baseline.duties 须非空数组');
+  const dutyIds = [];
+  for (const d of duties) {
+    if (!d?.id || !d?.label || !d?.requirement) errors.push(`shell-contract.json：baseline.duties 项缺 id/label/requirement（${String(d?.id)}）`);
+    if (dutyIds.includes(d?.id)) errors.push(`shell-contract.json：baseline.duties id 重复（${d.id}）`);
+    dutyIds.push(d?.id);
+  }
+  for (const [k, v] of Object.entries(contract.budgets || {})) {
+    if (!Number.isInteger(v) || v <= 0) errors.push(`shell-contract.json：budgets.${k} 须为正整数（${String(v)}）`);
+  }
   if (schema) {
     const req = schema.properties?.slots?.required;
     if (!Array.isArray(req) || req.length !== ids.length || ids.some((id) => !req.includes(id))) {
@@ -164,6 +187,17 @@ for (const name of shells) {
   }
   // 2c) 壳级能力 features：未知能力 / 降级指向校验（向后兼容：features 可选）
   for (const e of validateShellFeatures(caps, contract)) errors.push(`shells/${name}/capabilities.json：${e}`);
+  // 2d) 平台底线（baseline）：底线槽位/能力不得 unsupported、不得缺声明（与 C05 loadShellCapabilities 同判据）
+  for (const sid of baselineSlots) {
+    const cap = slots[sid];
+    if (!cap) errors.push(`shells/${name}/capabilities.json：缺底线槽位 ${sid}`);
+    else if (cap.state === 'unsupported') errors.push(`shells/${name}/capabilities.json：底线槽位 ${sid} 不得 unsupported`);
+  }
+  for (const fid of baselineFeatures) {
+    const fc = caps.features?.[fid];
+    if (!fc) errors.push(`shells/${name}/capabilities.json：缺底线能力 ${fid}（baseline.features 必须显式声明）`);
+    else if (fc.state === 'unsupported') errors.push(`shells/${name}/capabilities.json：底线能力 ${fid} 不得 unsupported`);
+  }
 }
 
 
@@ -173,6 +207,7 @@ const portSrc = fs.existsSync(portPath) ? fs.readFileSync(portPath, 'utf8') : ''
 if (!portSrc) errors.push('C05 shell-port.mjs 不存在');
 const adaptersBlock = portSrc.match(/const ADAPTERS = \{([\s\S]*?)\};/)?.[1] ?? '';
 let implementedAdapters = 0;
+const adapterFiles = new Set();
 for (const name of shells) {
   const capPath = path.join(shellsDir, name, 'capabilities.json');
   if (!fs.existsSync(capPath)) continue;
@@ -188,10 +223,32 @@ for (const name of shells) {
   if (!imp) { errors.push(`shells/${name}：ADAPTERS.${name} 绑定的 ${binding} 未从模块导入（禁止内联假实现）`); continue; }
   const adapterFile = path.resolve(path.dirname(portPath), imp[1]);
   if (!fs.existsSync(adapterFile)) { errors.push(`shells/${name}：适配器实现文件不存在（${path.relative(repoRoot, adapterFile)}）`); continue; }
+  adapterFiles.add(adapterFile);
   const adapterSrc = fs.readFileSync(adapterFile, 'utf8');
   if (!new RegExp(`export\\s+(?:function|const)\\s+${binding}\\b`).test(adapterSrc)) { errors.push(`shells/${name}：适配器模块 ${path.relative(repoRoot, adapterFile)} 未导出 ${binding}`); continue; }
   implementedAdapters++;
 }
+
+/* 2e) 体量预算门禁（上限取自 contract.budgets；文件存在时才比对）：超限写入 errors（含实际字节/上限） */
+const budgetChecks = [];
+const checkBudget = (file, key, label) => {
+  const limit = contract?.budgets?.[key];
+  if (!Number.isInteger(limit) || limit <= 0) return;
+  if (!fs.existsSync(file)) return;
+  const bytes = fs.statSync(file).size;
+  if (bytes > limit) errors.push(`${label}：体量预算超限（${bytes} 字节 / 上限 ${limit} 字节）`);
+  budgetChecks.push({ rel: path.relative(repoRoot, file), bytes, limit });
+};
+checkBudget(contractPath, 'contractBytes', 'shell-contract.json');
+checkBudget(schemaPath, 'capabilitiesSchemaBytes', 'shell-capabilities.schema.json');
+for (const name of shells) {
+  checkBudget(path.join(shellsDir, name, 'capabilities.json'), 'capabilitiesBytes', `shells/${name}/capabilities.json`);
+  checkBudget(path.join(shellsDir, name, 'look.css'), 'lookCssBytes', `shells/${name}/look.css`);
+}
+for (const f of adapterFiles) checkBudget(f, 'adapterBytes', path.relative(repoRoot, f));
+checkBudget(portPath, 'shellPortBytes', 'C05 shell-port.mjs');
+checkBudget(path.join(A10, 'shells/contract/capability-matrix.md'), 'matrixBytes', 'shells/contract/capability-matrix.md');
+checkBudget(path.join(skeletonRoot, 'quality/I03_test/tests/shell-parity.test.mjs'), 'parityTestBytes', 'quality/I03_test/tests/shell-parity.test.mjs');
 // 禁止过渡分支回潮（S45）：C05/A01 不得恢复裸 VNode 适配或 chrome 过渡字段
 for (const rel of ['host/C05_composition_root/src/app/shell-port.mjs', 'host/C05_composition_root/src/app/shell.mjs', 'host/C05_composition_root/src/app/shell-cooladmin.mjs']) {
   const src = fs.readFileSync(path.join(skeletonRoot, rel), 'utf8');
@@ -234,6 +291,83 @@ const platformCouplingHits = scanPlatformShellCoupling(skeletonRoot, {
 });
 for (const hit of platformCouplingHits) {
   errors.push(`${path.relative(repoRoot, hit.file)}:${hit.line} platform 运行时出现壳客户端耦合（${hit.label}）；壳行为唯一合法宿主为 A10 shells/<kind>/src 适配器（R-CN-24）`);
+}
+
+/* 3e) 页面侧静态预检：requiredFeatures 声明对壳供给的预拦截（与 C05 preflightShell 同判据） */
+const FEATURES_RE = /requiredFeatures\s*:\s*\[([^\]]*)\]/g;
+const LITERAL_STRING_RE = /^(['"])([^'"]*)\1$/;
+const preflightSkipDirs = new Set(['node_modules', '.git', 'tests', 'test', 'out', 'assets']);
+const walkPreflight = (dir, out = []) => {
+  if (!fs.existsSync(dir)) return out;
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (preflightSkipDirs.has(e.name)) continue;
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) walkPreflight(p, out);
+    else if (e.name.endsWith('.mjs')) out.push(p);
+  }
+  return out;
+};
+const readProjectShell = (projDir) => {
+  const pj = path.join(projDir, 'project.json');
+  try {
+    const j = JSON.parse(fs.readFileSync(pj, 'utf8'));
+    if (j?.shell) return String(j.shell);
+  } catch { /* 落到全局 shell.config.mjs */ }
+  const cfg = path.join(repoRoot, 'shell.config.mjs');
+  if (fs.existsSync(cfg)) {
+    const m = fs.readFileSync(cfg, 'utf8').match(/design\s*:\s*\{[\s\S]*?shell\s*:\s*['"]([^'"]+)['"]/);
+    if (m) return m[1];
+  }
+  return 'console';
+};
+const featureCatalog = new Set(contract?.features || []);
+const capsByShell = new Map();
+for (const name of shells) {
+  const cp = path.join(shellsDir, name, 'capabilities.json');
+  if (fs.existsSync(cp)) capsByShell.set(name, readJson(cp, `shells/${name}/capabilities.json`));
+}
+let preflightFiles = 0;
+let preflightHits = 0;
+const projectsRoot = path.join(repoRoot, 'projects');
+if (fs.existsSync(projectsRoot)) {
+  for (const proj of fs.readdirSync(projectsRoot, { withFileTypes: true })) {
+    if (!proj.isDirectory()) continue;
+    const projDir = path.join(projectsRoot, proj.name);
+    const shell = readProjectShell(projDir);
+    const projCaps = capsByShell.get(shell) || null;
+    const files = [];
+    for (const sub of ['modules', 'shared']) {
+      const subDir = path.join(projDir, sub);
+      if (fs.existsSync(subDir)) files.push(...walkPreflight(subDir));
+    }
+    for (const file of files) {
+      preflightFiles++;
+      const rel = path.relative(repoRoot, file);
+      const src = fs.readFileSync(file, 'utf8');
+      for (const m of src.matchAll(FEATURES_RE)) {
+        const tokens = m[1].split(',').map((t) => t.trim()).filter(Boolean);
+        const literals = [];
+        let dynamic = false;
+        for (const tok of tokens) {
+          const inner = tok.match(LITERAL_STRING_RE);
+          if (!inner) { dynamic = true; break; }
+          literals.push(inner[2]);
+        }
+        if (dynamic) continue; // 含非引号 token 的动态写法不报错
+        for (const feat of literals) {
+          preflightHits++;
+          if (!featureCatalog.has(feat)) {
+            errors.push(`项目 ${proj.name} 页面 ${rel} 所需能力 ${feat} 不在 shell-contract.json features 目录（未知能力）`);
+            continue;
+          }
+          const state = projCaps?.features?.[feat]?.state;
+          if (state === 'unsupported' || state === undefined) {
+            errors.push(`项目 ${proj.name} 页面 ${rel} 所需能力 ${feat} 不被壳 ${shell} 支持（切壳预检拦截）`);
+          }
+        }
+      }
+    }
+  }
 }
 
 
@@ -331,7 +465,9 @@ if (isMain) {
     if (errors.length > 30) console.error(` - …另有 ${errors.length - 30} 项`);
     process.exit(1);
   }
-  console.log(`✓ R-CN-24 壳槽位契约：契约 v${contract.version}（${ids.size} 槽）· ${declared} 套壳能力声明完整 · ${implementedAdapters} 个 native 适配器已注册实现 · 容器适配器契约 v${containerContract?.version ?? '?'}（7 项必测，生产启用 ${containerContract?.productionEnabled?.length ?? 0} 类）· 页面侧壳耦合扫描 ${scannedFiles} 文件 0 处 · platform 运行时壳耦合扫描 ${platformCouplingHits.length} 处 · 页面模型覆盖 ${pageModelViews}/${viewFiles}（100%）`);
+  const maxBudget = budgetChecks.slice().sort((a, b) => b.bytes / b.limit - a.bytes / a.limit)[0];
+  const budgetSummary = maxBudget ? `${(maxBudget.bytes / maxBudget.limit * 100).toFixed(1)}%（${maxBudget.rel}）` : '—';
+  console.log(`✓ R-CN-24 壳槽位契约：契约 v${contract?.version ?? '?'}（${ids.size} 槽）· 壳清单 ${shells.join('、')} · 底线槽位 ${baselineSlots.length} · ${declared} 套壳能力声明完整 · ${implementedAdapters} 个 native 适配器已注册实现 · 容器适配器契约 v${containerContract?.version ?? '?'}（7 项必测，生产启用 ${containerContract?.productionEnabled?.length ?? 0} 类）· 页面侧壳耦合扫描 ${scannedFiles} 文件 0 处 · platform 运行时壳耦合扫描 ${platformCouplingHits.length} 处 · 预算最大占用 ${budgetSummary} · 静态预检 ${preflightFiles} 文件 ${preflightHits} 处 · 页面模型覆盖 ${pageModelViews}/${viewFiles}（100%）`);
 }
 
 export { errors as shellContractErrors };

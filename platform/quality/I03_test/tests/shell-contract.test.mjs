@@ -74,11 +74,12 @@ test('页面模型可脱离壳构造并通过契约校验；壳布局类一律�
   assert.ok(validatePageModel({ ...model, content: [h('div', { class: 'hs-page-head' })] }).some((e) => e.includes('壳布局类')));
 });
 
-/* ── 同一套壳契约测试：console 与 cooladmin 双跑 ── */
-const SHELLS = ['console', 'cooladmin'];
+/* ── 同一套壳契约测试：console / cooladmin / retiehe 三壳同跑 ── */
+const SHELLS = ['console', 'cooladmin', 'retiehe'];
 const SHELL_MARKERS = {
   console: ['hs-shell', 'hs-rail', 'hs-tabstrip'],
   cooladmin: ['ca-layout', 'data-slot="brand"', 'data-slot="primary-nav"', 'data-slot="user-menu"', 'data-slot="main"'],
+  retiehe: ['rt-shell', 'data-slot="brand"', 'data-slot="primary-nav"', 'data-slot="user-menu"', 'data-slot="main"', 'data-rt-pane="fn"', 'data-rt-pane="mod"'],
 };
 const SAMPLE_PROJECT = (shell) => ({
   id: 'demo',
@@ -115,7 +116,7 @@ const renderFor = (shell, pageModel, extra = {}) => {
   });
 };
 
-test('壳契约双跑：console 与 cooladmin 使用同一页面模型渲染出各自主结构与槽位标记', () => {
+test('壳契约三跑：console / cooladmin / retiehe 使用同一页面模型渲染出各自主结构与槽位标记', () => {
   for (const shell of SHELLS) {
     const html = renderVNodeToString(renderFor(shell, sampleModel()));
     for (const marker of SHELL_MARKERS[shell]) assert.ok(html.includes(marker), `${shell} 缺结构标记 ${marker}`);
@@ -126,7 +127,7 @@ test('壳契约双跑：console 与 cooladmin 使用同一页面模型渲染出�
   }
 });
 
-test('壳契约双跑：槽位能力声明与实际渲染一致（降级/不支持槽位显式处理，不静默丢内容）', () => {
+test('壳契约三跑：槽位能力声明与实际渲染一致（降级/不支持槽位显式处理，不静默丢内容）', () => {
   for (const shell of SHELLS) {
     const cap = JSON.parse(fs.readFileSync(path.join(A10, 'shells', shell, 'capabilities.json'), 'utf8'));
     // 1) unsupported 槽位：requiredSlots 与页面注入两条路径都必须显式报错
@@ -145,7 +146,8 @@ test('壳契约双跑：槽位能力声明与实际渲染一致（降级/不支�
       id: 'inject-owned', title: '注入自有槽位', requiredSlots: ['main'],
       slots: { main: [h('div', {}, 'x')] }, content: [h('p', {}, 'x')],
     })), (e) => e instanceof ShellContractError || e instanceof Error, `${shell} 允许页面注入壳自有 main 槽位`);
-    // 3) degraded 槽位必须按声明降级到目标槽（cooladmin：page-header → main inline；project-switcher → topbar replace）
+    // 3) degraded 槽位必须按声明降级到目标槽（cooladmin：page-header → main inline；project-switcher → topbar replace；
+    //    retiehe：page-header → main inline；project-switcher → topbar 内，位于 main 之前；retiehe 无 tabs，不要求 tabs 前后关系）
     for (const [sid, c] of Object.entries(cap.slots)) {
       if (c.state !== 'degraded') continue;
       const html = renderVNodeToString(renderFor(shell, sampleModel()));
@@ -156,11 +158,18 @@ test('壳契约双跑：槽位能力声明与实际渲染一致（降级/不支�
         assert.ok(html.indexOf('data-slot="topbar"') < html.indexOf('data-slot="project-switcher"'), 'project-switcher 应替换降级到 topbar');
         assert.ok(html.indexOf('data-slot="project-switcher"') < html.indexOf('data-slot="tabs"'), 'project-switcher 应位于 topbar 内而非 tabs 之后');
       }
+      if (shell === 'retiehe' && sid === 'page-header') {
+        assert.ok(html.indexOf('data-slot="main"') < html.indexOf('data-slot="page-header"'), 'retiehe page-header 应内联降级到 main');
+      }
+      if (shell === 'retiehe' && sid === 'project-switcher') {
+        assert.ok(html.indexOf('data-slot="topbar"') < html.indexOf('data-slot="project-switcher"'), 'retiehe project-switcher 应位于 topbar 内');
+        assert.ok(html.indexOf('data-slot="project-switcher"') < html.indexOf('data-slot="main"'), 'retiehe project-switcher 应位于 main 之前');
+      }
     }
   }
 });
 
-test('页面模型跨壳验证：同一份驾驶舱形态页面模型在 console / cooladmin 下渲染，无页面代码分叉', () => {
+test('页面模型跨壳验证：同一份驾驶舱形态页面模型在三壳下渲染，无页面代码分叉', () => {
   // 与 projects/cockpit/shared/ui/kit.mjs 的 pageModel() 产物同形：标题/说明/页头动作/正文/浮层对话框槽位
   const cockpitModel = createPageModel({
     id: 'ledger',
@@ -180,10 +189,15 @@ test('页面模型跨壳验证：同一份驾驶舱形态页面模型在 console
     assert.ok(rendered[shell].includes('data-testid="ledger-action"'), `${shell} 未渲染驾驶舱页头动作`);
     assert.ok(rendered[shell].includes('data-testid="ledger-dialog"'), `${shell} 未渲染驾驶舱浮层槽位`);
   }
-  // cooladmin 的 page-header 降级到 main 内联：标题/说明/动作出现在 main 槽位内
-  assert.ok(rendered.cooladmin.indexOf('data-slot="main"') < rendered.cooladmin.indexOf('data-slot="page-header"'), 'cooladmin 应将页头内联降级到 main');
-  assert.ok(rendered.cooladmin.includes('流水台账') && rendered.cooladmin.includes('先选项目'), 'cooladmin 未渲染驾驶舱页头标题/说明');
-  assert.notEqual(rendered.console, rendered.cooladmin, '两套壳应产出不同布局结构');
+  // cooladmin / retiehe 的 page-header 降级到 main 内联：标题/说明/动作出现在 main 槽位内；
+  // console 的 page-header 为 provided，结构为 hs-page-head，不查 data-slot 降级顺序
+  for (const shell of ['cooladmin', 'retiehe']) {
+    assert.ok(rendered[shell].indexOf('data-slot="main"') < rendered[shell].indexOf('data-slot="page-header"'), `${shell} 应将页头内联降级到 main`);
+    assert.ok(rendered[shell].includes('流水台账') && rendered[shell].includes('先选项目'), `${shell} 未渲染驾驶舱页头标题/说明`);
+  }
+  assert.notEqual(rendered.console, rendered.cooladmin, 'console 与 cooladmin 应产出不同布局结构');
+  assert.notEqual(rendered.console, rendered.retiehe, 'console 与 retiehe 应产出不同布局结构');
+  assert.notEqual(rendered.cooladmin, rendered.retiehe, 'cooladmin 与 retiehe 应产出不同布局结构');
 });
 
 /* ── P1-A 外壳契约收口：look.css 声明源 / features / 平台运行时扫描 / 客户端行为收拢 ── */
@@ -206,8 +220,12 @@ test('R-CN-24 look.css 头部“同目录 <file>.json”声明源真实存在（
 
 test('壳级能力 features：schema 接纳合法声明并拒绝未知键；门禁/端口校验未知能力与降级指向', () => {
   const schema = JSON.parse(fs.readFileSync(schemaPath, 'utf8'));
-  for (const name of ['console', 'cooladmin']) {
-    const cap = JSON.parse(fs.readFileSync(path.join(A10, 'shells', name, 'capabilities.json'), 'utf8'));
+  const shellsDir = path.join(A10, 'shells');
+  const registered = fs.readdirSync(shellsDir, { withFileTypes: true })
+    .filter((e) => e.isDirectory() && fs.existsSync(path.join(shellsDir, e.name, 'passport.json')))
+    .map((e) => e.name).sort();
+  for (const name of registered) {
+    const cap = JSON.parse(fs.readFileSync(path.join(shellsDir, name, 'capabilities.json'), 'utf8'));
     assert.deepEqual(validate(cap, schema), [], `${name} capabilities.json 须过含 features 的 schema`);
     assert.ok(cap.features && Object.keys(cap.features).length >= 7, `${name} 应声明壳级能力`);
   }
@@ -239,6 +257,24 @@ test('壳级能力 features：schema 接纳合法声明并拒绝未知键；门�
   const loaded = loadShellCapabilities(skeletonRoot, 'console');
   assert.equal(loaded.capabilities.features['rail-collapse'].state, 'provided');
   assert.equal(loadShellCapabilities(skeletonRoot, 'cooladmin').capabilities.features['project-switcher'].state, 'degraded');
+});
+
+test('契约 v1.1.0：baseline 底线清单/策略/预算非空；requiredFeatures 合法保留、未知与重复被拒', () => {
+  const c = SHELL_CONTRACT;
+  assert.equal(c.version, '1.1.0');
+  assert.ok(Array.isArray(c.baseline.slots) && c.baseline.slots.length > 0 && c.baseline.slots.includes('main'), 'baseline.slots 非空且含 main');
+  assert.ok(Array.isArray(c.baseline.features) && c.baseline.features.length > 0, 'baseline.features 非空');
+  assert.ok(Array.isArray(c.baseline.duties) && c.baseline.duties.length > 0, 'baseline.duties 非空');
+  assert.equal(c.policies.unknownFeature, 'error');
+  assert.equal(c.policies.missingRequiredFeature, 'error');
+  for (const [k, v] of Object.entries(c.budgets || {})) {
+    assert.ok(Number.isInteger(v) && v > 0, `budgets.${k} 须为正整数`);
+  }
+  const m = createPageModel({ id: 'tabs-page', title: '页签页', requiredSlots: ['main'], requiredFeatures: ['tabs'], content: h('div', {}, 'x') });
+  assert.deepEqual([...m.requiredFeatures], ['tabs']);
+  assert.deepEqual(validatePageModel(m), []);
+  assert.ok(validatePageModel({ id: 'x', title: 'X', requiredFeatures: ['no-such-feature'], content: h('div') }).some((e) => e.includes('未知壳级能力')));
+  assert.ok(validatePageModel({ id: 'x', title: 'X', requiredFeatures: ['tabs', 'tabs'], content: h('div') }).some((e) => e.includes('重复能力')));
 });
 
 test('R-CN-24 platform 运行时壳耦合扫描：A10 适配器 src 为唯一合法宿主，其余裸耦合即红', () => {

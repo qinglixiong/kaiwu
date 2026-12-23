@@ -503,10 +503,80 @@
       "note": "当前无 appearance 机制"
     }
   },
+  "retiehe": {
+    "role": "热铁盒工作台壳（参考本地热铁盒项目积木台；只内化壳结构，不复制颜色/FontAwesome/业务 DockBar）",
+    "sourceSha256": {},
+    "sourceNote": "实现面另由他人落盘（A10 shells/retiehe/ ＋ C05 shell-retiehe.mjs）；壳目录入库后回填 sourceSha256。",
+    "geometry": {
+      "--rt-topbar-h": "48px",
+      "--rt-fn-w": "88px",
+      "--rt-mod-w": "208px",
+      "--rt-tabbar-h": "56px",
+      "--rt-breakpoint": "900px",
+      "vars": "--rt-*"
+    },
+    "anatomy": [
+      "topbar",
+      "fn-nav",
+      "mod-nav",
+      "content",
+      "overlay",
+      "mobile-tabbar"
+    ],
+    "regions": [
+      "topbar",
+      "fn-nav",
+      "mod-nav",
+      "content",
+      "overlay",
+      "mobile-tabbar"
+    ],
+    "capabilities": {
+      "$schema": "a10/shell-capabilities@1",
+      "shell": "retiehe",
+      "contractVersion": "1.1.0",
+      "adapter": "native",
+      "slots": {
+        "brand": { "state": "provided" },
+        "project-switcher": { "state": "provided" },
+        "primary-nav": { "state": "provided" },
+        "topbar": { "state": "provided" },
+        "tabs": { "state": "unsupported" },
+        "page-header": {
+          "state": "degraded",
+          "degradation": { "target": "main", "mode": "inline" }
+        },
+        "main": { "state": "provided" },
+        "detail-panel": { "state": "unsupported" },
+        "notifications": { "state": "unsupported" },
+        "user-menu": { "state": "provided" },
+        "footer": { "state": "unsupported" },
+        "overlay": { "state": "provided" }
+      },
+      "features": {
+        "rail-collapse": { "state": "unsupported" },
+        "drawer": { "state": "unsupported" },
+        "tabs": { "state": "unsupported" },
+        "project-switcher": { "state": "provided" },
+        "right-overlay": { "state": "unsupported" },
+        "bottom-status": { "state": "unsupported" },
+        "theme-toggle": { "state": "provided" },
+        "dock-bar": { "state": "unsupported" },
+        "flush-layout": { "state": "unsupported" },
+        "keyboard-shortcuts": { "state": "unsupported" },
+        "motion-reduce": { "state": "provided" }
+      }
+    },
+    "motion": {
+      "transitions": [],
+      "animations": [],
+      "reducedMotionRule": true
+    }
+  },
   "migrationNotes": {
     "schema": "kaiwu/shell-baseline-migration@1",
     "updatedAt": "2026-12-23",
-    "adrs": ["ADR-0051"],
+    "adrs": ["ADR-0051", "ADR-0053"],
     "proseSource": "platform/governance/J02_docs/内化映射/壳体内化基线.md",
     "identity": {
       "consoleProjectTheme": "cockpit",
@@ -515,7 +585,8 @@
       "shellPrivateVars": {
         "console": "--sh-*",
         "cooladmin": "--ca-*",
-        "consoleReview": "--cr-*"
+        "consoleReview": "--cr-*",
+        "retiehe": "--rt-*"
       }
     },
     "knownDiffs": [
@@ -530,6 +601,18 @@
       {
         "shell": "consoleReview",
         "change": "旧 slot/foot/group/indent 变量退役，槽位迁壳自持 --cr-*；--radius-2(8px) → --radius-surface(cockpit 10px)；--space-2 → --space-inset-xs；字体迁 --text-caption/--text-body；--cr-* 与 geometry/app-shell/contract.json 逐一对应"
+      },
+      {
+        "shell": "console",
+        "change": "ADR-0053 契约 v1.1.0：brand 由 unsupported 改 degraded→project-switcher（rail 头合并为一个触发器）；新增 a.hs-skip[href=#hs-main]（视觉隐藏、仅聚焦可见，几何不变）"
+      },
+      {
+        "shell": "cooladmin",
+        "change": "ADR-0053 契约 v1.1.0：新增 a.ca-skip[href=#ca-main]（视觉隐藏、仅聚焦可见，几何不变）"
+      },
+      {
+        "shell": "retiehe",
+        "change": "ADR-0053 新壳（热铁盒工作台壳）：顶栏 + 双列功能/模块导航 + 移动端底部 Tab；--rt-* 48/88/208/56/900；page-header degraded→main inline；tabs/detail-panel/notifications/footer unsupported；features 仅 project-switcher/theme-toggle/motion-reduce provided；只内化结构，不复制颜色/FontAwesome/业务 DockBar"
       }
     ]
   }

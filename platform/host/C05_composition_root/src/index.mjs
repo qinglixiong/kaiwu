@@ -44,7 +44,7 @@ export { createAppHost, createProjectStore, resolveProfile, HostError } from './
 export { AUTH_BACKENDS, createAuthSelector } from './app/server-auth-selector.mjs';
 export { scaffoldProject, recordStartMetric } from './app/scaffold.mjs';
 export {
-  renderShellWithPort, loadShellContract, loadShellCapabilities, normalizePageModel, buildNoticePageModel, ShellContractError,
+  renderShellWithPort, preflightShell, loadShellContract, loadShellCapabilities, normalizePageModel, buildNoticePageModel, ShellContractError,
 } from './app/shell-port.mjs';
 export { createContainerBridge, ContainerAdapterError } from './app/container-adapter.mjs';
 export { buildDelivery } from './app/build.mjs';

@@ -1,13 +1,77 @@
 {
   "$schema": "a10/shell-contract@1",
   "name": "kaiwu-shell-contract",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "status": "active",
-  "source": "ADR-0017",
-  "description": "A10 壳槽位契约唯一源：槽位词典（Named Slots）+ 壳能力声明规则（Shell Capability Declaration）。页面模型契约见 A01 contracts/page-model.schema.json。",
+  "source": "ADR-0017 / ADR-0053",
+  "description": "A10 多壳功能等价契约唯一源：槽位词典（Named Slots）+ 壳能力声明（Shell Capability Declaration）+ 平台底线（baseline）+ 体量预算（budgets）+ 预检策略。页面模型契约见 A01 contracts/page-model.schema.json。",
   "requiredSlots": [
     "main"
   ],
+  "baseline": {
+    "description": "平台底线（MUST）：每套壳必须 provided 或显式 degraded 到 provided 目标，不得 unsupported；不在 baseline 的槽位/壳级能力均为可选增强，允许 unsupported，页面若要依赖须写进 requiredFeatures，切壳预检拦截 + 运行时显式报错。",
+    "slots": [
+      "brand",
+      "project-switcher",
+      "primary-nav",
+      "topbar",
+      "page-header",
+      "main",
+      "user-menu",
+      "overlay"
+    ],
+    "features": [
+      "theme-toggle",
+      "motion-reduce"
+    ],
+    "duties": [
+      {
+        "id": "content",
+        "label": "主内容承载",
+        "requirement": "main 槽位承载页面正文、标题/描述/页头动作与操作反馈；内容区可滚动，错误与空状态在内容区内可达"
+      },
+      {
+        "id": "navigation",
+        "label": "主导航",
+        "requirement": "渲染宿主给出的同一棵权限过滤后导航树；当前页 aria-current=page；深链刷新保持；窄屏仍有一种完整导航形态"
+      },
+      {
+        "id": "global-entries",
+        "label": "全局入口",
+        "requirement": "品牌标识、项目切换、用户菜单/登录退出三处全局入口均可到达（允许合并或降级形态，不得缺失）"
+      },
+      {
+        "id": "overlay-feedback",
+        "label": "浮层反馈",
+        "requirement": "overlay 槽位承载页面注入的弹窗/抽屉/提示，关闭后焦点返回触发元素"
+      },
+      {
+        "id": "theme",
+        "label": "主题与动效",
+        "requirement": "项目声明的主题与深浅色生效，只消费语义令牌；prefers-reduced-motion 下动效时长归零"
+      },
+      {
+        "id": "responsive",
+        "label": "响应式",
+        "requirement": "宽屏与 390px 窄屏都能完成导航、正文与全局入口；替代形态不遮挡主内容、不隐藏导航"
+      },
+      {
+        "id": "a11y",
+        "label": "可访问性",
+        "requirement": "地标（banner/navigation/main/region）、跳转主内容链接、键盘可达、焦点可见、aria-current、目标尺寸满足 WCAG 2.2 AA"
+      },
+      {
+        "id": "security-boundary",
+        "label": "安全边界",
+        "requirement": "壳只消费宿主传入的 currentProject/modules/session 投影，不查询业务数据、不绕过权限过滤"
+      },
+      {
+        "id": "single-render",
+        "label": "工程底线",
+        "requirement": "单一 SSR 渲染路径，不复制框架/路由；壳资源体量在 budgets 预算内"
+      }
+    ]
+  },
   "slots": [
     {
       "id": "project-switcher",
@@ -37,7 +101,7 @@
       "id": "tabs",
       "group": "navigation",
       "label": "页签",
-      "description": "已打开页面标签条与关闭动作"
+      "description": "已打开页面标签条与关闭动作（可选增强）"
     },
     {
       "id": "page-header",
@@ -55,13 +119,13 @@
       "id": "detail-panel",
       "group": "content",
       "label": "右侧详情",
-      "description": "右栏/抽屉式详情面板"
+      "description": "右栏/抽屉式详情面板（可选增强）"
     },
     {
       "id": "notifications",
       "group": "global",
       "label": "通知",
-      "description": "消息与通知入口"
+      "description": "消息与通知入口（可选增强）"
     },
     {
       "id": "user-menu",
@@ -73,7 +137,7 @@
       "id": "footer",
       "group": "content",
       "label": "底栏",
-      "description": "状态信息与版本等底栏内容"
+      "description": "状态信息与版本等底栏内容（可选增强）"
     },
     {
       "id": "overlay",
@@ -109,7 +173,21 @@
     "unknownSlot": "error",
     "missingRequiredSlot": "error",
     "missingOptionalSlot": "error-unless-declared",
+    "unknownFeature": "error",
+    "missingRequiredFeature": "error",
+    "missingOptionalFeature": "error-unless-declared",
     "degradation": "explicit-and-targeted",
-    "implicitFallback": false
+    "implicitFallback": false,
+    "missingCapability": "preflight-block-and-runtime-error"
+  },
+  "budgets": {
+    "contractBytes": 8192,
+    "capabilitiesSchemaBytes": 12288,
+    "capabilitiesBytes": 4096,
+    "lookCssBytes": 24576,
+    "adapterBytes": 32768,
+    "shellPortBytes": 16384,
+    "matrixBytes": 65536,
+    "parityTestBytes": 49152
   }
 }

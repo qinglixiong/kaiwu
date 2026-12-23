@@ -1,0 +1,12 @@
+{
+  "name": "shell-matrix",
+  "inputs": [
+    "design-system/A10_design_system/shells/contract/shell-contract.json",
+    "design-system/A10_design_system/shells"
+  ],
+  "outputs": [
+    "design-system/A10_design_system/shells/contract/capability-matrix.md"
+  ],
+  "dependsOn": [],
+  "gate": "governance/J03_rules/门禁/检查壳契约.mjs"
+}

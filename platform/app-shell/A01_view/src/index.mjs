@@ -20,7 +20,7 @@ export { buildReportView, renderReportPage, renderImportWizard, renderPrintPrevi
 export { renderLocaleSwitcher, renderResponsivePage, renderAiAssistantPanel, renderOfflineBanner } from './i18n-view.mjs';
 export { VIEWPORTS, MOBILE_NAV_SLOTS, viewportOf, layoutClassOf } from './mobile-view.mjs';
 // S37 页面模型契约（壳槽位/页面结构归一化，框架无关）
-export { PAGE_MODEL_PROTOCOL, SLOT_IDS, SHELL_LAYOUT_CLASSES, validatePageModel, createPageModel } from './page-model.mjs';
+export { PAGE_MODEL_PROTOCOL, SLOT_IDS, FEATURE_IDS, SHELL_LAYOUT_CLASSES, validatePageModel, createPageModel } from './page-model.mjs';
 // S46 容器适配器协议（纯函数：信封编解码、主题令牌、浮层排序）
 export {
   CONTAINER_CHANNEL, CONTAINER_PROTOCOL_VERSION, ContainerProtocolError, createContainerEnvelope, validateContainerEnvelope,
