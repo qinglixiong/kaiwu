@@ -26,3 +26,5 @@ export {
   CONTAINER_CHANNEL, CONTAINER_PROTOCOL_VERSION, ContainerProtocolError, createContainerEnvelope, validateContainerEnvelope,
   validateThemeTokens, validateOverlayList, orderOverlays,
 } from './container-adapter.mjs';
+// S66 运行拓扑适配口径（纯函数：拓扑 → 同源/分离 API 对接策略）
+export { SHELL_TOPOLOGIES, resolveShellTopology } from './topology.mjs';
