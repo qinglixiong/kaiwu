@@ -10,7 +10,7 @@ import { SECTIONS } from './discover.mjs';
 import { wrapStandaloneResponse } from './switcher.mjs';
 import { ActionError, toActionError, toActionErrorBody } from './action-errors.mjs';
 import { renderShellWithPort, buildNoticePageModel } from './shell-port.mjs';
-import { buildAccountView, resolveAccountProject, validatePreferenceInput } from './account-center.mjs';
+import { buildSettingsView, resolveSettingsProject, validatePreferenceInput } from './settings-center.mjs';
 import { CLIENT_JS } from './server-client-js.mjs';
 import {
   send, redirect, readBody, parseForm, loginHtml, accountPasswordHtml,
@@ -182,7 +182,7 @@ async function handleAccountPassword(h, ctx) {
   return false;
 }
 
-/* 个人中心 · 账号偏好保存（POST /account/preferences）：外壳 / 主题套，空值＝跟随项目；按账号存用户记录。 */
+/* 设置中心 · 账号偏好保存（POST /account/preferences）：外壳 / 主题套，空值＝跟随项目；按账号存用户记录。 */
 async function handleAccountPreferences(h, ctx) {
   const { req, res, url, pathname, session, requestId, ip } = ctx;
   if (pathname !== '/account/preferences' || req.method !== 'POST') return false;
@@ -220,9 +220,9 @@ function handleHomeRoute(h, ctx) {
   const first = h.mounted.find((p) => p.defaultPage);
   if (!first) {
     const homeModel = buildNoticePageModel({ id: 'home', title: '开物', content: h('div', { class: 'app-card' }, '还没有可显示的项目') });
-    const homeAccount = buildAccountView({ platformDir: h.platformDir, session, returnTo: '/' });
-    const homeBody = renderShellWithPort({ platformDir: h.platformDir, mounted: h.visibleMounted(session), currentProject: null, currentPage: null, title: '开物', session, account: homeAccount, profileName: h.profile.profileName, flash: {}, pageModel: homeModel });
-    send(res, 200, 'text/html; charset=utf-8', documentHtml({ title: '开物', config: h.config, body: homeBody, sprite: h.sprite, account: homeAccount }));
+    const homeSettings = buildSettingsView({ platformDir: h.platformDir, session, returnTo: '/' });
+    const homeBody = renderShellWithPort({ platformDir: h.platformDir, mounted: h.visibleMounted(session), currentProject: null, currentPage: null, title: '开物', session, settings: homeSettings, profileName: h.profile.profileName, flash: {}, pageModel: homeModel });
+    send(res, 200, 'text/html; charset=utf-8', documentHtml({ title: '开物', config: h.config, body: homeBody, sprite: h.sprite, settings: homeSettings }));
     return true;
   }
   redirect(res, first.defaultPage.route, 302);
@@ -250,10 +250,10 @@ async function handlePageRoute(h, ctx) {
   if (!page) { send(res, 404, 'text/html; charset=utf-8', '404 · 页面不存在'); return true; }
   if (!h.auth.can(session, page.section, 'view')) {
     const deniedModel = buildNoticePageModel({ page, title: '无权访问', content: h('div', { class: 'app-card' }, '当前角色无权访问该分区') });
-    const deniedAccount = buildAccountView({ platformDir: h.platformDir, session, returnTo: pathname });
-    const deniedProject = resolveAccountProject(h.platformDir, project, deniedAccount.preferences);
-    const deniedBody = renderShellWithPort({ platformDir: h.platformDir, mounted: h.visibleMounted(session), currentProject: deniedProject, currentPage: page, title: '无权访问', session, account: deniedAccount, profileName: h.profile.profileName, flash: { error: '当前角色无权访问该分区' }, pageModel: deniedModel });
-    send(res, 403, 'text/html; charset=utf-8', documentHtml({ title: '无权访问', config: h.config, project: deniedProject, body: deniedBody, sprite: h.sprite, account: deniedAccount }));
+    const deniedSettings = buildSettingsView({ platformDir: h.platformDir, session, returnTo: pathname });
+    const deniedProject = resolveSettingsProject(h.platformDir, project, deniedSettings.preferences);
+    const deniedBody = renderShellWithPort({ platformDir: h.platformDir, mounted: h.visibleMounted(session), currentProject: deniedProject, currentPage: page, title: '无权访问', session, settings: deniedSettings, profileName: h.profile.profileName, flash: { error: '当前角色无权访问该分区' }, pageModel: deniedModel });
+    send(res, 403, 'text/html; charset=utf-8', documentHtml({ title: '无权访问', config: h.config, project: deniedProject, body: deniedBody, sprite: h.sprite, settings: deniedSettings }));
     return true;
   }
   const extra = segs.slice(4);

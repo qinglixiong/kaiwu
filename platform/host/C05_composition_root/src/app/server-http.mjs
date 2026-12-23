@@ -122,10 +122,10 @@ export function accountPasswordHtml({ csrf, next, error, config, forced }) {
   return `<!doctype html><html lang="zh-CN" data-brand="${escapeHtml(brand)}" data-theme="light" style="color-scheme: light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>修改密码 · ${escapeHtml(appTitle)}</title><link rel="stylesheet" href="/assets/app.css"></head><body class="app-login-body">${renderVNodeToString(body)}<svg class="app-sprite" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">${spriteTagCache}</svg></body></html>`;
 }
 
-export function documentHtml({ title, config, body, sprite, project = null, account = null }) {
-  // 有效外观优先级：个人中心账号偏好（已校验）→ 项目配置 → 宿主默认；壳 CSS 链接与 data-brand 同步
-  const brand = account?.preferences?.theme ?? project?.theme ?? config.design?.theme ?? 'standard';
-  const shellKind = account?.preferences?.shell ?? project?.shell ?? config.design?.shell ?? 'console';
+export function documentHtml({ title, config, body, sprite, project = null, settings = null }) {
+  // 有效外观优先级：设置中心账号偏好（已校验）→ 项目配置 → 宿主默认；壳 CSS 链接与 data-brand 同步
+  const brand = settings?.preferences?.theme ?? project?.theme ?? config.design?.theme ?? 'standard';
+  const shellKind = settings?.preferences?.shell ?? project?.shell ?? config.design?.shell ?? 'console';
   const appTitle = config.name ?? '开物';
   const shellLook = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../design-system/A10_design_system/shells', shellKind, 'look.css');
   const shellCssLink = shellKind !== 'console' && fs.existsSync(shellLook)

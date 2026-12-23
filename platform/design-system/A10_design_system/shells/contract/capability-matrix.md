@@ -16,8 +16,8 @@
 | `topbar` | 顶栏 | 全局操作区（主题、折叠、工具入口） |
 | `page-header` | 页头 | 页面标题、面包屑、页面级动作区 |
 | `main` | 主内容 | 当前页面的主内容容器（必填槽位） |
-| `user-menu` | 用户菜单 | 账号入口：头像/身份信息、个人中心入口与退出登录 |
-| `overlay` | 浮层 | 弹窗、提示、抽屉与个人中心面板等顶层浮层容器 |
+| `user-menu` | 用户菜单 | 账号入口：列表菜单，含头像/身份信息、「设置」入口与退出登录 |
+| `overlay` | 浮层 | 弹窗、提示、抽屉与设置模态框等顶层浮层容器 |
 
 ### 底线能力
 
@@ -25,7 +25,7 @@
 |---|
 | `theme-toggle` |
 | `motion-reduce` |
-| `account-center` |
+| `settings-center` |
 
 ### 壳职责（Duties）
 
@@ -40,7 +40,7 @@
 | `a11y` | 可访问性 | 地标（banner/navigation/main/region）、跳转主内容链接、键盘可达、焦点可见、aria-current、目标尺寸满足 WCAG 2.2 AA |
 | `security-boundary` | 安全边界 | 壳只消费宿主传入的 currentProject/modules/session 投影，不查询业务数据、不绕过权限过滤 |
 | `single-render` | 工程底线 | 单一 SSR 渲染路径，不复制框架/路由；壳资源体量在 budgets 预算内 |
-| `account-center` | 个人中心 | 用户菜单可打开个人中心模态框（遮罩 + 焦点进入/归还 + Esc 关闭）；面板承载账号信息、修改密码入口、外观偏好（外壳/主题套/深浅色）与退出登录；壳只消费宿主传入的 account 投影，不自行查询账号数据 |
+| `settings-center` | 设置中心 | 用户菜单是列表菜单且含「设置」入口；点击打开宿主级共享设置模态框（遮罩 + 焦点进入/归还 + Esc 关闭），左侧为设置分类列表（role=tablist/tab，可扩展），右侧为当前分类面板（role=tabpanel），首批分类为外观（外壳/主题套/深浅色）与账号（账号信息/修改密码入口）；壳只消费宿主传入的 settings 投影，不自行查询账号数据 |
 
 ## 槽位供给矩阵
 
@@ -74,7 +74,7 @@
 | `flush-layout` | — | unsupported | unsupported | unsupported |
 | `keyboard-shortcuts` | — | provided | provided | unsupported |
 | `motion-reduce` | 是 | provided | provided | provided |
-| `account-center` | 是 | provided | provided | provided |
+| `settings-center` | 是 | provided | provided | provided |
 
 ## 各壳摘要
 

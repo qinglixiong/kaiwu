@@ -218,7 +218,7 @@ function publicUserImpl(__ctx, u) {
       role: u.role,
       active: u.active !== false,
       mustChangePassword: Boolean(u.mustChangePassword),
-      // 账号级偏好（个人中心）：空值＝跟随项目；取值合法性由宿主 account-center 按已登记外壳/主题清单校验
+      // 账号级偏好（设置中心）：空值＝跟随项目；取值合法性由宿主 settings-center 按已登记外壳/主题清单校验
       preferences: { shell: u.preferences?.shell ?? null, theme: u.preferences?.theme ?? null },
     };
 
@@ -297,7 +297,7 @@ function resetOtherPasswordImpl(__ctx, actorSession, userId, next) {
 
 }
 
-/** 保存本人账号偏好（个人中心）：仅覆盖 shell / theme 两键，空值归一为 null（跟随项目）。 */
+/** 保存本人账号偏好（设置中心）：仅覆盖 shell / theme 两键，空值归一为 null（跟随项目）。 */
 function setOwnPreferencesImpl(__ctx, session, patch = {}) {
   const { store, publicUser } = __ctx;
   const user = store.get('users', session.user.id);

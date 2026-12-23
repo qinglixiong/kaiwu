@@ -9,10 +9,10 @@ import { createAuthSelector } from './server-auth-selector.mjs';
 import { createProjectStore } from './server-project-store.mjs';
 import { buildIconSprite, readCss, setSpriteTagCache, HostError, httpError, send, redirect, withFlash, documentHtml } from './server-http.mjs';
 import { renderShellWithPort, normalizePageModel, buildNoticePageModel, ShellContractError } from './shell-port.mjs';
-import { buildAccountView, resolveAccountProject } from './account-center.mjs';
+import { buildSettingsView, resolveSettingsProject } from './settings-center.mjs';
 import { ActionError, toActionError, toActionErrorBody } from './action-errors.mjs';
 
-/* 个人中心保存偏好后的回跳地址：当前路径 + 当前查询串（去掉空值）。 */
+/* 设置中心保存偏好后的回跳地址：当前路径 + 当前查询串（去掉空值）。 */
 function pageReturnTo(pathname, query = {}) {
   const qs = new URLSearchParams();
   for (const [k, v] of Object.entries(query ?? {})) if (v !== undefined && v !== null && v !== '') qs.set(k, String(v));
@@ -157,10 +157,10 @@ async function renderPage(h, { res, session, project, page, query, extra, pathna
   } catch (e) {
     if (e instanceof HostError) {
       const noticeModel = buildNoticePageModel({ page, title: '无权访问', content: h('div', { class: 'app-card' }, e.message) });
-      const noticeAccount = buildAccountView({ platformDir: h.platformDir, session, returnTo: pageReturnTo(pathname, query) });
-      const noticeProject = resolveAccountProject(h.platformDir, project, noticeAccount.preferences);
-      const noticeBody = renderShellWithPort({ platformDir: h.platformDir, mounted: visibleMounted(h, session), currentProject: noticeProject, currentPage: page, title: '无权访问', session, account: noticeAccount, profileName: h.profile.profileName, flash: { error: e.message }, pageModel: noticeModel });
-      send(res, e.status, 'text/html; charset=utf-8', documentHtml({ title: '无权访问', config: h.config, project: noticeProject, body: noticeBody, sprite: h.sprite, account: noticeAccount }));
+      const noticeSettings = buildSettingsView({ platformDir: h.platformDir, session, returnTo: pageReturnTo(pathname, query) });
+      const noticeProject = resolveSettingsProject(h.platformDir, project, noticeSettings.preferences);
+      const noticeBody = renderShellWithPort({ platformDir: h.platformDir, mounted: visibleMounted(h, session), currentProject: noticeProject, currentPage: page, title: '无权访问', session, settings: noticeSettings, profileName: h.profile.profileName, flash: { error: e.message }, pageModel: noticeModel });
+      send(res, e.status, 'text/html; charset=utf-8', documentHtml({ title: '无权访问', config: h.config, project: noticeProject, body: noticeBody, sprite: h.sprite, settings: noticeSettings }));
       return;
     }
     if (e instanceof ShellContractError) { send(res, 500, 'text/plain; charset=utf-8', `壳契约错误：${e.message}`); return; }
@@ -174,10 +174,10 @@ async function renderPage(h, { res, session, project, page, query, extra, pathna
   const shellMounted = visibleMounted(h, session);
   const currentProject = shellMounted.find((p) => p.id === project.id) ?? project;
   const shellTitle = pageModel.title || page.title;
-  // 个人中心：账号投影 + 账号偏好（外壳/主题套）解析出的有效外观；壳与文档 <html data-brand> 共用同一份
+  // 设置中心：账号投影 + 账号偏好（外壳/主题套）解析出的有效外观；壳与文档 <html data-brand> 共用同一份
   const returnTo = pageReturnTo(pathname, query);
-  const account = buildAccountView({ platformDir: h.platformDir, session, returnTo });
-  const appearanceProject = resolveAccountProject(h.platformDir, currentProject, account.preferences);
+  const settings = buildSettingsView({ platformDir: h.platformDir, session, returnTo });
+  const appearanceProject = resolveSettingsProject(h.platformDir, currentProject, settings.preferences);
   let body;
   try {
     body = renderShellWithPort({
@@ -187,7 +187,7 @@ async function renderPage(h, { res, session, project, page, query, extra, pathna
       currentPage: page,
       title: shellTitle,
       session,
-      account,
+      settings,
       returnTo,
       profileName: h.profile.profileName,
       flash: ctx.flash,
@@ -198,7 +198,7 @@ async function renderPage(h, { res, session, project, page, query, extra, pathna
     if (e instanceof ShellContractError) { send(res, 500, 'text/plain; charset=utf-8', `壳契约错误：${e.message}`); return; }
     throw e;
   }
-  send(res, status, 'text/html; charset=utf-8', documentHtml({ title: shellTitle, config: h.config, body, sprite: h.sprite, project: appearanceProject, account }));
+  send(res, status, 'text/html; charset=utf-8', documentHtml({ title: shellTitle, config: h.config, body, sprite: h.sprite, project: appearanceProject, settings }));
 }
 
 async function handleAction(h, { req, res, session, project, page, input, query, pathname, extra, requestId, ip }) {

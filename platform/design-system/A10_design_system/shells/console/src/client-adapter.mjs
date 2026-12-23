@@ -171,8 +171,8 @@ function consoleShellEventsScript(C) {
       return;
     }
     if (!(e.target.closest && e.target.closest(${JSON.stringify(C.selectors.menuPositioner)}))) closeMenus(null);
-    // 个人中心：菜单内的打开按钮点击后先收起账号菜单（弹层行为由宿主 account-center 脚本接管）
-    if (e.target.closest && e.target.closest('[data-account-action]')) closeMenus(null);
+    // 设置中心：菜单内的「设置」点击后先收起账号菜单（弹层与分类切换由宿主 settings-center 脚本接管）
+    if (e.target.closest && e.target.closest('[data-settings-action]')) closeMenus(null);
     var action = e.target.closest ? e.target.closest('[data-shell-action]') : null;
     if (!action) {
       var group = e.target.closest ? e.target.closest('[data-nav-group]') : null;

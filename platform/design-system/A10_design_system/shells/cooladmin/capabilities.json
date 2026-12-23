@@ -87,7 +87,7 @@
     "motion-reduce": {
       "state": "provided"
     },
-    "account-center": {
+    "settings-center": {
       "state": "provided"
     }
   }

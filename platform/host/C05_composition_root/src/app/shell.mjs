@@ -4,7 +4,7 @@ import { h, renderComponent } from '#a01';
 import { ShellContractError } from './shell-errors.mjs';
 import { SECTIONS } from './discover.mjs';
 import { CONSOLE_SHELL_CONSTANTS } from '../../../../design-system/A10_design_system/shells/console/src/client-adapter.mjs';
-import { buildAccountMenuBlock, buildAccountDialog } from './account-center.mjs';
+import { buildSettingsMenuBlock, buildSettingsDialog } from './settings-center.mjs';
 
 const text = (value) => (value === undefined || value === null || value === false ? '' : String(value));
 
@@ -163,12 +163,12 @@ function buildNavSections(currentProject, activeRoute, query) {
   });
 }
 
-function buildAccountBar(session, account) {
+function buildAccountBar(session, settings) {
   const userLabel = session ? (session.user.name || session.user.username || '账号') : '登录';
-  const accountEntry = buildAccountMenuBlock(account);
+  const settingsEntry = buildSettingsMenuBlock(settings);
   const accountMenuItems = session
     ? [
-        ...(accountEntry ? [accountEntry] : []),
+        ...(settingsEntry ? [settingsEntry] : []),
         h('form', { method: 'post', action: '/logout', class: 'hs-menu-form' }, [
           h('input', { type: 'hidden', name: '_csrf', value: session.csrf }),
           h('button', { type: 'submit', class: 'hs-menu-item', role: 'menuitem' }, [iconSize('external-link', 'xs'), h('span', { class: 'hs-menu-item-label' }, '退出登录')]),
@@ -234,7 +234,7 @@ function buildFlashBox(flash) {
   });
 }
 
-function buildShellRoot({ shellKind, profileName, version, rail, tabNav, content, topbarNodes, detailNodes, footerNodes, flashBox, accountDialog }) {
+function buildShellRoot({ shellKind, profileName, version, rail, tabNav, content, topbarNodes, detailNodes, footerNodes, flashBox, settingsDialog }) {
   return h('div', {
     class: 'app-shell hs-shell',
     'data-profile': profileName ?? 'dev',
@@ -257,7 +257,7 @@ function buildShellRoot({ shellKind, profileName, version, rail, tabNav, content
       h('div', { class: 'hs-drawer-backdrop', 'data-shell-action': 'drawer-close' }),
       h('div', { class: 'hs-drawer-panel hs-panel' }),
     ]),
-    accountDialog,
+    settingsDialog,
   ]);
 }
 
@@ -316,7 +316,7 @@ function buildDetailPanel(detailNodes) {
   }, detailNodes);
 }
 
-export function renderConsoleShell({ mounted, currentProject, currentPage, title, session, account = null, profileName, flash, pageModel, layout, query = {}, defaultShell = 'console', defaultTheme = 'standard', version = '0.1.0' }) {
+export function renderConsoleShell({ mounted, currentProject, currentPage, title, session, settings = null, profileName, flash, pageModel, layout, query = {}, defaultShell = 'console', defaultTheme = 'standard', version = '0.1.0' }) {
   const shellKind = layout?.shellKind || currentProject?.shell || defaultShell;
   const theme = layout?.theme || currentProject?.theme || defaultTheme;
   const activeRoute = currentPage ? currentPage.route : '';
@@ -331,11 +331,11 @@ export function renderConsoleShell({ mounted, currentProject, currentPage, title
     h('div', { class: 'hs-rail-scroll' }, [
       h('nav', { class: 'hs-nav', 'aria-label': '主导航' }, buildNavSections(currentProject, activeRoute, query)),
     ]),
-    buildAccountBar(session, account),
+    buildAccountBar(session, settings),
   ]);
   const currentIcon = currentPage?.icon ?? 'home';
   const tabNav = buildTabNav({ currentProject, currentPage, currentHref, title, currentIcon });
   const flashBox = buildFlashBox(flash);
-  const accountDialog = buildAccountDialog(account);
-  return buildShellRoot({ shellKind, theme, profileName, version, rail, tabNav, content, topbarNodes, detailNodes, footerNodes, flashBox, accountDialog });
+  const settingsDialog = buildSettingsDialog(settings);
+  return buildShellRoot({ shellKind, theme, profileName, version, rail, tabNav, content, topbarNodes, detailNodes, footerNodes, flashBox, settingsDialog });
 }

@@ -9,7 +9,7 @@
     "main"
   ],
   "baseline": {
-    "description": "平台底线（MUST）：每套壳必须 provided 或显式 degraded 到 provided 目标，不得 unsupported；不在 baseline 的槽位/壳级能力均为可选增强，允许 unsupported，页面若要依赖须写进 requiredFeatures，切壳预检拦截 + 运行时显式报错。account-center 为 S68 新增底线能力：个人中心是所有壳共同的偏好与账号设置落点。",
+    "description": "平台底线（MUST）：每套壳必须 provided 或显式 degraded 到 provided 目标，不得 unsupported；不在 baseline 的槽位/壳级能力均为可选增强，允许 unsupported，页面若要依赖须写进 requiredFeatures，切壳预检拦截 + 运行时显式报错。settings-center 为 S68 新增底线能力：设置中心是所有壳共同的偏好与账号设置落点（账号入口列表菜单 →「设置」→ 左分类列表 + 右面板的共享模态框）。",
     "slots": [
       "brand",
       "project-switcher",
@@ -23,7 +23,7 @@
     "features": [
       "theme-toggle",
       "motion-reduce",
-      "account-center"
+      "settings-center"
     ],
     "duties": [
       {
@@ -72,9 +72,9 @@
         "requirement": "单一 SSR 渲染路径，不复制框架/路由；壳资源体量在 budgets 预算内"
       },
       {
-        "id": "account-center",
-        "label": "个人中心",
-        "requirement": "用户菜单可打开个人中心模态框（遮罩 + 焦点进入/归还 + Esc 关闭）；面板承载账号信息、修改密码入口、外观偏好（外壳/主题套/深浅色）与退出登录；壳只消费宿主传入的 account 投影，不自行查询账号数据"
+        "id": "settings-center",
+        "label": "设置中心",
+        "requirement": "用户菜单是列表菜单且含「设置」入口；点击打开宿主级共享设置模态框（遮罩 + 焦点进入/归还 + Esc 关闭），左侧为设置分类列表（role=tablist/tab，可扩展），右侧为当前分类面板（role=tabpanel），首批分类为外观（外壳/主题套/深浅色）与账号（账号信息/修改密码入口）；壳只消费宿主传入的 settings 投影，不自行查询账号数据"
       }
     ]
   },
@@ -137,7 +137,7 @@
       "id": "user-menu",
       "group": "global",
       "label": "用户菜单",
-      "description": "账号入口：头像/身份信息、个人中心入口与退出登录"
+      "description": "账号入口：列表菜单，含头像/身份信息、「设置」入口与退出登录"
     },
     {
       "id": "footer",
@@ -149,7 +149,7 @@
       "id": "overlay",
       "group": "global",
       "label": "浮层",
-      "description": "弹窗、提示、抽屉与个人中心面板等顶层浮层容器"
+      "description": "弹窗、提示、抽屉与设置模态框等顶层浮层容器"
     }
   ],
   "capabilityStates": [
@@ -174,7 +174,7 @@
     "flush-layout",
     "keyboard-shortcuts",
     "motion-reduce",
-    "account-center"
+    "settings-center"
   ],
   "policies": {
     "unknownSlot": "error",

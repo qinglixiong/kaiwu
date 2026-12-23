@@ -667,7 +667,7 @@
       },
       {
         "shell": "console/cooladmin/retiehe",
-        "change": "ADR-0054 契约 v1.2.0：account-center 入平台底线；三壳 user-menu 增个人中心入口并渲染 C05 宿主级共享模态框（桌面右下角浮层、移动端底部抽屉）；账号偏好 users.preferences.shell/theme 由 POST /account/preferences 持久化，空值跟随项目、未知值回退；深浅色为本机 hs.theme；壳几何/槽位不变"
+        "change": "ADR-0054 契约 v1.2.0：settings-center 入平台底线；三壳 user-menu 列表菜单增「设置」入口并渲染 C05 宿主级共享设置模态框（桌面居中、移动端底部弹层；左分类列表 role=tablist/tab + 右面板 role=tabpanel，SETTINGS_SECTIONS 可扩展）；账号偏好 users.preferences.shell/theme 由 POST /account/preferences 持久化，空值跟随项目、未知值回退；深浅色为本机 hs.theme；壳几何/槽位不变"
       }
     ]
   }

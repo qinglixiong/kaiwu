@@ -133,19 +133,36 @@ test('样式与几何声明：look.css 含 reduced-motion 与 :focus-visible；g
 });
 
 
-test('个人中心可访问性：模态框 role=dialog/aria-modal/aria-labelledby 指向标题；关闭按钮有 aria-label；偏好分组用 fieldset+legend；默认 hidden', () => {
+
+test('设置中心可访问性：模态框 role=dialog/aria-modal/aria-labelledby 指向标题；左侧分类列表 role=tablist + tab（aria-selected/aria-controls）与右侧 tabpanel（aria-labelledby）成对；关闭按钮有 aria-label；偏好分组用 fieldset+legend；默认 hidden', () => {
   for (const shell of SHELLS) {
     const html = renderVNodeToString(renderFor(shell, fixtureModel()));
-    const layer = openTags(html, 'div').find((t) => /\bdata-account-layer\b/.test(t));
-    assert.ok(layer, `${shell} 缺个人中心层`);
-    assert.ok(/\bhidden\b/.test(layer), `${shell} 个人中心层应默认 hidden`);
-    const dialog = openTags(html, 'div').find((t) => /\bdata-account-dialog\b/.test(t));
-    assert.ok(dialog, `${shell} 缺个人中心对话框`);
+    const layer = openTags(html, 'div').find((t) => /\bdata-settings-layer\b/.test(t));
+    assert.ok(layer, `${shell} 缺设置中心层`);
+    assert.ok(/\bhidden\b/.test(layer), `${shell} 设置中心层应默认 hidden`);
+    const dialog = openTags(html, 'div').find((t) => /\bdata-settings-dialog\b/.test(t));
+    assert.ok(dialog, `${shell} 缺设置对话框`);
     assert.equal(attrOf(dialog, 'role'), 'dialog', `${shell} 应 role=dialog`);
     assert.equal(attrOf(dialog, 'aria-modal'), 'true', `${shell} 应 aria-modal=true`);
     const titleId = attrOf(dialog, 'aria-labelledby');
     assert.ok(titleId && html.includes(`id="${titleId}"`), `${shell} aria-labelledby 应指向存在的标题 id`);
-    const closeBtn = openTags(html, 'button').find((b) => attrOf(b, 'data-account-action') === 'close');
+    const tablist = openTags(html, 'nav').find((t) => attrOf(t, 'role') === 'tablist');
+    assert.ok(tablist && attrOf(tablist, 'aria-orientation') === 'vertical' && attrOf(tablist, 'aria-label'), `${shell} 缺左侧分类 tablist（垂直 + 可访问名）`);
+    const tabs = openTags(html, 'button').filter((b) => attrOf(b, 'role') === 'tab');
+    assert.ok(tabs.length >= 2, `${shell} 分类列表应至少含 2 个分类`);
+    for (const tab of tabs) {
+      const controls = attrOf(tab, 'aria-controls');
+      assert.ok(controls && html.includes(`id="${controls}"`), `${shell} tab 的 aria-controls 应指向存在的面板`);
+      assert.ok(attrOf(tab, 'aria-selected') === 'true' || attrOf(tab, 'aria-selected') === 'false', `${shell} tab 应有 aria-selected`);
+    }
+    const panels = openTags(html, 'section').filter((t) => attrOf(t, 'role') === 'tabpanel');
+    assert.ok(panels.length >= 2, `${shell} 应至少渲染 2 个分类面板`);
+    for (const panel of panels) {
+      const labelled = attrOf(panel, 'aria-labelledby');
+      assert.ok(labelled && html.includes(`id="${labelled}"`), `${shell} tabpanel 的 aria-labelledby 应指向存在的 tab`);
+    }
+    assert.equal(panels.filter((t) => /\bhidden\b/.test(t)).length, panels.length - 1, `${shell} 默认仅首个面板可见、其余 hidden`);
+    const closeBtn = openTags(html, 'button').find((b) => attrOf(b, 'data-settings-action') === 'close');
     assert.ok(closeBtn && attrOf(closeBtn, 'aria-label'), `${shell} 关闭按钮缺 aria-label`);
     const legends = [...html.matchAll(/<legend[^>]*>([^<]*)<\/legend>/g)].map((m) => m[1]);
     for (const need of ['外壳', '主题套', '深浅色']) assert.ok(legends.some((l) => l.includes(need)), `${shell} 缺 legend「${need}」`);

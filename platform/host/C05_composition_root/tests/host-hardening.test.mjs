@@ -235,8 +235,8 @@ test('宿主端到端：随机口令登录→强制改密→改密后可访问�
   assert.ok(authLogin.requestId, '登录审计应带 requestId');
 });
 
-test('个人中心账号偏好：POST /account/preferences 校验并持久化外壳/主题套，下一跳渲染生效，非法值 400', async (t) => {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-account-center-'));
+test('设置中心账号偏好：POST /account/preferences 校验并持久化外壳/主题套，下一跳渲染生效，非法值 400', async (t) => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-settings-center-'));
   const app = await createAppHost({
     rootDir, config, profileName: 'dev', host: '127.0.0.1', port: 0, quiet: true,
     dataDir: path.join(tmp, 'auth'), projectDataRoot: path.join(tmp, 'projects'),
@@ -256,7 +256,7 @@ test('个人中心账号偏好：POST /account/preferences 校验并持久化外
   assert.equal(before.status, 200);
   assert.ok(before.text.includes('data-shell="console"') && before.text.includes('data-brand="cockpit"'), '默认应渲染项目声明的 console + cockpit');
   const csrf = before.text.match(/name="_csrf" value="([^"]+)"/)?.[1];
-  assert.ok(csrf, '个人中心表单应带 CSRF');
+  assert.ok(csrf, '设置中心表单应带 CSRF');
 
   const saved = await browser.req('/account/preferences', {
     method: 'POST',

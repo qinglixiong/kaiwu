@@ -172,23 +172,29 @@ test('可选增强不阻塞：requiredSlots:[main] + requiredFeatures:[] 的普�
 });
 
 
-/* ── S68 个人中心（account-center 底线能力）：三壳 user-menu 均有个人中心入口，overlay 均渲染同一模态框 ── */
+/* ── S68 设置中心（settings-center 底线能力）：三壳 user-menu 列表菜单有「设置」入口，overlay 渲染同一左列表模态框 ── */
 const IDENTITY_SESSION = { user: { name: '管理员', username: 'admin', preferences: { shell: null, theme: null } }, role: { id: 'admin', name: '管理员' }, csrf: 'test-csrf' };
 
-test('个人中心底线等价：account-center 属 baseline；三壳用户菜单含个人中心入口、均渲染同一模态框（账号信息/外壳/主题套/深浅色/退出登录）', () => {
-  assert.ok(SHELL_CONTRACT.baseline.features.includes('account-center'), 'account-center 应为 baseline 底线能力');
+test('设置中心底线等价：settings-center 属 baseline；三壳用户菜单含「设置」入口、均渲染同一模态框（左分类列表 role=tablist/tab + 右面板 role=tabpanel：外观 / 账号）', () => {
+  assert.ok(SHELL_CONTRACT.baseline.features.includes('settings-center'), 'settings-center 应为 baseline 底线能力');
   for (const shell of SHELLS) {
     const { capabilities } = loadShellCapabilities(skeletonRoot, shell);
-    assert.equal(capabilities.features['account-center']?.state, 'provided', `${shell} 应声明 account-center: provided`);
+    assert.equal(capabilities.features['settings-center']?.state, 'provided', `${shell} 应声明 settings-center: provided`);
     const html = renderVNodeToString(renderFor(shell, fixtureModel(), { session: IDENTITY_SESSION }));
-    assert.ok(html.includes('data-account-action="open"'), `${shell} 用户菜单缺个人中心入口`);
-    assert.ok(/\bdata-account-layer\b/.test(html), `${shell} 缺个人中心模态框容器`);
-    assert.ok(html.includes('role="dialog"') && html.includes('aria-modal="true"'), `${shell} 个人中心缺模态框语义`);
-    assert.ok(html.includes('aria-labelledby="acct-title"') && html.includes('id="acct-title"'), `${shell} 模态框缺可访问名`);
+    assert.ok(html.includes('data-settings-action="open"'), `${shell} 用户菜单缺「设置」入口`);
+    assert.ok(/aria-haspopup="dialog"/.test(html), `${shell} 设置入口缺 aria-haspopup=dialog`);
+    assert.ok(/\bdata-settings-layer\b/.test(html), `${shell} 缺设置模态框容器`);
+    assert.ok(html.includes('role="dialog"') && html.includes('aria-modal="true"'), `${shell} 设置中心缺模态框语义`);
+    assert.ok(html.includes('aria-labelledby="settings-title"') && html.includes('id="settings-title"'), `${shell} 模态框缺可访问名`);
+    assert.ok(html.includes('role="tablist"') && html.includes('aria-orientation="vertical"'), `${shell} 缺左侧设置分类列表`);
+    assert.ok(html.includes('data-settings-tab="appearance"') && html.includes('data-settings-tab="account"'), `${shell} 缺设置分类入口`);
+    assert.ok(html.includes('role="tabpanel"') && html.includes('data-settings-panel="appearance"') && html.includes('data-settings-panel="account"'), `${shell} 缺右侧分类面板`);
+    assert.ok(html.includes('aria-controls="settings-panel-appearance"') && html.includes('aria-labelledby="settings-tab-appearance"'), `${shell} 分类列表与面板缺 aria 关联`);
     assert.ok(html.includes('name="shell"') && html.includes('name="theme"'), `${shell} 缺外壳/主题套偏好字段`);
     assert.ok(html.includes('data-theme-mode="light"') && html.includes('data-theme-mode="dark"') && html.includes('data-theme-mode="system"'), `${shell} 缺深浅色三态`);
     assert.ok(html.includes('action="/account/preferences"') && html.includes('action="/logout"'), `${shell} 缺偏好保存/退出登录表单`);
     assert.ok(html.includes('修改密码'), `${shell} 缺修改密码入口`);
+    assert.ok(!html.includes('>个人中心<'), `${shell} 不应残留旧「个人中心」单页形态`);
   }
 });
 

@@ -102,7 +102,7 @@ test('契约 v1.2.0：baseline 底线清单与 requiredFeatures 能力协商（�
   const contract = loadShellContract(platformDir);
   assert.equal(contract.version, '1.2.0');
   assert.ok(contract.baseline.slots.includes('main'));
-  assert.deepEqual(contract.baseline.features, ['theme-toggle', 'motion-reduce', 'account-center']);
+  assert.deepEqual(contract.baseline.features, ['theme-toggle', 'motion-reduce', 'settings-center']);
   // 可选增强：retiehe 不支持 tabs，console 支持
   const needsTabs = createPageModel({ id: 'tabs-page', title: '需要页签', requiredSlots: ['main'], requiredFeatures: ['tabs'], content: h('div', {}, 'x') });
   const retiePre = preflightShell({ platformDir, shellKind: 'retiehe', pageModels: [needsTabs] });

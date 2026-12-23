@@ -4,7 +4,7 @@
 import { h } from '#a01';
 import { ShellContractError } from './shell-errors.mjs';
 import { SECTIONS } from './discover.mjs';
-import { buildAccountMenuBlock, buildAccountDialog } from './account-center.mjs';
+import { buildSettingsMenuBlock, buildSettingsDialog } from './settings-center.mjs';
 
 const text = (v) => (v === undefined || v === null || v === false ? '' : String(v));
 const SHELL_OWNED = Object.freeze(['project-switcher', 'brand', 'primary-nav', 'tabs', 'user-menu', 'main']);
@@ -99,9 +99,9 @@ function buildProjectSwitch(mounted, currentProject, defaultShell) {
   ]);
 }
 
-function accountNode(session, account) {
+function accountNode(session, settings) {
   if (!session) return h('a', { class: 'rt-user-action', href: '/login' }, '去登录');
-  const entry = buildAccountMenuBlock(account);
+  const entry = buildSettingsMenuBlock(settings);
   const logout = h('form', { method: 'post', action: '/logout', class: 'rt-user-form' }, [
     h('input', { type: 'hidden', name: '_csrf', value: session.csrf }),
     h('button', { type: 'submit', class: 'rt-user-action' }, '退出登录'),
@@ -109,17 +109,17 @@ function accountNode(session, account) {
   return entry ? [entry, logout] : logout;
 }
 
-function buildUserMenu(session, account) {
+function buildUserMenu(session, settings) {
   const userLabel = session ? (session.user.name || session.user.username || '账号') : '未登录';
   return h('div', { class: 'rt-user', 'data-slot': 'user-menu' }, [
     h('details', {}, [
       h('summary', { class: 'rt-user-trigger', 'aria-label': `账号：${userLabel}` }, text(userLabel)),
-      h('div', { class: 'rt-user-menu', role: 'menu' }, accountNode(session, account)),
+      h('div', { class: 'rt-user-menu', role: 'menu' }, accountNode(session, settings)),
     ]),
   ]);
 }
 
-function buildTabbar(session, account, browsedId, seg) {
+function buildTabbar(session, settings, browsedId, seg) {
   const fn = encodeURIComponent(browsedId || '');
   const tabSeg = { fn: 'l1', mod: 'l2', view: 'l3' };
   const tab = (id, label, href) => h('a', {
@@ -130,7 +130,7 @@ function buildTabbar(session, account, browsedId, seg) {
   }, label);
   const me = h('details', { class: 'rt-tab-me', 'data-rt-tab': 'me' }, [
     h('summary', {}, '我的'),
-    h('div', { class: 'rt-tab-me-menu', role: 'menu' }, accountNode(session, account)),
+    h('div', { class: 'rt-tab-me-menu', role: 'menu' }, accountNode(session, settings)),
   ]);
   return h('nav', { class: 'rt-tabbar', 'aria-label': '移动端导航' }, [
     tab('fn', '功能', `?rt-seg=l1&rt-fn=${fn}`),
@@ -156,7 +156,7 @@ function buildMainNodes({ pageModel, slots, flash, title }) {
   return [flashBox, header, h('div', { class: 'rt-page-body' }, pageNodes)];
 }
 
-export function renderRetieheShell({ mounted = [], currentProject, currentPage, title, session, account = null, profileName, flash, pageModel, layout, query = {}, defaultShell = 'console', defaultTheme = 'standard', version = '0.1.0' }) {
+export function renderRetieheShell({ mounted = [], currentProject, currentPage, title, session, settings = null, profileName, flash, pageModel, layout, query = {}, defaultShell = 'console', defaultTheme = 'standard', version = '0.1.0' }) {
   if (!pageModel || typeof pageModel !== 'object' || !pageModel.content) throw new ShellContractError('renderRetieheShell 需要页面模型（pageModel.content）');
   const shellKind = layout?.shellKind || currentProject?.shell || 'retiehe';
   const slots = pageModel.slots || {};
@@ -176,7 +176,7 @@ export function renderRetieheShell({ mounted = [], currentProject, currentPage, 
     buildProjectSwitch(mounted, currentProject, defaultShell),
     ...(slots.topbar || []),
     h('button', { type: 'button', class: 'rt-icon-btn', 'data-shell-action': 'theme-toggle', 'aria-label': '深浅色' }, [icon('sun')]),
-    buildUserMenu(session, account),
+    buildUserMenu(session, settings),
   ]);
   const main = h('main', { class: 'rt-main', id: 'rt-main', tabindex: '-1', 'data-slot': 'main' }, buildMainNodes({ pageModel, slots, flash, title }));
   const overlay = h('div', { class: 'rt-overlay', 'data-slot': 'overlay' }, slots.overlay || []);
@@ -191,7 +191,7 @@ export function renderRetieheShell({ mounted = [], currentProject, currentPage, 
     h('a', { class: 'rt-skip', href: '#rt-main' }, '跳到主内容'),
     topbar,
     h('div', { class: 'rt-body' }, [buildNav(currentProject, browsedId, activeRoute, currentPath), main, overlay]),
-    buildTabbar(session, account, browsedId, seg),
-    buildAccountDialog(account),
+    buildTabbar(session, settings, browsedId, seg),
+    buildSettingsDialog(settings),
   ]);
 }
