@@ -237,9 +237,9 @@
       "limits": {
         "concurrency": "单机文件库，多实例并发写不适用"
       },
-      "contractTest": "platform/data/E04_persistence/tests/sqlite-file-store.test.mjs",
+      "contractTest": "platform/data/E04_persistence/tests/data-source-contract.test.mjs",
       "status": "planned",
-      "notes": "已实现并被 C05 server-project-store 使用；缺独立契约测试（S65-DATA 卡补），落成前不得标 verified"
+      "notes": "S65-DATA 已补 CollectionStore 合同并接入 data-source-contract.test.mjs；合并该卡后把 status 升 verified（在此之前保持 planned，不冒充已验证）"
     },
     {
       "id": "json_file",
@@ -254,9 +254,9 @@
       "limits": {
         "concurrency": "单机 JSON 文件仓，原子改名写入；多实例并发写不适用"
       },
-      "contractTest": "platform/data/E04_persistence/tests/json-file-store.test.mjs",
+      "contractTest": "platform/data/E04_persistence/tests/data-source-contract.test.mjs",
       "status": "planned",
-      "notes": "已实现并被 C05 auth/server-project-store 使用；缺独立契约测试（S65-DATA 卡补），落成前不得标 verified"
+      "notes": "S65-DATA 已补 CollectionStore 合同并接入 data-source-contract.test.mjs；合并该卡后把 status 升 verified（在此之前保持 planned）"
     },
     {
       "id": "postgres",
@@ -391,17 +391,17 @@
     {
       "id": "kv",
       "port": "auth",
-      "module": "platform/iam/F04_auth/src/kv.mjs",
+      "module": "platform/iam/F04_auth/src/kv-auth.mjs",
       "exports": [
-        "createKvAuth"
+        "createKvAuthFacade"
       ],
       "requires": {},
       "limits": {
         "store": "依赖注入的 KV 实现（如热铁盒 Database）"
       },
-      "contractTest": "platform/iam/F04_auth/tests/kv-auth.test.mjs",
+      "contractTest": "platform/iam/F04_auth/tests/auth-contract.test.mjs",
       "status": "planned",
-      "notes": "S65-IAM 卡实施 kv 认证适配器并接入 C05 server-auth-selector；落成并通过 auth-contract 前保持 planned"
+      "notes": "S65-IAM 已交付 kv-auth.mjs 并接入 C05 server-auth-selector；合并该卡后把 status 升 verified（auth-contract.test.mjs 已覆盖 betterauth/memory/kv 三档；kv-store.mjs 为存储助手，不是适配器）"
     },
     {
       "id": "http",
@@ -425,7 +425,7 @@
       "port": "mail",
       "module": "platform/integration/F06_notification/src/mail-smtp.mjs",
       "exports": [
-        "createSmtpMailer"
+        "createSmtpMailSender"
       ],
       "requires": {
         "outboundTcp": true
@@ -435,7 +435,7 @@
       },
       "contractTest": "platform/integration/F06_notification/tests/mail-smtp.test.mjs",
       "status": "planned",
-      "notes": "S65-INTG 卡实施可注入传输的 SMTP 适配器；落成并通过契约测试前保持 planned"
+      "notes": "S65-INTG 已交付 mail-smtp.mjs（传输可注入）；合并该卡后把 status 升 verified（tests/mail-smtp.test.mjs）"
     },
     {
       "id": "memory",
@@ -465,9 +465,9 @@
       "limits": {
         "fs": "本地目录存储，需持久文件系统"
       },
-      "contractTest": "platform/integration/F05_object_storage/tests/fs-store.test.mjs",
+      "contractTest": "platform/integration/F05_object_storage/tests/object-store-contract.test.mjs",
       "status": "planned",
-      "notes": "S65-INTG 卡实施本地目录适配器；落成并通过同一契约测试前保持 planned"
+      "notes": "S65-INTG 已交付 fs-store.mjs 并接入三适配器同一契约测试；合并该卡后把 status 升 verified（object-store-contract.test.mjs）"
     },
     {
       "id": "s3",
@@ -482,9 +482,9 @@
       "limits": {
         "network": "S3 兼容 HTTP API（最小 Put/Get/presign，零第三方依赖）"
       },
-      "contractTest": "platform/integration/F05_object_storage/tests/s3-store.test.mjs",
+      "contractTest": "platform/integration/F05_object_storage/tests/object-store-contract.test.mjs",
       "status": "planned",
-      "notes": "S65-INTG 卡实施 S3 兼容适配器；落成前保持 planned"
+      "notes": "S65-INTG 已交付 s3-store.mjs 并接入三适配器同一契约测试；合并该卡后把 status 升 verified（object-store-contract.test.mjs）"
     }
   ],
   "compatibility": [
@@ -1193,13 +1193,13 @@
       "label": "令牌治理（PAT 哈希存库/只列前缀/按哈希撤销/明文只读一次/scope/过期/AI Bearer）",
       "status": "planned",
       "tests": [],
-      "notes": "未验证：由 S65-IAM 卡实施并补测试；落成前不得标 verified"
+      "notes": "S65-IAM 已交付 F04 tokens.mjs 与 tests/token-governance.test.mjs；合并该卡后把 status 升 verified 并挂该测试（在此之前保持 planned）"
     },
     "mfa": {
       "label": "多因素认证（TOTP RFC 6238 + 一次性备份码）",
       "status": "planned",
       "tests": [],
-      "notes": "未验证：由 S65-IAM 卡实施并补测试；落成前不得标 verified"
+      "notes": "S65-IAM 已交付 F04 mfa.mjs 与 tests/mfa.test.mjs（TOTP RFC 6238 + 一次性备份码全链路）；合并该卡后把 status 升 verified 并挂该测试（在此之前保持 planned）"
     }
   }
 }

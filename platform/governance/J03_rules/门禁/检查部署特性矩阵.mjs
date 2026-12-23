@@ -40,8 +40,8 @@ export const MAIL_REQUIRED_IDS = Object.freeze(['http', 'smtp']);
 export const OBJECT_STORE_REQUIRED_IDS = Object.freeze(['memory', 'fs', 's3']);
 
 const TOP_KEYS = new Set(['schema', 'updated', 'description', 'truthSources', 'hostingForms', 'adapters', 'compatibility', 'features']);
-const E04_HELPER_MODULES = new Set(['index.mjs', 'list.mjs', 'versioning.mjs', 'outbox-store.mjs', 'sql-helpers.mjs']);
-const F04_HELPER_MODULES = new Set(['index.mjs', 'policy.mjs', 'service.mjs', 'memory-helpers.mjs', 'betterauth-helpers.mjs']);
+const E04_HELPER_MODULES = new Set(['index.mjs', 'list.mjs', 'versioning.mjs', 'outbox-store.mjs', 'sql-helpers.mjs', 'capabilities.mjs']);
+const F04_HELPER_MODULES = new Set(['index.mjs', 'policy.mjs', 'service.mjs', 'memory-helpers.mjs', 'betterauth-helpers.mjs', 'kv-store.mjs', 'mfa.mjs', 'tokens.mjs']);
 
 const isNonEmptyString = (v) => typeof v === 'string' && v.trim().length > 0;
 const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
