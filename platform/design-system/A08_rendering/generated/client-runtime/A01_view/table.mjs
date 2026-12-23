@@ -184,7 +184,7 @@ function buildCellContent(props, slots, row, col) {
   const text = formatCellValue(row, col);
   if (col.cellType === 'tag') return h('span', { class: 'table__tag', 'data-tone': 'neutral' }, text);
   if (col.cellType === 'boolean') return h('span', { class: 'table__boolean', 'data-value': String(text === '是') }, text);
-  return text;
+  return h('span', { class: 'table__cell-text' }, text);
 }
 
 function buildStateRow(colCount, stateClass, role, content) {

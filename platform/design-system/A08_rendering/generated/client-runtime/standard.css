@@ -1032,7 +1032,8 @@
 .table__head-inner { display: flex; align-items: center; justify-content: space-between; gap: var(--space-inline-md); min-block-size: 100%; }
 .table__head-cell.is-align-center, .table__cell.is-align-center { text-align: center; }
 .table__head-cell.is-align-end, .table__cell.is-align-end { text-align: end; }
-.table__cell { color: var(--table-fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-inline-size: calc(var(--space-inset-lg) * 18); }
+.table__cell { color: var(--table-fg); white-space: nowrap; }
+.table__cell-text { display: block; overflow: hidden; max-inline-size: calc(var(--space-inset-lg) * 18); text-overflow: ellipsis; white-space: nowrap; }
 .table__sort { display: inline-flex; align-items: center; gap: var(--space-inline-sm); padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .table__sort:focus-visible { outline: var(--border-strong) solid var(--table-ring); outline-offset: var(--border-strong); }
 .table__sort-indicator { color: var(--table-state-fg); font: var(--text-caption); line-height: 1; }

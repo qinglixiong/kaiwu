@@ -61,7 +61,7 @@
     },
     "A10_table_standard": {
       "baseline": "design-system/A10_design_system/components/table/default",
-      "baseline_fingerprint": "0820d8a7b4c648c270b30379b02b7009816cbd42d0f409292fe19f009f0834b2",
+      "baseline_fingerprint": "60ebc0c03139e6b56df87225d726c81ea5293b3ee0ddc8a45f42dfc077315f9b",
       "variants": [],
       "compat": {
         "axes": {
