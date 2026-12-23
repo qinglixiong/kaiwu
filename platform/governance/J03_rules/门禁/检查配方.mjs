@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 门禁 R-ARCH-13：黄金路径配方（recipes.json，schema kaiwu.recipes/1）
 //   1) 配方字段：schema、id kebab 唯一、version semver、title/description 非空、whenToUse≥1、
-//      scaffold{runtime∈host|standalone,shell,appearance} 且 shell/appearance 目录真实存在
+//      scaffold{runtime∈host|standalone,shell,theme} 且 shell/theme 目录真实存在
 //   2) 系统：requiredSystems 非空且均为 catalog 中 production + consumption=runtime；
 //      optionalSystems 同理且与 required 不交
 //   3) 版本：versions 键集合 == required∪optional；范围 ^x.y.z 且满足 catalog 当前 spec.version
@@ -121,7 +121,7 @@ export function validateRecipe(recipe, ctx) {
   if (!sc || typeof sc !== 'object') errors.push(`${tag}：缺 scaffold 对象`);
   else {
     if (!['host', 'standalone'].includes(sc.runtime)) errors.push(`${tag}：scaffold.runtime 只允许 host / standalone`);
-    for (const k of ['shell', 'appearance']) {
+    for (const k of ['shell', 'theme']) {
       const name = String(sc[k] ?? '').trim();
       if (!name) { errors.push(`${tag}：scaffold.${k} 不能为空`); continue; }
       const base = k === 'shell' ? SHELLS_DIR : THEMES_DIR;

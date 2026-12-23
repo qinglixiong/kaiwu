@@ -8,7 +8,7 @@
   "entry": "/cooladmin/",
   "defaultRoute": "/cooladmin/business/app/home",
   "shell": "cooladmin",
-  "appearance": "admin-blue",
+  "theme": "admin-blue",
   "systems": [
     "app-shell",
     "iam"

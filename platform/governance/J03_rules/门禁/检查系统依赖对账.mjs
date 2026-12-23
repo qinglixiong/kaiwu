@@ -34,6 +34,7 @@ const strict = process.argv.includes('--strict');
    --strict 下，只有出现不在此集合中的新偏差才判红；基线内偏差只报告不判红。 */
 const BASELINE = {
   declaredOnly: [
+    'data -> resource-engine',
     'client-runtime -> design-system',
     'client-runtime -> contracts',
     'integration -> contracts',

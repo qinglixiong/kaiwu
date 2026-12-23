@@ -23,7 +23,7 @@ test('渲染：README 含生成头、用法命令、三条配方与总表关键�
     assert.ok(md.includes(r.title));
     assert.ok(md.includes(r.scaffold.runtime));
     assert.ok(md.includes(r.scaffold.shell));
-    assert.ok(md.includes(r.scaffold.appearance));
+    assert.ok(md.includes(r.scaffold.theme));
     for (const s of [...r.requiredSystems, ...r.optionalSystems]) assert.ok(md.includes(`\`${s}\``), `缺系统 ${s}`);
     for (const [k, v] of Object.entries(r.versions)) assert.ok(md.includes(`${k} ${v}`));
     for (const ex of r.examples) assert.ok(md.includes(ex));

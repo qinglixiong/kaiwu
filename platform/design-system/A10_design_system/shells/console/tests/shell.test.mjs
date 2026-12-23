@@ -65,3 +65,87 @@ test('几何 mjs 镜像与令牌源 sh 组一致（单一事实源守门）', ()
   assert.equal(sem.sh['content-inset'].$value, px(GEOMETRY.contentInset));
   assert.equal(sem.sh.breakpoint.$value, px(GEOMETRY.drawerBreakpoint));
 });
+
+/* ── SA-1 最小动效契约：令牌源 / 规范追溯 / 能力声明 / 壳样式纯度 ── */
+import { existsSync } from 'node:fs';
+
+const readText = (rel) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8');
+const stripCssComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
+const stripVarRefs = (v) => v.replace(/var\([^)]*\)/g, 'var()');
+const MOTION_DECL = /(?:transition|animation)\s*:[^;{}]*/g;
+
+function assertMotionDeclsPure(css, label) {
+  const decls = stripCssComments(css).match(MOTION_DECL) || [];
+  for (const decl of decls) {
+    const trimmed = decl.trim();
+    if (/^(transition|animation)\s*:\s*none(\s*!important)?($|,)/.test(trimmed)) continue;
+    const stripped = stripVarRefs(trimmed);
+    assert.ok(/var\(/.test(trimmed), `${label} 动效声明未走令牌：${trimmed}`);
+    assert.ok(!/\d+(?:\.\d+)?(?:ms|s)\b/.test(stripped.replace(/0ms|0s/g, '')), `${label} 动效声明含裸时长：${trimmed}`);
+    assert.ok(!/ease-in-out|ease-in|ease-out|cubic-bezier/.test(stripped), `${label} 动效声明含裸缓动：${trimmed}`);
+  }
+}
+
+function assertShellPure(css, label) {
+  const body = stripCssComments(css);
+  const issues = [];
+  for (const [i, line] of body.split('\n').entries()) {
+    if (/#[0-9a-fA-F]{3,8}\b/.test(line)) issues.push(`${label}:L${i + 1} hex 色值`);
+    if (/rgba?\(/.test(line)) issues.push(`${label}:L${i + 1} rgb 色值`);
+    if (/hsl\(/.test(line)) issues.push(`${label}:L${i + 1} hsl 色值`);
+    const ff = line.match(/font-family\s*:\s*([^;]+)/);
+    if (ff && !/inherit|var\(/.test(ff[1])) issues.push(`${label}:L${i + 1} 实名字体`);
+    const rm = line.match(/border-radius\s*:\s*([^;]+)/);
+    if (rm && !/var\(|^\s*0\s*$|50%/.test(rm[1])) issues.push(`${label}:L${i + 1} 裸圆角 ${rm[1].trim()}`);
+    if (/\[data-brand\s*=|\[data-theme\s*=/.test(line)) issues.push(`${label}:L${i + 1} 主题名分支`);
+  }
+  assert.equal(issues.join('\n'), '', issues.join('\n'));
+}
+
+test('动效令牌源：semantic.json 三档时长＋三条曲线，tokens.css 同名令牌且 reduce 下三档归零', () => {
+  const sem = JSON.parse(readText('../../../tokens/semantic.json'));
+  for (const d of ['fast', 'base', 'slow']) assert.ok(sem.motion.duration[d], `motion.duration.${d}`);
+  for (const e of ['standard', 'enter', 'exit']) assert.ok(sem.motion.ease[e], `motion.ease.${e}`);
+  const tokens = readText('../../../tokens/generated/tokens.css');
+  for (const n of ['--motion-duration-fast', '--motion-duration-base', '--motion-duration-slow', '--motion-ease-standard', '--motion-ease-enter', '--motion-ease-exit']) {
+    assert.ok(tokens.includes(n), `tokens.css 缺 ${n}`);
+  }
+  const reduceBlock = tokens.match(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{([\s\S]*?)\n\}/)?.[1] || '';
+  for (const n of ['--motion-duration-fast', '--motion-duration-base', '--motion-duration-slow']) {
+    assert.match(reduceBlock, new RegExp(`${n}\\s*:\\s*0ms`), `reduce 块 ${n} 未归零`);
+  }
+});
+
+test('动效规范追溯：动效.md 存在，rules.json 登记 M-01..M-05 至少 3 条', () => {
+  assert.ok(existsSync(fileURLToPath(new URL('../../../guidelines/动效.md', import.meta.url))), '动效.md 缺失');
+  const rules = JSON.parse(readText('../../../guidelines/rules.json'));
+  const mRules = rules.rules.filter((r) => /^M-\d{2}$/.test(r.id || ''));
+  assert.ok(mRules.length >= 3, `M- 规则仅 ${mRules.length} 条`);
+});
+
+test('两壳 capabilities：motion-reduce 均为 provided', () => {
+  for (const rel of ['../capabilities.json', '../../cooladmin/capabilities.json']) {
+    const cap = JSON.parse(readText(rel));
+    assert.equal(cap.features['motion-reduce'].state, 'provided', `${rel} motion-reduce`);
+  }
+});
+
+test('两壳 look.css 动效无裸时长/裸缓动，且接入 prefers-reduced-motion', () => {
+  for (const rel of ['../look.css', '../../cooladmin/look.css']) {
+    const css = readText(rel);
+    assert.ok(css.includes('prefers-reduced-motion'), `${rel} 缺 reduce 规则`);
+    assertMotionDeclsPure(css, rel);
+  }
+});
+
+test('两壳 look.css 样式纯度：无写死色值/实名字体/裸圆角/主题名分支', () => {
+  assertShellPure(readText('../look.css'), 'console/look.css');
+  assertShellPure(readText('../../cooladmin/look.css'), 'cooladmin/look.css');
+});
+
+test('验收台壳 shell.css：动效无裸时长、含 reduce 规则、样式纯度（另一并行工人在改，当前可能暂红）', () => {
+  const shellCss = readText('../../../../../delivery/I01_build/generators/derived-project/shell/shell.css');
+  assert.ok(shellCss.includes('prefers-reduced-motion'), 'derived shell.css 缺 reduce 规则');
+  assertMotionDeclsPure(shellCss, 'derived/shell.css');
+  assertShellPure(shellCss, 'derived/shell.css');
+});

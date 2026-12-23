@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>@@APP_TITLE@@</title>
 <style>@@SHELL_CSS@@</style>
+<script>
+/* 壳变体：尽早落 data-shell，避免默认壳闪烁；query 优先 > 本地存储 > 默认验收台壳 */
+(function(){var q=new URLSearchParams(location.search).get('shell');var s=q||localStorage.getItem('console-shell')||'console-review';document.documentElement.dataset.shell=(s==='console'?'console':'console-review');})();
+</script>
 </head>
 <body>
 <a class="skip-link" href="#main">跳到主要内容</a>
@@ -17,6 +21,7 @@
     <input class="search" id="search" type="search" placeholder="搜索片名或路径（/）" aria-label="搜索片名或路径">
     <button class="icon-btn" id="theme" type="button" aria-label="切换深浅色">☀</button>
   </header>
+  <nav class="tabstrip" aria-label="页签"><span class="tab is-active" id="tab-current"></span></nav>
   <div class="body">
     <button class="scrim" id="scrim" type="button" aria-label="关闭导航" tabindex="-1"></button>
     <aside class="rail" id="rail" aria-label="主导航">
@@ -30,6 +35,13 @@
           </summary>
           <div class="foot__pop" role="note" aria-label="状态与构建说明">
             <div class="foot__block" id="foot-detail"></div>
+            <div class="foot__block">
+              <b>壳</b>
+              <div class="shell-switch" role="group" aria-label="壳切换">
+                <button type="button" class="shell-switch__btn" data-shell-option="console-review" aria-pressed="false">验收台默认壳</button>
+                <button type="button" class="shell-switch__btn" data-shell-option="console" aria-pressed="false">驾驶舱五区</button>
+              </div>
+            </div>
             <div class="foot__rows">
               <div><span class="tw__badge" data-s="ok" aria-hidden="true">A01</span><b>已实现 · 全绿</b>层内与全局门禁都过</div>
               <div><span class="tw__badge" data-s="fail" aria-hidden="true">A01</span><b>有门禁红</b>悬停看具体项</div>
@@ -54,6 +66,10 @@
       <iframe id="stage" title="内容预览"></iframe>
     </main>
   </div>
+  <footer class="bottom">
+    <span class="bottom__left">验收台 · <span id="bottom-stamp"></span></span>
+    <span class="bottom__right" id="bottom-current"></span>
+  </footer>
 </div>
 @@CONSOLE_STATUS@@
 <script>@@CONSOLE_DATA@@</script>

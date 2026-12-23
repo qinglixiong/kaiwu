@@ -1,0 +1,506 @@
+{
+  "meta": {
+    "schema": "kaiwu/shell-baseline@1",
+    "capturedAt": "2026-12-23",
+    "commit": "b6bb933",
+    "purpose": "壳体内化 Golden Master：console 五区 / cooladmin / 验收台默认外观（独立壳套，不合并）；后续重写按此逐项等价验收。"
+  },
+  "console": {
+    "role": "主机壳·驾驶舱五区（A10 基线套 + C05 宿主投影）",
+    "sourceSha256": {
+      "platform/design-system/A10_design_system/shells/console/README.md": "586844ef8178d17b3204c1cd81b485cd71f46ac5a1425b1448c5cefc5f83b469",
+      "platform/design-system/A10_design_system/shells/console/appearance.json": "d0ad327b23ce18f1a6ba5356f3cf16d9e7b1181b068f95fa9054562fd55547dd",
+      "platform/design-system/A10_design_system/shells/console/capabilities.json": "523e2d70134e5b13d4a0e12858de172b165ab622784f8e5adad99c19a3713a3d",
+      "platform/design-system/A10_design_system/shells/console/look.css": "14d9dcaf97665a95266600b10e7db5a4f3f3f886a1d00ceac81937110d65683a",
+      "platform/design-system/A10_design_system/shells/console/passport.json": "66fe40ad4eeae44ed4e4eba418140044aaf717acbf6d68f9bb55e3e60f5846e6",
+      "platform/design-system/A10_design_system/shells/console/src/client-adapter.mjs": "202719f26928e8daaec1f4551abb5a9d22c7b4ea888921bcca312c3275adb45a",
+      "platform/design-system/A10_design_system/shells/console/src/geometry.mjs": "0936883e180123c5cb1049659fca7734fb90d993a9366af88427dcd2e6a0a07b",
+      "platform/design-system/A10_design_system/shells/console/src/index.mjs": "3c07f0460256a245f52bc418388f05e955f0df98dbb50090e69060203da474ee",
+      "platform/design-system/A10_design_system/shells/console/src/shell.mjs": "456cadc80aab617cc840a5684fe0f24b5d48e9c8806e39ab2f68e4a6599bac30",
+      "platform/design-system/A10_design_system/shells/console/tests/shell.test.mjs": "d8ec210e49d833c048b81f686ca3f4607b3d5fcda3bdbb8d3e9ff988e1042213",
+      "C05 shell.mjs": "bf0f8fc8e09d9ed1a83ed0de01d1b6a85850ae143fd38461b14d19069aff0960",
+      "C05 shell-cooladmin.mjs": "87404f2a52307a04f35a73cdbe7db7621e6e837e310df7aeddf3ad49f6fc308a",
+      "C05 assets/headless-console.css": "319399f3429733a0d7bd790a326c609bd634ce59cf084cbf757617d3fdfeaae4",
+      "C05 assets/shell-bridge.css": "ba34aef8c542df48a05a45bcdb0a9f475cb9fe9de1a8c29f6a1dd14f4cf9cda3",
+      "C05 assets/app.css": "5b22541eae3f7d3f5fcc3295b1399de6962acdcfcf7421ff3753a9ad81aef3fa"
+    },
+    "geometry": {
+      "row-h": "30px",
+      "gutter": "2px",
+      "gap": "2px",
+      "rail-w": "232px",
+      "rail-min": "120px",
+      "rail-max": "320px",
+      "center-min": "400px",
+      "right-track-min": "240px",
+      "right-overlay-min": "280px",
+      "edge-gap": "24px",
+      "content-inset": "12px",
+      "breakpoint": "768px",
+      "bg": "{color.bg.canvas}",
+      "panel": "{color.bg.surface}",
+      "fg": "{color.text.primary}",
+      "fg-2": "{color.text.secondary}",
+      "line": "{color.border.hairline}",
+      "pad-x": "{space.inset.sm}",
+      "gap-s": "{space.stack.xs}",
+      "fs": "{font-size.12}",
+      "lh": "{line-height.16}"
+    },
+    "anatomy": [
+      "rail",
+      "topbar",
+      "tabstrip",
+      "content",
+      "bottom",
+      "right-overlay"
+    ],
+    "regions": [
+      "rail",
+      "topbar",
+      "tabstrip",
+      "content",
+      "bottom"
+    ],
+    "capabilities": {
+      "$schema": "a10/shell-capabilities@1",
+      "shell": "console",
+      "contractVersion": "1.0.0",
+      "adapter": "native",
+      "slots": {
+        "project-switcher": {
+          "state": "provided"
+        },
+        "brand": {
+          "state": "unsupported"
+        },
+        "primary-nav": {
+          "state": "provided"
+        },
+        "topbar": {
+          "state": "provided"
+        },
+        "tabs": {
+          "state": "provided"
+        },
+        "page-header": {
+          "state": "provided"
+        },
+        "main": {
+          "state": "provided"
+        },
+        "detail-panel": {
+          "state": "provided"
+        },
+        "notifications": {
+          "state": "unsupported"
+        },
+        "user-menu": {
+          "state": "provided"
+        },
+        "footer": {
+          "state": "provided"
+        },
+        "overlay": {
+          "state": "provided"
+        }
+      },
+      "features": {
+        "rail-collapse": {
+          "state": "provided"
+        },
+        "drawer": {
+          "state": "provided"
+        },
+        "tabs": {
+          "state": "provided"
+        },
+        "project-switcher": {
+          "state": "provided"
+        },
+        "right-overlay": {
+          "state": "provided"
+        },
+        "bottom-status": {
+          "state": "provided"
+        },
+        "theme-toggle": {
+          "state": "provided"
+        },
+        "keyboard-shortcuts": {
+          "state": "provided"
+        },
+        "dock-bar": {
+          "state": "unsupported"
+        },
+        "flush-layout": {
+          "state": "unsupported"
+        },
+        "motion-reduce": {
+          "state": "unsupported"
+        }
+      }
+    },
+    "motion": {
+      "tokens": [
+        "--hs-c-rail-ease: ease",
+        "--hs-p-duration-fast: .12s",
+        "--hs-p-duration-normal: .2s",
+        "--hs-p-duration-slow: .32s",
+        "--hs-p-ease-in-out: cubic-bezier(.4, 0, .2, 1)",
+        "--hs-p-ease-out: cubic-bezier(.22, 1, .36, 1)",
+        "--hs-s-motion-duration-fast: var(--hs-p-duration-fast)",
+        "--hs-s-motion-duration-normal: var(--hs-p-duration-normal)",
+        "--hs-s-motion-duration-slow: var(--hs-p-duration-slow)",
+        "--hs-s-motion-duration-spin: .7s",
+        "--hs-s-motion-ease-in-out: var(--hs-p-ease-in-out)",
+        "--hs-s-motion-ease-out: var(--hs-p-ease-out)"
+      ],
+      "transitions": [
+        "transition:background var(--hs-s-motion-duration-fast) var(--hs-s-motion-ease-out),border-color var(--hs-s-motion-duration-fast) var(--hs-s-motion-ease-out)",
+        "transition:background var(--hs-s-motion-duration-fast) var(--hs-s-motion-ease-out),color var(--hs-s-motion-duration-fast) var(--hs-s-motion-ease-out)",
+        "transition:background-color var(--hs-s-motion-duration-fast) var(--hs-s-motion-ease-out)",
+        "transition:background-color var(--hs-s-motion-duration-fast) var(--hs-s-motion-ease-out),border-color var(--hs-s-motion-duration-fast) var(--hs-s-motion-ease-out),color var(--hs-s-motion-duration-fast) var(--hs-s-motion-ease-out),transform var(--hs-s-motion-duration-fast) var(--hs-s-motion-ease-out)",
+        "transition:border-color var(--hs-s-motion-duration-fast) var(--hs-s-motion-ease-out)",
+        "transition:border-color var(--hs-s-motion-duration-fast) var(--hs-s-motion-ease-out),background var(--hs-s-motion-duration-fast) var(--hs-s-motion-ease-out),color var(--hs-s-motion-duration-fast) var(--hs-s-motion-ease-out)",
+        "transition:border-color var(--hs-s-motion-duration-fast) var(--hs-s-motion-ease-out),box-shadow var(--hs-s-motion-duration-fast) var(--hs-s-motion-ease-out)",
+        "transition:box-shadow var(--hs-s-motion-duration-fast) var(--hs-s-motion-ease-out)",
+        "transition:color var(--hs-s-motion-duration-fast) var(--hs-s-motion-ease-out)",
+        "transition:color var(--hs-s-motion-duration-fast) var(--hs-s-motion-ease-out),opacity var(--hs-s-motion-duration-fast) var(--hs-s-motion-ease-out)",
+        "transition:grid-template-rows var(--hs-s-motion-duration-normal) var(--hs-s-motion-ease-out)",
+        "transition:left var(--hs-s-motion-duration-normal) var(--hs-s-motion-ease-out),width var(--hs-s-motion-duration-normal) var(--hs-s-motion-ease-out)",
+        "transition:none",
+        "transition:opacity var(--hs-c-rail-flyout-motion) var(--hs-c-rail-ease)",
+        "transition:opacity var(--hs-s-motion-duration-fast) var(--hs-s-motion-ease-out),background var(--hs-s-motion-duration-fast) var(--hs-s-motion-ease-out)",
+        "transition:opacity var(--hs-s-motion-duration-normal) var(--hs-s-motion-ease-out)",
+        "transition:transform var(--hs-c-rail-flyout-motion) var(--hs-c-rail-ease),opacity var(--hs-c-rail-flyout-motion) var(--hs-c-rail-ease)",
+        "transition:transform var(--hs-s-motion-duration-fast) var(--hs-s-motion-ease-out)",
+        "transition:transform var(--hs-s-motion-duration-normal) var(--hs-s-motion-ease-out)",
+        "transition:visibility var(--hs-s-motion-duration-normal)",
+        "transition:width var(--hs-c-rail-motion) var(--hs-c-rail-ease)",
+        "transition:width var(--hs-s-motion-duration-normal) var(--hs-s-motion-ease-out)"
+      ],
+      "reducedMotionRule": true,
+      "bridgeMotion": [
+        "animation: hs-pop-in var(--hs-s-motion-duration-fast, 120ms) var(--hs-s-motion-ease-out, ease)",
+        "transition: opacity var(--hs-s-motion-duration-fast, 120ms)"
+      ],
+      "appCssMotion": [
+        "transition: left .15s"
+      ]
+    },
+    "themeAndAppearance": {
+      "dataBrand": [
+        "standard",
+        "cockpit",
+        "admin-blue"
+      ],
+      "dataTheme": {
+        "hostRendered": "qoder",
+        "toggleValues": [
+          "qoder",
+          "qoder-dark"
+        ]
+      }
+    }
+  },
+  "cooladmin": {
+    "role": "cool-admin 外观套（独立壳套，四区 slider/topbar/process/views）",
+    "sourceSha256": {
+      "platform/design-system/A10_design_system/shells/cooladmin/README.md": "600f4d079a931a3e1a89c5b7a4d92304b383433bb9edb15b110d700b3efc9b12",
+      "platform/design-system/A10_design_system/shells/cooladmin/appearance.json": "28da8de20238b0eb08aa5f0b702f945409565df8bea6b592420f2407212e7c63",
+      "platform/design-system/A10_design_system/shells/cooladmin/capabilities.json": "5ce2064fd6717f42bd4c0067e37e70422950992a7386f9bd7351df3fc29b4696",
+      "platform/design-system/A10_design_system/shells/cooladmin/look.css": "5f24f0b740e2b63effab6898a39fa5e00f073a256d9cb2a645bf92539a6f22c7",
+      "platform/design-system/A10_design_system/shells/cooladmin/passport.json": "8a4af1f157272611b29fe3895b5fbd183849120195785392a18735de8f6c4912",
+      "platform/design-system/A10_design_system/shells/cooladmin/src/geometry.mjs": "f47b0d4d46845c728e25cfd22e59fc43d1b6d0afae2d7eec6190bdcc212ed086",
+      "platform/design-system/A10_design_system/shells/cooladmin/src/index.mjs": "fa340fb8151ff0a30e89ef52aa33b76f938042ebdb8f1a7e59fa09d91b09ef74",
+      "platform/design-system/A10_design_system/shells/cooladmin/src/shell.mjs": "d6e722598ef1285e9be14b2fa1d056069899e107539620a79dde44e326c8b165",
+      "platform/design-system/A10_design_system/shells/cooladmin/tests/shell.test.mjs": "c57395df4b3d62d603503308abcacefe03e95bfe758e7bba9e5a81aa1f394eac"
+    },
+    "geometry": {
+      "slider-w": "255px",
+      "slider-fold-w": "67px",
+      "topbar-h": "46px",
+      "logo-h": "66px",
+      "search-h": "36px",
+      "menu-h": "50px",
+      "tab-h": "40px",
+      "tab-item-h": "26px",
+      "view-margin": "10px",
+      "view-radius": "6px",
+      "breakpoint": "768px",
+      "slider-bg": "#2c3147",
+      "slider-fg": "#e5eaf3",
+      "slider-active": "{color.brand.bg}",
+      "slider-hover": "rgba(0,0,0,0.25)",
+      "panel": "{color.bg.surface}",
+      "canvas": "{color.bg.canvas}",
+      "line": "{color.border.hairline}",
+      "fg": "{color.text.primary}",
+      "fg-2": "{color.text.secondary}"
+    },
+    "anatomy": [
+      "slider",
+      "topbar",
+      "process",
+      "views"
+    ],
+    "regions": [
+      "slider",
+      "topbar",
+      "process",
+      "views"
+    ],
+    "capabilities": {
+      "$schema": "a10/shell-capabilities@1",
+      "shell": "cooladmin",
+      "contractVersion": "1.0.0",
+      "adapter": "native",
+      "slots": {
+        "project-switcher": {
+          "state": "degraded",
+          "degradation": {
+            "target": "topbar",
+            "mode": "replace"
+          }
+        },
+        "brand": {
+          "state": "provided"
+        },
+        "primary-nav": {
+          "state": "provided"
+        },
+        "topbar": {
+          "state": "provided"
+        },
+        "tabs": {
+          "state": "provided"
+        },
+        "page-header": {
+          "state": "degraded",
+          "degradation": {
+            "target": "main",
+            "mode": "inline"
+          }
+        },
+        "main": {
+          "state": "provided"
+        },
+        "detail-panel": {
+          "state": "unsupported"
+        },
+        "notifications": {
+          "state": "unsupported"
+        },
+        "user-menu": {
+          "state": "provided"
+        },
+        "footer": {
+          "state": "unsupported"
+        },
+        "overlay": {
+          "state": "provided"
+        }
+      },
+      "features": {
+        "rail-collapse": {
+          "state": "provided"
+        },
+        "drawer": {
+          "state": "provided"
+        },
+        "tabs": {
+          "state": "provided"
+        },
+        "project-switcher": {
+          "state": "degraded",
+          "degradation": {
+            "target": "topbar",
+            "mode": "replace"
+          }
+        },
+        "right-overlay": {
+          "state": "unsupported"
+        },
+        "bottom-status": {
+          "state": "unsupported"
+        },
+        "theme-toggle": {
+          "state": "provided"
+        },
+        "keyboard-shortcuts": {
+          "state": "provided"
+        },
+        "dock-bar": {
+          "state": "unsupported"
+        },
+        "flush-layout": {
+          "state": "unsupported"
+        },
+        "motion-reduce": {
+          "state": "unsupported"
+        }
+      }
+    },
+    "motion": {
+      "transitions": [
+        "transition: all 0.2s ease-in-out",
+        "transition: background-color 0.3s",
+        "transition: transform 0.3s",
+        "transition: transform 0.3s cubic-bezier(0.7, 0.3, 0.1, 1)",
+        "transition: width 0.2s ease-in-out"
+      ],
+      "animations": [],
+      "reducedMotionRule": false
+    },
+    "theme": "admin-blue"
+  },
+  "consoleReview": {
+    "role": "验收台默认外观（J10 手写壳四文件，独立壳套；不得合并或重画）",
+    "sourceSha256": {
+      "platform/delivery/I01_build/generators/derived-project/shell/index.template.html": "e886e791918a30d561ab85b3b0d91fa1b846f051d923015e7917fa96aa832f8e",
+      "platform/delivery/I01_build/generators/derived-project/shell/shell.css": "d1c61c78e37bf4a0f623be9493cd54fcdca4b217a3dc7eaa183884594998776a",
+      "platform/delivery/I01_build/generators/derived-project/shell/shell.js": "148024d6b9b9a5a9803df582f3683de3525099593c1f3fb6c0f0c270a990eea1",
+      "platform/delivery/I01_build/generators/derived-project/shell/view.css": "01e8f4932aa2f6e028e1ac242a7bf547351890d36bfec1861c1da38bf8fd1322"
+    },
+    "layoutTokens": {
+      "layout-topbar-height": "var(--size-56)",
+      "layout-sidebar-width": "var(--size-240)",
+      "radius-panel": null,
+      "elevation-1": null,
+      "size-row-regular": "var(--size-32)",
+      "size-row-compact": "var(--size-24)",
+      "space-inset-sm": "var(--space-8)",
+      "space-stack-sm": "var(--space-8)",
+      "space-stack-xs": "var(--space-4)",
+      "radius-control": "var(--radius-6)",
+      "font-size-12": "12px",
+      "line-height-16": "16px"
+    },
+    "structure": {
+      "shell": [
+        ".shell",
+        ".topbar",
+        ".body",
+        ".rail",
+        ".main",
+        ".main__head",
+        "iframe#stage"
+      ],
+      "topbarControls": [
+        "#rail-toggle",
+        ".brand",
+        "#crumb",
+        "#search",
+        "#theme"
+      ],
+      "rail": [
+        "#slice-groups",
+        ".rail__foot details.foot"
+      ],
+      "breakpoint": "fixed sidebar 240px; rail-toggle (mobile) defined in CSS"
+    },
+    "cssTokenRefs": [
+      "--border-hairline",
+      "--color-badge-state-fail-bg",
+      "--color-badge-state-fail-border",
+      "--color-badge-state-fail-fg",
+      "--color-badge-state-none-bg",
+      "--color-badge-state-none-border",
+      "--color-badge-state-none-fg",
+      "--color-badge-state-ok-bg",
+      "--color-badge-state-ok-border",
+      "--color-badge-state-ok-fg",
+      "--color-badge-state-todo-bg",
+      "--color-badge-state-todo-border",
+      "--color-badge-state-todo-fg",
+      "--color-bg-canvas",
+      "--color-bg-hover",
+      "--color-bg-raised",
+      "--color-bg-selected",
+      "--color-bg-subtle",
+      "--color-bg-surface",
+      "--color-border-default",
+      "--color-border-focus",
+      "--color-border-hairline",
+      "--color-border-subtle",
+      "--color-brand-bg",
+      "--color-brand-text-on",
+      "--color-danger-bg-soft",
+      "--color-text-danger",
+      "--color-text-disabled",
+      "--color-text-primary",
+      "--color-text-secondary",
+      "--color-text-success",
+      "--color-text-tertiary",
+      "--color-warning-text",
+      "--elevation-1",
+      "--elevation-raised",
+      "--font-mono",
+      "--font-size-12",
+      "--font-size-14",
+      "--foot-pad-x",
+      "--foot-pad-y",
+      "--group-gap",
+      "--group-pad-x",
+      "--group-pad-y",
+      "--indent",
+      "--layout-sidebar-width",
+      "--layout-topbar-height",
+      "--line-height-16",
+      "--line-height-20",
+      "--radius-2",
+      "--radius-control",
+      "--radius-panel",
+      "--radius-pill",
+      "--size-24",
+      "--size-counter-badge-diameter",
+      "--size-counter-badge-min-width",
+      "--size-counter-badge-offset",
+      "--size-row-compact",
+      "--size-row-regular",
+      "--slot-fs",
+      "--slot-gap",
+      "--slot-lh",
+      "--slot-min-h",
+      "--slot-pad-x",
+      "--space-2",
+      "--space-inline-md",
+      "--space-inline-sm",
+      "--space-inset-sm",
+      "--space-inset-xs",
+      "--space-stack-sm",
+      "--space-stack-xs"
+    ],
+    "cssFallbackCount": 186,
+    "motion": {
+      "transitions": [
+        "transition: inset-block-start 120ms ease",
+        "transition: transform .12s",
+        "transition:transform .12s",
+        "transition:transform .18s ease"
+      ],
+      "animations": [],
+      "reducedMotionRule": false,
+      "scriptMotionPrimitives": [
+        "scrollIntoView({ block: 'nearest' })"
+      ]
+    },
+    "theme": {
+      "attr": "data-theme",
+      "values": [
+        "light",
+        "dark"
+      ],
+      "storageKey": "console-theme",
+      "systemPref": true
+    },
+    "appearance": {
+      "attr": null,
+      "values": [
+        "default"
+      ],
+      "note": "当前无 appearance 机制"
+    }
+  }
+}

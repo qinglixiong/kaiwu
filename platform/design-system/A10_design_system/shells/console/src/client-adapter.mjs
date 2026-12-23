@@ -22,7 +22,7 @@ export const CONSOLE_SHELL_CONSTANTS = Object.freeze({
   railWidthCollapsed: '0px',
   mobileBreakpoint: 768,
   railHoverDelayMs: 220,
-  themes: Object.freeze({ dark: 'qoder-dark', light: 'qoder' }),
+  themes: Object.freeze({ dark: 'dark', light: 'light' }),
 });
 
 export function buildConsoleShellClientScript() {
@@ -82,6 +82,12 @@ function consoleShellDomScript(C) {
     sh.setAttribute('data-mobile', mobile ? 'true' : 'false');
     if (!mobile) openDrawer(sh, false);
   }
+  function prefersReducedMotion() {
+    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+  function applyMotion() {
+    document.documentElement.dataset.motion = prefersReducedMotion() ? 'reduce' : 'full';
+  }
 
 `;
 }
@@ -94,6 +100,7 @@ function consoleShellRailScript(C) {
     if (!rail || !toggle || toggle.__railBound) return;
     toggle.__railBound = true;
     var timer = null;
+    var hoverDelay = prefersReducedMotion() ? 0 : ${C.railHoverDelayMs};
     function open() {
       if (rail.getAttribute('data-collapsed') !== 'true' || isMobile()) return;
       rail.setAttribute('data-open', 'true');
@@ -109,20 +116,20 @@ function consoleShellRailScript(C) {
     rail.addEventListener('pointerenter', function () { clearTimeout(timer); open(); });
     rail.addEventListener('pointerleave', function () {
       clearTimeout(timer);
-      timer = setTimeout(function () { if (!toggle.matches(':hover')) close(); }, ${C.railHoverDelayMs});
+      timer = setTimeout(function () { if (!toggle.matches(':hover')) close(); }, hoverDelay);
     });
     toggle.addEventListener('pointerleave', function () {
       clearTimeout(timer);
-      timer = setTimeout(function () { if (!rail.matches(':hover')) close(); }, ${C.railHoverDelayMs});
+      timer = setTimeout(function () { if (!rail.matches(':hover')) close(); }, hoverDelay);
     });
     rail.addEventListener('focusin', open);
     rail.addEventListener('focusout', function (ev) { if (!rail.contains(ev.relatedTarget)) close(); });
   }
-  function applyTheme(theme) {
+  function applyTheme(theme, persist) {
     var html = document.documentElement;
     html.setAttribute('data-theme', theme);
     html.style.colorScheme = theme === ${JSON.stringify(C.themes.dark)} ? 'dark' : 'light';
-    try { localStorage.setItem(THEME_KEY, theme); } catch (err) { /* 降级：存储或初始化不可用时忽略，不阻塞主流程 */ }
+    if (persist !== false) { try { localStorage.setItem(THEME_KEY, theme); } catch (err) { /* 降级：存储或初始化不可用时忽略，不阻塞主流程 */ } }
   }
 
 `;
@@ -133,14 +140,23 @@ function consoleShellEventsScript(C) {
     var sh = shellEl(); if (!sh) return;
     applyLayout(sh);
     bindRail(sh);
+    applyMotion();
     var collapsed = false;
     try { collapsed = localStorage.getItem(RAIL_KEY) === '1'; } catch (err) { /* 降级：存储或初始化不可用时忽略，不阻塞主流程 */ }
     if (!isMobile()) setCollapsed(sh, collapsed);
   }
-  try {
-    var savedTheme = localStorage.getItem(THEME_KEY);
-    if (savedTheme === ${JSON.stringify(C.themes.dark)} || savedTheme === ${JSON.stringify(C.themes.light)}) applyTheme(savedTheme);
-  } catch (err) { /* 降级：存储或初始化不可用时忽略，不阻塞主流程 */ }
+  var savedTheme = null;
+  try { savedTheme = localStorage.getItem(THEME_KEY); } catch (err) { savedTheme = null; }
+  var hasSavedTheme = savedTheme === ${JSON.stringify(C.themes.dark)} || savedTheme === ${JSON.stringify(C.themes.light)};
+  var systemTheme = function () { return (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? ${JSON.stringify(C.themes.dark)} : ${JSON.stringify(C.themes.light)}; };
+  if (hasSavedTheme) applyTheme(savedTheme);
+  else applyTheme(systemTheme(), false);
+  var themeMedia = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  if (themeMedia && !hasSavedTheme) {
+    themeMedia.addEventListener('change', function () { applyTheme(systemTheme(), false); });
+  }
+  var motionMedia = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  if (motionMedia) motionMedia.addEventListener('change', applyMotion);
   document.addEventListener('click', function (e) {
     var trigger = e.target.closest ? e.target.closest(${JSON.stringify(C.selectors.menuTrigger)}) : null;
     if (trigger) {
@@ -204,6 +220,7 @@ function consoleShellSwapScript(C) {
       cur.innerHTML = next.innerHTML;
       document.title = doc.title;
       if (doc.documentElement.getAttribute('data-brand')) document.documentElement.setAttribute('data-brand', doc.documentElement.getAttribute('data-brand'));
+      if (doc.documentElement.getAttribute('data-theme')) document.documentElement.setAttribute('data-theme', doc.documentElement.getAttribute('data-theme'));
       if (doc.documentElement.getAttribute('data-shell')) document.documentElement.setAttribute('data-shell', doc.documentElement.getAttribute('data-shell'));
       if (push) history.pushState({ kaiwuShell: 1 }, '', url);
       initShell();

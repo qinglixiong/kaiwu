@@ -19,7 +19,7 @@ const GENERATED_HEAD = '<!-- 自动生成：recipes 生成器产出，勿手改�
 export const cell = (v) => String(v ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ').trim();
 const systemList = (arr) => (Array.isArray(arr) && arr.length ? arr.map((s) => `\`${cell(s)}\``).join('、') : '—');
 const versionList = (versions) => Object.entries(versions || {}).map(([k, v]) => `\`${cell(k)} ${cell(v)}\``).join('、');
-const scaffoldText = (sc) => `runtime=\`${cell(sc?.runtime)}\` / shell=\`${cell(sc?.shell)}\` / appearance=\`${cell(sc?.appearance)}\``;
+const scaffoldText = (sc) => `runtime=\`${cell(sc?.runtime)}\` / shell=\`${cell(sc?.shell)}\` / theme=\`${cell(sc?.theme)}\``;
 const exampleList = (arr) => (Array.isArray(arr) && arr.length ? arr.map((p) => `\`${cell(p)}\``).join('、') : '—');
 
 export function renderOverviewTable(recipes) {
@@ -68,7 +68,7 @@ export function renderRecipes(data) {
     '',
     '> 本文件由 recipes 生成器从 `governance/J05_assets/recipes/recipes.json` 投影，**勿手改**；改配方先改正本，再跑 `node platform/delivery/I01_build/generators/recipes/build.mjs` 与门禁 `node platform/governance/J03_rules/门禁/检查配方.mjs`（ADR-0048 / R-ARCH-13）。',
     '',
-    '黄金路径配方是“想做哪类项目先按哪套标准起步”的可验证装配：每条配方写明默认装配（runtime / shell / appearance）、必选系统、可选系统、版本范围、适用场景与示例项目。',
+    '黄金路径配方是“想做哪类项目先按哪套标准起步”的可验证装配：每条配方写明默认装配（runtime / shell / theme）、必选系统、可选系统、版本范围、适用场景与示例项目。',
     '',
     '## 用法',
     '',

@@ -99,6 +99,7 @@ const steps = [
   ['许可与品牌', ['governance/J03_rules/门禁/检查品牌与许可.mjs'], 'J02'],
   ['壳槽位节奏', ['governance/J03_rules/门禁/检查壳节奏.mjs'], 'J10'],
   ['壳槽位契约与能力声明', ['governance/J03_rules/门禁/检查壳契约.mjs'], 'A10'],
+  ['设计领域互斥与项目配置边界', ['governance/J03_rules/门禁/检查领域互斥.mjs'], 'A10'],
   ['并行文件范围与写前复核', ['governance/J03_rules/门禁/检查并行范围.mjs'], '*'],
   ['并行锁与占用租约', ['governance/J03_rules/门禁/检查并行锁.mjs'], '*'],
   ['并行子代理片段契约', ['governance/J03_rules/门禁/检查并行片段.mjs'], '*'],
@@ -112,6 +113,7 @@ const steps = [
   ['壳体基线套层内测试', ['--test', 'design-system/A10_design_system/shells/console/tests/shell.test.mjs'], 'A10'],
   ['cool-admin 外观套壳体层内测试', ['--test', 'design-system/A10_design_system/shells/cooladmin/tests/shell.test.mjs'], 'A10'],
   ['A10 设计系统 S31 槽位层内测试', ['--test', 'design-system/A10_design_system/tests/s31-slots.test.mjs'], 'A10'],
+  ['验收台壳变体（驾驶舱五区第二套壳）', ['--test', 'quality/I03_test/tests/shell-variants.test.mjs'], 'J10'],
   /* Wave1 层内测试已接回（2026-12-20 工人四分支合并后，干净检出可跑通）；清单见 流程/wave1-接线清单.md */
   ['E01 仓储层内测试', ['--test', 'data/E01_repository/tests/repository.test.mjs'], 'E01'],
   ['E02 ORM层内测试', ['--test', 'data/E02_orm/tests/orm.test.mjs'], 'E02'],

@@ -6,8 +6,8 @@ import assert from 'node:assert/strict';
 import { projectHref, renderSwitcherHtml, injectSwitcher } from '../src/app/switcher.mjs';
 
 const mounted = [
-  { id: 'cockpit', title: '驾驶舱', runtime: 'host', shell: 'console', appearance: 'cockpit', defaultRoute: '/cockpit/business/registry/projects', defaultPage: { route: '/cockpit/business/registry/projects' } },
-  { id: 'cooladmin', title: 'CoolAdmin 内化版', runtime: 'standalone', entry: '/cooladmin/', shell: 'cooladmin', appearance: 'admin-blue' },
+  { id: 'cockpit', title: '驾驶舱', runtime: 'host', shell: 'console', theme: 'cockpit', defaultRoute: '/cockpit/business/registry/projects', defaultPage: { route: '/cockpit/business/registry/projects' } },
+  { id: 'cooladmin', title: 'CoolAdmin 内化版', runtime: 'standalone', entry: '/cooladmin/', shell: 'cooladmin', theme: 'admin-blue' },
 ];
 
 test('切换器：包含所有项目入口，standalone 用 entry、host 用默认页，当前项高亮', () => {
@@ -16,7 +16,7 @@ test('切换器：包含所有项目入口，standalone 用 entry、host 用默�
   assert.match(html, /href="\/cooladmin\/"[^>]*aria-current="page"/);
   assert.match(html, /href="\/cockpit\/business\/registry\/projects"/);
   assert.match(html, /data-shell="cooladmin"/);
-  assert.match(html, /data-appearance="admin-blue"/);
+  assert.ok(!/data-appearance=/.test(html), '切换器不再输出 data-appearance 属性');
   assert.equal(projectHref(mounted[0]), '/cockpit/business/registry/projects');
 });
 

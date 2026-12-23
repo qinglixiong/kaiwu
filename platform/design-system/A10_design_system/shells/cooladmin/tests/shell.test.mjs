@@ -52,3 +52,43 @@ test('几何 mjs 镜像与令牌源 ca 组一致（单一事实源守门）', ()
   assert.equal(sem.ca['slider-bg'].$value, GEOMETRY.sliderBg);
   assert.equal(sem.ca['slider-fg'].$value, GEOMETRY.sliderFg);
 });
+
+/* ── SA-1 动效契约与壳样式纯度 ── */
+const readText = (rel) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8');
+const stripCssComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
+const stripVarRefs = (v) => v.replace(/var\([^)]*\)/g, 'var()');
+const MOTION_DECL = /(?:transition|animation)\s*:[^;{}]*/g;
+
+test('cooladmin capabilities：motion-reduce=provided', () => {
+  const cap = JSON.parse(readText('../capabilities.json'));
+  assert.equal(cap.features['motion-reduce'].state, 'provided');
+});
+
+test('cooladmin look.css 动效无裸时长/裸缓动，含 prefers-reduced-motion', () => {
+  const css = readText('../look.css');
+  assert.ok(css.includes('prefers-reduced-motion'), '缺 reduce 规则');
+  for (const decl of stripCssComments(css).match(MOTION_DECL) || []) {
+    const trimmed = decl.trim();
+    if (/^(transition|animation)\s*:\s*none(\s*!important)?($|,)/.test(trimmed)) continue;
+    const stripped = stripVarRefs(trimmed);
+    assert.ok(/var\(/.test(trimmed), `动效声明未走令牌：${trimmed}`);
+    assert.ok(!/\d+(?:\.\d+)?(?:ms|s)\b/.test(stripped.replace(/0ms|0s/g, '')), `动效声明含裸时长：${trimmed}`);
+    assert.ok(!/ease-in-out|ease-in|ease-out|cubic-bezier/.test(stripped), `动效声明含裸缓动：${trimmed}`);
+  }
+});
+
+test('cooladmin look.css 样式纯度：无写死色值/实名字体/裸圆角/主题名分支', () => {
+  const body = stripCssComments(readText('../look.css'));
+  const issues = [];
+  for (const [i, line] of body.split('\n').entries()) {
+    if (/#[0-9a-fA-F]{3,8}\b/.test(line)) issues.push(`L${i + 1} hex 色值`);
+    if (/rgba?\(/.test(line)) issues.push(`L${i + 1} rgb 色值`);
+    if (/hsl\(/.test(line)) issues.push(`L${i + 1} hsl 色值`);
+    const ff = line.match(/font-family\s*:\s*([^;]+)/);
+    if (ff && !/inherit|var\(/.test(ff[1])) issues.push(`L${i + 1} 实名字体`);
+    const rm = line.match(/border-radius\s*:\s*([^;]+)/);
+    if (rm && !/var\(|^\s*0\s*$|50%/.test(rm[1])) issues.push(`L${i + 1} 裸圆角 ${rm[1].trim()}`);
+    if (/\[data-brand\s*=|\[data-theme\s*=/.test(line)) issues.push(`L${i + 1} 主题名分支`);
+  }
+  assert.equal(issues.join('\n'), '', issues.join('\n'));
+});

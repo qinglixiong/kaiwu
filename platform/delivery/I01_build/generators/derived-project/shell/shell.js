@@ -14,7 +14,33 @@
   const railEl = document.getElementById('rail');
   const railToggle = document.getElementById('rail-toggle');
   const scrimEl = document.getElementById('scrim');
+  const tabCurrentEl = document.getElementById('tab-current');
+  const bottomStampEl = document.getElementById('bottom-stamp');
+  const bottomCurrentEl = document.getElementById('bottom-current');
   const appTitle = (D.project && D.project.title) || '项目';
+
+  /* 动效偏好：写入 data-motion；CSS 经 --motion-duration-* 归零，JS 滚动保持 nearest 无动画 */
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const applyMotion = () => { document.documentElement.dataset.motion = reduceMotion.matches ? 'reduce' : 'full'; };
+  applyMotion();
+  reduceMotion.addEventListener('change', applyMotion);
+
+  /* 壳变体：data-shell = console-review（默认验收台壳）| console（驾驶舱五区）；
+     存储键 console-shell；模板内联脚本已在首帧前落 data-shell，这里只同步控件与持久化。 */
+  const SHELL_KEY = 'console-shell';
+  const shellButtons = [...document.querySelectorAll('[data-shell-option]')];
+  const applyShell = (shell) => {
+    const v = shell === 'console' ? 'console' : 'console-review';
+    document.documentElement.dataset.shell = v;
+    try { localStorage.setItem(SHELL_KEY, v); } catch { /* 离线单文件打开时忽略 */ }
+    shellButtons.forEach((b) => {
+      const on = b.dataset.shellOption === v;
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.dataset.selected = on ? '1' : '';
+    });
+  };
+  applyShell(document.documentElement.dataset.shell || 'console-review');
+  shellButtons.forEach((b) => b.addEventListener('click', () => applyShell(b.dataset.shellOption)));
 
   /* 检查状态：产物里永远不写（否则同源不同机产物就不同），运行时向 ./status.json 取一次；
      取不到（例如单文件离线打开）就只显示结构信息 */
@@ -353,12 +379,15 @@
     titleEl.textContent = n.t;
     subEl.textContent = p + (n.size ? ' · ' + n.size : '') + (n.lines ? ' · ' + n.lines + ' 行' : '');
     badgeEl.textContent = KIND_LABEL[n.k] || '文件';
+    if (tabCurrentEl) tabCurrentEl.textContent = n.t;
+    if (bottomStampEl) bottomStampEl.textContent = D.stamp;
     const nameOf = (x) => { const a = state.byPath.get(x); return (a && (a.cn || a.t)) || x.split('/').pop(); };
     const grand = ancestors(p).filter((x) => state.byPath.has(x)).reverse();
     const selfLabel = n.cn && n.en ? (n.en + ' ' + n.cn) : (n.cn || n.t);
     crumbEl.innerHTML = '<b>' + escAttr(state.slice.title) + '</b>' + grand
       .map((x) => '<span>/</span><b>' + escAttr(nameOf(x)) + '</b>')
       .join('') + '<span>/</span><span>' + escAttr(selfLabel) + '</span>';
+    if (bottomCurrentEl) bottomCurrentEl.textContent = state.slice.title + ' / ' + selfLabel;
 
     document.querySelectorAll('.node[aria-current]').forEach((b) => b.removeAttribute('aria-current'));
     const group = groupOf(sliceId);

@@ -376,7 +376,7 @@ import { stdTextarea, stdCheckbox, stdFileInput } from './ui.js';
   }
   function renderApp() {
     const app = $('#app');
-    app.innerHTML = `<div class="ca-layout" data-shell="cooladmin" data-appearance="admin-blue" data-fold="${S.fold}" data-full="${S.full}">
+    app.innerHTML = `<div class="ca-layout" data-shell="cooladmin" data-fold="${S.fold}" data-full="${S.full}">
       <div class="ca-layout__left"><aside class="ca-slider">
         <div class="ca-slider__logo" data-slot="brand"><img src="/logo.png" alt="Logo"><span>COOL-ADMIN</span></div>
         <div class="ca-slider__search">${stdInput({ id: 'menuSearch', placeholder: '搜索关键字', value: S.filter })}</div>

@@ -302,7 +302,7 @@ function buildManifest({ rootDir, entry, outRoot, mounted, carriedDirs, facadeSy
 export function buildDelivery({ rootDir, config, entry, outDir }) {
   const apps = config.apps ?? {};
   if (!entry || !apps[entry] || entry === 'dev') throw new Error(`build 需要 config.apps 里声明的剖面名（可选：${Object.keys(apps).filter((k) => k !== 'dev').join('、')}）`);
-  const discovery = discoverProjects(path.join(rootDir, 'projects'));
+  const discovery = discoverProjects(path.join(rootDir, 'projects'), config);
   const mounted = applyMount(discovery.projects, apps[entry].mount ?? []);
   if (!mounted.length) throw new Error(`剖面 ${entry} 没有可挂载的项目`);
   const outRoot = path.resolve(rootDir, outDir ?? 'output', entry);

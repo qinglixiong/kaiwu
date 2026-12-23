@@ -331,6 +331,13 @@
       "owner": "governance/J03_rules/门禁元数据.json",
       "projections": [],
       "gate": "governance/J03_rules/门禁/检查度量口径.mjs"
+    },
+    {
+      "id": "shell.internalization-baseline",
+      "topic": "三套壳体内化 Golden Master 基线（console 五区 / cooladmin / 验收台默认外观）与等价验收口径",
+      "owner": "governance/J02_docs/内化映射/壳体内化基线.md",
+      "projections": [],
+      "gate": null
     }
   ],
   "indexes": [

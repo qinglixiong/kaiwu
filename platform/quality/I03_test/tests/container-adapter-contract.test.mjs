@@ -47,18 +47,18 @@ test('容器适配器与 native 壳共用同一验收基线：页面模型、语
     slots: { overlay: [h('div', { 'data-testid': 'baseline-overlay', role: 'dialog', 'aria-modal': 'true' }, '对话框')] },
   });
   const project = {
-    id: 'demo', title: '演示项目', shell: 'console', appearance: 'standard', runtime: 'host', sections: ['business'],
+    id: 'demo', title: '演示项目', shell: 'console', theme: 'standard', runtime: 'host', sections: ['business'],
     modules: [{ section: 'business', title: '业务模块', icon: 'folder', pages: [{ title: '示例页', route: '/demo/business/page', icon: 'file' }] }],
   };
   const html = renderVNodeToString(renderShellWithPort({
     platformDir: skeletonRoot, pageModel, currentProject: project, currentPage: project.modules[0].pages[0],
     mounted: [project], title: '容器基线', session: { user: { name: '管理员', username: 'admin' }, csrf: 'x' },
-    profileName: 'dev', defaultShell: 'console', defaultAppearance: 'standard',
+    profileName: 'dev', defaultShell: 'console', defaultTheme: 'standard',
   }));
   assert.equal((html.match(/<main\b/g) || []).length, 1, 'native 壳应有唯一主内容地标');
   assert.ok(/<main\b[^>]*tabindex="-1"/.test(html), 'native 壳主内容地标应可编程聚焦');
   assert.ok(html.includes('aria-label="主导航"'), 'native 壳导航应有可读名称');
-  assert.ok(html.includes('appearance="standard"') || html.includes('appearance=standard'), 'native 壳应渲染外观标识');
+  assert.ok(!/data-appearance=/.test(html), 'native 壳不再输出 data-appearance 外观标识');
   assert.ok(html.includes('data-testid="baseline-overlay"'), 'native 壳应承载页面注入浮层');
 });
 

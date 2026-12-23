@@ -63,6 +63,6 @@
     "keyboard-shortcuts": { "state": "provided" },
     "dock-bar": { "state": "unsupported" },
     "flush-layout": { "state": "unsupported" },
-    "motion-reduce": { "state": "unsupported" }
+    "motion-reduce": { "state": "provided" }
   }
 }

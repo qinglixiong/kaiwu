@@ -84,7 +84,7 @@ const SAMPLE_PROJECT = (shell) => ({
   id: 'demo',
   title: '演示项目',
   shell,
-  appearance: shell === 'cooladmin' ? 'admin-blue' : 'standard',
+  theme: shell === 'cooladmin' ? 'admin-blue' : 'standard',
   runtime: 'host',
   sections: ['business'],
   modules: [{ section: 'business', title: '业务模块', icon: 'folder', pages: [{ title: '示例页', route: '/demo/business/demo/page', icon: 'file' }] }],
@@ -110,7 +110,7 @@ const renderFor = (shell, pageModel, extra = {}) => {
     session: { user: { name: '管理员', username: 'admin' }, csrf: 'test-csrf' },
     profileName: 'dev',
     defaultShell: 'console',
-    defaultAppearance: 'standard',
+    defaultTheme: 'standard',
     ...extra,
   });
 };
@@ -273,7 +273,7 @@ test('壳客户端行为收拢：A10 console 适配器为单一事实源，C05 �
   assert.ok(script.includes('"hs.rail.collapsed"'), '存储键须以字符串字面量注入');
   // C05 组装产物同时含壳行为与宿主页面套件，且 C05 源码不再内联裸耦合令牌
   assert.equal(typeof CLIENT_JS, 'string');
-  for (const marker of ['rail-toggle', 'hs.rail.collapsed', 'data-managed-table', 'data-dialog-open']) {
+  for (const marker of ['rail-toggle', 'hs.rail.collapsed', 'initTabs', 'initHelpAnchors']) {
     assert.ok(CLIENT_JS.includes(marker), `C05 CLIENT_JS 缺 ${marker}`);
   }
   const c05Source = fs.readFileSync(

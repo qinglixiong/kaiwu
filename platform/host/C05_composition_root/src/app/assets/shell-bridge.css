@@ -67,7 +67,7 @@
 
 .hs-toolbar-float[hidden], .hs-view-toggle[hidden], .hs-right[hidden] { display: none !important; }
 
-.hs-menu-positioner:not([hidden]) .hs-menu-content { animation: hs-pop-in var(--hs-s-motion-duration-fast, 120ms) var(--hs-s-motion-ease-out, ease); }
+.hs-menu-positioner:not([hidden]) .hs-menu-content { animation: hs-pop-in var(--motion-duration-fast) var(--motion-ease-enter); }
 
 /* 页面套件补充（全部消费原 --hs-* 令牌） */
 .hs-dash-fragment { display: contents; }
@@ -98,7 +98,7 @@
 .hs-page-size-menu .hs-select-item.is-selected { background: var(--hs-s-color-bg-selected); }
 .hs-table-head-cell[data-sortable] { cursor: pointer; }
 .hs-table-head-cell[data-sort-dir="asc"] .hs-col-sort-icon { transform: rotate(180deg); }
-.hs-col-sort-icon { opacity: 0; transition: opacity var(--hs-s-motion-duration-fast, 120ms); }
+.hs-col-sort-icon { opacity: 0; transition: opacity var(--motion-duration-fast) var(--motion-ease-standard); }
 .hs-table-head-cell[data-sortable]:hover .hs-col-sort-icon, .hs-table-head-cell[data-sort-dir] .hs-col-sort-icon { opacity: .75; }
 .hs-empty-inline { padding: var(--hs-s-space-field); text-align: center; color: var(--hs-s-color-label-tertiary); }
 .hs-badge[data-tone="brand"] { background: var(--hs-s-color-bg-selected); color: var(--hs-s-color-label-brand); }
@@ -138,3 +138,12 @@
 .hs-field .hs-input { width: 100%; }
 .hs-field .hs-input:has(.hs-textarea-el) { height: auto; align-items: stretch; }
 .hs-field .hs-input .hs-textarea-el { width: 100%; height: 88px; flex: 1 1 auto; }
+
+/* 尊重系统“减少动效”：关闭本桥接层残余过渡/动画（时长令牌已在 tokens.css 归零，此处兜底置 none） */
+@media (prefers-reduced-motion: reduce) {
+  .hs-menu-positioner:not([hidden]) .hs-menu-content,
+  .hs-col-sort-icon {
+    transition: none;
+    animation: none;
+  }
+}

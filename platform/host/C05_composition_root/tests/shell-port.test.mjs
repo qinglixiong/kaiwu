@@ -10,7 +10,7 @@ import {
 
 const platformDir = fileURLToPath(new URL('../../../', import.meta.url));
 const page = { id: 'demo', title: '演示页', icon: 'file', route: '/demo/business/m/demo' };
-const project = { id: 'demo', title: '演示项目', shell: 'console', appearance: 'standard', sections: ['business'], modules: [{ id: 'm', title: '模块', section: 'business', pages: [page] }] };
+const project = { id: 'demo', title: '演示项目', shell: 'console', theme: 'standard', sections: ['business'], modules: [{ id: 'm', title: '模块', section: 'business', pages: [page] }] };
 const session = { user: { name: '测试员', username: 'tester' }, csrf: 'csrf' };
 const render = (model, overrides = {}) => renderShellWithPort({ platformDir, mounted: [project], currentProject: project, currentPage: page, title: page.title, session, profileName: 'dev', flash: {}, pageModel: model, ...overrides });
 
@@ -85,7 +85,7 @@ test('缺槽且无降级时显式失败；已登记壳走各自适配器，未�
   const needsUnsupported = createPageModel({ id: 'demo', title: '演示页', requiredSlots: ['notifications'], content: h('div') });
   assert.throws(() => render(needsUnsupported), /不支持页面所需槽位 notifications/);
   const model = createPageModel({ id: 'demo', title: '演示页', requiredSlots: ['main'], content: h('div', {}, '正文') });
-  const coolProject = { ...project, shell: 'cooladmin', appearance: 'admin-blue' };
+  const coolProject = { ...project, shell: 'cooladmin', theme: 'admin-blue' };
   const coolHtml = render(model, { currentProject: coolProject, mounted: [coolProject] });
   assert.equal(coolHtml.props['data-shell'], 'cooladmin');
   assert.match(JSON.stringify(coolHtml), /ca-layout/);

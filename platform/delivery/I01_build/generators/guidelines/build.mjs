@@ -17,6 +17,7 @@ const guides = [
   ['间距.md', 'spacing', '间距'],
   ['层级.md', 'hierarchy', '层级'],
   ['用法与禁忌.md', 'usage', '用法与禁忌'],
+  ['动效.md', 'motion', '动效'],
 ];
 
 const rules = [];

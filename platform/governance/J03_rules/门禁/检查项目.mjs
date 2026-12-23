@@ -36,7 +36,7 @@ const walk = (dir, out = []) => {
 /* project.json 允许键白名单：新增可选键须同步此处与错误提示；语义校验分别归 检查系统装配.mjs（systems/ack）与 检查配方.mjs（recipe 存在性/一致性） */
 const PROJECT_JSON_ALLOWED_KEYS = new Set([
   'id', 'title', 'icon', 'order', 'description', 'runtime', 'entry', 'defaultRoute',
-  'shell', 'appearance', 'derived', 'extraLayers', 'systems', 'systemReservations',
+  'shell', 'theme', 'derived', 'extraLayers', 'systems', 'systemReservations',
   'recipe', 'experimentalAcknowledgements',
 ]);
 const RECIPE_ID_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -138,12 +138,12 @@ for (const id of projectDirs) {
   if (manifest.extraLayers !== undefined && !Array.isArray(manifest.extraLayers)) errors.push(`projects/${id}/project.json extraLayers 应为数组`);
   /* 壳声明与默认套：缺省 console/standard；显式声明必须是 A10 已登记壳体套/主题 */
   const shellName = manifest.shell ?? 'console';
-  const appearance = manifest.appearance ?? 'standard';
+  const themeName = manifest.theme ?? 'standard';
   if (typeof shellName !== 'string' || !fs.existsSync(path.join(skeletonRoot, 'design-system/A10_design_system/shells', shellName, 'passport.json'))) {
     errors.push(`projects/${id}/project.json shell="${String(shellName)}" 未在 A10 shells/ 登记（默认 console）`);
   }
-  if (typeof appearance !== 'string' || !fs.existsSync(path.join(skeletonRoot, 'design-system/A10_design_system/themes', appearance, 'theme.json'))) {
-    errors.push(`projects/${id}/project.json appearance="${String(appearance)}" 未在 A10 themes/ 登记（默认 standard）`);
+  if (typeof themeName !== 'string' || !fs.existsSync(path.join(skeletonRoot, 'design-system/A10_design_system/themes', themeName, 'theme.json'))) {
+    errors.push(`projects/${id}/project.json theme="${String(themeName)}" 未在 A10 themes/ 登记（默认 standard）`);
   }
   if (runtime === 'standalone') {
     const serverSrc = fs.readFileSync(path.join(dir, 'server.mjs'), 'utf8');

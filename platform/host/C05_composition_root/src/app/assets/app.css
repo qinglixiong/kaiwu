@@ -143,7 +143,7 @@ p { margin: 0; }
 .hs-checkbox[data-state="checked"] .hs-checkbox-control { background: var(--color-brand-bg); border-color: var(--color-brand-bg); color: #fff; }
 .hs-checkbox { display: inline-flex; align-items: center; gap: 6px; }
 .hs-switch-control { width: 34px; height: 18px; border-radius: 999px; border: none; background: var(--color-border-strong); position: relative; cursor: pointer; }
-.hs-switch-thumb { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: left .15s; }
+.hs-switch-thumb { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: left var(--motion-duration-base) var(--motion-ease-standard); }
 .hs-switch[data-state="checked"] .hs-switch-control { background: var(--color-brand-bg); }
 .hs-switch[data-state="checked"] .hs-switch-thumb { left: 18px; }
 .hs-switch { display: inline-flex; align-items: center; gap: 8px; }

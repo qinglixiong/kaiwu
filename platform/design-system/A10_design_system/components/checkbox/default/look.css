@@ -25,7 +25,7 @@
   border: var(--border-hairline) solid var(--checkbox-border);
   border-radius: var(--radius-control);
   background: var(--checkbox-box-bg);
-  transition: background-color 120ms ease, border-color 120ms ease;
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard), border-color var(--motion-duration-fast) var(--motion-ease-standard);
 }
 .checkbox__box::after {
   content: "";
@@ -37,7 +37,7 @@
   border-inline-end: var(--border-strong) solid var(--checkbox-check-color);
   border-block-end: var(--border-strong) solid var(--checkbox-check-color);
   transform: rotate(45deg) scale(0);
-  transition: transform 120ms ease;
+  transition: transform var(--motion-duration-fast) var(--motion-ease-standard);
 }
 .checkbox__input:checked + .checkbox__box { background: var(--checkbox-checked-bg); border-color: var(--checkbox-checked-border); }
 .checkbox__input:checked + .checkbox__box::after { transform: rotate(45deg) scale(1); }

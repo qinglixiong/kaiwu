@@ -43,7 +43,7 @@ function buildNav(currentProject, activeRoute) {
   return out;
 }
 
-function buildProjectMenu(mounted, currentProject, defaultShell, defaultAppearance) {
+function buildProjectMenu(mounted, currentProject, defaultShell) {
   const items = (mounted || []).map((p) => {
     const active = currentProject && p.id === currentProject.id;
     return h('a', {
@@ -53,7 +53,6 @@ function buildProjectMenu(mounted, currentProject, defaultShell, defaultAppearan
       'data-project': p.id,
       'data-runtime': p.runtime ?? 'host',
       'data-shell': p.shell || defaultShell,
-      'data-appearance': p.appearance || defaultAppearance,
     }, text(p.title));
   });
   return h('details', { class: 'ca-project-switch', 'data-slot': 'project-switcher' }, [
@@ -95,14 +94,14 @@ function buildUserMenu(session) {
   ]);
 }
 
-function buildTopbar({ mounted, currentProject, slots, session, title, defaultShell, defaultAppearance }) {
+function buildTopbar({ mounted, currentProject, slots, session, title, defaultShell }) {
   return h('header', { class: 'ca-topbar', 'data-slot': 'topbar' }, [
     Button({ variant: 'text', tone: 'brand', size: 'sm', icon: 'panel-left', 'aria-label': '折叠侧栏', title: '折叠侧栏', 'data-shell-action': 'rail-toggle' }),
     h('div', { class: 'ca-topbar__crumb' }, text(title)),
     h('div', { class: 'ca-topbar__flex' }),
     ...(slots.topbar || []),
     h('div', { class: 'ca-topbar__tools' }, [
-      buildProjectMenu(mounted, currentProject, defaultShell, defaultAppearance),
+      buildProjectMenu(mounted, currentProject, defaultShell),
       Button({ variant: 'text', tone: 'brand', size: 'sm', icon: 'sun', 'aria-label': '深浅色', title: '深浅色', 'data-shell-action': 'theme-toggle' }),
     ]),
     buildUserMenu(session),
@@ -120,10 +119,10 @@ function buildProcessBar(currentTitle, currentHref) {
   ]);
 }
 
-export function renderCooladminShell({ mounted = [], currentProject, currentPage, title, session, profileName, flash, pageModel, layout, query = {}, defaultShell = 'console', defaultAppearance = 'standard', version = '0.1.0' }) {
+export function renderCooladminShell({ mounted = [], currentProject, currentPage, title, session, profileName, flash, pageModel, layout, query = {}, defaultShell = 'console', defaultTheme = 'standard', version = '0.1.0' }) {
   if (!pageModel || typeof pageModel !== 'object' || !pageModel.content) throw new ShellContractError('renderCooladminShell 需要页面模型（pageModel.content）');
   const shellKind = layout?.shellKind || currentProject?.shell || defaultShell;
-  const appearance = layout?.appearance || currentProject?.appearance || defaultAppearance;
+  const theme = layout?.theme || currentProject?.theme || defaultTheme;
   const slots = pageModel.slots || {};
   assertPageSlots(slots, layout?.capabilities?.slots || {});
   const activeRoute = currentPage ? currentPage.route : '';
@@ -137,7 +136,6 @@ export function renderCooladminShell({ mounted = [], currentProject, currentPage
     'data-full': 'false',
     'data-profile': profileName ?? 'dev',
     'data-shell': shellKind,
-    'data-appearance': appearance,
     'data-contract-version': layout?.contractVersion || undefined,
     'data-ui-version': version,
   }, [
@@ -147,7 +145,7 @@ export function renderCooladminShell({ mounted = [], currentProject, currentPage
       h('nav', { class: 'ca-slider__container', 'aria-label': '主导航', 'data-slot': 'primary-nav' }, h('ul', { class: 'ca-slider__menu' }, buildNav(currentProject, activeRoute))),
     ])),
     h('div', { class: 'ca-layout__right' }, [
-      buildTopbar({ mounted, currentProject, slots, session, title: currentTitle, defaultShell, defaultAppearance }),
+      buildTopbar({ mounted, currentProject, slots, session, title: currentTitle, defaultShell }),
       buildProcessBar(currentTitle, currentHref),
       h('main', { class: 'ca-views', id: 'ca-main', tabindex: '-1', 'data-slot': 'main' }, mainNodes),
     ]),

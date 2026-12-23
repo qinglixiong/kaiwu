@@ -60,7 +60,7 @@ function buildPageContent(pageModel, slots) {
   return h('div', { class: 'hs-dash-fragment' }, [pageScroll, ...(slots.overlay || [])]);
 }
 
-function buildProjectSwitch(mounted, currentProject, defaultShell, defaultAppearance, fallbackTitle) {
+function buildProjectSwitch(mounted, currentProject, defaultShell, fallbackTitle) {
   const projectMenuItems = mounted.map((p) => {
     const active = currentProject && p.id === currentProject.id;
     const href = projectHref(p);
@@ -72,7 +72,6 @@ function buildProjectSwitch(mounted, currentProject, defaultShell, defaultAppear
       'data-project': p.id,
       'data-runtime': p.runtime ?? 'host',
       'data-shell': p.shell || defaultShell,
-      'data-appearance': p.appearance || defaultAppearance,
     }, [
       icon(p.icon ?? 'folder', 'hs-menu-item-icon'),
       h('span', { class: 'hs-menu-item-label' }, text(p.title)),
@@ -232,12 +231,11 @@ function buildFlashBox(flash) {
   });
 }
 
-function buildShellRoot({ shellKind, appearance, profileName, version, rail, tabNav, content, topbarNodes, detailNodes, footerNodes, flashBox }) {
+function buildShellRoot({ shellKind, profileName, version, rail, tabNav, content, topbarNodes, detailNodes, footerNodes, flashBox }) {
   return h('div', {
     class: 'app-shell hs-shell',
     'data-profile': profileName ?? 'dev',
     'data-shell': shellKind,
-    'data-appearance': appearance,
     style: `${CONSOLE_SHELL_CONSTANTS.cssVars.railWidth}: ${CONSOLE_SHELL_CONSTANTS.railWidthExpanded}; --hs-c-shell-content-bottom: 34px;`,
   }, [
     h('div', { class: 'hs-body' }, [
@@ -313,9 +311,9 @@ function buildDetailPanel(detailNodes) {
   }, detailNodes);
 }
 
-export function renderConsoleShell({ mounted, currentProject, currentPage, title, session, profileName, flash, pageModel, layout, query = {}, defaultShell = 'console', defaultAppearance = 'standard', version = '0.1.0' }) {
+export function renderConsoleShell({ mounted, currentProject, currentPage, title, session, profileName, flash, pageModel, layout, query = {}, defaultShell = 'console', defaultTheme = 'standard', version = '0.1.0' }) {
   const shellKind = layout?.shellKind || currentProject?.shell || defaultShell;
-  const appearance = layout?.appearance || currentProject?.appearance || defaultAppearance;
+  const theme = layout?.theme || currentProject?.theme || defaultTheme;
   const activeRoute = currentPage ? currentPage.route : '';
   const currentHref = projectHref(currentProject || {});
   const slots = validatePageSlots(pageModel);
@@ -324,7 +322,7 @@ export function renderConsoleShell({ mounted, currentProject, currentPage, title
   const topbarNodes = slots.topbar || [];
   const footerNodes = slots.footer || [];
   const rail = h('aside', { id: 'hs-rail', class: 'hs-rail hs-panel', 'data-collapsed': 'false' }, [
-    buildProjectSwitch(mounted, currentProject, defaultShell, defaultAppearance, title),
+    buildProjectSwitch(mounted, currentProject, defaultShell, title),
     h('div', { class: 'hs-rail-scroll' }, [
       h('nav', { class: 'hs-nav', 'aria-label': '主导航' }, buildNavSections(currentProject, activeRoute, query)),
     ]),
@@ -333,5 +331,5 @@ export function renderConsoleShell({ mounted, currentProject, currentPage, title
   const currentIcon = currentPage?.icon ?? 'home';
   const tabNav = buildTabNav({ currentProject, currentPage, currentHref, title, currentIcon });
   const flashBox = buildFlashBox(flash);
-  return buildShellRoot({ shellKind, appearance, profileName, version, rail, tabNav, content, topbarNodes, detailNodes, footerNodes, flashBox });
+  return buildShellRoot({ shellKind, theme, profileName, version, rail, tabNav, content, topbarNodes, detailNodes, footerNodes, flashBox });
 }

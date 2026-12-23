@@ -107,11 +107,11 @@ test('配方 admin-crud：追加非可选系统 integration 被拒并列出允�
 test('配方：未知 id 报错并列可用配方；非 host/非默认装配 scaffold 明确不支持', () => {
   assert.throws(() => buildProjectFiles({ id: 'demo-x', title: 'x', recipe: 'nope', catalog }), /未知配方：nope/);
   assert.throws(
-    () => assertRecipeScaffold({ id: 'fake', scaffold: { runtime: 'standalone', shell: 'console', appearance: 'standard' } }),
+    () => assertRecipeScaffold({ id: 'fake', scaffold: { runtime: 'standalone', shell: 'console', theme: 'standard' } }),
     /standalone["']?\s*暂不支持/,
   );
   assert.throws(
-    () => assertRecipeScaffold({ id: 'fake', scaffold: { runtime: 'host', shell: 'cooladmin', appearance: 'standard' } }),
+    () => assertRecipeScaffold({ id: 'fake', scaffold: { runtime: 'host', shell: 'cooladmin', theme: 'standard' } }),
     /仅支持 console\/standard/,
   );
 });

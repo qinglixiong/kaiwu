@@ -22,3 +22,8 @@ body{background:var(--sh-bg);color:var(--sh-fg);font-size:var(--sh-fs);line-heig
   .shell[data-rail="collapsed"] .rail{display:none}
   .right-overlay{left:var(--sh-edge-gap);width:auto;max-width:none}
 }
+
+/* 减少动效（M-04）：尊重系统 prefers-reduced-motion，关闭平滑滚动，不改布局值 */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}

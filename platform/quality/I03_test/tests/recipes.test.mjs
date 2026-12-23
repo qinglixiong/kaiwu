@@ -45,7 +45,7 @@ function baseRecipe(over = {}) {
     title: '演示配方',
     description: '门禁单测合成配方',
     whenToUse: ['用于单元测试的场景'],
-    scaffold: { runtime: 'host', shell: 'console', appearance: 'standard' },
+    scaffold: { runtime: 'host', shell: 'console', theme: 'standard' },
     requiredSystems: ['app-shell', 'host'],
     optionalSystems: ['data'],
     versions: { 'app-shell': '^1.0.0', host: '^1.0.0', data: '^1.0.0' },
@@ -104,13 +104,13 @@ test('字段完整性：坏 id、坏 version、空 title/description、空 whenT
   assert.ok(validateRecipe(baseRecipe({ whenToUse: [] }), ctx).some((e) => /whenToUse/.test(e)));
 });
 
-test('scaffold：非法 runtime 与不存在的 shell/appearance 目录被拦', () => {
+test('scaffold：非法 runtime 与不存在的 shell/theme 目录被拦', () => {
   const ctx = makeCtx();
-  assert.ok(validateRecipe(baseRecipe({ scaffold: { runtime: 'browser', shell: 'console', appearance: 'standard' } }), ctx).some((e) => /runtime 只允许/.test(e)));
+  assert.ok(validateRecipe(baseRecipe({ scaffold: { runtime: 'browser', shell: 'console', theme: 'standard' } }), ctx).some((e) => /runtime 只允许/.test(e)));
   const ctxMissingShell = makeCtx({ isDirectory: (p) => (p.includes('shells/console') ? false : defaultIsDirectory(p)) });
   assert.ok(validateRecipe(baseRecipe(), ctxMissingShell).some((e) => /scaffold\.shell/.test(e)));
   const ctxMissingTheme = makeCtx({ isDirectory: (p) => (p.includes('themes/standard') ? false : defaultIsDirectory(p)) });
-  assert.ok(validateRecipe(baseRecipe(), ctxMissingTheme).some((e) => /scaffold\.appearance/.test(e)));
+  assert.ok(validateRecipe(baseRecipe(), ctxMissingTheme).some((e) => /scaffold\.theme/.test(e)));
 });
 
 test('系统：非 production/runtime 系统、必选可选相交被拦', () => {

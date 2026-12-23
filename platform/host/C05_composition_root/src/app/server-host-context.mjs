@@ -260,7 +260,7 @@ export async function buildHostContext(opts) {
   h.platformDir = path.join(rootDir, 'platform');
   h.projectsRoot = path.join(rootDir, 'projects');
   h.globalDataDir = dataDir || process.env.KAIWU_DATA_DIR || path.join(rootDir, '.local', 'app-data');
-  h.discovery = discoverProjects(h.projectsRoot);
+  h.discovery = discoverProjects(h.projectsRoot, h.config);
   if (h.discovery.errors.length && !quiet) for (const e of h.discovery.errors) console.error(`[项目发现] ${e}`);
   h.profile = resolveProfile(config, h.discovery.projects, profileName, { onlyExisting });
   h.mounted = h.profile.projects;

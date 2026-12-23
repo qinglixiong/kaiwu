@@ -6,7 +6,7 @@
   "description": "分层底座的主控台：项目、台账、交付物、系统与帮助",
   "defaultRoute": "/cockpit/business/registry/projects",
   "shell": "console",
-  "appearance": "cockpit",
+  "theme": "cockpit",
   "systems": [
     "app-shell",
     "host"

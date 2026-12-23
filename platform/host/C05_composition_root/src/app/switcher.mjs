@@ -17,7 +17,7 @@ export function renderSwitcherHtml({ mounted = [], currentId = '' } = {}) {
   const items = mounted.map((p) => {
     const active = p.id === currentId;
     const href = projectHref(p);
-    return `<a href="${esc(href)}" data-project="${esc(p.id)}" data-shell="${esc(p.shell ?? 'console')}" data-appearance="${esc(p.appearance ?? 'standard')}"${active ? ' aria-current="page"' : ''} style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 10px;border-radius:8px;text-decoration:none;color:${active ? '#175fd3' : '#333'};background:${active ? '#eef4ff' : 'transparent'};font-weight:${active ? '600' : '400'};">${esc(p.title || p.id)}<span style="opacity:.55;font-size:11px;">${p.runtime === 'standalone' ? '独立壳' : '五区壳'}</span></a>`;
+    return `<a href="${esc(href)}" data-project="${esc(p.id)}" data-shell="${esc(p.shell ?? 'console')}"${active ? ' aria-current="page"' : ''} style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 10px;border-radius:8px;text-decoration:none;color:${active ? 'var(--color-text-link)' : 'var(--color-text-secondary)'};background:${active ? 'var(--color-bg-selected)' : 'transparent'};font-weight:${active ? '600' : '400'};">${esc(p.title || p.id)}<span style="opacity:.55;font-size:11px;">${p.runtime === 'standalone' ? '独立壳' : '五区壳'}</span></a>`;
   }).join('');
 
   return `<div id="kaiwu-project-switcher" data-kaiwu-switcher="1">

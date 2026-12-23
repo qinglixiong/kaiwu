@@ -220,7 +220,7 @@ function workbenchFiles(id, rawTitle) {
   project.defaultRoute = route;
   project.runtime = 'host';
   project.shell = 'console';
-  project.appearance = 'standard';
+  project.theme = 'standard';
   project.systems = ['app-shell', 'host'];
   return {
     'project.json': JSON.stringify(project, null, 2) + '\n',

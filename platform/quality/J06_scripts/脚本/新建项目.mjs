@@ -41,8 +41,8 @@ export function assertRecipeScaffold(recipe) {
   if (sc.runtime !== 'host') {
     throw new Error(`配方 ${recipe?.id} 的 scaffold.runtime="${sc.runtime || '空'}" 暂不支持：新建项目模板仅生成 host 运行时项目，standalone 配方需先扩展模板与门禁`);
   }
-  if (sc.shell !== 'console' || sc.appearance !== 'standard') {
-    throw new Error(`配方 ${recipe?.id} 的默认装配为 ${sc.shell}/${sc.appearance}，当前模板仅支持 console/standard；请先扩展模板后再使用该配方`);
+  if (sc.shell !== 'console' || sc.theme !== 'standard') {
+    throw new Error(`配方 ${recipe?.id} 的默认装配为 ${sc.shell}/${sc.theme}，当前模板仅支持 console/standard；请先扩展模板后再使用该配方`);
   }
 }
 

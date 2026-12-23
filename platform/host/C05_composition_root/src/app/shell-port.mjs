@@ -105,7 +105,7 @@ const ADAPTERS = {
 };
 
 export function renderShellWithPort(request) {
-  const { platformDir, pageModel, currentProject, defaultShell = 'console', defaultAppearance = 'standard' } = request;
+  const { platformDir, pageModel, currentProject, defaultShell = 'console', defaultTheme = 'standard' } = request;
   const shellKind = currentProject?.shell || defaultShell;
   const { contract, capabilities } = loadShellCapabilities(platformDir, shellKind);
   if (capabilities.adapter !== 'native') throw new ShellContractError(`壳 ${shellKind} 适配器类型 ${capabilities.adapter} 在 C05 宿主未启用`);
@@ -114,7 +114,7 @@ export function renderShellWithPort(request) {
   if (!adapter) throw new ShellContractError(`壳 ${shellKind} 已在 A10 登记能力声明，但 C05 尚无对应渲染适配器（禁止静默回落 console）`);
   const layout = {
     shellKind,
-    appearance: currentProject?.appearance || defaultAppearance,
+    theme: currentProject?.theme || defaultTheme,
     contractVersion: contract.version,
     capabilities,
   };

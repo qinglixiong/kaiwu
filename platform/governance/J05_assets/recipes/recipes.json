@@ -11,7 +11,7 @@
         "需要账号登录与后台管理界面的内部系统、运营台、台账类应用",
         "列表/表单/状态流转等标准 CRUD 场景，希望从可过门禁的标准骨架起步"
       ],
-      "scaffold": { "runtime": "host", "shell": "console", "appearance": "standard" },
+      "scaffold": { "runtime": "host", "shell": "console", "theme": "standard" },
       "requiredSystems": ["app-shell", "host"],
       "optionalSystems": ["iam", "contracts", "resource-engine", "data", "cross-cutting"],
       "versions": { "app-shell": "^1.0.0", "host": "^1.0.0", "iam": "^1.0.0", "contracts": "^1.0.0", "resource-engine": "^1.0.0", "data": "^1.0.0", "cross-cutting": "^1.0.0" },
@@ -26,7 +26,7 @@
         "商城前台、门户首页、面向客户的查询与下单页面",
         "需要 host 通用宿主的同源 API 与权限上下文，但业务域偏前台展示"
       ],
-      "scaffold": { "runtime": "host", "shell": "console", "appearance": "standard" },
+      "scaffold": { "runtime": "host", "shell": "console", "theme": "standard" },
       "requiredSystems": ["app-shell", "host"],
       "optionalSystems": ["contracts", "data", "iam", "cross-cutting"],
       "versions": { "app-shell": "^1.0.0", "host": "^1.0.0", "contracts": "^1.0.0", "data": "^1.0.0", "iam": "^1.0.0", "cross-cutting": "^1.0.0" },
@@ -41,7 +41,7 @@
         "产品介绍、说明文档、活动页等以静态展示为主的站点",
         "希望用最小系统集合快速起步并保持后续可扩展"
       ],
-      "scaffold": { "runtime": "host", "shell": "console", "appearance": "standard" },
+      "scaffold": { "runtime": "host", "shell": "console", "theme": "standard" },
       "requiredSystems": ["app-shell", "host"],
       "optionalSystems": ["design-system", "contracts"],
       "versions": { "app-shell": "^1.0.0", "host": "^1.0.0", "design-system": "^1.0.0", "contracts": "^1.0.0" },

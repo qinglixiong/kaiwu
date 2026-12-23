@@ -7,11 +7,11 @@
 
 export default {
   name: '开物',
-  // 设计资产轴（A10）：默认套＝原无头五区外壳 + 标准设计（各项目可在 project.json 自选覆盖）
+  // 设计资产轴（A10）：design.shell / design.theme 是项目未在 project.json 指定时的默认壳与默认主题；
+  // 任意壳 × 任意主题均可组合（壳只消费语义/主题令牌，不写死颜色/字体/圆角、不按主题名分支），不设壳默认主题、不设兼容矩阵。
   design: {
-    shell: 'console', // A10 shells/console：原 headless-shell 五区外壳（默认套）
-    brand: 'standard',
-    theme: 'standard', // A10 themes/standard：原无头设计基线（默认外观套）
+    shell: 'console', // A10 shells/console：原 headless-shell 五区外壳（默认壳）
+    theme: 'standard', // A10 themes/standard：原无头设计基线（默认主题）
   },
   // 数据与认证轴（先本地文件，后续换 sqlite/远端只改这里）
   backends: {
