@@ -1,7 +1,7 @@
 {
   "platform": {
     "catalogSchema": "software-catalog/2",
-    "commit": "f5eab3afa9bfc758eca687ca9af137e1e81921d7",
+    "commit": "b8586a9f320ad0a7dd3c744cd8d6b10648b812e9",
     "name": "kaiwu",
     "sourceDigest": "7e264df7b93607a7f294ec42d19b957ca2e2938be5f4d552ea589cd921ac38a3",
     "version": "0.0.0"
