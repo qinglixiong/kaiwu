@@ -244,6 +244,18 @@
       "due": "2027-03-31",
       "source_adr": "ADR-0048",
       "status": "accepted"
+    },
+    {
+      "id": "TD-0021",
+      "title": "开物宿主首屏与导航性能债（整页重载、约 260KB CSS 无缓存头/压缩、HTML 内联 58 个 SVG）",
+      "principal": "2026-12-23 对 cockpit 剖面实测：每次点击导航整页重载；/assets/app.css 运行时响应约 260KB 且无 Cache-Control/ETag/gzip；app.js 约 27KB、hydrate.mjs 约 17KB；页面 HTML 55–86KB 且内联 58 个 SVG 图标；服务端自身处理约 5–50ms。本批仅落地性能审查技能与基线记录，未改宿主运行时代码；列表 DOM 上限、跨网络与移动端基线尚未测。",
+      "interest_metric": "每次导航重复传输数百 KB 资源并重建页面与壳，首屏和切换体验弱于旧 SPA 基线；未建可重复基线前无法防止后续改动继续变慢。",
+      "repair_trigger": "宿主性能整改卡排期时（首个面向公网或移动端的正式发布前必须启动）：先建可重复基线，再按“资源优化（Cache-Control/ETag/gzip、内容哈希、CSS 拆分与图标外置）→ 局部导航保留壳与状态”的顺序改；或到期复审。",
+      "owner": "host/C05 / app-shell/A01 / client-runtime/A03–A09 / design-system/A08 / delivery/I01",
+      "risk_acceptor": "治理者",
+      "due": "2027-03-31",
+      "source_card": "S69-性能提示词与高性能审查",
+      "status": "accepted"
     }
   ]
 }

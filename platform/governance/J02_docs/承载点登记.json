@@ -342,6 +342,13 @@
       "gate": null
     },
     {
+      "id": "skill.performance-audit",
+      "topic": "性能审查与性能提示词口径：计算资源位置决策、性能设计原则、按层/拓扑检查表、反模式与六轴提示词模板",
+      "owner": "governance/J04_skills/技能/性能审查/SKILL.md",
+      "projections": [],
+      "gate": null
+    },
+    {
       "id": "skill.metric-review",
       "topic": "度量标准审查技能（发现尺子/阈值/指标偏差时的诊断七步、偏差模式库与一手阈值速查的操作入口）",
       "owner": "governance/J04_skills/技能/度量标准审查/SKILL.md",
