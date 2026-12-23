@@ -1,0 +1,208 @@
+{
+  "color": {
+    "text": {
+      "primary": {
+        "$value": "{color.neutral.0}"
+      },
+      "secondary": {
+        "$value": "{color.neutral.300}"
+      },
+      "tertiary": {
+        "$value": "{color.neutral.300}"
+      },
+      "placeholder": {
+        "$value": "{color.neutral.500}"
+      },
+      "disabled": {
+        "$value": "{color.neutral.500}"
+      },
+      "inverse": {
+        "$value": "{color.neutral.900}"
+      },
+      "link": {
+        "$value": "{color.blue.300}"
+      }
+    },
+    "bg": {
+      "canvas": {
+        "$value": "{color.neutral.900}"
+      },
+      "surface": {
+        "$value": "{color.neutral.800}"
+      },
+      "raised": {
+        "$value": "{color.neutral.700}"
+      },
+      "sunken": {
+        "$value": "{color.neutral.900}"
+      },
+      "hover": {
+        "$value": "{color.neutral.700}"
+      },
+      "fill-strong": {
+        "$value": "{color.neutral.700}"
+      },
+      "selected": {
+        "$value": "{color.blue.900}"
+      },
+      "mask": {
+        "$value": "{palette.scrim-dark}"
+      },
+      "disabled": {
+        "$value": "{color.neutral.800}"
+      }
+    },
+    "border": {
+      "hairline": {
+        "$value": "{color.neutral.700}"
+      },
+      "light": {
+        "$value": "{color.neutral.700}"
+      },
+      "lighter": {
+        "$value": "{color.neutral.800}"
+      },
+      "extra-light": {
+        "$value": "{color.neutral.800}"
+      },
+      "strong": {
+        "$value": "{color.neutral.400}"
+      },
+      "focus": {
+        "$value": "{color.blue.300}"
+      },
+      "danger": {
+        "$value": "{color.red.400}"
+      }
+    },
+    "brand": {
+      "bg": {
+        "$value": "{color.blue.600}"
+      },
+      "bg-hover": {
+        "$value": "{color.blue.500}"
+      },
+      "bg-active": {
+        "$value": "{color.blue.700}"
+      },
+      "bg-soft": {
+        "$value": "{color.blue.900}"
+      },
+      "text": {
+        "$value": "{color.blue.300}"
+      },
+      "text-on": {
+        "$value": "{color.neutral.0}"
+      }
+    },
+    "danger": {
+      "bg": {
+        "$value": "{color.red.600}"
+      },
+      "bg-soft": {
+        "$value": "{color.red.900}"
+      },
+      "text": {
+        "$value": "{color.red.300}"
+      }
+    },
+    "success": {
+      "bg": {
+        "$value": "{color.green.700}"
+      },
+      "bg-soft": {
+        "$value": "{color.green.900}"
+      },
+      "text": {
+        "$value": "{color.green.300}"
+      }
+    },
+    "warning": {
+      "bg": {
+        "$value": "{color.amber.800}"
+      },
+      "bg-soft": {
+        "$value": "{color.amber.900}"
+      },
+      "text": {
+        "$value": "{color.amber.300}"
+      }
+    },
+    "info": {
+      "bg": {
+        "$value": "{color.neutral.400}"
+      },
+      "bg-soft": {
+        "$value": "{color.neutral.700}"
+      },
+      "text": {
+        "$value": "{color.neutral.300}"
+      }
+    },
+    "badge": {
+      "state": {
+        "ok": {
+          "bg": {
+            "$value": "{color.blue.600}"
+          },
+          "fg": {
+            "$value": "{color.neutral.0}"
+          },
+          "border": {
+            "$value": "{color.blue.600}"
+          }
+        },
+        "fail": {
+          "bg": {
+            "$value": "{color.red.600}"
+          },
+          "fg": {
+            "$value": "{color.neutral.0}"
+          },
+          "border": {
+            "$value": "{color.red.600}"
+          }
+        },
+        "todo": {
+          "bg": {
+            "$value": "{color.neutral.900}"
+          },
+          "fg": {
+            "$value": "{color.neutral.400}"
+          },
+          "border": {
+            "$value": "{color.neutral.700}"
+          }
+        },
+        "none": {
+          "bg": {
+            "$value": "{color.neutral.800}"
+          },
+          "fg": {
+            "$value": "{color.neutral.300}"
+          },
+          "border": {
+            "$value": "{color.neutral.700}"
+          }
+        }
+      }
+    },
+    "shell": {
+      "sidebar-bg": {
+        "$value": "{color.neutral.800}"
+      },
+      "sidebar-fg": {
+        "$value": "{color.neutral.0}"
+      },
+      "sidebar-hover": {
+        "$value": "{color.neutral.700}"
+      },
+      "sidebar-active": {
+        "$value": "{color.blue.600}"
+      },
+      "sidebar-fg-active": {
+        "$value": "{color.neutral.0}"
+      }
+    }
+  }
+}

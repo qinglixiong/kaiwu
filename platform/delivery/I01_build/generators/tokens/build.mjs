@@ -1,18 +1,27 @@
 #!/usr/bin/env node
 /**
- * 令牌生成器：tokens/*.json → generated/tokens.css、tokens.ts、令牌对照表.md、manifest.json
+ * 令牌生成器：primitives + semantic（tokens/semantic/<类别>.json）→ generated/
  *
  * 用法：
  *   node delivery/I01_build/generators/tokens/build.mjs            生成
  *   node delivery/I01_build/generators/tokens/build.mjs --check    只比对，不一致退出 1
  *
- * 约定：
- *   - 原始刻度住 primitives.json，语义角色住 semantic.json，暗色差异住 semantic.dark.json
- *   - 语义里的 {a.b.c} 解析成 var(--a-b-c)；值最终解析到字面量用于对照表
+ * 约定（四层单向依赖）：
+ *   - L1 原始刻度住 primitives.json；L2 固定语义角色住 tokens/semantic/<类别>.json，只引用不落值
+ *   - 无全局暗色路径：暗色只由主题 context（themes/<id>/dark 分片）提供，见 themes/build.mjs
+ *   - 语义 {a.b.c} 解析到确定值用于对照表/manifest；CSS 输出 var(--a-b-c)
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  loadPrimitives,
+  loadSemanticBase,
+  resolveContext,
+  resolveValue,
+  listThemes,
+  MODES,
+} from './resolver.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../../../..');
@@ -21,46 +30,27 @@ const SRC = path.join(A10, 'tokens');
 const OUT = path.join(SRC, 'generated');
 const checkOnly = process.argv.includes('--check');
 
-const readJson = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
-const primitives = readJson(path.join(SRC, 'primitives.json'));
-const semantic = readJson(path.join(SRC, 'semantic.json'));
-const dark = readJson(path.join(SRC, 'semantic.dark.json'));
+const primitives = loadPrimitives();
+const base = loadSemanticBase();
 
 const cssName = (p) => '--' + p.join('-');
-const refToVar = (v) => String(v).replace(/\{([^}]+)\}/g, (_, ref) => `var(--${ref.replaceAll('.', '-')})`);
 
-function flatten(node, pathArr = [], type = null, out = []) {
-  const inheritedType = node.$type || type;
-  for (const key of Object.keys(node)) {
-    if (key.startsWith('$')) continue;
-    const child = node[key];
-    const next = [...pathArr, key];
-    if (child && typeof child === 'object' && '$value' in child) {
-      out.push({ path: next, type: child.$type || inheritedType, value: child.$value, description: child.$description || '' });
-    } else if (child && typeof child === 'object') {
-      flatten(child, next, inheritedType, out);
-    }
-  }
-  return out;
+function flattenRoles(roleMap) {
+  return [...roleMap.entries()].map(([path, entry]) => ({
+    path: path.split('.'),
+    type: entry.type,
+    value: entry.value,
+    description: entry.description || '',
+  }));
 }
 
-const primList = flatten(primitives).map((t) => ({ ...t, tier: 'primitive' }));
-const semList = flatten(semantic).map((t) => ({ ...t, tier: 'semantic' }));
-const darkList = flatten(dark).map((t) => ({ ...t, tier: 'semantic' }));
+const primList = flattenRoles(primitives).map((t) => ({ ...t, tier: 'primitive' }));
+const semList = flattenRoles(base.roles).map((t) => ({ ...t, tier: 'semantic' }));
+/* 迁移期暂存：壳私有几何/外观组（sh/ca/layout），B 包删除 legacy 后此块一并移除 */
+const legacyList = flattenRoles(base.legacy).map((t) => ({ ...t, tier: 'legacy' }));
 
-const byName = new Map([...primList, ...semList, ...darkList].map((t) => [cssName(t.path), t]));
-
-function resolveValue(token, seen = new Set()) {
-  const key = cssName(token.path);
-  if (seen.has(key)) throw new Error(`循环引用：${key}`);
-  seen.add(key);
-  const v = token.value;
-  if (typeof v === 'string' && /^\{[^}]+\}$/.test(v.trim())) {
-    const target = byName.get('--' + v.trim().slice(1, -1).replaceAll('.', '-'));
-    if (!target) throw new Error(`${key} 指向了不存在的令牌：${v}`);
-    return resolveValue(target, seen);
-  }
-  return v;
+function resolveToken(token) {
+  return resolveValue(token.value, { base, primitives, palette: new Map() });
 }
 
 const fmtComposite = (type, v) => {
@@ -75,31 +65,31 @@ const fmtComposite = (type, v) => {
 function toCss(token) {
   const v = token.value;
   if (token.type === 'typography') {
-    const g = (k, fb) => (v[k] ? resolveValue({ path: [...token.path, k], value: v[k], type: null }) : fb);
-    return `${g('fontWeight', 400)} ${g('fontSize', '14px')}/${g('lineHeight', '22px')} ${g('fontFamily', 'sans-serif')}`;
+    const g = (k) => resolveToken({ path: [...token.path, k], value: v[k], type: null });
+    return `${g('fontWeight')} ${g('fontSize')}/${g('lineHeight')} ${g('fontFamily')}`;
   }
   if (typeof v !== 'string') {
     const composite = fmtComposite(token.type, v);
     if (composite) return composite;
   }
-  return refToVar(v);
+  return String(v).replace(/\{([^}]+)\}/g, (_, ref) => `var(--${ref.replaceAll('.', '-')})`);
 }
 
 const showValue = (t) => {
-  const v = resolveValue(t);
+  const v = resolveToken(t);
   if (Array.isArray(v)) return `cubic-bezier(${v.join(',')})`;
   if (v && typeof v === 'object') {
     if (t.type === 'duration') return `${v.value}${v.unit}`;
     if (t.type === 'shadow') return `${v.offsetX} ${v.offsetY} ${v.blur} ${v.spread} ${v.color}`;
   }
   if (t.type === 'typography') {
-    const g = (k) => resolveValue({ path: [...t.path, k], value: t.value[k], type: null });
+    const g = (k) => resolveToken({ path: [...t.path, k], value: t.value[k], type: null });
     return `${g('fontWeight')} ${g('fontSize')}/${g('lineHeight')}`;
   }
   return typeof v === 'string' ? v : JSON.stringify(v);
 };
 
-const line = (t, i) => `    ${cssName(t.path)}: ${toCss(t)};${' '.repeat(Math.max(1, 34 - cssName(t.path).length))}/* ${t.description || '—'} */`;
+const line = (t) => `    ${cssName(t.path)}: ${toCss(t)};${' '.repeat(Math.max(1, 34 - cssName(t.path).length))}/* ${t.description || '—'} */`;
 
 const css = `/* 自动生成：node delivery/I01_build/generators/tokens/build.mjs，请勿手改 */
 @layer tokens {
@@ -107,10 +97,9 @@ const css = `/* 自动生成：node delivery/I01_build/generators/tokens/build.m
 ${primList.map(line).join('\n')}
 
 ${semList.map(line).join('\n')}
-  }
 
-  :where([data-theme="dark"]) {
-${darkList.map((t) => `    ${cssName(t.path)}: ${toCss(t)};`).join('\n')}
+/* ↓ 迁移期壳私有几何/外观（sh/ca/layout），B 包删除 legacy 后移除，勿新增依赖 */
+${legacyList.map(line).join('\n')}
   }
 }
 
@@ -125,7 +114,7 @@ ${darkList.map((t) => `    ${cssName(t.path)}: ${toCss(t)};`).join('\n')}
 `;
 
 const toTsKey = (name) => name.slice(2).replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase());
-const all = [...primList, ...semList];
+const all = [...primList, ...semList, ...legacyList];
 const ts = `/* 自动生成，请勿手改 */
 export const tokens = {
 ${all.map((t) => `  ${toTsKey(cssName(t.path))}: 'var(${cssName(t.path)})',`).join('\n')}
@@ -136,7 +125,7 @@ const table = [
   '<!-- 自动生成，请勿手改 -->',
   '# 令牌对照表',
   '',
-  `共 ${all.length} 个令牌（原始 ${primList.length} / 语义 ${semList.length}）。`,
+  `共 ${all.length} 个令牌（原始 ${primList.length} / 语义 ${semList.length} / 迁移期壳私有 ${legacyList.length}）。`,
   '',
   '| 中文名 | 令牌名 | 类型 | 值 |',
   '|---|---|---|---|',
@@ -144,22 +133,22 @@ const table = [
   '',
 ].join('\n');
 
+/* 主题 context 角色清单 + chunks 索引（供门禁/消费方读取；运行时只加载 CSS/TS，不加载大 JSON） */
+const contexts = [];
+const chunks = [];
+for (const theme of listThemes()) {
+  for (const mode of MODES) {
+    const ctx = resolveContext(theme, mode);
+    contexts.push({ theme, mode, roles: [...ctx.roles.keys()] });
+    chunks.push({ theme, mode, file: `themes/${theme}-${mode}.css`, roles: ctx.roles.size });
+  }
+}
+
 const manifest = {
   generatedAt: 'build',
-  tokens: all.map((t) => {
-    const resolved = resolveValue(t);
-    let value = resolved;
-    if (t.type === 'typography') {
-      const g = (k) => resolveValue({ path: [...t.path, k], value: t.value[k], type: null });
-      value = { fontFamily: g('fontFamily'), fontSize: g('fontSize'), lineHeight: g('lineHeight'), fontWeight: g('fontWeight') };
-    } else if (Array.isArray(resolved) || (resolved && typeof resolved === 'object')) {
-      value = resolved; // DTCG 复合值保持结构，供工具消费
-    } else {
-      value = String(resolved);
-    }
-    return { name: cssName(t.path), tier: t.tier, type: t.type, description: t.description, value };
-  }),
-  dark: darkList.map((t) => ({ name: cssName(t.path), tier: t.tier, value: showValue(t) })),
+  tokens: all.map((t) => ({ name: cssName(t.path), tier: t.tier, type: t.type, value: showValue(t) })),
+  chunks,
+  contexts,
 };
 
 /* 组件台账：由各方案的外观契约与护照汇总，不手写 */
@@ -236,7 +225,7 @@ for (const [name, content] of Object.entries(outputs)) {
 }
 if (checkOnly) {
   if (drift || drift0) process.exit(1);
-  console.log(`✓ 生成物与源一致：${Object.keys(outputs).length} 个文件，${all.length} 个令牌`);
+  console.log(`✓ 生成物与源一致：${Object.keys(outputs).length} 个文件，${all.length} 个令牌，${contexts.length} 个主题 context`);
 } else {
-  console.log(`✓ 已生成 ${Object.keys(outputs).length} 个文件 + registry/catalog.json，${all.length} 个令牌（原始 ${primList.length} / 语义 ${semList.length}），暗色覆盖 ${darkList.length} 个`);
+  console.log(`✓ 已生成 ${Object.keys(outputs).length} 个文件 + registry/catalog.json，${all.length} 个令牌（原始 ${primList.length} / 语义 ${semList.length}），${contexts.length} 个主题 context`);
 }

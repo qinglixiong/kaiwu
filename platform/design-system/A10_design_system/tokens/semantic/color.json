@@ -1,76 +1,101 @@
 {
   "color": {
+    "$type": "color",
     "text": {
       "primary": {
-        "$value": "{color.neutral.0}",
+        "$value": "{color.neutral.900}",
         "$description": "文字·主要"
       },
       "secondary": {
-        "$value": "{color.neutral.300}",
+        "$value": "{color.neutral.600}",
         "$description": "文字·次要"
       },
       "tertiary": {
-        "$value": "#a3adbd",
+        "$value": "{color.neutral.500}",
         "$description": "文字·辅助"
       },
+      "placeholder": {
+        "$value": "{color.neutral.400}",
+        "$description": "文字·占位"
+      },
       "disabled": {
-        "$value": "{color.neutral.500}",
+        "$value": "{color.neutral.400}",
         "$description": "文字·禁用"
       },
       "inverse": {
-        "$value": "{color.neutral.900}",
+        "$value": "{color.neutral.0}",
         "$description": "文字·反白"
       },
       "link": {
-        "$value": "{color.blue.300}",
+        "$value": "{color.blue.600}",
         "$description": "文字·链接"
       }
     },
     "bg": {
       "canvas": {
-        "$value": "{color.neutral.900}",
+        "$value": "{color.neutral.50}",
         "$description": "背景·画布"
       },
       "surface": {
-        "$value": "{color.neutral.800}",
+        "$value": "{color.neutral.0}",
         "$description": "背景·卡片"
       },
       "raised": {
-        "$value": "{color.neutral.700}",
+        "$value": "{color.neutral.0}",
         "$description": "背景·浮层"
       },
       "sunken": {
-        "$value": "{color.neutral.900}",
+        "$value": "{color.neutral.100}",
         "$description": "背景·凹陷"
       },
       "hover": {
-        "$value": "{color.neutral.700}",
+        "$value": "{color.neutral.100}",
         "$description": "背景·悬停"
       },
+      "fill-strong": {
+        "$value": "{color.neutral.100}",
+        "$description": "背景·较重填充（控件描边/图标底）"
+      },
       "selected": {
-        "$value": "{color.blue.900}",
+        "$value": "{color.blue.50}",
         "$description": "背景·选中"
       },
       "mask": {
-        "$value": "rgba(0,0,0,.60)",
+        "$value": "{color.scrim}",
         "$description": "背景·遮罩"
+      },
+      "disabled": {
+        "$value": "{color.neutral.100}",
+        "$description": "背景·禁用"
       }
     },
     "border": {
       "hairline": {
-        "$value": "{color.neutral.700}",
+        "$value": "{color.neutral.200}",
         "$description": "边框·细线"
       },
+      "light": {
+        "$value": "{color.neutral.200}",
+        "$description": "边框·浅"
+      },
+      "lighter": {
+        "$value": "{color.neutral.100}",
+        "$description": "边框·更浅（表格栅格）"
+      },
+      "extra-light": {
+        "$value": "{color.neutral.100}",
+        "$description": "边框·极浅（栏分隔线）"
+      },
       "strong": {
-        "$value": "#919bac",
+        "$value": "{color.neutral.500}",
         "$description": "边框·加重"
       },
       "focus": {
-        "$value": "{color.blue.300}",
+        "$value": "{color.blue.500}",
         "$description": "边框·焦点"
       },
       "danger": {
-        "$value": "{color.red.400}",
+        "$value": "{color.red.600}",
         "$description": "边框·危险"
       }
     },
@@ -80,16 +105,24 @@
         "$description": "品牌·背景"
       },
       "bg-hover": {
-        "$value": "{color.blue.500}",
+        "$value": "{color.blue.700}",
         "$description": "品牌·背景·悬停"
       },
       "bg-soft": {
-        "$value": "{color.blue.900}",
+        "$value": "{color.blue.50}",
         "$description": "品牌·浅底"
       },
       "text": {
-        "$value": "{color.blue.300}",
+        "$value": "{color.blue.600}",
         "$description": "品牌·文字"
+      },
+      "bg-active": {
+        "$value": "{color.blue.800}",
+        "$description": "品牌·背景·按下"
+      },
+      "text-on": {
+        "$value": "{color.neutral.0}",
+        "$description": "品牌底上的文字"
       }
     },
     "danger": {
@@ -98,11 +131,11 @@
         "$description": "危险·背景"
       },
       "bg-soft": {
-        "$value": "{color.red.900}",
+        "$value": "{color.red.50}",
         "$description": "危险·浅底"
       },
       "text": {
-        "$value": "{color.red.300}",
+        "$value": "{color.red.600}",
         "$description": "危险·文字"
       }
     },
@@ -112,11 +145,11 @@
         "$description": "通过·背景"
       },
       "bg-soft": {
-        "$value": "{color.green.900}",
+        "$value": "{color.green.50}",
         "$description": "通过·浅底"
       },
       "text": {
-        "$value": "{color.green.300}",
+        "$value": "{color.green.700}",
         "$description": "通过·文字"
       }
     },
@@ -126,12 +159,26 @@
         "$description": "提醒·背景"
       },
       "bg-soft": {
-        "$value": "{color.amber.900}",
+        "$value": "{color.amber.50}",
         "$description": "提醒·浅底"
       },
       "text": {
-        "$value": "{color.amber.300}",
+        "$value": "{color.amber.800}",
         "$description": "提醒·文字"
+      }
+    },
+    "info": {
+      "bg": {
+        "$value": "{color.neutral.500}",
+        "$description": "中性·背景"
+      },
+      "bg-soft": {
+        "$value": "{color.neutral.100}",
+        "$description": "中性·浅底"
+      },
+      "text": {
+        "$value": "{color.neutral.500}",
+        "$description": "中性·文字"
       }
     },
     "badge": {
@@ -167,47 +214,56 @@
         },
         "todo": {
           "bg": {
-            "$value": "{color.neutral.900}",
+            "$value": "{color.neutral.0}",
             "$description": "仅层卡·未实现·底"
           },
           "fg": {
-            "$value": "{color.neutral.400}",
+            "$value": "{color.neutral.500}",
             "$description": "仅层卡·未实现·字"
           },
           "border": {
-            "$value": "{color.neutral.700}",
+            "$value": "{color.neutral.300}",
             "$description": "仅层卡·未实现·边"
           }
         },
         "none": {
           "bg": {
-            "$value": "{color.neutral.800}",
+            "$value": "{color.neutral.100}",
             "$description": "已实现·无层内门禁·底"
           },
           "fg": {
-            "$value": "{color.neutral.300}",
+            "$value": "{color.neutral.600}",
             "$description": "已实现·无层内门禁·字"
           },
           "border": {
-            "$value": "{color.neutral.700}",
+            "$value": "{color.neutral.300}",
             "$description": "已实现·无层内门禁·边"
           }
         }
       }
-    }
-  },
-  "elevation": {
-    "raised": {
-      "$value": "{shadow.2}",
-      "$description": "投影·抬起"
     },
-    "overlay": {
-      "$value": "{shadow.3}",
-      "$description": "投影·浮层"
-    },
-    "modal": {
-      "$value": "{shadow.3}",
-      "$description": "投影·弹窗"
+    "shell": {
+      "$description": "壳 chrome 颜色归主题：侧栏底色/文字/悬停/选中/选中文字，壳样式只引用本组",
+      "sidebar-bg": {
+        "$value": "{color.bg.surface}",
+        "$description": "侧栏·底"
+      },
+      "sidebar-fg": {
+        "$value": "{color.text.primary}",
+        "$description": "侧栏·文字"
+      },
+      "sidebar-hover": {
+        "$value": "{color.bg.hover}",
+        "$description": "侧栏·悬停底"
+      },
+      "sidebar-active": {
+        "$value": "{color.brand.bg}",
+        "$description": "侧栏·选中底"
+      },
+      "sidebar-fg-active": {
+        "$value": "{color.brand.text-on}",
+        "$description": "侧栏·选中文字"
+      }
     }
   }
 }

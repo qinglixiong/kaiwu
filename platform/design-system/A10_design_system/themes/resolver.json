@@ -1,0 +1,30 @@
+{
+  "$schema": "a10/resolver@1",
+  "description": "DTCG Resolver 2025.10 组织：公共语义分片 + 各主题 palette/light|dark 分片；唯一 modifier theme-mode，contexts 组合键 <theme>-<mode>，解析顺序「公共语义默认 → 主题 palette → 主题模式分片」。",
+  "sets": [
+    { "name": "semantic", "source": "tokens/semantic/*.json" },
+    { "name": "standard-palette", "source": "themes/standard/palette.json" },
+    { "name": "standard-light", "source": "themes/standard/light/*.json" },
+    { "name": "standard-dark", "source": "themes/standard/dark/*.json" },
+    { "name": "cockpit-palette", "source": "themes/cockpit/palette.json" },
+    { "name": "cockpit-light", "source": "themes/cockpit/light/*.json" },
+    { "name": "cockpit-dark", "source": "themes/cockpit/dark/*.json" },
+    { "name": "admin-blue-palette", "source": "themes/admin-blue/palette.json" },
+    { "name": "admin-blue-light", "source": "themes/admin-blue/light/*.json" },
+    { "name": "admin-blue-dark", "source": "themes/admin-blue/dark/*.json" }
+  ],
+  "modifiers": [
+    {
+      "name": "theme-mode",
+      "contexts": {
+        "standard-light": ["semantic", "standard-palette", "standard-light"],
+        "standard-dark": ["semantic", "standard-palette", "standard-dark"],
+        "cockpit-light": ["semantic", "cockpit-palette", "cockpit-light"],
+        "cockpit-dark": ["semantic", "cockpit-palette", "cockpit-dark"],
+        "admin-blue-light": ["semantic", "admin-blue-palette", "admin-blue-light"],
+        "admin-blue-dark": ["semantic", "admin-blue-palette", "admin-blue-dark"]
+      }
+    }
+  ],
+  "resolutionOrder": ["theme-mode"]
+}

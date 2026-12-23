@@ -1,0 +1,29 @@
+{
+  "z": {
+    "$type": "number",
+    "base": {
+      "$value": "{z-index.base}",
+      "$description": "层级·基础"
+    },
+    "dropdown": {
+      "$value": "{z-index.dropdown}",
+      "$description": "层级·下拉"
+    },
+    "sticky": {
+      "$value": "{z-index.sticky}",
+      "$description": "层级·吸顶"
+    },
+    "overlay": {
+      "$value": "{z-index.overlay}",
+      "$description": "层级·遮罩浮层"
+    },
+    "modal": {
+      "$value": "{z-index.modal}",
+      "$description": "层级·弹窗"
+    },
+    "toast": {
+      "$value": "{z-index.toast}",
+      "$description": "层级·提示"
+    }
+  }
+}

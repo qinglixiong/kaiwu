@@ -1,0 +1,28 @@
+{
+  "size": {
+    "control": {
+      "sm": {
+        "$value": "{size.24}"
+      },
+      "md": {
+        "$value": "{size.28}"
+      },
+      "lg": {
+        "$value": "{size.32}"
+      }
+    },
+    "row": {
+      "compact": {
+        "$value": "{size.24}"
+      },
+      "regular": {
+        "$value": "{size.28}"
+      }
+    },
+    "icon": {
+      "md": {
+        "$value": "{size.20}"
+      }
+    }
+  }
+}

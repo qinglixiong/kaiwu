@@ -5,2233 +5,2423 @@
       "name": "--color-neutral-0",
       "tier": "primitive",
       "type": "color",
-      "description": "中性·0",
       "value": "#ffffff"
     },
     {
       "name": "--color-neutral-50",
       "tier": "primitive",
       "type": "color",
-      "description": "中性·50",
       "value": "#f9fafb"
     },
     {
       "name": "--color-neutral-100",
       "tier": "primitive",
       "type": "color",
-      "description": "中性·100",
       "value": "#f0f2f4"
     },
     {
       "name": "--color-neutral-200",
       "tier": "primitive",
       "type": "color",
-      "description": "中性·200",
       "value": "#dcdfe5"
     },
     {
       "name": "--color-neutral-300",
       "tier": "primitive",
       "type": "color",
-      "description": "中性·300",
       "value": "#b8c0cc"
     },
     {
       "name": "--color-neutral-400",
       "tier": "primitive",
       "type": "color",
-      "description": "中性·400",
       "value": "#919bac"
     },
     {
       "name": "--color-neutral-500",
       "tier": "primitive",
       "type": "color",
-      "description": "中性·500",
       "value": "#6c7789"
     },
     {
       "name": "--color-neutral-600",
       "tier": "primitive",
       "type": "color",
-      "description": "中性·600",
       "value": "#555e6d"
     },
     {
       "name": "--color-neutral-700",
       "tier": "primitive",
       "type": "color",
-      "description": "中性·700",
       "value": "#434a56"
     },
     {
       "name": "--color-neutral-800",
       "tier": "primitive",
       "type": "color",
-      "description": "中性·800",
       "value": "#31373f"
     },
     {
       "name": "--color-neutral-900",
       "tier": "primitive",
       "type": "color",
-      "description": "中性·900",
       "value": "#1f2328"
     },
     {
       "name": "--color-blue-50",
       "tier": "primitive",
       "type": "color",
-      "description": "品牌蓝·50",
       "value": "#f5f7fa"
     },
     {
       "name": "--color-blue-100",
       "tier": "primitive",
       "type": "color",
-      "description": "品牌蓝·100",
       "value": "#e7eef8"
     },
     {
       "name": "--color-blue-200",
       "tier": "primitive",
       "type": "color",
-      "description": "品牌蓝·200",
       "value": "#c6d8f6"
     },
     {
       "name": "--color-blue-300",
       "tier": "primitive",
       "type": "color",
-      "description": "品牌蓝·300",
       "value": "#9abcf4"
     },
     {
       "name": "--color-blue-400",
       "tier": "primitive",
       "type": "color",
-      "description": "品牌蓝·400",
       "value": "#5f97f1"
     },
     {
       "name": "--color-blue-500",
       "tier": "primitive",
       "type": "color",
-      "description": "品牌蓝·500",
       "value": "#2e76ea"
     },
     {
       "name": "--color-blue-600",
       "tier": "primitive",
       "type": "color",
-      "description": "品牌蓝·600（主色）",
       "value": "#175fd3"
     },
     {
       "name": "--color-blue-700",
       "tier": "primitive",
       "type": "color",
-      "description": "品牌蓝·700",
       "value": "#1950a9"
     },
     {
       "name": "--color-blue-800",
       "tier": "primitive",
       "type": "color",
-      "description": "品牌蓝·800",
       "value": "#1c417d"
     },
     {
       "name": "--color-blue-900",
       "tier": "primitive",
       "type": "color",
-      "description": "品牌蓝·900",
       "value": "#1b3155"
     },
     {
       "name": "--color-red-50",
       "tier": "primitive",
       "type": "color",
-      "description": "警示红·50",
       "value": "#faf5f5"
     },
     {
       "name": "--color-red-100",
       "tier": "primitive",
       "type": "color",
-      "description": "警示红·100",
       "value": "#f8e7e7"
     },
     {
       "name": "--color-red-200",
       "tier": "primitive",
       "type": "color",
-      "description": "警示红·200",
       "value": "#f6c6c6"
     },
     {
       "name": "--color-red-300",
       "tier": "primitive",
       "type": "color",
-      "description": "警示红·300",
       "value": "#f49a9a"
     },
     {
       "name": "--color-red-400",
       "tier": "primitive",
       "type": "color",
-      "description": "警示红·400",
       "value": "#f15f5f"
     },
     {
       "name": "--color-red-500",
       "tier": "primitive",
       "type": "color",
-      "description": "警示红·500",
       "value": "#ea2e2e"
     },
     {
       "name": "--color-red-600",
       "tier": "primitive",
       "type": "color",
-      "description": "警示红·600",
       "value": "#d31717"
     },
     {
       "name": "--color-red-700",
       "tier": "primitive",
       "type": "color",
-      "description": "警示红·700",
       "value": "#a91919"
     },
     {
       "name": "--color-red-800",
       "tier": "primitive",
       "type": "color",
-      "description": "警示红·800",
       "value": "#7d1c1c"
     },
     {
       "name": "--color-red-900",
       "tier": "primitive",
       "type": "color",
-      "description": "警示红·900",
       "value": "#551b1b"
     },
     {
       "name": "--color-green-50",
       "tier": "primitive",
       "type": "color",
-      "description": "通过绿·50",
       "value": "#f5faf7"
     },
     {
       "name": "--color-green-100",
       "tier": "primitive",
       "type": "color",
-      "description": "通过绿·100",
       "value": "#e7f8f0"
     },
     {
       "name": "--color-green-200",
       "tier": "primitive",
       "type": "color",
-      "description": "通过绿·200",
       "value": "#c6f6de"
     },
     {
       "name": "--color-green-300",
       "tier": "primitive",
       "type": "color",
-      "description": "通过绿·300",
       "value": "#9af4c7"
     },
     {
       "name": "--color-green-400",
       "tier": "primitive",
       "type": "color",
-      "description": "通过绿·400",
       "value": "#5ff1a8"
     },
     {
       "name": "--color-green-500",
       "tier": "primitive",
       "type": "color",
-      "description": "绿·500",
       "value": "#259d61"
     },
     {
       "name": "--color-green-600",
       "tier": "primitive",
       "type": "color",
-      "description": "绿·600（主）",
       "value": "#1d7c4d"
     },
     {
       "name": "--color-green-700",
       "tier": "primitive",
       "type": "color",
-      "description": "绿·700",
       "value": "#196b42"
     },
     {
       "name": "--color-green-800",
       "tier": "primitive",
       "type": "color",
-      "description": "绿·800",
       "value": "#155b38"
     },
     {
       "name": "--color-green-900",
       "tier": "primitive",
       "type": "color",
-      "description": "绿·900",
       "value": "#114b2e"
+    },
+    {
+      "name": "--color-scrim",
+      "tier": "primitive",
+      "type": "color",
+      "value": "rgba(16,24,40,.45)"
     },
     {
       "name": "--color-amber-50",
       "tier": "primitive",
       "type": "color",
-      "description": "提醒黄·50",
       "value": "#faf8f5"
     },
     {
       "name": "--color-amber-100",
       "tier": "primitive",
       "type": "color",
-      "description": "提醒黄·100",
       "value": "#f8f2e7"
     },
     {
       "name": "--color-amber-200",
       "tier": "primitive",
       "type": "color",
-      "description": "提醒黄·200",
       "value": "#f6e4c6"
     },
     {
       "name": "--color-amber-300",
       "tier": "primitive",
       "type": "color",
-      "description": "提醒黄·300",
       "value": "#f4d39a"
     },
     {
       "name": "--color-amber-400",
       "tier": "primitive",
       "type": "color",
-      "description": "提醒黄·400",
       "value": "#f1bc5f"
     },
     {
       "name": "--color-amber-500",
       "tier": "primitive",
       "type": "color",
-      "description": "提醒黄·500",
       "value": "#eaa52e"
     },
     {
       "name": "--color-amber-600",
       "tier": "primitive",
       "type": "color",
-      "description": "提醒黄·600",
       "value": "#d38e17"
     },
     {
       "name": "--color-amber-700",
       "tier": "primitive",
       "type": "color",
-      "description": "提醒黄·700",
       "value": "#a97419"
     },
     {
       "name": "--color-amber-800",
       "tier": "primitive",
       "type": "color",
-      "description": "提醒黄·800",
       "value": "#7d5a1c"
     },
     {
       "name": "--color-amber-900",
       "tier": "primitive",
       "type": "color",
-      "description": "提醒黄·900",
       "value": "#55401b"
     },
     {
       "name": "--space-0",
       "tier": "primitive",
       "type": "dimension",
-      "description": "间距·0",
       "value": "0px"
     },
     {
       "name": "--space-2",
       "tier": "primitive",
       "type": "dimension",
-      "description": "间距·2",
       "value": "2px"
     },
     {
       "name": "--space-4",
       "tier": "primitive",
       "type": "dimension",
-      "description": "间距·4",
       "value": "4px"
     },
     {
       "name": "--space-6",
       "tier": "primitive",
       "type": "dimension",
-      "description": "间距·6（计数角标骑角偏移）",
       "value": "6px"
     },
     {
       "name": "--space-8",
       "tier": "primitive",
       "type": "dimension",
-      "description": "间距·8",
       "value": "8px"
     },
     {
       "name": "--space-12",
       "tier": "primitive",
       "type": "dimension",
-      "description": "间距·12",
       "value": "12px"
     },
     {
       "name": "--space-16",
       "tier": "primitive",
       "type": "dimension",
-      "description": "间距·16",
       "value": "16px"
     },
     {
       "name": "--space-24",
       "tier": "primitive",
       "type": "dimension",
-      "description": "间距·24",
       "value": "24px"
     },
     {
       "name": "--space-32",
       "tier": "primitive",
       "type": "dimension",
-      "description": "间距·32",
       "value": "32px"
     },
     {
       "name": "--space-48",
       "tier": "primitive",
       "type": "dimension",
-      "description": "间距·48",
       "value": "48px"
     },
     {
       "name": "--space-64",
       "tier": "primitive",
       "type": "dimension",
-      "description": "间距·64",
       "value": "64px"
     },
     {
       "name": "--radius-0",
       "tier": "primitive",
       "type": "dimension",
-      "description": "圆角·0",
       "value": "0px"
     },
     {
       "name": "--radius-2",
       "tier": "primitive",
       "type": "dimension",
-      "description": "圆角·2",
       "value": "2px"
     },
     {
       "name": "--radius-4",
       "tier": "primitive",
       "type": "dimension",
-      "description": "圆角·4",
       "value": "4px"
+    },
+    {
+      "name": "--radius-5",
+      "tier": "primitive",
+      "type": "dimension",
+      "value": "5px"
     },
     {
       "name": "--radius-6",
       "tier": "primitive",
       "type": "dimension",
-      "description": "圆角·6",
       "value": "6px"
     },
     {
       "name": "--radius-8",
       "tier": "primitive",
       "type": "dimension",
-      "description": "圆角·8",
       "value": "8px"
+    },
+    {
+      "name": "--radius-10",
+      "tier": "primitive",
+      "type": "dimension",
+      "value": "10px"
     },
     {
       "name": "--radius-12",
       "tier": "primitive",
       "type": "dimension",
-      "description": "圆角·12",
       "value": "12px"
     },
     {
       "name": "--radius-999",
       "tier": "primitive",
       "type": "dimension",
-      "description": "圆角·999",
       "value": "999px"
     },
     {
       "name": "--font-size-12",
       "tier": "primitive",
       "type": "dimension",
-      "description": "字号·12",
       "value": "12px"
     },
     {
       "name": "--font-size-14",
       "tier": "primitive",
       "type": "dimension",
-      "description": "字号·14",
       "value": "14px"
     },
     {
       "name": "--font-size-16",
       "tier": "primitive",
       "type": "dimension",
-      "description": "字号·16",
       "value": "16px"
     },
     {
       "name": "--font-size-20",
       "tier": "primitive",
       "type": "dimension",
-      "description": "字号·20",
       "value": "20px"
     },
     {
       "name": "--font-size-24",
       "tier": "primitive",
       "type": "dimension",
-      "description": "字号·24",
       "value": "24px"
     },
     {
       "name": "--font-size-32",
       "tier": "primitive",
       "type": "dimension",
-      "description": "字号·32",
       "value": "32px"
     },
     {
       "name": "--line-height-16",
       "tier": "primitive",
       "type": "dimension",
-      "description": "行高·16",
       "value": "16px"
     },
     {
       "name": "--line-height-20",
       "tier": "primitive",
       "type": "dimension",
-      "description": "行高·20",
       "value": "20px"
     },
     {
       "name": "--line-height-22",
       "tier": "primitive",
       "type": "dimension",
-      "description": "行高·22",
       "value": "22px"
     },
     {
       "name": "--line-height-24",
       "tier": "primitive",
       "type": "dimension",
-      "description": "行高·24",
       "value": "24px"
     },
     {
       "name": "--line-height-28",
       "tier": "primitive",
       "type": "dimension",
-      "description": "行高·28",
       "value": "28px"
     },
     {
       "name": "--line-height-36",
       "tier": "primitive",
       "type": "dimension",
-      "description": "行高·36",
       "value": "36px"
     },
     {
       "name": "--size-14",
       "tier": "primitive",
       "type": "dimension",
-      "description": "尺寸·14（计数角标直径）",
       "value": "14px"
     },
     {
       "name": "--size-16",
       "tier": "primitive",
       "type": "dimension",
-      "description": "尺寸·16",
       "value": "16px"
+    },
+    {
+      "name": "--size-18",
+      "tier": "primitive",
+      "type": "dimension",
+      "value": "18px"
+    },
+    {
+      "name": "--size-20",
+      "tier": "primitive",
+      "type": "dimension",
+      "value": "20px"
     },
     {
       "name": "--size-24",
       "tier": "primitive",
       "type": "dimension",
-      "description": "尺寸·24",
       "value": "24px"
+    },
+    {
+      "name": "--size-28",
+      "tier": "primitive",
+      "type": "dimension",
+      "value": "28px"
     },
     {
       "name": "--size-32",
       "tier": "primitive",
       "type": "dimension",
-      "description": "尺寸·32",
       "value": "32px"
     },
     {
       "name": "--size-40",
       "tier": "primitive",
       "type": "dimension",
-      "description": "尺寸·40",
       "value": "40px"
     },
     {
       "name": "--size-48",
       "tier": "primitive",
       "type": "dimension",
-      "description": "尺寸·48",
       "value": "48px"
     },
     {
       "name": "--size-56",
       "tier": "primitive",
       "type": "dimension",
-      "description": "栏高·顶栏",
       "value": "56px"
     },
     {
       "name": "--size-240",
       "tier": "primitive",
       "type": "dimension",
-      "description": "栏宽·侧栏",
       "value": "240px"
     },
     {
       "name": "--size-320",
       "tier": "primitive",
       "type": "dimension",
-      "description": "板宽·小",
       "value": "320px"
     },
     {
       "name": "--size-480",
       "tier": "primitive",
       "type": "dimension",
-      "description": "板宽·中",
       "value": "480px"
     },
     {
       "name": "--size-640",
       "tier": "primitive",
       "type": "dimension",
-      "description": "板宽·大",
       "value": "640px"
     },
     {
       "name": "--size-768",
       "tier": "primitive",
       "type": "dimension",
-      "description": "断点·中",
       "value": "768px"
     },
     {
       "name": "--size-1024",
       "tier": "primitive",
       "type": "dimension",
-      "description": "断点·大",
       "value": "1024px"
     },
     {
       "name": "--size-1200",
       "tier": "primitive",
       "type": "dimension",
-      "description": "内容最大宽",
       "value": "1200px"
     },
     {
       "name": "--border-width-1",
       "tier": "primitive",
       "type": "dimension",
-      "description": "边框·1",
       "value": "1px"
     },
     {
       "name": "--border-width-2",
       "tier": "primitive",
       "type": "dimension",
-      "description": "边框·2",
       "value": "2px"
     },
     {
       "name": "--font-family-sans",
       "tier": "primitive",
       "type": "fontFamily",
-      "description": "字族·无衬线",
       "value": "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif"
     },
     {
       "name": "--font-family-mono",
       "tier": "primitive",
       "type": "fontFamily",
-      "description": "字族·等宽",
       "value": "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
     },
     {
       "name": "--font-weight-regular",
       "tier": "primitive",
       "type": "fontWeight",
-      "description": "字重·常规",
       "value": "400"
     },
     {
       "name": "--font-weight-medium",
       "tier": "primitive",
       "type": "fontWeight",
-      "description": "字重·中",
       "value": "500"
     },
     {
       "name": "--font-weight-semibold",
       "tier": "primitive",
       "type": "fontWeight",
-      "description": "字重·半粗",
       "value": "600"
     },
     {
       "name": "--shadow-1",
       "tier": "primitive",
       "type": "shadow",
-      "description": "阴影·1",
-      "value": {
-        "color": "rgba(16,24,40,.06)",
-        "offsetX": "0px",
-        "offsetY": "1px",
-        "blur": "2px",
-        "spread": "0px"
-      }
+      "value": "0px 1px 2px 0px rgba(16,24,40,.06)"
     },
     {
       "name": "--shadow-2",
       "tier": "primitive",
       "type": "shadow",
-      "description": "阴影·2",
-      "value": {
-        "color": "rgba(16,24,40,.10)",
-        "offsetX": "0px",
-        "offsetY": "4px",
-        "blur": "12px",
-        "spread": "0px"
-      }
+      "value": "0px 4px 12px 0px rgba(16,24,40,.10)"
     },
     {
       "name": "--shadow-3",
       "tier": "primitive",
       "type": "shadow",
-      "description": "阴影·3",
-      "value": {
-        "color": "rgba(16,24,40,.16)",
-        "offsetX": "0px",
-        "offsetY": "12px",
-        "blur": "32px",
-        "spread": "0px"
-      }
+      "value": "0px 12px 32px 0px rgba(16,24,40,.16)"
     },
     {
       "name": "--duration-100",
       "tier": "primitive",
       "type": "duration",
-      "description": "时长·100",
-      "value": {
-        "value": 100,
-        "unit": "ms"
-      }
+      "value": "100ms"
     },
     {
       "name": "--duration-150",
       "tier": "primitive",
       "type": "duration",
-      "description": "时长·150",
-      "value": {
-        "value": 150,
-        "unit": "ms"
-      }
+      "value": "150ms"
     },
     {
       "name": "--duration-200",
       "tier": "primitive",
       "type": "duration",
-      "description": "时长·200",
-      "value": {
-        "value": 200,
-        "unit": "ms"
-      }
+      "value": "200ms"
     },
     {
       "name": "--duration-300",
       "tier": "primitive",
       "type": "duration",
-      "description": "时长·300",
-      "value": {
-        "value": 300,
-        "unit": "ms"
-      }
+      "value": "300ms"
     },
     {
       "name": "--ease-standard",
       "tier": "primitive",
       "type": "cubicBezier",
-      "description": "曲线·标准",
-      "value": [
-        0.2,
-        0,
-        0,
-        1
-      ]
+      "value": "cubic-bezier(0.2,0,0,1)"
     },
     {
       "name": "--ease-enter",
       "tier": "primitive",
       "type": "cubicBezier",
-      "description": "曲线·进入",
-      "value": [
-        0,
-        0,
-        0,
-        1
-      ]
+      "value": "cubic-bezier(0,0,0,1)"
     },
     {
       "name": "--ease-exit",
       "tier": "primitive",
       "type": "cubicBezier",
-      "description": "曲线·退出",
-      "value": [
-        0.4,
-        0,
-        1,
-        1
-      ]
+      "value": "cubic-bezier(0.4,0,1,1)"
     },
     {
-      "name": "--z-base",
+      "name": "--z-index-base",
       "tier": "primitive",
       "type": "number",
-      "description": "层级·基础",
       "value": "0"
     },
     {
-      "name": "--z-dropdown",
+      "name": "--z-index-dropdown",
       "tier": "primitive",
       "type": "number",
-      "description": "层级·下拉",
       "value": "100"
     },
     {
-      "name": "--z-sticky",
+      "name": "--z-index-sticky",
       "tier": "primitive",
       "type": "number",
-      "description": "层级·吸顶",
       "value": "200"
     },
     {
-      "name": "--z-modal",
+      "name": "--z-index-overlay",
       "tier": "primitive",
       "type": "number",
-      "description": "层级·弹窗",
+      "value": "250"
+    },
+    {
+      "name": "--z-index-modal",
+      "tier": "primitive",
+      "type": "number",
       "value": "300"
     },
     {
-      "name": "--z-toast",
+      "name": "--z-index-toast",
       "tier": "primitive",
       "type": "number",
-      "description": "层级·提示",
       "value": "400"
     },
     {
       "name": "--color-text-primary",
       "tier": "semantic",
       "type": "color",
-      "description": "文字·主要",
       "value": "#1f2328"
     },
     {
       "name": "--color-text-secondary",
       "tier": "semantic",
       "type": "color",
-      "description": "文字·次要",
       "value": "#555e6d"
     },
     {
       "name": "--color-text-tertiary",
       "tier": "semantic",
       "type": "color",
-      "description": "文字·辅助",
       "value": "#6c7789"
     },
     {
       "name": "--color-text-placeholder",
       "tier": "semantic",
       "type": "color",
-      "description": "文字·占位",
       "value": "#919bac"
     },
     {
       "name": "--color-text-disabled",
       "tier": "semantic",
       "type": "color",
-      "description": "文字·禁用",
       "value": "#919bac"
     },
     {
       "name": "--color-text-inverse",
       "tier": "semantic",
       "type": "color",
-      "description": "文字·反白",
       "value": "#ffffff"
     },
     {
       "name": "--color-text-link",
       "tier": "semantic",
       "type": "color",
-      "description": "文字·链接",
       "value": "#175fd3"
     },
     {
       "name": "--color-bg-canvas",
       "tier": "semantic",
       "type": "color",
-      "description": "背景·画布",
       "value": "#f9fafb"
     },
     {
       "name": "--color-bg-surface",
       "tier": "semantic",
       "type": "color",
-      "description": "背景·卡片",
       "value": "#ffffff"
     },
     {
       "name": "--color-bg-raised",
       "tier": "semantic",
       "type": "color",
-      "description": "背景·浮层",
       "value": "#ffffff"
     },
     {
       "name": "--color-bg-sunken",
       "tier": "semantic",
       "type": "color",
-      "description": "背景·凹陷",
       "value": "#f0f2f4"
     },
     {
       "name": "--color-bg-hover",
       "tier": "semantic",
       "type": "color",
-      "description": "背景·悬停",
       "value": "#f0f2f4"
     },
     {
       "name": "--color-bg-fill-strong",
       "tier": "semantic",
       "type": "color",
-      "description": "背景·较重填充（控件描边/图标底）",
       "value": "#f0f2f4"
     },
     {
       "name": "--color-bg-selected",
       "tier": "semantic",
       "type": "color",
-      "description": "背景·选中",
       "value": "#f5f7fa"
     },
     {
       "name": "--color-bg-mask",
       "tier": "semantic",
       "type": "color",
-      "description": "背景·遮罩",
       "value": "rgba(16,24,40,.45)"
     },
     {
       "name": "--color-bg-disabled",
       "tier": "semantic",
       "type": "color",
-      "description": "背景·禁用",
       "value": "#f0f2f4"
     },
     {
       "name": "--color-border-hairline",
       "tier": "semantic",
       "type": "color",
-      "description": "边框·细线",
       "value": "#dcdfe5"
     },
     {
       "name": "--color-border-light",
       "tier": "semantic",
       "type": "color",
-      "description": "边框·浅",
       "value": "#dcdfe5"
     },
     {
       "name": "--color-border-lighter",
       "tier": "semantic",
       "type": "color",
-      "description": "边框·更浅（表格栅格）",
       "value": "#f0f2f4"
     },
     {
       "name": "--color-border-extra-light",
       "tier": "semantic",
       "type": "color",
-      "description": "边框·极浅（栏分隔线）",
       "value": "#f0f2f4"
     },
     {
       "name": "--color-border-strong",
       "tier": "semantic",
       "type": "color",
-      "description": "边框·加重",
       "value": "#6c7789"
     },
     {
       "name": "--color-border-focus",
       "tier": "semantic",
       "type": "color",
-      "description": "边框·焦点",
       "value": "#2e76ea"
     },
     {
       "name": "--color-border-danger",
       "tier": "semantic",
       "type": "color",
-      "description": "边框·危险",
       "value": "#d31717"
     },
     {
       "name": "--color-brand-bg",
       "tier": "semantic",
       "type": "color",
-      "description": "品牌·背景",
       "value": "#175fd3"
     },
     {
       "name": "--color-brand-bg-hover",
       "tier": "semantic",
       "type": "color",
-      "description": "品牌·背景·悬停",
       "value": "#1950a9"
     },
     {
       "name": "--color-brand-bg-soft",
       "tier": "semantic",
       "type": "color",
-      "description": "品牌·浅底",
       "value": "#f5f7fa"
     },
     {
       "name": "--color-brand-text",
       "tier": "semantic",
       "type": "color",
-      "description": "品牌·文字",
       "value": "#175fd3"
     },
     {
       "name": "--color-brand-bg-active",
       "tier": "semantic",
       "type": "color",
-      "description": "品牌·背景·按下",
       "value": "#1c417d"
     },
     {
       "name": "--color-brand-text-on",
       "tier": "semantic",
       "type": "color",
-      "description": "品牌底上的文字",
       "value": "#ffffff"
     },
     {
       "name": "--color-danger-bg",
       "tier": "semantic",
       "type": "color",
-      "description": "危险·背景",
       "value": "#d31717"
     },
     {
       "name": "--color-danger-bg-soft",
       "tier": "semantic",
       "type": "color",
-      "description": "危险·浅底",
       "value": "#faf5f5"
     },
     {
       "name": "--color-danger-text",
       "tier": "semantic",
       "type": "color",
-      "description": "危险·文字",
       "value": "#d31717"
     },
     {
       "name": "--color-success-bg",
       "tier": "semantic",
       "type": "color",
-      "description": "通过·背景",
       "value": "#196b42"
     },
     {
       "name": "--color-success-bg-soft",
       "tier": "semantic",
       "type": "color",
-      "description": "通过·浅底",
       "value": "#f5faf7"
     },
     {
       "name": "--color-success-text",
       "tier": "semantic",
       "type": "color",
-      "description": "通过·文字",
       "value": "#196b42"
     },
     {
       "name": "--color-warning-bg",
       "tier": "semantic",
       "type": "color",
-      "description": "提醒·背景",
       "value": "#7d5a1c"
     },
     {
       "name": "--color-warning-bg-soft",
       "tier": "semantic",
       "type": "color",
-      "description": "提醒·浅底",
       "value": "#faf8f5"
     },
     {
       "name": "--color-warning-text",
       "tier": "semantic",
       "type": "color",
-      "description": "提醒·文字",
       "value": "#7d5a1c"
     },
     {
       "name": "--color-info-bg",
       "tier": "semantic",
       "type": "color",
-      "description": "中性·背景",
       "value": "#6c7789"
     },
     {
       "name": "--color-info-bg-soft",
       "tier": "semantic",
       "type": "color",
-      "description": "中性·浅底",
       "value": "#f0f2f4"
     },
     {
       "name": "--color-info-text",
       "tier": "semantic",
       "type": "color",
-      "description": "中性·文字",
       "value": "#6c7789"
     },
     {
       "name": "--color-badge-state-ok-bg",
       "tier": "semantic",
       "type": "color",
-      "description": "已实现·门禁全绿·底",
       "value": "#175fd3"
     },
     {
       "name": "--color-badge-state-ok-fg",
       "tier": "semantic",
       "type": "color",
-      "description": "已实现·门禁全绿·字",
       "value": "#ffffff"
     },
     {
       "name": "--color-badge-state-ok-border",
       "tier": "semantic",
       "type": "color",
-      "description": "已实现·门禁全绿·边",
       "value": "#175fd3"
     },
     {
       "name": "--color-badge-state-fail-bg",
       "tier": "semantic",
       "type": "color",
-      "description": "已实现·有门禁红·底",
       "value": "#d31717"
     },
     {
       "name": "--color-badge-state-fail-fg",
       "tier": "semantic",
       "type": "color",
-      "description": "已实现·有门禁红·字",
       "value": "#ffffff"
     },
     {
       "name": "--color-badge-state-fail-border",
       "tier": "semantic",
       "type": "color",
-      "description": "已实现·有门禁红·边",
       "value": "#d31717"
     },
     {
       "name": "--color-badge-state-todo-bg",
       "tier": "semantic",
       "type": "color",
-      "description": "仅层卡·未实现·底",
       "value": "#ffffff"
     },
     {
       "name": "--color-badge-state-todo-fg",
       "tier": "semantic",
       "type": "color",
-      "description": "仅层卡·未实现·字",
       "value": "#6c7789"
     },
     {
       "name": "--color-badge-state-todo-border",
       "tier": "semantic",
       "type": "color",
-      "description": "仅层卡·未实现·边",
       "value": "#b8c0cc"
     },
     {
       "name": "--color-badge-state-none-bg",
       "tier": "semantic",
       "type": "color",
-      "description": "已实现·无层内门禁·底",
       "value": "#f0f2f4"
     },
     {
       "name": "--color-badge-state-none-fg",
       "tier": "semantic",
       "type": "color",
-      "description": "已实现·无层内门禁·字",
       "value": "#555e6d"
     },
     {
       "name": "--color-badge-state-none-border",
       "tier": "semantic",
       "type": "color",
-      "description": "已实现·无层内门禁·边",
       "value": "#b8c0cc"
     },
     {
-      "name": "--space-inset-xs",
+      "name": "--color-shell-sidebar-bg",
       "tier": "semantic",
-      "type": "dimension",
-      "description": "内边距·超小",
-      "value": "4px"
+      "type": "color",
+      "value": "#ffffff"
     },
     {
-      "name": "--space-inset-sm",
+      "name": "--color-shell-sidebar-fg",
       "tier": "semantic",
-      "type": "dimension",
-      "description": "内边距·小",
-      "value": "8px"
+      "type": "color",
+      "value": "#1f2328"
     },
     {
-      "name": "--space-inset-md",
+      "name": "--color-shell-sidebar-hover",
       "tier": "semantic",
-      "type": "dimension",
-      "description": "内边距·中",
-      "value": "12px"
+      "type": "color",
+      "value": "#f0f2f4"
     },
     {
-      "name": "--space-inset-lg",
+      "name": "--color-shell-sidebar-active",
       "tier": "semantic",
-      "type": "dimension",
-      "description": "内边距·大",
-      "value": "16px"
+      "type": "color",
+      "value": "#175fd3"
     },
     {
-      "name": "--space-inset-control",
+      "name": "--color-shell-sidebar-fg-active",
       "tier": "semantic",
-      "type": "dimension",
-      "description": "内边距·按钮控件（源 Element 8/15，取刻度 16）",
-      "value": "16px"
+      "type": "color",
+      "value": "#ffffff"
     },
     {
-      "name": "--space-inset-field",
+      "name": "--text-body",
       "tier": "semantic",
-      "type": "dimension",
-      "description": "内边距·输入框（源 Element 1/11，取刻度 12）",
-      "value": "12px"
+      "type": "typography",
+      "value": "400 14px/22px"
     },
     {
-      "name": "--space-stack-xs",
+      "name": "--text-body-strong",
       "tier": "semantic",
-      "type": "dimension",
-      "description": "纵向间距·超小",
-      "value": "4px"
+      "type": "typography",
+      "value": "600 14px/22px"
     },
     {
-      "name": "--space-stack-sm",
+      "name": "--text-title",
       "tier": "semantic",
-      "type": "dimension",
-      "description": "纵向间距·小",
-      "value": "8px"
+      "type": "typography",
+      "value": "600 16px/24px"
     },
     {
-      "name": "--space-stack-md",
+      "name": "--text-heading",
       "tier": "semantic",
-      "type": "dimension",
-      "description": "纵向间距·中",
-      "value": "16px"
+      "type": "typography",
+      "value": "600 20px/28px"
     },
     {
-      "name": "--space-stack-lg",
+      "name": "--text-caption",
       "tier": "semantic",
-      "type": "dimension",
-      "description": "纵向间距·大",
-      "value": "24px"
+      "type": "typography",
+      "value": "400 12px/16px"
     },
     {
-      "name": "--space-inline-sm",
+      "name": "--text-code",
       "tier": "semantic",
-      "type": "dimension",
-      "description": "横向间距·小",
-      "value": "4px"
+      "type": "typography",
+      "value": "400 12px/20px"
     },
     {
-      "name": "--space-inline-md",
+      "name": "--text-control",
       "tier": "semantic",
-      "type": "dimension",
-      "description": "横向间距·中",
-      "value": "8px"
+      "type": "typography",
+      "value": "500 14px/22px"
     },
     {
-      "name": "--space-inline-lg",
+      "name": "--radius-none",
       "tier": "semantic",
       "type": "dimension",
-      "description": "横向间距·大",
-      "value": "12px"
-    },
-    {
-      "name": "--size-control-sm",
-      "tier": "semantic",
-      "type": "dimension",
-      "description": "控件高·小",
-      "value": "24px"
-    },
-    {
-      "name": "--size-control-md",
-      "tier": "semantic",
-      "type": "dimension",
-      "description": "控件高·中",
-      "value": "32px"
-    },
-    {
-      "name": "--size-control-lg",
-      "tier": "semantic",
-      "type": "dimension",
-      "description": "控件高·大",
-      "value": "40px"
-    },
-    {
-      "name": "--size-control-compact",
-      "tier": "semantic",
-      "type": "dimension",
-      "description": "控件高·卡片小按钮（源 28）",
-      "value": "28px"
-    },
-    {
-      "name": "--size-tag-sm",
-      "tier": "semantic",
-      "type": "dimension",
-      "description": "标签高·小（源 Element small 20）",
-      "value": "20px"
-    },
-    {
-      "name": "--size-icon-sm",
-      "tier": "semantic",
-      "type": "dimension",
-      "description": "图标·小",
-      "value": "16px"
-    },
-    {
-      "name": "--size-icon-md",
-      "tier": "semantic",
-      "type": "dimension",
-      "description": "图标·中",
-      "value": "24px"
-    },
-    {
-      "name": "--size-row-compact",
-      "tier": "semantic",
-      "type": "dimension",
-      "description": "行高·紧凑",
-      "value": "24px"
-    },
-    {
-      "name": "--size-row-regular",
-      "tier": "semantic",
-      "type": "dimension",
-      "description": "行高·常规",
-      "value": "32px"
-    },
-    {
-      "name": "--size-panel-sm",
-      "tier": "semantic",
-      "type": "dimension",
-      "description": "尺寸·面板·小",
-      "value": "320px"
-    },
-    {
-      "name": "--size-panel-md",
-      "tier": "semantic",
-      "type": "dimension",
-      "description": "尺寸·面板·中",
-      "value": "480px"
-    },
-    {
-      "name": "--size-panel-lg",
-      "tier": "semantic",
-      "type": "dimension",
-      "description": "尺寸·面板·大",
-      "value": "640px"
-    },
-    {
-      "name": "--size-counter-badge-diameter",
-      "tier": "semantic",
-      "type": "dimension",
-      "description": "计数角标·直径（12px 字留 2px 余量）",
-      "value": "14px"
-    },
-    {
-      "name": "--size-counter-badge-offset",
-      "tier": "semantic",
-      "type": "dimension",
-      "description": "计数角标·骑角负偏移（中心落在宿主角外侧）",
-      "value": "6px"
-    },
-    {
-      "name": "--size-counter-badge-min-width",
-      "tier": "semantic",
-      "type": "dimension",
-      "description": "计数角标·封顶态最小宽（容两位数）",
-      "value": "16px"
-    },
-    {
-      "name": "--size-counter-badge-padding-x",
-      "tier": "semantic",
-      "type": "dimension",
-      "description": "计数角标·封顶态横向内边距",
-      "value": "2px"
+      "value": "0px"
     },
     {
       "name": "--radius-control",
       "tier": "semantic",
       "type": "dimension",
-      "description": "圆角·控件",
       "value": "6px"
     },
     {
       "name": "--radius-surface",
       "tier": "semantic",
       "type": "dimension",
-      "description": "圆角·面板",
       "value": "8px"
     },
     {
       "name": "--radius-pill",
       "tier": "semantic",
       "type": "dimension",
-      "description": "圆角·胶囊",
       "value": "999px"
+    },
+    {
+      "name": "--elevation-raised",
+      "tier": "semantic",
+      "type": "shadow",
+      "value": "0px 1px 2px 0px rgba(16,24,40,.06)"
+    },
+    {
+      "name": "--elevation-overlay",
+      "tier": "semantic",
+      "type": "shadow",
+      "value": "0px 4px 12px 0px rgba(16,24,40,.10)"
+    },
+    {
+      "name": "--elevation-modal",
+      "tier": "semantic",
+      "type": "shadow",
+      "value": "0px 12px 32px 0px rgba(16,24,40,.16)"
+    },
+    {
+      "name": "--space-inset-xs",
+      "tier": "semantic",
+      "type": "dimension",
+      "value": "4px"
+    },
+    {
+      "name": "--space-inset-sm",
+      "tier": "semantic",
+      "type": "dimension",
+      "value": "8px"
+    },
+    {
+      "name": "--space-inset-md",
+      "tier": "semantic",
+      "type": "dimension",
+      "value": "12px"
+    },
+    {
+      "name": "--space-inset-lg",
+      "tier": "semantic",
+      "type": "dimension",
+      "value": "16px"
+    },
+    {
+      "name": "--space-inset-control",
+      "tier": "semantic",
+      "type": "dimension",
+      "value": "16px"
+    },
+    {
+      "name": "--space-inset-field",
+      "tier": "semantic",
+      "type": "dimension",
+      "value": "12px"
+    },
+    {
+      "name": "--space-stack-xs",
+      "tier": "semantic",
+      "type": "dimension",
+      "value": "4px"
+    },
+    {
+      "name": "--space-stack-sm",
+      "tier": "semantic",
+      "type": "dimension",
+      "value": "8px"
+    },
+    {
+      "name": "--space-stack-md",
+      "tier": "semantic",
+      "type": "dimension",
+      "value": "16px"
+    },
+    {
+      "name": "--space-stack-lg",
+      "tier": "semantic",
+      "type": "dimension",
+      "value": "24px"
+    },
+    {
+      "name": "--space-inline-sm",
+      "tier": "semantic",
+      "type": "dimension",
+      "value": "4px"
+    },
+    {
+      "name": "--space-inline-md",
+      "tier": "semantic",
+      "type": "dimension",
+      "value": "8px"
+    },
+    {
+      "name": "--space-inline-lg",
+      "tier": "semantic",
+      "type": "dimension",
+      "value": "12px"
+    },
+    {
+      "name": "--size-control-sm",
+      "tier": "semantic",
+      "type": "dimension",
+      "value": "24px"
+    },
+    {
+      "name": "--size-control-md",
+      "tier": "semantic",
+      "type": "dimension",
+      "value": "32px"
+    },
+    {
+      "name": "--size-control-lg",
+      "tier": "semantic",
+      "type": "dimension",
+      "value": "40px"
+    },
+    {
+      "name": "--size-control-compact",
+      "tier": "semantic",
+      "type": "dimension",
+      "value": "28px"
+    },
+    {
+      "name": "--size-tag-sm",
+      "tier": "semantic",
+      "type": "dimension",
+      "value": "20px"
+    },
+    {
+      "name": "--size-icon-sm",
+      "tier": "semantic",
+      "type": "dimension",
+      "value": "16px"
+    },
+    {
+      "name": "--size-icon-md",
+      "tier": "semantic",
+      "type": "dimension",
+      "value": "24px"
+    },
+    {
+      "name": "--size-row-compact",
+      "tier": "semantic",
+      "type": "dimension",
+      "value": "24px"
+    },
+    {
+      "name": "--size-row-regular",
+      "tier": "semantic",
+      "type": "dimension",
+      "value": "32px"
+    },
+    {
+      "name": "--size-panel-sm",
+      "tier": "semantic",
+      "type": "dimension",
+      "value": "320px"
+    },
+    {
+      "name": "--size-panel-md",
+      "tier": "semantic",
+      "type": "dimension",
+      "value": "480px"
+    },
+    {
+      "name": "--size-panel-lg",
+      "tier": "semantic",
+      "type": "dimension",
+      "value": "640px"
+    },
+    {
+      "name": "--size-counter-badge-diameter",
+      "tier": "semantic",
+      "type": "dimension",
+      "value": "14px"
+    },
+    {
+      "name": "--size-counter-badge-offset",
+      "tier": "semantic",
+      "type": "dimension",
+      "value": "6px"
+    },
+    {
+      "name": "--size-counter-badge-min-width",
+      "tier": "semantic",
+      "type": "dimension",
+      "value": "16px"
+    },
+    {
+      "name": "--size-counter-badge-padding-x",
+      "tier": "semantic",
+      "type": "dimension",
+      "value": "2px"
+    },
+    {
+      "name": "--size-tooltip-max",
+      "tier": "semantic",
+      "type": "dimension",
+      "value": "240px"
+    },
+    {
+      "name": "--motion-duration-fast",
+      "tier": "semantic",
+      "type": "duration",
+      "value": "100ms"
+    },
+    {
+      "name": "--motion-duration-base",
+      "tier": "semantic",
+      "type": "duration",
+      "value": "150ms"
+    },
+    {
+      "name": "--motion-duration-slow",
+      "tier": "semantic",
+      "type": "duration",
+      "value": "300ms"
+    },
+    {
+      "name": "--motion-ease-standard",
+      "tier": "semantic",
+      "type": "cubicBezier",
+      "value": "cubic-bezier(0.2,0,0,1)"
+    },
+    {
+      "name": "--motion-ease-enter",
+      "tier": "semantic",
+      "type": "cubicBezier",
+      "value": "cubic-bezier(0,0,0,1)"
+    },
+    {
+      "name": "--motion-ease-exit",
+      "tier": "semantic",
+      "type": "cubicBezier",
+      "value": "cubic-bezier(0.4,0,1,1)"
     },
     {
       "name": "--border-hairline",
       "tier": "semantic",
       "type": "dimension",
-      "description": "边框宽·细",
       "value": "1px"
     },
     {
       "name": "--border-strong",
       "tier": "semantic",
       "type": "dimension",
-      "description": "边框宽·粗",
       "value": "2px"
     },
     {
-      "name": "--text-body",
+      "name": "--z-base",
       "tier": "semantic",
-      "type": "typography",
-      "description": "排版·正文",
-      "value": {
-        "fontFamily": "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif",
-        "fontSize": "14px",
-        "lineHeight": "22px",
-        "fontWeight": 400
-      }
+      "type": "number",
+      "value": "0"
     },
     {
-      "name": "--text-body-strong",
+      "name": "--z-dropdown",
       "tier": "semantic",
-      "type": "typography",
-      "description": "排版·正文加粗",
-      "value": {
-        "fontFamily": "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif",
-        "fontSize": "14px",
-        "lineHeight": "22px",
-        "fontWeight": 600
-      }
+      "type": "number",
+      "value": "100"
     },
     {
-      "name": "--text-title",
+      "name": "--z-sticky",
       "tier": "semantic",
-      "type": "typography",
-      "description": "排版·标题",
-      "value": {
-        "fontFamily": "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif",
-        "fontSize": "16px",
-        "lineHeight": "24px",
-        "fontWeight": 600
-      }
+      "type": "number",
+      "value": "200"
     },
     {
-      "name": "--text-heading",
+      "name": "--z-overlay",
       "tier": "semantic",
-      "type": "typography",
-      "description": "排版·页面标题",
-      "value": {
-        "fontFamily": "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif",
-        "fontSize": "20px",
-        "lineHeight": "28px",
-        "fontWeight": 600
-      }
+      "type": "number",
+      "value": "250"
     },
     {
-      "name": "--text-caption",
+      "name": "--z-modal",
       "tier": "semantic",
-      "type": "typography",
-      "description": "排版·辅助",
-      "value": {
-        "fontFamily": "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif",
-        "fontSize": "12px",
-        "lineHeight": "16px",
-        "fontWeight": 400
-      }
+      "type": "number",
+      "value": "300"
     },
     {
-      "name": "--text-code",
+      "name": "--z-toast",
       "tier": "semantic",
-      "type": "typography",
-      "description": "排版·等宽",
-      "value": {
-        "fontFamily": "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
-        "fontSize": "12px",
-        "lineHeight": "20px",
-        "fontWeight": 400
-      }
-    },
-    {
-      "name": "--text-control",
-      "tier": "semantic",
-      "type": "typography",
-      "description": "排版·控件文字（按钮 500）",
-      "value": {
-        "fontFamily": "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif",
-        "fontSize": "14px",
-        "lineHeight": "22px",
-        "fontWeight": 500
-      }
-    },
-    {
-      "name": "--elevation-raised",
-      "tier": "semantic",
-      "type": "shadow",
-      "description": "投影·抬起",
-      "value": {
-        "color": "rgba(16,24,40,.06)",
-        "offsetX": "0px",
-        "offsetY": "1px",
-        "blur": "2px",
-        "spread": "0px"
-      }
-    },
-    {
-      "name": "--elevation-overlay",
-      "tier": "semantic",
-      "type": "shadow",
-      "description": "投影·浮层",
-      "value": {
-        "color": "rgba(16,24,40,.10)",
-        "offsetX": "0px",
-        "offsetY": "4px",
-        "blur": "12px",
-        "spread": "0px"
-      }
-    },
-    {
-      "name": "--elevation-modal",
-      "tier": "semantic",
-      "type": "shadow",
-      "description": "投影·弹窗",
-      "value": {
-        "color": "rgba(16,24,40,.16)",
-        "offsetX": "0px",
-        "offsetY": "12px",
-        "blur": "32px",
-        "spread": "0px"
-      }
-    },
-    {
-      "name": "--motion-duration-fast",
-      "tier": "semantic",
-      "type": "duration",
-      "description": "动效·快",
-      "value": {
-        "value": 100,
-        "unit": "ms"
-      }
-    },
-    {
-      "name": "--motion-duration-base",
-      "tier": "semantic",
-      "type": "duration",
-      "description": "动效·常规",
-      "value": {
-        "value": 150,
-        "unit": "ms"
-      }
-    },
-    {
-      "name": "--motion-duration-slow",
-      "tier": "semantic",
-      "type": "duration",
-      "description": "动效·慢",
-      "value": {
-        "value": 300,
-        "unit": "ms"
-      }
-    },
-    {
-      "name": "--motion-ease-standard",
-      "tier": "semantic",
-      "type": "cubicBezier",
-      "description": "动效曲线·标准",
-      "value": [
-        0.2,
-        0,
-        0,
-        1
-      ]
-    },
-    {
-      "name": "--motion-ease-enter",
-      "tier": "semantic",
-      "type": "cubicBezier",
-      "description": "动效曲线·进入",
-      "value": [
-        0,
-        0,
-        0,
-        1
-      ]
-    },
-    {
-      "name": "--motion-ease-exit",
-      "tier": "semantic",
-      "type": "cubicBezier",
-      "description": "动效曲线·退出",
-      "value": [
-        0.4,
-        0,
-        1,
-        1
-      ]
+      "type": "number",
+      "value": "400"
     },
     {
       "name": "--layout-topbar-height",
-      "tier": "semantic",
+      "tier": "legacy",
       "type": "dimension",
-      "description": "顶栏高",
       "value": "56px"
     },
     {
       "name": "--layout-sidebar-width",
-      "tier": "semantic",
+      "tier": "legacy",
       "type": "dimension",
-      "description": "侧栏宽",
       "value": "240px"
     },
     {
       "name": "--layout-content-max",
-      "tier": "semantic",
+      "tier": "legacy",
       "type": "dimension",
-      "description": "内容最大宽",
       "value": "1200px"
     },
     {
       "name": "--layout-page-padding",
-      "tier": "semantic",
+      "tier": "legacy",
       "type": "dimension",
-      "description": "页边距",
       "value": "24px"
     },
     {
       "name": "--layout-breakpoint-md",
-      "tier": "semantic",
+      "tier": "legacy",
       "type": "dimension",
-      "description": "断点·中",
       "value": "768px"
     },
     {
       "name": "--layout-breakpoint-lg",
-      "tier": "semantic",
+      "tier": "legacy",
       "type": "dimension",
-      "description": "断点·大",
       "value": "1024px"
     },
     {
       "name": "--layout-table-header-height",
-      "tier": "semantic",
+      "tier": "legacy",
       "type": "dimension",
-      "description": "表格表头高",
       "value": "40px"
     },
     {
       "name": "--layout-cell-padding-x",
-      "tier": "semantic",
+      "tier": "legacy",
       "type": "dimension",
-      "description": "单元格横向内边距",
       "value": "12px"
     },
     {
       "name": "--sh-row-h",
-      "tier": "semantic",
+      "tier": "legacy",
       "type": "dimension",
-      "description": "壳体槽位·行高（contract.json 唯一源镜像）",
       "value": "30px"
     },
     {
       "name": "--sh-gutter",
-      "tier": "semantic",
+      "tier": "legacy",
       "type": "dimension",
-      "description": "壳体槽位·标签间隙",
       "value": "2px"
     },
     {
       "name": "--sh-gap",
-      "tier": "semantic",
+      "tier": "legacy",
       "type": "dimension",
-      "description": "壳体槽位·区域间隙",
       "value": "2px"
     },
     {
       "name": "--sh-rail-w",
-      "tier": "semantic",
+      "tier": "legacy",
       "type": "dimension",
-      "description": "壳体槽位·左栏默认宽",
       "value": "232px"
     },
     {
       "name": "--sh-rail-min",
-      "tier": "semantic",
+      "tier": "legacy",
       "type": "dimension",
-      "description": "壳体槽位·左栏最小宽",
       "value": "120px"
     },
     {
       "name": "--sh-rail-max",
-      "tier": "semantic",
+      "tier": "legacy",
       "type": "dimension",
-      "description": "壳体槽位·左栏最大宽",
       "value": "320px"
     },
     {
       "name": "--sh-center-min",
-      "tier": "semantic",
+      "tier": "legacy",
       "type": "dimension",
-      "description": "壳体槽位·内容最小宽",
       "value": "400px"
     },
     {
       "name": "--sh-right-track-min",
-      "tier": "semantic",
+      "tier": "legacy",
       "type": "dimension",
-      "description": "壳体槽位·右栏轨道最小宽",
       "value": "240px"
     },
     {
       "name": "--sh-right-overlay-min",
-      "tier": "semantic",
+      "tier": "legacy",
       "type": "dimension",
-      "description": "壳体槽位·右栏浮层最小宽",
       "value": "280px"
     },
     {
       "name": "--sh-edge-gap",
-      "tier": "semantic",
+      "tier": "legacy",
       "type": "dimension",
-      "description": "壳体槽位·浮层距视口右缘",
       "value": "24px"
     },
     {
       "name": "--sh-content-inset",
-      "tier": "semantic",
+      "tier": "legacy",
       "type": "dimension",
-      "description": "壳体槽位·内容留白",
       "value": "12px"
     },
     {
       "name": "--sh-breakpoint",
-      "tier": "semantic",
+      "tier": "legacy",
       "type": "dimension",
-      "description": "壳体槽位·抽屉断点",
       "value": "768px"
     },
     {
       "name": "--sh-bg",
-      "tier": "semantic",
+      "tier": "legacy",
       "type": "color",
-      "description": "壳体槽位·画布底",
-      "value": "#1f2328"
+      "value": "#f9fafb"
     },
     {
       "name": "--sh-panel",
-      "tier": "semantic",
+      "tier": "legacy",
       "type": "color",
-      "description": "壳体槽位·面板底",
-      "value": "#31373f"
-    },
-    {
-      "name": "--sh-fg",
-      "tier": "semantic",
-      "type": "color",
-      "description": "壳体槽位·主文字",
       "value": "#ffffff"
     },
     {
-      "name": "--sh-fg-2",
-      "tier": "semantic",
+      "name": "--sh-fg",
+      "tier": "legacy",
       "type": "color",
-      "description": "壳体槽位·次文字",
-      "value": "#b8c0cc"
+      "value": "#1f2328"
+    },
+    {
+      "name": "--sh-fg-2",
+      "tier": "legacy",
+      "type": "color",
+      "value": "#555e6d"
     },
     {
       "name": "--sh-line",
-      "tier": "semantic",
+      "tier": "legacy",
       "type": "color",
-      "description": "壳体槽位·分隔线",
-      "value": "#434a56"
+      "value": "#dcdfe5"
     },
     {
       "name": "--sh-pad-x",
-      "tier": "semantic",
+      "tier": "legacy",
       "type": "dimension",
-      "description": "壳体槽位·横向内边距",
       "value": "8px"
     },
     {
       "name": "--sh-gap-s",
-      "tier": "semantic",
+      "tier": "legacy",
       "type": "dimension",
-      "description": "壳体槽位·小间隙",
       "value": "4px"
     },
     {
       "name": "--sh-fs",
-      "tier": "semantic",
+      "tier": "legacy",
       "type": "dimension",
-      "description": "壳体槽位·字号",
       "value": "12px"
     },
     {
       "name": "--sh-lh",
-      "tier": "semantic",
+      "tier": "legacy",
       "type": "dimension",
-      "description": "壳体槽位·行高值",
       "value": "16px"
     },
     {
       "name": "--ca-slider-w",
-      "tier": "semantic",
+      "tier": "legacy",
       "type": "dimension",
-      "description": "侧栏默认宽（main/index.vue __left width:255px）",
       "value": "255px"
     },
     {
       "name": "--ca-slider-fold-w",
-      "tier": "semantic",
+      "tier": "legacy",
       "type": "dimension",
-      "description": "侧栏折叠宽（is-collapse __left width:67px）",
       "value": "67px"
     },
     {
       "name": "--ca-topbar-h",
-      "tier": "semantic",
+      "tier": "legacy",
       "type": "dimension",
-      "description": "顶栏高（topbar.vue height:46px）",
       "value": "46px"
     },
     {
       "name": "--ca-logo-h",
-      "tier": "semantic",
+      "tier": "legacy",
       "type": "dimension",
-      "description": "侧栏 logo 区高（slider.vue __logo height:66px）",
       "value": "66px"
     },
     {
       "name": "--ca-search-h",
-      "tier": "semantic",
+      "tier": "legacy",
       "type": "dimension",
-      "description": "侧栏搜索框高（slider.vue __search wrapper height:36px）",
       "value": "36px"
     },
     {
       "name": "--ca-menu-h",
-      "tier": "semantic",
+      "tier": "legacy",
       "type": "dimension",
-      "description": "侧栏菜单项高（slider.vue $slider-menu-height:50px）",
       "value": "50px"
     },
     {
       "name": "--ca-tab-h",
-      "tier": "semantic",
+      "tier": "legacy",
       "type": "dimension",
-      "description": "标签页滚动区高（process.vue __scroller height:40px）",
       "value": "40px"
     },
     {
       "name": "--ca-tab-item-h",
-      "tier": "semantic",
+      "tier": "legacy",
       "type": "dimension",
-      "description": "标签页单项高（process.vue __item height:26px）",
       "value": "26px"
     },
     {
       "name": "--ca-view-margin",
-      "tier": "semantic",
+      "tier": "legacy",
       "type": "dimension",
-      "description": "内容区外边距（views.vue margin:0 10px 10px）",
       "value": "10px"
     },
     {
       "name": "--ca-view-radius",
-      "tier": "semantic",
+      "tier": "legacy",
       "type": "dimension",
-      "description": "内容区圆角（views.vue border-radius:6px）",
       "value": "6px"
     },
     {
       "name": "--ca-breakpoint",
-      "tier": "semantic",
+      "tier": "legacy",
       "type": "dimension",
-      "description": "抽屉断点（main/index.vue @media max-width:768px）",
       "value": "768px"
     },
     {
       "name": "--ca-slider-bg",
-      "tier": "semantic",
+      "tier": "legacy",
       "type": "color",
-      "description": "侧栏底（slider.vue --slider-bg-color:#2c3147）",
       "value": "#2c3147"
     },
     {
       "name": "--ca-slider-fg",
-      "tier": "semantic",
+      "tier": "legacy",
       "type": "color",
-      "description": "侧栏文字（slider.vue --slider-text-color:#e5eaf3）",
       "value": "#e5eaf3"
     },
     {
       "name": "--ca-slider-active",
-      "tier": "semantic",
+      "tier": "legacy",
       "type": "color",
-      "description": "侧栏选中项底（slider.vue is-active background:var(--el-color-primary)）",
       "value": "#175fd3"
     },
     {
       "name": "--ca-slider-hover",
-      "tier": "semantic",
+      "tier": "legacy",
       "type": "color",
-      "description": "侧栏悬停项底（slider.vue hover background:rgba(0,0,0,0.25)）",
       "value": "rgba(0,0,0,0.25)"
     },
     {
       "name": "--ca-panel",
-      "tier": "semantic",
+      "tier": "legacy",
       "type": "color",
-      "description": "顶栏/标签页面板底（topbar/process background:var(--el-bg-color)）",
-      "value": "#31373f"
+      "value": "#ffffff"
     },
     {
       "name": "--ca-canvas",
-      "tier": "semantic",
+      "tier": "legacy",
       "type": "color",
-      "description": "布局画布底（main/index.vue background:var(--bg-color)=el-fill-color-lighter）",
-      "value": "#1f2328"
+      "value": "#f9fafb"
     },
     {
       "name": "--ca-line",
-      "tier": "semantic",
+      "tier": "legacy",
       "type": "color",
-      "description": "分隔线（topbar border-bottom:var(--el-border-color-extra-light)）",
-      "value": "#434a56"
+      "value": "#dcdfe5"
     },
     {
       "name": "--ca-fg",
-      "tier": "semantic",
+      "tier": "legacy",
       "type": "color",
-      "description": "主文字",
-      "value": "#ffffff"
+      "value": "#1f2328"
     },
     {
       "name": "--ca-fg-2",
-      "tier": "semantic",
+      "tier": "legacy",
       "type": "color",
-      "description": "次文字",
-      "value": "#b8c0cc"
+      "value": "#555e6d"
     }
   ],
-  "dark": [
+  "chunks": [
     {
-      "name": "--color-text-primary",
-      "tier": "semantic",
-      "value": "#ffffff"
+      "theme": "admin-blue",
+      "mode": "light",
+      "file": "themes/admin-blue-light.css",
+      "roles": 102
     },
     {
-      "name": "--color-text-secondary",
-      "tier": "semantic",
-      "value": "#b8c0cc"
+      "theme": "admin-blue",
+      "mode": "dark",
+      "file": "themes/admin-blue-dark.css",
+      "roles": 102
     },
     {
-      "name": "--color-text-tertiary",
-      "tier": "semantic",
-      "value": "#a3adbd"
+      "theme": "cockpit",
+      "mode": "light",
+      "file": "themes/cockpit-light.css",
+      "roles": 102
     },
     {
-      "name": "--color-text-disabled",
-      "tier": "semantic",
-      "value": "#6c7789"
+      "theme": "cockpit",
+      "mode": "dark",
+      "file": "themes/cockpit-dark.css",
+      "roles": 102
     },
     {
-      "name": "--color-text-inverse",
-      "tier": "semantic",
-      "value": "#1f2328"
+      "theme": "standard",
+      "mode": "light",
+      "file": "themes/standard-light.css",
+      "roles": 102
     },
     {
-      "name": "--color-text-link",
-      "tier": "semantic",
-      "value": "#9abcf4"
+      "theme": "standard",
+      "mode": "dark",
+      "file": "themes/standard-dark.css",
+      "roles": 102
+    }
+  ],
+  "contexts": [
+    {
+      "theme": "admin-blue",
+      "mode": "light",
+      "roles": [
+        "color.text.primary",
+        "color.text.secondary",
+        "color.text.tertiary",
+        "color.text.placeholder",
+        "color.text.disabled",
+        "color.text.inverse",
+        "color.text.link",
+        "color.bg.canvas",
+        "color.bg.surface",
+        "color.bg.raised",
+        "color.bg.sunken",
+        "color.bg.hover",
+        "color.bg.fill-strong",
+        "color.bg.selected",
+        "color.bg.mask",
+        "color.bg.disabled",
+        "color.border.hairline",
+        "color.border.light",
+        "color.border.lighter",
+        "color.border.extra-light",
+        "color.border.strong",
+        "color.border.focus",
+        "color.border.danger",
+        "color.brand.bg",
+        "color.brand.bg-hover",
+        "color.brand.bg-soft",
+        "color.brand.text",
+        "color.brand.bg-active",
+        "color.brand.text-on",
+        "color.danger.bg",
+        "color.danger.bg-soft",
+        "color.danger.text",
+        "color.success.bg",
+        "color.success.bg-soft",
+        "color.success.text",
+        "color.warning.bg",
+        "color.warning.bg-soft",
+        "color.warning.text",
+        "color.info.bg",
+        "color.info.bg-soft",
+        "color.info.text",
+        "color.badge.state.ok.bg",
+        "color.badge.state.ok.fg",
+        "color.badge.state.ok.border",
+        "color.badge.state.fail.bg",
+        "color.badge.state.fail.fg",
+        "color.badge.state.fail.border",
+        "color.badge.state.todo.bg",
+        "color.badge.state.todo.fg",
+        "color.badge.state.todo.border",
+        "color.badge.state.none.bg",
+        "color.badge.state.none.fg",
+        "color.badge.state.none.border",
+        "color.shell.sidebar-bg",
+        "color.shell.sidebar-fg",
+        "color.shell.sidebar-hover",
+        "color.shell.sidebar-active",
+        "color.shell.sidebar-fg-active",
+        "text.body",
+        "text.body-strong",
+        "text.title",
+        "text.heading",
+        "text.caption",
+        "text.code",
+        "text.control",
+        "radius.none",
+        "radius.control",
+        "radius.surface",
+        "radius.pill",
+        "elevation.raised",
+        "elevation.overlay",
+        "elevation.modal",
+        "space.inset.xs",
+        "space.inset.sm",
+        "space.inset.md",
+        "space.inset.lg",
+        "space.inset.control",
+        "space.inset.field",
+        "space.stack.xs",
+        "space.stack.sm",
+        "space.stack.md",
+        "space.stack.lg",
+        "space.inline.sm",
+        "space.inline.md",
+        "space.inline.lg",
+        "size.control.sm",
+        "size.control.md",
+        "size.control.lg",
+        "size.control.compact",
+        "size.tag.sm",
+        "size.icon.sm",
+        "size.icon.md",
+        "size.row.compact",
+        "size.row.regular",
+        "size.panel-sm",
+        "size.panel-md",
+        "size.panel-lg",
+        "size.counter-badge.diameter",
+        "size.counter-badge.offset",
+        "size.counter-badge.min-width",
+        "size.counter-badge.padding-x",
+        "size.tooltip-max"
+      ]
     },
     {
-      "name": "--color-bg-canvas",
-      "tier": "semantic",
-      "value": "#1f2328"
+      "theme": "admin-blue",
+      "mode": "dark",
+      "roles": [
+        "color.text.primary",
+        "color.text.secondary",
+        "color.text.tertiary",
+        "color.text.placeholder",
+        "color.text.disabled",
+        "color.text.inverse",
+        "color.text.link",
+        "color.bg.canvas",
+        "color.bg.surface",
+        "color.bg.raised",
+        "color.bg.sunken",
+        "color.bg.hover",
+        "color.bg.fill-strong",
+        "color.bg.selected",
+        "color.bg.mask",
+        "color.bg.disabled",
+        "color.border.hairline",
+        "color.border.light",
+        "color.border.lighter",
+        "color.border.extra-light",
+        "color.border.strong",
+        "color.border.focus",
+        "color.border.danger",
+        "color.brand.bg",
+        "color.brand.bg-hover",
+        "color.brand.bg-soft",
+        "color.brand.text",
+        "color.brand.bg-active",
+        "color.brand.text-on",
+        "color.danger.bg",
+        "color.danger.bg-soft",
+        "color.danger.text",
+        "color.success.bg",
+        "color.success.bg-soft",
+        "color.success.text",
+        "color.warning.bg",
+        "color.warning.bg-soft",
+        "color.warning.text",
+        "color.info.bg",
+        "color.info.bg-soft",
+        "color.info.text",
+        "color.badge.state.ok.bg",
+        "color.badge.state.ok.fg",
+        "color.badge.state.ok.border",
+        "color.badge.state.fail.bg",
+        "color.badge.state.fail.fg",
+        "color.badge.state.fail.border",
+        "color.badge.state.todo.bg",
+        "color.badge.state.todo.fg",
+        "color.badge.state.todo.border",
+        "color.badge.state.none.bg",
+        "color.badge.state.none.fg",
+        "color.badge.state.none.border",
+        "color.shell.sidebar-bg",
+        "color.shell.sidebar-fg",
+        "color.shell.sidebar-hover",
+        "color.shell.sidebar-active",
+        "color.shell.sidebar-fg-active",
+        "text.body",
+        "text.body-strong",
+        "text.title",
+        "text.heading",
+        "text.caption",
+        "text.code",
+        "text.control",
+        "radius.none",
+        "radius.control",
+        "radius.surface",
+        "radius.pill",
+        "elevation.raised",
+        "elevation.overlay",
+        "elevation.modal",
+        "space.inset.xs",
+        "space.inset.sm",
+        "space.inset.md",
+        "space.inset.lg",
+        "space.inset.control",
+        "space.inset.field",
+        "space.stack.xs",
+        "space.stack.sm",
+        "space.stack.md",
+        "space.stack.lg",
+        "space.inline.sm",
+        "space.inline.md",
+        "space.inline.lg",
+        "size.control.sm",
+        "size.control.md",
+        "size.control.lg",
+        "size.control.compact",
+        "size.tag.sm",
+        "size.icon.sm",
+        "size.icon.md",
+        "size.row.compact",
+        "size.row.regular",
+        "size.panel-sm",
+        "size.panel-md",
+        "size.panel-lg",
+        "size.counter-badge.diameter",
+        "size.counter-badge.offset",
+        "size.counter-badge.min-width",
+        "size.counter-badge.padding-x",
+        "size.tooltip-max"
+      ]
     },
     {
-      "name": "--color-bg-surface",
-      "tier": "semantic",
-      "value": "#31373f"
+      "theme": "cockpit",
+      "mode": "light",
+      "roles": [
+        "color.text.primary",
+        "color.text.secondary",
+        "color.text.tertiary",
+        "color.text.placeholder",
+        "color.text.disabled",
+        "color.text.inverse",
+        "color.text.link",
+        "color.bg.canvas",
+        "color.bg.surface",
+        "color.bg.raised",
+        "color.bg.sunken",
+        "color.bg.hover",
+        "color.bg.fill-strong",
+        "color.bg.selected",
+        "color.bg.mask",
+        "color.bg.disabled",
+        "color.border.hairline",
+        "color.border.light",
+        "color.border.lighter",
+        "color.border.extra-light",
+        "color.border.strong",
+        "color.border.focus",
+        "color.border.danger",
+        "color.brand.bg",
+        "color.brand.bg-hover",
+        "color.brand.bg-soft",
+        "color.brand.text",
+        "color.brand.bg-active",
+        "color.brand.text-on",
+        "color.danger.bg",
+        "color.danger.bg-soft",
+        "color.danger.text",
+        "color.success.bg",
+        "color.success.bg-soft",
+        "color.success.text",
+        "color.warning.bg",
+        "color.warning.bg-soft",
+        "color.warning.text",
+        "color.info.bg",
+        "color.info.bg-soft",
+        "color.info.text",
+        "color.badge.state.ok.bg",
+        "color.badge.state.ok.fg",
+        "color.badge.state.ok.border",
+        "color.badge.state.fail.bg",
+        "color.badge.state.fail.fg",
+        "color.badge.state.fail.border",
+        "color.badge.state.todo.bg",
+        "color.badge.state.todo.fg",
+        "color.badge.state.todo.border",
+        "color.badge.state.none.bg",
+        "color.badge.state.none.fg",
+        "color.badge.state.none.border",
+        "color.shell.sidebar-bg",
+        "color.shell.sidebar-fg",
+        "color.shell.sidebar-hover",
+        "color.shell.sidebar-active",
+        "color.shell.sidebar-fg-active",
+        "text.body",
+        "text.body-strong",
+        "text.title",
+        "text.heading",
+        "text.caption",
+        "text.code",
+        "text.control",
+        "radius.none",
+        "radius.control",
+        "radius.surface",
+        "radius.pill",
+        "elevation.raised",
+        "elevation.overlay",
+        "elevation.modal",
+        "space.inset.xs",
+        "space.inset.sm",
+        "space.inset.md",
+        "space.inset.lg",
+        "space.inset.control",
+        "space.inset.field",
+        "space.stack.xs",
+        "space.stack.sm",
+        "space.stack.md",
+        "space.stack.lg",
+        "space.inline.sm",
+        "space.inline.md",
+        "space.inline.lg",
+        "size.control.sm",
+        "size.control.md",
+        "size.control.lg",
+        "size.control.compact",
+        "size.tag.sm",
+        "size.icon.sm",
+        "size.icon.md",
+        "size.row.compact",
+        "size.row.regular",
+        "size.panel-sm",
+        "size.panel-md",
+        "size.panel-lg",
+        "size.counter-badge.diameter",
+        "size.counter-badge.offset",
+        "size.counter-badge.min-width",
+        "size.counter-badge.padding-x",
+        "size.tooltip-max"
+      ]
     },
     {
-      "name": "--color-bg-raised",
-      "tier": "semantic",
-      "value": "#434a56"
+      "theme": "cockpit",
+      "mode": "dark",
+      "roles": [
+        "color.text.primary",
+        "color.text.secondary",
+        "color.text.tertiary",
+        "color.text.placeholder",
+        "color.text.disabled",
+        "color.text.inverse",
+        "color.text.link",
+        "color.bg.canvas",
+        "color.bg.surface",
+        "color.bg.raised",
+        "color.bg.sunken",
+        "color.bg.hover",
+        "color.bg.fill-strong",
+        "color.bg.selected",
+        "color.bg.mask",
+        "color.bg.disabled",
+        "color.border.hairline",
+        "color.border.light",
+        "color.border.lighter",
+        "color.border.extra-light",
+        "color.border.strong",
+        "color.border.focus",
+        "color.border.danger",
+        "color.brand.bg",
+        "color.brand.bg-hover",
+        "color.brand.bg-soft",
+        "color.brand.text",
+        "color.brand.bg-active",
+        "color.brand.text-on",
+        "color.danger.bg",
+        "color.danger.bg-soft",
+        "color.danger.text",
+        "color.success.bg",
+        "color.success.bg-soft",
+        "color.success.text",
+        "color.warning.bg",
+        "color.warning.bg-soft",
+        "color.warning.text",
+        "color.info.bg",
+        "color.info.bg-soft",
+        "color.info.text",
+        "color.badge.state.ok.bg",
+        "color.badge.state.ok.fg",
+        "color.badge.state.ok.border",
+        "color.badge.state.fail.bg",
+        "color.badge.state.fail.fg",
+        "color.badge.state.fail.border",
+        "color.badge.state.todo.bg",
+        "color.badge.state.todo.fg",
+        "color.badge.state.todo.border",
+        "color.badge.state.none.bg",
+        "color.badge.state.none.fg",
+        "color.badge.state.none.border",
+        "color.shell.sidebar-bg",
+        "color.shell.sidebar-fg",
+        "color.shell.sidebar-hover",
+        "color.shell.sidebar-active",
+        "color.shell.sidebar-fg-active",
+        "text.body",
+        "text.body-strong",
+        "text.title",
+        "text.heading",
+        "text.caption",
+        "text.code",
+        "text.control",
+        "radius.none",
+        "radius.control",
+        "radius.surface",
+        "radius.pill",
+        "elevation.raised",
+        "elevation.overlay",
+        "elevation.modal",
+        "space.inset.xs",
+        "space.inset.sm",
+        "space.inset.md",
+        "space.inset.lg",
+        "space.inset.control",
+        "space.inset.field",
+        "space.stack.xs",
+        "space.stack.sm",
+        "space.stack.md",
+        "space.stack.lg",
+        "space.inline.sm",
+        "space.inline.md",
+        "space.inline.lg",
+        "size.control.sm",
+        "size.control.md",
+        "size.control.lg",
+        "size.control.compact",
+        "size.tag.sm",
+        "size.icon.sm",
+        "size.icon.md",
+        "size.row.compact",
+        "size.row.regular",
+        "size.panel-sm",
+        "size.panel-md",
+        "size.panel-lg",
+        "size.counter-badge.diameter",
+        "size.counter-badge.offset",
+        "size.counter-badge.min-width",
+        "size.counter-badge.padding-x",
+        "size.tooltip-max"
+      ]
     },
     {
-      "name": "--color-bg-sunken",
-      "tier": "semantic",
-      "value": "#1f2328"
+      "theme": "standard",
+      "mode": "light",
+      "roles": [
+        "color.text.primary",
+        "color.text.secondary",
+        "color.text.tertiary",
+        "color.text.placeholder",
+        "color.text.disabled",
+        "color.text.inverse",
+        "color.text.link",
+        "color.bg.canvas",
+        "color.bg.surface",
+        "color.bg.raised",
+        "color.bg.sunken",
+        "color.bg.hover",
+        "color.bg.fill-strong",
+        "color.bg.selected",
+        "color.bg.mask",
+        "color.bg.disabled",
+        "color.border.hairline",
+        "color.border.light",
+        "color.border.lighter",
+        "color.border.extra-light",
+        "color.border.strong",
+        "color.border.focus",
+        "color.border.danger",
+        "color.brand.bg",
+        "color.brand.bg-hover",
+        "color.brand.bg-soft",
+        "color.brand.text",
+        "color.brand.bg-active",
+        "color.brand.text-on",
+        "color.danger.bg",
+        "color.danger.bg-soft",
+        "color.danger.text",
+        "color.success.bg",
+        "color.success.bg-soft",
+        "color.success.text",
+        "color.warning.bg",
+        "color.warning.bg-soft",
+        "color.warning.text",
+        "color.info.bg",
+        "color.info.bg-soft",
+        "color.info.text",
+        "color.badge.state.ok.bg",
+        "color.badge.state.ok.fg",
+        "color.badge.state.ok.border",
+        "color.badge.state.fail.bg",
+        "color.badge.state.fail.fg",
+        "color.badge.state.fail.border",
+        "color.badge.state.todo.bg",
+        "color.badge.state.todo.fg",
+        "color.badge.state.todo.border",
+        "color.badge.state.none.bg",
+        "color.badge.state.none.fg",
+        "color.badge.state.none.border",
+        "color.shell.sidebar-bg",
+        "color.shell.sidebar-fg",
+        "color.shell.sidebar-hover",
+        "color.shell.sidebar-active",
+        "color.shell.sidebar-fg-active",
+        "text.body",
+        "text.body-strong",
+        "text.title",
+        "text.heading",
+        "text.caption",
+        "text.code",
+        "text.control",
+        "radius.none",
+        "radius.control",
+        "radius.surface",
+        "radius.pill",
+        "elevation.raised",
+        "elevation.overlay",
+        "elevation.modal",
+        "space.inset.xs",
+        "space.inset.sm",
+        "space.inset.md",
+        "space.inset.lg",
+        "space.inset.control",
+        "space.inset.field",
+        "space.stack.xs",
+        "space.stack.sm",
+        "space.stack.md",
+        "space.stack.lg",
+        "space.inline.sm",
+        "space.inline.md",
+        "space.inline.lg",
+        "size.control.sm",
+        "size.control.md",
+        "size.control.lg",
+        "size.control.compact",
+        "size.tag.sm",
+        "size.icon.sm",
+        "size.icon.md",
+        "size.row.compact",
+        "size.row.regular",
+        "size.panel-sm",
+        "size.panel-md",
+        "size.panel-lg",
+        "size.counter-badge.diameter",
+        "size.counter-badge.offset",
+        "size.counter-badge.min-width",
+        "size.counter-badge.padding-x",
+        "size.tooltip-max"
+      ]
     },
     {
-      "name": "--color-bg-hover",
-      "tier": "semantic",
-      "value": "#434a56"
-    },
-    {
-      "name": "--color-bg-selected",
-      "tier": "semantic",
-      "value": "#1b3155"
-    },
-    {
-      "name": "--color-bg-mask",
-      "tier": "semantic",
-      "value": "rgba(0,0,0,.60)"
-    },
-    {
-      "name": "--color-border-hairline",
-      "tier": "semantic",
-      "value": "#434a56"
-    },
-    {
-      "name": "--color-border-strong",
-      "tier": "semantic",
-      "value": "#919bac"
-    },
-    {
-      "name": "--color-border-focus",
-      "tier": "semantic",
-      "value": "#9abcf4"
-    },
-    {
-      "name": "--color-border-danger",
-      "tier": "semantic",
-      "value": "#f15f5f"
-    },
-    {
-      "name": "--color-brand-bg",
-      "tier": "semantic",
-      "value": "#175fd3"
-    },
-    {
-      "name": "--color-brand-bg-hover",
-      "tier": "semantic",
-      "value": "#2e76ea"
-    },
-    {
-      "name": "--color-brand-bg-soft",
-      "tier": "semantic",
-      "value": "#1b3155"
-    },
-    {
-      "name": "--color-brand-text",
-      "tier": "semantic",
-      "value": "#9abcf4"
-    },
-    {
-      "name": "--color-danger-bg",
-      "tier": "semantic",
-      "value": "#d31717"
-    },
-    {
-      "name": "--color-danger-bg-soft",
-      "tier": "semantic",
-      "value": "#551b1b"
-    },
-    {
-      "name": "--color-danger-text",
-      "tier": "semantic",
-      "value": "#f49a9a"
-    },
-    {
-      "name": "--color-success-bg",
-      "tier": "semantic",
-      "value": "#196b42"
-    },
-    {
-      "name": "--color-success-bg-soft",
-      "tier": "semantic",
-      "value": "#114b2e"
-    },
-    {
-      "name": "--color-success-text",
-      "tier": "semantic",
-      "value": "#9af4c7"
-    },
-    {
-      "name": "--color-warning-bg",
-      "tier": "semantic",
-      "value": "#7d5a1c"
-    },
-    {
-      "name": "--color-warning-bg-soft",
-      "tier": "semantic",
-      "value": "#55401b"
-    },
-    {
-      "name": "--color-warning-text",
-      "tier": "semantic",
-      "value": "#f4d39a"
-    },
-    {
-      "name": "--color-badge-state-ok-bg",
-      "tier": "semantic",
-      "value": "#175fd3"
-    },
-    {
-      "name": "--color-badge-state-ok-fg",
-      "tier": "semantic",
-      "value": "#ffffff"
-    },
-    {
-      "name": "--color-badge-state-ok-border",
-      "tier": "semantic",
-      "value": "#175fd3"
-    },
-    {
-      "name": "--color-badge-state-fail-bg",
-      "tier": "semantic",
-      "value": "#d31717"
-    },
-    {
-      "name": "--color-badge-state-fail-fg",
-      "tier": "semantic",
-      "value": "#ffffff"
-    },
-    {
-      "name": "--color-badge-state-fail-border",
-      "tier": "semantic",
-      "value": "#d31717"
-    },
-    {
-      "name": "--color-badge-state-todo-bg",
-      "tier": "semantic",
-      "value": "#1f2328"
-    },
-    {
-      "name": "--color-badge-state-todo-fg",
-      "tier": "semantic",
-      "value": "#919bac"
-    },
-    {
-      "name": "--color-badge-state-todo-border",
-      "tier": "semantic",
-      "value": "#434a56"
-    },
-    {
-      "name": "--color-badge-state-none-bg",
-      "tier": "semantic",
-      "value": "#31373f"
-    },
-    {
-      "name": "--color-badge-state-none-fg",
-      "tier": "semantic",
-      "value": "#b8c0cc"
-    },
-    {
-      "name": "--color-badge-state-none-border",
-      "tier": "semantic",
-      "value": "#434a56"
-    },
-    {
-      "name": "--elevation-raised",
-      "tier": "semantic",
-      "value": "{\"color\":\"rgba(16,24,40,.10)\",\"offsetX\":\"0px\",\"offsetY\":\"4px\",\"blur\":\"12px\",\"spread\":\"0px\"}"
-    },
-    {
-      "name": "--elevation-overlay",
-      "tier": "semantic",
-      "value": "{\"color\":\"rgba(16,24,40,.16)\",\"offsetX\":\"0px\",\"offsetY\":\"12px\",\"blur\":\"32px\",\"spread\":\"0px\"}"
-    },
-    {
-      "name": "--elevation-modal",
-      "tier": "semantic",
-      "value": "{\"color\":\"rgba(16,24,40,.16)\",\"offsetX\":\"0px\",\"offsetY\":\"12px\",\"blur\":\"32px\",\"spread\":\"0px\"}"
+      "theme": "standard",
+      "mode": "dark",
+      "roles": [
+        "color.text.primary",
+        "color.text.secondary",
+        "color.text.tertiary",
+        "color.text.placeholder",
+        "color.text.disabled",
+        "color.text.inverse",
+        "color.text.link",
+        "color.bg.canvas",
+        "color.bg.surface",
+        "color.bg.raised",
+        "color.bg.sunken",
+        "color.bg.hover",
+        "color.bg.fill-strong",
+        "color.bg.selected",
+        "color.bg.mask",
+        "color.bg.disabled",
+        "color.border.hairline",
+        "color.border.light",
+        "color.border.lighter",
+        "color.border.extra-light",
+        "color.border.strong",
+        "color.border.focus",
+        "color.border.danger",
+        "color.brand.bg",
+        "color.brand.bg-hover",
+        "color.brand.bg-soft",
+        "color.brand.text",
+        "color.brand.bg-active",
+        "color.brand.text-on",
+        "color.danger.bg",
+        "color.danger.bg-soft",
+        "color.danger.text",
+        "color.success.bg",
+        "color.success.bg-soft",
+        "color.success.text",
+        "color.warning.bg",
+        "color.warning.bg-soft",
+        "color.warning.text",
+        "color.info.bg",
+        "color.info.bg-soft",
+        "color.info.text",
+        "color.badge.state.ok.bg",
+        "color.badge.state.ok.fg",
+        "color.badge.state.ok.border",
+        "color.badge.state.fail.bg",
+        "color.badge.state.fail.fg",
+        "color.badge.state.fail.border",
+        "color.badge.state.todo.bg",
+        "color.badge.state.todo.fg",
+        "color.badge.state.todo.border",
+        "color.badge.state.none.bg",
+        "color.badge.state.none.fg",
+        "color.badge.state.none.border",
+        "color.shell.sidebar-bg",
+        "color.shell.sidebar-fg",
+        "color.shell.sidebar-hover",
+        "color.shell.sidebar-active",
+        "color.shell.sidebar-fg-active",
+        "text.body",
+        "text.body-strong",
+        "text.title",
+        "text.heading",
+        "text.caption",
+        "text.code",
+        "text.control",
+        "radius.none",
+        "radius.control",
+        "radius.surface",
+        "radius.pill",
+        "elevation.raised",
+        "elevation.overlay",
+        "elevation.modal",
+        "space.inset.xs",
+        "space.inset.sm",
+        "space.inset.md",
+        "space.inset.lg",
+        "space.inset.control",
+        "space.inset.field",
+        "space.stack.xs",
+        "space.stack.sm",
+        "space.stack.md",
+        "space.stack.lg",
+        "space.inline.sm",
+        "space.inline.md",
+        "space.inline.lg",
+        "size.control.sm",
+        "size.control.md",
+        "size.control.lg",
+        "size.control.compact",
+        "size.tag.sm",
+        "size.icon.sm",
+        "size.icon.md",
+        "size.row.compact",
+        "size.row.regular",
+        "size.panel-sm",
+        "size.panel-md",
+        "size.panel-lg",
+        "size.counter-badge.diameter",
+        "size.counter-badge.offset",
+        "size.counter-badge.min-width",
+        "size.counter-badge.padding-x",
+        "size.tooltip-max"
+      ]
     }
   ]
 }
