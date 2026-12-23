@@ -20,7 +20,8 @@
   "states": {
     "default": {
       "root.bg": "var(--color-bg-surface)",
-      "header.bg": "var(--color-bg-sunken)",
+      "header.bg": "var(--color-bg-fill-strong)",
+      "header.fg": "var(--color-text-tertiary)",
       "divider": "var(--color-border-hairline)"
     },
     "hover": {
@@ -69,6 +70,7 @@
     "--table-row-selected",
     "--table-row-stripe",
     "--table-divider",
+    "--table-head-divider",
     "--table-border-strong",
     "--table-fg",
     "--table-header-fg",

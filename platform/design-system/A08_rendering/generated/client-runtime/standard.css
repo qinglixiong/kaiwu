@@ -106,6 +106,7 @@
     --border-width-1: 1px;                  /* 边框·1 */
     --border-width-2: 2px;                  /* 边框·2 */
     --font-family-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;                /* 字族·无衬线 */
+    --font-family-interface: 'Instrument Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;           /* 字族·界面（Instrument Sans / Inter 优先） */
     --font-family-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;                /* 字族·等宽 */
     --font-weight-regular: 400;             /* 字重·常规 */
     --font-weight-medium: 500;              /* 字重·中 */
@@ -471,73 +472,73 @@
   --size-tooltip-max: 240px;
 }
 
-/* 主题包：cockpit · light —— 驾驶舱基线：极简绿灰（主色 #4b6f5a、亮色 #5cb870），控件 24/28/32、正文 12/20、面板圆角 10。命名描述用途，不复刻外部产品名。 */
+/* 主题包：cockpit · light —— 驾驶舱基线：森林绿灰（主色 #316e50、画布 #f3f3ef、Instrument Sans/Inter 字族、发丝边 4/6/12%、正文 12/20、面板圆角 10）。命名描述用途，不复刻外部产品名。 */
 [data-brand="cockpit"] {
   --color-text-primary: #141414;
-  --color-text-secondary: #636261;
-  --color-text-tertiary: #706f6a;
-  --color-text-placeholder: #919bac;
-  --color-text-disabled: #919bac;
+  --color-text-secondary: #4a4a4a;
+  --color-text-tertiary: #636261;
+  --color-text-placeholder: #838280;
+  --color-text-disabled: #bcbbba;
   --color-text-inverse: #ffffff;
-  --color-text-link: #4b6f5a;
-  --color-bg-canvas: #fdfdfd;
+  --color-text-link: #316e50;
+  --color-bg-canvas: #f3f3ef;
   --color-bg-surface: #ffffff;
-  --color-bg-raised: #f9f9f9;
-  --color-bg-sunken: #f6f6f6;
-  --color-bg-hover: #f6f6f6;
-  --color-bg-fill-strong: #f0f2f4;
-  --color-bg-selected: #f2f4f2;
+  --color-bg-raised: #ffffff;
+  --color-bg-sunken: #e8ecea;
+  --color-bg-hover: rgba(20, 20, 20, 0.05);
+  --color-bg-fill-strong: #f2f4f2;
+  --color-bg-selected: #edf5f1;
   --color-bg-mask: rgba(16,24,40,.45);
-  --color-bg-disabled: #f0f2f4;
-  --color-border-hairline: #e6e6e6;
-  --color-border-light: #dcdfe5;
-  --color-border-lighter: #f0f2f4;
-  --color-border-extra-light: #f0f2f4;
+  --color-bg-disabled: #e8ecea;
+  --color-border-hairline: rgb(0 0 0 / 4%);
+  --color-border-light: rgb(0 0 0 / 6%);
+  --color-border-lighter: rgb(0 0 0 / 4%);
+  --color-border-extra-light: rgb(0 0 0 / 4%);
   --color-border-strong: #8a919e;
-  --color-border-focus: #4b6f5a;
-  --color-border-danger: #d31717;
-  --color-brand-bg: #4b6f5a;
-  --color-brand-bg-hover: #3f5d4c;
-  --color-brand-bg-soft: #f2f4f2;
-  --color-brand-text: #4b6f5a;
-  --color-brand-bg-active: #3f5d4c;
+  --color-border-focus: #316e50;
+  --color-border-danger: #c9363e;
+  --color-brand-bg: #316e50;
+  --color-brand-bg-hover: #2a5e44;
+  --color-brand-bg-soft: #edf5f1;
+  --color-brand-text: #316e50;
+  --color-brand-bg-active: #1c4432;
   --color-brand-text-on: #ffffff;
-  --color-danger-bg: #c23a3a;
-  --color-danger-bg-soft: #fef0f0;
-  --color-danger-text: #c23a3a;
-  --color-success-bg: #357a1e;
-  --color-success-bg-soft: #f0f9eb;
-  --color-success-text: #357a1e;
-  --color-warning-bg: #9c6a17;
-  --color-warning-bg-soft: #fdf6ec;
-  --color-warning-text: #8a5e13;
-  --color-info-bg: #6c7789;
-  --color-info-bg-soft: #f0f2f4;
-  --color-info-text: #6c7789;
-  --color-badge-state-ok-bg: #175fd3;
+  --color-danger-bg: #c9363e;
+  --color-danger-bg-soft: #fdf2f0;
+  --color-danger-text: #c9363e;
+  --color-success-bg: #2e7d4f;
+  --color-success-bg-soft: #ebf7f0;
+  --color-success-text: #2e7d4f;
+  --color-warning-bg: #8a5a00;
+  --color-warning-bg-soft: #fefbe8;
+  --color-warning-text: #8a5a00;
+  --color-info-bg: #0969a8;
+  --color-info-bg-soft: #e9f6fe;
+  --color-info-text: #0969a8;
+  --color-badge-state-ok-bg: #316e50;
   --color-badge-state-ok-fg: #ffffff;
-  --color-badge-state-ok-border: #175fd3;
-  --color-badge-state-fail-bg: #d31717;
+  --color-badge-state-ok-border: #316e50;
+  --color-badge-state-fail-bg: #c9363e;
   --color-badge-state-fail-fg: #ffffff;
-  --color-badge-state-fail-border: #d31717;
+  --color-badge-state-fail-border: #c9363e;
   --color-badge-state-todo-bg: #ffffff;
-  --color-badge-state-todo-fg: #6c7789;
-  --color-badge-state-todo-border: #b8c0cc;
-  --color-badge-state-none-bg: #f0f2f4;
-  --color-badge-state-none-fg: #555e6d;
-  --color-badge-state-none-border: #b8c0cc;
+  --color-badge-state-todo-fg: #636261;
+  --color-badge-state-todo-border: rgb(0 0 0 / 6%);
+  --color-badge-state-none-bg: #f2f4f2;
+  --color-badge-state-none-fg: #4a4a4a;
+  --color-badge-state-none-border: rgb(0 0 0 / 6%);
   --color-shell-sidebar-bg: #ffffff;
-  --color-shell-sidebar-fg: #1f2328;
-  --color-shell-sidebar-hover: #f0f2f4;
-  --color-shell-sidebar-active: #175fd3;
+  --color-shell-sidebar-fg: #141414;
+  --color-shell-sidebar-hover: rgba(20, 20, 20, 0.05);
+  --color-shell-sidebar-active: #316e50;
   --color-shell-sidebar-fg-active: #ffffff;
-  --text-body: 400 12px/20px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  --text-body-strong: 600 12px/20px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  --text-title: 500 14px/20px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  --text-heading: 600 20px/28px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  --text-caption: 400 12px/16px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  --text-code: 400 12px/20px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  --text-control: 500 14px/22px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --text-body: 400 12px/20px 'Instrument Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  --text-body-strong: 500 12px/20px 'Instrument Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  --text-title: 500 12px/20px 'Instrument Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  --text-heading: 600 12px/20px 'Instrument Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  --text-caption: 400 12px/20px 'Instrument Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  --text-code: 400 12px/20px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --text-control: 500 12px/20px 'Instrument Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
   --radius-none: 0px;
   --radius-control: 6px;
   --radius-surface: 10px;
@@ -577,66 +578,66 @@
   --size-tooltip-max: 240px;
 }
 
-/* 主题包：cockpit · dark —— 驾驶舱基线：极简绿灰（主色 #4b6f5a、亮色 #5cb870），控件 24/28/32、正文 12/20、面板圆角 10。命名描述用途，不复刻外部产品名。 */
+/* 主题包：cockpit · dark —— 驾驶舱基线：森林绿灰（主色 #316e50、画布 #f3f3ef、Instrument Sans/Inter 字族、发丝边 4/6/12%、正文 12/20、面板圆角 10）。命名描述用途，不复刻外部产品名。 */
 [data-brand="cockpit"][data-theme="dark"] {
   --color-text-primary: #eeeeeb;
   --color-text-secondary: #b4b4ac;
-  --color-text-tertiary: #8b8b84;
-  --color-text-placeholder: #919bac;
-  --color-text-disabled: #919bac;
-  --color-text-inverse: #ffffff;
-  --color-text-link: #73cd94;
-  --color-bg-canvas: #0e0e0e;
-  --color-bg-surface: #111110;
+  --color-text-tertiary: #8b918d;
+  --color-text-placeholder: #8b918d;
+  --color-text-disabled: #585853;
+  --color-text-inverse: #0b110e;
+  --color-text-link: #8ee5a1;
+  --color-bg-canvas: #111110;
+  --color-bg-surface: #1c1b19;
   --color-bg-raised: #22221f;
   --color-bg-sunken: #0e0e0e;
-  --color-bg-hover: #22221f;
-  --color-bg-fill-strong: #f0f2f4;
+  --color-bg-hover: rgba(255, 255, 255, 0.06);
+  --color-bg-fill-strong: #242421;
   --color-bg-selected: #14261c;
   --color-bg-mask: rgba(16,24,40,.45);
-  --color-bg-disabled: #f0f2f4;
-  --color-border-hairline: #292926;
-  --color-border-light: #dcdfe5;
-  --color-border-lighter: #f0f2f4;
-  --color-border-extra-light: #f0f2f4;
+  --color-bg-disabled: #0e0e0e;
+  --color-border-hairline: rgb(255 255 255 / 8%);
+  --color-border-light: rgb(255 255 255 / 12%);
+  --color-border-lighter: rgb(255 255 255 / 5%);
+  --color-border-extra-light: rgb(255 255 255 / 5%);
   --color-border-strong: #7d7d73;
-  --color-border-focus: #357a52;
-  --color-border-danger: #d31717;
-  --color-brand-bg: #357a52;
-  --color-brand-bg-hover: #2f7a4e;
+  --color-border-focus: #5cb870;
+  --color-border-danger: #ff6b70;
+  --color-brand-bg: #5cb870;
+  --color-brand-bg-hover: #73cd94;
   --color-brand-bg-soft: #14261c;
-  --color-brand-text: #73cd94;
-  --color-brand-bg-active: #2f7a4e;
-  --color-brand-text-on: #ffffff;
-  --color-danger-bg: #c23a3a;
-  --color-danger-bg-soft: #4a2528;
-  --color-danger-text: #f89898;
-  --color-success-bg: #357a1e;
-  --color-success-bg-soft: #1f3a18;
-  --color-success-text: #95d475;
-  --color-warning-bg: #9c6a17;
-  --color-warning-bg-soft: #3d2f16;
-  --color-warning-text: #eebe77;
-  --color-info-bg: #6c7789;
-  --color-info-bg-soft: #f0f2f4;
-  --color-info-text: #6c7789;
-  --color-badge-state-ok-bg: #175fd3;
-  --color-badge-state-ok-fg: #ffffff;
-  --color-badge-state-ok-border: #175fd3;
-  --color-badge-state-fail-bg: #d31717;
-  --color-badge-state-fail-fg: #ffffff;
-  --color-badge-state-fail-border: #d31717;
-  --color-badge-state-todo-bg: #ffffff;
-  --color-badge-state-todo-fg: #6c7789;
-  --color-badge-state-todo-border: #b8c0cc;
-  --color-badge-state-none-bg: #f0f2f4;
-  --color-badge-state-none-fg: #555e6d;
-  --color-badge-state-none-border: #b8c0cc;
-  --color-shell-sidebar-bg: #ffffff;
-  --color-shell-sidebar-fg: #1f2328;
-  --color-shell-sidebar-hover: #f0f2f4;
-  --color-shell-sidebar-active: #175fd3;
-  --color-shell-sidebar-fg-active: #ffffff;
+  --color-brand-text: #8ee5a1;
+  --color-brand-bg-active: #8ee5a1;
+  --color-brand-text-on: #0b110e;
+  --color-danger-bg: #ff6b70;
+  --color-danger-bg-soft: #3a2122;
+  --color-danger-text: #ff6b70;
+  --color-success-bg: #73cd94;
+  --color-success-bg-soft: #14261c;
+  --color-success-text: #73cd94;
+  --color-warning-bg: #ffd666;
+  --color-warning-bg-soft: #2e2812;
+  --color-warning-text: #ffd666;
+  --color-info-bg: #75beff;
+  --color-info-bg-soft: #122636;
+  --color-info-text: #75beff;
+  --color-badge-state-ok-bg: #5cb870;
+  --color-badge-state-ok-fg: #0b110e;
+  --color-badge-state-ok-border: #5cb870;
+  --color-badge-state-fail-bg: #ff6b70;
+  --color-badge-state-fail-fg: #0b110e;
+  --color-badge-state-fail-border: #ff6b70;
+  --color-badge-state-todo-bg: #1c1b19;
+  --color-badge-state-todo-fg: #b4b4ac;
+  --color-badge-state-todo-border: rgb(255 255 255 / 12%);
+  --color-badge-state-none-bg: #242421;
+  --color-badge-state-none-fg: #b4b4ac;
+  --color-badge-state-none-border: rgb(255 255 255 / 12%);
+  --color-shell-sidebar-bg: #1c1b19;
+  --color-shell-sidebar-fg: #eeeeeb;
+  --color-shell-sidebar-hover: rgba(255, 255, 255, 0.06);
+  --color-shell-sidebar-active: #5cb870;
+  --color-shell-sidebar-fg-active: #0b110e;
   --text-body: 400 14px/22px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   --text-body-strong: 600 14px/22px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   --text-title: 600 16px/24px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
@@ -999,19 +1000,20 @@
 /* table · 默认方案 —— 只写外观，行为与绑定不在本层 */
 /* 组件标准维度：variant=default|bordered|striped（默认/全边框/斑马纹）、density=compact|standard|comfortable
    状态：default / hover / focus-visible / selected / loading / empty / error / disabled */
-:where(.table) {
+:where(.table-shell, .table) {
   --table-row-height: var(--size-row-regular);
   --table-cell-padding-x: var(--space-inset-md);
   --table-cell-padding-y: var(--space-inset-sm);
   --table-bg: var(--color-bg-surface);
-  --table-header-bg: var(--color-bg-sunken);
+  --table-header-bg: var(--color-bg-fill-strong);
   --table-row-hover: var(--color-bg-hover);
   --table-row-selected: var(--color-bg-selected);
   --table-row-stripe: var(--color-bg-sunken);
   --table-divider: var(--color-border-hairline);
+  --table-head-divider: var(--border-hairline) solid var(--color-border-light);
   --table-border-strong: var(--border-hairline) solid var(--color-border-light);
   --table-fg: var(--color-text-primary);
-  --table-header-fg: var(--color-text-primary);
+  --table-header-fg: var(--color-text-tertiary);
   --table-state-fg: var(--color-text-tertiary);
   --table-danger-fg: var(--color-danger-text);
   --table-ring: var(--color-border-focus);
@@ -1019,15 +1021,17 @@
 }
 
 .table-shell { display: grid; gap: var(--space-stack-sm); min-inline-size: 0; border-radius: var(--table-radius); background: var(--table-bg); color: var(--table-fg); }
-.table__scroll { min-inline-size: 0; overflow: auto; border: var(--border-hairline) solid var(--table-divider); border-radius: var(--table-radius); background: var(--table-bg); box-shadow: var(--elevation-raised); scrollbar-width: thin; scrollbar-color: var(--color-border-light) transparent; scrollbar-gutter: stable; }
+.table__scroll { min-inline-size: 0; overflow: auto; border: var(--table-border-strong); border-radius: var(--table-radius); background: var(--table-bg); box-shadow: var(--elevation-raised); scrollbar-width: thin; scrollbar-color: var(--color-border-light) transparent; scrollbar-gutter: stable; }
 .table__scroll:focus-visible { outline: var(--border-strong) solid var(--table-ring); outline-offset: calc(-1 * var(--border-strong)); }
 .table__toolbar { display: flex; align-items: center; gap: var(--space-inline-md); min-block-size: var(--size-row-regular); padding-inline: var(--space-inline-sm); color: var(--table-fg); font: var(--text-body-strong); flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
 .table__toolbar > * { flex: 0 0 auto; }
 
-.table { inline-size: 100%; border-collapse: separate; border-spacing: 0; background: var(--table-bg); color: var(--table-fg); font: var(--text-body); }
+.table { inline-size: 100%; border: 0; border-collapse: separate; border-spacing: 0; background: var(--table-bg); color: var(--table-fg); font: var(--text-body); }
 .table__caption { padding-block: var(--space-stack-sm); text-align: start; color: var(--table-state-fg); font: var(--text-body-strong); caption-side: top; }
 .table__head-cell { position: sticky; inset-block-start: 0; z-index: 1; background: var(--table-header-bg); color: var(--table-header-fg); text-align: start; font: var(--text-body-strong); white-space: nowrap; }
-.table__head-cell, .table__cell { block-size: var(--table-row-height); padding: var(--table-cell-padding-y) var(--table-cell-padding-x); border-block-end: var(--border-hairline) solid var(--table-divider); text-align: start; }
+.table__head-cell, .table__cell { block-size: var(--table-row-height); padding: var(--table-cell-padding-y) var(--table-cell-padding-x); text-align: start; }
+.table__head-cell { border-block-end: var(--table-head-divider); }
+.table__cell { border-block-end: var(--border-hairline) solid var(--table-divider); }
 .table th, .table td { box-sizing: border-box; }
 .table__head-inner { display: flex; align-items: center; justify-content: space-between; gap: var(--space-inline-md); min-block-size: 100%; }
 .table__head-cell.is-align-center, .table__cell.is-align-center { text-align: center; }
@@ -1059,7 +1063,7 @@
 .table__error { color: var(--table-danger-fg); }
 
 /* variant 维度：default 基线 / bordered 全边框 / striped 斑马纹 */
-.table[data-variant="default"] { border-style: solid; }
+.table[data-variant="default"] { border: 0; }
 .table[data-variant="bordered"] .table__head-cell,
 .table[data-variant="bordered"] .table__cell { border-inline-end: var(--border-hairline) solid var(--table-divider); }
 .table[data-variant="bordered"] .table__head-cell:last-child,

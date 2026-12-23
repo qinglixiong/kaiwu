@@ -1,7 +1,7 @@
 {
   "$schema": "a10/theme@2",
   "name": "cockpit",
-  "description": "驾驶舱基线：极简绿灰（主色 #4b6f5a、亮色 #5cb870），控件 24/28/32、正文 12/20、面板圆角 10。命名描述用途，不复刻外部产品名。",
+  "description": "驾驶舱基线：森林绿灰（主色 #316e50、画布 #f3f3ef、Instrument Sans/Inter 字族、发丝边 4/6/12%、正文 12/20、面板圆角 10）。命名描述用途，不复刻外部产品名。",
   "modes": [
     "light",
     "dark"

@@ -104,6 +104,7 @@ export const tokens = {
   borderWidth1: 'var(--border-width-1)',
   borderWidth2: 'var(--border-width-2)',
   fontFamilySans: 'var(--font-family-sans)',
+  fontFamilyInterface: 'var(--font-family-interface)',
   fontFamilyMono: 'var(--font-family-mono)',
   fontWeightRegular: 'var(--font-weight-regular)',
   fontWeightMedium: 'var(--font-weight-medium)',

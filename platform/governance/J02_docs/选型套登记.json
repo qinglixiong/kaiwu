@@ -61,7 +61,7 @@
     },
     "A10_table_standard": {
       "baseline": "design-system/A10_design_system/components/table/default",
-      "baseline_fingerprint": "60ebc0c03139e6b56df87225d726c81ea5293b3ee0ddc8a45f42dfc077315f9b",
+      "baseline_fingerprint": "3e59520904bffbf409b459b8f29bd751cc3b64d6e1bfce6e9a15c45f3bfaaeda",
       "variants": [],
       "compat": {
         "axes": {
@@ -84,7 +84,7 @@
         "matrix": [],
         "note": "同一清单内的标准轴（variant/density）与能力矩阵三态；不是独立选型套目录。基线指纹锁定清单/护照/外观/look.css，后续新增能力须新执行卡并同批更新指纹。"
       },
-      "note": "同一清单内的标准轴（variant/density）与能力矩阵三态；不是独立选型套目录。基线指纹锁定清单/护照/外观/look.css，后续新增能力须新执行卡并同批更新指纹。2026-12-23 S71 标准行容器与表格固定格式：分页单行不换行、单元格默认单行省略与表格表面质感同批更新指纹"
+      "note": "同一清单内的标准轴（variant/density）与能力矩阵三态；不是独立选型套目录。基线指纹锁定清单/护照/外观/look.css，后续新增能力须新执行卡并同批更新指纹。2026-12-23 S71 标准行容器与表格固定格式：分页单行不换行、单元格默认单行省略与表格表面质感同批更新指纹；2026-12-24 驾驶舱主题还原 Qoder 原值并恢复表格 6% 发丝外框/4% 行分隔线，表格令牌作用域收敛到 .table-shell/.table、消除表格自生默认外框，同批更新指纹"
     }
   }
 }

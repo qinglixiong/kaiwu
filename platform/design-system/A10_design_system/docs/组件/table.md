@@ -15,7 +15,7 @@
 
 | 状态 | 中文 | 定义 |
 |---|---|---|
-| `default` | 默认 | root.bg = `var(--color-bg-surface)`<br>header.bg = `var(--color-bg-sunken)`<br>divider = `var(--color-border-hairline)` |
+| `default` | 默认 | root.bg = `var(--color-bg-surface)`<br>header.bg = `var(--color-bg-fill-strong)`<br>header.fg = `var(--color-text-tertiary)`<br>divider = `var(--color-border-hairline)` |
 | `hover` | 悬停 | row.bg = `var(--color-bg-hover)` |
 | `active` | 按下 | 不适用 |
 | `focus-visible` | 键盘聚焦 | cell.ring = `var(--color-border-focus)` |
@@ -46,9 +46,9 @@
 
 ## 组件令牌
 
-16 个，全部就地定义在 `look.css`：
+17 个，全部就地定义在 `look.css`：
 
-`--table-row-height`、`--table-cell-padding-x`、`--table-cell-padding-y`、`--table-bg`、`--table-header-bg`、`--table-row-hover`、`--table-row-selected`、`--table-row-stripe`、`--table-divider`、`--table-border-strong`、`--table-fg`、`--table-header-fg`、`--table-state-fg`、`--table-danger-fg`、`--table-ring`、`--table-radius`
+`--table-row-height`、`--table-cell-padding-x`、`--table-cell-padding-y`、`--table-bg`、`--table-header-bg`、`--table-row-hover`、`--table-row-selected`、`--table-row-stripe`、`--table-divider`、`--table-head-divider`、`--table-border-strong`、`--table-fg`、`--table-header-fg`、`--table-state-fg`、`--table-danger-fg`、`--table-ring`、`--table-radius`
 
 ## 布局
 

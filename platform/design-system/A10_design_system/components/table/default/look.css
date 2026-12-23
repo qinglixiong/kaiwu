@@ -1,19 +1,20 @@
 /* table · 默认方案 —— 只写外观，行为与绑定不在本层 */
 /* 组件标准维度：variant=default|bordered|striped（默认/全边框/斑马纹）、density=compact|standard|comfortable
    状态：default / hover / focus-visible / selected / loading / empty / error / disabled */
-:where(.table) {
+:where(.table-shell, .table) {
   --table-row-height: var(--size-row-regular);
   --table-cell-padding-x: var(--space-inset-md);
   --table-cell-padding-y: var(--space-inset-sm);
   --table-bg: var(--color-bg-surface);
-  --table-header-bg: var(--color-bg-sunken);
+  --table-header-bg: var(--color-bg-fill-strong);
   --table-row-hover: var(--color-bg-hover);
   --table-row-selected: var(--color-bg-selected);
   --table-row-stripe: var(--color-bg-sunken);
   --table-divider: var(--color-border-hairline);
+  --table-head-divider: var(--border-hairline) solid var(--color-border-light);
   --table-border-strong: var(--border-hairline) solid var(--color-border-light);
   --table-fg: var(--color-text-primary);
-  --table-header-fg: var(--color-text-primary);
+  --table-header-fg: var(--color-text-tertiary);
   --table-state-fg: var(--color-text-tertiary);
   --table-danger-fg: var(--color-danger-text);
   --table-ring: var(--color-border-focus);
@@ -21,15 +22,17 @@
 }
 
 .table-shell { display: grid; gap: var(--space-stack-sm); min-inline-size: 0; border-radius: var(--table-radius); background: var(--table-bg); color: var(--table-fg); }
-.table__scroll { min-inline-size: 0; overflow: auto; border: var(--border-hairline) solid var(--table-divider); border-radius: var(--table-radius); background: var(--table-bg); box-shadow: var(--elevation-raised); scrollbar-width: thin; scrollbar-color: var(--color-border-light) transparent; scrollbar-gutter: stable; }
+.table__scroll { min-inline-size: 0; overflow: auto; border: var(--table-border-strong); border-radius: var(--table-radius); background: var(--table-bg); box-shadow: var(--elevation-raised); scrollbar-width: thin; scrollbar-color: var(--color-border-light) transparent; scrollbar-gutter: stable; }
 .table__scroll:focus-visible { outline: var(--border-strong) solid var(--table-ring); outline-offset: calc(-1 * var(--border-strong)); }
 .table__toolbar { display: flex; align-items: center; gap: var(--space-inline-md); min-block-size: var(--size-row-regular); padding-inline: var(--space-inline-sm); color: var(--table-fg); font: var(--text-body-strong); flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
 .table__toolbar > * { flex: 0 0 auto; }
 
-.table { inline-size: 100%; border-collapse: separate; border-spacing: 0; background: var(--table-bg); color: var(--table-fg); font: var(--text-body); }
+.table { inline-size: 100%; border: 0; border-collapse: separate; border-spacing: 0; background: var(--table-bg); color: var(--table-fg); font: var(--text-body); }
 .table__caption { padding-block: var(--space-stack-sm); text-align: start; color: var(--table-state-fg); font: var(--text-body-strong); caption-side: top; }
 .table__head-cell { position: sticky; inset-block-start: 0; z-index: 1; background: var(--table-header-bg); color: var(--table-header-fg); text-align: start; font: var(--text-body-strong); white-space: nowrap; }
-.table__head-cell, .table__cell { block-size: var(--table-row-height); padding: var(--table-cell-padding-y) var(--table-cell-padding-x); border-block-end: var(--border-hairline) solid var(--table-divider); text-align: start; }
+.table__head-cell, .table__cell { block-size: var(--table-row-height); padding: var(--table-cell-padding-y) var(--table-cell-padding-x); text-align: start; }
+.table__head-cell { border-block-end: var(--table-head-divider); }
+.table__cell { border-block-end: var(--border-hairline) solid var(--table-divider); }
 .table th, .table td { box-sizing: border-box; }
 .table__head-inner { display: flex; align-items: center; justify-content: space-between; gap: var(--space-inline-md); min-block-size: 100%; }
 .table__head-cell.is-align-center, .table__cell.is-align-center { text-align: center; }
@@ -61,7 +64,7 @@
 .table__error { color: var(--table-danger-fg); }
 
 /* variant 维度：default 基线 / bordered 全边框 / striped 斑马纹 */
-.table[data-variant="default"] { border-style: solid; }
+.table[data-variant="default"] { border: 0; }
 .table[data-variant="bordered"] .table__head-cell,
 .table[data-variant="bordered"] .table__cell { border-inline-end: var(--border-hairline) solid var(--table-divider); }
 .table[data-variant="bordered"] .table__head-cell:last-child,

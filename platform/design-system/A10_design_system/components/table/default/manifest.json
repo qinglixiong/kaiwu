@@ -311,6 +311,7 @@
     "--table-row-selected",
     "--table-row-stripe",
     "--table-divider",
+    "--table-head-divider",
     "--table-border-strong",
     "--table-fg",
     "--table-header-fg",

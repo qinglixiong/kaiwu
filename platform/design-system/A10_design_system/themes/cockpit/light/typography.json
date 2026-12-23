@@ -2,7 +2,7 @@
   "text": {
     "body": {
       "$value": {
-        "fontFamily": "{font-family.sans}",
+        "fontFamily": "{font-family.interface}",
         "fontSize": "{font-size.12}",
         "lineHeight": "{line-height.20}",
         "fontWeight": "{font-weight.regular}"
@@ -10,42 +10,50 @@
     },
     "body-strong": {
       "$value": {
-        "fontFamily": "{font-family.sans}",
+        "fontFamily": "{font-family.interface}",
         "fontSize": "{font-size.12}",
         "lineHeight": "{line-height.20}",
-        "fontWeight": "{font-weight.semibold}"
+        "fontWeight": "{font-weight.medium}"
       }
     },
     "title": {
       "$value": {
-        "fontFamily": "{font-family.sans}",
-        "fontSize": "{font-size.14}",
+        "fontFamily": "{font-family.interface}",
+        "fontSize": "{font-size.12}",
         "lineHeight": "{line-height.20}",
         "fontWeight": "{font-weight.medium}"
       }
     },
     "heading": {
       "$value": {
-        "fontFamily": "{font-family.sans}",
-        "fontSize": "{font-size.20}",
-        "lineHeight": "{line-height.28}",
+        "fontFamily": "{font-family.interface}",
+        "fontSize": "{font-size.12}",
+        "lineHeight": "{line-height.20}",
         "fontWeight": "{font-weight.semibold}"
       }
     },
     "caption": {
       "$value": {
-        "fontFamily": "{font-family.sans}",
+        "fontFamily": "{font-family.interface}",
         "fontSize": "{font-size.12}",
-        "lineHeight": "{line-height.16}",
+        "lineHeight": "{line-height.20}",
         "fontWeight": "{font-weight.regular}"
       }
     },
     "code": {
       "$value": {
-        "fontFamily": "{font-family.sans}",
+        "fontFamily": "{font-family.mono}",
         "fontSize": "{font-size.12}",
         "lineHeight": "{line-height.20}",
         "fontWeight": "{font-weight.regular}"
+      }
+    },
+    "control": {
+      "$value": {
+        "fontFamily": "{font-family.interface}",
+        "fontSize": "{font-size.12}",
+        "lineHeight": "{line-height.20}",
+        "fontWeight": "{font-weight.medium}"
       }
     }
   }

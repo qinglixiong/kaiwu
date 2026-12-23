@@ -3,8 +3,8 @@
   "component": "table",
   "recipe": "default",
   "version": "0.2.0",
-  "lookCssSha256": "436e3f36db671d1da84c67dbcaf6c468410bc326eb0912e4aa8f5950726c2994",
-  "tokensCssSha256": "8baa16677ef4c94868228dae63b5dc73276c141bce69db5f0b872042fa74b906",
+  "lookCssSha256": "20a8f71e456614a401596392513948cfd78efa1c1c3fdc6ad72fdbe97a217d54",
+  "tokensCssSha256": "0fab9bd9a597a06cfff31c846fd3166cf22fbb327b6b39bd4e483a5912065906",
   "previews": {
     "base": {
       "capability": "base",

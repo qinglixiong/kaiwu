@@ -188,6 +188,29 @@ for (const name of themes) {
       errors.push(`${name}·${mode}: ${e.message}`);
     }
   }
+
+  /* 主题视觉基线锁定：改色板/字体/边框/圆角须治理评审并同批更新 baseline.json */
+  const baselineFile = path.join(themeDir, 'baseline.json');
+  if (fs.existsSync(baselineFile)) {
+    const baselineRaw = fs.readFileSync(baselineFile, 'utf8');
+    if (Buffer.byteLength(baselineRaw) > 32768) errors.push(`${name}: baseline.json 超过 32KB 预算`);
+    const baseline = JSON.parse(baselineRaw);
+    if (baseline.theme !== name) errors.push(`${name}: baseline.theme 与目录不一致（${baseline.theme}）`);
+    for (const [key, want] of Object.entries(baseline.palette || {})) {
+      const got = JSON.parse(fs.readFileSync(paletteFile, 'utf8'))[key];
+      if (got !== want) errors.push(`${name}: 主题视觉基线漂移 palette.${key}（期望 ${want}，实际 ${got ?? '缺失'}）`);
+    }
+    for (const mode of ['light', 'dark']) {
+      const ctx = resolveContext(name, mode);
+      for (const [role, want] of Object.entries(baseline.roles?.[mode] || {})) {
+        const entry = ctx.roles.get(role);
+        const got = entry?.resolved;
+        if (JSON.stringify(got) !== JSON.stringify(want)) {
+          errors.push(`${name}·${mode}: 主题视觉基线漂移 ${role}（期望 ${JSON.stringify(want)}，实际 ${JSON.stringify(got)}）`);
+        }
+      }
+    }
+  }
 }
 
 /* ---------- 生成物同步与体量预算 ---------- */

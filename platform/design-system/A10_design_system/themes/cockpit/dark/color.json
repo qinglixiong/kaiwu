@@ -8,7 +8,7 @@
         "$value": "{palette.d-brand-hover}"
       },
       "bg-active": {
-        "$value": "{palette.d-brand-hover}"
+        "$value": "{palette.d-brand-active}"
       },
       "bg-soft": {
         "$value": "{palette.d-brand-soft}"
@@ -21,20 +21,29 @@
       }
     },
     "border": {
-      "focus": {
-        "$value": "{palette.d-brand}"
-      },
       "hairline": {
         "$value": "{palette.d-border-hairline}"
       },
+      "light": {
+        "$value": "{palette.d-border-light}"
+      },
+      "lighter": {
+        "$value": "{palette.d-border-subtle}"
+      },
+      "extra-light": {
+        "$value": "{palette.d-border-subtle}"
+      },
       "strong": {
         "$value": "{palette.d-border-strong}"
+      },
+      "focus": {
+        "$value": "{palette.d-brand}"
+      },
+      "danger": {
+        "$value": "{palette.d-danger}"
       }
     },
     "text": {
-      "link": {
-        "$value": "{palette.d-brand-text}"
-      },
       "primary": {
         "$value": "{palette.d-text-primary}"
       },
@@ -43,6 +52,18 @@
       },
       "tertiary": {
         "$value": "{palette.d-text-tertiary}"
+      },
+      "placeholder": {
+        "$value": "{palette.d-text-tertiary}"
+      },
+      "disabled": {
+        "$value": "{palette.d-text-disabled}"
+      },
+      "inverse": {
+        "$value": "{palette.d-text-on}"
+      },
+      "link": {
+        "$value": "{palette.d-brand-text}"
       }
     },
     "bg": {
@@ -61,41 +82,126 @@
       "hover": {
         "$value": "{palette.d-bg-hover}"
       },
+      "fill-strong": {
+        "$value": "{palette.d-bg-fill-strong}"
+      },
       "selected": {
-        "$value": "{palette.d-bg-selected}"
+        "$value": "{palette.d-brand-soft}"
+      },
+      "mask": {
+        "$value": "{color.scrim}"
+      },
+      "disabled": {
+        "$value": "{palette.d-bg-sunken}"
       }
     },
     "danger": {
       "bg": {
-        "$value": "{palette.d-danger-bg}"
+        "$value": "{palette.d-danger}"
       },
       "bg-soft": {
         "$value": "{palette.d-danger-soft}"
       },
       "text": {
-        "$value": "{palette.d-danger-text}"
+        "$value": "{palette.d-danger}"
       }
     },
     "success": {
       "bg": {
-        "$value": "{palette.d-success-bg}"
+        "$value": "{palette.d-success}"
       },
       "bg-soft": {
         "$value": "{palette.d-success-soft}"
       },
       "text": {
-        "$value": "{palette.d-success-text}"
+        "$value": "{palette.d-success}"
       }
     },
     "warning": {
       "bg": {
-        "$value": "{palette.d-warning-bg}"
+        "$value": "{palette.d-warning}"
       },
       "bg-soft": {
         "$value": "{palette.d-warning-soft}"
       },
       "text": {
-        "$value": "{palette.d-warning-text}"
+        "$value": "{palette.d-warning}"
+      }
+    },
+    "info": {
+      "bg": {
+        "$value": "{palette.d-info}"
+      },
+      "bg-soft": {
+        "$value": "{palette.d-info-soft}"
+      },
+      "text": {
+        "$value": "{palette.d-info}"
+      }
+    },
+    "badge": {
+      "state": {
+        "ok": {
+          "bg": {
+            "$value": "{palette.d-brand}"
+          },
+          "fg": {
+            "$value": "{palette.d-text-on}"
+          },
+          "border": {
+            "$value": "{palette.d-brand}"
+          }
+        },
+        "fail": {
+          "bg": {
+            "$value": "{palette.d-danger}"
+          },
+          "fg": {
+            "$value": "{palette.d-text-on}"
+          },
+          "border": {
+            "$value": "{palette.d-danger}"
+          }
+        },
+        "todo": {
+          "bg": {
+            "$value": "{palette.d-bg-surface}"
+          },
+          "fg": {
+            "$value": "{palette.d-text-secondary}"
+          },
+          "border": {
+            "$value": "{palette.d-border-light}"
+          }
+        },
+        "none": {
+          "bg": {
+            "$value": "{palette.d-bg-fill-strong}"
+          },
+          "fg": {
+            "$value": "{palette.d-text-secondary}"
+          },
+          "border": {
+            "$value": "{palette.d-border-light}"
+          }
+        }
+      }
+    },
+    "shell": {
+      "sidebar-bg": {
+        "$value": "{palette.d-bg-surface}"
+      },
+      "sidebar-fg": {
+        "$value": "{palette.d-text-primary}"
+      },
+      "sidebar-hover": {
+        "$value": "{palette.d-bg-hover}"
+      },
+      "sidebar-active": {
+        "$value": "{palette.d-brand}"
+      },
+      "sidebar-fg-active": {
+        "$value": "{palette.d-text-on}"
       }
     }
   }

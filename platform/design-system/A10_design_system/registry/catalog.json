@@ -585,7 +585,7 @@
         "neutral",
         "danger"
       ],
-      "componentTokens": 16
+      "componentTokens": 17
     },
     {
       "component": "tabs",
