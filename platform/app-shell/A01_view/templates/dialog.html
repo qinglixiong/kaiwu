@@ -1,9 +1,11 @@
 <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="confirm-title" data-size="md" data-state="open">
-  <div class="dialog__overlay"></div>
+  <div class="dialog__overlay" aria-hidden="true"></div>
   <div class="dialog__surface">
-    <h2 class="dialog__title" id="confirm-title">确认删除</h2>
+    <div class="dialog__header">
+      <h2 class="dialog__title" id="confirm-title">确认删除</h2>
+    </div>
+    <button class="dialog__close" type="button" aria-label="关闭"></button>
     <div class="dialog__body">删除后不可恢复。</div>
     <div class="dialog__footer"></div>
-    <button class="dialog__close" type="button" aria-label="关闭"></button>
   </div>
 </div>

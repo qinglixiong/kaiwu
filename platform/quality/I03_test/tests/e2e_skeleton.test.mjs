@@ -199,7 +199,7 @@ test('硬约束机检：端侧代码不自造输入框，只经 A02 意图与 A1
   const ids = new Set(dist.intents.map((i) => i.id));
   for (const id of STATE_INTENT_IDS) assert.ok(ids.has(id), `A03 使用了契约外意图：${id}`);
   // 输入框结构唯一源（A01）与外观唯一源（A10）仍在位且带合法 input 外壳/样式（只读核对，不改）
-  const shell = fs.readFileSync(path.resolve(here, '../../../app-shell/A01_view/shells/input.html'), 'utf8');
+  const shell = fs.readFileSync(path.resolve(here, '../../../app-shell/A01_view/templates/input.html'), 'utf8');
   assert.match(shell, /class="input"/);
   assert.match(shell, /class="input__field"/);
   const look = fs.readFileSync(path.resolve(here, '../../../design-system/A10_design_system/components/input/default/look.css'), 'utf8');

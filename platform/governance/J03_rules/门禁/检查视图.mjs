@@ -9,7 +9,7 @@
  *   R-VW-03 意图对齐：引用的意图必须在 A02 契约里，且 owner 与组件一致
  *   R-VW-04 纯视图：外壳不含脚本、事件属性、内联样式、颜色/像素字面量
  *   R-VW-05 不复制外观：契约里不得出现 states/anatomy 等 A10 职责字段
- *   R-VW-06 生成物一致：shells/文档/分发包/预览页必须与契约同步
+ *   R-VW-06 生成物一致：templates/文档/分发包/预览页必须与契约同步
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -59,22 +59,22 @@ for (const n of Object.keys(comps)) if (!designComps.includes(n)) errors.push(`�
 // Select 标准组件根元素为 div[role=combobox]，见 contracts/components.json）。
 const ELEMENTS = new Set(['a','article','aside','button','caption','dialog','div','fieldset','footer','form','h1','h2','h3','h4','h5','h6','header','input','label','legend','li','main','nav','ol','p','section','span','table','tbody','td','tfoot','th','thead','tr','ul']);
 const ROLES = new Set(['', 'alert', 'banner', 'combobox', 'contentinfo', 'dialog', 'grid', 'group', 'listbox', 'main', 'menu', 'navigation', 'status', 'tab', 'tablist', 'tabpanel', 'tooltip']);
-const shellDir = path.join(target, 'shells');
+const templateDir = path.join(target, 'templates');
 for (const [name, c] of Object.entries(comps)) {
   // R-VW-02
   if (!ELEMENTS.has(c.element)) errors.push(`${name}: 根元素不在语义白名单：${c.element}`);
   if (!ROLES.has(c.role || '')) errors.push(`${name}: 角色不在白名单：${c.role}`);
   if (c.role === 'button' && c.element !== 'button') errors.push(`${name}: 用 <${c.element} role="button"> 冒充按钮，直接改用 <button>`);
-  const shellPath = path.join(shellDir, `${name}.html`);
-  if (!fs.existsSync(shellPath)) { errors.push(`${name}: 缺少 shells/${name}.html`); continue; }
-  const html = fs.readFileSync(shellPath, 'utf8');
-  if (!html.includes(`<${c.element}`)) errors.push(`${name}: 外壳里找不到根元素 <${c.element}>`);
+  const templatePath = path.join(templateDir, `${name}.html`);
+  if (!fs.existsSync(templatePath)) { errors.push(`${name}: 缺少 templates/${name}.html`); continue; }
+  const html = fs.readFileSync(templatePath, 'utf8');
+  if (!html.includes(`<${c.element}`)) errors.push(`${name}: 模板里找不到根元素 <${c.element}>`);
   for (const [k, v] of Object.entries(c.attrs || {})) {
-    if (!html.includes(`${k}="${v.split('{{')[0]}`) && !html.includes(`${k}=`)) errors.push(`${name}: 外壳缺少必需属性 ${k}`);
+    if (!html.includes(`${k}="${v.split('{{')[0]}`) && !html.includes(`${k}=`)) errors.push(`${name}: 模板缺少必需属性 ${k}`);
   }
-  if (c.role && !new RegExp(`role="${c.role}"`).test(html)) errors.push(`${name}: 外壳缺少 role="${c.role}"`);
-  for (const d of c.dataAttributes || []) if (!html.includes(d + '=')) errors.push(`${name}: 外壳缺少状态属性 ${d}`);
-  for (const slot of c.slots || []) if (!new RegExp(`(class="[^"]*${slot}|\\{\\{${slot}\\}\\})`).test(html)) errors.push(`${name}: 外壳缺槽位 ${slot}`);
+  if (c.role && !new RegExp(`role="${c.role}"`).test(html)) errors.push(`${name}: 模板缺少 role="${c.role}"`);
+  for (const d of c.dataAttributes || []) if (!html.includes(d + '=')) errors.push(`${name}: 模板缺少状态属性 ${d}`);
+  for (const slot of c.slots || []) if (!new RegExp(`(class="[^"]*${slot}|\\{\\{${slot}\\}\\}|<!--\\s*slot:\\s*${slot}\\s*-->)`).test(html)) errors.push(`${name}: 模板缺槽位 ${slot}`);
 
   // R-VW-03
   for (const id of c.intents || []) {
@@ -84,12 +84,12 @@ for (const [name, c] of Object.entries(comps)) {
   }
 
   // R-VW-04
-  if (/<script/i.test(html)) errors.push(`${name}: 外壳含 <script>`);
-  if (/\son[a-z]+\s*=/i.test(html)) errors.push(`${name}: 外壳含内联事件属性`);
-  if (/\sstyle\s*=/.test(html)) errors.push(`${name}: 外壳含 style 属性`);
-  if (/javascript:/i.test(html)) errors.push(`${name}: 外壳含 javascript: 链接`);
-  if (/#[0-9a-f]{3,8}\b/i.test(html)) errors.push(`${name}: 外壳含颜色字面量`);
-  if (/\b\d+px\b/.test(html)) errors.push(`${name}: 外壳含像素字面量`);
+  if (/<script/i.test(html)) errors.push(`${name}: 模板含 <script>`);
+  if (/\son[a-z]+\s*=/i.test(html)) errors.push(`${name}: 模板含内联事件属性`);
+  if (/\sstyle\s*=/.test(html)) errors.push(`${name}: 模板含 style 属性`);
+  if (/javascript:/i.test(html)) errors.push(`${name}: 模板含 javascript: 链接`);
+  if (/#[0-9a-f]{3,8}\b/i.test(html)) errors.push(`${name}: 模板含颜色字面量`);
+  if (/\b\d+px\b/.test(html)) errors.push(`${name}: 模板含像素字面量`);
 
   // R-VW-05
   for (const banned of ['states', 'anatomy', 'look', 'tokens']) {
@@ -108,8 +108,8 @@ for (const [name, c] of Object.entries(comps)) {
 
 // R-VW-09 页面骨架：跳转主内容、唯一 main、单一 h1、三态槽、纯结构
 for (const [pname, pg] of Object.entries(pagesDoc.pages || {})) {
-  const f = path.join(shellDir, `page.${pname}.html`);
-  if (!fs.existsSync(f)) { errors.push(`页面 ${pname}: 缺少 shells/page.${pname}.html`); continue; }
+  const f = path.join(templateDir, `page.${pname}.html`);
+  if (!fs.existsSync(f)) { errors.push(`页面 ${pname}: 缺少 templates/page.${pname}.html`); continue; }
   const h = fs.readFileSync(f, 'utf8');
   if (!new RegExp(`<a[^>]+class="skip-link"[^>]+href="#${pg.skipLink.target}"`).test(h)) errors.push(`页面 ${pname}: 缺跳到主内容的链接（href=#${pg.skipLink.target}）`);
   const mains = h.match(/<main\b/g) || [];
@@ -126,7 +126,7 @@ for (const [pname, pg] of Object.entries(pagesDoc.pages || {})) {
 // R-VW-06
 const build = spawnSync(process.execPath, [path.join(rootDir, 'delivery/I01_build/generators/view/build.mjs'), '--check'], { encoding: 'utf8' });
 if (build.status !== 0) {
-  errors.push('视图生成物与契约不一致（跑 build-view.mjs 重生成）');
+  errors.push('视图生成物与契约不一致（跑 platform/delivery/I01_build/generators/view/build.mjs 重生成）');
   if (build.stdout) process.stdout.write(build.stdout);
 }
 

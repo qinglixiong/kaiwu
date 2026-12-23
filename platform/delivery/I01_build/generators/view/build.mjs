@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** 生成 A01 视图层产物：shells/*.html（组件 + 页面骨架）、docs/视图契约对照表.md、dist/view-contracts.json
+/** 生成 A01 视图层产物：templates/*.html（组件结构模板 + 页面骨架）、docs/视图契约对照表.md、dist/view-contracts.json
  *  真源只有 contracts/：components.json（组件结构）+ pages.json（页面骨架）+ apg.json（APG 白名单）。
  *  本脚本不认识具体组件名：组件外观从 A10 各组件目录的 default/look.css 自动发现，样例从契约的 sample 取。 */
 import fs from 'node:fs';
@@ -62,14 +62,14 @@ ${landmarks.join('\n')}
 };
 
 const outputs = new Map();
-const shellsDir = path.join(A01, 'shells');
-fs.mkdirSync(shellsDir, { recursive: true });
+const templatesDir = path.join(A01, 'templates');
+fs.mkdirSync(templatesDir, { recursive: true });
 
 for (const [name, c] of Object.entries(contracts.components)) {
-  outputs.set(path.join(shellsDir, `${name}.html`), fill(c.markup, c.sample || {}) + '\n');
+  outputs.set(path.join(templatesDir, `${name}.html`), fill(c.markup, c.sample || {}) + '\n');
 }
 for (const [name, p] of Object.entries(pagesDoc.pages || {})) {
-  outputs.set(path.join(shellsDir, `page.${name}.html`), pageShell(name, p));
+  outputs.set(path.join(templatesDir, `page.${name}.html`), pageShell(name, p));
 }
 
 const rows = Object.entries(contracts.components).map(([n, c]) =>
@@ -113,7 +113,7 @@ const blocks = Object.entries(contracts.components).map(([n, c]) => {
   const apg = apgDoc.patterns[c.apg];
   return `<section class="block"><h2>${n} <span class="chip">${c.element}${c.role ? ' · ' + c.role : ''} · ${c.apg}</span></h2>${html}<details><summary>语义与约束</summary><ul>${c.constraints.map((x) => `<li>${x}</li>`).join('')}</ul><p class="mono">APG：${apg ? apg.zh : '未登记'} · 可读名称来源：${c.nameFrom.join(' / ')} · 意图：${c.intents.join(' / ') || '—'}</p></details></section>`;
 }).join('\n');
-const pageBlocks = Object.entries(pagesDoc.pages || {}).map(([n, p]) => `<section class="block"><h2>页面骨架 ${n} <span class="chip">${p.landmarks.length} 个 landmark · ${p.states.length} 态</span></h2><pre class="mono">${outputs.get(path.join(shellsDir, `page.${n}.html`)).replace(/[<>&]/g, (m) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[m]))}</pre></section>`).join('\n');
+const pageBlocks = Object.entries(pagesDoc.pages || {}).map(([n, p]) => `<section class="block"><h2>页面骨架 ${n} <span class="chip">${p.landmarks.length} 个 landmark · ${p.states.length} 态</span></h2><pre class="mono">${outputs.get(path.join(templatesDir, `page.${n}.html`)).replace(/[<>&]/g, (m) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[m]))}</pre></section>`).join('\n');
 
 const page = `<!DOCTYPE html>
 <html lang="zh-CN" data-brand="cockpit"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -155,7 +155,7 @@ for (const [file, content] of outputs) {
 }
 if (checkOnly) {
   if (stale) { console.log(`视图生成物检查失败：${stale} 个文件不一致`); process.exit(1); }
-  console.log('✓ 视图生成物一致：shells（含页面骨架）、对照表、分发包、预览页');
+  console.log('✓ 视图生成物一致：templates（含页面骨架）、对照表、分发包、预览页');
 } else {
-  console.log(`✓ 已生成 ${Object.keys(contracts.components).length} 个组件外壳、${Object.keys(pagesDoc.pages || {}).length} 个页面骨架、对照表、分发包与预览页`);
+  console.log(`✓ 已生成 ${Object.keys(contracts.components).length} 个组件结构模板、${Object.keys(pagesDoc.pages || {}).length} 个页面骨架、对照表、分发包与预览页`);
 }

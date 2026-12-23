@@ -72,7 +72,7 @@
         "错误信息用 aria-describedby 关联",
         "占位符不得替代标签"
       ],
-      "markup": "<div class=\"input\" data-size=\"md\" data-state=\"default\" data-invalid=\"false\">\n  <label class=\"input__label\" for=\"{{id}}\">{{label}}</label>\n  <input class=\"input__field\" id=\"{{id}}\" type=\"text\" autocomplete=\"off\" aria-describedby=\"{{id}}-hint {{id}}-error\" />\n  <p class=\"input__hint\" id=\"{{id}}-hint\">{{hint}}</p>\n  <p class=\"input__error\" id=\"{{id}}-error\" hidden>{{error}}</p>\n</div>",
+      "markup": "<div class=\"input\" data-size=\"md\" data-state=\"default\" data-invalid=\"false\">\n  <label class=\"input__label\" for=\"{{id}}\">{{label}}</label>\n  <input class=\"input__field\" id=\"{{id}}\" type=\"text\" autocomplete=\"off\" aria-describedby=\"{{id}}-hint {{id}}-error\" />\n  <p class=\"input__hint\" id=\"{{id}}-hint\">{{hint}}</p>\n  <p class=\"input__error\" id=\"{{id}}-error\" role=\"alert\" hidden>{{error}}</p>\n</div>",
       "apg": "textbox",
       "nameFrom": [
         "label"
@@ -90,8 +90,7 @@
       "role": "combobox",
       "attrs": {
         "aria-haspopup": "listbox",
-        "aria-expanded": "false",
-        "tabindex": "0"
+        "aria-expanded": "false"
       },
       "dataAttributes": [
         "data-size",
@@ -114,7 +113,7 @@
         "展开时 aria-expanded=true",
         "选项用 aria-selected 标记"
       ],
-      "markup": "<div class=\"select\" role=\"combobox\" tabindex=\"0\" aria-haspopup=\"listbox\" aria-expanded=\"false\" aria-labelledby=\"{{id}}-label\" data-size=\"md\" data-state=\"default\" data-open=\"false\">\n  <span class=\"select__label\" id=\"{{id}}-label\">{{label}}</span>\n  <span class=\"select__field\">\n    <span class=\"select__value\">{{value}}</span>\n  </span>\n  <div class=\"select__menu\" role=\"listbox\" hidden>{{popup}}</div>\n</div>",
+      "markup": "<div class=\"select\" data-size=\"md\" data-state=\"default\" data-open=\"false\" data-invalid=\"false\">\n  <label class=\"select__label\" for=\"{{id}}\">{{label}}</label>\n  <button class=\"select__field\" type=\"button\" id=\"{{id}}\" role=\"combobox\" aria-haspopup=\"listbox\" aria-expanded=\"false\" aria-controls=\"{{id}}-listbox\">\n    <span class=\"select__value\">{{value}}</span>\n    <svg class=\"select__chevron\" width=\"14\" height=\"14\" aria-hidden=\"true\"><use href=\"#icon-chevron-down\"/></svg>\n  </button>\n  <ul class=\"select__menu\" id=\"{{id}}-listbox\" role=\"listbox\">\n    <li class=\"select__option\" role=\"option\" data-value=\"{{value}}\" aria-selected=\"true\">{{value}}</li>\n  </ul>\n</div>",
       "apg": "combobox",
       "nameFrom": [
         "label"
@@ -197,7 +196,7 @@
         "列宽手柄使用 role=separator + aria-orientation=vertical + 键盘 ArrowLeft/ArrowRight",
         "未知属性与非法枚举直接报错；不输出未登记暗参数"
       ],
-      "markup": "<div class=\"table-shell\" data-variant=\"default\" data-density=\"standard\" data-mode=\"client\" data-state=\"default\">\n  <div class=\"table__toolbar\" role=\"toolbar\" aria-label=\"表格工具栏\" hidden></div>\n  <div class=\"table__scroll\" role=\"region\" aria-label=\"订单列表\" tabindex=\"0\">\n    <table class=\"table\">\n      <caption class=\"table__caption\">{{caption}}</caption>\n      <thead class=\"table__head\">\n        <tr>\n          <th scope=\"col\" class=\"table__head-cell header-cell\" aria-sort=\"ascending\"><button type=\"button\" class=\"table__sort\">{{column}}</button></th>\n        </tr>\n      </thead>\n      <tbody class=\"table__body\">\n        <tr class=\"table__row\" aria-selected=\"true\"><td class=\"table__cell\">{{cell}}</td></tr>\n      </tbody>\n      <tfoot class=\"table__footer\">\n        <tr><td class=\"table__state\" colspan=\"1\">{{footer}}</td></tr>\n      </tfoot>\n    </table>\n    <p class=\"table__empty\" hidden>{{empty}}</p>\n    <p class=\"table__loading\" hidden>{{loading}}</p>\n    <p class=\"table__error\" hidden>{{error}}</p>\n  </div>\n</div>",
+      "markup": "<div class=\"table-shell\" data-variant=\"default\" data-density=\"standard\" data-mode=\"client\" data-state=\"default\">\n  <div class=\"table__toolbar\" role=\"toolbar\" aria-label=\"表格工具栏\"><!-- slot: toolbar --></div>\n  <div class=\"table__scroll\" role=\"region\" aria-label=\"订单列表\" tabindex=\"0\">\n    <table class=\"table\">\n      <caption class=\"table__caption\">{{caption}}</caption>\n      <thead class=\"table__head\">\n        <tr>\n          <th scope=\"col\" class=\"table__head-cell\"><!-- slot: header-cell --><span class=\"table__head-inner\"><button type=\"button\" class=\"table__sort\">{{column}}</button></span></th>\n        </tr>\n      </thead>\n      <tbody class=\"table__body\">\n        <tr class=\"table__row\"><td class=\"table__cell\">{{cell}}</td></tr>\n        <tr class=\"table__state-row\" hidden><td class=\"table__state table__empty\">{{empty}}</td></tr>\n        <tr class=\"table__state-row\" hidden><td class=\"table__state table__loading\">{{loading}}</td></tr>\n        <tr class=\"table__state-row\" hidden><td class=\"table__state table__error\" role=\"alert\">{{error}}</td></tr>\n      </tbody>\n    </table>\n  </div>\n  <div class=\"table__pagination\" hidden><!-- slot: footer --></div>\n</div>",
       "apg": "table",
       "nameFrom": [
         "caption",
@@ -242,7 +241,7 @@
         "打开后焦点进入对话框，关闭后归还触发元素（A02 负责）",
         "关闭按钮 aria-label=关闭"
       ],
-      "markup": "<div class=\"dialog\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"{{id}}-title\" data-size=\"md\" data-state=\"open\">\n  <div class=\"dialog__overlay\"></div>\n  <div class=\"dialog__surface\">\n    <h2 class=\"dialog__title\" id=\"{{id}}-title\">{{title}}</h2>\n    <div class=\"dialog__body\">{{body}}</div>\n    <div class=\"dialog__footer\">{{actions}}</div>\n    <button class=\"dialog__close\" type=\"button\" aria-label=\"关闭\">{{icon}}</button>\n  </div>\n</div>",
+      "markup": "<div class=\"dialog\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"{{id}}-title\" data-size=\"md\" data-state=\"open\">\n  <div class=\"dialog__overlay\" aria-hidden=\"true\"></div>\n  <div class=\"dialog__surface\">\n    <div class=\"dialog__header\">\n      <h2 class=\"dialog__title\" id=\"{{id}}-title\">{{title}}</h2>\n    </div>\n    <button class=\"dialog__close\" type=\"button\" aria-label=\"关闭\">{{icon}}</button>\n    <div class=\"dialog__body\">{{body}}</div>\n    <div class=\"dialog__footer\">{{actions}}</div>\n  </div>\n</div>",
       "apg": "dialog-modal",
       "nameFrom": [
         "aria-labelledby"
@@ -522,7 +521,7 @@
         "label": "筛选条件",
         "open": true
       },
-      "markup": "<div class=\"popover\" role=\"dialog\" aria-label=\"{{label}}\" id=\"{{id}}\" data-placement=\"bottom-start\" data-state=\"open\">\n  <div class=\"popover__content\">{{content}}</div>\n</div>\n",
+      "markup": "<div class=\"popover\" role=\"dialog\" aria-label=\"{{label}}\" id=\"{{id}}\" data-placement=\"bottom-start\" data-state=\"open\">\n  <!-- slot: content -->\n</div>",
       "manifestRef": "popover/default"
     },
     "menu": {
