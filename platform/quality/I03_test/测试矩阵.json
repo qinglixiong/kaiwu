@@ -1,0 +1,370 @@
+{
+  "schema": "test-matrix/1",
+  "note": "测试覆盖矩阵：特性 × 形态 × 适配器 × 测试文件 × 状态。形态 full-server 是进程内 C05 装配替身（对应 paas/vm/container 一类有服务端进程形态的开发期替身）；static/paas/vm/container/edge/serverless 为 I05 部署形态，真实部署接线由部署特性矩阵（GOV 卡）与形态门禁守。状态口径：verified=测试文件在位且覆盖该单元；planned=并行/后续分支待接线，文件可暂缺；pending=尚未开始；skipped=显式跳过，须注明依赖卡。verified 单元门禁强校验 testFile 存在，不得把暂缺单元标 verified。 每条 entry 的 traits 映射项目特性画像 PT-01…PT-14（词汇表见 traitVocabulary；PT-04 浏览器侧/离线、PT-08 外部集成、PT-11 呈现与端、PT-12 AI、PT-13 规模与性能当前无对应单元，待接线后补标）。",
+  "forms": ["static", "paas", "vm", "container", "edge", "serverless", "full-server"],
+  "features": ["idempotency", "optimisticLock", "transaction", "audit", "dataScope", "relations", "migration", "tokenGovernance", "mfa"],
+  "adapters": ["memory", "kv", "remote", "sql"],
+  "statuses": ["verified", "planned", "pending", "skipped"],
+  "traitVocabulary": [
+    {
+      "id": "PT-01",
+      "label": "运行拓扑"
+    },
+    {
+      "id": "PT-02",
+      "label": "载体"
+    },
+    {
+      "id": "PT-03",
+      "label": "服务端数据源"
+    },
+    {
+      "id": "PT-04",
+      "label": "浏览器侧数据源"
+    },
+    {
+      "id": "PT-05",
+      "label": "身份与访问"
+    },
+    {
+      "id": "PT-06",
+      "label": "多租户"
+    },
+    {
+      "id": "PT-07",
+      "label": "一致性与作业"
+    },
+    {
+      "id": "PT-08",
+      "label": "外部集成"
+    },
+    {
+      "id": "PT-09",
+      "label": "交付与环境"
+    },
+    {
+      "id": "PT-10",
+      "label": "运行支撑"
+    },
+    {
+      "id": "PT-11",
+      "label": "呈现与端"
+    },
+    {
+      "id": "PT-12",
+      "label": "AI"
+    },
+    {
+      "id": "PT-13",
+      "label": "规模与性能"
+    },
+    {
+      "id": "PT-14",
+      "label": "合规与许可"
+    }
+  ],
+  "entries": [
+    {
+      "id": "optimisticLock|full-server|memory",
+      "feature": "optimisticLock",
+      "form": "full-server",
+      "adapter": "memory",
+      "testFile": "platform/quality/I03_test/tests/e2e_skeleton.test.mjs",
+      "status": "verified",
+      "note": "并发修改走 expectVersion 比较写，409 不静默覆盖",
+      "traits": ["PT-01", "PT-02", "PT-03", "PT-07"]
+    },
+    {
+      "id": "optimisticLock|full-server|remote",
+      "feature": "optimisticLock",
+      "form": "full-server",
+      "adapter": "remote",
+      "testFile": "platform/quality/I03_test/tests/b07_wire_contract.test.mjs",
+      "status": "verified",
+      "note": "B07 wire 版本头与 409 ConflictError 契约",
+      "traits": ["PT-01", "PT-02", "PT-03", "PT-07"]
+    },
+    {
+      "id": "optimisticLock|full-server|sql",
+      "feature": "optimisticLock",
+      "form": "full-server",
+      "adapter": "sql",
+      "testFile": "platform/quality/I03_test/tests/crud_kit_e2e.test.mjs",
+      "status": "verified",
+      "note": "SQLite 路径版本自增与比较写冲突",
+      "traits": ["PT-01", "PT-02", "PT-03", "PT-07"]
+    },
+    {
+      "id": "audit|full-server|memory",
+      "feature": "audit",
+      "form": "full-server",
+      "adapter": "memory",
+      "testFile": "platform/quality/I03_test/tests/crud_kit_e2e.test.mjs",
+      "status": "verified",
+      "note": "新增/更新/删除动作落审计记录",
+      "traits": ["PT-01", "PT-02", "PT-03", "PT-05", "PT-10", "PT-14"]
+    },
+    {
+      "id": "audit|full-server|sql",
+      "feature": "audit",
+      "form": "full-server",
+      "adapter": "sql",
+      "testFile": "platform/quality/I03_test/tests/crud_kit_e2e.test.mjs",
+      "status": "verified",
+      "note": "SQLite 路径审计记录断言",
+      "traits": ["PT-01", "PT-02", "PT-03", "PT-05", "PT-10", "PT-14"]
+    },
+    {
+      "id": "dataScope|full-server|memory",
+      "feature": "dataScope",
+      "form": "full-server",
+      "adapter": "memory",
+      "testFile": "platform/quality/I03_test/tests/crud_kit_e2e.test.mjs",
+      "status": "verified",
+      "note": "ALL/DEPT/SELF 数据范围可见性",
+      "traits": ["PT-01", "PT-02", "PT-03", "PT-05", "PT-06"]
+    },
+    {
+      "id": "dataScope|full-server|sql",
+      "feature": "dataScope",
+      "form": "full-server",
+      "adapter": "sql",
+      "testFile": "platform/quality/I03_test/tests/crud_kit_e2e.test.mjs",
+      "status": "verified",
+      "note": "SQLite 路径数据范围对拍",
+      "traits": ["PT-01", "PT-02", "PT-03", "PT-05", "PT-06"]
+    },
+    {
+      "id": "relations|full-server|memory",
+      "feature": "relations",
+      "form": "full-server",
+      "adapter": "memory",
+      "testFile": "platform/quality/I03_test/tests/crud_kit_v2_e2e.test.mjs",
+      "status": "verified",
+      "note": "hasMany/belongsTo 关联展开与按字段权限脱敏",
+      "traits": ["PT-01", "PT-02", "PT-03"]
+    },
+    {
+      "id": "tokenGovernance|full-server|memory",
+      "feature": "tokenGovernance",
+      "form": "full-server",
+      "adapter": "memory",
+      "testFile": "platform/quality/I03_test/tests/crud_kit_v2_e2e.test.mjs",
+      "status": "verified",
+      "note": "F04 会话登录令牌与会话 Cookie 接线",
+      "traits": ["PT-01", "PT-02", "PT-03", "PT-05"]
+    },
+    {
+      "id": "audit|v2|full-server|memory",
+      "feature": "audit",
+      "form": "full-server",
+      "adapter": "memory",
+      "testFile": "platform/quality/I03_test/tests/crud_kit_v2_e2e.test.mjs",
+      "status": "verified",
+      "note": "v2 装配审计记录",
+      "traits": ["PT-01", "PT-02", "PT-03", "PT-05", "PT-10", "PT-14"]
+    },
+    {
+      "id": "idempotency|full-server|memory",
+      "feature": "idempotency",
+      "form": "full-server",
+      "adapter": "memory",
+      "testFile": "platform/quality/I03_test/tests/crud_kit_s29_e2e.test.mjs",
+      "status": "verified",
+      "note": "同一幂等键重复触发不产生重复写",
+      "traits": ["PT-01", "PT-02", "PT-03", "PT-07"]
+    },
+    {
+      "id": "audit|s29|full-server|memory",
+      "feature": "audit",
+      "form": "full-server",
+      "adapter": "memory",
+      "testFile": "platform/quality/I03_test/tests/crud_kit_s29_e2e.test.mjs",
+      "status": "verified",
+      "note": "s29 审计记录",
+      "traits": ["PT-01", "PT-02", "PT-03", "PT-05", "PT-10", "PT-14"]
+    },
+    {
+      "id": "tokenGovernance|s29|full-server|memory",
+      "feature": "tokenGovernance",
+      "form": "full-server",
+      "adapter": "memory",
+      "testFile": "platform/quality/I03_test/tests/crud_kit_s29_e2e.test.mjs",
+      "status": "verified",
+      "note": "登录令牌换取会话",
+      "traits": ["PT-01", "PT-02", "PT-03", "PT-05"]
+    },
+    {
+      "id": "dataScope|s30|full-server|memory",
+      "feature": "dataScope",
+      "form": "full-server",
+      "adapter": "memory",
+      "testFile": "platform/quality/I03_test/tests/crud_kit_s30_e2e.test.mjs",
+      "status": "verified",
+      "note": "共享场景数据范围",
+      "traits": ["PT-01", "PT-02", "PT-03", "PT-05", "PT-06"]
+    },
+    {
+      "id": "audit|s30|full-server|memory",
+      "feature": "audit",
+      "form": "full-server",
+      "adapter": "memory",
+      "testFile": "platform/quality/I03_test/tests/crud_kit_s30_e2e.test.mjs",
+      "status": "verified",
+      "note": "s30 审计记录",
+      "traits": ["PT-01", "PT-02", "PT-03", "PT-05", "PT-10", "PT-14"]
+    },
+    {
+      "id": "idempotency|s31|full-server|memory",
+      "feature": "idempotency",
+      "form": "full-server",
+      "adapter": "memory",
+      "testFile": "platform/quality/I03_test/tests/crud_kit_s31_e2e.test.mjs",
+      "status": "verified",
+      "note": "AI 工具调用幂等键与重放标记",
+      "traits": ["PT-01", "PT-02", "PT-03", "PT-07"]
+    },
+    {
+      "id": "audit|s31|full-server|memory",
+      "feature": "audit",
+      "form": "full-server",
+      "adapter": "memory",
+      "testFile": "platform/quality/I03_test/tests/crud_kit_s31_e2e.test.mjs",
+      "status": "verified",
+      "note": "s31 审计记录",
+      "traits": ["PT-01", "PT-02", "PT-03", "PT-05", "PT-10", "PT-14"]
+    },
+    {
+      "id": "audit|form-e2e|full-server|memory",
+      "feature": "audit",
+      "form": "full-server",
+      "adapter": "memory",
+      "testFile": "platform/quality/I03_test/tests/form-e2e.test.mjs",
+      "status": "verified",
+      "note": "形态 e2e：登录→CRUD→审计全链路（全服务端替身）",
+      "traits": ["PT-01", "PT-02", "PT-03", "PT-05", "PT-10", "PT-14"]
+    },
+    {
+      "id": "tokenGovernance|form-e2e|full-server|memory",
+      "feature": "tokenGovernance",
+      "form": "full-server",
+      "adapter": "memory",
+      "testFile": "platform/quality/I03_test/tests/form-e2e.test.mjs",
+      "status": "verified",
+      "note": "形态 e2e 登录换取会话令牌",
+      "traits": ["PT-01", "PT-02", "PT-03", "PT-05"]
+    },
+    {
+      "id": "transaction|full-server|memory",
+      "feature": "transaction",
+      "form": "full-server",
+      "adapter": "memory",
+      "testFile": "",
+      "status": "pending",
+      "note": "内存适配器事务快照回滚尚无 I03 跨层用例",
+      "traits": ["PT-01", "PT-02", "PT-03", "PT-07"]
+    },
+    {
+      "id": "transaction|full-server|sql",
+      "feature": "transaction",
+      "form": "full-server",
+      "adapter": "sql",
+      "testFile": "",
+      "status": "pending",
+      "note": "SQL 真实事务边界跨层用例待补",
+      "traits": ["PT-01", "PT-02", "PT-03", "PT-07"]
+    },
+    {
+      "id": "migration|full-server|sql",
+      "feature": "migration",
+      "form": "full-server",
+      "adapter": "sql",
+      "testFile": "",
+      "status": "pending",
+      "note": "迁移契约跨层验收待补；E08 层内测试归 data/E08_migration",
+      "traits": ["PT-01", "PT-02", "PT-03"]
+    },
+    {
+      "id": "mfa|full-server|memory",
+      "feature": "mfa",
+      "form": "full-server",
+      "adapter": "memory",
+      "testFile": "",
+      "status": "pending",
+      "note": "F04 MFA 接线尚未就位，跨层用例待能力落地后补",
+      "traits": ["PT-01", "PT-02", "PT-03", "PT-05"]
+    },
+    {
+      "id": "audit|full-server|kv",
+      "feature": "audit",
+      "form": "full-server",
+      "adapter": "kv",
+      "testFile": "",
+      "status": "pending",
+      "note": "KV 夹具工厂已在 J07 就位；KV 数据源跨层 CRUD/审计用例待接线",
+      "traits": ["PT-01", "PT-02", "PT-03", "PT-05", "PT-10", "PT-14"]
+    },
+    {
+      "id": "audit|full-server|remote",
+      "feature": "audit",
+      "form": "full-server",
+      "adapter": "remote",
+      "testFile": "",
+      "status": "pending",
+      "note": "远端审计链路跨层用例待补（现有 wire 契约只守写路由与 409）",
+      "traits": ["PT-01", "PT-02", "PT-03", "PT-05", "PT-10", "PT-14"]
+    },
+    {
+      "id": "dataScope|full-server|remote",
+      "feature": "dataScope",
+      "form": "full-server",
+      "adapter": "remote",
+      "testFile": "",
+      "status": "pending",
+      "note": "远端数据范围透传跨层用例待补",
+      "traits": ["PT-01", "PT-02", "PT-03", "PT-05", "PT-06"]
+    },
+    {
+      "id": "relations|full-server|remote",
+      "feature": "relations",
+      "form": "full-server",
+      "adapter": "remote",
+      "testFile": "",
+      "status": "pending",
+      "note": "远端关联展开跨层用例待补",
+      "traits": ["PT-01", "PT-02", "PT-03"]
+    },
+    {
+      "id": "audit|static|memory",
+      "feature": "audit",
+      "form": "static",
+      "adapter": "memory",
+      "testFile": "",
+      "status": "pending",
+      "note": "静态形态无服务端进程，不落服务端审计；产物与 401 由部署清单门禁守",
+      "traits": ["PT-01", "PT-02", "PT-03", "PT-05", "PT-10", "PT-14"]
+    },
+    {
+      "id": "audit|serverless|kv",
+      "feature": "audit",
+      "form": "serverless",
+      "adapter": "kv",
+      "testFile": "",
+      "status": "skipped",
+      "dependsOn": "部署形态卡：serverless 函数入口、KV 绑定与审计落库接线",
+      "note": "函数形态 e2e 待运行时接线后启用；本卡显式 skip，不冒充已覆盖",
+      "traits": ["PT-01", "PT-02", "PT-03", "PT-05", "PT-10", "PT-14"]
+    },
+    {
+      "id": "audit|edge|kv",
+      "feature": "audit",
+      "form": "edge",
+      "adapter": "kv",
+      "testFile": "",
+      "status": "skipped",
+      "dependsOn": "边缘函数部署卡：Workers/边缘函数入口与 KV 绑定接线",
+      "note": "边缘形态 e2e 待接线后启用",
+      "traits": ["PT-01", "PT-02", "PT-03", "PT-05", "PT-10", "PT-14"]
+    }
+  ]
+}
