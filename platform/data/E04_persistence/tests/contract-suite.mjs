@@ -12,7 +12,11 @@
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { defineTable, tableCreateSql } from '#e02';
+import { getCapability } from '../src/index.mjs';
 import {
   aggregateSource,
   encodeCursor,
@@ -109,8 +113,29 @@ const keySpecs = [
   { name: '关键字', spec: { match: { fields: ['title', 'body'], term: '报价' } } },
 ];
 
+/** 已被契约套件实际覆盖的适配器能力 id（注册表一致性守卫用）。 */
+const exercisedCapabilities = new Set();
+
+/** 校验套件实测支持项与 capabilities.mjs 声明一致；conditional 表示依赖注入项/表声明，两种取值都兼容。 */
+function assertCapabilityCompatible(capability, { transaction, versioned, shapes }) {
+  const cap = getCapability(capability);
+  exercisedCapabilities.add(cap.id);
+  assert.ok(shapes.includes(cap.shape), `${cap.id} 形状 ${cap.shape} 不在本套件适用范围（${shapes.join('/')}）`);
+  if (cap.transaction === true) assert.equal(transaction, true, `${cap.id}：声明提供事务，套件必须实测事务`);
+  else if (cap.transaction === false) assert.equal(transaction, false, `${cap.id}：声明不提供事务，不得假装原子`);
+  if (cap.versioned === true) assert.equal(versioned, true, `${cap.id}：声明版本比较写，套件必须实测版本语义`);
+  else if (cap.versioned === false) assert.equal(versioned, false, `${cap.id}：声明不提供版本比较写`);
+  return cap;
+}
+
+/** 已被套件覆盖的适配器 id 快照（供注册表全覆盖断言）。 */
+export function exercisedCapabilityIds() {
+  return [...exercisedCapabilities];
+}
+
 /**
  * @param {{
+ *   capability?: string,
  *   name: string,
  *   createSource: () => Promise<{ source: object, close?: () => void }>,
  *   expectedEngine: 'sql' | 'memory',
@@ -118,7 +143,14 @@ const keySpecs = [
  * }} config
  */
 export function defineDataSourceContractTests(config) {
-  const { name, createSource, expectedEngine, supports = {} } = config;
+  const { name, capability, createSource, expectedEngine, supports = {} } = config;
+  if (capability) {
+    assertCapabilityCompatible(capability, {
+      transaction: Boolean(supports.transaction),
+      versioned: Boolean(supports.versioned),
+      shapes: ['data-source', 'sql-store'],
+    });
+  }
   const withTransaction = Boolean(supports.transaction);
   const withVersion = Boolean(supports.versioned);
 
@@ -374,6 +406,106 @@ export function defineDataSourceContractTests(config) {
         await source.save({ ...structuredClone(seedNotes[0]), version: 99, title: 'compare-ok' }, { expectVersion: 4 });
         assert.equal((await source.get('n1')).version, 5);
         assert.equal((await source.get('n1')).title, 'compare-ok');
+      } finally {
+        close();
+      }
+    });
+  });
+}
+
+/**
+ * 集合级存储（collection-store 形状）契约测试：list/get/save/remove/replace。
+ * 适用于 createJsonFileStore / createSqliteFileStore 等不经 DataSource 端口的文件存储。
+ * @param {{ name: string, createStore: (dir: string) => object }} config
+ */
+export function defineCollectionStoreContractTests({ capability, name, createStore }) {
+  if (capability) {
+    assertCapabilityCompatible(capability, {
+      transaction: false,
+      versioned: false,
+      shapes: ['collection-store'],
+    });
+  }
+  describe(`CollectionStore 契约 · ${name}`, () => {
+    const fresh = () => {
+      const dir = mkdtempSync(join(tmpdir(), 'kaiwu-store-'));
+      const store = createStore(dir);
+      return { store, dir, close: () => rmSync(dir, { recursive: true, force: true }) };
+    };
+
+    it('空库：list 为空、缺失 get 返回 null', () => {
+      const { store, close } = fresh();
+      try {
+        assert.deepEqual(store.list('notes'), []);
+        assert.equal(store.get('notes', 'missing'), null);
+      } finally {
+        close();
+      }
+    });
+
+    it('save 新行落库并补 id；重复 save 更新保留 createdAt；list 返回深拷贝', () => {
+      const { store, close } = fresh();
+      try {
+        const first = store.save('notes', { title: '报价单' });
+        assert.equal(typeof first.id, 'string');
+        assert.ok(first.id);
+        const got = store.get('notes', first.id);
+        assert.equal(got.title, '报价单');
+        const createdAt = first.createdAt;
+        const second = store.save('notes', { ...first, title: '报价单 v2' });
+        assert.equal(second.createdAt, createdAt, '更新保留 createdAt');
+        assert.equal(second.title, '报价单 v2');
+        const listed = store.list('notes');
+        assert.equal(listed.length, 1);
+        listed[0].title = '外部篡改';
+        assert.equal(store.get('notes', first.id).title, '报价单 v2', 'list 必须返回深拷贝');
+      } finally {
+        close();
+      }
+    });
+
+    it('集合隔离：两个集合互不串扰', () => {
+      const { store, close } = fresh();
+      try {
+        const a = store.save('notes', { title: 'n1' });
+        store.save('orders', { total: 10 });
+        assert.deepEqual(store.list('notes').map((r) => r.id), [a.id]);
+        assert.equal(store.list('orders').length, 1);
+      } finally {
+        close();
+      }
+    });
+
+    it('remove：存在返回 true 并删除；缺失返回 false', () => {
+      const { store, close } = fresh();
+      try {
+        const row = store.save('notes', { title: 'x' });
+        assert.equal(store.remove('notes', row.id), true);
+        assert.equal(store.get('notes', row.id), null);
+        assert.equal(store.remove('notes', row.id), false);
+      } finally {
+        close();
+      }
+    });
+
+    it('replace：整体替换集合内容', () => {
+      const { store, close } = fresh();
+      try {
+        store.save('notes', { title: '旧一' });
+        store.save('notes', { title: '旧二' });
+        const next = store.replace('notes', [{ id: 'n9', title: '新九' }]);
+        assert.deepEqual(next.map((r) => r.id), ['n9']);
+        assert.equal(store.get('notes', 'n9').title, '新九');
+      } finally {
+        close();
+      }
+    });
+
+    it('非法集合名显式拒绝', () => {
+      const { store, close } = fresh();
+      try {
+        assert.throws(() => store.list('Notes'), /非法集合名/);
+        assert.throws(() => store.get('Notes', 'x'), /非法集合名/);
       } finally {
         close();
       }

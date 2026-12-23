@@ -199,7 +199,11 @@ export function createFakeRemoteFetch(serverSource, { resource = 'notes' } = {})
     const method = (init.method ?? 'GET').toUpperCase();
     const u = new URL(url);
     const segments = u.pathname.replace(/^\/+/, '').split('/').filter(Boolean);
-    calls.push({ method, pathname: u.pathname, search: u.search, headers: init.headers ?? {} });
+    let body;
+    if (init.body !== undefined && init.body !== null) {
+      try { body = JSON.parse(init.body); } catch { body = init.body; }
+    }
+    calls.push({ method, pathname: u.pathname, search: u.search, headers: init.headers ?? {}, body });
     try {
       if (segments[0] !== resource) return json(404, { error: 'resource not found' });
       if (method === 'GET' && segments.length === 1) {

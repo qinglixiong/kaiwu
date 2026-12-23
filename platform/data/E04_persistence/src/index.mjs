@@ -11,6 +11,8 @@
  *  - kv：createKvDataSource（热铁盒 Database 形状）
  *  - local：createLocalDataSource（原生 IndexedDB）
  *  - remote：createHttpDataSource（B07 remote-wire）
+ * 集合级 CRUD：createJsonFileStore / createSqliteFileStore（collection-store 形状，不经 DataSource 端口）。
+ * 适配器能力声明单一事实源：capabilities.mjs（ADAPTER_CAPABILITIES / getCapability / listCapabilities）。
  */
 export { createMemoryDataSource } from './memory.mjs';
 export { runList, fieldsOfTable } from './list.mjs';
@@ -25,3 +27,12 @@ export { createHttpDataSource } from './remote.mjs';
 export { createJsonFileStore } from './json_file_store.mjs';
 export { createSqliteFileStore } from './sqlite_file_store.mjs';
 export { createOutboxStore } from './outbox-store.mjs';
+export {
+  ADAPTER_CAPABILITIES,
+  ADAPTER_IDS,
+  ADAPTER_SHAPES,
+  PUSHDOWN_MODES,
+  ENGINES,
+  getCapability,
+  listCapabilities,
+} from './capabilities.mjs';
