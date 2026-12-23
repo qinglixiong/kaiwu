@@ -31,10 +31,11 @@
  *   const accounts = app.context.source('accounts'); // 只认端口，不认识具体适配器
  *   await app.stop();
  */
-import { profileFor } from './deployment.mjs';
+import { profileFor, resolveAssemblyTopology } from './deployment.mjs';
+import { selectVariant, isCompatible } from './compatibility.mjs';
 import { createStoreRegistry, defineRoutes, createSourceResolver, createCrossStorePolicy } from './routing.mjs';
 import { createLifecycle } from './lifecycle.mjs';
-import { CompositionError } from './errors.mjs';
+import { CompositionError, isCompositionError } from './errors.mjs';
 
 function isDataSourceLike(value) {
   return value !== null && typeof value === 'object'
@@ -59,15 +60,6 @@ function assertLogger(value) {
   return value;
 }
 
-function factoryOf(adapters, capability, variant) {
-  const group = adapters?.[capability];
-  const factory = group?.[variant];
-  if (typeof factory !== 'function') {
-    throw new CompositionError('ADAPTER_MISSING', `缺少适配器：${capability}/${String(variant)}`, { capability, variant });
-  }
-  return factory;
-}
-
 function lifecycleComponent(name, built) {
   if (!built || typeof built !== 'object') return { name };
   return {
@@ -79,16 +71,20 @@ function lifecycleComponent(name, built) {
   };
 }
 
-async function buildStoreComponents({ storeSpecs, adapters, config, select, logger }) {
+async function buildStoreComponents({ storeSpecs, adapters, config, profile, overrides, logger }) {
   const components = [];
   const storeEntries = [];
   const storeWiring = [];
   for (const spec of storeSpecs) {
   if (!spec || typeof spec !== 'object') throw new CompositionError('STORE_SPEC_INVALID', 'config.stores 每项必须是对象');
-  const variant = spec.adapter ?? select('store');
+  const explicit = spec.adapter ?? (Object.prototype.hasOwnProperty.call(overrides, 'store') ? overrides.store : undefined);
+  const { variant, descriptor } = selectVariant(profile, adapters.stores, explicit, { capability: 'store' });
   const engine = spec.engine ?? variant;
-  const factory = factoryOf(adapters, 'stores', variant);
-  const built = await factory({
+  const check = isCompatible(profile, { requires: descriptor.requires, engine });
+  if (!check.ok) {
+    throw new CompositionError('ADAPTER_INCOMPATIBLE', `store 适配器 ${variant} 不满足形态 ${profile.kind} 的运行时能力`, { variant, engine, ...check });
+  }
+  const built = await descriptor.factory({
     name: spec.name,
     kind: spec.kind ?? 'primary',
     engine,
@@ -115,20 +111,22 @@ async function buildStoreComponents({ storeSpecs, adapters, config, select, logg
   return { components, storeEntries, storeWiring };
 }
 
-async function buildServiceAdapters({ adapters, config, select, overrides }) {
+async function buildServiceAdapters({ adapters, config, profile, overrides }) {
   const serviceComponents = [];
 const serviceInstances = {};
 const serviceWiring = {};
 for (const cap of ['auth', 'mail']) {
-  const variant = select(cap);
-  if (!variant || variant === 'none') continue;
-  const explicit = Object.prototype.hasOwnProperty.call(overrides, cap);
-  const factory = adapters?.[cap]?.[variant];
-  if (typeof factory !== 'function') {
-    if (explicit) throw new CompositionError('ADAPTER_MISSING', `缺少适配器：${cap}/${String(variant)}`, { capability: cap, variant });
-    continue;
+  const explicit = Object.prototype.hasOwnProperty.call(overrides, cap) ? overrides[cap] : undefined;
+  if (explicit === null || explicit === 'none') continue; // 显式停用该可选服务
+  let picked;
+  try {
+    picked = selectVariant(profile, adapters[cap], explicit, { capability: cap });
+  } catch (e) {
+    if (explicit === undefined && isCompositionError(e) && e.code === 'ADAPTER_INCOMPATIBLE') continue;
+    throw e;
   }
-  const built = await factory(config[cap] ?? {});
+  const { variant, descriptor } = picked;
+  const built = await descriptor.factory(config[cap] ?? {});
   const wrapped = built !== null && typeof built === 'object'
     && ('service' in built || 'init' in built || 'start' in built || 'stop' in built || 'dispose' in built);
   serviceInstances[cap] = wrapped ? built.service : built;
@@ -149,26 +147,27 @@ export async function composeApplication(options = {}) {
   if (config === null || typeof config !== 'object') throw new TypeError('config 必须是对象');
   if (!Array.isArray(extraComponents)) throw new TypeError('components 必须是数组');
   const overrides = config.adapters && typeof config.adapters === 'object' ? config.adapters : {};
-  const select = (cap) => (Object.prototype.hasOwnProperty.call(overrides, cap) ? overrides[cap] : profile.defaults[cap]);
+  // 装配拓扑：integrated=同进程同端口同源（页面+API+认证一起装）；separated=只装 API + CORS（前端独立产物）
+  const topology = resolveAssemblyTopology(config.topology ?? 'integrated');
 
-  // 1) 内核能力端口：Clock / IdGenerator / Logger（先装，供后续适配器使用）
-  const clockVariant = select('clock');
-  const idsVariant = select('ids');
-  const loggerVariant = select('logger');
-  const clock = assertClock(await factoryOf(adapters, 'clock', clockVariant)(config.clock ?? {}));
-  const ids = assertIds(await factoryOf(adapters, 'ids', idsVariant)(config.ids ?? {}));
-  const logger = assertLogger(await factoryOf(adapters, 'logger', loggerVariant)(config.logger ?? {}));
+  // 1) 内核能力端口：Clock / IdGenerator / Logger（先装，供后续适配器使用；兼容性检查选件）
+  const clockPicked = selectVariant(profile, adapters.clock, overrides.clock, { capability: 'clock' });
+  const idsPicked = selectVariant(profile, adapters.ids, overrides.ids, { capability: 'ids' });
+  const loggerPicked = selectVariant(profile, adapters.logger, overrides.logger, { capability: 'logger' });
+  const clock = assertClock(await clockPicked.descriptor.factory(config.clock ?? {}));
+  const ids = assertIds(await idsPicked.descriptor.factory(config.ids ?? {}));
+  const logger = assertLogger(await loggerPicked.descriptor.factory(config.logger ?? {}));
 
-  // 2) 多源 store：按部署形态默认 + config.stores 声明，逐个经适配器工厂装配
+  // 2) 多源 store：按部署形态兼容件 + config.stores 声明，逐个经适配器工厂装配
   const storeSpecs = config.stores ?? profile.defaultStores;
   if (!Array.isArray(storeSpecs) || storeSpecs.length === 0) {
     throw new CompositionError('NO_STORES', '应用至少要启用一个 store（config.stores 为空）');
   }
-  const { components, storeEntries, storeWiring } = await buildStoreComponents({ storeSpecs, adapters, config, select, logger });
+  const { components, storeEntries, storeWiring } = await buildStoreComponents({ storeSpecs, adapters, config, profile, overrides, logger });
   const registry = createStoreRegistry(storeEntries);
 
-  // 3) 可选服务适配器（auth / mail）：缺席即跳过，调用方按端口判空；显式点名却缺实现则红灯
-  const { serviceInstances, serviceWiring, serviceComponents } = await buildServiceAdapters({ adapters, config, select, overrides });
+  // 3) 可选服务适配器（auth / mail）：缺省且无兼容件即跳过，调用方按端口判空；显式点名却缺实现/不兼容则红灯
+  const { serviceInstances, serviceWiring, serviceComponents } = await buildServiceAdapters({ adapters, config, profile, overrides });
   components.push(...serviceComponents);
 
   // 4) 路由表投影 + 装配上下文（只暴露 D08 AssemblyContext 约定的四件，不暴露部署开关/适配器实例）
@@ -183,15 +182,16 @@ export async function composeApplication(options = {}) {
 
   return Object.freeze({
     deployment: profile.kind,
+    topology,
     context,
     registry,
     routes: compiledRoutes,
     policy,
     services: Object.freeze({ ...serviceInstances }),
     wiring: Object.freeze({
-      clock: clockVariant,
-      ids: idsVariant,
-      logger: loggerVariant,
+      clock: clockPicked.variant,
+      ids: idsPicked.variant,
+      logger: loggerPicked.variant,
       stores: Object.freeze(storeWiring),
       services: Object.freeze(serviceWiring),
     }),
