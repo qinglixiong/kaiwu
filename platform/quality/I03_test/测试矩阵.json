@@ -1,9 +1,9 @@
 {
   "schema": "test-matrix/1",
-  "note": "测试覆盖矩阵：特性 × 形态 × 适配器 × 测试文件 × 状态。形态 full-server 是进程内 C05 装配替身（对应 paas/vm/container 一类有服务端进程形态的开发期替身）；static/paas/vm/container/edge/serverless 为 I05 部署形态，真实部署接线由部署特性矩阵（GOV 卡）与形态门禁守。状态口径：verified=测试文件在位且覆盖该单元；planned=并行/后续分支待接线，文件可暂缺；pending=尚未开始；skipped=显式跳过，须注明依赖卡。verified 单元门禁强校验 testFile 存在，不得把暂缺单元标 verified。 每条 entry 的 traits 映射项目特性画像 PT-01…PT-14（词汇表见 traitVocabulary；PT-04 浏览器侧/离线、PT-08 外部集成、PT-11 呈现与端、PT-12 AI、PT-13 规模与性能当前无对应单元，待接线后补标）。",
+  "note": "测试覆盖矩阵：特性 × 形态 × 适配器 × 测试文件 × 状态。形态 full-server 是进程内 C05 装配替身（对应 paas/vm/container 一类有服务端进程形态的开发期替身）；static/paas/vm/container/edge/serverless 为 I05 部署形态，真实部署接线由部署特性矩阵（GOV 卡）与形态门禁守。状态口径：verified=测试文件在位且覆盖该单元；planned=并行/后续分支待接线，文件可暂缺；pending=尚未开始；skipped=显式跳过，须注明依赖卡。verified 单元门禁强校验 testFile 存在，不得把暂缺单元标 verified。PT-04 离线/本地存储、PT-08 对象存储/邮件、PT-12 AI、PT-13 缓存/读模型/搜索层内测试在位，I03 跨层接线按 planned 标；PT-11 壳契约由 I03 shell-contract 覆盖；拓扑装配由 topology-e2e.test.mjs 覆盖。每条 entry 的 traits 映射项目特性画像 PT-01…PT-14（词汇表见 traitVocabulary）。",
   "forms": ["static", "paas", "vm", "container", "edge", "serverless", "full-server"],
-  "features": ["idempotency", "optimisticLock", "transaction", "audit", "dataScope", "relations", "migration", "tokenGovernance", "mfa"],
-  "adapters": ["memory", "kv", "remote", "sql"],
+  "features": ["idempotency", "optimisticLock", "transaction", "audit", "dataScope", "relations", "migration", "tokenGovernance", "mfa", "offlineQueue", "localStore", "objectStorage", "mail", "renderShell", "aiGateway", "cache", "readModel", "searchIndex", "topologyAssembly"],
+  "adapters": ["memory", "kv", "remote", "sql", "indexeddb", "memoryObject", "fsObject", "smtp", "httpMail", "memoryCache", "bm25"],
   "statuses": ["verified", "planned", "pending", "skipped"],
   "traitVocabulary": [
     {
@@ -365,6 +365,147 @@
       "dependsOn": "边缘函数部署卡：Workers/边缘函数入口与 KV 绑定接线",
       "note": "边缘形态 e2e 待接线后启用",
       "traits": ["PT-01", "PT-02", "PT-03", "PT-05", "PT-10", "PT-14"]
+    },
+    {
+      "id": "offlineQueue|static|memory",
+      "feature": "offlineQueue",
+      "form": "static",
+      "adapter": "memory",
+      "testFile": "platform/client-runtime/A04_use_case/tests/offline_queue.test.mjs",
+      "status": "planned",
+      "note": "离线队列层内用例在位；I03 跨层接线待补",
+      "traits": ["PT-01", "PT-02", "PT-04"]
+    },
+    {
+      "id": "localStore|static|indexeddb",
+      "feature": "localStore",
+      "form": "static",
+      "adapter": "indexeddb",
+      "testFile": "platform/client-runtime/A07_local_storage/tests/indexed_db_source.test.mjs",
+      "status": "planned",
+      "note": "IndexedDB 本地存储层内用例在位；I03 跨层接线待补",
+      "traits": ["PT-01", "PT-02", "PT-04"]
+    },
+    {
+      "id": "objectStorage|full-server|memoryObject",
+      "feature": "objectStorage",
+      "form": "full-server",
+      "adapter": "memoryObject",
+      "testFile": "platform/integration/F05_object_storage/tests/object-storage.test.mjs",
+      "status": "planned",
+      "note": "对象存储层内用例在位；I03 跨层接线待补",
+      "traits": ["PT-01", "PT-02", "PT-08"]
+    },
+    {
+      "id": "objectStorage|full-server|fsObject",
+      "feature": "objectStorage",
+      "form": "full-server",
+      "adapter": "fsObject",
+      "testFile": "platform/integration/F05_object_storage/tests/object-store-contract.test.mjs",
+      "status": "planned",
+      "note": "文件对象存储契约层内用例在位；I03 跨层接线待补",
+      "traits": ["PT-01", "PT-02", "PT-08"]
+    },
+    {
+      "id": "mail|full-server|smtp",
+      "feature": "mail",
+      "form": "full-server",
+      "adapter": "smtp",
+      "testFile": "platform/integration/F06_notification/tests/mail-smtp.test.mjs",
+      "status": "planned",
+      "note": "SMTP 邮件层内用例在位；I03 跨层接线待补",
+      "traits": ["PT-01", "PT-02", "PT-08"]
+    },
+    {
+      "id": "mail|full-server|httpMail",
+      "feature": "mail",
+      "form": "full-server",
+      "adapter": "httpMail",
+      "testFile": "platform/integration/F06_notification/tests/notification.test.mjs",
+      "status": "planned",
+      "note": "HTTP 邮件/通知层内用例在位；I03 跨层接线待补",
+      "traits": ["PT-01", "PT-02", "PT-08"]
+    },
+    {
+      "id": "renderShell|full-server|memory",
+      "feature": "renderShell",
+      "form": "full-server",
+      "adapter": "memory",
+      "testFile": "platform/quality/I03_test/tests/shell-contract.test.mjs",
+      "status": "verified",
+      "note": "App Shell 槽位契约与页面模型；壳变体槽位由 shell-variants.test.mjs 覆盖",
+      "traits": ["PT-01", "PT-02", "PT-11"]
+    },
+    {
+      "id": "aiGateway|full-server|memory",
+      "feature": "aiGateway",
+      "form": "full-server",
+      "adapter": "memory",
+      "testFile": "platform/ai-platform/G03_model_gateway/tests/model-gateway.test.mjs",
+      "status": "planned",
+      "note": "AI 网关层内测试在位；I03 跨层接线待补，按实标 planned",
+      "traits": ["PT-12"]
+    },
+    {
+      "id": "cache|full-server|memoryCache",
+      "feature": "cache",
+      "form": "full-server",
+      "adapter": "memoryCache",
+      "testFile": "platform/data/E03_cache/tests/cache.test.mjs",
+      "status": "planned",
+      "note": "缓存层内用例在位；I03 跨层接线待补",
+      "traits": ["PT-13"]
+    },
+    {
+      "id": "readModel|full-server|memory",
+      "feature": "readModel",
+      "form": "full-server",
+      "adapter": "memory",
+      "testFile": "platform/data/E05_read_model/tests/read-model.test.mjs",
+      "status": "planned",
+      "note": "读模型层内用例在位；I03 跨层接线待补",
+      "traits": ["PT-13"]
+    },
+    {
+      "id": "searchIndex|full-server|bm25",
+      "feature": "searchIndex",
+      "form": "full-server",
+      "adapter": "bm25",
+      "testFile": "platform/data/E07_search_index/tests/search-index.test.mjs",
+      "status": "planned",
+      "note": "搜索索引层内用例在位；I03 跨层接线待补",
+      "traits": ["PT-13"]
+    },
+    {
+      "id": "topologyAssembly|full-separated|memory",
+      "feature": "topologyAssembly",
+      "form": "full-server",
+      "adapter": "memory",
+      "testFile": "platform/quality/I03_test/tests/topology-e2e.test.mjs",
+      "status": "verified",
+      "note": "full-separated 跨域两段产物与 CORS 衔接判定",
+      "traits": ["PT-01", "PT-02", "PT-09"]
+    },
+    {
+      "id": "topologyAssembly|static|memory",
+      "feature": "topologyAssembly",
+      "form": "static",
+      "adapter": "memory",
+      "testFile": "platform/quality/I03_test/tests/topology-e2e.test.mjs",
+      "status": "verified",
+      "note": "client-only 无服务端拓扑判定",
+      "traits": ["PT-01", "PT-02", "PT-09"]
+    },
+    {
+      "id": "topologyAssembly|serverless|kv",
+      "feature": "topologyAssembly",
+      "form": "serverless",
+      "adapter": "kv",
+      "testFile": "platform/quality/I03_test/tests/topology-e2e.test.mjs",
+      "status": "verified",
+      "note": "serverless 载体 × 适配器兼容性判定与部署特性矩阵对账",
+      "traits": ["PT-01", "PT-02", "PT-09"]
     }
+
   ]
 }
