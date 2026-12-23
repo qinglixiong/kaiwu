@@ -663,7 +663,11 @@
       },
       {
         "shell": "retiehe",
-        "change": "ADR-0053 新壳（热铁盒工作台壳）：顶栏 + 双列功能/模块导航 + 移动端底部 Tab；--rt-* 48/88/208/56/900；page-header degraded→main inline；tabs/detail-panel/notifications/footer unsupported；features 仅 project-switcher/theme-toggle/motion-reduce provided；只内化结构，不复制颜色/FontAwesome/业务 DockBar"
+        "change": "ADR-0053 新壳（热铁盒工作台壳）：顶栏 + 双列功能/模块导航 + 移动端底部 Tab；page-header degraded→main inline；tabs/detail-panel/notifications/footer unsupported；features 仅 project-switcher/theme-toggle/motion-reduce provided；只内化结构，不复制颜色/FontAwesome/业务 DockBar"
+      },
+      {
+        "shell": "retiehe + 宿主设置中心",
+        "change": "按原版热铁盒工作台实测复核几何 --rt-* 38/152/152/54/650（≤1200 列宽 136、≤900 列宽 124）；补导航列表 reset、全宽 28px 行、悬停/选中过渡与双列底色层次、浮层脱离网格排布；宿主基础排版统一为 A10 --text-body（不再被 headless-console 默认字族覆盖），设置中心改用 --text-title/--text-body 对齐项目正文密度（弹层 680×420）"
       },
       {
         "shell": "console/cooladmin/retiehe",

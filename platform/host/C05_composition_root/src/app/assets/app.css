@@ -226,26 +226,27 @@ p { margin: 0; }
 .app-login-card .input { inline-size: 100%; }
 .app-login-submit .button { inline-size: 100%; justify-content: center; }
 
-/* ---------- 设置中心（宿主级共享组件：三壳同一结构 settings-*，只消费 A10 语义令牌；结构在 settings-center.mjs，行为在 server-client-js.mjs） ---------- */
+/* ---------- 设置中心（宿主级共享组件：三壳同一结构 settings-*，只消费 A10 语义令牌；结构在 settings-center.mjs，行为在 server-client-js.mjs）
+   排版与控件密度对齐项目页面：标题用 --text-title、正文/控件用 --text-body，避免比项目正文大一档的 --text-heading/--text-control。 ---------- */
 .settings-layer { position: fixed; inset: 0; z-index: var(--z-modal); display: flex; align-items: center; justify-content: center; padding: var(--space-inset-md); }
 .settings-layer[hidden] { display: none; }
 .settings-backdrop { position: absolute; inset: 0; background: var(--color-bg-mask); }
-.settings-dialog { position: relative; z-index: 1; display: flex; flex-direction: column; width: min(720px, 100%); height: min(560px, 100%); overflow: hidden; background: var(--color-bg-raised); color: var(--color-text-primary); font: var(--text-body); border: var(--border-hairline) solid var(--color-border-hairline); border-radius: var(--radius-surface); box-shadow: var(--elevation-modal); outline: none; }
-.settings-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-inline-sm); padding: var(--space-inset-md) var(--space-inset-lg); border-bottom: var(--border-hairline) solid var(--color-border-hairline); }
-.settings-title { margin: 0; font: var(--text-heading); color: var(--color-text-primary); }
-.settings-close { display: inline-flex; align-items: center; justify-content: center; width: var(--size-control-md); height: var(--size-control-md); padding: 0; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--color-text-secondary); cursor: pointer; }
+.settings-dialog { position: relative; z-index: 1; display: flex; flex-direction: column; width: min(680px, 100%); height: min(420px, 100%); overflow: hidden; background: var(--color-bg-raised); color: var(--color-text-primary); font: var(--text-body); border: var(--border-hairline) solid var(--color-border-hairline); border-radius: var(--radius-surface); box-shadow: var(--elevation-modal); outline: none; }
+.settings-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-inline-sm); padding: var(--space-inset-sm) var(--space-inset-md); border-bottom: var(--border-hairline) solid var(--color-border-hairline); }
+.settings-title { margin: 0; font: var(--text-title); color: var(--color-text-primary); }
+.settings-close { display: inline-flex; align-items: center; justify-content: center; width: var(--size-control-sm); height: var(--size-control-sm); padding: 0; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--color-text-secondary); cursor: pointer; }
 .settings-close:hover { background: var(--color-bg-hover); color: var(--color-text-primary); }
-.settings-icon { width: var(--size-icon-sm); height: var(--size-icon-sm); flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
-.settings-body { display: grid; grid-template-columns: 176px minmax(0, 1fr); flex: 1; min-height: 0; }
-.settings-nav { display: flex; flex-direction: column; gap: var(--space-stack-xs); padding: var(--space-inset-sm); overflow: auto; border-right: var(--border-hairline) solid var(--color-border-hairline); background: var(--color-bg-sunken); }
-.settings-nav-item { display: flex; align-items: center; gap: var(--space-inline-sm); min-height: var(--size-control-md); padding: 0 var(--space-inset-sm); border: 0; border-radius: var(--radius-control); background: transparent; color: var(--color-text-secondary); font: var(--text-control); text-align: left; cursor: pointer; }
+.settings-icon { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.settings-body { display: grid; grid-template-columns: 144px minmax(0, 1fr); flex: 1; min-height: 0; }
+.settings-nav { display: flex; flex-direction: column; gap: 2px; padding: var(--space-inset-sm); overflow: auto; border-right: var(--border-hairline) solid var(--color-border-hairline); background: var(--color-bg-sunken); }
+.settings-nav-item { display: flex; align-items: center; gap: var(--space-inline-sm); min-height: var(--size-control-compact); padding: 0 var(--space-inset-sm); border: 0; border-radius: var(--radius-control); background: transparent; color: var(--color-text-secondary); font: var(--text-body); text-align: left; cursor: pointer; transition: background-color var(--motion-duration-base) var(--motion-ease-standard), color var(--motion-duration-base) var(--motion-ease-standard); }
 .settings-nav-item:hover { background: var(--color-bg-hover); color: var(--color-text-primary); }
 .settings-nav-item.is-active, .settings-nav-item[aria-selected="true"] { background: var(--color-bg-selected); color: var(--color-text-primary); font-weight: var(--font-weight-semibold); }
 .settings-panels { min-width: 0; min-height: 0; overflow: auto; }
-.settings-panel { display: flex; flex-direction: column; gap: var(--space-stack-md); padding: var(--space-inset-lg); outline: none; }
+.settings-panel { display: flex; flex-direction: column; gap: var(--space-stack-md); padding: var(--space-inset-md) var(--space-inset-lg); outline: none; }
 .settings-panel[hidden] { display: none; }
 .settings-panel-title { margin: 0; font: var(--text-body-strong); color: var(--color-text-primary); }
-.settings-section { display: flex; flex-direction: column; gap: var(--space-stack-sm); }
+.settings-section { display: flex; flex-direction: column; gap: var(--space-stack-xs); }
 .settings-hint { margin: 0; font: var(--text-caption); color: var(--color-text-tertiary); }
 .settings-ident { display: flex; align-items: center; gap: var(--space-inline-md); min-width: 0; }
 .settings-avatar { display: inline-flex; align-items: center; justify-content: center; width: var(--size-control-lg); height: var(--size-control-lg); flex: none; border-radius: var(--radius-pill); background: var(--color-brand-bg-soft); color: var(--color-brand-text); font: var(--text-body-strong); }
@@ -254,18 +255,18 @@ p { margin: 0; }
 .settings-meta { margin: 0; font: var(--text-caption); color: var(--color-text-tertiary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .settings-menu { display: flex; flex-direction: column; gap: var(--space-stack-xs); }
 .settings-menu .settings-ident { padding: var(--space-stack-xs) var(--space-inset-sm); }
-.settings-menu-item { display: flex; align-items: center; gap: var(--space-inline-sm); width: 100%; min-height: var(--size-control-md); padding: 0 var(--space-inset-sm); border: 0; border-radius: var(--radius-control); background: transparent; color: var(--color-text-primary); font: var(--text-control); text-align: left; cursor: pointer; }
+.settings-menu-item { display: flex; align-items: center; gap: var(--space-inline-sm); width: 100%; min-height: var(--size-control-compact); padding: 0 var(--space-inset-sm); border: 0; border-radius: var(--radius-control); background: transparent; color: var(--color-text-primary); font: var(--text-body); text-align: left; cursor: pointer; transition: background-color var(--motion-duration-base) var(--motion-ease-standard); }
 .settings-menu-item:hover { background: var(--color-bg-hover); }
 .settings-form { display: flex; flex-direction: column; gap: var(--space-stack-md); margin: 0; }
 .settings-fieldset { display: flex; flex-direction: column; gap: var(--space-stack-xs); min-width: 0; margin: 0; padding: 0; border: 0; }
 .settings-legend { padding: 0; font: var(--text-body-strong); color: var(--color-text-primary); }
 .settings-options { display: flex; flex-wrap: wrap; gap: var(--space-inline-sm); }
-.settings-option { display: inline-flex; align-items: center; gap: var(--space-inline-sm); min-height: var(--size-control-md); padding: 0 var(--space-inset-sm); border: var(--border-hairline) solid var(--color-border-light); border-radius: var(--radius-control); background: var(--color-bg-surface); color: var(--color-text-secondary); font: var(--text-control); cursor: pointer; }
+.settings-option { display: inline-flex; align-items: center; gap: var(--space-inline-sm); min-height: var(--size-control-compact); padding: 0 var(--space-inset-sm); border: var(--border-hairline) solid var(--color-border-light); border-radius: var(--radius-control); background: var(--color-bg-surface); color: var(--color-text-secondary); font: var(--text-body); cursor: pointer; transition: background-color var(--motion-duration-base) var(--motion-ease-standard), border-color var(--motion-duration-base) var(--motion-ease-standard), color var(--motion-duration-base) var(--motion-ease-standard); }
 .settings-option:hover { background: var(--color-bg-hover); color: var(--color-text-primary); }
 .settings-option input { margin: 0; accent-color: var(--color-brand-bg); }
 .settings-option:has(input:checked), .settings-seg[aria-pressed="true"] { border-color: var(--color-brand-bg); background: var(--color-brand-bg-soft); color: var(--color-brand-text); }
 .settings-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-inline-sm); }
-.settings-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-inline-sm); min-height: var(--size-control-md); padding: 0 var(--space-inset-control); border: var(--border-hairline) solid var(--color-border-light); border-radius: var(--radius-control); background: var(--color-bg-surface); color: var(--color-text-primary); font: var(--text-control); cursor: pointer; }
+.settings-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-inline-sm); min-height: var(--size-control-compact); padding: 0 var(--space-inset-control); border: var(--border-hairline) solid var(--color-border-light); border-radius: var(--radius-control); background: var(--color-bg-surface); color: var(--color-text-primary); font: var(--text-body); cursor: pointer; transition: background-color var(--motion-duration-base) var(--motion-ease-standard), border-color var(--motion-duration-base) var(--motion-ease-standard); }
 .settings-btn:hover { background: var(--color-bg-hover); text-decoration: none; }
 .settings-btn--primary { border-color: var(--color-brand-bg); background: var(--color-brand-bg); color: var(--color-brand-text-on); }
 .settings-btn--primary:hover { background: var(--color-brand-bg-hover); }

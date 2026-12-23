@@ -5,13 +5,13 @@
 /** 区域词表（retiehe 六区：顶栏 topbar / 功能列 fn-nav / 模块列 mod-nav / 内容 content / 浮层 overlay / 底部 Tab mobile-tabbar）。 */
 export const REGIONS = Object.freeze(['topbar', 'fn-nav', 'mod-nav', 'content', 'overlay', 'mobile-tabbar']);
 
-/** 契约几何（px）：顶栏 48；功能列 88；模块列 208；底部 Tab 56；紧凑断点 900。 */
+/** 契约几何（px）：顶栏 38；功能列 152；模块列 152；底部 Tab 54；紧凑断点 650（对齐原版热铁盒工作台实测）。 */
 export const GEOMETRY = Object.freeze({
-  topbarHeight: 48,
-  fnWidth: 88,
-  modWidth: 208,
-  tabbarHeight: 56,
-  compactBreakpoint: 900,
+  topbarHeight: 38,
+  fnWidth: 152,
+  modWidth: 152,
+  tabbarHeight: 54,
+  compactBreakpoint: 650,
 });
 
 /** 壳私有 CSS 变量名 → GEOMETRY 取值路径（段数组，首段为键）；look.css 镜像表据此对账。 */

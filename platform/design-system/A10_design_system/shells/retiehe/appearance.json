@@ -19,10 +19,10 @@
   "breakpoint": { "compact": "var(--rt-breakpoint)" },
   "geometrySource": { "kind": "shell", "file": "src/geometry.mjs" },
   "geometry": {
-    "topbarHeight": 48,
-    "fnWidth": 88,
-    "modWidth": 208,
-    "tabbarHeight": 56,
-    "compactBreakpoint": 900
+    "topbarHeight": 38,
+    "fnWidth": 152,
+    "modWidth": 152,
+    "tabbarHeight": 54,
+    "compactBreakpoint": 650
   }
 }

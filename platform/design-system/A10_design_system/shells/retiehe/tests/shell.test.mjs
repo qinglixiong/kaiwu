@@ -19,12 +19,15 @@ test('区域词表＝topbar/fn-nav/mod-nav/content/overlay/mobile-tabbar', () =>
   assert.deepEqual([...REGIONS], ['topbar', 'fn-nav', 'mod-nav', 'content', 'overlay', 'mobile-tabbar']);
 });
 
-test('断点 900 是唯一视口换结构的点', () => {
-  assert.equal(isCompact(900), true);
-  assert.equal(isCompact(901), false);
+test('断点 650 是唯一视口换结构的点', () => {
+  assert.equal(isCompact(650), true);
+  assert.equal(isCompact(651), false);
   const wide = createShellState({ viewportWidth: 1440 });
   assert.equal(wide.mode, 'docked');
-  const narrow = createShellState({ viewportWidth: 700 });
+  assert.equal(wide.topbarHeight, 38);
+  assert.equal(wide.fnWidth, 152);
+  assert.equal(wide.modWidth, 152);
+  const narrow = createShellState({ viewportWidth: 600 });
   assert.equal(narrow.mode, 'compact');
 });
 

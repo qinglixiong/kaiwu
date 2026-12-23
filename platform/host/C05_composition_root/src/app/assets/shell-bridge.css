@@ -1,3 +1,6 @@
+/* 宿主基础排版唯一源＝A10 主题 --text-body：headless-console.css 的 body 默认字族只服务其组件，不能覆盖壳/页面/设置中心 */
+body { font: var(--text-body); }
+
 /* 图标：原套 .hs-shell-icon 只有尺寸，描边来自原 lucide 组件根属性；本宿主图标集符号化后补继承规则 */
 .hs-shell-icon, .hs-menu-item-icon { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; display: block; }
 /* 五区壳装配补充：原无头 console 壳菜单/抽屉/账号栏与旧页面类到新外观套的映射（消费 --hs-* 令牌） */

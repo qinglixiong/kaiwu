@@ -175,8 +175,8 @@ export function renderRetieheShell({ mounted = [], currentProject, currentPage, 
     h('a', { class: 'rt-brand', 'data-slot': 'brand', href: currentHref }, [icon('home'), h('span', { class: 'rt-brand-name' }, text(brandName))]),
     buildProjectSwitch(mounted, currentProject, defaultShell),
     ...(slots.topbar || []),
-    h('button', { type: 'button', class: 'rt-icon-btn', 'data-shell-action': 'theme-toggle', 'aria-label': '深浅色' }, [icon('sun')]),
     buildUserMenu(session, settings),
+    h('button', { type: 'button', class: 'rt-icon-btn', 'data-shell-action': 'theme-toggle', 'aria-label': '深浅色' }, [icon('sun')]),
   ]);
   const main = h('main', { class: 'rt-main', id: 'rt-main', tabindex: '-1', 'data-slot': 'main' }, buildMainNodes({ pageModel, slots, flash, title }));
   const overlay = h('div', { class: 'rt-overlay', 'data-slot': 'overlay' }, slots.overlay || []);
