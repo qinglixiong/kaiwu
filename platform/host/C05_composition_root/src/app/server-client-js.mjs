@@ -5,13 +5,87 @@
 // 组件搜索/项目切换/行内归档等）已由 A08 标准组件水合层（hydrateStandard）接管，此处不再保留重复处理器。
 import { buildConsoleShellClientScript } from '../../../../design-system/A10_design_system/shells/console/src/client-adapter.mjs';
 import { buildRetieheShellClientScript } from '../../../../design-system/A10_design_system/shells/retiehe/src/client-adapter.mjs';
+import { buildCooladminShellClientScript } from '../../../../design-system/A10_design_system/shells/cooladmin/src/client-adapter.mjs';
 
 const consoleShellClientScript = buildConsoleShellClientScript();
 const retieheShellClientScript = buildRetieheShellClientScript();
+const cooladminShellClientScript = buildCooladminShellClientScript();
 
-export const CLIENT_JS = `// 应用壳交互：壳框架行为由 A10 console/retiehe 适配器注入；本层只保留宿主壳自身能力（页签条/帮助锚点），标准组件组合行为由 A08 水合层接管。
+/*
+ * 个人中心（宿主级共享组件）浏览器行为：三壳同一份脚本，钩子全部是中性 data-account-* / data-theme-mode。
+ * 菜单「个人中心」→ 打开模态框；遮罩/关闭/Esc → 关闭并归还焦点；Tab 在框内圈闭；深浅色三态写本机 localStorage（hs.theme）。
+ */
+const accountCenterClientScript = `(function () {
+  var THEME_KEY = 'hs.theme';
+  var lastTrigger = null;
+  function layerEl() { return document.querySelector('[data-account-layer]'); }
+  function dialogEl() { return document.querySelector('[data-account-dialog]'); }
+  function isOpen() { var l = layerEl(); return !!(l && !l.hidden); }
+  function focusables(root) {
+    var sel = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+    return Array.prototype.slice.call(root.querySelectorAll(sel)).filter(function (el) { return el.offsetWidth > 0 || el.offsetHeight > 0 || el === document.activeElement; });
+  }
+  function closePopovers() {
+    document.querySelectorAll('details[open]').forEach(function (d) { d.removeAttribute('open'); });
+  }
+  function openAccount(trigger) {
+    var layer = layerEl(), dialog = dialogEl(); if (!layer || !dialog || !layer.hidden) return;
+    lastTrigger = trigger || lastTrigger;
+    closePopovers();
+    layer.hidden = false;
+    layer.setAttribute('data-open', 'true');
+    try { dialog.focus(); } catch (err) { /* 焦点不可用时忽略，不阻塞主流程 */ }
+  }
+  function closeAccount() {
+    var layer = layerEl(); if (!layer || layer.hidden) return;
+    layer.hidden = true; layer.removeAttribute('data-open');
+    var back = lastTrigger; lastTrigger = null;
+    if (back && back.focus) { try { back.focus(); } catch (err) { /* 焦点不可用时忽略，不阻塞主流程 */ } }
+  }
+  function themeMode() {
+    var saved = null; try { saved = localStorage.getItem(THEME_KEY); } catch (err) { saved = null; }
+    return saved === 'dark' || saved === 'light' ? saved : 'system';
+  }
+  function syncThemeModes() {
+    var mode = themeMode();
+    document.querySelectorAll('[data-theme-mode]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-theme-mode') === mode ? 'true' : 'false'); });
+  }
+  function applyThemeMode(mode) {
+    var html = document.documentElement;
+    var dark = mode === 'dark' || (mode === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    html.setAttribute('data-theme', dark ? 'dark' : 'light');
+    html.style.colorScheme = dark ? 'dark' : 'light';
+    try { localStorage.setItem(THEME_KEY, mode === 'system' ? 'system' : mode); } catch (err) { /* 存储不可用时忽略，不阻塞主流程 */ }
+    syncThemeModes();
+  }
+  document.addEventListener('click', function (e) {
+    var act = e.target.closest ? e.target.closest('[data-account-action]') : null;
+    if (act) {
+      var name = act.getAttribute('data-account-action');
+      if (name === 'open') openAccount(act); else if (name === 'close' || name === 'backdrop') closeAccount();
+      return;
+    }
+    var tm = e.target.closest ? e.target.closest('[data-theme-mode]') : null;
+    if (tm) applyThemeMode(tm.getAttribute('data-theme-mode'));
+  });
+  document.addEventListener('keydown', function (e) {
+    if (!isOpen()) return;
+    if (e.key === 'Escape') { closeAccount(); return; }
+    if (e.key !== 'Tab') return;
+    var d = dialogEl(), f = d ? focusables(d) : [];
+    if (!f.length) { e.preventDefault(); return; }
+    var first = f[0], last = f[f.length - 1], cur = document.activeElement;
+    if (e.shiftKey && (cur === first || cur === d)) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && cur === last) { e.preventDefault(); first.focus(); }
+  });
+  syncThemeModes();
+})();`;
+
+export const CLIENT_JS = `// 应用壳交互：壳框架行为由 A10 console/cooladmin/retiehe 适配器注入；本层保留宿主级能力（个人中心、页签条、帮助锚点），标准组件组合行为由 A08 水合层接管。
 ${consoleShellClientScript}
 ${retieheShellClientScript}
+${cooladminShellClientScript}
+${accountCenterClientScript}
 (function () {
   function initTabs(){
     var strip = document.querySelector('.hs-tabstrip'); if(!strip) return;

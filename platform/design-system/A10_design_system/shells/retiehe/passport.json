@@ -14,5 +14,6 @@
     "unit": "tests/shell.test.mjs",
     "gate": "governance/J03_rules/门禁/检查设计系统.mjs（R1b/R2/R7）＋检查壳契约.mjs（R-CN-24）＋检查领域互斥.mjs"
   },
-  "adapter": "C05 shell-retiehe.mjs（native，按 A10 capabilities.json 渲染槽位）"
+  "adapter": "C05 shell-retiehe.mjs（native，按 A10 capabilities.json 渲染槽位）",
+  "label": "热铁盒工作台"
 }

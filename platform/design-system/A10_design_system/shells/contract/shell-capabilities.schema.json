@@ -124,6 +124,9 @@
         },
         "motion-reduce": {
           "$ref": "#/$defs/capability"
+        },
+        "account-center": {
+          "$ref": "#/$defs/capability"
         }
       }
     }

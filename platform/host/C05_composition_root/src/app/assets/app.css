@@ -225,3 +225,47 @@ p { margin: 0; }
 }
 .app-login-card .input { inline-size: 100%; }
 .app-login-submit .button { inline-size: 100%; justify-content: center; }
+
+/* ---------- 个人中心（宿主级共享组件：三壳同一结构 acct-*，只消费 A10 语义令牌；结构在 account-center.mjs，行为在 server-client-js.mjs） ---------- */
+.acct-layer { position: fixed; inset: 0; z-index: var(--z-modal); display: flex; align-items: flex-end; justify-content: flex-end; padding: var(--space-inset-md); }
+.acct-layer[hidden] { display: none; }
+.acct-backdrop { position: absolute; inset: 0; background: var(--color-bg-mask); }
+.acct-dialog { position: relative; z-index: 1; display: flex; flex-direction: column; width: min(480px, 100%); max-height: min(680px, 100%); overflow: hidden; background: var(--color-bg-raised); color: var(--color-text-primary); font: var(--text-body); border: var(--border-hairline) solid var(--color-border-hairline); border-radius: var(--radius-surface); box-shadow: var(--elevation-modal); outline: none; }
+.acct-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-inline-sm); padding: var(--space-inset-md) var(--space-inset-lg); border-bottom: var(--border-hairline) solid var(--color-border-hairline); }
+.acct-title { margin: 0; font: var(--text-heading); color: var(--color-text-primary); }
+.acct-close { display: inline-flex; align-items: center; justify-content: center; width: var(--size-control-md); height: var(--size-control-md); padding: 0; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--color-text-secondary); cursor: pointer; }
+.acct-close:hover { background: var(--color-bg-hover); color: var(--color-text-primary); }
+.acct-icon { width: var(--size-icon-sm); height: var(--size-icon-sm); flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.acct-body { display: flex; flex-direction: column; gap: var(--space-stack-md); padding: var(--space-inset-lg); overflow: auto; }
+.acct-section { display: flex; flex-direction: column; gap: var(--space-stack-sm); }
+.acct-section--foot { padding-top: var(--space-stack-sm); border-top: var(--border-hairline) solid var(--color-border-hairline); }
+.acct-section-title { margin: 0; font: var(--text-body-strong); color: var(--color-text-primary); }
+.acct-ident { display: flex; align-items: center; gap: var(--space-inline-md); min-width: 0; }
+.acct-avatar { display: inline-flex; align-items: center; justify-content: center; width: var(--size-control-lg); height: var(--size-control-lg); flex: none; border-radius: var(--radius-pill); background: var(--color-brand-bg-soft); color: var(--color-brand-text); font: var(--text-body-strong); }
+.acct-ident-copy { min-width: 0; }
+.acct-name { margin: 0; font: var(--text-body-strong); color: var(--color-text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acct-meta { margin: 0; font: var(--text-caption); color: var(--color-text-tertiary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acct-menu { display: flex; flex-direction: column; gap: var(--space-stack-xs); }
+.acct-menu .acct-ident { padding: var(--space-stack-xs) var(--space-inset-sm); }
+.acct-menu-item { display: flex; align-items: center; gap: var(--space-inline-sm); width: 100%; min-height: var(--size-control-md); padding: 0 var(--space-inset-sm); border: 0; border-radius: var(--radius-control); background: transparent; color: var(--color-text-primary); font: var(--text-control); text-align: left; cursor: pointer; }
+.acct-menu-item:hover { background: var(--color-bg-hover); }
+.acct-form { display: flex; flex-direction: column; gap: var(--space-stack-md); margin: 0; }
+.acct-fieldset { display: flex; flex-direction: column; gap: var(--space-stack-xs); min-width: 0; margin: 0; padding: 0; border: 0; }
+.acct-legend { padding: 0; font: var(--text-body-strong); color: var(--color-text-primary); }
+.acct-options { display: flex; flex-wrap: wrap; gap: var(--space-inline-sm); }
+.acct-option { display: inline-flex; align-items: center; gap: var(--space-inline-sm); min-height: var(--size-control-md); padding: 0 var(--space-inset-sm); border: var(--border-hairline) solid var(--color-border-light); border-radius: var(--radius-control); background: var(--color-bg-surface); color: var(--color-text-secondary); font: var(--text-control); cursor: pointer; }
+.acct-option:hover { background: var(--color-bg-hover); color: var(--color-text-primary); }
+.acct-option input { margin: 0; accent-color: var(--color-brand-bg); }
+.acct-option:has(input:checked), .acct-seg[aria-pressed="true"] { border-color: var(--color-brand-bg); background: var(--color-brand-bg-soft); color: var(--color-brand-text); }
+.acct-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-inline-sm); }
+.acct-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-inline-sm); min-height: var(--size-control-md); padding: 0 var(--space-inset-control); border: var(--border-hairline) solid var(--color-border-light); border-radius: var(--radius-control); background: var(--color-bg-surface); color: var(--color-text-primary); font: var(--text-control); cursor: pointer; }
+.acct-btn:hover { background: var(--color-bg-hover); text-decoration: none; }
+.acct-btn--primary { border-color: var(--color-brand-bg); background: var(--color-brand-bg); color: var(--color-brand-text-on); }
+.acct-btn--primary:hover { background: var(--color-brand-bg-hover); }
+.acct-btn--danger { color: var(--color-danger-text); border-color: var(--color-border-danger); background: var(--color-danger-bg-soft); }
+.acct-btn--danger:hover { background: var(--color-danger-bg); }
+.acct-dialog:focus-visible, .acct-btn:focus-visible, .acct-menu-item:focus-visible, .acct-close:focus-visible, .acct-option:focus-within, .acct-seg:focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: 1px; }
+@media (max-width: 640px) {
+  .acct-layer { align-items: flex-end; padding: 0; }
+  .acct-dialog { width: 100%; max-height: 86vh; border-radius: var(--radius-surface) var(--radius-surface) 0 0; }
+}

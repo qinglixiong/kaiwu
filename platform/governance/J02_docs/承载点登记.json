@@ -157,14 +157,14 @@
     },
     {
       "id": "shell.onboarding",
-      "topic": "壳接入唯一流程：适配器类型选择、baseline 底线能力声明（底线不得 unsupported）、requiredSlots/requiredFeatures 页面需求、preflightShell 预检与运行时显式报错、体量预算、能力矩阵生成器、native/容器契约测试、组件标准与展台要求、登记与门禁验收",
+      "topic": "壳接入唯一流程：适配器类型选择、baseline 底线能力声明（含 account-center 个人中心，底线不得 unsupported）、requiredSlots/requiredFeatures 页面需求、preflightShell 预检与运行时显式报错、体量预算、能力矩阵生成器、native/容器契约测试、组件标准与展台要求、登记与门禁验收",
       "owner": "governance/J02_docs/壳接入规程.md",
       "projections": [],
       "gate": "governance/J03_rules/门禁/检查壳契约.mjs"
     },
     {
       "id": "shell.contract",
-      "topic": "多壳功能等价契约（ADR-0053，v1.1.0）：三层模型（baseline 平台底线 MUST / 页面需求 REQUIRES / 壳供给 PROVIDES）、槽位与能力目录、policies 策略、budgets 体量预算、requiredFeatures 预检口径；能力矩阵由 shell-matrix 生成器派生",
+      "topic": "多壳功能等价契约（ADR-0053/0054，v1.2.0）：三层模型（baseline 平台底线 MUST / 页面需求 REQUIRES / 壳供给 PROVIDES）、槽位与能力目录（含 account-center 底线）、policies 策略、budgets 体量预算、requiredFeatures 预检口径；能力矩阵由 shell-matrix 生成器派生",
       "owner": "design-system/A10_design_system/shells/contract/shell-contract.json",
       "projections": [
         "delivery/I01_build/generators/shell-matrix"
@@ -361,6 +361,13 @@
       "owner": "governance/J02_docs/内化映射/壳体内化基线.md",
       "projections": [],
       "gate": null
+    },
+    {
+      "id": "shell.account-center",
+      "topic": "多壳个人中心：宿主级共享模态框架构（account-center.mjs 结构 / app.css 外观 / server-client-js.mjs 行为）、壳只提供 user-menu 与 overlay 落点并消费 account 投影、账号偏好 users.preferences.shell/theme 持久化与 POST /account/preferences 校验回跳、深浅色本机 hs.theme、有效外观解析与 documentHtml 同源",
+      "owner": "host/C05_composition_root/src/app/account-center.mjs",
+      "projections": [],
+      "gate": "governance/J03_rules/门禁/检查壳契约.mjs"
     }
   ],
   "indexes": [

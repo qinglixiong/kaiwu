@@ -170,3 +170,34 @@ test('可选增强不阻塞：requiredSlots:[main] + requiredFeatures:[] 的普�
     assert.doesNotThrow(() => renderFor(shell, plain), `${shell} 普通页应渲染成功`);
   }
 });
+
+
+/* ── S68 个人中心（account-center 底线能力）：三壳 user-menu 均有个人中心入口，overlay 均渲染同一模态框 ── */
+const IDENTITY_SESSION = { user: { name: '管理员', username: 'admin', preferences: { shell: null, theme: null } }, role: { id: 'admin', name: '管理员' }, csrf: 'test-csrf' };
+
+test('个人中心底线等价：account-center 属 baseline；三壳用户菜单含个人中心入口、均渲染同一模态框（账号信息/外壳/主题套/深浅色/退出登录）', () => {
+  assert.ok(SHELL_CONTRACT.baseline.features.includes('account-center'), 'account-center 应为 baseline 底线能力');
+  for (const shell of SHELLS) {
+    const { capabilities } = loadShellCapabilities(skeletonRoot, shell);
+    assert.equal(capabilities.features['account-center']?.state, 'provided', `${shell} 应声明 account-center: provided`);
+    const html = renderVNodeToString(renderFor(shell, fixtureModel(), { session: IDENTITY_SESSION }));
+    assert.ok(html.includes('data-account-action="open"'), `${shell} 用户菜单缺个人中心入口`);
+    assert.ok(/\bdata-account-layer\b/.test(html), `${shell} 缺个人中心模态框容器`);
+    assert.ok(html.includes('role="dialog"') && html.includes('aria-modal="true"'), `${shell} 个人中心缺模态框语义`);
+    assert.ok(html.includes('aria-labelledby="acct-title"') && html.includes('id="acct-title"'), `${shell} 模态框缺可访问名`);
+    assert.ok(html.includes('name="shell"') && html.includes('name="theme"'), `${shell} 缺外壳/主题套偏好字段`);
+    assert.ok(html.includes('data-theme-mode="light"') && html.includes('data-theme-mode="dark"') && html.includes('data-theme-mode="system"'), `${shell} 缺深浅色三态`);
+    assert.ok(html.includes('action="/account/preferences"') && html.includes('action="/logout"'), `${shell} 缺偏好保存/退出登录表单`);
+    assert.ok(html.includes('修改密码'), `${shell} 缺修改密码入口`);
+  }
+});
+
+test('账号偏好生效：preferences.shell / preferences.theme 覆盖项目默认，渲染切到所选壳与主题；未知值回退项目配置', () => {
+  const prefSession = { ...IDENTITY_SESSION, user: { ...IDENTITY_SESSION.user, preferences: { shell: 'retiehe', theme: 'cockpit' } } };
+  const html = renderVNodeToString(renderFor('console', fixtureModel(), { session: prefSession }));
+  assert.ok(html.includes('rt-shell'), '账号偏好选 retiehe 后应渲染 retiehe 壳');
+  assert.ok(html.includes('data-shell="retiehe"'), 'data-shell 应等于偏好外壳');
+  const bogusSession = { ...IDENTITY_SESSION, user: { ...IDENTITY_SESSION.user, preferences: { shell: 'ghost', theme: 'ghost' } } };
+  const fallback = renderVNodeToString(renderFor('console', fixtureModel(), { session: bogusSession }));
+  assert.ok(fallback.includes('hs-shell'), '未知偏好值应回退项目默认壳');
+});

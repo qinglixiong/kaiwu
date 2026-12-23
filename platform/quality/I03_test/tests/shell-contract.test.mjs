@@ -259,9 +259,9 @@ test('壳级能力 features：schema 接纳合法声明并拒绝未知键；门�
   assert.equal(loadShellCapabilities(skeletonRoot, 'cooladmin').capabilities.features['project-switcher'].state, 'degraded');
 });
 
-test('契约 v1.1.0：baseline 底线清单/策略/预算非空；requiredFeatures 合法保留、未知与重复被拒', () => {
+test('契约 v1.2.0：baseline 底线清单/策略/预算非空；requiredFeatures 合法保留、未知与重复被拒', () => {
   const c = SHELL_CONTRACT;
-  assert.equal(c.version, '1.1.0');
+  assert.equal(c.version, '1.2.0');
   assert.ok(Array.isArray(c.baseline.slots) && c.baseline.slots.length > 0 && c.baseline.slots.includes('main'), 'baseline.slots 非空且含 main');
   assert.ok(Array.isArray(c.baseline.features) && c.baseline.features.length > 0, 'baseline.features 非空');
   assert.ok(Array.isArray(c.baseline.duties) && c.baseline.duties.length > 0, 'baseline.duties 非空');

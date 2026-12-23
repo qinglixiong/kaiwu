@@ -234,3 +234,53 @@ test('宿主端到端：随机口令登录→强制改密→改密后可访问�
   assert.equal(authLogin.role, 'viewer');
   assert.ok(authLogin.requestId, '登录审计应带 requestId');
 });
+
+test('个人中心账号偏好：POST /account/preferences 校验并持久化外壳/主题套，下一跳渲染生效，非法值 400', async (t) => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-account-center-'));
+  const app = await createAppHost({
+    rootDir, config, profileName: 'dev', host: '127.0.0.1', port: 0, quiet: true,
+    dataDir: path.join(tmp, 'auth'), projectDataRoot: path.join(tmp, 'projects'),
+  });
+  const addr = await app.listen();
+  const base = `http://127.0.0.1:${addr.port}`;
+  t.after(async () => { await app.close(); fs.rmSync(tmp, { recursive: true, force: true }); });
+
+  const browser = makeBrowser(base);
+  const initial = app.initialAdminPassword;
+  assert.equal((await browser.login('admin', initial)).status, 303);
+  const pwCsrf = await browser.csrf('/account/password');
+  assert.equal((await browser.req('/account/password', { method: 'POST', form: { _csrf: pwCsrf, current: initial, next: 'newpass123', confirm: 'newpass123' } })).status, 303);
+
+  const pagePath = '/cockpit/business/registry/projects';
+  const before = await browser.req(pagePath);
+  assert.equal(before.status, 200);
+  assert.ok(before.text.includes('data-shell="console"') && before.text.includes('data-brand="cockpit"'), '默认应渲染项目声明的 console + cockpit');
+  const csrf = before.text.match(/name="_csrf" value="([^"]+)"/)?.[1];
+  assert.ok(csrf, '个人中心表单应带 CSRF');
+
+  const saved = await browser.req('/account/preferences', {
+    method: 'POST',
+    form: { _csrf: csrf, _next: pagePath, shell: 'retiehe', theme: 'admin-blue' },
+  });
+  assert.equal(saved.status, 303);
+  assert.equal(saved.location, pagePath);
+  const after = await browser.req(pagePath);
+  assert.equal(after.status, 200);
+  assert.ok(after.text.includes('data-shell="retiehe"') && after.text.includes('data-brand="admin-blue"'), '账号偏好应覆盖项目默认外壳与主题套');
+  assert.ok(after.text.includes('rt-shell'), '偏好选 retiehe 后应实际渲染 retiehe 壳');
+
+  const invalid = await browser.req('/account/preferences', {
+    method: 'POST',
+    form: { _csrf: csrf, _next: pagePath, shell: 'ghost', theme: 'admin-blue' },
+  });
+  assert.equal(invalid.status, 400);
+  assert.match(invalid.text, /未知外壳/);
+
+  const reset = await browser.req('/account/preferences', {
+    method: 'POST',
+    form: { _csrf: csrf, _next: pagePath, shell: '', theme: '' },
+  });
+  assert.equal(reset.status, 303);
+  const restored = await browser.req(pagePath);
+  assert.ok(restored.text.includes('data-shell="console"') && restored.text.includes('data-brand="cockpit"'), '清空偏好后应跟随项目配置');
+});

@@ -5,9 +5,14 @@
   "origin": "原 headless-shell 五区壳（rail/topbar/tabstrip/content/bottom）整源迁移；几何自持于壳 src/geometry.mjs；行业对标 Material 3 canonical layouts 与 Ant Pro side/top/mix",
   "license": "internal",
   "updated": "2026-12-21",
-  "consumers": ["J10 验收台视觉投影", "A01 视图层壳体绑定", "客户项目基线套"],
+  "consumers": [
+    "J10 验收台视觉投影",
+    "A01 视图层壳体绑定",
+    "客户项目基线套"
+  ],
   "tests": {
     "unit": "tests/shell.test.mjs",
     "gate": "quality/J06_scripts/脚本/检查选型套.mjs（R-CN-16 基线指纹）"
-  }
+  },
+  "label": "五区控制台"
 }

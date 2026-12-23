@@ -1,7 +1,7 @@
 {
   "$schema": "a10/shell-capabilities@1",
   "shell": "cooladmin",
-  "contractVersion": "1.1.0",
+  "contractVersion": "1.2.0",
   "adapter": "native",
   "slots": {
     "project-switcher": {
@@ -85,6 +85,9 @@
       "state": "unsupported"
     },
     "motion-reduce": {
+      "state": "provided"
+    },
+    "account-center": {
       "state": "provided"
     }
   }

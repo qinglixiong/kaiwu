@@ -3,6 +3,7 @@
 // 不支持/降级槽位一律按能力声明显式处理：provided 渲染、degraded 嵌入目标槽、unsupported 直接抛壳契约错误，不静默丢内容。
 import { h, Button } from '#a01';
 import { ShellContractError } from './shell-errors.mjs';
+import { buildAccountMenuBlock, buildAccountDialog } from './account-center.mjs';
 
 const text = (v) => (v === undefined || v === null || v === false ? '' : String(v));
 const SHELL_OWNED = Object.freeze(['project-switcher', 'brand', 'primary-nav', 'tabs', 'user-menu', 'main']);
@@ -77,24 +78,26 @@ function buildMainNodes({ pageModel, slots, flash, title }) {
   return [flashBox, header, h('div', { class: 'ca-page-body' }, pageNodes)];
 }
 
-function buildUserMenu(session) {
+function buildUserMenu(session, account) {
   const userLabel = session ? (session.user.name || session.user.username || '账号') : '未登录';
-  const account = session
+  const entry = session ? buildAccountMenuBlock(account) : null;
+  const logout = session
     ? h('form', { method: 'post', action: '/logout', class: 'ca-topbar__user-form' }, [
         h('input', { type: 'hidden', name: '_csrf', value: session.csrf }),
         Button({ variant: 'text', tone: 'brand', size: 'sm', type: 'submit' }, '退出登录'),
       ])
     : h('a', { class: 'ca-topbar__user-link', href: '/login' }, '去登录');
+  const menuItems = entry ? [entry, logout] : logout;
   return h('details', { class: 'ca-topbar__user', 'data-slot': 'user-menu' }, [
     h('summary', { class: 'ca-topbar__user-trigger', 'aria-label': `账号：${userLabel}` }, [
       h('span', null, text(userLabel)),
       h('span', { class: 'ca-topbar__avatar', 'aria-hidden': 'true' }, icon('user')),
     ]),
-    h('div', { class: 'ca-topbar__user-menu', role: 'menu' }, account),
+    h('div', { class: 'ca-topbar__user-menu', role: 'menu' }, menuItems),
   ]);
 }
 
-function buildTopbar({ mounted, currentProject, slots, session, title, defaultShell }) {
+function buildTopbar({ mounted, currentProject, slots, session, account, title, defaultShell }) {
   return h('header', { class: 'ca-topbar', 'data-slot': 'topbar' }, [
     Button({ variant: 'text', tone: 'brand', size: 'sm', icon: 'panel-left', 'aria-label': '折叠侧栏', title: '折叠侧栏', 'data-shell-action': 'rail-toggle' }),
     h('div', { class: 'ca-topbar__crumb' }, text(title)),
@@ -104,7 +107,7 @@ function buildTopbar({ mounted, currentProject, slots, session, title, defaultSh
       buildProjectMenu(mounted, currentProject, defaultShell),
       Button({ variant: 'text', tone: 'brand', size: 'sm', icon: 'sun', 'aria-label': '深浅色', title: '深浅色', 'data-shell-action': 'theme-toggle' }),
     ]),
-    buildUserMenu(session),
+    buildUserMenu(session, account),
   ]);
 }
 
@@ -119,7 +122,7 @@ function buildProcessBar(currentTitle, currentHref) {
   ]);
 }
 
-export function renderCooladminShell({ mounted = [], currentProject, currentPage, title, session, profileName, flash, pageModel, layout, query = {}, defaultShell = 'console', defaultTheme = 'standard', version = '0.1.0' }) {
+export function renderCooladminShell({ mounted = [], currentProject, currentPage, title, session, account = null, profileName, flash, pageModel, layout, query = {}, defaultShell = 'console', defaultTheme = 'standard', version = '0.1.0' }) {
   if (!pageModel || typeof pageModel !== 'object' || !pageModel.content) throw new ShellContractError('renderCooladminShell 需要页面模型（pageModel.content）');
   const shellKind = layout?.shellKind || currentProject?.shell || defaultShell;
   const theme = layout?.theme || currentProject?.theme || defaultTheme;
@@ -146,11 +149,12 @@ export function renderCooladminShell({ mounted = [], currentProject, currentPage
       h('nav', { class: 'ca-slider__container', 'aria-label': '主导航', 'data-slot': 'primary-nav' }, h('ul', { class: 'ca-slider__menu' }, buildNav(currentProject, activeRoute))),
     ])),
     h('div', { class: 'ca-layout__right' }, [
-      buildTopbar({ mounted, currentProject, slots, session, title: currentTitle, defaultShell }),
+      buildTopbar({ mounted, currentProject, slots, session, account, title: currentTitle, defaultShell }),
       buildProcessBar(currentTitle, currentHref),
       h('main', { class: 'ca-views', id: 'ca-main', tabindex: '-1', 'data-slot': 'main' }, mainNodes),
     ]),
     h('div', { class: 'ca-overlay', 'data-slot': 'overlay' }, slots.overlay || []),
     Button({ variant: 'text', tone: 'brand', size: 'sm', icon: 'arrow-up', 'aria-label': '回到顶部', title: '回到顶部', 'data-op': 'top' }),
+    buildAccountDialog(account),
   ]);
 }

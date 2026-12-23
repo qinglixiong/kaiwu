@@ -537,34 +537,81 @@
       "contractVersion": "1.1.0",
       "adapter": "native",
       "slots": {
-        "brand": { "state": "provided" },
-        "project-switcher": { "state": "provided" },
-        "primary-nav": { "state": "provided" },
-        "topbar": { "state": "provided" },
-        "tabs": { "state": "unsupported" },
+        "brand": {
+          "state": "provided"
+        },
+        "project-switcher": {
+          "state": "provided"
+        },
+        "primary-nav": {
+          "state": "provided"
+        },
+        "topbar": {
+          "state": "provided"
+        },
+        "tabs": {
+          "state": "unsupported"
+        },
         "page-header": {
           "state": "degraded",
-          "degradation": { "target": "main", "mode": "inline" }
+          "degradation": {
+            "target": "main",
+            "mode": "inline"
+          }
         },
-        "main": { "state": "provided" },
-        "detail-panel": { "state": "unsupported" },
-        "notifications": { "state": "unsupported" },
-        "user-menu": { "state": "provided" },
-        "footer": { "state": "unsupported" },
-        "overlay": { "state": "provided" }
+        "main": {
+          "state": "provided"
+        },
+        "detail-panel": {
+          "state": "unsupported"
+        },
+        "notifications": {
+          "state": "unsupported"
+        },
+        "user-menu": {
+          "state": "provided"
+        },
+        "footer": {
+          "state": "unsupported"
+        },
+        "overlay": {
+          "state": "provided"
+        }
       },
       "features": {
-        "rail-collapse": { "state": "unsupported" },
-        "drawer": { "state": "unsupported" },
-        "tabs": { "state": "unsupported" },
-        "project-switcher": { "state": "provided" },
-        "right-overlay": { "state": "unsupported" },
-        "bottom-status": { "state": "unsupported" },
-        "theme-toggle": { "state": "provided" },
-        "dock-bar": { "state": "unsupported" },
-        "flush-layout": { "state": "unsupported" },
-        "keyboard-shortcuts": { "state": "unsupported" },
-        "motion-reduce": { "state": "provided" }
+        "rail-collapse": {
+          "state": "unsupported"
+        },
+        "drawer": {
+          "state": "unsupported"
+        },
+        "tabs": {
+          "state": "unsupported"
+        },
+        "project-switcher": {
+          "state": "provided"
+        },
+        "right-overlay": {
+          "state": "unsupported"
+        },
+        "bottom-status": {
+          "state": "unsupported"
+        },
+        "theme-toggle": {
+          "state": "provided"
+        },
+        "dock-bar": {
+          "state": "unsupported"
+        },
+        "flush-layout": {
+          "state": "unsupported"
+        },
+        "keyboard-shortcuts": {
+          "state": "unsupported"
+        },
+        "motion-reduce": {
+          "state": "provided"
+        }
       }
     },
     "motion": {
@@ -576,7 +623,11 @@
   "migrationNotes": {
     "schema": "kaiwu/shell-baseline-migration@1",
     "updatedAt": "2026-12-23",
-    "adrs": ["ADR-0051", "ADR-0053"],
+    "adrs": [
+      "ADR-0051",
+      "ADR-0053",
+      "ADR-0054"
+    ],
     "proseSource": "platform/governance/J02_docs/内化映射/壳体内化基线.md",
     "identity": {
       "consoleProjectTheme": "cockpit",
@@ -613,6 +664,10 @@
       {
         "shell": "retiehe",
         "change": "ADR-0053 新壳（热铁盒工作台壳）：顶栏 + 双列功能/模块导航 + 移动端底部 Tab；--rt-* 48/88/208/56/900；page-header degraded→main inline；tabs/detail-panel/notifications/footer unsupported；features 仅 project-switcher/theme-toggle/motion-reduce provided；只内化结构，不复制颜色/FontAwesome/业务 DockBar"
+      },
+      {
+        "shell": "console/cooladmin/retiehe",
+        "change": "ADR-0054 契约 v1.2.0：account-center 入平台底线；三壳 user-menu 增个人中心入口并渲染 C05 宿主级共享模态框（桌面右下角浮层、移动端底部抽屉）；账号偏好 users.preferences.shell/theme 由 POST /account/preferences 持久化，空值跟随项目、未知值回退；深浅色为本机 hs.theme；壳几何/槽位不变"
       }
     ]
   }

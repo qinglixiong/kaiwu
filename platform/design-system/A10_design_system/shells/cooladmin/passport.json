@@ -15,5 +15,6 @@
     "contract": "quality/I03_test/tests/shell-contract.test.mjs（console/cooladmin 双壳同一套壳契约测试）",
     "gate": "governance/J03_rules/门禁/检查设计系统.mjs（R1b/R2/R7）＋检查壳契约.mjs（R-CN-24）＋检查节奏.mjs"
   },
-  "adapter": "C05 shell-cooladmin.mjs（native，按 A10 capabilities.json 渲染槽位）"
+  "adapter": "C05 shell-cooladmin.mjs（native，按 A10 capabilities.json 渲染槽位）",
+  "label": "CoolAdmin 管理后台"
 }

@@ -98,11 +98,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-test('契约 v1.1.0：baseline 底线清单与 requiredFeatures 能力协商（预检 + 运行时显式报错）', () => {
+test('契约 v1.2.0：baseline 底线清单与 requiredFeatures 能力协商（预检 + 运行时显式报错）', () => {
   const contract = loadShellContract(platformDir);
-  assert.equal(contract.version, '1.1.0');
+  assert.equal(contract.version, '1.2.0');
   assert.ok(contract.baseline.slots.includes('main'));
-  assert.deepEqual(contract.baseline.features, ['theme-toggle', 'motion-reduce']);
+  assert.deepEqual(contract.baseline.features, ['theme-toggle', 'motion-reduce', 'account-center']);
   // 可选增强：retiehe 不支持 tabs，console 支持
   const needsTabs = createPageModel({ id: 'tabs-page', title: '需要页签', requiredSlots: ['main'], requiredFeatures: ['tabs'], content: h('div', {}, 'x') });
   const retiePre = preflightShell({ platformDir, shellKind: 'retiehe', pageModels: [needsTabs] });

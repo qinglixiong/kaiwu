@@ -131,3 +131,23 @@ test('样式与几何声明：look.css 含 reduced-motion 与 :focus-visible；g
     assert.equal(cap.features['motion-reduce']?.state, 'provided', `${shell} 须声明 motion-reduce: provided`);
   }
 });
+
+
+test('个人中心可访问性：模态框 role=dialog/aria-modal/aria-labelledby 指向标题；关闭按钮有 aria-label；偏好分组用 fieldset+legend；默认 hidden', () => {
+  for (const shell of SHELLS) {
+    const html = renderVNodeToString(renderFor(shell, fixtureModel()));
+    const layer = openTags(html, 'div').find((t) => /\bdata-account-layer\b/.test(t));
+    assert.ok(layer, `${shell} 缺个人中心层`);
+    assert.ok(/\bhidden\b/.test(layer), `${shell} 个人中心层应默认 hidden`);
+    const dialog = openTags(html, 'div').find((t) => /\bdata-account-dialog\b/.test(t));
+    assert.ok(dialog, `${shell} 缺个人中心对话框`);
+    assert.equal(attrOf(dialog, 'role'), 'dialog', `${shell} 应 role=dialog`);
+    assert.equal(attrOf(dialog, 'aria-modal'), 'true', `${shell} 应 aria-modal=true`);
+    const titleId = attrOf(dialog, 'aria-labelledby');
+    assert.ok(titleId && html.includes(`id="${titleId}"`), `${shell} aria-labelledby 应指向存在的标题 id`);
+    const closeBtn = openTags(html, 'button').find((b) => attrOf(b, 'data-account-action') === 'close');
+    assert.ok(closeBtn && attrOf(closeBtn, 'aria-label'), `${shell} 关闭按钮缺 aria-label`);
+    const legends = [...html.matchAll(/<legend[^>]*>([^<]*)<\/legend>/g)].map((m) => m[1]);
+    for (const need of ['外壳', '主题套', '深浅色']) assert.ok(legends.some((l) => l.includes(need)), `${shell} 缺 legend「${need}」`);
+  }
+});

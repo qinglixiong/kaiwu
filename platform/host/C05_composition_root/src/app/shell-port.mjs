@@ -10,6 +10,7 @@ import { ShellContractError } from './shell-errors.mjs';
 import { renderConsoleShell } from './shell.mjs';
 import { renderCooladminShell } from './shell-cooladmin.mjs';
 import { renderRetieheShell } from './shell-retiehe.mjs';
+import { buildAccountView, resolveAccountProject } from './account-center.mjs';
 
 export { ShellContractError };
 
@@ -157,9 +158,13 @@ const ADAPTERS = {
   retiehe: renderRetieheShell,
 };
 
+/* 壳端口渲染：先按账号偏好（个人中心保存的外壳/主题套）解析有效外观，再按能力协商渲染。
+   account 投影统一在这里构造（未传时由 platformDir + session 现算），壳适配器只读 account 不查账号。 */
 export function renderShellWithPort(request) {
-  const { platformDir, pageModel, currentProject, defaultShell = 'console', defaultTheme = 'standard' } = request;
-  const shellKind = currentProject?.shell || defaultShell;
+  const { platformDir, pageModel, currentProject, session = null, account = null, returnTo = '/', defaultShell = 'console', defaultTheme = 'standard' } = request;
+  const accountView = account || buildAccountView({ platformDir, session, returnTo });
+  const projectView = resolveAccountProject(platformDir, currentProject, accountView.preferences);
+  const shellKind = projectView?.shell || defaultShell;
   const { contract, capabilities } = loadShellCapabilities(platformDir, shellKind);
   if (capabilities.adapter !== 'native') throw new ShellContractError(`壳 ${shellKind} 适配器类型 ${capabilities.adapter} 在 C05 宿主未启用`);
   assertPageModelSupported(capabilities, contract, pageModel);
@@ -167,9 +172,9 @@ export function renderShellWithPort(request) {
   if (!adapter) throw new ShellContractError(`壳 ${shellKind} 已在 A10 登记能力声明，但 C05 尚无对应渲染适配器（禁止静默回落 console）`);
   const layout = {
     shellKind,
-    theme: currentProject?.theme || defaultTheme,
+    theme: projectView?.theme || defaultTheme,
     contractVersion: contract.version,
     capabilities,
   };
-  return adapter({ ...request, pageModel, layout });
+  return adapter({ ...request, currentProject: projectView, account: accountView, pageModel, layout });
 }
