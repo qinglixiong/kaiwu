@@ -76,8 +76,7 @@
 .hs-dash-fragment { display: contents; }
 .hs-icon { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .hs-dash-cell-actions { display: inline-flex; align-items: center; gap: var(--hs-s-space-inline); white-space: nowrap; }
-.hs-form-grid { display: grid; gap: var(--hs-s-space-field); grid-template-columns: 1fr; }
-.hs-form-grid.is-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.hs-form-grid.is-cols-1 { grid-template-columns: minmax(0, 1fr); }
 .hs-form-grid.is-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .hs-input-el.hs-textarea-el { min-height: 88px; padding-block: var(--hs-s-space-stack); resize: vertical; }
 .hs-input .hs-input-el.hs-select-el { appearance: auto; cursor: pointer; }
@@ -124,15 +123,10 @@
 .hs-select .hs-select-el { width: 100%; background: transparent; border: 0; padding: 0; min-height: 0; height: 22px; }
 .hs-input > .hs-select-el { padding-inline: 8px; }
 .hs-view-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--hs-s-space-stack); min-height: 32px; }
-.hs-tabs-list { position: relative; display: inline-flex; align-items: center; gap: 2px; border-bottom: 1px solid var(--hs-s-color-border-l2); }
-.hs-tabs-trigger { appearance: none; border: 0; background: transparent; padding: 6px 10px; font: inherit; font-size: 12px; font-weight: 600; color: var(--hs-s-color-label-tertiary); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+/* 页签与帮助文章的布局/内边距由迁入投影统一定义；桥接层只保留规范化样式未声明的状态补充 */
 .hs-tabs-trigger[data-selected], .hs-tabs-trigger[aria-selected="true"] { color: var(--hs-s-color-label-primary); border-bottom-color: var(--hs-s-color-state-brand, var(--hs-s-color-label-brand)); }
 .hs-tabs-trigger:hover { color: var(--hs-s-color-label-primary); }
-.hs-help-doc { display: flex; flex-direction: column; gap: var(--hs-s-space-field); }
-.hs-help-article { padding: var(--hs-s-space-card) 0; border-bottom: 1px solid var(--hs-s-color-border-l1); display: flex; flex-direction: column; gap: var(--hs-s-space-stack); }
-.hs-help-article:last-child { border-bottom: 0; }
-.hs-help-article h2 { margin: 0; font-size: var(--hs-s-font-title); color: var(--hs-s-color-label-primary); }
-.hs-help-article p { margin: 0; color: var(--hs-s-color-label-secondary); font-size: var(--hs-s-font-body); line-height: var(--hs-s-leading-body); white-space: pre-wrap; }
+.hs-help-article p { white-space: pre-wrap; }
 .hs-dash-card { padding: var(--hs-s-space-card-padding); background: var(--hs-s-color-surface-raised); border: var(--hs-s-border-hairline) solid var(--hs-s-color-border-l1); border-radius: var(--hs-s-radius-card); box-shadow: var(--hs-c-shell-elevation-1); display: flex; flex-direction: column; gap: var(--hs-s-space-field); }
 .hs-dash-card-title { margin: 0; font-size: var(--hs-s-font-title); color: var(--hs-s-color-label-primary); }
 .hs-dash-kv { display: grid; grid-template-columns: 88px minmax(0,1fr); gap: var(--hs-s-space-stack) var(--hs-s-space-field); font-size: var(--hs-s-font-body); }

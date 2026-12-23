@@ -50,6 +50,26 @@ test('迁入投影不再以全局 body 覆盖 A10 排版：readCss 输出不得�
   assert.ok(!/(?:^|[};{\n])\s*body\s*\{/.test(stripComments(fs.readFileSync(path.join(assets, 'headless-console.css'), 'utf8'))), 'headless-console.css 不得再保留 body 规则');
 });
 
+test('readCss 级联：兼容桥接先于迁入投影与 A10 标准外观，规范化样式终局接管', () => {
+  const css = readCss(platformRoot, []);
+  const bridgeIdx = css.indexOf('/* shell-bridge.css */');
+  const headlessIdx = css.indexOf('/* headless-console.css */');
+  const lookIdx = css.indexOf('/* look.css */');
+  assert.ok(bridgeIdx >= 0, 'readCss 缺 shell-bridge.css');
+  assert.ok(headlessIdx > bridgeIdx, 'shell-bridge.css 必须先于 headless-console.css 加载，迁入投影的规范化样式终局接管');
+  assert.ok(lookIdx > headlessIdx, 'A10 组件/布局 look.css 必须在迁入投影之后加载');
+});
+
+test('帮助文章容器与页签布局归规范化样式所有，桥接层不得用 0 横向 padding 贴边覆盖', () => {
+  const bridge = stripComments(fs.readFileSync(path.join(assets, 'shell-bridge.css'), 'utf8'));
+  assert.ok(!/\.hs-help-article\s*\{/.test(bridge), '桥接层不得整块覆盖 .hs-help-article 的内边距与布局');
+  assert.ok(!/\.hs-help-article:last-child\s*\{/.test(bridge), '桥接层不得裁掉帮助文章卡片的底边框');
+  assert.ok(!/\.hs-tabs-list\s*\{/.test(bridge), '桥接层不得再覆盖 .hs-tabs-list 布局');
+  assert.ok(!/\.hs-tabs-trigger\s*\{/.test(bridge), '桥接层不得再用硬编码字号/间距覆盖 .hs-tabs-trigger');
+  const headless = fs.readFileSync(path.join(assets, 'headless-console.css'), 'utf8');
+  assert.match(headless, /\.hs-help-article\{[^}]*padding:var\(--hs-s-space-section\)/, '迁入投影须为帮助文章卡片提供标准区块内边距');
+});
+
 test('级联顺序：documentHtml 先加载宿主 app.css，再加载当前壳 look.css，壳外观由自身样式终局接管', () => {
   const html = documentHtml({
     title: '样式所有权验收',

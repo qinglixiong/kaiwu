@@ -35,7 +35,7 @@ export default function view(ctx) {
     { key: 'count', title: '累计', widthVar: '--hs-c-table-col-amount', align: 'right', render: (r) => String(r.count), text: (r) => String(r.count) },
     { key: 'rule', title: '清理规则', widthVar: '--hs-c-table-col-text-md', render: (r) => toText(r.rule), text: (r) => r.rule },
     { key: 'lastAt', title: '最近登记', widthVar: '--hs-c-table-col-datetime', render: (r) => toText(r.lastAt), text: (r) => r.lastAt },
-    { key: 'actions', title: '', widthPx: 64, align: 'right', render: (r) => btn('规则', { variant: 'ghost', dialog: `cat-${r.id}` }) },
+    { key: 'actions', title: '操作', widthPx: 64, align: 'right', render: (r) => btn('规则', { variant: 'ghost', dialog: `cat-${r.id}` }) },
   ];
 
   const toolbarActions = [

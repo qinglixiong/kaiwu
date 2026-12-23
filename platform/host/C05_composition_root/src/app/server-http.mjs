@@ -41,11 +41,15 @@ export function buildIconSprite(platformDir) {
 
 export function readCss(platformDir, projects) {
   const a10 = path.join(platformDir, 'design-system/A10_design_system');
+  // 级联优先级（R-DS-24）：宿主基础 → 兼容桥接 → 迁入投影 → 标准组件/布局外观，规范化样式终局接管
   const files = [
     path.join(a10, 'tokens/generated/tokens.css'),
     path.join(a10, 'tokens/generated/themes.css'),
+    path.join(here, 'assets/app.css'),
+    path.join(here, 'assets/shell-bridge.css'),
+    path.join(here, 'assets/headless-console.css'),
   ];
-  // 标准组件外观（A10 components/<name>/default/look.css）：统一宿主直接消费声明式组件的类名，不再只靠旧 hs-* 桥接样式
+  // 标准组件外观（A10 components/<name>/default/look.css）：统一宿主直接消费声明式组件的类名，不被旧桥接样式覆盖
   const compRoot = path.join(a10, 'components');
   if (fs.existsSync(compRoot)) {
     for (const name of fs.readdirSync(compRoot).sort()) {
@@ -61,11 +65,6 @@ export function readCss(platformDir, projects) {
       if (fs.existsSync(look)) files.push(look);
     }
   }
-  files.push(
-    path.join(here, 'assets/app.css'),
-    path.join(here, 'assets/headless-console.css'),
-    path.join(here, 'assets/shell-bridge.css'),
-  );
   let css = '';
   for (const f of files) {
     if (fs.existsSync(f)) css += `\n/* ${path.basename(f)} */\n${fs.readFileSync(f, 'utf8')}\n`;

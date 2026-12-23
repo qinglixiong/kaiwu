@@ -32,7 +32,7 @@ export default function view(ctx) {
     { key: 'summary', title: '摘要', muted: true, render: (r) => toText(r.summary), text: (r) => r.summary },
     { key: 'verdict', title: '判定', widthVar: '--hs-c-table-col-tag-md', render: (r) => badge(verdictText(r.verdict), verdictTone(r.verdict)), text: (r) => verdictText(r.verdict) },
     { key: 'source', title: '来源', widthVar: '--hs-c-table-col-text-lg', muted: true, mono: true, render: (r) => toText(r.source), text: (r) => r.source },
-    { key: 'actions', title: '', widthPx: 64, align: 'right', render: (r) => btn('回放', { variant: 'ghost', dialog: `replay-${r.id}` }) },
+    { key: 'actions', title: '操作', widthPx: 64, align: 'right', render: (r) => btn('回放', { variant: 'ghost', dialog: `replay-${r.id}` }) },
   ];
 
   const replayDialogs = rows.map((r) => dialog({

@@ -74,6 +74,7 @@ test('help-view.mjs 无硬编码日期，且渲染引用数据字段 updatedAt',
   assert.equal(/\d{4}\/\d{1,2}\/\d{1,2}/.test(src), false, 'help-view.mjs 不得出现 yyyy/mm/dd 硬编码日期');
   assert.match(src, /updatedAt/, 'help-view.mjs 必须引用 updatedAt 数据字段');
   assert.match(src, /toText\([^)]*updatedAt/, 'updatedAt 必须经 toText() 投影渲染');
+  assert.match(src, /record\.updatedAt\s*\?/, '历史持久化数据缺少 updatedAt 时须隐藏更新时间，不得渲染“更新于 undefined”');
   for (const scope of scopes) {
     assert.match(String(scope.updatedAt || ''), /^\d{4}-\d{2}-\d{2}$/, `${scope.scope} 缺少合法 updatedAt（YYYY-MM-DD）`);
   }

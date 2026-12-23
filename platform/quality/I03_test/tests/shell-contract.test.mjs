@@ -312,6 +312,7 @@ test('壳客户端行为收拢：A10 console 适配器为单一事实源，C05 �
   for (const marker of ['rail-toggle', 'hs.rail.collapsed', 'initTabs', 'initHelpAnchors']) {
     assert.ok(CLIENT_JS.includes(marker), `C05 CLIENT_JS 缺 ${marker}`);
   }
+  assert.match(CLIENT_JS, /a\.appendChild\(sp\);\s*d\.appendChild\(a\);\s*var x = document\.createElement\('button'\)/, '标签栏普通标签必须挂载可点击标题链接，不能只渲染关闭按钮');
   const c05Source = fs.readFileSync(
     path.join(skeletonRoot, 'host/C05_composition_root/src/app/server-client-js.mjs'), 'utf8',
   );
