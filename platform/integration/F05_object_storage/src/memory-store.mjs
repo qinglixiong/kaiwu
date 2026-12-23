@@ -8,6 +8,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { ObjectStoreError } from './errors.mjs';
 import { createPresignedUrl, verifyPresignedUrl } from './presign.mjs';
+import { assertMaxBytesConfig, assertBodySize } from './validation.mjs';
 
 const MAX_KEY_LENGTH = 1024;
 const MAX_LIST_LIMIT = 1000;
@@ -69,10 +70,11 @@ function putInternalImpl(__ctx, key, bodyBuf, contentType, metadata) {
 }
 
 function putImpl(__ctx, key, body, { contentType = 'application/octet-stream', metadata = {}, ifAbsent = false, ifMatch } = {}) {
-  const { objects, putInternal, get } = __ctx;
+  const { objects, putInternal, get, maxBytes } = __ctx;
 
     assertKey(key);
     const buf = toBuffer(body);
+    assertBodySize(buf, maxBytes);
     if (typeof contentType !== 'string' || contentType.trim() === '') throw new ObjectStoreError('CONTENT_TYPE_INVALID', 'contentType 必须是非空字符串');
     if (metadata === null || typeof metadata !== 'object' || Array.isArray(metadata)) throw new ObjectStoreError('METADATA_INVALID', 'metadata 必须是对象');
     if (ifAbsent && ifMatch !== undefined) throw new ObjectStoreError('PRECONDITION_INVALID', 'ifAbsent 与 ifMatch 不能同时使用');
@@ -251,13 +253,14 @@ function verifyPresignedImpl(__ctx, url, { method } = {}) {
 
 }
 
-export function createMemoryObjectStore({ now = Date.now, bucket = 'default', presignSecret, idFactory } = {}) {
+export function createMemoryObjectStore({ now = Date.now, bucket = 'default', presignSecret, idFactory, maxBytes } = {}) {
   const __ctx = {};
   if (typeof now !== 'function') throw new ObjectStoreError('NOW_INVALID', 'now 必须是函数');
   if (typeof bucket !== 'string' || bucket.length === 0) throw new ObjectStoreError('BUCKET_INVALID', 'bucket 必须是非空字符串');
   if (presignSecret !== undefined && (typeof presignSecret !== 'string' || presignSecret.length === 0)) {
     throw new ObjectStoreError('PRESIGN_SECRET_INVALID', 'presignSecret 必须是非空字符串');
   }
+  const limit = assertMaxBytesConfig(maxBytes);
   const objects = new Map(); // key → entry
   const uploads = new Map(); // uploadId → { key, contentType, metadata, parts: Map<number, { body, etag, size }> }
   const newId = idFactory ?? (() => `up-${randomUUID()}`);
@@ -292,7 +295,7 @@ export function createMemoryObjectStore({ now = Date.now, bucket = 'default', pr
 
   const verifyPresigned = (...args) => verifyPresignedImpl(__ctx, ...args);
 
-  Object.assign(__ctx, { now, bucket, presignSecret, idFactory, objects, uploads, newId, putInternal, put, get, head, remove, list, createMultipartUpload, requireUpload, uploadPart, listParts, completeMultipartUpload, abortMultipartUpload, requireSecret, presign, verifyPresigned });
+  Object.assign(__ctx, { now, bucket, presignSecret, idFactory, maxBytes: limit, objects, uploads, newId, putInternal, put, get, head, remove, list, createMultipartUpload, requireUpload, uploadPart, listParts, completeMultipartUpload, abortMultipartUpload, requireSecret, presign, verifyPresigned });
   return Object.freeze({
     bucket,
     put,

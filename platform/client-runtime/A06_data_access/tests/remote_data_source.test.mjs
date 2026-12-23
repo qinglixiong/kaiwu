@@ -207,6 +207,57 @@ test('B07 wire mock：HttpDataSource 直接对 mock fetch 跑通完整读写查�
   assert.match((await bad.json()).error, /JSON/);
 });
 
+test('鉴权与凭证：Bearer 头注入、credentials include 透传；异步 token 函数可取头', async () => {
+  const calls = [];
+  const fetchImpl = async (url, init = {}) => {
+    calls.push({ url: String(url), init });
+    return new Response(JSON.stringify({ rows: [] }), { status: 200 });
+  };
+  const ds = new HttpDataSource({
+    baseUrl: 'http://api', resource: 'todos', fetchImpl,
+    auth: { mode: 'bearer', token: () => Promise.resolve('tok-123') },
+    credentials: 'include',
+    headers: { 'x-tenant': 't1' },
+  });
+  await ds.list();
+  const req = calls[0].init;
+  assert.equal(req.headers.Authorization, 'Bearer tok-123');
+  assert.equal(req.headers['x-tenant'], 't1');
+  assert.equal(req.credentials, 'include');
+
+  const staticAuth = new HttpDataSource({
+    baseUrl: 'http://api', resource: 'todos', fetchImpl,
+    auth: { Authorization: 'Bearer static' },
+  });
+  await staticAuth.list();
+  assert.equal(calls[1].init.headers.Authorization, 'Bearer static');
+});
+
+test('传输层失败（离线/CORS 拦截）归一为 TransportError，cause 保留原始错误', async () => {
+  const cause = new TypeError('Failed to fetch');
+  const fetchImpl = async () => { throw cause; };
+  const ds = new HttpDataSource({ baseUrl: 'http://api', resource: 'todos', fetchImpl });
+  await assert.rejects(ds.list(), (e) => {
+    assert.equal(e.name, 'TransportError');
+    assert.equal(e.code, 'TRANSPORT_ERROR');
+    assert.equal(e.cause, cause);
+    return true;
+  });
+});
+
+test('鉴权/凭证配置校验：非法 credentials 抛 TypeError；非法 bearer token 抛错', () => {
+  assert.throws(() => new HttpDataSource({
+    baseUrl: 'http://api', resource: 'todos', fetchImpl: async () => new Response('{}'),
+    credentials: 'bogus',
+  }), TypeError);
+  const ds = new HttpDataSource({
+    baseUrl: 'http://api', resource: 'todos',
+    fetchImpl: async () => new Response('{}'),
+    auth: { mode: 'bearer', token: '' },
+  });
+  return assert.rejects(ds.list(), /bearer token/);
+});
+
 test('A06 零第三方依赖：源码只有本层相对导入', () => {
   const srcDir = path.resolve(here, '../src');
   for (const name of fs.readdirSync(srcDir)) {

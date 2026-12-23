@@ -4,9 +4,11 @@
  */
 
 export class ObjectStoreError extends Error {
-  constructor(code, message) {
-    super(message || code);
+  constructor(code, message, { status, cause } = {}) {
+    super(message || code, cause !== undefined ? { cause } : undefined);
     this.name = 'ObjectStoreError';
     this.code = code;
+    if (status !== undefined) this.status = status;
+    if (cause !== undefined) this.cause = cause;
   }
 }

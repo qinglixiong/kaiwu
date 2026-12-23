@@ -9,7 +9,7 @@
 import { createHash } from 'node:crypto';
 import { ObjectStoreError } from './errors.mjs';
 import { createPresignedUrl, verifyPresignedUrl } from './presign.mjs';
-import { assertKey, toBuffer, assertContentType, assertMetadata, assertBucket, assertNow, assertPresignSecret } from './validation.mjs';
+import { assertKey, toBuffer, assertContentType, assertMetadata, assertBucket, assertNow, assertPresignSecret, assertMaxBytesConfig, assertBodySize } from './validation.mjs';
 
 const META_PREFIX = 'x-amz-meta-';
 
@@ -81,6 +81,7 @@ async function readBody(response) {
 async function putImpl(cfg, key, body, { contentType = 'application/octet-stream', metadata = {} } = {}) {
   assertKey(key);
   const buf = toBuffer(body);
+  assertBodySize(buf, cfg.maxBytes);
   assertContentType(contentType);
   assertMetadata(metadata);
   let response;
@@ -159,6 +160,7 @@ function resolveConfig({
   fetchImpl = globalThis.fetch,
   now = Date.now,
   presignSecret,
+  maxBytes,
 } = {}) {
   if (typeof endpoint !== 'string' || !/^https:\/\//.test(endpoint)) {
     throw new ObjectStoreError('ENDPOINT_INVALID', `endpoint 必须是 https 地址：${String(endpoint)}`);
@@ -173,6 +175,7 @@ function resolveConfig({
     throw new ObjectStoreError('CREDENTIAL_INVALID', 'secretAccessKey 必须是非空字符串');
   }
   const secret = assertPresignSecret(presignSecret ?? secretAccessKey);
+  const limit = assertMaxBytesConfig(maxBytes);
   return {
     base: endpoint.replace(/\/+$/, ''),
     bucket,
@@ -181,6 +184,7 @@ function resolveConfig({
     fetchImpl,
     now,
     secret,
+    maxBytes: limit,
   };
 }
 
