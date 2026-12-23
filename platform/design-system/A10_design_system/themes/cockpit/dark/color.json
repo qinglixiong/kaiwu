@@ -1,0 +1,102 @@
+{
+  "color": {
+    "brand": {
+      "bg": {
+        "$value": "{palette.d-brand}"
+      },
+      "bg-hover": {
+        "$value": "{palette.d-brand-hover}"
+      },
+      "bg-active": {
+        "$value": "{palette.d-brand-hover}"
+      },
+      "bg-soft": {
+        "$value": "{palette.d-brand-soft}"
+      },
+      "text": {
+        "$value": "{palette.d-brand-text}"
+      },
+      "text-on": {
+        "$value": "{palette.d-text-on}"
+      }
+    },
+    "border": {
+      "focus": {
+        "$value": "{palette.d-brand}"
+      },
+      "hairline": {
+        "$value": "{palette.d-border-hairline}"
+      },
+      "strong": {
+        "$value": "{palette.d-border-strong}"
+      }
+    },
+    "text": {
+      "link": {
+        "$value": "{palette.d-brand-text}"
+      },
+      "primary": {
+        "$value": "{palette.d-text-primary}"
+      },
+      "secondary": {
+        "$value": "{palette.d-text-secondary}"
+      },
+      "tertiary": {
+        "$value": "{palette.d-text-tertiary}"
+      }
+    },
+    "bg": {
+      "canvas": {
+        "$value": "{palette.d-bg-canvas}"
+      },
+      "surface": {
+        "$value": "{palette.d-bg-surface}"
+      },
+      "raised": {
+        "$value": "{palette.d-bg-raised}"
+      },
+      "sunken": {
+        "$value": "{palette.d-bg-sunken}"
+      },
+      "hover": {
+        "$value": "{palette.d-bg-hover}"
+      },
+      "selected": {
+        "$value": "{palette.d-bg-selected}"
+      }
+    },
+    "danger": {
+      "bg": {
+        "$value": "{palette.d-danger-bg}"
+      },
+      "bg-soft": {
+        "$value": "{palette.d-danger-soft}"
+      },
+      "text": {
+        "$value": "{palette.d-danger-text}"
+      }
+    },
+    "success": {
+      "bg": {
+        "$value": "{palette.d-success-bg}"
+      },
+      "bg-soft": {
+        "$value": "{palette.d-success-soft}"
+      },
+      "text": {
+        "$value": "{palette.d-success-text}"
+      }
+    },
+    "warning": {
+      "bg": {
+        "$value": "{palette.d-warning-bg}"
+      },
+      "bg-soft": {
+        "$value": "{palette.d-warning-soft}"
+      },
+      "text": {
+        "$value": "{palette.d-warning-text}"
+      }
+    }
+  }
+}

@@ -2,22 +2,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { esc } from '../core/util.mjs';
+import { loadPrimitives, loadSemanticBase, resolveValue } from '../../tokens/resolver.mjs';
 
 const readJson = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
 
-function flatten(node, prefix, out = []) {
-  for (const [k, v] of Object.entries(node)) {
-    if (k.startsWith('$')) continue;
-    if (v && typeof v === 'object' && '$value' in v) out.push({ name: `${prefix}-${k}`, value: v.$value, desc: v.$description || '' });
-    else if (v && typeof v === 'object') flatten(v, `${prefix}-${k}`, out);
-  }
-  return out;
-}
-
-/* 用组件契约的 markup 填槽：契约给结构，这里只给示例文案 */
-function fill(markup, slots) {
-  return markup.replace(/\{\{(\w+)\}\}/g, (_, k) => (k in slots ? slots[k] : ''));
-}
+const varName = (role) => role.replaceAll('.', '-');
 
 function demoMarkup(comp, brandRoot) {
   const fx = brandRoot.fixtures[comp] || {};
@@ -29,6 +18,11 @@ function demoMarkup(comp, brandRoot) {
       .replace(/<tr tabindex="0" aria-selected="false">([\s\S]*?)<\/tr>/, (m) => m + m);
   }
   return html;
+}
+
+/* 用组件契约的 markup 填槽：契约给结构，这里只给示例文案 */
+function fill(markup, slots) {
+  return markup.replace(/\{\{(\w+)\}\}/g, (_, k) => (k in slots ? slots[k] : ''));
 }
 
 function variants(comp, base) {
@@ -47,23 +41,25 @@ function variants(comp, base) {
 
 export function tokensPage({ repoRoot, dark, fixtures, contracts, catalog }) {
   const a10 = path.join(repoRoot, 'platform/design-system/A10_design_system');
-  const sem = readJson(path.join(a10, 'tokens/semantic.json'));
-  const prim = readJson(path.join(a10, 'tokens/primitives.json'));
+  const prim = loadPrimitives();
+  const base = loadSemanticBase();
   const theme = readJson(path.join(a10, 'themes/cockpit/theme.json'));
 
-  const primMap = Object.fromEntries(flatten(prim, '').map((x) => [x.name, x.value]));
-  const resolve = (v) => (typeof v === 'string' && /^\{[^}]+\}$/.test(v) ? primMap[v.slice(1, -1)] || v : v);
-  const colors = flatten(sem.color, 'color').map((c) => ({ ...c, value: resolve(c.value) }));
-  const typo = flatten(sem.text, 'text');
-  const scales = [...flatten(sem.space, 'space'), ...flatten(sem.radius, 'radius'), ...flatten(sem.size, 'size')];
-  const elev = flatten(sem.elevation, 'elevation');
+  const resolve = (entry) => resolveValue(entry.value, { base, primitives: prim });
+  const byGroup = (g) => [...base.roles.entries()].filter(([, e]) => e.group === g);
+  const toRow = ([role, e]) => ({ name: varName(role), value: resolve(e), desc: e.description || '' });
+
+  const colors = byGroup('color').map(toRow);
+  const typo = byGroup('text').map(toRow);
+  const scales = [...byGroup('space'), ...byGroup('radius'), ...byGroup('size')].map(toRow);
+  const elev = byGroup('elevation').map(toRow);
 
   const swatch = (c) => `<figure class="sw"><span class="sw__chip" style="background:var(--${c.name})"></span>
       <figcaption><code>--${c.name}</code><span>${esc(c.desc)}</span><span class="sw__val">${esc(String(c.value))}</span></figcaption></figure>`;
 
-  const colorGroups = Object.keys(sem.color)
+  const colorGroups = [...new Set(colors.map((c) => c.name.split('-')[1]))]
     .map((g) => {
-      const items = colors.filter((c) => c.name.startsWith(`color-${g}-`) || c.name === `color-${g}`);
+      const items = colors.filter((c) => c.name.startsWith(`color-${g}-`));
       if (!items.length) return '';
       return `<h3>${esc(g)}</h3><div class="sw-grid">${items.map(swatch).join('')}</div>`;
     })
@@ -87,10 +83,12 @@ export function tokensPage({ repoRoot, dark, fixtures, contracts, catalog }) {
     .map((e) => `<div class="elev"><span style="box-shadow:var(--${e.name})"></span><code>--${e.name}</code><small>${esc(e.desc)}</small></div>`)
     .join('');
 
+  const primGroupCount = [...prim.keys()].filter((r) => r.startsWith('space.') || r.startsWith('color.')).length;
+
   const comps = Object.keys(contracts)
     .map((name) => {
-      const base = demoMarkup(name, { fixtures, contracts });
-      const list = variants(name, base);
+      const baseMarkup = demoMarkup(name, { fixtures, contracts });
+      const list = variants(name, baseMarkup);
       const states = (catalog.components.find((c) => c.component === name)?.states || [])
         .filter((s) => s.defined)
         .map((s) => `<span class="chip">${esc(s.state)}</span>`)
@@ -113,7 +111,7 @@ export function tokensPage({ repoRoot, dark, fixtures, contracts, catalog }) {
   <section><h2>排版 <small>${typo.length} 档</small></h2>
     <div class="table-wrap"><table><thead><tr><th>令牌</th><th>效果</th><th>用途</th></tr></thead><tbody>${typoRows}</tbody></table></div>
   </section>
-  <section><h2>尺度 <small>间距 / 圆角 / 尺寸 ${scales.length} 项 · 原始刻度 ${Object.keys(prim.space || {}).length + Object.keys(prim.color || {}).length} 组</small></h2>
+  <section><h2>尺度 <small>间距 / 圆角 / 尺寸 ${scales.length} 项 · 原始刻度 ${primGroupCount} 组</small></h2>
     <div class="table-wrap"><table><thead><tr><th>令牌</th><th>值</th><th>示意</th></tr></thead><tbody>${scaleRows}</tbody></table></div>
   </section>
   <section><h2>阴影</h2><div class="elevs">${elevRows}</div></section>

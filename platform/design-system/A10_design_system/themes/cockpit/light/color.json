@@ -1,0 +1,102 @@
+{
+  "color": {
+    "brand": {
+      "bg": {
+        "$value": "{palette.brand}"
+      },
+      "bg-hover": {
+        "$value": "{palette.brand-hover}"
+      },
+      "bg-active": {
+        "$value": "{palette.brand-hover}"
+      },
+      "bg-soft": {
+        "$value": "{palette.brand-soft}"
+      },
+      "text": {
+        "$value": "{palette.brand}"
+      },
+      "text-on": {
+        "$value": "{palette.text-on}"
+      }
+    },
+    "border": {
+      "focus": {
+        "$value": "{palette.brand}"
+      },
+      "hairline": {
+        "$value": "{palette.border-hairline}"
+      },
+      "strong": {
+        "$value": "{palette.border-strong}"
+      }
+    },
+    "text": {
+      "link": {
+        "$value": "{palette.brand}"
+      },
+      "primary": {
+        "$value": "{palette.text-primary}"
+      },
+      "secondary": {
+        "$value": "{palette.text-secondary}"
+      },
+      "tertiary": {
+        "$value": "{palette.text-tertiary}"
+      }
+    },
+    "bg": {
+      "canvas": {
+        "$value": "{palette.bg-canvas}"
+      },
+      "surface": {
+        "$value": "{palette.bg-surface}"
+      },
+      "raised": {
+        "$value": "{palette.bg-raised}"
+      },
+      "sunken": {
+        "$value": "{palette.bg-sunken}"
+      },
+      "hover": {
+        "$value": "{palette.bg-hover}"
+      },
+      "selected": {
+        "$value": "{palette.bg-selected}"
+      }
+    },
+    "danger": {
+      "bg": {
+        "$value": "{palette.danger-bg}"
+      },
+      "bg-soft": {
+        "$value": "{palette.danger-soft}"
+      },
+      "text": {
+        "$value": "{palette.danger-text}"
+      }
+    },
+    "success": {
+      "bg": {
+        "$value": "{palette.success-bg}"
+      },
+      "bg-soft": {
+        "$value": "{palette.success-soft}"
+      },
+      "text": {
+        "$value": "{palette.success-text}"
+      }
+    },
+    "warning": {
+      "bg": {
+        "$value": "{palette.warning-bg}"
+      },
+      "bg-soft": {
+        "$value": "{palette.warning-soft}"
+      },
+      "text": {
+        "$value": "{palette.warning-text}"
+      }
+    }
+  }
+}

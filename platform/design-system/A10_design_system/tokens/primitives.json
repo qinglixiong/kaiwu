@@ -177,6 +177,11 @@
         "$description": "绿·900"
       }
     },
+    "scrim": {
+      "$type": "color",
+      "$value": "rgba(16,24,40,.45)",
+      "$description": "遮罩·通用 scrim（亮色）"
+    },
     "amber": {
       "$type": "color",
       "50": {
@@ -282,6 +287,10 @@
       "$value": "4px",
       "$description": "圆角·4"
     },
+    "5": {
+      "$value": "5px",
+      "$description": "圆角·5（管理后台控件身份值）"
+    },
     "6": {
       "$value": "6px",
       "$description": "圆角·6"
@@ -289,6 +298,10 @@
     "8": {
       "$value": "8px",
       "$description": "圆角·8"
+    },
+    "10": {
+      "$value": "10px",
+      "$description": "圆角·10（驾驶舱/验收台面板身份值）"
     },
     "12": {
       "$value": "12px",
@@ -362,6 +375,18 @@
     "16": {
       "$value": "16px",
       "$description": "尺寸·16"
+    },
+    "18": {
+      "$value": "18px",
+      "$description": "尺寸·18（管理后台图标身份值）"
+    },
+    "20": {
+      "$value": "20px",
+      "$description": "尺寸·20（标签小档/驾驶舱图标）"
+    },
+    "28": {
+      "$value": "28px",
+      "$description": "尺寸·28（紧凑控件/驾驶舱行高）"
     },
     "24": {
       "$value": "24px",
@@ -543,27 +568,31 @@
       "$description": "曲线·退出"
     }
   },
-  "z": {
+  "z-index": {
     "$type": "number",
     "base": {
       "$value": 0,
-      "$description": "层级·基础"
+      "$description": "层级·基础刻度"
     },
     "dropdown": {
       "$value": 100,
-      "$description": "层级·下拉"
+      "$description": "层级·下拉刻度"
     },
     "sticky": {
       "$value": 200,
-      "$description": "层级·吸顶"
+      "$description": "层级·吸顶刻度"
+    },
+    "overlay": {
+      "$value": 250,
+      "$description": "层级·遮罩浮层刻度"
     },
     "modal": {
       "$value": 300,
-      "$description": "层级·弹窗"
+      "$description": "层级·弹窗刻度"
     },
     "toast": {
       "$value": 400,
-      "$description": "层级·提示"
+      "$description": "层级·提示刻度"
     }
   }
 }

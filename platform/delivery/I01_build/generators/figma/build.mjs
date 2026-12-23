@@ -7,10 +7,11 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../../../..');
 const SRC = path.join(root, 'design-system/A10_design_system/tokens');
+const SEMANTIC_DIR = path.join(SRC, 'semantic');
 const OUT = path.join(root, 'design-system/A10_design_system/dist/design-tokens.figma.json');
 const checkOnly = process.argv.includes('--check');
 
-const read = (f) => JSON.parse(fs.readFileSync(path.join(SRC, f), 'utf8'));
+const read = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
 
 /** Tokens Studio 用 value/type；源文件用 $value/$type。递归转换，保留引用写法 {a.b.c} */
 const convert = (node, type = null) => {
@@ -27,11 +28,16 @@ const convert = (node, type = null) => {
   return out;
 };
 
+const semantic = {};
+for (const f of fs.readdirSync(SEMANTIC_DIR)) {
+  if (!f.endsWith('.json') || f === '_shell-legacy.json') continue;
+  Object.assign(semantic, convert(read(path.join(SEMANTIC_DIR, f))));
+}
+
 const outJson = {
-  $description: '自动生成：node delivery/I01_build/generators/figma/build.mjs。导入后作为三个令牌集：core / semantic / dark',
-  core: convert(read('primitives.json')),
-  semantic: convert(read('semantic.json')),
-  dark: convert(read('semantic.dark.json')),
+  $description: '自动生成：node delivery/I01_build/generators/figma/build.mjs。导入后作为两个令牌集：core / semantic（暗色由主题 context 提供，不在此导出）',
+  core: convert(read(path.join(SRC, 'primitives.json'))),
+  semantic,
 };
 const text = JSON.stringify(outJson, null, 2) + '\n';
 const before = fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8') : '';
@@ -42,5 +48,5 @@ if (checkOnly) {
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
   fs.writeFileSync(OUT, text);
   const leaves = (o) => Object.values(o).reduce((n, v) => n + (v && typeof v === 'object' ? (v.value !== undefined ? 1 : leaves(v)) : 0), 0);
-  console.log(`✓ 已导出 dist/design-tokens.figma.json（core ${leaves(outJson.core)} / semantic ${leaves(outJson.semantic)} / dark ${leaves(outJson.dark)} 条）`);
+  console.log(`✓ 已导出 dist/design-tokens.figma.json（core ${leaves(outJson.core)} / semantic ${leaves(outJson.semantic)} 条）`);
 }

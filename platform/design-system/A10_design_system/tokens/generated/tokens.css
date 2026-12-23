@@ -42,6 +42,7 @@
     --color-green-700: #196b42;                 /* 绿·700 */
     --color-green-800: #155b38;                 /* 绿·800 */
     --color-green-900: #114b2e;                 /* 绿·900 */
+    --color-scrim: rgba(16,24,40,.45);                     /* 遮罩·通用 scrim（亮色） */
     --color-amber-50: #faf8f5;                  /* 提醒黄·50 */
     --color-amber-100: #f8f2e7;                 /* 提醒黄·100 */
     --color-amber-200: #f6e4c6;                 /* 提醒黄·200 */
@@ -66,8 +67,10 @@
     --radius-0: 0px;                        /* 圆角·0 */
     --radius-2: 2px;                        /* 圆角·2 */
     --radius-4: 4px;                        /* 圆角·4 */
+    --radius-5: 5px;                        /* 圆角·5（管理后台控件身份值） */
     --radius-6: 6px;                        /* 圆角·6 */
     --radius-8: 8px;                        /* 圆角·8 */
+    --radius-10: 10px;                       /* 圆角·10（驾驶舱/验收台面板身份值） */
     --radius-12: 12px;                       /* 圆角·12 */
     --radius-999: 999px;                      /* 圆角·999 */
     --font-size-12: 12px;                    /* 字号·12 */
@@ -84,7 +87,10 @@
     --line-height-36: 36px;                  /* 行高·36 */
     --size-14: 14px;                         /* 尺寸·14（计数角标直径） */
     --size-16: 16px;                         /* 尺寸·16 */
+    --size-18: 18px;                         /* 尺寸·18（管理后台图标身份值） */
+    --size-20: 20px;                         /* 尺寸·20（标签小档/驾驶舱图标） */
     --size-24: 24px;                         /* 尺寸·24 */
+    --size-28: 28px;                         /* 尺寸·28（紧凑控件/驾驶舱行高） */
     --size-32: 32px;                         /* 尺寸·32 */
     --size-40: 40px;                         /* 尺寸·40 */
     --size-48: 48px;                         /* 尺寸·48 */
@@ -113,11 +119,12 @@
     --ease-standard: cubic-bezier(0.2,0,0,1);                   /* 曲线·标准 */
     --ease-enter: cubic-bezier(0,0,0,1);                      /* 曲线·进入 */
     --ease-exit: cubic-bezier(0.4,0,1,1);                       /* 曲线·退出 */
-    --z-base: 0;                          /* 层级·基础 */
-    --z-dropdown: 100;                      /* 层级·下拉 */
-    --z-sticky: 200;                        /* 层级·吸顶 */
-    --z-modal: 300;                         /* 层级·弹窗 */
-    --z-toast: 400;                         /* 层级·提示 */
+    --z-index-base: 0;                    /* 层级·基础刻度 */
+    --z-index-dropdown: 100;                /* 层级·下拉刻度 */
+    --z-index-sticky: 200;                  /* 层级·吸顶刻度 */
+    --z-index-overlay: 250;                 /* 层级·遮罩浮层刻度 */
+    --z-index-modal: 300;                   /* 层级·弹窗刻度 */
+    --z-index-toast: 400;                   /* 层级·提示刻度 */
 
     --color-text-primary: var(--color-neutral-900);              /* 文字·主要 */
     --color-text-secondary: var(--color-neutral-600);            /* 文字·次要 */
@@ -133,7 +140,7 @@
     --color-bg-hover: var(--color-neutral-100);                  /* 背景·悬停 */
     --color-bg-fill-strong: var(--color-neutral-100);            /* 背景·较重填充（控件描边/图标底） */
     --color-bg-selected: var(--color-blue-50);               /* 背景·选中 */
-    --color-bg-mask: rgba(16,24,40,.45);                   /* 背景·遮罩 */
+    --color-bg-mask: var(--color-scrim);                   /* 背景·遮罩 */
     --color-bg-disabled: var(--color-neutral-100);               /* 背景·禁用 */
     --color-border-hairline: var(--color-neutral-200);           /* 边框·细线 */
     --color-border-light: var(--color-neutral-200);              /* 边框·浅 */
@@ -172,6 +179,25 @@
     --color-badge-state-none-bg: var(--color-neutral-100);       /* 已实现·无层内门禁·底 */
     --color-badge-state-none-fg: var(--color-neutral-600);       /* 已实现·无层内门禁·字 */
     --color-badge-state-none-border: var(--color-neutral-300);   /* 已实现·无层内门禁·边 */
+    --color-shell-sidebar-bg: var(--color-bg-surface);          /* 侧栏·底 */
+    --color-shell-sidebar-fg: var(--color-text-primary);          /* 侧栏·文字 */
+    --color-shell-sidebar-hover: var(--color-bg-hover);       /* 侧栏·悬停底 */
+    --color-shell-sidebar-active: var(--color-brand-bg);      /* 侧栏·选中底 */
+    --color-shell-sidebar-fg-active: var(--color-brand-text-on);   /* 侧栏·选中文字 */
+    --text-body: 400 14px/22px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;                       /* 排版·正文 */
+    --text-body-strong: 600 14px/22px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;                /* 排版·正文加粗 */
+    --text-title: 600 16px/24px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;                      /* 排版·标题 */
+    --text-heading: 600 20px/28px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;                    /* 排版·页面标题 */
+    --text-caption: 400 12px/16px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;                    /* 排版·辅助 */
+    --text-code: 400 12px/20px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;                       /* 排版·等宽 */
+    --text-control: 500 14px/22px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;                    /* 排版·控件文字（按钮 500） */
+    --radius-none: var(--radius-0);                     /* 圆角·无 */
+    --radius-control: var(--radius-6);                  /* 圆角·控件 */
+    --radius-surface: var(--radius-8);                  /* 圆角·面板 */
+    --radius-pill: var(--radius-999);                     /* 圆角·胶囊 */
+    --elevation-raised: var(--shadow-1);                /* 投影·抬起 */
+    --elevation-overlay: var(--shadow-2);               /* 投影·浮层 */
+    --elevation-modal: var(--shadow-3);                 /* 投影·弹窗 */
     --space-inset-xs: var(--space-4);                  /* 内边距·超小 */
     --space-inset-sm: var(--space-8);                  /* 内边距·小 */
     --space-inset-md: var(--space-12);                  /* 内边距·中 */
@@ -188,8 +214,8 @@
     --size-control-sm: var(--size-24);                 /* 控件高·小 */
     --size-control-md: var(--size-32);                 /* 控件高·中 */
     --size-control-lg: var(--size-40);                 /* 控件高·大 */
-    --size-control-compact: 28px;            /* 控件高·卡片小按钮（源 28） */
-    --size-tag-sm: 20px;                     /* 标签高·小（源 Element small 20） */
+    --size-control-compact: var(--size-28);            /* 控件高·卡片小按钮（源 28） */
+    --size-tag-sm: var(--size-20);                     /* 标签高·小（源 Element small 20） */
     --size-icon-sm: var(--size-16);                    /* 图标·小 */
     --size-icon-md: var(--size-24);                    /* 图标·中 */
     --size-row-compact: var(--size-24);                /* 行高·紧凑 */
@@ -201,27 +227,23 @@
     --size-counter-badge-offset: var(--space-6);       /* 计数角标·骑角负偏移（中心落在宿主角外侧） */
     --size-counter-badge-min-width: var(--size-16);    /* 计数角标·封顶态最小宽（容两位数） */
     --size-counter-badge-padding-x: var(--space-2);    /* 计数角标·封顶态横向内边距 */
-    --radius-control: var(--radius-6);                  /* 圆角·控件 */
-    --radius-surface: var(--radius-8);                  /* 圆角·面板 */
-    --radius-pill: var(--radius-999);                     /* 圆角·胶囊 */
-    --border-hairline: var(--border-width-1);                 /* 边框宽·细 */
-    --border-strong: var(--border-width-2);                   /* 边框宽·粗 */
-    --text-body: 400 14px/22px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;                       /* 排版·正文 */
-    --text-body-strong: 600 14px/22px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;                /* 排版·正文加粗 */
-    --text-title: 600 16px/24px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;                      /* 排版·标题 */
-    --text-heading: 600 20px/28px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;                    /* 排版·页面标题 */
-    --text-caption: 400 12px/16px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;                    /* 排版·辅助 */
-    --text-code: 400 12px/20px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;                       /* 排版·等宽 */
-    --text-control: 500 14px/22px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;                    /* 排版·控件文字（按钮 500） */
-    --elevation-raised: var(--shadow-1);                /* 投影·抬起 */
-    --elevation-overlay: var(--shadow-2);               /* 投影·浮层 */
-    --elevation-modal: var(--shadow-3);                 /* 投影·弹窗 */
+    --size-tooltip-max: var(--size-240);                /* 提示气泡·最大宽 */
     --motion-duration-fast: var(--duration-100);            /* 动效·快 */
     --motion-duration-base: var(--duration-150);            /* 动效·常规 */
     --motion-duration-slow: var(--duration-300);            /* 动效·慢 */
     --motion-ease-standard: var(--ease-standard);            /* 动效曲线·标准 */
     --motion-ease-enter: var(--ease-enter);               /* 动效曲线·进入 */
     --motion-ease-exit: var(--ease-exit);                /* 动效曲线·退出 */
+    --border-hairline: var(--border-width-1);                 /* 边框宽·细 */
+    --border-strong: var(--border-width-2);                   /* 边框宽·粗 */
+    --z-base: var(--z-index-base);                          /* 层级·基础 */
+    --z-dropdown: var(--z-index-dropdown);                      /* 层级·下拉 */
+    --z-sticky: var(--z-index-sticky);                        /* 层级·吸顶 */
+    --z-overlay: var(--z-index-overlay);                       /* 层级·遮罩浮层 */
+    --z-modal: var(--z-index-modal);                         /* 层级·弹窗 */
+    --z-toast: var(--z-index-toast);                         /* 层级·提示 */
+
+/* ↓ 迁移期壳私有几何/外观（sh/ca/layout），B 包删除 legacy 后移除，勿新增依赖 */
     --layout-topbar-height: var(--size-56);            /* 顶栏高 */
     --layout-sidebar-width: var(--size-240);            /* 侧栏宽 */
     --layout-content-max: var(--size-1200);              /* 内容最大宽 */
@@ -271,54 +293,6 @@
     --ca-line: var(--color-border-hairline);                         /* 分隔线（topbar border-bottom:var(--el-border-color-extra-light)） */
     --ca-fg: var(--color-text-primary);                           /* 主文字 */
     --ca-fg-2: var(--color-text-secondary);                         /* 次文字 */
-  }
-
-  :where([data-theme="dark"]) {
-    --color-text-primary: var(--color-neutral-0);
-    --color-text-secondary: var(--color-neutral-300);
-    --color-text-tertiary: #a3adbd;
-    --color-text-disabled: var(--color-neutral-500);
-    --color-text-inverse: var(--color-neutral-900);
-    --color-text-link: var(--color-blue-300);
-    --color-bg-canvas: var(--color-neutral-900);
-    --color-bg-surface: var(--color-neutral-800);
-    --color-bg-raised: var(--color-neutral-700);
-    --color-bg-sunken: var(--color-neutral-900);
-    --color-bg-hover: var(--color-neutral-700);
-    --color-bg-selected: var(--color-blue-900);
-    --color-bg-mask: rgba(0,0,0,.60);
-    --color-border-hairline: var(--color-neutral-700);
-    --color-border-strong: #919bac;
-    --color-border-focus: var(--color-blue-300);
-    --color-border-danger: var(--color-red-400);
-    --color-brand-bg: var(--color-blue-600);
-    --color-brand-bg-hover: var(--color-blue-500);
-    --color-brand-bg-soft: var(--color-blue-900);
-    --color-brand-text: var(--color-blue-300);
-    --color-danger-bg: var(--color-red-600);
-    --color-danger-bg-soft: var(--color-red-900);
-    --color-danger-text: var(--color-red-300);
-    --color-success-bg: var(--color-green-700);
-    --color-success-bg-soft: var(--color-green-900);
-    --color-success-text: var(--color-green-300);
-    --color-warning-bg: var(--color-amber-800);
-    --color-warning-bg-soft: var(--color-amber-900);
-    --color-warning-text: var(--color-amber-300);
-    --color-badge-state-ok-bg: var(--color-blue-600);
-    --color-badge-state-ok-fg: var(--color-neutral-0);
-    --color-badge-state-ok-border: var(--color-blue-600);
-    --color-badge-state-fail-bg: var(--color-red-600);
-    --color-badge-state-fail-fg: var(--color-neutral-0);
-    --color-badge-state-fail-border: var(--color-red-600);
-    --color-badge-state-todo-bg: var(--color-neutral-900);
-    --color-badge-state-todo-fg: var(--color-neutral-400);
-    --color-badge-state-todo-border: var(--color-neutral-700);
-    --color-badge-state-none-bg: var(--color-neutral-800);
-    --color-badge-state-none-fg: var(--color-neutral-300);
-    --color-badge-state-none-border: var(--color-neutral-700);
-    --elevation-raised: var(--shadow-2);
-    --elevation-overlay: var(--shadow-3);
-    --elevation-modal: var(--shadow-3);
   }
 }
 
