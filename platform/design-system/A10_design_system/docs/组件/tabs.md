@@ -51,7 +51,7 @@
 - **display**：flex
 - **align**：center
 - **gap**：var(--space-inline-sm)
-- **radius**：var(--radius-0)
+- **radius**：var(--radius-none)
 - **font**：var(--text-body)
 
 ## 约束

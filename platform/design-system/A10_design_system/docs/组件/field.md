@@ -49,7 +49,7 @@
 ## 布局
 
 - **display**：grid
-- **gap**：var(--space-4)
+- **gap**：var(--space-stack-xs)
 - **font**：var(--text-body)
 
 ## 约束

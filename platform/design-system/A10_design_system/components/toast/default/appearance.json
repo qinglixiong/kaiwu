@@ -28,7 +28,7 @@
   "sizes": {
     "sm": "not-applicable",
     "md": {
-      "padding": "var(--space-12)",
+      "padding": "var(--space-inset-md)",
       "radius": "var(--radius-surface)"
     },
     "lg": "not-applicable",
@@ -60,6 +60,6 @@
     "gap": "var(--space-inline-sm)",
     "radius": "var(--radius-surface)",
     "font": "var(--text-body)",
-    "shadow": "var(--shadow-2)"
+    "shadow": "var(--elevation-overlay)"
   }
 }

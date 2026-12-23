@@ -29,7 +29,7 @@
 | 档 | 中文 | 规格 |
 |---|---|---|
 | sm | 小 | 不适用 |
-| md | 中 | padding = `var(--space-12)`<br>radius = `var(--radius-surface)` |
+| md | 中 | padding = `var(--space-inset-md)`<br>radius = `var(--radius-surface)` |
 | lg | 大 | 不适用 |
 | xs | 超小 | 不适用 |
 | xl | 超大 | 不适用 |
@@ -53,7 +53,7 @@
 - **gap**：var(--space-inline-sm)
 - **radius**：var(--radius-surface)
 - **font**：var(--text-body)
-- **shadow**：var(--shadow-2)
+- **shadow**：var(--elevation-overlay)
 
 ## 约束
 

@@ -29,7 +29,7 @@
 | 档 | 中文 | 规格 |
 |---|---|---|
 | sm | 小 | 不适用 |
-| md | 中 | padding = `var(--space-8)`<br>max-width = `var(--size-240)` |
+| md | 中 | padding = `var(--space-inset-sm)`<br>max-width = `var(--size-tooltip-max)` |
 | lg | 大 | 不适用 |
 | xs | 超小 | 不适用 |
 | xl | 超大 | 不适用 |
@@ -51,7 +51,7 @@
 - **display**：inline-block
 - **radius**：var(--radius-control)
 - **font**：var(--text-caption)
-- **shadow**：var(--shadow-2)
+- **shadow**：var(--elevation-overlay)
 
 ## 约束
 

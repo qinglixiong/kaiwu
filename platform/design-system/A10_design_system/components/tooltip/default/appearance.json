@@ -22,8 +22,8 @@
   "sizes": {
     "sm": "not-applicable",
     "md": {
-      "padding": "var(--space-8)",
-      "max-width": "var(--size-240)"
+      "padding": "var(--space-inset-sm)",
+      "max-width": "var(--size-tooltip-max)"
     },
     "lg": "not-applicable",
     "xs": "not-applicable",
@@ -48,6 +48,6 @@
     "display": "inline-block",
     "radius": "var(--radius-control)",
     "font": "var(--text-caption)",
-    "shadow": "var(--shadow-2)"
+    "shadow": "var(--elevation-overlay)"
   }
 }
