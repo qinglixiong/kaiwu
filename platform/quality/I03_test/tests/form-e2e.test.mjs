@@ -1,7 +1,8 @@
 // I03 形态端到端：登录 → CRUD → 审计，按部署形态分组接线。
 //  - full-server（paas/vm/container 一类有常驻服务端进程的开发期替身）：进程内 C05 装配，内存数据源，全链路实测。
 //  - serverless（函数形态）：函数入口与 KV/远程绑定、审计落库接线未就位，显式 skip 并注明依赖卡，不冒充覆盖。
-// 形态口径唯一源：delivery/I05_deploy/kinds/*.yaml；C05 profileFor 登记各形态默认适配器组合。
+// 形态口径唯一源：delivery/I05_deploy/kinds/*.yaml；C05 profileFor 登记各形态宿主能力画像
+// （runtime/persistent/localState/provides/forbiddenEngines），画像只描述宿主能力，不绑定具体适配器。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { defineResourceContract } from '#b07';
@@ -48,11 +49,31 @@ function makeFetch(app, token) {
   };
 }
 
-test('形态画像：常驻 / 无状态 / 静态三类 runtime 装配口径与 I05 六形态一致', () => {
-  for (const kind of ['paas', 'vm', 'container']) assert.equal(profileFor(kind).runtime, true, `${kind} 是常驻服务端形态`);
-  assert.equal(profileFor('serverless').defaults.store, 'remote');
-  assert.equal(profileFor('edge').defaults.store, 'remote');
-  assert.equal(profileFor('static').runtime, false, '静态形态不装配应用根');
+test('形态画像：常驻 / 无状态 / 静态三类宿主能力口径与 I05 六形态一致', () => {
+  const provides = (kind) => profileFor(kind).provides;
+  const has = (kind, cap) => provides(kind).includes(cap);
+
+  for (const kind of ['paas', 'vm', 'container']) {
+    const profile = profileFor(kind);
+    assert.equal(profile.runtime, true, `${kind} 是常驻服务端形态`);
+    assert.equal(profile.persistent, true, `${kind} 进程跨请求常驻`);
+    assert.ok(has(kind, 'persistent-process'), `${kind} 提供常驻进程能力`);
+  }
+
+  const edge = profileFor('edge');
+  assert.equal(edge.runtime, true, '边缘形态有请求接入进程');
+  assert.ok(has('edge', 'request-scoped'), '边缘形态请求级无状态');
+  assert.ok(has('edge', 'edge-isolate'), '边缘形态隔离运行时');
+  assert.ok(edge.forbiddenEngines.includes('sqlite'), '边缘隔离运行时禁 node:sqlite');
+
+  const serverless = profileFor('serverless');
+  assert.equal(serverless.runtime, true, '函数形态有请求接入进程');
+  assert.ok(has('serverless', 'request-scoped'), '函数形态请求级无状态');
+  assert.ok(has('serverless', 'function-handler'), '函数形态提供 handler 入口');
+
+  const statik = profileFor('static');
+  assert.equal(statik.runtime, false, '静态形态不装配应用根');
+  assert.deepEqual(statik.provides, [], '静态形态不提供运行时能力');
 });
 
 test('full-server 形态替身：F04 登录 → 增/查/改/删 → 审计逐条落记录', async () => {
