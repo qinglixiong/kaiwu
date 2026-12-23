@@ -541,7 +541,8 @@
           "api:delivery/deploy"
         ],
         "dependsOn": [
-          "system:kaiwu/contracts"
+          "system:kaiwu/contracts",
+          "system:kaiwu/host"
         ],
         "consumesApis": [
           "api:contracts/ports"

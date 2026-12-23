@@ -1,8 +1,8 @@
-// I03 独立交付物料清单测试（ADR-0048 / R-ARCH-14）：
-//   1. buildDelivery 产出确定性 manifest.json（schema、剖面、项目、系统版本、层哈希、内容总哈希）；
-//   2. 系统版本/生命周期与 catalog.json 一致，层哈希与内容哈希可在输出目录重算，门面文件在位；
-//   3. 两次构建 manifest 字节一致（无时间戳/绝对路径）；
-//   4. 把交付输出拷到仓库外临时目录，以 PORT=0 独立启动 server.mjs，健康检查与登录页可用，结束即清理。
+// I03 独立交付制品清单测试（ADR-0048 / R-ARCH-14 · S68 构建与交付模型）：
+//   1. buildDelivery 产出版本化 artifact.json + 分段 manifest.json，内容指纹/分段指纹/NOTICES/SBOM 均可重算；
+//   2. 平台依赖锁、声明系统、实际携带系统三者一致；平台代码按模块可达性裁剪（不再整层携带）；
+//   3. 两次构建制品字节一致（无时间戳/绝对路径）；
+//   4. 把交付输出拷到仓库外临时目录，以 PORT=0 独立启动根 server.mjs，健康检查与登录页可用，结束即清理。
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -11,47 +11,28 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-// 用官方别名取构建器与剖面配置（R-ARCH-05 入口封装；层间依赖走 #层码 正门）。
-import { buildDelivery } from '#c05';
+import { buildDelivery, readOutputEntries, hashOutputTree, digestEntries, sha256File, validatePlatformLock } from '#c05';
 import config from '../../../../shell.config.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
-const CATALOG = JSON.parse(fs.readFileSync(
-  path.join(ROOT, 'platform/governance/J02_docs/software-catalog/catalog.json'), 'utf8'));
-const FACADE_ANNOTATION = 'kaiwu.dev/system-entry';
-const MANIFEST_NAME = 'manifest.json';
+const CATALOG = JSON.parse(fs.readFileSync(path.join(ROOT, 'platform/governance/J02_docs/software-catalog/catalog.json'), 'utf8'));
+const LOCK = JSON.parse(fs.readFileSync(path.join(ROOT, 'platform.lock.json'), 'utf8'));
+const ARTIFACT_NAME = 'artifact.json';
+const SEGMENT_MANIFEST = 'manifest.json';
 
-function sha256File(file) {
-  return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+function sha256Text(text) {
+  return crypto.createHash('sha256').update(text).digest('hex');
 }
 
-// 与 build.mjs 同一口径：目录内相对路径 + 文件 sha256 排序后，以「rel\0sha\n」拼接整体 sha256。
-function hashTree(rootDir, { excludeManifest = false } = {}) {
-  const entries = [];
-  const walk = (dir) => {
-    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-      const abs = path.join(dir, e.name);
-      if (e.isDirectory()) walk(abs);
-      else if (e.isFile()) {
-        if (excludeManifest && e.name === MANIFEST_NAME) continue;
-        entries.push({ rel: path.relative(rootDir, abs).split(path.sep).join('/'), sha: sha256File(abs), bytes: fs.statSync(abs).size });
-      }
-    }
-  };
-  walk(rootDir);
-  entries.sort((a, b) => a.rel.localeCompare(b.rel));
-  const canon = entries.map((e) => `${e.rel}\0${e.sha}\n`).join('');
-  return { hash: crypto.createHash('sha256').update(canon).digest('hex'), files: entries.length, bytes: entries.reduce((s, e) => s + e.bytes, 0) };
-}
-
-function hashLayerDir(layerDir) {
-  return hashTree(layerDir).hash;
+function recomputeSegment(outRoot, segId) {
+  const segDir = path.join(outRoot, 'segments', segId);
+  return hashOutputTree(readOutputEntries(segDir), { excludeNames: [SEGMENT_MANIFEST] });
 }
 
 function buildCockpit(baseDir) {
   const outDir = fs.mkdtempSync(path.join(baseDir, 'kaiwu-dm-build-'));
   const result = buildDelivery({ rootDir: ROOT, config, entry: 'cockpit', outDir });
-  return { outRoot: result.outRoot, manifest: result.manifest };
+  return { outRoot: result.outRoot, manifest: result.manifest, fingerprint: result.artifactFingerprint };
 }
 
 async function waitForHealth(port, timeoutMs = 20000) {
@@ -88,8 +69,6 @@ function startDelivery(outRoot, dataDir) {
   return { child, portPromise, getLogs: () => logs };
 }
 
-/* 两个测试共用同一次 before 构建（first 供比对与搬迁启动、second 供确定性字节比对）：
-   原实现 test1 里构建 2 次 + test2 再构建 1 次 = 3 次全量交付构建，现为 2 次；断言语义不变。 */
 let sharedBase;
 let sharedFirst;
 let sharedSecond;
@@ -100,79 +79,100 @@ before(() => {
 });
 after(() => fs.rmSync(sharedBase, { recursive: true, force: true }));
 
-test('交付构建产出确定性 manifest，系统版本/层哈希/内容哈希可重算', async () => {
-  const first = sharedFirst;
-  const second = sharedSecond;
-  const outRoot = first.outRoot;
-  const manifestRaw = fs.readFileSync(path.join(outRoot, MANIFEST_NAME), 'utf8');
-  const manifest = JSON.parse(manifestRaw);
+test('制品清单：版本化 schema、分段 manifest、内容指纹、许可证/SBOM 可重算', () => {
+  const { outRoot } = sharedFirst;
+  const artifactRaw = fs.readFileSync(path.join(outRoot, ARTIFACT_NAME), 'utf8');
+  const artifact = JSON.parse(artifactRaw);
 
-  // 结构与剖面
-  assert.equal(manifest.schema, 'kaiwu.delivery-manifest/1');
-  assert.equal(manifest.profile, 'cockpit');
-  assert.equal(manifest.entry, 'server.mjs');
-  assert.ok(/^[0-9a-f]{64}$/.test(manifest.contentHash), 'contentHash 应为 sha256');
-  assert.deepEqual(manifest.projects.map((p) => p.id).sort(), ['cockpit', 'storefront']);
-  for (const p of manifest.projects) {
-    assert.ok(p.runtime, `项目 ${p.id} 应有 runtime`);
-    assert.ok(Array.isArray(p.systems), `项目 ${p.id} 应有 systems 数组`);
-  }
+  assert.equal(artifact.schema, 'kaiwu.artifact-manifest/1');
+  assert.equal(artifact.profile, 'cockpit');
+  assert.equal(artifact.topology, 'full-integrated');
+  assert.equal(artifact.entry, 'server.mjs');
+  assert.match(artifact.artifactFingerprint, /^[0-9a-f]{64}$/);
+  assert.equal(artifact.artifactFingerprint, sharedFirst.fingerprint);
 
-  // 系统版本/生命周期与 catalog 一致；facade 与注解一致
+  // 分段：full-integrated → 单个 server 段，目录/清单全部落地
+  assert.deepEqual(artifact.segments.map((s) => [s.id, s.kind]), [['server', 'server']]);
+  const segRef = artifact.segments[0];
+  assert.equal(segRef.manifest, 'segments/server/manifest.json');
+  const segDir = path.join(outRoot, 'segments', 'server');
+  const seg = JSON.parse(fs.readFileSync(path.join(outRoot, segRef.manifest), 'utf8'));
+  assert.equal(seg.schema, 'kaiwu.segment-manifest/1');
+  assert.deepEqual(seg.segment, { id: 'server', kind: 'server' });
+  assert.equal(seg.topology, 'full-integrated');
+  assert.equal(seg.contentHash, segRef.contentHash);
+  assert.equal(recomputeSegment(outRoot, 'server').contentHash, seg.contentHash, '分段内容哈希应可重算');
+
+  // 平台依赖锁快照 + 声明系统 + 携带系统版本一致
+  assert.deepEqual(validatePlatformLock({ lock: LOCK, catalog: CATALOG, declaredSystems: artifact.declaredSystems.map((s) => s.name) }), []);
+  assert.deepEqual(artifact.platformLock.digest, seg.platformLock.digest);
+  assert.deepEqual(artifact.declaredSystems.map((s) => s.name).sort(), ['app-shell', 'host']);
   const catalogSystems = new Map(CATALOG.entities.filter((e) => e.kind === 'System').map((e) => [e.metadata.name, e]));
-  assert.deepEqual(manifest.systems.map((s) => s.name).sort(), ['app-shell', 'host']);
-  for (const s of manifest.systems) {
-    const cat = catalogSystems.get(s.name);
-    assert.ok(cat, `manifest 系统 ${s.name} 应在 catalog 登记`);
-    assert.equal(s.version, cat.spec.version, `${s.name} 版本应与 catalog 一致`);
-    assert.equal(s.lifecycle, cat.spec.lifecycle, `${s.name} 生命周期应与 catalog 一致`);
-    const wantFacade = cat.metadata.annotations?.[FACADE_ANNOTATION] ? `#platform/${s.name}` : null;
-    assert.equal(s.facade, wantFacade, `${s.name} facade 应与门面注解一致`);
+  const lockVersions = new Map(LOCK.systems.map((s) => [s.name, s]));
+  for (const sysName of artifact.systems.map((s) => s.name)) {
+    const cat = catalogSystems.get(sysName);
+    assert.ok(cat, `携带系统 ${sysName} 应在 catalog 登记`);
+    assert.equal(lockVersions.get(sysName)?.version, cat.spec.version);
   }
 
-  // 层清单：目录存在且层哈希可按同一口径重算
-  assert.ok(manifest.layers.length >= 10, 'cockpit 闭包应携带多个平台层');
-  for (const layer of manifest.layers) {
-    const layerDir = path.join(outRoot, layer.path);
-    assert.ok(fs.existsSync(layerDir) && fs.statSync(layerDir).isDirectory(), `层目录应存在：${layer.path}`);
-    assert.equal(hashLayerDir(layerDir), layer.sha256, `层哈希可重算：${layer.path}`);
+  // 模块级裁剪：携带的平台代码文件都能在 modules 里找到，且严格少于这些系统全量源码（不再整层携带）
+  const platformEntries = fs.readdirSync(segDir, { recursive: true })
+    .filter((rel) => String(rel).startsWith(`platform${path.sep}`) && /\.(mjs|js|cjs)$/.test(String(rel)));
+  assert.ok(platformEntries.length > 0);
+  const modulePaths = new Set(seg.modules.map((m) => m.path));
+  for (const rel of platformEntries) assert.ok(modulePaths.has(String(rel).split(path.sep).join('/')), `携带模块应登记在 modules：${rel}`);
+  let allPlatformCode = 0;
+  for (const sysName of artifact.systems.map((s) => s.name)) {
+    const sysDir = path.join(ROOT, 'platform', sysName);
+    if (!fs.existsSync(sysDir)) continue;
+    allPlatformCode += fs.readdirSync(sysDir, { recursive: true })
+      .filter((rel) => /\.(mjs|js|cjs)$/.test(String(rel)) && !String(rel).split(path.sep).some((part) => ['tests', 'data', 'node_modules'].includes(part))).length;
   }
+  assert.ok(platformEntries.length < allPlatformCode, `应收敛为可达模块（携带 ${platformEntries.length} < 全量 ${allPlatformCode}）`);
 
-  // 门面文件在位
-  for (const s of manifest.systems.filter((x) => x.facade)) {
-    assert.ok(fs.existsSync(path.join(outRoot, 'platform', s.name, 'index.mjs')), `门面文件应存在：${s.name}`);
-  }
+  // 许可证 / NOTICES / SBOM
+  assert.ok(fs.existsSync(path.join(outRoot, 'NOTICES.txt')));
+  const sbom = JSON.parse(fs.readFileSync(path.join(outRoot, 'sbom.json'), 'utf8'));
+  assert.equal(sbom.schema, 'kaiwu.sbom/1');
+  assert.equal(artifact.licenses[0].identifier, 'AGPL-3.0-only');
+  assert.equal(artifact.notices.sha256, sha256File(path.join(outRoot, 'NOTICES.txt')));
+  assert.equal(artifact.sbom.sha256, sha256File(path.join(outRoot, 'sbom.json')));
 
-  // 汇总与内容总哈希（manifest 自身不计入）
-  const tree = hashTree(outRoot, { excludeManifest: true });
-  assert.equal(manifest.summary.projects, manifest.projects.length);
-  assert.equal(manifest.summary.systems, manifest.systems.length);
-  assert.equal(manifest.summary.layers, manifest.layers.length);
-  assert.equal(manifest.summary.files, tree.files);
-  assert.equal(manifest.summary.bytes, tree.bytes);
-  assert.equal(manifest.contentHash, tree.hash);
+  // 根制品指纹重算口径：各段 id/kind/contentHash + notices/sbom sha
+  const expectedFp = sha256Text([
+    ...artifact.segments.map((s) => `${s.id}\0${s.kind}\0${s.contentHash}\n`),
+    `notices\0${artifact.notices.sha256}\n`, `sbom\0${artifact.sbom.sha256}\n`,
+  ].join(''));
+  assert.equal(artifact.artifactFingerprint, expectedFp, '制品指纹应可从分段与许可证清单重算');
 
-  // 输出结构与既有约定一致；运行态/测试目录不进交付
-  for (const rel of ['server.mjs', 'shell.config.mjs', 'package.json', 'projects/cockpit/project.json', 'projects/storefront/project.json']) {
+  // 产物根布局与既有运行约定
+  for (const rel of ['server.mjs', 'segments/server/server.mjs', 'segments/server/shell.config.mjs', 'segments/server/package.json',
+    'segments/server/projects/cockpit/project.json', 'segments/server/projects/storefront/project.json']) {
     assert.ok(fs.existsSync(path.join(outRoot, rel)), `输出缺 ${rel}`);
   }
-  assert.equal(fs.existsSync(path.join(outRoot, 'projects/cockpit/tests')), false);
-  assert.equal(fs.existsSync(path.join(outRoot, 'projects/cockpit/data')), false);
+  assert.equal(fs.existsSync(path.join(segDir, 'projects/cockpit/tests')), false);
+  assert.equal(fs.existsSync(path.join(segDir, 'projects/cockpit/data')), false);
 
-  // 确定性：两次构建 manifest 字节一致，且不含绝对路径/时间戳
-  const secondRaw = fs.readFileSync(path.join(second.outRoot, MANIFEST_NAME), 'utf8');
-  assert.equal(secondRaw, manifestRaw, '两次构建 manifest 必须字节一致');
-  assert.doesNotMatch(manifestRaw, /\/Users\/|\/private\/var\/|\/var\/folders\//, 'manifest 不得含绝对路径');
-  assert.doesNotMatch(manifestRaw, /"timestamp"|"builtAt"|"generatedAt"/, 'manifest 不得含时间戳字段');
+  // 根摘要与磁盘一致（artifact.json 自身不计）
+  const rootEntries = readOutputEntries(outRoot).filter((e) => e.rel !== ARTIFACT_NAME);
+  assert.equal(artifact.summary.files, rootEntries.length);
+  assert.equal(artifact.summary.bytes, rootEntries.reduce((s, e) => s + e.bytes, 0));
+
+  // 确定性：两次构建的制品清单与分段清单字节一致；无绝对路径/时间戳
+  const secondRaw = fs.readFileSync(path.join(sharedSecond.outRoot, ARTIFACT_NAME), 'utf8');
+  assert.equal(secondRaw, artifactRaw, '两次构建 artifact.json 必须字节一致');
+  const secondSegRaw = fs.readFileSync(path.join(sharedSecond.outRoot, 'segments/server/manifest.json'), 'utf8');
+  assert.equal(secondSegRaw, fs.readFileSync(path.join(outRoot, 'segments/server/manifest.json'), 'utf8'));
+  assert.equal(sharedSecond.fingerprint, sharedFirst.fingerprint);
+  assert.doesNotMatch(artifactRaw, /\/Users\/|\/private\/var\/|\/var\/folders\//, '清单不得含绝对路径');
+  assert.doesNotMatch(artifactRaw, /"timestamp"|"builtAt"|"generatedAt"/, '清单不得含时间戳字段');
 });
 
-test('交付输出拷到仓库外临时目录可独立启动并通过健康检查', async (t) => {
+test('交付制品拷到仓库外临时目录可独立启动并通过健康检查', async (t) => {
   const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-dm-run-'));
   const runRoot = path.join(tmpBase, 'relocated-cockpit');
   const dataDir = path.join(tmpBase, 'data');
   t.after(() => fs.rmSync(tmpBase, { recursive: true, force: true }));
-
-  /* 复用 before 里已构建的产物：搬迁目录与数据目录仍是仓库外全新目录，验证目标不变 */
   fs.cpSync(sharedFirst.outRoot, runRoot, { recursive: true });
 
   const { child, portPromise, getLogs } = startDelivery(runRoot, dataDir);
@@ -187,13 +187,11 @@ test('交付输出拷到仓库外临时目录可独立启动并通过健康检�
   assert.equal(health.ok, true);
   assert.equal(health.profile, 'cockpit');
   assert.deepEqual(health.projects.sort(), ['cockpit', 'storefront']);
-  assert.equal(health.root, fs.realpathSync(runRoot), '健康检查 root 应指向搬迁后的输出目录而非仓库');
+  assert.equal(health.root, fs.realpathSync(path.join(runRoot, 'segments', 'server')), '健康检查 root 应指向搬迁后制品的分段目录');
 
   const login = await fetch(`http://127.0.0.1:${port}/login`);
   assert.equal(login.status, 200);
-  const loginHtml = await login.text();
-  assert.match(loginHtml, /登录/);
-
+  assert.match(await login.text(), /登录/);
   const healthz = await fetch(`http://127.0.0.1:${port}/healthz`);
   assert.equal(healthz.status, 200);
   assert.ok(getLogs().includes('剖面 cockpit 交付运行'), '启动日志应标明剖面');

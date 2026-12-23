@@ -1,6 +1,8 @@
 # Deployment 契约（D08 端口 · 拓扑轴 × 载体 provides × 适配器实例选择与组合校验）
 
 状态：改写（S66-CONTRACT；对齐 GV-1 部署特性矩阵 schema `kaiwu.deploy-matrix/2`）
+配套契约：构建分段、平台依赖锁、制品指纹与发布晋升口径见同目录 [`build-delivery.md`](./build-delivery.md)（S68-BUILD）；本文件专注拓扑/载体/适配器兼容性。
+
 一句话：部署分三条独立轴线——**拓扑**决定装配形态与前后端配对，**载体**只决定「代码跑在哪、宿主给了什么能力（provides）」，**适配器实例**按 `requires ⊆ provides` 兼容性检查与跨端口组合规则选定；本契约不写死「某形态必须用某适配器」。
 
 ## 事实基线与口径

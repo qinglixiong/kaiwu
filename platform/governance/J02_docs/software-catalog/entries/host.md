@@ -67,7 +67,7 @@
 
 ## 被依赖（反向）
 
-[iam](./iam.md)
+[iam](./iam.md)、[delivery](./delivery.md)
 
 ## 归位层（5 层，一层一主）
 

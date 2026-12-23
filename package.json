@@ -58,6 +58,7 @@
     "#h07": "./platform/cross-cutting/H07_i18n/src/index.mjs",
     "#h08": "./platform/cross-cutting/H08_privacy/src/index.mjs",
     "#i02": "./platform/resource-engine/I02_codegen/src/index.mjs",
+    "#i04": "./platform/delivery/I04_artifact/src/index.mjs",
     "#j07": "./platform/quality/J07_fixtures/src/index.mjs",
     "#platform/app-shell": "./platform/app-shell/index.mjs",
     "#platform/contracts": "./platform/contracts/index.mjs",

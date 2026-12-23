@@ -55,7 +55,7 @@
 
 ## 被依赖（反向）
 
-[iam](../iam/README.md)
+[iam](../iam/README.md)、[delivery](../delivery/README.md)
 
 ## 归位组件（5 层，一层一主）
 

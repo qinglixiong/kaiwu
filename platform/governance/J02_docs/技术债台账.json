@@ -187,10 +187,10 @@
     },
     {
       "id": "TD-0016",
-      "title": "交付与许可缺口：I04 制品指纹/SBOM、I08 多环境晋升、I09 IaC、I05 overlay/域名/备份、门户模块提示",
-      "principal": "I04 未做独立制品指纹与许可清单/SBOM/NOTICES；I08 多环境晋升与 I09 IaC 模板未实现；I05 缺两段实例 overlay/自定义域名/备份；developer-portal module.json 可选 hint 缺两视图名。",
-      "interest_metric": "正式上线与合规审计需要手工补制品清单、环境晋升和基础设施脚本；多环境一致性靠人工。",
-      "repair_trigger": "首个公网项目进入正式发布或需要多环境晋升/审计时；或到期复审。",
+      "title": "交付与许可缺口（S68 已偿主要部分）：I08 流水线多环境晋升、I09 IaC、I05 overlay/域名/备份、静态浏览器打包与函数入口实测、门户模块提示",
+      "principal": "S68 已落地 I04 制品内容指纹、分段清单、NOTICES/SBOM、平台依赖锁，以及 I07 发布记录环境配置引用/同指纹晋升/密钥拒绝（本地台账模型）。仍缺：I08 真实流水线按环境引用自动晋升；I09 IaC 模板；I05 两段实例 overlay/自定义域名/备份；function/edge 入口未在热铁盒实测（TD-0019）；静态段仅原样拷贝资源，未做压缩/哈希打包；developer-portal module.json 可选 hint 缺两视图名。",
+      "interest_metric": "正式公网多环境发布仍需人工写流水线编排与基础设施脚本；静态资源未压缩会增加首屏体积；云函数形态上线前需实测。",
+      "repair_trigger": "首个公网项目进入正式多环境发布、热铁盒 serverless/edge 实测时，或到期复审。",
       "owner": "delivery 系统 / I04·I05·I08·I09 / J08",
       "risk_acceptor": "治理者",
       "due": "2027-06-23",
@@ -224,13 +224,25 @@
     {
       "id": "TD-0019",
       "title": "热铁盒 serverless 能力未实测（出站 HTTP/TCP、超时/内存/包体积、npm 依赖、定时触发）",
-      "principal": "部署特性矩阵 hostingForms.serverless.provides 对应项保持 unknown；未经官方文档或实测确认，不填 true/false。",
+      "principal": "部署特性矩阵 hostingForms.serverless.provides 对应项（函数出站 HTTP/TCP、超时/内存/包体积、npm 依赖、定时触发）保持 unknown；S68 生成的 function/edge-function 分段入口仅为本地契约冒烟，未经热铁盒实测确认，不填 true/false。",
       "interest_metric": "首个热铁盒云函数部署时可能发现能力不满足选型，需要临时改装配或换载体。",
       "repair_trigger": "首次部署热铁盒 serverless 前必须实测并回填矩阵与测试；或到期复审。",
       "owner": "delivery/I05 / 平台工程",
       "risk_acceptor": "治理者",
       "due": "2027-01-31",
       "source_adr": "ADR-0052",
+      "status": "accepted"
+    },
+    {
+      "id": "TD-0020",
+      "title": "存量系统门面/层 index 的 export * barrel 会扩大模块裁剪闭包（60 条基线只减不增）",
+      "principal": "8 个运行态系统门面 export * as 各层 index，24 条层 index export * from/export * as 本地模块；这些 barrel 会让按需 import 仍触达整层/整系统模块（例如 cockpit 只声明 app-shell+host，但传递闭包内 11 个系统整层装入）。S68 已用 裁剪边界基线.json + R-ARCH-16 门禁禁止新增，但未改造存量契约（避免破坏项目与既有层对外导出）。",
+      "interest_metric": "产物体积仍大于理论可达模块；后续新增层/模块若挂到存量 barrel 会自动被拖入产物，需要按模块拆分导出才能继续瘦身。",
+      "repair_trigger": "产物体积成为部署瓶颈（如热铁盒包体积上限）或系统门面升级为子路径按需导出评审通过时；或到期复审。",
+      "owner": "platform 各 System（8 个运行态门面）/ host/C05 / governance/J03",
+      "risk_acceptor": "治理者",
+      "due": "2027-03-31",
+      "source_adr": "ADR-0048",
       "status": "accepted"
     }
   ]

@@ -44,6 +44,7 @@
 ## 依赖系统（dependsOn）
 
 - `system:kaiwu/contracts`（[contracts](../contracts/README.md)）
+- `system:kaiwu/host`（[host](../host/README.md)）
 
 ## 被依赖（反向）
 

@@ -1,0 +1,25 @@
+// I04 制品与依赖层 · 公开面：平台依赖锁、制品指纹/清单、许可证与 SBOM。
+// 实现与 C05 构建契约内核共用同一份（#c05），避免两套指纹/清单口径；I04 作为交付期工具面提供给门禁与发布脚本。
+export {
+  PLATFORM_LOCK_SCHEMA,
+  ARTIFACT_MANIFEST_SCHEMA,
+  SEGMENT_MANIFEST_SCHEMA,
+  BuildError,
+  TOPOLOGY_SEGMENTS,
+  TOPOLOGY_IDS,
+  stableStringify,
+  sha256File,
+  digestEntries,
+  hashOutputTree,
+  generatePlatformLock,
+  validatePlatformLock,
+  readPlatformLock,
+  lockDigest,
+  buildLicenseBundle,
+  buildSegmentManifest,
+  buildArtifactManifest,
+  systemClosure,
+  readOutputEntries,
+  resolveBuildTopology,
+  validateBuildCompatibility,
+} from '#c05';

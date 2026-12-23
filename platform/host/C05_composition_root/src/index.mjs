@@ -48,6 +48,29 @@ export {
 } from './app/shell-port.mjs';
 export { createContainerBridge, ContainerAdapterError } from './app/container-adapter.mjs';
 export { buildDelivery } from './app/build.mjs';
+export {
+  BuildError,
+  SEGMENT_MANIFEST_SCHEMA,
+  ARTIFACT_MANIFEST_SCHEMA,
+  PLATFORM_LOCK_SCHEMA,
+  TOPOLOGY_SEGMENTS,
+  TOPOLOGY_IDS,
+  stableStringify,
+  sha256File,
+  digestEntries,
+  hashOutputTree,
+  readOutputEntries,
+  resolveBuildTopology,
+  validateBuildCompatibility,
+  readPlatformLock,
+  systemClosure,
+  generatePlatformLock,
+  validatePlatformLock,
+  lockDigest,
+  buildLicenseBundle,
+  buildSegmentManifest,
+  buildArtifactManifest,
+} from './app/build-contract.mjs';
 export { CLIENT_JS } from './app/server-client-js.mjs';
 export { createAuth, hashPassword, verifyPassword, generateInitialPassword, LOGIN_MAX_FAILURES, LOGIN_WINDOW_MS, LOGIN_LOCK_MS } from './app/auth.mjs';
 export {

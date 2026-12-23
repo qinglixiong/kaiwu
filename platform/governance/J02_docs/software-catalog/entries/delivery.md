@@ -48,6 +48,7 @@
 ## 依赖（dependsOn / consumesApis）
 
 - 依赖 `system:kaiwu/contracts`（[contracts](./contracts.md)）
+- 依赖 `system:kaiwu/host`（[host](./host.md)）
 - 消费契约 `api:contracts/ports`
 
 ## 被依赖（反向）

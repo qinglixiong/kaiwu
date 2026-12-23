@@ -9,10 +9,47 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 
 export const RELEASE_LOG_SCHEMA = 'kaiwu.release-log/1';
 
 const VERIFY_STATES = Object.freeze(['unverified', 'verified']);
+const SECRET_KEY_RE = /(secret|password|passwd|token|credential|api[_-]?key|private[_-]?key|access[_-]?key)/i;
+const ENV_REF_KEYS = new Set(['configRef', 'environment']);
+
+/** 递归拒绝密钥/凭据字段：发布台账只允许环境配置引用，不允许密钥或内联配置值入库。 */
+export function assertNoSecrets(value, trail = '$') {
+  if (Array.isArray(value)) {
+    value.forEach((v, i) => assertNoSecrets(v, `${trail}[${i}]`));
+    return;
+  }
+  if (!value || typeof value !== 'object') return;
+  for (const [key, val] of Object.entries(value)) {
+    if (SECRET_KEY_RE.test(key)) {
+      throw new ReleaseLogError('RELEASE_SECRET_FORBIDDEN', `发布台账禁止写入密钥/凭据字段：${trail}.${key}`);
+    }
+    assertNoSecrets(val, `${trail}.${key}`);
+  }
+}
+
+function normalizeEnvRef(envRef) {
+  if (envRef === null || envRef === undefined) return null;
+  if (typeof envRef === 'string') {
+    if (!envRef.trim()) throw new ReleaseLogError('RELEASE_ENV_REF', 'envRef 引用不能为空字符串');
+    return envRef;
+  }
+  if (typeof envRef !== 'object' || Array.isArray(envRef)) throw new ReleaseLogError('RELEASE_ENV_REF', 'envRef 必须是字符串或配置引用对象');
+  assertNoSecrets(envRef, 'envRef');
+  if (typeof envRef.configRef !== 'string' || !envRef.configRef.trim()) {
+    throw new ReleaseLogError('RELEASE_ENV_REF', 'envRef 对象必须包含非空 configRef（环境配置引用）');
+  }
+  for (const key of Object.keys(envRef)) {
+    if (!ENV_REF_KEYS.has(key)) throw new ReleaseLogError('RELEASE_ENV_INLINE', `envRef 只允许配置引用字段 configRef/environment，禁止内联：${key}`);
+  }
+  const out = { configRef: envRef.configRef.trim() };
+  if (envRef.environment !== undefined) out.environment = String(envRef.environment);
+  return out;
+}
 
 /** 台账错误码。 */
 export class ReleaseLogError extends Error {
@@ -77,11 +114,13 @@ export class ReleaseLog {
    * @param {{site: string, env: string, commit: string, digest: string, segments?: string[], verify?: 'unverified'|'verified'}} input
    * @returns {object} 写入的发布记录
    */
-  recordRelease({ site, env, commit, digest, segments = [], verify = 'unverified' }) {
+  recordRelease({ site, env, commit, digest, segments = [], verify = 'unverified', envRef = null, artifactFingerprint = null }) {
     if (!site || !env || !commit || !digest) {
       throw new ReleaseLogError('RELEASE_REQUIRED', 'recordRelease 需要 site/env/commit/digest');
     }
     if (!VERIFY_STATES.includes(verify)) throw new ReleaseLogError('RELEASE_VERIFY', `verify 非法：${String(verify)}`);
+    const ref = normalizeEnvRef(envRef);
+    assertNoSecrets(segments, 'segments');
     const entry = {
       schema: RELEASE_LOG_SCHEMA,
       kind: 'release',
@@ -89,7 +128,43 @@ export class ReleaseLog {
       env,
       commit,
       digest,
-      segments: [...segments],
+      artifactFingerprint: artifactFingerprint ?? digest,
+      segments: structuredClone([...segments]),
+      envRef: ref,
+      verify,
+      recordedAt: this._now(),
+    };
+    this._push(entry);
+    return structuredClone(entry);
+  }
+
+  /**
+   * 晋升：把某环境已发布制品的同一指纹直接登记到目标环境（不重打包、不换指纹），只追加环境配置引用。
+   * @param {{site: string, digest: string, fromEnv: string, toEnv: string, envRef: object|string, verify?: 'unverified'|'verified'}} input
+   * @returns {object} 目标环境的新发布记录
+   */
+  promoteRelease({ site, digest, fromEnv, toEnv, envRef, verify = 'unverified' }) {
+    if (!site || !digest || !fromEnv || !toEnv) {
+      throw new ReleaseLogError('PROMOTE_REQUIRED', 'promoteRelease 需要 site/digest/fromEnv/toEnv');
+    }
+    if (fromEnv === toEnv) throw new ReleaseLogError('PROMOTE_SAME_ENV', '晋升的源环境与目标环境不能相同');
+    if (!VERIFY_STATES.includes(verify)) throw new ReleaseLogError('RELEASE_VERIFY', `verify 非法：${String(verify)}`);
+    const ref = normalizeEnvRef(envRef);
+    if (!ref) throw new ReleaseLogError('PROMOTE_ENV_REF', '晋升必须提供目标环境配置引用 envRef');
+    const source = this._entries.find((e) => e.kind === 'release' && e.site === site && e.env === fromEnv
+      && (e.artifactFingerprint ?? e.digest) === digest);
+    if (!source) throw new ReleaseLogError('RELEASE_NOT_FOUND', `未找到源环境发布记录：${site}/${fromEnv}/${digest}`);
+    const entry = {
+      schema: RELEASE_LOG_SCHEMA,
+      kind: 'release',
+      site,
+      env: toEnv,
+      commit: source.commit,
+      digest,
+      artifactFingerprint: digest,
+      segments: structuredClone(source.segments ?? []),
+      envRef: ref,
+      promotedFrom: { env: fromEnv, recordedAt: source.recordedAt },
       verify,
       recordedAt: this._now(),
     };

@@ -1,0 +1,87 @@
+{
+  "platform": {
+    "catalogSchema": "software-catalog/2",
+    "commit": "89d4d7588a3e98432b3a7590324ea4a16f63db3b",
+    "name": "kaiwu",
+    "sourceDigest": "b7520d8ded540fb43eb812c011259d089f160f4c4e313c505e600b046219f913",
+    "version": "0.0.0"
+  },
+  "schema": "kaiwu.platform-lock/1",
+  "systems": [
+    {
+      "lifecycle": "experimental",
+      "name": "ai-platform",
+      "version": "0.1.0"
+    },
+    {
+      "lifecycle": "production",
+      "name": "app-shell",
+      "version": "1.0.0"
+    },
+    {
+      "lifecycle": "experimental",
+      "name": "client-runtime",
+      "version": "0.1.0"
+    },
+    {
+      "lifecycle": "production",
+      "name": "contracts",
+      "version": "1.0.0"
+    },
+    {
+      "lifecycle": "production",
+      "name": "cross-cutting",
+      "version": "1.0.0"
+    },
+    {
+      "lifecycle": "production",
+      "name": "data",
+      "version": "1.0.0"
+    },
+    {
+      "lifecycle": "production",
+      "name": "delivery",
+      "version": "1.0.0"
+    },
+    {
+      "lifecycle": "production",
+      "name": "design-system",
+      "version": "1.0.0"
+    },
+    {
+      "lifecycle": "experimental",
+      "name": "developer-portal",
+      "version": "0.1.0"
+    },
+    {
+      "lifecycle": "production",
+      "name": "governance",
+      "version": "1.0.0"
+    },
+    {
+      "lifecycle": "production",
+      "name": "host",
+      "version": "1.0.0"
+    },
+    {
+      "lifecycle": "production",
+      "name": "iam",
+      "version": "1.0.0"
+    },
+    {
+      "lifecycle": "experimental",
+      "name": "integration",
+      "version": "0.1.0"
+    },
+    {
+      "lifecycle": "production",
+      "name": "quality",
+      "version": "1.0.0"
+    },
+    {
+      "lifecycle": "production",
+      "name": "resource-engine",
+      "version": "1.0.0"
+    }
+  ]
+}

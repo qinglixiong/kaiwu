@@ -265,13 +265,17 @@ test('驾驶舱：统一宿主完整闭环', async (t) => {
       const r = buildDelivery({ rootDir, config, entry: 'cockpit', outDir: outRoot });
       assert.deepEqual(r.projects, ['cockpit', 'storefront']);
       const outDir = path.join(outRoot, 'cockpit');
+      const artifact = JSON.parse(fs.readFileSync(path.join(outDir, 'artifact.json'), 'utf8'));
+      assert.equal(artifact.schema, 'kaiwu.artifact-manifest/1');
+      assert.deepEqual(artifact.segments.map((s) => s.id), ['server']);
+      const segDir = path.join(outDir, 'segments/server');
       assert.ok(fs.existsSync(path.join(outDir, 'server.mjs')));
-      assert.ok(fs.existsSync(path.join(outDir, 'projects/cockpit/project.json')));
-      assert.ok(fs.existsSync(path.join(outDir, 'projects/storefront/project.json')));
-      assert.equal(fs.existsSync(path.join(outDir, 'projects/cockpit/data')), false);
-      assert.equal(fs.existsSync(path.join(outDir, 'projects/cockpit/tests')), false);
-      assert.ok(fs.existsSync(path.join(outDir, 'platform/resource-engine/D06_invariant/src/index.mjs')));
-      const pkg = JSON.parse(fs.readFileSync(path.join(outDir, 'package.json'), 'utf8'));
+      assert.ok(fs.existsSync(path.join(segDir, 'projects/cockpit/project.json')));
+      assert.ok(fs.existsSync(path.join(segDir, 'projects/storefront/project.json')));
+      assert.equal(fs.existsSync(path.join(segDir, 'projects/cockpit/data')), false);
+      assert.equal(fs.existsSync(path.join(segDir, 'projects/cockpit/tests')), false);
+      assert.ok(fs.existsSync(path.join(segDir, 'platform/resource-engine/D06_invariant/src/index.mjs')));
+      const pkg = JSON.parse(fs.readFileSync(path.join(segDir, 'package.json'), 'utf8'));
       assert.equal(pkg.imports['#c05'], './platform/host/C05_composition_root/src/index.mjs');
     } finally {
       fs.rmSync(outRoot, { recursive: true, force: true });

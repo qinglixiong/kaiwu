@@ -65,3 +65,31 @@ test('校验状态非法 / 缺字段拒绝', () => {
   assert.throws(() => log.recordRelease({ site: 'x', env: 'p', commit: 'a', digest: 'd', verify: 'fresh' }), (e) => e.code === 'RELEASE_VERIFY');
   assert.throws(() => log.recordRelease({ site: '', env: 'p', commit: 'a', digest: 'd' }), (e) => e.code === 'RELEASE_REQUIRED');
 });
+
+test('发布记录带环境配置引用；密钥/内联配置拒绝入库', () => {
+  const log = new ReleaseLog({ file: makeFile(), now: () => 1 });
+  const r = log.recordRelease({
+    site: 'console', env: 'staging', commit: 'a1', digest: 'fp-1', segments: ['web', 'api'],
+    envRef: { configRef: 'env/staging.config.json', environment: 'staging' }, artifactFingerprint: 'fp-1',
+  });
+  assert.equal(r.envRef.configRef, 'env/staging.config.json');
+  assert.throws(() => log.recordRelease({ site: 's', env: 'p', commit: 'a', digest: 'd', envRef: { configRef: 'x', password: 'p' } }), (e) => e.code === 'RELEASE_SECRET_FORBIDDEN');
+  assert.throws(() => log.recordRelease({ site: 's', env: 'p', commit: 'a', digest: 'd', envRef: { configRef: 'x', apiKey: 'k' } }), ReleaseLogError);
+  assert.throws(() => log.recordRelease({ site: 's', env: 'p', commit: 'a', digest: 'd', envRef: { configRef: 'x', values: { DB: 'inline' } } }), (e) => e.code === 'RELEASE_ENV_INLINE');
+});
+
+test('晋升复用同一制品指纹与环境引用，不重打包、不换指纹', () => {
+  const log = new ReleaseLog({ file: makeFile(), now: () => 7 });
+  log.recordRelease({ site: 'console', env: 'staging', commit: 'c1', digest: 'fp-42', segments: [{ id: 'server', contentHash: 'h1' }], envRef: 'env/staging.json' });
+  const promoted = log.promoteRelease({ site: 'console', digest: 'fp-42', fromEnv: 'staging', toEnv: 'prod', envRef: { configRef: 'env/prod.json', environment: 'prod' } });
+  assert.equal(promoted.env, 'prod');
+  assert.equal(promoted.artifactFingerprint, 'fp-42');
+  assert.equal(promoted.digest, 'fp-42');
+  assert.equal(promoted.commit, 'c1');
+  assert.equal(promoted.envRef.configRef, 'env/prod.json');
+  assert.equal(promoted.promotedFrom.env, 'staging');
+  assert.deepEqual(promoted.segments, [{ id: 'server', contentHash: 'h1' }]);
+  assert.throws(() => log.promoteRelease({ site: 'console', digest: 'fp-42', fromEnv: 'staging', toEnv: 'prod', envRef: { configRef: 'env/prod.json', token: 'x' } }), ReleaseLogError);
+  assert.throws(() => log.promoteRelease({ site: 'console', digest: 'fp-ghost', fromEnv: 'staging', toEnv: 'prod', envRef: 'env/prod.json' }), (e) => e.code === 'RELEASE_NOT_FOUND');
+  assert.throws(() => log.promoteRelease({ site: 'console', digest: 'fp-42', fromEnv: 'staging', toEnv: 'staging', envRef: 'env/prod.json' }), (e) => e.code === 'PROMOTE_SAME_ENV');
+});
