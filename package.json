@@ -16,6 +16,7 @@
     "#a10": "./platform/design-system/A10_design_system/src/index.mjs",
     "#b07": "./platform/contracts/B07_contract/src/index.mjs",
     "#c01": "./platform/resource-engine/C01_service/src/index.mjs",
+    "#c03": "./platform/host/C03_transaction/src/index.mjs",
     "#c04": "./platform/host/C04_scheduler/src/index.mjs",
     "#c05": "./platform/host/C05_composition_root/src/index.mjs",
     "#d01": "./platform/resource-engine/D01_service/src/index.mjs",

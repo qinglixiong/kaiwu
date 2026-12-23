@@ -202,7 +202,7 @@ test('facadeNamespaces：从门面 index.mjs 解析按层命名空间，无门�
   const ds = idx.systems.find((s) => s.metadata.name === 'design-system');
   assert.deepEqual(facadeNamespaces(ds).map((x) => x.ns), ['interaction', 'rendering', 'designSystem']);
   const host = idx.systems.find((s) => s.metadata.name === 'host');
-  assert.deepEqual(facadeNamespaces(host).map((x) => x.ns), ['compositionRoot', 'scheduler', 'kernel']);
+  assert.deepEqual(facadeNamespaces(host).map((x) => x.ns), ['compositionRoot', 'scheduler', 'transaction', 'kernel']);
   const delivery = idx.systems.find((s) => s.metadata.name === 'delivery');
   assert.deepEqual(facadeNamespaces(delivery), []);
 });

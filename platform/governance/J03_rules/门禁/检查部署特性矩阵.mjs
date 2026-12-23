@@ -72,7 +72,7 @@ const APPLIES_KEYS = new Set(['topologyWhere', 'selectionHas']);
 const SELECTOR_KEYS = new Set(['port', 'kind', 'engine', 'tagsAny', 'tagsAll', 'requiresBrowser']);
 const REQUIREMENT_KEYS = new Set(['port', 'kind', 'engine', 'tagsAny', 'tagsAll', 'requiresBrowser', 'min']);
 const E04_HELPER_MODULES = new Set(['index.mjs', 'list.mjs', 'versioning.mjs', 'outbox-store.mjs', 'sql-helpers.mjs', 'capabilities.mjs']);
-const F04_HELPER_MODULES = new Set(['index.mjs', 'policy.mjs', 'service.mjs', 'memory-helpers.mjs', 'betterauth-helpers.mjs', 'kv-store.mjs', 'mfa.mjs', 'tokens.mjs']);
+const F04_HELPER_MODULES = new Set(['index.mjs', 'policy.mjs', 'service.mjs', 'memory-helpers.mjs', 'betterauth-helpers.mjs', 'kv-store.mjs', 'mfa.mjs', 'tokens.mjs', 'providers.mjs', 'session-transport.mjs']);
 
 const isNonEmptyString = (v) => typeof v === 'string' && v.trim().length > 0;
 const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);

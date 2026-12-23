@@ -212,7 +212,8 @@ async function handlePageRoute(h, ctx) {
   const project = h.mountedById.get(segs[0]);
   if (!project) {
     // 同源（integrated）拓扑：未匹配的深链回退站点入口；separate 拓扑前端独立产物，不在此兜底。
-    if (ctx.corsPolicy?.deepLinkFallback) { redirect(res, ctx.corsPolicy.deepLinkFallback, 302); return true; }
+    if (ctx.corsPolicy?.deepLinkFallback && segs.length === 1) { // 仅根级单段深链回退站点入口；多段未匹配项目路径保持 404，不吞未知项目
+    redirect(res, ctx.corsPolicy.deepLinkFallback, 302); return true; }
     send(res, 404, 'text/html; charset=utf-8', `<!doctype html><meta charset="utf-8"><title>404</title><p>404 · 未找到 ${escapeHtml(pathname)}（<a href="/">返回首页</a>）</p>`); return true;
   }
   if (segs.length === 1) { redirect(res, project.defaultPage ? project.defaultPage.route : `/${project.id}`, 302); return true; }

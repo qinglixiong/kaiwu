@@ -250,7 +250,8 @@
       ],
       "requires": {},
       "tags": [
-        "writable"
+        "writable",
+        "versionedWrites"
       ],
       "limits": {
         "transaction": "取决于注入的 SQL 执行器；无事务能力时不假装原子"
@@ -301,8 +302,6 @@
       },
       "tags": [
         "writable",
-        "transaction",
-        "versionedWrites",
         "durable"
       ],
       "limits": {
@@ -350,7 +349,6 @@
       },
       "tags": [
         "writable",
-        "transaction",
         "versionedWrites"
       ],
       "limits": {
@@ -1668,7 +1666,7 @@
         "id": "integrated-outbox-with-transaction-ok",
         "topology": "full-integrated",
         "selection": [
-          "store:sqlite_file",
+          "store:sqlite",
           "event:outbox"
         ],
         "expectViolations": []
@@ -1678,6 +1676,17 @@
         "topology": "full-integrated",
         "selection": [
           "store:json_file",
+          "event:outbox"
+        ],
+        "expectViolations": [
+          "COMBO-02"
+        ]
+      },
+      {
+        "id": "integrated-outbox-with-sqlite-file-violation",
+        "topology": "full-integrated",
+        "selection": [
+          "store:sqlite_file",
           "event:outbox"
         ],
         "expectViolations": [

@@ -561,7 +561,7 @@
     {
       "from": "I02",
       "to": "B07",
-      "count": 3
+      "count": 4
     },
     {
       "from": "I02",
@@ -733,7 +733,7 @@
     {
       "from": "resource-engine",
       "to": "contracts",
-      "count": 6
+      "count": 7
     },
     {
       "from": "resource-engine",
@@ -912,12 +912,12 @@
     "systems": 15,
     "layers": 83,
     "projects": 7,
-    "platformFilesScanned": 676,
+    "platformFilesScanned": 688,
     "layerEdges": 68,
     "systemEdges": 28,
     "projectEdges": 25,
-    "layerEdgeOccurrences": 139,
-    "systemEdgeOccurrences": 99,
+    "layerEdgeOccurrences": 140,
+    "systemEdgeOccurrences": 100,
     "projectEdgeOccurrences": 86
   }
 }

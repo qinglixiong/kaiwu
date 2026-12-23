@@ -43,6 +43,7 @@
 |---|---|
 | `compositionRoot` | `platform/host/C05_composition_root/src/index.mjs` |
 | `scheduler` | `platform/host/C04_scheduler/src/index.mjs` |
+| `transaction` | `platform/host/C03_transaction/src/index.mjs` |
 | `kernel` | `platform/host/F07_kernel_capability/src/index.mjs` |
 
 ## 对外契约（providesApis）

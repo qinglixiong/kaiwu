@@ -10,7 +10,7 @@
     },
     "D09_permission_rules": {
       "baseline": "iam/D09_policy/src/sets/scaffold",
-      "baseline_fingerprint": "4a0817c14227fdc797d7c5475cde0dd1c173a8a5d4d2b8fd631160c8eecea79f",
+      "baseline_fingerprint": "beb94fe195254267a38428a131d819954a37eb01ff5873822b3c428d10f2cfbf",
       "variants": [
         {
           "name": "cooladmin",
@@ -57,7 +57,7 @@
         ],
         "note": "casbin 内核（model/policy/enforcer）为两套共享、不入变体轴；变体只替换权限/菜单语义。装配开关＝端侧 config.permissionSet → resolvePermissionSet（缺省回退基线 scaffold）"
       },
-      "note": "S22/ADR-0006 归位：权限/数据范围套留 D09（可插拔策略），codegen/log-stats/crud-rules 归 D01 领域服务。基线＝sets/scaffold（scaffold-permission＋data-scope），变体＝sets/cooladmin（menu-model＋check-perm）；基线字节冻结，改基线须治理评审并同批更新指纹"
+      "note": "S22/ADR-0006 归位：权限/数据范围套留 D09（可插拔策略），codegen/log-stats/crud-rules 归 D01 领域服务。基线＝sets/scaffold（scaffold-permission＋data-scope），变体＝sets/cooladmin（menu-model＋check-perm）；基线字节冻结，改基线须治理评审并同批更新指纹；2026-12-23 S66 B 段组3 D09 data-scope 补 row-tenant 租户隔离纯函数（tenantScope/filterByTenant/assertSameTenant），同批更新基线指纹"
     },
     "A10_table_standard": {
       "baseline": "design-system/A10_design_system/components/table/default",
