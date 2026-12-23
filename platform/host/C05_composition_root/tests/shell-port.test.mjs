@@ -1,6 +1,9 @@
 // C05 壳端口契约测试：页面模型归一化、壳能力校验、缺槽/无适配器显式失败、console 渲染与槽位注入。
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createPageModel, h } from '#a01';
 import {
@@ -24,6 +27,24 @@ test('槽位契约与两套壳能力声明可加载且互相一致', () => {
   const cool = loadShellCapabilities(platformDir, 'cooladmin');
   assert.equal(cool.capabilities.slots['project-switcher'].state, 'degraded');
   assert.throws(() => loadShellCapabilities(platformDir, 'not-a-shell'), ShellContractError);
+});
+
+test('壳契约缓存按文件指纹失效：契约文件更新后无需重启进程即可读到新版本（避免能力声明与旧缓存错配）', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-shell-contract-'));
+  try {
+    const dir = path.join(tmp, 'design-system/A10_design_system/shells/contract');
+    fs.mkdirSync(dir, { recursive: true });
+    const src = path.join(platformDir, 'design-system/A10_design_system/shells/contract/shell-contract.json');
+    const dst = path.join(dir, 'shell-contract.json');
+    const contract = JSON.parse(fs.readFileSync(src, 'utf8'));
+    fs.writeFileSync(dst, JSON.stringify(contract));
+    assert.equal(loadShellContract(tmp).version, contract.version);
+    contract.version = '99.0.0-probe';
+    fs.writeFileSync(dst, JSON.stringify(contract));
+    assert.equal(loadShellContract(tmp).version, '99.0.0-probe');
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
 });
 
 test('视图返回值契约：只接受显式页面模型；裸 VNode 与其他返回值一律拒绝（S45 无过渡适配）', () => {
@@ -94,10 +115,6 @@ test('缺槽且无降级时显式失败；已登记壳走各自适配器，未�
 });
 
 /* ── S67 多壳功能等价契约：requiredFeatures 能力协商、预检拦截、底线强制 ── */
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
-
 test('契约 v1.2.0：baseline 底线清单与 requiredFeatures 能力协商（预检 + 运行时显式报错）', () => {
   const contract = loadShellContract(platformDir);
   assert.equal(contract.version, '1.2.0');

@@ -17,12 +17,15 @@ export { ShellContractError };
 const contractCache = new Map();
 export function loadShellContract(platformDir) {
   const file = path.join(platformDir, 'design-system/A10_design_system/shells/contract/shell-contract.json');
-  if (contractCache.has(file)) return contractCache.get(file);
+  let stamp;
+  try { const stat = fs.statSync(file); stamp = `${stat.mtimeMs}:${stat.size}`; } catch (e) { throw new ShellContractError(`读取壳槽位契约失败：${e.message}`); }
+  const cached = contractCache.get(file);
+  if (cached && cached.stamp === stamp) return cached.contract;
   let contract;
   try { contract = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { throw new ShellContractError(`读取壳槽位契约失败：${e.message}`); }
   if (contract.$schema !== 'a10/shell-contract@1' || !Array.isArray(contract.slots) || !contract.slots.length) throw new ShellContractError('壳槽位契约格式非法');
   if (contract.policies?.implicitFallback !== false) throw new ShellContractError('壳槽位契约必须禁止隐式降级（policies.implicitFallback=false）');
-  contractCache.set(file, contract);
+  contractCache.set(file, { stamp, contract });
   return contract;
 }
 
