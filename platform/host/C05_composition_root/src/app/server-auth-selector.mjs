@@ -3,12 +3,13 @@
 // local  → 复用 C05 现有 createAuth（文件账号库，同步契约）。
 // memory → 复用 F04 的口径件（AUTH_LIMITS / createLoginLockout / createRolePolicy）与 C05 的口令原语，
 //          装配成同形状的内存假面；F04 门面本身是异步 API，无法直接落入 C05 同步宿主调用点。
+// kv     → 同 memory 装配面，账号/角色/审计写-through 到注入 KV db；会话仍只在内存。
 import { randomBytes } from 'node:crypto';
-import { AUTH_LIMITS, createLoginLockout, createRolePolicy } from '#f04';
+import { AUTH_LIMITS, createLoginLockout, createRolePolicy, createMapKvDb } from '#f04';
 import { createAuth, hashPassword, verifyPassword, generateInitialPassword } from './auth.mjs';
 import { validationError, notFoundError, forbiddenError } from './action-errors.mjs';
 
-export const AUTH_BACKENDS = Object.freeze({ LOCAL: 'local', MEMORY: 'memory' });
+export const AUTH_BACKENDS = Object.freeze({ LOCAL: 'local', MEMORY: 'memory', KV: 'kv' });
 
 // 角色表是装配数据（与 local 后端同一份），不是第二套权限引擎；权限判定仍走 F04 角色策略。
 const DEFAULT_ROLES = [
@@ -28,20 +29,50 @@ const publicRole = (r) => ({
 // C05 角色表用 '*:*' 表示通配；F04 角色策略的通配记号是 '*'，装配时做一次口径翻译。
 const rolePermissions = (roles) => Object.fromEntries([...roles.values()].map((r) => [r.id, r.permissions.map((p) => (p === '*:*' ? '*' : p))]));
 
-function createMemoryState({ initialPassword, mustChangeOnInit, now } = {}) {
+function createState({ initialPassword, mustChangeOnInit, now, db } = {}) {
   const clock = typeof now === 'function' ? now : () => Date.now();
   const lockout = createLoginLockout({ clock: { now: clock } });
   const users = new Map();
   const roles = new Map(DEFAULT_ROLES.map((r) => [r.id, { ...r, permissions: [...r.permissions] }]));
-  const state = { clock, lockout, users, roles, sessions: new Map(), logs: [], policy: null };
+  const sessions = new Map();
+  const logs = [];
+  const state = { clock, lockout, users, roles, sessions, logs, policy: null, db: db ?? null };
   state.policy = createRolePolicy(rolePermissions(roles));
+
   const explicitInitial = typeof initialPassword === 'string' && initialPassword.length >= AUTH_LIMITS.MIN_PASSWORD_LENGTH;
   const bootstrapPassword = explicitInitial ? initialPassword : generateInitialPassword();
   const requireChange = !explicitInitial ? true : Boolean(mustChangeOnInit);
-  users.set('u-admin', {
-    id: 'u-admin', username: 'admin', name: '管理员', role: 'admin', active: true,
-    passwordHash: hashPassword(bootstrapPassword), mustChangePassword: requireChange,
-  });
+
+  const seedAdmin = () => {
+    users.set('u-admin', {
+      id: 'u-admin', username: 'admin', name: '管理员', role: 'admin', active: true,
+      passwordHash: hashPassword(bootstrapPassword), mustChangePassword: requireChange,
+    });
+  };
+
+  // KV 写-through：账号/角色/审计落 KV；会话只在内存（与 local 后端一致）。
+  const persist = () => {
+    if (!state.db) return;
+    state.db.set('auth:users', JSON.stringify([...users.values()]));
+    state.db.set('auth:roles', JSON.stringify([...roles.values()]));
+    state.db.set('auth:logs', JSON.stringify(logs));
+  };
+  state.persist = persist;
+
+  state.ready = (async () => {
+    if (!state.db) return;
+    const [savedUsers, savedRoles, savedLogs] = await Promise.all([
+      state.db.get('auth:users'), state.db.get('auth:roles'), state.db.get('auth:logs'),
+    ]);
+    if (savedUsers) for (const x of JSON.parse(savedUsers)) users.set(x.id, x);
+    if (savedRoles) for (const x of JSON.parse(savedRoles)) roles.set(x.id, x);
+    if (savedLogs) logs.splice(0, logs.length, ...JSON.parse(savedLogs));
+    refreshMemoryPolicy(state);
+    if (users.size === 0) seedAdmin();
+    persist();
+  })();
+
+  seedAdmin();
   return { ...state, explicitInitial, bootstrapPassword };
 }
 
@@ -58,6 +89,7 @@ function writeMemoryAudit(s, entry) {
       result: entry.result ?? 'ok', code: entry.code ?? '', target: entry.target ?? '',
       ip: entry.ip ?? '', requestId: entry.requestId ?? '',
     });
+    s.persist?.();
   } catch { /* 审计失败不打断业务 */ }
 }
 
@@ -114,6 +146,7 @@ function memoryChangeOwnPassword(s, session, current, next) {
   if (String(next ?? '').length < AUTH_LIMITS.MIN_PASSWORD_LENGTH) throw validationError('新密码至少 6 位');
   if (String(next) === String(current)) throw validationError('新密码不能与当前密码相同');
   s.users.set(user.id, { ...user, passwordHash: hashPassword(next), mustChangePassword: false });
+  s.persist?.();
   return true;
 }
 
@@ -124,6 +157,7 @@ function memoryResetOtherPassword(s, session, userId, next) {
   if (user.username === 'admin' && session.user?.username !== 'admin') throw validationError('内置 admin 密码只能本人修改');
   if (String(next ?? '').length < AUTH_LIMITS.MIN_PASSWORD_LENGTH) throw validationError('新密码至少 6 位');
   s.users.set(user.id, { ...user, passwordHash: hashPassword(next), mustChangePassword: true });
+  s.persist?.();
   return true;
 }
 
@@ -135,6 +169,7 @@ function memoryCreateUser(s, { username, name, role, password, mustChangePasswor
   if (!s.roles.has(role)) throw validationError(`角色不存在：${role}`);
   const user = { id: `u-${randomBytes(6).toString('hex')}`, username: uname, name: name || uname, role, active: true, passwordHash: hashPassword(password), mustChangePassword: Boolean(mustChangePassword) };
   s.users.set(user.id, user);
+  s.persist?.();
   return publicUser(user);
 }
 
@@ -144,6 +179,7 @@ function memorySetUserRole(s, userId, role) {
   if (!s.roles.has(role)) throw notFoundError('角色不存在');
   if (user.username === 'admin') throw validationError('内置 admin 账号角色不可更改');
   s.users.set(userId, { ...user, role });
+  s.persist?.();
   return publicUser(s.users.get(userId));
 }
 
@@ -152,6 +188,7 @@ function memoryToggleUser(s, userId) {
   if (!user) throw notFoundError('账号不存在');
   if (user.username === 'admin') throw validationError('内置 admin 账号不可停用');
   s.users.set(userId, { ...user, active: user.active === false });
+  s.persist?.();
   return publicUser(s.users.get(userId));
 }
 
@@ -165,6 +202,7 @@ function memorySaveRole(s, { id, name, description, permissions }) {
   const role = { id: rid, name: name || rid, description: description || '', permissions: perms, builtin: false };
   s.roles.set(rid, role);
   refreshMemoryPolicy(s);
+  s.persist?.();
   return publicRole(role);
 }
 
@@ -175,15 +213,16 @@ function memoryDeleteRole(s, roleId) {
   if ([...s.users.values()].some((u) => u.role === roleId)) throw validationError('仍有账号使用该角色，不能删除');
   s.roles.delete(roleId);
   refreshMemoryPolicy(s);
+  s.persist?.();
   return true;
 }
 
-/** F04 口径 · C05 同步契约的内存认证后端（账号/会话/审计只在进程内）。 */
-function createMemoryAuthBackend(options = {}) {
-  const s = createMemoryState(options);
+/** 装配 C05 同步契约后端：状态来自 createState；memory 无 db，kv 写-through 到 KV。 */
+function createBackend(s) {
   const audit = (entry) => writeMemoryAudit(s, entry);
   return {
-    name: 'memory',
+    name: s.db ? 'kv' : 'memory',
+    ready: s.ready,
     login: (username, password, ip, meta) => memoryLogin(s, username, password, ip, meta),
     resolve: (token) => memoryResolve(s, token),
     logout: (token, actor, meta) => memoryLogout(s, token, actor, meta),
@@ -210,10 +249,22 @@ function createMemoryAuthBackend(options = {}) {
   };
 }
 
+/** F04 口径 · C05 同步契约的内存认证后端（账号/会话/审计只在进程内）。 */
+function createMemoryAuthBackend(options = {}) {
+  return createBackend(createState({ ...options, db: null }));
+}
+
+/** F04 口径 · C05 同步契约的 KV 认证后端（账号/角色/审计写-through 到 KV，会话仍在内存）。 */
+function createKvAuthBackend(options = {}) {
+  const db = options.db || createMapKvDb();
+  return createBackend(createState({ ...options, db }));
+}
+
 /** 按 config.backends.auth 选择认证实现；同形状同步接口，宿主与业务代码零改动。 */
 export function createAuthSelector(backend, options) {
   const kind = backend ?? AUTH_BACKENDS.LOCAL;
   if (kind === AUTH_BACKENDS.LOCAL) return createAuth(options);
   if (kind === AUTH_BACKENDS.MEMORY) return createMemoryAuthBackend(options);
-  throw new Error(`不支持的认证后端：${String(kind)}（可选 local / memory）`);
+  if (kind === AUTH_BACKENDS.KV) return createKvAuthBackend(options);
+  throw new Error(`不支持的认证后端：${String(kind)}（可选 local / memory / kv）`);
 }

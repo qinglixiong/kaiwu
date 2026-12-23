@@ -8,7 +8,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FakeClock, FakeRandom, sha256Hex } from '#f07';
 import {
-  createBetterAuthFacade, createMemoryAuth,
+  createBetterAuthFacade, createMemoryAuth, createKvAuthFacade, createMapKvDb,
   AUTH_LIMITS, AUTH_COOKIE,
   splitAccount, safeUsername, buildSessionCookie, readCookie,
 } from '../src/index.mjs';
@@ -29,7 +29,11 @@ function makeHarness(kind, extra = {}) {
     onPasswordResetRequested(evt) { events.resets.push(evt); },
     ...extra,
   };
-  const adapter = kind === 'betterauth' ? createBetterAuthFacade(opts) : createMemoryAuth(opts);
+  const adapter = kind === 'betterauth'
+    ? createBetterAuthFacade(opts)
+    : kind === 'kv'
+      ? createKvAuthFacade({ ...opts, db: createMapKvDb() })
+      : createMemoryAuth(opts);
   return { adapter, clock, events };
 }
 
@@ -347,9 +351,10 @@ function runAuthContract(kind) {
   });
 }
 
-// —— 跑两档适配器 ——
+// —— 跑三档适配器 ——
 runAuthContract('betterauth');
 runAuthContract('memory');
+runAuthContract('kv');
 
 // —— 全功能 better-auth 适配器：存储审计（不存明文口令/原始令牌） ——
 test('[betterauth] 表形状与摘要存储：account 不存明文口令，session/verification 只存摘要', async () => {
@@ -445,10 +450,12 @@ async function engineScenario(kind) {
   };
 }
 
-test('换认证引擎业务 0 改动：betterauth 与 memory 同剧本结果逐项一致', async () => {
+test('换认证引擎业务 0 改动：betterauth / memory / kv 同剧本结果逐项一致', async () => {
   const a = await engineScenario('betterauth');
   const b = await engineScenario('memory');
+  const c = await engineScenario('kv');
   assert.deepEqual(a, b);
+  assert.deepEqual(a, c);
   assert.equal(a.adminTtl, 7 * DAY);
   assert.equal(a.cookieName, 'better-auth.session_token');
 });
