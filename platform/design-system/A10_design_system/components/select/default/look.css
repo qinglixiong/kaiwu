@@ -1,5 +1,5 @@
 /* select · 默认方案 —— 只写外观，行为与绑定不在本层 */
-:where(.select) {
+:where(.select, .select__menu) {
   --select-height: var(--size-control-md);
   --select-padding-x: var(--space-inset-md);
   --select-radius: var(--radius-control);
@@ -11,16 +11,21 @@
   --select-option-selected: var(--color-bg-selected);
 }
 
-.select { display: inline-flex; flex-direction: column; gap: var(--space-stack-xs); position: relative; inline-size: var(--size-panel-sm); }
+/* 宽度由布局容器决定上限：父容器窄（分页器/行内单元格）自动收窄，宽容器默认不超过面板小尺寸。 */
+.select { display: inline-flex; flex-direction: column; gap: var(--space-stack-xs); position: relative; inline-size: min(var(--size-panel-sm), 100%); max-inline-size: 100%; min-inline-size: 0; }
 .select__label { font: var(--text-body-strong); color: var(--color-text-primary); }
-.select__value { flex: 1; text-align: start; }
-.select__menu { position: absolute; inset-block-start: 100%; inset-inline: 0; padding-block: var(--space-inset-xs); }
+.select__value { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: start; }
+.select__chevron { flex: 0 0 auto; color: var(--color-text-tertiary); pointer-events: none; }
 
 .select__field {
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-inline-sm);
+  inline-size: 100%;
+  max-inline-size: 100%;
+  min-inline-size: 0;
   block-size: var(--select-height);
   padding-inline: var(--select-padding-x);
   border: var(--border-hairline) solid var(--select-border);
@@ -28,15 +33,61 @@
   background: var(--select-bg);
   color: var(--select-fg);
   font: var(--text-body);
+  text-align: start;
+  cursor: pointer;
+  transition: border-color var(--motion-duration-fast) var(--motion-ease-standard);
 }
 
 .select__field:hover { border-color: var(--color-border-strong); }
 .select__field:focus-visible { border-color: var(--color-border-focus); outline: var(--border-strong) solid var(--color-border-focus); outline-offset: 0; }
-.select__field:disabled { background: var(--color-bg-disabled); color: var(--color-text-disabled); }
+.select__field:disabled { background: var(--color-bg-disabled); color: var(--color-text-disabled); cursor: not-allowed; }
 .select[data-size="sm"] { --select-height: var(--size-control-sm); --select-padding-x: var(--space-inset-sm); }
 .select[data-size="lg"] { --select-height: var(--size-control-lg); --select-padding-x: var(--space-inset-lg); }
 
-.select__menu { background: var(--select-option-bg); border: var(--border-hairline) solid var(--color-border-hairline); border-radius: var(--radius-surface); box-shadow: var(--elevation-overlay); }
-.select__option:hover { background: var(--select-option-hover); }
-.select__option[aria-selected="true"] { background: var(--select-option-selected); }
+.select__menu {
+  box-sizing: border-box;
+  position: absolute;
+  inset-block-start: calc(100% + var(--space-stack-xs));
+  inset-inline: 0;
+  z-index: var(--z-dropdown);
+  min-inline-size: 100%;
+  max-inline-size: min(var(--size-panel-sm), calc(100vw - var(--space-inline-lg) * 2));
+  max-block-size: min(var(--size-panel-sm), 50vh);
+  max-block-size: min(var(--size-panel-sm), 50dvh);
+  margin: 0;
+  padding: var(--space-inset-xs) 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  background: var(--select-option-bg);
+  border: var(--border-hairline) solid var(--color-border-hairline);
+  border-radius: var(--radius-surface);
+  box-shadow: var(--elevation-overlay);
+}
+
+/* 行容器/表格分页条会裁切纵向溢出；打开的菜单改挂到 body 门户并按触发器定位，不再依赖祖先 overflow。 */
+.select__menu[data-portal="true"] {
+  position: fixed;
+  inset: auto;
+  z-index: var(--z-dropdown);
+}
+
+.select__option {
+  box-sizing: border-box;
+  display: block;
+  min-block-size: var(--size-control-md);
+  line-height: var(--size-control-md);
+  padding-inline: var(--space-inset-md);
+  overflow: hidden;
+  color: var(--select-fg);
+  font: var(--text-body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+.select__option:hover,
+.select__option:focus-visible { background: var(--select-option-hover); outline: none; }
+.select__option[aria-selected="true"] { background: var(--select-option-selected); color: var(--color-text-primary); font-weight: 600; }
+.select__option[aria-disabled="true"] { color: var(--color-text-disabled); cursor: not-allowed; background: transparent; }
 .select[data-invalid="true"] .select__field { border-color: var(--color-border-danger); }

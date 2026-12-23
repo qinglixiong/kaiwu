@@ -3,7 +3,7 @@
   "component": "select",
   "recipe": "default",
   "version": "0.2.0",
-  "lookCssSha256": "d5472862d6e4d8b0b461b404bb90514c0483efb501471ad9580bea013cd9ae93",
+  "lookCssSha256": "2146e39af9a5fdd0ff94b883f87a52601d7d1fdf01244dd9e34092be352d2b51",
   "tokensCssSha256": "0fab9bd9a597a06cfff31c846fd3166cf22fbb327b6b39bd4e483a5912065906",
   "previews": {
     "base": {

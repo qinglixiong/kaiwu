@@ -46,25 +46,94 @@ function bindDialogs(root) {
   });
 }
 
+let selectPortalBound = false;
+
+function selectPortalOf(sel) {
+  let portal = sel.__selectPortal;
+  if (!portal || !document.body.contains(portal)) {
+    portal = document.createElement('div');
+    portal.className = 'select-portal';
+    document.body.appendChild(portal);
+    sel.__selectPortal = portal;
+  }
+  return portal;
+}
+
+function ensureSelectPortalListeners() {
+  if (selectPortalBound || typeof window === 'undefined') return;
+  selectPortalBound = true;
+  const closeAll = () => document.querySelectorAll('.select[data-open="true"]').forEach(selectClose);
+  window.addEventListener('resize', closeAll);
+  window.addEventListener('scroll', (ev) => {
+    const target = ev.target;
+    if (target && target.closest && target.closest('.select__menu')) return;
+    closeAll();
+  }, true);
+}
+
+function placeSelectMenu(trigger, menu) {
+  const rect = trigger.getBoundingClientRect();
+  const win = typeof window !== 'undefined' ? window : null;
+  const vw = win?.innerWidth || document.documentElement?.clientWidth || 1024;
+  const vh = win?.innerHeight || document.documentElement?.clientHeight || 768;
+  const gap = 4;
+  const edge = 8;
+  const triggerW = Math.max(0, rect.width || 0);
+  const below = Math.max(0, vh - (rect.bottom || 0) - gap - edge);
+  const above = Math.max(0, (rect.top || 0) - gap - edge);
+  menu.style.minWidth = `${triggerW}px`;
+  menu.style.maxHeight = `${Math.min(240, Math.max(80, below))}px`;
+  menu.style.left = `${Math.max(edge, Math.min(rect.left || 0, vw - Math.max(triggerW, 120) - edge))}px`;
+  menu.style.top = `${(rect.bottom || 0) + gap}px`;
+  const menuRect = menu.getBoundingClientRect();
+  const menuW = Math.max(triggerW, menuRect.width || 0);
+  const menuH = menuRect.height || 0;
+  const flipAbove = menuH > below && above > below;
+  const space = flipAbove ? above : below;
+  const maxH = Math.min(240, Math.max(80, space));
+  menu.style.maxHeight = `${maxH}px`;
+  menu.style.top = flipAbove ? `${Math.max(edge, (rect.top || 0) - gap - maxH)}px` : `${(rect.bottom || 0) + gap}px`;
+  const finalW = Math.max(menuW, Math.min(vw - edge * 2, Math.max(triggerW, 120)));
+  menu.style.left = `${Math.max(edge, Math.min(rect.left || 0, vw - finalW - edge))}px`;
+}
+
 function selectClose(sel) {
   if (!sel) return;
   const trigger = sel.querySelector('.select__field');
-  const menu = sel.querySelector('.select__menu');
+  const menu = sel.__selectMenu || sel.querySelector('.select__menu');
   sel.setAttribute('data-open', 'false');
   sel.setAttribute('data-state', sel.getAttribute('data-invalid') === 'true' ? 'invalid' : (trigger?.disabled ? 'disabled' : 'default'));
   if (trigger) trigger.setAttribute('aria-expanded', 'false');
-  if (menu) menu.hidden = true;
+  if (menu) {
+    menu.hidden = true;
+    menu.removeAttribute('data-portal');
+    menu.style.minWidth = '';
+    menu.style.maxHeight = '';
+    menu.style.left = '';
+    menu.style.top = '';
+    const portal = sel.__selectPortal;
+    if (portal && portal.contains(menu)) {
+      const hidden = sel.querySelector('input[type="hidden"][data-select-value]');
+      sel.insertBefore(menu, hidden || null);
+      portal.parentNode?.removeChild(portal);
+      sel.__selectPortal = null;
+    }
+  }
 }
 
 function selectOpen(sel) {
   const trigger = sel.querySelector('.select__field');
-  const menu = sel.querySelector('.select__menu');
+  const menu = sel.__selectMenu || sel.querySelector('.select__menu');
   if (!trigger || trigger.disabled || !menu) return;
   document.querySelectorAll('.select[data-open="true"]').forEach((other) => { if (other !== sel) selectClose(other); });
+  ensureSelectPortalListeners();
   sel.setAttribute('data-open', 'true');
   sel.setAttribute('data-state', 'open');
   trigger.setAttribute('aria-expanded', 'true');
   menu.hidden = false;
+  menu.setAttribute('data-portal', 'true');
+  selectPortalOf(sel).appendChild(menu);
+  placeSelectMenu(trigger, menu);
   const selected = menu.querySelector('[aria-selected="true"]') || menu.querySelector('[role="option"]:not([aria-disabled="true"])');
   if (selected) {
     selected.setAttribute('tabindex', '-1');
@@ -74,7 +143,7 @@ function selectOpen(sel) {
 
 function selectChoose(sel, option) {
   if (!option || option.getAttribute('aria-disabled') === 'true') return;
-  const menu = sel.querySelector('.select__menu');
+  const menu = sel.__selectMenu || sel.querySelector('.select__menu');
   const trigger = sel.querySelector('.select__field');
   const display = sel.querySelector('.select__value');
   const hidden = sel.querySelector('input[type="hidden"][data-select-value]');
@@ -99,6 +168,8 @@ function bindSelects(root) {
     const trigger = sel.querySelector('.select__field');
     const menu = sel.querySelector('.select__menu');
     if (!trigger || !menu) return;
+    sel.__selectMenu = menu;
+    sel.__selectPortal = null;
     trigger.addEventListener('click', (ev) => {
       ev.preventDefault();
       if (sel.getAttribute('data-open') === 'true') selectClose(sel); else selectOpen(sel);
@@ -371,7 +442,7 @@ if (typeof document !== 'undefined') {
   document.addEventListener('click', (ev) => {
     const target = ev.target;
     if (!target?.closest) return;
-    if (!target.closest('.select') && !target.closest('[data-col-menu-trigger]')) {
+    if (!target.closest('.select') && !target.closest('.select__menu') && !target.closest('[data-col-menu-trigger]')) {
       document.querySelectorAll('.select[data-open="true"]').forEach(selectClose);
       document.querySelectorAll('[data-col-menu]').forEach((p) => { p.hidden = true; });
     }

@@ -1,6 +1,6 @@
 {
   "$description": "自动生成：node delivery/I01_build/generators/guidelines/build.mjs（真源是各 .md 的规则表）",
-  "count": 40,
+  "count": 41,
   "rules": [
     {
       "id": "L-01",
@@ -88,7 +88,7 @@
       "guideLabel": "行容器",
       "rule": "并列内容必须放进标准 `Row`（或标准 `Table`），不得在页面里自建 `display:flex + flex-wrap:wrap` 行容器",
       "counterexample": "页面自己写一个会折行的按钮组，窄屏变纵向堆叠",
-      "source": "MUI Stack/Toolbar、Radix Flex、Carbon Toolbar、Ant Design Space/Table 的行原语与工具栏分权做法；本项目 `--space-inline-*`、`--size-row-*`、`--elevation-*` 令牌与跨端响应式契约（R-DS-25）；机读规则见 `rules.json`（R-01..R-06），口径正本见 `../../../governance/J02_docs/设计系统与组件标准.md` §十。"
+      "source": "MUI Stack/Toolbar、Radix Flex、Carbon Toolbar、Ant Design Space/Table 的行原语与工具栏分权做法，Radix Popper / Floating UI 的 portal + 视口碰撞定位；本项目 `--space-inline-*`、`--size-row-*`、`--elevation-*` 令牌与跨端响应式契约（R-DS-25）；机读规则见 `rules.json`（R-01..R-07），口径正本见 `../../../governance/J02_docs/设计系统与组件标准.md` §十。"
     },
     {
       "id": "R-02",
@@ -96,7 +96,7 @@
       "guideLabel": "行容器",
       "rule": "行容器默认 `overflow=\"scroll\"` 单行横滚；`wrap` 必须显式声明，且仅 `content` / `form` 可用",
       "counterexample": "操作行写 `overflow=\"wrap\"`，按钮换行",
-      "source": "MUI Stack/Toolbar、Radix Flex、Carbon Toolbar、Ant Design Space/Table 的行原语与工具栏分权做法；本项目 `--space-inline-*`、`--size-row-*`、`--elevation-*` 令牌与跨端响应式契约（R-DS-25）；机读规则见 `rules.json`（R-01..R-06），口径正本见 `../../../governance/J02_docs/设计系统与组件标准.md` §十。"
+      "source": "MUI Stack/Toolbar、Radix Flex、Carbon Toolbar、Ant Design Space/Table 的行原语与工具栏分权做法，Radix Popper / Floating UI 的 portal + 视口碰撞定位；本项目 `--space-inline-*`、`--size-row-*`、`--elevation-*` 令牌与跨端响应式契约（R-DS-25）；机读规则见 `rules.json`（R-01..R-07），口径正本见 `../../../governance/J02_docs/设计系统与组件标准.md` §十。"
     },
     {
       "id": "R-03",
@@ -104,7 +104,7 @@
       "guideLabel": "行容器",
       "rule": "`actions` 操作行超宽时优先 `overflow=\"collapse\"` 收拢次要操作，主操作不进「更多」",
       "counterexample": "删除/停用等主操作被收进菜单，主按钮不可见",
-      "source": "MUI Stack/Toolbar、Radix Flex、Carbon Toolbar、Ant Design Space/Table 的行原语与工具栏分权做法；本项目 `--space-inline-*`、`--size-row-*`、`--elevation-*` 令牌与跨端响应式契约（R-DS-25）；机读规则见 `rules.json`（R-01..R-06），口径正本见 `../../../governance/J02_docs/设计系统与组件标准.md` §十。"
+      "source": "MUI Stack/Toolbar、Radix Flex、Carbon Toolbar、Ant Design Space/Table 的行原语与工具栏分权做法，Radix Popper / Floating UI 的 portal + 视口碰撞定位；本项目 `--space-inline-*`、`--size-row-*`、`--elevation-*` 令牌与跨端响应式契约（R-DS-25）；机读规则见 `rules.json`（R-01..R-07），口径正本见 `../../../governance/J02_docs/设计系统与组件标准.md` §十。"
     },
     {
       "id": "R-04",
@@ -112,7 +112,7 @@
       "guideLabel": "行容器",
       "rule": "表格表头、数据行、工具栏、分页条统一由标准 `Table` 承担：单行、不换行、超长省略、数据区横滚",
       "counterexample": "表格分页条在窄屏折成两行，或自己重写分页行",
-      "source": "MUI Stack/Toolbar、Radix Flex、Carbon Toolbar、Ant Design Space/Table 的行原语与工具栏分权做法；本项目 `--space-inline-*`、`--size-row-*`、`--elevation-*` 令牌与跨端响应式契约（R-DS-25）；机读规则见 `rules.json`（R-01..R-06），口径正本见 `../../../governance/J02_docs/设计系统与组件标准.md` §十。"
+      "source": "MUI Stack/Toolbar、Radix Flex、Carbon Toolbar、Ant Design Space/Table 的行原语与工具栏分权做法，Radix Popper / Floating UI 的 portal + 视口碰撞定位；本项目 `--space-inline-*`、`--size-row-*`、`--elevation-*` 令牌与跨端响应式契约（R-DS-25）；机读规则见 `rules.json`（R-01..R-07），口径正本见 `../../../governance/J02_docs/设计系统与组件标准.md` §十。"
     },
     {
       "id": "R-05",
@@ -120,7 +120,7 @@
       "guideLabel": "行容器",
       "rule": "行容器内子项不压缩、不撑破父级；嵌套行只负责自己这一层的横滚",
       "counterexample": "外层行被内层长标签撑宽，整页出现横向滚动",
-      "source": "MUI Stack/Toolbar、Radix Flex、Carbon Toolbar、Ant Design Space/Table 的行原语与工具栏分权做法；本项目 `--space-inline-*`、`--size-row-*`、`--elevation-*` 令牌与跨端响应式契约（R-DS-25）；机读规则见 `rules.json`（R-01..R-06），口径正本见 `../../../governance/J02_docs/设计系统与组件标准.md` §十。"
+      "source": "MUI Stack/Toolbar、Radix Flex、Carbon Toolbar、Ant Design Space/Table 的行原语与工具栏分权做法，Radix Popper / Floating UI 的 portal + 视口碰撞定位；本项目 `--space-inline-*`、`--size-row-*`、`--elevation-*` 令牌与跨端响应式契约（R-DS-25）；机读规则见 `rules.json`（R-01..R-07），口径正本见 `../../../governance/J02_docs/设计系统与组件标准.md` §十。"
     },
     {
       "id": "R-06",
@@ -128,7 +128,15 @@
       "guideLabel": "行容器",
       "rule": "多端一致靠同一套行原语与令牌实现，不写设备专属行样式、不在媒体查询里改变行内字号",
       "counterexample": "小屏单独写一套纵向按钮样式或调小按钮字号",
-      "source": "MUI Stack/Toolbar、Radix Flex、Carbon Toolbar、Ant Design Space/Table 的行原语与工具栏分权做法；本项目 `--space-inline-*`、`--size-row-*`、`--elevation-*` 令牌与跨端响应式契约（R-DS-25）；机读规则见 `rules.json`（R-01..R-06），口径正本见 `../../../governance/J02_docs/设计系统与组件标准.md` §十。"
+      "source": "MUI Stack/Toolbar、Radix Flex、Carbon Toolbar、Ant Design Space/Table 的行原语与工具栏分权做法，Radix Popper / Floating UI 的 portal + 视口碰撞定位；本项目 `--space-inline-*`、`--size-row-*`、`--elevation-*` 令牌与跨端响应式契约（R-DS-25）；机读规则见 `rules.json`（R-01..R-07），口径正本见 `../../../governance/J02_docs/设计系统与组件标准.md` §十。"
+    },
+    {
+      "id": "R-07",
+      "guide": "row",
+      "guideLabel": "行容器",
+      "rule": "行容器/表格内打开的弹出菜单（如标准 `Select` 下拉）必须门户化到 `body` 并按触发器定位，不得依赖祖先 `overflow` 显示",
+      "counterexample": "下拉菜单绝对定位在 `.row__track` 里，被 `overflow-y: hidden` 裁掉",
+      "source": "MUI Stack/Toolbar、Radix Flex、Carbon Toolbar、Ant Design Space/Table 的行原语与工具栏分权做法，Radix Popper / Floating UI 的 portal + 视口碰撞定位；本项目 `--space-inline-*`、`--size-row-*`、`--elevation-*` 令牌与跨端响应式契约（R-DS-25）；机读规则见 `rules.json`（R-01..R-07），口径正本见 `../../../governance/J02_docs/设计系统与组件标准.md` §十。"
     },
     {
       "id": "S-01",
