@@ -6,7 +6,7 @@
  *   defineDataSourceContractTests({
  *     name: 'sqlite',
  *     expectedEngine: 'sql',
- *     supports: { transaction: true, versioned: true },
+ *     supports: { transaction: true, versionedWrites: true },
  *     createSource: async () => ({ source: createSqliteDataSource({ table: contractTable }), close: () => {} }),
  *   })
  */
@@ -117,14 +117,14 @@ const keySpecs = [
 const exercisedCapabilities = new Set();
 
 /** 校验套件实测支持项与 capabilities.mjs 声明一致；conditional 表示依赖注入项/表声明，两种取值都兼容。 */
-function assertCapabilityCompatible(capability, { transaction, versioned, shapes }) {
+function assertCapabilityCompatible(capability, { transaction, versionedWrites, shapes }) {
   const cap = getCapability(capability);
   exercisedCapabilities.add(cap.id);
   assert.ok(shapes.includes(cap.shape), `${cap.id} 形状 ${cap.shape} 不在本套件适用范围（${shapes.join('/')}）`);
   if (cap.transaction === true) assert.equal(transaction, true, `${cap.id}：声明提供事务，套件必须实测事务`);
   else if (cap.transaction === false) assert.equal(transaction, false, `${cap.id}：声明不提供事务，不得假装原子`);
-  if (cap.versioned === true) assert.equal(versioned, true, `${cap.id}：声明版本比较写，套件必须实测版本语义`);
-  else if (cap.versioned === false) assert.equal(versioned, false, `${cap.id}：声明不提供版本比较写`);
+  if (cap.versionedWrites === true) assert.equal(versionedWrites, true, `${cap.id}：声明版本比较写，套件必须实测版本语义`);
+  else if (cap.versionedWrites === false) assert.equal(versionedWrites, false, `${cap.id}：声明不提供版本比较写`);
   return cap;
 }
 
@@ -139,20 +139,21 @@ export function exercisedCapabilityIds() {
  *   name: string,
  *   createSource: () => Promise<{ source: object, close?: () => void }>,
  *   expectedEngine: 'sql' | 'memory',
- *   supports?: { transaction?: boolean, versioned?: boolean },
+ *   supports?: { transaction?: boolean, versionedWrites?: boolean },
  * }} config
  */
 export function defineDataSourceContractTests(config) {
   const { name, capability, createSource, expectedEngine, supports = {} } = config;
+  const versionedWrites = Boolean(supports.versionedWrites ?? supports.versioned);
   if (capability) {
     assertCapabilityCompatible(capability, {
       transaction: Boolean(supports.transaction),
-      versioned: Boolean(supports.versioned),
+      versionedWrites,
       shapes: ['data-source', 'sql-store'],
     });
   }
   const withTransaction = Boolean(supports.transaction);
-  const withVersion = Boolean(supports.versioned);
+  const withVersion = versionedWrites;
 
   describe(`DataSource 契约 · ${name}`, () => {
     const fresh = async () => {
@@ -422,7 +423,7 @@ export function defineCollectionStoreContractTests({ capability, name, createSto
   if (capability) {
     assertCapabilityCompatible(capability, {
       transaction: false,
-      versioned: false,
+      versionedWrites: false,
       shapes: ['collection-store'],
     });
   }

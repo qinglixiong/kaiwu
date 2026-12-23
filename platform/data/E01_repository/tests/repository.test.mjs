@@ -32,7 +32,7 @@ import { querySource } from '#d04';
 defineDataSourceContractTests({
   name: 'E01 仓储(memory)',
   expectedEngine: 'memory',
-  supports: { transaction: true, versioned: true },
+  supports: { transaction: true, versionedWrites: true },
   createSource: async () => {
     const storeSource = createMemoryDataSource({ table: contractTable });
     const bindings = bindRepositories({
@@ -46,7 +46,7 @@ defineDataSourceContractTests({
 defineDataSourceContractTests({
   name: 'E01 仓储(sqlite)',
   expectedEngine: 'sql',
-  supports: { transaction: true, versioned: true },
+  supports: { transaction: true, versionedWrites: true },
   createSource: async () => {
     const sql = createSqliteStore();
     await createContractTable(sql);
@@ -243,4 +243,47 @@ test('与 C05 形状互通：接受鸭子类型的注册表与已编译路由（
   await repo.save(structuredClone(seedNotes[0]));
   assert.equal((await repo.get('n1')).title, '报价单 1');
   assert.equal(requireCalls, 1, '已编译路由只在绑定时读取一次，不二次编译');
+});
+
+test('多实例路由：按聚合分库绑定，读写分离落到指定主/副本，跨聚合实例互不串写；能力标签如实透出', async () => {
+  const ordersPrimary = createMemoryDataSource({ table: contractTable });
+  const ordersReplica = createMemoryDataSource({ table: contractTable });
+  const productsPrimary = createMemoryDataSource({ table: contractTable });
+
+  const registry = createStoreRegistry([
+    { name: 'ordersPrimary', kind: 'primary', engine: 'memory', source: ordersPrimary },
+    { name: 'ordersReplica', kind: 'replica', engine: 'memory', source: ordersReplica },
+    { name: 'productsPrimary', kind: 'primary', engine: 'memory', source: productsPrimary },
+  ]);
+
+  const routes = defineRepositoryRoutes({
+    orders: { readStore: 'ordersReplica', writeStore: 'ordersPrimary' },
+    products: { store: 'productsPrimary' },
+  }, registry);
+
+  const bindings = bindRepositories({ stores: registry, routes });
+  assert.deepEqual(bindings.aggregates(), ['orders', 'products']);
+
+  const ordersRepo = bindings.repositoryOf('orders');
+  const productsRepo = bindings.repositoryOf('products');
+
+  await ordersRepo.save({ id: 'o1', title: '订单 1', pinned: false });
+  // 读写分离语义：写落主库，读来自副本；副本初始为空即读不到，不假装副本已同步
+  assert.equal(await ordersReplica.get('o1'), null);
+  assert.ok(await ordersPrimary.get('o1'));
+
+  await productsRepo.save({ id: 'p1', title: '产品 1', pinned: false });
+  assert.equal(await ordersPrimary.get('p1'), null);
+  assert.ok(await productsPrimary.get('p1'));
+
+  // 能力标签如实透出：内存源提供事务；不挂 select（无 pushdown 标签），不伪称下推
+  const ordersDescriptor = registry.descriptorOf('ordersPrimary');
+  assert.ok(ordersDescriptor.capabilities.includes('transaction'));
+  assert.ok(!ordersDescriptor.capabilities.includes('pushdown'));
+
+  // 路由到未注册 store 直接报错，不隐式回退
+  assert.throws(
+    () => defineRepositoryRoutes({ ghost: { store: 'ghostStore' } }, registry),
+    /ROUTE_STORE_UNKNOWN|未注册 store/,
+  );
 });
