@@ -13,3 +13,8 @@ export { aiToolsFromContract } from '#b07';
 export { migrationFromContract, migrateContracts } from './resource-migration.mjs';
 
 export { contractDxPlan } from './contract-dx-kit.mjs';
+export {
+  routeTableFromOpenApi,
+  contractDraftFromOpenApi,
+  OpenApiDraftError,
+} from './openapi-draft.mjs';

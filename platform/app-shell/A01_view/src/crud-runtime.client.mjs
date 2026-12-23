@@ -13,6 +13,7 @@ import {
 } from '#a03';
 import { bindCrudRuntimeWrappers, mountCrudRuntimeShell, createCrudRuntimeA02 } from './crud-runtime.client-helpers-3.mjs';
 import { bindCrudRuntimeEvents } from './crud-runtime.client-events.mjs';
+import { resolveShellTopology } from './topology.mjs';
 
 const EMPTY = (v) => v === undefined || v === null || (typeof v === 'string' && v.trim() === '');
 
@@ -121,7 +122,8 @@ export function mountCrudRuntime(options = {}) {
     if (boot.allScope === true) headers['x-all-scope'] = '1';
     return headers;
   };
-  const apiBase = typeof boot.apiBase === 'string' && boot.apiBase ? boot.apiBase : '/api';
+  const shellTopology = resolveShellTopology(boot);
+  const apiBase = shellTopology.apiBase;
   const makeClient = (resourceName) => createCrudClient({ resource: resourceName, baseUrl: apiBase, fetchImpl, getAuthHeaders: authHeaders });
   const client = makeClient(resource);
   const store = createAppStore();
@@ -171,7 +173,7 @@ export function mountCrudRuntime(options = {}) {
   bindCrudRuntimeEvents(__ctx, { main, doc, dialogEl, subDialogEl, confirmEl, formState });
 
   renderTable();
-  Object.assign(__ctx, { options, doc, win, boot, fetchImpl, XHR, view, resource, relatedViews, maxUploadBytes, authHeaders, apiBase, makeClient, client, store, initialRows, ui, main, tableHost, relatedHost, dialogEl, subDialogEl, confirmEl, liveEl, dialogStack, pendingFiles, formState, subFormState, lastTrigger, a02, focusDoc, focusPolicy, dispatcher, keyboardRouter, dialogA02, live, topDialog, pushDialog, popDialog, renderTable, syncTableOnlySelection, loadPage, showFormErrors, renderFormDialog, hydrateReferenceSelects, loadRelatedSections, openForm, closeFormDialog, askConfirm, openSimpleDialog, rowById, selectedIds, runAction, refreshAfterWrite, openBatchDialog, openImportDialog, exportCsv, replaceDialogWithMessage, openEditDialog, submitMainForm, uploadFile, submitSubForm, handleSubEdit , batchUpdateCrudRecords, buildQuery, coerceFormValue, createCrudRecord, downloadCsv, escapeHtml, exportCrudRecords, formActions, importCrudRecords, loadCrudPage, omitEmpty, renderCrudForm, renderCrudTable, resourceEntry, rowLabel, selectionActions, updateCrudRecord, validateFormValues });
+  Object.assign(__ctx, { options, doc, win, boot, fetchImpl, XHR, view, resource, relatedViews, maxUploadBytes, authHeaders, shellTopology, apiBase, makeClient, client, store, initialRows, ui, main, tableHost, relatedHost, dialogEl, subDialogEl, confirmEl, liveEl, dialogStack, pendingFiles, formState, subFormState, lastTrigger, a02, focusDoc, focusPolicy, dispatcher, keyboardRouter, dialogA02, live, topDialog, pushDialog, popDialog, renderTable, syncTableOnlySelection, loadPage, showFormErrors, renderFormDialog, hydrateReferenceSelects, loadRelatedSections, openForm, closeFormDialog, askConfirm, openSimpleDialog, rowById, selectedIds, runAction, refreshAfterWrite, openBatchDialog, openImportDialog, exportCsv, replaceDialogWithMessage, openEditDialog, submitMainForm, uploadFile, submitSubForm, handleSubEdit , batchUpdateCrudRecords, buildQuery, coerceFormValue, createCrudRecord, downloadCsv, escapeHtml, exportCrudRecords, formActions, importCrudRecords, loadCrudPage, omitEmpty, renderCrudForm, renderCrudTable, resourceEntry, rowLabel, selectionActions, updateCrudRecord, validateFormValues });
   return {
     ui,
     store,
