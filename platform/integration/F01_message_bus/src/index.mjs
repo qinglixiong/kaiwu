@@ -9,3 +9,8 @@ export {
   createMemoryCursorStore,
   createOutboxRelay,
 } from './bus.mjs';
+export {
+  createMemoryDedupeStore,
+  createMemoryDeadLetterStore,
+  createOutboundRelay,
+} from './outbound-relay.mjs';

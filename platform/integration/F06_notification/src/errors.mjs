@@ -4,10 +4,11 @@
  */
 
 export class NotificationError extends Error {
-  constructor(code, message, { channel, template, cause, status } = {}) {
+  constructor(code, message, { channel, template, cause, status, retryable = false } = {}) {
     super(message || code, cause !== undefined ? { cause } : undefined);
     this.name = 'NotificationError';
     this.code = code;
+    this.retryable = retryable;
     if (channel !== undefined) this.channel = channel;
     if (template !== undefined) this.template = template;
     if (status !== undefined) this.status = status;

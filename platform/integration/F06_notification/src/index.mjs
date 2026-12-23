@@ -5,4 +5,5 @@
 export { NotificationError } from './errors.mjs';
 export { escapeHtml, renderTemplate, hasHeaderInjection, validateMailMessage } from './template.mjs';
 export { createZeptoMailSender } from './mail-http.mjs';
+export { createSmtpMailSender } from './mail-smtp.mjs';
 export { createNotificationService } from './service.mjs';
