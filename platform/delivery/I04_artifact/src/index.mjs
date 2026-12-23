@@ -2,6 +2,7 @@
 // 实现与 C05 构建契约内核共用同一份（#c05），避免两套指纹/清单口径；I04 作为交付期工具面提供给门禁与发布脚本。
 export {
   PLATFORM_LOCK_SCHEMA,
+  systemContentDigest,
   ARTIFACT_MANIFEST_SCHEMA,
   SEGMENT_MANIFEST_SCHEMA,
   BuildError,
@@ -22,4 +23,8 @@ export {
   readOutputEntries,
   resolveBuildTopology,
   validateBuildCompatibility,
+  runtimeAssetEntries,
+  FRAMEWORK_ROUTE_MOUNTS,
+  resolveFrameworkFile,
+  frameworkLayerInfo,
 } from '#c05';

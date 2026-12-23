@@ -1,84 +1,99 @@
 {
   "platform": {
     "catalogSchema": "software-catalog/2",
-    "commit": "89d4d7588a3e98432b3a7590324ea4a16f63db3b",
+    "commit": "92514da5a49905c067a4392fdb4357b738e16bfc",
     "name": "kaiwu",
-    "sourceDigest": "b7520d8ded540fb43eb812c011259d089f160f4c4e313c505e600b046219f913",
+    "sourceDigest": "b157c4001ba156542a826bb8b24d6b9500b94e6db9835b56e23fe4bf25637162",
     "version": "0.0.0"
   },
-  "schema": "kaiwu.platform-lock/1",
+  "schema": "kaiwu.platform-lock/2",
   "systems": [
     {
+      "contentDigest": "d2e8f1ba45776fc799f5b97697717e298948a927d7b8240d6521db6f5096b342",
       "lifecycle": "experimental",
       "name": "ai-platform",
       "version": "0.1.0"
     },
     {
+      "contentDigest": "99adfcbc21500c03b1ac9b173bdfc9d7205152b8e8a8413ec208f7e5ed05de3e",
       "lifecycle": "production",
       "name": "app-shell",
       "version": "1.0.0"
     },
     {
+      "contentDigest": "614602e2414642f9f889ff470f79bd11ff97722c271c00dd4ea2b339600c1141",
       "lifecycle": "experimental",
       "name": "client-runtime",
       "version": "0.1.0"
     },
     {
+      "contentDigest": "b6dcc0cfa47d5980e6d2f13d7825157720677f072b896bbcd5e9290ed1a4c852",
       "lifecycle": "production",
       "name": "contracts",
       "version": "1.0.0"
     },
     {
+      "contentDigest": "5b2a1bb2f1cfe786bea50d76fafc06c453b640bcc61173085c319a23e8accbbe",
       "lifecycle": "production",
       "name": "cross-cutting",
       "version": "1.0.0"
     },
     {
+      "contentDigest": "be4ebad9b76f3f71ade0d068a42b6eb88714f7447d035b15c913d2e89e666466",
       "lifecycle": "production",
       "name": "data",
       "version": "1.0.0"
     },
     {
+      "contentDigest": "cefc883468938a741b4527a5636cfbe86327763f80577155608bc8893eb273cf",
       "lifecycle": "production",
       "name": "delivery",
       "version": "1.0.0"
     },
     {
+      "contentDigest": "86ed0765541033e6eb9652aa94009ca359e4c34d3f54cdc707fb90e3e9e94cc7",
       "lifecycle": "production",
       "name": "design-system",
       "version": "1.0.0"
     },
     {
+      "contentDigest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "lifecycle": "experimental",
       "name": "developer-portal",
       "version": "0.1.0"
     },
     {
+      "contentDigest": "c3326e28a27ce35b8fad39a9b06a08967c2c514e585a578026d588c987d5ce0c",
       "lifecycle": "production",
       "name": "governance",
       "version": "1.0.0"
     },
     {
+      "contentDigest": "a76cc5edd96ca83a4a7c408838fd08647487a7dfde333a8112a911e67896c125",
       "lifecycle": "production",
       "name": "host",
       "version": "1.0.0"
     },
     {
+      "contentDigest": "ed65d78473a23c3ebb63550f48145a4ca6208582055edffd07fe2ff3b2b85544",
       "lifecycle": "production",
       "name": "iam",
       "version": "1.0.0"
     },
     {
+      "contentDigest": "396abfac06d2475e7c3f86b6d41963ce4a6c18f9c6177d30c7a569410949cab5",
       "lifecycle": "experimental",
       "name": "integration",
       "version": "0.1.0"
     },
     {
+      "contentDigest": "b13e05a1da56bea236bd96d7be91eaed3ff6b00706e2cf1c4b45056554381c7d",
       "lifecycle": "production",
       "name": "quality",
       "version": "1.0.0"
     },
     {
+      "contentDigest": "e35fa88ebe51a14581a161924b7e892fcf5998077884865a45e22395700c4521",
       "lifecycle": "production",
       "name": "resource-engine",
       "version": "1.0.0"

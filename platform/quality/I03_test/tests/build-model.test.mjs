@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -12,6 +13,8 @@ import config from '../../../../shell.config.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
 const CATALOG = JSON.parse(fs.readFileSync(path.join(ROOT, 'platform/governance/J02_docs/software-catalog/catalog.json'), 'utf8'));
 const layoutUrl = pathToFileURL(path.join(ROOT, 'platform/delivery/I01_build/src/artifact-layout.mjs')).href;
+
+function jsonFile(file) { return JSON.parse(fs.readFileSync(file, 'utf8')); }
 
 function withTempDir(fn) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-build-model-'));
@@ -48,10 +51,24 @@ test('五种拓扑均能构建：分段目录/清单/入口文件与布局一致
         if (seg.kind === 'static') {
           assert.equal(fs.existsSync(path.join(segDir, 'server.mjs')), false, '静态段不应带服务端入口');
           assert.equal(fs.existsSync(path.join(segDir, 'projects/cockpit/server.mjs')), false, '静态段不应复制项目 server.mjs');
+          assert.equal(fs.existsSync(path.join(segDir, 'framework/a01/standard.mjs')), true, '静态段须按 URL 镜像 /framework/a01/standard.mjs');
+          assert.equal(fs.existsSync(path.join(segDir, 'framework/a08/hydrate.mjs')), true, '静态段须按 URL 镜像 /framework/a08/hydrate.mjs');
         } else {
           assert.equal(fs.existsSync(path.join(segDir, 'server.mjs')), true);
           assert.equal(fs.existsSync(path.join(segDir, 'shell.config.mjs')), true);
+          assert.equal(fs.existsSync(path.join(segDir, 'platform/app-shell/A01_view/src/standard.mjs')), true, '服务端段须带浏览器入口 standard.mjs');
+          assert.equal(fs.existsSync(path.join(segDir, 'platform/design-system/A08_rendering/src/hydrate.mjs')), true, '服务端段须带浏览器入口 hydrate.mjs');
         }
+        const runtimeManifest = JSON.parse(fs.readFileSync(path.join(segDir, 'runtime-assets.json'), 'utf8'));
+        assert.equal(runtimeManifest.schema, 'kaiwu.runtime-assets/1');
+        assert.equal(manifest.runtimeAssets.count, runtimeManifest.entries.length);
+        assert.equal(manifest.runtimeAssets.sha256, crypto.createHash('sha256').update(fs.readFileSync(path.join(segDir, 'runtime-assets.json'))).digest('hex'));
+        for (const entry of runtimeManifest.entries) {
+          assert.ok(entry.url.startsWith('/framework/'));
+          assert.equal(fs.existsSync(path.join(segDir, entry.file)), true, `运行时资产清单文件缺失：${entry.file}`);
+        }
+        const urls = new Set(runtimeManifest.entries.map((e) => e.url));
+        assert.ok(urls.has('/framework/a01/standard.mjs') && urls.has('/framework/a08/hydrate.mjs'));
         if (seg.kind === 'function' || seg.kind === 'edge-function') assert.equal(fs.existsSync(path.join(segDir, 'handler.mjs')), true);
       }
       if (topo === 'client-only') assert.equal(fs.existsSync(path.join(out.outRoot, 'server.mjs')), false);
@@ -101,4 +118,67 @@ test('兼容校验直调：未知载体拒绝，合法载体返回能力清单',
   const ok = validateBuildCompatibility({ rootDir: ROOT, config, mounted: [], topology: 'full-integrated', deployment: { carrier: 'vm' } });
   assert.equal(ok.carrier, 'vm');
   assert.equal(ok.topology, 'full-integrated');
+});
+
+test('全部真实剖面（shell.config.apps）构建成功，且每段显式携带浏览器运行时资产', () => {
+  withTempDir((base) => {
+    const entries = Object.keys(config.apps).filter((k) => k !== 'dev');
+    assert.ok(entries.includes('demo'), '真实剖面应包含 demo');
+    for (const entry of entries) {
+      const out = buildDelivery({ rootDir: ROOT, config, entry, outDir: path.join(base, entry) });
+      assert.ok(out.segments.length >= 1, `剖面 ${entry} 应至少有一个分段`);
+      for (const seg of out.segments) {
+        const segDir = path.join(out.outRoot, 'segments', seg.id);
+        assert.equal(fs.existsSync(path.join(segDir, 'runtime-assets.json')), true, `${entry}/${seg.id} 缺运行时资产清单`);
+        const baseDir = jsonFile(path.join(segDir, 'runtime-assets.json'));
+        const relFixed = baseDir.entries.find((e) => e.url === '/framework/a01/standard.mjs');
+        const relHydrate = baseDir.entries.find((e) => e.url === '/framework/a08/hydrate.mjs');
+        assert.ok(relFixed && relHydrate, `${entry}/${seg.id} 运行时清单缺浏览器框架入口`);
+        assert.equal(fs.existsSync(path.join(segDir, relFixed.file)), true);
+        assert.equal(fs.existsSync(path.join(segDir, relHydrate.file)), true);
+      }
+    }
+  });
+});
+
+test('client-only 静态段：/framework/* 按 URL 镜像在位且映射表完整（语义等价可静态托管）', () => {
+  withTempDir((base) => {
+    const out = buildDelivery({ rootDir: ROOT, config, entry: 'demo', outDir: path.join(base, 'demo-static'), topology: 'client-only' });
+    assert.deepEqual(out.segments.map((s) => [s.id, s.kind]), [['web', 'static']]);
+    const segDir = path.join(out.outRoot, 'segments/web');
+    for (const [url, rel] of [['/framework/a01/standard.mjs', 'framework/a01/standard.mjs'], ['/framework/a08/hydrate.mjs', 'framework/a08/hydrate.mjs']]) {
+      assert.equal(fs.existsSync(path.join(segDir, rel)), true, `静态段缺 ${url} 镜像文件`);
+    }
+    const runtime = jsonFile(path.join(segDir, 'runtime-assets.json'));
+    assert.equal(runtime.kind, 'static');
+    for (const url of ['/framework/a01/standard.mjs', '/framework/a08/hydrate.mjs']) {
+      const row = runtime.entries.find((e) => e.url === url);
+      assert.ok(row, `静态映射表缺 ${url}`);
+      assert.equal(row.file, url.slice(1));
+      assert.equal(fs.readFileSync(path.join(segDir, row.file), 'utf8'), fs.readFileSync(path.join(ROOT, row.source), 'utf8'));
+    }
+    const manifest = jsonFile(path.join(segDir, 'manifest.json'));
+    assert.equal(manifest.runtimeAssets.count, runtime.entries.length);
+    assert.ok(manifest.modules.some((m) => m.path === 'framework/a01/standard.mjs' && m.system === 'app-shell'));
+  });
+});
+
+test('边缘函数禁引擎校验：按矩阵真实适配器取值拦截 node:sqlite/本地盘，kv 等无依赖引擎放行', () => {
+  const rejects = [
+    [{ port: 'store', adapter: 'sqlite' }, /禁引擎.*nodeSqlite/],
+    [{ port: 'store', adapter: 'sqlite_file' }, /禁引擎.*persistentFs/],
+    [{ port: 'store', adapter: 'json_file' }, /禁引擎.*persistentFs/],
+    [{ port: 'objects', adapter: 'fs' }, /禁引擎.*persistentFs/],
+    [{ port: 'store', engine: 'node:sqlite' }, /禁引擎/],
+  ];
+  for (const [adapter, pattern] of rejects) {
+    assert.throws(() => validateBuildCompatibility({
+      rootDir: ROOT, config, mounted: [], topology: 'edge-function', deployment: { carrier: 'edge', adapters: [adapter] },
+    }), (e) => e instanceof BuildError && e.code === 'BUILD_INCOMPATIBLE' && pattern.test(e.message), `${JSON.stringify(adapter)} 应被边缘禁引擎拦下`);
+  }
+  const ok = validateBuildCompatibility({
+    rootDir: ROOT, config, mounted: [], topology: 'edge-function', deployment: { carrier: 'edge', adapters: [{ port: 'store', adapter: 'kv' }, { port: 'store', adapter: 'turso' }] },
+  });
+  assert.equal(ok.topology, 'edge-function');
+  assert.equal(ok.checkedAdapters, 2);
 });

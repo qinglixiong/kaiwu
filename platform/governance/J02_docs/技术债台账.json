@@ -187,10 +187,10 @@
     },
     {
       "id": "TD-0016",
-      "title": "交付与许可缺口（S68 已偿主要部分）：I08 流水线多环境晋升、I09 IaC、I05 overlay/域名/备份、静态浏览器打包与函数入口实测、门户模块提示",
-      "principal": "S68 已落地 I04 制品内容指纹、分段清单、NOTICES/SBOM、平台依赖锁，以及 I07 发布记录环境配置引用/同指纹晋升/密钥拒绝（本地台账模型）。仍缺：I08 真实流水线按环境引用自动晋升；I09 IaC 模板；I05 两段实例 overlay/自定义域名/备份；function/edge 入口未在热铁盒实测（TD-0019）；静态段仅原样拷贝资源，未做压缩/哈希打包；developer-portal module.json 可选 hint 缺两视图名。",
-      "interest_metric": "正式公网多环境发布仍需人工写流水线编排与基础设施脚本；静态资源未压缩会增加首屏体积；云函数形态上线前需实测。",
-      "repair_trigger": "首个公网项目进入正式多环境发布、热铁盒 serverless/edge 实测时，或到期复审。",
+      "title": "交付与许可剩余缺口（S68-BUILD 复审后）：I08 流水线多环境晋升、I09 IaC、I05 overlay/域名/备份、静态浏览器压缩与内容哈希打包、函数/边缘热铁盒实测、门户模块提示",
+      "principal": "S68-BUILD 及其复审补丁已落地：三段分离/五拓扑分段、模块级裁剪、platform.lock.json v2（每系统 contentDigest 源码完整性）、浏览器运行时资产显式种子（runtime-assets.json；静态段按 URL 镜像 framework/，服务端段带 platform/ 资产并由宿主路由读取）、兼容性校验（含 edge-function 禁引擎）、制品指纹与 CycloneDX 1.5 SBOM、I07 环境引用/同指纹晋升/currentRelease(site,env) 每环境当前指针/密钥拒绝，以及 R-ARCH-16 barrel 与动态 import 双基线条门禁。仍缺：静态段仅原样拷贝资源，未做压缩/内容哈希文件名打包；I08 真实流水线按环境引用自动晋升；I09 IaC 模板；I05 两段实例 overlay/自定义域名/备份；function/edge 入口未在热铁盒实测（TD-0019）；developer-portal module.json 可选 hint 缺两视图名。",
+      "interest_metric": "静态段未压缩会增加首屏体积且无 immutable 缓存文件名；正式公网多环境发布仍需人工写流水线编排与基础设施脚本；云函数形态上线前需实测。",
+      "repair_trigger": "静态段打包触发条件（满足任一即排期压缩+contenthash 打包）：① 首个面向公网正式部署的静态段；② 单段体积 >5MB 或首屏关键 JS/CSS 合计 >1MB；③ I05 静态目标要求 immutable 长缓存；④ 到期复审。其余：首个公网项目进入正式多环境发布、热铁盒 serverless/edge 实测时，或到期复审。",
       "owner": "delivery 系统 / I04·I05·I08·I09 / J08",
       "risk_acceptor": "治理者",
       "due": "2027-06-23",
@@ -224,7 +224,7 @@
     {
       "id": "TD-0019",
       "title": "热铁盒 serverless 能力未实测（出站 HTTP/TCP、超时/内存/包体积、npm 依赖、定时触发）",
-      "principal": "部署特性矩阵 hostingForms.serverless.provides 对应项（函数出站 HTTP/TCP、超时/内存/包体积、npm 依赖、定时触发）保持 unknown；S68 生成的 function/edge-function 分段入口仅为本地契约冒烟，未经热铁盒实测确认，不填 true/false。",
+      "principal": "部署特性矩阵 hostingForms.serverless.provides 对应项（函数出站 HTTP/TCP、超时/内存/包体积、npm 依赖、定时触发）保持 unknown；S68 生成的 function/edge-function 分段入口与边缘禁引擎校验仅为本地契约冒烟，未经热铁盒实测确认，不填 true/false。",
       "interest_metric": "首个热铁盒云函数部署时可能发现能力不满足选型，需要临时改装配或换载体。",
       "repair_trigger": "首次部署热铁盒 serverless 前必须实测并回填矩阵与测试；或到期复审。",
       "owner": "delivery/I05 / 平台工程",

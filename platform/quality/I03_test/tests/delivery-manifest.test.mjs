@@ -104,7 +104,7 @@ test('制品清单：版本化 schema、分段 manifest、内容指纹、许可�
   assert.equal(recomputeSegment(outRoot, 'server').contentHash, seg.contentHash, '分段内容哈希应可重算');
 
   // 平台依赖锁快照 + 声明系统 + 携带系统版本一致
-  assert.deepEqual(validatePlatformLock({ lock: LOCK, catalog: CATALOG, declaredSystems: artifact.declaredSystems.map((s) => s.name) }), []);
+  assert.deepEqual(validatePlatformLock({ lock: LOCK, catalog: CATALOG, rootDir: ROOT, declaredSystems: artifact.declaredSystems.map((s) => s.name) }), []);
   assert.deepEqual(artifact.platformLock.digest, seg.platformLock.digest);
   assert.deepEqual(artifact.declaredSystems.map((s) => s.name).sort(), ['app-shell', 'host']);
   const catalogSystems = new Map(CATALOG.entities.filter((e) => e.kind === 'System').map((e) => [e.metadata.name, e]));
@@ -130,10 +130,14 @@ test('制品清单：版本化 schema、分段 manifest、内容指纹、许可�
   }
   assert.ok(platformEntries.length < allPlatformCode, `应收敛为可达模块（携带 ${platformEntries.length} < 全量 ${allPlatformCode}）`);
 
-  // 许可证 / NOTICES / SBOM
+  // 许可证 / NOTICES / SBOM（CycloneDX 1.5 JSON）
   assert.ok(fs.existsSync(path.join(outRoot, 'NOTICES.txt')));
   const sbom = JSON.parse(fs.readFileSync(path.join(outRoot, 'sbom.json'), 'utf8'));
-  assert.equal(sbom.schema, 'kaiwu.sbom/1');
+  assert.equal(sbom.bomFormat, 'CycloneDX');
+  assert.equal(sbom.specVersion, '1.5');
+  assert.equal(sbom.metadata.component.licenses[0].license.id, 'AGPL-3.0-only');
+  assert.ok(sbom.components.length >= artifact.systems.length);
+  assert.ok(sbom.dependencies.some((d) => d.ref === sbom.metadata.component['bom-ref']));
   assert.equal(artifact.licenses[0].identifier, 'AGPL-3.0-only');
   assert.equal(artifact.notices.sha256, sha256File(path.join(outRoot, 'NOTICES.txt')));
   assert.equal(artifact.sbom.sha256, sha256File(path.join(outRoot, 'sbom.json')));
@@ -147,6 +151,8 @@ test('制品清单：版本化 schema、分段 manifest、内容指纹、许可�
 
   // 产物根布局与既有运行约定
   for (const rel of ['server.mjs', 'segments/server/server.mjs', 'segments/server/shell.config.mjs', 'segments/server/package.json',
+    'segments/server/runtime-assets.json', 'segments/server/platform/app-shell/A01_view/src/standard.mjs',
+    'segments/server/platform/design-system/A08_rendering/src/hydrate.mjs',
     'segments/server/projects/cockpit/project.json', 'segments/server/projects/storefront/project.json']) {
     assert.ok(fs.existsSync(path.join(outRoot, rel)), `输出缺 ${rel}`);
   }
@@ -194,5 +200,10 @@ test('交付制品拷到仓库外临时目录可独立启动并通过健康检�
   assert.match(await login.text(), /登录/);
   const healthz = await fetch(`http://127.0.0.1:${port}/healthz`);
   assert.equal(healthz.status, 200);
+  for (const asset of ['/framework/a01/standard.mjs', '/framework/a08/hydrate.mjs', '/framework/a10/shells/console/look.css']) {
+    const res = await fetch(`http://127.0.0.1:${port}${asset}`);
+    assert.equal(res.status, 200, `仓库外启动后 ${asset} 应返回 200（不是 404）`);
+    assert.ok((await res.text()).length > 0);
+  }
   assert.ok(getLogs().includes('剖面 cockpit 交付运行'), '启动日志应标明剖面');
 });

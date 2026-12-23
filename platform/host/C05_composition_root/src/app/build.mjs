@@ -11,6 +11,7 @@ import {
   readPlatformLock, systemClosure, buildLicenseBundle, buildSegmentManifest, buildArtifactManifest,
   stableStringify, sha256File, sha256Buffer, readOutputEntries, digestEntries, hashOutputTree, listFiles,
 } from './build-contract.mjs';
+import { runtimeAssetEntries, frameworkLayerInfo, FRAMEWORK_ROUTE_MOUNTS } from './runtime-assets.mjs';
 
 const EXCLUDE_DIRS = new Set(['node_modules', '.git', 'data', 'tests', 'absorbed', 'dist', 'evidence', 'docs']);
 const SERVER_ENTRY_REL = 'platform/host/C05_composition_root/src/index.mjs';
@@ -64,11 +65,39 @@ function stripComments(text) {
   return out;
 }
 
-// 抽取静态 import/export/require 说明符；动态变量 import 由项目级整目录携带覆盖（平台侧动态仅项目页面）。
+// 忽略模板字符串内容：生成器模板里会出现 `import ... from './shell.config.mjs'` 文本，不是真实依赖。
+function stripTemplateLiterals(code) {
+  let out = '';
+  let quote = null;
+  for (let i = 0; i < code.length; i++) {
+    const c = code[i];
+    if (quote) {
+      out += c;
+      if (c === '\\') { out += code[i + 1] ?? ''; i++; }
+      else if (c === quote) quote = null;
+      continue;
+    }
+    if (c === '"' || c === "'") { quote = c; out += c; continue; }
+    if (c === '`') {
+      i++;
+      while (i < code.length) {
+        if (code[i] === '\\') { i += 2; continue; }
+        if (code[i] === '`') break;
+        i++;
+      }
+      out += '``';
+      continue;
+    }
+    out += c;
+  }
+  return out;
+}
+
+// 抽取静态 import/export/require 说明符；模板字符串与浏览器根 URL 不参与闭包解析。
 function extractImportSpecifiers(text) {
   const out = [];
   const re = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*)['"]([^'"]+)['"]/g;
-  const code = stripComments(text);
+  const code = stripTemplateLiterals(stripComments(text));
   let m;
   while ((m = re.exec(code))) out.push(m[1]);
   return out;
@@ -97,16 +126,11 @@ function resolveSpecifier(spec, importerAbs, rootDir, importsMap, layerByCode) {
     }
     throw new BuildError('BUILD_IMPORT_UNRESOLVED', `交付闭包无法解析别名 ${spec}（来自 ${path.relative(rootDir, importerAbs)}）`);
   }
-  if (spec.startsWith('.') || spec.startsWith('/')) {
-    const bases = [
-      spec.startsWith('/') ? path.join(rootDir, spec) : path.resolve(path.dirname(importerAbs), spec),
-      path.join(rootDir, spec),
-    ];
-    for (const base of bases) {
-      const candidates = [base, `${base}.mjs`, `${base}.js`, path.join(base, 'index.mjs'), path.join(base, 'index.js')];
-      const hit = candidates.find((c) => fs.existsSync(c) && fs.statSync(c).isFile());
-      if (hit) return hit;
-    }
+  if (spec.startsWith('.')) {
+    const base = path.resolve(path.dirname(importerAbs), spec);
+    const candidates = [base, `${base}.mjs`, `${base}.js`, path.join(base, 'index.mjs'), path.join(base, 'index.js')];
+    const hit = candidates.find((c) => fs.existsSync(c) && fs.statSync(c).isFile());
+    if (hit) return hit;
     throw new BuildError('BUILD_IMPORT_UNRESOLVED', `交付闭包无法解析相对导入 ${spec}（来自 ${path.relative(rootDir, importerAbs)}）`);
   }
   return null;
@@ -178,6 +202,7 @@ function collectClosure({ rootDir, mounted, importsMap, layerByCode, kind }) {
     let text;
     try { text = fs.readFileSync(file, 'utf8'); } catch { continue; }
     for (const spec of extractImportSpecifiers(text)) {
+      if (spec.startsWith('/')) continue; // 浏览器根 URL（/framework/* 等）由 runtime-assets 显式清单携带，不走 Node 闭包
       const resolved = resolveSpecifier(spec, file, rootDir, importsMap, layerByCode);
       if (resolved) classify(resolved);
     }
@@ -217,6 +242,26 @@ function writePackageJson(segDir, importsMap) {
     type: 'module',
     imports: { ...importsMap },
   }));
+}
+
+function writeRuntimeAssets({ rootDir, segDir, kind, runtimeEntries }) {
+  const staticWeb = kind === 'static';
+  const manifestEntries = [];
+  for (const e of runtimeEntries) {
+    const destRel = staticWeb ? `framework/${e.layer}/${e.rel}` : e.relPath;
+    const dest = path.join(segDir, destRel);
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.copyFileSync(e.absPath, dest);
+    manifestEntries.push({ url: e.url, file: destRel, source: e.relPath });
+  }
+  const manifestPath = path.join(segDir, 'runtime-assets.json');
+  fs.writeFileSync(manifestPath, stableStringify({
+    schema: 'kaiwu.runtime-assets/1',
+    kind,
+    routes: Object.entries(FRAMEWORK_ROUTE_MOUNTS).map(([layer, mount]) => ({ prefix: `/framework/${layer}/`, source: `platform/${mount}` })),
+    entries: manifestEntries,
+  }));
+  return { manifest: 'runtime-assets.json', count: manifestEntries.length, sha256: sha256File(manifestPath) };
 }
 
 function serverEntrySource(entry) {
@@ -276,6 +321,10 @@ export default handler;
 
 function moduleSystemOf(rel) {
   const parts = rel.split('/');
+  if (parts[0] === 'framework' && parts.length >= 2) {
+    const info = frameworkLayerInfo(parts[1]);
+    if (info) return { system: info.system, layer: info.layerPath };
+  }
   if (parts[0] === 'platform' && parts.length >= 2) {
     return { system: parts[1], layer: parts.length >= 4 ? `platform/${parts[1]}/${parts[2]}` : null };
   }
@@ -291,10 +340,18 @@ function moduleRecords(entries) {
 }
 
 function layerRecords(entries, touchedLayers, rootDir) {
+  const routeByLayerPath = new Map(Object.keys(FRAMEWORK_ROUTE_MOUNTS).map((layer) => {
+    const info = frameworkLayerInfo(layer);
+    return [info.layerPath, layer];
+  }));
   return [...touchedLayers].map((abs) => {
     const rel = path.relative(rootDir, abs).split(path.sep).join('/');
     const prefix = `${rel}/`;
-    const sub = entries.filter((e) => e.rel.startsWith(prefix)).map((e) => ({ rel: e.rel.slice(prefix.length), sha: e.sha }));
+    const routeLayer = routeByLayerPath.get(rel);
+    const platformSub = entries.filter((e) => e.rel.startsWith(prefix)).map((e) => ({ rel: e.rel.slice(prefix.length), sha: e.sha }));
+    const mirrorPrefix = routeLayer ? `framework/${routeLayer}/` : null;
+    const mirrorSub = routeLayer ? entries.filter((e) => e.rel.startsWith(mirrorPrefix)).map((e) => ({ rel: e.rel.slice(mirrorPrefix.length), sha: e.sha })) : [];
+    const sub = [...platformSub, ...mirrorSub].sort((a, b) => a.rel.localeCompare(b.rel));
     return {
       path: rel,
       sha256: digestEntries(sub),
@@ -318,7 +375,13 @@ function writeSegment(ctx, segment) {
   const segDir = path.join(outRoot, 'segments', segment.id);
   fs.mkdirSync(segDir, { recursive: true });
   const closure = collectClosure({ rootDir, mounted: ctx.mounted, importsMap: ctx.importsMap, layerByCode: ctx.layerByCode, kind: segment.kind });
+  const runtimeEntries = ctx.runtimeEntries ?? runtimeAssetEntries(rootDir);
+  for (const e of runtimeEntries) {
+    const info = frameworkLayerInfo(e.layer);
+    if (info) closure.touchedLayers.add(path.join(rootDir, info.layerPath));
+  }
   copyPlatformFiles({ rootDir, segDir, closure });
+  const runtimeAssets = writeRuntimeAssets({ rootDir, segDir, kind: segment.kind, runtimeEntries });
   copyProjects({ mounted: ctx.mounted, segDir, kind: segment.kind });
   writePackageJson(segDir, ctx.importsMap);
   if (segment.kind !== 'static') {
@@ -333,9 +396,9 @@ function writeSegment(ctx, segment) {
   const layers = layerRecords(entries, closure.touchedLayers, rootDir);
   const tree = hashOutputTree(entries);
   const manifest = buildSegmentManifest({
-    segment, topology, profile: entry, lock, declaredSystems, carriedSystems, modules, layers,
+    segment, topology, profile: entry, lock, declaredSystems, carriedSystems, modules, layers, runtimeAssets,
     licenses: licenseBundle.licenses, contentHash: tree.contentHash,
-    summary: { files: tree.files, bytes: tree.bytes, modules: modules.length, layers: layers.length, carrier: ctx.compat.carrier },
+    summary: { files: tree.files, bytes: tree.bytes, modules: modules.length, layers: layers.length, carrier: ctx.compat.carrier, runtimeAssets: runtimeAssets.count },
   });
   fs.writeFileSync(path.join(segDir, SEGMENT_MANIFEST), stableStringify(manifest));
   bundles.segments.push({ segment, manifest, carriedSystems, contentHash: tree.contentHash });
@@ -395,6 +458,7 @@ export function buildDelivery({ rootDir, config, entry, outDir, topology, deploy
   const ctx = {
     rootDir, outRoot, topology: topo, entry, lock, declaredSystems, allowedSystems, mounted, compat,
     importsMap: rootPkg.imports ?? {}, layerByCode: buildLayerByCode(catalog),
+    runtimeEntries: runtimeAssetEntries(rootDir),
     licenseBundle: buildLicenseBundle({ rootDir, catalog, carriedSystems: allowedSystems }),
   };
   const layout = TOPOLOGY_SEGMENTS[topo];

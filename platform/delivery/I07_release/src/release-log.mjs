@@ -9,7 +9,6 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import crypto from 'node:crypto';
 
 export const RELEASE_LOG_SCHEMA = 'kaiwu.release-log/1';
 
@@ -104,9 +103,41 @@ export class ReleaseLog {
    * @param {string} site
    * @returns {object|undefined}
    */
-  latestRelease(site) {
-    const releases = this.listReleases(site);
+  latestRelease(site, env) {
+    const releases = this._entries.filter((e) => e.kind === 'release' && (!site || e.site === site) && (!env || e.env === env));
     return releases.length ? structuredClone(releases[releases.length - 1]) : undefined;
+  }
+
+  /**
+   * 某 (site, env) 当前生效的发布指针：发布/晋升写入 release 条目，回滚写入带 env 的 rollback 条目；
+   * 按追加顺序归并出该环境当前生效制品，并返回对应的发布记录（附 currentDigest / rolledBackBy）。
+   * @param {string} site
+   * @param {string} env
+   * @returns {object|undefined}
+   */
+  currentRelease(site, env) {
+    if (!site || !env) throw new ReleaseLogError('CURRENT_RELEASE_REQUIRED', 'currentRelease 需要 site 与 env');
+    let digest = null;
+    let rollback = null;
+    for (const e of this._entries) {
+      if (e.kind === 'release' && e.site === site && e.env === env) {
+        digest = e.artifactFingerprint ?? e.digest;
+        rollback = null;
+      } else if (e.kind === 'rollback' && e.site === site && e.env === env) {
+        digest = e.revertTo;
+        rollback = e;
+      }
+    }
+    if (!digest) return undefined;
+    let release = null;
+    for (const e of this._entries) {
+      if (e.kind === 'release' && e.site === site && e.env === env && (e.artifactFingerprint ?? e.digest) === digest) release = e;
+    }
+    if (!release) {
+      for (const e of this._entries) if (e.kind === 'release' && e.site === site && e.digest === digest) release = e;
+    }
+    if (!release) return undefined;
+    return { ...structuredClone(release), currentDigest: digest, rolledBackBy: rollback ? structuredClone(rollback) : null };
   }
 
   /**
@@ -189,20 +220,27 @@ export class ReleaseLog {
    * @param {{site: string, reason: string, revertTo: string}} input revertTo 回滚到的发布指纹
    * @returns {object} 写入的回滚记录
    */
-  recordRollback({ site, reason, revertTo }) {
+  recordRollback({ site, reason, revertTo, env }) {
     if (!site || !reason || !revertTo) {
       throw new ReleaseLogError('ROLLBACK_REQUIRED', 'recordRollback 需要 site/reason/revertTo');
     }
-    const prior = this._entries.find((e) => e.kind === 'release' && e.site === site && e.digest === revertTo);
+    const candidates = this._entries.filter((e) => e.kind === 'release' && e.site === site && (e.artifactFingerprint ?? e.digest) === revertTo);
+    const prior = env
+      ? candidates.find((e) => e.env === env)
+      : candidates[candidates.length - 1];
     if (!prior) {
-      throw new ReleaseLogError('RELEASE_LOG_UNKNOWN_REVERT', `回滚目标 ${revertTo} 不在站点 ${site} 的发布记录内`);
+      throw new ReleaseLogError('RELEASE_LOG_UNKNOWN_REVERT', `回滚目标 ${revertTo} 不在站点 ${site}${env ? `/${env}` : ''} 的发布记录内`);
     }
+    const targetEnv = env ?? prior.env;
+    const before = this.currentRelease(site, targetEnv);
     const entry = {
       schema: RELEASE_LOG_SCHEMA,
       kind: 'rollback',
       site,
+      env: targetEnv,
       reason,
       revertTo,
+      fromDigest: before?.currentDigest ?? null,
       revertToCommit: prior.commit,
       recordedAt: this._now(),
     };

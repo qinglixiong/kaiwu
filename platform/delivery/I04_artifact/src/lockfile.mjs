@@ -28,7 +28,7 @@ if (process.argv.includes('--write')) {
   const commit = process.argv.find((a) => a.startsWith('--commit='))?.slice('--commit='.length);
   const lock = generatePlatformLock({ rootDir: root, catalog, commit });
   fs.writeFileSync(lockPath, stableStringify(lock));
-  console.log(`已生成 platform.lock.json：${lock.systems.length} 个系统版本，sourceDigest=${lock.platform.sourceDigest.slice(0, 12)}…`);
+  console.log(`已生成 platform.lock.json：${lock.systems.length} 个系统（含 contentDigest 完整性），schema=${lock.schema}，sourceDigest=${lock.platform.sourceDigest.slice(0, 12)}…`);
 } else if (process.argv.includes('--check')) {
   const declared = declaredSystems();
   try {
@@ -40,7 +40,7 @@ if (process.argv.includes('--write')) {
   }
 } else {
   const lock = fs.existsSync(lockPath) ? JSON.parse(fs.readFileSync(lockPath, 'utf8')) : null;
-  const errors = validatePlatformLock({ lock, catalog, declaredSystems: declaredSystems() });
+  const errors = validatePlatformLock({ lock, catalog, rootDir: root, declaredSystems: declaredSystems() });
   if (errors.length) { console.error('✗ ' + errors.join('\n✗ ')); process.exit(1); }
   console.log('用法：--write 生成 platform.lock.json；--check 校验锁与声明一致');
 }

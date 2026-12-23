@@ -7,7 +7,8 @@ import { execFileSync } from 'node:child_process';
 
 export const SEGMENT_MANIFEST_SCHEMA = 'kaiwu.segment-manifest/1';
 export const ARTIFACT_MANIFEST_SCHEMA = 'kaiwu.artifact-manifest/1';
-export const PLATFORM_LOCK_SCHEMA = 'kaiwu.platform-lock/1';
+export const PLATFORM_LOCK_SCHEMA = 'kaiwu.platform-lock/2';
+const CYCLONEDX_SPEC_VERSION = '1.5';
 
 export class BuildError extends Error {
   constructor(code, message, detail = undefined) {
@@ -138,14 +139,47 @@ export function validateBuildCompatibility({ rootDir, config, mounted, topology,
   }
   if (!topo.hasServer && provides.browser !== true) errors.push(`纯客户端拓扑需要 browser=true，载体 ${carrierId} provides=${provides.browser ?? 'unknown'}`);
   const sources = [deployment, config?.deploy, ...mounted.map((p) => readProjectJson(p)?.deployment)].filter(Boolean);
+  const templates = new Map();
+  for (const tpl of matrix.adapters ?? []) {
+    if (tpl.id) templates.set(tpl.id, tpl);
+    if (tpl.engine) templates.set(`engine:${tpl.engine}`, tpl);
+  }
+  const templateFor = (inst) => {
+    const rawEngine = String(inst.engine ?? '');
+    const normEngine = rawEngine.replace(/^node:/, '');
+    for (const key of [inst.adapter, inst.id, rawEngine && `engine:${rawEngine}`, normEngine && `engine:${normEngine}`]) {
+      if (key && templates.has(key)) return templates.get(key);
+    }
+    return null;
+  };
+  const edgeForbiddenCaps = topology === 'edge-function'
+    ? Object.entries(provides).filter(([k, v]) => v === false && k !== 'browser').map(([k]) => k)
+    : [];
   let checkedAdapters = 0;
   for (const src of sources) {
     errors.push(...violationOf(provides, src.requires, `部署声明(${carrierId})`));
     for (const inst of src.adapters ?? []) {
       checkedAdapters += 1;
-      errors.push(...violationOf(provides, inst.requires ?? {}, `适配器 ${inst.port ?? '?'}/${inst.adapter ?? inst.engine ?? '?'}`));
+      const tpl = templateFor(inst);
+      const mergedRequires = { ...(tpl?.requires ?? {}), ...(inst.requires ?? {}) };
+      const label = `适配器 ${inst.port ?? tpl?.port ?? '?'}/${inst.adapter ?? inst.engine ?? tpl?.id ?? '?'}`;
+      if (topology === 'edge-function' && tpl) {
+        const violated = edgeForbiddenCaps.filter((cap) => tpl.requires?.[cap] === true || mergedRequires?.[cap] === true);
+        if (violated.length) {
+          errors.push(`边缘函数禁引擎：${label}（engine=${tpl.engine ?? tpl.id}）依赖 ${violated.join('/')}，载体 edge provides=false`);
+        }
+      } else if (topology === 'edge-function' && !tpl && inst.engine) {
+        const engine = String(inst.engine);
+        if (/(^|:)(sqlite_file|sqlite|json_file|fs)$/.test(engine)) {
+          errors.push(`边缘函数禁引擎：${label}（engine=${engine}）不在边缘运行时允许清单（矩阵边缘载体 provides nodeSqlite/persistentFs=false）`);
+        }
+      }
+      errors.push(...violationOf(provides, mergedRequires, label));
     }
   }
+  const uniqueErrors = [...new Set(errors)];
+  errors.length = 0;
+  errors.push(...uniqueErrors);
   if (errors.length) throw new BuildError('BUILD_INCOMPATIBLE', `构建前兼容性校验失败（拓扑 ${topology} × 载体 ${carrierId}）：${errors.join('；')}`, { errors });
   return { topology, carrier: carrierId, provides, checkedAdapters };
 }
@@ -160,19 +194,47 @@ function readGitCommit(rootDir) {
   } catch { return 'unknown'; }
 }
 
-function lockSystemRows(catalog) {
+const LOCK_EXCLUDE_DIRS = new Set(['tests', 'docs', 'data', 'node_modules', 'dist', 'out', 'absorbed', 'evidence', 'coverage', '.local']);
+const LOCK_EXCLUDE_FILES = new Set(['README.md', 'catalog-info.yaml', '.DS_Store']);
+
+function isSystemRuntimeFile(relFromSystem) {
+  if (LOCK_EXCLUDE_FILES.has(path.basename(relFromSystem))) return false;
+  if (relFromSystem.endsWith('.test.mjs')) return false;
+  return !relFromSystem.split('/').slice(0, -1).some((seg) => LOCK_EXCLUDE_DIRS.has(seg));
+}
+
+/** 系统运行时文件树内容摘要：覆盖运行时代码与随系统分发的资产，不含 tests/docs/data/dist 等非运行时文件。 */
+export function systemContentDigest(rootDir, systemName) {
+  const sysDir = path.join(rootDir, 'platform', systemName);
+  const files = listFiles(sysDir)
+    .map((abs) => ({ abs, rel: path.relative(sysDir, abs).split(path.sep).join('/') }))
+    .filter((f) => isSystemRuntimeFile(f.rel))
+    .sort((a, b) => a.rel.localeCompare(b.rel));
+  if (!files.length) return sha256Buffer('');
+  const canon = files.map((f) => `${path.relative(rootDir, f.abs).split(path.sep).join('/')}\0${sha256File(f.abs)}\n`).join('');
+  return sha256Buffer(canon);
+}
+
+function lockSystemRows(catalog, rootDir) {
+  if (!rootDir) throw new BuildError('BUILD_LOCK_INVALID', '生成/校验平台依赖锁需要 rootDir 计算系统内容摘要');
   return (catalog.entities || [])
     .filter((e) => e.kind === 'System')
-    .map((e) => ({ name: e.metadata.name, version: e.spec.version, lifecycle: e.spec.lifecycle }))
+    .map((e) => ({
+      name: e.metadata.name,
+      version: e.spec.version,
+      lifecycle: e.spec.lifecycle,
+      contentDigest: systemContentDigest(rootDir, e.metadata.name),
+    }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-function lockSourceDigest(catalog) {
-  return sha256Buffer(stableStringify({ catalogSchema: catalog.schema, systems: lockSystemRows(catalog) }));
+function lockSourceDigest(catalog, rows) {
+  return sha256Buffer(stableStringify({ catalogSchema: catalog.schema, systems: rows }));
 }
 
 export function generatePlatformLock({ rootDir, catalog, commit }) {
   const pkg = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8'));
+  const rows = lockSystemRows(catalog, rootDir);
   return {
     schema: PLATFORM_LOCK_SCHEMA,
     platform: {
@@ -180,9 +242,9 @@ export function generatePlatformLock({ rootDir, catalog, commit }) {
       version: pkg.version ?? '0.0.0',
       catalogSchema: catalog.schema,
       commit: commit ?? readGitCommit(rootDir),
-      sourceDigest: lockSourceDigest(catalog),
+      sourceDigest: lockSourceDigest(catalog, rows),
     },
-    systems: lockSystemRows(catalog),
+    systems: rows,
   };
 }
 
@@ -190,16 +252,25 @@ export function lockDigest(lock) {
   return sha256Buffer(stableStringify(lock));
 }
 
-export function validatePlatformLock({ lock, catalog, declaredSystems = [] }) {
+export function validatePlatformLock({ lock, catalog, rootDir, declaredSystems = [] }) {
   const errors = [];
   if (!lock || typeof lock !== 'object') return ['平台依赖锁必须是对象'];
+  if (!rootDir) return ['校验平台依赖锁缺少 rootDir（无法核对系统源码内容摘要）'];
   if (lock.schema !== PLATFORM_LOCK_SCHEMA) errors.push(`锁 schema 应为 ${PLATFORM_LOCK_SCHEMA}（实际 ${String(lock.schema)}）`);
+  const rows = lockSystemRows(catalog, rootDir);
   const p = lock.platform;
   if (!p || !p.name || !p.version || !p.sourceDigest) errors.push('锁缺少 platform.name/version/sourceDigest');
-  else if (p.sourceDigest !== lockSourceDigest(catalog)) errors.push('锁 sourceDigest 与当前软件目录系统版本不一致（请重新生成 platform.lock.json）');
-  const want = lockSystemRows(catalog);
+  else if (p.sourceDigest !== lockSourceDigest(catalog, rows)) errors.push('锁 sourceDigest 与当前软件目录/系统源码内容不一致（请重新生成 platform.lock.json）');
+  const want = rows;
   const got = Array.isArray(lock.systems) ? lock.systems : [];
-  if (stableStringify(got) !== stableStringify(want)) errors.push('锁 systems 与 catalog 系统版本/生命周期不一致（请重新生成 platform.lock.json）');
+  const strip = (rowsIn) => rowsIn.map(({ contentDigest, ...rest }) => rest);
+  if (stableStringify(strip(got)) !== stableStringify(strip(want))) errors.push('锁 systems 与 catalog 系统版本/生命周期不一致（请重新生成 platform.lock.json）');
+  const gotByName = new Map(got.map((s) => [s.name, s]));
+  for (const row of want) {
+    const cur = gotByName.get(row.name);
+    if (!cur?.contentDigest) errors.push(`系统 ${row.name} 缺少 contentDigest（请重新生成 platform.lock.json）`);
+    else if (cur.contentDigest !== row.contentDigest) errors.push(`系统 ${row.name} contentDigest 与当前源码不一致（请重新生成 platform.lock.json）`);
+  }
   const names = new Set(got.map((s) => s.name));
   for (const name of declaredSystems) if (!names.has(name)) errors.push(`项目声明系统 ${name} 不在平台依赖锁内`);
   return errors;
@@ -210,7 +281,7 @@ export function readPlatformLock(rootDir, catalog, declaredSystems = []) {
   if (!fs.existsSync(file)) throw new BuildError('BUILD_LOCK_MISSING', `缺少平台依赖锁：platform.lock.json（运行 node platform/delivery/I04_artifact/src/lockfile.mjs --write 生成）`);
   let lock;
   try { lock = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { throw new BuildError('BUILD_LOCK_INVALID', `平台依赖锁 JSON 无法解析：${e.message}`); }
-  const errors = validatePlatformLock({ lock, catalog, declaredSystems });
+  const errors = validatePlatformLock({ lock, catalog, rootDir, declaredSystems });
   if (errors.length) throw new BuildError('BUILD_LOCK_INVALID', `平台依赖锁校验失败：${errors.join('；')}`, { errors });
   return lock;
 }
@@ -268,21 +339,44 @@ export function buildLicenseBundle({ rootDir, catalog, carriedSystems = [] }) {
     `第三方依赖：${deps.length ? deps.map((d) => `${d.name}@${d.version}`).join(' ') : '无（零第三方运行时依赖）'}`,
     '',
   ].join('\n');
+  const appName = pkg.name ?? 'kaiwu';
+  const appVersion = pkg.version ?? '0.0.0';
+  const appRef = `${appName}@${appVersion}`;
+  const licenseChoice = (id) => (id && id !== 'UNKNOWN' ? [{ license: { id } }] : [{ license: { name: id ?? 'UNKNOWN' } }]);
+  const systemComponents = systems.filter((s) => carriedSystems.includes(s.name)).map((s) => ({
+    type: 'library',
+    'bom-ref': `system:kaiwu/${s.name}`,
+    name: `system:kaiwu/${s.name}`,
+    version: s.version,
+    licenses: licenseChoice(license),
+    properties: [{ name: 'kaiwu:lifecycle', value: s.lifecycle }],
+  }));
+  const depComponents = deps.map((d) => ({
+    type: 'library',
+    'bom-ref': `dependency:${d.name}`,
+    name: d.name,
+    version: d.version,
+    licenses: [{ license: { name: 'declared-dependency' } }],
+  }));
   const sbom = {
-    schema: 'kaiwu.sbom/1',
-    platform: { name: pkg.name ?? 'kaiwu', version: pkg.version ?? '0.0.0', license },
-    components: [
-      { type: 'application', name: pkg.name ?? 'kaiwu', version: pkg.version ?? '0.0.0', licenses: [license] },
-      ...systems.filter((s) => carriedSystems.includes(s.name)).map((s) => ({ type: 'library', name: s.name, version: s.version, licenses: [license] })),
-      ...deps.map((d) => ({ type: 'library', name: d.name, version: d.version, licenses: ['declared-dependency'] })),
+    bomFormat: 'CycloneDX',
+    specVersion: CYCLONEDX_SPEC_VERSION,
+    version: 1,
+    metadata: {
+      component: { type: 'application', 'bom-ref': appRef, name: appName, version: appVersion, licenses: licenseChoice(license) },
+    },
+    components: [...systemComponents, ...depComponents],
+    dependencies: [
+      { ref: appRef, dependsOn: [...systemComponents, ...depComponents].map((c) => c['bom-ref']) },
+      ...systemComponents.map((c) => ({ ref: c['bom-ref'], dependsOn: [] })),
+      ...depComponents.map((c) => ({ ref: c['bom-ref'], dependsOn: [] })),
     ],
-    dependencies: deps.map((d) => ({ ref: d.name, dependsOn: [] })),
   };
   return { licenses, noticesText: notices, sbom };
 }
 
 export function buildSegmentManifest({
-  segment, topology, profile, lock, declaredSystems, carriedSystems, modules, layers, licenses, contentHash, summary,
+  segment, topology, profile, lock, declaredSystems, carriedSystems, modules, layers, licenses, contentHash, summary, runtimeAssets,
 }) {
   const lockSystems = new Map((lock.systems || []).map((s) => [s.name, s]));
   return {
@@ -296,6 +390,7 @@ export function buildSegmentManifest({
     modules: [...modules].sort((a, b) => a.path.localeCompare(b.path)),
     layers: [...layers].sort((a, b) => a.path.localeCompare(b.path)),
     licenses,
+    ...(runtimeAssets ? { runtimeAssets } : {}),
     summary,
     contentHash,
   };

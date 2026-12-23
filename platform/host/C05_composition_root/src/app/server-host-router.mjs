@@ -17,6 +17,7 @@ import {
   safeNext, createNonce, documentHtml,
 } from './server-http.mjs';
 import { resolveCorsPolicy, handlePreflight, corsHeaders } from '../topology-cors.mjs';
+import { resolveFrameworkFile } from './runtime-assets.mjs';
 
 const A10_MIME = {
   '.css': 'text/css; charset=utf-8',
@@ -27,40 +28,11 @@ const A10_MIME = {
   '.png': 'image/png',
 };
 
-function serveA10Asset(h, ctx) {
-  const { res, pathname } = ctx;
-  const a10Dir = path.join(h.platformDir, 'design-system/A10_design_system');
-  const rel = pathname.slice('/framework/a10/'.length);
-  const abs = path.resolve(a10Dir, rel);
-  if (rel.includes('..') || !(abs === a10Dir || abs.startsWith(a10Dir + path.sep))) {
-    send(res, 400, 'text/plain; charset=utf-8', 'bad path');
-    return true;
-  }
-  try {
-    const buf = fs.readFileSync(abs);
-    send(res, 200, A10_MIME[path.extname(abs)] || 'application/octet-stream', buf, { 'Cache-Control': 'no-cache' });
-  } catch {
-    send(res, 404, 'text/plain; charset=utf-8', 'asset not found');
-  }
-  return true;
-}
-
 function serveFrameworkAsset(h, ctx) {
   const { res, pathname } = ctx;
-  const frameworkDirs = {
-    a01: path.join(h.platformDir, 'app-shell/A01_view/src'),
-    a05: path.join(h.platformDir, 'client-runtime/A05_compute/src'),
-    a08: path.join(h.platformDir, 'design-system/A08_rendering/src'),
-  };
-  const rest = pathname.slice('/framework/'.length);
-  const slash = rest.indexOf('/');
-  const layer = slash === -1 ? rest : rest.slice(0, slash);
-  const dir = frameworkDirs[layer];
-  if (!dir) return false; // 非框架模块路径，继续走后续路由
-  const rel = slash === -1 ? '' : rest.slice(slash + 1);
-  const abs = path.resolve(dir, rel);
-  if (!rel || rel.includes('..') || !(abs === dir || abs.startsWith(dir + path.sep))) {
-    send(res, 400, 'text/plain; charset=utf-8', 'bad path');
+  const abs = resolveFrameworkFile(h.platformDir, pathname);
+  if (!abs) {
+    send(res, 404, 'text/plain; charset=utf-8', 'asset not found');
     return true;
   }
   try {
@@ -77,7 +49,6 @@ async function handleStaticAssets(h, ctx) {
   if (req.method === 'GET' && pathname === '/assets/app.css') { send(res, 200, 'text/css; charset=utf-8', h.css); return true; }
   if (req.method === 'GET' && pathname === '/assets/app.js') { send(res, 200, 'text/javascript; charset=utf-8', CLIENT_JS); return true; }
   if (req.method === 'GET' && pathname === '/assets/icons.svg') { send(res, 200, 'image/svg+xml; charset=utf-8', `<svg xmlns="http://www.w3.org/2000/svg">${h.sprite}</svg>`); return true; }
-  if (req.method === 'GET' && pathname.startsWith('/framework/a10/')) return serveA10Asset(h, ctx);
   if (req.method === 'GET' && pathname.startsWith('/framework/')) return serveFrameworkAsset(h, ctx);
   return false;
 }

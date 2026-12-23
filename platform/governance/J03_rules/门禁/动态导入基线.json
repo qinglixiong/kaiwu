@@ -1,0 +1,11 @@
+{
+  "schema": "kaiwu.dynamic-import-baseline/1",
+  "note": "平台运行时代码存量非字面量动态 import 基线（只减不增，S68-BUILD 复审补丁用于 R-ARCH-16 门禁）。新增必须改为静态 import 或登记到 host/C05 runtime-assets.mjs 运行时资产清单；清理存量后同步删基线。",
+  "files": [
+    {
+      "file": "platform/host/C05_composition_root/src/app/server-host-context.mjs",
+      "max": 2,
+      "reason": "按挂载项目动态加载项目自己的 server/page view；项目目录整带进入交付产物，不参与平台模块级裁剪"
+    }
+  ]
+}

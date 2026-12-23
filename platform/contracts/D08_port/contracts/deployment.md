@@ -26,7 +26,7 @@
 |---|---|---|---|---|
 | `client-only` 纯客户端 | `false` | `none` | `none` | C05 明确不装配服务端；A08 仅浏览器渲染 + A03–A09 端侧全套；I01 出静态产物；I05 走 static kind；I03 静态形态冒烟。无服务端进程也能起；数据只走浏览器侧适配器。 |
 | `function` 云函数伪后端 | `true` | `request-scoped` | `separate` | C05 函数入口（handler 装配）；A08 函数/字符串渲染入口；F04 会话受无状态约束；H04 CORS/安全头；I05 走 serverless kind；I03 形态冒烟。请求级无状态、无本地盘；适配器由兼容性判定选出而非写死。 |
-| `edge-function` 边缘函数 | `true` | `request-scoped` | `separate` | 同 `function`，另加禁引擎清单（如禁 `node:sqlite`、本地文件引擎）；禁引擎须被兼容性校验拦下。 |
+| `edge-function` 边缘函数 | `true` | `request-scoped` | `separate` | 同 `function`，另加禁引擎校验：按矩阵 `adapters` 模板 `requires` 与 `hostingForms.edge.provides=false` 的交集拦下（如 `sqlite`/`sqlite_file` 依赖 `nodeSqlite`，`sqlite_file`/`json_file`/`fs` 依赖 `persistentFs`；显式 `node:sqlite` 同样拒绝），由 `validateBuildCompatibility` 抛 `BUILD_INCOMPATIBLE`（「边缘函数禁引擎」），细则见 [`build-delivery.md`](./build-delivery.md) §2。 |
 | `full-integrated` 完整后端·一体 | `true` | `always-on` | `same-origin` | C05 同进程同端口装配（页面 + API + 认证）；A08 SSR/字符串渲染与同源；F04 同源会话 Cookie；H04 安全头；I05 走 vm / container / paas target；I03 形态冒烟。一个地址同源，`/api` 同域，刷新深链回退入口。 |
 | `full-separated` 完整后端·分离 | `true` | `always-on` | `separate` | C05 只装 API 服务；A08 CSR + I01 前端独立产物；H04 CORS 白名单与凭证；F04 跨域会话/令牌；I05 两段 target；I03 形态冒烟。前端独立产物与后端独立地址可互通，跨域拒绝清单齐备。 |
 

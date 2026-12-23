@@ -67,10 +67,12 @@ export {
   generatePlatformLock,
   validatePlatformLock,
   lockDigest,
+  systemContentDigest,
   buildLicenseBundle,
   buildSegmentManifest,
   buildArtifactManifest,
 } from './app/build-contract.mjs';
+export { FRAMEWORK_ROUTE_MOUNTS, A10_RUNTIME_SUBDIRS, runtimeAssetEntries, resolveFrameworkFile, parseFrameworkUrl, frameworkLayerInfo } from './app/runtime-assets.mjs';
 export { CLIENT_JS } from './app/server-client-js.mjs';
 export { createAuth, hashPassword, verifyPassword, generateInitialPassword, LOGIN_MAX_FAILURES, LOGIN_WINDOW_MS, LOGIN_LOCK_MS } from './app/auth.mjs';
 export {
