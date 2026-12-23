@@ -7,6 +7,7 @@
 //     - planned：文件可暂缺，列入待接线清单（告警，不阻断）。
 //     - pending：尚未开始，testFile 可为空。
 //     - skipped：显式跳过，必须写 dependsOn 注明依赖卡，否则红。
+//     - traitVocabulary：必须恰好按顺序覆盖 PT-01…PT-14；每条 entry traits 非空且全部在册。
 // 用法：
 //   node governance/J03_rules/门禁/检查测试矩阵.mjs              默认检查，失败 exit 1
 //   node governance/J03_rules/门禁/检查测试矩阵.mjs --report     仅报告，exit 0
@@ -24,6 +25,9 @@ const reportOnly = process.argv.includes('--report');
 const SELF_TEST = process.argv.includes('--self-test');
 
 const REQUIRED_ENTRY_KEYS = ['id', 'feature', 'form', 'adapter', 'status'];
+
+/** 项目特性画像固定 14 维（唯一口径：项目特性技能 references/特性到层影响矩阵.md）。 */
+const EXPECTED_TRAITS = ['PT-01', 'PT-02', 'PT-03', 'PT-04', 'PT-05', 'PT-06', 'PT-07', 'PT-08', 'PT-09', 'PT-10', 'PT-11', 'PT-12', 'PT-13', 'PT-14'];
 
 /** 路径合法性：仓库根相对、正向相对路径，禁止绝对路径与 `..` 穿越。 */
 function safeRelPath(p) {
@@ -57,6 +61,21 @@ export function checkMatrix(matrix, opts = {}) {
     if (!set.size) errors.push(`矩阵枚举 ${name} 为空`);
   }
 
+  const vocab = Array.isArray(matrix.traitVocabulary) ? matrix.traitVocabulary : [];
+  const traitIds = [];
+  for (const [i, trait] of vocab.entries()) {
+    const where = `traitVocabulary[${i}]`;
+    if (!trait || typeof trait !== 'object') { errors.push(`${where} 不是对象`); continue; }
+    if (typeof trait.id !== 'string' || !trait.id) errors.push(`${where} 缺 id`);
+    if (typeof trait.label !== 'string' || !trait.label.trim()) errors.push(`${where} ${trait.id ?? '?'} label 为空`);
+    if (trait.id && traitIds.includes(trait.id)) errors.push(`${where} id 重复：${trait.id}`);
+    if (trait.id) traitIds.push(trait.id);
+  }
+  if (JSON.stringify(traitIds) !== JSON.stringify(EXPECTED_TRAITS)) {
+    errors.push(`traitVocabulary 必须恰好按顺序覆盖 ${EXPECTED_TRAITS.join(',')}（现为 ${traitIds.join(',') || '空'}）`);
+  }
+  const traitSet = new Set(traitIds);
+
   const entries = Array.isArray(matrix.entries) ? matrix.entries : [];
   if (!entries.length) errors.push('entries 为空：矩阵至少要有一条覆盖单元');
 
@@ -75,6 +94,14 @@ export function checkMatrix(matrix, opts = {}) {
     if (entry.form && !forms.has(entry.form)) errors.push(`${where} 形态 ${entry.form} 不在登记枚举`);
     if (entry.adapter && !adapters.has(entry.adapter)) errors.push(`${where} 适配器 ${entry.adapter} 不在登记枚举`);
     if (entry.status && !statuses.has(entry.status)) errors.push(`${where} 状态 ${entry.status} 不在登记枚举`);
+
+    if (!Array.isArray(entry.traits) || entry.traits.length === 0) {
+      errors.push(`${where} 缺 traits（必须是非空数组）`);
+    } else {
+      for (const trait of entry.traits) {
+        if (!traitSet.has(trait)) errors.push(`${where} 特性 trait ${trait} 不在 traitVocabulary`);
+      }
+    }
 
     const file = typeof entry.testFile === 'string' ? entry.testFile : '';
     if (entry.status === 'verified') {
@@ -122,15 +149,18 @@ function loadMatrix() {
 }
 
 function selfTest() {
+  const validVocab = EXPECTED_TRAITS.map((id, i) => ({ id, label: `特性 ${id}` }));
+  const auditTraits = ['PT-01', 'PT-02', 'PT-03', 'PT-05', 'PT-10', 'PT-14'];
   const valid = {
     schema: 'test-matrix/1',
     forms: ['full-server', 'serverless'],
     features: ['audit'],
     adapters: ['memory', 'kv'],
     statuses: ['verified', 'planned', 'pending', 'skipped'],
+    traitVocabulary: validVocab,
     entries: [
-      { id: 'audit|full-server|memory', feature: 'audit', form: 'full-server', adapter: 'memory', status: 'verified', testFile: 'platform/quality/I03_test/tests/demo.test.mjs' },
-      { id: 'audit|serverless|kv', feature: 'audit', form: 'serverless', adapter: 'kv', status: 'skipped', dependsOn: '依赖卡 X', testFile: '' },
+      { id: 'audit|full-server|memory', feature: 'audit', form: 'full-server', adapter: 'memory', status: 'verified', testFile: 'platform/quality/I03_test/tests/demo.test.mjs', traits: auditTraits },
+      { id: 'audit|serverless|kv', feature: 'audit', form: 'serverless', adapter: 'kv', status: 'skipped', dependsOn: '依赖卡 X', testFile: '', traits: auditTraits },
     ],
   };
   const cases = [
@@ -142,13 +172,13 @@ function selfTest() {
     },
     {
       name: '未知特性应报错',
-      matrix: { ...valid, entries: [{ id: 'x', feature: 'nope', form: 'full-server', adapter: 'memory', status: 'pending' }] },
+      matrix: { ...valid, entries: [{ id: 'x', feature: 'nope', form: 'full-server', adapter: 'memory', status: 'pending', traits: auditTraits }] },
       exists: () => true,
       expect: '特性 nope 不在登记枚举',
     },
     {
       name: 'verified 指向缺失文件应报错',
-      matrix: { ...valid, entries: [{ id: 'y', feature: 'audit', form: 'full-server', adapter: 'memory', status: 'verified', testFile: 'platform/quality/I03_test/tests/missing.test.mjs' }] },
+      matrix: { ...valid, entries: [{ id: 'y', feature: 'audit', form: 'full-server', adapter: 'memory', status: 'verified', testFile: 'platform/quality/I03_test/tests/missing.test.mjs', traits: auditTraits }] },
       exists: () => false,
       expect: '测试文件不存在',
     },
@@ -160,22 +190,40 @@ function selfTest() {
     },
     {
       name: 'planned 文件暂缺应放行并列入待接线',
-      matrix: { ...valid, entries: [{ id: 'z', feature: 'audit', form: 'full-server', adapter: 'kv', status: 'planned', testFile: 'platform/quality/I03_test/tests/todo.test.mjs' }] },
+      matrix: { ...valid, entries: [{ id: 'z', feature: 'audit', form: 'full-server', adapter: 'kv', status: 'planned', testFile: 'platform/quality/I03_test/tests/todo.test.mjs', traits: auditTraits }] },
       exists: () => false,
       expect: null,
       expectPlanned: 1,
     },
     {
       name: 'skipped 缺 dependsOn 应报错',
-      matrix: { ...valid, entries: [{ id: 'w', feature: 'audit', form: 'serverless', adapter: 'kv', status: 'skipped', testFile: '' }] },
+      matrix: { ...valid, entries: [{ id: 'w', feature: 'audit', form: 'serverless', adapter: 'kv', status: 'skipped', testFile: '', traits: auditTraits }] },
       exists: () => true,
       expect: 'dependsOn',
     },
     {
       name: '未知状态应报错',
-      matrix: { ...valid, entries: [{ id: 'v', feature: 'audit', form: 'full-server', adapter: 'memory', status: 'maybe' }] },
+      matrix: { ...valid, entries: [{ id: 'v', feature: 'audit', form: 'full-server', adapter: 'memory', status: 'maybe', traits: auditTraits }] },
       exists: () => true,
       expect: '状态 maybe 不在登记枚举',
+    },
+    {
+      name: '条目引用未知 trait 应报错',
+      matrix: { ...valid, entries: [{ id: 'u', feature: 'audit', form: 'full-server', adapter: 'memory', status: 'pending', traits: ['PT-99'] }] },
+      exists: () => true,
+      expect: '不在 traitVocabulary',
+    },
+    {
+      name: '条目缺 traits 应报错',
+      matrix: { ...valid, entries: [{ id: 't', feature: 'audit', form: 'full-server', adapter: 'memory', status: 'pending' }] },
+      exists: () => true,
+      expect: '缺 traits',
+    },
+    {
+      name: 'traitVocabulary 缺一项应报错',
+      matrix: { ...valid, traitVocabulary: validVocab.slice(0, 13) },
+      exists: () => true,
+      expect: 'traitVocabulary 必须恰好',
     },
   ];
 
@@ -189,7 +237,7 @@ function selfTest() {
     console.log(`${pass ? '✓' : '✗'} ${c.name}${pass ? '' : `（期望 ${c.expect ?? '零命中'}，实际 ${hit || '零命中'}；planned=${planned.length}）`}`);
   }
   if (!ok) process.exit(1);
-  console.log('测试矩阵负例自测通过：7 例');
+  console.log(`测试矩阵负例自测通过：${cases.length} 例`);
 }
 
 if (SELF_TEST) {
