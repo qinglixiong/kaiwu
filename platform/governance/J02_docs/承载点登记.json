@@ -128,6 +128,13 @@
       "gate": "quality/J06_scripts/脚本/检查内化与教学.mjs"
     },
     {
+      "id": "absorb.asset-classes",
+      "topic": "内化资产类目与设计层领域边界：AC01–AC10 分层分区、每类套规划/落位/证据/登记/门禁、设计层域互斥与项目只配 shell/theme 口径",
+      "owner": "governance/J02_docs/内化资产类目.json",
+      "projections": [],
+      "gate": "quality/J06_scripts/脚本/检查内化与教学.mjs"
+    },
+    {
       "id": "process.card-template",
       "topic": "执行卡模板（范围、交付物、验收、禁改、教学栏、过渡退出）",
       "owner": "governance/J04_skills/技能/governance-role/references/执行卡模板.md",

@@ -1,9 +1,12 @@
 {
   "schema": "absorb-registry/1",
-  "note": "内化外部资产唯一登记（技能 内化/SKILL.md／references/内化外部资产.md；门禁 R-CN-19）。depth 取 6 类内化深度 DEPTHS：rehost/replatform/refactor/repurchase/retain/retire。status=active 时 source/license_spdx/owner/warranty_until/exit_condition 必填；refactor 及更深验收后 vendor 取证快照须删（删的是取证副本，不是重实现资产）。重实现成果是长期资产、可多套并存按配置开关装配；status=active=在用（长期），只有用户/开发者判定该套已无价值、明确决定下线时才改 retired——与保修期无关，无「到期自动退役」。passport 给出时校验 origin 与登记一致。架构隔离：status=active 且 depth≠rehost 时另须 isolation 契约（kernel_layers=内核层码 Dxx/Cxx；port_contract=端口契约路径；adapters=框架适配器位置；forbidden_imports=禁入内核的框架符号非空数组；verify_command=架构实证脚本），防「来源可控但架构绑死」；内核纯/依赖朝内由 verify_command 实证，默认复用 检查依赖方向.mjs。详见 内化外部资产.md §四。",
+  "note": "内化外部资产唯一登记（技能 内化/SKILL.md／references/内化外部资产.md；门禁 R-CN-19）。depth 取 6 类内化深度 DEPTHS：rehost/replatform/refactor/repurchase/retain/retire。status=active 时 source/license_spdx/owner/warranty_until/exit_condition 必填；refactor 及更深验收后 vendor 取证快照须删（删的是取证副本，不是重实现资产）。重实现成果是长期资产、可多套并存按配置开关装配；status=active=在用（长期），只有用户/开发者判定该套已无价值、明确决定下线时才改 retired——与保修期无关，无「到期自动退役」。passport 给出时校验 origin 与登记一致。架构隔离：status=active 且 depth≠rehost 时另须 isolation 契约（kernel_layers=内核层码 Dxx/Cxx；port_contract=端口契约路径；adapters=框架适配器位置；forbidden_imports=禁入内核的框架符号非空数组；verify_command=架构实证脚本），防「来源可控但架构绑死」；内核纯/依赖朝内由 verify_command 实证，默认复用 检查依赖方向.mjs。详见 内化外部资产.md §四。 R-CN-30：每条 active 须声明 asset_classes（AC01–AC10，见 governance/J02_docs/内化资产类目.json），且 isolation.kernel_layers 须属所声明类目的归位层码。",
   "entries": [
     {
       "name": "casbin",
+      "asset_classes": [
+        "AC04"
+      ],
       "depth": "refactor",
       "status": "active",
       "source": {
@@ -36,6 +39,10 @@
     },
     {
       "name": "cool-admin",
+      "asset_classes": [
+        "AC04",
+        "AC02"
+      ],
       "depth": "refactor",
       "status": "active",
       "source": {
@@ -68,6 +75,9 @@
     },
     {
       "name": "scaffold-master",
+      "asset_classes": [
+        "AC04"
+      ],
       "depth": "refactor",
       "status": "active",
       "source": {
@@ -103,6 +113,16 @@
     },
     {
       "name": "headless-shell",
+      "asset_classes": [
+        "AC02",
+        "AC03",
+        "AC04",
+        "AC05",
+        "AC06",
+        "AC07",
+        "AC09",
+        "AC10"
+      ],
       "depth": "refactor",
       "status": "active",
       "source": {
@@ -141,6 +161,10 @@
     },
     {
       "name": "table-standard",
+      "asset_classes": [
+        "AC02",
+        "AC03"
+      ],
       "depth": "refactor",
       "status": "active",
       "source": {
