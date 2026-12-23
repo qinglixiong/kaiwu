@@ -72,4 +72,10 @@ export {
   resolveDataScope,
   rowInScope,
   filterByScope,
+  tenantScope,
+  rowInTenant,
+  filterByTenant,
+  rowInScopeAndTenant,
+  assertSameTenant,
+  TenantIsolationError,
 } from './sets/scaffold/data-scope.mjs';

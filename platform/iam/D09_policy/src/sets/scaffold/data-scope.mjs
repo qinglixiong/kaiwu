@@ -120,3 +120,44 @@ export function rowInScope(row, criteria) {
 export function filterByScope(rows, criteria) {
   return (rows || []).filter((row) => rowInScope(row, criteria));
 }
+
+/* —— PT-06 多租户：row-tenant 维度隔离（租户键过滤 / 跨租户拒绝） —— */
+
+/** 跨租户访问被拒绝（fail-closed）。 */
+export class TenantIsolationError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = 'TenantIsolationError';
+  }
+}
+
+/** 租户判据构造（tenantId 归一为字符串；空值判据为 null，表示未绑定租户）。 */
+export function tenantScope(tenantId) {
+  if (tenantId == null || tenantId === '') return Object.freeze({ tenantId: null });
+  return Object.freeze({ tenantId: String(tenantId) });
+}
+
+/** 行是否属于指定租户；行缺租户键、判据为空或不匹配一律拒绝（不放行）。 */
+export function rowInTenant(row, tenantId) {
+  if (!row || tenantId == null || tenantId === '') return false;
+  if (row.tenantId == null) return false;
+  return String(row.tenantId) === String(tenantId);
+}
+
+/** 按租户过滤行集合（保序，不修改入参）。 */
+export function filterByTenant(rows, tenantId) {
+  return (rows || []).filter((row) => rowInTenant(row, tenantId));
+}
+
+/** 行同时满足数据范围判据与租户隔离（范围 AND 租户）。 */
+export function rowInScopeAndTenant(row, criteria, tenantId) {
+  return rowInScope(row, criteria) && rowInTenant(row, tenantId);
+}
+
+/** 写操作租户守卫：跨租户行直接拒绝（抛 TenantIsolationError）；同租户放行。 */
+export function assertSameTenant(row, tenantId) {
+  if (!rowInTenant(row, tenantId)) {
+    throw new TenantIsolationError('跨租户访问被拒绝：行租户与当前租户不一致');
+  }
+  return true;
+}
