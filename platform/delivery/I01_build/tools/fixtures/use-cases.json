@@ -1,0 +1,20 @@
+[
+  {
+    "id": "order.create",
+    "module": "orders",
+    "uses": ["DocumentStore:orders", "PaymentGateway:pay", "PolicyDecisionPoint:backoffice", "Notifier:notify"],
+    "conflictPolicy": "server-rule"
+  },
+  {
+    "id": "order.refund",
+    "module": "orders",
+    "uses": ["DocumentStore:orders", "PaymentGateway:pay", "AuditLog:audit"],
+    "conflictPolicy": "manual"
+  },
+  {
+    "id": "report.daily",
+    "module": "orders",
+    "uses": ["DocumentStore:orders", "JobQueue:jobs", "Scheduler:daily", "BackupTransfer:export"],
+    "conflictPolicy": "LWW"
+  }
+]
