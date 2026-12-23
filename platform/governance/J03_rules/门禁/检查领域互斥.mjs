@@ -144,7 +144,7 @@ function checkStylePurity(file, { radius = true, font = true, component = false 
     }
   }
   if (radius) {
-    for (const m of css.matchAll(/border(?:-(?:start|end)-(?:start|end)-)?radius\s*:\s*([^;}]+)/gi)) {
+    for (const m of css.matchAll(/border(?:-(?:start|end)-(?:start|end))?-radius\s*:\s*([^;}]+)/gi)) {
       for (const tk of m[1].trim().split(/\s+/)) {
         if (!tk || tk === '/' || tk === '0' || tk === '0px' || tk === '50%' || /^var\(--(?:radius|sh|ca|cr)-/.test(tk)) continue;
         errors.push(`${tag}：写死圆角「${m[1].trim()}」（圆角只经 --radius-* 令牌；0/50%/var 允许）`);
@@ -166,6 +166,15 @@ function checkStylePurity(file, { radius = true, font = true, component = false 
   }
 }
 
+/* 全局基础选择器边界（R-DS-24）：html/body 基础排版只归宿主 C05 assets/app.css；
+   壳 look.css / 组件 look.css / 迁入投影 headless-console.css / 桥接 shell-bridge.css 不得声明裸 html/body。 */
+const BARE_ROOT_SELECTOR = /(?:^|[};{\n])\s*(?:html|body)(?=\s*[,{])/;
+function checkGlobalBoundary(file) {
+  const css = stripCss(read(file));
+  const m = css.match(BARE_ROOT_SELECTOR);
+  if (m) errors.push(`${rel(file)}：不得声明裸 html/body 全局基础选择器（全局 html/body 只归宿主 C05 assets/app.css，R-DS-24）`);
+}
+
 /* 壳样式 */
 const shellsDir = path.join(A10, 'shells');
 const shellDirs = fs.existsSync(shellsDir)
@@ -173,7 +182,7 @@ const shellDirs = fs.existsSync(shellsDir)
   : [];
 for (const name of shellDirs) {
   const look = path.join(shellsDir, name, 'look.css');
-  if (fs.existsSync(look)) checkStylePurity(look);
+  if (fs.existsSync(look)) { checkStylePurity(look); checkGlobalBoundary(look); }
 }
 const derivedShell = path.join(platformRoot, 'delivery/I01_build/generators/derived-project/shell');
 for (const f of ['shell.css', 'view.css']) {
@@ -189,7 +198,7 @@ if (fs.existsSync(compDir)) {
     for (const variant of fs.readdirSync(variantRoot, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort()) {
       const dir = path.join(variantRoot, variant);
       const look = path.join(dir, 'look.css');
-      if (fs.existsSync(look)) checkStylePurity(look, { radius: false, font: false, component: true });
+      if (fs.existsSync(look)) { checkStylePurity(look, { radius: false, font: false, component: true }); checkGlobalBoundary(look); }
       const appearance = path.join(dir, 'appearance.json');
       if (fs.existsSync(appearance)) {
         const txt = read(appearance);
@@ -200,6 +209,31 @@ if (fs.existsSync(compDir)) {
         }
       }
     }
+  }
+}
+
+/* ---------- 4b) 宿主样式所有权与共享表面排版密度（R-DS-24） ---------- */
+const hostAssets = path.join(platformRoot, 'host/C05_composition_root/src/app/assets');
+for (const f of ['headless-console.css', 'shell-bridge.css']) {
+  const p = path.join(hostAssets, f);
+  if (fs.existsSync(p)) checkGlobalBoundary(p);
+}
+const hostAppCss = path.join(hostAssets, 'app.css');
+if (fs.existsSync(hostAppCss)) {
+  const appCss = stripCss(read(hostAppCss));
+  if (!/body\s*\{[^}]*font\s*:\s*var\(--text-body/.test(appCss)) {
+    errors.push(`${rel(hostAppCss)}：宿主基础样式必须声明 body{font:var(--text-body)}（正文排版唯一源，R-DS-24）`);
+  }
+  for (const m of appCss.matchAll(/(\.settings-[^{]+)\{([^}]*)\}/g)) {
+    if (/--text-(?:heading|control)/.test(m[2])) {
+      errors.push(`${rel(hostAppCss)}：共享设置中心 ${m[1].trim()} 使用页面级 --text-heading/--text-control，须按内容密度用 --text-title/--text-body/--text-caption（R-DS-24）`);
+    }
+  }
+  if (!/\.settings-dialog\s*\{[^}]*font\s*:\s*var\(--text-body/.test(appCss)) {
+    errors.push(`${rel(hostAppCss)}：.settings-dialog 须声明 font:var(--text-body)（共享表面与项目正文同密度）`);
+  }
+  if (!/\.settings-title\s*\{[^}]*font\s*:\s*var\(--text-title/.test(appCss)) {
+    errors.push(`${rel(hostAppCss)}：.settings-title 须声明 font:var(--text-title)（对齐项目页标题密度）`);
   }
 }
 
@@ -264,4 +298,4 @@ if (errors.length) {
   console.error(`✗ 设计领域互斥 / 项目配置边界 未通过（${errors.length} 项）：\n- ` + errors.join('\n- '));
   process.exit(1);
 }
-console.log(`✓ 设计领域互斥通过：主题 ${themes.length} 套经 resolver 解析、分片只覆语义角色且无裸值；壳/组件/页面样式无写死色值·字体·圆角·时长·主题分支且不引 L1 刻度；项目配置只用 shell+theme（无 appearance/brand）`);
+console.log(`✓ 设计领域互斥通过：主题 ${themes.length} 套经 resolver 解析、分片只覆语义角色且无裸值；壳/组件/页面样式无写死色值·字体·圆角·时长·主题分支且不引 L1 刻度；全局 html/body 只归宿主 app.css、共享表面按内容密度排版；项目配置只用 shell+theme（无 appearance/brand）`);

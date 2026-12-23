@@ -18,9 +18,6 @@
   --sh-content-inset:12px;
   --sh-breakpoint:768px;
 }
-*,*::before,*::after{box-sizing:border-box}
-html,body{height:100%;margin:0}
-body{background:var(--color-bg-canvas);color:var(--color-text-primary);font:var(--text-caption)}
 .shell{display:grid;height:100%;grid-template-rows:var(--sh-row-h) var(--sh-row-h) 1fr var(--sh-row-h);grid-template-columns:var(--sh-rail-w) 1fr;grid-template-areas:"topbar topbar" "tabstrip tabstrip" "rail content" "bottom bottom";gap:var(--sh-gap)}
 .shell[data-rail="collapsed"]{grid-template-columns:0 1fr}
 .shell[data-rail="collapsed"] .rail{display:none}
@@ -41,7 +38,7 @@ body{background:var(--color-bg-canvas);color:var(--color-text-primary);font:var(
 
 /* 减少动效（M-04）：尊重系统 prefers-reduced-motion，关闭平滑滚动，不改布局值 */
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
+  .shell, .shell * { transition: none !important; animation: none !important; }
 }
 
 /* 跳转主内容链接：默认移出视口，聚焦时回到可见（R-CN-24 可访问性） */

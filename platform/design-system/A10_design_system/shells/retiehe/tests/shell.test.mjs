@@ -161,3 +161,71 @@ test('客户端脚本可被 new Function 语法校验，含壳选择器与主题
   assert.ok(script.includes('theme-toggle'));
   assert.ok(script.includes('hs.theme'));
 });
+
+/* ── 参考源实测基线（R-DS-18）：不得以壳内三方自洽代替参考源保真 ── */
+test('参考基线冻结自原版实测：证据 sha256 完整，geometry 与 GEOMETRY/appearance/look 逐项一致', () => {
+  const baseline = JSON.parse(readText('../reference-baseline.json'));
+  assert.equal(baseline.$schema, 'a10/shell-reference-baseline@1');
+  assert.equal(baseline.shell, 'retiehe');
+  assert.ok(Array.isArray(baseline.reference?.evidence) && baseline.reference.evidence.length >= 4, '缺原版参考文件证据');
+  for (const ev of baseline.reference.evidence) {
+    assert.ok(ev.file && /^[0-9a-f]{64}$/.test(ev.sha256 || ''), `参考证据缺 file/sha256：${JSON.stringify(ev)}`);
+  }
+  assert.deepEqual(baseline.geometry, GEOMETRY);
+  assert.deepEqual(baseline.geometryVars, Object.fromEntries(Object.entries(GEOMETRY_VARS).map(([k, v]) => [k, v[0]])));
+  const appearance = JSON.parse(readText('../appearance.json'));
+  assert.deepEqual(appearance.geometry, baseline.geometry);
+  const css = stripCssComments(readText('../look.css'));
+  for (const [varName, key] of Object.entries(baseline.geometryVars)) {
+    assert.match(css, new RegExp(`${varName}\\s*:\\s*${baseline.geometry[key]}px;`), `look.css ${varName} 与参考基线不一致`);
+  }
+  const diffs = (baseline.knownDiffs || []).map((d) => d.item);
+  assert.ok(diffs.includes('navigation.transitionMs'), '原版 180ms 到动效令牌 150ms 的差异须登记');
+  assert.ok(diffs.includes('navigation.rowRadius'), '原版 6px 圆角到语义令牌的差异须登记');
+});
+
+test('视觉保真不变量：原版实测的双列宽度断点/28px 整行导航/列表 reset/浮层脱离网格/壳根字体走 A10', () => {
+  const baseline = JSON.parse(readText('../reference-baseline.json'));
+  const css = stripCssComments(readText('../look.css'));
+  const norm = css.replace(/\s+/g, ' ');
+  const block = (selector) => {
+    const start = norm.indexOf(`${selector}{`);
+    if (start < 0) return '';
+    let depth = 0;
+    for (let i = start + selector.length; i < norm.length; i += 1) {
+      if (norm[i] === '{') depth += 1;
+      else if (norm[i] === '}') {
+        depth -= 1;
+        if (depth === 0) return norm.slice(start + selector.length + 1, i);
+      }
+    }
+    return '';
+  };
+  // 原版响应式列宽：≤1200→136、≤900→124、≤650 移动端
+  assert.match(norm, /@media \(max-width:1200px\)\{[\s\S]*?grid-template-columns:136px 136px minmax\(0,1fr\)/, '缺 ≤1200 列宽 136px');
+  assert.match(norm, /@media \(max-width:900px\)\{[\s\S]*?grid-template-columns:124px 124px minmax\(0,1fr\)/, '缺 ≤900 列宽 124px');
+  assert.ok(norm.includes('@media (max-width:650px){'), '缺 650px 移动端断点');
+  assert.equal(baseline.responsive.narrow1200.navWidth, 136);
+  assert.equal(baseline.responsive.narrow900.navWidth, 124);
+  // 导航列表 reset：不得出现浏览器默认圆点/缩进
+  assert.match(norm, /\.rt-nav ul,\.rt-nav li,\.rt-nav p,\.rt-nav section\{margin:0;padding:0;list-style:none\}/, '导航缺列表 reset');
+  // 导航行：原版 28px 高、左右 margin 6、padding 0 6、整行宽 calc(100% - 12px)、动效令牌
+  const navRule = block('.rt-fn-item,.rt-mod-item');
+  assert.ok(navRule, '缺 .rt-fn-item/.rt-mod-item 规则');
+  assert.ok(navRule.includes('height:28px'), '导航行高应为 28px');
+  assert.ok(navRule.includes('width:calc(100% - 12px)'), '导航行应整行宽 calc(100% - 12px)');
+  assert.ok(navRule.includes('margin:0 6px'), '导航行左右 margin 应为 6px');
+  assert.ok(navRule.includes('padding:0 6px'), '导航行左右 padding 应为 6px');
+  assert.ok(navRule.includes('transition:background-color var(--motion-duration-base)'), '导航过渡须走 A10 动效令牌');
+  // 选中态整行品牌底 + 对比文字令牌，不靠只包文字的背景
+  const activeRule = block('.rt-fn-item.is-active,.rt-mod-item.is-active,.rt-mod-item[aria-current="page"]');
+  assert.ok(activeRule.includes('background:var(--color-shell-sidebar-active)'), '选中态须整行使用语义背景');
+  // 浮层脱离网格流，避免作为 grid 子项占走主区高度
+  const overlayRule = block('.rt-overlay');
+  assert.ok(overlayRule.includes('position:absolute'), '.rt-overlay 必须绝对定位脱离网格流');
+  assert.equal(baseline.layout.overlayInGridFlow, false);
+  // 壳根字体显式消费 A10 正文令牌；壳样式不得声明全局 html/body 基础规则
+  assert.ok(block('.rt-shell').includes('font:var(--text-body)'), '壳根须显式继承 A10 --text-body');
+  assert.ok(!/(^|[};{\n])\s*(?:html|body)(?=\s*[,{])/.test(css), '壳 look.css 不得声明裸 html/body');
+  assert.ok(!/border-radius\s*:\s*\d+px/.test(css), '壳 look.css 圆角须走语义令牌，不得写裸圆角');
+});

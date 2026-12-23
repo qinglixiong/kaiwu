@@ -11,9 +11,10 @@
     "客户项目 retiehe 外观套"
   ],
   "tests": {
-    "unit": "tests/shell.test.mjs",
-    "gate": "governance/J03_rules/门禁/检查设计系统.mjs（R1b/R2/R7）＋检查壳契约.mjs（R-CN-24）＋检查领域互斥.mjs"
+    "unit": "tests/shell.test.mjs（几何+参考基线+视觉不变量）",
+    "gate": "governance/J03_rules/门禁/检查设计系统.mjs（R13 参考基线）＋检查壳契约.mjs（R-CN-24）＋检查领域互斥.mjs（R-DS-24）"
   },
   "adapter": "C05 shell-retiehe.mjs（native，按 A10 capabilities.json 渲染槽位）",
-  "label": "热铁盒工作台"
+  "label": "热铁盒工作台",
+  "referenceBaseline": "reference-baseline.json"
 }

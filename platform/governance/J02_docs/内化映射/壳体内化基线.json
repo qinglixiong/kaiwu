@@ -505,14 +505,25 @@
   },
   "retiehe": {
     "role": "热铁盒工作台壳（参考本地热铁盒项目积木台；只内化壳结构，不复制颜色/FontAwesome/业务 DockBar）",
-    "sourceSha256": {},
-    "sourceNote": "实现面另由他人落盘（A10 shells/retiehe/ ＋ C05 shell-retiehe.mjs）；壳目录入库后回填 sourceSha256。",
+    "sourceSha256": {
+      "platform/design-system/A10_design_system/shells/retiehe/README.md": "60a45e345c24a2f0da9e04b3424bf3e9b55f7e3e53c2399482555de6fba94926",
+      "platform/design-system/A10_design_system/shells/retiehe/appearance.json": "b94820771d362501ee58b8e0e32dc5720e93607891ddbedde76cb3084bd30a96",
+      "platform/design-system/A10_design_system/shells/retiehe/capabilities.json": "fea49f06a62b9b930145f113c7e3e776efbf12369069767fdb431c721565f42b",
+      "platform/design-system/A10_design_system/shells/retiehe/look.css": "acc0fb2e744b3b4cccd076b660366da6bf43b53b9fcb9ac4bae9dd89b7b58ee7",
+      "platform/design-system/A10_design_system/shells/retiehe/passport.json": "824ecafde0f8712a55c28b94afc215ad3eabc13131e38d8c476c6871717052f0",
+      "platform/design-system/A10_design_system/shells/retiehe/src/client-adapter.mjs": "751006a54bd8a5d71c6f761a9625da67737fa86d73129c6477983955c8f02a40",
+      "platform/design-system/A10_design_system/shells/retiehe/src/geometry.mjs": "b7a2c03076f892d6e62ddae2087c0445e884804c09ec562858328b8327110af0",
+      "platform/design-system/A10_design_system/shells/retiehe/src/index.mjs": "86add9aea66548b2893c2315e2e229a438f456a875c5910ef78e88e42dea7441",
+      "platform/design-system/A10_design_system/shells/retiehe/tests/shell.test.mjs": "ff96f71a021998853368742fb5c1c17257aa2963c9692c5dbbb4f5f34784733c",
+      "platform/host/C05_composition_root/src/app/shell-retiehe.mjs": "a3371f0927a62e2f6a5a1ef4f65994e5a1f27c1b2d1fadb6af83ea46b6414ee8"
+    },
+    "sourceNote": "参考实测值与证据见壳目录 reference-baseline.json（R-DS-18）；sourceSha256 为当前已入库实现文件指纹。",
     "geometry": {
-      "--rt-topbar-h": "48px",
-      "--rt-fn-w": "88px",
-      "--rt-mod-w": "208px",
-      "--rt-tabbar-h": "56px",
-      "--rt-breakpoint": "900px",
+      "--rt-topbar-h": "38px",
+      "--rt-fn-w": "152px",
+      "--rt-mod-w": "152px",
+      "--rt-tabbar-h": "54px",
+      "--rt-breakpoint": "650px",
       "vars": "--rt-*"
     },
     "anatomy": [
@@ -534,13 +545,13 @@
     "capabilities": {
       "$schema": "a10/shell-capabilities@1",
       "shell": "retiehe",
-      "contractVersion": "1.1.0",
+      "contractVersion": "1.2.0",
       "adapter": "native",
       "slots": {
-        "brand": {
+        "project-switcher": {
           "state": "provided"
         },
-        "project-switcher": {
+        "brand": {
           "state": "provided"
         },
         "primary-nav": {
@@ -611,14 +622,25 @@
         },
         "motion-reduce": {
           "state": "provided"
+        },
+        "settings-center": {
+          "state": "provided"
         }
       }
     },
     "motion": {
-      "transitions": [],
+      "transitions": [
+        ".rt-project-switch-trigger background-color",
+        ".rt-project-item background-color/color",
+        ".rt-icon-btn background-color/color",
+        ".rt-user-trigger background-color",
+        ".rt-user-action background-color",
+        ".rt-fn-item/.rt-mod-item background-color/color/box-shadow"
+      ],
       "animations": [],
       "reducedMotionRule": true
-    }
+    },
+    "referenceBaseline": "platform/design-system/A10_design_system/shells/retiehe/reference-baseline.json"
   },
   "migrationNotes": {
     "schema": "kaiwu/shell-baseline-migration@1",
@@ -673,6 +695,7 @@
         "shell": "console/cooladmin/retiehe",
         "change": "ADR-0054 契约 v1.2.0：settings-center 入平台底线；三壳 user-menu 列表菜单增「设置」入口并渲染 C05 宿主级共享设置模态框（桌面居中、移动端底部弹层；左分类列表 role=tablist/tab + 右面板 role=tabpanel，SETTINGS_SECTIONS 可扩展）；账号偏好 users.preferences.shell/theme 由 POST /account/preferences 持久化，空值跟随项目、未知值回退；深浅色为本机 hs.theme；壳几何/槽位不变"
       }
-    ]
+    ],
+    "S69": "回填 retiehe 基线几何 38/152/152/54/650 与当前 capabilities；参考实测证据迁至 reference-baseline.json，并由检查设计系统 R13 对账。"
   }
 }

@@ -14,7 +14,7 @@
       "topic": "组件与设计系统标准：唯一清单、分层职责、能力矩阵、展台、一致性验收、内化与门禁口径",
       "owner": "governance/J02_docs/设计系统与组件标准.md",
       "projections": [],
-      "gate": null
+      "gate": "governance/J03_rules/门禁/检查领域互斥.mjs"
     },
     {
       "id": "placement.rules",
@@ -360,7 +360,7 @@
       "topic": "四套壳体内化 Golden Master 基线（console 五区 / cooladmin / 验收台默认外观 / retiehe 热铁盒工作台壳）与等价验收口径、已知差异登记",
       "owner": "governance/J02_docs/内化映射/壳体内化基线.md",
       "projections": [],
-      "gate": null
+      "gate": "governance/J03_rules/门禁/检查设计系统.mjs"
     },
     {
       "id": "shell.settings-center",

@@ -15,9 +15,6 @@
   --ca-view-margin:10px;
   --ca-breakpoint:768px;
 }
-*, *::before, *::after { box-sizing: border-box; }
-html, body { height: 100%; margin: 0; }
-body { background: var(--color-bg-canvas); color: var(--color-text-primary); font: var(--text-body); }
 
 .ca-layout { display: flex; height: 100%; width: 100%; overflow: hidden; background: var(--color-bg-canvas); }
 .ca-layout__left { height: 100%; width: var(--ca-slider-w); overflow: hidden; transition: width var(--motion-duration-fast) var(--motion-ease-standard); flex-shrink: 0; }

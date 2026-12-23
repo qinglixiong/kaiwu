@@ -1,0 +1,85 @@
+{
+  "$schema": "a10/shell-reference-baseline@1",
+  "shell": "retiehe",
+  "capturedAt": "2026-12-23",
+  "reference": {
+    "name": "热铁盒项目「积木台」工作台",
+    "license": "用户自有参考项目；只内化壳结构、几何与交互节奏，不复制配色/FontAwesome/业务 DockBar",
+    "evidence": [
+      {
+        "file": "frontend/css/core/layout.css",
+        "sha256": "39671451675e2969b1be3c56a79989bb557ccb772ef7ff0e02ed342793ec0b79",
+        "selectors": [".topbar", ".wb-l1", ".wb-l2", ".wb-item", ".bottom-tab", "@media (max-width: 1200px)", "@media (max-width: 900px)", "@media (max-width: 650px)"]
+      },
+      {
+        "file": "frontend/css/core/tokens.css",
+        "sha256": "35276072a8bcfdf60669946396057f056c20e1d24159420a9cd3154c18a5a46c",
+        "selectors": [":root"],
+        "notes": "--wb-nav-w:152px; --wb-nav-h:28px; --tabbar-h:54px; --fs:12px; --sp-2:6px"
+      },
+      {
+        "file": "frontend/css/core/reset.css",
+        "sha256": "585e3671b7572d9fdafe573af0b9f8de0208f310f94c35e0aad7d01dc3c66ed8",
+        "selectors": ["ul", "li", "button"],
+        "notes": "列表/按钮默认样式清理；壳导航不得依赖浏览器默认列表圆点与缩进"
+      },
+      {
+        "file": "frontend/css/core/framework.css",
+        "sha256": "dc05abca84b5314fc42fe89678012870406619925a9d960c872d984c6eb3574c",
+        "selectors": [".wb-topbar", ".wb-body"],
+        "notes": "顶栏与主体框架结构"
+      }
+    ]
+  },
+  "geometry": {
+    "topbarHeight": 38,
+    "fnWidth": 152,
+    "modWidth": 152,
+    "tabbarHeight": 54,
+    "compactBreakpoint": 650
+  },
+  "geometryVars": {
+    "--rt-topbar-h": "topbarHeight",
+    "--rt-fn-w": "fnWidth",
+    "--rt-mod-w": "modWidth",
+    "--rt-tabbar-h": "tabbarHeight",
+    "--rt-breakpoint": "compactBreakpoint"
+  },
+  "responsive": {
+    "narrow1200": { "maxWidth": 1200, "navWidth": 136 },
+    "narrow900": { "maxWidth": 900, "navWidth": 124 },
+    "compact": { "maxWidth": 650, "navWidth": "single-column" }
+  },
+  "navigation": {
+    "rowHeight": 28,
+    "rowWidthInset": 12,
+    "rowMarginX": 6,
+    "rowPaddingX": 6,
+    "rowRadius": 6,
+    "iconSize": 14,
+    "fontSize": 12,
+    "lineHeight": 1,
+    "transitionMs": 180,
+    "activeFullRow": true,
+    "listStyleReset": true
+  },
+  "layout": {
+    "mainBackground": "surface",
+    "contentPadding": 8,
+    "overlayInGridFlow": false
+  },
+  "knownDiffs": [
+    {
+      "item": "navigation.transitionMs",
+      "reference": "180ms",
+      "implementation": "var(--motion-duration-base) = 150ms",
+      "reason": "动效时长档位封闭（fast/base/slow），按最近的 base 档实现并在《壳体内化基线》登记"
+    },
+    {
+      "item": "navigation.rowRadius",
+      "reference": "6px",
+      "implementation": "var(--radius-control)（随主题 5px/6px）",
+      "reason": "圆角只经 A10 语义令牌（R-DOM-01），值随主题同构填值"
+    }
+  ]
+}

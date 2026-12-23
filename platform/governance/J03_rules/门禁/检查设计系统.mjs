@@ -10,12 +10,12 @@
  *
  * 规则见 governance/J02_docs/层内结构/A10_设计系统层层内结构标准.md §四：
  *   R1 定义唯一   R2 引用完整   R3 层级可判   R4 越档引用
- *   R5 主题覆盖度 R6 契约·护照·目录 1:1      R7 单一几何
+ *   R5 主题覆盖度 R6 契约·护照·目录 1:1      R7 单一几何      R13 参考壳内化基线
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { resolveContext, listThemes } from '../../../delivery/I01_build/generators/tokens/resolver.mjs';
 
 const args = process.argv.slice(2);
@@ -532,6 +532,76 @@ if (distinctRows.size > 1) {
   geometryIssues.push(`行高令牌解析出 ${distinctRows.size} 个不同值：${[...rowValues].map(([k, v]) => `${k}=${v}px`).join(', ')}`);
 }
 add('R7', geometryIssues.length ? 'error' : 'ok', `单一几何冲突 ${geometryIssues.length} 处`, geometryIssues);
+
+/* R13 参考壳内化基线（R-DS-23）：参考外部项目内化的壳必须冻结 reference-baseline.json，
+   记录参考源文件 sha256 与实测几何/响应式/导航参数，并与 geometry.mjs / appearance.json / look.css 逐项对账。 */
+const baselineIssues = [];
+const shellDirsForBaseline = fs.existsSync(path.join(target, 'shells'))
+  ? fs.readdirSync(path.join(target, 'shells'), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort()
+  : [];
+let baselineChecked = 0;
+for (const name of shellDirsForBaseline) {
+  const dir = path.join(target, 'shells', name);
+  const passportFile = path.join(dir, 'passport.json');
+  if (!fs.existsSync(passportFile)) continue;
+  let passport;
+  try { passport = JSON.parse(fs.readFileSync(passportFile, 'utf8')); } catch { baselineIssues.push(`shells/${name}/passport.json：JSON 解析失败`); continue; }
+  const referenceShell = Boolean(passport.referenceBaseline) || /参考|内化/.test(String(passport.origin || ''));
+  if (!referenceShell) continue;
+  const relBaseline = passport.referenceBaseline || 'reference-baseline.json';
+  const baselineFile = path.join(dir, relBaseline);
+  if (!fs.existsSync(baselineFile)) {
+    baselineIssues.push(`shells/${name}：参考内化壳缺 ${relBaseline}（R-DS-23，不得以壳内自洽代替参考源实测基线）`);
+    continue;
+  }
+  let baseline;
+  try { baseline = JSON.parse(fs.readFileSync(baselineFile, 'utf8')); } catch (e) { baselineIssues.push(`shells/${name}/${relBaseline}：JSON 解析失败：${e.message}`); continue; }
+  baselineChecked += 1;
+  if ((baseline.$schema || baseline.schema) !== 'a10/shell-reference-baseline@1') baselineIssues.push(`shells/${name}/${relBaseline}：schema 应为 a10/shell-reference-baseline@1`);
+  if (baseline.shell !== name) baselineIssues.push(`shells/${name}/${relBaseline}：shell 字段 ${baseline.shell} 与目录名不一致`);
+  const evidence = Array.isArray(baseline.reference?.evidence) ? baseline.reference.evidence : [];
+  if (!evidence.length) baselineIssues.push(`shells/${name}/${relBaseline}：缺参考源证据 reference.evidence`);
+  for (const ev of evidence) {
+    if (!ev.file) baselineIssues.push(`shells/${name}/${relBaseline}：参考证据缺 file`);
+    if (!/^[0-9a-f]{64}$/.test(String(ev.sha256 || ''))) baselineIssues.push(`shells/${name}/${relBaseline}：参考证据 ${ev.file || '?'} 缺合法 sha256`);
+  }
+  const geo = baseline.geometry || {};
+  if (Object.keys(geo).length === 0) baselineIssues.push(`shells/${name}/${relBaseline}：缺 geometry 实测值`);
+  // 与 appearance.json 对账
+  const appearanceFile = path.join(dir, 'appearance.json');
+  if (fs.existsSync(appearanceFile)) {
+    try {
+      const ap = JSON.parse(fs.readFileSync(appearanceFile, 'utf8'));
+      if (JSON.stringify(ap.geometry || {}) !== JSON.stringify(geo)) baselineIssues.push(`shells/${name}：appearance.json 几何与参考基线不一致`);
+    } catch { baselineIssues.push(`shells/${name}/appearance.json：JSON 解析失败`); }
+  }
+  // 与 geometry.mjs 对账
+  const geoFile = path.join(dir, 'src/geometry.mjs');
+  if (fs.existsSync(geoFile)) {
+    try {
+      const mod = await import(`${pathToFileURL(geoFile).href}?t=${Date.now()}`);
+      if (JSON.stringify(mod.GEOMETRY || {}) !== JSON.stringify(geo)) baselineIssues.push(`shells/${name}/src/geometry.mjs：GEOMETRY 与参考基线不一致`);
+    } catch (e) { baselineIssues.push(`shells/${name}/src/geometry.mjs：无法加载：${e.message}`); }
+  } else {
+    baselineIssues.push(`shells/${name}：缺 src/geometry.mjs`);
+  }
+  // 与 look.css 壳私有变量对账
+  const lookFile = path.join(dir, 'look.css');
+  if (fs.existsSync(lookFile)) {
+    const css = stripComments(fs.readFileSync(lookFile, 'utf8'));
+    const vars = baseline.geometryVars || {};
+    for (const [varName, key] of Object.entries(vars)) {
+      const val = geo[key];
+      if (typeof val !== 'number') { baselineIssues.push(`shells/${name}/${relBaseline}：geometryVars ${varName} 指向不存在几何字段 ${key}`); continue; }
+      const re = new RegExp(`${varName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*:\\s*([^;]+);`);
+      const m = css.match(re);
+      if (!m || m[1].trim() !== `${val}px`) baselineIssues.push(`shells/${name}/look.css：${varName} 与参考基线 ${val}px 不一致`);
+    }
+  } else {
+    baselineIssues.push(`shells/${name}：缺 look.css`);
+  }
+}
+add('R13', baselineIssues.length ? 'error' : 'ok', `参考壳内化基线对账 ${baselineChecked} 套（${baselineIssues.length} 项问题）`, baselineIssues.slice(0, 12));
 
 /* 输出 */
 const summary = {

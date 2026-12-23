@@ -4,11 +4,13 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body {
   background: var(--color-bg-canvas, #fdfdfd);
   color: var(--color-text-primary, #141414);
   font: var(--text-body, 400 13px/1.5 -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif);
 }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 a { color: var(--color-text-link, #4b6f5a); text-decoration: none; }
 a:hover { text-decoration: underline; }
 h1, h2, h3, h4 { margin: 0; font-weight: 600; color: var(--color-text-primary); }
