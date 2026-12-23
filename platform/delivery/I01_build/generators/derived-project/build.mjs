@@ -89,12 +89,15 @@ const catalog = readJson(path.join(a10, 'registry/catalog.json'));
 const reuseCats = readJson(path.join(repoRoot, 'platform/governance/J02_docs/复用类别.json')).cats;
 const stdFile = path.join(skeleton, 'governance/J02_docs/分层标准.md');
 const layerMap = loadLayerMap({ stdFile, skeleton });
-const brand = await (async () => {
+const shellConfig = await (async () => {
   try {
-    const cfg = (await import(pathToFileURL(path.join(repoRoot, 'shell.config.mjs')).href)).default;
-    return String(cfg?.name || '开物');
-  } catch { return '开物'; }
+    const mod = await import(pathToFileURL(path.join(repoRoot, 'shell.config.mjs')).href);
+    return mod.default || {};
+  } catch { return {}; }
 })();
+const brand = String(shellConfig?.name || '开物');
+/* 缺省主题：shell.config.mjs 的 design.theme（再回落 standard）；项目在 project.json 用 theme 显式覆盖 */
+const defaultTheme = String(shellConfig?.design?.theme || 'standard');
 
 /* 目录显示名：骨架域/层来自层表，其它目录来自词典；项目目录用 project.json 标题 */
 function decorateNodes(nodes) {
@@ -167,6 +170,8 @@ const CHUNK_MAX = 300 * 1024;
 async function buildProject({ id, dir, manifest }) {
   const derived = manifest.derived;
   if (!String(derived.entry ?? '').trim()) throw new Error(`projects/${id}/project.json derived.entry 必须是非空字符串`);
+  /* 主题 id：项目 theme 声明优先，缺省取 shell.config.mjs 的 design.theme（再回落 standard）；不写死任何主题名 */
+  const siteTheme = String(manifest.theme || defaultTheme);
   const modules = loadDerivedModules(dir);
   if (!modules.length) throw new Error(`projects/${id}/modules/derived 下没有任何模块`);
   if (new Set(modules.map((m) => m.id)).size !== modules.length) throw new Error(`projects/${id}/modules/derived 模块 id 重复`);
@@ -252,7 +257,7 @@ async function buildProject({ id, dir, manifest }) {
   const data = {
     root: 'kaiwu',
     stamp: 'pending',
-    project: { id, title: manifest.title || id, brand },
+    project: { id, title: manifest.title || id, brand, theme: siteTheme },
     entry,
     cats: reuseCats,
     slices: slices.map(({ id: sid, title, hint, order, open, metadataOnly, entry: se, nodes: sn }) => ({
@@ -270,6 +275,8 @@ async function buildProject({ id, dir, manifest }) {
     .replaceAll('@@APP_TITLE@@', () => `${title} · ${brand}`)
     .replaceAll('@@BRAND@@', () => brand)
     .replaceAll('@@PROJECT_TITLE@@', () => title)
+    .replaceAll('@@THEME@@', () => siteTheme)
+    .replaceAll('@@SHELL@@', () => 'console-review')
     .replace('@@SHELL_CSS@@', () => tokensCss + '\n' + read(path.join(here, 'shell/shell.css')))
     .replace('@@SHELL_JS@@', () => read(path.join(here, 'shell/shell.js')))
     .replace('@@CONSOLE_DATA@@', () => `window.__CONSOLE__=${JSON.stringify(data).replace(/<\/(script|style)/gi, '<\\/$1').replace(/<!--/g, '\\u003c!--')};`)

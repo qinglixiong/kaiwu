@@ -7,8 +7,19 @@
 // 真实预览路径：A01 声明式 API → A08 VNode 字符串渲染器（与生产同源）。
 import fs from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { WORKBENCH_RUNTIME } from './runtime.mjs';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const repoRoot = path.resolve(here, '../../../../..');
+
+/** 展台主题 id：取 shell.config.mjs 的 design.theme（缺省 standard）；不在模板/渲染里写死主题名 */
+export async function loadConfigTheme() {
+  try {
+    const cfg = (await import(pathToFileURL(path.join(repoRoot, 'shell.config.mjs')).href)).default ?? {};
+    return String(cfg?.design?.theme || 'standard');
+  } catch { return 'standard'; }
+}
 
 const esc = (value) =>
   String(value ?? '')
@@ -752,10 +763,11 @@ export function collectWorkbenchStandaloneCss(skeleton, projection) {
 }
 
 /** 独立导出的单壳入口：共享 CSS/JS + 按组件详情分片，不再生成每组件 HTML */
-export function composeWorkbenchStandalonePage(projection, { routes }) {
+export function composeWorkbenchStandalonePage(projection, { routes, theme }) {
   const routesJson = scriptSafeJson(routes);
+  const brand = theme || 'standard';
   return `<!doctype html>
-<html lang="zh-CN" data-brand="cockpit" data-theme="light">
+<html lang="zh-CN" data-brand="${esc(brand)}" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
