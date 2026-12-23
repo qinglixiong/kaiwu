@@ -1,0 +1,1921 @@
+{
+  "schema": "absorb-asset-classes/1",
+  "version": "1.1.0",
+  "note": "内化按资产类型分流的唯一机器可读真源（AC01–AC10）。每类冻结：归位层码（AC02–AC10 对 83 层不重不漏划分，C05 归组合类 AC10）、变体轴与绑定时机、套规划必填列、输入/落位/契约、等价证据与反例、登记与开关、兼容矩阵要求、门禁命令、示例路径与操作卡。门禁 R-CN-30（含设计层领域互斥与项目配置口径）（quality/J06_scripts/脚本/检查内化与教学.mjs）校验本表分区、字段完整性、卡片章节与路径可达；人读总纲与判定树见 governance/J04_skills/技能/内化/references/内化资产类目规程.md。depth 取内化 6 类 DEPTHS：rehost/replatform/refactor/repurchase/retain/retire。",
+  "shared": {
+    "planning_fields": [
+      "套清单",
+      "轴",
+      "契约",
+      "开关与绑定时机",
+      "兼容矩阵",
+      "过渡与退出",
+      "不做清单"
+    ],
+    "evidence_layers": [
+      "L1 代码级：Characterization/Golden Master（含 plant-violation 自证）",
+      "L2 接口级：消费者驱动契约/端口契约（D08/B07/I03）",
+      "L3 业务级：Parallel Run 双跑差异收敛并设切流截止日",
+      "L4 组织级：度量护栏与审计证据（H01 + 交付证据链）"
+    ],
+    "card_sections": [
+      "## 一、归位层码与变体轴",
+      "## 二、套规划模板",
+      "## 三、深度判法",
+      "## 四、输入·落位·契约",
+      "## 五、证据与反例",
+      "## 六、登记·开关·绑定时机",
+      "## 七、兼容矩阵",
+      "## 八、门禁命令",
+      "## 九、示例路径"
+    ],
+    "registration_required_fields": [
+      "name",
+      "asset_classes",
+      "depth",
+      "status",
+      "source",
+      "license_spdx",
+      "owner",
+      "warranty_until",
+      "exit_condition",
+      "isolation"
+    ],
+    "design_domain_rule": "设计层领域互斥·全域唯一源：基础令牌、主题、壳、壳契约、组件、动效、页面/项目各自只拥有自己领域；项目配置只留 shell 与 theme（缺省取 shell.config.mjs 的 design.shell/design.theme），取消 appearance 字段；不设壳自带默认主题、壳×主题兼容矩阵与外观包组合预设；任意壳×任意主题只要守令牌边界即可。"
+  },
+  "classes": [
+    {
+      "id": "AC01",
+      "name": "通用总纲",
+      "en": "General Doctrine",
+      "summary": "跨类公共规程：深度、⓪ 套规划、准入许可、取证、逐文件映射、四层等价证据、登记/保修/ADR/债；不占层码，管所有类。",
+      "layers": [],
+      "default_depth": "refactor",
+      "depth_rules": [
+        {
+          "signal": "需要长期可控、进基线、可换框架",
+          "depth": "refactor"
+        },
+        {
+          "signal": "外部实现可信但只做适配包裹、语义由反腐层翻译",
+          "depth": "replatform"
+        },
+        {
+          "signal": "只需先上线过渡，验收后必重实现",
+          "depth": "rehost"
+        },
+        {
+          "signal": "有多套因、直接换用另一成熟套",
+          "depth": "repurchase"
+        },
+        {
+          "signal": "许可/风险/成本不划算、不引入或明确下线",
+          "depth": "retain / retire"
+        }
+      ],
+      "variant_axes": [],
+      "planning_fields": [
+        "套清单",
+        "轴",
+        "契约",
+        "开关与绑定时机",
+        "兼容矩阵",
+        "过渡与退出",
+        "不做清单"
+      ],
+      "inputs": [
+        "外源项目 URL+commit/tag+快照 sha256",
+        "SPDX 许可与 LICENSE/NOTICE 原文",
+        "风险读数（OpenSSF Scorecard 或人工清单：维护活性/OSV 漏洞/危险 workflow/签名）",
+        "公开规格/文档/行为基线（表现契约、API 契约、页面与交互状态清单）"
+      ],
+      "placement": [
+        {
+          "layer": "全局",
+          "artifact": "套规划表（过目门产物）",
+          "contract": "7 个必填列齐全，逐轴裁定复用/新增/不开轴"
+        },
+        {
+          "layer": "全局",
+          "artifact": "逐文件映射账本",
+          "contract": "每源文件四列：源路径→目标层码/文件→处理方式→依据；状态 verified 才可宣布完成"
+        },
+        {
+          "layer": "全局",
+          "artifact": "内化登记条目 + ADR + 技术债条目",
+          "contract": "schema absorb-registry/1、MADR ADR、tech-debt-ledger/1"
+        }
+      ],
+      "contract": [
+        "内化成果是长期资产、多套并存、配置装配；删除只按用户/开发者价值判断",
+        "等价是底线，增强只在 外圈与横切；内核行为不变",
+        "规格重实现=洁净室重实现：只读公开规格，不复制源码/注释/命名/结构",
+        "同一事实单一承载：口径进本类目与 references，登记进内化登记.json，变体进选型套登记.json"
+      ],
+      "evidence": [
+        "L1 Golden Master（含 plant-violation 自证、两次干净运行逐字节一致）",
+        "L2 端口/协议契约测试",
+        "L3 双跑差异按类别收敛并设切流截止日",
+        "L4 度量护栏与交付证据链",
+        "许可消除证据：provenance 记录读了什么/未复制表达"
+      ],
+      "anti_patterns": [
+        "未过目 ⓪ 套规划就动第一行代码",
+        "把原项目源码直接搬进层目录或边看源码边翻译",
+        "只靠肉眼说表现一样、无对照证据",
+        "把临时方案/刻意差异藏进代码不记技术债",
+        "缺陷/漏洞/错误口径美化成技术债"
+      ],
+      "registration": {
+        "registry": "governance/J02_docs/内化登记.json",
+        "variant_registry": "governance/J02_docs/选型套登记.json",
+        "binding_time": "按类目轴定（构建期/部署期/运行期）",
+        "fields": [
+          "name",
+          "asset_classes",
+          "depth",
+          "status",
+          "source",
+          "license_spdx",
+          "owner",
+          "warranty_until",
+          "exit_condition",
+          "isolation"
+        ]
+      },
+      "compat_matrix": "每类在套规划阶段登记新套×现有套组合（ok/blocked+依据）；feature model 约束 requires/excludes；非法组合门禁红。",
+      "gates": [
+        "node governance/J03_rules/门禁/检查依赖方向.mjs",
+        "node governance/J03_rules/门禁/检查归位判定.mjs",
+        "node quality/J06_scripts/脚本/检查内化与教学.mjs",
+        "node quality/J06_scripts/脚本/检查选型套.mjs"
+      ],
+      "tests": [
+        "platform/quality/I03_test/tests/absorb-asset-classes.test.mjs"
+      ],
+      "card": "governance/J04_skills/技能/内化/references/类目/AC01-通用总纲.md",
+      "example_paths": [
+        "governance/J02_docs/内化登记.json",
+        "governance/J04_skills/技能/内化/references/内化案例/casbin.md",
+        "governance/J02_docs/技术债台账.json"
+      ],
+      "checklist": [
+        "读总纲与对应类目卡，识别资产属于 AC02–AC10 哪一类（可多类）",
+        "出 ⓪ 套规划表并过目",
+        "判深度并完成准入（许可/风险/provenance），缺一停",
+        "取证冻结 Golden Master，建 100% 逐文件映射账本",
+        "按类目落位重实现，同批完成控制面二次内化（AC09）",
+        "补四层等价证据、ADR、技术债、内化登记（含 asset_classes 与 isolation）",
+        "跑本类门禁与 检查全部.mjs，干净提交"
+      ]
+    },
+    {
+      "id": "AC02",
+      "name": "外观设计资产",
+      "en": "Design System & Appearance Assets",
+      "summary": "令牌、主题、壳、壳契约、动效、图标、字体与组件配方（含按钮/表格等组件套）；严格领域互斥、全域唯一源。",
+      "layers": [
+        "A10"
+      ],
+      "default_depth": "refactor",
+      "depth_rules": [
+        {
+          "signal": "原项目 CSS/主题/组件外观需长期可控、可切主题与壳",
+          "depth": "refactor"
+        },
+        {
+          "signal": "外部样式服务或设计工具仅作为远端来源适配",
+          "depth": "replatform"
+        },
+        {
+          "signal": "先以 vendor 静态资源过渡上线",
+          "depth": "rehost"
+        },
+        {
+          "signal": "已有成熟主题/壳套可直接换用",
+          "depth": "repurchase"
+        }
+      ],
+      "variant_axes": [
+        {
+          "axis": "tokens（primitives/semantic）",
+          "binding": "构建期生成，运行期消费 CSS 变量"
+        },
+        {
+          "axis": "theme（themes/<name>/theme.json）",
+          "binding": "运行期（theme 声明/主题选择器）；只覆盖语义令牌值（色/字体/字号/行高/圆角/阴影）"
+        },
+        {
+          "axis": "shell（shells/<recipe>）",
+          "binding": "运行期按项目 shell 声明选择；只拥有区域结构/槽位/壳几何/交互能力/响应式/壳级动效行为/能力声明"
+        },
+        {
+          "axis": "contract（shells/contract）",
+          "binding": "版本化冻结；只拥有槽位词汇/能力状态/策略/版本/报错"
+        },
+        {
+          "axis": "components/<name>/<recipe>",
+          "binding": "构建期绑定组件清单，运行期消费主题令牌；只拥有结构/状态/尺寸/变体/行为/组件级配方"
+        },
+        {
+          "axis": "motion",
+          "binding": "独立令牌与减少动效规范；壳级动效行为归壳、组件级动效归组件，时长/曲线统一取动效令牌"
+        },
+        {
+          "axis": "icons / fonts",
+          "binding": "构建期生成/打包；基础令牌与字体声明归基础令牌域"
+        }
+      ],
+      "planning_fields": [
+        "套清单（tokens/theme/shell/contract/component recipe/icon/font/motion 各几套、目录名）",
+        "轴（各自领域内复用基线/新增变体/不开轴；不做跨域混写）",
+        "契约（DTCG $type/$value、语义槽位名、几何 sh/ca 组、壳槽位 12 槽与能力状态、组件 manifestRef、动效令牌与 reduced-motion 规范）",
+        "开关与绑定时机（项目只配 shell 与 theme；缺省取 shell.config.mjs design.shell/design.theme；theme/shell 运行期切换，前端资源构建期）",
+        "兼容矩阵（不再设壳×主题矩阵；只登记 shell×component recipe×frontend 的同域约束与 requires/excludes，任意壳×任意主题默认允许）",
+        "过渡与退出（双套并存、回退路径、退出条件）",
+        "不做清单（不做的变体与原因，记债）"
+      ],
+      "inputs": [
+        "原项目原始 CSS 变量/主题文件/设计令牌导出（只提取色/字体/字号/行高/圆角/阴影值）",
+        "原项目壳区域结构、槽位、壳几何、响应式断点、交互能力与壳级动效行为",
+        "原项目契约：槽位词汇、能力状态、策略、版本、报错定义",
+        "原项目组件结构、状态（默认/悬停/禁用/聚焦/错误）、尺寸、变体、行为与组件级配方",
+        "原项目独立动效令牌与 prefers-reduced-motion 行为、图标与字体声明",
+        "原项目关键页面同视口截图与 getComputedStyle 读数"
+      ],
+      "placement": [
+        {
+          "layer": "A10",
+          "artifact": "tokens/primitives.json、tokens/semantic.json、tokens/semantic.dark.json",
+          "contract": "DTCG 格式；基础令牌唯一源；组件只消费语义槽位，不写裸值"
+        },
+        {
+          "layer": "A10",
+          "artifact": "themes/<name>/theme.json",
+          "contract": "a10/theme@1 overrides，只覆盖语义令牌值（色/字体/字号/行高/圆角/阴影）；不写布局/槽位/组件结构，不写主题名分支"
+        },
+        {
+          "layer": "A10",
+          "artifact": "shells/<recipe>/{appearance.json,passport.json,look.css,capabilities.json,src/,tests/}",
+          "contract": "只拥有区域结构/槽位/壳几何/交互能力/响应式/壳级动效行为/能力声明；不写死色值、不按主题名分支；目录内 appearance.json 只是壳内部配方，不是项目外观轴"
+        },
+        {
+          "layer": "A10",
+          "artifact": "shells/contract/{shell-contract.json,container-adapter.contract.json}",
+          "contract": "契约唯一源：槽位词汇/能力状态/策略/版本/报错；不含样式值或业务语义"
+        },
+        {
+          "layer": "A10",
+          "artifact": "components/<name>/<recipe>/{appearance.json,look.css,passport.json}",
+          "contract": "只拥有结构/状态/尺寸/变体/行为/组件级配方；消费主题令牌；组件 appearance.json 仅为内部配方，不是项目外观轴"
+        },
+        {
+          "layer": "A10",
+          "artifact": "icons/、tokens 动效令牌与字体声明",
+          "contract": "动效令牌与减少动效规范独立；24 网格 2px 描边 currentColor"
+        },
+        {
+          "layer": "A01/A02/A08",
+          "artifact": "组件结构契约/交互控制器/宿主薄绑定",
+          "contract": "结构→A01、行为→A02、绑定→A08；A10 不承载行为与绑定（跨类 AC03）"
+        }
+      ],
+      "contract": [
+        "设计层领域互斥、全域唯一源：基础令牌/主题/壳/壳契约/组件/动效/页面与项目各只拥有自己领域，不跨域抢写",
+        "主题只覆盖语义令牌值（色/字体/字号/行高/圆角/阴影），不写布局、槽位、组件结构",
+        "壳只管区域结构/槽位/壳几何/交互能力/响应式/壳级动效行为/能力声明，不写死色值、不按主题名分支、不自带默认主题",
+        "组件只管结构/状态/尺寸/变体/行为/组件级配方，消费主题令牌；契约只管槽位词汇/能力状态/策略/版本/报错",
+        "任意壳×任意主题默认允许，不设壳×主题兼容矩阵、不设外观包组合预设，只要守令牌边界即可",
+        "项目配置只留 shell 与 theme，缺省取 shell.config.mjs 的 design.shell/design.theme；不再有项目 appearance 字段",
+        "验收台默认壳保留原样；驾驶舱五区是可选第二套壳/壳变体，不是主题",
+        "组件只消费语义槽位 var(--…)，同槽位在主题/组件配方用 overrides 覆盖；壳与壳内配方不得解释主题名"
+      ],
+      "evidence": [
+        "表现契约 + 同视口同状态并排截图/像素差异阈值",
+        "关键节点 DOM 结构/类名/计算样式/几何盒/动效时长与缓动读数对照",
+        "DTCG 令牌校验、主题核心语义角色覆盖与对比度（亮/暗各算）",
+        "域边界审计：主题无布局/槽位/组件结构键；壳无硬编码色值与主题名分支；组件无裸色值",
+        "组件一致性测试与展台预览；壳层内测试与冻结基线指纹一致",
+        "项目配置只含 shell/theme（缺省回落 shell.config.mjs）的配置证据"
+      ],
+      "anti_patterns": [
+        "用新写的简化壳/页面替代原项目，外观差不多",
+        "把原设计资产留在 absorbed/vendor，运行时仍走简化令牌/壳",
+        "主题里写布局/槽位/组件结构，或按主题名在壳里写 if/branch",
+        "壳里写死 #hex/px 色值或自带默认主题（如 shell-default-theme）",
+        "组件样式写死裸值、绕过主题令牌，或另立 CSS 体系",
+        "给壳×主题设兼容矩阵/外观包组合预设，或用项目 appearance 字段承载主题",
+        "把驾驶舱五区当成主题实现，或把验收台默认壳改造成别种外观",
+        "为了统一把 console/cooladmin 等壳套合并成一套外观",
+        "只改 A10 而 A01 契约缺 manifestRef 或组件缺能力矩阵"
+      ],
+      "registration": {
+        "registry": "governance/J02_docs/内化登记.json",
+        "variant_registry": "governance/J02_docs/选型套登记.json",
+        "binding_time": "theme/shell 运行期按项目声明；tokens 生成与前端资源构建期",
+        "fields": [
+          "name",
+          "asset_classes（含 AC02）",
+          "depth",
+          "source",
+          "license_spdx",
+          "isolation",
+          "选型套登记：point/baseline_fingerprint/variants(exit_condition)/compat.axes；壳×主题不设兼容矩阵"
+        ]
+      },
+      "compat_matrix": "不设壳×主题兼容矩阵、不设外观包组合预设，任意壳×任意主题默认 ok（守令牌边界即可）；仅登记 shell×component recipe×frontend 的同域 requires/excludes，新套只写差异、基线字节不动（R-CN-16/17）。",
+      "gates": [
+        "node governance/J03_rules/门禁/检查设计系统.mjs",
+        "node governance/J03_rules/门禁/检查令牌格式.mjs",
+        "node governance/J03_rules/门禁/检查主题.mjs",
+        "node governance/J03_rules/门禁/检查组件清单.mjs",
+        "node governance/J03_rules/门禁/检查组件消费与展台.mjs",
+        "node governance/J03_rules/门禁/检查组件内化.mjs",
+        "node governance/J03_rules/门禁/检查壳契约.mjs",
+        "node governance/J03_rules/门禁/检查壳节奏.mjs",
+        "node quality/J06_scripts/脚本/检查对比度.mjs",
+        "node governance/J03_rules/门禁/检查图标.mjs",
+        "node quality/J06_scripts/脚本/检查节奏.mjs",
+        "node governance/J03_rules/门禁/检查原生控件残留.mjs",
+        "node quality/J06_scripts/脚本/检查选型套.mjs"
+      ],
+      "tests": [
+        "platform/design-system/A10_design_system/shells/console/tests/shell.test.mjs",
+        "platform/design-system/A10_design_system/shells/cooladmin/tests/shell.test.mjs",
+        "platform/design-system/A08_rendering/tests/standard-hosts.test.mjs",
+        "platform/quality/I03_test/tests/components/button.conformance.test.mjs",
+        "platform/quality/I03_test/tests/components/table.conformance.test.mjs"
+      ],
+      "card": "governance/J04_skills/技能/内化/references/类目/AC02-外观设计资产.md",
+      "example_paths": [
+        "design-system/A10_design_system/themes/admin-blue",
+        "design-system/A10_design_system/shells/cooladmin",
+        "design-system/A10_design_system/shells/console",
+        "design-system/A10_design_system/components/table/default",
+        "design-system/A10_design_system/components/button/default",
+        "design-system/A10_design_system/tokens/semantic.json"
+      ],
+      "checklist": [
+        "识别对象：令牌/主题/壳/组件配方/动效/图标/字体（可多套同批）",
+        "冻结 Golden Master：截图+DOM+计算样式+几何+动效 token 原文",
+        "填 ⓪ 套规划（含 shell×theme×组件兼容矩阵与绑定时机）",
+        "写逐文件映射：原样式文件→A10 目标件；结构→A01，行为→A02，绑定→A08",
+        "值照原、格式按 A10 落盘：DTCG 令牌→主题 overrides→壳/组件 appearance/look.css→清单/护照",
+        "补表现对照证据与一致性测试；跑本类门禁与 检查全部.mjs",
+        "登记内化登记（asset_classes 含 AC02）+ 选型套登记 + ADR/债"
+      ],
+      "design_domain_boundary": {
+        "principle": "领域互斥·全域唯一源",
+        "domains": {
+          "base_tokens": {
+            "owns": [
+              "原始令牌",
+              "语义令牌名",
+              "字体声明"
+            ],
+            "forbids": [
+              "组件/壳私有结构",
+              "按主题名分支"
+            ]
+          },
+          "theme": {
+            "owns": [
+              "语义令牌值：色",
+              "字体",
+              "字号",
+              "行高",
+              "圆角",
+              "阴影"
+            ],
+            "forbids": [
+              "布局",
+              "槽位",
+              "组件结构",
+              "壳几何",
+              "壳能力",
+              "主题名分支逻辑"
+            ]
+          },
+          "shell": {
+            "owns": [
+              "区域结构",
+              "槽位",
+              "壳几何",
+              "交互能力",
+              "响应式",
+              "壳级动效行为",
+              "能力声明"
+            ],
+            "forbids": [
+              "硬编码色值",
+              "按主题名分支",
+              "自带默认主题",
+              "组件内部配方"
+            ]
+          },
+          "contract": {
+            "owns": [
+              "槽位词汇",
+              "能力状态",
+              "策略",
+              "版本",
+              "报错"
+            ],
+            "forbids": [
+              "样式值",
+              "业务规则",
+              "主题语义"
+            ]
+          },
+          "component": {
+            "owns": [
+              "结构",
+              "状态",
+              "尺寸",
+              "变体",
+              "行为",
+              "组件级配方"
+            ],
+            "forbids": [
+              "裸色值",
+              "绕过主题令牌",
+              "壳布局/槽位"
+            ]
+          },
+          "motion": {
+            "owns": [
+              "动效令牌",
+              "减少动效规范"
+            ],
+            "forbids": [
+              "壳或组件私自硬编码时长曲线"
+            ]
+          },
+          "page_project": {
+            "owns": [
+              "页面视图",
+              "路由",
+              "项目声明"
+            ],
+            "forbids": [
+              "主题实现细节",
+              "壳内部结构实现",
+              "appearance 字段"
+            ]
+          }
+        },
+        "project_config": {
+          "allowed_fields": [
+            "shell",
+            "theme"
+          ],
+          "defaults_from": [
+            "shell.config.mjs design.shell",
+            "shell.config.mjs design.theme"
+          ],
+          "removed_fields": [
+            "appearance"
+          ],
+          "rules": [
+            "项目 project.json 只声明 shell 与 theme，缺省取 shell.config.mjs 的 design.shell/design.theme",
+            "取消项目 appearance 字段；壳目录内 appearance.json 与组件 appearance.json 只是内部配方，不是项目外观轴",
+            "不设壳自带默认主题、不设壳×主题兼容矩阵、不设外观包组合预设",
+            "任意壳×任意主题只要守令牌边界即可；验收台默认壳保留原样",
+            "驾驶舱五区是可选第二套壳/壳变体，不是主题"
+          ]
+        }
+      }
+    },
+    {
+      "id": "AC03",
+      "name": "页面与前端资产",
+      "en": "Pages & Frontend Assets",
+      "summary": "A01–A09：模板/路由/交互/状态/用例/端侧计算/数据访问/本地存储/多宿主绑定。",
+      "layers": [
+        "A01",
+        "A02",
+        "A03",
+        "A04",
+        "A05",
+        "A06",
+        "A07",
+        "A08",
+        "A09"
+      ],
+      "default_depth": "refactor",
+      "depth_rules": [
+        {
+          "signal": "原项目页面/组件树/交互需要按我们骨架长期演进",
+          "depth": "refactor"
+        },
+        {
+          "signal": "原前端框架产物整体以 iframe/micro-frontend 包裹过渡",
+          "depth": "replatform"
+        },
+        {
+          "signal": "先静态托管原前端蒸馏产物过渡",
+          "depth": "rehost"
+        },
+        {
+          "signal": "已有成熟页面模板/组件套可直接换用",
+          "depth": "repurchase"
+        }
+      ],
+      "variant_axes": [
+        {
+          "axis": "frontend 框架与绑定（A08/A09）",
+          "binding": "构建期绑定（React/Vue/WebComponents 薄绑定按项目选）"
+        },
+        {
+          "axis": "页面模板与布局（A01）",
+          "binding": "业务自填（b），不是变体套；可复用模板走 J05"
+        },
+        {
+          "axis": "交互控制器（A02）与状态（A03）",
+          "binding": "运行期装配，框架无关内核"
+        },
+        {
+          "axis": "端侧计算（A05）/数据访问（A06）/本地存储（A07）",
+          "binding": "运行期具体实现替换（端口/适配器）"
+        },
+        {
+          "axis": "端侧用例（A04）",
+          "binding": "业务自填（b），只编排流程不写业务规则"
+        }
+      ],
+      "planning_fields": [
+        "套清单（页面模板/组件结构/交互控制器/状态机/数据访问适配/绑定宿主）",
+        "轴（框架绑定、页面模板、数据访问实现分别复用/新增/不开轴）",
+        "契约（A01 页面模型与组件结构契约 manifestRef、A02 意图词表与键位、A03 state 形状、A05 纯函数签名、A06 端口）",
+        "开关与绑定时机（多宿主薄绑定构建期/运行时注入；数据访问运行期装配）",
+        "兼容矩阵（组件套×宿主×页面模板×权限套）",
+        "过渡与退出（旧页面并存/路由灰度/回退）",
+        "不做清单（不迁的页面/交互/端侧能力及原因）"
+      ],
+      "inputs": [
+        "原项目路由表、页面结构、组件树、布局与断点",
+        "交互事件/快捷键/焦点策略/无障碍行为",
+        "端侧状态与提交→校验→保存→跳转流程",
+        "排序/筛选/合计/即时校验等端侧计算",
+        "API 调用与本地持久化/离线缓存行为"
+      ],
+      "placement": [
+        {
+          "layer": "A01",
+          "artifact": "页面视图与组件结构契约（页面模型）",
+          "contract": "契约只存结构与语义，不存外观/令牌；通过 manifestRef 指向 A10 清单；页面返回页面模型"
+        },
+        {
+          "layer": "A02",
+          "artifact": "框架无关交互控制器与意图契约",
+          "contract": "{对象}.{动词} 意图词表；无 DOM/框架/IO 副作用；键位/焦点/APG 对齐"
+        },
+        {
+          "layer": "A03",
+          "artifact": "端侧状态模块",
+          "contract": "单向数据流，只存 UI 态；权限真源在后端 D09"
+        },
+        {
+          "layer": "A04",
+          "artifact": "端侧用例编排",
+          "contract": "只编排流程不写业务规则；调 A06/D08 端口"
+        },
+        {
+          "layer": "A05",
+          "artifact": "端侧纯计算函数",
+          "contract": "纯函数、无 IO；通用计算留端侧，业务规则进 D 域"
+        },
+        {
+          "layer": "A06",
+          "artifact": "数据访问客户端适配",
+          "contract": "端口式封装，换后端只换此处实现"
+        },
+        {
+          "layer": "A07",
+          "artifact": "本地持久化/离线缓存",
+          "contract": "Schema 版本化、幂等与冲突策略显式"
+        },
+        {
+          "layer": "A08",
+          "artifact": "多宿主薄绑定（DOM/React/Vue/RN/WebComponents）",
+          "contract": "统一无头内核 + 标准门面 + 宿主薄绑定；框架由调用方注入，不复制框架组件"
+        },
+        {
+          "layer": "A09",
+          "artifact": "平台适配",
+          "contract": "渲染平台差异隔离；不改变上层契约"
+        }
+      ],
+      "contract": [
+        "A01 纯视图 + manifestRef；A02 纯行为；A03 状态；A05 纯计算；A08 只做薄绑定；页面不写主题实现细节",
+        "组件结构→A01、交互/状态→A02/A03、外观→A10、宿主→A08 一次内化处处复用",
+        "页面不写壳布局类/壳指令属性/查询壳节点；不得裸 VNode 直返（走页面模型）",
+        "端侧不算权限、不写业务规则；业务规则归 D，权限判定归 D09"
+      ],
+      "evidence": [
+        "Golden Master：路由/页面/状态/交互流截图与结构对照",
+        "A01 页面模型覆盖率 100% 与组件结构契约一致性测试",
+        "A02 键位/焦点/APG 行为测试；A05 计算双跑差异=0",
+        "多宿主冒烟（静态/Fetch/Edge/Serverless）与客户端运行时水合测试",
+        "接口契约（A06 端口）与本地存储迁移/离线冲突测试"
+      ],
+      "anti_patterns": [
+        "直接搬原 .vue/.tsx 源码或整段复制框架组件进项目",
+        "另起第二套渲染器/第二套组件宇宙",
+        "业务规则写进前端组件或 A02 控制器",
+        "页面直接写壳布局类、querySelector 壳节点、裸返 VNode",
+        "权限判定藏在视图里而非调 D09",
+        "端侧计算与业务规则混为一谈"
+      ],
+      "registration": {
+        "registry": "governance/J02_docs/内化登记.json",
+        "variant_registry": "governance/J02_docs/选型套登记.json",
+        "binding_time": "框架/宿主绑定构建期；页面与状态运行期；数据访问运行期装配",
+        "fields": [
+          "name",
+          "asset_classes（含 AC03）",
+          "depth",
+          "source",
+          "license_spdx",
+          "isolation（kernel_layers 可含 A05 须 ADR 说明）",
+          "选型套登记（仅新变体时）"
+        ]
+      },
+      "compat_matrix": "必填 组件套×宿主框架×页面模板×权限套 组合矩阵；A05 纯计算内核不得依赖框架/IO；新套不改基线字节。",
+      "gates": [
+        "node governance/J03_rules/门禁/检查视图.mjs",
+        "node governance/J03_rules/门禁/检查交互.mjs",
+        "node governance/J03_rules/门禁/检查组件内化.mjs",
+        "node governance/J03_rules/门禁/检查依赖方向.mjs",
+        "node governance/J03_rules/门禁/检查壳契约.mjs",
+        "node governance/J03_rules/门禁/检查原生控件残留.mjs"
+      ],
+      "tests": [
+        "platform/app-shell/A01_view/tests/page-model.test.mjs",
+        "platform/app-shell/A01_view/tests/headless-render.test.mjs",
+        "platform/design-system/A02_interaction/tests/headless-controllers.test.mjs",
+        "platform/client-runtime/A03_state/tests/state.test.mjs",
+        "platform/client-runtime/A06_data_access/tests/crud_client.test.mjs",
+        "platform/design-system/A08_rendering/tests/standard-hosts.test.mjs"
+      ],
+      "card": "governance/J04_skills/技能/内化/references/类目/AC03-页面与前端资产.md",
+      "example_paths": [
+        "app-shell/A01_view",
+        "design-system/A02_interaction",
+        "client-runtime/A03_state",
+        "client-runtime/A05_compute",
+        "client-runtime/A06_data_access",
+        "client-runtime/A07_local_storage",
+        "design-system/A08_rendering",
+        "client-runtime/A09_platform_adapter"
+      ],
+      "checklist": [
+        "识别对象归 A01–A09（页面模板/交互/状态/用例/计算/数据访问/存储/绑定/平台适配）",
+        "冻结路由/页面/交互状态/数据流 Golden Master，写表现契约与 API 契约",
+        "填 ⓪ 套规划（宿主、模板、数据访问轴与绑定时机）",
+        "逐文件映射账本：模板→A01、事件/键位→A02、状态→A03、流程→A04、计算→A05、调接口→A06、本地存→A07、绑定→A08",
+        "内核优先：先 A05/A03/A02 无头内核与测试，再 A01 声明式结构、A06/A07 适配、A08 薄绑定",
+        "跑表现对照+多宿主冒烟+行为测试；登记与门禁全绿"
+      ]
+    },
+    {
+      "id": "AC04",
+      "name": "领域与权限资产",
+      "en": "Domain & Policy Assets",
+      "summary": "C01–C04 应用服务/工作流/事务/调度，D01–D09 领域内核与可插拔策略（含权限/数据范围/菜单模型套）。",
+      "layers": [
+        "C01",
+        "C02",
+        "C03",
+        "C04",
+        "D01",
+        "D02",
+        "D03",
+        "D04",
+        "D05",
+        "D06",
+        "D07",
+        "D08",
+        "D09"
+      ],
+      "default_depth": "refactor",
+      "depth_rules": [
+        {
+          "signal": "业务规则/权限判定需长期可控、可单测、可换框架与存储",
+          "depth": "refactor"
+        },
+        {
+          "signal": "外部规则引擎经 ACL 适配且语义不改",
+          "depth": "replatform"
+        },
+        {
+          "signal": "规则仅作参考、不进入运行时",
+          "depth": "retain"
+        }
+      ],
+      "variant_axes": [
+        {
+          "axis": "权限内核/菜单模型（D09）",
+          "binding": "运行期按配置/开关装配（如 permissionSet）"
+        },
+        {
+          "axis": "端口契约（D08）",
+          "binding": "冻结契约，版本化演进；换实现不改契约"
+        },
+        {
+          "axis": "工作流/调度/事务编排（C02/C03/C04）",
+          "binding": "业务自填（b），按需装配"
+        },
+        {
+          "axis": "领域服务/聚合/实体/值对象/事件（D01–D05）",
+          "binding": "业务自填（b），内核纯函数"
+        }
+      ],
+      "planning_fields": [
+        "套清单（权限/数据范围/菜单模型/领域规则套）",
+        "轴（权限内核套、策略规则套分别复用基线/新增变体/不开轴）",
+        "契约（D08 端口签名、D09 策略纯函数签名、意图词表、数据范围枚举）",
+        "开关与绑定时机（运行期配置选择权限套；C05 注入）",
+        "兼容矩阵（权限套×项目/种子口径×消费者）",
+        "过渡与退出（双套并存、消费方切换、回退、退出条件）",
+        "不做清单（不做的规则/不迁移的旧语义）"
+      ],
+      "inputs": [
+        "原项目业务规则、权限点/角色/菜单/按钮权限模型、数据范围规则",
+        "请求处理编排、工作流/审批/定时任务/事务补偿行为",
+        "领域对象、不变量、领域事件、外部概念翻译边界",
+        "原实现测试夹具与行为样例（用于 Golden Master 与双跑）"
+      ],
+      "placement": [
+        {
+          "layer": "C01",
+          "artifact": "应用服务用例编排",
+          "contract": "只编排调领域能力，不写业务规则"
+        },
+        {
+          "layer": "C02/C03/C04",
+          "artifact": "工作流编排/事务协调/任务调度",
+          "contract": "无则不留；跨步一致性与补偿显式"
+        },
+        {
+          "layer": "D01",
+          "artifact": "领域服务（无状态纯逻辑）",
+          "contract": "业务规则主体；守卫内容用 D06 原语表达"
+        },
+        {
+          "layer": "D02-D05",
+          "artifact": "聚合/实体/值对象/领域事件",
+          "contract": "一致性边界、有身份对象、不可变值、事件命名"
+        },
+        {
+          "layer": "D06",
+          "artifact": "不变量纯校验原语",
+          "contract": "只放原语，不放业务内容；机制与内容分家"
+        },
+        {
+          "layer": "D07",
+          "artifact": "限界上下文反腐接口",
+          "contract": "外部语义在此翻译，内核不认外部名"
+        },
+        {
+          "layer": "D08",
+          "artifact": "端口契约",
+          "contract": "冻结接口，换实现不改契约；只读改走提案队列"
+        },
+        {
+          "layer": "D09",
+          "artifact": "可插拔策略套（sets/<name>）",
+          "contract": "纯函数规则集；多套并存按配置装配；不得 import 框架/IO"
+        }
+      ],
+      "contract": [
+        "内核 D/C 纯性：禁外部包、node 内置、IO/时间/随机/日志副作用（R-ARCH-02/03）",
+        "依赖只朝内：E/F/G → D；A/B → C → D；C05 唯一认识所有层",
+        "机制与内容分家：D06 原语、D01 内容、D09 策略",
+        "权限判定走 D09，表现层只调用（如 v-permission 指令）；业务只认封闭意图词 view/write"
+      ],
+      "evidence": [
+        "L1 Golden Master：原规则实现跑出基线语料，含边界/错误态；plant-violation 自证",
+        "L2 D08 端口契约测试与权限套等价测试",
+        "L3 双跑：原/新规则对同一输入返回差异=0（覆盖组合矩阵）",
+        "L4 规则覆盖率与审计证据；技术债登记刻意差异"
+      ],
+      "anti_patterns": [
+        "框架 import/IO 出现在 D/C 内核（检查依赖方向会红）",
+        "业务守卫内容塞进 D06 原语层",
+        "权限判定写进业务代码或前端视图",
+        "换权限套需要改业务代码或改 D08 端口签名",
+        "边看源码边翻译导致衍生作品",
+        "临时规则差异不登记 ADR/债"
+      ],
+      "registration": {
+        "registry": "governance/J02_docs/内化登记.json",
+        "variant_registry": "governance/J02_docs/选型套登记.json",
+        "binding_time": "运行期配置装配（C05/compose）；基线套字节冻结",
+        "fields": [
+          "name",
+          "asset_classes（含 AC04）",
+          "depth",
+          "source",
+          "license_spdx",
+          "isolation.kernel_layers（Dxx/Cxx）/port_contract/adapters/forbidden_imports/verify_command",
+          "选型套登记（权限套：point=D09_permission_rules、variants、compat.matrix、开关）"
+        ]
+      },
+      "compat_matrix": "权限套×消费者/项目×种子口径逐格 ok/blocked+依据；共享内核（如 casbin model/policy/enforcer）不入变体轴；非法组合门禁红。",
+      "gates": [
+        "node governance/J03_rules/门禁/检查依赖方向.mjs",
+        "node governance/J03_rules/门禁/检查归位判定.mjs",
+        "node governance/J03_rules/门禁/检查语义边界.mjs",
+        "node governance/J03_rules/门禁/检查业务装配套.mjs",
+        "node quality/J06_scripts/脚本/检查选型套.mjs",
+        "node quality/J06_scripts/脚本/检查内化与教学.mjs"
+      ],
+      "tests": [
+        "platform/iam/D09_policy/tests/policy-kernel.test.mjs",
+        "platform/iam/D09_policy/tests/permission-set-equivalence.test.mjs",
+        "platform/iam/D09_policy/tests/data-scope.test.mjs",
+        "platform/iam/D09_policy/tests/menu-model.test.mjs",
+        "platform/iam/F04_auth/tests/policy-parity.test.mjs"
+      ],
+      "card": "governance/J04_skills/技能/内化/references/类目/AC04-领域与权限资产.md",
+      "example_paths": [
+        "iam/D09_policy/src/sets/scaffold",
+        "iam/D09_policy/src/sets/cooladmin",
+        "contracts/D08_port/contracts/auth.md",
+        "resource-engine/D01_service",
+        "resource-engine/C01_service"
+      ],
+      "checklist": [
+        "识别规则/权限/编排对象并归位 C01–C04 / D01–D09",
+        "判断深度：长期规则套默认 refactor；只做参考则 retain",
+        "填 ⓪ 套规划（权限内核套/策略套/兼容矩阵/开关与装配时机）",
+        "冻结规则 Golden Master 与端口契约，写逐文件映射账本",
+        "先写纯内核（D 域纯函数+层内测试），再写 C 编排，最后 C05 装配注入",
+        "双跑差异=0（含边界/错误态），跑 检查依赖方向 与语义边界",
+        "登记内化登记（asset_classes 含 AC04 + isolation）+ 选型套 + ADR/债"
+      ]
+    },
+    {
+      "id": "AC05",
+      "name": "数据认证集成资产",
+      "en": "Data, Auth & Integration Assets",
+      "summary": "E01–E09 仓储到持久化/缓存/读模型/事件存储/搜索/迁移/复制，F01–F07 认证授权/消息/RPC/外部集成/对象存储/通知/内核能力，B01–B07 合约与边缘入口。",
+      "layers": [
+        "E01",
+        "E02",
+        "E03",
+        "E04",
+        "E05",
+        "E06",
+        "E07",
+        "E08",
+        "E09",
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "F06",
+        "F07",
+        "B01",
+        "B02",
+        "B03",
+        "B04",
+        "B05",
+        "B06",
+        "B07"
+      ],
+      "default_depth": "refactor",
+      "depth_rules": [
+        {
+          "signal": "数据/认证/集成驱动需长期可控、可换实现",
+          "depth": "refactor"
+        },
+        {
+          "signal": "外部服务/SaaS SDk 语义不合，用适配器+ACL 包裹",
+          "depth": "replatform"
+        },
+        {
+          "signal": "先 vendor 驱动跑通、后续重实现",
+          "depth": "rehost"
+        },
+        {
+          "signal": "已有成熟驱动/契约套直接换用",
+          "depth": "repurchase"
+        },
+        {
+          "signal": "平台提供的层（B01/B02/B04 等）不写代码，只登记",
+          "depth": "retain / retire"
+        }
+      ],
+      "variant_axes": [
+        {
+          "axis": "data 适配（E04）",
+          "binding": "运行期装配（remote/local/memory/sqlite/postgres/turso/kv/sql）"
+        },
+        {
+          "axis": "auth 适配（F04）",
+          "binding": "运行期装配（remote/betterauth/kv/local）；契约冻结"
+        },
+        {
+          "axis": "缓存/读模型/事件存储/搜索/迁移/复制（E03/E05–E09）",
+          "binding": "运行期装配；按需启用"
+        },
+        {
+          "axis": "消息总线/RPC/集成 ACL/对象存储/通知（F01/F02/F03/F05/F06）",
+          "binding": "运行期装配；外部调用经反腐层"
+        },
+        {
+          "axis": "协议与契约（B07）/端口（D08）",
+          "binding": "契约版本化冻结"
+        },
+        {
+          "axis": "边缘入口（B03/B05/B06）",
+          "binding": "部署期/平台提供"
+        }
+      ],
+      "planning_fields": [
+        "套清单（数据驱动/认证适配/契约套/集成适配器各几套）",
+        "轴（data/auth/cache/integration 分别复用基线/新增变体/不开轴）",
+        "契约（DataSource 形状、B07/D08 契约、auth 契约、消息信封、错误体）",
+        "开关与绑定时机（运行期配置/依赖注入；部署期入口形态）",
+        "兼容矩阵（数据源×项目×认证方式×多源组合）",
+        "过渡与退出（双套并存、数据对账、回退、退出条件）",
+        "不做清单（不接的外部服务/不做的驱动）"
+      ],
+      "inputs": [
+        "原项目数据库 schema/迁移脚本/ORM 映射/查询与分页/缓存策略",
+        "原项目登录/会话/RBAC/OAuth 行为与错误码",
+        "原项目外部 API/SDK 调用、消息与回调、文件与通知行为",
+        "API 出入参/错误码基线、数据对账样本（Golden Master）"
+      ],
+      "placement": [
+        {
+          "layer": "E01",
+          "artifact": "仓储抽象",
+          "contract": "接口与实现分离；业务只依赖端口"
+        },
+        {
+          "layer": "E02",
+          "artifact": "ORM/表映射",
+          "contract": "对象↔表映射；换库只换 E04"
+        },
+        {
+          "layer": "E04",
+          "artifact": "持久化引擎驱动适配",
+          "contract": "统一 DataSource 端口形状（get/list/save/remove + 可选事务/查询）"
+        },
+        {
+          "layer": "E03/E05/E06/E07/E08/E09",
+          "artifact": "缓存/读模型/事件存储/搜索索引/迁移/复制",
+          "contract": "各司其职；迁移可回滚；派生侧不改变写侧内核"
+        },
+        {
+          "layer": "F04",
+          "artifact": "认证授权适配与契约",
+          "contract": "会话/登录流程；权限判定归 D09，F04 只做认证装配"
+        },
+        {
+          "layer": "F01/F02/F03/F05/F06",
+          "artifact": "消息/RPC/外部集成 ACL/对象存储/通知",
+          "contract": "外部模型经 ACL 翻译；契约与安全性显式"
+        },
+        {
+          "layer": "F07",
+          "artifact": "内核能力原语（时钟/ID/随机/加解密）",
+          "contract": "可替换接口；内核不直接读系统时间/随机"
+        },
+        {
+          "layer": "B07",
+          "artifact": "协议与契约（DTO/Schema/错误体）",
+          "contract": "内部字段/格式稳定；契约测试守门"
+        },
+        {
+          "layer": "B01–B06",
+          "artifact": "DNS/CDN/边缘计算/负载均衡/API 网关/BFF",
+          "contract": "B01/B02/B04 平台提供只登记；B03/B05/B06 按部署形态配置或薄实现"
+        }
+      ],
+      "contract": [
+        "业务只经 D08 端口；换/加存储业务 0 改动（R-ARCH-04）",
+        "认证走适配器，权限判定走 D09，auth.md 契约冻结不改签名",
+        "外部模型经 ACL 翻译，内核不认外部语义；B07/D08 契约只读，变更走提案队列",
+        "错误体形状冻结：{error, code?, fields?}，稳定字符串码与 HTTP 映射有契约测试"
+      ],
+      "evidence": [
+        "L1 Golden Master：旧实现查询/会话/集成结果语料",
+        "L2 DataSource/auth/B07 契约测试与适配器契约套件",
+        "L3 双跑：新旧实现同请求结果差异=0；数据对账（行数/校验和/关键字段）",
+        "L4 审计与迁移回滚演练证据；性能/故障注入证据（超时/重试/降级）"
+      ],
+      "anti_patterns": [
+        "业务直接 import E04/F04 具体驱动，绕过 D08 端口",
+        "把外部 SDK 类型/错误码直接透传进内核",
+        "认证适配器里做权限判定（应在 D09）",
+        "换库需要改业务或 E02 契约",
+        "迁移只能单向不可回滚、无数据对账",
+        "把平台提供的 B01/B02/B04 在项目里建目录写代码"
+      ],
+      "registration": {
+        "registry": "governance/J02_docs/内化登记.json",
+        "variant_registry": "governance/J02_docs/选型套登记.json",
+        "binding_time": "数据/认证/集成适配运行期装配；入口形态与 B 域部署期；契约版本化",
+        "fields": [
+          "name",
+          "asset_classes（含 AC05）",
+          "depth",
+          "source",
+          "license_spdx",
+          "isolation（kernel_layers / port_contract / adapters / forbidden_imports / verify_command）",
+          "选型套登记（仅新变体时）"
+        ]
+      },
+      "compat_matrix": "必填 数据源×认证方式×项目/多源组合 逐格 ok/blocked+依据；端口契约版本兼容（breaking change 升 major）；非法组合门禁红。",
+      "gates": [
+        "node governance/J03_rules/门禁/检查依赖方向.mjs",
+        "node governance/J03_rules/门禁/检查语义边界.mjs",
+        "node governance/J03_rules/门禁/检查业务装配套.mjs",
+        "node governance/J03_rules/门禁/检查系统依赖对账.mjs",
+        "node governance/J03_rules/门禁/检查密钥.mjs"
+      ],
+      "tests": [
+        "platform/data/E04_persistence/tests/data-source-contract.test.mjs",
+        "platform/iam/F04_auth/tests/auth-contract.test.mjs",
+        "platform/contracts/B07_contract/tests/resource-contract.test.mjs",
+        "platform/contracts/B07_contract/tests/action-error-contract.test.mjs",
+        "platform/integration/F03_integration/tests/integration.test.mjs"
+      ],
+      "card": "governance/J04_skills/技能/内化/references/类目/AC05-数据认证集成资产.md",
+      "example_paths": [
+        "data/E04_persistence",
+        "iam/F04_auth",
+        "contracts/B07_contract",
+        "contracts/D08_port/contracts/auth.md",
+        "integration/F03_integration",
+        "integration/B05_api_gateway"
+      ],
+      "checklist": [
+        "识别对象归 E/F/B（数据/认证/集成/契约/边缘入口）",
+        "判深度；平台提供的 B01/B02/B04 只登记不写代码",
+        "填 ⓪ 套规划（数据驱动/认证适配/契约轴、开关与装配时机、兼容矩阵）",
+        "冻结端口与契约基线（DataSource/auth/B07），建逐文件映射账本",
+        "先落 E01/E02 抽象与 E04 适配、F04 认证、F07 原语，再落外部集成 ACL",
+        "双跑+数据对账+契约测试+故障注入；跑依赖方向与业务装配套门禁",
+        "登记内化登记（asset_classes 含 AC05 + isolation）+ 选型套（如新变体）+ ADR/债"
+      ]
+    },
+    {
+      "id": "AC06",
+      "name": "横切资产",
+      "en": "Cross-Cutting Assets",
+      "summary": "H01–H08：可观测/配置/开关/安全/弹性/幂等并发/国际化/隐私；全部 u，不开变体，只做增强与接入。",
+      "layers": [
+        "H01",
+        "H02",
+        "H03",
+        "H04",
+        "H05",
+        "H06",
+        "H07",
+        "H08"
+      ],
+      "default_depth": "refactor",
+      "depth_rules": [
+        {
+          "signal": "横切能力需要接入骨架并长期演进",
+          "depth": "refactor"
+        },
+        {
+          "signal": "外部 SDK 以中间件/适配器接入（如日志/监控供应商）",
+          "depth": "replatform"
+        },
+        {
+          "signal": "只做能力盘点、不引入",
+          "depth": "retain"
+        }
+      ],
+      "variant_axes": [
+        {
+          "axis": "无变体轴（全部 u 内核层）",
+          "binding": "接入点由 C05 装配；开关 H03 运行期；配置 H02 部署期"
+        }
+      ],
+      "planning_fields": [
+        "套清单（接入哪些 H 层、以何形式接入为增强）",
+        "轴（不开变体：u 层只做增强/接入判定）",
+        "契约（日志/指标/trace 字段、配置 schema、开关命名、幂等键、i18n 资源键、脱敏规则）",
+        "开关与绑定时机（H03 运行期；H02 部署期；H01 旁路装配）",
+        "兼容矩阵（增强×现有行为：正常路径结果不变）",
+        "过渡与退出（可关闭/降级、回退路径）",
+        "不做清单（不接入的横切能力与原因）"
+      ],
+      "inputs": [
+        "原项目日志/指标/告警、配置项与环境变量、功能开关",
+        "输入校验/注入防护/密钥使用、重试/超时/熔断/限流",
+        "幂等键/并发控制、i18n 资源与地区格式、隐私脱敏与留存删除"
+      ],
+      "placement": [
+        {
+          "layer": "H01",
+          "artifact": "结构化日志/指标/链路（纯旁路）",
+          "contract": "不参与业务判定；requestId 透传"
+        },
+        {
+          "layer": "H02",
+          "artifact": "配置 schema 与环境参数",
+          "contract": "不同环境不同参数；启动期校验"
+        },
+        {
+          "layer": "H03",
+          "artifact": "特性开关/灰度规则",
+          "contract": "运行期开关；默认安全值"
+        },
+        {
+          "layer": "H04",
+          "artifact": "输入校验/注入防护/密钥位",
+          "contract": "拦非法输入，合法行为不变；密钥值永不入仓/日志"
+        },
+        {
+          "layer": "H05",
+          "artifact": "重试/熔断/降级/限流",
+          "contract": "正常路径行为不变；退避与上限显式"
+        },
+        {
+          "layer": "H06",
+          "artifact": "幂等键/乐观锁/并发控制",
+          "contract": "合理请求结果不变；冲突显式返回"
+        },
+        {
+          "layer": "H07",
+          "artifact": "i18n 资源/日期货币时区格式化",
+          "contract": "文案键进资源；缺键兜底策略"
+        },
+        {
+          "layer": "H08",
+          "artifact": "同意/脱敏/留存删除/审计留痕",
+          "contract": "隐私 by design；敏感字段不落明文"
+        }
+      ],
+      "contract": [
+        "增强只落外圈与横切，不改内核业务结果；双跑复验正常路径等价",
+        "横切层是 u（内核稳定不开变体），换接入点不改业务层",
+        "H04 不得承载业务授权（归 D09）；H01 不得参与业务判定"
+      ],
+      "evidence": [
+        "L1/L2：横切模块层内单测 + 契约测试（配置 schema/日志字段/脱敏）",
+        "L3 双跑：开/关增强（或接/不接）正常路径结果一致，差异=0",
+        "L4：故障注入（重试/熔断/限流）、密钥扫描、可观测链路验证"
+      ],
+      "anti_patterns": [
+        "借增强名义改动业务结果（双跑会红）",
+        "把横切开成变体轴（应 u）",
+        "H01 日志参与业务判定或打印明文密钥/敏感字段",
+        "H04 里写业务授权规则",
+        "H06 幂等缺失导致重复提交、并发覆盖",
+        "i18n 文案硬编码散落视图"
+      ],
+      "registration": {
+        "registry": "governance/J02_docs/内化登记.json",
+        "variant_registry": null,
+        "binding_time": "H02 部署期；H03 运行期；其他装配期注入",
+        "fields": [
+          "name",
+          "asset_classes（含 AC06）",
+          "depth",
+          "source",
+          "license_spdx",
+          "owner",
+          "warranty_until",
+          "exit_condition",
+          "note（增强点与不破坏等价依据）"
+        ]
+      },
+      "compat_matrix": "不需变体矩阵；须登记「增强×正常路径行为不变」验证结果与回退/关闭方式；与现有套无 requires/excludes 冲突。",
+      "gates": [
+        "node governance/J03_rules/门禁/检查依赖方向.mjs",
+        "node governance/J03_rules/门禁/检查密钥.mjs",
+        "node governance/J03_rules/门禁/检查语义边界.mjs",
+        "node governance/J03_rules/门禁/检查书写规范.mjs"
+      ],
+      "tests": [
+        "platform/cross-cutting/H01_observability/tests/logger.test.mjs",
+        "platform/cross-cutting/H04_security/tests/security.test.mjs",
+        "platform/cross-cutting/H05_resilience/tests/resilience.test.mjs",
+        "platform/cross-cutting/H06_concurrency/tests/concurrency.test.mjs",
+        "platform/cross-cutting/H08_privacy/tests/privacy.test.mjs"
+      ],
+      "card": "governance/J04_skills/技能/内化/references/类目/AC06-横切资产.md",
+      "example_paths": [
+        "cross-cutting/H01_observability",
+        "cross-cutting/H02_config",
+        "cross-cutting/H03_feature_flag",
+        "cross-cutting/H04_security",
+        "cross-cutting/H05_resilience",
+        "cross-cutting/H06_concurrency",
+        "cross-cutting/H07_i18n",
+        "cross-cutting/H08_privacy"
+      ],
+      "checklist": [
+        "盘点原项目横切能力，逐 H 层决定接入/增强/不做",
+        "填 ⓪ 套规划：不开变体轴，写清契约、开关/配置绑定时机、回退",
+        "按层落点：H01 旁路、H02 配置、H03 开关、H04 安全、H05 弹性、H06 幂等、H07 i18n、H08 隐私",
+        "证明正常路径结果不变（双跑/开关对照），补故障注入与密钥扫描",
+        "登记内化登记（asset_classes 含 AC06）+ ADR/债",
+        "跑依赖方向/语义边界/密钥门禁与层内测试"
+      ]
+    },
+    {
+      "id": "AC07",
+      "name": "交付工程资产",
+      "en": "Delivery & Engineering Assets",
+      "summary": "I01–I09：构建/代码生成/测试验收/制品依赖/部署编排/运行时/发布回滚/流水线/IaC。",
+      "layers": [
+        "I01",
+        "I02",
+        "I03",
+        "I04",
+        "I05",
+        "I06",
+        "I07",
+        "I08",
+        "I09"
+      ],
+      "default_depth": "refactor",
+      "depth_rules": [
+        {
+          "signal": "交付链路需长期可控、可复现、可迁移",
+          "depth": "refactor"
+        },
+        {
+          "signal": "沿用外部构建/部署工具但以配置适配（overlay/配置生成）",
+          "depth": "replatform"
+        },
+        {
+          "signal": "平台提供的运行时（I06 等）不写代码只登记",
+          "depth": "retain"
+        }
+      ],
+      "variant_axes": [
+        {
+          "axis": "入口形态（C05/I05，single/split）",
+          "binding": "部署期/运行期配置"
+        },
+        {
+          "axis": "deploy.target（I05）",
+          "binding": "部署期 overlay（hotbox/full-server/static/edge）"
+        },
+        {
+          "axis": "dev.topology（I06）",
+          "binding": "运行期/配置"
+        },
+        {
+          "axis": "流水线与制品（I08/I04）",
+          "binding": "构建期/CI 配置"
+        }
+      ],
+      "planning_fields": [
+        "套清单（构建生成器/部署目标 overlay/流水线模板/制品清单）",
+        "轴（入口形态/deploy.target/流水线分别复用基线/新增变体/不开轴）",
+        "契约（build --check、确定性产物、部署清单 schema、流水线模板逐字节一致、制品清单）",
+        "开关与绑定时机（部署期 overlay；构建期生成物）",
+        "兼容矩阵（部署目标×入口形态×项目 runtime）",
+        "过渡与退出（旧流水线并存/回退/清理）",
+        "不做清单（不接的平台/不做的 IaC）"
+      ],
+      "inputs": [
+        "原项目构建脚本/打包配置/代码生成模板与生成物",
+        "原项目测试/验收流水线、依赖锁文件与第三方清单",
+        "原项目部署形态/拓扑/环境变量/发布与回滚策略/CI 配置/IaC 模板"
+      ],
+      "placement": [
+        {
+          "layer": "I01",
+          "artifact": "构建生成器（必须支持 --check 并登记统一入口）",
+          "contract": "确定性产物、无时间戳；生成物不手改"
+        },
+        {
+          "layer": "I02",
+          "artifact": "代码生成器与投影",
+          "contract": "单一事实源生成；--check 防漂移"
+        },
+        {
+          "layer": "I03",
+          "artifact": "跨层契约/集成/端到端测试与验收",
+          "contract": "单测随层住，跨层测试归 I03"
+        },
+        {
+          "layer": "I04",
+          "artifact": "依赖版本/锁文件/制品与许可清单",
+          "contract": "零依赖优先；SBOM/NOTICE 在位"
+        },
+        {
+          "layer": "I05",
+          "artifact": "部署清单与 targets/<形态>/<实例>",
+          "contract": "部署形态唯一事实源；密钥只写名字/去向"
+        },
+        {
+          "layer": "I06",
+          "artifact": "运行时与资源（平台提供）",
+          "contract": "真实项目不建目录不写代码，只在部署清单登记"
+        },
+        {
+          "layer": "I07",
+          "artifact": "发布与回滚策略",
+          "contract": "灰度/蓝绿/回滚/迁移执行可演练"
+        },
+        {
+          "layer": "I08",
+          "artifact": "流水线模板与 workflow",
+          "contract": "模板逐字节一致；质量门→构建→上传→发布后验证"
+        },
+        {
+          "layer": "I09",
+          "artifact": "IaC 模板（可选）",
+          "contract": "无则不留；声明式可 diff"
+        }
+      ],
+      "contract": [
+        "生成器必须 --check 并登记统一入口（R-GOV-03）；产物可复现（无时间戳/环境名）",
+        "部署清单 I05 唯一源；流水线与模板逐字节一致；发布五环证据链齐全",
+        "密钥不入库、密钥位只写名字/去向；.local 运行态不进层表/产物/指纹",
+        "平台提供的 I06 不写代码"
+      ],
+      "evidence": [
+        "build --check / 生成物一致；确定性产物哈希两次一致",
+        "本地发布预检、发布后验证、可复现性检查",
+        "流水线模板比对与质量门串联顺序证据",
+        "回滚演练/部署清单合规/密钥扫描/依赖许可清单"
+      ],
+      "anti_patterns": [
+        "交付构建层清单写死漏带新层",
+        "手改生成物或产物带时间戳/本机路径",
+        "密钥值写进 README/部署清单/流水线",
+        "流水线与部署清单各写一套",
+        "在真实项目里建 I06 平台层目录",
+        "发布上传成功就当发布成功、无发布后验证"
+      ],
+      "registration": {
+        "registry": "governance/J02_docs/内化登记.json",
+        "variant_registry": "governance/J02_docs/选型套登记.json",
+        "binding_time": "部署期 overlay（deploy.target）；构建期（产物生成）；CI 触发",
+        "fields": [
+          "name",
+          "asset_classes（含 AC07）",
+          "depth",
+          "source",
+          "license_spdx",
+          "owner",
+          "warranty_until",
+          "exit_condition",
+          "note（产物/清单/流水线落点与校验命令）"
+        ]
+      },
+      "compat_matrix": "必填 deploy.target×入口形态×项目 runtime 组合矩阵；新部署目标只加 overlay 不改基线；非法组合门禁红。",
+      "gates": [
+        "node governance/J03_rules/门禁/检查构建脚本.mjs",
+        "node governance/J03_rules/门禁/检查流水线.mjs",
+        "node governance/J03_rules/门禁/检查部署清单.mjs",
+        "node governance/J03_rules/门禁/检查发布链路.mjs",
+        "node governance/J03_rules/门禁/检查可复现.mjs",
+        "node governance/J03_rules/门禁/检查脚本可用.mjs",
+        "node governance/J03_rules/门禁/检查密钥.mjs",
+        "node governance/J03_rules/门禁/检查品牌与许可.mjs"
+      ],
+      "tests": [
+        "platform/developer-portal/J10_console/tests/release-preflight.test.mjs",
+        "platform/delivery/I01_build/generators/recipes/tests/recipes.test.mjs"
+      ],
+      "card": "governance/J04_skills/技能/内化/references/类目/AC07-交付工程资产.md",
+      "example_paths": [
+        "delivery/I01_build",
+        "delivery/I05_deploy/部署清单.yaml",
+        "delivery/I08_pipeline",
+        "resource-engine/I02_codegen",
+        "quality/I03_test"
+      ],
+      "checklist": [
+        "识别交付资产归 I01–I09；平台提供的 I06 只登记",
+        "填 ⓪ 套规划（构建/部署目标/流水线轴与部署期绑定）",
+        "落生成器（--check + 登记统一入口）或部署清单 overlay 或流水线模板",
+        "补产物确定性/预检/发布后验证/回滚与密钥扫描证据",
+        "更新部署清单/流水线模板/许可清单并重生成派生物",
+        "登记内化登记（asset_classes 含 AC07）+ ADR/债",
+        "跑交付类门禁与 检查全部.mjs"
+      ]
+    },
+    {
+      "id": "AC08",
+      "name": "AI 资产",
+      "en": "AI Platform Assets",
+      "summary": "G01–G09：数据管道/数仓/模型接入/提示上下文/RAG/Agent 与工具编排/推理/评测护栏/训练微调。",
+      "layers": [
+        "G01",
+        "G02",
+        "G03",
+        "G04",
+        "G05",
+        "G06",
+        "G07",
+        "G08",
+        "G09"
+      ],
+      "default_depth": "refactor",
+      "depth_rules": [
+        {
+          "signal": "原项目带 AI 能力且需长期接入骨架",
+          "depth": "refactor"
+        },
+        {
+          "signal": "模型服务/向量库等外部能力以适配器接入",
+          "depth": "replatform"
+        },
+        {
+          "signal": "只做模型 API 调用封装、不迁内部逻辑",
+          "depth": "retain"
+        }
+      ],
+      "variant_axes": [
+        {
+          "axis": "模型路由/供应商（G03）",
+          "binding": "运行期配置（模型目录、回退链、限流冷却）"
+        },
+        {
+          "axis": "prompt 模板与上下文装配（G04）",
+          "binding": "运行期/版本化发布"
+        },
+        {
+          "axis": "向量库/切分策略（G05）",
+          "binding": "运行期装配"
+        },
+        {
+          "axis": "工具注册与编排策略（G06）",
+          "binding": "运行期装配；写动作强制审批"
+        },
+        {
+          "axis": "推理部署（G07）与训练发布（G09）",
+          "binding": "部署期/可选，无则不留"
+        }
+      ],
+      "planning_fields": [
+        "套清单（模型网关供应商适配/prompt 模板套/RAG 检索套/Agent 工具套/评测集）",
+        "轴（模型供应商/prompt 版本/向量库/工具套 复用/新增/不开轴）",
+        "契约（chat 请求归一化与 usage、provider 接口、prompt 版本 schema、工具 schema 与人工审批、评测指标）",
+        "开关与绑定时机（运行期模型路由/开关；prompt 版本化）",
+        "兼容矩阵（模型供应商×检索后端×工具套）",
+        "过渡与退出（灰度模型/prompt 回退）",
+        "不做清单（不接的供应商/不迁的 AI 功能）"
+      ],
+      "inputs": [
+        "原项目模型调用/provider 封装/回退与重试策略/成本口径",
+        "prompt 模板与版本、上下文装配与记忆策略",
+        "向量化/知识库/切分/召回与重排行为",
+        "Agent 编排循环、工具注册、人工审批、沙箱边界",
+        "评测集/护栏/反馈闭环、训练与微调流程（如有）"
+      ],
+      "placement": [
+        {
+          "layer": "G01/G02",
+          "artifact": "数据管道/数仓指标口径",
+          "contract": "采集与指标口径唯一；无则不留"
+        },
+        {
+          "layer": "G03",
+          "artifact": "模型接入网关与供应商适配",
+          "contract": "请求/响应归一化、成本估算、多供应商回退、可注入 fetchImpl"
+        },
+        {
+          "layer": "G04",
+          "artifact": "提示与上下文/记忆",
+          "contract": "Prompt 版本化；上下文装配可测试"
+        },
+        {
+          "layer": "G05",
+          "artifact": "检索增强（向量/切分/召回）",
+          "contract": "检索结果脱敏与权限过滤；可替换向量库"
+        },
+        {
+          "layer": "G06",
+          "artifact": "Agent 与工具编排",
+          "contract": "工具注册表、审批门、沙箱、写动作幂等与审计"
+        },
+        {
+          "layer": "G07",
+          "artifact": "模型托管与推理（可选）",
+          "contract": "无则不留；资源调度与监控"
+        },
+        {
+          "layer": "G08",
+          "artifact": "评测与护栏",
+          "contract": "评测集/指标/护栏/反馈闭环可复现"
+        },
+        {
+          "layer": "G09",
+          "artifact": "训练与微调（可选）",
+          "contract": "数据与版本发布准入；无则不留"
+        }
+      ],
+      "contract": [
+        "AI 输出不得绕过业务规则与权限：写动作走审批/幂等/审计/回滚或补偿",
+        "模型调用归一化与可注入依赖，便于测试与换供应商",
+        "AI 资产默认不引入外部框架；外部 SDK 走适配器",
+        "评测与护栏是上线门槛，不是事后报告"
+      ],
+      "evidence": [
+        "L1 Golden Master：固定输入下请求归一化/成本/回退行为快照（注入假 provider）",
+        "L2 工具 schema/prompt schema 契约测试",
+        "L3 双跑：新旧 prompt/模型路由对照评测集差异收敛",
+        "L4 评测报告、护栏拦截记录、成本与延迟度量"
+      ],
+      "anti_patterns": [
+        "自然语言筛选拼 SQL/eval",
+        "AI 写动作不审批、不幂等、审计落业务明文",
+        "模型 SDK 类型直通业务内核",
+        "prompt 写死在代码/视图、无版本化",
+        "评测缺失或用未声明指标宣称支持",
+        "把 AI 能力当成必选功能塞给不涉及 AI 的项目"
+      ],
+      "registration": {
+        "registry": "governance/J02_docs/内化登记.json",
+        "variant_registry": "governance/J02_docs/选型套登记.json",
+        "binding_time": "模型路由/prompt/工具运行期；推理与训练部署期",
+        "fields": [
+          "name",
+          "asset_classes（含 AC08）",
+          "depth",
+          "source",
+          "license_spdx",
+          "owner",
+          "warranty_until",
+          "exit_condition",
+          "note（AI 开关、模型供应商依赖与降级）"
+        ]
+      },
+      "compat_matrix": "必填 模型供应商×检索后端×工具套×项目 组合矩阵；模型/供应商切换需要降级路径；评测集覆盖该组合。",
+      "gates": [
+        "node governance/J03_rules/门禁/检查依赖方向.mjs",
+        "node governance/J03_rules/门禁/检查语义边界.mjs",
+        "node governance/J03_rules/门禁/检查业务装配套.mjs",
+        "node governance/J03_rules/门禁/检查软件目录.mjs"
+      ],
+      "tests": [
+        "platform/ai-platform/G03_model_gateway/tests/model-gateway.test.mjs",
+        "platform/ai-platform/G04_prompt_context/tests/prompt-context.test.mjs",
+        "platform/ai-platform/G05_rag/tests/rag.test.mjs",
+        "platform/ai-platform/G06_agent/tests/agent.test.mjs",
+        "platform/ai-platform/G08_evaluation/tests/ai-eval.test.mjs"
+      ],
+      "card": "governance/J04_skills/技能/内化/references/类目/AC08-AI资产.md",
+      "example_paths": [
+        "ai-platform/G03_model_gateway",
+        "ai-platform/G04_prompt_context",
+        "ai-platform/G05_rag",
+        "ai-platform/G06_agent",
+        "ai-platform/G08_evaluation"
+      ],
+      "checklist": [
+        "确认原项目确实带 AI 资产，按 G01–G09 归位（无则不留）",
+        "填 ⓪ 套规划（供应商/prompt/检索/工具轴与运行期绑定、降级）",
+        "落模型网关/provider 适配、prompt 版本化、RAG、Agent 工具与审批门",
+        "补评测集与护栏、成本/延迟度量，验证写动作审批+幂等+审计",
+        "登记内化登记（asset_classes 含 AC08）+ ADR/债",
+        "跑依赖方向/语义边界/业务装配套门禁与层内测试"
+      ]
+    },
+    {
+      "id": "AC09",
+      "name": "控制面二次内化",
+      "en": "Control-Plane Re-internalization",
+      "summary": "J01–J10：外源项目自带的规则/门禁/流程/技能/执行卡/文档/产品需求/资产模板/控制面/验收台盘点、映射、统一口径与退役。",
+      "layers": [
+        "J01",
+        "J02",
+        "J03",
+        "J04",
+        "J05",
+        "J06",
+        "J07",
+        "J08",
+        "J09",
+        "J10"
+      ],
+      "default_depth": "refactor",
+      "depth_rules": [
+        {
+          "signal": "外源规则/门禁/流程仍在生效并影响开发行为",
+          "depth": "refactor"
+        },
+        {
+          "signal": "仅引用为背景资料、不并入运行时",
+          "depth": "retain"
+        },
+        {
+          "signal": "与开物控制面冲突或已废弃",
+          "depth": "retire"
+        },
+        {
+          "signal": "已有更成熟的开物承载可直接合并",
+          "depth": "repurchase"
+        }
+      ],
+      "variant_axes": [
+        {
+          "axis": "无套轴（控制面只留单一事实源）",
+          "binding": "随仓库提交生效；门禁在检查/CI 运行"
+        }
+      ],
+      "planning_fields": [
+        "套清单（盘点出的外源控制面条目：规则/门禁/流程/技能/执行卡/文档/目录约定/命令入口）",
+        "轴（逐项归开物承载层 J01–J10，不开变体）",
+        "契约（处理方式只选 保留并入/重写/合并去重/仅参考归档/退役删除；唯一 owner）",
+        "开关与绑定时机（规则/门禁生效时机：本地钩子/统一入口/CI）",
+        "兼容矩阵（新旧口径冲突矩阵：冲突项→裁决→落地）",
+        "过渡与退出（旧口径退役条件、残留清零验收）",
+        "不做清单（明确不并入的旧控制面及原因）"
+      ],
+      "inputs": [
+        "外源项目规则文件/门禁脚本/CI 配置/流程手册/技能目录",
+        "执行卡与模板/目录约定/命令入口/README 与设计文档",
+        "外源产品需求与验收口径、资产模板与配方"
+      ],
+      "placement": [
+        {
+          "layer": "J01",
+          "artifact": "产品需求与验收口径",
+          "contract": "需求锚在位；外源需求重写为开物口径"
+        },
+        {
+          "layer": "J02",
+          "artifact": "文档/ADR/登记/技术债/契约索引",
+          "contract": "单一承载，投影不手改；不另建第二份原文"
+        },
+        {
+          "layer": "J03",
+          "artifact": "规则清单/门禁脚本/例外登记",
+          "contract": "每条规则有编号/反例/检查方式/例外/退役；能机器的进统一入口"
+        },
+        {
+          "layer": "J04",
+          "artifact": "技能与流程/执行卡",
+          "contract": "唯一入口技能；流程条款有锚点；触发词与加载顺序明确"
+        },
+        {
+          "layer": "J05",
+          "artifact": "资产模板/脚手架/配方",
+          "contract": "可复用模板走 J05；配方引用 production 系统"
+        },
+        {
+          "layer": "J06",
+          "artifact": "脚本与工具",
+          "contract": "统一入口调用；脚本语法检查与可用性门禁"
+        },
+        {
+          "layer": "J07",
+          "artifact": "测试夹具与数据",
+          "contract": "夹具可复用，不混入生产数据"
+        },
+        {
+          "layer": "J08",
+          "artifact": "许可与合规声明",
+          "contract": "LICENSE/NOTICE/SPDX 记录"
+        },
+        {
+          "layer": "J09",
+          "artifact": "控制面加载协议",
+          "contract": "加载顺序/权威顺序/会话协议唯一"
+        },
+        {
+          "layer": "J10",
+          "artifact": "验收台投影",
+          "contract": "只读投影；不手写第二套门户"
+        }
+      ],
+      "contract": [
+        "同一事实只留一个开物 owner；外源旧文档不得与开物控制面双重指挥",
+        "能机器检查的约束必须进规则清单/门禁/测试，不能只改写一句话进 Skill",
+        "引用已退役口径的残留应清零，或如实登记为明确阻塞",
+        "控制面与代码同批内化，不可省（与代码同权）"
+      ],
+      "evidence": [
+        "控制面盘点表（来源→开物承载层→处理方式→证据）",
+        "残留扫描：已退役口径引用清零或明确阻塞登记",
+        "门禁：承载点/文档可达/规则追溯/内化与教学全绿",
+        "ADR 记录控制面裁决；技术债记录过渡项"
+      ],
+      "anti_patterns": [
+        "只搬代码不盘点外源控制面，留下双重指挥",
+        "把旧规则改写一句话放进 Skill 而不落机器兜底",
+        "在 J02 新建主题文档绕过承载点登记",
+        "同一口径在标准/规则/技能各写一份",
+        "手改生成物或验收台产物",
+        "用「以后再看」冒充完成"
+      ],
+      "registration": {
+        "registry": "governance/J02_docs/内化登记.json",
+        "variant_registry": null,
+        "binding_time": "随提交生效；门禁在 pre-commit/统一入口/CI 运行",
+        "fields": [
+          "name",
+          "asset_classes（含 AC09）",
+          "depth",
+          "source",
+          "license_spdx",
+          "owner",
+          "warranty_until",
+          "exit_condition",
+          "note（盘点表/承载映射/退役残留证据）"
+        ]
+      },
+      "compat_matrix": "登记新旧口径冲突矩阵：每条冲突→裁决（保留/重写/合并/归档/退役）→落地承载→验证命令；不得留双重指挥。",
+      "gates": [
+        "node quality/J06_scripts/脚本/检查内化与教学.mjs",
+        "node governance/J03_rules/门禁/检查文档.mjs",
+        "node governance/J03_rules/门禁/检查承载点.mjs",
+        "node governance/J03_rules/门禁/检查归位判定.mjs",
+        "node governance/J03_rules/门禁/检查规则追溯.mjs",
+        "node governance/J03_rules/门禁/检查并行开工.mjs"
+      ],
+      "tests": [
+        "platform/quality/I03_test/tests/absorb-asset-classes.test.mjs"
+      ],
+      "card": "governance/J04_skills/技能/内化/references/类目/AC09-控制面二次内化.md",
+      "example_paths": [
+        "governance/J03_rules/规则清单.md",
+        "governance/J02_docs/承载点登记.json",
+        "governance/J04_skills/技能/内化/SKILL.md",
+        "governance/J09_control_plane/README.md",
+        "governance/J05_assets/recipes/recipes.json"
+      ],
+      "checklist": [
+        "盘点外源控制面全部条目（规则/门禁/流程/技能/执行卡/文档/目录约定/命令入口）",
+        "逐项映射到 J01–J10 承载层并选定处理方式（保留并入/重写/合并/归档/退役）",
+        "检查新旧口径冲突，确定唯一 owner，改写为开物口径",
+        "能机器的约束落规则清单+门禁+测试；不能机器标注 manual",
+        "同步生成物/投影并重生成；扫描已退役口径残留清零",
+        "登记内化登记（asset_classes 含 AC09）+ ADR/债",
+        "跑内化与教学/文档/承载点/规则追溯门禁"
+      ]
+    },
+    {
+      "id": "AC10",
+      "name": "整套项目组合内化",
+      "en": "Full Project Composition Absorption",
+      "summary": "整套项目（多类资产）一并内化：C05 装配根 + 项目结构/入口/shell.config/配方/测试/部署的组合装配，确保多类资产共存不破坏内核与基线。",
+      "layers": [
+        "C05"
+      ],
+      "default_depth": "refactor",
+      "depth_rules": [
+        {
+          "signal": "整套外部项目作为新项目基座长期使用",
+          "depth": "refactor"
+        },
+        {
+          "signal": "整套项目经外层反代/网关/适配壳过渡",
+          "depth": "replatform"
+        },
+        {
+          "signal": "先原样托管整套项目过渡",
+          "depth": "rehost"
+        },
+        {
+          "signal": "已有成熟配方/项目套可直接起新项目",
+          "depth": "repurchase"
+        }
+      ],
+      "variant_axes": [
+        {
+          "axis": "入口形态（single/split）",
+          "binding": "部署期/运行期配置"
+        },
+        {
+          "axis": "项目 runtime（host/standalone）",
+          "binding": "构建期/项目声明"
+        },
+        {
+          "axis": "前端框架与绑定、数据/认证/主题/壳套选择（跨类组合）",
+          "binding": "按各 AC02–AC08 轴绑定时机汇总"
+        },
+        {
+          "axis": "配方（recipes）与黄金路径",
+          "binding": "构建期脚手架；运行期读取项目声明"
+        }
+      ],
+      "planning_fields": [
+        "套清单（按 AC02–AC09 列全项目覆盖的各类套及 C05 装配）",
+        "轴（跨类汇总：前端/数据/认证/权限/外观/部署/入口形态）",
+        "契约（项目 project.json 声明、shell.config 唯一开关、C05 装配端口、布局与壳槽位、路由与挂载前缀）",
+        "开关与绑定时机（唯一装配开关 shell.config；各轴绑定时机逐一列明）",
+        "兼容矩阵（跨类组合矩阵：shell×component recipe×权限套×数据源×认证×部署目标×项目 runtime；不设 shell×theme 矩阵）",
+        "过渡与退出（双套并存、灰度、回退、旧实现清理/归档决定）",
+        "不做清单（不迁的模块/功能及原因与本项目适配边界）"
+      ],
+      "inputs": [
+        "原项目全量清单（源码/页面/后端/数据/认证/规则/设计资产/部署/控制面）",
+        "原项目启动与入口方式、路由、登录/会话、关键用户路径",
+        "原项目部署拓扑、环境变量、外部依赖与数据初始化方式",
+        "原项目许可与依赖清单、测试与夹具"
+      ],
+      "placement": [
+        {
+          "layer": "C05",
+          "artifact": "应用装配根与入口（composeApplication/routing/宿主桥接）",
+          "contract": "唯一认识所有层；按部署形态选适配器；不认识具体项目名"
+        },
+        {
+          "layer": "projects/<id>",
+          "artifact": "project.json/modules/pages/server.mjs/tests",
+          "contract": "项目为主体、平台按需装配；runtime/entry/systems 声明齐全；不互引"
+        },
+        {
+          "layer": "根",
+          "artifact": "shell.config.mjs/启动.mjs/package.json imports",
+          "contract": "唯一装配开关；项目/分区引用均有效；统一 /<id>/ 托管"
+        },
+        {
+          "layer": "J05",
+          "artifact": "recipes 配方与起手模板",
+          "contract": "配方引用 production 系统；可脚手架新建"
+        },
+        {
+          "layer": "I05",
+          "artifact": "部署清单 targets 与实例",
+          "contract": "部署形态唯一源；密钥位只写名字去向"
+        }
+      ],
+      "contract": [
+        "项目为主体、平台是可选能力库：project.json 声明选用系统与 shell/theme，不得写「长在平台上的项目」",
+        "shell.config 唯一装配开关；入口统一启动器发现项目，standalone 不另占开发端口",
+        "跨类组合只换外圈/装配，内核与业务一行不改；基线套字节冻结",
+        "整套验收 = 各资产类证据 + 项目端到端测试 + 门禁全绿"
+      ],
+      "evidence": [
+        "各 AC 类证据汇总（Golden Master/契约/双跑/度量）",
+        "整套端到端：按原方式启动、登录、导航、关键路径操作走查",
+        "项目级测试（projects/<id>/tests 与统一入口调用）",
+        "依赖方向/系统装配/配方/壳契约/内化登记/全部检查读数"
+      ],
+      "anti_patterns": [
+        "把整套项目直接复制进 skeleton 或项目里写 if (project.id==='...')",
+        "多类资产各自为政，组合时壳×主题设兼容矩阵或新造外观包预设，导致切换破坏内核",
+        "为整套项目新开端口/自建启动脚本绕过统一入口",
+        "只迁界面不迁后端/数据/认证或反之",
+        "基线套被顺手改写未走治理评审",
+        "旧实现/取证副本长期悬空不登记退出"
+      ],
+      "registration": {
+        "registry": "governance/J02_docs/内化登记.json",
+        "variant_registry": "governance/J02_docs/选型套登记.json",
+        "binding_time": "shell.config 构建/运行时绑定；部署目标部署期；数据/认证运行期",
+        "fields": [
+          "name",
+          "asset_classes（含 AC10 及实际覆盖的 AC02–AC09）",
+          "depth",
+          "source",
+          "license_spdx",
+          "owner",
+          "warranty_until",
+          "exit_condition",
+          "isolation",
+          "note（项目落点 projects/<id>、配方、端到端证据与差异登记）"
+        ]
+      },
+      "compat_matrix": "必填跨类组合矩阵：shell×component recipe×权限套×数据源×认证×部署目标×项目 runtime，逐格 ok/blocked+依据；壳×主题不设矩阵（任意组合默认允许，只守令牌边界）；非法组合门禁红；配方与 project.json 声明须落在此矩阵允许范围内。",
+      "gates": [
+        "node governance/J03_rules/门禁/检查项目.mjs",
+        "node governance/J03_rules/门禁/检查系统装配.mjs",
+        "node governance/J03_rules/门禁/检查配方.mjs",
+        "node quality/J06_scripts/脚本/检查选型套.mjs",
+        "node governance/J03_rules/门禁/检查壳契约.mjs",
+        "node governance/J03_rules/门禁/检查依赖方向.mjs",
+        "node governance/J03_rules/门禁/检查软件目录.mjs",
+        "node governance/J03_rules/门禁/检查目录结构.mjs",
+        "node quality/J06_scripts/脚本/检查全部.mjs"
+      ],
+      "tests": [
+        "platform/host/C05_composition_root/tests/composition-root.test.mjs",
+        "platform/host/C05_composition_root/tests/scaffold-golden-path.test.mjs",
+        "platform/host/C05_composition_root/tests/shell-port.test.mjs"
+      ],
+      "card": "governance/J04_skills/技能/内化/references/类目/AC10-整套项目组合内化.md",
+      "example_paths": [
+        "host/C05_composition_root",
+        "governance/J05_assets/recipes/recipes.json",
+        "projects/cooladmin",
+        "projects/admin-scaffold",
+        "projects/cockpit",
+        "shell.config.mjs",
+        "启动.mjs"
+      ],
+      "checklist": [
+        "按 AC02–AC09 分头盘点整套项目资产，合成一张跨类套清单",
+        "填 ⓪ 套规划总表（跨类轴/唯一装配开关/绑定时机/跨类兼容矩阵/不做清单）",
+        "先定项目落点与 project.json 声明、配方与系统选用，再分头施工",
+        "C05 装配根与入口统一接线；跨类组合只换外圈不改内核",
+        "汇总各类等价证据并按原方式端到端走查（启动/登录/关键路径）",
+        "登记内化登记（asset_classes 至少含 AC10 及实际类）+ 选型套 + ADR/债",
+        "跑项目/系统装配/配方/选型套/壳契约/依赖方向等门禁与 检查全部.mjs"
+      ]
+    }
+  ]
+}

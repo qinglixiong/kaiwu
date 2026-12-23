@@ -1,0 +1,20 @@
+{
+  "schema": "absorb-file-ledger/1",
+  "note": "内化逐文件映射账本（100% 覆盖；禁止只覆盖目录；absorbed/vendor 只能标 snapshot 不算交付）。每源文件四列：source→target(layer/file)→treatment(transfer/rewrite/merge/drop)→basis。status 只有 verified 才能宣布该面完成。",
+  "asset_classes": ["AC00"],
+  "source_project": {
+    "url": "",
+    "commit": "",
+    "snapshot_sha256": ""
+  },
+  "entries": [
+    {
+      "source": "src/example/file.ext",
+      "layer": "A10",
+      "target": "design-system/A10_design_system/themes/example/theme.json",
+      "treatment": "rewrite",
+      "basis": "公开规格/行为基线证据路径或说明",
+      "status": "pending"
+    }
+  ]
+}

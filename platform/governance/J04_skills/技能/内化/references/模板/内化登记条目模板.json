@@ -1,0 +1,24 @@
+{
+  "name": "<套或资产名，唯一>",
+  "asset_classes": ["AC01"],
+  "depth": "refactor",
+  "status": "active",
+  "source": {
+    "url": "",
+    "commit": "",
+    "sha256": "",
+    "ref": "取证范围说明（读了哪些公开规格/文件，何时）"
+  },
+  "license_spdx": "",
+  "owner": "",
+  "warranty_until": "YYYY-MM-DD",
+  "exit_condition": "",
+  "isolation": {
+    "kernel_layers": ["D09"],
+    "port_contract": "contracts/D08_port/contracts/xxx.md",
+    "adapters": "相对 platform/ 的适配器路径",
+    "forbidden_imports": ["vue", "react", "node:fs"],
+    "verify_command": "node governance/J03_rules/门禁/检查依赖方向.mjs"
+  },
+  "note": "深度判法、四层证据、设计层域边界（AC02 时）与已登记差异/债"
+}
