@@ -326,6 +326,13 @@
       "gate": "governance/J03_rules/门禁/检查度量口径.mjs"
     },
     {
+      "id": "skill.project-traits",
+      "topic": "项目特性词表与特性→层影响矩阵（先定项目特性画像，再推出受影响系统与层，叠加行业最优逐层设计）",
+      "owner": "governance/J04_skills/技能/项目特性/SKILL.md",
+      "projections": [],
+      "gate": null
+    },
+    {
       "id": "skill.metric-review",
       "topic": "度量标准审查技能（发现尺子/阈值/指标偏差时的诊断七步、偏差模式库与一手阈值速查的操作入口）",
       "owner": "governance/J04_skills/技能/度量标准审查/SKILL.md",
