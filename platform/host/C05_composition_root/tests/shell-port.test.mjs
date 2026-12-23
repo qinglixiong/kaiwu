@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { createPageModel, h } from '#a01';
 import {
   loadShellContract, loadShellCapabilities, normalizePageModel, buildNoticePageModel,
-  renderShellWithPort, ShellContractError,
+  renderShellWithPort, preflightShell, ShellContractError,
 } from '../src/app/shell-port.mjs';
 
 const platformDir = fileURLToPath(new URL('../../../', import.meta.url));
@@ -91,4 +91,62 @@ test('缺槽且无降级时显式失败；已登记壳走各自适配器，未�
   assert.match(JSON.stringify(coolHtml), /ca-layout/);
   const unknownProject = { ...project, shell: 'not-a-shell' };
   assert.throws(() => render(model, { currentProject: unknownProject, mounted: [unknownProject] }), (e) => e instanceof ShellContractError);
+});
+
+/* ── S67 多壳功能等价契约：requiredFeatures 能力协商、预检拦截、底线强制 ── */
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+test('契约 v1.1.0：baseline 底线清单与 requiredFeatures 能力协商（预检 + 运行时显式报错）', () => {
+  const contract = loadShellContract(platformDir);
+  assert.equal(contract.version, '1.1.0');
+  assert.ok(contract.baseline.slots.includes('main'));
+  assert.deepEqual(contract.baseline.features, ['theme-toggle', 'motion-reduce']);
+  // 可选增强：retiehe 不支持 tabs，console 支持
+  const needsTabs = createPageModel({ id: 'tabs-page', title: '需要页签', requiredSlots: ['main'], requiredFeatures: ['tabs'], content: h('div', {}, 'x') });
+  const retiePre = preflightShell({ platformDir, shellKind: 'retiehe', pageModels: [needsTabs] });
+  assert.equal(retiePre.ok, false);
+  assert.ok(retiePre.errors.some((e) => e.includes('tabs')));
+  assert.equal(preflightShell({ platformDir, shellKind: 'console', pageModels: [needsTabs] }).ok, true);
+  const retieProject = { ...project, shell: 'retiehe', theme: 'standard' };
+  assert.throws(() => render(needsTabs, { currentProject: retieProject, mounted: [retieProject] }),
+    (e) => e instanceof ShellContractError && e.message.includes('能力 tabs'));
+  // 底线能力：三壳全部提供
+  const needsTheme = createPageModel({ id: 'theme-page', title: '主题能力', requiredSlots: ['main'], requiredFeatures: ['theme-toggle'], content: h('div', {}, 'x') });
+  for (const shell of ['console', 'cooladmin', 'retiehe']) assert.equal(preflightShell({ platformDir, shellKind: shell, pageModels: [needsTheme] }).ok, true, `${shell} 应提供 theme-toggle`);
+  // 未知能力：预检拦截 + 运行时显式报错
+  const bogus = preflightShell({ platformDir, shellKind: 'console', pageModels: [{ id: 'bogus', title: 'x', content: h('div'), requiredSlots: ['main'], requiredFeatures: ['no-such-feature'] }] });
+  assert.equal(bogus.ok, false);
+  assert.ok(bogus.errors.some((e) => e.includes('不在 shell-contract.json features 目录')));
+});
+
+test('壳体量底线强制：底线槽位/能力在能力声明中为 unsupported 或缺失即拒绝加载', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-shell-baseline-'));
+  try {
+    const contractFile = path.join(platformDir, 'design-system/A10_design_system/shells/contract/shell-contract.json');
+    const srcCaps = JSON.parse(fs.readFileSync(path.join(platformDir, 'design-system/A10_design_system/shells/console/capabilities.json'), 'utf8'));
+    const writeShell = (name, caps) => {
+      const dir = path.join(tmp, 'design-system/A10_design_system/shells', name);
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(path.join(dir, 'capabilities.json'), JSON.stringify(caps));
+    };
+    const contractDir = path.join(tmp, 'design-system/A10_design_system/shells/contract');
+    fs.mkdirSync(contractDir, { recursive: true });
+    fs.copyFileSync(contractFile, path.join(contractDir, 'shell-contract.json'));
+    const badSlot = JSON.parse(JSON.stringify(srcCaps));
+    badSlot.slots['primary-nav'] = { state: 'unsupported' };
+    writeShell('bad-slot', { ...badSlot, shell: 'bad-slot' });
+    assert.throws(() => loadShellCapabilities(tmp, 'bad-slot'), /底线槽位 primary-nav 不得 unsupported/);
+    const badFeature = JSON.parse(JSON.stringify(srcCaps));
+    badFeature.features['motion-reduce'] = { state: 'unsupported' };
+    writeShell('bad-feature', { ...badFeature, shell: 'bad-feature' });
+    assert.throws(() => loadShellCapabilities(tmp, 'bad-feature'), /底线能力 motion-reduce 不得 unsupported/);
+    const missingFeature = JSON.parse(JSON.stringify(srcCaps));
+    delete missingFeature.features['theme-toggle'];
+    writeShell('missing-feature', { ...missingFeature, shell: 'missing-feature' });
+    assert.throws(() => loadShellCapabilities(tmp, 'missing-feature'), /缺底线能力 theme-toggle/);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
 });

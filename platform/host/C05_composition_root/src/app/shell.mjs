@@ -238,6 +238,7 @@ function buildShellRoot({ shellKind, profileName, version, rail, tabNav, content
     'data-shell': shellKind,
     style: `${CONSOLE_SHELL_CONSTANTS.cssVars.railWidth}: ${CONSOLE_SHELL_CONSTANTS.railWidthExpanded}; --hs-c-shell-content-bottom: 34px;`,
   }, [
+    h('a', { class: 'hs-skip', href: '#hs-main' }, '跳到主内容'),
     h('div', { class: 'hs-body' }, [
       h('div', { class: 'hs-rail-space', 'aria-hidden': 'true' }),
       rail,
@@ -286,7 +287,7 @@ function buildTopbar(topbarNodes) {
 }
 
 function buildMainCenter(flashBox, content) {
-  return h('main', { class: 'hs-center hs-panel', id: 'hs-main', tabindex: '-1' }, [
+  return h('main', { class: 'hs-center hs-panel', id: 'hs-main', tabindex: '-1', 'data-slot': 'main' }, [
     h('div', { class: 'hs-toolbar-float', 'data-shell-insert': 'canvas-toolbar', hidden: true }),
     h('div', { class: 'hs-view-toggle', 'data-shell-insert': 'view-toggle', hidden: true }),
     h('div', { class: 'hs-canvas' }, [flashBox, content]),

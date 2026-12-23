@@ -139,6 +139,7 @@ export function renderCooladminShell({ mounted = [], currentProject, currentPage
     'data-contract-version': layout?.contractVersion || undefined,
     'data-ui-version': version,
   }, [
+    h('a', { class: 'ca-skip', href: '#ca-main' }, '跳到主内容'),
     h('div', { class: 'ca-layout__left' }, h('aside', { class: 'ca-slider' }, [
       h('div', { class: 'ca-slider__logo', 'data-slot': 'brand' }, [h('img', { src: '/logo.png', alt: '' }), h('span', null, 'COOL-ADMIN')]),
       h('div', { class: 'ca-slider__search' }, h('input', { placeholder: '搜索关键字', id: 'menuSearch', 'aria-label': '搜索菜单' })),

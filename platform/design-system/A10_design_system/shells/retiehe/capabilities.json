@@ -1,0 +1,83 @@
+{
+  "$schema": "a10/shell-capabilities@1",
+  "shell": "retiehe",
+  "contractVersion": "1.1.0",
+  "adapter": "native",
+  "slots": {
+    "project-switcher": {
+      "state": "provided"
+    },
+    "brand": {
+      "state": "provided"
+    },
+    "primary-nav": {
+      "state": "provided"
+    },
+    "topbar": {
+      "state": "provided"
+    },
+    "tabs": {
+      "state": "unsupported"
+    },
+    "page-header": {
+      "state": "degraded",
+      "degradation": {
+        "target": "main",
+        "mode": "inline"
+      }
+    },
+    "main": {
+      "state": "provided"
+    },
+    "detail-panel": {
+      "state": "unsupported"
+    },
+    "notifications": {
+      "state": "unsupported"
+    },
+    "user-menu": {
+      "state": "provided"
+    },
+    "footer": {
+      "state": "unsupported"
+    },
+    "overlay": {
+      "state": "provided"
+    }
+  },
+  "features": {
+    "rail-collapse": {
+      "state": "unsupported"
+    },
+    "drawer": {
+      "state": "unsupported"
+    },
+    "tabs": {
+      "state": "unsupported"
+    },
+    "project-switcher": {
+      "state": "provided"
+    },
+    "right-overlay": {
+      "state": "unsupported"
+    },
+    "bottom-status": {
+      "state": "unsupported"
+    },
+    "theme-toggle": {
+      "state": "provided"
+    },
+    "dock-bar": {
+      "state": "unsupported"
+    },
+    "flush-layout": {
+      "state": "unsupported"
+    },
+    "keyboard-shortcuts": {
+      "state": "unsupported"
+    },
+    "motion-reduce": {
+      "state": "provided"
+    }
+  }
+}

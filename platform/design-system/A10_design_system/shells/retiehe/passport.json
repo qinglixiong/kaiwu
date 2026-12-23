@@ -1,0 +1,18 @@
+{
+  "name": "shell",
+  "recipe": "retiehe",
+  "version": "0.1.0",
+  "origin": "热铁盒「积木台」工作台壳结构内化：仅迁移顶栏 / 功能列 + 模块列双列导航 / 移动端底部 Tab 的骨架结构；不复制其配色、FontAwesome 图标集与业务 DockBar；颜色只绑 A10 语义令牌，几何自持于壳 src/geometry.mjs 的 --rt-* 变量",
+  "license": "internal",
+  "updated": "2026-12-23",
+  "consumers": [
+    "A01 视图层壳体绑定",
+    "C05 组合根 native 适配器 shell-retiehe.mjs",
+    "客户项目 retiehe 外观套"
+  ],
+  "tests": {
+    "unit": "tests/shell.test.mjs",
+    "gate": "governance/J03_rules/门禁/检查设计系统.mjs（R1b/R2/R7）＋检查壳契约.mjs（R-CN-24）＋检查领域互斥.mjs"
+  },
+  "adapter": "C05 shell-retiehe.mjs（native，按 A10 capabilities.json 渲染槽位）"
+}

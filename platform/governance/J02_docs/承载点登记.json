@@ -157,9 +157,18 @@
     },
     {
       "id": "shell.onboarding",
-      "topic": "壳接入唯一流程：适配器类型选择、能力声明、native/容器契约测试、组件标准与展台要求、登记与门禁验收",
+      "topic": "壳接入唯一流程：适配器类型选择、baseline 底线能力声明（底线不得 unsupported）、requiredSlots/requiredFeatures 页面需求、preflightShell 预检与运行时显式报错、体量预算、能力矩阵生成器、native/容器契约测试、组件标准与展台要求、登记与门禁验收",
       "owner": "governance/J02_docs/壳接入规程.md",
       "projections": [],
+      "gate": "governance/J03_rules/门禁/检查壳契约.mjs"
+    },
+    {
+      "id": "shell.contract",
+      "topic": "多壳功能等价契约（ADR-0053，v1.1.0）：三层模型（baseline 平台底线 MUST / 页面需求 REQUIRES / 壳供给 PROVIDES）、槽位与能力目录、policies 策略、budgets 体量预算、requiredFeatures 预检口径；能力矩阵由 shell-matrix 生成器派生",
+      "owner": "design-system/A10_design_system/shells/contract/shell-contract.json",
+      "projections": [
+        "delivery/I01_build/generators/shell-matrix"
+      ],
       "gate": "governance/J03_rules/门禁/检查壳契约.mjs"
     },
     {
@@ -348,7 +357,7 @@
     },
     {
       "id": "shell.internalization-baseline",
-      "topic": "三套壳体内化 Golden Master 基线（console 五区 / cooladmin / 验收台默认外观）与等价验收口径",
+      "topic": "四套壳体内化 Golden Master 基线（console 五区 / cooladmin / 验收台默认外观 / retiehe 热铁盒工作台壳）与等价验收口径、已知差异登记",
       "owner": "governance/J02_docs/内化映射/壳体内化基线.md",
       "projections": [],
       "gate": null

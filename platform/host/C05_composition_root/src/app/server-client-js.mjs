@@ -4,11 +4,14 @@
 // 本文件只负责加载 A10 壳脚本并注入宿主壳自身能力（页签条、帮助锚点）；旧无头页面套件（表格/弹窗/详情页签/
 // 组件搜索/项目切换/行内归档等）已由 A08 标准组件水合层（hydrateStandard）接管，此处不再保留重复处理器。
 import { buildConsoleShellClientScript } from '../../../../design-system/A10_design_system/shells/console/src/client-adapter.mjs';
+import { buildRetieheShellClientScript } from '../../../../design-system/A10_design_system/shells/retiehe/src/client-adapter.mjs';
 
 const consoleShellClientScript = buildConsoleShellClientScript();
+const retieheShellClientScript = buildRetieheShellClientScript();
 
-export const CLIENT_JS = `// 应用壳交互：壳框架行为由 A10 console 适配器注入；本层只保留宿主壳自身能力（页签条/帮助锚点），标准组件组合行为由 A08 水合层接管。
+export const CLIENT_JS = `// 应用壳交互：壳框架行为由 A10 console/retiehe 适配器注入；本层只保留宿主壳自身能力（页签条/帮助锚点），标准组件组合行为由 A08 水合层接管。
 ${consoleShellClientScript}
+${retieheShellClientScript}
 (function () {
   function initTabs(){
     var strip = document.querySelector('.hs-tabstrip'); if(!strip) return;

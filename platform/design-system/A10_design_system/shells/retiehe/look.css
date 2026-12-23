@@ -1,0 +1,98 @@
+/* retiehe（热铁盒「积木台」）壳体 look.css —— 外观契约唯一源＝同目录 appearance.json（anatomy topbar/fn-nav/mod-nav/content/overlay/mobile-tabbar）。
+   几何数值唯一源＝src/geometry.mjs；本文件顶部 :root 声明同名 --rt-* 壳私有变量镜像同值，tests/shell.test.mjs 断言三方一致。
+   颜色只消费 A10 语义角色，圆角/间距/排版/动效均走令牌；只内化热铁盒骨架结构，不复制其配色、FontAwesome 图标集与业务 DockBar。 */
+:root{
+  --rt-topbar-h:48px;
+  --rt-fn-w:88px;
+  --rt-mod-w:208px;
+  --rt-tabbar-h:56px;
+  --rt-breakpoint:900px;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--color-bg-canvas);color:var(--color-text-primary);font:var(--text-body)}
+
+.rt-shell{display:flex;flex-direction:column;height:100%;width:100%;overflow:hidden;background:var(--color-bg-canvas)}
+
+/* 顶栏 */
+.rt-topbar{display:flex;align-items:center;gap:var(--space-inline-sm);height:var(--rt-topbar-h);padding:0 var(--space-inset-md);background:var(--color-bg-surface);border-bottom:1px solid var(--color-border-hairline);flex-shrink:0}
+.rt-brand{display:flex;align-items:center;gap:var(--space-inline-sm);min-width:0;color:var(--color-text-primary);text-decoration:none}
+.rt-brand-name{font:var(--text-body-strong);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rt-project-switch{position:relative;display:flex;align-items:center}
+.rt-project-switch summary,.rt-user summary,.rt-tab-me summary{list-style:none;cursor:pointer}
+.rt-project-switch summary::-webkit-details-marker,.rt-user summary::-webkit-details-marker,.rt-tab-me summary::-webkit-details-marker{display:none}
+.rt-project-switch-trigger{display:flex;align-items:center;gap:var(--space-inline-sm);padding:var(--space-stack-xs) var(--space-inset-sm);border-radius:var(--radius-control);color:var(--color-text-primary);font:var(--text-body)}
+.rt-project-switch-trigger:hover{background:var(--color-bg-hover)}
+.rt-project-menu{position:absolute;left:0;top:calc(100% + var(--space-stack-xs));min-width:180px;max-height:60vh;overflow:auto;padding:var(--space-stack-xs);background:var(--color-bg-raised);border:1px solid var(--color-border-hairline);border-radius:var(--radius-surface);box-shadow:var(--elevation-modal);z-index:var(--z-dropdown)}
+.rt-project-item{display:block;padding:var(--space-stack-xs) var(--space-inset-sm);border-radius:var(--radius-control);color:var(--color-text-primary);text-decoration:none;font:var(--text-body);white-space:nowrap}
+.rt-project-item:hover{background:var(--color-bg-hover)}
+.rt-project-item.is-active{color:var(--color-brand-text);font-weight:600}
+.rt-icon-btn{display:flex;align-items:center;justify-content:center;width:var(--size-control-md);height:var(--size-control-md);padding:0;border:1px solid var(--color-border-hairline);border-radius:var(--radius-control);background:var(--color-bg-surface);color:var(--color-text-primary);cursor:pointer}
+.rt-icon-btn:hover{background:var(--color-bg-hover)}
+.rt-user{position:relative;display:flex;align-items:center;margin-left:auto}
+.rt-user-trigger{display:flex;align-items:center;gap:var(--space-inline-sm);padding:var(--space-stack-xs) var(--space-inset-sm);border-radius:var(--radius-control);color:var(--color-text-primary);font:var(--text-body);white-space:nowrap}
+.rt-user-trigger:hover{background:var(--color-bg-hover)}
+.rt-user-menu{position:absolute;right:0;top:calc(100% + var(--space-stack-xs));min-width:140px;padding:var(--space-stack-xs);background:var(--color-bg-raised);border:1px solid var(--color-border-hairline);border-radius:var(--radius-surface);box-shadow:var(--elevation-modal);z-index:var(--z-dropdown)}
+.rt-user-action{display:block;padding:var(--space-stack-xs) var(--space-inset-sm);border:0;background:none;color:var(--color-text-primary);text-decoration:none;font:var(--text-body);cursor:pointer;border-radius:var(--radius-control);text-align:left}
+.rt-user-action:hover{background:var(--color-bg-hover)}
+
+/* 主体：宽屏三栏（功能列 | 模块列 | 主内容） */
+.rt-body{flex:1;display:grid;grid-template-columns:var(--rt-fn-w) var(--rt-mod-w) minmax(0,1fr);overflow:hidden}
+.rt-nav{grid-column:1/3;display:flex;min-width:0;background:var(--color-shell-sidebar-bg);color:var(--color-shell-sidebar-fg);border-right:1px solid var(--color-border-hairline)}
+.rt-nav-fn{width:var(--rt-fn-w);overflow-y:auto;border-right:1px solid var(--color-border-hairline)}
+.rt-nav-mod{flex:1;width:var(--rt-mod-w);overflow-y:auto}
+.rt-nav-group-label{padding:var(--space-stack-sm) var(--space-inset-sm) var(--space-stack-xs);font:var(--text-caption);color:var(--color-shell-sidebar-fg)}
+.rt-fn-item{display:flex;align-items:center;gap:var(--space-inline-sm);min-height:var(--size-row-regular);padding:var(--space-stack-xs) var(--space-inset-sm);color:var(--color-shell-sidebar-fg);text-decoration:none;font:var(--text-body)}
+.rt-fn-item:hover{background:var(--color-shell-sidebar-hover)}
+.rt-fn-item.is-active{background:var(--color-shell-sidebar-active);color:var(--color-shell-sidebar-fg-active)}
+.rt-mod-item{display:flex;align-items:center;gap:var(--space-inline-sm);min-height:var(--size-row-compact);padding:var(--space-stack-xs) var(--space-inset-md);color:var(--color-text-secondary);text-decoration:none;font:var(--text-body)}
+.rt-mod-item:hover{background:var(--color-bg-hover)}
+.rt-mod-item.is-active{color:var(--color-brand-text);font-weight:600}
+.rt-mod-item[aria-current="page"]{background:var(--color-brand-bg-soft)}
+
+/* 主内容 */
+.rt-main{grid-column:3;min-width:0;overflow:auto}
+.rt-page-head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--space-stack-md);padding:var(--space-inset-md) var(--space-inset-lg) 0}
+.rt-page-titles{min-width:0}
+.rt-page-title{margin:0;font:var(--text-title);color:var(--color-text-primary)}
+.rt-page-desc{margin:var(--space-stack-xs) 0 0;font:var(--text-caption);color:var(--color-text-secondary)}
+.rt-page-actions{display:flex;flex-wrap:wrap;gap:var(--space-inline-sm)}
+.rt-page-body{padding:var(--space-inset-md) var(--space-inset-lg)}
+.rt-alert{margin:var(--space-stack-sm) var(--space-inset-md) 0;padding:var(--space-stack-xs) var(--space-inset-md);border-radius:var(--radius-control);background:var(--color-bg-sunken);color:var(--color-text-secondary);font:var(--text-caption)}
+.rt-alert.is-danger{color:var(--color-text-primary);border:1px solid var(--color-border-strong)}
+.rt-overlay:empty{display:none}
+
+/* 移动端底部 Tab（窄屏单栏，导航列按 data-seg 切换，主内容默认可见） */
+.rt-tabbar{display:none}
+.rt-tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--space-stack-xs);color:var(--color-text-secondary);text-decoration:none;font:var(--text-caption)}
+.rt-tab.is-active{color:var(--color-brand-text)}
+.rt-tab-me{display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--color-text-secondary);font:var(--text-caption)}
+.rt-tab-me summary{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--space-stack-xs);width:100%;height:100%;cursor:pointer}
+.rt-tab-me-menu{position:fixed;left:0;right:0;bottom:var(--rt-tabbar-h);padding:var(--space-stack-sm);background:var(--color-bg-raised);border-top:1px solid var(--color-border-hairline);z-index:var(--z-overlay)}
+
+/* 跳转主内容链接：默认移出视口，聚焦时回到可见（R-CN-24 可访问性） */
+.rt-skip{position:absolute;left:-9999px;top:0;z-index:var(--z-modal);padding:var(--space-inset-sm) var(--space-inset-md);background:var(--color-bg-raised);color:var(--color-text-primary);border:1px solid var(--color-border-hairline);border-radius:var(--radius-control);text-decoration:none}
+.rt-skip:focus,.rt-skip:focus-visible{left:var(--space-inset-sm)}
+.rt-shell :focus-visible{outline:2px solid var(--color-border-focus);outline-offset:2px}
+
+.rt-icon{width:var(--size-icon-sm);height:var(--size-icon-sm);flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;display:block}
+
+/* 断点 900：宽屏三栏转窄屏单栏 + 底部 Tab（媒体查询内无法引用变量，断点字面量与 --rt-breakpoint 同值） */
+@media (max-width:900px){
+  .rt-body{display:block;overflow:auto}
+  .rt-nav{display:none}
+  .rt-main{display:block;padding-bottom:var(--rt-tabbar-h)}
+  .rt-shell[data-seg="l1"] .rt-nav{display:flex}
+  .rt-shell[data-seg="l1"] .rt-nav-mod{display:none}
+  .rt-shell[data-seg="l1"] .rt-main{display:none}
+  .rt-shell[data-seg="l2"] .rt-nav{display:flex}
+  .rt-shell[data-seg="l2"] .rt-nav-fn{display:none}
+  .rt-shell[data-seg="l2"] .rt-main{display:none}
+  .rt-shell[data-seg="l3"] .rt-nav{display:none}
+  .rt-tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;height:var(--rt-tabbar-h);background:var(--color-bg-surface);border-top:1px solid var(--color-border-hairline);z-index:var(--z-overlay)}
+}
+
+/* 减少动效（M-04/M-05）：尊重系统 prefers-reduced-motion，壳根内关闭过渡与动画，不影响壳外页面 */
+@media (prefers-reduced-motion: reduce){
+  .rt-shell *,.rt-shell *::before,.rt-shell *::after{transition:none!important;animation:none!important}
+}

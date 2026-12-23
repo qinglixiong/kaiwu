@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "a01/page-model.schema.json",
   "title": "A01 页面模型契约（Page Model，App Shell 无关）",
-  "description": "页面交给壳的全部信息：身份/标题/图标/面包屑/动作/所需槽位/主内容 VNode/槽位注入。页面不写壳布局类名与壳指令属性。",
+  "description": "页面交给壳的全部信息：身份/标题/图标/面包屑/动作/所需槽位/所需能力/主内容 VNode/槽位注入。页面不写壳布局类名与壳指令属性，也不写壳名分支；缺能力由宿主预检拦截 + 运行时显式报错。",
   "type": "object",
   "required": [
     "id",
@@ -51,6 +51,26 @@
           "user-menu",
           "footer",
           "overlay"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "requiredFeatures": {
+      "type": "array",
+      "description": "页面必需的壳级交互能力（取自 A10 shell-contract.json features 目录）。壳未提供时：切壳预检拦截、运行时抛壳契约错误（禁止静默忽略）。",
+      "items": {
+        "enum": [
+          "rail-collapse",
+          "drawer",
+          "tabs",
+          "project-switcher",
+          "right-overlay",
+          "bottom-status",
+          "theme-toggle",
+          "dock-bar",
+          "flush-layout",
+          "keyboard-shortcuts",
+          "motion-reduce"
         ]
       },
       "uniqueItems": true

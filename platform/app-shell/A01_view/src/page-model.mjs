@@ -1,11 +1,15 @@
 // A01 页面模型契约（Page Model，App Shell 无关）：纯函数，无 DOM / 无框架 / 无副作用。
-// 契约唯一源：contracts/page-model.schema.json；槽位字典唯一源：A10 SHELL_CONTRACT（#a10）。
-// 页面只交付描述（标题/图标/面包屑/动作/所需槽位/主内容 VNode/槽位注入），不写壳布局类与壳指令属性。
+// 契约唯一源：contracts/page-model.schema.json；槽位字典与能力目录唯一源：A10 SHELL_CONTRACT（#a10）。
+// 页面只交付描述（标题/图标/面包屑/动作/所需槽位/所需能力/主内容 VNode/槽位注入），不写壳布局类、壳名分支与壳指令属性；
+// 缺槽位/缺能力由 C05 宿主预检拦截并在运行时显式报错（禁止静默降级）。
 import { SHELL_CONTRACT } from '#a10';
 
 export const PAGE_MODEL_PROTOCOL = 'a01/page-model@1';
 export const SLOT_IDS = Object.freeze(SHELL_CONTRACT.slots.map((s) => s.id));
 const SLOT_SET = new Set(SLOT_IDS);
+// 页面可声明的壳级能力目录唯一源＝shell-contract.json.features（requiredFeatures 只能取这里的值）
+export const FEATURE_IDS = Object.freeze([...(SHELL_CONTRACT.features || [])]);
+const FEATURE_SET = new Set(FEATURE_IDS);
 
 // 壳专属布局类名（不是业务组件类）：页面模型里出现即违约，换壳必坏。
 export const SHELL_LAYOUT_CLASSES = Object.freeze([
@@ -47,7 +51,7 @@ export function validatePageModel(model) {
   if (typeof model.title !== 'string' || !model.title.trim()) errs.push('$.title: 必填非空字符串');
   if (model.icon !== undefined && (typeof model.icon !== 'string' || !model.icon)) errs.push('$.icon: 须为非空字符串');
   if (model.description !== undefined && (typeof model.description !== 'string' || !model.description.trim())) errs.push('$.description: 须为非空字符串');
-  const allowed = new Set(['id', 'title', 'description', 'icon', 'breadcrumb', 'actions', 'requiredSlots', 'content', 'slots']);
+  const allowed = new Set(['id', 'title', 'description', 'icon', 'breadcrumb', 'actions', 'requiredSlots', 'requiredFeatures', 'content', 'slots']);
   for (const k of Object.keys(model)) if (!allowed.has(k)) errs.push(`$.${k}: 不允许的字段`);
   if (model.breadcrumb !== undefined) {
     if (!Array.isArray(model.breadcrumb)) errs.push('$.breadcrumb: 须为数组');
@@ -68,6 +72,16 @@ export function validatePageModel(model) {
       if (!SLOT_SET.has(s)) errs.push(`$.requiredSlots[${i}]: 未知槽位 ${String(s)}`);
       if (seen.has(s)) errs.push(`$.requiredSlots[${i}]: 重复槽位 ${String(s)}`);
       seen.add(s);
+    });
+  }
+  const reqFeatures = model.requiredFeatures ?? [];
+  if (!Array.isArray(reqFeatures)) errs.push('$.requiredFeatures: 须为数组');
+  else {
+    const seenF = new Set();
+    reqFeatures.forEach((f, i) => {
+      if (!FEATURE_SET.has(f)) errs.push(`$.requiredFeatures[${i}]: 未知壳级能力 ${String(f)}`);
+      if (seenF.has(f)) errs.push(`$.requiredFeatures[${i}]: 重复能力 ${String(f)}`);
+      seenF.add(f);
     });
   }
   if (Array.isArray(model.content)) {
@@ -95,6 +109,7 @@ export function createPageModel(input) {
     breadcrumb: input?.breadcrumb ?? [],
     actions: input?.actions ?? [],
     requiredSlots: input?.requiredSlots ?? [],
+    requiredFeatures: input?.requiredFeatures ?? [],
     content: input?.content,
     ...(input?.slots !== undefined ? { slots: input.slots } : {}),
   };

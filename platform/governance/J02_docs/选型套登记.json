@@ -4,9 +4,9 @@
   "points": {
     "J10_shell": {
       "baseline": "design-system/A10_design_system/shells/console",
-      "baseline_fingerprint": "c42f40dd0334b7d12feafbfd917c310ad5bfc17e85fc2f70b7880994aa117eda",
+      "baseline_fingerprint": "6211f44480e10572e421a4a20e4fdc8ab73ceaf4776d01fcd03ce7c6a2038192",
       "variants": [],
-      "note": "基线＝原五区壳按重构骨架范式落地：appearance/passport/look.css/src/*.mjs/tests；原 .ts/spec 生成体系不入库；J10 验收台手写壳仅为视觉投影；S37 增 capabilities.json（壳能力声明），S39 console 能力补 page-header=provided；2026-12-22 书写规范清理仅补齐文件末尾换行并同步登记指纹；S56 物理目录迁移（platform/<system>/<layer>）后层卡/测试内路径同步改写，同批更新基线指纹；2026-12-22 外壳契约收口 S1（look.css 声明源修正、features 能力目录、壳行为下沉 A10 console/src/client-adapter.mjs）同批更新基线指纹；2026-12-23 定案：取消壳×主题兼容矩阵（任意壳×任意主题均可，前提是遵守令牌边界：主题只覆语义令牌值、壳不按主题名分支），项目配置只留 shell+theme；2026-12-23 S64-B 壳几何归壳：几何数值唯一源由 tokens sh 组改为壳自持 --sh-*（src/geometry.mjs ↔ look.css ↔ appearance.json 三方对账），壳 chrome 颜色/槽位迁 L2 语义角色；几何数值不变（30/2/232/120/320/400/240/280/24/12/768），已知差异与身份值登记见 J02_docs/内化映射/壳体内化基线.md，本指纹同批刷新"
+      "note": "基线＝原五区壳按重构骨架范式落地：appearance/passport/look.css/src/*.mjs/tests；原 .ts/spec 生成体系不入库；J10 验收台手写壳仅为视觉投影；S37 增 capabilities.json（壳能力声明），S39 console 能力补 page-header=provided；2026-12-22 书写规范清理仅补齐文件末尾换行并同步登记指纹；S56 物理目录迁移（platform/<system>/<layer>）后层卡/测试内路径同步改写，同批更新基线指纹；2026-12-22 外壳契约收口 S1（look.css 声明源修正、features 能力目录、壳行为下沉 A10 console/src/client-adapter.mjs）同批更新基线指纹；2026-12-23 定案：取消壳×主题兼容矩阵（任意壳×任意主题均可，前提是遵守令牌边界：主题只覆语义令牌值、壳不按主题名分支），项目配置只留 shell+theme；2026-12-23 S64-B 壳几何归壳：几何数值唯一源由 tokens sh 组改为壳自持 --sh-*（src/geometry.mjs ↔ look.css ↔ appearance.json 三方对账），壳 chrome 颜色/槽位迁 L2 语义角色；几何数值不变（30/2/232/120/320/400/240/280/24/12/768），已知差异与身份值登记见 J02_docs/内化映射/壳体内化基线.md，本指纹同批刷新；2026-12-23 S67 多壳功能等价契约 v1.1.0：console brand 由 unsupported 改 degraded→project-switcher（rail 头合并为一个触发器）、新增 a.hs-skip[href=#hs-main] 跳转主内容链接；契约 baseline 三层模型/policies/budgets 与 requiredFeatures 预检口径落地，本指纹同批刷新"
     },
     "D09_permission_rules": {
       "baseline": "iam/D09_policy/src/sets/scaffold",
