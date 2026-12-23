@@ -376,7 +376,7 @@
     {
       "from": "C05",
       "to": "A01",
-      "count": 7
+      "count": 8
     },
     {
       "from": "C05",
@@ -678,7 +678,7 @@
     {
       "from": "host",
       "to": "app-shell",
-      "count": 7
+      "count": 8
     },
     {
       "from": "host",
@@ -912,12 +912,12 @@
     "systems": 15,
     "layers": 83,
     "projects": 7,
-    "platformFilesScanned": 688,
+    "platformFilesScanned": 693,
     "layerEdges": 68,
     "systemEdges": 28,
     "projectEdges": 25,
-    "layerEdgeOccurrences": 140,
-    "systemEdgeOccurrences": 100,
+    "layerEdgeOccurrences": 141,
+    "systemEdgeOccurrences": 101,
     "projectEdgeOccurrences": 86
   }
 }
