@@ -7,7 +7,7 @@
 //     - planned：文件可暂缺，列入待接线清单（告警，不阻断）。
 //     - pending：尚未开始，testFile 可为空。
 //     - skipped：显式跳过，必须写 dependsOn 注明依赖卡，否则红。
-//     - traitVocabulary：必须恰好按顺序覆盖 PT-01…PT-14；每条 entry traits 非空且全部在册。
+//     - traitVocabulary：必须恰好按顺序覆盖 PT-01…PT-16（16 维）；每条 entry traits 非空且全部在册。
 // 用法：
 //   node governance/J03_rules/门禁/检查测试矩阵.mjs              默认检查，失败 exit 1
 //   node governance/J03_rules/门禁/检查测试矩阵.mjs --report     仅报告，exit 0
@@ -26,8 +26,8 @@ const SELF_TEST = process.argv.includes('--self-test');
 
 const REQUIRED_ENTRY_KEYS = ['id', 'feature', 'form', 'adapter', 'status'];
 
-/** 项目特性画像固定 14 维（唯一口径：项目特性技能 references/特性到层影响矩阵.md）。 */
-const EXPECTED_TRAITS = ['PT-01', 'PT-02', 'PT-03', 'PT-04', 'PT-05', 'PT-06', 'PT-07', 'PT-08', 'PT-09', 'PT-10', 'PT-11', 'PT-12', 'PT-13', 'PT-14'];
+/** 项目特性画像固定 16 维（唯一口径：项目特性技能 references/特性到层影响矩阵.md）。 */
+const EXPECTED_TRAITS = ['PT-01', 'PT-02', 'PT-03', 'PT-04', 'PT-05', 'PT-06', 'PT-07', 'PT-08', 'PT-09', 'PT-10', 'PT-11', 'PT-12', 'PT-13', 'PT-14', 'PT-15', 'PT-16'];
 
 /** 路径合法性：仓库根相对、正向相对路径，禁止绝对路径与 `..` 穿越。 */
 function safeRelPath(p) {

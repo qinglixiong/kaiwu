@@ -15,6 +15,12 @@
 - AuthAccountControl（账户管控，管理员键）：setUserRole / setPending / revokeUserSessions
 - `AuthCapabilities = { selfService?; accountControl? }`——全功能引擎两组都给（Required<AuthCapabilities>），最小假面可只实现核心门面。
 
+## 授权模型与会话投影（S71B 安全轴，详表见 `security-projection.md`）
+
+- 本端口负责认证 AuthN（登录/会话/令牌/刷新吊销）；授权 AuthZ 由统一裁决点负责，模型三选一：`server`（默认，服务端统一授权层）/ `database-rls`（仅 L2/L3 数据端）/ `token-scope`（仅租户或只读公开，不算用户级权限系统）。
+- 会话形态不写死在业务代码：由目标画像按 R5 生成——同源 HttpOnly Cookie+CSRF；跨域 Bearer 或 `SameSite=None; Secure`；云函数/边缘用 JWT 或外置会话表，禁进程内会话。
+- 统一接口：`authorize(actor, action, resource, ctx) → allow | deny | not-found`；对象级归属规则归 D06，但结果统一并审计。
+
 ## 行为条款
 - 账号 = 用户名或邮箱；不强制邮箱，格式校验只在必要处。
 - resolveSession 对无会话 / 过期 / 封禁一律返回 null，不抛错。

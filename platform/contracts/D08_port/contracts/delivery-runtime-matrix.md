@@ -1,9 +1,10 @@
 # 交付包 × 运行位置矩阵（D08 端口 · 轴 A 交付包 / 轴 B 运行位置 / 轴 C 部署单元与发布方式）
 
 状态：新增（S71-TRAITS；2026-12-23 用户追加洞察后建立）。本文件是「交付包后面还有一道运行位置」的契约口径；不改 `ADR-0055` 的 `proposed` 状态，也不改现有拓扑/载体/适配器的默认实现（对齐整改归 S72，见执行卡 `platform/governance/J04_skills/流程/执行卡/S71-项目特性库与全平台对标梳理.md`）。
-配套契约：[`build-delivery.md`](./build-delivery.md)（构建分段、制品指纹与发布晋升）、[`deployment.md`](./deployment.md)（拓扑/载体 provides/适配器组合）、矩阵数据 `platform/governance/J02_docs/部署特性矩阵.json`（`kaiwu.deploy-matrix/2`）、实现 `platform/delivery/I01_build/src/artifact-layout.mjs` 与 `platform/delivery/I05_deploy/src/target-plan.mjs`。
+安全轴配套契约：[`security-projection.md`](./security-projection.md)（数据端安全分级 L0–L3、授权裁决模型 `server/database-rls/token-scope`、R1–R5 与 20 格「权限×认证×数据×运行形态」组合矩阵；本矩阵的每条交付/运行位置都必须过该安全投影校验）。
+配套契约：[`build-delivery.md`](./build-delivery.md)（构建分段、制品指纹与发布晋升）、[`runtime-portability.md`](./runtime-portability.md)（S71B：常驻/云函数/边缘执行模型差异、开发期可移植红线与三形态验证）、[`deployment.md`](./deployment.md)（拓扑/载体 provides/适配器组合）、矩阵数据 `platform/governance/J02_docs/部署特性矩阵.json`（`kaiwu.deploy-matrix/2`）、实现 `platform/delivery/I01_build/src/artifact-layout.mjs` 与 `platform/delivery/I05_deploy/src/target-plan.mjs`。
 
-**与三层模型的关系**：所有项目开发阶段恒定为前后端分离，部署形态不在开发时选；本矩阵是构建投影层/目标绑定层在“选交付形态与目标平台（六步卡第 4 步，构建时）”的对照与校验表——目标平台画像（`PT-02-04`）据本矩阵生成同源/跨域、CORS、Cookie/Bearer、入口、密钥注入、上传布局与部署单元；开发代码不得按本矩阵写环境/平台分支（`PT-01-03`、`PT-09-11`、`PT-09-12`）。
+**与三层模型的关系**：所有项目开发阶段恒定为前后端分离，部署形态不在开发时选；本矩阵是构建投影层/目标绑定层在“选交付形态与目标平台（六步卡第 4 步，构建时）”的对照与校验表——目标平台画像（`PT-02-04`）据本矩阵生成同源/跨域、CORS、Cookie/Bearer、入口、密钥注入、上传布局与部署单元；开发代码不得按本矩阵写环境/平台分支（`PT-01-03`、`PT-09-11`、`PT-09-12`）；本矩阵中的 function/edge 运行位置还需要满足 `runtime-portability.md` 的数据库/本地盘/定时/状态限制，入口由 `server.mjs`/`handler.mjs` 薄适配生成。
 
 **入口关系**：本矩阵是六步选择卡（小白向导）第 4 步“选交付/构建投影形态与目标平台”的自动对照表——用户只选前端包放哪、后端包放哪，平台按本矩阵推出交付包数、部署单元数、同机/异机、同源/跨域、CORS/令牌与外部数据位置，不要求用户先说“拓扑/载体/交付段”。
 
@@ -73,7 +74,7 @@
 | S5 | function 热铁盒同目录静态+云函数 | 按实际域名/路由声明：同站目录可能同源；不同函数域名则跨域 | 同源不配 CORS；跨域必须白名单；静态深链回退与函数路径互不吞路由 | 云函数请求级无状态：`stateless-function-token` 或外部会话；不得依赖进程内存 Cookie 会话 | 热铁盒 KV（字符串 ≤65535）或外部库；静态与函数同目录上传不改变运行位置/无状态约束 |
 | S6 | function 静态与函数分属不同平台 | 跨域 | CORS 白名单+凭据；静态侧回退、函数侧超时/重试 | `bearer-authorization` 或 `stateless-function-token` | 外部托管库/KV；两平台各自域名与环境变量 |
 | S7 | edge-function 静态+边缘 | 同平台通常同源；独立域名则跨域 | 按域名声明 CORS/回退；边缘侧不得假设重定向/文件系统 | 无状态令牌；边缘安全存储（若载体提供） | 边缘外置数据库/托管 KV；禁 `nodeSqlite`/`persistentFs`（见 `deployment.md` 禁引擎） |
-| S8 | 静态前端 + 外部中心库（TKB-官网式） | 前端到外部库/对象存储跨域；到同站云函数可能同源 | CORS 白名单；对象存储走私有桶签名/服务端凭证；关键密钥只在构建时注入云函数，客户端只持公开配置 | Bearer/公开配置 + 服务端密钥；不使用客户端持有的服务密钥 | 外部托管库 Turso、私有 OSS 桶、热铁盒 KV；权限由数据库/云函数裁决，前端只做体验隐藏 |
+| S8 | 静态前端 + 外部中心库（TKB-官网式） | 前端到外部库/对象存储跨域；到同站云函数可能同源 | CORS 白名单；对象存储走私有桶签名/服务端凭证；关键密钥只在构建时注入云函数，客户端只持公开配置 | Bearer/公开配置 + 服务端密钥；不使用客户端持有的服务密钥 | 外部托管库 Turso、私有 OSS 桶、热铁盒 KV；Turso 属 L0/L1 无 RLS，按用户/角色控权必须由热铁盒云函数等服务端裁决（静态包不持库级 token）；只有 L2/L3（如 Postgres RLS/BaaS）才允许带每用户短时令牌直连；完整组合矩阵与 R1–R5 见 `security-projection.md` |
 | S9 | 本机静态 + 可选云函数备份（家居站式） | 核心不适用；备份经云函数时按同站/跨域声明 | 核心无 CORS；备份失败不阻塞本地核心使用 | 核心无登录/本地口令；备份可用匿名/令牌按需 | 主数据 `browser-indexeddb`；可选热铁盒 KV 备份，单条 ≤60000B、保存防抖、DataPort 抽象隔离 |
 
 ## 三、现有一致性核对（S71-TRAITS 审计；S72 整改输入）
@@ -101,3 +102,13 @@
 2. 至少 9 个场景（S1–S9）有对应测试或契约样例；`full-separated` 必须能分别表达“两包同机两进程”“两包异机异地”；`function` 必须能表达“同目录一次上传但运行位置不同”与“分属不同平台”。
 3. 同目录上传不合并运行位置、权限与回滚语义；两包同机不自动推导跨域；跨域必须有 CORS 白名单与凭据策略。
 4. `部署特性矩阵.json` 的 `topologies`/`hostingForms`/兼容性规则与 `target-plan.mjs` 的部署计划字段按本矩阵对齐；`artifact-layout.mjs` 如需补字段，必须保留现有分段 id 与内容哈希/指纹口径。
+
+
+## 六、安全轴：交付/运行位置 × 数据端 × 授权裁决（S71B 安全投影）
+
+> 完整 20 格组合矩阵（✅/⚠️/❌ + 裁决点 + 凭据暴露 + 替代建议）与 R1–R5 规则唯一正本：[`security-projection.md`](./security-projection.md) §三/§四。此处只给交付矩阵必须携带的安全轴字段与关键结论，不另写第二套矩阵。
+
+- **每个交付/运行位置的目标画像必须声明**：`provides.security`（能否出站、加密垫片能力、能否注入服务端密钥、支持的会话方式与授权模型）与数据端 `rowSecurity/credentialScope/tenantIsolation/directFromBrowser/authIntegration`。
+- **结论**：Turso、MySQL/PG 账号、KV、对象存储 key 属 L0/L1，无原生 RLS → 受保护数据按用户/角色控权必须由 T1/T2 服务端裁决（如热铁盒云函数+外部 Turso）；只有 L2/L3 数据端才允许带每用户短时令牌的纯静态直连；token 作用域只算粗粒度隔离。
+- **构建期校验**：R1 客户端不得出现库级读写 token/`service_role`/第三方密钥；R2/R4 受保护数据 + 非 RLS + 无服务端 → fail-fast 并给“加最小云函数/常驻、换 L2/L3 库、改公开只读”替代；R3 直连必须 `directFromBrowser` 允许；R5 会话形态由目标画像生成，禁进程内会话。
+- **S8 场景修正**：原只写“权限由数据库/云函数裁决”，现明确为 TKB-官网式 = 静态+热铁盒云函数+OSS+Turso，**服务端裁决，Turso 只存数据**；纯静态去掉云函数又需按用户控权 → 不成立，构建期拦下。

@@ -1,7 +1,7 @@
 # Deployment 契约（D08 端口 · 拓扑轴 × 载体 provides × 适配器实例选择与组合校验）
 
 状态：改写（S66-CONTRACT；对齐 GV-1 部署特性矩阵 schema `kaiwu.deploy-matrix/2`）
-配套契约：构建分段、平台依赖锁、制品指纹与发布晋升口径见同目录 [`build-delivery.md`](./build-delivery.md)（S68-BUILD）；本文件专注拓扑/载体/适配器兼容性。
+配套契约：构建分段、平台依赖锁、制品指纹与发布晋升口径见同目录 [`build-delivery.md`](./build-delivery.md)（S68-BUILD）；权限×认证×数据端×运行形态的安全能力字段与 R1–R5 见 [`security-projection.md`](./security-projection.md)（S71B 安全轴）；本文件专注拓扑/载体/适配器兼容性。
 交付包 → 部署单元 → 运行位置（同机/异机、同目录一次上传、同源/跨域、会话/令牌、外部数据服务位置）的完整矩阵见同目录 [`delivery-runtime-matrix.md`](./delivery-runtime-matrix.md)（S71 新增；S72 对齐本文件 `frontendPairing` 与 `target-plan.mjs`，本文件不重复矩阵内容）。
 
 一句话：部署分三条独立轴线——**拓扑**决定装配形态与前后端配对，**载体**只决定「代码跑在哪、宿主给了什么能力（provides）」，**适配器实例**按 `requires ⊆ provides` 兼容性检查与跨端口组合规则选定；本契约不写死「某形态必须用某适配器」。
@@ -40,7 +40,7 @@
 
 ## 第二段 · 载体 provides（hostingForms）
 
-载体只声明宿主提供哪些能力，**不绑定适配器**。取值：`true`（已核实提供）/ `false`（已核实不提供）/ `unknown`（未核实，不许猜）。能力维度与 GV-1 矩阵 provides 键集对齐：`processModel`、`runtimeNode`、`persistentFs`、`outboundHttp`、`outboundTcp`、`websocket`、`cronTrigger`、`npmDeps`、`browser`、`platformApi`、`nodeSqlite`、`staticAssets`、`envInjection`、`limits`。
+载体只声明宿主提供哪些能力，**不绑定适配器**。S71B 安全轴要求目标画像/载体声明安全相关能力：能否出站（`outboundHttp`，热铁盒现为 `unknown`）、加密与编码垫片（crypto/HMAC/SHA-256/base64/TextEncoder）、能否注入服务端密钥、支持的会话方式与授权模型（`server/database-rls/token-scope`）与 `provides.security`；这些字段与数据端 `security` 能力一起参与 [`security-projection.md`](./security-projection.md) 的安全投影校验与 R1–R5 fail-fast。取值：`true`（已核实提供）/ `false`（已核实不提供）/ `unknown`（未核实，不许猜）。能力维度与 GV-1 矩阵 provides 键集对齐：`processModel`、`runtimeNode`、`persistentFs`、`outboundHttp`、`outboundTcp`、`websocket`、`cronTrigger`、`npmDeps`、`browser`、`platformApi`、`nodeSqlite`、`staticAssets`、`envInjection`、`limits`。
 
 ### static · 静态托管
 - `processModel`：`none`；`runtimeNode`：`none`（浏览器执行，无 Node 运行时）

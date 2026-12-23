@@ -17,6 +17,18 @@
 - `DataSource<T>.fields?: readonly string[]`（可选：可查询字段白名单）
 - 查询模型：Filter（eq/ne/in/gt/gte/lt/lte/between/like/prefix/isNull/notNull）、MatchSpec（多字段关键字）、SortSpec、键集游标、MetricSpec（count/countDistinct/sum/avg/min/max）；GroupedQuerySpec（groupBy/sort/metrics/limit 组数/cursor）；KeyQuerySpec（filters/orFilters/match/limit/cursor）
 
+## 安全能力声明（S71B 安全轴，详表见 `security-projection.md`）
+
+数据源适配器必须与查询/事务能力并列声明 `security` 能力（缺声明视为 L0 且不可直连浏览器）：
+
+- `rowSecurity`: `none | native-rls | external-policy`
+- `credentialScope`: `db-wide | db-per-tenant | per-user-token | service-only`
+- `tenantIsolation`: `none | per-database | per-row`
+- `directFromBrowser`: `allowed-with-user-token | readonly-public-only | forbidden`
+- `authIntegration`: `none` 或具体信任链（如 `postgrest-jwt` / `baas-auth`）
+
+Turso 标 `rowSecurity: none`、`credentialScope: db-wide|db-per-tenant`、`directFromBrowser: readonly-public-only|forbidden`；按用户/角色控权由服务端裁决。能力字段语义、授权模型三选一与 R1–R5 规则见 [`security-projection.md`](./security-projection.md)，数据端分级 L0–L3 同见该契约 §一。
+
 ## 行为条款
 - where 只做简单等值过滤；cursor 游标分页优先于 offset。
 - transaction 可选：内存适配器串行执行，SQL 适配器包真实事务；调用方必须判空。

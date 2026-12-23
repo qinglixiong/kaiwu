@@ -1,10 +1,57 @@
 {
   "schema": "test-matrix/1",
-  "note": "测试覆盖矩阵：特性 × 形态 × 适配器 × 测试文件 × 状态。形态 full-server 是进程内 C05 装配替身（对应 paas/vm/container 一类有服务端进程形态的开发期替身）；static/paas/vm/container/edge/serverless 为 I05 部署形态，真实部署接线由部署特性矩阵（GOV 卡）与形态门禁守。状态口径：verified=测试文件在位且覆盖该单元；planned=并行/后续分支待接线，文件可暂缺；pending=尚未开始；skipped=显式跳过，须注明依赖卡。verified 单元门禁强校验 testFile 存在，不得把暂缺单元标 verified。PT-04 离线/本地存储、PT-08 对象存储/邮件、PT-12 AI、PT-13 缓存/读模型/搜索层内测试在位，I03 跨层接线按 planned 标；PT-11 壳契约由 I03 shell-contract 覆盖；拓扑装配由 topology-e2e.test.mjs 覆盖。每条 entry 的 traits 映射项目特性画像 PT-01…PT-14（词汇表见 traitVocabulary）。",
-  "forms": ["static", "paas", "vm", "container", "edge", "serverless", "full-server"],
-  "features": ["idempotency", "optimisticLock", "transaction", "audit", "dataScope", "relations", "migration", "tokenGovernance", "mfa", "offlineQueue", "localStore", "objectStorage", "mail", "renderShell", "aiGateway", "cache", "readModel", "searchIndex", "topologyAssembly"],
-  "adapters": ["memory", "kv", "remote", "sql", "indexeddb", "memoryObject", "fsObject", "smtp", "httpMail", "memoryCache", "bm25"],
-  "statuses": ["verified", "planned", "pending", "skipped"],
+  "note": "测试覆盖矩阵：特性 × 形态 × 适配器 × 测试文件 × 状态。形态 full-server 是进程内 C05 装配替身（对应 paas/vm/container 一类有服务端进程形态的开发期替身）；static/paas/vm/container/edge/serverless 为 I05 部署形态，真实部署接线由部署特性矩阵（GOV 卡）与形态门禁守。状态口径：verified=测试文件在位且覆盖该单元；planned=并行/后续分支待接线，文件可暂缺；pending=尚未开始；skipped=显式跳过，须注明依赖卡。verified 单元门禁强校验 testFile 存在，不得把暂缺单元标 verified。PT-04 离线/本地存储、PT-08 对象存储/邮件、PT-12 AI、PT-13 缓存/读模型/搜索层内测试在位，I03 跨层接线按 planned 标；PT-11 壳契约由 I03 shell-contract 覆盖；拓扑装配由 topology-e2e.test.mjs 覆盖；运行时可移植（portability）由 runtime-portability-contract.test.mjs 覆盖常驻/函数模拟/边缘模拟三形态与幂等/超时/并发/重试负例。每条 entry 的 traits 映射项目特性画像 PT-01…PT-16（词汇表见 traitVocabulary）。",
+  "forms": [
+    "static",
+    "paas",
+    "vm",
+    "container",
+    "edge",
+    "serverless",
+    "full-server"
+  ],
+  "features": [
+    "idempotency",
+    "optimisticLock",
+    "transaction",
+    "audit",
+    "dataScope",
+    "relations",
+    "migration",
+    "tokenGovernance",
+    "mfa",
+    "offlineQueue",
+    "localStore",
+    "objectStorage",
+    "mail",
+    "renderShell",
+    "aiGateway",
+    "cache",
+    "readModel",
+    "searchIndex",
+    "topologyAssembly",
+    "portability",
+    "security-projection"
+  ],
+  "adapters": [
+    "memory",
+    "kv",
+    "remote",
+    "sql",
+    "indexeddb",
+    "memoryObject",
+    "fsObject",
+    "smtp",
+    "httpMail",
+    "memoryCache",
+    "bm25"
+  ],
+  "statuses": [
+    "verified",
+    "planned",
+    "pending",
+    "skipped"
+  ],
   "traitVocabulary": [
     {
       "id": "PT-01",
@@ -61,6 +108,14 @@
     {
       "id": "PT-14",
       "label": "合规与许可"
+    },
+    {
+      "id": "PT-15",
+      "label": "计算位置与执行边界"
+    },
+    {
+      "id": "PT-16",
+      "label": "工程形态与治理"
     }
   ],
   "entries": [
@@ -72,7 +127,12 @@
       "testFile": "platform/quality/I03_test/tests/e2e_skeleton.test.mjs",
       "status": "verified",
       "note": "并发修改走 expectVersion 比较写，409 不静默覆盖",
-      "traits": ["PT-01", "PT-02", "PT-03", "PT-07"]
+      "traits": [
+        "PT-01",
+        "PT-02",
+        "PT-03",
+        "PT-07"
+      ]
     },
     {
       "id": "optimisticLock|full-server|remote",
@@ -82,7 +142,12 @@
       "testFile": "platform/quality/I03_test/tests/b07_wire_contract.test.mjs",
       "status": "verified",
       "note": "B07 wire 版本头与 409 ConflictError 契约",
-      "traits": ["PT-01", "PT-02", "PT-03", "PT-07"]
+      "traits": [
+        "PT-01",
+        "PT-02",
+        "PT-03",
+        "PT-07"
+      ]
     },
     {
       "id": "optimisticLock|full-server|sql",
@@ -92,7 +157,12 @@
       "testFile": "platform/quality/I03_test/tests/crud_kit_e2e.test.mjs",
       "status": "verified",
       "note": "SQLite 路径版本自增与比较写冲突",
-      "traits": ["PT-01", "PT-02", "PT-03", "PT-07"]
+      "traits": [
+        "PT-01",
+        "PT-02",
+        "PT-03",
+        "PT-07"
+      ]
     },
     {
       "id": "audit|full-server|memory",
@@ -102,7 +172,14 @@
       "testFile": "platform/quality/I03_test/tests/crud_kit_e2e.test.mjs",
       "status": "verified",
       "note": "新增/更新/删除动作落审计记录",
-      "traits": ["PT-01", "PT-02", "PT-03", "PT-05", "PT-10", "PT-14"]
+      "traits": [
+        "PT-01",
+        "PT-02",
+        "PT-03",
+        "PT-05",
+        "PT-10",
+        "PT-14"
+      ]
     },
     {
       "id": "audit|full-server|sql",
@@ -112,7 +189,14 @@
       "testFile": "platform/quality/I03_test/tests/crud_kit_e2e.test.mjs",
       "status": "verified",
       "note": "SQLite 路径审计记录断言",
-      "traits": ["PT-01", "PT-02", "PT-03", "PT-05", "PT-10", "PT-14"]
+      "traits": [
+        "PT-01",
+        "PT-02",
+        "PT-03",
+        "PT-05",
+        "PT-10",
+        "PT-14"
+      ]
     },
     {
       "id": "dataScope|full-server|memory",
@@ -122,7 +206,13 @@
       "testFile": "platform/quality/I03_test/tests/crud_kit_e2e.test.mjs",
       "status": "verified",
       "note": "ALL/DEPT/SELF 数据范围可见性",
-      "traits": ["PT-01", "PT-02", "PT-03", "PT-05", "PT-06"]
+      "traits": [
+        "PT-01",
+        "PT-02",
+        "PT-03",
+        "PT-05",
+        "PT-06"
+      ]
     },
     {
       "id": "dataScope|full-server|sql",
@@ -132,7 +222,13 @@
       "testFile": "platform/quality/I03_test/tests/crud_kit_e2e.test.mjs",
       "status": "verified",
       "note": "SQLite 路径数据范围对拍",
-      "traits": ["PT-01", "PT-02", "PT-03", "PT-05", "PT-06"]
+      "traits": [
+        "PT-01",
+        "PT-02",
+        "PT-03",
+        "PT-05",
+        "PT-06"
+      ]
     },
     {
       "id": "relations|full-server|memory",
@@ -142,7 +238,11 @@
       "testFile": "platform/quality/I03_test/tests/crud_kit_v2_e2e.test.mjs",
       "status": "verified",
       "note": "hasMany/belongsTo 关联展开与按字段权限脱敏",
-      "traits": ["PT-01", "PT-02", "PT-03"]
+      "traits": [
+        "PT-01",
+        "PT-02",
+        "PT-03"
+      ]
     },
     {
       "id": "tokenGovernance|full-server|memory",
@@ -152,7 +252,12 @@
       "testFile": "platform/quality/I03_test/tests/crud_kit_v2_e2e.test.mjs",
       "status": "verified",
       "note": "F04 会话登录令牌与会话 Cookie 接线",
-      "traits": ["PT-01", "PT-02", "PT-03", "PT-05"]
+      "traits": [
+        "PT-01",
+        "PT-02",
+        "PT-03",
+        "PT-05"
+      ]
     },
     {
       "id": "audit|v2|full-server|memory",
@@ -162,7 +267,14 @@
       "testFile": "platform/quality/I03_test/tests/crud_kit_v2_e2e.test.mjs",
       "status": "verified",
       "note": "v2 装配审计记录",
-      "traits": ["PT-01", "PT-02", "PT-03", "PT-05", "PT-10", "PT-14"]
+      "traits": [
+        "PT-01",
+        "PT-02",
+        "PT-03",
+        "PT-05",
+        "PT-10",
+        "PT-14"
+      ]
     },
     {
       "id": "idempotency|full-server|memory",
@@ -172,7 +284,12 @@
       "testFile": "platform/quality/I03_test/tests/crud_kit_s29_e2e.test.mjs",
       "status": "verified",
       "note": "同一幂等键重复触发不产生重复写",
-      "traits": ["PT-01", "PT-02", "PT-03", "PT-07"]
+      "traits": [
+        "PT-01",
+        "PT-02",
+        "PT-03",
+        "PT-07"
+      ]
     },
     {
       "id": "audit|s29|full-server|memory",
@@ -182,7 +299,14 @@
       "testFile": "platform/quality/I03_test/tests/crud_kit_s29_e2e.test.mjs",
       "status": "verified",
       "note": "s29 审计记录",
-      "traits": ["PT-01", "PT-02", "PT-03", "PT-05", "PT-10", "PT-14"]
+      "traits": [
+        "PT-01",
+        "PT-02",
+        "PT-03",
+        "PT-05",
+        "PT-10",
+        "PT-14"
+      ]
     },
     {
       "id": "tokenGovernance|s29|full-server|memory",
@@ -192,7 +316,12 @@
       "testFile": "platform/quality/I03_test/tests/crud_kit_s29_e2e.test.mjs",
       "status": "verified",
       "note": "登录令牌换取会话",
-      "traits": ["PT-01", "PT-02", "PT-03", "PT-05"]
+      "traits": [
+        "PT-01",
+        "PT-02",
+        "PT-03",
+        "PT-05"
+      ]
     },
     {
       "id": "dataScope|s30|full-server|memory",
@@ -202,7 +331,13 @@
       "testFile": "platform/quality/I03_test/tests/crud_kit_s30_e2e.test.mjs",
       "status": "verified",
       "note": "共享场景数据范围",
-      "traits": ["PT-01", "PT-02", "PT-03", "PT-05", "PT-06"]
+      "traits": [
+        "PT-01",
+        "PT-02",
+        "PT-03",
+        "PT-05",
+        "PT-06"
+      ]
     },
     {
       "id": "audit|s30|full-server|memory",
@@ -212,7 +347,14 @@
       "testFile": "platform/quality/I03_test/tests/crud_kit_s30_e2e.test.mjs",
       "status": "verified",
       "note": "s30 审计记录",
-      "traits": ["PT-01", "PT-02", "PT-03", "PT-05", "PT-10", "PT-14"]
+      "traits": [
+        "PT-01",
+        "PT-02",
+        "PT-03",
+        "PT-05",
+        "PT-10",
+        "PT-14"
+      ]
     },
     {
       "id": "idempotency|s31|full-server|memory",
@@ -222,7 +364,12 @@
       "testFile": "platform/quality/I03_test/tests/crud_kit_s31_e2e.test.mjs",
       "status": "verified",
       "note": "AI 工具调用幂等键与重放标记",
-      "traits": ["PT-01", "PT-02", "PT-03", "PT-07"]
+      "traits": [
+        "PT-01",
+        "PT-02",
+        "PT-03",
+        "PT-07"
+      ]
     },
     {
       "id": "audit|s31|full-server|memory",
@@ -232,7 +379,14 @@
       "testFile": "platform/quality/I03_test/tests/crud_kit_s31_e2e.test.mjs",
       "status": "verified",
       "note": "s31 审计记录",
-      "traits": ["PT-01", "PT-02", "PT-03", "PT-05", "PT-10", "PT-14"]
+      "traits": [
+        "PT-01",
+        "PT-02",
+        "PT-03",
+        "PT-05",
+        "PT-10",
+        "PT-14"
+      ]
     },
     {
       "id": "audit|form-e2e|full-server|memory",
@@ -242,7 +396,14 @@
       "testFile": "platform/quality/I03_test/tests/form-e2e.test.mjs",
       "status": "verified",
       "note": "形态 e2e：登录→CRUD→审计全链路（全服务端替身）",
-      "traits": ["PT-01", "PT-02", "PT-03", "PT-05", "PT-10", "PT-14"]
+      "traits": [
+        "PT-01",
+        "PT-02",
+        "PT-03",
+        "PT-05",
+        "PT-10",
+        "PT-14"
+      ]
     },
     {
       "id": "tokenGovernance|form-e2e|full-server|memory",
@@ -252,7 +413,12 @@
       "testFile": "platform/quality/I03_test/tests/form-e2e.test.mjs",
       "status": "verified",
       "note": "形态 e2e 登录换取会话令牌",
-      "traits": ["PT-01", "PT-02", "PT-03", "PT-05"]
+      "traits": [
+        "PT-01",
+        "PT-02",
+        "PT-03",
+        "PT-05"
+      ]
     },
     {
       "id": "transaction|full-server|memory",
@@ -262,7 +428,12 @@
       "testFile": "",
       "status": "pending",
       "note": "内存适配器事务快照回滚尚无 I03 跨层用例",
-      "traits": ["PT-01", "PT-02", "PT-03", "PT-07"]
+      "traits": [
+        "PT-01",
+        "PT-02",
+        "PT-03",
+        "PT-07"
+      ]
     },
     {
       "id": "transaction|full-server|sql",
@@ -272,7 +443,12 @@
       "testFile": "",
       "status": "pending",
       "note": "SQL 真实事务边界跨层用例待补",
-      "traits": ["PT-01", "PT-02", "PT-03", "PT-07"]
+      "traits": [
+        "PT-01",
+        "PT-02",
+        "PT-03",
+        "PT-07"
+      ]
     },
     {
       "id": "migration|full-server|sql",
@@ -282,7 +458,11 @@
       "testFile": "",
       "status": "pending",
       "note": "迁移契约跨层验收待补；E08 层内测试归 data/E08_migration",
-      "traits": ["PT-01", "PT-02", "PT-03"]
+      "traits": [
+        "PT-01",
+        "PT-02",
+        "PT-03"
+      ]
     },
     {
       "id": "mfa|full-server|memory",
@@ -292,7 +472,12 @@
       "testFile": "",
       "status": "pending",
       "note": "F04 MFA 接线尚未就位，跨层用例待能力落地后补",
-      "traits": ["PT-01", "PT-02", "PT-03", "PT-05"]
+      "traits": [
+        "PT-01",
+        "PT-02",
+        "PT-03",
+        "PT-05"
+      ]
     },
     {
       "id": "audit|full-server|kv",
@@ -302,7 +487,14 @@
       "testFile": "",
       "status": "pending",
       "note": "KV 夹具工厂已在 J07 就位；KV 数据源跨层 CRUD/审计用例待接线",
-      "traits": ["PT-01", "PT-02", "PT-03", "PT-05", "PT-10", "PT-14"]
+      "traits": [
+        "PT-01",
+        "PT-02",
+        "PT-03",
+        "PT-05",
+        "PT-10",
+        "PT-14"
+      ]
     },
     {
       "id": "audit|full-server|remote",
@@ -312,7 +504,14 @@
       "testFile": "",
       "status": "pending",
       "note": "远端审计链路跨层用例待补（现有 wire 契约只守写路由与 409）",
-      "traits": ["PT-01", "PT-02", "PT-03", "PT-05", "PT-10", "PT-14"]
+      "traits": [
+        "PT-01",
+        "PT-02",
+        "PT-03",
+        "PT-05",
+        "PT-10",
+        "PT-14"
+      ]
     },
     {
       "id": "dataScope|full-server|remote",
@@ -322,7 +521,13 @@
       "testFile": "",
       "status": "pending",
       "note": "远端数据范围透传跨层用例待补",
-      "traits": ["PT-01", "PT-02", "PT-03", "PT-05", "PT-06"]
+      "traits": [
+        "PT-01",
+        "PT-02",
+        "PT-03",
+        "PT-05",
+        "PT-06"
+      ]
     },
     {
       "id": "relations|full-server|remote",
@@ -332,7 +537,11 @@
       "testFile": "",
       "status": "pending",
       "note": "远端关联展开跨层用例待补",
-      "traits": ["PT-01", "PT-02", "PT-03"]
+      "traits": [
+        "PT-01",
+        "PT-02",
+        "PT-03"
+      ]
     },
     {
       "id": "audit|static|memory",
@@ -342,7 +551,14 @@
       "testFile": "",
       "status": "pending",
       "note": "静态形态无服务端进程，不落服务端审计；产物与 401 由部署清单门禁守",
-      "traits": ["PT-01", "PT-02", "PT-03", "PT-05", "PT-10", "PT-14"]
+      "traits": [
+        "PT-01",
+        "PT-02",
+        "PT-03",
+        "PT-05",
+        "PT-10",
+        "PT-14"
+      ]
     },
     {
       "id": "audit|serverless|kv",
@@ -353,7 +569,14 @@
       "status": "skipped",
       "dependsOn": "部署形态卡：serverless 函数入口、KV 绑定与审计落库接线",
       "note": "函数形态 e2e 待运行时接线后启用；本卡显式 skip，不冒充已覆盖",
-      "traits": ["PT-01", "PT-02", "PT-03", "PT-05", "PT-10", "PT-14"]
+      "traits": [
+        "PT-01",
+        "PT-02",
+        "PT-03",
+        "PT-05",
+        "PT-10",
+        "PT-14"
+      ]
     },
     {
       "id": "audit|edge|kv",
@@ -364,7 +587,14 @@
       "status": "skipped",
       "dependsOn": "边缘函数部署卡：Workers/边缘函数入口与 KV 绑定接线",
       "note": "边缘形态 e2e 待接线后启用",
-      "traits": ["PT-01", "PT-02", "PT-03", "PT-05", "PT-10", "PT-14"]
+      "traits": [
+        "PT-01",
+        "PT-02",
+        "PT-03",
+        "PT-05",
+        "PT-10",
+        "PT-14"
+      ]
     },
     {
       "id": "offlineQueue|static|memory",
@@ -374,7 +604,11 @@
       "testFile": "platform/client-runtime/A04_use_case/tests/offline_queue.test.mjs",
       "status": "planned",
       "note": "离线队列层内用例在位；I03 跨层接线待补",
-      "traits": ["PT-01", "PT-02", "PT-04"]
+      "traits": [
+        "PT-01",
+        "PT-02",
+        "PT-04"
+      ]
     },
     {
       "id": "localStore|static|indexeddb",
@@ -384,7 +618,11 @@
       "testFile": "platform/client-runtime/A07_local_storage/tests/indexed_db_source.test.mjs",
       "status": "planned",
       "note": "IndexedDB 本地存储层内用例在位；I03 跨层接线待补",
-      "traits": ["PT-01", "PT-02", "PT-04"]
+      "traits": [
+        "PT-01",
+        "PT-02",
+        "PT-04"
+      ]
     },
     {
       "id": "objectStorage|full-server|memoryObject",
@@ -394,7 +632,11 @@
       "testFile": "platform/integration/F05_object_storage/tests/object-storage.test.mjs",
       "status": "planned",
       "note": "对象存储层内用例在位；I03 跨层接线待补",
-      "traits": ["PT-01", "PT-02", "PT-08"]
+      "traits": [
+        "PT-01",
+        "PT-02",
+        "PT-08"
+      ]
     },
     {
       "id": "objectStorage|full-server|fsObject",
@@ -404,7 +646,11 @@
       "testFile": "platform/integration/F05_object_storage/tests/object-store-contract.test.mjs",
       "status": "planned",
       "note": "文件对象存储契约层内用例在位；I03 跨层接线待补",
-      "traits": ["PT-01", "PT-02", "PT-08"]
+      "traits": [
+        "PT-01",
+        "PT-02",
+        "PT-08"
+      ]
     },
     {
       "id": "mail|full-server|smtp",
@@ -414,7 +660,11 @@
       "testFile": "platform/integration/F06_notification/tests/mail-smtp.test.mjs",
       "status": "planned",
       "note": "SMTP 邮件层内用例在位；I03 跨层接线待补",
-      "traits": ["PT-01", "PT-02", "PT-08"]
+      "traits": [
+        "PT-01",
+        "PT-02",
+        "PT-08"
+      ]
     },
     {
       "id": "mail|full-server|httpMail",
@@ -424,7 +674,11 @@
       "testFile": "platform/integration/F06_notification/tests/notification.test.mjs",
       "status": "planned",
       "note": "HTTP 邮件/通知层内用例在位；I03 跨层接线待补",
-      "traits": ["PT-01", "PT-02", "PT-08"]
+      "traits": [
+        "PT-01",
+        "PT-02",
+        "PT-08"
+      ]
     },
     {
       "id": "renderShell|full-server|memory",
@@ -434,7 +688,11 @@
       "testFile": "platform/quality/I03_test/tests/shell-contract.test.mjs",
       "status": "verified",
       "note": "App Shell 槽位契约与页面模型；壳变体槽位由 shell-variants.test.mjs 覆盖",
-      "traits": ["PT-01", "PT-02", "PT-11"]
+      "traits": [
+        "PT-01",
+        "PT-02",
+        "PT-11"
+      ]
     },
     {
       "id": "aiGateway|full-server|memory",
@@ -444,7 +702,9 @@
       "testFile": "platform/ai-platform/G03_model_gateway/tests/model-gateway.test.mjs",
       "status": "planned",
       "note": "AI 网关层内测试在位；I03 跨层接线待补，按实标 planned",
-      "traits": ["PT-12"]
+      "traits": [
+        "PT-12"
+      ]
     },
     {
       "id": "cache|full-server|memoryCache",
@@ -454,7 +714,9 @@
       "testFile": "platform/data/E03_cache/tests/cache.test.mjs",
       "status": "planned",
       "note": "缓存层内用例在位；I03 跨层接线待补",
-      "traits": ["PT-13"]
+      "traits": [
+        "PT-13"
+      ]
     },
     {
       "id": "readModel|full-server|memory",
@@ -464,7 +726,9 @@
       "testFile": "platform/data/E05_read_model/tests/read-model.test.mjs",
       "status": "planned",
       "note": "读模型层内用例在位；I03 跨层接线待补",
-      "traits": ["PT-13"]
+      "traits": [
+        "PT-13"
+      ]
     },
     {
       "id": "searchIndex|full-server|bm25",
@@ -474,7 +738,9 @@
       "testFile": "platform/data/E07_search_index/tests/search-index.test.mjs",
       "status": "planned",
       "note": "搜索索引层内用例在位；I03 跨层接线待补",
-      "traits": ["PT-13"]
+      "traits": [
+        "PT-13"
+      ]
     },
     {
       "id": "topologyAssembly|full-separated|memory",
@@ -484,7 +750,11 @@
       "testFile": "platform/quality/I03_test/tests/topology-e2e.test.mjs",
       "status": "verified",
       "note": "full-separated 跨域两段产物与 CORS 衔接判定",
-      "traits": ["PT-01", "PT-02", "PT-09"]
+      "traits": [
+        "PT-01",
+        "PT-02",
+        "PT-09"
+      ]
     },
     {
       "id": "topologyAssembly|static|memory",
@@ -494,7 +764,11 @@
       "testFile": "platform/quality/I03_test/tests/topology-e2e.test.mjs",
       "status": "verified",
       "note": "client-only 无服务端拓扑判定",
-      "traits": ["PT-01", "PT-02", "PT-09"]
+      "traits": [
+        "PT-01",
+        "PT-02",
+        "PT-09"
+      ]
     },
     {
       "id": "topologyAssembly|serverless|kv",
@@ -504,8 +778,129 @@
       "testFile": "platform/quality/I03_test/tests/topology-e2e.test.mjs",
       "status": "verified",
       "note": "serverless 载体 × 适配器兼容性判定与部署特性矩阵对账",
-      "traits": ["PT-01", "PT-02", "PT-09"]
+      "traits": [
+        "PT-01",
+        "PT-02",
+        "PT-09"
+      ]
+    },
+    {
+      "id": "portability|static|indexeddb",
+      "feature": "portability",
+      "form": "static",
+      "adapter": "indexeddb",
+      "testFile": "platform/contracts/D08_port/tests/runtime-portability-contract.test.mjs",
+      "status": "verified",
+      "note": "T0 浏览器模拟：浏览器沙箱（window/self、无 Node 全局）+ 同一处理器 + 本机数据适配器去重；另验用例元数据 maxTier/requires fail-fast 替代建议",
+      "traits": [
+        "PT-01",
+        "PT-07",
+        "PT-09",
+        "PT-11",
+        "PT-15",
+        "PT-16"
+      ]
+    },
+    {
+      "id": "portability|full-server|memory",
+      "feature": "portability",
+      "form": "full-server",
+      "adapter": "memory",
+      "testFile": "platform/contracts/D08_port/tests/runtime-portability-contract.test.mjs",
+      "status": "verified",
+      "note": "T2 常驻基准：同一业务处理器重复投递幂等、瞬时失败重试不重复副作用",
+      "traits": [
+        "PT-01",
+        "PT-07",
+        "PT-09",
+        "PT-16"
+      ]
+    },
+    {
+      "id": "portability|serverless|memory",
+      "feature": "portability",
+      "form": "serverless",
+      "adapter": "memory",
+      "testFile": "platform/contracts/D08_port/tests/runtime-portability-contract.test.mjs",
+      "status": "verified",
+      "note": "T1 函数模拟：每次冷启动隔离模块实例、无本地盘/无端口、多实例并发幂等",
+      "traits": [
+        "PT-01",
+        "PT-07",
+        "PT-09",
+        "PT-16"
+      ]
+    },
+    {
+      "id": "portability|edge|memory",
+      "feature": "portability",
+      "form": "edge",
+      "adapter": "memory",
+      "testFile": "platform/contracts/D08_port/tests/runtime-portability-contract.test.mjs",
+      "status": "verified",
+      "note": "T1 边缘更严模拟：vm 无 Node 全局；超时中断后续跑、重复投递/并发负例",
+      "traits": [
+        "PT-01",
+        "PT-07",
+        "PT-09",
+        "PT-16"
+      ]
+    },
+    {
+      "id": "security-projection|static|indexeddb",
+      "feature": "security-projection",
+      "form": "static",
+      "adapter": "indexeddb",
+      "testFile": "platform/contracts/D08_port/tests/security-projection-contract.test.mjs",
+      "status": "verified",
+      "note": "纯静态+本机 IndexedDB(L0 本机) 可用；公开只读 Turso ✅；按用户/角色控权 ❌（R2/R3/R4/AUTHZ 拦下给替代）",
+      "traits": [
+        "PT-05",
+        "PT-06",
+        "PT-16"
+      ]
+    },
+    {
+      "id": "security-projection|serverless|remote",
+      "feature": "security-projection",
+      "form": "serverless",
+      "adapter": "remote",
+      "testFile": "platform/contracts/D08_port/tests/security-projection-contract.test.mjs",
+      "status": "verified",
+      "note": "热铁盒+云函数+Turso：服务端裁决 ✅、同源 Cookie+CSRF、Torque token 仅服务端注入、出站 HTTP 保持 unknown；KV 仅 ⚠️",
+      "traits": [
+        "PT-05",
+        "PT-06",
+        "PT-16"
+      ]
+    },
+    {
+      "id": "security-projection|static|remote",
+      "feature": "security-projection",
+      "form": "static",
+      "adapter": "remote",
+      "testFile": "platform/contracts/D08_port/tests/security-projection-contract.test.mjs",
+      "status": "verified",
+      "note": "纯静态+BaaS/PostgREST RLS（L2/L3）+每用户短时 JWT：简单 CRUD ✅；R1 客户端凭据扫描失败；R5 会话矩阵",
+      "traits": [
+        "PT-05",
+        "PT-06",
+        "PT-16"
+      ]
+    },
+    {
+      "id": "security-projection|full-server|sql",
+      "feature": "security-projection",
+      "form": "full-server",
+      "adapter": "sql",
+      "testFile": "platform/contracts/D08_port/tests/security-projection-contract.test.mjs",
+      "status": "verified",
+      "note": "常驻+远端库/本机库 server 裁决、同源 Cookie+CSRF、禁进程内会话；混合多后端须唯一裁决权威",
+      "traits": [
+        "PT-05",
+        "PT-06",
+        "PT-16"
+      ]
     }
-
   ]
 }
