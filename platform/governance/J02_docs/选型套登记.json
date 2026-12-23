@@ -61,7 +61,7 @@
     },
     "A10_table_standard": {
       "baseline": "design-system/A10_design_system/components/table/default",
-      "baseline_fingerprint": "d0975c597207737be4b8347c90d5e7b964815905516e3656671daea6797d7428",
+      "baseline_fingerprint": "0820d8a7b4c648c270b30379b02b7009816cbd42d0f409292fe19f009f0834b2",
       "variants": [],
       "compat": {
         "axes": {
@@ -84,7 +84,7 @@
         "matrix": [],
         "note": "同一清单内的标准轴（variant/density）与能力矩阵三态；不是独立选型套目录。基线指纹锁定清单/护照/外观/look.css，后续新增能力须新执行卡并同批更新指纹。"
       },
-      "note": "S42 表格标准唯一基线（clean-room refactor）：A05 纯计算内核 + A03/A02/A01/A10/A08 分层；首期原生 table 语义；42 预览 / 66 能力（42 supported / 19 planned / 5 unsupported）；见 ADR-0035 与内化登记 table-standard。；S56 物理目录迁移（platform/<system>/<layer>）后层卡/测试内路径同步改写，同批更新基线指纹"
+      "note": "同一清单内的标准轴（variant/density）与能力矩阵三态；不是独立选型套目录。基线指纹锁定清单/护照/外观/look.css，后续新增能力须新执行卡并同批更新指纹。2026-12-23 S71 标准行容器与表格固定格式：分页单行不换行、单元格默认单行省略与表格表面质感同批更新指纹"
     }
   }
 }

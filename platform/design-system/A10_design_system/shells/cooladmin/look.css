@@ -117,7 +117,8 @@
 .ca-page-titles { min-width: 0; }
 .ca-page-title { margin: 0; font-size: 18px; font-weight: 600; color: var(--color-text-primary); }
 .ca-page-desc { margin: 4px 0 0; font-size: 13px; color: var(--color-text-secondary); }
-.ca-page-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ca-page-actions { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; gap: 8px; }
+.ca-page-actions > * { flex: 0 0 auto; }
 .ca-page-body { padding: 12px 18px 18px; }
 .ca-alert { margin: 10px 10px 0; padding: 8px 12px; border-radius: var(--radius-control); background: var(--color-bg-sunken); color: var(--color-text-secondary); font-size: 13px; }
 .ca-alert.is-danger { color: var(--color-text-primary); border: 1px solid var(--color-border-extra-light); }

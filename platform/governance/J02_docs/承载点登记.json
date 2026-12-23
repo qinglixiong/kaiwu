@@ -382,6 +382,13 @@
       "owner": "design-system/A10_design_system/geometry/responsive/contract.json",
       "projections": [],
       "gate": "governance/J03_rules/门禁/检查设计系统.mjs"
+    },
+    {
+      "id": "design-system.row-primitive",
+      "topic": "标准行容器与表格固定格式：Row 原语四类语义预设（content/actions/form/nav）、默认横向滚动、显式 wrap/collapse 边界；表格表头/数据行/工具栏/分页由 Table 统一承担；R-DS-26 / R15 门禁正本",
+      "owner": "design-system/A10_design_system/guidelines/行容器.md",
+      "projections": [],
+      "gate": "governance/J03_rules/门禁/检查设计系统.mjs"
     }
   ],
   "indexes": [

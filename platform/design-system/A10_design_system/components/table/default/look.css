@@ -21,9 +21,10 @@
 }
 
 .table-shell { display: grid; gap: var(--space-stack-sm); min-inline-size: 0; border-radius: var(--table-radius); background: var(--table-bg); color: var(--table-fg); }
-.table__scroll { min-inline-size: 0; overflow: auto; border: var(--border-hairline) solid var(--table-divider); border-radius: var(--table-radius); background: var(--table-bg); scrollbar-gutter: stable; }
+.table__scroll { min-inline-size: 0; overflow: auto; border: var(--border-hairline) solid var(--table-divider); border-radius: var(--table-radius); background: var(--table-bg); box-shadow: var(--elevation-raised); scrollbar-width: thin; scrollbar-color: var(--color-border-light) transparent; scrollbar-gutter: stable; }
 .table__scroll:focus-visible { outline: var(--border-strong) solid var(--table-ring); outline-offset: calc(-1 * var(--border-strong)); }
-.table__toolbar { display: flex; align-items: center; gap: var(--space-inline-md); min-block-size: var(--size-row-regular); padding-inline: var(--space-inline-sm); color: var(--table-fg); font: var(--text-body-strong); }
+.table__toolbar { display: flex; align-items: center; gap: var(--space-inline-md); min-block-size: var(--size-row-regular); padding-inline: var(--space-inline-sm); color: var(--table-fg); font: var(--text-body-strong); flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+.table__toolbar > * { flex: 0 0 auto; }
 
 .table { inline-size: 100%; border-collapse: separate; border-spacing: 0; background: var(--table-bg); color: var(--table-fg); font: var(--text-body); }
 .table__caption { padding-block: var(--space-stack-sm); text-align: start; color: var(--table-state-fg); font: var(--text-body-strong); caption-side: top; }
@@ -33,7 +34,7 @@
 .table__head-inner { display: flex; align-items: center; justify-content: space-between; gap: var(--space-inline-md); min-block-size: 100%; }
 .table__head-cell.is-align-center, .table__cell.is-align-center { text-align: center; }
 .table__head-cell.is-align-end, .table__cell.is-align-end { text-align: end; }
-.table__cell { color: var(--table-fg); }
+.table__cell { color: var(--table-fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-inline-size: calc(var(--space-inset-lg) * 18); }
 .table__sort { display: inline-flex; align-items: center; gap: var(--space-inline-sm); padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .table__sort:focus-visible { outline: var(--border-strong) solid var(--table-ring); outline-offset: var(--border-strong); }
 .table__sort-indicator { color: var(--table-state-fg); font: var(--text-caption); line-height: 1; }
@@ -79,8 +80,9 @@
 .table[data-sticky-header], .table-shell[data-sticky-header="true"] .table__head-cell { position: sticky; inset-block-start: 0; z-index: 3; }
 
 /* 分页条 */
-.table__pagination { display: flex; align-items: center; justify-content: space-between; gap: var(--space-inline-lg); flex-wrap: wrap; padding-inline: var(--space-inline-sm); color: var(--table-state-fg); font: var(--text-caption); }
-.table__pagination-controls { display: inline-flex; gap: var(--space-inline-md); }
+.table__pagination { display: flex; align-items: center; justify-content: space-between; gap: var(--space-inline-lg); flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; white-space: nowrap; scrollbar-width: thin; scrollbar-color: var(--color-border-light) transparent; padding-inline: var(--space-inline-sm); color: var(--table-state-fg); font: var(--text-caption); }
+.table__pagination > * { flex: 0 0 auto; }
+.table__pagination-controls { display: inline-flex; flex-wrap: nowrap; gap: var(--space-inline-md); }
 .table__page-btn { min-block-size: var(--size-control-md); padding-inline: var(--space-inset-md); border: var(--border-hairline) solid var(--table-divider); border-radius: var(--radius-control); background: var(--table-bg); color: var(--table-fg); font: var(--text-caption); cursor: pointer; }
 .table__page-btn:hover:not(:disabled) { background: var(--table-row-hover); }
 .table__page-btn:focus-visible { outline: var(--border-strong) solid var(--table-ring); outline-offset: var(--border-strong); }

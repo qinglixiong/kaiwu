@@ -1,0 +1,141 @@
+/* layout/row · 标准行容器原语（单一事实源）
+   语义：content 内容行 / actions 操作行 / form 表单行 / nav 导航行
+   行为：默认单行不换行 + 容器内横向滚动；wrap 仅 content/form 显式；collapse 仅 actions。
+   表格行 / 表头 / 分页由 table/default/look.css 统一承担，不在本文件重复定义。 */
+:where(.row) {
+  min-inline-size: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-inline-md);
+  color: var(--color-text-primary);
+}
+
+.row__track {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-inline-md);
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-light) transparent;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-inline: contain;
+}
+
+.row__track > * {
+  flex: 0 0 auto;
+}
+
+.row__track:focus-visible {
+  outline: var(--border-strong) solid var(--color-border-focus);
+  outline-offset: var(--border-hairline);
+  border-radius: var(--radius-control);
+}
+
+.row[data-justify="between"] .row__track {
+  justify-content: space-between;
+}
+
+.row[data-kind="actions"] .row__track {
+  gap: var(--space-inline-sm);
+}
+
+.row[data-kind="form"] {
+  align-items: flex-start;
+}
+
+.row[data-kind="form"] .row__track {
+  gap: var(--space-inline-lg);
+}
+
+.row[data-kind="nav"] .row__track {
+  gap: var(--space-inline-sm);
+}
+
+/* 显式换行：只允许内容行与表单行声明；操作行/导航行永远不换行 */
+.row[data-overflow="wrap"] .row__track {
+  flex-wrap: wrap;
+  overflow-x: visible;
+  overflow-y: visible;
+}
+
+.row[data-kind="form"][data-overflow="wrap"] .row__track > * {
+  flex: 1 1 calc(var(--space-inset-lg) * 10);
+  min-inline-size: min(100%, calc(var(--space-inset-lg) * 10));
+}
+
+/* 操作行收拢：主操作单行横滚，次要操作收进原生 details 菜单 */
+.row__more {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.row__more-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-inline-sm);
+  min-block-size: var(--size-control-md);
+  padding-inline: var(--space-inset-md);
+  border: var(--border-hairline) solid var(--color-border-hairline);
+  border-radius: var(--radius-control);
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+  font: var(--text-control);
+  cursor: pointer;
+  list-style: none;
+  white-space: nowrap;
+}
+
+.row__more-trigger::-webkit-details-marker {
+  display: none;
+}
+
+.row__more-trigger:hover {
+  background: var(--color-bg-hover);
+}
+
+.row__more-trigger:focus-visible {
+  outline: var(--border-strong) solid var(--color-border-focus);
+  outline-offset: var(--border-hairline);
+}
+
+.row__more[open] .row__more-caret {
+  transform: rotate(180deg);
+}
+
+.row__more-caret {
+  color: var(--color-text-tertiary);
+  font: var(--text-caption);
+  line-height: 1;
+  transition: transform var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.row__more-menu {
+  position: absolute;
+  inset-block-start: calc(100% + var(--space-stack-sm));
+  inset-inline-end: 0;
+  z-index: var(--z-dropdown);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-stack-sm);
+  min-inline-size: calc(var(--space-inset-lg) * 9);
+  padding: var(--space-inset-sm);
+  border: var(--border-hairline) solid var(--color-border-hairline);
+  border-radius: var(--radius-surface);
+  background: var(--color-bg-raised);
+  box-shadow: var(--elevation-overlay);
+}
+
+.row__more-menu > * {
+  flex: 0 0 auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row__more-caret {
+    transition: none;
+  }
+}

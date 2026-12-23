@@ -1,6 +1,6 @@
 {
   "$description": "自动生成：node delivery/I01_build/generators/guidelines/build.mjs（真源是各 .md 的规则表）",
-  "count": 34,
+  "count": 40,
   "rules": [
     {
       "id": "L-01",
@@ -81,6 +81,54 @@
       "rule": "装饰性无限动画（spinner、呼吸点、自动轮播）在 reduce 下停用；只保留必要的状态反馈",
       "counterexample": "reduce 下 spinner 仍无限旋转、轮播仍自动翻页",
       "source": "WCAG 2.2 AA（2.3.3 动态动画）、CSS Media Queries `prefers-reduced-motion`、本项目 `--motion-duration-*` 与 `--motion-ease-*` 令牌；机读规则见 `rules.json`（M-01..M-05），口径正本见 `../docs/令牌与主题规范.md` §11。"
+    },
+    {
+      "id": "R-01",
+      "guide": "row",
+      "guideLabel": "行容器",
+      "rule": "并列内容必须放进标准 `Row`（或标准 `Table`），不得在页面里自建 `display:flex + flex-wrap:wrap` 行容器",
+      "counterexample": "页面自己写一个会折行的按钮组，窄屏变纵向堆叠",
+      "source": "MUI Stack/Toolbar、Radix Flex、Carbon Toolbar、Ant Design Space/Table 的行原语与工具栏分权做法；本项目 `--space-inline-*`、`--size-row-*`、`--elevation-*` 令牌与跨端响应式契约（R-DS-25）；机读规则见 `rules.json`（R-01..R-06），口径正本见 `../../../governance/J02_docs/设计系统与组件标准.md` §十。"
+    },
+    {
+      "id": "R-02",
+      "guide": "row",
+      "guideLabel": "行容器",
+      "rule": "行容器默认 `overflow=\"scroll\"` 单行横滚；`wrap` 必须显式声明，且仅 `content` / `form` 可用",
+      "counterexample": "操作行写 `overflow=\"wrap\"`，按钮换行",
+      "source": "MUI Stack/Toolbar、Radix Flex、Carbon Toolbar、Ant Design Space/Table 的行原语与工具栏分权做法；本项目 `--space-inline-*`、`--size-row-*`、`--elevation-*` 令牌与跨端响应式契约（R-DS-25）；机读规则见 `rules.json`（R-01..R-06），口径正本见 `../../../governance/J02_docs/设计系统与组件标准.md` §十。"
+    },
+    {
+      "id": "R-03",
+      "guide": "row",
+      "guideLabel": "行容器",
+      "rule": "`actions` 操作行超宽时优先 `overflow=\"collapse\"` 收拢次要操作，主操作不进「更多」",
+      "counterexample": "删除/停用等主操作被收进菜单，主按钮不可见",
+      "source": "MUI Stack/Toolbar、Radix Flex、Carbon Toolbar、Ant Design Space/Table 的行原语与工具栏分权做法；本项目 `--space-inline-*`、`--size-row-*`、`--elevation-*` 令牌与跨端响应式契约（R-DS-25）；机读规则见 `rules.json`（R-01..R-06），口径正本见 `../../../governance/J02_docs/设计系统与组件标准.md` §十。"
+    },
+    {
+      "id": "R-04",
+      "guide": "row",
+      "guideLabel": "行容器",
+      "rule": "表格表头、数据行、工具栏、分页条统一由标准 `Table` 承担：单行、不换行、超长省略、数据区横滚",
+      "counterexample": "表格分页条在窄屏折成两行，或自己重写分页行",
+      "source": "MUI Stack/Toolbar、Radix Flex、Carbon Toolbar、Ant Design Space/Table 的行原语与工具栏分权做法；本项目 `--space-inline-*`、`--size-row-*`、`--elevation-*` 令牌与跨端响应式契约（R-DS-25）；机读规则见 `rules.json`（R-01..R-06），口径正本见 `../../../governance/J02_docs/设计系统与组件标准.md` §十。"
+    },
+    {
+      "id": "R-05",
+      "guide": "row",
+      "guideLabel": "行容器",
+      "rule": "行容器内子项不压缩、不撑破父级；嵌套行只负责自己这一层的横滚",
+      "counterexample": "外层行被内层长标签撑宽，整页出现横向滚动",
+      "source": "MUI Stack/Toolbar、Radix Flex、Carbon Toolbar、Ant Design Space/Table 的行原语与工具栏分权做法；本项目 `--space-inline-*`、`--size-row-*`、`--elevation-*` 令牌与跨端响应式契约（R-DS-25）；机读规则见 `rules.json`（R-01..R-06），口径正本见 `../../../governance/J02_docs/设计系统与组件标准.md` §十。"
+    },
+    {
+      "id": "R-06",
+      "guide": "row",
+      "guideLabel": "行容器",
+      "rule": "多端一致靠同一套行原语与令牌实现，不写设备专属行样式、不在媒体查询里改变行内字号",
+      "counterexample": "小屏单独写一套纵向按钮样式或调小按钮字号",
+      "source": "MUI Stack/Toolbar、Radix Flex、Carbon Toolbar、Ant Design Space/Table 的行原语与工具栏分权做法；本项目 `--space-inline-*`、`--size-row-*`、`--elevation-*` 令牌与跨端响应式契约（R-DS-25）；机读规则见 `rules.json`（R-01..R-06），口径正本见 `../../../governance/J02_docs/设计系统与组件标准.md` §十。"
     },
     {
       "id": "S-01",

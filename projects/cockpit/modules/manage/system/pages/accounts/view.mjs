@@ -1,5 +1,5 @@
 import { view as appShellView } from '#platform/app-shell';
-const { h, Tabs, Select, Input } = appShellView;
+const { h, Tabs, Select, Input, Row } = appShellView;
 import { btn, pageModel, stack, field, selectField, hiddenInput, csrf, formGrid, managedTable, badge, dialog, toText, emptyState } from '../../../../../shared/ui/kit.mjs';
 
 export default function view(ctx) {
@@ -61,7 +61,7 @@ export default function view(ctx) {
     { key: 'email', title: '邮箱', widthVar: '--hs-c-table-col-text-lg', muted: true, render: (r) => toText(r.email || '未绑定') },
     { key: 'role', title: '角色', widthVar: '--hs-c-table-col-text-sm', render: (r) => badge(roleName(r.role), 'neutral') },
     { key: 'status', title: '状态', widthVar: '--hs-c-table-col-tag-sm', render: (r) => badge(r.status, r.active ? 'success' : 'neutral') },
-    canManage ? { key: 'actions', title: '操作', widthVar: '--hs-c-table-col-actions', align: 'right', render: (r) => h('div', { class: 'hs-stack is-row is-gap-2 is-align-center is-justify-end is-wrap' }, r.actions.length ? r.actions : [h('span', { class: 'hs-text', 'data-variant': 'caption', 'data-tone': 'tertiary' }, '—')]) } : null,
+    canManage ? { key: 'actions', title: '操作', widthVar: '--hs-c-table-col-actions', align: 'right', render: (r) => Row({ kind: 'actions', overflow: 'scroll', label: '账号操作', className: 'app-table-actions' }, r.actions.length ? r.actions : [h('span', { class: 'hs-text', 'data-variant': 'caption', 'data-tone': 'tertiary' }, '—')]) } : null,
   ].filter(Boolean);
 
   const accountTable = managedTable({

@@ -13,6 +13,7 @@ export { Tag } from './A01_view/index-browser.mjs';
 export { Tooltip } from './A01_view/index-browser.mjs';
 export { Toast } from './A01_view/index-browser.mjs';
 export { CounterBadge } from './A01_view/index-browser.mjs';
+export { Row } from './A01_view/index-browser.mjs';
 export { createButtonController } from './A02_interaction/index-browser.mjs';
 export { createTableController } from './A02_interaction/index-browser.mjs';
 export { createInputController } from './A02_interaction/index-browser.mjs';

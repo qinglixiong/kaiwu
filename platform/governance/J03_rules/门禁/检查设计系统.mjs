@@ -699,6 +699,71 @@ if (fs.existsSync(httpTemplate)) {
 }
 add('R14', responsiveIssues.length ? 'error' : 'ok', `跨端响应式契约：扫描 ${responsiveStats.files} 个 CSS、${responsiveStats.media} 个媒体块、${responsiveStats.vh} 处 vh，允许断点 {${[...responsiveAllowed].sort((a, b) => a - b).join(',')}}（${responsiveIssues.length} 项问题）`, responsiveIssues.slice(0, 12));
 
+/* R15 标准行容器与表格固定格式（R-DS-26）：单行不换行是默认，显式声明才换行 */
+const rowIssues = [];
+const rowCssFile = path.join(target, 'layout/row/default/look.css');
+if (!fs.existsSync(rowCssFile)) {
+  rowIssues.push('缺少标准行容器外观 layout/row/default/look.css');
+} else {
+  const rowCss = stripComments(fs.readFileSync(rowCssFile, 'utf8'));
+  const blockOf = (selectorRe) => {
+    for (const m of rowCss.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      const selectors = m[1].split(',').map((x) => x.trim());
+      if (selectors.some((sel) => selectorRe.test(sel))) return m[2];
+    }
+    return null;
+  };
+  const trackBody = blockOf(/^\.row__track$/);
+  if (!trackBody || !/flex-wrap\s*:\s*nowrap/.test(trackBody) || !/overflow-x\s*:\s*auto/.test(trackBody)) {
+    rowIssues.push('layout/row/look.css：.row__track 必须默认 flex-wrap:nowrap + overflow-x:auto（容器内横滚）');
+  }
+  if (!/\.row\[data-overflow="wrap"\][^{]*\{[^}]*flex-wrap\s*:\s*wrap/s.test(rowCss)) rowIssues.push('layout/row/look.css：缺少显式 overflow=wrap 规则');
+  if (!/\.row\[data-kind="actions"\]/.test(rowCss) || !/\.row__more-menu/.test(rowCss)) rowIssues.push('layout/row/look.css：缺少操作行收拢（actions + 更多菜单）样式');
+}
+const tableLook = path.join(target, 'components/table/default/look.css');
+if (fs.existsSync(tableLook)) {
+  const tcss = stripComments(fs.readFileSync(tableLook, 'utf8'));
+  const bodyOf = (selectorRe) => {
+    const bodies = [];
+    for (const m of tcss.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      const selectors = m[1].split(',').map((x) => x.trim());
+      if (selectors.some((sel) => selectorRe.test(sel))) bodies.push(m[2]);
+    }
+    return bodies.join('\n');
+  };
+  const pagerBody = bodyOf(/^\.table__pagination$/);
+  if (!pagerBody || /flex-wrap\s*:\s*wrap/.test(pagerBody) || !/flex-wrap\s*:\s*nowrap/.test(pagerBody)) rowIssues.push('components/table/default/look.css：.table__pagination 必须单行不换行（禁止 flex-wrap:wrap）');
+  const cellBody = bodyOf(/^\.table__cell$/);
+  if (!cellBody || !/white-space\s*:\s*nowrap/.test(cellBody)) rowIssues.push('components/table/default/look.css：.table__cell 必须默认 white-space:nowrap');
+  const toolbarBody = bodyOf(/^\.table__toolbar$/);
+  if (toolbarBody && /flex-wrap\s*:\s*wrap/.test(toolbarBody)) rowIssues.push('components/table/default/look.css：.table__toolbar 不得换行');
+}
+const repoRoot = path.resolve(rootDir, '..');
+const singleRowCssRoots = [
+  target,
+  path.join(rootDir, 'host/C05_composition_root/src/app/assets'),
+  ...fs.readdirSync(path.join(repoRoot, 'projects'), { withFileTypes: true })
+    .filter((e) => e.isDirectory() && fs.existsSync(path.join(repoRoot, 'projects', e.name, 'assets')))
+    .map((e) => path.join(repoRoot, 'projects', e.name, 'assets')),
+];
+const singleRowSelectorRe = /(pagination|pager|table-footer|table-toolbar|table-actions|page-actions|crud-pagination|crud-resource__(?:head|toolbar|actions|filters)|toolbar__right)|(^|\.)toolbar(\b|$)/;
+let singleRowScanned = 0;
+for (const cssFile of [...new Set(singleRowCssRoots.flatMap((d) => walkFor(d, (n) => n.endsWith('.css'))))]) {
+  if (/[\\/](?:generated|dist|absorbed)[\\/]/.test(cssFile)) continue;
+  const rel = path.relative(repoRoot, cssFile);
+  if (!rel.startsWith('platform/') && !rel.startsWith('projects/')) continue;
+  const css = stripComments(fs.readFileSync(cssFile, 'utf8'));
+  singleRowScanned += 1;
+  for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const selectorText = m[1].trim();
+    const body = m[2];
+    if (!/flex-wrap\s*:\s*wrap/.test(body)) continue;
+    const hit = selectorText.split(',').some((sel) => singleRowSelectorRe.test(sel.trim()));
+    if (hit) rowIssues.push(`${rel}：${selectorText.slice(0, 80)} 使用 flex-wrap:wrap（分页/工具栏/操作行必须单行，横滚或 collapse 收拢）`);
+  }
+}
+add('R15', rowIssues.length ? 'error' : 'ok', `标准行容器与表格固定格式：扫描 ${singleRowScanned} 个 CSS（${rowIssues.length} 项问题）`, rowIssues.slice(0, 12));
+
 /* 输出 */
 const summary = {
   target: path.relative(process.cwd(), target) || target,

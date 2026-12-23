@@ -96,7 +96,8 @@ code, .tnum { font-family: var(--font-mono); font-variant-numeric: tabular-nums;
 .listpage.with-side { grid-template-columns: 240px 1fr; }
 .panel { background: var(--surface); border: 1px solid var(--glass-line); border-radius: var(--r-md); box-shadow: var(--e1), var(--edge); padding: 18px; }
 .panel-title { font-size: 14px; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
-.toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+.toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; margin-bottom: 16px; }
+.toolbar > * { flex: 0 0 auto; }
 .searchbar { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; padding: 14px 16px; background: var(--groove-bg); border-radius: var(--r-sm); margin-bottom: 16px; }
 
 /* ── 表格 ── */

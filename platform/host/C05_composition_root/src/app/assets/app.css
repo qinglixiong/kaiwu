@@ -31,7 +31,7 @@ p { margin: 0; }
 .app-brand-icon { width: 26px; height: 26px; color: var(--color-brand-text, #4b6f5a); }
 .app-brand-title { font-size: 15px; font-weight: 600; }
 .app-brand-sub { font-size: 11px; color: var(--color-text-tertiary); margin-top: 1px; }
-.app-project-switch { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 0; }
+.app-project-switch { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding: 2px 0; scrollbar-width: thin; }
 .app-project-chip {
   display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 999px;
   border: 1px solid var(--color-border-hairline); color: var(--color-text-secondary); font-size: 12px;
@@ -56,7 +56,7 @@ p { margin: 0; }
   display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 22px;
   background: var(--color-bg-surface); border-bottom: 1px solid var(--color-border-hairline); position: sticky; top: 0; z-index: 5;
 }
-.app-crumbs { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; font-size: 12px; color: var(--color-text-tertiary); }
+.app-crumbs { display: flex; align-items: center; gap: 7px; flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; scrollbar-width: thin; font-size: 12px; color: var(--color-text-tertiary); }
 .app-crumb.is-current { color: var(--color-text-primary); font-weight: 600; }
 .app-crumb-sep { opacity: .5; }
 .app-user { display: flex; align-items: center; gap: 8px; font-size: 12px; }
@@ -70,7 +70,8 @@ p { margin: 0; }
   background: var(--color-bg-surface); border: 1px solid var(--color-border-hairline); border-radius: var(--radius-surface, 10px);
   padding: 16px; box-shadow: 0 1px 2px rgba(0,0,0,.03); display: flex; flex-direction: column; gap: 12px;
 }
-.app-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.app-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
+.app-card-head > * { flex: 0 0 auto; }
 .app-card-title { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 7px; }
 .app-card-sub { font-size: 12px; color: var(--color-text-tertiary); }
 .app-grid { display: grid; gap: 14px; }
@@ -82,10 +83,12 @@ p { margin: 0; }
 .app-stat-label { font-size: 11px; color: var(--color-text-tertiary); }
 .app-stat-value { font-size: 22px; font-weight: 600; line-height: 1.2; }
 .app-stat-sub { font-size: 11px; color: var(--color-text-tertiary); }
-.app-page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.app-page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: nowrap; min-inline-size: 0; }
+.app-page-head > :first-child { min-inline-size: 0; }
 .app-page-title { font-size: 18px; font-weight: 600; }
 .app-page-desc { font-size: 12px; color: var(--color-text-tertiary); margin-top: 3px; }
-.app-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.app-actions { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
+.app-actions > * { flex: 0 0 auto; }
 
 /* ---------- 按钮（A01 Button 渲染） ---------- */
 .hs-btn {
@@ -182,7 +185,10 @@ p { margin: 0; }
 .hs-table-body-frame { overflow-x: auto; }
 .hs-table-cell { padding: 8px 12px; border-bottom: 1px solid var(--color-border-hairline); }
 .hs-table-empty { padding: 20px; text-align: center; color: var(--color-text-tertiary); }
-.app-table-actions { display: flex; gap: 6px; align-items: center; justify-content: flex-end; }
+.app-table-actions { display: flex; gap: 6px; align-items: center; justify-content: flex-end; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
+.app-table-actions > * { flex: 0 0 auto; }
+.app-table-actions .row__track { flex: 1 1 auto; min-inline-size: 0; justify-content: flex-end; }
+.app-table-tags .row__track { gap: 4px; justify-content: flex-start; }
 .app-inline-form { display: inline; margin: 0; }
 .app-tag { display: inline-flex; padding: 1px 7px; border-radius: 4px; font-size: 11px; background: var(--color-bg-sunken); color: var(--color-text-secondary); }
 
@@ -318,3 +324,16 @@ html[data-density="compact"] .app-card { padding: var(--space-inset-md); }
   .settings-kv-row { grid-template-columns: 80px minmax(0, 1fr); }
   .settings-shortcuts { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* 表格组合套件：工具栏 / 分页条统一走标准行容器，单行不换行、窄宽在行内横滚 */
+.app-table-toolbar { padding-block: var(--space-inset-sm); }
+.app-table-toolbar .row__track { gap: var(--space-inline-sm); }
+.app-table-search { flex: 0 0 240px; inline-size: 240px; min-inline-size: 180px; }
+.app-table-tools { display: flex; align-items: center; gap: var(--space-inline-sm); flex: 0 0 auto; }
+.app-table-toolbar .app-toolbar-spacer { flex: 1 0 12px; min-inline-size: 12px; }
+.app-toolbar-sep { flex: 0 0 auto; inline-size: 1px; block-size: 18px; background: var(--color-border-hairline); }
+.app-table-footer { padding-block-start: var(--space-stack-sm); border-block-start: var(--border-hairline) solid var(--color-border-hairline); }
+.app-table-footer-row .row__track { gap: var(--space-inline-md); }
+.app-table-footer-left { display: flex; align-items: center; gap: var(--space-inline-sm); flex: 0 0 auto; }
+.app-table-page-size { inline-size: 112px; flex: 0 0 auto; }
+.app-table-pager { display: flex; align-items: center; gap: var(--space-inline-sm); flex: 0 0 auto; white-space: nowrap; }

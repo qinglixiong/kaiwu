@@ -1,9 +1,9 @@
 {
   "platform": {
     "catalogSchema": "software-catalog/2",
-    "commit": "91777bbcd8277c1bd8dd06b90656c31b3b8e4a35",
+    "commit": "fb136d7ccbdfc480ee712c08569b7ed21b0d13fe",
     "name": "kaiwu",
-    "sourceDigest": "2c7fefe3c45e0745011a850c11d4824989152a1e0529c80daebc08e08f7cf9cb",
+    "sourceDigest": "6cdea916e5fdf1213fc258f15144fe0b25c178a1b1900b6dfd8d78875b88e0c1",
     "version": "0.0.0"
   },
   "schema": "kaiwu.platform-lock/2",
@@ -15,7 +15,7 @@
       "version": "0.1.0"
     },
     {
-      "contentDigest": "99adfcbc21500c03b1ac9b173bdfc9d7205152b8e8a8413ec208f7e5ed05de3e",
+      "contentDigest": "12eae4fc5881944e14e051dec8b2b2617ba1f2582007e7af9dcd3f92c9515796",
       "lifecycle": "production",
       "name": "app-shell",
       "version": "1.0.0"
@@ -45,13 +45,13 @@
       "version": "1.0.0"
     },
     {
-      "contentDigest": "cefc883468938a741b4527a5636cfbe86327763f80577155608bc8893eb273cf",
+      "contentDigest": "67dfffdd8ef6da8373f5861ebd14d167f05eb7f65ed83c8eb8445e2d912c4c74",
       "lifecycle": "production",
       "name": "delivery",
       "version": "1.0.0"
     },
     {
-      "contentDigest": "d2e555a92ef09601851c67fde33692b8d0b7e79673d1b1e0fb93df174b94eb8e",
+      "contentDigest": "e1cfd500d028c50f7886531847d3275dfe13d380d167cdd442c19d6dc1763e2f",
       "lifecycle": "production",
       "name": "design-system",
       "version": "1.0.0"
@@ -63,13 +63,13 @@
       "version": "0.1.0"
     },
     {
-      "contentDigest": "1c4f9599df3894d105ae7cffc424f70a46be8ba53ddadde3d2b8f19310dd34f2",
+      "contentDigest": "247b1e3e421d53668baf713a4b795902e2b4e0fed51a6396358f2b7c8410a716",
       "lifecycle": "production",
       "name": "governance",
       "version": "1.0.0"
     },
     {
-      "contentDigest": "f644fae19625e7af62e2bf2d02e403e64d2b6109031a9ff01c7e18b6a40c121f",
+      "contentDigest": "a3a0b5c0603a9ea23dd11d45bc9c81539fa4131b3214df3d86b0ff12a4f103cb",
       "lifecycle": "production",
       "name": "host",
       "version": "1.0.0"
@@ -87,13 +87,13 @@
       "version": "0.1.0"
     },
     {
-      "contentDigest": "1b082103574d4645667f90860dff2a52828f7ee600e3ac67397533352d4b321d",
+      "contentDigest": "d3c35977c97a6620ed704ed038b2ec562775b672d99e33766f73e243f5005dc2",
       "lifecycle": "production",
       "name": "quality",
       "version": "1.0.0"
     },
     {
-      "contentDigest": "e35fa88ebe51a14581a161924b7e892fcf5998077884865a45e22395700c4521",
+      "contentDigest": "3a24086f3d42bf7225ee09332d827f43de120aa14d65891551edb57dab6fbb35",
       "lifecycle": "production",
       "name": "resource-engine",
       "version": "1.0.0"

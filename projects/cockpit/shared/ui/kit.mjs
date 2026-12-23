@@ -1,7 +1,7 @@
 // 驾驶舱页面公共 UI 套件：只消费 A01 标准组件声明式 API（Button/Table/Input/Select/Field/Dialog/Tabs/Tag），
 // 不再输出旧 hs-* 组件类或自建表单/弹窗 DOM；交互由 A08 标准水合运行时接管。
 import { view } from '#platform/app-shell';
-const { h, createPageModel, Button, Table, Input, Select, Field, Dialog, Tag } = view;
+const { h, createPageModel, Button, Table, Input, Select, Field, Dialog, Tag, Row } = view;
 
 export const toText = (v) => (v === undefined || v === null || v === false ? '' : String(v));
 const ICON_ALIAS = { columns3: 'columns', 'columns-3': 'columns', house: 'home', 'file-text': 'file', 'panel-left-close': 'panel-left' };
@@ -196,7 +196,7 @@ export function managedTable({
   return h('div', { 'data-table-composition': 'true', 'data-table-id': id, 'data-export': exportName, 'data-page-size': String(pageSize), 'data-default-sort': defaultSort || '' },
     h('div', { class: 'hs-stack is-column is-gap-3 is-align-stretch is-justify-start' }, [
       head,
-      h('div', { class: 'app-table-toolbar' }, [
+      Row({ kind: 'actions', overflow: 'scroll', justify: 'between', label: '表格工具栏', className: 'app-table-toolbar' }, [
         showSearch ? h('div', { class: 'app-table-search', 'data-table-search': id }, [
           Input({ id: `tbl-search-${id}`, type: 'search', size: 'md', placeholder: searchPlaceholder, 'aria-label': searchPlaceholder }),
         ]) : null,
@@ -228,21 +228,23 @@ export function managedTable({
         'aria-label': `${id} 数据表格`,
       })),
       h('div', { class: 'app-table-footer', 'data-table-footer': id, hidden: total === 0 }, [
-        h('div', { class: 'app-table-footer-left' }, [
-          h('span', { class: 'hs-text', 'data-variant': 'caption', 'data-tone': 'tertiary', 'data-table-count': id }, `共 ${total} 条 · 第 1/${pages} 页`),
-          h('div', { class: 'app-table-page-size', 'data-table-page-size': id }, [
-            Select({
-              id: `tbl-size-${id}`,
-              size: 'sm',
-              'aria-label': '每页条数',
-              value: String(pageSize),
-              options: pageSizes.map((n) => ({ value: String(n), label: `${n} 条/页` })),
-            }),
+        Row({ kind: 'actions', overflow: 'scroll', justify: 'between', label: '分页', className: 'app-table-footer-row' }, [
+          h('div', { class: 'app-table-footer-left' }, [
+            h('span', { class: 'hs-text', 'data-variant': 'caption', 'data-tone': 'tertiary', 'data-table-count': id }, `共 ${total} 条 · 第 1/${pages} 页`),
+            h('div', { class: 'app-table-page-size', 'data-table-page-size': id }, [
+              Select({
+                id: `tbl-size-${id}`,
+                size: 'sm',
+                'aria-label': '每页条数',
+                value: String(pageSize),
+                options: pageSizes.map((n) => ({ value: String(n), label: `${n} 条/页` })),
+              }),
+            ]),
           ]),
-        ]),
-        h('nav', { class: 'app-table-pager', 'aria-label': '分页' }, [
-          btn('上一页', { variant: 'secondary', size: 'sm', disabled: true, attrs: { 'data-page-prev': id } }),
-          btn('下一页', { variant: 'secondary', size: 'sm', disabled: pages <= 1, attrs: { 'data-page-next': id } }),
+          h('nav', { class: 'app-table-pager', 'aria-label': '分页' }, [
+            btn('上一页', { variant: 'secondary', size: 'sm', disabled: true, attrs: { 'data-page-prev': id } }),
+            btn('下一页', { variant: 'secondary', size: 'sm', disabled: pages <= 1, attrs: { 'data-page-next': id } }),
+          ]),
         ]),
       ]),
     ]));

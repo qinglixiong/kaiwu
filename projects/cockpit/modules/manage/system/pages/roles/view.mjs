@@ -1,5 +1,5 @@
 import { view as appShellView } from '#platform/app-shell';
-const { h } = appShellView;
+const { h, Row } = appShellView;
 import { btn, pageModel, stack, field, hiddenInput, csrf, formGrid, managedTable, badge, dialog, toText } from '../../../../../shared/ui/kit.mjs';
 
 export default function view(ctx) {
@@ -31,9 +31,9 @@ export default function view(ctx) {
   const columns = [
     { key: 'name', title: '角色名称', widthVar: '--hs-c-table-col-name', render: (r) => h('div', {}, [h('div', { style: 'font-weight:600' }, r.name), h('div', { class: 'hs-text', 'data-variant': 'caption', 'data-tone': 'tertiary' }, r.id)]) },
     { key: 'type', title: '类型', widthVar: '--hs-c-table-col-text-sm', render: (r) => badge(r.builtin ? '内置' : '自定义', r.builtin ? 'neutral' : 'success') },
-    { key: 'permissions', title: '权限', render: (r) => h('div', { class: 'hs-stack is-row is-gap-1 is-align-center is-wrap' }, (r.permissions ?? []).map((p) => badge(p, p === '*:*' ? 'danger' : 'info'))) },
+    { key: 'permissions', title: '权限', render: (r) => Row({ kind: 'content', overflow: 'scroll', label: '权限标签', className: 'app-table-tags' }, (r.permissions ?? []).map((p) => badge(p, p === '*:*' ? 'danger' : 'info'))) },
     { key: 'description', title: '说明', widthVar: '--hs-c-table-col-text-lg', muted: true, render: (r) => toText(r.description || '—') },
-    canWrite ? { key: 'actions', title: '操作', widthVar: '--hs-c-table-col-actions', align: 'right', render: (r) => h('div', { class: 'hs-stack is-row is-gap-2 is-align-center is-justify-end' }, [
+    canWrite ? { key: 'actions', title: '操作', widthVar: '--hs-c-table-col-actions', align: 'right', render: (r) => Row({ kind: 'actions', overflow: 'scroll', label: '角色操作', className: 'app-table-actions' }, [
       btn('编辑', { variant: 'ghost', size: 'sm', href: `${ctx.page.route}?edit=${r.id}` }),
       r.builtin ? null : h('form', { method: 'post', action: ctx.page.route, class: 'app-inline-form' }, [
         csrf(ctx), hiddenInput('_action', 'roles.remove'), hiddenInput('id', r.id), hiddenInput('_next', ctx.page.route),

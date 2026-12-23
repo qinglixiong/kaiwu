@@ -53,6 +53,14 @@ export function readCss(platformDir, projects) {
       if (fs.existsSync(look)) files.push(look);
     }
   }
+  // 标准布局原语外观（A10 layout/<name>/default/look.css），如 Row 行容器
+  const layoutRoot = path.join(a10, 'layout');
+  if (fs.existsSync(layoutRoot)) {
+    for (const name of fs.readdirSync(layoutRoot).sort()) {
+      const look = path.join(layoutRoot, name, 'default/look.css');
+      if (fs.existsSync(look)) files.push(look);
+    }
+  }
   files.push(
     path.join(here, 'assets/app.css'),
     path.join(here, 'assets/headless-console.css'),

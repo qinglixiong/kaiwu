@@ -93,6 +93,8 @@ export function collectClientRuntimeFiles(skeleton = SKELETON) {
   for (const name of STANDARD_NAMES) {
     put(`a01/${name}.mjs`, rewriteAliases(read(`app-shell/A01_view/src/${name}.mjs`, skeleton)));
   }
+  // 标准布局原语 Row 与标准组件同源，但不进入标准交互组件清单
+  put('a01/row.mjs', rewriteAliases(read('app-shell/A01_view/src/row.mjs', skeleton)));
   put('a01/index-browser.mjs', [
     '// @generated 标准组件在浏览器侧的 A01 公开面（只导出结构声明，不含 Node/JSON 清单）',
     "export { h, fragment, portal, cls } from './headless/vnode.mjs';",
@@ -104,6 +106,7 @@ export function collectClientRuntimeFiles(skeleton = SKELETON) {
       const id = n.split('-').map((s) => s.charAt(0).toUpperCase() + s.slice(1)).join('');
       return `export { ${id} } from './${n}.mjs';`;
     }),
+    "export { Row } from './row.mjs';",
     `export const STANDARD_COMPONENTS = Object.freeze({`,
     ...STANDARD_NAMES.map((n) => {
       const id = n.split('-').map((s) => s.charAt(0).toUpperCase() + s.slice(1)).join('');
@@ -148,6 +151,7 @@ export function collectClientRuntimeFiles(skeleton = SKELETON) {
       const id = n.split('-').map((s) => s.charAt(0).toUpperCase() + s.slice(1)).join('');
       return `export { ${id} } from './a01/index-browser.mjs';`;
     }),
+    "export { Row } from './a01/index-browser.mjs';",
     ...A02_CONTROLLERS.map(([, fn]) => `export { ${fn} } from './a02/index-browser.mjs';`),
     "export {",
     "  STANDARD_COMPONENT_NAMES, createStandardController, resolveStandardProps,",
@@ -170,7 +174,7 @@ export function collectClientRuntimeFiles(skeleton = SKELETON) {
   const lookCss = STANDARD_NAMES.map((name) => {
     const rel = `design-system/A10_design_system/components/${name}/default/look.css`;
     return `/* ---- A10 ${name}/default/look.css ---- */\n${read(rel, skeleton)}`;
-  }).join('\n');
+  }).join('\n') + '\n/* ---- A10 layout/row/default/look.css ---- */\n' + read('design-system/A10_design_system/layout/row/default/look.css', skeleton);
   const tokensCss = read('design-system/A10_design_system/tokens/generated/tokens.css', skeleton);
   const themesCss = fs.existsSync(path.join(skeleton, 'design-system/A10_design_system/tokens/generated/themes.css'))
     ? read('design-system/A10_design_system/tokens/generated/themes.css', skeleton) : '';

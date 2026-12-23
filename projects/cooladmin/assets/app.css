@@ -53,9 +53,9 @@ button, input, select, textarea { font-family: inherit; }
 /* ============ 通用页面（cl-crud） ============ */
 .page { background: var(--color-bg-surface); border-radius: var(--radius-control); min-height: 100%; padding: 10px; }
 .page--plain { background: transparent; padding: 0; }
-.toolbar { display: flex; align-items: center; flex-wrap: wrap; margin-bottom: 10px; min-height: 32px; row-gap: 10px; }
+.toolbar { display: flex; align-items: center; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; margin-bottom: 10px; min-height: 32px; }
 .toolbar > button[data-variant] { margin-right: 10px; }
-.toolbar__right { margin-left: auto; display: flex; align-items: center; flex-wrap: wrap; row-gap: 10px; }
+.toolbar__right { margin-left: auto; display: flex; align-items: center; flex-wrap: nowrap; white-space: nowrap; flex: 0 0 auto; }
 .toolbar__right > * { margin-left: 10px; }
 .toolbar__right > *:first-child { margin-left: 0; }
 .toolbar__label { font-size: 14px; color: var(--color-text-secondary); margin-left: 10px; white-space: nowrap; }
@@ -102,7 +102,8 @@ button, input, select, textarea { font-family: inherit; }
 .switch.is-on::after { left: 22px; }
 
 /* 分页（el-pagination is-background） */
-.pager { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding: 14px 12px 2px; font-size: 14px; color: var(--color-text-secondary); }
+.pager { display: flex; align-items: center; justify-content: flex-end; flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; scrollbar-width: thin; gap: 8px; padding: 14px 12px 2px; font-size: 14px; color: var(--color-text-secondary); }
+.pager > * { flex: 0 0 auto; }
 .pager--center { justify-content: center; padding: 10px 0 16px; }
 .pager__total { margin-right: 4px; }
 .pager__size select { height: 32px; }

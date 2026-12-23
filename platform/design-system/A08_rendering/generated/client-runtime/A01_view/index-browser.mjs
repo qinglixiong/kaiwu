@@ -26,6 +26,7 @@ export { Tag } from './tag.mjs';
 export { Tooltip } from './tooltip.mjs';
 export { Toast } from './toast.mjs';
 export { CounterBadge } from './counter-badge.mjs';
+export { Row } from './row.mjs';
 export const STANDARD_COMPONENTS = Object.freeze({
   'button': Button,
   'table': Table,

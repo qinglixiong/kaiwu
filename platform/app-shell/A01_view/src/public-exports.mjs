@@ -13,8 +13,9 @@ import { Tag } from './tag.mjs';
 import { Tooltip } from './tooltip.mjs';
 import { Toast } from './toast.mjs';
 import { CounterBadge } from './counter-badge.mjs';
+import { Row } from './row.mjs';
 
-export { Button, Table, Input, Textarea, Checkbox, Select, Field, Dialog, Tabs, Tag, Tooltip, Toast, CounterBadge };
+export { Button, Table, Input, Textarea, Checkbox, Select, Field, Dialog, Tabs, Tag, Tooltip, Toast, CounterBadge, Row };
 
 export const STANDARD_COMPONENTS = Object.freeze({
   button: Button,
