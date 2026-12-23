@@ -60,6 +60,15 @@ test('look.css 顶部 --ca-* 私有变量与 geometry.mjs 取值逐一一致；�
   for (const name of retired) assert.ok(!css.includes(name), `look.css 仍引用退役令牌 ${name}`);
 });
 
+test('.ca-icon 使用线框描边，避免雪碧符号默认黑色填充成块', () => {
+  const css = stripCssComments(readText('../look.css'));
+  const rule = css.match(/\.ca-icon\s*\{([^}]*)\}/);
+  assert.ok(rule, 'look.css 缺 .ca-icon 规则');
+  for (const decl of ['fill: none', 'stroke: currentColor', 'stroke-width: 1.75', 'display: block']) {
+    assert.ok(rule[1].includes(decl), `.ca-icon 缺线框声明：${decl}`);
+  }
+});
+
 test('cooladmin capabilities：motion-reduce=provided', () => {
   const cap = JSON.parse(readText('../capabilities.json'));
   assert.equal(cap.features['motion-reduce'].state, 'provided');

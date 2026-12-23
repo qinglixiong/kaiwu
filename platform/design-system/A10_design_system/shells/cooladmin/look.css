@@ -93,7 +93,7 @@ body { background: var(--color-bg-canvas); color: var(--color-text-primary); fon
 }
 
 /* ── 槽位适配器补充：与壳槽位契约（brand/primary-nav/topbar/tabs/main/user-menu/project-switcher 降级到 topbar）对齐；只消费 A10 令牌 ── */
-.ca-icon { width: 16px; height: 16px; flex-shrink: 0; }
+.ca-icon { width: 16px; height: 16px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; display: block; }
 .ca-topbar__crumb { margin-left: 4px; font-size: 13px; color: var(--color-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
 .ca-topbar__user { position: relative; }
 .ca-topbar__user-trigger { display: flex; align-items: center; gap: 10px; padding: 5px 5px 5px 10px; border-radius: var(--radius-control); cursor: pointer; white-space: nowrap; color: var(--color-text-primary); list-style: none; }
