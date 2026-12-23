@@ -383,3 +383,83 @@ test('migrateStores：路由/参数错误显式报错（缺 collection、未登�
     sql.close();
   }
 });
+
+test('migrateStores：多存储生命周期（空库首跑→上一版跳过→重复幂等；校验和篡改拒绝）', async () => {
+  const primary = createSqliteStore();
+  const archive = createSqliteStore();
+  try {
+    const routes = { notes: { store: 'primary' }, orders: { store: 'archive' } };
+    const tables = [notesTable(), ordersTable()];
+    const migrations = [
+      { id: '001_note_ext', collection: 'notes', up: async (tx) => { await tx.exec('CREATE TABLE note_extras (id TEXT PRIMARY KEY)', []); } },
+      { id: '002_order_ext', collection: 'orders', up: async (tx) => { await tx.exec('CREATE TABLE order_extras (id TEXT PRIMARY KEY)', []); } },
+      { id: '003_global', up: async (tx) => { await tx.exec('CREATE TABLE global_marker (id TEXT PRIMARY KEY)', []); } },
+    ];
+
+    // 空库：首跑前迁移历史表不存在
+    await assert.rejects(() => primary.exec('SELECT id FROM schema_migrations', []), /no such table/);
+
+    // 首跑：各写 store 只拿到归属迁移，全局迁移逐个 SQL store 各跑一次
+    const first = await migrateStores({
+      stores: [{ name: 'primary', sql: primary }, { name: 'archive', sql: archive }],
+      routes,
+      tables,
+      migrations,
+      now: () => 42,
+    });
+    const p1 = first.stores.find((s) => s.store === 'primary');
+    const a1 = first.stores.find((s) => s.store === 'archive');
+    assert.deepEqual(p1.migrations.applied, ['001_note_ext', '003_global']);
+    assert.deepEqual(a1.migrations.applied, ['002_order_ext', '003_global']);
+    assert.deepEqual(p1.tables.ensured, ['notes']);
+    assert.deepEqual(a1.tables.ensured, ['orders']);
+    const histPrimary = await primary.exec('SELECT id, applied_at FROM schema_migrations ORDER BY id ASC', []);
+    assert.deepEqual(histPrimary.map((r) => [r.id, Number(r.applied_at)]), [['001_note_ext', 42], ['003_global', 42]]);
+
+    // 上一版：第二跑全部跳过；up 换成必炸函数也不得重复执行
+    const replay = [
+      { id: '001_note_ext', collection: 'notes', up: async () => { throw new Error('不应重复执行'); } },
+      { id: '002_order_ext', collection: 'orders', up: async () => { throw new Error('不应重复执行'); } },
+      { id: '003_global', up: async () => { throw new Error('不应重复执行'); } },
+    ];
+    const second = await migrateStores({
+      stores: [{ name: 'primary', sql: primary }, { name: 'archive', sql: archive }],
+      routes,
+      tables,
+      migrations: replay,
+    });
+    const p2 = second.stores.find((s) => s.store === 'primary');
+    const a2 = second.stores.find((s) => s.store === 'archive');
+    assert.deepEqual(p2.migrations, { applied: [], skipped: ['001_note_ext', '003_global'], skippedByPolicy: [] });
+    assert.deepEqual(a2.migrations, { applied: [], skipped: ['002_order_ext', '003_global'], skippedByPolicy: [] });
+
+    // 重复幂等：第三跑仍全部跳过，历史表不新增记录
+    const third = await migrateStores({
+      stores: [{ name: 'primary', sql: primary }, { name: 'archive', sql: archive }],
+      routes,
+      tables,
+      migrations: replay,
+    });
+    assert.deepEqual(third.stores.find((s) => s.store === 'primary').migrations.skipped, ['001_note_ext', '003_global']);
+    const histAfterThird = await primary.exec('SELECT id FROM schema_migrations ORDER BY id ASC', []);
+    assert.deepEqual(histAfterThird.map((r) => r.id), ['001_note_ext', '003_global']);
+
+    // 反例：校验和篡改 → 拒绝，历史迁移不可静默改写
+    const tampered = [
+      { id: '001_note_ext', collection: 'notes', checksum: 'changed', up: migrations[0].up },
+      migrations[2],
+    ];
+    await assert.rejects(
+      () => migrateStores({
+        stores: [{ name: 'primary', sql: primary }],
+        routes: { notes: 'primary' },
+        tables: [notesTable()],
+        migrations: tampered,
+      }),
+      (e) => e instanceof MigrationError && e.code === 'MIGRATION_CHECKSUM_MISMATCH',
+    );
+  } finally {
+    primary.close();
+    archive.close();
+  }
+});

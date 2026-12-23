@@ -7,20 +7,28 @@
  * turso（Hrana v2 管线/baton 事务逻辑＋协议替身）、postgres（方言 SQL/占位符翻译逻辑＋$n→? 替身）。
  * 说明：turso/postgres 为测试替身演练，不冒充实库联网集成（见层内标准「未尽项」）。
  */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
 import {
   defineDataSourceContractTests,
+  defineCollectionStoreContractTests,
+  exercisedCapabilityIds,
   contractTable,
   createContractTable,
 } from './contract-suite.mjs';
 import {
+  ADAPTER_IDS,
   createHttpDataSource,
+  createJsonFileStore,
   createKvDataSource,
   createLocalDataSource,
   createMemoryDataSource,
   createPostgresStore,
   createSqlDataSource,
+  createSqliteFileStore,
   createSqliteStore,
   createTursoStore,
+  getCapability,
 } from '../src/index.mjs';
 import {
   createFakeHranaServer,
@@ -31,6 +39,7 @@ import {
 } from './fakes.mjs';
 
 defineDataSourceContractTests({
+  capability: 'memory',
   name: 'memory（内存假面）',
   expectedEngine: 'memory',
   supports: { transaction: true, versioned: true },
@@ -38,6 +47,7 @@ defineDataSourceContractTests({
 });
 
 defineDataSourceContractTests({
+  capability: 'sqlite',
   name: 'sqlite（node:sqlite 真引擎）',
   expectedEngine: 'sql',
   supports: { transaction: true, versioned: true },
@@ -49,6 +59,7 @@ defineDataSourceContractTests({
 });
 
 defineDataSourceContractTests({
+  capability: 'sql',
   name: 'sql 通用执行器（只给 exec，无事务时不得假装原子）',
   expectedEngine: 'sql',
   supports: { transaction: false, versioned: true },
@@ -61,6 +72,7 @@ defineDataSourceContractTests({
 });
 
 defineDataSourceContractTests({
+  capability: 'postgres',
   name: 'postgres（方言 SQL＋占位符翻译，SQLite 替身演练）',
   expectedEngine: 'sql',
   supports: { transaction: false, versioned: true },
@@ -73,6 +85,7 @@ defineDataSourceContractTests({
 });
 
 defineDataSourceContractTests({
+  capability: 'turso',
   name: 'turso（Hrana v2 管线＋baton 事务，协议替身演练）',
   expectedEngine: 'sql',
   supports: { transaction: true, versioned: true },
@@ -85,6 +98,7 @@ defineDataSourceContractTests({
 });
 
 defineDataSourceContractTests({
+  capability: 'kv',
   name: 'kv（热铁盒 Database 形状替身）',
   expectedEngine: 'memory',
   supports: { transaction: false, versioned: true },
@@ -94,7 +108,8 @@ defineDataSourceContractTests({
 });
 
 defineDataSourceContractTests({
-  name: 'local（原生 IndexedDB 逻辑＋伪造 indexedDB）',
+  capability: 'local',
+  name: 'local（原生 IndexedDB 逻辑＋注入伪造 indexedDB 工厂）',
   expectedEngine: 'memory',
   supports: { transaction: false, versioned: true },
   createSource: async () => ({
@@ -108,6 +123,7 @@ defineDataSourceContractTests({
 });
 
 defineDataSourceContractTests({
+  capability: 'remote',
   name: 'remote（B07 wire REST＋查询端点，服务端替身）',
   expectedEngine: 'memory',
   supports: { transaction: false, versioned: false },
@@ -117,4 +133,28 @@ defineDataSourceContractTests({
     const source = createHttpDataSource({ baseUrl: 'http://fake.test/', resource: 'notes', fetchImpl });
     return { source };
   },
+});
+
+defineCollectionStoreContractTests({
+  capability: 'json_file',
+  name: 'json_file（Node 内置 fs，原子改名写入）',
+  createStore: (dir) => createJsonFileStore({ dir }),
+});
+
+defineCollectionStoreContractTests({
+  capability: 'sqlite_file',
+  name: 'sqlite_file（node:sqlite 文件库，集合级 CRUD）',
+  createStore: (dir) => createSqliteFileStore({ dir }),
+});
+
+test('能力声明注册表：已实现适配器全部被契约套件覆盖；planned 项显式跳过、不静默混入', () => {
+  const exercised = new Set(exercisedCapabilityIds());
+  for (const id of ADAPTER_IDS) {
+    const cap = getCapability(id);
+    if (cap.status === 'planned') {
+      assert.ok(!exercised.has(id), `planned 适配器 ${id} 不得静默跑进契约套件`);
+      continue;
+    }
+    assert.ok(exercised.has(id), `已实现适配器 ${id} 必须被契约套件覆盖（${cap.contractTest.suite}）`);
+  }
 });

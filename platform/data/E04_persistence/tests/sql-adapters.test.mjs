@@ -23,10 +23,17 @@ import { createContractTable, contractTable, seedNotes } from './contract-suite.
 import {
   createFakeHranaServer,
   createFakeHotboxDb,
+  createFakeIndexedDB,
   createFakePostgresQuery,
   createFakeRemoteFetch,
 } from './fakes.mjs';
 import { ConflictError } from '#d06';
+import {
+  aggregateSource,
+  groupedQuerySource,
+  queryKeysSource,
+  querySource,
+} from '#d04';
 
 test('sqlite：事务提交/回滚、嵌套复用、batch、RETURNING、文件持久化跨连接', async () => {
   const sql = createSqliteStore();
@@ -234,8 +241,18 @@ test('kv：keyPart 转义非法键字符；无 getMany 时分批 get 回退；�
   assert.deepEqual((await notes.list()).rows.map((r) => r.id), ['status:p1']);
 });
 
-test('local：Node 无 IndexedDB 时明确报错，不静默退化', () => {
-  assert.throws(() => createLocalDataSource({ indexDB: undefined }), /没有 IndexedDB/);
+test('local：无工厂时显式报错不静默退化；注入工厂按库隔离，互不串扰', async () => {
+  assert.throws(() => createLocalDataSource({ indexedDB: undefined }), /没有 IndexedDB/);
+
+  const first = createFakeIndexedDB();
+  const second = createFakeIndexedDB();
+  const a = createLocalDataSource({ dbName: 'db-a', store: 'rows', indexedDB: first, table: contractTable });
+  const b = createLocalDataSource({ dbName: 'db-b', store: 'rows', indexedDB: second, table: contractTable });
+  await a.save(structuredClone(seedNotes[0]));
+  assert.equal(await b.get('n1'), null, '两个注入工厂的库互不串扰');
+  assert.equal((await a.get('n1')).id, 'n1');
+  await a.close();
+  await b.close();
 });
 
 test('remote：If-Match 透传 expectVersion，409 映射 ConflictError，400 文案原样抛出', async () => {
@@ -269,6 +286,55 @@ test('remote：If-Match 透传 expectVersion，409 映射 ConflictError，400 �
     () => remote.select({ filters: [{ field: 'nope', op: 'eq', value: 1 }] }),
     /字段不支持查询：nope/,
   );
+});
+
+test('remote：查询 spec 经 wire 透传服务端查询端点，端到端结果与 D04 内核逐行一致', async () => {
+  const server = createMemoryDataSource({ table: contractTable });
+  const fetchImpl = createFakeRemoteFetch(server, { resource: 'notes' });
+  const remote = createHttpDataSource({ baseUrl: 'http://fake.test', resource: 'notes', fetchImpl });
+
+  for (const row of seedNotes) await remote.save(structuredClone(row));
+
+  // 结构化查询：spec 原样 POST 到 /notes/query，结果由服务端内核求值
+  const querySpec = { filters: [{ field: 'projectId', op: 'eq', value: 'p1' }], sort: [{ field: 'at', direction: 'desc' }], limit: 2 };
+  const viaRemote = await remote.select(querySpec);
+  const queryCall = fetchImpl.calls.find((c) => c.method === 'POST' && c.pathname === '/notes/query');
+  assert.ok(queryCall, '应向 /notes/query 发 POST');
+  assert.deepEqual(queryCall.body, querySpec, '查询 spec 必须原样透传服务端');
+  const queryKernel = await querySource(server, querySpec);
+  assert.deepEqual(viaRemote.rows, queryKernel.rows, '远端结果与内核逐行一致');
+  assert.equal(viaRemote.nextCursor, queryKernel.nextCursor);
+
+  // 分组查询 → /notes/grouped
+  const groupedSpec = { groupBy: ['category'], metrics: [{ kind: 'count' }, { kind: 'sum', field: 'score' }] };
+  const grouped = await remote.selectGrouped(groupedSpec);
+  const groupedCall = fetchImpl.calls.find((c) => c.pathname === '/notes/grouped');
+  assert.deepEqual(groupedCall.body, groupedSpec);
+  const groupedKernel = await groupedQuerySource(server, groupedSpec);
+  assert.deepEqual(grouped.groups, groupedKernel.groups);
+
+  // 键查询 → /notes/keys
+  const keysSpec = { filters: [{ field: 'category', op: 'eq', value: 'a' }] };
+  const keys = await remote.selectKeys(keysSpec);
+  const keysCall = fetchImpl.calls.find((c) => c.pathname === '/notes/keys');
+  assert.deepEqual(keysCall.body, keysSpec);
+  const keysKernel = await queryKeysSource(server, keysSpec);
+  assert.deepEqual(keys.ids, keysKernel.ids);
+
+  // 聚合 → /notes/aggregate
+  const aggSpec = { metrics: [{ kind: 'count' }, { kind: 'sum', field: 'score' }] };
+  const agg = await remote.aggregate(aggSpec);
+  const aggCall = fetchImpl.calls.find((c) => c.pathname === '/notes/aggregate');
+  assert.deepEqual(aggCall.body, aggSpec);
+  const aggKernel = await aggregateSource(server, aggSpec);
+  assert.deepEqual(agg, aggKernel);
+
+  // 列表查询条件经 query string 带到服务端
+  const listPage = await remote.list({ orderBy: { field: 'at', direction: 'desc' }, limit: 3 });
+  const listCall = fetchImpl.calls.find((c) => c.method === 'GET' && c.pathname === '/notes');
+  assert.ok(listCall);
+  assert.match(listCall.search, /orderBy=at/);
+  assert.equal(listPage.rows.length, 3);
 });
 
 test('memory：能力诚实（不挂 select，由 D04 显式走内存求值），实体 id 校验', async () => {
