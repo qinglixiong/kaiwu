@@ -61,3 +61,19 @@ export function assertPresignSecret(secret) {
   }
   return secret;
 }
+
+/** 校验 maxBytes 配置：缺省=不限制；给定时必须是正整数。 */
+export function assertMaxBytesConfig(maxBytes) {
+  if (maxBytes === undefined || maxBytes === null) return undefined;
+  if (!Number.isInteger(maxBytes) || maxBytes < 1) {
+    throw new ObjectStoreError('MAX_BYTES_INVALID', 'maxBytes 必须是正整数（字节）');
+  }
+  return maxBytes;
+}
+
+/** 按配置上限校验对象字节数；超限抛 BODY_TOO_LARGE。 */
+export function assertBodySize(buf, maxBytes) {
+  if (maxBytes !== undefined && buf.length > maxBytes) {
+    throw new ObjectStoreError('BODY_TOO_LARGE', `对象大小 ${buf.length} 字节超过上限 ${maxBytes} 字节`);
+  }
+}

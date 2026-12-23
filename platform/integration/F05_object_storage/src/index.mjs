@@ -4,6 +4,7 @@
  */
 export { ObjectStoreError } from './errors.mjs';
 export { signPresigned, createPresignedUrl, verifyPresignedUrl } from './presign.mjs';
+export { assertMaxBytesConfig, assertBodySize } from './validation.mjs';
 export { createMemoryObjectStore } from './memory-store.mjs';
 export { createFsObjectStore } from './fs-store.mjs';
 export { createS3ObjectStore } from './s3-store.mjs';

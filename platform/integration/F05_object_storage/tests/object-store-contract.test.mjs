@@ -200,3 +200,40 @@ test('s3 适配器：配置校验：端点/凭据/fetch 非法抛 ObjectStoreErr
   assert.throws(() => createS3ObjectStore({ endpoint: 'https://x', bucket: 'b', fetchImpl: null }), (e) => e.code === 'FETCH_INVALID');
   assert.throws(() => createS3ObjectStore({ endpoint: 'https://x', bucket: 'b', accessKeyId: '' }), (e) => e.code === 'CREDENTIAL_INVALID');
 });
+
+test('maxBytes 上限：限内通过、超限拒绝 BODY_TOO_LARGE；非法配置抛 MAX_BYTES_INVALID', async () => {
+  const mem = createMemoryObjectStore({ maxBytes: 4 });
+  mem.put('k1', 'abc');
+  assert.throws(() => mem.put('k2', 'abcdef'), (e) => e.code === 'BODY_TOO_LARGE' && /超过上限/.test(e.message));
+
+  const fsRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'kaiwu-f05-max-'));
+  try {
+    const fsStore = createFsObjectStore({ root: fsRoot, maxBytes: 4 });
+    await fsStore.put('k1', 'abc');
+    await assert.rejects(() => fsStore.put('k2', 'abcdef'), (e) => e.code === 'BODY_TOO_LARGE');
+  } finally {
+    await fs.rm(fsRoot, { recursive: true, force: true });
+  }
+
+  const s3 = createS3ObjectStore({
+    endpoint: 'https://s3.example.com', bucket: 'assets', maxBytes: 4,
+    fetchImpl: async () => ({ status: 200, headers: headersFrom({}), arrayBuffer: async () => new ArrayBuffer(0) }),
+  });
+  await s3.put('k1', 'abc');
+  await assert.rejects(() => s3.put('k2', 'abcdef'), (e) => e.code === 'BODY_TOO_LARGE');
+
+  const cfgRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'kaiwu-f05-cfg-'));
+  try {
+    for (const factory of [
+      (cfg) => createMemoryObjectStore(cfg),
+      (cfg) => createFsObjectStore({ root: cfgRoot, ...cfg }),
+      (cfg) => createS3ObjectStore({ endpoint: 'https://x', bucket: 'b', ...cfg }),
+    ]) {
+      assert.throws(() => factory({ maxBytes: 0 }), (e) => e.code === 'MAX_BYTES_INVALID');
+      assert.throws(() => factory({ maxBytes: -2 }), (e) => e.code === 'MAX_BYTES_INVALID');
+      assert.throws(() => factory({ maxBytes: 1.5 }), (e) => e.code === 'MAX_BYTES_INVALID');
+    }
+  } finally {
+    await fs.rm(cfgRoot, { recursive: true, force: true });
+  }
+});

@@ -9,7 +9,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { ObjectStoreError } from './errors.mjs';
 import { createPresignedUrl, verifyPresignedUrl } from './presign.mjs';
-import { assertKey, toBuffer, assertContentType, assertMetadata, assertBucket, assertNow, assertPresignSecret } from './validation.mjs';
+import { assertKey, toBuffer, assertContentType, assertMetadata, assertBucket, assertNow, assertPresignSecret, assertMaxBytesConfig, assertBodySize } from './validation.mjs';
 
 function sha256Hex(buf) {
   return createHash('sha256').update(buf).digest('hex');
@@ -55,6 +55,7 @@ function requireSecret(cfg) {
 async function putImpl(cfg, key, body, { contentType = 'application/octet-stream', metadata = {} } = {}) {
   assertKey(key);
   const buf = toBuffer(body);
+  assertBodySize(buf, cfg.maxBytes);
   assertContentType(contentType);
   assertMetadata(metadata);
   const file = bodyPath(cfg.rootDir, key);
@@ -106,14 +107,15 @@ async function removeImpl(cfg, key) {
   return true;
 }
 
-function resolveConfig({ root, now = Date.now, bucket = 'default', presignSecret } = {}) {
+function resolveConfig({ root, now = Date.now, bucket = 'default', presignSecret, maxBytes } = {}) {
   if (typeof root !== 'string' || root.trim() === '') {
     throw new ObjectStoreError('ROOT_INVALID', 'root 必须是非空字符串（本地目录路径）');
   }
   assertBucket(bucket);
   assertNow(now);
   assertPresignSecret(presignSecret);
-  return { rootDir: path.resolve(root), now, bucket, presignSecret };
+  const limit = assertMaxBytesConfig(maxBytes);
+  return { rootDir: path.resolve(root), now, bucket, presignSecret, maxBytes: limit };
 }
 
 /**
