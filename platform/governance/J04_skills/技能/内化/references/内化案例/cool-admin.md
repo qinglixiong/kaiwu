@@ -73,8 +73,8 @@ ACL 翻译：cool-admin 的权限字符串/对象（`string` 或 `{or:[...]}`/`{
 - 起因：用户打开 demo 发现样式/组件与源相差远——内化至今未解决的是表现面。用户选路径 A（落地 A10 外观套）＋目标 cool-admin。
 - 取证：登录 show.cool-admin.com 截 login/main-dashboard/user-list 三张像素基准（1440×900@2x，evidence/baseline）；读源 theme/config.ts＋element-ui/css＋slider/main/topbar/process/views 取精确色值/几何。
 - 产出（值照源、格式按我们）：
-  - 主题包 `design-system/A10_design_system/themes/admin-blue`（44 语义角色 override；用途命名，来源 cool-admin 记 description）。
-  - 壳 `shells/cooladmin`（四区 slider/topbar/process/views；几何入 semantic.json ca 组单一事实源，geometry.mjs 镜像＋单测守门；look.css 只消费令牌）。
+  - 主题包 `design-system/A10_design_system/themes/admin-blue`（44 语义角色由 light/dark 分片覆值；用途命名，来源 cool-admin 记 description）。
+  - 壳 `shells/cooladmin`（四区 slider/topbar/process/views；几何为壳自持 `--ca-*`，geometry.mjs ↔ look.css 三方对账＋单测守门；look.css 只消费语义角色）。
   - button 增 plain 描边变体＋色调感知禁用态（color-mix）。
   - demo `example/absorb-cooladmin` 经 /a10/* live 消费外观套，重建完整 SPA（登录/仪表盘/用户列表 CRUD/角色/菜单），权限走 D09（等价测试 5/5 绿）。
 - 等价证明：设计值 getComputedStyle 逐项对照源值差异=0（表现契约.md 对照表）＋同视口实际渲染 evidence/actual；A10 五门禁全绿＋cooladmin 壳单测 6/6。
@@ -87,7 +87,7 @@ ACL 翻译：cool-admin 的权限字符串/对象（`string` 或 `{or:[...]}`/`{
 - 起因：用户实测 S25 页面「各种效果相差非常远」；追问「不是有源码为什么靠截图？」，取证方式改为**先读源 Vue 模板＋SCSS＋源站 computedStyle**，截图只作对照。
 - 基准扩为 14 页：`evidence/baseline/`（login/main-dashboard/user-list/menu/role/param-list/log/task-list/dict/file/recycle/plugin/userlist/crud），同视口 `evidence/actual/` 由 `run/scripts/shot.mjs` 自动截取并跑交互冒烟（增删闭环/折叠/用户下拉/退出登录，0 console error）。
 - 重实现：demo 前端改为无依赖单页 `run/public/app.js`（约 1700 行）＋`index.html` live 引入 A10 令牌/主题/壳/组件 CSS；13 个页面全部带真实增删改查弹窗与 `/admin-api` 闭环；权限走 D09 permmenu（超管返回 `*` 通配）。
-- A10 校正（值照源、格式按我们）：cooladmin 壳目录图标 18px 圆章＋展开行不加深；button text 变体主色蓝字浅蓝边；input/tag 按源值；semantic.json `space.inset.control→{space.16}`、`field→{space.12}` 归入节奏刻度（源 15/11 差 1px 登记）。
+- A10 校正（值照源、格式按我们）：cooladmin 壳目录图标 18px 圆章＋展开行不加深；button text 变体主色蓝字浅蓝边；input/tag 按源值；语义角色分片 `space.inset.control→{space.16}`、`field→{space.12}` 归入节奏刻度（源 15/11 差 1px 登记）。
 - 门禁/体积：统一门禁 76/76；J10 验收台把 `tokens/generated/{tokens,themes}.css`、`令牌对照表.md` 纳入 VIEW_PROJECTED_SOURCE，单页 3.33MiB < 4MiB。
 - 已知差异（登记非缺陷）：演示数据；弧形背景为等价 SVG；仪表盘图表为手写 SVG；跨平台字体亚像素差异。
 - 相关决策见 ADR-0009（S26 补记）。

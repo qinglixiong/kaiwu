@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { loadSemanticBase } from '../../../delivery/I01_build/generators/tokens/resolver.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../../..');
@@ -50,21 +51,22 @@ for (const t of lhTokens) {
   const v = px(t);
   if (v !== null && lhScale.size && !lhScale.has(v)) issues.push(`行高 ${t.name}=${v}px 不在行高阶梯 ${[...lhScale].join('/')} 上`);
 }
-/* 语义排版组合：每个 text.* 的 行高/字号 必须落在 1.3–2.0（密排不挤、疏排不散） */
-const semantic = JSON.parse(fs.readFileSync(path.join(A10, 'tokens/semantic.json'), 'utf8'));
+/* 语义排版组合：每个 text.* 的 行高/字号 必须落在 1.3–2.0（密排不挤、疏排不散）；
+   语义角色经共享 resolver 读取（不再直读已退役的 tokens/semantic.json） */
+const semanticBase = loadSemanticBase();
 const refNum = (ref) => {
   const m = String(ref || '').match(/\{(?:font-size|line-height)\.(\d+)\}/);
   return m ? Number(m[1]) : null;
 };
 let comboCount = 0;
-for (const [k, v] of Object.entries(semantic.text || {})) {
-  if (k.startsWith('$') || !v || typeof v !== 'object') continue;
-  const fs = refNum(v['$value']?.fontSize);
-  const lh = refNum(v['$value']?.lineHeight);
+for (const [role, entry] of semanticBase.roles) {
+  if (entry.group !== 'text' || !entry.value || typeof entry.value !== 'object') continue;
+  const fs = refNum(entry.value.fontSize);
+  const lh = refNum(entry.value.lineHeight);
   if (!fs || !lh) continue;
   comboCount++;
   const r = lh / fs;
-  if (r < 1.3 || r > 2) issues.push(`排版 ${k}：${fs}/${lh} 行高比 ${r.toFixed(2)} 不在 1.3–2.0`);
+  if (r < 1.3 || r > 2) issues.push(`排版 ${role}：${fs}/${lh} 行高比 ${r.toFixed(2)} 不在 1.3–2.0`);
 }
 
 if (issues.length) {

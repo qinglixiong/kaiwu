@@ -16,7 +16,7 @@
     },
     {
       "title": "三、一个包的三件套",
-      "body": "| 文件 | 必需 | 作用 |\n|---|---|---|\n| `build.mjs` | 是 | 入口。`--check` 只比对不写；无参则重建 |\n| `config.json` | 是 | 声明 inputs / outputs / dependsOn / 门禁归属 |\n  - 消费他包生成物的包**必须**声明 dependsOn（增量缓存键含依赖键；漏声明＝令牌改了却跳过重生成，2026-12-20 view 漏 tokens/themes 已修）。\n| `README.md` | 是 | 人读：这个产物从哪来、改哪里重生成、坏了找谁 |\n\n`config.json` 字段（封闭，加字段要改本文）：\n\n```json\n{\n  \"name\": \"themes\",\n  \"inputs\": [\"design-system/A10_design_system/tokens/semantic.json\"],\n  \"outputs\": [\"design-system/A10_design_system/tokens/generated/themes.css\"],\n  \"dependsOn\": [\"tokens\"],\n  \"gate\": \"governance/J03_rules/门禁/检查主题.mjs\"\n}\n```\n\n- `inputs/outputs` 用仓库相对路径，供编排器判断\"要不要重跑\"和门禁判断\"归属谁\"；\n- `dependsOn` 是**数据不是代码**：编排器做拓扑排序，不写死顺序；\n- `gate` 指向看守这个产物的门禁；缺 `gate` 即红灯（建了产物没人看守，比没建更糟）。"
+      "body": "| 文件 | 必需 | 作用 |\n|---|---|---|\n| `build.mjs` | 是 | 入口。`--check` 只比对不写；无参则重建 |\n| `config.json` | 是 | 声明 inputs / outputs / dependsOn / 门禁归属 |\n  - 消费他包生成物的包**必须**声明 dependsOn（增量缓存键含依赖键；漏声明＝令牌改了却跳过重生成，2026-12-20 view 漏 tokens/themes 已修）。\n| `README.md` | 是 | 人读：这个产物从哪来、改哪里重生成、坏了找谁 |\n\n`config.json` 字段（封闭，加字段要改本文）：\n\n```json\n{\n  \"name\": \"themes\",\n  \"inputs\": [\"design-system/A10_design_system/tokens\"],\n  \"outputs\": [\"design-system/A10_design_system/tokens/generated\"],\n  \"dependsOn\": [\"tokens\"],\n  \"gate\": \"governance/J03_rules/门禁/检查主题.mjs\"\n}\n```\n\n- `inputs/outputs` 用仓库相对路径，供编排器判断\"要不要重跑\"和门禁判断\"归属谁\"；\n- `dependsOn` 是**数据不是代码**：编排器做拓扑排序，不写死顺序；\n- `gate` 指向看守这个产物的门禁；缺 `gate` 即红灯（建了产物没人看守，比没建更糟）。"
     },
     {
       "title": "四、编排入口 build-all.mjs",
