@@ -43,6 +43,7 @@
 ## 依赖系统（dependsOn）
 
 - `system:kaiwu/client-runtime`（[client-runtime](../client-runtime/README.md)）
+- `system:kaiwu/data`（[data](../data/README.md)）
 - `system:kaiwu/governance`（[governance](../governance/README.md)）
 
 ## 被依赖（反向）

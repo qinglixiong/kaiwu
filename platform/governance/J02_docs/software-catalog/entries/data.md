@@ -62,7 +62,7 @@
 
 ## 被依赖（反向）
 
-[resource-engine](./resource-engine.md)、[host](./host.md)、[governance](./governance.md)
+[resource-engine](./resource-engine.md)、[host](./host.md)、[quality](./quality.md)、[governance](./governance.md)
 
 ## 归位层（9 层，一层一主）
 

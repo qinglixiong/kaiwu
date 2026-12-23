@@ -47,6 +47,7 @@
 ## 依赖（dependsOn / consumesApis）
 
 - 依赖 `system:kaiwu/client-runtime`（[client-runtime](./client-runtime.md)）
+- 依赖 `system:kaiwu/data`（[data](./data.md)）
 - 依赖 `system:kaiwu/governance`（[governance](./governance.md)）
 - 消费契约 `api:governance/rules`
 

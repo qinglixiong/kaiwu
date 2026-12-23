@@ -645,6 +645,7 @@
         ],
         "dependsOn": [
           "system:kaiwu/client-runtime",
+          "system:kaiwu/data",
           "system:kaiwu/governance"
         ],
         "consumesApis": [

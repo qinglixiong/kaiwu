@@ -309,8 +309,8 @@
         "concurrency": "单机文件库，多实例并发写不适用"
       },
       "contractTest": "platform/data/E04_persistence/tests/data-source-contract.test.mjs",
-      "status": "planned",
-      "notes": "S65-DATA 已补 CollectionStore 合同并接入 data-source-contract.test.mjs；合并该卡后把 status 升 verified（在此之前保持 planned，不冒充已验证）"
+      "status": "verified",
+      "notes": "S65-DATA 已补 CollectionStore 合同并接入 data-source-contract.test.mjs；合并后升 verified"
     },
     {
       "id": "json_file",
@@ -332,8 +332,8 @@
         "concurrency": "单机 JSON 文件仓，原子改名写入；多实例并发写不适用"
       },
       "contractTest": "platform/data/E04_persistence/tests/data-source-contract.test.mjs",
-      "status": "planned",
-      "notes": "S65-DATA 已补 CollectionStore 合同并接入 data-source-contract.test.mjs；合并该卡后把 status 升 verified（在此之前保持 planned）"
+      "status": "verified",
+      "notes": "S65-DATA 已补 CollectionStore 合同并接入 data-source-contract.test.mjs；合并后升 verified"
     },
     {
       "id": "postgres",
@@ -525,8 +525,8 @@
         "store": "依赖注入的 KV 实现（如热铁盒 Database）"
       },
       "contractTest": "platform/iam/F04_auth/tests/auth-contract.test.mjs",
-      "status": "planned",
-      "notes": "S65-IAM 已交付 kv-auth.mjs 并接入 C05 server-auth-selector；合并该卡后把 status 升 verified（auth-contract.test.mjs 已覆盖 betterauth/memory/kv 三档；kv-store.mjs 为存储助手，不是适配器）"
+      "status": "verified",
+      "notes": "S65-IAM 已交付 kv-auth.mjs 并接入 C05 server-auth-selector；auth-contract.test.mjs 覆盖 betterauth/memory/kv 三档（kv-store.mjs 为存储助手，不是适配器）"
     },
     {
       "id": "http",
@@ -569,8 +569,8 @@
         "transport": "SMTP over TCP；传输可注入"
       },
       "contractTest": "platform/integration/F06_notification/tests/mail-smtp.test.mjs",
-      "status": "planned",
-      "notes": "S65-INTG 已交付 mail-smtp.mjs（传输可注入）；合并该卡后把 status 升 verified（tests/mail-smtp.test.mjs）"
+      "status": "verified",
+      "notes": "S65-INTG 已交付 SMTP 适配器与 mail-smtp.test.mjs；传输可注入"
     },
     {
       "id": "memory",
@@ -609,8 +609,8 @@
         "fs": "本地目录存储，需持久文件系统"
       },
       "contractTest": "platform/integration/F05_object_storage/tests/object-store-contract.test.mjs",
-      "status": "planned",
-      "notes": "S65-INTG 已交付 fs-store.mjs 并接入三适配器同一契约测试；合并该卡后把 status 升 verified（object-store-contract.test.mjs）"
+      "status": "verified",
+      "notes": "S65-INTG 已交付并接入 object-store-contract.test.mjs（与 memory 同契约）"
     },
     {
       "id": "s3",
@@ -631,8 +631,8 @@
         "network": "S3 兼容 HTTP API（最小 Put/Get/presign，零第三方依赖）"
       },
       "contractTest": "platform/integration/F05_object_storage/tests/object-store-contract.test.mjs",
-      "status": "planned",
-      "notes": "S65-INTG 已交付 s3-store.mjs 并接入三适配器同一契约测试；合并该卡后把 status 升 verified（object-store-contract.test.mjs）"
+      "status": "verified",
+      "notes": "S65-INTG 已交付并接入 object-store-contract.test.mjs（与 memory 同契约）"
     },
     {
       "id": "memory-cache",
@@ -1758,15 +1758,17 @@
     },
     "tokenGovernance": {
       "label": "令牌治理（PAT 哈希存库/只列前缀/按哈希撤销/明文只读一次/scope/过期/AI Bearer）",
-      "status": "planned",
-      "tests": [],
-      "notes": "S65-IAM 已交付 F04 tokens.mjs 与 tests/token-governance.test.mjs；合并该卡后把 status 升 verified 并挂该测试（在此之前保持 planned）"
+      "status": "verified",
+      "tests": [
+        "platform/iam/F04_auth/tests/token-governance.test.mjs"
+      ]
     },
     "mfa": {
       "label": "多因素认证（TOTP RFC 6238 + 一次性备份码）",
-      "status": "planned",
-      "tests": [],
-      "notes": "S65-IAM 已交付 F04 mfa.mjs 与 tests/mfa.test.mjs（TOTP RFC 6238 + 一次性备份码全链路）；合并该卡后把 status 升 verified 并挂该测试（在此之前保持 planned）"
+      "status": "verified",
+      "tests": [
+        "platform/iam/F04_auth/tests/mfa.test.mjs"
+      ]
     }
   }
 }

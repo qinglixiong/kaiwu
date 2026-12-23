@@ -2,4 +2,5 @@
 // 项目用法：import { compositionRoot, kernel } from '#platform/host';
 // 平台层间依赖仍走 #层码 正门（如 #c05 / #f07）。
 export * as compositionRoot from './C05_composition_root/src/index.mjs';
+export * as scheduler from './C04_scheduler/src/index.mjs';
 export * as kernel from './F07_kernel_capability/src/index.mjs';

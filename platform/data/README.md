@@ -46,7 +46,7 @@
 
 ## 被依赖（反向）
 
-[resource-engine](../resource-engine/README.md)、[host](../host/README.md)、[governance](../governance/README.md)
+[resource-engine](../resource-engine/README.md)、[host](../host/README.md)、[quality](../quality/README.md)、[governance](../governance/README.md)
 
 ## 归位组件（9 层，一层一主）
 
