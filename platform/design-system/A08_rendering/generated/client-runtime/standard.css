@@ -43,6 +43,7 @@
     --color-green-700: #196b42;                 /* 绿·700 */
     --color-green-800: #155b38;                 /* 绿·800 */
     --color-green-900: #114b2e;                 /* 绿·900 */
+    --color-scrim: rgba(16,24,40,.45);                     /* 遮罩·通用 scrim（亮色） */
     --color-amber-50: #faf8f5;                  /* 提醒黄·50 */
     --color-amber-100: #f8f2e7;                 /* 提醒黄·100 */
     --color-amber-200: #f6e4c6;                 /* 提醒黄·200 */
@@ -67,8 +68,10 @@
     --radius-0: 0px;                        /* 圆角·0 */
     --radius-2: 2px;                        /* 圆角·2 */
     --radius-4: 4px;                        /* 圆角·4 */
+    --radius-5: 5px;                        /* 圆角·5（管理后台控件身份值） */
     --radius-6: 6px;                        /* 圆角·6 */
     --radius-8: 8px;                        /* 圆角·8 */
+    --radius-10: 10px;                       /* 圆角·10（驾驶舱/验收台面板身份值） */
     --radius-12: 12px;                       /* 圆角·12 */
     --radius-999: 999px;                      /* 圆角·999 */
     --font-size-12: 12px;                    /* 字号·12 */
@@ -85,7 +88,10 @@
     --line-height-36: 36px;                  /* 行高·36 */
     --size-14: 14px;                         /* 尺寸·14（计数角标直径） */
     --size-16: 16px;                         /* 尺寸·16 */
+    --size-18: 18px;                         /* 尺寸·18（管理后台图标身份值） */
+    --size-20: 20px;                         /* 尺寸·20（标签小档/驾驶舱图标） */
     --size-24: 24px;                         /* 尺寸·24 */
+    --size-28: 28px;                         /* 尺寸·28（紧凑控件/驾驶舱行高） */
     --size-32: 32px;                         /* 尺寸·32 */
     --size-40: 40px;                         /* 尺寸·40 */
     --size-48: 48px;                         /* 尺寸·48 */
@@ -114,11 +120,12 @@
     --ease-standard: cubic-bezier(0.2,0,0,1);                   /* 曲线·标准 */
     --ease-enter: cubic-bezier(0,0,0,1);                      /* 曲线·进入 */
     --ease-exit: cubic-bezier(0.4,0,1,1);                       /* 曲线·退出 */
-    --z-base: 0;                          /* 层级·基础 */
-    --z-dropdown: 100;                      /* 层级·下拉 */
-    --z-sticky: 200;                        /* 层级·吸顶 */
-    --z-modal: 300;                         /* 层级·弹窗 */
-    --z-toast: 400;                         /* 层级·提示 */
+    --z-index-base: 0;                    /* 层级·基础刻度 */
+    --z-index-dropdown: 100;                /* 层级·下拉刻度 */
+    --z-index-sticky: 200;                  /* 层级·吸顶刻度 */
+    --z-index-overlay: 250;                 /* 层级·遮罩浮层刻度 */
+    --z-index-modal: 300;                   /* 层级·弹窗刻度 */
+    --z-index-toast: 400;                   /* 层级·提示刻度 */
 
     --color-text-primary: var(--color-neutral-900);              /* 文字·主要 */
     --color-text-secondary: var(--color-neutral-600);            /* 文字·次要 */
@@ -134,7 +141,7 @@
     --color-bg-hover: var(--color-neutral-100);                  /* 背景·悬停 */
     --color-bg-fill-strong: var(--color-neutral-100);            /* 背景·较重填充（控件描边/图标底） */
     --color-bg-selected: var(--color-blue-50);               /* 背景·选中 */
-    --color-bg-mask: rgba(16,24,40,.45);                   /* 背景·遮罩 */
+    --color-bg-mask: var(--color-scrim);                   /* 背景·遮罩 */
     --color-bg-disabled: var(--color-neutral-100);               /* 背景·禁用 */
     --color-border-hairline: var(--color-neutral-200);           /* 边框·细线 */
     --color-border-light: var(--color-neutral-200);              /* 边框·浅 */
@@ -173,6 +180,25 @@
     --color-badge-state-none-bg: var(--color-neutral-100);       /* 已实现·无层内门禁·底 */
     --color-badge-state-none-fg: var(--color-neutral-600);       /* 已实现·无层内门禁·字 */
     --color-badge-state-none-border: var(--color-neutral-300);   /* 已实现·无层内门禁·边 */
+    --color-shell-sidebar-bg: var(--color-bg-surface);          /* 侧栏·底 */
+    --color-shell-sidebar-fg: var(--color-text-primary);          /* 侧栏·文字 */
+    --color-shell-sidebar-hover: var(--color-bg-hover);       /* 侧栏·悬停底 */
+    --color-shell-sidebar-active: var(--color-brand-bg);      /* 侧栏·选中底 */
+    --color-shell-sidebar-fg-active: var(--color-brand-text-on);   /* 侧栏·选中文字 */
+    --text-body: 400 14px/22px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;                       /* 排版·正文 */
+    --text-body-strong: 600 14px/22px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;                /* 排版·正文加粗 */
+    --text-title: 600 16px/24px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;                      /* 排版·标题 */
+    --text-heading: 600 20px/28px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;                    /* 排版·页面标题 */
+    --text-caption: 400 12px/16px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;                    /* 排版·辅助 */
+    --text-code: 400 12px/20px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;                       /* 排版·等宽 */
+    --text-control: 500 14px/22px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;                    /* 排版·控件文字（按钮 500） */
+    --radius-none: var(--radius-0);                     /* 圆角·无 */
+    --radius-control: var(--radius-6);                  /* 圆角·控件 */
+    --radius-surface: var(--radius-8);                  /* 圆角·面板 */
+    --radius-pill: var(--radius-999);                     /* 圆角·胶囊 */
+    --elevation-raised: var(--shadow-1);                /* 投影·抬起 */
+    --elevation-overlay: var(--shadow-2);               /* 投影·浮层 */
+    --elevation-modal: var(--shadow-3);                 /* 投影·弹窗 */
     --space-inset-xs: var(--space-4);                  /* 内边距·超小 */
     --space-inset-sm: var(--space-8);                  /* 内边距·小 */
     --space-inset-md: var(--space-12);                  /* 内边距·中 */
@@ -189,8 +215,8 @@
     --size-control-sm: var(--size-24);                 /* 控件高·小 */
     --size-control-md: var(--size-32);                 /* 控件高·中 */
     --size-control-lg: var(--size-40);                 /* 控件高·大 */
-    --size-control-compact: 28px;            /* 控件高·卡片小按钮（源 28） */
-    --size-tag-sm: 20px;                     /* 标签高·小（源 Element small 20） */
+    --size-control-compact: var(--size-28);            /* 控件高·卡片小按钮（源 28） */
+    --size-tag-sm: var(--size-20);                     /* 标签高·小（源 Element small 20） */
     --size-icon-sm: var(--size-16);                    /* 图标·小 */
     --size-icon-md: var(--size-24);                    /* 图标·中 */
     --size-row-compact: var(--size-24);                /* 行高·紧凑 */
@@ -202,124 +228,24 @@
     --size-counter-badge-offset: var(--space-6);       /* 计数角标·骑角负偏移（中心落在宿主角外侧） */
     --size-counter-badge-min-width: var(--size-16);    /* 计数角标·封顶态最小宽（容两位数） */
     --size-counter-badge-padding-x: var(--space-2);    /* 计数角标·封顶态横向内边距 */
-    --radius-control: var(--radius-6);                  /* 圆角·控件 */
-    --radius-surface: var(--radius-8);                  /* 圆角·面板 */
-    --radius-pill: var(--radius-999);                     /* 圆角·胶囊 */
-    --border-hairline: var(--border-width-1);                 /* 边框宽·细 */
-    --border-strong: var(--border-width-2);                   /* 边框宽·粗 */
-    --text-body: 400 14px/22px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;                       /* 排版·正文 */
-    --text-body-strong: 600 14px/22px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;                /* 排版·正文加粗 */
-    --text-title: 600 16px/24px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;                      /* 排版·标题 */
-    --text-heading: 600 20px/28px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;                    /* 排版·页面标题 */
-    --text-caption: 400 12px/16px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;                    /* 排版·辅助 */
-    --text-code: 400 12px/20px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;                       /* 排版·等宽 */
-    --text-control: 500 14px/22px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;                    /* 排版·控件文字（按钮 500） */
-    --elevation-raised: var(--shadow-1);                /* 投影·抬起 */
-    --elevation-overlay: var(--shadow-2);               /* 投影·浮层 */
-    --elevation-modal: var(--shadow-3);                 /* 投影·弹窗 */
+    --size-tooltip-max: var(--size-240);                /* 提示气泡·最大宽 */
     --motion-duration-fast: var(--duration-100);            /* 动效·快 */
     --motion-duration-base: var(--duration-150);            /* 动效·常规 */
     --motion-duration-slow: var(--duration-300);            /* 动效·慢 */
     --motion-ease-standard: var(--ease-standard);            /* 动效曲线·标准 */
     --motion-ease-enter: var(--ease-enter);               /* 动效曲线·进入 */
     --motion-ease-exit: var(--ease-exit);                /* 动效曲线·退出 */
-    --layout-topbar-height: var(--size-56);            /* 顶栏高 */
-    --layout-sidebar-width: var(--size-240);            /* 侧栏宽 */
-    --layout-content-max: var(--size-1200);              /* 内容最大宽 */
-    --layout-page-padding: var(--space-24);             /* 页边距 */
-    --layout-breakpoint-md: var(--size-768);            /* 断点·中 */
-    --layout-breakpoint-lg: var(--size-1024);            /* 断点·大 */
-    --layout-table-header-height: var(--size-40);      /* 表格表头高 */
-    --layout-cell-padding-x: var(--space-12);           /* 单元格横向内边距 */
-    --sh-row-h: 30px;                        /* 壳体槽位·行高（contract.json 唯一源镜像） */
-    --sh-gutter: 2px;                       /* 壳体槽位·标签间隙 */
-    --sh-gap: 2px;                          /* 壳体槽位·区域间隙 */
-    --sh-rail-w: 232px;                       /* 壳体槽位·左栏默认宽 */
-    --sh-rail-min: 120px;                     /* 壳体槽位·左栏最小宽 */
-    --sh-rail-max: 320px;                     /* 壳体槽位·左栏最大宽 */
-    --sh-center-min: 400px;                   /* 壳体槽位·内容最小宽 */
-    --sh-right-track-min: 240px;              /* 壳体槽位·右栏轨道最小宽 */
-    --sh-right-overlay-min: 280px;            /* 壳体槽位·右栏浮层最小宽 */
-    --sh-edge-gap: 24px;                     /* 壳体槽位·浮层距视口右缘 */
-    --sh-content-inset: 12px;                /* 壳体槽位·内容留白 */
-    --sh-breakpoint: 768px;                   /* 壳体槽位·抽屉断点 */
-    --sh-bg: var(--color-bg-canvas);                           /* 壳体槽位·画布底 */
-    --sh-panel: var(--color-bg-surface);                        /* 壳体槽位·面板底 */
-    --sh-fg: var(--color-text-primary);                           /* 壳体槽位·主文字 */
-    --sh-fg-2: var(--color-text-secondary);                         /* 壳体槽位·次文字 */
-    --sh-line: var(--color-border-hairline);                         /* 壳体槽位·分隔线 */
-    --sh-pad-x: var(--space-inset-sm);                        /* 壳体槽位·横向内边距 */
-    --sh-gap-s: var(--space-stack-xs);                        /* 壳体槽位·小间隙 */
-    --sh-fs: var(--font-size-12);                           /* 壳体槽位·字号 */
-    --sh-lh: var(--line-height-16);                           /* 壳体槽位·行高值 */
-    --ca-slider-w: 255px;                     /* 侧栏默认宽（main/index.vue __left width:255px） */
-    --ca-slider-fold-w: 67px;                /* 侧栏折叠宽（is-collapse __left width:67px） */
-    --ca-topbar-h: 46px;                     /* 顶栏高（topbar.vue height:46px） */
-    --ca-logo-h: 66px;                       /* 侧栏 logo 区高（slider.vue __logo height:66px） */
-    --ca-search-h: 36px;                     /* 侧栏搜索框高（slider.vue __search wrapper height:36px） */
-    --ca-menu-h: 50px;                       /* 侧栏菜单项高（slider.vue $slider-menu-height:50px） */
-    --ca-tab-h: 40px;                        /* 标签页滚动区高（process.vue __scroller height:40px） */
-    --ca-tab-item-h: 26px;                   /* 标签页单项高（process.vue __item height:26px） */
-    --ca-view-margin: 10px;                  /* 内容区外边距（views.vue margin:0 10px 10px） */
-    --ca-view-radius: 6px;                  /* 内容区圆角（views.vue border-radius:6px） */
-    --ca-breakpoint: 768px;                   /* 抽屉断点（main/index.vue @media max-width:768px） */
-    --ca-slider-bg: #2c3147;                    /* 侧栏底（slider.vue --slider-bg-color:#2c3147） */
-    --ca-slider-fg: #e5eaf3;                    /* 侧栏文字（slider.vue --slider-text-color:#e5eaf3） */
-    --ca-slider-active: var(--color-brand-bg);                /* 侧栏选中项底（slider.vue is-active background:var(--el-color-primary)） */
-    --ca-slider-hover: rgba(0,0,0,0.25);                 /* 侧栏悬停项底（slider.vue hover background:rgba(0,0,0,0.25)） */
-    --ca-panel: var(--color-bg-surface);                        /* 顶栏/标签页面板底（topbar/process background:var(--el-bg-color)） */
-    --ca-canvas: var(--color-bg-canvas);                       /* 布局画布底（main/index.vue background:var(--bg-color)=el-fill-color-lighter） */
-    --ca-line: var(--color-border-hairline);                         /* 分隔线（topbar border-bottom:var(--el-border-color-extra-light)） */
-    --ca-fg: var(--color-text-primary);                           /* 主文字 */
-    --ca-fg-2: var(--color-text-secondary);                         /* 次文字 */
-  }
+    --border-hairline: var(--border-width-1);                 /* 边框宽·细 */
+    --border-strong: var(--border-width-2);                   /* 边框宽·粗 */
+    --z-base: var(--z-index-base);                          /* 层级·基础 */
+    --z-dropdown: var(--z-index-dropdown);                      /* 层级·下拉 */
+    --z-sticky: var(--z-index-sticky);                        /* 层级·吸顶 */
+    --z-overlay: var(--z-index-overlay);                       /* 层级·遮罩浮层 */
+    --z-modal: var(--z-index-modal);                         /* 层级·弹窗 */
+    --z-toast: var(--z-index-toast);                         /* 层级·提示 */
 
-  :where([data-theme="dark"]) {
-    --color-text-primary: var(--color-neutral-0);
-    --color-text-secondary: var(--color-neutral-300);
-    --color-text-tertiary: #a3adbd;
-    --color-text-disabled: var(--color-neutral-500);
-    --color-text-inverse: var(--color-neutral-900);
-    --color-text-link: var(--color-blue-300);
-    --color-bg-canvas: var(--color-neutral-900);
-    --color-bg-surface: var(--color-neutral-800);
-    --color-bg-raised: var(--color-neutral-700);
-    --color-bg-sunken: var(--color-neutral-900);
-    --color-bg-hover: var(--color-neutral-700);
-    --color-bg-selected: var(--color-blue-900);
-    --color-bg-mask: rgba(0,0,0,.60);
-    --color-border-hairline: var(--color-neutral-700);
-    --color-border-strong: #919bac;
-    --color-border-focus: var(--color-blue-300);
-    --color-border-danger: var(--color-red-400);
-    --color-brand-bg: var(--color-blue-600);
-    --color-brand-bg-hover: var(--color-blue-500);
-    --color-brand-bg-soft: var(--color-blue-900);
-    --color-brand-text: var(--color-blue-300);
-    --color-danger-bg: var(--color-red-600);
-    --color-danger-bg-soft: var(--color-red-900);
-    --color-danger-text: var(--color-red-300);
-    --color-success-bg: var(--color-green-700);
-    --color-success-bg-soft: var(--color-green-900);
-    --color-success-text: var(--color-green-300);
-    --color-warning-bg: var(--color-amber-800);
-    --color-warning-bg-soft: var(--color-amber-900);
-    --color-warning-text: var(--color-amber-300);
-    --color-badge-state-ok-bg: var(--color-blue-600);
-    --color-badge-state-ok-fg: var(--color-neutral-0);
-    --color-badge-state-ok-border: var(--color-blue-600);
-    --color-badge-state-fail-bg: var(--color-red-600);
-    --color-badge-state-fail-fg: var(--color-neutral-0);
-    --color-badge-state-fail-border: var(--color-red-600);
-    --color-badge-state-todo-bg: var(--color-neutral-900);
-    --color-badge-state-todo-fg: var(--color-neutral-400);
-    --color-badge-state-todo-border: var(--color-neutral-700);
-    --color-badge-state-none-bg: var(--color-neutral-800);
-    --color-badge-state-none-fg: var(--color-neutral-300);
-    --color-badge-state-none-border: var(--color-neutral-700);
-    --elevation-raised: var(--shadow-2);
-    --elevation-overlay: var(--shadow-3);
-    --elevation-modal: var(--shadow-3);
+/* ↓ 迁移期壳私有几何/外观（sh/ca/layout），B 包删除 legacy 后移除，勿新增依赖 */
+
   }
 }
 
@@ -333,26 +259,15 @@
 }
 
 /* 自动生成：node delivery/I01_build/generators/themes/build.mjs，请勿手改 */
-/* 主题包：admin-blue —— 蓝色管理后台基线（Element Plus 风格）：主色 #4165d7、危险 #f56c6c、成功 #67c23a、提醒 #e6a23c，控件圆角 5/面板 6，控件 24/32/40，正文 14/22，字体 Helvetica Neue/PingFang SC。来源 cool-admin-vue@a2d4ee9（MIT，厦门闪酷科技）默认主题，值照源、格式按 A10；像素基准见 example/absorb-cooladmin/evidence/baseline。命名描述用途，来源只记此处。 */
+/* 主题包：admin-blue · light —— 蓝色管理后台基线（Element Plus 风格）：主色 #4165d7、危险 #f56c6c、成功 #67c23a、提醒 #e6a23c，控件圆角 5/面板 6，控件 24/32/40，正文 14/22。来源 cool-admin-vue@a2d4ee9（MIT，厦门闪酷科技）默认主题，值照源、格式按 A10；命名描述用途，来源只记此处。 */
 [data-brand="admin-blue"] {
-  --color-brand-bg: #4165d7;
-  --color-brand-bg-hover: #3554b8;
-  --color-brand-bg-active: #2f4aa3;
-  --color-brand-bg-soft: #ecf0fb;
-  --color-brand-text: #4165d7;
-  --color-brand-text-on: #ffffff;
-  --color-border-focus: #4165d7;
-  --color-border-hairline: #dcdfe6;
-  --color-border-light: #e4e7ed;
-  --color-border-lighter: #ebeef5;
-  --color-border-extra-light: #f2f6fc;
-  --color-border-strong: #dcdfe6;
-  --color-border-danger: #f56c6c;
-  --color-text-link: #4165d7;
   --color-text-primary: #303133;
   --color-text-secondary: #606266;
-  --color-text-tertiary: #909399;
+  --color-text-tertiary: #6c7789;
   --color-text-placeholder: #a8abb2;
+  --color-text-disabled: #919bac;
+  --color-text-inverse: #ffffff;
+  --color-text-link: #4165d7;
   --color-bg-canvas: #fafafa;
   --color-bg-surface: #ffffff;
   --color-bg-raised: #ffffff;
@@ -360,120 +275,624 @@
   --color-bg-hover: #f5f7fa;
   --color-bg-fill-strong: #ebedf0;
   --color-bg-selected: #ecf0fb;
+  --color-bg-mask: rgba(16,24,40,.45);
   --color-bg-disabled: #f5f7fa;
+  --color-border-hairline: #dcdfe6;
+  --color-border-light: #e4e7ed;
+  --color-border-lighter: #ebeef5;
+  --color-border-extra-light: #f2f6fc;
+  --color-border-strong: #8a919e;
+  --color-border-focus: #4165d7;
+  --color-border-danger: #c23a3a;
+  --color-brand-bg: #4165d7;
+  --color-brand-bg-hover: #3554b8;
+  --color-brand-bg-soft: #ecf0fb;
+  --color-brand-text: #4165d7;
+  --color-brand-bg-active: #2f4aa3;
+  --color-brand-text-on: #ffffff;
+  --color-danger-bg: #c23a3a;
+  --color-danger-bg-soft: #fef0f0;
+  --color-danger-text: #c23a3a;
+  --color-success-bg: #357a1e;
+  --color-success-bg-soft: #f0f9eb;
+  --color-success-text: #357a1e;
+  --color-warning-bg: #9c6a17;
+  --color-warning-bg-soft: #fdf6ec;
+  --color-warning-text: #8a5e13;
   --color-info-bg: #909399;
   --color-info-bg-soft: #f4f4f5;
   --color-info-text: #909399;
-  --color-danger-bg: #f56c6c;
-  --color-danger-bg-soft: #fef0f0;
-  --color-danger-text: #f56c6c;
-  --color-success-bg: #67c23a;
-  --color-success-bg-soft: #f0f9eb;
-  --color-success-text: #67c23a;
-  --color-warning-bg: #e6a23c;
-  --color-warning-bg-soft: #fdf6ec;
-  --color-warning-text: #e6a23c;
+  --color-badge-state-ok-bg: #175fd3;
+  --color-badge-state-ok-fg: #ffffff;
+  --color-badge-state-ok-border: #175fd3;
+  --color-badge-state-fail-bg: #d31717;
+  --color-badge-state-fail-fg: #ffffff;
+  --color-badge-state-fail-border: #d31717;
+  --color-badge-state-todo-bg: #ffffff;
+  --color-badge-state-todo-fg: #6c7789;
+  --color-badge-state-todo-border: #b8c0cc;
+  --color-badge-state-none-bg: #f0f2f4;
+  --color-badge-state-none-fg: #555e6d;
+  --color-badge-state-none-border: #b8c0cc;
+  --color-shell-sidebar-bg: #2c3147;
+  --color-shell-sidebar-fg: #e5eaf3;
+  --color-shell-sidebar-hover: rgba(0,0,0,0.25);
+  --color-shell-sidebar-active: #175fd3;
+  --color-shell-sidebar-fg-active: #ffffff;
+  --text-body: 400 14px/22px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --text-body-strong: 600 14px/22px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --text-title: 500 16px/24px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --text-heading: 600 20px/28px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --text-caption: 400 12px/16px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --text-code: 400 12px/20px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --text-control: 500 14px/22px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --radius-none: 0px;
   --radius-control: 5px;
   --radius-surface: 6px;
-  --text-body: 400 14px/22px "Helvetica Neue", Helvetica, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", 微软雅黑, Arial, sans-serif;
-  --text-body-strong: 600 14px/22px "Helvetica Neue", Helvetica, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", 微软雅黑, Arial, sans-serif;
-  --text-title: 500 16px/24px "Helvetica Neue", Helvetica, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", 微软雅黑, Arial, sans-serif;
-  --text-heading: 600 20px/28px "Helvetica Neue", Helvetica, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", 微软雅黑, Arial, sans-serif;
-  --text-caption: 400 12px/16px "Helvetica Neue", Helvetica, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", 微软雅黑, Arial, sans-serif;
-  --text-control: 500 14px/22px "Helvetica Neue", Helvetica, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", 微软雅黑, Arial, sans-serif;
-  --text-code: 400 12px/20px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --radius-pill: 999px;
+  --elevation-raised: 0px 1px 2px 0px rgba(16,24,40,.06);
+  --elevation-overlay: 0px 4px 12px 0px rgba(16,24,40,.10);
+  --elevation-modal: 0px 12px 32px 0px rgba(16,24,40,.16);
+  --space-inset-xs: 4px;
+  --space-inset-sm: 8px;
+  --space-inset-md: 12px;
+  --space-inset-lg: 16px;
+  --space-inset-control: 16px;
+  --space-inset-field: 12px;
+  --space-stack-xs: 4px;
+  --space-stack-sm: 8px;
+  --space-stack-md: 16px;
+  --space-stack-lg: 24px;
+  --space-inline-sm: 4px;
+  --space-inline-md: 8px;
+  --space-inline-lg: 12px;
   --size-control-sm: 24px;
   --size-control-md: 32px;
   --size-control-lg: 40px;
+  --size-control-compact: 28px;
+  --size-tag-sm: 20px;
+  --size-icon-sm: 16px;
+  --size-icon-md: 18px;
   --size-row-compact: 40px;
   --size-row-regular: 48px;
-  --size-icon-md: 18px;
+  --size-panel-sm: 320px;
+  --size-panel-md: 480px;
+  --size-panel-lg: 640px;
+  --size-counter-badge-diameter: 14px;
+  --size-counter-badge-offset: 6px;
+  --size-counter-badge-min-width: 16px;
+  --size-counter-badge-padding-x: 2px;
+  --size-tooltip-max: 240px;
 }
 
-/* 主题包：cockpit —— 驾驶舱基线：极简绿灰（主色 #4b6f5a、亮色 #5cb870），控件 24/28/32、正文 12/20、面板圆角 10。命名描述用途，不复刻外部产品名。 */
-[data-brand="cockpit"] {
-  --color-brand-bg: #4b6f5a;
-  --color-brand-bg-hover: #3f5d4c;
-  --color-brand-bg-active: #3f5d4c;
-  --color-brand-bg-soft: #f2f4f2;
-  --color-brand-text: #4b6f5a;
+/* 主题包：admin-blue · dark —— 蓝色管理后台基线（Element Plus 风格）：主色 #4165d7、危险 #f56c6c、成功 #67c23a、提醒 #e6a23c，控件圆角 5/面板 6，控件 24/32/40，正文 14/22。来源 cool-admin-vue@a2d4ee9（MIT，厦门闪酷科技）默认主题，值照源、格式按 A10；命名描述用途，来源只记此处。 */
+[data-brand="admin-blue"][data-theme="dark"] {
+  --color-text-primary: #e5eaf3;
+  --color-text-secondary: #b8c0cc;
+  --color-text-tertiary: #909399;
+  --color-text-placeholder: #6c7789;
+  --color-text-disabled: #919bac;
+  --color-text-inverse: #ffffff;
+  --color-text-link: #82a0ee;
+  --color-bg-canvas: #171a26;
+  --color-bg-surface: #1f2331;
+  --color-bg-raised: #262b3a;
+  --color-bg-sunken: #171a26;
+  --color-bg-hover: #262b3a;
+  --color-bg-fill-strong: #313748;
+  --color-bg-selected: #1c2a4d;
+  --color-bg-mask: rgba(16,24,40,.45);
+  --color-bg-disabled: #1f2331;
+  --color-border-hairline: #3a3f52;
+  --color-border-light: #3a3f52;
+  --color-border-lighter: #2c3147;
+  --color-border-extra-light: #2c3147;
+  --color-border-strong: #8b93a7;
+  --color-border-focus: #6d92f0;
+  --color-border-danger: #f89898;
+  --color-brand-bg: #3f61cf;
+  --color-brand-bg-hover: #3f61cf;
+  --color-brand-bg-soft: #1c2a4d;
+  --color-brand-text: #82a0ee;
+  --color-brand-bg-active: #3554b8;
   --color-brand-text-on: #ffffff;
-  --color-border-focus: #4b6f5a;
-  --color-border-hairline: #e6e6e6;
-  --color-border-strong: #dddddd;
-  --color-text-link: #4b6f5a;
+  --color-danger-bg: #c23a3a;
+  --color-danger-bg-soft: #4a2528;
+  --color-danger-text: #f89898;
+  --color-success-bg: #357a1e;
+  --color-success-bg-soft: #1f3a18;
+  --color-success-text: #95d475;
+  --color-warning-bg: #9c6a17;
+  --color-warning-bg-soft: #3d2f16;
+  --color-warning-text: #eebe77;
+  --color-info-bg: #6c7789;
+  --color-info-bg-soft: #2c3147;
+  --color-info-text: #b8c0cc;
+  --color-badge-state-ok-bg: #175fd3;
+  --color-badge-state-ok-fg: #ffffff;
+  --color-badge-state-ok-border: #175fd3;
+  --color-badge-state-fail-bg: #d31717;
+  --color-badge-state-fail-fg: #ffffff;
+  --color-badge-state-fail-border: #d31717;
+  --color-badge-state-todo-bg: #ffffff;
+  --color-badge-state-todo-fg: #6c7789;
+  --color-badge-state-todo-border: #b8c0cc;
+  --color-badge-state-none-bg: #f0f2f4;
+  --color-badge-state-none-fg: #555e6d;
+  --color-badge-state-none-border: #b8c0cc;
+  --color-shell-sidebar-bg: #20242f;
+  --color-shell-sidebar-fg: #e5eaf3;
+  --color-shell-sidebar-hover: rgba(255,255,255,0.08);
+  --color-shell-sidebar-active: #175fd3;
+  --color-shell-sidebar-fg-active: #ffffff;
+  --text-body: 400 14px/22px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --text-body-strong: 600 14px/22px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --text-title: 600 16px/24px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --text-heading: 600 20px/28px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --text-caption: 400 12px/16px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --text-code: 400 12px/20px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --text-control: 500 14px/22px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --radius-none: 0px;
+  --radius-control: 6px;
+  --radius-surface: 8px;
+  --radius-pill: 999px;
+  --elevation-raised: 0px 1px 2px 0px rgba(16,24,40,.06);
+  --elevation-overlay: 0px 4px 12px 0px rgba(16,24,40,.10);
+  --elevation-modal: 0px 12px 32px 0px rgba(16,24,40,.16);
+  --space-inset-xs: 4px;
+  --space-inset-sm: 8px;
+  --space-inset-md: 12px;
+  --space-inset-lg: 16px;
+  --space-inset-control: 16px;
+  --space-inset-field: 12px;
+  --space-stack-xs: 4px;
+  --space-stack-sm: 8px;
+  --space-stack-md: 16px;
+  --space-stack-lg: 24px;
+  --space-inline-sm: 4px;
+  --space-inline-md: 8px;
+  --space-inline-lg: 12px;
+  --size-control-sm: 24px;
+  --size-control-md: 32px;
+  --size-control-lg: 40px;
+  --size-control-compact: 28px;
+  --size-tag-sm: 20px;
+  --size-icon-sm: 16px;
+  --size-icon-md: 24px;
+  --size-row-compact: 24px;
+  --size-row-regular: 32px;
+  --size-panel-sm: 320px;
+  --size-panel-md: 480px;
+  --size-panel-lg: 640px;
+  --size-counter-badge-diameter: 14px;
+  --size-counter-badge-offset: 6px;
+  --size-counter-badge-min-width: 16px;
+  --size-counter-badge-padding-x: 2px;
+  --size-tooltip-max: 240px;
+}
+
+/* 主题包：cockpit · light —— 驾驶舱基线：极简绿灰（主色 #4b6f5a、亮色 #5cb870），控件 24/28/32、正文 12/20、面板圆角 10。命名描述用途，不复刻外部产品名。 */
+[data-brand="cockpit"] {
   --color-text-primary: #141414;
   --color-text-secondary: #636261;
   --color-text-tertiary: #706f6a;
+  --color-text-placeholder: #919bac;
+  --color-text-disabled: #919bac;
+  --color-text-inverse: #ffffff;
+  --color-text-link: #4b6f5a;
   --color-bg-canvas: #fdfdfd;
   --color-bg-surface: #ffffff;
   --color-bg-raised: #f9f9f9;
   --color-bg-sunken: #f6f6f6;
   --color-bg-hover: #f6f6f6;
+  --color-bg-fill-strong: #f0f2f4;
   --color-bg-selected: #f2f4f2;
-  --radius-control: 6px;
-  --radius-surface: 10px;
+  --color-bg-mask: rgba(16,24,40,.45);
+  --color-bg-disabled: #f0f2f4;
+  --color-border-hairline: #e6e6e6;
+  --color-border-light: #dcdfe5;
+  --color-border-lighter: #f0f2f4;
+  --color-border-extra-light: #f0f2f4;
+  --color-border-strong: #8a919e;
+  --color-border-focus: #4b6f5a;
+  --color-border-danger: #d31717;
+  --color-brand-bg: #4b6f5a;
+  --color-brand-bg-hover: #3f5d4c;
+  --color-brand-bg-soft: #f2f4f2;
+  --color-brand-text: #4b6f5a;
+  --color-brand-bg-active: #3f5d4c;
+  --color-brand-text-on: #ffffff;
+  --color-danger-bg: #c23a3a;
+  --color-danger-bg-soft: #fef0f0;
+  --color-danger-text: #c23a3a;
+  --color-success-bg: #357a1e;
+  --color-success-bg-soft: #f0f9eb;
+  --color-success-text: #357a1e;
+  --color-warning-bg: #9c6a17;
+  --color-warning-bg-soft: #fdf6ec;
+  --color-warning-text: #8a5e13;
+  --color-info-bg: #6c7789;
+  --color-info-bg-soft: #f0f2f4;
+  --color-info-text: #6c7789;
+  --color-badge-state-ok-bg: #175fd3;
+  --color-badge-state-ok-fg: #ffffff;
+  --color-badge-state-ok-border: #175fd3;
+  --color-badge-state-fail-bg: #d31717;
+  --color-badge-state-fail-fg: #ffffff;
+  --color-badge-state-fail-border: #d31717;
+  --color-badge-state-todo-bg: #ffffff;
+  --color-badge-state-todo-fg: #6c7789;
+  --color-badge-state-todo-border: #b8c0cc;
+  --color-badge-state-none-bg: #f0f2f4;
+  --color-badge-state-none-fg: #555e6d;
+  --color-badge-state-none-border: #b8c0cc;
+  --color-shell-sidebar-bg: #ffffff;
+  --color-shell-sidebar-fg: #1f2328;
+  --color-shell-sidebar-hover: #f0f2f4;
+  --color-shell-sidebar-active: #175fd3;
+  --color-shell-sidebar-fg-active: #ffffff;
   --text-body: 400 12px/20px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   --text-body-strong: 600 12px/20px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   --text-title: 500 14px/20px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   --text-heading: 600 20px/28px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   --text-caption: 400 12px/16px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  --text-code: 400 12px/20px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --text-code: 400 12px/20px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --text-control: 500 14px/22px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --radius-none: 0px;
+  --radius-control: 6px;
+  --radius-surface: 10px;
+  --radius-pill: 999px;
+  --elevation-raised: 0px 1px 2px 0px rgba(16,24,40,.06);
+  --elevation-overlay: 0px 4px 12px 0px rgba(16,24,40,.10);
+  --elevation-modal: 0px 12px 32px 0px rgba(16,24,40,.16);
+  --space-inset-xs: 4px;
+  --space-inset-sm: 8px;
+  --space-inset-md: 12px;
+  --space-inset-lg: 16px;
+  --space-inset-control: 16px;
+  --space-inset-field: 12px;
+  --space-stack-xs: 4px;
+  --space-stack-sm: 8px;
+  --space-stack-md: 16px;
+  --space-stack-lg: 24px;
+  --space-inline-sm: 4px;
+  --space-inline-md: 8px;
+  --space-inline-lg: 12px;
   --size-control-sm: 24px;
   --size-control-md: 28px;
   --size-control-lg: 32px;
+  --size-control-compact: 28px;
+  --size-tag-sm: 20px;
+  --size-icon-sm: 16px;
+  --size-icon-md: 20px;
   --size-row-compact: 24px;
   --size-row-regular: 28px;
-  --size-icon-md: 20px;
+  --size-panel-sm: 320px;
+  --size-panel-md: 480px;
+  --size-panel-lg: 640px;
+  --size-counter-badge-diameter: 14px;
+  --size-counter-badge-offset: 6px;
+  --size-counter-badge-min-width: 16px;
+  --size-counter-badge-padding-x: 2px;
+  --size-tooltip-max: 240px;
 }
 
-/* 主题包：cockpit · 暗色 */
+/* 主题包：cockpit · dark —— 驾驶舱基线：极简绿灰（主色 #4b6f5a、亮色 #5cb870），控件 24/28/32、正文 12/20、面板圆角 10。命名描述用途，不复刻外部产品名。 */
 [data-brand="cockpit"][data-theme="dark"] {
-  --color-brand-bg: #5cb870;
-  --color-brand-bg-hover: #3f9a64;
-  --color-brand-bg-active: #3f9a64;
-  --color-brand-bg-soft: #14261c;
-  --color-brand-text: #73cd94;
-  --color-brand-text-on: #0e0e0e;
-  --color-border-focus: #5cb870;
-  --color-border-hairline: #292926;
-  --color-border-strong: #31312d;
-  --color-text-link: #73cd94;
   --color-text-primary: #eeeeeb;
   --color-text-secondary: #b4b4ac;
   --color-text-tertiary: #8b8b84;
+  --color-text-placeholder: #919bac;
+  --color-text-disabled: #919bac;
+  --color-text-inverse: #ffffff;
+  --color-text-link: #73cd94;
   --color-bg-canvas: #0e0e0e;
   --color-bg-surface: #111110;
   --color-bg-raised: #22221f;
   --color-bg-sunken: #0e0e0e;
   --color-bg-hover: #22221f;
+  --color-bg-fill-strong: #f0f2f4;
   --color-bg-selected: #14261c;
-}
-
-/* 主题包：standard —— 标准 SaaS 尺度：控件 24/32/40、标签 14、亮蓝 #175fd3、面板圆角 8（作对照）。 */
-[data-brand="standard"] {
-  --color-brand-bg: #175fd3;
-  --color-brand-bg-hover: #1950a9;
-  --color-brand-bg-active: #1c417d;
-  --color-brand-bg-soft: #f5f7fa;
-  --color-brand-text: #175fd3;
+  --color-bg-mask: rgba(16,24,40,.45);
+  --color-bg-disabled: #f0f2f4;
+  --color-border-hairline: #292926;
+  --color-border-light: #dcdfe5;
+  --color-border-lighter: #f0f2f4;
+  --color-border-extra-light: #f0f2f4;
+  --color-border-strong: #7d7d73;
+  --color-border-focus: #357a52;
+  --color-border-danger: #d31717;
+  --color-brand-bg: #357a52;
+  --color-brand-bg-hover: #2f7a4e;
+  --color-brand-bg-soft: #14261c;
+  --color-brand-text: #73cd94;
+  --color-brand-bg-active: #2f7a4e;
   --color-brand-text-on: #ffffff;
-  --color-border-focus: #2e76ea;
-  --color-text-link: #175fd3;
+  --color-danger-bg: #c23a3a;
+  --color-danger-bg-soft: #4a2528;
+  --color-danger-text: #f89898;
+  --color-success-bg: #357a1e;
+  --color-success-bg-soft: #1f3a18;
+  --color-success-text: #95d475;
+  --color-warning-bg: #9c6a17;
+  --color-warning-bg-soft: #3d2f16;
+  --color-warning-text: #eebe77;
+  --color-info-bg: #6c7789;
+  --color-info-bg-soft: #f0f2f4;
+  --color-info-text: #6c7789;
+  --color-badge-state-ok-bg: #175fd3;
+  --color-badge-state-ok-fg: #ffffff;
+  --color-badge-state-ok-border: #175fd3;
+  --color-badge-state-fail-bg: #d31717;
+  --color-badge-state-fail-fg: #ffffff;
+  --color-badge-state-fail-border: #d31717;
+  --color-badge-state-todo-bg: #ffffff;
+  --color-badge-state-todo-fg: #6c7789;
+  --color-badge-state-todo-border: #b8c0cc;
+  --color-badge-state-none-bg: #f0f2f4;
+  --color-badge-state-none-fg: #555e6d;
+  --color-badge-state-none-border: #b8c0cc;
+  --color-shell-sidebar-bg: #ffffff;
+  --color-shell-sidebar-fg: #1f2328;
+  --color-shell-sidebar-hover: #f0f2f4;
+  --color-shell-sidebar-active: #175fd3;
+  --color-shell-sidebar-fg-active: #ffffff;
+  --text-body: 400 14px/22px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --text-body-strong: 600 14px/22px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --text-title: 600 16px/24px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --text-heading: 600 20px/28px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --text-caption: 400 12px/16px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --text-code: 400 12px/20px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --text-control: 500 14px/22px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --radius-none: 0px;
   --radius-control: 6px;
   --radius-surface: 8px;
+  --radius-pill: 999px;
+  --elevation-raised: 0px 1px 2px 0px rgba(16,24,40,.06);
+  --elevation-overlay: 0px 4px 12px 0px rgba(16,24,40,.10);
+  --elevation-modal: 0px 12px 32px 0px rgba(16,24,40,.16);
+  --space-inset-xs: 4px;
+  --space-inset-sm: 8px;
+  --space-inset-md: 12px;
+  --space-inset-lg: 16px;
+  --space-inset-control: 16px;
+  --space-inset-field: 12px;
+  --space-stack-xs: 4px;
+  --space-stack-sm: 8px;
+  --space-stack-md: 16px;
+  --space-stack-lg: 24px;
+  --space-inline-sm: 4px;
+  --space-inline-md: 8px;
+  --space-inline-lg: 12px;
+  --size-control-sm: 24px;
+  --size-control-md: 32px;
+  --size-control-lg: 40px;
+  --size-control-compact: 28px;
+  --size-tag-sm: 20px;
+  --size-icon-sm: 16px;
+  --size-icon-md: 24px;
+  --size-row-compact: 24px;
+  --size-row-regular: 32px;
+  --size-panel-sm: 320px;
+  --size-panel-md: 480px;
+  --size-panel-lg: 640px;
+  --size-counter-badge-diameter: 14px;
+  --size-counter-badge-offset: 6px;
+  --size-counter-badge-min-width: 16px;
+  --size-counter-badge-padding-x: 2px;
+  --size-tooltip-max: 240px;
+}
+
+/* 主题包：standard · light —— 标准 SaaS 尺度：控件 24/32/40、标签 14、亮蓝 #175fd3、面板圆角 8（作对照）。 */
+[data-brand="standard"] {
+  --color-text-primary: #1f2328;
+  --color-text-secondary: #555e6d;
+  --color-text-tertiary: #6c7789;
+  --color-text-placeholder: #919bac;
+  --color-text-disabled: #919bac;
+  --color-text-inverse: #ffffff;
+  --color-text-link: #175fd3;
+  --color-bg-canvas: #f9fafb;
+  --color-bg-surface: #ffffff;
+  --color-bg-raised: #ffffff;
+  --color-bg-sunken: #f0f2f4;
+  --color-bg-hover: #f0f2f4;
+  --color-bg-fill-strong: #f0f2f4;
+  --color-bg-selected: #f5f7fa;
+  --color-bg-mask: rgba(16,24,40,.45);
+  --color-bg-disabled: #f0f2f4;
+  --color-border-hairline: #dcdfe5;
+  --color-border-light: #dcdfe5;
+  --color-border-lighter: #f0f2f4;
+  --color-border-extra-light: #f0f2f4;
+  --color-border-strong: #6c7789;
+  --color-border-focus: #2e76ea;
+  --color-border-danger: #d31717;
+  --color-brand-bg: #175fd3;
+  --color-brand-bg-hover: #1950a9;
+  --color-brand-bg-soft: #f5f7fa;
+  --color-brand-text: #175fd3;
+  --color-brand-bg-active: #1c417d;
+  --color-brand-text-on: #ffffff;
+  --color-danger-bg: #d31717;
+  --color-danger-bg-soft: #faf5f5;
+  --color-danger-text: #d31717;
+  --color-success-bg: #196b42;
+  --color-success-bg-soft: #f5faf7;
+  --color-success-text: #196b42;
+  --color-warning-bg: #7d5a1c;
+  --color-warning-bg-soft: #faf8f5;
+  --color-warning-text: #7d5a1c;
+  --color-info-bg: #6c7789;
+  --color-info-bg-soft: #f0f2f4;
+  --color-info-text: #6c7789;
+  --color-badge-state-ok-bg: #175fd3;
+  --color-badge-state-ok-fg: #ffffff;
+  --color-badge-state-ok-border: #175fd3;
+  --color-badge-state-fail-bg: #d31717;
+  --color-badge-state-fail-fg: #ffffff;
+  --color-badge-state-fail-border: #d31717;
+  --color-badge-state-todo-bg: #ffffff;
+  --color-badge-state-todo-fg: #6c7789;
+  --color-badge-state-todo-border: #b8c0cc;
+  --color-badge-state-none-bg: #f0f2f4;
+  --color-badge-state-none-fg: #555e6d;
+  --color-badge-state-none-border: #b8c0cc;
+  --color-shell-sidebar-bg: #ffffff;
+  --color-shell-sidebar-fg: #1f2328;
+  --color-shell-sidebar-hover: #f0f2f4;
+  --color-shell-sidebar-active: #175fd3;
+  --color-shell-sidebar-fg-active: #ffffff;
   --text-body: 400 14px/22px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   --text-body-strong: 600 14px/22px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   --text-title: 500 16px/24px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   --text-heading: 600 24px/36px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   --text-caption: 400 12px/16px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  --text-code: 400 12px/20px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --text-code: 400 12px/20px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --text-control: 500 14px/22px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --radius-none: 0px;
+  --radius-control: 6px;
+  --radius-surface: 8px;
+  --radius-pill: 999px;
+  --elevation-raised: 0px 1px 2px 0px rgba(16,24,40,.06);
+  --elevation-overlay: 0px 4px 12px 0px rgba(16,24,40,.10);
+  --elevation-modal: 0px 12px 32px 0px rgba(16,24,40,.16);
+  --space-inset-xs: 4px;
+  --space-inset-sm: 8px;
+  --space-inset-md: 12px;
+  --space-inset-lg: 16px;
+  --space-inset-control: 16px;
+  --space-inset-field: 12px;
+  --space-stack-xs: 4px;
+  --space-stack-sm: 8px;
+  --space-stack-md: 16px;
+  --space-stack-lg: 24px;
+  --space-inline-sm: 4px;
+  --space-inline-md: 8px;
+  --space-inline-lg: 12px;
   --size-control-sm: 24px;
   --size-control-md: 32px;
   --size-control-lg: 40px;
+  --size-control-compact: 28px;
+  --size-tag-sm: 20px;
+  --size-icon-sm: 16px;
+  --size-icon-md: 24px;
   --size-row-compact: 24px;
   --size-row-regular: 32px;
+  --size-panel-sm: 320px;
+  --size-panel-md: 480px;
+  --size-panel-lg: 640px;
+  --size-counter-badge-diameter: 14px;
+  --size-counter-badge-offset: 6px;
+  --size-counter-badge-min-width: 16px;
+  --size-counter-badge-padding-x: 2px;
+  --size-tooltip-max: 240px;
+}
+
+/* 主题包：standard · dark —— 标准 SaaS 尺度：控件 24/32/40、标签 14、亮蓝 #175fd3、面板圆角 8（作对照）。 */
+[data-brand="standard"][data-theme="dark"] {
+  --color-text-primary: #ffffff;
+  --color-text-secondary: #b8c0cc;
+  --color-text-tertiary: #b8c0cc;
+  --color-text-placeholder: #6c7789;
+  --color-text-disabled: #6c7789;
+  --color-text-inverse: #1f2328;
+  --color-text-link: #9abcf4;
+  --color-bg-canvas: #1f2328;
+  --color-bg-surface: #31373f;
+  --color-bg-raised: #434a56;
+  --color-bg-sunken: #1f2328;
+  --color-bg-hover: #434a56;
+  --color-bg-fill-strong: #434a56;
+  --color-bg-selected: #1b3155;
+  --color-bg-mask: rgba(0,0,0,.60);
+  --color-bg-disabled: #31373f;
+  --color-border-hairline: #434a56;
+  --color-border-light: #434a56;
+  --color-border-lighter: #31373f;
+  --color-border-extra-light: #31373f;
+  --color-border-strong: #919bac;
+  --color-border-focus: #9abcf4;
+  --color-border-danger: #f15f5f;
+  --color-brand-bg: #175fd3;
+  --color-brand-bg-hover: #2e76ea;
+  --color-brand-bg-soft: #1b3155;
+  --color-brand-text: #9abcf4;
+  --color-brand-bg-active: #1950a9;
+  --color-brand-text-on: #ffffff;
+  --color-danger-bg: #d31717;
+  --color-danger-bg-soft: #551b1b;
+  --color-danger-text: #f49a9a;
+  --color-success-bg: #196b42;
+  --color-success-bg-soft: #114b2e;
+  --color-success-text: #9af4c7;
+  --color-warning-bg: #7d5a1c;
+  --color-warning-bg-soft: #55401b;
+  --color-warning-text: #f4d39a;
+  --color-info-bg: #919bac;
+  --color-info-bg-soft: #434a56;
+  --color-info-text: #b8c0cc;
+  --color-badge-state-ok-bg: #175fd3;
+  --color-badge-state-ok-fg: #ffffff;
+  --color-badge-state-ok-border: #175fd3;
+  --color-badge-state-fail-bg: #d31717;
+  --color-badge-state-fail-fg: #ffffff;
+  --color-badge-state-fail-border: #d31717;
+  --color-badge-state-todo-bg: #1f2328;
+  --color-badge-state-todo-fg: #919bac;
+  --color-badge-state-todo-border: #434a56;
+  --color-badge-state-none-bg: #31373f;
+  --color-badge-state-none-fg: #b8c0cc;
+  --color-badge-state-none-border: #434a56;
+  --color-shell-sidebar-bg: #31373f;
+  --color-shell-sidebar-fg: #ffffff;
+  --color-shell-sidebar-hover: #434a56;
+  --color-shell-sidebar-active: #175fd3;
+  --color-shell-sidebar-fg-active: #ffffff;
+  --text-body: 400 14px/22px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --text-body-strong: 600 14px/22px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --text-title: 600 16px/24px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --text-heading: 600 20px/28px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --text-caption: 400 12px/16px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --text-code: 400 12px/20px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --text-control: 500 14px/22px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --radius-none: 0px;
+  --radius-control: 6px;
+  --radius-surface: 8px;
+  --radius-pill: 999px;
+  --elevation-raised: 0px 1px 2px 0px rgba(16,24,40,.06);
+  --elevation-overlay: 0px 4px 12px 0px rgba(16,24,40,.10);
+  --elevation-modal: 0px 12px 32px 0px rgba(16,24,40,.16);
+  --space-inset-xs: 4px;
+  --space-inset-sm: 8px;
+  --space-inset-md: 12px;
+  --space-inset-lg: 16px;
+  --space-inset-control: 16px;
+  --space-inset-field: 12px;
+  --space-stack-xs: 4px;
+  --space-stack-sm: 8px;
+  --space-stack-md: 16px;
+  --space-stack-lg: 24px;
+  --space-inline-sm: 4px;
+  --space-inline-md: 8px;
+  --space-inline-lg: 12px;
+  --size-control-sm: 24px;
+  --size-control-md: 32px;
+  --size-control-lg: 40px;
+  --size-control-compact: 28px;
+  --size-tag-sm: 20px;
+  --size-icon-sm: 16px;
   --size-icon-md: 24px;
+  --size-row-compact: 24px;
+  --size-row-regular: 32px;
+  --size-panel-sm: 320px;
+  --size-panel-md: 480px;
+  --size-panel-lg: 640px;
+  --size-counter-badge-diameter: 14px;
+  --size-counter-badge-offset: 6px;
+  --size-counter-badge-min-width: 16px;
+  --size-counter-badge-padding-x: 2px;
+  --size-tooltip-max: 240px;
 }
 
 /* ---- A10 button/default/look.css ---- */
