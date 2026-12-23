@@ -51,8 +51,8 @@ function createCatalog(log = [], instances = {}) {
       ids: { uuid: () => ({ newId: () => `id-${++seq}` }) },
       logger: { json: () => ({ info() {}, warn() {}, error() {} }) },
       stores: {
-        sql: (ctx) => ({ source: makeSource(`${ctx.name}:sql`), ...hooks(`store:${ctx.name}`) }),
-        remote: (ctx) => ({ source: makeSource(`${ctx.name}:remote`), ...hooks(`store:${ctx.name}`) }),
+        sql: { factory: (ctx) => ({ source: makeSource(`${ctx.name}:sql`), ...hooks(`store:${ctx.name}`) }), requires: ['sqlite'], default: true },
+        remote: { factory: (ctx) => ({ source: makeSource(`${ctx.name}:remote`), ...hooks(`store:${ctx.name}`) }), requires: ['network'] },
         cache: () => ({ ports: { cache: { get: () => null, set() {}, invalidate() {} } }, init() { log.push('cache:init'); } }),
         object: () => ({ ports: { objectStorage: { put() {}, get() {}, signedUrl: () => 'u', remove() {} } } }),
         failingStart: (ctx) => ({
@@ -64,12 +64,12 @@ function createCatalog(log = [], instances = {}) {
         }),
       },
       auth: {
-        local: () => ({ service: { kind: 'local', login: () => true }, ...hooks('auth') }),
-        remote: () => ({ service: { kind: 'remote', login: () => true } }),
+        local: { factory: () => ({ service: { kind: 'local', login: () => true }, ...hooks('auth') }), requires: ['local-fs'], default: true },
+        remote: { factory: () => ({ service: { kind: 'remote', login: () => true } }), requires: ['network'] },
       },
       mail: {
-        smtp: () => ({ kind: 'smtp', send: () => true }),
-        http: () => ({ kind: 'http', send: () => true }),
+        smtp: { factory: () => ({ kind: 'smtp', send: () => true }), requires: ['network'], default: true },
+        http: { factory: () => ({ kind: 'http', send: () => true }), requires: ['network'] },
       },
     },
   };
@@ -81,14 +81,14 @@ test('未知/不可运行部署形态直接拒绝（static 无服务端进程，
   await assert.rejects(() => composeApplication({ deployment: 'static', adapters }), (e) => isCompositionError(e) && e.code === 'DEPLOYMENT_NOT_RUNNABLE');
 });
 
-test('按部署形态装适配器组合：vm/container/paas 用本地 sql/local/smtp，edge/serverless 用 remote/remote/http；config 改一处换引擎', async () => {
+test('按部署形态经兼容性检查选适配器：常驻形态可选本地 SQL/本地认证；无状态形态本地件不兼容；config 改一处换引擎', async () => {
   const config = { routes: { notes: 'primary' } };
   for (const kind of ['paas', 'vm', 'container']) {
     const { adapters } = createCatalog();
     const app = await composeApplication({ deployment: kind, adapters, config });
     assert.equal(app.deployment, kind);
-    assert.deepEqual(app.wiring.stores.map((s) => s.adapter), ['sql'], `${kind} 默认本地 SQL 系 store`);
-    assert.deepEqual(app.wiring.services, { auth: 'local', mail: 'smtp' }, `${kind} 默认本地认证/邮件`);
+    assert.deepEqual(app.wiring.stores.map((s) => s.adapter), ['sql'], `${kind} 兼容件选中本地 SQL store`);
+    assert.deepEqual(app.wiring.services, { auth: 'local', mail: 'smtp' }, `${kind} 兼容件选中本地认证/默认邮件`);
     assert.equal(app.services.auth.kind, 'local');
     assert.equal(typeof app.services.auth.login, 'function');
     assert.equal(app.services.mail.kind, 'smtp');
@@ -96,10 +96,10 @@ test('按部署形态装适配器组合：vm/container/paas 用本地 sql/local/
   for (const kind of ['edge', 'serverless']) {
     const { adapters } = createCatalog();
     const app = await composeApplication({ deployment: kind, adapters, config });
-    assert.deepEqual(app.wiring.stores.map((s) => s.adapter), ['remote'], `${kind} 默认远程数据源`);
-    assert.deepEqual(app.wiring.services, { auth: 'remote', mail: 'http' }, `${kind} 默认远程认证/邮件`);
+    assert.deepEqual(app.wiring.stores.map((s) => s.adapter), ['remote'], `${kind} 本地 SQL 件不兼容，选远程数据源`);
+    assert.equal(app.wiring.services.auth, 'remote', `${kind} 本地认证件不兼容，选远程认证`);
+    assert.ok(['smtp', 'http'].includes(app.wiring.services.mail), `${kind} 邮件通道取兼容的网络件`);
     assert.equal(app.services.auth.kind, 'remote');
-    assert.equal(app.services.mail.kind, 'http');
   }
 
   // 换数据库引擎：只改 config.adapters.store 一处，其它装配与业务调用面不变
@@ -119,9 +119,16 @@ test('按部署形态装适配器组合：vm/container/paas 用本地 sql/local/
     () => composeApplication({ deployment: 'vm', adapters: kernelOnly.adapters, config: { ...config, adapters: { auth: 'local' } } }),
     (e) => e.code === 'ADAPTER_MISSING',
   );
-  const noSql = createCatalog();
-  delete noSql.adapters.stores.sql;
-  await assert.rejects(() => composeApplication({ deployment: 'vm', adapters: noSql.adapters, config }), (e) => e.code === 'ADAPTER_MISSING');
+  // 显式点名不兼容的本地件：边缘运行时装不上本地 SQL 引擎
+  const edgeOnly = createCatalog();
+  await assert.rejects(
+    () => composeApplication({ deployment: 'edge', adapters: edgeOnly.adapters, config: { ...config, stores: [{ name: 'primary', kind: 'primary', adapter: 'sql', engine: 'sqlite' }] } }),
+    (e) => e.code === 'ADAPTER_INCOMPATIBLE',
+  );
+  // 缺省且无任何兼容 store 件 → 红灯
+  const noStore = createCatalog();
+  delete noStore.adapters.stores;
+  await assert.rejects(() => composeApplication({ deployment: 'vm', adapters: noStore.adapters, config }), (e) => e.code === 'ADAPTER_INCOMPATIBLE');
   await assert.rejects(() => composeApplication({ deployment: 'vm', adapters: createCatalog().adapters, config: { ...config, stores: [] } }), (e) => e.code === 'NO_STORES');
 });
 
