@@ -1,0 +1,1205 @@
+{
+  "schema": "kaiwu.deploy-matrix/1",
+  "updated": "2026-12-23",
+  "description": "部署特性矩阵唯一真源（两轴+兼容性判定）：hostingForms 只声明宿主提供什么（provides），adapters 只声明适配器需要什么（requires）；compatibility 由门禁按「provides ⊇ requires」计算校验，不手写死形态→适配器绑定。status 枚举 verified | planned | unknown（unknown=宿主能力未核实）。",
+  "truthSources": {
+    "deploymentKinds": "platform/host/C05_composition_root/src/deployment.mjs",
+    "kindTemplates": "platform/delivery/I05_deploy/kinds",
+    "deploymentManifest": "platform/delivery/I05_deploy/部署清单.yaml"
+  },
+  "hostingForms": [
+    {
+      "id": "static",
+      "label": "静态托管",
+      "provides": {
+        "processModel": "none",
+        "runtimeNode": "none（浏览器执行，无 Node 运行时）",
+        "persistentFs": false,
+        "outboundHttp": true,
+        "outboundTcp": false,
+        "websocket": true,
+        "cronTrigger": false,
+        "npmDeps": true,
+        "browser": true,
+        "platformApi": false,
+        "nodeSqlite": false,
+        "staticAssets": "静态 CDN / 整目录覆盖式上传（I05 kinds/static.yaml：verify http-401-ok，fingerprint）",
+        "envInjection": "构建期注入公开配置（无服务端密钥）",
+        "limits": {
+          "server": "无服务端进程，应用根不装配（C05 传入 static 直接 DEPLOYMENT_NOT_RUNNABLE）",
+          "data": "服务端能力全部缺位，数据与外部调用只能依赖浏览器或外部 HTTP 服务",
+          "npmDeps": "仅构建期打包进静态产物，运行期无 Node 模块解析"
+        }
+      },
+      "source": "platform/delivery/I05_deploy/kinds/static.yaml；旧无头 foundation/deploys/static/contract.md（历史，仅作参考）；浏览器运行平台事实",
+      "tests": [
+        "platform/host/C05_composition_root/tests/composition-root.test.mjs"
+      ]
+    },
+    {
+      "id": "paas",
+      "label": "托管平台",
+      "provides": {
+        "processModel": "always-on",
+        "runtimeNode": "node（平台托管，版本随构建配置/平台）",
+        "persistentFs": "unknown",
+        "outboundHttp": true,
+        "outboundTcp": true,
+        "websocket": true,
+        "cronTrigger": "unknown",
+        "npmDeps": true,
+        "browser": false,
+        "platformApi": false,
+        "nodeSqlite": "unknown",
+        "staticAssets": "平台托管构建产物与静态 CDN（I05 kinds/paas.yaml：verify http-200，fingerprint）",
+        "envInjection": "平台侧环境变量注入",
+        "limits": {
+          "fs": "本地文件系统是否可持久取决于平台/实例配置（未核实 → unknown）",
+          "process": "常驻或按需启动的服务端应用根；平台负责构建与回滚"
+        }
+      },
+      "source": "platform/delivery/I05_deploy/kinds/paas.yaml；deployment.mjs 的默认装配（仅默认绑定，不是约束）",
+      "tests": [
+        "platform/host/C05_composition_root/tests/composition-root.test.mjs"
+      ]
+    },
+    {
+      "id": "vm",
+      "label": "整机自托管",
+      "provides": {
+        "processModel": "always-on",
+        "runtimeNode": "node（主机安装，版本由主机决定）",
+        "persistentFs": true,
+        "outboundHttp": true,
+        "outboundTcp": true,
+        "websocket": true,
+        "cronTrigger": true,
+        "npmDeps": true,
+        "browser": false,
+        "platformApi": false,
+        "nodeSqlite": true,
+        "staticAssets": "应用进程同域托管或 nginx/Caddy 托管（I05 kinds/vm.yaml：verify http-200，fingerprint）",
+        "envInjection": "systemd 环境文件 / 进程环境变量",
+        "limits": {
+          "port": "端口被外来程序占用时报错拒绝，绝不杀外来进程",
+          "deploy": "默认停服重启无灰度；有数据库时先声明迁移顺序与备份；.local/ 运行态不入 Git"
+        }
+      },
+      "source": "platform/delivery/I05_deploy/kinds/vm.yaml；旧无头 foundation/deploys/full-server/contract.md（历史）",
+      "tests": [
+        "platform/host/C05_composition_root/tests/composition-root.test.mjs"
+      ]
+    },
+    {
+      "id": "container",
+      "label": "容器",
+      "provides": {
+        "processModel": "always-on",
+        "runtimeNode": "node（镜像内固定版本）",
+        "persistentFs": "unknown",
+        "outboundHttp": true,
+        "outboundTcp": true,
+        "websocket": true,
+        "cronTrigger": true,
+        "npmDeps": true,
+        "browser": false,
+        "platformApi": false,
+        "nodeSqlite": true,
+        "staticAssets": "镜像内应用托管（I05 kinds/container.yaml：verify http-healthz）",
+        "envInjection": "容器环境变量 / Secret 注入",
+        "limits": {
+          "fs": "容器可写层不保证持久，持久化需挂卷或外置存储（是否挂卷按实例配置 → unknown）",
+          "deploy": "探针不通过不得接流量；滚动更新默认、关键服务蓝绿；回滚=回退镜像 tag"
+        }
+      },
+      "source": "platform/delivery/I05_deploy/kinds/container.yaml；deployment.mjs 的默认装配（仅默认绑定）",
+      "tests": [
+        "platform/host/C05_composition_root/tests/composition-root.test.mjs"
+      ]
+    },
+    {
+      "id": "edge",
+      "label": "边缘",
+      "provides": {
+        "processModel": "request-scoped",
+        "runtimeNode": "边缘运行时（非完整 Node，API 受限）",
+        "persistentFs": false,
+        "outboundHttp": true,
+        "outboundTcp": "unknown",
+        "websocket": true,
+        "cronTrigger": "unknown",
+        "npmDeps": false,
+        "browser": false,
+        "platformApi": true,
+        "nodeSqlite": false,
+        "staticAssets": "边缘站点 + 边缘函数（I05 kinds/edge.yaml：verify http-200）",
+        "envInjection": "平台环境变量/Secret 绑定",
+        "limits": {
+          "runtime": "无长驻内存、无本地文件系统、无 node:sqlite；受限 CPU/内存/子请求数",
+          "deploy": "按比例放量；回滚=切回上一版本"
+        }
+      },
+      "source": "platform/delivery/I05_deploy/kinds/edge.yaml；旧无头 foundation/deploys/edge/contract.md（历史）；通用边缘运行时能力",
+      "tests": [
+        "platform/host/C05_composition_root/tests/composition-root.test.mjs"
+      ]
+    },
+    {
+      "id": "serverless",
+      "label": "函数",
+      "provides": {
+        "processModel": "request-scoped",
+        "runtimeNode": "node（平台提供；热铁盒云函数支持 PHP / Node.js(.node.js) / Python）",
+        "persistentFs": false,
+        "outboundHttp": "unknown",
+        "outboundTcp": "unknown",
+        "websocket": true,
+        "cronTrigger": "unknown",
+        "npmDeps": "unknown",
+        "browser": false,
+        "platformApi": true,
+        "nodeSqlite": "unknown",
+        "staticAssets": "静态 CDN 托管（热铁盒：静态 CDN + 自动部署；I05 kinds/serverless.yaml：verify invoke-once）",
+        "envInjection": "平台环境变量注入",
+        "limits": {
+          "hotbox": "热铁盒官方文档（2026-12-23 查得）：静态 CDN 托管 + 自动部署（CLI / GitHub/GitLab/Gitee 推送）+ 自定义域免费 HTTPS；云函数支持 PHP / Node.js（.node.js）/ Python；内置 KV 数据库（Database 类，值只能是字符串 ≤65535 字符；用不用是自由选配，不是形态约束）；官方 FAQ 明确支持 WebSocket 长连接",
+          "unknown": "未核实（热铁盒官方资料未给出，写 unknown 不许编）：云函数出站 HTTP/TCP 是否开放、函数超时/内存/包体积上限、能否用 npm 依赖、是否有定时触发"
+        }
+      },
+      "source": "热铁盒官方文档（2026-12-23 查得）；platform/delivery/I05_deploy/kinds/serverless.yaml",
+      "tests": [
+        "platform/host/C05_composition_root/tests/composition-root.test.mjs"
+      ]
+    }
+  ],
+  "adapters": [
+    {
+      "id": "memory",
+      "port": "store",
+      "module": "platform/data/E04_persistence/src/memory.mjs",
+      "exports": [
+        "createMemoryDataSource"
+      ],
+      "requires": {},
+      "limits": {
+        "durability": "单进程内存，进程结束即失"
+      },
+      "contractTest": "platform/data/E04_persistence/tests/data-source-contract.test.mjs",
+      "status": "verified",
+      "notes": "内存假面：测试/演示用"
+    },
+    {
+      "id": "sql",
+      "port": "store",
+      "module": "platform/data/E04_persistence/src/sql.mjs",
+      "exports": [
+        "createSqlDataSource"
+      ],
+      "requires": {},
+      "limits": {
+        "transaction": "取决于注入的 SQL 执行器；无事务能力时不假装原子"
+      },
+      "contractTest": "platform/data/E04_persistence/tests/data-source-contract.test.mjs",
+      "status": "verified",
+      "notes": "通用 SQL 执行器适配；引擎能力由注入执行器决定"
+    },
+    {
+      "id": "sqlite",
+      "port": "store",
+      "module": "platform/data/E04_persistence/src/sqlite.mjs",
+      "exports": [
+        "createSqliteStore"
+      ],
+      "requires": {
+        "nodeSqlite": true
+      },
+      "limits": {
+        "fs": "内存模式无需文件；落盘需持久本地文件（见 sqlite_file）"
+      },
+      "contractTest": "platform/data/E04_persistence/tests/data-source-contract.test.mjs",
+      "status": "verified",
+      "tests": [
+        "platform/data/E04_persistence/tests/sql-adapters.test.mjs"
+      ],
+      "notes": "node:sqlite 真引擎；支持事务与版本列"
+    },
+    {
+      "id": "sqlite_file",
+      "port": "store",
+      "module": "platform/data/E04_persistence/src/sqlite_file_store.mjs",
+      "exports": [
+        "createSqliteFileStore"
+      ],
+      "requires": {
+        "persistentFs": true,
+        "nodeSqlite": true
+      },
+      "limits": {
+        "concurrency": "单机文件库，多实例并发写不适用"
+      },
+      "contractTest": "platform/data/E04_persistence/tests/sqlite-file-store.test.mjs",
+      "status": "planned",
+      "notes": "已实现并被 C05 server-project-store 使用；缺独立契约测试（S65-DATA 卡补），落成前不得标 verified"
+    },
+    {
+      "id": "json_file",
+      "port": "store",
+      "module": "platform/data/E04_persistence/src/json_file_store.mjs",
+      "exports": [
+        "createJsonFileStore"
+      ],
+      "requires": {
+        "persistentFs": true
+      },
+      "limits": {
+        "concurrency": "单机 JSON 文件仓，原子改名写入；多实例并发写不适用"
+      },
+      "contractTest": "platform/data/E04_persistence/tests/json-file-store.test.mjs",
+      "status": "planned",
+      "notes": "已实现并被 C05 auth/server-project-store 使用；缺独立契约测试（S65-DATA 卡补），落成前不得标 verified"
+    },
+    {
+      "id": "postgres",
+      "port": "store",
+      "module": "platform/data/E04_persistence/src/postgres.mjs",
+      "exports": [
+        "createPostgresStore",
+        "translatePlaceholders"
+      ],
+      "requires": {
+        "outboundTcp": true
+      },
+      "limits": {
+        "network": "经注入执行器/驱动访问；替身验证，不冒充实库联网集成"
+      },
+      "contractTest": "platform/data/E04_persistence/tests/data-source-contract.test.mjs",
+      "status": "verified",
+      "tests": [
+        "platform/data/E04_persistence/tests/sql-adapters.test.mjs"
+      ],
+      "notes": "占位符翻译与事务注入经测试替身验证"
+    },
+    {
+      "id": "turso",
+      "port": "store",
+      "module": "platform/data/E04_persistence/src/turso.mjs",
+      "exports": [
+        "createTursoStore",
+        "startTursoTransaction"
+      ],
+      "requires": {
+        "outboundHttp": true
+      },
+      "limits": {
+        "network": "Hrana v2 over HTTP；替身验证，不冒充实库联网集成"
+      },
+      "contractTest": "platform/data/E04_persistence/tests/data-source-contract.test.mjs",
+      "status": "verified",
+      "tests": [
+        "platform/data/E04_persistence/tests/sql-adapters.test.mjs"
+      ],
+      "notes": "批处理事务经协议替身验证"
+    },
+    {
+      "id": "kv",
+      "port": "store",
+      "module": "platform/data/E04_persistence/src/kv.mjs",
+      "exports": [
+        "createKvDataSource",
+        "keyPart"
+      ],
+      "requires": {},
+      "limits": {
+        "value": "使用热铁盒 KV 时值只能是字符串 ≤65535 字符、键名受限",
+        "transaction": "无事务能力"
+      },
+      "contractTest": "platform/data/E04_persistence/tests/data-source-contract.test.mjs",
+      "status": "verified",
+      "tests": [
+        "platform/data/E04_persistence/tests/sql-adapters.test.mjs"
+      ],
+      "notes": "热铁盒 Database 形状；用不用平台内置 KV 是自由选配，不是形态绑定"
+    },
+    {
+      "id": "local",
+      "port": "store",
+      "module": "platform/data/E04_persistence/src/local.mjs",
+      "exports": [
+        "createLocalDataSource"
+      ],
+      "requires": {
+        "browser": true
+      },
+      "limits": {
+        "runtime": "浏览器原生 IndexedDB；Node 下用注入 idbFactory 替身演练契约"
+      },
+      "contractTest": "platform/data/E04_persistence/tests/data-source-contract.test.mjs",
+      "status": "verified",
+      "notes": "纯客户端存储，仅浏览器宿主可用"
+    },
+    {
+      "id": "remote",
+      "port": "store",
+      "module": "platform/data/E04_persistence/src/remote.mjs",
+      "exports": [
+        "createHttpDataSource"
+      ],
+      "requires": {
+        "outboundHttp": true
+      },
+      "limits": {
+        "transaction": "无本地事务；经 B07 remote-wire 走 HTTP"
+      },
+      "contractTest": "platform/data/E04_persistence/tests/data-source-contract.test.mjs",
+      "status": "verified",
+      "tests": [
+        "platform/data/E04_persistence/tests/sql-adapters.test.mjs"
+      ],
+      "notes": "远端数据源，经 HTTP 访问任意后端或外部云数据库服务"
+    },
+    {
+      "id": "memory",
+      "port": "auth",
+      "module": "platform/iam/F04_auth/src/memory.mjs",
+      "exports": [
+        "createMemoryAuth"
+      ],
+      "requires": {},
+      "limits": {
+        "durability": "内存会话/账号，进程结束即失"
+      },
+      "contractTest": "platform/iam/F04_auth/tests/auth-contract.test.mjs",
+      "status": "verified",
+      "notes": "内存认证假面，跑同一 Auth 契约"
+    },
+    {
+      "id": "betterauth",
+      "port": "auth",
+      "module": "platform/iam/F04_auth/src/betterauth.mjs",
+      "exports": [
+        "createBetterAuthFacade",
+        "createMemoryAuthStore"
+      ],
+      "requires": {},
+      "limits": {
+        "store": "默认内存存储；持久化由注入存储决定"
+      },
+      "contractTest": "platform/iam/F04_auth/tests/auth-contract.test.mjs",
+      "status": "verified",
+      "notes": "全功能 better-auth 兼容适配器，跑同一 Auth 契约"
+    },
+    {
+      "id": "kv",
+      "port": "auth",
+      "module": "platform/iam/F04_auth/src/kv.mjs",
+      "exports": [
+        "createKvAuth"
+      ],
+      "requires": {},
+      "limits": {
+        "store": "依赖注入的 KV 实现（如热铁盒 Database）"
+      },
+      "contractTest": "platform/iam/F04_auth/tests/kv-auth.test.mjs",
+      "status": "planned",
+      "notes": "S65-IAM 卡实施 kv 认证适配器并接入 C05 server-auth-selector；落成并通过 auth-contract 前保持 planned"
+    },
+    {
+      "id": "http",
+      "port": "mail",
+      "module": "platform/integration/F06_notification/src/mail-http.mjs",
+      "exports": [
+        "createZeptoMailSender"
+      ],
+      "requires": {
+        "outboundHttp": true
+      },
+      "limits": {
+        "transport": "HTTP 邮件 API（ZeptoMail 形状）；需出站 HTTP"
+      },
+      "contractTest": "platform/integration/F06_notification/tests/notification.test.mjs",
+      "status": "verified",
+      "notes": "HTTP 邮件通道，非形态绑定"
+    },
+    {
+      "id": "smtp",
+      "port": "mail",
+      "module": "platform/integration/F06_notification/src/mail-smtp.mjs",
+      "exports": [
+        "createSmtpMailer"
+      ],
+      "requires": {
+        "outboundTcp": true
+      },
+      "limits": {
+        "transport": "SMTP over TCP；传输可注入"
+      },
+      "contractTest": "platform/integration/F06_notification/tests/mail-smtp.test.mjs",
+      "status": "planned",
+      "notes": "S65-INTG 卡实施可注入传输的 SMTP 适配器；落成并通过契约测试前保持 planned"
+    },
+    {
+      "id": "memory",
+      "port": "objectStorage",
+      "module": "platform/integration/F05_object_storage/src/memory-store.mjs",
+      "exports": [
+        "createMemoryObjectStore"
+      ],
+      "requires": {},
+      "limits": {
+        "durability": "内存对象存储，进程结束即失"
+      },
+      "contractTest": "platform/integration/F05_object_storage/tests/object-storage.test.mjs",
+      "status": "verified",
+      "notes": "内存对象存储假面；etag=sha256，put/get/head/delete 闭环"
+    },
+    {
+      "id": "fs",
+      "port": "objectStorage",
+      "module": "platform/integration/F05_object_storage/src/fs-store.mjs",
+      "exports": [
+        "createFsObjectStore"
+      ],
+      "requires": {
+        "persistentFs": true
+      },
+      "limits": {
+        "fs": "本地目录存储，需持久文件系统"
+      },
+      "contractTest": "platform/integration/F05_object_storage/tests/fs-store.test.mjs",
+      "status": "planned",
+      "notes": "S65-INTG 卡实施本地目录适配器；落成并通过同一契约测试前保持 planned"
+    },
+    {
+      "id": "s3",
+      "port": "objectStorage",
+      "module": "platform/integration/F05_object_storage/src/s3-store.mjs",
+      "exports": [
+        "createS3ObjectStore"
+      ],
+      "requires": {
+        "outboundHttp": true
+      },
+      "limits": {
+        "network": "S3 兼容 HTTP API（最小 Put/Get/presign，零第三方依赖）"
+      },
+      "contractTest": "platform/integration/F05_object_storage/tests/s3-store.test.mjs",
+      "status": "planned",
+      "notes": "S65-INTG 卡实施 S3 兼容适配器；落成前保持 planned"
+    }
+  ],
+  "compatibility": [
+    {
+      "form": "static",
+      "adapter": "memory",
+      "port": "store",
+      "verdict": "compatible"
+    },
+    {
+      "form": "static",
+      "adapter": "sql",
+      "port": "store",
+      "verdict": "compatible"
+    },
+    {
+      "form": "static",
+      "adapter": "sqlite",
+      "port": "store",
+      "verdict": "incompatible"
+    },
+    {
+      "form": "static",
+      "adapter": "sqlite_file",
+      "port": "store",
+      "verdict": "incompatible"
+    },
+    {
+      "form": "static",
+      "adapter": "json_file",
+      "port": "store",
+      "verdict": "incompatible"
+    },
+    {
+      "form": "static",
+      "adapter": "postgres",
+      "port": "store",
+      "verdict": "incompatible"
+    },
+    {
+      "form": "static",
+      "adapter": "turso",
+      "port": "store",
+      "verdict": "compatible"
+    },
+    {
+      "form": "static",
+      "adapter": "kv",
+      "port": "store",
+      "verdict": "compatible"
+    },
+    {
+      "form": "static",
+      "adapter": "local",
+      "port": "store",
+      "verdict": "compatible"
+    },
+    {
+      "form": "static",
+      "adapter": "remote",
+      "port": "store",
+      "verdict": "compatible"
+    },
+    {
+      "form": "static",
+      "adapter": "memory",
+      "port": "auth",
+      "verdict": "compatible"
+    },
+    {
+      "form": "static",
+      "adapter": "betterauth",
+      "port": "auth",
+      "verdict": "compatible"
+    },
+    {
+      "form": "static",
+      "adapter": "kv",
+      "port": "auth",
+      "verdict": "compatible"
+    },
+    {
+      "form": "static",
+      "adapter": "http",
+      "port": "mail",
+      "verdict": "compatible"
+    },
+    {
+      "form": "static",
+      "adapter": "smtp",
+      "port": "mail",
+      "verdict": "incompatible"
+    },
+    {
+      "form": "static",
+      "adapter": "memory",
+      "port": "objectStorage",
+      "verdict": "compatible"
+    },
+    {
+      "form": "static",
+      "adapter": "fs",
+      "port": "objectStorage",
+      "verdict": "incompatible"
+    },
+    {
+      "form": "static",
+      "adapter": "s3",
+      "port": "objectStorage",
+      "verdict": "compatible"
+    },
+    {
+      "form": "paas",
+      "adapter": "memory",
+      "port": "store",
+      "verdict": "compatible"
+    },
+    {
+      "form": "paas",
+      "adapter": "sql",
+      "port": "store",
+      "verdict": "compatible"
+    },
+    {
+      "form": "paas",
+      "adapter": "sqlite",
+      "port": "store",
+      "verdict": "unknown"
+    },
+    {
+      "form": "paas",
+      "adapter": "sqlite_file",
+      "port": "store",
+      "verdict": "unknown"
+    },
+    {
+      "form": "paas",
+      "adapter": "json_file",
+      "port": "store",
+      "verdict": "unknown"
+    },
+    {
+      "form": "paas",
+      "adapter": "postgres",
+      "port": "store",
+      "verdict": "compatible"
+    },
+    {
+      "form": "paas",
+      "adapter": "turso",
+      "port": "store",
+      "verdict": "compatible"
+    },
+    {
+      "form": "paas",
+      "adapter": "kv",
+      "port": "store",
+      "verdict": "compatible"
+    },
+    {
+      "form": "paas",
+      "adapter": "local",
+      "port": "store",
+      "verdict": "incompatible"
+    },
+    {
+      "form": "paas",
+      "adapter": "remote",
+      "port": "store",
+      "verdict": "compatible"
+    },
+    {
+      "form": "paas",
+      "adapter": "memory",
+      "port": "auth",
+      "verdict": "compatible"
+    },
+    {
+      "form": "paas",
+      "adapter": "betterauth",
+      "port": "auth",
+      "verdict": "compatible"
+    },
+    {
+      "form": "paas",
+      "adapter": "kv",
+      "port": "auth",
+      "verdict": "compatible"
+    },
+    {
+      "form": "paas",
+      "adapter": "http",
+      "port": "mail",
+      "verdict": "compatible"
+    },
+    {
+      "form": "paas",
+      "adapter": "smtp",
+      "port": "mail",
+      "verdict": "compatible"
+    },
+    {
+      "form": "paas",
+      "adapter": "memory",
+      "port": "objectStorage",
+      "verdict": "compatible"
+    },
+    {
+      "form": "paas",
+      "adapter": "fs",
+      "port": "objectStorage",
+      "verdict": "unknown"
+    },
+    {
+      "form": "paas",
+      "adapter": "s3",
+      "port": "objectStorage",
+      "verdict": "compatible"
+    },
+    {
+      "form": "vm",
+      "adapter": "memory",
+      "port": "store",
+      "verdict": "compatible"
+    },
+    {
+      "form": "vm",
+      "adapter": "sql",
+      "port": "store",
+      "verdict": "compatible"
+    },
+    {
+      "form": "vm",
+      "adapter": "sqlite",
+      "port": "store",
+      "verdict": "compatible"
+    },
+    {
+      "form": "vm",
+      "adapter": "sqlite_file",
+      "port": "store",
+      "verdict": "compatible"
+    },
+    {
+      "form": "vm",
+      "adapter": "json_file",
+      "port": "store",
+      "verdict": "compatible"
+    },
+    {
+      "form": "vm",
+      "adapter": "postgres",
+      "port": "store",
+      "verdict": "compatible"
+    },
+    {
+      "form": "vm",
+      "adapter": "turso",
+      "port": "store",
+      "verdict": "compatible"
+    },
+    {
+      "form": "vm",
+      "adapter": "kv",
+      "port": "store",
+      "verdict": "compatible"
+    },
+    {
+      "form": "vm",
+      "adapter": "local",
+      "port": "store",
+      "verdict": "incompatible"
+    },
+    {
+      "form": "vm",
+      "adapter": "remote",
+      "port": "store",
+      "verdict": "compatible"
+    },
+    {
+      "form": "vm",
+      "adapter": "memory",
+      "port": "auth",
+      "verdict": "compatible"
+    },
+    {
+      "form": "vm",
+      "adapter": "betterauth",
+      "port": "auth",
+      "verdict": "compatible"
+    },
+    {
+      "form": "vm",
+      "adapter": "kv",
+      "port": "auth",
+      "verdict": "compatible"
+    },
+    {
+      "form": "vm",
+      "adapter": "http",
+      "port": "mail",
+      "verdict": "compatible"
+    },
+    {
+      "form": "vm",
+      "adapter": "smtp",
+      "port": "mail",
+      "verdict": "compatible"
+    },
+    {
+      "form": "vm",
+      "adapter": "memory",
+      "port": "objectStorage",
+      "verdict": "compatible"
+    },
+    {
+      "form": "vm",
+      "adapter": "fs",
+      "port": "objectStorage",
+      "verdict": "compatible"
+    },
+    {
+      "form": "vm",
+      "adapter": "s3",
+      "port": "objectStorage",
+      "verdict": "compatible"
+    },
+    {
+      "form": "container",
+      "adapter": "memory",
+      "port": "store",
+      "verdict": "compatible"
+    },
+    {
+      "form": "container",
+      "adapter": "sql",
+      "port": "store",
+      "verdict": "compatible"
+    },
+    {
+      "form": "container",
+      "adapter": "sqlite",
+      "port": "store",
+      "verdict": "compatible"
+    },
+    {
+      "form": "container",
+      "adapter": "sqlite_file",
+      "port": "store",
+      "verdict": "unknown"
+    },
+    {
+      "form": "container",
+      "adapter": "json_file",
+      "port": "store",
+      "verdict": "unknown"
+    },
+    {
+      "form": "container",
+      "adapter": "postgres",
+      "port": "store",
+      "verdict": "compatible"
+    },
+    {
+      "form": "container",
+      "adapter": "turso",
+      "port": "store",
+      "verdict": "compatible"
+    },
+    {
+      "form": "container",
+      "adapter": "kv",
+      "port": "store",
+      "verdict": "compatible"
+    },
+    {
+      "form": "container",
+      "adapter": "local",
+      "port": "store",
+      "verdict": "incompatible"
+    },
+    {
+      "form": "container",
+      "adapter": "remote",
+      "port": "store",
+      "verdict": "compatible"
+    },
+    {
+      "form": "container",
+      "adapter": "memory",
+      "port": "auth",
+      "verdict": "compatible"
+    },
+    {
+      "form": "container",
+      "adapter": "betterauth",
+      "port": "auth",
+      "verdict": "compatible"
+    },
+    {
+      "form": "container",
+      "adapter": "kv",
+      "port": "auth",
+      "verdict": "compatible"
+    },
+    {
+      "form": "container",
+      "adapter": "http",
+      "port": "mail",
+      "verdict": "compatible"
+    },
+    {
+      "form": "container",
+      "adapter": "smtp",
+      "port": "mail",
+      "verdict": "compatible"
+    },
+    {
+      "form": "container",
+      "adapter": "memory",
+      "port": "objectStorage",
+      "verdict": "compatible"
+    },
+    {
+      "form": "container",
+      "adapter": "fs",
+      "port": "objectStorage",
+      "verdict": "unknown"
+    },
+    {
+      "form": "container",
+      "adapter": "s3",
+      "port": "objectStorage",
+      "verdict": "compatible"
+    },
+    {
+      "form": "edge",
+      "adapter": "memory",
+      "port": "store",
+      "verdict": "compatible"
+    },
+    {
+      "form": "edge",
+      "adapter": "sql",
+      "port": "store",
+      "verdict": "compatible"
+    },
+    {
+      "form": "edge",
+      "adapter": "sqlite",
+      "port": "store",
+      "verdict": "incompatible"
+    },
+    {
+      "form": "edge",
+      "adapter": "sqlite_file",
+      "port": "store",
+      "verdict": "incompatible"
+    },
+    {
+      "form": "edge",
+      "adapter": "json_file",
+      "port": "store",
+      "verdict": "incompatible"
+    },
+    {
+      "form": "edge",
+      "adapter": "postgres",
+      "port": "store",
+      "verdict": "unknown"
+    },
+    {
+      "form": "edge",
+      "adapter": "turso",
+      "port": "store",
+      "verdict": "compatible"
+    },
+    {
+      "form": "edge",
+      "adapter": "kv",
+      "port": "store",
+      "verdict": "compatible"
+    },
+    {
+      "form": "edge",
+      "adapter": "local",
+      "port": "store",
+      "verdict": "incompatible"
+    },
+    {
+      "form": "edge",
+      "adapter": "remote",
+      "port": "store",
+      "verdict": "compatible"
+    },
+    {
+      "form": "edge",
+      "adapter": "memory",
+      "port": "auth",
+      "verdict": "compatible"
+    },
+    {
+      "form": "edge",
+      "adapter": "betterauth",
+      "port": "auth",
+      "verdict": "compatible"
+    },
+    {
+      "form": "edge",
+      "adapter": "kv",
+      "port": "auth",
+      "verdict": "compatible"
+    },
+    {
+      "form": "edge",
+      "adapter": "http",
+      "port": "mail",
+      "verdict": "compatible"
+    },
+    {
+      "form": "edge",
+      "adapter": "smtp",
+      "port": "mail",
+      "verdict": "unknown"
+    },
+    {
+      "form": "edge",
+      "adapter": "memory",
+      "port": "objectStorage",
+      "verdict": "compatible"
+    },
+    {
+      "form": "edge",
+      "adapter": "fs",
+      "port": "objectStorage",
+      "verdict": "incompatible"
+    },
+    {
+      "form": "edge",
+      "adapter": "s3",
+      "port": "objectStorage",
+      "verdict": "compatible"
+    },
+    {
+      "form": "serverless",
+      "adapter": "memory",
+      "port": "store",
+      "verdict": "compatible"
+    },
+    {
+      "form": "serverless",
+      "adapter": "sql",
+      "port": "store",
+      "verdict": "compatible"
+    },
+    {
+      "form": "serverless",
+      "adapter": "sqlite",
+      "port": "store",
+      "verdict": "unknown"
+    },
+    {
+      "form": "serverless",
+      "adapter": "sqlite_file",
+      "port": "store",
+      "verdict": "incompatible"
+    },
+    {
+      "form": "serverless",
+      "adapter": "json_file",
+      "port": "store",
+      "verdict": "incompatible"
+    },
+    {
+      "form": "serverless",
+      "adapter": "postgres",
+      "port": "store",
+      "verdict": "unknown"
+    },
+    {
+      "form": "serverless",
+      "adapter": "turso",
+      "port": "store",
+      "verdict": "unknown"
+    },
+    {
+      "form": "serverless",
+      "adapter": "kv",
+      "port": "store",
+      "verdict": "compatible"
+    },
+    {
+      "form": "serverless",
+      "adapter": "local",
+      "port": "store",
+      "verdict": "incompatible"
+    },
+    {
+      "form": "serverless",
+      "adapter": "remote",
+      "port": "store",
+      "verdict": "unknown"
+    },
+    {
+      "form": "serverless",
+      "adapter": "memory",
+      "port": "auth",
+      "verdict": "compatible"
+    },
+    {
+      "form": "serverless",
+      "adapter": "betterauth",
+      "port": "auth",
+      "verdict": "compatible"
+    },
+    {
+      "form": "serverless",
+      "adapter": "kv",
+      "port": "auth",
+      "verdict": "compatible"
+    },
+    {
+      "form": "serverless",
+      "adapter": "http",
+      "port": "mail",
+      "verdict": "unknown"
+    },
+    {
+      "form": "serverless",
+      "adapter": "smtp",
+      "port": "mail",
+      "verdict": "unknown"
+    },
+    {
+      "form": "serverless",
+      "adapter": "memory",
+      "port": "objectStorage",
+      "verdict": "compatible"
+    },
+    {
+      "form": "serverless",
+      "adapter": "fs",
+      "port": "objectStorage",
+      "verdict": "incompatible"
+    },
+    {
+      "form": "serverless",
+      "adapter": "s3",
+      "port": "objectStorage",
+      "verdict": "unknown"
+    }
+  ],
+  "features": {
+    "idempotency": {
+      "label": "幂等（重复提交返回同一结果、幂等键冲突拒绝）",
+      "status": "verified",
+      "tests": [
+        "platform/resource-engine/C01_service/tests/use-case-kit.test.mjs",
+        "platform/host/C05_composition_root/tests/crud-automation.test.mjs"
+      ]
+    },
+    "optimisticLock": {
+      "label": "乐观锁（版本列匹配与冲突）",
+      "status": "verified",
+      "tests": [
+        "platform/resource-engine/D06_invariant/tests/optimistic-concurrency.test.mjs"
+      ]
+    },
+    "transaction": {
+      "label": "事务（提交/回滚/嵌套，无事务能力不假装原子）",
+      "status": "verified",
+      "tests": [
+        "platform/data/E04_persistence/tests/sql-adapters.test.mjs",
+        "platform/data/E04_persistence/tests/data-source-contract.test.mjs"
+      ]
+    },
+    "audit": {
+      "label": "审计（成功/失败/拒绝均落审计，字段含 actor/role/result/requestId）",
+      "status": "verified",
+      "tests": [
+        "platform/host/C05_composition_root/tests/host-hardening.test.mjs"
+      ]
+    },
+    "dataScope": {
+      "label": "数据范围（ALL/DEPT/DEPT_AND_CHILD/CUSTOM/SELF 解析与过滤）",
+      "status": "verified",
+      "tests": [
+        "platform/iam/D09_policy/tests/data-scope.test.mjs"
+      ]
+    },
+    "relations": {
+      "label": "关系元组与反查（含用户组展开、环形保护）",
+      "status": "verified",
+      "tests": [
+        "platform/resource-engine/D07_bounded_context/src/relations.test.mjs"
+      ]
+    },
+    "migration": {
+      "label": "迁移（首次执行记账/再跑跳过/校验和篡改拒绝/失败回滚/多存储路由）",
+      "status": "verified",
+      "tests": [
+        "platform/data/E08_migration/tests/migration.test.mjs"
+      ]
+    },
+    "tokenGovernance": {
+      "label": "令牌治理（PAT 哈希存库/只列前缀/按哈希撤销/明文只读一次/scope/过期/AI Bearer）",
+      "status": "planned",
+      "tests": [],
+      "notes": "未验证：由 S65-IAM 卡实施并补测试；落成前不得标 verified"
+    },
+    "mfa": {
+      "label": "多因素认证（TOTP RFC 6238 + 一次性备份码）",
+      "status": "planned",
+      "tests": [],
+      "notes": "未验证：由 S65-IAM 卡实施并补测试；落成前不得标 verified"
+    }
+  }
+}
