@@ -230,6 +230,7 @@ export function toAuthSession(user) {
     ...(user.username ? { username: user.username } : {}),
     role: user.role,
     ...(user.mustChangePassword ? { mustChangePassword: true } : {}),
+    twoFactorEnabled: Boolean(user.mfaEnabled),
   };
 }
 

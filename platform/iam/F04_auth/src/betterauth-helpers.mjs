@@ -8,12 +8,13 @@ import {
   AUTH_LIMITS, assertPasswordPolicy, splitAccount, normalizeIdentifier,
   toAccountView, toAuthSession, emitAudit,
 } from './policy.mjs';
+import { TWO_FACTOR_COOKIE, CHALLENGE_TTL_MS } from './mfa.mjs';
 
 const DEP_KEYS = [
   'store', 'now', 'idGen', 'random', 'passwordHasher', 'rolePolicy', 'lockout',
   'onAudit', 'onPasswordResetRequested', 'findAccountRow', 'verifyPasswordOf',
   'writePasswordOf', 'findUserByIdentifier', 'revokeSessionsOf', 'tokenFrom',
-  'currentSession', 'requireAdmin',
+  'currentSession', 'requireAdmin', 'issueSession',
 ];
 
 function pickDeps(deps) {
@@ -27,6 +28,7 @@ export function buildBetterAuthSession(deps) {
   const {
     store, now, idGen, random, lockout, onAudit,
     findUserByIdentifier, verifyPasswordOf, tokenFrom, currentSession, writePasswordOf,
+    issueSession,
   } = pickDeps(deps);
 
   return {
@@ -67,16 +69,22 @@ export function buildBetterAuthSession(deps) {
         throw new Error(user.banReason === 'pending' ? '账户待审批，请联系管理员' : '账户已停用');
       }
       lockout.reset(key);
-      const token = random.hex(24);
-      const ts = now();
-      const expiresAt = ts + AUTH_LIMITS.SESSION_TTL_MS;
-      store.insert('session', {
-        id: idGen.newId(), expiresAt, token: sha256Hex(token), createdAt: ts, updatedAt: ts,
-        ipAddress: context.ip || null, userAgent: context.userAgent || null,
-        userId: user.id, impersonatedBy: null,
-      });
+      const mfa = store.findOne('mfa', (m) => m.id === user.id && m.enabled === 1);
+      if (mfa) {
+        const challenge = random.hex(32);
+        store.insert('challenge', {
+          id: sha256Hex(challenge), userId: user.id,
+          expiresAt: now() + CHALLENGE_TTL_MS, consumed: 0, createdAt: now(),
+        });
+        await emitAudit(onAudit, 'login.mfa_required', user.username || user.email);
+        return {
+          status: 'twoFactorRequired',
+          challengeCookies: [{ name: TWO_FACTOR_COOKIE, value: challenge, options: { httpOnly: true } }],
+        };
+      }
+      const issued = await issueSession(user, context);
       await emitAudit(onAudit, 'login.ok', user.username || user.email);
-      return { status: 'ok', token, expiresAt };
+      return { status: 'ok', token: issued.token, expiresAt: issued.expiresAt };
     },
 
     async resolveSession(cookie) {

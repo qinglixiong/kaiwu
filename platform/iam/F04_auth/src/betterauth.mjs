@@ -23,10 +23,14 @@ import {
   buildBetterAuthSelfServiceAuth, buildBetterAuthSelfServiceSessions,
   buildBetterAuthAccountControl,
 } from './betterauth-helpers.mjs';
+import { buildMfaAuth } from './mfa.mjs';
 
 /** 内存表存储（Better Auth 四表形状）；可注入同接口存储以接 libsql/Turso（后续依赖提案） */
 export function createMemoryAuthStore() {
-  const tables = { user: new Map(), account: new Map(), session: new Map(), verification: new Map() };
+  const tables = {
+    user: new Map(), account: new Map(), session: new Map(), verification: new Map(),
+    mfa: new Map(), challenge: new Map(),
+  };
   const store = {
     insert(table, row) {
       if (!tables[table]) throw new Error(`未知表：${table}`);
@@ -207,10 +211,21 @@ export function createBetterAuthFacade(options = {}) {
 
   const requireAdmin = (...args) => requireAdminImpl(__ctx, ...args);
 
+  const issueSession = async (sessionUser, context = {}) => {
+    const token = random.hex(24);
+    const ts = now();
+    store.insert('session', {
+      id: idGen.newId(), expiresAt: ts + AUTH_LIMITS.SESSION_TTL_MS, token: sha256Hex(token),
+      createdAt: ts, updatedAt: ts, ipAddress: context.ip || null, userAgent: context.userAgent || null,
+      userId: sessionUser.id, impersonatedBy: null,
+    });
+    return { token, expiresAt: ts + AUTH_LIMITS.SESSION_TTL_MS };
+  };
+
   const deps = {
     store, now, idGen, random, passwordHasher, rolePolicy, lockout, onAudit, onPasswordResetRequested,
     findAccountRow, verifyPasswordOf, writePasswordOf, findUserByIdentifier, revokeSessionsOf,
-    tokenFrom, currentSession, requireAdmin,
+    tokenFrom, currentSession, requireAdmin, issueSession,
   };
 
   const adapter = {
@@ -224,6 +239,11 @@ export function createBetterAuthFacade(options = {}) {
     },
     accountControl: buildBetterAuthAccountControl(deps),
   };
+
+  adapter.mfa = buildMfaAuth({
+    store, now, idGen, random, verifyPasswordOf, currentSession,
+    issueSession, revokeUserSessions: revokeSessionsOf,
+  });
 
   adapter.service = createAuthService(adapter);
   Object.assign(__ctx, { options, clock, random, idGen, passwordHasher, rolePolicy, lockout, store, onAudit, onPasswordResetRequested, now, adapter, findAccountRow, verifyPasswordOf, writePasswordOf, findUserByIdentifier, revokeSessionsOf, tokenFrom, currentSession, requireAdmin });

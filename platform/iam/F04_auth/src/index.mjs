@@ -13,3 +13,13 @@ export { createBetterAuthFacade, createMemoryAuthStore } from './betterauth.mjs'
 export { createMemoryAuth } from './memory.mjs';
 export { createBetterAuthFacade as createBetterAuthAdapter } from './betterauth.mjs';
 export { createMemoryAuth as createMemoryAuthFacade } from './memory.mjs';
+export { createKvAuthFacade } from './kv-auth.mjs';
+export { createKvAuthStore, createMapKvDb } from './kv-store.mjs';
+export {
+  buildMfaAuth, TWO_FACTOR_COOKIE, CHALLENGE_TTL_MS,
+  generateTotpSecret, totpCode, verifyTotp, buildTotpURI,
+  generateBackupCode, generateBackupCodes,
+} from './mfa.mjs';
+export {
+  createBearerToken, hashToken, createTokenRecordStore, TOKEN_SCOPES, TOKEN_HASH_PREFIX, isValidScope,
+} from './tokens.mjs';
