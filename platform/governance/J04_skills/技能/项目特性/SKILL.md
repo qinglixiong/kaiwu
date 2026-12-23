@@ -24,7 +24,7 @@ when: 新项目或新能力顶层设计；新项目开工/建骨架；提炼跨�
 | `platform/governance/J04_skills/技能/项目特性/references/新项目接入与平台能力清单.md` | 新项目接入 7 步、开工前置 3 事、平台吸收 vs 项目真成本、平台能力/项目前置清单、交付分段事实 |
 | `platform/contracts/D08_port/contracts/deployment.md` | 五拓扑 × 六载体能力矩阵（特性落到部署的契约依据） |
 | `platform/contracts/D08_port/contracts/delivery-runtime-matrix.md` | 交付包 × 运行位置 × 部署单元/发布方式矩阵（9 个真实场景，S71 新增；含现有契约混用缺口） |
-| `platform/contracts/D08_port/contracts/runtime-portability.md` | S71B 唯一正本：运行阶梯 T0–T3 与用例元数据、能力阶梯 G0–G6 与可调转链路/换挡影响报告/diff 归零/开发标准、常驻/云函数/边缘执行模型差异、开发期红线、A–H 各层可移植规则、三张清单与拆分配方、投影流水线、三形态契约测试与门禁、门店月结报表端到端走查 |
+| `platform/contracts/D08_port/contracts/runtime-portability.md` | S71B 唯一正本：运行阶梯 T0–T3 与用例元数据、能力阶梯 G0–G6 与可调转链路/换挡影响报告/diff 归零/开发标准/三方契约与转换编译器（多实例·三份报告·零改码覆盖率）、常驻/云函数/边缘执行模型差异、开发期红线、A–H 各层可移植规则、三张清单与拆分配方、投影流水线、三形态契约测试与门禁、门店月结报表端到端走查 |
 | `platform/contracts/D08_port/contracts/security-projection.md` | S71B 安全轴唯一正本：数据端 L0–L3、授权裁决三裁决点、数据源 `security` 能力字段、授权模型三选一、用例安全元数据、R1–R5、20 格权限×认证×数据×运行形态组合矩阵、组合推演法 |
 | `platform/governance/J02_docs/adr/ADR-0055-渲染与数据两轴解耦浏览器运行时为主.md` | 渲染与数据两轴解耦、历史项目共性复核与待拍板问题 |
 
@@ -91,6 +91,8 @@ when: 新项目或新能力顶层设计；新项目开工/建骨架；提炼跨�
 - 反向升档预留：`userId/tenantId/version` 字段、数据只走端口、纯函数计算、outbox/幂等从第一天；只加适配器/作业/外置服务，不在业务补进程态。
 - 多数项目最低只到 G3；低于下限 fail-fast。换挡影响报告四栏（零改动/自动迁移/需改业务/不支持给替代）；G6→G2 切换 `modules/` 与 `shared/ui/` diff 必须为空（R-PORT-04）。
 - 标准目录 `modules/business/<module>/{domain,usecases,ports,policy,pages}`、`adapters/<port>/<impl>.mjs`、`deliveries/g*.json`、`shared/ui`；入口→用例→领域/端口，业务不 import 适配器；写作八条见 §三-E。
+- **三方契约与转换编译器（§零-C）**：不承诺零改码；`project.json` v2 多实例（stores/kv/files/search/identities/policies/integrations，无默认库/认证）+ 用例 `uses/consistency/policy/fallback`；多源跨 store 只走 outbox/read-model/compensation，多身份统一 `resolvePrincipal→resolveTenant→authorize→execute→audit`（多策略文件，禁 if(role)），多服务走 rpc 端口、低档位改绑 in-process；`ctx.capabilities`/`CapabilityGate` 退化。转换编译器按适配器目录（full/approximate/degraded/unavailable）输出 `conversion-plan.json`/`change-request.md`/`conversion-report.md`，支持多交付档并存。
+
 
 ### 六步选择卡（小白向导，S71 修订版）
 

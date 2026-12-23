@@ -9,7 +9,7 @@
 - 规则：`platform/governance/J03_rules/规则清单.md` 的 `R-PORT-01`～`R-PORT-03`；静态门禁 `platform/governance/J03_rules/门禁/检查可移植红线.mjs` 与基线 `platform/governance/J03_rules/门禁/可移植红线基线.json`；三形态契约测试 `platform/contracts/D08_port/tests/runtime-portability-contract.test.mjs`。
 - 特性：`PT-01-06`、`PT-01-07`、`PT-07-02`、`PT-07-03`、`PT-09-13`、`PT-09-14`、`PT-16-10`、`PT-16-11`（见 `platform/governance/J04_skills/技能/项目特性/references/特性库.md`）。
 
-一句话：**同一份业务代码能同时投影到端侧、云函数/边缘与常驻进程，不是因为“构建时转换”，而是因为开发期就按运行阶梯最低等级归置、只写统一处理器/用例与用例能力元数据、只通过注入的 ctx 与端口适配器访问外部、所有状态与重活都外置；构建期汇总用例 maxTier/requires 对目标画像 fail-fast 并给替代建议，只做入口薄适配、垫片与目标配置生成。**
+一句话：**平台不承诺“什么都能零改码转”，最佳状态是业务代码零改；真实转换允许开发改业务代码、平台不偷偷改业务。三方叠加＝开发契约 × 构建选择 × 平台自动化：开发期按运行阶梯最低等级归置、多实例端口化、写用例元数据与 fallback、所有状态与重活外置；构建期选交付档/保留范围/目标画像，平台换适配器、生成本地替代、裁剪、进程内合成、校验并输出三份报告（转换计划/改码清单/转换报告），缺兜底处精确到文件函数给建议补丁由开发确认。**
 
 ---
 
@@ -173,6 +173,85 @@ projects/<id>/
 - **写作八条**：①一处一能力、入口 <30 行；②禁形态分支与环境对象（`process.env`/`NODE_ENV`/平台判断）；③无模块级可变状态；④写操作幂等+版本+权限；⑤长任务任务记录+分段；⑥文件签名直传；⑦命名分层按本目录；⑧页面/领域纯函数，不直接碰数据/网络。
 - **验收检查点**：多档 `deliveries` 可构建；换挡 diff 归零；门禁 0 违规；三形态+越权测试全绿；影响报告“需改业务”为 0（非 0 须说明并回到写法修正）。
 - **存量差距（记入 S80，不本批改代码）**：`projects/storefront/server.mjs` 现 116 行，把 `products.list`/`orders.save` 等业务动作写在入口并用 `ctx.db` 读 `data/*.json`；标准路径是业务动作迁入 `modules/business/*/usecases/`、数据读走端口适配器进 `adapters/`、入口变薄壳。S80 样板/迁移卡按此整改并保留行为测试。
+
+
+## 零-C、三方契约与转换编译器（多实例、多身份、多服务 → 最低档；不承诺零改码）
+
+### 0-C.1 三方叠加与度量（口径修正）
+
+- **开发契约**（开发前/中定好，使项目可降档）× **构建选择**（交付档 G6–G0 + 保留范围 + 目标画像）× **平台自动化**（换适配器/生成入口与配置/裁剪/进程内合成/校验/报告）。平台不擅自改业务；缺兜底时输出**改码清单**（精确到文件+函数+建议补丁）由开发确认。
+- **最复杂→最简单的定义**：选最低档（如 G0）+ 保留范围（clients/modules/routes）；平台把保留范围内能保留的能力用替代适配器/本地实现/进程内合成跑通，不能保留的按能力标识安全退化（禁用+说明），不是白屏或静默降级；一定做不到的能力明说。
+- **度量**：零改码覆盖率（保留范围内平台自动处理、业务零改的能力 / 全部能力）+ 改码清单精确度 + 降级影响；不承诺 100%。常用路径接近 100%，冷门/强外部能力明码标价要改。
+- **能力退化**：用例/模块把可用能力写入 `ctx.capabilities`（如 `payment.real`、`sync.remote`、`auth.sso`）；界面只按能力标识降级（标准 `<CapabilityGate>`/文案），禁止写平台分支（`if (isHotbox)`）。
+
+### 0-C.2 项目清单 v2（多实例建模；无全局默认库/默认认证）
+
+`project.json` 升级 schema v2：`clients / modules / services（模块部署分组） / stores[] / kv[] / files[] / search[] / identities[]（realm：SSO、设备令牌、会员 OTP、M2M、本机、管理员） / policies[]（RBAC、ABAC/门店范围、ownership、platform-admin、fieldMask 多模型策略文件） / integrations[]（每项带 fallback） / capabilities / deliveries`。访问必须写实例名（`ctx.store('orders')`、`ctx.kv('redis')`），无默认库/默认认证。
+
+| 建模面 | 规则 |
+|---|---|
+| 多源 | 每个 store/kv/file/search/integration 有 `name/kind/engine/authority/security`；用例 `uses` 点名；事务只在一个 store 内；跨 store 仅允许 `outbox` / `read-model` / `compensation`；本地+远端混合声明 `authority`、outbox、冲突策略；跨源 join 写成用例纯函数或读模型，不写进业务 SQL |
+| 多身份/多权限 | `identities[]` 各声明登录方式/令牌形态/principal/租户键来源；统一管道 `resolvePrincipal → resolveTenant → authorize(policy, action, resource) → execute → audit`；多权限体系=多份声明式策略文件，同一 `authorize` 入口按用例 `policy` 选；服务间调用独立 `service-token`；禁 `if(role)`；字段级权限由策略 `fieldMask` 声明、序列化层裁剪 |
+| 多服务 | 服务只是模块部署分组；服务间只走 `rpc` 端口，实现分 `http`（跨服务）与 `in-process`（同进程）；低档位平台自动改绑 `in-process`（模块化单体），拆合守恒；模块边界=目录边界，不 import 对方内部文件 |
+| 兜底授权 | 每个集成/端口在用例元数据写 `fallback`（`local-emulate \| mock \| disable \| fail`）；没写 fallback 且目标档不支持 → 进改码清单，不静默替代 |
+
+### 0-C.3 用例元数据增补（与 0.3、安全投影同源）
+
+在 `minTier/requires/effects/permission/resourceScope/authzModel/tenantKey/audit/fallback` 基础上增补：
+
+| 字段 | 说明 |
+|---|---|
+| `uses` | 端口实例清单，如 `["store:orders","integration:pay","queue:events"]` |
+| `consistency` | `{ mode: strong \| outbox \| read-model \| compensation \| best-effort, scope }`；`strong` 只允许单 store，跨 store 强事务不允许 |
+| `policy` | 所选策略文件名（对应 `policies[]`）；授权模型 `authzModel` 仍与安全投影对齐 |
+| `fallback` | `{ 能力/端口实例 → local-emulate \| mock \| disable \| fail }`；缺失且不支持即改码项 |
+
+示例：`order.create` = `minTier:T1`, `uses:["store:orders","integration:pay","queue:events"]`, `consistency:{mode:"strong",scope:"store:orders"}`, `policy:"backoffice-rbac"`, `tenantKey:"orgId"`, `fallback:{"integration:pay":"mock","store:orders->local":"local-collection:orders"}`。
+
+### 0-C.4 转换编译器（平台新增能力；S72/S77 落地）
+
+流水线：能力图（模块/用例→端口实例→身份域→策略→集成）→ 保留范围（clients/modules/routes）→ 目标画像 → 适配器目录求解（`full / approximate / degraded / unavailable` 保真度）→ 自动绑定 / 本地集合 / local-realm / local-policy / 进程内 rpc / mock / disable → 裁剪 → 跑业务测试 + 降级冒烟 + 越权测试 → 输出三份报告。求解硬规则：同名映射只在用例声明 `fallback` 且目标适配器通过契约测试时成立；跨存储强一致不假装事务（只走 outbox/best-effort/禁用）；真实支付/短信/开票/M2M 只允许 mock/disable/需改码；敏感凭据过安全投影 R1–R5；`unknown` 不当 provides。
+
+| 报告 | 内容 |
+|---|---|
+| `conversion-plan.json` | 每能力/端口实例的判定（自动直用/换适配器/本地模拟/进程内合成/退化禁用/需改码）、保真度、保留范围、失去的能力 |
+| `change-request.md` | 需开发改的项：精确到文件+函数+建议补丁、为什么（缺 fallback/跨库强事务/SQL join/大报表/写死角色等） |
+| `conversion-report.md` | 零改码覆盖率、改码清单精确度、降级影响、失去的功能、风险与替代建议 |
+
+**多交付档并存**：同一项目可同时有多份 `deliveries/*.json`（如总部 G4 + 门店 G0 + 会员 G3），一份源码多次构建；每份交付档独立跑投影与报告，换挡 diff 归零门禁逐档校验 `modulesDigest/uiDigest`。
+
+### 0-C.5 验收走查：连锁门店 SaaS（多库多身份多服务）→ G0 单机门店版
+
+构建选择：`tier:"G0"`，保留 `pos` 客户端 + `cashier / inventory-local / report-mini`；stores 保留 `orders/local` 映射本地集合、`member/report-ro` drop；identities 仅保留本机 realm（SSO/会员/M2M/管理员 drop）；policies 降 `local-policy`（单租户单店本机角色，字段脱敏保留）；`services: collapse-in-process`、`rpc: in-process`、`files: OPFS/IndexedDB`；integrations 按 fallback `mock`（支付）或 `disable`（短信/邮件/税控/物流/地图/AI）。
+
+| 能力（约 24 项判定） | G0 落地 | 判定 |
+|---|---|---|
+| 订单/库存 Postgres 权威库 | IndexedDB 命名集合，纯函数过滤排序分页 | 自动（契约满足时） |
+| 门店本地 SQLite | 合并进 IndexedDB 集合 | 自动 |
+| 会员/内容 Turso | 保留范围外 drop 或只读本机集合 | 自动（范围外） |
+| 报表只读副本 | 本地小数据纯函数计算 | 自动（小数据） |
+| 跨库事务（订单+库存+事件） | 单库本地事务，跨集合 best-effort + outbox | 自动（元数据声明 best-effort） |
+| Redis 缓存 | 本机缓存集合 | 自动 |
+| 对象存储票据 | OPFS/IndexedDB blob + 导出 | 自动（小文件） |
+| 搜索索引 | 本地前缀/包含索引 | 自动（小数据） |
+| 员工 OIDC/SSO | 禁用，本机 realm 登录 | 自动（UI 按能力标识） |
+| 收银员账号/角色 | 本机账号 + local-policy | 自动 |
+| POS 设备令牌 | 合并进本机身份 | 自动 |
+| 会员登录（手机号）/会员 ownership | 保留范围外 drop | 自动（范围外） |
+| M2M/平台管理员 | 不存在/禁用 | 自动（范围外） |
+| RBAC 后台权限点 | local-policy 角色映射 | 自动 |
+| 门店/区域 ABAC | 单店全部 | 自动（降级） |
+| 字段脱敏（成本价/手机号） | 本地策略 fieldMask | 自动 |
+| 租户隔离 | 单租户本机 | 自动 |
+| 业务 API 服务 | 前端同进程用例调用（in-process rpc） | 自动 |
+| 认证服务 / 作业 worker / 调度器 cron | local realm；本机任务队列手动/空闲触发；打开时检查待办 | 自动（长任务降级） |
+| 实时推送 WebSocket | 禁跨机；同机多标签 BroadcastChannel | 自动（失去跨机实时） |
+| 支付（真实扣款） | 声明 fallback → mock；未声明 → 改码 | 自动/需改码（1 处声明） |
+| 短信/邮件/税控/物流/地图/AI | fallback disable/mock；未声明 → 改码 | 自动/需改码 |
+| 报表引擎重 CPU / 大报表 | 端侧小报表；大报表禁用/改导出 | 需改码或失去（大报表） |
+| 导入导出 / 审计 / 数据迁移 / 备份 | 本地 File/OPFS、IndexedDB 审计、版本升级脚本、JSON 备份 | 自动 |
+
+三类结论必须写进 `conversion-report.md`：①零改码覆盖（只走端口+有 fallback+小数据+策略声明化+UI 能力标识）；②必须开发改（未声明 fallback、SQL join 报表、跨库强事务、大数据查询、`if(role)`、写死 SSO 按钮——是开发契约缺失，清单精确到文件行）；③一定做不到（跨机实时协作、真实支付/开票、跨库强一致、超大数据集、多租户共享真相——明说失去，不在 G0 假装能转）。
 
 
 ## 一、执行模型差异（常驻进程 vs 云函数 vs 边缘函数）
@@ -411,6 +490,8 @@ Ports & Adapters（六边形架构）、Clean Architecture / Onion Architecture�
 **为何不重写**：业务逻辑全部在纯用例 + 端口契约 + 统一处理器中；运行等级由用例元数据声明，能力缺口由目标画像校验并给替代；入口（`server.mjs` / `handler.mjs` / 边缘入口）、调度（`/tick`/worker/cron）、存储（SQL/对象存储）与安全（Cookie/Bearer）都是薄适配/配置；三形态契约测试保证同一用例在 T0/T1/T2 行为一致。
 
 ## 五、验收判据
+
+0-B. 三方叠加口径（不承诺零改码）、`project.json` v2 多实例建模、用例 `uses/consistency/policy/fallback` 增补、多源/多身份/多服务规则、转换编译器（含三份报告与多交付档并存）与连锁门店 G0 走查（约 24 项判定/三类结论）已写入 §零-C。
 
 0. 能力阶梯 G0–G6、逐档降档/反向升档预留、能力×档位矩阵、9 类项目落点与下限 fail-fast、平台条款（端口库/ctx/画像/投影/换挡影响报告四栏/diff 归零门禁/全档位测试/脚手架）与开发标准（目录/依赖方向/写作八条/验收检查点）已写入 §零-B；换挡 diff 归零门禁与契约测试通过。
 

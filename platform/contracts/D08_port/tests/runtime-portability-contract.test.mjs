@@ -457,3 +457,20 @@ test('换挡 diff 归零门禁：多档 deliveries 共用同一 modules/ui 摘�
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('三方契约与转换编译器：不承诺零改码、project.json v2 多实例、三份报告与连锁门店 G0 走查', () => {
+  assert.match(contract, /平台不承诺“什么都能零改码转”/);
+  assert.match(contract, /零改码覆盖率/);
+  assert.match(contract, /改码清单/);
+  assert.match(contract, /三方叠加/);
+  for (const k of ['clients', 'modules', 'services', 'stores[]', 'kv[]', 'files[]', 'search[]', 'identities[]', 'policies[]', 'integrations[]', 'capabilities', 'deliveries']) assert.ok(contract.includes(k), `project.json v2 缺 ${k}`);
+  for (const k of ['uses', 'consistency', 'policy', 'fallback']) assert.ok(contract.includes(k), `用例元数据缺 ${k}`);
+  assert.match(contract, /resolvePrincipal → resolveTenant → authorize\(policy, action, resource\) → execute → audit/);
+  assert.match(contract, /in-process/);
+  assert.match(contract, /full \/ approximate \/ degraded \/ unavailable/);
+  for (const r of ['conversion-plan.json', 'change-request.md', 'conversion-report.md']) assert.ok(contract.includes(r), `缺报告 ${r}`);
+  assert.match(contract, /同一项目可同时有多份 `deliveries\/\*\.json`/);
+  assert.match(contract, /连锁门店 SaaS/);
+  assert.match(contract, /跨机实时协作、真实支付\/开票、跨库强一致、超大数据集、多租户共享真相/);
+  assert.match(contract, /CapabilityGate/);
+});
