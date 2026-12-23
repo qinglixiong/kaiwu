@@ -7,7 +7,7 @@ when: 新项目或新功能做性能设计、排查页面慢/卡/请求多/首�
 # 性能审查（performance-audit）
 
 > 一句话：**高性能应用不是“多写缓存”，而是先让每一份计算跑在最便宜的机器上、每一次交互少往返少传字节、每一类数据规模有明确上限，再用测量证明而不是用口号宣称。**
-> 承载点 `skill.performance-audit`（本文件为唯一正本）；首次对开物宿主的实测例子见 `references/开物宿主首次审查.md`；与 `项目特性`（PT-13 规模与性能、PT-11 呈现、PT-01 拓扑）叠加使用。
+> 承载点 `skill.performance-audit`（本文件为唯一正本）；首次对开物宿主的实测例子见 `references/开物宿主首次审查.md`；特性取值与影响面直接引用 `project-traits` 的 `references/特性库.md`（PT-15 计算位置、PT-13 性能与资源、PT-11 呈现、PT-01 拓扑），不另立第二套特性口径。
 
 ## 一、口径（先立住）
 
@@ -159,5 +159,5 @@ when: 新项目或新功能做性能设计、排查页面慢/卡/请求多/首�
 - 旧项目参考：/Users/mac/Desktop/项目库/热铁盒项目/docs/architecture/06-前端体验与性能.md（首屏按需/懒加载、一次请求不 N+1、服务端搜索分页与索引、长列表分页/窗口化、本机可重复基线、测量而非口号）。
 - 旧项目参考：/Users/mac/Desktop/项目库/热铁盒项目/docs/architecture/01-目标与核心概念.md（优先级：数据与安全正确 ＞ 用户行为正确 ＞ 易修改 ＞ 快速交付 ＞ 微观性能优化；不做无实测的“百万行都快”承诺）。
 - 2026-12-17 老项目实战教训：显式图标表、本地数据后端按需加载、CSS 并行、me 请求合并缓存与查询并行、工作台单次聚合请求、跳过每请求重复 schema/KV 建表探测；主包约 175KB gzip；冷启动/跨区是主要延迟。
-- 开物项目事实与首次实测：见 `references/开物宿主首次审查.md`；相关层与约束以 `platform/client-runtime/A03_state`、`platform/client-runtime/A04_use_case`、`platform/client-runtime/A05_compute`、`platform/client-runtime/A06_data_access`、`platform/client-runtime/A07_local_storage`、`platform/design-system/A08_rendering`、`platform/client-runtime/A09_platform_adapter`、`platform/contracts/D08_port/contracts/deployment.md`、`platform/governance/J04_skills/技能/项目特性/SKILL.md`（PT-13/PT-11/PT-01）为准。
+- 开物项目事实与首次实测：见 `references/开物宿主首次审查.md`；相关层与约束以 `platform/client-runtime/A03_state`、`platform/client-runtime/A04_use_case`、`platform/client-runtime/A05_compute`、`platform/client-runtime/A06_data_access`、`platform/client-runtime/A07_local_storage`、`platform/design-system/A08_rendering`、`platform/client-runtime/A09_platform_adapter`、`platform/contracts/D08_port/contracts/deployment.md`、`platform/governance/J04_skills/技能/项目特性/SKILL.md` 与 `platform/governance/J04_skills/技能/项目特性/references/特性库.md`（PT-15/PT-13/PT-11/PT-01 对应原子特性）为准。
 - 以上素材均在本机读取后综合，不复制为开物对旧仓的依赖；旧仓/项目库路径仅作出处记录，不是开物仓库内路径。

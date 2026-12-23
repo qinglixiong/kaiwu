@@ -5,6 +5,7 @@
 
 相关契约：
 - 拓扑轴 × 载体 provides × 适配器实例：见同目录 [`deployment.md`](./deployment.md)（部署形态与能力口径的唯一事实源；本契约只消费其结果，不重复定义载体能力）。
+- 交付包 × 运行位置 × 部署单元/发布方式：见同目录 [`delivery-runtime-matrix.md`](./delivery-runtime-matrix.md)（S71 新增；本契约只管轴 A 构建分段，轴 B 运行位置与轴 C 部署单元/同目录上传/同源/会话由矩阵承接，现有 `target-plan.mjs` 对齐缺口由 S72 收口）。
 - 项目能力选用声明：`project.json.systems` 与 `shell.config.mjs`；项目特性画像：`platform/governance/J04_skills/技能/项目特性/SKILL.md`。
 
 单一事实源：
@@ -205,5 +206,6 @@ output/<entry>/
 - **静态段打包现状与触发条件（TD-0016）**：当前静态段原样拷贝项目文件与浏览器运行时资产，并按 URL 镜像 `/framework/*`（`runtime-assets.json` 映射齐备），但**不做压缩、不生成内容哈希文件名、不做 bundle/分包**。触发升级的条件（满足任一即排期引入压缩 + contenthash 打包）：① 首个面向公网正式部署的静态段；② 单段体积 > 5MB 或首屏关键 JS/CSS 合计 > 1MB；③ I05 静态目标要求 immutable 长缓存；④ 到期复审（TD-0016）。在此之前静态托管按文件原名+映射表分发即可，不影响功能正确性。
 - **function / edge-function 现状（TD-0019）**：`handler.mjs` 与边缘禁引擎校验仅通过本地契约/分段测试，尚未在热铁盒 serverless/edge 实测；矩阵中相关 `unknown` 能力保持不猜，上线前必须实测回填。
 - I08 流水线自动按环境引用执行晋升、I09 IaC 模板、I05 两段实例 overlay/自定义域名/备份仍为后续工作（TD-0016）。
+- **分段 ≠ 部署单元 ≠ 运行位置（S71 审计，S72 对齐）**：本契约只定义轴 A 分段；同目录一次上传（热铁盒静态 + `.node.js`）、两包同机两进程（反代同源）、两包异机、静态前端 + 外部中心库等场景的部署单元/运行位置/同源/会话尚未进入现有 `target-plan` 与 `部署特性矩阵.json`，按 [`delivery-runtime-matrix.md`](./delivery-runtime-matrix.md) 对齐。
 - 存量 60 条 `export *` barrel 未改造（TD-0020），R-ARCH-16 门禁禁止新增；清理后同步缩减基线。
 - 复审触发：引入独立包仓库/容器镜像发布、热铁盒 serverless/edge 实测、清理全部存量 barrel，或静态段达到上述打包触发条件时。

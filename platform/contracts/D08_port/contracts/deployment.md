@@ -2,6 +2,7 @@
 
 状态：改写（S66-CONTRACT；对齐 GV-1 部署特性矩阵 schema `kaiwu.deploy-matrix/2`）
 配套契约：构建分段、平台依赖锁、制品指纹与发布晋升口径见同目录 [`build-delivery.md`](./build-delivery.md)（S68-BUILD）；本文件专注拓扑/载体/适配器兼容性。
+交付包 → 部署单元 → 运行位置（同机/异机、同目录一次上传、同源/跨域、会话/令牌、外部数据服务位置）的完整矩阵见同目录 [`delivery-runtime-matrix.md`](./delivery-runtime-matrix.md)（S71 新增；S72 对齐本文件 `frontendPairing` 与 `target-plan.mjs`，本文件不重复矩阵内容）。
 
 一句话：部署分三条独立轴线——**拓扑**决定装配形态与前后端配对，**载体**只决定「代码跑在哪、宿主给了什么能力（provides）」，**适配器实例**按 `requires ⊆ provides` 兼容性检查与跨端口组合规则选定；本契约不写死「某形态必须用某适配器」。
 
@@ -33,7 +34,7 @@
 ### 拓扑字段口径
 - `hasServer`：布尔，是否存在服务端进程（含函数入口）。
 - `serverKind`：`none`（无服务端）/ `request-scoped`（请求级无状态，函数入口形态）/ `always-on`（常驻进程）。
-- `frontendPairing`：`none`（无前端产物配对）/ `same-origin`（前端与 API 同进程、同端口、同源）/ `separate`（前端独立产物、独立部署与域名，跨域携带凭证）。
+- `frontendPairing`：`none`（无前端产物配对）/ `same-origin`（前端与 API 同进程、同端口、同源）/ `separate`（前端独立产物、独立部署与域名，跨域携带凭证）。**注意**：`separate` 只表示前后端装配分离，不等于“必须两次上传”或“必然跨域”——两包同机经反代可同源、热铁盒同目录静态+函数可同源；以 [`delivery-runtime-matrix.md`](./delivery-runtime-matrix.md) 的轴 B/轴 C 为准（S72 将拆开 `target-plan` 的拓扑硬编码）。
 
 ---
 
