@@ -33,6 +33,7 @@ export {
   ADAPTER_SHAPES,
   PUSHDOWN_MODES,
   ENGINES,
+  CORE_TAGS,
   getCapability,
   listCapabilities,
 } from './capabilities.mjs';

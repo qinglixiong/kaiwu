@@ -42,7 +42,7 @@ defineDataSourceContractTests({
   capability: 'memory',
   name: 'memory（内存假面）',
   expectedEngine: 'memory',
-  supports: { transaction: true, versioned: true },
+  supports: { transaction: true, versionedWrites: true },
   createSource: async () => ({ source: createMemoryDataSource({ table: contractTable }) }),
 });
 
@@ -50,7 +50,7 @@ defineDataSourceContractTests({
   capability: 'sqlite',
   name: 'sqlite（node:sqlite 真引擎）',
   expectedEngine: 'sql',
-  supports: { transaction: true, versioned: true },
+  supports: { transaction: true, versionedWrites: true },
   createSource: async () => {
     const sql = createSqliteStore();
     await createContractTable(sql);
@@ -62,7 +62,7 @@ defineDataSourceContractTests({
   capability: 'sql',
   name: 'sql 通用执行器（只给 exec，无事务时不得假装原子）',
   expectedEngine: 'sql',
-  supports: { transaction: false, versioned: true },
+  supports: { transaction: false, versionedWrites: true },
   createSource: async () => {
     const raw = createSqliteStore();
     const sql = { dialect: 'sqlite', exec: (text, params) => raw.exec(text, params) };
@@ -75,7 +75,7 @@ defineDataSourceContractTests({
   capability: 'postgres',
   name: 'postgres（方言 SQL＋占位符翻译，SQLite 替身演练）',
   expectedEngine: 'sql',
-  supports: { transaction: false, versioned: true },
+  supports: { transaction: false, versionedWrites: true },
   createSource: async () => {
     const shim = createFakePostgresQuery();
     const store = createPostgresStore({ query: shim.query });
@@ -88,7 +88,7 @@ defineDataSourceContractTests({
   capability: 'turso',
   name: 'turso（Hrana v2 管线＋baton 事务，协议替身演练）',
   expectedEngine: 'sql',
-  supports: { transaction: true, versioned: true },
+  supports: { transaction: true, versionedWrites: true },
   createSource: async () => {
     const fetchImpl = createFakeHranaServer({ token: 'test-token' });
     const store = createTursoStore({ url: 'libsql://fake-turso.test', token: 'test-token', fetch: fetchImpl });
@@ -101,7 +101,7 @@ defineDataSourceContractTests({
   capability: 'kv',
   name: 'kv（热铁盒 Database 形状替身）',
   expectedEngine: 'memory',
-  supports: { transaction: false, versioned: true },
+  supports: { transaction: false, versionedWrites: true },
   createSource: async () => ({
     source: createKvDataSource({ db: createFakeHotboxDb(), collection: 'notes', table: contractTable }),
   }),
@@ -111,7 +111,7 @@ defineDataSourceContractTests({
   capability: 'local',
   name: 'local（原生 IndexedDB 逻辑＋注入伪造 indexedDB 工厂）',
   expectedEngine: 'memory',
-  supports: { transaction: false, versioned: true },
+  supports: { transaction: false, versionedWrites: true },
   createSource: async () => ({
     source: createLocalDataSource({
       dbName: 'contract-test',
@@ -126,7 +126,7 @@ defineDataSourceContractTests({
   capability: 'remote',
   name: 'remote（B07 wire REST＋查询端点，服务端替身）',
   expectedEngine: 'memory',
-  supports: { transaction: false, versioned: false },
+  supports: { transaction: false, versionedWrites: false },
   createSource: async () => {
     const serverSource = createMemoryDataSource({ table: contractTable });
     const fetchImpl = createFakeRemoteFetch(serverSource, { resource: 'notes' });

@@ -12,8 +12,12 @@
  *    `remote`＝结构化查询 spec 透传服务端查询端点，由服务端求值。
  *  - pushdown 与 engine 对齐：`none`＝不挂可选查询方法（由内核显式走内存求值）；`sql`＝SQL 下推；
  *    `in-memory`＝同方法走 D04 内核内存求值；`passthrough`＝spec 透传远端。
- *  - transaction / versioned 为 `true` 表示提供；`false` 表示不提供（调用方判空，绝不假装原子）；
- *    `'conditional'` 表示依赖注入项或表声明条件（见 notes）。
+ *  - writable / transaction / versionedWrites 为 `true` 表示提供；`false` 表示不提供
+ *    （调用方判空，绝不假装原子）；`'conditional'` 表示依赖注入项或表声明条件（见 notes）。
+ *  - tags 与部署特性矩阵 v2（kaiwu.deploy-matrix/2）tags 口径一致：`writable` 可写；
+ *    `transaction` 提供本地事务；`versionedWrites` 提供版本比较写（expectVersion / 409）；
+ *    其余为角色标签：`durable` 持久化、`browser-local` 浏览器本地。条件能力（conditional）不打标签，
+ *    由布尔字段与 notes 说明条件，不在 tags 里冒充可用。
  *  - status：`implemented`＝代码路径已实现并由契约套件覆盖；`planned`＝缺驱动/缺凭据，
  *    测试侧必须显式 skip（不得静默跳过），待驱动就位后补契约覆盖。
  *  - integrationTest：`builtin`＝内置驱动随运行时就位；`fake`＝测试替身演练（协议/方言路径到代码）；
@@ -25,6 +29,9 @@ export const ADAPTER_SHAPES = Object.freeze(['data-source', 'sql-store', 'collec
 export const PUSHDOWN_MODES = Object.freeze(['none', 'sql', 'in-memory', 'passthrough']);
 export const ENGINES = Object.freeze(['sql', 'memory', 'remote']);
 
+/** 矩阵 v2 口径的核心能力标签（供测试对照；角色标签见各条 tags）。 */
+export const CORE_TAGS = Object.freeze(['writable', 'transaction', 'versionedWrites']);
+
 /**
  * 各适配器能力声明。字段：
  * @property {string} id 适配器标识（与本表键一致）
@@ -34,10 +41,12 @@ export const ENGINES = Object.freeze(['sql', 'memory', 'remote']);
  * @property {string} [dialect] SqlStore 方言（sqlite|postgres）
  * @property {typeof ENGINES[number]} engine 查询求值路径
  * @property {typeof PUSHDOWN_MODES[number]} pushdown 可选查询下推方式
+ * @property {boolean} writable 是否可写（实现 save/remove）
  * @property {boolean|'conditional'} transaction 事务能力
- * @property {boolean|'conditional'} versioned 版本比较写（expectVersion / 409）
+ * @property {boolean|'conditional'} versionedWrites 版本比较写（expectVersion / 409）
  * @property {boolean} fields 字段白名单（source.fields）
- * @property {string[]} capabilities 能力标签（与 E01 注册表口径一致：transaction/pushdown/versioned/fields）
+ * @property {string[]} tags 矩阵 v2 口径能力/角色标签
+ * @property {string[]} capabilities 内部能力标记（transaction/pushdown/versionedWrites/fields）
  * @property {string[]} environment 运行环境约束
  * @property {'builtin'|'injected'} driver 驱动来源（内置运行时 / 注入执行器或工厂）
  * @property {'implemented'|'planned'} status 实现状态
@@ -53,10 +62,12 @@ export const ADAPTER_CAPABILITIES = Object.freeze({
     factory: 'createMemoryDataSource',
     engine: 'memory',
     pushdown: 'none',
+    writable: true,
     transaction: true,
-    versioned: true,
+    versionedWrites: true,
     fields: true,
-    capabilities: Object.freeze(['transaction', 'versioned', 'fields']),
+    tags: Object.freeze(['writable', 'transaction', 'versionedWrites']),
+    capabilities: Object.freeze(['transaction', 'versionedWrites', 'fields']),
     environment: Object.freeze(['node', 'browser']),
     driver: 'builtin',
     status: 'implemented',
@@ -73,10 +84,12 @@ export const ADAPTER_CAPABILITIES = Object.freeze({
     dialect: 'sqlite',
     engine: 'sql',
     pushdown: 'sql',
+    writable: true,
     transaction: 'conditional',
-    versioned: true,
+    versionedWrites: true,
     fields: true,
-    capabilities: Object.freeze(['pushdown', 'versioned', 'fields']),
+    tags: Object.freeze(['writable', 'versionedWrites']),
+    capabilities: Object.freeze(['pushdown', 'versionedWrites', 'fields']),
     environment: Object.freeze(['node', 'browser']),
     driver: 'injected',
     status: 'implemented',
@@ -93,10 +106,12 @@ export const ADAPTER_CAPABILITIES = Object.freeze({
     dialect: 'sqlite',
     engine: 'sql',
     pushdown: 'sql',
+    writable: true,
     transaction: true,
-    versioned: true,
+    versionedWrites: true,
     fields: true,
-    capabilities: Object.freeze(['transaction', 'pushdown', 'versioned', 'fields']),
+    tags: Object.freeze(['writable', 'transaction', 'versionedWrites']),
+    capabilities: Object.freeze(['transaction', 'pushdown', 'versionedWrites', 'fields']),
     environment: Object.freeze(['node']),
     driver: 'builtin',
     status: 'implemented',
@@ -113,15 +128,17 @@ export const ADAPTER_CAPABILITIES = Object.freeze({
     dialect: 'sqlite',
     engine: 'sql',
     pushdown: 'none',
+    writable: true,
     transaction: 'conditional',
-    versioned: false,
+    versionedWrites: false,
     fields: false,
+    tags: Object.freeze(['writable', 'durable']),
     capabilities: Object.freeze([]),
     environment: Object.freeze(['node']),
     driver: 'builtin',
     status: 'implemented',
     integrationTest: 'builtin',
-    notes: '集合级 list/get/save/remove/replace（不经 DataSource 端口）；replace 单条 BEGIN/COMMIT 整体写入。供 C05 按 shell.config backends.data 切换。',
+    notes: '集合级 list/get/save/remove/replace（不经 DataSource 端口）；replace 整批 BEGIN/COMMIT 整体写入，单条 save 无事务；不做版本比较写。供 C05 按 shell.config backends.data 切换。',
     contractTest: Object.freeze({ suite: 'collection-store', file: 'tests/sql-adapters.test.mjs' }),
   }),
 
@@ -132,9 +149,11 @@ export const ADAPTER_CAPABILITIES = Object.freeze({
     factory: 'createJsonFileStore',
     engine: 'memory',
     pushdown: 'none',
+    writable: true,
     transaction: false,
-    versioned: false,
+    versionedWrites: false,
     fields: false,
+    tags: Object.freeze(['writable', 'durable']),
     capabilities: Object.freeze([]),
     environment: Object.freeze(['node']),
     driver: 'builtin',
@@ -152,10 +171,12 @@ export const ADAPTER_CAPABILITIES = Object.freeze({
     dialect: 'postgres',
     engine: 'sql',
     pushdown: 'sql',
+    writable: true,
     transaction: 'conditional',
-    versioned: true,
+    versionedWrites: true,
     fields: true,
-    capabilities: Object.freeze(['pushdown', 'versioned', 'fields']),
+    tags: Object.freeze(['writable', 'versionedWrites']),
+    capabilities: Object.freeze(['pushdown', 'versionedWrites', 'fields']),
     environment: Object.freeze(['node']),
     driver: 'injected',
     status: 'implemented',
@@ -172,10 +193,12 @@ export const ADAPTER_CAPABILITIES = Object.freeze({
     dialect: 'sqlite',
     engine: 'sql',
     pushdown: 'sql',
+    writable: true,
     transaction: true,
-    versioned: true,
+    versionedWrites: true,
     fields: true,
-    capabilities: Object.freeze(['transaction', 'pushdown', 'versioned', 'fields']),
+    tags: Object.freeze(['writable', 'transaction', 'versionedWrites']),
+    capabilities: Object.freeze(['transaction', 'pushdown', 'versionedWrites', 'fields']),
     environment: Object.freeze(['node']),
     driver: 'injected',
     status: 'implemented',
@@ -191,10 +214,12 @@ export const ADAPTER_CAPABILITIES = Object.freeze({
     factory: 'createKvDataSource',
     engine: 'memory',
     pushdown: 'in-memory',
+    writable: true,
     transaction: false,
-    versioned: 'conditional',
+    versionedWrites: 'conditional',
     fields: true,
-    capabilities: Object.freeze(['versioned', 'fields']),
+    tags: Object.freeze(['writable']),
+    capabilities: Object.freeze(['versionedWrites', 'fields']),
     environment: Object.freeze(['host-runtime']),
     driver: 'injected',
     status: 'implemented',
@@ -211,10 +236,12 @@ export const ADAPTER_CAPABILITIES = Object.freeze({
     factoryOption: 'indexedDB',
     engine: 'memory',
     pushdown: 'in-memory',
+    writable: true,
     transaction: false,
-    versioned: 'conditional',
+    versionedWrites: 'conditional',
     fields: true,
-    capabilities: Object.freeze(['versioned', 'fields']),
+    tags: Object.freeze(['writable', 'browser-local']),
+    capabilities: Object.freeze(['versionedWrites', 'fields']),
     environment: Object.freeze(['browser']),
     driver: 'injected',
     status: 'implemented',
@@ -230,9 +257,11 @@ export const ADAPTER_CAPABILITIES = Object.freeze({
     factory: 'createHttpDataSource',
     engine: 'remote',
     pushdown: 'passthrough',
+    writable: true,
     transaction: false,
-    versioned: 'conditional',
+    versionedWrites: 'conditional',
     fields: false,
+    tags: Object.freeze(['writable']),
     capabilities: Object.freeze([]),
     environment: Object.freeze(['node', 'browser']),
     driver: 'injected',
