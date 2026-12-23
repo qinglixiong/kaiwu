@@ -1,9 +1,11 @@
-/** 壳体基线套几何常量：唯一源＝A10 tokens/semantic.json 的 sh 组（本文件为其 mjs 镜像，测试断言一致）。 */
+/**
+ * console 壳几何单一事实源（src/geometry.mjs）。
+ * 原语义层 sh 组几何项已归壳自持：数值只在本文件维护；look.css 顶部 :root 声明同名 --sh-*
+ * 私有变量镜像同值，appearance.json.geometry 同形镜像，tests/shell.test.mjs 断言三方一致。
+ * 颜色/间距/排版不归本文件：一律走 A10 语义角色。
+ */
+export const REGIONS = ['rail', 'topbar', 'tabstrip', 'content', 'bottom'];
 
-/** 区域词表（原五区壳 rail/topbar/tabstrip/content/bottom＋右栏浮层）。 */
-export const REGIONS = Object.freeze(['rail', 'topbar', 'tabstrip', 'content', 'bottom']);
-
-/** 契约几何（px）：行高 30 串顶栏/标签/底栏；左栏 232/收起 0；右栏 overlay；断点 768。 */
 export const GEOMETRY = Object.freeze({
   rowHeight: 30,
   gutter: 2,
@@ -14,3 +16,24 @@ export const GEOMETRY = Object.freeze({
   contentInset: 12,
   drawerBreakpoint: 768,
 });
+
+/** 壳私有 CSS 变量名 → GEOMETRY 取值路径（段数组，首段为键）；look.css 镜像表据此对账。 */
+export const GEOMETRY_VARS = Object.freeze({
+  '--sh-row-h': ['rowHeight'],
+  '--sh-gutter': ['gutter'],
+  '--sh-gap': ['gap'],
+  '--sh-rail-w': ['rail', 'defaultWidth'],
+  '--sh-rail-min': ['rail', 'minWidth'],
+  '--sh-rail-max': ['rail', 'maxWidth'],
+  '--sh-center-min': ['centerMin'],
+  '--sh-right-track-min': ['right', 'trackMin'],
+  '--sh-right-overlay-min': ['right', 'overlayMin'],
+  '--sh-edge-gap': ['right', 'edgeGap'],
+  '--sh-content-inset': ['contentInset'],
+  '--sh-breakpoint': ['drawerBreakpoint'],
+});
+
+/** 按 GEOMETRY_VARS 路径取几何值（路径段数组）。 */
+export function geometryValue(path) {
+  return path.reduce((acc, key) => (acc == null ? acc : acc[key]), GEOMETRY);
+}

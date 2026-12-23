@@ -1,5 +1,5 @@
 {
-  "$description": "应用外壳几何唯一真源：数值必须由 bindings 指向的令牌解析得出，契约与令牌不得各写一套",
+  "$description": "应用外壳几何唯一真源：数值必须由 bindings 指向的验收台手写壳私有变量（--cr-*）解析得出，契约与壳不得各写一套",
   "surface": "app-shell",
   "topbarHeight": 56,
   "sidebarWidth": 240,
@@ -9,13 +9,13 @@
     "md": 768,
     "lg": 1024
   },
-  "notes": "数值单位 px；与令牌的 --space-inset-lg / --size-control-lg 保持整数倍关系",
+  "notes": "数值单位 px；bindings 指验收台手写壳 shell.css 顶部声明的 --cr-* 私有变量，值与本契约逐一对应",
   "bindings": {
-    "topbarHeight": "--layout-topbar-height",
-    "sidebarWidth": "--layout-sidebar-width",
-    "contentMaxWidth": "--layout-content-max",
-    "pagePadding": "--layout-page-padding",
-    "breakpoints.md": "--layout-breakpoint-md",
-    "breakpoints.lg": "--layout-breakpoint-lg"
+    "topbarHeight": "--cr-topbar-height",
+    "sidebarWidth": "--cr-sidebar-width",
+    "contentMaxWidth": "--cr-content-max",
+    "pagePadding": "--cr-page-padding",
+    "breakpoints.md": "--cr-breakpoint-md",
+    "breakpoints.lg": "--cr-breakpoint-lg"
   }
 }

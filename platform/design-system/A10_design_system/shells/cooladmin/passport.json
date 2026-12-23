@@ -2,7 +2,7 @@
   "name": "shell",
   "recipe": "cooladmin",
   "version": "0.1.0",
-  "origin": "源 cool-admin-vue@a2d4ee9bbfd6bfce880382f0bf6f8dd8f3397a2d（MIT，厦门闪酷科技）主布局 main/index.vue＋slider/topbar/process/views 整源规格重实现；几何镜像入 tokens ca 组；行业对标 Element Plus admin 侧栏布局与 Ant Pro side layout",
+  "origin": "源 cool-admin-vue@a2d4ee9bbfd6bfce880382f0bf6f8dd8f3397a2d（MIT，厦门闪酷科技）主布局 main/index.vue＋slider/topbar/process/views 整源规格重实现；几何自持于壳 src/geometry.mjs；行业对标 Element Plus admin 侧栏布局与 Ant Pro side layout",
   "license": "MIT（源）；本层规格重实现 internal",
   "updated": "2026-12-22",
   "consumers": [
