@@ -101,6 +101,33 @@ function bootFromDom() {
   try { return JSON.parse(el.textContent || '{}'); } catch { return null; }
 }
 
+function makeCrudClientFactory({ shellTopology, fetchImpl, authHeaders }) {
+  return (resourceName) => createCrudClient({
+    resource: resourceName,
+    baseUrl: shellTopology.apiBase,
+    credentials: shellTopology.credentialsPolicy,
+    fetchImpl,
+    getAuthHeaders: authHeaders,
+  });
+}
+
+function createRuntimeUi(boot, view, initialRows) {
+  return {
+    status: 'success',
+    rows: initialRows,
+    total: boot.state?.total ?? initialRows.length,
+    page: boot.state?.page ?? 1,
+    pageSize: boot.state?.pageSize ?? view.pageSize ?? 20,
+    keyword: '',
+    filters: {},
+    sort: null,
+    deleted: false,
+    selectedIds: [],
+    error: null,
+    live: '',
+  };
+}
+
 /**
  * 挂载通用资源页运行时；依赖全部可注入，Node 单测可只测纯函数。
  */
@@ -124,7 +151,7 @@ export function mountCrudRuntime(options = {}) {
   };
   const shellTopology = resolveShellTopology(boot);
   const apiBase = shellTopology.apiBase;
-  const makeClient = (resourceName) => createCrudClient({ resource: resourceName, baseUrl: apiBase, fetchImpl, getAuthHeaders: authHeaders });
+  const makeClient = makeCrudClientFactory({ shellTopology, fetchImpl, authHeaders });
   const client = makeClient(resource);
   const store = createAppStore();
   const initialRows = Array.isArray(boot.state?.rows) ? boot.state.rows : [];
@@ -135,20 +162,7 @@ export function mountCrudRuntime(options = {}) {
     pageSize: boot.state?.pageSize ?? view.pageSize ?? 20,
   }));
 
-  const ui = {
-    status: 'success',
-    rows: initialRows,
-    total: boot.state?.total ?? initialRows.length,
-    page: boot.state?.page ?? 1,
-    pageSize: boot.state?.pageSize ?? view.pageSize ?? 20,
-    keyword: '',
-    filters: {},
-    sort: null,
-    deleted: false,
-    selectedIds: [],
-    error: null,
-    live: '',
-  };
+  const ui = createRuntimeUi(boot, view, initialRows);
 
   const shell = mountCrudRuntimeShell(doc);
   if (!shell) return null;
@@ -172,8 +186,8 @@ export function mountCrudRuntime(options = {}) {
 
   bindCrudRuntimeEvents(__ctx, { main, doc, dialogEl, subDialogEl, confirmEl, formState });
 
-  renderTable();
   Object.assign(__ctx, { options, doc, win, boot, fetchImpl, XHR, view, resource, relatedViews, maxUploadBytes, authHeaders, shellTopology, apiBase, makeClient, client, store, initialRows, ui, main, tableHost, relatedHost, dialogEl, subDialogEl, confirmEl, liveEl, dialogStack, pendingFiles, formState, subFormState, lastTrigger, a02, focusDoc, focusPolicy, dispatcher, keyboardRouter, dialogA02, live, topDialog, pushDialog, popDialog, renderTable, syncTableOnlySelection, loadPage, showFormErrors, renderFormDialog, hydrateReferenceSelects, loadRelatedSections, openForm, closeFormDialog, askConfirm, openSimpleDialog, rowById, selectedIds, runAction, refreshAfterWrite, openBatchDialog, openImportDialog, exportCsv, replaceDialogWithMessage, openEditDialog, submitMainForm, uploadFile, submitSubForm, handleSubEdit , batchUpdateCrudRecords, buildQuery, coerceFormValue, createCrudRecord, downloadCsv, escapeHtml, exportCrudRecords, formActions, importCrudRecords, loadCrudPage, omitEmpty, renderCrudForm, renderCrudTable, resourceEntry, rowLabel, selectionActions, updateCrudRecord, validateFormValues });
+  renderTable();
   return {
     ui,
     store,

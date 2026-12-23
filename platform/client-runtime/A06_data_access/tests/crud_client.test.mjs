@@ -75,3 +75,27 @@ test('CrudClient：401/403/400 带字段、409 归 ConflictError、500 缺省文
   assert.throws(() => new CrudClient({ resource: '' }), /resource/);
   assert.throws(() => new CrudClient({ resource: 'x', fetchImpl: null }), /fetch/);
 });
+
+test('CrudClient：凭证策略默认 same-origin，显式 include/omit 透传，非法值抛 TypeError', async () => {
+  const { fetchImpl, calls } = mockFetch(() => ({ status: 200, body: { rows: [] } }));
+
+  const defaultClient = new CrudClient({ resource: 'products', fetchImpl });
+  await defaultClient.page({});
+  assert.equal(defaultClient.credentials, 'same-origin');
+  assert.equal(calls.at(-1).init.credentials, 'same-origin');
+
+  const includeClient = new CrudClient({ resource: 'products', credentials: 'include', fetchImpl });
+  await includeClient.page({});
+  assert.equal(includeClient.credentials, 'include');
+  assert.equal(calls.at(-1).init.credentials, 'include');
+
+  const omitClient = new CrudClient({ resource: 'products', credentials: 'omit', fetchImpl });
+  await omitClient.page({});
+  assert.equal(omitClient.credentials, 'omit');
+  assert.equal(calls.at(-1).init.credentials, 'omit');
+
+  assert.throws(
+    () => new CrudClient({ resource: 'products', credentials: 'cross-site' }),
+    /CrudClient credentials 取值须为 same-origin \/ include \/ omit/,
+  );
+});

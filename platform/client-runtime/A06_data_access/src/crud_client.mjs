@@ -21,6 +21,9 @@ function actionUrl(baseUrl, resource, verb) {
   return `${base}/${name}/${verb}`;
 }
 
+// fetch 凭证策略取值与 WHATWG Fetch 规范 credentials 枚举一致。
+const VALID_CREDENTIALS = Object.freeze(['same-origin', 'include', 'omit']);
+
 export class CrudClient {
   /**
    * @param {{
@@ -29,6 +32,7 @@ export class CrudClient {
    *   fetchImpl?: typeof fetch,
    *   headers?: Record<string,string>,
    *   getAuthHeaders?: () => (Record<string,string>|Promise<Record<string,string>>),
+   *   credentials?: 'same-origin'|'include'|'omit',
    * }} options
    */
   constructor(options = {}) {
@@ -40,6 +44,11 @@ export class CrudClient {
     if (typeof this.fetchImpl !== 'function') throw new TypeError('CrudClient 需要 fetch 实现或 fetchImpl');
     this.headers = options.headers ?? {};
     this.getAuthHeaders = options.getAuthHeaders;
+    const credentials = options.credentials ?? 'same-origin';
+    if (!VALID_CREDENTIALS.includes(credentials)) {
+      throw new TypeError(`CrudClient credentials 取值须为 ${VALID_CREDENTIALS.join(' / ')}`);
+    }
+    this.credentials = credentials;
   }
 
   async call(verb, payload = {}) {
@@ -49,7 +58,7 @@ export class CrudClient {
     const response = await this.fetchImpl(url, {
       method: 'POST',
       headers,
-      credentials: 'same-origin',
+      credentials: this.credentials,
       body: JSON.stringify(payload ?? {}),
     });
     let data = null;

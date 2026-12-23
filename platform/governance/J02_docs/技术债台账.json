@@ -160,6 +160,78 @@
       "due": "2027-06-21",
       "source_adr": "ADR-0051",
       "status": "accepted"
+    },
+    {
+      "id": "TD-0014",
+      "title": "PT-12 AI 能力未落地：G01/G02 无实现、G03–G09 为骨架 planned",
+      "principal": "ai-platform 目前仅骨架与 planned 标记；缺模型网关端口契约、密钥位接线、向量库/嵌入适配、沙箱、评测准入与训练 API 适配。",
+      "interest_metric": "真实项目需要 AI 能力时只能临时外挂调用，绕开平台端口与测试矩阵；PT-12 无法升 verified。",
+      "repair_trigger": "出现明确需要 AI 能力的真实项目或用户立项 PT-12 时；或到期复审。",
+      "owner": "ai-platform 系统 / G 域",
+      "risk_acceptor": "治理者",
+      "due": "2027-06-23",
+      "source_adr": "ADR-0052",
+      "status": "accepted"
+    },
+    {
+      "id": "TD-0015",
+      "title": "数据侧缺口：E02 唯一约束声明位、E08 多租户迁移、E09 CDC、外部引擎真实集成",
+      "principal": "E02 未提供唯一约束声明位；E08 缺 schema-per-tenant/db-per-tenant 迁移；E09 无 CDC；E06/E03/E07/E05 仅内存实现，postgres/turso/remote 真实驱动集成测试缺凭据。",
+      "interest_metric": "多租户物理隔离与外部数据库接入时需在层外补迁移/约束逻辑；外部引擎无法端到端验收。",
+      "repair_trigger": "出现多租户隔离或外部数据库上线项目时；或获得 CI 数据库凭据时。",
+      "owner": "data 系统 / E04·E08·E09",
+      "risk_acceptor": "治理者",
+      "due": "2027-06-23",
+      "source_adr": "ADR-0052",
+      "status": "accepted"
+    },
+    {
+      "id": "TD-0016",
+      "title": "交付与许可缺口：I04 制品指纹/SBOM、I08 多环境晋升、I09 IaC、I05 overlay/域名/备份、门户模块提示",
+      "principal": "I04 未做独立制品指纹与许可清单/SBOM/NOTICES；I08 多环境晋升与 I09 IaC 模板未实现；I05 缺两段实例 overlay/自定义域名/备份；developer-portal module.json 可选 hint 缺两视图名。",
+      "interest_metric": "正式上线与合规审计需要手工补制品清单、环境晋升和基础设施脚本；多环境一致性靠人工。",
+      "repair_trigger": "首个公网项目进入正式发布或需要多环境晋升/审计时；或到期复审。",
+      "owner": "delivery 系统 / I04·I05·I08·I09 / J08",
+      "risk_acceptor": "治理者",
+      "due": "2027-06-23",
+      "source_adr": "ADR-0052",
+      "status": "accepted"
+    },
+    {
+      "id": "TD-0017",
+      "title": "身份与运行支撑缺口：Argon2id 升级、OIDC 真实网关、H01 OTLP 导出器、H04 策略宿主接线",
+      "principal": "本地口令当前为 F07 PBKDF2-HMAC-SHA256，未升级 Argon2id；OIDC 仅 planned 骨架无真实交换/验签驱动；H01 追踪为内存件缺 OTLP 导出器；H04 安全头/CORS/Origin 纯策略尚未由 host 中间件统一切接（host 目前有 topology-cors 独立实现）。",
+      "interest_metric": "身份安全基线、外部身份接入与真实可观测性上线时需额外适配；两套 CORS 口径存在漂移风险。",
+      "repair_trigger": "首个对外公网项目上线前，或接入企业身份/真实监控时；或到期复审。",
+      "owner": "iam/F04 / cross-cutting/H01·H04 / host/C05",
+      "risk_acceptor": "治理者",
+      "due": "2027-06-23",
+      "source_adr": "ADR-0052",
+      "status": "accepted"
+    },
+    {
+      "id": "TD-0018",
+      "title": "端侧与外部集成缺口：同步门面统一、F05 multipart/桶级 content-type、F06 重试退避装配、A06 远端透传",
+      "principal": "端侧离线同步门面未统一；F05 缺 multipart 上传与桶级 content-type 白名单；F06 重试退避需装配层接 F01/H05；A06 远端数据源与离线客户端仅部分透传。",
+      "interest_metric": "移动端离线同步与大文件上传/邮件重试场景需项目侧临时适配；跨端体验与重试策略不一致。",
+      "repair_trigger": "移动端离线项目或对象存储/邮件大规模使用真实项目启动时；或到期复审。",
+      "owner": "client-runtime/A04·A06·A09 / integration/F05·F06",
+      "risk_acceptor": "治理者",
+      "due": "2027-06-23",
+      "source_adr": "ADR-0052",
+      "status": "accepted"
+    },
+    {
+      "id": "TD-0019",
+      "title": "热铁盒 serverless 能力未实测（出站 HTTP/TCP、超时/内存/包体积、npm 依赖、定时触发）",
+      "principal": "部署特性矩阵 hostingForms.serverless.provides 对应项保持 unknown；未经官方文档或实测确认，不填 true/false。",
+      "interest_metric": "首个热铁盒云函数部署时可能发现能力不满足选型，需要临时改装配或换载体。",
+      "repair_trigger": "首次部署热铁盒 serverless 前必须实测并回填矩阵与测试；或到期复审。",
+      "owner": "delivery/I05 / 平台工程",
+      "risk_acceptor": "治理者",
+      "due": "2027-01-31",
+      "source_adr": "ADR-0052",
+      "status": "accepted"
     }
   ]
 }

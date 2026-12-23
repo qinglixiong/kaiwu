@@ -4,7 +4,7 @@ import {
   buildCrudView, renderCrudTable, renderCrudForm, renderCrudRuntimePage,
 } from '../src/index.mjs';
 import {
-  filtersFromValues, buildQuery, nextSort, coerceFormValue, validateFormValues,
+  filtersFromValues, buildQuery, nextSort, coerceFormValue, validateFormValues, mountCrudRuntime,
 } from '../src/crud-runtime.client.mjs';
 import { defineResourceContract, systemAdminContractsByName } from '#b07';
 
@@ -123,4 +123,77 @@ test('S28 运行时整页：注入 boot JSON 与模块脚本，转义脚本闭�
   assert.match(html, /\\u003c\/script>/);
   assert.match(html, /data-role="crud-dialog"/);
   assert.match(html, /data-role="live"/);
+});
+
+// 最小 DOM 桩：仅满足挂载期外壳装配与事件注册，不模拟真实布局。
+function fakeEl() {
+  const el = {
+    dataset: {},
+    children: [],
+    innerHTML: '',
+    addEventListener() {},
+    removeEventListener() {},
+    focus() {},
+    showModal() {},
+    close() {},
+    contains: () => true,
+    querySelector: () => fakeEl(),
+    querySelectorAll: () => [],
+    appendChild(child) { this.children.push(child); },
+    setAttribute() {},
+  };
+  return el;
+}
+function fakeDoc() {
+  const main = fakeEl();
+  return {
+    getElementById: (id) => (id === 'main' ? main : null),
+    createElement: () => fakeEl(),
+    addEventListener() {},
+    activeElement: null,
+  };
+}
+
+test('S28 运行时装配：拓扑凭证策略由 resolveShellTopology 单一事实源透传到 fetch', async () => {
+  const contract = defineResourceContract({
+    name: 'notes', title: '备注',
+    fields: [{ name: 'title', label: '标题', type: 'string', required: true }],
+  });
+  const view = buildCrudView(contract, { can: () => true });
+
+  async function mount(boot) {
+    const fetchCalls = [];
+    const runtime = mountCrudRuntime({
+      boot,
+      document: fakeDoc(),
+      fetchImpl: async (url, init) => {
+        fetchCalls.push({ url, init });
+        return { ok: true, status: 200, text: async () => '{"rows":[],"total":0}' };
+      },
+    });
+    return { runtime, fetchCalls };
+  }
+
+  // full-separated：跨域配对，凭证 include，apiBase 一并透传
+  const separated = await mount({ resource: 'notes', view, topology: 'full-separated', apiBase: 'https://api.example.test' });
+  assert.ok(separated.runtime);
+  assert.equal(separated.runtime.client.baseUrl, 'https://api.example.test');
+  assert.equal(separated.runtime.client.credentials, 'include');
+  await separated.runtime.client.page({});
+  assert.equal(separated.fetchCalls.at(-1).init.credentials, 'include');
+
+  // full-integrated（默认）：同源装配，凭证 same-origin
+  const integrated = await mount({ resource: 'notes', view });
+  assert.ok(integrated.runtime);
+  assert.equal(integrated.runtime.client.baseUrl, '/api');
+  assert.equal(integrated.runtime.client.credentials, 'same-origin');
+  await integrated.runtime.client.page({});
+  assert.equal(integrated.fetchCalls.at(-1).init.credentials, 'same-origin');
+
+  // client-only：无后端配对，凭证 omit
+  const clientOnly = await mount({ resource: 'notes', view, topology: 'client-only' });
+  assert.ok(clientOnly.runtime);
+  assert.equal(clientOnly.runtime.client.credentials, 'omit');
+  await clientOnly.runtime.client.page({});
+  assert.equal(clientOnly.fetchCalls.at(-1).init.credentials, 'omit');
 });
