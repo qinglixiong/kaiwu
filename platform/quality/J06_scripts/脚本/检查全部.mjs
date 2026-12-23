@@ -34,11 +34,12 @@ const fixFirst = process.argv.includes('--fix');
 const fastMode = process.argv.includes('--fast');
 const BUILD_DIR = 'delivery/I01_build';
 
-/* 运行预算与并发参数（必须早于 rebuild/受影响映射使用，避免 TDZ） */
+/* 运行预算与并发参数（必须早于 rebuild/受影响映射使用，避免 TDZ）
+   默认常量与 governance/J03_rules/门禁元数据.json budgets 一致（2026-12-24 P95×1.2 重标定：22s / 165s / 25s / 195s） */
 const POOL = Math.max(1, Number(process.env.KAIWU_POOL || 6));
-const STEP_TIMEOUT = Math.max(1000, Number(process.env.KAIWU_STEP_TIMEOUT_MS || 135000));
-const SOFT_STEP_MS = Math.max(1000, Number(process.env.KAIWU_SOFT_STEP_MS || 45000));
-const SOFT_TOTAL_MS = Math.max(1000, Number(process.env.KAIWU_SOFT_TOTAL_MS || (fastMode ? 3000 : 50000)));
+const STEP_TIMEOUT = Math.max(1000, Number(process.env.KAIWU_STEP_TIMEOUT_MS || 165000));
+const SOFT_STEP_MS = Math.max(1000, Number(process.env.KAIWU_SOFT_STEP_MS || 22000));
+const SOFT_TOTAL_MS = Math.max(1000, Number(process.env.KAIWU_SOFT_TOTAL_MS || (fastMode ? 25000 : 195000)));
 const BROKER_RE = /CODEBUDDY_BROKER_(DENY|PROTOCOL_ERROR)|Broker records exceeded/g;
 const REPO_ROOT = path.resolve(root, '..');
 const startedAt = Date.now();
@@ -258,10 +259,13 @@ if (process.argv.includes('--status-report')) {
 /* --fix：先按登记重建全部生成物（构建脚本登记门禁保证"登记=可重建"），再走检查。
    目的：改一处源 → 不用人肉「重建→再检查」两段往返，一轮就能给出结论。 */
 function rebuild() {
+  /* 即使 --quiet 也透传重建进度到 stderr，避免提交钩子长时间零输出看起来像卡死 */
+  const rebuildStdio = quiet ? ['ignore', 'pipe', 'inherit'] : 'inherit';
+  console.error('▶ 重建生成物（build-all + derived-project）…');
   /* 只调编排入口：它扫 generators 下各包的 config.json 排依赖序，不认具体产物名 */
   const r = spawnSync(process.execPath, [path.join(root, BUILD_DIR, 'build-all.mjs')], {
     cwd: root,
-    stdio: quiet ? 'pipe' : 'inherit',
+    stdio: rebuildStdio,
     timeout: STEP_TIMEOUT,
   });
   if (r.status !== 0) {
@@ -270,7 +274,8 @@ function rebuild() {
   }
   const repoRoot = path.resolve(root, '..');
   const derivedScript = path.join(root, 'delivery/I01_build/generators/derived-project/build.mjs');
-  spawnSync(process.execPath, [derivedScript], { cwd: repoRoot, stdio: quiet ? 'pipe' : 'inherit', timeout: STEP_TIMEOUT });
+  spawnSync(process.execPath, [derivedScript], { cwd: repoRoot, stdio: rebuildStdio, timeout: STEP_TIMEOUT });
+  console.error('✓ 重建生成物完成');
 }
 
 if (fixFirst) rebuild();

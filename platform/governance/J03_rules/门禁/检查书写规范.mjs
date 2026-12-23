@@ -18,11 +18,14 @@
 //     R-NAME-01 导出短缩写：cockpit/storefront shared/ui 与 platform/**/src 的单/双字母等短导出。
 //     R-NAME-03 宿主 action 动词受控：action 键名词段作动词（accounts.password/accounts.role 为待迁移存量白名单）。
 //     R-COMPLEX-01 复杂度：文件>500 行、单函数>80 行、单文件导出>25；纯 export…from 桶文件豁免。
+//     R-COMPLEX-02 治理域体量：门禁脚本≤500 行、治理域 JSON≤800 行、Markdown 正本≤600 行；
+//                 存量超预算文件走基线只减不增报告型，新增违规即红；带 generatedBy 的自动生成 JSON 豁免。
 //     R-ERR-03 空 catch：catch 块体仅空白。
 //     R-FMT-01 极简格式：行尾空白、文件末尾缺换行、Tab 缩进（模板字符串内不计）；仅报告不自动修复。
 //
 // 度量卡（R-COMPLEX-01，L2 启发式阈值）：唯一真源＝governance/J03_rules/门禁元数据.json 的 rules["R-COMPLEX-01"]
-//   与 thresholds；本文件不抄具体出处数字，改口径只改元数据一处。
+//   与 thresholds；R-COMPLEX-02 的预算与存量基线同源于该元数据 rules["R-COMPLEX-02"]；
+//   本文件不抄具体出处数字，改口径只改元数据一处。
 //
 // 用法：
 //   node platform/governance/J03_rules/门禁/检查书写规范.mjs
@@ -386,6 +389,55 @@ function scanRCOMPLEX01(serverFiles) {
   return { count: over500.length + overFunc.length + overExports.length, filesScanned: fileCount, over500, overFunc, overExports };
 }
 
+function loadGateMeta() {
+  const p = path.join(platformRoot, 'governance/J03_rules/门禁元数据.json');
+  try { return JSON.parse(fs.readFileSync(p, 'utf8')); }
+  catch (e) { console.error(`✗ 门禁元数据解析失败：${rel(p)}：${e.message}`); process.exit(1); }
+}
+
+/* R-COMPLEX-02：治理域自身体量（预算与存量基线均由门禁元数据.json 派生） */
+function scanRCOMPLEX02(meta) {
+  const rule = meta.rules?.['R-COMPLEX-02'] || {};
+  const budgets = rule.budgets || {};
+  const baselineFiles = rule.baseline?.files || {};
+  const govDir = path.join(platformRoot, 'governance');
+  const norm = (p) => rel(p).replace(/^platform\//, '');
+  const newOver = [], baselineOver = [], baselineCleared = [];
+  let filesScanned = 0;
+  for (const f of walk(govDir, { exts: ['.mjs', '.json', '.md'] })) {
+    const t = readText(f); if (t == null) continue;
+    const r = norm(f);
+    let budget, kind;
+    if (r.endsWith('.mjs') && r.startsWith('governance/J03_rules/门禁/')) {
+      budget = budgets.gateScriptLines; kind = '门禁脚本';
+    } else if (r.endsWith('.json')) {
+      if (/"generatedBy"\s*:/.test(t)) continue; // 自动生成 JSON 豁免
+      budget = budgets.governanceJsonLines; kind = '治理域 JSON';
+    } else if (r.endsWith('.md')) {
+      budget = budgets.governanceMarkdownLines; kind = 'Markdown 正本';
+    } else continue;
+    if (!Number.isFinite(budget)) continue;
+    filesScanned++;
+    const lines = (t.match(/\n/g) || []).length; // wc -l 口径
+    if (lines > budget) {
+      const item = { file: r, kind, lines, budget, baselineLines: baselineFiles[r] ?? null };
+      if (Object.hasOwn(baselineFiles, r)) baselineOver.push(item);
+      else newOver.push(item);
+    }
+  }
+  for (const r of Object.keys(baselineFiles)) {
+    if (!baselineOver.some((x) => x.file === r)) baselineCleared.push(r);
+  }
+  return {
+    count: newOver.length,
+    filesScanned,
+    newOver,
+    baselineOver,
+    baselineCleared,
+    note: '治理域体量存量基线只减不增；新增超预算文件即红。',
+  };
+}
+
 function scanRERR03(serverFiles) {
   const files = [
     ...walk(path.join(platformRoot), { exts: ['.mjs'] }).filter((f) => /\/src\//.test(f)),
@@ -457,6 +509,7 @@ function scanRFMT01() {
 /* ---------------- 汇总扫描 ---------------- */
 function scanAll() {
   const serverFiles = scanServerFiles();
+  const govComplex = scanRCOMPLEX02(loadGateMeta());
   const rules = {
     'R-ERR-01': { strong: true, ...scanRERR01(serverFiles), note: '裸 throw new Error 只减不增；迁移到 ActionError 后为 0。' },
     'R-SEC-01': { strong: true, ...scanRSEC01(serverFiles), note: '写动作守卫只减不增；28 个 action 迁移为对象形态+run+require/self 后为 0。' },
@@ -466,10 +519,11 @@ function scanAll() {
     'R-NAME-01': { strong: false, ...scanRNAME01(), note: '导出短缩写存量只减不增；h/i/j/e 为框架惯例白名单。' },
     'R-NAME-03': { strong: false, ...scanRNAME03(serverFiles), note: '名词段作动词的 action 键存量只减不增；accounts.password/accounts.role 为待迁移白名单。' },
     'R-COMPLEX-01': { strong: false, ...scanRCOMPLEX01(serverFiles), note: '复杂度报告型存量只减不增；桶文件（纯 export…from）豁免。' },
+    'R-COMPLEX-02': { strong: false, ...govComplex },
     'R-ERR-03': { strong: false, ...scanRERR03(serverFiles), note: '空 catch 存量只减不增。' },
     'R-FMT-01': { strong: false, ...scanRFMT01(), note: '极简格式仅报告不自动修复；存量只减不增。' },
   };
-  return { rules, serverCount: serverFiles.length };
+  return { rules, serverCount: serverFiles.length, govScanned: govComplex.filesScanned };
 }
 
 /* ---------------- 基线读写 ---------------- */
@@ -495,7 +549,7 @@ function writeBaseline(result) {
 }
 
 /* ---------------- 报告输出 ---------------- */
-const ORDER = ['R-ERR-01', 'R-SEC-01', 'R-SEC-02', 'R-DUP-01', 'R-AUDIT-01', 'R-NAME-01', 'R-NAME-03', 'R-COMPLEX-01', 'R-ERR-03', 'R-FMT-01'];
+const ORDER = ['R-ERR-01', 'R-SEC-01', 'R-SEC-02', 'R-DUP-01', 'R-AUDIT-01', 'R-NAME-01', 'R-NAME-03', 'R-COMPLEX-01', 'R-COMPLEX-02', 'R-ERR-03', 'R-FMT-01'];
 const RULE_TITLE = {
   'R-ERR-01': '裸错误 throw new Error',
   'R-SEC-01': '写动作守卫',
@@ -505,6 +559,7 @@ const RULE_TITLE = {
   'R-NAME-01': '导出短缩写',
   'R-NAME-03': '宿主 action 动词受控',
   'R-COMPLEX-01': '复杂度报告',
+  'R-COMPLEX-02': '治理域体量（脚本/JSON/Markdown 行数）',
   'R-ERR-03': '空 catch',
   'R-FMT-01': '极简格式',
 };
@@ -512,7 +567,7 @@ function cap(arr, n = 12) { return arr.length > n ? [...arr.slice(0, n), `…另
 
 function printReport(result, baseline) {
   console.log('书写规范检查报告（审计报告 §6；存量基线只减不增，先报告后阻断）');
-  console.log(`扫描 projects/*/server.mjs ${result.serverCount} 个；基线：${baseline ? baseline.schema : '缺失（--write-baseline 生成）'}`);
+  console.log(`扫描 projects/*/server.mjs ${result.serverCount} 个、治理域文件 ${result.govScanned} 个；基线：${baseline ? baseline.schema : '缺失（--write-baseline 生成）'}`);
   for (const id of ORDER) {
     const r = result.rules[id];
     const base = baseline?.rules?.[id]?.count ?? 0;
@@ -551,6 +606,11 @@ function printDetails(id, r) {
       emit(r.over500, (f) => `文件 >500 行：${f.file}（${f.lines}）`);
       emit(r.overFunc, (f) => `函数 >80 行：${f.file}:${f.line} ${f.name}（${f.lines} 行）`);
       emit(r.overExports, (f) => `导出 >25：${f.file}（${f.exports}）`);
+      break;
+    case 'R-COMPLEX-02':
+      emit(r.newOver, (f) => `新增超预算：${f.kind} ${f.file}（${f.lines} > ${f.budget}）`);
+      emit(r.baselineOver, (f) => `存量基线：${f.kind} ${f.file}（${f.lines} > ${f.budget}，基线 ${f.baselineLines}）`);
+      emit(r.baselineCleared, (f) => `基线已收敛：${f}`);
       break;
     case 'R-ERR-03':
       emit(r.files, (f) => `${f.file} ×${f.count}（行 ${f.lines.join(',')}）`);
@@ -598,7 +658,7 @@ function main() {
     process.exit(1);
   }
   const totalCur = ORDER.reduce((n, id) => n + result.rules[id].count, 0);
-  console.log(`\n✓ 书写规范检查通过：10 条规则当前合计 ${totalCur} 项，均未超基线（强规则迁移完成后重跑 --write-baseline 归零）。`);
+  console.log(`\n✓ 书写规范检查通过：${ORDER.length} 条规则当前合计 ${totalCur} 项，均未超基线（强规则迁移完成后重跑 --write-baseline 归零）。`);
 }
 
 export { scanAll, parseActions, scanServerFiles, baselineFile, ORDER };

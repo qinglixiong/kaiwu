@@ -5,7 +5,7 @@
 //   1) 元数据 schema/条目完整、每条 L2 规则有出处引用；
 //   2) anchors 指向的条款在位；规则清单正文无「当前 N」静态读数；
 //   3) 调度器保留超时/取消/精准单跑/遥测/预算/异步非阻塞不变量，且预算常量与元数据一致；
-//   4) 观察型读数：门禁脚本出处与负例自测覆盖率（不阻断）。
+//   4) 观察型读数：治理域门禁脚本「头部标出处率」「含负例自测率」（L3 不阻断，目标与可验证信号见元数据 observations）。
 // 用法：node governance/J03_rules/门禁/检查度量口径.mjs
 import fs from 'node:fs';
 import path from 'node:path';
@@ -106,7 +106,18 @@ for (const [file, why] of [
   }
 }
 
-/* 观察型读数：出处与负例自测覆盖，不阻断 */
+/* 观察型读数（L3，不阻断）：治理域门禁脚本「头部标出处率」「含负例自测率」
+   目标方向与可验证信号由元数据 observations 登记，此处派生校验并只打印读数。 */
+const observations = meta.observations || [];
+for (const id of ['OBS-GOV-SOURCE', 'OBS-GOV-SELFTEST']) {
+  const o = observations.find((x) => x.id === id);
+  if (!o) { errors.push(`元数据 observations 缺 ${id}`); continue; }
+  if (o.level !== 'L3' || o.blocking !== false) errors.push(`观察项 ${id} 须 level=L3、blocking=false`);
+  for (const k of ['metric', 'scope', 'targetDirection', 'verifiableSignal', 'source', 'date']) {
+    if (!o[k]) errors.push(`观察项 ${id} 缺 ${k}（目标方向与可验证信号须可核对）`);
+  }
+}
+if (!read(WRITING).includes('门禁元数据.json')) errors.push(`${WRITING} 未从门禁元数据.json 派生治理域体量预算`);
 const gateDir = path.join(platformRoot, 'governance/J03_rules/门禁');
 let total = 0, sourced = 0, selfTested = 0;
 for (const f of fs.readdirSync(gateDir).filter((n) => n.endsWith('.mjs'))) {
@@ -115,6 +126,7 @@ for (const f of fs.readdirSync(gateDir).filter((n) => n.endsWith('.mjs'))) {
   if (/出处|来源|对标|依据|度量卡|McCabe|WCAG|门禁元数据/.test(text.split('\n').slice(0, 32).join('\n'))) sourced++;
   if (/--self-test|负例/.test(text)) selfTested++;
 }
+const pct = (n) => total ? `${((n / total) * 100).toFixed(1)}%` : '0.0%';
 
 if (errors.length) {
   console.error(`度量口径检查失败（${errors.length} 项）：`);
@@ -123,4 +135,5 @@ if (errors.length) {
 }
 const govAnchors = (meta.anchors || []).filter((a) => a.groups?.includes('governance')).length;
 console.log(`度量口径检查通过：${(meta.anchors || []).length} 唯一条款锚点（本脚本守 governance ${govAnchors} 条）、${Object.keys(meta.thresholds || {}).length} 出处、${Object.keys(meta.rules || {}).length} 规则等级均由元数据派生`);
-console.log(`  · 观察：门禁脚本 ${total} 个，头部标出处/度量卡 ${sourced} 个，含负例/自测 ${selfTested} 个（L3 报告，不阻断）`);
+console.log(`  · 观察：治理域门禁脚本 ${total} 个，头部标出处率 ${sourced}/${total}（${pct(sourced)}）、含负例自测率 ${selfTested}/${total}（${pct(selfTested)}）（L3 报告，不阻断）`);
+for (const o of observations) console.log(`  · ${o.id} 目标方向：${o.targetDirection}`);

@@ -15,5 +15,7 @@ jobs:
           node-version: '22'
       - name: PR 交接回执（归口回执＋卡号）
         run: node platform/quality/J06_scripts/脚本/检查PR回执.mjs
+      - name: 开发契约 Schema 与样例校验
+        run: node platform/delivery/I01_build/tools/validate-schemas.mjs --ci
       - name: 统一检查（质量门）
         run: node platform/quality/J06_scripts/脚本/检查全部.mjs --status
