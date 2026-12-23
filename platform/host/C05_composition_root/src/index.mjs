@@ -6,8 +6,26 @@ export {
   createStoreRegistry,
   defineRoutes,
 } from './routing.mjs';
-export { DEPLOYMENT_KINDS, DEPLOYMENT_PROFILES, profileFor } from './deployment.mjs';
-export { normalizeAdapter, isCompatible, eligibleVariants, selectVariant } from './compatibility.mjs';
+export {
+  DEPLOYMENT_KINDS,
+  DEPLOYMENT_PROFILES,
+  profileFor,
+  TOPOLOGY_KINDS,
+  TOPOLOGY_PROFILES,
+  topologyFor,
+  ASSEMBLY_TOPOLOGIES,
+  resolveAssemblyTopology,
+} from './deployment.mjs';
+export {
+  normalizeAdapter,
+  isCompatible,
+  eligibleVariants,
+  selectVariant,
+  CAPABILITY_KEYS,
+  capabilitiesOf,
+  instanceCompatible,
+  checkCombination,
+} from './compatibility.mjs';
 export { LIFECYCLE_TRANSITIONS, createLifecycle } from './lifecycle.mjs';
 export { CompositionError, isCompositionError } from './errors.mjs';
 

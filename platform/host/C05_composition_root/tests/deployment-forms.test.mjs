@@ -8,8 +8,25 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DEPLOYMENT_KINDS, DEPLOYMENT_PROFILES, profileFor } from '../src/deployment.mjs';
-import { isCompatible, eligibleVariants, selectVariant } from '../src/compatibility.mjs';
+import {
+  DEPLOYMENT_KINDS,
+  DEPLOYMENT_PROFILES,
+  profileFor,
+  TOPOLOGY_KINDS,
+  TOPOLOGY_PROFILES,
+  topologyFor,
+  resolveAssemblyTopology,
+} from '../src/deployment.mjs';
+import {
+  isCompatible,
+  eligibleVariants,
+  selectVariant,
+  CAPABILITY_KEYS,
+  capabilitiesOf,
+  instanceCompatible,
+  checkCombination,
+} from '../src/compatibility.mjs';
+import { composeApplication } from '../src/composition-root.mjs';
 import { CompositionError } from '../src/errors.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -131,4 +148,180 @@ test('选件缺省取兼容默认件；显式点名不兼容件报 ADAPTER_INCOM
 
   const eligible = eligibleVariants(edge, group);
   assert.deepEqual(Object.keys(eligible), ['remote'], 'edge 兼容集合只含远程件');
+});
+
+/* ---------------- 拓扑轴：前后端组装关系（与载体正交） ---------------- */
+
+test('拓扑轴：5 种拓扑的 hasServer / serverKind / frontendPairing 取值正确', () => {
+  const expected = {
+    'client-only': [false, 'none', 'none'],
+    function: [true, 'request-scoped', 'separate'],
+    'edge-function': [true, 'request-scoped', 'separate'],
+    'full-integrated': [true, 'always-on', 'same-origin'],
+    'full-separated': [true, 'always-on', 'separate'],
+  };
+  assert.deepEqual([...TOPOLOGY_KINDS].sort(), Object.keys(expected).sort());
+  assert.deepEqual(Object.keys(TOPOLOGY_PROFILES), [...TOPOLOGY_KINDS]);
+  for (const [id, [hasServer, serverKind, frontendPairing]] of Object.entries(expected)) {
+    const topo = topologyFor(id);
+    assert.equal(topo.hasServer, hasServer, `${id} hasServer`);
+    assert.equal(topo.serverKind, serverKind, `${id} serverKind`);
+    assert.equal(topo.frontendPairing, frontendPairing, `${id} frontendPairing`);
+  }
+});
+
+test('装配拓扑：integrated=同进程同端口同源（cors=false）；separated=只装 API+CORS（cors=true）', () => {
+  const integrated = resolveAssemblyTopology('integrated');
+  assert.equal(integrated.mode, 'integrated');
+  assert.equal(integrated.hasServer, true);
+  assert.equal(integrated.serverKind, 'always-on');
+  assert.equal(integrated.frontendPairing, 'same-origin');
+  assert.equal(integrated.cors, false);
+
+  const separated = resolveAssemblyTopology('separated');
+  assert.equal(separated.mode, 'separated');
+  assert.equal(separated.hasServer, true);
+  assert.equal(separated.serverKind, 'always-on');
+  assert.equal(separated.frontendPairing, 'separate');
+  assert.equal(separated.cors, true);
+});
+
+test('装配拓扑：未知形态拒绝（TOPOLOGY_UNKNOWN）', () => {
+  assert.throws(
+    () => resolveAssemblyTopology('cross-tenant'),
+    (e) => e instanceof CompositionError && e.code === 'TOPOLOGY_UNKNOWN',
+  );
+  assert.throws(
+    () => topologyFor('ghost'),
+    (e) => e instanceof CompositionError && e.code === 'TOPOLOGY_UNKNOWN',
+  );
+});
+
+/* ---------------- 实例级兼容：能力视图 × 适配器 requires ---------------- */
+
+test('能力视图：未核实/未声明能力为 unknown；各画像能力键与矩阵 CAPABILITY_KEYS 对齐', () => {
+  const vm = capabilitiesOf(profileFor('vm'));
+  assert.equal(vm.nodeSqlite, true);
+  assert.equal(vm.browser, false);
+  assert.equal(vm.persistentFs, true);
+
+  const serverless = capabilitiesOf(profileFor('serverless'));
+  assert.equal(serverless.outboundHttp, 'unknown');
+  assert.equal(serverless.nodeSqlite, 'unknown');
+  assert.equal(serverless.browser, false);
+  assert.deepEqual(Object.keys(serverless), [...CAPABILITY_KEYS]);
+
+  const staticProfile = capabilitiesOf(profileFor('static'));
+  assert.equal(staticProfile.browser, true);
+  assert.equal(staticProfile.nodeSqlite, false);
+});
+
+test('实例兼容：serverless 出站 HTTP 未核实 → unknown；vm sqlite → compatible；static 浏览器本地 → compatible；edge sqlite → incompatible', () => {
+  const serverless = profileFor('serverless');
+  assert.equal(instanceCompatible(serverless, { requires: { outboundHttp: true } }).verdict, 'unknown');
+
+  const vm = profileFor('vm');
+  assert.equal(instanceCompatible(vm, { requires: { nodeSqlite: true } }).verdict, 'compatible');
+
+  const staticProfile = profileFor('static');
+  assert.equal(instanceCompatible(staticProfile, { requires: { browser: true } }).verdict, 'compatible');
+
+  const edge = profileFor('edge');
+  const edgeSql = instanceCompatible(edge, { requires: { nodeSqlite: true } });
+  assert.equal(edgeSql.verdict, 'incompatible');
+  assert.deepEqual(edgeSql.missing, ['nodeSqlite']);
+});
+
+/* ---------------- 跨端口组合规则（COMBO-01 ~ COMBO-05） ---------------- */
+
+test('组合规则：client-only 缺浏览器本地可写 primary → COMBO-04', () => {
+  const res = checkCombination({ topology: 'client-only', instances: [] });
+  assert.equal(res.ok, false);
+  assert.ok(res.violations.some((v) => v.ruleId === 'COMBO-04'));
+});
+
+test('组合规则：full-integrated 仅浏览器本地 primary → COMBO-03 与 COMBO-05', () => {
+  const res = checkCombination({
+    topology: 'full-integrated',
+    instances: [{ port: 'store', kind: 'primary', tags: ['writable', 'browser-local'], requires: { browser: true } }],
+  });
+  assert.equal(res.ok, false);
+  assert.ok(res.violations.some((v) => v.ruleId === 'COMBO-03'));
+  assert.ok(res.violations.some((v) => v.ruleId === 'COMBO-05'));
+});
+
+test('组合规则：本地口令认证无可写 primary → COMBO-01', () => {
+  const res = checkCombination({
+    topology: 'full-integrated',
+    instances: [
+      { port: 'auth', tags: ['local-password'] },
+      { port: 'store', kind: 'primary', tags: [], requires: { browser: false } },
+    ],
+  });
+  assert.ok(res.violations.some((v) => v.ruleId === 'COMBO-01'));
+});
+
+test('组合规则：outbox 配无事务/版本写的 primary → COMBO-02', () => {
+  const res = checkCombination({
+    topology: 'full-integrated',
+    instances: [
+      { port: 'store', kind: 'primary', tags: ['writable'], requires: { browser: false } },
+      { port: 'store', tags: ['outbox'] },
+    ],
+  });
+  assert.ok(res.violations.some((v) => v.ruleId === 'COMBO-02'));
+});
+
+test('组合规则：合规组合通过——full-integrated 服务端可写 primary 且具事务；client-only 浏览器本地 primary', () => {
+  const server = checkCombination({
+    topology: 'full-integrated',
+    instances: [{ port: 'store', kind: 'primary', tags: ['writable', 'transaction'], requires: { browser: false } }],
+  });
+  assert.equal(server.ok, true, JSON.stringify(server.violations));
+
+  const browser = checkCombination({
+    topology: 'client-only',
+    instances: [{ port: 'store', kind: 'primary', tags: ['writable', 'browser-local'], requires: { browser: true } }],
+  });
+  assert.equal(browser.ok, true, JSON.stringify(browser.violations));
+});
+
+/* ---------------- 装配接线冒烟：应用根按拓扑装配 ---------------- */
+
+function fakeCatalog() {
+  const fakeSource = {
+    fields: ['id'],
+    async get() { return null; },
+    async list() { return { rows: [] }; },
+    async save() {},
+    async remove() {},
+  };
+  return {
+    clock: { system: () => ({ now: () => 0 }) },
+    ids: { uuid: () => ({ newId: () => 'x' }) },
+    logger: { json: () => ({ info() {}, warn() {}, error() {} }) },
+    stores: { sql: { factory: () => ({ source: fakeSource }), requires: ['sqlite'], default: true } },
+  };
+}
+
+test('装配冒烟：integrated 同源装配；separated 只装 API + CORS（前端独立产物）', async () => {
+  const stores = [{ name: 'primary', kind: 'primary', adapter: 'sql' }];
+
+  const integrated = await composeApplication({
+    deployment: 'vm',
+    adapters: fakeCatalog(),
+    config: { topology: 'integrated', stores },
+  });
+  assert.equal(integrated.topology.mode, 'integrated');
+  assert.equal(integrated.topology.frontendPairing, 'same-origin');
+  assert.equal(integrated.topology.cors, false);
+
+  const separated = await composeApplication({
+    deployment: 'vm',
+    adapters: fakeCatalog(),
+    config: { topology: 'separated', stores },
+  });
+  assert.equal(separated.topology.mode, 'separated');
+  assert.equal(separated.topology.frontendPairing, 'separate');
+  assert.equal(separated.topology.cors, true);
 });

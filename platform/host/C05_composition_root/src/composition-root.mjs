@@ -31,7 +31,7 @@
  *   const accounts = app.context.source('accounts'); // 只认端口，不认识具体适配器
  *   await app.stop();
  */
-import { profileFor } from './deployment.mjs';
+import { profileFor, resolveAssemblyTopology } from './deployment.mjs';
 import { selectVariant, isCompatible } from './compatibility.mjs';
 import { createStoreRegistry, defineRoutes, createSourceResolver, createCrossStorePolicy } from './routing.mjs';
 import { createLifecycle } from './lifecycle.mjs';
@@ -147,6 +147,8 @@ export async function composeApplication(options = {}) {
   if (config === null || typeof config !== 'object') throw new TypeError('config 必须是对象');
   if (!Array.isArray(extraComponents)) throw new TypeError('components 必须是数组');
   const overrides = config.adapters && typeof config.adapters === 'object' ? config.adapters : {};
+  // 装配拓扑：integrated=同进程同端口同源（页面+API+认证一起装）；separated=只装 API + CORS（前端独立产物）
+  const topology = resolveAssemblyTopology(config.topology ?? 'integrated');
 
   // 1) 内核能力端口：Clock / IdGenerator / Logger（先装，供后续适配器使用；兼容性检查选件）
   const clockPicked = selectVariant(profile, adapters.clock, overrides.clock, { capability: 'clock' });
@@ -180,6 +182,7 @@ export async function composeApplication(options = {}) {
 
   return Object.freeze({
     deployment: profile.kind,
+    topology,
     context,
     registry,
     routes: compiledRoutes,
