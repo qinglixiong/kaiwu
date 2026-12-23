@@ -30,11 +30,11 @@ export function buildIconSprite(platformDir) {
     const raw = fs.readFileSync(path.join(dir, file), 'utf8');
     const inner = raw.replace(/^[\s\S]*?<svg[^>]*>/i, '').replace(/<\/svg>\s*$/i, '').trim();
     const id = file.replace(/\.svg$/, '');
-    parts.push(`<symbol id="icon-${id}" viewBox="0 0 24 24">${inner}</symbol>`);
+    parts.push(`<symbol id="icon-${id}" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${inner}</g></symbol>`);
   }
   // 原壳顶栏主题动作图标（lucide sun）；原图标集未纳入时在此补齐
   if (!parts.some((p) => p.includes('id="icon-sun"'))) {
-    parts.push('<symbol id="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></symbol>');
+    parts.push('<symbol id="icon-sun" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></g></symbol>');
   }
   return parts.join('');
 }
