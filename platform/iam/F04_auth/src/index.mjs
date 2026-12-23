@@ -23,3 +23,15 @@ export {
 export {
   createBearerToken, hashToken, createTokenRecordStore, TOKEN_SCOPES, TOKEN_HASH_PREFIX, isValidScope,
 } from './tokens.mjs';
+export {
+  AUTH_PROVIDER_KINDS, AUTH_PROVIDER_STATUSES,
+  localPasswordProvider, oidcProvider,
+  createOidcFacade, createAuthProviderRegistry, createDefaultAuthProviderRegistry,
+  AuthProviderRegistryError, OidcProviderNotConfiguredError,
+} from './providers.mjs';
+export {
+  SESSION_TRANSPORT_MODES,
+  createSessionTransportPolicy, parseBearerToken, extractSessionCredential,
+  buildSessionCookieHeader, requiresOriginCheck, describeSessionTransportPolicy,
+  SessionTransportPolicyError,
+} from './session-transport.mjs';
