@@ -1,79 +1,107 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "d08/capability-declaration.schema.json",
-  "title": "D08 适配器能力声明（Capability Declaration）",
-  "description": "外圈适配器对所实现 D08 端口的自描述：接哪个端口、需要哪些宿主能力（requires）、限制条款、契约测试落点与成熟度状态。兼容性由规则按 provides ⊇ requires 计算，不在声明内手写结论。",
+  "title": "D08 适配器实例能力声明（Capability Declaration，实例级 @2）",
+  "description": "外圈适配器实例对所实现 D08 端口的自描述：端口、角色、引擎、所需宿主能力（requires）、标签（tags）、限制条款、契约测试落点与成熟度状态。兼容性由规则按 provides ⊇ requires 计算，组合规则按选择集合 + 拓扑求值，均不在声明内手写结论。",
   "type": "object",
   "required": [
     "schema",
-    "adapter",
-    "port",
-    "requires",
-    "limits",
-    "contractTest",
-    "status"
+    "instances"
   ],
   "additionalProperties": false,
   "properties": {
     "schema": {
-      "const": "d08/capability-declaration@1"
+      "const": "d08/capability-declaration@2"
     },
-    "adapter": {
-      "type": "string",
-      "pattern": "^[a-z][a-z0-9-]*$",
-      "description": "适配器键，能力内唯一，行业通用 kebab-case"
-    },
-    "port": {
-      "type": "string",
-      "pattern": "^[a-z][a-z0-9-]*$",
-      "description": "D08 端口名，与 contracts/ 下端口契约文件名一致（如 data-source / clock / auth / mail）"
-    },
-    "requires": {
-      "type": "object",
-      "description": "适配器需要的宿主能力；键=能力名，值=是否必需；未列入视为不要求。能力键与宿主 provides 维度同名同义，取值须在 GV-1 矩阵登记的 provides 键集内。",
-      "additionalProperties": {
-        "type": "boolean"
-      },
-      "properties": {
-        "persistentFs": { "type": "boolean", "description": "是否需要可持久化的本地文件系统" },
-        "outboundHttp": { "type": "boolean", "description": "是否需要宿主出站 HTTP 能力" },
-        "outboundTcp": { "type": "boolean", "description": "是否需要宿主原生 TCP 出站能力" },
-        "websocket": { "type": "boolean", "description": "是否需要宿主 WebSocket 长连接能力" },
-        "cronTrigger": { "type": "boolean", "description": "是否需要宿主定时触发能力" },
-        "npmDeps": { "type": "boolean", "description": "是否需要在依赖安装期使用 npm 依赖" },
-        "browser": { "type": "boolean", "description": "是否依赖浏览器侧环境（DOM/IndexedDB 等）" },
-        "platformApi": { "type": "boolean", "description": "是否依赖宿主平台专有 API" },
-        "nodeSqlite": { "type": "boolean", "description": "是否依赖宿主内置 node:sqlite" }
-      }
-    },
-    "limits": {
+    "instances": {
       "type": "array",
-      "description": "限制条款清单（自由文本，陈述适配器的边界与约束）",
+      "minItems": 1,
+      "description": "适配器实例清单；单实例声明数组只放一项。",
       "items": {
-        "type": "string",
-        "minLength": 1
-      }
-    },
-    "contractTest": {
-      "type": "object",
-      "required": ["path"],
-      "additionalProperties": false,
-      "properties": {
-        "path": {
-          "type": "string",
-          "minLength": 1,
-          "description": "契约测试文件相对仓库根路径"
-        },
-        "suite": {
-          "type": "string",
-          "minLength": 1,
-          "description": "套件标识（如 defineDataSourceContractTests 实例名），可选"
+        "type": "object",
+        "required": [
+          "adapter",
+          "port",
+          "kind",
+          "requires",
+          "tags",
+          "status"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "adapter": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$",
+            "description": "实例键，声明内唯一，行业通用 kebab-case"
+          },
+          "port": {
+            "enum": ["store", "auth", "mail", "objectStorage", "event"],
+            "description": "实现的 D08 端口名"
+          },
+          "kind": {
+            "enum": ["primary", "cache", "search", "event", "object", "archive", "replica", "identity-provider", "notifier"],
+            "description": "实例角色"
+          },
+          "engine": {
+            "type": "string",
+            "minLength": 1,
+            "description": "引擎标识（可选；缺省由 adapter 与 port 推定）"
+          },
+          "requires": {
+            "type": "object",
+            "description": "实例需要的宿主能力；键=能力名，值=是否必需；未列入视为不要求。能力键与载体 provides 维度同名同义。",
+            "additionalProperties": false,
+            "properties": {
+              "persistentFs": { "type": "boolean", "description": "是否需要可持久化的本地文件系统" },
+              "outboundHttp": { "type": "boolean", "description": "是否需要宿主出站 HTTP 能力" },
+              "outboundTcp": { "type": "boolean", "description": "是否需要宿主原生 TCP 出站能力" },
+              "websocket": { "type": "boolean", "description": "是否需要宿主 WebSocket 长连接能力" },
+              "cronTrigger": { "type": "boolean", "description": "是否需要宿主定时触发能力" },
+              "npmDeps": { "type": "boolean", "description": "是否需要在依赖安装期使用 npm 依赖" },
+              "browser": { "type": "boolean", "description": "是否依赖浏览器侧环境（DOM/IndexedDB 等）" },
+              "platformApi": { "type": "boolean", "description": "是否依赖宿主平台专有 API" },
+              "nodeSqlite": { "type": "boolean", "description": "是否依赖宿主内置 node:sqlite" }
+            }
+          },
+          "tags": {
+            "type": "array",
+            "description": "能力/角色标签；组合规则按标签求值",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "limits": {
+            "type": ["object", "array"],
+            "description": "限制条款；对象或字符串数组均可，陈述实例的边界与约束",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "contractTest": {
+            "type": "object",
+            "required": ["path"],
+            "additionalProperties": false,
+            "properties": {
+              "path": {
+                "type": "string",
+                "minLength": 1,
+                "description": "契约测试文件相对仓库根路径"
+              },
+              "suite": {
+                "type": "string",
+                "minLength": 1,
+                "description": "套件标识（如 defineDataSourceContractTests 实例名），可选"
+              }
+            }
+          },
+          "status": {
+            "enum": ["verified", "planned", "unknown"],
+            "description": "verified=契约测试通过且宿主能力已核实；planned=已规划/在途，未过契约；unknown=宿主能力未核实，兼容性结论只能为 unknown"
+          }
         }
       }
-    },
-    "status": {
-      "enum": ["verified", "planned", "unknown"],
-      "description": "verified=契约测试通过且宿主能力已核实；planned=已规划/在途，未过契约；unknown=宿主能力未核实，兼容性结论只能为 unknown"
     }
   }
 }
