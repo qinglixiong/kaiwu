@@ -6,7 +6,7 @@
 相关契约：
 - 拓扑轴 × 载体 provides × 适配器实例：见同目录 [`deployment.md`](./deployment.md)（部署形态与能力口径的唯一事实源；本契约只消费其结果，不重复定义载体能力）。
 - 交付包 × 运行位置 × 部署单元/发布方式：见同目录 [`delivery-runtime-matrix.md`](./delivery-runtime-matrix.md)（S71 新增；本契约只管轴 A 构建分段，轴 B 运行位置与轴 C 部署单元/同目录上传/同源/会话由矩阵承接，现有 `target-plan.mjs` 对齐缺口由 S72 收口）。
-- 运行时执行模型差异与开发期可移植红线：见同目录 [`runtime-portability.md`](./runtime-portability.md)（S71B 新增；构建投影前先按其中红线组织业务，转不过去的能力在构建期 fail-fast + 替代建议）。
+- 运行时执行模型差异与开发期可移植红线：见同目录 [`runtime-portability.md`](./runtime-portability.md)（S71B 新增；构建投影前先按其中红线组织业务，转不过去的能力在构建期选降级实现/延迟实现；无实现格列平台缺口，不报开发者错）。
 - 项目能力选用声明：`project.json.systems` 与 `shell.config.mjs`；项目特性画像：`platform/governance/J04_skills/技能/项目特性/SKILL.md`。
 
 单一事实源：
@@ -21,7 +21,7 @@
 
 ## 0. 关联
 
-安全投影（权限×认证×数据端×运行形态、数据端 L0–L3、R1–R5 凭据与授权 fail-fast）见 [`security-projection.md`](./security-projection.md)；构建分段时除运行阶梯/可移植能力外，也必须按该契约校验用例安全元数据与授权模型 ⊆ 目标投影。
+安全投影（权限×认证×数据端×运行形态、数据端 L0–L3、信任模型匹配、R1–R5 平台处理与风险告知）见 [`security-projection.md`](./security-projection.md)；运行自由度/能力向量（C1–C9）与降级实现实现格见 [`runtime-portability.md`](./runtime-portability.md) §0.0/§0-C。构建分段时除运行阶梯/可移植能力外，按目标画像能力向量求解实现格；报告统一为“功能 × 档位实现表 + 运行环境风险告知 + 平台缺口清单”，默认不裁剪任何模块/用例（仅物理无实现/无硬件或用户显式范围才裁）。
 
 ## 1. 三段模型（Build – Release – Run）
 

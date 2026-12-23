@@ -74,7 +74,7 @@
 | S5 | function 热铁盒同目录静态+云函数 | 按实际域名/路由声明：同站目录可能同源；不同函数域名则跨域 | 同源不配 CORS；跨域必须白名单；静态深链回退与函数路径互不吞路由 | 云函数请求级无状态：`stateless-function-token` 或外部会话；不得依赖进程内存 Cookie 会话 | 热铁盒 KV（字符串 ≤65535）或外部库；静态与函数同目录上传不改变运行位置/无状态约束 |
 | S6 | function 静态与函数分属不同平台 | 跨域 | CORS 白名单+凭据；静态侧回退、函数侧超时/重试 | `bearer-authorization` 或 `stateless-function-token` | 外部托管库/KV；两平台各自域名与环境变量 |
 | S7 | edge-function 静态+边缘 | 同平台通常同源；独立域名则跨域 | 按域名声明 CORS/回退；边缘侧不得假设重定向/文件系统 | 无状态令牌；边缘安全存储（若载体提供） | 边缘外置数据库/托管 KV；禁 `nodeSqlite`/`persistentFs`（见 `deployment.md` 禁引擎） |
-| S8 | 静态前端 + 外部中心库（TKB-官网式） | 前端到外部库/对象存储跨域；到同站云函数可能同源 | CORS 白名单；对象存储走私有桶签名/服务端凭证；优先服务端注入密钥，客户端只持公开配置 | Bearer/公开配置 + 服务端密钥 | 外部托管库 Turso、私有 OSS 桶、热铁盒 KV；Turso 属 L0/L1 无 RLS：按用户/角色控权时平台默认自动裁成单机版或选择热铁盒云函数等服务端档位（server-policy），若客户端持库级 token 则生成运行环境风险告知（不阻断，由使用人决策）；完整矩阵与 R1–R5 见 `security-projection.md` |
+| S8 | 静态前端 + 外部中心库（TKB-官网式） | 前端到外部库/对象存储跨域；到同站云函数可能同源 | CORS 白名单；对象存储走私有桶签名/服务端凭证；优先服务端注入密钥，客户端只持公开配置 | Bearer/公开配置 + 服务端密钥 | 外部托管库 Turso、私有 OSS 桶、热铁盒 KV；Turso 属 L0/L1 无 RLS：按用户/角色控权时平台默认降级实现（本机集合+local-policy+outbox/数据包，功能保留）或选择热铁盒云函数等服务端档位（server-policy），若客户端持库级 token 则生成运行环境风险告知（不阻断，由使用人决策）；完整矩阵与 R1–R5 见 `security-projection.md` |
 | S9 | 本机静态 + 可选云函数备份（家居站式） | 核心不适用；备份经云函数时按同站/跨域声明 | 核心无 CORS；备份失败不阻塞本地核心使用 | 核心无登录/本地口令；备份可用匿名/令牌按需 | 主数据 `browser-indexeddb`；可选热铁盒 KV 备份，单条 ≤60000B、保存防抖、DataPort 抽象隔离 |
 
 ## 三、现有一致性核对（S71-TRAITS 审计；S72 整改输入）
@@ -106,9 +106,10 @@
 
 ## 六、安全轴：交付/运行位置 × 数据端 × 授权（S71C：平台处理方式 + 风险告知）
 
-> 完整 21 格组合矩阵（平台处理方式：直接支持 / 自动裁剪到单机版 / 需更高档位 / 平台缺口 + 风险告知）与 R1–R5 规则唯一正本：[`security-projection.md`](./security-projection.md) §三/§四/§3.1。此处只给交付矩阵必须携带的安全轴字段与关键结论，不另写第二套矩阵。
+> 完整 21 格组合矩阵（平台处理方式：直接支持 / 降级实现（默认不裁功能）/ 需更高档位 / 平台缺口：缺降级配方 + 风险告知）与 R1–R5 规则唯一正本：[`security-projection.md`](./security-projection.md) §三/§四/§3.1。此处只给交付矩阵必须携带的安全轴字段与关键结论，不另写第二套矩阵。
 
-- **每个交付/运行位置的目标画像必须声明**：信任模型（本机 device-owner / 共享）与 `provides.security`（能否出站、加密垫片能力、能否注入服务端密钥、支持的认证/授权模型：local-realm/local-policy、server-policy、db-rls-policy、token-scope）与数据端 `rowSecurity/credentialScope/tenantIsolation/directFromBrowser/authIntegration`。
-- **结论**：Turso、MySQL/PG 账号、KV、对象存储 key 属 L0/L1，无原生 RLS → 纯静态按用户/角色控权时平台默认自动裁成单机版（本机集合 + local-policy）或自动选择有服务端的更高档位（server-policy）；只有 L2/L3 数据端才允许带每用户短时令牌的纯静态直连；本机单机档 `local-realm + local-policy` 是一等合法实现；token 作用域只算粗粒度隔离。
-- **平台处理（不做安全硬拒绝）**：R1 = 运行环境风险告知（凭据进入了哪些文件/变量/位置、可用它做什么、后果、使用建议、可选服务端代理/云函数档/RLS 库）；不阻断构建/部署/不强制裁剪/不要求改代码。R2–R4 = 直接支持 / 自动裁剪到单机版 / 需更高档位（默认单机版并出告知）；R5 会话/授权形态由目标画像生成，禁进程内会话。只有技术不可能（缺适配器、编译失败、目标档无此能力且不在保留范围）才裁剪或列平台缺口。
-- **S8 场景修正**：TKB-官网式 = 静态+热铁盒云函数+OSS+Turso，默认 `server-policy` 服务端裁决（Turso 只存数据）；若项目要纯静态直连并保留按用户控权，平台默认自动裁剪到单机版并生成风险告知，或由使用人选择升更高档位。
+- **每个交付/运行位置的目标画像必须声明**：**能力向量 C1–C9**（计算位置/进程生命周期/持久化与查询/网络可达/跨设备协作/信任边界与密钥/外部真实服务/资源上限/渲染宿主；G0–G6 为预设映射，求解按向量）、信任模型（本机 device-owner / 共享）与 `provides.security`（能否出站、加密垫片能力、能否注入服务端密钥、支持的认证/授权模型：local-realm/local-policy、server-policy、db-rls-policy/baas-policy、token-scope）与数据端 `rowSecurity/credentialScope/tenantIsolation/directFromBrowser/authIntegration`。
+- **报告格式统一（S71C 架构对齐）**：构建/交付报告统一为三类——**功能 × 档位实现表**（实现方式 + 保真度 `exact/local-equivalent/deferred/approximated` + 用户可见变化，如“待同步”角标）、**运行环境风险告知**、**平台缺口清单**（哪端口哪档缺实现）；不再有“裁剪清单/需改业务”。
+- **结论**：Turso、MySQL/PG 账号、KV、对象存储 key 属 L0/L1，无原生 RLS → 纯静态按用户/角色控权时平台默认降级实现（本机集合 + local-policy + outbox/数据包，功能保留）或选择有服务端的更高档位（server-policy）；只有 L2/L3 数据端才允许带每用户短时令牌的纯静态直连；本机单机档 `local-realm + local-policy` 是一等合法实现；token 作用域只算粗粒度隔离。
+- **平台处理（不做安全硬拒绝）**：R1 = 运行环境风险告知（凭据进入了哪些文件/变量/位置、可用它做什么、后果、使用建议、可选服务端代理/云函数档/RLS 库）；不阻断构建/部署/不强制裁剪/不要求改代码。R2–R4 = 直接支持 / 降级实现（默认不裁功能：本机集合+local-policy+outbox/数据包）/ 需更高档位（可选）；R5 会话/授权形态由目标画像生成，禁进程内会话。只有物理上无任何降级配方或用户显式选择部分模块才裁剪/列平台缺口。
+- **S8 场景修正**：TKB-官网式 = 静态+热铁盒云函数+OSS+Turso，默认 `server-policy` 服务端裁决（Turso 只存数据）；若项目要纯静态直连并保留按用户控权，平台默认降级实现（本机集合+local-policy+outbox/数据包，功能保留）并生成风险告知，或由使用人选择升更高档位。

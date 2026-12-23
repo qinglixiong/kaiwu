@@ -400,8 +400,8 @@ test('G0–G6 能力阶梯契约：逐档链路、能力矩阵、项目落点、
   assert.match(contract, /反向升档（G0→G6）的预留要求/);
   for (const cap of ['会话', '权限裁决', '业务数据', '文件', '定时', '长任务', '长连接', '重 CPU', '缓存', '外部集成']) assert.ok(contract.includes(cap), `能力矩阵缺 ${cap}`);
   for (const p of ['内容官网/展示站', '本机工具/设计器', '单机进销存', '多租户后台 SaaS', '报表/对账批处理', '聊天/实时协作', '电商下单/支付', '内部审批表单', '大文件/图片处理']) assert.ok(contract.includes(`| ${p} |`), `项目落点缺 ${p}`);
-  assert.match(contract, /多数真实项目最低只能到 G3/);
-  for (const col of ['自动替换', '自动裁剪', '平台缺口', '降级影响']) assert.ok(contract.includes(col), `影响报告缺栏 ${col}`);
+  assert.match(contract, /G0\/G1 也可承载多操作员、多租户分区、外部集成/);
+  for (const col of ['降级实现', '平台缺口', '降级实现表', '保真度', '用户可见变化', '运行环境风险告知']) assert.ok(contract.includes(col), `降级报告缺栏 ${col}`);
   assert.match(contract, /“0 人工改码”门禁/);
   assert.match(contract, /构建前后 `git diff` 为空/);
   assert.match(contract, /adapters\/<port>\/<impl>\.mjs/);
@@ -458,32 +458,52 @@ test('换挡 diff 归零门禁：多档 deliveries 共用同一 modules/ui 摘�
   }
 });
 
-test('S71C 理想态：开发只写业务契约、平台派生+自动裁剪、0 人工改码与全档位目录', () => {
+test('S71C 理想态：开发只写业务契约、平台派生+降级实现优先不裁功能、0 人工改码与全档位配方目录', () => {
   assert.match(contract, /开发只写开发契约/);
   assert.match(contract, /任何档位 0 人工改码/);
-  for (const t of ['自动替换', '自动裁剪', '平台缺口']) assert.ok(contract.includes(t), `三类报告缺 ${t}`);
+  for (const t of ['降级实现', '平台缺口', '缺降级配方', '功能 × 档位降级实现表', '降级实现配方']) assert.ok(contract.includes(t), `降级报告缺 ${t}`);
+  assert.match(contract, /默认不裁剪任何模块\/用例/);
+  assert.match(contract, /仅两种情况裁剪/);
+  assert.match(contract, /G0 构建后保留模块的所有用例均有本地可执行实现与页面入口/);
+  assert.ok(!contract.includes('自动裁剪到单机版'), '不应再默认自动裁剪到单机版');
+  assert.ok(!contract.includes('失去功能清单'), '不应再以失去功能清单为默认产物');
   assert.ok(!contract.includes('| `change-request.md` |'), '不应再把 change-request.md 作为产物');
   assert.match(contract, /运行环境风险告知（risk-advisory/);
   assert.match(contract, /安全\/凭据组合不构成门禁失败/);
   assert.match(contract, /不再要求开发填写 `minTier\/requires\/authzModel\/credentialExposure\/fallback`/);
   for (const k of ['clients', 'modules', 'services', 'stores[]', 'kv[]', 'files[]', 'search[]', 'identities[]', 'policies[]', 'integrations[]', 'capabilities', 'deliveries']) assert.ok(contract.includes(k), `project.json v2 缺 ${k}`);
   for (const k of ['uses', 'permission', 'scope', 'transaction', 'idempotent', 'consistency']) assert.ok(contract.includes(k), `开发契约缺 ${k}`);
-  assert.match(contract, /full \/ approximate \/ degraded \/ unavailable/);
+  assert.match(contract, /full \/ approximate \/ degraded/);
   for (const r of ['conversion-plan.json', 'conversion-report.md']) assert.ok(contract.includes(r), `缺报告 ${r}`);
   assert.match(contract, /同一项目可同时有多份 `deliveries\/\*\.json`/);
-  assert.match(contract, /<CapabilityGate>/);
+  assert.match(contract, /待同步\/离线/);
   assert.match(contract, /sharing: local \\\| shared \\\| multi-tenant/);
   // 全档位适配器目录：14 个端口 × G0–G6 每格有默认落法
   const catalog = contract.split('### 0-C.6 全档位适配器目录')[1].split('### 0-C.7')[0];
   for (const port of ['store', 'kv / 缓存', '文件', '搜索', '队列/任务', '定时', '长任务', '实时', '服务间 rpc', '认证', '授权', '审计/日志', '外部集成', '密钥']) assert.ok(catalog.includes(port), `适配器目录缺端口 ${port}`);
   assert.ok(catalog.includes('G0 纯静态本机') && catalog.includes('G6 一体常驻'));
-  // 自动裁剪、门控与 0 人工改码门禁
-  assert.match(contract, /用例所需档位 > 目标档且无可用实现 → 该用例不进该档/);
+  for (const recipe of ['local-collection', 'local-realm', 'local-policy', 'local-job-queue', 'local-index', 'opfs', 'outbox-notify', 'ledger-pending-sync', 'data-package-sync', 'on-open-catchup', 'local-audit', 'in-process', 'broadcast']) assert.ok(catalog.includes(recipe), `适配器目录缺降级配方 ${recipe}`);
+  // 降级实现优先、裁剪边界与 0 人工改码门禁
+  assert.match(contract, /默认不裁剪任何模块\/用例/);
+  assert.match(contract, /仅两种情况裁剪/);
   assert.match(contract, /同提交多档构建/);
   assert.match(contract, /构建前后 `git diff` 为空/);
   assert.match(contract, /平台缺口为 0 才可声称“全档位支持”/);
-  // 连锁门店 G0 自动裁剪走查
-  assert.match(contract, /连锁门店 SaaS/);
-  assert.match(contract, /收银员账号\/角色/);
-  assert.match(contract, /跨机实时、真实支付\/开票、跨库强一致、超大数据集、多租户共享真相/);
+  // 连锁门店 G0 25 项功能降级实现走查（功能全部保留）
+  const walk = contract.split('### 0-C.7 验收走查')[1].split('### 0-C.8')[0];
+  const rows = walk.split('\n').filter((l) => /^\| \d+ \|/.test(l));
+  assert.equal(rows.length, 25, `连锁门店走查应为 25 项功能，当前 ${rows.length}`);
+  for (const fn of ['员工登录/SSO', '收银下单', '退货退款', '库存扣减', '会员档案/积分', '优惠券/促销', '采购/供应商', '日结/月结对账', '报表/看板', '审批流', '通知/提醒', '发票/税控', '扫码/打印小票', '设备绑定', '多门店/多组织', '数据同步', '权限/角色/字段脱敏', '审计日志', '搜索', '文件/照片', '实时看板', '备份/恢复', '导入/导出', '定时任务']) assert.ok(walk.includes(fn.split('/')[0]), `走查缺功能 ${fn}`);
+  for (const r of ['local-realm', 'local-collection', 'ledger-pending-sync', 'outbox-notify', 'local-policy', 'local-audit', 'local-index', 'opfs', 'data-package-sync', 'on-open-catchup']) assert.ok(walk.includes(r), `走查缺降级配方 ${r}`);
+  assert.ok(!walk.includes('裁掉'), 'G0 走查不应再出现裁掉功能');
+  assert.match(walk, /不裁剪任何功能模块/);
+  assert.match(contract, /G0 构建后保留模块的所有用例均有本地可执行实现与页面入口/);
+  // 架构对齐：六概念、C1–C9 能力向量、G0–G6 预设、开发契约 8 条、延迟效果、实现格与三类报告
+  for (const c of ['语义内核 Core', '端口契约 Port', '适配器 Adapter', '档位画像 Profile', '投影求解 Projection', '延迟效果 Deferred Effect']) assert.ok(contract.includes(c), `缺概念 ${c}`);
+  for (const dim of ['C1 计算位置', 'C2 进程生命周期', 'C3 持久化与查询', 'C4 网络与可达性', 'C5 跨设备协作', 'C6 信任边界与密钥', 'C7 外部真实服务', 'C8 资源上限', 'C9 渲染宿主']) assert.ok(contract.includes(dim), `缺能力维度 ${dim}`);
+  assert.match(contract, /G0–G6 只是预设向量|G0–G6 预设对应向量/);
+  assert.match(contract, /### 0-C\.1\.1 开发契约 8 条/);
+  for (const r of ['纯核心', '命名端口实例，无全局默认', '用例 = 意图 + 状态机 + 幂等 + 权限/范围', '声明式策略与数据契约单一源', '页面只依赖视图模型与能力中立组件', '模块边界', '测试在端口层写', '清单声明意图，不声明实现']) assert.ok(contract.includes(r), `开发契约缺 ${r}`);
+  assert.match(contract, /### 0-C\.9 延迟效果（Deferred Effect）普遍机制/);
+  for (const f of ['exact / local-equivalent / deferred / approximated', '实现格', '功能 × 档位实现表 + 运行环境风险告知 + 平台缺口清单']) assert.ok(contract.includes(f), `实现格/报告缺 ${f}`);
 });

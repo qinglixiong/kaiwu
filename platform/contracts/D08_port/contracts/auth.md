@@ -20,11 +20,12 @@
 - 本端口负责认证 AuthN（登录/会话/令牌/刷新吊销）；开发只写业务策略声明（角色/权限点/数据范围/字段脱敏），**不写 `authzModel`、不写裁决点**。平台按目标档与数据端派生授权适配器：
   - `local-policy`：本机单机档（G0/桌面，信任设备所有者）——`local-realm` 本机账户 + 本机角色/范围策略，一等合法（多操作员/防误操作/本机数据分隔；不防拿到设备的人）。
   - `server-policy`：共享在线档 G3/G4/G5/G6 默认（云函数/常驻/边缘 + L0/L1/L2 数据端）。
-  - `db-rls-policy`：G1–G6 + L2/L3 数据端（Postgres RLS/Supabase/PostgREST，每用户 JWT）；简单 CRUD/隔离可直连，复杂业务/多步事务补 `server-policy`；混合多后端须唯一权威。
+  - `db-rls-policy` / `baas-policy`：G1–G6 + L2/L3 数据端（Postgres RLS/Supabase/PostgREST，每用户 JWT；BaaS 规则如 Firebase/PocketBase 由同一策略 DSL 编译求值）；简单 CRUD/隔离可直连，复杂业务/多步事务补 `server-policy`；混合多后端须唯一权威。
   - `token-scope`：仅租户级/公开只读/短时预签名，不是用户级权限系统。
-- **同一 `authorize` 接口**：`local-policy` / `server-policy` / `db-rls-policy` 共用 `authorize(actor, action, resource, ctx) → allow | deny | not-found`；策略 DSL 一套（角色、权限点、数据范围 own/tenant/role、字段脱敏），多适配器求值；对象级归属规则归 D06，结果统一并审计；服务间调用独立 `service-token`；禁 `if(role)`。
+- **同一 `authorize` 接口**：`local-policy` / `server-policy` / `db-rls-policy` / `baas-policy` 共用 `authorize(actor, action, resource, ctx) → allow | deny | not-found`；策略 DSL 一套（角色、权限点、数据范围 own/tenant/role、字段脱敏），在 local/server/RLS/BaaS 四处求值，多适配器结果一致；对象级归属规则归 D06，结果统一并审计；服务间调用独立 `service-token`；禁 `if(role)`。
 - 会话形态不写死在业务代码：由目标画像生成——本机 `local-realm` 会话记录；同源 HttpOnly Cookie+CSRF；跨域 Bearer 或 `SameSite=None; Secure`；云函数/边缘用 JWT 或外置会话表，禁进程内会话。
 - 凭据暴露/安全组合不阻断构建或部署；平台生成“运行环境风险告知”由使用人决策（见 `security-projection.md` §3.1），不做安全硬拒绝。
+- 数据契约的实体状态/同步语义：本机账户与共享身份用同一 `userId/tenantId` 语义，实体带 `id/userId/tenantId/version/syncState`（待同步/已同步/冲突）；升档时 local-realm 映射到同 `userId` 的 SSO，local-policy 切 server-policy/RLS 不改业务声明。
 
 ## 行为条款
 - 账号 = 用户名或邮箱；不强制邮箱，格式校验只在必要处。

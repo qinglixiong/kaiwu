@@ -27,7 +27,12 @@
 - `directFromBrowser`: `allowed-with-user-token | readonly-public-only | forbidden`
 - `authIntegration`: `none` 或具体信任链（如 `postgrest-jwt` / `baas-auth`）
 
-Turso 标 `rowSecurity: none`、`credentialScope: db-wide|db-per-tenant`、`directFromBrowser: readonly-public-only|forbidden`；纯静态按用户/角色控权时由平台自动裁成单机版（本机集合 + `local-policy`，默认）或交付到有服务端的更高档位（`server-policy`），不报开发者错；凭据暴露只生成“运行环境风险告知”。能力字段语义、平台派生授权模型、R1–R5 与风险告知见 [`security-projection.md`](./security-projection.md)，数据端分级 L0–L3 同见该契约 §一。
+Turso 标 `rowSecurity: none`、`credentialScope: db-wide|db-per-tenant`、`directFromBrowser: readonly-public-only|forbidden`；纯静态按用户/角色控权时平台默认**降级实现**（本机集合 `local-collection` + `local-policy` + outbox/数据包交换，功能与页面入口保留，标注“单机版/待同步”），也可交付到有服务端的更高档位（`server-policy`），不报开发者错、不默认裁功能；凭据暴露只生成“运行环境风险告知”。能力字段语义、平台派生授权模型、R1–R5 与风险告知见 [`security-projection.md`](./security-projection.md)，数据端分级 L0–L3 同见该契约 §一。
+
+## 数据契约与同步状态（S71C 架构对齐）
+- 实体数据契约统一带 `id / userId / tenantId / version / syncState`（`pending | synced | conflict`，可选但推荐）与必要的同步游标/冲突策略声明；数据契约是单一源，由平台生成远端迁移、本地集合结构/索引与 RLS 编译。
+- 跨 store 不假设强一致：跨源只走 outbox / 读模型 / 补偿；延迟效果（意图+outbox）由平台执行器按档位补做，数据端口只提供读写/事务/版本语义与降级语义（`accepted_pending / queued / readonly`）。
+- 授权策略统一由一套 DSL 声明，由 `local-policy / server-policy / db-rls-policy / baas-policy` 四处求值（`authorize` 同接口），数据端口不绑裁决点；可移植/降级语义见 [`runtime-portability.md`](./runtime-portability.md) §0-C.9。
 
 ## 行为条款
 - where 只做简单等值过滤；cursor 游标分页优先于 offset。

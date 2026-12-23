@@ -40,7 +40,7 @@
 
 ## 第二段 · 载体 provides（hostingForms）
 
-载体只声明宿主提供哪些能力，**不绑定适配器**。S71B 安全轴要求目标画像/载体声明安全相关能力：能否出站（`outboundHttp`，热铁盒现为 `unknown`）、加密与编码垫片（crypto/HMAC/SHA-256/base64/TextEncoder）、能否注入服务端密钥、支持的会话方式与授权模型（`server/database-rls/token-scope`）与 `provides.security`；这些字段与数据端 `security` 能力一起参与 [`security-projection.md`](./security-projection.md) 的安全投影校验与 R1–R5 fail-fast。取值：`true`（已核实提供）/ `false`（已核实不提供）/ `unknown`（未核实，不许猜）。能力维度与 GV-1 矩阵 provides 键集对齐：`processModel`、`runtimeNode`、`persistentFs`、`outboundHttp`、`outboundTcp`、`websocket`、`cronTrigger`、`npmDeps`、`browser`、`platformApi`、`nodeSqlite`、`staticAssets`、`envInjection`、`limits`。
+载体只声明宿主提供哪些能力，**不绑定适配器**。S71B 安全轴要求目标画像/载体声明安全相关能力：能否出站（`outboundHttp`，热铁盒现为 `unknown`）、加密与编码垫片（crypto/HMAC/SHA-256/base64/TextEncoder）、能否注入服务端密钥、支持的会话方式与授权模型（`server/database-rls/token-scope`）与 `provides.security`；这些字段与数据端 `security` 能力一起参与 [`security-projection.md`](./security-projection.md) 的安全投影处理（信任模型匹配 + 降级实现 + 风险告知，不做安全硬拒绝）。取值：`true`（已核实提供）/ `false`（已核实不提供）/ `unknown`（未核实，不许猜）。目标画像同时声明**能力向量 `capabilityVector`（C1–C9）**：计算位置、进程生命周期、持久化与查询、网络可达、跨设备协作、信任边界与密钥、外部真实服务、资源上限、渲染宿主；G0–G6 只是常用预设向量（映射见 [`runtime-portability.md`](./runtime-portability.md) §0.0）。原有 provides 键集与 C1–C9 对齐并保留：`processModel`、`runtimeNode`、`persistentFs`、`outboundHttp`、`outboundTcp`、`websocket`、`cronTrigger`、`npmDeps`、`browser`、`platformApi`、`nodeSqlite`、`staticAssets`、`envInjection`、`limits`；并增 `trustModel`（device-owner / shared）与 `provides.security`（认证/授权模型、密钥注入、垫片）。
 
 ### static · 静态托管
 - `processModel`：`none`；`runtimeNode`：`none`（浏览器执行，无 Node 运行时）
