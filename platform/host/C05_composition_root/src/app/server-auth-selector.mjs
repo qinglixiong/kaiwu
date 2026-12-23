@@ -21,6 +21,7 @@ const DEFAULT_ROLES = [
 const publicUser = (u) => ({
   id: u.id, username: u.username, name: u.name ?? u.username, role: u.role,
   active: u.active !== false, mustChangePassword: Boolean(u.mustChangePassword),
+  preferences: u.preferences && typeof u.preferences === 'object' ? { ...u.preferences } : {},
 });
 const publicRole = (r) => ({
   id: r.id, name: r.name ?? r.id, description: r.description ?? '',
@@ -161,6 +162,29 @@ function memoryResetOtherPassword(s, session, userId, next) {
   return true;
 }
 
+function memoryUpdateOwnProfile(s, session, patch = {}) {
+  const user = s.users.get(session.user?.id);
+  if (!user) throw notFoundError('账号不存在');
+  const name = String(patch?.name ?? '').trim();
+  if (!name) throw validationError('显示名称不能为空');
+  if (name.length > 32) throw validationError('显示名称最多 32 个字符');
+  s.users.set(user.id, { ...user, name });
+  s.persist?.();
+  return publicUser(s.users.get(user.id));
+}
+
+function memorySetOwnPreferences(s, session, patch = {}) {
+  const user = s.users.get(session.user?.id);
+  if (!user) throw notFoundError('账号不存在');
+  const clean = {
+    shell: typeof patch.shell === 'string' && patch.shell ? patch.shell : null,
+    theme: typeof patch.theme === 'string' && patch.theme ? patch.theme : null,
+  };
+  s.users.set(user.id, { ...user, preferences: clean });
+  s.persist?.();
+  return clean;
+}
+
 function memoryCreateUser(s, { username, name, role, password, mustChangePassword = false }) {
   const uname = String(username ?? '').trim();
   if (!/^[a-zA-Z0-9_.-]{2,32}$/.test(uname)) throw validationError('用户名需为 2-32 位字母/数字/下划线/点/连字符');
@@ -231,6 +255,8 @@ function createBackend(s) {
     isLocked: (username, ip = '') => s.lockout.lockedFor(s.lockout.lockKey(username, ip)) > 0,
     changeOwnPassword: (session, current, next) => memoryChangeOwnPassword(s, session, current, next),
     resetOtherPassword: (session, userId, next) => memoryResetOtherPassword(s, session, userId, next),
+    updateOwnProfile: (session, patch) => memoryUpdateOwnProfile(s, session, patch),
+    setOwnPreferences: (session, patch) => memorySetOwnPreferences(s, session, patch),
     listUsers: () => [...s.users.values()].map(publicUser),
     createUser: (input) => memoryCreateUser(s, input),
     setUserRole: (userId, role) => memorySetUserRole(s, userId, role),

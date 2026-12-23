@@ -138,19 +138,42 @@ async function handleAccountPassword(h, ctx) {
     const raw = await readBody(req);
     const form = parseForm(req, raw);
     if (!form._csrf || form._csrf !== session.csrf) { send(res, 403, 'text/html; charset=utf-8', 'CSRF 校验失败，请返回刷新页面重试'); return true; }
+    const inline = form._inline === '1';
+    const back = safeNext(form._next || url.searchParams.get('next'));
     try {
       if (String(form.next ?? '') !== String(form.confirm ?? '')) throw new ActionError('VALIDATION_FAILED', '两次输入的新密码不一致');
       h.auth.changeOwnPassword(session, form.current, form.next);
       h.auth.audit({ actor: session.user.username, role: session.role?.id ?? '', action: 'auth.password.change', detail: '修改本人密码', result: 'ok', ip, requestId });
-      redirect(res, safeNext(form._next || url.searchParams.get('next')));
+      redirect(res, inline ? `${back}${back.includes('?') ? '&' : '?'}settings=account` : back);
     } catch (e) {
       const aerr = toActionError(e);
       h.auth.audit({ actor: session.user.username, role: session.role?.id ?? '', action: 'auth.password.change', detail: aerr.message, result: 'fail', code: aerr.code, ip, requestId });
-      redirect(res, `/account/password?error=${encodeURIComponent(aerr.message)}&next=${encodeURIComponent(safeNext(form._next))}`);
+      if (inline) redirect(res, `${back}${back.includes('?') ? '&' : '?'}error=${encodeURIComponent(aerr.message)}&settings=account`);
+      else redirect(res, `/account/password?error=${encodeURIComponent(aerr.message)}&next=${encodeURIComponent(back)}`);
     }
     return true;
   }
   return false;
+}
+
+/* 设置中心 · 个人中心改名（POST /account/profile）：只允许改本人显示名称。 */
+async function handleAccountProfile(h, ctx) {
+  const { req, res, url, pathname, session, requestId, ip } = ctx;
+  if (pathname !== '/account/profile' || req.method !== 'POST') return false;
+  const raw = await readBody(req);
+  const form = parseForm(req, raw);
+  if (!form._csrf || form._csrf !== session.csrf) { send(res, 403, 'text/html; charset=utf-8', 'CSRF 校验失败，请返回刷新页面重试'); return true; }
+  const back = safeNext(form._next || url.searchParams.get('next'));
+  try {
+    const user = h.auth.updateOwnProfile(session, { name: form.name });
+    h.auth.audit({ actor: session.user.username, role: session.role?.id ?? '', action: 'auth.profile.update', detail: `显示名称=${user.name}`, result: 'ok', ip, requestId });
+    redirect(res, back);
+  } catch (e) {
+    const aerr = toActionError(e);
+    h.auth.audit({ actor: session.user.username, role: session.role?.id ?? '', action: 'auth.profile.update', detail: aerr.message, result: 'fail', code: aerr.code, ip, requestId });
+    redirect(res, `${back}${back.includes('?') ? '&' : '?'}error=${encodeURIComponent(aerr.message)}&settings=account`);
+  }
+  return true;
 }
 
 /* 设置中心 · 账号偏好保存（POST /account/preferences）：外壳 / 主题套，空值＝跟随项目；按账号存用户记录。 */
@@ -284,6 +307,7 @@ export function createHostRequestHandler(h, deps = {}) {
       if (await handleLoginLogout(h, ctx, cookies)) return;
       if (handleHealthAndGuard(h, ctx, deps)) return;
       if (await handleAccountPassword(h, ctx)) return;
+      if (await handleAccountProfile(h, ctx)) return;
       if (await handleAccountPreferences(h, ctx)) return;
       if (await handleApiRoute(h, ctx)) return;
       if (handleHomeRoute(h, ctx)) return;

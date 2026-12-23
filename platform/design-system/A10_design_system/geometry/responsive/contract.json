@@ -1,0 +1,47 @@
+{
+  "$schema": "a10/responsive-contract@1",
+  "$description": "跨端与响应式唯一约束源：所有布局断点以 px 声明，字号不随视口缩放，只允许布局重排；共享弹层/面板用全局语义断点，壳结构断点仅在 shellStructuralBreakpoints 登记并须与参考基线一致。",
+  "surface": "responsive",
+  "notes": "断点与触控阈值单位均为 px；字号由 A10 语义令牌锁定，媒体查询内禁止改写字号；视口高度须同时给出 vh 回退与 dvh；viewports 为验收视口基准（px）。",
+  "viewports": {
+    "mobile": 390,
+    "tablet": 768,
+    "desktop": 1440
+  },
+  "breakpoints": {
+    "compact": 640,
+    "shell": 768,
+    "wide": 900,
+    "xwide": 1200
+  },
+  "shellStructuralBreakpoints": {
+    "console": {
+      "drawer": 768
+    },
+    "cooladmin": {
+      "drawer": 768
+    },
+    "retiehe": {
+      "compact": 650,
+      "navMid": 900,
+      "navWide": 1200
+    }
+  },
+  "surfaces": {
+    "settings": {
+      "breakpoint": "compact",
+      "formFactor": "centered-dialog",
+      "reflow": "top-tabs-single-column"
+    }
+  },
+  "invariants": {
+    "fontSizeLockedAcrossViewports": true,
+    "layoutReflowOnly": true,
+    "touchTargetMinPx": 44,
+    "touchHitExpansion": "transparent",
+    "viewportFit": "cover",
+    "viewportHeightFallback": "dvh-after-vh",
+    "capabilityHiddenOnSmallViewport": false,
+    "mediaQueryFontSizeForbidden": true
+  }
+}

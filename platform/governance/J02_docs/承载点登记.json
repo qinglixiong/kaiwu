@@ -371,10 +371,17 @@
     },
     {
       "id": "shell.settings-center",
-      "topic": "多壳设置中心：宿主级共享模态框架构（settings-center.mjs 结构：列表菜单「设置」入口 + SETTINGS_SECTIONS 可扩展分类注册表 + 左 tablist 右 tabpanel 模态框 / app.css 外观 / server-client-js.mjs 行为）、壳只提供 user-menu 与 overlay 落点并消费 settings 投影、账号偏好 users.preferences.shell/theme 持久化与 POST /account/preferences 校验回跳、深浅色本机 hs.theme、有效外观解析与 documentHtml 同源",
+      "topic": "多壳设置中心：宿主级共享模态框（SETTINGS_SECTIONS 五类：通用/外观/个人中心/快捷键/关于；个人中心内联改姓名 POST /account/profile、页内改密 POST /account/password、退出登录；通用界面密度；窄屏居中弹窗缩小重排）、壳只提供 user-menu 与 overlay 落点、账号偏好 users.preferences.shell/theme、有效外观解析与 documentHtml 同源",
       "owner": "host/C05_composition_root/src/app/settings-center.mjs",
       "projections": [],
       "gate": "governance/J03_rules/门禁/检查壳契约.mjs"
+    },
+    {
+      "id": "design-system.responsive-contract",
+      "topic": "跨端响应式唯一契约：视口基准 390/768/1440、全局断点 640/768/900/1200、各壳结构断点、字号跨视口锁定（媒体查询禁改字号）、仅重排、粗指针 ≥44px 透明热区、viewport-fit=cover、vh/dvh 回退；R-DS-25 / R14 门禁正本",
+      "owner": "design-system/A10_design_system/geometry/responsive/contract.json",
+      "projections": [],
+      "gate": "governance/J03_rules/门禁/检查设计系统.mjs"
     }
   ],
   "indexes": [

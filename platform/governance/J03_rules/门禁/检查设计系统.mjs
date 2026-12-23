@@ -11,6 +11,7 @@
  * 规则见 governance/J02_docs/层内结构/A10_设计系统层层内结构标准.md §四：
  *   R1 定义唯一   R2 引用完整   R3 层级可判   R4 越档引用
  *   R5 主题覆盖度 R6 契约·护照·目录 1:1      R7 单一几何      R13 参考壳内化基线
+ *   R14 跨端响应式契约（断点唯一源/媒体查询禁改字号/vh+dvh/viewport-fit=cover）
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -565,6 +566,21 @@ for (const name of shellDirsForBaseline) {
     if (!ev.file) baselineIssues.push(`shells/${name}/${relBaseline}：参考证据缺 file`);
     if (!/^[0-9a-f]{64}$/.test(String(ev.sha256 || ''))) baselineIssues.push(`shells/${name}/${relBaseline}：参考证据 ${ev.file || '?'} 缺合法 sha256`);
   }
+  /* 内化分轨（R-DS-23）：自有/可读源码＝source-replica（必须有源码→实现映射）；无源码/许可受限＝clean-room（必须有 cleanRoom 边界声明，不得抄源码） */
+  const mode = baseline.internalizationMode;
+  if (!['source-replica', 'clean-room'].includes(String(mode || ''))) {
+    baselineIssues.push(`shells/${name}/${relBaseline}：internalizationMode 须为 source-replica 或 clean-room（按源码可读性判型，不得混用）`);
+  } else if (mode === 'source-replica') {
+    const mapping = Array.isArray(baseline.sourceMapping) ? baseline.sourceMapping : [];
+    if (mapping.length < 3) baselineIssues.push(`shells/${name}/${relBaseline}：source-replica 须给出 sourceMapping（≥3 条 源码位置→实现位置）`);
+    for (const m of mapping) {
+      if (!m?.reference || !m?.implementation) baselineIssues.push(`shells/${name}/${relBaseline}：sourceMapping 条目缺 reference/implementation`);
+    }
+  } else if (mode === 'clean-room') {
+    const cr = baseline.reference?.cleanRoom;
+    if (!cr || !cr.boundary || !cr.rationale) baselineIssues.push(`shells/${name}/${relBaseline}：clean-room 须声明 reference.cleanRoom.boundary 与 rationale（只依靠公开行为/契约/度量证据，不复制源码）`);
+    if (Array.isArray(baseline.sourceMapping) && baseline.sourceMapping.length) baselineIssues.push(`shells/${name}/${relBaseline}：clean-room 不得声明 sourceMapping（禁止源码级搬转）`);
+  }
   const geo = baseline.geometry || {};
   if (Object.keys(geo).length === 0) baselineIssues.push(`shells/${name}/${relBaseline}：缺 geometry 实测值`);
   // 与 appearance.json 对账
@@ -602,6 +618,86 @@ for (const name of shellDirsForBaseline) {
   }
 }
 add('R13', baselineIssues.length ? 'error' : 'ok', `参考壳内化基线对账 ${baselineChecked} 套（${baselineIssues.length} 项问题）`, baselineIssues.slice(0, 12));
+
+/* R14 跨端响应式契约（R-DS-25）：断点唯一源、字号不随视口缩放、vh 必须 dvh 回退、viewport-fit=cover */
+const responsiveIssues = [];
+const responsiveStats = { files: 0, media: 0, vh: 0 };
+const responsiveContractFile = path.join(target, 'geometry/responsive/contract.json');
+let responsiveAllowed = new Set();
+if (!fs.existsSync(responsiveContractFile)) {
+  responsiveIssues.push('缺 geometry/responsive/contract.json（跨端响应式唯一契约源）');
+} else {
+  try {
+    const rc = JSON.parse(fs.readFileSync(responsiveContractFile, 'utf8'));
+    if (rc.$schema !== 'a10/responsive-contract@1') responsiveIssues.push('responsive/contract.json：$schema 应为 a10/responsive-contract@1');
+    const collectNums = (value, out = []) => {
+      if (typeof value === 'number') out.push(value);
+      else if (value && typeof value === 'object') for (const v of Object.values(value)) collectNums(v, out);
+      return out;
+    };
+    responsiveAllowed = new Set([
+      ...collectNums(rc.breakpoints || {}),
+      ...collectNums(rc.shellStructuralBreakpoints || {}),
+    ]);
+    if (!responsiveAllowed.size) responsiveIssues.push('responsive/contract.json：未声明任何断点');
+    const inv = rc.invariants || {};
+    if (inv.fontSizeLockedAcrossViewports !== true || inv.mediaQueryFontSizeForbidden !== true) responsiveIssues.push('responsive/contract.json：必须锁定字号不随视口缩放（fontSizeLockedAcrossViewports + mediaQueryFontSizeForbidden）');
+    if (inv.viewportFit !== 'cover') responsiveIssues.push('responsive/contract.json：viewportFit 必须为 cover');
+    if (inv.touchTargetMinPx !== 44 || inv.touchHitExpansion !== 'transparent') responsiveIssues.push('responsive/contract.json：触控目标须 44px 且透明外扩');
+    if (inv.capabilityHiddenOnSmallViewport !== false) responsiveIssues.push('responsive/contract.json：不得因小屏隐藏能力');
+  } catch (e) { responsiveIssues.push(`responsive/contract.json：JSON 解析失败：${e.message}`); }
+}
+const responsiveCssFiles = [
+  ...walkFor(target, (n) => n.endsWith('.css')).filter((f) => !isAbsorbed(f) && !/[\\/]generated[\\/]/.test(f)),
+  ...walkFor(path.join(rootDir, 'host/C05_composition_root/src/app/assets'), (n) => n.endsWith('.css')),
+];
+const findBlockEnd = (text, openIdx) => {
+  let depth = 0;
+  for (let i = openIdx; i < text.length; i += 1) {
+    if (text[i] === '{') depth += 1;
+    else if (text[i] === '}') { depth -= 1; if (depth === 0) return i; }
+  }
+  return text.length;
+};
+for (const file of [...new Set(responsiveCssFiles)]) {
+  const rel = path.relative(rootDir, file);
+  const raw = fs.readFileSync(file, 'utf8');
+  const css = stripComments(raw);
+  responsiveStats.files += 1;
+  const mediaRe = /@media[^{]*\{/g;
+  let mm;
+  while ((mm = mediaRe.exec(css))) {
+    const head = mm[0].slice(0, -1);
+    const openIdx = mm.index + mm[0].length - 1;
+    const closeIdx = findBlockEnd(css, openIdx);
+    const body = css.slice(openIdx + 1, closeIdx);
+    responsiveStats.media += 1;
+    for (const w of head.matchAll(/(?:min|max)-width\s*:\s*(\d+(?:\.\d+)?)px/g)) {
+      const val = Number(w[1]);
+      if (!responsiveAllowed.has(val)) responsiveIssues.push(`${rel}：断点 ${val}px 未在 responsive/contract.json 登记（禁止任意断点）`);
+    }
+    if (/font-size\s*:|--(?:text|font-size)-[a-z0-9-]+\s*:/i.test(body)) {
+      responsiveIssues.push(`${rel}：@media ${head.trim()} 内改写字号（只允许布局重排，字号全端一致）`);
+    }
+  }
+  const lines = css.split('\n');
+  lines.forEach((line, idx) => {
+    if (!/\b\d+(?:\.\d+)?vh\b/.test(line)) return;
+    responsiveStats.vh += 1;
+    const window = lines.slice(idx, idx + 2).join(' ');
+    if (!/\b\d+(?:\.\d+)?dvh\b/.test(window)) responsiveIssues.push(`${rel}:${idx + 1}：使用 vh 但缺 dvh 回退`);
+  });
+}
+const httpTemplate = path.join(rootDir, 'host/C05_composition_root/src/app/server-http.mjs');
+if (fs.existsSync(httpTemplate)) {
+  const src = fs.readFileSync(httpTemplate, 'utf8');
+  const metas = [...src.matchAll(/<meta\s+name=["']viewport["'][^>]*>/g)].map((m) => m[0]);
+  if (!metas.length) responsiveIssues.push('C05 server-http.mjs：未找到 viewport meta');
+  for (const tag of metas) {
+    if (!/viewport-fit=cover/.test(tag)) responsiveIssues.push(`C05 server-http.mjs：viewport meta 缺 viewport-fit=cover（${tag.slice(0, 80)}…）`);
+  }
+}
+add('R14', responsiveIssues.length ? 'error' : 'ok', `跨端响应式契约：扫描 ${responsiveStats.files} 个 CSS、${responsiveStats.media} 个媒体块、${responsiveStats.vh} 处 vh，允许断点 {${[...responsiveAllowed].sort((a, b) => a - b).join(',')}}（${responsiveIssues.length} 项问题）`, responsiveIssues.slice(0, 12));
 
 /* 输出 */
 const summary = {

@@ -83,3 +83,38 @@ test('共享表面排版密度：设置中心弹层/标题/导航/控件消费�
   assert.match(block('.settings-option'), /font\s*:\s*var\(--text-body/, '设置选项须用 --text-body');
   assert.match(block('.settings-btn'), /font\s*:\s*var\(--text-body/, '设置按钮须用 --text-body');
 });
+
+
+
+test('设置中心全量对标历史项目：五分类/个人中心改姓名+页内改密+退出/通用密度/快捷键/关于', () => {
+  const settingsSrc = fs.readFileSync(path.join(platformRoot, 'host/C05_composition_root/src/app/settings-center.mjs'), 'utf8');
+  for (const id of ['general', 'appearance', 'account', 'shortcuts', 'about']) {
+    assert.ok(settingsSrc.includes(`id: '${id}'`), `SETTINGS_SECTIONS 缺 ${id}`);
+  }
+  assert.ok(settingsSrc.includes("action: '/account/profile'"), '个人中心缺改名表单');
+  assert.ok(settingsSrc.includes("action: '/account/password'"), '个人中心缺页内改密表单');
+  assert.ok(settingsSrc.includes("action: '/logout'"), '个人中心缺退出登录');
+  assert.ok(settingsSrc.includes('data-density-mode'), '通用面板缺界面密度');
+  const css = fs.readFileSync(path.join(assets, 'app.css'), 'utf8');
+  assert.ok(css.includes('@media (max-width: 640px)'), '设置中心窄屏断点应为共享 compact=640');
+  assert.ok(css.includes('safe-area-inset-bottom'), '设置弹层缺安全区补丁');
+  assert.ok(css.includes('pointer: coarse'), '缺粗指针透明热区外扩');
+});
+
+test('跨端响应式契约：断点单一来源、字号锁定、viewports 基准与设置弹层居中形态', () => {
+  const rcPath = path.join(A10, 'geometry/responsive/contract.json');
+  const rc = JSON.parse(fs.readFileSync(rcPath, 'utf8'));
+  assert.equal(rc.$schema, 'a10/responsive-contract@1');
+  assert.deepEqual(rc.viewports, { mobile: 390, tablet: 768, desktop: 1440 });
+  assert.equal(rc.invariants.fontSizeLockedAcrossViewports, true);
+  assert.equal(rc.invariants.layoutReflowOnly, true);
+  assert.equal(rc.invariants.mediaQueryFontSizeForbidden, true);
+  assert.equal(rc.invariants.touchTargetMinPx, 44);
+  assert.equal(rc.invariants.touchHitExpansion, 'transparent');
+  assert.equal(rc.invariants.viewportFit, 'cover');
+  assert.equal(rc.surfaces.settings.breakpoint, 'compact');
+  assert.equal(rc.surfaces.settings.formFactor, 'centered-dialog');
+  const http = fs.readFileSync(path.join(platformRoot, 'host/C05_composition_root/src/app/server-http.mjs'), 'utf8');
+  const tags = [...http.matchAll(/<meta name="viewport"[^>]*>/g)].map((m) => m[0]);
+  assert.ok(tags.length >= 3 && tags.every((t) => t.includes('viewport-fit=cover')), '每个 HTML 模板的 viewport 都应带 viewport-fit=cover');
+});

@@ -9,6 +9,7 @@ export const RETIEHE_SHELL_CONSTANTS = Object.freeze({
   }),
   storageKeys: Object.freeze({ theme: 'hs.theme' }),
   themes: Object.freeze({ dark: 'dark', light: 'light' }),
+  compactBreakpoint: 650,
 });
 
 export function buildRetieheShellClientScript() {
@@ -34,6 +35,7 @@ export function buildRetieheShellClientScript() {
   function closeOpenDetails() {
     document.querySelectorAll('details[open]').forEach(function (d) { d.removeAttribute('open'); });
   }
+  function isCompact() { return window.innerWidth <= ${C.compactBreakpoint}; }
   function init() {
     var sh = shellEl(); if (!sh) return;
     var saved = null;
@@ -54,6 +56,20 @@ export function buildRetieheShellClientScript() {
       if (action.getAttribute('data-shell-action') === 'theme-toggle') {
         applyTheme(document.documentElement.getAttribute('data-theme') === THEME_DARK ? THEME_LIGHT : THEME_DARK);
       }
+    });
+    /* 原版 renderMobileSeg：窄屏点模块/页面后进入界面分段（l3），避免落到功能列 */
+    document.addEventListener('click', function (e) {
+      if (!isCompact() || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      var mod = e.target.closest ? e.target.closest('.rt-mod-item') : null;
+      if (!mod) return;
+      var href = mod.getAttribute('href');
+      if (!href) return;
+      e.preventDefault();
+      try {
+        var u = new URL(href, window.location.href);
+        u.searchParams.set('rt-seg', 'l3');
+        window.location.href = u.pathname + u.search + u.hash;
+      } catch (err) { window.location.href = href; }
     });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeOpenDetails(); });
   }

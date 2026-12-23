@@ -1,8 +1,9 @@
 // C05 应用宿主 · 设置中心（Settings Center）：宿主级共享组件（三壳同一结构 + 同一交互）。
 // 交互范式（参考 DSH）：账号入口点开是「列表菜单」→ 菜单项「设置」打开模态框；模态框左侧为分类列表、右侧为当前分类面板，分类可扩展（SETTINGS_SECTIONS）。
+// 分类与能力对标历史主控台 SettingsDialog：通用（密度/版本）· 外观（外壳/主题套/深浅色）· 个人中心（身份/改姓名/页内改密/退出）· 快捷键 · 关于。
 // 结构唯一源＝本文件（settings-* 中性类名 + data-settings-* 行为钩子），外观＝assets/app.css（只消费 A10 语义令牌），
 // 客户端行为＝server-client-js.mjs 的「设置中心」段；壳只提供 user-menu / overlay 落点并消费 settings 投影。
-// 账号偏好（外壳 / 主题套）按账号存于用户记录（auth.store users.preferences）；深浅色为浏览器本机偏好（localStorage hs.theme）。
+// 账号偏好（外壳 / 主题套）按账号存于用户记录（auth.store users.preferences）；深浅色与界面密度为浏览器本机偏好（localStorage）。
 import fs from 'node:fs';
 import path from 'node:path';
 import { h } from '#a01';
@@ -10,6 +11,7 @@ import { h } from '#a01';
 const SHELLS_REL = 'design-system/A10_design_system/shells';
 const THEMES_REL = 'design-system/A10_design_system/themes';
 const THEME_LABELS = Object.freeze({ standard: '标准', cockpit: '驾驶舱', 'admin-blue': '管理蓝' });
+const APP_VERSION = '0.1.0';
 
 const text = (v) => (v === undefined || v === null || v === false ? '' : String(v));
 const readJsonSafe = (file) => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return null; } };
@@ -56,6 +58,13 @@ export function normalizePreferences(raw, { shells = [], themes = [] } = {}) {
   return { shell, theme };
 }
 
+function permissionSummary(session) {
+  const list = Array.isArray(session?.role?.permissions) ? session.role.permissions : [];
+  if (!list.length) return '未配置';
+  if (list.includes('*:*') || list.includes('*')) return '全部权限';
+  return `${list.length} 项权限`;
+}
+
 /* 宿主 → 壳的 settings 投影（壳只读这份数据，不查账号）。session 为空（未登录）时 user=null。 */
 export function buildSettingsView({ platformDir, session = null, returnTo = '/' }) {
   const shells = listShellOptions(platformDir);
@@ -65,10 +74,12 @@ export function buildSettingsView({ platformDir, session = null, returnTo = '/' 
         name: text(session.user.name || session.user.username) || '账号',
         username: text(session.user.username),
         roleName: text(session.role?.name || session.role?.id),
+        roleDescription: text(session.role?.description),
+        permissions: permissionSummary(session),
       }
     : null;
   const preferences = normalizePreferences(session?.user?.preferences || {}, { shells, themes });
-  return { user, preferences, shells, themes, returnTo: returnTo || '/', csrf: text(session?.csrf) };
+  return { user, preferences, shells, themes, returnTo: returnTo || '/', csrf: text(session?.csrf), version: APP_VERSION };
 }
 
 /* 有效外观：账号偏好优先（已在 buildSettingsView 归一校验），否则回退项目配置。 */
@@ -95,7 +106,7 @@ export function validatePreferenceInput(platformDir, input = {}) {
 const svgIcon = (id) => h('svg', { class: 'settings-icon', viewBox: '0 0 24 24', 'aria-hidden': 'true' }, h('use', { href: `#icon-${id}` }));
 
 function identityNode(user) {
-  const meta = [user.username ? `@${user.username}` : '', user.roleName].filter(Boolean).join(' · ');
+  const meta = [user.username ? `@${user.username}` : '', user.roleName, user.permissions].filter(Boolean).join(' · ');
   return h('div', { class: 'settings-ident' }, [
     h('span', { class: 'settings-avatar', 'aria-hidden': 'true' }, text(user.name).slice(0, 1)),
     h('div', { class: 'settings-ident-copy' }, [
@@ -141,12 +152,39 @@ function themeModeFieldset() {
   ]);
 }
 
+function densityFieldset() {
+  const btn = (mode, label) => h('button', { type: 'button', class: 'settings-option settings-seg', 'data-density-mode': mode, 'aria-pressed': 'false' }, label);
+  return h('fieldset', { class: 'settings-fieldset' }, [
+    h('legend', { class: 'settings-legend' }, '界面密度（本机）'),
+    h('div', { class: 'settings-options' }, [btn('comfortable', '宽松'), btn('compact', '紧凑')]),
+    h('p', { class: 'settings-hint' }, '密度只调整间距与行高，不改变字号；所有设备使用同一套排版刻度。'),
+  ]);
+}
+
+function hiddenFields(settings, next, extra = {}) {
+  return [
+    h('input', { type: 'hidden', name: '_csrf', value: text(settings.csrf) }),
+    h('input', { type: 'hidden', name: '_next', value: next }),
+    ...Object.entries(extra).map(([name, value]) => h('input', { type: 'hidden', name, value: text(value) })),
+  ];
+}
+
+function generalPanel({ settings }) {
+  return h('div', { class: 'settings-section' }, [
+    h('h3', { class: 'settings-panel-title' }, '通用'),
+    densityFieldset(),
+    h('dl', { class: 'settings-kv' }, [
+      h('div', { class: 'settings-kv-row' }, [h('dt', null, '版本'), h('dd', null, `开物 ${text(settings.version) || APP_VERSION}`)]),
+      h('div', { class: 'settings-kv-row' }, [h('dt', null, '排版口径'), h('dd', null, '全端同一字号，只换布局')]),
+    ]),
+  ]);
+}
+
 function appearancePanel({ settings, prefs }) {
   const next = text(settings.returnTo) || '/';
   return h('form', { class: 'settings-form', method: 'post', action: '/account/preferences' }, [
     h('h3', { class: 'settings-panel-title' }, '外观'),
-    h('input', { type: 'hidden', name: '_csrf', value: text(settings.csrf) }),
-    h('input', { type: 'hidden', name: '_next', value: next }),
+    ...hiddenFields(settings, next),
     preferenceFieldset({ legend: '外壳', name: 'shell', current: prefs.shell, options: settings.shells || [], followLabel: '跟随项目' }),
     preferenceFieldset({ legend: '主题套', name: 'theme', current: prefs.theme, options: settings.themes || [], followLabel: '跟随项目' }),
     themeModeFieldset(),
@@ -158,21 +196,92 @@ function appearancePanel({ settings, prefs }) {
 
 function accountPanel({ settings }) {
   const next = text(settings.returnTo) || '/';
-  return h('div', { class: 'settings-section' }, [
-    h('h3', { class: 'settings-panel-title' }, '账号'),
-    identityNode(settings.user),
-    h('div', { class: 'settings-row' }, [
-      h('a', { class: 'settings-btn', href: `/account/password?next=${encodeURIComponent(next)}` }, '修改密码'),
+  const user = settings.user;
+  return h('div', { class: 'settings-section settings-account' }, [
+    h('h3', { class: 'settings-panel-title' }, '个人中心'),
+    identityNode(user),
+    h('form', { class: 'settings-form settings-inline-form', method: 'post', action: '/account/profile' }, [
+      ...hiddenFields(settings, next),
+      h('label', { class: 'settings-field' }, [
+        h('span', { class: 'settings-field-label' }, '显示名称'),
+        h('input', { class: 'settings-input', type: 'text', name: 'name', value: text(user.name), maxlength: '32', autocomplete: 'name', required: true }),
+      ]),
+      h('div', { class: 'settings-row' }, [
+        h('button', { type: 'submit', class: 'settings-btn settings-btn--primary' }, '保存姓名'),
+      ]),
     ]),
-    h('p', { class: 'settings-hint' }, '账号与角色由管理员在后台的用户与角色中管理。'),
+    h('form', { class: 'settings-form settings-password-form', method: 'post', action: '/account/password' }, [
+      ...hiddenFields(settings, next, { _inline: '1' }),
+      h('p', { class: 'settings-subtitle' }, '修改密码'),
+      h('div', { class: 'settings-password-grid' }, [
+        h('label', { class: 'settings-field' }, [
+          h('span', { class: 'settings-field-label' }, '当前密码'),
+          h('input', { class: 'settings-input', type: 'password', name: 'current', autocomplete: 'current-password', required: true }),
+        ]),
+        h('label', { class: 'settings-field' }, [
+          h('span', { class: 'settings-field-label' }, '新密码（至少 6 位）'),
+          h('input', { class: 'settings-input', type: 'password', name: 'next', autocomplete: 'new-password', minlength: '6', required: true }),
+        ]),
+        h('label', { class: 'settings-field' }, [
+          h('span', { class: 'settings-field-label' }, '确认新密码'),
+          h('input', { class: 'settings-input', type: 'password', name: 'confirm', autocomplete: 'new-password', minlength: '6', required: true }),
+        ]),
+      ]),
+      h('div', { class: 'settings-row' }, [
+        h('button', { type: 'submit', class: 'settings-btn settings-btn--primary' }, '修改密码'),
+      ]),
+    ]),
+    h('div', { class: 'settings-row settings-row--between' }, [
+      h('p', { class: 'settings-hint' }, '账号、角色与权限由管理员在后台维护；姓名与密码可在此自助修改。'),
+      h('form', { class: 'settings-form', method: 'post', action: '/logout' }, [
+        h('input', { type: 'hidden', name: '_csrf', value: text(settings.csrf) }),
+        h('button', { type: 'submit', class: 'settings-btn settings-btn--danger' }, '退出登录'),
+      ]),
+    ]),
+  ]);
+}
+
+function shortcutsPanel() {
+  const rows = [
+    ['⌘ / Ctrl + ,', '打开设置中心'],
+    ['Esc', '关闭当前弹层或菜单'],
+    ['↑ / ↓ / ← / →', '在设置分类间移动并切换'],
+    ['Home / End', '跳到第一个 / 最后一个分类'],
+    ['Tab / Shift + Tab', '在弹层内循环焦点'],
+  ];
+  return h('div', { class: 'settings-section' }, [
+    h('h3', { class: 'settings-panel-title' }, '快捷键'),
+    h('dl', { class: 'settings-shortcuts' }, rows.flatMap(([keys, desc]) => [
+      h('dt', { class: 'settings-shortcut-keys' }, h('kbd', null, keys)),
+      h('dd', { class: 'settings-shortcut-desc' }, desc),
+    ])),
+  ]);
+}
+
+function aboutPanel({ settings }) {
+  const rows = [
+    ['产品', '开物 · 分层底座'],
+    ['版本', text(settings.version) || APP_VERSION],
+    ['视觉与交互', 'A10 设计系统（令牌 / 主题 / 壳 / 组件）'],
+    ['页面运行时', 'A01 视图模型 + A08 水合 + C05 应用宿主'],
+    ['身份与权限', 'F04 认证 + D09 权限策略'],
+  ];
+  return h('div', { class: 'settings-section' }, [
+    h('h3', { class: 'settings-panel-title' }, '关于'),
+    h('dl', { class: 'settings-kv' }, rows.flatMap(([k, v]) => [
+      h('div', { class: 'settings-kv-row' }, [h('dt', null, k), h('dd', null, v)]),
+    ])),
   ]);
 }
 
 /* 设置分类注册表（可扩展）：新增一类设置＝在这里加一条；左侧列表与右侧面板自动成对生成。
    build(ctx) 返回该分类的面板内容；ctx = { settings, prefs }。 */
 export const SETTINGS_SECTIONS = Object.freeze([
-  { id: 'appearance', label: '外观', build: appearancePanel },
-  { id: 'account', label: '账号', build: accountPanel },
+  { id: 'general', label: '通用', icon: 'settings', build: generalPanel },
+  { id: 'appearance', label: '外观', icon: 'image', build: appearancePanel },
+  { id: 'account', label: '个人中心', icon: 'user', build: accountPanel },
+  { id: 'shortcuts', label: '快捷键', icon: 'key', build: shortcutsPanel },
+  { id: 'about', label: '关于', icon: 'info', build: aboutPanel },
 ]);
 
 function tabNode(section, index) {
@@ -186,7 +295,7 @@ function tabNode(section, index) {
     'aria-controls': `settings-panel-${section.id}`,
     'aria-selected': active ? 'true' : 'false',
     tabindex: active ? '0' : '-1',
-  }, text(section.label));
+  }, [section.icon ? svgIcon(section.icon) : null, h('span', { class: 'settings-nav-label' }, text(section.label))]);
 }
 
 function panelNode(section, index, ctx) {
@@ -201,7 +310,7 @@ function panelNode(section, index, ctx) {
   }, section.build(ctx));
 }
 
-/* 设置模态框：左侧分类列表 + 右侧分类面板（外观 / 账号 / …由 SETTINGS_SECTIONS 扩展）。 */
+/* 设置模态框：左侧分类列表 + 右侧分类面板（通用 / 外观 / 个人中心 / 快捷键 / 关于）。 */
 export function buildSettingsDialog(settings) {
   if (!settings || !settings.user) return null;
   const ctx = { settings, prefs: settings.preferences || { shell: null, theme: null } };

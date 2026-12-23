@@ -18,7 +18,9 @@ const cooladminShellClientScript = buildCooladminShellClientScript();
  */
 const settingsCenterClientScript = `(function () {
   var THEME_KEY = 'hs.theme';
+  var DENSITY_KEY = 'hs.density';
   var lastTrigger = null;
+  var prevBodyOverflow = '';
   function layerEl() { return document.querySelector('[data-settings-layer]'); }
   function dialogEl() { return document.querySelector('[data-settings-dialog]'); }
   function isOpen() { var l = layerEl(); return !!(l && !l.hidden); }
@@ -29,31 +31,68 @@ const settingsCenterClientScript = `(function () {
   function closePopovers() {
     document.querySelectorAll('details[open]').forEach(function (d) { d.removeAttribute('open'); });
   }
-  function openSettings(trigger) {
+  function lockScroll() {
+    if (!document.body) return;
+    prevBodyOverflow = document.body.style.overflow || '';
+    document.body.style.overflow = 'hidden';
+  }
+  function unlockScroll() {
+    if (!document.body) return;
+    document.body.style.overflow = prevBodyOverflow || '';
+  }
+  function clearSettingsParam() {
+    try {
+      var u = new URL(window.location.href);
+      if (!u.searchParams.has('settings')) return;
+      u.searchParams.delete('settings');
+      var next = u.pathname + (u.searchParams.toString() ? '?' + u.searchParams.toString() : '') + u.hash;
+      window.history.replaceState(null, '', next);
+    } catch (err) { /* 历史 API 不可用时忽略，不阻塞主流程 */ }
+  }
+  function revealTab(tab) {
+    if (!tab || !tab.scrollIntoView) return;
+    var nav = tab.parentElement;
+    if (!nav) return;
+    if (nav.scrollWidth > nav.clientWidth + 1) {
+      try { tab.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (err) { tab.scrollIntoView(); }
+    }
+  }
+  function openSettings(trigger, targetTab) {
     var layer = layerEl(), dialog = dialogEl(); if (!layer || !dialog || !layer.hidden) return;
     lastTrigger = trigger || lastTrigger;
     closePopovers();
     layer.hidden = false;
     layer.setAttribute('data-open', 'true');
+    lockScroll();
+    if (targetTab && dialog.querySelector('[data-settings-tab="' + targetTab + '"]')) selectTab(targetTab);
+    else {
+      var active = dialog.querySelector('[data-settings-tab][aria-selected="true"]');
+      if (active) revealTab(active);
+    }
     try { dialog.focus(); } catch (err) { /* 焦点不可用时忽略，不阻塞主流程 */ }
   }
   function closeSettings() {
     var layer = layerEl(); if (!layer || layer.hidden) return;
     layer.hidden = true; layer.removeAttribute('data-open');
+    unlockScroll();
+    clearSettingsParam();
     var back = lastTrigger; lastTrigger = null;
     if (back && back.focus) { try { back.focus(); } catch (err) { /* 焦点不可用时忽略，不阻塞主流程 */ } }
   }
   function selectTab(id) {
     var dialog = dialogEl(); if (!dialog) return;
+    var activeTab = null;
     dialog.querySelectorAll('[data-settings-tab]').forEach(function (t) {
       var on = t.getAttribute('data-settings-tab') === id;
       t.setAttribute('aria-selected', on ? 'true' : 'false');
       t.setAttribute('tabindex', on ? '0' : '-1');
       t.classList.toggle('is-active', on);
+      if (on) activeTab = t;
     });
     dialog.querySelectorAll('[data-settings-panel]').forEach(function (p) {
       p.hidden = p.getAttribute('data-settings-panel') !== id;
     });
+    if (activeTab) revealTab(activeTab);
   }
   function themeMode() {
     var saved = null; try { saved = localStorage.getItem(THEME_KEY); } catch (err) { saved = null; }
@@ -71,6 +110,20 @@ const settingsCenterClientScript = `(function () {
     try { localStorage.setItem(THEME_KEY, mode === 'system' ? 'system' : mode); } catch (err) { /* 存储不可用时忽略，不阻塞主流程 */ }
     syncThemeModes();
   }
+  function densityMode() {
+    var saved = null; try { saved = localStorage.getItem(DENSITY_KEY); } catch (err) { saved = null; }
+    return saved === 'compact' ? 'compact' : 'comfortable';
+  }
+  function syncDensityModes() {
+    var mode = densityMode();
+    document.documentElement.setAttribute('data-density', mode);
+    document.querySelectorAll('[data-density-mode]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-density-mode') === mode ? 'true' : 'false'); });
+  }
+  function applyDensityMode(mode) {
+    var next = mode === 'compact' ? 'compact' : 'comfortable';
+    try { localStorage.setItem(DENSITY_KEY, next); } catch (err) { /* 存储不可用时忽略，不阻塞主流程 */ }
+    syncDensityModes();
+  }
   document.addEventListener('click', function (e) {
     var act = e.target.closest ? e.target.closest('[data-settings-action]') : null;
     if (act) {
@@ -81,18 +134,27 @@ const settingsCenterClientScript = `(function () {
     var tab = e.target.closest ? e.target.closest('[data-settings-tab]') : null;
     if (tab) { selectTab(tab.getAttribute('data-settings-tab')); return; }
     var tm = e.target.closest ? e.target.closest('[data-theme-mode]') : null;
-    if (tm) applyThemeMode(tm.getAttribute('data-theme-mode'));
+    if (tm) { applyThemeMode(tm.getAttribute('data-theme-mode')); return; }
+    var dm = e.target.closest ? e.target.closest('[data-density-mode]') : null;
+    if (dm) { applyDensityMode(dm.getAttribute('data-density-mode')); return; }
   });
   document.addEventListener('keydown', function (e) {
-    if (!isOpen()) return;
+    if (!isOpen()) {
+      if ((e.metaKey || e.ctrlKey) && e.key === ',') {
+        var trigger = document.querySelector('[data-settings-action="open"]');
+        if (layerEl()) { e.preventDefault(); openSettings(trigger); }
+      }
+      return;
+    }
     if (e.key === 'Escape') { closeSettings(); return; }
     var dialog = dialogEl();
     var tab = dialog && e.target && e.target.closest ? e.target.closest('[data-settings-tab]') : null;
-    if (tab && (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End')) {
+    if (tab && (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === 'Home' || e.key === 'End')) {
       var tabs = Array.prototype.slice.call(dialog.querySelectorAll('[data-settings-tab]'));
       var idx = tabs.indexOf(tab);
       if (idx >= 0 && tabs.length) {
-        var next = e.key === 'Home' ? 0 : (e.key === 'End' ? tabs.length - 1 : (idx + (e.key === 'ArrowDown' ? 1 : -1) + tabs.length) % tabs.length);
+        var forward = e.key === 'ArrowDown' || e.key === 'ArrowRight';
+        var next = e.key === 'Home' ? 0 : (e.key === 'End' ? tabs.length - 1 : (idx + (forward ? 1 : -1) + tabs.length) % tabs.length);
         e.preventDefault(); selectTab(tabs[next].getAttribute('data-settings-tab')); tabs[next].focus();
       }
       return;
@@ -105,6 +167,11 @@ const settingsCenterClientScript = `(function () {
     else if (!e.shiftKey && cur === last) { e.preventDefault(); first.focus(); }
   });
   syncThemeModes();
+  syncDensityModes();
+  try {
+    var requested = new URLSearchParams(window.location.search).get('settings');
+    if (requested && layerEl()) openSettings(null, requested === '1' ? 'account' : requested);
+  } catch (err) { /* URL 解析不可用时忽略，不阻塞主流程 */ }
 })();`;
 
 export const CLIENT_JS = `// 应用壳交互：壳框架行为由 A10 console/cooladmin/retiehe 适配器注入；本层保留宿主级能力（设置中心、页签条、帮助锚点），标准组件组合行为由 A08 水合层接管。

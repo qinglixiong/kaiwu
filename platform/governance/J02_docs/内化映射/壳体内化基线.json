@@ -8,16 +8,16 @@
   "console": {
     "role": "主机壳·驾驶舱五区（A10 基线套 + C05 宿主投影）",
     "sourceSha256": {
-      "platform/design-system/A10_design_system/shells/console/README.md": "586844ef8178d17b3204c1cd81b485cd71f46ac5a1425b1448c5cefc5f83b469",
-      "platform/design-system/A10_design_system/shells/console/appearance.json": "d0ad327b23ce18f1a6ba5356f3cf16d9e7b1181b068f95fa9054562fd55547dd",
-      "platform/design-system/A10_design_system/shells/console/capabilities.json": "523e2d70134e5b13d4a0e12858de172b165ab622784f8e5adad99c19a3713a3d",
-      "platform/design-system/A10_design_system/shells/console/look.css": "14d9dcaf97665a95266600b10e7db5a4f3f3f886a1d00ceac81937110d65683a",
-      "platform/design-system/A10_design_system/shells/console/passport.json": "66fe40ad4eeae44ed4e4eba418140044aaf717acbf6d68f9bb55e3e60f5846e6",
-      "platform/design-system/A10_design_system/shells/console/src/client-adapter.mjs": "202719f26928e8daaec1f4551abb5a9d22c7b4ea888921bcca312c3275adb45a",
-      "platform/design-system/A10_design_system/shells/console/src/geometry.mjs": "0936883e180123c5cb1049659fca7734fb90d993a9366af88427dcd2e6a0a07b",
-      "platform/design-system/A10_design_system/shells/console/src/index.mjs": "3c07f0460256a245f52bc418388f05e955f0df98dbb50090e69060203da474ee",
+      "platform/design-system/A10_design_system/shells/console/README.md": "f018eaaed3ce6fa7431966f640320ad63be220c7396f94286a85330a927191b4",
+      "platform/design-system/A10_design_system/shells/console/appearance.json": "1cf5636803e211ccad75892f2d14730ab5d82faae1385192f77348e5468e710c",
+      "platform/design-system/A10_design_system/shells/console/capabilities.json": "47122abec24234fe7a681b5ac5cd7c8606d94098990bfeb8d33e5cc7e18f500a",
+      "platform/design-system/A10_design_system/shells/console/look.css": "71ae0c53b51aaeccdd766d1c5b484a852501aa3c7f223766075cd35b34cb950d",
+      "platform/design-system/A10_design_system/shells/console/passport.json": "fcdd8906a95a843697054caf9326d71e39ca0c20cece334db64c23299c226b82",
+      "platform/design-system/A10_design_system/shells/console/src/client-adapter.mjs": "687a8fb9eba4464d34ed3440cdfcde58c8b1bc846927100f3133a278ffbd1096",
+      "platform/design-system/A10_design_system/shells/console/src/geometry.mjs": "6c643652aaab93b600a1a2d5d41b9a0f8f79183e0b9389e38228b7fafa7699a4",
+      "platform/design-system/A10_design_system/shells/console/src/index.mjs": "e140431a6df6954a915d4f43cf5410dfc70b40115c2608a4417f1973b4bf0871",
       "platform/design-system/A10_design_system/shells/console/src/shell.mjs": "456cadc80aab617cc840a5684fe0f24b5d48e9c8806e39ab2f68e4a6599bac30",
-      "platform/design-system/A10_design_system/shells/console/tests/shell.test.mjs": "d8ec210e49d833c048b81f686ca3f4607b3d5fcda3bdbb8d3e9ff988e1042213",
+      "platform/design-system/A10_design_system/shells/console/tests/shell.test.mjs": "b13db582f57fb6435c0d72b60f4de23eddef08b6ee2f22e4cf243fa3461041d1",
       "C05 shell.mjs": "bf0f8fc8e09d9ed1a83ed0de01d1b6a85850ae143fd38461b14d19069aff0960",
       "C05 shell-cooladmin.mjs": "87404f2a52307a04f35a73cdbe7db7621e6e837e310df7aeddf3ad49f6fc308a",
       "C05 assets/headless-console.css": "319399f3429733a0d7bd790a326c609bd634ce59cf084cbf757617d3fdfeaae4",
@@ -207,15 +207,15 @@
   "cooladmin": {
     "role": "cool-admin 外观套（独立壳套，四区 slider/topbar/process/views）",
     "sourceSha256": {
-      "platform/design-system/A10_design_system/shells/cooladmin/README.md": "600f4d079a931a3e1a89c5b7a4d92304b383433bb9edb15b110d700b3efc9b12",
-      "platform/design-system/A10_design_system/shells/cooladmin/appearance.json": "28da8de20238b0eb08aa5f0b702f945409565df8bea6b592420f2407212e7c63",
-      "platform/design-system/A10_design_system/shells/cooladmin/capabilities.json": "5ce2064fd6717f42bd4c0067e37e70422950992a7386f9bd7351df3fc29b4696",
-      "platform/design-system/A10_design_system/shells/cooladmin/look.css": "5f24f0b740e2b63effab6898a39fa5e00f073a256d9cb2a645bf92539a6f22c7",
-      "platform/design-system/A10_design_system/shells/cooladmin/passport.json": "8a4af1f157272611b29fe3895b5fbd183849120195785392a18735de8f6c4912",
-      "platform/design-system/A10_design_system/shells/cooladmin/src/geometry.mjs": "f47b0d4d46845c728e25cfd22e59fc43d1b6d0afae2d7eec6190bdcc212ed086",
-      "platform/design-system/A10_design_system/shells/cooladmin/src/index.mjs": "fa340fb8151ff0a30e89ef52aa33b76f938042ebdb8f1a7e59fa09d91b09ef74",
+      "platform/design-system/A10_design_system/shells/cooladmin/README.md": "156f6d64edbc34b469ad9acdfbff31adcdd966eebd4d45cebd3c3031dfde710a",
+      "platform/design-system/A10_design_system/shells/cooladmin/appearance.json": "0885ebcbc520529ac120c83f90d7445764c4116b39ee25c6ef2d5a4a5fb7514b",
+      "platform/design-system/A10_design_system/shells/cooladmin/capabilities.json": "f649e0e58fe13d7573d5aa8669db190d28d2a238cd573145c275fabb094a4955",
+      "platform/design-system/A10_design_system/shells/cooladmin/look.css": "dc8d46d28eaa9a9664253aebd5dec6709b15f399542ff1361a635025b7afb7c7",
+      "platform/design-system/A10_design_system/shells/cooladmin/passport.json": "8a5ddf84e30f8dc72b6c7372e115282fd29764494d475bd77906d6677df891df",
+      "platform/design-system/A10_design_system/shells/cooladmin/src/geometry.mjs": "1d6d51ae356231be7d68addc2dadfa5e4f7ebb019b2ba8b2045b895d777a263b",
+      "platform/design-system/A10_design_system/shells/cooladmin/src/index.mjs": "9e4d666ae60d106252fa08d6ce1bdd8b8753fcdf42621a19bcb7419df804b065",
       "platform/design-system/A10_design_system/shells/cooladmin/src/shell.mjs": "d6e722598ef1285e9be14b2fa1d056069899e107539620a79dde44e326c8b165",
-      "platform/design-system/A10_design_system/shells/cooladmin/tests/shell.test.mjs": "c57395df4b3d62d603503308abcacefe03e95bfe758e7bba9e5a81aa1f394eac"
+      "platform/design-system/A10_design_system/shells/cooladmin/tests/shell.test.mjs": "99bd54e8123b0996fe4229ffc8476d186ff50d726fb73f619755bf0cc8036f68"
     },
     "geometry": {
       "slider-w": "255px",
@@ -358,10 +358,10 @@
   "consoleReview": {
     "role": "验收台默认外观（J10 手写壳四文件，独立壳套；不得合并或重画）",
     "sourceSha256": {
-      "platform/delivery/I01_build/generators/derived-project/shell/index.template.html": "e886e791918a30d561ab85b3b0d91fa1b846f051d923015e7917fa96aa832f8e",
-      "platform/delivery/I01_build/generators/derived-project/shell/shell.css": "d1c61c78e37bf4a0f623be9493cd54fcdca4b217a3dc7eaa183884594998776a",
-      "platform/delivery/I01_build/generators/derived-project/shell/shell.js": "148024d6b9b9a5a9803df582f3683de3525099593c1f3fb6c0f0c270a990eea1",
-      "platform/delivery/I01_build/generators/derived-project/shell/view.css": "01e8f4932aa2f6e028e1ac242a7bf547351890d36bfec1861c1da38bf8fd1322"
+      "platform/delivery/I01_build/generators/derived-project/shell/index.template.html": "2a8d002dfc5be7c259ac7594fd595362613dbc9572e7f21b236f3d8b1cd4da59",
+      "platform/delivery/I01_build/generators/derived-project/shell/shell.css": "40fbd75765ad9d3f30770ebe67c56943692164870d137067056043ce5f6baf3f",
+      "platform/delivery/I01_build/generators/derived-project/shell/shell.js": "0436a6ac2a8fb8ee49d15c319d7709598c3b0139a5665c48c8d2387058a5a4cc",
+      "platform/delivery/I01_build/generators/derived-project/shell/view.css": "59d94879406d8c79311d9da61a20038fcf89768eceb2eb910aed8eed0b750e1f"
     },
     "layoutTokens": {
       "layout-topbar-height": "var(--size-56)",
@@ -509,13 +509,13 @@
       "platform/design-system/A10_design_system/shells/retiehe/README.md": "60a45e345c24a2f0da9e04b3424bf3e9b55f7e3e53c2399482555de6fba94926",
       "platform/design-system/A10_design_system/shells/retiehe/appearance.json": "b94820771d362501ee58b8e0e32dc5720e93607891ddbedde76cb3084bd30a96",
       "platform/design-system/A10_design_system/shells/retiehe/capabilities.json": "fea49f06a62b9b930145f113c7e3e776efbf12369069767fdb431c721565f42b",
-      "platform/design-system/A10_design_system/shells/retiehe/look.css": "acc0fb2e744b3b4cccd076b660366da6bf43b53b9fcb9ac4bae9dd89b7b58ee7",
+      "platform/design-system/A10_design_system/shells/retiehe/look.css": "0553470e9e30fc385fadfe89098eb25f8ae0241374d94654140e1e2bf594877e",
       "platform/design-system/A10_design_system/shells/retiehe/passport.json": "824ecafde0f8712a55c28b94afc215ad3eabc13131e38d8c476c6871717052f0",
-      "platform/design-system/A10_design_system/shells/retiehe/src/client-adapter.mjs": "751006a54bd8a5d71c6f761a9625da67737fa86d73129c6477983955c8f02a40",
+      "platform/design-system/A10_design_system/shells/retiehe/src/client-adapter.mjs": "d51617ee82c1c84e46f8d7c9a5dafa28a59ab9b5773083ff9613c6663e93da4a",
       "platform/design-system/A10_design_system/shells/retiehe/src/geometry.mjs": "b7a2c03076f892d6e62ddae2087c0445e884804c09ec562858328b8327110af0",
       "platform/design-system/A10_design_system/shells/retiehe/src/index.mjs": "86add9aea66548b2893c2315e2e229a438f456a875c5910ef78e88e42dea7441",
-      "platform/design-system/A10_design_system/shells/retiehe/tests/shell.test.mjs": "ff96f71a021998853368742fb5c1c17257aa2963c9692c5dbbb4f5f34784733c",
-      "platform/host/C05_composition_root/src/app/shell-retiehe.mjs": "a3371f0927a62e2f6a5a1ef4f65994e5a1f27c1b2d1fadb6af83ea46b6414ee8"
+      "platform/design-system/A10_design_system/shells/retiehe/tests/shell.test.mjs": "c554b38f027f90bd9963c194399219f7b39b97163a5cbde189524d5c6bcf7101",
+      "platform/host/C05_composition_root/src/app/shell-retiehe.mjs": "df66369f7235015e9fc75208d10ff6e6aa20429bd6c49383f00e6a97585f0bcb"
     },
     "sourceNote": "参考实测值与证据见壳目录 reference-baseline.json（R-DS-18）；sourceSha256 为当前已入库实现文件指纹。",
     "geometry": {
@@ -640,7 +640,9 @@
       "animations": [],
       "reducedMotionRule": true
     },
-    "referenceBaseline": "platform/design-system/A10_design_system/shells/retiehe/reference-baseline.json"
+    "referenceBaseline": "platform/design-system/A10_design_system/shells/retiehe/reference-baseline.json",
+    "internalizationMode": "source-replica",
+    "sourceMappingNote": "源码→实现逐条映射冻结在 shells/retiehe/reference-baseline.json 的 sourceMapping（R13 校验）"
   },
   "migrationNotes": {
     "schema": "kaiwu/shell-baseline-migration@1",
@@ -697,5 +699,17 @@
       }
     ],
     "S69": "回填 retiehe 基线几何 38/152/152/54/650 与当前 capabilities；参考实测证据迁至 reference-baseline.json，并由检查设计系统 R13 对账。"
+  },
+  "s70": {
+    "adr": "ADR-0056",
+    "responsiveContract": "design-system/A10_design_system/geometry/responsive/contract.json",
+    "settingsSections": [
+      "general",
+      "appearance",
+      "account",
+      "shortcuts",
+      "about"
+    ],
+    "settingsMobile": "centered-dialog"
   }
 }

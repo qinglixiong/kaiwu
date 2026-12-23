@@ -111,6 +111,11 @@ test('适配器渲染：壳标记/跳转链接/槽位地标/双列导航/页头�
   assert.ok(html.includes('data-rt-tab":"view"'));
   assert.ok(html.includes('data-rt-tab":"me"'));
   assert.ok(html.includes('?rt-fn=m&rt-seg=l2'));
+  // 底部 Tab 按原版：图标+文字；我的直接打开设置中心（不再 details 菜单）
+  assert.ok(html.includes('rt-tab-label'), '底部 Tab 应有图标 + 文字');
+  assert.ok(html.includes('#icon-layers') && html.includes('#icon-list') && html.includes('#icon-panel-right') && html.includes('#icon-user'), '底部 Tab 四图标应齐全');
+  assert.ok(html.includes('data-rt-tab":"me","data-settings-action":"open"'), '我的应直接打开设置中心（个人中心）');
+  assert.ok(!html.includes('rt-tab-me'), '不应保留旧 details 式我的菜单');
 });
 
 test('query rt-fn + rt-seg=l2 时 data-seg=l2，模块项标记当前页', () => {
@@ -127,6 +132,18 @@ test('query rt-fn + rt-seg=l2 时 data-seg=l2，模块项标记当前页', () =>
   assert.ok(viewHtml.includes('rt-tab is-active'));
   assert.ok(viewHtml.includes('?rt-seg=l3'));
   assert.equal(renderModel(model).props['data-seg'], 'l1');
+});
+
+test('窄屏分段归位：当前打开页面属于模块 m 时，功能/模块入口都归位到 m；选页面后进入界面分段 l3', () => {
+  const model = createPageModel({ id: 'demo', title: '演示页', requiredSlots: ['main'], content: [h('div', {}, '正文')] });
+  const other = { id: 'other', title: '另一模块', section: 'business', pages: [{ id: 'x', title: '页', icon: 'file', route: '/demo/business/other/x' }] };
+  const project2 = { ...project, modules: [project.modules[0], other] };
+  const vnode = renderModel(model, { currentProject: project2, query: { 'rt-fn': 'other', 'rt-seg': 'l2' } });
+  const html = JSON.stringify(vnode);
+  // 浏览的是 other，但底部「功能/模块」归位到当前打开页面所在模块 m（对齐原版 selectMobileSeg）
+  assert.ok(html.includes('?rt-seg=l1&rt-fn=m'), '功能入口应归位到当前打开模块 m');
+  assert.ok(html.includes('?rt-seg=l2&rt-fn=m'), '模块入口应归位到当前打开模块 m');
+  assert.ok(html.includes('href":"/demo/business/other/x"'), '页面链接保持干净 path，窄屏进入 l3 由壳客户端脚本处理');
 });
 
 test('unsupported 槽位：页面注入与 requiredSlots 均显式抛 ShellContractError', () => {
@@ -182,6 +199,11 @@ test('参考基线冻结自原版实测：证据 sha256 完整，geometry 与 GE
   const diffs = (baseline.knownDiffs || []).map((d) => d.item);
   assert.ok(diffs.includes('navigation.transitionMs'), '原版 180ms 到动效令牌 150ms 的差异须登记');
   assert.ok(diffs.includes('navigation.rowRadius'), '原版 6px 圆角到语义令牌的差异须登记');
+  assert.equal(baseline.internalizationMode, 'source-replica', '自有可读源码项目必须声明源码级复刻模式');
+  assert.ok(Array.isArray(baseline.sourceMapping) && baseline.sourceMapping.length >= 4, '源码级复刻须有源码→实现映射');
+  assert.equal(baseline.mobileTabbar?.items?.join(','), 'fn,mod,view,me');
+  assert.equal(baseline.mobileTabbar?.meAction, 'open-settings');
+  assert.equal(baseline.mobileScroll?.tabHomeResetsToOpenModule, true);
 });
 
 test('视觉保真不变量：原版实测的双列宽度断点/28px 整行导航/列表 reset/浮层脱离网格/壳根字体走 A10', () => {
@@ -228,4 +250,19 @@ test('视觉保真不变量：原版实测的双列宽度断点/28px 整行导�
   assert.ok(block('.rt-shell').includes('font:var(--text-body)'), '壳根须显式继承 A10 --text-body');
   assert.ok(!/(^|[};{\n])\s*(?:html|body)(?=\s*[,{])/.test(css), '壳 look.css 不得声明裸 html/body');
   assert.ok(!/border-radius\s*:\s*\d+px/.test(css), '壳 look.css 圆角须走语义令牌，不得写裸圆角');
+  // 小屏底部 Tab 按原版源码级复刻：图标+文字、激活指示条、图标位移缩放、安全区、投影、内部滚动与底部留白
+  const mobileBlock = norm.slice(norm.indexOf('@media (max-width:650px){'));
+  assert.ok(mobileBlock.includes('padding-bottom:env(safe-area-inset-bottom,0px)'), '底部 Tab 缺安全区底部留白');
+  assert.ok(mobileBlock.includes('padding-bottom:calc(var(--rt-tabbar-h) + 10px)'), '移动滚动容器底部应留 tabbar + 10px');
+  assert.ok(mobileBlock.includes('box-shadow:var(--elevation-raised)'), '底部 Tab 缺上投影令牌');
+  assert.ok(mobileBlock.includes('z-index:var(--z-sticky)'), '底部 Tab 层级须走 --z-sticky');
+  assert.ok(mobileBlock.includes('overflow-y:auto'), '移动内容应为内部纵向滚动容器');
+  assert.ok(mobileBlock.includes('animation:rt-item-in'), '移动列表项缺入场动效');
+  const tabRule = block('.rt-tab');
+  const iconRule = block('.rt-tab.is-active .rt-icon');
+  assert.ok(tabRule.includes('flex:1 1 0%'), '底部 Tab 应四等分 flex:1 1 0%');
+  assert.ok(tabRule.includes('font:var(--text-caption)'), '底部 Tab 文字应走 A10 caption 字号');
+  assert.ok(iconRule.includes('transform:translateY(-1px) scale(1.06)'), '激活图标应位移放大');
+  assert.ok(block('.rt-tab.is-active::before').includes('width:16px'), '激活指示条应 16px 宽');
+  assert.ok(!css.includes('rt-tab-me'), '不应保留旧我的菜单样式');
 });

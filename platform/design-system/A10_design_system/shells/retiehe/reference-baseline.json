@@ -9,24 +9,42 @@
       {
         "file": "frontend/css/core/layout.css",
         "sha256": "39671451675e2969b1be3c56a79989bb557ccb772ef7ff0e02ed342793ec0b79",
-        "selectors": [".topbar", ".wb-l1", ".wb-l2", ".wb-item", ".bottom-tab", "@media (max-width: 1200px)", "@media (max-width: 900px)", "@media (max-width: 650px)"]
+        "selectors": [
+          ".topbar",
+          ".wb-l1",
+          ".wb-l2",
+          ".wb-item",
+          ".bottom-tab",
+          "@media (max-width: 1200px)",
+          "@media (max-width: 900px)",
+          "@media (max-width: 650px)"
+        ]
       },
       {
         "file": "frontend/css/core/tokens.css",
         "sha256": "35276072a8bcfdf60669946396057f056c20e1d24159420a9cd3154c18a5a46c",
-        "selectors": [":root"],
+        "selectors": [
+          ":root"
+        ],
         "notes": "--wb-nav-w:152px; --wb-nav-h:28px; --tabbar-h:54px; --fs:12px; --sp-2:6px"
       },
       {
         "file": "frontend/css/core/reset.css",
         "sha256": "585e3671b7572d9fdafe573af0b9f8de0208f310f94c35e0aad7d01dc3c66ed8",
-        "selectors": ["ul", "li", "button"],
+        "selectors": [
+          "ul",
+          "li",
+          "button"
+        ],
         "notes": "列表/按钮默认样式清理；壳导航不得依赖浏览器默认列表圆点与缩进"
       },
       {
         "file": "frontend/css/core/framework.css",
         "sha256": "dc05abca84b5314fc42fe89678012870406619925a9d960c872d984c6eb3574c",
-        "selectors": [".wb-topbar", ".wb-body"],
+        "selectors": [
+          ".wb-topbar",
+          ".wb-body"
+        ],
         "notes": "顶栏与主体框架结构"
       }
     ]
@@ -46,9 +64,18 @@
     "--rt-breakpoint": "compactBreakpoint"
   },
   "responsive": {
-    "narrow1200": { "maxWidth": 1200, "navWidth": 136 },
-    "narrow900": { "maxWidth": 900, "navWidth": 124 },
-    "compact": { "maxWidth": 650, "navWidth": "single-column" }
+    "narrow1200": {
+      "maxWidth": 1200,
+      "navWidth": 136
+    },
+    "narrow900": {
+      "maxWidth": 900,
+      "navWidth": 124
+    },
+    "compact": {
+      "maxWidth": 650,
+      "navWidth": "single-column"
+    }
   },
   "navigation": {
     "rowHeight": 28,
@@ -80,6 +107,105 @@
       "reference": "6px",
       "implementation": "var(--radius-control)（随主题 5px/6px）",
       "reason": "圆角只经 A10 语义令牌（R-DOM-01），值随主题同构填值"
+    },
+    {
+      "item": "mobileTabbar.iconSize",
+      "reference": "12px",
+      "implementation": "14px",
+      "reason": "A10 图标最小档 --size-icon-sm=14px；避免 24 网格线性图标在 12px 下发虚"
+    },
+    {
+      "item": "mobileTabbar.zIndex",
+      "reference": "30",
+      "implementation": "var(--z-sticky) = 200",
+      "reason": "层级统一走 A10 z-index 语义令牌，不写裸值"
+    },
+    {
+      "item": "mobileTabbar.boxShadow",
+      "reference": "rgba(0,0,0,.06) 0 -1px 6px",
+      "implementation": "var(--elevation-raised)",
+      "reason": "投影只经 A10 elevation 语义令牌（R-DOM-01）"
+    },
+    {
+      "item": "mobileTabbar.activeIconTransition",
+      "reference": "180ms",
+      "implementation": "var(--motion-duration-base) = 150ms",
+      "reason": "动效时长走封闭档位令牌 base"
+    },
+    {
+      "item": "mobileScroll.itemInAnimation",
+      "reference": "220ms",
+      "implementation": "calc(var(--motion-duration-base) + 70ms) = 220ms",
+      "reason": "保持原版 220ms 节奏同时以动效令牌为基"
+    },
+    {
+      "item": "mobileTabbar.meAction",
+      "reference": "account.open() 个人中心弹层",
+      "implementation": "打开设置中心并定位个人中心分类",
+      "reason": "设置中心已合并个人中心分类（ADR-0054/0056），一处承载账号与设置"
     }
-  ]
+  ],
+  "internalizationMode": "source-replica",
+  "modeRationale": "热铁盒项目为用户自有参考项目、源码可读且许可明确；按原 DOM 结构、CSS 规则与 JS 交互逐项转化，不套用仅面向无源码/许可受限项目的黑盒 clean-room 方式。",
+  "sourceMapping": [
+    {
+      "reference": "frontend/css/core/layout.css .wb-l1/.wb-l2/.wb-item",
+      "implementation": "look.css .rt-nav-fn/.rt-nav-mod/.rt-fn-item/.rt-mod-item"
+    },
+    {
+      "reference": "frontend/css/core/layout.css .wb-main（移动端 flex 列 + 独立纵向滚动 + padding-bottom calc(tabbar+10px)）",
+      "implementation": "look.css @media (max-width:650px) .rt-body/.rt-main"
+    },
+    {
+      "reference": "frontend/css/core/layout.css .bottom-tab/.tab-item（图标+文字、flex:1 1 0%、54px、安全区、顶部指示条、激活图标位移缩放）",
+      "implementation": "look.css .rt-tabbar/.rt-tab 与 shell-retiehe.mjs buildTabbar"
+    },
+    {
+      "reference": "frontend/js/core/workbench/index.js buildBottomTabs/selectMobileSeg/renderMobileSeg",
+      "implementation": "shell-retiehe.mjs buildTabbar/openedId 归位与 rt-seg=l1/l2/l3 分段"
+    },
+    {
+      "reference": "frontend/js/core/workbench/index.js account.open（我的）",
+      "implementation": "shell-retiehe.mjs buildTabbar 我的按钮 data-settings-action=open（打开设置中心个人中心）"
+    }
+  ],
+  "mobileTabbar": {
+    "items": [
+      "fn",
+      "mod",
+      "view",
+      "me"
+    ],
+    "itemIcons": {
+      "fn": "layers",
+      "mod": "list",
+      "view": "panel-right",
+      "me": "user"
+    },
+    "itemLayout": "flex-column",
+    "height": 54,
+    "flex": "1 1 0%",
+    "gap": 4,
+    "iconSize": 14,
+    "iconSizeReference": 12,
+    "activeIndicator": {
+      "top": 4,
+      "width": 16,
+      "height": 2
+    },
+    "activeIconTransform": "translateY(-1px) scale(1.06)",
+    "safeAreaBottom": "env(safe-area-inset-bottom,0px)",
+    "boxShadow": "var(--elevation-raised)",
+    "zIndex": "var(--z-sticky)",
+    "zIndexReference": 30,
+    "meAction": "open-settings"
+  },
+  "mobileScroll": {
+    "bodyOverflowY": "auto",
+    "bottomPadding": "calc(var(--rt-tabbar-h) + 10px)",
+    "groupLabelsHidden": true,
+    "moduleLinkSegment": "l3",
+    "tabHomeResetsToOpenModule": true,
+    "itemInAnimation": "rt-item-in calc(var(--motion-duration-base) + 70ms)"
+  }
 }

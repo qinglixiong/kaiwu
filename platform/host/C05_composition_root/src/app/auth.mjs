@@ -297,6 +297,17 @@ function resetOtherPasswordImpl(__ctx, actorSession, userId, next) {
 
 }
 
+/** 修改本人显示名称（设置中心 · 个人中心）：只改 name，不禁用/不越权改角色。 */
+function updateOwnProfileImpl(__ctx, session, patch = {}) {
+  const { store, publicUser } = __ctx;
+  const user = store.get('users', session.user.id);
+  if (!user) throw notFoundError('账号不存在');
+  const name = String(patch?.name ?? '').trim();
+  if (!name) throw validationError('显示名称不能为空');
+  if (name.length > 32) throw validationError('显示名称最多 32 个字符');
+  return publicUser(store.save('users', { ...user, name }));
+}
+
 /** 保存本人账号偏好（设置中心）：仅覆盖 shell / theme 两键，空值归一为 null（跟随项目）。 */
 function setOwnPreferencesImpl(__ctx, session, patch = {}) {
   const { store, publicUser } = __ctx;
@@ -352,14 +363,14 @@ function listAuditImpl(__ctx, limit = 200) {
 function createAuthApi(deps) {
   const {
     store, login, resolve, logout, can, audit, isLocked,
-    listUsers, createUser, setUserRole, toggleUser, changeOwnPassword, resetOtherPassword, setOwnPreferences,
+    listUsers, createUser, setUserRole, toggleUser, changeOwnPassword, resetOtherPassword, updateOwnProfile, setOwnPreferences,
     listRoles, saveRole, deleteRole, listAudit, publicRole, publicUser,
     firstRun, explicitInitial, bootstrapPassword,
   } = deps;
   return {
     store,
     login, resolve, logout, can, audit, isLocked,
-    listUsers, createUser, setUserRole, toggleUser, changeOwnPassword, resetOtherPassword, setOwnPreferences,
+    listUsers, createUser, setUserRole, toggleUser, changeOwnPassword, resetOtherPassword, updateOwnProfile, setOwnPreferences,
     listRoles, saveRole, deleteRole, listAudit,
     publicRole,
     getRole: (id) => { const r = store.get('roles', id); return r ? publicRole(r) : null; },
@@ -371,7 +382,7 @@ function createAuthApi(deps) {
 
 export function createAuth({ dataDir, initialPassword, mustChangeOnInit, now } = {}) {
   const __ctx = {};
-  Object.defineProperties(__ctx, { 'dataDir': { get: () => dataDir, enumerable: true }, 'initialPassword': { get: () => initialPassword, enumerable: true }, 'mustChangeOnInit': { get: () => mustChangeOnInit, enumerable: true }, 'now': { get: () => now, enumerable: true }, 'clock': { get: () => clock, enumerable: true }, 'firstRun': { get: () => firstRun, enumerable: true }, 'explicitInitial': { get: () => explicitInitial, enumerable: true }, 'bootstrapPassword': { get: () => bootstrapPassword, enumerable: true }, 'requireChangeOnInit': { get: () => requireChangeOnInit, enumerable: true }, 'store': { get: () => store, enumerable: true }, 'sessions': { get: () => sessions, enumerable: true }, 'loginFailures': { get: () => loginFailures, enumerable: true }, 'enforcer': { get: () => enforcer, set: (v) => { enforcer = v; }, enumerable: true }, 'enforcerStamp': { get: () => enforcerStamp, set: (v) => { enforcerStamp = v; }, enumerable: true }, 'failKey': { get: () => failKey, enumerable: true }, 'rebuildEnforcer': { get: () => rebuildEnforcer, enumerable: true }, 'audit': { get: () => audit, enumerable: true }, 'activeFailure': { get: () => activeFailure, enumerable: true }, 'isLocked': { get: () => isLocked, enumerable: true }, 'noteLoginFailure': { get: () => noteLoginFailure, enumerable: true }, 'login': { get: () => login, enumerable: true }, 'resolve': { get: () => resolve, enumerable: true }, 'logout': { get: () => logout, enumerable: true }, 'can': { get: () => can, enumerable: true }, 'publicUser': { get: () => publicUser, enumerable: true }, 'publicRole': { get: () => publicRole, enumerable: true }, 'listUsers': { get: () => listUsers, enumerable: true }, 'createUser': { get: () => createUser, enumerable: true }, 'setUserRole': { get: () => setUserRole, enumerable: true }, 'toggleUser': { get: () => toggleUser, enumerable: true }, 'changeOwnPassword': { get: () => changeOwnPassword, enumerable: true }, 'resetOtherPassword': { get: () => resetOtherPassword, enumerable: true }, 'setOwnPreferences': { get: () => setOwnPreferences, enumerable: true }, 'listRoles': { get: () => listRoles, enumerable: true }, 'saveRole': { get: () => saveRole, enumerable: true }, 'deleteRole': { get: () => deleteRole, enumerable: true }, 'listAudit': { get: () => listAudit, enumerable: true } });
+  Object.defineProperties(__ctx, { 'dataDir': { get: () => dataDir, enumerable: true }, 'initialPassword': { get: () => initialPassword, enumerable: true }, 'mustChangeOnInit': { get: () => mustChangeOnInit, enumerable: true }, 'now': { get: () => now, enumerable: true }, 'clock': { get: () => clock, enumerable: true }, 'firstRun': { get: () => firstRun, enumerable: true }, 'explicitInitial': { get: () => explicitInitial, enumerable: true }, 'bootstrapPassword': { get: () => bootstrapPassword, enumerable: true }, 'requireChangeOnInit': { get: () => requireChangeOnInit, enumerable: true }, 'store': { get: () => store, enumerable: true }, 'sessions': { get: () => sessions, enumerable: true }, 'loginFailures': { get: () => loginFailures, enumerable: true }, 'enforcer': { get: () => enforcer, set: (v) => { enforcer = v; }, enumerable: true }, 'enforcerStamp': { get: () => enforcerStamp, set: (v) => { enforcerStamp = v; }, enumerable: true }, 'failKey': { get: () => failKey, enumerable: true }, 'rebuildEnforcer': { get: () => rebuildEnforcer, enumerable: true }, 'audit': { get: () => audit, enumerable: true }, 'activeFailure': { get: () => activeFailure, enumerable: true }, 'isLocked': { get: () => isLocked, enumerable: true }, 'noteLoginFailure': { get: () => noteLoginFailure, enumerable: true }, 'login': { get: () => login, enumerable: true }, 'resolve': { get: () => resolve, enumerable: true }, 'logout': { get: () => logout, enumerable: true }, 'can': { get: () => can, enumerable: true }, 'publicUser': { get: () => publicUser, enumerable: true }, 'publicRole': { get: () => publicRole, enumerable: true }, 'listUsers': { get: () => listUsers, enumerable: true }, 'createUser': { get: () => createUser, enumerable: true }, 'setUserRole': { get: () => setUserRole, enumerable: true }, 'toggleUser': { get: () => toggleUser, enumerable: true }, 'changeOwnPassword': { get: () => changeOwnPassword, enumerable: true }, 'resetOtherPassword': { get: () => resetOtherPassword, enumerable: true }, 'updateOwnProfile': { get: () => updateOwnProfile, enumerable: true }, 'setOwnPreferences': { get: () => setOwnPreferences, enumerable: true }, 'listRoles': { get: () => listRoles, enumerable: true }, 'saveRole': { get: () => saveRole, enumerable: true }, 'deleteRole': { get: () => deleteRole, enumerable: true }, 'listAudit': { get: () => listAudit, enumerable: true } });
   if (typeof dataDir !== 'string' || !dataDir) throw new Error('createAuth 需要 dataDir');
   const clock = typeof now === 'function' ? now : () => Date.now();
   const firstRun = !fs.existsSync(path.join(dataDir, 'auth', 'users.json'));
@@ -433,6 +444,7 @@ export function createAuth({ dataDir, initialPassword, mustChangeOnInit, now } =
   function toggleUser(...args) { return toggleUserImpl(__ctx, ...args); }
   function changeOwnPassword(...args) { return changeOwnPasswordImpl(__ctx, ...args); }
   function resetOtherPassword(...args) { return resetOtherPasswordImpl(__ctx, ...args); }
+  function updateOwnProfile(...args) { return updateOwnProfileImpl(__ctx, ...args); }
   function setOwnPreferences(...args) { return setOwnPreferencesImpl(__ctx, ...args); }
 
   function listRoles(...args) { return listRolesImpl(__ctx, ...args); }
@@ -443,7 +455,7 @@ export function createAuth({ dataDir, initialPassword, mustChangeOnInit, now } =
 
   return createAuthApi({
     store, login, resolve, logout, can, audit, isLocked,
-    listUsers, createUser, setUserRole, toggleUser, changeOwnPassword, resetOtherPassword, setOwnPreferences,
+    listUsers, createUser, setUserRole, toggleUser, changeOwnPassword, resetOtherPassword, updateOwnProfile, setOwnPreferences,
     listRoles, saveRole, deleteRole, listAudit, publicRole, publicUser,
     firstRun, explicitInitial, bootstrapPassword,
   });

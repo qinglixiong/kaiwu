@@ -119,23 +119,23 @@ function buildUserMenu(session, settings) {
   ]);
 }
 
-function buildTabbar(session, settings, browsedId, seg) {
-  const fn = encodeURIComponent(browsedId || '');
+/* 窄屏底部 Tab：按原版 buildBottomTabs 复刻——图标 + 文字、四等分、功能/模块归位到当前打开功能、我的直接打开设置中心（未登录去登录）。 */
+function buildTabbar(session, openedId, seg) {
+  const fn = encodeURIComponent(openedId || '');
   const tabSeg = { fn: 'l1', mod: 'l2', view: 'l3' };
-  const tab = (id, label, href) => h('a', {
+  const tab = (id, label, iconName, href) => h('a', {
     class: `rt-tab${tabSeg[id] === seg ? ' is-active' : ''}`,
     'data-rt-tab': id,
     href,
     'aria-current': tabSeg[id] === seg ? 'page' : undefined,
-  }, label);
-  const me = h('details', { class: 'rt-tab-me', 'data-rt-tab': 'me' }, [
-    h('summary', {}, '我的'),
-    h('div', { class: 'rt-tab-me-menu', role: 'menu' }, accountNode(session, settings)),
-  ]);
+  }, [icon(iconName), h('span', { class: 'rt-tab-label' }, label)]);
+  const me = session
+    ? h('button', { type: 'button', class: 'rt-tab', 'data-rt-tab': 'me', 'data-settings-action': 'open', 'aria-haspopup': 'dialog' }, [icon('user'), h('span', { class: 'rt-tab-label' }, '我的')])
+    : h('a', { class: 'rt-tab', 'data-rt-tab': 'me', href: '/login' }, [icon('user'), h('span', { class: 'rt-tab-label' }, '我的')]);
   return h('nav', { class: 'rt-tabbar', 'aria-label': '移动端导航' }, [
-    tab('fn', '功能', `?rt-seg=l1&rt-fn=${fn}`),
-    tab('mod', '模块', `?rt-seg=l2&rt-fn=${fn}`),
-    tab('view', '界面', '?rt-seg=l3'),
+    tab('fn', '功能', 'layers', `?rt-seg=l1&rt-fn=${fn}`),
+    tab('mod', '模块', 'list', `?rt-seg=l2&rt-fn=${fn}`),
+    tab('view', '界面', 'panel-right', '?rt-seg=l3'),
     me,
   ]);
 }
@@ -165,9 +165,10 @@ export function renderRetieheShell({ mounted = [], currentProject, currentPage, 
   const currentHref = currentProject ? projectHref(currentProject) : '#';
   const currentPath = currentPage?.route ?? currentHref;
   const modules = currentProject?.modules || [];
+  const openedId = (modules.find((m) => (m.pages || []).some((p) => p.route === activeRoute))?.id) || modules[0]?.id;
   const browsedId = query['rt-fn'] && modules.some((m) => m.id === query['rt-fn'])
     ? query['rt-fn']
-    : (modules.find((m) => (m.pages || []).some((p) => p.route === activeRoute))?.id) || modules[0]?.id;
+    : openedId;
   // 窄屏底部 Tab 分段：l1 功能列 / l2 模块列 / l3 主内容（宽屏三栏同时可见，data-seg 不影响布局）
   const seg = query['rt-seg'] === 'l2' ? 'l2' : (query['rt-seg'] === 'l3' ? 'l3' : 'l1');
   const brandName = currentProject ? '开物' : (title || '开物');
@@ -191,7 +192,7 @@ export function renderRetieheShell({ mounted = [], currentProject, currentPage, 
     h('a', { class: 'rt-skip', href: '#rt-main' }, '跳到主内容'),
     topbar,
     h('div', { class: 'rt-body' }, [buildNav(currentProject, browsedId, activeRoute, currentPath), main, overlay]),
-    buildTabbar(session, settings, browsedId, seg),
+    buildTabbar(session, openedId, seg),
     buildSettingsDialog(settings),
   ]);
 }
