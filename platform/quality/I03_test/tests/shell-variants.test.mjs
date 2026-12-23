@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { GEOMETRY as CONSOLE_GEOMETRY } from '../../../design-system/A10_design_system/shells/console/src/geometry.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const platformRoot = path.resolve(here, '../../..');
@@ -19,12 +20,12 @@ const template = read(path.join(shellDir, 'index.template.html'));
 
 const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 
-/* A10 生成令牌定义表（tokens.css + themes.css），壳本地槽位变量在 shell.css 内自行定义 */
+/* A10 生成令牌定义表（tokens.css + themes.css），壳本地 --cr-* 变量在 shell.css 内自行定义 */
 const tokensCss = read(path.join(platformRoot, 'design-system/A10_design_system/tokens/generated/tokens.css'));
 const themesCss = read(path.join(platformRoot, 'design-system/A10_design_system/tokens/generated/themes.css'));
 const defined = new Set();
 for (const m of (tokensCss + '\n' + themesCss).matchAll(/(--[a-z0-9-]+)\s*:/g)) defined.add(m[1]);
-for (const m of shellCss.matchAll(/(--(?:slot|group|foot|indent)[a-z-]*)\s*:/g)) defined.add(m[1]);
+for (const m of shellCss.matchAll(/(--cr-[a-z-]*)\s*:/g)) defined.add(m[1]);
 
 const cssFiles = [
   ['shell.css', shellCss],
@@ -60,17 +61,17 @@ test('A4 壳样式与脚本都接 prefers-reduced-motion', () => {
   assert.match(shellJs, /dataset\.motion/);
 });
 
-test('B1 五区壳变体样式段存在，几何取自 sh 组令牌', () => {
+test('B1 五区壳变体样式段存在，几何取自壳自持 --cr-console-* 变量（对齐 console 壳 GEOMETRY）', () => {
   assert.match(shellCss, /\[data-shell="console"\]/);
-  for (const tok of ['--sh-row-h', '--sh-gap', '--sh-rail-w', '--sh-content-inset']) {
-    assert.ok(shellCss.includes(tok), `五区段缺少 ${tok}`);
-  }
-  const semantic = JSON.parse(read(path.join(platformRoot, 'design-system/A10_design_system/tokens/semantic.json')));
-  const sh = semantic.sh;
-  assert.equal(sh['row-h'].$value, '30px');
-  assert.equal(sh['gap'].$value, '2px');
-  assert.equal(sh['rail-w'].$value, '232px');
-  assert.equal(sh['content-inset'].$value, '12px');
+  const localVars = ['--cr-console-row-h', '--cr-console-gap', '--cr-console-rail-w', '--cr-console-inset'];
+  for (const tok of localVars) assert.ok(shellCss.includes(tok), `五区段缺少 ${tok}`);
+  const declared = Object.fromEntries(
+    [...stripComments(shellCss).matchAll(/(--cr-console-[a-z-]+)\s*:\s*([^;]+);/g)].map(([, n, v]) => [n, v.trim()]),
+  );
+  assert.equal(declared['--cr-console-row-h'], `${CONSOLE_GEOMETRY.rowHeight}px`);
+  assert.equal(declared['--cr-console-gap'], `${CONSOLE_GEOMETRY.gap}px`);
+  assert.equal(declared['--cr-console-rail-w'], `${CONSOLE_GEOMETRY.rail.defaultWidth}px`);
+  assert.equal(declared['--cr-console-inset'], `${CONSOLE_GEOMETRY.contentInset}px`);
 });
 
 test('B2 壳样式去注释后无裸色值（hex/rgb/rgba/hsl）', () => {
@@ -127,7 +128,7 @@ test('C1 产物 index.html 含 console-shell 存储键与 data-shell 逻辑', ()
 });
 
 test('C2 默认壳关键槽位值未被改动', () => {
-  assert.match(shellCss, /--slot-min-h:\s*var\(--size-row-compact\)/);
-  assert.match(shellCss, /\.shell\{[^}]*grid-template-rows:var\(--layout-topbar-height\)/);
-  assert.match(shellCss, /\.body\{[^}]*grid-template-columns:var\(--layout-sidebar-width\)/);
+  assert.match(shellCss, /--cr-row-min-h:\s*var\(--size-row-compact\)/);
+  assert.match(shellCss, /\.shell\{[^}]*grid-template-rows:var\(--cr-topbar-height\)/);
+  assert.match(shellCss, /\.body\{[^}]*grid-template-columns:var\(--cr-sidebar-width\)/);
 });

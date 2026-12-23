@@ -1,9 +1,9 @@
-/** cool-admin 外观套壳体单测：区域词表/断点换结构/侧栏折叠全屏宽/几何与令牌源 ca 组一致。 */
+/** cool-admin 外观套壳体单测：区域词表/断点换结构/侧栏折叠全屏宽/壳自身几何三方一致。 */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { createShellState, isDrawer, sliderWidth, rightWidth, REGIONS, GEOMETRY } from '../src/index.mjs';
+import { createShellState, isDrawer, sliderWidth, rightWidth, REGIONS, GEOMETRY, GEOMETRY_VARS, geometryValue } from '../src/index.mjs';
 
 test('区域词表＝cool-admin 四区 slider/topbar/process/views', () => {
   assert.deepEqual([...REGIONS], ['slider', 'topbar', 'process', 'views']);
@@ -35,29 +35,30 @@ test('派生态一次求值：docked/drawer＋折叠/全屏', () => {
   assert.equal(d.sliderWidth, 67);
 });
 
-test('几何 mjs 镜像与令牌源 ca 组一致（单一事实源守门）', () => {
-  const sem = JSON.parse(readFileSync(fileURLToPath(new URL('../../../tokens/semantic.json', import.meta.url)), 'utf8'));
-  const px = (n) => `${n}px`;
-  assert.equal(sem.ca['slider-w'].$value, px(GEOMETRY.sliderWidth));
-  assert.equal(sem.ca['slider-fold-w'].$value, px(GEOMETRY.sliderFoldWidth));
-  assert.equal(sem.ca['topbar-h'].$value, px(GEOMETRY.topbarHeight));
-  assert.equal(sem.ca['logo-h'].$value, px(GEOMETRY.logoHeight));
-  assert.equal(sem.ca['search-h'].$value, px(GEOMETRY.searchHeight));
-  assert.equal(sem.ca['menu-h'].$value, px(GEOMETRY.menuHeight));
-  assert.equal(sem.ca['tab-h'].$value, px(GEOMETRY.tabHeight));
-  assert.equal(sem.ca['tab-item-h'].$value, px(GEOMETRY.tabItemHeight));
-  assert.equal(sem.ca['view-margin'].$value, px(GEOMETRY.viewMargin));
-  assert.equal(sem.ca['view-radius'].$value, px(GEOMETRY.viewRadius));
-  assert.equal(sem.ca.breakpoint.$value, px(GEOMETRY.breakpoint));
-  assert.equal(sem.ca['slider-bg'].$value, GEOMETRY.sliderBg);
-  assert.equal(sem.ca['slider-fg'].$value, GEOMETRY.sliderFg);
-});
-
-/* ── SA-1 动效契约与壳样式纯度 ── */
+/* ── 几何三方对账：src/geometry.mjs ↔ appearance.json.geometry ↔ look.css --ca-* ── */
 const readText = (rel) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8');
 const stripCssComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 const stripVarRefs = (v) => v.replace(/var\([^)]*\)/g, 'var()');
 const MOTION_DECL = /(?:transition|animation)\s*:[^;{}]*/g;
+
+test('几何单一事实源＝壳自身：geometry.mjs 与 appearance.json 同形一致', () => {
+  const appearance = JSON.parse(readText('../appearance.json'));
+  assert.equal(appearance.geometrySource.kind, 'shell');
+  assert.equal(appearance.geometrySource.file, 'src/geometry.mjs');
+  assert.deepEqual(appearance.geometry, GEOMETRY);
+});
+
+test('look.css 顶部 --ca-* 私有变量与 geometry.mjs 取值逐一一致；无退役颜色/圆角令牌', () => {
+  const css = stripCssComments(readText('../look.css'));
+  const declared = Object.fromEntries(
+    [...css.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/g)].map(([, name, value]) => [name, value.trim()]),
+  );
+  for (const [varName, path] of Object.entries(GEOMETRY_VARS)) {
+    assert.equal(declared[varName], `${geometryValue(path)}px`, `look.css 缺/不一致 ${varName}`);
+  }
+  const retired = ['--ca-canvas', '--ca-fg', '--ca-fg-2', '--ca-panel', '--ca-line', '--ca-slider-bg', '--ca-slider-fg', '--ca-slider-hover', '--ca-slider-active', '--ca-view-radius'];
+  for (const name of retired) assert.ok(!css.includes(name), `look.css 仍引用退役令牌 ${name}`);
+});
 
 test('cooladmin capabilities：motion-reduce=provided', () => {
   const cap = JSON.parse(readText('../capabilities.json'));

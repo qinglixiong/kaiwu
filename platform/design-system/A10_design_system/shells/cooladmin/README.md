@@ -9,8 +9,8 @@
 
 ## 几何单一事实源
 
-`tokens/semantic.json` 的 `ca` 组（源 main/index.vue＋slider.vue＋topbar.vue＋process.vue＋views.vue 镜像）。
-`src/geometry.mjs` 为其 mjs 镜像，`tests/shell.test.mjs` 断言两者一致。改几何先改 ca 组再同步 mjs。
+壳自身 `src/geometry.mjs`（源 main/index.vue＋slider.vue＋topbar.vue＋process.vue＋views.vue 镜像）。
+`look.css` 顶部 `--ca-*` 私有变量与 `appearance.json.geometry` 均镜像本文件，`tests/shell.test.mjs` 断言三方一致。改几何只改 `geometry.mjs`。
 
 ## 配套主题
 
@@ -21,7 +21,7 @@
 
 - appearance.json — 外观契约（anatomy/states/breakpoint）
 - passport.json — 护照（来源/许可/消费者/测试）
-- look.css — 外观落地（只消费 var(--ca-*)/var(--color-*) 令牌）
+- look.css — 外观落地（几何走壳私有 `--ca-*`，颜色只消费 A10 语义角色）
 - src/{geometry,shell,index}.mjs — 纯函数布局求值
 - tests/shell.test.mjs — 单测（含几何镜像守门）
 

@@ -1,9 +1,9 @@
-/** 壳体基线套单测：区域词表/断点换结构/左栏收放钳制/右栏浮层几何/几何与令牌源一致。 */
+/** 壳体基线套单测：区域词表/断点换结构/左栏收放钳制/右栏浮层几何/壳自身几何三方一致。 */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { createShellState, isDrawer, railWidth, gridTemplate, rightOverlayBox, REGIONS, GEOMETRY } from '../src/index.mjs';
+import { createShellState, isDrawer, railWidth, gridTemplate, rightOverlayBox, REGIONS, GEOMETRY, GEOMETRY_VARS, geometryValue } from '../src/index.mjs';
 
 test('区域词表＝原五区壳 rail/topbar/tabstrip/content/bottom', () => {
   assert.deepEqual([...REGIONS], ['rail', 'topbar', 'tabstrip', 'content', 'bottom']);
@@ -52,26 +52,31 @@ test('派生态一次求值：docked/drawer＋右栏开关', () => {
   assert.equal(d.rightBox, null);
 });
 
-test('几何 mjs 镜像与令牌源 sh 组一致（单一事实源守门）', () => {
-  const sem = JSON.parse(readFileSync(fileURLToPath(new URL('../../../tokens/semantic.json', import.meta.url)), 'utf8'));
-  const px = (n) => `${n}px`;
-  assert.equal(sem.sh['row-h'].$value, px(GEOMETRY.rowHeight));
-  assert.equal(sem.sh['rail-w'].$value, px(GEOMETRY.rail.defaultWidth));
-  assert.equal(sem.sh['rail-min'].$value, px(GEOMETRY.rail.minWidth));
-  assert.equal(sem.sh['rail-max'].$value, px(GEOMETRY.rail.maxWidth));
-  assert.equal(sem.sh['center-min'].$value, px(GEOMETRY.centerMin));
-  assert.equal(sem.sh['right-overlay-min'].$value, px(GEOMETRY.right.overlayMin));
-  assert.equal(sem.sh['edge-gap'].$value, px(GEOMETRY.right.edgeGap));
-  assert.equal(sem.sh['content-inset'].$value, px(GEOMETRY.contentInset));
-  assert.equal(sem.sh.breakpoint.$value, px(GEOMETRY.drawerBreakpoint));
-});
-
-/* ── SA-1 最小动效契约：令牌源 / 规范追溯 / 能力声明 / 壳样式纯度 ── */
-import { existsSync } from 'node:fs';
-
+/* ── 几何三方对账：src/geometry.mjs ↔ appearance.json.geometry ↔ look.css --sh-* ── */
 const readText = (rel) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8');
 const stripCssComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 const stripVarRefs = (v) => v.replace(/var\([^)]*\)/g, 'var()');
+
+test('几何单一事实源＝壳自身：geometry.mjs 与 appearance.json 同形一致', () => {
+  const appearance = JSON.parse(readText('../appearance.json'));
+  assert.equal(appearance.geometrySource.kind, 'shell');
+  assert.equal(appearance.geometrySource.file, 'src/geometry.mjs');
+  assert.deepEqual(appearance.geometry, GEOMETRY);
+});
+
+test('look.css 顶部 --sh-* 私有变量与 geometry.mjs 取值逐一一致；无退役颜色/间距/排版令牌', () => {
+  const css = stripCssComments(readText('../look.css'));
+  const declared = Object.fromEntries(
+    [...css.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/g)].map(([, name, value]) => [name, value.trim()]),
+  );
+  for (const [varName, path] of Object.entries(GEOMETRY_VARS)) {
+    assert.equal(declared[varName], `${geometryValue(path)}px`, `look.css 缺/不一致 ${varName}`);
+  }
+  const retired = ['--sh-bg', '--sh-panel', '--sh-fg', '--sh-fg-2', '--sh-line', '--sh-pad-x', '--sh-gap-s', '--sh-fs', '--sh-lh'];
+  for (const name of retired) assert.ok(!css.includes(name), `look.css 仍引用退役令牌 ${name}`);
+});
+
+/* ── SA-1 最小动效契约：令牌源 / 规范追溯 / 能力声明 / 壳样式纯度 ── */
 const MOTION_DECL = /(?:transition|animation)\s*:[^;{}]*/g;
 
 function assertMotionDeclsPure(css, label) {
@@ -102,10 +107,7 @@ function assertShellPure(css, label) {
   assert.equal(issues.join('\n'), '', issues.join('\n'));
 }
 
-test('动效令牌源：semantic.json 三档时长＋三条曲线，tokens.css 同名令牌且 reduce 下三档归零', () => {
-  const sem = JSON.parse(readText('../../../tokens/semantic.json'));
-  for (const d of ['fast', 'base', 'slow']) assert.ok(sem.motion.duration[d], `motion.duration.${d}`);
-  for (const e of ['standard', 'enter', 'exit']) assert.ok(sem.motion.ease[e], `motion.ease.${e}`);
+test('动效令牌源：tokens.css 三档时长＋三条曲线，reduce 下三档归零', () => {
   const tokens = readText('../../../tokens/generated/tokens.css');
   for (const n of ['--motion-duration-fast', '--motion-duration-base', '--motion-duration-slow', '--motion-ease-standard', '--motion-ease-enter', '--motion-ease-exit']) {
     assert.ok(tokens.includes(n), `tokens.css 缺 ${n}`);
@@ -143,7 +145,7 @@ test('两壳 look.css 样式纯度：无写死色值/实名字体/裸圆角/主�
   assertShellPure(readText('../../cooladmin/look.css'), 'cooladmin/look.css');
 });
 
-test('验收台壳 shell.css：动效无裸时长、含 reduce 规则、样式纯度（另一并行工人在改，当前可能暂红）', () => {
+test('验收台壳 shell.css：动效无裸时长、含 reduce 规则、样式纯度', () => {
   const shellCss = readText('../../../../../delivery/I01_build/generators/derived-project/shell/shell.css');
   assert.ok(shellCss.includes('prefers-reduced-motion'), 'derived shell.css 缺 reduce 规则');
   assertMotionDeclsPure(shellCss, 'derived/shell.css');

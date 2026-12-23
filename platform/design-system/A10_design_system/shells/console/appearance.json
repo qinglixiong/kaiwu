@@ -26,9 +26,19 @@
       "right-overlay.position": "fixed",
       "right-overlay.right": "var(--sh-edge-gap)",
       "right-overlay.min-width": "var(--sh-right-overlay-min)",
-      "right-overlay.bg": "var(--sh-panel)"
+      "right-overlay.bg": "var(--color-bg-surface)"
     }
   },
   "breakpoint": { "drawer": "var(--sh-breakpoint)" },
-  "geometrySource": "tokens/semantic.json sh 组（原 headless-shell 五区壳 contract 几何镜像）"
+  "geometrySource": { "kind": "shell", "file": "src/geometry.mjs" },
+  "geometry": {
+    "rowHeight": 30,
+    "gutter": 2,
+    "gap": 2,
+    "rail": { "defaultWidth": 232, "collapsedWidth": 0, "minWidth": 120, "maxWidth": 320 },
+    "centerMin": 400,
+    "right": { "mode": "overlay", "trackMin": 240, "overlayMin": 280, "defaultRatio": 0.3, "maxRatio": 0.7, "edgeGap": 24 },
+    "contentInset": 12,
+    "drawerBreakpoint": 768
+  }
 }
