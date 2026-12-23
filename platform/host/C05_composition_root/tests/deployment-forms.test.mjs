@@ -25,7 +25,9 @@ import {
   capabilitiesOf,
   instanceCompatible,
   checkCombination,
+  validateAssembly,
 } from '../src/compatibility.mjs';
+import { resolveCorsPolicy, evaluateOrigin, corsHeaders, handlePreflight } from '../src/topology-cors.mjs';
 import { composeApplication } from '../src/composition-root.mjs';
 import { CompositionError } from '../src/errors.mjs';
 
@@ -300,7 +302,7 @@ function fakeCatalog() {
     clock: { system: () => ({ now: () => 0 }) },
     ids: { uuid: () => ({ newId: () => 'x' }) },
     logger: { json: () => ({ info() {}, warn() {}, error() {} }) },
-    stores: { sql: { factory: () => ({ source: fakeSource }), requires: ['sqlite'], default: true } },
+    stores: { sql: { factory: () => ({ source: fakeSource }), requires: ['sqlite'], requiresCaps: {}, tags: ['writable', 'transaction', 'versionedWrites'], default: true } },
   };
 }
 
@@ -324,4 +326,105 @@ test('装配冒烟：integrated 同源装配；separated 只装 API + CORS（前
   assert.equal(separated.topology.mode, 'separated');
   assert.equal(separated.topology.frontendPairing, 'separate');
   assert.equal(separated.topology.cors, true);
+});
+
+/* ---------------- 装配期 fail-fast：实例兼容 + 组合规则点名 ---------------- */
+
+test('装配期校验：serverless 未知能力不放行（ADAPTER_UNKNOWN）；edge 缺能力拒绝（ADAPTER_INCOMPATIBLE）', () => {
+  const serverless = profileFor('serverless');
+  assert.throws(
+    () => validateAssembly({
+      profile: serverless,
+      topology: 'function',
+      instances: [{ port: 'store', kind: 'primary', adapter: 'remote', requires: { outboundHttp: true }, tags: ['writable'] }],
+    }),
+    (e) => e.code === 'ADAPTER_UNKNOWN' && e.details.unknowns.includes('outboundHttp'),
+  );
+
+  const edge = profileFor('edge');
+  assert.throws(
+    () => validateAssembly({
+      profile: edge,
+      topology: 'edge-function',
+      instances: [{ port: 'store', kind: 'primary', adapter: 'sql', requires: { nodeSqlite: true }, tags: ['writable'] }],
+    }),
+    (e) => e.code === 'ADAPTER_INCOMPATIBLE' && e.details.missing.includes('nodeSqlite'),
+  );
+});
+
+test('装配期校验：组合规则违反 → COMBO_VIOLATION 并点名规则号', () => {
+  const vm = profileFor('vm');
+  assert.throws(
+    () => validateAssembly({
+      profile: vm,
+      topology: 'full-integrated',
+      instances: [
+        { port: 'auth', kind: 'identity-provider', adapter: 'local', tags: ['local-password'] },
+        { port: 'store', kind: 'primary', adapter: 'plain', tags: [] },
+      ],
+    }),
+    (e) => e.code === 'COMBO_VIOLATION' && e.details.violations.some((v) => v.ruleId === 'COMBO-01'),
+  );
+});
+
+test('组合规则：event 端口 outbox 配无事务 primary → COMBO-02（按标签跨端口查找，不限 store 端口）', () => {
+  const res = checkCombination({
+    topology: 'full-integrated',
+    instances: [
+      { port: 'store', kind: 'primary', tags: ['writable'], requires: { browser: false } },
+      { port: 'event', kind: 'event', adapter: 'outbox', tags: ['outbox'] },
+    ],
+  });
+  assert.ok(res.violations.some((v) => v.ruleId === 'COMBO-02'));
+});
+
+/* ---------------- 拓扑 CORS 策略：同源 vs 分离、非法 Origin、预检 ---------------- */
+
+function mockRes() {
+  return { status: 0, headers: {}, writeHead(status, headers = {}) { this.status = status; Object.assign(this.headers, headers); }, end() {} };
+}
+
+test('CORS 策略：integrated 同源不发跨域头、深链回退入口为 /；separated 白名单放行、非法 Origin 拒绝', () => {
+  const integrated = resolveCorsPolicy('full-integrated');
+  assert.equal(integrated.cors, false);
+  assert.equal(integrated.deepLinkFallback, '/');
+  assert.deepEqual(corsHeaders(integrated, 'https://app.example.com'), {});
+
+  const separated = resolveCorsPolicy('full-separated', { allowedOrigins: ['https://app.example.com'] });
+  assert.equal(separated.cors, true);
+  assert.equal(separated.deepLinkFallback, null);
+  assert.equal(evaluateOrigin(separated, 'https://app.example.com').allowed, true);
+  assert.equal(evaluateOrigin(separated, 'https://evil.example').allowed, false);
+  const headers = corsHeaders(separated, 'https://app.example.com');
+  assert.equal(headers['Access-Control-Allow-Origin'], 'https://app.example.com');
+  assert.equal(headers['Access-Control-Allow-Credentials'], 'true');
+  assert.equal(headers['Vary'], 'Origin');
+});
+
+test('CORS 预检：白名单 Origin 回 204；非白名单回 403；非 OPTIONS 不接管', () => {
+  const separated = resolveCorsPolicy('full-separated', { allowedOrigins: ['https://app.example.com'] });
+  const res204 = mockRes();
+  assert.equal(handlePreflight({ method: 'OPTIONS', headers: { origin: 'https://app.example.com' } }, res204, separated), true);
+  assert.equal(res204.status, 204);
+  assert.equal(res204.headers['Access-Control-Allow-Origin'], 'https://app.example.com');
+
+  const res403 = mockRes();
+  assert.equal(handlePreflight({ method: 'OPTIONS', headers: { origin: 'https://evil.example' } }, res403, separated), true);
+  assert.equal(res403.status, 403);
+
+  const resGet = mockRes();
+  assert.equal(handlePreflight({ method: 'GET', headers: { origin: 'https://app.example.com' } }, resGet, separated), false);
+  assert.equal(resGet.status, 0);
+});
+
+test('full-separated 装配：应用根只装 API，CORS 策略携带白名单 Origin', async () => {
+  const app = await composeApplication({
+    deployment: 'vm',
+    adapters: fakeCatalog(),
+    config: { topology: 'separated', stores: [{ name: 'primary', kind: 'primary', adapter: 'sql' }], cors: { allowedOrigins: ['https://app.example.com'] } },
+  });
+  assert.equal(app.cors.cors, true);
+  assert.equal(app.cors.pairing, 'separate');
+  assert.deepEqual(app.cors.origins, ['https://app.example.com']);
+  assert.equal(app.cors.deepLinkFallback, null, '分离拓扑前端独立产物，API 不做深链兜底');
 });

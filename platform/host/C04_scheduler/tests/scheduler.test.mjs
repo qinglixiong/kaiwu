@@ -126,5 +126,8 @@ test('登记校验：缺时钟 / 重名 / 缺 handler / 非法 schedule 均报�
   assert.throws(() => scheduler.register({ name: 'dup', schedule: { intervalMs: 10 }, handler: () => undefined }), /重复登记/);
   assert.throws(() => scheduler.register({ name: 'nohandler', schedule: { intervalMs: 10 } }), /handler/);
   assert.throws(() => scheduler.register({ name: 'bad', schedule: { intervalMs: 0 }, handler: () => undefined }), /正整数/);
+  assert.throws(() => scheduler.register({ name: 'retry0', schedule: { intervalMs: 10 }, retry: { maxAttempts: 0 }, handler: () => undefined }), /maxAttempts/);
+  assert.throws(() => scheduler.register({ name: 'retryNeg', schedule: { intervalMs: 10 }, retry: { maxAttempts: -1 }, handler: () => undefined }), /maxAttempts/);
+  assert.throws(() => scheduler.register({ name: 'backoffNeg', schedule: { intervalMs: 10 }, retry: { backoffMs: -1 }, handler: () => undefined }), /backoffMs/);
   await assert.rejects(() => scheduler.runNow('ghost'), /未知作业/);
 });

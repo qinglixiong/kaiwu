@@ -24,7 +24,7 @@ const SECTIONS = ['business', 'manage'];
 
 /* 后端适配器口径（与宿主选择器保持一致：app/server-project-store.mjs、app/server-auth-selector.mjs） */
 const DATA_BACKENDS = new Set(['file', 'sqlite']);
-const AUTH_BACKENDS = new Set(['local', 'memory']);
+const AUTH_BACKENDS = new Set(['local', 'memory', 'kv']);
 /* 部署目标口径（部署期 overlay；contracts/B07 server.md 登记） */
 const DEPLOY_TARGETS = new Set(['hotbox', 'full-server', 'static', 'edge']);
 
@@ -46,6 +46,20 @@ function validateBackends(config, errors) {
         errors.push(`数据后端不支持：${String(backends.data)}（可选：${[...DATA_BACKENDS].join(' / ')}）`);
     if (backends.auth && !AUTH_BACKENDS.has(backends.auth))
         errors.push(`认证后端不支持：${String(backends.auth)}（可选：${[...AUTH_BACKENDS].join(' / ')}）`);
+}
+
+function validateCors(config, errors) {
+    const cors = config.cors ?? {};
+    if (cors.allowedOrigins === undefined) return;
+    if (!Array.isArray(cors.allowedOrigins)) {
+        errors.push('cors.allowedOrigins 必须是 Origin 字符串数组');
+        return;
+    }
+    for (const origin of cors.allowedOrigins) {
+        if (typeof origin !== 'string' || !origin.trim() || !/^[a-z][a-z0-9+.-]*:\/\//i.test(origin)) {
+            errors.push(`cors.allowedOrigins 含非法 Origin：${String(origin)}（须为 scheme://host[:port]）`);
+        }
+    }
 }
 
 function validateDeploy(config, errors) {
@@ -118,6 +132,7 @@ export function validateConfig(config, exists) {
     const errors = [];
     validateDesign(config, exists, errors);
     validateBackends(config, errors);
+    validateCors(config, errors);
     validateDeploy(config, errors);
     validateDevShape(config, errors);
     validateApps(config, exists, errors);

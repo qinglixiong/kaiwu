@@ -190,3 +190,12 @@ test('开发形态：前后端分离必须声明后端端口，且不能与前�
     const ok = { ...validConfig, dev: { topology: 'separated', port: 5180, backend: { port: 18090 } } };
     assert.deepEqual(validateConfig(ok, () => true), []);
 });
+
+test('后端口径：kv 认证后端已登记；CORS 白名单 Origin 合法放行、非法拒绝', () => {
+    const kv = { ...validConfig, backends: { data: 'file', auth: 'kv' } };
+    assert.deepEqual(validateConfig(kv, () => true), []);
+    const badOrigin = { ...validConfig, cors: { allowedOrigins: ['not-a-url'] } };
+    assert.ok(validateConfig(badOrigin, () => true).some((e) => e.includes('非法 Origin')));
+    const okCors = { ...validConfig, cors: { allowedOrigins: ['https://app.example.com'] } };
+    assert.deepEqual(validateConfig(okCors, () => true), []);
+});

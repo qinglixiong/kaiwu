@@ -25,7 +25,16 @@ export {
   capabilitiesOf,
   instanceCompatible,
   checkCombination,
+  INSTANCE_PORTS,
+  describeInstance,
+  validateAssembly,
 } from './compatibility.mjs';
+export {
+  resolveCorsPolicy,
+  evaluateOrigin,
+  corsHeaders,
+  handlePreflight,
+} from './topology-cors.mjs';
 export { LIFECYCLE_TRANSITIONS, createLifecycle } from './lifecycle.mjs';
 export { CompositionError, isCompositionError } from './errors.mjs';
 

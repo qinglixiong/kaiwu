@@ -51,25 +51,28 @@ function createCatalog(log = [], instances = {}) {
       ids: { uuid: () => ({ newId: () => `id-${++seq}` }) },
       logger: { json: () => ({ info() {}, warn() {}, error() {} }) },
       stores: {
-        sql: { factory: (ctx) => ({ source: makeSource(`${ctx.name}:sql`), ...hooks(`store:${ctx.name}`) }), requires: ['sqlite'], default: true },
-        remote: { factory: (ctx) => ({ source: makeSource(`${ctx.name}:remote`), ...hooks(`store:${ctx.name}`) }), requires: ['network'] },
-        cache: () => ({ ports: { cache: { get: () => null, set() {}, invalidate() {} } }, init() { log.push('cache:init'); } }),
-        object: () => ({ ports: { objectStorage: { put() {}, get() {}, signedUrl: () => 'u', remove() {} } } }),
-        failingStart: (ctx) => ({
-          source: makeSource(`${ctx.name}:bad`),
-          init() { log.push('bad:init'); },
-          start() { log.push('bad:start'); throw new Error('启动失败：连接不上'); },
-          stop() { log.push('bad:stop'); },
-          dispose() { log.push('bad:dispose'); },
-        }),
+        sql: { factory: (ctx) => ({ source: makeSource(`${ctx.name}:sql`), ...hooks(`store:${ctx.name}`) }), requires: ['sqlite'], requiresCaps: {}, tags: ['writable', 'transaction', 'versionedWrites'], default: true },
+        remote: { factory: (ctx) => ({ source: makeSource(`${ctx.name}:remote`), ...hooks(`store:${ctx.name}`) }), requires: ['network'], requiresCaps: {}, tags: ['writable'] },
+        cache: { factory: () => ({ ports: { cache: { get: () => null, set() {}, invalidate() {} } }, init() { log.push('cache:init'); } }), tags: ['cache'] },
+        object: { factory: () => ({ ports: { objectStorage: { put() {}, get() {}, signedUrl: () => 'u', remove() {} } } }), tags: ['object'] },
+        failingStart: {
+          factory: (ctx) => ({
+            source: makeSource(`${ctx.name}:bad`),
+            init() { log.push('bad:init'); },
+            start() { log.push('bad:start'); throw new Error('启动失败：连接不上'); },
+            stop() { log.push('bad:stop'); },
+            dispose() { log.push('bad:dispose'); },
+          }),
+          tags: ['writable', 'transaction', 'versionedWrites'],
+        },
       },
       auth: {
-        local: { factory: () => ({ service: { kind: 'local', login: () => true }, ...hooks('auth') }), requires: ['local-fs'], default: true },
-        remote: { factory: () => ({ service: { kind: 'remote', login: () => true } }), requires: ['network'] },
+        local: { factory: () => ({ service: { kind: 'local', login: () => true }, ...hooks('auth') }), requires: ['local-fs'], requiresCaps: {}, tags: ['local-password', 'session'], default: true },
+        remote: { factory: () => ({ service: { kind: 'remote', login: () => true } }), requires: ['network'], requiresCaps: {}, tags: ['session'] },
       },
       mail: {
-        smtp: { factory: () => ({ kind: 'smtp', send: () => true }), requires: ['network'], default: true },
-        http: { factory: () => ({ kind: 'http', send: () => true }), requires: ['network'] },
+        smtp: { factory: () => ({ kind: 'smtp', send: () => true }), requires: ['network'], requiresCaps: {}, tags: ['outbound-tcp'], default: true },
+        http: { factory: () => ({ kind: 'http', send: () => true }), requires: ['network'], requiresCaps: {}, tags: ['outbound-http'] },
       },
     },
   };
