@@ -13,6 +13,8 @@ import { Tag } from './tag.mjs';
 import { Tooltip } from './tooltip.mjs';
 import { Toast } from './toast.mjs';
 import { CounterBadge } from './counter-badge.mjs';
+import { Popover } from './popover.mjs';
+import { Menu } from './menu.mjs';
 export { Button } from './button.mjs';
 export { Table } from './table.mjs';
 export { Input } from './input.mjs';
@@ -26,6 +28,8 @@ export { Tag } from './tag.mjs';
 export { Tooltip } from './tooltip.mjs';
 export { Toast } from './toast.mjs';
 export { CounterBadge } from './counter-badge.mjs';
+export { Popover } from './popover.mjs';
+export { Menu } from './menu.mjs';
 export { Row } from './row.mjs';
 export const STANDARD_COMPONENTS = Object.freeze({
   'button': Button,
@@ -41,4 +45,6 @@ export const STANDARD_COMPONENTS = Object.freeze({
   'tooltip': Tooltip,
   'toast': Toast,
   'counter-badge': CounterBadge,
+  'popover': Popover,
+  'menu': Menu,
 });

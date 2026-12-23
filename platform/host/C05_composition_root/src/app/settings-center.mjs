@@ -121,7 +121,7 @@ export function buildSettingsMenuBlock(settings) {
   if (!settings || !settings.user) return null;
   return h('div', { class: 'settings-menu' }, [
     identityNode(settings.user),
-    h('button', { type: 'button', class: 'settings-menu-item', 'data-settings-action': 'open', 'aria-haspopup': 'dialog' }, [
+    h('button', { type: 'button', class: 'menu__item settings-menu-item', role: 'menuitem', tabindex: '-1', 'data-settings-action': 'open', 'aria-haspopup': 'dialog', 'aria-controls': 'settings-dialog' }, [
       svgIcon('settings'), h('span', null, '设置'),
     ]),
   ]);
@@ -315,12 +315,23 @@ export function buildSettingsDialog(settings) {
   if (!settings || !settings.user) return null;
   const ctx = { settings, prefs: settings.preferences || { shell: null, theme: null } };
   const sections = SETTINGS_SECTIONS;
-  return h('div', { class: 'settings-layer', 'data-settings-layer': true, hidden: true }, [
-    h('div', { class: 'settings-backdrop', 'data-settings-action': 'backdrop', 'aria-hidden': 'true' }),
-    h('div', { class: 'settings-dialog', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'settings-title', tabindex: '-1', 'data-settings-dialog': true }, [
+  return h('div', {
+    class: 'dialog settings-dialog',
+    id: 'settings-dialog',
+    role: 'dialog',
+    'aria-modal': 'true',
+    'aria-labelledby': 'settings-title',
+    'data-state': 'closed',
+    'data-settings-dialog': true,
+    'data-settings-layer': true,
+    tabindex: '-1',
+    hidden: true,
+  }, [
+    h('div', { class: 'dialog__overlay', 'aria-hidden': 'true' }),
+    h('div', { class: 'dialog__surface settings-surface' }, [
       h('header', { class: 'settings-head' }, [
-        h('h2', { class: 'settings-title', id: 'settings-title' }, '设置'),
-        h('button', { type: 'button', class: 'settings-close', 'data-settings-action': 'close', 'aria-label': '关闭设置' }, svgIcon('close')),
+        h('h2', { class: 'dialog__title settings-title', id: 'settings-title' }, '设置'),
+        h('button', { type: 'button', class: 'dialog__close settings-close', 'data-settings-action': 'close', 'aria-label': '关闭设置' }, svgIcon('close')),
       ]),
       h('div', { class: 'settings-body' }, [
         h('nav', { class: 'settings-nav', role: 'tablist', 'aria-label': '设置分类', 'aria-orientation': 'vertical' }, sections.map((s, i) => tabNode(s, i))),

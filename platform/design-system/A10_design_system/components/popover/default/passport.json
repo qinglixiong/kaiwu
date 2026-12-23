@@ -1,0 +1,16 @@
+{
+  "name": "popover",
+  "recipe": "default",
+  "version": "0.1.0",
+  "origin": "自研；参照 W3C WAI-ARIA APG 浮层模式与行业设计系统（Radix / Fluent / Carbon）",
+  "license": "internal",
+  "updated": "2026-12-24",
+  "consumers": [
+    "A01 视图与组件实现",
+    "A08 标准组件统一运行时与水合"
+  ],
+  "tests": {
+    "conformance": "quality/I03_test/tests/components/popover.conformance.test.mjs",
+    "visual": "quality/I03_test/tests/popover.visual.baseline.json"
+  }
+}

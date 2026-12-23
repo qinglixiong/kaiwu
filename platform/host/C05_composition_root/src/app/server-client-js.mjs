@@ -13,33 +13,14 @@ const cooladminShellClientScript = buildCooladminShellClientScript();
 
 /*
  * 设置中心（宿主级共享组件）浏览器行为：三壳同一份脚本，钩子全部是中性 data-settings-* / data-theme-mode。
- * 菜单「设置」→ 打开模态框；遮罩/关闭/Esc → 关闭并归还焦点；Tab 在框内圈闭；
+ * 菜单「设置」→ 标准 Dialog 由 A08 统一浮层引擎打开（门户/滚动锁/背景 inert/焦点陷阱/Esc/遮罩点击均归引擎）；
  * 左侧分类列表（role=tab）切换右侧面板（role=tabpanel，方向键/Home/End 可切换并移焦）；深浅色三态写本机 localStorage（hs.theme）。
  */
 const settingsCenterClientScript = `(function () {
   var THEME_KEY = 'hs.theme';
   var DENSITY_KEY = 'hs.density';
-  var lastTrigger = null;
-  var prevBodyOverflow = '';
-  function layerEl() { return document.querySelector('[data-settings-layer]'); }
-  function dialogEl() { return document.querySelector('[data-settings-dialog]'); }
-  function isOpen() { var l = layerEl(); return !!(l && !l.hidden); }
-  function focusables(root) {
-    var sel = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
-    return Array.prototype.slice.call(root.querySelectorAll(sel)).filter(function (el) { return el.offsetWidth > 0 || el.offsetHeight > 0 || el === document.activeElement; });
-  }
-  function closePopovers() {
-    document.querySelectorAll('details[open]').forEach(function (d) { d.removeAttribute('open'); });
-  }
-  function lockScroll() {
-    if (!document.body) return;
-    prevBodyOverflow = document.body.style.overflow || '';
-    document.body.style.overflow = 'hidden';
-  }
-  function unlockScroll() {
-    if (!document.body) return;
-    document.body.style.overflow = prevBodyOverflow || '';
-  }
+  function dialogEl() { return document.getElementById('settings-dialog'); }
+  function isOpen() { var d = dialogEl(); return !!(d && !d.hidden && d.getAttribute('data-state') !== 'closed'); }
   function clearSettingsParam() {
     try {
       var u = new URL(window.location.href);
@@ -57,28 +38,6 @@ const settingsCenterClientScript = `(function () {
       try { tab.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (err) { tab.scrollIntoView(); }
     }
   }
-  function openSettings(trigger, targetTab) {
-    var layer = layerEl(), dialog = dialogEl(); if (!layer || !dialog || !layer.hidden) return;
-    lastTrigger = trigger || lastTrigger;
-    closePopovers();
-    layer.hidden = false;
-    layer.setAttribute('data-open', 'true');
-    lockScroll();
-    if (targetTab && dialog.querySelector('[data-settings-tab="' + targetTab + '"]')) selectTab(targetTab);
-    else {
-      var active = dialog.querySelector('[data-settings-tab][aria-selected="true"]');
-      if (active) revealTab(active);
-    }
-    try { dialog.focus(); } catch (err) { /* 焦点不可用时忽略，不阻塞主流程 */ }
-  }
-  function closeSettings() {
-    var layer = layerEl(); if (!layer || layer.hidden) return;
-    layer.hidden = true; layer.removeAttribute('data-open');
-    unlockScroll();
-    clearSettingsParam();
-    var back = lastTrigger; lastTrigger = null;
-    if (back && back.focus) { try { back.focus(); } catch (err) { /* 焦点不可用时忽略，不阻塞主流程 */ } }
-  }
   function selectTab(id) {
     var dialog = dialogEl(); if (!dialog) return;
     var activeTab = null;
@@ -93,6 +52,20 @@ const settingsCenterClientScript = `(function () {
       p.hidden = p.getAttribute('data-settings-panel') !== id;
     });
     if (activeTab) revealTab(activeTab);
+  }
+  function openSettingsForTab(targetTab) {
+    var dialog = dialogEl(); if (!dialog) return;
+    if (isOpen()) { if (targetTab) selectTab(targetTab); return; }
+    if (targetTab && dialog.querySelector('[data-settings-tab="' + targetTab + '"]')) selectTab(targetTab);
+    var trigger = document.querySelector('[data-settings-action="open"]');
+    var api = window.__kaiwuOverlay;
+    if (api && api.openById) {
+      api.openById('settings-dialog', trigger, { kind: 'modal', opener: trigger });
+      var active = dialog.querySelector('[data-settings-tab][aria-selected="true"]');
+      if (active) revealTab(active);
+    } else if (trigger) {
+      trigger.click();
+    }
   }
   function themeMode() {
     var saved = null; try { saved = localStorage.getItem(THEME_KEY); } catch (err) { saved = null; }
@@ -125,12 +98,6 @@ const settingsCenterClientScript = `(function () {
     syncDensityModes();
   }
   document.addEventListener('click', function (e) {
-    var act = e.target.closest ? e.target.closest('[data-settings-action]') : null;
-    if (act) {
-      var name = act.getAttribute('data-settings-action');
-      if (name === 'open') openSettings(act); else if (name === 'close' || name === 'backdrop') closeSettings();
-      return;
-    }
     var tab = e.target.closest ? e.target.closest('[data-settings-tab]') : null;
     if (tab) { selectTab(tab.getAttribute('data-settings-tab')); return; }
     var tm = e.target.closest ? e.target.closest('[data-theme-mode]') : null;
@@ -139,14 +106,8 @@ const settingsCenterClientScript = `(function () {
     if (dm) { applyDensityMode(dm.getAttribute('data-density-mode')); return; }
   });
   document.addEventListener('keydown', function (e) {
-    if (!isOpen()) {
-      if ((e.metaKey || e.ctrlKey) && e.key === ',') {
-        var trigger = document.querySelector('[data-settings-action="open"]');
-        if (layerEl()) { e.preventDefault(); openSettings(trigger); }
-      }
-      return;
-    }
-    if (e.key === 'Escape') { closeSettings(); return; }
+    if ((e.metaKey || e.ctrlKey) && e.key === ',') { e.preventDefault(); openSettingsForTab(null); return; }
+    if (!isOpen()) return;
     var dialog = dialogEl();
     var tab = dialog && e.target && e.target.closest ? e.target.closest('[data-settings-tab]') : null;
     if (tab && (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === 'Home' || e.key === 'End')) {
@@ -157,21 +118,28 @@ const settingsCenterClientScript = `(function () {
         var next = e.key === 'Home' ? 0 : (e.key === 'End' ? tabs.length - 1 : (idx + (forward ? 1 : -1) + tabs.length) % tabs.length);
         e.preventDefault(); selectTab(tabs[next].getAttribute('data-settings-tab')); tabs[next].focus();
       }
-      return;
     }
-    if (e.key !== 'Tab') return;
-    var f = dialog ? focusables(dialog) : [];
-    if (!f.length) { e.preventDefault(); return; }
-    var first = f[0], last = f[f.length - 1], cur = document.activeElement;
-    if (e.shiftKey && (cur === first || cur === dialog)) { e.preventDefault(); last.focus(); }
-    else if (!e.shiftKey && cur === last) { e.preventDefault(); first.focus(); }
+  });
+  document.addEventListener('overlay:opened', function (e) {
+    if (e.target !== dialogEl()) return;
+    var active = dialogEl() && dialogEl().querySelector('[data-settings-tab][aria-selected="true"]');
+    if (active) revealTab(active);
+  });
+  document.addEventListener('overlay:closed', function (e) {
+    if (e.target !== dialogEl()) return;
+    clearSettingsParam();
   });
   syncThemeModes();
   syncDensityModes();
-  try {
-    var requested = new URLSearchParams(window.location.search).get('settings');
-    if (requested && layerEl()) openSettings(null, requested === '1' ? 'account' : requested);
-  } catch (err) { /* URL 解析不可用时忽略，不阻塞主流程 */ }
+  function bootRequested() {
+    try {
+      var requested = new URLSearchParams(window.location.search).get('settings');
+      if (!requested) return;
+      openSettingsForTab(requested === '1' ? 'account' : requested);
+    } catch (err) { /* URL 解析不可用时忽略，不阻塞主流程 */ }
+  }
+  if (document.readyState === 'complete') setTimeout(bootRequested, 0);
+  else window.addEventListener('load', function () { setTimeout(bootRequested, 0); });
 })();`;
 
 export const CLIENT_JS = `// 应用壳交互：壳框架行为由 A10 console/cooladmin/retiehe 适配器注入；本层保留宿主级能力（设置中心、页签条、帮助锚点），标准组件组合行为由 A08 水合层接管。

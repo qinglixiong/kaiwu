@@ -204,8 +204,8 @@ export function managedTable({
         h('span', { class: 'app-toolbar-spacer' }),
         compactToolbar ? null : h('div', { class: 'app-table-tools' }, [
           h('div', { class: 'app-col-menu-wrap' }, [
-            iconBtn('显示列', 'columns', { 'aria-label': '显示列', 'aria-haspopup': 'true', 'aria-expanded': 'false', 'data-col-menu-trigger': id }),
-            h('div', { class: 'app-col-menu', 'data-col-menu': id, hidden: true }, [
+            iconBtn('显示列', 'columns', { 'aria-label': '显示列', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'aria-controls': `col-menu-${id}`, 'data-popover-trigger': `col-menu-${id}` }),
+            h('div', { class: 'popover app-col-menu', id: `col-menu-${id}`, role: 'dialog', 'aria-label': '显示列', 'data-placement': 'bottom-end', 'data-table-for': id, tabindex: '-1', hidden: true }, [
               h('div', { class: 'app-col-menu-title' }, '显示列'),
               h('div', { class: 'app-col-menu-list' }, columns.filter((c) => c.key !== 'actions').map((c) => h('label', { class: 'app-col-menu-item' }, [
                 h('input', { type: 'checkbox', checked: true, 'data-col-toggle': c.key }),

@@ -44,7 +44,6 @@ node 启动.mjs build all    # 交付构建到 output/cockpit、output/lab、out
 ```
 kaiwu/
 ├── AGENTS.md                # 独立仓上下文入口与旧仓边界（固定加载顺序）
-├── AGENTS/                  # 本仓通用技能副本（user-profile / communication）
 ├── 启动.mjs                 # 唯一运行/构建入口（dev / list / <剖面> / build）
 ├── shell.config.mjs         # 唯一装配开关：design.theme / backends / deploy / dev / apps 剖面
 ├── package.json             # 根公开面 imports（#层码 正门 + #platform/<system> 系统门面 + #shell-config；由 imports-map 生成）

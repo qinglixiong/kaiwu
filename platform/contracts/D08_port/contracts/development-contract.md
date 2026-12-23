@@ -6,67 +6,115 @@
 
 ---
 
-## 一、12 条全景（开发者写 / 平台派生 / 门禁查）
+## 一、12 条全景（开发者写 / 平台派生 / 门禁查 / 三态标注）
+
+> **三态口径（逐条实测，不把文档声称写成已可机器检查）**：`已有机器门禁`＝已接进 `检查全部.mjs` 的 `R-XXX` 编号门禁/契约测试，写明门禁文件与工具函数；`仅契约文本`＝无门禁，靠契约正文 + `manual` 评审或契约测试样例核验；`平台待建`＝平台尚无投影求解器、适配器目录、真实 conformance 套件或运行 glue 支撑，写明归属部件。三态随平台落地逐项升级，不得超前标注。
 
 ### 1. 核心纯净与模块边界
 - **开发者写**：领域模型、用例、端口定义；模块间只经用例接口与端口通信。
 - **平台派生**：组装入口（composition root）、UI/函数/常驻/边缘入口（`project.mjs` 生成，不改 core）。
-- **门禁查**：core 不得 import 框架/运行时（`node:*`/`bun:*`/`fs`/`process`/`path`/`http`）/DB 驱动（`mysql2`/`pg`/`sqlite3`）/HTTP 客户端（`axios`/`node-fetch`）/UI 框架（`react`/`vue`）；不得 `import.meta.env`、`process.env`；跨模块不得 import 内部实现。由 `R-ARCH-02/03`（`检查依赖方向.mjs`）+ `检查可移植红线.mjs` + `analyze` 的 `core-boundary`/`env-check` 规则守。
+- **门禁查**：core 不得 import 框架/运行时（`node:*`/`bun:*`/`fs`/`process`/`path`/`http`）/DB 驱动（`mysql2`/`pg`/`sqlite3`）/HTTP 客户端（`axios`/`node-fetch`）/UI 框架（`react`/`vue`）；不得 `import.meta.env`、`process.env`；跨模块不得 import 内部实现。
+- **三态标注**：
+  - `已有机器门禁`：`R-ARCH-01/02` 门禁 `platform/governance/J03_rules/门禁/检查依赖方向.mjs`（内核纯与依赖方向）；`R-PORT-01` 门禁 `platform/governance/J03_rules/门禁/检查可移植红线.mjs`（R01–R08，基线只减不增；判定只看本地运行时依赖，不看远程 HTTP API）；`R-PORT-04` 门禁 `platform/governance/J03_rules/门禁/检查换挡diff.mjs`（`modules/`、`shared/ui/` 摘要一致，禁 `node:*`/`process.env`/`NODE_ENV`/`deliveries/`）；`R-PORT-02` 契约测试 `contracts/D08_port/tests/runtime-portability-contract.test.mjs`、`portability-analyze.mjs` 的 `analyzeSource`（已实现 `core-boundary`/`env-check`/`runtime-local`/`module-mutable-state`）、测试 `delivery/I01_build/tools/tests/portability-analyzer.test.mjs` 与 `development-contract.test.mjs`。
+  - `平台待建`：平台生成的 composition root 与 UI/函数/常驻/边缘入口（归属：S77 构建投影 + `project.mjs`），当前无真实入口生成门禁。
 
 ### 2. 端口技术中立
-- **开发者写**：业务语言命名的出站端口（`DocumentStore`/`BlobStore`/`KeyValueStore`/`IdentityProvider`/`PolicyDecisionPoint`/`JobQueue`/`Scheduler`/`HttpGateway`/`Clock`/`IdGenerator`/`Notifier`/`Crypto`/`Logger`/`Metrics`/`Tracer`/`SearchIndex`/`Cache`/`PaymentGateway`/`FileStorage`/`RealtimeChannel`/`WebhookReceiver`/`Config` 等）及方法语义。
+- **开发者写**：业务语言命名的出站端口（`DocumentStore`/`BlobStore`/`KeyValueStore`/`IdentityProvider`/`PolicyDecisionPoint`/`JobQueue`/`Scheduler`/`Clock`/`IdGenerator`/`Notifier`/`SearchIndex`/`PaymentGateway`/`MailGateway`/`RealtimeChannel`/`AuditLog`/`BackupTransfer` 等）及方法语义；`HTTP`/`SQL`/`WebSocket` 只出现在适配器协议。
 - **平台派生**：每个端口按目标 Capability Profile 选适配器（本地/HTTP/长连接客户端/函数/边缘/云服务），同一端口可同时有本地与 HTTP 适配器；每端口有 conformance suite id。
-- **门禁查**：端口名/方法签名不得含 `HTTP/SQL/DB/Redis/WebSocket/fetch` 等技术词；每端口有 conformance suite 并在每个目标档跑通（`adapter-conformance.mjs` + `port-adapter-conformance.test.mjs`）。
+- **门禁查**：端口名不得含 `HTTP/SQL/Redis/WebSocket/KV` 等技术词；每端口有 conformance suite 并在每个目标档跑通。
+- **三态标注**：
+  - `已有机器门禁`：`R-PORT-02` 契约测试链（`检查全部.mjs` R-PORT-02 执行）：`adapter-conformance.mjs` 的 `runConformance` 已校验 `!/http|sql|redis|websocket|kv/i.test(port)` 与 `suiteId` 对齐；测试 `delivery/I01_build/tools/tests/port-adapter-conformance.test.mjs`、`development-contract.test.mjs`。
+  - `仅契约文本`：端口「方法签名」技术词禁止由本条正文与 `R-PORT-03` 人工评审核验（`analyzeSource` 未实现方法签名扫描）。
+  - `平台待建`：真实适配器 × 全档位 conformance 套件（当前 `runConformanceMatrix` 仅跑 `createReferenceAdapter` 参考替身；归属：S77/S80 适配器目录与真实适配器接线）。
 
 ### 3. 数据契约单一源
 - **开发者写**：实体 Schema（`schemas/entity.schema.json`）：归属字段 `id/userId/tenantId/version/syncState/updatedAt/deletedAt`、敏感级别 `sensitiveLevel`、唯一/索引、冲突粒度 `row|field`、迁移脚本与 `schemaVersion`、业务字段 `fields`。
 - **平台派生**：本地表/索引（IndexedDB/OPFS）、远端 API/HTTP DB 映射、RLS 列映射、数据包导入导出、迁移执行器（expand-contract）。
-- **门禁查**：Schema 通过校验；含全部归属字段；有 `schemaVersion`/`migration`；冲突粒度合法；业务代码无存储方言查询（`analyze` 的 `schema/entity` 规则 + 契约测试）。
+- **门禁查**：实体归属字段、`schemaVersion`/`migration`、冲突粒度与敏感级别校验；业务代码无存储方言查询。
+- **三态标注**：
+  - `已有机器门禁`：`R-PORT-02` `portability-analyze.mjs` 的 `validateContract` 已实现 `entity-required`/`entity-schema-version`/`entity-conflict`/`entity-sensitive`（与 `entity.schema.json` 必填/枚举一致），由 `development-contract.test.mjs`、`portability-analyzer.test.mjs` 执行。
+  - `仅契约文本`：业务代码无存储方言查询、expand-contract 迁移流程与 `fields.*.sensitive` 标签完整性按 `R-PORT-03` 人工评审（当前无对应静态扫描）。
+  - `平台待建`：4 份 `.schema.json` 的直接校验器（当前 `validateContract` 为硬编码字段检查，未加载 Schema 文件）、本地表/索引/RLS 列映射与迁移执行器（归属：S77 `project.mjs` 扩展与运行 glue）。
 
 ### 4. 用例契约定型
 - **开发者写**：每个用例声明 10 项（`schemas/use-case.schema.json`）：① 意图与 actor；② 输入输出 Schema（`io`）；③ 前置不变量（`preconditions`）；④ 状态机迁移（`stateMachine`）；⑤ 授权意图（动作+资源+范围）；⑥ 幂等键（`idempotencyKey`）；⑦ 事务边界（`transactionBoundary`，仅 `single-store|none`）；⑧ 副作用交付语义（`sideEffectDelivery`：`at-most-once|at-least-once|exactly-once-effect` + 目标 + 保序维度 `none|per-aggregate|per-tenant`）；⑨ 冲突策略（`conflictPolicy`：`LWW|field-merge|server-rule|manual|CRDT`）；⑩ 事件/错误/性能预算（`events`/`errors`/`performanceBudget`）。
 - **平台派生**：调用链、DTO 校验、状态机守卫、幂等处理、事务/Outbox/SAGA 选择、审计事件、错误文案映射、限流；`minTier/requires/authzModel/fallback` 等运行字段全部平台派生，不写进用例。
-- **门禁查**：10 项齐全；未声明幂等/授权/错误表不通过；状态迁移图可执行校验（from/to 在 states 内）；语义冲突必须权威端校验（`server-rule`/`manual` 由服务端裁决标记）；契约测试 `development-contract.test.mjs`。
+- **门禁查**：10 项齐全；未声明幂等/授权/错误表不通过；`stateMachine` 仅校验 `initial`/`from`/`to` 落在 `states` 内（非完整状态迁移图可执行校验）；语义冲突必须权威端校验。
+- **三态标注**：
+  - `已有机器门禁`：`R-PORT-02` `validateContract` 已实现 `use-case-required`/`use-case-idempotency`/`use-case-tx`/`use-case-conflict`/`use-case-delivery`/`use-case-state-machine`（仅状态集合引用检查）/`use-case-errors` 与 `policy-coverage`，由 `development-contract.test.mjs`、`portability-analyzer.test.mjs` 执行；用例元数据最小必写集不含 `minTier/requires/authzModel/fallback`（由平台派生，测试 `runtime-portability-contract.test.mjs` 验证汇总逻辑）。
+  - `仅契约文本`：`io` 输入输出 Schema 语义、前置不变量、性能预算与错误文案映射按 `R-PORT-03` 人工评审。
+  - `平台待建`：状态机可执行守卫、DTO 校验、事务/Outbox/SAGA 选择、限流与错误文案映射（归属：S77 构建投影与运行时 glue）。
 
 ### 5. 延迟效果显式声明
 - **开发者写**：每个跨服务/跨设备/需在线的副作用声明 effect：名称、载荷 Schema、目标端口、触发时机（立即/下次在线/定时）、重试/死信/对账、保序键、稳定幂等键。
 - **平台派生**：Outbox 表/队列、执行器（请求内/在线恢复 flush/函数/定时触发）、幂等消费、死信/对账任务；**Outbox = at-least-once**，仅按聚合保序；消费端用稳定 ID 幂等去重；语义冲突交权威端。
-- **门禁查**：核心/页面禁止裸 `fetch`/`send` 产生副作用（`analyze` 的 `bare-fetch-side-effect`）；effect 必须声明且被用例引用；at-least-once 语义与幂等键必填；`Transactional Outbox` 契约测试覆盖重复投递/恢复/死信。
+- **门禁查**：核心/页面禁止裸 `fetch`/`axios` 产生副作用；交付语义与幂等键必填；Outbox 契约级模拟覆盖重复投递/恢复/死信。
+- **三态标注**：
+  - `已有机器门禁`：`R-PORT-01`/`R-PORT-02` `analyzeSource` 已实现 `bare-fetch-side-effect`（blocking）与 `test-live-service`；`validateContract` 已实现 `use-case-idempotency`/`use-case-delivery`；`adapter-conformance.mjs` 的 `simulateOutbox` 与 `port-adapter-conformance.test.mjs` 在契约级验证 at-least-once、稳定幂等键、按聚合保序、恢复 drain、重复投递去重与死信。
+  - `仅契约文本`：「effect 必须声明且被用例引用」的一致性、`重试/死信/对账` 声明完整性按 `R-PORT-03` 人工核对（无声明→引用映射检查器）。
+  - `平台待建`：Outbox 表/队列、在线 flush 执行器、真实重试/死信/对账任务（归属：S77 运行时 glue 与同步适配器）。
 
 ### 6. 策略声明式单一源
 - **开发者写**：一份授权 DSL（`schemas/policy.schema.json`）：主体/角色/属性、动作、资源、行级条件、token claims Schema；默认拒绝（`defaultDeny: true`）。
 - **平台派生**：编译/加载到执行点：`local-policy`（本机裁决）、`server-policy`（服务端）、`db-rls-policy`（数据库 RLS）、`baas-policy`（BaaS 规则），按画像选一或组合；同一 `authorize` 接口四处求值一致。
-- **门禁查**：每用例授权动作有策略覆盖；失败默认拒绝；策略语法与 claims 校验通过；无散落 `if (role === ...)` 鉴权（`analyze` 的 `authz-inline` 规则）。
+- **门禁查**：每用例授权动作有策略覆盖；失败默认拒绝；禁止散落 `if (role === ...)` 鉴权。
+- **三态标注**：
+  - `已有机器门禁`：`R-PORT-02` `validateContract` 已实现 `policy-default-deny`/`policy-schema-version`/`policy-coverage`，`analyzeSource` 已实现 `authz-inline`（warning 级），由 `development-contract.test.mjs`、`portability-analyzer.test.mjs` 执行。
+  - `仅契约文本`：token claims Schema 合法性、行级条件语法与 `fieldMask` 字段脱敏按 `R-PORT-03` / `R-SEC-04` 人工审查（策略 DSL 未做语法解析）。
+  - `平台待建`：DSL → local/server/RLS/BaaS 编译与四处求值一致测试（当前 `createReferenceAdapter('PolicyDecisionPoint')` 仅为参考替身；归属：S77 策略编译部件与 `R-SEC-03` 真实权限测试接线）。
 
 ### 7. 界面只依赖视图模型
 - **开发者写**：页面消费用例返回的 view model；能力中立组件（按钮/表格/表单等由设计系统提供）；状态（加载/空/错误/离线/无权限）；i18n key。
 - **平台派生**：路由/存储/通知/剪贴板/相机/定位等经端口；外壳/主题/多端布局；统一“待同步/离线/死信/冲突”状态组件由投影生成。
-- **门禁查**：页面不得直接 import 端口、存储、网络、环境判断（`analyze` 的 `page-direct-port`/`page-env`）；不得出现平台分支（`if (tier)`/`if (platform)`/`isStatic`）；可访问性基线检查（现有 A10 门禁）。
+- **门禁查**：页面不得直接 import 端口、存储、网络、环境判断；不得出现平台/档位分支；可访问性基线检查。
+- **三态标注**：
+  - `已有机器门禁`：`R-PORT-04` 门禁 `检查换挡diff.mjs`（`modules/`、`shared/ui/` 禁 `process.env`/`NODE_ENV`/`deliveries/` 引用与档位感知）；`R-PORT-02` `analyzeSource` 已实现 `page-direct-port`/`page-platform-branch`（由 `development-contract.test.mjs` 执行）；可访问性基线另有 A10 门禁守。
+  - `仅契约文本`：页面只消费 view model、能力中立组件与 i18n key 的语义按 `R-PORT-03` 人工评审。
+  - `平台待建`：`<CapabilityGate>` 与平台统一待同步/离线状态组件生成（归属：S77 投影生成与统一状态组件）。
 
 ### 8. 清单只写业务意图
 - **开发者写**：`manifest`（`schemas/manifest.schema.json`）：角色、模块（`required` 必需/可选）、实体、用例、外部服务（逻辑名+配置键+三分法类别）、数据规模、一致性要求（离线/实时/交付语义）、信任期望（`device-owner|shared|database-rls`）、受众设备。
 - **平台派生**：从意图 + 目标 Capability Profile 求解能力需求 → Tier Preset → 适配器清单 + composition root + projection 报告（功能×档位实现表/保真度/风险/缺口）；默认不裁任何模块/用例。
-- **门禁查**：manifest 不出现部署目标/技术栈/档位/厂商（禁止键与值扫描：`deploymentTarget`/`topology`/`tier`/`engine`/`adapter`/`vendor`/`provider`/`cloud`）；必须声明模块必需性与一致性/信任期望；Schema 校验通过。
+- **门禁查**：manifest 不出现部署目标/技术栈/档位/厂商；必须声明模块必需性与一致性/信任期望。
+- **三态标注**：
+  - `已有机器门禁`：`R-PORT-02` `validateContract` 已实现 `manifest-required`/`manifest-schema-version`/`manifest-module-required`/`manifest-intent-only`（与 `manifest.schema.json` 的禁止键、`additionalProperties:false` 口径一致），由 `development-contract.test.mjs`、`portability-analyzer.test.mjs` 执行。
+  - `仅契约文本`：外部服务三分法归类与 `trustExpectation` 业务语义由 `R-PORT-03` / `R-SEC-04` 人工确认（Schema 仅约束 `kind` 枚举）。
+  - `平台待建`：真实目标 Capability Profile 求解器与实测数值回填（`project.mjs` 已有参考投影求解；真实目标画像、探针回填与 Composition Root Projection 归属：S77/S72 探针）。
 
 ### 9. 配置与凭据分离
 - **开发者写**：公开配置键名 + Schema + 默认值；密钥只按名字引用（值由环境注入）；敏感字段标签（`sensitive: true`）。
 - **平台派生**：构建期/运行时注入；密钥落点检测与风险告知（不阻断）+ 升级选项（短时用户令牌/OIDC+PKCE/代理函数/列加密/allowlist/换 L2 RLS 库）。
-- **门禁查**：代码无密钥字面量（`analyze` 的 `secret-literal`）；无环境判断（`process.env`/`import.meta.env`/`NODE_ENV`）；未声明配置键不得读取；敏感字段未打标签不通过（实体 Schema/测试）。
+- **门禁查**：代码无密钥字面量与环境判断；敏感级别声明；风险告知不阻断构建。
+- **三态标注**：
+  - `已有机器门禁`：`R-PORT-01` 门禁 `检查可移植红线.mjs` R02（禁 `process.env`）；`R-PORT-02` `analyzeSource` 已实现 `secret-literal`/`env-check`（blocking）与 `validateContract` 的 `entity-sensitive`（由 `portability-analyzer.test.mjs`、`development-contract.test.mjs` 执行）。
+  - `仅契约文本`：「未声明配置键不得读取」与公开配置 Schema/默认值完整性按 `R-PORT-03` 人工审查（无配置键白名单扫描器）；凭据暴露只出运行环境风险告知、不阻断构建（`R-SEC-03`）。
+  - `平台待建`：静态产物凭据落点真实检测与 `risk-advisory` 呈现（归属：S77 构建期告知生成与验收台部署前提示；`security-projection-contract.test.mjs` 当前只验契约模型）。
 
 ### 10. 测试在端口层
 - **开发者写**：领域/用例单测用平台内存适配器；关键用例声明离线/冲突/重复投递/恢复场景。
 - **平台派生**：适配器一致性套件、档位矩阵测试、离线/故障模拟器、E2E 场景生成；用例测试不依赖真实环境/真实密钥。
-- **门禁查**：单测不得连真实外部服务/真实密钥（`analyze` 的 `test-live-service`/`secret-literal`）；声明场景必须过；端口 conformance 全绿（`adapter-conformance.mjs` 矩阵）。
+- **门禁查**：单测不得连真实外部服务/真实密钥；端口 conformance 全绿。
+- **三态标注**：
+  - `已有机器门禁`：`R-PORT-02` 由 `检查全部.mjs` 统一执行的契约测试集合（`runtime-portability-contract.test.mjs`、`development-contract.test.mjs`、`port-adapter-conformance.test.mjs`、`portability-analyzer.test.mjs`、`project-projection.test.mjs`、`profile-probe.test.mjs`）＋ `analyzeSource` 的 `test-live-service`/`secret-literal`；`adapter-conformance.mjs` 对参考适配器跑 16 端口 × 6 档 conformance 矩阵。
+  - `仅契约文本`：「关键用例声明离线/冲突/重复投递/恢复场景」的声明完整性靠 `R-PORT-03` 评审（当前为契约级固定场景样例）。
+  - `平台待建`：真实适配器一致性套件 × 每目标档矩阵、离线/故障模拟器与 E2E 场景生成（归属：S77/S80 真实适配器与目标运行器接线）。
 
-### 11. 可观测与隐私
-- **开发者写**：结构化事件名、日志字段（敏感级别决定是否脱敏）、指标名与类型、trace 传播约定。
-- **平台派生**：Logger/Tracer/Metrics 适配器（控制台/OTel/本地缓冲+在线 flush）。
-- **门禁查**：事件名规范；敏感字段不得出现在日志（`analyze` 的 `log-sensitive` 规则 + 评审清单）；延迟效果需带 trace 上下文（Outbox 记录 `traceId`）。
+### 11. 可观测与隐私（归平台运行支撑，不进开发最小必写集）
+- **开发者写**（按需声明，非最小必写集）：结构化事件名、日志字段敏感级别、指标名与类型、trace 传播约定；本条由平台 H 横切与 Logger/Tracer/Metrics 适配器承担，不作为开发交付的必填契约项。
+- **平台派生**：Logger/Tracer/Metrics 适配器（控制台/OTel/本地缓冲+在线 flush）、脱敏与 trace 传播。
+- **门禁查**：事件名规范、敏感字段不入日志、延迟效果带 trace 上下文目前均无接入统一入口的门禁。
+- **三态标注**：
+  - `仅契约文本`：事件名规范、日志字段脱敏口径与 Outbox `traceId` 传播由本条正文 + `R-PORT-03` 评审核验；`analyzeSource` 虽已实现 `log-sensitive` 正则（blocking），但**未接进 `检查可移植红线.mjs` 或 `检查全部.mjs` 的项目源码扫描**，当前不构成机器门禁。
+  - `平台待建`：Logger/Tracer/Metrics 适配器（控制台/OTel/本地缓冲 + 在线 flush）与 `log-sensitive` 门禁接线、Outbox `traceId` 注入（归属：S77 运行支撑 / H 横切与 `检查可移植红线.mjs` 扩展）。
 
 ### 12. 演进与兼容
 - **开发者写**：对外 DTO/API 用 OpenAPI/JSON Schema；迁移脚本；弃用周期；数据包格式（JSONL + Schema 版本）。
 - **平台派生**：迁移执行、版本协商、旧客户端兼容、导出/导入；破坏性变更校验。
-- **门禁查**：破坏性变更缺迁移或弃用说明不通过（`analyze` 的 `schema-version`/`migration` 规则 + 评审）；数据包可往返校验（导出→导入等价）；`schemaVersion` 必须递增。
+- **门禁查**：`schemaVersion`/冲突枚举校验；数据包往返等价与破坏性变更检查尚未接线。
+- **三态标注**：
+  - `已有机器门禁`：`R-PORT-02` `validateContract` 已实现 `entity-schema-version`（`schemaVersion ≥ 1` 整数）/`entity-conflict`/`use-case-conflict`，由 `development-contract.test.mjs` 执行；`adapter-conformance.mjs` 的 `BackupTransfer` 仅对 `createReferenceAdapter` 参考替身做 `kaiwu.data-package/1` 导出→导入往返（不代表真实数据包校验）。
+  - `仅契约文本`：破坏性变更缺迁移/弃用说明、OpenAPI 对外 DTO 与 JSONL+Schema 数据包版本由 `R-PORT-03` 人工评审。
+  - `平台待建`：`schemaVersion` 递增与 expand-contract 破坏性变更检查器、真实数据包往返校验、迁移执行与版本协商（归属：S77 迁移/版本协商部件）。
 
 ---
 

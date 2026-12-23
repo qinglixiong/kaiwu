@@ -16,3 +16,5 @@ export { createNavigator } from './navigation/navigator.mjs';
 export { createTabs } from './tabs/tablist.mjs';
 export { createTooltip } from './tooltip/overlay.mjs';
 export { createToast } from './toast/notice.mjs';
+export { createPopover } from './popover/bubble.mjs';
+export { createMenu } from './menu/dropdown.mjs';

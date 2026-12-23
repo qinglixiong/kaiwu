@@ -1,0 +1,70 @@
+{
+  "schema": "component-visual-baseline/1",
+  "component": "menu",
+  "recipe": "default",
+  "version": "0.1.0",
+  "lookCssSha256": "6b1cdc99592ecd36949c4cf97525632408b3a816e92033ee28d111e49c76bd78",
+  "tokensCssSha256": "dbe468f0f58e3ccb55b5c7f05cda75a9c5c1f75ea4127b8639c75bd032512efd",
+  "previews": {
+    "base": {
+      "capability": "base",
+      "html": "<div class=\"menu\" id=\"menu-basic\" role=\"menu\" aria-label=\"操作菜单\" data-placement=\"bottom-start\" data-state=\"open\" tabindex=\"-1\"><button class=\"menu__item\" id=\"edit\" role=\"menuitem\" tabindex=\"-1\" type=\"button\">编辑</button><button class=\"menu__item\" id=\"duplicate\" role=\"menuitem\" tabindex=\"-1\" type=\"button\">复制</button><button class=\"menu__item\" id=\"archive\" role=\"menuitem\" tabindex=\"-1\" type=\"button\">归档</button></div>"
+    },
+    "placement-bottom-start": {
+      "capability": "placement.bottom-start",
+      "html": "<div class=\"menu\" id=\"menu-bs\" role=\"menu\" aria-label=\"操作菜单\" data-placement=\"bottom-start\" data-state=\"open\" tabindex=\"-1\"><button class=\"menu__item\" id=\"a\" role=\"menuitem\" tabindex=\"-1\" type=\"button\">编辑</button></div>"
+    },
+    "placement-bottom-end": {
+      "capability": "placement.bottom-end",
+      "html": "<div class=\"menu\" id=\"menu-be\" role=\"menu\" aria-label=\"更多操作\" data-placement=\"bottom-end\" data-state=\"open\" tabindex=\"-1\"><button class=\"menu__item\" id=\"a\" role=\"menuitem\" tabindex=\"-1\" type=\"button\">导出</button></div>"
+    },
+    "placement-top-start": {
+      "capability": "placement.top-start",
+      "html": "<div class=\"menu\" id=\"menu-ts\" role=\"menu\" aria-label=\"更多操作\" data-placement=\"top-start\" data-state=\"open\" tabindex=\"-1\"><button class=\"menu__item\" id=\"a\" role=\"menuitem\" tabindex=\"-1\" type=\"button\">刷新</button></div>"
+    },
+    "state-open": {
+      "capability": "state.open",
+      "html": "<div class=\"menu\" id=\"menu-open\" role=\"menu\" aria-label=\"展开菜单\" data-placement=\"bottom-start\" data-state=\"open\" tabindex=\"-1\"><button class=\"menu__item\" id=\"a\" role=\"menuitem\" tabindex=\"-1\" type=\"button\">查看详情</button></div>"
+    },
+    "state-closed": {
+      "capability": "state.closed",
+      "html": "<div class=\"menu\" id=\"menu-closed\" role=\"menu\" aria-label=\"关闭菜单\" data-placement=\"bottom-start\" data-state=\"closed\" tabindex=\"-1\" hidden><button class=\"menu__item\" id=\"a\" role=\"menuitem\" tabindex=\"-1\" type=\"button\">查看详情</button></div>"
+    },
+    "slots-separator": {
+      "capability": "slots.separator",
+      "html": "<div class=\"menu\" id=\"menu-sep\" role=\"menu\" aria-label=\"分组菜单\" data-placement=\"bottom-start\" data-state=\"open\" tabindex=\"-1\"><button class=\"menu__item\" id=\"edit\" role=\"menuitem\" tabindex=\"-1\" type=\"button\">编辑</button><div class=\"menu__separator\" role=\"separator\" id=\"menu-sep-sep-1\"></div><button class=\"menu__item\" id=\"remove\" role=\"menuitem\" tabindex=\"-1\" data-tone=\"danger\" type=\"button\">删除</button></div>"
+    },
+    "item-disabled": {
+      "capability": "item.disabled",
+      "html": "<div class=\"menu\" id=\"menu-disabled\" role=\"menu\" aria-label=\"含禁用项\" data-placement=\"bottom-start\" data-state=\"open\" tabindex=\"-1\"><button class=\"menu__item\" id=\"edit\" role=\"menuitem\" tabindex=\"-1\" type=\"button\">编辑</button><button class=\"menu__item\" id=\"locked\" role=\"menuitem\" tabindex=\"-1\" aria-disabled=\"true\" type=\"button\" disabled>已锁定</button></div>"
+    },
+    "item-selected": {
+      "capability": "item.selected",
+      "html": "<div class=\"menu\" id=\"menu-selected\" role=\"menu\" aria-label=\"排序菜单\" data-placement=\"bottom-start\" data-state=\"open\" tabindex=\"-1\"><button class=\"menu__item\" id=\"name\" role=\"menuitem\" tabindex=\"-1\" aria-current=\"true\" data-selected=\"true\" type=\"button\">按名称</button><button class=\"menu__item\" id=\"time\" role=\"menuitem\" tabindex=\"-1\" type=\"button\">按时间</button></div>"
+    },
+    "item-tone-danger": {
+      "capability": "item.tone-danger",
+      "html": "<div class=\"menu\" id=\"menu-danger\" role=\"menu\" aria-label=\"危险操作\" data-placement=\"bottom-start\" data-state=\"open\" tabindex=\"-1\"><button class=\"menu__item\" id=\"remove\" role=\"menuitem\" tabindex=\"-1\" data-tone=\"danger\" type=\"button\">删除项目</button></div>"
+    },
+    "keyboard-escape-close": {
+      "capability": "keyboard.escape-close",
+      "html": "<div class=\"menu\" id=\"menu-esc\" role=\"menu\" aria-label=\"按 Esc 关闭\" data-placement=\"bottom-start\" data-state=\"open\" tabindex=\"-1\"><button class=\"menu__item\" id=\"a\" role=\"menuitem\" tabindex=\"-1\" type=\"button\">关闭菜单</button></div>"
+    },
+    "a11y-aria-label": {
+      "capability": "a11y.aria-label",
+      "html": "<div class=\"menu\" id=\"menu-label\" role=\"menu\" aria-label=\"项目操作\" data-placement=\"bottom-start\" data-state=\"open\" tabindex=\"-1\"><button class=\"menu__item\" id=\"a\" role=\"menuitem\" tabindex=\"-1\" type=\"button\">切换项目</button></div>"
+    },
+    "state-default": {
+      "capability": "state.default",
+      "html": "<div class=\"menu\" id=\"menu-default\" role=\"menu\" aria-label=\"默认菜单\" data-placement=\"bottom-start\" data-state=\"open\" tabindex=\"-1\"><button class=\"menu__item\" id=\"a\" role=\"menuitem\" tabindex=\"-1\" type=\"button\">查看详情</button></div>"
+    },
+    "tone-default": {
+      "capability": "tone.default",
+      "html": "<div class=\"menu\" id=\"menu-tone-default\" role=\"menu\" aria-label=\"默认动作\" data-placement=\"bottom-start\" data-state=\"open\" tabindex=\"-1\"><button class=\"menu__item\" id=\"a\" role=\"menuitem\" tabindex=\"-1\" type=\"button\">编辑</button></div>"
+    },
+    "tone-danger": {
+      "capability": "tone.danger",
+      "html": "<div class=\"menu\" id=\"menu-tone-danger\" role=\"menu\" aria-label=\"危险动作\" data-placement=\"bottom-start\" data-state=\"open\" tabindex=\"-1\"><button class=\"menu__item\" id=\"a\" role=\"menuitem\" tabindex=\"-1\" data-tone=\"danger\" type=\"button\">删除</button></div>"
+    }
+  }
+}

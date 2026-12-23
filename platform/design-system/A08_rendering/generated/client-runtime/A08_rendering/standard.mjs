@@ -1,5 +1,5 @@
 // A08 渲染与平台绑定层 · 标准组件统一运行时（单一无头内核 + 标准门面）
-// 标准 13 组件的结构来自 A01 声明式 API，交互状态来自 A02 标准控制器/A03，
+// 标准 15 组件的结构来自 A01 声明式 API，交互状态来自 A02 标准控制器/A03，
 // 外观来自 A10 清单与 look.css；本文件只负责把二者接起来，不复制任何行为或样式。
 import { STANDARD_COMPONENTS } from '../A01_view/index-browser.mjs';
 import {
@@ -11,6 +11,8 @@ import {
   createTabsController,
   createTooltipController,
   createToastController,
+  createPopoverController,
+  createMenuController,
 } from '../A02_interaction/index-browser.mjs';
 import { renderVNodeToString } from './string.mjs';
 
@@ -25,6 +27,8 @@ const CONTROLLER_FACTORIES = Object.freeze({
   tabs: createTabsController,
   tooltip: createTooltipController,
   toast: createToastController,
+  popover: createPopoverController,
+  menu: createMenuController,
 });
 
 function passiveController(initialProps) {
@@ -84,6 +88,12 @@ export function resolveStandardProps(name, props = {}, state = {}, dispatch = ()
       break;
     case 'tooltip':
       if (props.open === undefined && state && state.visible !== undefined) p.open = Boolean(state.visible);
+      break;
+    case 'popover':
+      if (props.open === undefined && state && state.open !== undefined) p.open = Boolean(state.open);
+      break;
+    case 'menu':
+      if (props.open === undefined && state && state.open !== undefined) p.open = Boolean(state.open);
       break;
     case 'toast':
       if (props.open === undefined && state && state.open !== undefined) p.open = Boolean(state.open);

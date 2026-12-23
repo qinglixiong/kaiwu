@@ -49,9 +49,6 @@ export function buildCooladminShellClientScript() {
     }
     if (persist !== false && !isMobile()) { try { localStorage.setItem(FOLD_KEY, folded ? '1' : '0'); } catch (err) { /* 存储不可用时忽略，不阻塞主流程 */ } }
   }
-  function closeOpenDetails() {
-    document.querySelectorAll('details[open]').forEach(function (d) { d.removeAttribute('open'); });
-  }
   function init() {
     var sh = shellEl(); if (!sh) return;
     var saved = null;
@@ -84,7 +81,6 @@ export function buildCooladminShellClientScript() {
       if (e.target.closest && (e.target.closest(SLIDER) || e.target.closest(RAIL_TOGGLE))) return;
       setFold(sh, true, false);
     });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeOpenDetails(); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();`;

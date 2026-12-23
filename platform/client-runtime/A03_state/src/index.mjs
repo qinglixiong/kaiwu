@@ -39,4 +39,6 @@ export { initialDialogState, dialogReducer, dialogActions } from './dialog-state
 export { initialTabsState, tabsReducer, tabsActions, resolveTabsTarget } from './tabs-state.mjs';
 export { initialTooltipState, tooltipReducer, tooltipActions } from './tooltip-state.mjs';
 export { initialToastState, toastReducer, toastActions } from './toast-state.mjs';
+export { initialPopoverState, popoverReducer, popoverActions } from './popover-state.mjs';
+export { initialMenuState, menuReducer, menuActions } from './menu-state.mjs';
 export { rootReducer, createAppStore } from './root.mjs';

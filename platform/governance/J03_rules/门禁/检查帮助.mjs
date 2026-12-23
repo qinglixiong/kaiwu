@@ -7,7 +7,7 @@
  *
  * 检查项：
  *   R-HELP-01a  projects/<项目>/shared/data/help-topics.json 中所有仓库路径 token 必须真实存在。
- *               规则明确：只认「仓库根路径段前缀」（当前正本 projects/、platform/、AGENTS/，
+ *               规则明确：只认「仓库根路径段前缀」（当前正本 projects/、platform/，
  *               以及旧 headless-shell 迁移前缀 foundation/、shared/、tests/、assets/、modules/、kernel/、
  *               frontends/、backends/、deploys/、tools/、docs/、output/、apps/、verify/、pages/、ui/、
  *               entry/、shell/、remote/、kv/、domain/）；按仓库根解析存在性。

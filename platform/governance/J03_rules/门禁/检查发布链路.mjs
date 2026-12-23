@@ -58,9 +58,7 @@ const rootAgentsPath = path.join(repo, 'AGENTS.md');
 const rootAgentsText = fs.existsSync(rootAgentsPath) ? fs.readFileSync(rootAgentsPath, 'utf8') : '';
 if (!rootAgentsText) errors.push('缺少根 AGENTS.md：新仓须自带的上下文入口与旧仓边界');
 else if (!rootAgentsText.includes('独立顶层') || !rootAgentsText.includes('不得读取或依赖')) errors.push('根 AGENTS.md 缺少独立顶层仓边界声明（不得读取或依赖旧仓控制面/记忆/契约）');
-for (const relSkill of ['AGENTS/技能/user-profile/SKILL.md', 'AGENTS/技能/communication/SKILL.md']) {
-  if (!fs.existsSync(path.join(repo, relSkill))) errors.push(`缺少通用技能副本 ${relSkill}：独立仓固定读取路径不能落空`);
-}
+if (fs.existsSync(path.join(repo, 'AGENTS'))) errors.push('根目录不得存在 AGENTS/ 控制面目录：通用画像、沟通规范与全部技能统一归平台层工程治理域 platform/governance/');
 const ignoreText = fs.existsSync(path.join(repo, '.gitignore')) ? fs.readFileSync(path.join(repo, '.gitignore'), 'utf8') : '';
 if (!ignoreText.includes('.workbuddy/')) errors.push('.gitignore 须忽略 .workbuddy/：本机工具记忆不入库');
 const cfgText = fs.existsSync(path.join(repo, 'shell.config.mjs')) ? fs.readFileSync(path.join(repo, 'shell.config.mjs'), 'utf8') : '';

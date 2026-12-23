@@ -1,0 +1,228 @@
+{
+  "$schema": "../../registry/component-manifest.schema.json",
+  "schema": "a10/component-manifest@1",
+  "component": "popover",
+  "recipe": "default",
+  "version": "0.1.0",
+  "status": "active",
+  "description": "非模态气泡浮层：承载筛选、列显示、菜单等任意短内容；由 A08 统一浮层引擎门户到 body 并按触发元素定位，自动碰撞翻转、外部点击与 Escape 关闭。",
+  "anatomy": [
+    "root",
+    "content"
+  ],
+  "props": {
+    "id": {
+      "type": "string",
+      "description": "面板 id；触发器用 aria-controls 指向它。",
+      "required": true
+    },
+    "placement": {
+      "type": "enum",
+      "description": "相对触发元素的优先方位；视口空间不足时由引擎自动翻转。",
+      "default": "bottom-start",
+      "enum": [
+        "bottom-start",
+        "bottom-end",
+        "bottom",
+        "top-start",
+        "top-end",
+        "top",
+        "left-start",
+        "right-start"
+      ]
+    },
+    "role": {
+      "type": "enum",
+      "description": "面板语义角色；菜单用 menu，普通气泡用 dialog。",
+      "default": "dialog",
+      "enum": [
+        "dialog",
+        "menu",
+        "listbox"
+      ]
+    },
+    "label": {
+      "type": "string",
+      "description": "可读名称（aria-label）。",
+      "required": true
+    },
+    "open": {
+      "type": "boolean",
+      "description": "是否显示（默认关闭；真实页面由触发器与引擎控制开合）。",
+      "default": false
+    },
+    "className": {
+      "type": "string",
+      "description": "附加样式类（仅用于外观归类，不改变行为）。"
+    }
+  },
+  "variants": [],
+  "states": [
+    "default",
+    "open",
+    "closed"
+  ],
+  "sizes": [],
+  "tones": [],
+  "slots": [
+    "content"
+  ],
+  "tokens": [
+    "--popover-bg",
+    "--popover-border",
+    "--popover-radius",
+    "--popover-shadow",
+    "--popover-padding",
+    "--popover-font",
+    "--popover-min-inline",
+    "--popover-max-inline",
+    "--popover-max-block"
+  ],
+  "a11y": {
+    "apg": "dialog-nonmodal",
+    "nameFrom": [
+      "aria-label"
+    ],
+    "keyboard": [
+      "触发器点击或 Enter/Space 开合，aria-expanded 同步。",
+      "Escape 关闭并把焦点归还触发器。",
+      "点击面板外部关闭；页面滚动/缩放时跟随锚点，锚点离开视口自动关闭。"
+    ],
+    "contrast": "WCAG 2.2 AA：正文文字对比度 ≥ 4.5:1，焦点环 ≥ 3:1，颜色由语义令牌统一保证。",
+    "notes": "非模态浮层不锁定页面滚动、不设置 aria-modal；模态内容请使用 Dialog。"
+  },
+  "capabilityMatrix": {
+    "base": "supported",
+    "placement.bottom-start": "supported",
+    "placement.bottom-end": "supported",
+    "placement.top-start": "supported",
+    "state.open": "supported",
+    "state.closed": "supported",
+    "slots.content": "supported",
+    "keyboard.escape-close": "supported",
+    "a11y.aria-label": "supported",
+    "state.default": "supported"
+  },
+  "previews": [
+    {
+      "id": "base",
+      "capability": "base",
+      "description": "默认气泡浮层：底部左对齐、展开态。",
+      "props": {
+        "id": "pop-basic",
+        "label": "筛选条件",
+        "open": true
+      },
+      "content": "在这里选择筛选条件。"
+    },
+    {
+      "id": "placement-bottom-start",
+      "capability": "placement.bottom-start",
+      "description": "下方左对齐。",
+      "props": {
+        "id": "pop-bs",
+        "label": "下方左对齐",
+        "placement": "bottom-start",
+        "open": true
+      },
+      "content": "下方左对齐浮层。"
+    },
+    {
+      "id": "placement-bottom-end",
+      "capability": "placement.bottom-end",
+      "description": "下方右对齐（表格工具栏常用）。",
+      "props": {
+        "id": "pop-be",
+        "label": "显示列",
+        "placement": "bottom-end",
+        "open": true
+      },
+      "content": "下方右对齐浮层。"
+    },
+    {
+      "id": "placement-top-start",
+      "capability": "placement.top-start",
+      "description": "上方左对齐（底部触发器常用）。",
+      "props": {
+        "id": "pop-ts",
+        "label": "上方提示",
+        "placement": "top-start",
+        "open": true
+      },
+      "content": "上方左对齐浮层。"
+    },
+    {
+      "id": "state-open",
+      "capability": "state.open",
+      "description": "展开态：open=true。",
+      "props": {
+        "id": "pop-open",
+        "label": "展开态",
+        "open": true
+      },
+      "content": "展开态气泡。"
+    },
+    {
+      "id": "state-closed",
+      "capability": "state.closed",
+      "description": "关闭态：open=false，hidden 移出可访问树。",
+      "props": {
+        "id": "pop-closed",
+        "label": "关闭态",
+        "open": false
+      },
+      "content": "关闭态气泡。"
+    },
+    {
+      "id": "slots-content",
+      "capability": "slots.content",
+      "description": "content 槽位：承载任意短内容。",
+      "props": {
+        "id": "pop-content",
+        "label": "选择列",
+        "open": true
+      },
+      "content": "内容区可放置复选框、按钮或说明文本。"
+    },
+    {
+      "id": "keyboard-escape-close",
+      "capability": "keyboard.escape-close",
+      "description": "Escape 关闭并归还焦点（由 A08 引擎与 A02 控制器提供）。",
+      "props": {
+        "id": "pop-esc",
+        "label": "按 Esc 关闭",
+        "open": true
+      },
+      "content": "按 Esc 关闭浮层。"
+    },
+    {
+      "id": "a11y-aria-label",
+      "capability": "a11y.aria-label",
+      "description": "面板必须有可读名称 aria-label。",
+      "props": {
+        "id": "pop-label",
+        "label": "列显示设置",
+        "open": true
+      },
+      "content": "可读名称由 aria-label 提供。"
+    },
+    {
+      "id": "state-default",
+      "capability": "state.default",
+      "description": "默认态：尚未展开时的静态结构。",
+      "props": {
+        "id": "pop-default",
+        "label": "默认态",
+        "open": true
+      },
+      "content": "默认态气泡。"
+    }
+  ],
+  "provenance": {
+    "origin": "self",
+    "license": "internal",
+    "source": "W3C WAI-ARIA APG Dialog (Non-Modal) / Popover + A10 令牌与统一浮层引擎",
+    "version": "0.1.0",
+    "notes": "A01 提供结构，A02 提供控制器，A08 统一浮层引擎提供门户/定位/关闭栈，A10 提供外观。"
+  }
+}

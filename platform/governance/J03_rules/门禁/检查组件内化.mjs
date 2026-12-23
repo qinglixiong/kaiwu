@@ -164,6 +164,8 @@ if (JSON.stringify(stdNames) !== JSON.stringify(standardComponentNames)) {
     'counter-badge': { props: { value: 3 } },
     checkbox: { props: { checked: true, label: '启用' } },
     textarea: { props: { placeholder: '请输入' } },
+    popover: { props: { id: 'pop-internalize', label: '筛选条件', open: true }, content: '内容' },
+    menu: { props: { id: 'menu-internalize', label: '操作', items: [{ id: 'a', label: 'A' }] } },
   };
   for (const n of A08.STANDARD_COMPONENT_NAMES) {
     try {

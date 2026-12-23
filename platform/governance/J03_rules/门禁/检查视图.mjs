@@ -58,7 +58,7 @@ for (const n of Object.keys(comps)) if (!designComps.includes(n)) errors.push(`�
 // P1-B 收紧：select/textarea 不再作为视图契约根元素白名单（原生控件由 检查原生控件残留.mjs 门禁；
 // Select 标准组件根元素为 div[role=combobox]，见 contracts/components.json）。
 const ELEMENTS = new Set(['a','article','aside','button','caption','dialog','div','fieldset','footer','form','h1','h2','h3','h4','h5','h6','header','input','label','legend','li','main','nav','ol','p','section','span','table','tbody','td','tfoot','th','thead','tr','ul']);
-const ROLES = new Set(['', 'alert', 'banner', 'combobox', 'contentinfo', 'dialog', 'grid', 'group', 'listbox', 'main', 'navigation', 'status', 'tab', 'tablist', 'tabpanel', 'tooltip']);
+const ROLES = new Set(['', 'alert', 'banner', 'combobox', 'contentinfo', 'dialog', 'grid', 'group', 'listbox', 'main', 'menu', 'navigation', 'status', 'tab', 'tablist', 'tabpanel', 'tooltip']);
 const shellDir = path.join(target, 'shells');
 for (const [name, c] of Object.entries(comps)) {
   // R-VW-02

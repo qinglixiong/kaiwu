@@ -1,0 +1,37 @@
+/* popover · 默认方案 —— 只写外观，门户/定位/关闭栈在 A08 统一浮层引擎 */
+:where(.popover) {
+  --popover-bg: var(--color-bg-raised);
+  --popover-border: var(--color-border-hairline);
+  --popover-radius: var(--radius-surface);
+  --popover-shadow: var(--elevation-overlay);
+  --popover-padding: var(--space-inset-sm);
+  --popover-font: var(--text-body);
+  --popover-min-inline: calc(var(--space-inset-lg) * 12);
+  --popover-max-inline: var(--size-panel-sm);
+  --popover-max-block: var(--size-panel-md);
+}
+
+.popover {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-stack-sm);
+  min-inline-size: var(--popover-min-inline);
+  max-inline-size: min(var(--popover-max-inline), calc(100vw - var(--space-inset-lg) * 2));
+  max-block-size: min(var(--popover-max-block), 60vh);
+  max-block-size: min(var(--popover-max-block), 60dvh);
+  padding: var(--popover-padding);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--popover-bg);
+  border: var(--border-hairline) solid var(--popover-border);
+  border-radius: var(--popover-radius);
+  box-shadow: var(--popover-shadow);
+  color: var(--color-text-primary);
+  font: var(--popover-font);
+  outline: none;
+}
+
+.popover[hidden] { display: none; }
+.popover[data-portal="true"] { position: fixed; inset: auto; z-index: var(--z-popover); }
+.popover:focus-visible { outline: var(--border-strong) solid var(--color-border-focus); outline-offset: 0; }

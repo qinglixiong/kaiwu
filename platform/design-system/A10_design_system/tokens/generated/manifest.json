@@ -725,7 +725,19 @@
       "name": "--z-index-dropdown",
       "tier": "primitive",
       "type": "number",
-      "value": "100"
+      "value": "400"
+    },
+    {
+      "name": "--z-index-popover",
+      "tier": "primitive",
+      "type": "number",
+      "value": "400"
+    },
+    {
+      "name": "--z-index-tooltip",
+      "tier": "primitive",
+      "type": "number",
+      "value": "500"
     },
     {
       "name": "--z-index-sticky",
@@ -749,7 +761,7 @@
       "name": "--z-index-toast",
       "tier": "primitive",
       "type": "number",
-      "value": "400"
+      "value": "600"
     },
     {
       "name": "--color-text-primary",
@@ -1421,7 +1433,19 @@
       "name": "--z-dropdown",
       "tier": "semantic",
       "type": "number",
-      "value": "100"
+      "value": "400"
+    },
+    {
+      "name": "--z-popover",
+      "tier": "semantic",
+      "type": "number",
+      "value": "400"
+    },
+    {
+      "name": "--z-tooltip",
+      "tier": "semantic",
+      "type": "number",
+      "value": "500"
     },
     {
       "name": "--z-sticky",
@@ -1445,7 +1469,7 @@
       "name": "--z-toast",
       "tier": "semantic",
       "type": "number",
-      "value": "400"
+      "value": "600"
     }
   ],
   "chunks": [

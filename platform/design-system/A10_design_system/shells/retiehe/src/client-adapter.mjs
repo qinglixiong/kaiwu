@@ -32,9 +32,6 @@ export function buildRetieheShellClientScript() {
   function applyMotion() {
     document.documentElement.dataset.motion = prefersReducedMotion() ? 'reduce' : 'full';
   }
-  function closeOpenDetails() {
-    document.querySelectorAll('details[open]').forEach(function (d) { d.removeAttribute('open'); });
-  }
   function isCompact() { return window.innerWidth <= ${C.compactBreakpoint}; }
   function init() {
     var sh = shellEl(); if (!sh) return;
@@ -71,7 +68,6 @@ export function buildRetieheShellClientScript() {
         window.location.href = u.pathname + u.search + u.hash;
       } catch (err) { window.location.href = href; }
     });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeOpenDetails(); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();`;

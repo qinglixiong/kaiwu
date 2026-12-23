@@ -79,6 +79,14 @@
     "toast": {
       "cn": "轻提示",
       "category": "feedback"
+    },
+    "popover": {
+      "cn": "气泡浮层",
+      "category": "feedback"
+    },
+    "menu": {
+      "cn": "菜单",
+      "category": "navigation"
     }
   }
 }

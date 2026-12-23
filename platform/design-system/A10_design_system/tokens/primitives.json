@@ -579,8 +579,16 @@
       "$description": "层级·基础刻度"
     },
     "dropdown": {
-      "$value": 100,
-      "$description": "层级·下拉刻度"
+      "$value": 400,
+      "$description": "层级·下拉与浮层刻度（高于模态，保证模态内下拉可见）"
+    },
+    "popover": {
+      "$value": 400,
+      "$description": "层级·气泡/菜单浮层刻度"
+    },
+    "tooltip": {
+      "$value": 500,
+      "$description": "层级·文字提示刻度"
     },
     "sticky": {
       "$value": 200,
@@ -595,7 +603,7 @@
       "$description": "层级·弹窗刻度"
     },
     "toast": {
-      "$value": 400,
+      "$value": 600,
       "$description": "层级·提示刻度"
     }
   }

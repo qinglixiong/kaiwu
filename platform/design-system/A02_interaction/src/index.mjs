@@ -18,4 +18,7 @@ export { createDialogController } from './dialog.mjs';
 export { createTabsController } from './tabs.mjs';
 export { createTooltipController } from './tooltip.mjs';
 export { createToastController } from './toast.mjs';
+// 浮层补齐：Popover / Menu 标准控制器
+export { createPopoverController } from './popover.mjs';
+export { createMenuController } from './menu.mjs';
 export const INTERACTION_BOOT = Object.freeze({ intents: A02_INTENTS, focus: A02_FOCUS, keys: A02_KEYS });

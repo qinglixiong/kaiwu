@@ -1,0 +1,389 @@
+{
+  "$schema": "../../registry/component-manifest.schema.json",
+  "schema": "a10/component-manifest@1",
+  "component": "menu",
+  "recipe": "default",
+  "version": "0.1.0",
+  "status": "active",
+  "description": "菜单浮层：承载一组动作或导航项，支持禁用项、选中态、危险项与分隔线；方向键漫游、Escape 与外部点击关闭由统一浮层引擎提供。",
+  "anatomy": [
+    "root",
+    "item",
+    "separator"
+  ],
+  "props": {
+    "id": {
+      "type": "string",
+      "description": "菜单 id；触发器用 aria-controls 指向它。",
+      "required": true
+    },
+    "label": {
+      "type": "string",
+      "description": "菜单可读名称（aria-label）。",
+      "required": true
+    },
+    "open": {
+      "type": "boolean",
+      "description": "是否显示（默认关闭）。",
+      "default": false
+    },
+    "placement": {
+      "type": "enum",
+      "description": "相对触发元素的优先方位。",
+      "default": "bottom-start",
+      "enum": [
+        "bottom-start",
+        "bottom-end",
+        "top-start",
+        "top-end"
+      ]
+    },
+    "items": {
+      "type": "array",
+      "description": "菜单项数组：{ id, label, href?, disabled?, selected?, tone?, separator? }。",
+      "required": true
+    },
+    "className": {
+      "type": "string",
+      "description": "附加样式类（仅用于外观归类）。"
+    }
+  },
+  "variants": [],
+  "states": [
+    "default",
+    "open",
+    "closed"
+  ],
+  "sizes": [],
+  "tones": [
+    "default",
+    "danger"
+  ],
+  "slots": [
+    "item",
+    "separator"
+  ],
+  "tokens": [
+    "--menu-bg",
+    "--menu-border",
+    "--menu-radius",
+    "--menu-shadow",
+    "--menu-padding",
+    "--menu-font",
+    "--menu-min-inline",
+    "--menu-max-inline",
+    "--menu-max-block",
+    "--menu-item-height"
+  ],
+  "a11y": {
+    "apg": "menu-button",
+    "nameFrom": [
+      "aria-label"
+    ],
+    "keyboard": [
+      "触发器点击或 Enter/Space 开合，aria-expanded 同步。",
+      "打开后焦点进入首个可用菜单项；ArrowDown/ArrowUp/Home/End 在菜单项间漫游。",
+      "Enter/Space 激活当前项；Escape 关闭并归还焦点到触发器。"
+    ],
+    "contrast": "WCAG 2.2 AA：正文文字对比度 ≥ 4.5:1，焦点环 ≥ 3:1，颜色由语义令牌统一保证。",
+    "notes": "复杂交互内容（表单、身份信息等）请使用 Popover，不要塞进 Menu。"
+  },
+  "capabilityMatrix": {
+    "base": "supported",
+    "placement.bottom-start": "supported",
+    "placement.bottom-end": "supported",
+    "placement.top-start": "supported",
+    "state.open": "supported",
+    "state.closed": "supported",
+    "slots.separator": "supported",
+    "item.disabled": "supported",
+    "item.selected": "supported",
+    "item.tone-danger": "supported",
+    "keyboard.escape-close": "supported",
+    "a11y.aria-label": "supported",
+    "state.default": "supported",
+    "tone.default": "supported",
+    "tone.danger": "supported"
+  },
+  "previews": [
+    {
+      "id": "base",
+      "capability": "base",
+      "description": "默认菜单：三项动作，首项聚焦。",
+      "props": {
+        "id": "menu-basic",
+        "label": "操作菜单",
+        "open": true,
+        "items": [
+          {
+            "id": "edit",
+            "label": "编辑"
+          },
+          {
+            "id": "duplicate",
+            "label": "复制"
+          },
+          {
+            "id": "archive",
+            "label": "归档"
+          }
+        ]
+      }
+    },
+    {
+      "id": "placement-bottom-start",
+      "capability": "placement.bottom-start",
+      "description": "下方左对齐。",
+      "props": {
+        "id": "menu-bs",
+        "label": "操作菜单",
+        "placement": "bottom-start",
+        "open": true,
+        "items": [
+          {
+            "id": "a",
+            "label": "编辑"
+          }
+        ]
+      }
+    },
+    {
+      "id": "placement-bottom-end",
+      "capability": "placement.bottom-end",
+      "description": "下方右对齐（工具栏更多操作常用）。",
+      "props": {
+        "id": "menu-be",
+        "label": "更多操作",
+        "placement": "bottom-end",
+        "open": true,
+        "items": [
+          {
+            "id": "a",
+            "label": "导出"
+          }
+        ]
+      }
+    },
+    {
+      "id": "placement-top-start",
+      "capability": "placement.top-start",
+      "description": "上方左对齐（底部操作栏常用）。",
+      "props": {
+        "id": "menu-ts",
+        "label": "更多操作",
+        "placement": "top-start",
+        "open": true,
+        "items": [
+          {
+            "id": "a",
+            "label": "刷新"
+          }
+        ]
+      }
+    },
+    {
+      "id": "state-open",
+      "capability": "state.open",
+      "description": "展开态：open=true。",
+      "props": {
+        "id": "menu-open",
+        "label": "展开菜单",
+        "open": true,
+        "items": [
+          {
+            "id": "a",
+            "label": "查看详情"
+          }
+        ]
+      }
+    },
+    {
+      "id": "state-closed",
+      "capability": "state.closed",
+      "description": "关闭态：open=false，hidden 移出可访问树。",
+      "props": {
+        "id": "menu-closed",
+        "label": "关闭菜单",
+        "open": false,
+        "items": [
+          {
+            "id": "a",
+            "label": "查看详情"
+          }
+        ]
+      }
+    },
+    {
+      "id": "slots-separator",
+      "capability": "slots.separator",
+      "description": "separator 槽位：分组分隔线。",
+      "props": {
+        "id": "menu-sep",
+        "label": "分组菜单",
+        "open": true,
+        "items": [
+          {
+            "id": "edit",
+            "label": "编辑"
+          },
+          {
+            "separator": true
+          },
+          {
+            "id": "remove",
+            "label": "删除",
+            "tone": "danger"
+          }
+        ]
+      }
+    },
+    {
+      "id": "item-disabled",
+      "capability": "item.disabled",
+      "description": "禁用菜单项：aria-disabled 与 disabled 同步。",
+      "props": {
+        "id": "menu-disabled",
+        "label": "含禁用项",
+        "open": true,
+        "items": [
+          {
+            "id": "edit",
+            "label": "编辑"
+          },
+          {
+            "id": "locked",
+            "label": "已锁定",
+            "disabled": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "item-selected",
+      "capability": "item.selected",
+      "description": "选中态：aria-current 与 data-selected 同步。",
+      "props": {
+        "id": "menu-selected",
+        "label": "排序菜单",
+        "open": true,
+        "items": [
+          {
+            "id": "name",
+            "label": "按名称",
+            "selected": true
+          },
+          {
+            "id": "time",
+            "label": "按时间"
+          }
+        ]
+      }
+    },
+    {
+      "id": "item-tone-danger",
+      "capability": "item.tone-danger",
+      "description": "危险动作使用 danger 色调。",
+      "props": {
+        "id": "menu-danger",
+        "label": "危险操作",
+        "open": true,
+        "items": [
+          {
+            "id": "remove",
+            "label": "删除项目",
+            "tone": "danger"
+          }
+        ]
+      }
+    },
+    {
+      "id": "keyboard-escape-close",
+      "capability": "keyboard.escape-close",
+      "description": "Escape 关闭并归还焦点（由 A08 引擎与 A02 控制器提供）。",
+      "props": {
+        "id": "menu-esc",
+        "label": "按 Esc 关闭",
+        "open": true,
+        "items": [
+          {
+            "id": "a",
+            "label": "关闭菜单"
+          }
+        ]
+      }
+    },
+    {
+      "id": "a11y-aria-label",
+      "capability": "a11y.aria-label",
+      "description": "菜单必须有可读名称 aria-label。",
+      "props": {
+        "id": "menu-label",
+        "label": "项目操作",
+        "open": true,
+        "items": [
+          {
+            "id": "a",
+            "label": "切换项目"
+          }
+        ]
+      }
+    },
+    {
+      "id": "state-default",
+      "capability": "state.default",
+      "description": "默认态：尚未展开时的静态结构。",
+      "props": {
+        "id": "menu-default",
+        "label": "默认菜单",
+        "open": true,
+        "items": [
+          {
+            "id": "a",
+            "label": "查看详情"
+          }
+        ]
+      }
+    },
+    {
+      "id": "tone-default",
+      "capability": "tone.default",
+      "description": "默认色调菜单项。",
+      "props": {
+        "id": "menu-tone-default",
+        "label": "默认动作",
+        "open": true,
+        "items": [
+          {
+            "id": "a",
+            "label": "编辑",
+            "tone": "default"
+          }
+        ]
+      }
+    },
+    {
+      "id": "tone-danger",
+      "capability": "tone.danger",
+      "description": "危险动作使用 danger 色调。",
+      "props": {
+        "id": "menu-tone-danger",
+        "label": "危险动作",
+        "open": true,
+        "items": [
+          {
+            "id": "a",
+            "label": "删除",
+            "tone": "danger"
+          }
+        ]
+      }
+    }
+  ],
+  "provenance": {
+    "origin": "self",
+    "license": "internal",
+    "source": "W3C WAI-ARIA APG Menu Button Pattern + A10 令牌与统一浮层引擎",
+    "version": "0.1.0",
+    "notes": "A01 提供结构，A02 提供控制器，A08 统一浮层引擎提供门户/定位/方向键与关闭栈，A10 提供外观。"
+  }
+}

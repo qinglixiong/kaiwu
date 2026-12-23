@@ -2,12 +2,12 @@
 //   Row({ kind, overflow, justify, label }, [children])
 // kind: content 内容行 / actions 操作行 / form 表单行 / nav 导航行
 // 默认 overflow=scroll（单行不换行、容器内横向滚动）；wrap 仅 content/form 显式允许；
-// collapse 仅 actions 允许，次要操作收进原生 details 更多菜单。
+// collapse 仅 actions 允许，次要操作收进标准 Popover（门户浮层，避免被行容器/表格裁切）。
 // 外观由 A10 layout/row/look.css + 令牌决定；表格行/表头/分页仍由 Table 统一承担。
 import { h } from './headless/vnode.mjs';
-import { assertProps, pickEnum, pickFn } from './standard-props.mjs';
+import { assertProps, pickEnum } from './standard-props.mjs';
 
-const PROPS = ['kind', 'overflow', 'justify', 'label', 'moreLabel', 'secondary', 'children', 'className', 'onMoreToggle'];
+const PROPS = ['kind', 'overflow', 'justify', 'label', 'moreLabel', 'secondary', 'children', 'className'];
 const KINDS = Object.freeze(['content', 'actions', 'form', 'nav']);
 const OVERFLOWS = Object.freeze(['scroll', 'wrap', 'collapse']);
 const JUSTIFIES = Object.freeze(['start', 'between']);
@@ -23,7 +23,6 @@ export function Row(props = {}, content) {
   const kind = pickEnum('Row', 'kind', props.kind, KINDS, 'content');
   const overflow = pickEnum('Row', 'overflow', props.overflow, OVERFLOWS, 'scroll');
   const justify = pickEnum('Row', 'justify', props.justify, JUSTIFIES, 'start');
-  const onMoreToggle = pickFn('Row', 'onMoreToggle', props.onMoreToggle);
 
   if (overflow === 'wrap' && !['content', 'form'].includes(kind)) {
     throw new RangeError(`Row：kind=${kind} 不允许 overflow=wrap（仅 content / form 显式允许）`);
@@ -50,12 +49,26 @@ export function Row(props = {}, content) {
     children,
   );
 
+  const moreLabel = props.moreLabel ? String(props.moreLabel) : '更多';
   const more = secondary.length
-    ? h('details', { class: 'row__more', onToggle: onMoreToggle }, [
-        h('summary', { class: 'row__more-trigger' }, [props.moreLabel ? String(props.moreLabel) : '更多', h('span', { class: 'row__more-caret', 'aria-hidden': 'true' }, '▾')]),
-        h('div', { class: 'row__more-menu' }, secondary),
-      ])
-    : null;
+    ? [
+        h('button', {
+          type: 'button',
+          class: 'row__more row__more-trigger',
+          'data-popover-trigger': 'true',
+          'aria-haspopup': 'dialog',
+          'aria-expanded': 'false',
+        }, [moreLabel, h('span', { class: 'row__more-caret', 'aria-hidden': 'true' }, '▾')]),
+        h('div', {
+          class: 'popover row__more-menu',
+          role: 'dialog',
+          'aria-label': moreLabel,
+          'data-placement': 'bottom-end',
+          tabindex: '-1',
+          hidden: true,
+        }, secondary),
+      ]
+    : [];
 
   return h(
     'div',
@@ -65,6 +78,6 @@ export function Row(props = {}, content) {
       'data-overflow': overflow,
       'data-justify': justify,
     },
-    [track, more],
+    [track, ...more],
   );
 }

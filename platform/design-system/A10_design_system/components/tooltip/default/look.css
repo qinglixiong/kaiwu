@@ -27,3 +27,11 @@
 .tooltip[data-placement="left"] { margin-inline-end: var(--space-inset-xs); }
 .tooltip[data-placement="right"] { margin-inline-start: var(--space-inset-xs); }
 .tooltip__text { display: inline-block; }
+
+/* 门户态：由 A08 统一浮层引擎 portal 到 body 后按锚点 fixed 定位，去掉文档流方位外边距。 */
+.tooltip[data-portal="true"] {
+  position: fixed;
+  z-index: var(--z-tooltip);
+  margin: 0;
+  pointer-events: none;
+}

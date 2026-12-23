@@ -4,7 +4,7 @@
   "recipe": "default",
   "version": "0.2.0",
   "lookCssSha256": "acc2eb61c4947bebc871c3ff36ef35300f87df0e14b19294a795e59e219db8d6",
-  "tokensCssSha256": "0fab9bd9a597a06cfff31c846fd3166cf22fbb327b6b39bd4e483a5912065906",
+  "tokensCssSha256": "dbe468f0f58e3ccb55b5c7f05cda75a9c5c1f75ea4127b8639c75bd032512efd",
   "previews": {
     "base": {
       "capability": "base",

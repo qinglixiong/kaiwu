@@ -1,9 +1,9 @@
 {
   "platform": {
     "catalogSchema": "software-catalog/2",
-    "commit": "ca41227727f8694671919c57484705365a3f2e78",
+    "commit": "0eb1f02704f88752afbae5be361e5ed6842fb041",
     "name": "kaiwu",
-    "sourceDigest": "54b07fa3e489e752e6d8403310528e7ef51a874ae896d2d0d1dbbc8588aa3e27",
+    "sourceDigest": "1614ab4fc8000393c1762c9c31ddb79b2d108d932567a35327b53292af2c8ca1",
     "version": "0.0.0"
   },
   "schema": "kaiwu.platform-lock/2",
@@ -15,19 +15,19 @@
       "version": "0.1.0"
     },
     {
-      "contentDigest": "71133cf3475013b27d03d1f5f222242416eb73f01623abdd24c1224fce7503b2",
+      "contentDigest": "92fed53735481214cf2267895b76d5a2053cd74b126ceabcc3b8c084cb4fdb48",
       "lifecycle": "production",
       "name": "app-shell",
       "version": "1.0.0"
     },
     {
-      "contentDigest": "614602e2414642f9f889ff470f79bd11ff97722c271c00dd4ea2b339600c1141",
+      "contentDigest": "24e5ebaaadcc022815b01a1437144a5d68cb108ec04fb8f7162ff0c9bb33daa9",
       "lifecycle": "experimental",
       "name": "client-runtime",
       "version": "0.1.0"
     },
     {
-      "contentDigest": "4dbf2e8b6e00a46a7cffbbd698bf0138f417a333a98c4c35f1a61af9ed08dd61",
+      "contentDigest": "61fa7d1638a0ac8e46d4f3024f497b63bbdda8eccd6a02c38d45300dd5376884",
       "lifecycle": "production",
       "name": "contracts",
       "version": "1.0.0"
@@ -45,13 +45,13 @@
       "version": "1.0.0"
     },
     {
-      "contentDigest": "b91543746a2f745c79092e560bfee5e6648582d1729af7955f05acbb7675a101",
+      "contentDigest": "6fee8bc3381bce55156839368ee4b4b1b2b780bc2d5db0a3aaa9457782e21795",
       "lifecycle": "production",
       "name": "delivery",
       "version": "1.0.0"
     },
     {
-      "contentDigest": "a55e9f121e1b469b7b38832e5cd92f534ab5cf22c24e2abb5cc8b64bb019ebef",
+      "contentDigest": "68dcc76f1825e5a7f518e36429e882a146f5ca22eca55a11c0e2fba2b75d006c",
       "lifecycle": "production",
       "name": "design-system",
       "version": "1.0.0"
@@ -63,13 +63,13 @@
       "version": "0.1.0"
     },
     {
-      "contentDigest": "c8c51a429295b77ae5f4cf826f21fa49f2388eb5630d39f3aa6e5bb9c1f6b6dc",
+      "contentDigest": "e8224082c3d733f302080e26183eb6f34823af94418c73ec587ddb1fafc40626",
       "lifecycle": "production",
       "name": "governance",
       "version": "1.0.0"
     },
     {
-      "contentDigest": "61a451d42bbf6b3933430ffda4c92eef320940a43da2414d9d37b6c49cb39668",
+      "contentDigest": "96f80bcf45793dba3f4a4b3a75bc855aab0ce91b2f4515361e4528a06db63238",
       "lifecycle": "production",
       "name": "host",
       "version": "1.0.0"
@@ -93,7 +93,7 @@
       "version": "1.0.0"
     },
     {
-      "contentDigest": "3a24086f3d42bf7225ee09332d827f43de120aa14d65891551edb57dab6fbb35",
+      "contentDigest": "b0083c5cc1c0318a8242753a63efb746f370461672913cea0df355e5f50ecdfc",
       "lifecycle": "production",
       "name": "resource-engine",
       "version": "1.0.0"

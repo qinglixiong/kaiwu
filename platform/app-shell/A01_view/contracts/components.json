@@ -489,6 +489,85 @@
         "value": "1"
       },
       "manifestRef": "checkbox/default"
+    },
+    "popover": {
+      "element": "div",
+      "role": "dialog",
+      "apg": "dialog-nonmodal",
+      "nameFrom": [
+        "aria-label"
+      ],
+      "attrs": {
+        "id": "{{id}}",
+        "aria-label": "{{label}}"
+      },
+      "dataAttributes": [
+        "data-placement",
+        "data-state"
+      ],
+      "slots": [
+        "content"
+      ],
+      "intents": [
+        "popover.open",
+        "popover.close"
+      ],
+      "constraints": [
+        "必须提供 id 与可读名称 label；触发器用 aria-controls 指向本 id",
+        "非模态浮层：不设 aria-modal、不锁定页面滚动；模态内容使用 Dialog",
+        "必须由 A08 统一浮层引擎门户到 body 并按锚点定位，不得在行容器内 absolute 自绘"
+      ],
+      "sample": {
+        "id": "pop-basic",
+        "label": "筛选条件",
+        "open": true
+      },
+      "markup": "<div class=\"popover\" role=\"dialog\" aria-label=\"{{label}}\" id=\"{{id}}\" data-placement=\"bottom-start\" data-state=\"open\">\n  <div class=\"popover__content\">{{content}}</div>\n</div>\n",
+      "manifestRef": "popover/default"
+    },
+    "menu": {
+      "element": "div",
+      "role": "menu",
+      "apg": "menu-button",
+      "nameFrom": [
+        "aria-label"
+      ],
+      "attrs": {
+        "id": "{{id}}",
+        "aria-label": "{{label}}"
+      },
+      "dataAttributes": [
+        "data-placement",
+        "data-state",
+        "data-tone"
+      ],
+      "slots": [
+        "item",
+        "separator"
+      ],
+      "intents": [
+        "menu.open",
+        "menu.close",
+        "menu.select"
+      ],
+      "constraints": [
+        "必须提供 id 与可读名称 label；触发器 aria-haspopup=menu 且 aria-controls 指向本 id",
+        "菜单项必须 role=menuitem；禁用项 aria-disabled=true；分隔线 role=separator",
+        "方向键漫游/Escape/外部点击关闭由 A08 统一浮层引擎提供，不得自绘定位与层级"
+      ],
+      "sample": {
+        "id": "menu-basic",
+        "label": "操作菜单",
+        "open": true,
+        "items": [
+          {
+            "id": "edit",
+            "label": "编辑"
+          }
+        ]
+      },
+      "markup": "<div class=\"menu\" role=\"menu\" aria-label=\"{{label}}\" id=\"{{id}}\" data-placement=\"bottom-start\" data-state=\"open\">\n  <button type=\"button\" class=\"menu__item\" role=\"menuitem\" tabindex=\"-1\" data-tone=\"default\">编辑</button>\n  <div class=\"menu__separator\" role=\"separator\"></div>\n</div>\n",
+      "manifestRef": "menu/default"
     }
   }
 }

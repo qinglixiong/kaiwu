@@ -48,17 +48,34 @@ function buildProjectMenu(mounted, currentProject, defaultShell) {
   const items = (mounted || []).map((p) => {
     const active = currentProject && p.id === currentProject.id;
     return h('a', {
-      class: `ca-project-switch__item${active ? ' is-active' : ''}`,
+      class: `menu__item ca-project-switch__item${active ? ' is-active' : ''}`,
       href: projectHref(p),
+      role: 'menuitem',
+      tabindex: '-1',
       'aria-current': active ? 'page' : undefined,
       'data-project': p.id,
       'data-runtime': p.runtime ?? 'host',
       'data-shell': p.shell || defaultShell,
     }, text(p.title));
   });
-  return h('details', { class: 'ca-project-switch', 'data-slot': 'project-switcher' }, [
-    h('summary', { class: 'ca-project-switch__trigger', 'aria-label': '切换项目' }, [icon('grid'), h('span', null, '切换项目')]),
-    h('nav', { class: 'ca-project-switch__menu', 'aria-label': '切换项目' }, items),
+  return h('div', { class: 'ca-project-switch', 'data-slot': 'project-switcher' }, [
+    h('button', {
+      type: 'button',
+      class: 'ca-project-switch__trigger',
+      'aria-label': '切换项目',
+      'aria-haspopup': 'menu',
+      'aria-expanded': 'false',
+      'aria-controls': 'ca-project-menu',
+      'data-popover-trigger': 'ca-project-menu',
+    }, [icon('grid'), h('span', null, '切换项目')]),
+    h('div', {
+      class: 'menu ca-project-switch__menu',
+      id: 'ca-project-menu',
+      role: 'menu',
+      'aria-label': '切换项目',
+      'data-placement': 'bottom-end',
+      hidden: true,
+    }, items),
   ]);
 }
 
@@ -88,12 +105,27 @@ function buildUserMenu(session, settings) {
       ])
     : h('a', { class: 'ca-topbar__user-link', href: '/login' }, '去登录');
   const menuItems = entry ? [entry, logout] : logout;
-  return h('details', { class: 'ca-topbar__user', 'data-slot': 'user-menu' }, [
-    h('summary', { class: 'ca-topbar__user-trigger', 'aria-label': `账号：${userLabel}` }, [
+  return h('div', { class: 'ca-topbar__user', 'data-slot': 'user-menu' }, [
+    h('button', {
+      type: 'button',
+      class: 'ca-topbar__user-trigger',
+      'aria-label': `账号：${userLabel}`,
+      'aria-haspopup': 'menu',
+      'aria-expanded': 'false',
+      'aria-controls': 'ca-user-menu',
+      'data-popover-trigger': 'ca-user-menu',
+    }, [
       h('span', null, text(userLabel)),
       h('span', { class: 'ca-topbar__avatar', 'aria-hidden': 'true' }, icon('user')),
     ]),
-    h('div', { class: 'ca-topbar__user-menu', role: 'menu' }, menuItems),
+    h('div', {
+      class: 'menu ca-topbar__user-menu',
+      id: 'ca-user-menu',
+      role: 'menu',
+      'aria-label': '账号',
+      'data-placement': 'bottom-end',
+      hidden: true,
+    }, menuItems),
   ]);
 }
 

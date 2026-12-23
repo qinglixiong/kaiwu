@@ -218,6 +218,20 @@ for (const [s, where] of lineHits) {
   }
 }
 
+// 6) 隐藏草稿守卫：口径草稿不得落在受管治理域之外
+//    口径正本：分层标准.md §十二 准入三问第 3 条「只服务这一次会话 → 不落盘」；
+//    活文档地图.md §零 四形态总账（规范正本/生成投影/项目活文档/流程与技能）。
+//    .local/ 下的运行态报告（analyze/probe）不算口径正本，不在此列。
+for (const hiddenDir of ['.local/drafts', '.workbuddy/memory']) {
+  const abs = path.join(repoRoot, hiddenDir);
+  if (!fs.existsSync(abs)) continue;
+  for (const ent of fs.readdirSync(abs, { withFileTypes: true })) {
+    if (ent.isFile() && ent.name.endsWith('.md')) {
+      errors.push(`${hiddenDir}/${ent.name} → 隐藏目录口径草稿，须按准入三问并入承载点或清理（不归档）`);
+    }
+  }
+}
+
 if (errors.length) {
   console.error(`文档检查失败（${errors.length} 项）：\n- ` + errors.join('\n- '));
   process.exit(1);

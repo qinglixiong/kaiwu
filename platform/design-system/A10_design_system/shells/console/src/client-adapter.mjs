@@ -36,12 +36,11 @@ function consoleShellDomScript(C) {
   function shellEl() { return document.querySelector(${JSON.stringify(C.selectors.shell)}); }
   function isMobile() { return window.innerWidth < ${C.mobileBreakpoint}; }
   function closeMenus(except) {
-    document.querySelectorAll(${JSON.stringify(C.selectors.menuPositioner)}).forEach(function (m) {
-      if (m === except) return;
-      m.hidden = true;
-      var box = m.parentElement;
-      var tr = box && box.querySelector(${JSON.stringify(C.selectors.menuTrigger)});
-      if (tr) tr.setAttribute('aria-expanded', 'false');
+    var api = window.__kaiwuOverlay;
+    if (!api || !api.listLayers) return;
+    api.listLayers().forEach(function (item) {
+      if (item.kind !== 'floating' || item.panel === except) return;
+      if (item.panel && item.panel.classList && item.panel.classList.contains('menu')) api.closeLayer(item.panel, 'replaced');
     });
   }
   function setCollapsed(sh, collapsed) {
@@ -58,10 +57,10 @@ function consoleShellDomScript(C) {
     toggle.title = label; toggle.setAttribute('aria-label', label);
     try { localStorage.setItem(RAIL_KEY, collapsed ? '1' : '0'); } catch (err) { /* 降级：存储或初始化不可用时忽略，不阻塞主流程 */ }
   }
-  function openDrawer(sh, open) {
+  function openDrawer(sh, open, trigger) {
     sh = sh || shellEl(); if (!sh) return;
     var d = sh.querySelector(${JSON.stringify(C.selectors.drawer)}); if (!d) return;
-    d.setAttribute('data-open', open ? 'true' : 'false');
+    var api = window.__kaiwuOverlay;
     if (open) {
       var panel = d.querySelector(${JSON.stringify(C.selectors.drawerPanel)});
       var rail = sh.querySelector(${JSON.stringify(C.selectors.railScoped)});
@@ -74,6 +73,20 @@ function consoleShellDomScript(C) {
         clone.removeAttribute('aria-hidden');
         panel.appendChild(clone);
       }
+      d.setAttribute('data-open', 'true');
+      if (api && api.openLayer) {
+        api.openLayer(d, trigger || null, {
+          kind: 'modal',
+          opener: trigger || null,
+          onClose: function () { d.setAttribute('data-open', 'false'); }
+        });
+      } else {
+        d.hidden = false;
+      }
+    } else {
+      if (api && api.isOpen && api.isOpen(d) && api.closeLayer) api.closeLayer(d, 'api');
+      d.setAttribute('data-open', 'false');
+      d.hidden = true;
     }
   }
   function applyLayout(sh) {
@@ -158,20 +171,8 @@ function consoleShellEventsScript(C) {
   var motionMedia = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   if (motionMedia) motionMedia.addEventListener('change', applyMotion);
   document.addEventListener('click', function (e) {
-    var trigger = e.target.closest ? e.target.closest(${JSON.stringify(C.selectors.menuTrigger)}) : null;
-    if (trigger) {
-      e.preventDefault(); e.stopPropagation();
-      var box = trigger.parentElement;
-      var menu = box && box.querySelector(${JSON.stringify(C.selectors.menuPositioner)});
-      if (!menu) return;
-      var wasOpen = !menu.hidden;
-      closeMenus(menu);
-      menu.hidden = wasOpen;
-      trigger.setAttribute('aria-expanded', wasOpen ? 'false' : 'true');
-      return;
-    }
-    if (!(e.target.closest && e.target.closest(${JSON.stringify(C.selectors.menuPositioner)}))) closeMenus(null);
-    // 设置中心：菜单内的「设置」点击后先收起账号菜单（弹层与分类切换由宿主 settings-center 脚本接管）
+    // 菜单开合、外部点击/Esc 关闭、门户定位与焦点归还统一由 A08 浮层引擎接管；此处只保留壳自身行为。
+    // 设置中心：菜单内的「设置」点击后收起账号菜单（标准 Dialog 由 A08 浮层引擎打开）
     if (e.target.closest && e.target.closest('[data-settings-action]')) closeMenus(null);
     var action = e.target.closest ? e.target.closest('[data-shell-action]') : null;
     if (!action) {
@@ -190,7 +191,7 @@ function consoleShellEventsScript(C) {
     var sh = shellEl(); if (!sh) return;
     var act = action.getAttribute('data-shell-action');
     if (act === 'rail-toggle') {
-      if (isMobile()) { openDrawer(sh, sh.querySelector(${JSON.stringify(C.selectors.drawer)}).getAttribute('data-open') !== 'true'); }
+      if (isMobile()) { openDrawer(sh, sh.querySelector(${JSON.stringify(C.selectors.drawer)}).getAttribute('data-open') !== 'true', action); }
       else { var rail = sh.querySelector(${JSON.stringify(C.selectors.railScoped)}); setCollapsed(sh, rail.getAttribute('data-collapsed') !== 'true'); }
     } else if (act === 'drawer-close') {
       openDrawer(sh, false);
@@ -198,7 +199,7 @@ function consoleShellEventsScript(C) {
       applyTheme(document.documentElement.getAttribute('data-theme') === ${JSON.stringify(C.themes.dark)} ? ${JSON.stringify(C.themes.light)} : ${JSON.stringify(C.themes.dark)});
     }
   });
-  window.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeMenus(null); openDrawer(shellEl(), false); } });
+  window.addEventListener('keydown', function (e) { if (e.key === 'Escape') { openDrawer(shellEl(), false); } });
   window.addEventListener('resize', function () { applyLayout(shellEl()); });
   document.addEventListener('DOMContentLoaded', initShell);
   if (document.readyState !== 'loading') initShell();

@@ -51,6 +51,8 @@ const CASES = {
   checkbox: [{ id: 'cb-parity', label: '启用' }],
   textarea: [{ id: 'ta-parity', label: '备注', placeholder: '请输入备注' }],
   'counter-badge': [{ value: 3 }],
+  popover: [{ id: 'pop-parity', label: '筛选条件', open: true }, '内容'],
+  menu: [{ id: 'menu-parity', label: '操作', open: true, items: [{ id: 'a', label: '选项A' }, { separator: true }, { id: 'b', label: '删除', tone: 'danger' }] }],
 };
 
 for (const [name, [props, content]] of Object.entries(CASES)) {

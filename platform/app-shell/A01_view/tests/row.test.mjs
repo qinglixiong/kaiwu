@@ -40,13 +40,21 @@ test('overflow=wrap 只允许 content / form 显式声明', () => {
   assert.throws(() => Row({ kind: 'nav', overflow: 'wrap' }, ['A']), /不允许 overflow=wrap/);
 });
 
-test('collapse 只允许 operations actions，次要操作收进 details 更多菜单', () => {
+test('collapse 只允许 actions，次要操作收进标准 Popover 门户菜单', () => {
   const vnode = Row({ kind: 'actions', overflow: 'collapse', label: '账号操作', secondary: ['删除'] }, ['编辑']);
-  const more = vnode.children[1];
-  assert.equal(more.tag, 'details');
-  assert.equal(more.props.class, 'row__more');
+  const trigger = vnode.children[1];
+  const menu = vnode.children[2];
+  assert.equal(trigger.tag, 'button');
+  assert.equal(trigger.props.class, 'row__more row__more-trigger');
+  assert.equal(trigger.props['data-popover-trigger'], 'true');
+  assert.equal(trigger.props['aria-expanded'], 'false');
+  assert.equal(menu.tag, 'div');
+  assert.match(menu.props.class, /\bpopover\b/);
+  assert.match(menu.props.class, /\brow__more-menu\b/);
+  assert.equal(menu.props.role, 'dialog');
+  assert.equal(menu.props['data-placement'], 'bottom-end');
+  assert.equal(menu.props.hidden, true);
   assert.equal(vnode.children[0].children.length, 1, '主操作轨道不重复渲染次要操作');
-  const menu = findNode(more, (n) => n.props?.class === 'row__more-menu');
   assert.deepEqual(menu.children, ['删除']);
   assert.throws(() => Row({ kind: 'content', overflow: 'collapse' }, ['A']), /不允许 overflow=collapse/);
   assert.throws(() => Row({ kind: 'actions', overflow: 'scroll', secondary: ['删除'] }, ['A']), /secondary 仅在/);

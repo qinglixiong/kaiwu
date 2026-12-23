@@ -9,6 +9,14 @@
       "$value": "{z-index.dropdown}",
       "$description": "层级·下拉"
     },
+    "popover": {
+      "$value": "{z-index.popover}",
+      "$description": "层级·气泡浮层"
+    },
+    "tooltip": {
+      "$value": "{z-index.tooltip}",
+      "$description": "层级·文字提示"
+    },
     "sticky": {
       "$value": "{z-index.sticky}",
       "$description": "层级·吸顶"

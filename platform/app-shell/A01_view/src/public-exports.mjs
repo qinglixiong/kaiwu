@@ -13,9 +13,11 @@ import { Tag } from './tag.mjs';
 import { Tooltip } from './tooltip.mjs';
 import { Toast } from './toast.mjs';
 import { CounterBadge } from './counter-badge.mjs';
+import { Popover } from './popover.mjs';
+import { Menu } from './menu.mjs';
 import { Row } from './row.mjs';
 
-export { Button, Table, Input, Textarea, Checkbox, Select, Field, Dialog, Tabs, Tag, Tooltip, Toast, CounterBadge, Row };
+export { Button, Table, Input, Textarea, Checkbox, Select, Field, Dialog, Tabs, Tag, Tooltip, Toast, CounterBadge, Popover, Menu, Row };
 
 export const STANDARD_COMPONENTS = Object.freeze({
   button: Button,
@@ -31,6 +33,8 @@ export const STANDARD_COMPONENTS = Object.freeze({
   tooltip: Tooltip,
   toast: Toast,
   'counter-badge': CounterBadge,
+  popover: Popover,
+  menu: Menu,
 });
 
 export const HEADLESS_MANIFEST = manifest;

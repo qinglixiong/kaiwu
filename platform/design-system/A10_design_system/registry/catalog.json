@@ -442,6 +442,151 @@
       "componentTokens": 11
     },
     {
+      "component": "menu",
+      "recipe": "default",
+      "version": "0.1.0",
+      "manifestRef": "menu/default",
+      "status": "active",
+      "capabilities": {
+        "supported": 15,
+        "planned": 0,
+        "unsupported": 0
+      },
+      "states": [
+        {
+          "state": "default",
+          "defined": true
+        },
+        {
+          "state": "hover",
+          "defined": true
+        },
+        {
+          "state": "active",
+          "defined": true
+        },
+        {
+          "state": "focus-visible",
+          "defined": true
+        },
+        {
+          "state": "disabled",
+          "defined": true
+        },
+        {
+          "state": "selected",
+          "defined": true
+        },
+        {
+          "state": "invalid",
+          "defined": false
+        },
+        {
+          "state": "loading",
+          "defined": false
+        }
+      ],
+      "sizes": [
+        {
+          "size": "sm",
+          "defined": false
+        },
+        {
+          "size": "md",
+          "defined": true
+        },
+        {
+          "size": "lg",
+          "defined": false
+        },
+        {
+          "size": "xs",
+          "defined": false
+        },
+        {
+          "size": "xl",
+          "defined": false
+        }
+      ],
+      "tones": [
+        "brand",
+        "danger"
+      ],
+      "componentTokens": 10
+    },
+    {
+      "component": "popover",
+      "recipe": "default",
+      "version": "0.1.0",
+      "manifestRef": "popover/default",
+      "status": "active",
+      "capabilities": {
+        "supported": 10,
+        "planned": 0,
+        "unsupported": 0
+      },
+      "states": [
+        {
+          "state": "default",
+          "defined": true
+        },
+        {
+          "state": "hover",
+          "defined": false
+        },
+        {
+          "state": "active",
+          "defined": false
+        },
+        {
+          "state": "focus-visible",
+          "defined": true
+        },
+        {
+          "state": "disabled",
+          "defined": false
+        },
+        {
+          "state": "selected",
+          "defined": false
+        },
+        {
+          "state": "invalid",
+          "defined": false
+        },
+        {
+          "state": "loading",
+          "defined": false
+        }
+      ],
+      "sizes": [
+        {
+          "size": "sm",
+          "defined": false
+        },
+        {
+          "size": "md",
+          "defined": true
+        },
+        {
+          "size": "lg",
+          "defined": false
+        },
+        {
+          "size": "xs",
+          "defined": false
+        },
+        {
+          "size": "xl",
+          "defined": false
+        }
+      ],
+      "tones": [
+        "brand"
+      ],
+      "componentTokens": 9
+    },
+    {
       "component": "select",
       "recipe": "default",
       "version": "0.2.0",

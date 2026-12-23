@@ -67,12 +67,9 @@
   min-inline-size: min(100%, calc(var(--space-inset-lg) * 10));
 }
 
-/* 操作行收拢：主操作单行横滚，次要操作收进原生 details 菜单 */
-.row__more {
-  position: relative;
-  flex: 0 0 auto;
-}
-
+.row__more,
+.row__more-trigger { flex: 0 0 auto; }
+/* 操作行收拢：主操作单行横滚，次要操作收进标准 Popover（A08 统一门户，不再被行容器裁切） */
 .row__more-trigger {
   display: inline-flex;
   align-items: center;
@@ -89,10 +86,6 @@
   white-space: nowrap;
 }
 
-.row__more-trigger::-webkit-details-marker {
-  display: none;
-}
-
 .row__more-trigger:hover {
   background: var(--color-bg-hover);
 }
@@ -102,7 +95,7 @@
   outline-offset: var(--border-hairline);
 }
 
-.row__more[open] .row__more-caret {
+.row__more[aria-expanded="true"] .row__more-caret {
   transform: rotate(180deg);
 }
 

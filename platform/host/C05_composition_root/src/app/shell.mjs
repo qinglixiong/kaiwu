@@ -66,9 +66,10 @@ function buildProjectSwitch(mounted, currentProject, defaultShell, fallbackTitle
     const active = currentProject && p.id === currentProject.id;
     const href = projectHref(p);
     return h('a', {
-      class: `hs-menu-item app-project-chip${active ? ' is-active' : ''}`,
+      class: `menu__item hs-menu-item app-project-chip${active ? ' is-active' : ''}`,
       href,
       role: 'menuitem',
+      tabindex: '-1',
       'aria-current': active ? 'page' : undefined,
       'data-project': p.id,
       'data-runtime': p.runtime ?? 'host',
@@ -85,15 +86,21 @@ function buildProjectSwitch(mounted, currentProject, defaultShell, fallbackTitle
     'aria-label': '切换项目',
     'aria-haspopup': 'menu',
     'aria-expanded': 'false',
-    'data-menu-trigger': 'project',
+    'aria-controls': 'shell-project-menu',
+    'data-popover-trigger': 'shell-project-menu',
   }, [
     h('span', { class: 'hs-project-mark', 'aria-hidden': 'true' }, iconSize('dashboard', 'sm')),
     h('span', { class: 'hs-nav-label' }, text(currentProject ? currentProject.title : fallbackTitle ?? '开物')),
     iconSize('chevron-down', 'xs', 'hs-project-chevron'),
   ]);
-  const projectMenu = h('div', { class: 'hs-menu-positioner', 'data-menu-for': 'project', hidden: true }, [
-    h('div', { class: 'hs-menu-content', role: 'menu', 'aria-label': '切换项目' }, projectMenuItems),
-  ]);
+  const projectMenu = h('div', {
+    class: 'menu hs-menu-content',
+    id: 'shell-project-menu',
+    role: 'menu',
+    'aria-label': '切换项目',
+    'data-placement': 'bottom-start',
+    hidden: true,
+  }, projectMenuItems);
   return h('div', { class: 'hs-row hs-rail-head' }, [projectTrigger, projectMenu]);
 }
 
@@ -171,11 +178,11 @@ function buildAccountBar(session, settings) {
         ...(settingsEntry ? [settingsEntry] : []),
         h('form', { method: 'post', action: '/logout', class: 'hs-menu-form' }, [
           h('input', { type: 'hidden', name: '_csrf', value: session.csrf }),
-          h('button', { type: 'submit', class: 'hs-menu-item', role: 'menuitem' }, [iconSize('external-link', 'xs'), h('span', { class: 'hs-menu-item-label' }, '退出登录')]),
+          h('button', { type: 'submit', class: 'menu__item hs-menu-item', role: 'menuitem', tabindex: '-1' }, [iconSize('external-link', 'xs'), h('span', { class: 'hs-menu-item-label' }, '退出登录')]),
         ]),
       ]
     : [
-        h('a', { class: 'hs-menu-item', href: '/login', role: 'menuitem' }, [iconSize('user', 'xs'), h('span', { class: 'hs-menu-item-label' }, '登录')]),
+        h('a', { class: 'menu__item hs-menu-item', href: '/login', role: 'menuitem', tabindex: '-1' }, [iconSize('user', 'xs'), h('span', { class: 'hs-menu-item-label' }, '登录')]),
       ];
   return h('div', { class: 'hs-rail-foot hs-account-bar' }, [
     h('button', {
@@ -184,15 +191,21 @@ function buildAccountBar(session, settings) {
       'aria-label': session ? `账号：${userLabel}` : '登录驾驶舱',
       'aria-haspopup': 'menu',
       'aria-expanded': 'false',
-      'data-menu-trigger': 'account',
+      'aria-controls': 'shell-account-menu',
+      'data-popover-trigger': 'shell-account-menu',
     }, [
       h('span', { class: 'hs-account-avatar', 'aria-hidden': 'true' }, session ? text(userLabel.slice(0, 1)) : iconSize('user', 'sm')),
       h('span', { class: 'hs-nav-label' }, text(userLabel)),
       iconSize('chevron-down', 'xs', 'hs-project-chevron'),
     ]),
-    h('div', { class: 'hs-menu-positioner is-up', 'data-menu-for': 'account', hidden: true }, [
-      h('div', { class: 'hs-menu-content', role: 'menu', 'aria-label': '账号' }, accountMenuItems),
-    ]),
+    h('div', {
+      class: 'menu hs-menu-content',
+      id: 'shell-account-menu',
+      role: 'menu',
+      'aria-label': '账号',
+      'data-placement': 'top-start',
+      hidden: true,
+    }, accountMenuItems),
   ]);
 }
 
@@ -253,8 +266,15 @@ function buildShellRoot({ shellKind, profileName, version, rail, tabNav, content
       ]),
       buildDetailPanel(detailNodes),
     ]),
-    h('div', { class: 'hs-drawer', 'data-open': 'false' }, [
-      h('div', { class: 'hs-drawer-backdrop', 'data-shell-action': 'drawer-close' }),
+    h('div', {
+      class: 'hs-drawer',
+      role: 'dialog',
+      'aria-modal': 'true',
+      'aria-label': '导航抽屉',
+      'data-open': 'false',
+      hidden: true,
+    }, [
+      h('div', { class: 'hs-drawer-backdrop', 'data-shell-action': 'drawer-close', 'aria-hidden': 'true' }),
       h('div', { class: 'hs-drawer-panel hs-panel' }),
     ]),
     settingsDialog,

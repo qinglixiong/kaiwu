@@ -28,43 +28,89 @@ export const TIER_CAPABILITIES = {
   G0: { tier: 'G0', network: { outbound: false, inbound: false }, storage: { persistent: true }, compute: { background: false, location: 'client' }, realtime: { duplex: 'none' }, secrets: false },
   G1: { tier: 'G1', network: { outbound: true, inbound: false }, storage: { persistent: true }, compute: { background: false, location: 'client' }, realtime: { duplex: 'client-websocket' }, secrets: false },
   G2: { tier: 'G2', network: { outbound: true, inbound: true }, storage: { persistent: false }, compute: { background: false, location: 'edge' }, realtime: { duplex: 'none' }, secrets: true },
-  G3: { tier: 'G3', network: { outbound: true, inbound: true }, storage: { persistent: false }, compute: { background: false, location: 'request-server' }, realtime: { duplex: 'none' }, secrets: true },
+  /* G3 热铁盒事实基线（deployment.md / profile-probe.mjs HOTBOX_KNOWN）：出站 HTTP、后台/定时未实测=null，FAQ 确认 WebSocket=server-duplex；null 不许当 true */
+  G3: { tier: 'G3', network: { outbound: null, inbound: true }, storage: { persistent: false }, compute: { background: null, location: 'request-server' }, realtime: { duplex: 'server-duplex' }, secrets: true, cronTrigger: null, npmDeps: null },
   G4: { tier: 'G4', network: { outbound: true, inbound: true }, storage: { persistent: true }, compute: { background: true, location: 'resident-server' }, realtime: { duplex: 'server-duplex' }, secrets: true },
   G6: { tier: 'G6', network: { outbound: true, inbound: true }, storage: { persistent: true }, compute: { background: true, location: 'resident-server' }, realtime: { duplex: 'server-duplex' }, secrets: true, render: 'ssr' },
 };
 
-const sleep = (ms) => Promise.resolve(ms);
+/** 三态能力：只有布尔 true/false 是已核实；null/undefined/字符串一律 unknown（不许当 true）。 */
+export function capabilityState(value) {
+  return value === true ? true : value === false ? false : 'unknown';
+}
+
+const CAPABILITY_ALIASES = {
+  outboundHttp: ['outboundHttp', 'network.outbound'],
+  inboundHttp: ['inboundHttp', 'network.inbound'],
+  persistentFs: ['persistentFs', 'storage.persistent'],
+  background: ['background', 'compute.background'],
+  cronTrigger: ['cronTrigger'],
+  npmDeps: ['npmDeps'],
+  secrets: ['secrets'],
+  browser: ['browser'],
+  websocket: ['websocket', 'realtime.duplex'],
+};
+
+/** 按别名读取画像能力；缺省视 unknown。 */
+export function resolveCapability(capabilities = {}, key) {
+  const paths = CAPABILITY_ALIASES[key] || [key];
+  for (const p of paths) {
+    const hit = capabilities[p] !== undefined ? capabilities[p]
+      : p.split('.').reduce((acc, part) => (acc && typeof acc === 'object' ? acc[part] : undefined), capabilities);
+    if (hit === undefined) continue;
+    if (key === 'websocket' && typeof hit === 'string') return hit === 'none' ? false : true;
+    return capabilityState(hit);
+  }
+  return 'unknown';
+}
+
+/** 单实例 × 目标画像兼容判定（deployment.md §3②）：required=true 时，true→compatible / false→incompatible / unknown→unknown。 */
+export function evaluateCompatibility(requires = {}, capabilities = {}) {
+  const unknowns = [], incompatibles = [];
+  for (const [key, required] of Object.entries(requires || {})) {
+    if (required !== true) continue;
+    const state = resolveCapability(capabilities, key);
+    if (state === false) incompatibles.push(key);
+    else if (state === 'unknown') unknowns.push(key);
+  }
+  const compatibility = incompatibles.length ? 'incompatible' : unknowns.length ? 'unknown' : 'compatible';
+  return { compatibility, unknowns, incompatibles };
+}
+
 const mem = () => { const m = new Map(); return { get: (k) => m.get(k), set: (k, v) => m.set(k, v), delete: (k) => m.delete(k), has: (k) => m.has(k), size: () => m.size }; };
+const declare = (adapter, requires, caps) => ({ ...adapter, requires, ...evaluateCompatibility(requires, caps) });
 
 /** 参考适配器：按端口与档位能力造一个最小可用适配器（用于套件自测；真实适配器接线归 S77/S80）。 */
 export function createReferenceAdapter(port, tierKey = 'G0', caps = TIER_CAPABILITIES[tierKey] || TIER_CAPABILITIES.G0) {
-  const net = !!caps.network?.outbound;
+  const net = resolveCapability(caps, 'outboundHttp') === true;
   const server = caps.compute?.location?.includes('server') || caps.compute?.location === 'edge';
+  const bg = resolveCapability(caps, 'background') === true;
   const duplex = caps.realtime?.duplex || 'none';
   const base = { port, suiteId: PORT_SUITES[port], tier: tierKey, capabilities: caps };
   switch (port) {
     case 'DocumentStore': {
       const data = mem(); const tx = { ops: [], active: false };
-      return { ...base, name: net ? 'http-document-store' : 'local-collection', protocol: net ? 'http-request-response' : 'local', fidelity: net ? 'exact' : 'local-equivalent',
+      const a = { ...base, name: net ? 'http-document-store' : 'local-collection', protocol: net ? 'http-request-response' : 'local', fidelity: net ? 'exact' : 'local-equivalent',
         put: (k, v) => { tx.active ? tx.ops.push(['put', k, v]) : data.set(k, structuredClone(v)); return 'ok'; }, get: (k) => data.get(k) ?? null,
         begin: () => { tx.active = true; tx.ops = []; }, commit: () => { for (const [op, k, v] of tx.ops) op === 'put' ? data.set(k, structuredClone(v)) : data.delete(k); tx.active = false; }, rollback: () => { tx.active = false; tx.ops = []; },
         delete: (k) => { tx.active ? tx.ops.push(['delete', k]) : data.delete(k); return 'ok'; } };
+      return declare(a, net ? { outboundHttp: true } : {}, caps);
     }
-    case 'KeyValueStore': { const d = mem(); return { ...base, name: net ? 'http-key-value-store' : 'kv-collection', protocol: net ? 'http-request-response' : 'local', set: (k, v) => d.set(k, v), get: (k) => d.get(k) ?? null, delete: (k) => d.delete(k) }; }
-    case 'BlobStore': { const d = mem(); return { ...base, name: net ? 'http-blob-store' : 'opfs', protocol: net ? 'http-request-response' : 'local', put: (k, bytes) => d.set(k, { size: bytes.length }), get: (k) => d.get(k) ?? null, delete: (k) => d.delete(k) }; }
-    case 'IdentityProvider': { const s = mem(); return { ...base, name: net ? 'http-identity-provider' : 'local-realm', protocol: net ? 'http-request-response' : 'local', login: (u, p) => { if (!u || !p) return null; const t = 'sess-' + u; s.set(t, { user: u }); return { token: t }; }, verify: (t) => s.get(t) || null, logout: (t) => s.delete(t) }; }
-    case 'PolicyDecisionPoint': return { ...base, name: net && server ? 'server-policy' : 'local-policy', protocol: 'in-process-or-rls', evaluate: ({ policy, action, resource, principal = {} }) => { for (const r of policy.rules || []) if (r.effect === 'allow' && r.actions.includes(action) && r.resources.includes(resource) && r.subjects.includes(principal.role || 'anon')) return { allow: true, masked: r.masked || [] }; return { allow: false, masked: [] }; } };
-    case 'Notifier': { const q = []; return { ...base, name: net ? 'http-notifier' : 'outbox-notify', protocol: net ? 'http-request-response' : 'local-outbox', send: (m) => { if (!net) { q.push({ ...m, status: 'pending' }); return { status: 'accepted_pending' }; } return { status: 'sent' }; }, pending: () => q.length, drain: () => q.splice(0).map((x) => ({ ...x, status: 'sent' })) }; }
-    case 'Clock': return { ...base, name: 'clock-shim', protocol: 'in-process', now: () => '2026-12-24T00:00:00.000Z' };
-    case 'JobQueue': { const jobs = mem(); return { ...base, name: net && server ? 'http-job-queue' : 'local-job-queue', protocol: net ? 'http-request-response' : 'local', enqueue: (job) => { if (jobs.has(job.id)) return { deduped: true }; jobs.set(job.id, { ...job, status: 'queued' }); return { enqueued: true }; }, run: (id) => { const j = jobs.get(id); if (!j) return null; j.status = 'done'; return j; } }; }
-    case 'Scheduler': { let last = null; return { ...base, name: (caps.compute?.background || caps.network?.inbound) ? 'external-scheduler' : 'on-open-catchup', protocol: server ? 'server-trigger' : 'local', runAt: (now, due) => { const missed = last === null ? due : now >= due && last < due; if (missed) last = now; return { ran: missed, last }; } }; }
-    case 'SearchIndex': { const items = []; return { ...base, name: net ? 'http-search-index' : 'local-index', protocol: net ? 'http-request-response' : 'local', index: (doc) => items.push(doc), search: (q) => items.filter((d) => JSON.stringify(d).includes(q)) }; }
-    case 'RealtimeChannel': { const subs = []; return { ...base, name: duplex === 'server-duplex' ? 'server-duplex' : duplex === 'client-websocket' || duplex === 'client-sse' ? 'client-websocket' : 'broadcast', protocol: duplex === 'none' ? 'local-broadcast' : 'websocket-or-sse', subscribe: (fn) => subs.push(fn), publish: (msg) => { if (duplex === 'none') return { status: 'queued', refreshOnOpen: true }; subs.forEach((fn) => fn(msg)); return { status: 'delivered' }; } }; }
-    case 'RpcEndpoint': { const h = mem(); return { ...base, name: server || net ? 'http-rpc' : 'in-process', protocol: server || net ? 'http-request-response' : 'in-process', register: (n, fn) => h.set(n, fn), invoke: (n, ...a) => h.get(n)?.(...a) }; }
-    case 'AuditLog': { const logs = []; return { ...base, name: net ? 'http-audit-log' : 'local-audit', protocol: net ? 'http-request-response' : 'local', append: (e) => logs.push({ ...e, seq: logs.length + 1 }), list: () => logs.slice() }; }
-    case 'PaymentGateway': { const ledger = []; return { ...base, name: net ? 'http-payment-gateway' : 'ledger-pending-sync', protocol: net ? 'http-request-response' : 'local-ledger', charge: (order, amount) => { if (!net) { ledger.push({ id: order, amount, status: 'pending_sync' }); return { status: 'accepted_pending' }; } return { status: 'paid' }; }, pending: () => ledger.length }; }
-    case 'MailGateway': { const out = []; return { ...base, name: net ? 'http-mail-gateway' : 'outbox-notify', protocol: net ? 'http-request-response' : 'local-outbox', send: (m) => { if (!net) { out.push(m); return { status: 'queued' }; } return { status: 'sent' }; } }; }
-    case 'BackupTransfer': return { ...base, name: net ? 'http-backup-transfer' : 'zip-data-package', protocol: net ? 'http-request-response' : 'local', export: (data) => JSON.stringify({ format: 'kaiwu.data-package/1', data }), importPackage: (pkg) => { const p = JSON.parse(pkg); if (p.format !== 'kaiwu.data-package/1') throw new Error('bad package'); return p.data; } };
+    case 'KeyValueStore': { const d = mem(); return declare({ ...base, name: net ? 'http-key-value-store' : 'kv-collection', protocol: net ? 'http-request-response' : 'local', set: (k, v) => d.set(k, v), get: (k) => d.get(k) ?? null, delete: (k) => d.delete(k) }, net ? { outboundHttp: true } : {}, caps); }
+    case 'BlobStore': { const d = mem(); return declare({ ...base, name: net ? 'http-blob-store' : 'opfs', protocol: net ? 'http-request-response' : 'local', put: (k, bytes) => d.set(k, { size: bytes.length }), get: (k) => d.get(k) ?? null, delete: (k) => d.delete(k) }, net ? { outboundHttp: true } : {}, caps); }
+    case 'IdentityProvider': { const s = mem(); return declare({ ...base, name: net ? 'http-identity-provider' : 'local-realm', protocol: net ? 'http-request-response' : 'local', login: (u, p) => { if (!u || !p) return null; const t = 'sess-' + u; s.set(t, { user: u }); return { token: t }; }, verify: (t) => s.get(t) || null, logout: (t) => s.delete(t) }, net ? { outboundHttp: true } : {}, caps); }
+    case 'PolicyDecisionPoint': return declare({ ...base, name: net && server ? 'server-policy' : 'local-policy', protocol: 'in-process-or-rls', evaluate: ({ policy, action, resource, principal = {} }) => { for (const r of policy.rules || []) if (r.effect === 'allow' && r.actions.includes(action) && r.resources.includes(resource) && r.subjects.includes(principal.role || 'anon')) return { allow: true, masked: r.masked || [] }; return { allow: false, masked: [] }; } }, net && server ? { secrets: true } : {}, caps);
+    case 'Notifier': { const q = []; return declare({ ...base, name: net ? 'http-notifier' : 'outbox-notify', protocol: net ? 'http-request-response' : 'local-outbox', send: (m) => { if (!net) { q.push({ ...m, status: 'pending' }); return { status: 'accepted_pending' }; } return { status: 'sent' }; }, pending: () => q.length, drain: () => q.splice(0).map((x) => ({ ...x, status: 'sent' })) }, net ? { outboundHttp: true } : {}, caps); }
+    case 'Clock': return declare({ ...base, name: 'clock-shim', protocol: 'in-process', now: () => '2026-12-24T00:00:00.000Z' }, {}, caps);
+    case 'JobQueue': { const jobs = mem(); return declare({ ...base, name: net && server ? 'http-job-queue' : 'local-job-queue', protocol: net ? 'http-request-response' : 'local', enqueue: (job) => { if (jobs.has(job.id)) return { deduped: true }; jobs.set(job.id, { ...job, status: 'queued' }); return { enqueued: true }; }, run: (id) => { const j = jobs.get(id); if (!j) return null; j.status = 'done'; return j; } }, net && server ? { outboundHttp: true } : {}, caps); }
+    case 'Scheduler': { let last = null; return declare({ ...base, name: bg ? 'external-scheduler' : 'on-open-catchup', protocol: bg ? 'server-trigger' : 'local', runAt: (now, due) => { const missed = last === null ? due : now >= due && last < due; if (missed) last = now; return { ran: missed, last }; } }, bg ? { background: true } : {}, caps); }
+    case 'SearchIndex': { const items = []; return declare({ ...base, name: net ? 'http-search-index' : 'local-index', protocol: net ? 'http-request-response' : 'local', index: (doc) => items.push(doc), search: (q) => items.filter((d) => JSON.stringify(d).includes(q)) }, net ? { outboundHttp: true } : {}, caps); }
+    case 'RealtimeChannel': { const subs = []; return declare({ ...base, name: duplex === 'server-duplex' ? 'server-duplex' : duplex === 'client-websocket' || duplex === 'client-sse' ? 'client-websocket' : 'broadcast', protocol: duplex === 'none' ? 'local-broadcast' : 'websocket-or-sse', subscribe: (fn) => subs.push(fn), publish: (msg) => { if (duplex === 'none') return { status: 'queued', refreshOnOpen: true }; subs.forEach((fn) => fn(msg)); return { status: 'delivered' }; } }, duplex !== 'none' ? { websocket: true } : {}, caps); }
+    case 'RpcEndpoint': { const h = mem(); return declare({ ...base, name: net ? 'http-rpc' : 'in-process', protocol: net ? 'http-request-response' : 'in-process', register: (n, fn) => h.set(n, fn), invoke: (n, ...a) => h.get(n)?.(...a) }, net ? { outboundHttp: true } : {}, caps); }
+    case 'AuditLog': { const logs = []; return declare({ ...base, name: net ? 'http-audit-log' : 'local-audit', protocol: net ? 'http-request-response' : 'local', append: (e) => logs.push({ ...e, seq: logs.length + 1 }), list: () => logs.slice() }, net ? { outboundHttp: true } : {}, caps); }
+    case 'PaymentGateway': { const ledger = []; return declare({ ...base, name: net ? 'http-payment-gateway' : 'ledger-pending-sync', protocol: net ? 'http-request-response' : 'local-ledger', charge: (order, amount) => { if (!net) { ledger.push({ id: order, amount, status: 'pending_sync' }); return { status: 'accepted_pending' }; } return { status: 'paid' }; }, pending: () => ledger.length }, net ? { outboundHttp: true } : {}, caps); }
+    case 'MailGateway': { const out = []; return declare({ ...base, name: net ? 'http-mail-gateway' : 'outbox-notify', protocol: net ? 'http-request-response' : 'local-outbox', send: (m) => { if (!net) { out.push(m); return { status: 'queued' }; } return { status: 'sent' }; } }, net ? { outboundHttp: true } : {}, caps); }
+    case 'BackupTransfer': return declare({ ...base, name: net ? 'http-backup-transfer' : 'zip-data-package', protocol: net ? 'http-request-response' : 'local', export: (data) => JSON.stringify({ format: 'kaiwu.data-package/1', data }), importPackage: (pkg) => { const p = JSON.parse(pkg); if (p.format !== 'kaiwu.data-package/1') throw new Error('bad package'); return p.data; } }, net ? { outboundHttp: true } : {}, caps);
     default: throw new Error(`unknown port: ${port}`);
   }
 }

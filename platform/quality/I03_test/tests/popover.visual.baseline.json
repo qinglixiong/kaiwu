@@ -1,0 +1,50 @@
+{
+  "schema": "component-visual-baseline/1",
+  "component": "popover",
+  "recipe": "default",
+  "version": "0.1.0",
+  "lookCssSha256": "fd1e67d5ca25900d05420aefb04e4ee15a891c35fd3e825672c95214d0ea7fea",
+  "tokensCssSha256": "dbe468f0f58e3ccb55b5c7f05cda75a9c5c1f75ea4127b8639c75bd032512efd",
+  "previews": {
+    "base": {
+      "capability": "base",
+      "html": "<div class=\"popover\" id=\"pop-basic\" role=\"dialog\" aria-label=\"筛选条件\" data-placement=\"bottom-start\" data-state=\"open\" tabindex=\"-1\">在这里选择筛选条件。</div>"
+    },
+    "placement-bottom-start": {
+      "capability": "placement.bottom-start",
+      "html": "<div class=\"popover\" id=\"pop-bs\" role=\"dialog\" aria-label=\"下方左对齐\" data-placement=\"bottom-start\" data-state=\"open\" tabindex=\"-1\">下方左对齐浮层。</div>"
+    },
+    "placement-bottom-end": {
+      "capability": "placement.bottom-end",
+      "html": "<div class=\"popover\" id=\"pop-be\" role=\"dialog\" aria-label=\"显示列\" data-placement=\"bottom-end\" data-state=\"open\" tabindex=\"-1\">下方右对齐浮层。</div>"
+    },
+    "placement-top-start": {
+      "capability": "placement.top-start",
+      "html": "<div class=\"popover\" id=\"pop-ts\" role=\"dialog\" aria-label=\"上方提示\" data-placement=\"top-start\" data-state=\"open\" tabindex=\"-1\">上方左对齐浮层。</div>"
+    },
+    "state-open": {
+      "capability": "state.open",
+      "html": "<div class=\"popover\" id=\"pop-open\" role=\"dialog\" aria-label=\"展开态\" data-placement=\"bottom-start\" data-state=\"open\" tabindex=\"-1\">展开态气泡。</div>"
+    },
+    "state-closed": {
+      "capability": "state.closed",
+      "html": "<div class=\"popover\" id=\"pop-closed\" role=\"dialog\" aria-label=\"关闭态\" data-placement=\"bottom-start\" data-state=\"closed\" tabindex=\"-1\" hidden>关闭态气泡。</div>"
+    },
+    "slots-content": {
+      "capability": "slots.content",
+      "html": "<div class=\"popover\" id=\"pop-content\" role=\"dialog\" aria-label=\"选择列\" data-placement=\"bottom-start\" data-state=\"open\" tabindex=\"-1\">内容区可放置复选框、按钮或说明文本。</div>"
+    },
+    "keyboard-escape-close": {
+      "capability": "keyboard.escape-close",
+      "html": "<div class=\"popover\" id=\"pop-esc\" role=\"dialog\" aria-label=\"按 Esc 关闭\" data-placement=\"bottom-start\" data-state=\"open\" tabindex=\"-1\">按 Esc 关闭浮层。</div>"
+    },
+    "a11y-aria-label": {
+      "capability": "a11y.aria-label",
+      "html": "<div class=\"popover\" id=\"pop-label\" role=\"dialog\" aria-label=\"列显示设置\" data-placement=\"bottom-start\" data-state=\"open\" tabindex=\"-1\">可读名称由 aria-label 提供。</div>"
+    },
+    "state-default": {
+      "capability": "state.default",
+      "html": "<div class=\"popover\" id=\"pop-default\" role=\"dialog\" aria-label=\"默认态\" data-placement=\"bottom-start\" data-state=\"open\" tabindex=\"-1\">默认态气泡。</div>"
+    }
+  }
+}

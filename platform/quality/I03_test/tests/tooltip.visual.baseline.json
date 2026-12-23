@@ -3,8 +3,8 @@
   "component": "tooltip",
   "recipe": "default",
   "version": "0.2.0",
-  "lookCssSha256": "74d7e8a2c9d2cae422156fc0428e1071e84382c700e43f18173191fd73a5140a",
-  "tokensCssSha256": "0fab9bd9a597a06cfff31c846fd3166cf22fbb327b6b39bd4e483a5912065906",
+  "lookCssSha256": "e052cae3d50bd54760397bb3ea9a9e58c19d88d5cc6607796e84965f99275d24",
+  "tokensCssSha256": "dbe468f0f58e3ccb55b5c7f05cda75a9c5c1f75ea4127b8639c75bd032512efd",
   "previews": {
     "base": {
       "capability": "base",

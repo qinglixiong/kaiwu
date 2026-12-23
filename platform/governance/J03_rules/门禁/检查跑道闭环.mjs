@@ -74,6 +74,38 @@ if (debt) {
   }
 }
 
+/* 需求 ↔ 执行卡双向追溯（ISO/IEC/IEEE 29148 双向可追溯 + DoR 就绪判据）
+   正向：每个 RB 须落到执行卡或可复跑门禁/测试脚本；
+   就绪：编号 >= S68 的新执行卡开场须声明需求锚，缺 RB 即红（存量 S01–S67 豁免）。 */
+const cardsDir = path.join(platformRoot, 'governance/J04_skills/流程/执行卡');
+if (fs.existsSync(cardsDir)) {
+  const rbIds = new Set();
+  for (const line of spec.split('\n')) {
+    const m = line.match(/^\|\s*(RB-\d+)\s*\|/);
+    if (m) rbIds.add(m[1]);
+  }
+  const referenced = new Set();
+  for (const f of fs.readdirSync(cardsDir).sort()) {
+    const n = f.match(/^S(\d+)/);
+    if (!n) continue;
+    const text = fs.readFileSync(path.join(cardsDir, f), 'utf8');
+    const refs = [...text.matchAll(/\bRB-\d+\b/g)].map((m) => m[0]);
+    for (const r of refs) {
+      if (!rbIds.has(r)) errors.push(`执行卡 ${f} 引用了不存在的需求锚 ${r}`);
+      else referenced.add(r);
+    }
+    if (Number(n[1]) >= 68 && refs.length === 0) {
+      errors.push(`执行卡 ${f} 缺需求锚（DoR：先立 RB 条目再开卡施工）`);
+    }
+  }
+  for (const id of rbIds) {
+    const hasScript = new RegExp(`^\\|\\s*${id}\\s*\\|[^|]*\\|[^|]*\\.mjs`, 'm').test(spec);
+    if (!referenced.has(id) && !hasScript) {
+      errors.push(`${id} 既无执行卡引用也无门禁/测试验收脚本（需求与施工断链）`);
+    }
+  }
+}
+
 if (errors.length) {
   console.error(`跑道闭环检查失败（${errors.length} 项）：`);
   for (const e of errors) console.error(`  ✗ ${e}`);

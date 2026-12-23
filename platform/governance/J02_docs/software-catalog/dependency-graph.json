@@ -301,7 +301,7 @@
     {
       "from": "A02",
       "to": "A03",
-      "count": 8
+      "count": 10
     },
     {
       "from": "A02",
@@ -663,7 +663,7 @@
     {
       "from": "design-system",
       "to": "client-runtime",
-      "count": 10
+      "count": 12
     },
     {
       "from": "governance",
@@ -922,12 +922,12 @@
     "systems": 15,
     "layers": 83,
     "projects": 7,
-    "platformFilesScanned": 708,
+    "platformFilesScanned": 730,
     "layerEdges": 69,
     "systemEdges": 29,
     "projectEdges": 25,
-    "layerEdgeOccurrences": 143,
-    "systemEdgeOccurrences": 103,
+    "layerEdgeOccurrences": 145,
+    "systemEdgeOccurrences": 105,
     "projectEdgeOccurrences": 86
   }
 }

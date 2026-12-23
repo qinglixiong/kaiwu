@@ -1,143 +1,120 @@
 // A08 渲染与平台绑定层 · 浏览器端标准组件水合（零依赖、零构建）
 // 只操作 A01/A10 标准组件输出的结构与 ARIA 状态，不引入旧 hs-* 组件类或宿主私有弹窗实现。
-// 适用：SSR / 静态 HTML 页面加载后，把 Dialog / Select / Tabs / Table 组合与表单交互接上。
+// 所有浮层（Select / Dialog / Popover / Menu / Tooltip / Toast）统一经 A08 overlay.mjs 门户与层级栈。
+import {
+  openLayer,
+  closeLayer,
+  getLayer,
+  isOpen as layerOpen,
+  bindOverlayGlobals,
+  installOverlayApi,
+} from './overlay.mjs';
+import { bindTables } from './hydrate-table.mjs';
 
 const bound = new WeakSet();
+const popoverTriggers = new WeakSet();
+const tooltipTriggers = new WeakSet();
+let dialogStateBridgeInstalled = false;
 const isEl = (v) => v && typeof v === 'object' && typeof v.addEventListener === 'function';
+/* ── Dialog：真模态（body 门户 / 遮罩 / 滚动锁 / 背景 inert / 焦点陷阱 / 焦点归还） ── */
+function openDialog(dialog, trigger) {
+  if (!dialog || layerOpen(dialog)) return null;
+  const opener = trigger || document.activeElement;
+  const keepOpen = dialog.getAttribute('data-dismissible') === 'false';
+  dialog.setAttribute('data-state', 'open');
+  const entry = openLayer(dialog, trigger || null, {
+    kind: 'modal',
+    opener,
+    dismissible: !keepOpen,
+    onClose: (reason) => {
+      dialog.setAttribute('data-state', 'closed');
+      dialog.dispatchEvent(new CustomEvent('dialog:close', { bubbles: true, detail: { reason } }));
+    },
+  });
+  if (entry) dialog.dispatchEvent(new CustomEvent('dialog:open', { bubbles: true }));
+  return entry;
+}
 
-function setDialog(dialog, open) {
-  if (!dialog) return;
-  if (open) {
-    dialog.hidden = false;
-    dialog.setAttribute('data-state', 'open');
-    dialog.__opener = document.activeElement;
-    const focusable = dialog.querySelector('input:not([type="hidden"]), select, textarea, button:not(.dialog__close), a[href]');
-    if (focusable) setTimeout(() => focusable.focus?.(), 0);
-  } else {
-    dialog.hidden = true;
-    dialog.setAttribute('data-state', 'closed');
-    const opener = dialog.__opener;
-    if (opener && opener.isConnected) opener.focus?.();
-  }
+function closeDialog(dialog, reason = 'api') {
+  const entry = getLayer(dialog);
+  if (entry) return closeLayer(entry, reason);
+  if (!dialog) return false;
+  dialog.hidden = true;
+  dialog.setAttribute('data-state', 'closed');
+  return true;
 }
 
 function bindDialogs(root) {
   if (!isEl(root)) return;
-  const dialogs = root.querySelectorAll('.dialog[role="dialog"]');
-  dialogs.forEach((dialog) => {
-    if (bound.has(dialog)) return;
-    bound.add(dialog);
-    dialog.querySelectorAll('.dialog__close, [data-dialog-dismiss]').forEach((btn) => {
-      btn.addEventListener('click', (ev) => { ev.preventDefault(); setDialog(dialog, false); });
-    });
-    const overlay = dialog.querySelector('.dialog__overlay');
-    if (overlay) overlay.addEventListener('click', () => setDialog(dialog, false));
-  });
   root.querySelectorAll('[aria-haspopup="dialog"][aria-controls]').forEach((trigger) => {
     if (bound.has(trigger)) return;
+    const id = trigger.getAttribute('aria-controls');
+    const target = id && document.getElementById(id);
+    if (!target) return;
+    if (target.classList.contains('popover')) return; // Popover 由 bindPopovers 统一接管
+    if (!(target.classList.contains('dialog') || target.hasAttribute('data-settings-layer'))) return;
     bound.add(trigger);
     trigger.addEventListener('click', (ev) => {
-      const id = trigger.getAttribute('aria-controls');
-      const dialog = id && document.getElementById(id);
-      if (!dialog) return;
       ev.preventDefault();
-      setDialog(dialog, true);
+      if (layerOpen(target)) closeDialog(target, 'trigger');
+      else openDialog(target, trigger);
     });
   });
 }
 
-let selectPortalBound = false;
-
-function selectPortalOf(sel) {
-  let portal = sel.__selectPortal;
-  if (!portal || !document.body.contains(portal)) {
-    portal = document.createElement('div');
-    portal.className = 'select-portal';
-    document.body.appendChild(portal);
-    sel.__selectPortal = portal;
-  }
-  return portal;
+/* ── Select：共享浮层基础层 + 完整键盘导航（方向/Home/End/Enter/Space/Tab/首字母） ── */
+function selectStateAfterClose(sel, trigger) {
+  if (sel.getAttribute('data-invalid') === 'true') return 'invalid';
+  return trigger?.disabled ? 'disabled' : 'default';
 }
 
-function ensureSelectPortalListeners() {
-  if (selectPortalBound || typeof window === 'undefined') return;
-  selectPortalBound = true;
-  const closeAll = () => document.querySelectorAll('.select[data-open="true"]').forEach(selectClose);
-  window.addEventListener('resize', closeAll);
-  window.addEventListener('scroll', (ev) => {
-    const target = ev.target;
-    if (target && target.closest && target.closest('.select__menu')) return;
-    closeAll();
-  }, true);
-}
-
-function placeSelectMenu(trigger, menu) {
-  const rect = trigger.getBoundingClientRect();
-  const win = typeof window !== 'undefined' ? window : null;
-  const vw = win?.innerWidth || document.documentElement?.clientWidth || 1024;
-  const vh = win?.innerHeight || document.documentElement?.clientHeight || 768;
-  const gap = 4;
-  const edge = 8;
-  const triggerW = Math.max(0, rect.width || 0);
-  const below = Math.max(0, vh - (rect.bottom || 0) - gap - edge);
-  const above = Math.max(0, (rect.top || 0) - gap - edge);
-  menu.style.minWidth = `${triggerW}px`;
-  menu.style.maxHeight = `${Math.min(240, Math.max(80, below))}px`;
-  menu.style.left = `${Math.max(edge, Math.min(rect.left || 0, vw - Math.max(triggerW, 120) - edge))}px`;
-  menu.style.top = `${(rect.bottom || 0) + gap}px`;
-  const menuRect = menu.getBoundingClientRect();
-  const menuW = Math.max(triggerW, menuRect.width || 0);
-  const menuH = menuRect.height || 0;
-  const flipAbove = menuH > below && above > below;
-  const space = flipAbove ? above : below;
-  const maxH = Math.min(240, Math.max(80, space));
-  menu.style.maxHeight = `${maxH}px`;
-  menu.style.top = flipAbove ? `${Math.max(edge, (rect.top || 0) - gap - maxH)}px` : `${(rect.bottom || 0) + gap}px`;
-  const finalW = Math.max(menuW, Math.min(vw - edge * 2, Math.max(triggerW, 120)));
-  menu.style.left = `${Math.max(edge, Math.min(rect.left || 0, vw - finalW - edge))}px`;
-}
-
-function selectClose(sel) {
+function selectClose(sel, reason = 'api') {
   if (!sel) return;
   const trigger = sel.querySelector('.select__field');
   const menu = sel.__selectMenu || sel.querySelector('.select__menu');
-  sel.setAttribute('data-open', 'false');
-  sel.setAttribute('data-state', sel.getAttribute('data-invalid') === 'true' ? 'invalid' : (trigger?.disabled ? 'disabled' : 'default'));
-  if (trigger) trigger.setAttribute('aria-expanded', 'false');
-  if (menu) {
-    menu.hidden = true;
-    menu.removeAttribute('data-portal');
-    menu.style.minWidth = '';
-    menu.style.maxHeight = '';
-    menu.style.left = '';
-    menu.style.top = '';
-    const portal = sel.__selectPortal;
-    if (portal && portal.contains(menu)) {
-      const hidden = sel.querySelector('input[type="hidden"][data-select-value]');
-      sel.insertBefore(menu, hidden || null);
-      portal.parentNode?.removeChild(portal);
-      sel.__selectPortal = null;
-    }
+  const entry = menu ? getLayer(menu) : null;
+  if (entry) {
+    closeLayer(entry, reason);
+    return;
   }
+  sel.setAttribute('data-open', 'false');
+  sel.setAttribute('data-state', selectStateAfterClose(sel, trigger));
+  if (trigger) trigger.setAttribute('aria-expanded', 'false');
+  if (menu) menu.hidden = true;
 }
 
 function selectOpen(sel) {
   const trigger = sel.querySelector('.select__field');
   const menu = sel.__selectMenu || sel.querySelector('.select__menu');
-  if (!trigger || trigger.disabled || !menu) return;
-  document.querySelectorAll('.select[data-open="true"]').forEach((other) => { if (other !== sel) selectClose(other); });
-  ensureSelectPortalListeners();
+  if (!trigger || trigger.disabled || !menu || layerOpen(menu)) return;
   sel.setAttribute('data-open', 'true');
   sel.setAttribute('data-state', 'open');
   trigger.setAttribute('aria-expanded', 'true');
-  menu.hidden = false;
-  menu.setAttribute('data-portal', 'true');
-  selectPortalOf(sel).appendChild(menu);
-  placeSelectMenu(trigger, menu);
+  const entry = openLayer(menu, trigger, {
+    kind: 'floating',
+    placement: 'bottom-start',
+    gap: 4,
+    edge: 8,
+    maxHeight: 240,
+    matchTriggerWidth: true,
+    initialFocus: false,
+    onClose: (reason) => {
+      sel.setAttribute('data-open', 'false');
+      sel.setAttribute('data-state', selectStateAfterClose(sel, trigger));
+      trigger.setAttribute('aria-expanded', 'false');
+      if (reason === 'escape' || reason === 'choose') setTimeout(() => { if (trigger.isConnected) trigger.focus?.(); }, 0);
+    },
+  });
+  if (!entry) {
+    sel.setAttribute('data-open', 'false');
+    sel.setAttribute('data-state', selectStateAfterClose(sel, trigger));
+    trigger.setAttribute('aria-expanded', 'false');
+    return;
+  }
   const selected = menu.querySelector('[aria-selected="true"]') || menu.querySelector('[role="option"]:not([aria-disabled="true"])');
   if (selected) {
     selected.setAttribute('tabindex', '-1');
-    setTimeout(() => selected.focus?.(), 0);
+    setTimeout(() => { if (layerOpen(menu)) selected.focus?.(); }, 0);
   }
 }
 
@@ -155,9 +132,96 @@ function selectChoose(sel, option) {
     hidden.value = value;
     hidden.dispatchEvent(new Event('change', { bubbles: true }));
   }
+  sel.dispatchEvent(new CustomEvent('select:change', { bubbles: true, detail: { value, label, selectId: sel.id || '' } }));
   trigger?.setAttribute('aria-activedescendant', '');
-  selectClose(sel);
-  trigger?.focus?.();
+  selectClose(sel, 'choose');
+}
+
+function selectEnabledOptions(menu) {
+  return [...menu.querySelectorAll('[role="option"]:not([aria-disabled="true"])')];
+}
+
+function selectFocusOption(menu, option) {
+  if (!option) return;
+  selectEnabledOptions(menu).forEach((o) => o.setAttribute('tabindex', '-1'));
+  option.setAttribute('tabindex', '0');
+  option.focus?.();
+}
+
+function selectMoveOption(menu, from, delta) {
+  const options = selectEnabledOptions(menu);
+  if (!options.length) return null;
+  let idx = options.indexOf(from);
+  if (idx < 0) idx = delta >= 0 ? 0 : options.length - 1;
+  else idx = (idx + delta + options.length) % options.length;
+  return options[idx];
+}
+
+function selectTypeahead(sel, menu, key, focusNow) {
+  const now = Date.now();
+  const typeBuffer = now - (sel.__typeAt || 0) > 600 ? key.toLowerCase() : (sel.__typeBuffer || '') + key.toLowerCase();
+  sel.__typeBuffer = typeBuffer;
+  sel.__typeAt = now;
+  if (!layerOpen(menu)) selectOpen(sel);
+  const match = selectEnabledOptions(menu).find((o) => (o.textContent || '').trim().toLowerCase().startsWith(typeBuffer));
+  if (!match) return;
+  if (focusNow) selectFocusOption(menu, match);
+  else setTimeout(() => selectFocusOption(menu, match), 0);
+}
+
+function selectTriggerKeydown(sel, menu, trigger, ev) {
+  const key = ev.key;
+  const current = () => (menu.contains(document.activeElement) ? document.activeElement : menu.querySelector('[aria-selected="true"]'));
+  if (key === 'ArrowDown' || key === 'ArrowUp') {
+    ev.preventDefault();
+    if (!layerOpen(menu)) { selectOpen(sel); return; }
+    selectFocusOption(menu, selectMoveOption(menu, current(), key === 'ArrowDown' ? 1 : -1));
+    return;
+  }
+  if (key === 'Home' || key === 'End') {
+    if (!layerOpen(menu)) return;
+    ev.preventDefault();
+    const options = selectEnabledOptions(menu);
+    selectFocusOption(menu, key === 'Home' ? options[0] : options[options.length - 1]);
+    return;
+  }
+  if (key === 'Enter' || key === ' ') {
+    ev.preventDefault();
+    if (!layerOpen(menu)) selectOpen(sel);
+    else { const active = current(); if (active) selectChoose(sel, active); }
+    return;
+  }
+  if (key === 'Tab' && layerOpen(menu)) selectClose(sel, 'blur');
+  if (key.length === 1 && !ev.metaKey && !ev.ctrlKey && !ev.altKey) selectTypeahead(sel, menu, key, false);
+}
+
+function selectMenuKeydown(sel, menu, trigger, ev) {
+  if (!layerOpen(menu)) return;
+  const key = ev.key;
+  if (key === 'ArrowDown' || key === 'ArrowUp') {
+    ev.preventDefault();
+    selectFocusOption(menu, selectMoveOption(menu, document.activeElement, key === 'ArrowDown' ? 1 : -1));
+    return;
+  }
+  if (key === 'Home' || key === 'End') {
+    ev.preventDefault();
+    const options = selectEnabledOptions(menu);
+    selectFocusOption(menu, key === 'Home' ? options[0] : options[options.length - 1]);
+    return;
+  }
+  if (key === 'Enter' || key === ' ') {
+    ev.preventDefault();
+    const focused = document.activeElement?.closest?.('[role="option"]');
+    if (focused) selectChoose(sel, focused);
+    return;
+  }
+  if (key === 'Tab') {
+    ev.preventDefault();
+    selectClose(sel, 'blur');
+    trigger.focus?.();
+    return;
+  }
+  if (key.length === 1 && !ev.metaKey && !ev.ctrlKey && !ev.altKey) selectTypeahead(sel, menu, key, true);
 }
 
 function bindSelects(root) {
@@ -169,39 +233,147 @@ function bindSelects(root) {
     const menu = sel.querySelector('.select__menu');
     if (!trigger || !menu) return;
     sel.__selectMenu = menu;
-    sel.__selectPortal = null;
     trigger.addEventListener('click', (ev) => {
       ev.preventDefault();
-      if (sel.getAttribute('data-open') === 'true') selectClose(sel); else selectOpen(sel);
+      if (layerOpen(menu)) selectClose(sel, 'trigger');
+      else selectOpen(sel);
     });
-    trigger.addEventListener('keydown', (ev) => {
-      const key = ev.key;
-      const options = [...menu.querySelectorAll('[role="option"]:not([aria-disabled="true"])')];
-      if (key === 'Escape') { ev.preventDefault(); selectClose(sel); return; }
-      if (key === 'ArrowDown' || key === 'ArrowUp') {
-        ev.preventDefault();
-        if (sel.getAttribute('data-open') !== 'true') { selectOpen(sel); return; }
-        const active = document.activeElement && menu.contains(document.activeElement) ? document.activeElement : menu.querySelector('[aria-selected="true"]') || options[0];
-        let idx = options.indexOf(active);
-        if (idx < 0) idx = 0; else idx = (idx + (key === 'ArrowDown' ? 1 : -1) + options.length) % options.length;
-        options[idx]?.focus?.();
-        return;
-      }
-      if (key === 'Enter' || key === ' ') {
-        ev.preventDefault();
-        if (sel.getAttribute('data-open') === 'true') {
-          const active = document.activeElement && menu.contains(document.activeElement) ? document.activeElement : menu.querySelector('[aria-selected="true"]');
-          if (active) selectChoose(sel, active); else selectOpen(sel);
-        } else selectOpen(sel);
-      }
-    });
+    trigger.addEventListener('keydown', (ev) => selectTriggerKeydown(sel, menu, trigger, ev));
+    menu.addEventListener('keydown', (ev) => selectMenuKeydown(sel, menu, trigger, ev));
     menu.querySelectorAll('[role="option"]').forEach((option) => {
       option.setAttribute('tabindex', '-1');
       option.addEventListener('click', (ev) => { ev.preventDefault(); selectChoose(sel, option); });
-      option.addEventListener('keydown', (ev) => {
-        if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); selectChoose(sel, option); }
-        if (ev.key === 'Escape') { ev.preventDefault(); selectClose(sel); trigger.focus?.(); }
+    });
+  });
+}
+/* ── Popover / Menu：外部触发器通过 aria-controls 或相邻 data-popover-trigger 关联面板 ── */
+function resolvePopoverTrigger(panel) {
+  const id = panel.id || '';
+  const candidates = [...document.querySelectorAll('[aria-controls],[data-popover-trigger]')];
+  let trigger = candidates.find((el) => (id && el.getAttribute('aria-controls') === id) || (id && el.getAttribute('data-popover-trigger') === id));
+  if (!trigger) {
+    const direct = candidates.find((el) => el.getAttribute('data-popover-trigger') === id && id);
+    if (direct) trigger = direct;
+  }
+  if (!trigger && panel.previousElementSibling?.matches?.('[data-popover-trigger]')) trigger = panel.previousElementSibling;
+  if (!trigger && panel.parentElement) {
+    trigger = [...panel.parentElement.querySelectorAll('[data-popover-trigger]')].find((el) => {
+      const attr = el.getAttribute('data-popover-trigger');
+      return attr === '' || attr === 'true' || !attr;
+    }) || null;
+  }
+  return trigger;
+}
+
+function openPopover(panel, trigger) {
+  if (!panel || layerOpen(panel)) return null;
+  const role = panel.getAttribute('role') || 'dialog';
+  const placement = panel.getAttribute('data-placement') || 'bottom-start';
+  if (trigger && !trigger.hasAttribute('aria-haspopup')) trigger.setAttribute('aria-haspopup', role === 'menu' ? 'menu' : 'dialog');
+  panel.setAttribute('data-state', 'open');
+  const entry = openLayer(panel, trigger, {
+    kind: 'floating',
+    placement,
+    gap: 6,
+    edge: 8,
+    initialFocus: role === 'menu' ? 'first-item' : 'first',
+    onClose: (reason) => {
+      panel.setAttribute('data-state', 'closed');
+      panel.dispatchEvent(new CustomEvent('popover:close', { bubbles: true, detail: { reason } }));
+    },
+  });
+  if (entry) panel.dispatchEvent(new CustomEvent('popover:open', { bubbles: true }));
+  return entry;
+}
+
+function bindPopovers(root) {
+  if (!isEl(root)) return;
+  root.querySelectorAll('.popover, .menu').forEach((panel) => {
+    if (bound.has(panel)) return;
+    bound.add(panel);
+    const trigger = resolvePopoverTrigger(panel);
+    if (trigger && !popoverTriggers.has(trigger)) {
+      popoverTriggers.add(trigger);
+      trigger.addEventListener('click', (ev) => {
+        if (trigger.disabled || trigger.getAttribute('aria-disabled') === 'true') return;
+        ev.preventDefault();
+        if (layerOpen(panel)) closeLayer(panel, 'trigger');
+        else openPopover(panel, trigger);
       });
+    }
+    const menuItems = () => [...panel.querySelectorAll('[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"]')].filter((el) => !el.disabled && el.getAttribute('aria-disabled') !== 'true' && !el.hidden);
+    panel.addEventListener('click', (ev) => {
+      if (panel.getAttribute('role') !== 'menu') return;
+      const item = ev.target?.closest?.('[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"]');
+      if (item && !item.hasAttribute('aria-disabled')) closeLayer(panel, 'select');
+    });
+    panel.addEventListener('keydown', (ev) => {
+      if (!layerOpen(panel) || panel.getAttribute('role') !== 'menu') return;
+      const items = menuItems();
+      if (!items.length) return;
+      const current = items.indexOf(document.activeElement);
+      if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+        ev.preventDefault();
+        const next = current < 0 ? (ev.key === 'ArrowDown' ? 0 : items.length - 1) : (current + (ev.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+        items[next].focus?.();
+      } else if (ev.key === 'Home' || ev.key === 'End') {
+        ev.preventDefault();
+        items[ev.key === 'Home' ? 0 : items.length - 1].focus?.();
+      } else if (ev.key === 'Enter' || ev.key === ' ') {
+        if (current >= 0) { ev.preventDefault(); items[current].click(); }
+      } else if (ev.key === 'Tab') {
+        ev.preventDefault();
+        const entry = getLayer(panel);
+        const back = entry?.trigger;
+        closeLayer(panel, 'tab');
+        back?.focus?.();
+      }
+    });
+  });
+}
+
+/* ── Tooltip：锚点元素用 aria-describedby 指向提示 id，悬停/聚焦显示、移出/失焦隐藏 ── */
+function bindTooltips(root) {
+  if (!isEl(root)) return;
+  root.querySelectorAll('.tooltip[role="tooltip"]').forEach((panel) => {
+    if (bound.has(panel)) return;
+    const id = panel.id;
+    if (!id) return;
+    const triggers = [...document.querySelectorAll('[aria-describedby]')].filter((el) => String(el.getAttribute('aria-describedby') || '').split(/\s+/).includes(id));
+    if (!triggers.length) return;
+    bound.add(panel);
+    const placement = panel.getAttribute('data-placement') || 'top';
+    let showTimer = null;
+    let hideTimer = null;
+    const show = (trigger, immediate = false) => {
+      clearTimeout(hideTimer);
+      clearTimeout(showTimer);
+      const run = () => {
+        if (layerOpen(panel)) return;
+        panel.setAttribute('data-state', 'open');
+        openLayer(panel, trigger, {
+          kind: 'tooltip',
+          placement,
+          gap: 8,
+          initialFocus: false,
+          closeOnOutside: true,
+          onClose: () => panel.setAttribute('data-state', 'closed'),
+        });
+      };
+      if (immediate) run(); else showTimer = setTimeout(run, 300);
+    };
+    const hide = () => {
+      clearTimeout(showTimer);
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(() => { if (layerOpen(panel)) closeLayer(panel, 'pointerleave'); }, 60);
+    };
+    triggers.forEach((trigger) => {
+      if (tooltipTriggers.has(trigger)) return;
+      tooltipTriggers.add(trigger);
+      trigger.addEventListener('pointerenter', () => show(trigger));
+      trigger.addEventListener('pointerleave', hide);
+      trigger.addEventListener('focus', () => show(trigger, true));
+      trigger.addEventListener('blur', hide);
     });
   });
 }
@@ -249,168 +421,15 @@ function bindTabs(root) {
   });
 }
 
-function sortRows(rows, key, dir, ordered) {
-  const cellOf = (row, k) => [...row.querySelectorAll('td[data-field]')].find((td) => td.getAttribute('data-field') === k);
-  const val = (row) => {
-    const cell = cellOf(row, key);
-    return cell ? cell.textContent.trim().toLowerCase() : '';
-  };
-  const sorted = [...rows].sort((a, b) => {
-    const av = val(a); const bv = val(b);
-    const an = parseFloat(av.replace(/[^0-9.-]/g, '')); const bn = parseFloat(bv.replace(/[^0-9.-]/g, ''));
-    const numeric = !Number.isNaN(an) && !Number.isNaN(bn) && /^[0-9.,\-\s]+$/.test(av) && /^[0-9.,\-\s]+$/.test(bv);
-    const cmp = numeric ? an - bn : av.localeCompare(bv, 'zh-CN');
-    return cmp * dir;
-  });
-  return sorted;
-}
-
-/* 表头排序态同步：把 state.sortKey/sortDir 反映到 th 与排序按钮（自 bindTable 提取，控制函数体长度） */
-function updateSortHeaders(wrap, state) {
-  wrap.querySelectorAll('th[data-col-key]').forEach((th) => {
-    const key = th.getAttribute('data-col-key');
-    const sortBtn = th.querySelector('.table__sort');
-    if (!sortBtn) return;
-    const active = key === state.sortKey;
-    th.removeAttribute('aria-sort');
-    th.removeAttribute('data-sort-dir');
-    sortBtn.setAttribute('data-sort-dir', active ? (state.sortDir > 0 ? 'asc' : 'desc') : 'none');
-    const ind = sortBtn.querySelector('.table__sort-indicator');
-    if (ind) ind.textContent = active ? (state.sortDir > 0 ? '▲' : '▼') : '↕';
-    if (active) {
-      th.setAttribute('data-sort-dir', state.sortDir > 0 ? 'asc' : 'desc');
-      th.setAttribute('aria-sort', state.sortDir > 0 ? 'ascending' : 'descending');
-    }
-  });
-}
-
-/* 导出 CSV：可见列 + 当前筛选结果，逐行取值后下载 */
-function downloadTableCsv(wrap, state) {
-  const cols = [...wrap.querySelectorAll('th[data-col-key]')].filter((th) => th.style.display !== 'none');
-  const keys = cols.map((th) => th.getAttribute('data-col-key'));
-  const lines = [cols.map((th) => `"${(th.textContent || '').replace(/[▲▼↕]/g, '').replace(/"/g, '""')}"`).join(',')];
-  state.filtered.forEach((r) => {
-    lines.push(keys.map((k) => {
-      const c = [...r.querySelectorAll('td[data-field]')].find((td) => td.getAttribute('data-field') === k);
-      return `"${(c ? c.textContent.trim() : '').replace(/"/g, '""')}"`;
-    }).join(','));
-  });
-  const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = wrap.getAttribute('data-export') || 'export.csv';
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-}
-
-/* 表格点击：排序切换 / 翻页 / 列菜单 / 导出 */
-function handleTableClick(wrap, state, apply, ev) {
-  const target = ev.target;
-  if (!target?.closest) return;
-  const sortBtn = target.closest('.table__sort');
-  if (sortBtn) {
-    ev.preventDefault();
-    const th = sortBtn.closest('th[data-col-key]');
-    const key = th?.getAttribute('data-col-key');
-    if (!key) return;
-    if (state.sortKey === key) state.sortDir = -state.sortDir;
-    else { state.sortKey = key; state.sortDir = 1; }
-    state.page = 1;
-    apply();
-    return;
+function closeToast(toast, reason = 'dismiss') {
+  if (!toast) return;
+  const entry = getLayer(toast);
+  if (entry) closeLayer(entry, reason);
+  else {
+    toast.setAttribute('data-state', 'closed');
+    toast.hidden = true;
   }
-  if (target.closest('[data-page-prev]')) { state.page = Math.max(1, state.page - 1); apply(); return; }
-  if (target.closest('[data-page-next]')) { state.page += 1; apply(); return; }
-  const menuBtn = target.closest('[data-col-menu-trigger]');
-  if (menuBtn) {
-    ev.preventDefault();
-    const panel = wrap.querySelector('[data-col-menu]');
-    if (panel) panel.hidden = !panel.hidden;
-    return;
-  }
-  const exportBtn = target.closest('[data-export-trigger]');
-  if (exportBtn) {
-    ev.preventDefault();
-    downloadTableCsv(wrap, state);
-  }
-}
-
-/* 表格 change：列显隐 / 每页条数 */
-function handleTableChange(wrap, state, apply, ev) {
-  const target = ev.target;
-  if (!target) return;
-  if (target.matches('input[type="checkbox"][data-col-toggle]')) {
-    const key = target.getAttribute('data-col-toggle');
-    wrap.querySelectorAll('th[data-col-key], td[data-field]').forEach((el) => {
-      if (el.getAttribute('data-col-key') === key || el.getAttribute('data-field') === key) el.style.display = target.checked ? '' : 'none';
-    });
-    return;
-  }
-  const sizeBox = target.closest ? target.closest('[data-table-page-size]') : null;
-  if (sizeBox) {
-    const hidden = sizeBox.querySelector('input[type="hidden"][data-select-value]');
-    const value = Number(hidden?.value || sizeBox.querySelector('select')?.value || state.size);
-    if (value > 0) { state.size = value; state.page = 1; apply(); }
-  }
-}
-
-function bindTable(wrap) {
-  if (bound.has(wrap)) return;
-  bound.add(wrap);
-  const tbody = wrap.querySelector('.table__body');
-  const allRows = tbody ? [...tbody.querySelectorAll('tr.table__row')] : [];
-  const searchWrap = wrap.querySelector('[data-table-search]');
-  const searchInput = searchWrap ? searchWrap.querySelector('input') : null;
-  const countEl = wrap.querySelector('[data-table-count]');
-  const prevBtn = wrap.querySelector('[data-page-prev]');
-  const nextBtn = wrap.querySelector('[data-page-next]');
-  const surface = wrap.querySelector('[data-table-surface]');
-  const foot = wrap.querySelector('[data-table-footer]');
-  const empty = wrap.querySelector('[data-table-empty]');
-  const state = {
-    page: 1,
-    size: Number(wrap.getAttribute('data-page-size')) || 20,
-    query: '',
-    sortKey: '',
-    sortDir: 1,
-    filtered: allRows.slice(),
-  };
-  const defaultSort = wrap.getAttribute('data-default-sort');
-  if (defaultSort) {
-    const [k, d] = defaultSort.split(':');
-    state.sortKey = k || '';
-    state.sortDir = d === 'desc' ? -1 : 1;
-  }
-  function apply() {
-    const q = state.query.trim().toLowerCase();
-    state.filtered = allRows.filter((r) => !q || (r.textContent || '').toLowerCase().includes(q));
-    if (state.sortKey) state.filtered = sortRows(state.filtered, state.sortKey, state.sortDir);
-    const total = state.filtered.length;
-    const pages = Math.max(1, Math.ceil(total / state.size));
-    if (state.page > pages) state.page = pages;
-    const start = (state.page - 1) * state.size;
-    const pageRows = state.filtered.slice(start, start + state.size);
-    allRows.forEach((r) => { r.style.display = 'none'; });
-    pageRows.forEach((r) => { r.style.display = ''; tbody?.appendChild(r); });
-    if (surface) surface.style.display = total > 0 ? '' : 'none';
-    if (foot) foot.style.display = total > 0 ? '' : 'none';
-    if (empty) empty.hidden = total > 0;
-    if (countEl) countEl.textContent = `共 ${total} 条 · 第 ${state.page}/${pages} 页`;
-    if (prevBtn) prevBtn.disabled = state.page <= 1;
-    if (nextBtn) nextBtn.disabled = state.page >= pages;
-    updateSortHeaders(wrap, state);
-    wrap.__tableState = state;
-    wrap.__applyTable = apply;
-  }
-  if (searchInput) searchInput.addEventListener('input', () => { state.query = searchInput.value; state.page = 1; apply(); });
-  wrap.addEventListener('click', (ev) => handleTableClick(wrap, state, apply, ev));
-  wrap.addEventListener('change', (ev) => handleTableChange(wrap, state, apply, ev));
-  apply();
-}
-
-function bindTables(root) {
-  if (!isEl(root)) return;
-  root.querySelectorAll('[data-table-composition]').forEach(bindTable);
+  toast.dispatchEvent(new CustomEvent('toast:close', { bubbles: true }));
 }
 
 function bindToasts(root) {
@@ -418,21 +437,45 @@ function bindToasts(root) {
   root.querySelectorAll('.toast').forEach((toast) => {
     if (bound.has(toast)) return;
     bound.add(toast);
+    const closed = toast.hidden || toast.getAttribute('data-state') === 'closed';
+    if (!closed) {
+      toast.setAttribute('data-state', 'open');
+      openLayer(toast, null, {
+        kind: 'toast',
+        keepHome: true,
+        onClose: () => toast.setAttribute('data-state', 'closed'),
+      });
+    }
     const close = toast.querySelector('.toast__close');
-    if (close) close.addEventListener('click', () => {
-      toast.setAttribute('data-state', 'closed');
-      toast.hidden = true;
-      toast.dispatchEvent(new CustomEvent('toast:close', { bubbles: true }));
-    });
+    if (close) close.addEventListener('click', (ev) => { ev.preventDefault(); closeToast(toast); });
+  });
+}
+
+/* 模态状态桥：无论经 bindDialogs 还是 window.__kaiwuOverlay.openById 打开，.dialog 的 data-state 始终同步。 */
+function installDialogStateBridge() {
+  if (dialogStateBridgeInstalled || typeof document === 'undefined') return;
+  dialogStateBridgeInstalled = true;
+  document.addEventListener('overlay:opened', (ev) => {
+    const panel = ev.target;
+    if (panel?.classList?.contains?.('dialog') && panel.getAttribute('data-state') !== 'open') panel.setAttribute('data-state', 'open');
+  });
+  document.addEventListener('overlay:closed', (ev) => {
+    const panel = ev.target;
+    if (panel?.classList?.contains?.('dialog') && panel.getAttribute('data-state') !== 'closed') panel.setAttribute('data-state', 'closed');
   });
 }
 
 export function hydrateStandard(root = document) {
   if (!root || typeof document === 'undefined') return;
+  installDialogStateBridge();
+  bindOverlayGlobals();
+  installOverlayApi();
   bindDialogs(root);
   bindSelects(root);
+  bindPopovers(root);
+  bindTooltips(root);
   bindTabs(root);
-  bindTables(root);
+  bindTables(root, bound);
   bindToasts(root);
 }
 
@@ -442,10 +485,6 @@ if (typeof document !== 'undefined') {
   document.addEventListener('click', (ev) => {
     const target = ev.target;
     if (!target?.closest) return;
-    if (!target.closest('.select') && !target.closest('.select__menu') && !target.closest('[data-col-menu-trigger]')) {
-      document.querySelectorAll('.select[data-open="true"]').forEach(selectClose);
-      document.querySelectorAll('[data-col-menu]').forEach((p) => { p.hidden = true; });
-    }
     const confirmEl = target.closest('[data-confirm]');
     if (confirmEl && !window.confirm(confirmEl.getAttribute('data-confirm'))) {
       ev.preventDefault();
@@ -455,12 +494,6 @@ if (typeof document !== 'undefined') {
   document.addEventListener('change', (ev) => {
     const form = ev.target?.closest?.('form[data-autosubmit]');
     if (form) form.submit();
-  });
-  document.addEventListener('keydown', (ev) => {
-    if (ev.key !== 'Escape') return;
-    const openDialog = [...document.querySelectorAll('.dialog[role="dialog"]')].find((d) => !d.hidden);
-    if (openDialog) { ev.preventDefault(); setDialog(openDialog, false); return; }
-    document.querySelectorAll('.select[data-open="true"]').forEach(selectClose);
   });
   window.__standardHydrate = hydrateStandard;
 }

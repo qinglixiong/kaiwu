@@ -1,0 +1,74 @@
+{
+  "$schema": "a10/appearance@1",
+  "component": "menu",
+  "recipe": "default",
+  "anatomy": [
+    "root",
+    "item",
+    "separator"
+  ],
+  "states": {
+    "default": {
+      "root.bg": "var(--color-bg-raised)",
+      "root.fg": "var(--color-text-primary)",
+      "item.hover-bg": "var(--color-bg-hover)",
+      "item.selected-bg": "var(--color-bg-selected)"
+    },
+    "hover": {
+      "root.bg": "var(--color-bg-hover)"
+    },
+    "active": {
+      "root.bg": "var(--color-bg-selected)"
+    },
+    "focus-visible": {
+      "root.outline": "var(--color-border-focus)"
+    },
+    "disabled": {
+      "root.fg": "var(--color-text-disabled)"
+    },
+    "selected": {
+      "root.bg": "var(--color-bg-selected)"
+    },
+    "invalid": "not-applicable",
+    "loading": "not-applicable"
+  },
+  "sizes": {
+    "sm": "not-applicable",
+    "md": {
+      "min-inline-size": "calc(var(--space-inset-lg) * 9)",
+      "max-inline-size": "var(--size-panel-sm)",
+      "padding": "var(--space-inset-xs)"
+    },
+    "lg": "not-applicable",
+    "xs": "not-applicable",
+    "xl": "not-applicable"
+  },
+  "tone": {
+    "brand": {
+      "bg": "var(--color-bg-raised)",
+      "fg": "var(--color-text-primary)"
+    },
+    "danger": {
+      "fg": "var(--color-danger-text)"
+    }
+  },
+  "tokens": [
+    "--menu-bg",
+    "--menu-border",
+    "--menu-radius",
+    "--menu-shadow",
+    "--menu-padding",
+    "--menu-font",
+    "--menu-min-inline",
+    "--menu-max-inline",
+    "--menu-max-block",
+    "--menu-item-height"
+  ],
+  "layout": {
+    "display": "flex",
+    "radius": "var(--radius-surface)",
+    "font": "var(--text-body)",
+    "shadow": "var(--elevation-overlay)",
+    "z-index": "var(--z-popover)"
+  }
+}

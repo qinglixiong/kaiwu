@@ -113,6 +113,15 @@
     ],
     "toast": [
       "toast.close"
+    ],
+    "popover": [
+      "popover.open",
+      "popover.close"
+    ],
+    "menu": [
+      "menu.open",
+      "menu.close",
+      "menu.select"
     ]
   },
   "intents": [
@@ -1051,6 +1060,174 @@
         "failure": "keep-enabled"
       },
       "cancelable": false,
+      "consumer": "A04"
+    },
+    {
+      "id": "popover.open",
+      "zh": "打开气泡浮层",
+      "owner": "popover",
+      "stage": "P1",
+      "trigger": [
+        "pointer",
+        "keyboard",
+        "program"
+      ],
+      "payload": {
+        "popoverId": {
+          "type": "string",
+          "required": true,
+          "zh": "气泡浮层标识"
+        },
+        "trigger": {
+          "type": "enum",
+          "values": [
+            "pointer",
+            "keyboard",
+            "program"
+          ],
+          "required": true,
+          "zh": "打开来源"
+        }
+      },
+      "feedback": {
+        "mode": "immediate",
+        "failure": "keep-open"
+      },
+      "cancelable": true,
+      "consumer": "A04"
+    },
+    {
+      "id": "popover.close",
+      "zh": "关闭气泡浮层",
+      "owner": "popover",
+      "stage": "P1",
+      "trigger": [
+        "pointer",
+        "keyboard",
+        "program"
+      ],
+      "payload": {
+        "popoverId": {
+          "type": "string",
+          "required": true,
+          "zh": "气泡浮层标识"
+        },
+        "reason": {
+          "type": "enum",
+          "values": [
+            "escape",
+            "outside",
+            "trigger",
+            "program"
+          ],
+          "required": true,
+          "zh": "关闭来源"
+        }
+      },
+      "feedback": {
+        "mode": "immediate",
+        "failure": "keep-open"
+      },
+      "cancelable": true,
+      "consumer": "A04"
+    },
+    {
+      "id": "menu.open",
+      "zh": "打开菜单",
+      "owner": "menu",
+      "stage": "P1",
+      "trigger": [
+        "pointer",
+        "keyboard",
+        "program"
+      ],
+      "payload": {
+        "menuId": {
+          "type": "string",
+          "required": true,
+          "zh": "菜单标识"
+        },
+        "trigger": {
+          "type": "enum",
+          "values": [
+            "pointer",
+            "keyboard",
+            "program"
+          ],
+          "required": true,
+          "zh": "打开来源"
+        }
+      },
+      "feedback": {
+        "mode": "immediate",
+        "failure": "keep-open"
+      },
+      "cancelable": true,
+      "consumer": "A04"
+    },
+    {
+      "id": "menu.close",
+      "zh": "关闭菜单",
+      "owner": "menu",
+      "stage": "P1",
+      "trigger": [
+        "pointer",
+        "keyboard",
+        "program"
+      ],
+      "payload": {
+        "menuId": {
+          "type": "string",
+          "required": true,
+          "zh": "菜单标识"
+        },
+        "reason": {
+          "type": "enum",
+          "values": [
+            "escape",
+            "outside",
+            "trigger",
+            "select",
+            "tab",
+            "program"
+          ],
+          "required": true,
+          "zh": "关闭来源"
+        }
+      },
+      "feedback": {
+        "mode": "immediate",
+        "failure": "keep-open"
+      },
+      "cancelable": true,
+      "consumer": "A04"
+    },
+    {
+      "id": "menu.select",
+      "zh": "选择菜单项",
+      "owner": "menu",
+      "stage": "P1",
+      "trigger": [
+        "pointer",
+        "keyboard"
+      ],
+      "payload": {
+        "menuId": {
+          "type": "string",
+          "required": true,
+          "zh": "菜单标识"
+        },
+        "itemId": {
+          "type": "string",
+          "required": true,
+          "zh": "菜单项标识"
+        }
+      },
+      "feedback": {
+        "mode": "immediate",
+        "failure": "keep-open"
+      },
+      "cancelable": true,
       "consumer": "A04"
     }
   ]

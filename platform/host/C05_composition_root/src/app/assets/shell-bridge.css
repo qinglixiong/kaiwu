@@ -18,6 +18,7 @@
 .hs-account-avatar { font-size: var(--hs-s-font-label); font-weight: var(--hs-s-weight-heading); }
 .hs-shell[data-mobile='true'] .hs-rail-space { display: none; }
 .hs-shell[data-mobile='true'] .hs-body > .hs-rail:not(.is-drawer) { display: none; }
+.hs-drawer[hidden] { display: none; }
 .hs-drawer .hs-rail.is-drawer { width: 100%; }
 .hs-shell .hs-canvas { min-height: 100%; }
 

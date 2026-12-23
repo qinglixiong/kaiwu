@@ -1,0 +1,67 @@
+/* menu · 默认方案 —— 只写外观，门户/定位/方向键/关闭栈在 A08 统一浮层引擎 */
+:where(.menu) {
+  --menu-bg: var(--color-bg-raised);
+  --menu-border: var(--color-border-hairline);
+  --menu-radius: var(--radius-surface);
+  --menu-shadow: var(--elevation-overlay);
+  --menu-padding: var(--space-inset-xs);
+  --menu-font: var(--text-body);
+  --menu-min-inline: calc(var(--space-inset-lg) * 9);
+  --menu-max-inline: var(--size-panel-sm);
+  --menu-max-block: var(--size-panel-md);
+  --menu-item-height: var(--size-control-md);
+}
+
+.menu {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-stack-xs);
+  min-inline-size: var(--menu-min-inline);
+  max-inline-size: min(var(--menu-max-inline), calc(100vw - var(--space-inset-lg) * 2));
+  max-block-size: min(var(--menu-max-block), 60vh);
+  max-block-size: min(var(--menu-max-block), 60dvh);
+  padding: var(--menu-padding);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--menu-bg);
+  border: var(--border-hairline) solid var(--menu-border);
+  border-radius: var(--menu-radius);
+  box-shadow: var(--menu-shadow);
+  color: var(--color-text-primary);
+  font: var(--menu-font);
+  outline: none;
+}
+
+.menu[hidden] { display: none; }
+.menu[data-portal="true"] { position: fixed; inset: auto; z-index: var(--z-popover); }
+.menu:focus-visible { outline: var(--border-strong) solid var(--color-border-focus); outline-offset: 0; }
+
+.menu__item {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-inline-sm);
+  inline-size: 100%;
+  min-block-size: var(--menu-item-height);
+  padding-inline: var(--space-inset-sm);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text-primary);
+  font: var(--text-body);
+  text-align: start;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.menu__item:hover,
+.menu__item:focus-visible { background: var(--color-bg-hover); outline: none; }
+.menu__item[data-selected="true"],
+.menu__item[aria-current="true"] { background: var(--color-bg-selected); font-weight: 600; }
+.menu__item[data-tone="default"] { color: var(--color-text-primary); }
+.menu__item[data-tone="danger"] { color: var(--color-danger-text); }
+.menu__item[aria-disabled="true"],
+.menu__item:disabled { color: var(--color-text-disabled); background: transparent; cursor: not-allowed; }
+.menu__separator { block-size: var(--border-hairline); margin: var(--space-stack-xs) 0; background: var(--color-border-hairline); flex: 0 0 auto; }

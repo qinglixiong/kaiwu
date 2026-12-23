@@ -13,6 +13,8 @@ export { Tag } from './A01_view/index-browser.mjs';
 export { Tooltip } from './A01_view/index-browser.mjs';
 export { Toast } from './A01_view/index-browser.mjs';
 export { CounterBadge } from './A01_view/index-browser.mjs';
+export { Popover } from './A01_view/index-browser.mjs';
+export { Menu } from './A01_view/index-browser.mjs';
 export { Row } from './A01_view/index-browser.mjs';
 export { createButtonController } from './A02_interaction/index-browser.mjs';
 export { createTableController } from './A02_interaction/index-browser.mjs';
@@ -22,6 +24,8 @@ export { createDialogController } from './A02_interaction/index-browser.mjs';
 export { createTabsController } from './A02_interaction/index-browser.mjs';
 export { createTooltipController } from './A02_interaction/index-browser.mjs';
 export { createToastController } from './A02_interaction/index-browser.mjs';
+export { createPopoverController } from './A02_interaction/index-browser.mjs';
+export { createMenuController } from './A02_interaction/index-browser.mjs';
 export {
   STANDARD_COMPONENT_NAMES, createStandardController, resolveStandardProps,
   renderStandardVNode, renderStandardToString, isStandardComponent,

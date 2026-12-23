@@ -253,7 +253,28 @@ projects/<id>/
 
 ### 0-C.1.1 开发契约 12 条（唯一正本：`development-contract.md`）
 
-S72 前置已把开发契约由 8 条升级为 **12 条**，唯一正本迁至 [`development-contract.md`](./development-contract.md)（含每条「开发者写 / 平台派生 / 门禁查」与 4 份 JSON Schema：`schemas/manifest.schema.json`、`schemas/use-case.schema.json`、`schemas/entity.schema.json`、`schemas/policy.schema.json`）。12 条：**1 核心纯净与模块边界；2 端口技术中立；3 数据契约单一源；4 用例契约定型；5 延迟效果显式声明；6 策略声明式单一源；7 界面只依赖视图模型；8 清单只写业务意图；9 配置与凭据分离；10 测试在端口层；11 可观测与隐私；12 演进与兼容**。本契约只承接运行侧投影/降级/画像；开发契约条款以 `development-contract.md` 为准，避免同一内容两处维护。所有机器检查由 `portability-analyze.mjs`（`analyze`）、`adapter-conformance.mjs`（`conformance`）、`project.mjs`（`project`）与测试/门禁执行。
+S72 前置已把开发契约由 8 条升级为 **12 条**，唯一正本迁至 [`development-contract.md`](./development-contract.md)（含每条「开发者写 / 平台派生 / 门禁查」与 **三态标注**；配套 4 份 JSON Schema 在 `platform/contracts/D08_port/schemas/`：`manifest.schema.json`、`use-case.schema.json`、`entity.schema.json`、`policy.schema.json`）。12 条：**1 核心纯净与模块边界；2 端口技术中立；3 数据契约单一源；4 用例契约定型；5 延迟效果显式声明；6 策略声明式单一源；7 界面只依赖视图模型；8 清单只写业务意图；9 配置与凭据分离；10 测试在端口层；11 可观测与隐私；12 演进与兼容**。本契约只承接运行侧投影/降级/画像；开发契约条款以 `development-contract.md` 为准，避免同一内容两处维护。所有机器检查由 `portability-analyze.mjs`（`analyze`）、`adapter-conformance.mjs`（`conformance`）、`project.mjs`（`project`）、`profile-probe.mjs`（画像探针）与测试/门禁执行。
+
+#### 开发契约 12 条归属映射索引（防双源歧义）
+
+> 本表只做**归属索引**，不复制条款正文。条款唯一正本＝`development-contract.md` §一 1–12；三态标注（已有机器门禁 / 仅契约文本 / 平台待建）见该文每条末尾。S71C 原 8 条历史条目按本表吸收进 12 条与本契约运行侧章节，不再单独维护第二份 8 条正文。
+
+| 12 条（正本 §一） | 原 8 条历史索引（S71C） | 本契约归属章节（运行侧） | 对应规则与验证落点 |
+|---|---|---|---|
+| 1 核心纯净与模块边界 | 1 纯核心、6 模块边界 | §0-B.5、§0-C.5 | `R-ARCH-01/02`、`R-PORT-01/04`；`检查依赖方向.mjs`、`检查可移植红线.mjs`、`检查换挡diff.mjs` |
+| 2 端口技术中立 | 2 命名端口实例（无全局默认） | §0-C.5、§0-C.6 | `R-PORT-02/03`；`adapter-conformance.mjs` 端口名技术词与 suiteId 校验 |
+| 3 数据契约单一源 | 4 声明式策略与数据契约（数据侧） | §0-C.2、§0-C.3 | `R-PORT-02/03`；`entity.schema.json`、`validateContract` |
+| 4 用例契约定型 | 3 用例＝意图＋状态机＋幂等＋权限/范围 | §0.3、§0-C.3 | `R-PORT-02/03`、`R-SEC-03`；`use-case.schema.json`、`validateContract` |
+| 5 延迟效果显式声明 | 3（跨 store 仅 outbox/read-model/补偿） | §0-C.9 | `R-PORT-02/03`；`simulateOutbox`、裸 fetch 副作用扫描 |
+| 6 策略声明式单一源 | 4（策略侧，同一中性 DSL） | §0-C.2、§0-C.5 | `R-PORT-02/03`、`R-SEC-03/04`；`policy.schema.json`、`validateContract` |
+| 7 界面只依赖视图模型 | 5 页面只依赖视图模型与能力中立组件 | §0-B.5、§0-C.5 | `R-PORT-04`；`检查换挡diff.mjs`、`analyzeSource` 页面规则 |
+| 8 清单只写业务意图 | 8 清单声明意图、不声明实现 | §0-C.2、§0-C.3、§0-C.6 | `R-PORT-02`；`manifest.schema.json`、`project.mjs` |
+| 9 配置与凭据分离 | 1/8（环境/配置只经 `ctx` 注入） | §0-B.4、§0-C.5 | `R-PORT-01`、`R-SEC-03`；`检查可移植红线.mjs` R02、风险告知不阻断 |
+| 10 测试在端口层 | 7 测试在端口层写 | §0-B.4、§0-C.8、§0-C.9 | `R-PORT-02`；`检查全部.mjs` R-PORT-02 测试集合 |
+| 11 可观测与隐私 | —（原 8 条无独立条目；**归平台运行支撑，不进开发最小必写集**） | §0-B.4、§0-C.5 | `R-PORT-03`（人工审查）；Logger/Tracer/Metrics 适配器归平台待建 |
+| 12 演进与兼容 | 3/4（版本、幂等、状态字段预留） | §0-C.2、§0-C.7、§0-C.9 | `R-PORT-02/03`；`schemaVersion` 与数据包格式约定 |
+
+> 口径边界（与已纠正结论一致）：HTTP(S) 请求-响应类外部服务 `tier-independent`（只要求 `network.outbound`），档位只约束本地运行时依赖/网络可达/信任模型；`local-realm + local-policy` 在一本机信任模型下为一等合法；降级实现优先、功能不消失；风险告知不阻断构建；0 人工改码验收。术语统一为 Capability Profile / Tier Preset / Composition Root Projection / Portability Conformance / Graceful Degradation / Transactional Outbox / Deferred Effect。
 
 ### 0-C.2 项目清单 v2（多实例建模；无全局默认库/默认认证）
 

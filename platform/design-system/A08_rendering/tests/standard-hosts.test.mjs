@@ -18,10 +18,12 @@ const MIN_PROPS = {
   'counter-badge': [{ value: 3 }],
   checkbox: [{ id: 'cb-base', label: '启用' }],
   textarea: [{ id: 'ta-name', label: '备注', placeholder: '请输入备注' }],
+  popover: [{ id: 'pop-base', label: '筛选条件', open: true }, '内容'],
+  menu: [{ id: 'menu-base', label: '操作', open: true, items: [{ id: 'a', label: '选项A' }] }],
 };
 
-test('标准 13 组件：统一运行时字符串直出（SSR/静态）', () => {
-  assert.equal(A08.STANDARD_COMPONENT_NAMES.length, 13);
+test('标准 15 组件：统一运行时字符串直出（SSR/静态）', () => {
+  assert.equal(A08.STANDARD_COMPONENT_NAMES.length, 15);
   for (const name of A08.STANDARD_COMPONENT_NAMES) {
     const [props, content] = MIN_PROPS[name];
     const html = A08.renderStandardToString(name, { props, content });
@@ -68,7 +70,7 @@ test('标准组件 DOM 宿主：Button 点击、Input 输入、Tabs 切换', () 
 test('标准组件 React 薄绑定：同份内核 + 控制器驱动点击', () => {
   const React = createFakeReact();
   const bindings = A08.createStandardReactBindings(React);
-  assert.equal(Object.keys(bindings).length, 13);
+  assert.equal(Object.keys(bindings).length, 15);
   let clicks = 0;
   const Button = bindings.StdButton;
   const root = React.mount(Button, { children: '保存', onClick: () => { clicks++; } });
@@ -94,7 +96,7 @@ test('标准组件 Vue 薄绑定与 Web Components 薄绑定可挂载', () => {
     h: (type, props, children) => ({ type, props, children }),
   };
   const bindings = A08.createStandardVueBindings(fakeVue);
-  assert.equal(Object.keys(bindings).length, 13);
+  assert.equal(Object.keys(bindings).length, 15);
   const render = bindings.StdButton.setup({ content: '好' }, { attrs: { onClick: () => {} } });
   const tree = render();
   assert.equal(typeof tree, 'object');

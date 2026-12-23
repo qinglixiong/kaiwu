@@ -122,11 +122,13 @@
     --ease-enter: cubic-bezier(0,0,0,1);                      /* 曲线·进入 */
     --ease-exit: cubic-bezier(0.4,0,1,1);                       /* 曲线·退出 */
     --z-index-base: 0;                    /* 层级·基础刻度 */
-    --z-index-dropdown: 100;                /* 层级·下拉刻度 */
+    --z-index-dropdown: 400;                /* 层级·下拉与浮层刻度（高于模态，保证模态内下拉可见） */
+    --z-index-popover: 400;                 /* 层级·气泡/菜单浮层刻度 */
+    --z-index-tooltip: 500;                 /* 层级·文字提示刻度 */
     --z-index-sticky: 200;                  /* 层级·吸顶刻度 */
     --z-index-overlay: 250;                 /* 层级·遮罩浮层刻度 */
     --z-index-modal: 300;                   /* 层级·弹窗刻度 */
-    --z-index-toast: 400;                   /* 层级·提示刻度 */
+    --z-index-toast: 600;                   /* 层级·提示刻度 */
 
     --color-text-primary: var(--color-neutral-900);              /* 文字·主要 */
     --color-text-secondary: var(--color-neutral-600);            /* 文字·次要 */
@@ -240,6 +242,8 @@
     --border-strong: var(--border-width-2);                   /* 边框宽·粗 */
     --z-base: var(--z-index-base);                          /* 层级·基础 */
     --z-dropdown: var(--z-index-dropdown);                      /* 层级·下拉 */
+    --z-popover: var(--z-index-popover);                       /* 层级·气泡浮层 */
+    --z-tooltip: var(--z-index-tooltip);                       /* 层级·文字提示 */
     --z-sticky: var(--z-index-sticky);                        /* 层级·吸顶 */
     --z-overlay: var(--z-index-overlay);                       /* 层级·遮罩浮层 */
     --z-modal: var(--z-index-modal);                         /* 层级·弹窗 */
@@ -1428,6 +1432,29 @@
 .dialog[data-state="closed"] { display: none; }
 .dialog__footer:empty { display: none; }
 
+/* 真模态门户态：水合后由 A08 统一浮层引擎迁入 body 门户，根节点铺满视口居中承载遮罩与面板。 */
+.dialog[data-portal="true"] {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: auto;
+  padding: max(var(--space-inset-md), env(safe-area-inset-top)) max(var(--space-inset-md), env(safe-area-inset-right)) max(var(--space-inset-md), env(safe-area-inset-bottom)) max(var(--space-inset-md), env(safe-area-inset-left));
+  pointer-events: auto;
+}
+.dialog[data-portal="true"] .dialog__overlay { position: fixed; inset: 0; border-radius: 0; }
+.dialog[data-portal="true"] .dialog__surface {
+  z-index: 1;
+  inline-size: min(var(--dialog-max-inline), 100%);
+  max-block-size: calc(100vh - var(--space-inset-lg) * 2);
+  max-block-size: calc(100dvh - var(--space-inset-lg) * 2);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.dialog[hidden] { display: none; }
+
 /* ---- A10 tabs/default/look.css ---- */
 /* tabs · 默认方案 —— 只写外观，漫游焦点与选中切换在 A02 */
 :where(.tabs) {
@@ -1582,6 +1609,14 @@
 .tooltip[data-placement="right"] { margin-inline-start: var(--space-inset-xs); }
 .tooltip__text { display: inline-block; }
 
+/* 门户态：由 A08 统一浮层引擎 portal 到 body 后按锚点 fixed 定位，去掉文档流方位外边距。 */
+.tooltip[data-portal="true"] {
+  position: fixed;
+  z-index: var(--z-tooltip);
+  margin: 0;
+  pointer-events: none;
+}
+
 /* ---- A10 toast/default/look.css ---- */
 /* toast · 默认方案 —— 只写外观，播报与自动消失策略在 A02 */
 :where(.toast) {
@@ -1623,6 +1658,9 @@
 .toast[data-tone="brand"] { border-inline-start-color: var(--toast-accent); }
 .toast__icon { display: inline-flex; align-items: center; color: var(--color-text-tertiary); }
 .toast__title { display: block; font: var(--text-body-strong); }
+
+.toast[hidden] { display: none; }
+.toast[data-portal="true"] { max-inline-size: 100%; pointer-events: auto; }
 
 /* ---- A10 counter-badge/default/look.css ---- */
 /* counter-badge · 默认方案 —— 只写外观，行为与绑定不在本层 */
@@ -1673,6 +1711,114 @@
   --counter-badge-fg: var(--color-badge-state-fail-fg);
 }
 .counter-badge__value { display: inline-flex; align-items: center; justify-content: center; }
+
+/* ---- A10 popover/default/look.css ---- */
+/* popover · 默认方案 —— 只写外观，门户/定位/关闭栈在 A08 统一浮层引擎 */
+:where(.popover) {
+  --popover-bg: var(--color-bg-raised);
+  --popover-border: var(--color-border-hairline);
+  --popover-radius: var(--radius-surface);
+  --popover-shadow: var(--elevation-overlay);
+  --popover-padding: var(--space-inset-sm);
+  --popover-font: var(--text-body);
+  --popover-min-inline: calc(var(--space-inset-lg) * 12);
+  --popover-max-inline: var(--size-panel-sm);
+  --popover-max-block: var(--size-panel-md);
+}
+
+.popover {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-stack-sm);
+  min-inline-size: var(--popover-min-inline);
+  max-inline-size: min(var(--popover-max-inline), calc(100vw - var(--space-inset-lg) * 2));
+  max-block-size: min(var(--popover-max-block), 60vh);
+  max-block-size: min(var(--popover-max-block), 60dvh);
+  padding: var(--popover-padding);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--popover-bg);
+  border: var(--border-hairline) solid var(--popover-border);
+  border-radius: var(--popover-radius);
+  box-shadow: var(--popover-shadow);
+  color: var(--color-text-primary);
+  font: var(--popover-font);
+  outline: none;
+}
+
+.popover[hidden] { display: none; }
+.popover[data-portal="true"] { position: fixed; inset: auto; z-index: var(--z-popover); }
+.popover:focus-visible { outline: var(--border-strong) solid var(--color-border-focus); outline-offset: 0; }
+
+/* ---- A10 menu/default/look.css ---- */
+/* menu · 默认方案 —— 只写外观，门户/定位/方向键/关闭栈在 A08 统一浮层引擎 */
+:where(.menu) {
+  --menu-bg: var(--color-bg-raised);
+  --menu-border: var(--color-border-hairline);
+  --menu-radius: var(--radius-surface);
+  --menu-shadow: var(--elevation-overlay);
+  --menu-padding: var(--space-inset-xs);
+  --menu-font: var(--text-body);
+  --menu-min-inline: calc(var(--space-inset-lg) * 9);
+  --menu-max-inline: var(--size-panel-sm);
+  --menu-max-block: var(--size-panel-md);
+  --menu-item-height: var(--size-control-md);
+}
+
+.menu {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-stack-xs);
+  min-inline-size: var(--menu-min-inline);
+  max-inline-size: min(var(--menu-max-inline), calc(100vw - var(--space-inset-lg) * 2));
+  max-block-size: min(var(--menu-max-block), 60vh);
+  max-block-size: min(var(--menu-max-block), 60dvh);
+  padding: var(--menu-padding);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--menu-bg);
+  border: var(--border-hairline) solid var(--menu-border);
+  border-radius: var(--menu-radius);
+  box-shadow: var(--menu-shadow);
+  color: var(--color-text-primary);
+  font: var(--menu-font);
+  outline: none;
+}
+
+.menu[hidden] { display: none; }
+.menu[data-portal="true"] { position: fixed; inset: auto; z-index: var(--z-popover); }
+.menu:focus-visible { outline: var(--border-strong) solid var(--color-border-focus); outline-offset: 0; }
+
+.menu__item {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-inline-sm);
+  inline-size: 100%;
+  min-block-size: var(--menu-item-height);
+  padding-inline: var(--space-inset-sm);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text-primary);
+  font: var(--text-body);
+  text-align: start;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.menu__item:hover,
+.menu__item:focus-visible { background: var(--color-bg-hover); outline: none; }
+.menu__item[data-selected="true"],
+.menu__item[aria-current="true"] { background: var(--color-bg-selected); font-weight: 600; }
+.menu__item[data-tone="default"] { color: var(--color-text-primary); }
+.menu__item[data-tone="danger"] { color: var(--color-danger-text); }
+.menu__item[aria-disabled="true"],
+.menu__item:disabled { color: var(--color-text-disabled); background: transparent; cursor: not-allowed; }
+.menu__separator { block-size: var(--border-hairline); margin: var(--space-stack-xs) 0; background: var(--color-border-hairline); flex: 0 0 auto; }
 
 /* ---- A10 layout/row/default/look.css ---- */
 /* layout/row · 标准行容器原语（单一事实源）
@@ -1744,12 +1890,9 @@
   min-inline-size: min(100%, calc(var(--space-inset-lg) * 10));
 }
 
-/* 操作行收拢：主操作单行横滚，次要操作收进原生 details 菜单 */
-.row__more {
-  position: relative;
-  flex: 0 0 auto;
-}
-
+.row__more,
+.row__more-trigger { flex: 0 0 auto; }
+/* 操作行收拢：主操作单行横滚，次要操作收进标准 Popover（A08 统一门户，不再被行容器裁切） */
 .row__more-trigger {
   display: inline-flex;
   align-items: center;
@@ -1766,10 +1909,6 @@
   white-space: nowrap;
 }
 
-.row__more-trigger::-webkit-details-marker {
-  display: none;
-}
-
 .row__more-trigger:hover {
   background: var(--color-bg-hover);
 }
@@ -1779,7 +1918,7 @@
   outline-offset: var(--border-hairline);
 }
 
-.row__more[open] .row__more-caret {
+.row__more[aria-expanded="true"] .row__more-caret {
   transform: rotate(180deg);
 }
 

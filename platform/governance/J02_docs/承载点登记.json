@@ -389,6 +389,55 @@
       "owner": "design-system/A10_design_system/guidelines/行容器.md",
       "projections": [],
       "gate": "governance/J03_rules/门禁/检查设计系统.mjs"
+    },
+    {
+      "id": "contracts.development-contract",
+      "topic": "开发契约 v1 十二个方面唯一正本（每条开发者写/平台派生/门禁查与三态标注：已有机器门禁/仅契约文本/平台待建）；原 8 条归属映射索引在 runtime-portability.md §0-C.1.1；开发最小必写集不含 minTier/requires/authzModel/fallback 与第 11 条可观测隐私",
+      "owner": "contracts/D08_port/contracts/development-contract.md",
+      "projections": [],
+      "gate": "delivery/I01_build/tools/portability-analyze.mjs"
+    },
+    {
+      "id": "contracts.runtime-portability",
+      "topic": "开发期可移植红线与运行侧投影/降级/画像唯一正本（T0–T3、G0–G6 Capability Profile/Tier Preset、Composition Root Projection、Portability Conformance、外部服务三分法、全档位降级实现、0 人工改码与 12 条归属映射索引）；开发契约条款只认 development-contract.md",
+      "owner": "contracts/D08_port/contracts/runtime-portability.md",
+      "projections": [],
+      "gate": "governance/J03_rules/门禁/检查可移植红线.mjs"
+    },
+    {
+      "id": "contracts.development-schemas",
+      "topic": "开发契约 4 份 JSON Schema 唯一正本：manifest（只写业务意图、禁实现/厂商键）、use-case（10 项业务声明、minTier/requires/authzModel/fallback 平台派生）、entity（归属字段/敏感级别/冲突粒度/迁移）、policy（默认拒绝/主体/动作/资源/行条件/claims）",
+      "owner": "contracts/D08_port/schemas/manifest.schema.json",
+      "projections": [],
+      "gate": "delivery/I01_build/tools/portability-analyze.mjs"
+    },
+    {
+      "id": "contracts.tool-analyze",
+      "topic": "analyze 静态分析器（portability-analyze.mjs）：RULES 12 条源码扫描与 validateContract 契约结构校验，输出迁移评分与分档建议；已实现与未接线规则以 development-contract.md §一三态标注为准",
+      "owner": "delivery/I01_build/tools/portability-analyze.mjs",
+      "projections": [],
+      "gate": "governance/J03_rules/门禁/检查可移植红线.mjs"
+    },
+    {
+      "id": "contracts.tool-conformance",
+      "topic": "conformance 端口一致性套件运行器（adapter-conformance.mjs）：16 个技术中立端口 suiteId、参考适配器 × 档位矩阵与 simulateOutbox 契约级模拟；真实适配器 conformance 归 S77/S80 平台待建",
+      "owner": "delivery/I01_build/tools/adapter-conformance.mjs",
+      "projections": [],
+      "gate": "quality/J06_scripts/脚本/检查全部.mjs"
+    },
+    {
+      "id": "contracts.tool-project",
+      "topic": "project 构建期适配器投影参考求解器（project.mjs）：manifest + Tier Preset → 适配器清单 + composition root + 报告（不重写业务代码、默认不裁功能）；真实目标画像与生成 glue 归 S77 平台待建",
+      "owner": "delivery/I01_build/tools/project.mjs",
+      "projections": [],
+      "gate": "governance/J03_rules/门禁/检查换挡diff.mjs"
+    },
+    {
+      "id": "contracts.tool-profile-probe",
+      "topic": "Capability Profile 探针（profile-probe.mjs）：数值字段实测回填与热铁盒已知事实（KV ≤65535 字符），未测=null 不当 provides",
+      "owner": "delivery/I01_build/tools/profile-probe.mjs",
+      "projections": [],
+      "gate": "quality/J06_scripts/脚本/检查全部.mjs"
     }
   ],
   "indexes": [

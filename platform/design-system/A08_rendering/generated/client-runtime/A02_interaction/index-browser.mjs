@@ -7,3 +7,5 @@ export { createDialogController } from './dialog.mjs';
 export { createTabsController } from './tabs.mjs';
 export { createTooltipController } from './tooltip.mjs';
 export { createToastController } from './toast.mjs';
+export { createPopoverController } from './popover.mjs';
+export { createMenuController } from './menu.mjs';

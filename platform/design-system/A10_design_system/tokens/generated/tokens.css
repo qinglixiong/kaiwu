@@ -121,11 +121,13 @@
     --ease-enter: cubic-bezier(0,0,0,1);                      /* 曲线·进入 */
     --ease-exit: cubic-bezier(0.4,0,1,1);                       /* 曲线·退出 */
     --z-index-base: 0;                    /* 层级·基础刻度 */
-    --z-index-dropdown: 100;                /* 层级·下拉刻度 */
+    --z-index-dropdown: 400;                /* 层级·下拉与浮层刻度（高于模态，保证模态内下拉可见） */
+    --z-index-popover: 400;                 /* 层级·气泡/菜单浮层刻度 */
+    --z-index-tooltip: 500;                 /* 层级·文字提示刻度 */
     --z-index-sticky: 200;                  /* 层级·吸顶刻度 */
     --z-index-overlay: 250;                 /* 层级·遮罩浮层刻度 */
     --z-index-modal: 300;                   /* 层级·弹窗刻度 */
-    --z-index-toast: 400;                   /* 层级·提示刻度 */
+    --z-index-toast: 600;                   /* 层级·提示刻度 */
 
     --color-text-primary: var(--color-neutral-900);              /* 文字·主要 */
     --color-text-secondary: var(--color-neutral-600);            /* 文字·次要 */
@@ -239,6 +241,8 @@
     --border-strong: var(--border-width-2);                   /* 边框宽·粗 */
     --z-base: var(--z-index-base);                          /* 层级·基础 */
     --z-dropdown: var(--z-index-dropdown);                      /* 层级·下拉 */
+    --z-popover: var(--z-index-popover);                       /* 层级·气泡浮层 */
+    --z-tooltip: var(--z-index-tooltip);                       /* 层级·文字提示 */
     --z-sticky: var(--z-index-sticky);                        /* 层级·吸顶 */
     --z-overlay: var(--z-index-overlay);                       /* 层级·遮罩浮层 */
     --z-modal: var(--z-index-modal);                         /* 层级·弹窗 */

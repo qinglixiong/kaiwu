@@ -46,6 +46,14 @@
     "checkbox": {
       "zh": "复选框",
       "url": "https://www.w3.org/WAI/ARIA/apg/patterns/checkbox/"
+    },
+    "dialog-nonmodal": {
+      "zh": "非模态对话框（浮层）",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/"
+    },
+    "menu-button": {
+      "zh": "菜单按钮",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/"
     }
   }
 }

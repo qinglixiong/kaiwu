@@ -66,3 +66,51 @@ test('CLI --json 输出可解析报告，违规退出码非0', () => {
   assert.equal(report.findings.some((f) => f.rule === 'runtime-local'), true);
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test('本地运行时依赖分类：Bun 专有 API / 本地 SQLite / TCP 驱动 / Express 常驻骨架', () => {
+  const src = [
+    "import { Database } from 'bun:sqlite';",
+    'const server = Bun.serve({ fetch() { return new Response("ok"); } });',
+    "import { DatabaseSync } from 'node:sqlite';",
+    "import mysql from 'mysql2/promise';",
+    "import express from 'express';",
+    'const app = express();',
+    'app.listen(3000);',
+    'const db = new DatabaseSync("local.db");',
+    'setInterval(() => {}, 1000);',
+  ].join('\n');
+  const r = analyzeFiles([{ file: 'server/index.ts', text: src }]);
+  const cats = new Set(r.localRuntimeDeps.map((x) => x.category));
+  for (const c of ['bun-runtime', 'local-sqlite', 'tcp-driver', 'always-on-server', 'timer']) assert.ok(cats.has(c), `应识别 ${c}，实际 ${[...cats].join(',')}`);
+  assert.deepEqual(r.suggestedTiers, ['G3', 'G4', 'G5', 'G6']);
+  assert.ok(r.migrationItems.some((m) => m.category === 'local-sqlite' && m.suggestedAction.includes('HTTP')));
+  // 热铁盒 PHP 内置 KV（new Database(COCKPIT_DB)）不是本地 SQLite，不应误判
+  const kv = analyzeFiles([{ file: 'api/projects.php', text: '$db = new Database(COCKPIT_DB);\n$db->set("k", json_encode($v));' }]);
+  assert.equal(kv.localRuntimeDeps.length, 0);
+});
+
+test('外部 HTTP 请求-响应服务标 tier-independent、只要求 outboundHttp，不计迁移；凭据面只进风险告知不阻断', () => {
+  const src = [
+    "const res = await fetch('https://turso.example/v2/pipeline', { headers: { Authorization: 'Bearer ' + token } });",
+    "await axios.post('https://oss-cn-hangzhou.aliyuncs.com/sign', {});",
+    "const apiKey = 'sk-1234567890abcdef';",
+  ].join('\n');
+  const r = analyzeFiles([{ file: 'backend/lib/turso.node.js', text: src }]);
+  assert.equal(r.blocking, 0);
+  assert.equal(r.localRuntimeDeps.length, 0);
+  assert.equal(r.effortDays, 0);
+  assert.ok(r.tierIndependentServices.length >= 2);
+  assert.ok(r.tierIndependentServices.every((x) => x.factClass === 'tier-independent' && x.requires.includes('outboundHttp')));
+  assert.ok(r.tierIndependentServices.some((x) => x.category === 'Turso SQL over HTTP'));
+  assert.ok(r.riskNotices.some((x) => x.rule === 'secret-literal' && x.factClass === 'risk-notice'));
+  assert.ok(r.suggestedTiers.includes('G1'));
+  // 开发脚本与浏览器端不计运行态迁移；浏览器端 fetch 仍属 tier-independent
+  const mixed = analyzeFiles([
+    { file: 'scripts/dev.mjs', text: "import { spawn } from 'node:child_process';\nconst x = process.env.PORT;\n" },
+    { file: 'frontend/src/api/client.ts', text: "const url = import.meta.env.VITE_API_BASE;\nexport const load = () => fetch('https://api.example.com/todos');\n" },
+  ], { credentialPaths: ['密钥/turso.json'] });
+  assert.equal(mixed.localRuntimeDeps.length, 0);
+  assert.equal(mixed.effortDays, 0);
+  assert.ok(mixed.tierIndependentServices.length >= 1);
+  assert.ok(mixed.riskNotices.some((x) => x.category === 'credential-path'));
+});

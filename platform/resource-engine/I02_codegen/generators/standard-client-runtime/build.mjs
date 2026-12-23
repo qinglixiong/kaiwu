@@ -15,7 +15,7 @@ const OUT_DIR = path.join(SKELETON, 'design-system/A08_rendering/generated/clien
 const SCHEMA_VERSION = 'standard-client-runtime/1';
 
 const STANDARD_NAMES = [
-  'button', 'table', 'input', 'textarea', 'checkbox', 'select', 'field', 'dialog', 'tabs', 'tag', 'tooltip', 'toast', 'counter-badge',
+  'button', 'table', 'input', 'textarea', 'checkbox', 'select', 'field', 'dialog', 'tabs', 'tag', 'tooltip', 'toast', 'counter-badge', 'popover', 'menu',
 ];
 const A02_CONTROLLERS = [
   ['button', 'createButtonController'],
@@ -26,8 +26,10 @@ const A02_CONTROLLERS = [
   ['tabs', 'createTabsController'],
   ['tooltip', 'createTooltipController'],
   ['toast', 'createToastController'],
+  ['popover', 'createPopoverController'],
+  ['menu', 'createMenuController'],
 ];
-const A08_FILES = ['standard.mjs', 'standard-dom.mjs', 'standard-bindings.mjs', 'vnode-translators.mjs', 'string.mjs', 'table-dom.mjs', 'deploy.mjs', 'hydrate.mjs'];
+const A08_FILES = ['standard.mjs', 'standard-dom.mjs', 'standard-bindings.mjs', 'vnode-translators.mjs', 'string.mjs', 'table-dom.mjs', 'deploy.mjs', 'hydrate.mjs', 'hydrate-table.mjs', 'overlay.mjs', 'overlay-helpers.mjs'];
 
 function read(rel, skeleton = SKELETON) {
   return fs.readFileSync(path.join(skeleton, rel), 'utf8');
@@ -87,7 +89,7 @@ export function collectClientRuntimeFiles(skeleton = SKELETON) {
   const put = (dest, content) => { files.set(dest, content); return content; };
   const copy = (srcRel, dest) => copied.push({ src: srcRel, dest, content: put(dest, rewriteAliases(read(srcRel, skeleton))) });
 
-  // A01：VNode 协议 + 参数校验 + 13 个标准声明式组件（浏览器入口不碰 JSON 清单）
+  // A01：VNode 协议 + 参数校验 + 15 个标准声明式组件（浏览器入口不碰 JSON 清单）
   put('a01/headless/vnode.mjs', read('app-shell/A01_view/src/headless/vnode.mjs', skeleton));
   put('a01/standard-props.mjs', read('app-shell/A01_view/src/standard-props.mjs', skeleton));
   for (const name of STANDARD_NAMES) {
@@ -170,7 +172,7 @@ export function collectClientRuntimeFiles(skeleton = SKELETON) {
     '',
   ].join('\n'));
 
-  // 单文件样式：A10 令牌 + 主题 + 13 个标准组件 look.css（静态站/云函数直接内联或作为 CDN 资源）
+  // 单文件样式：A10 令牌 + 主题 + 15 个标准组件 look.css（静态站/云函数直接内联或作为 CDN 资源）
   const lookCss = STANDARD_NAMES.map((name) => {
     const rel = `design-system/A10_design_system/components/${name}/default/look.css`;
     return `/* ---- A10 ${name}/default/look.css ---- */\n${read(rel, skeleton)}`;

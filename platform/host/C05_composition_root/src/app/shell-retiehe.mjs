@@ -84,27 +84,42 @@ function buildProjectSwitch(mounted, currentProject, defaultShell) {
   const items = (mounted || []).map((p) => {
     const active = currentProject && p.id === currentProject.id;
     return h('a', {
-      class: `rt-project-item${active ? ' is-active' : ''}`,
+      class: `menu__item rt-project-item${active ? ' is-active' : ''}`,
       href: projectHref(p),
+      role: 'menuitem',
+      tabindex: '-1',
       'data-project': p.id,
       'data-shell': p.shell || defaultShell,
       'aria-current': active ? 'page' : undefined,
     }, text(p.title));
   });
   return h('div', { class: 'rt-project-switch', 'data-slot': 'project-switcher' }, [
-    h('details', {}, [
-      h('summary', { class: 'rt-project-switch-trigger', 'aria-label': '切换项目' }, text(currentProject?.title || '切换项目')),
-      h('nav', { class: 'rt-project-menu', 'aria-label': '切换项目' }, items),
-    ]),
+    h('button', {
+      type: 'button',
+      class: 'rt-project-switch-trigger',
+      'aria-label': '切换项目',
+      'aria-haspopup': 'menu',
+      'aria-expanded': 'false',
+      'aria-controls': 'rt-project-menu',
+      'data-popover-trigger': 'rt-project-menu',
+    }, text(currentProject?.title || '切换项目')),
+    h('div', {
+      class: 'menu rt-project-menu',
+      id: 'rt-project-menu',
+      role: 'menu',
+      'aria-label': '切换项目',
+      'data-placement': 'bottom-start',
+      hidden: true,
+    }, items),
   ]);
 }
 
 function accountNode(session, settings) {
-  if (!session) return h('a', { class: 'rt-user-action', href: '/login' }, '去登录');
+  if (!session) return h('a', { class: 'menu__item rt-user-action', href: '/login', role: 'menuitem', tabindex: '-1' }, '去登录');
   const entry = buildSettingsMenuBlock(settings);
   const logout = h('form', { method: 'post', action: '/logout', class: 'rt-user-form' }, [
     h('input', { type: 'hidden', name: '_csrf', value: session.csrf }),
-    h('button', { type: 'submit', class: 'rt-user-action' }, '退出登录'),
+    h('button', { type: 'submit', class: 'menu__item rt-user-action', role: 'menuitem', tabindex: '-1' }, '退出登录'),
   ]);
   return entry ? [entry, logout] : logout;
 }
@@ -112,10 +127,23 @@ function accountNode(session, settings) {
 function buildUserMenu(session, settings) {
   const userLabel = session ? (session.user.name || session.user.username || '账号') : '未登录';
   return h('div', { class: 'rt-user', 'data-slot': 'user-menu' }, [
-    h('details', {}, [
-      h('summary', { class: 'rt-user-trigger', 'aria-label': `账号：${userLabel}` }, text(userLabel)),
-      h('div', { class: 'rt-user-menu', role: 'menu' }, accountNode(session, settings)),
-    ]),
+    h('button', {
+      type: 'button',
+      class: 'rt-user-trigger',
+      'aria-label': `账号：${userLabel}`,
+      'aria-haspopup': 'menu',
+      'aria-expanded': 'false',
+      'aria-controls': 'rt-user-menu',
+      'data-popover-trigger': 'rt-user-menu',
+    }, text(userLabel)),
+    h('div', {
+      class: 'menu rt-user-menu',
+      id: 'rt-user-menu',
+      role: 'menu',
+      'aria-label': '账号',
+      'data-placement': 'bottom-end',
+      hidden: true,
+    }, accountNode(session, settings)),
   ]);
 }
 
@@ -130,7 +158,7 @@ function buildTabbar(session, openedId, seg) {
     'aria-current': tabSeg[id] === seg ? 'page' : undefined,
   }, [icon(iconName), h('span', { class: 'rt-tab-label' }, label)]);
   const me = session
-    ? h('button', { type: 'button', class: 'rt-tab', 'data-rt-tab': 'me', 'data-settings-action': 'open', 'aria-haspopup': 'dialog' }, [icon('user'), h('span', { class: 'rt-tab-label' }, '我的')])
+    ? h('button', { type: 'button', class: 'rt-tab', 'data-rt-tab': 'me', 'data-settings-action': 'open', 'aria-haspopup': 'dialog', 'aria-controls': 'settings-dialog' }, [icon('user'), h('span', { class: 'rt-tab-label' }, '我的')])
     : h('a', { class: 'rt-tab', 'data-rt-tab': 'me', href: '/login' }, [icon('user'), h('span', { class: 'rt-tab-label' }, '我的')]);
   return h('nav', { class: 'rt-tabbar', 'aria-label': '移动端导航' }, [
     tab('fn', '功能', 'layers', `?rt-seg=l1&rt-fn=${fn}`),

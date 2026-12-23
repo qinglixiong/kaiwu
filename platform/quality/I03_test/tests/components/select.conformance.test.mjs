@@ -195,8 +195,8 @@ test('无障碍契约与外观规则', () => {
     assert.ok(lookCss.includes(needle), `look.css 应实现 ${needle}`);
   }
   const hydrateSrc = fs.readFileSync(path.join(skeleton, 'design-system/A08_rendering/src/hydrate.mjs'), 'utf8');
-  for (const needle of ['selectPortalOf(sel)', "menu.setAttribute('data-portal', 'true')", 'placeSelectMenu(trigger, menu)', "target.closest('.select__menu')"]) {
-    assert.ok(hydrateSrc.includes(needle), `hydrate.mjs 应实现 Select 门户浮层：${needle}`);
+  for (const needle of ["openLayer(menu, trigger", "kind: 'floating'", "placement: 'bottom-start'", 'matchTriggerWidth: true', 'ArrowDown', 'typeBuffer']) {
+    assert.ok(hydrateSrc.includes(needle), `hydrate.mjs 应经统一浮层引擎实现 Select 门户与键盘：${needle}`);
   }
   const appearance = readJson(path.join(manifestDir, 'appearance.json'));
   assert.equal(appearance.component, manifest.component);

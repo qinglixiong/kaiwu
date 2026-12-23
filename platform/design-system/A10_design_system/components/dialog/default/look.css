@@ -46,3 +46,26 @@
 .dialog__header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-inline-sm); margin-block-end: var(--space-inset-sm); }
 .dialog[data-state="closed"] { display: none; }
 .dialog__footer:empty { display: none; }
+
+/* 真模态门户态：水合后由 A08 统一浮层引擎迁入 body 门户，根节点铺满视口居中承载遮罩与面板。 */
+.dialog[data-portal="true"] {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: auto;
+  padding: max(var(--space-inset-md), env(safe-area-inset-top)) max(var(--space-inset-md), env(safe-area-inset-right)) max(var(--space-inset-md), env(safe-area-inset-bottom)) max(var(--space-inset-md), env(safe-area-inset-left));
+  pointer-events: auto;
+}
+.dialog[data-portal="true"] .dialog__overlay { position: fixed; inset: 0; border-radius: 0; }
+.dialog[data-portal="true"] .dialog__surface {
+  z-index: 1;
+  inline-size: min(var(--dialog-max-inline), 100%);
+  max-block-size: calc(100vh - var(--space-inset-lg) * 2);
+  max-block-size: calc(100dvh - var(--space-inset-lg) * 2);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.dialog[hidden] { display: none; }

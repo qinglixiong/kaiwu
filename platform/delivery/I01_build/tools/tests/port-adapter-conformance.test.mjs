@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PORT_SUITES, TIER_CAPABILITIES, createReferenceAdapter, runConformance, runConformanceMatrix, simulateOutbox, resolveConflict } from '../adapter-conformance.mjs';
+import { PORT_SUITES, TIER_CAPABILITIES, capabilityState, evaluateCompatibility, resolveCapability, createReferenceAdapter, runConformance, runConformanceMatrix, simulateOutbox, resolveConflict } from '../adapter-conformance.mjs';
 
 test('端口一致性套件 × 档位矩阵：16 端口 × G0/G1/G2/G3/G4/G6 全过', async () => {
   assert.equal(Object.keys(PORT_SUITES).length, 16);
@@ -12,13 +12,15 @@ test('端口一致性套件 × 档位矩阵：16 端口 × G0/G1/G2/G3/G4/G6 全
 });
 
 test('外部服务三分法：HTTP 适配器全联网档共用；②长连接看 realtime.duplex；③服务端看承载能力', async () => {
-  for (const tier of ['G1', 'G2', 'G3', 'G4', 'G6']) {
+  for (const tier of ['G1', 'G2', 'G4', 'G6']) {
     const store = createReferenceAdapter('DocumentStore', tier, TIER_CAPABILITIES[tier]);
     assert.equal(store.name, 'http-document-store', `${tier} 应使用①类 HTTP 适配器`);
+    assert.equal(store.compatibility, 'compatible');
     const r = await runConformance('DocumentStore', store); assert.ok(r.results.every((x) => x.ok));
   }
   const g0 = createReferenceAdapter('DocumentStore', 'G0', TIER_CAPABILITIES.G0);
   assert.equal(g0.name, 'local-collection');
+  assert.equal(g0.compatibility, 'compatible', '本地配方不要求 outboundHttp');
   const g0rt = createReferenceAdapter('RealtimeChannel', 'G0', TIER_CAPABILITIES.G0);
   assert.equal(g0rt.publish({ x: 1 }).status, 'queued');
   assert.equal(g0rt.publish({ x: 1 }).refreshOnOpen, true);
@@ -35,6 +37,29 @@ test('外部服务三分法：HTTP 适配器全联网档共用；②长连接看
   assert.equal(g1pay.charge('o1', 100).status, 'paid');
   assert.equal(createReferenceAdapter('Scheduler', 'G0', TIER_CAPABILITIES.G0).name, 'on-open-catchup');
   assert.equal(createReferenceAdapter('Scheduler', 'G4', TIER_CAPABILITIES.G4).name, 'external-scheduler');
+});
+
+test('热铁盒 G3 事实基线：出站/后台/定时未实测（null）不判 compatible，降级实现不裁功能', async () => {
+  assert.equal(capabilityState(null), 'unknown');
+  assert.equal(capabilityState('true'), 'unknown');
+  assert.equal(capabilityState(true), true);
+  assert.equal(capabilityState(false), false);
+  assert.equal(evaluateCompatibility({ outboundHttp: true }, TIER_CAPABILITIES.G3).compatibility, 'unknown');
+  assert.equal(evaluateCompatibility({ outboundHttp: true }, { ...TIER_CAPABILITIES.G3, network: { outbound: true } }).compatibility, 'compatible');
+  assert.equal(evaluateCompatibility({ outboundHttp: true }, TIER_CAPABILITIES.G0).compatibility, 'incompatible');
+  assert.equal(evaluateCompatibility({ background: true }, TIER_CAPABILITIES.G3).compatibility, 'unknown');
+  assert.equal(resolveCapability(TIER_CAPABILITIES.G3, 'websocket'), true, 'FAQ 确认 WebSocket=server-duplex');
+  const g3Store = createReferenceAdapter('DocumentStore', 'G3', TIER_CAPABILITIES.G3);
+  assert.equal(g3Store.name, 'local-collection');
+  assert.equal(g3Store.fidelity, 'local-equivalent');
+  assert.equal(g3Store.compatibility, 'compatible', '所选本地实现不依赖 unknown 能力');
+  const r = await runConformance('DocumentStore', g3Store); assert.ok(r.results.every((x) => x.ok));
+  assert.equal(createReferenceAdapter('Scheduler', 'G3', TIER_CAPABILITIES.G3).name, 'on-open-catchup');
+  assert.equal(createReferenceAdapter('RealtimeChannel', 'G3', TIER_CAPABILITIES.G3).name, 'server-duplex');
+  const probed = { ...TIER_CAPABILITIES.G3, network: { outbound: true, inbound: true } };
+  const g3Probed = createReferenceAdapter('DocumentStore', 'G3', probed);
+  assert.equal(g3Probed.name, 'http-document-store');
+  assert.equal(g3Probed.compatibility, 'compatible');
 });
 
 test('Transactional Outbox：at-least-once、稳定幂等键、按聚合保序、恢复补做、重复投递去重、死信', () => {

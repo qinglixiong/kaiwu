@@ -1,0 +1,60 @@
+{
+  "$schema": "a10/appearance@1",
+  "component": "popover",
+  "recipe": "default",
+  "anatomy": [
+    "root",
+    "content"
+  ],
+  "states": {
+    "default": {
+      "root.bg": "var(--color-bg-raised)",
+      "root.fg": "var(--color-text-primary)",
+      "root.border": "var(--color-border-hairline)"
+    },
+    "hover": "not-applicable",
+    "active": "not-applicable",
+    "focus-visible": {
+      "root.outline": "var(--color-border-focus)"
+    },
+    "disabled": "not-applicable",
+    "selected": "not-applicable",
+    "invalid": "not-applicable",
+    "loading": "not-applicable"
+  },
+  "sizes": {
+    "sm": "not-applicable",
+    "md": {
+      "min-inline-size": "calc(var(--space-inset-lg) * 12)",
+      "max-inline-size": "var(--size-panel-sm)",
+      "padding": "var(--space-inset-sm)"
+    },
+    "lg": "not-applicable",
+    "xs": "not-applicable",
+    "xl": "not-applicable"
+  },
+  "tone": {
+    "brand": {
+      "bg": "var(--color-bg-raised)",
+      "fg": "var(--color-text-primary)"
+    }
+  },
+  "tokens": [
+    "--popover-bg",
+    "--popover-border",
+    "--popover-radius",
+    "--popover-shadow",
+    "--popover-padding",
+    "--popover-font",
+    "--popover-min-inline",
+    "--popover-max-inline",
+    "--popover-max-block"
+  ],
+  "layout": {
+    "display": "flex",
+    "radius": "var(--radius-surface)",
+    "font": "var(--text-body)",
+    "shadow": "var(--elevation-overlay)",
+    "z-index": "var(--z-popover)"
+  }
+}
