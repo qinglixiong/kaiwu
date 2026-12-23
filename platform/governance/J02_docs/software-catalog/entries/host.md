@@ -42,6 +42,7 @@
 | 命名空间 | 来源模块 |
 |---|---|
 | `compositionRoot` | `platform/host/C05_composition_root/src/index.mjs` |
+| `scheduler` | `platform/host/C04_scheduler/src/index.mjs` |
 | `kernel` | `platform/host/F07_kernel_capability/src/index.mjs` |
 
 ## 对外契约（providesApis）

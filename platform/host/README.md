@@ -18,7 +18,7 @@
 ## 怎么用
 
 - **项目按需选用**：项目是主体，本系统是可复用平台能力；需要时在 `projects/<id>/project.json` 的 `systems` 中声明 `host`（门禁 R-ARCH-08 校验；源码引用必须声明对应系统；`runtime: host`（含缺省）须声明 `host`）。
-- **代码入口（系统门面）**：项目经 `#platform/host` 按层命名空间取用，例如 `import { compositionRoot, kernel } from '#platform/host'`；门面入口 `platform/host/index.mjs`，平台层间依赖仍走 `#层码` 正门。
+- **代码入口（系统门面）**：项目经 `#platform/host` 按层命名空间取用，例如 `import { compositionRoot, scheduler, kernel } from '#platform/host'`；门面入口 `platform/host/index.mjs`，平台层间依赖仍走 `#层码` 正门。
 - **改能力**：先改 `governance/J02_docs/software-catalog/catalog.json` 与对应契约，再跑 `node platform/quality/J06_scripts/脚本/检查全部.mjs --fix`。
 
 ## 适用场景
