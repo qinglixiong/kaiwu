@@ -19,7 +19,7 @@
 
 ## 安全能力声明（S71B 安全轴，详表见 `security-projection.md`）
 
-数据源适配器必须与查询/事务能力并列声明 `security` 能力（缺声明视为 L0 且不可直连浏览器）：
+数据源适配器必须与查询/事务能力并列声明 `security` 能力（缺声明视为 L0；字段是**事实描述与风险告知素材**，不做价值判断、不做门禁）：
 
 - `rowSecurity`: `none | native-rls | external-policy`
 - `credentialScope`: `db-wide | db-per-tenant | per-user-token | service-only`
@@ -27,7 +27,7 @@
 - `directFromBrowser`: `allowed-with-user-token | readonly-public-only | forbidden`
 - `authIntegration`: `none` 或具体信任链（如 `postgrest-jwt` / `baas-auth`）
 
-Turso 标 `rowSecurity: none`、`credentialScope: db-wide|db-per-tenant`、`directFromBrowser: readonly-public-only|forbidden`；按用户/角色控权由服务端裁决。能力字段语义、授权模型三选一与 R1–R5 规则见 [`security-projection.md`](./security-projection.md)，数据端分级 L0–L3 同见该契约 §一。
+Turso 标 `rowSecurity: none`、`credentialScope: db-wide|db-per-tenant`、`directFromBrowser: readonly-public-only|forbidden`；纯静态按用户/角色控权时由平台自动裁成单机版（本机集合 + `local-policy`，默认）或交付到有服务端的更高档位（`server-policy`），不报开发者错；凭据暴露只生成“运行环境风险告知”。能力字段语义、平台派生授权模型、R1–R5 与风险告知见 [`security-projection.md`](./security-projection.md)，数据端分级 L0–L3 同见该契约 §一。
 
 ## 行为条款
 - where 只做简单等值过滤；cursor 游标分页优先于 offset。

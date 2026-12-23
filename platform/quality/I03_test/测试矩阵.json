@@ -881,7 +881,7 @@
       "adapter": "remote",
       "testFile": "platform/contracts/D08_port/tests/security-projection-contract.test.mjs",
       "status": "verified",
-      "note": "纯静态+BaaS/PostgREST RLS（L2/L3）+每用户短时 JWT：简单 CRUD ✅；R1 客户端凭据扫描失败；R5 会话矩阵",
+      "note": "纯静态+BaaS/PostgREST RLS（L2/L3）+每用户短时 JWT：简单 CRUD ✅；风险告知生成且不阻断；R5 会话矩阵",
       "traits": [
         "PT-05",
         "PT-06",

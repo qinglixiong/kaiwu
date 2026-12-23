@@ -9,7 +9,7 @@
 - 规则：`platform/governance/J03_rules/规则清单.md` 的 `R-PORT-01`～`R-PORT-03`；静态门禁 `platform/governance/J03_rules/门禁/检查可移植红线.mjs` 与基线 `platform/governance/J03_rules/门禁/可移植红线基线.json`；三形态契约测试 `platform/contracts/D08_port/tests/runtime-portability-contract.test.mjs`。
 - 特性：`PT-01-06`、`PT-01-07`、`PT-07-02`、`PT-07-03`、`PT-09-13`、`PT-09-14`、`PT-16-10`、`PT-16-11`（见 `platform/governance/J04_skills/技能/项目特性/references/特性库.md`）。
 
-一句话：**平台不承诺“什么都能零改码转”，最佳状态是业务代码零改；真实转换允许开发改业务代码、平台不偷偷改业务。三方叠加＝开发契约 × 构建选择 × 平台自动化：开发期按运行阶梯最低等级归置、多实例端口化、写用例元数据与 fallback、所有状态与重活外置；构建期选交付档/保留范围/目标画像，平台换适配器、生成本地替代、裁剪、进程内合成、校验并输出三份报告（转换计划/改码清单/转换报告），缺兜底处精确到文件函数给建议补丁由开发确认。**
+一句话：**开发只写开发契约（业务/端口使用/策略声明/测试，不写形态、不写裁决点、不写 fallback）；构建选场景与保留范围；平台自动裁剪、替换、生成门控与入口，任何档位 0 人工改码交付。平台报告只分自动替换/自动裁剪/平台缺口三类，缺口进平台待办，不推给项目改业务。**
 
 ---
 
@@ -33,57 +33,45 @@
 5. **事务不自动等于 T2**：单库短事务由远端数据库在数据库内部裁决（事务协调留在 T1 + T3 数据库，通过请求级连接/事务适配器执行），**不因为用了 transaction 就要求常驻进程**；只有跨多步长事务会话、需要进程态协调/长连接/本地盘等才触发 T2 或外置 Saga 编排。
 6. **升 T2 的真正触发**：长连接/WebSocket/流式长响应；本地盘/本地 SQLite 作为业务必需；常驻循环/后台 worker；超过目标平台 CPU/内存/时长上限的重计算；必须保留的进程态；原生二进制依赖；目标平台缺所需 API（如热铁盒无 crypto/Buffer/TextEncoder/setTimeout）且无法用垫片/替代满足。
 
-### 0.3 用例能力元数据（每个功能/用例必须声明，单一源）
+### 0.3 用例元数据：开发只写业务语义，平台派生运行/安全字段（单一源）
 
-每个用例/动作（`use case` / `action`）必须带运行等级标注与能力需求元数据；用例清单是**单一事实源**，构建与测试都读同一份（不再由构建脚本/文档各写一版）。
+开发只写业务契约：`id`、`uses`（命名端口实例）、`permission`、`scope`、事务单 store、幂等、一致性模式（按需）。用例清单仍是单一事实源（构建与测试同读），但**不再要求开发填写 `minTier/requires/authzModel/credentialExposure/fallback`**——这些由平台按 `uses` + 操作语义 + 目标档/数据端/策略文件推导并写回派生清单。
 
-| 字段 | 说明 |
-|---|---|
-| `id` | 用例唯一标识（如 `report.monthly.close`） |
-| `minTier` | 最低运行等级 `T0` / `T1` / `T2`（按 0.2 规则选最低可满足等级） |
-| `requires` | 能力需求：`storeKinds`（memory/indexeddb/sql/kv/objectStorage 等）、`auth`、`files`、`scheduling`、`streaming`、`idempotency`、`transaction`、`maxDuration`、`maxPayload`、`runtimeApis`（crypto/encoding/timer/env 等） |
-| `effects` | 副作用类型（read / write / file / mail / payment / external-call 等） |
-| `permission` | 权限点（与 B07 意图词/角色一致） |
-| `resourceScope` / `authzModel` / `tenantKey` | 数据范围（own/tenant/role/public）/ 授权裁决模型（server/database-rls/token-scope）/ 租户键；与安全投影契约 §2.3 同源 |
-| `credentialExposure` | 凭据暴露面（none/public/user-token/service-key）；service-key 只允许服务端用例 |
-| `audit` | 是否需要审计及审计要点 |
-| `fallback` | 可选：目标平台不满足时的替代建议（换适配器 / 升 T2 / 外置 T3） |
+| 字段 | 谁写 | 说明 |
+|---|---|---|
+| `id` | **开发** | 用例唯一标识（如 `report.monthly.close`） |
+| `uses` | **开发** | 命名端口实例清单（`store:orders`、`file:receipts`、`integration:pay`、`queue:events`、`policy:backoffice`） |
+| `permission` / `scope` | **开发** | 业务权限点与数据范围语义（own/tenant/role/public） |
+| `transaction` | **开发** | 仅 `single-store`（跨 store 只能在 `consistency` 声明 `outbox/read-model/compensation`） |
+| `idempotent` / `consistency` | **开发**（按需） | 幂等语义与一致性模式；不写运行档位或裁决点 |
+| `minTier` | **平台派生** | 从 `uses` 类别 + 操作语义（写/事务/文件/定时/长任务/实时）推导所需运行等级 T0–T3 |
+| `requires` | **平台派生** | 端口实例所需能力并集（storeKinds/auth/files/scheduling/streaming/idempotency/transaction/maxDuration/maxPayload/runtimeApis） |
+| `authzModel` | **平台派生** | 按目标档 + 数据端：G0 → `local-policy`；G3/G4/G6 → `server-policy`；G1 RLS → `db-rls-policy`；公开只读 → `token-scope` |
+| `tenantKey` / `credentialExposure` / `audit` | **平台派生** | 从数据契约/策略文件/目标档推导；`service-key` 永不进客户端产物 |
+| `fallback` | **平台目录默认（不写进用例）** | 按端口类别默认：外部集成→记账/模拟或禁用；搜索→本地索引；定时→打开/手动；队列→本机队列；实时→本机广播并裁跨机；文件→OPFS；等 |
 
-示例（用于 4.7 门店月结报表）：
+开发写的一个用例（无形态、无安全裁决点、无 fallback）：
 
 ```json
 {
-  "id": "report.monthly.close",
-  "minTier": "T1",
-  "requires": {
-    "storeKinds": ["sql", "objectStorage"],
-    "auth": ["session"],
-    "files": ["objectStorage"],
-    "scheduling": ["external-tick"],
-    "idempotency": true,
-    "transaction": true,
-    "maxDuration": 10000,
-    "maxPayload": 65536,
-    "runtimeApis": ["crypto", "encoding"]
-  },
-  "effects": ["read", "write", "file"],
-  "permission": "report.close",
-  "resourceScope": "tenant",
-  "authzModel": "server",
-  "tenantKey": "tenantId",
-  "credentialExposure": "none",
-  "audit": true,
-  "fallback": ["sqlite→remote-sql", "external-tick→平台cron/外置调度", "runtimeApis→平台垫片"]
+  "id": "order.create",
+  "uses": ["store:orders", "integration:pay"],
+  "permission": "order.create",
+  "scope": "tenant",
+  "transaction": "single-store",
+  "idempotent": true
 }
 ```
 
-### 0.4 构建期汇总与 fail-fast
+平台派生（G4）：`uses` → `minTier:T1?`/`requires`、`store:orders→Postgres`、`integration:pay→真实适配器`、`policy→server-policy`；G0 单机版：`store:orders→IndexedDB 命名集合`、`integration:pay→记账模式`、`policy→local-policy`、`session→local-realm`；若 G0 保留范围不含 `orders`，该用例自动裁剪并生成门控。
 
-- 构建时读取剖面内**所有用例的 `minTier` 与 `requires`**，汇总得到 `maxTier = max(minTier)` 与合并后的能力需求（并集/最大值）；再与目标平台画像的 `provides/limits` 比对。
-- 不满足即 **fail-fast + 替代建议**（三选一：换适配器，如 sqlite→远端库/KV、fs→对象存储；升 T2 常驻；外置 T3 服务/作业），不允许静默降级。
-- 事务需求只合并到数据库能力与事务适配器；不因 `transaction: true` 自动升 T2（见 0.2-5）。
-- 目标画像的未实测能力标 `unknown`，不得当作 `provides`。
-- 用例安全字段（`permission/resourceScope/authzModel/tenantKey/credentialExposure/audit`）一并由构建读取；`usecase authzModel ⊆ target supports` 不满足即 fail-fast，规则 R1–R5 见 [`security-projection.md`](./security-projection.md) §三。
+### 0.4 构建期汇总与平台处理（不报开发者错；不设改码清单）
+
+- 构建读取派生清单（开发字段 + 平台补齐的 `minTier/requires`），汇总 `maxTier = max(minTier)` 与能力并集，与目标画像 `provides/limits` 比对。事务只合并到数据库能力；`transaction` 不自动升 T2。
+- **平台自动处理**：目标档不支持的用例 → 自动裁剪该用例（模块全裁则模块不进）；可替代端口 → 按全档位适配器目录（§零-B/§零-C.6）自动换本地实现/记账模拟/本地索引/本机队列/进程内 rpc；页面/路由/菜单由平台生成的能力清单门控（默认置灰 + 系统说明），不是白屏、不静默降级。
+- **平台缺口**：目标档某端口/安全适配器在目录中无默认实现 → 输出“平台缺口清单：端口 X 在档位 Y 无默认实现”，进平台待办补适配器；不改业务代码、不要求开发者改。
+- 项目级 `sharing` 语义（`local | shared | multi-tenant`）与 `offline` 用于自动裁剪并标注“单机版”（共享/多租户模块出 G0 单机版时自动裁掉）；这是裁剪结果，不是安全否决。
+- 目标画像未实测能力标 `unknown`，不得当作 `provides`。派生安全字段与授权模型同 [`security-projection.md`](./security-projection.md) §二/§三。
 
 ## 零-B、能力阶梯 G0–G6 与调转链路（整体交付档位；开发时不定形态，只把调转成本降到最低）
 
@@ -97,20 +85,20 @@ T0–T3 描述单个请求的运行等级；G0–G6 描述一个项目的整体�
 | **G3** | 请求级云函数 | 静态 + 请求级无状态函数（同源热铁盒或跨域云函数） | 远端 DB/KV/对象存储；JWT 或外置会话表；`/tick` 外部触发 | 热铁盒 `.node.js` / Lambda 类 |
 | **G2** | 边缘函数 | 静态 + 边缘函数（API 更窄） | HTTP 数据端；无 fs/SQLite；包体/CPU 更小 | Workers 类 |
 | **G1** | 纯静态 + 托管 BaaS | 无自写后端 | BaaS 数据（RLS）+ Auth + Storage；库策略裁决 | 静态 + Supabase/Firebase/PocketBase 类 |
-| **G0** | 纯静态本机 | 无后端、无共享库 | IndexedDB/OPFS；本机口令或免登录；单机单人 | `client-only` 静态/本机打开/桌面壳 |
+| **G0** | 纯静态本机 | 无后端、无共享库 | IndexedDB/OPFS；本机账户（local-realm）+ 本机角色（local-policy）；可单机多操作员 | `client-only` 静态/本机打开/桌面壳 |
 
-### 0-B.1 降档链路（保留 / 换掉 / 会断 / 接缝 / 平台动作 / 业务改动量）
+### 0-B.1 降档链路（保留 / 换掉 / 会断 / 接缝 / 平台动作 / 0 人工改码）
 
-| 换挡 | 零改动保留 | 必须换（适配器/画像） | 会断的能力与处置 | 依赖接缝 | 平台动作 | 业务/界面改动量 |
+| 换挡 | 零改动保留 | 必须换（适配器/画像） | 会断的能力与处置 | 依赖接缝 | 平台动作 | 平台处理（0 人工改码） |
 |---|---|---|---|---|---|---|
-| **G6→G5** | 全部业务/页面/库 | 部署布局拆静态包+API 包；反代同源或跨域 CORS/Bearer | SSR 若在 API 进程仍可用；Cookie 改跨域或走反代 | 页面不依赖同进程渲染；API 基址由画像注入 | 生成两包、反代/CORS、凭证模式 | **0**（只改交付档） |
-| **G5→G4** | 全部业务/页面 | 本机 SQLite/文件/会话/缓存 → 远端 DB/对象存储/外置会话缓存；进程内锁 → DB 约束/乐观锁 | 本机盘、SQLite、单实例内存、进程内锁 | 数据/文件/会话/缓存全走端口；无模块状态；写带版本/幂等键 | 选适配器、迁移脚本、连接/密钥注入、健康检查 | **0 业务**（换绑定+迁移） |
-| **G4→G3** | 全部用例/页面/契约 | `server.mjs` → 平台生成 `handler.mjs`；连接池→无状态 HTTP/短连接；会话→JWT 或外置表；cron→`/tick`；WebSocket→外置实时/轮询 | 常驻进程、长连接、超时/内存单请求、本地盘、进程内定时、缺 Node API（热铁盒无 crypto/Buffer/timer） | 薄入口、无进程态、outbox+tick、幂等、垫片、请求有界 | 生成函数入口/垫片、能力校验 fail-fast、外部触发配置、画像 | **0～少量**（仅单请求超长需拆批；按批写则 0） |
-| **G3→G2** | 业务/页面 | Node 垫片→Web API/平台垫片；仅 HTTP 出站；包体收紧 | Buffer/部分 crypto/Node timer/大包体/长 CPU；直连 TCP 库不行→HTTP 数据端 | 统一垫片；HTTP 数据适配器；无 TCP 驱动 | 禁引擎校验、包体/CPU 预算检查 | **0**（前提 G3 已守红线） |
-| **G3/G2→G1** | 页面/纯领域 | 自写 API→BaaS SDK/HTTP；认证→BaaS Auth；授权→RLS/规则；文件→Storage 策略 | 服务端密钥调用、多步事务、复杂业务规则、第三方集成须裁掉或保留最小函数；模型须适配 RLS | 授权模型显式声明；业务无“只有服务端能做”的隐含假设 | 校验数据端 L2/L3 + 每用户令牌；不满足 fail-fast；越权测试 | **高**（缩到标准 CRUD+规则，非零改） |
-| **G1→G0** | 页面/纯领域 | 远端数据→IndexedDB；Auth→本机口令/免登录 | 多人共享、跨设备同步、服务端裁决、支付/邮件全部消失；单机单人 | 数据端口；预留 `userId/tenantId/version`；纯函数计算 | 生成静态包；本机适配器绑定；输出功能降级清单 | **高**（功能降级，预期内） |
+| **G6→G5** | 全部业务/页面/库 | 部署布局拆静态包+API 包；反代同源或跨域 CORS/Bearer | SSR 若在 API 进程仍可用；Cookie 改跨域或走反代 | 页面不依赖同进程渲染；API 基址由画像注入 | 生成两包、反代/CORS、凭证模式 | **0 人工改码**（只改交付档） |
+| **G5→G4** | 全部业务/页面 | 本机 SQLite/文件/会话/缓存 → 远端 DB/对象存储/外置会话缓存；进程内锁 → DB 约束/乐观锁 | 本机盘、SQLite、单实例内存、进程内锁 | 数据/文件/会话/缓存全走端口；无模块状态；写带版本/幂等键 | 选适配器、迁移脚本、连接/密钥注入、健康检查 | **0 人工改码**（换绑定+迁移） |
+| **G4→G3** | 全部用例/页面/契约 | `server.mjs` → 平台生成 `handler.mjs`；连接池→无状态 HTTP/短连接；会话→JWT 或外置表；cron→`/tick`；WebSocket→外置实时/轮询 | 常驻进程、长连接、超时/内存单请求、本地盘、进程内定时、缺 Node API（热铁盒无 crypto/Buffer/timer） | 薄入口、无进程态、outbox+tick、幂等、垫片、请求有界 | 生成函数入口/垫片、自动拆批/外置触发/平台缺口清单 | **0 人工改码**（超长请求自动拆批 tick） |
+| **G3→G2** | 业务/页面 | Node 垫片→Web API/平台垫片；仅 HTTP 出站；包体收紧 | Buffer/部分 crypto/Node timer/大包体/长 CPU；直连 TCP 库不行→HTTP 数据端 | 统一垫片；HTTP 数据适配器；无 TCP 驱动 | 禁引擎校验、包体/CPU 预算检查 | **0 人工改码** |
+| **G3/G2→G1** | 页面/纯领域 | 自写 API→BaaS SDK/HTTP；认证→BaaS Auth；授权→RLS/规则；文件→Storage 策略 | 服务端密钥调用、多步事务、复杂业务规则、第三方集成须裁掉或保留最小函数；模型须适配 RLS | 策略声明不绑裁决点；业务无“只有服务端能做”的隐含假设 | 校验数据端 L2/L3 + 每用户令牌；裁掉非 RLS/复杂模块并门控；越权测试 | **0 人工改码**（自动裁剪/替换，功能缩水） |
+| **G1→G0** | 页面/纯领域 | 远端数据→IndexedDB；Auth→本机账户/免登录 | 多人共享、跨设备同步、真实支付/邮件消失；本机多操作员（local-realm+local-policy）保留 | 数据端口；预留 `userId/tenantId/version`；纯函数计算 | 生成静态包；本机适配器绑定；输出裁剪/失去功能清单 | **0 人工改码**（自动裁剪到单机版，功能降级） |
 
-**反向升档（G0→G6）的预留要求**：实体第一天带 `id/userId/tenantId/version/createdAt/updatedAt`（可空）；数据只走端口、页面不直接调 IndexedDB；计算写成纯函数；写操作从第一天带幂等键与 outbox/任务记录；授权模型可切（RLS↔服务端）；外部调用全收进端口；入口永远是平台生成的薄壳。升档只许“加适配器/加作业/加外置服务”，不得把临时状态、隐式定时或平台 API 写进业务。
+**反向升档（G0→G6）的预留要求**：实体第一天带 `id/userId/tenantId/version/createdAt/updatedAt`（可空）；数据只走端口、页面不直接调 IndexedDB；计算写成纯函数；写操作从第一天带幂等键与 outbox/任务记录；策略声明不绑裁决点（平台可切 local-policy/server-policy/db-rls-policy）；外部调用全收进端口；入口永远是平台生成的薄壳。升档只许“加适配器/加作业/加外置服务”，不得把临时状态、隐式定时或平台 API 写进业务。
 
 ### 0-B.2 关键能力 × 档位矩阵
 
@@ -128,7 +116,7 @@ T0–T3 描述单个请求的运行等级；G0–G6 描述一个项目的整体�
 | 缓存 | 进程内存 | 进程/外置 | 外置缓存 | 外置缓存/KV | KV/HTTP 缓存 | BaaS 缓存 | 本机内存/IndexedDB |
 | 外部集成（邮件/支付/AI） | 服务端 | 服务端 | 服务端 | 服务端函数 | 服务端（若可用） | BaaS 函数/外部 | 不可（公开无密钥 API 除外） |
 
-### 0-B.3 项目类型落点与低档下限（低于下限须说明失去什么并 fail-fast）
+### 0-B.3 项目类型落点与低档下限（低于下限时平台自动裁剪、标注失去功能或列平台缺口）
 
 | 项目类型 | 历史例子 | 最舒服档 | 最低可到 | 降不下去的坎 |
 |---|---|---|---|---|
@@ -142,18 +130,18 @@ T0–T3 描述单个请求的运行等级；G0–G6 描述一个项目的整体�
 | 内部审批表单 | 轻审批/收集 | G3/G1 | G1（BaaS RLS） | 只有简单 CRUD 可到 G1 |
 | 大文件/图片处理 | 素材/相册 | G4 worker | **G3**（端侧压缩+对象存储+tick） | 重处理不能靠云函数单请求 |
 
-> 判定口径：多数真实项目最低只能到 G3；G0/G1 只适合公开内容、单机个人或标准 CRUD。项目要求低于下限时，须在换挡影响报告写明失去的能力并 fail-fast；平台不宣称“什么都能转”。
+> 判定口径：多数真实项目最低只能到 G3；G0/G1 适合公开内容、本机多操作员、单机个人或标准 CRUD。项目要求低于下限时，平台自动裁剪共享/强外部模块并在报告写明失去功能；若目录缺实现则列平台缺口，不报开发者错。
 
 ### 0-B.4 平台能力条款（把调转成本最低变成平台能力）
 
-1. **端口插座库**：数据、认证、授权、文件、缓存、队列、邮件、时钟、随机、日志、配置、支付、AI 网关各端口有统一定义、契约测试与各档适配器，至少覆盖 G6–G3；G2/G1/G0 标注有无实现与替代（读模型、外部触发、本机适配器），缺能力不得静默降级。
+1. **端口插座库**：数据、认证、授权、文件、缓存、队列、邮件、时钟、随机、日志、配置、支付、AI 网关各端口有统一定义、契约测试与全档位适配器目录（§0-C.6，G0–G6 每格有默认实现或裁剪规则）；目录缺项=平台缺口，不得静默降级。
 2. **统一 `ctx`**：`config / secrets / clock / ids / rng / logger / auth / ports` 只由平台注入；业务不自行取环境或连接。
 3. **目标平台画像**：每个目标声明 G0–G6 档位上限与安全能力（processModel、persistentFs、nodeSqlite、outboundHttp、websocket、cronTrigger、npmDeps、crypto/encoding、时长/内存/包体上限、数据端 L0–L3）。
-4. **构建投影引擎**：读 traits + 用例元数据 → 汇总 `maxTier/requires` → 对照画像 fail-fast + 替代建议 → 自动选适配器 → 生成入口（`server.mjs`/`handler.mjs`/边缘入口/tick）→ 生成配置（API 基址、同源/跨域、CORS、Cookie/Bearer、密钥注入、路由重写、上传布局）→ 按声明闭包裁剪 → 出段清单/指纹/SBOM。
-5. **换挡影响报告（四栏，验收硬口径）**：每次切档必须输出 **零改动（自动换）/ 自动迁移（需跑迁移脚本）/ 需改业务（列到文件与行）/ 不支持（给替代方案）**，并写明降档后失去什么。
-6. **“换挡 diff 归零”门禁**：同一项目在 G6→G5→G4→G3→G2 之间切换时，`modules/` 与 `shared/ui/` 的 diff 必须为空，只允许 `deliveries/`、适配器绑定与生成产物变化；业务/界面出现改动即报红，指出是漏端口还是能力越界。
-7. **全档位三形态测试 + 越权测试**：业务契约测试在每个目标档位跑（常驻/函数模拟/边缘/纯前端模拟），并跑跨用户/跨租户/改 role/无过期重放 token/直连库/RLS 回归。
-8. **脚手架**：生成标准目录骨架，内置端口目录、空适配器绑定、用例元数据与 `deliveries/g*.json` 示例，从第一天可调转。
+4. **构建投影引擎**：读 traits + 开发契约并由平台派生用例 `minTier/requires` → 自动选适配器/本地替代/裁剪 → 生成入口（`server.mjs`/`handler.mjs`/边缘入口/tick）与配置（API 基址、同源/跨域、CORS、Cookie/Bearer、密钥注入、路由重写、上传布局）→ 按保留范围裁剪并生成能力门控 → 出段清单/指纹/SBOM；目录缺项=平台缺口。
+5. **换挡影响报告（验收硬口径）**：每次切档只输出 **自动替换 / 自动裁剪 / 平台缺口** 三类清单，并写明降级影响与失去的功能；不设“需改业务/改码清单”。
+6. **“0 人工改码”门禁（升级原换挡 diff 归零）**：同一提交不改源码可构建所有选定交付档与保留范围；构建前后 `git diff` 为空，`modules/` 与 `shared/ui/` 摘要跨档一致；只允许 `deliveries/`、适配器绑定与生成产物变化；平台缺口非 0 不得声称全档位支持。
+7. **全档位三形态测试 + 权限测试**：业务契约测试在每个目标档位跑（常驻/函数模拟/边缘/纯前端模拟）+ 降级冒烟；G0 跑 local-policy 本机多账户测试；共享档跑 server-policy/RLS 越权回归。
+8. **脚手架**：只生成业务骨架 + 策略声明 + 端口使用 + 能力中立页面 + 测试；用例元数据留空由平台分析填充；`deliveries/g*.json` 只命名场景与保留范围。
 
 ### 0-B.5 开发标准：目录、分层、写法与验收（S80 脚手架规范沿用）
 
@@ -169,90 +157,128 @@ projects/<id>/
 
 - **入口**：`server.mjs` 只保留平台生成的薄入口（<30 行），不放业务动作。
 - **依赖方向**：入口 → 用例 → 领域/端口；适配器实现端口，业务不得 import 适配器；端口引用平台标准定义。
-- **用例签名**：`run(input, ctx)` + 元数据（`minTier/requires/permission/resourceScope/authzModel/tenantKey/audit/fallback`）。
+- **用例签名**：`run(input, ctx)` + 业务元数据（`id/uses/permission/scope/transaction/idempotent/consistency`）；`minTier/requires/authzModel/tenantKey/audit/credentialExposure/fallback` 由平台派生，开发不写。
 - **写作八条**：①一处一能力、入口 <30 行；②禁形态分支与环境对象（`process.env`/`NODE_ENV`/平台判断）；③无模块级可变状态；④写操作幂等+版本+权限；⑤长任务任务记录+分段；⑥文件签名直传；⑦命名分层按本目录；⑧页面/领域纯函数，不直接碰数据/网络。
-- **验收检查点**：多档 `deliveries` 可构建；换挡 diff 归零；门禁 0 违规；三形态+越权测试全绿；影响报告“需改业务”为 0（非 0 须说明并回到写法修正）。
+- **验收检查点**：多档 `deliveries` 与保留范围可构建；0 人工改码（源码 diff 为空）；门禁 0 违规；三形态+降级冒烟+本机/服务端/RLS 权限测试全绿；平台缺口为 0 才可声称全档位支持。
 - **存量差距（记入 S80，不本批改代码）**：`projects/storefront/server.mjs` 现 116 行，把 `products.list`/`orders.save` 等业务动作写在入口并用 `ctx.db` 读 `data/*.json`；标准路径是业务动作迁入 `modules/business/*/usecases/`、数据读走端口适配器进 `adapters/`、入口变薄壳。S80 样板/迁移卡按此整改并保留行为测试。
 
 
-## 零-C、三方契约与转换编译器（多实例、多身份、多服务 → 最低档；不承诺零改码）
+## 零-C、开发契约 × 构建选择 × 平台自动化（任意档位 0 人工改码）
 
-### 0-C.1 三方叠加与度量（口径修正）
+### 0-C.1 三方叠加与目标（S71C 修订）
 
-- **开发契约**（开发前/中定好，使项目可降档）× **构建选择**（交付档 G6–G0 + 保留范围 + 目标画像）× **平台自动化**（换适配器/生成入口与配置/裁剪/进程内合成/校验/报告）。平台不擅自改业务；缺兜底时输出**改码清单**（精确到文件+函数+建议补丁）由开发确认。
-- **最复杂→最简单的定义**：选最低档（如 G0）+ 保留范围（clients/modules/routes）；平台把保留范围内能保留的能力用替代适配器/本地实现/进程内合成跑通，不能保留的按能力标识安全退化（禁用+说明），不是白屏或静默降级；一定做不到的能力明说。
-- **度量**：零改码覆盖率（保留范围内平台自动处理、业务零改的能力 / 全部能力）+ 改码清单精确度 + 降级影响；不承诺 100%。常用路径接近 100%，冷门/强外部能力明码标价要改。
-- **能力退化**：用例/模块把可用能力写入 `ctx.capabilities`（如 `payment.real`、`sync.remote`、`auth.sso`）；界面只按能力标识降级（标准 `<CapabilityGate>`/文案），禁止写平台分支（`if (isHotbox)`）。
+- **开发只写开发契约**：领域/用例/页面、端口使用（`uses` 命名实例）、数据契约、声明式业务策略（角色/权限/数据范围/字段脱敏）、能力中立界面、测试。开发**不思考**部署形态、云函数/常驻、授权裁决点、降级策略、目标平台。
+- **构建选场景**：选交付档（G6–G0）+ 保留范围（clients/modules/routes）+ 目标画像；`deliveries/` 只命名场景与保留范围。
+- **平台自动化**：裁剪 = 构建期平台处理（允许平台生成/裁剪代码，不是人改）；平台换适配器、生成本地实现/门控/入口/配置、跑测试、输出报告。**任何档位 0 人工改码**是硬目标：只要按开发契约写，构建前后同一提交不改源码即可交付；做不到的记为**平台缺口**（平台待办补适配器），不推给项目改业务。
+- **平台报告只有三类**：**自动替换**（换适配器/本地实现/进程内合成）、**自动裁剪**（用例/模块不进该档并生成门控）、**平台缺口**（目录缺实现，进平台待办）。不再有“改码清单/需改业务”一栏。
+- **能力门控**：平台按包含/裁剪清单生成 `ctx.capabilities` 与 `<CapabilityGate>`（默认置灰 + 系统生成说明“该功能在单机版未包含”）；UI 只按能力标识退化，不写平台分支。
+- **度量**：0 人工改码达成率（选定交付档与保留范围内无需人改代码即交付）、平台缺口数、降级影响（裁掉/替换/失去的功能）。
 
 ### 0-C.2 项目清单 v2（多实例建模；无全局默认库/默认认证）
 
-`project.json` 升级 schema v2：`clients / modules / services（模块部署分组） / stores[] / kv[] / files[] / search[] / identities[]（realm：SSO、设备令牌、会员 OTP、M2M、本机、管理员） / policies[]（RBAC、ABAC/门店范围、ownership、platform-admin、fieldMask 多模型策略文件） / integrations[]（每项带 fallback） / capabilities / deliveries`。访问必须写实例名（`ctx.store('orders')`、`ctx.kv('redis')`），无默认库/默认认证。
+`project.json` schema v2：`clients / modules / services（模块部署分组） / stores[] / kv[] / files[] / search[] / identities[]（realm：SSO、设备令牌、会员 OTP、M2M、本机、管理员） / policies[]（RBAC、ABAC/门店范围、ownership、platform-admin、fieldMask 多模型策略文件） / integrations[] / capabilities / deliveries`。访问必须写实例名（`ctx.store('orders')`、`ctx.kv('redis')`），无默认库/默认认证。
 
 | 建模面 | 规则 |
 |---|---|
 | 多源 | 每个 store/kv/file/search/integration 有 `name/kind/engine/authority/security`；用例 `uses` 点名；事务只在一个 store 内；跨 store 仅允许 `outbox` / `read-model` / `compensation`；本地+远端混合声明 `authority`、outbox、冲突策略；跨源 join 写成用例纯函数或读模型，不写进业务 SQL |
-| 多身份/多权限 | `identities[]` 各声明登录方式/令牌形态/principal/租户键来源；统一管道 `resolvePrincipal → resolveTenant → authorize(policy, action, resource) → execute → audit`；多权限体系=多份声明式策略文件，同一 `authorize` 入口按用例 `policy` 选；服务间调用独立 `service-token`；禁 `if(role)`；字段级权限由策略 `fieldMask` 声明、序列化层裁剪 |
+| 多身份/多权限 | `identities[]` 各声明登录方式/令牌形态/principal/租户键来源；策略统一走 `authorize(policy, action, resource)` 同一接口，多策略文件由平台按用例 `policy` 与目标档选适配器（`local-policy` / `server-policy` / `db-rls-policy`）；服务间调用独立 `service-token`；禁 `if(role)`；字段级权限由策略 `fieldMask` 声明、序列化层裁剪 |
 | 多服务 | 服务只是模块部署分组；服务间只走 `rpc` 端口，实现分 `http`（跨服务）与 `in-process`（同进程）；低档位平台自动改绑 `in-process`（模块化单体），拆合守恒；模块边界=目录边界，不 import 对方内部文件 |
-| 兜底授权 | 每个集成/端口在用例元数据写 `fallback`（`local-emulate \| mock \| disable \| fail`）；没写 fallback 且目标档不支持 → 进改码清单，不静默替代 |
+| 项目级语义 | `sharing: local \| shared \| multi-tenant`、`offline: true` 是业务事实，用于平台自动裁剪并在交付中标注“单机版”；不是安全否决 |
 
-### 0-C.3 用例元数据增补（与 0.3、安全投影同源）
+### 0-C.3 用例最小必写集（开发写业务语义）
 
-在 `minTier/requires/effects/permission/resourceScope/authzModel/tenantKey/audit/fallback` 基础上增补：
-
-| 字段 | 说明 |
-|---|---|
-| `uses` | 端口实例清单，如 `["store:orders","integration:pay","queue:events"]` |
-| `consistency` | `{ mode: strong \| outbox \| read-model \| compensation \| best-effort, scope }`；`strong` 只允许单 store，跨 store 强事务不允许 |
-| `policy` | 所选策略文件名（对应 `policies[]`）；授权模型 `authzModel` 仍与安全投影对齐 |
-| `fallback` | `{ 能力/端口实例 → local-emulate \| mock \| disable \| fail }`；缺失且不支持即改码项 |
-
-示例：`order.create` = `minTier:T1`, `uses:["store:orders","integration:pay","queue:events"]`, `consistency:{mode:"strong",scope:"store:orders"}`, `policy:"backoffice-rbac"`, `tenantKey:"orgId"`, `fallback:{"integration:pay":"mock","store:orders->local":"local-collection:orders"}`。
-
-### 0-C.4 转换编译器（平台新增能力；S72/S77 落地）
-
-流水线：能力图（模块/用例→端口实例→身份域→策略→集成）→ 保留范围（clients/modules/routes）→ 目标画像 → 适配器目录求解（`full / approximate / degraded / unavailable` 保真度）→ 自动绑定 / 本地集合 / local-realm / local-policy / 进程内 rpc / mock / disable → 裁剪 → 跑业务测试 + 降级冒烟 + 越权测试 → 输出三份报告。求解硬规则：同名映射只在用例声明 `fallback` 且目标适配器通过契约测试时成立；跨存储强一致不假装事务（只走 outbox/best-effort/禁用）；真实支付/短信/开票/M2M 只允许 mock/disable/需改码；敏感凭据过安全投影 R1–R5；`unknown` 不当 provides。
-
-| 报告 | 内容 |
-|---|---|
-| `conversion-plan.json` | 每能力/端口实例的判定（自动直用/换适配器/本地模拟/进程内合成/退化禁用/需改码）、保真度、保留范围、失去的能力 |
-| `change-request.md` | 需开发改的项：精确到文件+函数+建议补丁、为什么（缺 fallback/跨库强事务/SQL join/大报表/写死角色等） |
-| `conversion-report.md` | 零改码覆盖率、改码清单精确度、降级影响、失去的功能、风险与替代建议 |
-
-**多交付档并存**：同一项目可同时有多份 `deliveries/*.json`（如总部 G4 + 门店 G0 + 会员 G3），一份源码多次构建；每份交付档独立跑投影与报告，换挡 diff 归零门禁逐档校验 `modulesDigest/uiDigest`。
-
-### 0-C.5 验收走查：连锁门店 SaaS（多库多身份多服务）→ G0 单机门店版
-
-构建选择：`tier:"G0"`，保留 `pos` 客户端 + `cashier / inventory-local / report-mini`；stores 保留 `orders/local` 映射本地集合、`member/report-ro` drop；identities 仅保留本机 realm（SSO/会员/M2M/管理员 drop）；policies 降 `local-policy`（单租户单店本机角色，字段脱敏保留）；`services: collapse-in-process`、`rpc: in-process`、`files: OPFS/IndexedDB`；integrations 按 fallback `mock`（支付）或 `disable`（短信/邮件/税控/物流/地图/AI）。
-
-| 能力（约 24 项判定） | G0 落地 | 判定 |
+| 字段 | 谁写 | 说明 |
 |---|---|---|
-| 订单/库存 Postgres 权威库 | IndexedDB 命名集合，纯函数过滤排序分页 | 自动（契约满足时） |
-| 门店本地 SQLite | 合并进 IndexedDB 集合 | 自动 |
-| 会员/内容 Turso | 保留范围外 drop 或只读本机集合 | 自动（范围外） |
-| 报表只读副本 | 本地小数据纯函数计算 | 自动（小数据） |
-| 跨库事务（订单+库存+事件） | 单库本地事务，跨集合 best-effort + outbox | 自动（元数据声明 best-effort） |
-| Redis 缓存 | 本机缓存集合 | 自动 |
-| 对象存储票据 | OPFS/IndexedDB blob + 导出 | 自动（小文件） |
-| 搜索索引 | 本地前缀/包含索引 | 自动（小数据） |
-| 员工 OIDC/SSO | 禁用，本机 realm 登录 | 自动（UI 按能力标识） |
-| 收银员账号/角色 | 本机账号 + local-policy | 自动 |
-| POS 设备令牌 | 合并进本机身份 | 自动 |
-| 会员登录（手机号）/会员 ownership | 保留范围外 drop | 自动（范围外） |
-| M2M/平台管理员 | 不存在/禁用 | 自动（范围外） |
-| RBAC 后台权限点 | local-policy 角色映射 | 自动 |
-| 门店/区域 ABAC | 单店全部 | 自动（降级） |
-| 字段脱敏（成本价/手机号） | 本地策略 fieldMask | 自动 |
-| 租户隔离 | 单租户本机 | 自动 |
-| 业务 API 服务 | 前端同进程用例调用（in-process rpc） | 自动 |
-| 认证服务 / 作业 worker / 调度器 cron | local realm；本机任务队列手动/空闲触发；打开时检查待办 | 自动（长任务降级） |
-| 实时推送 WebSocket | 禁跨机；同机多标签 BroadcastChannel | 自动（失去跨机实时） |
-| 支付（真实扣款） | 声明 fallback → mock；未声明 → 改码 | 自动/需改码（1 处声明） |
-| 短信/邮件/税控/物流/地图/AI | fallback disable/mock；未声明 → 改码 | 自动/需改码 |
-| 报表引擎重 CPU / 大报表 | 端侧小报表；大报表禁用/改导出 | 需改码或失去（大报表） |
-| 导入导出 / 审计 / 数据迁移 / 备份 | 本地 File/OPFS、IndexedDB 审计、版本升级脚本、JSON 备份 | 自动 |
+| `id` | **开发** | 用例唯一标识 |
+| `uses` | **开发** | 命名端口实例（`store:orders`、`integration:pay`、`queue:events`、`policy:backoffice`） |
+| `permission` / `scope` | **开发** | 权限点与数据范围（own/tenant/role/public） |
+| `transaction` | **开发**（按需） | 仅 `single-store`；跨 store 在 `consistency` 声明 `outbox \| read-model \| compensation` |
+| `idempotent` / `consistency` | **开发**（按需） | 业务幂等与一致性模式 |
+| `minTier` / `requires` | **平台派生** | 按 `uses` 类别 + 操作语义推导 |
+| `authzModel` / `tenantKey` / `credentialExposure` / `audit` | **平台派生** | 按目标档 + 数据端 + 策略文件推导（见 `security-projection.md` §2.3） |
+| `fallback` / 降级策略 | **平台目录默认** | 不写进用例；按端口类别给默认处理（外部集成→记账/模拟/禁用；搜索→本地索引；定时→打开/手动；队列→本机队列；实时→本机广播+裁跨机；文件→OPFS） |
 
-三类结论必须写进 `conversion-report.md`：①零改码覆盖（只走端口+有 fallback+小数据+策略声明化+UI 能力标识）；②必须开发改（未声明 fallback、SQL join 报表、跨库强事务、大数据查询、`if(role)`、写死 SSO 按钮——是开发契约缺失，清单精确到文件行）；③一定做不到（跨机实时协作、真实支付/开票、跨库强一致、超大数据集、多租户共享真相——明说失去，不在 G0 假装能转）。
+示例：`order.create` = `{ id, uses:["store:orders","integration:pay"], permission:"order.create", scope:"tenant", transaction:"single-store", idempotent:true }`。平台在 G4 派生 `server-policy` + `store→Postgres` + 真实支付；G0 派生 `local-policy` + `store→IndexedDB` + 支付记账模式（按目录默认，无需开发声明）。
 
+### 0-C.4 自动裁剪规则与门控
+
+1. 平台按 `uses` + 操作语义推导用例所需档位与端口；对目标档求解每个端口实例的可用实现（§0-C.6 目录）。
+2. **用例所需档位 > 目标档且无可用实现 → 该用例不进该档**；模块内全部用例被裁 → 模块不进交付。
+3. 页面路由/菜单由平台生成的能力清单门控：默认置灰 + 一行系统生成的说明（如“该功能在单机版未包含”）；无白屏、无静默降级。
+4. `sharing: shared/multi-tenant` 项目出 G0 单机版时，平台自动裁掉共享/多租户模块，保留本机可用部分并标注“单机版”。
+5. 外部真实副作用（支付/开票/短信）：按目录默认给“记账模式/模拟/禁用”；若要真实扣款只能交付到含服务端与集成的档位（平台自动选择更高档或提示选档）。
+6. 任何“用例/模块/路由”裁剪都是平台构建产物中的裁剪清单与门控代码，不改业务源码；平台目录缺实现 → 平台缺口清单，不进入改码流程。
+
+### 0-C.5 转换编译器（S72/S77 落地）
+
+流水线：能力图（模块/用例→端口实例→身份域→策略→集成）→ 保留范围（clients/modules/routes）→ 目标画像 → 适配器目录求解（`full / approximate / degraded / unavailable` 保真度）→ 自动绑定 / 本地集合 / local-realm / local-policy / 进程内 rpc / 本地索引 / 本机队列 / 记账模拟 / 裁剪 → 生成门控与能力清单 → 跑业务测试 + 降级冒烟 + 权限测试（local-policy / server-policy / RLS）→ 输出报告。求解硬规则：同名映射与裁剪按目录默认执行；跨存储强一致不假装事务（只走 outbox/best-effort/裁剪）；真实支付/短信/开票/M2M 只允许 mock/disable（或需更高档位，平台自动选择）；凭据暴露不阻断、不失败：平台在 `conversion-report.md` 与验收台部署前生成运行环境风险告知（精确到文件/变量/位置、可做操作、后果、可信环境建议、可选服务端代理/云函数档/RLS 库），由使用人知情决策；`unknown` 不当 provides。
+
+| 报告/产物 | 内容 |
+|---|---|
+| `conversion-plan.json` | 每能力/端口实例：**自动替换 / 自动裁剪 / 平台缺口** 三类判定、保真度、包含/裁剪清单、保留范围、门控与失去的功能 |
+| `conversion-report.md` | 0 人工改码达成率、自动替换数、自动裁剪数、平台缺口清单（端口 X 在档位 Y 无默认实现）、降级影响与失去的功能、**运行环境风险告知（risk-advisory：凭据位置/可做操作/后果/使用建议/可选做法，不阻断）** |
+
+**多交付档并存**：同一项目可同时有多份 `deliveries/*.json`（如总部 G4 + 门店 G0 + 会员 G3），一份源码多次构建；每份交付档独立跑投影与报告。**不再输出 `change-request.md` 或“需开发改业务”清单。**
+
+### 0-C.6 全档位适配器目录（每端口 × 每档默认实现或裁剪规则）
+
+| 端口 | G0 纯静态本机 | G1 BaaS | G2 边缘 | G3 云函数 | G4 常驻云原生 | G6 一体常驻 |
+|---|---|---|---|---|---|---|
+| store | IndexedDB 命名集合（+本地事务） | BaaS 表/RLS | HTTP 数据端 | HTTP DB/远端 SQL/KV | 远端库 | 本地 SQLite/远端 |
+| kv / 缓存 | 内存/IndexedDB kv | BaaS | KV | KV | 外置缓存 | 进程/外置 |
+| 文件 | OPFS/IndexedDB blob + 导入导出 | Storage 策略 | 对象存储 | 对象存储（签名直传） | 对象存储 | 本地盘/对象存储 |
+| 搜索 | 本地前缀/包含索引 | BaaS 搜索（有则用）或缺→裁剪 | 外部搜索 | 搜索服务 | 搜索服务 | 本地/外部 |
+| 队列/任务 | 本机队列 + 空闲/手动触发 | 触发器 | 外置队列 + tick | outbox + `/tick` | 队列 + worker | 进程内 worker（可外置） |
+| 定时 | 打开时/手动检查 | BaaS 定时/外部 | 外部触发 | 外部触发 `/tick` | 外部 cron/调度器 | 进程内 cron |
+| 长任务 | 端侧分片/Worker（有上限），超限裁剪 | 外部函数/触发器 | 外置/端侧 | tick 分段 + 对象存储 | 独立 worker | 进程内 worker |
+| 实时 | 同机 BroadcastChannel（跨机模块裁剪） | BaaS Realtime | 平台能力 | 外置实时/轮询 | WebSocket | 进程内 WebSocket |
+| 服务间 rpc | in-process | BaaS 函数 | 边缘绑定 | HTTP/进程内 | HTTP | 进程内/HTTP |
+| 认证 | local-realm（本机账户/免登录） | BaaS Auth | JWT | JWT/云函数会话 | 会话 Cookie/JWT | 会话 Cookie/JWT |
+| 授权 | local-policy（本机角色/范围） | RLS/规则 | server/RLS | server-policy | server-policy | server-policy |
+| 审计/日志 | 本机审计集合 + 导出 | BaaS 表 | 边缘日志 | 服务端日志 | 服务端日志 | 本地/集中日志 |
+| 外部集成（邮件/短信/支付/AI） | 记账/模拟适配器或裁剪（按目录默认） | BaaS 函数/裁剪 | 服务端/裁剪 | 服务端适配器 | 服务端适配器 | 服务端适配器 |
+| 密钥 | 不需要（本机无秘密） | 平台密钥 | 边缘密钥 | 构建/运行注入 | 环境/密钥管理 | 环境/密钥管理 |
+
+**规则**：每个端口在每档必须有“默认可用实现或自动裁剪规则”；目录缺某档某端口 = **平台缺口**（进平台待办），不是让开发改代码。`unknown` 探针项按未提供处理。
+
+### 0-C.7 验收走查：连锁门店 SaaS（多库多身份多服务）→ G0 单机门店版（自动裁剪）
+
+构建选择：`tier:"G0"`，保留 `pos` 客户端 + `cashier / inventory-local / report-mini`；其余模块进入自动裁剪清单。目标：**0 人工改码**，只由平台替换/裁剪/生成门控。
+
+| 能力 | G0 平台落法 | 处理类别 |
+|---|---|---|
+| 订单/库存 Postgres 权威库 | IndexedDB 命名集合，用例层纯函数过滤/排序/分页 | 自动替换 |
+| 门店本地 SQLite | 合并进 IndexedDB 集合 | 自动替换 |
+| 会员/内容 Turso | 保留范围外 → 裁掉 | 自动裁剪 |
+| 报表只读副本 | 本地小数据纯函数算；大报表裁掉 | 自动替换/自动裁剪 |
+| 跨库事务（订单+库存+事件） | 单库本地事务；跨集合 best-effort + outbox | 自动替换（保真度降级） |
+| Redis 缓存 | 本机缓存集合 | 自动替换 |
+| 对象存储票据 | OPFS/IndexedDB blob + 导出 | 自动替换 |
+| 搜索索引 | 本地前缀/包含索引 | 自动替换 |
+| 员工 OIDC/SSO | 本机 realm；SSO 入口按能力清单门控置灰 | 自动裁剪 |
+| 收银员账号/角色 | 本机账户 + local-policy | 自动替换 |
+| POS 设备令牌 | 合并进本机身份 | 自动替换 |
+| 会员登录/会员 ownership | 保留范围外 → 裁掉 | 自动裁剪 |
+| M2M/平台管理员 | 不存在/裁掉 | 自动裁剪 |
+| RBAC 后台权限点 / 门店 ABAC | local-policy 本机角色 + 单店范围 | 自动替换（降级） |
+| 字段脱敏（成本价/手机号） | 本地策略 fieldMask | 自动替换 |
+| 租户隔离 | 单租户本机 | 自动替换（降级） |
+| 业务 API 服务 / 认证服务 | in-process rpc + local-realm | 自动替换 |
+| 作业 worker / 调度器 cron | 本机队列 + 打开时/手动触发；跨库大对账裁剪 | 自动替换/自动裁剪 |
+| 实时推送 WebSocket | 本机多标签 BroadcastChannel；跨机推送裁掉 | 自动裁剪 |
+| 支付（真实扣款） | 记账/模拟适配器（按目录默认） | 自动替换（失去真实扣款） |
+| 短信/邮件/税控/物流/地图/AI | 模拟/禁用适配器（按目录默认） | 自动替换/自动裁剪 |
+| 报表引擎重 CPU / 大报表 | 端侧小报表；大报表裁掉并门控 | 自动裁剪 |
+| 导入导出 / 审计 / 数据迁移 / 备份 | 本地 File/OPFS、IndexedDB 审计、版本升级脚本、JSON 备份 | 自动替换 |
+
+**三类结论（写进 conversion-report.md）**：① 自动替换（大部分端口走本地实现）；② 自动裁剪（共享/多租户/跨机实时/真实支付/大报表/外部集成被裁并门控）；③ 平台缺口（目录缺项，如某端口在 G0 无默认实现；进平台待办）。**不存在“需开发改码”类别**；一定做不到的能力（跨机实时、真实支付/开票、跨库强一致、超大数据集、多租户共享真相）以“自动裁剪/失去功能”明说，不假装存在。
+
+### 0-C.8 “0 人工改码”门禁（升级原换挡 diff 归零）
+
+1. **同提交多档构建**：同一 git 提交、不改任何源码，可构建所有选定交付档与保留范围（如 G4/G3/G0 并存）。
+2. **源码 diff 为空**：换档构建前后 `git diff` 为空，仅有构建产物变化；`modules/`、`shared/ui/` 等摘要跨档一致（R-PORT-04 检查）。
+3. **测试全绿**：业务测试 + 降级冒烟 + 权限测试（G0 跑 local-policy；G3/G4 跑 server-policy；RLS 档跑策略回归）；被裁能力门控正确显示、无白屏。
+4. **平台缺口为空**：`conversion-report.md` 仅含自动替换/自动裁剪/平台缺口三类；平台缺口为 0 才可声称“全档位支持”，非 0 进平台待办并阻断该声明（不归咎项目）。安全/凭据组合不构成门禁失败，只生成运行环境风险告知（不阻断构建/部署）。
 
 ## 一、执行模型差异（常驻进程 vs 云函数 vs 边缘函数）
 
@@ -270,7 +296,7 @@ projects/<id>/
 | 日志与错误 | stdout/console 可用，但应统一 logger | 平台捕获 stdout/console 行为不一致；需统一 logger/error 抽象 | 日志能力更受限；需平台适配 | 业务不直接依赖 `console`/stdout，用 ctx.logger/ctx.error/统一错误体 |
 | 配置与密钥 | 运行期环境变量/密钥管理 | 可能构建期注入函数包或运行期注入；密钥不能进前端/仓库 | 构建期注入受限；需平台适配 | 只从 ctx.config / 运行期 / 构建期注入读取；不读本地配置文件/相对路径 |
 
-**能力声明**：目标平台或载体不提供的能力（如 `nodeSqlite`、`persistentFs`、长连接、定时、原生依赖）必须在目标平台画像/部署特性矩阵的 `limits` 中声明；构建期用能力矩阵校验，不兼容即 fail-fast（见 `PT-02-04`、`PT-16-09`）。
+**能力声明**：目标平台或载体不提供的能力（如 `nodeSqlite`、`persistentFs`、长连接、定时、原生依赖）必须在目标平台画像/部署特性矩阵的 `limits` 中声明；构建期用全档位适配器目录校验；不兼容由平台换本地实现/自动裁剪，目录缺项列平台缺口（见 §0-C.6）。
 
 ---
 
@@ -356,8 +382,8 @@ projects/<id>/
 | 类别 | 典型能力 | 判定 | 平台动作 |
 |---|---|---|---|
 | **直接转**（同一业务代码可投常驻/云函数/边缘） | 无状态 CRUD/查询/校验；请求内纯计算/格式化；鉴权后的业务规则；通过端口调用外部服务；幂等写；分页查询；读配置/密钥；返回 JSON/HTML 页面片段 | 不含本地盘、长连接、隐式定时器、进程级状态；依赖都走 ctx/ports | 构建投影 + 薄入口 + 目标配置生成；三形态契约测试通过 |
-| **需换适配器/查询模型**（业务语义不变，换实现） | SQLite → 远端库/HTTP DB/KV；本地 fs → 对象存储端口；本地缓存 → 外置 cache/KV；Cookie 会话 → Bearer/无状态令牌；进程内队列 → 外置队列/outbox；单实例锁 → 分布式锁/唯一约束；`node:crypto`/`Buffer` → 平台垫片；查询改为键值/索引/物化读模型 | 目标平台无原能力，但存在等价端口/模型 | 构建期按目标画像自动选适配器或提示；无法自动时 fail-fast 并给替代建议；适配器实现归平台/项目按端口接 |
-| **必须常驻或外置服务**（不能投影到纯云函数/边缘） | 跨多步强事务（需要长事务会话）；长任务/批处理/大文件处理；长连接/WebSocket/SSE 流式长响应；定时/worker/后台线程；重 CPU/原生依赖；本地盘/本地 SQLite 作为必需；需要常驻端口 | 与“请求级短命无状态”根本冲突 | 构建期 fail-fast；把重活拆到外置 worker/队列/定时触发器/对象存储或独立常驻服务；或把项目后端形态改为常驻 |
+| **需换适配器/查询模型**（业务语义不变，换实现） | SQLite → 远端库/HTTP DB/KV；本地 fs → 对象存储端口；本地缓存 → 外置 cache/KV；Cookie 会话 → Bearer/无状态令牌；进程内队列 → 外置队列/outbox；单实例锁 → 分布式锁/唯一约束；`node:crypto`/`Buffer` → 平台垫片；查询改为键值/索引/物化读模型 | 目标平台无原能力，但存在等价端口/模型 | 构建期按全档位适配器目录自动选实现/本地替代/裁剪；目录缺口列平台缺口；适配器实现归平台按端口补 |
+| **必须常驻或外置服务**（不能投影到纯云函数/边缘） | 跨多步强事务（需要长事务会话）；长任务/批处理/大文件处理；长连接/WebSocket/SSE 流式长响应；定时/worker/后台线程；重 CPU/原生依赖；本地盘/本地 SQLite 作为必需；需要常驻端口 | 与“请求级短命无状态”根本冲突 | 平台自动裁掉该用例/模块并门控，或自动选择更高档位（常驻/外置 worker/队列/定时/对象存储）；目录缺口列平台缺口 |
 
 ### 复杂系统拆分配方（可移植轻接口核心 + 外置重活）
 
@@ -383,14 +409,14 @@ projects/<id>/
 | **D 适配器 / 数据层** | 数据契约唯一源；适配器能力声明 `query/filter/sort/group/join/transaction/atomic/migration`；客户端计算与服务端下推用同一查询契约互证（边界可回放）；游标分页（Keyset）；乐观锁/版本号；租户键贯穿；离线 outbox + 同步 + 显式冲突策略（不静默 LWW）；迁移是独立部署步骤，幂等、可回滚/前滚，不每请求探测 schema | PT-03-01/02/05、PT-04-01/02、PT-06-01、PT-07-03 |
 | **E 作业 / 后台** | 事务性 outbox 与主业务写在同一事务；幂等消费（唯一约束/去重表）；租约/可见性超时（lease/visibility timeout）；重试退避 + 死信/失败记录；进度外置；分段批处理可续跑；外部触发（`/tick` 或队列）调用同一业务用例；常驻 worker 与函数 tick 共用同一套代码，不写两套业务 | PT-07-01/02/03、PT-09-14、PT-16-10 |
 | **F 信任层** | 认证、授权、审计在纯业务服务层/中间件链统一执行；密钥只在服务端或构建期注入（不进前端/仓库/日志）；浏览器直连中心库/外部服务时靠 RLS/短期令牌/最小权限 scope；权限判定不依赖平台网关私有头或常驻内存会话 | PT-05-01/02/03/04、PT-06-01、PT-14-01 |
-| **G 交付层** | **delivery profile（交付档）× target profile（目标画像）**：provides/limits + 入口契约 + 放置方式 + 配置生成器 + 平台垫片 + 探针 + 冒烟。投影流水线：解析交付档 → 按用例/适配器汇总 `maxTier` 与能力需求 → fail-fast + 替代建议 → 自动选兼容适配器 → 生成入口/目标配置/客户端适配器绑定 → 按声明闭包裁剪平台系统 → 出段清单与内容指纹 → 跑三形态模拟测试。 | PT-01-04/05、PT-02-04、PT-09-11/12/13/14/15/16、PT-16-09/11 |
+| **G 交付层** | **delivery profile（交付档）× target profile（目标画像）**：provides/limits + 入口契约 + 放置方式 + 配置生成器 + 平台垫片 + 探针 + 冒烟。投影流水线：解析交付档与保留范围 → 平台派生用例 `minTier/requires` → 全档位适配器目录求解 → 自动替换/自动裁剪/生成能力门控 → 生成入口/目标配置/客户端适配器绑定 → 按声明闭包裁剪平台系统 → 出段清单与内容指纹 → 跑三形态+降级冒烟+权限测试 → 出三类报告。 | PT-01-04/05、PT-02-04、PT-09-11/12/13/14/15/16、PT-16-09/11 |
 | **H 设计系统与壳** | 令牌四层（原始 → 语义 → 组件 → 主题覆盖，主题只覆盖语义层，与 A10 三档一致）；无头内核 + 多宿主薄绑定；壳契约与运行等级解耦（CSR/SSR/水合共用同一 VNode 页面模型）；壳/组件不绑定部署形态或平台 API；响应式只重排不丢功能 | PT-11-05/06/07/08/09、PT-01-03 |
 
 **开发期强制配合**：
-1. **用例元数据单一源**：`minTier/requires/effects/permission/audit/fallback` 只写一份（项目用例清单），构建（汇总 `maxTier`/fail-fast/汇总能力）与测试（生成三形态用例集）都读同一份；不得构建脚本/测试/文档各手写一套。
+1. **用例元数据单一源**：开发只写业务语义（`id/uses/permission/scope/transaction/idempotent/consistency`）；平台派生 `minTier/requires/authzModel/tenantKey/audit/credentialExposure` 并写回派生清单，构建与测试同读；不得构建脚本/测试/文档各手写一套。
 2. **静态门禁**：业务层禁 `node:*`/`fs`/`child_process`/`process.env`/原生依赖/顶层重 I/O/模块级可变状态（基线只减不增）/隐式定时器（R-PORT-01）。
 3. **同一套业务契约测试跑三形态**：**T0 浏览器**（浏览器沙箱，无 Node 全局，数据走本机适配器）、**T1 函数模拟**（每次冷启动隔离模块实例 + 无本地盘 + 无端口 + 并发实例 + 重复投递 + 超时中断 + 重试）、**T2 常驻**（进程基准）；另加边缘更严模拟（可选与 T1 同组）。dev 可切函数模式模拟提前暴露耦合。
-4. **构建期 fail-fast 必给替代建议**：换适配器 / 升 T2 常驻 / 外置 T3 服务作业；不静默降级。
+4. **构建期平台自动处理**：能替换就自动替换、不能保留就自动裁剪并生成门控；目录缺口列平台缺口（进平台待办），不静默降级、不报开发者改。
 
 ### 行业对标名称（写清叫法与差距，不自创术语）
 
@@ -416,7 +442,7 @@ Ports & Adapters（六边形架构）、Clean Architecture / Onion Architecture�
 ### 4.3 平台垫片
 
 - 垫片提供跨运行时的最小能力：时间（`clock`）、ID（`ids`）、随机/哈希/编码（`crypto/encoding`）、环境（`env/timer`）、Base64/字节（替代直接 `Buffer`/`TextEncoder`）、日志与错误适配。
-- 垫片在常驻下可直通 Node 能力，在函数/边缘下切到平台可用实现或显式不支持（fail-fast + 替代建议）；业务代码不感知差异。
+- 垫片在常驻下可直通 Node 能力，在函数/边缘下切到平台可用实现；缺 API 由平台垫片/本地实现补齐或自动裁剪该用例，目录缺口列平台缺口；业务代码不感知差异。
 - 垫片实现归 S77；本批先固定契约与静态规则，确保新代码不新增直接 Node API 依赖。
 
 ### 4.4 目标平台画像与探针
@@ -491,13 +517,13 @@ Ports & Adapters（六边形架构）、Clean Architecture / Onion Architecture�
 
 ## 五、验收判据
 
-0-B. 三方叠加口径（不承诺零改码）、`project.json` v2 多实例建模、用例 `uses/consistency/policy/fallback` 增补、多源/多身份/多服务规则、转换编译器（含三份报告与多交付档并存）与连锁门店 G0 走查（约 24 项判定/三类结论）已写入 §零-C。
+0-B. S71C 理想态口径：开发只写业务契约（`id/uses/permission/scope/transaction/idempotent/consistency`），`minTier/requires/authzModel/fallback` 平台派生；全档位适配器目录（每端口×G0–G6）、自动裁剪与能力门控、转换编译器只输出自动替换/自动裁剪/平台缺口三类报告、多交付档并存与连锁门店 G0 自动裁剪走查已写入 §零-C；“0 人工改码”门禁（同提交多档构建+源码 diff 为空+权限测试+平台缺口清单）替代原换挡 diff 归零。
 
 0. 能力阶梯 G0–G6、逐档降档/反向升档预留、能力×档位矩阵、9 类项目落点与下限 fail-fast、平台条款（端口库/ctx/画像/投影/换挡影响报告四栏/diff 归零门禁/全档位测试/脚手架）与开发标准（目录/依赖方向/写作八条/验收检查点）已写入 §零-B；换挡 diff 归零门禁与契约测试通过。
 
 1. 契约已明确常驻/云函数/边缘执行模型差异与开发期红线，且 `build-delivery.md`、`delivery-runtime-matrix.md` 互链。
 2. 特性库新增 20 条（可移植 8 + 运行阶梯/A–H 6 + 安全轴 6，总 94 条）并同步画像/影响矩阵；新项目接入清单含运行阶梯、开发期红线、各层规则、安全投影与复杂系统拆分配方。
-3. 规则清单登记 `R-PORT-01/02/03`，静态门禁可对新增违规出红、正负例自测通过，且纳入统一检查入口；严格模式下 T2 用例元数据 `minTier/requires` 被构建与测试读取。
-4. 三形态契约测试（T0 浏览器 / T1 函数模拟 / T2 常驻 / 边缘更严 + 幂等/超时/并发/重试负例 + maxTier/requires fail-fast 替代建议）通过，并登记测试矩阵 verified。
+3. 规则清单登记 `R-PORT-01/02/03/04`，静态门禁可对新增违规出红、正负例自测通过，且纳入统一检查入口；用例派生 `minTier/requires` 被构建与测试同读。
+4. 三形态契约测试（T0 浏览器 / T1 函数模拟 / T2 常驻 / 边缘更严 + 幂等/超时/并发/重试负例 + 派生 maxTier/requires 与自动裁剪/平台缺口）通过，并登记测试矩阵 verified。
 5. 执行卡更新：S72 目标画像/交付矩阵加用例等级与执行限制/探针字段，S77 加入口生成器/垫片/函数模式模拟/投影流水线/门禁，S80 样板与脚手架自动写用例等级与交付档；总表新增 S71B 行并含“门店月结报表”端到端走查。
 6. 全量门禁通过；不改运行时代码，不 push。

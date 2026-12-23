@@ -396,14 +396,14 @@ test('T1 函数模拟：瞬时失败后重试，幂等键保证不重复副作�
 test('G0–G6 能力阶梯契约：逐档链路、能力矩阵、项目落点、影响报告与开发标准', () => {
   for (const g of ['G0', 'G1', 'G2', 'G3', 'G4', 'G5', 'G6']) assert.match(contract, new RegExp(`\\*\\*${g}\\*\\*`), `缺少 ${g} 档定义`);
   for (const hop of ['G6→G5', 'G5→G4', 'G4→G3', 'G3→G2', 'G3/G2→G1', 'G1→G0']) assert.ok(contract.includes(hop), `缺少换挡 ${hop}`);
-  assert.match(contract, /业务\/界面改动量/);
+  assert.match(contract, /0 人工改码/);
   assert.match(contract, /反向升档（G0→G6）的预留要求/);
   for (const cap of ['会话', '权限裁决', '业务数据', '文件', '定时', '长任务', '长连接', '重 CPU', '缓存', '外部集成']) assert.ok(contract.includes(cap), `能力矩阵缺 ${cap}`);
   for (const p of ['内容官网/展示站', '本机工具/设计器', '单机进销存', '多租户后台 SaaS', '报表/对账批处理', '聊天/实时协作', '电商下单/支付', '内部审批表单', '大文件/图片处理']) assert.ok(contract.includes(`| ${p} |`), `项目落点缺 ${p}`);
   assert.match(contract, /多数真实项目最低只能到 G3/);
-  for (const col of ['零改动', '自动迁移', '需改业务', '不支持']) assert.ok(contract.includes(col), `影响报告缺栏 ${col}`);
-  assert.match(contract, /“换挡 diff 归零”门禁/);
-  assert.match(contract, /的 diff 必须为空/);
+  for (const col of ['自动替换', '自动裁剪', '平台缺口', '降级影响']) assert.ok(contract.includes(col), `影响报告缺栏 ${col}`);
+  assert.match(contract, /“0 人工改码”门禁/);
+  assert.match(contract, /构建前后 `git diff` 为空/);
   assert.match(contract, /adapters\/<port>\/<impl>\.mjs/);
   assert.match(contract, /写作八条/);
   assert.match(contract, /projects\/storefront\/server\.mjs/);
@@ -458,19 +458,32 @@ test('换挡 diff 归零门禁：多档 deliveries 共用同一 modules/ui 摘�
   }
 });
 
-test('三方契约与转换编译器：不承诺零改码、project.json v2 多实例、三份报告与连锁门店 G0 走查', () => {
-  assert.match(contract, /平台不承诺“什么都能零改码转”/);
-  assert.match(contract, /零改码覆盖率/);
-  assert.match(contract, /改码清单/);
-  assert.match(contract, /三方叠加/);
+test('S71C 理想态：开发只写业务契约、平台派生+自动裁剪、0 人工改码与全档位目录', () => {
+  assert.match(contract, /开发只写开发契约/);
+  assert.match(contract, /任何档位 0 人工改码/);
+  for (const t of ['自动替换', '自动裁剪', '平台缺口']) assert.ok(contract.includes(t), `三类报告缺 ${t}`);
+  assert.ok(!contract.includes('| `change-request.md` |'), '不应再把 change-request.md 作为产物');
+  assert.match(contract, /运行环境风险告知（risk-advisory/);
+  assert.match(contract, /安全\/凭据组合不构成门禁失败/);
+  assert.match(contract, /不再要求开发填写 `minTier\/requires\/authzModel\/credentialExposure\/fallback`/);
   for (const k of ['clients', 'modules', 'services', 'stores[]', 'kv[]', 'files[]', 'search[]', 'identities[]', 'policies[]', 'integrations[]', 'capabilities', 'deliveries']) assert.ok(contract.includes(k), `project.json v2 缺 ${k}`);
-  for (const k of ['uses', 'consistency', 'policy', 'fallback']) assert.ok(contract.includes(k), `用例元数据缺 ${k}`);
-  assert.match(contract, /resolvePrincipal → resolveTenant → authorize\(policy, action, resource\) → execute → audit/);
-  assert.match(contract, /in-process/);
+  for (const k of ['uses', 'permission', 'scope', 'transaction', 'idempotent', 'consistency']) assert.ok(contract.includes(k), `开发契约缺 ${k}`);
   assert.match(contract, /full \/ approximate \/ degraded \/ unavailable/);
-  for (const r of ['conversion-plan.json', 'change-request.md', 'conversion-report.md']) assert.ok(contract.includes(r), `缺报告 ${r}`);
+  for (const r of ['conversion-plan.json', 'conversion-report.md']) assert.ok(contract.includes(r), `缺报告 ${r}`);
   assert.match(contract, /同一项目可同时有多份 `deliveries\/\*\.json`/);
+  assert.match(contract, /<CapabilityGate>/);
+  assert.match(contract, /sharing: local \\\| shared \\\| multi-tenant/);
+  // 全档位适配器目录：14 个端口 × G0–G6 每格有默认落法
+  const catalog = contract.split('### 0-C.6 全档位适配器目录')[1].split('### 0-C.7')[0];
+  for (const port of ['store', 'kv / 缓存', '文件', '搜索', '队列/任务', '定时', '长任务', '实时', '服务间 rpc', '认证', '授权', '审计/日志', '外部集成', '密钥']) assert.ok(catalog.includes(port), `适配器目录缺端口 ${port}`);
+  assert.ok(catalog.includes('G0 纯静态本机') && catalog.includes('G6 一体常驻'));
+  // 自动裁剪、门控与 0 人工改码门禁
+  assert.match(contract, /用例所需档位 > 目标档且无可用实现 → 该用例不进该档/);
+  assert.match(contract, /同提交多档构建/);
+  assert.match(contract, /构建前后 `git diff` 为空/);
+  assert.match(contract, /平台缺口为 0 才可声称“全档位支持”/);
+  // 连锁门店 G0 自动裁剪走查
   assert.match(contract, /连锁门店 SaaS/);
-  assert.match(contract, /跨机实时协作、真实支付\/开票、跨库强一致、超大数据集、多租户共享真相/);
-  assert.match(contract, /CapabilityGate/);
+  assert.match(contract, /收银员账号\/角色/);
+  assert.match(contract, /跨机实时、真实支付\/开票、跨库强一致、超大数据集、多租户共享真相/);
 });

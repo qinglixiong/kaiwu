@@ -1,8 +1,8 @@
 /**
- * 安全投影契约测试（S71B 安全轴）
- * 验证 security-projection.md 的 L0–L3、R1–R5、组合矩阵 ≥16 格，
- * 以及授权模型 subset、会话投影、凭据暴露与替代建议的可执行口径。
- * 纯契约级校验（不依赖运行时/网络）；真实目标画像与适配器由 S72/S74/S77 接线后扩展。
+ * 安全投影契约测试（S71C：信任模型匹配 + 平台自动处理 + 运行环境风险告知，不做安全硬拒绝）。
+ * 验证 security-projection.md：本机单机 local-realm + local-policy 一等合法；
+ * 共享在线档 server-policy / db-rls-policy；Turso 无 RLS 不报开发者错，
+ * 由平台自动裁成单机版或交付更高档；凭据暴露不阻断，只生成风险告知（位置+危害+建议）。
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,210 +11,179 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const CONTRACT = join(HERE, '../contracts/security-projection.md');
-const doc = readFileSync(CONTRACT, 'utf8');
+const doc = readFileSync(join(HERE, '../contracts/security-projection.md'), 'utf8');
 
-const L0 = { level: 'L0', rowSecurity: 'none', credentialScope: 'db-wide', tenantIsolation: 'none', directFromBrowser: 'readonly-public-only', authIntegration: 'none' };
-const L1 = { level: 'L1', rowSecurity: 'none', credentialScope: 'db-per-tenant', tenantIsolation: 'per-database', directFromBrowser: 'forbidden', authIntegration: 'none' };
-const L2 = { level: 'L2', rowSecurity: 'native-rls', credentialScope: 'per-user-token', tenantIsolation: 'per-row', directFromBrowser: 'allowed-with-user-token', authIntegration: 'postgrest-jwt' };
-const L0_LOCAL = { level: 'L0-local', rowSecurity: 'none', credentialScope: 'service-only', tenantIsolation: 'none', directFromBrowser: 'forbidden', authIntegration: 'none' };
+const DATA_LOCAL = { level: 'L0-local', rowSecurity: 'none', credentialScope: 'service-only', directFromBrowser: 'local-adapter' };
+const DATA_TURSO = { level: 'L0', rowSecurity: 'none', credentialScope: 'db-wide', directFromBrowser: 'readonly-public-only' };
+const DATA_RLS = { level: 'L2', rowSecurity: 'native-rls', credentialScope: 'per-user-token', directFromBrowser: 'allowed-with-user-token' };
 
-const TARGET_STATIC = {
-  name: 'static-only',
-  hasServer: false,
-  supportsAuthzModels: ['token-scope'],
-  sessionModes: ['none'],
-  security: { canInjectServerSecrets: false, shims: ['fetch'] },
-};
-const TARGET_STATIC_RLS = {
-  name: 'static-with-baas-rls',
-  hasServer: false,
-  supportsAuthzModels: ['database-rls', 'token-scope'],
-  sessionModes: ['bearer'],
-  security: { canInjectServerSecrets: false, shims: ['fetch'] },
-};
-const TARGET_HOTBOX = {
-  name: 'hotbox-function',
-  hasServer: true,
-  supportsAuthzModels: ['server'],
-  sessionModes: ['same-origin-cookie', 'stateless-jwt'],
-  security: { canInjectServerSecrets: true, shims: ['fetch', 'crypto:hmac-sha256', 'crypto:sha-256', 'base64', 'TextEncoder', 'random'] },
-  outboundHttp: 'unknown',
-};
-const TARGET_CROSS_FUNCTION = {
-  name: 'cross-domain-function',
-  hasServer: true,
-  supportsAuthzModels: ['server'],
-  sessionModes: ['bearer'],
-  security: { canInjectServerSecrets: true, shims: ['fetch', 'crypto:hmac-sha256'] },
-};
+const TARGET_LOCAL = { kind: 'static-local', trustModel: 'device-owner', supportsPolicies: ['local-policy'] };
+const TARGET_STATIC_TURSO = { kind: 'static-remote', trustModel: 'device-owner-if-cut', supportsPolicies: ['local-policy'] };
+const TARGET_STATIC_RLS = { kind: 'static-rls', trustModel: 'shared', supportsPolicies: ['db-rls-policy', 'token-scope'] };
+const TARGET_HOTBOX = { kind: 'server', trustModel: 'shared', supportsPolicies: ['server-policy'], outboundHttp: 'unknown' };
 
-const PROTECTED_USECASE = {
-  id: 'report.close',
-  permission: 'report.close',
-  resourceScope: 'tenant',
-  authzModel: 'server',
-  tenantKey: 'tenantId',
-  credentialExposure: 'none',
-  requires: { auth: ['session'], storeKinds: ['sql'] },
-  audit: true,
-};
-const PUBLIC_READ_USECASE = {
-  id: 'catalog.list',
-  permission: null,
-  resourceScope: 'public',
-  authzModel: 'token-scope',
-  tenantKey: null,
-  credentialExposure: 'public',
-  requires: { auth: [], storeKinds: ['sql'] },
-  audit: false,
-};
+const LOCAL_RBAC_UC = { id: 'pos.checkout', permission: 'pos.checkout', scope: 'role', sharing: 'local', uses: ['store:local', 'policy:store'] };
+const SHARED_UC = { id: 'order.refund', permission: 'order.refund', scope: 'tenant', sharing: 'shared', uses: ['store:orders'] };
+const PUBLIC_UC = { id: 'catalog.list', permission: null, scope: 'public', sharing: 'shared', uses: ['store:catalog'] };
 
-const SERVER_REQUIREMENTS = ['service-key', 'server', 'rls', 'public-readonly'];
-
-/** R1 客户端产物/配置不得出现库级读写 token、service_role 或第三方密钥。 */
-function scanClientSecrets(clientBundle) {
-  const violations = [];
-  const forbidden = [
-    [/TURSO_(DB_)?(AUTH_)?TOKEN\s*=\s*[^\s'"]+/i, '库级 Turso token'],
-    [/libsql:\/\/[^\s'"]*authToken=/i, '库级 libsql URL token'],
-    [/service_role/i, 'service_role'],
-    [/SMTP_(PASS|PASSWORD|SECRET)/i, 'SMTP 密钥'],
-    [/PAYMENT_(SECRET|KEY)/i, '支付密钥'],
-    [/AI_(API_)?KEY\s*=\s*[^\s'"]+/i, 'AI 密钥'],
+function generateRiskAdvisory(clientBundle) {
+  const advisories = [];
+  const rules = [
+    [/([A-Za-z0-9_]*TURSO[A-Za-z0-9_]*TOKEN)\s*[:=]\s*['"]?([^\s'",;]+)/i, '库级 Turso token', '全库读写/删表/读全部租户', '数据被改或删除、用户隐私泄露'],
+    [/(service_role[^\s'",;=]*)/i, 'service_role 密钥', '绕过 RLS 读写全部数据与 Storage', '数据被改、权限被绕过、用户隐私泄露'],
+    [/(SMTP_(?:PASS|PASSWORD|SECRET)[^\s'",;=]*)/i, 'SMTP 密码', '用你的域名发邮件/发短信', '邮件被滥用、账号被投诉封锁'],
+    [/(PAYMENT_(?:SECRET|KEY)[^\s'",;=]*)/i, '支付密钥', '调用支付扣款/退款/查单', '费用被盗刷、资金损失'],
+    [/(AI_(?:API_)?KEY[^\s'",;=]*)/i, 'AI API Key', '调用 AI 计费接口', '额度被盗刷、费用损失'],
   ];
-  for (const [name, content] of Object.entries(clientBundle || {})) {
-    for (const [re, label] of forbidden) {
-      if (re.test(content)) violations.push({ file: name, label, rule: 'R1' });
+  for (const [file, content] of Object.entries(clientBundle || {})) {
+    const lines = String(content).split('\n');
+    for (const [re, label, capability, consequence] of rules) {
+      for (let i = 0; i < lines.length; i++) {
+        const m = lines[i].match(re);
+        if (!m) continue;
+        const variable = m[1] || label;
+        advisories.push({
+          credential: label,
+          file,
+          variable,
+          location: `${file}:${i + 1} (${m[0].slice(0, 40)})`,
+          capability,
+          consequence,
+          advice: '仅限可信环境（本机/内网/私有设备/受控终端）使用，不要发公网或交给不可信用户',
+          alternatives: ['加服务端代理/鉴权网关', '换云函数档（服务端持有密钥）', '换 RLS 库（每用户令牌）', '仅公开只读数据'],
+        });
+      }
     }
   }
-  return violations;
+  return { blocked: false, advisories };
 }
 
-/** R2–R5：受保护数据/授权模型/直连能力/会话投影校验，失败必带替代建议。 */
-function validateSecurityProjection({ usecase, target, data, clientBundle, uniqueAuthority }) {
-  const issues = [];
-  const fail = (rule, reason, alternatives = SERVER_REQUIREMENTS) => issues.push({ rule, reason, alternatives });
-  const protectedData = usecase.resourceScope !== 'public' || Boolean(usecase.permission);
+/** 平台处理：返回 直接支持 / 自动裁剪到单机版 / 需更高档位 / 平台缺口 / 密钥红线。 */
+function resolveProjectionCore({ usecase, target, data, retainedScopeForcesShared = false, uniqueAuthority = true }) {
+  if (!uniqueAuthority) return { action: '平台缺口', rule: '平台缺口', reason: '混合多后端无唯一权威' };
+  if (target.gap) return { action: '平台缺口', rule: '平台缺口', reason: target.gap };
   const rls = data.rowSecurity === 'native-rls' || data.rowSecurity === 'external-policy';
-
-  for (const v of scanClientSecrets(clientBundle)) fail(v.rule, `客户端凭据暴露：${v.file} 含 ${v.label}`);
-  if (protectedData && !rls && !target.hasServer) fail('R2', '受保护数据 + 非 RLS 数据端 + 无服务端');
-  if (!target.hasServer && !rls && protectedData && data.directFromBrowser !== 'allowed-with-user-token') {
-    fail('R3', '无服务端且数据端不允许按用户直连（需每用户短时令牌）');
+  if (target.kind === 'static-local') return { action: '直接支持', policy: 'local-policy', rule: 'R2' };
+  if (target.kind === 'static-remote') {
+    if (rls) return { action: '直接支持', policy: 'db-rls-policy' };
+    if (usecase.scope === 'public' && data.directFromBrowser === 'readonly-public-only') return { action: '直接支持', policy: 'token-scope' };
+    if (usecase.sharing === 'local') return { action: '直接支持', policy: 'local-policy' };
+    return retainedScopeForcesShared
+      ? { action: '需更高档位', rule: 'R3', suggestion: 'cloud-function/常驻 + server-policy' }
+      : { action: '自动裁剪到单机版', rule: 'R3', policy: 'local-policy', note: '共享模块裁掉并标注单机版' };
   }
-  if (usecase.permission && usecase.requires?.auth?.length && !target.hasServer && !rls) {
-    fail('R4', '用例声明 permission+auth 但目标无服务端且非 RLS');
-  }
-  if (usecase.authzModel && !(target.supportsAuthzModels || []).includes(usecase.authzModel)) {
-    fail('AUTHZ', `用例授权模型 ${usecase.authzModel} 不在目标支持集合`);
-  }
-  if (usecase.authzModel === 'database-rls' && !rls) fail('AUTHZ', 'database-rls 仅允许 L2/L3 数据端');
-  if (usecase.authzModel === 'token-scope' && protectedData) fail('AUTHZ', 'token-scope 仅限租户/只读公开，不能做用户级授权');
-  if (usecase.credentialExposure === 'service-key') fail('R1', 'service-key 不得作为用例暴露面');
-  if (Array.isArray(usecase.backends) && usecase.backends.length > 1 && !uniqueAuthority) {
-    fail('R-MIX', '混合多后端必须声明唯一裁决权威');
-  }
-  return { ok: issues.length === 0, issues };
+  if (target.kind === 'static-rls') return { action: '直接支持', policy: 'db-rls-policy' };
+  if (target.kind === 'server') return { action: '直接支持', policy: 'server-policy' };
+  return { action: '平台缺口', rule: '平台缺口' };
 }
 
-/** R5：会话形态由目标画像生成，禁止进程内会话。 */
-function resolveSessionMode({ sameOrigin, target, sessionStore }) {
-  if (sessionStore === 'process-memory') return { valid: false, reason: '禁进程内会话（违反 R5/PT-01-07）' };
-  if (!target.hasServer) return { valid: true, mode: 'none-or-user-token' };
-  if (sameOrigin) return { valid: target.sessionModes.includes('same-origin-cookie'), mode: 'same-origin-cookie+csrf' };
-  if (target.sessionModes.includes('bearer')) return { valid: true, mode: 'bearer' };
-  if (target.sessionModes.includes('cross-site-cookie')) return { valid: true, mode: 'SameSite=None;Secure' };
-  if (target.sessionModes.includes('stateless-jwt')) return { valid: true, mode: 'stateless-jwt/external-session-table' };
-  return { valid: false, reason: '目标画像无可用跨域会话方式' };
+function resolveProjection({ usecase, target, data, clientBundle = {}, retainedScopeForcesShared = false, uniqueAuthority = true }) {
+  const base = resolveProjectionCore({ usecase, target, data, retainedScopeForcesShared, uniqueAuthority });
+  const advisory = generateRiskAdvisory(clientBundle);
+  return advisory.advisories.length ? { ...base, rule: 'R1-advisory', advisory, blocked: false } : base;
 }
 
-test('契约在位：L0–L3、R1–R5、20 格组合矩阵与关键结论', () => {
-  for (const needle of ['L0 无安全', 'L1 粗粒度作用域', 'L2 原生 RLS', 'L3 BaaS 全套', 'R1', 'R2', 'R3', 'R4', 'R5', 'Turso 明确归 L0/L1', '前端隐藏永远不算安全']) {
+function resolveSessionMode({ target, sameOrigin, sessionStore }) {
+  if (sessionStore === 'process-memory') return { valid: false, reason: '禁进程内会话' };
+  if (target.kind === 'static-local') return { valid: true, mode: 'local-realm-session-record' };
+  if (sameOrigin) return { valid: true, mode: 'same-origin-cookie+csrf' };
+  if (target.kind === 'static-rls') return { valid: true, mode: 'baas-jwt' };
+  return { valid: true, mode: 'bearer-or-jwt-or-external-session-table' };
+}
+
+test('契约在位：信任模型匹配、平台处理规则、21 格矩阵与旧绝对表述已删除', () => {
+  for (const needle of ['信任模型匹配', 'local-realm + local-policy', '一等合法实现', '运行环境风险告知（risk-advisory）', '不阻止构建、不阻止部署、不要求改代码', '风险由使用人判断', '直接支持', '自动裁剪到单机版', '需更高档位', '平台缺口', '业务语义三问', '数据是否多人共享？', '谁裁决、有没有风险由平台派生并告知']) {
     assert.ok(doc.includes(needle), `契约缺少 ${needle}`);
   }
-  const matrixSection = doc.split('## 四、组合矩阵')[1].split('## 五、')[0];
-  const rows = matrixSection.split('\n').filter((l) => /^\| \d+ \|/.test(l));
+  assert.ok(!doc.includes('前端隐藏永远不算安全'), '应删除“前端隐藏永远不算安全”的绝对表述');
+  assert.ok(!doc.includes('构建失败让开发'), '不应出现让开发者改的失败口径');
+  assert.ok(!doc.includes('唯一硬件红线') && !doc.includes('凭据隔离红线'), '不应再有凭据硬红线');
+  assert.ok(!doc.includes('阻断该产物'), '不应因凭据暴露阻断产物');
+  const matrix = doc.split('## 四、组合矩阵')[1].split('## 五、')[0];
+  const rows = matrix.split('\n').filter((l) => /^\| \d+ \|/.test(l));
   assert.ok(rows.length >= 16, `组合矩阵应 ≥16 格，当前 ${rows.length}`);
-  assert.ok(rows.some((l) => l.includes('Turso 按用户/角色控权') && l.includes('❌')));
-  assert.ok(rows.some((l) => l.includes('热铁盒静态 + 云函数 + Turso') && l.includes('✅')));
-  assert.ok(rows.some((l) => l.includes('热铁盒 KV') && l.includes('⚠️')));
-  assert.ok(rows.some((l) => l.includes('Supabase/PostgREST RLS（简单 CRUD）') && l.includes('✅')));
-  assert.ok(rows.some((l) => l.includes('混合多后端') && l.includes('唯一裁决权威')));
+  assert.ok(rows.some((l) => l.includes('纯静态 + 本机账户 RBAC') && l.includes('直接支持') && l.includes('一等合法')));
+  assert.ok(rows.some((l) => l.includes('Turso 按用户/角色控权') && l.includes('自动裁剪到单机版')));
+  assert.ok(rows.some((l) => l.includes('热铁盒静态 + 云函数 + Turso') && l.includes('直接支持')));
+  assert.ok(rows.some((l) => l.includes('链锁') || l.includes('混合多后端') && l.includes('平台缺口')));
 });
 
-test('Turso 无 RLS：纯静态 + 按用户/角色控权必须被 R2/R3/R4/AUTHZ 拦下并给替代', () => {
-  const r = validateSecurityProjection({
-    usecase: PROTECTED_USECASE,
-    target: TARGET_STATIC,
-    data: L0,
-    clientBundle: {},
-  });
-  assert.equal(r.ok, false);
-  const rules = new Set(r.issues.map((i) => i.rule));
-  assert.ok(rules.has('R2'));
-  assert.ok(rules.has('R3'));
-  assert.ok(rules.has('R4'));
-  assert.ok(rules.has('AUTHZ'));
-  for (const i of r.issues) {
-    assert.ok(i.alternatives.some((a) => SERVER_REQUIREMENTS.some((s) => a.includes(s) || s.includes(a))), '必须给替代建议');
-  }
+test('纯静态本机 + 本机账户 RBAC：直接支持（多操作员/防误操作/本机数据分隔）', () => {
+  const r = resolveProjection({ usecase: LOCAL_RBAC_UC, target: TARGET_LOCAL, data: DATA_LOCAL });
+  assert.equal(r.action, '直接支持');
+  assert.equal(r.policy, 'local-policy');
+  assert.equal(r.rule, 'R2');
 });
 
-test('纯静态 + Turso 公开只读（token-scope）可通过', () => {
-  const r = validateSecurityProjection({
-    usecase: PUBLIC_READ_USECASE,
-    target: TARGET_STATIC,
-    data: { ...L0, directFromBrowser: 'readonly-public-only' },
-    clientBundle: { 'app.js': 'const endpoint = "https://demo.turso.io"; const mode = "public-readonly";' },
-  });
-  assert.equal(r.ok, true, JSON.stringify(r.issues));
+test('纯静态 + Turso 按用户控权（无 RLS）：平台自动裁成单机版或需更高档位，不报开发者错', () => {
+  const cut = resolveProjection({ usecase: SHARED_UC, target: TARGET_STATIC_TURSO, data: DATA_TURSO });
+  assert.equal(cut.action, '自动裁剪到单机版');
+  assert.equal(cut.policy, 'local-policy');
+  const higher = resolveProjection({ usecase: SHARED_UC, target: TARGET_STATIC_TURSO, data: DATA_TURSO, retainedScopeForcesShared: true });
+  assert.equal(higher.action, '需更高档位');
+  assert.match(higher.suggestion, /server-policy/);
 });
 
-test('纯静态 + Supabase/PostgREST RLS + 每用户 JWT：简单 CRUD 可通过', () => {
-  const uc = { ...PROTECTED_USECASE, authzModel: 'database-rls', credentialExposure: 'user-token', requires: { auth: ['jwt'], storeKinds: ['sql'] } };
-  const r = validateSecurityProjection({ usecase: uc, target: TARGET_STATIC_RLS, data: L2, clientBundle: { 'app.js': 'const anonKey = "public-anon-key";' } });
-  assert.equal(r.ok, true, JSON.stringify(r.issues));
+test('纯静态 + Turso 公开只读：直接支持（token-scope，仅公开数据）', () => {
+  const r = resolveProjection({ usecase: PUBLIC_UC, target: TARGET_STATIC_TURSO, data: DATA_TURSO });
+  assert.equal(r.action, '直接支持');
+  assert.equal(r.policy, 'token-scope');
 });
 
-test('热铁盒 + 云函数 + Turso：服务端裁决可通过（前提显式列出）', () => {
-  const r = validateSecurityProjection({ usecase: PROTECTED_USECASE, target: TARGET_HOTBOX, data: { ...L0, credentialScope: 'service-only', directFromBrowser: 'forbidden' }, clientBundle: {} });
-  assert.equal(r.ok, true, JSON.stringify(r.issues));
-  assert.equal(TARGET_HOTBOX.outboundHttp, 'unknown', '热铁盒出站 HTTP 未实测前必须保持 unknown');
+test('纯静态 + Supabase/PostgREST RLS + 每用户 JWT：直接支持（db-rls-policy）', () => {
+  const r = resolveProjection({ usecase: SHARED_UC, target: TARGET_STATIC_RLS, data: DATA_RLS });
+  assert.equal(r.action, '直接支持');
+  assert.equal(r.policy, 'db-rls-policy');
 });
 
-test('R1：客户端静态包出现库级 token / service_role / 第三方密钥必须失败', () => {
-  const r = validateSecurityProjection({
-    usecase: PUBLIC_READ_USECASE,
-    target: TARGET_STATIC,
-    data: { ...L0, directFromBrowser: 'readonly-public-only' },
+test('热铁盒 + 云函数 + Turso：直接支持（server-policy；出站 HTTP 仍 unknown 前提）', () => {
+  const r = resolveProjection({ usecase: SHARED_UC, target: TARGET_HOTBOX, data: { ...DATA_TURSO, credentialScope: 'service-only', directFromBrowser: 'forbidden' } });
+  assert.equal(r.action, '直接支持');
+  assert.equal(r.policy, 'server-policy');
+  assert.equal(TARGET_HOTBOX.outboundHttp, 'unknown');
+});
+
+test('热铁盒 KV：直接支持（受限）/ 关系复杂需更高档位；按用户直连默认适配器为平台缺口', () => {
+  assert.ok(doc.includes('热铁盒静态 + 云函数 + 热铁盒 KV') && doc.includes('直接支持（受限）'));
+  const gap = resolveProjection({ usecase: SHARED_UC, target: { ...TARGET_STATIC_TURSO, gap: 'KV 在 G0 无默认按用户控权适配器' }, data: DATA_LOCAL });
+  assert.equal(gap.action, '平台缺口');
+  assert.ok(gap.reason.includes('KV'));
+});
+
+test('运行环境风险告知：凭据进入产物不阻断、不失败，但告知具体位置、可做操作、后果与建议', () => {
+  const r = resolveProjection({
+    usecase: PUBLIC_UC,
+    target: TARGET_STATIC_TURSO,
+    data: DATA_TURSO,
     clientBundle: {
-      'main.js': 'const TURSO_DB_TOKEN=db-wide-secret-token; const SUPABASE_SERVICE_ROLE="service_role-xxx";',
-      '.env.production': 'SMTP_PASSWORD=abc\nPAYMENT_SECRET=xyz\nAI_API_KEY=sk-123',
+      'dist/assets/main.js': 'const TURSO_DB_TOKEN=db-wide-secret-token; const SUPABASE_SERVICE_ROLE="service_role-xxx";',
+      'dist/config/.env.production': 'SMTP_PASSWORD=abc\nPAYMENT_SECRET=xyz\nAI_API_KEY=sk-123',
     },
   });
-  assert.equal(r.ok, false);
-  assert.ok(r.issues.filter((i) => i.rule === 'R1').length >= 4);
+  assert.equal(r.blocked, false, '不可因凭据阻断');
+  assert.equal(r.action, '直接支持', '仍按技术目标直接支持，不裁剪、不失败');
+  const adv = r.advisory.advisories;
+  assert.ok(adv.length >= 5, `应生成 ≥5 条告知，实际 ${adv.length}`);
+  assert.ok(adv.some((a) => a.credential.includes('Turso') && a.file === 'dist/assets/main.js' && a.location.includes('main.js:1') && a.variable.includes('TURSO')));
+  assert.ok(adv.some((a) => a.credential.includes('service_role') && a.capability.includes('绕过 RLS')));
+  assert.ok(adv.some((a) => a.credential.includes('支付') && a.consequence.includes('盗刷')));
+  for (const a of adv) {
+    assert.ok(a.file && a.location && a.capability && a.consequence && a.advice && a.alternatives.length >= 2);
+    assert.match(a.advice, /可信环境/);
+    assert.ok(a.alternatives.some((x) => x.includes('服务端代理') || x.includes('云函数') || x.includes('RLS')));
+  }
+  assert.match(doc, /运行环境风险告知/);
+  assert.match(doc, /不阻止构建、不阻止部署、不要求改代码/);
+  assert.ok(!doc.includes('阻断该产物'));
 });
 
-test('热铁盒 KV：只可 ⚠️（小数据/会话），缺查询/事务/RLS 时提示换远端库', () => {
-  assert.ok(doc.includes('热铁盒静态 + 云函数 + 热铁盒 KV') && doc.includes('⚠️'));
-  assert.ok(doc.includes('无查询/事务/RLS'));
-  const r = validateSecurityProjection({ usecase: { ...PROTECTED_USECASE, resourceScope: 'tenant' }, target: TARGET_HOTBOX, data: { ...L0, directFromBrowser: 'forbidden', credentialScope: 'service-only' }, clientBundle: {} });
-  assert.equal(r.ok, true, '服务端裁决下可用但受 KV 查询模型限制，应作为 ⚠️ 方案提示换远端库');
-});
-
-test('混合多后端必须声明唯一裁决权威，否则失败（R-MIX）', () => {
-  const uc = { ...PROTECTED_USECASE, backends: ['hotbox', 'supabase'] };
-  const bad = validateSecurityProjection({ usecase: uc, target: TARGET_HOTBOX, data: L0, clientBundle: {}, uniqueAuthority: false });
-  assert.ok(bad.issues.some((i) => i.rule === 'R-MIX'));
-  const good = validateSecurityProjection({ usecase: uc, target: TARGET_HOTBOX, data: L0, clientBundle: {}, uniqueAuthority: 'server' });
-  assert.equal(good.ok, true, JSON.stringify(good.issues));
-});
-
-test('R5：会话形态由目标画像生成（同源 Cookie+CSRF / 跨域 Bearer / JWT 或外置会话表），禁进程内会话', () => {
-  assert.deepEqual(resolveSessionMode({ sameOrigin: true, target: TARGET_HOTBOX, sessionStore: 'sql' }), { valid: true, mode: 'same-origin-cookie+csrf' });
-  assert.deepEqual(resolveSessionMode({ sameOrigin: false, target: TARGET_CROSS_FUNCTION, sessionStore: 'sql' }), { valid: true, mode: 'bearer' });
-  assert.equal(resolveSessionMode({ sameOrigin: false, target: { ...TARGET_CROSS_FUNCTION, sessionModes: ['stateless-jwt'] }, sessionStore: 'jwt' }).mode, 'stateless-jwt/external-session-table');
-  assert.equal(resolveSessionMode({ sameOrigin: true, target: TARGET_HOTBOX, sessionStore: 'process-memory' }).valid, false);
+test('会话与授权形态由目标画像生成；混合多后端唯一权威缺失记为平台缺口', () => {
+  assert.equal(resolveSessionMode({ target: TARGET_LOCAL, sessionStore: 'indexeddb' }).mode, 'local-realm-session-record');
+  assert.equal(resolveSessionMode({ target: TARGET_HOTBOX, sameOrigin: true, sessionStore: 'sql' }).mode, 'same-origin-cookie+csrf');
+  assert.equal(resolveSessionMode({ target: TARGET_STATIC_RLS, sessionStore: 'jwt' }).mode, 'baas-jwt');
+  assert.equal(resolveSessionMode({ target: TARGET_HOTBOX, sameOrigin: true, sessionStore: 'process-memory' }).valid, false);
+  assert.match(doc, /resolvePrincipal|authorize\(principal, action, resource, ctx\)/);
+  assert.match(doc, /策略 DSL 一套/);
+  const gap = resolveProjection({ usecase: SHARED_UC, target: TARGET_HOTBOX, data: DATA_TURSO, uniqueAuthority: false });
+  assert.equal(gap.action, '平台缺口');
 });

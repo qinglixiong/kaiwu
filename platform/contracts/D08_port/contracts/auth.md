@@ -15,11 +15,16 @@
 - AuthAccountControl（账户管控，管理员键）：setUserRole / setPending / revokeUserSessions
 - `AuthCapabilities = { selfService?; accountControl? }`——全功能引擎两组都给（Required<AuthCapabilities>），最小假面可只实现核心门面。
 
-## 授权模型与会话投影（S71B 安全轴，详表见 `security-projection.md`）
+## 授权模型与会话投影（S71C：信任模型匹配 + 平台派生；详表见 `security-projection.md`）
 
-- 本端口负责认证 AuthN（登录/会话/令牌/刷新吊销）；授权 AuthZ 由统一裁决点负责，模型三选一：`server`（默认，服务端统一授权层）/ `database-rls`（仅 L2/L3 数据端）/ `token-scope`（仅租户或只读公开，不算用户级权限系统）。
-- 会话形态不写死在业务代码：由目标画像按 R5 生成——同源 HttpOnly Cookie+CSRF；跨域 Bearer 或 `SameSite=None; Secure`；云函数/边缘用 JWT 或外置会话表，禁进程内会话。
-- 统一接口：`authorize(actor, action, resource, ctx) → allow | deny | not-found`；对象级归属规则归 D06，但结果统一并审计。
+- 本端口负责认证 AuthN（登录/会话/令牌/刷新吊销）；开发只写业务策略声明（角色/权限点/数据范围/字段脱敏），**不写 `authzModel`、不写裁决点**。平台按目标档与数据端派生授权适配器：
+  - `local-policy`：本机单机档（G0/桌面，信任设备所有者）——`local-realm` 本机账户 + 本机角色/范围策略，一等合法（多操作员/防误操作/本机数据分隔；不防拿到设备的人）。
+  - `server-policy`：共享在线档 G3/G4/G5/G6 默认（云函数/常驻/边缘 + L0/L1/L2 数据端）。
+  - `db-rls-policy`：G1–G6 + L2/L3 数据端（Postgres RLS/Supabase/PostgREST，每用户 JWT）；简单 CRUD/隔离可直连，复杂业务/多步事务补 `server-policy`；混合多后端须唯一权威。
+  - `token-scope`：仅租户级/公开只读/短时预签名，不是用户级权限系统。
+- **同一 `authorize` 接口**：`local-policy` / `server-policy` / `db-rls-policy` 共用 `authorize(actor, action, resource, ctx) → allow | deny | not-found`；策略 DSL 一套（角色、权限点、数据范围 own/tenant/role、字段脱敏），多适配器求值；对象级归属规则归 D06，结果统一并审计；服务间调用独立 `service-token`；禁 `if(role)`。
+- 会话形态不写死在业务代码：由目标画像生成——本机 `local-realm` 会话记录；同源 HttpOnly Cookie+CSRF；跨域 Bearer 或 `SameSite=None; Secure`；云函数/边缘用 JWT 或外置会话表，禁进程内会话。
+- 凭据暴露/安全组合不阻断构建或部署；平台生成“运行环境风险告知”由使用人决策（见 `security-projection.md` §3.1），不做安全硬拒绝。
 
 ## 行为条款
 - 账号 = 用户名或邮箱；不强制邮箱，格式校验只在必要处。
