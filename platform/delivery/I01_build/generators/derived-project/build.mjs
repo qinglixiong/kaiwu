@@ -71,8 +71,10 @@ function loadDerivedModules(projectDir) {
 
 const sites = discoverDerivedSite();
 if (!sites.length) {
-  console.error('✗ 没有任何项目声明 derived（projects/<id>/project.json）');
-  process.exit(2);
+  /* 第 12 条随形态改写：新口径项目自包含，不再通过 project.json 声明 derived；
+     本生成器失去对象时跳过重建并保留既有 projects/console/out，不判失败。 */
+  console.log('· 无项目声明 derived（新口径项目自包含）：派生站点重建跳过，保留既有 projects/console/out');
+  process.exit(0);
 }
 if (sites.length > 1) {
   console.error('✗ 派生站点只允许一个：发现多个声明 derived 的项目 → ' + sites.map((x) => x.id).join('、') + '；请把各导航模块合并进同一个项目的 modules/derived/');

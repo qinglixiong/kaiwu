@@ -1,0 +1,43 @@
+/* toast · 默认方案 —— 只写外观，播报与自动消失策略在 A02 */
+:where(.toast) {
+  --toast-bg: var(--color-bg-surface);
+  --toast-fg: var(--color-text-primary);
+  --toast-border: var(--color-border-hairline);
+  --toast-radius: var(--radius-surface);
+  --toast-shadow: var(--elevation-raised);
+  --toast-padding: var(--space-inset-sm);
+  --toast-gap: var(--space-inline-sm);
+  --toast-font: var(--text-body);
+  --toast-accent: var(--color-brand-bg);
+  --toast-danger: var(--color-danger-text);
+  --toast-success: var(--color-success-text);
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: var(--toast-gap);
+  padding: var(--toast-padding);
+  border: var(--border-hairline) solid var(--toast-border);
+  border-inline-start: var(--border-strong) solid var(--toast-accent);
+  border-radius: var(--toast-radius);
+  background: var(--toast-bg);
+  color: var(--toast-fg);
+  font: var(--toast-font);
+  box-shadow: var(--toast-shadow);
+}
+
+.toast[data-tone="danger"] { border-inline-start-color: var(--toast-danger); }
+.toast[data-tone="success"] { border-inline-start-color: var(--toast-success); }
+.toast__text { flex: 1 1 auto; }
+.toast__close { border: 0; background: transparent; color: var(--color-text-tertiary); font: var(--text-body); cursor: pointer; }
+.toast__close:focus-visible { outline: var(--border-strong) solid var(--color-border-focus); outline-offset: var(--border-strong); }
+
+.toast[data-tone="warning"] { border-inline-start-color: var(--color-warning-text); }
+.toast[data-tone="info"] { border-inline-start-color: var(--color-info-text); }
+.toast[data-tone="brand"] { border-inline-start-color: var(--toast-accent); }
+.toast__icon { display: inline-flex; align-items: center; color: var(--color-text-tertiary); }
+.toast__title { display: block; font: var(--text-body-strong); }
+
+.toast[hidden] { display: none; }
+.toast[data-portal="true"] { max-inline-size: 100%; pointer-events: auto; }

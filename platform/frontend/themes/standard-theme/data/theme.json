@@ -1,0 +1,21 @@
+{
+  "$schema": "a10/theme@2",
+  "name": "standard",
+  "description": "标准 SaaS 尺度：控件 24/32/40、标签 14、亮蓝 #175fd3、面板圆角 8（作对照）。",
+  "modes": [
+    "light",
+    "dark"
+  ],
+  "files": {
+    "palette": "palette.json",
+    "light": [
+      "color.json",
+      "typography.json",
+      "shape.json",
+      "size.json"
+    ],
+    "dark": [
+      "color.json"
+    ]
+  }
+}

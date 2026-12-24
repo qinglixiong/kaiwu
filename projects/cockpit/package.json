@@ -1,0 +1,18 @@
+{
+  "name": "kaiwu-cockpit",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "驾驶舱（独立迁移版）：项目台账、收支流水、设计资产、帮助文档与系统管理，零第三方依赖。",
+  "engines": { "node": ">=24.0.0" },
+  "scripts": {
+    "build": "node --disable-warning=ExperimentalWarning build.mjs",
+    "dev": "node --disable-warning=ExperimentalWarning server.mjs",
+    "start": "node --disable-warning=ExperimentalWarning server.mjs",
+    "test": "node --disable-warning=ExperimentalWarning build.mjs && node --disable-warning=ExperimentalWarning --test tests/*.test.mjs",
+    "check": "node --disable-warning=ExperimentalWarning check.mjs"
+  },
+  "dependencies": {},
+  "devDependencies": {},
+  "platformAgnostic": true
+}

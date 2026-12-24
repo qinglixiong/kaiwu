@@ -445,6 +445,27 @@
       "owner": "governance/J02_docs/adr/ADR-0061-壳内局部导航协议与首屏性能收口.md",
       "projections": [],
       "gate": "host/C05_composition_root/tests/partial-navigation.test.mjs"
+    },
+    {
+      "id": "admission.closed-definitions",
+      "topic": "定义式封闭准入唯一事实源（只写「是什么」判定式、不枚举事件触发器、默认单路径、定义式规则数=目录数恒定，D1–D16 共 16 条）：项目顶层七目录与三必需目录、data/generated 分区、project.config.json 登记入口、禁 shared/modules、contracts 固定声明集只放声明；平台三分桶→封闭种类→能力包三级封顶、资产准入三条件与六字段凭证、消费侧资产侧规则、工程治理不入资产桶、experimental/inbox 隔离槽不入正式桶；仓库根深度封顶（目录≤6 级/路径≤7 段）、能力包粒度上限（≤15 文件/≤5 源码/单源码≤400 行/契约≤200 行）；AI 第一因五范围最小单元、改动=验证范围、成本上界可预测、秒级轻量门禁进度可见与四条护栏；版本登记见资产版本清单",
+      "owner": "governance/J02_docs/准入定义.json",
+      "projections": [],
+      "gate": "governance/J03_rules/门禁/检查准入定义.mjs"
+    },
+    {
+      "id": "migration.target-state",
+      "topic": "全链条重构目标态与执行顺序（16 条决策综合：平台纯资产三分桶、项目三目录自包含、TS 无头内核、构建归项目、拷源码分发、定义式准入、布局六形态、令牌三层；逐条迁移影响与风险解法）",
+      "owner": "governance/J02_docs/目标态与全链条迁移规划.md",
+      "projections": [],
+      "gate": "governance/J03_rules/门禁/检查准入定义.mjs"
+    },
+    {
+      "id": "migration.form-transition-gates",
+      "topic": "形态过渡门禁同步改写与 AHA 豁免口径：旧/新形态分轨判定、七项门禁改写、AHA 合法重复与退役条件、退役产物登记、可移植新形态存量基线",
+      "owner": "governance/J02_docs/adr/ADR-0063-形态过渡门禁同步改写与AHA豁免口径.md",
+      "projections": [],
+      "gate": "governance/J03_rules/门禁/检查书写规范.mjs"
     }
   ],
   "indexes": [

@@ -18,10 +18,17 @@
  *   R-HELP-01c  projects/<项目>/shared/ui/help-view.mjs 源码不得出现 yyyy/mm/dd 硬编码日期；
  *               渲染必须引用数据字段 updatedAt（经 t() 投影），日期只允许来自 help-topics.json。
  *   R-HELP-01d  每个 topic 必须有非空 title / intro / docs（数据完整性；不强制改 topics[0] 回退逻辑）。
+ *
+ * 形态分轨（准入定义.json 派生）：旧形态（project.json）保留以上全部断言；新形态（package.json +
+ *   frontend/backend/contracts，无 project.json）帮助正文内化到 data/seed.json#help（准入定义.json 的
+ *   data 分区），改查 scope/topic 数据完整性、updatedAt ISO 日期、atomId 唯一与前端渲染无硬编码日期；
+ *   依赖 shared/ui/help-view.mjs、modules/business/help/pages 与历史叙述路径的旧断言登记退役，理由与
+ *   退役条件见 ADR-0063。
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { projectForm, projectDirs, loadAdmissionDef } from './lib/项目形态.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const skeletonRoot = path.resolve(here, '../../..');
@@ -162,20 +169,83 @@ function checkHelpTopicsFile(repoRoot, { projectId, file }, errors, counts) {
   }
 }
 
-/**
- * 执行全部帮助一致性检查。
- * @param {string} repoRoot 仓库根（含 projects/ 与 platform/）
- * @returns {{ errors: string[], counts: { missingPaths: number, topics: number, scopes: number } }}
- */
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function walkFrontendSource(dir, out = []) {
+  if (!fs.existsSync(dir)) return out;
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (['dist', 'node_modules', 'tests', 'data'].includes(e.name)) continue;
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) walkFrontendSource(p, out);
+    else if (/\.(ts|mjs|js|tsx|jsx)$/.test(e.name)) out.push(p);
+  }
+  return out;
+}
+
+/** 新形态：帮助数据内化在 data/seed.json#help（准入定义.json data 分区），保留数据完整性与渲染日期断言。 */
+function checkNewFormHelp(repoRoot, dir, def, errors, counts) {
+  const id = path.basename(dir);
+  const seedFile = path.join(dir, `${def.project.topLevelDirs.dataDirs[0]}/seed.json`);
+  if (!fs.existsSync(seedFile)) return false;
+  let data;
+  try { data = JSON.parse(fs.readFileSync(seedFile, 'utf8')); }
+  catch (e) { errors.push(`${path.relative(repoRoot, seedFile)} → JSON 解析失败：${e.message}`); return true; }
+  const scopes = Array.isArray(data?.help) ? data.help : [];
+  if (!scopes.length) return false;
+  const relSeed = path.relative(repoRoot, seedFile);
+  for (const scope of scopes) {
+    const scopeName = String(scope?.scope ?? '');
+    if (!scopeName) { errors.push(`${relSeed} → 存在缺少 scope 字段的作用域对象`); continue; }
+    counts.scopes += 1;
+    const topics = Array.isArray(scope.topics) ? scope.topics : [];
+    counts.topics += topics.length;
+    if (!String(scope.title ?? '').trim()) errors.push(`${relSeed} [${scopeName}] → 缺少非空 title`);
+    if (!ISO_DATE_RE.test(String(scope.updatedAt ?? ''))) errors.push(`${relSeed} [${scopeName}] → updatedAt 须为 ISO 日期`);
+    if (!topics.length) errors.push(`${relSeed} [${scopeName}] → topics 必须是非空数组`);
+    const atomIds = new Set();
+    for (const topic of topics) {
+      const atomId = String(topic?.atomId ?? '<缺 atomId>');
+      if (atomIds.has(atomId)) errors.push(`${relSeed} [${scopeName}/${atomId}] → atomId 重复`);
+      atomIds.add(atomId);
+      if (!String(topic?.title ?? '').trim()) errors.push(`${relSeed} [${scopeName}/${atomId}] → 缺少非空 title`);
+      if (!String(topic?.intro ?? '').trim()) errors.push(`${relSeed} [${scopeName}/${atomId}] → 缺少非空 intro`);
+      if (!Array.isArray(topic?.docs) || topic.docs.length === 0) {
+        errors.push(`${relSeed} [${scopeName}/${atomId}] → docs 必须是非空数组`);
+      }
+    }
+  }
+  const viewFiles = walkFrontendSource(path.join(dir, 'frontend'));
+  const helpView = viewFiles.find((f) => /data\.help\b/.test(fs.readFileSync(f, 'utf8')));
+  if (!helpView) errors.push(`${relSeed} → 缺少帮助视图渲染（frontend/ 源码中未找到 data.help 引用）`);
+  else if (HARDCODED_DATE_RE.test(fs.readFileSync(helpView, 'utf8'))) {
+    errors.push(`${path.relative(repoRoot, helpView)} → 源码出现硬编码日期（yyyy/mm/dd），日期必须来自 help 数据 updatedAt`);
+  }
+  return true;
+}
+
+/** 执行全部帮助一致性检查（形态分轨：旧形态原断言不降级，新形态按 准入定义.json 派生判定）。 */
 export function checkHelp(repoRoot = defaultRepoRoot) {
   const errors = [];
   const counts = { missingPaths: 0, topics: 0, scopes: 0 };
-  const files = listHelpTopicFiles(repoRoot);
-  for (const item of files) {
-    checkHelpTopicsFile(repoRoot, item, errors, counts);
+  const retiredNotes = [];
+  const def = loadAdmissionDef();
+  let carrierCount = 0;
+  for (const dir of projectDirs(repoRoot)) {
+    const id = path.basename(dir);
+    if (projectForm(dir, def) === 'new') {
+      if (checkNewFormHelp(repoRoot, dir, def, errors, counts)) {
+        carrierCount += 1;
+        retiredNotes.push(`projects/${id}：帮助正文内化在 data/seed.json#help，shared/ui/help-view.mjs 与 modules/business/help/pages 旧断言及历史叙述路径 token 校验按形态过渡退役（见 ADR-0063；数据完整性、updatedAt、atomId 唯一与无硬编码日期断言已同步改写）。`);
+      }
+      continue;
+    }
+    const file = path.join(dir, 'shared/data/help-topics.json');
+    if (!fs.existsSync(file)) continue;
+    carrierCount += 1;
+    checkHelpTopicsFile(repoRoot, { projectId: id, file }, errors, counts);
   }
-  if (files.length === 0) errors.push('未找到任何 projects/*/shared/data/help-topics.json（至少 cockpit 必须存在）');
-  return { errors, counts };
+  if (carrierCount === 0) errors.push('未找到任何帮助数据（旧形态 projects/*/shared/data/help-topics.json 或新形态 projects/*/data/seed.json#help，至少 cockpit 必须存在）');
+  return { errors, counts, retiredNotes };
 }
 
 function main() {
@@ -183,13 +253,14 @@ function main() {
   /* 默认即报告模式（exit 0）；--report 显式声明报告模式并压过 --strict；--strict 才在违规时 exit 1 */
   const report = args.includes('--report');
   const strict = args.includes('--strict') && !report;
-  const { errors, counts } = checkHelp(defaultRepoRoot);
+  const { errors, counts, retiredNotes } = checkHelp(defaultRepoRoot);
+  for (const note of retiredNotes ?? []) console.log(`  · ${note}`);
 
   if (errors.length) {
     console.log(`✗ 帮助一致性检查 未通过（${errors.length} 项；缺失路径 token ${counts.missingPaths} 个）：`);
     for (const e of errors) console.log(` - ${e}`);
   } else {
-    console.log('✓ 帮助一致性检查通过：help-topics 路径全部可达，page.json↔atomId 双向一致，help-view 无硬编码日期且引用 updatedAt，topic 字段完整。');
+    console.log('✓ 帮助一致性检查通过：旧形态路径/page.json↔atomId/t() 投影断言与新形态 data/seed.json#help 数据完整性/updatedAt/无硬编码日期断言均合规。');
   }
   if (strict && errors.length) process.exit(1);
   process.exit(0);

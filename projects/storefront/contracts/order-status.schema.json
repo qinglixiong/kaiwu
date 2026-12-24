@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kaiwu.local/storefront/contracts/order-status.schema.json",
+  "title": "OrderStatusInput",
+  "type": "object",
+  "required": ["id", "status"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "minLength": 1, "description": "订单 id" },
+    "status": { "type": "string", "enum": ["待支付", "已支付", "已取消"], "description": "目标订单状态" }
+  }
+}

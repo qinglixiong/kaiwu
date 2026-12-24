@@ -1,0 +1,68 @@
+{
+  "text": {
+    "$type": "typography",
+    "body": {
+      "$value": {
+        "fontFamily": "{font-family.sans}",
+        "fontSize": "{font-size.14}",
+        "lineHeight": "{line-height.22}",
+        "fontWeight": "{font-weight.regular}"
+      },
+      "$description": "排版·正文"
+    },
+    "body-strong": {
+      "$value": {
+        "fontFamily": "{font-family.sans}",
+        "fontSize": "{font-size.14}",
+        "lineHeight": "{line-height.22}",
+        "fontWeight": "{font-weight.semibold}"
+      },
+      "$description": "排版·正文加粗"
+    },
+    "title": {
+      "$value": {
+        "fontFamily": "{font-family.sans}",
+        "fontSize": "{font-size.16}",
+        "lineHeight": "{line-height.24}",
+        "fontWeight": "{font-weight.semibold}"
+      },
+      "$description": "排版·标题"
+    },
+    "heading": {
+      "$value": {
+        "fontFamily": "{font-family.sans}",
+        "fontSize": "{font-size.20}",
+        "lineHeight": "{line-height.28}",
+        "fontWeight": "{font-weight.semibold}"
+      },
+      "$description": "排版·页面标题"
+    },
+    "caption": {
+      "$value": {
+        "fontFamily": "{font-family.sans}",
+        "fontSize": "{font-size.12}",
+        "lineHeight": "{line-height.16}",
+        "fontWeight": "{font-weight.regular}"
+      },
+      "$description": "排版·辅助"
+    },
+    "code": {
+      "$value": {
+        "fontFamily": "{font-family.mono}",
+        "fontSize": "{font-size.12}",
+        "lineHeight": "{line-height.20}",
+        "fontWeight": "{font-weight.regular}"
+      },
+      "$description": "排版·等宽"
+    },
+    "control": {
+      "$value": {
+        "fontFamily": "{font-family.sans}",
+        "fontSize": "{font-size.14}",
+        "lineHeight": "{line-height.22}",
+        "fontWeight": "{font-weight.medium}"
+      },
+      "$description": "排版·控件文字（按钮 500）"
+    }
+  }
+}

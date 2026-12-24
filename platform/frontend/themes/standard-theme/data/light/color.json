@@ -1,0 +1,34 @@
+{
+  "color": {
+    "brand": {
+      "bg": {
+        "$value": "{color.blue.600}"
+      },
+      "bg-hover": {
+        "$value": "{color.blue.700}"
+      },
+      "bg-active": {
+        "$value": "{color.blue.800}"
+      },
+      "bg-soft": {
+        "$value": "{color.blue.50}"
+      },
+      "text": {
+        "$value": "{color.blue.600}"
+      },
+      "text-on": {
+        "$value": "{color.neutral.0}"
+      }
+    },
+    "border": {
+      "focus": {
+        "$value": "{color.blue.500}"
+      }
+    },
+    "text": {
+      "link": {
+        "$value": "{color.blue.600}"
+      }
+    }
+  }
+}

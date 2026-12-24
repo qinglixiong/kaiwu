@@ -1,0 +1,13 @@
+{
+  "border": {
+    "$type": "dimension",
+    "hairline": {
+      "$value": "{border-width.1}",
+      "$description": "边框宽·细"
+    },
+    "strong": {
+      "$value": "{border-width.2}",
+      "$description": "边框宽·粗"
+    }
+  }
+}

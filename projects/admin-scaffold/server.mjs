@@ -1,86 +1,106 @@
-/**
- * scaffold-master 内化演示 · HTTP 服务（Node 原生，零依赖，单入口）。
- * /api 管理接口 ＋ 同源静态页面。权限/数据范围/校验/日志/代码生成全由 core→D09 内核裁决，后端强制。
- */
+/** 独立启动入口：node server.mjs（自带静态页面、/api 与本地 JSON 持久化）。 */
+import { createServer } from 'node:http';
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
+import { dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { dirname, join, extname } from 'node:path';
-import { createAppState } from './shared/core.mjs';
-import { config } from './shared/config.mjs';
-import { dispatchApiRoute } from './shared/server/server-api-routes.mjs';
+import CONSTANTS from './contracts/constants.json' with { type: 'json' };
+import { build } from './build.mjs';
 
-const HERE = dirname(fileURLToPath(import.meta.url));
-const PUBLIC_DIR = join(HERE, 'assets');
-const state = createAppState(config);
-
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml' };
-const json = (res, code, body) => { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(body)); };
-const tokenOf = (req) => {
-  const auth = req.headers.authorization || '';
-  if (auth.startsWith('Bearer ')) return auth.slice(7).trim();
-  for (const part of (req.headers.cookie || '').split(';')) { const [k, v] = part.trim().split('='); if (k === 'scaffold_session') return v; }
-  return null;
+const root = dirname(fileURLToPath(import.meta.url));
+const frontendDir = join(root, 'frontend');
+const assetsDir = join(root, 'frontend', 'static');
+const copiedAssetsDir = join(root, 'assets');
+const MIME = {
+  '.html': 'text/html; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml',
+  '.png': 'image/png', '.md': 'text/plain; charset=utf-8',
 };
 
+function safeResolve(baseDir, relPath) {
+  const full = resolve(baseDir, relPath);
+  return full === baseDir || full.startsWith(`${baseDir}${sep}`) ? full : null;
+}
+
 async function serveStatic(res, pathname) {
-  const rel = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
-  if (rel.includes('..')) return json(res, 400, { error: 'bad path' });
+  let baseDir = frontendDir;
+  let relPath = 'index.html';
+  if (pathname.startsWith('/frontend/')) relPath = pathname.replace(/^\/frontend\//, '');
+  else if (pathname.startsWith('/assets/')) {
+    baseDir = assetsDir;
+    relPath = pathname.replace(/^\/assets\//, '');
+  } else if (pathname !== '/' && pathname !== '/index.html') {
+    res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
+    res.end('Not Found\n');
+    return;
+  }
+  let decoded;
+  try { decoded = decodeURIComponent(relPath); } catch {
+    res.writeHead(400, { 'content-type': 'text/plain; charset=utf-8' });
+    res.end('Bad Request\n');
+    return;
+  }
+  let file = safeResolve(baseDir, decoded);
+  if (pathname.startsWith('/assets/') && (!file || !existsSync(file))) {
+    const copied = safeResolve(copiedAssetsDir, decoded);
+    if (copied && existsSync(copied)) file = copied;
+  }
+  if (!file) {
+    res.writeHead(403, { 'content-type': 'text/plain; charset=utf-8' });
+    res.end('Forbidden\n');
+    return;
+  }
   try {
-    const buf = await readFile(join(PUBLIC_DIR, rel));
-    res.writeHead(200, { 'content-type': MIME[extname(rel)] || 'application/octet-stream' });
-    res.end(buf);
-  } catch { json(res, 404, { error: 'not found' }); }
-}
-
-async function readBody(req) {
-  const chunks = []; for await (const c of req) chunks.push(c);
-  try { return JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'); } catch { return null; }
-}
-
-async function handleApi(req, res, pathname, query) {
-  const route = pathname.slice('/api'.length);
-  const method = req.method;
-  const seg = route.split('/').filter(Boolean); // e.g. ['users','5','status']
-  let body = {};
-  if (method === 'POST' || method === 'PUT') {
-    body = await readBody(req);
-    if (body === null) return json(res, 400, { error: 'bad json' });
+    const content = await readFile(file);
+    res.writeHead(200, { 'content-type': MIME[extname(file)] ?? 'application/octet-stream' });
+    res.end(content);
+  } catch {
+    res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
+    res.end('Not Found\n');
   }
-
-  if (route === '/auth/login' && method === 'POST') {
-    const r = state.login(body.username, body.password);
-    if (!r) return json(res, 401, { error: '用户名或口令错误' });
-    res.writeHead(200, { 'set-cookie': `scaffold_session=${r.token}; Path=/; HttpOnly; SameSite=Lax`, 'content-type': 'application/json; charset=utf-8' });
-    return res.end(JSON.stringify(r));
-  }
-
-  const user = state.currentUser(tokenOf(req));
-  if (!user) return json(res, 401, { error: '未登录或会话失效' });
-
-  if (route === '/auth/me') return json(res, 200, { user });
-  if (route === '/auth/logout' && method === 'POST') {
-    state.logout(tokenOf(req));
-    res.writeHead(200, { 'set-cookie': 'scaffold_session=; Path=/; Max-Age=0', 'content-type': 'application/json; charset=utf-8' });
-    return res.end(JSON.stringify({ ok: true }));
-  }
-  if (route === '/nav') return json(res, 200, { nav: state.visibleNav(user), perms: state.permissionsOf(user) });
-  if (route === '/dashboard') return json(res, 200, state.dashboard(user));
-
-  const need = (perm) => { if (!state.can(user, perm)) { json(res, 403, { error: `无权访问（缺 ${perm}）` }); return false; } return true; };
-  // 写操作统一包装：守卫/校验失败 → 400
-  const write = (fn) => { try { return json(res, 200, fn()); } catch (e) { return json(res, 400, { error: e.message }); } };
-  const q = Object.fromEntries(query.entries());
-
-  const ctx = { res, state, user, body, q, query, method, seg, json, need, write };
-  if (dispatchApiRoute(ctx)) return;
-  return json(res, 404, { error: 'unknown route' });
 }
 
-export async function handler(req, res, ctx = {}) {
-  const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
-  const pathname = ctx.pathname || url.pathname;
-  if (pathname.startsWith('/api')) return handleApi(req, res, pathname, url.searchParams);
-  return serveStatic(res, pathname);
+export async function startServer(options = {}) {
+  await build();
+  const [{ handleApi }, { createStore }, { createAppState }] = await Promise.all([
+    import('./backend/dist/http.mjs'),
+    import('./backend/dist/store.mjs'),
+    import('./backend/dist/core.mjs'),
+  ]);
+  const port = options.port ?? Number(process.env.PORT || CONSTANTS.DEFAULT_PORT);
+  const host = options.host ?? process.env.HOST ?? '127.0.0.1';
+  const dataFile = options.dataFile ?? process.env.ADMIN_SCAFFOLD_DATA_FILE ?? join(root, '.data', 'admin-scaffold.json');
+  const store = createStore(dataFile);
+  const state = createAppState({ permissionSet: options.permissionSet ?? process.env.PERMISSION_SET ?? CONSTANTS.DEFAULT_PERMISSION_SET });
+  const saved = await store.read();
+  if (saved) state.restore(saved);
+  state.setPersistence(() => store.write(state.snapshot()));
+  const ctx = { state, serviceName: CONSTANTS.SERVICE_NAME };
+
+  const server = createServer((req, res) => {
+    void (async () => {
+      const pathname = new URL(req.url ?? '/', 'http://localhost').pathname;
+      if (await handleApi(req, res, ctx)) return;
+      await serveStatic(res, pathname);
+    })().catch(() => {
+      if (!res.headersSent) {
+        res.writeHead(500, { 'content-type': 'text/plain; charset=utf-8' });
+        res.end('Internal Server Error\n');
+      }
+    });
+  });
+  await new Promise((done, fail) => {
+    server.once('error', fail);
+    server.listen(port, host, done);
+  });
+  return { server, port, host, dataFile, root, ctx };
 }
 
-export default { handler };
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  const started = await startServer();
+  console.log(`[admin-scaffold] 独立服务已启动：http://${started.host}:${started.port}/`);
+  console.log(`[admin-scaffold] 数据文件：${started.dataFile}`);
+  const shutdown = () => started.server.close(() => process.exit(0));
+  process.on('SIGINT', shutdown);
+  process.on('SIGTERM', shutdown);
+}

@@ -1,0 +1,17 @@
+{
+  "API_PREFIX": "/admin-api",
+  "ADMIN_API_PREFIX": "/admin-api",
+  "HEALTH_PATH": "/api/health",
+  "CAPTCHA_PATH": "/admin-api/base/open/captcha",
+  "LOGIN_PATH": "/admin-api/base/open/login",
+  "LOGOUT_PATH": "/admin-api/base/open/logout",
+  "PERMMENU_PATH": "/admin-api/base/comm/permmenu",
+  "OK_CODE": 1000,
+  "ERR_CODE": 1001,
+  "DEFAULT_PORT": 5205,
+  "PAGE_TITLE": "开物 · CoolAdmin 内化版（独立迁移版）",
+  "SERVICE_NAME": "cooladmin",
+  "MENU_TYPES": [0, 1, 2],
+  "USER_STATUS": [0, 1],
+  "LOG_LIMIT": 200
+}

@@ -1,0 +1,21 @@
+{
+  "schema": "kaiwu.capability-manifest/1",
+  "capability": "contract-helpers",
+  "bucket": "public",
+  "kind": "test-suites",
+  "side": "public",
+  "version": "0.1.0",
+  "contractSurface": "contract.d.ts",
+  "publicSurface": [
+    "assertStoreContract(config): ContractResult",
+    "assertStoreShape(adapter): string[]",
+    "assertUninstallClean(files, capability): boolean",
+    "defineStoreContractTests 约定（contract.d.ts）"
+  ],
+  "dependencies": [],
+  "thirdPartyDependencies": [],
+  "sourceProvenance": [
+    "platform/data/E04_persistence/tests/contract-suite.mjs",
+    "platform/contracts/D08_port/contracts/contract-suite.md"
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "schema": "kaiwu.capability-manifest/1",
+  "capability": "svg-icons",
+  "bucket": "frontend",
+  "kind": "icons",
+  "side": "frontend",
+  "version": "0.1.0",
+  "contractSurface": "contract.d.ts",
+  "publicSurface": [
+    "findIcon(catalog, name) / iconsByCategory(catalog, category) / iconUseVNode(name, size, tone)",
+    "data/index.json + appearance/svg/*.svg"
+  ],
+  "dependencies": [],
+  "thirdPartyDependencies": [],
+  "sourceProvenance": [
+    "platform/design-system/A10_design_system/icons/index.json",
+    "platform/design-system/A10_design_system/icons/svg/*.svg"
+  ]
+}

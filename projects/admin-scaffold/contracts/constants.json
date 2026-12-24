@@ -1,0 +1,23 @@
+{
+  "API_PREFIX": "/api",
+  "HEALTH_PATH": "/api/health",
+  "LOGIN_PATH": "/api/auth/login",
+  "LOGOUT_PATH": "/api/auth/logout",
+  "SESSION_PATH": "/api/auth/me",
+  "NAV_PATH": "/api/nav",
+  "DASHBOARD_PATH": "/api/dashboard",
+  "COOKIE_NAME": "scaffold_session",
+  "DEFAULT_PORT": 5202,
+  "PAGE_TITLE": "开物 · Scaffold 管理后台（独立迁移版）",
+  "SERVICE_NAME": "admin-scaffold",
+  "PERMISSION_SETS": ["scaffold", "cooladmin"],
+  "DEFAULT_PERMISSION_SET": "scaffold",
+  "DATA_SCOPES": ["ALL", "DEPT", "DEPT_AND_CHILD", "CUSTOM", "SELF"],
+  "MENU_TYPES": ["dir", "menu", "btn"],
+  "USER_STATUS": [0, 1],
+  "MAX_PAGE_SIZE": 100,
+  "MAX_USERNAME_LENGTH": 40,
+  "MAX_NICKNAME_LENGTH": 60,
+  "MIN_PASSWORD_LENGTH": 6,
+  "MAX_PASSWORD_LENGTH": 64
+}

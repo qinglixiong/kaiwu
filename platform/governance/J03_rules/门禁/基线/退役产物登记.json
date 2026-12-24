@@ -1,0 +1,25 @@
+{
+  "schema": "retired-outputs/1",
+  "note": "形态过渡期旧关口产物登记（第 12 条同步改写，不静默跳过）：仅登记已随旧形态退出的集中构建/派生文档产物；每项须写理由与退役条件，新增条目须人工审阅。新形态项目顶层目录与入口文件以 准入定义.json 为准。",
+  "basis": "platform/governance/J02_docs/目标态与全链条迁移规划.md §四·4；platform/governance/J03_rules/规则清单.md §旧关口退役口径（第 4 步）",
+  "entries": [
+    {
+      "path": "../projects/console/out",
+      "usedBy": "platform/delivery/I01_build/generators/derived-project/config.json#outputs",
+      "reason": "集中派生站点生成物属旧形态 projects/<id>/out；新形态项目顶层仅允许 准入定义.json 登记的七类目录与入口文件，验收台已改为项目自包含构建。",
+      "retire": "若重新启用集中派生站点生成器并重建 projects/console/out，或配置 outputs 改指新形态产物路径，则注销本条并恢复存在性断言。"
+    },
+    {
+      "path": "../projects/storefront/docs/generated",
+      "usedBy": "platform/delivery/I01_build/generators/live-docs/config.json#outputs",
+      "reason": "旧形态按 OpenAPI 投影的 docs/generated 活文档已随 storefront 三目录自包含迁移退出；docs 不是 准入定义.json 登记的新形态项目顶层目录。",
+      "retire": "若恢复集中活文档生成并重建该目录，或 outputs 改指新形态产物路径，则注销本条并恢复存在性断言。"
+    },
+    {
+      "path": "projects/console/out",
+      "usedBy": "platform/delivery/I05_deploy/部署清单.yaml#outdir",
+      "reason": "部署清单 base.outdir 仍指向旧形态集中派生站点输出；新形态按项目独立构建与发布，out 不在 准入定义.json 项目顶层目录集合内。",
+      "retire": "部署清单 base.outdir 改指新形态可发布产物目录并核实存在后，注销本条并恢复存在性断言。"
+    }
+  ]
+}

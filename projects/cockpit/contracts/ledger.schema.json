@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SaveLedgerInput",
+  "type": "object",
+  "required": ["title", "amount", "projectId"],
+  "properties": {
+    "title": { "type": "string", "minLength": 1 },
+    "amount": { "type": "number", "exclusiveMinimum": 0 },
+    "projectId": { "type": "string", "minLength": 1 },
+    "categoryId": { "type": "string" },
+    "direction": { "type": "string", "enum": ["收入", "支出"] },
+    "date": { "type": "string" },
+    "note": { "type": "string" }
+  }
+}

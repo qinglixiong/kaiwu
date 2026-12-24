@@ -1,0 +1,22 @@
+{
+  "schema": "kaiwu.capability-manifest/1",
+  "capability": "shared-types",
+  "bucket": "public",
+  "kind": "contracts",
+  "side": "public",
+  "version": "0.1.0",
+  "contractSurface": "contract.d.ts",
+  "publicSurface": [
+    "contract.d.ts (ErrorCode / ApiOk / ApiErrorBody / DataSource / Record 类型面)",
+    "data/error-codes.json + data/entity-id.schema.json + contract.json",
+    "isValidEntityId / assertEntityId / isErrorCode / assertErrorCode"
+  ],
+  "dependencies": [],
+  "thirdPartyDependencies": [],
+  "sourceProvenance": [
+    "examples/migrated-storefront/contracts/types.d.ts",
+    "examples/migrated-storefront/contracts/error-codes.json",
+    "examples/migrated-storefront/contracts/entity-id.schema.json",
+    "platform/contracts/D08_port/contracts/data-source.md"
+  ]
+}

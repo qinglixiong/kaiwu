@@ -5,8 +5,9 @@
 //   2) 系统：requiredSystems 非空且均为 catalog 中 production + consumption=runtime；
 //      optionalSystems 同理且与 required 不交
 //   3) 版本：versions 键集合 == required∪optional；范围 ^x.y.z 且满足 catalog 当前 spec.version
-//   4) 示例：examples 非空且路径存在，至少一个是项目目录，其 project.json runtime 一致、systems ⊇ required
-//   5) 项目一致性：project.json 带 recipe 的项目，recipe 存在、runtime 一致、
+//   4) 示例：examples 非空且路径存在，至少一个是项目目录；旧形态按 project.json runtime/systems 校验，
+//      新形态（准入定义.json 派生判定）按 checkProjectDir 的定义式准入校验（R-ARCH-13 存量过渡分轨）
+//   5) 项目一致性：旧形态 project.json 带 recipe 的项目，recipe 存在、runtime 一致、
 //      systems ⊇ requiredSystems 且 ⊆ required∪optionalSystems
 //   6) 生成物：governance/J05_assets/recipes/README.md 与 recipes.json 投影一致（recipes 生成器 --check）
 // 用法：node governance/J03_rules/门禁/检查配方.mjs
@@ -14,6 +15,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { projectForm, loadAdmissionDef } from './lib/项目形态.mjs';
+import { checkProjectDir, loadDefinition, loadManifest } from './检查准入定义.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const platformRoot = path.resolve(here, '../../..');
@@ -89,7 +92,13 @@ function validateExamples(recipe, tag, ctx, errors) {
     if (!ctx.exists(abs)) { errors.push(`${tag}：示例路径不存在：${ex}`); continue; }
     if (!ctx.isDirectory(abs)) continue;
     const pj = path.join(abs, 'project.json');
-    if (!ctx.exists(pj)) continue;
+    if (!ctx.exists(pj)) {
+      if (ctx.projectForm(abs) !== 'new') continue;
+      projectCount += 1;
+      const admitted = ctx.checkNewForm(abs);
+      for (const err of admitted.errors ?? []) errors.push(`${tag}：示例项目 ${ex} 新形态准入不通过：${err}`);
+      continue;
+    }
     let manifest;
     try { manifest = ctx.readJson(pj); } catch (e) { errors.push(`${tag}：示例项目 ${ex}/project.json 解析失败：${e.message}`); continue; }
     projectCount += 1;
@@ -101,7 +110,7 @@ function validateExamples(recipe, tag, ctx, errors) {
       errors.push(`${tag}：示例项目 ${ex} systems 未覆盖必选系统 ${(recipe.requiredSystems || []).join('、')}`);
     }
   }
-  if (!projectCount) errors.push(`${tag}：examples 至少一个是含 project.json 的项目目录`);
+  if (!projectCount) errors.push(`${tag}：examples 至少一个是含 project.json 的项目目录（新形态按 准入定义.json 判定）`);
 }
 
 /** 校验单条配方（纯函数；ctx 可注入文件系统与 catalog 索引供测试）。 */
@@ -109,6 +118,13 @@ export function validateRecipe(recipe, ctx) {
   const errors = [];
   const tag = `配方 ${recipe?.id || '(缺 id)'}`;
   if (!recipe || typeof recipe !== 'object') return [`${tag}：必须是对象`];
+  const def = ctx.def ?? loadAdmissionDef();
+  const admissionManifest = ctx.admissionManifest ?? loadManifest();
+  const formCtx = {
+    ...ctx,
+    projectForm: ctx.projectForm ?? ((abs) => projectForm(abs, def)),
+    checkNewForm: ctx.checkNewForm ?? ((abs) => cachedNewFormCheck(abs, def, admissionManifest)),
+  };
   if (!ID_RE.test(recipe.id || '')) errors.push(`${tag}：id 须为 kebab-case（小写字母开头，字母/数字/连字符）`);
   if (!SEMVER_RE.test(recipe.version || '')) errors.push(`${tag}：version 须为 SemVer（如 1.0.0）`);
   for (const k of ['title', 'description']) {
@@ -134,7 +150,7 @@ export function validateRecipe(recipe, ctx) {
     errors.push(`${tag}：optionalSystems 与 requiredSystems 不得相交`);
   }
   validateVersions(recipe, required, optional, tag, ctx, errors);
-  validateExamples(recipe, tag, ctx, errors);
+  validateExamples(recipe, tag, formCtx, errors);
   return errors;
 }
 
@@ -160,19 +176,29 @@ export function validateProjectRecipe(project, recipe) {
   return errors;
 }
 
-/** 扫描 projects/<id>/project.json（供主流程与测试复用；坏 JSON 以 manifest=null 表示）。 */
-export function scanProjects(root) {
+/** 扫描 projects/<id>：旧形态读 project.json，新形态读 package.json（manifest 仅供 recipe 一致性校验）。
+ *  坏 JSON 以 manifest=null 表示；形态不明目录跳过。 */
+export function scanProjects(root, def = loadAdmissionDef()) {
   const projectsDir = path.join(root, 'projects');
   if (!fs.existsSync(projectsDir)) return [];
   const out = [];
   for (const e of fs.readdirSync(projectsDir, { withFileTypes: true })) {
-    if (!e.isDirectory()) continue;
-    const f = path.join(projectsDir, e.name, 'project.json');
-    if (!fs.existsSync(f)) continue;
-    try { out.push({ id: e.name, manifest: JSON.parse(fs.readFileSync(f, 'utf8')) }); }
-    catch { out.push({ id: e.name, manifest: null }); }
+    if (!e.isDirectory() || e.name.startsWith('.')) continue;
+    const dir = path.join(projectsDir, e.name);
+    const form = projectForm(dir, def);
+    const f = path.join(dir, form === 'legacy' ? 'project.json' : 'package.json');
+    if (form === 'unknown' || !fs.existsSync(f)) continue;
+    try { out.push({ id: e.name, form, manifest: JSON.parse(fs.readFileSync(f, 'utf8')) }); }
+    catch { out.push({ id: e.name, form, manifest: null }); }
   }
   return out;
+}
+
+const admissionCache = new Map();
+function cachedNewFormCheck(abs, def, manifest) {
+  const key = `${abs}\0${def.invariants?.directoryCount ?? ''}`;
+  if (!admissionCache.has(key)) admissionCache.set(key, checkProjectDir(abs, manifest, { def }));
+  return admissionCache.get(key);
 }
 
 /** 配方门禁总校验（纯函数；projects 可注入，缺省不扫盘）。 */

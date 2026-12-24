@@ -5,6 +5,10 @@
 //   apps[入口].mount  → projects/<project>/project.json（可选 sections 只挂分区）
 //   dev.port / host   → 统一入口（同进程同源提供页面与 /api）
 // 改主题/换数据/换部署/改剖面，只改这里；platform 与项目代码一行不动。
+//
+// 【旧关口降级标注】本入口仅用于本仓开发期聚合预览与验收台，项目独立运行不需要它；
+// 项目按 `frontend/backend/contracts` 三目录自带 `build.mjs`/`server.mjs`/`check.mjs` 自包含运行。
+// 存量装配开关保持兼容，不作为项目运行的必经关口；新口径以 R-ADM-01 定义式准入为准。
 
 export default {
   name: '开物',

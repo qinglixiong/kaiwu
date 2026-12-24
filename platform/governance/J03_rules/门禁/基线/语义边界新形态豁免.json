@@ -1,0 +1,14 @@
+{
+  "schema": "semantic-gate-exemptions/1",
+  "note": "新形态项目登记入口文件的语义边界豁免（理由＋退役条件；仅针对 准入定义.json 登记的自包含运行入口，不放宽业务源码负向清单）。",
+  "basis": "platform/governance/J02_docs/准入定义.json project.topLevelDirs.allowedEntryFiles；platform/governance/J02_docs/adr/ADR-0063-形态过渡门禁同步改写与AHA豁免口径.md",
+  "entries": [
+    {
+      "file": "projects/storefront/server.mjs",
+      "symbol": "sqlite",
+      "line": 84,
+      "reason": "server.mjs 是准入定义.json 登记的自包含运行入口（adapter/bootstrap），该行仅按后端选项拼接本地持久化文件名 storefront.sqlite，不是业务语义中的存储选型；业务与适配器边界由 backend/store.ts、backend/sqlite-store.ts 承担。",
+      "retire": "当 server.mjs 将数据文件名拼接下沉到 backend/ 适配器、或该行不再出现实现模型词时注销本条。"
+    }
+  ]
+}

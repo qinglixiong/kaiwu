@@ -1,0 +1,28 @@
+{
+  "API_PREFIX": "/api",
+  "HEALTH_PATH": "/api/health",
+  "LOGIN_PATH": "/api/login",
+  "LOGOUT_PATH": "/api/logout",
+  "SESSION_PATH": "/api/session",
+  "NAV_PATH": "/api/nav",
+  "COOKIE_NAME": "cockpit_session",
+  "DEFAULT_PORT": 5203,
+  "PAGE_TITLE": "开物 · 驾驶舱（独立迁移版）",
+  "SERVICE_NAME": "cockpit",
+  "ROLES": ["admin", "operator", "viewer"],
+  "ROLE_PERMISSIONS": {
+    "admin": ["business:view", "business:write", "manage:view", "manage:write"],
+    "operator": ["business:view", "business:write"],
+    "viewer": ["business:view"]
+  },
+  "DEMO_ACCOUNTS": {
+    "admin": { "password": "admin123", "name": "管理员" },
+    "operator": { "password": "operator123", "name": "运营员" },
+    "viewer": { "password": "viewer123", "name": "只读访客" }
+  },
+  "COLLECTIONS": ["projects", "categories", "ledger", "artifacts", "services", "design-assets", "help", "settings"],
+  "LEDGER_DIRECTIONS": ["收入", "支出"],
+  "PROJECT_STATUSES": ["规划中", "进行中", "已完成", "已归档"],
+  "ARTIFACT_STATUSES": ["草稿", "已完成", "已发布"],
+  "MAX_PROGRESS": 100
+}

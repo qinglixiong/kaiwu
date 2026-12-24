@@ -10,7 +10,16 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../../..'); // platform/
 const genDir = path.join(root, 'delivery/I01_build/generators');
 const entry = fs.readFileSync(path.join(root, 'quality/J06_scripts/脚本/检查全部.mjs'), 'utf8');
+const retiredFile = path.join(here, '基线/退役产物登记.json');
+const retired = new Map();
+if (fs.existsSync(retiredFile)) {
+  const data = JSON.parse(fs.readFileSync(retiredFile, 'utf8'));
+  for (const e of data.entries ?? []) {
+    if (e.path && e.reason && e.retire) retired.set(e.path, e);
+  }
+}
 const errors = [];
+const retiredHits = [];
 
 if (!entry.includes('I01_build/build-all.mjs')) errors.push('统一入口没有登记编排器 build-all.mjs：生成器存在但没人按依赖序跑');
 if (!fs.existsSync(genDir)) {
@@ -38,7 +47,12 @@ for (const name of names) {
   if (cfg.name !== name) errors.push(`${name}：config.name 必须等于目录名（现为 ${cfg.name}）`);
   for (const k of ['inputs', 'outputs']) {
     if (!Array.isArray(cfg[k]) || !cfg[k].length) errors.push(`${name}：config.${k} 必须是非空数组（不声明就没法判断产物归属）`);
-    else for (const p of cfg[k]) if (!fs.existsSync(path.join(root, p))) errors.push(`${name}：config.${k} 指向不存在的路径 ${p}`);
+    else for (const p of cfg[k]) {
+      if (fs.existsSync(path.join(root, p))) continue;
+      const rec = k === 'outputs' ? retired.get(p) : null;
+      if (rec) retiredHits.push(`${name}: ${p}（${rec.reason}；退役条件：${rec.retire}）`);
+      else errors.push(`${name}：config.${k} 指向不存在的路径 ${p}`);
+    }
   }
   if (!cfg.gate) errors.push(`${name}：缺 config.gate（建了产物没人看守，比不建更糟）`);
   else if (!fs.existsSync(path.join(root, cfg.gate))) errors.push(`${name}：config.gate 指向的门禁不存在 ${cfg.gate}`);
@@ -68,4 +82,5 @@ if (errors.length) {
   for (const e of errors) console.error(' - ' + e);
   process.exit(1);
 }
-console.log(`构建脚本登记：${names.length} 个生成器包三件套齐全、依赖无环、门禁在位、由 build-all.mjs 统一编排`);
+for (const h of retiredHits) console.log(`  · 已登记退役产物：${h}`);
+console.log(`构建脚本登记：${names.length} 个生成器包三件套齐全、依赖无环、门禁在位、由 build-all.mjs 统一编排（退役产物 ${retiredHits.length} 项见 基线/退役产物登记.json）`);

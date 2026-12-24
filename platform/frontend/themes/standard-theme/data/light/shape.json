@@ -1,0 +1,16 @@
+{
+  "radius": {
+    "none": {
+      "$value": "{radius.0}"
+    },
+    "control": {
+      "$value": "{radius.6}"
+    },
+    "surface": {
+      "$value": "{radius.8}"
+    },
+    "pill": {
+      "$value": "{radius.999}"
+    }
+  }
+}

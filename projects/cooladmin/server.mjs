@@ -1,90 +1,115 @@
-/**
- * 内化版 CoolAdmin · HTTP 服务（Node 原生，零依赖）。
- * 接口命名沿用 cool-admin：/admin-api/base/open/login、/admin-api/base/comm/permmenu 等。
- * 权限判定全部走 D09 内核（permissionViewOf → collectPerms/visibleMenus/buildMenuTree）。
- * 内存态演示：所有增删改查/清空/恢复/上传/开关都在进程内生效，重启即还原种子。
- * 路由按内聚职责拆到 server-shared.mjs（共享内核）与 server-system-routes.mjs /
- * server-business-routes.mjs（业务域处理器）；本文件只保留开放接口、静态资源、鉴权与分发编排。
- */
+/** 独立启动入口：node server.mjs（自带静态页面、/admin-api/* 与本地 JSON 持久化）。 */
+import { createServer } from 'node:http';
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
+import { dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
-import { randomBytes } from 'node:crypto';
-import { USERS, permissionViewOf } from './shared/data.mjs';
-import {
-  json, ok, fail, authUser, newCaptcha, readBody, sessions, captchas,
-} from './shared/server/server-shared.mjs';
-import { dispatchSystemRoutes } from './shared/server/server-system-routes.mjs';
-import { dispatchBusinessRoutes } from './shared/server/server-business-routes.mjs';
+import CONSTANTS from './contracts/constants.json' with { type: 'json' };
+import { build } from './build.mjs';
 
-const HERE = dirname(fileURLToPath(import.meta.url));
-const PUBLIC_DIR = join(HERE, 'assets');
-const MIME = { '.css': 'text/css; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.html': 'text/html; charset=utf-8' };
+const root = dirname(fileURLToPath(import.meta.url));
+const frontendDir = join(root, 'frontend');
+const assetsDir = join(root, 'frontend', 'static');
+const copiedAssetsDir = join(root, 'assets');
+const MIME = {
+  '.html': 'text/html; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml',
+  '.png': 'image/png', '.md': 'text/plain; charset=utf-8',
+};
 
-export async function handler(req, res, ctx = {}) {
-  const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
-  const p = ctx.pathname || url.pathname;
-  const method = req.method;
-  const q = Object.fromEntries(url.searchParams.entries());
-
-  // ---- 开放接口 ----
-  if (p === '/admin-api/base/open/captcha' && method === 'GET') {
-    return ok(res, newCaptcha());
-  }
-  if (p === '/admin-api/base/open/login' && method === 'POST') {
-    const body = await readBody(req);
-    const expect = captchas.get(body.captchaId);
-    if (!expect || String(body.verifyCode) !== expect) return fail(res, '验证码错误');
-    const user = USERS.find((u) => u.username === body.username && u.password === body.password);
-    if (!user) return fail(res, '账号或密码错误');
-    const token = randomBytes(24).toString('hex');
-    sessions.set(token, user.id);
-    captchas.delete(body.captchaId);
-    return ok(res, { token, user: { id: user.id, username: user.username, nickName: user.nickName } });
-  }
-
-  // ---- 公开静态：登录页与界面资产（A10 由宿主 /framework/a10/ 统一提供）----
-  if (p === '/' || p === '/index.html') {
-    try {
-      const html = await readFile(join(PUBLIC_DIR, 'index.html'), 'utf8');
-      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
-      return res.end(html);
-    } catch {
-      return json(res, 1001, '界面文件缺失', null);
-    }
-  }
-  if (p === '/app.css' || p === '/app.js' || p === '/logo.png') {
-    try {
-      const buf = await readFile(join(PUBLIC_DIR, p.slice(1)));
-      res.writeHead(200, { 'content-type': MIME[p.slice('.').length ? p.slice(p.lastIndexOf('.')) : ''] || 'text/plain; charset=utf-8', 'cache-control': 'no-cache' });
-      return res.end(buf);
-    } catch {
-      return json(res, 404, 'asset not found', null);
-    }
-  }
-  if (p === '/favicon.ico') { res.writeHead(204); return res.end(); }
-
-  // ---- 需登录 ----
-  const user = authUser(req);
-  if (!user) return json(res, 1001, '登录失效，请重新登录', null);
-  const view = permissionViewOf(user);
-  const can = (perm) => view.isAdmin || view.perms.includes(perm);
-  const guard = (perm) => { if (!can(perm)) { fail(res, '无权限'); return false; } return true; };
-
-  if (p === '/admin-api/base/open/logout' && method === 'POST') {
-    const h = req.headers.authorization || '';
-    sessions.delete(h.startsWith('Bearer ') ? h.slice(7) : '');
-    return ok(res);
-  }
-  if (p === '/admin-api/base/comm/permmenu' && method === 'GET') {
-    return ok(res, { menus: view.menuTree, perms: view.isAdmin ? ['*', ...view.perms] : view.perms, user: { id: user.id, username: user.username, name: user.name, nickName: user.nickName } });
-  }
-
-  const routeCtx = { req, res, p, method, q, user, guard };
-  if (await dispatchSystemRoutes(routeCtx)) return;
-  if (await dispatchBusinessRoutes(routeCtx)) return;
-
-  return json(res, 404, 'not found', null);
+function safeResolve(baseDir, relPath) {
+  const full = resolve(baseDir, relPath);
+  return full === baseDir || full.startsWith(`${baseDir}${sep}`) ? full : null;
 }
 
-export default { handler };
+async function serveStatic(res, pathname) {
+  let baseDir = frontendDir;
+  let relPath = 'index.html';
+  if (pathname.startsWith('/frontend/')) relPath = pathname.replace(/^\/frontend\//, '');
+  else if (pathname.startsWith('/assets/')) {
+    baseDir = assetsDir;
+    relPath = pathname.replace(/^\/assets\//, '');
+  } else if (pathname === '/favicon.ico') {
+    res.writeHead(204);
+    res.end();
+    return;
+  } else if (pathname !== '/' && pathname !== '/index.html' && pathname !== '/logo.png') {
+    res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
+    res.end('Not Found\n');
+    return;
+  }
+  let decoded;
+  try { decoded = decodeURIComponent(relPath); } catch {
+    res.writeHead(400, { 'content-type': 'text/plain; charset=utf-8' });
+    res.end('Bad Request\n');
+    return;
+  }
+  let file = safeResolve(baseDir, decoded);
+  if (pathname.startsWith('/assets/') && (!file || !existsSync(file))) {
+    const copied = safeResolve(copiedAssetsDir, decoded);
+    if (copied && existsSync(copied)) file = copied;
+  }
+  if (!file) {
+    res.writeHead(403, { 'content-type': 'text/plain; charset=utf-8' });
+    res.end('Forbidden\n');
+    return;
+  }
+  try {
+    const content = await readFile(file);
+    res.writeHead(200, { 'content-type': MIME[extname(file)] ?? 'application/octet-stream' });
+    res.end(content);
+  } catch {
+    res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
+    res.end('Not Found\n');
+  }
+}
+
+export async function startServer(options = {}) {
+  await build();
+  const [{ handleApi }, { createStore }, data] = await Promise.all([
+    import('./backend/dist/http.mjs'),
+    import('./backend/dist/store.mjs'),
+    import('./backend/dist/data.mjs'),
+  ]);
+  const port = options.port ?? Number(process.env.PORT || CONSTANTS.DEFAULT_PORT);
+  const host = options.host ?? process.env.HOST ?? '127.0.0.1';
+  const dataFile = options.dataFile ?? process.env.COOLADMIN_DATA_FILE ?? join(root, '.data', 'cooladmin.json');
+  const store = createStore(dataFile);
+  const saved = await store.read();
+  if (saved) data.restore(saved);
+  else await store.write(data.snapshot());
+  const ctx = {
+    serviceName: CONSTANTS.SERVICE_NAME,
+    persist: () => store.write(data.snapshot()),
+  };
+
+  const server = createServer((req, res) => {
+    void (async () => {
+      const method = (req.method ?? 'GET').toUpperCase();
+      const pathname = new URL(req.url ?? '/', 'http://localhost').pathname;
+      const handled = await handleApi(req, res, ctx);
+      if (handled && (method === 'POST' || method === 'PUT' || method === 'DELETE')) await ctx.persist();
+      if (handled) return;
+      await serveStatic(res, pathname);
+    })().catch(() => {
+      if (!res.headersSent) {
+        res.writeHead(500, { 'content-type': 'text/plain; charset=utf-8' });
+        res.end('Internal Server Error\n');
+      }
+    });
+  });
+  await new Promise((done, fail) => {
+    server.once('error', fail);
+    server.listen(port, host, done);
+  });
+  return { server, port, host, dataFile, root };
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  const started = await startServer();
+  console.log(`[cooladmin] 独立服务已启动：http://${started.host}:${started.port}/`);
+  console.log(`[cooladmin] 数据文件：${started.dataFile}`);
+  const shutdown = () => started.server.close(() => process.exit(0));
+  process.on('SIGINT', shutdown);
+  process.on('SIGTERM', shutdown);
+}

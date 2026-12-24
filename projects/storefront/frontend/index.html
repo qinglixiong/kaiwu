@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>开物 · 商城前台</title>
+  <style>
+    :root { --bg: #f6f7f5; --surface: #fff; --line: #e3e7e1; --text: #1f2933; --muted: #6b7280; --brand: #2f6b4f; --brand-soft: #eef5f0; --danger: #b91c1c; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, "PingFang SC", sans-serif; background: var(--bg); color: var(--text); }
+    .topbar { display: flex; align-items: center; gap: 24px; padding: 12px 28px; background: var(--surface); border-bottom: 1px solid var(--line); }
+    .topbar nav { display: flex; gap: 14px; }
+    .topbar nav a { color: var(--muted); text-decoration: none; font-size: 14px; padding: 4px 8px; border-radius: 6px; }
+    .topbar nav a.active { color: var(--brand); background: var(--brand-soft); font-weight: 600; }
+    .topbar .user { margin-left: auto; font-size: 13px; color: var(--muted); }
+    .page { max-width: 1180px; margin: 0 auto; padding: 24px 28px 48px; }
+    .hero { background: linear-gradient(135deg, var(--brand-soft), var(--surface)); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; margin-bottom: 18px; }
+    .hero h2 { margin: 0; font-size: 18px; }
+    .hero p { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+    .stat { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
+    .stat span { font-size: 12px; color: var(--muted); }
+    .stat strong { font-size: 22px; }
+    .stat small { font-size: 11px; color: var(--muted); }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 20px; margin-bottom: 16px; }
+    .card h3 { margin: 0 0 12px; font-size: 15px; }
+    .card h3 small { font-weight: 400; color: var(--muted); margin-left: 8px; }
+    .filters { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; }
+    .filters input { flex: 1; max-width: 280px; }
+    input, select { padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; font: inherit; font-size: 13px; }
+    label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .actions { display: flex; gap: 10px; align-items: center; }
+    button { padding: 7px 12px; border: 1px solid var(--line); border-radius: 6px; background: #f9fafb; cursor: pointer; font: inherit; font-size: 13px; }
+    button.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #f0f2ee; vertical-align: top; }
+    th { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .right { text-align: right; }
+    .danger { color: var(--danger); font-weight: 600; }
+    .sub { color: var(--muted); font-size: 11px; margin-top: 3px; }
+    .empty { text-align: center; color: var(--muted); padding: 26px 0; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; background: #f1f3f0; }
+    .badge.ok { background: #e7f6ec; color: #166534; }
+    .badge.warn { background: #fef3c7; color: #92400e; }
+    .error { background: #fef2f2; color: var(--danger); padding: 10px 14px; border-radius: 8px; font-size: 13px; }
+    .notice { background: #e7f6ec; color: #166534; padding: 10px 14px; border-radius: 8px; font-size: 13px; }
+    .inline-form { display: inline-flex; gap: 6px; align-items: center; }
+    .login { max-width: 520px; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+    @media (max-width: 720px) { .stats { grid-template-columns: repeat(2, 1fr); } .grid-3 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div id="app">加载中…</div>
+  <script type="module" src="./dist/app.mjs"></script>
+</body>
+</html>

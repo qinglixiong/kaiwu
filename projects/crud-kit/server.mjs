@@ -1,20 +1,106 @@
-/**
- * 业务装配套 · 标准项目服务端入口（runtime=standalone）。
- * 只做项目包装：懒加载并缓存 createBusinessExample()，把薄 HTTP 适配挂到统一宿主 /crud-kit/ 前缀下；
- * 不自行 createServer/listen、不写业务规则（业务契约/用例/权限/视图全部消费骨架层）。
- */
-import { createBusinessExample } from './shared/business.mjs';
-import { createBusinessHandler } from './shared/business-server.mjs';
+/** 独立启动入口：node server.mjs（自带静态页面、/api 与本地 JSON 持久化）。 */
+import { createServer } from 'node:http';
+import { existsSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import { dirname, extname, join, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import CONSTANTS from './contracts/constants.json' with { type: 'json' };
+import { build } from './build.mjs';
 
-let examplePromise = null;
-function getExample() {
-  if (!examplePromise) examplePromise = createBusinessExample();
-  return examplePromise;
+const root = dirname(fileURLToPath(import.meta.url));
+const frontendDir = join(root, 'frontend');
+const assetsDir = join(root, 'frontend', 'static');
+const copiedAssetsDir = join(root, 'assets');
+const MIME = {
+  '.html': 'text/html; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png',
+};
+
+function safeResolve(baseDir, relPath) {
+  const full = resolve(baseDir, relPath);
+  return full === baseDir || full.startsWith(`${baseDir}${sep}`) ? full : null;
 }
 
-export async function handler(req, res, ctx = {}) {
-  const example = await getExample();
-  return createBusinessHandler(example, { cookiePath: '/crud-kit' })(req, res, ctx);
+async function serveStatic(res, pathname) {
+  let baseDir = frontendDir;
+  let relPath = 'index.html';
+  if (pathname.startsWith('/frontend/')) relPath = pathname.replace(/^\/frontend\//, '');
+  else if (pathname.startsWith('/assets/')) {
+    baseDir = assetsDir;
+    relPath = pathname.replace(/^\/assets\//, '');
+  } else if (pathname !== '/' && pathname !== '/index.html') {
+    res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
+    res.end('Not Found\n');
+    return;
+  }
+  let decoded;
+  try { decoded = decodeURIComponent(relPath); } catch {
+    res.writeHead(400, { 'content-type': 'text/plain; charset=utf-8' });
+    res.end('Bad Request\n');
+    return;
+  }
+  let file = safeResolve(baseDir, decoded);
+  if (pathname.startsWith('/assets/') && (!file || !existsSync(file))) {
+    const copied = safeResolve(copiedAssetsDir, decoded);
+    if (copied && existsSync(copied)) file = copied;
+  }
+  if (!file) {
+    res.writeHead(403, { 'content-type': 'text/plain; charset=utf-8' });
+    res.end('Forbidden\n');
+    return;
+  }
+  try {
+    const content = await readFile(file);
+    res.writeHead(200, { 'content-type': MIME[extname(file)] ?? 'application/octet-stream' });
+    res.end(content);
+  } catch {
+    res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
+    res.end('Not Found\n');
+  }
 }
 
-export default { handler };
+export async function startServer(options = {}) {
+  await build();
+  const [{ handleApi }, { createStore }, { createService }] = await Promise.all([
+    import('./backend/dist/http.mjs'),
+    import('./backend/dist/store.mjs'),
+    import('./backend/dist/service.mjs'),
+  ]);
+  const port = options.port ?? Number(process.env.PORT || CONSTANTS.DEFAULT_PORT);
+  const host = options.host ?? process.env.HOST ?? '127.0.0.1';
+  const dataFile = options.dataFile ?? process.env.CRUDKIT_DATA_FILE ?? join(root, '.data', 'crud-kit.json');
+  const store = createStore(dataFile);
+  const saved = await store.read();
+  const service = createService();
+  if (saved) service.restoreSnapshot(saved);
+  service.setPersistence(() => store.write(service.snapshot()));
+  if (!saved) await store.write(service.snapshot());
+  const ctx = { service };
+
+  const server = createServer((req, res) => {
+    void (async () => {
+      const pathname = new URL(req.url ?? '/', 'http://localhost').pathname;
+      if (await handleApi(req, res, ctx)) return;
+      await serveStatic(res, pathname);
+    })().catch(() => {
+      if (!res.headersSent) {
+        res.writeHead(500, { 'content-type': 'text/plain; charset=utf-8' });
+        res.end('Internal Server Error\n');
+      }
+    });
+  });
+  await new Promise((done, fail) => {
+    server.once('error', fail);
+    server.listen(port, host, done);
+  });
+  return { server, port, host, dataFile, root, ctx };
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  const started = await startServer();
+  console.log(`[crud-kit] 独立服务已启动：http://${started.host}:${started.port}/`);
+  console.log(`[crud-kit] 数据文件：${started.dataFile}`);
+  const shutdown = () => started.server.close(() => process.exit(0));
+  process.on('SIGINT', shutdown);
+  process.on('SIGTERM', shutdown);
+}

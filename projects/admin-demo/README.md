@@ -1,58 +1,26 @@
-# 管理后台演示（完整可运行）
+# 管理后台演示 · 独立迁移版
 
-开物脚手架的**示例应用**：消费骨架层，演示「权限内核真能跑、不同角色看到不同东西、前后台入口可配置」。
+从旧 `projects/admin-demo/` 按三目录自包含口径整片重组：零第三方依赖，Node 24+ 一条 `node server.mjs` 独立运行。
 
-## 启动
-
-统一从仓库根启动（不再单独占端口）：
+## 独立运行
 
 ```bash
-node 启动.mjs
-# 浏览 http://localhost:5180/admin-demo/
+cd projects/admin-demo
+node build.mjs                  # TS -> .mjs
+node server.mjs                 # http://127.0.0.1:5201/
+ADMIN_ENTRY_MODE=split PORT=5301 node server.mjs   # 管理口 /admin-api
+node check.mjs && node --test tests/*.test.mjs
 ```
 
-项目位于 `projects/admin-demo/`，按标准项目结构声明（project.json / modules / pages / server.mjs / assets / tests）；运行时为独立界面项目（`runtime: standalone`），自带登录页与界面，不套用 `host` 通用宿主；本仓开发期由统一开发服务按 `/admin-demo/` 前缀托管便于单地址联调（装配不代表项目归属平台，独立部署走交付构建）。
+演示账号：`admin/admin123`（全菜单+写）、`manager/manager123`（用户/角色/报表+写按钮，无系统设置）、`viewer/viewer123`（只读三菜单，后端强制 403）。用户与口令哈希落 `.data/admin-demo.json`，会话在进程内。
 
-演示账号（登录后切账号看菜单差异）：
+## 核心业务保留
 
-| 账号 | 口令 | 角色 | 能看到 |
-|---|---|---|---|
-| admin | admin123 | 管理员 | 全部菜单 + 写按钮，通配权限 |
-| manager | manager123 | 经理 | 用户/角色/报表，含新建/编辑按钮，无系统设置 |
-| viewer | viewer123 | 访客 | 工作台/用户/报表，无写按钮 |
+| 旧资产 | 本迁移项目 | 保留行为 |
+|---|---|---|
+| `shared/core.mjs` + D09 权限门面 | `backend/policy.ts`、`backend/service.ts` | RBAC 通配 `'*'`、三角色权限表、导航剪枝、sha256+salt、用户 CRUD 与角色变更 |
+| `server.mjs` | `backend/http.ts`、`server.mjs` | single/split 入口形态、`/api` `/admin-api` `/app-api` 三分、Bearer/Cookie 鉴权与后端权限强制 |
+| `assets/index.html`、`app.js`、`ui.js`、`style.css` | `frontend/index.html`、`app.ts`、`view-model.ts`、`render.ts` | 登录页、侧栏、角色差异菜单/按钮、用户表格、新建与改角色交互 |
+| `project.json`、`tests/admin-demo.test.mjs` | `contracts/`、`tests/contract.test.mjs`、`tests/e2e.test.mjs` | 声明集中化；项目级单测与独立进程端到端冒烟 |
 
-## 看什么（肉眼验收）
-
-1. 用 viewer 登录 → 只看到 3 个菜单，用户管理下**没有**「新建/编辑」按钮。
-2. 用 admin 登录 → 5 个菜单全在，用户管理下有写按钮。
-3. viewer 直接调 `POST /api/users` → 返回 403「无权新建用户」（后端强制校验，前端藏按钮只是体验层）。
-4. 切入口形态（见下）→ 同一套权限行为不变。
-
-## 入口形态（S18 落地）
-
-```bash
-# single：管理口与页面同端口 /api（默认）
-node server.mjs
-
-# split：管理口独立命名空间 /admin-api（可独立部署到另一端口/子域）
-ADMIN_ENTRY_MODE=split PORT=8789 node server.mjs
-```
-
-接口命名空间三分：`/admin-api`（管理）｜`/app-api`（前台）｜静态资源。入口形态只影响装配，权限内核与业务代码一行不改。
-
-## 它消费了骨架的什么
-
-- **D09 权限内核**：`shared/core.mjs` 用 `createPolicySet` + `createEnforcer` 做 `can()` 判定——模型即配置、策略即数据、零框架依赖。
-- **F04 口径**：口令策略、角色权限表结构对齐 `auth.md` 冻结契约（演示用 sha256+salt，生产换 F04 的 PBKDF2 适配器）。
-- **A01 页面结构**：`page.console.html` 的 header/nav/main slot 语义。
-- **C05 装配根**：入口形态配置对应 `deployment.mjs` 的「只选实现、不写业务规则」。
-
-## 边界
-
-这是**示例应用**，非生产后台：用户/会话存内存（重启即失）、口令哈希是演示级、无 CSRF/限流。生产环境应换成 F04 真适配器 + 持久库 + 完整安全头。骨架本身（D09/D08/F04）不受这些演示限制。
-
-## 测试
-
-```bash
-node --test tests/demo.test.mjs   # 5 项：登录/角色差异/D09判定/CRUD/角色封闭
-```
+资产 `assets/design-tokens/` 为显式拷入并附 `.provenance.json`；升级须显式同步。全目录对平台系统门面、根装配配置、根启动入口与平台锁文件零命中。

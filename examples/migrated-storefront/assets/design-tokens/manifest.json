@@ -1,0 +1,23 @@
+{
+  "schema": "kaiwu.capability-manifest/1",
+  "capability": "design-tokens",
+  "bucket": "frontend",
+  "kind": "tokens",
+  "side": "frontend",
+  "version": "0.1.0",
+  "contractSurface": "contract.d.ts",
+  "publicSurface": [
+    "flattenDTCG(node): TokenMap",
+    "resolveReferences(flat): { resolved, unresolved }",
+    "toCssVariables(tokens): string",
+    "data/primitives.json + data/semantic/*.json + appearance/tokens.css"
+  ],
+  "dependencies": [],
+  "thirdPartyDependencies": [],
+  "sourceProvenance": [
+    "platform/design-system/A10_design_system/tokens/primitives.json",
+    "platform/design-system/A10_design_system/tokens/semantic/*.json",
+    "platform/design-system/A10_design_system/tokens/contrast.json",
+    "platform/design-system/A10_design_system/tokens/generated/tokens.css"
+  ]
+}

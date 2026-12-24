@@ -1,0 +1,73 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "a10/theme@2",
+  "title": "A10 主题清单（a10/theme@2）",
+  "description": "theme.json 只允许小清单字段；角色值一律放 palette.json 与 light|dark/<类别>.json 分片，禁止在本文件写 overrides/overridesDark 或任何角色值。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "name",
+    "description",
+    "modes",
+    "files"
+  ],
+  "properties": {
+    "$schema": {
+      "const": "a10/theme@2"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{1,23}$",
+      "description": "主题 id：2-24 位小写字母/数字/连字符，描述用途而非外部产品名"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1
+    },
+    "modes": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "light",
+          "dark"
+        ]
+      },
+      "uniqueItems": true,
+      "minItems": 1
+    },
+    "files": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "palette",
+        "light",
+        "dark"
+      ],
+      "properties": {
+        "palette": {
+          "type": "string",
+          "description": "品牌色板文件相对路径"
+        },
+        "light": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "亮色分片文件名（color/typography/shape/elevation/spacing/size）"
+        },
+        "dark": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "暗色分片文件名（同亮色类别）"
+        }
+      }
+    },
+    "extends": {
+      "type": "string",
+      "description": "可选：继承的公共 base 主题 id"
+    }
+  }
+}

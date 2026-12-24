@@ -1,7 +1,0 @@
-{
-  "id": "delivery",
-  "title": "验收与交付",
-  "hint": "验收总览 · 架构地图 · 层标准 · 交付与密钥",
-  "order": 10,
-  "provider": "delivery"
-}
