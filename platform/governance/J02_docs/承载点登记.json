@@ -466,6 +466,20 @@
       "owner": "governance/J02_docs/adr/ADR-0063-形态过渡门禁同步改写与AHA豁免口径.md",
       "projections": [],
       "gate": "governance/J03_rules/门禁/检查书写规范.mjs"
+    },
+    {
+      "id": "platform.open-platform.execution-blueprint",
+      "topic": "开物全仓库架构审计、批次依赖、子代理治理、验收和迁移总执行书",
+      "owner": "governance/J02_docs/开物全仓库架构审计与分阶段建设总执行书.md",
+      "projections": [],
+      "gate": null
+    },
+    {
+      "id": "process.master-execution-prompt",
+      "topic": "执行 AI 多代理总控提示词与统一施工编排入口",
+      "owner": "governance/J04_skills/流程/执行卡/S89-开物全仓库架构审计与分阶段建设总控.md",
+      "projections": [],
+      "gate": null
     }
   ],
   "indexes": [
