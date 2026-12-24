@@ -1,0 +1,13 @@
+{
+  "schema": "kaiwu.project-config/1",
+  "project": "cockpit",
+  "consumerSide": "frontend",
+  "targetTier": "G6",
+  "adapterBindings": {
+    "store": "local-json",
+    "identity": "local-session",
+    "policy": "local-role-policy"
+  },
+  "publicConfigKeys": ["PORT", "HOST", "COCKPIT_DATA_FILE"],
+  "credentialKeyRefs": ["COCKPIT_SESSION_SECRET"]
+}

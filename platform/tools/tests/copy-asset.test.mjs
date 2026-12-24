@@ -1,0 +1,363 @@
+/**
+ * platform/tools/copy-asset.mjs 单测（零第三方依赖，node:test）
+ * 覆盖：拷贝、凭证字段、sha256 校验、--check 差异、拒绝无凭证资产、拒绝跨消费侧误装、显式同步、可退出、
+ *       资产版本清单命中/未命中的 unknown 补齐与准入①提示。
+ */
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  PROVENANCE_FILE,
+  UNKNOWN_VERSION,
+  assertProvenance,
+  assertSafeAssetName,
+  buildProvenance,
+  checkAssets,
+  copyAsset,
+  digestDirectory,
+  findProvenanceViolations,
+  formatCheckReport,
+  inferSide,
+  loadAssetManifest,
+  parseVersion,
+  readVersion,
+  resolveVersionFromManifest,
+  runSelfTest,
+} from '../copy-asset.mjs';
+
+const CLI = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../copy-asset.mjs');
+const runCli = (...args) => {
+  const r = spawnSync(process.execPath, [CLI, ...args], { encoding: 'utf8' });
+  return { status: r.status, stdout: r.stdout, stderr: r.stderr };
+};
+
+function makeFixture() {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-copy-asset-test-'));
+  const makePkg = (rel, version, extra = {}) => {
+    const dir = path.join(tmp, rel);
+    fs.mkdirSync(dir, { recursive: true });
+    if (version !== null) {
+      fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: path.basename(dir), version, ...extra }, null, 2) + '\n');
+    }
+    fs.writeFileSync(path.join(dir, 'index.mjs'), 'export const label = "v1";\n');
+    fs.writeFileSync(path.join(dir, 'index.test.mjs'), 'export const contractTest = true;\n');
+    fs.mkdirSync(path.join(dir, 'contract'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'contract', 'manifest.json'), '{"public":["index.mjs"]}\n');
+    return dir;
+  };
+  const makeProject = (rel, side) => {
+    const dir = path.join(tmp, rel);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'project.json'), JSON.stringify({ id: path.basename(dir), assetSide: side }, null, 2) + '\n');
+    return dir;
+  };
+  return {
+    tmp,
+    frontendPkg: makePkg('platform/frontend/themes/standard', '1.4.0'),
+    backendPkg: makePkg('platform/backend/auth/jwt', '2.1.0'),
+    publicPkg: makePkg('platform/common/utils/date', '0.3.0'),
+    frontendProject: makeProject('project-frontend', 'frontend'),
+    backendProject: makeProject('project-backend', 'backend'),
+    cleanup: () => fs.rmSync(tmp, { recursive: true, force: true }),
+  };
+}
+
+test('拷贝前端能力包并生成完整出处凭证', () => {
+  const f = makeFixture();
+  try {
+    const { target, provenance, admissionHints } = copyAsset(f.frontendPkg, { project: f.frontendProject });
+    assert.equal(path.basename(target), 'standard');
+    assert.equal(provenance.asset, 'standard');
+    assert.equal(provenance.version, '1.4.0');
+    assert.match(provenance.date, /^\d{4}-\d{2}-\d{2}$/);
+    assert.equal(provenance.source, 'platform/frontend/themes/standard');
+    assert.equal(provenance.side, 'frontend');
+    assert.equal(provenance.bucket, 'frontend');
+    assert.equal(provenance.kind, 'themes');
+    assert.match(provenance.sha256, /^[0-9a-f]{64}$/);
+    assert.equal(provenance.files, 4);
+    assert.ok(provenance.contractTests.includes('index.test.mjs'));
+    assert.deepEqual(provenance.admission, { versioned: true, contractSurface: true, removable: true });
+    assert.ok(admissionHints.some((h) => h.includes('可退出')));
+    assert.equal(fs.readFileSync(path.join(target, 'index.mjs'), 'utf8'), 'export const label = "v1";\n');
+    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(target, PROVENANCE_FILE), 'utf8')), provenance);
+    assert.equal(assertProvenance(f.frontendProject), true);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('sha256 校验：确定性摘要，篡改拷贝内容可检出', () => {
+  const f = makeFixture();
+  try {
+    const { target, provenance } = copyAsset(f.frontendPkg, { project: f.frontendProject });
+    assert.equal(digestDirectory(f.frontendPkg).sha256, provenance.sha256);
+    assert.equal(digestDirectory(target).sha256, provenance.sha256);
+    assert.equal(digestDirectory(f.frontendPkg).sha256, digestDirectory(f.frontendPkg).sha256);
+    fs.appendFileSync(path.join(target, 'index.mjs'), '// tampered\n');
+    const report = checkAssets(f.frontendProject);
+    assert.equal(report.summary['一致'], 1);
+    assert.equal(report.entries[0].localModified, true);
+    assert.match(report.violations[0].reason, /sha256 不符/);
+    assert.match(formatCheckReport(report), /本地拷贝已改动/);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('--check 差异检测：一致 / 有更新可同步 / 源已不存在，且不自动覆盖', () => {
+  const f = makeFixture();
+  try {
+    copyAsset(f.frontendPkg, { project: f.frontendProject, as: 'theme-a' });
+    copyAsset(f.publicPkg, { project: f.frontendProject, as: 'util-b' });
+    assert.equal(checkAssets(f.frontendProject).summary['一致'], 2);
+
+    // 源更新 → 有更新可同步，且目标文件不被覆盖
+    fs.appendFileSync(path.join(f.frontendPkg, 'index.mjs'), 'export const next = true;\n');
+    const before = fs.readFileSync(path.join(f.frontendProject, 'assets', 'theme-a', 'index.mjs'), 'utf8');
+    const updateReport = checkAssets(f.frontendProject);
+    assert.equal(updateReport.summary['有更新可同步'], 1);
+    assert.equal(updateReport.summary['一致'], 1);
+    assert.equal(fs.readFileSync(path.join(f.frontendProject, 'assets', 'theme-a', 'index.mjs'), 'utf8'), before);
+    assert.match(formatCheckReport(updateReport), /\[有更新可同步\] theme-a/);
+
+    // 源删除 → 源已不存在
+    fs.rmSync(f.publicPkg, { recursive: true, force: true });
+    const missingReport = checkAssets(f.frontendProject);
+    assert.equal(missingReport.summary['源已不存在'], 1);
+    assert.match(formatCheckReport(missingReport), /\[源已不存在\] util-b/);
+
+    // 显式同步（--force）后恢复一致
+    copyAsset(f.frontendPkg, { project: f.frontendProject, as: 'theme-a', overwrite: true });
+    assert.equal(checkAssets(f.frontendProject).entries.find((e) => e.asset === 'theme-a').status, '一致');
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('拒绝目标项目 assets/ 下无 .provenance.json 的资产包', () => {
+  const f = makeFixture();
+  try {
+    copyAsset(f.frontendPkg, { project: f.frontendProject });
+    fs.mkdirSync(path.join(f.frontendProject, 'assets', 'rogue'), { recursive: true });
+    fs.writeFileSync(path.join(f.frontendProject, 'assets', 'rogue', 'index.mjs'), 'export {};\n');
+    const violations = findProvenanceViolations(f.frontendProject);
+    assert.equal(violations.length, 1);
+    assert.equal(violations[0].path, 'assets/rogue');
+    assert.match(violations[0].reason, /缺少 \.provenance\.json/);
+    assert.throws(() => assertProvenance(f.frontendProject), /缺少 \.provenance\.json/);
+    const cli = runCli('--verify', f.frontendProject);
+    assert.equal(cli.status, 1);
+    assert.match(cli.stdout + cli.stderr, /缺少 \.provenance\.json/);
+    fs.rmSync(path.join(f.frontendProject, 'assets', 'rogue'), { recursive: true, force: true });
+    assert.equal(runCli('--verify', f.frontendProject).status, 0);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('拒绝跨消费侧误装：前端禁装后端、后端禁装前端，公共两侧可用', () => {
+  const f = makeFixture();
+  try {
+    assert.throws(() => copyAsset(f.backendPkg, { project: f.frontendProject }), /跨消费侧误装：frontend 项目禁止安装 backend 资产/);
+    assert.throws(() => copyAsset(f.frontendPkg, { project: f.backendProject }), /跨消费侧误装：backend 项目禁止安装 frontend 资产/);
+    const cli = runCli(f.backendPkg, '--project', f.frontendProject);
+    assert.equal(cli.status, 1);
+    assert.match(cli.stderr, /跨消费侧误装/);
+    assert.equal(fs.existsSync(path.join(f.frontendProject, 'assets', 'jwt')), false);
+
+    const pubFront = copyAsset(f.publicPkg, { project: f.frontendProject });
+    const pubBack = copyAsset(f.publicPkg, { project: f.backendProject });
+    assert.equal(pubFront.provenance.side, 'public');
+    assert.equal(pubBack.provenance.side, 'public');
+    assert.equal(checkAssets(f.backendProject).violations.length, 0);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('版本解析与安全命名：VERSION / version.json / package.json / unknown', () => {
+  const f = makeFixture();
+  try {
+    assert.equal(parseVersion('v3.2.1\n', 'VERSION'), '3.2.1');
+    assert.equal(parseVersion('{"version":"4.0.0"}', 'version.json'), '4.0.0');
+    assert.equal(parseVersion('{"version":"5.1.0"}', 'package.json'), '5.1.0');
+    assert.equal(parseVersion('', 'VERSION'), 'unknown');
+    const dir = path.join(f.tmp, 'ver');
+    fs.mkdirSync(dir, { recursive: true });
+    assert.equal(readVersion(dir), 'unknown');
+    fs.writeFileSync(path.join(dir, 'VERSION'), '7.0.0\n');
+    assert.equal(readVersion(dir), '7.0.0');
+
+    const noVer = path.join(f.tmp, 'platform', 'frontend', 'tokens', 'noversion');
+    fs.mkdirSync(noVer, { recursive: true });
+    fs.writeFileSync(path.join(noVer, 'index.mjs'), 'export const a = 1;\n');
+    const r = copyAsset(noVer, { project: f.frontendProject, side: 'frontend', as: 'custom-name' });
+    assert.equal(r.provenance.version, 'unknown');
+    assert.equal(r.provenance.asset, 'custom-name');
+    assert.equal(r.provenance.admission.versioned, false);
+    assert.ok(r.admissionHints.some((h) => h.includes('版本化存在')));
+    assert.throws(() => assertSafeAssetName('../escape'), /非法资产名/);
+    assert.throws(() => assertSafeAssetName('a/b'), /非法资产名/);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('侧判定与可退出：删除拷贝后门禁恢复干净', () => {
+  const f = makeFixture();
+  try {
+    assert.equal(inferSide('platform/frontend/themes/standard'), 'frontend');
+    assert.equal(inferSide('platform/backend/auth/jwt'), 'backend');
+    assert.equal(inferSide('platform/common/utils/date'), 'public');
+    assert.equal(inferSide('/tmp/anything', 'public'), 'public');
+    assert.throws(() => inferSide('/tmp/anything'), /无法从源路径判定消费侧/);
+
+    const { target } = copyAsset(f.frontendPkg, { project: f.frontendProject });
+    assert.equal(checkAssets(f.frontendProject).entries[0].status, '一致');
+    fs.rmSync(target, { recursive: true, force: true });
+    assert.equal(findProvenanceViolations(f.frontendProject).length, 0);
+    assert.equal(checkAssets(f.frontendProject).entries.length, 0);
+    assert.equal(runCli('--check', f.frontendProject).status, 0);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('CLI --self-test 与 CLI 拷贝/--check 端到端', () => {
+  const f = makeFixture();
+  try {
+    const st = runCli('--self-test');
+    assert.equal(st.status, 0, st.stderr);
+    assert.match(st.stdout, /10\/10 通过/);
+
+    const cp = runCli(f.frontendPkg, '--project', f.frontendProject, '--as', 'standard-cli');
+    assert.equal(cp.status, 0, cp.stderr);
+    assert.match(cp.stdout, /"asset":\s*"standard-cli"/);
+    assert.equal(JSON.parse(fs.readFileSync(path.join(f.frontendProject, 'assets', 'standard-cli', PROVENANCE_FILE), 'utf8')).version, '1.4.0');
+    const chk = runCli('--check', f.frontendProject);
+    assert.equal(chk.status, 0, chk.stderr);
+    assert.match(chk.stdout, /\[一致\] standard-cli/);
+    assert.match(chk.stdout, /一致 1 \/ 有更新可同步 0 \/ 源已不存在 0/);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('--source-root 支持跨工作树保留规范来源路径并校验', () => {
+  const f = makeFixture();
+  try {
+    const { provenance } = copyAsset(f.frontendPkg, { project: f.frontendProject, sourceRoot: f.tmp });
+    assert.equal(provenance.source, 'platform/frontend/themes/standard');
+    assert.equal(checkAssets(f.frontendProject, { sourceRoot: f.tmp }).summary['一致'], 1);
+    assert.equal(checkAssets(f.frontendProject, { sourceRoot: path.join(f.tmp, 'other-root') }).summary['源已不存在'], 1);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('资产版本清单命中：unknown 按 asset+source 唯一解析 SemVer 写入凭证，--check 体现清单命中', () => {
+  const f = makeFixture();
+  try {
+    const manifest = loadAssetManifest();
+    const src = path.join(f.tmp, 'platform', 'frontend', 'shells', 'cooladmin');
+    fs.mkdirSync(src, { recursive: true });
+    fs.writeFileSync(path.join(src, 'index.mjs'), 'export const shell = "cooladmin";\n');
+    fs.writeFileSync(path.join(src, 'index.test.mjs'), 'export const tested = true;\n');
+
+    const resolved = resolveVersionFromManifest('cooladmin', 'platform/frontend/shells/cooladmin', manifest);
+    assert.equal(resolved.version, '0.1.0');
+    assert.equal(resolved.admissionPass, true);
+    assert.match(resolved.note, /按清单补齐 0\.1\.0/);
+
+    const { provenance, manifestResolution } = copyAsset(src, {
+      project: f.frontendProject,
+      sourceRoot: f.tmp,
+      manifest,
+    });
+    assert.equal(provenance.version, '0.1.0');
+    assert.equal(provenance.admission.versioned, true);
+    assert.equal(manifestResolution.admissionPass, true);
+    assert.equal(JSON.parse(fs.readFileSync(path.join(f.frontendProject, 'assets', 'cooladmin', PROVENANCE_FILE), 'utf8')).version, '0.1.0');
+
+    // buildProvenance 直接调用亦读取清单并写入解析结果
+    const direct = buildProvenance({
+      asset: 'cooladmin',
+      version: UNKNOWN_VERSION,
+      date: '2026-12-24',
+      source: 'platform/frontend/shells/cooladmin',
+      sha256: provenance.sha256,
+      side: 'frontend',
+      files: 2,
+      admission: { versioned: false, contractSurface: true, removable: true, contractTests: ['index.test.mjs'] },
+      manifest,
+    });
+    assert.equal(direct.version, '0.1.0');
+    assert.equal(direct.admission.versioned, true);
+
+    // 模拟存量凭证仍记 unknown（如 examples/standalone/assets/cooladmin）
+    const provFile = path.join(f.frontendProject, 'assets', 'cooladmin', PROVENANCE_FILE);
+    const legacy = { ...provenance, version: UNKNOWN_VERSION, admission: { ...provenance.admission, versioned: false } };
+    fs.writeFileSync(provFile, JSON.stringify(legacy, null, 2) + '\n');
+
+    const report = checkAssets(f.frontendProject, { sourceRoot: f.tmp, manifest });
+    assert.equal(report.violations.length, 0);
+    assert.equal(report.entries[0].version, '0.1.0');
+    assert.equal(report.entries[0].manifestHit, true);
+    assert.match(formatCheckReport(report), /version=0\.1\.0（按清单补齐 0\.1\.0，清单命中）/);
+
+    const cli = runCli('--check', f.frontendProject, '--source-root', f.tmp);
+    assert.equal(cli.status, 0, cli.stderr);
+    assert.match(cli.stdout, /按清单补齐 0\.1\.0，清单命中/);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('资产版本清单未命中：保持 unknown 并明确提示准入①未过', () => {
+  const f = makeFixture();
+  try {
+    const manifest = loadAssetManifest();
+    const src = path.join(f.tmp, 'platform', 'frontend', 'tokens', 'unlisted');
+    fs.mkdirSync(src, { recursive: true });
+    fs.writeFileSync(path.join(src, 'index.mjs'), 'export const a = 1;\n');
+    fs.writeFileSync(path.join(src, 'index.test.mjs'), 'export const tested = true;\n');
+
+    const resolved = resolveVersionFromManifest('unlisted', 'platform/frontend/tokens/unlisted', manifest);
+    assert.equal(resolved.version, UNKNOWN_VERSION);
+    assert.equal(resolved.admissionPass, false);
+    assert.match(resolved.error, /准入①版本化存在未通过/);
+
+    const { provenance, admissionHints } = copyAsset(src, {
+      project: f.frontendProject,
+      sourceRoot: f.tmp,
+      manifest,
+    });
+    assert.equal(provenance.version, UNKNOWN_VERSION);
+    assert.equal(provenance.admission.versioned, false);
+    assert.ok(admissionHints.some((h) => h.includes('版本化存在')));
+
+    const report = checkAssets(f.frontendProject, { sourceRoot: f.tmp, manifest });
+    assert.equal(report.entries[0].version, UNKNOWN_VERSION);
+    assert.equal(report.entries[0].manifestHit, false);
+    assert.equal(report.violations.length, 1);
+    assert.match(report.violations[0].reason, /准入①版本化存在未通过/);
+    assert.match(formatCheckReport(report), /准入①未过：清单未命中/);
+
+    const cli = runCli('--check', f.frontendProject, '--source-root', f.tmp);
+    assert.equal(cli.status, 1);
+    assert.match(cli.stdout, /准入①版本化存在未通过/);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('runSelfTest 纯函数接口全绿', () => {
+  const r = runSelfTest();
+  assert.equal(r.failed, 0);
+  assert.equal(r.passed, r.total);
+});

@@ -1,0 +1,13 @@
+{
+  "schema": "kaiwu.project-config/1",
+  "project": "storefront",
+  "consumerSide": "frontend",
+  "targetTier": "G6",
+  "adapterBindings": {
+    "store": "config-selected",
+    "identity": "local-session",
+    "policy": "local-role-policy"
+  },
+  "publicConfigKeys": ["PORT", "HOST", "STOREFRONT_BACKEND", "STOREFRONT_DATA_FILE"],
+  "credentialKeyRefs": ["STOREFRONT_SESSION_SECRET"]
+}

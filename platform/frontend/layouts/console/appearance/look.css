@@ -1,0 +1,47 @@
+/* 五区控制台基线套 look.css —— 骨架令牌体系落地版。
+   契约唯一源＝同目录 appearance.json（区域 rail/topbar/tabstrip/content/bottom、行高 30、
+   左栏 232/收起 0、右栏 overlay、断点 768）。
+   几何数值唯一源＝src/geometry.mjs；本文件顶部 :root 声明同名 --sh-* 壳私有变量镜像同值，
+   测试断言 geometry.mjs ↔ look.css ↔ appearance.json 三方一致。
+   颜色/间距/排版只消费 A10 语义角色，零裸值；原项目 shell.css 的 --hs-* 令牌名不入库。 */
+:root{
+  --sh-row-h:30px;
+  --sh-gutter:2px;
+  --sh-gap:2px;
+  --sh-rail-w:232px;
+  --sh-rail-min:120px;
+  --sh-rail-max:320px;
+  --sh-center-min:400px;
+  --sh-right-track-min:240px;
+  --sh-right-overlay-min:280px;
+  --sh-edge-gap:24px;
+  --sh-content-inset:12px;
+  --sh-breakpoint:768px;
+}
+.shell{display:grid;height:100%;grid-template-rows:var(--sh-row-h) var(--sh-row-h) 1fr var(--sh-row-h);grid-template-columns:var(--sh-rail-w) 1fr;grid-template-areas:"topbar topbar" "tabstrip tabstrip" "rail content" "bottom bottom";gap:var(--sh-gap)}
+.shell[data-rail="collapsed"]{grid-template-columns:0 1fr}
+.shell[data-rail="collapsed"] .rail{display:none}
+.topbar{grid-area:topbar;display:flex;align-items:center;gap:var(--space-stack-xs);padding:0 var(--space-inset-sm);background:var(--color-bg-surface);border-bottom:1px solid var(--color-border-hairline)}
+.tabstrip{grid-area:tabstrip;display:flex;align-items:center;gap:var(--sh-gutter);padding:0 var(--space-inset-sm);background:var(--color-bg-surface);border-bottom:1px solid var(--color-border-hairline)}
+.rail{grid-area:rail;overflow:auto;min-width:var(--sh-rail-min);max-width:var(--sh-rail-max);padding:var(--space-stack-xs) var(--space-inset-sm);background:var(--color-bg-surface);border-right:1px solid var(--color-border-hairline)}
+.content{grid-area:content;position:relative;overflow:auto;min-width:var(--sh-center-min);padding:var(--sh-content-inset)}
+.bottom{grid-area:bottom;display:flex;align-items:center;gap:var(--space-stack-xs);padding:0 var(--space-inset-sm);background:var(--color-bg-surface);border-top:1px solid var(--color-border-hairline);color:var(--color-text-secondary)}
+/* 右栏 overlay：浮层复用同一棵树，距视口右缘 edgeGap */
+.right-overlay{position:fixed;top:calc(var(--sh-row-h)*2 + var(--sh-edge-gap));right:var(--sh-edge-gap);bottom:calc(var(--sh-row-h) + var(--sh-edge-gap));min-width:var(--sh-right-overlay-min);width:30%;max-width:70%;background:var(--color-bg-surface);border:1px solid var(--color-border-hairline);overflow:auto}
+/* 断点 768：唯一视口换结构的点；左栏改抽屉浮层（媒体查询内无法引用变量，断点字面量与 --sh-breakpoint 同值） */
+@media (max-width:768px){
+  .shell{grid-template-columns:0 1fr}
+  .rail{position:fixed;top:calc(var(--sh-row-h)*2);bottom:var(--sh-row-h);left:0;width:var(--sh-rail-w);z-index:var(--z-sticky);box-shadow:0 0 0 1px var(--color-border-hairline)}
+  .shell[data-rail="collapsed"] .rail{display:none}
+  .right-overlay{left:var(--sh-edge-gap);width:auto;max-width:none}
+}
+
+/* 减少动效（M-04）：尊重系统 prefers-reduced-motion，关闭平滑滚动，不改布局值 */
+@media (prefers-reduced-motion: reduce) {
+  .shell, .shell * { transition: none !important; animation: none !important; }
+}
+
+/* 跳转主内容链接：默认移出视口，聚焦时回到可见（R-CN-24 可访问性） */
+.hs-skip{position:absolute;left:-9999px;top:0;z-index:var(--z-modal);padding:var(--space-inset-sm) var(--space-inset-md);background:var(--color-bg-raised);color:var(--color-text-primary);border:1px solid var(--color-border-hairline);border-radius:var(--radius-control);text-decoration:none}
+.hs-skip:focus,.hs-skip:focus-visible{left:var(--space-inset-sm)}
+.hs-shell :focus-visible,.app-shell :focus-visible{outline:2px solid var(--color-border-focus);outline-offset:2px}

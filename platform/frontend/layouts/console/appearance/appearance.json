@@ -1,0 +1,68 @@
+{
+  "$schema": "a10/appearance@1",
+  "component": "shell",
+  "recipe": "console",
+  "anatomy": [
+    "rail",
+    "topbar",
+    "tabstrip",
+    "content",
+    "bottom",
+    "right-overlay"
+  ],
+  "states": {
+    "docked": {
+      "rail.width": "var(--sh-rail-w)",
+      "topbar.height": "var(--sh-row-h)",
+      "tabstrip.height": "var(--sh-row-h)",
+      "bottom.height": "var(--sh-row-h)",
+      "content.inset": "var(--sh-content-inset)",
+      "shell.gap": "var(--sh-gap)"
+    },
+    "rail-collapsed": {
+      "rail.width": "0",
+      "rail.display": "none"
+    },
+    "drawer": {
+      "rail.position": "fixed",
+      "rail.width": "var(--sh-rail-w)",
+      "rail.z": "30",
+      "right-overlay.left": "var(--sh-edge-gap)"
+    },
+    "right-open": {
+      "right-overlay.position": "fixed",
+      "right-overlay.right": "var(--sh-edge-gap)",
+      "right-overlay.min-width": "var(--sh-right-overlay-min)",
+      "right-overlay.bg": "var(--color-bg-surface)"
+    }
+  },
+  "breakpoint": {
+    "drawer": "var(--sh-breakpoint)"
+  },
+  "geometrySource": {
+    "kind": "shell",
+    "file": "src/geometry.mjs"
+  },
+  "geometry": {
+    "rowHeight": 30,
+    "gutter": 2,
+    "gap": 2,
+    "rail": {
+      "defaultWidth": 232,
+      "collapsedWidth": 0,
+      "minWidth": 120,
+      "maxWidth": 320
+    },
+    "centerMin": 400,
+    "right": {
+      "mode": "overlay",
+      "trackMin": 240,
+      "overlayMin": 280,
+      "defaultRatio": 0.3,
+      "maxRatio": 0.7,
+      "edgeGap": 24
+    },
+    "contentInset": 12,
+    "drawerBreakpoint": 768
+  }
+}

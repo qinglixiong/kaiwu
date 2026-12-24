@@ -1,0 +1,610 @@
+{
+  "color": {
+    "$type": "color",
+    "neutral": {
+      "0": {
+        "$value": "#ffffff",
+        "$description": "中性·0"
+      },
+      "50": {
+        "$value": "#f9fafb",
+        "$description": "中性·50"
+      },
+      "100": {
+        "$value": "#f0f2f4",
+        "$description": "中性·100"
+      },
+      "200": {
+        "$value": "#dcdfe5",
+        "$description": "中性·200"
+      },
+      "300": {
+        "$value": "#b8c0cc",
+        "$description": "中性·300"
+      },
+      "400": {
+        "$value": "#919bac",
+        "$description": "中性·400"
+      },
+      "500": {
+        "$value": "#6c7789",
+        "$description": "中性·500"
+      },
+      "600": {
+        "$value": "#555e6d",
+        "$description": "中性·600"
+      },
+      "700": {
+        "$value": "#434a56",
+        "$description": "中性·700"
+      },
+      "800": {
+        "$value": "#31373f",
+        "$description": "中性·800"
+      },
+      "900": {
+        "$value": "#1f2328",
+        "$description": "中性·900"
+      },
+      "$type": "color"
+    },
+    "blue": {
+      "50": {
+        "$value": "#f5f7fa",
+        "$description": "品牌蓝·50"
+      },
+      "100": {
+        "$value": "#e7eef8",
+        "$description": "品牌蓝·100"
+      },
+      "200": {
+        "$value": "#c6d8f6",
+        "$description": "品牌蓝·200"
+      },
+      "300": {
+        "$value": "#9abcf4",
+        "$description": "品牌蓝·300"
+      },
+      "400": {
+        "$value": "#5f97f1",
+        "$description": "品牌蓝·400"
+      },
+      "500": {
+        "$value": "#2e76ea",
+        "$description": "品牌蓝·500"
+      },
+      "600": {
+        "$value": "#175fd3",
+        "$description": "品牌蓝·600（主色）"
+      },
+      "700": {
+        "$value": "#1950a9",
+        "$description": "品牌蓝·700"
+      },
+      "800": {
+        "$value": "#1c417d",
+        "$description": "品牌蓝·800"
+      },
+      "900": {
+        "$value": "#1b3155",
+        "$description": "品牌蓝·900"
+      },
+      "$type": "color"
+    },
+    "red": {
+      "50": {
+        "$value": "#faf5f5",
+        "$description": "警示红·50"
+      },
+      "100": {
+        "$value": "#f8e7e7",
+        "$description": "警示红·100"
+      },
+      "200": {
+        "$value": "#f6c6c6",
+        "$description": "警示红·200"
+      },
+      "300": {
+        "$value": "#f49a9a",
+        "$description": "警示红·300"
+      },
+      "400": {
+        "$value": "#f15f5f",
+        "$description": "警示红·400"
+      },
+      "500": {
+        "$value": "#ea2e2e",
+        "$description": "警示红·500"
+      },
+      "600": {
+        "$value": "#d31717",
+        "$description": "警示红·600"
+      },
+      "700": {
+        "$value": "#a91919",
+        "$description": "警示红·700"
+      },
+      "800": {
+        "$value": "#7d1c1c",
+        "$description": "警示红·800"
+      },
+      "900": {
+        "$value": "#551b1b",
+        "$description": "警示红·900"
+      },
+      "$type": "color"
+    },
+    "green": {
+      "50": {
+        "$value": "#f5faf7",
+        "$description": "通过绿·50"
+      },
+      "100": {
+        "$value": "#e7f8f0",
+        "$description": "通过绿·100"
+      },
+      "200": {
+        "$value": "#c6f6de",
+        "$description": "通过绿·200"
+      },
+      "300": {
+        "$value": "#9af4c7",
+        "$description": "通过绿·300"
+      },
+      "400": {
+        "$value": "#5ff1a8",
+        "$description": "通过绿·400"
+      },
+      "500": {
+        "$value": "#259d61",
+        "$description": "绿·500"
+      },
+      "600": {
+        "$value": "#1d7c4d",
+        "$description": "绿·600（主）"
+      },
+      "700": {
+        "$value": "#196b42",
+        "$description": "绿·700"
+      },
+      "800": {
+        "$value": "#155b38",
+        "$description": "绿·800"
+      },
+      "900": {
+        "$value": "#114b2e",
+        "$description": "绿·900"
+      },
+      "$type": "color"
+    },
+    "scrim": {
+      "$type": "color",
+      "$value": "rgba(16,24,40,.45)",
+      "$description": "遮罩·通用 scrim（亮色）"
+    },
+    "amber": {
+      "50": {
+        "$value": "#faf8f5",
+        "$description": "提醒黄·50"
+      },
+      "100": {
+        "$value": "#f8f2e7",
+        "$description": "提醒黄·100"
+      },
+      "200": {
+        "$value": "#f6e4c6",
+        "$description": "提醒黄·200"
+      },
+      "300": {
+        "$value": "#f4d39a",
+        "$description": "提醒黄·300"
+      },
+      "400": {
+        "$value": "#f1bc5f",
+        "$description": "提醒黄·400"
+      },
+      "500": {
+        "$value": "#eaa52e",
+        "$description": "提醒黄·500"
+      },
+      "600": {
+        "$value": "#d38e17",
+        "$description": "提醒黄·600"
+      },
+      "700": {
+        "$value": "#a97419",
+        "$description": "提醒黄·700"
+      },
+      "800": {
+        "$value": "#7d5a1c",
+        "$description": "提醒黄·800"
+      },
+      "900": {
+        "$value": "#55401b",
+        "$description": "提醒黄·900"
+      },
+      "$type": "color"
+    }
+  },
+  "space": {
+    "0": {
+      "$value": "0px",
+      "$description": "间距·0"
+    },
+    "2": {
+      "$value": "2px",
+      "$description": "间距·2"
+    },
+    "4": {
+      "$value": "4px",
+      "$description": "间距·4"
+    },
+    "6": {
+      "$value": "6px",
+      "$description": "间距·6（计数角标骑角偏移）"
+    },
+    "8": {
+      "$value": "8px",
+      "$description": "间距·8"
+    },
+    "12": {
+      "$value": "12px",
+      "$description": "间距·12"
+    },
+    "16": {
+      "$value": "16px",
+      "$description": "间距·16"
+    },
+    "24": {
+      "$value": "24px",
+      "$description": "间距·24"
+    },
+    "32": {
+      "$value": "32px",
+      "$description": "间距·32"
+    },
+    "48": {
+      "$value": "48px",
+      "$description": "间距·48"
+    },
+    "64": {
+      "$value": "64px",
+      "$description": "间距·64"
+    },
+    "$type": "dimension"
+  },
+  "radius": {
+    "0": {
+      "$value": "0px",
+      "$description": "圆角·0"
+    },
+    "2": {
+      "$value": "2px",
+      "$description": "圆角·2"
+    },
+    "4": {
+      "$value": "4px",
+      "$description": "圆角·4"
+    },
+    "5": {
+      "$value": "5px",
+      "$description": "圆角·5（管理后台控件身份值）"
+    },
+    "6": {
+      "$value": "6px",
+      "$description": "圆角·6"
+    },
+    "8": {
+      "$value": "8px",
+      "$description": "圆角·8"
+    },
+    "10": {
+      "$value": "10px",
+      "$description": "圆角·10（驾驶舱/验收台面板身份值）"
+    },
+    "12": {
+      "$value": "12px",
+      "$description": "圆角·12"
+    },
+    "999": {
+      "$value": "999px",
+      "$description": "圆角·999"
+    },
+    "$type": "dimension"
+  },
+  "font-size": {
+    "12": {
+      "$value": "12px",
+      "$description": "字号·12"
+    },
+    "14": {
+      "$value": "14px",
+      "$description": "字号·14"
+    },
+    "16": {
+      "$value": "16px",
+      "$description": "字号·16"
+    },
+    "20": {
+      "$value": "20px",
+      "$description": "字号·20"
+    },
+    "24": {
+      "$value": "24px",
+      "$description": "字号·24"
+    },
+    "32": {
+      "$value": "32px",
+      "$description": "字号·32"
+    },
+    "$type": "dimension"
+  },
+  "line-height": {
+    "16": {
+      "$value": "16px",
+      "$description": "行高·16"
+    },
+    "20": {
+      "$value": "20px",
+      "$description": "行高·20"
+    },
+    "22": {
+      "$value": "22px",
+      "$description": "行高·22"
+    },
+    "24": {
+      "$value": "24px",
+      "$description": "行高·24"
+    },
+    "28": {
+      "$value": "28px",
+      "$description": "行高·28"
+    },
+    "36": {
+      "$value": "36px",
+      "$description": "行高·36"
+    },
+    "$type": "dimension"
+  },
+  "size": {
+    "14": {
+      "$value": "14px",
+      "$description": "尺寸·14（计数角标直径）"
+    },
+    "16": {
+      "$value": "16px",
+      "$description": "尺寸·16"
+    },
+    "18": {
+      "$value": "18px",
+      "$description": "尺寸·18（管理后台图标身份值）"
+    },
+    "20": {
+      "$value": "20px",
+      "$description": "尺寸·20（标签小档/驾驶舱图标）"
+    },
+    "24": {
+      "$value": "24px",
+      "$description": "尺寸·24"
+    },
+    "28": {
+      "$value": "28px",
+      "$description": "尺寸·28（紧凑控件/驾驶舱行高）"
+    },
+    "32": {
+      "$value": "32px",
+      "$description": "尺寸·32"
+    },
+    "40": {
+      "$value": "40px",
+      "$description": "尺寸·40"
+    },
+    "48": {
+      "$value": "48px",
+      "$description": "尺寸·48"
+    },
+    "56": {
+      "$value": "56px",
+      "$description": "栏高·顶栏"
+    },
+    "240": {
+      "$value": "240px",
+      "$description": "栏宽·侧栏"
+    },
+    "320": {
+      "$value": "320px",
+      "$description": "板宽·小"
+    },
+    "480": {
+      "$value": "480px",
+      "$description": "板宽·中"
+    },
+    "640": {
+      "$value": "640px",
+      "$description": "板宽·大"
+    },
+    "768": {
+      "$value": "768px",
+      "$description": "断点·中"
+    },
+    "1024": {
+      "$value": "1024px",
+      "$description": "断点·大"
+    },
+    "1200": {
+      "$value": "1200px",
+      "$description": "内容最大宽"
+    },
+    "$type": "dimension"
+  },
+  "border-width": {
+    "1": {
+      "$value": "1px",
+      "$description": "边框·1"
+    },
+    "2": {
+      "$value": "2px",
+      "$description": "边框·2"
+    },
+    "$type": "dimension"
+  },
+  "font-family": {
+    "$type": "fontFamily",
+    "sans": {
+      "$value": "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif",
+      "$description": "字族·无衬线"
+    },
+    "interface": {
+      "$value": "'Instrument Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif",
+      "$description": "字族·界面（Instrument Sans / Inter 优先）"
+    },
+    "mono": {
+      "$value": "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+      "$description": "字族·等宽"
+    }
+  },
+  "font-weight": {
+    "$type": "fontWeight",
+    "regular": {
+      "$value": 400,
+      "$description": "字重·常规"
+    },
+    "medium": {
+      "$value": 500,
+      "$description": "字重·中"
+    },
+    "semibold": {
+      "$value": 600,
+      "$description": "字重·半粗"
+    }
+  },
+  "shadow": {
+    "1": {
+      "$value": {
+        "color": "rgba(16,24,40,.06)",
+        "offsetX": "0px",
+        "offsetY": "1px",
+        "blur": "2px",
+        "spread": "0px"
+      },
+      "$description": "阴影·1"
+    },
+    "2": {
+      "$value": {
+        "color": "rgba(16,24,40,.10)",
+        "offsetX": "0px",
+        "offsetY": "4px",
+        "blur": "12px",
+        "spread": "0px"
+      },
+      "$description": "阴影·2"
+    },
+    "3": {
+      "$value": {
+        "color": "rgba(16,24,40,.16)",
+        "offsetX": "0px",
+        "offsetY": "12px",
+        "blur": "32px",
+        "spread": "0px"
+      },
+      "$description": "阴影·3"
+    },
+    "$type": "shadow"
+  },
+  "duration": {
+    "100": {
+      "$value": {
+        "value": 100,
+        "unit": "ms"
+      },
+      "$description": "时长·100"
+    },
+    "150": {
+      "$value": {
+        "value": 150,
+        "unit": "ms"
+      },
+      "$description": "时长·150"
+    },
+    "200": {
+      "$value": {
+        "value": 200,
+        "unit": "ms"
+      },
+      "$description": "时长·200"
+    },
+    "300": {
+      "$value": {
+        "value": 300,
+        "unit": "ms"
+      },
+      "$description": "时长·300"
+    },
+    "$type": "duration"
+  },
+  "ease": {
+    "$type": "cubicBezier",
+    "standard": {
+      "$value": [
+        0.2,
+        0,
+        0,
+        1
+      ],
+      "$description": "曲线·标准"
+    },
+    "enter": {
+      "$value": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "$description": "曲线·进入"
+    },
+    "exit": {
+      "$value": [
+        0.4,
+        0,
+        1,
+        1
+      ],
+      "$description": "曲线·退出"
+    }
+  },
+  "z-index": {
+    "$type": "number",
+    "base": {
+      "$value": 0,
+      "$description": "层级·基础刻度"
+    },
+    "dropdown": {
+      "$value": 400,
+      "$description": "层级·下拉与浮层刻度（高于模态，保证模态内下拉可见）"
+    },
+    "popover": {
+      "$value": 400,
+      "$description": "层级·气泡/菜单浮层刻度"
+    },
+    "tooltip": {
+      "$value": 500,
+      "$description": "层级·文字提示刻度"
+    },
+    "sticky": {
+      "$value": 200,
+      "$description": "层级·吸顶刻度"
+    },
+    "overlay": {
+      "$value": 250,
+      "$description": "层级·遮罩浮层刻度"
+    },
+    "modal": {
+      "$value": 300,
+      "$description": "层级·弹窗刻度"
+    },
+    "toast": {
+      "$value": 600,
+      "$description": "层级·提示刻度"
+    }
+  }
+}

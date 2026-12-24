@@ -1,0 +1,21 @@
+{
+  "schema": "kaiwu.capability-manifest/1",
+  "capability": "view-bindings",
+  "bucket": "frontend",
+  "kind": "bindings",
+  "side": "frontend",
+  "version": "0.1.0",
+  "contractSurface": "contract.d.ts",
+  "publicSurface": [
+    "toReact(React, vnode, opts) / toVue(VueApi, vnode, opts) / reactEventName",
+    "createReactBindings / createVueBindings / defineStandardElement",
+    "h / cls / portal / fragment / iconVNode"
+  ],
+  "dependencies": [],
+  "thirdPartyDependencies": [],
+  "sourceProvenance": [
+    "platform/design-system/A08_rendering/src/vnode-translators.mjs",
+    "platform/design-system/A08_rendering/src/standard-bindings.mjs",
+    "platform/app-shell/A01_view/src/headless/vnode.mjs"
+  ]
+}

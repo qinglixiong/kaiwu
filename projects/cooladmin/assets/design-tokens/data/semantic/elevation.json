@@ -1,0 +1,17 @@
+{
+  "elevation": {
+    "$type": "shadow",
+    "raised": {
+      "$value": "{shadow.1}",
+      "$description": "投影·抬起"
+    },
+    "overlay": {
+      "$value": "{shadow.2}",
+      "$description": "投影·浮层"
+    },
+    "modal": {
+      "$value": "{shadow.3}",
+      "$description": "投影·弹窗"
+    }
+  }
+}

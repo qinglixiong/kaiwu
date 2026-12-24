@@ -1,110 +1,115 @@
-// 换装实证（S59）：同一 storefront 在 file 与 sqlite 两种 E04 后端下跑同一套业务动作，
-// 断言结果快照逐项一致；业务项目代码零改动，只改 shell.config.mjs 的 backends.data。
+/**
+ * 换装实证：同一套业务动作在 file 与 node:sqlite 两后端下跑，断言结果快照逐项一致。
+ * 只替换项目自身 STOREFRONT_BACKEND 与数据文件，业务代码零改动、不依赖平台配置。
+ */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import config from '#shell-config';
-import { compositionRoot } from '#platform/host';
+import { build } from '../build.mjs';
+import { startServer } from '../server.mjs';
 
-const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+const root = dirname(dirname(fileURLToPath(import.meta.url)));
+await build();
+const constants = JSON.parse(await readFile(join(root, 'contracts/constants.json'), 'utf8'));
+const errorCodes = JSON.parse(await readFile(join(root, 'contracts/error-codes.json'), 'utf8'));
 
-function makeBrowser(base) {
-  const cookies = new Map();
-  async function req(pathname, { method = 'GET', form, redirect = 'manual' } = {}) {
-    const headers = cookies.size ? { cookie: [...cookies].map(([k, v]) => `${k}=${v}`).join('; ') } : {};
-    let body;
-    if (form) {
-      headers['content-type'] = 'application/x-www-form-urlencoded';
-      body = new URLSearchParams(form).toString();
-    }
-    const res = await fetch(base + pathname, { method, headers, body, redirect });
-    for (const sc of res.headers.getSetCookie?.() ?? []) {
-      const [pair] = sc.split(';');
-      const idx = pair.indexOf('=');
-      const key = pair.slice(0, idx).trim();
-      const val = pair.slice(idx + 1);
-      if (val) cookies.set(key, val); else cookies.delete(key);
-    }
-    const text = redirect === 'manual' && [301, 302, 303, 307, 308].includes(res.status) ? '' : await res.text();
-    return { status: res.status, location: res.headers.get('location'), text };
-  }
-  async function csrf(pagePath) {
-    const res = await req(pagePath);
-    return res.text.match(/name="_csrf" value="([^"]+)"/)?.[1];
-  }
-  async function postForm(pagePath, fields) {
-    const token = await csrf(pagePath);
-    assert.ok(token, `${pagePath} 页面应有表单 CSRF 令牌`);
-    return req(pagePath, { method: 'POST', form: { _csrf: token, ...fields } });
-  }
-  return { req, postForm };
+function makeClient(base) {
+  let cookie = '';
+  let csrf = '';
+  return {
+    async request(path, { method = 'GET', body, withCsrf = false } = {}) {
+      const headers = {};
+      if (cookie) headers.cookie = cookie;
+      if (body !== undefined) headers['content-type'] = 'application/json';
+      if (withCsrf) headers['x-csrf-token'] = csrf;
+      const res = await fetch(`${base}${path}`, {
+        method, headers, body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      const setCookie = res.headers.get('set-cookie');
+      if (setCookie) cookie = setCookie.split(';')[0];
+      const json = await res.json();
+      if (json?.data?.csrf) csrf = json.data.csrf;
+      return { status: res.status, body: json };
+    },
+  };
 }
 
 async function runBusinessScenario(backend) {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-switch-'));
-  const app = await compositionRoot.createAppHost({
-    rootDir,
-    config: { ...config, backends: { ...config.backends, data: backend } },
-    profileName: 'dev', host: '127.0.0.1', port: 0, quiet: true,
-    dataDir: path.join(tmp, 'auth'), projectDataRoot: path.join(tmp, 'projects'),
-    initialAdminPassword: 'admin123',
-  });
-  const addr = await app.listen();
-  const browser = makeBrowser(`http://127.0.0.1:${addr.port}`);
-  const store = app.stores.get('storefront');
+  const tmp = await mkdtemp(join(tmpdir(), 'storefront-switch-'));
+  const dataFile = join(tmp, backend === 'sqlite' ? 'storefront.sqlite' : 'storefront.json');
+  const started = await startServer({ backend, dataFile, port: 0, host: '127.0.0.1' });
+  const base = `http://127.0.0.1:${started.port}`;
+  const client = makeClient(base);
   try {
-    assert.equal((await browser.postForm('/login', { username: 'admin', password: 'admin123', _next: '/' })).status, 303);
-    const catalog = '/storefront/business/catalog/catalog';
-    const orders = '/storefront/business/orders/orders';
+    const health = await client.request(constants.HEALTH_PATH);
+    assert.equal(health.body.data.backend, backend, `${backend} 适配器应已生效`);
+    assert.equal((await client.request(constants.LOGIN_PATH, {
+      method: 'POST', body: { username: 'admin', password: 'admin123' },
+    })).status, 200);
 
-    assert.equal((await browser.postForm(catalog, {
-      _action: 'products.save', _next: catalog,
-      name: '换装验证商品', sku: 'SW-001', price: '39.5', stock: '7', status: '在售', note: '换装',
-    })).status, 303);
-    const product = store.list('products').find((row) => row.sku === 'SW-001');
-    assert.ok(product, `${backend} 后端应能查到新建商品`);
+    assert.equal((await client.request(constants.PRODUCTS_SAVE_PATH, {
+      method: 'POST', withCsrf: true,
+      body: { name: '换装验证商品', sku: 'SW-001', price: -1, stock: 7, status: '在售', note: '换装' },
+    })).body.error.code, errorCodes.VALIDATION_FAILED);
+    const createdProduct = await client.request(constants.PRODUCTS_SAVE_PATH, {
+      method: 'POST', withCsrf: true,
+      body: { name: '换装验证商品', sku: 'SW-001', price: 39.5, stock: 7, status: '在售', note: '换装' },
+    });
+    assert.equal(createdProduct.status, 200);
+    const product = createdProduct.body.data.row;
+    assert.ok(product.id);
 
-    assert.equal((await browser.postForm(catalog, {
-      _action: 'products.save', _next: catalog, id: product.id,
-      name: '换装验证商品改', sku: 'SW-001', price: '49.5', stock: '6', status: '在售', note: '已编辑',
-    })).status, 303);
+    const editedProduct = await client.request(constants.PRODUCTS_SAVE_PATH, {
+      method: 'POST', withCsrf: true,
+      body: { id: product.id, name: '换装验证商品改', sku: 'SW-001', price: 49.5, stock: 6, status: '在售', note: '已编辑' },
+    });
+    assert.equal(editedProduct.status, 200);
 
-    assert.equal((await browser.postForm(orders, {
-      _action: 'orders.save', _next: orders,
-      customer: '换装客户', orderNo: 'SO-SW-1', amount: '88.5', status: '待支付', note: '',
-    })).status, 303);
-    const order = store.list('orders').find((row) => row.orderNo === 'SO-SW-1');
-    assert.ok(order, `${backend} 后端应能查到新建订单`);
+    const createdOrder = await client.request(constants.ORDERS_SAVE_PATH, {
+      method: 'POST', withCsrf: true,
+      body: { customer: '换装客户', orderNo: 'SO-SW-1', amount: 88.5, status: '待支付', note: '' },
+    });
+    assert.equal(createdOrder.status, 200);
+    const order = createdOrder.body.data.row;
+    assert.ok(order.id);
 
-    assert.equal((await browser.postForm(orders, {
-      _action: 'orders.updateStatus', _next: orders, id: order.id, status: '已支付',
-    })).status, 303);
+    assert.equal((await client.request(constants.ORDERS_STATUS_PATH, {
+      method: 'POST', withCsrf: true, body: { id: order.id, status: '已支付' },
+    })).status, 200);
 
-    const paidPage = await browser.req(`${orders}?status=${encodeURIComponent('已支付')}`);
-    const canceledPage = await browser.req(`${orders}?status=${encodeURIComponent('已取消')}`);
+    const paidPage = await client.request(`${constants.ORDERS_LIST_PATH}?status=${encodeURIComponent('已支付')}`);
+    const canceledPage = await client.request(`${constants.ORDERS_LIST_PATH}?status=${encodeURIComponent('已取消')}`);
+    const productList = await client.request(constants.PRODUCTS_LIST_PATH);
+    const orderList = await client.request(constants.ORDERS_LIST_PATH);
 
-    const snapshot = {
-      product: { name: store.get('products', product.id).name, price: store.get('products', product.id).price, stock: store.get('products', product.id).stock },
-      order: { customer: store.get('orders', order.id).customer, amount: store.get('orders', order.id).amount, status: store.get('orders', order.id).status },
-      paidVisible: paidPage.text.includes('SO-SW-1'),
-      canceledVisible: canceledPage.text.includes('SO-SW-1'),
-      productCount: store.list('products').length,
-      orderCount: store.list('orders').length,
+    // 剔除各次运行动态生成的 id 与时间戳，比较业务字段与全表顺序
+    const normalize = (rows, volatile) => rows.map((row) => {
+      const copy = { ...row };
+      for (const key of volatile) delete copy[key];
+      return copy;
+    });
+    return {
+      product: { name: editedProduct.body.data.row.name, price: editedProduct.body.data.row.price, stock: editedProduct.body.data.row.stock, status: editedProduct.body.data.row.status },
+      order: { customer: '换装客户', orderNo: 'SO-SW-1', amount: 88.5, status: '已支付' },
+      paidVisible: paidPage.body.data.rows.some((row) => row.orderNo === 'SO-SW-1'),
+      canceledVisible: canceledPage.body.data.rows.some((row) => row.orderNo === 'SO-SW-1'),
+      products: normalize(productList.body.data.rows, ['id']),
+      orders: normalize(orderList.body.data.rows, ['id', 'createdAt', 'updatedAt']),
+      messages: { product: createdProduct.body.data.message, order: createdOrder.body.data.message },
     };
-    assert.equal(snapshot.paidVisible, true);
-    assert.equal(snapshot.canceledVisible, false);
-    return snapshot;
   } finally {
-    await app.close();
-    fs.rmSync(tmp, { recursive: true, force: true });
+    await started.close();
+    await rm(tmp, { recursive: true, force: true });
   }
 }
 
-test('换装实证：同一 storefront 在 file 与 sqlite 后端业务结果完全一致', async () => {
+test('换装实证：file 与 node:sqlite 两后端同一业务操作快照完全一致', async () => {
   const fileResult = await runBusinessScenario('file');
   const sqliteResult = await runBusinessScenario('sqlite');
+  assert.equal(fileResult.paidVisible, true);
+  assert.equal(fileResult.canceledVisible, false);
   assert.deepEqual(sqliteResult, fileResult);
 });

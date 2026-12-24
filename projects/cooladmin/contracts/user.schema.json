@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CoolAdminUserInput",
+  "type": "object",
+  "required": ["username", "password"],
+  "properties": {
+    "username": { "type": "string", "minLength": 1, "maxLength": 40 },
+    "password": { "type": "string", "minLength": 1 },
+    "nickName": { "type": "string", "maxLength": 60 },
+    "status": { "type": "integer", "enum": [0, 1] }
+  }
+}

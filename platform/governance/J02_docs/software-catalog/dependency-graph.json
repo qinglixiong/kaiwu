@@ -201,73 +201,44 @@
     "projects": [
       {
         "id": "admin-demo",
-        "runtime": "standalone",
-        "systems": [
-          "app-shell",
-          "iam"
-        ],
+        "runtime": "host",
+        "systems": [],
         "recipe": null
       },
       {
         "id": "admin-scaffold",
-        "runtime": "standalone",
-        "systems": [
-          "app-shell",
-          "iam",
-          "resource-engine"
-        ],
+        "runtime": "host",
+        "systems": [],
         "recipe": null
       },
       {
         "id": "cockpit",
         "runtime": "host",
-        "systems": [
-          "app-shell",
-          "host"
-        ],
+        "systems": [],
         "recipe": null
       },
       {
         "id": "console",
-        "runtime": "standalone",
-        "systems": [
-          "app-shell"
-        ],
+        "runtime": "host",
+        "systems": [],
         "recipe": null
       },
       {
         "id": "cooladmin",
-        "runtime": "standalone",
-        "systems": [
-          "app-shell",
-          "iam"
-        ],
+        "runtime": "host",
+        "systems": [],
         "recipe": null
       },
       {
         "id": "crud-kit",
-        "runtime": "standalone",
-        "systems": [
-          "ai-platform",
-          "app-shell",
-          "contracts",
-          "cross-cutting",
-          "data",
-          "design-system",
-          "host",
-          "iam",
-          "integration",
-          "resource-engine"
-        ],
+        "runtime": "host",
+        "systems": [],
         "recipe": null
       },
       {
         "id": "storefront",
         "runtime": "host",
-        "systems": [
-          "app-shell",
-          "host"
-        ],
+        "systems": [],
         "recipe": null
       }
     ]
@@ -766,168 +737,17 @@
       "count": 2
     }
   ],
-  "projectEdges": [
-    {
-      "project": "admin-demo",
-      "alias": "#platform/app-shell",
-      "system": "app-shell",
-      "count": 5
-    },
-    {
-      "project": "admin-demo",
-      "alias": "#platform/iam",
-      "system": "iam",
-      "count": 1
-    },
-    {
-      "project": "admin-scaffold",
-      "alias": "#platform/app-shell",
-      "system": "app-shell",
-      "count": 11
-    },
-    {
-      "project": "admin-scaffold",
-      "alias": "#platform/iam",
-      "system": "iam",
-      "count": 1
-    },
-    {
-      "project": "admin-scaffold",
-      "alias": "#platform/resource-engine",
-      "system": "resource-engine",
-      "count": 1
-    },
-    {
-      "project": "cockpit",
-      "alias": "#platform/app-shell",
-      "system": "app-shell",
-      "count": 14
-    },
-    {
-      "project": "cockpit",
-      "alias": "#platform/host",
-      "system": "host",
-      "count": 1
-    },
-    {
-      "project": "console",
-      "alias": "#platform/app-shell",
-      "system": "app-shell",
-      "count": 1
-    },
-    {
-      "project": "cooladmin",
-      "alias": "#platform/app-shell",
-      "system": "app-shell",
-      "count": 13
-    },
-    {
-      "project": "cooladmin",
-      "alias": "#platform/iam",
-      "system": "iam",
-      "count": 1
-    },
-    {
-      "project": "crud-kit",
-      "alias": "#f01",
-      "system": "integration",
-      "count": 1
-    },
-    {
-      "project": "crud-kit",
-      "alias": "#f05",
-      "system": "integration",
-      "count": 1
-    },
-    {
-      "project": "crud-kit",
-      "alias": "#f06",
-      "system": "integration",
-      "count": 1
-    },
-    {
-      "project": "crud-kit",
-      "alias": "#g06",
-      "system": "ai-platform",
-      "count": 1
-    },
-    {
-      "project": "crud-kit",
-      "alias": "#g08",
-      "system": "ai-platform",
-      "count": 1
-    },
-    {
-      "project": "crud-kit",
-      "alias": "#platform/app-shell",
-      "system": "app-shell",
-      "count": 4
-    },
-    {
-      "project": "crud-kit",
-      "alias": "#platform/contracts",
-      "system": "contracts",
-      "count": 4
-    },
-    {
-      "project": "crud-kit",
-      "alias": "#platform/cross-cutting",
-      "system": "cross-cutting",
-      "count": 1
-    },
-    {
-      "project": "crud-kit",
-      "alias": "#platform/data",
-      "system": "data",
-      "count": 5
-    },
-    {
-      "project": "crud-kit",
-      "alias": "#platform/design-system",
-      "system": "design-system",
-      "count": 3
-    },
-    {
-      "project": "crud-kit",
-      "alias": "#platform/host",
-      "system": "host",
-      "count": 4
-    },
-    {
-      "project": "crud-kit",
-      "alias": "#platform/iam",
-      "system": "iam",
-      "count": 3
-    },
-    {
-      "project": "crud-kit",
-      "alias": "#platform/resource-engine",
-      "system": "resource-engine",
-      "count": 4
-    },
-    {
-      "project": "storefront",
-      "alias": "#platform/app-shell",
-      "system": "app-shell",
-      "count": 3
-    },
-    {
-      "project": "storefront",
-      "alias": "#platform/host",
-      "system": "host",
-      "count": 1
-    }
-  ],
+  "projectEdges": [],
   "summary": {
     "systems": 15,
     "layers": 83,
     "projects": 7,
-    "platformFilesScanned": 728,
+    "platformFilesScanned": 733,
     "layerEdges": 69,
     "systemEdges": 29,
-    "projectEdges": 25,
+    "projectEdges": 0,
     "layerEdgeOccurrences": 146,
     "systemEdgeOccurrences": 106,
-    "projectEdgeOccurrences": 86
+    "projectEdgeOccurrences": 0
   }
 }

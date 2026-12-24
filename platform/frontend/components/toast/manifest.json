@@ -1,0 +1,25 @@
+{
+  "schema": "kaiwu.capability-manifest/1",
+  "capability": "toast",
+  "bucket": "frontend",
+  "kind": "components",
+  "side": "frontend",
+  "version": "0.1.0",
+  "contractSurface": "contract.d.ts",
+  "publicSurface": [
+    "Toast(props, content): VNode",
+    "createToastController(props): Controller<ToastState>",
+    "toastReducer / toastActions",
+    "assertProps / pickEnum / pickBool / pickFn",
+    "appearance/look.css + appearance/appearance.json"
+  ],
+  "dependencies": [],
+  "thirdPartyDependencies": [],
+  "sourceProvenance": [
+    "platform/app-shell/A01_view/src/toast.mjs",
+    "platform/app-shell/A01_view/src/standard-props.mjs",
+    "platform/design-system/A02_interaction/src/toast.mjs",
+    "platform/client-runtime/A03_state/src/toast-state.mjs",
+    "platform/design-system/A10_design_system/components/toast/default/*"
+  ]
+}

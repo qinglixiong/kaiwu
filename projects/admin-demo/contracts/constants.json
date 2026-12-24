@@ -1,0 +1,41 @@
+{
+  "API_PREFIX": "/api",
+  "ADMIN_API_PREFIX": "/admin-api",
+  "APP_API_PREFIX": "/app-api",
+  "HEALTH_PATH": "/api/health",
+  "LOGIN_PATH": "/api/auth/login",
+  "LOGOUT_PATH": "/api/auth/logout",
+  "SESSION_PATH": "/api/auth/me",
+  "NAV_PATH": "/api/nav",
+  "USERS_PATH": "/api/users",
+  "USERS_ROLE_PATH": "/api/users/role",
+  "ROLES_PATH": "/api/roles",
+  "COOKIE_NAME": "demo_session",
+  "DEFAULT_ENTRY_MODE": "single",
+  "DEFAULT_PORT": 5201,
+  "PAGE_TITLE": "开物 · 管理后台演示（独立迁移版）",
+  "SERVICE_NAME": "admin-demo",
+  "ROLES": ["admin", "manager", "viewer"],
+  "ROLE_PERMISSIONS": {
+    "admin": ["*"],
+    "manager": ["menu:dashboard", "user:read", "user:write", "role:read", "report:read"],
+    "viewer": ["menu:dashboard", "user:read", "report:read"]
+  },
+  "NAV_ITEMS": [
+    { "id": "dashboard", "label": "工作台", "perm": "menu:dashboard", "children": [] },
+    { "id": "users", "label": "用户管理", "perm": "user:read", "children": [
+      { "id": "user:create", "label": "新建用户", "perm": "user:write" },
+      { "id": "user:edit", "label": "编辑用户", "perm": "user:write" }
+    ] },
+    { "id": "roles", "label": "角色管理", "perm": "role:read", "children": [] },
+    { "id": "reports", "label": "报表中心", "perm": "report:read", "children": [] },
+    { "id": "settings", "label": "系统设置", "perm": "system:write", "children": [] }
+  ],
+  "DEMO_ACCOUNTS": {
+    "admin": { "password": "admin123", "role": "admin", "displayName": "管理员" },
+    "manager": { "password": "manager123", "role": "manager", "displayName": "王经理" },
+    "viewer": { "password": "viewer123", "role": "viewer", "displayName": "访客" }
+  },
+  "MAX_USERNAME_LENGTH": 40,
+  "MAX_DISPLAY_NAME_LENGTH": 60
+}

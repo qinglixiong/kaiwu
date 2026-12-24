@@ -35,6 +35,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { projectForm, loadAdmissionDef } from './lib/项目形态.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const platformRoot = path.resolve(here, '../../..'); // platform/
@@ -219,12 +220,30 @@ function scanRAUDIT01(serverFiles) {
   return { count, files };
 }
 
-// R-DUP-01 白名单：仅放行两个独立可部署演示宿主之间同构的极简页面清单（约定加载、非共享源模块）。
-// 新增第三份、或 .mjs/.js 源码逐字节重复，仍判违规。
+// R-DUP-01 白名单：旧形态同构页面清单＋新形态 AHA 允许的项目级重复（理由与退役条件见 ADR-0063）。
+// 不在此登记的新增逐字节重复，或旧形态项目出现重复，仍判违规。
+const admissionDef = loadAdmissionDef();
+const newFormId = (file) => {
+  const m = /^projects\/([^/]+)\//.exec(file);
+  if (!m) return null;
+  return projectForm(path.join(repoRoot, 'projects', m[1]), admissionDef) === 'new' ? m[1] : null;
+};
+const matchNewFormGroup = (files, re) => {
+  if (files.length < 2) return false;
+  const ids = new Set();
+  for (const f of files) {
+    if (!re.test(f)) return false;
+    const id = newFormId(f);
+    if (!id) return false;
+    ids.add(id);
+  }
+  return ids.size === files.length;
+};
 const DUP_WHITELIST = [
   {
     id: 'admin-demo↔admin-scaffold 同构 page.json',
     reason: 'admin-demo 与 admin-scaffold 是两个独立可部署演示宿主；pages/<id>/page.json 为约定加载的极简清单（title/order），跨宿主同构属有意复制的演示夹具，非共享源模块。',
+    retire: '两个演示宿主迁出 modules/ 或改用共享页面清单时注销本条。',
     match: (files) => {
       if (files.length !== 2) return false;
       const pageRe = /^projects\/admin-(demo|scaffold)\/modules\/business\/app\/pages\/([^/]+)\/page\.json$/;
@@ -232,6 +251,24 @@ const DUP_WHITELIST = [
       for (const f of files) { const m = f.match(pageRe); if (!m) return false; ids.add(m[2]); }
       return ids.size === 1;
     },
+  },
+  {
+    id: '新形态设计令牌能力包（AHA 合法重复）',
+    reason: '准入定义.json 新形态项目完全自包含，assets/design-tokens 是按 .provenance.json 拷源码分发的版本化能力包（目标态决策 5 AHA 项目级重复、9 拷源码分发）；各项目同版令牌凭证与外观文件必须逐字节一致，以保证离线可运行与升级对账。',
+    retire: '抽出跨项目共享令牌包并统一依赖分发，或项目切换统一令牌源后注销本条并重扫。',
+    match: (files) => matchNewFormGroup(files, /^projects\/[^/]+\/assets\/design-tokens\/(?:\.capability\.json|\.provenance\.json|manifest\.json|version\.json|appearance\/tokens\.css)$/),
+  },
+  {
+    id: '新形态模板化 build.mjs（AHA 合法重复）',
+    reason: '新形态项目按目标态决策 4「构建归项目」自带零依赖 build.mjs（Node 24 stripTypeScriptTypes）；模板化入口在各项目内逐字节一致属 AHA 允许的项目级重复，避免回退到平台集中构建关口。',
+    retire: '抽出版本化共享构建预设并由各项目统一引用后注销本条并重扫。',
+    match: (files) => matchNewFormGroup(files, /^projects\/[^/]+\/build\.mjs$/),
+  },
+  {
+    id: '新形态契约声明 error-codes.json（AHA 合法重复）',
+    reason: '准入定义.json 规定每个项目 contracts/ 固定自带声明集（只含常量/协议、无运行时逻辑）；同一组错误码声明在多个自包含项目逐字节一致属 AHA 合法重复，非共享实现源码。',
+    retire: '错误码声明抽为版本化共享声明包统一分发后注销本条并重扫。',
+    match: (files) => matchNewFormGroup(files, /^projects\/[^/]+\/contracts\/error-codes\.json$/),
   },
 ];
 
@@ -258,7 +295,7 @@ function scanRDUP01() {
   for (const files of hashGroups.values()) {
     if (files.length < 2) continue;
     const wl = DUP_WHITELIST.find((w) => w.match(files));
-    if (wl) whitelistedGroups.push({ files: files.sort(), whitelist: wl.id, reason: wl.reason });
+    if (wl) whitelistedGroups.push({ files: files.sort(), whitelist: wl.id, reason: wl.reason, retire: wl.retire });
     else groups.push({ files: files.sort() });
   }
   return { count: groups.length, groups, whitelistedGroups };
@@ -594,7 +631,7 @@ function printDetails(id, r) {
       break;
     case 'R-DUP-01':
       emit(r.groups, (g) => '重复组：' + g.files.join('  ==  '));
-      emit(r.whitelistedGroups, (g) => `白名单放行（${g.whitelist}）：${g.files.join('  ==  ')}`);
+      emit(r.whitelistedGroups, (g) => `白名单放行（${g.whitelist}）：${g.files.join('  ==  ')}｜退役条件：${g.retire}`);
       break;
     case 'R-NAME-01':
       emit(r.files, (f) => `${f.file}：${f.names.join(', ')}`);

@@ -1,0 +1,26 @@
+{
+  "schema": "kaiwu.capability-manifest/1",
+  "capability": "button",
+  "bucket": "frontend",
+  "kind": "components",
+  "side": "frontend",
+  "version": "0.1.0",
+  "contractSurface": "contract.d.ts",
+  "publicSurface": [
+    "Button(props, label): VNode",
+    "createButtonController(props): Controller<ButtonState>",
+    "buttonReducer / buttonActions / selectButtonBusy",
+    "h / cls / portal / fragment / text / iconVNode",
+    "appearance/look.css + appearance/appearance.json"
+  ],
+  "dependencies": [],
+  "thirdPartyDependencies": [],
+  "sourceProvenance": [
+    "platform/app-shell/A01_view/src/button.mjs",
+    "platform/app-shell/A01_view/src/headless/vnode.mjs",
+    "platform/design-system/A02_interaction/src/button.mjs",
+    "platform/design-system/A02_interaction/src/headless/core.mjs",
+    "platform/client-runtime/A03_state/src/button-state.mjs",
+    "platform/design-system/A10_design_system/components/button/default/*"
+  ]
+}

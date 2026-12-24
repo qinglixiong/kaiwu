@@ -1,0 +1,83 @@
+{
+  "size": {
+    "$type": "dimension",
+    "control": {
+      "sm": {
+        "$value": "{size.24}",
+        "$description": "控件高·小"
+      },
+      "md": {
+        "$value": "{size.32}",
+        "$description": "控件高·中"
+      },
+      "lg": {
+        "$value": "{size.40}",
+        "$description": "控件高·大"
+      },
+      "compact": {
+        "$value": "{size.28}",
+        "$description": "控件高·卡片小按钮（源 28）"
+      }
+    },
+    "tag": {
+      "sm": {
+        "$value": "{size.20}",
+        "$description": "标签高·小（源 Element small 20）"
+      }
+    },
+    "icon": {
+      "sm": {
+        "$value": "{size.16}",
+        "$description": "图标·小"
+      },
+      "md": {
+        "$value": "{size.24}",
+        "$description": "图标·中"
+      }
+    },
+    "row": {
+      "compact": {
+        "$value": "{size.24}",
+        "$description": "行高·紧凑"
+      },
+      "regular": {
+        "$value": "{size.32}",
+        "$description": "行高·常规"
+      }
+    },
+    "panel-sm": {
+      "$value": "{size.320}",
+      "$description": "尺寸·面板·小"
+    },
+    "panel-md": {
+      "$value": "{size.480}",
+      "$description": "尺寸·面板·中"
+    },
+    "panel-lg": {
+      "$value": "{size.640}",
+      "$description": "尺寸·面板·大"
+    },
+    "counter-badge": {
+      "diameter": {
+        "$value": "{size.14}",
+        "$description": "计数角标·直径（12px 字留 2px 余量）"
+      },
+      "offset": {
+        "$value": "{space.6}",
+        "$description": "计数角标·骑角负偏移（中心落在宿主角外侧）"
+      },
+      "min-width": {
+        "$value": "{size.16}",
+        "$description": "计数角标·封顶态最小宽（容两位数）"
+      },
+      "padding-x": {
+        "$value": "{space.2}",
+        "$description": "计数角标·封顶态横向内边距"
+      }
+    },
+    "tooltip-max": {
+      "$value": "{size.240}",
+      "$description": "提示气泡·最大宽"
+    }
+  }
+}

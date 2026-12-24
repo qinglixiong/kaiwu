@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>开物 · 独立待办样板</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; margin: 2rem auto; max-width: 36rem; color: #1f2937; }
+    h1 { font-size: 1.4rem; }
+    .summary { color: #6b7280; font-size: 0.9rem; }
+    form { display: flex; gap: 0.5rem; }
+    input[type="text"], input[name="title"] { flex: 1; padding: 0.5rem; border: 1px solid #d1d5db; border-radius: 6px; }
+    button { padding: 0.5rem 0.9rem; border: 1px solid #d1d5db; border-radius: 6px; background: #f9fafb; cursor: pointer; }
+    ul { list-style: none; padding: 0; }
+    li { display: flex; justify-content: space-between; align-items: center; padding: 0.5rem 0; border-bottom: 1px solid #f3f4f6; }
+    li.done label { text-decoration: line-through; color: #9ca3af; }
+    li.empty { color: #9ca3af; justify-content: center; }
+    .error { color: #b91c1c; background: #fef2f2; padding: 0.5rem; border-radius: 6px; }
+  </style>
+</head>
+<body>
+  <div id="app">加载中…</div>
+  <script type="module" src="./dist/app.mjs"></script>
+</body>
+</html>

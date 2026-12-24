@@ -1,48 +1,24 @@
-# 内化版 CoolAdmin · 可运行（2026-12-21）
+# CoolAdmin 内化版 · 独立迁移版
 
-按 `../表现契约.md` 复刻 cool-admin 的界面结构与文案，底层权限判定全部走我们骨架的 D09 内核（`collectPerms` / `visibleMenus` / `buildMenuTree` / `isAdminRole` / `isSuperRole`）。
+从旧 `projects/cooladmin/` 按三目录自包含口径整片重组：零第三方依赖，Node 24+ 一条 `node server.mjs` 独立运行。
 
-## 运行
-
-统一从仓库根启动（不再单独占端口）：
+## 独立运行
 
 ```bash
-node 启动.mjs
-# 浏览 http://localhost:5180/cooladmin/
+cd projects/cooladmin
+node build.mjs && node server.mjs   # http://127.0.0.1:5205/
+node check.mjs && node --test tests/*.test.mjs
 ```
 
-项目位于 `projects/cooladmin/`，按标准项目结构声明（project.json / modules / pages / server.mjs / assets / tests）；运行时为独立界面项目（`runtime: standalone`），自带登录页与界面，不套用 `host` 通用宿主；本仓开发期由统一开发服务按 `/cooladmin/` 前缀托管便于单地址联调（装配不代表项目归属平台，独立部署走交付构建）。映射与表现契约证据由 Git 历史跟踪（原 `example/` 目录已清理）。
+演示账号 `admin` / `operation` / `user`，口令均为 `123456`；登录需验证码（`/admin-api/base/open/captcha`）。状态快照落 `.data/cooladmin.json`。
 
-打开 `http://localhost:5180/cooladmin/`（与全部项目同一入口，无私有端口）：
+## 核心业务保留
 
-- 登录页：Logo + 「Cool Admin」+ 描述「快速开发后台权限管理系统」+ 用户名/密码/验证码 + 登录 + Copyright © COOL
-- 演示账号：`admin/123456`（超管，看全部）、`operation/123456`（运营：用户/角色/菜单+新建用户）、`user/123456`（普通：工作台+用户只读）
-- 验证码：演示环境直接显示在验证码框（真 cool-admin 是图形验证码，此处为可测性的简化）
-
-## 验什么
-
-1. **用 user 登录** → 左侧只有「工作台 / 用户管理」，用户页无「新建用户」按钮；直接调 `admin-api/base/sys/role/list` 返回 `1001 无权限`
-2. **用 admin 登录** → 左侧「工作台 / 系统管理（用户/角色/菜单）」，用户页有「新建用户」按钮
-3. **对比 cool-admin**：同一套登录页文案与主界面布局（左 255px 侧栏 + 顶栏 + 标签页 + 内容区）
-
-## 底层已内化（不是搬源码）
-
-| 能力 | 我们的层 | 证据 |
+| 旧资产 | 本迁移项目 | 保留行为 |
 |---|---|---|
-| 权限判定 checkPerm（or/and） | D09 | `policy-kernel.test.mjs` |
-| 用户-角色-菜单/按钮模型 | D09 `menu-model.mjs` | `menu-model.test.mjs` |
-| 登录/验证码/会话、用户/角色/菜单接口 | 例：application + B07 契约命名 | `server.mjs`（Node 原生） |
-| 权限视图（角色/超管/菜单树） | `data.mjs` 调 D09 | `tests/permission.test.mjs` |
+| `shared/data.mjs`、`shared/server/server-shared.mjs`、`server-system-routes.mjs`、`server-business-routes.mjs` | `backend/data.ts`、`server-shared.ts`、`routes-system.ts`、`routes-business.ts`、`http.ts` | 原生 `/admin-api/*` 全部 40+ 路由：用户/部门/菜单/角色/参数/日志、任务/字典/空间/回收站/插件/应用用户/CRUD 示例，权限强制与本地持久化 |
+| 平台 cooladmin 权限套（纯源码拷入） | `backend/permission.ts` | 拷源码内化 `isAdminRole`/`isSuperRole`/`collectPerms`/`visibleMenus`/`buildMenuTree`（AHA，逻辑重复） |
+| `assets/index.html`、`app.js`、`ui.js`、`app.css`、`style.css`、`logo.png` | `frontend/index.html`、`app.ts`、`view-model.ts`、`render.ts`、`logo.png` | 验证码登录、权限菜单树、首页仪表盘与业务视图 |
+| `tests/permission.test.mjs` | `tests/contract.test.mjs`、`tests/e2e.test.mjs` | 项目级三角色权限单测与独立服务端到端冒烟 |
 
-## 与原 cool-admin 的差异（已知、记录在案）
-
-- 数据为内存演示（重启即失）；无真实数据库（按映射方案 E 域规划）
-- 验证码为文字显示（无图形 captcha 图片）
-- Vue 页面/路由仅复刻「登录页+主界面+用户/角色/菜单列表」核心场景，其余页面未搬
-- 未做的更完整能力见 `技术债台账.json` TD-0003 / TD-0004
-
-## 测试
-
-```bash
-node --test tests/permission.test.mjs
-```
+`assets/design-tokens/` 附 `.provenance.json`；全目录对平台系统门面、根装配配置、根启动入口与平台锁文件零命中。

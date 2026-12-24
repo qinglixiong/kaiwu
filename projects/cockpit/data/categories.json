@@ -1,0 +1,26 @@
+[
+  {
+    "id": "c-rnd",
+    "name": "研发",
+    "tone": "info",
+    "order": 10
+  },
+  {
+    "id": "c-design",
+    "name": "设计",
+    "tone": "neutral",
+    "order": 20
+  },
+  {
+    "id": "c-ops",
+    "name": "运营",
+    "tone": "warning",
+    "order": 30
+  },
+  {
+    "id": "c-buy",
+    "name": "采购",
+    "tone": "success",
+    "order": 40
+  }
+]

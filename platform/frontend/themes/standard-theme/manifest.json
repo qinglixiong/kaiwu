@@ -1,0 +1,24 @@
+{
+  "schema": "kaiwu.capability-manifest/1",
+  "capability": "standard-theme",
+  "bucket": "frontend",
+  "kind": "themes",
+  "side": "frontend",
+  "version": "0.1.0",
+  "contractSurface": "contract.d.ts",
+  "publicSurface": [
+    "selectModeFiles(theme, mode): string[]",
+    "mergeModeTokens(theme, mode, load): TokenFile",
+    "data/theme.json + data/{palette,light,dark}/*.json",
+    "appearance/theme.schema.json"
+  ],
+  "dependencies": [],
+  "thirdPartyDependencies": [],
+  "sourceProvenance": [
+    "platform/design-system/A10_design_system/themes/standard/theme.json",
+    "platform/design-system/A10_design_system/themes/standard/palette.json",
+    "platform/design-system/A10_design_system/themes/standard/light/*",
+    "platform/design-system/A10_design_system/themes/standard/dark/color.json",
+    "platform/design-system/A10_design_system/themes/theme.schema.json"
+  ]
+}

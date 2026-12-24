@@ -1,0 +1,21 @@
+{
+  "API_PREFIX": "/api",
+  "HEALTH_PATH": "/api/health",
+  "TREE_PATH": "/api/tree",
+  "DOCS_PATH": "/api/docs",
+  "NOTES_PATH": "/api/notes",
+  "DEFAULT_PORT": 5204,
+  "PAGE_TITLE": "开物 · 验收台（独立静态布局版）",
+  "SERVICE_NAME": "console",
+  "SLICES": ["delivery", "contracts", "design", "workbench", "docs", "directory"],
+  "SLICE_TITLES": {
+    "delivery": "验收与交付",
+    "contracts": "契约与依赖",
+    "design": "设计系统",
+    "workbench": "组件展台",
+    "docs": "文档树",
+    "directory": "目录树"
+  },
+  "DIRECTORY_METADATA_ONLY": true,
+  "NOTES_FILE": ".data/console-notes.json"
+}

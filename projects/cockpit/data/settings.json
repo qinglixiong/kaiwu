@@ -1,0 +1,10 @@
+[
+  {
+    "id": "site",
+    "siteName": "开物 · 驾驶舱",
+    "brand": "cockpit",
+    "locale": "zh-CN",
+    "announcement": "欢迎使用开物统一装配控制台",
+    "maintenance": false
+  }
+]

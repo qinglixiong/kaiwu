@@ -1,0 +1,21 @@
+{
+  "provenanceFormat": "kaiwu-copy-asset/1",
+  "asset": "cooladmin",
+  "version": "unknown",
+  "date": "2026-12-24",
+  "source": "platform/frontend/shells/cooladmin",
+  "sha256": "1d924af7875faa7ed948d4ff3689d42962220aadf55328411f23b8444466347c",
+  "side": "frontend",
+  "bucket": "frontend",
+  "kind": "shells",
+  "files": 10,
+  "contractTests": [
+    "tests/shell.test.mjs"
+  ],
+  "admission": {
+    "versioned": false,
+    "contractSurface": true,
+    "removable": true
+  },
+  "upgrade": "explicit-sync"
+}

@@ -1,0 +1,86 @@
+{
+  "$schema": "a10/shell-capabilities@1",
+  "shell": "console",
+  "contractVersion": "1.2.0",
+  "adapter": "native",
+  "slots": {
+    "project-switcher": {
+      "state": "provided"
+    },
+    "brand": {
+      "state": "degraded",
+      "degradation": {
+        "target": "project-switcher",
+        "mode": "replace"
+      }
+    },
+    "primary-nav": {
+      "state": "provided"
+    },
+    "topbar": {
+      "state": "provided"
+    },
+    "tabs": {
+      "state": "provided"
+    },
+    "page-header": {
+      "state": "provided"
+    },
+    "main": {
+      "state": "provided"
+    },
+    "detail-panel": {
+      "state": "provided"
+    },
+    "notifications": {
+      "state": "unsupported"
+    },
+    "user-menu": {
+      "state": "provided"
+    },
+    "footer": {
+      "state": "provided"
+    },
+    "overlay": {
+      "state": "provided"
+    }
+  },
+  "features": {
+    "rail-collapse": {
+      "state": "provided"
+    },
+    "drawer": {
+      "state": "provided"
+    },
+    "tabs": {
+      "state": "provided"
+    },
+    "project-switcher": {
+      "state": "provided"
+    },
+    "right-overlay": {
+      "state": "provided"
+    },
+    "bottom-status": {
+      "state": "provided"
+    },
+    "theme-toggle": {
+      "state": "provided"
+    },
+    "keyboard-shortcuts": {
+      "state": "provided"
+    },
+    "dock-bar": {
+      "state": "unsupported"
+    },
+    "flush-layout": {
+      "state": "unsupported"
+    },
+    "motion-reduce": {
+      "state": "provided"
+    },
+    "settings-center": {
+      "state": "provided"
+    }
+  }
+}

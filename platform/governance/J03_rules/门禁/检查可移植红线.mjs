@@ -1,7 +1,10 @@
 #!/usr/bin/env node
 // R-PORT-01 开发期可移植静态门禁（基线只减不增）
 // 口径正本：platform/contracts/D08_port/contracts/runtime-portability.md
-// 扫描范围：项目业务源码（projects/<id>/server.mjs、shared/**、modules/**；排除 tests/docs/assets/data/out/node_modules）
+// 扫描范围（形态分轨，派生自 准入定义.json）：
+//   旧形态（project.json）：server.mjs、shared/**、modules/**；排除 tests/docs/assets/data/out/node_modules
+//   新形态（package.json + frontend/backend/contracts，无 project.json）：frontend/**、backend/** 源码与登记入口文件；
+//     排除 build.mjs 生成的 dist/** 与 data/generated 分区；契约声明集由 检查准入定义.mjs 守门
 // 规则：
 //   R01 业务层直引 node 内置/平台模块（fs/path/child_process/net/worker_threads/http/https/os/stream/crypto/buffer/sqlite）
 //   R02 业务层直读 process.env
@@ -18,6 +21,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { projectForm, projectDirs, newFormSourceFiles, loadAdmissionDef } from './lib/项目形态.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const platformRoot = path.resolve(here, '../../..');
@@ -79,14 +83,18 @@ function walk(dir, out = []) {
   return out;
 }
 
-/** 枚举项目业务源码（与契约 §4.6 一致）。 */
-export function listBusinessFiles(repoRoot) {
-  const projectsDir = path.join(repoRoot, 'projects');
+/** 枚举项目业务源码（形态分轨：旧形态维持契约 §4.6 原口径，新形态以 准入定义.json 派生判定）。 */
+export function listBusinessFiles(repoRoot, def = loadAdmissionDef()) {
   const files = [];
-  if (!fs.existsSync(projectsDir)) return files;
-  for (const d of fs.readdirSync(projectsDir, { withFileTypes: true })) {
-    if (!d.isDirectory()) continue;
-    const base = path.join(projectsDir, d.name);
+  for (const base of projectDirs(repoRoot)) {
+    const form = projectForm(base, def);
+    if (form === 'new') {
+      files.push(...newFormSourceFiles(base, def));
+      // 登记入口中的 server.mjs 是自包含运行入口；build.mjs/check.mjs 是开发期构建/检查工具，不属业务源码
+      const server = path.join(base, 'server.mjs');
+      if (fs.existsSync(server)) files.push(server);
+      continue;
+    }
     const server = path.join(base, 'server.mjs');
     if (fs.existsSync(server)) files.push(server);
     for (const sub of ['shared', 'modules']) {
@@ -132,8 +140,8 @@ export function scanNativeDeps(repoRoot) {
 }
 
 /** 全量扫描：返回 hits 与按 规则|文件 聚合的计数。 */
-export function scanRepo(repoRoot) {
-  const files = listBusinessFiles(repoRoot);
+export function scanRepo(repoRoot, def = loadAdmissionDef()) {
+  const files = listBusinessFiles(repoRoot, def);
   const hits = [];
   for (const abs of files) {
     const file = path.relative(repoRoot, abs).split(path.sep).join('/');

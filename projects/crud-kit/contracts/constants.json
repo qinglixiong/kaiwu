@@ -1,0 +1,28 @@
+{
+  "API_PREFIX": "/api",
+  "HEALTH_PATH": "/api/health",
+  "LOGIN_PATH": "/api/login",
+  "SESSION_PATH": "/api/session",
+  "COOKIE_NAME": "crudkit_session",
+  "DEFAULT_PORT": 5206,
+  "PAGE_TITLE": "开物 · 业务装配套（独立迁移版）",
+  "SERVICE_NAME": "crud-kit",
+  "DEFAULT_TENANT": "t1",
+  "DEFAULT_PASSWORD": "123456",
+  "ROLES": ["admin", "sales", "viewer"],
+  "ROLE_PERMISSIONS": {
+    "admin": ["*"],
+    "sales": [
+      "customers:list", "customers:add", "customers:update",
+      "orders:list", "orders:add", "orders:update", "orders:pay", "orders:approval:large-order",
+      "order-items:list", "inventory:list",
+      "products:list", "files:upload", "files:download"
+    ],
+    "viewer": ["customers:list", "orders:list", "products:list", "dictionaries:list", "menus:list", "files:download"]
+  },
+  "ORDER_STATUSES": ["draft", "submitted", "paid", "cancelled"],
+  "PAY_LIMIT": 10000,
+  "LARGE_ORDER_THRESHOLD": 5000,
+  "MAX_PAGE_SIZE": 100,
+  "MASK": "***"
+}

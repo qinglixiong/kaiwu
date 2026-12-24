@@ -1,8 +1,13 @@
 #!/usr/bin/env node
 // 门禁：项目层规范与统一装配（项目是主体、平台是可复用能力库；projects/ 目录即独立项目；平台只按目录发现，不硬编码项目名）
-// 用法：node governance/J03_rules/门禁/检查项目.mjs
-// 约束：① projects/<id> 结构（project.json / modules/{business,manage}/<模块>/module.json / pages/<页>/{page.json,view.mjs} / server.mjs / tests）
-//       ② id 等于目录名、无嵌套 .git、顶层只允许约定条目
+// 结构门禁随新口径同步改写（第 12 条），口径派生自 `准入定义.json`：
+//   旧形态（存在 project.json）保留原有全部校验不降级；新形态（package.json + frontend/backend/contracts/，
+//   无 project.json）将项目顶层与内部结构判定委托给 检查准入定义.mjs 的 checkProjectDir（单一事实源，不复制词表）。
+// 用法：node governance/J03_rules/门禁/检查项目.mjs [--self-test]
+//   --self-test：形态分轨与挂载校验正/负例自测
+// 约束：① projects/<id> 按形态分轨：旧形态 project.json / modules/{business,manage}/<模块>/module.json / pages/<页>/{page.json,view.mjs} / server.mjs / tests；
+//          新形态由 checkProjectDir 按 准入定义.json 判定顶层与内部结构
+//       ② id 等于目录名、无嵌套 .git、各自顶层只允许对应形态约定条目
 //       ③ 项目只经 #别名、项目内相对路径或 node: 内建引用（不逃出项目根、不互引、不写裸包名）
 //       ④ skeleton 运行时不写死项目名（组合根零项目引用）
 //       ⑤ shell.config.mjs 是本仓开发/交付的统一装配开关：design.theme 存在、apps.mount 项目/分区有效、dev 端口不与 example 冲突
@@ -10,8 +15,11 @@
 //       ⑦ 项目主体口径（ADR-0047）：现行文档/模板/系统总览不得写“长在平台/属于平台”，须写明项目为主体、平台系统按需选用
 //       ⑧ project.json 可选键 recipe/experimentalAcknowledgements 的类型与格式；项目源码门面边界：已开门面系统只准 #platform/<system>，#platform/<system> 须为已登记门面（ADR-0048/R-ARCH-10）
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { checkProjectDir, loadDefinition, loadManifest } from './检查准入定义.mjs';
+import { legacyOutDirMatchesHead } from './lib/项目形态.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const skeletonRoot = path.resolve(here, '../../..');
@@ -41,6 +49,7 @@ const PROJECT_JSON_ALLOWED_KEYS = new Set([
 ]);
 const RECIPE_ID_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SYSTEM_NAME_RE = /^[a-z0-9][a-z0-9-]*$/;
+const SPEC_RE = /(?:from\s+|import\s*\(\s*|import\s+)['"]([^'"]+)['"]/g;
 function validateProjectManifest(id, manifest) {
   const out = [];
   for (const key of Object.keys(manifest)) {
@@ -108,22 +117,131 @@ if (catalog) {
   }
 }
 
-/* 项目收集与基础结构 */
+/* 项目收集与基础结构（形态分轨：旧形态保留原校验，新形态委托 checkProjectDir） */
 const projects = new Map();
 const ALLOWED_TOP = new Set(['project.json', 'server.mjs', 'style.css', 'README.md', 'modules', 'shared', 'assets', 'tests', 'data', 'out', 'docs', 'semantic-exceptions.json']);
 const ALLOWED_SECTIONS = ['business', 'manage'];
+const NEW_FORM_REQUIRED_DIRS = ['frontend', 'backend', 'contracts'];
+const admissionDef = loadDefinition();
+const admissionManifest = loadManifest();
+function projectForm(dir) {
+  if (fs.existsSync(path.join(dir, 'project.json'))) return 'legacy';
+  if (fs.existsSync(path.join(dir, 'package.json'))
+    && NEW_FORM_REQUIRED_DIRS.every((d) => {
+      const p = path.join(dir, d);
+      return fs.existsSync(p) && fs.statSync(p).isDirectory();
+    })) return 'new';
+  return 'unknown';
+}
+
+function validateMount(projectsMap, entry, m) {
+  const out = [];
+  if (!projectsMap.has(m.project)) {
+    out.push(`shell.config.mjs apps.${entry}.mount 引用了不存在的项目：${m.project}`);
+    return out;
+  }
+  const info = projectsMap.get(m.project);
+  if (info.form === 'legacy') {
+    if (!fs.existsSync(path.join(info.dir, 'project.json'))) {
+      out.push(`shell.config.mjs apps.${entry}.mount 挂载旧形态项目 ${m.project} 但缺少 project.json`);
+      return out;
+    }
+  } else if (info.form === 'new') {
+    if (!fs.existsSync(info.dir)) {
+      out.push(`shell.config.mjs apps.${entry}.mount 挂载新形态项目 ${m.project} 但项目目录不存在：${rel(info.dir)}`);
+      return out;
+    }
+  } else {
+    out.push(`shell.config.mjs apps.${entry}.mount 挂载形态不明的项目：${m.project}`);
+    return out;
+  }
+  for (const s of m.sections ?? []) {
+    if (!ALLOWED_SECTIONS.includes(s)) out.push(`shell.config.mjs apps.${entry} 挂载 ${m.project} 的未知分区：${s}`);
+    else if (info.form === 'legacy' && !info.routes.size) out.push(`项目 ${m.project} 无页面`);
+  }
+  if (m.sections && info.form === 'legacy') {
+    const hasSection = [...info.routes].some((r) => r.startsWith(`/${m.project}/${m.sections[0]}/`));
+    if (!hasSection) out.push(`shell.config.mjs apps.${entry} 挂载 ${m.project} 的分区 ${m.sections.join('/')} 下没有任何页面`);
+  }
+  return out;
+}
+
+if (process.argv.includes('--self-test')) {
+  const cases = [];
+  const test = (name, ok) => { cases.push({ name, ok }); console.log(`  ${ok ? '✓' : '✗'} ${name}`); };
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-project-gate-'));
+  try {
+    const projRoot = path.join(tmp, 'projects');
+    const make = (id, files, dirs) => {
+      const dir = path.join(projRoot, id);
+      fs.mkdirSync(dir, { recursive: true });
+      for (const d of dirs) fs.mkdirSync(path.join(dir, d), { recursive: true });
+      for (const [f, content] of Object.entries(files)) fs.writeFileSync(path.join(dir, f), content);
+      return dir;
+    };
+    const newDir = make('new-demo', { 'package.json': '{"name":"new-demo"}' }, NEW_FORM_REQUIRED_DIRS);
+    const legacyDir = make('legacy-demo', { 'project.json': '{"id":"legacy-demo"}' }, ['modules']);
+    const unknownDir = make('unknown-demo', {}, ['frontend']);
+    test('正例：新形态判定（package.json + frontend/backend/contracts/，无 project.json）', projectForm(newDir) === 'new');
+    test('正例：旧形态判定（存在 project.json，保留原有全部校验）', projectForm(legacyDir) === 'legacy');
+    test('反例：缺入口或缺必需目录判形态不明', projectForm(unknownDir) === 'unknown');
+    test('正例：新形态顶层与内部结构委托 checkProjectDir 通过', checkProjectDir(newDir, admissionManifest, { def: admissionDef }).ok);
+    fs.mkdirSync(path.join(newDir, 'shared'), { recursive: true });
+    const badAdmission = checkProjectDir(newDir, admissionManifest, { def: admissionDef });
+    test('反例：新形态顶层出现禁用目录时 checkProjectDir 判红（不放宽）', !badAdmission.ok && badAdmission.errors.some(e => e.includes('禁止顶层目录：shared/')));
+    fs.rmSync(path.join(newDir, 'shared'), { recursive: true, force: true });
+    const refFile = path.join(newDir, 'server.mjs');
+    fs.writeFileSync(refFile, "import x from 'lodash';\nimport y from '../../platform/governance/J03_rules/门禁/检查准入定义.mjs';\n");
+    const refErrs = [];
+    checkRefSpecs(refFile, { dir: newDir }, refErrs);
+    test('反例：项目引用边界（裸包名/逃出项目根）仍判红',
+      refErrs.some(e => e.includes('未封装的外部依赖')) && refErrs.some(e => e.includes('相对引用逃出项目根')));
+    fs.rmSync(refFile, { force: true });
+    const fake = new Map([
+      ['new-demo', { id: 'new-demo', dir: newDir, form: 'new', routes: new Set(), pageCount: 0 }],
+      ['legacy-demo', { id: 'legacy-demo', dir: legacyDir, form: 'legacy', routes: new Set(), pageCount: 0 }],
+      ['ghost-legacy', { id: 'ghost-legacy', dir: path.join(projRoot, 'ghost-legacy'), form: 'legacy', routes: new Set(), pageCount: 0 }],
+      ['ghost-new', { id: 'ghost-new', dir: path.join(projRoot, 'ghost-new'), form: 'new', routes: new Set(), pageCount: 0 }],
+    ]);
+    test('正例：新形态挂载核验项目目录存在', validateMount(fake, 'demo', { project: 'new-demo' }).length === 0);
+    test('正例：旧形态挂载核验 project.json 存在', validateMount(fake, 'demo', { project: 'legacy-demo' }).length === 0);
+    test('反例：挂载指向完全不存在的项目仍报红', validateMount(fake, 'demo', { project: 'not-exist' }).some(e => e.includes('引用了不存在的项目')));
+    test('反例：旧形态挂载缺 project.json 报红', validateMount(fake, 'demo', { project: 'ghost-legacy' }).some(e => e.includes('缺少 project.json')));
+    test('反例：新形态挂载项目目录不存在报红', validateMount(fake, 'demo', { project: 'ghost-new' }).some(e => e.includes('项目目录不存在')));
+    test('反例：未知分区仍报红', validateMount(fake, 'demo', { project: 'new-demo', sections: ['rogue'] }).some(e => e.includes('未知分区')));
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+  if (cases.every(c => c.ok)) { console.log(`项目层门禁自测通过：${cases.length}/${cases.length}`); process.exit(0); }
+  console.error(`项目层门禁自测失败：${cases.filter(c => !c.ok).length}/${cases.length}`);
+  process.exit(1);
+}
+
 for (const id of projectDirs) {
   const dir = path.join(projectsRoot, id);
   if (!/^[a-z][a-z0-9-]{1,30}$/.test(id)) { errors.push(`projects/${id}/ 目录名不合规（小写英文、数字、连字符，2-31 位）`); continue; }
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (!ALLOWED_TOP.has(entry.name)) errors.push(`projects/${id}/${entry.name} 是未约定条目（项目顶层只允许：${[...ALLOWED_TOP].join('、')}）`);
-  }
   if (fs.existsSync(path.join(dir, '.git'))) errors.push(`projects/${id}/.git 不允许存在（Git 单仓单历史；项目目录可复制出去独立跟踪）`);
   for (const f of walk(dir)) {
     if (path.basename(f) === '.git') errors.push(`${rel(f)} 不允许嵌套 .git（单仓单历史）`);
   }
+  const form = projectForm(dir);
+  if (form === 'new') {
+    /* 并行施工 §五：旧形态派生产物 out/ 与 HEAD 一致才保留至治理合并时统一重生成 */
+    const admission = checkProjectDir(dir, admissionManifest, { def: admissionDef, allowLegacyOutDir: legacyOutDirMatchesHead(dir, repoRoot) });
+    for (const e of admission.errors) errors.push(`projects/${id}/：${e}`);
+    projects.set(id, { id, dir, manifest: null, routes: new Set(), pageCount: 0, form });
+    continue;
+  }
+  if (form === 'unknown') {
+    errors.push(`projects/${id}/ 形态不明：既非旧形态（project.json）亦非新形态（package.json + frontend/、backend/、contracts/）`);
+    projects.set(id, { id, dir, manifest: null, routes: new Set(), pageCount: 0, form });
+    continue;
+  }
+  /* 旧形态：以下全部校验原样保留，不降级 */
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (!ALLOWED_TOP.has(entry.name)) errors.push(`projects/${id}/${entry.name} 是未约定条目（项目顶层只允许：${[...ALLOWED_TOP].join('、')}）`);
+  }
   const manifestPath = path.join(dir, 'project.json');
-  if (!fs.existsSync(manifestPath)) { errors.push(`projects/${id}/ 缺少 project.json`); continue; }
   const manifest = readJson(manifestPath, `projects/${id}/project.json`);
   if (!manifest) continue;
   for (const e of validateProjectManifest(id, manifest)) errors.push(e);
@@ -221,10 +339,10 @@ for (const id of projectDirs) {
   const testsDir = path.join(dir, 'tests');
   const testFiles = fs.existsSync(testsDir) ? fs.readdirSync(testsDir).filter((f) => f.endsWith('.test.mjs')) : [];
   if (!testFiles.length) errors.push(`projects/${id}/tests/ 至少需要一个 *.test.mjs（项目端到端闭环）`);
-  projects.set(id, { id, dir, manifest, routes, pageCount });
+  projects.set(id, { id, dir, manifest, routes, pageCount, form });
 }
 const projectIds = [...projects.keys()];
-const derivedIds = [...projects.values()].filter((p) => p.manifest.derived).map((p) => p.id);
+const derivedIds = [...projects.values()].filter((p) => p.manifest?.derived).map((p) => p.id);
 if (derivedIds.length > 1) errors.push(`派生站点只允许一个：发现多个声明 derived 的项目 → ${derivedIds.join('、')}`);
 const exampleRoot = path.join(repoRoot, 'example');
 if (fs.existsSync(exampleRoot)) {
@@ -233,43 +351,50 @@ if (fs.existsSync(exampleRoot)) {
   }
 }
 
-/* ③ 项目引用边界（含 ADR-0048/R-ARCH-10 系统门面边界） */
+/* ③ 项目引用边界（含 ADR-0048/R-ARCH-10 系统门面边界）
+   与 check.mjs 的源码扫描同口径跳过编译产物 dist/；check.mjs 是项目级开发检查工具，
+   显式复用同仓准入定义检查器，非项目运行时源码（见各项目 check.mjs 头注）。 */
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function checkRefSpecs(file, info, errors) {
+  const src = fs.readFileSync(file, 'utf8');
+  const specs = [...src.matchAll(SPEC_RE)].map((m) => m[1]);
+  for (const spec of specs) {
+    if (spec.startsWith('#platform/')) {
+      const sys = spec.slice('#platform/'.length).split('/')[0];
+      if (!facadeSystems.has(sys)) {
+        errors.push(`${rel(file)} 引用了未登记系统门面 ${spec}：已开门面系统为 ${[...facadeSystems].join('、')}；稳定系统只能经 #platform/<system> 引用（ADR-0048/R-ARCH-10），实验性系统仍可用 #层码`);
+      } else if (!(spec in rootImports)) {
+        errors.push(`${rel(file)} 引用了未在根 package.json 登记的别名：${spec}`);
+      }
+      continue;
+    }
+    if (spec.startsWith('#')) {
+      if (!(spec in rootImports)) errors.push(`${rel(file)} 引用了未在根 package.json 登记的别名：${spec}`);
+      const layerM = spec.match(/^#([a-j]\d{2})(?:\/|$)/i);
+      const facadeSys = layerM ? layerToFacadeSystem.get(layerM[1].toUpperCase()) : null;
+      if (facadeSys) {
+        errors.push(`${rel(file)} 经层别名 ${spec} 引用了已开门面的稳定系统 ${facadeSys}：项目只能经系统门面 #platform/${facadeSys} 引用稳定系统（ADR-0048/R-ARCH-10），实验性系统仍可用 #层码；请改为从 '#platform/${facadeSys}' 导入（按层命名空间取用，见 platform/${facadeSys}/index.mjs）`);
+      }
+      continue;
+    }
+    if (spec.startsWith('node:')) continue; // node: 标准内建库不算外部依赖（仅服务端/测试使用）
+    if (spec.startsWith('.')) {
+      const abs = path.resolve(path.dirname(file), spec);
+      const inside = abs === info.dir || abs.startsWith(info.dir + path.sep);
+      if (!inside) errors.push(`${rel(file)} 相对引用逃出项目根：${spec}（项目只能引 #别名 或项目内相对路径）`);
+      else if (!fs.existsSync(abs)) errors.push(`${rel(file)} 相对引用目标不存在：${spec}`);
+      continue;
+    }
+    errors.push(`${rel(file)} 使用了未封装的外部依赖：${spec}（项目只允许 #别名、项目内相对引用与 node: 内建）`);
+  }
+}
 for (const [id, info] of projects) {
   for (const file of walk(info.dir)) {
     if (!file.endsWith('.mjs')) continue;
-    if (file.split(path.sep).includes('out')) continue; // 构建产物不参与源码边界扫描（data/node_modules 已由 walk 排除）
-    const src = fs.readFileSync(file, 'utf8');
-    const specs = [...src.matchAll(/(?:from\s+|import\s*\(\s*|import\s+)['"]([^'"]+)['"]/g)].map((m) => m[1]);
-    for (const spec of specs) {
-      if (spec.startsWith('#platform/')) {
-        const sys = spec.slice('#platform/'.length).split('/')[0];
-        if (!facadeSystems.has(sys)) {
-          errors.push(`${rel(file)} 引用了未登记系统门面 ${spec}：已开门面系统为 ${[...facadeSystems].join('、')}；稳定系统只能经 #platform/<system> 引用（ADR-0048/R-ARCH-10），实验性系统仍可用 #层码`);
-        } else if (!(spec in rootImports)) {
-          errors.push(`${rel(file)} 引用了未在根 package.json 登记的别名：${spec}`);
-        }
-        continue;
-      }
-      if (spec.startsWith('#')) {
-        if (!(spec in rootImports)) errors.push(`${rel(file)} 引用了未在根 package.json 登记的别名：${spec}`);
-        const layerM = spec.match(/^#([a-j]\d{2})(?:\/|$)/i);
-        const facadeSys = layerM ? layerToFacadeSystem.get(layerM[1].toUpperCase()) : null;
-        if (facadeSys) {
-          errors.push(`${rel(file)} 经层别名 ${spec} 引用了已开门面的稳定系统 ${facadeSys}：项目只能经系统门面 #platform/${facadeSys} 引用稳定系统（ADR-0048/R-ARCH-10），实验性系统仍可用 #层码；请改为从 '#platform/${facadeSys}' 导入（按层命名空间取用，见 platform/${facadeSys}/index.mjs）`);
-        }
-        continue;
-      }
-      if (spec.startsWith('node:')) continue; // node: 标准内建库不算外部依赖（仅服务端/测试使用）
-      if (spec.startsWith('.')) {
-        const abs = path.resolve(path.dirname(file), spec);
-        const inside = abs === info.dir || abs.startsWith(info.dir + path.sep);
-        if (!inside) errors.push(`${rel(file)} 相对引用逃出项目根：${spec}（项目只能引 #别名 或项目内相对路径）`);
-        else if (!fs.existsSync(abs)) errors.push(`${rel(file)} 相对引用目标不存在：${spec}`);
-        continue;
-      }
-      errors.push(`${rel(file)} 使用了未封装的外部依赖：${spec}（项目只允许 #别名、项目内相对引用与 node: 内建）`);
-    }
+    const segs = file.split(path.sep);
+    if (segs.includes('out') || segs.includes('dist')) continue; // 构建产物不参与源码边界扫描（data/node_modules 已由 walk 排除）
+    if (path.basename(file) === 'check.mjs' && path.dirname(file) === info.dir) continue; // 项目级开发检查工具复用同仓准入定义检查器
+    checkRefSpecs(file, info, errors);
   }
 }
 
@@ -310,16 +435,7 @@ if (config) {
   for (const [entry, app] of Object.entries(config.apps ?? {})) {
     if (!Array.isArray(app.mount) || !app.mount.length) { errors.push(`shell.config.mjs apps.${entry}.mount 必须是非空数组`); continue; }
     for (const m of app.mount) {
-      if (!projects.has(m.project)) { errors.push(`shell.config.mjs apps.${entry}.mount 引用了不存在的项目：${m.project}`); continue; }
-      const info = projects.get(m.project);
-      for (const s of m.sections ?? []) {
-        if (!ALLOWED_SECTIONS.includes(s)) errors.push(`shell.config.mjs apps.${entry} 挂载 ${m.project} 的未知分区：${s}`);
-        else if (m.project && !info.routes.size) errors.push(`项目 ${m.project} 无页面`);
-      }
-      if (m.sections) {
-        const hasSection = [...info.routes].some((r) => r.startsWith(`/${m.project}/${m.sections[0]}/`));
-        if (!hasSection) errors.push(`shell.config.mjs apps.${entry} 挂载 ${m.project} 的分区 ${m.sections.join('/')} 下没有任何页面`);
-      }
+      errors.push(...validateMount(projects, entry, m));
     }
   }
   /* 示例入口端口不冲突、也不占产品端口 */

@@ -1,0 +1,18 @@
+{
+  "schema": "kaiwu.capability-manifest/1",
+  "capability": "ts-node",
+  "bucket": "public",
+  "kind": "build-presets",
+  "side": "public",
+  "version": "0.1.0",
+  "contractSurface": "contract.d.ts",
+  "publicSurface": [
+    "compileSources(sources, options): CompiledFile[]",
+    "rewriteSpecifiers(code, baseDir): string"
+  ],
+  "dependencies": [],
+  "thirdPartyDependencies": [],
+  "sourceProvenance": [
+    "examples/migrated-storefront/build.mjs"
+  ]
+}

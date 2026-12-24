@@ -1,7 +1,0 @@
-{
-  "id": "docs",
-  "title": "文档树",
-  "hint": "Markdown 源文档正文 · 按目录分层",
-  "order": 50,
-  "provider": "docs"
-}

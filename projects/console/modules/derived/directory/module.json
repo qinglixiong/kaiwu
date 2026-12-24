@@ -1,7 +1,0 @@
-{
-  "id": "directory",
-  "title": "目录树",
-  "hint": "文件索引 · 只读结构映射",
-  "order": 60,
-  "provider": "directory"
-}

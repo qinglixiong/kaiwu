@@ -1,9 +1,22 @@
-# 验收台（派生站点项目）
+# 验收台 · 独立静态布局版
 
-- 项目位置：`projects/console/`；产物目录：`projects/console/out/`（生成物不手改）。
-- 项目性质：**正常项目 + 地基派生站点**。本目录只写项目声明（`project.json`）、内部模块声明（`modules/derived/*/module.json`）、服务端托管（`server.mjs`）与端到端测试；页面内容、导航、外壳、样式全部由地基生成器按模块装配生成。
-- 模块声明（都在本项目 `modules/derived/` 下，侧栏按 `order` 从上往下排）：`delivery` 验收与交付、`contracts` 契约与依赖、`design` 设计系统、`workbench` 组件展台、`docs` 文档树、`directory` 目录树（默认折叠，文件索引）；各模块只有一份 `module.json`（标题/顺序/提供者唯一事实源），合在一起生成同一个站点。视图型分组平铺为页面入口，目录型分组（文档树/目录树）按路径成树。
-- 内容边界（ADR-0039）：目录树只做物理结构映射（`metadataOnly`，点开只看路径/类型/大小/行数元数据，不内嵌正文）；文档树拥有全部受管 Markdown 的正文；组件展台/设计系统/契约/交付各自拥有生成的 `~` 视图；源码/JSON/测试等正文不进入站点产物。整站上传预算由发布预检守住（≤4.75 MiB）。
-- 生成源：`platform/delivery/I01_build/generators/derived-project/`（统一静态壳 + 模块契约 + 标准提供者库）；模块与壳解耦，新增模块不改壳、不各自写样式。
-- 访问方式（单入口）：日常开发走默认统一开发服务 `node 启动.mjs` → `http://localhost:5180/console/`（全部项目同服务托管，页面右下角可切换；或双击 `打开验收台.command`，其走 `node 启动.mjs open /console/`：已有默认开发服务则直接复用打开，不另起进程；没有才启动默认 dev 服务）。`node 启动.mjs console` 剖面只用于单独调试/交付构建；线上静态发布站点 `layered-console` 上传 `projects/console/out/`。旧 `defaultRoute` 业务页路径会 302 回 `/console/`。
-- 重建：`node platform/delivery/I01_build/generators/derived-project/build.mjs [--check]`。
+旧 `projects/console/` 是派生站点（导航片由生成器构建到 `out/`）。按新口径迁为纯静态布局项目：自带 `frontend/` 页面与 `server.mjs` 静态服务，不依赖派生站点生成器，保留目录树（仅元数据）与文档树（拥有 Markdown 正文）展示能力。
+
+## 独立运行
+
+```bash
+cd projects/console
+node build.mjs && node server.mjs   # http://127.0.0.1:5204/
+node check.mjs && node --test tests/*.test.mjs
+```
+
+## 核心业务保留
+
+| 旧资产 | 本迁移项目 | 保留行为 |
+|---|---|---|
+| `modules/derived/*/module.json`（6 个导航切片） | `contracts/constants.json` 的 SLICES + `frontend/index.html`/`app.ts` | 六个静态布局切片：验收与交付、契约与依赖、设计系统、组件展台、文档树、目录树 |
+| 派生产物 `out/index.html` 的 `directory` 片 | `backend/seed-data.ts` 的 `DIRECTORY` + `frontend/render.ts` | 目录树 `metadataOnly`：仅路径/类型/文件数/行数，不内嵌正文 |
+| 派生产物 `out/index.html` 的 `docs` 片 | `backend/seed-data.ts` 的 `DOCUMENTS` + `backend/http.ts` | 8 篇真实治理文档正文（含目标态规划、准入定义等），Markdown 渲染与按篇阅读 |
+| `server.mjs`（静态产物服务） | `server.mjs`、`backend/http.ts`、`backend/store.ts` | 自带静态服务、`/api/health`、`/api/tree`、`/api/docs`、`/api/notes` 与本地笔记持久化 |
+
+`assets/design-tokens/` 附 `.provenance.json`；全目录对平台系统门面、根装配配置、根启动入口与平台锁文件零命中。

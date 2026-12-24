@@ -1,0 +1,58 @@
+{
+  "schema": "kaiwu.telemetry/1",
+  "service": "standalone",
+  "sensitivityLevels": ["public", "internal", "sensitive", "secret"],
+  "events": {
+    "http.request.completed": {
+      "fields": ["ts", "request.id", "trace.id", "http.method", "http.route", "http.status_code", "duration_ms", "error.code"]
+    },
+    "todo.created": {
+      "fields": ["ts", "request.id", "trace.id", "todo.id", "todo.title", "error.code"]
+    },
+    "todo.updated": {
+      "fields": ["ts", "request.id", "trace.id", "todo.id", "todo.title", "error.code"]
+    },
+    "todo.deleted": {
+      "fields": ["ts", "request.id", "trace.id", "todo.id", "error.code"]
+    },
+    "store.write.failed": {
+      "fields": ["ts", "request.id", "trace.id", "error.code"]
+    }
+  },
+  "logFields": {
+    "ts": { "type": "string", "format": "date-time", "sensitivity": "public" },
+    "trace.id": { "type": "string", "sensitivity": "public" },
+    "span.id": { "type": "string", "sensitivity": "public" },
+    "request.id": { "type": "string", "sensitivity": "public" },
+    "http.method": { "type": "string", "sensitivity": "public" },
+    "http.route": { "type": "string", "sensitivity": "public" },
+    "http.status_code": { "type": "integer", "sensitivity": "public" },
+    "duration_ms": { "type": "number", "sensitivity": "public" },
+    "error.code": { "type": "string", "sensitivity": "public" },
+    "todo.id": { "type": "string", "sensitivity": "public" },
+    "todo.title": { "type": "string", "sensitivity": "sensitive" }
+  },
+  "metrics": {
+    "http.requests.total": { "type": "counter", "unit": "1", "labels": ["http.method", "http.status_code"] },
+    "http.request.duration_ms": { "type": "histogram", "unit": "ms", "labels": ["http.route"] },
+    "todo.records.total": { "type": "gauge", "unit": "1", "labels": [] },
+    "store.write.errors.total": { "type": "counter", "unit": "1", "labels": ["error.code"] }
+  },
+  "errorSemantics": {
+    "source": "contracts/error-codes.json",
+    "levels": {
+      "VALIDATION_ERROR": "warn",
+      "BAD_JSON": "warn",
+      "METHOD_NOT_ALLOWED": "warn",
+      "NOT_FOUND": "info",
+      "INTERNAL_ERROR": "error"
+    }
+  },
+  "trace": {
+    "standard": "W3C Trace Context",
+    "propagationHeaders": ["traceparent", "tracestate"],
+    "correlationHeader": "x-request-id",
+    "sampling": { "strategy": "parent-based", "defaultRate": 1.0 },
+    "contextFields": ["trace.id", "span.id", "request.id"]
+  }
+}

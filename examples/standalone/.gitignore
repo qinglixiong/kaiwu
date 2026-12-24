@@ -1,0 +1,4 @@
+.data/
+data/*.local*
+generated/*
+!generated/README.md

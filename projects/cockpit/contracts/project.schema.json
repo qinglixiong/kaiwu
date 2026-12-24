@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SaveProjectInput",
+  "type": "object",
+  "required": ["name"],
+  "properties": {
+    "id": { "type": "string" },
+    "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "code": { "type": "string" },
+    "owner": { "type": "string" },
+    "status": { "type": "string", "enum": ["规划中", "进行中", "已完成", "已归档"] },
+    "progress": { "type": "integer", "minimum": 0, "maximum": 100 },
+    "summary": { "type": "string" },
+    "repo": { "type": "string" }
+  }
+}

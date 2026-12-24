@@ -1,0 +1,18 @@
+{
+  "schema": "kaiwu.capability-manifest/1",
+  "capability": "sqlite-store",
+  "bucket": "backend",
+  "kind": "adapters",
+  "side": "backend",
+  "version": "0.1.0",
+  "contractSurface": "contract.d.ts",
+  "publicSurface": [
+    "createSqliteFileStore(options): RecordStore",
+    "contract.d.ts (RecordStore / StoredRow / StoreOptions)"
+  ],
+  "dependencies": [],
+  "thirdPartyDependencies": [],
+  "sourceProvenance": [
+    "platform/data/E04_persistence/src/sqlite_file_store.mjs"
+  ]
+}

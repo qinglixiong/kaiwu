@@ -1,0 +1,37 @@
+[
+  {
+    "id": "s-file",
+    "name": "本地文件存储（E04）",
+    "kind": "数据",
+    "status": "正常",
+    "note": "projects/*/data 原子写 JSON，不进 Git"
+  },
+  {
+    "id": "s-auth",
+    "name": "认证与会话（F04 原语）",
+    "kind": "认证",
+    "status": "正常",
+    "note": "scrypt 口令哈希 + HttpOnly 会话 Cookie"
+  },
+  {
+    "id": "s-policy",
+    "name": "权限策略内核（D09）",
+    "kind": "权限",
+    "status": "正常",
+    "note": "角色 → 分区动作策略，带通配与默认拒绝"
+  },
+  {
+    "id": "s-host",
+    "name": "应用宿主（C05）",
+    "kind": "运行时",
+    "status": "正常",
+    "note": "项目发现 + 剖面挂载 + SSR 页面 + /api"
+  },
+  {
+    "id": "s-design",
+    "name": "设计令牌与外观（A10）",
+    "kind": "呈现",
+    "status": "正常",
+    "note": "主题 cockpit，可改 shell.config.mjs 一行切换"
+  }
+]

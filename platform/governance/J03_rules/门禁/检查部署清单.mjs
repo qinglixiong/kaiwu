@@ -11,8 +11,17 @@ const root = path.resolve(here, '../../..'); // platform/
 const repo = path.resolve(root, '..');
 const dir = path.join(root, 'delivery/I05_deploy');
 const baseFile = path.join(dir, '部署清单.yaml');
+const retiredFile = path.join(here, '基线/退役产物登记.json');
+const retired = new Map();
+if (fs.existsSync(retiredFile)) {
+  const data = JSON.parse(fs.readFileSync(retiredFile, 'utf8'));
+  for (const e of data.entries ?? []) {
+    if (e.path && e.reason && e.retire) retired.set(e.path, e);
+  }
+}
 const errs = [];
 const warns = [];
+const retiredNotes = [];
 
 const kvOf = (text) => {
   const kv = {};
@@ -38,7 +47,11 @@ const INSTANCE_KEYS = ['enabled', 'hosting', 'project', 'host', 'service', 'port
 for (const k of BASE_KEYS) if (!base[k]) errs.push(`base 缺必填键：${k}`);
 for (const k of INSTANCE_KEYS) if (base[k]) errs.push(`base 不该写 ${k}：它是形态/实例的差异，只能写在 kinds/ 或 targets/`);
 
-if (base.outdir && !fs.existsSync(path.join(repo, base.outdir))) errs.push(`outdir 不存在：${base.outdir}`);
+if (base.outdir && !fs.existsSync(path.join(repo, base.outdir))) {
+  const rec = retired.get(base.outdir);
+  if (rec) retiredNotes.push(`outdir ${base.outdir}：${rec.reason}；退役条件：${rec.retire}`);
+  else errs.push(`outdir 不存在：${base.outdir}`);
+}
 for (const k of ['workflow', 'workflow_template']) {
   if (base[k] && !fs.existsSync(path.join(repo, base[k]))) errs.push(`${k} 指向的文件不存在：${base[k]}`);
 }
@@ -110,6 +123,7 @@ for (const name of items) {
 }
 
 for (const w of warns) console.error('! ' + w);
+for (const n of retiredNotes) console.log('  · 已登记退役产物：' + n);
 if (errs.length) {
   console.error(`✗ 部署编排 未通过（${errs.length} 项）：`);
   for (const e of errs) console.error(' - ' + e);

@@ -216,6 +216,7 @@ const steps = [
   ['G09 模型训练与微调层内测试', ['--test', 'ai-platform/G09_training/tests/training.test.mjs'], 'G09'],
   ['A05 端侧计算层内结构', ['governance/J03_rules/门禁/检查A05层内.mjs'], 'A05'],
   ['J05 资产与模板层内结构', ['governance/J03_rules/门禁/检查J05层内.mjs'], 'J05'],
+  ['准入定义封闭门禁（R-ADM-01）', ['governance/J03_rules/门禁/检查准入定义.mjs', '--self-test'], '*'],
 ];
 
 /* 整树构建型重型测试（CI_HEAVY）：单次 buildDelivery 整树复制在宿主沙箱文件代理下 >45s，多拓扑循环在本地沙箱必超 165s 硬超时。
@@ -320,6 +321,7 @@ const ADVISORY_NAMES = new Set([
 /* 手动快子集（--fast）：仅核心架构 L1 不变量；本地提交门走 --staged，不依赖本集合 */
 const FAST_NAMES = new Set([
   '目录结构', '项目层与统一装配', '依赖方向与内核纯性', '密钥不入库', '软件目录（15 系统·83 层归位）', '真实依赖图（系统间实况=声明）',
+  '准入定义封闭门禁（R-ADM-01）',
 ]);
 
 /* 产物可复现（干净检出）只对「已提交树」有意义：pre-commit 面对的是含未提交编辑的工作树，

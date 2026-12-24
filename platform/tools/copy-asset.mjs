@@ -1,0 +1,716 @@
+#!/usr/bin/env node
+/**
+ * 平台资产拷源码分发器 + 出处凭证（零依赖纯 ESM）
+ *
+ * 用法：
+ *   node platform/tools/copy-asset.mjs <资产源路径> --project <项目根> [--as <资产名>]
+ *   node platform/tools/copy-asset.mjs --check <项目根>
+ *   node platform/tools/copy-asset.mjs --verify <项目根>
+ *   node platform/tools/copy-asset.mjs --self-test
+ *
+ * 口径：平台=带版本源码目录；拷贝留出处凭证；升级走显式同步；契约测试随拷常绿；
+ *       平台桶映射项目目录落点；前端禁装后端、后端禁装前端；
+ *       version=unknown 时按 asset+source 唯一命中资产版本清单补齐 SemVer（与 检查准入定义.mjs 同口径）。
+ */
+import { createHash } from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  derived as deriveAdmission,
+  loadDefinition as loadAdmissionDefinition,
+  loadManifest as loadAdmissionManifest,
+} from '../governance/J03_rules/门禁/检查准入定义.mjs';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+export const DEFAULT_MANIFEST = path.resolve(HERE, '../governance/J02_docs/资产版本清单.json');
+const ADMISSION = deriveAdmission(loadAdmissionDefinition());
+export const UNKNOWN_VERSION = ADMISSION.unknownVersion;
+export const loadAssetManifest = (manifestPath = DEFAULT_MANIFEST) => loadAdmissionManifest(manifestPath);
+export const PROVENANCE_FILE = '.provenance.json';
+export const SIDES = ['frontend', 'backend', 'public'];
+export const BUCKET_SIDE = {
+  frontend: 'frontend',
+  backend: 'backend',
+  common: 'public',
+  public: 'public',
+};
+export const VERSION_FILES = ['VERSION', 'VERSION.txt', 'version.txt', 'version.json', 'package.json'];
+const IGNORED_NAMES = new Set([PROVENANCE_FILE, '.DS_Store', '.git', 'node_modules']);
+const CONTRACT_PATTERNS = [
+  /(^|\/)(contract|contracts|manifest|schema|schemas)(\/|$)/i,
+  /(contract|manifest|schema|index)\.(json|mjs|js|yaml|yml)$/i,
+  /\.test\.(mjs|js)$/,
+  /README\.md$/i,
+];
+
+const toPosix = (p) => p.split(path.sep).join('/');
+const isInside = (target, base) => {
+  const rel = path.relative(base, target);
+  return rel === '' || (!rel.startsWith('..' + path.sep) && rel !== '..' && !path.isAbsolute(rel));
+};
+
+/** 纯函数：由「相对路径 → 内容」列表计算确定性 sha256（按路径排序） */
+export function computeDigest(entries) {
+  const sorted = [...entries].sort((a, b) => (a.relPath < b.relPath ? -1 : a.relPath > b.relPath ? 1 : 0));
+  const hash = createHash('sha256');
+  let bytes = 0;
+  for (const { relPath, content } of sorted) {
+    const data = Buffer.isBuffer(content) ? content : Buffer.from(String(content));
+    const fileHash = createHash('sha256').update(data).digest('hex');
+    hash.update(`${toPosix(relPath)}\0${fileHash}\n`);
+    bytes += data.length;
+  }
+  return { sha256: hash.digest('hex'), files: sorted.length, bytes };
+}
+
+/** 纯函数：校验资产名是安全的单一路径段 */
+export function assertSafeAssetName(name) {
+  if (typeof name !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name) || name.includes('..')) {
+    throw new Error(`非法资产名：${String(name)}（仅允许字母/数字开头的安全单段名）`);
+  }
+  return name;
+}
+
+/** 纯函数：从源路径或显式参数判定消费侧 */
+export function inferSide(sourceInput, explicitSide) {
+  if (explicitSide !== undefined) {
+    if (!SIDES.includes(explicitSide)) throw new Error(`非法消费侧：${explicitSide}（允许 ${SIDES.join('/')}）`);
+    return explicitSide;
+  }
+  const segments = String(sourceInput).split(/[\\/]/);
+  for (let i = 0; i < segments.length; i++) {
+    const bucket = segments[i];
+    const prev = segments[i - 1];
+    if ((prev === 'platform' || i === 0) && BUCKET_SIDE[bucket]) return BUCKET_SIDE[bucket];
+  }
+  throw new Error(`无法从源路径判定消费侧：${sourceInput}（请显式传 --side frontend|backend|public）`);
+}
+
+/** 纯函数：从版本文件内容解析版本号，无则 unknown */
+export function parseVersion(content, fileName) {
+  if (content == null) return UNKNOWN_VERSION;
+  const text = typeof content === 'string' ? content.trim() : '';
+  if (!text) return UNKNOWN_VERSION;
+  if (fileName === 'version.json' || fileName === 'package.json') {
+    try {
+      const parsed = JSON.parse(text);
+      const v = parsed?.version ?? parsed?.v;
+      return typeof v === 'string' && v.trim() ? v.trim() : UNKNOWN_VERSION;
+    } catch {
+      return UNKNOWN_VERSION;
+    }
+  }
+  return text.split(/\r?\n/)[0].trim().replace(/^v(?=\d)/, '') || UNKNOWN_VERSION;
+}
+
+/** 按 asset+source 在资产版本清单中唯一查找登记项（口径对齐 检查准入定义.mjs） */
+export function resolveManifestEntry(asset, source, manifest = loadAssetManifest()) {
+  const src = toPosix(String(source ?? '')).replace(/\/+$/, '');
+  const hits = (manifest?.entries ?? []).filter((e) => e.asset === asset
+    && toPosix(String(e.source ?? '')).replace(/\/+$/, '') === src);
+  if (hits.length > 1) return { entry: null, error: `资产版本清单重复命中：${asset} + ${src}` };
+  return { entry: hits[0] ?? null, error: null };
+}
+
+/** 凭证 version=unknown 时按 asset+source 唯一解析 SemVer；未命中保持 unknown 并明确提示准入①未过 */
+export function resolveVersionFromManifest(asset, source, manifest = loadAssetManifest()) {
+  const { entry, error } = resolveManifestEntry(asset, source, manifest);
+  if (error) return { version: UNKNOWN_VERSION, hit: null, note: '', error, admissionPass: false };
+  if (!entry) {
+    return {
+      version: UNKNOWN_VERSION,
+      hit: null,
+      note: '',
+      error: `准入①版本化存在未通过：version=${UNKNOWN_VERSION} 且资产版本清单未命中（asset=${asset}, source=${String(source ?? '')}）`,
+      admissionPass: false,
+    };
+  }
+  const semver = String(entry.semver ?? entry.version ?? '');
+  if (!ADMISSION.semverRe.test(semver)) {
+    return { version: UNKNOWN_VERSION, hit: entry, note: '', error: `清单 semver 非合法 SemVer：${semver}`, admissionPass: false };
+  }
+  const noteFormat = manifest?.resolution?.unknownVersionNote ?? ADMISSION.unknownVersionNote;
+  return {
+    version: semver,
+    hit: entry,
+    note: `${noteFormat} ${semver}`,
+    error: null,
+    admissionPass: true,
+  };
+}
+
+/** 纯函数：准入三条件中的「版本化存在 / 契约面」判定（可退出由实际卸载测试给出） */
+export function assessAdmission(fileList, version) {
+  const relPaths = fileList.map((f) => toPosix(typeof f === 'string' ? f : f.relPath));
+  const versioned = version !== UNKNOWN_VERSION && ADMISSION.semverRe.test(String(version));
+  const contractSurface = relPaths.some((p) => CONTRACT_PATTERNS.some((re) => re.test(p)));
+  const contractTests = relPaths.filter((p) => /\.test\.(mjs|js)$/.test(p));
+  const hints = [];
+  if (!versioned) hints.push(`准入①版本化存在：源目录无 VERSION/version.json/package.json 版本且资产版本清单未命中（当前记 ${UNKNOWN_VERSION}）`);
+  if (!contractSurface) hints.push('准入②只暴露契约面：未发现 contract/manifest/schema/index/README 或契约测试，请确认公开面受控');
+  hints.push('准入③可退出：已通过临时目录拷贝-卸载测试，项目侧删除 assets/<资产名>/ 即可退出');
+  return { versioned, contractSurface, removable: true, contractTests, hints };
+}
+
+/** 纯函数：拒绝跨消费侧误装（前端禁装后端、后端禁装前端；public 两侧均可） */
+export function assertSideAllowed(assetSide, projectSide) {
+  if (!projectSide) return true;
+  if (!SIDES.includes(projectSide)) throw new Error(`非法项目消费侧：${projectSide}`);
+  if (assetSide !== 'public' && assetSide !== projectSide) {
+    throw new Error(`跨消费侧误装：${projectSide} 项目禁止安装 ${assetSide} 资产（public 公共资产两侧通用）`);
+  }
+  return true;
+}
+
+/** 纯函数：生成出处凭证对象；version=unknown 时按 asset+source 唯一命中资产版本清单补齐 SemVer */
+export function buildProvenance({ asset, version, date, source, sha256, side, bucket, kind, files, admission, manifest }) {
+  let finalVersion = version;
+  if (finalVersion === UNKNOWN_VERSION) {
+    const resolved = resolveVersionFromManifest(asset, source, manifest);
+    if (resolved.admissionPass) finalVersion = resolved.version;
+  }
+  return {
+    provenanceFormat: 'kaiwu-copy-asset/1',
+    asset,
+    version: finalVersion,
+    date,
+    source,
+    sha256,
+    side,
+    ...(bucket ? { bucket } : {}),
+    ...(kind ? { kind } : {}),
+    files,
+    contractTests: admission.contractTests,
+    admission: {
+      versioned: admission.versioned || finalVersion !== UNKNOWN_VERSION,
+      contractSurface: admission.contractSurface,
+      removable: admission.removable,
+    },
+    upgrade: 'explicit-sync',
+  };
+}
+
+/** 纯函数：格式化 --check 清单 */
+export function formatCheckReport(report) {
+  const lines = [`[copy-asset --check] ${toPosix(report.projectRoot)}`];
+  for (const e of report.entries) {
+    const status = e.status;
+    const note = e.localModified ? '（本地拷贝已改动，与凭证摘要不符）' : '';
+    const sideNote = e.sideViolation ? `（跨消费侧误装：${e.sideViolation}）` : '';
+    const manifestNote = e.manifestNote
+      ? `（${e.manifestNote}，清单命中）`
+      : e.version === UNKNOWN_VERSION ? '（准入①未过：清单未命中）' : '';
+    lines.push(`  [${status}] ${e.asset}  version=${e.version}${manifestNote}  side=${e.side}  sha256=${e.sha256.slice(0, 12)}…  source=${e.source}${note}${sideNote}`);
+  }
+  for (const v of report.violations) lines.push(`  [无凭证/违规] ${v.path}  ${v.reason}`);
+  const s = report.summary;
+  lines.push(`  汇总：一致 ${s['一致']} / 有更新可同步 ${s['有更新可同步']} / 源已不存在 ${s['源已不存在']} / 违规 ${report.violations.length}`);
+  return lines.join('\n');
+}
+
+/* ---------- 文件系统层 ---------- */
+
+export function listFiles(dir) {
+  if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) return [];
+  const out = [];
+  const walk = (current, relBase) => {
+    for (const entry of fs.readdirSync(current, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      if (IGNORED_NAMES.has(entry.name)) continue;
+      const abs = path.join(current, entry.name);
+      const rel = relBase ? `${relBase}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) walk(abs, rel);
+      else if (entry.isFile()) out.push({ relPath: rel, absPath: abs });
+    }
+  };
+  walk(dir, '');
+  return out;
+}
+
+export function digestDirectory(dir) {
+  const files = listFiles(dir);
+  return computeDigest(files.map((f) => ({ relPath: f.relPath, content: fs.readFileSync(f.absPath) })));
+}
+
+export function readVersion(sourceDir) {
+  for (const name of VERSION_FILES) {
+    const file = path.join(sourceDir, name);
+    if (fs.existsSync(file) && fs.statSync(file).isFile()) {
+      const v = parseVersion(fs.readFileSync(file, 'utf8'), name);
+      if (v !== UNKNOWN_VERSION) return v;
+    }
+  }
+  return UNKNOWN_VERSION;
+}
+
+/** 把源绝对路径记成相对路径（相对项目根与源的最深公共祖先，通常为仓根） */
+export function toSourceRelative(sourceAbs, projectRoot, sourceRoot) {
+  const src = path.resolve(sourceAbs);
+  const proj = path.resolve(projectRoot);
+  if (sourceRoot) {
+    const root = path.resolve(sourceRoot);
+    if (!isInside(src, root)) throw new Error(`源路径不在 --source-root 内：${src} ∉ ${root}`);
+    return toPosix(path.relative(root, src)) || '.';
+  }
+  let best = null;
+  for (let a = proj; ; a = path.dirname(a)) {
+    if (isInside(src, a)) {
+      if (!best) best = a;
+      if (fs.existsSync(path.join(a, '.git')) || fs.existsSync(path.join(a, 'AGENTS.md'))) {
+        best = a;
+        break;
+      }
+    }
+    if (path.dirname(a) === a) break;
+  }
+  return best ? toPosix(path.relative(best, src)) || '.' : toPosix(src);
+}
+
+export function resolveSourcePath(source, projectRoot, sourceRoot) {
+  if (typeof source !== 'string' || !source) return null;
+  if (path.isAbsolute(source)) return fs.existsSync(source) ? source : null;
+  if (sourceRoot) {
+    const candidate = path.resolve(sourceRoot, source);
+    return fs.existsSync(candidate) ? candidate : null;
+  }
+  for (let a = path.resolve(projectRoot); ; a = path.dirname(a)) {
+    const candidate = path.resolve(a, source);
+    if (fs.existsSync(candidate)) return candidate;
+    if (path.dirname(a) === a) break;
+  }
+  const cwdCandidate = path.resolve(process.cwd(), source);
+  return fs.existsSync(cwdCandidate) ? cwdCandidate : null;
+}
+
+/** 读项目声明的消费侧：project.json 的 assetSide / side / consumerSide / assets.side / assets.allowedSides */
+export function getProjectSide(projectRoot, explicitSide) {
+  if (explicitSide !== undefined) return inferSide('', explicitSide);
+  const file = path.join(projectRoot, 'project.json');
+  if (!fs.existsSync(file)) return undefined;
+  let json;
+  try {
+    json = JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch {
+    return undefined;
+  }
+  const candidate = json.assetSide ?? json.consumerSide ?? json.side ?? json.assets?.side ?? json.assets?.consumerSide;
+  if (typeof candidate === 'string' && SIDES.includes(candidate)) return candidate;
+  if (Array.isArray(json.assets?.allowedSides)) {
+    const sides = json.assets.allowedSides.filter((s) => SIDES.includes(s));
+    if (sides.length === 1) return sides[0];
+  }
+  return undefined;
+}
+
+/** 实际卸载测试：临时目录拷贝后删除，确认可干净退出 */
+export function verifyRemovable(sourceAbs, assetName, files) {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-copy-asset-'));
+  const target = path.join(tmp, 'assets', assetName);
+  try {
+    fs.mkdirSync(target, { recursive: true });
+    for (const f of files) {
+      const dest = path.join(target, f.relPath);
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      fs.copyFileSync(f.absPath, dest);
+    }
+    const copied = fs.existsSync(target) && fs.readdirSync(target).length > 0;
+    fs.rmSync(target, { recursive: true, force: true });
+    return copied && !fs.existsSync(target) && fs.readdirSync(path.join(tmp, 'assets')).length === 0;
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
+function bucketAndKind(sourceAbs) {
+  const parts = toPosix(path.resolve(sourceAbs)).split('/');
+  const idx = parts.lastIndexOf('platform');
+  if (idx >= 0 && parts[idx + 1] && BUCKET_SIDE[parts[idx + 1]]) {
+    return { bucket: parts[idx + 1], kind: parts[idx + 2] };
+  }
+  return { bucket: undefined, kind: undefined };
+}
+
+/** 主操作：拷源码 + 生成 .provenance.json */
+export function copyAsset(sourceInput, options = {}) {
+  const sourceAbs = path.resolve(sourceInput);
+  if (!fs.existsSync(sourceAbs) || !fs.statSync(sourceAbs).isDirectory()) {
+    throw new Error(`资产源目录不存在：${sourceAbs}`);
+  }
+  if (!options.project) throw new Error('缺少 --project <项目根>');
+  const projectRoot = path.resolve(options.project);
+  const asset = assertSafeAssetName(options.as ?? path.basename(sourceAbs));
+  const side = inferSide(sourceAbs, options.side);
+  const projectSide = getProjectSide(projectRoot, options.projectSide);
+  assertSideAllowed(side, projectSide);
+
+  const files = listFiles(sourceAbs);
+  if (!files.length) throw new Error(`资产源目录为空：${sourceAbs}`);
+  const sourceRel = toSourceRelative(sourceAbs, projectRoot, options.sourceRoot);
+  const manifest = options.manifest ?? loadAssetManifest();
+  let version = options.version ?? readVersion(sourceAbs);
+  let manifestResolution = null;
+  if (version === UNKNOWN_VERSION) {
+    manifestResolution = resolveVersionFromManifest(asset, sourceRel, manifest);
+    if (manifestResolution.admissionPass) version = manifestResolution.version;
+  }
+  const digest = computeDigest(files.map((f) => ({ relPath: f.relPath, content: fs.readFileSync(f.absPath) })));
+  const admission = assessAdmission(files, version);
+  if (manifestResolution?.admissionPass) admission.hints.unshift(manifestResolution.note);
+  admission.removable = verifyRemovable(sourceAbs, asset, files);
+  if (!admission.removable) throw new Error(`准入③可退出校验失败：${asset}`);
+
+  const target = path.join(projectRoot, 'assets', asset);
+  if (fs.existsSync(target) && !options.overwrite) {
+    throw new Error(`目标已存在：${toPosix(target)}（升级请走显式同步 --force/--sync，不自动覆盖）`);
+  }
+
+  fs.mkdirSync(target, { recursive: true });
+  for (const f of files) {
+    const dest = path.join(target, f.relPath);
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.copyFileSync(f.absPath, dest);
+  }
+  const { bucket, kind } = bucketAndKind(sourceAbs);
+  const provenance = buildProvenance({
+    asset,
+    version,
+    date: options.date ?? new Date().toISOString().slice(0, 10),
+    source: sourceRel,
+    sha256: digest.sha256,
+    side,
+    bucket,
+    kind,
+    files: digest.files,
+    admission,
+    manifest,
+  });
+  fs.writeFileSync(path.join(target, PROVENANCE_FILE), JSON.stringify(provenance, null, 2) + '\n');
+  return { target, provenance, admissionHints: admission.hints, manifestResolution };
+}
+
+/** 项目门禁：assets/ 下每个资产包必须有合法 .provenance.json */
+export function findProvenanceViolations(projectRoot) {
+  const assetsDir = path.join(projectRoot, 'assets');
+  if (!fs.existsSync(assetsDir) || !fs.statSync(assetsDir).isDirectory()) return [];
+  const violations = [];
+  for (const entry of fs.readdirSync(assetsDir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+    if (!entry.isDirectory() || entry.name.startsWith('.')) continue;
+    const rel = `assets/${entry.name}`;
+    const file = path.join(assetsDir, entry.name, PROVENANCE_FILE);
+    if (!fs.existsSync(file)) {
+      violations.push({ path: rel, reason: '缺少 .provenance.json 出处凭证' });
+      continue;
+    }
+    try {
+      const p = JSON.parse(fs.readFileSync(file, 'utf8'));
+      for (const key of ['asset', 'version', 'date', 'source', 'sha256', 'side']) {
+        if (p[key] === undefined || p[key] === null || p[key] === '') {
+          violations.push({ path: rel, reason: `凭证缺少字段 ${key}` });
+          break;
+        }
+      }
+    } catch {
+      violations.push({ path: rel, reason: '.provenance.json 解析失败' });
+    }
+  }
+  return violations;
+}
+
+export function assertProvenance(projectRoot) {
+  const violations = findProvenanceViolations(projectRoot);
+  if (violations.length) {
+    throw new Error(`资产门禁拒绝：${violations.map((v) => `${v.path}(${v.reason})`).join('；')}`);
+  }
+  return true;
+}
+
+/** --check：只比对，不覆盖；输出「一致 / 有更新可同步 / 源已不存在」 */
+export function checkAssets(projectRoot, options = {}) {
+  const root = path.resolve(projectRoot);
+  const assetsDir = path.join(root, 'assets');
+  const violations = findProvenanceViolations(root);
+  const projectSide = getProjectSide(root, options.projectSide);
+  const manifest = options.manifest ?? loadAssetManifest();
+  const entries = [];
+  const summary = { '一致': 0, '有更新可同步': 0, '源已不存在': 0 };
+
+  if (fs.existsSync(assetsDir) && fs.statSync(assetsDir).isDirectory()) {
+    for (const dir of fs.readdirSync(assetsDir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      if (!dir.isDirectory() || dir.name.startsWith('.')) continue;
+      const assetDir = path.join(assetsDir, dir.name);
+      const provFile = path.join(assetDir, PROVENANCE_FILE);
+      if (!fs.existsSync(provFile)) continue;
+      let prov;
+      try {
+        prov = JSON.parse(fs.readFileSync(provFile, 'utf8'));
+      } catch {
+        continue;
+      }
+      const sourceAbs = resolveSourcePath(prov.source, root, options.sourceRoot);
+      let status;
+      let localModified = false;
+      if (!sourceAbs) {
+        status = '源已不存在';
+      } else {
+        const sourceHash = digestDirectory(sourceAbs).sha256;
+        const localHash = digestDirectory(assetDir).sha256;
+        status = sourceHash !== prov.sha256 ? '有更新可同步' : '一致';
+        localModified = localHash !== prov.sha256;
+        if (localModified) violations.push({ path: `assets/${dir.name}`, reason: '本地拷贝与凭证 sha256 不符' });
+      }
+      let sideViolation;
+      try {
+        assertSideAllowed(prov.side, projectSide);
+      } catch (err) {
+        sideViolation = err.message;
+        violations.push({ path: `assets/${dir.name}`, reason: sideViolation });
+      }
+      let version = prov.version ?? UNKNOWN_VERSION;
+      let manifestHit = false;
+      let manifestNote = '';
+      if (version === UNKNOWN_VERSION) {
+        const resolved = resolveVersionFromManifest(prov.asset ?? dir.name, prov.source, manifest);
+        manifestHit = resolved.admissionPass;
+        if (manifestHit) {
+          version = resolved.version;
+          manifestNote = resolved.note;
+        } else {
+          violations.push({ path: `assets/${dir.name}`, reason: resolved.error });
+        }
+      }
+      summary[status]++;
+      entries.push({
+        asset: dir.name,
+        status,
+        localModified,
+        sideViolation,
+        version,
+        manifestHit,
+        manifestNote,
+        date: prov.date,
+        source: prov.source,
+        sha256: prov.sha256,
+        side: prov.side ?? 'unknown',
+      });
+    }
+  }
+  return { projectRoot: root, entries, violations, summary };
+}
+
+/* ---------- 自测 ---------- */
+
+export function runSelfTest() {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-copy-asset-selftest-'));
+  const results = [];
+  const check = (name, fn) => {
+    try {
+      fn();
+      results.push({ name, ok: true });
+      console.log(`  PASS  ${name}`);
+    } catch (err) {
+      results.push({ name, ok: false, error: err.message });
+      console.log(`  FAIL  ${name}: ${err.message}`);
+    }
+  };
+  const makePkg = (dir, version, extra = {}) => {
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 'demo', version, ...extra }, null, 2));
+    fs.writeFileSync(path.join(dir, 'index.mjs'), 'export const ok = true;\n');
+    fs.writeFileSync(path.join(dir, 'index.test.mjs'), 'export const tested = true;\n');
+    return dir;
+  };
+  const makeProject = (dir, side) => {
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'project.json'), JSON.stringify({ id: 'demo', side }, null, 2));
+    return dir;
+  };
+  try {
+    const frontendSrc = makePkg(path.join(tmp, 'platform', 'frontend', 'tokens', 'colors'), '1.2.3');
+    const backendSrc = makePkg(path.join(tmp, 'platform', 'backend', 'api', 'auth'), '2.0.0');
+    const project = makeProject(path.join(tmp, 'project'), 'frontend');
+
+    check('正例：拷贝前端能力包并生成完整凭证', () => {
+      const { target, provenance } = copyAsset(frontendSrc, { project });
+      if (provenance.asset !== 'colors' || provenance.version !== '1.2.3' || provenance.side !== 'frontend') {
+        throw new Error('凭证 asset/version/side 错误');
+      }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(provenance.date)) throw new Error('凭证 date 非 ISO 日期');
+      if (!provenance.source.includes('platform/frontend/tokens/colors')) throw new Error('凭证 source 非源相对路径');
+      if (provenance.sha256 !== digestDirectory(path.join(target)).sha256) throw new Error('sha256 与拷贝内容不符');
+      if (!provenance.admission.versioned || !provenance.admission.contractSurface || !provenance.admission.removable) {
+        throw new Error('准入三条件未全通过');
+      }
+      if (!provenance.contractTests.includes('index.test.mjs')) throw new Error('契约测试未随拷记录');
+      assertProvenance(project);
+    });
+
+    check('正例：--check 一致', () => {
+      const report = checkAssets(project);
+      if (report.summary['一致'] !== 1 || report.violations.length) throw new Error('未判为一致');
+    });
+
+    check('反例：拒绝跨消费侧误装（前端项目装后端资产）', () => {
+      let threw = false;
+      try {
+        copyAsset(backendSrc, { project });
+      } catch (e) {
+        threw = /跨消费侧误装/.test(e.message);
+      }
+      if (!threw) throw new Error('未拒绝跨消费侧误装');
+    });
+
+    check('反例：拒绝无 .provenance.json 的资产包', () => {
+      fs.mkdirSync(path.join(project, 'assets', 'rogue'), { recursive: true });
+      fs.writeFileSync(path.join(project, 'assets', 'rogue', 'index.mjs'), 'export {};\n');
+      let threw = false;
+      try {
+        assertProvenance(project);
+      } catch (e) {
+        threw = /缺少 \.provenance\.json/.test(e.message);
+      }
+      fs.rmSync(path.join(project, 'assets', 'rogue'), { recursive: true, force: true });
+      if (!threw) throw new Error('未拒绝无凭证资产包');
+    });
+
+    check('反例：拒绝覆盖既有资产（升级走显式同步）', () => {
+      let threw = false;
+      try {
+        copyAsset(frontendSrc, { project });
+      } catch (e) {
+        threw = /显式同步/.test(e.message);
+      }
+      if (!threw) throw new Error('未拒绝自动覆盖');
+    });
+
+    check('反例：拒绝路径穿越资产名', () => {
+      let threw = false;
+      try {
+        assertSafeAssetName('../evil');
+      } catch {
+        threw = true;
+      }
+      if (!threw) throw new Error('未拒绝非法资产名');
+    });
+
+    check('反例：--check 检出有更新可同步且不自动覆盖', () => {
+      const before = fs.readFileSync(path.join(project, 'assets', 'colors', 'index.mjs'), 'utf8');
+      fs.appendFileSync(path.join(frontendSrc, 'index.mjs'), 'export const next = true;\n');
+      const report = checkAssets(project);
+      if (report.summary['有更新可同步'] !== 1) throw new Error('未检出更新');
+      if (fs.readFileSync(path.join(project, 'assets', 'colors', 'index.mjs'), 'utf8') !== before) {
+        throw new Error('--check 自动覆盖了目标');
+      }
+      const synced = copyAsset(frontendSrc, { project, overwrite: true });
+      if (checkAssets(project).summary['一致'] !== 1) throw new Error('显式同步后未恢复一致');
+      if (synced.provenance.version !== '1.2.3') throw new Error('显式同步凭证异常');
+    });
+
+    check('反例：--check 检出源已不存在', () => {
+      fs.rmSync(frontendSrc, { recursive: true, force: true });
+      const report = checkAssets(project);
+      if (report.summary['源已不存在'] !== 1) throw new Error('未检出源已不存在');
+    });
+
+    check('正例：可退出（删除资产包后门禁恢复干净）', () => {
+      fs.rmSync(path.join(project, 'assets', 'colors'), { recursive: true, force: true });
+      assertProvenance(project);
+    });
+
+    check('正例：版本缺失记 unknown 并给准入提示', () => {
+      const noVer = path.join(tmp, 'no-version');
+      fs.mkdirSync(noVer, { recursive: true });
+      fs.writeFileSync(path.join(noVer, 'index.mjs'), 'export const a = 1;\n');
+      const { provenance, admissionHints } = copyAsset(noVer, { project, as: 'noversion', side: 'public' });
+      if (provenance.version !== 'unknown') throw new Error('版本未记 unknown');
+      if (!admissionHints.some((h) => h.includes('版本化存在'))) throw new Error('缺少版本化提示');
+      fs.rmSync(path.join(project, 'assets', 'noversion'), { recursive: true, force: true });
+    });
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+  const failed = results.filter((r) => !r.ok).length;
+  console.log(`[copy-asset --self-test] ${results.length - failed}/${results.length} 通过`);
+  return { passed: results.length - failed, total: results.length, failed };
+}
+
+/* ---------- CLI ---------- */
+
+export function parseArgs(argv) {
+  const args = {};
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '--check' || a === '--verify' || a === '--self-test') {
+      args[a.slice(2)] = true;
+      if (a !== '--self-test' && argv[i + 1] && !argv[i + 1].startsWith('--')) args[a.slice(2) === 'check' ? 'check' : 'verify'] = argv[++i];
+    } else if (a.startsWith('--')) {
+      const key = a.slice(2);
+      const val = argv[i + 1];
+      if (val === undefined || val.startsWith('--')) throw new Error(`参数 ${a} 缺少值`);
+      args[key] = argv[++i];
+    } else if (!args.source) {
+      args.source = a;
+    } else {
+      throw new Error(`未知参数：${a}`);
+    }
+  }
+  return args;
+}
+
+export function main(argv = process.argv.slice(2)) {
+  const args = parseArgs(argv);
+  const manifest = args.manifest ? loadAdmissionManifest(path.resolve(args.manifest)) : undefined;
+  if (args['self-test']) {
+    const r = runSelfTest();
+    return r.failed ? 1 : 0;
+  }
+  if (args.check) {
+    const report = checkAssets(args.check, { projectSide: args['project-side'], sourceRoot: args['source-root'], manifest });
+    console.log(formatCheckReport(report));
+    return report.violations.length ? 1 : 0;
+  }
+  if (args.verify) {
+    assertProvenance(args.verify);
+    const report = checkAssets(args.verify, { projectSide: args['project-side'], manifest });
+    console.log(`[copy-asset --verify] 门禁通过：${report.entries.length} 个资产包均有出处凭证且消费侧合规`);
+    return 0;
+  }
+  if (!args.source) {
+    console.log('用法：node platform/tools/copy-asset.mjs <资产源路径> --project <项目根> [--as <资产名>] [--side frontend|backend|public] [--source-root <目录>] [--manifest <json>] [--force]');
+    console.log('      node platform/tools/copy-asset.mjs --check <项目根> [--source-root <目录>] | --verify <项目根> | --self-test [--manifest <json>]');
+    return 2;
+  }
+  const { target, provenance, admissionHints } = copyAsset(args.source, {
+    project: args.project,
+    as: args.as,
+    side: args.side,
+    projectSide: args['project-side'],
+    sourceRoot: args['source-root'],
+    manifest,
+    version: args.version,
+    overwrite: Boolean(args.force || args.sync),
+  });
+  console.log(`[copy-asset] 已拷贝 ${provenance.source} → ${toPosix(path.relative(process.cwd(), target) || target)}`);
+  console.log(`  凭证：${JSON.stringify({
+    asset: provenance.asset,
+    version: provenance.version,
+    date: provenance.date,
+    source: provenance.source,
+    sha256: provenance.sha256,
+    side: provenance.side,
+    files: provenance.files,
+    contractTests: provenance.contractTests,
+    admission: provenance.admission,
+  })}`);
+  for (const hint of admissionHints) console.log(`  ${hint}`);
+  return 0;
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    process.exitCode = main();
+  } catch (err) {
+    console.error(`[copy-asset] 错误：${err.message}`);
+    process.exitCode = 1;
+  }
+}

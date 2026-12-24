@@ -1,0 +1,6 @@
+.data/
+!data/
+data/*.local*
+!data/seed.json
+generated/*
+!generated/README.md

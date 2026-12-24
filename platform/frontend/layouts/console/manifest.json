@@ -1,0 +1,24 @@
+{
+  "schema": "kaiwu.capability-manifest/1",
+  "capability": "console",
+  "bucket": "frontend",
+  "kind": "layouts",
+  "side": "frontend",
+  "version": "0.1.0",
+  "contractSurface": "contract.d.ts",
+  "publicSurface": [
+    "createShellState(options): ShellState",
+    "isDrawer / railWidth / gridTemplate / rightOverlayBox",
+    "REGIONS / GEOMETRY / GEOMETRY_VARS / geometryValue",
+    "appearance/look.css + appearance/appearance.json"
+  ],
+  "dependencies": [],
+  "thirdPartyDependencies": [],
+  "sourceProvenance": [
+    "platform/design-system/A10_design_system/shells/console/src/geometry.mjs",
+    "platform/design-system/A10_design_system/shells/console/src/shell.mjs",
+    "platform/design-system/A10_design_system/shells/console/look.css",
+    "platform/design-system/A10_design_system/shells/console/appearance.json",
+    "platform/design-system/A10_design_system/shells/console/capabilities.json"
+  ]
+}

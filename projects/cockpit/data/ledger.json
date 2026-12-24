@@ -1,0 +1,52 @@
+[
+  {
+    "id": "l-1",
+    "date": "2026-12-01",
+    "projectId": "p-cockpit",
+    "categoryId": "c-rnd",
+    "direction": "收入",
+    "amount": 12000,
+    "title": "底座首期内核交付",
+    "note": "合同一期"
+  },
+  {
+    "id": "l-2",
+    "date": "2026-12-03",
+    "projectId": "p-cockpit",
+    "categoryId": "c-design",
+    "direction": "支出",
+    "amount": 3200,
+    "title": "设计令牌整理",
+    "note": "按页结算"
+  },
+  {
+    "id": "l-3",
+    "date": "2026-12-08",
+    "projectId": "p-storefront",
+    "categoryId": "c-ops",
+    "direction": "收入",
+    "amount": 5600,
+    "title": "商城试用环境开通",
+    "note": ""
+  },
+  {
+    "id": "l-4",
+    "date": "2026-12-10",
+    "projectId": "p-storefront",
+    "categoryId": "c-rnd",
+    "direction": "支出",
+    "amount": 1500,
+    "title": "商城接口适配",
+    "note": "数据源适配器"
+  },
+  {
+    "id": "l-5",
+    "date": "2026-12-15",
+    "projectId": "p-admin",
+    "categoryId": "c-buy",
+    "direction": "支出",
+    "amount": 890,
+    "title": "脚手架授权采购",
+    "note": ""
+  }
+]

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kaiwu.local/migrated-storefront/contracts/order.schema.json",
+  "title": "OrderInput",
+  "type": "object",
+  "required": ["customer", "amount"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "description": "订单 id；留空则新建" },
+    "orderNo": { "type": "string", "maxLength": 120, "description": "订单号；留空自动生成" },
+    "customer": { "type": "string", "minLength": 1, "maxLength": 120, "description": "客户名称，必填" },
+    "amount": { "type": "number", "minimum": 0, "description": "订单金额，不小于 0" },
+    "status": { "type": "string", "enum": ["待支付", "已支付", "已取消"], "description": "订单状态，默认 待支付" },
+    "note": { "type": "string", "maxLength": 300, "description": "备注" }
+  }
+}
