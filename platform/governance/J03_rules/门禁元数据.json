@@ -128,20 +128,969 @@
       "failureMode": "系统声明依赖与实际引用双向漂移",
       "baseline": "A7+B21"
     },
-    "R-GOV-20": {
-      "level": "L1",
-      "failureMode": "多代理同工作区无 worktree 隔离导致互相覆盖",
-      "owner": "governance/J04_skills/流程/并行施工流程.md"
-    },
-    "R-GOV-21": {
-      "level": "L1",
-      "failureMode": "交付完就完了，下一会话无锚可接",
-      "owner": "governance/J04_skills/流程/交付与复盘流程.md"
-    },
     "R-GOV-27": {
       "level": "L1",
       "failureMode": "尺子无出处、读数腐烂、调度无超时",
       "owner": "governance/J03_rules/门禁元数据.json"
+    },
+    "R-GOV-26": {
+      "level": "L1",
+      "failureMode": "已合入 main 的并行工区/分支不收口、未合并工区无主无到期，完工脚手架长期堆在桌面或远端",
+      "source": "规则清单.md R-GOV-26（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查工区卫生.mjs"
+    },
+    "R-DIR-01": {
+      "level": "L1",
+      "failureMode": "自建 `utils/` 顶层目录；在 System 下乱放未归位层；自造域目录回潮",
+      "source": "规则清单.md R-DIR-01（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查目录结构.mjs"
+    },
+    "R-ARCH-01": {
+      "level": "L1",
+      "failureMode": "视图层直接 import `E_data`；`D_domain` import 框架",
+      "source": "规则清单.md R-ARCH-01（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查依赖方向.mjs"
+    },
+    "R-ARCH-02": {
+      "level": "L1",
+      "failureMode": "聚合里写 `new Date()`、`console.log`、`fetch`、`import x from 'lodash'`",
+      "source": "规则清单.md R-ARCH-02（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查依赖方向.mjs"
+    },
+    "R-ARCH-03": {
+      "level": "L1",
+      "failureMode": "应用服务直接 import 数据库驱动或 `B_client`",
+      "source": "规则清单.md R-ARCH-03（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查依赖方向.mjs"
+    },
+    "R-ARCH-04": {
+      "level": "L1",
+      "failureMode": "聚合或应用服务 import `E04_persistence` 的 sqlite 适配器",
+      "source": "规则清单.md R-ARCH-04（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查依赖方向.mjs"
+    },
+    "R-ARCH-16": {
+      "level": "L1",
+      "failureMode": "构建时才发现载体不兼容或边缘引擎不合规；浏览器 `/framework/*` 入口在裁剪/产物中丢失导致页面能开但脚本 404；平台源码悄悄变更锁仍通过；SBOM 非行业标准；发布记录写密钥或内联配置、回滚后看不出各环境当前生效版本；新 b",
+      "source": "规则清单.md R-ARCH-16（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查构建交付模型.mjs"
+    },
+    "R-ARCH-05": {
+      "level": "L1",
+      "failureMode": "C01 直接 import `D06_invariant/src/invariant.mjs`；用相对路径跨层绕过 imports；AI 随手跨层抓私有函数",
+      "source": "规则清单.md R-ARCH-05（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查依赖方向.mjs"
+    },
+    "R-ARCH-06": {
+      "level": "L1",
+      "failureMode": "把业务守卫内容塞进 D06 原语层（S22 病根）；归位表与层边界各说各话；手改决策树投影",
+      "source": "规则清单.md R-ARCH-06（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查归位判定.mjs"
+    },
+    "R-ARCH-07": {
+      "level": "L1",
+      "failureMode": "新建系统不登记目录；层没归位或两层归到一个 Component；项目 `project.json` 写不存在的系统名；手改 `目录.md` 或 `entries/`",
+      "source": "规则清单.md R-ARCH-07（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查软件目录.mjs"
+    },
+    "R-ARCH-08": {
+      "level": "L1",
+      "failureMode": "手改系统门牌或使其漂移；项目缺 `systems` 或用了某系统却漏声明；`runtime: host` 项目未声明 `host`；声明一堆未用系统占位；未经登记新增系统门面；把 experimental 系统当稳定可选且不写确认",
+      "source": "规则清单.md R-ARCH-08（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查系统装配.mjs"
+    },
+    "R-ARCH-09": {
+      "level": "L1",
+      "failureMode": "系统总览缺失；新增/改名 System、项目或配方未进入总览；把 5 领域/15 系统/10 环位组口径混写；把项目写成平台附属",
+      "source": "规则清单.md R-ARCH-09（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查验收台.mjs"
+    },
+    "R-ARCH-10": {
+      "level": "L1",
+      "failureMode": "项目页面继续 `import { h } from '#a01'`；把 resource-engine 的同名导出扁平成一层；给 experimental 系统造 `#platform/ai-platform`；项目里同时混用门面与 `#层",
+      "source": "规则清单.md R-ARCH-10（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查软件目录.mjs"
+    },
+    "R-ARCH-11": {
+      "level": "L1",
+      "failureMode": "目录只有 lifecycle 标签没有版本；不给适用场景让新人猜；实验性系统被当稳定可选直接用；声明 1.0.0 却删导出不升 major；示例路径不存在",
+      "source": "规则清单.md R-ARCH-11（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查软件目录.mjs"
+    },
+    "R-ARCH-12": {
+      "level": "L1",
+      "failureMode": "catalog 的 dependsOn 靠手写与真实 import 不符；新增跨系统 import 不同步依赖声明；项目仍用 `#层码` 引用稳定系统；手改 dependency-graph.json",
+      "source": "规则清单.md R-ARCH-12（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查依赖图.mjs"
+    },
+    "R-ARCH-13": {
+      "level": "L1",
+      "failureMode": "新项目手填 systems 随意拼；配方里写 experimental 系统当标准路径；配方版本范围与 catalog 对不上；生成项目带 recipe 却缺少必选系统或超出可选范围",
+      "source": "规则清单.md R-ARCH-13（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查配方.mjs"
+    },
+    "R-ARCH-14": {
+      "level": "L1",
+      "failureMode": "交付构建层清单写死漏带新层；交付物说不清带了哪些系统版本；同一输入两次构建指纹漂移；制品缺许可证/SBOM",
+      "source": "规则清单.md R-ARCH-14（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/delivery-manifest.test.mjs"
+    },
+    "R-DOC-01": {
+      "level": "L1",
+      "failureMode": "每轮对话新增一份 `说明.md`；`J02_docs` 里冒出新主题文档；同一口径在标准/规则/技能各写一份",
+      "source": "规则清单.md R-DOC-01（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查文档.mjs"
+    },
+    "R-DOC-02": {
+      "level": "L1",
+      "failureMode": "手改 `D08_port/README.md` 文案",
+      "source": "规则清单.md R-DOC-02（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/生成层卡.mjs"
+    },
+    "R-DOC-03": {
+      "level": "L1",
+      "failureMode": "链接指向已删除文件；加载协议指向 `J02_docs/00_文档地图.md` 这种不存在的文件",
+      "source": "规则清单.md R-DOC-03（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查文档.mjs"
+    },
+    "R-DOC-04": {
+      "level": "L1",
+      "failureMode": "AGENTS 写 82 层；J 环位组标 9 层却有 10 行；环位分工合计对不上",
+      "source": "规则清单.md R-DOC-04（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查层表口径.mjs"
+    },
+    "R-DOC-05": {
+      "level": "L1",
+      "failureMode": "在根目录或某业务域散一份 `计划.md`/`提示词.md` 绕过白名单",
+      "source": "规则清单.md R-DOC-05（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查文档.mjs"
+    },
+    "R-DOC-06": {
+      "level": "L1",
+      "failureMode": "42 份标准各自手写 14 维表与通用原则；同一段“开发期要求”抄进 7 层；旧路径还留着文档；两份文档同一长句各写一遍",
+      "source": "规则清单.md R-DOC-06（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查层内标准.mjs"
+    },
+    "R-DOC-07": {
+      "level": "L1",
+      "failureMode": "同一口径在多份文档各写一份；把生成物登记成正本；投影来源说不清；仍按产出者分类写旧称谓（如“人写的/机器生成的”）或固定文档份数；把定稿口径沉进隐藏草稿导致治理域被架空",
+      "source": "规则清单.md R-DOC-07（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查承载点.mjs"
+    },
+    "R-DS-01": {
+      "level": "L1",
+      "failureMode": "组件样式里直接写 `--space-8`；语义里出现 `--color-bg-layer-2`；出现 `--hs-`、`--ds-` 这类项目前缀",
+      "source": "规则清单.md R-DS-01（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查设计系统.mjs"
+    },
+    "R-DS-02": {
+      "level": "L1",
+      "failureMode": "`tokens.css` 里同一令牌写两次；引用了从未定义的令牌",
+      "source": "规则清单.md R-DS-02（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查设计系统.mjs"
+    },
+    "R-DS-03": {
+      "level": "L1",
+      "failureMode": "主题只覆盖 9 个令牌，切换后大面积回落",
+      "source": "规则清单.md R-DS-03（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查设计系统.mjs"
+    },
+    "R-DS-04": {
+      "level": "L1",
+      "failureMode": "有契约无护照；契约里写 `\"radius\": \"8px\"`；目录里出现 `behavior/`、`bindings/`",
+      "source": "规则清单.md R-DS-04（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查设计系统.mjs"
+    },
+    "R-DS-05": {
+      "level": "L1",
+      "failureMode": "文档写\"行高 24\"，契约是 30；同一几何量多个令牌名",
+      "source": "规则清单.md R-DS-05（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查设计系统.mjs"
+    },
+    "R-DS-06": {
+      "level": "L1",
+      "failureMode": "设计层目录里出现键盘逻辑、React 组件、页面组装",
+      "source": "规则清单.md R-DS-06（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查设计系统.mjs"
+    },
+    "R-DS-07": {
+      "level": "L1",
+      "failureMode": "手改 `generated/tokens.css`；令牌只存在于 CSS 里，没有 JSON 源",
+      "source": "规则清单.md R-DS-07（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查设计系统.mjs"
+    },
+    "R-DS-08": {
+      "level": "L1",
+      "failureMode": "只在文档写\"符合 WCAG\"，没有清单与脚本；只测亮色",
+      "source": "规则清单.md R-DS-08（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/J06_scripts/脚本/检查对比度.mjs"
+    },
+    "R-DS-09": {
+      "level": "L1",
+      "failureMode": "图标自己画一套、颜色写死、索引里查不到",
+      "source": "规则清单.md R-DS-09（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查设计系统.mjs"
+    },
+    "R-DS-10": {
+      "level": "L1",
+      "failureMode": "只写\"保持简洁美观\"这类口号",
+      "source": "规则清单.md R-DS-10（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查设计系统.mjs"
+    },
+    "R-DS-11": {
+      "level": "L1",
+      "failureMode": "契约行高 32，令牌 40；文档再写第三个数",
+      "source": "规则清单.md R-DS-11（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查设计系统.mjs"
+    },
+    "R-DS-12": {
+      "level": "L1",
+      "failureMode": "手改生成文档、文档写死数值与契约不符",
+      "source": "规则清单.md R-DS-12（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/I01_build/delivery/I01_build/generators/docs/build.mjs"
+    },
+    "R-DS-13": {
+      "level": "L1",
+      "failureMode": "手改导出 JSON 冒充源",
+      "source": "规则清单.md R-DS-13（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/I01_build/delivery/I01_build/generators/figma/build.mjs"
+    },
+    "R-DS-14": {
+      "level": "L1",
+      "failureMode": "图标各自 21/23 网格混用、描边 1.5、个别写死 #333",
+      "source": "规则清单.md R-DS-14（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查图标.mjs"
+    },
+    "R-DS-15": {
+      "level": "L1",
+      "failureMode": "只在 markdown 里加规则、忘了索引；规则没反例",
+      "source": "规则清单.md R-DS-15（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/I01_build/delivery/I01_build/generators/guidelines/build.mjs"
+    },
+    "R-DS-16": {
+      "level": "L1",
+      "failureMode": "契约写 56，令牌改 60，两边不一致",
+      "source": "规则清单.md R-DS-16（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查设计系统.mjs"
+    },
+    "R-DS-17": {
+      "level": "L1",
+      "failureMode": "手写 13px 间距、15px 字号、行高 18 导致密排发挤",
+      "source": "规则清单.md R-DS-17（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/J06_scripts/脚本/检查节奏.mjs"
+    },
+    "R-IX-01": {
+      "level": "L1",
+      "failureMode": "`button.onClick`、`handleEnter`、`keydownEscape`",
+      "source": "规则清单.md R-IX-01（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查交互.mjs"
+    },
+    "R-IX-02": {
+      "level": "L1",
+      "failureMode": "两个组件都叫 `close`；载荷写 `data: any`",
+      "source": "规则清单.md R-IX-02（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查交互.mjs"
+    },
+    "R-IX-03": {
+      "level": "L1",
+      "failureMode": "绑 `mod+w`；`when: \"isOpen && !loading\"`；键位指向已删意图",
+      "source": "规则清单.md R-IX-03（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查交互.mjs"
+    },
+    "R-IX-04": {
+      "level": "L1",
+      "failureMode": "两个组件都在 global 绑 `enter`；input 与 table 同为 30 又都用 `enter`",
+      "source": "规则清单.md R-IX-04（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查交互.mjs"
+    },
+    "R-IX-05": {
+      "level": "L1",
+      "failureMode": "对话框不锁焦点、关闭后焦点掉到 `body`",
+      "source": "规则清单.md R-IX-05（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查交互.mjs"
+    },
+    "R-IX-06": {
+      "level": "L1",
+      "failureMode": "表格只有排序没有行激活；按钮没有任何意图",
+      "source": "规则清单.md R-IX-06（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查交互.mjs"
+    },
+    "R-IX-07": {
+      "level": "L1",
+      "failureMode": "手改 `docs/交互契约对照表.md`；分发包漏意图",
+      "source": "规则清单.md R-IX-07（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/I01_build/delivery/I01_build/generators/interaction/build.mjs"
+    },
+    "R-IX-08": {
+      "level": "L1",
+      "failureMode": "契约写 `\"height\": \"36px\"`、`\"color\": \"#175fd3\"`、`\"onclick\"`",
+      "source": "规则清单.md R-IX-08（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查交互.mjs"
+    },
+    "R-IX-09": {
+      "level": "L1",
+      "failureMode": "行为里 `import React`、用 `document.activeElement`、发未登记的 `button.click`",
+      "source": "规则清单.md R-IX-09（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查交互.mjs"
+    },
+    "R-IX-10": {
+      "level": "L1",
+      "failureMode": "对话框没绑 Esc；表格声称 grid 却无左右键；来源写博客链接",
+      "source": "规则清单.md R-IX-10（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查交互.mjs"
+    },
+    "R-IX-11": {
+      "level": "L1",
+      "failureMode": "`?` 直接绑全局且无法关闭；语音输入说“问号”就弹面板",
+      "source": "规则清单.md R-IX-11（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查交互.mjs"
+    },
+    "R-DS-18": {
+      "level": "L1",
+      "failureMode": "排版令牌写成字符串、阴影值序列化成 `[object Object]`、别名指向已删令牌",
+      "source": "规则清单.md R-DS-18（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查令牌格式.mjs"
+    },
+    "R-DS-19": {
+      "level": "L1",
+      "failureMode": "只写动效令牌、不写降级，系统开了“减少动效”界面仍满屏滑动",
+      "source": "规则清单.md R-DS-19（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查令牌格式.mjs"
+    },
+    "R-DS-20": {
+      "level": "L1",
+      "failureMode": "又长出一个 `preview/` 手写门户；页面引用旧计划路径，上线即 404",
+      "source": "规则清单.md R-DS-20（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查验收台.mjs"
+    },
+    "R-DS-21": {
+      "level": "L1",
+      "failureMode": "主题只写三个品牌色，控件仍是通用尺度，换品牌后按钮高度不对；手改分片或生成物后与契约漂移",
+      "source": "规则清单.md R-DS-21（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查主题.mjs"
+    },
+    "R-DS-22": {
+      "level": "L1",
+      "failureMode": "新品牌主色偏浅，白字放上去只有 3:1，按钮文字看不清",
+      "source": "规则清单.md R-DS-22（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查主题.mjs"
+    },
+    "R-DS-23": {
+      "level": "L1",
+      "failureMode": "凭印象填几何 48/88/208；测试只断言壳内三方自洽；改实现不登记差异；自有源码项目也按黑盒猜行为；无源码项目照抄源码；导航依赖浏览器默认列表圆点/缩进",
+      "source": "规则清单.md R-DS-23（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查设计系统.mjs"
+    },
+    "R-DS-24": {
+      "level": "L1",
+      "failureMode": "迁入投影写全局 `body{font-family:...}` 覆盖 A10 排版；壳在后置 `shell-bridge.css` 补 body 覆盖；壳 `look.css` 依赖浏览器默认列表样式；设置中心用 20px 标题/14px ",
+      "source": "规则清单.md R-DS-24（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查领域互斥.mjs"
+    },
+    "R-DS-25": {
+      "level": "L1",
+      "failureMode": "各壳自造断点；小屏改小字号/字号随视口缩放；iPhone 底栏被安全区压住；为了小屏把功能藏起来",
+      "source": "规则清单.md R-DS-25（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查设计系统.mjs"
+    },
+    "R-DS-26": {
+      "level": "L1",
+      "failureMode": "页面自建折行操作行；分页器在窄屏纵向堆叠；小屏另写一套按钮行样式",
+      "source": "规则清单.md R-DS-26（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查设计系统.mjs"
+    },
+    "R-DS-27": {
+      "level": "L1",
+      "failureMode": "壳/项目各写一套下拉菜单与遮罩；模态内下拉被遮挡；菜单被行容器裁切；Escape 只关一层或焦点不归还；同一菜单多个全局 click 关闭监听",
+      "source": "规则清单.md R-DS-27（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/I03_test/tests/components/popover.conformance.test.mjs"
+    },
+    "R-DS-28": {
+      "level": "L1",
+      "failureMode": "各壳自写路由或只替换 `#app.innerHTML` 重建整壳；切换标签像整页刷新、标签栏重拼、滚动归零；首帧先画浅色/展开侧栏再被脚本纠正；静态资源无缓存协商/压缩",
+      "source": "规则清单.md R-DS-28（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/host/C05_composition_root/tests/partial-navigation.test.mjs"
+    },
+    "R-CN-01": {
+      "level": "L1",
+      "failureMode": "新增文档没进树、删了文件树里还留着",
+      "source": "规则清单.md R-CN-01（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查验收台.mjs"
+    },
+    "R-CN-02": {
+      "level": "L1",
+      "failureMode": "手改产物 HTML 补样式；改了源忘了重生成；本机 status.json 或目录名漏进产物",
+      "source": "规则清单.md R-CN-02（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查验收台.mjs"
+    },
+    "R-CN-12": {
+      "level": "L1",
+      "failureMode": "徽标只画层码、状态另摆一个小点；私自加第五种状态；只靠颜色区分 ok 与 fail",
+      "source": "规则清单.md R-CN-12（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查验收台.mjs"
+    },
+    "R-CN-13": {
+      "level": "L1",
+      "failureMode": "部署信息只在 YAML 里，验收台查不到；有人图省事把 Key 的尾号打进表格",
+      "source": "规则清单.md R-CN-13（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查验收台.mjs"
+    },
+    "R-CN-03": {
+      "level": "L1",
+      "failureMode": "又手写一个 HTML 视图页塞进目录",
+      "source": "规则清单.md R-CN-03（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查验收台.mjs"
+    },
+    "R-CN-04": {
+      "level": "L1",
+      "failureMode": "引用本地图标或字体，换机器打开就白屏",
+      "source": "规则清单.md R-CN-04（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查验收台.mjs"
+    },
+    "R-CN-05": {
+      "level": "L1",
+      "failureMode": "视图注册了但内容为空，点开空白页",
+      "source": "规则清单.md R-CN-05（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查验收台.mjs"
+    },
+    "R-CN-06": {
+      "level": "L1",
+      "failureMode": "产物只在某人本机存在；构建时间戳导致每次构建字节不同",
+      "source": "规则清单.md R-CN-06（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查验收台.mjs"
+    },
+    "R-CN-07": {
+      "level": "L1",
+      "failureMode": "把检查结果当源码提交；或状态时间戳写进产物主体导致门禁天天红",
+      "source": "规则清单.md R-CN-07（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查验收台.mjs"
+    },
+    "R-CN-08": {
+      "level": "L1",
+      "failureMode": "新增层后树仍显示 `K01_xxx`；手改显示名与层表不符；同一层出现两个中文名",
+      "source": "规则清单.md R-CN-08（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查验收台.mjs"
+    },
+    "R-CN-09": {
+      "level": "L1",
+      "failureMode": "手工把节点英文改成 `A01_view` 去重后又被误改成整名；新建层目录不按 `K01_xxx` 命名，显示层拆出空后缀",
+      "source": "规则清单.md R-CN-09（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查验收台.mjs"
+    },
+    "R-CN-10": {
+      "level": "L1",
+      "failureMode": "新建 `mappers/` 目录直接上线，树里孤零零一个英文目录；同一 `contracts` 在两处写成不同中文",
+      "source": "规则清单.md R-CN-10（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查验收台.mjs"
+    },
+    "R-CN-11": {
+      "level": "L1",
+      "failureMode": "同时冒出 docs/folders 都译「文档」，用户指层时对不上目录",
+      "source": "规则清单.md R-CN-11（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查验收台.mjs"
+    },
+    "R-CN-15": {
+      "level": "L1",
+      "failureMode": "手写裸 px 微调槽位；新组另写一套盒模型；分组额外加距或类别标记带底色",
+      "source": "规则清单.md R-CN-15（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查壳节奏.mjs"
+    },
+    "R-CN-14": {
+      "level": "L1",
+      "failureMode": "类别漏登记某层；端上自造第四类；把类别写成\"能不能用\"的判决；启动视图缺栏；只靠颜色区分类别；侧栏平铺按钮不分组",
+      "source": "规则清单.md R-CN-14（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查验收台.mjs"
+    },
+    "R-CN-18": {
+      "level": "L1",
+      "failureMode": "全量数据入库后单页超 4 MiB，本地门禁全绿但 CI 上传发布红",
+      "source": "规则清单.md R-CN-18（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查验收台.mjs"
+    },
+    "R-CN-19": {
+      "level": "L1",
+      "failureMode": "无许可核查把外部代码搬进层；永久 vendor 不登记退出；来源缺失无法追溯；来源齐全却把框架搬进内核、内核与适配器不分（架构绑死）",
+      "source": "规则清单.md R-CN-19（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/J06_scripts/脚本/检查内化与教学.mjs"
+    },
+    "R-CN-23": {
+      "level": "L1",
+      "failureMode": "内化关键决策不写 ADR 无从追溯为什么这么定；临时方案/刻意差异不入账，下一个人当成错误改掉；技术债挂着到期没人还没人管",
+      "source": "规则清单.md R-CN-23（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/J06_scripts/脚本/检查内化与教学.mjs"
+    },
+    "R-GOV-01": {
+      "level": "L1",
+      "failureMode": "规则写了没人执行；新门禁脚本写完忘了登记，等于没有",
+      "source": "规则清单.md R-GOV-01（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查规则追溯.mjs"
+    },
+    "R-GOV-02": {
+      "level": "L1",
+      "failureMode": "脚本改名后入口仍指向旧路径；语法错误只在跑到时才炸；门禁靠人记得跑",
+      "source": "规则清单.md R-GOV-02（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查脚本可用.mjs"
+    },
+    "R-GOV-03": {
+      "level": "L1",
+      "failureMode": "新写一个 build 脚本，产物无人比对，改了源忘了重建",
+      "source": "规则清单.md R-GOV-03（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查构建脚本.mjs"
+    },
+    "R-GOV-04": {
+      "level": "L1",
+      "failureMode": "本地和 CI 两个通道同时写同一个站点，旧产物把新版本盖回去；发布失败被静默吞掉",
+      "source": "规则清单.md R-GOV-04（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查脚本可用.mjs"
+    },
+    "R-GOV-05": {
+      "level": "L1",
+      "failureMode": "工作流和清单各写一份，改了站点名忘了改另一处；CI 里跳过质量门直接上传；产物提交了旧的还照样发",
+      "source": "规则清单.md R-GOV-05（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查流水线.mjs"
+    },
+    "R-GOV-06": {
+      "level": "L1",
+      "failureMode": "Key 跟着代码推到公开仓库，等于把账号交出去；先提交再删已经泄漏",
+      "source": "规则清单.md R-GOV-06（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查密钥.mjs"
+    },
+    "R-GOV-08": {
+      "level": "L1",
+      "failureMode": "密钥散落在 README/issue/截图里；把 `.local` 塞进某一层污染可复现判定；I05 与 workflow 各写一套部署参数",
+      "source": "规则清单.md R-GOV-08（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查部署清单.mjs"
+    },
+    "R-GOV-09": {
+      "level": "L1",
+      "failureMode": "上传成功就当发布成功；只核 index 漏了缺分片/旧分片；整站正文越塞越多直到上传才 Payload Too Large；线上跑的是哪次提交、哪份分片说不清；两个发布同时写同一站点互相覆盖；开发时每个项目各起独立进程、已有统一服务还被重复",
+      "source": "规则清单.md R-GOV-09（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/发布预检.mjs"
+    },
+    "R-DEP-01": {
+      "level": "L1",
+      "failureMode": "把部署形态写死成必须用某类适配器（如 serverless 必须 remote store+http mail）；只有载体轴没有拓扑轴（分不清一体/分离、有无服务端）；组合约束写死或缺失（auth 无 store、outbox 无事务 st",
+      "source": "规则清单.md R-DEP-01（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查部署特性矩阵.mjs"
+    },
+    "R-GOV-10": {
+      "level": "L1",
+      "failureMode": "上传成功就报发布成功；只传 index 漏分片；线上跑的是哪次提交/哪份分片说不清；页面上的最近发布永远未知",
+      "source": "规则清单.md R-GOV-10（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查流水线.mjs"
+    },
+    "R-GOV-07": {
+      "level": "L1",
+      "failureMode": "没许可证等于保留所有权利，别人连用都算侵权；品牌名写法不一致，fork 后谁都能自称官方",
+      "source": "规则清单.md R-GOV-07（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查品牌与许可.mjs"
+    },
+    "R-GOV-11": {
+      "level": "L1",
+      "failureMode": "治理未达标/无需求锚就 fan-out；计划散在根目录",
+      "source": "规则清单.md R-GOV-11（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查文档.mjs"
+    },
+    "R-GOV-14": {
+      "level": "L1",
+      "failureMode": "新仓嵌套旧仓导致上下文混读；旧 `.workbuddy` 记忆把旧口径带进新会话；双击入口误连旧仓库/旧端口服务；同机两仓共端口互相冲突",
+      "source": "规则清单.md R-GOV-14（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查发布链路.mjs"
+    },
+    "R-VW-01": {
+      "level": "L1",
+      "failureMode": "A10 新增组件，A01 没跟上；A01 自造 A10 没有的组件",
+      "source": "规则清单.md R-VW-01（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查视图.mjs"
+    },
+    "R-VW-02": {
+      "level": "L1",
+      "failureMode": "用 `div` 冒充按钮；对话框没有 `aria-modal`；模板缺槽位",
+      "source": "规则清单.md R-VW-02（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查视图.mjs"
+    },
+    "R-VW-03": {
+      "level": "L1",
+      "failureMode": "视图写了 `input.paste`，A02 没有；把 `dialog.*` 挂到 button 上",
+      "source": "规则清单.md R-VW-03（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查视图.mjs"
+    },
+    "R-VW-04": {
+      "level": "L1",
+      "failureMode": "模板里写 `onclick`；按钮写死 `#175fd3`；写 `padding: 12px`",
+      "source": "规则清单.md R-VW-04（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查视图.mjs"
+    },
+    "R-VW-05": {
+      "level": "L1",
+      "failureMode": "视图契约里再抄一遍八态颜色，A10 改了不同步",
+      "source": "规则清单.md R-VW-05（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查视图.mjs"
+    },
+    "R-VW-06": {
+      "level": "L1",
+      "failureMode": "手改结构模板、忘重生成，预览与契约两套",
+      "source": "规则清单.md R-VW-06（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/delivery/I01_build/generators/view/build.mjs"
+    },
+    "R-VW-07": {
+      "level": "L1",
+      "failureMode": "契约字段名写错也能过；契约只会是文档，不是契约",
+      "source": "规则清单.md R-VW-07（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查视图.mjs"
+    },
+    "R-VW-08": {
+      "level": "L1",
+      "failureMode": "随手起一个“模式名”，无障碍语义无处对照",
+      "source": "规则清单.md R-VW-08（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查视图.mjs"
+    },
+    "R-VW-09": {
+      "level": "L1",
+      "failureMode": "组件齐了但页面没骨架；键盘用户跳不到主内容",
+      "source": "规则清单.md R-VW-09（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查视图.mjs"
+    },
+    "R-VW-10": {
+      "level": "L1",
+      "failureMode": "契约与真实界面两套，契约只是装饰",
+      "source": "规则清单.md R-VW-10（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查视图.mjs"
+    },
+    "R-VW-11": {
+      "level": "L1",
+      "failureMode": "改了 src 没改契约模板（或反之），模板自洽但真实界面另一套结构",
+      "source": "规则清单.md R-VW-11（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/app-shell/A01_view/tests/template-parity.test.mjs"
+    },
+    "R-CN-24": {
+      "level": "L1",
+      "failureMode": "自创槽位名；壳缺槽/缺能力静默降级；可选能力被页面依赖却不声明 requiredFeatures；只声明适配器不实现；容器绕过槽位/页面模型开后门；未验收容器声明可用；手改 capability-matrix.md；超体量预算；页面直接 `",
+      "source": "规则清单.md R-CN-24（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查壳契约.mjs"
+    },
+    "R-CN-25": {
+      "level": "L1",
+      "failureMode": "项目自创组件参数；A10/A01/项目各存一份组件定义；能力矩阵缺失或与实际不符；手改 catalog 与清单漂移",
+      "source": "规则清单.md R-CN-25（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查组件清单.mjs"
+    },
+    "R-DOM-01": {
+      "level": "L1",
+      "failureMode": "主题分片写 `layout.sidebarWidth` 或 `components.button`；壳 `look.css` 写 `#175fd3`、`font-family: -apple-system`、`border-radius: ",
+      "source": "规则清单.md R-DOM-01（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查领域互斥.mjs"
+    },
+    "R-CFG-01": {
+      "level": "L1",
+      "failureMode": "`project.json` 写 `\"appearance\":\"cockpit\"` 或 `\"brand\":\"cockpit\"`；项目源码写 `data-appearance=\"admin-blue\"`；在 `选型套登记.json` 维护壳×",
+      "source": "规则清单.md R-CFG-01（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查领域互斥.mjs"
+    },
+    "R-CN-26": {
+      "level": "L1",
+      "failureMode": "每个项目各画一套按钮/表格；文档写有实际没有；改源后展台过期；新增白名单式手写组件类",
+      "source": "规则清单.md R-CN-26（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查组件消费与展台.mjs"
+    },
+    "R-CN-27": {
+      "level": "L1",
+      "failureMode": "把商业表格源码或许可文件搬进成品；清单声称支持但无预览/测试；把未实现的 grid 导航写成 supported；项目绕过标准表格自建 DOM；后续升级偷偷引入外部表格依赖",
+      "source": "规则清单.md R-CN-27（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查表格内化.mjs"
+    },
+    "R-CN-29": {
+      "level": "L1",
+      "failureMode": "三套组件宇宙并存；把“标准组件”做成第二套直接渲染内核；A08 只认旧 27 不认标准 11；服务端渲染写死导致纯静态/云函数/无服务端项目用不了；内化 React/Vue 组件直接复制框架代码或重复画样式；展台把 manifest 清单铺",
+      "source": "规则清单.md R-CN-29（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/platform/governance/J03_rules/门禁/检查组件内化.mjs"
+    },
+    "R-CN-30": {
+      "level": "L1",
+      "failureMode": "类目漏层/跨层抢写；主题里写布局/槽位/组件结构；壳写死色值、按主题名分支或自带默认主题；给壳×主题设兼容矩阵或外观包预设；项目 project.json 继续写 appearance；把驾驶舱五区做成主题或改验收台默认壳；操作卡缺九节、示",
+      "source": "规则清单.md R-CN-30（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/quality/J06_scripts/脚本/检查内化与教学.mjs"
+    },
+    "R-CN-28": {
+      "level": "L1",
+      "failureMode": "目录树点开就显示文件正文；文档树没有自己的内容表；整仓源码/数据被扫进页面，体积越滚越大直到上传超限；新增模块各自把整库内容再内嵌一遍",
+      "source": "规则清单.md R-CN-28（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查验收台.mjs"
+    },
+    "R-PROJ-01": {
+      "level": "L1",
+      "failureMode": "把项目代码复制进 skeleton；项目互相相对引用；在 C05 写 `if (project.id === 'cockpit')`；shell.config 挂不存在的项目；standalone 项目另起开发端口/启动脚本；演示与验收台散",
+      "source": "规则清单.md R-PROJ-01（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查项目.mjs"
+    },
+    "R-PROJ-02": {
+      "level": "L1",
+      "failureMode": "文档把项目写成平台附属或“平台内/平台外”；脚手架/模板默认绕开能力选用声明；同口径在多份文档各写一版",
+      "source": "规则清单.md R-PROJ-02（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查项目.mjs"
+    },
+    "R-CRUD-01": {
+      "level": "L1",
+      "failureMode": "新写一套 products 手写路由并自己判权限拼查询；字段规则在契约和手写校验各写一份；页面另写一套列定义",
+      "source": "规则清单.md R-CRUD-01（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查业务装配套.mjs"
+    },
+    "R-CRUD-02": {
+      "level": "L1",
+      "failureMode": "给路由传默认 allow-all 策略；跳过 scope 直接查询；未知字段/只读字段透传写入；无版本号覆盖写；缺守卫映射静默忽略",
+      "source": "规则清单.md R-CRUD-02（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查业务装配套.mjs"
+    },
+    "R-CRUD-03": {
+      "level": "L1",
+      "failureMode": "为所有资源偷偷开启软删导致旧契约返回结构漂移；敏感字段明文返回或允许无权限更新；流程动作绕过状态机/守卫/审计；AI 工具绕过权限或未标注 requiresApproval；装配缺端口静默降级",
+      "source": "规则清单.md R-CRUD-03（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查业务装配套.mjs"
+    },
+    "R-CRUD-04": {
+      "level": "L1",
+      "failureMode": "导入在请求内同步跑拖垮服务；公式注入进 Excel；行级权限只在列表生效、导出/报表绕过；敏感字段明文落库或审计 diff 泄密；配额超限静默失败",
+      "source": "规则清单.md R-CRUD-04（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查业务装配套.mjs"
+    },
+    "R-CRUD-05": {
+      "level": "L1",
+      "failureMode": "关闭写动作审批或跳过幂等键；AI 审计落业务明文；自然语言直拼 SQL/eval；租户管理员 `*` 冒充平台管理员改他租户；运行期动态加载模块；离线冲突静默覆盖；验收台引外链或恢复单页超 4MiB",
+      "source": "规则清单.md R-CRUD-05（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查业务装配套.mjs"
+    },
+    "R-ERR-01": {
+      "level": "L1",
+      "failureMode": "在 action 里 `throw new Error('名称必填')`，宿主只能给 500 或自由文案，前端无法按码分支",
+      "source": "规则清单.md R-ERR-01（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查书写规范.mjs"
+    },
+    "R-ERR-02": {
+      "level": "L1",
+      "failureMode": "返回 `{ ok:false, error:{ code:404, message:'x' } }`；5xx 把堆栈/SQL 返回给前端",
+      "source": "规则清单.md R-ERR-02（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/contracts/B07_contract/tests/action-error-contract.test.mjs"
+    },
+    "R-SEC-01": {
+      "level": "L1",
+      "failureMode": "项目 action 依赖手写 `ctx.require` 或漏写权限，导致只读角色可写；新增 action 没声明策略直接放行",
+      "source": "规则清单.md R-SEC-01（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查书写规范.mjs"
+    },
+    "R-SEC-02": {
+      "level": "L1",
+      "failureMode": "登录页打印 `admin / admin123`；种子写 `hashPassword('admin123')`；无限次尝试口令",
+      "source": "规则清单.md R-SEC-02（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查书写规范.mjs"
+    },
+    "R-AUDIT-01": {
+      "level": "L1",
+      "failureMode": "项目里各写一份 `audit(ctx,...)` 只记成功，失败与越权无记录；审计行缺 actor/result/requestId 无法追责",
+      "source": "规则清单.md R-AUDIT-01（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查书写规范.mjs"
+    },
+    "R-OBS-01": {
+      "level": "L1",
+      "failureMode": "日志只有「请求处理失败」没有 requestId/user；审计行缺少 result/role；响应不带 `x-request-id` 无法对账",
+      "source": "规则清单.md R-OBS-01（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/host/C05_composition_root/tests/host-hardening.test.mjs"
+    },
+    "R-HELP-01": {
+      "level": "L1",
+      "failureMode": "帮助正文仍指向已删除的旧 `.ts` 路径；页面目录多出无 topic 的条目；日期写死在渲染器里",
+      "source": "规则清单.md R-HELP-01（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查帮助.mjs"
+    },
+    "R-DUP-01": {
+      "level": "L1",
+      "failureMode": "跨项目复制整份 `common.mjs`/store 实现；同一段逻辑多处维护",
+      "source": "规则清单.md R-DUP-01（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查书写规范.mjs"
+    },
+    "R-NAME-01": {
+      "level": "L3",
+      "failureMode": "新导出用 `p`、`x1` 等无意义缩写；公共 API 命名不可读",
+      "source": "规则清单.md R-NAME-01（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查书写规范.mjs"
+    },
+    "R-NAME-03": {
+      "level": "L1",
+      "failureMode": "新动作命名 `orders.status` 与 `orders.save` 语义混杂，路由前缀按动词分组失效",
+      "source": "规则清单.md R-NAME-03（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查书写规范.mjs"
+    },
+    "R-ERR-03": {
+      "level": "L3",
+      "failureMode": "`try { ... } catch {}` 吞掉真实异常；看不出是否有意忽略",
+      "source": "规则清单.md R-ERR-03（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查书写规范.mjs"
+    },
+    "R-FMT-01": {
+      "level": "L3",
+      "failureMode": "文件末尾无换行导致 diff 噪声；Tab/空格混排",
+      "source": "规则清单.md R-FMT-01（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查书写规范.mjs"
+    },
+    "R-PORT-01": {
+      "level": "L1",
+      "failureMode": "新增业务文件直接 `import fs from 'node:fs'`；模块级 `const sessions = new Map()` 当会话存储；请求内 `readFileSync`/`setInterval`/`res.end`；给项",
+      "source": "规则清单.md R-PORT-01（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查可移植红线.mjs"
+    },
+    "R-PORT-02": {
+      "level": "L1",
+      "failureMode": "只在常驻进程内跑通就宣称可移植；测试共享模块级状态/内存存储掩盖多实例问题；不测超时/重复投递/重试；用例元数据缺失或构建/测试各写一套；把事务自动当 T2",
+      "source": "规则清单.md R-PORT-02（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/contracts/D08_port/tests/runtime-portability-contract.test.mjs"
+    },
+    "R-PORT-04": {
+      "level": "L1",
+      "failureMode": "换 G2 时为业务/界面补环境分支；不同交付档复制出不同业务目录导致 `modules/` 漂移；业务直接 import 适配器或环境变量",
+      "source": "规则清单.md R-PORT-04（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/门禁/检查换挡diff.mjs"
+    },
+    "R-SEC-03": {
+      "level": "L1",
+      "failureMode": "把凭据暴露/安全组合设成构建失败或强制裁剪；默认裁剪模块/用例（功能消失）；要求开发写 authzModel/fallback；仍用“前端隐藏永远不算安全”或“权限一律服务端”旧口径；把无 RLS 当开发者错误",
+      "source": "规则清单.md R-SEC-03（机器门禁分级登记）",
+      "date": "2026-12-24",
+      "owner": "governance/J03_rules/contracts/D08_port/tests/security-projection-contract.test.mjs"
     }
   },
   "observations": [
@@ -171,227 +1120,6 @@
     }
   ],
   "anchors": [
-    {
-      "file": "governance/J04_skills/技能/governance-role/SKILL.md",
-      "needle": "## 九、教学与说人话",
-      "groups": [
-        "teaching"
-      ]
-    },
-    {
-      "file": "governance/J02_docs/认知地图.md",
-      "needle": "说人话三件套",
-      "groups": [
-        "teaching"
-      ]
-    },
-    {
-      "file": "governance/J02_docs/认知地图.md",
-      "needle": "teach-back",
-      "groups": [
-        "teaching"
-      ]
-    },
-    {
-      "file": "governance/J04_skills/流程/交付与复盘流程.md",
-      "needle": "teach-back",
-      "groups": [
-        "teaching"
-      ]
-    },
-    {
-      "file": "governance/J04_skills/流程/并行施工流程.md",
-      "needle": "教学",
-      "groups": [
-        "teaching"
-      ]
-    },
-    {
-      "file": "governance/J04_skills/技能/governance-role/references/执行卡模板.md",
-      "needle": "教学栏",
-      "groups": [
-        "teaching"
-      ]
-    },
-    {
-      "file": "governance/J04_skills/技能/governance-role/references/执行卡模板.md",
-      "needle": "加载协议",
-      "groups": [
-        "teaching"
-      ]
-    },
-    {
-      "file": "governance/J04_skills/技能/governance-role/references/执行卡模板.md",
-      "needle": "归口回执",
-      "groups": [
-        "teaching"
-      ]
-    },
-    {
-      "file": "governance/J04_skills/技能/governance-role/references/执行卡模板.md",
-      "needle": "第一回合",
-      "groups": [
-        "teaching"
-      ]
-    },
-    {
-      "file": "governance/J04_skills/技能/governance-role/SKILL.md",
-      "needle": "归口回执",
-      "groups": [
-        "teaching"
-      ]
-    },
-    {
-      "file": "governance/J04_skills/技能/governance-role/SKILL.md",
-      "needle": "第一回合",
-      "groups": [
-        "teaching"
-      ]
-    },
-    {
-      "file": "governance/J09_control_plane/加载协议.md",
-      "needle": "第一回合",
-      "groups": [
-        "teaching"
-      ]
-    },
-    {
-      "file": "governance/J04_skills/流程/并行施工流程.md",
-      "needle": "归口回执",
-      "groups": [
-        "teaching"
-      ]
-    },
-    {
-      "file": "governance/J04_skills/流程/并行施工流程.md",
-      "needle": "第一回合",
-      "groups": [
-        "teaching"
-      ]
-    },
-    {
-      "file": "governance/J04_skills/流程/并行施工流程.md",
-      "needle": "子代理/teammates",
-      "groups": [
-        "teaching",
-        "parallel"
-      ]
-    },
-    {
-      "file": "governance/J04_skills/技能/governance-role/SKILL.md",
-      "needle": "R-GOV-20",
-      "groups": [
-        "teaching",
-        "parallel"
-      ]
-    },
-    {
-      "file": "governance/J04_skills/技能/governance-role/references/执行卡模板.md",
-      "needle": "R-GOV-20",
-      "groups": [
-        "teaching",
-        "parallel"
-      ]
-    },
-    {
-      "file": "governance/J04_skills/流程/交付与复盘流程.md",
-      "needle": "下一轮导航",
-      "groups": [
-        "teaching"
-      ]
-    },
-    {
-      "file": "governance/J04_skills/技能/governance-role/references/执行卡模板.md",
-      "needle": "R-GOV-21",
-      "groups": [
-        "teaching",
-        "runway"
-      ]
-    },
-    {
-      "file": "governance/J02_docs/度量标准与门禁设计.md",
-      "needle": "度量卡六要素",
-      "groups": [
-        "teaching"
-      ]
-    },
-    {
-      "file": "governance/J03_rules/规则清单.md",
-      "needle": "尺子是什么",
-      "groups": [
-        "teaching"
-      ]
-    },
-    {
-      "file": "governance/J04_skills/技能/度量标准审查/SKILL.md",
-      "needle": "触发词",
-      "groups": [
-        "teaching"
-      ]
-    },
-    {
-      "file": "governance/J04_skills/技能/度量标准审查/SKILL.md",
-      "needle": "诊断七步",
-      "groups": [
-        "teaching"
-      ]
-    },
-    {
-      "file": "governance/J09_control_plane/加载协议.md",
-      "needle": "度量标准审查/SKILL.md",
-      "groups": [
-        "teaching"
-      ]
-    },
-    {
-      "file": "governance/J04_skills/流程/并行施工流程.md",
-      "needle": "禁止治理会话在同一工作区直接口头分派多个子代理写盘",
-      "groups": [
-        "parallel"
-      ]
-    },
-    {
-      "file": "governance/J04_skills/流程/并行施工流程.md",
-      "needle": "git worktree add ../kaiwu-<域> -b wave1/<域>",
-      "groups": [
-        "parallel"
-      ]
-    },
-    {
-      "file": "governance/J04_skills/流程/交付与复盘流程.md",
-      "needle": "下一轮导航（跑道闭环",
-      "groups": [
-        "runway"
-      ]
-    },
-    {
-      "file": "governance/J04_skills/流程/交付与复盘流程.md",
-      "needle": "需求锚兑现读数",
-      "groups": [
-        "runway"
-      ]
-    },
-    {
-      "file": "governance/J04_skills/流程/交付与复盘流程.md",
-      "needle": "候选下一卡",
-      "groups": [
-        "runway"
-      ]
-    },
-    {
-      "file": "governance/J01_product/产品一页纸.md",
-      "needle": "验收现象",
-      "groups": [
-        "runway"
-      ]
-    },
-    {
-      "file": "governance/J01_product/产品一页纸.md",
-      "needle": "成功度量",
-      "groups": [
-        "runway"
-      ]
-    },
     {
       "file": "governance/J02_docs/度量标准与门禁设计.md",
       "needle": "三条第一性原理",

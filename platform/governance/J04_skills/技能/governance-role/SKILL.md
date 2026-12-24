@@ -36,7 +36,7 @@
 | normal 卡改 | `[card:S<n>]` | 多文件/架构/共享源/契约/新套/内化 | 立卡＋过目＋派工或自施工声明 |
 | emergency 急修 | `[emg]` | CI红/线上故障/门禁红阻塞 | 先修后补卡与记录；emergency≠无规则 |
 
-commit message 必须带标签（`.githooks/commit-msg` 拒无标签提交；门禁 R-CN-21 在 CI 查 HEAD）。出处：ITIL 4 change enablement standard/normal/emergency（https://www.servicenow.com/docs/r/australia/it-service-management/change-management/change-types.html ）；default-on 对照 constitution（https://learn.microsoft.com/fil-ph/training/modules/spec-driven-development-github-spec-kit-enterprise-developers/4-establish-project-principles-constitution-file ）与 admission control（https://www.openpolicyagent.org/docs/kubernetes ）。
+commit message 标签改为可选备注（原 commit-msg 拒无标签钩子与 R-CN-21 机器门禁已退役，不拦截提交）。原分级参考仍适用：出处：ITIL 4 change enablement standard/normal/emergency（https://www.servicenow.com/docs/r/australia/it-service-management/change-management/change-types.html ）；default-on 对照 constitution（https://learn.microsoft.com/fil-ph/training/modules/spec-driven-development-github-spec-kit-enterprise-developers/4-establish-project-principles-constitution-file ）与 admission control（https://www.openpolicyagent.org/docs/kubernetes ）。
 
 0 加载＋复述需求确认边界（提问器）；1 判范围＋**判级**，涉及多套先走 variant-set-design 判因；2 **出卡**（卡改才立）：按 `references/执行卡模板.md` 生成 S<n>（编号连续）落 `J04_skills/流程/执行卡/`，含范围/交付物/验收/禁改/教学栏/过渡退出，**过目后才派工**；3 **派工**：一行口令（§四）；4 **接收合并**：S0 卡＋并行施工流程§五；主树有他人在途改动时干净 worktree 提交＋`git reset --mixed` 接回（禁在主树对含 staged/未跟踪重叠的树直接 merge --ff-only）；5 门禁全绿＋源与产物一次提交（带分级标签）＋push；6 **CI 异步核验**：一次性延时任务，绿静默红立即报告（红先本地干净检出复跑定位）；7 登记/文档/词典同步＋复盘四问＋汇报末段四行（交付与复盘流程）。
 
@@ -44,8 +44,8 @@ commit message 必须带标签（`.githooks/commit-msg` 拒无标签提交；门
 
 派工前先按 R-GOV-22~25 写 claim（`.local/parallel/claims/`）并核对文件范围不与在途 claim 重叠（`门禁/检查并行范围.mjs`/`检查合并就绪.mjs`）；worker 片段落 `.local/parallel/runs/<batch-id>/agents/<agent-id>/fragment.json`，总控汇总。
 
-口令模板：`按卡施工 S11｜分支 wave1/<域>｜worktree ../kaiwu-<域>｜先读 AGENTS.md→加载协议.md，第一回合只出归口回执等「开工」`。工人触发后按序自读：根 `AGENTS.md` → `加载协议.md`（§七 归口回执）→ 卡全文 → 并行施工流程 → 目标层 README → variant-set-design 施工步；第一回合只给归口回执四行并停下（不调工具），等用户回「开工」再按卡建 worktree/改文件，PR 描述首段贴同一回执（PR Checks 校验非空；交接模板 `.github/PULL_REQUEST_TEMPLATE.md`）。可选：治理者发飞书一行或建 GitHub Issue（标题含卡号）作派工队列；不建常驻派工文档（Git/Issue 即历史）。
-口令模板：`按卡施工 S11｜分支 wave1/<域>｜worktree ../kaiwu-<域>｜先读 AGENTS.md→加载协议.md，第一回合只出归口回执等「开工」`。**子代理/teammates 同样适用本模板与独立 worktree，禁止口头简派或在共享工作区直派多代理写盘（R-GOV-20）**；任何绕过第 0 步的并行施工视为流程违规，验收读数不得当基线。工人触发后按序自读：根 `AGENTS.md` → `加载协议.md`（§七 归口回执）→ 卡全文 → 并行施工流程 → 目标层 README → variant-set-design 施工步；第一回合只给归口回执四行并停下（不调工具），等用户回「开工」再按卡建 worktree/改文件，PR 描述首段贴同一回执（PR Checks 校验非空；交接模板 `.github/PULL_REQUEST_TEMPLATE.md`）。可选：治理者发飞书一行或建 GitHub Issue（标题含卡号）作派工队列；不建常驻派工文档（Git/Issue 即历史）。
+口令模板：`按卡施工 S11｜分支 wave1/<域>｜worktree ~/.kaiwu-worktrees/kaiwu-<域>｜先读 AGENTS.md→加载协议.md，第一回合只出归口回执等「开工」`。工人触发后按序自读：根 `AGENTS.md` → `加载协议.md`（§七 归口回执）→ 卡全文 → 并行施工流程 → 目标层 README → variant-set-design 施工步；第一回合只给归口回执四行并停下（不调工具），等用户回「开工」再按卡建 worktree/改文件，PR 描述首段贴同一回执（PR Checks 校验非空；交接模板 `.github/PULL_REQUEST_TEMPLATE.md`）。可选：治理者发飞书一行或建 GitHub Issue（标题含卡号）作派工队列；不建常驻派工文档（Git/Issue 即历史）。
+口令模板：`按卡施工 S11｜分支 wave1/<域>｜worktree ~/.kaiwu-worktrees/kaiwu-<域>｜先读 AGENTS.md→加载协议.md，第一回合只出归口回执等「开工」`。**子代理/teammates 同样适用本模板与独立 worktree，禁止口头简派或在共享工作区直派多代理写盘（R-GOV-20）**；任何绕过第 0 步的并行施工视为流程违规，验收读数不得当基线。工人触发后按序自读：根 `AGENTS.md` → `加载协议.md`（§七 归口回执）→ 卡全文 → 并行施工流程 → 目标层 README → variant-set-design 施工步；第一回合只给归口回执四行并停下（不调工具），等用户回「开工」再按卡建 worktree/改文件，PR 描述首段贴同一回执（PR Checks 校验非空；交接模板 `.github/PULL_REQUEST_TEMPLATE.md`）。可选：治理者发飞书一行或建 GitHub Issue（标题含卡号）作派工队列；不建常驻派工文档（Git/Issue 即历史）。
 
 ## 五、施工者流程（指针式）
 

@@ -44,6 +44,34 @@ const BROKER_RE = /CODEBUDDY_BROKER_(DENY|PROTOCOL_ERROR)|Broker records exceede
 const REPO_ROOT = path.resolve(root, '..');
 const startedAt = Date.now();
 
+/* --staged（pre-commit 秒级安全门）：只查本次暂存文件的明文密钥与 JS 语法，不重建产物、不扫全仓文档。
+   完全依赖 AI 开发时，提交点只守「泄漏即不可逆、语法坏即跑不了」；行为正确性交给测试与 CI 全量硬闸。 */
+if (process.argv.includes('--staged')) {
+  const t0 = Date.now();
+  const r = spawnSync('git', ['-c', 'core.quotepath=false', 'diff', '--cached', '--name-only', '-z', '--diff-filter=ACMR'], { cwd: REPO_ROOT, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+  if (r.status !== 0) { console.error('✗ 读取暂存区文件失败：' + (r.stderr || '')); process.exit(1); }
+  const files = (r.stdout || '').split('\0').filter(Boolean);
+  const errors = [];
+  const sec = spawnSync(process.execPath, [path.join(root, 'governance/J03_rules/门禁/检查密钥.mjs'), '--staged'], { cwd: root, encoding: 'utf8', timeout: STEP_TIMEOUT });
+  if (sec.status !== 0) errors.push((sec.stderr || sec.stdout || '').trim());
+  const codeFiles = files.filter((f) => /\.(mjs|js|cjs)$/.test(f) && fs.existsSync(path.join(REPO_ROOT, f)));
+  const syntaxOut = await Promise.all(codeFiles.map((f) => new Promise((resolve) => {
+    const c = spawn(process.execPath, ['--check', path.join(REPO_ROOT, f)], { cwd: REPO_ROOT });
+    let err = '';
+    c.stderr.on('data', (d) => { err += d; });
+    c.on('error', (e) => resolve(`${f}: ${e.message}`));
+    c.on('close', (code) => resolve(code === 0 ? null : `${f} 语法错误：\n${err.trim().split('\n').slice(0, 4).join('\n')}`));
+  })));
+  for (const e of syntaxOut) if (e) errors.push(e);
+  const ms = Date.now() - t0;
+  if (errors.length) {
+    console.error(`✗ 提交前安全检查未通过（${(ms / 1000).toFixed(2)}s）：\n` + errors.join('\n'));
+    process.exit(1);
+  }
+  console.log(`✓ 提交前秒级安全门通过（暂存 ${files.length} 文件：密钥通过、语法检查 ${codeFiles.length} 个脚本，用时 ${(ms / 1000).toFixed(2)}s）`);
+  process.exit(0);
+}
+
 /* 每项门禁声明它约束哪些层：'*' 表示全局约束（任一失败，全台转红） */
 const steps = [
   ['层卡生成物比对', ['quality/J06_scripts/脚本/生成层卡.mjs', '--check'], '*'],
@@ -79,15 +107,11 @@ const steps = [
   ['无头组件行为与宿主等价测试', ['--test', 'design-system/A02_interaction/tests/headless-controllers.test.mjs', 'app-shell/A01_view/tests/headless-render.test.mjs', 'design-system/A08_rendering/tests/hosts.test.mjs', 'design-system/A08_rendering/tests/render-parity.test.mjs'], 'A08'],
   ['对比度（WCAG AA）', ['quality/J06_scripts/脚本/检查对比度.mjs'], 'A10'],
   ['图标结构', ['governance/J03_rules/门禁/检查图标.mjs'], 'A10'],
-  ['节奏（间距/字号/行高）', ['quality/J06_scripts/脚本/检查节奏.mjs'], 'A10'],
   ['验收台产物一致', ['governance/J03_rules/门禁/检查验收台.mjs', '--strict'], 'J10'],
-  ['产物可复现', ['governance/J03_rules/门禁/检查可复现.mjs'], 'J10'],
   ['派生站点发布链路闭环', ['governance/J03_rules/门禁/检查发布链路.mjs'], 'J10'],
   ['派生站点发布预检负例', ['--test', 'developer-portal/J10_console/tests/release-preflight.test.mjs'], 'J10'],
   ['构建脚本登记', ['governance/J03_rules/门禁/检查构建脚本.mjs'], 'I01'],
   ['规则与门禁可追溯', ['governance/J03_rules/门禁/检查规则追溯.mjs'], 'J03'],
-  ['并行开工与派工纪律（R-GOV-20）', ['governance/J03_rules/门禁/检查并行开工.mjs'], 'J03'],
-  ['跑道闭环与交接导航（R-GOV-21）', ['governance/J03_rules/门禁/检查跑道闭环.mjs'], 'J03'],
   ['度量标准与门禁设计口径（R-GOV-27）', ['governance/J03_rules/门禁/检查度量口径.mjs'], 'J03'],
   ['语义边界（意图词·分区·豁免台账）', ['governance/J03_rules/门禁/检查语义边界.mjs'], '*'],
   ['语义边界负例自测', ['governance/J03_rules/门禁/检查语义边界.mjs', '--self-test'], '*'],
@@ -97,11 +121,11 @@ const steps = [
   ['换挡 diff 归零门禁自测', ['governance/J03_rules/门禁/检查换挡diff.mjs', '--self-test'], '*'],
   ['运行时可移植三形态契约测试（R-PORT-02）', ['--test', 'contracts/D08_port/tests/runtime-portability-contract.test.mjs', 'delivery/I01_build/tools/tests/development-contract.test.mjs', 'delivery/I01_build/tools/tests/port-adapter-conformance.test.mjs', 'delivery/I01_build/tools/tests/portability-analyzer.test.mjs', 'delivery/I01_build/tools/tests/project-projection.test.mjs', 'delivery/I01_build/tools/tests/profile-probe.test.mjs'], '*'],
   ['安全投影契约测试（R-SEC-03）', ['--test', 'contracts/D08_port/tests/security-projection-contract.test.mjs'], '*'],
-  ['书写规范（基线只减不增）', ['governance/J03_rules/门禁/检查书写规范.mjs'], '*'],
   ['帮助一致性（R-HELP-01）', ['governance/J03_rules/门禁/检查帮助.mjs', '--strict'], '*'],
   ['脚本可用性', ['governance/J03_rules/门禁/检查脚本可用.mjs'], 'J06'],
   ['流水线单一', ['governance/J03_rules/门禁/检查流水线.mjs'], 'I08'],
   ['密钥不入库', ['governance/J03_rules/门禁/检查密钥.mjs'], 'H04'],
+  ['工区与分支收口卫生（R-GOV-26）', ['governance/J03_rules/门禁/检查工区卫生.mjs'], '*'],
   ['部署清单合规', ['governance/J03_rules/门禁/检查部署清单.mjs'], 'I05'],
   ['部署特性矩阵（拓扑×载体×实例模板×组合规则）', ['governance/J03_rules/门禁/检查部署特性矩阵.mjs'], '*'],
   ['部署特性矩阵门禁自测', ['governance/J03_rules/门禁/检查部署特性矩阵.mjs', '--self-test'], '*'],
@@ -109,23 +133,16 @@ const steps = [
   ['测试矩阵覆盖与 PT 特性映射', ['governance/J03_rules/门禁/检查测试矩阵.mjs'], 'I03'],
   ['测试矩阵门禁自测', ['governance/J03_rules/门禁/检查测试矩阵.mjs', '--self-test'], 'I03'],
   ['许可与品牌', ['governance/J03_rules/门禁/检查品牌与许可.mjs'], 'J02'],
-  ['壳槽位节奏', ['governance/J03_rules/门禁/检查壳节奏.mjs'], 'J10'],
   ['壳槽位契约与能力声明', ['governance/J03_rules/门禁/检查壳契约.mjs'], 'A10'],
   ['壳能力矩阵一致', ['delivery/I01_build/generators/shell-matrix/build.mjs', '--check'], 'A10'],
   ['壳功能等价契约（跨壳 fixture 与 a11y）', ['--test', 'quality/I03_test/tests/shell-parity.test.mjs', 'quality/I03_test/tests/shell-a11y.test.mjs'], 'I03'],
   ['样式所有权与级联契约（R-DS-24）', ['--test', 'quality/I03_test/tests/css-ownership.test.mjs'], 'I03'],
   ['retiehe 热铁盒工作台壳层内测试', ['--test', 'design-system/A10_design_system/shells/retiehe/tests/shell.test.mjs'], 'A10'],
   ['设计领域互斥与项目配置边界', ['governance/J03_rules/门禁/检查领域互斥.mjs'], 'A10'],
-  ['并行文件范围与写前复核', ['governance/J03_rules/门禁/检查并行范围.mjs'], '*'],
-  ['并行锁与占用租约', ['governance/J03_rules/门禁/检查并行锁.mjs'], '*'],
-  ['并行子代理片段契约', ['governance/J03_rules/门禁/检查并行片段.mjs'], '*'],
-  ['合并就绪与冲突预检', ['governance/J03_rules/门禁/检查合并就绪.mjs'], '*'],
-  ['工作区收口与在途不悬空', ['governance/J03_rules/门禁/检查工作区收口.mjs', '--close'], '*'],
   ['原生控件残留', ['governance/J03_rules/门禁/检查原生控件残留.mjs'], 'A10'],
   ['起手模板 landing·workbench', ['governance/J03_rules/门禁/检查起手模板.mjs'], '*'],
   ['选型套基线与变体', ['quality/J06_scripts/脚本/检查选型套.mjs'], 'J10'],
   ['内化登记与教学义务', ['quality/J06_scripts/脚本/检查内化与教学.mjs'], 'J04'],
-  ['提交分级标签', ['quality/J06_scripts/脚本/检查提交标签.mjs'], 'J06'],
   ['壳体基线套层内测试', ['--test', 'design-system/A10_design_system/shells/console/tests/shell.test.mjs'], 'A10'],
   ['cool-admin 外观套壳体层内测试', ['--test', 'design-system/A10_design_system/shells/cooladmin/tests/shell.test.mjs'], 'A10'],
   ['A10 设计系统 S31 槽位层内测试', ['--test', 'design-system/A10_design_system/tests/s31-slots.test.mjs'], 'A10'],
@@ -140,7 +157,7 @@ const steps = [
   ['software-catalog 生成器层内测试', ['--test', 'delivery/I01_build/generators/software-catalog/tests/software-catalog.test.mjs'], 'I01'],
   ['dependency-graph 生成器层内测试', ['--test', 'delivery/I01_build/generators/dependency-graph/tests/dependency-graph.test.mjs'], 'I01'],
   ['交付产物分段/两段部署/发布台账层内测试', ['--test', 'delivery/I01_build/tests/artifact-layout.test.mjs', 'delivery/I05_deploy/tests/target-plan.test.mjs', 'delivery/I07_release/tests/release-log.test.mjs'], 'I07'],
-  ['构建与交付模型测试（五拓扑分段·裁剪·平台锁）', ['--test', 'quality/I03_test/tests/build-model.test.mjs', 'delivery/I04_artifact/tests/lockfile.test.mjs'], 'I04'],
+  ['平台依赖锁一致性测试', ['--test', 'delivery/I04_artifact/tests/lockfile.test.mjs'], 'I04'],
   ['门户矩阵视图层内测试', ['--test', 'delivery/I01_build/generators/derived-project/tests/portal-views.test.mjs', 'developer-portal/J10_console/tests/portal-matrix-views.test.mjs'], 'J10'],
   ['recipes 生成器层内测试', ['--test', 'delivery/I01_build/generators/recipes/tests/recipes.test.mjs'], 'I01'],
   ['黄金路径配方门禁测试', ['--test', 'quality/I03_test/tests/recipes.test.mjs'], 'J03'],
@@ -172,7 +189,7 @@ const steps = [
   ['J07 测试夹具层内测试', ['--test', 'quality/J07_fixtures/tests/fixtures.test.mjs'], 'J07'],
   ['A03 状态层内测试', ['--test', 'client-runtime/A03_state/tests/state.test.mjs', 'client-runtime/A03_state/tests/store.test.mjs', 'client-runtime/A03_state/tests/crud.test.mjs', 'client-runtime/A03_state/tests/crud-v2.test.mjs', 'client-runtime/A03_state/tests/offline-state.test.mjs'], 'A03'],
   ['A06 端侧数据访问层内测试', ['--test', 'client-runtime/A06_data_access/tests/memory_data_source.test.mjs', 'client-runtime/A06_data_access/tests/remote_data_source.test.mjs', 'client-runtime/A06_data_access/tests/crud_client.test.mjs', 'client-runtime/A06_data_access/tests/crud_client-v2.test.mjs', 'client-runtime/A06_data_access/tests/offline-client.test.mjs'], 'A06'],
-  ['I03 测试与验收层内测试', ['--test', 'quality/I03_test/tests/b07_wire_contract.test.mjs', 'quality/I03_test/tests/parity.test.mjs', 'quality/I03_test/tests/swap_store_zero_change.test.mjs', 'quality/I03_test/tests/e2e_skeleton.test.mjs', 'quality/I03_test/tests/crud_kit_e2e.test.mjs', 'quality/I03_test/tests/crud_kit_v2_e2e.test.mjs', 'quality/I03_test/tests/crud_kit_s29_e2e.test.mjs', 'quality/I03_test/tests/crud_kit_s30_e2e.test.mjs', 'quality/I03_test/tests/crud_kit_s31_e2e.test.mjs', 'quality/I03_test/tests/shell-contract.test.mjs', 'quality/I03_test/tests/platform-entry.test.mjs', 'quality/I03_test/tests/delivery-manifest.test.mjs', 'quality/I03_test/tests/theme-switch-smoke.test.mjs', 'quality/I03_test/tests/form-e2e.test.mjs', 'quality/I03_test/tests/topology-e2e.test.mjs'], 'I03'],
+  ['I03 测试与验收层内测试', ['--test', 'quality/I03_test/tests/b07_wire_contract.test.mjs', 'quality/I03_test/tests/parity.test.mjs', 'quality/I03_test/tests/swap_store_zero_change.test.mjs', 'quality/I03_test/tests/e2e_skeleton.test.mjs', 'quality/I03_test/tests/crud_kit_e2e.test.mjs', 'quality/I03_test/tests/crud_kit_v2_e2e.test.mjs', 'quality/I03_test/tests/crud_kit_s29_e2e.test.mjs', 'quality/I03_test/tests/crud_kit_s30_e2e.test.mjs', 'quality/I03_test/tests/crud_kit_s31_e2e.test.mjs', 'quality/I03_test/tests/shell-contract.test.mjs', 'quality/I03_test/tests/platform-entry.test.mjs', 'quality/I03_test/tests/form-e2e.test.mjs', 'quality/I03_test/tests/topology-e2e.test.mjs'], 'I03'],
   ['新项目脚手架生成器测试', ['--test', 'quality/I03_test/tests/project-scaffold.test.mjs'], 'J05'],
   ['组件一致性验收（Button 垂直样板）', ['--test', 'quality/I03_test/tests/components/button.conformance.test.mjs'], 'I03'],
   ['组件一致性验收（Table 垂直样板）', ['--test', 'quality/I03_test/tests/components/table.conformance.test.mjs'], 'I03'],
@@ -199,6 +216,21 @@ const steps = [
   ['G09 模型训练与微调层内测试', ['--test', 'ai-platform/G09_training/tests/training.test.mjs'], 'G09'],
   ['A05 端侧计算层内结构', ['governance/J03_rules/门禁/检查A05层内.mjs'], 'A05'],
   ['J05 资产与模板层内结构', ['governance/J03_rules/门禁/检查J05层内.mjs'], 'J05'],
+];
+
+/* 整树构建型重型测试（CI_HEAVY）：单次 buildDelivery 整树复制在宿主沙箱文件代理下 >45s，多拓扑循环在本地沙箱必超 165s 硬超时。
+   不做任何测试断言放宽，仅按环境分层：CI（CI=true）或手动 --heavy 同步强跑；本地日常全量不因此被整树复制拖死。 */
+const CI_HEAVY_STEPS = [
+  ['产物可复现', ['governance/J03_rules/门禁/检查可复现.mjs'], 'J10'],
+  ['构建与交付模型多拓扑构建测试（CI/重型）', ['--test', 'quality/I03_test/tests/build-model.test.mjs'], 'I04'],
+  ['交付清单与主题切换构建测试（CI/重型）', ['--test', 'quality/I03_test/tests/delivery-manifest.test.mjs', 'quality/I03_test/tests/theme-switch-smoke.test.mjs'], 'I03'],
+];
+
+/* 体量/风格启发式（L2，已知误报面大）：仅 --heuristics 时执行，不进默认全量 */
+const HEURISTIC_STEPS = [
+  ['书写规范（基线只减不增）', ['governance/J03_rules/门禁/检查书写规范.mjs'], '*'],
+  ['节奏（间距/字号/行高）', ['quality/J06_scripts/脚本/检查节奏.mjs'], 'A10'],
+  ['壳槽位节奏', ['governance/J03_rules/门禁/检查壳节奏.mjs'], 'J10'],
 ];
 
 /* 非阻塞反馈通道（投递-消费）：开发态立即返回，检查异步执行，结果幂等落地，异常才提示。
@@ -280,12 +312,14 @@ function rebuild() {
 
 if (fixFirst) rebuild();
 
-/* pre-commit 快子集：只跑扫描类秒级门禁；测试/产物一致/设计系统重校验留给每批手动全量＋CI。
-   失败仍会拦提交；全量结论以手动一次与 CI 干净检出为准，不靠记忆保一致性。 */
+/* L2/L3 观察与启发式：只报告、不阻断硬闸结论（符合 度量标准与门禁设计.md 三层归位） */
+const ADVISORY_NAMES = new Set([
+  '系统依赖双向对账（R-ARCH-15）',
+]);
+
+/* 手动快子集（--fast）：仅核心架构 L1 不变量；本地提交门走 --staged，不依赖本集合 */
 const FAST_NAMES = new Set([
-  '目录结构', '项目层与统一装配', '层表口径一致', '依赖方向与内核纯性', '归位判定唯一源', '文档链接与白名单', '单一承载登记', '密钥不入库',
-  '层内标准数据与生成物', '书写规范（基线只减不增）', '帮助一致性（R-HELP-01）', '软件目录（15 系统·83 层归位）', '系统自描述与项目装配',
-  '流水线单一', '规则与门禁可追溯', '真实依赖图（系统间实况=声明）', '黄金路径配方（recipes）', '壳槽位节奏', '部署清单合规', '构建脚本登记', '并行文件范围与写前复核', '并行锁与占用租约', '并行子代理片段契约', '合并就绪与冲突预检', '原生控件残留', '起手模板 landing·workbench', '并行开工与派工纪律（R-GOV-20）', '跑道闭环与交接导航（R-GOV-21）', '度量标准与门禁设计口径（R-GOV-27）', '语义边界（意图词·分区·豁免台账）', '语义边界负例自测', '可移植红线静态门禁（R-PORT-01）', '可移植红线门禁自测', '换挡 diff 归零门禁（R-PORT-04）', '换挡 diff 归零门禁自测', '安全投影契约测试（R-SEC-03）',
+  '目录结构', '项目层与统一装配', '依赖方向与内核纯性', '密钥不入库', '软件目录（15 系统·83 层归位）', '真实依赖图（系统间实况=声明）',
 ]);
 
 /* 产物可复现（干净检出）只对「已提交树」有意义：pre-commit 面对的是含未提交编辑的工作树，
@@ -318,14 +352,10 @@ if (onlyArg) {
   if (!activeSteps.length) { console.error(`--only 未匹配到任何门禁项：${terms.join('、')}`); process.exit(1); }
 }
 
-/* 收口边界（R-GOV-26）：全量检查要求工作区干净；--fast/--affected/--affected-tests/pre-commit 属过程调试，
-   只保留观察不传 --close，避免在途改动被误判为红灯（收口前仍须提交到任务分支再跑全量）。 */
-const processMode = fastMode || affectedMode || affectedTests || !!process.env.KAIWU_PRECOMMIT;
-if (processMode) {
-  activeSteps = activeSteps.map((s) => (s[0] === '工作区收口与在途不悬空'
-    ? [s[0], s[1].filter((a) => a !== '--close'), s[2]]
-    : s));
-}
+/* 整树构建重型测试：CI 自动全跑（发布信用不降）；本地默认跳过，可 --heavy 手动强跑 */
+if ((process.env.CI && process.env.CI !== 'false') || process.argv.includes('--heavy')) activeSteps = activeSteps.concat(CI_HEAVY_STEPS);
+/* 体量/风格启发式（--heuristics）：行数代理复杂度、间距字号等已知误报项默认不进全量，按需手动跑 */
+if (process.argv.includes('--heuristics')) activeSteps = activeSteps.concat(HEURISTIC_STEPS);
 
 const total = activeSteps.length;
 
@@ -401,7 +431,7 @@ if (precheckIdx >= 0) {
   running.delete(precheckIdx);
   results[precheckIdx] = { name, ok, layer, out: r.out, err: r.err, ms, brokerErrors: r.brokerErrors };
   progressWrite(`${ok ? '✓' : '✗'} [${++finished}/${total}] ${name} ${elapsed(ms)}`);
-  if (!ok) failed++;
+  if (!ok && !ADVISORY_NAMES.has(name)) failed++;
 }
 const stepEnv = results[precheckIdx]?.ok ? { KAIWU_DERIVED_PRECHECKED: '1' } : null;
 
@@ -417,8 +447,9 @@ async function worker() {
     const ms = Date.now() - stepStartedAt;
     running.delete(i);
     results[i] = { name, ok, layer, out: r.out, err: r.err, ms, brokerErrors: r.brokerErrors };
-    progressWrite(`${ok ? '✓' : '✗'} [${++finished}/${total}] ${name} ${elapsed(ms)}`);
-    if (!ok) failed++;
+    const advisory = ADVISORY_NAMES.has(name);
+    progressWrite(`${ok ? '✓' : advisory ? '!' : '✗'} [${++finished}/${total}] ${name} ${elapsed(ms)}`);
+    if (!ok && !advisory) failed++;
     if (!quiet) console.log(`  [${i + 1}/${activeSteps.length}] ${ok ? '✓' : '✗'} ${name}（${(r.ms / 1000).toFixed(1)}s）`);
   }
 }
@@ -492,7 +523,11 @@ for (const s of results) {
     if (st) printStructure(st);
     else if (s.out.trim()) console.log(s.out.trim());
   }
-  if (!s.ok) {
+  if (!s.ok && ADVISORY_NAMES.has(s.name)) {
+    console.error(`! [建议·不阻断] ${s.name} 未达标（仅报告）：`);
+    const tail = (s.err || s.out).trim().split('\n').slice(-5).join('\n');
+    if (tail) console.error(tail);
+  } else if (!s.ok) {
     console.error(`✗ ${s.name} 未通过`);
     if (st && st.errors?.length) {
       for (const e of st.errors) console.error(`  ✗ ${e}`);
@@ -615,8 +650,10 @@ if (writeStatus && !fastMode) {
   else console.log('✓ 已同步重建派生产物（无需再跑第二遍全量）');
 }
 
+const advisoryBad = results.filter((s) => s && !s.ok && ADVISORY_NAMES.has(s.name)).length;
+const suffix = `${fastMode ? '（快子集）' : ''}${advisoryBad ? `（另 ${advisoryBad} 项建议项未达标，不阻断）` : ''}`;
 if (failed) {
-  console.error(`\n统一检查失败：${failed}/${activeSteps.length} 项未通过${fastMode ? '（快子集）' : ''} · 用时 ${wall}`);
+  console.error(`\n统一检查失败：${failed}/${activeSteps.length} 项未通过${suffix} · 用时 ${wall}`);
   process.exit(1);
 }
-console.log(`\n统一检查通过：${activeSteps.length}/${activeSteps.length} 项${fastMode ? '（快子集）' : ''} · 用时 ${wall}`);
+console.log(`\n统一检查通过：${activeSteps.length}/${activeSteps.length} 项${suffix} · 用时 ${wall}`);

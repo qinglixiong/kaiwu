@@ -1732,8 +1732,7 @@
         "node governance/J03_rules/门禁/检查文档.mjs",
         "node governance/J03_rules/门禁/检查承载点.mjs",
         "node governance/J03_rules/门禁/检查归位判定.mjs",
-        "node governance/J03_rules/门禁/检查规则追溯.mjs",
-        "node governance/J03_rules/门禁/检查并行开工.mjs"
+        "node governance/J03_rules/门禁/检查规则追溯.mjs"
       ],
       "tests": [
         "platform/quality/I03_test/tests/absorb-asset-classes.test.mjs"

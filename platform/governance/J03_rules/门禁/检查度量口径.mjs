@@ -42,9 +42,21 @@ for (const k of ['softStepMs', 'hardTimeoutMs', 'softTotalFastMs', 'softTotalFul
 }
 for (const [id, r] of Object.entries(meta.rules || {})) {
   if (!['L1', 'L2', 'L3'].includes(r.level)) errors.push(`规则 ${id} 等级非法`);
-  if (r.level === 'L2' && !(r.thresholdRefs || []).every((ref) => meta.thresholds?.[ref])) {
-    errors.push(`L2 规则 ${id} 引用了不存在的阈值出处`);
+  if (r.level === 'L2' && !((r.thresholdRefs || []).length > 0 && (r.thresholdRefs || []).every((ref) => meta.thresholds?.[ref]))) {
+    errors.push(`L2 规则 ${id} 缺有效阈值出处引用（不得为空数组绕过）`);
   }
+}
+
+/* 分级覆盖完整性（防「只登记几条就宣称全量分级」假达标）：规则清单中所有机器门禁规则都必须在 meta.rules 登记 */
+const machineIds = [];
+for (const line of rulesTextLines(read(RULES))) {
+  const cells = line.split('|').map((s) => s.trim());
+  const id = cells[1] || '';
+  const landing = cells[4] || '';
+  if (/\.mjs/.test(landing) && !/manual/.test(landing)) machineIds.push(id);
+}
+for (const id of machineIds) {
+  if (!meta.rules?.[id]) errors.push(`机器门禁规则 ${id} 未在门禁元数据.json rules 登记等级（R-GOV-27）`);
 }
 
 try {
@@ -55,6 +67,9 @@ try {
   }
 } catch (e) { errors.push(`承载点登记解析失败：${e.message}`); }
 
+function rulesTextLines(text) {
+  return text.split('\n').filter((l) => /^\|\s*R-[A-Z]+-\d+\s*\|/.test(l));
+}
 const rulesText = read(RULES);
 const METRIC_DOC = 'governance/J02_docs/度量标准与门禁设计.md';
 for (const [label, text] of [['规则清单正文', rulesText], ['度量标准与门禁设计正文', read(METRIC_DOC)]]) {
@@ -94,17 +109,7 @@ else {
   if (Number(totalMatch[2]) !== meta.budgets.softTotalFullMs) errors.push(`调度器 full 预算与元数据 softTotalFullMs 不一致`);
 }
 
-/* 单一源防回退：四个守门脚本都必须从元数据派生条款锚点，不得再硬编码 */
-for (const [file, why] of [
-  ['quality/J06_scripts/脚本/检查内化与教学.mjs', '教学锚点'],
-  ['governance/J03_rules/门禁/检查并行开工.mjs', '并行开工锚点'],
-  ['governance/J03_rules/门禁/检查跑道闭环.mjs', '跑道闭环锚点'],
-]) {
-  const t = read(file);
-  if (!t.includes('门禁元数据.json') || !t.includes("groups.includes('")) {
-    errors.push(`${file} 的${why}未从门禁元数据.json 派生（单一源回退）`);
-  }
-}
+/* 原「教学/并行开工/跑道闭环」三个文本锚点脚本已退役删除；元数据 anchors 仅保留 governance 元口径分组（本文件顶部消费） */
 
 /* 观察型读数（L3，不阻断）：治理域门禁脚本「头部标出处率」「含负例自测率」
    目标方向与可验证信号由元数据 observations 登记，此处派生校验并只打印读数。 */

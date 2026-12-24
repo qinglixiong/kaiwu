@@ -3,6 +3,7 @@
 // 只认模式，不认白名单——命中即红灯，避免"先提交再删"这种已经泄漏的补救。
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -44,7 +45,26 @@ const walk = (dir) => {
     });
   }
 };
-walk(repo);
+if (process.argv.includes('--staged')) {
+  /* pre-commit 用：只扫本次暂存入库的文本文件，毫秒级返回 */
+  const out = execFileSync('git', ['-c', 'core.quotepath=false', 'diff', '--cached', '--name-only', '-z', '--diff-filter=ACMR'], { cwd: repo, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+  for (const rel of out.split('\0').filter(Boolean)) {
+    const abs = path.join(repo, rel);
+    const segs = rel.split('/');
+    if (segs.some((seg) => seg.startsWith('.') && skipDirs.has(seg)) || skipDirs.has(segs[0])) continue;
+    if (segs.includes('out') || isProjectDataDir(path.relative(repo, path.dirname(abs))) || skipAbs.has(abs)) continue;
+    if (!textExt.has(path.extname(rel)) || !fs.existsSync(abs)) continue;
+    const body = fs.readFileSync(abs, 'utf8');
+    if (!body || body.length > 8 * 1024 * 1024) continue;
+    body.split('\n').forEach((line, i) => {
+      for (const [label, re] of patterns) {
+        if (re.test(line)) hits.push(`${rel}:${i + 1} · ${label}`);
+      }
+    });
+  }
+} else {
+  walk(repo);
+}
 
 if (hits.length) {
   console.error(`✗ 密钥不入库 未通过（${hits.length} 处疑似明文密钥）：`);
