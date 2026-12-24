@@ -16,6 +16,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkProjectContracts, checkProjectSurface, runStructureSelfTest, validateStructureDefinition } from './lib/结构判定.mjs';
 import { runAdmissionSelfTest } from './lib/准入自测.mjs';
+import { legacyOutDirMatchesHead } from './lib/项目形态.mjs';
 import {
   derived,
   existsDir,
@@ -32,6 +33,7 @@ import {
 export { derived, removableTest, checkPlatformBucket };
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = path.resolve(HERE, '../../../..');
 const DEFAULT_DEF = path.resolve(HERE, '../../J02_docs/准入定义.json');
 const DEFAULT_MANIFEST = path.resolve(HERE, '../../J02_docs/资产版本清单.json');
 
@@ -189,10 +191,11 @@ export function checkProjectDir(dir, manifest = loadManifest(), options = {}) {
   if (!existsDir(root)) return { ok: false, dir: toPosix(root), projectSide: null, assets, notes, errors: [`项目目录不存在：${toPosix(root)}`] };
 
   const entries = listEntries(root);
+  const allowLegacyOut = options.allowLegacyOutDir ?? legacyOutDirMatchesHead(root, REPO_ROOT);
   const seenDirs = new Set();
   for (const e of entries.filter((x) => x.isDirectory())) {
     seenDirs.add(e.name);
-    if (options.allowLegacyOutDir && e.name === 'out') {
+    if (allowLegacyOut && e.name === 'out') {
       notes.push('out/ 为旧形态集中派生产物，与 HEAD 一致，按并行施工 §五由治理合并时统一重生成');
       continue;
     }
