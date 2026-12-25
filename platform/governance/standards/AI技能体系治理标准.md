@@ -1,53 +1,50 @@
-# Kaiwu AI Skill Governance Standard
+# Kaiwu AI Skill 治理标准
 
-> Status: accepted
-> Date: 2026-12-26
-> Scope: all J04 Skills and future task-specific AI skill files.
+> 状态：active / Skills 的唯一治理标准
+> 适用范围：Kaiwu 平台 Skills 及独立产品中引用的平台专业 Skills
 
-## 1. Purpose
+## 1. 定位
 
-Skills are optional, task-triggered specialist context. They are not a second AGENTS file, not a parallel development workflow, and not a mechanism to make the user manage technical decisions.
+Skill 是按任务触发的专业知识入口。它不是 AGENTS 的副本，不是第二套开发工作流，也不是要求用户管理技术决策的机制。
 
-## 2. Authority
+## 2. 权威关系
 
-Skills are subordinate to:
-1. User's current business goal and explicit authorization.
-2. Root AGENTS.md and platform/AGENTS.md.
-3. Accepted ADRs and the canonical Architecture & Governance Index.
-4. The unified AI development, implementation, verification, and delivery workflow.
-5. The specific product requirements and contracts.
+Skill 必须服从：
+1. 用户当前业务目标、明确约束和授权；
+2. 根 AGENTS 与适用的平台/产品 AGENTS；
+3. 当前 accepted 架构和 Standards；
+4. 统一 AI 研发、施工、验证与交付流程；
+5. 当前产品需求和公开契约。
 
-If a Skill conflicts with ADR-0070/0071/0072 or the unified workflow, follow the accepted higher-level source and update the Skill. A Skill cannot restore 15-System/83-Layer as target architecture, MJS-only language policy, user confirmation for technical decisions, or an obsolete fixed workflow.
+Skill 不得恢复旧 15/83 目标架构、MJS-only 规则、过期 Node 运行时要求或旧流程。
 
-## 3. Skill structure
+## 3. Skill 必须包含
 
-Each Skill should contain only:
-- machine-readable name and concise trigger description;
-- when it applies and when it does not;
-- one-paragraph responsibility;
-- canonical sources to load, by exact path;
-- a short specialist checklist that adds knowledge not already in the unified workflow;
-- concrete output/evidence expected for that specialist task.
+- 稳定名称和简短触发描述；
+- 适用场景与不适用场景；
+- 专业职责；
+- 精确的权威来源路径；
+- 只补充本领域独有知识的检查清单；
+- 任务完成时应提供的证据。
 
-Target size: 20–80 lines. Longer domain references belong in references/ and are loaded only when a task needs them.
+Skill 本体保持简短，通常 20–80 行。较长的参考资料仅在确有专业价值时保留，并按需加载。
 
-## 4. Prohibited patterns
+## 4. 禁止内容
 
-- Repeating the full lifecycle (intake, plan, execution, testing, delivery) already defined by the unified workflow.
-- Requiring the user to approve technical details, choose frameworks, or act as project manager.
-- Requiring a fixed number of dimensions, matrices, screenshots, or documents for every task regardless of risk.
-- Hardcoding obsolete directory paths, layer codes, System counts, MJS-only conventions, old CLI commands, or fixed Node versions.
-- Saying every change requires an ADR, execution card, user review, or full-repository gate.
-- Duplicating standards and contracts as long prose inside multiple Skills.
+- 复制统一生命周期的完整步骤；
+- 复制全局架构或工程标准正文；
+- 要求用户审批 AI 能决定的技术细节；
+- 对所有任务强制固定数量的维度、矩阵、截图或文档；
+- 引用失效路径、历史层码、MJS-only 或过期命令；
+- 让 Skill 变成另一份项目需求或架构文档；
+- 在 references 中维护第二份规范性事实。
 
-## 5. Progressive disclosure
+## 5. 保留与退役
 
-Load a Skill only when its trigger matches the task. Load references only when a concrete question requires them. Do not load all Skills at session start. If a reference is stale, record the exact conflict and use the accepted canonical source.
+一个 Skill 只有在能降低真实错误或调查成本时才保留。若其内容与其他 Skill 重复，应合并；若没有真实触发场景或消费者，应退役；若 references 只保存历史事实，应移入 archive 或明确标为历史参考。
 
-## 6. Required specialist quality
+所有现有 Skills 和 references 必须逐份审查，不得仅修改 Skill 本体而忽略其引用资料。
 
-A Skill must reduce mistakes or investigation cost. Keep it only when it contributes domain knowledge, decision criteria, risk checks, or validation evidence not already available in the core workflow. Otherwise merge it into the canonical source or retire it.
+## 6. 加载规则
 
-## 7. Migration
-
-Existing Skills are being rewritten to this standard. Historical detailed content may be retained in Git history or explicitly archived, but must not remain an active instruction source when it conflicts with current architecture.
+按需加载 Skill；仅当具体问题需要时再读取 references。不得在会话开始时加载所有 Skills。若参考资料与当前权威来源冲突，使用权威来源并修正或退役参考资料。
