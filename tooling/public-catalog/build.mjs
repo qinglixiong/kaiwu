@@ -6,14 +6,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { loadSchema, validateSchemaDefinition, validate } from '../../platform/delivery/I01_build/tools/validate-schemas.mjs';
+import { loadSchema, validateSchemaDefinition, validate } from '../shared/validate-schemas.mjs';
 import { parseYamlSubset } from './yaml-subset.mjs';
 import { evaluatePublication, projectPublicProjection, loadCatalogAdmissionPolicy, loadPlatformLicense } from './publication-policy.mjs';
 import { loadTestTrustInputs, TEST_FIXTURES_DIR } from './test-adapter.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '../..');
-export const DEFAULT_FIXTURES = path.join(REPO, 'platform/delivery/I01_build/tools/fixtures/developer-platform');
+export const DEFAULT_FIXTURES = path.join(REPO, 'tooling/shared/fixtures/developer-platform');
 export const DEFAULT_OUT = path.join(HERE, 'dist');
 const POINTER = 'current.json';
 const sha256 = (text) => crypto.createHash('sha256').update(text, 'utf8').digest('hex');

@@ -21,10 +21,10 @@ import {
   derived as deriveAdmission,
   loadDefinition as loadAdmissionDefinition,
   loadManifest as loadAdmissionManifest,
-} from '../governance/J03_rules/门禁/检查准入定义.mjs';
+} from './admission/检查准入定义.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-export const DEFAULT_MANIFEST = path.resolve(HERE, '../governance/J02_docs/资产版本清单.json');
+export const DEFAULT_MANIFEST = path.resolve(HERE, '../governance/standards/资产版本清单.json');
 const ADMISSION = deriveAdmission(loadAdmissionDefinition());
 export const UNKNOWN_VERSION = ADMISSION.unknownVersion;
 export const loadAssetManifest = (manifestPath = DEFAULT_MANIFEST) => loadAdmissionManifest(manifestPath);

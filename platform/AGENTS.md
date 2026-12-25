@@ -42,7 +42,7 @@ Do not load the historical layer archive, all old layer cards, or all skills by 
 
 - New independent products use platform/tools/create-product.mjs and an explicit output path outside this repository.
 - The generated product owns its package manifest, TypeScript compiler dependency, lockfile, contracts, tests, and lifecycle.
-- The legacy platform/quality/J06_scripts/脚本/新建项目.mjs command creates in-repository reference/validation projects only. It is not the commercial product golden path.
+- The legacy archive/legacy-platform/quality/J06_scripts/脚本/新建项目.mjs command creates in-repository reference/validation projects only. It is not the commercial product golden path.
 - Never create a new commercial product under platform/projects merely because the legacy scaffold does so.
 
 ## Project and workspace boundaries

@@ -41,7 +41,7 @@ export function createKaiwuCore(options = {}) {
   const run = options.run ?? spawnRun;
   const nodeBin = options.nodeBin ?? process.execPath;
   const templates = path.join(repoRoot, 'platform/tools/templates/standalone');
-  const manifestPath = path.join(repoRoot, 'platform/governance/J02_docs/资产版本清单.json');
+  const manifestPath = path.join(repoRoot, 'platform/governance/standards/资产版本清单.json');
 
   function resolveProject(project) {
     if (!project) throw new Error('缺少项目路径或 id');

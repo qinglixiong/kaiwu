@@ -15,10 +15,10 @@
   "dependencies": [],
   "thirdPartyDependencies": [],
   "sourceProvenance": [
-    "platform/design-system/A10_design_system/shells/console/src/geometry.mjs",
-    "platform/design-system/A10_design_system/shells/console/src/shell.mjs",
-    "platform/design-system/A10_design_system/shells/console/look.css",
-    "platform/design-system/A10_design_system/shells/console/appearance.json",
-    "platform/design-system/A10_design_system/shells/console/capabilities.json"
+    "archive/legacy-platform/design-system/A10_design_system/shells/console/src/geometry.mjs",
+    "archive/legacy-platform/design-system/A10_design_system/shells/console/src/shell.mjs",
+    "archive/legacy-platform/design-system/A10_design_system/shells/console/look.css",
+    "archive/legacy-platform/design-system/A10_design_system/shells/console/appearance.json",
+    "archive/legacy-platform/design-system/A10_design_system/shells/console/capabilities.json"
   ]
 }

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kaiwu.local/contracts/D08_port/catalog-sync.schema.json",
+  "title": "Kaiwu Catalog Sync",
+  "description": "最小公开投影的独立发布状态；与 Registration/Attempt/PublicationDecision 分离。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["syncId", "projectId", "decisionRevision", "syncRevision", "status", "attemptCount"],
+  "properties": {
+    "syncId": { "type": "string", "minLength": 1 },
+    "projectId": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,63}$" },
+    "decisionRevision": { "type": "string", "minLength": 1 },
+    "syncRevision": { "type": "integer", "minimum": 1 },
+    "status": { "enum": ["not_requested", "queued", "publishing", "published", "retrying", "failed", "withdrawn"] },
+    "attemptCount": { "type": "integer", "minimum": 0 },
+    "nextAttemptAt": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(Z|[+-][0-9]{2}:[0-9]{2})$" },
+    "lastAttemptAt": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(Z|[+-][0-9]{2}:[0-9]{2})$" },
+    "lastErrorCode": { "type": "string", "minLength": 1 },
+    "publishedProjectionRevision": { "type": "string", "minLength": 1 }
+  }
+}

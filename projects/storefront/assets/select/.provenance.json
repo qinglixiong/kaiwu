@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "date": "2026-12-25",
   "source": "platform/frontend/components/select",
-  "sha256": "5af60b2b7eada8f841effeb1a5729f31a74e4cf3a2048dfc425df8a7e8c45448",
+  "sha256": "05bf6d24be6e2dcb9004a999418610fb9379927f9e431254f8a9282ed7e815d6",
   "side": "frontend",
   "bucket": "frontend",
   "kind": "components",

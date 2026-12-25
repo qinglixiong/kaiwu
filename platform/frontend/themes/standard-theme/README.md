@@ -23,8 +23,8 @@
 
 ## 来源竖切
 
-- platform/design-system/A10_design_system/themes/standard/theme.json
-- platform/design-system/A10_design_system/themes/standard/palette.json
-- platform/design-system/A10_design_system/themes/standard/light/*
-- platform/design-system/A10_design_system/themes/standard/dark/color.json
-- platform/design-system/A10_design_system/themes/theme.schema.json
+- archive/legacy-platform/design-system/A10_design_system/themes/standard/theme.json
+- archive/legacy-platform/design-system/A10_design_system/themes/standard/palette.json
+- archive/legacy-platform/design-system/A10_design_system/themes/standard/light/*
+- archive/legacy-platform/design-system/A10_design_system/themes/standard/dark/color.json
+- archive/legacy-platform/design-system/A10_design_system/themes/theme.schema.json

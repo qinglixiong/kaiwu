@@ -13,7 +13,7 @@
   "dependencies": [],
   "thirdPartyDependencies": [],
   "sourceProvenance": [
-    "platform/design-system/A10_design_system/icons/index.json",
-    "platform/design-system/A10_design_system/icons/svg/*.svg"
+    "archive/legacy-platform/design-system/A10_design_system/icons/index.json",
+    "archive/legacy-platform/design-system/A10_design_system/icons/svg/*.svg"
   ]
 }

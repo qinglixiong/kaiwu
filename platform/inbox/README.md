@@ -2,7 +2,7 @@
 
 ## 是什么
 
-内化暂存槽位是正式三分桶（`frontend`、`backend`、`public`）之外的独立暂存区，承载待内化外部资产；它不属于任何消费侧桶，也不是对外分发的能力包目录。判定式唯一正本见 `platform/governance/J02_docs/准入定义.json` D14.inbox-slot。
+内化暂存槽位是正式三分桶（`frontend`、`backend`、`public`）之外的独立暂存区，承载待内化外部资产；它不属于任何消费侧桶，也不是对外分发的能力包目录。判定式唯一正本见 `platform/governance/standards/准入定义.json` D14.inbox-slot。
 
 ## 准入判定
 

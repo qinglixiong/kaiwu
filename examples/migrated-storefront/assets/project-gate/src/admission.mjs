@@ -1,6 +1,6 @@
 /**
  * 项目级自包含准入判定（随 project-gate 能力包拷入项目，零平台路径依赖）。
- * 判定口径是 platform/governance/J02_docs/准入定义.json 与资产版本清单在本包打包时的冻结副本；
+ * 判定口径是 platform/governance/standards/准入定义.json 与资产版本清单在本包打包时的冻结副本；
  * 平台口径变化时通过 copy-asset 显式升级，不在运行时回读主仓。
  */
 import fs from 'node:fs';
@@ -276,7 +276,7 @@ export function checkProjectDir(dir, options = {}) {
   const entries = readdirSorted(root);
   const seenDirs = new Set();
   for (const entry of entries.filter((x) => x.isDirectory())) {
-    if (entry.name === '.git') continue; // 独立产品仓库自身的 Git 元数据，不属于项目业务顶层目录
+    if (entry.name === '.git' || entry.name === 'node_modules') continue; // Git 元数据与 npm 安装产物不属于项目业务顶层目录
     seenDirs.add(entry.name);
     if (entry.name === 'out' && options.allowLegacyOutDir) {
       notes.push('out/ 为旧形态集中派生产物，按项目声明保留');

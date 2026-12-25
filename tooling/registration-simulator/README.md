@@ -1,6 +1,6 @@
 # 项目自动登记最小闭环 · 确定性领域模拟器（阶段 2.0）
 
-> 依据：`platform/governance/J02_docs/阶段2.0-项目自动登记最小闭环详细设计.md` 、 `阶段2.0.1-模拟器安全语义与验收缺口修正设计.md` 与 `阶段2.0.2-登记模拟器并发安全与验收闭环修正设计.md`（OIDC 交叉绑定、intent 终态与幂等顺序、lease 与原子事务提交门、强制 5 参数发布命令与 projection digest、不可变 commit 快照与必需 CI）。
+> 依据：`platform/governance/evidence/阶段2.0-项目自动登记最小闭环详细设计.md` 、 `阶段2.0.1-模拟器安全语义与验收缺口修正设计.md` 与 `阶段2.0.2-登记模拟器并发安全与验收闭环修正设计.md`（OIDC 交叉绑定、intent 终态与幂等顺序、lease 与原子事务提交门、强制 5 参数发布命令与 projection digest、不可变 commit 快照与必需 CI）。
 > **明确声明：本目录不是生产 API、不是 Control Center、不是 GitHub App/OIDC/Webhook 集成。** 所有外部行为由显式注入的 fake ports 与测试 fixtures 模拟，不连接网络、不读真实账户、不保存生产数据、不部署。
 
 ## 目录职责
@@ -17,7 +17,7 @@
 
 ```bash
 node --test tooling/registration-simulator/tests/*.test.mjs
-node platform/delivery/I01_build/tools/validate-schemas.mjs --ci   # 22 份 Schema + fixtures + 公共目录投影
+node archive/legacy-platform/delivery/I01_build/tools/validate-schemas.mjs --ci   # 22 份 Schema + fixtures + 公共目录投影
 ```
 
 ## 边界

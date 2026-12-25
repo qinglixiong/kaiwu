@@ -1,4 +1,4 @@
-// 可复用契约断言内核（纯函数，零第三方依赖），竖切自 platform/data/E04_persistence/tests/contract-suite.mjs + D08 contract-suite.md
+// 可复用契约断言内核（纯函数，零第三方依赖），竖切自 archive/legacy-platform/data/E04_persistence/tests/contract-suite.mjs + D08 contract-suite.md
 export interface StoreAdapter {
   list(collection: string): unknown[];
   get(collection: string, id: string): unknown | null;

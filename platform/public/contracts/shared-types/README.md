@@ -25,4 +25,4 @@
 - examples/migrated-storefront/contracts/types.d.ts
 - examples/migrated-storefront/contracts/error-codes.json
 - examples/migrated-storefront/contracts/entity-id.schema.json
-- platform/contracts/D08_port/contracts/data-source.md
+- archive/legacy-platform/contracts/D08_port/contracts/data-source.md

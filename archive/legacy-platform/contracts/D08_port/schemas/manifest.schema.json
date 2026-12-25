@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kaiwu.local/contracts/D08_port/manifest.schema.json",
+  "title": "Kaiwu Project Manifest v1（只写业务意图）",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "roles", "modules", "entities", "useCases", "externalServices", "dataScale", "consistency", "trustExpectation", "devices"],
+  "properties": {
+    "schemaVersion": { "const": "kaiwu.manifest/1" },
+    "roles": { "type": "array", "minItems": 1, "items": { "type": "object", "required": ["id", "description"], "additionalProperties": false, "properties": { "id": { "type": "string" }, "description": { "type": "string" } } } },
+    "modules": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "required", "useCases"],
+        "properties": { "id": { "type": "string" }, "required": { "type": "boolean" }, "useCases": { "type": "array", "items": { "type": "string" } } }
+      }
+    },
+    "entities": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+    "useCases": { "type": "array", "minItems": 1, "items": { "type": "object", "required": ["id", "module", "file"], "additionalProperties": false, "properties": { "id": { "type": "string" }, "module": { "type": "string" }, "file": { "type": "string" } } } },
+    "externalServices": {
+      "type": "array",
+      "items": { "type": "object", "required": ["name", "configKey", "kind"], "additionalProperties": false, "properties": { "name": { "type": "string" }, "configKey": { "type": "string" }, "kind": { "enum": ["http-request-response", "browser-duplex-client", "server-side"] } } }
+    },
+    "dataScale": { "type": "object", "required": ["rows", "bytes", "growth"], "additionalProperties": false, "properties": { "rows": { "type": "number" }, "bytes": { "type": "number" }, "growth": { "enum": ["small", "medium", "large"] } } },
+    "consistency": { "type": "object", "required": ["offline", "realtime", "delivery"], "additionalProperties": false, "properties": { "offline": { "type": "boolean" }, "realtime": { "type": "boolean" }, "delivery": { "enum": ["at-most-once", "at-least-once", "exactly-once-effect"] } } },
+    "trustExpectation": { "enum": ["device-owner", "shared", "database-rls"] },
+    "devices": { "type": "array", "minItems": 1, "items": { "enum": ["desktop", "mobile", "tablet", "shop-terminal", "kiosk"] } }
+  }
+}

@@ -23,7 +23,7 @@ DTCG 三层设计令牌（L1 基础刻度 primitives → L2 语义角色 semanti
 
 ## 来源竖切
 
-- platform/design-system/A10_design_system/tokens/primitives.json
-- platform/design-system/A10_design_system/tokens/semantic/*.json
-- platform/design-system/A10_design_system/tokens/contrast.json
-- platform/design-system/A10_design_system/tokens/generated/tokens.css
+- archive/legacy-platform/design-system/A10_design_system/tokens/primitives.json
+- archive/legacy-platform/design-system/A10_design_system/tokens/semantic/*.json
+- archive/legacy-platform/design-system/A10_design_system/tokens/contrast.json
+- archive/legacy-platform/design-system/A10_design_system/tokens/generated/tokens.css

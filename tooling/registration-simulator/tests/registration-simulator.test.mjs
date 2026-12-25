@@ -12,7 +12,7 @@ import { createRegistrationEngine, FIXED_DECLARATION_PATH } from '../src/registr
 import { DEFAULT_POLICY } from '../src/oidc-policy.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const FIXTURES = path.resolve(HERE, '../../../platform/delivery/I01_build/tools/fixtures/developer-platform');
+const FIXTURES = path.resolve(HERE, '../../shared/fixtures/developer-platform');
 const STAGE2 = path.join(FIXTURES, 'stage2');
 const read = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
 const sha40 = 'f2eaae8f896b83d2291ca59b6b226039eaa7781d';
@@ -1026,13 +1026,13 @@ test('G13. 成功提交任一对象写入失败时所有状态回滚', () => {
 test('G14. CI workflow 在 clean checkout 实际执行所有指定套件', () => {
   const wf = fs.readFileSync(path.resolve(HERE, '../../../.github/workflows/pr-checks.yml'), 'utf8');
   for (const suite of [
-    'platform/delivery/I01_build/tools/tests/validate-schemas.test.mjs',
+    'tooling/shared/tests/validate-schemas.test.mjs',
     'platform/tools/tests/uninstall-asset.test.mjs',
     'tooling/workspace/tests/workspace.test.mjs',
     'tooling/workspace/tests/autonomy.test.mjs',
     'tooling/public-catalog/tests/public-catalog.test.mjs',
     'tooling/registration-simulator/tests/registration-simulator.test.mjs',
-    'platform/quality/J06_scripts/脚本/检查全部.mjs --integration --pr --status',
+    'platform/tools/check-all.mjs',
   ]) assert.ok(wf.includes(suite), `CI 缺少 ${suite}`);
 });
 

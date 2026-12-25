@@ -1,7 +1,7 @@
 // 阶段 2.0.2 纯领域模拟器（零依赖）：身份/授权/仓库事实/声明/登记/发布决策/目录同步分离。
 // 不是生产 API：所有外部行为由显式注入的 fake ports 提供；不得描述为真实 GitHub 验证。
 import crypto from 'node:crypto';
-import { loadSchema, validate } from '../../../platform/delivery/I01_build/tools/validate-schemas.mjs';
+import { loadSchema, validate } from '../../shared/validate-schemas.mjs';
 import { evaluatePublication, loadCatalogAdmissionPolicy, projectPublicProjection } from '../../public-catalog/publication-policy.mjs';
 import { evaluateWorkflowIdentity, DEFAULT_POLICY } from './oidc-policy.mjs';
 import { computeRetry, RETRY_POLICY } from './retry-policy.mjs';

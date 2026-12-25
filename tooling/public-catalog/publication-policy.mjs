@@ -5,12 +5,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { loadSchema, validate } from '../../platform/delivery/I01_build/tools/validate-schemas.mjs';
-import { parseLicensePolicy } from '../../platform/delivery/I04_artifact/src/sbom.mjs';
+import { loadSchema, validate } from '../shared/validate-schemas.mjs';
+import { parseLicensePolicy } from '../shared/license-policy.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-export const LICENSE_POLICY_REL = 'platform/governance/J08_legal/许可策略.yaml';
-export const CATALOG_POLICY_REL = 'platform/governance/J02_docs/公共目录准入策略.json';
+export const LICENSE_POLICY_REL = 'platform/governance/standards/许可策略.yaml';
+export const CATALOG_POLICY_REL = 'platform/governance/standards/公共目录准入策略.json';
 const ISO_TZ = /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{1,9})?(Z|[+-][0-9]{2}:[0-9]{2})$/;
 const SPDX_VALUE = /^[A-Za-z0-9][A-Za-z0-9.+-]*$/;
 

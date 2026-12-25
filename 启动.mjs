@@ -19,7 +19,7 @@ import { createServer } from 'node:net';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import config from './shell.config.mjs';
-import { createAppHost, discoverProjects, buildDelivery, scaffoldProject, recordStartMetric } from './platform/host/C05_composition_root/src/index.mjs';
+import { createAppHost, discoverProjects, buildDelivery, scaffoldProject, recordStartMetric } from './archive/legacy-platform/host/C05_composition_root/src/index.mjs';
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 let args = process.argv.slice(2);
@@ -153,8 +153,8 @@ async function main() {
   }
   if (cmd === 'list') { printList(); return; }
   if (cmd === 'new') {
-    const { runNewCommand } = await import('./platform/quality/J06_scripts/脚本/新建项目.mjs');
-    const { scaffoldProjectFromTemplate, listTemplates } = await import('./platform/design-system/A10_design_system/templates/scaffold.mjs');
+    const { runNewCommand } = await import('./archive/legacy-platform/quality/J06_scripts/脚本/新建项目.mjs');
+    const { scaffoldProjectFromTemplate, listTemplates } = await import('./archive/legacy-platform/design-system/A10_design_system/templates/scaffold.mjs');
     return runNewCommand({ args: args.slice(1), rootDir, defaultRoot: rootDir, scaffoldProjectFromTemplate, listTemplates, spawnSync, nodeBin: process.execPath, path, platformDir: path.join(rootDir, 'platform') });
   }
   if (cmd === 'build') {

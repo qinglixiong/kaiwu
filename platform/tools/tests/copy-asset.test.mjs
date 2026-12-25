@@ -270,12 +270,12 @@ test('资产版本清单命中：unknown 按 asset+source 唯一解析 SemVer �
   const f = makeFixture();
   try {
     const manifest = loadAssetManifest();
-    const src = path.join(f.tmp, 'platform', 'frontend', 'shells', 'cooladmin');
+    const src = path.join(f.tmp, 'platform', 'frontend', 'layouts', 'console');
     fs.mkdirSync(src, { recursive: true });
-    fs.writeFileSync(path.join(src, 'index.mjs'), 'export const shell = "cooladmin";\n');
+    fs.writeFileSync(path.join(src, 'index.mjs'), 'export const layout = "console";\n');
     fs.writeFileSync(path.join(src, 'index.test.mjs'), 'export const tested = true;\n');
 
-    const resolved = resolveVersionFromManifest('cooladmin', 'platform/frontend/shells/cooladmin', manifest);
+    const resolved = resolveVersionFromManifest('console', 'platform/frontend/layouts/console', manifest);
     assert.equal(resolved.version, '0.1.0');
     assert.equal(resolved.admissionPass, true);
     assert.match(resolved.note, /按清单补齐 0\.1\.0/);
@@ -288,14 +288,14 @@ test('资产版本清单命中：unknown 按 asset+source 唯一解析 SemVer �
     assert.equal(provenance.version, '0.1.0');
     assert.equal(provenance.admission.versioned, true);
     assert.equal(manifestResolution.admissionPass, true);
-    assert.equal(JSON.parse(fs.readFileSync(path.join(f.frontendProject, 'assets', 'cooladmin', PROVENANCE_FILE), 'utf8')).version, '0.1.0');
+    assert.equal(JSON.parse(fs.readFileSync(path.join(f.frontendProject, 'assets', 'console', PROVENANCE_FILE), 'utf8')).version, '0.1.0');
 
     // buildProvenance 直接调用亦读取清单并写入解析结果
     const direct = buildProvenance({
-      asset: 'cooladmin',
+      asset: 'console',
       version: UNKNOWN_VERSION,
       date: '2026-12-24',
-      source: 'platform/frontend/shells/cooladmin',
+      source: 'platform/frontend/layouts/console',
       sha256: provenance.sha256,
       side: 'frontend',
       files: 2,
@@ -305,8 +305,8 @@ test('资产版本清单命中：unknown 按 asset+source 唯一解析 SemVer �
     assert.equal(direct.version, '0.1.0');
     assert.equal(direct.admission.versioned, true);
 
-    // 模拟存量凭证仍记 unknown（如 examples/standalone/assets/cooladmin）
-    const provFile = path.join(f.frontendProject, 'assets', 'cooladmin', PROVENANCE_FILE);
+    // 模拟存量凭证仍记 unknown（如历史项目凭证）
+    const provFile = path.join(f.frontendProject, 'assets', 'console', PROVENANCE_FILE);
     const legacy = { ...provenance, version: UNKNOWN_VERSION, admission: { ...provenance.admission, versioned: false } };
     fs.writeFileSync(provFile, JSON.stringify(legacy, null, 2) + '\n');
 

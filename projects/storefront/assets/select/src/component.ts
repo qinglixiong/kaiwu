@@ -1,4 +1,4 @@
-// select 能力资产 · 声明式结构入口（拷源码来自 platform/app-shell/A01_view/src/select.mjs）
+// select 能力资产 · 声明式结构入口（拷源码来自 archive/legacy-platform/app-shell/A01_view/src/select.mjs）
 // A01 视图层 · Select 标准声明式 API（与 A10 select 清单/外观同源）
 //   Select({ options: [{ value, label, disabled? }], value, size, open, disabled, invalid, label, placeholder })
 // 结构对齐 WAI-ARIA APG Combobox：触发器 role=combobox + aria-expanded，弹层 role=listbox，选项 aria-selected。

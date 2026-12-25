@@ -4,7 +4,7 @@
   "bucket": "public",
   "kind": "test-suites",
   "side": "public",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
     "checkProjectDir(dir, options?): { ok, errors, notes, assets, projectSide }",
@@ -15,10 +15,10 @@
   "dependencies": [],
   "thirdPartyDependencies": [],
   "sourceProvenance": [
-    "platform/governance/J02_docs/准入定义.json",
-    "platform/governance/J02_docs/资产版本清单.json",
-    "platform/governance/J03_rules/门禁/检查准入定义.mjs",
-    "platform/governance/J03_rules/门禁/lib/结构判定.mjs",
-    "platform/governance/J03_rules/门禁/lib/准入桶判定.mjs"
+    "platform/governance/standards/准入定义.json",
+    "platform/governance/standards/资产版本清单.json",
+    "platform/tools/admission/检查准入定义.mjs",
+    "platform/tools/admission/lib/结构判定.mjs",
+    "platform/tools/admission/lib/准入桶判定.mjs"
   ]
 }

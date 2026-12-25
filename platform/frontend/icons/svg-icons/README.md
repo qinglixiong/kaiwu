@@ -21,5 +21,5 @@ SVG 图标库（语义命名、24 网格、stroke=2、currentColor）：图标�
 
 ## 来源竖切
 
-- platform/design-system/A10_design_system/icons/index.json
-- platform/design-system/A10_design_system/icons/svg/*.svg
+- archive/legacy-platform/design-system/A10_design_system/icons/index.json
+- archive/legacy-platform/design-system/A10_design_system/icons/svg/*.svg

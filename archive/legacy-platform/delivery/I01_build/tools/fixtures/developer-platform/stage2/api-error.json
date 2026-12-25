@@ -1,0 +1,9 @@
+{
+  "schemaVersion": "kaiwu.api-error/1",
+  "error": {
+    "code": "REPOSITORY_BINDING_CONFLICT",
+    "message": "该仓库身份已绑定到其他项目或登记。",
+    "retryable": false,
+    "correlationId": "corr_fixture_001"
+  }
+}

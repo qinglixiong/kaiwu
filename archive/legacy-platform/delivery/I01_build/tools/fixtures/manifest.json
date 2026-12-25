@@ -1,0 +1,24 @@
+{
+  "schemaVersion": "kaiwu.manifest/1",
+  "roles": [
+    { "id": "clerk", "description": "门店店员" },
+    { "id": "manager", "description": "门店店长" }
+  ],
+  "modules": [
+    { "id": "orders", "required": true, "useCases": ["order.create", "order.refund", "report.daily"] }
+  ],
+  "entities": ["Order", "OrderLine"],
+  "useCases": [
+    { "id": "order.create", "module": "orders", "file": "modules/orders/order.create.mjs" },
+    { "id": "order.refund", "module": "orders", "file": "modules/orders/order.refund.mjs" },
+    { "id": "report.daily", "module": "orders", "file": "modules/orders/report.daily.mjs" }
+  ],
+  "externalServices": [
+    { "name": "外部HTTP数据端", "configKey": "DATA_API_BASE", "kind": "http-request-response" },
+    { "name": "支付服务", "configKey": "PAY_API_BASE", "kind": "http-request-response" }
+  ],
+  "dataScale": { "rows": 10000, "bytes": 1048576, "growth": "small" },
+  "consistency": { "offline": true, "realtime": false, "delivery": "at-least-once" },
+  "trustExpectation": "shared",
+  "devices": ["desktop", "shop-terminal"]
+}

@@ -21,8 +21,8 @@ Input 标准声明式输入能力：受控/非受控值、必填与格式校验�
 
 ## 来源竖切
 
-- platform/app-shell/A01_view/src/input.mjs
-- platform/app-shell/A01_view/src/standard-props.mjs
-- platform/app-shell/A01_view/src/headless/vnode.mjs
-- platform/app-shell/A01_view/src/headless/serialize.mjs
-- platform/design-system/A02_interaction/src/input.mjs
+- archive/legacy-platform/app-shell/A01_view/src/input.mjs
+- archive/legacy-platform/app-shell/A01_view/src/standard-props.mjs
+- archive/legacy-platform/app-shell/A01_view/src/headless/vnode.mjs
+- archive/legacy-platform/app-shell/A01_view/src/headless/serialize.mjs
+- archive/legacy-platform/design-system/A02_interaction/src/input.mjs

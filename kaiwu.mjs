@@ -8,7 +8,7 @@ import { createKaiwuCore } from './platform/tools/kaiwu-core.mjs';
 import { formatDiffReport } from './platform/tools/copy-asset.mjs';
 
 const repoRoot = path.dirname(fileURLToPath(import.meta.url));
-const gateEntry = path.join(repoRoot, 'platform/quality/J06_scripts/脚本/检查全部.mjs');
+const gateEntry = path.join(repoRoot, 'platform/tools/check-all.mjs');
 const core = createKaiwuCore();
 
 function usage() {
@@ -61,7 +61,7 @@ function finish(result, label) {
   return result.status;
 }
 
-/** 统一调用分层质量门，退出码与输出摘要均由 检查全部.mjs 提供 */
+/** 统一调用当前门禁链，退出码与输出摘要均由 platform/tools/check-all.mjs 提供 */
 function runGate(args, label) {
   const r = spawnSync(process.execPath, [gateEntry, ...args], { cwd: repoRoot, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
   if (r.stdout) process.stdout.write(r.stdout);

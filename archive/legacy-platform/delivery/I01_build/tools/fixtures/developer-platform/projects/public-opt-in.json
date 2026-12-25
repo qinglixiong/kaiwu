@@ -1,0 +1,27 @@
+{
+  "schemaVersion": "kaiwu.project/1",
+  "projectId": "demo-public",
+  "name": "Kaiwu Public Reference Fixture",
+  "summary": "用于验证 Public opt-in 公开索引投影的本地 fixture（非真实仓库）",
+  "platform": {
+    "baseline": "f2eaae8f896b83d2291ca59b6b226039eaa7781d",
+    "capabilities": ["design-tokens", "project-gate"]
+  },
+  "repository": {
+    "provider": "github",
+    "owner": "qinglixiong",
+    "name": "kaiwu-fixture-public"
+  },
+  "environments": [
+    { "name": "local", "purpose": "本地开发" }
+  ],
+  "publication": {
+    "optIn": true
+  },
+  "registration": {
+    "mode": "control-center",
+    "target": "owner-self-hosted"
+  },
+  "tags": ["fixture", "reference"],
+  "homepage": "https://github.com/qinglixiong/kaiwu-fixture-public"
+}

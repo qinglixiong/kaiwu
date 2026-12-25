@@ -1,5 +1,5 @@
 // 测试内存 Store：实例隔离、唯一约束、幂等、Attempt、CatalogSync、脱敏审计与原子事务提交。
-import { loadSchema, validate } from '../../../platform/delivery/I01_build/tools/validate-schemas.mjs';
+import { loadSchema, validate } from '../../shared/validate-schemas.mjs';
 
 const AUDIT_SECRET = /ghp_|github_pat_|BEGIN [A-Z ]*PRIVATE KEY|eyJ[A-Za-z0-9_-]{10,}|RTH_API_KEY\s*=/;
 const FIXED_REVISIONS = (n) => `r${n}`;

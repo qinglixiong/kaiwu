@@ -1,6 +1,6 @@
 /**
  * 项目级自包含准入判定（随 project-gate 能力包拷入项目，零平台路径依赖）。
- * 判定口径是 platform/governance/J02_docs/准入定义.json 与资产版本清单在本包打包时的冻结副本；
+ * 判定口径是 platform/governance/standards/准入定义.json 与资产版本清单在本包打包时的冻结副本；
  * 平台口径变化时通过 copy-asset 显式升级，不在运行时回读主仓。
  */
 import fs from 'node:fs';

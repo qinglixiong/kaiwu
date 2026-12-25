@@ -1,4 +1,4 @@
-// input 能力资产 · 声明式结构入口（拷源码来自 platform/app-shell/A01_view/src/input.mjs）
+// input 能力资产 · 声明式结构入口（拷源码来自 archive/legacy-platform/app-shell/A01_view/src/input.mjs）
 // A01 视图层 · Input 标准声明式 API（与 A10 input 清单/外观同源）
 //   Input({ size, type, value, placeholder, label, hint, error, disabled, readonly, invalid }, content?)
 // 只产结构 VNode：类名与 data-* 由本入口统一输出；外观在 A10 look.css，交互行为由 A02 控制器负责。

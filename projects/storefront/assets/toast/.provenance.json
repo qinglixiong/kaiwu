@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "date": "2026-12-25",
   "source": "platform/frontend/components/toast",
-  "sha256": "666b38681249743d6e05aa76dfc70bc9caef456cd9dde28e327408d84837fb40",
+  "sha256": "512f45e679eabe6175df6cc3feef7dc9bc29d029ce02c45180eb20e918b7a839",
   "side": "frontend",
   "bucket": "frontend",
   "kind": "components",

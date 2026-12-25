@@ -10,16 +10,16 @@ Kaiwu 面向多个独立项目与独立产品，提供可移植的软件能力�
 
 架构、文档与治理只认一个导航入口：
 
-- [架构与治理索引](platform/governance/J02_docs/架构与治理索引.md)
-- [仓库目录与模块职责](platform/governance/J02_docs/仓库目录与模块职责.md)
-- [文档分类、命名与维护规则](platform/governance/J02_docs/README.md)
+- [架构与治理索引](./platform/governance/architecture/%E6%9E%B6%E6%9E%84%E4%B8%8E%E6%B2%BB%E7%90%86%E7%B4%A2%E5%BC%95.md)
+- [仓库目录与模块职责](./platform/governance/architecture/%E4%BB%93%E5%BA%93%E7%9B%AE%E5%BD%95%E4%B8%8E%E6%A8%A1%E5%9D%97%E8%81%8C%E8%B4%A3.md)
+- [文档分类、命名与维护规则](./platform/governance/standards/%E6%96%87%E6%A1%A3%E8%A7%84%E8%8C%83.md)
 - [治理目录入口](platform/governance/README.md)
-- [ADR-0071：项目自治、能力资产化与 AI-Native 目标架构](platform/governance/J02_docs/adr/ADR-0071-Kaiwu项目自治能力资产化与AI-Native目标架构.md)
-- [ADR-0070：TypeScript-First 与 ESM-First 语言决策](platform/governance/J02_docs/adr/ADR-0070-TypeScript-First与ESM-First语言决策.md)
-- [ADR-0072：Node/TypeScript 工程基线](platform/governance/J02_docs/adr/ADR-0072-Node26与TypeScript71工程基线.md)
-- [TypeScript 优先语言体系与目录模块边界标准](platform/governance/J02_docs/TypeScript优先语言体系与目录模块边界目标标准.md)
-- [统一 AI 研发施工、验证与交付流程](platform/governance/J02_docs/统一AI研发施工验证与交付流程目标版.md)
-- [AI 上下文加载协议](platform/governance/J09_control_plane/加载协议.md)
+- [ADR-0071：项目自治、能力资产化与 AI-Native 目标架构](./platform/governance/decisions/ADR-0071-Kaiwu%E9%A1%B9%E7%9B%AE%E8%87%AA%E6%B2%BB%E8%83%BD%E5%8A%9B%E8%B5%84%E4%BA%A7%E5%8C%96%E4%B8%8EAI-Native%E7%9B%AE%E6%A0%87%E6%9E%B6%E6%9E%84.md)
+- [ADR-0070：TypeScript-First 与 ESM-First 语言决策](./platform/governance/decisions/ADR-0070-TypeScript-First%E4%B8%8EESM-First%E8%AF%AD%E8%A8%80%E5%86%B3%E7%AD%96.md)
+- [ADR-0072：Node/TypeScript 工程基线](./platform/governance/decisions/ADR-0072-Node26%E4%B8%8ETypeScript71%E5%B7%A5%E7%A8%8B%E5%9F%BA%E7%BA%BF.md)
+- [TypeScript 优先语言体系与目录模块边界标准](./platform/governance/standards/TypeScript%E4%BC%98%E5%85%88%E8%AF%AD%E8%A8%80%E4%BD%93%E7%B3%BB%E4%B8%8E%E7%9B%AE%E5%BD%95%E6%A8%A1%E5%9D%97%E8%BE%B9%E7%95%8C%E7%9B%AE%E6%A0%87%E6%A0%87%E5%87%86.md)
+- [统一 AI 研发施工、验证与交付流程](./platform/governance/workflows/%E7%BB%9F%E4%B8%80AI%E7%A0%94%E5%8F%91%E6%96%BD%E5%B7%A5%E9%AA%8C%E8%AF%81%E4%B8%8E%E4%BA%A4%E4%BB%98%E6%B5%81%E7%A8%8B%E7%9B%AE%E6%A0%87%E7%89%88.md)
+- [AI 上下文加载协议](./platform/governance/ai/%E5%8A%A0%E8%BD%BD%E5%8D%8F%E8%AE%AE.md)
 
 旧文档、旧目录和旧 ADR 只有在上述权威入口明确引用时才具备当前规范效力。`proposed` 是设计候选，不等于已批准；历史归档与执行回执是证据，不是规范。
 
@@ -41,13 +41,13 @@ Kaiwu 面向多个独立项目与独立产品，提供可移植的软件能力�
 | `platform/frontend/`、`platform/backend/`、`platform/public/` | 当前能力资产桶：一能力一包，带 manifest、公开契约、版本、provenance 与退出测试 |
 | `platform/tools/` | 独立产品生成器、能力资产安装/升级/卸载、CLI 核心、资产目录与源码盘点 |
 | `platform/governance/` | ADR、标准、AI 上下文、流程、技能、证据与历史归档；入口见治理目录 README |
-| `platform/contracts/`、`platform/delivery/`、`platform/quality/` 等 | 存量 15/83 实现层与质量/交付工具，作为迁移来源保留 |
+| `archive/legacy-platform/contracts/`、`archive/legacy-platform/delivery/`、`archive/legacy-platform/quality/` 等 | 存量 15/83 实现层与质量/交付工具，作为迁移来源保留 |
 | `projects/` | 本仓内参考、演示与架构验证项目（7 个），不自动代表成熟商业产品 |
 | `tooling/` | 工作区协调、公共目录构建、登记模拟器；独立生态工具，不是产品运行时依赖 |
 | `examples/` | 独立产品与迁移样板示例 |
 | `archive/` | 历史派生站点与旧结构快照（只读） |
 
-完整目录职责、边界与“新东西放哪里”见 [仓库目录与模块职责](platform/governance/J02_docs/仓库目录与模块职责.md)。
+完整目录职责、边界与“新东西放哪里”见 [仓库目录与模块职责](./platform/governance/architecture/%E4%BB%93%E5%BA%93%E7%9B%AE%E5%BD%95%E4%B8%8E%E6%A8%A1%E5%9D%97%E8%81%8C%E8%B4%A3.md)。
 
 ## 常用命令
 
@@ -90,7 +90,7 @@ node platform/tools/copy-asset.mjs --diff projects/storefront table
 - 不在没有 import/动态引用/生成器/测试/CI 消费者审计的情况下移动或删除文件；
 - 旧硬门禁由新的契约、依赖图、安全与产品自治验证逐步替代后，按批退役。
 
-当前 `main` 已包含架构收敛基线：能力资产三分桶、独立产品生成器、公共目录与登记模拟器、项目自治验证、文档入口与目录职责地图。仍未完成的部分（旧层码/生成链迁移、完整 MJS 风险清单、历史流程归位、ADR 最终语义审查）在 [架构与治理索引](platform/governance/J02_docs/架构与治理索引.md) 第 7 节登记，不得把第一轮审计或局部通过误认为全仓迁移完成。
+当前 `main` 已包含架构收敛基线：能力资产三分桶、独立产品生成器、公共目录与登记模拟器、项目自治验证、文档入口与目录职责地图。仍未完成的部分（旧层码/生成链迁移、完整 MJS 风险清单、历史流程归位、ADR 最终语义审查）在 [架构与治理索引](./platform/governance/architecture/%E6%9E%B6%E6%9E%84%E4%B8%8E%E6%B2%BB%E7%90%86%E7%B4%A2%E5%BC%95.md) 第 7 节登记，不得把第一轮审计或局部通过误认为全仓迁移完成。
 
 ## 协作与交付
 

@@ -1,6 +1,6 @@
 {
   "schema": "kaiwu.asset-version-manifest/1",
-  "note": "当前已有示例资产版本登记；合回 S82 后由清单生成器扫描 platform/frontend 全量登记。凭证 version=unknown 时按 asset+source 唯一命中补齐 SemVer，并在报告中标注「按清单补齐」。第 15 条口径：前端种类 shells 已改称 layouts；cooladmin 条为 examples/standalone 存量凭证保留的 source 锚点。",
+  "note": "平台能力资产版本登记唯一事实源：每条登记 asset/version/semver/source/side/contractSurface/removable；asset+source 唯一命中。与 platform/tools/asset-catalog.mjs 生成的能力资产目录一致。",
   "resolution": {
     "keys": [
       "asset",
@@ -9,17 +9,6 @@
     "unknownVersionNote": "按清单补齐"
   },
   "entries": [
-    {
-      "asset": "cooladmin",
-      "version": "0.1.0",
-      "semver": "0.1.0",
-      "date": "2026-12-24",
-      "source": "platform/frontend/shells/cooladmin",
-      "side": "frontend",
-      "contractSurface": true,
-      "removable": true,
-      "legacySource": true
-    },
     {
       "asset": "button",
       "version": "0.1.0",
@@ -172,9 +161,9 @@
     },
     {
       "asset": "project-gate",
-      "version": "0.1.0",
-      "semver": "0.1.0",
-      "date": "2026-12-25",
+      "version": "0.1.2",
+      "semver": "0.1.2",
+      "date": "2026-12-26",
       "source": "platform/public/test-suites/project-gate",
       "side": "public",
       "contractSurface": true,

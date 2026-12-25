@@ -23,5 +23,5 @@
 
 ## 来源竖切
 
-- platform/data/E04_persistence/tests/contract-suite.mjs
-- platform/contracts/D08_port/contracts/contract-suite.md
+- archive/legacy-platform/data/E04_persistence/tests/contract-suite.mjs
+- archive/legacy-platform/contracts/D08_port/contracts/contract-suite.md

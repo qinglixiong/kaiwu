@@ -21,7 +21,7 @@ test('能力资产目录由清单生成且当前文件一致', () => {
 test('目录包含消费侧/种类统计与已安装副本信息', () => {
   const catalog = buildAssetCatalog({ repoRoot: REPO_ROOT });
   assert.equal(catalog.summary.bySide.frontend + catalog.summary.bySide.backend + catalog.summary.bySide.public, catalog.summary.total);
-  assert.ok(catalog.entries.some((entry) => entry.asset === 'cooladmin' && entry.legacyAnchor === true));
+  assert.ok(catalog.entries.some((entry) => entry.asset === 'button'));
   assert.ok(catalog.entries.some((entry) => entry.installedIn.length > 0));
   const parsed = JSON.parse(renderCatalog(catalog));
   assert.equal(parsed.schema, 'kaiwu.capability-catalog/1');
@@ -33,9 +33,9 @@ test('源版本不一致会进入 issues', () => {
     const src = path.join(tmp, 'platform/frontend/tokens/design-tokens');
     fs.mkdirSync(src, { recursive: true });
     fs.writeFileSync(path.join(src, 'version.json'), JSON.stringify({ version: '9.9.9' }));
-    fs.mkdirSync(path.join(tmp, 'platform/governance/J02_docs'), { recursive: true });
+    fs.mkdirSync(path.join(tmp, 'platform/governance/standards'), { recursive: true });
     const manifest = { entries: [{ asset: 'design-tokens', version: '0.1.0', semver: '0.1.0', source: 'platform/frontend/tokens/design-tokens', side: 'frontend', contractSurface: true, removable: true }] };
-    fs.writeFileSync(path.join(tmp, 'platform/governance/J02_docs/资产版本清单.json'), JSON.stringify(manifest));
+    fs.writeFileSync(path.join(tmp, 'platform/governance/standards/资产版本清单.json'), JSON.stringify(manifest));
     const catalog = buildAssetCatalog({ repoRoot: tmp });
     assert.equal(catalog.summary.issues.length, 1);
     assert.match(catalog.summary.issues[0].reason, /不一致/);

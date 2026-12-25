@@ -26,8 +26,8 @@
 
 ## 来源竖切与依赖闭包
 
-- `platform/app-shell/A01_view/src/table.mjs` → `src/table.ts`
-- `platform/app-shell/A01_view/src/headless/vnode.mjs` → `src/runtime.ts`（含 `escapeHtml`）
-- `platform/app-shell/A01_view/src/headless/serialize.mjs` → `src/serialize.ts`
-- `platform/client-runtime/A05_compute/src/table/{columns,sorting,filtering}.mjs` → `src/compute-core.ts`
-- `platform/client-runtime/A05_compute/src/table/{pagination,selection,column-state,query}.mjs` → `src/compute-query.ts`
+- `archive/legacy-platform/app-shell/A01_view/src/table.mjs` → `src/table.ts`
+- `archive/legacy-platform/app-shell/A01_view/src/headless/vnode.mjs` → `src/runtime.ts`（含 `escapeHtml`）
+- `archive/legacy-platform/app-shell/A01_view/src/headless/serialize.mjs` → `src/serialize.ts`
+- `archive/legacy-platform/client-runtime/A05_compute/src/table/{columns,sorting,filtering}.mjs` → `src/compute-core.ts`
+- `archive/legacy-platform/client-runtime/A05_compute/src/table/{pagination,selection,column-state,query}.mjs` → `src/compute-query.ts`

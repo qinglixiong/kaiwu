@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { checkCatalog, REPO_ROOT } from './asset-catalog.mjs';
 import { checkAssets, loadAssetManifest } from './copy-asset.mjs';
 
-const manifest = loadAssetManifest(path.join(REPO_ROOT, 'platform/governance/J02_docs/资产版本清单.json'));
+const manifest = loadAssetManifest(path.join(REPO_ROOT, 'platform/governance/standards/资产版本清单.json'));
 const errors = [];
 const catalog = checkCatalog({ repoRoot: REPO_ROOT });
 if (!catalog.ok) errors.push('能力资产目录已漂移：运行 node platform/tools/asset-catalog.mjs 重新生成');

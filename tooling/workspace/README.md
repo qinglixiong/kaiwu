@@ -22,7 +22,7 @@ node workspace.mjs platform [--start]            # 进入/启动平台开发入�
 
 ## 独立产品 CI 设计
 
-`templates/independent-product.ci.yml` 为零平台依赖的独立产品仓库 CI 模板（build → project gate → unit/e2e tests → start smoke），验收证据见 `platform/governance/J04_skills/流程/阶段F-项目自治验证.md`。
+`templates/independent-product.ci.yml` 为零平台依赖的独立产品仓库 CI 模板（build → project gate → unit/e2e tests → start smoke），验收证据见 `platform/governance/archive/legacy-governance/流程/阶段F-项目自治验证.md`。
 
 ## 回归测试
 

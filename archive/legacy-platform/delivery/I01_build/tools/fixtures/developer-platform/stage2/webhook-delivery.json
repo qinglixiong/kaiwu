@@ -1,0 +1,11 @@
+{
+  "deliveryId": "delivery_fixture_001",
+  "event": "repository",
+  "action": "renamed",
+  "repositoryId": 1001,
+  "installationId": 9001,
+  "receivedAt": "2026-12-25T00:00:00Z",
+  "signatureValid": true,
+  "payloadHash": "52197843919a611532fb277e92ef72612f06268f4182d863fca475ec912fe36d",
+  "processingStatus": "accepted"
+}

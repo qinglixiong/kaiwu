@@ -1,4 +1,4 @@
-// Table 能力资产 · VNode 与转义（拷源码来自 platform/app-shell/A01_view/src/headless/vnode.mjs）
+// Table 能力资产 · VNode 与转义（拷源码来自 archive/legacy-platform/app-shell/A01_view/src/headless/vnode.mjs）
 // 随包自包含，不引用平台运行时；协议 01-vnode-v1。
 // A01 视图层 · 框架无关 VNode 协议（01-vnode-v1）
 //   vnode = { tag, props?, children? } | { tag: '#portal', children } | { tag: '#fragment', children }

@@ -9,7 +9,7 @@ import { parseYamlSubset } from '../yaml-subset.mjs';
 import { buildPublicCatalog, scanSecrets, DEFAULT_FIXTURES, readCurrentRelease } from '../build.mjs';
 import { evaluatePublication, projectPublicProjection, loadPlatformLicense, loadCatalogAdmissionPolicy, evaluateCatalogPublication } from '../publication-policy.mjs';
 import { loadTestTrustInputs, TEST_FIXTURES_DIR } from '../test-adapter.mjs';
-import { loadSchema, validateSchemaDefinition, validate } from '../../../platform/delivery/I01_build/tools/validate-schemas.mjs';
+import { loadSchema, validateSchemaDefinition, validate } from '../../shared/validate-schemas.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const BUILDER = path.resolve(HERE, '../build.mjs');
@@ -402,7 +402,7 @@ test('A2. 不在目录准入策略中的 AGPL-3.0-only 被拒绝（不是平台 
 test('A3. 缺失/空白/非法许可策略与目录准入策略 fail closed', () => {
   const { tmp } = tmpOut();
   try {
-    const policyDir = path.join(tmp, 'platform/governance/J08_legal');
+    const policyDir = path.join(tmp, 'platform/governance/standards');
     assert.throws(() => loadPlatformLicense({ repoRoot: tmp }), /缺失/);
     assert.throws(() => loadCatalogAdmissionPolicy({ repoRoot: tmp }), /缺失/);
     fs.mkdirSync(policyDir, { recursive: true });

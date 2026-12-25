@@ -23,7 +23,7 @@ STANDALONE_DATA_FILE=/tmp/todos.json node server.mjs   # 自选数据文件
 | 构建 | `build.mjs`，Node 24 原生类型擦除，零依赖 | 根 `package.json`、平台构建器 |
 | 契约 | `contracts/*.json` + `types.d.ts` 纯声明 | `#platform/*` 别名、平台契约层 |
 | 持久化 | 后端 `node:fs/promises` 原子写本地 JSON | `platform.lock.json`、平台数据系统 |
-| 质量门 | `node check.mjs` + `node --test tests/*.test.mjs` | `platform/quality/J06_scripts/脚本/检查全部.mjs` |
+| 质量门 | `node check.mjs` + `node --test tests/*.test.mjs` | `archive/legacy-platform/quality/J06_scripts/脚本/检查全部.mjs` |
 
 源码中不存在 `#platform/`、`shell.config`、`启动.mjs`、`platform.lock.json` 及跨出项目根的 `../..` 引用；把整个 `examples/standalone/` 目录拷到任意有 Node 24 的机器即可运行。
 
@@ -60,5 +60,5 @@ npm test          # 单测 + 端到端冒烟（自动清理临时数据与进程
 |---|---|
 | `node 启动.mjs` 统一发现与装配、改 `shell.config.mjs` 剖面 | `node server.mjs` 项目自带入口与静态服务 |
 | `platform.lock.json` 与 `#platform/*` 系统门面 | 无平台引用，契约只在项目 `contracts/` |
-| `platform/quality/J06_scripts/脚本/检查全部.mjs` 全量门禁 | `node check.mjs` 项目级五项门禁 |
+| `archive/legacy-platform/quality/J06_scripts/脚本/检查全部.mjs` 全量门禁 | `node check.mjs` 项目级五项门禁 |
 | 平台按部署形态分层、逻辑共享 | 恒定前端/后端/契约三目录，逻辑重复（AHA），平台资产拷源码留凭证 |

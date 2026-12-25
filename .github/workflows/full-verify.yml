@@ -13,8 +13,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
-      - name: 构建平台产物
-        run: node platform/delivery/I01_build/build-all.mjs
+          node-version: '26'
       - name: 全量质量门（L3）
-        run: node platform/quality/J06_scripts/脚本/检查全部.mjs --full --status
+        run: node platform/tools/check-all.mjs --full

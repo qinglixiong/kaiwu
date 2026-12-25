@@ -1,4 +1,4 @@
-// 本地 JSON 文件存储适配器（零第三方依赖），竖切自 platform/data/E04_persistence/src/json_file_store.mjs
+// 本地 JSON 文件存储适配器（零第三方依赖），竖切自 archive/legacy-platform/data/E04_persistence/src/json_file_store.mjs
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';

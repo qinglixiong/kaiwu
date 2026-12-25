@@ -21,8 +21,8 @@ Dialog 标准声明式模态对话框能力：role=dialog + aria-modal + aria-la
 
 ## 来源竖切
 
-- platform/app-shell/A01_view/src/dialog.mjs
-- platform/app-shell/A01_view/src/standard-props.mjs
-- platform/app-shell/A01_view/src/headless/vnode.mjs
-- platform/app-shell/A01_view/src/headless/serialize.mjs
-- platform/design-system/A02_interaction/src/dialog.mjs
+- archive/legacy-platform/app-shell/A01_view/src/dialog.mjs
+- archive/legacy-platform/app-shell/A01_view/src/standard-props.mjs
+- archive/legacy-platform/app-shell/A01_view/src/headless/vnode.mjs
+- archive/legacy-platform/app-shell/A01_view/src/headless/serialize.mjs
+- archive/legacy-platform/design-system/A02_interaction/src/dialog.mjs

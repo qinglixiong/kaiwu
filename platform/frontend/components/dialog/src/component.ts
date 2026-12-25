@@ -1,4 +1,4 @@
-// dialog 能力资产 · 声明式结构入口（拷源码来自 platform/app-shell/A01_view/src/dialog.mjs）
+// dialog 能力资产 · 声明式结构入口（拷源码来自 archive/legacy-platform/app-shell/A01_view/src/dialog.mjs）
 // A01 视图层 · Dialog 标准声明式 API（模态对话框）
 //   Dialog({ open, title, size, closable, footer }, bodyContent)
 // 结构对齐 WAI-ARIA APG Dialog (Modal)：role=dialog + aria-modal + aria-labelledby；

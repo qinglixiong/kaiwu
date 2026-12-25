@@ -1,4 +1,4 @@
-// Table 能力资产 · 列模型 / 排序 / 筛选纯计算（拷源码来自 platform/client-runtime/A05_compute/src/table/{columns,sorting,filtering}.mjs）
+// Table 能力资产 · 列模型 / 排序 / 筛选纯计算（拷源码来自 archive/legacy-platform/client-runtime/A05_compute/src/table/{columns,sorting,filtering}.mjs）
 // 零 DOM、零框架、零 IO；与 A05 同口径。
 // A05 端侧计算层 · Table 列模型（纯函数：零 DOM、零框架、零 IO）
 // 行业通行列定义语义（对齐 AG Grid / MUI X / TanStack Table 的公开概念）：

@@ -21,4 +21,4 @@ SQLite 文件存储适配器（node:sqlite 内置模块，零第三方依赖，�
 
 ## 来源竖切
 
-- platform/data/E04_persistence/src/sqlite_file_store.mjs
+- archive/legacy-platform/data/E04_persistence/src/sqlite_file_store.mjs

@@ -22,6 +22,6 @@
 
 ## 来源竖切
 
-- platform/design-system/A08_rendering/src/vnode-translators.mjs
-- platform/design-system/A08_rendering/src/standard-bindings.mjs
-- platform/app-shell/A01_view/src/headless/vnode.mjs
+- archive/legacy-platform/design-system/A08_rendering/src/vnode-translators.mjs
+- archive/legacy-platform/design-system/A08_rendering/src/standard-bindings.mjs
+- archive/legacy-platform/app-shell/A01_view/src/headless/vnode.mjs

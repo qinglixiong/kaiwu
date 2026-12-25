@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kaiwu.local/contracts/D08_port/registration-status.schema.json",
+  "title": "Kaiwu Registration Lifecycle Status",
+  "description": "Registration 生命周期状态视图；与 Attempt 与 CatalogSync 状态分离。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["registrationId", "instanceId", "projectId", "status", "registrationRevision", "updatedAt"],
+  "properties": {
+    "registrationId": { "type": "string", "minLength": 1 },
+    "instanceId": { "type": "string", "minLength": 1 },
+    "projectId": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,63}$" },
+    "status": { "enum": ["pending", "verifying", "verified", "retrying", "stale", "suspended", "rejected", "revoked", "archived"] },
+    "registrationRevision": { "type": "string", "minLength": 1 },
+    "updatedAt": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(Z|[+-][0-9]{2}:[0-9]{2})$" },
+    "failureCode": { "type": "string", "minLength": 1 },
+    "failureCount": { "type": "integer", "minimum": 0 }
+  }
+}

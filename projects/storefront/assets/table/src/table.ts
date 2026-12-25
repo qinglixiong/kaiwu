@@ -1,4 +1,4 @@
-// Table 能力资产 · 标准声明式入口（拷源码来自 platform/app-shell/A01_view/src/table.mjs）
+// Table 能力资产 · 标准声明式入口（拷源码来自 archive/legacy-platform/app-shell/A01_view/src/table.mjs）
 // A01 视图层 · Table 标准声明式 API（与 A10 table 清单/外观同源）
 //   Table({ columns, rows, rowKey, ... })
 // 只产结构 VNode：类名与 data-* 由本入口统一输出，项目/页面不接触底层类名；

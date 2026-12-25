@@ -51,8 +51,8 @@
 
 ## 输入与输出
 
-- Schema：`platform/contracts/D08_port/schemas/` 下的 project、registration、verification、decision、asset、catalog 等契约。
-- 声明与资产预览 fixture：`platform/delivery/I01_build/tools/fixtures/developer-platform/`。
+- Schema：`archive/legacy-platform/contracts/D08_port/schemas/` 下的 project、registration、verification、decision、asset、catalog 等契约。
+- 声明与资产预览 fixture：`archive/legacy-platform/delivery/I01_build/tools/fixtures/developer-platform/`。
 - 测试专用登记/核验 fixture：`tooling/public-catalog/test-fixtures/`。
 - 输出：`dist/catalog.json`、`dist/search-index.json`、`dist/index.html`。
 
@@ -66,7 +66,7 @@ node tooling/public-catalog/build.mjs --preview-test-adapter
 # 仅受控测试与静态预览；不代表生产信任来源
 
 node tooling/public-catalog/build.mjs --check --preview-test-adapter
-node platform/delivery/I01_build/tools/validate-schemas.mjs --ci
+node archive/legacy-platform/delivery/I01_build/tools/validate-schemas.mjs --ci
 node --test tooling/public-catalog/tests/*.test.mjs
 ```
 

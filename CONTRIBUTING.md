@@ -11,7 +11,7 @@ node kaiwu.mjs verify --integration        # L2 跨模块/契约集成（可 --a
 node kaiwu.mjs verify --full               # L3 全量，仅阶段性验收显式执行
 ```
 
-提交前钩子只做 L0 秒级检查（暂存文件密钥扫描 + JS 语法）；不需要、也不应为了普通提交跑全量门禁或七个项目全量测试。改了受管生成物时显式跑 `node kaiwu.mjs check --scope tooling` 或 `node platform/delivery/I01_build/build-all.mjs` 重建。格式立场：不引入 Prettier/ESLint；**不要提交任何密钥**——提交钩子与 L0/L3 门禁都会扫描，命中即红灯。
+提交前钩子只做 L0 秒级检查（暂存文件密钥扫描 + JS 语法）；不需要、也不应为了普通提交跑全量门禁或七个项目全量测试。改了受管生成物时显式跑 `node kaiwu.mjs check --scope tooling` 或 `node archive/legacy-platform/delivery/I01_build/build-all.mjs` 重建。格式立场：不引入 Prettier/ESLint；**不要提交任何密钥**——提交钩子与 L0/L3 门禁都会扫描，命中即红灯。
 
 ## 二、贡献授权条款（CLA，提交 PR 即视为同意）
 
@@ -56,9 +56,9 @@ git commit -s -m "feat: 说明"
 
 ## 七、提交什么最有价值
 
-1. 面向真实产品的平台能力资产（`platform/frontend`、`platform/backend`、`platform/public`，准入见 `platform/governance/J02_docs/准入定义.json`）；
+1. 面向真实产品的平台能力资产（`platform/frontend`、`platform/backend`、`platform/public`，准入见 `platform/governance/standards/准入定义.json`）；
 2. 门禁规则（能抓住一类真实事故的，比十条风格建议有用）；
-3. 独立产品体验与文档入口改进（先读 `platform/governance/J02_docs/架构与治理索引.md` 与 `platform/governance/J02_docs/仓库目录与模块职责.md`）；
+3. 独立产品体验与文档入口改进（先读 `platform/governance/architecture/架构与治理索引.md` 与 `platform/governance/architecture/仓库目录与模块职责.md`）；
 4. 文档纠错（链接失效、口径不一致）。
 
 ## 八、许可

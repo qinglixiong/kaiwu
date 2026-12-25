@@ -16,7 +16,7 @@ Kaiwu is a software production foundation for building, deploying, operating, an
 ## Authority and status
 
 1. The user's current business goal, constraints, and explicit authorization.
-2. Accepted architecture decisions and standards in platform/governance, as listed in the canonical governance index (`platform/governance/J02_docs/架构与治理索引.md`).
+2. Accepted architecture decisions and standards in platform/governance, as listed in the canonical governance index (`platform/governance/architecture/架构与治理索引.md`).
 3. The applicable product requirements and public contracts.
 4. Executable tests, CI, and observed runtime behavior as evidence of implementation.
 5. Proposed designs are plans, not effective policy until accepted.

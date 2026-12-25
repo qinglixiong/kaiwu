@@ -2,7 +2,7 @@
 
 ## 是什么
 
-试验能力隔离槽位是正式三分桶（`frontend`、`backend`、`public`）之外的独立槽位，承载未定级试验能力；它不属于任何消费侧桶，也不是对外分发的能力包目录。判定式唯一正本见 `platform/governance/J02_docs/准入定义.json` D13.experimental-slot。
+试验能力隔离槽位是正式三分桶（`frontend`、`backend`、`public`）之外的独立槽位，承载未定级试验能力；它不属于任何消费侧桶，也不是对外分发的能力包目录。判定式唯一正本见 `platform/governance/standards/准入定义.json` D13.experimental-slot。
 
 ## 准入判定
 

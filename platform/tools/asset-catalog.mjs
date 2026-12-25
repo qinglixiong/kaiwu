@@ -1,6 +1,6 @@
 /**
  * 能力资产目录生成器（轻量、零第三方依赖）。
- * 真源 = platform/governance/J02_docs/资产版本清单.json + 各能力包 .capability.json / manifest.json / version.json。
+ * 真源 = platform/governance/standards/资产版本清单.json + 各能力包 .capability.json / manifest.json / version.json。
  * 不建 Registry、不做自动解析；复制资产仍由 copy-asset 显式同步。
  */
 import fs from 'node:fs';
@@ -10,7 +10,7 @@ import { loadAssetManifest } from './copy-asset.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = path.resolve(HERE, '../..');
-export const CATALOG_REL = 'platform/governance/J02_docs/能力资产目录.json';
+export const CATALOG_REL = 'platform/governance/standards/能力资产目录.json';
 
 const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
 const toPosix = (p) => String(p).split(path.sep).join('/');
@@ -53,7 +53,7 @@ function scanInstallations(repoRoot) {
 }
 
 export function buildAssetCatalog({ repoRoot = REPO_ROOT } = {}) {
-  const manifest = loadAssetManifest(path.join(repoRoot, 'platform/governance/J02_docs/资产版本清单.json'));
+  const manifest = loadAssetManifest(path.join(repoRoot, 'platform/governance/standards/资产版本清单.json'));
   const installations = scanInstallations(repoRoot);
   const entries = [...manifest.entries]
     .map((entry) => {

@@ -21,8 +21,8 @@ Select 标准声明式下拉能力：WAI-ARIA APG Combobox 结构（role=combobo
 
 ## 来源竖切
 
-- platform/app-shell/A01_view/src/select.mjs
-- platform/app-shell/A01_view/src/standard-props.mjs
-- platform/app-shell/A01_view/src/headless/vnode.mjs
-- platform/app-shell/A01_view/src/headless/serialize.mjs
-- platform/design-system/A02_interaction/src/select.mjs
+- archive/legacy-platform/app-shell/A01_view/src/select.mjs
+- archive/legacy-platform/app-shell/A01_view/src/standard-props.mjs
+- archive/legacy-platform/app-shell/A01_view/src/headless/vnode.mjs
+- archive/legacy-platform/app-shell/A01_view/src/headless/serialize.mjs
+- archive/legacy-platform/design-system/A02_interaction/src/select.mjs

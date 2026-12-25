@@ -1,0 +1,29 @@
+{
+  "id": "G3-hotbox",
+  "tier": "G3",
+  "title": "热铁盒：静态 + 请求级云函数 + 外部 HTTP 数据端",
+  "trustModel": "shared",
+  "entry": "handler.mjs",
+  "placement": "static + request-scoped function",
+  "capabilityProfile": {
+    "compute.location": "request-server",
+    "compute.background": null,
+    "compute.cpuMs": null,
+    "compute.memoryMb": null,
+    "compute.wallClockSec": null,
+    "storage.persistent": false,
+    "storage.quota": null,
+    "storage.itemMaxBytes": null,
+    "storage.itemMaxChars": 65535,
+    "network.outbound": null,
+    "network.outboundConcurrency": null,
+    "network.subrequests": null,
+    "network.inbound": true,
+    "realtime.duplex": "server-duplex",
+    "secrets": true,
+    "artifact.maxBytes": null,
+    "render.host": "csr",
+    "browser": true
+  },
+  "note": "事实基线来自 deployment.md 与 profile-probe.mjs HOTBOX_KNOWN；null=未实测（unknown），不得当 true 判 compatible。"
+}

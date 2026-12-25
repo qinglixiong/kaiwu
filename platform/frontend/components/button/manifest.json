@@ -16,11 +16,11 @@
   "dependencies": [],
   "thirdPartyDependencies": [],
   "sourceProvenance": [
-    "platform/app-shell/A01_view/src/button.mjs",
-    "platform/app-shell/A01_view/src/headless/vnode.mjs",
-    "platform/design-system/A02_interaction/src/button.mjs",
-    "platform/design-system/A02_interaction/src/headless/core.mjs",
-    "platform/client-runtime/A03_state/src/button-state.mjs",
-    "platform/design-system/A10_design_system/components/button/default/*"
+    "archive/legacy-platform/app-shell/A01_view/src/button.mjs",
+    "archive/legacy-platform/app-shell/A01_view/src/headless/vnode.mjs",
+    "archive/legacy-platform/design-system/A02_interaction/src/button.mjs",
+    "archive/legacy-platform/design-system/A02_interaction/src/headless/core.mjs",
+    "archive/legacy-platform/client-runtime/A03_state/src/button-state.mjs",
+    "archive/legacy-platform/design-system/A10_design_system/components/button/default/*"
   ]
 }

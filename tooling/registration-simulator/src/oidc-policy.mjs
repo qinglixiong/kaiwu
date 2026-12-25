@@ -1,6 +1,6 @@
 // 纯 OIDC claims 策略：只处理已验签/规范化的 WorkflowIdentity，不实现 JWT 密码学验签。
 // 阶段 2.0.2：除逐字段 allowlist 外，强制 subject / repository / workflow_ref / ref 交叉绑定。
-import { loadSchema, validate } from '../../../platform/delivery/I01_build/tools/validate-schemas.mjs';
+import { loadSchema, validate } from '../../shared/validate-schemas.mjs';
 
 export const DEFAULT_POLICY = Object.freeze({
   issuer: 'https://token.actions.githubusercontent.com',

@@ -1,4 +1,4 @@
-// Table 能力资产 · 分页 / 行选择 / 列状态 / 查询管线纯计算（拷源码来自 platform/client-runtime/A05_compute/src/table/{pagination,selection,column-state,query}.mjs）
+// Table 能力资产 · 分页 / 行选择 / 列状态 / 查询管线纯计算（拷源码来自 archive/legacy-platform/client-runtime/A05_compute/src/table/{pagination,selection,column-state,query}.mjs）
 import { normalizeColumns, resolveColumns, computePinnedOffsets, columnValue } from './compute-core.ts';
 import { normalizeSorting, sortRows } from './compute-core.ts';
 import { normalizeColumnFilters, filterRowsByColumns, filterRowsByGlobal } from './compute-core.ts';

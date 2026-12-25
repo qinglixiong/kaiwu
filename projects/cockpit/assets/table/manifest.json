@@ -27,10 +27,10 @@
   },
   "thirdPartyDependencies": [],
   "sourceProvenance": [
-    "platform/app-shell/A01_view/src/table.mjs",
-    "platform/app-shell/A01_view/src/headless/vnode.mjs",
-    "platform/app-shell/A01_view/src/headless/serialize.mjs",
-    "platform/client-runtime/A05_compute/src/table/*.mjs"
+    "archive/legacy-platform/app-shell/A01_view/src/table.mjs",
+    "archive/legacy-platform/app-shell/A01_view/src/headless/vnode.mjs",
+    "archive/legacy-platform/app-shell/A01_view/src/headless/serialize.mjs",
+    "archive/legacy-platform/client-runtime/A05_compute/src/table/*.mjs"
   ],
   "serializationProtocol": "01-html-serialize-v1",
   "interactionModel": "data-* 事件委托钩子（data-sort-field / data-page-action / data-row-select / data-select-all）"

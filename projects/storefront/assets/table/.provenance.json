@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "date": "2026-12-25",
   "source": "platform/frontend/components/table",
-  "sha256": "61a927421c5f7b4c61744f83926fbf23534b26fb218eb15cb72dea674b8173f6",
+  "sha256": "3c5f0e5d0ec24883791953b2b02a3b49930c10c4b1d7b6b7b6106585187aa0e8",
   "side": "frontend",
   "bucket": "frontend",
   "kind": "components",

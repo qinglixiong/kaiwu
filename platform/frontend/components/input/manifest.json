@@ -24,11 +24,11 @@
   },
   "thirdPartyDependencies": [],
   "sourceProvenance": [
-    "platform/app-shell/A01_view/src/input.mjs",
-    "platform/app-shell/A01_view/src/standard-props.mjs",
-    "platform/app-shell/A01_view/src/headless/vnode.mjs",
-    "platform/app-shell/A01_view/src/headless/serialize.mjs",
-    "platform/design-system/A02_interaction/src/input.mjs"
+    "archive/legacy-platform/app-shell/A01_view/src/input.mjs",
+    "archive/legacy-platform/app-shell/A01_view/src/standard-props.mjs",
+    "archive/legacy-platform/app-shell/A01_view/src/headless/vnode.mjs",
+    "archive/legacy-platform/app-shell/A01_view/src/headless/serialize.mjs",
+    "archive/legacy-platform/design-system/A02_interaction/src/input.mjs"
   ],
   "serializationProtocol": "01-html-serialize-v1",
   "interactionModel": "可选轻量客户端行为适配器（src/behavior.ts）；静态 HTML 输出不自带事件绑定"

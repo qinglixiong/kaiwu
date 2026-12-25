@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "date": "2026-12-25",
   "source": "platform/frontend/components/input",
-  "sha256": "bad462e1691cbb65c697dd14f7943245d82da891aa657350c63251043f5b0a04",
+  "sha256": "212d4512b005e159a9d68e022fd35186c910eb8e0168fdbd35766b61e7a6e99b",
   "side": "frontend",
   "bucket": "frontend",
   "kind": "components",

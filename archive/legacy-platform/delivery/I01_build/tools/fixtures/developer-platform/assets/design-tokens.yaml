@@ -1,0 +1,36 @@
+schemaVersion: kaiwu.asset/1
+assetId: design-tokens
+name: Design Tokens
+type: UI
+version: 0.1.0
+status: active
+summary: 设计令牌与 CSS 变量解析能力（阶段 1 fixture，映射现有 design-tokens@0.1.0）
+maintainer: qinglixiong
+source:
+  repository: qinglixiong/kaiwu
+  path: platform/frontend/tokens/design-tokens
+  commit: f2eaae8f896b83d2291ca59b6b226039eaa7781d
+license:
+  spdx: AGPL-3.0-only
+  notice: NOTICE
+  copyright: Copyright (C) 2026 qinglixiong
+contractVersion: 0.1.0
+runtimeCompat:
+  - node>=22
+  - browser
+dependencies: []
+delivery:
+  mode: source-copy
+  install: node platform/tools/copy-asset.mjs platform/frontend/tokens/design-tokens --project <project>
+  verifyCommand: node --test platform/frontend/tokens/design-tokens/tests/*.test.mjs
+verification:
+  command: node --test platform/frontend/tokens/design-tokens/tests/*.test.mjs
+  contractTests:
+    - tests/tokens.test.mjs
+    - tests/uninstall.test.mjs
+upgrade:
+  policy: explicit-sync
+  diffCommand: node platform/tools/copy-asset.mjs --diff <project> design-tokens
+exit:
+  uninstallCommand: node platform/tools/copy-asset.mjs --uninstall <project> design-tokens --apply
+  dataImpact: 仅删除项目本地 assets/design-tokens 副本，平台源与项目业务数据不变

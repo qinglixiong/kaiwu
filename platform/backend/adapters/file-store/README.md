@@ -21,4 +21,4 @@
 
 ## 来源竖切
 
-- platform/data/E04_persistence/src/json_file_store.mjs
+- archive/legacy-platform/data/E04_persistence/src/json_file_store.mjs
