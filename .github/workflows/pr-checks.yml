@@ -72,6 +72,10 @@ jobs:
             exit 1
           fi
           node platform/delivery/I04_artifact/src/lockfile.mjs --check
+      - name: Validate legacy software catalog generator and projection
+        run: |
+          node --check platform/delivery/I01_build/generators/software-catalog/build.mjs
+          node platform/delivery/I01_build/generators/software-catalog/build.mjs --check
       - name: PR 必需新增测试套件（workspace / autonomy / uninstall / public-catalog / schema）
         run: >-
           node --test
