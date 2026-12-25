@@ -1,9 +1,9 @@
 {
   "platform": {
     "catalogSchema": "software-catalog/2",
-    "commit": "c2e45ed60cfdebce24e656173c2c7eb8e8ef8d25",
+    "commit": "3eb1fef5b37035bcb445c668ce2403990832889c",
     "name": "kaiwu",
-    "sourceDigest": "21c6fc0595fee9df806944b5e943f95f34d779194f011984d8a2e758629a3995",
+    "sourceDigest": "fff7fe77b0240cfbfb0ec4d58197d1aaf757191f4aaf00a1cc1b39058a2c956d",
     "version": "0.0.0"
   },
   "schema": "kaiwu.platform-lock/2",
@@ -45,13 +45,13 @@
       "version": "1.0.0"
     },
     {
-      "contentDigest": "04dda9f724b41395d8e1e3c92047015dcac85b1b8e84604a890c2c6286ba913c",
+      "contentDigest": "4807a00b541305234b55f3ada67ace4a0d720ae59dc8e3ef23d4c44ce4393d00",
       "lifecycle": "production",
       "name": "delivery",
       "version": "1.0.0"
     },
     {
-      "contentDigest": "8ed4535086f0318c38ebbd6beee2241689891e39e3757b20134b4a2d1e2020cb",
+      "contentDigest": "fb18fe334c0b3cea4240428b6b3a2a21672b52b98153c3c9ef1f8750e13d8a95",
       "lifecycle": "production",
       "name": "design-system",
       "version": "1.0.0"
@@ -63,7 +63,7 @@
       "version": "0.1.0"
     },
     {
-      "contentDigest": "3434500aaeb178d5e52d9ae2cd03f8e41e6e7eac4830d6a21073555724ae6739",
+      "contentDigest": "df4b571924a158df9502bcc35fde5cfe4f143a2708a48e4ea6b809878bdcd73b",
       "lifecycle": "production",
       "name": "governance",
       "version": "1.0.0"
@@ -87,7 +87,7 @@
       "version": "0.1.0"
     },
     {
-      "contentDigest": "fc7e43508a9118166ecc4b1d4359fd124c09f0e66a980537c7ae206d32ece2a6",
+      "contentDigest": "2ae3cdd5896f80acbf32a4c5f5b1f106d06c0ccd68e2fed08cf2dc5da0055e98",
       "lifecycle": "production",
       "name": "quality",
       "version": "1.0.0"

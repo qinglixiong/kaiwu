@@ -9,7 +9,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { derivedOut } from '../../../quality/J06_scripts/脚本/lib/derived-project.mjs';
 import { loadManifests, scanProjectViolations, projectRuleZh } from './lib/component-registry.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -67,78 +66,53 @@ if (r.status !== 0) {
   errors.push(`组件展台生成物过期或不一致（跑 node platform/delivery/I01_build/generators/component-workbench/build.mjs 重建）：${(r.stderr || r.stdout || '').trim().split('\n')[0] || '未知错误'}`);
 }
 
-/* 3) 派生验收台：组件展台作为导航片（workbench）提供单壳视图 + 侧栏分组入口 + 每组件详情分片；旧每组件独立视图必须清零 */
-const siteOut = derivedOut(repoRoot);
-const outFile = siteOut ? path.join(siteOut, 'index.html') : '';
-if (!outFile || !fs.existsSync(outFile)) {
-  errors.push('派生验收项目产物缺失：projects/<id>/out/index.html（需用 derived-project/build.mjs 重建）');
+/* 3) 组件展台单壳（派生验收台退役后直接校验生成器产物，ADR-0066）：
+   单壳入口 + 每组件详情路由分片 + 主区不自带第二套导航；旧每组件独立展台路径必须清零 */
+const wbDir = path.join(skeleton, 'design-system/A10_design_system/dist/workbench');
+const wbIndex = path.join(wbDir, 'index.html');
+const CATALOG = 'platform/design-system/A10_design_system/~组件展台';
+if (!fs.existsSync(wbIndex)) {
+  errors.push('组件展台产物缺失：platform/design-system/A10_design_system/dist/workbench/index.html（跑 node platform/delivery/I01_build/generators/component-workbench/build.mjs 重建）');
 } else {
-  const out = fs.readFileSync(outFile, 'utf8');
-  const catalogPath = 'platform/design-system/A10_design_system/~组件展台';
-  let data = null;
-  try {
-    const m = out.match(/window\.__CONSOLE__=(\{[\s\S]*?\});<\/script>/);
-    data = m ? JSON.parse(m[1]) : null;
-  } catch {
-    data = null;
+  const indexHtml = fs.readFileSync(wbIndex, 'utf8');
+  /* 导航唯一入口：组件树归验收台侧栏（导航片树），展台主区不得自带侧栏/第二套菜单 */
+  if (/class="wb-side"|data-wb-nav|class="wb-nav/.test(indexHtml)) {
+    errors.push('组件展台主区自带导航（wb-side / wb-nav）：导航必须归验收台统一侧栏，内容区不放第二套菜单');
   }
-  if (!data) {
-    errors.push('派生验收项目产物无法解析 __CONSOLE__ 数据块');
+  const rm = indexHtml.match(/window\.__WB_ROUTES__=(\{[\s\S]*?\});<\/script>/);
+  if (!rm) {
+    errors.push('组件展台单壳缺路由表 window.__WB_ROUTES__（详情页无从加载）');
   } else {
-    if (!data.content || !data.content[catalogPath]) errors.push(`派生验收项目缺组件展台单壳视图：${catalogPath}`);
-    const wbSlice = (data.slices || []).find((s) => s.id === 'workbench');
-    if (!wbSlice || !wbSlice.nodes.some((n) => n.p === catalogPath)) {
-      errors.push('侧栏缺组件展台导航片分组入口（应来自导航片契约 workbench）');
-    }
-    const chunkDir = path.join(siteOut, 'chunks');
-    const packByChunk = new Map();
-    for (const id of data.chunks || []) {
+    let routes = {};
+    try { routes = JSON.parse(rm[1]); } catch { errors.push('组件展台路由表不是合法 JSON'); }
+    const chunkDir = path.join(wbDir, 'data/chunks');
+    const packCache = new Map();
+    const loadPack = (id) => {
+      if (packCache.has(id)) return packCache.get(id);
       const f = path.join(chunkDir, `${id}.js`);
-      if (!fs.existsSync(f)) continue;
-      const code = fs.readFileSync(f, 'utf8');
-      const idx = code.indexOf(']=');
-      if (idx === -1) continue;
-      try { packByChunk.set(id, JSON.parse(code.slice(idx + 2, -1))); } catch { /* 结构错误由检查验收台报 */ }
-    }
-    let workbenchHtml = '';
-    for (const pack of packByChunk.values()) {
-      if (pack[catalogPath] && typeof pack[catalogPath].html === 'string') workbenchHtml = pack[catalogPath].html;
-    }
-    if (!workbenchHtml) {
-      errors.push('派生项目分片中找不到组件展台视图内容（需重建）');
-    } else {
-      /* 导航唯一入口：组件树归验收台侧栏（导航片树），组件展台文档主区不得自带侧栏/导航（同类反模式严格限制） */
-      if (/class="wb-side"|data-wb-nav|class="wb-nav/.test(workbenchHtml)) {
-        errors.push('组件展台文档主区自带导航（wb-side / wb-nav）：导航必须归验收台统一侧栏，内容区不放第二套菜单');
+      let pack = null;
+      if (fs.existsSync(f)) {
+        const code = fs.readFileSync(f, 'utf8');
+        const open = code.indexOf('=', code.indexOf('__KAIWU_CHUNKS__['));
+        try { pack = JSON.parse(code.slice(open + 1)); } catch { pack = null; }
       }
-      const rm = workbenchHtml.match(/window\.__WB_ROUTES__=(\{[\s\S]*?\});<\/script>/);
-      if (!rm) {
-        errors.push('组件展台单壳视图缺路由表 window.__WB_ROUTES__');
-      } else {
-        let routes = {};
-        try { routes = JSON.parse(rm[1]); } catch { errors.push('组件展台路由表不是合法 JSON'); }
-        for (const entry of entries) {
-          const key = `${entry.component}/${entry.recipe}`;
-          const route = routes[key];
-          if (!route || !route.chunk) {
-            errors.push(`组件展台缺组件详情路由：${key}`);
-            continue;
-          }
-          const pack = packByChunk.get(route.chunk);
-          if (!pack || !pack[key] || typeof pack[key].html !== 'string') {
-            errors.push(`组件展台缺详情分片：${key}（${route.chunk}.js）`);
-          }
-        }
-      }
-    }
+      packCache.set(id, pack);
+      return pack;
+    };
     for (const entry of entries) {
-      const legacy = `platform/design-system/A10_design_system/components/${entry.component}/${entry.recipe}/~展台`;
-      const legacyNode = (data.slices || []).some((s) => s.nodes.some((n) => n.p === legacy));
-      if ((data.content && data.content[legacy]) || legacyNode) {
-        errors.push(`派生验收项目仍存在每组件独立展台视图：${legacy}；应统一为 ${catalogPath}#component=${entry.component}/${entry.recipe}`);
+      const key = `${entry.component}/${entry.recipe}`;
+      const route = routes[key];
+      if (!route || !route.chunk) {
+        errors.push(`组件展台缺组件详情路由：${key}`);
+        continue;
       }
-      if (workbenchHtml.includes(`components/${entry.component}/${entry.recipe}/~展台`)) {
-        errors.push(`组件展台单壳内容仍引用旧每组件路径：${entry.component}/${entry.recipe}`);
+      const pack = loadPack(route.chunk);
+      if (!pack || !pack[key] || typeof pack[key].html !== 'string') {
+        errors.push(`组件展台缺详情分片：${key}（data/chunks/${route.chunk}.js）`);
+        continue;
+      }
+      if (pack[key].html.includes(`components/${entry.component}/${entry.recipe}/~展台`)) {
+        errors.push(`组件展台单壳内容仍引用旧每组件路径：${key}；应统一为 ${CATALOG}#component=${key}`);
       }
     }
   }

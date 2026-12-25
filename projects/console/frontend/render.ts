@@ -76,9 +76,10 @@ function renderSlice(model: ViewModel): string {
 
 export function renderPage(model: ViewModel): string {
   const nav = model.slices.map((s) => `<button type="button" class="nav-item ${s.id === model.slice ? 'active' : ''}" data-slice="${s.id}">${esc(s.title)}${s.metadataOnly ? ' <small>仅元数据</small>' : ''}</button>`).join('');
-  return `<header class="page__header"><span class="brand">开物 Kaiwu · 验收台</span><span class="meta">独立静态布局版</span></header>
-    <div class="app-body"><nav class="page__nav">${nav}</nav>
-    <main class="page__main">${model.banner ? `<p class="notice">${esc(model.banner)}</p>` : ''}
+  return `<a class="skip-link" href="#main">跳到主内容</a>
+    <header class="page__header"><h1 class="brand">开物 Kaiwu · 验收台</h1><span class="meta">独立静态布局版</span></header>
+    <div class="app-body"><nav class="page__nav" aria-label="验收台分区">${nav}</nav>
+    <main class="page__main" id="main">${model.banner ? `<p class="notice">${esc(model.banner)}</p>` : ''}
     ${model.error ? `<p class="error" role="alert">${esc(model.error)}</p>` : ''}
     ${renderSlice(model)}</main></div>`;
 }

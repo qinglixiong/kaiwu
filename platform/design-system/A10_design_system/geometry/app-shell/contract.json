@@ -1,21 +1,17 @@
 {
-  "$description": "应用外壳几何唯一真源：数值必须由 bindings 指向的验收台手写壳私有变量（--cr-*）解析得出，契约与壳不得各写一套",
+  "$description": "应用外壳几何唯一真源：数值必须能由 bindings 指向的壳私有变量解析得出，契约与壳不得各写一套。派生静态站退役（ADR-0066）后，几何锚定到现行 console 壳（A10 shells/console/src/geometry.mjs + look.css 的 --sh-* 镜像）。",
   "surface": "app-shell",
-  "topbarHeight": 56,
-  "sidebarWidth": 240,
-  "contentMaxWidth": 1200,
-  "pagePadding": 24,
+  "topbarHeight": 30,
+  "sidebarWidth": 232,
+  "pagePadding": 12,
   "breakpoints": {
-    "md": 768,
-    "lg": 1024
+    "md": 768
   },
-  "notes": "数值单位 px；bindings 指验收台手写壳 shell.css 顶部声明的 --cr-* 私有变量，值与本契约逐一对应",
+  "notes": "数值单位 px；topbarHeight=顶栏行高（--sh-row-h）、sidebarWidth=左栏默认宽（--sh-rail-w）、pagePadding=内容区内边距（--sh-content-inset）、breakpoints.md=抽屉断点（--sh-breakpoint）。数值唯一源是 shells/console/src/geometry.mjs。内容区不设最大宽（列宽由行容器与数据表固定格式控制，见 R15），因此不含 contentMaxWidth。",
   "bindings": {
-    "topbarHeight": "--cr-topbar-height",
-    "sidebarWidth": "--cr-sidebar-width",
-    "contentMaxWidth": "--cr-content-max",
-    "pagePadding": "--cr-page-padding",
-    "breakpoints.md": "--cr-breakpoint-md",
-    "breakpoints.lg": "--cr-breakpoint-lg"
+    "topbarHeight": "--sh-row-h",
+    "sidebarWidth": "--sh-rail-w",
+    "pagePadding": "--sh-content-inset",
+    "breakpoints.md": "--sh-breakpoint"
   }
 }

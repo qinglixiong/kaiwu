@@ -9,7 +9,9 @@
     * { box-sizing: border-box; }
     body { margin: 0; font: 14px/1.55 system-ui, -apple-system, "PingFang SC", sans-serif; background: var(--bg); color: var(--text); }
     .page__header { display: flex; align-items: center; gap: 16px; padding: 12px 24px; background: var(--surface); border-bottom: 1px solid var(--line); }
-    .brand { font-weight: 700; color: var(--brand); }
+    h1.brand { margin: 0; font-size: 16px; font-weight: 700; color: var(--brand); }
+    .skip-link { position: absolute; left: -999px; top: 8px; z-index: 10; padding: 8px 14px; border-radius: 6px; background: var(--brand); color: #fff; text-decoration: none; }
+    .skip-link:focus { left: 12px; }
     .app-body { display: grid; grid-template-columns: 200px 1fr; min-height: calc(100vh - 54px); }
     .page__nav { padding: 14px 10px; background: var(--surface); border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; }
     .nav-item { text-align: left; padding: 8px 12px; border: 0; border-radius: 6px; background: transparent; cursor: pointer; font: inherit; }

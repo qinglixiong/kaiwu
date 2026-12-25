@@ -32,7 +32,7 @@
     },
     {
       "title": "五之二、预览（不归本层，只定引用口径）",
-      "body": "- A10 只产**资产与规格**：`tokens/generated/*.css`、组件 `look.css`、`icons/`。预览与派生验收台由地基生成器与派生项目承载（`platform/delivery/I01_build/generators/derived-project` + `projects/console`），文档见其 `README.md`。\n- A10 对下游的唯一承诺：预览页只引 `tokens/generated/*.css` 与组件 `look.css`，**不读 `*.json` 源文件**；JSON 改动必须重跑生成链，手改产物会被覆盖。"
+      "body": "- A10 只产**资产与规格**：`tokens/generated/*.css`、组件 `look.css`、`icons/`。组件展台由 `delivery/I01_build/generators/component-workbench` 生成到 `design-system/A10_design_system/dist/workbench/`；验收台界面由 `projects/console` 自包含应用承载（派生静态站已按 ADR-0066 退役）。\n- A10 对下游的唯一承诺：预览页只引 `tokens/generated/*.css` 与组件 `look.css`，**不读 `*.json` 源文件**；JSON 改动必须重跑生成链，手改产物会被覆盖。"
     },
     {
       "title": "六、图标",

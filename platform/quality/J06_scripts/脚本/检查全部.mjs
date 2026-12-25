@@ -22,7 +22,6 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { derivedOut, derivedSite } from './lib/derived-project.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../../..');
@@ -110,9 +109,6 @@ const steps = [
   ['无头组件行为与宿主等价测试', ['--test', 'design-system/A02_interaction/tests/headless-controllers.test.mjs', 'app-shell/A01_view/tests/headless-render.test.mjs', 'design-system/A08_rendering/tests/hosts.test.mjs', 'design-system/A08_rendering/tests/render-parity.test.mjs'], 'A08'],
   ['对比度（WCAG AA）', ['quality/J06_scripts/脚本/检查对比度.mjs'], 'A10'],
   ['图标结构', ['governance/J03_rules/门禁/检查图标.mjs'], 'A10'],
-  ['验收台产物一致', ['governance/J03_rules/门禁/检查验收台.mjs', '--strict'], 'J10'],
-  ['派生站点发布链路闭环', ['governance/J03_rules/门禁/检查发布链路.mjs'], 'J10'],
-  ['派生站点发布预检负例', ['--test', 'developer-portal/J10_console/tests/release-preflight.test.mjs'], 'J10'],
   ['构建脚本登记', ['governance/J03_rules/门禁/检查构建脚本.mjs'], 'I01'],
   ['规则与门禁可追溯', ['governance/J03_rules/门禁/检查规则追溯.mjs'], 'J03'],
   ['度量标准与门禁设计口径（R-GOV-27）', ['governance/J03_rules/门禁/检查度量口径.mjs'], 'J03'],
@@ -149,7 +145,6 @@ const steps = [
   ['壳体基线套层内测试', ['--test', 'design-system/A10_design_system/shells/console/tests/shell.test.mjs'], 'A10'],
   ['cool-admin 外观套壳体层内测试', ['--test', 'design-system/A10_design_system/shells/cooladmin/tests/shell.test.mjs'], 'A10'],
   ['A10 设计系统 S31 槽位层内测试', ['--test', 'design-system/A10_design_system/tests/s31-slots.test.mjs'], 'A10'],
-  ['验收台壳变体（驾驶舱五区第二套壳）', ['--test', 'quality/I03_test/tests/shell-variants.test.mjs'], 'J10'],
   /* Wave1 层内测试已接回（2026-12-20 工人四分支合并后，干净检出可跑通）；清单见 流程/wave1-接线清单.md */
   ['E01 仓储层内测试', ['--test', 'data/E01_repository/tests/repository.test.mjs'], 'E01'],
   ['E02 ORM层内测试', ['--test', 'data/E02_orm/tests/orm.test.mjs'], 'E02'],
@@ -161,7 +156,6 @@ const steps = [
   ['dependency-graph 生成器层内测试', ['--test', 'delivery/I01_build/generators/dependency-graph/tests/dependency-graph.test.mjs'], 'I01'],
   ['交付产物分段/两段部署/发布台账层内测试', ['--test', 'delivery/I01_build/tests/artifact-layout.test.mjs', 'delivery/I05_deploy/tests/target-plan.test.mjs', 'delivery/I07_release/tests/release-log.test.mjs'], 'I07'],
   ['平台依赖锁一致性测试', ['--test', 'delivery/I04_artifact/tests/lockfile.test.mjs'], 'I04'],
-  ['门户矩阵视图层内测试', ['--test', 'delivery/I01_build/generators/derived-project/tests/portal-views.test.mjs', 'developer-portal/J10_console/tests/portal-matrix-views.test.mjs'], 'J10'],
   ['recipes 生成器层内测试', ['--test', 'delivery/I01_build/generators/recipes/tests/recipes.test.mjs'], 'I01'],
   ['黄金路径配方门禁测试', ['--test', 'quality/I03_test/tests/recipes.test.mjs'], 'J03'],
   ['业务装配套试点示例端到端', ['--test', '../projects/crud-kit/tests/contract.test.mjs', '../projects/crud-kit/tests/e2e.test.mjs'], 'I03'],
@@ -226,6 +220,8 @@ const steps = [
    不做任何测试断言放宽，仅按环境分层：CI（CI=true）或手动 --heavy 同步强跑；本地日常全量不因此被整树复制拖死。 */
 const CI_HEAVY_STEPS = [
   ['产物可复现', ['governance/J03_rules/门禁/检查可复现.mjs'], 'J10'],
+  ['派生站点退役登记', ['governance/J03_rules/门禁/检查验收台.mjs'], 'J10'],
+  ['仓库入口与发布退役边界', ['governance/J03_rules/门禁/检查发布链路.mjs'], 'J10'],
   ['构建与交付模型多拓扑构建测试（CI/重型）', ['--test', 'quality/I03_test/tests/build-model.test.mjs'], 'I04'],
   ['交付清单与主题切换构建测试（CI/重型）', ['--test', 'quality/I03_test/tests/delivery-manifest.test.mjs', 'quality/I03_test/tests/theme-switch-smoke.test.mjs'], 'I03'],
 ];
@@ -234,7 +230,6 @@ const CI_HEAVY_STEPS = [
 const HEURISTIC_STEPS = [
   ['书写规范（基线只减不增）', ['governance/J03_rules/门禁/检查书写规范.mjs'], '*'],
   ['节奏（间距/字号/行高）', ['quality/J06_scripts/脚本/检查节奏.mjs'], 'A10'],
-  ['壳槽位节奏', ['governance/J03_rules/门禁/检查壳节奏.mjs'], 'J10'],
 ];
 
 /* 非阻塞反馈通道（投递-消费）：开发态立即返回，检查异步执行，结果幂等落地，异常才提示。
@@ -297,7 +292,7 @@ if (process.argv.includes('--status-report')) {
 function rebuild() {
   /* 即使 --quiet 也透传重建进度到 stderr，避免提交钩子长时间零输出看起来像卡死 */
   const rebuildStdio = quiet ? ['ignore', 'pipe', 'inherit'] : 'inherit';
-  console.error('▶ 重建生成物（build-all + derived-project）…');
+  console.error('▶ 重建生成物（build-all）…');
   /* 只调编排入口：它扫 generators 下各包的 config.json 排依赖序，不认具体产物名 */
   const r = spawnSync(process.execPath, [path.join(root, BUILD_DIR, 'build-all.mjs')], {
     cwd: root,
@@ -308,9 +303,6 @@ function rebuild() {
     console.error('✗ 重建失败：I01 build-all.mjs');
     process.exit(1);
   }
-  const repoRoot = path.resolve(root, '..');
-  const derivedScript = path.join(root, 'delivery/I01_build/generators/derived-project/build.mjs');
-  spawnSync(process.execPath, [derivedScript], { cwd: repoRoot, stdio: rebuildStdio, timeout: STEP_TIMEOUT });
   console.error('✓ 重建生成物完成');
 }
 
@@ -576,13 +568,6 @@ if (writeStatus && !fastMode) {
 
   /* 状态必须可证新鲜：把当前产物的构建指纹一并写入，界面指纹不一致就视为过期，不显示状态 */
   let artifactStamp = null;
-  const repoRoot = path.resolve(root, '..');
-  const siteOut = derivedOut(repoRoot);
-  const outHtml = path.join(siteOut || root, 'index.html');
-  if (fs.existsSync(outHtml)) {
-    const m = fs.readFileSync(outHtml, 'utf8').match(/"stamp":"(c-[0-9a-f]{7})"/);
-    if (m) artifactStamp = m[1];
-  }
 
   /* 密钥位：只报"有没有、在哪、什么时候"，永不报值；清单来自 I05 部署清单 */
   const secrets = [];
@@ -640,19 +625,11 @@ if (writeStatus && !fastMode) {
     layers,
   };
   const statusRepoRoot = path.resolve(root, '..');
-  const statusOutDir = derivedOut(statusRepoRoot) || path.join(statusRepoRoot, 'projects');
-  const out = path.join(statusOutDir, 'status.json');
+  /* 派生静态站点退役后，检查状态只作本机运行态（platform/.local 已 gitignore），不再写进任何可发布产物 */
+  const out = path.join(root, '.local/status.json');
   fs.mkdirSync(path.dirname(out), { recursive: true });
-  /* status.json 是运行态上传元数据，紧凑写入以节省整站上传预算 */
   fs.writeFileSync(out, JSON.stringify(status));
   console.log(`\n已写出检查状态：${path.relative(statusRepoRoot, out)}`);
-  /* 状态写入改变了派生产物输入：同一进程内立刻重建，消除「--status 后再跑一遍全量」的往返 */
-  const derivedBuild = path.join(root, 'delivery/I01_build/generators/derived-project/build.mjs');
-  const rb = spawnSync(process.execPath, [derivedBuild], {
-    cwd: statusRepoRoot, stdio: quiet ? 'pipe' : 'inherit', timeout: STEP_TIMEOUT,
-  });
-  if (rb.status !== 0) console.error('✗ --status 后重建派生产物失败，请手动重跑 derived-project/build.mjs');
-  else console.log('✓ 已同步重建派生产物（无需再跑第二遍全量）');
 }
 
 const advisoryBad = results.filter((s) => s && !s.ok && ADVISORY_NAMES.has(s.name)).length;

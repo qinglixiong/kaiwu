@@ -358,10 +358,10 @@
   "consoleReview": {
     "role": "验收台默认外观（J10 手写壳四文件，独立壳套；不得合并或重画）",
     "sourceSha256": {
-      "platform/delivery/I01_build/generators/derived-project/shell/index.template.html": "2a8d002dfc5be7c259ac7594fd595362613dbc9572e7f21b236f3d8b1cd4da59",
-      "platform/delivery/I01_build/generators/derived-project/shell/shell.css": "40fbd75765ad9d3f30770ebe67c56943692164870d137067056043ce5f6baf3f",
-      "platform/delivery/I01_build/generators/derived-project/shell/shell.js": "0436a6ac2a8fb8ee49d15c319d7709598c3b0139a5665c48c8d2387058a5a4cc",
-      "platform/delivery/I01_build/generators/derived-project/shell/view.css": "59d94879406d8c79311d9da61a20038fcf89768eceb2eb910aed8eed0b750e1f"
+      "archive/2026-12-layered-console/shell/index.template.html": "2a8d002dfc5be7c259ac7594fd595362613dbc9572e7f21b236f3d8b1cd4da59",
+      "archive/2026-12-layered-console/shell/shell.css": "40fbd75765ad9d3f30770ebe67c56943692164870d137067056043ce5f6baf3f",
+      "archive/2026-12-layered-console/shell/shell.js": "0436a6ac2a8fb8ee49d15c319d7709598c3b0139a5665c48c8d2387058a5a4cc",
+      "archive/2026-12-layered-console/shell/view.css": "59d94879406d8c79311d9da61a20038fcf89768eceb2eb910aed8eed0b750e1f"
     },
     "layoutTokens": {
       "layout-topbar-height": "var(--size-56)",
@@ -501,7 +501,10 @@
         "default"
       ],
       "note": "当前无 appearance 机制"
-    }
+    },
+    "status": "retired",
+    "retiredBy": "ADR-0066",
+    "retiredNote": "验收台派生静态壳（四文件：index.template.html / shell.css / shell.js / view.css）随派生站点退役，原位置 platform/delivery/I01_build/generators/derived-project/shell/；文件原样归档到 archive/2026-12-layered-console/shell/，sha256 不变，恢复步骤见 platform/governance/J04_skills/流程/派生站点退役与恢复说明.md。现行验收台外观由 projects/console 自包含应用提供。"
   },
   "retiehe": {
     "role": "热铁盒工作台壳（参考本地热铁盒项目积木台；只内化壳结构，不复制颜色/FontAwesome/业务 DockBar）",

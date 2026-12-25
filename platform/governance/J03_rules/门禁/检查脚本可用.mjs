@@ -39,9 +39,9 @@ const postHook = path.join(root, '..', '.githooks/post-commit');
 if (!fs.existsSync(postHook)) errors.push('缺少 .githooks/post-commit：找不到"发布只走 CI"的声明（R-GOV-04）');
 else {
   const src = fs.readFileSync(postHook, 'utf8');
-  if (!/LOCAL_PUBLISH/.test(src)) errors.push('.githooks/post-commit 缺少 LOCAL_PUBLISH 开关：本地与 CI 会互相覆盖');
-  if (!/发布验收台\.mjs/.test(src)) errors.push('.githooks/post-commit 没有保留应急发布入口（LOCAL_PUBLISH=1 时调用 发布验收台.mjs）');
-  if (!/--if-changed/.test(src)) errors.push('.githooks/post-commit 的应急发布缺少 --if-changed');
+  /* 派生站点发布已退役（ADR-0066）：钩子只提示、不发布，也不再有 LOCAL_PUBLISH 应急开关 */
+  if (/LOCAL_PUBLISH|发布验收台\.mjs|发布预检\.mjs/.test(src)) errors.push('.githooks/post-commit 仍在触发已退役的本地发布：发布已无通道（ADR-0066）');
+  if (!/发布已退役|ADR-0066/.test(src)) errors.push('.githooks/post-commit 缺少「发布已退役」声明：提交后没人知道线上不再更新');
 }
 
 if (errors.length) {

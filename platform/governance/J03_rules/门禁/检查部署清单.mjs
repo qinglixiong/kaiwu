@@ -40,7 +40,7 @@ if (!fs.existsSync(baseFile)) {
 const baseText = fs.readFileSync(baseFile, 'utf8');
 const base = kvOf(baseText);
 
-const BASE_KEYS = ['site', 'outdir', 'build', 'quality_gate', 'channel', 'workflow', 'workflow_template', 'kinds'];
+const BASE_KEYS = ['site', 'outdir', 'build', 'quality_gate', 'channel', 'workflow', 'workflow_template', 'kinds', 'publish_status', 'superseded_by'];
 const INSTANCE_KEYS = ['enabled', 'hosting', 'project', 'host', 'service', 'port', 'migrate', 'image', 'replicas',
   'probe', 'route', 'function', 'trigger', 'env', 'url', 'access', 'strategy', 'rollback', 'runtime', 'notes'];
 

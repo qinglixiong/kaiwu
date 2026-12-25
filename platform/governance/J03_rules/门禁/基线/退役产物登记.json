@@ -5,9 +5,9 @@
   "entries": [
     {
       "path": "../projects/console/out",
-      "usedBy": "platform/delivery/I01_build/generators/derived-project/config.json#outputs",
-      "reason": "集中派生站点生成物属旧形态 projects/<id>/out；新形态项目顶层仅允许 准入定义.json 登记的七类目录与入口文件，验收台已改为项目自包含构建。",
-      "retire": "若重新启用集中派生站点生成器并重建 projects/console/out，或配置 outputs 改指新形态产物路径，则注销本条并恢复存在性断言。"
+      "usedBy": "archive/2026-12-layered-console/MANIFEST.json",
+      "reason": "派生静态站已按 ADR-0066 退役：生成器与 out/ 均不在仓库活动路径；旧的整站产物归档在 archive/2026-12-layered-console/site（sha256 可核对）",
+      "retire": "若未来在 projects/console 内自建「全仓一览」（ADR-0066 的 B 方向），按新路径登记后删除本条"
     },
     {
       "path": "../projects/storefront/docs/generated",

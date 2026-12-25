@@ -32,7 +32,7 @@ node 启动.mjs build all    # 交付构建到 output/cockpit、output/lab、out
 | 管理后台演示 `projects/admin-demo` | `http://localhost:5180/admin-demo/` | standalone（自带登录与界面） | 权限内核演示：admin / manager / viewer 看不同菜单与按钮 |
 | Scaffold 管理后台 `projects/admin-scaffold` | `http://localhost:5180/admin-scaffold/` | standalone（自带登录与界面） | scaffold-master 全量内化：权限/数据范围/CRUD/日志/代码生成/GSAP 可视化 |
 | CoolAdmin 内化版 `projects/cooladmin` | `http://localhost:5180/cooladmin/` | standalone（自带登录与界面） | cool-admin 像素级界面内化 + D09 权限内核 |
-| 验收台 `projects/console` | `http://localhost:5180/console/` | standalone（派生站点） | 工程验收唯一入口；派生站点只有这一个，导航模块声明在 `projects/console/modules/derived/*/module.json`，由平台生成器构建到 `projects/console/out/`（统一壳 + 各模块独立侧栏树 + 同源分片；目录树只做结构映射、文档树拥有 Markdown 正文）。开发期由统一开发服务托管（`node 启动.mjs` 全部项目可切换；`打开验收台.command` 走 `启动.mjs open /console/`，已有服务则复用、不另起进程）；线上按静态站点独立发布 `projects/console/out/` |
+| 验收台 `projects/console` | `http://localhost:5180/console/` | standalone（自包含应用） | 工程验收唯一入口：六个布局切片 + 目录树（仅元数据）+ 文档树（Markdown 正文）+ 本地笔记；自带 `build.mjs`/`server.mjs`/`check.mjs`。`打开验收台.command` 走 `启动.mjs open /console/`（复用已在跑的默认开发服务）。派生静态站已退役（ADR-0066） |
 
 - **host 运行形态（项目选用 `host` 系统）**：项目在 `project.json` 选择 `runtime: host`（缺省）并在 `systems` 中包含 `host`；由 `host` 系统提供通用宿主内核——统一登录（首次启动输出一次性随机口令，首登强制改密）、C05 五区外壳 SSR、`/api/<项目>/<动作>` 同源 JSON、权限与审计上下文。
 - **standalone 运行形态（项目自带界面与入口）**：同样使用标准目录（`project.json`/`modules`/`pages`/`server.mjs`/`assets`/`tests`），但自带客户端界面与原登录页；`project.json` 写 `runtime:"standalone"`、`entry:"/<id>/"`。本仓开发工具仍按 `/<id>/` 前缀托管便于联调，项目不因此属于平台。
@@ -71,7 +71,7 @@ kaiwu/
 │   ├── admin-demo/          # 管理后台演示（standalone：assets + server.mjs handler + 功能页声明）
 │   ├── admin-scaffold/      # Scaffold 管理后台（standalone）
 │   ├── cooladmin/           # CoolAdmin 内化版（standalone）
-│   └── console/             # 验收台（standalone 派生项目；声明导航片，本地 out/ 由平台生成器产出）
+│   └── console/             # 验收台（standalone 自包含应用：frontend/ backend/ contracts/ + 自带 build/server/check）
 ├── output/                  # 交付构建产物（gitignore）
 └── .local/                  # 本机运行态（账号审计/密钥，gitignore）
 ```
@@ -105,7 +105,7 @@ cd platform && node quality/J06_scripts/脚本/检查全部.mjs      # 全量门
 cd platform && node governance/J03_rules/门禁/检查项目.mjs        # 项目结构 / 引用边界 / 装配开关
 cd platform && node governance/J03_rules/门禁/检查依赖图.mjs      # 真实依赖图：源码 import 实况须被 catalog 声明覆盖
 cd platform && node governance/J03_rules/门禁/检查配方.mjs        # 黄金路径配方：正本、版本范围、示例项目与生成项目一致性
-node platform/delivery/I01_build/generators/derived-project/build.mjs  # 重建派生验收台产物（统一壳 + 同源分片，守 4MiB 上限；新增「平台系统总览」视图）
+node projects/console/build.mjs                                 # 构建验收台（TS→mjs，零依赖；产物 frontend/dist、backend/dist）
 node --test projects/*/tests/*.test.mjs
 node --test projects/storefront/tests/backend-switch.test.mjs  # 换装实证：file/sqlite 业务零改动（RB-05）
 ```

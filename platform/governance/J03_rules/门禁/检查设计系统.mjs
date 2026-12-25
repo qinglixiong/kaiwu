@@ -403,14 +403,14 @@ const tokenPx = (name) => {
   const t = (manifest?.tokens || []).find((x) => x.name === name);
   return t ? parseInt(String(t.value), 10) : null;
 };
-/* 壳自持私有几何变量（--sh- / --ca- / --cr- 前缀）：声明在壳 look.css / 验收台手写壳 shell.css，
-   不进 tokens 语义层；R11 绑定到这些变量时以壳内声明值为准对账（规范 §5、ADR-0051 第 4 条） */
+/* 壳自持私有几何变量（--sh- / --ca- / --cr- 前缀）：只声明在各套壳的 look.css，
+   不进 tokens 语义层；R11 绑定到这些变量时以壳内声明值为准对账（规范 §5、ADR-0051 第 4 条）。
+   派生静态站的 shell.css 已随 ADR-0066 退役，不再作为私有变量来源。 */
 const shellHeld = new Map();
 const shellCssFiles = [
   path.join(target, 'shells/console/look.css'),
   path.join(target, 'shells/cooladmin/look.css'),
   path.join(target, 'shells/retiehe/look.css'),
-  path.join(rootDir, 'delivery/I01_build/generators/derived-project/shell/shell.css'),
 ];
 for (const f of shellCssFiles) {
   if (!fs.existsSync(f)) continue;

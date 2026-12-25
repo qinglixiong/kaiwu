@@ -17,7 +17,7 @@
     },
     {
       "title": "二、层内地图",
-      "body": "```\nA02_interaction/\n├── contracts/\n│   ├── intents.json            # 意图字典（唯一真源）\n│   ├── keys.json               # 键盘映射（作用域 + 优先级 + 保留键）\n│   ├── focus.json              # 焦点策略（每个表面五字段）\n├── behaviors/                  # 框架无关行为：activation/keyboard/focus/input/select/table/dialog/tag/navigation/tabs/tooltip/toast\n├── adapters/                   # 到 DOM/框架的薄绑定，不含判断（P2 未建：当前由 A08 渲染绑定承接，本层只出意图与行为纯逻辑）\n├── tests/                      # 假输入重放\n├── docs/交互契约对照表.md        # 生成物\n├── dist/interaction-contracts.json  # 生成物（给 A03/A04 消费）\n└── README.md                   # 层卡（生成，不改）\n```\n\n单一真源：**意图、键位、焦点、对标模式只住 `contracts/*.json`**；`docs/`、`dist/` 全部由 `build-interaction.mjs` 产出；矩阵页由派生验收台生成器 `delivery/I01_build/generators/derived-project` 从契约直接生成（`~交互契约矩阵`，归「契约与依赖」导航片），手改即红灯。"
+      "body": "```\nA02_interaction/\n├── contracts/\n│   ├── intents.json            # 意图字典（唯一真源）\n│   ├── keys.json               # 键盘映射（作用域 + 优先级 + 保留键）\n│   ├── focus.json              # 焦点策略（每个表面五字段）\n├── behaviors/                  # 框架无关行为：activation/keyboard/focus/input/select/table/dialog/tag/navigation/tabs/tooltip/toast\n├── adapters/                   # 到 DOM/框架的薄绑定，不含判断（P2 未建：当前由 A08 渲染绑定承接，本层只出意图与行为纯逻辑）\n├── tests/                      # 假输入重放\n├── docs/交互契约对照表.md        # 生成物\n├── dist/interaction-contracts.json  # 生成物（给 A03/A04 消费）\n└── README.md                   # 层卡（生成，不改）\n```\n\n单一真源：**意图、键位、焦点、对标模式只住 `contracts/*.json`**；`docs/`、`dist/` 全部由 `build-interaction.mjs` 产出；矩阵页不再由派生站点生成（ADR-0066 退役）：交互契约矩阵作为文档资产，随 `build-interaction.mjs` 产物与组件展台一起审阅，手改即红灯。"
     },
     {
       "title": "三、意图命名语法",

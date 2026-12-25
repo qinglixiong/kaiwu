@@ -184,11 +184,7 @@ for (const name of shellDirs) {
   const look = path.join(shellsDir, name, 'look.css');
   if (fs.existsSync(look)) { checkStylePurity(look); checkGlobalBoundary(look); }
 }
-const derivedShell = path.join(platformRoot, 'delivery/I01_build/generators/derived-project/shell');
-for (const f of ['shell.css', 'view.css']) {
-  const p = path.join(derivedShell, f);
-  if (fs.existsSync(p)) checkStylePurity(p);
-}
+/* 派生静态站的 shell.css/view.css 随 ADR-0066 退役：壳样式只来自 A10 各套壳 look.css */
 
 /* 组件样式（圆角/字体属组件配方，不在此限；禁裸色/主题分支/L1 刻度引用） */
 const compDir = path.join(A10, 'components');

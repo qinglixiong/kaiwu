@@ -1,0 +1,137 @@
+{
+  "schema": "kaiwu.archive-manifest/1",
+  "title": "派生验收台静态站点（layered-console）退役快照",
+  "retired_by": "ADR-0066",
+  "retired_at": "2026-12-25",
+  "source": {
+    "commit": "a7802326eb83509f3ce94c2655309353180101c5",
+    "path": "projects/console/out",
+    "note": "退役前派生生成器产出的整站，原路径 projects/console/out，随本批迁入归档"
+  },
+  "live_site": {
+    "url": "https://layered-console.rth1.xyz",
+    "status": "线上站点未改动；下线或保留属独立授权事项"
+  },
+  "files": [
+    {
+      "path": "index.html",
+      "bytes": 784852,
+      "sha256": "1dd1856d5a1d2f0dbe3c468416c93d651bb82a5e3f047a729d7b55a005485f06"
+    },
+    {
+      "path": "chunks/c-0607b9d5e4.js",
+      "bytes": 27742,
+      "sha256": "2396577a930e527715563cdd9edb5765577a56f26a03f4cbd56af869e990d8c8"
+    },
+    {
+      "path": "chunks/c-11697d938e.js",
+      "bytes": 94839,
+      "sha256": "31a0f0676dfffea56c44426fd9fa046f8a1402b30afedd05735c754b3c73af30"
+    },
+    {
+      "path": "chunks/c-31ec332236.js",
+      "bytes": 434862,
+      "sha256": "063d4a26eb34fbdddc02ab690c62dca420dc8307c711c7e016ed86658a9e70dd"
+    },
+    {
+      "path": "chunks/c-35a27a36a5.js",
+      "bytes": 13635,
+      "sha256": "3a8f86a320cb9c753a77ee512e994c7bdd878e30ac1e0fcd02f1f6762456c436"
+    },
+    {
+      "path": "chunks/c-39cc6ca826.js",
+      "bytes": 481229,
+      "sha256": "c138878be5165255bd5627cc2dc81adaa7a9e169fa4622451c099c81838baba5"
+    },
+    {
+      "path": "chunks/c-4ac10689b2.js",
+      "bytes": 515548,
+      "sha256": "53f8a07eb0617d09b31d67418dba24958007348d5784fbb21ec4b564616b8474"
+    },
+    {
+      "path": "chunks/c-4becc74f00.js",
+      "bytes": 23923,
+      "sha256": "8d102f7983309087892821ba341aedce98ef273f59512b8c3d89cf46bea66281"
+    },
+    {
+      "path": "chunks/c-518a02ad69.js",
+      "bytes": 498666,
+      "sha256": "ba7c9657b0e0ea2442c9586c653671051208d0df18422490fbbafde3e328914a"
+    },
+    {
+      "path": "chunks/c-56586d71ab.js",
+      "bytes": 59671,
+      "sha256": "616ba2ce0f13668b80aa366fceccd21dd003b4275d29e28d3779af92f9ba58ad"
+    },
+    {
+      "path": "chunks/c-64dd0bd7bc.js",
+      "bytes": 19124,
+      "sha256": "050fc956761663f97134571dac93d162a66f2e5d17598b0b260affe604cd935d"
+    },
+    {
+      "path": "chunks/c-6856adc300.js",
+      "bytes": 358708,
+      "sha256": "dea6c7313401cdaa75ff7238c8996ad09073dbb63174328c5f52d980bb9afd2a"
+    },
+    {
+      "path": "chunks/c-7cde8dde13.js",
+      "bytes": 17442,
+      "sha256": "6b4775c732476f76aad22ab61ae60c3fd0cea38518ffa24b3918488e238f6090"
+    },
+    {
+      "path": "chunks/c-824ee1ced5.js",
+      "bytes": 379742,
+      "sha256": "3824a154b9d3f909b94934e32ab6bc77be8e7a06dc841cbb5e994a2d946f05f0"
+    },
+    {
+      "path": "chunks/c-a5a6002e8e.js",
+      "bytes": 378011,
+      "sha256": "7e3b7d465eceebceac3bdc05c611e6653037e9c1f6efa6717ccf6b3d860794df"
+    },
+    {
+      "path": "chunks/c-cdbc6d2a6d.js",
+      "bytes": 228299,
+      "sha256": "ed8b8374d827042d9a7bc15fa8d60ee3cdc709729d72189b64465a2b311055fc"
+    },
+    {
+      "path": "chunks/c-d2e092c9bd.js",
+      "bytes": 43163,
+      "sha256": "4678d39b24174aaf8dbcab2d378f30639ebf1c82c4610379a0fb8e1904998f97"
+    },
+    {
+      "path": "chunks/c-d8b2f53ce6.js",
+      "bytes": 488714,
+      "sha256": "63d41238f3f68eca3598b6217a55e9e29af16c6adcb099d3e6f263f897862d31"
+    },
+    {
+      "path": "chunks/c-dceeff334c.js",
+      "bytes": 26408,
+      "sha256": "82d58f24c7fc103e7e2a643c48a90cf0d5353618f3395ece2344ac4d5e22ff0b"
+    },
+    {
+      "path": "chunks/c-dd115c97b1.js",
+      "bytes": 22306,
+      "sha256": "1bd3429e6af03f9381c80c0f666060c5eaf0ba7e7f50df6dafb43601f896b384"
+    },
+    {
+      "path": "chunks/c-f87f820329.js",
+      "bytes": 35057,
+      "sha256": "9d334229807eedb5bc0c133d60bb4c40686996d851f7c32c0fb41a78c1a9b71e"
+    },
+    {
+      "path": "chunks/c-f8b1945e8a.js",
+      "bytes": 23241,
+      "sha256": "12fba10b9f18d0b86da02a0bf3827fbf5b9a150a4f4c5785d6716716425a2cc5"
+    },
+    {
+      "path": "chunks/c-f973785da8.js",
+      "bytes": 25601,
+      "sha256": "63bd9f4680cf6ddf10206ad7cb181e5fe88b7414b2551f3dee67234083db422f"
+    },
+    {
+      "path": "chunks/c-fc93929098.js",
+      "bytes": 15489,
+      "sha256": "05592ecd143fd0ef92e20c4a5e63a76306e934f51cbe0d2c5d76feb2f3c670d1"
+    }
+  ]
+}

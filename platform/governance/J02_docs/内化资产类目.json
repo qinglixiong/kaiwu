@@ -332,7 +332,7 @@
         "node governance/J03_rules/门禁/检查组件消费与展台.mjs",
         "node governance/J03_rules/门禁/检查组件内化.mjs",
         "node governance/J03_rules/门禁/检查壳契约.mjs",
-        "node governance/J03_rules/门禁/检查壳节奏.mjs",
+        "node governance/J03_rules/门禁/检查设计系统.mjs # 壳几何与私有变量（原壳节奏门禁随 ADR-0066 退役）",
         "node quality/J06_scripts/脚本/检查对比度.mjs",
         "node governance/J03_rules/门禁/检查图标.mjs",
         "node quality/J06_scripts/脚本/检查节奏.mjs",
@@ -1383,7 +1383,7 @@
         "node governance/J03_rules/门禁/检查品牌与许可.mjs"
       ],
       "tests": [
-        "platform/developer-portal/J10_console/tests/release-preflight.test.mjs",
+        "platform/governance/J03_rules/门禁/检查验收台.mjs",
         "platform/delivery/I01_build/generators/recipes/tests/recipes.test.mjs"
       ],
       "card": "governance/J04_skills/技能/内化/references/类目/AC07-交付工程资产.md",

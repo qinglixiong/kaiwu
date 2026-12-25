@@ -85,7 +85,9 @@ for (const [needle, why] of [
   ['--only=', '精准单跑能力'],
   ['--timing', '慢项计时可观测'],
   ['timeout: STEP_TIMEOUT', 'spawnSync 超时保护'],
-  ['已同步重建派生产物', '--status 后同步重建、消除跑两遍全量'],
+  /* 派生静态站退役后（ADR-0066）：status 只落本机运行态，不再是可发布产物，不需要写完再重建一次 */
+  ['console-status/4', 'status 口径版本化，端侧只做映射'],
+  [".local/status.json", 'status 只落本机运行态（gitignore），不进入任何发布产物'],
   ['gate-runs.jsonl', '结构化运行遥测落盘'],
   ['[预算]', '超预算提示摘要'],
   ['BROKER_RE', 'broker 环境噪声计数'],

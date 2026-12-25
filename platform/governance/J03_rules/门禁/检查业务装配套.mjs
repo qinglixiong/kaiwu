@@ -160,7 +160,7 @@ if (!read('resource-engine/C01_service/src/tenant-ops.mjs').includes('platform:a
 if (!read('host/C05_composition_root/src/crud-ai-ops.mjs').includes('schema:admin')) errors.push('MCP schema 管理操作未要求 schema:admin');
 if (!read('host/C05_composition_root/src/crud-offline.mjs').includes('OFFLINE_IDEMPOTENCY_REQUIRED')) errors.push('离线同步未强制幂等键');
 if (!read('resource-engine/D01_service/src/nl-filter.mjs').includes('NL_SQL_FORBIDDEN')) errors.push('自然语言筛选未拒绝 SQL 片段');
-if (!read('delivery/I01_build/generators/derived-project/build.mjs').includes('chunks') || !read('governance/J03_rules/门禁/检查验收台.mjs').includes('R-CN-19')) errors.push('J10 验收台未拆包或门禁未兼容同源分片');
+if (!read('governance/J03_rules/门禁/检查验收台.mjs').includes('kaiwu.archive-manifest/1')) errors.push('J10 验收台口径未随 ADR-0066 退役：退役登记门禁应校验归档清单（原派生拆包断言已失效）');
 
 /* 治理落位 */
 const adrDir = path.join(root, 'governance/J02_docs/adr');

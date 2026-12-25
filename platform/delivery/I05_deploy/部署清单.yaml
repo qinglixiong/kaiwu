@@ -4,9 +4,11 @@
 
 site: layered-console
 outdir: projects/console/out
-build: node platform/delivery/I01_build/build-all.mjs && node platform/delivery/I01_build/generators/derived-project/build.mjs
+build: node platform/delivery/I01_build/build-all.mjs
 quality_gate: node platform/quality/J06_scripts/脚本/检查全部.mjs
-channel: GitHub Actions（主通道，push 即发布）；本机 post-commit 仅在 `.local/env.local` 设 LOCAL_PUBLISH=1 时启用（应急）
+publish_status: retired
+superseded_by: ADR-0066
+channel: GitHub Actions（主通道，push 只跑构建与质量门）；派生静态站点发布已退役（ADR-0066），线上站点处置属独立授权事项
 workflow: .github/workflows/deploy.yml
 workflow_template: platform/delivery/I08_pipeline/deploy.workflow.yml
 notify_workflow: .github/workflows/notify.yml

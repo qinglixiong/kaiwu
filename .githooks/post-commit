@@ -1,15 +1,5 @@
 #!/bin/sh
-# 发布主通道是 GitHub Actions（push 即发），本机钩子默认只做提示、不发布——
-# 两个通道同时发会互相覆盖（旧的把新的盖掉），所以按需开启：
-# 应急离线发布：在 .local/env.local 里加一行 LOCAL_PUBLISH=1（外网/CI 不可用时才开）
-if [ -f .local/env.local ] && grep -qE '^LOCAL_PUBLISH=1$' .local/env.local; then
-  mkdir -p .local
-  node platform/quality/J06_scripts/脚本/发布验收台.mjs --if-changed >>.local/publish.log 2>&1
-  if [ $? -ne 0 ]; then
-    echo "⚠ 本地应急发布失败（提交已成功）：见 .local/publish.log 末尾" >&2
-    tail -3 .local/publish.log >&2
-  fi
-else
-  echo "= 发布由 GitHub Actions 负责：push 后自动构建发布（本地未开 LOCAL_PUBLISH）"
-fi
+# 派生静态站点发布已退役（ADR-0066）：本机不再有任何发布动作，也不提供应急发布开关
+# 提交后只提示一次，防止有人以为 push 还在发线上静态站
+echo "= 提交完成：派生静态站点发布已退役（ADR-0066），CI 只跑构建与质量门，不做上传"
 exit 0

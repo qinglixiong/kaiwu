@@ -284,15 +284,10 @@
     },
     {
       "id": "console.publish",
-      "topic": "验收台整目录发布链路唯一口径：发布清单 console-release/2（assets/releaseDigest）、内容所有权（目录树 metadataOnly/文档树拥有正文/生成视图归各模块）、发布预检与整站上传请求体预算、整目录上传、发布后验证与本地入口/打包同口径",
-      "owner": "quality/J06_scripts/脚本/发布预检.mjs",
-      "projections": [
-        "delivery/I01_build/generators/derived-project/build.mjs",
-        "quality/J06_scripts/脚本/发布验收台.mjs",
-        "quality/J06_scripts/脚本/发布后验证.mjs",
-        "quality/J06_scripts/脚本/打包验收台.mjs"
-      ],
-      "gate": "governance/J03_rules/门禁/检查发布链路.mjs"
+      "topic": "派生静态站退役与验收台边界：生成器与发布脚本已删除、归档清单（archive/2026-12-layered-console/MANIFEST.json）可核对、仓库内无活跃调用、部署清单登记 publish_status=retired、恢复说明在位",
+      "owner": "governance/J02_docs/adr/ADR-0066-派生站点在项目自包含口径下的存续.md",
+      "projections": [],
+      "gate": "governance/J03_rules/门禁/检查验收台.mjs"
     },
     {
       "id": "live-docs.map",

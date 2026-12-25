@@ -145,9 +145,3 @@ test('两壳 look.css 样式纯度：无写死色值/实名字体/裸圆角/主�
   assertShellPure(readText('../../cooladmin/look.css'), 'cooladmin/look.css');
 });
 
-test('验收台壳 shell.css：动效无裸时长、含 reduce 规则、样式纯度', () => {
-  const shellCss = readText('../../../../../delivery/I01_build/generators/derived-project/shell/shell.css');
-  assert.ok(shellCss.includes('prefers-reduced-motion'), 'derived shell.css 缺 reduce 规则');
-  assertMotionDeclsPure(shellCss, 'derived/shell.css');
-  assertShellPure(shellCss, 'derived/shell.css');
-});

@@ -16,7 +16,6 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { validate } from './lib/schema-lite.mjs';
-import { derivedOut } from '../../../quality/J06_scripts/脚本/lib/derived-project.mjs';
 
 const args = process.argv.slice(2);
 const getArg = (n, fb = '') => {
@@ -130,20 +129,23 @@ if (build.status !== 0) {
   if (build.stdout) process.stdout.write(build.stdout);
 }
 
-// R-VW-10 真实界面遵循页面骨架：验收台产物必须满足页面契约的最小可比对项
-const siteOut = derivedOut(path.resolve(rootDir, '..'));
-const consoleOut = siteOut ? path.join(siteOut, 'index.html') : '';
-if (fs.existsSync(consoleOut) && pagesDoc.pages && pagesDoc.pages.console) {
-  const real = fs.readFileSync(consoleOut, 'utf8');
-  const pg = pagesDoc.pages.console;
-  if (!/<html[^>]+lang="/.test(real)) errors.push('验收台：<html> 缺 lang（读屏按错误语言发音）');
-  if (!new RegExp(`<a[^>]+class="skip-link"[^>]+href="#${pg.skipLink.target}"`).test(real)) errors.push('验收台：缺跳到主内容的链接');
-  /* 产物里嵌着 A01 骨架的快照（引号被转义成 \"），那是数据不是真 DOM，先排除 */
-  const mains = (real.match(/<main\b[^>]*>/g) || []).filter((t) => !t.includes('\\"'));
-  if (mains.length !== 1) errors.push(`验收台：<main> 必须恰好一个（当前 ${mains.length}）`);
-  if (!new RegExp(`<main[^>]+id="${pg.skipLink.target}"`).test(real)) errors.push('验收台：<main> 缺 id，跳转链接会落空');
-  if (!/<h1\b/.test(real)) errors.push('验收台：没有 h1（页面没有可读标题）');
-  if (!/<nav[^>]+aria-label="/.test(real)) errors.push('验收台：导航缺 aria-label（多个导航时读屏分不清）');
+// R-VW-10 真实界面遵循页面骨架：验收台由 projects/console 自包含应用提供（ADR-0066 退役派生产物后），
+// 骨架直接校验项目自己的壳与渲染源；不再读 projects/<id>/out/index.html
+const repoRoot = path.resolve(rootDir, '..');
+const consoleDir = path.join(repoRoot, 'projects/console/frontend');
+const consoleShell = path.join(consoleDir, 'index.html');
+const consoleRender = path.join(consoleDir, 'render.ts');
+if (fs.existsSync(consoleShell) && fs.existsSync(consoleRender)) {
+  const shell = fs.readFileSync(consoleShell, 'utf8');
+  const render = fs.readFileSync(consoleRender, 'utf8');
+  const targetId = pagesDoc.pages?.console?.skipLink?.target || 'main';
+  if (!/<html[^>]+lang="/.test(shell)) errors.push('验收台：<html> 缺 lang（读屏按错误语言发音）');
+  if (!/<meta[^>]+name="viewport"/.test(shell)) errors.push('验收台：缺 viewport（移动端会按 980px 缩放）');
+  if (!/<title>[^<]+<\/title>/.test(shell)) errors.push('验收台：缺 <title>（标签页与读屏都拿不到页面名）');
+  if (!new RegExp(`<a[^>]+class="skip-link"[^>]+href="#${targetId}"`).test(render)) errors.push('验收台：渲染源缺跳到主内容的链接（键盘用户要跳过整列导航）');
+  if (!new RegExp(`<main[^>]+id="${targetId}"`).test(render)) errors.push(`验收台：<main> 缺 id="${targetId}"，跳转链接会落空`);
+  if (!/<h1\b/.test(render)) errors.push('验收台：渲染源没有 h1（页面没有可读标题层级）');
+  if (!/<nav[^>]+aria-label="/.test(render)) errors.push('验收台：导航缺 aria-label（多个导航时读屏分不清）');
 }
 
 console.log(`视图层检查：${Object.keys(comps).length} 个组件 / ${designComps.length} 个设计组件 / ${Object.keys(pagesDoc.pages || {}).length} 个页面骨架`);

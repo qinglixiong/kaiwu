@@ -467,7 +467,7 @@ const relationDocs = [
   ['README.md', path.join(repoRoot, 'README.md')],
   ['platform/governance/J02_docs/分层标准.md', path.join(skeletonRoot, 'governance/J02_docs/分层标准.md')],
   ['platform/governance/J05_assets/模板/项目/README.md.tpl', path.join(skeletonRoot, 'governance/J05_assets/模板/项目/README.md.tpl')],
-  ['platform/delivery/I01_build/generators/derived-project/pages/system-catalog-page.mjs', path.join(skeletonRoot, 'delivery/I01_build/generators/derived-project/pages/system-catalog-page.mjs')],
+  ['projects/console/frontend/render.ts', path.join(repoRoot, 'projects/console/frontend/render.ts')],
 ];
 for (const [label, abs] of relationDocs) {
   if (!fs.existsSync(abs)) { errors.push(`项目主体口径检查缺文件：${label}`); continue; }
