@@ -371,22 +371,29 @@ if (fs.existsSync(projectsRoot)) {
 }
 
 
-/* 3b) 页面模型覆盖率 100%：每个页面视图必须返回页面模型，不得裸 VNode 直返 */
+/* 3b) 视图模型覆盖率 100%：每个项目前端必须有「视图模型 + 渲染」分离，视图模型保持纯函数（不碰 DOM/网络/存储） */
+/* 历史宿主装配形态（modules 下的 view.mjs）若仍存在，继续按页面模型契约校验；两种形态都覆盖才算通过。 */
 const PAGE_MODEL_TOKEN = /\b(?:createPageModel|pageModel|renderDesignPage|renderHelpPage|listPageModel)\b/;
 const RAW_VNODE_RETURN = /(?:^|\s)return\s+h\s*\(/m;
-let viewFiles = 0;
-let pageModelViews = 0;
-const viewViolations = [];
+const VIEW_MODEL_FORBIDDEN = [
+  [/\bdocument\b/, 'document（视图模型不得触碰 DOM）'],
+  [/\bwindow\b/, 'window（视图模型不得触碰浏览器全局）'],
+  [/\bfetch\s*\(/, 'fetch（视图模型不得直接发网络请求）'],
+  [/\blocalStorage\b|\bsessionStorage\b/, 'localStorage/sessionStorage（视图模型不得直接读写存储）'],
+];
 const walkViews = (dir, out = []) => {
   if (!fs.existsSync(dir)) return out;
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (['node_modules', '.git', 'tests', 'assets', 'out', '.local'].includes(e.name)) continue;
+    if (['node_modules', '.git', 'tests', 'assets', 'out', '.local', 'dist'].includes(e.name)) continue;
     const p = path.join(dir, e.name);
     if (e.isDirectory()) walkViews(p, out);
     else if (e.name === 'view.mjs' && p.includes(`${path.sep}modules${path.sep}`)) out.push(p);
   }
   return out;
 };
+let viewFiles = 0;
+let pageModelViews = 0;
+const viewViolations = [];
 for (const file of walkViews(path.join(repoRoot, 'projects'))) {
   viewFiles++;
   const rel = path.relative(repoRoot, file);
@@ -396,7 +403,28 @@ for (const file of walkViews(path.join(repoRoot, 'projects'))) {
   else viewViolations.push(`${rel}：页面视图未返回页面模型（必须使用创建页面模型 / 声明式页面模型助手）${RAW_VNODE_RETURN.test(src) ? '，且存在裸 return h(...)' : ''}`);
 }
 for (const v of viewViolations.slice(0, 20)) errors.push(`${v}（R-CN-24・S45 页面模型覆盖）`);
-if (viewFiles === 0) errors.push('未扫描到任何页面视图（页面模型覆盖检查异常）');
+
+const projectDirs = fs.existsSync(path.join(repoRoot, 'projects'))
+  ? fs.readdirSync(path.join(repoRoot, 'projects'), { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith('.')).map((e) => e.name)
+  : [];
+let viewModelPairs = 0;
+for (const proj of projectDirs) {
+  const frontend = path.join(repoRoot, 'projects', proj, 'frontend');
+  if (!fs.existsSync(frontend)) { errors.push(`项目 ${proj} 缺 frontend 目录（R-CN-24・视图模型覆盖）`); continue; }
+  const files = fs.readdirSync(frontend).filter((f) => f.endsWith('.ts') || f.endsWith('.mjs'));
+  const models = files.filter((f) => /view-model(\.d)?\.(ts|mjs)$/.test(f));
+  const renders = files.filter((f) => /render(\.d)?\.(ts|mjs)$/.test(f));
+  if (!models.length) errors.push(`项目 ${proj} 缺视图模型模块（frontend/*view-model.ts）：页面结构必须由纯函数视图模型产出（R-CN-24・视图模型覆盖）`);
+  if (!renders.length) errors.push(`项目 ${proj} 缺渲染模块（frontend/*render.ts）：DOM 组装只允许出现在渲染层（R-CN-24・视图模型覆盖）`);
+  for (const m of models) {
+    if (m.endsWith('.d.ts')) continue;
+    viewModelPairs++;
+    const rel = path.join('projects', proj, 'frontend', m);
+    const src = fs.readFileSync(path.join(frontend, m), 'utf8');
+    for (const [re, why] of VIEW_MODEL_FORBIDDEN) if (re.test(src)) errors.push(`${rel}：${why}（R-CN-24・视图模型纯函数）`);
+  }
+}
+if (!viewFiles && !viewModelPairs) errors.push('未扫描到任何页面视图或视图模型（页面模型覆盖检查异常）');
 
 /* 4) A01 页面模型契约 schema 在位 */
 const pmSchema = readJson(pageModelSchemaPath, 'A01 page-model.schema.json');
@@ -467,7 +495,7 @@ if (isMain) {
   }
   const maxBudget = budgetChecks.slice().sort((a, b) => b.bytes / b.limit - a.bytes / a.limit)[0];
   const budgetSummary = maxBudget ? `${(maxBudget.bytes / maxBudget.limit * 100).toFixed(1)}%（${maxBudget.rel}）` : '—';
-  console.log(`✓ R-CN-24 壳槽位契约：契约 v${contract?.version ?? '?'}（${ids.size} 槽）· 壳清单 ${shells.join('、')} · 底线槽位 ${baselineSlots.length} · ${declared} 套壳能力声明完整 · ${implementedAdapters} 个 native 适配器已注册实现 · 容器适配器契约 v${containerContract?.version ?? '?'}（7 项必测，生产启用 ${containerContract?.productionEnabled?.length ?? 0} 类）· 页面侧壳耦合扫描 ${scannedFiles} 文件 0 处 · platform 运行时壳耦合扫描 ${platformCouplingHits.length} 处 · 预算最大占用 ${budgetSummary} · 静态预检 ${preflightFiles} 文件 ${preflightHits} 处 · 页面模型覆盖 ${pageModelViews}/${viewFiles}（100%）`);
+  console.log(`✓ R-CN-24 壳槽位契约：契约 v${contract?.version ?? '?'}（${ids.size} 槽）· 壳清单 ${shells.join('、')} · 底线槽位 ${baselineSlots.length} · ${declared} 套壳能力声明完整 · ${implementedAdapters} 个 native 适配器已注册实现 · 容器适配器契约 v${containerContract?.version ?? '?'}（7 项必测，生产启用 ${containerContract?.productionEnabled?.length ?? 0} 类）· 页面侧壳耦合扫描 ${scannedFiles} 文件 0 处 · platform 运行时壳耦合扫描 ${platformCouplingHits.length} 处 · 预算最大占用 ${budgetSummary} · 静态预检 ${preflightFiles} 文件 ${preflightHits} 处 · 页面模型覆盖 ${pageModelViews}/${viewFiles}${viewFiles ? '' : '（历史形态已迁移）'} · 视图模型 ${viewModelPairs} 个（纯函数 0 违规）`);
 }
 
 export { errors as shellContractErrors };

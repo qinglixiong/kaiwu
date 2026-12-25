@@ -436,10 +436,10 @@ function writeArtifactRoot(ctx, bundles, carriedSystems) {
   return artifactManifest;
 }
 
-export function buildDelivery({ rootDir, config, entry, outDir, topology, deployment }) {
+export function buildDelivery({ rootDir, config, entry, outDir, topology, deployment, projectsRoot }) {
   const apps = config.apps ?? {};
   if (!entry || !apps[entry] || entry === 'dev') throw new BuildError('BUILD_ENTRY_INVALID', `build 需要 config.apps 里声明的剖面名（可选：${Object.keys(apps).filter((k) => k !== 'dev').join('、')}）`);
-  const discovery = discoverProjects(path.join(rootDir, 'projects'), config);
+  const discovery = discoverProjects(projectsRoot ? path.resolve(projectsRoot) : path.join(rootDir, 'projects'), config);
   const mounted = applyMount(discovery.projects, apps[entry].mount ?? []);
   if (!mounted.length) throw new BuildError('BUILD_EMPTY_PROFILE', `剖面 ${entry} 没有可挂载的项目`);
 

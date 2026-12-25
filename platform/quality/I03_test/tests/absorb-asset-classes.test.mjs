@@ -85,5 +85,5 @@ test('内化登记 active 条目声明合法 asset_classes 且 kernel_layers 属
 test('R-CN-30 门禁脚本实跑通过', () => {
   const r = spawnSync(process.execPath, ['platform/quality/J06_scripts/脚本/检查内化与教学.mjs'], { cwd: REPO, encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr || r.stdout);
-  assert.match(r.stdout, /内化与教学门禁绿/);
+  assert.match(r.stdout, /内化与(教学|资产登记)门禁绿/);
 });

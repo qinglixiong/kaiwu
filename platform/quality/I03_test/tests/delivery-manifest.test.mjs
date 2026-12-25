@@ -11,7 +11,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { buildDelivery, readOutputEntries, hashOutputTree, digestEntries, sha256File, validatePlatformLock } from '#c05';
+import { buildDelivery, readOutputEntries, hashOutputTree, digestEntries, sha256File, validatePlatformLock, scaffoldProject } from '#c05';
 import config from '../../../../shell.config.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
@@ -29,9 +29,16 @@ function recomputeSegment(outRoot, segId) {
   return hashOutputTree(readOutputEntries(segDir), { excludeNames: [SEGMENT_MANIFEST] });
 }
 
+// 交付制品测试夹具：项目已改为三目录自包含，历史剖面挂载的项目不再声明宿主清单。
+// 用黄金路径在仓库外临时目录造一个合规项目，并把 demo 剖面的 mount 指向它，验的是构建/交付模型本身。
+const FIXTURE_ID = 'cockpit';
+const FIXTURE_ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-dm-fixture-'));
+scaffoldProject({ rootDir: FIXTURE_ROOT, id: FIXTURE_ID, title: '交付演示' });
+const FIXTURE_PROJECTS = path.join(FIXTURE_ROOT, 'projects');
+
 function buildCockpit(baseDir) {
   const outDir = fs.mkdtempSync(path.join(baseDir, 'kaiwu-dm-build-'));
-  const result = buildDelivery({ rootDir: ROOT, config, entry: 'cockpit', outDir });
+  const result = buildDelivery({ rootDir: ROOT, config, projectsRoot: FIXTURE_PROJECTS, entry: 'cockpit', outDir });
   return { outRoot: result.outRoot, manifest: result.manifest, fingerprint: result.artifactFingerprint };
 }
 
@@ -77,7 +84,7 @@ before(() => {
   sharedFirst = buildCockpit(sharedBase);
   sharedSecond = buildCockpit(sharedBase);
 });
-after(() => fs.rmSync(sharedBase, { recursive: true, force: true }));
+after(() => { fs.rmSync(sharedBase, { recursive: true, force: true }); fs.rmSync(FIXTURE_ROOT, { recursive: true, force: true }); });
 
 test('制品清单：版本化 schema、分段 manifest、内容指纹、许可证/SBOM 可重算', () => {
   const { outRoot } = sharedFirst;
@@ -153,11 +160,11 @@ test('制品清单：版本化 schema、分段 manifest、内容指纹、许可�
   for (const rel of ['server.mjs', 'segments/server/server.mjs', 'segments/server/shell.config.mjs', 'segments/server/package.json',
     'segments/server/runtime-assets.json', 'segments/server/platform/app-shell/A01_view/src/standard.mjs',
     'segments/server/platform/design-system/A08_rendering/src/hydrate.mjs',
-    'segments/server/projects/cockpit/project.json', 'segments/server/projects/storefront/project.json']) {
+    `segments/server/projects/${FIXTURE_ID}/project.json`]) {
     assert.ok(fs.existsSync(path.join(outRoot, rel)), `输出缺 ${rel}`);
   }
-  assert.equal(fs.existsSync(path.join(segDir, 'projects/cockpit/tests')), false);
-  assert.equal(fs.existsSync(path.join(segDir, 'projects/cockpit/data')), false);
+  assert.equal(fs.existsSync(path.join(segDir, `projects/${FIXTURE_ID}/tests`)), false);
+  assert.equal(fs.existsSync(path.join(segDir, `projects/${FIXTURE_ID}/data`)), false);
 
   // 根摘要与磁盘一致（artifact.json 自身不计）
   const rootEntries = readOutputEntries(outRoot).filter((e) => e.rel !== ARTIFACT_NAME);
@@ -176,7 +183,7 @@ test('制品清单：版本化 schema、分段 manifest、内容指纹、许可�
 
 test('交付制品拷到仓库外临时目录可独立启动并通过健康检查', async (t) => {
   const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-dm-run-'));
-  const runRoot = path.join(tmpBase, 'relocated-cockpit');
+  const runRoot = path.join(tmpBase, 'relocated-demo');
   const dataDir = path.join(tmpBase, 'data');
   t.after(() => fs.rmSync(tmpBase, { recursive: true, force: true }));
   fs.cpSync(sharedFirst.outRoot, runRoot, { recursive: true });
@@ -192,7 +199,7 @@ test('交付制品拷到仓库外临时目录可独立启动并通过健康检�
   const health = await waitForHealth(port);
   assert.equal(health.ok, true);
   assert.equal(health.profile, 'cockpit');
-  assert.deepEqual(health.projects.sort(), ['cockpit', 'storefront']);
+  assert.deepEqual(health.projects.sort(), [FIXTURE_ID]);
   assert.equal(health.root, fs.realpathSync(path.join(runRoot, 'segments', 'server')), '健康检查 root 应指向搬迁后制品的分段目录');
 
   const login = await fetch(`http://127.0.0.1:${port}/login`);
