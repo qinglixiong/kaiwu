@@ -117,7 +117,7 @@ const outDegree = new Map();
 for (const file of tracked.sort()) {
   const extension = path.extname(file);
   const source = await readFile(path.join(root, file), 'utf8');
-  const lines = source.split(/\\r?\\n/);
+  const lines = source.split(/\r?\n/);
   const nonBlankLines = lines.filter((line) => line.trim()).length;
   const role = classify(file, extension);
   byExtension[extension] = (byExtension[extension] ?? 0) + 1;
