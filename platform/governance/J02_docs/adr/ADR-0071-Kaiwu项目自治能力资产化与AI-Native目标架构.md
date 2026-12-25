@@ -3,18 +3,30 @@
 - Status: accepted
 - Date: 2026-12-26
 - Decider: Kaiwu Chief Architect
+- 状态：accepted
+- 日期：2026-12-26
+- deciders：Kaiwu Chief Architect
+- next_review_due：2027-06-26
 - Supersedes: ADR-0065 and ADR-0069 as competing/proposed whole-repository target architecture baselines; ADR-0012/0013 where they make the platform repository's projects/ directory the default home for all runnable products; ADR-0044/0045/0046/0048 where they require 15-System/83-Layer physical organization, System facades, or layer-code project declarations. ADR-0007/0008/0016 are narrowed where their implementation assumes layer-code entrypoints or mandatory layer placement.
 - Preserves: useful domain decisions and product contracts from earlier ADRs where they do not conflict with this target.
 - Scope: Kaiwu platform repository, capability assets, independent product repositories, workspace coordination, Control Center, and AI development lifecycle.
 - Does not authorize: mass file moves, broad code rewrites, PR merges, production deployment, license/visibility changes, paid-resource creation, or irreversible data operations.
 
-## 1. Context
+## 1. 背景
 
 Kaiwu has accumulated several architecture generations: MJS-only implementation, 15 System / 83 Layer physical taxonomy, platform-wide imports-map, project templates, capability catalogs, and later proposals for project autonomy and AI development efficiency. These decisions were made at different stages and are not a coherent single target. The current platform is early-stage; many project folders are examples or architectural probes rather than mature products.
 
 The goal is not to preserve every historical structure. The goal is a small, high-quality production foundation that lets AI and small teams build, deploy, operate, and evolve multiple independent products with low marginal cost.
 
-## 2. Product-first architecture
+## 考虑过的选项
+
+- 保留 15-System / 83-Layer 固定目录：拒绝。它把历史物理布局当作未来架构，增加 AI 上下文和迁移成本，并不能证明依赖方向。
+- 所有产品继续放在 platform 仓库：拒绝。它混合产品生命周期与平台资产，导致独立构建、权限、数据和发布边界不清。
+- 所有能力都做成 npm package 或中心运行时：拒绝。小型能力不一定需要独立发布/运行时，复制安装或模板可能更低成本且更可移植。
+- 全部拆成微服务或 package-per-module：拒绝。没有真实消费者、部署独立性或共享生命周期价值时属于过度工程。
+- 本 ADR 选择：独立产品 + 按需消费可移植能力资产 + 稳定契约 + 真实边界上的 ports/adapters。
+
+## 2. 决策：Product-first architecture
 
 1. A product is the primary unit of value, ownership, and lifecycle.
 2. Each product defaults to one independent Git repository, with its own code, business domain, data, environments, deployment, release, CI, and operations.
@@ -164,7 +176,7 @@ No empty mandatory directories. No mandatory monorepo, microservices, DDD folder
 8. Delete old structures only after all static/dynamic consumers and external dependencies are accounted for.
 9. No mass rename, mass move, or broad rewrite without an independently reviewed migration specification.
 
-## 13. Consequences and required follow-up
+## 13. 后果与必须跟进事项
 
 - ADR-0065 and ADR-0069 no longer compete as target baselines.
 - ADR-0044/0045 physical taxonomy constraints are historical; their useful catalog/metadata ideas may be retained as a capability catalog after redesign.
