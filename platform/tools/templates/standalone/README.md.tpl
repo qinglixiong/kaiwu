@@ -1,17 +1,18 @@
 # {{title}}（{{id}}）
 
-独立 TypeScript-first ESM 项目模板。业务源码使用 TypeScript；MJS 仅作为 Node 宿主、构建和检查的薄入口。项目不依赖 Kaiwu 平台私有源码或 workspace 路径。
+这是 Kaiwu 的 **Node service starter**。它提供一种可独立运行的默认起点，不是所有产品必须采用的目录结构或生产运行时。
 
 ## 环境
 
-- Node.js 26 Active LTS
-- npm
-- TypeScript 7.1.2（本地 devDependency，版本锁定）
+- Node.js 26 Active LTS（本模板的生产运行时和开发工具链基线）
+- npm（项目本地 lockfile）
+- TypeScript 7.1.2（项目本地 devDependency，版本锁定）
+- ESM
 
 ## 快速开始
 
 ```bash
-npm install
+npm ci
 npm run typecheck
 npm run build
 npm test
@@ -20,22 +21,26 @@ npm start
 
 默认服务地址：`http://127.0.0.1:5199/`，可通过 `HOST` / `PORT` 覆盖。
 
-## 目录
+## 结构
 
-- `frontend/`：浏览器端 TypeScript 逻辑
-- `backend/`：服务端 TypeScript 路由与应用逻辑
-- `contracts/`：机器可读契约和类型声明
-- `tests/`：契约和端到端测试
-- `assets/`：可选的 provenance-tracked 能力资产
-- `build.mjs` / `server.mjs` / `check.mjs`：薄工具入口
+本模板提供一个便于理解的前后端分离默认结构：
+
+- `frontend/`：浏览器端逻辑和视图模型
+- `backend/`：Node 应用用例和 HTTP Delivery
+- `contracts/`：本模板需要的公开契约
+- `tests/`：TypeScript 测试
+- `scripts/`：TypeScript 构建、检查和维护脚本
+- `dist/`：生成的构建产物，不手动编辑
+
+这些目录是模板默认值，不是 Kaiwu 对所有产品的强制要求。产品可根据实际模块、部署和运行时边界调整。
 
 ## 类型与构建边界
 
-- `npm run typecheck` 使用项目本地 `tsc --noEmit`；Node 执行 TS 的 type stripping 不会检查类型。
-- `npm run build` 先类型检查，再把源码生成 ESM 运行产物。
-- 前端与后端按运行环境分离，不混用 DOM / Node / Worker 全局类型。
-- 生成产物位于 `frontend/dist`、`backend/dist`，不手动编辑。
+- `npm run typecheck` 执行项目本地 `tsc --noEmit`。
+- `npm run build` 先执行类型检查，再生成 Node ESM 产物。
+- 第一方维护源码、脚本和测试统一 TypeScript；不新增手写 JS/MJS。
+- 若未来增加 Browser/Workers 目标，应为目标环境配置独立构建和类型边界，不假设其拥有完整 Node API。
 
 ## 独立性
 
-将本目录复制到任意独立仓库后，执行上述安装、类型检查、构建、测试和启动命令即可。不得引用 Kaiwu 仓库私有路径。
+本项目生成后属于自己的 Git 仓库和生命周期。运行时不得访问 Kaiwu 平台仓库；平台能力仅通过显式版本化交付接入。项目可独立安装、类型检查、构建、测试、运行和部署。
