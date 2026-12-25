@@ -31,16 +31,17 @@ const declaration = (over = {}) => ({
 });
 const registration = (over = {}) => ({
   registrationId: 'reg-1', projectId: 'demo-public', provider: 'github',
-  repositoryId: 1001, ownerId: 2001, canonicalFullName: 'qinglixiong/kaiwu-fixture-public',
+  repositoryId: 1001, ownerId: 2001, installationId: 3001, canonicalFullName: 'qinglixiong/kaiwu-fixture-public',
   status: 'verified', createdAt: '2026-12-25T00:00:00Z', updatedAt: '2026-12-25T00:00:00Z',
   registrationRevision: 'r1', initialBinding: true, ...over,
 });
 const verification = (over = {}) => ({
-  provider: 'github', repositoryId: 1001, ownerId: 2001,
-  canonicalFullName: 'qinglixiong/kaiwu-fixture-public', visibility: 'public',
+  provider: 'github', repositoryId: 1001, ownerId: 2001, installationId: 3001,
+  registrationRevision: 'r1', canonicalFullName: 'qinglixiong/kaiwu-fixture-public', visibility: 'public',
   defaultBranch: 'main', archived: false, installationAuthorizationStatus: 'active',
   verifiedAt: '2026-12-25T00:00:00Z', expiresAt: '2027-01-25T00:00:00Z',
-  verificationRevision: 'v1', licenseSpdx: 'AGPL-3.0', ...over,
+  verificationRevision: 'v1', licenseSpdx: 'AGPL-3.0', licenseEvidenceStatus: 'verified',
+  thirdPartyLicenseStatus: 'clear', licenseEvidenceDigest: 'a'.repeat(64), ...over,
 });
 const decide = (over = {}) => evaluatePublication({
   declaration: declaration(), registration: registration(), verification: verification(), now: NOW,
@@ -196,7 +197,7 @@ test('8. 已绑定仓库改名且 ID/owner ID 不变、重新核验成功：允�
   const d = decide({
     declaration: declaration({ repository: { provider: 'github', owner: 'qinglixiong', name: 'kaiwu-fixture-public' } }),
     registration: registration({ canonicalFullName: newName, initialBinding: false, registrationRevision: 'r2' }),
-    verification: verification({ canonicalFullName: newName, verificationRevision: 'v2', expiresAt: '2027-02-01T00:00:00Z' }),
+    verification: verification({ canonicalFullName: newName, registrationRevision: 'r2', verificationRevision: 'v2', expiresAt: '2027-01-24T00:00:00Z' }),
   });
   assert.equal(d.eligible, true);
   assert.deepEqual(d.reasonCodes, []);
