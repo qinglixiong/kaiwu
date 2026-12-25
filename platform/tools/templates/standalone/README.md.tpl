@@ -11,7 +11,7 @@
 ## 快速开始
 
 ```bash
-npm install（首次安装并生成 package-lock.json；后续使用 npm ci）
+npm install
 npm run typecheck
 npm run build
 npm test
