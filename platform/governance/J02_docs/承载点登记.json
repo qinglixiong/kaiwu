@@ -4,7 +4,7 @@
   "carriers": [
     {
       "id": "architecture.standards",
-      "topic": "历史 15-System/83-Layer 结构，仅供迁移审计；不再是当前架构标准",
+      "topic": "当前架构与模块边界标准；新模块不受 15-System/83-Layer 固定目录约束。旧 15/83 标准完整历史归档仅供存量迁移审计",
       "owner": "governance/J02_docs/分层标准.md",
       "projections": [],
       "gate": null
