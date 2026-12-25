@@ -235,10 +235,11 @@ const coreMjsCandidates = files.filter((file) => file.extension === '.mjs' && fi
   .sort((a, b) => b.inDegree - a.inDegree || b.lines - a.lines);
 
 const report = {
-  schema: 'kaiwu.source-inventory/2',
+  schema: 'kaiwu.source-inventory/3',
   commit: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim(),
   generatedAt: new Date().toISOString(),
-  scope: 'tracked source files only; no source text or secret values emitted; import graph is static and heuristic',
+  scope: 'active tracked source files only; archive excluded; no source text or secret values emitted; import graph is static and heuristic',
+  excludedArchiveSourceFiles: allTracked.filter((file) => file.startsWith('archive/') && sourceExt.has(path.extname(file))).length,
   totals: {
     files: files.length,
     lines: files.reduce((sum, file) => sum + file.lines, 0),
