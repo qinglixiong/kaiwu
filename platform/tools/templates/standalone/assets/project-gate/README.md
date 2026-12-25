@@ -1,3 +1,7 @@
+> **TRANSITIONAL LEGACY SNAPSHOT — DO NOT USE FOR NEW PRODUCTS.** This copied `project-gate` 0.1.2 still enforces the old fixed project layout and MJS entrypoint policy. ADR-0075 supersedes those structural rules and ADR-0073 requires TypeScript-first maintained source. The template must remove this copy and adopt the migrated admission contract before it is treated as a compliant product generator. This README is a provenance warning, not an update to the capability implementation.
+
+---
+
 # project-gate
 
 > 消费侧桶 `public` · 种类 `test-suites` · 版本 `0.1.2` · 来源 `platform/public/test-suites/project-gate`
