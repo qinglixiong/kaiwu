@@ -1,13 +1,18 @@
+**适用范围更新（2026-12-26）：superseded in part by ADR-0073。** 本 ADR 的 TypeScript-first、ESM-first、静态类型检查、按风险迁移和运行时边界原则继续有效；其中允许新增长期维护第一方 MJS/JavaScript 脚本、工具或运行桥接作为常态例外的条款，已由 ADR-0073 收窄。新第一方维护源码统一使用 TypeScript。本文保留原始决策背景，不得单独作为 MJS 新增许可。
+
+---
+
 # ADR-0070 — TypeScript-First、ESM-First 与历史 MJS-only 决策退役
 
-- Status: accepted
+- Status: accepted / superseded in part by ADR-0073
 - Date: 2026-12-26
 - Decider: Kaiwu Chief Architect
-- 状态：accepted
+- 状态：accepted（部分取代）
 - 日期：2026-12-26
 - deciders：Kaiwu Chief Architect
 - next_review_due：2027-06-26
 - Supersedes: ADR-0010（仅其“统一 MJS 栈”技术约束及其对新代码的约束效力）
+- Superseded in part by: ADR-0073（新第一方源码语言范围与 MJS 例外）
 - Scope: Kaiwu platform source, platform tooling with maintained application logic, project templates, and future product defaults.
 - Does not authorize: mechanical whole-repository extension renames, broad rewrites, license changes, production deployment, or deletion of historical source.
 
@@ -20,13 +25,13 @@ The repository contains a large MJS codebase and older architecture decisions th
 - 统一 MJS：拒绝。它与复杂业务逻辑的静态类型安全、IDE/Agent 工具链和长期维护目标冲突。
 - 全仓机械改名为 TypeScript：拒绝。扩展名变化不等于行为迁移，会制造无意义 diff 和风险。
 - TypeScript 仅用于新项目、旧平台永不迁移：拒绝。高风险和复杂度较高的旧 MJS 核心逻辑仍需按收益逐批迁移。
-- 本 ADR 选择：TypeScript-first、ESM-first；MJS 保留在轻量脚本、配置、兼容和生成边界。
+- 本 ADR 选择：TypeScript-first、ESM-first；当时保留的 MJS 例外范围由 ADR-0073 进一步收窄。
 
 ## 决策
 
 1. TypeScript is the default language for maintained domain, application, port, adapter, security, concurrency, contract integration, and product business logic.
 2. ESM is the default module system. CommonJS is limited to explicit compatibility boundaries.
-3. MJS remains allowed for small stable scripts, bootstrap, ecosystem-required configuration, generated/third-party code, and thin runtime bridges.
+3. MJS remains allowed for small stable scripts, bootstrap, ecosystem-required configuration, generated/third-party code, and thin runtime bridges. **This exception is narrowed by ADR-0073: do not add new hand-written first-party maintained JS/MJS source.**
 4. MJS that contains complex or high-risk maintained application logic is a migration candidate; prioritize by responsibility, consumers, risk, and change frequency, not extension count.
 5. Type stripping or direct TS execution is not a substitute for static type checking. Platform and product pipelines must perform real type checking.
 6. Public machine-readable contracts remain the compatibility source where appropriate; TypeScript types must be generated from or tested against those contracts.
