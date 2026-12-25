@@ -24,7 +24,7 @@ for (let i = 0; i < args.length; i += 1) {
   }
 }
 
-const excluded = /(^|\/)(node_modules|dist|coverage|\.git|\.cache|\.data)(\/|$)/;
+const excluded = /(^|\/)(archive|node_modules|dist|coverage|\.git|\.cache|\.data)(\/|$)/;
 const sourceExt = new Set(['.mjs', '.ts', '.tsx', '.js', '.jsx', '.mts', '.cts']);
 const allTracked = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' }).split('\0').filter(Boolean);
 const tracked = allTracked.filter((file) => !excluded.test(file) && sourceExt.has(path.extname(file)));
