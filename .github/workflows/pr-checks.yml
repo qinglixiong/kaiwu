@@ -17,7 +17,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: PR 交接回执（归口回执＋卡号）
+      - name: PR 交接格式单测
+        run: node --test platform/quality/J06_scripts/tests/pr-receipt.test.mjs
+      - name: PR 变更说明与验证证据
         run: node platform/quality/J06_scripts/脚本/检查PR回执.mjs
       # 干净检出下产物与 dependency-graph.json 尚未重建；与 deploy.yml 一致先构建再质量门，
       # 避免因工作区残留生成物导致本地绿、CI 红（不放宽任何门禁断言）。
