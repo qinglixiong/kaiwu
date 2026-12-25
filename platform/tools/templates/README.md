@@ -7,7 +7,7 @@
 
 模板位于本目录，生成器为 `platform/tools/create-product.mjs`。当前模板声明 Node 26、TypeScript 7.1.2，并有前后端 TypeScript 源码和静态 typecheck 配置；但仍生成第一方 MJS build/check/server 脚本和 `.mjs` 测试，并复制旧 `project-gate 0.1.2`。旧 gate 仍固定项目目录形态。
 
-因此，当前模板不能被描述为已完整满足 ADR-0073/0075。生成器和模板迁移完成前，必须在项目验收报告中明确这一限制。
+因此，当前模板不能被描述为已完整满足 ADR-0073/0075。当前 `project.config.json.tpl` 仍使用旧 `kaiwu.product/1` 声明形状，`check.mjs` 仍按旧 gate 结构检查；这不是 ADR-0075 的目标产品声明契约。生成器和模板迁移完成前，必须在项目验收报告中明确这些限制。
 
 ## 目标状态
 
