@@ -38,6 +38,13 @@ Do not load all 15/83 layer documents or all skills by default. Follow actual de
 - Cross-capability consumers use public entrypoints/contracts, not private file paths.
 - Verify these rules using import/dependency graph analysis and focused tests. Directory names alone do not prove compliance.
 
+## Product creation
+
+- New independent products use platform/tools/create-product.mjs and an explicit output path outside this repository.
+- The generated product owns its package manifest, TypeScript compiler dependency, lockfile, contracts, tests, and lifecycle.
+- The legacy platform/quality/J06_scripts/脚本/新建项目.mjs command creates in-repository reference/validation projects only. It is not the commercial product golden path.
+- Never create a new commercial product under platform/projects merely because the legacy scaffold does so.
+
 ## Project and workspace boundaries
 
 - One product per repository by default.
