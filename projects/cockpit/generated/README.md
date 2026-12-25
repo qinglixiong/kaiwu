@@ -1,5 +1,5 @@
-# 构建与生成物分区（generated/）
+# cockpit 旧生成目录兼容占位
 
-`generated/` 是项目构建与生成物分区（准入定义 D9）：编译产物与视觉基线归此，一律由生成器重建、不手改。本项目当前构建入口为 `node build.mjs`（产出 `frontend/dist/`、`backend/dist/`），视觉基线随 `assets/design-tokens/` 令牌源重生成；迁移期既有产物路径保持兼容，不改动现有启动与测试。
+本项目当前构建输出实际位于 `frontend/dist/` 与 `backend/dist/`，由 `node build.mjs` 重建。`generated/` 仅因旧 `project-gate` 0.1.2 固定目录规则而保留的兼容占位；它不是当前目标架构要求，也不是构建输出的唯一位置。
 
-`.gitignore` 忽略 `generated/*` 内容，仅保留本说明文件入库；干净检出后执行构建即可重建全部生成物。
+待 ADR-0075 对应的准入检查器、复制资产和模板迁移完成后，应移除此占位及相关忽略规则。不要把它复制为新产品的必需目录。
