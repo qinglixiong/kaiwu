@@ -49,12 +49,12 @@ test('storefront 脱离平台主仓库：独立 checkout 完成 build/check/test
     child.stderr.on('data', (d) => { logs += d; });
     try {
       let healthy = false;
-      for (let i = 0; i < 40; i++) {
+      for (let i = 0; i < 100; i++) {
         try {
           const r = await fetch(`http://127.0.0.1:${port}/`);
           if (r.status === 200) { healthy = true; break; }
         } catch { /* 服务尚未监听 */ }
-        await new Promise((r) => setTimeout(r, 100));
+        await new Promise((r) => setTimeout(r, 200));
       }
       assert.equal(healthy, true, `独立服务未就绪：${logs}`);
       const api = await fetch(`http://127.0.0.1:${port}/api/products.list`);

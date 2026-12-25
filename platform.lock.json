@@ -3,7 +3,7 @@
     "catalogSchema": "software-catalog/2",
     "commit": "deac6d58c283459762ef46a743c4b0f04464bf7b",
     "name": "kaiwu",
-    "sourceDigest": "bdb1804ea83a4c34859c3ea75a2e2378c00547934c9e8724737d77c675fd1527",
+    "sourceDigest": "6fcd210fe2d676717477e3e3812d27ac59f796c770e3f599f00734a51213b400",
     "version": "0.0.0"
   },
   "schema": "kaiwu.platform-lock/2",
@@ -27,7 +27,7 @@
       "version": "0.1.0"
     },
     {
-      "contentDigest": "14036d2e6feafb106c4832755cea140def9a5c0298d4e033abb3e9841f5fc28e",
+      "contentDigest": "396d026519dcd9e3b8d86220a420ce21306963a64ac406a53797fcdb3e9b9732",
       "lifecycle": "production",
       "name": "contracts",
       "version": "1.0.0"
@@ -45,13 +45,13 @@
       "version": "1.0.0"
     },
     {
-      "contentDigest": "bb7cbf7f3a272a06328ff3d27a6d782f441e43bf9888495c40ef658d73b577cc",
+      "contentDigest": "506deecb0091a93dd1c4834ff1f6bb6eb8e2f58a21355f0be0fad49e02eabdc9",
       "lifecycle": "production",
       "name": "delivery",
       "version": "1.0.0"
     },
     {
-      "contentDigest": "fb18fe334c0b3cea4240428b6b3a2a21672b52b98153c3c9ef1f8750e13d8a95",
+      "contentDigest": "669994077d401bcb4f63c5e0b37be5901645b4e9b34bcef465b665e604455767",
       "lifecycle": "production",
       "name": "design-system",
       "version": "1.0.0"
@@ -63,7 +63,7 @@
       "version": "0.1.0"
     },
     {
-      "contentDigest": "97bcf96dbbd3046dd3b2183b62c6496c7a41c01a77e76c938bd0b6bd11ce5721",
+      "contentDigest": "44852e1de9e23a7b3bed51925414c1a63e1923619249a04a8b398820465d4b9c",
       "lifecycle": "production",
       "name": "governance",
       "version": "1.0.0"
@@ -75,7 +75,7 @@
       "version": "1.0.0"
     },
     {
-      "contentDigest": "ed65d78473a23c3ebb63550f48145a4ca6208582055edffd07fe2ff3b2b85544",
+      "contentDigest": "a36eaf912a96463ad0793d8f2aafc704aabe3d9bca51edaa6eeb3b167232ebe2",
       "lifecycle": "production",
       "name": "iam",
       "version": "1.0.0"
@@ -87,7 +87,7 @@
       "version": "0.1.0"
     },
     {
-      "contentDigest": "33edfd4fd81344912f94b9ba64de512b64f653f60e9d71120cc807353bef5fed",
+      "contentDigest": "be4029df8a64bb04d74dc77d594fe478ca7124667085859d6417b08818d2b123",
       "lifecycle": "production",
       "name": "quality",
       "version": "1.0.0"

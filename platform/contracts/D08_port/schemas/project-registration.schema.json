@@ -15,9 +15,7 @@
     "status",
     "createdAt",
     "updatedAt",
-    "registrationRevision",
-    "installationId",
-    "initialBinding"
+    "registrationRevision"
   ],
   "properties": {
     "registrationId": {
@@ -136,6 +134,12 @@
           "minLength": 1
         }
       }
+    },
+    "bindingStatus": {
+      "enum": [
+        "unbound",
+        "bound"
+      ]
     }
   }
 }

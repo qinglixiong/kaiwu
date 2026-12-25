@@ -23,6 +23,9 @@
     "expiresAt": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(Z|[+-][0-9]{2}:[0-9]{2})$" },
     "verificationRevision": { "type": "string", "minLength": 1 },
     "authorizationRevision": { "type": "string", "minLength": 1 },
-    "licenseSpdx": { "type": "string", "minLength": 1 }
+    "licenseSpdx": { "type": "string", "minLength": 1 },
+    "licenseEvidenceStatus": { "enum": ["verified", "unverified", "conflict", "missing", "unknown"] },
+    "thirdPartyLicenseStatus": { "enum": ["clear", "unclear", "unknown"] },
+    "licenseEvidenceDigest": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
   }
 }

@@ -77,7 +77,8 @@ jobs:
         run: |
           node --check platform/delivery/I01_build/generators/software-catalog/build.mjs
           node platform/delivery/I01_build/generators/software-catalog/build.mjs --check
-      - name: PR 必需新增测试套件（workspace / autonomy / uninstall / public-catalog / schema）
+      # 阶段 1.1.3 / 2.0.2：所有新增业务套件进入 PR 必需 CI，逐套件显示 pass/fail/skip
+      - name: PR 必需测试套件（schema / uninstall / workspace / autonomy / public-catalog / registration-simulator）
         run: >-
           node --test
           platform/delivery/I01_build/tools/tests/validate-schemas.test.mjs
@@ -85,5 +86,6 @@ jobs:
           tooling/workspace/tests/workspace.test.mjs
           tooling/workspace/tests/autonomy.test.mjs
           tooling/public-catalog/tests/public-catalog.test.mjs
+          tooling/registration-simulator/tests/registration-simulator.test.mjs
       - name: 分层质量门（L2 按 PR 变更范围）
         run: node platform/quality/J06_scripts/脚本/检查全部.mjs --integration --pr --status

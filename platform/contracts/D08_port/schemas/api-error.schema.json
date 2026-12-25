@@ -5,32 +5,75 @@
   "description": "统一稳定错误响应；不得包含堆栈、token、原始供应商响应或 Secret。",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schemaVersion", "error"],
+  "required": [
+    "schemaVersion",
+    "error"
+  ],
   "properties": {
-    "schemaVersion": { "const": "kaiwu.api-error/1" },
+    "schemaVersion": {
+      "const": "kaiwu.api-error/1"
+    },
     "error": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["code", "message", "retryable", "correlationId"],
+      "required": [
+        "code",
+        "message",
+        "retryable",
+        "correlationId"
+      ],
       "properties": {
         "code": {
           "enum": [
-            "OIDC_INVALID", "OIDC_ISSUER_MISMATCH", "OIDC_AUDIENCE_MISMATCH",
-            "OIDC_SUBJECT_NOT_ALLOWED", "OIDC_TOKEN_EXPIRED", "OIDC_TOKEN_REPLAYED",
-            "WORKFLOW_NOT_ALLOWED", "APP_INSTALLATION_REQUIRED", "APP_INSTALLATION_REVOKED",
-            "APP_REPOSITORY_NOT_SELECTED", "APP_PERMISSION_INSUFFICIENT",
-            "REPOSITORY_NOT_FOUND", "REPOSITORY_ID_MISMATCH", "OWNER_ID_MISMATCH",
-            "REPOSITORY_BINDING_CONFLICT", "REPOSITORY_ARCHIVED",
-            "PROJECT_DECLARATION_MISSING", "PROJECT_DECLARATION_INVALID",
-            "PROJECT_ID_CONFLICT", "DECLARATION_REPOSITORY_MISMATCH",
-            "IDEMPOTENCY_KEY_REUSED", "REVISION_CONFLICT", "REQUEST_ALREADY_PROCESSING",
-            "PROVIDER_RATE_LIMITED", "PROVIDER_UNAVAILABLE", "PROVIDER_TIMEOUT",
-            "INTERNAL_ERROR", "NOT_FOUND", "FORBIDDEN", "SIGNATURE_INVALID", "DELIVERY_REPLAYED", "EVENT_UNSUPPORTED"
+            "OIDC_INVALID",
+            "OIDC_ISSUER_MISMATCH",
+            "OIDC_AUDIENCE_MISMATCH",
+            "OIDC_SUBJECT_NOT_ALLOWED",
+            "OIDC_TOKEN_EXPIRED",
+            "OIDC_TOKEN_REPLAYED",
+            "WORKFLOW_NOT_ALLOWED",
+            "APP_INSTALLATION_REQUIRED",
+            "APP_INSTALLATION_REVOKED",
+            "APP_REPOSITORY_NOT_SELECTED",
+            "APP_PERMISSION_INSUFFICIENT",
+            "REPOSITORY_NOT_FOUND",
+            "REPOSITORY_ID_MISMATCH",
+            "OWNER_ID_MISMATCH",
+            "REPOSITORY_BINDING_CONFLICT",
+            "REPOSITORY_ARCHIVED",
+            "PROJECT_DECLARATION_MISSING",
+            "PROJECT_DECLARATION_INVALID",
+            "PROJECT_ID_CONFLICT",
+            "DECLARATION_REPOSITORY_MISMATCH",
+            "IDEMPOTENCY_KEY_REUSED",
+            "REVISION_CONFLICT",
+            "REQUEST_ALREADY_PROCESSING",
+            "PROVIDER_RATE_LIMITED",
+            "PROVIDER_UNAVAILABLE",
+            "PROVIDER_TIMEOUT",
+            "INTERNAL_ERROR",
+            "NOT_FOUND",
+            "FORBIDDEN",
+            "SIGNATURE_INVALID",
+            "DELIVERY_REPLAYED",
+            "EVENT_UNSUPPORTED",
+            "REGISTRATION_REVOKED",
+            "LEASE_FENCED",
+            "STALE_LEASE",
+            "INVALID_PUBLISH_COMMAND"
           ]
         },
-        "message": { "type": "string", "minLength": 1 },
-        "retryable": { "type": "boolean" },
-        "correlationId": { "type": "string", "minLength": 1 }
+        "message": {
+          "type": "string",
+          "minLength": 1
+        },
+        "retryable": {
+          "type": "boolean"
+        },
+        "correlationId": {
+          "type": "string",
+          "minLength": 1
+        }
       }
     }
   }

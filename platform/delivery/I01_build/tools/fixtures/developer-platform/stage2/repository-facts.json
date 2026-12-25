@@ -11,8 +11,11 @@
   "verifiedOwnerId": 2001,
   "sourceCommitSha": "f2eaae8f896b83d2291ca59b6b226039eaa7781d",
   "verifiedAt": "2026-12-25T00:00:00Z",
-  "expiresAt": "2027-01-25T00:00:00Z",
+  "expiresAt": "2027-01-24T00:00:00Z",
   "verificationRevision": "v1",
   "authorizationRevision": "a1",
-  "licenseSpdx": "AGPL-3.0"
+  "licenseSpdx": "AGPL-3.0",
+  "licenseEvidenceStatus": "verified",
+  "thirdPartyLicenseStatus": "clear",
+  "licenseEvidenceDigest": "fa292653342a94336345f3f63a92b579da561b0967ffab6e1f34f16259363518"
 }
