@@ -24,9 +24,10 @@ test('creates a standalone TypeScript-first product with provenance and no unres
     assert.equal(projectConfig.schema, 'kaiwu.product/1');
     assert.equal(projectConfig.name, 'Sample "Product"');
     assert.equal(projectConfig.source.language, 'typescript');
-    const provenance = JSON.parse(await readFile(path.join(out, '.kaiwu-template.json'), 'utf8'));
-    assert.equal(provenance.product.id, 'sample-product');
-    assert.equal(provenance.template.id, 'standalone-node-service');
+    assert.equal(projectConfig.templateProvenance.schema, 'kaiwu.template-provenance/1');
+    assert.equal(projectConfig.templateProvenance.templateId, 'standalone-node-service');
+    assert.match(projectConfig.templateProvenance.sourceDigest, /^[a-f0-9]{64}$/);
+    await assert.rejects(readFile(path.join(out, '.kaiwu-template.json')));
     assert.equal(JSON.parse(await readFile(path.join(out, 'assets/project-gate/.provenance.json'), 'utf8')).asset, 'project-gate');
     assert.equal(JSON.parse(await readFile(path.join(out, 'assets/project-gate/manifest.json'), 'utf8')).schema, 'kaiwu.capability-manifest/1');
     const agents = await readFile(path.join(out, 'AGENTS.md'), 'utf8');
@@ -62,6 +63,8 @@ test('dry-run reports the generated file set without creating output', async () 
     const result = await createProduct({ id: 'dry-product', title: 'Dry Product', out, dryRun: true });
     assert.equal(result.dryRun, true);
     assert.ok(result.files.includes('package.json'));
+    assert.ok(result.files.includes('project.config.json'));
+    assert.ok(!result.files.includes('.kaiwu-template.json'));
     await assert.rejects(readFile(out), { code: 'ENOENT' });
   });
 });
