@@ -596,6 +596,47 @@ export function upgradeAsset(projectRoot, assetName, options = {}) {
   return { applied: true, asset: assetName, source: prov.source, diff, target: result.target, provenance: result.provenance };
 }
 
+/** 显式卸载：默认只读预览；--apply 才删除本地副本，拒绝删除仍被源码引用的资产，不动平台源 */
+export function uninstallAsset(projectRoot, assetName, options = {}) {
+  const root = path.resolve(projectRoot);
+  const name = assertSafeAssetName(assetName);
+  const targetDir = path.join(root, 'assets', name);
+  const provFile = path.join(targetDir, PROVENANCE_FILE);
+  if (!fs.existsSync(provFile)) throw new Error(`资产不存在或缺少 ${PROVENANCE_FILE}：assets/${name}`);
+  const prov = JSON.parse(fs.readFileSync(provFile, 'utf8'));
+  const references = [];
+  for (const sub of ['frontend', 'backend', 'tests']) {
+    const base = path.join(root, sub);
+    if (!fs.existsSync(base)) continue;
+    const walk = (dir) => {
+      for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+        const p = path.join(dir, ent.name);
+        if (ent.isDirectory()) { if (ent.name !== 'dist') walk(p); continue; }
+        if (!/\.(mjs|js|ts|json|html|css)$/.test(ent.name)) continue;
+        const text = fs.readFileSync(p, 'utf8');
+        if (text.includes(`assets/${name}/`) || text.includes(`../assets/${name}`)) {
+          references.push(toPosix(path.relative(root, p)));
+        }
+      }
+    };
+    walk(base);
+  }
+  const summary = {
+    asset: name,
+    source: prov.source,
+    version: prov.version,
+    sha256: prov.sha256,
+    files: prov.files,
+    target: targetDir,
+    references,
+  };
+  if (references.length) return { ...summary, applied: false, blocked: true, reason: '存在消费侧引用，先移除引用再卸载' };
+  if (!options.apply) return { ...summary, applied: false, blocked: false, reason: '仅预览；确认后追加 --apply 执行卸载' };
+  fs.rmSync(targetDir, { recursive: true, force: true });
+  const remaining = checkAssets(root, { sourceRoot: options.sourceRoot });
+  return { ...summary, applied: true, blocked: false, remainingViolations: remaining.violations };
+}
+
 /* ---------- 自测 ---------- */
 
 export function runSelfTest() {
@@ -755,7 +796,7 @@ export function runSelfTest() {
 export function parseArgs(argv) {
   const args = {};
   const booleans = new Set(['self-test', 'force', 'sync', 'apply', 'json']);
-  const targets = new Set(['check', 'verify', 'diff', 'upgrade']);
+  const targets = new Set(['check', 'verify', 'diff', 'upgrade', 'uninstall']);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a.startsWith('--')) {
@@ -829,10 +870,20 @@ export function main(argv = process.argv.slice(2)) {
       : `[copy-asset --upgrade] 仅差异审查，未写入；确认后追加 --apply 执行同步`);
     return 0;
   }
+  if (args.uninstall) {
+    if (!args.asset) throw new Error('--uninstall 需要 <项目根> <资产名>');
+    const result = uninstallAsset(args.uninstall, args.asset, { apply: Boolean(args.apply), sourceRoot: args['source-root'] });
+    console.log(`[copy-asset --uninstall] ${result.asset} version=${result.version} source=${result.source} sha256=${result.sha256}`);
+    if (result.blocked) console.error(`  拒绝卸载：${result.reason}；引用：${result.references.join('、')}`);
+    else if (result.applied) console.log(`  已删除本地副本 ${toPosix(path.relative(process.cwd(), result.target))}；剩余副本门禁违规 ${result.remainingViolations.length} 条`);
+    else console.log(`  ${result.reason}；文件数 ${result.files}，消费侧引用 ${result.references.length} 处`);
+    return result.blocked ? 1 : 0;
+  }
   if (!args.source) {
     console.log('用法：node platform/tools/copy-asset.mjs <资产源路径> --project <项目根> [--as <资产名>] [--side frontend|backend|public] [--source-root <目录>] [--manifest <json>] [--force|--sync]');
     console.log('      node platform/tools/copy-asset.mjs --check <项目根> [--source-root <目录>] | --verify <项目根>');
     console.log('      node platform/tools/copy-asset.mjs --diff <项目根> [资产名] | --upgrade <项目根> <资产名> [--apply] | --self-test');
+    console.log('      node platform/tools/copy-asset.mjs --uninstall <项目根> <资产名> [--apply]  # 默认只读预览，--apply 删除本地副本');
     return 2;
   }
   const { target, provenance, admissionHints } = copyAsset(args.source, {
