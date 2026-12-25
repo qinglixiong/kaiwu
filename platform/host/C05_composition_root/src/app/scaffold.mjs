@@ -1,5 +1,5 @@
 // C05 装配根 · 新项目黄金路径（只产出最小合规骨架，不写业务规则）
-// 契约锚：governance/J02_docs/分层标准.md §五·二 项目层规范；检查项目.mjs 顶层白名单。
+// LEGACY-ONLY：历史仓库内 scaffold 兼容入口；不用于新独立产品。新产品使用 platform/tools/create-product.mjs，并遵循 ADR-0071/0072。
 import fs from 'node:fs';
 import path from 'node:path';
 
