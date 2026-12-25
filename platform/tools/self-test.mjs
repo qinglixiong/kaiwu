@@ -20,7 +20,7 @@ const pass = /# pass (\d+)/.exec(output)?.[1] ?? '?';
 const fail = /# fail (\d+)/.exec(output)?.[1] ?? '?';
 if (result.status !== 0) {
   console.error(`✗ 工具链自测失败（pass ${pass} / fail ${fail}）：`);
-  console.error(output.trim().split('\n').slice(-25).join('\n'));
+  console.error(output.trim()); // 保留失败子测试与断言上下文，禁止只输出被截断的 TAP 尾部
   process.exit(1);
 }
 console.log(`工具链自测通过：${pass} pass / ${fail} fail（copy-asset / asset-catalog / CLI 模板）`);
