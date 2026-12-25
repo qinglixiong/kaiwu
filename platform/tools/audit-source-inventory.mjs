@@ -234,6 +234,30 @@ const coreMjsCandidates = files.filter((file) => file.extension === '.mjs' && fi
   .map((file) => ({ path: file.path, lines: file.lines, inDegree: inDegree.get(file.path) ?? 0, outDegree: outDegree.get(file.path) ?? 0 }))
   .sort((a, b) => b.inDegree - a.inDegree || b.lines - a.lines);
 
+const textExt = new Set(['.md', '.mdx', '.json', '.yaml', '.yml', '.mjs', '.js', '.ts', '.tsx', '.jsx', '.css', '.html', '.sh', '.toml', '.txt']);
+const legacyPatterns = [
+  { id: 'old-layer-standard-path', regex: /分层标准\\.md/ },
+  { id: 'legacy-15-system-taxonomy', regex: /15[- ]System|15 个系统|15 System/i },
+  { id: 'legacy-83-layer-taxonomy', regex: /83[- ]Layer|83 个层|83 Layer/i },
+  { id: 'mjs-only-policy', regex: /MJS-only|统一 MJS 栈|MJS 唯一|MJS-only implementation/i },
+  { id: 'old-layer-import-alias', regex: /#(?:A|B|C|D|E|F|G|H|I|J)\\d{2}(?:\\/|['"\\s])/ },
+];
+const legacyReferenceAudit = { counts: {}, references: [] };
+for (const file of allTracked.filter((item) => !excluded.test(item) && textExt.has(path.extname(item))).sort()) {
+  const source = await readFile(path.join(root, file), 'utf8');
+  const lines = source.split(/\\r?\\n/);
+  for (const pattern of legacyPatterns) {
+    for (let line = 0; line < lines.length; line += 1) {
+      if (!pattern.regex.test(lines[line])) continue;
+      legacyReferenceAudit.counts[pattern.id] = (legacyReferenceAudit.counts[pattern.id] ?? 0) + 1;
+      if (legacyReferenceAudit.references.length < 2000) {
+        legacyReferenceAudit.references.push({ path: file, line: line + 1, pattern: pattern.id });
+      }
+      pattern.regex.lastIndex = 0;
+    }
+  }
+}
+
 const report = {
   schema: 'kaiwu.source-inventory/3',
   commit: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim(),
@@ -251,6 +275,7 @@ const report = {
   byTopLevel,
   graphStats,
   coreMjsCandidates,
+  legacyReferenceAudit,
   files,
 };
 const json = JSON.stringify(report, null, 2) + '\n';
