@@ -4,8 +4,8 @@
   "carriers": [
     {
       "id": "architecture.standards",
-      "topic": "当前架构与模块边界标准；新模块不受 15-System/83-Layer 固定目录约束。旧 15/83 标准完整历史归档仅供存量迁移审计",
-      "owner": "governance/J02_docs/分层标准.md",
+      "topic": "当前唯一详细语言、目录与模块边界标准；遵循 ADR-0070/0071/0072",
+      "owner": "governance/J02_docs/TypeScript优先语言体系与目录模块边界目标标准.md",
       "projections": [],
       "gate": null
     },
@@ -508,6 +508,13 @@
       "id": "context.routing",
       "topic": "AI最小上下文加载与任务路由",
       "owner": "governance/J09_control_plane/加载协议.md",
+      "projections": [],
+      "gate": null
+    },
+    {
+      "id": "architecture.legacy-layer-taxonomy",
+      "topic": "历史 15-System/83-Layer 分层标准全文；仅用于存量结构解释与迁移审计，不是新开发规范",
+      "owner": "governance/J02_docs/历史归档/分层标准-旧版-15-System-83-Layer.md",
       "projections": [],
       "gate": null
     }
