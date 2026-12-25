@@ -39,10 +39,13 @@ jobs:
           cp README.md.tpl README.md
           cp project.config.json.tpl project.config.json
           sed -i 's/{{id}}/template-check/g; s/{{title}}/Template Check/g' package.json project.config.json contracts/constants.json AGENTS.md README.md
-          npm install --ignore-scripts --no-audit --no-fund
+          npm install --no-audit --no-fund
           npm run typecheck
           npm run build
           npm test
           npm run check
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - name: 分层质量门（L2 按 PR 变更范围）
         run: node platform/quality/J06_scripts/脚本/检查全部.mjs --integration --pr --status
