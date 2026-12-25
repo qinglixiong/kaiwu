@@ -125,7 +125,11 @@ export function renderEntry(catalog, system, idx, rev) {
   const spec = system.spec;
   const layers = idx.compBySystem.get(name) || [];
   const namespaces = facadeNamespaces(system);
-  const lines = [GENERATED_HEAD, '', `# ${cell(name)} · ${cell(system.metadata.title)}`, ''];
+  const lines = [GENERATED_HEAD, '', `# ${cell(name)} · ${cell(system.metadata.title)}（历史系统门牌）`, '',
+    '> LEGACY-ONLY：本 README 是旧 15/83 结构的生成投影，不代表当前目标架构或稳定能力承诺。不得据此为新产品添加 systems 字段、#层码依赖或固定目录。',
+  ];
+    '> LEGACY-ONLY：本页仅记录旧 15 System / 83 Layer 目录映射与存量消费者。它不是当前能力目录、不是新模块边界，也不是新产品选型入口。新产品使用独立产品脚手架与可移植能力资产/公开契约。',
+  ];
   lines.push('| 栏 | 内容 |', '|---|---|');
   lines.push(`| 实体引用 | \`${refOf('System', name)}\` |`);
   lines.push(`| Domain | ${cell(spec.domain)} |`);
@@ -157,7 +161,7 @@ export function renderEntry(catalog, system, idx, rev) {
   lines.push('', '## 被依赖（反向）', '');
   const users = rev.get(name) || [];
   lines.push(users.length ? users.map((u) => `[${cell(u)}](./${cell(u)}.md)`).join('、') : '暂无其他系统依赖本系统。');
-  lines.push('', `## 归位层（${layers.length} 层，一层一主）`, '');
+  lines.push('', `## 历史归位层映射（${layers.length} 条；仅迁移参考）`, '');
   lines.push('| 层 | 标题 | 类型 | lifecycle | 路径 |', '|---|---|---|---|---|');
   for (const c of layers) lines.push(`| ${cell(c.spec.layer)} | ${cell(c.metadata.title)} | ${cell(c.spec.type)} | ${cell(c.spec.lifecycle)} | \`${cell(shortPath(c.spec.path))}\` |`);
   lines.push('', '## 验收信号', '');
@@ -177,6 +181,9 @@ function readmeIdentityRows(spec) {
 }
 
 function readmeCodeBullet(system, namespaces) {
+  const legacyAliases = namespaces.length ? `#platform/${system.metadata.name}` : '#层码';
+  return `- **历史代码入口**：旧代码可能通过 ${legacyAliases} / #层码 访问本目录；这些别名仅为兼容迁移保留。新代码不得新增层码别名或私有路径依赖，应消费已登记的公开 capability entrypoint / contract。`;
+}
   const name = system.metadata.name;
   if (namespaces.length) {
     const ns = namespaces.map((n) => n.ns).join(', ');
@@ -199,8 +206,10 @@ export function renderSystemReadme(system, idx, rev) {
   lines.push(`| Lifecycle | ${cell(spec.lifecycle)} |`);
   lines.push(readmeIdentityRows(spec));
   lines.push(`| 组件数 | ${layers.length} 层 |`);
-  lines.push('', '## 怎么用', '');
-  lines.push(`- **项目按需选用**：项目是主体，本系统是可复用平台能力；需要时在 \`projects/<id>/project.json\` 的 \`systems\` 中声明 \`${cell(name)}\`（门禁 R-ARCH-08 校验；源码引用必须声明对应系统；\`runtime: host\`（含缺省）须声明 \`host\`）。`);
+  lines.push('', '## 迁移说明（不是新项目用法）', '');
+  lines.push('- 本页只帮助识别历史目录、旧 import alias 和旧项目装配字段；新产品不得通过 `project.json.systems` 选用旧 System。');
+  lines.push('- 新产品通过 `platform/tools/create-product.mjs` 创建独立仓库，按需消费 capability assets、公开契约和明确版本/provenance。');
+  // Legacy project.systems is migration metadata only; do not generate new-product instructions.
   if (spec.lifecycle !== 'production') lines.push(`- **稳定性提示**：本系统 lifecycle=${cell(spec.lifecycle)}，属于实验性能力，不是稳定可选；新项目默认不选用，须显式评估后再声明。`);
   lines.push(readmeCodeBullet(system, namespaces));
   lines.push('- **改能力**：先改 `governance/J02_docs/software-catalog/catalog.json` 与对应契约，再跑 `node kaiwu.mjs check --scope <受影响层码>`（局部验证；阶段性验收才用 `node kaiwu.mjs verify --full`）。');
@@ -286,7 +295,7 @@ export function renderSystemCatalogInfo(system, idx) {
 }
 
 function renderTree(catalog, idx) {
-  const out = ['kaiwu 平台（15 个系统按 Domain 分组，括号内为归位层数）'];
+  const out = ['LEGACY-ONLY：历史 15 System / 83 Layer 迁移映射（不代表当前目标架构）'];
   const domains = [...(catalog.domains || [])];
   domains.forEach((d, di) => {
     const last = di === domains.length - 1;
@@ -307,14 +316,16 @@ export function renderCatalog(catalog, idx, rev) {
   const exp = systems.filter((s) => s.spec.lifecycle === 'experimental').length;
   const facadeSystems = systems.filter((s) => s.metadata.annotations?.['kaiwu.dev/system-entry']);
   const facadeList = facadeSystems.map((s) => s.metadata.name).join('、');
-  const lines = [GENERATED_HEAD, '', '# kaiwu 平台软件目录（Software Catalog）', ''];
-  lines.push('> 顶层看系统，系统内部看层。每个 System 是一件可独立演进的平台资产；Component 是它名下的原分层（83 层全部归位、一层一主）；API 是它对外的契约。实体沿用行业通用模型（kind / metadata.name / spec.owner / spec.lifecycle / dependsOn / providesApis / consumesApis），v2 起另含 version / consumption / compatibility / support / whenToUse / whenNotToUse / examples / releases。**项目是主体，平台是可复用能力库：项目按需选用本目录里的 System，装配不代表归属。**', '');
-  lines.push('## 怎么用', '');
+  const lines = [GENERATED_HEAD, '', '# Kaiwu 历史软件目录兼容投影（LEGACY-ONLY）', ''];
+  lines.push('> 本目录是旧 15 System / 83 Layer 的兼容迁移索引。System / Component / API 记录仅反映历史目录与存量消费者，不定义当前能力边界、公开 API 或新产品选型。新架构以 ADR-0071、ADR-0070、ADR-0072、TypeScript 优先标准和 capability manifest / public contract 为准。', '');
+  lines.push('## 迁移用途', '');
+  lines.push('- 仅用于定位旧目录、旧依赖、旧项目装配声明和历史门禁消费者；不得作为新产品或新 capability 的目录标准。');
+  lines.push('- 新产品由 `platform/tools/create-product.mjs` 创建；可移植能力通过 manifest、公开契约、版本与 provenance 安装。');
   lines.push('- 决策与新人：看下面「系统总表」与「层级图」，细节进 `entries/<system>.md`；', '- 项目：项目是主体，按需在 `projects/<id>/project.json` 的 `systems` 选用 System（只写 System 名，写错或漏写由门禁拦；`runtime: host`（含缺省）须声明 `host`）；');
-  lines.push(`- 代码：${facadeSystems.length} 个稳定运行时系统（${facadeList}）统一经 \`#platform/<system>\` 门面按层命名空间取用（ADR-0048）；experimental 与 tooling 系统仍按归位层 \`#层码\` 使用；平台层间依赖继续走 \`#层码\` 正门；`);
+  lines.push(`- 历史代码：曾有 ${facadeSystems.length} 个系统使用 #platform/<system> 门面，其余通过 #层码；仅用于识别和迁移，不得新增这些别名依赖。`);
   lines.push('- 改边界：先改 `catalog.json`，再跑生成器与门禁；本文件与 `entries/` 是投影，不手改；', '- 一条命令：`node platform/governance/J03_rules/门禁/检查软件目录.mjs`。', '');
   lines.push('## 总览', '');
-  lines.push(`- Domain ${(catalog.domains || []).length} 个 / System ${systems.length} 个 / Component ${components.length} 个 / API ${apis.length} 个`);
+  lines.push(`- 历史映射：Domain ${(catalog.domains || []).length} 个 / System ${systems.length} 个 / Component ${components.length} 个 / API ${apis.length} 个`);
   lines.push(`- System lifecycle：production ${prod} 个（稳定可选） / experimental ${exp} 个（实验性，不是稳定可选，新项目默认不选用）`);
   lines.push(`- System 门面：${facadeSystems.length} 个 runtime+production 系统提供 \`#platform/<system>\` 门面，其余系统不开门面`, '');
   lines.push('## 版本与生命周期口径', '');
@@ -330,7 +341,7 @@ export function renderCatalog(catalog, idx, rev) {
     lines.push(`| ${cell(s.spec.domain)} | [\`${cell(s.metadata.name)}\`](entries/${cell(s.metadata.name)}.md) | ${cell(s.metadata.title)} | ${cell(s.metadata.description)} | \`${cell(s.spec.owner)}\` | ${cell(s.spec.lifecycle)} | ${cell(s.spec.version)} | ${facadeCell} | ${(idx.compBySystem.get(s.metadata.name) || []).length} | ${layers} |`);
   }
   lines.push('', '## 层级图', '', '```', renderTree(catalog, idx), '```', '');
-  lines.push('## 归位全表（83 层，一层一主）', '');
+  lines.push('## 历史 83 Layer 归位全表（仅迁移参考）', '');
   for (const s of systems) {
     const layers = idx.compBySystem.get(s.metadata.name) || [];
     lines.push(`### ${cell(s.metadata.name)} · ${cell(s.metadata.title)}（[条目](entries/${cell(s.metadata.name)}.md)）`, '');
