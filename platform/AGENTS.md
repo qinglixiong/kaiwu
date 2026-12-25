@@ -19,7 +19,7 @@ This repository contains the Kaiwu platform's reusable capabilities, public cont
 
 - **Architecture/governance:** read `platform/governance/README.md`, the canonical architecture index, and only the relevant accepted decisions and standards.
 - **Capability asset:** read that capability's README, manifest, public contract, implementation, consumers, and tests.
-- **Template/product generator:** first read `platform/tools/README.md` and `platform/tools/templates/standalone/README.md`; trace template source → generator → generated project → clean-checkout tests. The current generator/template is transitional (first-party MJS entrypoints/tests and legacy `project-gate` 0.1.2); do not describe it as fully ADR-0073/0075 compliant or use it as the final production starter until the coordinated migration is verified.
+- **Template/product generator:** first read `platform/tools/README.md` and `platform/tools/templates/README.md`; trace template source → generator → generated project → clean-checkout tests. The current generator/template is transitional (first-party MJS entrypoints/tests and legacy `project-gate` 0.1.2); do not describe it as fully ADR-0073/0075 compliant or use it as the final production starter until the coordinated migration is verified.
 - **Workspace tooling:** inspect workspace contract, CLI, independent checkout behavior, and workspace tests.
 - **CI or quality gate:** trace workflow → invoked script → rule/source → affected tests → workflow run on the final SHA.
 - **Public catalog/registration:** inspect the current trust-boundary contract, domain model, adapters, projection builder, and tests; distinguish simulator evidence from production integration.
