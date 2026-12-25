@@ -1,6 +1,7 @@
-# Kaiwu 文档体系全面重构规范
+# Kaiwu 文档体系全面重构任务规格（一次性）
 
-> 状态：accepted / 文档重构的唯一设计依据
+> 状态：approved / one-time migration specification；仅在本轮文档重构完成前有效，不是长期治理标准。
+> 长期文档规则唯一 owner：`platform/governance/standards/文档规范.md`。本文只定义本轮迁移审查、处置、重写和验收方法。
 > 生效基线：文档重构分支 `docs/canonical-rewrite-2026-12-26`
 > 适用范围：Kaiwu 仓库内全部现行说明、架构文档、标准、ADR、AI 指令、工作流、Skills、模板、项目说明及生成文档
 > 目的：把文档从“历史资料堆积”重构为一套准确、精简、可执行、对 AI 无歧义的知识系统。
