@@ -245,7 +245,7 @@ const legacyPatterns = [
 const legacyReferenceAudit = { counts: {}, references: [] };
 for (const file of allTracked.filter((item) => !excluded.test(item) && textExt.has(path.extname(item))).sort()) {
   const source = await readFile(path.join(root, file), 'utf8');
-  const lines = source.split(/\\r?\\n/);
+  const lines = source.split(/\r?\n/);
   for (const pattern of legacyPatterns) {
     for (let line = 0; line < lines.length; line += 1) {
       if (!pattern.regex.test(lines[line])) continue;
