@@ -1,0 +1,229 @@
+{
+  "schema": "kaiwu.design-process-branch-archive/1",
+  "archivedAt": "2026-12-26",
+  "baseCommit": "ae7861e3a7b29145218ece104d75de43a7bd246a",
+  "sourceBranches": [
+    {
+      "branch": "architecture/audit-remediation-designs",
+      "head": "3c9bf6d233ed7c0303b768a2e968ae18eaf12478"
+    },
+    {
+      "branch": "architecture/developer-platform-control-center",
+      "head": "d724799d962df5fbee47b3058dfe6ff71c618863"
+    },
+    {
+      "branch": "design/developer-platform-audit-remediation",
+      "head": "a1ec82c4c77d61764398c734b12a69babcb670fb"
+    },
+    {
+      "branch": "review/developer-platform-audit-2026-12-26",
+      "head": "9e7e2f3f7a31949054fc1393476e5e2da5f5d5ab"
+    },
+    {
+      "branch": "plan/open-platform-target-state",
+      "head": "afd178716af0f61130636fc589902708904edd64"
+    },
+    {
+      "branch": "plan/overall-architecture-realignment",
+      "head": "74d52102c806640aa452253fd3c8ea86637838ed"
+    }
+  ],
+  "entries": [
+    {
+      "archivePath": "platform/governance/archive/legacy-15-83/历史归档/设计过程分支/文档/AGENTS（历史版本-developer-platform-control-center）.md",
+      "originalPath": "AGENTS.md",
+      "sha256": "d07a33b8deee7bc48727340d345af8520f8177158c83ecd1cdf32cfe66900a15",
+      "branches": [
+        "architecture/developer-platform-control-center"
+      ],
+      "status": "historical-version-of-active-doc"
+    },
+    {
+      "archivePath": "platform/governance/archive/legacy-15-83/历史归档/设计过程分支/文档/AGENTS-developer-platform-control-center.md",
+      "originalPath": "platform/AGENTS.md",
+      "sha256": "1f3823564b4059b23c55fad5a52bbb4c0dba27351e08d8bdf043da54fecf27b1",
+      "branches": [
+        "architecture/developer-platform-control-center"
+      ],
+      "status": "historical-version-of-active-doc"
+    },
+    {
+      "archivePath": "platform/governance/archive/legacy-15-83/历史归档/设计过程分支/文档/产品一页纸（历史版本-open-platform-target-state）.md",
+      "originalPath": "platform/governance/J01_product/产品一页纸.md",
+      "sha256": "2e1b76f653b25962c0069ee6f31c4043a1c6911f0ff476620e25d7b521d3db42",
+      "branches": [
+        "plan/open-platform-target-state"
+      ],
+      "status": "historical-version-of-active-doc"
+    },
+    {
+      "archivePath": "platform/governance/archive/legacy-15-83/历史归档/设计过程分支/文档/需求规格（历史版本-open-platform-target-state）.md",
+      "originalPath": "platform/governance/J01_product/需求规格.md",
+      "sha256": "e202a5c7026bfe85514801a7b46ecbc1bd8bf677fa7025e4501f6033ad74f255",
+      "branches": [
+        "plan/open-platform-target-state"
+      ],
+      "status": "historical-version-of-active-doc"
+    },
+    {
+      "archivePath": "platform/governance/archive/legacy-15-83/历史归档/设计过程分支/文档/Kaiwu开发者平台与ControlCenter目标架构.md",
+      "originalPath": "platform/governance/J02_docs/Kaiwu开发者平台与ControlCenter目标架构.md",
+      "sha256": "034d8738af4208c3da8494d93bf880cb450f8c25fab470e33f9fce0f2dfdbf31",
+      "branches": [
+        "architecture/developer-platform-control-center"
+      ],
+      "status": "unique-design-doc"
+    },
+    {
+      "archivePath": "platform/governance/archive/legacy-15-83/历史归档/设计过程分支/文档/ADR-0064-开物开放平台定位与AI业务接入边界.md",
+      "originalPath": "platform/governance/J02_docs/adr/ADR-0064-开物开放平台定位与AI业务接入边界.md",
+      "sha256": "23edf051f30799dc3b36e9a2082661dd907352591b206bf12d289f53eb935933",
+      "branches": [
+        "plan/open-platform-target-state"
+      ],
+      "status": "unique-design-doc"
+    },
+    {
+      "archivePath": "platform/governance/archive/legacy-15-83/历史归档/设计过程分支/文档/开发者平台与ControlCenter前序成果独立审查记录-第一轮.md",
+      "originalPath": "platform/governance/J02_docs/开发者平台与ControlCenter前序成果独立审查记录-第一轮.md",
+      "sha256": "fc232a0acd986ab7a43487286411d84ece8f7667841d8b2cd88b813740b98e83",
+      "branches": [
+        "architecture/audit-remediation-designs",
+        "design/developer-platform-audit-remediation",
+        "review/developer-platform-audit-2026-12-26"
+      ],
+      "status": "unique-design-doc"
+    },
+    {
+      "archivePath": "platform/governance/archive/legacy-15-83/历史归档/设计过程分支/文档/开发者平台前序成果独立审查补充记录-架构与流程.md",
+      "originalPath": "platform/governance/J02_docs/开发者平台前序成果独立审查补充记录-架构与流程.md",
+      "sha256": "2aee17219aa397f28116206138de4beecbb33b59758d743d8050893bfb4db0ec",
+      "branches": [
+        "architecture/audit-remediation-designs",
+        "design/developer-platform-audit-remediation"
+      ],
+      "status": "unique-design-doc"
+    },
+    {
+      "archivePath": "platform/governance/archive/legacy-15-83/历史归档/设计过程分支/文档/开物全仓库架构审计与分阶段建设总执行书.md",
+      "originalPath": "platform/governance/J02_docs/开物全仓库架构审计与分阶段建设总执行书.md",
+      "sha256": "1ea246ff7e5a9d05665487262aa1c7b634268c2a26a87f97b64d33b19d5c6fd0",
+      "branches": [
+        "plan/open-platform-target-state"
+      ],
+      "status": "unique-design-doc"
+    },
+    {
+      "archivePath": "platform/governance/archive/legacy-15-83/历史归档/设计过程分支/文档/开物整体架构纠偏与下一阶段建设总施工令.md",
+      "originalPath": "platform/governance/J02_docs/开物整体架构纠偏与下一阶段建设总施工令.md",
+      "sha256": "04914f7f46c4ea66617a8e9aed5dff63e051ba045bc58794749ef0501a47320e",
+      "branches": [
+        "plan/overall-architecture-realignment"
+      ],
+      "status": "unique-design-doc"
+    },
+    {
+      "archivePath": "platform/governance/archive/legacy-15-83/历史归档/设计过程分支/文档/承载点登记（历史版本-open-platform-target-state）.json",
+      "originalPath": "platform/governance/J02_docs/承载点登记.json",
+      "sha256": "c1124df38d8e569c9d9b2491f6ff82a9cac0b347a860323db26ece94c15a025e",
+      "branches": [
+        "plan/open-platform-target-state"
+      ],
+      "status": "historical-version-of-active-doc"
+    },
+    {
+      "archivePath": "platform/governance/archive/legacy-15-83/历史归档/设计过程分支/文档/目标态与全链条迁移规划（历史版本-open-platform-target-state）.md",
+      "originalPath": "platform/governance/J02_docs/目标态与全链条迁移规划.md",
+      "sha256": "d2aa8b477570c09d48ddf5a76a6c07cea7f025bfaa7a807e62881324a7eabad7",
+      "branches": [
+        "plan/open-platform-target-state"
+      ],
+      "status": "historical-version-of-active-doc"
+    },
+    {
+      "archivePath": "platform/governance/archive/legacy-15-83/历史归档/设计过程分支/文档/阶段1.1.3-公共目录发布与能力资产卸载安全修正设计（历史版本-audit-remediation-designs）.md",
+      "originalPath": "platform/governance/J02_docs/阶段1.1.3-公共目录发布与能力资产卸载安全修正设计.md",
+      "sha256": "9a45bade1d8ceefdee035c7955906ef253695272c5c2fbf7dbe0337a98c506ef",
+      "branches": [
+        "architecture/audit-remediation-designs",
+        "design/developer-platform-audit-remediation",
+        "review/developer-platform-audit-2026-12-26"
+      ],
+      "status": "historical-version-of-active-doc"
+    },
+    {
+      "archivePath": "platform/governance/archive/legacy-15-83/历史归档/设计过程分支/文档/阶段2.0.2-登记模拟器并发安全与验收闭环修正设计（历史版本-audit-remediation-designs）.md",
+      "originalPath": "platform/governance/J02_docs/阶段2.0.2-登记模拟器并发安全与验收闭环修正设计.md",
+      "sha256": "b93c3bad7ea13b64243aa7980f115751076ac279b7b932b4d0fb5f8e9d1b82db",
+      "branches": [
+        "architecture/audit-remediation-designs",
+        "design/developer-platform-audit-remediation",
+        "review/developer-platform-audit-2026-12-26"
+      ],
+      "status": "historical-version-of-active-doc"
+    },
+    {
+      "archivePath": "platform/governance/archive/legacy-15-83/历史归档/设计过程分支/文档/交付与复盘流程（历史版本-developer-platform-control-center）.md",
+      "originalPath": "platform/governance/J04_skills/流程/交付与复盘流程.md",
+      "sha256": "e37324a8371f3509864d85d06e30d314211d3fea1c5a4d4877558975df3806d9",
+      "branches": [
+        "architecture/developer-platform-control-center"
+      ],
+      "status": "historical-version-of-active-doc"
+    },
+    {
+      "archivePath": "platform/governance/archive/legacy-15-83/历史归档/设计过程分支/文档/S84-开物开放平台目标态校准与分阶段实施总控.md",
+      "originalPath": "platform/governance/J04_skills/流程/执行卡/S84-开物开放平台目标态校准与分阶段实施总控.md",
+      "sha256": "df338628fe0b16fe40fb288c8413e2ab4b5c63fc30603b37c710ad64cdfaf0e4",
+      "branches": [
+        "plan/open-platform-target-state"
+      ],
+      "status": "unique-design-doc"
+    },
+    {
+      "archivePath": "platform/governance/archive/legacy-15-83/历史归档/设计过程分支/文档/S85-项目自治CI与质量交付闭环修复.md",
+      "originalPath": "platform/governance/J04_skills/流程/执行卡/S85-项目自治CI与质量交付闭环修复.md",
+      "sha256": "b131f454b6c67b055ff47369061d6c4cc9c85859eea52b90d51355c017e780a0",
+      "branches": [
+        "plan/open-platform-target-state"
+      ],
+      "status": "unique-design-doc"
+    },
+    {
+      "archivePath": "platform/governance/archive/legacy-15-83/历史归档/设计过程分支/文档/S86-能力包契约与安装升级卸载.md",
+      "originalPath": "platform/governance/J04_skills/流程/执行卡/S86-能力包契约与安装升级卸载.md",
+      "sha256": "b815bdc23b3bea7a07d7048853ce996714dd7ae328971b3a0f138cdec7dcbfc6",
+      "branches": [
+        "plan/open-platform-target-state"
+      ],
+      "status": "unique-design-doc"
+    },
+    {
+      "archivePath": "platform/governance/archive/legacy-15-83/历史归档/设计过程分支/文档/S87-项目模板与开发工具链收敛.md",
+      "originalPath": "platform/governance/J04_skills/流程/执行卡/S87-项目模板与开发工具链收敛.md",
+      "sha256": "499dde71c836e1a8a8b84a4802807596ef3cf85727762386da0a89835c00aa54",
+      "branches": [
+        "plan/open-platform-target-state"
+      ],
+      "status": "unique-design-doc"
+    },
+    {
+      "archivePath": "platform/governance/archive/legacy-15-83/历史归档/设计过程分支/文档/S88-项目部署运营与成本可迁移底线.md",
+      "originalPath": "platform/governance/J04_skills/流程/执行卡/S88-项目部署运营与成本可迁移底线.md",
+      "sha256": "c0fa22c8df4b66dea22290c12fefc8b39d17955430f716fe5166d3b00f420477",
+      "branches": [
+        "plan/open-platform-target-state"
+      ],
+      "status": "unique-design-doc"
+    },
+    {
+      "archivePath": "platform/governance/archive/legacy-15-83/历史归档/设计过程分支/文档/S89-开物全仓库架构审计与分阶段建设总控.md",
+      "originalPath": "platform/governance/J04_skills/流程/执行卡/S89-开物全仓库架构审计与分阶段建设总控.md",
+      "sha256": "4c8b0618eaa8bb796075321980e9e76508ff2fa8d3a5af6ad971b2d091a41837",
+      "branches": [
+        "plan/open-platform-target-state"
+      ],
+      "status": "unique-design-doc"
+    }
+  ]
+}

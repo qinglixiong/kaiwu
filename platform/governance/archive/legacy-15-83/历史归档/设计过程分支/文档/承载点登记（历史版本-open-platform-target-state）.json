@@ -1,0 +1,489 @@
+{
+  "schema": "carrier-registry/1",
+  "note": "口径归属唯一索引：只存指针，不抄正文。carriers=口径正本（一条口径恰好一个 owner；owner 可以是文件、文件内 #锚点 或一层一份的数据族通配）；projections=由 owner 派生的生成器包/投影（只读，禁止当 owner）；gate=守门口禁（可空）。indexes=只存地址的入口（不算口径正本）。",
+  "carriers": [
+    {
+      "id": "architecture.standards",
+      "topic": "分层表与环位、依赖方向、内核纯性、文档纪律、显示名词典、层状态词义",
+      "owner": "governance/J02_docs/分层标准.md",
+      "projections": [],
+      "gate": "governance/J03_rules/门禁/检查层表口径.mjs"
+    },
+    {
+      "id": "design-system.standard",
+      "topic": "组件与设计系统标准：唯一清单、分层职责、能力矩阵、展台、一致性验收、内化与门禁口径",
+      "owner": "governance/J02_docs/设计系统与组件标准.md",
+      "projections": [],
+      "gate": "governance/J03_rules/门禁/检查领域互斥.mjs"
+    },
+    {
+      "id": "placement.rules",
+      "topic": "归位判定唯一结构化源（概念→层＋kind 封闭词表＋D 域组合关系）；权威＝层边界，决策树为其投影",
+      "owner": "governance/J02_docs/归位判定.json",
+      "projections": [
+        "delivery/I01_build/generators/placement-tree"
+      ],
+      "gate": "governance/J03_rules/门禁/检查归位判定.mjs"
+    },
+    {
+      "id": "governance.domain.standards",
+      "topic": "工程治理域各层行业对标与最小治理包",
+      "owner": "governance/J02_docs/工程治理域对标标准.md",
+      "projections": [],
+      "gate": null
+    },
+    {
+      "id": "multi-source.architecture",
+      "topic": "多源数据架构对标与多源边界",
+      "owner": "governance/J02_docs/多源数据架构对标标准.md",
+      "projections": [],
+      "gate": null
+    },
+    {
+      "id": "secrets.runtime",
+      "topic": "密钥三处存放、本机运行态区约束与换 Key 动作",
+      "owner": "governance/J02_docs/密钥与运行态.md",
+      "projections": [],
+      "gate": null
+    },
+    {
+      "id": "layer.structure.universal",
+      "topic": "层内结构通用口径：14 维清单、三条线、文档形态、AI 接入开发期通用十条、文档卫生",
+      "owner": "governance/J02_docs/层内结构通用范式.md",
+      "projections": [
+        "delivery/I01_build/generators/layer-standard"
+      ],
+      "gate": "governance/J03_rules/门禁/检查层内标准.mjs"
+    },
+    {
+      "id": "layer.structure.data",
+      "topic": "逐层层内结构标准数据（一层一份 JSON，每层一份正本）",
+      "owner": "governance/J02_docs/层内结构/data/*.json",
+      "projections": [
+        "delivery/I01_build/generators/layer-standard"
+      ],
+      "gate": "governance/J03_rules/门禁/检查层内标准.mjs"
+    },
+    {
+      "id": "learning.method",
+      "topic": "认知地图与学习法（说人话三件套、teach-back、渐隐）",
+      "owner": "governance/J02_docs/认知地图.md",
+      "projections": [],
+      "gate": "quality/J06_scripts/脚本/检查内化与教学.mjs"
+    },
+    {
+      "id": "variant-set.rationale",
+      "topic": "选型套机制推演、基线与变体退出条件",
+      "owner": "governance/J02_docs/选型套机制推演.md",
+      "projections": [],
+      "gate": null
+    },
+    {
+      "id": "product.onepager",
+      "topic": "产品底本需求锚（范围、非目标、验收现象、度量）",
+      "owner": "governance/J01_product/产品一页纸.md",
+      "projections": [],
+      "gate": null
+    },
+    {
+      "id": "product.spec",
+      "topic": "底座需求规格（能力需求清单：编号、验收现象、状态；新能力先立条目再开执行卡）",
+      "owner": "governance/J01_product/需求规格.md",
+      "projections": [],
+      "gate": null
+    },
+    {
+      "id": "session.loading",
+      "topic": "上下文加载顺序、触发加载表、权威顺序、会话协议、归口回执",
+      "owner": "governance/J09_control_plane/加载协议.md",
+      "projections": [],
+      "gate": null
+    },
+    {
+      "id": "process.delivery",
+      "topic": "每次会话通用的交付与复盘流程（开工→计划→执行→验证→复盘回写）",
+      "owner": "governance/J04_skills/流程/交付与复盘流程.md",
+      "projections": [],
+      "gate": "quality/J06_scripts/脚本/检查内化与教学.mjs"
+    },
+    {
+      "id": "process.parallel",
+      "topic": "多会话并行施工流程（一域一分支一 worktree、共享源单写者）",
+      "owner": "governance/J04_skills/流程/并行施工流程.md",
+      "projections": [],
+      "gate": "quality/J06_scripts/脚本/检查内化与教学.mjs"
+    },
+    {
+      "id": "skill.governance-role",
+      "topic": "治理者/施工者双角色、变更分级、出卡派工、内化与教学义务",
+      "owner": "governance/J04_skills/技能/governance-role/SKILL.md",
+      "projections": [],
+      "gate": "quality/J06_scripts/脚本/检查内化与教学.mjs"
+    },
+    {
+      "id": "skill.internalization",
+      "topic": "内化外部资产技能（唯一入口：标准/方式/流程/外观对齐/许可/登记/门禁；references 为其分页详则）",
+      "owner": "governance/J04_skills/技能/内化/SKILL.md",
+      "projections": [],
+      "gate": "quality/J06_scripts/脚本/检查内化与教学.mjs"
+    },
+    {
+      "id": "absorb.asset-classes",
+      "topic": "内化资产类目与设计层领域边界：AC01–AC10 分层分区、每类套规划/落位/证据/登记/门禁、设计层域互斥与项目只配 shell/theme 口径",
+      "owner": "governance/J02_docs/内化资产类目.json",
+      "projections": [],
+      "gate": "quality/J06_scripts/脚本/检查内化与教学.mjs"
+    },
+    {
+      "id": "process.card-template",
+      "topic": "执行卡模板（范围、交付物、验收、禁改、教学栏、过渡退出）",
+      "owner": "governance/J04_skills/技能/governance-role/references/执行卡模板.md",
+      "projections": [],
+      "gate": "quality/J06_scripts/脚本/检查内化与教学.mjs"
+    },
+    {
+      "id": "architecture.decisions",
+      "topic": "架构决策记录（ADR，决策日志非设计文档）：内化选型/权衡/刻意差异，历史不可修改",
+      "owner": "governance/J02_docs/adr/*.md",
+      "projections": [],
+      "gate": null
+    },
+    {
+      "id": "tech.debt.ledger",
+      "topic": "技术债台账：内化期临时方案与刻意差异（本金/利息/触发/负责人/风险接受人/到期）",
+      "owner": "governance/J02_docs/技术债台账.json",
+      "projections": [],
+      "gate": null
+    },
+    {
+      "id": "shell.onboarding",
+      "topic": "壳接入唯一流程：适配器类型选择、baseline 底线能力声明（含 settings-center 设置中心，底线不得 unsupported）、requiredSlots/requiredFeatures 页面需求、preflightShell 预检与运行时显式报错、体量预算、能力矩阵生成器、native/容器契约测试、组件标准与展台要求、登记与门禁验收",
+      "owner": "governance/J02_docs/壳接入规程.md",
+      "projections": [],
+      "gate": "governance/J03_rules/门禁/检查壳契约.mjs"
+    },
+    {
+      "id": "shell.contract",
+      "topic": "多壳功能等价契约（ADR-0053/0054，v1.2.0）：三层模型（baseline 平台底线 MUST / 页面需求 REQUIRES / 壳供给 PROVIDES）、槽位与能力目录（含 settings-center 底线）、policies 策略、budgets 体量预算、requiredFeatures 预检口径；能力矩阵由 shell-matrix 生成器派生",
+      "owner": "design-system/A10_design_system/shells/contract/shell-contract.json",
+      "projections": [
+        "delivery/I01_build/generators/shell-matrix"
+      ],
+      "gate": "governance/J03_rules/门禁/检查壳契约.mjs"
+    },
+    {
+      "id": "rules.registry",
+      "topic": "可检查规则清单：编号、判据、反例、落地门禁与退役条件",
+      "owner": "governance/J03_rules/规则清单.md",
+      "projections": [],
+      "gate": "governance/J03_rules/门禁/检查规则追溯.mjs"
+    },
+    {
+      "id": "crud.resource-kit",
+      "topic": "业务装配套资源契约口径：字段/动作/权限派生/数据范围/审计/统一错误信封，以及 v2 软删/关联/流程/字段权限/附件/批量/CSV/AI 工具/迁移的单一业务声明",
+      "owner": "contracts/B07_contract/contracts/resource.md",
+      "projections": [],
+      "gate": "governance/J03_rules/门禁/检查业务装配套.mjs"
+    },
+    {
+      "id": "crud.system-admin",
+      "topic": "系统管理域 9 类契约与安全默认：虚拟密码字段不落库不回传、只读审计、F04 账户/角色/会话同步、空租户幂等种子",
+      "owner": "contracts/B07_contract/src/system-contracts.mjs",
+      "projections": [],
+      "gate": "governance/J03_rules/门禁/检查业务装配套.mjs"
+    },
+    {
+      "id": "crud.use-case",
+      "topic": "业务装配套 S29 跨资源用例口径：主从/跨资源原子事务、同事务校验/守卫/审计/outbox、幂等键与乐观锁",
+      "owner": "resource-engine/C01_service/src/use-case-kit.mjs",
+      "projections": [],
+      "gate": "governance/J03_rules/门禁/检查业务装配套.mjs"
+    },
+    {
+      "id": "crud.outbox-automation",
+      "topic": "业务装配套 S29 Outbox 中继/消费去重、声明式自动化步骤日志/退避/死信重放与连接器清单口径",
+      "owner": "host/C05_composition_root/src/crud-automation.mjs",
+      "projections": [],
+      "gate": "governance/J03_rules/门禁/检查业务装配套.mjs"
+    },
+    {
+      "id": "crud.approval",
+      "topic": "业务装配套 S29 轻量多级审批口径：多级/或签/会签/转办/撤回/催办/超时/待办与审计 outbox",
+      "owner": "resource-engine/C01_service/src/approvals.mjs",
+      "projections": [],
+      "gate": "governance/J03_rules/门禁/检查业务装配套.mjs"
+    },
+    {
+      "id": "integration.outbound-webhook",
+      "topic": "业务装配套 S29 出站 Webhook 安全口径：签名/幂等/超时/SSRF 私网拒绝/重定向逐跳复检与上限/secret 不入日志",
+      "owner": "integration/F03_integration/src/outbound-webhook.mjs",
+      "projections": [],
+      "gate": "governance/J03_rules/门禁/检查业务装配套.mjs"
+    },
+    {
+      "id": "crud.data-ops",
+      "topic": "业务装配套 S30 数据运营口径：行级条件 DSL、部门树、共享协作者过期、字段条件读写、字段加密/脱敏、异步导入导出与配额限流",
+      "owner": "resource-engine/C01_service/src/data-ops.mjs",
+      "projections": [
+        "host/C05_composition_root/src/crud-data-ops.mjs"
+      ],
+      "gate": "governance/J03_rules/门禁/检查业务装配套.mjs"
+    },
+    {
+      "id": "crud.reporting-print",
+      "topic": "业务装配套 S30 声明式报表/看板/打印口径：聚合分组时间桶、纯 SVG 图表、CSV/XLSX 导出、打印转义/水印/页码/批量",
+      "owner": "resource-engine/D01_service/src/report-rules.mjs",
+      "projections": [
+        "resource-engine/C01_service/src/report-service.mjs",
+        "app-shell/A01_view/src/data-ops-view.mjs"
+      ],
+      "gate": "governance/J03_rules/门禁/检查业务装配套.mjs"
+    },
+    {
+      "id": "security.field-cipher",
+      "topic": "业务装配套 S30 敏感字段加密与 XLSX 安全口径：AES-256-GCM AAD 绑定与密钥轮换、ZIP/OOXML 限额、公式注入防护",
+      "owner": "host/F07_kernel_capability/src/field-cipher.mjs",
+      "projections": [
+        "host/F07_kernel_capability/src/xlsx.mjs"
+      ],
+      "gate": "governance/J03_rules/门禁/检查业务装配套.mjs"
+    },
+    {
+      "id": "crud.contract-dx",
+      "topic": "业务装配套 S31 契约 DX 与模块清单口径：表格→草案/lint/影响分析/派生包/版本废弃窗口、模块 DAG 编译期组合与行业样例",
+      "owner": "contracts/B07_contract/src/contract-dx.mjs",
+      "projections": [
+        "contracts/B07_contract/src/module-manifest.mjs",
+        "resource-engine/I02_codegen/src/contract-dx-kit.mjs"
+      ],
+      "gate": "governance/J03_rules/门禁/检查业务装配套.mjs"
+    },
+    {
+      "id": "crud.ai-ops",
+      "topic": "业务装配套 S31 AI 操作闭环与 MCP 口径：写强制审批/幂等/dry-run/审计无明文/回滚或补偿、自然语言筛选禁 SQL、schema 仅管理员与 Skills 按需",
+      "owner": "resource-engine/C01_service/src/ai-operations.mjs",
+      "projections": [
+        "host/C05_composition_root/src/crud-ai-ops.mjs",
+        "resource-engine/D01_service/src/nl-filter.mjs",
+        "ai-platform/G06_agent/src/contract-tools.mjs",
+        "ai-platform/G08_evaluation/src/ai-eval.mjs"
+      ],
+      "gate": "governance/J03_rules/门禁/检查业务装配套.mjs"
+    },
+    {
+      "id": "crud.offline-sync",
+      "topic": "业务装配套 S31 离线同步口径：带幂等键写队列、版本冲突不静默覆盖、pull 游标/缓存与解决策略、跨租户运营台平台权限隔离",
+      "owner": "host/C05_composition_root/src/crud-offline.mjs",
+      "projections": [
+        "resource-engine/C01_service/src/tenant-ops.mjs",
+        "host/C05_composition_root/src/crud-tenant-ops.mjs",
+        "client-runtime/A03_state/src/offline-state.mjs",
+        "client-runtime/A06_data_access/src/offline-client.mjs"
+      ],
+      "gate": "governance/J03_rules/门禁/检查业务装配套.mjs"
+    },
+    {
+      "id": "console.publish",
+      "topic": "验收台整目录发布链路唯一口径：发布清单 console-release/2（assets/releaseDigest）、内容所有权（目录树 metadataOnly/文档树拥有正文/生成视图归各模块）、发布预检与整站上传请求体预算、整目录上传、发布后验证与本地入口/打包同口径",
+      "owner": "quality/J06_scripts/脚本/发布预检.mjs",
+      "projections": [
+        "delivery/I01_build/generators/derived-project/build.mjs",
+        "quality/J06_scripts/脚本/发布验收台.mjs",
+        "quality/J06_scripts/脚本/发布后验证.mjs",
+        "quality/J06_scripts/脚本/打包验收台.mjs"
+      ],
+      "gate": "governance/J03_rules/门禁/检查发布链路.mjs"
+    },
+    {
+      "id": "live-docs.map",
+      "topic": "活文档地图：底座与业务项目的活文档清单、住址、产出方式、触发条件与守门（技术文档随迭代生长）",
+      "owner": "governance/J02_docs/活文档地图.md",
+      "projections": [],
+      "gate": "governance/J03_rules/门禁/检查活文档.mjs"
+    },
+    {
+      "id": "architecture.catalog",
+      "topic": "平台软件目录（Software Catalog v2）：15 个 System 的版本/生命周期/适用场景/示例/支持渠道与 5 Domain、83 层 Component 归位、API 契约、owner/dependsOn 口径",
+      "owner": "governance/J02_docs/software-catalog/catalog.json",
+      "projections": [
+        "delivery/I01_build/generators/software-catalog",
+        "delivery/I01_build/generators/dependency-graph"
+      ],
+      "gate": "governance/J03_rules/门禁/检查软件目录.mjs"
+    },
+    {
+      "id": "architecture.recipes",
+      "topic": "黄金路径配方（Golden Path Recipes）：内置配方的必选/可选系统、版本范围、默认装配、适用场景与示例项目",
+      "owner": "governance/J05_assets/recipes/recipes.json",
+      "projections": [
+        "delivery/I01_build/generators/recipes"
+      ],
+      "gate": "governance/J03_rules/门禁/检查配方.mjs"
+    },
+    {
+      "id": "semantic.intents",
+      "topic": "语义边界封闭词表：业务意图词、分区与 ctx 暴露面（R-SEM-01/02 意图词封闭、分区隔离、负向清单与豁免台账的唯一判据）",
+      "owner": "iam/D09_policy/src/intent-vocabulary.json",
+      "projections": [],
+      "gate": "governance/J03_rules/门禁/检查语义边界.mjs"
+    },
+    {
+      "id": "governance.metric-standards",
+      "topic": "度量标准与门禁设计元口径：L1 不变量/L2 启发式阈值/L3 观察报告三层分类、度量卡六要素、读数不进正文与准入要求",
+      "owner": "governance/J02_docs/度量标准与门禁设计.md",
+      "projections": [],
+      "gate": "governance/J03_rules/门禁/检查度量口径.mjs"
+    },
+    {
+      "id": "skill.project-traits",
+      "topic": "项目特性两层口径（16 维 94 条原子特性库、特性→15 系统/83 层影响矩阵、5 形态画像与历史项目共性主画像）+ 两条总原则与三层模型（开发恒定前后端分离、构建期投影、目标平台画像/配置生成器）、六步选择卡（小白向导，构建时选形态）、新项目接入开工流程、平台吸收/项目真成本边界、平台能力清单与项目前置清单、交付包×运行位置矩阵（交付段/部署单元/运行位置/同源会话/外部数据位置）、S71B 安全投影（数据端 L0–L3、授权裁决点/模型、R1–R5、20 格组合矩阵、组合推演法）、运行阶梯 T0–T3、用例元数据单一源、A–H 各层规则、开发期可移植红线与全链条可移植契约（runtime-portability.md、三张清单、拆分配方、投影流水线、门店月结走查、三形态契约测试与 R-PORT 门禁）；先定画像再叠行业最优",
+      "owner": "governance/J04_skills/技能/项目特性/SKILL.md",
+      "projections": [],
+      "gate": null
+    },
+    {
+      "id": "skill.performance-audit",
+      "topic": "性能审查与性能提示词口径：计算资源位置决策、性能设计原则、按层/拓扑检查表、反模式与六轴提示词模板；特性取值引用项目特性库，不另立第二套口径",
+      "owner": "governance/J04_skills/技能/性能审查/SKILL.md",
+      "projections": [],
+      "gate": null
+    },
+    {
+      "id": "skill.metric-review",
+      "topic": "度量标准审查技能（发现尺子/阈值/指标偏差时的诊断七步、偏差模式库与一手阈值速查的操作入口）",
+      "owner": "governance/J04_skills/技能/度量标准审查/SKILL.md",
+      "projections": [],
+      "gate": "governance/J03_rules/门禁/检查度量口径.mjs"
+    },
+    {
+      "id": "governance.metric-data",
+      "topic": "门禁体系机器可读单一真源：阈值出处、运行预算、规则等级与流程条款锚点（文档与技能只留指针，不抄数字）",
+      "owner": "governance/J03_rules/门禁元数据.json",
+      "projections": [],
+      "gate": "governance/J03_rules/门禁/检查度量口径.mjs"
+    },
+    {
+      "id": "shell.internalization-baseline",
+      "topic": "四套壳体内化 Golden Master 基线（console 五区 / cooladmin / 验收台默认外观 / retiehe 热铁盒工作台壳）与等价验收口径、已知差异登记",
+      "owner": "governance/J02_docs/内化映射/壳体内化基线.md",
+      "projections": [],
+      "gate": "governance/J03_rules/门禁/检查设计系统.mjs"
+    },
+    {
+      "id": "shell.settings-center",
+      "topic": "多壳设置中心：宿主级共享模态框（SETTINGS_SECTIONS 五类：通用/外观/个人中心/快捷键/关于；个人中心内联改姓名 POST /account/profile、页内改密 POST /account/password、退出登录；通用界面密度；窄屏居中弹窗缩小重排）、壳只提供 user-menu 与 overlay 落点、账号偏好 users.preferences.shell/theme、有效外观解析与 documentHtml 同源",
+      "owner": "host/C05_composition_root/src/app/settings-center.mjs",
+      "projections": [],
+      "gate": "governance/J03_rules/门禁/检查壳契约.mjs"
+    },
+    {
+      "id": "design-system.responsive-contract",
+      "topic": "跨端响应式唯一契约：视口基准 390/768/1440、全局断点 640/768/900/1200、各壳结构断点、字号跨视口锁定（媒体查询禁改字号）、仅重排、粗指针 ≥44px 透明热区、viewport-fit=cover、vh/dvh 回退；R-DS-25 / R14 门禁正本",
+      "owner": "design-system/A10_design_system/geometry/responsive/contract.json",
+      "projections": [],
+      "gate": "governance/J03_rules/门禁/检查设计系统.mjs"
+    },
+    {
+      "id": "design-system.row-primitive",
+      "topic": "标准行容器与表格固定格式：Row 原语四类语义预设（content/actions/form/nav）、默认横向滚动、显式 wrap/collapse 边界；表格表头/数据行/工具栏/分页由 Table 统一承担；R-DS-26 / R15 门禁正本",
+      "owner": "design-system/A10_design_system/guidelines/行容器.md",
+      "projections": [],
+      "gate": "governance/J03_rules/门禁/检查设计系统.mjs"
+    },
+    {
+      "id": "contracts.development-contract",
+      "topic": "开发契约 v1 十二个方面唯一正本（每条开发者写/平台派生/门禁查与三态标注：已有机器门禁/仅契约文本/平台待建）；原 8 条归属映射索引在 runtime-portability.md §0-C.1.1；开发最小必写集不含 minTier/requires/authzModel/fallback 与第 11 条可观测隐私",
+      "owner": "contracts/D08_port/contracts/development-contract.md",
+      "projections": [],
+      "gate": "delivery/I01_build/tools/portability-analyze.mjs"
+    },
+    {
+      "id": "contracts.runtime-portability",
+      "topic": "开发期可移植红线与运行侧投影/降级/画像唯一正本（T0–T3、G0–G6 Capability Profile/Tier Preset、Composition Root Projection、Portability Conformance、外部服务三分法、全档位降级实现、0 人工改码与 12 条归属映射索引）；开发契约条款只认 development-contract.md",
+      "owner": "contracts/D08_port/contracts/runtime-portability.md",
+      "projections": [],
+      "gate": "governance/J03_rules/门禁/检查可移植红线.mjs"
+    },
+    {
+      "id": "contracts.development-schemas",
+      "topic": "开发契约 4 份 JSON Schema 唯一正本：manifest（只写业务意图、禁实现/厂商键）、use-case（10 项业务声明、minTier/requires/authzModel/fallback 平台派生）、entity（归属字段/敏感级别/冲突粒度/迁移）、policy（默认拒绝/主体/动作/资源/行条件/claims）",
+      "owner": "contracts/D08_port/schemas/manifest.schema.json",
+      "projections": [],
+      "gate": "delivery/I01_build/tools/portability-analyze.mjs"
+    },
+    {
+      "id": "contracts.tool-analyze",
+      "topic": "analyze 静态分析器（portability-analyze.mjs）：RULES 12 条源码扫描与 validateContract 契约结构校验，输出迁移评分与分档建议；已实现与未接线规则以 development-contract.md §一三态标注为准",
+      "owner": "delivery/I01_build/tools/portability-analyze.mjs",
+      "projections": [],
+      "gate": "governance/J03_rules/门禁/检查可移植红线.mjs"
+    },
+    {
+      "id": "contracts.tool-conformance",
+      "topic": "conformance 端口一致性套件运行器（adapter-conformance.mjs）：16 个技术中立端口 suiteId、参考适配器 × 档位矩阵与 simulateOutbox 契约级模拟；真实适配器 conformance 归 S77/S80 平台待建",
+      "owner": "delivery/I01_build/tools/adapter-conformance.mjs",
+      "projections": [],
+      "gate": "quality/J06_scripts/脚本/检查全部.mjs"
+    },
+    {
+      "id": "contracts.tool-project",
+      "topic": "project 构建期适配器投影参考求解器（project.mjs）：manifest + Tier Preset → 适配器清单 + composition root + 报告（不重写业务代码、默认不裁功能）；真实目标画像与生成 glue 归 S77 平台待建",
+      "owner": "delivery/I01_build/tools/project.mjs",
+      "projections": [],
+      "gate": "governance/J03_rules/门禁/检查换挡diff.mjs"
+    },
+    {
+      "id": "contracts.tool-profile-probe",
+      "topic": "Capability Profile 探针（profile-probe.mjs）：数值字段实测回填与热铁盒已知事实（KV ≤65535 字符），未测=null 不当 provides",
+      "owner": "delivery/I01_build/tools/profile-probe.mjs",
+      "projections": [],
+      "gate": "quality/J06_scripts/脚本/检查全部.mjs"
+    },
+    {
+      "id": "design-system.partial-navigation",
+      "topic": "壳内局部导航协议与首屏稳定：A10 共享局部导航运行时、X-Kaiwu-Partial 片段契约、三壳接入、标签/历史/滚动与首帧恢复、静态资源协商缓存；R-DS-28 / ADR-0061 正本",
+      "owner": "governance/J02_docs/adr/ADR-0061-壳内局部导航协议与首屏性能收口.md",
+      "projections": [],
+      "gate": "host/C05_composition_root/tests/partial-navigation.test.mjs"
+    },
+    {
+      "id": "admission.closed-definitions",
+      "topic": "定义式封闭准入唯一事实源（只写「是什么」判定式、不枚举事件触发器、默认单路径、定义式规则数=目录数恒定，D1–D16 共 16 条）：项目顶层七目录与三必需目录、data/generated 分区、project.config.json 登记入口、禁 shared/modules、contracts 固定声明集只放声明；平台三分桶→封闭种类→能力包三级封顶、资产准入三条件与六字段凭证、消费侧资产侧规则、工程治理不入资产桶、experimental/inbox 隔离槽不入正式桶；仓库根深度封顶（目录≤6 级/路径≤7 段）、能力包粒度上限（≤15 文件/≤5 源码/单源码≤400 行/契约≤200 行）；AI 第一因五范围最小单元、改动=验证范围、成本上界可预测、秒级轻量门禁进度可见与四条护栏；版本登记见资产版本清单",
+      "owner": "governance/J02_docs/准入定义.json",
+      "projections": [],
+      "gate": "governance/J03_rules/门禁/检查准入定义.mjs"
+    },
+    {
+      "id": "migration.target-state",
+      "topic": "开物开放式商业软件生产平台目标态与全链条实施顺序：外部开发者开放生态、项目自治、版本化能力包、开发工具边界、部署运营/成本/数据迁移，以及 AI 仅作为项目可选业务服务",
+      "owner": "governance/J02_docs/目标态与全链条迁移规划.md",
+      "projections": [],
+      "gate": "governance/J03_rules/门禁/检查准入定义.mjs"
+    },
+    {
+      "id": "migration.form-transition-gates",
+      "topic": "形态过渡门禁同步改写与 AHA 豁免口径：旧/新形态分轨判定、七项门禁改写、AHA 合法重复与退役条件、退役产物登记、可移植新形态存量基线",
+      "owner": "governance/J02_docs/adr/ADR-0063-形态过渡门禁同步改写与AHA豁免口径.md",
+      "projections": [],
+      "gate": "governance/J03_rules/门禁/检查书写规范.mjs"
+    },
+    {
+      "id": "platform.open-platform.execution-blueprint",
+      "topic": "开物全仓库架构审计、批次依赖、子代理治理、验收和迁移总执行书",
+      "owner": "governance/J02_docs/开物全仓库架构审计与分阶段建设总执行书.md",
+      "projections": [],
+      "gate": null
+    },
+    {
+      "id": "process.master-execution-prompt",
+      "topic": "执行 AI 多代理总控提示词与统一施工编排入口",
+      "owner": "governance/J04_skills/流程/执行卡/S89-开物全仓库架构审计与分阶段建设总控.md",
+      "projections": [],
+      "gate": null
+    }
+  ],
+  "indexes": [
+    "AGENTS.md",
+    "governance/J02_docs/承载点登记.json"
+  ]
+}
