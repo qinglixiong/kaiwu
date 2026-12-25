@@ -54,7 +54,8 @@ Routine, reversible work on an isolated branch within the stated task is authori
 - Read `README.md` when repository purpose, setup, or current commands matter.
 - For platform work, read `platform/AGENTS.md`.
 - For architecture/governance work, use `platform/governance/README.md` and its canonical index.
-- For product work, read that product's own `AGENTS.md` and `README.md`; do not load platform governance wholesale.
+- For work under `projects/`, read `projects/AGENTS.md` and the selected project's `README.md`; for `examples/`, read `examples/AGENTS.md` and the selected example README.
+- For an independent commercial product repository, read that product's own `AGENTS.md` and `README.md`; do not load platform governance wholesale.
 - Follow the context-routing protocol only for the standards and specialist references triggered by the task.
 
 Never use obsolete Jxx paths, 15-System/83-Layer placement, historical MJS-only rules, or superseded ADRs as current instructions.
