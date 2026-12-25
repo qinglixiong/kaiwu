@@ -13,11 +13,11 @@ Kaiwu helps individuals and small teams build, deploy, operate, and evolve indep
 
 When sources conflict, use this order:
 
-1. The user's current explicit goals, constraints, top-level decisions, and authorization.
+1. The user's current explicit goals, top-level decisions, constraints, and authorization.
 2. Current accepted architecture and standards linked by the governance index.
 3. The applicable product requirements and public contracts.
 4. Actual code, tests, CI, and runtime behavior as evidence of implementation.
-5. Accepted ADRs only within their current, un superseded scope.
+5. Accepted ADRs only within their current, unsuperseded scope.
 6. Proposed designs, historical documents, old branches, prior AI summaries, and archived material.
 
 Implementation evidence can reveal a gap; it does not silently rewrite an accepted architecture decision. Do not prefer an older or longer document merely because it is more detailed. Identify conflicts and resolve the canonical owner.
