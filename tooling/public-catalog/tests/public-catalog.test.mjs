@@ -39,7 +39,7 @@ const verification = (over = {}) => ({
   provider: 'github', repositoryId: 1001, ownerId: 2001, installationId: 3001,
   registrationRevision: 'r1', canonicalFullName: 'qinglixiong/kaiwu-fixture-public', visibility: 'public',
   defaultBranch: 'main', archived: false, installationAuthorizationStatus: 'active',
-  verifiedAt: '2026-12-25T00:00:00Z', expiresAt: '2027-01-25T00:00:00Z',
+  verifiedAt: '2026-12-25T00:00:00Z', expiresAt: '2027-01-24T00:00:00Z',
   verificationRevision: 'v1', licenseSpdx: 'AGPL-3.0', licenseEvidenceStatus: 'verified',
   thirdPartyLicenseStatus: 'clear', licenseEvidenceDigest: 'a'.repeat(64), ...over,
 });
