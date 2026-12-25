@@ -8,7 +8,8 @@
 - 当前架构和标准：`platform/governance/architecture/`、`platform/governance/standards/`。
 - 当前重大决策：`platform/governance/decisions/README.md`。
 - 当前研发生命周期：`platform/governance/workflows/统一AI研发施工验证与交付流程目标版.md`。
-- 当前文档体系：`platform/governance/architecture/文档体系与AI上下文系统重构设计.md` 与 `platform/governance/standards/文档规范.md`。
+- 长期文档规范唯一 owner：`platform/governance/standards/文档规范.md`。
+- 本轮一次性迁移规格：`platform/governance/architecture/文档体系与AI上下文系统重构设计.md`；任务完成后转为历史证据，不作为长期规范。
 
 ## 本目录资料的身份
 
