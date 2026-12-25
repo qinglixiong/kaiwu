@@ -1,24 +1,44 @@
-# 驾驶舱 · 独立迁移版
+# 驾驶舱（cockpit）
 
-从旧 `projects/cockpit/`（host 运行形态）按三目录自包含口径整片重组：零第三方依赖，Node 24+ 一条 `node server.mjs` 独立运行。
+> **身份：参考/演示项目，不是已交付的生产产品，也不是新产品模板。** 用于展示项目台账、收支流水、设计资产、帮助内容和系统管理界面的组合方式。
 
-## 独立运行
+## 能力范围
+
+- 项目台账、收支流水、类别和交付物管理；
+- 设计资产搜索与帮助文档展示；
+- 账号、角色、设置和审计样例；
+- Node HTTP 服务和本地 JSON 持久化；
+- 本地复制安装设计令牌能力。
+
+演示账号：`admin/admin123`（全分区读写）、`operator/operator123`（business 读写）、`viewer/viewer123`（只读）。这些账号只用于本地演示。数据写入 `.data/cockpit.json`。
+
+## 本地运行
+
+当前 `package.json` 声明 Node `>=24.0.0`，只适用于本样例。
 
 ```bash
 cd projects/cockpit
-node build.mjs && node server.mjs   # http://127.0.0.1:5203/
-node check.mjs && node --test tests/*.test.mjs
+npm run build
+npm run check
+npm test
+npm start
 ```
 
-演示账号：`admin/admin123`（全分区读写）、`operator/operator123`（business 读写）、`viewer/viewer123`（只读）。数据落 `.data/cockpit.json`。
+默认地址 `http://127.0.0.1:5203/`。
 
-## 核心业务保留
+## 代码地图
 
-| 旧资产 | 本迁移项目 | 保留行为 |
-|---|---|---|
-| `server.mjs`（`seed` + 21 个 actions） | `backend/service.ts`、`backend/seed.ts`、`backend/http.ts` | 项目/流水/类别/交付物 CRUD 与引用保护、账号/角色/设置/审计、分区读写强制与本地持久化 |
-| `shared/data/design-assets.json`、`help-topics.json` | `data/seed.json`（由 `backend/seed.ts` 读取） | 5 组 27 组件 18 配方的真实设计资产数据与 3 个方面帮助文档正文内化 |
-| `modules/business/**`、`modules/manage/**`、`shared/ui/*` | `frontend/index.html`、`app.ts`、`view-model.ts`、`render.ts` | 项目台账、收支流水、类别、交付物、设计资产搜索、帮助文档、账号/角色/审计/设置的浏览器界面 |
-| `tests/cockpit.test.mjs`、`tests/help.test.mjs` | `tests/contract.test.mjs`、`tests/e2e.test.mjs` | 脱离平台宿主的契约单测与独立服务端到端冒烟 |
+- `frontend/`：TypeScript 页面入口、视图模型和渲染；
+- `backend/`：TypeScript HTTP、业务服务、种子数据和本地存储；
+- `data/`：设计资产和帮助内容样例数据；
+- `contracts/`：页面、API 和错误声明；
+- `assets/`：复制安装的设计令牌能力；
+- `tests/`：当前 `.mjs` 契约和端到端测试。
 
-`assets/design-tokens/` 附 `.provenance.json`；全目录对平台系统门面、根装配配置、根启动入口与平台锁文件零命中。
+## 当前工程限制
+
+当前没有 `tsconfig.json` 和本地 TypeScript 编译器依赖；构建时剥离 TypeScript 语法不等于静态类型检查。MJS 构建、检查、服务和测试入口是存量第一方源码，需按 ADR-0073 迁移。样例不提供生产级身份、审计、密钥管理、数据备份或安全运营保证。
+
+## 修改约束
+
+保持业务服务与页面渲染边界清晰；不要把设计资产或帮助文档样例误认为平台的唯一权威设计规范。权限和审计行为必须由后端强制并通过负向测试验证。
