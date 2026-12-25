@@ -19,13 +19,16 @@
           "OWNER_ID_MISMATCH", "INITIAL_REPOSITORY_NAME_MISMATCH", "REGISTRATION_CANONICAL_NAME_MISMATCH",
           "REGISTRATION_NOT_VERIFIED",
           "INSTALLATION_NOT_ACTIVE", "REPOSITORY_NOT_PUBLIC", "REPOSITORY_ARCHIVED",
-          "VERIFICATION_EXPIRED", "PUBLICATION_OPT_IN_REQUIRED", "LICENSE_REQUIRED",
+          "VERIFICATION_EXPIRED",           "PUBLICATION_OPT_IN_REQUIRED", "LICENSE_REQUIRED",
+          "LICENSE_EVIDENCE_UNVERIFIED", "LICENSE_EVIDENCE_CONFLICT",
+          "THIRD_PARTY_LICENSE_UNCLEAR", "CATALOG_POLICY_VERSION_MISMATCH",
           "INVALID_VERIFICATION_DATA"
         ]
       }
     },
     "registrationRevision": { "type": "string", "minLength": 1 },
     "verificationRevision": { "type": "string", "minLength": 1 },
-    "decidedAt": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(Z|[+-][0-9]{2}:[0-9]{2})$" }
+    "decidedAt": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(Z|[+-][0-9]{2}:[0-9]{2})$" },
+    "policyVersion": { "type": "string", "minLength": 1 }
   }
 }

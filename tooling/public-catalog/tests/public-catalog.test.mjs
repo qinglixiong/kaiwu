@@ -6,14 +6,15 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { parseYamlSubset } from '../yaml-subset.mjs';
-import { buildPublicCatalog, scanSecrets, DEFAULT_FIXTURES } from '../build.mjs';
-import { evaluatePublication, projectPublicProjection, loadAuthorityLicense } from '../publication-policy.mjs';
+import { buildPublicCatalog, scanSecrets, DEFAULT_FIXTURES, readCurrentRelease } from '../build.mjs';
+import { evaluatePublication, projectPublicProjection, loadPlatformLicense, loadCatalogAdmissionPolicy, evaluateCatalogPublication } from '../publication-policy.mjs';
 import { loadTestTrustInputs, TEST_FIXTURES_DIR } from '../test-adapter.mjs';
 import { loadSchema, validateSchemaDefinition, validate } from '../../../platform/delivery/I01_build/tools/validate-schemas.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const BUILDER = path.resolve(HERE, '../build.mjs');
 const NOW = '2026-12-25T12:00:00Z';
+const sha40 = 'f2eaae8f896b83d2291ca59b6b226039eaa7781d';
 const SCHEMAS = ['kaiwu-project', 'asset', 'catalog', 'kaiwu-assets-lock', 'provenance',
   'repository-verification', 'project-registration', 'publication-decision'];
 
@@ -43,15 +44,19 @@ const verification = (over = {}) => ({
 });
 const decide = (over = {}) => evaluatePublication({
   declaration: declaration(), registration: registration(), verification: verification(), now: NOW,
-  allowedLicense: 'AGPL-3.0', ...over,
+  ...over,
 });
 function tmpOut() {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-public-catalog-'));
   return { tmp, out: path.join(tmp, 'dist') };
 }
 const trust = () => loadTestTrustInputs({ fixturesDir: TEST_FIXTURES_DIR });
-const build = ({ registrations, verifications, outDir, now = NOW, fixturesDir = DEFAULT_FIXTURES, allowedLicense = 'AGPL-3.0' } = {}) =>
-  buildPublicCatalog({ fixturesDir, registrations, verifications, now, outDir, write: true, allowedLicense });
+const build = ({ registrations, verifications, outDir, now = NOW, fixturesDir = DEFAULT_FIXTURES, catalogPolicy = null, failAt = null } = {}) =>
+  buildPublicCatalog({ fixturesDir, registrations, verifications, now, outDir, write: true, catalogPolicy, failAt });
+const releaseFiles = (out) => {
+  const r = readCurrentRelease(out);
+  return r ? Object.fromEntries(['catalog.json', 'search-index.json', 'index.html'].map((f) => [f, fs.readFileSync(path.join(r.releaseDir, f), 'utf8')])) : {};
+};
 
 /* ---------- 保留阶段 1 既有测试（不删除、不弱化） ---------- */
 
@@ -76,21 +81,20 @@ test('公共目录投影：显式注入独立登记/核验后 Public opt-in 入�
     assert.equal(r.assets, 2);
     assert.equal(r.publicProjects, 1);
     assert.deepEqual(r.excludedProjects, ['demo-private']);
-    const catalog = JSON.parse(fs.readFileSync(path.join(out, 'catalog.json'), 'utf8'));
+    const catalog = JSON.parse(releaseFiles(out)['catalog.json']);
     assert.deepEqual(catalog.projects.map((p) => p.projectId), ['demo-public']);
     assert.equal(catalog.projects[0].repositoryUrl, 'https://github.com/qinglixiong/kaiwu-fixture-public');
     assert.equal(catalog.assets.every((a) => a.license.spdx && a.contractVersion && a.verification.command && a.exit.uninstallCommand), true);
-    for (const name of ['catalog.json', 'search-index.json', 'index.html']) {
-      const text = fs.readFileSync(path.join(out, name), 'utf8');
+    for (const [name, text] of Object.entries(releaseFiles(out))) {
       assert.ok(!text.includes('demo-private'), `${name} 泄漏私有项目 id`);
       assert.ok(!text.includes('CANARY_PRIVATE_ONLY_DO_NOT_PUBLISH'), `${name} 泄漏私有 canary`);
       assert.ok(!text.includes('CANARY_ENV_SECRET'), `${name} 泄漏环境 canary`);
       assert.deepEqual(scanSecrets(text), [], `${name} 命中敏感模式`);
     }
-    const before = Object.fromEntries(r.files.map((f) => [f, fs.readFileSync(path.join(out, f), 'utf8')]));
+    const before = Object.fromEntries(r.files.map((f) => [f, releaseFiles(out)[f]]));
     const r2 = build({ ...trust(), outDir: out });
     assert.deepEqual(r2.changed, []);
-    for (const [f, content] of Object.entries(before)) assert.equal(fs.readFileSync(path.join(out, f), 'utf8'), content);
+    for (const [f, content] of Object.entries(before)) assert.equal(releaseFiles(out)[f], content);
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });
 
@@ -214,7 +218,7 @@ test('11. Public → Private：新目录构建移除项目', () => {
     const r = build({ ...t, outDir: out });
     assert.equal(r.publicProjects, 0);
     assert.ok(r.excludedProjects.includes('demo-public'));
-    assert.ok(!fs.readFileSync(path.join(out, 'catalog.json'), 'utf8').includes('demo-public'));
+    assert.ok(!releaseFiles(out)['catalog.json'].includes('demo-public'));
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });
 
@@ -224,7 +228,7 @@ test('12. Private → Public：未重新 opt-in/核验不得自动发布', () =>
   const d = evaluatePublication({
     declaration: { ...declaration(), projectId: 'demo-private', publication: { optIn: false } },
     registration: t.registrations.find((r) => r.projectId === 'demo-private'),
-    verification: pubVerification, now: NOW, allowedLicense: 'AGPL-3.0',
+    verification: pubVerification, now: NOW,
   });
   assert.equal(d.eligible, false);
   assert.ok(d.reasonCodes.includes('PUBLICATION_OPT_IN_REQUIRED'));
@@ -246,7 +250,7 @@ test('13. opt-in 撤销：新目录构建移除项目', () => {
     fs.writeFileSync(f, JSON.stringify(decl, null, 2));
     const r = build({ fixturesDir: t, ...trust(), outDir: out });
     assert.equal(r.publicProjects, 0);
-    assert.ok(!fs.readFileSync(path.join(out, 'catalog.json'), 'utf8').includes('demo-public'));
+    assert.ok(!releaseFiles(out)['catalog.json'].includes('demo-public'));
     const decision = r.decisions.find((d) => d.projectId === 'demo-public');
     assert.equal(decision.status, 'withdrawn');
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
@@ -306,8 +310,7 @@ test('20. Private/canary 数据零泄漏', () => {
   const { tmp, out } = tmpOut();
   try {
     build({ ...trust(), outDir: out });
-    for (const name of ['catalog.json', 'search-index.json', 'index.html']) {
-      const text = fs.readFileSync(path.join(out, name), 'utf8');
+    for (const [name, text] of Object.entries(releaseFiles(out))) {
       for (const needle of ['demo-private', 'CANARY_PRIVATE_ONLY_DO_NOT_PUBLISH', 'CANARY_ENV_SECRET', 'ghp_CANARY_NOT_A_REAL_TOKEN']) {
         assert.ok(!text.includes(needle), `${name} 泄漏 ${needle}`);
       }
@@ -320,7 +323,7 @@ test('21. 最终所有公共产物 secret scan', () => {
   try {
     const r = build({ ...trust(), outDir: out });
     for (const name of r.files) {
-      assert.deepEqual(scanSecrets(fs.readFileSync(path.join(out, name), 'utf8')), [], `${name} 命中敏感模式`);
+      assert.deepEqual(scanSecrets(releaseFiles(out)[name]), [], `${name} 命中敏感模式`);
     }
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });
@@ -329,10 +332,10 @@ test('22. 相同输入重复构建产物完全确定', () => {
   const { tmp, out } = tmpOut();
   try {
     const first = build({ ...trust(), outDir: out });
-    const bytes = Object.fromEntries(first.files.map((f) => [f, fs.readFileSync(path.join(out, f), 'utf8')]));
+    const bytes = Object.fromEntries(first.files.map((f) => [f, releaseFiles(out)[f]]));
     const second = build({ ...trust(), outDir: out });
     assert.deepEqual(second.changed, []);
-    for (const [f, content] of Object.entries(bytes)) assert.equal(fs.readFileSync(path.join(out, f), 'utf8'), content);
+    for (const [f, content] of Object.entries(bytes)) assert.equal(releaseFiles(out)[f], content);
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });
 
@@ -356,66 +359,62 @@ test('23. 非法时间、缺字段、未知状态均 fail closed', () => {
 
 /* ---------- 阶段 1.1.1 修正 A：许可政策单一事实源 ---------- */
 
-test('A1. 当前权威策略 AGPL-3.0 可按策略通过', () => {
+test('A1. 权威平台许可策略与独立目录准入策略分离并可正常通过', () => {
   const { tmp, out } = tmpOut();
   try {
-    const authority = loadAuthorityLicense();
-    assert.equal(authority, 'AGPL-3.0');
-    const r = build({ ...trust(), outDir: out, allowedLicense: authority });
-    assert.equal(r.authorityLicense, 'AGPL-3.0');
+    assert.equal(loadPlatformLicense(), 'AGPL-3.0');
+    const policy = loadCatalogAdmissionPolicy();
+    assert.equal(policy.policyVersion, 'catalog-admission/1');
+    assert.equal(policy.platformLicense.note.includes('不作为被索引项目准入许可证'), true);
+    assert.equal(policy.catalogAdmission.requireLicenseEvidence, 'verified');
+    const r = build({ ...trust(), outDir: out });
+    assert.equal(r.platformLicense, 'AGPL-3.0');
+    assert.equal(r.policyVersion, 'catalog-admission/1');
     assert.equal(r.publicProjects, 1);
     assert.equal(r.catalog.projects[0].license, 'AGPL-3.0');
-    assert.equal(r.decisions.find((d) => d.projectId === 'demo-public').eligible, true);
+    assert.equal(r.catalog.projects[0].licenseEvidenceStatus, 'verified');
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });
 
-test('A2. 策略外 AGPL-3.0-only 被拒绝', () => {
+test('A2. 不在目录准入策略中的 AGPL-3.0-only 被拒绝（不是平台 AGPL 自动继承）', () => {
   const { tmp, out } = tmpOut();
   try {
-    const r = build({ ...trust(), outDir: out, allowedLicense: 'AGPL-3.0-only' });
-    assert.equal(r.publicProjects, 0);
-    assert.ok(r.decisions.find((d) => d.projectId === 'demo-public').reasonCodes.includes('LICENSE_REQUIRED'));
-    const d = decide({ allowedLicense: 'AGPL-3.0', verification: verification({ licenseSpdx: 'AGPL-3.0-only' }) });
-    assert.equal(d.eligible, false);
-    assert.ok(d.reasonCodes.includes('LICENSE_REQUIRED'));
+    const r = build({ ...trust(), outDir: out });
+    assert.equal(r.publicProjects, 1);
+    const t = trust();
+    t.verifications = t.verifications.map((v) => v.repositoryId === 1001 ? { ...v, licenseSpdx: 'AGPL-3.0-only' } : v);
+    const r2 = build({ ...t, outDir: out });
+    assert.equal(r2.publicProjects, 0);
+    assert.ok(r2.decisions.find((d) => d.projectId === 'demo-public').reasonCodes.includes('LICENSE_REQUIRED'));
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });
 
-test('A3. 缺失/空白/非法许可策略 fail closed', () => {
+test('A3. 缺失/空白/非法许可策略与目录准入策略 fail closed', () => {
   const { tmp } = tmpOut();
   try {
     const policyDir = path.join(tmp, 'platform/governance/J08_legal');
-    assert.throws(() => loadAuthorityLicense({ repoRoot: tmp }), /缺失/);
+    assert.throws(() => loadPlatformLicense({ repoRoot: tmp }), /缺失/);
+    assert.throws(() => loadCatalogAdmissionPolicy({ repoRoot: tmp }), /缺失/);
     fs.mkdirSync(policyDir, { recursive: true });
     const file = path.join(policyDir, '许可策略.yaml');
     for (const bad of ['license:\n  spdx: ""\n', 'license:\n  spdx: "AGPL 3.0"\n', 'license:\n  file: LICENSE\n']) {
       fs.writeFileSync(file, bad, 'utf8');
-      assert.throws(() => loadAuthorityLicense({ repoRoot: tmp }), /缺失或格式非法/);
+      assert.throws(() => loadPlatformLicense({ repoRoot: tmp }), /缺失或格式非法/);
     }
-    assert.throws(() => evaluatePublication({ declaration: declaration(), registration: registration(), verification: verification(), now: NOW }), /缺少权威许可策略输入/);
-    assert.throws(() => buildPublicCatalog({ ...trust(), allowedLicense: '', write: false }), /缺少权威许可策略输入/);
+    assert.throws(() => evaluatePublication({ declaration: declaration(), registration: registration(), verification: verification(), now: NOW, allowedLicense: 'AGPL-3.0' }), /allowedLicense 参数已弃用/);
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });
 
-test('A4. 变更权威策略输入后发布资格随之变化（无第二份许可清单）', () => {
+test('A4. 变更目录准入策略输入后发布资格随之变化（不与平台许可耦合）', () => {
   const { tmp, out } = tmpOut();
   try {
-    const policyDir = path.join(tmp, 'platform/governance/J08_legal');
-    fs.mkdirSync(policyDir, { recursive: true });
-    fs.writeFileSync(path.join(policyDir, '许可策略.yaml'), 'license:\n  spdx: MIT\n', 'utf8');
-    const authority = loadAuthorityLicense({ repoRoot: tmp });
-    assert.equal(authority, 'MIT');
-    const mitVerification = verification({ licenseSpdx: 'MIT' });
-    assert.equal(decide({ verification: mitVerification, allowedLicense: 'AGPL-3.0' }).eligible, false);
-    assert.equal(decide({ verification: mitVerification, allowedLicense: authority }).eligible, true);
+    const custom = { ...loadCatalogAdmissionPolicy(), policyVersion: 'catalog-admission/test', catalogAdmission: { ...loadCatalogAdmissionPolicy().catalogAdmission, allowedProjectLicenses: ['MIT'] } };
     const t = trust();
-    t.verifications = t.verifications.map((v) => v.repositoryId === 1001 ? mitVerification : v);
-    assert.equal(build({ ...t, outDir: out, allowedLicense: authority }).publicProjects, 1);
-    assert.equal(build({ ...t, outDir: out, allowedLicense: 'AGPL-3.0' }).publicProjects, 0);
+    t.verifications = t.verifications.map((v) => v.repositoryId === 1001 ? { ...v, licenseSpdx: 'MIT' } : v);
+    assert.equal(build({ ...t, outDir: out, catalogPolicy: custom }).publicProjects, 1);
+    assert.equal(build({ ...t, outDir: out }).publicProjects, 0);
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });
-
-/* ---------- 阶段 1.1.1 修正 B：重复/冲突输入唯一性 ---------- */
 
 test('B1. 重复 ProjectDeclaration projectId 拒绝整次构建', () => {
   const { tmp, fixtures, out } = (() => {
@@ -473,14 +472,14 @@ test('B6. 输入数组顺序交换后合法产物完全相同', () => {
   try {
     const t = trust();
     const a = build({ ...t, outDir: out });
-    const bytes = Object.fromEntries(a.files.map((f) => [f, fs.readFileSync(path.join(out, f), 'utf8')]));
+    const bytes = Object.fromEntries(a.files.map((f) => [f, releaseFiles(out)[f]]));
     const b = build({
       registrations: [...t.registrations].reverse(),
       verifications: [...t.verifications].reverse(),
       outDir: out,
     });
     assert.deepEqual(b.changed, []);
-    for (const [f, content] of Object.entries(bytes)) assert.equal(fs.readFileSync(path.join(out, f), 'utf8'), content);
+    for (const [f, content] of Object.entries(bytes)) assert.equal(releaseFiles(out)[f], content);
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });
 
@@ -489,17 +488,17 @@ test('B7. 任一歧义输入都不写出新的 catalog/search-index/HTML；失�
   try {
     const t = trust();
     build({ ...t, outDir: out });
-    const before = Object.fromEntries(['catalog.json', 'search-index.json', 'index.html']
-      .map((f) => [f, fs.readFileSync(path.join(out, f), 'utf8')]));
+    const before = releaseFiles(out);
+    const beforeBuildId = readCurrentRelease(out).pointer.buildId;
     const ambiguous = [
       { ...t, registrations: [...t.registrations, { ...t.registrations[0] }] },
       { ...t, verifications: [...t.verifications, { ...t.verifications[0], verificationRevision: 'v9' }] },
     ];
     for (const input of ambiguous) {
       assert.throws(() => build({ ...input, outDir: out }));
-      const files = fs.readdirSync(out).sort();
-      assert.deepEqual(files, ['catalog.json', 'index.html', 'search-index.json'], '失败构建不得留下部分文件或临时文件');
-      for (const [f, content] of Object.entries(before)) assert.equal(fs.readFileSync(path.join(out, f), 'utf8'), content);
+      assert.equal(readCurrentRelease(out).pointer.buildId, beforeBuildId, '失败构建不得切换指针或覆盖旧版本');
+      assert.equal(fs.readdirSync(path.join(out, 'releases')).some((n) => n.startsWith('.tmp-')), false);
+      for (const [f, content] of Object.entries(before)) assert.equal(releaseFiles(out)[f], content);
     }
     const freshOut = path.join(tmp, 'fresh-dist');
     assert.throws(() => build({ ...ambiguous[0], outDir: freshOut }));
@@ -553,7 +552,7 @@ test('C5. 规范名不一致记录不得生成任何公共项目条目', () => {
     const r = build({ ...t, outDir: out });
     assert.equal(r.publicProjects, 0);
     assert.ok(r.decisions.find((d) => d.projectId === 'demo-public').reasonCodes.includes('REGISTRATION_CANONICAL_NAME_MISMATCH'));
-    const text = fs.readFileSync(path.join(out, 'catalog.json'), 'utf8');
+    const text = releaseFiles(out)['catalog.json'];
     assert.ok(!text.includes('kaiwu-renamed-fixture') && !text.includes('demo-public'));
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });
@@ -563,13 +562,14 @@ test('产物原子性：失败构建不留下部分更新或临时文件', () =>
   try {
     const t = trust();
     build({ ...t, outDir: out });
-    const before = Object.fromEntries(['catalog.json', 'search-index.json', 'index.html']
-      .map((f) => [f, fs.readFileSync(path.join(out, f), 'utf8')]));
+    const before = releaseFiles(out);
+    const beforeBuildId = readCurrentRelease(out).pointer.buildId;
     const bad = { ...t, verifications: [...t.verifications, { ...t.verifications[0], verificationRevision: 'v9' }] };
     assert.throws(() => build({ ...bad, outDir: out }));
-    assert.deepEqual(fs.readdirSync(out).sort(), ['catalog.json', 'index.html', 'search-index.json']);
-    for (const [f, content] of Object.entries(before)) assert.equal(fs.readFileSync(path.join(out, f), 'utf8'), content);
-    const rejected = build({ ...t, allowedLicense: 'AGPL-3.0-only', outDir: out });
+    assert.equal(readCurrentRelease(out).pointer.buildId, beforeBuildId);
+    for (const [f, content] of Object.entries(before)) assert.equal(releaseFiles(out)[f], content);
+    const rejectedInput = { ...t, verifications: t.verifications.map((v) => v.repositoryId === 1001 ? { ...v, licenseSpdx: 'AGPL-3.0-only' } : v) };
+    const rejected = build({ ...rejectedInput, outDir: out });
     assert.equal(rejected.publicProjects, 0);
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });
@@ -587,7 +587,7 @@ test('1.1.2-1. Registration ownerId=A、Verification ownerId=B（同 repositoryI
     assert.equal(d.status, 'suspended');
     assert.ok(d.reasonCodes.includes('OWNER_ID_MISMATCH'));
     assert.equal(r.publicProjects, 0);
-    assert.ok(!fs.readFileSync(path.join(out, 'catalog.json'), 'utf8').includes('demo-public'));
+    assert.ok(!releaseFiles(out)['catalog.json'].includes('demo-public'));
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });
 
@@ -623,16 +623,16 @@ test('1.1.2-4. 同一 repositoryId 两条 Verification（ownerId 相同或不同
   try {
     const t = trust();
     build({ ...t, outDir: out });
-    const before = Object.fromEntries(['catalog.json', 'search-index.json', 'index.html']
-      .map((f) => [f, fs.readFileSync(path.join(out, f), 'utf8')]));
+    const before = releaseFiles(out);
+    const beforeBuildId = readCurrentRelease(out).pointer.buildId;
     const cases = [
       [...t.verifications, { ...t.verifications[0], verificationRevision: 'v2' }],
       [...t.verifications, { ...t.verifications[0], ownerId: 3003, verificationRevision: 'v2' }],
     ];
     for (const verifications of cases) {
       assert.throws(() => build({ ...t, verifications, outDir: out }), /重复 RepositoryVerification identity/);
-      assert.deepEqual(fs.readdirSync(out).sort(), ['catalog.json', 'index.html', 'search-index.json']);
-      for (const [f, content] of Object.entries(before)) assert.equal(fs.readFileSync(path.join(out, f), 'utf8'), content);
+      assert.equal(readCurrentRelease(out).pointer.buildId, beforeBuildId);
+      for (const [f, content] of Object.entries(before)) assert.equal(releaseFiles(out)[f], content);
     }
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });
@@ -654,5 +654,115 @@ test('1.1.2-5. 所有权变化不得自动更新 Registration.ownerId，也不�
     const r2 = build({ ...t, now: '2026-12-26T12:00:00Z', outDir: out });
     assert.equal(r2.decisions.find((d) => d.projectId === 'demo-public').status, 'eligible');
     assert.equal(JSON.stringify(t.registrations), before);
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+});
+
+/* ---------- 阶段 1.1.3：许可证语义与多文件整体原子发布 ---------- */
+
+test('1.1.3-A. 项目许可证缺失/未知/冲突/第三方不清均 fail closed', () => {
+  const base = {
+    projectId: 'demo-public', repositoryId: 1001, ownerId: 2001,
+    repositoryVisibility: 'public', explicitOptIn: true, identityVerified: true,
+    projectLicenseSpdx: 'AGPL-3.0', licenseEvidenceStatus: 'verified',
+    thirdPartyLicenseStatus: 'clear', policyVersion: 'catalog-admission/1',
+    sourceCommitSha: sha40, verificationExpiresAt: '2027-01-25T00:00:00Z', now: NOW,
+  };
+  const cases = [
+    { ...base, projectLicenseSpdx: null, licenseEvidenceStatus: 'missing' },
+    { ...base, licenseEvidenceStatus: 'unknown' },
+    { ...base, licenseEvidenceStatus: 'conflict' },
+    { ...base, thirdPartyLicenseStatus: 'unclear' },
+    { ...base, projectLicenseSpdx: 'Proprietary' },
+    { ...base, repositoryVisibility: 'private' },
+    { ...base, explicitOptIn: false },
+    { ...base, policyVersion: 'catalog-admission/old' },
+    { ...base, now: '2027-02-01T00:00:00Z' },
+  ];
+  for (const input of cases) {
+    const d = evaluateCatalogPublication(input);
+    assert.equal(d.eligible, false, JSON.stringify(input));
+    assert.ok(d.reasonCodes.length > 0);
+    assert.equal(d.policyVersion, 'catalog-admission/1');
+    assert.match(d.evidenceDigest, /^[0-9a-f]{64}$/);
+  }
+  assert.equal(evaluateCatalogPublication(base).eligible, true);
+});
+
+test('1.1.3-B. 项目公开条目显示自身 SPDX 与证据状态，不继承 Kaiwu AGPL', () => {
+  const { tmp, out } = tmpOut();
+  try {
+    const policy = loadCatalogAdmissionPolicy();
+    const custom = { ...policy, catalogAdmission: { ...policy.catalogAdmission, allowedProjectLicenses: ['MPL-2.0'] } };
+    const t = trust();
+    t.verifications = t.verifications.map((v) => v.repositoryId === 1001 ? { ...v, licenseSpdx: 'MPL-2.0' } : v);
+    const r = build({ ...t, outDir: out, catalogPolicy: custom });
+    assert.equal(r.platformLicense, 'AGPL-3.0');
+    assert.equal(r.publicProjects, 1);
+    assert.equal(r.catalog.projects[0].license, 'MPL-2.0');
+    assert.equal(r.catalog.projects[0].licenseEvidenceStatus, 'verified');
+    assert.equal(JSON.stringify(r.catalog).includes('"license": "AGPL-3.0"'), false);
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+});
+
+test('1.1.3-C. evidenceDigest 随证据输入变化且确定性输出', () => {
+  const base = {
+    projectId: 'demo-public', repositoryId: 1001, ownerId: 2001,
+    repositoryVisibility: 'public', explicitOptIn: true, identityVerified: true,
+    projectLicenseSpdx: 'AGPL-3.0', licenseEvidenceStatus: 'verified',
+    thirdPartyLicenseStatus: 'clear', policyVersion: 'catalog-admission/1',
+    sourceCommitSha: sha40, verificationExpiresAt: '2027-01-25T00:00:00Z', now: NOW,
+  };
+  const d1 = evaluateCatalogPublication(base);
+  const d2 = evaluateCatalogPublication({ ...base });
+  const d3 = evaluateCatalogPublication({ ...base, sourceCommitSha: 'b'.repeat(40) });
+  assert.equal(d1.evidenceDigest, d2.evidenceDigest);
+  assert.notEqual(d1.evidenceDigest, d3.evidenceDigest);
+});
+
+test('1.1.3-D. 版本化目录 + 单一 current.json 指针与 manifest 完整性', () => {
+  const { tmp, out } = tmpOut();
+  try {
+    const r = build({ ...trust(), outDir: out });
+    const cur = readCurrentRelease(out);
+    assert.equal(cur.pointer.buildId, r.buildId);
+    assert.equal(cur.manifest.buildId, r.buildId);
+    assert.deepEqual(cur.manifest.files.map((f) => f.name), ['catalog.json', 'index.html', 'search-index.json']);
+    assert.equal(cur.catalog.schemaVersion, 'kaiwu.public-catalog/1');
+    assert.equal(cur.catalog.policyVersion, 'catalog-admission/1');
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+});
+
+test('1.1.3-E. 第二/第三替换点故障注入不产生混合产物', () => {
+  for (const failAt of ['write', 'verify', 'rename', 'pointer']) {
+    const { tmp, out } = tmpOut();
+    try {
+      build({ ...trust(), outDir: out });
+      const before = readCurrentRelease(out);
+      const beforeFiles = releaseFiles(out);
+      const bad = trust();
+      bad.verifications = bad.verifications.map((v) => v.repositoryId === 1001 ? { ...v, licenseSpdx: 'MIT' } : v);
+      const custom = { ...loadCatalogAdmissionPolicy(), catalogAdmission: { ...loadCatalogAdmissionPolicy().catalogAdmission, allowedProjectLicenses: ['MIT'] } };
+      assert.throws(() => build({ ...bad, outDir: out, catalogPolicy: custom, failAt }), /FAULT_INJECTION/);
+      const after = readCurrentRelease(out);
+      assert.equal(after.pointer.buildId, before.pointer.buildId, failAt);
+      assert.deepEqual(releaseFiles(out), beforeFiles, failAt);
+      assert.equal(fs.readdirSync(path.join(out, 'releases')).some((n) => n.startsWith('.tmp-')), false, failAt);
+    } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+  }
+});
+
+test('1.1.3-F. 相同输入重复构建 buildId 确定，旧版本保留可回滚', () => {
+  const { tmp, out } = tmpOut();
+  try {
+    const a = build({ ...trust(), outDir: out });
+    const b = build({ ...trust(), outDir: out });
+    assert.equal(a.buildId, b.buildId);
+    assert.deepEqual(b.changed, []);
+    const custom = { ...loadCatalogAdmissionPolicy(), policyVersion: 'catalog-admission/2' };
+    const c = build({ ...trust(), outDir: out, catalogPolicy: custom });
+    assert.notEqual(c.buildId, a.buildId);
+    const prev = JSON.parse(fs.readFileSync(path.join(out, 'previous.json'), 'utf8'));
+    assert.equal(prev.buildId, a.buildId);
+    assert.equal(fs.existsSync(path.join(out, 'releases', a.buildId, 'catalog.json')), true);
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });

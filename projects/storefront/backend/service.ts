@@ -23,10 +23,18 @@ function assertValid(schema: Parameters<typeof validateBody>[0], input: unknown,
 export async function listProducts(store: Store, query: URLSearchParams): Promise<Product[]> {
   const status = trim(query.get('status'));
   if (status && !productStatuses.includes(status as ProductStatus)) throw validationFailed('无效的商品状态');
+  const minStockText = trim(query.get('minStock'));
+  let minStock: number | null = null;
+  if (minStockText) {
+    const num = Number(minStockText);
+    if (!/^\d+$/.test(minStockText) || !Number.isSafeInteger(num)) throw validationFailed('无效的最小库存');
+    minStock = num;
+  }
   const keyword = trim(query.get('q')).toLowerCase();
   const rows = await store.listProducts();
   return rows.filter((row) => {
     if (status && row.status !== status) return false;
+    if (minStock !== null && (row.stock ?? 0) < minStock) return false;
     if (!keyword) return true;
     return [row.name, row.sku, row.note].some((field) => String(field ?? '').toLowerCase().includes(keyword));
   });

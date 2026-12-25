@@ -5,10 +5,11 @@
   "description": "静态公共发现面构建产物 catalog.json；只含 allowlist 公开字段，不包含私有项目、环境或凭据。",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schemaVersion", "generatedBy", "assets", "projects"],
+  "required": ["schemaVersion", "generatedBy", "policyVersion", "assets", "projects"],
   "properties": {
     "schemaVersion": { "const": "kaiwu.public-catalog/1" },
     "generatedBy": { "type": "string", "minLength": 1 },
+    "policyVersion": { "type": "string", "minLength": 1 },
     "assets": {
       "type": "array",
       "items": {
@@ -88,7 +89,7 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["projectId", "name", "platform", "repositoryUrl", "license", "lastVerifiedAt"],
+        "required": ["projectId", "name", "platform", "repositoryUrl", "license", "licenseEvidenceStatus", "lastVerifiedAt"],
         "properties": {
           "projectId": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,63}$" },
           "name": { "type": "string", "minLength": 1 },
@@ -96,6 +97,7 @@
           "platform": { "type": "string", "minLength": 1 },
           "repositoryUrl": { "type": "string", "pattern": "^https://github\\.com/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$" },
           "license": { "type": "string", "minLength": 1 },
+          "licenseEvidenceStatus": { "const": "verified" },
           "maintenanceStatus": { "enum": ["reference", "active", "prototype", "archived"] },
           "lastVerifiedAt": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(Z|[+-][0-9]{2}:[0-9]{2})$" }
         }

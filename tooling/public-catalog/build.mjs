@@ -1,18 +1,22 @@
 #!/usr/bin/env node
-// 阶段 1.1 静态公共发现面构建器（零依赖）：只消费显式注入的独立登记/核验输入，fail closed。
+// 阶段 1.1 / 1.1.3 静态公共发现面构建器（零依赖）：只消费显式注入的独立登记/核验输入，fail closed。
+// 发布采用版本化目录 + 单一 current.json 指针：消费者只会看到完整旧版本或完整新版本。
 // 生产构建入口不得默认扫描或自动信任 fixture 目录；--preview-test-adapter 仅供受控测试与静态预览。
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { loadSchema, validateSchemaDefinition, validate } from '../../platform/delivery/I01_build/tools/validate-schemas.mjs';
 import { parseYamlSubset } from './yaml-subset.mjs';
-import { evaluatePublication, projectPublicProjection, loadAuthorityLicense } from './publication-policy.mjs';
+import { evaluatePublication, projectPublicProjection, loadCatalogAdmissionPolicy, loadPlatformLicense } from './publication-policy.mjs';
 import { loadTestTrustInputs, TEST_FIXTURES_DIR } from './test-adapter.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '../..');
 export const DEFAULT_FIXTURES = path.join(REPO, 'platform/delivery/I01_build/tools/fixtures/developer-platform');
 export const DEFAULT_OUT = path.join(HERE, 'dist');
+const POINTER = 'current.json';
+const sha256 = (text) => crypto.createHash('sha256').update(text, 'utf8').digest('hex');
 const SECRET_PATTERNS = [
   ['github-pat', /ghp_[A-Za-z0-9]{10,}/],
   ['github-fine-pat', /github_pat_[A-Za-z0-9_]{10,}/],
@@ -36,9 +40,7 @@ function requireValid(instance, schemaName, label) {
   if (errors.length) throw new Error(`${label} 不符合 ${schemaName}.schema.json：\n- ${errors.join('\n- ')}`);
 }
 
-function readJson(file) {
-  return JSON.parse(fs.readFileSync(file, 'utf8'));
-}
+const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
 function listFiles(dir, ext) {
   if (!fs.existsSync(dir)) return [];
   return fs.readdirSync(dir).filter((f) => f.endsWith(ext)).sort().map((f) => path.join(dir, f));
@@ -46,19 +48,10 @@ function listFiles(dir, ext) {
 
 function assetPublicEntry(asset) {
   return {
-    assetId: asset.assetId,
-    name: asset.name,
-    type: asset.type,
-    version: asset.version,
-    status: asset.status,
-    summary: asset.summary,
-    source: asset.source,
-    license: asset.license,
-    contractVersion: asset.contractVersion,
-    delivery: asset.delivery,
-    verification: asset.verification,
-    upgrade: asset.upgrade,
-    exit: asset.exit,
+    assetId: asset.assetId, name: asset.name, type: asset.type, version: asset.version,
+    status: asset.status, summary: asset.summary, source: asset.source, license: asset.license,
+    contractVersion: asset.contractVersion, delivery: asset.delivery, verification: asset.verification,
+    upgrade: asset.upgrade, exit: asset.exit,
   };
 }
 
@@ -110,7 +103,7 @@ fetch('./catalog.json').then(r=>r.json()).then(data=>{
     },'无匹配资产');
     fill('projects',(data.projects||[]).filter(match),p=>{
       const li=el('li');
-      li.append(el('strong',p.name),' ',el('span',[p.projectId,p.license,p.lastVerifiedAt].join(' · '),'meta'));
+      li.append(el('strong',p.name),' ',el('span',[p.projectId,p.license,p.licenseEvidenceStatus,p.lastVerifiedAt].join(' · '),'meta'));
       const link=el('a',p.repositoryUrl);link.href=p.repositoryUrl;
       li.append(el('div')).append(link);
       return li;
@@ -142,7 +135,6 @@ export function assertUniqueInputs({ declarations, registrations, verifications 
     }
     repoToProjects.set(r.repositoryId, r.projectId);
   }
-  /* 阶段 1.1.2：repositoryId 是稳定身份键；ownerId 是当前所有权事实，不得作为核验分片键 */
   const verByRepositoryId = new Map();
   for (const v of verifications) {
     const key = v.repositoryId;
@@ -151,37 +143,98 @@ export function assertUniqueInputs({ declarations, registrations, verifications 
     }
     verByRepositoryId.set(key, v);
   }
-  const orphanDiagnostics = {
-    registrations: registrations.filter((r) => !seenProjects.has(r.projectId)).map((r) => r.projectId),
-    verifications: verifications.filter((v) => !repoToProjects.has(v.repositoryId))
-      .map((v) => `${v.repositoryId}`),
+  return {
+    regByProjectId, verByRepositoryId,
+    orphanDiagnostics: {
+      registrations: registrations.filter((r) => !seenProjects.has(r.projectId)).map((r) => r.projectId),
+      verifications: verifications.filter((v) => !repoToProjects.has(v.repositoryId)).map((v) => `${v.repositoryId}`),
+    },
   };
-  return { regByProjectId, verByRepositoryId, orphanDiagnostics };
 }
 
-/** 同目录临时写入后原子替换；失败时清理临时文件，不留下部分更新产物 */
-function atomicWriteFiles(outDir, files) {
-  fs.mkdirSync(outDir, { recursive: true });
-  const temps = [];
-  try {
-    const staged = [];
-    for (const [name, content] of Object.entries(files)) {
-      const target = path.join(outDir, name);
-      const temp = path.join(outDir, `.${name}.${process.pid}.${Date.now()}.tmp`);
-      fs.writeFileSync(temp, content, 'utf8');
-      temps.push(temp);
-      staged.push([temp, target]);
+/** 消费者入口：先读 current.json 指针，再只读同一 release 目录，保证多文件一致版本 */
+export function readCurrentRelease(outDir = DEFAULT_OUT) {
+  const pointerFile = path.join(outDir, POINTER);
+  if (!fs.existsSync(pointerFile)) return null;
+  const pointer = readJson(pointerFile);
+  if (pointer.schemaVersion !== 'kaiwu.public-catalog-pointer/1' || !/^[0-9a-f]{64}$/.test(pointer.buildId)) {
+    throw new Error('current.json 指针格式非法（fail closed）');
+  }
+  const releaseDir = path.join(outDir, 'releases', pointer.buildId);
+  if (!fs.existsSync(releaseDir)) throw new Error(`release 目录缺失：${pointer.buildId}`);
+  const manifestText = fs.readFileSync(path.join(releaseDir, 'manifest.json'), 'utf8');
+  const manifest = JSON.parse(manifestText);
+  if (manifest.buildId !== pointer.buildId || sha256(manifestText) !== pointer.manifestSha256) {
+    throw new Error(`release 完整性与指针不匹配：${pointer.buildId}`);
+  }
+  for (const row of manifest.files) {
+    const content = fs.readFileSync(path.join(releaseDir, row.name), 'utf8');
+    if (Buffer.byteLength(content, 'utf8') !== row.bytes || sha256(content) !== row.sha256) {
+      throw new Error(`release 文件校验失败：${row.name}`);
     }
-    for (const [temp, target] of staged) fs.renameSync(temp, target);
-    temps.length = 0;
-  } finally {
-    for (const temp of temps) { try { fs.unlinkSync(temp); } catch { /* 已替换或不存在 */ } }
+  }
+  return { pointer, manifest, releaseDir, catalog: readJson(path.join(releaseDir, 'catalog.json')) };
+}
+
+/** 版本化目录 + 单一指针原子切换；任一替换点失败时旧指针保持不变 */
+function publishRelease(outDir, files, { failAt = null } = {}) {
+  const releasesDir = path.join(outDir, 'releases');
+  fs.mkdirSync(releasesDir, { recursive: true });
+  const buildId = sha256(Object.keys(files).sort().map((k) => `${k}\0${sha256(files[k])}`).join('\n'));
+  const releaseDir = path.join(releasesDir, buildId);
+  const tempDir = path.join(releasesDir, `.tmp-${buildId}-${process.pid}`);
+  const oldBuildId = fs.existsSync(path.join(outDir, POINTER)) ? readJson(path.join(outDir, POINTER)).buildId : null;
+  const cleanup = () => { try { fs.rmSync(tempDir, { recursive: true, force: true }); } catch { /* 忽略 */ } };
+  try {
+    cleanup();
+    fs.mkdirSync(tempDir, { recursive: true });
+    const manifestFiles = Object.entries(files).sort(([a], [b]) => a.localeCompare(b)).map(([name, content]) => {
+      fs.writeFileSync(path.join(tempDir, name), content, 'utf8');
+      if (failAt === 'write') throw new Error('FAULT_INJECTION:write');
+      return { name, bytes: Buffer.byteLength(content, 'utf8'), sha256: sha256(content) };
+    });
+    const manifest = { schemaVersion: 'kaiwu.public-catalog-release/1', buildId, files: manifestFiles };
+    const manifestText = JSON.stringify(manifest, null, 2) + '\n';
+    fs.writeFileSync(path.join(tempDir, 'manifest.json'), manifestText, 'utf8');
+    if (failAt === 'verify') throw new Error('FAULT_INJECTION:verify');
+    for (const row of manifestFiles) {
+      const content = fs.readFileSync(path.join(tempDir, row.name), 'utf8');
+      if (Buffer.byteLength(content, 'utf8') !== row.bytes || sha256(content) !== row.sha256) {
+        throw new Error(`临时 release 完整性校验失败：${row.name}`);
+      }
+    }
+    if (failAt === 'rename') throw new Error('FAULT_INJECTION:rename');
+    if (!fs.existsSync(releaseDir)) fs.renameSync(tempDir, releaseDir);
+    const pointer = {
+      schemaVersion: 'kaiwu.public-catalog-pointer/1',
+      buildId,
+      manifestSha256: sha256(manifestText),
+      catalogSchemaVersion: 'kaiwu.public-catalog/1',
+    };
+    const pointerText = JSON.stringify(pointer, null, 2) + '\n';
+    if (failAt === 'pointer') throw new Error('FAULT_INJECTION:pointer');
+    const pointerTemp = path.join(outDir, `.${POINTER}.${process.pid}.tmp`);
+    fs.writeFileSync(pointerTemp, pointerText, 'utf8');
+    fs.renameSync(pointerTemp, path.join(outDir, POINTER));
+    cleanup();
+    // 保留至少一个上一有效版本用于回滚，清理其余过期版本与临时目录
+    const keep = new Set([buildId, ...(oldBuildId ? [oldBuildId] : [])]);
+    fs.writeFileSync(path.join(outDir, 'previous.json'), JSON.stringify({ buildId: oldBuildId ?? buildId }, null, 2) + '\n', 'utf8');
+    for (const name of fs.readdirSync(releasesDir)) {
+      if (name.startsWith('.tmp-') || !keep.has(name)) {
+        try { fs.rmSync(path.join(releasesDir, name), { recursive: true, force: true }); } catch { /* 保留回滚版本优先 */ }
+      }
+    }
+    return { buildId, pointer, releaseDir, manifest };
+  } catch (e) {
+    cleanup();
+    throw e;
   }
 }
 
 /**
  * 显式输入构建；registrations / verifications 必须由调用方注入（生产适配器或显式测试适配器）。
- * 任一缺失 → fail closed，不自动扫描 fixture；许可策略默认绑定权威许可策略文件。
+ * 项目准入由版本化公共目录准入策略决定，平台自身许可证仅作 platformLicense 事实。
  */
 export function buildPublicCatalog({
   fixturesDir = DEFAULT_FIXTURES,
@@ -190,12 +243,14 @@ export function buildPublicCatalog({
   now = new Date().toISOString(),
   outDir = DEFAULT_OUT,
   write = true,
-  allowedLicense = null,
+  catalogPolicy = null,
+  failAt = null,
 } = {}) {
   if (!Array.isArray(registrations) || !Array.isArray(verifications)) {
     throw new Error('缺少独立登记/核验输入：生产构建入口不得默认扫描或自动信任 fixture 目录（fail closed）');
   }
-  const authorityLicense = allowedLicense === null ? loadAuthorityLicense() : allowedLicense;
+  const policy = catalogPolicy ?? loadCatalogAdmissionPolicy();
+  const platformLicense = loadPlatformLicense();
   const assets = listFiles(path.join(fixturesDir, 'assets'), '.yaml').map((f) => {
     const data = parseYamlSubset(fs.readFileSync(f, 'utf8'));
     requireValid(data, 'asset', path.basename(f));
@@ -206,7 +261,6 @@ export function buildPublicCatalog({
     requireValid(data, 'kaiwu-project', path.basename(f));
     return data;
   });
-  /* 阶段 1 既有资产消费一致性校验（非发布信任输入，保持原测试强度） */
   const locks = listFiles(path.join(fixturesDir, 'locks'), '.json').map((f) => {
     const data = readJson(f);
     requireValid(data, 'kaiwu-assets-lock', path.basename(f));
@@ -242,10 +296,8 @@ export function buildPublicCatalog({
   const projections = [];
   for (const declaration of declarations) {
     const registration = regByProjectId.get(declaration.projectId) || null;
-    const verification = registration
-      ? (verByRepositoryId.get(registration.repositoryId) || null)
-      : null;
-    const decision = evaluatePublication({ declaration, registration, verification, now, allowedLicense: authorityLicense });
+    const verification = registration ? (verByRepositoryId.get(registration.repositoryId) || null) : null;
+    const decision = evaluatePublication({ declaration, registration, verification, now, catalogPolicy: policy });
     decisions.push(decision);
     const projection = projectPublicProjection(declaration, verification, decision);
     if (projection) projections.push(projection);
@@ -254,15 +306,16 @@ export function buildPublicCatalog({
   const catalog = {
     schemaVersion: 'kaiwu.public-catalog/1',
     generatedBy: 'tooling/public-catalog/build.mjs',
+    policyVersion: policy.policyVersion,
     assets: assets.filter((a) => a.status === 'active').map(assetPublicEntry).sort((a, b) => a.assetId.localeCompare(b.assetId)),
     projects: projections.sort((a, b) => a.projectId.localeCompare(b.projectId)),
   };
-  requireValid(catalog, 'catalog', 'dist/catalog.json');
+  requireValid(catalog, 'catalog', 'catalog.json');
 
   const searchIndex = {
     schemaVersion: 'kaiwu.public-search-index/1',
     assets: catalog.assets.map(({ assetId, name, type, version, summary }) => ({ assetId, name, type, version, summary })),
-    projects: catalog.projects.map(({ projectId, name, repositoryUrl, license }) => ({ projectId, name, repositoryUrl, license })),
+    projects: catalog.projects.map(({ projectId, name, repositoryUrl, license, licenseEvidenceStatus }) => ({ projectId, name, repositoryUrl, license, licenseEvidenceStatus })),
   };
   const html = renderHtml();
   const files = {
@@ -281,21 +334,23 @@ export function buildPublicCatalog({
       if (serialized.includes(token) || html.includes(token)) throw new Error(`非 eligible 项目数据泄漏到公共产物：${d.projectId}`);
     }
   }
+  let released = readCurrentRelease(outDir);
   let changed = [];
   if (write) {
-    const pending = Object.entries(files).filter(([name, content]) => {
-      const target = path.join(outDir, name);
-      return !fs.existsSync(target) || fs.readFileSync(target, 'utf8') !== content;
-    });
-    changed = pending.map(([name]) => name);
-    if (pending.length) atomicWriteFiles(outDir, Object.fromEntries(pending));
+    const expected = files['catalog.json'];
+    if (!released || fs.readFileSync(path.join(released.releaseDir, 'catalog.json'), 'utf8') !== expected) {
+      released = publishRelease(outDir, files, { failAt });
+      changed = [released.buildId];
+    }
   }
   return {
     assets: catalog.assets.length,
     publicProjects: catalog.projects.length,
     excludedProjects: excluded.map((d) => d.projectId),
     orphanDiagnostics,
-    authorityLicense,
+    platformLicense,
+    policyVersion: policy.policyVersion,
+    buildId: released?.pointer.buildId ?? null,
     decisions,
     files: Object.keys(files),
     changed,
@@ -325,16 +380,16 @@ export function main(argv = process.argv.slice(2)) {
   console.log('[fixture-only] 已显式注入测试适配器，仅用于测试/预览，不构成生产信任来源');
   const result = buildPublicCatalog({ fixturesDir, outDir, write: !check, ...input });
   if (check) {
-    const existing = path.join(outDir, 'catalog.json');
+    const current = readCurrentRelease(outDir);
     const expected = JSON.stringify(result.catalog, null, 2) + '\n';
-    if (fs.existsSync(existing) && fs.readFileSync(existing, 'utf8') !== expected) {
+    if (current && fs.readFileSync(path.join(current.releaseDir, 'catalog.json'), 'utf8') !== expected) {
       throw new Error('公共目录产物与权威输入不一致（需重建）');
     }
-    console.log(`公共目录校验通过：${result.assets} 条资产 / ${result.publicProjects} 个 eligible 项目；排除 ${result.excludedProjects.length} 个项目；产物${fs.existsSync(existing) ? '一致' : '未生成（干净检出仅校验投影不变量）'}且敏感模式零命中`);
+    console.log(`公共目录校验通过：${result.assets} 条资产 / ${result.publicProjects} 个 eligible 项目；排除 ${result.excludedProjects.length} 个项目；策略 ${result.policyVersion}；产物${current ? '一致' : '未生成（干净检出仅校验投影不变量）'}且敏感模式零命中`);
     return 0;
   }
-  console.log(`公共目录构建完成：${result.assets} 条资产 / ${result.publicProjects} 个 eligible 项目；排除 ${result.excludedProjects.join('、') || '无'}`);
-  console.log(`产物：${result.files.map((f) => path.join(outDir, f)).join('、')}（更新 ${result.changed.length} 个）`);
+  console.log(`公共目录构建完成：${result.assets} 条资产 / ${result.publicProjects} 个 eligible 项目；排除 ${result.excludedProjects.join('、') || '无'}；release ${result.buildId}`);
+  console.log(`指针：${path.join(outDir, POINTER)} → releases/${result.buildId}/`);
   return 0;
 }
 

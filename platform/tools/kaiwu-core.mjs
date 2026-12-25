@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { copyAsset, checkAssets, diffProjectAssets, upgradeAsset, loadAssetManifest } from './copy-asset.mjs';
+import { copyAsset, checkAssets, diffProjectAssets, upgradeAsset, uninstallAsset, loadAssetManifest } from './copy-asset.mjs';
 import { buildAssetCatalog, REPO_ROOT } from './asset-catalog.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -188,6 +188,10 @@ export function createKaiwuCore(options = {}) {
     diffCapability,
     addCapability,
     upgradeCapability,
+    uninstallCapability(project, asset, options = {}) {
+      const dir = resolveProject(project);
+      return uninstallAsset(dir, asset, { sourceRoot: repoRoot, ...options });
+    },
     checkContracts,
   };
 }

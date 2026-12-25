@@ -1,29 +1,48 @@
-// 阶段 1.1 / 1.1.1 纯策略：由独立核验事实与服务端登记计算发布决策（fail closed）。
-// 不读取项目仓库中的 visibility / verifiedAt / verifiedPublic，不信任任何自报核验字段。
-// 许可准入不使用硬编码清单：生产装配必须绑定权威许可策略，测试可显式注入策略值。
+// 阶段 1.1 / 1.1.3 纯策略：由独立核验事实与服务端登记计算发布决策（fail closed）。
+// 三类事实分离：平台自身许可证（platformLicense）、被索引项目许可证（projectLicenseSpdx +
+// licenseEvidenceStatus）、公共目录准入政策（公共目录准入策略.json，独立版本化）。
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { loadSchema, validate } from '../../platform/delivery/I01_build/tools/validate-schemas.mjs';
 import { parseLicensePolicy } from '../../platform/delivery/I04_artifact/src/sbom.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 export const LICENSE_POLICY_REL = 'platform/governance/J08_legal/许可策略.yaml';
+export const CATALOG_POLICY_REL = 'platform/governance/J02_docs/公共目录准入策略.json';
 const ISO_TZ = /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{1,9})?(Z|[+-][0-9]{2}:[0-9]{2})$/;
 const SPDX_VALUE = /^[A-Za-z0-9][A-Za-z0-9.+-]*$/;
 
-/** 唯一权威许可策略读取：复用 sbom.mjs 的 parseLicensePolicy；缺失/空白/非法即 fail closed */
-export function loadAuthorityLicense({ repoRoot = ROOT } = {}) {
+/** 平台自身许可证事实（不再作为所有项目准入判定的唯一依据） */
+export function loadPlatformLicense({ repoRoot = ROOT } = {}) {
   const file = path.join(repoRoot, LICENSE_POLICY_REL);
-  if (!fs.existsSync(file)) throw new Error(`权威许可策略文件缺失：${LICENSE_POLICY_REL}（fail closed）`);
-  const text = fs.readFileSync(file, 'utf8');
-  const policy = parseLicensePolicy(text);
+  if (!fs.existsSync(file)) throw new Error(`平台许可策略文件缺失：${LICENSE_POLICY_REL}（fail closed）`);
+  const policy = parseLicensePolicy(fs.readFileSync(file, 'utf8'));
   const spdx = typeof policy.spdx === 'string' ? policy.spdx.trim() : '';
-  if (!spdx || !SPDX_VALUE.test(spdx)) {
-    throw new Error(`权威许可策略 license.spdx 缺失或格式非法：${LICENSE_POLICY_REL}（fail closed）`);
-  }
+  if (!spdx || !SPDX_VALUE.test(spdx)) throw new Error(`平台许可策略 license.spdx 缺失或格式非法：${LICENSE_POLICY_REL}（fail closed）`);
   return spdx;
 }
+
+/** 版本化公共目录准入政策（与平台许可证分离） */
+export function loadCatalogAdmissionPolicy({ repoRoot = ROOT } = {}) {
+  const file = path.join(repoRoot, CATALOG_POLICY_REL);
+  if (!fs.existsSync(file)) throw new Error(`公共目录准入策略缺失：${CATALOG_POLICY_REL}（fail closed）`);
+  let policy;
+  try { policy = JSON.parse(fs.readFileSync(file, 'utf8')); }
+  catch { throw new Error(`公共目录准入策略解析失败：${CATALOG_POLICY_REL}（fail closed）`); }
+  const ca = policy.catalogAdmission;
+  if (policy.schemaVersion !== 'kaiwu.catalog-admission-policy/1' || typeof policy.policyVersion !== 'string' || !policy.policyVersion
+    || !ca || ca.requireLicenseEvidence !== 'verified' || ca.requireThirdPartyLicenseStatus !== 'clear'
+    || !Array.isArray(ca.allowedProjectLicenses) || !ca.allowedProjectLicenses.length
+    || !ca.allowedProjectLicenses.every((s) => typeof s === 'string' && SPDX_VALUE.test(s))) {
+    throw new Error(`公共目录准入策略字段缺失或非法：${CATALOG_POLICY_REL}（fail closed）`);
+  }
+  return policy;
+}
+
+/** 兼容调用入口：语义限定为 platformLicense，不再用作项目准入唯一值 */
+export const loadAuthorityLicense = loadPlatformLicense;
 
 function validTime(v) {
   return typeof v === 'string' && ISO_TZ.test(v) && Number.isFinite(Date.parse(v));
@@ -31,8 +50,18 @@ function validTime(v) {
 function firstError(instance, schemaName, label) {
   return validate(instance, loadSchema(schemaName), label);
 }
+function evidenceDigestOf(input) {
+  const canonical = JSON.stringify({
+    repositoryId: input.repositoryId, ownerId: input.ownerId,
+    projectLicenseSpdx: input.projectLicenseSpdx,
+    licenseEvidenceStatus: input.licenseEvidenceStatus,
+    thirdPartyLicenseStatus: input.thirdPartyLicenseStatus,
+    policyVersion: input.policyVersion,
+    sourceCommitSha: input.sourceCommitSha,
+  });
+  return crypto.createHash('sha256').update(canonical).digest('hex');
+}
 
-/** 稳定机器码 → 决策状态映射；任何失败均 eligible=false */
 function statusFor(reasons) {
   if (reasons.length === 0) return 'eligible';
   if (reasons.includes('DECLARATION_MISSING')) return 'not_requested';
@@ -45,47 +74,65 @@ function statusFor(reasons) {
   return 'rejected';
 }
 
-/**
- * evaluatePublication({ declaration, registration, verification, now, allowedLicense }) => PublicationDecision
- * allowedLicense 必须由调用方显式提供（生产绑定权威许可策略文件），不设默认宽松集合。
- */
-export function evaluatePublication({ declaration = null, registration = null, verification = null, now, allowedLicense } = {}) {
-  if (typeof allowedLicense !== 'string' || !SPDX_VALUE.test(allowedLicense.trim())) {
-    throw new Error('缺少权威许可策略输入 allowedLicense（fail closed）');
+/** 设计 §1.2 契约：独立输入 → { eligible, reasonCodes, policyVersion, verifiedAt, evidenceDigest } */
+export function evaluateCatalogPublication(input = {}) {
+  const policy = input.policy ?? loadCatalogAdmissionPolicy();
+  const reasons = [];
+  const add = (code) => { if (!reasons.includes(code)) reasons.push(code); };
+  const now = input.now;
+  const verifiedAt = validTime(now) ? now.replace(/\.[0-9]{1,9}(?=(Z|[+-][0-9]{2}:[0-9]{2})$)/, '') : new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+  const base = {
+    projectId: input.projectId ?? 'unknown',
+    status: 'rejected', eligible: false, reasonCodes: reasons,
+    policyVersion: policy.policyVersion,
+    verifiedAt,
+    evidenceDigest: evidenceDigestOf(input),
+  };
+  if (input.repositoryVisibility !== 'public') add('REPOSITORY_NOT_PUBLIC');
+  if (input.explicitOptIn !== true) add('PUBLICATION_OPT_IN_REQUIRED');
+  if (input.licenseEvidenceStatus !== 'verified') {
+    add(input.licenseEvidenceStatus === 'conflict' ? 'LICENSE_EVIDENCE_CONFLICT' : 'LICENSE_EVIDENCE_UNVERIFIED');
   }
-  const allowed = allowedLicense.trim();
+  if (input.thirdPartyLicenseStatus !== 'clear') add('THIRD_PARTY_LICENSE_UNCLEAR');
+  if (input.policyVersion && input.policyVersion !== policy.policyVersion) add('CATALOG_POLICY_VERSION_MISMATCH');
+  const spdx = typeof input.projectLicenseSpdx === 'string' ? input.projectLicenseSpdx : null;
+  if (!spdx || !policy.catalogAdmission.allowedProjectLicenses.includes(spdx)) add('LICENSE_REQUIRED');
+  if (input.identityVerified !== true) add('INVALID_VERIFICATION_DATA');
+  if (!validTime(input.verificationExpiresAt) || !validTime(now) || Date.parse(now) >= Date.parse(input.verificationExpiresAt)) add('VERIFICATION_EXPIRED');
+  base.status = statusFor(reasons);
+  base.eligible = reasons.length === 0;
+  return base;
+}
+
+/**
+ * evaluatePublication({ declaration, registration, verification, now, catalogPolicy }) => PublicationDecision
+ * 兼容既有阶段 1.1 调用，委托给版本化公共目录准入契约，并保留 registration/verification 交叉绑定判定。
+ */
+export function evaluatePublication({ declaration = null, registration = null, verification = null, now, allowedLicense = undefined, catalogPolicy } = {}) {
+  if (allowedLicense !== undefined) {
+    throw new Error('allowedLicense 参数已弃用：项目准入须使用版本化公共目录准入策略（fail closed）');
+  }
+  const policy = catalogPolicy ?? loadCatalogAdmissionPolicy();
   const reasons = [];
   const add = (code) => { if (!reasons.includes(code)) reasons.push(code); };
   const decidedAt = validTime(now)
     ? now.replace(/\.[0-9]{1,9}(?=(Z|[+-][0-9]{2}:[0-9]{2})$)/, '')
     : new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
 
-  if (!declaration || firstError(declaration, 'kaiwu-project', 'declaration').length) {
-    add('DECLARATION_MISSING');
-  }
-  if (!registration || firstError(registration, 'project-registration', 'registration').length) {
-    add('REGISTRATION_MISSING');
-  }
-  if (!verification || firstError(verification, 'repository-verification', 'verification').length) {
-    add('VERIFICATION_MISSING');
-  }
-  if (reasons.length) return fail(declaration, registration, verification, reasons, decidedAt);
+  if (!declaration || firstError(declaration, 'kaiwu-project', 'declaration').length) add('DECLARATION_MISSING');
+  if (!registration || firstError(registration, 'project-registration', 'registration').length) add('REGISTRATION_MISSING');
+  if (!verification || firstError(verification, 'repository-verification', 'verification').length) add('VERIFICATION_MISSING');
+  if (reasons.length) return fail(declaration, registration, verification, reasons, decidedAt, policy);
 
   if (declaration.projectId !== registration.projectId) add('PROJECT_ID_MISMATCH');
   if (declaration.repository.provider !== 'github' || registration.provider !== 'github' || verification.provider !== 'github') add('PROVIDER_MISMATCH');
   if (registration.repositoryId !== verification.repositoryId) add('REPOSITORY_ID_MISMATCH');
   if (registration.ownerId !== verification.ownerId) add('OWNER_ID_MISMATCH');
-
-  const initialBinding = registration.initialBinding !== false;
-  if (initialBinding) {
+  if (registration.initialBinding !== false) {
     const declaredFullName = `${declaration.repository.owner}/${declaration.repository.name}`;
-    if (declaredFullName.toLowerCase() !== verification.canonicalFullName.toLowerCase()) {
-      add('INITIAL_REPOSITORY_NAME_MISMATCH');
-    }
+    if (declaredFullName.toLowerCase() !== verification.canonicalFullName.toLowerCase()) add('INITIAL_REPOSITORY_NAME_MISMATCH');
   }
-  if (registration.canonicalFullName.toLowerCase() !== verification.canonicalFullName.toLowerCase()) {
-    add('REGISTRATION_CANONICAL_NAME_MISMATCH');
-  }
+  if (registration.canonicalFullName.toLowerCase() !== verification.canonicalFullName.toLowerCase()) add('REGISTRATION_CANONICAL_NAME_MISMATCH');
   if (registration.status !== 'verified') add('REGISTRATION_NOT_VERIFIED');
   if (verification.installationAuthorizationStatus !== 'active') add('INSTALLATION_NOT_ACTIVE');
   if (verification.visibility !== 'public') add('REPOSITORY_NOT_PUBLIC');
@@ -97,12 +144,17 @@ export function evaluatePublication({ declaration = null, registration = null, v
   else if (Date.parse(now) >= Date.parse(verification.expiresAt)) add('VERIFICATION_EXPIRED');
 
   if (declaration.publication.optIn !== true) add('PUBLICATION_OPT_IN_REQUIRED');
-  if (verification.licenseSpdx !== allowed) add('LICENSE_REQUIRED');
-
-  return fail(declaration, registration, verification, reasons, decidedAt);
+  const spdx = verification.licenseSpdx ?? null;
+  const evidenceStatus = verification.licenseEvidenceStatus ?? (spdx ? 'verified' : 'missing');
+  if (evidenceStatus !== 'verified') {
+    add(evidenceStatus === 'conflict' ? 'LICENSE_EVIDENCE_CONFLICT' : 'LICENSE_EVIDENCE_UNVERIFIED');
+  }
+  if (verification.thirdPartyLicenseStatus && verification.thirdPartyLicenseStatus !== 'clear') add('THIRD_PARTY_LICENSE_UNCLEAR');
+  if (!spdx || !policy.catalogAdmission.allowedProjectLicenses.includes(spdx)) add('LICENSE_REQUIRED');
+  return fail(declaration, registration, verification, reasons, decidedAt, policy);
 }
 
-function fail(declaration, registration, verification, reasons, decidedAt) {
+function fail(declaration, registration, verification, reasons, decidedAt, policy) {
   const decision = {
     projectId: declaration?.projectId || registration?.projectId || 'unknown',
     status: statusFor(reasons),
@@ -114,10 +166,11 @@ function fail(declaration, registration, verification, reasons, decidedAt) {
   };
   const errors = firstError(decision, 'publication-decision', 'PublicationDecision');
   if (errors.length) throw new Error(`PublicationDecision 自身非法：${errors.join('；')}`);
+  if (policy) decision.policyVersion = policy.policyVersion;
   return decision;
 }
 
-/** 由已通过策略的独立输入生成最小公开投影（allowlist） */
+/** 由已通过策略的独立输入生成最小公开投影（allowlist，显示项目自身 SPDX 与证据状态） */
 export function projectPublicProjection(declaration, verification, decision) {
   if (!decision.eligible) return null;
   const entry = {
@@ -126,10 +179,9 @@ export function projectPublicProjection(declaration, verification, decision) {
     platform: declaration.platform.baseline,
     repositoryUrl: `https://github.com/${verification.canonicalFullName}`,
     license: verification.licenseSpdx,
+    licenseEvidenceStatus: verification.licenseEvidenceStatus ?? 'verified',
     lastVerifiedAt: verification.verifiedAt,
   };
-  if (typeof declaration.summary === 'string' && declaration.summary.length <= 200) {
-    entry.summary = declaration.summary;
-  }
+  if (typeof declaration.summary === 'string' && declaration.summary.length <= 200) entry.summary = declaration.summary;
   return entry;
 }

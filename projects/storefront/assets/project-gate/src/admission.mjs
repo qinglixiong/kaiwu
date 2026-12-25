@@ -276,6 +276,7 @@ export function checkProjectDir(dir, options = {}) {
   const entries = readdirSorted(root);
   const seenDirs = new Set();
   for (const entry of entries.filter((x) => x.isDirectory())) {
+    if (entry.name === '.git') continue; // 独立产品仓库自身的 Git 元数据，不属于项目业务顶层目录
     seenDirs.add(entry.name);
     if (entry.name === 'out' && options.allowLegacyOutDir) {
       notes.push('out/ 为旧形态集中派生产物，按项目声明保留');

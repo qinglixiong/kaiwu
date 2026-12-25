@@ -75,7 +75,8 @@
 - 本文档与三个模板（项目 `AGENTS.md`、任务卡、交付报告）。
 - 试点项目入口：`projects/storefront/AGENTS.md`。
 - `platform/governance/J02_docs/准入定义.json` 的 `project.topLevelDirs.allowedEntryFiles` 增加 `AGENTS.md`，允许项目拥有自己的 AI 入口。
-- 未做：其余 6 个项目的 `AGENTS.md`（M3 后续小批次补齐）、项目 `check.mjs` 去平台依赖（M4 首项）、CLI 上下文生成器（M5）。
+- 已完成：`09fe178` 已补齐其余 6 个项目的 `AGENTS.md`（7/7）；7 个项目 `check.mjs` 已通过本地 `assets/project-gate` 脱离平台私有脚本；`kaiwu.mjs context` 提供项目上下文输出。
+- 本轮新增验证：真实新 AI 会话只读取单项目入口与任务相关上下文完成小任务并交付，证据见 `新会话AI工作流验证-C.md`。
 
 ## 7. 度量方式（M6 真实项目验证时记录）
 
