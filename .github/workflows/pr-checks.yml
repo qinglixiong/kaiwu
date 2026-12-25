@@ -56,5 +56,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Read-only legacy reference asset upgrade preview
+        run: |
+          set -euo pipefail
+          for project in admin-demo admin-scaffold cockpit console cooladmin crud-kit storefront; do
+            echo "===== $project / project-gate ====="
+            node platform/tools/copy-asset.mjs --diff "projects/$project" project-gate
+          done
       - name: 分层质量门（L2 按 PR 变更范围）
         run: node platform/quality/J06_scripts/脚本/检查全部.mjs --integration --pr --status
