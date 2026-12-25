@@ -60,6 +60,7 @@ const CONTRACT_RE = /(?:^|\/)(?:contracts|contract\.d\.ts|准入定义\.json|sch
 const CI_RE = /^(?:\.github\/workflows\/|\.githooks\/|platform\/delivery\/I08_pipeline\/)/;
 const ROOT_CONFIG_RE = /^(?:platform\.lock\.json|package\.json|shell\.config\.mjs|kaiwu\.mjs|启动\.mjs)$/;
 const TOOLING_RE = /^(?:platform\/tools\/|platform\/quality\/J06_scripts\/)/;
+const CAPABILITY_ASSET_RE = /^(?:platform\/public\/|platform\/tools\/(?:copy-asset|kaiwu-core)\.mjs$|platform\/tools\/templates\/standalone\/assets\/|platform\/delivery\/I01_build\/tools\/fixtures\/developer-platform\/assets\/|platform\/governance\/J02_docs\/(?:能力资产目录|资产版本清单)\.json$|(?:projects|examples)\/[^/]+\/assets\/)/;
 const GOV_RULE_RE = /^platform\/governance\/J03_rules\//;
 
 /** 定位一个仓库相对路径所属的层码与层目录（真实目录，而非正则臆造） */
@@ -84,6 +85,7 @@ function classify(rel) {
   if (CI_RE.test(rel)) tags.add('ci-workflow');
   if (ROOT_CONFIG_RE.test(rel)) tags.add('root-config');
   if (TOOLING_RE.test(rel)) tags.add('tooling');
+  if (CAPABILITY_ASSET_RE.test(rel)) tags.add('capability-asset');
   if (GOV_RULE_RE.test(rel) && !rel.endsWith('.md')) tags.add('governance-rule');
   if (CONTRACT_RE.test(rel)) tags.add('shared-contract');
   if (SECURITY_RE.test(rel)) tags.add('security-sensitive');
