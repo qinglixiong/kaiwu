@@ -35,7 +35,7 @@ Kaiwu 为 AI 提供可复用的软件能力、公开契约、项目模板、开�
 | `tooling/` | 工作区协调及其他平台开发期工具 |
 | `archive/` | 历史实现、快照和退役资料，不是新架构目标 |
 
-具体职责以 [仓库目录与模块职责](platform/governance/architecture/仓库目录与模块职责.md) 为准。
+具体职责以 [仓库目录与模块职责](platform/governance/architecture/仓库目录与模块职责.md) 为准。工具入口和迁移状态见 [平台工程工具](platform/tools/README.md)。
 
 ## 当前开发入口
 
@@ -53,9 +53,9 @@ node kaiwu.mjs verify --full
 
 ## 创建独立产品
 
-当前产品生成器位于 `platform/tools/create-product.mjs`。使用前先查看该工具的 README/帮助和模板支持范围。生成器只在本地创建产品文件；远端仓库、生产部署、付费资源和真实账户操作需要独立授权。
+当前产品生成器位于 `platform/tools/create-product.mjs`，但其模板仍含第一方 MJS 入口/测试和旧 project-gate，处于 ADR-0073/0075 迁移状态。迁移和 clean-checkout 验证完成前，不得将它描述为最终合规的生产产品生成器。具体阻塞与目标见 [平台工程工具](platform/tools/README.md)。生成器只在本地创建产品文件；远端仓库、生产部署、付费资源和真实账户操作需要独立授权。
 
-产品生成后必须能够从自己的 checkout 独立安装、类型检查、构建、测试、启动和部署，不得在运行时读取平台仓库私有路径或工作区路径。
+产品生成后必须能够从自己的 checkout 独立安装、类型检查、构建、测试、启动和部署，不得在运行时读取平台仓库私有路径或工作区路径。产品目录结构按真实业务和运行时边界决定，参见 ADR-0075；不强制固定目录、深度或文件数。
 
 ## 历史架构说明
 
