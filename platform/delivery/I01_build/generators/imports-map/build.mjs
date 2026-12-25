@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// imports-map：由各层 src/index.mjs（层公开面）投影仓库根 package.json 的 imports 别名映射。
+// imports-map：旧 15/83 层码与 System 门面的存量兼容投影；不是新能力的公开入口。
 //   node delivery/I01_build/generators/imports-map/build.mjs          重建 package.json imports
 //   node delivery/I01_build/generators/imports-map/build.mjs --check  只比对：缺失/过期即退出 1
-// 口径（R-ARCH-05 入口封装·更好线）：每层别名 "#<层码小写>" 只映射到该层 src/index.mjs；
-//   系统门面别名 "#platform/<system>" 只投影 catalog.json 登记了 kaiwu.dev/system-entry 的 System（ADR-0046 试点）；
-//   Node 的 imports 字段对未列出的路径原生拒绝（ERR_PACKAGE_IMPORT_NOT_DEFINED），跨层翻墙与影子入口在解析时即失败。
-// 唯一事实源＝各层 src/index.mjs 的位置 + catalog.json 的系统门面注解；本文件是投影，勿手改 package.json。
+// 迁移边界：现有 #<层码> 与 #platform/<system> 仅供尚未迁移的存量消费者；新能力不得新增层码或 System alias，必须使用 capability manifest 声明的稳定公开入口/契约。
+//   旧 System 门面仅在存量兼容期保留，catalog.json 注解只是旧数据来源；
+//   Node imports 对未登记路径仍原生拒绝；旧门禁仅保护存量映射，不定义未来模块组织。
+// 本生成器和 package.json 均为迁移兼容设施；目标目录与消费契约由 ADR-0071 / G3-G5 capability 设计定义。
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -67,7 +67,7 @@ for (const s of catalog.entities.filter((e) => e.kind === 'System')) {
 const sorted = {};
 for (const k of Object.keys(imports).sort()) sorted[k] = imports[k];
 const pkg = {
-  $comment: 'imports-map 生成器产出，勿手改；唯一源＝platform/<system>/<layer>/src/index.mjs 与 catalog.json 的 kaiwu.dev/system-entry。跨层引用用 #层码；项目可用 #platform/<system> 系统门面（Node 原生拒绝未登记路径）。重建：node platform/delivery/I01_build/generators/imports-map/build.mjs',
+  $comment: '旧 15/83 imports-map 存量兼容投影，勿用于新能力；新能力使用 capability manifest 的稳定公开入口/契约。现有 #层码 与 #platform/<system> 仅在迁移期供旧消费者使用。重建：node platform/delivery/I01_build/generators/imports-map/build.mjs',
   name: 'kaiwu',
   private: true,
   type: 'module',
