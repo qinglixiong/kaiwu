@@ -1,9 +1,9 @@
 {
   "platform": {
     "catalogSchema": "software-catalog/2",
-    "commit": "0d9b95942dd978b49ead7bbef1cea88a328ad0a7",
+    "commit": "8e4b4e102f45ba0b9643533db788252635843b22",
     "name": "kaiwu",
-    "sourceDigest": "fdcd981787680f97f09a417ff290b58cd585ed2257fdd160a6181b6dd56cb7a1",
+    "sourceDigest": "99a5ac64152b3d773e3287047e17053343e9400497ebf9100b675cc893213ea0",
     "version": "0.0.0"
   },
   "schema": "kaiwu.platform-lock/2",
@@ -27,7 +27,7 @@
       "version": "0.1.0"
     },
     {
-      "contentDigest": "80ecceede83811b9fff1b63c55d4ac135a6287e34e729bd9271bf26d4af73db0",
+      "contentDigest": "aeaf794567dc64b40733fcf0d64e521974c927779c15de61aa0c5485d6bbe3df",
       "lifecycle": "production",
       "name": "contracts",
       "version": "1.0.0"
@@ -63,7 +63,7 @@
       "version": "0.1.0"
     },
     {
-      "contentDigest": "15f304e3e66f9554bcd84c96db5dfb46792213f71fe10e98903304dcf5809c6c",
+      "contentDigest": "f6efa9ede0f1447a5798cc0b6ef3b04639de3f2aa416d69509dfdfe22bb6fe8f",
       "lifecycle": "production",
       "name": "governance",
       "version": "1.0.0"

@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { loadSchema, validateSchemaDefinition, validate } from '../../platform/delivery/I01_build/tools/validate-schemas.mjs';
 import { parseYamlSubset } from './yaml-subset.mjs';
-import { evaluatePublication, projectPublicProjection } from './publication-policy.mjs';
+import { evaluatePublication, projectPublicProjection, loadAuthorityLicense } from './publication-policy.mjs';
 import { loadTestTrustInputs, TEST_FIXTURES_DIR } from './test-adapter.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -124,9 +124,64 @@ fetch('./catalog.json').then(r=>r.json()).then(data=>{
 `;
 }
 
+/** 集合级身份唯一性约束：重复/冲突输入一律拒绝整次构建，不按数组顺序取第一条 */
+export function assertUniqueInputs({ declarations, registrations, verifications }) {
+  const seenProjects = new Set();
+  for (const d of declarations) {
+    if (seenProjects.has(d.projectId)) throw new Error(`重复 ProjectDeclaration projectId：${d.projectId}（拒绝整次构建）`);
+    seenProjects.add(d.projectId);
+  }
+  const regByProjectId = new Map();
+  const repoToProjects = new Map();
+  for (const r of registrations) {
+    if (regByProjectId.has(r.projectId)) throw new Error(`重复 ProjectRegistration projectId：${r.projectId}（拒绝整次构建）`);
+    regByProjectId.set(r.projectId, r);
+    const key = `${r.repositoryId}:${r.ownerId}`;
+    const bound = repoToProjects.get(key);
+    if (bound && bound !== r.projectId) {
+      throw new Error(`仓库身份 ${key} 同时绑定多个 projectId：${bound} 与 ${r.projectId}（拒绝整次构建）`);
+    }
+    repoToProjects.set(key, r.projectId);
+  }
+  const verByIdentity = new Map();
+  for (const v of verifications) {
+    const key = `${v.repositoryId}:${v.ownerId}`;
+    if (verByIdentity.has(key)) {
+      throw new Error(`重复 RepositoryVerification identity：${key}（revision ${verByIdentity.get(key).verificationRevision} / ${v.verificationRevision}，拒绝整次构建）`);
+    }
+    verByIdentity.set(key, v);
+  }
+  const orphanDiagnostics = {
+    registrations: registrations.filter((r) => !seenProjects.has(r.projectId)).map((r) => r.projectId),
+    verifications: verifications.filter((v) => !repoToProjects.has(`${v.repositoryId}:${v.ownerId}`))
+      .map((v) => `${v.repositoryId}:${v.ownerId}`),
+  };
+  return { regByProjectId, verByIdentity, orphanDiagnostics };
+}
+
+/** 同目录临时写入后原子替换；失败时清理临时文件，不留下部分更新产物 */
+function atomicWriteFiles(outDir, files) {
+  fs.mkdirSync(outDir, { recursive: true });
+  const temps = [];
+  try {
+    const staged = [];
+    for (const [name, content] of Object.entries(files)) {
+      const target = path.join(outDir, name);
+      const temp = path.join(outDir, `.${name}.${process.pid}.${Date.now()}.tmp`);
+      fs.writeFileSync(temp, content, 'utf8');
+      temps.push(temp);
+      staged.push([temp, target]);
+    }
+    for (const [temp, target] of staged) fs.renameSync(temp, target);
+    temps.length = 0;
+  } finally {
+    for (const temp of temps) { try { fs.unlinkSync(temp); } catch { /* 已替换或不存在 */ } }
+  }
+}
+
 /**
  * 显式输入构建；registrations / verifications 必须由调用方注入（生产适配器或显式测试适配器）。
- * 任一缺失 → fail closed，不自动扫描 fixture。
+ * 任一缺失 → fail closed，不自动扫描 fixture；许可策略默认绑定权威许可策略文件。
  */
 export function buildPublicCatalog({
   fixturesDir = DEFAULT_FIXTURES,
@@ -135,10 +190,12 @@ export function buildPublicCatalog({
   now = new Date().toISOString(),
   outDir = DEFAULT_OUT,
   write = true,
+  allowedLicense = null,
 } = {}) {
   if (!Array.isArray(registrations) || !Array.isArray(verifications)) {
     throw new Error('缺少独立登记/核验输入：生产构建入口不得默认扫描或自动信任 fixture 目录（fail closed）');
   }
+  const authorityLicense = allowedLicense === null ? loadAuthorityLicense() : allowedLicense;
   const assets = listFiles(path.join(fixturesDir, 'assets'), '.yaml').map((f) => {
     const data = parseYamlSubset(fs.readFileSync(f, 'utf8'));
     requireValid(data, 'asset', path.basename(f));
@@ -180,14 +237,15 @@ export function buildPublicCatalog({
   registrations.forEach((r, i) => requireValid(r, 'project-registration', `registration[${i}]`));
   verifications.forEach((v, i) => requireValid(v, 'repository-verification', `verification[${i}]`));
 
+  const { regByProjectId, verByIdentity, orphanDiagnostics } = assertUniqueInputs({ declarations, registrations, verifications });
   const decisions = [];
   const projections = [];
   for (const declaration of declarations) {
-    const registration = registrations.find((r) => r.projectId === declaration.projectId) || null;
+    const registration = regByProjectId.get(declaration.projectId) || null;
     const verification = registration
-      ? (verifications.find((v) => v.repositoryId === registration.repositoryId && v.ownerId === registration.ownerId) || null)
+      ? (verByIdentity.get(`${registration.repositoryId}:${registration.ownerId}`) || null)
       : null;
-    const decision = evaluatePublication({ declaration, registration, verification, now });
+    const decision = evaluatePublication({ declaration, registration, verification, now, allowedLicense: authorityLicense });
     decisions.push(decision);
     const projection = projectPublicProjection(declaration, verification, decision);
     if (projection) projections.push(projection);
@@ -225,19 +283,19 @@ export function buildPublicCatalog({
   }
   let changed = [];
   if (write) {
-    fs.mkdirSync(outDir, { recursive: true });
-    for (const [name, content] of Object.entries(files)) {
+    const pending = Object.entries(files).filter(([name, content]) => {
       const target = path.join(outDir, name);
-      if (!fs.existsSync(target) || fs.readFileSync(target, 'utf8') !== content) {
-        fs.writeFileSync(target, content, 'utf8');
-        changed.push(name);
-      }
-    }
+      return !fs.existsSync(target) || fs.readFileSync(target, 'utf8') !== content;
+    });
+    changed = pending.map(([name]) => name);
+    if (pending.length) atomicWriteFiles(outDir, Object.fromEntries(pending));
   }
   return {
     assets: catalog.assets.length,
     publicProjects: catalog.projects.length,
     excludedProjects: excluded.map((d) => d.projectId),
+    orphanDiagnostics,
+    authorityLicense,
     decisions,
     files: Object.keys(files),
     changed,
