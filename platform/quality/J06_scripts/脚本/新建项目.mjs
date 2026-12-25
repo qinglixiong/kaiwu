@@ -256,6 +256,9 @@ function parseArgs(argv) {
 
 function usage() {
   return [
+    'LEGACY：仅生成平台仓库内参考/验证项目，不用于独立商业产品。',
+    '独立产品请使用：node platform/tools/create-product.mjs --id <id> --title <title> --out <path>',
+    '',
     '用法：node platform/quality/J06_scripts/脚本/新建项目.mjs --id <kebab-id> --title "<中文名>" [选项]',
     '',
     '必填：',
