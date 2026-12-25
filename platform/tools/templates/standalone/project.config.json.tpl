@@ -10,7 +10,7 @@
   },
   "source": {
     "language": "typescript",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "npm run typecheck"
   },
   "contracts": {
     "directory": "contracts"
