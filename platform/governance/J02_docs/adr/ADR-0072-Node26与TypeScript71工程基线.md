@@ -3,11 +3,15 @@
 - Status: accepted
 - Date: 2026-12-26
 - Decider: Kaiwu Chief Architect
+- 状态：accepted
+- 日期：2026-12-26
+- deciders：Kaiwu Chief Architect
+- next_review_due：2027-06-26
 - Scope: new Kaiwu platform tooling, new independent Node products, project templates, and CI defaults after compatibility validation.
 - Related: ADR-0070, ADR-0071, TypeScript与Node工具链选择及试点计划.md
 - Does not authorize: immediate whole-repository Node upgrade, mass dependency upgrades, or a universal browser/Worker bundler choice.
 
-## Context
+## 背景
 
 The repository currently uses Node 22 in CI and has TypeScript source in some projects, but native type stripping is sometimes treated as if it were type checking. The current official release schedule and TypeScript release status have moved forward.
 
@@ -24,7 +28,15 @@ Sources:
 - https://www.npmjs.com/package/typescript
 - https://nodejs.org/api/typescript.html
 
-## Decision
+## 考虑过的选项
+
+- 继续把 Node 22 作为所有新项目的默认：拒绝。Node 26 已进入 Active LTS，但存量仓库仍需单独验证。
+- 立即把全仓 CI 和所有项目统一升级 Node 26：拒绝。旧工具链、第三方依赖和 Workers/Browser 目标必须逐仓兼容验证。
+- 使用 Node 原生 TypeScript strip 代替类型检查：拒绝。运行时剥离不执行静态类型分析。
+- 所有运行时统一使用一个 bundler：拒绝。Node、Browser、Cloudflare Workers 的模块/资产/运行限制不同。
+- 本 ADR 选择：新 Node 工具和独立 Node 产品采用 Node 26 + 本地锁定的 TypeScript 7.1.2；存量和其他运行目标分别验证。
+
+## 决策
 
 1. New Node-based platform tooling and independent Node products default to Node 26 Active LTS.
 2. Existing Node 22/24 code is not bulk-upgraded by this ADR. Compatibility is tested before shared CI baselines change.
@@ -36,7 +48,7 @@ Sources:
 8. Each independent product owns its toolchain dependencies and lockfile. The platform workspace does not become a hidden runtime or build dependency.
 9. CI changes to Node 26 must be applied only after clean-checkout tests pass on the affected repository and final commit SHA.
 
-## Consequences
+## 后果
 
 - The standalone project template pilot uses Node >=26 and TypeScript 7.1.2.
 - Templates must include tsconfig, a local compiler dependency, typecheck command, and lockfile generation instructions.
