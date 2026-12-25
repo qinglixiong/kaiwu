@@ -20,7 +20,7 @@
 
 ---
 
-> **架构范围更新（2026-12-26，ADR-0071）**：Select 门户浮层、分页下拉和焦点/键盘行为仅约束共享 Select capability 及其真实消费者；其他产品可使用自身框架的原生控件，不要求全产品接入该组件。新实现遵循 TypeScript 与公开契约，不沿用旧层码物理路径。旧 A10 行容器/Select 文档仅为历史来源；当前实现和公共契约以 `platform/frontend/components/select/` 及相关能力包为准。
+> **架构范围更新（2026-12-26，ADR-0071）**：Select 门户浮层、分页下拉和焦点/键盘行为仅约束共享 Select capability 及其真实消费者；其他产品可使用自身框架的原生控件，不要求全产品接入该组件。新实现遵循 TypeScript 与公开契约，不沿用旧层码物理路径。旧 A10 行容器/Select 文档仅为历史来源；当前实现和公共契约以 `platform/frontend/components/select/` 及相关能力包为准。旧 A10 行容器/Select 文档仅为历史来源；当前实现和公共契约以 `platform/frontend/components/select/` 及相关能力包为准。
 
 ## 背景
 
