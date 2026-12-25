@@ -1,6 +1,6 @@
 {
   "schema": "software-catalog/2",
-  "note": "平台软件目录唯一正本（schema software-catalog/2：Backstage Software Catalog 实体模型 + 能力版本/生命周期/适用场景/示例/支持渠道，ADR-0048）；目录.md、entries/ 与 dependency-graph.json 由此或其源码投影生成，勿手改；改系统边界先改本文件再跑生成器与门禁。",
+  "note": "LEGACY-ONLY：旧 15 System / 83 Layer 迁移映射的历史数据正本（software-catalog/2）。仅用于存量目录映射、旧 imports-map、层卡和迁移门禁对账；不是当前架构、能力边界或新产品选型权威。不得新增 System/Component/Layer 或新产品依赖。当前目标架构以 ADR-0071、TypeScript 优先标准、capability manifest、公开契约与 provenance 资产目录为准。目录.md、entries/、platform/<system>/README.md 与 catalog-info.yaml 是历史兼容投影，由生成器重建，不手改。",
   "domains": [
     {
       "name": "experience",
