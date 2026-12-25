@@ -135,7 +135,7 @@ export async function createProduct(options) {
   }
   const sourceFiles = await walkTemplate(templateRoot);
   const planned = sourceFiles.map((file) => outputRelativePath(file.relative));
-  if (options.dryRun) return { output, files: [...planned, '.kaiwu-template.json'], dryRun: true };
+  if (options.dryRun) return { output, files: planned, dryRun: true };
   await mkdir(output, { recursive: false });
   try {
     const digest = createHash('sha256');
@@ -155,13 +155,16 @@ export async function createProduct(options) {
         : raw;
       await writeFile(target, data, { flag: 'wx' });
     }
-    const provenance = {
-      schema: 'kaiwu.generated-product/1',
-      template: { id: templateId, version: templateVersion, sourceDigest: digest.digest('hex') },
+    const configPath = path.join(output, 'project.config.json');
+    const projectConfig = JSON.parse(await readFile(configPath, 'utf8'));
+    projectConfig.templateProvenance = {
+      schema: 'kaiwu.template-provenance/1',
+      templateId,
+      templateVersion,
+      sourceDigest: digest.digest('hex'),
       generatedAt: new Date().toISOString(),
-      product: { id: options.id, title: options.title.trim(), kind: options.kind },
     };
-    await writeFile(path.join(output, '.kaiwu-template.json'), JSON.stringify(provenance, null, 2) + '\n', { flag: 'wx' });
+    await writeFile(configPath, JSON.stringify(projectConfig, null, 2) + '\n', 'utf8');
     if (options.gitInit) {
       const git = spawnSync('git', ['init', '-b', 'main'], { cwd: output, encoding: 'utf8' });
       if (git.status !== 0) throw new Error('git init 失败：' + (git.stderr || git.stdout || 'unknown error'));
