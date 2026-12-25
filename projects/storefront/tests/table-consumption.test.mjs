@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { renderOrdersPage } from '../frontend/orders-render.ts';
 import { createOrdersViewModel } from '../frontend/orders-view-model.ts';
 import { toggleSort, toggleRowSelection, toggleAllPageSelection } from '../assets/table/src/table.ts';
-import seed from '../data/seed.json' with { type: 'json' };
+import { seed } from '../backend/seed.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');

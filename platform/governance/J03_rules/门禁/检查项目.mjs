@@ -382,6 +382,7 @@ function checkRefSpecs(file, info, errors) {
       const abs = path.resolve(path.dirname(file), spec);
       const inside = abs === info.dir || abs.startsWith(info.dir + path.sep);
       if (!inside) errors.push(`${rel(file)} 相对引用逃出项目根：${spec}（项目只能引 #别名 或项目内相对路径）`);
+      else if (/(^|[\\/])(dist|out)([\\/]|$)/.test(spec)) continue; // 指向本项目构建产物的引用：干净检出下尚未 build，由各项目 build.mjs 生成
       else if (!fs.existsSync(abs)) errors.push(`${rel(file)} 相对引用目标不存在：${spec}`);
       continue;
     }
