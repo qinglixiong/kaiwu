@@ -1,6 +1,6 @@
 # Kaiwu 文档体系与 AI 上下文系统重构设计
 
-> 状态：proposed / 全局重整专题设计
+> 状态：accepted / 当前文档与 AI 上下文信息架构
 > 版本：1.0.0
 > 适用基线：`architecture/governance-system-reset`（起点 PR #4 head `a10e802f0c55f9701f80588e2f585a86a4be3900`）
 > 关联总纲：`全局架构与工程治理体系重整总纲.md`
