@@ -13,7 +13,8 @@ ADR 是重要技术决策的历史记录，不是当前架构规范全集。当�
 | [ADR-0073 — TypeScript 统一第一方源码与运行时解耦](./ADR-0073-TypeScript统一第一方源码与运行时解耦.md) | 第一方源码语言、ESM、Node 工具链与产品运行时边界 | accepted / 当前语言政策 |
 | [ADR-0070 — TypeScript-First 与 ESM-First](./ADR-0070-TypeScript-First与ESM-First语言决策.md) | 历史语言决策背景；部分例外由 ADR-0073 收窄 | accepted / superseded in part |
 | [ADR-0072 — Node 26 与 TypeScript 7.1 工程基线](./ADR-0072-Node26与TypeScript71工程基线.md) | 仅适用于经验证的 Node 工具链和 Node 产品模板 | accepted / scoped |
-| [ADR-0068 — 默认局部验证与分层质量门禁](./ADR-0068-工程治理分层纠偏与默认局部验证.md) | L0–L3 验证深度和默认局部检查 | accepted / 工程治理 |
+| [ADR-0074 — 风险分级设计与按影响范围验证](./ADR-0074-风险分级设计与按影响范围验证.md) | T0–T4 设计深度、L0–L3 验证深度和影响分析 | accepted / 当前验证政策 |
+| [ADR-0068 — 默认局部验证与分层质量门禁](./ADR-0068-工程治理分层纠偏与默认局部验证.md) | 历史原则与首次治理纠偏；旧层码/命令细节由 ADR-0074 取代 | accepted / superseded in part |
 | [ADR-0066 — 派生站点退役](./ADR-0066-派生站点在项目自包含口径下的存续.md) | 仅记录旧派生站点/验收台退役边界 | accepted / 历史项目范围 |
 
 ## 2. 仍有适用范围的专项决策
