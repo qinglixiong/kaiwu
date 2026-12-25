@@ -12,7 +12,8 @@
 
 - 生产运行时：Node 26（仅本模板）。
 - 开发/构建工具链：Node 26、npm、项目本地锁定的 TypeScript 7.1.2。
-- 第一方源码、维护脚本和测试统一 TypeScript + ESM；不得新增手写 JS/MJS。
+- 目标政策：第一方源码、维护脚本和测试统一 TypeScript + ESM；不得新增手写 JS/MJS。
+- **当前模板迁移状态：** 生成器仍会生成 `build.mjs`、`check.mjs`、`server.mjs`、`tests/*.test.mjs`，并复制旧 `project-gate 0.1.2` 与 `kaiwu.product/1` 声明。这些是已知迁移债务，不代表目标政策已落地；当前生成项目仍属 transitional，不得宣称完全符合 ADR-0073/0075。现有 MJS 只作为待迁移存量，不得继续新增。
 
 | 用途 | 命令 | 说明 |
 |---|---|---|
