@@ -30,7 +30,7 @@ function usage() {
     '',
     '  【项目与能力资产】',
     '  node kaiwu.mjs product create --id <id> --title "<标题>" --out <独立产品目录> [--git-init]',
-    '  node kaiwu.mjs create <id> --title "<标题>" [--root <目录>] [--no-verify]  # 仅平台内参考/验证项目'
+    '  node kaiwu.mjs create <id> --title "<标题>" [--root <目录>] [--no-verify]  # 仅平台内参考/验证项目',
     '  node kaiwu.mjs build <项目>',
     '  node kaiwu.mjs test <项目>',
     '  node kaiwu.mjs context <项目>',
