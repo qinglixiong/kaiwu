@@ -1228,36 +1228,15 @@
       ]
     },
     {
-      "file": "governance/J04_skills/技能/度量标准审查/SKILL.md",
-      "needle": "常见偏差模式库",
-      "groups": [
-        "governance"
-      ]
-    },
-    {
-      "file": "governance/J04_skills/技能/度量标准审查/SKILL.md",
-      "needle": "调度无超时＝挂死",
-      "groups": [
-        "governance"
-      ]
-    },
-    {
-      "file": "governance/J04_skills/技能/度量标准审查/SKILL.md",
-      "needle": "检查默认阻塞主流程",
-      "groups": [
-        "governance"
-      ]
-    },
-    {
-      "file": "governance/J04_skills/技能/implementation-review/SKILL.md",
-      "needle": "长期三本账",
+      "file": "governance/J02_docs/统一AI研发施工验证与交付流程目标版.md",
+      "needle": "独立审查",
       "groups": [
         "governance"
       ]
     },
     {
       "file": "governance/J09_control_plane/加载协议.md",
-      "needle": "implementation-review/SKILL.md",
+      "needle": "最小上下文",
       "groups": [
         "governance"
       ]
