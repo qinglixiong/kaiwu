@@ -7,12 +7,12 @@
 //   node 启动.mjs new <id> [标题]  生成最小可跑项目骨架并埋点（起项目黄金路径）
 //   node 启动.mjs <剖面>      按 shell.config.mjs 的 apps 剖面起（仅交付/调试单剖面用，不作为日常开发入口）
 //   node 启动.mjs build cockpit | build all   交付构建到 output/<剖面>/
-//   node 启动.mjs new <id> [标题] --template landing|workbench  按起手模板新建项目（A10 templates 唯一源）
+//   node 启动.mjs new <id> [标题] --template landing|workbench  旧 A10 参考样板模板（不用于新商业产品）
 //   node 启动.mjs --help      查看本帮助文案（--help 口径同下）
 //
 // 【旧关口降级标注 · --help 文案】本入口仅用于本仓开发期聚合预览与验收台，项目独立运行不需要它；
 // 项目按 `frontend/backend/contracts` 三目录自带 `build.mjs`/`server.mjs`/`check.mjs` 自包含运行。
-// 存量聚合/剖面路径保持兼容，不作为项目运行的必经关口；新口径以 R-ADM-01 定义式准入为准。
+// 存量聚合/剖面路径仅供平台内参考样板兼容，不是独立产品运行依赖。新商业产品使用 node kaiwu.mjs product create；架构边界以 ADR-0071 为准。
 import os from 'node:os';
 import path from 'node:path';
 import { createServer } from 'node:net';
