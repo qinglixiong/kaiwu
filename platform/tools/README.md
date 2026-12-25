@@ -32,7 +32,7 @@
 
 ### 独立产品生成器
 
-`create-product.mjs` 当前只生成 `node-service`，输出路径必须在 Kaiwu 仓库外。当前模板含 `build.mjs`、`check.mjs`、`server.mjs`、`.mjs` 测试和 `project-gate 0.1.2` 复制资产。它虽包含 TypeScript 业务源码和静态类型检查配置，但仍不符合 ADR-0073 的第一方源码统一要求，也会把 ADR-0075 已取代的固定目录准入带给新产品。
+`create-product.mjs` 当前只生成 `node-service`，输出路径必须在 Kaiwu 仓库外。当前模板含 `build.mjs`、`check.mjs`、`server.mjs`、`.mjs` 测试、旧 `project-gate 0.1.2` 复制资产和 `kaiwu.product/1` 项目声明。它虽包含 TypeScript 业务源码和静态类型检查配置，但仍不符合 ADR-0073 的第一方源码统一要求；旧声明与 gate 也未完成 ADR-0075 迁移，会把已取代的固定目录准入带给新产品。
 
 在模板和生成器完成以下迁移前，不得把当前模板描述为最终合规的通用产品创建能力：
 1. 生成的第一方维护源码、构建/检查脚本和测试统一 TypeScript；
