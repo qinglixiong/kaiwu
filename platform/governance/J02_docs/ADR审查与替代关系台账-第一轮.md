@@ -46,6 +46,13 @@
 | ADR-0034 | superseded | superseded by ADR-0071 | 历史分支整合与“所有 7 个项目收编平台仓库”决策不再生效 |
 | ADR-0035 | accepted | accepted，scope narrowed | 表格组件仅在有多个真实消费者时成为共享设计系统资产 |
 | ADR-0036 | deprecated | deprecated | 旧验收台单壳派生视图仅作参考；Control Center 目标架构取代其平台主界面地位 |
+| ADR-0037 | superseded | superseded by ADR-0038; target layout superseded by ADR-0071 | 多派生站点/primary 与平台 projects/ 承载所有可运行物不再生效 |
+| ADR-0038 | deprecated | deprecated | 单派生站点只保留为平台参考样板；正式产品/Control Center 走独立产品仓库 |
+| ADR-0039 | accepted | accepted，scope narrowed | 内容所有权与发布预算原则保留；旧热铁盒上传字节阈值不是通用平台标准 |
+| ADR-0040 | accepted | accepted，scope narrowed | 统一 dev server 仅为 workspace/platform 工具；产品仍必须独立 start/build/deploy |
+| ADR-0041 | accepted | accepted，scope narrowed | 仓库/上下文/服务身份隔离保留；固定本机路径与旧记忆加载方式退役 |
+| ADR-0042 | deprecated | deprecated | Docs-as-Code/契约派生文档保留；强制文档套件和全局活文档门禁退役 |
+| ADR-0043 | accepted | accepted，scope narrowed | Web Component/iframe adapter 仅在真实嵌入需求出现时采用 |
 | ADR-0037 | superseded | superseded | 已由 ADR-0038 收口 |
 | ADR-0044 | accepted | accepted，scope narrowed | 目录发现与治理思想保留；15 System 固定物理结构不再生效 |
 | ADR-0045 | superseded | superseded | 固定按 15 System 迁移物理目录的要求被 ADR-0071 取代 |
@@ -96,6 +103,12 @@ ADR-0027/0028 的资源契约、CRUD、授权、租户隔离和安全默认可�
 ADR-0029–0033 是 2026-12-21 的 Wave3 历史实施计划，明确要求 MJS-only、绝对零第三方依赖、固定 10 域/83 层和特定 J10 预算。这些约束与 ADR-0070/0071/0072 冲突，已标记 deprecated。其安全行为、状态机、审批、Outbox、敏感数据、异步任务和 AI 写授权可作为需求/测试参考，不等于必须保留原代码或原实现。
 
 ADR-0034 的历史分支整合决策将 7 个可运行项目统一收编进平台仓库，与当前独立产品仓库原则冲突，已 superseded。ADR-0035 的共享表格组件只在多个真实消费者存在时保留为平台资产；ADR-0036 的旧验收台单壳派生视图不再定义 Control Center 的目标体验。
+
+### 3.6 派生站点、workspace 与文档治理（ADR-0037–0043）
+
+ADR-0037 已被 ADR-0038 收口，但 ADR-0038 的“平台仓库中唯一派生站点/console”实现也不再是商业产品架构。按 ADR-0071，正式 Control Center/商业产品必须独立仓库；平台内 console 保留为参考样板。
+
+ADR-0039 的内容所有权、生成投影和发布预算原则继续有效，具体字节/文件数量限制必须由实际 provider plan 决定。ADR-0040 的统一开发服务只属于 workspace/platform tooling，不能成为产品运行时依赖。ADR-0041 的仓库和上下文隔离原则仍有效，但固定本机绝对路径和旧 Workbuddy 记忆路径不再适用。ADR-0042 的契约派生文档与 Docs-as-Code 思想保留，强制每个项目三件套和全局活文档门禁退役。ADR-0043 的容器桥接只在实际 Web Component/iframe 嵌入需求出现时作为 adapter 采用。
 
 ### 3.4 目录与能力治理（ADR-0007/0008、0044–0049、0062/0063）
 
