@@ -69,7 +69,10 @@ function isInside(parent, candidate) {
 }
 
 function renderText(input, options, relativePath) {
-  const rendered = input.replaceAll('{{id}}', options.id).replaceAll('{{title}}', options.title.trim());
+  const title = relativePath.endsWith('.json') || relativePath.endsWith('.json.tpl')
+    ? JSON.stringify(options.title.trim()).slice(1, -1)
+    : options.title.trim();
+  const rendered = input.replaceAll('{{id}}', options.id).replaceAll('{{title}}', title);
   if (rendered.includes('{{') || rendered.includes('}}')) {
     throw new Error('模板残留未替换占位符：' + relativePath);
   }
