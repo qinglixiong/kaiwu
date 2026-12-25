@@ -161,7 +161,11 @@ export function assertUniqueInputs({ declarations, registrations, verifications 
 
 /** 消费者入口：先读 current.json 指针，再只读同一 release 目录，保证多文件一致版本 */
 function verifyReleaseDirectory(releaseDir, expectedBuildId) {
+  const releaseStat = fs.lstatSync(releaseDir);
+  if (!releaseStat.isDirectory() || releaseStat.isSymbolicLink()) throw new Error('unsafe release directory');
   const manifestPath = path.join(releaseDir, 'manifest.json');
+  const manifestStat = fs.lstatSync(manifestPath);
+  if (!manifestStat.isFile() || manifestStat.isSymbolicLink()) throw new Error('unsafe release manifest file');
   const manifestText = fs.readFileSync(manifestPath, 'utf8');
   const manifest = JSON.parse(manifestText);
   if (manifest.schemaVersion !== 'kaiwu.public-catalog-release/1' || manifest.buildId !== expectedBuildId) {
@@ -178,7 +182,10 @@ function verifyReleaseDirectory(releaseDir, expectedBuildId) {
     if (typeof row.name !== 'string' || path.basename(row.name) !== row.name || row.name.includes('..')) {
       throw new Error('unsafe release manifest filename');
     }
-    const content = fs.readFileSync(path.join(releaseDir, row.name));
+    const filePath = path.join(releaseDir, row.name);
+    const fileStat = fs.lstatSync(filePath);
+    if (!fileStat.isFile() || fileStat.isSymbolicLink()) throw new Error('unsafe release file: ' + row.name);
+    const content = fs.readFileSync(filePath);
     if (Buffer.byteLength(content) !== row.bytes || sha256(content) !== row.sha256) {
       throw new Error('release file integrity mismatch: ' + row.name);
     }
@@ -195,6 +202,8 @@ function verifyReleaseDirectory(releaseDir, expectedBuildId) {
 export function readCurrentRelease(outDir = DEFAULT_OUT) {
   const pointerFile = path.join(outDir, POINTER);
   if (!fs.existsSync(pointerFile)) return null;
+  const pointerStat = fs.lstatSync(pointerFile);
+  if (!pointerStat.isFile() || pointerStat.isSymbolicLink()) throw new Error('unsafe current.json pointer file');
   const pointer = readJson(pointerFile);
   if (pointer.schemaVersion !== 'kaiwu.public-catalog-pointer/1'
     || typeof pointer.buildId !== 'string' || !/^[0-9a-f]{64}$/.test(pointer.buildId)
