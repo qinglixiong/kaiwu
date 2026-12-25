@@ -259,7 +259,7 @@ for (const file of allTracked.filter((item) => !excluded.test(item) && textExt.h
 }
 
 const report = {
-  schema: 'kaiwu.source-inventory/3',
+  schema: 'kaiwu.source-inventory/4',
   commit: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim(),
   generatedAt: new Date().toISOString(),
   scope: 'active tracked source files only; archive excluded; no source text or secret values emitted; import graph is static and heuristic',
