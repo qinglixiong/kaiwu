@@ -1,53 +1,61 @@
 #!/usr/bin/env node
-// 检查PR回执.mjs — R-GOV-13 交接端机器校验：PR 描述必须有非空归口回执四项＋卡号与提交标签一致。
-// 用法：默认读 GITHUB_EVENT_PATH（GitHub Actions pull_request 事件）；本地自测 --event <event.json> 或 --body-file <body.md>。
+// PR 质量交接检查：校验变更说明、验证证据、风险和回滚，不强制执行卡号或人工归口仪式。
+// 兼容旧 PR：旧式归口字段 + 执行卡格式在迁移期仍可通过。
 import { readFileSync, existsSync } from 'node:fs';
 
-const args = process.argv.slice(2);
-let eventPath = process.env.GITHUB_EVENT_PATH;
-let body = null;
-for (let i = 0; i < args.length; i++) {
-  if (args[i] === '--event') eventPath = args[++i];
-  else if (args[i] === '--body-file') body = readFileSync(args[++i], 'utf8');
+export function validateBody(body) {
+  const errors = [];
+  const hasLegacy = /^-[ \t]*归类[^：:\n]*[：:]/m.test(body)
+    && /^-[ \t]*查承载[^：:\n]*[：:]/m.test(body)
+    && /^-[ \t]*改哪层[^：:\n]*[：:]/m.test(body)
+    && /^-[ \t]*影响哪些投影[^：:\n]*[：:]/m.test(body);
+  const required = [
+    ['变更摘要', /^##\s*(变更摘要|目标|已纳入的主要工作)\s*$/m],
+    ['范围与边界', /^##\s*(范围与边界|本 PR 的性质|验收重点)\s*$/m],
+    ['验证证据', /^##\s*验证证据\s*$/m],
+    ['风险与回滚', /^##\s*(风险与回滚|回滚)\s*$/m],
+  ];
+  for (const [label, re] of required) {
+    if (!re.test(body)) errors.push('缺少章节：' + label);
+  }
+  const evidenceMatch = body.match(/^##\s*验证证据\s*$([\s\S]*?)(?=^##\s|$(?![\s\S]))/m);
+  const evidence = evidenceMatch?.[1]?.trim() ?? '';
+  const hasEvidence = evidence.split('\n').some((line) => {
+    const value = line.trim();
+    return value.length > 2 && !/^[-*]\s*$/.test(value) && !/^待补充/.test(value);
+  });
+  if (!hasEvidence) errors.push('验证证据章节必须包含具体命令、CI 链接、测试结果或明确的未验证说明');
+  const rollbackMatch = body.match(/^##\s*(风险与回滚|回滚)\s*$([\s\S]*?)(?=^##\s|$(?![\s\S]))/m);
+  if (!rollbackMatch?.[1] && !rollbackMatch?.[2]?.trim()) errors.push('风险与回滚章节不能为空');
+  if (hasLegacy) {
+    const card = body.match(/执行卡[：:]\s*S(\d+)/);
+    if (card && !body.includes('[card:S' + card[1] + ']')) errors.push('旧格式执行卡标签与卡号不一致');
+  }
+  return errors;
 }
-if (body === null) {
-  if (!eventPath || !existsSync(eventPath)) {
-    console.error('检查PR回执：缺少 PR 事件（GITHUB_EVENT_PATH 或 --event/--body-file）');
+
+function main() {
+  const args = process.argv.slice(2);
+  let eventPath = process.env.GITHUB_EVENT_PATH;
+  let body = null;
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '--event') eventPath = args[++i];
+    else if (args[i] === '--body-file') body = readFileSync(args[++i], 'utf8');
+  }
+  if (body === null) {
+    if (!eventPath || !existsSync(eventPath)) {
+      console.error('PR 检查：缺少 PR 事件（GITHUB_EVENT_PATH 或 --event/--body-file）');
+      process.exit(1);
+    }
+    const event = JSON.parse(readFileSync(eventPath, 'utf8'));
+    body = event.pull_request?.body ?? '';
+  }
+  const errors = validateBody(body);
+  if (errors.length) {
+    console.error('PR 变更说明未通过：');
+    for (const error of errors) console.error(' - ' + error);
     process.exit(1);
   }
-  const ev = JSON.parse(readFileSync(eventPath, 'utf8'));
-  body = (ev.pull_request && ev.pull_request.body) || '';
+  console.log('PR 变更说明通过：变更范围、验证证据、风险与回滚均已提供。');
 }
-
-const errs = [];
-const fields = [
-  ['归类', /^-[ \t]*归类[^：:\n]*[：:][ \t]*(.*)$/m],
-  ['查承载', /^-[ \t]*查承载[^：:\n]*[：:][ \t]*(.*)$/m],
-  ['改哪层与为什么', /^-[ \t]*改哪层[^：:\n]*[：:][ \t]*(.*)$/m],
-  ['影响投影与不做范围', /^-[ \t]*影响哪些投影[^：:\n]*[：:][ \t]*(.*)$/m],
-];
-for (const [label, re] of fields) {
-  const m = body.match(re);
-  const val = (m ? m[1] : '').trim();
-  if (!val || /^<.*>$/.test(val) || /^（.*）$/.test(val)) errs.push(`归口回执项缺失或为空：${label}`);
-}
-
-const card = body.match(/执行卡[：:]\s*S(\d+)/);
-if (!card) {
-  errs.push('执行卡号缺失（写成“执行卡：S10”这样的数字卡号）');
-} else if (!body.includes(`[card:S${card[1]}]`)) {
-  errs.push(`PR 描述缺与卡号一致的提交标签：[card:S${card[1]}]`);
-}
-
-const evSection = /^##\s*验证证据.*$/m.test(body)
-  ? body.split(/^##\s*验证证据.*$/m)[1].split(/^##\s/m)[0]
-  : '';
-const evLines = evSection.split('\n').map((s) => s.trim()).filter((s) => s && s !== '-' && !/^-\s*$/.test(s));
-if (!evLines.length) errs.push('验证证据段缺失或为空');
-
-if (errs.length) {
-  console.error('✗ PR 交接回执未通过：');
-  for (const e of errs) console.error(' - ' + e);
-  process.exit(1);
-}
-console.log(`PR 交接回执通过：归口四项非空，卡号 S${card[1]} 与 [card:S${card[1]}] 一致，验证证据在位`);
+if (process.argv[1] && import.meta.url === new URL('file://' + process.argv[1]).href) main();
