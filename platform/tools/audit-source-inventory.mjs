@@ -53,14 +53,66 @@ function mjsDisposition(file) {
   return 'needs-manual-classification';
 }
 
+function stripComments(text) {
+  let out = '';
+  let quote = null;
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    if (quote) {
+      out += ch;
+      if (ch === '\\') { out += text[i + 1] ?? ''; i += 1; }
+      else if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === "'" || ch === '"' || ch === String.fromCharCode(96)) { quote = ch; out += ch; continue; }
+    if (ch === '/' && text[i + 1] === '/') { while (i < text.length && text[i] !== '\n') i += 1; continue; }
+    if (ch === '/' && text[i + 1] === '*') {
+      i += 2;
+      while (i < text.length && !(text[i] === '*' && text[i + 1] === '/')) i += 1;
+      i += 1;
+      continue;
+    }
+    out += ch;
+  }
+  return out;
+}
+
+function stripTemplateLiterals(code) {
+  let out = '';
+  let quote = null;
+  const backtick = String.fromCharCode(96);
+  for (let i = 0; i < code.length; i += 1) {
+    const ch = code[i];
+    if (quote) {
+      out += ch;
+      if (ch === '\\') { out += code[i + 1] ?? ''; i += 1; }
+      else if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === "'" || ch === '"') { quote = ch; out += ch; continue; }
+    if (ch === backtick) {
+      i += 1;
+      while (i < code.length) {
+        if (code[i] === '\\') { i += 2; continue; }
+        if (code[i] === backtick) break;
+        i += 1;
+      }
+      out += '``';
+      continue;
+    }
+    out += ch;
+  }
+  return out;
+}
 function importSpecifiers(source) {
   const specs = new Set();
+  const code = stripTemplateLiterals(stripComments(source));
   const patterns = [
     /\b(?:import|export)\s+(?:[^'";]*?\s+from\s*)?['"]([^'"]+)['"]/g,
     /\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/g,
     /\brequire\s*\(\s*['"]([^'"]+)['"]\s*\)/g,
   ];
-  for (const pattern of patterns) for (const match of source.matchAll(pattern)) specs.add(match[1]);
+  for (const pattern of patterns) for (const match of code.matchAll(pattern)) specs.add(match[1]);
   return [...specs].sort();
 }
 
