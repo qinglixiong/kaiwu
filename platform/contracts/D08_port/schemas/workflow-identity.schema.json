@@ -5,20 +5,81 @@
   "description": "已验签 GitHub Actions OIDC claims 规范化后的工作流身份；不含 JWT 原文或任何 token。",
   "type": "object",
   "additionalProperties": false,
-  "required": ["iss", "aud", "sub", "repository", "repository_id", "repository_owner_id", "ref", "sha", "workflow_ref", "iat", "nbf", "exp", "jti"],
+  "required": [
+    "iss",
+    "aud",
+    "sub",
+    "repository",
+    "repository_id",
+    "repository_owner_id",
+    "ref",
+    "sha",
+    "workflow_ref",
+    "iat",
+    "nbf",
+    "exp",
+    "jti"
+  ],
   "properties": {
-    "iss": { "type": "string", "minLength": 1 },
-    "aud": { "type": "string", "minLength": 1 },
-    "sub": { "type": "string", "minLength": 1 },
-    "repository": { "type": "string", "pattern": "^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$" },
-    "repository_id": { "type": "integer", "minimum": 1 },
-    "repository_owner_id": { "type": "integer", "minimum": 1 },
-    "ref": { "type": "string", "minLength": 1 },
-    "sha": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
-    "workflow_ref": { "type": "string", "minLength": 1 },
-    "iat": { "type": "integer", "minimum": 1 },
-    "nbf": { "type": "integer", "minimum": 1 },
-    "exp": { "type": "integer", "minimum": 1 },
-    "jti": { "type": "string", "minLength": 1 }
+    "iss": {
+      "type": "string",
+      "minLength": 1
+    },
+    "aud": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sub": {
+      "type": "string",
+      "minLength": 1
+    },
+    "repository": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$"
+    },
+    "repository_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "repository_owner_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "ref": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sha": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "workflow_ref": {
+      "type": "string",
+      "minLength": 1
+    },
+    "iat": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "nbf": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "exp": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "jti": {
+      "type": "string",
+      "minLength": 1
+    },
+    "run_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "run_attempt": {
+      "type": "integer",
+      "minimum": 1
+    }
   }
 }

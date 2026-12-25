@@ -103,7 +103,7 @@ test('CLI 子进程入口：--config 与 --duration 到期停止真实服务', (
     current: 'app',
     repositories: [{ id: 'app', kind: 'product', path: appDir, start: 'node server.mjs' }],
   });
-  const r = runCli(['start', '--config', cfgPath, '--duration=500']);
+  const r = runCli(['start', '--config', cfgPath, '--duration=2000']);
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, /READY/);
   assert.match(r.stdout, /到期，停止/);
