@@ -101,7 +101,7 @@ const cur = git(mainPath, ['rev-parse', '--abbrev-ref', 'HEAD']);
 const mainBranch = cur.status === 0 ? cur.stdout.trim() : 'main';
 const brs = git(mainPath, ['for-each-ref', '--format=%(refname:short)', 'refs/heads/']);
 for (const b of String(brs.stdout || '').split('\n').map((s) => s.trim()).filter(Boolean)) {
-  if (b === mainBranch) continue;
+  if (b === 'main' || b === mainBranch) continue;
   if (isMerged(b)) {
     if (!liveBranches.has(b)) errors.push(`STALE_BRANCH：本地分支 ${b} 已合入 main 但仍存在 → 跑 ${CLOSE_CMD}`);
   } else if (!liveBranches.has(b) && !registry.has(b)) {

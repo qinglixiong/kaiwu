@@ -5,6 +5,8 @@ name: PR Checks
 on:
   pull_request:
     branches: [main]
+    # edited：PR 描述修改后产生新事件快照，交接回执门禁读取最新 body（重跑旧 run 沿用旧事件快照，不会刷新）
+    types: [opened, synchronize, reopened, edited]
 jobs:
   check:
     runs-on: ubuntu-latest

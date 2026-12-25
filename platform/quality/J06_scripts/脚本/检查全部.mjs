@@ -90,6 +90,9 @@ const steps = [
   ['系统依赖双向对账（R-ARCH-15）', ['governance/J03_rules/门禁/检查系统依赖对账.mjs'], '*'],
   ['单一承载登记', ['governance/J03_rules/门禁/检查承载点.mjs'], '*'],
   ['业务装配套安全默认', ['governance/J03_rules/门禁/检查业务装配套.mjs'], '*'],
+  ['项目自有质量门（全部项目）', ['tools/check-projects.mjs'], '*'],
+  ['能力资产目录与项目副本一致', ['tools/check-gate.mjs'], '*'],
+  ['工具链与模板自测', ['tools/self-test.mjs'], 'J06'],
   /* --json：本项产出结构化层结构，收尾按摘要打印，--status 复用同一次结果（不再二次 spawnSync 重跑） */
   ['层内结构（逐层）', ['governance/J03_rules/门禁/检查层结构.mjs', '--json'], '*'],
   ['设计系统层内结构', ['governance/J03_rules/门禁/检查设计系统.mjs', '--strict'], 'A10'],
@@ -321,7 +324,7 @@ const ADVISORY_NAMES = new Set([
 /* 手动快子集（--fast）：仅核心架构 L1 不变量；本地提交门走 --staged，不依赖本集合 */
 const FAST_NAMES = new Set([
   '目录结构', '项目层与统一装配', '依赖方向与内核纯性', '密钥不入库', '软件目录（15 系统·83 层归位）', '真实依赖图（系统间实况=声明）',
-  '准入定义封闭门禁（R-ADM-01）',
+  '准入定义封闭门禁（R-ADM-01）', '能力资产目录与项目副本一致',
 ]);
 
 /* 产物可复现（干净检出）只对「已提交树」有意义：pre-commit 面对的是含未提交编辑的工作树，

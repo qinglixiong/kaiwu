@@ -1091,6 +1091,13 @@
       "source": "规则清单.md R-SEC-03（机器门禁分级登记）",
       "date": "2026-12-24",
       "owner": "governance/J03_rules/contracts/D08_port/tests/security-projection-contract.test.mjs"
+    },
+    "R-ADM-01": {
+      "level": "L1",
+      "failureMode": "项目未按封闭准入定义组织（历史 shared/modules、自带通道、越层引用、资产未声明三步可移除），导致项目无法脱仓、资产无法升级与卸载",
+      "source": "规则清单.md R-ADM-01（定义式封闭准入，唯一事实源 governance/J02_docs/准入定义.json）",
+      "date": "2026-12-25",
+      "owner": "governance/J03_rules/门禁/检查准入定义.mjs"
     }
   },
   "observations": [
