@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "kaiwu.assets-lock/1",
+  "projectId": "demo-public",
+  "assets": [
+    {
+      "assetId": "design-tokens",
+      "version": "0.1.0",
+      "source": "qinglixiong/kaiwu#platform/frontend/tokens/design-tokens@f2eaae8f896b83d2291ca59b6b226039eaa7781d",
+      "sha256": "52197843919a611532fb277e92ef72612f06268f4182d863fca475ec912fe36d",
+      "license": "AGPL-3.0-only",
+      "contractVersion": "0.1.0",
+      "installedAt": "2026-12-25T00:00:00Z",
+      "upgradePolicy": "explicit-sync"
+    }
+  ]
+}

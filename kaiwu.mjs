@@ -154,11 +154,14 @@ function main(argv = process.argv.slice(2)) {
       return 0;
     }
     if (sub === 'uninstall') {
-      const r = core.uninstallCapability(rest[1], rest[2], { apply: rest.includes('--apply') });
+      const preview = core.uninstallCapability(rest[1], rest[2], { apply: false });
+      const r = rest.includes('--apply') && !preview.blocked
+        ? core.uninstallCapability(rest[1], rest[2], { apply: true, expectedScanDigest: preview.scanDigest })
+        : preview;
       console.log(`[kaiwu capability uninstall] ${r.asset} version=${r.version} source=${r.source} sha256=${r.sha256}`);
-      if (r.blocked) console.error(`  拒绝卸载：${r.reason}；引用：${r.references.join('、')}`);
+      if (r.blocked) console.error(`  拒绝卸载：${r.reason}；引用：${r.references.map((x) => `${x.file}:${x.line}`).join('、')}；unknown：${r.unknowns.length}`);
       else if (r.applied) console.log(`  已删除 assets/${r.asset}；剩余副本门禁违规 ${r.remainingViolations.length} 条`);
-      else console.log(`  ${r.reason}；文件数 ${r.files}，消费侧引用 ${r.references.length} 处`);
+      else console.log(`  ${r.reason}；文件数 ${r.files}，扫描 ${r.scannedFiles.length} 文件，消费侧引用 ${r.references.length} 处`);
       return r.blocked ? 1 : 0;
     }
     throw new Error('未知 capability 子命令；运行 node kaiwu.mjs --help');

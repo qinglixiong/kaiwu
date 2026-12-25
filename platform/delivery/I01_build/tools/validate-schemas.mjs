@@ -7,12 +7,20 @@
 //   node validate-schemas.mjs --ci        # 4 份 Schema 自身合法性 + fixtures/manifest.json + fixtures/use-cases.json
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const SCHEMA_DIR = path.resolve(HERE, '../../../contracts/D08_port/schemas');
 export const FIXTURES_DIR = path.join(HERE, 'fixtures');
-export const SCHEMA_NAMES = ['manifest', 'use-case', 'entity', 'policy'];
+export const SCHEMA_NAMES = [
+  'manifest', 'use-case', 'entity', 'policy',
+  'kaiwu-project', 'asset', 'catalog', 'kaiwu-assets-lock', 'provenance',
+  'repository-verification', 'project-registration', 'publication-decision',
+  'workflow-identity', 'registration-intent-request', 'registration-intent-response',
+  'registration-status', 'verification-attempt', 'catalog-sync', 'api-error',
+  'github-installation-grant', 'repository-facts', 'webhook-delivery',
+];
 export const DRAFT = 'https://json-schema.org/draft/2020-12/schema';
 
 /** 4 份 Schema 实际使用的全部关键字（含根元信息与注解） */
@@ -219,7 +227,7 @@ export function selfTest() {
   console.log(`自测通过：覆盖 ${SUPPORTED_KEYWORDS.size} 个关键字、${badCases.length + 7} 个反例与 4 份 Schema 自身合法性`);
 }
 
-/** CI：校验 4 份 Schema 自身 + fixtures/manifest.json + fixtures/use-cases.json */
+/** CI：校验全部 Schema 自身 + 既有 fixtures + 开发者平台契约 fixtures 与公共目录投影不变量 */
 export function runCi() {
   const errors = [];
   const defs = Object.fromEntries(SCHEMA_NAMES.map((n) => [n, loadSchema(n)]));
@@ -239,11 +247,60 @@ export function runCi() {
     for (const id of declared) if (!bound.has(id)) errors.push(`fixtures/use-cases.json：缺少 manifest 声明的用例 ${id}`);
     for (const id of bound) if (!declared.has(id)) errors.push(`fixtures/use-cases.json：用例 ${id} 未在 manifest 中声明`);
   }
+  /* 开发者平台契约 fixtures 与公共目录投影（Private 不进入产物 / Public opt-in 可索引） */
+  const dp = path.join(FIXTURES_DIR, 'developer-platform');
+  const validateJsonDir = (sub, schemaName) => {
+    if (!fs.existsSync(path.join(dp, sub))) { errors.push(`缺失 fixtures 目录：developer-platform/${sub}`); return 0; }
+    const files = fs.readdirSync(path.join(dp, sub)).filter((f) => f.endsWith('.json')).sort();
+    for (const f of files) {
+      const inst = readFixture(path.join('developer-platform', sub, f));
+      for (const e of validate(inst, defs[schemaName], `developer-platform/${sub}/${f}`)) errors.push(e);
+    }
+    return files.length;
+  };
+  const counts = {
+    projects: validateJsonDir('projects', 'kaiwu-project'),
+    locks: validateJsonDir('locks', 'kaiwu-assets-lock'),
+    provenance: validateJsonDir('provenance', 'provenance'),
+  };
+  /* 阶段 1.1：独立登记/核验契约 fixtures 仅存于测试专用目录，显式注入 */
+  const trustFixtures = path.resolve(HERE, '../../../../tooling/public-catalog/test-fixtures');
+  const validateTrustDir = (sub, schemaName) => {
+    if (!fs.existsSync(path.join(trustFixtures, sub))) { errors.push(`缺失测试 fixtures 目录：test-fixtures/${sub}`); return 0; }
+    const files = fs.readdirSync(path.join(trustFixtures, sub)).filter((f) => f.endsWith('.json')).sort();
+    for (const f of files) {
+      const inst = JSON.parse(fs.readFileSync(path.join(trustFixtures, sub, f), 'utf8'));
+      for (const e of validate(inst, defs[schemaName], `test-fixtures/${sub}/${f}`)) errors.push(e);
+    }
+    return files.length;
+  };
+  const trustCounts = {
+    registrations: validateTrustDir('registrations', 'project-registration'),
+    verifications: validateTrustDir('verifications', 'repository-verification'),
+  };
+  /* 阶段 2.0：10 份机器可读契约正例 fixtures（负例/边界在模拟器测试中验证） */
+  const stage2Dir = path.join(dp, 'stage2');
+  const stage2Schemas = SCHEMA_NAMES.slice(-10);
+  if (!fs.existsSync(stage2Dir)) errors.push(`缺失阶段 2.0 fixtures 目录：developer-platform/stage2`);
+  else {
+    for (const name of stage2Schemas) {
+      const file = path.join(stage2Dir, `${name}.json`);
+      if (!fs.existsSync(file)) { errors.push(`缺失阶段 2.0 fixture：stage2/${name}.json`); continue; }
+      const inst = readFixture(path.join('developer-platform', 'stage2', `${name}.json`));
+      for (const e of validate(inst, defs[name], `stage2/${name}.json`)) errors.push(e);
+    }
+  }
+  const builder = path.resolve(HERE, '../../../../tooling/public-catalog/build.mjs');
+  if (!fs.existsSync(builder)) errors.push('缺失公共目录构建器：tooling/public-catalog/build.mjs');
+  else {
+    const r = spawnSync(process.execPath, [builder, '--check', '--fixtures', dp, '--preview-test-adapter', trustFixtures], { encoding: 'utf8', timeout: 30000 });
+    if (r.status !== 0) errors.push(`公共目录投影校验未通过：${(r.stderr || r.stdout).trim()}`);
+  }
   if (errors.length) {
     console.error(`✗ Schema 与样例校验未通过（${errors.length} 项）：\n- ` + errors.join('\n- '));
     return false;
   }
-  console.log(`Schema 与样例校验通过：4 份 Schema 自身合法；fixtures/manifest.json 与 fixtures/use-cases.json（${bindings.length} 条用例绑定，id 与 manifest 一致）全部符合契约`);
+  console.log(`Schema 与样例校验通过：${SCHEMA_NAMES.length} 份 Schema 自身合法；fixtures/manifest.json 与 fixtures/use-cases.json（${bindings.length} 条用例绑定）全部符合契约；开发者平台 fixtures（${counts.projects} 声明 / ${counts.locks} 消费锁 / ${counts.provenance} 副本凭证）与测试专用登记/核验 fixtures（${trustCounts.registrations} 登记 / ${trustCounts.verifications} 核验）及公共目录投影校验通过`);
   return true;
 }
 

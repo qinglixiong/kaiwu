@@ -16,8 +16,15 @@ const TOOLS = path.resolve(HERE, '..');
 const CLI = path.join(TOOLS, 'validate-schemas.mjs');
 const FIXTURES = path.join(TOOLS, 'fixtures');
 
-test('4 份 D08_port Schema 均通过自身合法性校验且覆盖实际关键字', () => {
-  assert.deepEqual(SCHEMA_NAMES, ['manifest', 'use-case', 'entity', 'policy']);
+test('D08_port Schema（含开发者平台契约）均通过自身合法性校验且覆盖实际关键字', () => {
+  assert.deepEqual(SCHEMA_NAMES, [
+    'manifest', 'use-case', 'entity', 'policy',
+    'kaiwu-project', 'asset', 'catalog', 'kaiwu-assets-lock', 'provenance',
+    'repository-verification', 'project-registration', 'publication-decision',
+    'workflow-identity', 'registration-intent-request', 'registration-intent-response',
+    'registration-status', 'verification-attempt', 'catalog-sync', 'api-error',
+    'github-installation-grant', 'repository-facts', 'webhook-delivery',
+  ]);
   for (const name of SCHEMA_NAMES) {
     const schema = loadSchema(name);
     assert.equal(schema.$schema, DRAFT);

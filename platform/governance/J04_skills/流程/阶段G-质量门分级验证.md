@@ -27,3 +27,7 @@
 ## 四、过时口径纠偏
 
 `AI架构建设任务台账.md`、`AI高效开发工作流.md`、`并行施工流程.md`、`能力资产使用与升级.md`、`工程治理与质量门重构-M7.md`、`platform/AGENTS.md`、`adr/README.md` 中与已生效事实冲突的语句已原地订正（详细冲突编号见 `阶段A-远端事实与规划冲突审查.md`），历史 ADR 正文未改写。
+
+## 阶段 1.1.3 CI 闭环补记
+
+workspace、autonomy、uninstall-asset、public-catalog 与 Schema 校验器测试套件已接入 `.github/workflows/pr-checks.yml` 的 required job；本次修正不降低 L0/L1/L2 断言，证据见 `阶段1.1.3-公共目录与资产卸载安全修正施工回执.md`。
