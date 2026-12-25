@@ -22,7 +22,7 @@
       "allowed": ["frontend", "backend", "contracts", "assets", "tests", "data", "generated"],
       "required": ["frontend", "backend", "contracts"],
       "forbidden": ["shared", "modules"],
-      "allowedEntryFiles": ["package.json", "project.json", "server.mjs", "check.mjs", "build.mjs", "README.md", ".gitignore", "project.config.json"],
+      "allowedEntryFiles": ["package.json", "project.json", "server.mjs", "check.mjs", "build.mjs", "README.md", "AGENTS.md", ".gitignore", "project.config.json"],
       "projectConfigFile": "project.config.json",
       "dataDirs": ["data", "generated"]
     },
