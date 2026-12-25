@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// I01 开发契约 Schema 校验器（零第三方依赖；JSON Schema 2020-12 子集，按 D08_port 4 份 Schema 实际关键字实现）
+// I01 开发契约 Schema 校验器（零第三方依赖；JSON Schema 2020-12 子集，覆盖当前 D08_port 22 份 Schema 实际使用的关键字）
 // 覆盖关键字：$schema/$id/title/type/required/properties/additionalProperties/items/const/enum/minItems/minProperties/minimum/pattern/minLength
 // 用法：
 //   node validate-schemas.mjs --file <json> --schema <manifest|use-case|entity|policy>
@@ -27,6 +27,7 @@ export const DRAFT = 'https://json-schema.org/draft/2020-12/schema';
 export const SUPPORTED_KEYWORDS = new Set([
   '$schema', '$id', 'title', 'description', '$comment', 'type', 'required', 'properties',
   'additionalProperties', 'items', 'const', 'enum', 'minItems', 'minProperties', 'minimum', 'pattern', 'minLength',
+  'allOf', 'if', 'then',
 ]);
 const JSON_TYPES = new Set(['object', 'array', 'string', 'number', 'integer', 'boolean', 'null']);
 const isPlain = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -70,6 +71,13 @@ export function validateSchemaDefinition(schema, at = '$', rootType = 'object') 
     else for (const [k, sub] of Object.entries(schema.properties)) errors.push(...validateSchemaDefinition(sub, `${at}.properties.${k}`));
   }
   if ('items' in schema) errors.push(...validateSchemaDefinition(schema.items, `${at}.items`));
+  if ('allOf' in schema) {
+    if (!Array.isArray(schema.allOf) || schema.allOf.length === 0) errors.push(`${at}.allOf 必须为非空 Schema 数组`);
+    else schema.allOf.forEach((sub, i) => errors.push(...validateSchemaDefinition(sub, `${at}.allOf[${i}]`)));
+  }
+  for (const key of ['if', 'then']) {
+    if (key in schema) errors.push(...validateSchemaDefinition(schema[key], `${at}.${key}`));
+  }
   if ('additionalProperties' in schema && typeof schema.additionalProperties !== 'boolean') {
     errors.push(...validateSchemaDefinition(schema.additionalProperties, `${at}.additionalProperties`));
   }
@@ -114,6 +122,12 @@ export function validate(instance, schema, at = '$') {
   if (Array.isArray(instance)) {
     if ('minItems' in schema && instance.length < schema.minItems) errors.push(`${at}：数组长度不足 ${schema.minItems}`);
     if ('items' in schema) instance.forEach((item, i) => errors.push(...validate(item, schema.items, `${at}[${i}]`)));
+  }
+  if ('allOf' in schema) {
+    for (const sub of schema.allOf) errors.push(...validate(instance, sub, at));
+  }
+  if ('if' in schema && 'then' in schema) {
+    if (validate(instance, schema.if, at).length === 0) errors.push(...validate(instance, schema.then, at));
   }
   if (isPlain(instance)) {
     const props = isPlain(schema.properties) ? schema.properties : {};
@@ -218,6 +232,14 @@ export function selfTest() {
   assert(validateSchemaDefinition({ ...schema, properties: { x: { type: 'bogus' } } }).length > 0, '拒绝非法 type');
   assert(validateSchemaDefinition({ ...schema, properties: { x: { pattern: '[' } } }).length > 0, '拒绝非法 pattern');
   assert(validateSchemaDefinition({ ...schema, required: ['a', 'a'] }).length > 0, '拒绝重复 required');
+  const conditional = {
+    $schema: DRAFT, $id: 'self/conditional', title: 'conditional', type: 'object',
+    properties: { visibility: { enum: ['public', 'private'] }, licenseSpdx: { type: 'string', minLength: 1 } },
+    allOf: [{ if: { properties: { visibility: { const: 'public' } }, required: ['visibility'] }, then: { required: ['licenseSpdx'] } }],
+  };
+  assert(validateSchemaDefinition(conditional).length === 0, 'allOf/if/then Schema 结构合法');
+  assert(validate({ visibility: 'private' }, conditional).length === 0, '条件不匹配时不执行 then');
+  assert(validate({ visibility: 'public' }, conditional).some((e) => e.includes('licenseSpdx')), '条件匹配时执行 then');
   for (const name of SCHEMA_NAMES) {
     const s = loadSchema(name);
     assert(validateSchemaDefinition(s).length === 0, `${name} Schema 自身应合法`);
