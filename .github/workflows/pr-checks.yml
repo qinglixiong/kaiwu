@@ -28,17 +28,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '26'
-      - name: TypeScript-first standalone template clean-checkout verification
+      - name: TypeScript-first independent product generator clean-checkout verification
         run: |
           set -euo pipefail
           tmp="$(mktemp -d)"
-          cp -R platform/tools/templates/standalone/. "$tmp/"
-          cd "$tmp"
-          cp package.json.tpl package.json
-          cp AGENTS.md.tpl AGENTS.md
-          cp README.md.tpl README.md
-          cp project.config.json.tpl project.config.json
-          sed -i 's/{{id}}/template-check/g; s/{{title}}/Template Check/g' package.json project.config.json contracts/constants.json AGENTS.md README.md
+          node platform/tools/create-product.mjs --id ci-template --title "CI Template" --out "$tmp/ci-template"
+          cd "$tmp/ci-template"
           npm install --no-audit --no-fund
           npm run typecheck
           npm run build
