@@ -1,3 +1,7 @@
+**HISTORICAL CASE STUDY.** Records an earlier scaffold-master research/adoption case. It is not a universal product scaffold or mandatory capability suite. Current product structure follows ADR-0075.
+
+---
+
 # 内化案例 · scaffold-master（权限＋数据范围＋codegen＋日志＋CRUD 全套）
 
 - 批次：S20（权限＋数据范围）→ S21（全量补齐）→ S22（结构归位＋选型套机制）｜ADR-0004/0005/0006｜深度：refactor｜状态：active
