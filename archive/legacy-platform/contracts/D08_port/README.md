@@ -1,3 +1,7 @@
+> **ARCHIVED / LEGACY CONTRACT SOURCE.** This directory records the former D08 port model and 15-System/83-Layer architecture. It is not the current architecture or a source for new development. Some active prototype tools still import schemas from this directory; those consumers are migration debt. Do not delete files until `tooling/shared`, `tooling/public-catalog`, `tooling/registration-simulator`, and the copied `project-gate` capability have moved to current contract owners and their tests/CI pass.
+
+---
+
 # D08 端口层
 
 - 目录：`contracts/D08_port/`
