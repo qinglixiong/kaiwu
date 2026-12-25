@@ -19,6 +19,10 @@ jobs:
           node-version: '22'
       - name: PR 交接回执（归口回执＋卡号）
         run: node platform/quality/J06_scripts/脚本/检查PR回执.mjs
+      # 干净检出下产物与 dependency-graph.json 尚未重建；与 deploy.yml 一致先构建再质量门，
+      # 避免因工作区残留生成物导致本地绿、CI 红（不放宽任何门禁断言）。
+      - name: 构建生成物（干净检出前置）
+        run: node platform/delivery/I01_build/build-all.mjs
       - name: 开发契约 Schema 与样例校验
         run: node platform/delivery/I01_build/tools/validate-schemas.mjs --ci
       - name: 分层质量门（L2 按 PR 变更范围）
