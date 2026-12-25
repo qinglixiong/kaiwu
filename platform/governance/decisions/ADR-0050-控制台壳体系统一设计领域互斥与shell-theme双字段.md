@@ -7,7 +7,7 @@
 - 关联：ADR-0014 项目壳与外观自选声明及默认套机制（本文取代其中「appearance 字段＋壳×主题矩阵」口径）、ADR-0015 多壳项目切换机制、ADR-0049 组件体系收敛、`J02_docs/分层标准.md`、`J02_docs/内化映射/壳体内化基线.md`（Golden Master）、规则 R-DOM-01 / R-CFG-01、动效指南 M-01..M-05。
 
 
-> **架构范围更新（2026-12-26，ADR-0071）**：Shell/Theme 分离、令牌/布局/组件/动效领域边界可作为共享 design-system capability 的标准；仅在产品实际消费该共享能力时适用。Control Center 目前仅是探索性概念，若未来经单独产品决策批准并消费该能力，才适用本 ADR；不强制所有独立产品采用相同 shell/theme 双字段或三套壳。
+> **架构范围更新（2026-12-26，ADR-0071）**：Shell/Theme 分离、令牌/布局/组件/动效领域边界可作为共享 design-system capability 的标准；仅在产品实际消费该共享能力时适用。Control Center 目前仅是探索性概念，若未来经单独产品决策批准并消费该能力，才适用本 ADR；不强制所有独立产品采用相同 shell/theme 双字段或三套壳。旧 J02/A10 文档路径仅为历史来源；现行规则由 `platform/governance/standards/设计系统与组件标准.md` 维护，公共 API 以实际消费的 `platform/frontend/` 能力包契约为准。
 
 ---
 
