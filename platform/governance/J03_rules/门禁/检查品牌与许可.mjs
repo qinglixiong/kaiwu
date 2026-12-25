@@ -45,7 +45,7 @@ const readme = read('README.md');
 if (readme) {
   if (!/开物/.test(readme)) errors.push('README 未写项目中文名（开物）');
   if (!/Kaiwu/.test(readme)) errors.push('README 未写项目英文名（Kaiwu）');
-  if (!/万能开发脚手架/.test(readme)) errors.push('README 未写品类名（万能开发脚手架）');
+  if (!/AI-Native 软件生产底座/.test(readme)) errors.push('README 未声明当前品类定位（AI-Native 软件生产底座）');
   if (!/AGPL-3\.0/.test(readme)) errors.push('README 未声明许可证');
 }
 
@@ -54,4 +54,4 @@ if (errors.length) {
   for (const e of errors) console.error(' - ' + e);
   process.exit(1);
 }
-console.log('许可与品牌：AGPL-3.0 全文完整 · NOTICE 版权与品牌在位 · CONTRIBUTING 含 CLA/10%/DCO · README 三处名称一致');
+console.log('许可与品牌：AGPL-3.0 全文完整 · NOTICE 版权与品牌在位 · CONTRIBUTING 含 CLA/10%/DCO · README 当前品类定位与品牌一致');
