@@ -461,6 +461,20 @@
       "owner": "governance/J02_docs/adr/ADR-0063-形态过渡门禁同步改写与AHA豁免口径.md",
       "projections": [],
       "gate": "governance/J03_rules/门禁/检查书写规范.mjs"
+    },
+    {
+      "id": "architecture.realignment",
+      "topic": "唯一权威目标架构正本：平台/产品/工作区三层冻结、仓库边界与依赖方向、项目分类、能力消费三模式、AI 上下文分层、AGPL 风险、质量门分级、现状映射与迁移回滚策略",
+      "owner": "governance/J02_docs/adr/ADR-0069-开物整体架构纠偏与三层冻结架构.md",
+      "projections": [],
+      "gate": null
+    },
+    {
+      "id": "architecture.realignment.audit",
+      "topic": "阶段 A 远端事实基线、分支/PR 关系表、规划冲突登记与保留/修订/过时文件清单",
+      "owner": "governance/J04_skills/流程/阶段A-远端事实与规划冲突审查.md",
+      "projections": [],
+      "gate": null
     }
   ],
   "indexes": [
