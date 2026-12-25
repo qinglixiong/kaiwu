@@ -32,24 +32,26 @@ const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: '
   .filter((file) => !excluded.test(file) && sourceExt.has(path.extname(file)));
 
 function classify(file, extension) {
-  const normalized = file.replaceAll('\\', '/');
+  const normalized = file.replaceAll('\\\\', '/');
   const base = path.basename(file).toLowerCase();
-  if (normalized.startsWith('projects/')) return 'reference-project';
-  if (normalized.includes('/tests/') || normalized.startsWith('tests/')) return 'test';
-  if (normalized.includes('/governance/') || normalized.startsWith('governance/')) return 'governance';
-  if (normalized.includes('/templates/') || normalized.includes('/generators/') || normalized.includes('/quality/') || normalized.includes('/delivery/') || normalized.includes('/tools/')) return 'tooling-or-generator';
-  if (/^(build|check|test|server|cli|start|index|main|dev|config)\./.test(base)) return 'thin-entrypoint-candidate';
-  if (normalized.startsWith('platform/')) return 'platform-application-candidate';
-  return 'other';
+  const parts = normalized.split('/');
+  if (parts.includes('generated') || parts.includes('dist') || base.includes('.generated.')) return 'generated-output';
+  if (parts.includes('tests') || parts.includes('test-suites') || parts.includes('fixtures')) return 'test-or-fixture';
+  if (parts.includes('governance') || parts.includes('quality') || parts.includes('delivery') || parts.includes('tools') || parts.includes('templates')) return 'tooling-governance-or-template';
+  if (parts[0] === 'projects') return 'reference-project';
+  if (/^(build|check|test|server|cli|start|index|main|dev|config)\\./.test(base)) return 'thin-entrypoint-candidate';
+  if (parts[0] === 'platform') return 'maintained-platform-logic-review';
+  return 'manual-classification';
 }
 
 function mjsDisposition(file) {
-  const normalized = file.replaceAll('\\', '/');
-  const base = path.basename(file).toLowerCase();
-  if (normalized.startsWith('projects/')) return 'reference-project-review';
-  if (normalized.includes('/tests/') || normalized.includes('/templates/') || normalized.includes('/generators/') || normalized.includes('/quality/') || normalized.includes('/delivery/') || normalized.includes('/tools/') || normalized.includes('/governance/')) return 'likely-tooling-exception';
-  if (/^(build|check|test|server|cli|start|index|main|dev|config)\.mjs$/.test(base)) return 'thin-runtime-or-tool-entrypoint';
-  if (normalized.startsWith('platform/')) return 'core-mjs-needs-responsibility-review';
+  const role = classify(file, '.mjs');
+  if (role === 'generated-output') return 'generated-output';
+  if (role === 'test-or-fixture') return 'test-or-fixture';
+  if (role === 'tooling-governance-or-template') return 'likely-tooling-exception';
+  if (role === 'reference-project') return 'reference-project-review';
+  if (role === 'thin-entrypoint-candidate') return 'thin-runtime-or-tool-entrypoint';
+  if (role === 'maintained-platform-logic-review') return 'core-mjs-needs-responsibility-review';
   return 'needs-manual-classification';
 }
 
