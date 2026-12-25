@@ -539,7 +539,7 @@ test('C3. Registration 与 Verification 同步更新名称且 ID 不变时允许
   const newName = 'qinglixiong/kaiwu-renamed-fixture';
   const d = decide({
     registration: registration({ canonicalFullName: newName, initialBinding: false, registrationRevision: 'r2' }),
-    verification: verification({ canonicalFullName: newName, verificationRevision: 'v2' }),
+    verification: verification({ canonicalFullName: newName, registrationRevision: 'r2', verificationRevision: 'v2' }),
   });
   assert.equal(d.eligible, true);
   assert.deepEqual(d.reasonCodes, []);
