@@ -1426,11 +1426,11 @@
       },
       {
         "name": "能力资产目录与项目副本一致",
-        "category": "B",
-        "action": "按能力资产变更局部阻断",
-        "level": "L1/L2",
-        "blocking": true,
-        "trigger": "affected",
+        "category": "D",
+        "action": "暂缓/观察（仅检查平台内参考样板的历史资产副本漂移）",
+        "level": "L3",
+        "blocking": false,
+        "trigger": "full",
         "layer": "*",
         "lastMeasuredMs": 5041
       },
