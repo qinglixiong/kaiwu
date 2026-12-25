@@ -1,0 +1,187 @@
+# ADR-0071 — Kaiwu 项目自治、能力资产化与 AI-Native 软件生产架构
+
+- Status: accepted
+- Date: 2026-12-26
+- Decider: Kaiwu Chief Architect
+- Supersedes: ADR-0065 and ADR-0069 as competing/proposed whole-repository target architecture baselines; supersedes the target-architecture force of ADR-0044/0045 where they require 15-System/83-Layer physical organization.
+- Preserves: useful domain decisions and product contracts from earlier ADRs where they do not conflict with this target.
+- Scope: Kaiwu platform repository, capability assets, independent product repositories, workspace coordination, Control Center, and AI development lifecycle.
+- Does not authorize: mass file moves, broad code rewrites, PR merges, production deployment, license/visibility changes, paid-resource creation, or irreversible data operations.
+
+## 1. Context
+
+Kaiwu has accumulated several architecture generations: MJS-only implementation, 15 System / 83 Layer physical taxonomy, platform-wide imports-map, project templates, capability catalogs, and later proposals for project autonomy and AI development efficiency. These decisions were made at different stages and are not a coherent single target. The current platform is early-stage; many project folders are examples or architectural probes rather than mature products.
+
+The goal is not to preserve every historical structure. The goal is a small, high-quality production foundation that lets AI and small teams build, deploy, operate, and evolve multiple independent products with low marginal cost.
+
+## 2. Product-first architecture
+
+1. A product is the primary unit of value, ownership, and lifecycle.
+2. Each product defaults to one independent Git repository, with its own code, business domain, data, environments, deployment, release, CI, and operations.
+3. Products are not required to depend on the Kaiwu platform at runtime.
+4. Platform capabilities are optional assets selected by each product according to actual needs.
+5. A product may copy-install a portable capability with provenance, version, contract, compatibility declaration, upgrade diff, and uninstall/exit procedure; or consume a stable package/service contract when shared lifecycle value justifies it.
+6. A product must build, typecheck, test, start, and deploy from its own checkout without relying on workspace paths or private platform source paths.
+
+## 3. Platform architecture
+
+The platform repository owns:
+- capability source assets and public contracts;
+- product templates and generators;
+- development and migration tooling;
+- reference implementations such as Control Center;
+- public catalog/documentation projections;
+- architecture decisions, standards, and verification assets.
+
+The platform is not a mandatory monolithic runtime, universal package, or central application that every product must use.
+
+Capabilities are organized by responsibility and public contract, not by fixed System/Layer counts. A capability may be a small portable folder, a package, a service, or a template, depending on actual consumer and lifecycle requirements. Do not introduce package boundaries solely for aesthetic consistency.
+
+## 4. Architecture style
+
+- Headless core: domain and application logic are independent of UI frameworks and concrete infrastructure.
+- Hexagonal architecture / ports and adapters: define ports at genuine external boundaries; adapters implement those ports.
+- Dependency inversion: core policy does not import infrastructure or presentation.
+- Contract-first: stable public interactions are defined by machine-readable schemas/contracts.
+- ESM-first, TypeScript-first: see ADR-0070.
+- AHA: avoid premature abstractions; duplication is acceptable when it is cheaper and clearer than a false shared abstraction.
+- Runtime-agnostic assets where practical, but do not pretend browser, Node, Worker, database, and provider APIs are identical. Isolate environment-specific code behind adapters.
+- Architecture is validated through import/dependency graphs, contract tests, and runtime behavior—not folder names.
+
+## 5. Product and platform boundary
+
+Allowed dependency direction:
+- product -> selected portable capability/public package/public service contract;
+- platform tooling -> platform source and declared project contracts;
+- platform reference product -> public platform capabilities only where deliberately selected.
+
+Forbidden:
+- product runtime -> workspace root paths;
+- product runtime -> private platform source paths;
+- platform core -> product source;
+- capability consumer -> another capability's private internal files;
+- domain/application core -> concrete vendor SDKs or UI frameworks.
+
+Composition roots are the only place where concrete adapters are assembled. They do not contain business rules.
+
+## 6. Workspace
+
+The local workspace is a coordination convenience, not a repository or runtime boundary:
+
+    kaiwu-workspace/
+      workspace.config.json
+      platform/       # independent platform checkout
+      products/
+        product-a/    # independent product checkout
+        product-b/
+      tooling/
+
+The workspace may register repositories, show Git state, switch projects, and coordinate local development. Products remain portable when copied or cloned elsewhere. No product may assume the above exact relative paths.
+
+## 7. Control Center
+
+Control Center is a first-class, independently deployable reference product owned by the platform ecosystem. It may manage:
+- projects and repository registration/publication;
+- workspaces, environments, service accounts, providers, credentials, domains;
+- subscriptions, renewals, usage, cost and operational alerts;
+- provider authorization, configuration and service switching;
+- audit history and backup/restore operations.
+
+Control Center uses explicit tenant/member authorization, provider adapters, encrypted secret references, auditable operations, and portable export/exit paths. It must not become a required runtime dependency for products. Public catalog pages are static projections; private project data is never exposed in public projections.
+
+## 8. AI-native operating model
+
+- User supplies business intent, desired outcome, product experience, priorities, and material risk/cost decisions.
+- AI performs technical discovery, architecture, coding, testing, integration, deployment preparation, and maintenance.
+- APIs and workflows expose machine-readable operation descriptions, parameters, permissions, risk, side effects, and verification methods.
+- AI can discover, preview, request authorization, execute permitted operations, and verify outcomes.
+- MCP, CLI, SDK, UI, and automation are adapters to the same domain use cases and authorization rules, not separate business logic.
+- High-risk operations support dry-run/preview and explicit authorization.
+
+## 9. Cost and operations
+
+Optimize total cost: model inference, context loading, tool calls, build/test time, runtime resources, provider fees, maintenance, and rework.
+
+Prefer algorithms, data structures, query/index design, caching, batching, static generation, demand-driven computation, and resource lifecycle management before increasing infrastructure. Free tiers are useful starting points, not guarantees. Include quota monitoring, cost alerts, rate limits, graceful degradation, export, and migration paths where relevant.
+
+Never sacrifice security, correctness, data integrity, or reliability to remain on a free tier.
+
+## 10. Historical 15-System / 83-Layer model
+
+The existing taxonomy is a legacy inventory and migration aid only. It is not the target architecture and must not constrain new code, module naming, imports, project templates, or directory creation.
+
+- Do not create new layers or System entries merely to place new code.
+- Existing code may remain in place until consumer and dependency evidence supports a move.
+- Keep, merge, split, move, retire, or archive each old module based on responsibility, consumers, import graph, dynamic references, tests, and operational ownership.
+- Existing catalog/import aliases/generators/gates must be migrated in dependency order. They must not silently reimpose the old taxonomy.
+- A transitional compatibility view may be retained only with an explicit owner, expiry/exit condition, and no authority over new architecture.
+
+## 11. Directory policy
+
+Directory structure reflects bounded responsibilities and deployment units, not a universal fixed-depth taxonomy.
+
+Platform capability example:
+
+    capability/
+      README.md
+      manifest.json
+      contracts/       # only if externally consumed
+      src/
+        domain/        # only if useful
+        application/
+        ports/
+        adapters/
+      tests/
+      examples/
+
+Independent product example:
+
+    product/
+      AGENTS.md
+      README.md
+      package.json
+      src/             # small single application may stay flat
+      apps/            # only for multiple apps
+      services/        # only for multiple independently deployed services
+      contracts/
+      migrations/
+      tests/
+      scripts/
+      docs/
+      .github/workflows/
+
+No empty mandatory directories. No mandatory monorepo, microservices, DDD folder set, or package-per-module. The simplest structure that preserves clear ownership and testability is preferred.
+
+## 12. Migration policy
+
+1. Freeze policy and target boundaries first.
+2. Inventory real source, entrypoints, consumers, generators, contracts, tests, and CI.
+3. Stop new work from expanding obsolete conventions.
+4. Migrate shared contracts and generators before mass consumer changes.
+5. Migrate one bounded capability/product slice at a time.
+6. Preserve compatibility where needed; use adapters or temporary aliases with removal conditions.
+7. Each batch includes behavior baseline, typecheck, focused tests, integration tests, CI at final SHA, and rollback.
+8. Delete old structures only after all static/dynamic consumers and external dependencies are accounted for.
+9. No mass rename, mass move, or broad rewrite without an independently reviewed migration specification.
+
+## 13. Consequences and required follow-up
+
+- ADR-0065 and ADR-0069 no longer compete as target baselines.
+- ADR-0044/0045 physical taxonomy constraints are historical; their useful catalog/metadata ideas may be retained as a capability catalog after redesign.
+- Imports-map must evolve from layer-code aliases to explicit capability public entrypoints and contracts.
+- Project scaffolds must default to TypeScript source with real typecheck; MJS may remain thin build/CLI/server bridge code.
+- The rule inventory, templates, skills, context routing, generators, and CI must be audited and aligned.
+- Control Center requires a separate detailed architecture and security design before implementation.
+- Existing PRs must be independently checked against this architecture before merge; this ADR does not automatically authorize or approve them.
+
+## 14. Acceptance criteria
+
+This ADR is the target architecture decision. The repository is not considered migrated until:
+- no active entrypoint treats 15/83 or MJS-only as mandatory;
+- product autonomy is proven from a clean independent checkout;
+- capability contracts and public entrypoints are explicit;
+- real dependency graphs demonstrate dependency direction;
+- templates and generators produce the new architecture;
+- gates enforce only current invariants;
+- CI tests the relevant suites on the final commit SHA;
+- migration batches have behavior, rollback, and independent review evidence.
