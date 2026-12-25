@@ -1,5 +1,5 @@
 {
-  "$comment": "imports-map 生成器产出，勿手改；唯一源＝platform/<system>/<layer>/src/index.mjs 与 catalog.json 的 kaiwu.dev/system-entry。跨层引用用 #层码；项目可用 #platform/<system> 系统门面（Node 原生拒绝未登记路径）。重建：node platform/delivery/I01_build/generators/imports-map/build.mjs",
+  "$comment": "旧 15/83 imports-map 存量兼容投影，勿用于新能力；新能力使用 capability manifest 的稳定公开入口/契约。现有 #层码 与 #platform/<system> 仅在迁移期供旧消费者使用。重建：node platform/delivery/I01_build/generators/imports-map/build.mjs",
   "name": "kaiwu",
   "private": true,
   "type": "module",
