@@ -84,7 +84,16 @@ test('公共目录投影：显式注入独立登记/核验后 Public opt-in 入�
     const catalog = JSON.parse(releaseFiles(out)['catalog.json']);
     assert.deepEqual(catalog.projects.map((p) => p.projectId), ['demo-public']);
     assert.equal(catalog.projects[0].repositoryUrl, 'https://github.com/qinglixiong/kaiwu-fixture-public');
-    assert.equal(catalog.assets.every((a) => a.license.spdx && a.contractVersion && a.verification.command && a.exit.uninstallCommand), true);
+    assert.equal(catalog.assets.every((a) => a.license.spdx && a.contractVersion && ['source-copy', 'package', 'external-interface'].includes(a.delivery.mode)), true);
+    for (const asset of catalog.assets) {
+      for (const internalField of ['source', 'verification', 'upgrade', 'exit']) {
+        assert.equal(Object.hasOwn(asset, internalField), false, `public asset projection leaked ${internalField}`);
+      }
+    }
+    const publicCatalogText = JSON.stringify(catalog);
+    for (const internalToken of ['uninstallCommand', 'verifyCommand', 'platform/tools/copy-asset', 'dataImpact']) {
+      assert.equal(publicCatalogText.includes(internalToken), false, `public catalog leaked internal token ${internalToken}`);
+    }
     for (const [name, text] of Object.entries(releaseFiles(out))) {
       assert.ok(!text.includes('demo-private'), `${name} 泄漏私有项目 id`);
       assert.ok(!text.includes('CANARY_PRIVATE_ONLY_DO_NOT_PUBLISH'), `${name} 泄漏私有 canary`);
