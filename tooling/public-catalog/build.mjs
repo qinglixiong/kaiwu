@@ -160,82 +160,132 @@ export function assertUniqueInputs({ declarations, registrations, verifications 
 }
 
 /** 消费者入口：先读 current.json 指针，再只读同一 release 目录，保证多文件一致版本 */
+function verifyReleaseDirectory(releaseDir, expectedBuildId) {
+  const manifestPath = path.join(releaseDir, 'manifest.json');
+  const manifestText = fs.readFileSync(manifestPath, 'utf8');
+  const manifest = JSON.parse(manifestText);
+  if (manifest.schemaVersion !== 'kaiwu.public-catalog-release/1' || manifest.buildId !== expectedBuildId) {
+    throw new Error('release manifest schema/buildId mismatch');
+  }
+  if (!Array.isArray(manifest.files)) throw new Error('release manifest files must be an array');
+  const expectedNames = ['catalog.json', 'index.html', 'search-index.json'];
+  const names = manifest.files.map((row) => row?.name);
+  if (names.length !== expectedNames.length || new Set(names).size !== names.length
+    || expectedNames.some((name) => !names.includes(name))) {
+    throw new Error('release manifest must contain the exact public file set');
+  }
+  for (const row of manifest.files) {
+    if (typeof row.name !== 'string' || path.basename(row.name) !== row.name || row.name.includes('..')) {
+      throw new Error('unsafe release manifest filename');
+    }
+    const content = fs.readFileSync(path.join(releaseDir, row.name));
+    if (Buffer.byteLength(content) !== row.bytes || sha256(content) !== row.sha256) {
+      throw new Error('release file integrity mismatch: ' + row.name);
+    }
+  }
+  const catalog = readJson(path.join(releaseDir, 'catalog.json'));
+  if (catalog.schemaVersion !== 'kaiwu.public-catalog/1'
+    || !Array.isArray(catalog.projects) || !Array.isArray(catalog.assets)) {
+    throw new Error('published catalog shape is invalid');
+  }
+  return { manifest, manifestText, catalog };
+}
+
+/** 消费者入口：校验指针、manifest、固定文件集和每个文件摘要后才返回 */
 export function readCurrentRelease(outDir = DEFAULT_OUT) {
   const pointerFile = path.join(outDir, POINTER);
   if (!fs.existsSync(pointerFile)) return null;
   const pointer = readJson(pointerFile);
-  if (pointer.schemaVersion !== 'kaiwu.public-catalog-pointer/1' || !/^[0-9a-f]{64}$/.test(pointer.buildId)) {
+  if (pointer.schemaVersion !== 'kaiwu.public-catalog-pointer/1'
+    || typeof pointer.buildId !== 'string' || !/^[0-9a-f]{64}$/.test(pointer.buildId)
+    || typeof pointer.manifestSha256 !== 'string' || !/^[0-9a-f]{64}$/.test(pointer.manifestSha256)
+    || pointer.catalogSchemaVersion !== 'kaiwu.public-catalog/1') {
     throw new Error('current.json 指针格式非法（fail closed）');
   }
   const releaseDir = path.join(outDir, 'releases', pointer.buildId);
-  if (!fs.existsSync(releaseDir)) throw new Error(`release 目录缺失：${pointer.buildId}`);
-  const manifestText = fs.readFileSync(path.join(releaseDir, 'manifest.json'), 'utf8');
-  const manifest = JSON.parse(manifestText);
-  if (manifest.buildId !== pointer.buildId || sha256(manifestText) !== pointer.manifestSha256) {
-    throw new Error(`release 完整性与指针不匹配：${pointer.buildId}`);
+  if (!fs.existsSync(releaseDir)) throw new Error('release 目录缺失：' + pointer.buildId);
+  const verified = verifyReleaseDirectory(releaseDir, pointer.buildId);
+  if (sha256(verified.manifestText) !== pointer.manifestSha256) {
+    throw new Error('release manifest digest mismatch: ' + pointer.buildId);
   }
-  for (const row of manifest.files) {
-    const content = fs.readFileSync(path.join(releaseDir, row.name), 'utf8');
-    if (Buffer.byteLength(content, 'utf8') !== row.bytes || sha256(content) !== row.sha256) {
-      throw new Error(`release 文件校验失败：${row.name}`);
-    }
-  }
-  return { pointer, manifest, releaseDir, catalog: readJson(path.join(releaseDir, 'catalog.json')) };
+  return { pointer, manifest: verified.manifest, releaseDir, catalog: verified.catalog };
 }
 
-/** 版本化目录 + 单一指针原子切换；任一替换点失败时旧指针保持不变 */
+/** 版本化目录 + 单一 current.json 指针原子切换；pointer rename 是唯一发布提交点 */
 function publishRelease(outDir, files, { failAt = null } = {}) {
   const releasesDir = path.join(outDir, 'releases');
   fs.mkdirSync(releasesDir, { recursive: true });
-  const buildId = sha256(Object.keys(files).sort().map((k) => `${k}\0${sha256(files[k])}`).join('\n'));
+  const old = readCurrentRelease(outDir);
+  const oldBuildId = old?.pointer.buildId ?? null;
+  const buildId = sha256(Object.keys(files).sort().map((key) => key + '\0' + sha256(files[key])).join('\n'));
   const releaseDir = path.join(releasesDir, buildId);
-  const tempDir = path.join(releasesDir, `.tmp-${buildId}-${process.pid}`);
-  const oldBuildId = fs.existsSync(path.join(outDir, POINTER)) ? readJson(path.join(outDir, POINTER)).buildId : null;
-  const cleanup = () => { try { fs.rmSync(tempDir, { recursive: true, force: true }); } catch { /* 忽略 */ } };
+  const tempDir = path.join(releasesDir, '.tmp-' + buildId + '-' + process.pid);
+  const pointerTemp = path.join(outDir, '.' + POINTER + '.' + process.pid + '.tmp');
+  const previousTemp = path.join(outDir, '.previous.' + process.pid + '.tmp');
+  let createdRelease = false;
+  let pointerSwitched = false;
+  const cleanup = () => {
+    try { fs.rmSync(tempDir, { recursive: true, force: true }); } catch { /* best effort */ }
+    try { fs.rmSync(pointerTemp, { force: true }); } catch { /* best effort */ }
+    try { fs.rmSync(previousTemp, { force: true }); } catch { /* best effort */ }
+  };
   try {
     cleanup();
     fs.mkdirSync(tempDir, { recursive: true });
-    const manifestFiles = Object.entries(files).sort(([a], [b]) => a.localeCompare(b)).map(([name, content]) => {
-      fs.writeFileSync(path.join(tempDir, name), content, 'utf8');
-      if (failAt === 'write') throw new Error('FAULT_INJECTION:write');
-      return { name, bytes: Buffer.byteLength(content, 'utf8'), sha256: sha256(content) };
-    });
+    const manifestFiles = Object.entries(files)
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      .map(([name, content]) => {
+        if (path.basename(name) !== name || name.includes('..')) throw new Error('unsafe public release filename');
+        fs.writeFileSync(path.join(tempDir, name), content, 'utf8');
+        if (failAt === 'write') throw new Error('FAULT_INJECTION:write');
+        return { name, bytes: Buffer.byteLength(content, 'utf8'), sha256: sha256(content) };
+      });
     const manifest = { schemaVersion: 'kaiwu.public-catalog-release/1', buildId, files: manifestFiles };
     const manifestText = JSON.stringify(manifest, null, 2) + '\n';
     fs.writeFileSync(path.join(tempDir, 'manifest.json'), manifestText, 'utf8');
+    verifyReleaseDirectory(tempDir, buildId);
     if (failAt === 'verify') throw new Error('FAULT_INJECTION:verify');
-    for (const row of manifestFiles) {
-      const content = fs.readFileSync(path.join(tempDir, row.name), 'utf8');
-      if (Buffer.byteLength(content, 'utf8') !== row.bytes || sha256(content) !== row.sha256) {
-        throw new Error(`临时 release 完整性校验失败：${row.name}`);
-      }
+
+    if (fs.existsSync(releaseDir)) {
+      // Content-addressed directories are reusable only after re-verifying every file.
+      verifyReleaseDirectory(releaseDir, buildId);
+      fs.rmSync(tempDir, { recursive: true, force: true });
+    } else {
+      if (failAt === 'rename') throw new Error('FAULT_INJECTION:rename');
+      fs.renameSync(tempDir, releaseDir);
+      createdRelease = true;
     }
-    if (failAt === 'rename') throw new Error('FAULT_INJECTION:rename');
-    if (!fs.existsSync(releaseDir)) fs.renameSync(tempDir, releaseDir);
+
+    // Prepare rollback metadata before the pointer commit point. A failure cannot publish a partial release.
+    fs.writeFileSync(previousTemp, JSON.stringify({ buildId: oldBuildId }, null, 2) + '\n', 'utf8');
+    if (failAt === 'previous') throw new Error('FAULT_INJECTION:previous');
+    fs.renameSync(previousTemp, path.join(outDir, 'previous.json'));
+
     const pointer = {
       schemaVersion: 'kaiwu.public-catalog-pointer/1',
       buildId,
       manifestSha256: sha256(manifestText),
       catalogSchemaVersion: 'kaiwu.public-catalog/1',
     };
-    const pointerText = JSON.stringify(pointer, null, 2) + '\n';
+    fs.writeFileSync(pointerTemp, JSON.stringify(pointer, null, 2) + '\n', 'utf8');
     if (failAt === 'pointer') throw new Error('FAULT_INJECTION:pointer');
-    const pointerTemp = path.join(outDir, `.${POINTER}.${process.pid}.tmp`);
-    fs.writeFileSync(pointerTemp, pointerText, 'utf8');
     fs.renameSync(pointerTemp, path.join(outDir, POINTER));
-    cleanup();
-    // 保留至少一个上一有效版本用于回滚，清理其余过期版本与临时目录
-    const keep = new Set([buildId, ...(oldBuildId ? [oldBuildId] : [])]);
-    fs.writeFileSync(path.join(outDir, 'previous.json'), JSON.stringify({ buildId: oldBuildId ?? buildId }, null, 2) + '\n', 'utf8');
+    pointerSwitched = true;
+
+    // The pointer rename is the publication commit point. Cleanup is best-effort only.
+    const keep = new Set([buildId, oldBuildId].filter(Boolean));
     for (const name of fs.readdirSync(releasesDir)) {
-      if (name.startsWith('.tmp-') || !keep.has(name)) {
-        try { fs.rmSync(path.join(releasesDir, name), { recursive: true, force: true }); } catch { /* 保留回滚版本优先 */ }
+      if (name.startsWith('.tmp-') || (!keep.has(name) && fs.statSync(path.join(releasesDir, name)).isDirectory())) {
+        try { fs.rmSync(path.join(releasesDir, name), { recursive: true, force: true }); } catch { /* keep rollback release */ }
       }
     }
     return { buildId, pointer, releaseDir, manifest };
-  } catch (e) {
+  } catch (error) {
     cleanup();
-    throw e;
+    if (!pointerSwitched && createdRelease) {
+      try { fs.rmSync(releaseDir, { recursive: true, force: true }); } catch { /* best effort */ }
+    }
+    throw error;
   }
 }
 
