@@ -166,7 +166,7 @@ export function renderEntry(catalog, system, idx, rev) {
   lines.push('- 仅用于核对旧目录生成物：`node platform/governance/J03_rules/门禁/检查软件目录.mjs`。');
   lines.push('- 新能力不得新增 System/Layer、#层码别名或依赖此目录作为公开 API。');
   lines.push('', '[返回历史兼容目录](../目录.md)', '');
-  return lines.join('\\n');
+  return lines.join('\n');
 }
 
 /* 系统门牌：README.md（面向人）+ catalog-info.yaml（Backstage 实体格式，面向机器）。二者只投影 catalog.json，不手改。 */
@@ -216,7 +216,7 @@ export function renderSystemReadme(system, idx, rev) {
     }
   }
   lines.push('', '## 历史依赖记录', '');
-  lines.push((spec.dependsOn || []).concat(spec.consumesApis || []).map((x) => '- `' + cell(x) + '`').join('\\n') || '未登记。');
+  lines.push((spec.dependsOn || []).concat(spec.consumesApis || []).map((x) => '- `' + cell(x) + '`').join('\n') || '未登记。');
   lines.push('', '## 历史 83 Layer 归位映射（仅迁移参考）', '');
   lines.push('| 层码 | 标题 | 类型 | 生命周期 | 历史路径 |', '|---|---|---|---|---|');
   for (const item of layers) {
@@ -227,7 +227,7 @@ export function renderSystemReadme(system, idx, rev) {
   lines.push('- 仅用于历史目录一致性：`node platform/governance/J03_rules/门禁/检查系统装配.mjs`。');
   lines.push('- 旧层码检查不是新架构门禁；新模块边界通过 capability manifest、公开入口和依赖图验证。');
   lines.push('', '[查看历史软件目录条目](../governance/J02_docs/software-catalog/entries/' + cell(name) + '.md)', '');
-  return lines.join('\\n');
+  return lines.join('\n');
 }
 
 export function renderSystemCatalogInfo(system, idx) {
@@ -294,7 +294,7 @@ function renderTree(catalog, idx) {
       out.push((last ? '   ' : '│  ') + marker + ' ' + system.metadata.name + ' · ' + system.metadata.title + '（' + count + ' 条历史映射）');
     });
   });
-  return out.join('\\n');
+  return out.join('\n');
 }
 
 export function renderCatalog(catalog, idx, rev) {
@@ -337,7 +337,7 @@ export function renderCatalog(catalog, idx, rev) {
     if (users.length) lines.push('- ' + cell(system.metadata.name) + ' ← ' + users.map((user) => '`' + cell(user) + '`').join('、'));
   }
   lines.push('');
-  return lines.join('\\n');
+  return lines.join('\n');
 }
 
 function buildAll() {
