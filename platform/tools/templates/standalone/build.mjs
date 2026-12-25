@@ -1,5 +1,5 @@
 /**
- * 零依赖构建：Node 原生 stripTypeScriptTypes 将 frontend/backend 的 .ts 编译为 dist/*.mjs。
+ * 轻量构建：本地 TypeScript 类型检查 + Node 原生 stripTypeScriptTypes 将 frontend/backend 的 .ts 编译为 dist/*.mjs。
  * 只处理本目录内源码与契约声明，不读取仓库根或平台文件。
  */
 import { readFile, writeFile, mkdir, readdir, rename, copyFile } from 'node:fs/promises';
@@ -67,7 +67,7 @@ export async function build() {
   const tsc = join(root, 'node_modules/typescript/bin/tsc');
   const typecheck = spawnSync(process.execPath, [tsc, '--noEmit', '-p', join(root, 'tsconfig.json')], { cwd: root, encoding: 'utf8' });
   if (typecheck.status !== 0) {
-    throw new Error(`TypeScript typecheck failed (exit ${typecheck.status ?? 'unknown'}):\\n${typecheck.stdout ?? ''}${typecheck.stderr ?? ''}`);
+    throw new Error(`TypeScript typecheck failed (exit ${typecheck.status ?? 'unknown'}):\n${typecheck.stdout ?? ''}${typecheck.stderr ?? ''}`);
   }
   const written = [];
   for (const target of targets) {
