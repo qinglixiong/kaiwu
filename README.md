@@ -29,7 +29,7 @@ node 启动.mjs build all    # 交付构建到 output/cockpit、output/lab、out
 未来商业产品默认独立于本平台仓库。先在工作区或其他独立目录准备一个已存在的父目录，再运行：
 
 ```bash
-node kaiwu.mjs product create --id my-product --title "My Product" --out ../products/my-product --git-init
+mkdir -p ../products && node kaiwu.mjs product create --id my-product --title "My Product" --out ../products/my-product --git-init
 ```
 
 该命令只生成本地独立产品目录并可选初始化本地 Git；不会创建 GitHub 远端仓库、推送、部署或创建付费资源。生成后在产品目录内执行 npm install，随后提交生成的 package-lock.json；CI 与后续安装使用 npm ci。
