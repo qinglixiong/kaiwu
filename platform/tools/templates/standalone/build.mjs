@@ -65,9 +65,11 @@ function rewriteSpecifiers(code, outDir, target) {
 
 export async function build() {
   const tsc = join(root, 'node_modules/typescript/bin/tsc');
-  const typecheck = spawnSync(process.execPath, [tsc, '--noEmit', '-p', join(root, 'tsconfig.json')], { cwd: root, encoding: 'utf8' });
-  if (typecheck.status !== 0) {
-    throw new Error(`TypeScript typecheck failed (exit ${typecheck.status ?? 'unknown'}):\n${typecheck.stdout ?? ''}${typecheck.stderr ?? ''}`);
+  for (const config of ['frontend/tsconfig.json', 'backend/tsconfig.json']) {
+    const typecheck = spawnSync(process.execPath, [tsc, '--noEmit', '-p', join(root, config)], { cwd: root, encoding: 'utf8' });
+    if (typecheck.status !== 0) {
+      throw new Error(`TypeScript typecheck failed for ${config} (exit ${typecheck.status ?? 'unknown'}):\n${typecheck.stdout ?? ''}${typecheck.stderr ?? ''}`);
+    }
   }
   const written = [];
   for (const target of targets) {
