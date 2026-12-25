@@ -4,10 +4,10 @@
   "carriers": [
     {
       "id": "architecture.standards",
-      "topic": "分层表与环位、依赖方向、内核纯性、文档纪律、显示名词典、层状态词义",
+      "topic": "历史 15-System/83-Layer 结构，仅供迁移审计；不再是当前架构标准",
       "owner": "governance/J02_docs/分层标准.md",
       "projections": [],
-      "gate": "governance/J03_rules/门禁/检查层表口径.mjs"
+      "gate": null
     },
     {
       "id": "design-system.standard",
@@ -473,6 +473,41 @@
       "id": "architecture.realignment.audit",
       "topic": "阶段 A 远端事实基线、分支/PR 关系表、规划冲突登记与保留/修订/过时文件清单",
       "owner": "governance/J04_skills/流程/阶段A-远端事实与规划冲突审查.md",
+      "projections": [],
+      "gate": null
+    },
+    {
+      "id": "architecture.index",
+      "topic": "当前架构与治理导航、规范状态和工作包索引",
+      "owner": "governance/J02_docs/架构与治理索引.md",
+      "projections": [],
+      "gate": null
+    },
+    {
+      "id": "architecture.language",
+      "topic": "TypeScript-first、ESM-first 语言政策与迁移方向",
+      "owner": "governance/J02_docs/adr/ADR-0070-TypeScript-First与ESM-First语言决策.md",
+      "projections": [],
+      "gate": null
+    },
+    {
+      "id": "architecture.module-boundaries",
+      "topic": "目录职责、模块边界、依赖方向和旧层结构迁移判定",
+      "owner": "governance/J02_docs/TypeScript优先语言体系与目录模块边界目标标准.md",
+      "projections": [],
+      "gate": null
+    },
+    {
+      "id": "workflow.ai-delivery",
+      "topic": "AI研发、施工、验证、独立审查和交付生命周期",
+      "owner": "governance/J02_docs/统一AI研发施工验证与交付流程目标版.md",
+      "projections": [],
+      "gate": null
+    },
+    {
+      "id": "context.routing",
+      "topic": "AI最小上下文加载与任务路由",
+      "owner": "governance/J09_control_plane/加载协议.md",
       "projections": [],
       "gate": null
     }
