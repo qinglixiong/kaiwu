@@ -34,6 +34,8 @@ export function loadCatalogAdmissionPolicy({ repoRoot = ROOT } = {}) {
   const ca = policy.catalogAdmission;
   if (policy.schemaVersion !== 'kaiwu.catalog-admission-policy/1' || typeof policy.policyVersion !== 'string' || !policy.policyVersion
     || !ca || ca.requireLicenseEvidence !== 'verified' || ca.requireThirdPartyLicenseStatus !== 'clear'
+    || ca.requireRegistrationRevisionBinding !== true || ca.requireInstallationIdBinding !== true
+    || !Number.isInteger(ca.maxVerificationTtlDays) || ca.maxVerificationTtlDays < 1 || ca.maxVerificationTtlDays > 90
     || !Array.isArray(ca.allowedProjectLicenses) || !ca.allowedProjectLicenses.length
     || !ca.allowedProjectLicenses.every((s) => typeof s === 'string' && SPDX_VALUE.test(s))) {
     throw new Error(`公共目录准入策略字段缺失或非法：${CATALOG_POLICY_REL}（fail closed）`);
@@ -128,6 +130,11 @@ export function evaluatePublication({ declaration = null, registration = null, v
   if (declaration.repository.provider !== 'github' || registration.provider !== 'github' || verification.provider !== 'github') add('PROVIDER_MISMATCH');
   if (registration.repositoryId !== verification.repositoryId) add('REPOSITORY_ID_MISMATCH');
   if (registration.ownerId !== verification.ownerId) add('OWNER_ID_MISMATCH');
+  if (registration.installationId !== verification.installationId) add('INSTALLATION_ID_MISMATCH');
+  if (registration.registrationRevision !== verification.registrationRevision) add('REGISTRATION_REVISION_MISMATCH');
+  const declaredOwner = declaration.repository.owner.toLowerCase();
+  const verifiedOwner = verification.canonicalFullName.split('/')[0].toLowerCase();
+  if (declaredOwner !== verifiedOwner) add('DECLARED_OWNER_MISMATCH');
   if (registration.initialBinding !== false) {
     const declaredFullName = `${declaration.repository.owner}/${declaration.repository.name}`;
     if (declaredFullName.toLowerCase() !== verification.canonicalFullName.toLowerCase()) add('INITIAL_REPOSITORY_NAME_MISMATCH');
@@ -138,18 +145,24 @@ export function evaluatePublication({ declaration = null, registration = null, v
   if (verification.visibility !== 'public') add('REPOSITORY_NOT_PUBLIC');
   if (verification.archived !== false) add('REPOSITORY_ARCHIVED');
 
+  const verifiedAtMs = Date.parse(verification.verifiedAt);
+  const expiresAtMs = Date.parse(verification.expiresAt);
+  const nowMs = Date.parse(now);
   const timesValid = validTime(verification.verifiedAt) && validTime(verification.expiresAt) && validTime(now)
-    && Date.parse(verification.expiresAt) > Date.parse(verification.verifiedAt);
+    && Number.isFinite(verifiedAtMs) && Number.isFinite(expiresAtMs) && Number.isFinite(nowMs)
+    && expiresAtMs > verifiedAtMs && verifiedAtMs <= nowMs;
   if (!timesValid) add('INVALID_VERIFICATION_DATA');
-  else if (Date.parse(now) >= Date.parse(verification.expiresAt)) add('VERIFICATION_EXPIRED');
+  else if (nowMs >= expiresAtMs) add('VERIFICATION_EXPIRED');
+  else if (expiresAtMs - verifiedAtMs > policy.catalogAdmission.maxVerificationTtlDays * 86_400_000) add('VERIFICATION_TTL_EXCEEDED');
+  if (validTime(registration.updatedAt) && validTime(verification.verifiedAt)
+    && Date.parse(verification.verifiedAt) < Date.parse(registration.updatedAt)) add('REGISTRATION_CHANGED_AFTER_VERIFICATION');
 
   if (declaration.publication.optIn !== true) add('PUBLICATION_OPT_IN_REQUIRED');
   const spdx = verification.licenseSpdx ?? null;
-  const evidenceStatus = verification.licenseEvidenceStatus ?? (spdx ? 'verified' : 'missing');
-  if (evidenceStatus !== 'verified') {
-    add(evidenceStatus === 'conflict' ? 'LICENSE_EVIDENCE_CONFLICT' : 'LICENSE_EVIDENCE_UNVERIFIED');
-  }
-  if (verification.thirdPartyLicenseStatus && verification.thirdPartyLicenseStatus !== 'clear') add('THIRD_PARTY_LICENSE_UNCLEAR');
+  const evidenceStatus = verification.licenseEvidenceStatus ?? 'missing';
+  if (evidenceStatus !== 'verified') add(evidenceStatus === 'conflict' ? 'LICENSE_EVIDENCE_CONFLICT' : 'LICENSE_EVIDENCE_UNVERIFIED');
+  if (!/^[a-f0-9]{64}$/i.test(verification.licenseEvidenceDigest ?? '')) add('LICENSE_EVIDENCE_DIGEST_INVALID');
+  if (verification.thirdPartyLicenseStatus !== 'clear') add('THIRD_PARTY_LICENSE_UNCLEAR');
   if (!spdx || !policy.catalogAdmission.allowedProjectLicenses.includes(spdx)) add('LICENSE_REQUIRED');
   return fail(declaration, registration, verification, reasons, decidedAt, policy);
 }
@@ -179,7 +192,7 @@ export function projectPublicProjection(declaration, verification, decision) {
     platform: declaration.platform.baseline,
     repositoryUrl: `https://github.com/${verification.canonicalFullName}`,
     license: verification.licenseSpdx,
-    licenseEvidenceStatus: verification.licenseEvidenceStatus ?? 'verified',
+    licenseEvidenceStatus: verification.licenseEvidenceStatus,
     lastVerifiedAt: verification.verifiedAt,
   };
   if (typeof declaration.summary === 'string' && declaration.summary.length <= 200) entry.summary = declaration.summary;
