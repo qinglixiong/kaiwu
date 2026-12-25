@@ -19,7 +19,9 @@
 | 测试 | `npm test` | 契约与 HTTP 测试 |
 | 启动 | `npm start` | 独立 HTTP 服务 |
 
-首次安装运行 npm install 并提交生成的 package-lock.json；之后使用 npm ci。\n\nNode 默认基线：26 Active LTS。TypeScript 由本项目 devDependency 锁定；不得依赖全局安装或浮动 latest。
+首次安装运行 npm install 并提交生成的 package-lock.json；之后使用 npm ci。
+
+Node 默认基线：26 Active LTS。TypeScript 由本项目 devDependency 锁定；不得依赖全局安装或浮动 latest。
 
 ## 目录与模块地图
 
