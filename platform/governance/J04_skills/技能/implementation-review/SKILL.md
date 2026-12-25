@@ -1,56 +1,28 @@
 ---
 name: implementation-review
-description: 设立或改造流程、门禁、机制、代码结构与开发方式时使用，也用于问“这个做法对不对 / 有没有更优的实现方式 / 链路是不是绕了 / 以后升级维护麻不麻烦 / 日常用起来累不累 / 长期看会不会拖累 / 怎么设计更省事 / 评估一下这个设计”。在目的不变的前提下，评审中间的流程、链路与构造方式，按长期维护成本、升级迭代成本、日常使用成本算账，引入行业最优的做法找长期最优实现。对外行业对标用 industry-best-practice，本技能负责把对标结果落到自己的实现方式上。
-when: 用户设立新流程/门禁/机制、改造代码结构或开发方式，或提到做法对不对、更优实现、链路是否合理、升级维护成本、日常使用成本、长期会不会拖累、评估一下这个设计
+description: Review whether an implementation or workflow is the simplest maintainable way to achieve the required outcome.
+when: A user asks whether a design or implementation is sound, or a change affects long-term maintainability, operability, or cross-module boundaries.
 ---
 
-# 实现方式评审 · 目的不变，找长期最优实现
+# Implementation review
 
-一句话：**目的不变，审的是中间的流程、链路、构造方式；从长期看，维护、升级迭代、日常使用三本账都要最省。**
+The business outcome is an input. Review the technical means of achieving it; do not quietly redefine the user's goal.
 
-## 一、三条硬规矩
+## Review dimensions
+- Correctness and behavior under normal, boundary, and failure conditions.
+- Security, authorization, data integrity, and recovery.
+- Module boundaries, dependency direction, public contracts, and runtime compatibility.
+- Maintainability, upgrade path, testability, and operability.
+- Total cost: AI context and tool use, build/test time, runtime resources, provider fees, and future maintenance.
+- Complexity introduced versus real consumer value.
 
-1. **只审实现方式，不审目的**：要达成的目的是既定输入，不讨论"该不该做、能不能砍"。同一目的可以有多种实现，评审只负责把中间链路做到长期最优。
-2. **每本账必须有证据**：文件路径、行号、门禁名、实测数字（"改一个词要动 3 处""单次检查阻塞 5 分钟"这种要数出来）。拿不出证据的写"未核实"，不许给结论。
-3. **结论是"采用哪种更优实现"，不是"做不做"**：每轮必须明确回答"当前做法的长期成本大头在哪、更优实现方式是什么、对比数字如何、本轮采用哪条"。
+## Method
+1. Verify actual code, consumers, tests, and current repository baseline.
+2. Identify the concrete failure mode or maintenance cost.
+3. Compare only plausible alternatives.
+4. Recommend the smallest design that satisfies current and reasonably foreseeable requirements.
+5. Specify implementation and regression evidence.
 
-## 二、长期三本账（评审的主尺）
+Do not use directory names as proof of architecture. Verify dependency graphs and behavior. Do not add an ADR, gate, or registry for every ordinary bug.
 
-目的不变时，衡量实现方式好坏看长期三本账，不用"感觉更简洁"：
-
-| 账 | 问什么 | 可量化单位（举例） |
-|---|---|---|
-| **维护成本** | 以后改一处要动几处？事实有几份副本？会不会静默腐烂？ | 改一条规则 / 改一个阈值出处 / 加一层各最少动几处；手写副本份数 |
-| **升级迭代成本** | 加新能力、换实现、版本升级、迁移时要重写多少？链路是否单向可替换？ | 加一条新规则/新适配器的改动处数；跨层回指与联动文件数 |
-| **日常使用成本** | 每次开发/验证/使用要等多久、记多少、点几步？会不会拖累主流程？ | 单次检查耗时与阻塞性；每次交付要额外跑几遍；AI/人需要记住的规则数 |
-
-三本账都按**长期**算，不按这一次省事算：一次手写副本当下快，但每次改动都要同步，就是维护账贵；全量门禁同步跑当下稳妥，但每改一行都等几分钟，就是日常使用账贵。
-
-## 三、诊断七步（从目的出发，到最优实现）
-
-0. **锁目的**：一句话写清"要达成什么不变"（如"必须有门禁发现项目装配错误"），后续不讨论取消它。
-1. **画实现链路**：当前流程/链路/构造方式是什么，谁定义、谁派生、谁消费、谁执行（file:line 证据）。
-2. **算长期三本账**：按 §二 逐本给数字，不写"不多""还好"。
-3. **定位成本大头**：用下面五维找到"到底贵在哪一处"——单一事实源（副本几份）、链路方向（是否单向、有无回指）、一致性守门（有无负向自检）、变更联动（改一处牵动几处）、认知负担（是否需要人/AI 记住才能用对）。五维是**归因工具**，不是评分表。
-4. **对标行业最优的做法**：针对成本大头，调 `industry-best-practice` 查同类目的在行业里怎么做得更省（例：单一机器可读元数据＋生成器派生、异步非阻塞投递、增量受影响分析、声明式配置、防抖合并、契约化自测）。**换做法，不换目的**。
-5. **给更优实现与前后对比**：明确「当前做法 → 更优做法」及三本账的对比数字（如「加规则 4–5 处 → 2 处」「全量阻塞 5 分钟 → 0.2s 非阻塞投递」），目的逐项不变。
-6. **锁进预算防回退**：把优化后的长期成本上限写成可检查的预算/门禁/静态守卫，让以后退化会被自动发现，不靠人记得。
-
-## 四、成本大头信号（见到就点名）
-
-- 同一事实手写两处以上，靠人记得同步（维护账）。
-- 加一条规则 / 改一个口径要动 >2 处（维护＋迭代账）。
-- 门禁只验"存在"不验"一致"，或从未做过负向自检（迭代账：坏了不知道）。
-- 检查靠人记得跑、同步阻塞开发主流程（日常使用账）。
-- 为一次性需求新建文档/技能，之后没人维护；技能或规范膨胀成"第二份口径表"（三本账全贵）。
-- 显示层与物理层混用、为好看改目录名或路径（迭代账）。
-
-## 五、与其它技能的接法
-
-- 先 `industry-best-practice` 对外对标，得出"同类目的行业最优实现方式"。
-- 再回本技能，对当前实现算长期三本账、定位大头、给出更优实现与前后对比。
-- 涉及架构调整的，落回 `分层标准.md` 与 `规则清单.md`，同步加门禁与预算，不留口头约定。
-
-## 六、复核
-
-- 每季度，或任一长期成本再次超过已锁预算时复跑；发现新的更优实现方式时更新本技能的信号与做法库，不另建第二份口径。
+Use the unified AI workflow for lifecycle and independent acceptance.
