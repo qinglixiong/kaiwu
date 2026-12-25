@@ -1,15 +1,8 @@
 #!/usr/bin/env node
-// 门禁：依赖方向 + 内核纯性
-// 规则：
-//   1) 跨域 import 只能朝内：A/B → C → D；E/F/G → D；H 只依赖 H；I/J 开发期可读任意域
-//   2) D_domain（内核）：禁止外部包 / node 内置模块 / 常见 IO 与副作用 API
-//   3) C_application（内圈编排，除 C05 装配根）：禁止外部包 / node 内置模块
-//   4) C05 composition_root：装配根特例，允许认识所有层
-//   5) B07_contract：协议与契约，允许被任何域引用
-//   6) R-ARCH-05 入口封装（更好线·原生预防）：跨层 import 只准用 "#层码" 别名（经根 package.json imports
-//      映射到目标层 src/index 正门，Node 原生拒绝内部子路径）；跨层相对 src 引用判红（相对路径会绕过 imports）。
-//      tests 夹具/J06 共享 lib 豁免。别名映射由 imports-map 生成器投影，新鲜度由 build-all --check 看守。
-// 用法：node governance/J03_rules/门禁/检查依赖方向.mjs
+// LEGACY-ONLY compatibility gate for the historical 15/83 layer import map.
+// It reads the archived layer inventory and protects existing consumers during migration.
+// It does not define new capability boundaries; new architecture is ADR-0071 + 架构与模块边界标准.md.
+// Retire this gate after capability public-entrypoint and import-graph checks cover remaining consumers.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
