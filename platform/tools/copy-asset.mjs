@@ -206,7 +206,7 @@ export function formatCheckReport(report) {
   }
   for (const v of report.violations) lines.push(`  [无凭证/违规] ${v.path}  ${v.reason}`);
   const s = report.summary;
-  lines.push(`  汇总：一致 ${s['一致']} / 有更新可同步 ${s['有更新可同步']} / 源已不存在 ${s['源已不存在']} / 违规 ${report.violations.length}`);
+  lines.push(`  汇总：一致 ${s['一致']} / 有更新可同步 ${s['有更新可同步']} / 本地修改 ${s['本地修改']} / 本地修改且上游有更新 ${s['本地修改且上游有更新']} / 源已不存在 ${s['源已不存在']} / 违规 ${report.violations.length}`);
   return lines.join('\n');
 }
 
@@ -271,8 +271,9 @@ export function resolveSourcePath(source, projectRoot, sourceRoot) {
   if (typeof source !== 'string' || !source) return null;
   if (path.isAbsolute(source)) return fs.existsSync(source) ? source : null;
   if (sourceRoot) {
-    const candidate = path.resolve(sourceRoot, source);
-    return fs.existsSync(candidate) ? candidate : null;
+    const root = path.resolve(sourceRoot);
+    const candidate = path.resolve(root, source);
+    return isInside(candidate, root) && fs.existsSync(candidate) && fs.statSync(candidate).isDirectory() ? candidate : null;
   }
   for (let a = path.resolve(projectRoot); ; a = path.dirname(a)) {
     const candidate = path.resolve(a, source);
@@ -435,7 +436,7 @@ export function checkAssets(projectRoot, options = {}) {
   const projectSide = getProjectSide(root, options.projectSide);
   const manifest = options.manifest ?? loadAssetManifest();
   const entries = [];
-  const summary = { '一致': 0, '有更新可同步': 0, '源已不存在': 0 };
+  const summary = { '一致': 0, '有更新可同步': 0, '本地修改': 0, '本地修改且上游有更新': 0, '源已不存在': 0 };
 
   if (fs.existsSync(assetsDir) && fs.statSync(assetsDir).isDirectory()) {
     for (const dir of fs.readdirSync(assetsDir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
@@ -457,8 +458,12 @@ export function checkAssets(projectRoot, options = {}) {
       } else {
         const sourceHash = digestDirectory(sourceAbs).sha256;
         const localHash = digestDirectory(assetDir).sha256;
-        status = sourceHash !== prov.sha256 ? '有更新可同步' : '一致';
         localModified = localHash !== prov.sha256;
+        const upstreamChanged = sourceHash !== prov.sha256;
+        if (localModified && upstreamChanged) status = '本地修改且上游有更新';
+        else if (localModified) status = '本地修改';
+        else if (upstreamChanged) status = '有更新可同步';
+        else status = '一致';
         if (localModified) violations.push({ path: `assets/${dir.name}`, reason: '本地拷贝与凭证 sha256 不符' });
       }
       let sideViolation;
@@ -574,10 +579,15 @@ export function upgradeAsset(projectRoot, assetName, options = {}) {
   const sourceAbs = resolveSourcePath(prov.source, root, options.sourceRoot);
   if (!sourceAbs) throw new Error(`源已不存在：${prov.source}`);
   const diff = diffAsset(sourceAbs, targetDir);
-  if (!options.apply) return { applied: false, asset: assetName, source: prov.source, diff, target: targetDir };
+  const localModified = digestDirectory(targetDir).sha256 !== prov.sha256;
+  if (!options.apply) return { applied: false, asset: assetName, source: prov.source, diff, localModified, target: targetDir };
+  if (localModified && (diff.changed.length || diff.removed.length) && options.allowOverwriteLocal !== true) {
+    throw new Error(`升级拒绝静默覆盖本地修改：assets/${assetName} 与凭证 sha256 不符且与上游有差异；请先备份/合并，确认覆盖请追加 --resolve=overwrite`);
+  }
   const result = copyAsset(sourceAbs, {
     project: root,
     as: assetName,
+    side: prov.side,
     overwrite: true,
     sourceRoot: options.sourceRoot,
     manifest: options.manifest,
@@ -694,6 +704,24 @@ export function runSelfTest() {
       if (synced.provenance.version !== '1.2.3') throw new Error('显式同步凭证异常');
     });
 
+    check('反例：本地修改后升级拒绝静默覆盖，显式 resolve 才同步', () => {
+      const localFile = path.join(project, 'assets', 'colors', 'index.mjs');
+      fs.appendFileSync(localFile, 'export const localPatch = true;\n');
+      fs.appendFileSync(path.join(frontendSrc, 'index.mjs'), 'export const upstream = true;\n');
+      const report = checkAssets(project);
+      if (report.entries[0].status !== '本地修改且上游有更新') throw new Error('未识别本地修改且上游有更新');
+      let threw = false;
+      try {
+        upgradeAsset(project, 'colors', { apply: true });
+      } catch (e) {
+        threw = /拒绝静默覆盖本地修改/.test(e.message);
+      }
+      if (!threw) throw new Error('升级静默覆盖了本地修改');
+      if (!fs.readFileSync(localFile, 'utf8').includes('localPatch')) throw new Error('本地修改丢失');
+      upgradeAsset(project, 'colors', { apply: true, allowOverwriteLocal: true });
+      if (checkAssets(project).summary['一致'] !== 1) throw new Error('显式覆盖后未恢复一致');
+    });
+
     check('反例：--check 检出源已不存在', () => {
       fs.rmSync(frontendSrc, { recursive: true, force: true });
       const report = checkAssets(project);
@@ -773,7 +801,11 @@ export function main(argv = process.argv.slice(2)) {
   }
   if (args.verify) {
     assertProvenance(args.verify);
-    const report = checkAssets(args.verify, { projectSide: args['project-side'], manifest });
+    const report = checkAssets(args.verify, { projectSide: args['project-side'], sourceRoot: args['source-root'], manifest });
+    if (report.violations.length) {
+      console.error(`[copy-asset --verify] 拒绝：${report.violations.map((v) => `${v.path}(${v.reason})`).join('；')}`);
+      return 1;
+    }
     console.log(`[copy-asset --verify] 门禁通过：${report.entries.length} 个资产包均有出处凭证且消费侧合规`);
     return 0;
   }
@@ -786,6 +818,7 @@ export function main(argv = process.argv.slice(2)) {
     if (!args.asset) throw new Error('--upgrade 需要 <项目根> <资产名>');
     const result = upgradeAsset(args.upgrade, args.asset, {
       apply: Boolean(args.apply),
+      allowOverwriteLocal: args.resolve === 'overwrite',
       sourceRoot: args['source-root'],
       manifest,
       projectSide: args['project-side'],

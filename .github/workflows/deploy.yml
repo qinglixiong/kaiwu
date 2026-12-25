@@ -25,8 +25,8 @@ jobs:
         with:
           node-version: '22'
 
-      - name: 重建派生产物（生成器包，dist/out 不入库）
+      - name: 构建平台产物（发布已退役，不上传）
         run: node platform/delivery/I01_build/build-all.mjs
 
-      - name: 质量门（与本地同一入口）
-        run: node platform/quality/J06_scripts/脚本/检查全部.mjs
+      - name: 全量质量门（L3，与本地 --full 同一入口）
+        run: node platform/quality/J06_scripts/脚本/检查全部.mjs --full

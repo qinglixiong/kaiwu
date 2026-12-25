@@ -63,7 +63,37 @@
       "softTotalFullMs": "30 轮 152 步全量总耗时 P95=158.719s ×1.2=190.5s → 195s",
       "softTotalFastMs": "check-timings 快子集 36 项按池 6 折算 P95=max(单步最大 17.856s, 串行和 83.187s/6)=17.856s ×1.2=21.4s → 25s"
     },
-    "calibration": "2026-12-24 实测重标定：152 步全量实测 135s–194s，旧 50s 总预算与 45s 单步/135s 硬超时失准；按 P95×1.2 得软单步 22s、硬超时 165s、全量 195s、快子集 25s；回归只告警不阻断。"
+    "calibration": "2026-12-24 实测重标定：152 步全量实测 135s–194s，旧 50s 总预算与 45s 单步/135s 硬超时失准；按 P95×1.2 得软单步 22s、硬超时 165s、全量 195s、快子集 25s；回归只告警不阻断。",
+    "executionLayers": {
+      "L0": {
+        "name": "即时检查",
+        "trigger": "保存/提交前",
+        "targetMs": 10000,
+        "blocking": true,
+        "scope": "暂存文件密钥与语法"
+      },
+      "L1": {
+        "name": "局部验证",
+        "trigger": "kaiwu.mjs check（默认）",
+        "targetMs": 60000,
+        "blocking": true,
+        "scope": "核心不变量 + 变更分类/受影响层/指定项目"
+      },
+      "L2": {
+        "name": "集成验证",
+        "trigger": "kaiwu.mjs verify --integration / PR",
+        "targetMs": 180000,
+        "blocking": true,
+        "scope": "受影响层 + 反向依赖消费者 + 契约/安全"
+      },
+      "L3": {
+        "name": "全量验证",
+        "trigger": "kaiwu.mjs verify --full / 独立 full workflow",
+        "targetMs": 1200000,
+        "blocking": true,
+        "scope": "全部登记门禁（阶段性/里程碑）"
+      }
+    }
   },
   "rules": {
     "R-COMPLEX-01": {
@@ -1232,5 +1262,1489 @@
         "governance"
       ]
     }
-  ]
+  ],
+  "gateClassification": {
+    "schema": "kaiwu.gate-classification/1",
+    "generatedFrom": "检查全部.mjs（platform/quality/J06_scripts/脚本）",
+    "note": "按 A 必须阻断 / B 局部阻断 / C 阶段性 / D 暂缓观察 / E 合并候选 分类；lastMeasuredMs 来自 .local/check-timings.json（工作树本机读数，非入库阈值）。",
+    "counts": {
+      "C": 47,
+      "A": 23,
+      "B": 63,
+      "D": 9,
+      "E": 5
+    },
+    "steps": [
+      {
+        "name": "层卡生成物比对",
+        "category": "C",
+        "action": "阶段性检查",
+        "level": "L2/L3",
+        "blocking": true,
+        "trigger": "full",
+        "layer": "*",
+        "lastMeasuredMs": 697
+      },
+      {
+        "name": "层内标准数据与生成物",
+        "category": "C",
+        "action": "阶段性检查",
+        "level": "L2/L3",
+        "blocking": true,
+        "trigger": "full",
+        "layer": "*",
+        "lastMeasuredMs": 1365
+      },
+      {
+        "name": "目录结构",
+        "category": "A",
+        "action": "保留阻断",
+        "level": "L0/L1",
+        "blocking": true,
+        "trigger": "default",
+        "layer": "*",
+        "lastMeasuredMs": 189
+      },
+      {
+        "name": "项目层与统一装配",
+        "category": "A",
+        "action": "保留阻断",
+        "level": "L0/L1",
+        "blocking": true,
+        "trigger": "default",
+        "layer": "*",
+        "lastMeasuredMs": 15795
+      },
+      {
+        "name": "层表口径一致",
+        "category": "C",
+        "action": "阶段性检查",
+        "level": "L2/L3",
+        "blocking": true,
+        "trigger": "full",
+        "layer": "*",
+        "lastMeasuredMs": 438
+      },
+      {
+        "name": "依赖方向与内核纯性",
+        "category": "A",
+        "action": "保留阻断",
+        "level": "L0/L1",
+        "blocking": true,
+        "trigger": "default",
+        "layer": "*",
+        "lastMeasuredMs": 8574
+      },
+      {
+        "name": "归位判定唯一源",
+        "category": "C",
+        "action": "阶段性检查",
+        "level": "L2/L3",
+        "blocking": true,
+        "trigger": "full",
+        "layer": "*",
+        "lastMeasuredMs": 987
+      },
+      {
+        "name": "文档链接与白名单",
+        "category": "B",
+        "action": "局部阻断（按受影响分类触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "*",
+        "lastMeasuredMs": 8070
+      },
+      {
+        "name": "活文档落地（地图·骨架·契约·生成物）",
+        "category": "C",
+        "action": "阶段性检查",
+        "level": "L2/L3",
+        "blocking": true,
+        "trigger": "full",
+        "layer": "*",
+        "lastMeasuredMs": 817
+      },
+      {
+        "name": "软件目录（15 系统·83 层归位）",
+        "category": "A",
+        "action": "保留阻断",
+        "level": "L0/L1",
+        "blocking": true,
+        "trigger": "default",
+        "layer": "*",
+        "lastMeasuredMs": 1288
+      },
+      {
+        "name": "系统自描述与项目装配",
+        "category": "C",
+        "action": "阶段性检查",
+        "level": "L2/L3",
+        "blocking": true,
+        "trigger": "full",
+        "layer": "*",
+        "lastMeasuredMs": 530
+      },
+      {
+        "name": "真实依赖图（系统间实况=声明）",
+        "category": "A",
+        "action": "保留阻断",
+        "level": "L0/L1",
+        "blocking": true,
+        "trigger": "default",
+        "layer": "*",
+        "lastMeasuredMs": 10345
+      },
+      {
+        "name": "黄金路径配方（recipes）",
+        "category": "C",
+        "action": "阶段性检查",
+        "level": "L2/L3",
+        "blocking": true,
+        "trigger": "full",
+        "layer": "*",
+        "lastMeasuredMs": 47378
+      },
+      {
+        "name": "系统依赖双向对账（R-ARCH-15）",
+        "category": "D",
+        "action": "暂缓/观察（阶段性或成熟度未到，不进默认日常检查）",
+        "level": "L3",
+        "blocking": false,
+        "trigger": "full",
+        "layer": "*",
+        "lastMeasuredMs": 11854
+      },
+      {
+        "name": "单一承载登记",
+        "category": "C",
+        "action": "阶段性检查",
+        "level": "L2/L3",
+        "blocking": true,
+        "trigger": "full",
+        "layer": "*",
+        "lastMeasuredMs": 45121
+      },
+      {
+        "name": "业务装配套安全默认",
+        "category": "A",
+        "action": "保留阻断",
+        "level": "L0/L1",
+        "blocking": true,
+        "trigger": "default",
+        "layer": "*",
+        "lastMeasuredMs": 1583
+      },
+      {
+        "name": "项目自有质量门（全部项目）",
+        "category": "A",
+        "action": "保留阻断",
+        "level": "L0/L1",
+        "blocking": true,
+        "trigger": "full",
+        "layer": "*",
+        "lastMeasuredMs": 165013
+      },
+      {
+        "name": "能力资产目录与项目副本一致",
+        "category": "A",
+        "action": "保留阻断",
+        "level": "L0/L1",
+        "blocking": true,
+        "trigger": "default",
+        "layer": "*",
+        "lastMeasuredMs": 5041
+      },
+      {
+        "name": "工具链与模板自测",
+        "category": "B",
+        "action": "局部阻断（按受影响分类触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "J06",
+        "lastMeasuredMs": 24448
+      },
+      {
+        "name": "层内结构（逐层）",
+        "category": "C",
+        "action": "阶段性检查",
+        "level": "L2/L3",
+        "blocking": true,
+        "trigger": "full",
+        "layer": "*",
+        "lastMeasuredMs": 1687
+      },
+      {
+        "name": "设计系统层内结构",
+        "category": "C",
+        "action": "阶段性检查",
+        "level": "L2/L3",
+        "blocking": true,
+        "trigger": "full",
+        "layer": "A10",
+        "lastMeasuredMs": 4365
+      },
+      {
+        "name": "组件清单单一源",
+        "category": "C",
+        "action": "阶段性检查",
+        "level": "L2/L3",
+        "blocking": true,
+        "trigger": "full",
+        "layer": "A10",
+        "lastMeasuredMs": 711
+      },
+      {
+        "name": "组件消费与展台一致性",
+        "category": "D",
+        "action": "暂缓/观察（阶段性或成熟度未到，不进默认日常检查）",
+        "level": "L3",
+        "blocking": false,
+        "trigger": "full",
+        "layer": "A10",
+        "lastMeasuredMs": 13718
+      },
+      {
+        "name": "表格标准内化与清洁室边界",
+        "category": "C",
+        "action": "阶段性检查",
+        "level": "L2/L3",
+        "blocking": true,
+        "trigger": "full",
+        "layer": "A10",
+        "lastMeasuredMs": 627
+      },
+      {
+        "name": "令牌 DTCG 合规",
+        "category": "C",
+        "action": "阶段性检查",
+        "level": "L2/L3",
+        "blocking": true,
+        "trigger": "full",
+        "layer": "A10",
+        "lastMeasuredMs": 493
+      },
+      {
+        "name": "主题包契约与对比度",
+        "category": "C",
+        "action": "阶段性检查",
+        "level": "L2/L3",
+        "blocking": true,
+        "trigger": "full",
+        "layer": "A10",
+        "lastMeasuredMs": 4239
+      },
+      {
+        "name": "视图层结构与语义",
+        "category": "C",
+        "action": "阶段性检查",
+        "level": "L2/L3",
+        "blocking": true,
+        "trigger": "full",
+        "layer": "A01",
+        "lastMeasuredMs": 1149
+      },
+      {
+        "name": "交互层内结构",
+        "category": "C",
+        "action": "阶段性检查",
+        "level": "L2/L3",
+        "blocking": true,
+        "trigger": "full",
+        "layer": "A02",
+        "lastMeasuredMs": 1555
+      },
+      {
+        "name": "无头组件内化与多宿主绑定",
+        "category": "C",
+        "action": "阶段性检查",
+        "level": "L2/L3",
+        "blocking": true,
+        "trigger": "full",
+        "layer": "A08",
+        "lastMeasuredMs": 3409
+      },
+      {
+        "name": "派生产物一致（I01 生成器包）",
+        "category": "C",
+        "action": "阶段性检查",
+        "level": "L2/L3",
+        "blocking": true,
+        "trigger": "full",
+        "layer": "I01",
+        "lastMeasuredMs": 18636
+      },
+      {
+        "name": "无头薄绑定生成物一致（I02）",
+        "category": "C",
+        "action": "阶段性检查",
+        "level": "L2/L3",
+        "blocking": true,
+        "trigger": "full",
+        "layer": "I02",
+        "lastMeasuredMs": 524
+      },
+      {
+        "name": "交互行为测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "A02",
+        "lastMeasuredMs": 2214
+      },
+      {
+        "name": "无头组件行为与宿主等价测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "A08",
+        "lastMeasuredMs": 4419
+      },
+      {
+        "name": "对比度（WCAG AA）",
+        "category": "C",
+        "action": "阶段性检查",
+        "level": "L2/L3",
+        "blocking": true,
+        "trigger": "full",
+        "layer": "A10",
+        "lastMeasuredMs": 3763
+      },
+      {
+        "name": "图标结构",
+        "category": "C",
+        "action": "阶段性检查",
+        "level": "L2/L3",
+        "blocking": true,
+        "trigger": "full",
+        "layer": "A10",
+        "lastMeasuredMs": 609
+      },
+      {
+        "name": "构建脚本登记",
+        "category": "C",
+        "action": "阶段性检查",
+        "level": "L2/L3",
+        "blocking": true,
+        "trigger": "full",
+        "layer": "I01",
+        "lastMeasuredMs": 420
+      },
+      {
+        "name": "规则与门禁可追溯",
+        "category": "C",
+        "action": "阶段性检查",
+        "level": "L2/L3",
+        "blocking": true,
+        "trigger": "full",
+        "layer": "J03",
+        "lastMeasuredMs": 799
+      },
+      {
+        "name": "度量标准与门禁设计口径（R-GOV-27）",
+        "category": "C",
+        "action": "阶段性检查",
+        "level": "L2/L3",
+        "blocking": true,
+        "trigger": "full",
+        "layer": "J03",
+        "lastMeasuredMs": 802
+      },
+      {
+        "name": "语义边界（意图词·分区·豁免台账）",
+        "category": "C",
+        "action": "阶段性检查",
+        "level": "L2/L3",
+        "blocking": true,
+        "trigger": "full",
+        "layer": "*",
+        "lastMeasuredMs": 530
+      },
+      {
+        "name": "语义边界负例自测",
+        "category": "E",
+        "action": "合并候选（负例自测并入父门禁同进程，当前保留于 L3 不删除断言）",
+        "level": "L3",
+        "blocking": false,
+        "trigger": "full",
+        "layer": "*",
+        "lastMeasuredMs": 514
+      },
+      {
+        "name": "可移植红线静态门禁（R-PORT-01）",
+        "category": "A",
+        "action": "保留阻断",
+        "level": "L0/L1",
+        "blocking": true,
+        "trigger": "default",
+        "layer": "*",
+        "lastMeasuredMs": 801
+      },
+      {
+        "name": "可移植红线门禁自测",
+        "category": "E",
+        "action": "合并候选（负例自测并入父门禁同进程，当前保留于 L3 不删除断言）",
+        "level": "L3",
+        "blocking": false,
+        "trigger": "full",
+        "layer": "*",
+        "lastMeasuredMs": 666
+      },
+      {
+        "name": "换挡 diff 归零门禁（R-PORT-04）",
+        "category": "C",
+        "action": "阶段性检查",
+        "level": "L2/L3",
+        "blocking": true,
+        "trigger": "full",
+        "layer": "*",
+        "lastMeasuredMs": 412
+      },
+      {
+        "name": "换挡 diff 归零门禁自测",
+        "category": "E",
+        "action": "合并候选（负例自测并入父门禁同进程，当前保留于 L3 不删除断言）",
+        "level": "L3",
+        "blocking": false,
+        "trigger": "full",
+        "layer": "*",
+        "lastMeasuredMs": 3823
+      },
+      {
+        "name": "运行时可移植三形态契约测试（R-PORT-02）",
+        "category": "C",
+        "action": "阶段性检查",
+        "level": "L2/L3",
+        "blocking": true,
+        "trigger": "full",
+        "layer": "*",
+        "lastMeasuredMs": 2538
+      },
+      {
+        "name": "安全投影契约测试（R-SEC-03）",
+        "category": "A",
+        "action": "保留阻断",
+        "level": "L0/L1",
+        "blocking": true,
+        "trigger": "default",
+        "layer": "*",
+        "lastMeasuredMs": 1435
+      },
+      {
+        "name": "帮助一致性（R-HELP-01）",
+        "category": "A",
+        "action": "保留阻断",
+        "level": "L0/L1",
+        "blocking": true,
+        "trigger": "default",
+        "layer": "*",
+        "lastMeasuredMs": 394
+      },
+      {
+        "name": "脚本可用性",
+        "category": "A",
+        "action": "保留阻断",
+        "level": "L0/L1",
+        "blocking": true,
+        "trigger": "default",
+        "layer": "J06",
+        "lastMeasuredMs": 15300
+      },
+      {
+        "name": "流水线单一",
+        "category": "B",
+        "action": "局部阻断（按受影响分类触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "I08",
+        "lastMeasuredMs": 590
+      },
+      {
+        "name": "密钥不入库",
+        "category": "A",
+        "action": "保留阻断",
+        "level": "L0/L1",
+        "blocking": true,
+        "trigger": "default",
+        "layer": "H04",
+        "lastMeasuredMs": 3933
+      },
+      {
+        "name": "工区与分支收口卫生（R-GOV-26）",
+        "category": "D",
+        "action": "暂缓/观察（阶段性或成熟度未到，不进默认日常检查）",
+        "level": "L3",
+        "blocking": false,
+        "trigger": "full",
+        "layer": "*",
+        "lastMeasuredMs": 1442
+      },
+      {
+        "name": "部署清单合规",
+        "category": "C",
+        "action": "阶段性检查",
+        "level": "L2/L3",
+        "blocking": true,
+        "trigger": "full",
+        "layer": "I05",
+        "lastMeasuredMs": 397
+      },
+      {
+        "name": "部署特性矩阵（拓扑×载体×实例模板×组合规则）",
+        "category": "C",
+        "action": "阶段性检查",
+        "level": "L2/L3",
+        "blocking": true,
+        "trigger": "full",
+        "layer": "*",
+        "lastMeasuredMs": 350
+      },
+      {
+        "name": "部署特性矩阵门禁自测",
+        "category": "E",
+        "action": "合并候选（负例自测并入父门禁同进程，当前保留于 L3 不删除断言）",
+        "level": "L3",
+        "blocking": false,
+        "trigger": "full",
+        "layer": "*",
+        "lastMeasuredMs": 1457
+      },
+      {
+        "name": "构建与交付模型与裁剪边界（R-ARCH-16）",
+        "category": "C",
+        "action": "阶段性检查",
+        "level": "L2/L3",
+        "blocking": true,
+        "trigger": "full",
+        "layer": "*",
+        "lastMeasuredMs": 122276
+      },
+      {
+        "name": "测试矩阵覆盖与 PT 特性映射",
+        "category": "C",
+        "action": "阶段性检查",
+        "level": "L2/L3",
+        "blocking": true,
+        "trigger": "full",
+        "layer": "I03",
+        "lastMeasuredMs": 556
+      },
+      {
+        "name": "测试矩阵门禁自测",
+        "category": "E",
+        "action": "合并候选（负例自测并入父门禁同进程，当前保留于 L3 不删除断言）",
+        "level": "L3",
+        "blocking": false,
+        "trigger": "full",
+        "layer": "I03",
+        "lastMeasuredMs": 600
+      },
+      {
+        "name": "许可与品牌",
+        "category": "C",
+        "action": "阶段性检查",
+        "level": "L2/L3",
+        "blocking": true,
+        "trigger": "full",
+        "layer": "J02",
+        "lastMeasuredMs": 479
+      },
+      {
+        "name": "壳槽位契约与能力声明",
+        "category": "C",
+        "action": "阶段性检查",
+        "level": "L2/L3",
+        "blocking": true,
+        "trigger": "full",
+        "layer": "A10",
+        "lastMeasuredMs": 3786
+      },
+      {
+        "name": "壳能力矩阵一致",
+        "category": "C",
+        "action": "阶段性检查",
+        "level": "L2/L3",
+        "blocking": true,
+        "trigger": "full",
+        "layer": "A10",
+        "lastMeasuredMs": 569
+      },
+      {
+        "name": "壳功能等价契约（跨壳 fixture 与 a11y）",
+        "category": "C",
+        "action": "阶段性检查",
+        "level": "L2/L3",
+        "blocking": true,
+        "trigger": "full",
+        "layer": "I03",
+        "lastMeasuredMs": 21960
+      },
+      {
+        "name": "样式所有权与级联契约（R-DS-24）",
+        "category": "C",
+        "action": "阶段性检查",
+        "level": "L2/L3",
+        "blocking": true,
+        "trigger": "full",
+        "layer": "I03",
+        "lastMeasuredMs": 5688
+      },
+      {
+        "name": "retiehe 热铁盒工作台壳层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "A10",
+        "lastMeasuredMs": 4013
+      },
+      {
+        "name": "设计领域互斥与项目配置边界",
+        "category": "C",
+        "action": "阶段性检查",
+        "level": "L2/L3",
+        "blocking": true,
+        "trigger": "full",
+        "layer": "A10",
+        "lastMeasuredMs": 1508
+      },
+      {
+        "name": "原生控件残留",
+        "category": "A",
+        "action": "保留阻断",
+        "level": "L0/L1",
+        "blocking": true,
+        "trigger": "default",
+        "layer": "A10",
+        "lastMeasuredMs": 459
+      },
+      {
+        "name": "起手模板 landing·workbench",
+        "category": "C",
+        "action": "阶段性检查",
+        "level": "L2/L3",
+        "blocking": true,
+        "trigger": "full",
+        "layer": "*",
+        "lastMeasuredMs": 19018
+      },
+      {
+        "name": "选型套基线与变体",
+        "category": "C",
+        "action": "阶段性检查",
+        "level": "L2/L3",
+        "blocking": true,
+        "trigger": "full",
+        "layer": "J10",
+        "lastMeasuredMs": 522
+      },
+      {
+        "name": "内化登记与教学义务",
+        "category": "C",
+        "action": "阶段性检查",
+        "level": "L2/L3",
+        "blocking": true,
+        "trigger": "full",
+        "layer": "J04",
+        "lastMeasuredMs": 661
+      },
+      {
+        "name": "壳体基线套层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "A10",
+        "lastMeasuredMs": 1181
+      },
+      {
+        "name": "cool-admin 外观套壳体层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "A10",
+        "lastMeasuredMs": 1134
+      },
+      {
+        "name": "A10 设计系统 S31 槽位层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "A10",
+        "lastMeasuredMs": 1582
+      },
+      {
+        "name": "E01 仓储层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "E01",
+        "lastMeasuredMs": 1743
+      },
+      {
+        "name": "E02 ORM层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "E02",
+        "lastMeasuredMs": 2081
+      },
+      {
+        "name": "B07 资源契约与协议层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "B07",
+        "lastMeasuredMs": 2686
+      },
+      {
+        "name": "A01 通用资源页层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "A01",
+        "lastMeasuredMs": 3277
+      },
+      {
+        "name": "I02 业务资源生成器层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "I02",
+        "lastMeasuredMs": 2105
+      },
+      {
+        "name": "live-docs 生成器层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "I01",
+        "lastMeasuredMs": 1290
+      },
+      {
+        "name": "software-catalog 生成器层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "I01",
+        "lastMeasuredMs": 2627
+      },
+      {
+        "name": "dependency-graph 生成器层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "I01",
+        "lastMeasuredMs": 165017
+      },
+      {
+        "name": "交付产物分段/两段部署/发布台账层内测试",
+        "category": "C",
+        "action": "阶段性检查",
+        "level": "L2/L3",
+        "blocking": true,
+        "trigger": "full",
+        "layer": "I07",
+        "lastMeasuredMs": 1378
+      },
+      {
+        "name": "平台依赖锁一致性测试",
+        "category": "A",
+        "action": "保留阻断",
+        "level": "L0/L1",
+        "blocking": true,
+        "trigger": "default",
+        "layer": "I04",
+        "lastMeasuredMs": 65872
+      },
+      {
+        "name": "recipes 生成器层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "I01",
+        "lastMeasuredMs": 2684
+      },
+      {
+        "name": "黄金路径配方门禁测试",
+        "category": "D",
+        "action": "暂缓/观察（阶段性或成熟度未到，不进默认日常检查）",
+        "level": "L3",
+        "blocking": false,
+        "trigger": "full",
+        "layer": "J03",
+        "lastMeasuredMs": 13202
+      },
+      {
+        "name": "业务装配套试点示例端到端",
+        "category": "D",
+        "action": "暂缓/观察（阶段性或成熟度未到，不进默认日常检查）",
+        "level": "L3",
+        "blocking": false,
+        "trigger": "full",
+        "layer": "I03",
+        "lastMeasuredMs": 5742
+      },
+      {
+        "name": "E03 缓存层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "E03",
+        "lastMeasuredMs": 2520
+      },
+      {
+        "name": "E04 持久化层内测试",
+        "category": "A",
+        "action": "保留阻断",
+        "level": "L0/L1",
+        "blocking": true,
+        "trigger": "default",
+        "layer": "E04",
+        "lastMeasuredMs": 9856
+      },
+      {
+        "name": "E08 迁移层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "E08",
+        "lastMeasuredMs": 2640
+      },
+      {
+        "name": "F04 认证授权层内测试",
+        "category": "A",
+        "action": "保留阻断",
+        "level": "L0/L1",
+        "blocking": true,
+        "trigger": "default",
+        "layer": "F04",
+        "lastMeasuredMs": 2913
+      },
+      {
+        "name": "F07 内核能力层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "F07",
+        "lastMeasuredMs": 2287
+      },
+      {
+        "name": "H01 可观测性层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "H01",
+        "lastMeasuredMs": 1522
+      },
+      {
+        "name": "H02 配置层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "H02",
+        "lastMeasuredMs": 1080
+      },
+      {
+        "name": "H04 安全层内测试",
+        "category": "A",
+        "action": "保留阻断",
+        "level": "L0/L1",
+        "blocking": true,
+        "trigger": "default",
+        "layer": "H04",
+        "lastMeasuredMs": 1267
+      },
+      {
+        "name": "D07 限界上下文层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "D07",
+        "lastMeasuredMs": 3023
+      },
+      {
+        "name": "D02 聚合层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "D02",
+        "lastMeasuredMs": 1313
+      },
+      {
+        "name": "D03 实体层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "D03",
+        "lastMeasuredMs": 792
+      },
+      {
+        "name": "D04 值对象层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "D04",
+        "lastMeasuredMs": 1063
+      },
+      {
+        "name": "D06 不变量层内测试",
+        "category": "A",
+        "action": "保留阻断",
+        "level": "L0/L1",
+        "blocking": true,
+        "trigger": "default",
+        "layer": "D06",
+        "lastMeasuredMs": 1008
+      },
+      {
+        "name": "D09 权限策略内核层内测试",
+        "category": "A",
+        "action": "保留阻断",
+        "level": "L0/L1",
+        "blocking": true,
+        "trigger": "default",
+        "layer": "D09",
+        "lastMeasuredMs": 1837
+      },
+      {
+        "name": "项目端到端测试（全部标准项目）",
+        "category": "D",
+        "action": "暂缓/观察（阶段性或成熟度未到，不进默认日常检查）",
+        "level": "L3",
+        "blocking": false,
+        "trigger": "full",
+        "layer": "C05",
+        "lastMeasuredMs": 21334
+      },
+      {
+        "name": "D01 领域服务层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "D01",
+        "lastMeasuredMs": 2112
+      },
+      {
+        "name": "C01 应用服务层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "C01",
+        "lastMeasuredMs": 4444
+      },
+      {
+        "name": "C04 调度层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "C04",
+        "lastMeasuredMs": 1168
+      },
+      {
+        "name": "D08 声明式契约层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "D08",
+        "lastMeasuredMs": 1406
+      },
+      {
+        "name": "C05 装配层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "C05",
+        "lastMeasuredMs": 15503
+      },
+      {
+        "name": "C03 事务边界层内测试",
+        "category": "A",
+        "action": "保留阻断",
+        "level": "L0/L1",
+        "blocking": true,
+        "trigger": "default",
+        "layer": "C03",
+        "lastMeasuredMs": 1021
+      },
+      {
+        "name": "A04 离线用例层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "A04",
+        "lastMeasuredMs": 1205
+      },
+      {
+        "name": "A07 本地存储层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "A07",
+        "lastMeasuredMs": 1659
+      },
+      {
+        "name": "A09 平台适配层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "A09",
+        "lastMeasuredMs": 1393
+      },
+      {
+        "name": "J07 测试夹具层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "J07",
+        "lastMeasuredMs": 2320
+      },
+      {
+        "name": "A03 状态层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "A03",
+        "lastMeasuredMs": 2871
+      },
+      {
+        "name": "A06 端侧数据访问层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "A06",
+        "lastMeasuredMs": 2998
+      },
+      {
+        "name": "I03 测试与验收层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "I03",
+        "lastMeasuredMs": 134489
+      },
+      {
+        "name": "新项目脚手架生成器测试",
+        "category": "D",
+        "action": "暂缓/观察（阶段性或成熟度未到，不进默认日常检查）",
+        "level": "L3",
+        "blocking": false,
+        "trigger": "full",
+        "layer": "J05",
+        "lastMeasuredMs": 8783
+      },
+      {
+        "name": "组件一致性验收（Button 垂直样板）",
+        "category": "C",
+        "action": "阶段性检查",
+        "level": "L2/L3",
+        "blocking": true,
+        "trigger": "full",
+        "layer": "I03",
+        "lastMeasuredMs": 2070
+      },
+      {
+        "name": "组件一致性验收（Table 垂直样板）",
+        "category": "C",
+        "action": "阶段性检查",
+        "level": "L2/L3",
+        "blocking": true,
+        "trigger": "full",
+        "layer": "I03",
+        "lastMeasuredMs": 7115
+      },
+      {
+        "name": "H03 特征开关层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "H03",
+        "lastMeasuredMs": 1145
+      },
+      {
+        "name": "A01 页面模型契约测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "A01",
+        "lastMeasuredMs": 2270
+      },
+      {
+        "name": "H05 韧性层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "H05",
+        "lastMeasuredMs": 1204
+      },
+      {
+        "name": "H06 并发层内测试",
+        "category": "A",
+        "action": "保留阻断",
+        "level": "L0/L1",
+        "blocking": true,
+        "trigger": "default",
+        "layer": "H06",
+        "lastMeasuredMs": 1002
+      },
+      {
+        "name": "H07 国际化层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "H07",
+        "lastMeasuredMs": 3158
+      },
+      {
+        "name": "H08 隐私层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "H08",
+        "lastMeasuredMs": 1627
+      },
+      {
+        "name": "E05 读模型层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "E05",
+        "lastMeasuredMs": 3122
+      },
+      {
+        "name": "E06 事件存储层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "E06",
+        "lastMeasuredMs": 1269
+      },
+      {
+        "name": "E07 搜索索引层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "E07",
+        "lastMeasuredMs": 1124
+      },
+      {
+        "name": "E09 复制层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "E09",
+        "lastMeasuredMs": 1523
+      },
+      {
+        "name": "F01 消息总线层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "F01",
+        "lastMeasuredMs": 1469
+      },
+      {
+        "name": "F02 RPC层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "F02",
+        "lastMeasuredMs": 1325
+      },
+      {
+        "name": "F03 集成层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "F03",
+        "lastMeasuredMs": 1851
+      },
+      {
+        "name": "F05 对象存储层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "F05",
+        "lastMeasuredMs": 4830
+      },
+      {
+        "name": "F06 通知层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "F06",
+        "lastMeasuredMs": 1464
+      },
+      {
+        "name": "G03 模型网关层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "G03",
+        "lastMeasuredMs": 1339
+      },
+      {
+        "name": "G04 提示上下文层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "G04",
+        "lastMeasuredMs": 1374
+      },
+      {
+        "name": "G05 检索增强层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "G05",
+        "lastMeasuredMs": 1342
+      },
+      {
+        "name": "G06 Agent与工具编排层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "G06",
+        "lastMeasuredMs": 1534
+      },
+      {
+        "name": "G07 模型托管与推理层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "G07",
+        "lastMeasuredMs": 1579
+      },
+      {
+        "name": "G08 评测与护栏层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "G08",
+        "lastMeasuredMs": 1645
+      },
+      {
+        "name": "G09 模型训练与微调层内测试",
+        "category": "B",
+        "action": "局部阻断（按受影响层/项目触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "G09",
+        "lastMeasuredMs": 1263
+      },
+      {
+        "name": "A05 端侧计算层内结构",
+        "category": "C",
+        "action": "阶段性检查",
+        "level": "L2/L3",
+        "blocking": true,
+        "trigger": "full",
+        "layer": "A05",
+        "lastMeasuredMs": 381
+      },
+      {
+        "name": "J05 资产与模板层内结构",
+        "category": "C",
+        "action": "阶段性检查",
+        "level": "L2/L3",
+        "blocking": true,
+        "trigger": "full",
+        "layer": "J05",
+        "lastMeasuredMs": 7137
+      },
+      {
+        "name": "准入定义封闭门禁（R-ADM-01）",
+        "category": "A",
+        "action": "保留阻断",
+        "level": "L0/L1",
+        "blocking": true,
+        "trigger": "default",
+        "layer": "*",
+        "lastMeasuredMs": 12790
+      },
+      {
+        "name": "产物可复现",
+        "category": "B",
+        "action": "局部阻断（按受影响分类触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "J10",
+        "lastMeasuredMs": 164995
+      },
+      {
+        "name": "派生站点退役登记",
+        "category": "B",
+        "action": "局部阻断（按受影响分类触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "J10",
+        "lastMeasuredMs": null
+      },
+      {
+        "name": "仓库入口与发布退役边界",
+        "category": "B",
+        "action": "局部阻断（按受影响分类触发）",
+        "level": "L1/L2",
+        "blocking": true,
+        "trigger": "affected",
+        "layer": "J10",
+        "lastMeasuredMs": null
+      },
+      {
+        "name": "构建与交付模型多拓扑构建测试（CI/重型）",
+        "category": "C",
+        "action": "阶段性检查",
+        "level": "L2/L3",
+        "blocking": true,
+        "trigger": "full",
+        "layer": "I04",
+        "lastMeasuredMs": null
+      },
+      {
+        "name": "交付清单与主题切换构建测试（CI/重型）",
+        "category": "C",
+        "action": "阶段性检查",
+        "level": "L2/L3",
+        "blocking": true,
+        "trigger": "full",
+        "layer": "I03",
+        "lastMeasuredMs": null
+      },
+      {
+        "name": "书写规范（基线只减不增）",
+        "category": "D",
+        "action": "暂缓/观察（阶段性或成熟度未到，不进默认日常检查）",
+        "level": "L3",
+        "blocking": false,
+        "trigger": "full",
+        "layer": "*",
+        "lastMeasuredMs": 95975
+      },
+      {
+        "name": "节奏（间距/字号/行高）",
+        "category": "D",
+        "action": "暂缓/观察（阶段性或成熟度未到，不进默认日常检查）",
+        "level": "L3",
+        "blocking": false,
+        "trigger": "full",
+        "layer": "A10",
+        "lastMeasuredMs": 1574
+      }
+    ]
+  }
 }

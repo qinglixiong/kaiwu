@@ -1,0 +1,8 @@
+{
+  "schema": "kaiwu.project-config/1",
+  "project": "crud-kit",
+  "maturity": "prototype",
+  "role": "业务装配套技术验证与试点（ADR-0027~0031 验证载体，非商业产品）",
+  "verificationTargets": ["tests/contract.test.mjs", "tests/e2e.test.mjs"],
+  "consumerSide": "frontend"
+}

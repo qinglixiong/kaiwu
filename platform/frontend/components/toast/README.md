@@ -13,7 +13,7 @@
 
 - `Toast(props, content): VNode`
 - `createToastController(props): Controller<ToastState>`
-- `toastReducer / toastActions`
+- `toastReducer / toastActions / createAutoDismiss / createToastManager`（自动消失与多实例可选适配器，计时器可注入）
 - `assertProps / pickEnum / pickBool / pickFn`
 - `appearance/look.css + appearance/appearance.json`
 

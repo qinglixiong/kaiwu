@@ -1,0 +1,7 @@
+{
+  "schema": "kaiwu.project-config/1",
+  "project": "admin-scaffold",
+  "maturity": "reference",
+  "role": "scaffold-master 权限套与代码生成内化等价复刻样板（未确认商业产品方向）",
+  "consumerSide": "frontend"
+}

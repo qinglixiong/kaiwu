@@ -216,6 +216,8 @@ export function scanProjectViolations(repoRoot, domain = 'all') {
   const grouped = new Map();
   const walk = (d) => {
     if (!fs.existsSync(d)) return;
+    // 已安装的能力资产包（带 .provenance.json）是平台源码的项目内副本，不是项目手写代码。
+    if (fs.existsSync(path.join(d, '.provenance.json'))) return;
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {
       const p = path.join(d, e.name);
       if (e.isDirectory()) {

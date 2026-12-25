@@ -12,6 +12,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -19,5 +21,5 @@ jobs:
         run: node platform/quality/J06_scripts/脚本/检查PR回执.mjs
       - name: 开发契约 Schema 与样例校验
         run: node platform/delivery/I01_build/tools/validate-schemas.mjs --ci
-      - name: 统一检查（质量门）
-        run: node platform/quality/J06_scripts/脚本/检查全部.mjs --status
+      - name: 分层质量门（L2 按 PR 变更范围）
+        run: node platform/quality/J06_scripts/脚本/检查全部.mjs --integration --pr --status

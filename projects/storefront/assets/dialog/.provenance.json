@@ -1,0 +1,22 @@
+{
+  "provenanceFormat": "kaiwu-copy-asset/1",
+  "asset": "dialog",
+  "version": "0.1.0",
+  "date": "2026-12-25",
+  "source": "platform/frontend/components/dialog",
+  "sha256": "1444ad7db68e965cb6b63a4e879fe879c99a29749a3fbf11c309d958fc3922ab",
+  "side": "frontend",
+  "bucket": "frontend",
+  "kind": "components",
+  "files": 10,
+  "contractTests": [
+    "tests/component.test.mjs",
+    "tests/uninstall.test.mjs"
+  ],
+  "admission": {
+    "versioned": true,
+    "contractSurface": true,
+    "removable": true
+  },
+  "upgrade": "explicit-sync"
+}

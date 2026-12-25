@@ -1,19 +1,13 @@
 /**
- * 订单列表纯函数渲染：相同 ViewModel 必然得到相同 HTML 字符串。
+ * 订单列表纯函数渲染：消费已安装的 table 能力资产（assets/table），相同 ViewModel 必然得到相同 HTML 字符串。
+ * 表格结构/排序/分页/行选择由 Table 资产输出；业务交互通过 data-* 钩子在 app.ts 事件委托接管。
  */
 import CONSTANTS from '../contracts/constants.json' with { type: 'json' };
 import type { Order } from '../contracts/types.d.ts';
 import { dateShort, money } from './orders-view-model.ts';
 import type { OrdersViewModel } from './types.d.ts';
-
-function escapeHtml(value: unknown): string {
-  return String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
+import { Table, renderToHtml, h, escapeHtml } from '../assets/table/src/table.ts';
+import type { TableColumn } from '../assets/table/contract.d.ts';
 
 function layout(model: OrdersViewModel, body: string): string {
   const user = model.user
@@ -30,15 +24,67 @@ function layout(model: OrdersViewModel, body: string): string {
 </main>`;
 }
 
-function statusBadge(status: string): string {
+function statusBadge(status: string) {
   const tone = status === '已支付' ? 'ok' : status === '待支付' ? 'warn' : 'neutral';
-  return `<span class="badge ${tone}">${escapeHtml(status)}</span>`;
+  return h('span', { class: `badge ${tone}` }, status);
 }
 
-function statusOptions(current: string): string {
+function statusOptions(current: string) {
   return CONSTANTS.ORDER_STATUSES
-    .map((status) => `<option value="${escapeHtml(status)}"${current === status ? ' selected' : ''}>${escapeHtml(status)}</option>`)
-    .join('');
+    .map((status) => h('option', { value: status, ...(current === status ? { selected: true } : {}) }, status));
+}
+
+function statusForm(row: Order, canWrite: boolean) {
+  if (!canWrite) return h('span', {}, '—');
+  return h('form', { class: 'inline-form', 'data-action-form': 'update-status' }, [
+    h('input', { type: 'hidden', name: 'id', value: row.id }),
+    h('select', { name: 'status', 'aria-label': `订单 ${row.orderNo || row.id} 状态` }, statusOptions(row.status)),
+    h('button', { type: 'submit' }, '改状态'),
+  ]);
+}
+
+function rowActions(row: Order, canWrite: boolean) {
+  if (!canWrite) return h('span', {}, '—');
+  return h('span', { class: 'right' }, [
+    h('button', { type: 'button', 'data-action': 'edit-order', 'data-id': row.id }, '编辑'),
+    ' ',
+    h('button', { type: 'button', 'data-action': 'remove-order', 'data-id': row.id, 'data-label': row.orderNo }, '删除'),
+  ]);
+}
+
+function orderColumns(): TableColumn[] {
+  return [
+    { field: 'orderNo', headerName: '订单号', sortable: true },
+    { field: 'customer', headerName: '客户', sortable: true },
+    { field: 'amount', headerName: '金额', cellType: 'number', align: 'end', sortable: true,
+      valueFormatter: (value) => money(value as number) },
+    { field: 'status', headerName: '状态', sortable: true },
+    { field: 'flow', headerName: '流转', sortable: false },
+    { field: 'actions', headerName: '操作', sortable: false },
+  ];
+}
+
+function renderOrderCell(row: Order, field: string, canWrite: boolean) {
+  switch (field) {
+    case 'orderNo':
+      return h('span', {}, [
+        h('code', {}, row.orderNo || '—'),
+        h('div', { class: 'sub' }, dateShort(row.createdAt)),
+      ]);
+    case 'customer':
+      return h('span', {}, [
+        h('strong', {}, row.customer),
+        row.note ? h('div', { class: 'sub' }, row.note) : '',
+      ]);
+    case 'status':
+      return statusBadge(row.status);
+    case 'flow':
+      return statusForm(row, canWrite);
+    case 'actions':
+      return rowActions(row, canWrite);
+    default:
+      return undefined;
+  }
 }
 
 function renderForm(model: OrdersViewModel): string {
@@ -53,30 +99,12 @@ function renderForm(model: OrdersViewModel): string {
       <label>金额 *<input name="amount" type="number" min="0" step="0.01" value="${escapeHtml(row?.amount ?? 0)}" required></label>
     </div>
     <div class="grid-2">
-      <label>状态<select name="status">${statusOptions(row?.status ?? '待支付')}</select></label>
+      <label>状态<select name="status">${statusOptions(row?.status ?? '待支付').map((o) => renderToHtml(o)).join('')}</select></label>
       <label>备注<input name="note" value="${escapeHtml(row?.note ?? '')}" placeholder="可选"></label>
     </div>
     <div class="actions"><button type="submit" class="primary">${row ? '保存修改' : '创建订单'}</button><button type="button" data-action="cancel-form">取消</button></div>
   </form>
 </section>`;
-}
-
-function renderRow(row: Order, canWrite: boolean): string {
-  const flow = canWrite
-    ? `<form class="inline-form" data-action-form="update-status"><input type="hidden" name="id" value="${escapeHtml(row.id)}"><select name="status" aria-label="订单 ${escapeHtml(row.orderNo || row.id)} 状态">${statusOptions(row.status)}</select><button type="submit">改状态</button></form>`
-    : '—';
-  const actions = canWrite
-    ? `<button type="button" data-action="edit-order" data-id="${escapeHtml(row.id)}">编辑</button>
-       <button type="button" data-action="remove-order" data-id="${escapeHtml(row.id)}" data-label="${escapeHtml(row.orderNo)}">删除</button>`
-    : '—';
-  return `<tr>
-    <td><code>${escapeHtml(row.orderNo || '—')}</code><div class="sub">${escapeHtml(dateShort(row.createdAt))}</div></td>
-    <td><strong>${escapeHtml(row.customer)}</strong>${row.note ? `<div class="sub">${escapeHtml(row.note)}</div>` : ''}</td>
-    <td class="right"><strong>${escapeHtml(money(row.amount))}</strong></td>
-    <td>${statusBadge(row.status)}</td>
-    <td>${flow}</td>
-    <td class="right">${actions}</td>
-  </tr>`;
 }
 
 export function renderOrdersPage(model: OrdersViewModel): string {
@@ -95,11 +123,18 @@ export function renderOrdersPage(model: OrdersViewModel): string {
     ${model.canWrite ? '<button type="button" data-action="new-order" class="primary">新建订单</button>' : ''}
   </form>`;
   const messages = `${model.error ? `<p class="error" role="alert">${escapeHtml(model.error)}</p>` : ''}${model.notice ? `<p class="notice">${escapeHtml(model.notice)}</p>` : ''}`;
-  const rows = model.orders.length
-    ? model.orders.map((row) => renderRow(row, model.canWrite)).join('\n')
-    : '<tr><td colspan="6" class="empty">暂无订单</td></tr>';
-  const table = `<section class="card"><h3>订单 <small>当前 ${model.orders.length} 条</small></h3>
-  <table><thead><tr><th>订单号</th><th>客户</th><th class="right">金额</th><th>状态</th><th>流转</th><th class="right">操作</th></tr></thead>
-  <tbody>${rows}</tbody></table></section>`;
-  return layout(model, `${stats}${messages}${filters}${renderForm(model)}${table}`);
+  const tableState = model.tableState ?? {};
+  const table = renderToHtml(Table({
+    columns: orderColumns(),
+    renderCell: (raw, col) => renderOrderCell(raw as Order, col.field, model.canWrite),
+    rows: [...model.orders] as unknown as Array<Record<string, unknown>>,
+    rowKey: 'id',
+    caption: '订单',
+    sorting: tableState.sorting,
+    pagination: tableState.pagination,
+    rowSelection: tableState.rowSelection,
+    selectable: model.canWrite,
+    emptyText: '暂无订单',
+  }), { eventHandlers: 'omit' });
+  return layout(model, `${stats}${messages}${filters}${renderForm(model)}<section class="card"><h3>订单 <small>当前 ${model.orders.length} 条</small></h3>${table}</section>`);
 }

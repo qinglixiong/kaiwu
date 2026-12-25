@@ -381,6 +381,21 @@ const VIEW_MODEL_FORBIDDEN = [
   [/\bfetch\s*\(/, 'fetch（视图模型不得直接发网络请求）'],
   [/\blocalStorage\b|\bsessionStorage\b/, 'localStorage/sessionStorage（视图模型不得直接读写存储）'],
 ];
+/* 3b 负例自测：检测器本身必须对 DOM/网络/存储写入报警，防止纯正则空跑（ADR-0067 双形态覆盖） */
+const checkViewModelPurity = (src) => VIEW_MODEL_FORBIDDEN.filter(([re]) => re.test(src)).map(([, why]) => why);
+for (const [snippet, mustHit] of [
+  ['export function vm() { document.getElementById("x").innerHTML = "y"; }', 1],
+  ['export function vm() { return window.location.href; }', 1],
+  ['export function vm() { return fetch("/api"); }', 1],
+  ['export function vm() { return localStorage.getItem("k"); }', 1],
+  ['export function vm(items) { return { rows: items.map((x) => ({ id: x.id })) }; }', 0],
+]) {
+  const hits = checkViewModelPurity(snippet).length;
+  if ((hits > 0 ? 1 : 0) !== mustHit) {
+    console.error(`✗ 3b 视图模型纯函数检测器负例自测失败：${snippet.slice(0, 60)}（期望 ${mustHit ? '报警' : '放行'}，实际 ${hits} 条）`);
+    process.exit(1);
+  }
+}
 const walkViews = (dir, out = []) => {
   if (!fs.existsSync(dir)) return out;
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -421,7 +436,7 @@ for (const proj of projectDirs) {
     viewModelPairs++;
     const rel = path.join('projects', proj, 'frontend', m);
     const src = fs.readFileSync(path.join(frontend, m), 'utf8');
-    for (const [re, why] of VIEW_MODEL_FORBIDDEN) if (re.test(src)) errors.push(`${rel}：${why}（R-CN-24・视图模型纯函数）`);
+    for (const why of checkViewModelPurity(src)) errors.push(`${rel}：${why}（R-CN-24・视图模型纯函数）`);
   }
 }
 if (!viewFiles && !viewModelPairs) errors.push('未扫描到任何页面视图或视图模型（页面模型覆盖检查异常）');

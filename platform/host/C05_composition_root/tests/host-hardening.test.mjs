@@ -213,6 +213,7 @@ test('宿主端到端：随机口令登录→强制改密→改密后可访问�
   });
   assert.equal(forbidden.status, 403);
   assert.equal(JSON.parse(forbidden.text).error.code, 'FORBIDDEN');
+  assert.equal(JSON.parse(forbidden.text).error.requestId, vRid);
   const audit2 = app.auth.listAudit(200);
   const deniedAudit = audit2.find((r) => r.action === `${fixture.id}.items.save` && r.requestId === vRid);
   assert.ok(deniedAudit, '越权写必须进入审计');
@@ -226,6 +227,20 @@ test('宿主端到端：随机口令登录→强制改密→改密后可访问�
   const authLogin = app.auth.listAudit(200).find((r) => r.action === 'auth.login' && r.actor === 'hardening-viewer');
   assert.ok(authLogin);
   assert.equal(authLogin.role, 'viewer');
+  assert.ok(authLogin.requestId, '登录审计必须记录 requestId');
+
+  // CSRF 负例：缺失/错误 _csrf 的写动作必须 403 且不得落库
+  const csrfMissing = await admin.req(`/api/${fixture.id}/items.save`, {
+    method: 'POST', headers: { 'x-request-id': 'test-request-0004' }, form: { name: '无 CSRF' },
+  });
+  assert.equal(csrfMissing.status, 403);
+  assert.match(csrfMissing.text, /CSRF 校验失败/);
+  const csrfWrong = await admin.req(`/api/${fixture.id}/items.save`, {
+    method: 'POST', headers: { 'x-request-id': 'test-request-0005' }, form: { _csrf: 'wrong-token', name: '错 CSRF' },
+  });
+  assert.equal(csrfWrong.status, 403);
+  assert.match(csrfWrong.text, /CSRF 校验失败/);
+  assert.equal(app.stores.get(fixture.id).list('items').some((it) => it.name === '无 CSRF' || it.name === '错 CSRF'), false);
 });
 
 test('设置中心账号偏好：POST /account/preferences 校验并持久化外壳/主题套，下一跳渲染生效，非法值 400', async (t) => {

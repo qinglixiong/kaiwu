@@ -2,16 +2,16 @@
   "schema": "kaiwu.capability-catalog/1",
   "note": "由 platform/tools/asset-catalog.mjs 从资产版本清单与能力包元数据生成；不要手工维护第二份。",
   "summary": {
-    "total": 14,
+    "total": 18,
     "bySide": {
-      "frontend": 8,
+      "frontend": 12,
       "backend": 2,
       "public": 4
     },
     "byKind": {
       "adapters": 2,
       "bindings": 1,
-      "components": 2,
+      "components": 6,
       "icons": 1,
       "layouts": 1,
       "shells": 1,
@@ -21,7 +21,7 @@
       "contracts": 1,
       "test-suites": 2
     },
-    "installedCopies": 14,
+    "installedCopies": 19,
     "issues": []
   },
   "entries": [
@@ -138,6 +138,147 @@
       "legacyAnchor": false
     },
     {
+      "asset": "dialog",
+      "version": "0.1.0",
+      "source": "platform/frontend/components/dialog",
+      "sourceExists": true,
+      "legacySource": false,
+      "bucket": "frontend",
+      "kind": "components",
+      "side": "frontend",
+      "contractSurface": true,
+      "removable": true,
+      "contract": "platform/frontend/components/dialog/contract.d.ts",
+      "summary": "Dialog(props, content?): VNode",
+      "dependencies": [],
+      "publicSurface": [
+        "Dialog(props, content?): VNode",
+        "renderToHtml(node, options): string",
+        "createDialogBehavior(props, options): Behavior（可选轻量适配器）",
+        "h / cls / fragment / text / escapeHtml / assertProps"
+      ],
+      "install": "node platform/tools/copy-asset.mjs platform/frontend/components/dialog --project projects/<project>",
+      "diff": "node platform/tools/copy-asset.mjs --diff projects/<project> dialog",
+      "upgrade": "node platform/tools/copy-asset.mjs --upgrade projects/<project> dialog",
+      "uninstall": "删除 projects/<project>/assets/dialog/ 并重跑项目 check.mjs",
+      "dataOwnership": "安装后归项目所有；平台只保留来源、版本与 sha256 凭证",
+      "installedIn": [
+        {
+          "project": "storefront",
+          "version": "0.1.0",
+          "date": "2026-12-25"
+        }
+      ],
+      "sourceConsistent": true,
+      "legacyAnchor": false
+    },
+    {
+      "asset": "input",
+      "version": "0.1.0",
+      "source": "platform/frontend/components/input",
+      "sourceExists": true,
+      "legacySource": false,
+      "bucket": "frontend",
+      "kind": "components",
+      "side": "frontend",
+      "contractSurface": true,
+      "removable": true,
+      "contract": "platform/frontend/components/input/contract.d.ts",
+      "summary": "Input(props, content?): VNode",
+      "dependencies": [],
+      "publicSurface": [
+        "Input(props, content?): VNode",
+        "renderToHtml(node, options): string",
+        "createInputBehavior(props, options): Behavior（可选轻量适配器）",
+        "h / cls / fragment / text / escapeHtml / assertProps"
+      ],
+      "install": "node platform/tools/copy-asset.mjs platform/frontend/components/input --project projects/<project>",
+      "diff": "node platform/tools/copy-asset.mjs --diff projects/<project> input",
+      "upgrade": "node platform/tools/copy-asset.mjs --upgrade projects/<project> input",
+      "uninstall": "删除 projects/<project>/assets/input/ 并重跑项目 check.mjs",
+      "dataOwnership": "安装后归项目所有；平台只保留来源、版本与 sha256 凭证",
+      "installedIn": [
+        {
+          "project": "storefront",
+          "version": "0.1.0",
+          "date": "2026-12-25"
+        }
+      ],
+      "sourceConsistent": true,
+      "legacyAnchor": false
+    },
+    {
+      "asset": "select",
+      "version": "0.1.0",
+      "source": "platform/frontend/components/select",
+      "sourceExists": true,
+      "legacySource": false,
+      "bucket": "frontend",
+      "kind": "components",
+      "side": "frontend",
+      "contractSurface": true,
+      "removable": true,
+      "contract": "platform/frontend/components/select/contract.d.ts",
+      "summary": "Select(props, content?): VNode",
+      "dependencies": [],
+      "publicSurface": [
+        "Select(props, content?): VNode",
+        "renderToHtml(node, options): string",
+        "createSelectBehavior(props): Behavior（可选轻量适配器）",
+        "h / cls / fragment / text / escapeHtml / assertProps"
+      ],
+      "install": "node platform/tools/copy-asset.mjs platform/frontend/components/select --project projects/<project>",
+      "diff": "node platform/tools/copy-asset.mjs --diff projects/<project> select",
+      "upgrade": "node platform/tools/copy-asset.mjs --upgrade projects/<project> select",
+      "uninstall": "删除 projects/<project>/assets/select/ 并重跑项目 check.mjs",
+      "dataOwnership": "安装后归项目所有；平台只保留来源、版本与 sha256 凭证",
+      "installedIn": [
+        {
+          "project": "storefront",
+          "version": "0.1.0",
+          "date": "2026-12-25"
+        }
+      ],
+      "sourceConsistent": true,
+      "legacyAnchor": false
+    },
+    {
+      "asset": "table",
+      "version": "0.1.0",
+      "source": "platform/frontend/components/table",
+      "sourceExists": true,
+      "legacySource": false,
+      "bucket": "frontend",
+      "kind": "components",
+      "side": "frontend",
+      "contractSurface": true,
+      "removable": true,
+      "contract": "platform/frontend/components/table/contract.d.ts",
+      "summary": "Table(props): VNode",
+      "dependencies": [],
+      "publicSurface": [
+        "Table(props): VNode",
+        "renderToHtml(node, options): string (01-html-serialize-v1)",
+        "h / cls / fragment / text / iconVNode / escapeHtml",
+        "normalizeColumns / applyTableQuery / formatCellValue / rowKeyOf / isRowSelectable / selectionSummary / sortStateOf",
+        "toggleSort / sortRows / filterRowsByColumns / filterRowsByGlobal / paginateRows / toggleRowSelection / toggleAllPageSelection"
+      ],
+      "install": "node platform/tools/copy-asset.mjs platform/frontend/components/table --project projects/<project>",
+      "diff": "node platform/tools/copy-asset.mjs --diff projects/<project> table",
+      "upgrade": "node platform/tools/copy-asset.mjs --upgrade projects/<project> table",
+      "uninstall": "删除 projects/<project>/assets/table/ 并重跑项目 check.mjs",
+      "dataOwnership": "安装后归项目所有；平台只保留来源、版本与 sha256 凭证",
+      "installedIn": [
+        {
+          "project": "storefront",
+          "version": "0.1.0",
+          "date": "2026-12-25"
+        }
+      ],
+      "sourceConsistent": true,
+      "legacyAnchor": false
+    },
+    {
       "asset": "toast",
       "version": "0.1.0",
       "source": "platform/frontend/components/toast",
@@ -154,7 +295,7 @@
       "publicSurface": [
         "Toast(props, content): VNode",
         "createToastController(props): Controller<ToastState>",
-        "toastReducer / toastActions",
+        "toastReducer / toastActions / createAutoDismiss / createToastManager（自动消失与多实例可选适配器）",
         "assertProps / pickEnum / pickBool / pickFn",
         "appearance/look.css + appearance/appearance.json"
       ],
@@ -163,7 +304,13 @@
       "upgrade": "node platform/tools/copy-asset.mjs --upgrade projects/<project> toast",
       "uninstall": "删除 projects/<project>/assets/toast/ 并重跑项目 check.mjs",
       "dataOwnership": "安装后归项目所有；平台只保留来源、版本与 sha256 凭证",
-      "installedIn": [],
+      "installedIn": [
+        {
+          "project": "storefront",
+          "version": "0.1.0",
+          "date": "2026-12-25"
+        }
+      ],
       "sourceConsistent": true,
       "legacyAnchor": false
     },

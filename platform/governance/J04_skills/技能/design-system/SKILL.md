@@ -37,7 +37,7 @@ when: 新增或修改组件、设计令牌、主题、组件展台/文档、外�
 5. 视图与展台：`检查视图.mjs --strict`、`检查设计系统.mjs` 是否通过；生成物是否由源重生成而非手改。
 6. 起手模板：统一 CLI 模板入口是否存在且可生成 landing / workbench，两套模板是否通过门禁与项目测试；缺 CLI 就是未完成项。
 7. 运行态：若本轮有页面/壳/组件改动，是否有重启服务后真页面验证的证据。
-8. 收尾：运行 `node platform/quality/J06_scripts/脚本/检查全部.mjs --quiet`（必要时 `--fix` 后重跑）；不通过项按治理流程开干净分支修复并复验，只有复验通过才报完成。
+8. 收尾：运行 `node kaiwu.mjs check`（L1 局部，必要时 `node kaiwu.mjs check --scope A10`）；不通过项按治理流程开干净分支修复并复验，只有复验通过才报完成。全量由显式 `node kaiwu.mjs verify --full` 或独立 workflow 执行。
 
 ## 与其他技能的关系
 

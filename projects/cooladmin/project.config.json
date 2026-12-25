@@ -1,0 +1,7 @@
+{
+  "schema": "kaiwu.project-config/1",
+  "project": "cooladmin",
+  "maturity": "reference",
+  "role": "A10 外观套与权限内核内化验证/演示（未确认商业产品方向）",
+  "consumerSide": "frontend"
+}

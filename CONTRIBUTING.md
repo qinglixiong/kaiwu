@@ -2,13 +2,16 @@
 
 感谢你来。这份文件很短，但它决定了这个项目能不能长期活下去，请花三分钟读完再提第一个 PR。
 
-## 一、先跑通，再提交
+## 一、按变更范围验证，再提交
 
 ```bash
-node platform/quality/J06_scripts/脚本/检查全部.mjs
+node kaiwu.mjs check                       # L1 默认：核心不变量 + 按变更范围命中的局部检查
+node kaiwu.mjs check --project storefront  # 只检查指定项目
+node kaiwu.mjs verify --integration        # L2 跨模块/契约集成（可 --async 异步）
+node kaiwu.mjs verify --full               # L3 全量，仅阶段性验收显式执行
 ```
 
-全部绿灯（当前 99 项，以实际输出为准）才允许提交。改了受管内容必须重建产物，否则门禁会拦。格式立场：不引入 Prettier/ESLint，由书写规范门禁（`检查书写规范.mjs` 的 R-FMT-01 等）守住极简格式。**不要提交任何密钥**——仓库里有专门的扫描门禁，命中即红灯。
+提交前钩子只做 L0 秒级检查（暂存文件密钥扫描 + JS 语法）；不需要、也不应为了普通提交跑 145 项全量门禁或七个项目全量测试。改了受管生成物时显式跑 `node kaiwu.mjs check --scope tooling` 或 `node platform/delivery/I01_build/build-all.mjs` 重建。格式立场：不引入 Prettier/ESLint；**不要提交任何密钥**——提交钩子与 L0/L3 门禁都会扫描，命中即红灯。
 
 ## 二、贡献授权条款（CLA，提交 PR 即视为同意）
 

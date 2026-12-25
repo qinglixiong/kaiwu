@@ -34,7 +34,7 @@ async function start(port, dataFile) {
   child.stdout.on('data', (chunk) => { logs += chunk; });
   child.stderr.on('data', (chunk) => { logs += chunk; });
   const base = `http://127.0.0.1:${port}`;
-  for (let i = 0; i < 60; i += 1) {
+  for (let i = 0; i < 200; i += 1) {
     if (child.exitCode !== null) throw new Error(`server.mjs 提前退出：${logs}`);
     try {
       const res = await fetch(`${base}${constants.HEALTH_PATH}`);

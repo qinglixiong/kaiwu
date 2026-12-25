@@ -1,0 +1,22 @@
+{
+  "provenanceFormat": "kaiwu-copy-asset/1",
+  "asset": "input",
+  "version": "0.1.0",
+  "date": "2026-12-25",
+  "source": "platform/frontend/components/input",
+  "sha256": "bad462e1691cbb65c697dd14f7943245d82da891aa657350c63251043f5b0a04",
+  "side": "frontend",
+  "bucket": "frontend",
+  "kind": "components",
+  "files": 10,
+  "contractTests": [
+    "tests/component.test.mjs",
+    "tests/uninstall.test.mjs"
+  ],
+  "admission": {
+    "versioned": true,
+    "contractSurface": true,
+    "removable": true
+  },
+  "upgrade": "explicit-sync"
+}

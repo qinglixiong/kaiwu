@@ -1,6 +1,8 @@
 {
   "schema": "kaiwu.project-config/1",
   "project": "storefront",
+  "maturity": "reference",
+  "role": "项目自治与能力资产消费黄金样板；运营基线验证对象（未确认商业产品方向，无生产部署）",
   "consumerSide": "frontend",
   "targetTier": "G6",
   "adapterBindings": {

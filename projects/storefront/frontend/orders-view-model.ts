@@ -3,9 +3,10 @@
  */
 import CONSTANTS from '../contracts/constants.json' with { type: 'json' };
 import type { Order, OrderStatus, UserInfo } from '../contracts/types.d.ts';
-import type { OrderStats, OrdersViewModel } from './types.d.ts';
+import type { OrdersTableState, OrderStats, OrdersViewModel } from './types.d.ts';
 
 export interface OrdersOptions {
+  readonly tableState?: OrdersTableState;
   readonly statusFilter?: OrderStatus | '';
   readonly keyword?: string;
   readonly canWrite?: boolean;
@@ -63,6 +64,7 @@ export function createOrdersViewModel(orders: readonly Order[], options: OrdersO
   const editing = options.editingId ? rows.find((row) => row.id === options.editingId) ?? null : null;
   const canWrite = options.canWrite ?? false;
   return {
+    tableState: options.tableState ?? {},
     title: CONSTANTS.ORDERS_TITLE,
     description: '订单增删改、状态流转与筛选；可按客户、订单号或备注搜索。',
     orders: rows,

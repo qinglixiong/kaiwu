@@ -32,7 +32,14 @@ export interface CatalogViewModel {
   readonly backend: string;
 }
 
+export interface OrdersTableState {
+  readonly sorting?: Array<{ field: string; dir: 'asc' | 'desc' }>;
+  readonly pagination?: { pageIndex: number; pageSize: number };
+  readonly rowSelection?: { mode?: 'single' | 'multiple'; selectedKeys?: string[]; anchorKey?: string | null };
+}
+
 export interface OrdersViewModel {
+  readonly tableState: OrdersTableState;
   readonly title: string;
   readonly description: string;
   readonly orders: readonly Order[];
@@ -55,6 +62,7 @@ export interface ElementLike {
 
 export interface EventLike {
   target: { value?: string; dataset?: Record<string, string | undefined>; matches?: (selector: string) => boolean; closest?: (selector: string) => ElementLike | null } | null;
+  shiftKey?: boolean;
   preventDefault(): void;
 }
 

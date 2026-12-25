@@ -13,7 +13,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { Toast } from '../src/toast.ts';
 import { createToastController } from '../src/controller.ts';
-import { toastActions, toastReducer } from '../src/state.ts';
+import { toastActions, toastReducer, createAutoDismiss, createToastManager } from '../src/state.ts';
 
 describe('toast 契约测试', () => {
   it('普通语调使用 status/polite，危险语调使用 alert/assertive', () => {
@@ -48,5 +48,47 @@ describe('toast 契约测试', () => {
     assert.deepEqual(toastReducer(undefined, toastActions.close()), { open: false });
     assert.deepEqual(toastReducer({ open: false }, toastActions.open()), { open: true });
     assert.deepEqual(toastReducer({ open: true }, toastActions.sync(false)), { open: false });
+  });
+  it('自动消失：可注入计时器触发 timeout 关闭，cancel 可撤销', () => {
+    let timer = null;
+    const timers = { setTimeout: (fn) => { timer = fn; return 1; }, clearTimeout: () => { timer = null; } };
+    const reasons = [];
+    const ctrl = createToastController({ onClose: (e) => reasons.push(e.reason) });
+    const cancel = createAutoDismiss((ev) => ctrl.dispatch(ev), 3000, timers);
+    assert.ok(timer);
+    timer();
+    assert.deepEqual(reasons, ['timeout']);
+    assert.equal(ctrl.getState().open, false);
+    const ctrl2 = createToastController();
+    createAutoDismiss((ev) => ctrl2.dispatch(ev), 3000, timers);
+    cancel();
+    assert.equal(ctrl2.getState().open, true);
+  });
+  it('多实例：默认不堆叠（maxVisible=1），可配置并存并逐个关闭', () => {
+    const single = createToastManager({ createController: (props) => createToastController(props) });
+    single.push({ title: '第一条' });
+    assert.equal(single.list().length, 1);
+    single.push({ title: '第二条' });
+    assert.equal(single.list().length, 1);
+    assert.equal(single.dismiss('toast-2', 'api'), true);
+    assert.equal(single.list().length, 0);
+    const multi = createToastManager({ maxVisible: 3, createController: (props) => createToastController(props) });
+    const a = multi.push({ title: 'A' });
+    const b = multi.push({ title: 'B' });
+    assert.equal(multi.list().length, 2);
+    assert.equal(a.controller.getState().open, true);
+    assert.equal(b.controller.getState().open, true);
+    multi.dismiss(a.id, 'api');
+    assert.equal(a.controller.getState().open, false);
+    assert.equal(b.controller.getState().open, true, '多实例关闭互不干扰');
+  });
+  it('事件委托：关闭按钮 onClose 回调与 data-state 语义', () => {
+    const seen = [];
+    const node = Toast({ title: '保存', onClose: (e) => seen.push(e) }, '已完成');
+    const close = node.children.find((c) => c && c.props?.class === 'toast__close');
+    close.props.onClick();
+    assert.equal(node.props['data-state'], 'open');
+    assert.equal(close.props['aria-label'], '关闭 保存');
+    void seen;
   });
 });

@@ -18,3 +18,25 @@ export declare const toastActions: {
   close(): { type: 'toast/close' }; open(): { type: 'toast/open' };
   sync(open: boolean): { type: 'toast/sync'; open: boolean };
 };
+export interface ToastTimers {
+  setTimeout?: (fn: () => void, ms: number) => unknown;
+  clearTimeout?: (handle: unknown) => void;
+}
+export declare function createAutoDismiss(
+  dispatch: (event: { type: string; reason?: string }) => boolean,
+  ms: number,
+  timers?: ToastTimers,
+): () => void;
+export declare function createToastManager(options?: ToastTimers & {
+  maxVisible?: number;
+  autoDismissMs?: number;
+  createController?: (props: Record<string, unknown>) => {
+    getState(): ToastState;
+    dispatch(event: { type: string; reason?: string }): boolean;
+    destroy(): void;
+  };
+}): {
+  push(props?: Record<string, unknown>): { id: string; controller: { getState(): ToastState; dispatch(event: { type: string; reason?: string }): boolean; destroy(): void }; cancel: () => void };
+  dismiss(id: string, reason?: string): boolean;
+  list(): Array<{ id: string; state: ToastState }>;
+};

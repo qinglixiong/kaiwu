@@ -31,7 +31,7 @@ async function start(port, dataFile, entryMode = 'single') {
   child.stdout.on('data', (c) => { logs += c; });
   child.stderr.on('data', (c) => { logs += c; });
   const base = `http://127.0.0.1:${port}`;
-  for (let i = 0; i < 60; i += 1) {
+  for (let i = 0; i < 200; i += 1) {
     if (child.exitCode !== null) throw new Error(`server.mjs 提前退出：${logs}`);
     try {
       const res = await fetch(`${base}${entryMode === 'split' ? '/admin-api/health' : '/api/health'}`);

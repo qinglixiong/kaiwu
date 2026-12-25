@@ -1,15 +1,19 @@
 #!/usr/bin/env node
-// 统一检查入口：一条命令跑完全部门禁
-// 用法：node quality/J06_scripts/脚本/检查全部.mjs [--status] [--quiet] [--fix] [--fast]
-//   --status  额外把逐项结果写成派生项目 out/status.json，供验收台显示层状态
-//   --quiet   只打印失败项与总结（提交钩子用：正常提交不刷屏）
-//   --fix     先按登记重跑全部生成器（派生物 + 验收台产物），再检查：改完源不用手动重建
-//   --fast    只跑秒级结构/文档/密钥/流水线子集（pre-commit 用）；全量每批手动一次＋CI 干净检出兜底
-//   --affected      手动快检：结构全量＋只跑受影响层的测试（受影响映射.mjs 算反向依赖闭包）
-//   --affected-tests 在现有集合上附加受影响测试（pre-commit 快子集用）；共享源改动=global 全跑
-//   --async    非阻塞投递：立即返回（不跑检查），把本次请求入队（同工作树指纹防抖合并）
-//   --drain    消费队列中最近一条未完成请求，执行实际检查并写结果文件（可由钩子/调度器触发）
-//   --status-report 秒级读最近一次异步结果与预算告警，不执行任何检查
+// 分层质量门入口（L0/L1/L2/L3）：默认只跑 L0 核心不变量 + 按变更范围命中的局部检查，
+//   L3 全量必须显式传 --full / full / verify-full，不再作为普通开发与提交的默认行为。
+// 用法：node quality/J06_scripts/脚本/检查全部.mjs [模式] [选项]
+//   默认（无模式）  L1 局部：核心不变量 + 分类/受影响层/指定项目的检查（几十秒内）
+//   --fast         L0 快子集：目录/依赖方向/密钥/软件目录/资产凭证等秒级项
+//   --integration  L2 集成：受影响层＋反向依赖消费者＋契约/安全/项目集成（可配 --async）
+//   --full         L3 全量：登记的全部步骤（CI=true 追加重型项），阶段性验收显式执行
+//   --project <id> 只检查指定项目（不检查其他项目）
+//   --scope <范围> 只检查指定层码/分类（如 A01、security、contract、docs、tooling、ci）
+//   --since <ref>  以 git diff <ref>...HEAD 计算变更范围（PR 用；--pr 读 GITHUB_BASE_REF）
+//   --only=<词>    按名称精确筛选登记步骤（调试用）
+//   --status       把逐项结果写成 platform/.local/status.json，供验收台显示层状态
+//   --quiet        只打印失败项与总结（提交钩子用：正常提交不刷屏）
+//   --fix          先按登记重跑生成器再检查（仅显式要求时重建，默认不重建）
+//   --async / --drain / --status-report  非阻塞投递、消费队列、读最近结果
 //   并行：各门禁互不写共享文件（--fix 的重建在检查前串行完成），故无依赖者并发跑（池 6，KAIWU_POOL 可调），
 //   结果按登记序汇总；单项失败不影响其余项跑完，一次给全结论。
 //   流式：进度逐项实时打到 stderr（▶ 开始 / ✓✗ 结束带耗时），慢项每 10s 一行心跳（KAIWU_HEARTBEAT_MS 可调），
@@ -31,6 +35,18 @@ const timingMode = process.argv.includes('--timing');
 const onlyArg = process.argv.find((a) => a.startsWith('--only='));
 const fixFirst = process.argv.includes('--fix');
 const fastMode = process.argv.includes('--fast');
+const fullMode = ['--full', '--verify-full', 'full', 'verify-full'].some((a) => process.argv.includes(a));
+const integrationMode = process.argv.includes('--integration');
+const flagVal = (name) => {
+  const eq = process.argv.find((a) => a.startsWith(`--${name}=`));
+  if (eq) return eq.slice(name.length + 3);
+  const i = process.argv.indexOf(`--${name}`);
+  return i >= 0 && process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? process.argv[i + 1] : null;
+};
+const projectArg = flagVal('project');
+const scopeArg = flagVal('scope');
+const sinceArg = flagVal('since') || (process.argv.includes('--pr') ? (process.env.GITHUB_BASE_REF ? `origin/${process.env.GITHUB_BASE_REF}` : 'HEAD~1') : null);
+const filesArg = flagVal('files');
 const BUILD_DIR = 'delivery/I01_build';
 
 /* 运行预算与并发参数（必须早于 rebuild/受影响映射使用，避免 TDZ）
@@ -89,7 +105,7 @@ const steps = [
   ['系统依赖双向对账（R-ARCH-15）', ['governance/J03_rules/门禁/检查系统依赖对账.mjs'], '*'],
   ['单一承载登记', ['governance/J03_rules/门禁/检查承载点.mjs'], '*'],
   ['业务装配套安全默认', ['governance/J03_rules/门禁/检查业务装配套.mjs'], '*'],
-  ['项目自有质量门（全部项目）', ['tools/check-projects.mjs'], '*'],
+  ['项目自有质量门（全部项目）', ['tools/check-projects.mjs', '--all'], '*'],
   ['能力资产目录与项目副本一致', ['tools/check-gate.mjs'], '*'],
   ['工具链与模板自测', ['tools/self-test.mjs'], 'J06'],
   /* --json：本项产出结构化层结构，收尾按摘要打印，--status 复用同一次结果（不再二次 spawnSync 重跑） */
@@ -173,7 +189,7 @@ const steps = [
   ['D04 值对象层内测试', ['--test', 'resource-engine/D04_value_object/tests/value-object.test.mjs', 'resource-engine/D04_value_object/tests/query-kernel.test.mjs'], 'D04'],
   ['D06 不变量层内测试', ['--test', 'resource-engine/D06_invariant/tests/invariant.test.mjs', 'resource-engine/D06_invariant/tests/optimistic-concurrency.test.mjs', 'resource-engine/D06_invariant/tests/state-machine.test.mjs'], 'D06'],
   ['D09 权限策略内核层内测试', ['--test', 'iam/D09_policy/tests/policy-kernel.test.mjs', 'iam/D09_policy/tests/menu-model.test.mjs', 'iam/D09_policy/tests/data-scope.test.mjs', 'iam/D09_policy/tests/scaffold-permission.test.mjs', 'iam/D09_policy/tests/permission-set-equivalence.test.mjs', 'iam/D09_policy/tests/tenant-scope.test.mjs'], 'D09'],
-  ['项目端到端测试（全部标准项目）', ['--test', '../projects/cockpit/tests/cockpit.test.mjs', '../projects/cockpit/tests/help.test.mjs', '../projects/crud-kit/tests/mount.test.mjs', '../projects/storefront/tests/storefront.test.mjs', '../projects/storefront/tests/backend-switch.test.mjs', '../projects/admin-demo/tests/admin-demo.test.mjs', '../projects/admin-scaffold/tests/app.test.mjs', '../projects/admin-scaffold/tests/log-view.test.mjs', '../projects/cooladmin/tests/permission.test.mjs', '../projects/console/tests/console.test.mjs'], 'C05'],
+  ['项目端到端测试（全部标准项目）', ['--test', '../projects/cockpit/tests/contract.test.mjs', '../projects/cockpit/tests/e2e.test.mjs', '../projects/crud-kit/tests/contract.test.mjs', '../projects/crud-kit/tests/e2e.test.mjs', '../projects/storefront/tests/contract.test.mjs', '../projects/storefront/tests/e2e.test.mjs', '../projects/storefront/tests/backend-switch.test.mjs', '../projects/storefront/tests/table-consumption.test.mjs', '../projects/storefront/tests/capability-assets.test.mjs', '../projects/admin-demo/tests/contract.test.mjs', '../projects/admin-demo/tests/e2e.test.mjs', '../projects/admin-scaffold/tests/contract.test.mjs', '../projects/admin-scaffold/tests/e2e.test.mjs', '../projects/cooladmin/tests/contract.test.mjs', '../projects/cooladmin/tests/e2e.test.mjs', '../projects/console/tests/contract.test.mjs', '../projects/console/tests/e2e.test.mjs'], 'C05'],
   ['D01 领域服务层内测试', ['--test', 'resource-engine/D01_service/tests/codegen.test.mjs', 'resource-engine/D01_service/tests/log-stats.test.mjs', 'resource-engine/D01_service/tests/crud-rules.test.mjs', 'resource-engine/D01_service/tests/crud-kit-rules.test.mjs', 'resource-engine/D01_service/tests/crud-csv.test.mjs', 'resource-engine/D01_service/tests/automation-rules.test.mjs', 'resource-engine/D01_service/tests/data-policy-report.test.mjs', 'resource-engine/D01_service/tests/ai-rules.test.mjs'], 'D01'],
   ['C01 应用服务层内测试', ['--test', 'resource-engine/C01_service/tests/service.test.mjs', 'resource-engine/C01_service/tests/crud-kit.test.mjs', 'resource-engine/C01_service/tests/crud-kit-v2.test.mjs', 'resource-engine/C01_service/tests/crud-kit-s28.test.mjs', 'resource-engine/C01_service/tests/use-case-kit.test.mjs', 'resource-engine/C01_service/tests/approvals.test.mjs', 'resource-engine/C01_service/tests/data-ops-report-jobs.test.mjs', 'resource-engine/C01_service/tests/ai-ops-tenant.test.mjs'], 'C01'],
   ['C04 调度层内测试', ['--test', 'host/C04_scheduler/tests/cron.test.mjs', 'host/C04_scheduler/tests/scheduler.test.mjs'], 'C04'],
@@ -312,47 +328,135 @@ if (fixFirst) rebuild();
 const ADVISORY_NAMES = new Set([
   '系统依赖双向对账（R-ARCH-15）',
 ]);
+/* D 类（暂缓/观察：历史基线漂移、成熟度未到、过早生产级要求）在 L1/L2 只报告不阻断，
+   L3 全量仍按原严格口径阻断；分类单一真源在 门禁元数据.json gateClassification。 */
+const DEFERRED_NAMES = (() => {
+  try {
+    const meta = JSON.parse(fs.readFileSync(path.join(root, 'governance/J03_rules/门禁元数据.json'), 'utf8'));
+    return new Set((meta.gateClassification?.steps || []).filter((s) => s.category === 'D').map((s) => s.name));
+  } catch { return new Set(); }
+})();
+const isAdvisory = (name) => ADVISORY_NAMES.has(name) || (!fullMode && DEFERRED_NAMES.has(name));
 
-/* 手动快子集（--fast）：仅核心架构 L1 不变量；本地提交门走 --staged，不依赖本集合 */
+/* L0 核心不变量：任何开发任务都需要的秒级安全/架构底线（不跑业务项目测试） */
 const FAST_NAMES = new Set([
-  '目录结构', '项目层与统一装配', '依赖方向与内核纯性', '密钥不入库', '软件目录（15 系统·83 层归位）', '真实依赖图（系统间实况=声明）',
+  '目录结构', '项目层与统一装配', '依赖方向与内核纯性', '密钥不入库',
+  '软件目录（15 系统·83 层归位）', '真实依赖图（系统间实况=声明）',
   '准入定义封闭门禁（R-ADM-01）', '能力资产目录与项目副本一致',
 ]);
 
-/* 产物可复现（干净检出）只对「已提交树」有意义：pre-commit 面对的是含未提交编辑的工作树，
-   干净检出必然不一致，属时机错误。故 pre-commit（KAIWU_PRECOMMIT=1）跳过该项，CI 对已提交树严格跑。 */
-let activeSteps = process.env.KAIWU_PRECOMMIT ? steps.filter(([n]) => n !== '产物可复现') : steps;
-if (fastMode) activeSteps = activeSteps.filter(([n]) => FAST_NAMES.has(n));
+/* 全项目阻塞步骤只在 L3 全量出现；L1/L2 一律用单项目动态步骤替代 */
+const FULL_ONLY_STEPS = new Set([
+  '项目自有质量门（全部项目）', '项目端到端测试（全部标准项目）', '业务装配套试点示例端到端',
+]);
 
-/* affected（Turborepo/Nx 同思路）：测试只跑受影响层＋其反向依赖者；共享源改动=global 全跑。
-   --affected＝手动快检（结构全量＋受影响测试）；--affected-tests＝在现有集合上附加受影响测试（钩子用）。
-   CI 不受影响，仍全量兜底。 */
+/* 分类 → 步骤名：文档/CI 变更不触发业务测试；契约变更只触发真实消费者；安全变更强制安全验证 */
+const CATEGORY_STEPS = {
+  'governance-doc': ['文档链接与白名单', '活文档落地（地图·骨架·契约·生成物）'],
+  'governance-rule': ['规则与门禁可追溯', '度量标准与门禁设计口径（R-GOV-27）', '帮助一致性（R-HELP-01）', '脚本可用性', '准入定义封闭门禁（R-ADM-01）'],
+  'ci-workflow': ['流水线单一', '脚本可用性', '帮助一致性（R-HELP-01）', '部署清单合规'],
+  'root-config': ['平台依赖锁一致性测试', '真实依赖图（系统间实况=声明）', '软件目录（15 系统·83 层归位）'],
+  'tooling': ['工具链与模板自测', '脚本可用性', '构建脚本登记', '帮助一致性（R-HELP-01）'],
+  'shared-contract': ['运行时可移植三形态契约测试（R-PORT-02）', '安全投影契约测试（R-SEC-03）', 'B07 资源契约与协议层内测试', 'D08 声明式契约层内测试'],
+  'security-sensitive': ['密钥不入库', '业务装配套安全默认', '可移植红线静态门禁（R-PORT-01）', 'H04 安全层内测试', 'D09 权限策略内核层内测试', 'F04 认证授权层内测试', '安全投影契约测试（R-SEC-03）', '原生控件残留'],
+};
+const SCOPE_ALIASES = {
+  security: 'security-sensitive', contract: 'shared-contract', docs: 'governance-doc',
+  doc: 'governance-doc', tooling: 'tooling', tool: 'tooling', ci: 'ci-workflow',
+  governance: 'governance-rule', rule: 'governance-rule', config: 'root-config',
+};
+
+const byName = new Map(steps.map((s) => [s[0], s]));
+const byLayer = new Map();
+for (const s of steps) {
+  if (s[2] === '*') continue;
+  if (!byLayer.has(s[2])) byLayer.set(s[2], []);
+  byLayer.get(s[2]).push(s);
+}
+const projectStepsFor = (ids) => {
+  const out = [];
+  for (const id of ids) {
+    out.push([`项目自有质量门（${id}）`, ['tools/check-projects.mjs', id], '*']);
+    const dir = path.join(REPO_ROOT, 'projects', id, 'tests');
+    if (fs.existsSync(dir)) {
+      const files = fs.readdirSync(dir).filter((f) => f.endsWith('.test.mjs') && f !== 'contract.test.mjs').sort()
+        .map((f) => `../projects/${id}/tests/${f}`);
+      if (files.length) out.push([`项目端到端测试（${id}）`, ['--test', ...files], '*']);
+    }
+  }
+  return out;
+};
+
 const affectedMode = process.argv.includes('--affected');
 const affectedTests = process.argv.includes('--affected-tests');
 let amap = null;
-if (affectedMode || affectedTests) {
-  const r = spawnSync(process.execPath, [path.join(root, 'quality/J06_scripts/脚本/受影响映射.mjs'), affectedTests ? '--staged' : '--worktree', '--json'], { cwd: root, encoding: 'utf8', timeout: STEP_TIMEOUT });
+if (!fullMode && !fastMode) {
+  const mapArgs = filesArg ? ['--files', filesArg] : [affectedTests ? '--staged' : sinceArg ? '--since' : '--worktree'];
+  if (sinceArg && !filesArg) mapArgs.push(sinceArg);
+  mapArgs.push('--json');
+  const r = spawnSync(process.execPath, [path.join(root, 'quality/J06_scripts/脚本/受影响映射.mjs'), ...mapArgs], { cwd: root, encoding: 'utf8', timeout: STEP_TIMEOUT });
   try { amap = JSON.parse(r.stdout); } catch { amap = null; }
-  if (!amap) { console.error('! 受影响映射取不到，退回全量测试'); amap = { global: true, layers: [] }; }
+  if (!amap) { console.error('✗ 受影响映射取不到，停止以防误跑全量'); process.exit(2); }
 }
-const isTest = (s) => s[1][0] === '--test';
-const testWanted = (s) => !amap || amap.global || amap.layers.includes(s[2]);
-if (affectedMode) activeSteps = activeSteps.filter((s) => !isTest(s) || testWanted(s));
-if (affectedTests) {
-  const extra = steps.filter((s) => isTest(s) && testWanted(s) && !activeSteps.some((a) => a[0] === s[0]));
+
+const selected = new Map();
+const addStep = (s) => { if (s && !FULL_ONLY_STEPS.has(s[0])) selected.set(s[0], s); };
+if (!projectArg && !scopeArg) for (const name of FAST_NAMES) addStep(byName.get(name));
+
+/* --project <id>：只检查指定项目，不检查其他六个项目，也不触发平台全量结构脚本 */
+if (projectArg) {
+  for (const s of projectStepsFor([projectArg])) selected.set(s[0], s);
+} else if (scopeArg) {
+  const scope = SCOPE_ALIASES[scopeArg] || scopeArg;
+  const sc = scope.toUpperCase();
+  if (/^[A-J]\d{2}$/.test(sc)) {
+    for (const s of byLayer.get(sc) || []) addStep(s);
+    for (const cat of amap?.categories || []) for (const n of CATEGORY_STEPS[cat] || []) addStep(byName.get(n));
+    for (const s of projectStepsFor(amap?.projects || [])) selected.set(s[0], s);
+  } else if (CATEGORY_STEPS[scope]) {
+    for (const n of CATEGORY_STEPS[scope]) addStep(byName.get(n));
+    if (scope === 'shared-contract') {
+      for (const L of amap?.layers || []) for (const s of byLayer.get(L) || []) if (/契约|contract/i.test(s[0])) addStep(s);
+    }
+  } else {
+    console.error(`✗ 未知 --scope：${scopeArg}（可用：A-J 层码 或 ${Object.keys(SCOPE_ALIASES).join('/')}）`);
+    process.exit(2);
+  }
+} else {
+  /* 默认 L1 / --integration L2：按受影响映射的分类、层与项目精准选择 */
+  for (const cat of amap?.categories || []) {
+    for (const n of CATEGORY_STEPS[cat] || []) addStep(byName.get(n));
+  }
+  for (const L of amap?.layers || []) for (const s of byLayer.get(L) || []) addStep(s);
+  for (const s of projectStepsFor(amap?.projects || [])) selected.set(s[0], s);
+  if (integrationMode) {
+    /* 集成验证额外覆盖受影响层的反向依赖消费者与契约测试，仍不跑无关项目全量 */
+    for (const cat of amap?.categories || []) {
+      if (cat === 'shared-contract' || cat === 'security-sensitive') {
+        for (const L of amap.layers || []) for (const s of byLayer.get(L) || []) if (/契约|contract/i.test(s[0])) addStep(s);
+      }
+    }
+  }
+}
+
+let activeSteps = process.env.KAIWU_PRECOMMIT ? [...selected.values()].filter(([n]) => n !== '产物可复现') : [...selected.values()];
+if (fastMode) activeSteps = steps.filter(([n]) => FAST_NAMES.has(n));
+if (fullMode) activeSteps = process.env.KAIWU_PRECOMMIT ? steps.filter(([n]) => n !== '产物可复现') : steps;
+if (affectedTests && amap) {
+  const extra = steps.filter((s) => s[1][0] === '--test' && (amap.global || amap.layers.includes(s[2])) && !activeSteps.some((a) => a[0] === s[0]));
   activeSteps = activeSteps.concat(extra);
 }
-if (amap && !quiet) console.log(`受影响：${amap.global ? 'global（共享源改动）' : amap.layers.join(', ') || '无层'}；测试按此过滤`);
 if (onlyArg) {
   const terms = onlyArg.slice('--only='.length).split(',').map((s) => s.trim()).filter(Boolean);
-  activeSteps = activeSteps.filter((s) => terms.some((t) => s[0].includes(t)));
+  activeSteps = steps.filter((s) => terms.some((t) => s[0].includes(t)));
   if (!activeSteps.length) { console.error(`--only 未匹配到任何门禁项：${terms.join('、')}`); process.exit(1); }
 }
 
-/* 整树构建重型测试：CI 自动全跑（发布信用不降）；本地默认跳过，可 --heavy 手动强跑 */
-if ((process.env.CI && process.env.CI !== 'false') || process.argv.includes('--heavy')) activeSteps = activeSteps.concat(CI_HEAVY_STEPS);
-/* 体量/风格启发式（--heuristics）：行数代理复杂度、间距字号等已知误报项默认不进全量，按需手动跑 */
+/* 整树构建重型测试：仅 L3 全量且 CI=true 或 --heavy 时追加；局部/集成模式绝不隐式触发 */
+if (fullMode && ((process.env.CI && process.env.CI !== 'false') || process.argv.includes('--heavy'))) activeSteps = activeSteps.concat(CI_HEAVY_STEPS);
+/* 体量/风格启发式（--heuristics）：只报告、不进默认范围 */
 if (process.argv.includes('--heuristics')) activeSteps = activeSteps.concat(HEURISTIC_STEPS);
+if (amap && !quiet) console.log(`受影响映射：${amap.categories.join(', ') || '无分类'}；项目 ${amap.projects.join(', ') || '无'}；层 ${amap.layers.join(', ') || '无'}；命中 ${activeSteps.length} 项`);
 
 const total = activeSteps.length;
 
@@ -404,9 +508,8 @@ const runOne = (args, env = null, name = '') => new Promise((resolve) => {
 const timingsFile = path.join(path.resolve(root, '..'), '.local/check-timings.json');
 let prevTimings = {};
 try { prevTimings = JSON.parse(fs.readFileSync(timingsFile, 'utf8')) || {}; } catch { prevTimings = {}; }
-/* 去重前置（单一真源）：build-all --check 就是「全部生成物比对」的唯一一次真实重算；
-   验收台 --strict 内部还会再起一遍 derived-project build --check（同命令、同输入）。先跑它，
-   通过后把结论经 env 下传，验收台跳过重复比对；失败时不传，验收台照常自查。 */
+/* 去重前置（单一真源）：build-all --check 是「全部生成物比对」的唯一一次真实重算，先串行跑；
+   退役的 derived-project 去重开关已随 ADR-0066 清理，不再向下传无消费者的 env。 */
 const BUILD_ALL_CHECK_NAME = '派生产物一致（I01 生成器包）';
 const precheckIdx = activeSteps.findIndex(([n]) => n === BUILD_ALL_CHECK_NAME);
 const dispatchOrder = activeSteps
@@ -428,10 +531,8 @@ if (precheckIdx >= 0) {
   running.delete(precheckIdx);
   results[precheckIdx] = { name, ok, layer, out: r.out, err: r.err, ms, brokerErrors: r.brokerErrors };
   progressWrite(`${ok ? '✓' : '✗'} [${++finished}/${total}] ${name} ${elapsed(ms)}`);
-  if (!ok && !ADVISORY_NAMES.has(name)) failed++;
+  if (!ok && !isAdvisory(name)) failed++;
 }
-const stepEnv = results[precheckIdx]?.ok ? { KAIWU_DERIVED_PRECHECKED: '1' } : null;
-
 async function worker() {
   while (cursor < dispatchOrder.length) {
     const i = dispatchOrder[cursor++];
@@ -439,12 +540,12 @@ async function worker() {
     const stepStartedAt = Date.now();
     running.set(i, { name, startedAt: stepStartedAt });
     progressWrite(`▶ [${++begun}/${total}] ${name}`);
-    const r = await runOne(args, stepEnv, name);
+    const r = await runOne(args, null, name);
     const ok = r.code === 0;
     const ms = Date.now() - stepStartedAt;
     running.delete(i);
     results[i] = { name, ok, layer, out: r.out, err: r.err, ms, brokerErrors: r.brokerErrors };
-    const advisory = ADVISORY_NAMES.has(name);
+    const advisory = isAdvisory(name);
     progressWrite(`${ok ? '✓' : advisory ? '!' : '✗'} [${++finished}/${total}] ${name} ${elapsed(ms)}`);
     if (!ok && !advisory) failed++;
     if (!quiet) console.log(`  [${i + 1}/${activeSteps.length}] ${ok ? '✓' : '✗'} ${name}（${(r.ms / 1000).toFixed(1)}s）`);
@@ -481,7 +582,7 @@ const doneResults = results.filter(Boolean);
 const overSoft = doneResults.filter((s) => s.ms > SOFT_STEP_MS);
 const brokerErrors = doneResults.reduce((a, s) => a + (s.brokerErrors || 0), 0);
 const overTotal = totalMs > SOFT_TOTAL_MS;
-const mode = fastMode ? 'fast' : onlyArg ? 'only' : affectedMode ? 'affected' : 'full';
+const mode = fastMode ? 'L0-fast' : fullMode ? 'L3-full' : integrationMode ? 'L2-integration' : projectArg ? 'L1-project' : scopeArg ? 'L1-scope' : onlyArg ? 'only' : 'L1-local';
 
 /* 自监控遥测：每次运行追加一行结构化记录（.local/metrics 不入 Git，沿用 start-project.jsonl 范式） */
 const metricsFile = path.join(REPO_ROOT, '.local/metrics/gate-runs.jsonl');
@@ -520,7 +621,7 @@ for (const s of results) {
     if (st) printStructure(st);
     else if (s.out.trim()) console.log(s.out.trim());
   }
-  if (!s.ok && ADVISORY_NAMES.has(s.name)) {
+  if (!s.ok && isAdvisory(s.name)) {
     console.error(`! [建议·不阻断] ${s.name} 未达标（仅报告）：`);
     const tail = (s.err || s.out).trim().split('\n').slice(-5).join('\n');
     if (tail) console.error(tail);
@@ -620,6 +721,7 @@ if (writeStatus && !fastMode) {
     const p = (n) => String(n).padStart(2, '0');
     return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
   })(),
+    mode,
     summary: { total: activeSteps.length, passed: activeSteps.length - failed, failed },
     global: results.filter((s) => s.layer === '*').map((s) => ({ name: s.name, ok: s.ok })),
     layers,
@@ -632,8 +734,8 @@ if (writeStatus && !fastMode) {
   console.log(`\n已写出检查状态：${path.relative(statusRepoRoot, out)}`);
 }
 
-const advisoryBad = results.filter((s) => s && !s.ok && ADVISORY_NAMES.has(s.name)).length;
-const suffix = `${fastMode ? '（快子集）' : ''}${advisoryBad ? `（另 ${advisoryBad} 项建议项未达标，不阻断）` : ''}`;
+const advisoryBad = results.filter((s) => s && !s.ok && isAdvisory(s.name)).length;
+const suffix = `（${mode}）${advisoryBad ? `（另 ${advisoryBad} 项建议项未达标，不阻断）` : ''}`;
 if (failed) {
   console.error(`\n统一检查失败：${failed}/${activeSteps.length} 项未通过${suffix} · 用时 ${wall}`);
   process.exit(1);

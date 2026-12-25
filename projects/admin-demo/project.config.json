@@ -1,0 +1,7 @@
+{
+  "schema": "kaiwu.project-config/1",
+  "project": "admin-demo",
+  "maturity": "reference",
+  "role": "RBAC 权限内核最小演示与教学样板（未确认商业产品方向）",
+  "consumerSide": "frontend"
+}

@@ -227,7 +227,7 @@ export function runNewCommand({ args, defaultRoot, scaffoldProjectFromTemplate, 
     console.log(`  目录：${pathMod.relative(repoRoot, out.dir) || out.dir}`);
     console.log('下一步：');
     console.log('  1. 跑模板与项目测试：node --test projects/' + id + '/tests/' + id + '.test.mjs');
-    console.log('  2. 跑门禁：node platform/quality/J06_scripts/脚本/检查全部.mjs --quiet');
+    console.log('  2. 跑局部检查：node kaiwu.mjs check --project ' + id);
     console.log('  3. 启动：node 启动.mjs（浏览器打开项目入口）');
     return { id, template: out.template, dir: out.dir, files: out.files };
   }
@@ -236,7 +236,7 @@ export function runNewCommand({ args, defaultRoot, scaffoldProjectFromTemplate, 
     order: flags.order === undefined ? 90 : Number(flags.order), icon: flags.icon || 'grid',
   });
   console.log(`✓ 已创建项目 projects/${id}（${built.manifest.title}），systems=${built.manifest.systems.join(', ')}`);
-  console.log('下一步：node platform/quality/J06_scripts/脚本/检查全部.mjs --quiet；node 启动.mjs');
+  console.log('下一步：node kaiwu.mjs check --project ' + built.id + '；node 启动.mjs');
   return built;
 }
 
@@ -299,7 +299,7 @@ function main() {
   console.log('下一步：');
   console.log('  1. 编辑 docs/一页纸.md 与 docs/需求清单.md，写清范围与验收现象');
   console.log('  2. 先改 docs/contracts/*.openapi.json 再改 server.mjs 与页面（检查活文档会校验契约↔动作一致）');
-  console.log('  3. 跑全量门禁：node platform/quality/J06_scripts/脚本/检查全部.mjs --fix --quiet');
+  console.log('  3. 跑局部检查（不跑全量）：node kaiwu.mjs check --project ' + built.id);
   console.log('  4. 启动：node 启动.mjs（浏览器打开项目默认页）');
 }
 

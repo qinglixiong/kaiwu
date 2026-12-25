@@ -1,6 +1,9 @@
 {
   "schema": "kaiwu.project-config/1",
   "project": "cockpit",
+  "maturity": "prototype",
+  "role": "经营驾驶舱方向样板与平台能力集成验证（未确认商业产品方向，无生产部署）",
+  "verificationTargets": ["tests/contract.test.mjs", "tests/e2e.test.mjs"],
   "consumerSide": "frontend",
   "targetTier": "G6",
   "adapterBindings": {

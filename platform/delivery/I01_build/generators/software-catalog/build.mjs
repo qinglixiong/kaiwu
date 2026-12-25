@@ -203,7 +203,7 @@ export function renderSystemReadme(system, idx, rev) {
   lines.push(`- **项目按需选用**：项目是主体，本系统是可复用平台能力；需要时在 \`projects/<id>/project.json\` 的 \`systems\` 中声明 \`${cell(name)}\`（门禁 R-ARCH-08 校验；源码引用必须声明对应系统；\`runtime: host\`（含缺省）须声明 \`host\`）。`);
   if (spec.lifecycle !== 'production') lines.push(`- **稳定性提示**：本系统 lifecycle=${cell(spec.lifecycle)}，属于实验性能力，不是稳定可选；新项目默认不选用，须显式评估后再声明。`);
   lines.push(readmeCodeBullet(system, namespaces));
-  lines.push('- **改能力**：先改 `governance/J02_docs/software-catalog/catalog.json` 与对应契约，再跑 `node platform/quality/J06_scripts/脚本/检查全部.mjs --fix`。');
+  lines.push('- **改能力**：先改 `governance/J02_docs/software-catalog/catalog.json` 与对应契约，再跑 `node kaiwu.mjs check --scope <受影响层码>`（局部验证；阶段性验收才用 `node kaiwu.mjs verify --full`）。');
   lines.push(bulletSection('适用场景', spec.whenToUse, '（暂未登记适用场景）'));
   lines.push(codeBulletSection('示例', spec.examples, '（暂未登记示例）'));
   lines.push('', '## 对外契约（providesApis）', '');
@@ -230,7 +230,7 @@ export function renderSystemReadme(system, idx, rev) {
   }
   lines.push('', '## 验收信号', '');
   lines.push('- 系统门牌一致：`node platform/governance/J03_rules/门禁/检查系统装配.mjs`');
-  lines.push('- 全量门禁：`node platform/quality/J06_scripts/脚本/检查全部.mjs --quiet`');
+  lines.push('- 局部验证：`node kaiwu.mjs check --scope <层码>`（默认不跑全量；全量用 `node kaiwu.mjs verify --full`）');
   lines.push('', '[查看软件目录条目](../governance/J02_docs/software-catalog/entries/' + cell(name) + '.md)', '');
   return lines.join('\n');
 }

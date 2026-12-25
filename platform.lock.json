@@ -1,9 +1,9 @@
 {
   "platform": {
     "catalogSchema": "software-catalog/2",
-    "commit": "3eb1fef5b37035bcb445c668ce2403990832889c",
+    "commit": "80d5f28f3b55d309f92f1e4c9ec91d6b3b1ab9cf",
     "name": "kaiwu",
-    "sourceDigest": "fff7fe77b0240cfbfb0ec4d58197d1aaf757191f4aaf00a1cc1b39058a2c956d",
+    "sourceDigest": "185f167909db9a1d49485066d149ceb58b34a9f89ae6ba03b7432360681e27da",
     "version": "0.0.0"
   },
   "schema": "kaiwu.platform-lock/2",
@@ -15,7 +15,7 @@
       "version": "0.1.0"
     },
     {
-      "contentDigest": "09ff475e66e9184942aa0b50a2e02dd8a55121991145e2c77664f2ec43ae97fc",
+      "contentDigest": "e3567dc5d68fba0e3964f3f291fb7c8bdfed9d5dd851f2e580bb46b374cf4d39",
       "lifecycle": "production",
       "name": "app-shell",
       "version": "1.0.0"
@@ -45,7 +45,7 @@
       "version": "1.0.0"
     },
     {
-      "contentDigest": "4807a00b541305234b55f3ada67ace4a0d720ae59dc8e3ef23d4c44ce4393d00",
+      "contentDigest": "b3ec696e30a13106bb50f0e00ebc6aed0c933662c7b03eef9fc4681960c8d2ef",
       "lifecycle": "production",
       "name": "delivery",
       "version": "1.0.0"
@@ -63,7 +63,7 @@
       "version": "0.1.0"
     },
     {
-      "contentDigest": "df4b571924a158df9502bcc35fde5cfe4f143a2708a48e4ea6b809878bdcd73b",
+      "contentDigest": "7bcbfbea7ddb21f4e780a6d0c47fdcd8031c3d6dd47b7f40d1f6a7be8df68559",
       "lifecycle": "production",
       "name": "governance",
       "version": "1.0.0"
@@ -87,7 +87,7 @@
       "version": "0.1.0"
     },
     {
-      "contentDigest": "2ae3cdd5896f80acbf32a4c5f5b1f106d06c0ccd68e2fed08cf2dc5da0055e98",
+      "contentDigest": "06114cdb78089b48f84639e27e407fcb20ad596f9e3ae670ef944c024c7d3a08",
       "lifecycle": "production",
       "name": "quality",
       "version": "1.0.0"

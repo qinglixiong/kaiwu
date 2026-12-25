@@ -31,6 +31,46 @@
       "removable": true
     },
     {
+      "asset": "table",
+      "version": "0.1.0",
+      "semver": "0.1.0",
+      "date": "2026-12-25",
+      "source": "platform/frontend/components/table",
+      "side": "frontend",
+      "contractSurface": true,
+      "removable": true
+    },
+    {
+      "asset": "input",
+      "version": "0.1.0",
+      "semver": "0.1.0",
+      "date": "2026-12-25",
+      "source": "platform/frontend/components/input",
+      "side": "frontend",
+      "contractSurface": true,
+      "removable": true
+    },
+    {
+      "asset": "select",
+      "version": "0.1.0",
+      "semver": "0.1.0",
+      "date": "2026-12-25",
+      "source": "platform/frontend/components/select",
+      "side": "frontend",
+      "contractSurface": true,
+      "removable": true
+    },
+    {
+      "asset": "dialog",
+      "version": "0.1.0",
+      "semver": "0.1.0",
+      "date": "2026-12-25",
+      "source": "platform/frontend/components/dialog",
+      "side": "frontend",
+      "contractSurface": true,
+      "removable": true
+    },
+    {
       "asset": "toast",
       "version": "0.1.0",
       "semver": "0.1.0",

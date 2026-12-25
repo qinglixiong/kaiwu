@@ -88,6 +88,8 @@ function walk(dir, out = []) {
   for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, ent.name);
     if (ent.isDirectory()) {
+      // 已安装的能力资产包（带 .provenance.json）是平台源码的项目内副本，不是项目手写生产代码
+      if (fs.existsSync(path.join(p, '.provenance.json'))) continue;
       if (!SKIP_DIRS.has(ent.name)) walk(p, out);
     } else if (SCAN_EXTS.has(path.extname(ent.name))) {
       out.push(p);

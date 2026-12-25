@@ -1,0 +1,20 @@
+# 独立 L3 全量验证：手动触发或每周定时，不作为普通 PR/本地开发的默认检查
+name: Full Verification
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 2 * * 1'
+permissions:
+  contents: read
+jobs:
+  full:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 构建平台产物
+        run: node platform/delivery/I01_build/build-all.mjs
+      - name: 全量质量门（L3）
+        run: node platform/quality/J06_scripts/脚本/检查全部.mjs --full --status

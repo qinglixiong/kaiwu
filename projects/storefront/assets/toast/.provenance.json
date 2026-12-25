@@ -1,0 +1,22 @@
+{
+  "provenanceFormat": "kaiwu-copy-asset/1",
+  "asset": "toast",
+  "version": "0.1.0",
+  "date": "2026-12-25",
+  "source": "platform/frontend/components/toast",
+  "sha256": "666b38681249743d6e05aa76dfc70bc9caef456cd9dde28e327408d84837fb40",
+  "side": "frontend",
+  "bucket": "frontend",
+  "kind": "components",
+  "files": 15,
+  "contractTests": [
+    "tests/toast.test.mjs",
+    "tests/uninstall.test.mjs"
+  ],
+  "admission": {
+    "versioned": true,
+    "contractSurface": true,
+    "removable": true
+  },
+  "upgrade": "explicit-sync"
+}

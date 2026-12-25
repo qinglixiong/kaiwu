@@ -8,7 +8,8 @@ import { createCatalogViewModel, validateProductInput } from './catalog-view-mod
 import { renderCatalogPage } from './catalog-render.ts';
 import { createOrdersViewModel, validateOrderStatus } from './orders-view-model.ts';
 import { renderOrdersPage } from './orders-render.ts';
-import type { EventLike } from './types.d.ts';
+import type { EventLike, OrdersTableState } from './types.d.ts';
+import { toggleSort, toggleRowSelection, toggleAllPageSelection } from '../assets/table/src/table.ts';
 
 interface PageState {
   statusFilter: string;
@@ -17,6 +18,7 @@ interface PageState {
   editingId: string;
   error: string | null;
   notice: string | null;
+  tableState?: OrdersTableState;
 }
 
 interface AppState {
@@ -36,7 +38,7 @@ const state: AppState = {
   products: [],
   orders: [],
   catalog: { statusFilter: '', keyword: '', showForm: false, editingId: '', error: null, notice: null },
-  ordersUi: { statusFilter: '', keyword: '', showForm: false, editingId: '', error: null, notice: null },
+  ordersUi: { statusFilter: '', keyword: '', showForm: false, editingId: '', error: null, notice: null, tableState: { pagination: { pageIndex: 0, pageSize: 20 } } },
 };
 
 function formObject(form: ElementLike | null): Record<string, string> {
@@ -73,6 +75,7 @@ function paint(): void {
     ? renderOrdersPage(createOrdersViewModel(state.orders, {
         statusFilter: state.ordersUi.statusFilter as OrderStatus | '',
         keyword: state.ordersUi.keyword,
+        tableState: state.ordersUi.tableState,
         canWrite: state.user?.role === 'admin',
         showForm: state.ordersUi.showForm,
         editingId: state.ordersUi.editingId,
@@ -232,8 +235,56 @@ async function handleSubmit(event: EventLike): Promise<void> {
   }
 }
 
+function tableStateOf(): OrdersTableState {
+  return state.ordersUi.tableState ?? {};
+}
+
 async function handleClick(event: EventLike): Promise<void> {
   const target = event.target;
+  // table 能力资产的事件委托钩子：排序 / 分页 / 行选择 / 页内全选
+  const sortBtn = target?.closest?.('[data-sort-field]');
+  if (sortBtn?.dataset?.sortField) {
+    const field = sortBtn.dataset.sortField;
+    const current = tableStateOf();
+    state.ordersUi.tableState = {
+      ...current,
+      sorting: toggleSort(current.sorting, field, { multi: Boolean(event.shiftKey) }),
+      pagination: { pageIndex: 0, pageSize: current.pagination?.pageSize ?? 20 },
+    };
+    paint();
+    return;
+  }
+  const pageAction = target?.closest?.('[data-page-action]')?.dataset?.pageAction;
+  if (pageAction === 'prev' || pageAction === 'next') {
+    const current = tableStateOf();
+    const pageSize = current.pagination?.pageSize ?? 20;
+    const total = state.orders.length;
+    const maxIndex = Math.max(0, Math.ceil(total / pageSize) - 1);
+    const raw = current.pagination?.pageIndex ?? 0;
+    const next = Math.min(maxIndex, Math.max(0, raw + (pageAction === 'next' ? 1 : -1)));
+    state.ordersUi.tableState = { ...current, pagination: { pageIndex: next, pageSize } };
+    paint();
+    return;
+  }
+  const selectAll = target?.dataset?.selectAll;
+  if (selectAll === 'page') {
+    const current = tableStateOf();
+    const pageSize = current.pagination?.pageSize ?? 20;
+    const pageRows = state.orders.slice((current.pagination?.pageIndex ?? 0) * pageSize, (current.pagination?.pageIndex ?? 0) * pageSize + pageSize);
+    const allKeys = pageRows.map((row) => row.id);
+    const selected = new Set(current.rowSelection?.selectedKeys ?? []);
+    const checked = allKeys.length > 0 && !allKeys.every((key) => selected.has(key));
+    state.ordersUi.tableState = { ...current, rowSelection: toggleAllPageSelection(current.rowSelection, allKeys, checked) };
+    paint();
+    return;
+  }
+  const rowSelect = target?.dataset?.rowSelect;
+  if (rowSelect) {
+    const current = tableStateOf();
+    state.ordersUi.tableState = { ...current, rowSelection: toggleRowSelection(current.rowSelection, rowSelect) };
+    paint();
+    return;
+  }
   const action = target?.dataset?.action;
   if (!action) return;
   if (action === 'logout') {

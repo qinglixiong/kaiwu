@@ -105,7 +105,8 @@ test('sha256 校验：确定性摘要，篡改拷贝内容可检出', () => {
     assert.equal(digestDirectory(f.frontendPkg).sha256, digestDirectory(f.frontendPkg).sha256);
     fs.appendFileSync(path.join(target, 'index.mjs'), '// tampered\n');
     const report = checkAssets(f.frontendProject);
-    assert.equal(report.summary['一致'], 1);
+    assert.equal(report.summary['一致'], 0);
+    assert.equal(report.summary['本地修改'], 1);
     assert.equal(report.entries[0].localModified, true);
     assert.match(report.violations[0].reason, /sha256 不符/);
     assert.match(formatCheckReport(report), /本地拷贝已改动/);
@@ -238,7 +239,7 @@ test('CLI --self-test 与 CLI 拷贝/--check 端到端', () => {
   try {
     const st = runCli('--self-test');
     assert.equal(st.status, 0, st.stderr);
-    assert.match(st.stdout, /10\/10 通过/);
+    assert.match(st.stdout, /11\/11 通过/);
 
     const cp = runCli(f.frontendPkg, '--project', f.frontendProject, '--as', 'standard-cli');
     assert.equal(cp.status, 0, cp.stderr);
@@ -247,7 +248,7 @@ test('CLI --self-test 与 CLI 拷贝/--check 端到端', () => {
     const chk = runCli('--check', f.frontendProject);
     assert.equal(chk.status, 0, chk.stderr);
     assert.match(chk.stdout, /\[一致\] standard-cli/);
-    assert.match(chk.stdout, /一致 1 \/ 有更新可同步 0 \/ 源已不存在 0/);
+    assert.match(chk.stdout, /一致 1 \/ 有更新可同步 0 \/ 本地修改 0 \/ 本地修改且上游有更新 0 \/ 源已不存在 0/);
   } finally {
     f.cleanup();
   }

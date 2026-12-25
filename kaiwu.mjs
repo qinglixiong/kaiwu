@@ -1,17 +1,36 @@
 #!/usr/bin/env node
-/** Kaiwu 最小 CLI：项目创建、检查、上下文、能力资产、契约。薄入口，核心在 platform/tools/kaiwu-core.mjs。 */
+/** Kaiwu CLI：分层质量验证（L0/L1/L2/L3）与单项目开发入口。薄入口，核心在 platform/tools/kaiwu-core.mjs 与 检查全部.mjs。 */
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createKaiwuCore } from './platform/tools/kaiwu-core.mjs';
 import { formatDiffReport } from './platform/tools/copy-asset.mjs';
 
+const repoRoot = path.dirname(fileURLToPath(import.meta.url));
+const gateEntry = path.join(repoRoot, 'platform/quality/J06_scripts/脚本/检查全部.mjs');
 const core = createKaiwuCore();
 
 function usage() {
   console.log([
-    'Kaiwu CLI',
+    'Kaiwu CLI · 分层质量验证（默认按变更范围检查，不做全量）',
     '',
+    '  【L0/L1 日常开发】',
+    '  node kaiwu.mjs check                     L1 局部：核心不变量 + 按变更范围命中的检查（默认）',
+    '  node kaiwu.mjs check --fast              L0 快子集：秒级结构/依赖/密钥/资产凭证',
+    '  node kaiwu.mjs check --project <id>      只检查指定项目（不检查其他项目）',
+    '  node kaiwu.mjs check --scope <范围>      只检查指定层码(A01)或分类(security/contract/docs/tooling/ci)',
+    '  node kaiwu.mjs check --files a,b        以显式变更清单计算影响范围（CI/验收用）',
+    '  node kaiwu.mjs check <id>                项目自有 check.mjs（等价 check --project <id>）',
+    '',
+    '  【L2 集成 / L3 全量】',
+    '  node kaiwu.mjs verify --integration      L2 集成：受影响层＋反向依赖消费者＋契约/安全',
+    '  node kaiwu.mjs verify --integration --async  异步投递，不阻塞开发（--drain 消费）',
+    '  node kaiwu.mjs verify --full             L3 全量：显式执行全部登记门禁（阶段性验收）',
+    '',
+    '  【项目与能力资产】',
     '  node kaiwu.mjs create <id> --title "<标题>" [--root <目录>] [--no-verify]',
     '  node kaiwu.mjs build <项目>',
-    '  node kaiwu.mjs check <项目>',
     '  node kaiwu.mjs test <项目>',
     '  node kaiwu.mjs context <项目>',
     '  node kaiwu.mjs contract check <项目>',
@@ -21,13 +40,16 @@ function usage() {
     '  node kaiwu.mjs capability add <项目> <资产源路径>',
     '  node kaiwu.mjs capability upgrade <项目> <资产> [--apply]',
     '',
-    '说明：<项目> 可传 projects/<id>、绝对路径或项目 id；所有命令都不依赖平台运行时。',
+    '退出码：0 通过 / 1 检查失败 / 2 参数或范围非法。不传参数只打印本帮助。',
   ].join('\n'));
 }
 
 function flagValue(argv, name, fallback) {
-  const index = argv.indexOf(name);
-  return index >= 0 && argv[index + 1] ? argv[index + 1] : fallback;
+  const key = name.startsWith('--') ? name : `--${name}`;
+  const eq = argv.find((a) => a.startsWith(`${key}=`));
+  if (eq) return eq.slice(key.length + 1);
+  const index = argv.indexOf(key);
+  return index >= 0 && argv[index + 1] && !argv[index + 1].startsWith('--') ? argv[index + 1] : fallback;
 }
 
 function finish(result, label) {
@@ -37,11 +59,43 @@ function finish(result, label) {
   return result.status;
 }
 
+/** 统一调用分层质量门，退出码与输出摘要均由 检查全部.mjs 提供 */
+function runGate(args, label) {
+  const r = spawnSync(process.execPath, [gateEntry, ...args], { cwd: repoRoot, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
+  if (r.stdout) process.stdout.write(r.stdout);
+  if (r.stderr) process.stderr.write(r.stderr);
+  console.log(`[kaiwu ${label}] 退出码 ${r.status}`);
+  return r.status ?? 1;
+}
+
 function main(argv = process.argv.slice(2)) {
   const [command, ...rest] = argv;
   if (!command || command === '--help' || command === '-h') {
     usage();
     return 0;
+  }
+  if (command === 'check') {
+    const project = flagValue(rest, 'project');
+    const scope = flagValue(rest, 'scope');
+    if (rest.includes('--fast')) return runGate(['--fast'], 'check:L0');
+    if (rest.includes('--files')) return runGate(['--files', flagValue(rest, 'files')], 'check:explicit');
+    if (project) return runGate(['--project', project], `check:project=${project}`);
+    if (scope) return runGate(['--scope', scope], `check:scope=${scope}`);
+    if (rest[0] && !rest[0].startsWith('--')) {
+      const id = rest[0];
+      if (!fs.existsSync(path.join(repoRoot, 'projects', id, 'check.mjs'))) {
+        console.error(`[kaiwu check] 未知项目：${id}`);
+        return 2;
+      }
+      return runGate(['--project', id], `check:project=${id}`);
+    }
+    return runGate([], 'check:L1');
+  }
+  if (command === 'verify') {
+    if (rest.includes('--full') || rest.includes('--verify-full')) return runGate(['--full', ...rest.filter((a) => a !== '--full' && a !== '--verify-full')], 'verify:L3');
+    if (rest.includes('--integration')) return runGate(['--integration', ...rest.filter((a) => a !== '--integration')], 'verify:L2');
+    console.error('[kaiwu verify] 用法：node kaiwu.mjs verify --integration [--async] | --full');
+    return 2;
   }
   if (command === 'create') {
     const id = rest[0];
@@ -54,7 +108,6 @@ function main(argv = process.argv.slice(2)) {
     return finish(checked, 'create/check');
   }
   if (command === 'build') return finish(core.buildProject(rest[0]), 'build');
-  if (command === 'check') return finish(core.checkProject(rest[0]), 'check');
   if (command === 'test') return finish(core.testProject(rest[0], rest.slice(1)), 'test');
   if (command === 'context') {
     console.log(core.getContext(rest[0]));

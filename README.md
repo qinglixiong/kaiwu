@@ -101,7 +101,9 @@ node platform/quality/J06_scripts/脚本/新建项目.mjs --id demo-admin --titl
 ## 质量门与验证
 
 ```bash
-cd platform && node quality/J06_scripts/脚本/检查全部.mjs      # 全量门禁（含项目层与端到端测试）
+node kaiwu.mjs check                                          # L1 日常局部验证（默认，不跑全量）
+node kaiwu.mjs verify --integration                           # L2 集成验证（可 --async）
+node kaiwu.mjs verify --full                                  # L3 全量门禁（阶段性验收显式执行）
 cd platform && node governance/J03_rules/门禁/检查项目.mjs        # 项目结构 / 引用边界 / 装配开关
 cd platform && node governance/J03_rules/门禁/检查依赖图.mjs      # 真实依赖图：源码 import 实况须被 catalog 声明覆盖
 cd platform && node governance/J03_rules/门禁/检查配方.mjs        # 黄金路径配方：正本、版本范围、示例项目与生成项目一致性

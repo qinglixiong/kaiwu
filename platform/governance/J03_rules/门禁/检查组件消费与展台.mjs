@@ -94,7 +94,7 @@ if (!fs.existsSync(wbIndex)) {
       if (fs.existsSync(f)) {
         const code = fs.readFileSync(f, 'utf8');
         const open = code.indexOf('=', code.indexOf('__KAIWU_CHUNKS__['));
-        try { pack = JSON.parse(code.slice(open + 1)); } catch { pack = null; }
+        try { pack = JSON.parse(code.slice(open + 1).trim().replace(/;$/, '')); } catch { pack = null; }
       }
       packCache.set(id, pack);
       return pack;
