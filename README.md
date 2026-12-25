@@ -14,7 +14,7 @@ Kaiwu 是面向 AI 协作的软件生产底座：通过可移植能力资产、�
 node 启动.mjs              # 开发入口：一个服务自动发现 projects/ 全部项目 → http://localhost:5180（页面右下角项目切换；监听 0.0.0.0，手机用启动时打印的局域网地址）
 node 启动.mjs open /console/  # 复用已运行的默认开发服务打开验收台；没有才启动默认 dev 服务（打开验收台.command 即走此入口）
 node 启动.mjs list         # 文本版应用地图：7 个项目 / 模块 / 页面 / 统一入口 / 剖面
-node 启动.mjs new <id> [标题]  # 生成最小可跑项目骨架并埋点（起项目黄金路径，见 RB-11）
+node 启动.mjs new <id> [标题]  # 仅生成平台内参考/验证项目；独立商业产品使用 kaiwu product create
 node 启动.mjs cockpit      # 仅按 shell.config.mjs 的 apps.cockpit 剖面起（驾驶舱 + 商城前台），用于单独调试/交付
 node 启动.mjs lab          # 仅挂驾驶舱 business 分区（内部台剖面）
 node 启动.mjs demo         # 仅挂三个独立界面示例（/admin-demo/、/admin-scaffold/、/cooladmin/）
@@ -23,6 +23,18 @@ node 启动.mjs build all    # 交付构建到 output/cockpit、output/lab、out
 ```
 
 首次启动会用种子数据初始化 `projects/<id>/data/*.json`（本地文件持久化，已 gitignore）。默认管理员账号 `admin` 无固定弱口令：首次启动生成一次性随机口令（只在启动日志输出），首次登录强制改密。改主题/数据/剖面只改根 `shell.config.mjs`，不用动业务代码；`backends.data` 可在 `file`（默认 JSON 文件）与 `sqlite`（node:sqlite 文件库）间切换，业务项目零改动（实证见 `projects/storefront/tests/backend-switch.test.mjs`）。
+
+## 创建独立商业产品
+
+未来商业产品默认独立于本平台仓库。先在工作区或其他独立目录准备一个已存在的父目录，再运行：
+
+```bash
+node kaiwu.mjs product create --id my-product --title "My Product" --out ../products/my-product --git-init
+```
+
+该命令只生成本地独立产品目录并可选初始化本地 Git；不会创建 GitHub 远端仓库、推送、部署或创建付费资源。生成后在产品目录内执行 npm install，随后提交生成的 package-lock.json；CI 与后续安装使用 npm ci。
+
+旧的 node 启动.mjs new 入口只用于本仓架构样板和验证项目，不代表未来商业产品的默认仓库结构。
 
 ## 应用地图
 
