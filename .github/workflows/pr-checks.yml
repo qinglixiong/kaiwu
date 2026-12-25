@@ -29,6 +29,14 @@ jobs:
         run: node platform/delivery/I01_build/build-all.mjs
       - name: 开发契约 Schema 与样例校验
         run: node platform/delivery/I01_build/tools/validate-schemas.mjs --ci
+      - name: Read-only source inventory for architecture migration
+        run: node platform/tools/audit-source-inventory.mjs --out source-inventory.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kaiwu-source-inventory
+          path: source-inventory.json
+          if-no-files-found: error
+          retention-days: 7
       - uses: actions/setup-node@v4
         with:
           node-version: '26'
