@@ -5,9 +5,6 @@
 - Status: accepted
 - Date: 2026-12-26
 - Decider: Kaiwu Chief Architect
-- 状态：accepted
-- 日期：2026-12-26
-- deciders：Kaiwu Chief Architect
 - next_review_due：2027-06-26
 - Scope: new Kaiwu platform tooling, new independent Node products, project templates, and CI defaults after compatibility validation.
 - Related: ADR-0070, ADR-0071, TypeScript与Node工具链选择及试点计划.md
