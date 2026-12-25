@@ -28,7 +28,7 @@ export function validateBody(body) {
     if (!body.split('\n').some((line) => pattern.test(line.trim()))) errors.push('缺少章节：' + label);
   }
   const evidence = section(body, /^##\s*验证证据\s*$/);
-  if (!evidence || !evidence.split('\n').some((line) => line.trim().length > 2 && !/^[-*]\s*$/.test(line.trim()))) {
+  if (!evidence || !evidence.split('\n').some((line) => line.trim().length > 2 && !/^[-*]\s*$/.test(line.trim()) && !/^(待补充|TBD|N\/A)$/i.test(line.trim()))) {
     errors.push('验证证据章节必须包含具体命令、CI 链接、测试结果或明确的未验证说明');
   }
   const rollback = section(body, /^##\s*(风险与回滚|回滚)\s*$/);
