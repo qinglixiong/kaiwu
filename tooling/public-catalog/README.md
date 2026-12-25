@@ -36,6 +36,8 @@
 - 保留当前与上一版本；
 - 当前版本损坏时 fail closed；回滚必须由受控发布流程完成。
 
+共享领域 Schema 的唯一 owner 与迁移边界见 [tooling/shared README](../shared/README.md)。
+
 ## 当前实现债务
 
 实现和测试仍主要为第一方 MJS，按 ADR-0073 迁移；部分 Schema 和验证器仍引用 `archive/legacy-platform/` 中的历史 D08/I01 文件。这些文件当前仍有代码消费者，但不是长期规范源。执行 AI 必须先迁移 Schema 到当前 `platform/public/contracts/` 或治理契约 owner，再退役历史路径。
