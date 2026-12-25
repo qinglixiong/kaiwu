@@ -3,7 +3,7 @@
  *
  * 行业依据：Evans《Domain-Driven Design》(2003) 值对象「无身份、不可变、按值相等」；
  * Vernon《Implementing Domain-Driven Design》(2013) 构造即合法 + 用领域原语替代裸类型。
- * 契约锚：governance/J02_docs/分层标准.md §三·二（内核逻辑：纯）；data-source.md「值比较按 SQLite 语义」。
+ * 契约锚：ADR-0071 与 governance/J02_docs/架构与模块边界标准.md（Domain Core：纯领域逻辑）；data-source.md「值比较按 SQLite 语义」。
  *
  * 两条硬规矩：
  *  1) 构造完成即不可变（深度冻结），任何「修改」都返回新实例；
