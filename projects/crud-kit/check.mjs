@@ -1,19 +1,18 @@
 /**
  * 项目级轻量门禁：node check.mjs
- * 单源口径：顶层准入、assets 凭证、源码边界（面内命名/深度）、契约声明集、深度/粒度均直接复用同仓
- * ../../platform/governance/J03_rules/门禁/检查准入定义.mjs 的 checkProjectDir（判定式唯一源 准入定义.json + 资产版本清单.json），
- * 仅保留本项目特有的业务契约一致性检查与自带单测。
- * 同仓开发期依赖：check.mjs 是项目级开发检查工具，server.mjs/build.mjs/源码不引用平台，项目可脱离平台运行。
+ * 单源口径：顶层准入、assets 凭证、源码边界（面内命名/深度）、契约声明集、深度/粒度均走项目自持的
+ * assets/project-gate/src/admission.mjs（随包冻结的准入定义与资产清单），只做本地相对导入；
+ * 仅保留本项目特有的业务契约一致性检查与自带单测。整目录拷离主仓后可直接执行 node check.mjs。
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import { readdir as readdirAsync } from 'node:fs/promises';
 import { dirname, join, relative } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { checkProjectDir, derived, loadDefinition } from '../../platform/governance/J03_rules/门禁/检查准入定义.mjs';
+import { checkProjectDir, gateProfile } from './assets/project-gate/src/admission.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
-const admission = derived(loadDefinition());
+const admission = gateProfile();
 const structural = checkProjectDir(root);
 // 以拼接形式声明禁止引用，避免门禁脚本自身被静态 grep 误命中
 const FORBIDDEN_PATTERNS = ['#' + 'platform/', 'shell.' + 'config', '启动' + '.mjs', 'platform.' + 'lock.json', '..' + '/..'];

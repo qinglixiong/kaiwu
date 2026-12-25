@@ -18,15 +18,20 @@ import {
   buildProvenance,
   checkAssets,
   copyAsset,
+  diffAsset,
+  diffProjectAssets,
   digestDirectory,
   findProvenanceViolations,
   formatCheckReport,
+  formatDiffReport,
+  getProjectSide,
   inferSide,
   loadAssetManifest,
   parseVersion,
   readVersion,
   resolveVersionFromManifest,
   runSelfTest,
+  upgradeAsset,
 } from '../copy-asset.mjs';
 
 const CLI = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../copy-asset.mjs');
@@ -360,4 +365,51 @@ test('runSelfTest 纯函数接口全绿', () => {
   const r = runSelfTest();
   assert.equal(r.failed, 0);
   assert.equal(r.passed, r.total);
+});
+
+test('--diff / --upgrade：显式升级先差异审查、apply 后才刷新凭证', () => {
+  const f = makeFixture();
+  try {
+    const { target } = copyAsset(f.frontendPkg, { project: f.frontendProject, as: 'standard' });
+    assert.equal(diffAsset(f.frontendPkg, target).identical, true);
+
+    fs.writeFileSync(path.join(f.frontendPkg, 'index.mjs'), 'export const version = 2;\n');
+    fs.writeFileSync(path.join(f.frontendPkg, 'extra.mjs'), 'export const extra = true;\n');
+    const reports = diffProjectAssets(f.frontendProject, 'standard');
+    assert.equal(reports.length, 1);
+    assert.deepEqual(reports[0].diff.changed, ['index.mjs']);
+    assert.deepEqual(reports[0].diff.added, ['extra.mjs']);
+    assert.match(formatDiffReport(reports), /~ index\.mjs/);
+
+    const preview = upgradeAsset(f.frontendProject, 'standard');
+    assert.equal(preview.applied, false);
+    assert.equal(fs.existsSync(path.join(target, 'extra.mjs')), false);
+    assert.equal(checkAssets(f.frontendProject).summary['有更新可同步'], 1);
+
+    const applied = upgradeAsset(f.frontendProject, 'standard', { apply: true });
+    assert.equal(applied.applied, true);
+    assert.equal(fs.existsSync(path.join(target, 'extra.mjs')), true);
+    assert.equal(fs.readFileSync(path.join(target, 'index.mjs'), 'utf8'), 'export const version = 2;\n');
+    assert.equal(checkAssets(f.frontendProject).entries[0].status, '一致');
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('project.config.json 的 consumerSide 参与消费侧判定与误装拦截', () => {
+  const f = makeFixture();
+  try {
+    const project = path.join(f.tmp, 'new-shape-project');
+    fs.mkdirSync(project, { recursive: true });
+    fs.writeFileSync(path.join(project, 'project.config.json'), JSON.stringify({ schema: 'kaiwu.project-config/1', consumerSide: 'frontend' }));
+    assert.equal(getProjectSide(project), 'frontend');
+    assert.throws(
+      () => copyAsset(f.backendPkg, { project, as: 'jwt' }),
+      /跨消费侧误装/,
+    );
+    copyAsset(f.frontendPkg, { project, as: 'theme' });
+    assert.equal(checkAssets(project).entries[0].status, '一致');
+  } finally {
+    f.cleanup();
+  }
 });

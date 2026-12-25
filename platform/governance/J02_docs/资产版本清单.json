@@ -17,7 +17,8 @@
       "source": "platform/frontend/shells/cooladmin",
       "side": "frontend",
       "contractSurface": true,
-      "removable": true
+      "removable": true,
+      "legacySource": true
     },
     {
       "asset": "button",
@@ -125,6 +126,16 @@
       "semver": "0.1.0",
       "date": "2026-12-24",
       "source": "platform/public/build-presets/ts-node",
+      "side": "public",
+      "contractSurface": true,
+      "removable": true
+    },
+    {
+      "asset": "project-gate",
+      "version": "0.1.0",
+      "semver": "0.1.0",
+      "date": "2026-12-25",
+      "source": "platform/public/test-suites/project-gate",
       "side": "public",
       "contractSurface": true,
       "removable": true

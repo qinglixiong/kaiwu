@@ -283,22 +283,24 @@ export function resolveSourcePath(source, projectRoot, sourceRoot) {
   return fs.existsSync(cwdCandidate) ? cwdCandidate : null;
 }
 
-/** 读项目声明的消费侧：project.json 的 assetSide / side / consumerSide / assets.side / assets.allowedSides */
+/** 读项目声明的消费侧：project.json / project.config.json 的 assetSide / side / consumerSide / assets.side / assets.allowedSides */
 export function getProjectSide(projectRoot, explicitSide) {
   if (explicitSide !== undefined) return inferSide('', explicitSide);
-  const file = path.join(projectRoot, 'project.json');
-  if (!fs.existsSync(file)) return undefined;
-  let json;
-  try {
-    json = JSON.parse(fs.readFileSync(file, 'utf8'));
-  } catch {
-    return undefined;
-  }
-  const candidate = json.assetSide ?? json.consumerSide ?? json.side ?? json.assets?.side ?? json.assets?.consumerSide;
-  if (typeof candidate === 'string' && SIDES.includes(candidate)) return candidate;
-  if (Array.isArray(json.assets?.allowedSides)) {
-    const sides = json.assets.allowedSides.filter((s) => SIDES.includes(s));
-    if (sides.length === 1) return sides[0];
+  for (const name of ['project.json', 'project.config.json']) {
+    const file = path.join(projectRoot, name);
+    if (!fs.existsSync(file)) continue;
+    let json;
+    try {
+      json = JSON.parse(fs.readFileSync(file, 'utf8'));
+    } catch {
+      continue;
+    }
+    const candidate = json.assetSide ?? json.consumerSide ?? json.side ?? json.assets?.side ?? json.assets?.consumerSide;
+    if (typeof candidate === 'string' && SIDES.includes(candidate)) return candidate;
+    if (Array.isArray(json.assets?.allowedSides)) {
+      const sides = json.assets.allowedSides.filter((s) => SIDES.includes(s));
+      if (sides.length === 1) return sides[0];
+    }
   }
   return undefined;
 }
@@ -498,6 +500,92 @@ export function checkAssets(projectRoot, options = {}) {
   return { projectRoot: root, entries, violations, summary };
 }
 
+/** --diff：列出源能力包与项目拷贝的逐文件差异；只读，不覆盖目标 */
+export function diffAsset(sourceDir, targetDir) {
+  const sourceFiles = new Map(listFiles(sourceDir).map((f) => [f.relPath, fs.readFileSync(f.absPath)]));
+  const targetFiles = new Map(listFiles(targetDir).map((f) => [f.relPath, fs.readFileSync(f.absPath)]));
+  const added = [];
+  const removed = [];
+  const changed = [];
+  for (const [rel, buf] of sourceFiles) {
+    if (!targetFiles.has(rel)) added.push(rel);
+    else if (!buf.equals(targetFiles.get(rel))) changed.push(rel);
+  }
+  for (const rel of targetFiles.keys()) if (!sourceFiles.has(rel)) removed.push(rel);
+  const sort = (list) => list.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  sort(added); sort(removed); sort(changed);
+  return { added, removed, changed, identical: added.length + removed.length + changed.length === 0 };
+}
+
+export function diffProjectAssets(projectRoot, assetName, options = {}) {
+  const root = path.resolve(projectRoot);
+  const assetsDir = path.join(root, 'assets');
+  const reports = [];
+  if (!fs.existsSync(assetsDir)) return reports;
+  const names = fs.readdirSync(assetsDir, { withFileTypes: true })
+    .filter((e) => e.isDirectory() && !e.name.startsWith('.'))
+    .map((e) => e.name)
+    .filter((name) => !assetName || name === assetName)
+    .sort();
+  for (const name of names) {
+    const targetDir = path.join(assetsDir, name);
+    const provFile = path.join(targetDir, PROVENANCE_FILE);
+    if (!fs.existsSync(provFile)) continue;
+    let prov;
+    try {
+      prov = JSON.parse(fs.readFileSync(provFile, 'utf8'));
+    } catch {
+      reports.push({ asset: name, error: '.provenance.json 解析失败' });
+      continue;
+    }
+    const sourceAbs = resolveSourcePath(prov.source, root, options.sourceRoot);
+    if (!sourceAbs) {
+      reports.push({ asset: name, source: prov.source, error: '源已不存在' });
+      continue;
+    }
+    reports.push({ asset: name, source: prov.source, version: readVersion(sourceAbs), diff: diffAsset(sourceAbs, targetDir) });
+  }
+  return reports;
+}
+
+export function formatDiffReport(reports) {
+  const lines = ['[copy-asset --diff]'];
+  for (const report of reports) {
+    if (report.error) {
+      lines.push(`  [不可比对] ${report.asset}：${report.error}`);
+      continue;
+    }
+    const { added, removed, changed, identical } = report.diff;
+    lines.push(`  [${identical ? '一致' : '有差异'}] ${report.asset}  version=${report.version}  source=${report.source}`);
+    for (const f of added) lines.push(`    + ${f}`);
+    for (const f of removed) lines.push(`    - ${f}`);
+    for (const f of changed) lines.push(`    ~ ${f}`);
+  }
+  return lines.join('\n');
+}
+
+/** 显式升级：默认只做差异审查；传 apply:true 才覆盖目标并刷新凭证 */
+export function upgradeAsset(projectRoot, assetName, options = {}) {
+  const root = path.resolve(projectRoot);
+  const targetDir = path.join(root, 'assets', assetName);
+  const provFile = path.join(targetDir, PROVENANCE_FILE);
+  if (!fs.existsSync(provFile)) throw new Error(`资产不存在或缺少 ${PROVENANCE_FILE}：assets/${assetName}`);
+  const prov = JSON.parse(fs.readFileSync(provFile, 'utf8'));
+  const sourceAbs = resolveSourcePath(prov.source, root, options.sourceRoot);
+  if (!sourceAbs) throw new Error(`源已不存在：${prov.source}`);
+  const diff = diffAsset(sourceAbs, targetDir);
+  if (!options.apply) return { applied: false, asset: assetName, source: prov.source, diff, target: targetDir };
+  const result = copyAsset(sourceAbs, {
+    project: root,
+    as: assetName,
+    overwrite: true,
+    sourceRoot: options.sourceRoot,
+    manifest: options.manifest,
+    projectSide: options.projectSide,
+  });
+  return { applied: true, asset: assetName, source: prov.source, diff, target: result.target, provenance: result.provenance };
+}
+
 /* ---------- 自测 ---------- */
 
 export function runSelfTest() {
@@ -638,16 +726,30 @@ export function runSelfTest() {
 
 export function parseArgs(argv) {
   const args = {};
+  const booleans = new Set(['self-test', 'force', 'sync', 'apply', 'json']);
+  const targets = new Set(['check', 'verify', 'diff', 'upgrade']);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === '--check' || a === '--verify' || a === '--self-test') {
-      args[a.slice(2)] = true;
-      if (a !== '--self-test' && argv[i + 1] && !argv[i + 1].startsWith('--')) args[a.slice(2) === 'check' ? 'check' : 'verify'] = argv[++i];
-    } else if (a.startsWith('--')) {
+    if (a.startsWith('--')) {
       const key = a.slice(2);
+      if (booleans.has(key)) {
+        args[key] = true;
+        continue;
+      }
+      if (targets.has(key)) {
+        const value = argv[i + 1];
+        if (value === undefined || value.startsWith('--')) throw new Error(`参数 ${a} 缺少值`);
+        args[key] = value;
+        i += 1;
+        if ((key === 'diff' || key === 'upgrade') && argv[i + 1] && !argv[i + 1].startsWith('--')) {
+          args.asset = argv[++i];
+        }
+        continue;
+      }
       const val = argv[i + 1];
       if (val === undefined || val.startsWith('--')) throw new Error(`参数 ${a} 缺少值`);
-      args[key] = argv[++i];
+      args[key] = val;
+      i += 1;
     } else if (!args.source) {
       args.source = a;
     } else {
@@ -675,9 +777,29 @@ export function main(argv = process.argv.slice(2)) {
     console.log(`[copy-asset --verify] 门禁通过：${report.entries.length} 个资产包均有出处凭证且消费侧合规`);
     return 0;
   }
+  if (args.diff) {
+    const reports = diffProjectAssets(args.diff, args.asset, { sourceRoot: args['source-root'] });
+    console.log(formatDiffReport(reports));
+    return reports.some((r) => r.error) ? 1 : 0;
+  }
+  if (args.upgrade) {
+    if (!args.asset) throw new Error('--upgrade 需要 <项目根> <资产名>');
+    const result = upgradeAsset(args.upgrade, args.asset, {
+      apply: Boolean(args.apply),
+      sourceRoot: args['source-root'],
+      manifest,
+      projectSide: args['project-side'],
+    });
+    console.log(formatDiffReport([{ asset: result.asset, source: result.source, version: result.provenance?.version, diff: result.diff }]));
+    console.log(result.applied
+      ? `[copy-asset --upgrade] 已显式同步：assets/${result.asset} → version=${result.provenance.version}`
+      : `[copy-asset --upgrade] 仅差异审查，未写入；确认后追加 --apply 执行同步`);
+    return 0;
+  }
   if (!args.source) {
-    console.log('用法：node platform/tools/copy-asset.mjs <资产源路径> --project <项目根> [--as <资产名>] [--side frontend|backend|public] [--source-root <目录>] [--manifest <json>] [--force]');
-    console.log('      node platform/tools/copy-asset.mjs --check <项目根> [--source-root <目录>] | --verify <项目根> | --self-test [--manifest <json>]');
+    console.log('用法：node platform/tools/copy-asset.mjs <资产源路径> --project <项目根> [--as <资产名>] [--side frontend|backend|public] [--source-root <目录>] [--manifest <json>] [--force|--sync]');
+    console.log('      node platform/tools/copy-asset.mjs --check <项目根> [--source-root <目录>] | --verify <项目根>');
+    console.log('      node platform/tools/copy-asset.mjs --diff <项目根> [资产名] | --upgrade <项目根> <资产名> [--apply] | --self-test');
     return 2;
   }
   const { target, provenance, admissionHints } = copyAsset(args.source, {
