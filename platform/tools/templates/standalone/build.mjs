@@ -5,6 +5,7 @@
 import { readFile, writeFile, mkdir, readdir, rename, copyFile } from 'node:fs/promises';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
 import { stripTypeScriptTypes } from 'node:module';
 
 const root = dirname(fileURLToPath(import.meta.url));
@@ -63,6 +64,11 @@ function rewriteSpecifiers(code, outDir, target) {
 }
 
 export async function build() {
+  const tsc = join(root, 'node_modules/typescript/bin/tsc');
+  const typecheck = spawnSync(process.execPath, [tsc, '--noEmit', '-p', join(root, 'tsconfig.json')], { cwd: root, encoding: 'utf8' });
+  if (typecheck.status !== 0) {
+    throw new Error(`TypeScript typecheck failed (exit ${typecheck.status ?? 'unknown'}):\\n${typecheck.stdout ?? ''}${typecheck.stderr ?? ''}`);
+  }
   const written = [];
   for (const target of targets) {
     const outDir = join(root, target, 'dist');
