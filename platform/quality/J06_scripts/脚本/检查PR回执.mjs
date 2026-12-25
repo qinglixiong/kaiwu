@@ -1,6 +1,5 @@
 #!/usr/bin/env node
-// PR 质量交接检查：校验变更说明、验证证据、风险和回滚，不强制执行卡号或人工归口仪式。
-// 兼容旧 PR：旧式归口字段 + 执行卡格式在迁移期仍可通过。
+// PR 质量交接检查：验证变更范围、验证证据、风险与回滚；兼容旧归口回执。
 import { readFileSync, existsSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
@@ -18,28 +17,35 @@ function section(body, headingPattern) {
 
 export function validateBody(body) {
   const errors = [];
-  const required = [
-    ['变更摘要', /^##\s*(变更摘要|目标|已纳入的主要工作)\s*$/],
-    ['范围与边界', /^##\s*(范围与边界|本 PR 的性质|验收重点)\s*$/],
-    ['验证证据', /^##\s*验证证据\s*$/],
-    ['风险与回滚', /^##\s*(风险与回滚|回滚)\s*$/],
-  ];
-  for (const [label, pattern] of required) {
-    if (!body.split('\n').some((line) => pattern.test(line.trim()))) errors.push('缺少章节：' + label);
-  }
-  const evidence = section(body, /^##\s*验证证据\s*$/);
-  if (!evidence || !evidence.split('\n').some((line) => line.trim().length > 2 && !/^[-*]\s*$/.test(line.trim()) && !/^(待补充|TBD|N\/A)$/i.test(line.trim()))) {
-    errors.push('验证证据章节必须包含具体命令、CI 链接、测试结果或明确的未验证说明');
-  }
-  const rollback = section(body, /^##\s*(风险与回滚|回滚)\s*$/);
-  if (!rollback) errors.push('风险与回滚章节不能为空');
-
   const hasLegacy = [
     /^-[ \t]*归类[^：:\n]*[：:]/m,
     /^-[ \t]*查承载[^：:\n]*[：:]/m,
     /^-[ \t]*改哪层[^：:\n]*[：:]/m,
     /^-[ \t]*影响哪些投影[^：:\n]*[：:]/m,
   ].every((pattern) => pattern.test(body));
+
+  if (!hasLegacy) {
+    const required = [
+      ['变更摘要', /^##\s*(变更摘要|目标|已纳入的主要工作)\s*$/],
+      ['范围与边界', /^##\s*(范围与边界|本 PR 的性质|验收重点)\s*$/],
+      ['验证证据', /^##\s*验证证据\s*$/],
+      ['风险与回滚', /^##\s*(风险与回滚|回滚)\s*$/],
+    ];
+    for (const [label, pattern] of required) {
+      if (!body.split('\n').some((line) => pattern.test(line.trim()))) errors.push('缺少章节：' + label);
+    }
+  }
+
+  const evidence = section(body, /^##\s*验证证据\s*$/);
+  const hasEvidence = evidence.split('\n').some((line) => {
+    const value = line.trim();
+    return value.length > 2 && !/^[-*]\s*$/.test(value) && !/^(待补充|TBD|N\/A)$/i.test(value);
+  });
+  if (!hasEvidence) errors.push('验证证据章节必须包含具体命令、CI 链接、测试结果或明确的未验证说明');
+
+  const rollback = section(body, /^##\s*(风险与回滚|回滚)\s*$/);
+  if (!rollback) errors.push('风险与回滚章节不能为空');
+
   if (hasLegacy) {
     const card = body.match(/执行卡[：:]\s*S(\d+)/);
     if (card && !body.includes('[card:S' + card[1] + ']')) errors.push('旧格式执行卡标签与卡号不一致');
