@@ -135,7 +135,7 @@ export async function createProduct(options) {
   }
   const sourceFiles = await walkTemplate(templateRoot);
   const planned = sourceFiles.map((file) => outputRelativePath(file.relative));
-  if (options.dryRun) return { output, files: planned, dryRun: true };
+  if (options.dryRun) return { output, files: [...planned, '.kaiwu-template.json'], dryRun: true };
   await mkdir(output, { recursive: false });
   try {
     const digest = createHash('sha256');
@@ -158,6 +158,7 @@ export async function createProduct(options) {
     const provenance = {
       schema: 'kaiwu.generated-product/1',
       template: { id: templateId, version: templateVersion, sourceDigest: digest.digest('hex') },
+      generatedAt: new Date().toISOString(),
       product: { id: options.id, title: options.title.trim(), kind: options.kind },
     };
     await writeFile(path.join(output, '.kaiwu-template.json'), JSON.stringify(provenance, null, 2) + '\n', { flag: 'wx' });
