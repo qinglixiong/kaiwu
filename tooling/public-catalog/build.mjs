@@ -47,11 +47,18 @@ function listFiles(dir, ext) {
 }
 
 function assetPublicEntry(asset) {
+  // Public discovery is an explicit allowlist. Never project internal source paths,
+  // verification commands, upgrade commands, or uninstall/data-impact instructions.
   return {
-    assetId: asset.assetId, name: asset.name, type: asset.type, version: asset.version,
-    status: asset.status, summary: asset.summary, source: asset.source, license: asset.license,
-    contractVersion: asset.contractVersion, delivery: asset.delivery, verification: asset.verification,
-    upgrade: asset.upgrade, exit: asset.exit,
+    assetId: asset.assetId,
+    name: asset.name,
+    type: asset.type,
+    version: asset.version,
+    status: asset.status,
+    summary: asset.summary,
+    license: { spdx: asset.license.spdx },
+    contractVersion: asset.contractVersion,
+    delivery: { mode: asset.delivery.mode },
   };
 }
 
