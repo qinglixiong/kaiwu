@@ -37,7 +37,7 @@ function classify(file, extension) {
   if (parts.includes('tests') || parts.includes('test-suites') || parts.includes('fixtures')) return 'test-or-fixture';
   if (parts.includes('governance') || parts.includes('quality') || parts.includes('delivery') || parts.includes('tools') || parts.includes('templates')) return 'tooling-governance-or-template';
   if (parts[0] === 'projects') return 'reference-project';
-  if (/^(build|check|test|server|cli|start|index|main|dev|config)\\./.test(base)) return 'thin-entrypoint-candidate';
+  if (/^(build|check|test|server|cli|start|index|main|dev|config)\./.test(base)) return 'thin-entrypoint-candidate';
   if (parts[0] === 'platform') return 'maintained-platform-logic-review';
   return 'manual-classification';
 }
@@ -91,7 +91,7 @@ function resolveInternal(importer, specifier) {
   } else if (specifier.startsWith('#')) {
     const mapped = aliasTarget(specifier);
     if (!mapped) return { target: null, unresolvedAlias: true };
-    base = path.posix.normalize(mapped.replace(/^\\.\\//, ''));
+    base = path.posix.normalize(mapped.replace(/^\.\//, ''));
   } else {
     return { target: null, external: true };
   }
