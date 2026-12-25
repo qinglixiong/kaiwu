@@ -37,6 +37,21 @@ export function createRegistrationEngine({ ports, policy = DEFAULT_POLICY, store
   const catalogPolicy = loadCatalogAdmissionPolicy();
   const queuedProjections = new Map(); // `${projectId}:${decisionRevision}:${syncRevision}` -> frozen { projection, digest, bytes }
   const publishOperations = new Map(); // publishOperationId -> operation state
+  /** 全操作原子边界：Store 与引擎内存投影/发布操作同时快照，异常整体回滚 */
+  const atomic = (fn) => {
+    const qp = new Map(queuedProjections);
+    const po = new Map(publishOperations);
+    return db.transaction(() => {
+      try { return fn(); }
+      catch (e) {
+        queuedProjections.clear();
+        for (const [k, v] of qp) queuedProjections.set(k, v);
+        publishOperations.clear();
+        for (const [k, v] of po) publishOperations.set(k, v);
+        throw e;
+      }
+    });
+  };
 
   const setSync = (reg, status, decisionRevision, extra = {}) => {
     const prev = db.getSyncForProject(reg.projectId);
@@ -63,6 +78,15 @@ export function createRegistrationEngine({ ports, policy = DEFAULT_POLICY, store
     }
     return cleanSync;
   };
+  const verificationFromFacts = (facts, grant) => ({
+    provider: 'github', repositoryId: facts.repositoryId, ownerId: facts.ownerId,
+    canonicalFullName: facts.canonicalFullName, visibility: facts.visibility,
+    defaultBranch: facts.defaultBranch, archived: facts.archived,
+    installationAuthorizationStatus: grant.authorizationStatus,
+    verifiedAt: facts.verifiedAt, expiresAt: facts.expiresAt,
+    verificationRevision: facts.verificationRevision,
+    ...(facts.licenseSpdx ? { licenseSpdx: facts.licenseSpdx } : {}),
+  });
   const addAttempt = (reg, status, attemptNumber, extra = {}) => {
     const attempt = {
       attemptId: idGenerator.next('attempt'),
@@ -95,8 +119,11 @@ export function createRegistrationEngine({ ports, policy = DEFAULT_POLICY, store
     errorCode: code, at: clock.nowIso(),
   });
 
-  /** A 纯计算 + B 单一边界原子提交；失败/异常路径均经过同一提交门 */
-  function runVerification(reg, identity, { workerId = 'worker-1', leaseId = null, fencingRevision = null, taskId = null, expectedRevision = null, onBarrier = null } = {}) {
+  /** A 纯计算 + B 单一边界原子提交；claim/attempt/transition/commit 全在同一原子边界内 */
+  function runVerification(reg, identity, options = {}) {
+    return atomic(() => runVerificationInner(reg, identity, options));
+  }
+  function runVerificationInner(reg, identity, { workerId = 'worker-1', leaseId = null, fencingRevision = null, taskId = null, expectedRevision = null, onBarrier = null } = {}) {
     if (isTerminal(reg.status)) return { registration: reg, errorCode: null, terminal: true, lateWriteRejected: true };
     const lease = leaseId
       ? { leaseId, fencingRevision, workerId, taskId }
@@ -193,15 +220,7 @@ export function createRegistrationEngine({ ports, policy = DEFAULT_POLICY, store
       }
       if (typeof onBarrier === 'function') onBarrier({ phase: 'after_repo_read', lease });
       if (facts.archived) return commit('archived', 'REPOSITORY_ARCHIVED', 'withdrawn');
-      const verification = {
-        provider: 'github', repositoryId: facts.repositoryId, ownerId: facts.ownerId,
-        canonicalFullName: facts.canonicalFullName, visibility: facts.visibility,
-        defaultBranch: facts.defaultBranch, archived: facts.archived,
-        installationAuthorizationStatus: grant.authorizationStatus,
-        verifiedAt: facts.verifiedAt, expiresAt: facts.expiresAt,
-        verificationRevision: facts.verificationRevision,
-        ...(facts.licenseSpdx ? { licenseSpdx: facts.licenseSpdx } : {}),
-      };
+      const verification = verificationFromFacts(facts, grant);
       const patch = {
         canonicalFullName: facts.canonicalFullName,
         bindingStatus: 'bound',
@@ -248,7 +267,7 @@ export function createRegistrationEngine({ ports, policy = DEFAULT_POLICY, store
   /** 固定顺序：OIDC 身份与交叉绑定 → 请求 schema/digest → 幂等 → 消费 jti → Intent */
   function submitRegistrationIntent({ request, tokenHandle, idempotencyKey, instanceId = db.instanceId }) {
     const correlationId = idGenerator.next('correlation');
-    const wrap = (fn) => { try { return fn(); } catch (e) { return apiError(e.code ?? 'INTERNAL_ERROR', e.code ?? 'INTERNAL_ERROR', Boolean(e.retryable), correlationId); } };
+    const wrap = (fn) => { try { return atomic(fn); } catch (e) { return apiError(e.code ?? 'INTERNAL_ERROR', e.code ?? 'INTERNAL_ERROR', Boolean(e.retryable), correlationId); } };
     return wrap(() => {
       if (instanceId !== db.instanceId) fail('FORBIDDEN');
       if (!idempotencyKey) fail('OIDC_INVALID');
@@ -311,7 +330,10 @@ export function createRegistrationEngine({ ports, policy = DEFAULT_POLICY, store
   }
 
   /** intentId 驱动处理：终态幂等无副作用，校验身份/登记/实例绑定 */
-  function processIntent({ intentId, instanceId = db.instanceId }) {
+  function processIntent(args) {
+    return atomic(() => processIntentInner(args));
+  }
+  function processIntentInner({ intentId, instanceId = db.instanceId }) {
     const intent = db.getIntent(intentId);
     if (!intent || intent.instanceId !== instanceId) return apiError('NOT_FOUND', 'NOT_FOUND', false, idGenerator.next('correlation'));
     if (['succeeded', 'rejected', 'cancelled'].includes(intent.status)) {
@@ -404,7 +426,7 @@ export function createRegistrationEngine({ ports, policy = DEFAULT_POLICY, store
       iat: clock.nowEpoch(), nbf: clock.nowEpoch(), exp: clock.nowEpoch() + 300, jti: idGenerator.next('jti'),
     };
   }
-  function reverify({ registrationId, expectedRevision, actor, workerId = 'worker-1' }) {
+  function reverify({ registrationId, expectedRevision, actor, workerId = 'worker-1', onBarrier = null }) {
     try {
       assertActor(actor);
       const reg = db.get(registrationId);
@@ -414,7 +436,7 @@ export function createRegistrationEngine({ ports, policy = DEFAULT_POLICY, store
       const grant = app.getInstallationForRepository(reg.repositoryId);
       const handle = app.createRepositoryScopedToken(grant.installationId, reg.repositoryId);
       const latestSha = repo.getLatestCommitSha(reg.repositoryId, handle);
-      return runVerification(reg, freshIdentity(reg, grant, latestSha), { workerId });
+      return runVerification(reg, freshIdentity(reg, grant, latestSha), { workerId, onBarrier });
     } catch (e) {
       return apiError(e.code ?? 'INTERNAL_ERROR', e.code ?? 'INTERNAL_ERROR', Boolean(e.retryable), idGenerator.next('correlation'));
     }
@@ -432,7 +454,10 @@ export function createRegistrationEngine({ ports, policy = DEFAULT_POLICY, store
     });
   }
 
-  function withdraw({ registrationId, expectedRevision, actor }) {
+  function withdraw(args) {
+    return atomic(() => withdrawInner(args));
+  }
+  function withdrawInner({ registrationId, expectedRevision, actor }) {
     try {
       assertActor(actor);
       const reg = db.get(registrationId);
@@ -456,8 +481,11 @@ export function createRegistrationEngine({ ports, policy = DEFAULT_POLICY, store
     }
   }
 
-  /** §3 强制 5 参数 + 发布边界有效期/绑定/投影摘要快照检查 */
-  function publishCatalogSync({ projectId, decisionRevision, syncRevision, projectionDigest, publishOperationId } = {}) {
+  /** §3 强制 5 参数 + 发布边界有效期/绑定/投影摘要/最新事实重验检查 */
+  function publishCatalogSync(args) {
+    return atomic(() => publishCatalogSyncInner(args));
+  }
+  function publishCatalogSyncInner({ projectId, decisionRevision, syncRevision, projectionDigest, publishOperationId } = {}) {
     const bad = (errorCode = 'INVALID_PUBLISH_COMMAND') => ({ errorCode });
     if (!projectId || typeof decisionRevision !== 'string' || !Number.isInteger(syncRevision)
       || typeof projectionDigest !== 'string' || !publishOperationId) return bad();
@@ -470,14 +498,29 @@ export function createRegistrationEngine({ ports, policy = DEFAULT_POLICY, store
     if (!expiresAt || Date.parse(clock.nowIso()) >= Date.parse(expiresAt)) return bad('STALE_PUBLISH_RESULT');
     const queued = queuedProjections.get(`${projectId}:${decisionRevision}:${syncRevision}`);
     if (!queued || queued.digest !== projectionDigest) return bad('STALE_PUBLISH_RESULT');
-    const grant = app.getInstallationForRepository(reg.repositoryId);
-    const handle = app.createRepositoryScopedToken(grant.installationId, reg.repositoryId);
-    const facts = repo.getRepository(reg.repositoryId, handle);
-    if (facts.visibility !== 'public' || facts.ownerId !== reg.ownerId || facts.installationId !== grant.installationId) {
+    let grant, facts, currentDecl;
+    try {
+      grant = app.getInstallationForRepository(reg.repositoryId);
+      const handle = app.createRepositoryScopedToken(grant.installationId, reg.repositoryId);
+      facts = repo.getRepository(reg.repositoryId, handle);
+      if (validate(facts, loadSchema('repository-facts'), 'RepositoryFacts').length) return bad('STALE_PUBLISH_RESULT');
+      if (facts.repositoryId !== reg.repositoryId || facts.verifiedRepositoryId !== facts.repositoryId
+        || facts.ownerId !== reg.ownerId || facts.verifiedOwnerId !== facts.ownerId
+        || facts.installationId !== grant.installationId || grant.accountId !== facts.ownerId
+        || grant.authorizationStatus !== 'active' || facts.archived !== false
+        || facts.visibility !== 'public' || facts.canonicalFullName.toLowerCase() !== reg.canonicalFullName.toLowerCase()
+        || facts.verificationRevision !== decisionRevision.split(':')[1]) return bad('STALE_PUBLISH_RESULT');
+      currentDecl = repo.readFileAtCommit(reg.repositoryId, reg.declarationCommitSha, FIXED_DECLARATION_PATH, handle);
+      if (!currentDecl || currentDecl.blobSha !== reg.declarationBlobSha
+        || currentDecl.declaration?.publication?.optIn !== true) return bad('STALE_PUBLISH_RESULT');
+      const decision = evaluatePublication({
+        declaration: currentDecl.declaration, registration: reg,
+        verification: verificationFromFacts(facts, grant), now: clock.nowIso(), catalogPolicy,
+      });
+      if (!decision.eligible) return bad('STALE_PUBLISH_RESULT');
+    } catch {
       return bad('STALE_PUBLISH_RESULT');
     }
-    const currentDecl = repo.readFileAtCommit(reg.repositoryId, reg.declarationCommitSha, FIXED_DECLARATION_PATH, handle);
-    if (!currentDecl || currentDecl.declaration?.publication?.optIn !== true) return bad('STALE_PUBLISH_RESULT');
     const operation = { projectId, decisionRevision, syncRevision, projectionDigest, publishOperationId, status: 'active' };
     publishOperations.set(publishOperationId, operation);
     const result = publisher.queue({ projectId, decisionRevision, syncRevision, projectionDigest, projection: queued.projection });
@@ -497,6 +540,9 @@ export function createRegistrationEngine({ ports, policy = DEFAULT_POLICY, store
   }
 
   function applyEvent(event) {
+    return atomic(() => applyEventInner(event));
+  }
+  function applyEventInner(event) {
     const code = event.event;
     if (code === 'webhook_received' || code === 'webhook_replayed') {
       const reg = event.registrationId ? db.get(event.registrationId) : db.findByRepository(event.delivery?.repositoryId);
@@ -507,12 +553,18 @@ export function createRegistrationEngine({ ports, policy = DEFAULT_POLICY, store
         if (reg) audit('webhook_rejected', reg, 'SIGNATURE_INVALID');
         return { status: 'rejected', errorCode: 'SIGNATURE_INVALID', registration: reg };
       }
-      if (!db.addDelivery(delivery.deliveryId)) {
+      if (db.hasDelivery(delivery.deliveryId)) {
         if (reg) audit('webhook_duplicate', reg, 'DELIVERY_REPLAYED');
         return { status: 'duplicate', errorCode: 'DELIVERY_REPLAYED', registration: reg };
       }
-      if (reg) audit('webhook_accepted', reg, null);
-      return reg ? reverify({ registrationId: reg.registrationId, actor: { instanceId: db.instanceId, role: 'member' } }) : { status: 'ignored' };
+      if (!reg) return { status: 'ignored' };
+      const result = reverify({ registrationId: reg.registrationId, actor: { instanceId: db.instanceId, role: 'member' } });
+      const deferred = result.error && (result.error.retryable === true
+        || result.error.code === 'REQUEST_ALREADY_PROCESSING' || TRANSIENT.has(result.error.code));
+      if (deferred) return { status: 'deferred', errorCode: result.error.code, registration: reg };
+      db.addDelivery(delivery.deliveryId);
+      audit('webhook_accepted', reg, null);
+      return result;
     }
     const reg = event.registrationId ? db.get(event.registrationId) : db.findByRepository(event.repositoryId);
     if (!reg) return { status: 'ignored', errorCode: 'NOT_FOUND' };

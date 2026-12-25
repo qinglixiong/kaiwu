@@ -1035,3 +1035,110 @@ test('G14. CI workflow 在 clean checkout 实际执行所有指定套件', () =>
     'platform/quality/J06_scripts/脚本/检查全部.mjs --integration --pr --status',
   ]) assert.ok(wf.includes(suite), `CI 缺少 ${suite}`);
 });
+
+/* ---------- 阶段 2.0.2 独立复验：不可变性、原子性、webhook 与发布事实重验 ---------- */
+
+test('G15. Store 与 fake ports 读写均返回不可变快照，外部修改不改写内部状态', () => {
+  const s = setup();
+  s.run();
+  const reg = s.store.list()[0];
+  const before = s.engine.snapshot();
+  const view = s.engine.getRegistration({ registrationId: reg.registrationId, actor: s.actor });
+  view.registration.status = 'revoked';
+  view.registration.registrationRevision = 'r999';
+  view.sync.status = 'withdrawn';
+  view.attempts[0].status = 'permanent_failed';
+  const snap = s.engine.snapshot();
+  snap.audit[0].event = 'TAMPERED';
+  snap.leases[0].workerId = 'TAMPERED';
+  const handle = s.ports.app.createRepositoryScopedToken(s.grant.installationId, 1001);
+  s.ports.repo.getRepository(1001, handle).visibility = 'private';
+  s.ports.app.getInstallationForRepository(1001).authorizationStatus = 'revoked';
+  assert.deepEqual(s.engine.snapshot(), before);
+  assert.equal(s.engine.reverify({ registrationId: reg.registrationId, actor: s.actor }).registration.status, 'verified');
+});
+
+test('G16. 非法状态启动核验失败时回滚全部 lease/attempt，无部分状态残留', () => {
+  const s = setup();
+  s.declarations.delete(`${s.identity.repository_id}@${s.identity.sha}`);
+  s.engine.processIntent({ intentId: s.submit().intentId });
+  const reg = s.store.list()[0];
+  assert.equal(reg.status, 'rejected');
+  const before = s.engine.snapshot();
+  const r = s.engine.reverify({ registrationId: reg.registrationId, actor: s.actor });
+  assert.equal(r.error.code, 'INVALID_TRANSITION');
+  assert.deepEqual(s.engine.snapshot(), before);
+});
+
+test('G17. 原子提交门故障注入经真实 reverify 路径回滚，无残留 lease/attempt/revision', () => {
+  const s = setup();
+  s.run();
+  const reg = s.store.list()[0];
+  const before = s.engine.snapshot();
+  const origCommit = s.store.commitVerification.bind(s.store);
+  s.store.commitVerification = (...args) => {
+    const e = new Error('FAULT_INJECTION:commit');
+    e.code = 'FAULT_INJECTION:commit';
+    throw e;
+  };
+  const r = s.engine.reverify({ registrationId: reg.registrationId, actor: s.actor });
+  assert.equal(r.error.code, 'FAULT_INJECTION:commit');
+  assert.deepEqual(s.engine.snapshot(), before);
+  s.store.commitVerification = origCommit;
+});
+
+test('G18. webhook 在活动 lease 期间不消费 deliveryId，重放后完成重核验', () => {
+  const s = setup();
+  s.run();
+  const reg = s.store.list()[0];
+  s.clock.advance(60);
+  s.store.claimVerification(reg.registrationId, 'worker-active', s.clock.nowIso(), 30);
+  const d = delivery({ deliveryId: 'delivery-deferred' });
+  const first = s.engine.applyEvent({ event: 'webhook_received', registrationId: reg.registrationId, delivery: d });
+  assert.equal(first.status, 'deferred');
+  assert.equal(first.errorCode, 'REQUEST_ALREADY_PROCESSING');
+  s.clock.advance(60);
+  const replay = s.engine.applyEvent({ event: 'webhook_replayed', registrationId: reg.registrationId, delivery: d });
+  assert.equal(replay.errorCode ?? null, null);
+  assert.equal(replay.registration.status, 'verified');
+  assert.ok(s.engine.snapshot().attempts.length > 1);
+});
+
+test('G19. 排队后仓库事实变化（archived/private/license）使发布 fail closed', () => {
+  for (const patch of [{ archived: true }, { visibility: 'private' }, { licenseSpdx: 'Proprietary' }]) {
+    const s = setup();
+    s.run();
+    const cmd = publishCommand(s.engine, 'demo-public');
+    s.ports.repo.setFacts(1001, { ...s.facts, ...patch });
+    const r = s.engine.publishCatalogSync(cmd);
+    assert.equal(r.errorCode, 'STALE_PUBLISH_RESULT', JSON.stringify(patch));
+    assert.equal(s.ports.publisher.queueCalls.length, 0);
+  }
+});
+
+test('G20. 真实重叠核验：A 在 barrier 暂停期间 lease 过期、B 接管，A 迟到提交被 fencing 拒绝', () => {
+  const s = setup();
+  s.run();
+  const reg = s.store.list()[0];
+  s.clock.advance(60);
+  const leaseA = s.store.claimVerification(reg.registrationId, 'worker-A', s.clock.nowIso(), 30, 'task-A');
+  let barrierHit = false;
+  const lateA = s.engine.reverify({
+    registrationId: reg.registrationId, actor: s.actor, workerId: 'worker-A',
+    onBarrier: ({ lease }) => {
+      barrierHit = true;
+      assert.equal(lease.leaseId, leaseA.leaseId);
+      s.clock.advance(60);
+      const leaseB = s.store.claimVerification(reg.registrationId, 'worker-B', s.clock.nowIso(), 60, 'task-B');
+      assert.equal(leaseB.fencingRevision, leaseA.fencingRevision + 1);
+      const winB = s.engine.completeVerificationWithLease({
+        registrationId: reg.registrationId, workerId: 'worker-B', leaseId: leaseB.leaseId,
+        fencingRevision: leaseB.fencingRevision,
+      });
+      assert.equal(winB.registration.status, 'verified');
+    },
+  });
+  assert.equal(barrierHit, true);
+  assert.equal(lateA.error.code, 'REVISION_CONFLICT');
+  assert.equal(s.store.list()[0].registrationRevision, s.engine.snapshot().registrations[0].registrationRevision);
+});

@@ -33,6 +33,13 @@ export function createFakeOidcVerifier(tokens = new Map()) {
   };
 }
 
+const deepFreeze = (obj) => {
+  if (obj && typeof obj === 'object' && !Object.isFrozen(obj)) {
+    for (const v of Object.values(obj)) deepFreeze(v);
+    Object.freeze(obj);
+  }
+  return obj;
+};
 export const HANDLE_MARKER = Symbol('fake-ephemeral-token-handle');
 export function createFakeGitHubAppPort(grantsByRepo = new Map(), idGenerator = null) {
   return {
@@ -47,7 +54,7 @@ export function createFakeGitHubAppPort(grantsByRepo = new Map(), idGenerator = 
       if (grant.permissions?.metadata !== 'read' || grant.permissions?.contents !== 'read') {
         const e = new Error('APP_PERMISSION_INSUFFICIENT'); e.code = 'APP_PERMISSION_INSUFFICIENT'; throw e;
       }
-      return grant;
+      return structuredClone(grant);
     },
     createRepositoryScopedToken(installationId, repositoryId) {
       return Object.freeze({
@@ -89,7 +96,7 @@ export class FakeGitHubRepositoryPort {
     this.maybeFail('getRepository');
     const facts = this.facts.get(repositoryId);
     if (!facts) { const e = new Error('REPOSITORY_NOT_FOUND'); e.code = 'REPOSITORY_NOT_FOUND'; throw e; }
-    return facts;
+    return structuredClone(facts);
   }
   readFileAtCommit(repositoryId, commitSha, fixedPath, handle) {
     this.reads.readFileAtCommit += 1;
@@ -108,7 +115,7 @@ export class FakeGitHubRepositoryPort {
     if (!sha) { const e = new Error('REPOSITORY_NOT_FOUND'); e.code = 'REPOSITORY_NOT_FOUND'; throw e; }
     return sha;
   }
-  setFacts(repositoryId, facts) { this.facts.set(repositoryId, facts); }
+  setFacts(repositoryId, facts) { this.facts.set(repositoryId, structuredClone(facts)); }
   /** Git commit 不可变：同 SHA 同内容幂等，不同 blob/declaration 拒绝 */
   setDeclaration(repositoryId, commitSha, snap, { advanceHead = false } = {}) {
     const key = `${repositoryId}@${commitSha}`;
@@ -121,9 +128,10 @@ export class FakeGitHubRepositoryPort {
       }
       return existing;
     }
-    this.declarations.set(key, structuredClone(snap));
+    const frozen = deepFreeze(structuredClone(snap));
+    this.declarations.set(key, frozen);
     if (advanceHead) this.branchHeads.set(repositoryId, commitSha);
-    return snap;
+    return frozen;
   }
   advanceBranch(repositoryId, commitSha, snap) {
     return this.setDeclaration(repositoryId, commitSha, snap, { advanceHead: true });
