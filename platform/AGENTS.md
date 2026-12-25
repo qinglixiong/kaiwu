@@ -12,13 +12,14 @@ This repository contains the Kaiwu platform's reusable capabilities, public cont
 - Composition roots assemble concrete adapters; they do not contain business rules.
 - TypeScript is the unified first-party source language; ESM is the module-system direction.
 - Node.js may support development/build/test tooling or a Node-targeted product. It is not a mandatory production runtime for the platform or all products.
+- Product structure is selected by actual business/module/runtime boundaries under ADR-0075; no universal fixed directory/depth/file-count rule.
 - Historical 15-System/83-Layer directories are migration inputs only, not a structure for new code.
 
 ## Platform task routing
 
 - **Architecture/governance:** read `platform/governance/README.md`, the canonical architecture index, and only the relevant accepted decisions and standards.
 - **Capability asset:** read that capability's README, manifest, public contract, implementation, consumers, and tests.
-- **Template/product generator:** trace template source → generator → generated project → clean-checkout tests.
+- **Template/product generator:** first read `platform/tools/README.md` and `platform/tools/templates/standalone/README.md`; trace template source → generator → generated project → clean-checkout tests. The current generator/template is transitional (first-party MJS entrypoints/tests and legacy `project-gate` 0.1.2); do not describe it as fully ADR-0073/0075 compliant or use it as the final production starter until the coordinated migration is verified.
 - **Workspace tooling:** inspect workspace contract, CLI, independent checkout behavior, and workspace tests.
 - **CI or quality gate:** trace workflow → invoked script → rule/source → affected tests → workflow run on the final SHA.
 - **Public catalog/registration:** inspect the current trust-boundary contract, domain model, adapters, projection builder, and tests; distinguish simulator evidence from production integration.
@@ -49,8 +50,9 @@ Use the smallest abstraction that protects a real boundary. Do not create packag
 
 ## Product and workspace boundaries
 
-- New commercial products are created outside this repository using the supported product generator.
+- New commercial products must live outside this repository in independent repositories. The current generator exists but is transitional; use it for real product creation only after its TypeScript-first template and ADR-0075 admission migration are complete and verified. Until then, do not present it as a fully compliant production generator.
 - `projects/` contains reference, demo, and architecture-validation projects unless a specific accepted decision says otherwise.
+- The current `platform/governance/standards/准入定义.json` is transitional legacy enforcement; its fixed directories, MJS entrypoints, depth and file/line limits are superseded by ADR-0075. The checker and copied gate still need coordinated migration.
 - The workspace coordinates independent repository checkouts; products must run without workspace-relative or private platform paths.
 - Product-owned requirements, data models, operations manuals, and business decisions belong in the product repository.
 
