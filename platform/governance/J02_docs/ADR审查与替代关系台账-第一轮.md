@@ -1,94 +1,120 @@
 # ADR 审查与替代关系台账（第一轮）
 
-> 状态：audit / header-level inventory
+> 状态：audit / 第一轮语义与范围裁决
 > 日期：2026-12-26
-> 当前 ADR 文件数：64（按当前重整分支 Git tree；编号存在历史缺号，不等于连续 72 份）
-> 说明：本轮已检查全部 ADR 文件的标题、状态、日期和前置关联字段，并对架构/语言相关决策进行重点核查；尚未逐段审查全部 64 份正文和对应实现。此台账是第一轮冲突治理，不等于全部 ADR 已完成语义验收。
+> 当前 ADR 文件数：64（编号存在历史缺号，不等于连续 72 份）
+> 说明：已核验全部 ADR 的标题、状态、日期和关联字段；已逐篇阅读 ADR-0001–0018，并重点审查架构/语言/项目自治相关 ADR。尚未逐一核验全部 ADR 对应的当前代码消费者与生产行为。本台账不是全部 ADR 的最终验收。
 
-## 1. 新的权威决策
+## 1. 当前最高层权威决策
 
 | ADR | 状态 | 决策 |
 |---|---|---|
-| ADR-0070 | accepted | TypeScript-first、ESM-first；仅替代 ADR-0010 的 MJS-only 语言约束；不机械改名 |
+| ADR-0070 | accepted | TypeScript-first、ESM-first；替代 ADR-0010 的 MJS-only 语言约束；不机械改名 |
 | ADR-0071 | accepted | 项目自治、能力资产化、AI-native 软件生产目标架构；取代竞争性全仓目标基线及固定 15/83 物理架构 |
-| ADR-0072 | accepted | Node 26 Active LTS、TypeScript 7.1.2、ESM-first；新 Node 工程基线，需通过独立模板 clean-checkout 试点；不授权全仓升级 |
+| ADR-0072 | accepted | Node 26 Active LTS、TypeScript 7.1.2、ESM-first；新 Node 工程基线，已由独立产品模板做 clean-checkout 验证；不授权全仓升级 |
 
-## 2. 已确认的替代/范围修正
+## 2. 已确认的替代与范围修正
 
-状态口径：`superseded` 表示原决策整体不再生效；`superseded in part` 表示仅指定约束被替代，其余可独立成立的业务意图继续有效；`accepted, scope narrowed` 仅用于尚未被替代、但适用范围明确收窄的决策。ADR 文件头状态、正文状态和本表必须一致。
-
-| 旧 ADR | 原状态 | 当前处理 | 说明 |
+| ADR | 文件头状态 | 当前范围裁决 | 保留内容 / 不再生效的约束 |
 |---|---|---|---|
-| ADR-0007 | accepted | superseded in part | 公开入口原则保留；固定 Layer 目录/层码唯一身份退役 |
-| ADR-0008 | accepted | accepted, scope narrowed | 模块系统原生封装思想保留；layer-code alias 只作迁移兼容 |
-| ADR-0010 | accepted | superseded in part | 保留内化来源/保真存档等历史语义；统一 MJS 栈不再生效 |
-| ADR-0012 | accepted | deprecated | 保留参考项目装配经验；商业产品不得默认位于平台 projects/ |
-| ADR-0013 | accepted | superseded | 平台 projects/ 仅保留样板，不再收编全部可运行商业产品 |
-| ADR-0016 | accepted | deprecated | 行为等价和来源追溯保留；不再强制 15/83 分层重实现 |
-| ADR-0037 | superseded | 保持 superseded | 已由 ADR-0038 收口 |
-| ADR-0044 | accepted | superseded in part | 保留目录发现思想；15 System 强制结构退役 |
-| ADR-0045 | accepted | superseded | 物理目录固定按 15 System 归位要求被 ADR-0071 取代；不立即搬迁存量目录 |
-| ADR-0046 | accepted | deprecated | System 门面和 systems 强制规则退役；显式能力声明思想转为 capability manifest |
-| ADR-0047 | accepted | accepted | “产品为主体、平台为可选能力库”由 ADR-0071 明确为独立产品仓库 |
-| ADR-0048 | accepted | deprecated | 版本化能力目录/依赖图思想保留；五层和层码实现退役 |
-| ADR-0065 | proposed | superseded | 不再是全仓目标基线 |
-| ADR-0069 | proposed | superseded | 不再是目标架构候选正本；三层冻结结构不生效 |
+| ADR-0001 | accepted | accepted，scope narrowed | Casbin/PERM 选型与行为规格可作为权限 capability 参考；D09 物理归属和 MJS 实现不再是目标 |
+| ADR-0002 | accepted | accepted，scope narrowed | cool-admin checkPerm 语义保留为参考；Vue/D09 层码绑定退役 |
+| ADR-0003 | accepted | accepted，scope narrowed | 用户-角色-菜单/按钮模型与行为测试保留；D09 目录和 MJS 入口不再是目标 |
+| ADR-0004 | accepted | accepted，scope narrowed | scaffold-master 数据范围语义保留为候选能力/样板；D09 归位和硬编码框架绑定不再是目标 |
+| ADR-0005 | accepted | accepted，scope narrowed | codegen/log/CRUD 等历史行为资产保留审计价值；不得默认成为平台核心或强制进入 D09 |
+| ADR-0006 | accepted | accepted，scope narrowed | 变体、装配与边界审查经验保留；旧层码套装配和字符串扫描门禁不再是目标 |
+| ADR-0007 | deprecated | deprecated | 公开入口与依赖封装思想保留；固定 Layer 目录/层码唯一身份退役 |
+| ADR-0008 | accepted | accepted，scope narrowed | ESM package imports 封装思想保留；旧 layer-code alias 仅迁移兼容 |
+| ADR-0009 | accepted | accepted，scope narrowed | cool-admin 外观/交互参考保留为可选设计资产；A10 物理路径和全产品复刻要求不再生效 |
+| ADR-0010 | deprecated | deprecated | 内化来源/保真存档经验保留；统一 MJS 栈不再生效 |
+| ADR-0011 | accepted | accepted，scope narrowed | Headless core、渲染模型与宿主适配分离保留；MJS-only、D09/A01/A02/A08 物理层码和无真实消费者时强制五宿主支持不再生效 |
+| ADR-0012 | deprecated | deprecated | 参考项目装配经验保留；商业产品不得默认位于平台 projects/ |
+| ADR-0013 | superseded | superseded | 平台 projects/ 仅保留参考/演示/验证样板，不再收编全部商业产品 |
+| ADR-0014 | accepted | accepted，scope narrowed | Shell/Theme 声明机制只适用于消费平台 shell/design-system capability 的产品；不是所有产品强制功能 |
+| ADR-0015 | accepted | accepted，scope narrowed | 多壳切换器是平台工作台/Control Center 的可选体验能力，不强制所有商业产品接入 |
+| ADR-0016 | deprecated | deprecated | 行为等价、来源追溯与差异审查保留；15/83 分层重实现要求退役 |
+| ADR-0017 | accepted | accepted，scope narrowed | Shell slots/Page Model 是共享 shell capability 契约；不要求每个产品页面实现全部槽位 |
+| ADR-0018 | accepted | accepted，scope narrowed | Component Manifest/Catalog 只约束进入共享组件资产目录的组件；产品内部局部 UI 不必全部登记 |
+| ADR-0037 | superseded | superseded | 已由 ADR-0038 收口 |
+| ADR-0044 | accepted | accepted，scope narrowed | 目录发现与治理思想保留；15 System 固定物理结构不再生效 |
+| ADR-0045 | superseded | superseded | 固定按 15 System 迁移物理目录的要求被 ADR-0071 取代 |
+| ADR-0046 | deprecated | deprecated | 显式声明与真实依赖验证思想保留；System 门面、systems 强制字段和旧配方硬约束退役 |
+| ADR-0047 | accepted | accepted | “产品为主体、平台为可选能力库”仍是核心决策，由 ADR-0071 明确为独立产品仓库 |
+| ADR-0048 | deprecated | deprecated | 版本化能力目录/依赖图思想保留；五层补齐、System 门面与层码实现退役 |
+| ADR-0065 | superseded | superseded | 不再是全仓目标基线 |
+| ADR-0069 | superseded | superseded | 不再是目标架构候选正本；三层冻结结构不生效 |
 
-## 3. 需要保留但必须重新界定的决策族
+## 3. 已逐篇审阅的早期 ADR 决策族
 
-ADR-0008 的模块系统原生封装思想仍有效，但 layer-code alias 仅作为迁移兼容。ADR-0047 的“产品为主体、平台为可选能力库”仍是 accepted 核心决策，并由 ADR-0071 明确为独立产品仓库。\n\n### 3.1 产品/运行时/项目自治
-ADR-0012、0013、0014、0015、0038、0040、0041、0047、0048 涉及项目装配、项目目录、工作区、平台能力选择和运行时边界。它们的有效业务意图与“一个商业产品一个独立仓库、平台能力按需消费”基本兼容，但必须逐项区分：
-- 当前仓库中的历史项目样板与未来独立商业产品；
-- 本地开发工作区与产品运行时；
-- 平台能力目录与强制平台运行时；
-- 共享开发工具与产品独立部署。
+### 3.1 权限内核与外部资产内化（ADR-0001–0006）
 
-不得把 projects/ 目录下的现有样板自动认定为成熟商业产品。
+这些 ADR 的业务意图仍有价值：权限判定、角色/菜单/按钮、数据范围、审计/日志、代码生成器等规则可作为能力参考和回归基线。问题在于它们把实现落在 D09，并以 MJS、层码、硬编码套装配和旧 imports-map 组织。
 
-### 3.2 Headless / UI / 组件 / 设计系统
-ADR-0001–0009、0011、0014–0018、0035–0036、0043、0049–0061 等包含权限、无头组件、壳契约、设计系统、响应式、渲染与导航决策。它们不是因为架构目录调整就全部失效。后续需按“业务/交互契约是否仍成立”逐条审查；只替换物理归位、层码、MJS 入口等实现约束，不随意推翻产品行为和组件契约。
+当前裁决：
+- 不因 ADR 仍为 accepted 就认定 D09 是未来权限 capability 的物理归属。
+- 后续先盘点真实消费者、授权模型、数据范围语义和外部 provider，再决定归入 IAM/authorization capability 的具体边界。
+- 长期维护的核心业务逻辑迁移为 TypeScript；Casbin 等外部引擎通过 port/adapter 隔离。
+- scaffold-master/cool-admin 的样板功能不得自动提升为平台必备核心能力。
 
-### 3.3 平台目录与能力目录
-ADR-0007、0008、0044–0048、0062、0063 与旧 15/83 结构深度耦合。其可复用思想（唯一来源、机器可读元数据、真实依赖图、黄金路径、版本/生命周期、AHA）需要保留；具体实现必须从 System/Layer 模型迁移为 capability / contract / product 模型。不得把层码别名继续作为平台能力唯一公共入口。
+### 3.2 Headless、壳、主题与组件（ADR-0009、0011、0014–0018）
 
-### 3.4 构建、交付、部署与运营
-ADR-0026–0034、0052、0055、0066–0068 涉及构建发布、浏览器/服务端运行时、部署矩阵、验收台和质量门禁。需逐条验证当前真实运行时与工具支持，不把历史 Node 版本、MJS 零构建或固定项目数当作永久约束。
+仍有效的原则：
+- 交互/状态内核与框架渲染绑定分离；
+- 页面模型与 Shell 契约分离；
+- 共享组件有明确 manifest、Schema、公开入口和一致性测试；
+- 主题/壳可选，不把平台默认样式强加给所有产品。
 
-## 4. 仍需专项裁决的 ADR
+收窄后的适用范围：
+- 多框架绑定按真实消费者建设，不预先承诺五种宿主。
+- 多壳切换、完整 12 槽位、共享组件目录只约束消费对应 capability 的产品。
+- 局部产品 UI 不必全部注册为平台共享组件。
+- A10/A01/C05 等物理目录仅是历史实现位置，不再定义新能力边界。
 
-| ADR | 当前状态（header） | 待审查重点 |
+### 3.3 产品、运行时与项目自治（ADR-0012–0015、0038、0040、0041、0047）
+
+有效方向是产品自治、平台能力按需消费、workspace 仅作本地协调。具体落地以 ADR-0071 为准：
+- 每个商业产品默认独立 Git 仓库；
+- platform/projects 只保留参考/演示/验证项目；
+- workspace 不成为产品运行时依赖；
+- Shell/Theme/项目切换器只在真实产品体验需要时接入。
+
+### 3.4 目录与能力治理（ADR-0007/0008、0044–0049、0062/0063）
+
+保留唯一事实源、公开入口、版本、provenance、依赖图和生命周期等思想；旧 15/83 目录、层码 alias、System facade、project systems 声明和层卡生成器仅作迁移输入。新能力以 capability manifest、public entrypoint、contract 和消费者图组织。
+
+## 4. 仍需逐篇实现核验的 ADR
+
+| ADR 范围 | 当前审阅状态 | 下一步 |
 |---|---|---|
-| ADR-0001–0009 | accepted | 权限内核与内化方案是否仍有消费者；供应商/许可/维护状态 |
-| ADR-0011 | accepted | 多框架薄绑定与 TS 类型契约的实现边界 |
-| ADR-0012–0018 | accepted | 运行时、项目结构、壳/组件契约与新产品自治边界 |
-| ADR-0026–0036 | accepted | 业务装配套实现是否仍是平台能力、样板还是已退役产品 |
-| ADR-0038–0043 | accepted | 派生站点、开发服务、文档机制、容器适配器的现状 |
-| ADR-0046–0049 | accepted | 系统门面、脚手架、能力目录和依赖图的消费者迁移 |
-| ADR-0050–0054 | accepted | 壳/主题/部署特性契约的实际消费者和维护成本 |
-| ADR-0055 | proposed | 不得视为已批准；需结合真实项目运行拓扑重新评估 |
-| ADR-0056–0063 | accepted | 设计系统和多端交互决策的行为价值与实现边界 |
-| ADR-0066–0068 | accepted | 验收台退役、门禁纠偏、局部验证是否与新流程一致 |
-| ADR-0070–0072 | accepted | 语言政策、目标架构、Node/TypeScript 工具链基线；逐项验证实现与模板/CI 一致性 |
+| ADR-0001–0018 | 正文已逐篇阅读并补充范围注记；尚未核验所有消费者与运行行为 | 按 IAM、Headless、Shell、Design System 能力切片核验 |
+| ADR-0026–0036 | 已核验标题/状态；未逐篇实现核验 | 判断业务装配套是平台 capability、参考样板还是历史实现 |
+| ADR-0038–0043 | 已核验标题/状态；未逐篇实现核验 | 审查派生站点、开发服务、文档与容器适配器 |
+| ADR-0044–0049 | 已完成架构范围初步裁决；未逐项验证代码消费者 | 迁移目录、catalog、manifest 和 imports-map |
+| ADR-0050–0054 | 尚未逐篇语义核验 | 审查 Shell/Theme/部署契约实际消费者与维护成本 |
+| ADR-0055 | proposed | 不得视为已批准；结合真实产品拓扑重新评估 |
+| ADR-0056–0063 | 尚未逐篇语义核验 | 审查设计系统、多端交互与局部导航决策 |
+| ADR-0066–0068 | 已核验方向；未完成全部实现证据 | 对齐验收台退役、门禁与局部验证新流程 |
+| ADR-0070–0072 | accepted | 持续验证语言政策、工具链、模板和 CI 一致性 |
 
-## 5. ADR 治理规则调整
+## 5. ADR 治理规则
 
-1. ADR 记录稳定决策，不记录每个施工步骤、每个 bug 或每次文件移动。
-2. accepted 决策必须有明确范围、决策者、后果和替代关系；提出新方案不等于生效。
-3. 变更旧决策时新建 ADR，旧 ADR 加 superseded/superseded in part 注记；保留原始背景，不重写历史事实。
+1. ADR 记录稳定决策，不记录每个施工步骤、普通 bug 或每次文件移动。
+2. accepted 决策必须有明确范围、决策者、后果和替代关系；proposed 不等于生效。
+3. 变更旧决策时新建 ADR，旧 ADR 加 deprecated/superseded 注记；保留原始背景，不重写历史事实。
 4. 纯实施细节、短期施工计划和测试证据放在设计规格/回执，不升级为 ADR。
-5. ADR 索引必须与实际文件状态一致；禁止索引仍显示 accepted 而正文已 superseded。
-6. 一个新 ADR 可以只替代旧决策的某个约束，不得误删仍有效的领域契约。
-7. 对无法确认是否仍有消费者的决策，状态标记为“待复核”，不擅自删除。
+5. ADR 索引状态必须与文件头一致；不得索引仍显示 accepted 而正文已 superseded。
+6. 新 ADR 可以只替代旧决策中的某项实现约束，不得误删仍有效的领域契约。
+7. 不确定是否仍有消费者的决策，标记待复核；不擅自删除资产或历史证据。
 
-## 6. 下一轮逐篇审查方法
+## 6. 后续逐篇实现核验方法
 
-对每份 ADR 补齐：
+对剩余每份 ADR 补齐：
 - 原始决策意图；
-- 现存实现路径与当前 HEAD 证据；
-- 当前消费者、外部依赖和项目；
-- 是否与 ADR-0070/0071 冲突；
-- 保留、部分替代、完整替代、废弃或归档结论；
+- 当前实现路径与 HEAD 证据；
+- 当前消费者、外部依赖和产品；
+- 是否与 ADR-0070/0071/0072 冲突；
+- 保留、收窄、deprecated 或 superseded 结论；
 - 必须同步的标准、模板、生成器、门禁、测试和文档；
 - 如需迁移，给出批次、行为基线、验收与回滚。
 
-只有逐篇正文和实现核验完成后，才能把本台账升级为最终 ADR 审查结论。
+只有正文、消费者和实际行为均完成核验后，才能把本台账升级为最终 ADR 审查结论。
