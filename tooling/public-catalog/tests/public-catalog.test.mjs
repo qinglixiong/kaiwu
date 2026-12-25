@@ -112,7 +112,7 @@ test('公开准入拒绝：缺许可证 / 私有仓库声明 Public / 未 opt-in
   const { tmp, out } = tmpOut();
   try {
     const noLicense = trust();
-    noLicense.verifications = noLicense.verifications.map((v) => { const c = { ...v }; delete c.licenseSpdx; return c; });
+    noLicense.verifications = noLicense.verifications.map((v) => ({ ...v, licenseEvidenceStatus: 'missing', thirdPartyLicenseStatus: 'unknown' }));
     assert.equal(build({ ...noLicense, outDir: out }).publicProjects, 0);
     const privateFact = trust();
     privateFact.verifications = privateFact.verifications.map((v) => v.repositoryId === 1001 ? { ...v, visibility: 'private' } : v);
@@ -537,13 +537,14 @@ test('C2. Registration 旧名、Verification 新名时拒绝并返回新 reason 
 
 test('C3. Registration 与 Verification 同步更新名称且 ID 不变时允许发布', () => {
   const newName = 'qinglixiong/kaiwu-renamed-fixture';
+  const v = verification({ canonicalFullName: newName, registrationRevision: 'r2', verificationRevision: 'v2' });
   const d = decide({
     registration: registration({ canonicalFullName: newName, initialBinding: false, registrationRevision: 'r2' }),
-    verification: verification({ canonicalFullName: newName, registrationRevision: 'r2', verificationRevision: 'v2' }),
+    verification: v,
   });
-  assert.equal(d.eligible, true);
+  assert.equal(d.eligible, true, `unexpected reasonCodes: ${JSON.stringify(d.reasonCodes)}`);
   assert.deepEqual(d.reasonCodes, []);
-  const p = projectPublicProjection(declaration(), verification({ canonicalFullName: newName }), d);
+  const p = projectPublicProjection(declaration(), v, d);
   assert.equal(p.repositoryUrl, `https://github.com/${newName}`);
 });
 
