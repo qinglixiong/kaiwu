@@ -59,6 +59,13 @@
 | ADR-0046 | deprecated | deprecated | 显式声明与真实依赖验证思想保留；System 门面、systems 强制字段和旧配方硬约束退役 |
 | ADR-0047 | accepted | accepted | “产品为主体、平台为可选能力库”仍是核心决策，由 ADR-0071 明确为独立产品仓库 |
 | ADR-0048 | deprecated | deprecated | 版本化能力目录/依赖图思想保留；五层补齐、System 门面与层码实现退役 |
+| ADR-0049 | accepted | accepted，scope narrowed | Headless/统一组件契约保留；TS-first，按真实消费者选择宿主绑定 |
+| ADR-0050 | accepted | accepted，scope narrowed | Shell/Theme 分离只约束消费共享 Shell 的产品 |
+| ADR-0051 | accepted | accepted，scope narrowed | 四层 token 体系仅作为共享设计系统标准，不强制所有产品采用 |
+| ADR-0052 | accepted | accepted，scope narrowed | provider/host 能力事实与 adapter 可换装保留；矩阵不要求穷举未使用组合 |
+| ADR-0053 | accepted | accepted，scope narrowed | 多壳能力预检仅适用于消费共享多壳 capability 的产品 |
+| ADR-0054 | accepted | accepted，scope narrowed | 设置中心是 Control Center/共享 Shell 能力，不是所有产品强制底线 |
+| ADR-0055 | proposed | remains proposed | 浏览器运行时优先方向未批准；渲染拓扑按产品需求决策 |
 | ADR-0065 | superseded | superseded | 不再是全仓目标基线 |
 | ADR-0069 | superseded | superseded | 不再是目标架构候选正本；三层冻结结构不生效 |
 
@@ -104,6 +111,12 @@ ADR-0029–0033 是 2026-12-21 的 Wave3 历史实施计划，明确要求 MJS-o
 
 ADR-0034 的历史分支整合决策将 7 个可运行项目统一收编进平台仓库，与当前独立产品仓库原则冲突，已 superseded。ADR-0035 的共享表格组件只在多个真实消费者存在时保留为平台资产；ADR-0036 的旧验收台单壳派生视图不再定义 Control Center 的目标体验。
 
+### 3.7 设计系统与部署能力（ADR-0049–0055）
+
+ADR-0049 的 Headless 内核与多宿主薄绑定、ADR-0050/0051 的 Shell/Theme/token 领域边界、ADR-0052 的部署宿主能力事实与 provider adapter、ADR-0053/0054 的共享壳能力与设置中心均保留为**消费相应共享 capability 的产品**的标准。它们不是所有独立产品都必须实现的功能清单。新实现遵循 TypeScript-first；框架绑定、壳槽位、主题系统、部署拓扑和适配器数量按真实消费者与目标环境决定，避免穷举无用组合。
+
+ADR-0055 仍为 proposed。其“浏览器运行时为主、SSR 非必需”没有被批准；仅保留渲染/计算位置与数据/身份位置解耦、provider adapter 可替换的讨论价值，未来按产品需求重新决策。
+
 ### 3.6 派生站点、workspace 与文档治理（ADR-0037–0043）
 
 ADR-0037 已被 ADR-0038 收口，但 ADR-0038 的“平台仓库中唯一派生站点/console”实现也不再是商业产品架构。按 ADR-0071，正式 Control Center/商业产品必须独立仓库；平台内 console 保留为参考样板。
@@ -121,7 +134,7 @@ ADR-0039 的内容所有权、生成投影和发布预算原则继续有效，�
 | ADR-0001–0018 | 正文已逐篇阅读并补充范围注记；尚未核验所有消费者与运行行为 | 按 IAM、Headless、Shell、Design System 能力切片核验 |
 | ADR-0026–0036 | 正文已逐篇审阅并补充范围/状态裁决；尚未核验全部代码消费者 | 业务装配套按可选 capability/参考样板处理；Wave3 施工计划与旧验收台实现退役 |
 | ADR-0038–0043 | 已核验标题/状态；未逐篇实现核验 | 审查派生站点、开发服务、文档与容器适配器 |
-| ADR-0044–0049 | 已完成架构范围初步裁决；未逐项验证代码消费者 | 迁移目录、catalog、manifest 和 imports-map |
+| ADR-0044–0055 | 已逐篇阅读并补充范围注记；ADR-0055 仍 proposed；未逐项核验所有代码消费者 | capability/catalog/imports-map、共享 design-system 与部署 adapter 的消费者核验 |
 | ADR-0050–0054 | 尚未逐篇语义核验 | 审查 Shell/Theme/部署契约实际消费者与维护成本 |
 | ADR-0055 | proposed | 不得视为已批准；结合真实产品拓扑重新评估 |
 | ADR-0056–0063 | 尚未逐篇语义核验 | 审查设计系统、多端交互与局部导航决策 |
