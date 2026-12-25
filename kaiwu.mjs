@@ -29,7 +29,8 @@ function usage() {
     '  node kaiwu.mjs verify --full             L3 全量：显式执行全部登记门禁（阶段性验收）',
     '',
     '  【项目与能力资产】',
-    '  node kaiwu.mjs create <id> --title "<标题>" [--root <目录>] [--no-verify]',
+    '  node kaiwu.mjs product create --id <id> --title "<标题>" --out <独立产品目录> [--git-init]',
+    '  node kaiwu.mjs create <id> --title "<标题>" [--root <目录>] [--no-verify]  # 仅平台内参考/验证项目'
     '  node kaiwu.mjs build <项目>',
     '  node kaiwu.mjs test <项目>',
     '  node kaiwu.mjs context <项目>',
@@ -98,7 +99,14 @@ function main(argv = process.argv.slice(2)) {
     console.error('[kaiwu verify] 用法：node kaiwu.mjs verify --integration [--async] | --full');
     return 2;
   }
+  if (command === 'product') {
+    if (rest[0] !== 'create') throw new Error('用法：node kaiwu.mjs product create --id <id> --title <title> --out <path>');
+    const script = path.join(repoRoot, 'platform/tools/create-product.mjs');
+    const result = spawnSync(process.execPath, [script, ...rest.slice(1)], { cwd: process.cwd(), encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+    return finish(result, 'product create');
+  }
   if (command === 'create') {
+    console.warn('[kaiwu create] 该命令只生成平台仓库内的参考/验证项目；独立商业产品请使用 kaiwu product create。');
     const id = rest[0];
     const title = flagValue(rest, '--title', id);
     const root = flagValue(rest, '--root', undefined);
