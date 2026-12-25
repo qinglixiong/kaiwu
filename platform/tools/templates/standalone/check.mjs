@@ -77,7 +77,7 @@ function checkProjectConfig() {
   if (config.runtime?.target !== 'node' || config.runtime?.module !== 'esm' || config.runtime?.minimumVersion !== '26') {
     problems.push('运行时必须声明 Node 26+ ESM');
   }
-  if (config.source?.language !== 'typescript' || config.source?.typecheck !== 'tsc --noEmit') {
+  if (config.source?.language !== 'typescript' || config.source?.typecheck !== 'npm run typecheck') {
     problems.push('源码必须声明 TypeScript 与 tsc 类型检查');
   }
   if (!Array.isArray(config.capabilities) || !Array.isArray(config.deploymentProfiles)) {
@@ -98,10 +98,13 @@ function checkAssets() {
 
 function checkTypeScript() {
   const tsc = join(root, 'node_modules/typescript/bin/tsc');
-  const result = spawnSync(process.execPath, [tsc, '--noEmit', '-p', join(root, 'tsconfig.json')], { cwd: root, encoding: 'utf8', timeout: 60000 });
-  const output = `${result.stdout ?? ''}${result.stderr ?? ''}`;
-  const problems = result.status === 0 ? [] : [`TypeScript 类型检查失败（退出码 ${result.status ?? 'unknown'}）`, ...output.trim().split(/\r?\n/).slice(-20)];
-  return { ok: result.status === 0, problems, note: result.status === 0 ? 'tsc --noEmit 通过' : 'tsc --noEmit 未通过' };
+  const problems = [];
+  for (const config of ['frontend/tsconfig.json', 'backend/tsconfig.json']) {
+    const result = spawnSync(process.execPath, [tsc, '--noEmit', '-p', join(root, config)], { cwd: root, encoding: 'utf8', timeout: 60000 });
+    const output = `${result.stdout ?? ''}${result.stderr ?? ''}`;
+    if (result.status !== 0) problems.push(`${config} 类型检查失败（退出码 ${result.status ?? 'unknown'}）`, ...output.trim().split(/\r?\n/).slice(-20));
+  }
+  return { ok: problems.length === 0, problems, note: problems.length === 0 ? 'frontend/backend tsc --noEmit 均通过' : 'TypeScript 类型检查未通过' };
 }
 
 function checkUnitTests() {
