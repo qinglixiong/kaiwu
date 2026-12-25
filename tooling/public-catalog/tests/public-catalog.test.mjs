@@ -573,3 +573,86 @@ test('产物原子性：失败构建不留下部分更新或临时文件', () =>
     assert.equal(rejected.publicProjects, 0);
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });
+
+/* ---------- 阶段 1.1.2：仓库所有权变更端到端核验（通过 buildPublicCatalog 入口） ---------- */
+
+test('1.1.2-1. Registration ownerId=A、Verification ownerId=B（同 repositoryId）：suspended 且项目不公开', () => {
+  const { tmp, out } = tmpOut();
+  try {
+    const t = trust();
+    t.verifications = t.verifications.map((v) => v.repositoryId === 1001 ? { ...v, ownerId: 3003 } : v);
+    const r = build({ ...t, outDir: out });
+    const d = r.decisions.find((x) => x.projectId === 'demo-public');
+    assert.equal(d.eligible, false);
+    assert.equal(d.status, 'suspended');
+    assert.ok(d.reasonCodes.includes('OWNER_ID_MISMATCH'));
+    assert.equal(r.publicProjects, 0);
+    assert.ok(!fs.readFileSync(path.join(out, 'catalog.json'), 'utf8').includes('demo-public'));
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+});
+
+test('1.1.2-2. Registration 与 Verification repositoryId/ownerId 一致：Public opt-in 继续 eligible', () => {
+  const { tmp, out } = tmpOut();
+  try {
+    const r = build({ ...trust(), outDir: out });
+    const d = r.decisions.find((x) => x.projectId === 'demo-public');
+    assert.equal(d.eligible, true);
+    assert.equal(d.status, 'eligible');
+    assert.deepEqual(d.reasonCodes, []);
+    assert.equal(r.publicProjects, 1);
+    assert.equal(r.catalog.projects[0].projectId, 'demo-public');
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+});
+
+test('1.1.2-3. Verification 不存在对应 repositoryId：pending 且 VERIFICATION_MISSING', () => {
+  const { tmp, out } = tmpOut();
+  try {
+    const t = trust();
+    t.verifications = t.verifications.filter((v) => v.repositoryId !== 1001);
+    const r = build({ ...t, outDir: out });
+    const d = r.decisions.find((x) => x.projectId === 'demo-public');
+    assert.equal(d.eligible, false);
+    assert.equal(d.status, 'pending');
+    assert.ok(d.reasonCodes.includes('VERIFICATION_MISSING'));
+    assert.equal(r.publicProjects, 0);
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+});
+
+test('1.1.2-4. 同一 repositoryId 两条 Verification（ownerId 相同或不同）整次构建拒绝，不覆盖旧产物', () => {
+  const { tmp, out } = tmpOut();
+  try {
+    const t = trust();
+    build({ ...t, outDir: out });
+    const before = Object.fromEntries(['catalog.json', 'search-index.json', 'index.html']
+      .map((f) => [f, fs.readFileSync(path.join(out, f), 'utf8')]));
+    const cases = [
+      [...t.verifications, { ...t.verifications[0], verificationRevision: 'v2' }],
+      [...t.verifications, { ...t.verifications[0], ownerId: 3003, verificationRevision: 'v2' }],
+    ];
+    for (const verifications of cases) {
+      assert.throws(() => build({ ...t, verifications, outDir: out }), /重复 RepositoryVerification identity/);
+      assert.deepEqual(fs.readdirSync(out).sort(), ['catalog.json', 'index.html', 'search-index.json']);
+      for (const [f, content] of Object.entries(before)) assert.equal(fs.readFileSync(path.join(out, f), 'utf8'), content);
+    }
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+});
+
+test('1.1.2-5. 所有权变化不得自动更新 Registration.ownerId，也不得自动继承原发布资格', () => {
+  const { tmp, out } = tmpOut();
+  try {
+    const t = trust();
+    const before = JSON.stringify(t.registrations);
+    const transferred = {
+      ...t,
+      verifications: t.verifications.map((v) => v.repositoryId === 1001 ? { ...v, ownerId: 3003 } : v),
+    };
+    const r1 = build({ ...transferred, outDir: out });
+    assert.equal(JSON.stringify(t.registrations), before, '构建不得修改 Registration');
+    assert.equal(r1.decisions.find((d) => d.projectId === 'demo-public').status, 'suspended');
+    assert.equal(r1.publicProjects, 0);
+    // 未重新授权/核验（Verification ownerId 恢复前）不得仅因时间推移继承旧资格
+    const r2 = build({ ...t, now: '2026-12-26T12:00:00Z', outDir: out });
+    assert.equal(r2.decisions.find((d) => d.projectId === 'demo-public').status, 'eligible');
+    assert.equal(JSON.stringify(t.registrations), before);
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+});

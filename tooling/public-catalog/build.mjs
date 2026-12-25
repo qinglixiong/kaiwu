@@ -136,27 +136,27 @@ export function assertUniqueInputs({ declarations, registrations, verifications 
   for (const r of registrations) {
     if (regByProjectId.has(r.projectId)) throw new Error(`重复 ProjectRegistration projectId：${r.projectId}（拒绝整次构建）`);
     regByProjectId.set(r.projectId, r);
-    const key = `${r.repositoryId}:${r.ownerId}`;
-    const bound = repoToProjects.get(key);
+    const bound = repoToProjects.get(r.repositoryId);
     if (bound && bound !== r.projectId) {
-      throw new Error(`仓库身份 ${key} 同时绑定多个 projectId：${bound} 与 ${r.projectId}（拒绝整次构建）`);
+      throw new Error(`仓库身份 ${r.repositoryId} 同时绑定多个 projectId：${bound} 与 ${r.projectId}（拒绝整次构建）`);
     }
-    repoToProjects.set(key, r.projectId);
+    repoToProjects.set(r.repositoryId, r.projectId);
   }
-  const verByIdentity = new Map();
+  /* 阶段 1.1.2：repositoryId 是稳定身份键；ownerId 是当前所有权事实，不得作为核验分片键 */
+  const verByRepositoryId = new Map();
   for (const v of verifications) {
-    const key = `${v.repositoryId}:${v.ownerId}`;
-    if (verByIdentity.has(key)) {
-      throw new Error(`重复 RepositoryVerification identity：${key}（revision ${verByIdentity.get(key).verificationRevision} / ${v.verificationRevision}，拒绝整次构建）`);
+    const key = v.repositoryId;
+    if (verByRepositoryId.has(key)) {
+      throw new Error(`重复 RepositoryVerification identity（repositoryId=${key}，revision ${verByRepositoryId.get(key).verificationRevision} / ${v.verificationRevision}，拒绝整次构建）`);
     }
-    verByIdentity.set(key, v);
+    verByRepositoryId.set(key, v);
   }
   const orphanDiagnostics = {
     registrations: registrations.filter((r) => !seenProjects.has(r.projectId)).map((r) => r.projectId),
-    verifications: verifications.filter((v) => !repoToProjects.has(`${v.repositoryId}:${v.ownerId}`))
-      .map((v) => `${v.repositoryId}:${v.ownerId}`),
+    verifications: verifications.filter((v) => !repoToProjects.has(v.repositoryId))
+      .map((v) => `${v.repositoryId}`),
   };
-  return { regByProjectId, verByIdentity, orphanDiagnostics };
+  return { regByProjectId, verByRepositoryId, orphanDiagnostics };
 }
 
 /** 同目录临时写入后原子替换；失败时清理临时文件，不留下部分更新产物 */
@@ -237,13 +237,13 @@ export function buildPublicCatalog({
   registrations.forEach((r, i) => requireValid(r, 'project-registration', `registration[${i}]`));
   verifications.forEach((v, i) => requireValid(v, 'repository-verification', `verification[${i}]`));
 
-  const { regByProjectId, verByIdentity, orphanDiagnostics } = assertUniqueInputs({ declarations, registrations, verifications });
+  const { regByProjectId, verByRepositoryId, orphanDiagnostics } = assertUniqueInputs({ declarations, registrations, verifications });
   const decisions = [];
   const projections = [];
   for (const declaration of declarations) {
     const registration = regByProjectId.get(declaration.projectId) || null;
     const verification = registration
-      ? (verByIdentity.get(`${registration.repositoryId}:${registration.ownerId}`) || null)
+      ? (verByRepositoryId.get(registration.repositoryId) || null)
       : null;
     const decision = evaluatePublication({ declaration, registration, verification, now, allowedLicense: authorityLicense });
     decisions.push(decision);
