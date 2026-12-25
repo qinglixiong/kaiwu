@@ -1,24 +1,35 @@
-# 公共发现目录最小构建（阶段 1）
+# 公共发现目录最小构建（阶段 1.1 信任边界）
 
-对应架构基线 `architecture/developer-platform-control-center` 分支《Kaiwu 开发者平台与 Control Center 目标架构.md》§3 / §4 / §5.2 / §10 阶段 1。只做静态公共发现面与契约，不建 Control Center、不接真实仓库、不部署生产。
+对应首席架构师裁决的《阶段 1.1：公共发布信任边界详细设计》（`platform/governance/J02_docs/阶段1.1-公共发布信任边界详细设计.md`）与架构基线《Kaiwu开发者平台与ControlCenter目标架构.md》。本工具只做静态公共发现面与契约，不建 Control Center、不接真实仓库、不部署生产。
 
-## 输入（权威）与输出（投影）
+## 四类数据与信任边界
 
-- 权威契约：`platform/contracts/D08_port/schemas/` 下 `kaiwu-project.schema.json`、`asset.schema.json`、`catalog.schema.json`、`kaiwu-assets-lock.schema.json`、`provenance.schema.json`（已接入 `validate-schemas.mjs --ci`）。
-- 权威 fixtures：`platform/delivery/I01_build/tools/fixtures/developer-platform/`（`assets/*.yaml`、`projects/*.json`、`locks/*.json`、`provenance/*.json`）。
-- 投影产物：`dist/catalog.json`、`dist/search-index.json`、`dist/index.html`（`dist/` 不入库；`index.html` 为零依赖静态预览，使用 DOM textContent 渲染，无 innerHTML）。
+1. `kaiwu.project.json`（ProjectDeclaration）：项目自报，只表达身份定位与 `publication.optIn`，不含 `visibility`/`verifiedPublic`/`verifiedAt`。
+2. `RepositoryVerification`：服务端授权 GitHub Adapter 产出的核验事实（本阶段仅由测试 fixture adapter 注入）；以 `repositoryId` + `ownerId` 为稳定身份。
+3. `ProjectRegistration`：登记服务维护的服务端绑定记录，不由项目仓库提供。
+4. `PublicationDecision`：由纯函数 `evaluatePublication` 计算，fail closed；仅 `eligible` 项目进入最小公开投影。
+
+生产构建入口**不接受默认 fixture 目录**：未显式注入 registration/verification 时直接拒绝发布（fail closed）。`--preview-test-adapter` 仅用于受控测试与静态预览，不构成生产信任来源。
+
+## 输入与输出
+
+- 契约 Schema（12 份，位于 `platform/contracts/D08_port/schemas/`）：`kaiwu-project`、`asset`、`catalog`、`kaiwu-assets-lock`、`provenance`、`repository-verification`、`project-registration`、`publication-decision` 及原有 4 份。
+- 声明 fixtures：`platform/delivery/I01_build/tools/fixtures/developer-platform/`（仅 `assets/*.yaml`、`projects/*.json`、资产消费锁与副本凭证）。
+- 测试专用登记/核验 fixtures：`tooling/public-catalog/test-fixtures/`（通过 `test-adapter.mjs` 显式加载）。
+- 产物：`dist/catalog.json`、`dist/search-index.json`、`dist/index.html`（DOM textContent 渲染，无 innerHTML）。
 
 ## 命令
 
 ```bash
-node tooling/public-catalog/build.mjs                 # 构建静态公共目录与预览
-node tooling/public-catalog/build.mjs --check         # 校验 allowlist 投影、敏感模式与私有排除
-node platform/delivery/I01_build/tools/validate-schemas.mjs --ci  # CI 已调用：9 份 Schema + fixtures + 投影校验
-node --test tooling/public-catalog/tests/*.test.mjs   # 6 项契约/投影/确定性测试
+node tooling/public-catalog/build.mjs                                   # fail closed：拒绝无独立登记/核验输入
+node tooling/public-catalog/build.mjs --preview-test-adapter             # 仅测试/预览：显式注入 fixture-only adapter
+node tooling/public-catalog/build.mjs --check --preview-test-adapter     # 校验投影不变量与敏感模式
+node platform/delivery/I01_build/tools/validate-schemas.mjs --ci         # CI 已调用：12 份 Schema + fixtures + 投影
+node --test tooling/public-catalog/tests/*.test.mjs                      # 6 项保留测试 + 23 项设计 §8 场景测试
 ```
 
 ## 安全规则
 
-- 仅 `publication.visibility=public`、`optIn=true`、`verifiedPublic=true` 且仓库声明为 public 的项目进入索引；私有项目、环境用途与任何凭据引用永不进入公共产物。
-- 输出逐文件做 secret scan（`ghp_`、`github_pat_`、`AKIA`、`LTAI`、`RTH_API_KEY=`、私钥头、私有 canary）；资产缺 `license.spdx` / `contractVersion` / `verification` / `exit` 或消费锁与权威许可不一致即拒绝构建。
-- 构建失败只影响公共目录状态，不阻断任何产品自身 build/test/deploy。
+- 所有失败默认不公开；`evaluatePublication` 输出稳定 `reasonCodes`，不含秘密或内部敏感信息。
+- 最小公开投影仅允许 `projectId / name / summary / platform / repositoryUrl / license / maintenanceStatus / lastVerifiedAt`；`repositoryUrl` 由核验后的 `canonicalFullName` 生成，`license` 来自核验/许可审查结果。
+- 输出逐文件 secret scan；资产缺 `license.spdx` / `contractVersion` / `verification` / `exit` 或消费锁与权威许可不一致即拒绝构建；构建失败不阻断产品自身 build/test/deploy。

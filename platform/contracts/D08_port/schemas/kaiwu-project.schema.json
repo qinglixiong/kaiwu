@@ -1,15 +1,16 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://kaiwu.local/contracts/D08_port/kaiwu-project.schema.json",
-  "title": "Kaiwu Project Identity",
-  "description": "仓库内权威项目身份文件 kaiwu.project.json；repository 声明仅用于匹配，事实由登记服务核验。",
+  "title": "Kaiwu Project Declaration",
+  "description": "项目仓库自报声明 kaiwu.project.json（不可信输入）：只表达身份定位与公开意愿，不含任何服务端核验/可见性/授权事实。",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schemaVersion", "projectId", "name", "platform", "repository", "environments", "publication", "registration"],
+  "required": ["schemaVersion", "projectId", "name", "platform", "repository", "environments", "publication"],
   "properties": {
     "schemaVersion": { "const": "kaiwu.project/1" },
     "projectId": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,63}$" },
     "name": { "type": "string", "minLength": 1 },
+    "summary": { "type": "string", "minLength": 1 },
     "platform": {
       "type": "object",
       "additionalProperties": false,
@@ -22,12 +23,11 @@
     "repository": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["provider", "owner", "name", "visibility"],
+      "required": ["provider", "owner", "name"],
       "properties": {
         "provider": { "const": "github" },
         "owner": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9-]*$" },
-        "name": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$" },
-        "visibility": { "enum": ["public", "private"] }
+        "name": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$" }
       }
     },
     "environments": {
@@ -46,12 +46,9 @@
     "publication": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["visibility", "optIn", "verifiedPublic", "verifiedAt"],
+      "required": ["optIn"],
       "properties": {
-        "visibility": { "enum": ["public", "private", "none"] },
-        "optIn": { "type": "boolean" },
-        "verifiedPublic": { "type": "boolean" },
-        "verifiedAt": { "type": ["string", "null"], "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$" }
+        "optIn": { "type": "boolean" }
       }
     },
     "registration": {
@@ -63,9 +60,6 @@
         "target": { "type": "string", "minLength": 1 }
       }
     },
-    "summary": { "type": "string", "minLength": 1 },
-    "license": { "type": "string", "minLength": 1 },
-    "maintenanceStatus": { "enum": ["reference", "active", "prototype", "archived"] },
     "tags": { "type": "array", "items": { "type": "string", "minLength": 1 } },
     "homepage": { "type": "string", "pattern": "^https://" },
     "forkedFrom": {

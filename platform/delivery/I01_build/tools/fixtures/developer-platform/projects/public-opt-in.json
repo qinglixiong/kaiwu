@@ -10,24 +10,18 @@
   "repository": {
     "provider": "github",
     "owner": "qinglixiong",
-    "name": "kaiwu-fixture-public",
-    "visibility": "public"
+    "name": "kaiwu-fixture-public"
   },
   "environments": [
     { "name": "local", "purpose": "本地开发" }
   ],
   "publication": {
-    "visibility": "public",
-    "optIn": true,
-    "verifiedPublic": true,
-    "verifiedAt": "2026-12-25T00:00:00Z"
+    "optIn": true
   },
   "registration": {
     "mode": "control-center",
     "target": "owner-self-hosted"
   },
-  "license": "AGPL-3.0-only",
-  "maintenanceStatus": "reference",
   "tags": ["fixture", "reference"],
   "homepage": "https://github.com/qinglixiong/kaiwu-fixture-public"
 }

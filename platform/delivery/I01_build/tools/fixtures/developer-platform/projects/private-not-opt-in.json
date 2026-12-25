@@ -10,22 +10,16 @@
   "repository": {
     "provider": "github",
     "owner": "qinglixiong",
-    "name": "kaiwu-fixture-private",
-    "visibility": "private"
+    "name": "kaiwu-fixture-private"
   },
   "environments": [
     { "name": "production", "purpose": "CANARY_ENV_SECRET_ghp_CANARY_NOT_A_REAL_TOKEN_000000000000" }
   ],
   "publication": {
-    "visibility": "private",
-    "optIn": false,
-    "verifiedPublic": false,
-    "verifiedAt": null
+    "optIn": false
   },
   "registration": {
     "mode": "control-center",
     "target": "owner-self-hosted"
-  },
-  "license": "UNLISTED-PRIVATE",
-  "maintenanceStatus": "prototype"
+  }
 }

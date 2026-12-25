@@ -1,0 +1,13 @@
+{
+  "registrationId": "reg-demo-private-001",
+  "projectId": "demo-private",
+  "provider": "github",
+  "repositoryId": 1002,
+  "ownerId": 2001,
+  "canonicalFullName": "qinglixiong/kaiwu-fixture-private",
+  "status": "verified",
+  "createdAt": "2026-12-25T00:00:00Z",
+  "updatedAt": "2026-12-25T00:00:00Z",
+  "registrationRevision": "r1",
+  "initialBinding": true
+}

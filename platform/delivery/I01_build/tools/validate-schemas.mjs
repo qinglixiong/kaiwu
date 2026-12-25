@@ -16,6 +16,7 @@ export const FIXTURES_DIR = path.join(HERE, 'fixtures');
 export const SCHEMA_NAMES = [
   'manifest', 'use-case', 'entity', 'policy',
   'kaiwu-project', 'asset', 'catalog', 'kaiwu-assets-lock', 'provenance',
+  'repository-verification', 'project-registration', 'publication-decision',
 ];
 export const DRAFT = 'https://json-schema.org/draft/2020-12/schema';
 
@@ -259,17 +260,32 @@ export function runCi() {
     locks: validateJsonDir('locks', 'kaiwu-assets-lock'),
     provenance: validateJsonDir('provenance', 'provenance'),
   };
+  /* 阶段 1.1：独立登记/核验契约 fixtures 仅存于测试专用目录，显式注入 */
+  const trustFixtures = path.resolve(HERE, '../../../../tooling/public-catalog/test-fixtures');
+  const validateTrustDir = (sub, schemaName) => {
+    if (!fs.existsSync(path.join(trustFixtures, sub))) { errors.push(`缺失测试 fixtures 目录：test-fixtures/${sub}`); return 0; }
+    const files = fs.readdirSync(path.join(trustFixtures, sub)).filter((f) => f.endsWith('.json')).sort();
+    for (const f of files) {
+      const inst = JSON.parse(fs.readFileSync(path.join(trustFixtures, sub, f), 'utf8'));
+      for (const e of validate(inst, defs[schemaName], `test-fixtures/${sub}/${f}`)) errors.push(e);
+    }
+    return files.length;
+  };
+  const trustCounts = {
+    registrations: validateTrustDir('registrations', 'project-registration'),
+    verifications: validateTrustDir('verifications', 'repository-verification'),
+  };
   const builder = path.resolve(HERE, '../../../../tooling/public-catalog/build.mjs');
   if (!fs.existsSync(builder)) errors.push('缺失公共目录构建器：tooling/public-catalog/build.mjs');
   else {
-    const r = spawnSync(process.execPath, [builder, '--check', '--fixtures', dp], { encoding: 'utf8', timeout: 30000 });
+    const r = spawnSync(process.execPath, [builder, '--check', '--fixtures', dp, '--preview-test-adapter', trustFixtures], { encoding: 'utf8', timeout: 30000 });
     if (r.status !== 0) errors.push(`公共目录投影校验未通过：${(r.stderr || r.stdout).trim()}`);
   }
   if (errors.length) {
     console.error(`✗ Schema 与样例校验未通过（${errors.length} 项）：\n- ` + errors.join('\n- '));
     return false;
   }
-  console.log(`Schema 与样例校验通过：${SCHEMA_NAMES.length} 份 Schema 自身合法；fixtures/manifest.json 与 fixtures/use-cases.json（${bindings.length} 条用例绑定）全部符合契约；开发者平台 fixtures（${counts.projects} 项目 / ${counts.locks} 消费锁 / ${counts.provenance} 副本凭证）与公共目录投影校验通过`);
+  console.log(`Schema 与样例校验通过：${SCHEMA_NAMES.length} 份 Schema 自身合法；fixtures/manifest.json 与 fixtures/use-cases.json（${bindings.length} 条用例绑定）全部符合契约；开发者平台 fixtures（${counts.projects} 声明 / ${counts.locks} 消费锁 / ${counts.provenance} 副本凭证）与测试专用登记/核验 fixtures（${trustCounts.registrations} 登记 / ${trustCounts.verifications} 核验）及公共目录投影校验通过`);
   return true;
 }
 
