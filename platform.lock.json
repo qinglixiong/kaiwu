@@ -3,25 +3,100 @@
     "catalogSchema": "software-catalog/2",
     "commit": "deac6d58c283459762ef46a743c4b0f04464bf7b",
     "name": "kaiwu",
-    "sourceDigest": "f53280ba4f4d4459d0df6cbd7b9cfd0b303b8fdf35c8cab02ff46d29c0c6a090",
+    "sourceDigest": "bdb1804ea83a4c34859c3ea75a2e2378c00547934c9e8724737d77c675fd1527",
     "version": "0.0.0"
   },
   "schema": "kaiwu.platform-lock/2",
   "systems": [
-    {"contentDigest":"d2e8f1ba45776fc799f5b97697717e298948a927d7b8240d6521db6f5096b342","lifecycle":"experimental","name":"ai-platform","version":"0.1.0"},
-    {"contentDigest":"e3567dc5d68fba0e3964f3f291fb7c8bdfed9d5dd851f2e580bb46b374cf4d39","lifecycle":"production","name":"app-shell","version":"1.0.0"},
-    {"contentDigest":"24e5ebaaadcc022815b01a1437144a5d68cb108ec04fb8f7162ff0c9bb33daa9","lifecycle":"experimental","name":"client-runtime","version":"0.1.0"},
-    {"contentDigest":"14036d2e6feafb106c4832755cea140def9a5c0298d4e033abb3e9841f5fc28e","lifecycle":"production","name":"contracts","version":"1.0.0"},
-    {"contentDigest":"5b2a1bb2f1cfe786bea50d76fafc06c453b640bcc61173085c319a23e8accbbe","lifecycle":"production","name":"cross-cutting","version":"1.0.0"},
-    {"contentDigest":"be4ebad9b76f3f71ade0d068a42b6eb88714f7447d035b15c913d2e89e666466","lifecycle":"production","name":"data","version":"1.0.0"},
-    {"contentDigest":"3fb23c93cf2330d9b98a2b7e833e10b7ba4199a431609c63b30539383dd0f8f5","lifecycle":"production","name":"delivery","version":"1.0.0"},
-    {"contentDigest":"fb18fe334c0b3cea4240428b6b3a2a21672b52b98153c3c9ef1f8750e13d8a95","lifecycle":"production","name":"design-system","version":"1.0.0"},
-    {"contentDigest":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","lifecycle":"experimental","name":"developer-portal","version":"0.1.0"},
-    {"contentDigest":"d92b9a6bb530f6eef4dc7deff6d7de82a15715c5baa1cdb4ba2a00e0d1f8939e","lifecycle":"production","name":"governance","version":"1.0.0"},
-    {"contentDigest":"1b7b72b3fddc365a316ef74d20060018cfeb982c195672394120756a5df44335","lifecycle":"production","name":"host","version":"1.0.0"},
-    {"contentDigest":"ed65d78473a23c3ebb63550f48145a4ca6208582055edffd07fe2ff3b2b85544","lifecycle":"production","name":"iam","version":"1.0.0"},
-    {"contentDigest":"396abfac06d2475e7c3f86b6d41963ce4a6c18f9c6177d30c7a569410949cab5","lifecycle":"experimental","name":"integration","version":"0.1.0"},
-    {"contentDigest":"8ba2090e1c7004a7b47eb2f811519aec3d934d82cf0a08baddf68172ce6780d4","lifecycle":"production","name":"quality","version":"1.0.0"},
-    {"contentDigest":"b0083c5cc1c0318a8242753a63efb746f370461672913cea0df355e5f50ecdfc","lifecycle":"production","name":"resource-engine","version":"1.0.0"}
+    {
+      "contentDigest": "d2e8f1ba45776fc799f5b97697717e298948a927d7b8240d6521db6f5096b342",
+      "lifecycle": "experimental",
+      "name": "ai-platform",
+      "version": "0.1.0"
+    },
+    {
+      "contentDigest": "e3567dc5d68fba0e3964f3f291fb7c8bdfed9d5dd851f2e580bb46b374cf4d39",
+      "lifecycle": "production",
+      "name": "app-shell",
+      "version": "1.0.0"
+    },
+    {
+      "contentDigest": "24e5ebaaadcc022815b01a1437144a5d68cb108ec04fb8f7162ff0c9bb33daa9",
+      "lifecycle": "experimental",
+      "name": "client-runtime",
+      "version": "0.1.0"
+    },
+    {
+      "contentDigest": "14036d2e6feafb106c4832755cea140def9a5c0298d4e033abb3e9841f5fc28e",
+      "lifecycle": "production",
+      "name": "contracts",
+      "version": "1.0.0"
+    },
+    {
+      "contentDigest": "5b2a1bb2f1cfe786bea50d76fafc06c453b640bcc61173085c319a23e8accbbe",
+      "lifecycle": "production",
+      "name": "cross-cutting",
+      "version": "1.0.0"
+    },
+    {
+      "contentDigest": "be4ebad9b76f3f71ade0d068a42b6eb88714f7447d035b15c913d2e89e666466",
+      "lifecycle": "production",
+      "name": "data",
+      "version": "1.0.0"
+    },
+    {
+      "contentDigest": "bb7cbf7f3a272a06328ff3d27a6d782f441e43bf9888495c40ef658d73b577cc",
+      "lifecycle": "production",
+      "name": "delivery",
+      "version": "1.0.0"
+    },
+    {
+      "contentDigest": "fb18fe334c0b3cea4240428b6b3a2a21672b52b98153c3c9ef1f8750e13d8a95",
+      "lifecycle": "production",
+      "name": "design-system",
+      "version": "1.0.0"
+    },
+    {
+      "contentDigest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "lifecycle": "experimental",
+      "name": "developer-portal",
+      "version": "0.1.0"
+    },
+    {
+      "contentDigest": "97bcf96dbbd3046dd3b2183b62c6496c7a41c01a77e76c938bd0b6bd11ce5721",
+      "lifecycle": "production",
+      "name": "governance",
+      "version": "1.0.0"
+    },
+    {
+      "contentDigest": "24d3da54bc83e755cc825f582d88c6a3f1bd551b9a9a90f87a47f8d41dcbdf98",
+      "lifecycle": "production",
+      "name": "host",
+      "version": "1.0.0"
+    },
+    {
+      "contentDigest": "ed65d78473a23c3ebb63550f48145a4ca6208582055edffd07fe2ff3b2b85544",
+      "lifecycle": "production",
+      "name": "iam",
+      "version": "1.0.0"
+    },
+    {
+      "contentDigest": "396abfac06d2475e7c3f86b6d41963ce4a6c18f9c6177d30c7a569410949cab5",
+      "lifecycle": "experimental",
+      "name": "integration",
+      "version": "0.1.0"
+    },
+    {
+      "contentDigest": "33edfd4fd81344912f94b9ba64de512b64f653f60e9d71120cc807353bef5fed",
+      "lifecycle": "production",
+      "name": "quality",
+      "version": "1.0.0"
+    },
+    {
+      "contentDigest": "e2cbd0934665e8b68cec56f8f7c5709191f8fd1e76f89178f200c0945bf3a985",
+      "lifecycle": "production",
+      "name": "resource-engine",
+      "version": "1.0.0"
+    }
   ]
 }

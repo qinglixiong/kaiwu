@@ -1,64 +1,60 @@
 <!-- 自动生成：software-catalog 生成器产出，勿手改；源＝governance/J02_docs/software-catalog/catalog.json；重跑 node platform/delivery/I01_build/generators/software-catalog/build.mjs -->
 
-# contracts · 契约与协议
+# contracts · 契约与协议（历史系统门牌）
+
+> LEGACY-ONLY：本 README 是旧 15/83 结构的生成投影，不代表当前目标架构或稳定能力承诺。不得据此为新产品添加 systems 字段、#层码依赖或固定目录。
 
 > 资源契约、模块契约、系统契约、端口声明与错误码词表
 
 | 栏 | 内容 |
 |---|---|
-| System | `contracts` |
-| Domain | core |
-| Owner | `group:platform/contracts` |
-| Lifecycle | production |
+| 历史 System | `contracts` |
+| 历史 Domain | core |
+| 历史 Owner | `group:platform/contracts` |
+| 历史 Lifecycle | production |
 | 版本 | 1.0.0（兼容策略 semver） |
 | 消费类型 | runtime |
 | 支持渠道 | 平台治理（governance 系统）：提交执行卡或 ADR 变更记录（响应口径：随仓库迭代批次响应；每季度复核版本与生命周期） |
-| 组件数 | 2 层 |
+| 历史组件数 | 2 |
 
-## 怎么用
+## 迁移说明（不是新项目用法）
 
-- **项目按需选用**：项目是主体，本系统是可复用平台能力；需要时在 `projects/<id>/project.json` 的 `systems` 中声明 `contracts`（门禁 R-ARCH-08 校验；源码引用必须声明对应系统；`runtime: host`（含缺省）须声明 `host`）。
-- **代码入口（系统门面）**：项目经 `#platform/contracts` 按层命名空间取用，例如 `import { contract } from '#platform/contracts'`；门面入口 `platform/contracts/index.mjs`，平台层间依赖仍走 `#层码` 正门。
-- **改能力**：先改 `governance/J02_docs/software-catalog/catalog.json` 与对应契约，再跑 `node kaiwu.mjs check --scope <受影响层码>`（局部验证；阶段性验收才用 `node kaiwu.mjs verify --full`）。
+- 本页只帮助识别历史目录、旧 import alias 和旧项目装配字段；新产品不得通过 `project.json.systems` 选用旧 System。
+- 新产品通过 `platform/tools/create-product.mjs` 创建独立仓库，按需消费 capability assets、公开契约和明确版本/provenance。
+- 本页中的 lifecycle、version、support 和 API 记录是历史登记，不构成当前支持承诺或安全/兼容保证。
+- **历史代码入口**：旧代码可能通过 `#platform/contracts` / `#层码` 访问本目录；这些别名仅为兼容迁移保留。新代码不得新增层码别名或私有路径依赖，应消费已登记的公开 capability entrypoint / contract。
+- 旧目录数据维护仅用于迁移对账；新能力登记到 capability manifest / public contract，不得新增旧 System/Layer。
 
-## 适用场景
+## 历史适用场景
 
 - 定义资源契约、模块契约、系统契约或端口声明
 - 需要统一错误码词表与动作错误契约
 
-## 示例
+## 历史示例
 
 - `projects/crud-kit`
 
-## 对外契约（providesApis）
+## 历史契约引用
 
-| API | 名称 | 路径 |
+| API | 名称 | 历史路径 |
 |---|---|---|
 | `contracts/resource` | 资源契约协议 | `contracts/B07_contract/contracts` |
 | `contracts/ports` | 端口声明 | `contracts/D08_port/contracts` |
 
-## 消费契约（consumesApis）
+## 历史依赖记录
 
-不消费其他系统的对外契约。
+未登记。
 
-## 依赖系统（dependsOn）
+## 历史 83 Layer 归位映射（仅迁移参考）
 
-不依赖其他系统。
-
-## 被依赖（反向）
-
-[app-shell](../app-shell/README.md)、[client-runtime](../client-runtime/README.md)、[resource-engine](../resource-engine/README.md)、[integration](../integration/README.md)、[host](../host/README.md)、[delivery](../delivery/README.md)、[cross-cutting](../cross-cutting/README.md)、[governance](../governance/README.md)、[ai-platform](../ai-platform/README.md)
-
-## 归位组件（2 层，一层一主）
-
-| 层 | 标题 | 类型 | lifecycle | 路径 | 层卡 |
-|---|---|---|---|---|---|
+| 层码 | 标题 | 类型 | 生命周期 | 历史路径 |
+|---|---|---|---|---|
 | B07 | B07 协议与契约层 | library | production | `contracts/B07_contract` | [README](./B07_contract/README.md) |
 | D08 | D08 端口层 | library | production | `contracts/D08_port` | [README](./D08_port/README.md) |
 
-## 验收信号
+## 迁移检查
 
-- 系统门牌一致：`node platform/governance/J03_rules/门禁/检查系统装配.mjs`
-- 局部验证：`node kaiwu.mjs check --scope <层码>`（默认不跑全量；全量用 `node kaiwu.mjs verify --full`）
+- 仅用于历史目录一致性：`node platform/governance/J03_rules/门禁/检查系统装配.mjs`。
+- 旧层码检查不是新架构门禁；新模块边界通过 capability manifest、公开入口和依赖图验证。
 
-[查看软件目录条目](../governance/J02_docs/software-catalog/entries/contracts.md)
+[查看历史软件目录条目](../governance/J02_docs/software-catalog/entries/contracts.md)

@@ -14,7 +14,7 @@ Kaiwu 面向多个独立项目，是一个 AI-Native 软件生产底座。它的
 - [ADR-0071：项目自治、能力资产化与 AI-Native 目标架构](platform/governance/J02_docs/adr/ADR-0071-Kaiwu项目自治能力资产化与AI-Native目标架构.md)
 - [ADR-0070：TypeScript-First 与 ESM-First 语言决策](platform/governance/J02_docs/adr/ADR-0070-TypeScript-First与ESM-First语言决策.md)
 - [ADR-0072：Node/TypeScript 工程基线](platform/governance/J02_docs/adr/ADR-0072-Node26与TypeScript71工程基线.md)
-- [架构与模块边界标准](platform/governance/J02_docs/架构与模块边界标准.md)
+- [TypeScript 优先语言体系与目录模块边界目标标准](platform/governance/J02_docs/TypeScript优先语言体系与目录模块边界目标标准.md)
 - [统一 AI 研发施工、验证与交付流程](platform/governance/J02_docs/统一AI研发施工验证与交付流程目标版.md)
 - [AI 上下文加载协议](platform/governance/J09_control_plane/加载协议.md)
 

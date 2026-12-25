@@ -1,30 +1,35 @@
 <!-- 自动生成：software-catalog 生成器产出，勿手改；源＝governance/J02_docs/software-catalog/catalog.json；重跑 node platform/delivery/I01_build/generators/software-catalog/build.mjs -->
 
-# integration · 接入与集成
+# integration · 接入与集成（历史系统条目）
+
+> LEGACY-ONLY：本页仅记录旧 15 System / 83 Layer 目录映射与存量消费者，不代表当前目标架构、能力目录或新产品选型。
 
 | 栏 | 内容 |
 |---|---|
-| 实体引用 | `system:kaiwu/integration` |
-| Domain | data-integration |
-| Owner | `group:platform/integration` |
-| Lifecycle | experimental |
+| 历史实体引用 | `system:kaiwu/integration` |
+| 历史 Domain | data-integration |
+| 历史 Owner | `group:platform/integration` |
+| 历史 Lifecycle | experimental |
 | 版本 | 0.1.0 |
 | 消费类型 | runtime |
 | 兼容策略 | semver |
 | 支持渠道 | 平台治理（governance 系统）：提交执行卡或 ADR 变更记录（响应口径：随仓库迭代批次响应；每季度复核版本与生命周期） |
-| 一句话职责 | DNS、CDN、网关、BFF、消息总线、服务间通信、外部集成、对象存储、通知 |
+| 历史职责描述 | DNS、CDN、网关、BFF、消息总线、服务间通信、外部集成、对象存储、通知 |
 
-## 适用场景（whenToUse）
+## 历史适用场景记录
+
+
+## whenToUse
 
 - 评估消息总线、RPC、外部集成、对象存储或通知能力
 - 实验性接入第三方系统与服务间通信
 
-## 不适用场景（whenNotToUse）
+## whenNotToUse
 
 - 新项目的稳定起步能力（尚未到 production）
 - 要求兼容承诺的对外交付
 
-## 示例（examples）
+## examples
 
 - `projects/crud-kit`
 
@@ -38,24 +43,24 @@
 
 本系统未开门面：门面仅面向 `consumption=runtime` 且 `lifecycle=production` 的系统；按归位层 `#层码` 正门使用。
 
-## 对外契约（providesApis）
+## 历史契约引用（不作为新 API 入口）
 
-| API | 名称 | 路径 |
+| API | 名称 | 历史路径 |
 |---|---|---|
 | `integration/messaging` | 消息总线接口 | `integration/F01_message_bus/src` |
 
-## 依赖（dependsOn / consumesApis）
+## 历史依赖记录
 
-- 依赖 `system:kaiwu/contracts`（[contracts](./contracts.md)）
-- 消费契约 `api:contracts/resource`
+- `system:kaiwu/contracts`
+- 消费历史契约 `api:contracts/resource`
 
-## 被依赖（反向）
+## 历史反向引用
 
-[host](./host.md)
+`host`
 
-## 归位层（11 层，一层一主）
+## 历史 83 Layer 归位映射（仅迁移参考）
 
-| 层 | 标题 | 类型 | lifecycle | 路径 |
+| 层码 | 标题 | 类型 | 生命周期 | 历史路径 |
 |---|---|---|---|---|
 | B01 | B01 DNS解析层 | scaffold | experimental | `integration/B01_dns` |
 | B02 | B02 CDN分发层 | scaffold | experimental | `integration/B02_cdn` |
@@ -69,9 +74,9 @@
 | F05 | F05 对象存储与媒体层 | library | production | `integration/F05_object_storage` |
 | F06 | F06 通知与推送层 | library | production | `integration/F06_notification` |
 
-## 验收信号
+## 迁移检查
 
-- 目录门禁：`node platform/governance/J03_rules/门禁/检查软件目录.mjs`
-- 范围测试：按归位层 `tests/` 逐层定向运行；改动本系统先过目录门禁与 `检查全部.mjs`
+- 仅用于核对旧目录生成物：`node platform/governance/J03_rules/门禁/检查软件目录.mjs`。
+- 新能力不得新增 System/Layer、#层码别名或依赖此目录作为公开 API。
 
-[返回软件目录](../目录.md)
+[返回历史兼容目录](../目录.md)

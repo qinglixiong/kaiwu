@@ -8,6 +8,9 @@ metadata:
   tags:
     - "kaiwu"
     - "delivery-runtime"
+  annotations:
+    "kaiwu.dev/legacy-inventory": "true"
+    "kaiwu.dev/not-target-architecture": "true"
 spec:
   owner: "group:platform/delivery"
   lifecycle: "production"

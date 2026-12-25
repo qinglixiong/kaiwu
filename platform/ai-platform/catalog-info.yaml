@@ -8,6 +8,9 @@ metadata:
   tags:
     - "kaiwu"
     - "governance-ai"
+  annotations:
+    "kaiwu.dev/legacy-inventory": "true"
+    "kaiwu.dev/not-target-architecture": "true"
 spec:
   owner: "group:platform/ai-platform"
   lifecycle: "experimental"

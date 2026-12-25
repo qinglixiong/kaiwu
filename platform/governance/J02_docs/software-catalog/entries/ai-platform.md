@@ -1,30 +1,35 @@
 <!-- 自动生成：software-catalog 生成器产出，勿手改；源＝governance/J02_docs/software-catalog/catalog.json；重跑 node platform/delivery/I01_build/generators/software-catalog/build.mjs -->
 
-# ai-platform · AI 能力
+# ai-platform · AI 能力（历史系统条目）
+
+> LEGACY-ONLY：本页仅记录旧 15 System / 83 Layer 目录映射与存量消费者，不代表当前目标架构、能力目录或新产品选型。
 
 | 栏 | 内容 |
 |---|---|
-| 实体引用 | `system:kaiwu/ai-platform` |
-| Domain | governance-ai |
-| Owner | `group:platform/ai-platform` |
-| Lifecycle | experimental |
+| 历史实体引用 | `system:kaiwu/ai-platform` |
+| 历史 Domain | governance-ai |
+| 历史 Owner | `group:platform/ai-platform` |
+| 历史 Lifecycle | experimental |
 | 版本 | 0.1.0 |
 | 消费类型 | runtime |
 | 兼容策略 | semver |
 | 支持渠道 | 平台治理（governance 系统）：提交执行卡或 ADR 变更记录（响应口径：随仓库迭代批次响应；每季度复核版本与生命周期） |
-| 一句话职责 | 数据管道、模型网关、提示上下文、RAG、Agent、推理、评测、训练 |
+| 历史职责描述 | 数据管道、模型网关、提示上下文、RAG、Agent、推理、评测、训练 |
 
-## 适用场景（whenToUse）
+## 历史适用场景记录
+
+
+## whenToUse
 
 - 评估模型网关、提示上下文、RAG、Agent 编排、推理、评测或训练能力
 - 实验性 AI 业务闭环
 
-## 不适用场景（whenNotToUse）
+## whenNotToUse
 
 - 新项目的稳定起步能力（尚未到 production）
 - 要求兼容承诺的对外交付
 
-## 示例（examples）
+## examples
 
 - `projects/crud-kit`
 
@@ -38,25 +43,25 @@
 
 本系统未开门面：门面仅面向 `consumption=runtime` 且 `lifecycle=production` 的系统；按归位层 `#层码` 正门使用。
 
-## 对外契约（providesApis）
+## 历史契约引用（不作为新 API 入口）
 
-| API | 名称 | 路径 |
+| API | 名称 | 历史路径 |
 |---|---|---|
 | `ai-platform/model-gateway` | 模型网关接口 | `ai-platform/G03_model_gateway/src` |
 
-## 依赖（dependsOn / consumesApis）
+## 历史依赖记录
 
-- 依赖 `system:kaiwu/contracts`（[contracts](./contracts.md)）
-- 依赖 `system:kaiwu/cross-cutting`（[cross-cutting](./cross-cutting.md)）
-- 消费契约 `api:cross-cutting/observability`
+- `system:kaiwu/contracts`
+- `system:kaiwu/cross-cutting`
+- 消费历史契约 `api:cross-cutting/observability`
 
-## 被依赖（反向）
+## 历史反向引用
 
-[host](./host.md)
+`host`
 
-## 归位层（9 层，一层一主）
+## 历史 83 Layer 归位映射（仅迁移参考）
 
-| 层 | 标题 | 类型 | lifecycle | 路径 |
+| 层码 | 标题 | 类型 | 生命周期 | 历史路径 |
 |---|---|---|---|---|
 | G01 | G01 数据管道与采集层 | scaffold | experimental | `ai-platform/G01_data_pipeline` |
 | G02 | G02 数据仓库与指标层 | scaffold | experimental | `ai-platform/G02_data_warehouse` |
@@ -68,9 +73,9 @@
 | G08 | G08 评测与护栏层 | library | production | `ai-platform/G08_evaluation` |
 | G09 | G09 模型训练与微调层 | library | production | `ai-platform/G09_training` |
 
-## 验收信号
+## 迁移检查
 
-- 目录门禁：`node platform/governance/J03_rules/门禁/检查软件目录.mjs`
-- 范围测试：按归位层 `tests/` 逐层定向运行；改动本系统先过目录门禁与 `检查全部.mjs`
+- 仅用于核对旧目录生成物：`node platform/governance/J03_rules/门禁/检查软件目录.mjs`。
+- 新能力不得新增 System/Layer、#层码别名或依赖此目录作为公开 API。
 
-[返回软件目录](../目录.md)
+[返回历史兼容目录](../目录.md)

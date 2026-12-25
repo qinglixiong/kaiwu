@@ -10,6 +10,8 @@ metadata:
     - "data-integration"
   annotations:
     "kaiwu.dev/system-entry": "platform/data/index.mjs"
+    "kaiwu.dev/legacy-inventory": "true"
+    "kaiwu.dev/not-target-architecture": "true"
 spec:
   owner: "group:platform/data"
   lifecycle: "production"

@@ -1,30 +1,35 @@
 <!-- 自动生成：software-catalog 生成器产出，勿手改；源＝governance/J02_docs/software-catalog/catalog.json；重跑 node platform/delivery/I01_build/generators/software-catalog/build.mjs -->
 
-# cross-cutting · 运行支撑
+# cross-cutting · 运行支撑（历史系统条目）
+
+> LEGACY-ONLY：本页仅记录旧 15 System / 83 Layer 目录映射与存量消费者，不代表当前目标架构、能力目录或新产品选型。
 
 | 栏 | 内容 |
 |---|---|
-| 实体引用 | `system:kaiwu/cross-cutting` |
-| Domain | delivery-runtime |
-| Owner | `group:platform/cross-cutting` |
-| Lifecycle | production |
+| 历史实体引用 | `system:kaiwu/cross-cutting` |
+| 历史 Domain | delivery-runtime |
+| 历史 Owner | `group:platform/cross-cutting` |
+| 历史 Lifecycle | production |
 | 版本 | 1.0.0 |
 | 消费类型 | runtime |
 | 兼容策略 | semver |
 | 支持渠道 | 平台治理（governance 系统）：提交执行卡或 ADR 变更记录（响应口径：随仓库迭代批次响应；每季度复核版本与生命周期） |
-| 一句话职责 | 可观测、配置、特性开关、安全、弹性、并发、国际化、隐私 |
+| 历史职责描述 | 可观测、配置、特性开关、安全、弹性、并发、国际化、隐私 |
 
-## 适用场景（whenToUse）
+## 历史适用场景记录
+
+
+## whenToUse
 
 - 需要可观测、配置、特性开关、安全、弹性、并发、国际化或隐私能力
 - 跨业务的横切技术能力接入
 
-## 不适用场景（whenNotToUse）
+## whenNotToUse
 
 - 藏业务规则的实现
 - 替代领域层的不变量与策略
 
-## 示例（examples）
+## examples
 
 - `projects/crud-kit`
 
@@ -49,23 +54,23 @@
 | `i18n` | `platform/cross-cutting/H07_i18n/src/index.mjs` |
 | `privacy` | `platform/cross-cutting/H08_privacy/src/index.mjs` |
 
-## 对外契约（providesApis）
+## 历史契约引用（不作为新 API 入口）
 
-| API | 名称 | 路径 |
+| API | 名称 | 历史路径 |
 |---|---|---|
 | `cross-cutting/observability` | 可观测接口 | `cross-cutting/H01_observability/src` |
 
-## 依赖（dependsOn / consumesApis）
+## 历史依赖记录
 
-- 依赖 `system:kaiwu/contracts`（[contracts](./contracts.md)）
+- `system:kaiwu/contracts`
 
-## 被依赖（反向）
+## 历史反向引用
 
-[resource-engine](./resource-engine.md)、[host](./host.md)、[ai-platform](./ai-platform.md)
+`resource-engine`、`host`、`ai-platform`
 
-## 归位层（8 层，一层一主）
+## 历史 83 Layer 归位映射（仅迁移参考）
 
-| 层 | 标题 | 类型 | lifecycle | 路径 |
+| 层码 | 标题 | 类型 | 生命周期 | 历史路径 |
 |---|---|---|---|---|
 | H01 | H01 可观测性层 | library | production | `cross-cutting/H01_observability` |
 | H02 | H02 配置层 | library | production | `cross-cutting/H02_config` |
@@ -76,9 +81,9 @@
 | H07 | H07 国际化与本地化层 | library | production | `cross-cutting/H07_i18n` |
 | H08 | H08 隐私与合规层 | library | production | `cross-cutting/H08_privacy` |
 
-## 验收信号
+## 迁移检查
 
-- 目录门禁：`node platform/governance/J03_rules/门禁/检查软件目录.mjs`
-- 范围测试：按归位层 `tests/` 逐层定向运行；改动本系统先过目录门禁与 `检查全部.mjs`
+- 仅用于核对旧目录生成物：`node platform/governance/J03_rules/门禁/检查软件目录.mjs`。
+- 新能力不得新增 System/Layer、#层码别名或依赖此目录作为公开 API。
 
-[返回软件目录](../目录.md)
+[返回历史兼容目录](../目录.md)
