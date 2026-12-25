@@ -70,7 +70,7 @@ test('最小 CLI：list/status/use/add/remove/platform，且不删除产品仓�
   assert.match(listed.out, /platform\/kaiwu/);
 
   const status = capture(() => cmdStatus(cfgPath, loadConfig(cfgPath).cfg));
-  assert.match(status.out, /main · clean/);
+  assert.match(status.out, /(main|master|HEAD) · clean/);
 
   const used = capture(() => cmdUse(cfgPath, loadConfig(cfgPath).cfg, 'products/product-a'));
   assert.equal(used.code, 0);
