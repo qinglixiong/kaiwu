@@ -1,0 +1,47 @@
+# 独立产品仓库 CI 设计（零平台依赖，可整文件拷入独立产品仓库的 .github/workflows/ci.yml）
+# 前提：产品仓库自带 build.mjs / check.mjs / tests/*.test.mjs / server.mjs，零第三方依赖。
+name: Product CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: product-ci-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build
+        run: node build.mjs
+      - name: Project gate
+        run: node check.mjs
+      - name: Unit and e2e tests
+        run: node --test tests/*.test.mjs
+      - name: Start smoke
+        run: |
+          node server.mjs > /tmp/product-server.log 2>&1 &
+          PID=$!
+          trap 'kill $PID 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:${PORT:-5198}/ > /dev/null; then
+              code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:${PORT:-5198}/api/products.list)
+              echo "start ok; unauthenticated products.list=$code"
+              test "$code" = "401"
+              exit $?
+            fi
+            sleep 0.2
+          done
+          cat /tmp/product-server.log
+          exit 1
