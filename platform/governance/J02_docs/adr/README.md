@@ -4,7 +4,7 @@
 > 状态取值：proposed（提议）／accepted（生效）／deprecated（不再推荐）／superseded（被新 ADR 取代）。
 > 编号 0019–0025 为历史预留未成文，按编号稳定原则不补号、不复用。
 
-共 61 条（当前分支；`ADR-0064` 仅存在于未合入的 PR #1 分支，不在此列。目标架构候选正本 `ADR-0069` 为 proposed，与 `ADR-0065`、PR #1 冲突登记待首席架构师裁决，不宣称最终批准）：
+共 61 条（当前分支；`ADR-0064` 仅存在于未合入的 PR #1 分支，不在此列。当前目标架构已由 ADR-0071 accepted；ADR-0065/0069 已 superseded；ADR-0070 接受 TypeScript-first / ESM-first）：
 
 | 编号 | 标题 | 状态 | 日期 |
 |---|---|---|---|
@@ -17,7 +17,7 @@
 | [ADR-0007](ADR-0007-分层标准行业对标归位唯一源与入口封装.md) | 分层标准行业对标深度优化：归位判定唯一源＋入口封装 | accepted | 2026-12-21 |
 | [ADR-0008](ADR-0008-入口封装升级更好线imports原生预防.md) | 入口封装升级更好线：imports 字段原生预防 | accepted | 2026-12-21 |
 | [ADR-0009](ADR-0009-cool-admin界面内化为A10独立外观套.md) | cool-admin 界面内化为 A10 独立外观套（表现面补齐） | accepted | 2026-12-21 |
-| [ADR-0010](ADR-0010-无头项目全量内化统一mjs栈与保真存档区.md) | 无头项目全量内化：统一 .mjs 栈 + absorbed 保真存档区 | accepted | 2026-12-21 |
+| [ADR-0010](ADR-0010-无头项目全量内化统一mjs栈与保真存档区.md) | 无头项目全量内化：保真存档区（MJS-only 约束已由 ADR-0070 取代） | superseded in part | 2026-12-21 |
 | [ADR-0011](ADR-0011-无头组件一份资产多框架薄绑定.md) | 无头组件“一份资产 + 多框架薄绑定”（契约 / 纯内核 / 渲染模型 / 宿主绑定 / 生成器） | accepted | 2026-12-21 |
 | [ADR-0012](ADR-0012-统一装配与项目层规范.md) | 统一装配与项目层规范（projects/ 一项目一目录 + 根唯一开关 + C05 应用宿主） | accepted | 2026-12-21 |
 | [ADR-0013](ADR-0013-全部可运行资产收编projects标准项目.md) | 全部可运行资产收编 projects/ 标准项目（standalone 运行时 + 验收台项目化 + example 只留证据） | accepted | 2026-12-21 |
@@ -69,3 +69,6 @@
 | [ADR-0067](ADR-0067-R-CN-24页面模型口径迁移为视图模型双模块覆盖.md) | R-CN-24 页面模型口径迁移为「视图模型 + 渲染」双模块覆盖 | accepted | 2026-12-25 |
 | [ADR-0068](ADR-0068-工程治理分层纠偏与默认局部验证.md) | 工程治理分层纠偏与默认局部验证（L0–L3） | accepted | 2026-12-25 |
 | [ADR-0069](ADR-0069-开物整体架构纠偏与三层冻结架构.md) | 开物整体架构纠偏与三层冻结架构（目标架构候选正本，待首席架构师裁决） | proposed | 2026-12-25 |
+
+| [ADR-0070](ADR-0070-TypeScript-First与ESM-First语言决策.md) | TypeScript-First、ESM-First 与历史 MJS-only 决策退役 | accepted | 2026-12-26 |
+| [ADR-0071](ADR-0071-Kaiwu项目自治能力资产化与AI-Native目标架构.md) | Kaiwu 项目自治、能力资产化与 AI-Native 软件生产架构 | accepted | 2026-12-26 |
