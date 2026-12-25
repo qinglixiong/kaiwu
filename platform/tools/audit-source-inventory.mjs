@@ -66,22 +66,87 @@ function importSpecifiers(source) {
   return [...specs].sort();
 }
 
+const trackedSet = new Set(tracked.map((file) => file.replaceAll('\\\\', '/')));
+const packageJson = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8'));
+const importMap = packageJson.imports ?? {};
+
+function aliasTarget(specifier) {
+  if (typeof importMap[specifier] === 'string') return importMap[specifier];
+  for (const [pattern, target] of Object.entries(importMap)) {
+    if (!pattern.includes('*')) continue;
+    const [prefix, suffix] = pattern.split('*');
+    if (!specifier.startsWith(prefix) || !specifier.endsWith(suffix)) continue;
+    const middle = specifier.slice(prefix.length, specifier.length - suffix.length);
+    if (typeof target === 'string') return target.replace('*', middle);
+    if (target && typeof target === 'object') {
+      const selected = target.default ?? Object.values(target).find((value) => typeof value === 'string');
+      if (typeof selected === 'string') return selected.replace('*', middle);
+    }
+  }
+  return null;
+}
+
+function resolveInternal(importer, specifier) {
+  let base;
+  if (specifier.startsWith('.')) {
+    base = path.posix.normalize(path.posix.join(path.posix.dirname(importer), specifier));
+  } else if (specifier.startsWith('#')) {
+    const mapped = aliasTarget(specifier);
+    if (!mapped) return { target: null, unresolvedAlias: true };
+    base = path.posix.normalize(mapped.replace(/^\\.\\//, ''));
+  } else {
+    return { target: null, external: true };
+  }
+  const candidates = [base];
+  if (!path.posix.extname(base)) {
+    candidates.push(base + '.mjs', base + '.js', base + '.ts', base + '.tsx', base + '.json', base + '.d.ts');
+    candidates.push(base + '/index.mjs', base + '/index.js', base + '/index.ts');
+  }
+  const target = candidates.find((candidate) => trackedSet.has(candidate));
+  return { target: target ?? null, unresolvedRelative: !target && specifier.startsWith('.') };
+}
+
 const byExtension = {};
 const byTopLevel = {};
+const byRole = {};
 const files = [];
+const edges = [];
+const unresolvedAliases = [];
+const unresolvedRelativeImports = [];
+const inDegree = new Map();
+const outDegree = new Map();
 for (const file of tracked.sort()) {
   const extension = path.extname(file);
   const source = await readFile(path.join(root, file), 'utf8');
-  const lines = source.split(/\r?\n/);
+  const lines = source.split(/\\r?\\n/);
   const nonBlankLines = lines.filter((line) => line.trim()).length;
   const role = classify(file, extension);
   byExtension[extension] = (byExtension[extension] ?? 0) + 1;
+  byRole[role] ??= { files: 0, lines: 0 };
+  byRole[role].files += 1;
+  byRole[role].lines += lines.length;
   const top = file.split('/').slice(0, 2).join('/');
   byTopLevel[top] ??= { files: 0, lines: 0, mjs: 0, ts: 0 };
   byTopLevel[top].files += 1;
   byTopLevel[top].lines += lines.length;
   if (extension === '.mjs') byTopLevel[top].mjs += 1;
   if (extension === '.ts' || extension === '.tsx') byTopLevel[top].ts += 1;
+  const imports = importSpecifiers(source);
+  const resolvedImports = [];
+  for (const specifier of imports) {
+    const resolved = resolveInternal(file, specifier);
+    if (resolved.target) {
+      const edgeKey = file + ' -> ' + resolved.target;
+      if (!edges.some((edge) => edge.key === edgeKey)) edges.push({ key: edgeKey, from: file, to: resolved.target, specifier });
+      resolvedImports.push({ specifier, target: resolved.target });
+      outDegree.set(file, (outDegree.get(file) ?? 0) + 1);
+      inDegree.set(resolved.target, (inDegree.get(resolved.target) ?? 0) + 1);
+    } else if (resolved.unresolvedAlias) {
+      unresolvedAliases.push({ file, specifier });
+    } else if (resolved.unresolvedRelative) {
+      unresolvedRelativeImports.push({ file, specifier });
+    }
+  }
   files.push({
     path: file,
     extension,
@@ -90,15 +155,29 @@ for (const file of tracked.sort()) {
     bytes: Buffer.byteLength(source),
     role,
     mjsDisposition: extension === '.mjs' ? mjsDisposition(file) : null,
-    imports: importSpecifiers(source),
+    imports,
+    resolvedImports,
+    inDegree: inDegree.get(file) ?? 0,
+    outDegree: outDegree.get(file) ?? 0,
   });
 }
+const graphStats = {
+  resolvedInternalEdges: edges.length,
+  unresolvedAliases: unresolvedAliases.length,
+  unresolvedRelativeImports: unresolvedRelativeImports.length,
+  highFanIn: [...inDegree.entries()].map(([file, degree]) => ({ path: file, inDegree: degree, lines: files.find((item) => item.path === file)?.lines ?? 0 })).sort((a, b) => b.inDegree - a.inDegree).slice(0, 100),
+  unresolvedAliasExamples: unresolvedAliases.slice(0, 100),
+  unresolvedRelativeExamples: unresolvedRelativeImports.slice(0, 100),
+};
+const coreMjsCandidates = files.filter((file) => file.extension === '.mjs' && file.mjsDisposition === 'core-mjs-needs-responsibility-review')
+  .map((file) => ({ path: file.path, lines: file.lines, inDegree: inDegree.get(file.path) ?? 0, outDegree: outDegree.get(file.path) ?? 0 }))
+  .sort((a, b) => b.inDegree - a.inDegree || b.lines - a.lines);
 
 const report = {
-  schema: 'kaiwu.source-inventory/1',
+  schema: 'kaiwu.source-inventory/2',
   commit: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim(),
   generatedAt: new Date().toISOString(),
-  scope: 'tracked source files only; no source text or secret values emitted',
+  scope: 'tracked source files only; no source text or secret values emitted; import graph is static and heuristic',
   totals: {
     files: files.length,
     lines: files.reduce((sum, file) => sum + file.lines, 0),
@@ -106,7 +185,10 @@ const report = {
     bytes: files.reduce((sum, file) => sum + file.bytes, 0),
   },
   byExtension,
+  byRole,
   byTopLevel,
+  graphStats,
+  coreMjsCandidates,
   files,
 };
 const json = JSON.stringify(report, null, 2) + '\n';
