@@ -105,7 +105,8 @@ function outputRelativePath(relative) {
   return renames.get(relative) ?? relative;
 }
 
-export async function createProduct(options) {
+export async function createProduct(input) {
+  const options = { kind: 'node-service', gitInit: false, dryRun: false, ...input };
   validateOptions(options);
   const requestedOut = path.resolve(process.cwd(), options.out);
   if (isInside(repoRoot, requestedOut)) throw new Error('独立产品输出路径不能位于 Kaiwu 平台仓库内');
@@ -169,7 +170,7 @@ export async function createProduct(options) {
       const git = spawnSync('git', ['init', '-b', 'main'], { cwd: output, encoding: 'utf8' });
       if (git.status !== 0) throw new Error('git init 失败：' + (git.stderr || git.stdout || 'unknown error'));
     }
-    return { output, files: [...planned, '.kaiwu-template.json'], gitInitialized: options.gitInit, dryRun: false };
+    return { output, files: planned, gitInitialized: options.gitInit, dryRun: false };
   } catch (error) {
     await rm(output, { recursive: true, force: true });
     throw error;
