@@ -1,0 +1,5 @@
+{
+  "SERVICE_NAME": "{{id}}",
+  "DEFAULT_PORT": 5199,
+  "HEALTH_PATH": "/api/health"
+}

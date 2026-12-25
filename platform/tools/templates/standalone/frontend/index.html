@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{title}}</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 3rem auto; max-width: 42rem; padding: 0 1rem; line-height: 1.7; }
+    code { background: #f3f4f6; padding: 0.1rem 0.3rem; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <h1>{{title}}</h1>
+  <p>项目 <code>{{id}}</code> 已独立运行。</p>
+  <p id="status">检查服务状态…</p>
+  <script type="module">
+    import { createHomeViewModel } from '/frontend/dist/app.mjs';
+    const res = await fetch('/api/health');
+    const body = await res.json();
+    document.querySelector('#status').textContent = createHomeViewModel(document.title, body?.data ?? null).statusText;
+  </script>
+</body>
+</html>
