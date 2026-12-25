@@ -306,10 +306,12 @@ export async function buildHostContext(opts) {
     rootDir, config, profileName = 'dev', dataDir, projectDataRoot,
     host = '0.0.0.0', port, onlyExisting = false, quiet = false,
     initialAdminPassword, requireInitialPasswordChange, now,
+    projectsRoot,
   } = opts;
   const h = { rootDir, config, profileName, host, port, quiet, projectDataRoot, initialAdminPassword };
   h.platformDir = path.join(rootDir, 'platform');
-  h.projectsRoot = path.join(rootDir, 'projects');
+  /* projectsRoot：默认 <rootDir>/projects；测试或宿主托管外部项目目录时可显式指定，避免为验证造真实项目。 */
+  h.projectsRoot = projectsRoot ? path.resolve(projectsRoot) : path.join(rootDir, 'projects');
   h.globalDataDir = dataDir || process.env.KAIWU_DATA_DIR || path.join(rootDir, '.local', 'app-data');
   h.discovery = discoverProjects(h.projectsRoot, h.config);
   if (h.discovery.errors.length && !quiet) for (const e of h.discovery.errors) console.error(`[项目发现] ${e}`);

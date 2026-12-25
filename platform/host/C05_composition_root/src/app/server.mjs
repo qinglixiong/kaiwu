@@ -16,10 +16,12 @@ export async function createAppHost({
   rootDir, config, profileName = 'dev', dataDir, projectDataRoot,
   host = '0.0.0.0', port, onlyExisting = false, quiet = false,
   initialAdminPassword, requireInitialPasswordChange, now,
+  projectsRoot,
 } = {}) {
   const h = await buildHostContext({
     rootDir, config, profileName, dataDir, projectDataRoot, host, port,
     onlyExisting, quiet, initialAdminPassword, requireInitialPasswordChange, now,
+    projectsRoot,
   });
 
   // /healthz 须返回 root（仓库根），供启动器只复用同仓统一开发服务（发布链路门禁按字面量校验本文件）。

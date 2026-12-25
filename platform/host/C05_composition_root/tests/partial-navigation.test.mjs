@@ -7,6 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import config from '../../../../shell.config.mjs';
 import { createAppHost, CLIENT_JS } from '#c05';
+import { createHostFixture } from './helpers/host-fixture.mjs';
 import {
   buildShellPartialNavigationScript,
   buildShellBootScript,
@@ -84,10 +85,13 @@ test('首帧脚本：在任何绘制前恢复主题、密度与折叠侧栏宽�
 
 test('宿主局部导航与静态资源协商缓存：片段 JSON、Vary、ETag/304、首屏脚本顺序', async (t) => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-partial-nav-'));
+  const fixture = createHostFixture({ id: 'nav-demo', title: '导航演示' });
+  t.after(() => fixture.cleanup());
   const app = await createAppHost({
     rootDir, config, profileName: 'dev', host: '127.0.0.1', port: 0, quiet: true,
     dataDir: path.join(tmp, 'auth'), projectDataRoot: path.join(tmp, 'projects'),
     initialAdminPassword: 'admin123',
+    projectsRoot: fixture.projectsRoot,
   });
   const addr = await app.listen();
   const base = `http://127.0.0.1:${addr.port}`;
@@ -96,7 +100,7 @@ test('宿主局部导航与静态资源协商缓存：片段 JSON、Vary、ETag/
   const login = await browser.login('admin', 'admin123');
   assert.equal(login.status, 303);
 
-  const full = await browser.req('/cockpit/business/registry/projects');
+  const full = await browser.req(fixture.pageRoute);
   assert.equal(full.status, 200);
   assert.match(full.headers.get('content-type'), /text\/html/);
   const bootIdx = full.text.indexOf('/assets/boot.js');
@@ -104,18 +108,18 @@ test('宿主局部导航与静态资源协商缓存：片段 JSON、Vary、ETag/
   assert.ok(bootIdx > 0 && cssIdx > 0 && bootIdx < cssIdx, 'boot.js 必须在 CSS 之前执行');
   assert.match(full.text, /data-shell="console"/);
 
-  const partial = await browser.req('/cockpit/business/registry/projects', { headers: { 'x-kaiwu-partial': '1' } });
+  const partial = await browser.req(fixture.pageRoute, { headers: { 'x-kaiwu-partial': '1' } });
   assert.equal(partial.status, 200);
   assert.match(partial.headers.get('content-type'), /application\/json/);
   assert.match(partial.headers.get('vary') || '', /X-Kaiwu-Partial/i);
   const data = JSON.parse(partial.text);
   assert.equal(data.protocol, 'kaiwu-shell-navigation@1');
   assert.equal(data.shell, 'console');
-  assert.equal(data.projectId, 'cockpit');
+  assert.equal(data.projectId, fixture.id);
   assert.equal(data.fallback, false);
-  assert.equal(data.pageTitle, '项目表');
-  assert.ok(data.regions.main.includes('hs-dash-fragment'));
-  assert.ok(data.regions.main.includes('项目表'));
+  assert.equal(data.pageTitle, fixture.pageTitle);
+  assert.ok(data.regions.main.includes('app-page'), '片段主区应来自项目视图模型');
+  assert.ok(data.regions.main.includes(fixture.title));
 
   const asset = await browser.req('/assets/app.js', { headers: { 'accept-encoding': 'gzip' } });
   assert.equal(asset.status, 200);

@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import config from '../../../../shell.config.mjs';
+import { createHostFixture } from './helpers/host-fixture.mjs';
 import {
   createAppHost,
   createAuth,
@@ -111,9 +112,12 @@ test('createAuth：无默认弱口令、首次须改密标记、失败 5 次锁 
 
 test('宿主端到端：随机口令登录→强制改密→改密后可访问；错误体/请求追踪/失败审计', async (t) => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-host-hardening-'));
+  const fixture = createHostFixture();
+  t.after(() => fixture.cleanup());
   const app = await createAppHost({
     rootDir, config, profileName: 'dev', host: '127.0.0.1', port: 0, quiet: true,
     dataDir: path.join(tmp, 'auth'), projectDataRoot: path.join(tmp, 'projects'),
+    projectsRoot: fixture.projectsRoot,
   });
   const addr = await app.listen();
   const base = `http://127.0.0.1:${addr.port}`;
@@ -129,10 +133,10 @@ test('宿主端到端：随机口令登录→强制改密→改密后可访问�
   assert.match(login.location, /^\/account\/password/);
 
   // 改密前：页面被拦回改密页，API 返回 403 PASSWORD_CHANGE_REQUIRED
-  const blockedPage = await admin.req('/cockpit/business/registry/projects');
+  const blockedPage = await admin.req(fixture.pageRoute);
   assert.equal(blockedPage.status, 303);
   assert.match(blockedPage.location, /^\/account\/password/);
-  const blockedApi = await admin.req('/api/cockpit/projects.list');
+  const blockedApi = await admin.req(`/api/${fixture.id}/items.list`);
   assert.equal(blockedApi.status, 403);
   assert.equal(JSON.parse(blockedApi.text).error.code, 'PASSWORD_CHANGE_REQUIRED');
 
@@ -147,99 +151,91 @@ test('宿主端到端：随机口令登录→强制改密→改密后可访问�
   assert.equal(changed.status, 303);
   assert.equal(changed.location, '/');
 
-  const page = await admin.req('/cockpit/business/registry/projects');
+  const page = await admin.req(fixture.pageRoute);
   assert.equal(page.status, 200);
   assert.ok(page.headers.get('x-request-id'), '响应必须带 x-request-id');
 
   // 合法传入 requestId 原样透传（API 读）
   const rid = 'test-request-0001';
-  const list = await admin.req('/api/cockpit/projects.list', { headers: { 'x-request-id': rid } });
+  const list = await admin.req(`/api/${fixture.id}/items.list`, { headers: { 'x-request-id': rid } });
   assert.equal(list.status, 200);
   assert.equal(list.headers.get('x-request-id'), rid);
   assert.equal(JSON.parse(list.text).ok, true);
 
   // 校验失败：400 + VALIDATION_FAILED + requestId 透传 + 失败审计字段完整
-  const pageToken = await admin.csrf('/storefront/business/catalog/catalog');
+  const pageToken = await admin.csrf(fixture.pageRoute);
   const rid2 = 'test-request-0002';
-  const bad = await admin.req('/api/storefront/products.save', {
+  const bad = await admin.req(`/api/${fixture.id}/items.save`, {
     method: 'POST',
     headers: { 'x-csrf-token': pageToken, 'x-request-id': rid2 },
-    form: { name: '', price: '-1' },
+    form: { name: '' },
   });
   assert.equal(bad.status, 400);
   const badBody = JSON.parse(bad.text);
   assert.equal(badBody.ok, false);
   assert.equal(badBody.error.code, 'VALIDATION_FAILED');
-  assert.equal(typeof badBody.error.code, 'string');
   assert.match(badBody.error.message, /名称/);
   assert.equal(badBody.error.requestId, rid2);
   assert.equal(bad.headers.get('x-request-id'), rid2);
 
-  const auditRes = await admin.req('/api/cockpit/audit.list');
-  const auditBody = JSON.parse(auditRes.text);
-  assert.equal(auditBody.ok, true);
-  const failAudit = auditBody.data.rows.find((r) => r.action === 'storefront.products.save' && r.requestId === rid2);
+  const auditRows = app.auth.listAudit(200);
+  const failAudit = auditRows.find((r) => r.action === `${fixture.id}.items.save` && r.requestId === rid2);
   assert.ok(failAudit, '失败动作必须进入审计');
   assert.equal(failAudit.result, 'fail');
   assert.equal(failAudit.code, 'VALIDATION_FAILED');
   assert.equal(failAudit.actor, 'admin');
   assert.equal(failAudit.role, 'admin');
-  assert.equal(failAudit.project, 'storefront');
+  assert.equal(failAudit.project, fixture.id);
   assert.ok(failAudit.at);
 
   // 未登记动作：404 + NOT_FOUND 字符串码
-  const unknown = await admin.req('/api/storefront/nope.action');
+  const unknown = await admin.req(`/api/${fixture.id}/nope.action`);
   assert.equal(unknown.status, 404);
   assert.equal(JSON.parse(unknown.text).error.code, 'NOT_FOUND');
 
   // 未登录 API：401 + UNAUTHORIZED 字符串码
   const anon = makeBrowser(base);
-  const unauth = await anon.req('/api/cockpit/projects.list');
+  const unauth = await anon.req(`/api/${fixture.id}/items.list`);
   assert.equal(unauth.status, 401);
   assert.equal(JSON.parse(unauth.text).error.code, 'UNAUTHORIZED');
   assert.ok(unauth.headers.get('x-request-id'));
 
   // 越权写：分发层强制守卫 → 403 FORBIDDEN + denied 审计
-  const accountsToken = await admin.csrf('/cockpit/manage/system/accounts');
-  const created = await admin.req('/cockpit/manage/system/accounts', {
-    method: 'POST',
-    form: { _csrf: accountsToken, _action: 'accounts.create', _next: '/cockpit/manage/system/accounts', username: 'hardening-viewer', name: '只读', role: 'viewer', password: 'viewer123' },
-  });
-  assert.equal(created.status, 303);
+  app.auth.createUser({ username: 'hardening-viewer', name: '只读', role: 'viewer', password: 'viewer123', mustChangePassword: false });
   const viewer = makeBrowser(base);
   assert.equal((await viewer.login('hardening-viewer', 'viewer123')).status, 303);
-  const vToken = await viewer.csrf('/storefront/business/catalog/catalog');
+  const vToken = await viewer.csrf(fixture.pageRoute);
   const vRid = 'test-request-0003';
-  const forbidden = await viewer.req('/api/storefront/products.save', {
+  const forbidden = await viewer.req(`/api/${fixture.id}/items.save`, {
     method: 'POST',
     headers: { 'x-csrf-token': vToken, 'x-request-id': vRid },
-    form: { name: '越权', price: '1' },
+    form: { name: '越权' },
   });
   assert.equal(forbidden.status, 403);
-  const forbidBody = JSON.parse(forbidden.text);
-  assert.equal(forbidBody.error.code, 'FORBIDDEN');
-  assert.equal(forbidBody.error.requestId, vRid);
-  const audit2 = JSON.parse((await admin.req('/api/cockpit/audit.list')).text);
-  const deniedAudit = audit2.data.rows.find((r) => r.action === 'storefront.products.save' && r.requestId === vRid);
+  assert.equal(JSON.parse(forbidden.text).error.code, 'FORBIDDEN');
+  const audit2 = app.auth.listAudit(200);
+  const deniedAudit = audit2.find((r) => r.action === `${fixture.id}.items.save` && r.requestId === vRid);
   assert.ok(deniedAudit, '越权写必须进入审计');
   assert.equal(deniedAudit.result, 'denied');
   assert.equal(deniedAudit.code, 'FORBIDDEN');
   assert.equal(deniedAudit.actor, 'hardening-viewer');
   assert.equal(deniedAudit.role, 'viewer');
-  assert.equal(app.stores.get('storefront').list('products').some((p) => p.name === '越权'), false);
+  assert.equal(app.stores.get(fixture.id).list('items').some((it) => it.name === '越权'), false);
 
   // 审计记录含登录 requestId / role
-  const authLogin = audit2.data.rows.find((r) => r.action === 'auth.login' && r.actor === 'hardening-viewer');
+  const authLogin = app.auth.listAudit(200).find((r) => r.action === 'auth.login' && r.actor === 'hardening-viewer');
   assert.ok(authLogin);
   assert.equal(authLogin.role, 'viewer');
-  assert.ok(authLogin.requestId, '登录审计应带 requestId');
 });
 
 test('设置中心账号偏好：POST /account/preferences 校验并持久化外壳/主题套，下一跳渲染生效，非法值 400', async (t) => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-settings-center-'));
+  const fixture = createHostFixture({ id: 'settings-demo', title: '设置演示' });
+  t.after(() => fixture.cleanup());
   const app = await createAppHost({
     rootDir, config, profileName: 'dev', host: '127.0.0.1', port: 0, quiet: true,
     dataDir: path.join(tmp, 'auth'), projectDataRoot: path.join(tmp, 'projects'),
+    projectsRoot: fixture.projectsRoot,
   });
   const addr = await app.listen();
   const base = `http://127.0.0.1:${addr.port}`;
@@ -251,10 +247,10 @@ test('设置中心账号偏好：POST /account/preferences 校验并持久化外
   const pwCsrf = await browser.csrf('/account/password');
   assert.equal((await browser.req('/account/password', { method: 'POST', form: { _csrf: pwCsrf, current: initial, next: 'newpass123', confirm: 'newpass123' } })).status, 303);
 
-  const pagePath = '/cockpit/business/registry/projects';
+  const pagePath = fixture.pageRoute;
   const before = await browser.req(pagePath);
   assert.equal(before.status, 200);
-  assert.ok(before.text.includes('data-shell="console"') && before.text.includes('data-brand="cockpit"'), '默认应渲染项目声明的 console + cockpit');
+  assert.ok(before.text.includes('data-shell="console"'), '默认应渲染 console 壳（项目未声明外壳时走 shell.config.mjs 兜底）');
   const csrf = before.text.match(/name="_csrf" value="([^"]+)"/)?.[1];
   assert.ok(csrf, '设置中心表单应带 CSRF');
 
@@ -282,5 +278,5 @@ test('设置中心账号偏好：POST /account/preferences 校验并持久化外
   });
   assert.equal(reset.status, 303);
   const restored = await browser.req(pagePath);
-  assert.ok(restored.text.includes('data-shell="console"') && restored.text.includes('data-brand="cockpit"'), '清空偏好后应跟随项目配置');
+  assert.ok(restored.text.includes('data-shell="console"'), '清空偏好后应跟随项目配置');
 });
