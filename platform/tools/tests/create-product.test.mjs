@@ -29,7 +29,12 @@ test('creates a standalone TypeScript-first product with provenance and no unres
     assert.match(projectConfig.templateProvenance.sourceDigest, /^[a-f0-9]{64}$/);
     await assert.rejects(readFile(path.join(out, '.kaiwu-template.json')));
     assert.equal(JSON.parse(await readFile(path.join(out, 'assets/project-gate/.provenance.json'), 'utf8')).asset, 'project-gate');
-    assert.equal(JSON.parse(await readFile(path.join(out, 'assets/project-gate/manifest.json'), 'utf8')).schema, 'kaiwu.capability-manifest/1');
+    const gateManifest = JSON.parse(await readFile(path.join(out, 'assets/project-gate/manifest.json'), 'utf8'));
+    const gateProvenance = JSON.parse(await readFile(path.join(out, 'assets/project-gate/.provenance.json'), 'utf8'));
+    assert.equal(gateManifest.schema, 'kaiwu.capability-manifest/1');
+    assert.equal(gateManifest.version, '0.1.1');
+    assert.equal(gateProvenance.version, '0.1.1');
+    assert.equal(gateProvenance.sha256, '8237de7fac4f24d6351743d91173690c86ecd19717248d2340ddda10aef607c3');
     const agents = await readFile(path.join(out, 'AGENTS.md'), 'utf8');
     assert.match(agents, /Sample "Product"/);
     assert.doesNotMatch(agents, /\{\{(?:id|title)\}\}/);
