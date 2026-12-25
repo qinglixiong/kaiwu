@@ -27,13 +27,13 @@
 | M2-T1 | M2 目标架构基线 | 执行总控（B/C/E/F/H） | M1-T1 | ADR 文档 | 已完成（待评审） | 项目边界、职责域、项目内部架构、资产模型、迁移路线明确 | `platform/governance/J02_docs/adr/ADR-0065-AI开发效率优先的全仓库目标架构基线.md` | 待首席架构师确认 |
 | M3-T1 | M3 工作流与模板 | 执行总控（C/F） | M2-T1 | `platform/governance/J04_skills/流程/**` | 已完成 | 上下文分层、任务流程、并行/交付规则、模板齐全 | `platform/governance/J04_skills/流程/AI高效开发工作流.md`、`platform/governance/J04_skills/流程/模板/AI项目上下文/` | 无 |
 | M3-T2 | M3 项目入口试点 | 执行总控（C/D） | M3-T1 | `projects/storefront/AGENTS.md`、`platform/governance/J02_docs/准入定义.json` | 已完成 | 项目顶层允许 `AGENTS.md`；storefront 准入 16/16 通过；文档门禁通过 | 本轮门禁输出（见 PR 验证证据） | 无 |
-| M3-T3 | M3 其余 6 项目入口 | 执行总控（D） | M3-T2 | 各 `projects/<id>/AGENTS.md` | 待办 | 每个项目 `检查准入定义 --project` 通过且文档门禁绿 | NOT RUN | 无 |
-| M4-T1 | M4 项目质量门去平台依赖 | 执行总控（D/G） | M3-T2 | 各项目 `check.mjs` | 待办 | 项目整目录复制到临时目录后 `node check.mjs` 通过；仓库平台门禁不降级 | 当前 storefront 脱仓 `ERR_MODULE_NOT_FOUND`（M1 报告） | 无 |
-| M4-T2 | M4 能力清单与复制资产升级 | 执行总控（E） | M2-T1 | 能力目录 JSON、资产升级脚本 | 待办 | 设计令牌等复制资产可列出、升级、差异审查、漂移检测 | NOT RUN | 无 |
-| M5-T1 | M5 最小工具链 | 执行总控（F） | M4-T2 | 工具核心与 CLI（待定路径） | 待办 | `创建/检查/生成上下文/能力操作` 可用；不进入项目生产运行时 | NOT RUN | 无 |
-| M6-T1 | M6 真实项目端到端验证 | 执行总控（I） | M5-T1 | 只读验证记录 | 待办 | 新 AI 仅凭项目上下文完成真实任务并交付，记录耗时/读文件/测试 | NOT RUN | 无 |
-| M7-T1 | M7 工程治理与质量门重构 | 执行总控（G） | M3–M6 | CI/门禁脚本/规则 | 待办 | 项目自持质量门、变更范围检查、PR #2 处置结论；不降安全断言 | NOT RUN | 合并 PR 需单独授权 |
-| M8-T1 | M8 部署运营与长期维护 | 执行总控（H） | M6/M7 | 部署/备份/恢复方案与验证 | 待办 | 至少一个项目独立部署、备份恢复、回滚、成本记录 | NOT RUN | 生产部署需单独授权 |
+| M3-T3 | M3 其余 6 项目入口 | 执行总控（D） | M3-T2 | 各 `projects/<id>/AGENTS.md` | 已完成 | 每个项目 `检查准入定义 --project` 通过且文档门禁绿 | 6 份 AGENTS.md 已建，7 项目准入定义检查全过 | 无 |
+| M4-T1 | M4 项目质量门去平台依赖 | 执行总控（D/G） | M3-T2 | 各项目 `check.mjs`、`assets/project-gate/` | 已完成 | 项目整目录复制到临时目录后 `node check.mjs` 通过；仓库平台门禁不降级 | `project-gate@0.1.0` 6 pass；7 项目脱仓均 5/5；`check.mjs` 改本地导入 | 无 |
+| M4-T2 | M4 能力清单与复制资产升级 | 执行总控（E） | M2-T1 | 能力目录 JSON、资产升级脚本 | 已完成 | 设计令牌等复制资产可列出、升级、差异审查、漂移检测 | `capability-catalog`/`副本一致` 门禁通过；`copy-asset --diff/--upgrade` 14 pass；见 `能力资产使用与升级.md` | 无 |
+| M5-T1 | M5 最小工具链 | 执行总控（F） | M4-T2 | `kaiwu.mjs`、`platform/tools/kaiwu-core.mjs`、`templates/standalone/` | 已完成 | `创建/检查/生成上下文/能力操作` 可用；不进入项目生产运行时 | `kaiwu-cli` 2 pass；真实 create 后 5/5、`/api/health` 200；见 `最小工具链与独立项目模板.md` | 无 |
+| M6-T1 | M6 真实项目端到端验证 | 执行总控（I） | M5-T1 | 只读验证记录 + storefront 业务改动 | 已完成 | 新 AI 仅凭项目上下文完成真实任务并交付，记录耗时/读文件/测试 | 订单关键字搜索改动 7 文件，`check.mjs` 5/5，全测 6 pass；见 `真实项目端到端验证-M6.md` | 无 |
+| M7-T1 | M7 工程治理与质量门重构 | 执行总控（G） | M3–M6 | CI/门禁脚本/规则 | 已完成 | 项目自持质量门、变更范围检查、PR #2 处置结论；不降安全断言 | 3 个新门禁接入 `检查全部.mjs`；`pr-checks.yml` 等价补 `edited`；见 `工程治理与质量门重构-M7.md` | 历史基线失败待逐项收口；合并/关闭 PR 需单独授权 |
+| M8-T1 | M8 部署运营与长期维护 | 执行总控（H） | M6/M7 | 部署/备份/恢复方案与验证 | 已完成 | 至少一个项目独立部署、备份恢复、回滚、成本记录 | `ops-snapshot` 2 pass；storefront 本地备份→删→恢复→回滚演练通过；见 `部署运营基线-M8.md` | 生产部署/生产数据迁移需单独授权 |
 
 ## 3. 当前阻塞与待裁决
 
