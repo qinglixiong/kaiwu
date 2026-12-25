@@ -164,7 +164,7 @@ const steps = [
   ['门户矩阵视图层内测试', ['--test', 'delivery/I01_build/generators/derived-project/tests/portal-views.test.mjs', 'developer-portal/J10_console/tests/portal-matrix-views.test.mjs'], 'J10'],
   ['recipes 生成器层内测试', ['--test', 'delivery/I01_build/generators/recipes/tests/recipes.test.mjs'], 'I01'],
   ['黄金路径配方门禁测试', ['--test', 'quality/I03_test/tests/recipes.test.mjs'], 'J03'],
-  ['业务装配套试点示例端到端', ['--test', '../projects/crud-kit/tests/example.test.mjs', '../projects/crud-kit/tests/business.test.mjs', '../projects/crud-kit/tests/business-s28.test.mjs', '../projects/crud-kit/tests/business-s29.test.mjs', '../projects/crud-kit/tests/business-s30.test.mjs', '../projects/crud-kit/tests/business-s31.test.mjs'], 'I03'],
+  ['业务装配套试点示例端到端', ['--test', '../projects/crud-kit/tests/contract.test.mjs', '../projects/crud-kit/tests/e2e.test.mjs'], 'I03'],
   ['E03 缓存层内测试', ['--test', 'data/E03_cache/tests/cache.test.mjs'], 'E03'],
   ['E04 持久化层内测试', ['--test', 'data/E04_persistence/tests/data-source-contract.test.mjs', 'data/E04_persistence/tests/sql-adapters.test.mjs', 'data/E04_persistence/tests/outbox-store.test.mjs'], 'E04'],
   ['E08 迁移层内测试', ['--test', 'data/E08_migration/tests/migration.test.mjs'], 'E08'],

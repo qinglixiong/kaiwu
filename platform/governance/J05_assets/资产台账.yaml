@@ -57,7 +57,7 @@ assets:
       s31_slots: design-system/A10_design_system/src/s31-slots.mjs
       contract_dx_kit: resource-engine/I02_codegen/src/contract-dx-kit.mjs
       test_s31: quality/I03_test/tests/crud_kit_s31_e2e.test.mjs
-      retail_module: projects/crud-kit/shared/retail-module.mjs
+      retail_module: projects/crud-kit/backend/service.ts
     contract: contracts/B07_contract/contracts/resource.md
     owner: 治理者 / 业务装配套批次
     status: active

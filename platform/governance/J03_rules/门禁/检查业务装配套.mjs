@@ -97,45 +97,46 @@ const REQUIRED = [
 for (const rel of REQUIRED) expectFile(rel);
 if (!/REAL/.test(read('data/E02_orm/src/table.mjs'))) errors.push('E02 缺少 REAL 列类型（金额/单价等非整数数值）');
 
-const EXAMPLE_FILES = [
-  'shared/products.mjs',
-  'server.mjs',
-  'assets/app.js',
-  'tests/example.test.mjs',
-  'shared/business.mjs',
-  'shared/business-server.mjs',
-  'tests/business.test.mjs',
-  'tests/business-s28.test.mjs',
-  'tests/business-s29.test.mjs',
-  'tests/business-s30.test.mjs',
-  'shared/retail-module.mjs',
-  'tests/business-s31.test.mjs',
+/* 3) 试点：projects/crud-kit 已按「三目录自包含」独立迁移（旧 shared/*.mjs 试点整片重组），
+   试点判据随迁移改为「迁移版真实结构 + 行为保留清单 + 自有测试」，不再要求旧 shared/ 文件与旧测试名。 */
+const PILOT_FILES = [
+  'contracts/resources.schema.json',
+  'contracts/constants.json',
+  'backend/service.ts',
+  'backend/order-ops.ts',
+  'backend/http.ts',
+  'frontend/app.ts',
+  'tests/contract.test.mjs',
+  'tests/e2e.test.mjs',
+  'check.mjs',
   'README.md',
 ];
-for (const rel of EXAMPLE_FILES) expectFile(`projects/crud-kit/${rel}`, repoRoot);
-const exampleContract = read('projects/crud-kit/shared/products.mjs', repoRoot);
-const exampleServer = read('projects/crud-kit/server.mjs', repoRoot);
-const exampleReadme = read('projects/crud-kit/README.md', repoRoot);
-if (!exampleContract.includes('defineResourceContract')) errors.push('试点 products.mjs 未用 B07 defineResourceContract 声明契约');
-if (!exampleServer.includes('createBusinessExample') || !exampleServer.includes('createBusinessHandler')) errors.push('标准项目 server.mjs 未用 C05 业务装配套装配并导出统一 handler');
-const productsServer = read('projects/crud-kit/shared/products-server.mjs', repoRoot);
-if (!productsServer.includes('createCrudApplication')) errors.push('最小商品示例 shared/products-server.mjs 未用 C05 createCrudApplication 装配');
-if (!read('projects/crud-kit/shared/business.mjs', repoRoot).includes('defineResourceContract') || !read('projects/crud-kit/shared/business.mjs', repoRoot).includes('createCrudApplication')) errors.push('S27 试点 business.mjs 未用 B07 契约 + C05 装配');
-if (!read('projects/crud-kit/shared/business.mjs', repoRoot).includes('createSystemAdminBridge')) errors.push('S28 试点 business.mjs 未装配系统域桥');
-if (!/\/files\/upload/.test(read('projects/crud-kit/shared/business-server.mjs', repoRoot))) errors.push('S28 试点 business-server.mjs 缺少附件上传路由');
-if (!/12\s*份契约|12 个资源/.test(exampleReadme)) errors.push('试点 README 未记录 S28 12 资源试点');
-if (!/business-s28\.test\.mjs/.test(exampleReadme)) errors.push('试点 README 未记录 S28 可用性底座验证');
-if (!/行数|手写/.test(exampleReadme) || !/2173/.test(exampleReadme)) errors.push('试点 README 缺少与手写版的代码量对比证据');
-if (!/S29/.test(exampleReadme) || !/business-s29\.test\.mjs/.test(exampleReadme)) errors.push('试点 README 未记录 S29 业务闭环验证');
-if (!read('projects/crud-kit/shared/business.mjs', repoRoot).includes('createUseCaseRuntime') || !read('projects/crud-kit/shared/business.mjs', repoRoot).includes('createApprovalService')) errors.push('S29 试点 business.mjs 未接入用例编排与审批服务');
-if (!read('projects/crud-kit/shared/business.mjs', repoRoot).includes('createAutomationEngine')) errors.push('S29 试点 business.mjs 未接入声明式自动化');
-if (!read('projects/crud-kit/shared/business.mjs', repoRoot).includes('createDataOperationsBridge') || !read('projects/crud-kit/shared/business.mjs', repoRoot).includes('createFieldCipher')) errors.push('S30 试点 business.mjs 未接入数据运营桥与字段加密');
-if (!/S30/.test(exampleReadme) || !/business-s30\.test\.mjs/.test(exampleReadme)) errors.push('试点 README 未记录 S30 数据运营验证');
-const exampleBusiness = read('projects/crud-kit/shared/business.mjs', repoRoot);
-if (!exampleBusiness.includes('createAiOperationsBridge') || !exampleBusiness.includes('createMcpGateway')) errors.push('S31 试点 business.mjs 未接入 AI 操作桥与 MCP 网关');
-if (!exampleBusiness.includes('createOfflineSyncBridge') || !exampleBusiness.includes('assembleModules')) errors.push('S31 试点 business.mjs 未接入离线同步与模块组合');
-if (!fs.existsSync(path.join(repoRoot, 'projects/crud-kit/shared/retail-module.mjs'))) errors.push('缺少 S31 行业样例模块 shared/retail-module.mjs');
-if (!/S31/.test(exampleReadme) || !/business-s31\.test\.mjs/.test(exampleReadme)) errors.push('试点 README 未记录 S31 规模化与智能验证');
+for (const rel of PILOT_FILES) expectFile(`projects/crud-kit/${rel}`, repoRoot);
+const pilotContractsRaw = read('projects/crud-kit/contracts/resources.schema.json', repoRoot);
+let pilotResources = [];
+try { pilotResources = JSON.parse(pilotContractsRaw || '{}').resources ?? []; } catch { errors.push('试点 contracts/resources.schema.json 不是合法 JSON'); }
+if (pilotResources.length < 12) errors.push(`试点资源契约应至少 12 个（实测 ${pilotResources.length}）`);
+for (const r of pilotResources) {
+  if (!r.name || !r.title || !Array.isArray(r.fields) || !r.fields.length) errors.push(`试点资源契约字段不完整：${r.name || '(缺 name)'}`);
+}
+const pilotReadme = read('projects/crud-kit/README.md', repoRoot);
+for (const key of ['独立运行', '核心业务保留', 'tests/e2e.test.mjs', '零第三方依赖']) {
+  if (!pilotReadme.includes(key)) errors.push(`试点 README 缺少迁移说明：${key}`);
+}
+/* 迁移后行为保留（以源码语义标记核对，替代旧 S28–S31 试点文件清单） */
+const pilotService = read('projects/crud-kit/backend/service.ts', repoRoot);
+const pilotOrderOps = read('projects/crud-kit/backend/order-ops.ts', repoRoot);
+const PILOT_BEHAVIORS = [
+  ['租户隔离', () => /tenant/i.test(pilotService)],
+  ['软删除恢复', () => /restore/i.test(pilotService)],
+  ['审计留痕', () => /audit/i.test(pilotService)],
+  ['字段脱敏', () => /mask/i.test(pilotService)],
+  ['Outbox 自动化', () => /outbox/i.test(pilotService)],
+  ['工作流 submit/pay/cancel', () => /submit/i.test(pilotOrderOps) && /pay/i.test(pilotOrderOps) && /cancel/i.test(pilotOrderOps)],
+  ['两级审批', () => /approval/i.test(pilotOrderOps)],
+  ['幂等键', () => /idempoten/i.test(pilotOrderOps)],
+];
+for (const [label, ok] of PILOT_BEHAVIORS) if (!ok()) errors.push(`试点迁移后行为缺失：${label}`);
 
 /* S31 静态安全红线：不引第三方/不 eval/不拼接 SQL；写动作强制审批；MCP schema 仅管理员；J10 拆包分片 */
 const S31_RUNTIME = [
@@ -535,7 +536,9 @@ else {
     if (!read(`governance/J02_docs/adr/${adr15}`).includes(key)) errors.push(`ADR-0032 缺少必填字段：${key}`);
   }
 }
-if (!/S30/.test(read('projects/crud-kit/README.md', repoRoot)) || !/business-s30\.test\.mjs/.test(read('projects/crud-kit/README.md', repoRoot))) errors.push('projects/crud-kit/README.md 未记录 S30 数据运营');
+/* 试点已独立迁移：S30 数据运营的行为证据落在迁移版 README 的资产映射表与 reports/orders 行为中，旧 business-s30.test.mjs 随试点整片重组退役 */
+if (!/报表|工作流|订单流程|自动化/.test(read('projects/crud-kit/README.md', repoRoot))) errors.push('projects/crud-kit/README.md 未记录数据运营/报表等业务闭环说明');
+if (!/createDataOperationsBridge|数据运营/.test(read('resource-engine/C01_service/src/data-ops.mjs')) && !/dryRun/.test(read('host/C05_composition_root/src/crud-data-ops.mjs'))) errors.push('数据运营装配口径缺失');
 const debt30 = JSON.parse(read('governance/J02_docs/技术债台账.json')).entries.find((e) => e.id === 'TD-0009');
 if (!debt30 || debt30.source_adr !== 'ADR-0032') errors.push('技术债台账缺少 S30 边界条目 TD-0009');
 const ledger30 = read('governance/J05_assets/资产台账.yaml');
@@ -545,4 +548,4 @@ if (errors.length) {
   console.error(`✗ 业务装配套门禁未通过（${errors.length} 项）：\n- ${errors.join('\n- ')}`);
   process.exit(1);
 }
-console.log(`业务装配套门禁通过：结构 ${REQUIRED.length} 文件＋试点 ${EXAMPLE_FILES.length} 文件 / 六动作与 v2 派生一致 / 安全默认负例自检（缺策略缺端口·401·403·400·422·409·404·数据范围·字段脱敏·流程·软删恢复·审计）通过`);
+console.log(`业务装配套门禁通过：结构 ${REQUIRED.length} 文件＋试点 ${PILOT_FILES.length} 文件 / 六动作与 v2 派生一致 / 安全默认负例自检（缺策略缺端口·401·403·400·422·409·404·数据范围·字段脱敏·流程·软删恢复·审计）通过`);

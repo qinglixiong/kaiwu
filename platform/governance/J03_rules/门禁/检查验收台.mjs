@@ -63,7 +63,7 @@ let chunkRawAll = '';
 const chunkFilesOnDisk = [];
 const chunkPack = {};
 if (!outFile || !fs.existsSync(outFile)) {
-  errors.push('缺派生项目产物 projects/<id>/out/index.html（跑 node platform/delivery/I01_build/generators/derived-project/build.mjs）');
+  errors.push('缺派生项目产物 projects/<id>/out/index.html（跑 node platform/delivery/I01_build/generators/derived-project/build.mjs）· 现状：无项目声明 derived，派生站点存续待 ADR-0066 裁决（治理/J02_docs/adr/ADR-0066-派生站点在项目自包含口径下的存续.md）');
 } else {
   const html = fs.readFileSync(outFile, 'utf8');
   const m = html.match(/window\.__CONSOLE__=(\{[\s\S]*?\});<\/script>/);

@@ -117,7 +117,7 @@ const cn28 = rules.split('\n').find((l) => l.startsWith('| R-CN-28 ')) || '';
 if (!cn28.includes('metadataOnly') || !cn28.includes('文档树') || !cn28.includes('正文')) errors.push('R-CN-28 未写清派生站点内容所有权（目录树只做结构映射/文档树拥有 Markdown 正文）');
 
 if (errors.length) {
-  console.error('✗ 派生项目发布链路闭环 未通过：');
+  console.error('✗ 派生项目发布链路闭环 未通过：（派生站点存续待 ADR-0066 裁决；projects/console 已改为三目录自包含，旧发布接口不再实现）');
   for (const e of errors) console.error(' - ' + e);
   process.exit(1);
 }
