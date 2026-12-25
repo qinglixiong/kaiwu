@@ -63,5 +63,13 @@ jobs:
             echo "===== $project / project-gate ====="
             node platform/tools/copy-asset.mjs --diff "projects/$project" project-gate
           done
+      - name: PR 必需新增测试套件（workspace / autonomy / uninstall / public-catalog / schema）
+        run: >-
+          node --test
+          platform/delivery/I01_build/tools/tests/validate-schemas.test.mjs
+          platform/tools/tests/uninstall-asset.test.mjs
+          tooling/workspace/tests/workspace.test.mjs
+          tooling/workspace/tests/autonomy.test.mjs
+          tooling/public-catalog/tests/public-catalog.test.mjs
       - name: 分层质量门（L2 按 PR 变更范围）
         run: node platform/quality/J06_scripts/脚本/检查全部.mjs --integration --pr --status

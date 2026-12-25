@@ -41,3 +41,7 @@
 ## 四、卸载模式结论
 
 已补齐 CLI 级 `uninstall`（默认只读预览、`--apply` 显式删除、消费侧引用守卫、删除后守卫复验），完成「安装 → 凭证追踪 → 差异审查 → 显式升级 → 卸载 → 复验」真实闭环；不建 Registry/Resolver/中央运行时，符合 AHA 与总施工令 §6。
+
+## 阶段 1.1.3 修正链接
+
+阶段 E 的卸载闭环已按《阶段1.1.3-公共目录发布与能力资产卸载安全修正设计.md》重新验证：引用扫描扩展到项目根全量受支持源码/配置（含 JSX/TSX/Vue/Svelte/Astro/modules/pages/根入口/CSS/HTML/alias），unknown、IO 错误、symlink 越界、digest mismatch 均 fail closed；预览与 apply 共享 scanDigest，删除范围严格限制在 provenance 安装目录。测试与 CI 证据见 `阶段1.1.3-公共目录与资产卸载安全修正施工回执.md`，本轮不扩大为真实发布或全仓资产迁移。

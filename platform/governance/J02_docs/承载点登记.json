@@ -517,10 +517,22 @@
       "owner": "governance/J02_docs/历史归档/分层标准-旧版-15-System-83-Layer.md",
       "projections": [],
       "gate": null
+    },
+    {
+      "id": "developer-platform.stage1.1-design",
+      "topic": "阶段 1.1 公共发布信任边界详细设计（首席架构师已裁决）：四类数据与信任边界、数据契约、公开资格策略与 reason codes、事件处理规则、构建器接口与 23 项必测场景",
+      "owner": "governance/J02_docs/阶段1.1-公共发布信任边界详细设计.md",
+      "projections": [],
+      "gate": null
     }
   ],
   "indexes": [
     "AGENTS.md",
-    "governance/J02_docs/承载点登记.json"
+    "governance/J02_docs/承载点登记.json",
+    "governance/J02_docs/阶段1.1.1-公共发布数据完整性修正设计.md",
+    "governance/J02_docs/阶段1.1.2-仓库所有权变更端到端核验修正设计.md",
+    "governance/J02_docs/阶段2.0-项目自动登记最小闭环详细设计.md",
+    "governance/J02_docs/阶段2.0.1-模拟器安全语义与验收缺口修正设计.md",
+    "governance/J02_docs/阶段1.1.3-公共目录发布与能力资产卸载安全修正设计.md"
   ]
 }

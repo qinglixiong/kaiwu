@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kaiwu.local/contracts/D08_port/registration-intent-request.schema.json",
+  "title": "Kaiwu Registration Intent Request",
+  "description": "POST /api/v1/registration-intents 请求体；禁止客户端自报 repositoryId、ownerId、visibility 等可信字段。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "declarationPath", "requestedOperation"],
+  "properties": {
+    "schemaVersion": { "const": "kaiwu.registration-intent-request/1" },
+    "declarationPath": { "const": "kaiwu.project.json" },
+    "requestedOperation": { "const": "register_or_refresh" }
+  }
+}

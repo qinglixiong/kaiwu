@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "kaiwu.registration-intent-response/1",
+  "intentId": "ri_fixture_001",
+  "registrationId": "reg_fixture_001",
+  "status": "pending",
+  "statusUrl": "/api/v1/registration-intents/ri_fixture_001",
+  "acceptedAt": "2026-12-25T00:00:00Z"
+}

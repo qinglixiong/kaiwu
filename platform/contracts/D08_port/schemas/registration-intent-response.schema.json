@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kaiwu.local/contracts/D08_port/registration-intent-response.schema.json",
+  "title": "Kaiwu Registration Intent Response",
+  "description": "202 Accepted 响应：仅表示服务端已接受异步任务，不表示已核验、已登记或已公开。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "intentId", "registrationId", "status", "statusUrl", "acceptedAt"],
+  "properties": {
+    "schemaVersion": { "const": "kaiwu.registration-intent-response/1" },
+    "intentId": { "type": "string", "pattern": "^ri_[A-Za-z0-9_-]{1,64}$" },
+    "registrationId": { "type": "string", "pattern": "^reg_[A-Za-z0-9_-]{1,64}$" },
+    "status": { "enum": ["pending", "verifying", "verified", "retrying", "stale", "suspended", "rejected", "revoked", "archived"] },
+    "statusUrl": { "type": "string", "pattern": "^/api/v1/registration-intents/ri_[A-Za-z0-9_-]{1,64}$" },
+    "acceptedAt": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(Z|[+-][0-9]{2}:[0-9]{2})$" }
+  }
+}
