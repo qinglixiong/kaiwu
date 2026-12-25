@@ -107,7 +107,7 @@ const checks = [
 ];
 console.log(`=== 项目级门禁 · ${JSON.parse(readFileSync(join(root, 'contracts', 'constants.json'), 'utf8')).SERVICE_NAME} ===`);
 for (const [index, [name, result]] of checks.entries()) {
-  console.log(`[${index + 1}/5] ${name.padEnd(12, ' ')} ${result.ok ? 'PASS' : 'FAIL'}  ${result.note}`);
+  console.log(`[${index + 1}/6] ${name.padEnd(12, ' ')} ${result.ok ? 'PASS' : 'FAIL'}  ${result.note}`);
   for (const problem of result.problems) console.log(`       - ${problem}`);
 }
 const failed = checks.filter(([, result]) => !result.ok).length;
