@@ -4,7 +4,7 @@
 //   node 启动.mjs public     开发入口 + cpolar 公网 HTTPS 隧道（手机可访问，沿用开物登录）
 //   node 启动.mjs open <路径> 复用已运行的默认开发服务打开页面；没有才启动默认 dev 服务（打开验收台走 open /console/）
 //   node 启动.mjs list       列出项目/模块/页面/入口（人视角的应用地图）
-//   node 启动.mjs new <id> [标题]  生成最小可跑项目骨架并埋点（起项目黄金路径）
+//   node 启动.mjs new <id> [标题]  仅生成平台内参考/验证样板（非独立商业产品）
 //   node 启动.mjs <剖面>      按 shell.config.mjs 的 apps 剖面起（仅交付/调试单剖面用，不作为日常开发入口）
 //   node 启动.mjs build cockpit | build all   交付构建到 output/<剖面>/
 //   node 启动.mjs new <id> [标题] --template landing|workbench  旧 A10 参考样板模板（不用于新商业产品）
