@@ -1,26 +1,47 @@
-# Scaffold 管理后台 · 独立迁移版
+# Scaffold 管理后台（admin-scaffold）
 
-从旧 `projects/admin-scaffold/` 按三目录自包含口径整片重组：零第三方依赖，Node 24+ 一条 `node server.mjs` 独立运行。
+> **身份：参考/演示项目，不是已交付的生产产品，也不是新产品模板。** 用于展示权限套、数据范围、CRUD、日志统计和代码生成能力如何在独立样例中组合。
 
-## 独立运行
+## 能力范围
+
+- 用户、部门、岗位、角色、菜单、字典和参数管理；
+- RBAC 与数据范围过滤；
+- 日志统计、热力展示和代码生成；
+- 本地 Node HTTP 服务和本地数据持久化；
+- 显式复制安装 `design-tokens`、`project-gate` 资产。
+
+演示账号：`admin`、`chensy`、`wumin`、`sunhao`，演示密码均为 `admin123`；`sunhao` 为停用样例。不得用于真实身份或生产环境。状态写入 `.data/admin-scaffold.json`。
+
+## 本地运行
+
+当前 `package.json` 声明 Node `>=24.0.0`，只适用于本样例。
 
 ```bash
 cd projects/admin-scaffold
-node build.mjs && node server.mjs   # http://127.0.0.1:5202/
-PERMISSION_SET=cooladmin PORT=5302 node server.mjs
-node check.mjs && node --test tests/*.test.mjs
+npm run build
+npm run check
+npm test
+npm start
 ```
 
-演示账号 `admin` / `chensy` / `wumin` / `sunhao`，口令均为 `admin123`（`sunhao` 停用）。状态快照落 `.data/admin-scaffold.json`。
+默认地址 `http://127.0.0.1:5202/`；选择 CoolAdmin 权限样例：
 
-## 核心业务保留
+```bash
+PERMISSION_SET=cooladmin PORT=5302 npm start
+```
 
-| 旧资产 | 本迁移项目 | 保留行为 |
-|---|---|---|
-| `shared/core.mjs`、`seed.mjs`、`log-view.mjs`、`zip.mjs`、`config.mjs` | `backend/core.ts`、`seed.ts`、`log-view.ts`、`zip.ts`、`config.ts` | 用户/部门/岗位/角色/菜单/字典/参数 CRUD 守卫与数据范围过滤、日志统计与热力、代码生成、ZIP 下载 |
-| `shared/server/server-api-routes.mjs`、`server.mjs` | `backend/routes.ts`、`backend/http.ts`、`server.mjs` | 全部 `/api` 业务域路由、权限强制、CSV 导出与本地持久化 |
-| 平台权限与领域内核（纯源码拷入） | `backend/policy.ts`、`data-scope.ts`、`domain-service.ts` 等 | 拷源码内化权限套、五种数据范围、不变量守卫、代码生成与日志统计（AHA，逻辑重复） |
-| `assets/index.html`、`app.js`、`pages.js`、`ui.js`、`viz.js` | `frontend/index.html`、`app.ts`、`view-model.ts`、`render.ts` | 登录、工作台、按权限投影的 10 个管理页、用户新增、日志导出与代码导入 |
-| `tests/app.test.mjs`、`log-view.test.mjs` | `tests/contract.test.mjs`、`tests/e2e.test.mjs` | 项目级内核单测与独立服务端到端冒烟 |
+## 代码地图
 
-`assets/design-tokens/` 附 `.provenance.json`；全目录对平台系统门面、根装配配置、根启动入口与平台锁文件零命中。
+- `frontend/`：TypeScript 浏览器入口、视图模型和渲染；
+- `backend/`：TypeScript 权限、数据范围、领域服务、路由和本地持久化；
+- `contracts/`：菜单、角色、数据范围、Schema 和错误声明；
+- `assets/`：本地复制的共享能力；
+- `tests/`：当前 `.mjs` 契约和端到端测试。
+
+## 当前工程限制
+
+本样例没有 `tsconfig.json` 或本地 TypeScript 编译器依赖；Node 原生类型剥离/转译不构成静态类型检查。`build.mjs`、`check.mjs`、`server.mjs` 和 `.mjs` 测试属于存量第一方 MJS，需按 ADR-0073 迁移，不得新增同类源码。样例不提供生产级身份、审计、数据备份、密钥和安全运营保障。
+
+## 修改约束
+
+数据范围必须由后端强制执行；租户/角色/菜单不能只靠前端控制。代码生成输出必须限定在项目目录并验证路径。涉及权限、数据范围、导出或代码生成时，补充越权和路径安全反例测试。
