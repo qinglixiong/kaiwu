@@ -54,5 +54,5 @@ Node 默认基线：26 Active LTS。TypeScript 由本项目 devDependency 锁定
 
 ## 验证与交付
 
-- 交付前运行 `npm install（首次安装并生成 package-lock.json；后续使用 npm ci）`、`npm run typecheck`、`npm run build`、`npm test`。
+- 交付前运行 `npm install`、`npm run typecheck`、`npm run build`、`npm test`。
 - 报告实际命令、退出码、CI 对应 SHA、未测范围、风险与回滚。
