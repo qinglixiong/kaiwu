@@ -776,3 +776,52 @@ test('1.1.3-F. 相同输入重复构建 buildId 确定，旧版本保留可回�
     assert.equal(fs.existsSync(path.join(out, 'releases', a.buildId, 'catalog.json')), true);
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });
+
+
+/* ---------- 阶段 1.1.4：核验新鲜度、安装身份与许可证证据绑定 ---------- */
+
+test('1.1.4-A. 缺失许可证证据状态/摘要或第三方清晰状态：fail closed', () => {
+  const missingStatus = verification();
+  delete missingStatus.licenseEvidenceStatus;
+  assert.equal(decide({ verification: missingStatus }).eligible, false);
+  const missingDigest = verification();
+  delete missingDigest.licenseEvidenceDigest;
+  assert.equal(decide({ verification: missingDigest }).eligible, false);
+  const unclear = decide({ verification: verification({ thirdPartyLicenseStatus: 'unknown' }) });
+  assert.equal(unclear.eligible, false);
+  assert.ok(unclear.reasonCodes.includes('THIRD_PARTY_LICENSE_UNCLEAR'));
+});
+
+test('1.1.4-B. Registration revision、GitHub installation 与声明 owner 必须交叉绑定', () => {
+  const staleRevision = decide({ verification: verification({ registrationRevision: 'r0' }) });
+  assert.equal(staleRevision.eligible, false);
+  assert.ok(staleRevision.reasonCodes.includes('REGISTRATION_REVISION_MISMATCH'));
+
+  const wrongInstallation = decide({ verification: verification({ installationId: 9999 }) });
+  assert.equal(wrongInstallation.eligible, false);
+  assert.ok(wrongInstallation.reasonCodes.includes('INSTALLATION_ID_MISMATCH'));
+
+  const wrongOwner = decide({
+    declaration: declaration({ repository: { provider: 'github', owner: 'other-owner', name: 'kaiwu-fixture-public' } }),
+  });
+  assert.equal(wrongOwner.eligible, false);
+  assert.ok(wrongOwner.reasonCodes.includes('DECLARED_OWNER_MISMATCH'));
+});
+
+test('1.1.4-C. 未来核验、登记变更后旧核验、超长有效期均不得发布', () => {
+  const future = decide({ verification: verification({ verifiedAt: '2026-12-26T13:00:00Z' }) });
+  assert.equal(future.eligible, false);
+  assert.ok(future.reasonCodes.includes('INVALID_VERIFICATION_DATA'));
+
+  const stale = decide({
+    registration: registration({ updatedAt: '2026-12-26T00:00:00Z' }),
+    verification: verification({ verifiedAt: '2026-12-25T23:00:00Z' }),
+    now: '2026-12-26T12:00:00Z',
+  });
+  assert.equal(stale.eligible, false);
+  assert.ok(stale.reasonCodes.includes('REGISTRATION_CHANGED_AFTER_VERIFICATION'));
+
+  const tooLong = decide({ verification: verification({ expiresAt: '2027-01-25T00:00:00Z' }) });
+  assert.equal(tooLong.eligible, false);
+  assert.ok(tooLong.reasonCodes.includes('VERIFICATION_TTL_EXCEEDED'));
+});
