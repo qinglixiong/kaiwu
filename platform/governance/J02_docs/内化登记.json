@@ -97,7 +97,10 @@
       "isolation": {
         "port_contract": "contracts/D08_port/contracts/auth.md",
         "adapters": [
-          "projects/admin-scaffold/core.mjs"
+          "projects/admin-scaffold/backend/core.ts",
+          "projects/admin-scaffold/backend/policy.ts",
+          "projects/admin-scaffold/backend/data-scope.ts",
+          "projects/admin-scaffold/backend/codegen.ts"
         ],
         "forbidden_imports": [
           "vue",
