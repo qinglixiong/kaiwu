@@ -1,3 +1,5 @@
+**适用范围澄清（2026-12-26，ADR-0073）**：Node 26 是 Node 目标的工程工具链/Node 产品模板基线，不是 Kaiwu 平台或所有产品的强制生产运行时。TypeScript 是第一方源码语言；Workers、Browser 等非 Node 目标按各自运行时和 API 兼容性验证。
+
 # ADR-0072 — Node 26 Active LTS 与 TypeScript 7.1 工程基线
 
 - Status: accepted
