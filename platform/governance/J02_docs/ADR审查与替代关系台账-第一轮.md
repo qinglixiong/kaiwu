@@ -16,16 +16,16 @@
 
 | 旧 ADR | 原状态 | 当前处理 | 说明 |
 |---|---|---|---|
-| ADR-0010 | accepted | superseded in part by ADR-0070 | 保留内化来源/保真存档等历史语义；统一 MJS 栈不再生效 |
+| ADR-0007 | accepted | deprecated by ADR-0071 | 公开入口原则保留；固定 Layer 目录/层码唯一身份退役 |\n| ADR-0010 | accepted | deprecated by ADR-0070 | 保留内化来源/保真存档等历史语义；统一 MJS 栈不再生效 |\n| ADR-0012 | accepted | deprecated by ADR-0071 | 保留参考项目装配经验；商业产品不得默认位于平台 projects/ |\n| ADR-0013 | accepted | superseded by ADR-0071 | 平台 projects/ 仅保留样板，不再收编全部可运行商业产品 |\n| ADR-0016 | accepted | deprecated by ADR-0071 | 行为等价和来源追溯保留；不再强制 15/83 分层重实现 |
 | ADR-0037 | superseded | 保持 superseded | 已由 ADR-0038 收口 |
 | ADR-0044 | accepted | 仅保留目录发现思想，15 System 强制结构退役 | catalog 必须转向能力资产模型 |
-| ADR-0045 | accepted | 物理目录固定按 15 System 归位要求被 ADR-0071 取代 | 不立即搬迁存量目录 |
+| ADR-0045 | accepted | 物理目录固定按 15 System 归位要求被 ADR-0071 取代 | 不立即搬迁存量目录 |\n| ADR-0046 | accepted | deprecated by ADR-0071 | System 门面和 systems 强制规则退役；显式能力声明思想转为 capability manifest |\n| ADR-0048 | accepted | deprecated by ADR-0071 | 版本化能力目录/依赖图思想保留；五层和层码实现退役 |
 | ADR-0065 | proposed | superseded by ADR-0071 | 不再是全仓目标基线 |
 | ADR-0069 | proposed | superseded by ADR-0071 | 不再是目标架构候选正本；三层冻结结构不生效 |
 
 ## 3. 需要保留但必须重新界定的决策族
 
-### 3.1 产品/运行时/项目自治
+ADR-0008 的模块系统原生封装思想仍有效，但 layer-code alias 仅作为迁移兼容。ADR-0047 的“产品为主体、平台为可选能力库”仍是 accepted 核心决策，并由 ADR-0071 明确为独立产品仓库。\n\n### 3.1 产品/运行时/项目自治
 ADR-0012、0013、0014、0015、0038、0040、0041、0047、0048 涉及项目装配、项目目录、工作区、平台能力选择和运行时边界。它们的有效业务意图与“一个商业产品一个独立仓库、平台能力按需消费”基本兼容，但必须逐项区分：
 - 当前仓库中的历史项目样板与未来独立商业产品；
 - 本地开发工作区与产品运行时；
