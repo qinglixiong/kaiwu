@@ -22,7 +22,8 @@ A gate is useful only when it detects a meaningful failure with acceptable false
 - Make heuristic thresholds advisory or scoped when they are imperfect proxies.
 - Remove duplicate, stale, or unowned checks.
 - Do not weaken tests to manufacture green CI.
-- Do not retain 15/83 structural checks as architecture policy; migrate them to the capability/product invariants in ADR-0071.
+- Do not retain fixed product directory/depth/file-count checks; align admission and impact gates with ADR-0074/0075.
+- Keep strict platform capability package checks where identity, public surface, provenance, version, and safe removal are real invariants.
 
 ## Evidence
 Record failure mode, examples, measured cost, affected paths, replacement check (if any), and rollback. Use the unified workflow for changes.
