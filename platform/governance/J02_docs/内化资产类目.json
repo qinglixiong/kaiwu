@@ -1,7 +1,7 @@
 {
   "schema": "absorb-asset-classes/1",
   "version": "1.1.0",
-  "note": "内化按资产类型分流的唯一机器可读真源（AC01–AC10）。每类冻结：归位层码（AC02–AC10 对 83 层不重不漏划分，C05 归组合类 AC10）、变体轴与绑定时机、套规划必填列、输入/落位/契约、等价证据与反例、登记与开关、兼容矩阵要求、门禁命令、示例路径与操作卡。门禁 R-CN-30（含设计层领域互斥与项目配置口径）（quality/J06_scripts/脚本/检查内化与教学.mjs）校验本表分区、字段完整性、卡片章节与路径可达；人读总纲与判定树见 governance/J04_skills/技能/内化/references/内化资产类目规程.md。depth 取内化 6 类 DEPTHS：rehost/replatform/refactor/repurchase/retain/retire。",
+  "note": "历史资产类目登记（AC01–AC10 / 83-Layer 映射），仅保留作旧内化批次的来源与迁移证据，不再定义新 capability 分类或准入。新内化资产以 governance/J02_docs/内化登记.json 的 capabilities、core_boundaries、port_contract、adapters、forbidden_imports 和 verify_command 为准。旧设计层领域互斥、项目配置字段及 83 层不重不漏规则均已退役。",
   "shared": {
     "planning_fields": [
       "套清单",
