@@ -15,7 +15,7 @@ Kaiwu platform provides reusable, portable software capabilities and the assets/
 
 The historical 15-System / 83-Layer inventory is not the target architecture and is not a mandatory destination for new code. Existing folders, layer codes, catalogs, import aliases, generated cards, and rules are migration inputs to be audited. Do not create new modules merely to fit that taxonomy. Do not move or delete existing modules until consumers, dynamic references, generated outputs, tests, and rollback have been checked.
 
-MJS is not the default application language. Use TypeScript for maintained domain, application, adapter, contract integration, security, concurrency, and product logic. MJS may remain for small scripts, bootstrap/configuration, ecosystem-required files, or thin runtime bridges. See ADR-0070 for accepted language policy and ADR-0072 for the accepted Node/TypeScript baseline. See 架构与模块边界标准.md and TypeScript优先语言体系与目录模块边界目标标准.md for accepted module, directory, and migration policy. Do not perform blind mass conversion.
+MJS is not the default application language. Use TypeScript for maintained domain, application, adapter, contract integration, security, concurrency, and product logic. MJS may remain for small scripts, bootstrap/configuration, ecosystem-required files, or thin runtime bridges. See ADR-0070 for accepted language policy and ADR-0072 for the accepted Node/TypeScript baseline. See ADR-0071 and TypeScript优先语言体系与目录模块边界目标标准.md for the accepted target architecture, module boundaries, directory responsibilities, and migration policy. 架构与模块边界标准.md is an archived migration note, not a current standard. Do not perform blind mass conversion.
 
 ## Platform task context
 
