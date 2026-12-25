@@ -401,7 +401,7 @@
     },
     {
       "id": "contracts.development-schemas",
-      "topic": "开发契约 4 份 JSON Schema 唯一正本：manifest（只写业务意图、禁实现/厂商键）、use-case（10 项业务声明、minTier/requires/authzModel/fallback 平台派生）、entity（归属字段/敏感级别/冲突粒度/迁移）、policy（默认拒绝/主体/动作/资源/行条件/claims）",
+      "topic": "开发契约 9 份 JSON Schema 唯一正本：原 4 份 manifest（只写业务意图、禁实现/厂商键）、use-case（10 项业务声明、minTier/requires/authzModel/fallback 平台派生）、entity（归属字段/敏感级别/冲突粒度/迁移）、policy（默认拒绝/主体/动作/资源/行条件/claims）；开发者平台 5 份 kaiwu-project 项目身份、asset 权威资产、catalog 公共发现投影、kaiwu-assets-lock 产品消费锁、provenance 本地副本来源（allowlist 公开投影与 secret scan 由 build.mjs 执行）",
       "owner": "contracts/D08_port/schemas/manifest.schema.json",
       "projections": [],
       "gate": "delivery/I01_build/tools/portability-analyze.mjs"

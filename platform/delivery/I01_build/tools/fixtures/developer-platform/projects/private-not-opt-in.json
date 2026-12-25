@@ -1,0 +1,31 @@
+{
+  "schemaVersion": "kaiwu.project/1",
+  "projectId": "demo-private",
+  "name": "Private Fixture Must Never Be Published",
+  "summary": "CANARY_PRIVATE_ONLY_DO_NOT_PUBLISH",
+  "platform": {
+    "baseline": "f2eaae8f896b83d2291ca59b6b226039eaa7781d",
+    "capabilities": ["design-tokens"]
+  },
+  "repository": {
+    "provider": "github",
+    "owner": "qinglixiong",
+    "name": "kaiwu-fixture-private",
+    "visibility": "private"
+  },
+  "environments": [
+    { "name": "production", "purpose": "CANARY_ENV_SECRET_ghp_CANARY_NOT_A_REAL_TOKEN_000000000000" }
+  ],
+  "publication": {
+    "visibility": "private",
+    "optIn": false,
+    "verifiedPublic": false,
+    "verifiedAt": null
+  },
+  "registration": {
+    "mode": "control-center",
+    "target": "owner-self-hosted"
+  },
+  "license": "UNLISTED-PRIVATE",
+  "maintenanceStatus": "prototype"
+}

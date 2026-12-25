@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kaiwu.local/contracts/D08_port/catalog.schema.json",
+  "title": "Kaiwu Public Discovery Catalog",
+  "description": "静态公共发现面构建产物 catalog.json；只含 allowlist 公开字段，不包含私有项目、环境或凭据。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "generatedBy", "assets", "projects"],
+  "properties": {
+    "schemaVersion": { "const": "kaiwu.public-catalog/1" },
+    "generatedBy": { "type": "string", "minLength": 1 },
+    "assets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["assetId", "name", "type", "version", "status", "summary", "source", "license", "contractVersion", "delivery", "verification", "upgrade", "exit"],
+        "properties": {
+          "assetId": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,63}$" },
+          "name": { "type": "string", "minLength": 1 },
+          "type": { "enum": ["Capability", "UI", "Adapter", "Contract", "Tool", "Template", "Reference"] },
+          "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+          "status": { "enum": ["active", "deprecated", "archived"] },
+          "summary": { "type": "string", "minLength": 1 },
+          "source": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["repository", "path", "commit"],
+            "properties": {
+              "repository": { "type": "string", "minLength": 1 },
+              "path": { "type": "string", "minLength": 1 },
+              "commit": { "type": "string", "minLength": 1 }
+            }
+          },
+          "license": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["spdx", "notice", "copyright"],
+            "properties": {
+              "spdx": { "type": "string", "minLength": 1 },
+              "notice": { "type": "string", "minLength": 1 },
+              "copyright": { "type": "string", "minLength": 1 }
+            }
+          },
+          "contractVersion": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+          "delivery": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["mode", "install", "verifyCommand"],
+            "properties": {
+              "mode": { "enum": ["source-copy", "package", "external-interface"] },
+              "install": { "type": "string", "minLength": 1 },
+              "verifyCommand": { "type": "string", "minLength": 1 }
+            }
+          },
+          "verification": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["command", "contractTests"],
+            "properties": {
+              "command": { "type": "string", "minLength": 1 },
+              "contractTests": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+            }
+          },
+          "upgrade": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["policy", "diffCommand"],
+            "properties": {
+              "policy": { "const": "explicit-sync" },
+              "diffCommand": { "type": "string", "minLength": 1 }
+            }
+          },
+          "exit": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["uninstallCommand", "dataImpact"],
+            "properties": {
+              "uninstallCommand": { "type": "string", "minLength": 1 },
+              "dataImpact": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    },
+    "projects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["projectId", "name", "platform", "repository", "license", "maintenanceStatus", "lastVerifiedAt"],
+        "properties": {
+          "projectId": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,63}$" },
+          "name": { "type": "string", "minLength": 1 },
+          "platform": { "type": "string", "minLength": 1 },
+          "repository": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["provider", "owner", "name", "url"],
+            "properties": {
+              "provider": { "const": "github" },
+              "owner": { "type": "string", "minLength": 1 },
+              "name": { "type": "string", "minLength": 1 },
+              "url": { "type": "string", "pattern": "^https://github\\.com/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$" }
+            }
+          },
+          "license": { "type": "string", "minLength": 1 },
+          "maintenanceStatus": { "enum": ["reference", "active", "prototype", "archived"] },
+          "lastVerifiedAt": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$" }
+        }
+      }
+    }
+  }
+}
