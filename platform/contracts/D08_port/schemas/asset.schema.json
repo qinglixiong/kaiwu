@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kaiwu.local/contracts/D08_port/asset.schema.json",
+  "title": "Kaiwu Asset Manifest",
+  "description": "单个资产权威描述 asset.yaml 解析后的对象形态；许可证、契约版本、验证与退出命令为必填。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "assetId", "name", "type", "version", "status", "summary", "source", "license", "contractVersion", "delivery", "verification", "upgrade", "exit"],
+  "properties": {
+    "schemaVersion": { "const": "kaiwu.asset/1" },
+    "assetId": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,63}$" },
+    "name": { "type": "string", "minLength": 1 },
+    "type": { "enum": ["Capability", "UI", "Adapter", "Contract", "Tool", "Template", "Reference"] },
+    "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "status": { "enum": ["active", "deprecated", "archived"] },
+    "summary": { "type": "string", "minLength": 1 },
+    "maintainer": { "type": "string", "minLength": 1 },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repository", "path", "commit"],
+      "properties": {
+        "repository": { "type": "string", "minLength": 1 },
+        "path": { "type": "string", "minLength": 1 },
+        "commit": { "type": "string", "minLength": 1 }
+      }
+    },
+    "license": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["spdx", "notice", "copyright"],
+      "properties": {
+        "spdx": { "type": "string", "minLength": 1 },
+        "notice": { "type": "string", "minLength": 1 },
+        "copyright": { "type": "string", "minLength": 1 }
+      }
+    },
+    "contractVersion": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "runtimeCompat": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "dependencies": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "delivery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "install", "verifyCommand"],
+      "properties": {
+        "mode": { "enum": ["source-copy", "package", "external-interface"] },
+        "install": { "type": "string", "minLength": 1 },
+        "verifyCommand": { "type": "string", "minLength": 1 }
+      }
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["command", "contractTests"],
+      "properties": {
+        "command": { "type": "string", "minLength": 1 },
+        "contractTests": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+      }
+    },
+    "upgrade": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["policy", "diffCommand"],
+      "properties": {
+        "policy": { "const": "explicit-sync" },
+        "diffCommand": { "type": "string", "minLength": 1 }
+      }
+    },
+    "exit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["uninstallCommand", "dataImpact"],
+      "properties": {
+        "uninstallCommand": { "type": "string", "minLength": 1 },
+        "dataImpact": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

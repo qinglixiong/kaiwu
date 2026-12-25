@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kaiwu.local/contracts/D08_port/repository-verification.schema.json",
+  "title": "Kaiwu Repository Verification",
+  "description": "服务端授权 GitHub Adapter 产出的独立核验事实（本阶段仅由测试 adapter 注入）；禁止包含 token、私钥或 Webhook secret。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["provider", "repositoryId", "ownerId", "canonicalFullName", "visibility", "defaultBranch", "archived", "installationAuthorizationStatus", "verifiedAt", "expiresAt", "verificationRevision"],
+  "properties": {
+    "provider": { "const": "github" },
+    "repositoryId": { "type": "integer", "minimum": 1 },
+    "ownerId": { "type": "integer", "minimum": 1 },
+    "canonicalFullName": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9._-]+$" },
+    "visibility": { "enum": ["public", "private"] },
+    "defaultBranch": { "type": "string", "minLength": 1 },
+    "archived": { "type": "boolean" },
+    "installationAuthorizationStatus": { "enum": ["active", "revoked", "unknown"] },
+    "verifiedAt": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(Z|[+-][0-9]{2}:[0-9]{2})$" },
+    "expiresAt": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(Z|[+-][0-9]{2}:[0-9]{2})$" },
+    "verificationRevision": { "type": "string", "minLength": 1 },
+    "licenseSpdx": { "type": "string", "minLength": 1 }
+  }
+}

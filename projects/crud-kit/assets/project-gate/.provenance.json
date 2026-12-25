@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "date": "2026-12-25",
   "source": "platform/public/test-suites/project-gate",
-  "sha256": "df38b0f06c41f7d253013d76b07b62c5c0127cf4f6d83dba6e328ec53ad7c7a9",
+  "sha256": "6250255e2442559e4f715672045e6b84ee926051781f22ab9d6802886223bc3d",
   "side": "public",
   "bucket": "public",
   "kind": "test-suites",

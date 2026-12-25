@@ -39,6 +39,7 @@ function usage() {
     '  node kaiwu.mjs capability diff <项目> [资产]',
     '  node kaiwu.mjs capability add <项目> <资产源路径>',
     '  node kaiwu.mjs capability upgrade <项目> <资产> [--apply]',
+    '  node kaiwu.mjs capability uninstall <项目> <资产> [--apply]  # 默认只读预览；--apply 删本地副本',
     '',
     '退出码：0 通过 / 1 检查失败 / 2 参数或范围非法。不传参数只打印本帮助。',
   ].join('\n'));
@@ -151,6 +152,17 @@ function main(argv = process.argv.slice(2)) {
       console.log(formatDiffReport([{ asset: result.asset, source: result.source, version: result.provenance?.version, diff: result.diff }]));
       console.log(result.applied ? `[kaiwu capability upgrade] 已同步 assets/${result.asset}` : '[kaiwu capability upgrade] 仅差异审查，确认后追加 --apply');
       return 0;
+    }
+    if (sub === 'uninstall') {
+      const preview = core.uninstallCapability(rest[1], rest[2], { apply: false });
+      const r = rest.includes('--apply') && !preview.blocked
+        ? core.uninstallCapability(rest[1], rest[2], { apply: true, expectedScanDigest: preview.scanDigest })
+        : preview;
+      console.log(`[kaiwu capability uninstall] ${r.asset} version=${r.version} source=${r.source} sha256=${r.sha256}`);
+      if (r.blocked) console.error(`  拒绝卸载：${r.reason}；引用：${r.references.map((x) => `${x.file}:${x.line}`).join('、')}；unknown：${r.unknowns.length}`);
+      else if (r.applied) console.log(`  已删除 assets/${r.asset}；剩余副本门禁违规 ${r.remainingViolations.length} 条`);
+      else console.log(`  ${r.reason}；文件数 ${r.files}，扫描 ${r.scannedFiles.length} 文件，消费侧引用 ${r.references.length} 处`);
+      return r.blocked ? 1 : 0;
     }
     throw new Error('未知 capability 子命令；运行 node kaiwu.mjs --help');
   }

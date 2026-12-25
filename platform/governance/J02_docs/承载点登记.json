@@ -401,7 +401,7 @@
     },
     {
       "id": "contracts.development-schemas",
-      "topic": "开发契约 4 份 JSON Schema 唯一正本：manifest（只写业务意图、禁实现/厂商键）、use-case（10 项业务声明、minTier/requires/authzModel/fallback 平台派生）、entity（归属字段/敏感级别/冲突粒度/迁移）、policy（默认拒绝/主体/动作/资源/行条件/claims）",
+      "topic": "开发契约 12 份 JSON Schema 唯一正本：原 4 份 manifest（只写业务意图、禁实现/厂商键）、use-case（10 项业务声明、minTier/requires/authzModel/fallback 平台派生）、entity（归属字段/敏感级别/冲突粒度/迁移）、policy（默认拒绝/主体/动作/资源/行条件/claims）；开发者平台 8 份 kaiwu-project 项目自报声明、asset 权威资产、catalog 公共发现投影、kaiwu-assets-lock 产品消费锁、provenance 本地副本来源、repository-verification 独立核验事实、project-registration 服务端绑定、publication-decision 纯策略决策（allowlist 公开投影与 secret scan 由 build.mjs 执行）",
       "owner": "contracts/D08_port/schemas/manifest.schema.json",
       "projections": [],
       "gate": "delivery/I01_build/tools/portability-analyze.mjs"
@@ -461,10 +461,22 @@
       "owner": "governance/J02_docs/adr/ADR-0063-形态过渡门禁同步改写与AHA豁免口径.md",
       "projections": [],
       "gate": "governance/J03_rules/门禁/检查书写规范.mjs"
+    },
+    {
+      "id": "developer-platform.stage1.1-design",
+      "topic": "阶段 1.1 公共发布信任边界详细设计（首席架构师已裁决）：四类数据与信任边界、数据契约、公开资格策略与 reason codes、事件处理规则、构建器接口与 23 项必测场景",
+      "owner": "governance/J02_docs/阶段1.1-公共发布信任边界详细设计.md",
+      "projections": [],
+      "gate": null
     }
   ],
   "indexes": [
     "AGENTS.md",
-    "governance/J02_docs/承载点登记.json"
+    "governance/J02_docs/承载点登记.json",
+    "governance/J02_docs/阶段1.1.1-公共发布数据完整性修正设计.md",
+    "governance/J02_docs/阶段1.1.2-仓库所有权变更端到端核验修正设计.md",
+    "governance/J02_docs/阶段2.0-项目自动登记最小闭环详细设计.md",
+    "governance/J02_docs/阶段2.0.1-模拟器安全语义与验收缺口修正设计.md",
+    "governance/J02_docs/阶段1.1.3-公共目录发布与能力资产卸载安全修正设计.md"
   ]
 }

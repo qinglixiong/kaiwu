@@ -596,6 +596,185 @@ export function upgradeAsset(projectRoot, assetName, options = {}) {
   return { applied: true, asset: assetName, source: prov.source, diff, target: result.target, provenance: result.provenance };
 }
 
+/** 显式卸载：默认只读预览；--apply 才删除本地副本，拒绝删除仍被源码引用的资产，不动平台源 */
+/** 阶段 1.1.3：项目级 fail-closed 引用扫描（全项目根、扩展名与语法覆盖、unknown 阻断） */
+const SCAN_EXT = new Set(['.mjs', '.cjs', '.js', '.ts', '.jsx', '.tsx', '.vue', '.svelte', '.astro',
+  '.html', '.css', '.scss', '.sass', '.less', '.json', '.jsonc', '.yaml', '.yml', '.toml', '.md', '.mdx']);
+const SCAN_SKIP_DIRS = new Set(['.git', 'node_modules', 'dist', 'build', 'coverage', '.local', '.next', '.cache']);
+const MAX_SCAN_BYTES = 2 * 1024 * 1024;
+const sha256Text = (text) => createHash('sha256').update(text, 'utf8').digest('hex');
+
+function parseAliases(root, assetName) {
+  const aliases = [];
+  for (const file of ['tsconfig.json', 'jsconfig.json', 'package.json']) {
+    const abs = path.join(root, file);
+    if (!fs.existsSync(abs)) continue;
+    const data = JSON.parse(fs.readFileSync(abs, 'utf8'));
+    const paths = data?.compilerOptions?.paths ?? data?.imports ?? {};
+    for (const [key, val] of Object.entries(paths)) {
+      const vals = Array.isArray(val) ? val : [val];
+      for (const target of vals) {
+        if (typeof target !== 'string') continue;
+        if (target.includes(`assets/${assetName}`) || target.includes('assets/*')) {
+          aliases.push({ config: file, key: key.replace(/\*$/, ''), target });
+        }
+      }
+    }
+  }
+  return aliases;
+}
+
+export function scanAssetReferences(projectRoot, assetName) {
+  const root = path.resolve(projectRoot);
+  const name = assertSafeAssetName(assetName);
+  const installedPath = `assets/${name}`;
+  const targetDir = path.join(root, 'assets', name);
+  const scannedFiles = [];
+  const skippedFiles = [];
+  const references = [];
+  const unknowns = [];
+  let aliases = [];
+  try { aliases = parseAliases(root, name); }
+  catch (e) { unknowns.push({ type: 'alias_config_error', file: 'tsconfig/json', detail: e.message }); }
+
+  const matchers = [
+    { type: 'esm-import', re: /\b(?:import|export)\b[^;\n]*?from\s*['"`]([^'"`]+)['"`]/g },
+    { type: 'side-effect-import', re: /\bimport\s*['"`]([^'"`]+)['"`]/g },
+    { type: 'dynamic-import', re: /\bimport\s*\(\s*['"`]([^'"`]+)['"`]\s*\)/g },
+    { type: 'commonjs-require', re: /\brequire\s*\(\s*['"`]([^'"`]+)['"`]\s*\)/g },
+    { type: 'css-url-import', re: /(?:@import|url\()\s*['"`]?([^'"`)\s]+)['"`]?/g },
+    { type: 'html-attr', re: /\b(?:src|href)\s*=\s*['"`]([^'"`]+)['"`]/g },
+    { type: 'static-path', re: /['"`]([^'"`\s]*assets\/[^'"`\s]*)['"`]/g },
+  ];
+
+  const walk = (dir) => {
+    let ents;
+    try { ents = fs.readdirSync(dir, { withFileTypes: true }); }
+    catch (e) { unknowns.push({ type: 'io_error', file: toPosix(path.relative(root, dir)), detail: e.code ?? e.message }); return; }
+    for (const ent of ents) {
+      const p = path.join(dir, ent.name);
+      const rel = toPosix(path.relative(root, p));
+      if (ent.isSymbolicLink()) {
+        let real;
+        try { real = fs.realpathSync(p); }
+        catch (e) { unknowns.push({ type: 'symlink_escape', file: rel, detail: e.code ?? e.message }); continue; }
+        if (!real.startsWith(root + path.sep)) { unknowns.push({ type: 'symlink_escape', file: rel, detail: real }); continue; }
+        skippedFiles.push({ file: rel, reason: 'symlink' });
+        continue;
+      }
+      if (ent.isDirectory()) {
+        if (SCAN_SKIP_DIRS.has(ent.name)) { skippedFiles.push({ file: rel + '/', reason: 'excluded_dir' }); continue; }
+        if (rel === 'assets') { walk(p); continue; }
+        if (rel.startsWith('assets/')) { skippedFiles.push({ file: rel + '/', reason: 'installed_asset_package' }); continue; }
+        walk(p);
+        continue;
+      }
+      if (!ent.isFile()) { skippedFiles.push({ file: rel, reason: 'non_file' }); continue; }
+      if (!SCAN_EXT.has(path.extname(ent.name))) { skippedFiles.push({ file: rel, reason: 'unsupported_ext' }); continue; }
+      let stat;
+      try { stat = fs.statSync(p); }
+      catch (e) { unknowns.push({ type: 'io_error', file: rel, detail: e.code ?? e.message }); continue; }
+      if (stat.size > MAX_SCAN_BYTES) { unknowns.push({ type: 'oversized_file', file: rel, detail: String(stat.size) }); continue; }
+      let text;
+      try {
+        const buf = fs.readFileSync(p);
+        text = new TextDecoder('utf-8', { fatal: true }).decode(buf);
+      } catch (e) { unknowns.push({ type: 'invalid_encoding_or_unreadable', file: rel, detail: e.code ?? e.message }); continue; }
+      scannedFiles.push({ file: rel, sha256: sha256Text(text) });
+      const dynamicPattern = new RegExp(`assets[/\\\\][^\\s'"\`]*\\$\\{|\\$\\{[^}]*\\}\\s*[/\\\\]?assets[/\\\\]${name}|assets\\s*\\+\\s*['"\`]${name}`, 'i');
+      const lines = text.split(/\r?\n/);
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        if (line.includes('assets/') && line.includes('${') && (line.includes(name) || /\b(import|require|fetch|src|href|url)\b|=\s*`/.test(line))) {
+          const hasConcreteOtherAsset = /assets\/[a-z][a-z0-9-]+\//.test(line) && !line.includes(`assets/${name}`);
+          if (!hasConcreteOtherAsset) {
+            unknowns.push({ type: 'unknown_dynamic_reference', file: rel, line: i + 1, snippet: line.trim().slice(0, 120) });
+          }
+        }
+        for (const m of matchers) {
+          m.re.lastIndex = 0;
+          let hit;
+          while ((hit = m.re.exec(line)) !== null) {
+            const spec = hit[1] ?? '';
+            const normalized = spec.replace(/\\/g, '/');
+            const aliasHit = aliases.some((a) => normalized.startsWith(a.key) && normalized.includes(name));
+            const direct = normalized.includes(`${installedPath}/`) || normalized === installedPath
+              || normalized.includes(`../${installedPath}`) || normalized.includes(`./${installedPath}`);
+            if (direct || aliasHit) {
+              references.push({ file: rel, line: i + 1, type: m.type, snippet: line.trim().slice(0, 120) });
+            }
+            if (normalized.includes('assets/') && normalized.includes('${') && (normalized.includes(name) || /\$\{[^}]*asset/i.test(normalized))) {
+              unknowns.push({ type: 'unknown_dynamic_reference', file: rel, line: i + 1, snippet: line.trim().slice(0, 120) });
+            }
+          }
+        }
+        if (line.includes(`${installedPath}/`) || line.includes(`../${installedPath}`)) {
+          if (!references.some((r) => r.file === rel && r.line === i + 1)) {
+            references.push({ file: rel, line: i + 1, type: 'static-path', snippet: line.trim().slice(0, 120) });
+          }
+        }
+      }
+    }
+  };
+  walk(root);
+  const snapshot = {
+    projectRoot: root, assetId: name, installedPath,
+    scannedFiles, skippedFiles, references, unknowns, aliases,
+  };
+  const scanDigest = sha256Text(JSON.stringify({
+    scannedFiles, skippedFiles: skippedFiles.map((s) => s.file), references, unknowns, aliases,
+  }));
+  const decision = unknowns.length ? 'blocked' : (references.length ? 'blocked' : 'removable');
+  return { ...snapshot, scanDigest, decision };
+}
+
+export function uninstallAsset(projectRoot, assetName, options = {}) {
+  const root = path.resolve(projectRoot);
+  const name = assertSafeAssetName(assetName);
+  const targetDir = path.join(root, 'assets', name);
+  const provFile = path.join(targetDir, PROVENANCE_FILE);
+  if (!fs.existsSync(provFile)) throw new Error(`资产不存在或缺少 ${PROVENANCE_FILE}：assets/${name}`);
+  const prov = JSON.parse(fs.readFileSync(provFile, 'utf8'));
+  const scan = scanAssetReferences(root, name);
+  const summary = {
+    projectRoot: root,
+    assetId: name,
+    asset: name,
+    installedPath: scan.installedPath,
+    source: prov.source,
+    version: prov.version,
+    sha256: prov.sha256,
+    files: prov.files,
+    target: targetDir,
+    scannedFiles: scan.scannedFiles,
+    skippedFiles: scan.skippedFiles,
+    references: scan.references,
+    unknowns: scan.unknowns,
+    scanDigest: scan.scanDigest,
+    decision: scan.decision,
+  };
+  if (scan.decision !== 'removable') {
+    return { ...summary, applied: false, blocked: true, reason: scan.unknowns.length
+      ? '扫描存在 unknown/fail-closed 项或 IO/越界错误，禁止卸载'
+      : '存在消费侧引用，先移除引用再卸载' };
+  }
+  if (!options.apply) return { ...summary, applied: false, blocked: false, reason: '仅预览；确认后追加 --apply 并传入预览 scanDigest' };
+  if (typeof options.expectedScanDigest !== 'string' || options.expectedScanDigest !== scan.scanDigest) {
+    return { ...summary, applied: false, blocked: true, reason: '预览后扫描快照变化或缺少 expectedScanDigest，请重新预览' };
+  }
+  // 删除范围严格限制在 provenance 声明的安装目录，拒绝符号链接/路径逃逸
+  let realTarget;
+  try { realTarget = fs.realpathSync(targetDir); }
+  catch (e) { return { ...summary, applied: false, blocked: true, reason: `安装目录无法解析：${e.message}` }; }
+  const realRoot = fs.realpathSync(root);
+  if (!realTarget.startsWith(realRoot + path.sep) || path.relative(realRoot, realTarget).split(path.sep).join('/') !== `assets/${name}`) {
+    return { ...summary, applied: false, blocked: true, reason: '安装目录路径越界或符号链接逃逸，拒绝删除' };
+  }
+  fs.rmSync(targetDir, { recursive: true, force: true });
+  const remaining = checkAssets(root, { sourceRoot: options.sourceRoot });
+  return { ...summary, applied: true, blocked: false, remainingViolations: remaining.violations };
+}
+
 /* ---------- 自测 ---------- */
 
 export function runSelfTest() {
@@ -755,7 +934,7 @@ export function runSelfTest() {
 export function parseArgs(argv) {
   const args = {};
   const booleans = new Set(['self-test', 'force', 'sync', 'apply', 'json']);
-  const targets = new Set(['check', 'verify', 'diff', 'upgrade']);
+  const targets = new Set(['check', 'verify', 'diff', 'upgrade', 'uninstall']);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a.startsWith('--')) {
@@ -769,7 +948,7 @@ export function parseArgs(argv) {
         if (value === undefined || value.startsWith('--')) throw new Error(`参数 ${a} 缺少值`);
         args[key] = value;
         i += 1;
-        if ((key === 'diff' || key === 'upgrade') && argv[i + 1] && !argv[i + 1].startsWith('--')) {
+        if ((key === 'diff' || key === 'upgrade' || key === 'uninstall') && argv[i + 1] && !argv[i + 1].startsWith('--')) {
           args.asset = argv[++i];
         }
         continue;
@@ -829,10 +1008,24 @@ export function main(argv = process.argv.slice(2)) {
       : `[copy-asset --upgrade] 仅差异审查，未写入；确认后追加 --apply 执行同步`);
     return 0;
   }
+  if (args.uninstall) {
+    if (!args.asset) throw new Error('--uninstall 需要 <项目根> <资产名>');
+    const options = { apply: Boolean(args.apply), sourceRoot: args['source-root'] };
+    const preview = uninstallAsset(args.uninstall, args.asset, { apply: false, sourceRoot: args['source-root'] });
+    const result = args.apply && !preview.blocked
+      ? uninstallAsset(args.uninstall, args.asset, { ...options, expectedScanDigest: preview.scanDigest })
+      : preview;
+    console.log(`[copy-asset --uninstall] ${result.asset} version=${result.version} source=${result.source} sha256=${result.sha256}`);
+    if (result.blocked) console.error(`  拒绝卸载：${result.reason}；引用：${result.references.map((r) => `${r.file}:${r.line}`).join('、')}；unknown：${result.unknowns.length}`);
+    else if (result.applied) console.log(`  已删除本地副本 ${toPosix(path.relative(process.cwd(), result.target))}；剩余副本门禁违规 ${result.remainingViolations.length} 条`);
+    else console.log(`  ${result.reason}；文件数 ${result.files}，扫描 ${result.scannedFiles.length} 文件，消费侧引用 ${result.references.length} 处，scanDigest=${result.scanDigest}`);
+    return result.blocked ? 1 : 0;
+  }
   if (!args.source) {
     console.log('用法：node platform/tools/copy-asset.mjs <资产源路径> --project <项目根> [--as <资产名>] [--side frontend|backend|public] [--source-root <目录>] [--manifest <json>] [--force|--sync]');
     console.log('      node platform/tools/copy-asset.mjs --check <项目根> [--source-root <目录>] | --verify <项目根>');
     console.log('      node platform/tools/copy-asset.mjs --diff <项目根> [资产名] | --upgrade <项目根> <资产名> [--apply] | --self-test');
+    console.log('      node platform/tools/copy-asset.mjs --uninstall <项目根> <资产名> [--apply]  # 默认只读预览，--apply 删除本地副本');
     return 2;
   }
   const { target, provenance, admissionHints } = copyAsset(args.source, {

@@ -1,0 +1,13 @@
+{
+  "registrationId": "reg-demo-public-001",
+  "projectId": "demo-public",
+  "provider": "github",
+  "repositoryId": 1001,
+  "ownerId": 2001,
+  "canonicalFullName": "qinglixiong/kaiwu-fixture-public",
+  "status": "verified",
+  "createdAt": "2026-12-25T00:00:00Z",
+  "updatedAt": "2026-12-25T00:00:00Z",
+  "registrationRevision": "r1",
+  "initialBinding": true
+}

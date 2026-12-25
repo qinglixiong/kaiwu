@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kaiwu.local/contracts/D08_port/webhook-delivery.schema.json",
+  "title": "Kaiwu Webhook Delivery",
+  "description": "去敏后的 Webhook 事件封装；仅作重新核验触发信号，不含 secret 或原始 payload。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["deliveryId", "event", "action", "repositoryId", "installationId", "receivedAt", "signatureValid", "payloadHash", "processingStatus"],
+  "properties": {
+    "deliveryId": { "type": "string", "minLength": 1 },
+    "event": { "type": "string", "minLength": 1 },
+    "action": { "type": "string", "minLength": 1 },
+    "repositoryId": { "type": "integer", "minimum": 1 },
+    "installationId": { "type": "integer", "minimum": 1 },
+    "receivedAt": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(Z|[+-][0-9]{2}:[0-9]{2})$" },
+    "signatureValid": { "type": "boolean" },
+    "payloadHash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "processingStatus": { "enum": ["accepted", "ignored", "duplicate", "rejected"] }
+  }
+}

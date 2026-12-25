@@ -1,0 +1,20 @@
+{
+  "schema": "kaiwu.workspace-config/1",
+  "current": "products/product-a",
+  "repositories": [
+    {
+      "id": "platform/kaiwu",
+      "kind": "platform",
+      "path": "../..",
+      "start": "node 启动.mjs",
+      "description": "Kaiwu 平台仓库（规范·能力源·模板·工具）"
+    },
+    {
+      "id": "products/product-a",
+      "kind": "product",
+      "path": "../../products/product-a",
+      "start": "node server.mjs",
+      "description": "示例独立产品仓库（请在本地工作区中替换为真实路径；不得登记私有地址或凭证）"
+    }
+  ]
+}

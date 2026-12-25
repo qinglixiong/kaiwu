@@ -194,6 +194,7 @@ export function checkProjectDir(dir, manifest = loadManifest(), options = {}) {
   const allowLegacyOut = options.allowLegacyOutDir ?? legacyOutDirMatchesHead(root, REPO_ROOT);
   const seenDirs = new Set();
   for (const e of entries.filter((x) => x.isDirectory())) {
+    if (e.name === '.git') continue; // 独立产品仓库自身 Git 元数据，不属于项目业务顶层目录
     seenDirs.add(e.name);
     if (allowLegacyOut && e.name === 'out') {
       notes.push('out/ 为旧形态集中派生产物，与 HEAD 一致，按并行施工 §五由治理合并时统一重生成');

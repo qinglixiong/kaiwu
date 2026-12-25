@@ -10,6 +10,7 @@ const tests = [
   'tests/asset-catalog.test.mjs',
   'tests/kaiwu-cli.test.mjs',
   'tests/ops-snapshot.test.mjs',
+  'tests/uninstall-asset.test.mjs',
 ];
 const result = spawnSync(process.execPath, ['--disable-warning=ExperimentalWarning', '--test', ...tests], {
   cwd: here, encoding: 'utf8', timeout: 120000,

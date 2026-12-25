@@ -1,0 +1,35 @@
+schemaVersion: kaiwu.asset/1
+assetId: project-gate
+name: Project Gate
+type: Tool
+version: 0.1.0
+status: active
+summary: 项目自持轻量质量门（阶段 1 fixture，映射现有 project-gate@0.1.0）
+maintainer: qinglixiong
+source:
+  repository: qinglixiong/kaiwu
+  path: platform/public/test-suites/project-gate
+  commit: f2eaae8f896b83d2291ca59b6b226039eaa7781d
+license:
+  spdx: AGPL-3.0-only
+  notice: NOTICE
+  copyright: Copyright (C) 2026 qinglixiong
+contractVersion: 0.1.0
+runtimeCompat:
+  - node>=22
+dependencies: []
+delivery:
+  mode: source-copy
+  install: node platform/tools/copy-asset.mjs platform/public/test-suites/project-gate --project <project>
+  verifyCommand: node --test platform/public/test-suites/project-gate/tests/*.test.mjs
+verification:
+  command: node --test platform/public/test-suites/project-gate/tests/*.test.mjs
+  contractTests:
+    - tests/project-gate.test.mjs
+    - tests/uninstall.test.mjs
+upgrade:
+  policy: explicit-sync
+  diffCommand: node platform/tools/copy-asset.mjs --diff <project> project-gate
+exit:
+  uninstallCommand: node platform/tools/copy-asset.mjs --uninstall <project> project-gate --apply
+  dataImpact: 删除项目本地 assets/project-gate 副本前须先移除 check.mjs 引用

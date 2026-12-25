@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kaiwu.local/contracts/D08_port/verification-attempt.schema.json",
+  "title": "Kaiwu Verification Attempt",
+  "description": "一次外部事实核验尝试的不可变记录；不保存 token 或原始供应商响应。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["attemptId", "registrationId", "attemptNumber", "status"],
+  "properties": {
+    "attemptId": { "type": "string", "minLength": 1 },
+    "registrationId": { "type": "string", "minLength": 1 },
+    "attemptNumber": { "type": "integer", "minimum": 1 },
+    "status": { "enum": ["queued", "running", "succeeded", "retryable_failed", "permanent_failed", "cancelled", "timed_out"] },
+    "startedAt": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(Z|[+-][0-9]{2}:[0-9]{2})$" },
+    "finishedAt": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(Z|[+-][0-9]{2}:[0-9]{2})$" },
+    "nextAttemptAt": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(Z|[+-][0-9]{2}:[0-9]{2})$" },
+    "errorCode": { "type": "string", "minLength": 1 },
+    "providerRequestId": { "type": "string", "minLength": 1 },
+    "verificationRevision": { "type": "string", "minLength": 1 }
+  }
+}

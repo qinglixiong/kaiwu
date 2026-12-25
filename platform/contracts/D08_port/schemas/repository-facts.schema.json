@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kaiwu.local/contracts/D08_port/repository-facts.schema.json",
+  "title": "Kaiwu GitHub Repository Facts",
+  "description": "服务端授权 GitHub Adapter 产出的最小仓库事实与声明证据元数据；不含 token 或个人数据。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["provider", "repositoryId", "ownerId", "canonicalFullName", "visibility", "archived", "defaultBranch", "installationId", "verifiedRepositoryId", "verifiedOwnerId", "verifiedAt", "expiresAt", "verificationRevision", "authorizationRevision"],
+  "properties": {
+    "provider": { "const": "github" },
+    "repositoryId": { "type": "integer", "minimum": 1 },
+    "ownerId": { "type": "integer", "minimum": 1 },
+    "canonicalFullName": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9._-]+$" },
+    "visibility": { "enum": ["public", "private"] },
+    "archived": { "type": "boolean" },
+    "defaultBranch": { "type": "string", "minLength": 1 },
+    "installationId": { "type": "integer", "minimum": 1 },
+    "verifiedRepositoryId": { "type": "integer", "minimum": 1 },
+    "verifiedOwnerId": { "type": "integer", "minimum": 1 },
+    "sourceCommitSha": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "declarationBlobSha": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "verifiedAt": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(Z|[+-][0-9]{2}:[0-9]{2})$" },
+    "expiresAt": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(Z|[+-][0-9]{2}:[0-9]{2})$" },
+    "verificationRevision": { "type": "string", "minLength": 1 },
+    "authorizationRevision": { "type": "string", "minLength": 1 },
+    "licenseSpdx": { "type": "string", "minLength": 1 }
+  }
+}

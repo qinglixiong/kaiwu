@@ -1,0 +1,12 @@
+{
+  "installationId": 9001,
+  "accountId": 2001,
+  "accountLogin": "qinglixiong",
+  "accountType": "Organization",
+  "repositorySelection": "selected",
+  "selectedRepositoryIds": [1001],
+  "permissions": { "metadata": "read", "contents": "read" },
+  "installedAt": "2026-12-25T00:00:00Z",
+  "lastValidatedAt": "2026-12-25T00:00:00Z",
+  "authorizationStatus": "active"
+}
