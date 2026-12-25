@@ -46,6 +46,10 @@
 
 `准入定义.json` 当前仍被 `platform/tools/admission/*.mjs` 和复制到项目的 `project-gate` 读取。只改 JSON 或 README 不会改变门禁行为。必须一起迁移定义、校验器、结构判定、项目 gate、模板、测试、能力目录和 CI，然后才能移除旧字段。
 
+### project-gate 目录生命周期
+
+`project-gate 0.1.2` 的 README 已标记为 transitional-legacy，但当前资产版本登记和生成的 `能力资产目录.json` 仍把它列作普通 public test-suite，并暴露 install/upgrade 命令。这是机器目录与实际支持状态不一致。**新产品不得安装或升级该版本**；现有项目副本只作为兼容存量保留，不得静默覆盖。必须由正式生成器支持生命周期/安装策略字段，再更新唯一登记源和目录投影；不得手工修改生成目录，也不得通过删掉目录条目掩盖现有消费者。
+
 ### 历史 Schema 消费
 
 `tooling/public-catalog`、`tooling/registration-simulator` 仍有对 `archive/legacy-platform/contracts/D08_port/` 的代码引用。archive 目录不是目标架构，但在所有消费者迁移前不能删除。当前消费者和迁移边界见 `tooling/shared/README.md`。
