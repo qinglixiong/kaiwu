@@ -14,6 +14,8 @@
 
 ## 1. 背景
 
+Kaiwu 的商业产品采用**独立产品**模式：每个商业产品拥有独立 Git 仓库、业务代码、数据、依赖、构建、测试、部署和生命周期；平台仓库中的 projects/ 只用于参考、演示和验证样板。
+
 Kaiwu has accumulated several architecture generations: MJS-only implementation, 15 System / 83 Layer physical taxonomy, platform-wide imports-map, project templates, capability catalogs, and later proposals for project autonomy and AI development efficiency. These decisions were made at different stages and are not a coherent single target. The current platform is early-stage; many project folders are examples or architectural probes rather than mature products.
 
 The goal is not to preserve every historical structure. The goal is a small, high-quality production foundation that lets AI and small teams build, deploy, operate, and evolve multiple independent products with low marginal cost.
