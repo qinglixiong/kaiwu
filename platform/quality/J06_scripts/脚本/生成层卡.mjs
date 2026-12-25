@@ -29,10 +29,16 @@ function cardOf(r) {
 
 const check = process.argv.includes('--check');
 let stale = 0, missing = 0;
+let curated = 0;
 
 for (const r of meta.rows) {
   const { rel, text } = cardOf(r);
   const abs = path.join(root, rel);
+  /* 治理目录 J02/J03/J04 的 README 是人工维护的当前导航入口；带 marker 时不按旧层卡覆盖或比对。 */
+  if (fs.existsSync(abs) && fs.readFileSync(abs, 'utf8').startsWith('<!-- layer-card: curated -->')) {
+    curated++;
+    continue;
+  }
   if (check) {
     if (!fs.existsSync(abs)) { missing++; console.error(`缺失: ${rel}`); }
     else if (fs.readFileSync(abs, 'utf8') !== text) { stale++; console.error(`过期（被手改或未重生成）: ${rel}`); }
@@ -46,7 +52,7 @@ if (check) {
     console.error(`层卡检查失败：${stale} 张过期 / ${missing} 张缺失。运行 node quality/J06_scripts/脚本/生成层卡.mjs 重新生成。`);
     process.exit(1);
   }
-  console.log(`层卡检查通过：${meta.rows.length} 张全部与层表一致。`);
+  console.log(`层卡检查通过：${meta.rows.length - curated} 张生成层卡一致，${curated} 张人工导航卡受保护。`);
 } else {
-  console.log(`已生成 ${meta.rows.length} 张层约定卡。`);
+  console.log(`已生成 ${meta.rows.length - curated} 张层约定卡，跳过 ${curated} 张人工导航卡。`);
 }

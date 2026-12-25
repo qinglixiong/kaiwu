@@ -34,6 +34,8 @@ for (const s of idx.systems) {
     ['catalog-info.yaml', renderSystemCatalogInfo(s, idx)],
   ];
   for (const [file, want] of wants) {
+    /* governance/README.md 是人工编写的治理唯一入口导航（非软件目录投影），由治理文档门禁校验。 */
+    if (name === 'governance' && file === 'README.md') continue;
     const abs = path.join(sysDir, file);
     if (!fs.existsSync(abs)) { errors.push(`${name}/${file} 缺失（系统门牌未生成；重跑 software-catalog 生成器）`); continue; }
     if (fs.readFileSync(abs, 'utf8') !== want) errors.push(`${name}/${file} 与 catalog.json 投影不一致（被手改或过期；重跑 software-catalog 生成器）`);

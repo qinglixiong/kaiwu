@@ -7,4 +7,4 @@
 - 允许依赖：开发期可读任意域；生成物不手改。
 - 完成检查：运行时不依赖它；产物与检查可机器复跑；文档/规则可追溯唯一事实源。
 - 行业参考：Lockfile、SLSA/制品清单、许可证清单、SBOM、NOTICES
-- 详则：`governance/J02_docs/分层标准.md`
+- 详则：`governance/J02_docs/历史归档/分层标准-旧版-15-System-83-Layer.md`

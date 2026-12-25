@@ -349,7 +349,10 @@ function buildAll() {
   for (const s of idx.systems) {
     files.set(path.join(entriesDir, `${s.metadata.name}.md`), renderEntry(catalog, s, idx, rev));
     const sysDir = path.join(skeletonRoot, s.metadata.name);
-    files.set(path.join(sysDir, 'README.md'), renderSystemReadme(s, idx, rev));
+    /* governance/README.md 是人工维护的治理唯一入口导航，不由历史软件目录投影覆盖。 */
+    if (s.metadata.name !== 'governance') {
+      files.set(path.join(sysDir, 'README.md'), renderSystemReadme(s, idx, rev));
+    }
     files.set(path.join(sysDir, 'catalog-info.yaml'), renderSystemCatalogInfo(s, idx));
   }
   return files;

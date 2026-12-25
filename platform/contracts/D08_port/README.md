@@ -7,4 +7,4 @@
 - 允许依赖：领域类型（D04 值对象等）与 `H_cross_cutting` 纯类型。
 - 完成检查：只有接口/类型声明；实现全部在外圈；可有多实现。
 - 行业参考：六边形端口：Repository / Clock / Notifier 接口
-- 详则：`governance/J02_docs/分层标准.md`
+- 详则：`governance/J02_docs/历史归档/分层标准-旧版-15-System-83-Layer.md`

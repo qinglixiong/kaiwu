@@ -7,4 +7,4 @@
 - 允许依赖：本域内核层（D01–D07、D09）、`D08_port`、`H_cross_cutting` 纯工具。
 - 完成检查：无副作用、优先纯函数；不启动数据库/服务即可单测；外部能力一律经 `D08_port`。
 - 行业参考：聚合根、DDD 聚合
-- 详则：`governance/J02_docs/分层标准.md`
+- 详则：`governance/J02_docs/历史归档/分层标准-旧版-15-System-83-Layer.md`

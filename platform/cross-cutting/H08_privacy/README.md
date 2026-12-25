@@ -7,4 +7,4 @@
 - 允许依赖：不依赖业务域；任何层可依赖它；纯工具优先。
 - 完成检查：纯计算写成纯函数；IO/框架部分可替换；可被所有层安全引用。
 - 行业参考：Privacy by Design、数据分级、脱敏、审计日志
-- 详则：`governance/J02_docs/分层标准.md`
+- 详则：`governance/J02_docs/历史归档/分层标准-旧版-15-System-83-Layer.md`

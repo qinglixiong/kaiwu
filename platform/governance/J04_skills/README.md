@@ -1,3 +1,4 @@
+<!-- layer-card: curated -->
 # AI Skills and Workflow References
 
 This directory contains optional, task-triggered specialist knowledge and supporting workflow references. It is not a runtime dependency of products.

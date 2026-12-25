@@ -7,4 +7,4 @@
 - 允许依赖：`D_domain` 类型与 `D08_port`（实现它们）、`H_cross_cutting`、本域存储/基础设施层。
 - 完成检查：实现端口接口；对端口跑契约测试；换库/换模型不改内核。
 - 行业参考：RPC/HTTP 客户端、服务发现
-- 详则：`governance/J02_docs/分层标准.md`
+- 详则：`governance/J02_docs/历史归档/分层标准-旧版-15-System-83-Layer.md`

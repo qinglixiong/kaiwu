@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../../..');
-const stdPath = path.join(root, 'governance/J02_docs/分层标准.md');
+const stdPath = path.join(root, 'governance/J02_docs/历史归档/分层标准-旧版-15-System-83-Layer.md');
 const std = fs.readFileSync(stdPath, 'utf8');
 const errors = [];
 
@@ -20,7 +20,7 @@ const errors = [];
 const start = std.indexOf('## 三、完整层表');
 const end = std.indexOf('## 三·二');
 if (start < 0 || end < 0 || end <= start) {
-  console.error('分层标准.md 缺少「## 三、完整层表」或「## 三·二」节，无法解析层表');
+  console.error('历史归档层表缺少「## 三、完整层表」或「## 三·二」节，无法解析层表');
   process.exit(2);
 }
 const table = std.slice(start, end);

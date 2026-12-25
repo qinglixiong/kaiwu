@@ -15,10 +15,10 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../../..'); // platform/
 const admissionDef = JSON.parse(fs.readFileSync(path.join(root, 'governance/J02_docs/准入定义.json'), 'utf8'));
-const std = fs.readFileSync(path.join(root, 'governance/J02_docs/分层标准.md'), 'utf8');
+const std = fs.readFileSync(path.join(root, 'governance/J02_docs/历史归档/分层标准-旧版-15-System-83-Layer.md'), 'utf8');
 const codes = [...std.matchAll(/^\| ([A-J]\d{2}) \|/gm)].map(m => m[1]);
 if (codes.length !== 83) {
-  console.error(`层表解析到 ${codes.length} 行，期望 83；检查 governance/J02_docs/分层标准.md §三`);
+  console.error(`层表解析到 ${codes.length} 行，期望 83；检查 governance/J02_docs/历史归档/分层标准-旧版-15-System-83-Layer.md §三`);
   process.exit(2);
 }
 const catFile = path.join(root, 'governance/J02_docs/software-catalog/catalog.json');

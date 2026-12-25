@@ -259,6 +259,12 @@ const DUP_WHITELIST = [
     match: (files) => matchNewFormGroup(files, /^projects\/[^/]+\/assets\/design-tokens\/(?:\.capability\.json|\.provenance\.json|manifest\.json|version\.json|appearance\/tokens\.css)$/),
   },
   {
+    id: '新形态表格能力包（AHA 合法重复）',
+    reason: '准入定义.json 新形态项目完全自包含，assets/table 是按 .provenance.json 拷源码分发的版本化能力包（目标态决策 5 AHA 项目级重复、9 拷源码分发）；各项目同版资产凭证与清单必须逐字节一致，以保证离线可运行与升级对账。',
+    retire: '抽出跨项目共享表格包并统一依赖分发，或项目切换统一组件来源后注销本条并重扫。',
+    match: (files) => matchNewFormGroup(files, /^projects\/[^/]+\/assets\/table\/(?:\.capability\.json|\.provenance\.json|manifest\.json|version\.json)$/),
+  },
+  {
     id: '新形态模板化 build.mjs（AHA 合法重复）',
     reason: '新形态项目按目标态决策 4「构建归项目」自带零依赖 build.mjs（Node 24 stripTypeScriptTypes）；模板化入口在各项目内逐字节一致属 AHA 允许的项目级重复，避免回退到平台集中构建关口。',
     retire: '抽出版本化共享构建预设并由各项目统一引用后注销本条并重扫。',

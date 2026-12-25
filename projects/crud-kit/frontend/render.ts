@@ -2,14 +2,25 @@
 import CONSTANTS from '../contracts/constants.json' with { type: 'json' };
 import type { ViewModel } from './view-model.ts';
 import { statusBadge } from './view-model.ts';
+import { Table, renderToHtml } from '../assets/table/src/table.ts';
 
 export function esc(value) {
   return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
-function table(columns, rows) {
-  if (!rows?.length) return '<p class="empty">暂无数据</p>';
-  return `<table><thead><tr>${columns.map((c) => `<th>${esc(c.label)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${columns.map((c) => `<td>${esc(typeof c.get === 'function' ? c.get(r) : r[c.key])}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+function table(columns, rows, empty = '暂无数据') {
+  if (!rows?.length) return `<p class="empty">${esc(empty)}</p>`;
+  const defs = columns.map((c, i) => ({ ...c, field: String(c.key ?? c.label ?? i) }));
+  const byField = new Map(defs.map((c) => [c.field, c]));
+  return renderToHtml(Table({
+    columns: defs.map((c) => ({ field: c.field, headerName: String(c.label ?? c.field), sortable: false, filterable: false })),
+    rows,
+    rowKey: (row, i) => String(row?.id ?? row?.key ?? i),
+    renderCell: (row, col) => {
+      const c = byField.get(col.field);
+      return String(typeof c.get === 'function' ? c.get(row) : row[c.key] ?? '');
+    },
+  }), { eventHandlers: 'omit' });
 }
 
 export function renderLogin(model, error = null) {

@@ -1,67 +1,46 @@
-<!-- 自动生成：software-catalog 生成器产出，勿手改；源＝governance/J02_docs/software-catalog/catalog.json；重跑 node platform/delivery/I01_build/generators/software-catalog/build.mjs -->
+# Kaiwu 治理与知识入口
 
-# governance · 治理与知识（历史系统门牌）
+> 状态：active / 平台治理目录唯一导航入口
+> 定位：本目录承载架构决策、现行标准、AI 上下文、流程技能、治理证据和历史归档，不参与产品运行时。
+> 维护：本页只导航，不复制规则正文；规范正文以各 owner 文档为准。
 
-> LEGACY-ONLY：本 README 是旧 15/83 结构的生成投影，不代表当前目标架构或稳定能力承诺。不得据此为新产品添加 systems 字段、#层码依赖或固定目录。
+## 1. 先读什么
 
-> 产品需求、文档与契约、规则与门禁、技能与流程、资产模板、控制面
-
-| 栏 | 内容 |
+| 任务 | 入口 |
 |---|---|
-| 历史 System | `governance` |
-| 历史 Domain | governance-ai |
-| 历史 Owner | `group:platform/governance` |
-| 历史 Lifecycle | production |
-| 版本 | 1.0.0（兼容策略 semver） |
-| 消费类型 | tooling |
-| 支持渠道 | 平台治理（governance 系统）：提交执行卡或 ADR 变更记录（响应口径：随仓库迭代批次响应；每季度复核版本与生命周期） |
-| 历史组件数 | 7 |
+| 仓库协作、授权与安全边界 | 根目录 [`AGENTS.md`](../../AGENTS.md) |
+| 平台职责与模块设计规则 | [`platform/AGENTS.md`](../AGENTS.md) |
+| 架构、标准、ADR 的唯一导航 | [`J02_docs/架构与治理索引.md`](J02_docs/架构与治理索引.md) |
+| 目录与模块职责地图 | [`J02_docs/仓库目录与模块职责.md`](J02_docs/仓库目录与模块职责.md) |
+| 全仓目标架构决策 | [`J02_docs/adr/ADR-0071-Kaiwu项目自治能力资产化与AI-Native目标架构.md`](J02_docs/adr/ADR-0071-Kaiwu项目自治能力资产化与AI-Native目标架构.md) |
+| TypeScript / ESM 与模块边界标准 | [`J02_docs/TypeScript优先语言体系与目录模块边界目标标准.md`](J02_docs/TypeScript优先语言体系与目录模块边界目标标准.md) |
+| AI 研发施工、验证与交付流程 | [`J02_docs/统一AI研发施工验证与交付流程目标版.md`](J02_docs/统一AI研发施工验证与交付流程目标版.md) |
+| AI 上下文加载与冲突处理 | [`J09_control_plane/加载协议.md`](J09_control_plane/加载协议.md) |
+| 文档分类、命名与维护规则 | [`J02_docs/README.md`](J02_docs/README.md) |
+| 规则、门禁与例外登记 | [`J03_rules/README.md`](J03_rules/README.md) |
+| Skills 与历史流程参考 | [`J04_skills/README.md`](J04_skills/README.md) |
 
-## 迁移说明（不是新项目用法）
+## 2. 目录职责
 
-- 本页只帮助识别历史目录、旧 import alias 和旧项目装配字段；新产品不得通过 `project.json.systems` 选用旧 System。
-- 新产品通过 `platform/tools/create-product.mjs` 创建独立仓库，按需消费 capability assets、公开契约和明确版本/provenance。
-- 本页中的 lifecycle、version、support 和 API 记录是历史登记，不构成当前支持承诺或安全/兼容保证。
-- **历史代码入口**：旧代码可能通过 `#层码` / `#层码` 访问本目录；这些别名仅为兼容迁移保留。新代码不得新增层码别名或私有路径依赖，应消费已登记的公开 capability entrypoint / contract。
-- 旧目录数据维护仅用于迁移对账；新能力登记到 capability manifest / public contract，不得新增旧 System/Layer。
-
-## 历史适用场景
-
-- 开发期：需求、文档、规则门禁、技能流程、资产模板与控制面
-- 查规则清单、承载点登记或 ADR
-
-## 历史示例
-
-- `platform/governance/README.md`
-
-## 历史契约引用
-
-| API | 名称 | 历史路径 |
+| 路径 | 当前职责 | 说明 |
 |---|---|---|
-| `governance/rules` | 规则清单 | `governance/J03_rules/规则清单.md` |
-| `governance/loading` | 加载协议 | `governance/J09_control_plane/加载协议.md` |
+| `J01_product/` | 平台自身的产品定位与能力需求锚 | 当前产品定义；不是独立商业产品模板 |
+| `J02_docs/` | 架构决策、现行标准、设计规格、索引与历史归档 | 文档权威由索引与 owner 决定，不由 J 编号决定 |
+| `J03_rules/` | 规则清单、门禁元数据、检查脚本、例外登记与迁移基线 | 规则登记与自动化实现分离；门禁存在不等于旧规范仍生效 |
+| `J04_skills/` | 按需 Skills、统一流程参考、历史执行卡与施工回执 | 执行卡/回执是历史证据，不进入默认上下文 |
+| `J05_assets/` | 模板与黄金路径 recipes | 资产模板供独立产品生成器与存量样板使用 |
+| `J08_legal/` | 许可与合规策略声明 | 许可策略与平台代码许可分离 |
+| `J09_control_plane/` | AI 上下文加载协议 | 只定义加载与冲突处理，不定义第二套生命周期 |
+| `catalog-info.yaml` | 旧 15/83 软件目录的 Backstage 兼容投影 | LEGACY-ONLY，不是当前架构或新能力准入条件 |
 
-## 历史依赖记录
+`Jxx` 目录名是历史兼容路径，不要求新增治理内容继续创建 Jxx 目录；新文档按 `J02_docs/README.md` 的分类与命名规则放置。
 
-- `system:kaiwu/contracts`
-- `system:kaiwu/data`
-- `system:kaiwu/resource-engine`
+## 3. 权威与维护规则
 
-## 历史 83 Layer 归位映射（仅迁移参考）
-
-| 层码 | 标题 | 类型 | 生命周期 | 历史路径 |
-|---|---|---|---|---|
-| J01 | J01 产品与需求层 | documentation | production | `governance/J01_product` | [README](./J01_product/README.md) |
-| J02 | J02 文档与契约层 | documentation | production | `governance/J02_docs` | [README](./J02_docs/README.md) |
-| J03 | J03 规则与门禁层 | tooling | production | `governance/J03_rules` | [README](./J03_rules/README.md) |
-| J04 | J04 技能与流程层 | documentation | production | `governance/J04_skills` | [README](./J04_skills/README.md) |
-| J05 | J05 资产与模板层 | documentation | production | `governance/J05_assets` | [README](./J05_assets/README.md) |
-| J08 | J08 许可与合规声明层 | documentation | production | `governance/J08_legal` | [README](./J08_legal/README.md) |
-| J09 | J09 控制面层 | documentation | production | `governance/J09_control_plane` | [README](./J09_control_plane/README.md) |
-
-## 迁移检查
-
-- 仅用于历史目录一致性：`node platform/governance/J03_rules/门禁/检查系统装配.mjs`。
-- 旧层码检查不是新架构门禁；新模块边界通过 capability manifest、公开入口和依赖图验证。
-
-[查看历史软件目录条目](../governance/J02_docs/software-catalog/entries/governance.md)
+1. 每条规范性事实只有一个 owner，登记在 `J02_docs/承载点登记.json`；索引只导航，不复制规则正文。
+2. 已接受决策写入 ADR，编号永久不复用；新决策用新 ADR 取代旧决策，不静默改写历史。
+3. 现行标准放 `J02_docs/` 并在 `架构与治理索引.md` 登记；文档分类、命名、归档规则见 `J02_docs/README.md`。
+4. 生成物必须标明来源并可由生成器重建，不得作为独立权威；当前主要由 `platform/delivery/I01_build/generators/` 产出。
+5. 历史文档、旧执行卡、回执和审计记录是证据，不是现行规范；被取代文档必须带状态头并指向替代 owner。
+6. 旧 15 System / 83 Layer 目录、层码、imports-map 与 software-catalog 仅作迁移兼容；新能力使用 capability manifest、公开契约、版本与 provenance。
+7. 文档变更后运行 `node kaiwu.mjs check` 与相关文档/结构门禁；不要为了“目录整齐”批量搬迁仍被脚本、生成器或 CI 消费的文件。

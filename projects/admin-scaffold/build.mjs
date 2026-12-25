@@ -56,6 +56,10 @@ function rewriteSpecifiers(code, outDir, target) {
         const mapped = target === 'frontend' ? `./contracts/${jsonMatch[1]}` : (rel.startsWith('.') ? rel : `./${rel}`);
         return `${prefix}${mapped}${quote}`;
       }
+      // 项目源码对已安装能力包（assets/<cap>/src/*.ts）的相对引用，映射到编译产物 frontend/dist/assets/<cap>/src/*.mjs
+      if (target === 'frontend' && spec.startsWith('../assets/')) {
+        return `${prefix}./assets/${spec.slice('../assets/'.length).replace(/\.ts$/, '.mjs')}${quote}`;
+      }
       if (spec.endsWith('.ts')) return `${prefix}${spec.slice(0, -3)}.mjs${quote}`;
       return full;
     },
@@ -87,6 +91,18 @@ export async function build() {
         }
       }
     }
+  }
+  // 已安装能力包的随包源码：编译到 frontend/dist/assets/<cap>/，项目仅相对导入，零平台路径。
+  const assetsDir = join(root, 'assets');
+  const frontendDist = join(root, 'frontend', 'dist');
+  for (const src of await listTs(assetsDir)) {
+    const rel = relative(assetsDir, src);
+    if (rel.includes('/tests/') || rel.startsWith('project-gate/')) continue;
+    const out = join(frontendDist, 'assets', rel.replace(/\.ts$/, '.mjs'));
+    const raw = await readFile(src, 'utf8');
+    const stripped = stripTypeScriptTypes(raw, { mode: 'strip', sourceUrl: relative(root, src) });
+    const code = rewriteSpecifiers(stripped, dirname(out), 'frontend');
+    if (await writeIfChanged(out, code)) written.push(relative(root, out));
   }
   return written;
 }

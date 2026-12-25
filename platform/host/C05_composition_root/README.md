@@ -7,4 +7,4 @@
 - 允许依赖：**允许认识所有层**（唯一白名单）；具体实现选择集中在这里。
 - 完成检查：只接线不写规则；端口↔实现绑定集中在此；启动与优雅退出可验证。
 - 行业参考：Composition Root、DI 容器、Bootstrap
-- 详则：`governance/J02_docs/分层标准.md`
+- 详则：`governance/J02_docs/历史归档/分层标准-旧版-15-System-83-Layer.md`

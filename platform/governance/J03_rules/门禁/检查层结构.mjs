@@ -27,7 +27,7 @@ const warnings = [];
 const meta = loadLayerMeta(root, { fresh: true });
 const rows = meta.rows.map((r) => ({ code: r.code, name: r.name, relPath: r.relPath }));
 if (!rows.length) {
-  console.error('层表解析失败：governance/J02_docs/分层标准.md §三');
+  console.error('层表解析失败：governance/J02_docs/历史归档/分层标准-旧版-15-System-83-Layer.md §三');
   process.exit(2);
 }
 
@@ -77,10 +77,13 @@ for (const { code, name, relPath } of rows) {
     issues.push('缺 README.md 层卡');
   } else {
     const txt = fs.readFileSync(readme, 'utf8');
-    const missing = FIELDS.filter((f) => !txt.includes(f));
-    if (missing.length) issues.push('层卡缺字段：' + missing.join(''));
-    const m = txt.match(/- 目录：`([^`]+)`/);
-    if (m && m[1] !== rel + '/') issues.push(`层卡目录字段与实际不一致：${m[1]} ≠ ${rel}/`);
+    /* J02/J03/J04 为人工维护的当前导航入口（layer-card: curated），不要求旧 8 项层卡字段。 */
+    if (!txt.startsWith('<!-- layer-card: curated -->')) {
+      const missing = FIELDS.filter((f) => !txt.includes(f));
+      if (missing.length) issues.push('层卡缺字段：' + missing.join(''));
+      const m = txt.match(/- 目录：`([^`]+)`/);
+      if (m && m[1] !== rel + '/') issues.push(`层卡目录字段与实际不一致：${m[1]} ≠ ${rel}/`);
+    }
   }
 
   /* R-CN-09 / R-CN-10 建层判定 */

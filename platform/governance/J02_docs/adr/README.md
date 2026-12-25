@@ -69,7 +69,6 @@
 | [ADR-0067](ADR-0067-R-CN-24页面模型口径迁移为视图模型双模块覆盖.md) | R-CN-24 页面模型口径迁移为「视图模型 + 渲染」双模块覆盖 | accepted | 2026-12-25 |
 | [ADR-0068](ADR-0068-工程治理分层纠偏与默认局部验证.md) | 工程治理分层纠偏与默认局部验证（L0–L3） | accepted | 2026-12-25 |
 | [ADR-0069](ADR-0069-开物整体架构纠偏与三层冻结架构.md) | 开物整体架构纠偏与三层冻结架构 | superseded | 2026-12-25 |
-
 | [ADR-0070](ADR-0070-TypeScript-First与ESM-First语言决策.md) | TypeScript-First、ESM-First 与历史 MJS-only 决策退役 | accepted | 2026-12-26 |
 | [ADR-0071](ADR-0071-Kaiwu项目自治能力资产化与AI-Native目标架构.md) | Kaiwu 项目自治、能力资产化与 AI-Native 软件生产架构 | accepted | 2026-12-26 |
 | [ADR-0072](ADR-0072-Node26与TypeScript71工程基线.md) | Node 26 Active LTS 与 TypeScript 7.1 工程基线 | accepted | 2026-12-26 |

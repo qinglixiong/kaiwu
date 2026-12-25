@@ -7,4 +7,4 @@
 - 允许依赖：无（通过部署配置使用）。
 - 完成检查：真实项目中该目录不存在（模板占位可删）。
 - 行业参考：运行时、容器平台、Serverless
-- 详则：`governance/J02_docs/分层标准.md`
+- 详则：`governance/J02_docs/历史归档/分层标准-旧版-15-System-83-Layer.md`

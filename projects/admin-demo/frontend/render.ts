@@ -1,6 +1,7 @@
 /** 纯函数 HTML 渲染：登录页 + 按角色裁剪的菜单/按钮 + 用户表与角色清单。 */
 import type { NavItem, UserInfo } from '../contracts/types.d.ts';
 import type { ViewModel } from './view-model.ts';
+import { Table, renderToHtml, h } from '../assets/table/src/table.ts';
 
 export function esc(value: unknown): string {
   return String(value ?? '')
@@ -25,12 +26,33 @@ function renderUsers(users: UserInfo[], canWrite: boolean): string {
       <button type="submit" class="primary">新建用户</button>
     </form>
   </div>` : '';
-  const rows = users.map((u) => `<tr>
-    <td>${esc(u.username)}</td><td>${esc(u.displayName)}</td><td>${esc(u.role)}</td>
-    <td>${canWrite && u.username !== 'admin' ? `<button type="button" class="danger" data-role-user="${esc(u.username)}" data-role-value="${u.role === 'viewer' ? 'manager' : 'viewer'}">切换角色</button>
-      <button type="button" class="danger" data-remove-user="${esc(u.username)}">删除</button>` : ''}</td>
-  </tr>`).join('');
-  return `${toolbar}<table><thead><tr><th>用户名</th><th>显示名</th><th>角色</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table>`;
+  const columns = [
+    { field: 'username', headerName: '用户名' },
+    { field: 'displayName', headerName: '显示名' },
+    { field: 'role', headerName: '角色' },
+    { field: 'actions', headerName: '操作' },
+  ];
+  const table = renderToHtml(Table({
+    columns,
+    rows: users,
+    rowKey: (row) => String(row.username),
+    renderCell: (row, col) => {
+      if (col.field === 'actions') {
+        if (!canWrite || row.username === 'admin') return '';
+        return h('span', {}, [
+          h('button', {
+            type: 'button', class: 'danger',
+            'data-role-user': row.username,
+            'data-role-value': row.role === 'viewer' ? 'manager' : 'viewer',
+          }, '切换角色'),
+          ' ',
+          h('button', { type: 'button', class: 'danger', 'data-remove-user': row.username }, '删除'),
+        ]);
+      }
+      return String(row[col.field] ?? '');
+    },
+  }), { eventHandlers: 'omit' });
+  return `${toolbar}${table}`;
 }
 
 function renderActive(model: ViewModel): string {

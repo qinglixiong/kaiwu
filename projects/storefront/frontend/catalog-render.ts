@@ -5,6 +5,7 @@ import CONSTANTS from '../contracts/constants.json' with { type: 'json' };
 import type { Product } from '../contracts/types.d.ts';
 import { money } from './catalog-view-model.ts';
 import type { CatalogViewModel } from './types.d.ts';
+import { Table, renderToHtml, h } from '../assets/table/src/table.ts';
 
 function escapeHtml(value: unknown): string {
   return String(value ?? '')
@@ -30,9 +31,9 @@ function layout(model: CatalogViewModel, body: string): string {
 </main>`;
 }
 
-function statusBadge(status: string): string {
+function statusBadge(status: string) {
   const tone = status === '在售' ? 'ok' : status === '已支付' ? 'ok' : status === '待支付' ? 'warn' : 'neutral';
-  return `<span class="badge ${tone}">${escapeHtml(status)}</span>`;
+  return h('span', { class: `badge ${tone}` }, status);
 }
 
 function renderForm(model: CatalogViewModel): string {
@@ -59,20 +60,43 @@ function renderForm(model: CatalogViewModel): string {
 </section>`;
 }
 
-function renderRow(row: Product, canWrite: boolean): string {
+function productColumns() {
+  return [
+    { field: 'name', headerName: '商品' },
+    { field: 'sku', headerName: 'SKU' },
+    { field: 'price', headerName: '价格', cellType: 'number', align: 'end' },
+    { field: 'stock', headerName: '库存', cellType: 'number', align: 'end' },
+    { field: 'status', headerName: '状态' },
+    { field: 'actions', headerName: '操作', align: 'end' },
+  ] as const;
+}
+
+function renderProductCell(row: Product, field: string, canWrite: boolean) {
   const low = Number(row.stock || 0) <= CONSTANTS.LOW_STOCK_THRESHOLD;
-  const actions = canWrite
-    ? `<button type="button" data-action="edit-product" data-id="${escapeHtml(row.id)}">编辑</button>
-       <button type="button" data-action="remove-product" data-id="${escapeHtml(row.id)}" data-label="${escapeHtml(row.name)}">删除</button>`
-    : '—';
-  return `<tr>
-    <td><strong>${escapeHtml(row.name)}</strong>${row.note ? `<div class="sub">${escapeHtml(row.note)}</div>` : ''}</td>
-    <td><code>${escapeHtml(row.sku || '—')}</code></td>
-    <td class="right">${escapeHtml(money(row.price))}</td>
-    <td class="right${low ? ' danger' : ''}">${escapeHtml(row.stock ?? 0)}</td>
-    <td>${statusBadge(row.status)}</td>
-    <td class="right">${actions}</td>
-  </tr>`;
+  switch (field) {
+    case 'name':
+      return h('span', {}, [
+        h('strong', {}, row.name),
+        row.note ? h('div', { class: 'sub' }, row.note) : null,
+      ]);
+    case 'sku':
+      return h('code', {}, row.sku || '—');
+    case 'price':
+      return money(row.price);
+    case 'stock':
+      return h('span', { class: low ? 'danger' : '' }, String(row.stock ?? 0));
+    case 'status':
+      return statusBadge(row.status);
+    case 'actions':
+      if (!canWrite) return '—';
+      return h('span', {}, [
+        h('button', { type: 'button', 'data-action': 'edit-product', 'data-id': row.id }, '编辑'),
+        ' ',
+        h('button', { type: 'button', 'data-action': 'remove-product', 'data-id': row.id, 'data-label': row.name }, '删除'),
+      ]);
+    default:
+      return '';
+  }
 }
 
 export function renderCatalogPage(model: CatalogViewModel): string {
@@ -91,11 +115,13 @@ export function renderCatalogPage(model: CatalogViewModel): string {
     ${model.canWrite ? '<button type="button" data-action="new-product" class="primary">新建商品</button>' : ''}
   </form>`;
   const messages = `${model.error ? `<p class="error" role="alert">${escapeHtml(model.error)}</p>` : ''}${model.notice ? `<p class="notice">${escapeHtml(model.notice)}</p>` : ''}`;
-  const rows = model.products.length
-    ? model.products.map((row) => renderRow(row, model.canWrite)).join('\n')
-    : '<tr><td colspan="6" class="empty">还没有商品</td></tr>';
-  const table = `<section class="card"><h3>商品列表 <small>共 ${model.products.length} 个</small></h3>
-  <table><thead><tr><th>商品</th><th>SKU</th><th class="right">价格</th><th class="right">库存</th><th>状态</th><th class="right">操作</th></tr></thead>
-  <tbody>${rows}</tbody></table></section>`;
+  const tableHtml = renderToHtml(Table({
+    columns: productColumns().map((c) => ({ ...c })),
+    rows: [...model.products] as unknown as Array<Record<string, unknown>>,
+    rowKey: 'id',
+    renderCell: (row, col) => renderProductCell(row as unknown as Product, col.field, model.canWrite),
+    emptyText: '还没有商品',
+  }), { eventHandlers: 'omit' });
+  const table = `<section class="card"><h3>商品列表 <small>共 ${model.products.length} 个</small></h3>${tableHtml}</section>`;
   return layout(model, `${stats}${messages}${filters}${renderForm(model)}${table}`);
 }
