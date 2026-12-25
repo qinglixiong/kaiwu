@@ -298,22 +298,22 @@
     },
     {
       "id": "architecture.catalog",
-      "topic": "平台软件目录（Software Catalog v2）：15 个 System 的版本/生命周期/适用场景/示例/支持渠道与 5 Domain、83 层 Component 归位、API 契约、owner/dependsOn 口径",
+      "topic": "旧 Software Catalog v2（15-System/83-Layer）存量兼容数据；只用于历史目录与旧消费者迁移，不是新能力目录标准",
       "owner": "governance/J02_docs/software-catalog/catalog.json",
       "projections": [
         "delivery/I01_build/generators/software-catalog",
         "delivery/I01_build/generators/dependency-graph"
       ],
-      "gate": "governance/J03_rules/门禁/检查软件目录.mjs"
+      "gate": null
     },
     {
       "id": "architecture.recipes",
-      "topic": "黄金路径配方（Golden Path Recipes）：内置配方的必选/可选系统、版本范围、默认装配、适用场景与示例项目",
+      "topic": "旧 System-based Golden Path recipes 存量兼容数据；新独立产品通过已验证的产品模板与 capability manifest 选用能力",
       "owner": "governance/J05_assets/recipes/recipes.json",
       "projections": [
         "delivery/I01_build/generators/recipes"
       ],
-      "gate": "governance/J03_rules/门禁/检查配方.mjs"
+      "gate": null
     },
     {
       "id": "semantic.intents",
@@ -464,8 +464,8 @@
     },
     {
       "id": "architecture.realignment",
-      "topic": "目标架构纠偏候选正本（proposed，待首席架构师裁决；本轮总施工令执行依据）：平台/产品/工作区三层冻结、仓库边界与依赖方向、项目分类、能力消费三模式、AI 上下文分层、AGPL 风险、质量门分级、现状映射与迁移回滚策略",
-      "owner": "governance/J02_docs/adr/ADR-0069-开物整体架构纠偏与三层冻结架构.md",
+      "topic": "当前已接受的全仓目标架构：项目自治、能力资产化、平台/产品/工作区边界、AI-Native 开发与迁移原则",
+      "owner": "governance/J02_docs/adr/ADR-0071-Kaiwu项目自治能力资产化与AI-Native目标架构.md",
       "projections": [],
       "gate": null
     },
