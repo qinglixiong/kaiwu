@@ -31,6 +31,7 @@ jobs:
       - name: TypeScript-first independent product generator clean-checkout verification
         run: |
           set -euo pipefail
+          node --test platform/tools/tests/create-product.test.mjs
           tmp="$(mktemp -d)"
           node platform/tools/create-product.mjs --id ci-template --title "CI Template" --out "$tmp/ci-template"
           cd "$tmp/ci-template"
