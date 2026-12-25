@@ -3,11 +3,15 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=24" },
+  "engines": { "node": ">=26" },
   "scripts": {
-    "build": "node build.mjs",
-    "check": "node check.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "build": "npm run typecheck && node build.mjs",
+    "check": "npm run typecheck && node check.mjs",
     "test": "node --test tests/*.test.mjs",
     "start": "node server.mjs"
+  },
+  "devDependencies": {
+    "typescript": "7.1.2"
   }
 }
