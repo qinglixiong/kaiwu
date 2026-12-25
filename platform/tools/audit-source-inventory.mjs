@@ -26,10 +26,8 @@ for (let i = 0; i < args.length; i += 1) {
 
 const excluded = /(^|\/)(node_modules|dist|coverage|\.git|\.cache|\.data)(\/|$)/;
 const sourceExt = new Set(['.mjs', '.ts', '.tsx', '.js', '.jsx', '.mts', '.cts']);
-const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' })
-  .split('\0')
-  .filter(Boolean)
-  .filter((file) => !excluded.test(file) && sourceExt.has(path.extname(file)));
+const allTracked = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' }).split('\0').filter(Boolean);
+const tracked = allTracked.filter((file) => !excluded.test(file) && sourceExt.has(path.extname(file)));
 
 function classify(file, extension) {
   const normalized = file.replaceAll('\\\\', '/');
@@ -66,7 +64,7 @@ function importSpecifiers(source) {
   return [...specs].sort();
 }
 
-const trackedSet = new Set(tracked.map((file) => file.replaceAll('\\\\', '/')));
+const trackedSet = new Set(allTracked.map((file) => file.replaceAll('\\\\', '/')));
 const packageJson = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8'));
 const importMap = packageJson.imports ?? {};
 
@@ -111,6 +109,7 @@ const byTopLevel = {};
 const byRole = {};
 const files = [];
 const edges = [];
+const edgeKeys = new Set();
 const unresolvedAliases = [];
 const unresolvedRelativeImports = [];
 const inDegree = new Map();
@@ -137,7 +136,7 @@ for (const file of tracked.sort()) {
     const resolved = resolveInternal(file, specifier);
     if (resolved.target) {
       const edgeKey = file + ' -> ' + resolved.target;
-      if (!edges.some((edge) => edge.key === edgeKey)) edges.push({ key: edgeKey, from: file, to: resolved.target, specifier });
+      if (!edgeKeys.has(edgeKey)) { edgeKeys.add(edgeKey); edges.push({ key: edgeKey, from: file, to: resolved.target, specifier }); }
       resolvedImports.push({ specifier, target: resolved.target });
       outDegree.set(file, (outDegree.get(file) ?? 0) + 1);
       inDegree.set(resolved.target, (inDegree.get(resolved.target) ?? 0) + 1);
@@ -161,6 +160,11 @@ for (const file of tracked.sort()) {
     outDegree: outDegree.get(file) ?? 0,
   });
 }
+for (const item of files) {
+  item.inDegree = inDegree.get(item.path) ?? 0;
+  item.outDegree = outDegree.get(item.path) ?? 0;
+}
+
 const graphStats = {
   resolvedInternalEdges: edges.length,
   unresolvedAliases: unresolvedAliases.length,
