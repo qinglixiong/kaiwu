@@ -9,21 +9,23 @@
 
 | ADR | 状态 | 决策 |
 |---|---|---|
-| ADR-0070 | accepted | TypeScript-first、ESM-first；MJS-only 约束退役；不机械改名 |
-| ADR-0071 | accepted | 项目自治、能力资产化、AI-native 软件生产目标架构；取代竞争性全仓目标基线 |
+| ADR-0070 | accepted | TypeScript-first、ESM-first；仅替代 ADR-0010 的 MJS-only 语言约束；不机械改名 |
+| ADR-0071 | accepted | 项目自治、能力资产化、AI-native 软件生产目标架构；取代竞争性全仓目标基线及固定 15/83 物理架构 |
 
 ## 2. 已确认的替代/范围修正
 
+状态口径：`superseded` 表示原决策整体不再生效；`superseded in part` 表示仅指定约束被替代，其余可独立成立的业务意图继续有效；`accepted, scope narrowed` 仅用于尚未被替代、但适用范围明确收窄的决策。ADR 文件头状态、正文状态和本表必须一致。
+
 | 旧 ADR | 原状态 | 当前处理 | 说明 |
 |---|---|---|---|
-| ADR-0007 | accepted | deprecated | 公开入口原则保留；固定 Layer 目录/层码唯一身份退役 |
+| ADR-0007 | accepted | superseded in part | 公开入口原则保留；固定 Layer 目录/层码唯一身份退役 |
 | ADR-0008 | accepted | accepted, scope narrowed | 模块系统原生封装思想保留；layer-code alias 只作迁移兼容 |
-| ADR-0010 | accepted | deprecated | 保留内化来源/保真存档等历史语义；统一 MJS 栈不再生效 |
+| ADR-0010 | accepted | superseded in part | 保留内化来源/保真存档等历史语义；统一 MJS 栈不再生效 |
 | ADR-0012 | accepted | deprecated | 保留参考项目装配经验；商业产品不得默认位于平台 projects/ |
 | ADR-0013 | accepted | superseded | 平台 projects/ 仅保留样板，不再收编全部可运行商业产品 |
 | ADR-0016 | accepted | deprecated | 行为等价和来源追溯保留；不再强制 15/83 分层重实现 |
 | ADR-0037 | superseded | 保持 superseded | 已由 ADR-0038 收口 |
-| ADR-0044 | accepted | accepted, scope narrowed | 保留目录发现思想；15 System 强制结构退役 |
+| ADR-0044 | accepted | superseded in part | 保留目录发现思想；15 System 强制结构退役 |
 | ADR-0045 | accepted | superseded | 物理目录固定按 15 System 归位要求被 ADR-0071 取代；不立即搬迁存量目录 |
 | ADR-0046 | accepted | deprecated | System 门面和 systems 强制规则退役；显式能力声明思想转为 capability manifest |
 | ADR-0047 | accepted | accepted | “产品为主体、平台为可选能力库”由 ADR-0071 明确为独立产品仓库 |
@@ -65,6 +67,7 @@ ADR-0026–0034、0052、0055、0066–0068 涉及构建发布、浏览器/服�
 | ADR-0055 | proposed | 不得视为已批准；需结合真实项目运行拓扑重新评估 |
 | ADR-0056–0063 | accepted | 设计系统和多端交互决策的行为价值与实现边界 |
 | ADR-0066–0068 | accepted | 验收台退役、门禁纠偏、局部验证是否与新流程一致 |
+| ADR-0070–0072 | accepted | 语言政策、目标架构、Node/TypeScript 工具链基线；逐项验证实现与模板/CI 一致性 |
 
 ## 5. ADR 治理规则调整
 
