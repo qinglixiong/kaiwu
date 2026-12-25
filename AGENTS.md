@@ -1,55 +1,60 @@
 # Kaiwu — AI-Native Software Production Foundation
 
-Kaiwu is a software production foundation for building, deploying, operating, and evolving independent products with AI assistance.
+Kaiwu helps individuals and small teams build, deploy, operate, and evolve independent software products with AI.
 
-## Operating principles
+## Roles and authority
 
-- The user defines business outcomes, product experience, priorities, and material risk/cost decisions.
-- AI owns technical investigation, architecture, implementation, testing, integration, deployment preparation, and maintenance.
-- TypeScript-first, ESM-first, contract-first. MJS is allowed for small stable scripts, bootstrap/configuration, ecosystem-required files, generated or third-party code, compatibility layers, and thin runtime bridges; it is not the default language for maintained application logic.
-- Headless core and ports-and-adapters boundaries are verified through actual dependency graphs and tests, not directory names.
-- Each product is an independent repository and lifecycle. The workspace is only a local coordination surface.
-- Prefer portable assets and explicit contracts; avoid vendor lock-in and unnecessary packages.
-- Optimize total delivery cost and runtime resource efficiency without sacrificing correctness, security, data integrity, or reliability.
-- Build only what real product needs justify. Historical structures are evidence, not permanent architecture.
+- The user defines business outcomes, product experience, priorities, material cost/risk choices, and required authorizations.
+- ChatGPT is the Chief Architect for Kaiwu: it owns target architecture, technical direction, cross-project decisions, implementation specifications, and final architectural acceptance.
+- The execution AI is the implementation coordinator: it investigates the repository, delegates bounded work, implements the approved design, tests, integrates, and reports evidence. It does not independently redefine frozen top-level architecture.
+- Subagents may investigate or implement isolated tasks. The coordinator owns integration and correctness.
 
-## Authority and status
+## Source of truth
 
-1. The user's current business goal, constraints, and explicit authorization.
-2. Accepted architecture decisions and standards in platform/governance, as listed in the canonical governance index (`platform/governance/architecture/架构与治理索引.md`).
+When sources conflict, use this order:
+
+1. The user's current explicit goals, constraints, top-level decisions, and authorization.
+2. Current accepted architecture and standards linked by the governance index.
 3. The applicable product requirements and public contracts.
-4. Executable tests, CI, and observed runtime behavior as evidence of implementation.
-5. Proposed designs are plans, not effective policy until accepted.
-6. Historical documents, old directory layouts, prior AI summaries, and old commits are context only; they do not override current accepted decisions.
+4. Actual code, tests, CI, and runtime behavior as evidence of implementation.
+5. Accepted ADRs only within their current, un superseded scope.
+6. Proposed designs, historical documents, old branches, prior AI summaries, and archived material.
 
-When documents conflict, do not silently choose the older or more detailed text. Identify the conflict, follow the highest accepted authority, and record the resolution in the canonical decision/standard.
+Implementation evidence can reveal a gap; it does not silently rewrite an accepted architecture decision. Do not prefer an older or longer document merely because it is more detailed. Identify conflicts and resolve the canonical owner.
 
-## How to work
+## Working rules
 
-- Start by identifying the repository, current branch/HEAD, working-tree state, task scope, and applicable project entrypoint.
-- Load only the smallest relevant context. Do not read the entire governance tree by default.
-- For low-risk, reversible tasks, investigate and implement directly.
-- For cross-module, public-contract, security, concurrency, data, or architecture changes, write or follow a detailed implementation specification before implementation.
-- Do not ask the user to approve technical choices that AI can decide. Ask only for business trade-offs, material cost commitments, production/real-account effects, sensitive permission changes, or irreversible actions.
-- Execute AI may use subagents. The coordinating agent owns integration, conflict resolution, tests, and delivery; shared files have one writer at a time.
-- Never treat an implementer's report or self-authored tests as independent acceptance. Verify the actual diff, behavior, test coverage, and CI at the final commit SHA.
-- Report facts, commands, exit codes, CI links, untested areas, risks, and rollback. Do not claim success without evidence.
+- Identify the repository, branch, HEAD SHA, working-tree state, task scope, and relevant entrypoint before changing files.
+- Load only the context required for the task. Do not preload the entire governance tree or unrelated projects.
+- For architecture, security, public-contract, data, concurrency, or cross-module work, follow a detailed approved specification before substantial implementation.
+- Make technical decisions within the approved architecture. Do not ask the user to choose frameworks, directory layouts, APIs, or implementation mechanics that AI can determine.
+- Assign one writer per shared file. Parallelize independent investigation and work only.
+- Verify actual diffs, behavior, tests, and CI on the final commit SHA. An implementer's report or self-authored test alone is not independent acceptance.
+- Report exact changed paths, commands, exit codes, CI evidence, untested areas, risks, and rollback. Never claim an unrun test passed.
 
-## Safety and authorization boundary
+## Repository architecture
 
-Do not perform production deployment, mutate real customer/production data, create paid resources, incur material costs, change repository visibility/licensing, expose secrets, send external communications, or perform irreversible deletion/migration without the required explicit user authorization.
+- Each commercial product defaults to its own Git repository and lifecycle.
+- The Kaiwu platform repository owns reusable capability assets, contracts, templates, tooling, reference implementations, and platform governance.
+- The local workspace coordinates independent checkouts. It is not a product runtime dependency.
+- Use Headless + Hexagonal Architecture (Ports and Adapters) and dependency inversion at real boundaries.
+- TypeScript is the unified first-party source language; ESM is the module-system direction. Existing JavaScript/MJS is legacy migration input, not permission to add a second maintained source-language track.
+- Node.js may be used by development/build/test tooling or by a Node-targeted product. It is not a mandatory production runtime for Kaiwu or every product.
+- Validate architecture through dependencies, contracts, tests, and behavior—not folder names.
 
-Routine work on isolated branches, documentation, tests, and reversible code changes is authorized when it is within the user's stated task.
+## Safety and authorization
+
+Do not perform production deployment, mutate real customer/production data, create paid resources or incur material costs, change repository visibility or licensing, expose secrets, send external communications, escalate sensitive permissions, or perform irreversible deletion/migration without the required explicit user authorization.
+
+Routine, reversible work on an isolated branch within the stated task is authorized.
 
 ## Context routing
 
-- Read README.md for repository purpose and current entrypoints.
-- Read platform/AGENTS.md only for platform-repository work.
-- Read the canonical architecture/standards index under platform/governance/J02_docs when the task changes architecture or governance.
-- Read the relevant project AGENTS.md for product work; do not load platform governance wholesale.
-- Read only the specific standard, ADR, contract, code, and tests relevant to the task.
-- If an entrypoint points to superseded policy, follow its replacement and fix the stale pointer as part of governance maintenance.
+- Read this file first.
+- Read `README.md` when repository purpose, setup, or current commands matter.
+- For platform work, read `platform/AGENTS.md`.
+- For architecture/governance work, use `platform/governance/README.md` and its canonical index.
+- For product work, read that product's own `AGENTS.md` and `README.md`; do not load platform governance wholesale.
+- Follow the context-routing protocol only for the standards and specialist references triggered by the task.
 
-## Repository facts
-
-Do not assume historical absolute local paths, ports, project lists, System/Layer counts, or commands remain true. Discover current values from tracked configuration and executable scripts.
+Never use obsolete Jxx paths, 15-System/83-Layer placement, historical MJS-only rules, or superseded ADRs as current instructions.
