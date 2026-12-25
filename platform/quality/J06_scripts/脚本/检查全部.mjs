@@ -3,11 +3,11 @@
 //   L3 全量必须显式传 --full / full / verify-full，不再作为普通开发与提交的默认行为。
 // 用法：node quality/J06_scripts/脚本/检查全部.mjs [模式] [选项]
 //   默认（无模式）  L1 局部：核心不变量 + 分类/受影响层/指定项目的检查（几十秒内）
-//   --fast         L0 快子集：目录/依赖方向/密钥/软件目录/资产凭证等秒级项
+//   --fast         L0 快子集：密钥扫描（暂存文件语法由 pre-commit 单独检查）
 //   --integration  L2 集成：受影响层＋反向依赖消费者＋契约/安全/项目集成（可配 --async）
 //   --full         L3 全量：登记的全部步骤（CI=true 追加重型项），阶段性验收显式执行
 //   --project <id> 只检查指定项目（不检查其他项目）
-//   --scope <范围> 只检查指定层码/分类（如 A01、security、contract、docs、tooling、ci）
+//   --scope <范围> 只检查指定层码/分类（如 A01、security、contract、docs、tooling、capability-asset、ci）
 //   --since <ref>  以 git diff <ref>...HEAD 计算变更范围（PR 用；--pr 读 GITHUB_BASE_REF）
 //   --only=<词>    按名称精确筛选登记步骤（调试用）
 //   --status       把逐项结果写成 platform/.local/status.json，供验收台显示层状态
@@ -351,7 +351,7 @@ const DEFERRED_NAMES = (() => {
 })();
 const isAdvisory = (name) => ADVISORY_NAMES.has(name) || (!fullMode && DEFERRED_NAMES.has(name));
 
-/* L0 核心不变量：任何开发任务都需要的秒级安全/架构底线（不跑业务项目测试） */
+/* L0 核心不变量：只保留不可逆风险的密钥扫描；暂存脚本语法由 pre-commit 单独验证。 */
 const FAST_NAMES = new Set([
   // L0 is intentionally narrow: secret leakage is irreversible; syntax is checked by the staged-file hook.
   // Historical directory/layer/project assembly checks are L3 migration reports, not default architecture gates.
