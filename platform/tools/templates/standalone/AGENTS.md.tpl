@@ -12,7 +12,7 @@
 
 | 用途 | 命令 | 说明 |
 |---|---|---|
-| 安装 | `npm ci` | 安装锁定的开发工具链 |
+| 安装 | `npm install（首次安装并生成 package-lock.json；后续使用 npm ci）` | 安装锁定的开发工具链 |
 | 类型检查 | `npm run typecheck` | TypeScript 7.1.2 strict typecheck |
 | 构建 | `npm run build` | 先类型检查，再生成可运行 ESM 产物 |
 | 检查 | `npm run check` | 类型检查、项目边界、契约和测试 |
@@ -52,5 +52,5 @@ Node 默认基线：26 Active LTS。TypeScript 由本项目 devDependency 锁定
 
 ## 验证与交付
 
-- 交付前运行 `npm ci`、`npm run typecheck`、`npm run build`、`npm test`。
+- 交付前运行 `npm install（首次安装并生成 package-lock.json；后续使用 npm ci）`、`npm run typecheck`、`npm run build`、`npm test`。
 - 报告实际命令、退出码、CI 对应 SHA、未测范围、风险与回滚。
