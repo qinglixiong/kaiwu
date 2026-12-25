@@ -34,6 +34,7 @@ function usage() {
 function parseArgs(argv) {
   const options = { kind: 'node-service', gitInit: false, dryRun: false };
   const valueFlags = new Set(['--id', '--title', '--out', '--kind']);
+  const seen = new Set();
   for (let i = 0; i < argv.length; i += 1) {
     const flag = argv[i];
     if (flag === '--git-init') { options.gitInit = true; continue; }
@@ -42,7 +43,8 @@ function parseArgs(argv) {
     if (!valueFlags.has(flag)) throw new Error('未知参数：' + flag);
     const value = argv[i + 1];
     if (!value || value.startsWith('--')) throw new Error('参数缺少值：' + flag);
-    if (Object.hasOwn(options, flag.slice(2))) throw new Error('参数重复：' + flag);
+    if (seen.has(flag)) throw new Error('参数重复：' + flag);
+    seen.add(flag);
     options[flag.slice(2)] = value;
     i += 1;
   }
@@ -111,11 +113,23 @@ export async function createProduct(options) {
     if (error?.code !== 'ENOENT') throw error;
   }
   const parent = path.dirname(requestedOut);
-  await mkdir(parent, { recursive: true });
-  const realParent = await realpath(parent);
-  const output = path.join(realParent, path.basename(requestedOut));
+  let realParent;
+  try {
+    realParent = await realpath(parent);
+  } catch {
+    throw new Error('输出目录的父目录必须已经存在：' + parent);
+  }
+  const baseName = path.basename(requestedOut);
+  if (!baseName || baseName === '.' || baseName === '..') throw new Error('--out 必须指向一个新目录路径');
+  const output = path.join(realParent, baseName);
   const realRepo = await realpath(repoRoot);
   if (isInside(realRepo, output)) throw new Error('输出路径经符号链接解析后落在平台仓库内，拒绝写入');
+  try {
+    await lstat(output);
+    throw new Error('输出目录已存在，拒绝覆盖：' + output);
+  } catch (error) {
+    if (error?.code !== 'ENOENT') throw error;
+  }
   const sourceFiles = await walkTemplate(templateRoot);
   const planned = sourceFiles.map((file) => outputRelativePath(file.relative));
   if (options.dryRun) return { output, files: planned, dryRun: true };
