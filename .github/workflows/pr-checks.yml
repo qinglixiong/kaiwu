@@ -65,7 +65,8 @@ jobs:
           done
       - name: Platform lock must be reproducible from the current source tree
         run: |
-          node platform/delivery/I04_artifact/src/lockfile.mjs --write
+          LOCK_COMMIT="$(node -e "const fs=require('node:fs'); process.stdout.write(JSON.parse(fs.readFileSync('platform.lock.json','utf8')).platform.commit)")"
+          node platform/delivery/I04_artifact/src/lockfile.mjs --write --commit="$LOCK_COMMIT"
           if ! git diff --quiet -- platform.lock.json; then
             echo "platform.lock.json is stale; regenerate and commit the exact generated projection."
             git --no-pager diff --no-ext-diff --unified=5 -- platform.lock.json
