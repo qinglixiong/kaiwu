@@ -69,9 +69,12 @@ function statusFor(reasons) {
   if (reasons.includes('DECLARATION_MISSING')) return 'not_requested';
   if (reasons.includes('REGISTRATION_MISSING') || reasons.includes('VERIFICATION_MISSING')) return 'pending';
   if (reasons.includes('PUBLICATION_OPT_IN_REQUIRED')) return 'withdrawn';
-  if (reasons.includes('INSTALLATION_NOT_ACTIVE') || reasons.includes('VERIFICATION_EXPIRED')
-    || reasons.includes('INVALID_VERIFICATION_DATA') || reasons.includes('OWNER_ID_MISMATCH')
-    || reasons.includes('REGISTRATION_CANONICAL_NAME_MISMATCH')) return 'suspended';
+  if (reasons.some((code) => [
+    'INSTALLATION_NOT_ACTIVE', 'INSTALLATION_ID_MISMATCH', 'VERIFICATION_EXPIRED',
+    'VERIFICATION_FROM_FUTURE', 'VERIFICATION_TTL_EXCEEDED', 'INVALID_VERIFICATION_DATA',
+    'OWNER_ID_MISMATCH', 'DECLARED_OWNER_MISMATCH', 'REGISTRATION_REVISION_MISMATCH',
+    'REGISTRATION_CHANGED_AFTER_VERIFICATION', 'REGISTRATION_CANONICAL_NAME_MISMATCH',
+  ].includes(code))) return 'suspended';
   if (reasons.includes('REGISTRATION_NOT_VERIFIED')) return 'pending';
   return 'rejected';
 }
@@ -82,12 +85,12 @@ export function evaluateCatalogPublication(input = {}) {
   const reasons = [];
   const add = (code) => { if (!reasons.includes(code)) reasons.push(code); };
   const now = input.now;
-  const verifiedAt = validTime(now) ? now.replace(/\.[0-9]{1,9}(?=(Z|[+-][0-9]{2}:[0-9]{2})$)/, '') : new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+  const verifiedAt = input.verifiedAt;
   const base = {
     projectId: input.projectId ?? 'unknown',
     status: 'rejected', eligible: false, reasonCodes: reasons,
     policyVersion: policy.policyVersion,
-    verifiedAt,
+    verifiedAt: validTime(verifiedAt) ? verifiedAt : null,
     evidenceDigest: evidenceDigestOf(input),
   };
   if (input.repositoryVisibility !== 'public') add('REPOSITORY_NOT_PUBLIC');
@@ -100,7 +103,15 @@ export function evaluateCatalogPublication(input = {}) {
   const spdx = typeof input.projectLicenseSpdx === 'string' ? input.projectLicenseSpdx : null;
   if (!spdx || !policy.catalogAdmission.allowedProjectLicenses.includes(spdx)) add('LICENSE_REQUIRED');
   if (input.identityVerified !== true) add('INVALID_VERIFICATION_DATA');
-  if (!validTime(input.verificationExpiresAt) || !validTime(now) || Date.parse(now) >= Date.parse(input.verificationExpiresAt)) add('VERIFICATION_EXPIRED');
+  const verifiedAtMs = Date.parse(input.verifiedAt);
+  const expiresAtMs = Date.parse(input.verificationExpiresAt);
+  const nowMs = Date.parse(now);
+  if (!validTime(input.verifiedAt) || !validTime(input.verificationExpiresAt) || !validTime(now)
+    || !Number.isFinite(verifiedAtMs) || !Number.isFinite(expiresAtMs) || !Number.isFinite(nowMs)
+    || expiresAtMs <= verifiedAtMs) add('INVALID_VERIFICATION_DATA');
+  else if (verifiedAtMs > nowMs) add('VERIFICATION_FROM_FUTURE');
+  else if (nowMs >= expiresAtMs) add('VERIFICATION_EXPIRED');
+  else if (expiresAtMs - verifiedAtMs > policy.catalogAdmission.maxVerificationTtlDays * 86_400_000) add('VERIFICATION_TTL_EXCEEDED');
   base.status = statusFor(reasons);
   base.eligible = reasons.length === 0;
   return base;
