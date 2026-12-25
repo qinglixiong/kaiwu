@@ -2,6 +2,8 @@
 
 这是 Kaiwu 的 **Node service starter**。它提供一种可独立运行的默认起点，不是所有产品必须采用的目录结构或生产运行时。
 
+> **模板迁移状态：** 当前生成器仍会输出第一方 `build.mjs`、`check.mjs`、`server.mjs` 和 `.mjs` 测试，并复制旧 `project-gate 0.1.2`；项目声明仍为旧 `kaiwu.product/1`。这些是迁移债务，不符合 ADR-0073/0075 的最终目标。生成项目仅作过渡验证样例，不能作为已完成的生产级通用脚手架。
+
 ## 环境
 
 - Node.js 26 Active LTS（本模板的生产运行时和开发工具链基线）
