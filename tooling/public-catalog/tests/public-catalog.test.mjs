@@ -743,7 +743,7 @@ test('1.1.3-D. 版本化目录 + 单一 current.json 指针与 manifest 完整�
 });
 
 test('1.1.3-E. 第二/第三替换点故障注入不产生混合产物', () => {
-  for (const failAt of ['write', 'verify', 'rename', 'pointer']) {
+  for (const failAt of ['write', 'verify', 'rename', 'previous', 'pointer']) {
     const { tmp, out } = tmpOut();
     try {
       build({ ...trust(), outDir: out });
@@ -824,4 +824,20 @@ test('1.1.4-C. 未来核验、登记变更后旧核验、超长有效期均不�
   const tooLong = decide({ verification: verification({ expiresAt: '2027-01-25T00:00:00Z' }) });
   assert.equal(tooLong.eligible, false);
   assert.ok(tooLong.reasonCodes.includes('VERIFICATION_TTL_EXCEEDED'));
+});
+
+
+test('1.1.3-G. 已存在 release 必须重新校验；符号链接不得逃逸 release 目录', () => {
+  const { tmp, out } = tmpOut();
+  try {
+    build({ ...trust(), outDir: out });
+    const current = readCurrentRelease(out);
+    const outside = path.join(tmp, 'outside.json');
+    fs.writeFileSync(outside, '{"outside":true}', 'utf8');
+    const catalogPath = path.join(current.releaseDir, 'catalog.json');
+    fs.rmSync(catalogPath);
+    fs.symlinkSync(outside, catalogPath);
+    assert.throws(() => readCurrentRelease(out), /unsafe release file/);
+    assert.throws(() => build({ ...trust(), outDir: out }), /unsafe release file/);
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });
