@@ -1,29 +1,35 @@
 ---
 name: absorb-external-assets
-description: Assess and integrate external open-source or commercial assets as maintainable, portable Kaiwu capabilities.
-when: The task proposes adopting, reimplementing, adapting, or replacing an external project or library as a reusable asset.
+description: Assess, adopt, adapt, reimplement, or retire external open-source and commercial assets using evidence-based architecture, supply-chain, licensing, and exit boundaries.
+when: A task proposes adopting, copying, wrapping, reimplementing, replacing, or distributing an external project, library, component, template, or service.
 ---
 
-# External asset adoption and internalization
+# External asset adoption
 
-Treat an external project as a source of product behavior and capability evidence, not as code that can automatically be copied into the repository.
+An external asset is a potential source of capability, not permission to copy code or a reason to build a generic abstraction. Choose the smallest integration that meets the product goal and remains maintainable and reversible.
 
-## Required checks
-1. Identify the upstream project, exact version/commit, maintainer status, license, notices, and third-party dependencies.
-2. Determine whether the asset should be a dependency, copied portable asset, adapter, service, template, or clean-room reimplementation.
-3. Define the desired capability boundary and public contract before integrating.
-4. Preserve provenance: source URL, version/commit, license, content digest, modifications, and update/exit path.
-5. Separate domain/application policy from UI frameworks, storage, network, and vendor SDKs.
-6. Preserve behavior with contract and regression tests; document intentional deviations.
-7. Scan secrets, supply-chain risk, vulnerabilities, and license compatibility.
-8. Define upgrade, replacement, data export, and uninstall strategy.
+## Canonical reference
+
+Load [外部资产评估与接入](references/外部资产评估与接入.md) for the detailed evaluation, licensing, architecture, equivalence, migration, and exit procedure. Also load [法律与许可](../../../standards/法律与许可.md) and only the relevant capability standard.
+
+## Core responsibilities
+
+- Identify the exact upstream source, version/commit, maintainers, license, notices, dependencies, vulnerabilities, and supply-chain risks.
+- Decide between direct dependency, adapter/ACL, copied asset, independent implementation, replacement, or rejection.
+- Define the capability boundary, public contract, TypeScript/ESM implementation boundary, and actual consumers.
+- Preserve provenance, content integrity, license obligations, upgrade path, rollback, and safe exit.
+- Test the behavior that the product actually needs; require strict equivalence only when preserving existing behavior is an explicit product requirement.
+- Never represent a simulator, mock, document, or unverified prototype as a production integration.
 
 ## Constraints
-- Do not copy proprietary or incompatible-license code.
-- Do not assume a public repository is license-free.
-- Do not create a new abstraction/package unless its lifecycle or consumer value justifies it.
-- Follow TypeScript-first / ESM-first policy for maintained new logic.
-- Obtain explicit authorization before changing Kaiwu's license, product licensing, repository visibility, or incurring paid services.
 
-## Output
-Provide an adoption recommendation, provenance record, contract, implementation boundary, test evidence, license assessment, and maintenance/exit plan. Use the unified workflow for execution and acceptance.
+- Do not copy proprietary, confidential, or incompatible-license material.
+- Do not claim that changing language, directory, repository, or implementation style automatically removes license or IP obligations.
+- Do not introduce new first-party hand-written JS/MJS; follow ADR-0073.
+- Do not force a framework, UI system, provider, runtime, or abstraction onto unrelated products.
+- Do not ask the user to decide technical mechanics. Pause only for real business ambiguity, material legal/cost risk, or required authorization.
+- Follow the unified AI workflow; this Skill does not create a separate approval lifecycle.
+
+## Deliverable
+
+Provide a recommendation, exact provenance and licensing assessment, contract and dependency boundary, implementation/test evidence, known differences, maintenance owner, upgrade/rollback plan, and exit conditions.
