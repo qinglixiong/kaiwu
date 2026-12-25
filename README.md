@@ -1,6 +1,10 @@
-# 开物（Kaiwu）· 分层重构仓
+# 开物（Kaiwu）· AI-Native 软件生产底座
 
-**开物（Kaiwu）· 万能开发脚手架**：按 15 个产品级系统组织的可复用平台能力库（`platform/`，83 个层组件）＋使用平台能力开发的独立项目（`projects/`，含产品、示例演示、验收台）。项目在 `project.json` 中声明自己选用的系统与外观；根 `shell.config.mjs` 与 `启动.mjs` 负责本仓开发/交付时的统一装配，不改变项目归属。零依赖纯 ESM（Node 22+）。
+Kaiwu 是面向 AI 协作的软件生产底座：通过可移植能力资产、机器可读契约、独立产品仓库、开发工具和 Control Center，帮助个人与小团队低成本构建、部署、运营和演进多个独立软件产品。**项目是主体，平台能力按需选用；平台不是产品必须依赖的统一运行时。**
+
+当前目标架构与规范入口：[`platform/governance/J02_docs/架构与治理索引.md`](platform/governance/J02_docs/架构与治理索引.md)；已接受的目标架构见 [ADR-0071](platform/governance/J02_docs/adr/ADR-0071-Kaiwu项目自治能力资产化与AI-Native目标架构.md)，语言政策见 [ADR-0070](platform/governance/J02_docs/adr/ADR-0070-TypeScript-First与ESM-First语言决策.md)。历史 15-System / 83-Layer 目录和 MJS-only 决策不再定义新架构；存量代码正按消费者、依赖和风险分批审计，不做机械改名。
+
+本仓库当前同时包含平台源码、工具、能力资产和若干架构样板/验证项目；这些项目不自动代表已确定的商业产品。每个未来商业产品默认拥有独立 Git 仓库、代码、数据、部署和生命周期。
 
 本仓是独立顶层仓库 `/Users/mac/Desktop/kaiwu`，不依赖旧外层 `headless-shell`；默认开发端口为 `5180`（避开旧 foundation 的 5173），上下文与加载顺序见根 `AGENTS.md`。
 
