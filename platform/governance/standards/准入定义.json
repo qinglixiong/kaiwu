@@ -491,5 +491,13 @@
       "is": "改动触及的单元集合与验证覆盖的单元集合恒等，并由契约前置、门禁前移、单一事实源、失败模式防御守住。",
       "source": "aiFirst.changeEqualsVerification+aiFirst.guardrails"
     }
-  ]
+  ],
+  "lifecycle": {
+    "status": "transitional-legacy",
+    "supersededBy": "ADR-0075",
+    "appliesTo": "legacy admission checker implementation only until its consumers are migrated",
+    "doNotUseForNewProjectDesign": true,
+    "migrationRequired": true,
+    "note": "The fixed project directories, MJS entrypoint list, forbidden technical directory names, depth caps, and file/source/line-count limits are retired as target architecture. They remain in this file only because current admission scripts and copied project-gate consumers still read them. Do not use these fields to design new products. Replace the checker, schemas, templates, tests, CI and copied assets together before removing the legacy fields."
+  }
 }
