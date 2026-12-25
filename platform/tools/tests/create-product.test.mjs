@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm, mkdir } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, mkdir, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createProduct } from '../create-product.mjs';
@@ -71,4 +71,15 @@ test('refuses output paths inside the platform repository', async () => {
     createProduct({ id: 'inside-product', title: 'Inside', out: path.join(process.cwd(), 'should-not-create') }),
     /不能位于 Kaiwu 平台仓库内/,
   );
+});
+
+test('refuses a parent symlink that resolves inside the platform repository', async () => {
+  await withTempParent(async (parent) => {
+    const link = path.join(parent, 'platform-link');
+    await symlink(process.cwd(), link, 'dir');
+    await assert.rejects(
+      createProduct({ id: 'symlink-product', title: 'Symlink', out: path.join(link, 'product') }),
+      /符号链接解析后落在平台仓库内/,
+    );
+  });
 });
