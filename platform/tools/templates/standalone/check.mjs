@@ -72,7 +72,7 @@ function checkAssets() {
   return { ok: problems.length === 0, problems, note: structural.assets.length ? `${structural.assets.length} 个能力包按准入定义校验` : 'assets/ 为空' };
 }
 
-function checkUnitTests() {
+function checkTypeScript() {\n  const tsc = join(root, 'node_modules/typescript/bin/tsc');\n  const result = spawnSync(process.execPath, [tsc, '--noEmit', '-p', join(root, 'tsconfig.json')], { cwd: root, encoding: 'utf8', timeout: 60000 });\n  const output = `${result.stdout ?? ''}${result.stderr ?? ''}`;\n  const problems = result.status === 0 ? [] : [`TypeScript 类型检查失败（退出码 ${result.status ?? 'unknown'}）`, ...output.trim().split('\\n').slice(-20)];\n  return { ok: result.status === 0, problems, note: result.status === 0 ? 'tsc --noEmit 通过' : 'tsc --noEmit 未通过' };\n}\n\nfunction checkUnitTests() {
   const testFile = join(root, 'tests', 'contract.test.mjs');
   try {
     readFileSync(testFile);
@@ -102,5 +102,5 @@ for (const [index, [name, result]] of checks.entries()) {
   for (const problem of result.problems) console.log(`       - ${problem}`);
 }
 const failed = checks.filter(([, result]) => !result.ok).length;
-console.log(failed === 0 ? '通过 5/5 · 退出码 0' : `失败 ${failed}/5 · 退出码 1`);
+console.log(failed === 0 ? '通过 6/6 · 退出码 0' : `失败 ${failed}/6 · 退出码 1`);
 process.exit(failed === 0 ? 0 : 1);
