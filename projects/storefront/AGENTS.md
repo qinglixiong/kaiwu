@@ -13,7 +13,7 @@
 | 用途 | 命令 | 说明 |
 |---|---|---|
 | 构建 | `node build.mjs` | 用 Node 原生 `stripTypeScriptTypes` 把 `frontend/*.ts`、`backend/*.ts` 编译到各自 `dist/` |
-| 检查 | `node check.mjs` | 项目级质量门（顶层准入、源码边界、契约一致性、assets 凭证、自带单测）；同仓开发期会读取平台 `检查准入定义.mjs` |
+| 检查 | `node check.mjs` | 项目级质量门（顶层准入、源码边界、契约一致性、assets 凭证、自带单测）；走本地 `assets/project-gate/`，整目录拷离主仓可执行 |
 | 测试 | `node --test tests/*.test.mjs` | `contract.test.mjs`、`e2e.test.mjs`、`backend-switch.test.mjs`，共 6 项子测试 |
 | 启动 | `node server.mjs` | 默认 `http://127.0.0.1:5198/`（`/catalog`、`/orders`） |
 
@@ -35,6 +35,7 @@
 | `backend/seed.ts` | 种子数据 | 数据落在 `.data/`（已 gitignore） |
 | `contracts/` | 契约声明：`types.d.ts`、`constants.json`、`error-codes.json`、`product/order/order-status/login/entity-id.schema.json`、`telemetry.json` | 只放声明，不放运行时逻辑 |
 | `assets/design-tokens/` | 从平台令牌资产复制安装的 `design-tokens` 能力包 | 带 `manifest.json`、`version.json`、`.provenance.json`、`.capability.json`、自带 `tests/` |
+| `assets/project-gate/` | 项目级自包含质量门能力包 | 随包冻结准入定义与资产清单，供 `check.mjs` 本地导入 |
 | `tests/` | 契约、端到端、file/sqlite 换装等价测试 | 可脱离主仓运行（已验证 6/6 通过） |
 | `data/seed.json` | 初始样本数据 | 运行数据写 `.data/` |
 
@@ -43,8 +44,8 @@
 ## 能力与依赖
 
 - 第三方依赖：无（`dependencies` / `devDependencies` 均为空，零 `node_modules`）。
-- 复制资产：`assets/design-tokens/`，来源 `platform/frontend/tokens/design-tokens`，升级需显式同步并跑 `assets/design-tokens/tests/*.test.mjs`。
-- 平台依赖：运行时与构建零依赖；仅 `check.mjs` 静态 import 平台 `检查准入定义.mjs`（已知缺口，M4 解耦）。
+- 复制资产：`assets/design-tokens/` 与 `assets/project-gate/`，升级用 `node ../../platform/tools/copy-asset.mjs --upgrade projects/storefront <资产>` 先审查再 `--apply`。
+- 平台依赖：运行时与构建零依赖；`check.mjs` 只引用项目内 `assets/project-gate/`，不读取平台源码。
 
 ## 关键契约
 
