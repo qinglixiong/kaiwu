@@ -35,6 +35,17 @@
 | ADR-0016 | deprecated | deprecated | 行为等价、来源追溯与差异审查保留；15/83 分层重实现要求退役 |
 | ADR-0017 | accepted | accepted，scope narrowed | Shell slots/Page Model 是共享 shell capability 契约；不要求每个产品页面实现全部槽位 |
 | ADR-0018 | accepted | accepted，scope narrowed | Component Manifest/Catalog 只约束进入共享组件资产目录的组件；产品内部局部 UI 不必全部登记 |
+| ADR-0026 | accepted | accepted，scope narrowed | 发布完整性、provenance、原子切换保留；旧 J10/层码发布路径不是唯一实现 |
+| ADR-0027 | accepted | accepted，scope narrowed | 资源契约/CRUD/授权/审计作为可选业务 capability，不强制所有产品采用 |
+| ADR-0028 | accepted | accepted，scope narrowed | 租户隔离、最小权限和安全默认保留；固定 10 域/83 层、MJS-only、零依赖约束退役 |
+| ADR-0029 | deprecated | deprecated | Wave3 全案与 S28–S31 分卡推进是历史计划，不再定义当前平台路线 |
+| ADR-0030 | deprecated | deprecated | 保留系统域、附件与服务端安全行为参考；旧层码、MJS、J10 固定实现退役 |
+| ADR-0031 | deprecated | deprecated | 保留 Outbox、SSRF、幂等、审批等业务行为参考；旧层码和固定实现退役 |
+| ADR-0032 | deprecated | deprecated | 保留数据权限、加密、异步任务和报表需求参考；旧层码、零依赖和固定算法退役 |
+| ADR-0033 | deprecated | deprecated | 保留 AI 写审批/MCP/离线冲突等能力参考；旧层码、进程内唯一状态和 J10 拆包约束退役 |
+| ADR-0034 | superseded | superseded by ADR-0071 | 历史分支整合与“所有 7 个项目收编平台仓库”决策不再生效 |
+| ADR-0035 | accepted | accepted，scope narrowed | 表格组件仅在有多个真实消费者时成为共享设计系统资产 |
+| ADR-0036 | deprecated | deprecated | 旧验收台单壳派生视图仅作参考；Control Center 目标架构取代其平台主界面地位 |
 | ADR-0037 | superseded | superseded | 已由 ADR-0038 收口 |
 | ADR-0044 | accepted | accepted，scope narrowed | 目录发现与治理思想保留；15 System 固定物理结构不再生效 |
 | ADR-0045 | superseded | superseded | 固定按 15 System 迁移物理目录的要求被 ADR-0071 取代 |
@@ -78,6 +89,14 @@
 - workspace 不成为产品运行时依赖；
 - Shell/Theme/项目切换器只在真实产品体验需要时接入。
 
+### 3.5 Wave3 业务装配套与验收台（ADR-0026–0036）
+
+ADR-0027/0028 的资源契约、CRUD、授权、租户隔离和安全默认可保留为可选业务 capability 的行为参考；ADR-0026 的发布完整性、provenance、原子切换和回滚经验仍适用，但具体实现必须可替换。
+
+ADR-0029–0033 是 2026-12-21 的 Wave3 历史实施计划，明确要求 MJS-only、绝对零第三方依赖、固定 10 域/83 层和特定 J10 预算。这些约束与 ADR-0070/0071/0072 冲突，已标记 deprecated。其安全行为、状态机、审批、Outbox、敏感数据、异步任务和 AI 写授权可作为需求/测试参考，不等于必须保留原代码或原实现。
+
+ADR-0034 的历史分支整合决策将 7 个可运行项目统一收编进平台仓库，与当前独立产品仓库原则冲突，已 superseded。ADR-0035 的共享表格组件只在多个真实消费者存在时保留为平台资产；ADR-0036 的旧验收台单壳派生视图不再定义 Control Center 的目标体验。
+
 ### 3.4 目录与能力治理（ADR-0007/0008、0044–0049、0062/0063）
 
 保留唯一事实源、公开入口、版本、provenance、依赖图和生命周期等思想；旧 15/83 目录、层码 alias、System facade、project systems 声明和层卡生成器仅作迁移输入。新能力以 capability manifest、public entrypoint、contract 和消费者图组织。
@@ -87,7 +106,7 @@
 | ADR 范围 | 当前审阅状态 | 下一步 |
 |---|---|---|
 | ADR-0001–0018 | 正文已逐篇阅读并补充范围注记；尚未核验所有消费者与运行行为 | 按 IAM、Headless、Shell、Design System 能力切片核验 |
-| ADR-0026–0036 | 已核验标题/状态；未逐篇实现核验 | 判断业务装配套是平台 capability、参考样板还是历史实现 |
+| ADR-0026–0036 | 正文已逐篇审阅并补充范围/状态裁决；尚未核验全部代码消费者 | 业务装配套按可选 capability/参考样板处理；Wave3 施工计划与旧验收台实现退役 |
 | ADR-0038–0043 | 已核验标题/状态；未逐篇实现核验 | 审查派生站点、开发服务、文档与容器适配器 |
 | ADR-0044–0049 | 已完成架构范围初步裁决；未逐项验证代码消费者 | 迁移目录、catalog、manifest 和 imports-map |
 | ADR-0050–0054 | 尚未逐篇语义核验 | 审查 Shell/Theme/部署契约实际消费者与维护成本 |
