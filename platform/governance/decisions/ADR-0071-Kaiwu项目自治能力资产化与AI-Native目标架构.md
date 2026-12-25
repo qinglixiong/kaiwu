@@ -5,9 +5,6 @@
 - Status: accepted
 - Date: 2026-12-26
 - Decider: Kaiwu Chief Architect
-- 状态：accepted
-- 日期：2026-12-26
-- deciders：Kaiwu Chief Architect
 - next_review_due：2027-06-26
 - Supersedes: ADR-0065 and ADR-0069 as competing/proposed whole-repository target architecture baselines; ADR-0012/0013 where they make the platform repository's projects/ directory the default home for all runnable products; ADR-0044/0045/0046/0048 where they require 15-System/83-Layer physical organization, System facades, or layer-code project declarations. ADR-0007/0008/0016 are narrowed where their implementation assumes layer-code entrypoints or mandatory layer placement.
 - Preserves: useful domain decisions and product contracts from earlier ADRs where they do not conflict with this target.
