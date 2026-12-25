@@ -30,7 +30,7 @@ const allTracked = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding
 const tracked = allTracked.filter((file) => !excluded.test(file) && sourceExt.has(path.extname(file)));
 
 function classify(file, extension) {
-  const normalized = file.replaceAll('\\\\', '/');
+  const normalized = file.replaceAll('\\', '/');
   const base = path.basename(file).toLowerCase();
   const parts = normalized.split('/');
   if (parts.includes('generated') || parts.includes('dist') || base.includes('.generated.')) return 'generated-output';
@@ -64,7 +64,7 @@ function importSpecifiers(source) {
   return [...specs].sort();
 }
 
-const trackedSet = new Set(allTracked.map((file) => file.replaceAll('\\\\', '/')));
+const trackedSet = new Set(allTracked.map((file) => file.replaceAll('\\', '/')));
 const packageJson = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8'));
 const importMap = packageJson.imports ?? {};
 
