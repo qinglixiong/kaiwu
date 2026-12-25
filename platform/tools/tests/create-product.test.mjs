@@ -13,13 +13,17 @@ async function withTempParent(fn) {
 test('creates a standalone TypeScript-first product with provenance and no unresolved placeholders', async () => {
   await withTempParent(async (parent) => {
     const out = path.join(parent, 'sample-product');
-    const result = await createProduct({ id: 'sample-product', title: 'Sample Product', out, kind: 'node-service' });
+    const result = await createProduct({ id: 'sample-product', title: 'Sample "Product"', out, kind: 'node-service' });
     assert.equal(result.dryRun, false);
     assert.equal(result.gitInitialized, false);
     const pkg = JSON.parse(await readFile(path.join(out, 'package.json'), 'utf8'));
     assert.equal(pkg.type, 'module');
     assert.equal(pkg.devDependencies.typescript, '7.1.2');
     assert.equal(pkg.engines.node, '>=26');
+    const projectConfig = JSON.parse(await readFile(path.join(out, 'project.config.json'), 'utf8'));
+    assert.equal(projectConfig.schema, 'kaiwu.product/1');
+    assert.equal(projectConfig.name, 'Sample "Product"');
+    assert.equal(projectConfig.source.language, 'typescript');
     const provenance = JSON.parse(await readFile(path.join(out, '.kaiwu-template.json'), 'utf8'));
     assert.equal(provenance.product.id, 'sample-product');
     assert.equal(provenance.template.id, 'standalone-node-service');
