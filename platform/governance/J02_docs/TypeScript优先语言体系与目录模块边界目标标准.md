@@ -180,7 +180,7 @@ Node 版本、TypeScript 版本、构建器（esbuild/tsup/Vite/Rollup/原生 TS
 
 ## 8. 当前仓库初步量化事实
 
-PR #4 当前分支 work/architecture-realignment @ a10e802f0c55f9701f80588e2f585a86a4be3900：
+初始审计快照（PR #4 历史 HEAD a10e802；非当前指针）：
 - 总文件数：2,794；
 - .mjs：1,116；
 - .ts：228；
