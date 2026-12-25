@@ -36,7 +36,7 @@ function classify(file, extension) {
   if (parts.includes('generated') || parts.includes('dist') || base.includes('.generated.')) return 'generated-output';
   if (parts.includes('tests') || parts.includes('test-suites') || parts.includes('fixtures')) return 'test-or-fixture';
   if (parts.includes('governance') || parts.includes('quality') || parts.includes('delivery') || parts.includes('tools') || parts.includes('templates')) return 'tooling-governance-or-template';
-  if (parts[0] === 'projects') return 'reference-project';
+  if (parts[0] === 'projects' || parts[0] === 'examples') return 'reference-project';
   if (/^(build|check|test|server|cli|start|index|main|dev|config)\./.test(base)) return 'thin-entrypoint-candidate';
   if (parts[0] === 'platform') return 'maintained-platform-logic-review';
   return 'manual-classification';
@@ -112,6 +112,7 @@ const edges = [];
 const edgeKeys = new Set();
 const unresolvedAliases = [];
 const unresolvedRelativeImports = [];
+const dynamicOrPlaceholderImports = [];
 const inDegree = new Map();
 const outDegree = new Map();
 for (const file of tracked.sort()) {
@@ -134,15 +135,17 @@ for (const file of tracked.sort()) {
   const resolvedImports = [];
   for (const specifier of imports) {
     const resolved = resolveInternal(file, specifier);
-    if (resolved.target) {
+    if (specifier.includes('${') || specifier.includes('<') || specifier.includes('&lt;') || specifier.includes('你的') || specifier.includes('...')) {
+      dynamicOrPlaceholderImports.push({ file, specifier });
+    } else if (resolved.target) {
       const edgeKey = file + ' -> ' + resolved.target;
       if (!edgeKeys.has(edgeKey)) { edgeKeys.add(edgeKey); edges.push({ key: edgeKey, from: file, to: resolved.target, specifier }); }
       resolvedImports.push({ specifier, target: resolved.target });
       outDegree.set(file, (outDegree.get(file) ?? 0) + 1);
       inDegree.set(resolved.target, (inDegree.get(resolved.target) ?? 0) + 1);
-    } else if (resolved.unresolvedAlias) {
+    } else if (resolved.unresolvedAlias && !['reference-project', 'test-or-fixture', 'generated-output'].includes(role)) {
       unresolvedAliases.push({ file, specifier });
-    } else if (resolved.unresolvedRelative) {
+    } else if (resolved.unresolvedRelative && !['reference-project', 'test-or-fixture', 'generated-output'].includes(role)) {
       unresolvedRelativeImports.push({ file, specifier });
     }
   }
@@ -169,9 +172,11 @@ const graphStats = {
   resolvedInternalEdges: edges.length,
   unresolvedAliases: unresolvedAliases.length,
   unresolvedRelativeImports: unresolvedRelativeImports.length,
+  dynamicOrPlaceholderImports: dynamicOrPlaceholderImports.length,
   highFanIn: [...inDegree.entries()].map(([file, degree]) => ({ path: file, inDegree: degree, lines: files.find((item) => item.path === file)?.lines ?? 0 })).sort((a, b) => b.inDegree - a.inDegree).slice(0, 100),
   unresolvedAliasExamples: unresolvedAliases.slice(0, 100),
   unresolvedRelativeExamples: unresolvedRelativeImports.slice(0, 100),
+  dynamicOrPlaceholderExamples: dynamicOrPlaceholderImports.slice(0, 100),
 };
 const coreMjsCandidates = files.filter((file) => file.extension === '.mjs' && file.mjsDisposition === 'core-mjs-needs-responsibility-review')
   .map((file) => ({ path: file.path, lines: file.lines, inDegree: inDegree.get(file.path) ?? 0, outDegree: outDegree.get(file.path) ?? 0 }))
