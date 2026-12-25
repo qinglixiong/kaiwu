@@ -185,7 +185,7 @@ export function cmdPlatform(configPath, cfg, start, duration) {
   const abs = repoPath(configPath, platform);
   if (start) return cmdStart(configPath, cfg, platform.id, duration);
   console.log(`平台入口：${platform.id} @ ${abs}`);
-  console.log(`默认开发命令：${platform.start || 'node 启动.mjs'}（在平台目录中执行）`);
+  console.log(`默认验证命令：${platform.start || 'node kaiwu.mjs check'}（在平台目录中执行）`);
   console.log(`进入平台开发：cd ${abs}`);
   return 0;
 }

@@ -9,7 +9,7 @@
 > deciders：首席架构师（方向）＋执行总控（架构与工程落点）
 > next_review_due：2027-06-25
 > 基线：`main` `e47ce5c8707b23af224637e13b9b7ded06f2bfd2`。
-> 事实依据：[`M1 全仓库事实审计报告`](../archive/legacy-governance/%E6%B5%81%E7%A8%8B/%E5%85%A8%E4%BB%93%E5%BA%93%E4%BA%8B%E5%AE%9E%E5%AE%A1%E8%AE%A1%E6%8A%A5%E5%91%8A-M1.md)。
+> 事实依据：[`M1 全仓库事实审计报告`](../../archive/legacy-governance/%E6%B5%81%E7%A8%8B/%E5%85%A8%E4%BB%93%E5%BA%93%E4%BA%8B%E5%AE%9E%E5%AE%A1%E8%AE%A1%E6%8A%A5%E5%91%8A-M1.md)。
 > 编号说明：ADR-0064 已被开放 PR #1 的规划分支占用但尚未合入 main，本 ADR 取 0065 避免并行冲突。
 
 ## 1. 背景

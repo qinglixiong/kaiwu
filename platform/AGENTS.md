@@ -1,59 +1,53 @@
-# Kaiwu Platform — AI Entry and Responsibility Map
+# Kaiwu Platform — AI 入口与职责地图
 
-Kaiwu platform provides reusable, portable software capabilities and the assets/tooling needed to create independent products. It is not a monolithic runtime dependency for every product.
+Kaiwu 平台提供可移植的软件能力、契约、模板、工具与治理，是独立产品的开发底座，不是所有产品的单体运行时。
 
-## Current architectural direction
+## 架构基线
 
-- TypeScript-first, ESM-first, contract-first.
-- Headless business/application logic with ports-and-adapters at real dependency boundaries.
-- Product autonomy: each product owns its business code, data, deployment, lifecycle, and release.
-- Platform capabilities are consumed through documented public contracts or provenance-tracked portable assets.
-- AI is the primary technical operator; humans own business intent and material authorization.
-- Efficiency means less context, less duplication, fewer unnecessary gates, and lower total cost while preserving correctness and safety.
+- 顶层架构：`governance/architecture/最终顶层架构定稿与完整施工总令.md`；导航索引：`governance/architecture/架构与治理索引.md`。
+- 平台与产品独立 Git 仓库、独立生命周期；产品通过模板/复制资产/契约/独立包消费平台能力，不依赖平台源码路径运行。
+- TypeScript-first / ESM-first / Contract-first；TypeScript 不是运行时。
+- 运行时中立（ADR-0073）：平台核心不强制 Node.js 生产运行时；Node.js 作为开发工具链依赖单独记录；运行时特有能力通过 Adapter 隔离。
+- Headless + Ports & Adapters：Domain 不依赖框架/存储/SDK；Application 通过 Ports 使用外部能力；Adapter 实现 Ports；Composition Root 只装配不承载业务规则。
+- 能力资产：`platform/{frontend,backend,public}/<kind>/<capability>/` 一能力一包，含 `manifest.json`、`contract.d.ts`、`version.json`、`tests/` 与 README；通过 `platform/tools/copy-asset.mjs` 安装/升级/卸载并记录 provenance。
+- 独立产品：`platform/tools/create-product.mjs` + `templates/standalone`（Node 服务模板，其他运行时另选/扩展模板）；输出必须在平台仓库之外。
 
-## Important distinction
+## 治理入口
 
-The historical 15-System / 83-Layer inventory is not the target architecture and is not a mandatory destination for new code. Existing folders, layer codes, catalogs, import aliases, generated cards, and rules are migration inputs to be audited. Do not create new modules merely to fit that taxonomy. Do not move or delete existing modules until consumers, dynamic references, generated outputs, tests, and rollback have been checked.
+`platform/governance/` 是唯一正式治理入口：
 
-MJS is not the default application language. Use TypeScript for maintained domain, application, adapter, contract integration, security, concurrency, and product logic. MJS may remain for small stable scripts, bootstrap/configuration, ecosystem-required files, generated/third-party code, compatibility layers, or thin runtime bridges. See ADR-0070 for accepted language policy and ADR-0072 for the accepted Node/TypeScript baseline. See ADR-0071 and TypeScript优先语言体系与目录模块边界目标标准.md for the accepted target architecture, module boundaries, directory responsibilities, and migration policy. 架构与模块边界标准.md is an archived migration note, not a current standard. Do not perform blind mass conversion.
+| 分区 | 职责 |
+|---|---|
+| `architecture/` | 顶层架构、目录职责、产品锚、需求规格 |
+| `standards/` | 语言、模块边界、文档、技能、安全、许可、准入与资产清单 |
+| `decisions/adr/` | 当前 ADR；历史 ADR 在 `decisions/adr/archive/`，不得作为现行规范 |
+| `ai/` | 上下文加载与任务分级协议 |
+| `workflows/` | 统一 AI 研发流程与模板 |
+| `skills/` | 可复用专业能力（按需加载） |
+| `evidence/` | 审计、技术债、迁移证据（事实，不是规范） |
+| `archive/` | 旧 15/83 与旧治理归档（只读历史） |
 
-## Platform task context
+## 平台任务上下文（按需加载）
 
-For platform work, load only what the task needs:
-- Architecture or governance change: canonical architecture index, relevant accepted standards, ADRs, and governance ownership records.
-- Capability change: capability README/manifest/public contract, implementation, consumers, and tests.
-- Template/tooling change: template source, generator, generated fixtures, and clean-checkout tests.
-- CI/gate change: workflow, invoked scripts, affected tests, and actual PR workflow run.
-- Product registration/public catalog: registration contracts, trust-boundary policy, projection builder, and publication tests.
+- 架构/治理变更：本文件 + 治理索引 + 相关 accepted ADR/标准 + 受影响工具/门禁/测试。
+- 能力变更：能力包 README/manifest/contract/实现/消费者/测试 + 准入定义。
+- 模板/生成器/CI 变更：源头 → 生成器 → 投影 → 消费者 → 工作流全链。
+- 项目/工作区：`projects/` 是参考与验证样板，不是商业产品默认归属地；`tooling/workspace/` 只协调独立 checkout。
+- 不默认加载历史层卡、旧归档或全部 Skills。
 
-Do not load the historical layer archive, all old layer cards, or all skills by default. Follow actual dependency and consumer evidence.
+## 工程命令
 
-## Module design rules
+```bash
+npm install              # 安装锁定的开发工具链依赖（TypeScript）
+npm run typecheck        # 显式类型检查
+node kaiwu.mjs check     # L1 默认局部检查
+node kaiwu.mjs verify --full  # L3 全量（阶段性验收）
+npm run check:docs       # 文档入口与链接
+```
 
-- Domain rules must not depend on frameworks, storage SDKs, network clients, or UI.
-- Application use cases depend on domain and ports, not concrete providers.
-- Adapters implement ports and isolate vendor/runtime APIs.
-- Presentation invokes public application/headless use cases; it does not bypass them to mutate persistence.
-- Composition roots wire concrete adapters and contain no business rules.
-- Cross-capability consumers use public entrypoints/contracts, not private file paths.
-- Verify these rules using import/dependency graph analysis and focused tests. Directory names alone do not prove compliance.
+## 纪律
 
-## Product creation
-
-- New independent products use platform/tools/create-product.mjs and an explicit output path outside this repository.
-- The generated product owns its package manifest, TypeScript compiler dependency, lockfile, contracts, tests, and lifecycle.
-- The legacy archive/legacy-platform/quality/J06_scripts/脚本/新建项目.mjs command creates in-repository reference/validation projects only. It is not the commercial product golden path.
-- Never create a new commercial product under platform/projects merely because the legacy scaffold does so.
-
-## Project and workspace boundaries
-
-- One product per repository by default.
-- A product must build, typecheck, test, start, and deploy from its own checkout.
-- The workspace coordinates independent checkouts; products must not require the workspace path at runtime.
-- The platform repository owns capability sources, contracts, templates, tooling, and platform documentation—not all active commercial product code.
-
-## Working and authorization
-
-AI should investigate, decide technical details, implement, test, and report without asking the user to manage technical steps. Pause only for unclear business intent, material cost/risk decisions, production/real-account changes, sensitive permission changes, or irreversible actions.
-
-The root AGENTS.md defines repository-wide safety and collaboration rules. The canonical governance index identifies accepted standards and current decisions. Historical documents must be clearly marked historical or superseded.
+- 新增第一方长期维护代码使用 TypeScript + ESM；`.mjs` 仅用于轻量工具入口、bootstrap、配置、生成物或兼容层，不新增业务逻辑双轨。
+- 新能力不新增旧层码、imports-map 或旧 catalog 条目；`package.json` 不再承载 15/83 imports-map。
+- 不为了目录整齐搬迁仍被脚本/生成器/CI 消费的文件；删除前追踪真实消费者。
+- 测试与交付必须真实：不删有效断言、不伪造结果、不把模拟测试写成真实集成。

@@ -4,7 +4,7 @@ import {
   defineResourceContract, contractDraftFromTable, renderContractSource, lintContract, formatLintReport,
   analyzeContractImpact, deriveContractBundle, defineContractVersion, assertContractUsable, diffContractVersions,
   defineModuleManifest, validateModuleGraph, composeModules, moduleManifestDigest, ModuleGraphError,
-} from '#b07';
+} from '../src/index.mjs';
 
 test('S31 B07 契约 DX：表格草案→lint→影响→派生包→版本废弃窗口', () => {
   const table = `| 字段 | 名称 | 类型 | 必填 | 唯一 | 敏感 | 加密 | 查询 |

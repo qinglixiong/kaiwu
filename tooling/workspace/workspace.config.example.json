@@ -6,7 +6,7 @@
       "id": "platform/kaiwu",
       "kind": "platform",
       "path": "../..",
-      "start": "node 启动.mjs",
+      "start": "node kaiwu.mjs check",
       "description": "Kaiwu 平台仓库（规范·能力源·模板·工具）"
     },
     {

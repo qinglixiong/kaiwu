@@ -96,6 +96,7 @@ const STEPS = [
   { name: '能力资产桶准入（backend）', cmd: [path.join(TOOLS, 'admission/检查准入定义.mjs'), '--bucket', 'platform/backend'], scope: 'assets' },
   { name: '能力资产桶准入（public）', cmd: [path.join(TOOLS, 'admission/检查准入定义.mjs'), '--bucket', 'platform/public'], scope: 'assets' },
   { name: '文档入口与链接', cmd: [path.join(TOOLS, 'check-docs.mjs')], scope: 'docs' },
+  { name: '类型检查（第一方 TS）', cmd: [path.join(TOOLS, 'typecheck.mjs')], scope: 'types' },
   { name: '项目质量门（全部项目）', cmd: [path.join(TOOLS, 'check-projects.mjs'), '--all'], scope: 'projects' },
   { name: '能力包自测', cmd: ['--test', ...capabilityTests], scope: 'assets' },
   { name: '工具生态自测', cmd: ['--test', ...toolingTests], scope: 'tooling' },

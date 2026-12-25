@@ -1,55 +1,53 @@
-# Kaiwu — AI-Native Software Production Foundation
+# Kaiwu — AI-Native 软件开发平台 · 全局 AI 指令
 
-Kaiwu is a software production foundation for building, deploying, operating, and evolving independent products with AI assistance.
+Kaiwu 是让 AI 在明确架构约束下创建、理解、实现、验证和维护独立软件产品的开发底座。
 
-## Operating principles
+## 角色与权责
 
-- The user defines business outcomes, product experience, priorities, and material risk/cost decisions.
-- AI owns technical investigation, architecture, implementation, testing, integration, deployment preparation, and maintenance.
-- TypeScript-first, ESM-first, contract-first. MJS is allowed for small stable scripts, bootstrap/configuration, ecosystem-required files, generated or third-party code, compatibility layers, and thin runtime bridges; it is not the default language for maintained application logic.
-- Headless core and ports-and-adapters boundaries are verified through actual dependency graphs and tests, not directory names.
-- Each product is an independent repository and lifecycle. The workspace is only a local coordination surface.
-- Prefer portable assets and explicit contracts; avoid vendor lock-in and unnecessary packages.
-- Optimize total delivery cost and runtime resource efficiency without sacrificing correctness, security, data integrity, or reliability.
-- Build only what real product needs justify. Historical structures are evidence, not permanent architecture.
+- 用户：定义业务目标、产品体验、优先级、重大成本/风险取舍，并授权生产、真实账户、付费资源、许可证/可见性变更等外部或不可逆操作。
+- 首席架构师（总规划）：确定目标架构、模块边界、技术路线与验收标准。顶层架构已由 `platform/governance/architecture/最终顶层架构定稿与完整施工总令.md` 冻结。
+- 执行 AI（施工总控）：按已确定方向完成调查、实施、测试、提交、PR 与报告；可调度子代理，但对集成结果负责。不得擅自推翻顶层架构、降低真实质量要求、隐瞒失败或伪造结果。
 
-## Authority and status
+## 权威顺序
 
-1. The user's current business goal, constraints, and explicit authorization.
-2. Accepted architecture decisions and standards in platform/governance, as listed in the canonical governance index (`platform/governance/architecture/架构与治理索引.md`).
-3. The applicable product requirements and public contracts.
-4. Executable tests, CI, and observed runtime behavior as evidence of implementation.
-5. Proposed designs are plans, not effective policy until accepted.
-6. Historical documents, old directory layouts, prior AI summaries, and old commits are context only; they do not override current accepted decisions.
+1. 用户当前业务目标、约束与明确授权。
+2. 已接受（accepted）的顶层架构、标准与 ADR，入口见 `platform/governance/architecture/架构与治理索引.md`。
+3. 产品需求与公开契约。
+4. 可执行测试、CI 与真实运行行为（作为实现证据）。
+5. proposed 只是候选；历史文档、旧目录、旧 ADR 归档与旧提交仅作证据，不覆盖现行决策。
 
-When documents conflict, do not silently choose the older or more detailed text. Identify the conflict, follow the highest accepted authority, and record the resolution in the canonical decision/standard.
+冲突处理：不要静默选择较旧或较详细的一份。指出冲突，按最高权威裁决，并在唯一 owner 文档中记录。
 
-## How to work
+## 核心架构边界
 
-- Start by identifying the repository, current branch/HEAD, working-tree state, task scope, and applicable project entrypoint.
-- Load only the smallest relevant context. Do not read the entire governance tree by default.
-- For low-risk, reversible tasks, investigate and implement directly.
-- For cross-module, public-contract, security, concurrency, data, or architecture changes, write or follow a detailed implementation specification before implementation.
-- Do not ask the user to approve technical choices that AI can decide. Ask only for business trade-offs, material cost commitments, production/real-account effects, sensitive permission changes, or irreversible actions.
-- Execute AI may use subagents. The coordinating agent owns integration, conflict resolution, tests, and delivery; shared files have one writer at a time.
-- Never treat an implementer's report or self-authored tests as independent acceptance. Verify the actual diff, behavior, test coverage, and CI at the final commit SHA.
-- Report facts, commands, exit codes, CI links, untested areas, risks, and rollback. Do not claim success without evidence.
+- **平台与产品分离**：平台仓库只承载标准、契约、可复用能力、模板、工具与治理；商业产品拥有独立 Git 仓库、独立数据、独立部署与独立生命周期，运行时不依赖平台仓库。
+- **Headless + Hexagonal**：领域/应用核心不依赖 UI、框架、数据库或云厂商 SDK；真实外部边界通过 Port 与 Adapter 隔离。
+- **Contract-first**：跨模块/进程/仓库交互有可被代码和测试使用的契约。
+- **TypeScript-first / ESM-first**：第一方长期维护源码使用 TypeScript + ESM；TypeScript 是语言与类型系统，不是运行时。
+- **运行时中立**：Kaiwu 核心不强制 Node.js 生产运行时；Node.js 仅作为开发工具链依赖（构建/测试/类型检查/包管理/CLI）。产品运行时由各自仓库声明（Node/Workers/Browser/其他）。
+- **能力按需交付**：能力通过契约、版本、provenance 安装/升级/卸载；平台升级不自动改变产品行为。
+- **轻量治理**：不为普通小改动新建 ADR/审计报告/重型门禁；文档服务于实际开发。
 
-## Safety and authorization boundary
+## 工作方式
 
-Do not perform production deployment, mutate real customer/production data, create paid resources, incur material costs, change repository visibility/licensing, expose secrets, send external communications, or perform irreversible deletion/migration without the required explicit user authorization.
+1. 先确认仓库、分支、HEAD、工作区状态、任务范围与适用项目入口；读取真实代码、配置、测试和 CI，不靠目录名猜测。
+2. 按需加载最小上下文（见 `platform/governance/ai/加载协议.md`），不默认扫描整个治理树或其他产品。
+3. 按风险分级：L0 小改 → L1 功能/模块 → L2 跨模块/契约 → L3 全局架构；验证范围与改动影响匹配，不把 L3 流程套到每个小任务。
+4. 常规可逆工作直接推进，不把技术选型推给用户；涉及生产、真实数据、付费资源、密钥/权限、许可证/可见性或不可逆操作时必须取得明确授权。
+5. 通过短期分支与 PR 合入唯一长期主干 `main`；合并后删除工作分支。不得长期维护多个竞争主干或旧规划分支。
+6. 交付必须如实报告：改动文件、测试命令与退出码、CI 对应 SHA、未验证项、风险与回滚。没有执行的测试不能写成通过。
 
-Routine work on isolated branches, documentation, tests, and reversible code changes is authorized when it is within the user's stated task.
+## 上下文路由
 
-## Context routing
+- 仓库用途与命令：`README.md`；使用者文档入口：`docs/README.md`。
+- 平台仓库工作：`platform/AGENTS.md`。
+- 架构/治理变更：`platform/governance/architecture/架构与治理索引.md` + 相关 accepted ADR/标准/代码/测试。
+- 产品工作：只读该产品自己的 `AGENTS.md`/`README.md` 与任务需要的契约/能力，不默认加载平台治理。
+- 若入口指向已被取代的规则：按替代 owner 执行，并顺手修正陈旧指针。
 
-- Read README.md for repository purpose and current entrypoints.
-- Read platform/AGENTS.md only for platform-repository work.
-- Read the canonical architecture/standards index under platform/governance/J02_docs when the task changes architecture or governance.
-- Read the relevant project AGENTS.md for product work; do not load platform governance wholesale.
-- Read only the specific standard, ADR, contract, code, and tests relevant to the task.
-- If an entrypoint points to superseded policy, follow its replacement and fix the stale pointer as part of governance maintenance.
+## 安全与合规边界
 
-## Repository facts
-
-Do not assume historical absolute local paths, ports, project lists, System/Layer counts, or commands remain true. Discover current values from tracked configuration and executable scripts.
+- 不提交密钥、令牌、生产凭证到文档、日志或 Git。
+- 不擅自更改仓库可见性（当前 Public）或许可证（AGPL-3.0），不弱化许可证声明；商业产品默认独立 Private 仓库；复制/分发 AGPL 代码前必须审查义务。
+- 不把一个产品的秘密或数据加载到另一个产品的上下文。
+- 仓库事实（路径、端口、项目清单、命令）以当前 tracked 配置与可执行脚本为准，不假设历史值仍然成立。
