@@ -14,10 +14,12 @@
 只暴露 `contract.d.ts`、`manifest.json`、`version.json` 与 `tests/` 契约测试；源实现为 `src/admission.mjs`，数据为随包固定的 `data/admission.json` / `data/asset-manifest.json`。
 公开函数：`checkProjectDir(dir)`、`gateProfile()`、`loadGateDefinition()`、`loadGateManifest()`。
 
-## 升级与退出
+## 存量迁移与退出
 
-升级走显式同步：`node platform/tools/copy-asset.mjs --diff <项目> project-gate` 查看差异，确认后 `--force` 同步并重跑项目 `check.mjs` 与 `tests/*.test.mjs`。
-退出：删除项目 `assets/project-gate/` 并把 `check.mjs` 的引用改回自持实现；本包不注册、不上报、不依赖其它能力包。
+本副本仅为 pinned legacy 0.1.2 兼容快照。不得运行旧版 `--force` 升级指令，不得将它安装到新产品。现有项目应保持版本锁定，直到 ADR-0075 的新 gate 与项目声明契约正式发布，并具备逐项目迁移和回滚方案。
+
+退出时先检查 `check.mjs` 等真实消费者，将其迁移到新 gate 或项目自持的安全检查，再删除 `assets/project-gate/`；不得直接删除仍被引用的副本。
+
 
 ## 数据版本
 
