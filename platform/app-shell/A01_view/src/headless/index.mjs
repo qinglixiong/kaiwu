@@ -3,6 +3,7 @@
 import * as D from './display.mjs';
 import * as I from './interactive.mjs';
 export { VNODE_PROTOCOL, h, portal, fragment, cls } from './vnode.mjs';
+export { SERIALIZE_PROTOCOL, renderToHtml } from './serialize.mjs';
 
 export const COMPONENT_RENDERERS = Object.freeze({
   alert: D.renderAlert,
