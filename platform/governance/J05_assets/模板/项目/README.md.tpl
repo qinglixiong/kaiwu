@@ -1,3 +1,7 @@
+> **历史参考模板（ADR-0071）**：此模板只用于平台仓库内旧 host/System 样板和兼容验证，不用于创建独立商业产品。新产品使用 platform/tools/create-product.mjs，默认 TypeScript-first、ESM-first、独立仓库。此模板的 MJS、System 声明和旧目录约定不得复制到新产品。
+
+---
+
 # {{projectTitle}}（{{projectId}}）
 
 由 `新建项目.mjs` 按平台标准生成的**独立项目**：项目是主体，按需选用平台能力库（15 个 System / 83 个层组件）里的系统；起步已选用 `app-shell`（外壳）与 `host`（通用宿主）。
