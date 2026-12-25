@@ -6,6 +6,10 @@
 - next_review_due：2027-06-21
 - supersedes / superseded_by：无
 
+> **架构范围更新（2026-12-26，ADR-0071/0070/0072）**：本文的权限/菜单/数据范围/生成器业务语义、来源追溯和行为测试仍作为历史能力资产参考；D09 物理层归属、旧层码、MJS-only 实现和硬编码套装配不再是目标规范。后续重构按真实消费者将权限/身份能力归入独立 capability（优先评估 IAM/authorization 边界），长期维护业务逻辑使用 TypeScript，外部引擎通过 Ports/Adapters 接入。存量实现继续兼容，迁移前必须审计消费者、数据语义、权限边界和回滚，不得直接搬目录或机械改扩展名。
+
+---
+
 ## 背景（Context）
 
 骨架需要一个可复用的权限内核，约束四条：能内化进进程（不额外部署）、配置驱动、零框架依赖、JS/TS 生态。候选：Casbin、OPA、Cerbos、Permify、OpenFGA/SpiceDB、CASL。
