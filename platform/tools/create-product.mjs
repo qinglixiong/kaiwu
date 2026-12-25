@@ -82,7 +82,7 @@ function renderText(input, options, relativePath) {
 async function walkTemplate(directory, prefix = '') {
   const entries = await readdir(directory, { withFileTypes: true });
   const files = [];
-  for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+  for (const entry of entries.sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0)) {
     if (['.git', 'node_modules', 'dist', '.data'].includes(entry.name)) continue;
     const absolute = path.join(directory, entry.name);
     const relative = path.join(prefix, entry.name);
@@ -145,8 +145,10 @@ export async function createProduct(options) {
       const targetParent = path.dirname(target);
       await mkdir(targetParent, { recursive: true });
       const raw = await readFile(file.absolute);
-      digest.update(relative);
+      digest.update(relative.split(path.sep).join('/'));
+      digest.update('\0');
       digest.update(raw);
+      digest.update('\0');
       const extension = path.extname(file.relative);
       const data = textExtensions.has(extension)
         ? renderText(raw.toString('utf8'), options, file.relative)
