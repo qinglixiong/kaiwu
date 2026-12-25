@@ -686,6 +686,8 @@ test('1.1.3-A. 项目许可证缺失/未知/冲突/第三方不清均 fail close
     { ...base, repositoryVisibility: 'private' },
     { ...base, explicitOptIn: false },
     { ...base, policyVersion: 'catalog-admission/old' },
+    { ...base, verifiedAt: '2026-12-26T00:00:00Z' },
+    { ...base, verificationExpiresAt: '2027-01-25T00:00:00Z' },
     { ...base, now: '2027-02-01T00:00:00Z' },
   ];
   for (const input of cases) {
