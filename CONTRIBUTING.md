@@ -2,16 +2,23 @@
 
 感谢你来。这份文件很短，但它决定了这个项目能不能长期活下去，请花三分钟读完再提第一个 PR。
 
+> 注意：本文件第二、三、五、六节包含贡献授权、收益分享、品牌和治理条款，属于实质性法律/制度承诺。未经项目维护者明确批准，不得擅自修改这些条款。
+
 ## 一、按变更范围验证，再提交
 
 ```bash
-node kaiwu.mjs check                       # L1 默认：核心不变量 + 按变更范围命中的局部检查
-node kaiwu.mjs check --project storefront  # 只检查指定项目
-node kaiwu.mjs verify --integration        # L2 跨模块/契约集成（可 --async 异步）
+node kaiwu.mjs check                       # L1 默认：按变更影响运行局部检查
+node kaiwu.mjs check --fast                # 快速检查
+node kaiwu.mjs check --project <project>   # 只检查指定项目
+node kaiwu.mjs verify --integration        # L2 跨模块/契约集成
 node kaiwu.mjs verify --full               # L3 全量，仅阶段性验收显式执行
 ```
 
-提交前钩子只做 L0 秒级检查（暂存文件密钥扫描 + JS 语法）；不需要、也不应为了普通提交跑全量门禁或七个项目全量测试。改了受管生成物时显式跑 `node kaiwu.mjs check --scope tooling` 或 `node archive/legacy-platform/delivery/I01_build/build-all.mjs` 重建。格式立场：不引入 Prettier/ESLint；**不要提交任何密钥**——提交钩子与 L0/L3 门禁都会扫描，命中即红灯。
+提交前钩子只做 L0 快速检查（暂存文件密钥扫描和必要的基础检查）。普通提交不需要运行全仓所有门禁或全部参考项目测试。受影响的生成物必须通过其唯一源和正式生成器更新，不得手工编辑投影；具体命令以该生成器/能力 README 为准。
+
+第一方维护源码统一使用 TypeScript，ESM 为默认模块系统；不得新增第一方手写 JS/MJS 业务、工具、测试或维护脚本。存量 MJS 按 ADR-0073 分批迁移，不机械改扩展名。Node.js 可以是开发/构建/测试工具链运行环境或某个 Node 产品的生产运行时，不是所有产品的强制生产运行时。
+
+格式和静态检查沿用当前仓库已验证工具链；不得为风格偏好引入新的 formatter/linter 或门禁。**不要提交任何密钥**——提交钩子与 CI 会扫描，命中即阻断。
 
 ## 二、贡献授权条款（CLA，提交 PR 即视为同意）
 
@@ -56,11 +63,13 @@ git commit -s -m "feat: 说明"
 
 ## 七、提交什么最有价值
 
-1. 面向真实产品的平台能力资产（`platform/frontend`、`platform/backend`、`platform/public`，准入见 `platform/governance/standards/准入定义.json`）；
-2. 门禁规则（能抓住一类真实事故的，比十条风格建议有用）；
-3. 独立产品体验与文档入口改进（先读 `platform/governance/architecture/架构与治理索引.md` 与 `platform/governance/architecture/仓库目录与模块职责.md`）；
-4. 文档纠错（链接失效、口径不一致）。
+1. 面向真实产品的平台能力资产（`platform/frontend`、`platform/backend`、`platform/public`；当前能力边界见 [设计系统标准](platform/governance/standards/设计系统与组件标准.md) 和 [能力资产使用指南](platform/governance/workflows/能力资产使用与升级.md)）；
+2. 能够抓住真实事故的验证与安全检查，而不是无消费者的风格门禁；
+3. 独立产品体验和文档入口改进（先读 [架构与治理索引](platform/governance/architecture/架构与治理索引.md) 与 [仓库目录与模块职责](platform/governance/architecture/仓库目录与模块职责.md)）；
+4. 文档纠错（失效链接、过时规则、错误命令和重复事实源）。
+
+项目结构准入的目标政策见 ADR-0075；当前 `准入定义.json` 仍有旧检查器消费者，处于迁移状态，不要把其中固定目录/深度/文件数规则当作新产品架构标准。
 
 ## 八、许可
 
-本项目以 **AGPL-3.0** 发布（见 `LICENSE`）；商业授权与品牌规则见 `NOTICE`。
+本项目以 **AGPL-3.0** 发布（见 `LICENSE`）；贡献授权条款见本文件第二节，第三方资产与合规边界见 [法律与许可](platform/governance/standards/法律与许可.md)。
