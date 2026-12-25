@@ -236,11 +236,11 @@ const coreMjsCandidates = files.filter((file) => file.extension === '.mjs' && fi
 
 const textExt = new Set(['.md', '.mdx', '.json', '.yaml', '.yml', '.mjs', '.js', '.ts', '.tsx', '.jsx', '.css', '.html', '.sh', '.toml', '.txt']);
 const legacyPatterns = [
-  { id: 'old-layer-standard-path', regex: /分层标准\\.md/ },
+  { id: 'old-layer-standard-path', regex: /分层标准\.md/ },
   { id: 'legacy-15-system-taxonomy', regex: /15[- ]System|15 个系统|15 System/i },
   { id: 'legacy-83-layer-taxonomy', regex: /83[- ]Layer|83 个层|83 Layer/i },
   { id: 'mjs-only-policy', regex: /MJS-only|统一 MJS 栈|MJS 唯一|MJS-only implementation/i },
-  { id: 'old-layer-import-alias', regex: /#(?:A|B|C|D|E|F|G|H|I|J)\\d{2}(?:\\/|['"\\s])/ },
+  { id: 'old-layer-import-alias', regex: /#(?:A|B|C|D|E|F|G|H|I|J)\d{2}(?:\/|['"\s])/ },
 ];
 const legacyReferenceAudit = { counts: {}, references: [] };
 for (const file of allTracked.filter((item) => !excluded.test(item) && textExt.has(path.extname(item))).sort()) {
