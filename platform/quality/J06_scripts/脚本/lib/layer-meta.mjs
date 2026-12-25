@@ -72,10 +72,10 @@ export function loadLayerMeta(root, { fresh = false } = {}) {
       card: {
         rel: path.join(relPath, 'README.md'),
         detail: r.code === 'A10'
-          ? '`design-system/A10_design_system/docs/令牌与主题规范.md`（层表见 `governance/J02_docs/分层标准.md`）'
+          ? '`design-system/A10_design_system/docs/令牌与主题规范.md`（层表见 `governance/J02_docs/历史归档/分层标准-旧版-15-System-83-Layer.md`）'
           : r.code[0] === 'J'
-            ? '`governance/J02_docs/工程治理域对标标准.md`（层表见 `governance/J02_docs/分层标准.md`）'
-            : '`governance/J02_docs/分层标准.md`',
+            ? '`governance/J02_docs/工程治理域对标标准.md`（层表见 `governance/J02_docs/历史归档/分层标准-旧版-15-System-83-Layer.md`）'
+            : '`governance/J02_docs/历史归档/分层标准-旧版-15-System-83-Layer.md`',
       },
     };
     byCode.set(r.code, meta);
