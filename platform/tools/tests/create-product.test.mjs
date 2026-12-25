@@ -31,7 +31,7 @@ test('creates a standalone TypeScript-first product with provenance and no unres
     assert.equal(JSON.parse(await readFile(path.join(out, 'assets/project-gate/.provenance.json'), 'utf8')).asset, 'project-gate');
     assert.equal(JSON.parse(await readFile(path.join(out, 'assets/project-gate/manifest.json'), 'utf8')).schema, 'kaiwu.capability-manifest/1');
     const agents = await readFile(path.join(out, 'AGENTS.md'), 'utf8');
-    assert.match(agents, /Sample \\"Product\\"/);
+    assert.match(agents, /Sample "Product"/);
     assert.doesNotMatch(agents, /\{\{(?:id|title)\}\}/);
     await assert.rejects(readFile(path.join(out, 'package.json.tpl')));
   });
