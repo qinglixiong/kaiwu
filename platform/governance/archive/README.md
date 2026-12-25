@@ -12,6 +12,10 @@
 - 当前 AI 上下文：`../ai/加载协议.md`
 - 本轮文档处置：`../evidence/文档全面审查与处置清单.md`
 
+## 历史 Skill references
+
+旧 Skills 的 references 资料已统一移入 [`legacy-skills/`](legacy-skills/README.md)，不再保留在活动 Skill 路径中。
+
 ## 使用规则
 
 - 默认不加载本目录内容；仅在需要追溯历史决策、迁移原因或审计证据时按需读取。

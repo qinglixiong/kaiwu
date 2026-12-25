@@ -1,7 +1,7 @@
-# 项目特性历史参考索引
+# Product architecture profile references
 
-> 状态：archived reference / 非当前规范
+> Status: active / no current reference documents.
 
-本目录保存旧版项目特性画像和历史特性到 15/83 层映射。它们用于追溯当时的研究输入，不构成当前项目必填问卷、固定维度清单或目录分配规则。
+The former fixed feature inventory, onboarding list, and 15/83 layer-impact mappings have been moved to `platform/governance/archive/legacy-skills/project-traits/references/`. They are historical research inputs, not a mandatory questionnaire, product checklist, or directory-allocation policy.
 
-当前项目特性由 AI 根据真实业务目标、用户、数据、风险、运行时、部署和约束推导；不要求用户逐项填写固定数量的技术特性。当前 Skill 见 `../SKILL.md`；项目结构以 ADR-0075 为准。
+Current product profiling is derived from the actual business outcome, users, data, risks, runtime, deployment, cost, and constraints. The AI chooses technical mechanics; users are not required to complete a fixed technical questionnaire.
