@@ -72,7 +72,15 @@ function checkAssets() {
   return { ok: problems.length === 0, problems, note: structural.assets.length ? `${structural.assets.length} 个能力包按准入定义校验` : 'assets/ 为空' };
 }
 
-function checkTypeScript() {\n  const tsc = join(root, 'node_modules/typescript/bin/tsc');\n  const result = spawnSync(process.execPath, [tsc, '--noEmit', '-p', join(root, 'tsconfig.json')], { cwd: root, encoding: 'utf8', timeout: 60000 });\n  const output = `${result.stdout ?? ''}${result.stderr ?? ''}`;\n  const problems = result.status === 0 ? [] : [`TypeScript 类型检查失败（退出码 ${result.status ?? 'unknown'}）`, ...output.trim().split('\\n').slice(-20)];\n  return { ok: result.status === 0, problems, note: result.status === 0 ? 'tsc --noEmit 通过' : 'tsc --noEmit 未通过' };\n}\n\nfunction checkUnitTests() {
+function checkTypeScript() {
+  const tsc = join(root, 'node_modules/typescript/bin/tsc');
+  const result = spawnSync(process.execPath, [tsc, '--noEmit', '-p', join(root, 'tsconfig.json')], { cwd: root, encoding: 'utf8', timeout: 60000 });
+  const output = `${result.stdout ?? ''}${result.stderr ?? ''}`;
+  const problems = result.status === 0 ? [] : [`TypeScript 类型检查失败（退出码 ${result.status ?? 'unknown'}）`, ...output.trim().split(/\r?\n/).slice(-20)];
+  return { ok: result.status === 0, problems, note: result.status === 0 ? 'tsc --noEmit 通过' : 'tsc --noEmit 未通过' };
+}
+
+function checkUnitTests() {
   const testFile = join(root, 'tests', 'contract.test.mjs');
   try {
     readFileSync(testFile);
