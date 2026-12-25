@@ -98,7 +98,7 @@ export class FakeGitHubRepositoryPort {
     this.maybeFail('readFileAtCommit');
     const snap = this.declarations.get(`${repositoryId}@${commitSha}`);
     if (!snap || snap.path !== fixedPath) { const e = new Error('PROJECT_DECLARATION_MISSING'); e.code = 'PROJECT_DECLARATION_MISSING'; throw e; }
-    return snap;
+    return structuredClone(snap);
   }
   getLatestCommitSha(repositoryId, handle) {
     this.reads.getLatestCommitSha += 1;
@@ -121,7 +121,7 @@ export class FakeGitHubRepositoryPort {
       }
       return existing;
     }
-    this.declarations.set(key, Object.freeze({ ...snap }));
+    this.declarations.set(key, structuredClone(snap));
     if (advanceHead) this.branchHeads.set(repositoryId, commitSha);
     return snap;
   }
@@ -133,8 +133,9 @@ export class FakeGitHubRepositoryPort {
 export function createFakeGitHubRepositoryPort(options) { return new FakeGitHubRepositoryPort(options); }
 
 export class FakeCatalogPublisher {
-  constructor({ fail = false } = {}) {
+  constructor({ fail = false, failWithdraw = false } = {}) {
     this.fail = fail;
+    this.failWithdraw = failWithdraw;
     this.projections = new Map(); // key `${projectId}:${decisionRevision}:${syncRevision}` -> projection
     this.queueCalls = [];
     this.withdrawals = [];
@@ -147,6 +148,7 @@ export class FakeCatalogPublisher {
     return { ok: true, status: 'published', publishedProjectionRevision: `${decisionRevision}:${syncRevision}` };
   }
   withdraw({ projectId, decisionRevision, syncRevision }) {
+    if (this.failWithdraw) return { ok: false, errorCode: 'PROVIDER_UNAVAILABLE' };
     this.withdrawals.push({ projectId, decisionRevision, syncRevision });
     return { ok: true, status: 'withdrawn', projectId };
   }

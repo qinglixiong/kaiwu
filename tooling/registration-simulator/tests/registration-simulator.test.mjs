@@ -56,6 +56,20 @@ function setup(over = {}) {
   };
   return { clock, ids, identity, grant, facts, declaration, tokens, grants, factsByRepo, declarations, branchHeads, expectedInstallations, ports, store, engine, actor, request, submit, run };
 }
+
+const publishCommand = (engine, projectId, overrides = {}) => {
+  const sync = engine.snapshot().syncs.find((s) => s.projectId === projectId);
+  const q = sync ? engine.queuedProjectionFor(projectId, sync.decisionRevision, sync.syncRevision) : null;
+  return {
+    projectId,
+    decisionRevision: sync?.decisionRevision,
+    syncRevision: sync?.syncRevision,
+    projectionDigest: q?.digest ?? '0'.repeat(64),
+    publishOperationId: `op_${projectId}_${sync?.syncRevision ?? 0}`,
+    ...overrides,
+  };
+};
+
 const delivery = (over = {}) => ({
   ...read(path.join(STAGE2, 'webhook-delivery.json')), ...over,
 });
@@ -182,8 +196,9 @@ test('B17. repositoryId 冲突绑定其他 projectId → rejected', () => {
     status: 'verified', createdAt: '2026-12-24T00:00:00Z', updatedAt: '2026-12-24T00:00:00Z', registrationRevision: 'r1',
   });
   const r = s.run().result;
-  assert.equal(r.registration.status, 'rejected');
   assert.equal(r.errorCode, 'REPOSITORY_BINDING_CONFLICT');
+  assert.equal(r.registration.projectId, 'other-project');
+  assert.equal(r.registration.status, 'verified');
 });
 
 test('B18. 同 repositoryId 重复并发请求只产生一个活动 Registration', () => {
@@ -318,7 +333,7 @@ test('C30. 核验过期 → stale，不能沿用 published', () => {
   const s = setup();
   s.run();
   const reg = s.store.list()[0];
-  s.engine.publishCatalogSync({ projectId: reg.projectId });
+  s.engine.publishCatalogSync(publishCommand(s.engine, reg.projectId));
   assert.equal(s.engine.snapshot().syncs[0].status, 'published');
   const ev = s.engine.applyEvent({ event: 'verified_fact_expired', verified: true, registrationId: reg.registrationId });
   assert.equal(ev.registration.status, 'stale');
@@ -356,12 +371,15 @@ test('D33. 相同 Idempotency-Key + 相同请求返回同一 intent', () => {
   assert.equal(s.engine.snapshot().registrations.length, 1);
 });
 
-test('D34. 相同 key + 不同请求体返回 IDEMPOTENCY_KEY_REUSED', () => {
+test('D34. 相同 key + 不同请求体或不同身份均拒绝', () => {
   const s = setup();
   const first = s.submit({ idempotencyKey: 'same-key' });
   assert.equal(first.error, undefined);
-  const second = s.submit({ idempotencyKey: 'same-key', request: { ...s.request, extraField: 'different-body' } });
-  assert.equal(second.error.code, 'IDEMPOTENCY_KEY_REUSED');
+  const badBody = s.submit({ idempotencyKey: 'same-key', request: { ...s.request, extraField: 'different-body' } });
+  assert.equal(badBody.error.code, 'PROJECT_DECLARATION_INVALID');
+  s.tokens.set('oidc-handle-diff', { ...s.identity, jti: 'jti-diff-identity' });
+  const diffIdentity = s.submit({ idempotencyKey: 'same-key', tokenHandle: 'oidc-handle-diff' });
+  assert.equal(diffIdentity.error.code, 'IDEMPOTENCY_KEY_REUSED');
 });
 
 test('D35. transient failure 按注入 clock 退避重试且次数有界', () => {
@@ -451,7 +469,7 @@ test('D41. Catalog publish 失败只影响 CatalogSync，不回滚合法 Registr
   s.run();
   const reg = s.store.list()[0];
   assert.equal(reg.status, 'verified');
-  const r = s.engine.publishCatalogSync({ projectId: reg.projectId });
+  const r = s.engine.publishCatalogSync(publishCommand(s.engine, reg.projectId));
   assert.equal(r.sync.status, 'retrying');
   assert.equal(r.sync.lastErrorCode, 'PROVIDER_UNAVAILABLE');
   assert.equal(s.store.list()[0].status, 'verified');
@@ -527,7 +545,7 @@ test('F01. revoked 后调用 publish：不得 published，publisher.queue 未调
   s.run();
   const reg = s.store.list()[0];
   s.engine.withdraw({ registrationId: reg.registrationId, expectedRevision: reg.registrationRevision, actor: s.actor });
-  const r = s.engine.publishCatalogSync({ projectId: reg.projectId });
+  const r = s.engine.publishCatalogSync(publishCommand(s.engine, reg.projectId));
   assert.equal(r.errorCode, 'STALE_PUBLISH_RESULT');
   assert.equal(s.ports.publisher.queueCalls.length, 0);
   assert.equal(s.engine.snapshot().syncs[0].status, 'withdrawn');
@@ -552,9 +570,9 @@ test('F03. 新 decision revision queued 后发布：仅匹配当前 revision 的
   const s = setup();
   s.run();
   const sync = s.engine.snapshot().syncs[0];
-  const stale = s.engine.publishCatalogSync({ projectId: 'demo-public', decisionRevision: 'stale-rev', syncRevision: sync.syncRevision });
+  const stale = s.engine.publishCatalogSync(publishCommand(s.engine, 'demo-public', { decisionRevision: 'stale-rev' }));
   assert.equal(stale.errorCode, 'STALE_PUBLISH_RESULT');
-  const ok = s.engine.publishCatalogSync({ projectId: 'demo-public', decisionRevision: sync.decisionRevision, syncRevision: sync.syncRevision });
+  const ok = s.engine.publishCatalogSync(publishCommand(s.engine, 'demo-public'));
   assert.equal(ok.sync.status, 'published');
   assert.equal(s.ports.publisher.queueCalls.length, 1);
   assert.equal(s.ports.publisher.queueCalls[0].decisionRevision, sync.decisionRevision);
@@ -572,7 +590,7 @@ test('F04. stale/suspended/archived Registration 发布全部 fail closed', () =
       s.ports.repo.setFacts(1001, { ...s.facts, archived: true });
       s.engine.reverify({ registrationId: reg.registrationId, actor: s.actor });
     }
-    const r = s.engine.publishCatalogSync({ projectId: reg.projectId });
+    const r = s.engine.publishCatalogSync(publishCommand(s.engine, reg.projectId));
     assert.equal(r.errorCode, 'STALE_PUBLISH_RESULT', kind);
     assert.equal(s.ports.publisher.queueCalls.length, 0, kind);
   }
@@ -771,9 +789,9 @@ test('F22. eligible 项目公开投影：只含 allowlist 字段', () => {
   const s = setup();
   s.run();
   const sync = s.engine.snapshot().syncs[0];
-  s.engine.publishCatalogSync({ projectId: 'demo-public', decisionRevision: sync.decisionRevision, syncRevision: sync.syncRevision });
+  s.engine.publishCatalogSync(publishCommand(s.engine, 'demo-public'));
   const projection = s.ports.publisher.projections.get(`demo-public:${sync.decisionRevision}:${sync.syncRevision}`);
-  assert.deepEqual(Object.keys(projection).sort(), ['lastVerifiedAt', 'license', 'name', 'platform', 'projectId', 'repositoryUrl', 'summary']);
+  assert.deepEqual(Object.keys(projection).sort(), ['lastVerifiedAt', 'license', 'licenseEvidenceStatus', 'name', 'platform', 'projectId', 'repositoryUrl', 'summary']);
   assert.equal(projection.repositoryUrl, `https://github.com/${s.facts.canonicalFullName}`);
 });
 
@@ -813,9 +831,8 @@ test('F26. 嵌套 JSON 键顺序不同、语义相同：canonical request hash �
   const s = setup();
   const bodyA = { schemaVersion: 'kaiwu.registration-intent-request/1', declarationPath: 'kaiwu.project.json', requestedOperation: 'register_or_refresh' };
   const bodyB = { requestedOperation: 'register_or_refresh', declarationPath: 'kaiwu.project.json', schemaVersion: 'kaiwu.registration-intent-request/1' };
-  s.tokens.set('oidc-handle-2', { ...s.identity, jti: 'jti-canonical-2' });
   const a = s.submit({ request: bodyA, idempotencyKey: 'canon-key' });
-  const b = s.submit({ request: bodyB, idempotencyKey: 'canon-key', tokenHandle: 'oidc-handle-2' });
+  const b = s.submit({ request: bodyB, idempotencyKey: 'canon-key' });
   assert.equal(a.intentId, b.intentId);
 });
 
@@ -829,4 +846,192 @@ test('状态转换表覆盖：允许转换通过、禁止转换拒绝、revoked 
     assert.throws(() => assertTransition(forbidden[0], forbidden[1]), /INVALID_TRANSITION/, forbidden.join('->'));
   }
   assert.deepEqual(ALLOWED_TRANSITIONS.revoked, []);
+});
+
+/* ---------- 阶段 2.0.2：G01–G14 并发安全与验收闭环 ---------- */
+
+test('G01. lease 执行期间过期、B 接管、A 迟到成功提交被拒绝', () => {
+  const s = setup();
+  const intent = s.submit();
+  s.engine.processIntent({ intentId: intent.intentId });
+  const reg = s.store.list()[0];
+  s.clock.advance(60);
+  const leaseA = s.store.claimVerification(reg.registrationId, 'worker-A', s.clock.nowIso(), 30, 'task-A');
+  // A 在 barrier 处暂停（模拟执行中）
+  s.engine.reverify({ registrationId: reg.registrationId, actor: s.actor, workerId: 'worker-A' });
+  s.clock.advance(60);
+  const leaseB = s.store.claimVerification(reg.registrationId, 'worker-B', s.clock.nowIso(), 60, 'task-B');
+  assert.equal(leaseB.fencingRevision, leaseA.fencingRevision + 1);
+  const resultB = s.engine.completeVerificationWithLease({
+    registrationId: reg.registrationId, workerId: 'worker-B', leaseId: leaseB.leaseId,
+    fencingRevision: leaseB.fencingRevision,
+  });
+  assert.equal(resultB.registration.status, 'verified');
+  const lateA = s.engine.completeVerificationWithLease({
+    registrationId: reg.registrationId, workerId: 'worker-A', leaseId: leaseA.leaseId,
+    fencingRevision: leaseA.fencingRevision,
+  });
+  assert.equal(lateA.errorCode, 'REVISION_CONFLICT');
+  assert.equal(lateA.error, 'LEASE_FENCED');
+  assert.equal(s.store.list()[0].registrationRevision, resultB.registration.registrationRevision);
+});
+
+test('G02. lease 到期但尚未被接管，旧 worker 提交仍拒绝', () => {
+  const s = setup();
+  s.run();
+  const reg = s.store.list()[0];
+  s.clock.advance(60);
+  const leaseA = s.store.claimVerification(reg.registrationId, 'worker-A', s.clock.nowIso(), 30, 'task-A');
+  s.clock.advance(60);
+  const late = s.engine.completeVerificationWithLease({
+    registrationId: reg.registrationId, workerId: 'worker-A', leaseId: leaseA.leaseId,
+    fencingRevision: leaseA.fencingRevision,
+  });
+  assert.equal(late.errorCode, 'REVISION_CONFLICT');
+  assert.equal(s.store.getActiveLease(reg.registrationId).leaseId, leaseA.leaseId);
+});
+
+test('G03. 发布命令缺 decisionRevision/syncRevision/projectionDigest 时拒绝', () => {
+  const s = setup();
+  s.run();
+  const full = publishCommand(s.engine, 'demo-public');
+  for (const key of ['decisionRevision', 'syncRevision', 'projectionDigest', 'publishOperationId']) {
+    const cmd = { ...full };
+    delete cmd[key];
+    assert.equal(s.engine.publishCatalogSync(cmd).errorCode, 'INVALID_PUBLISH_COMMAND', key);
+  }
+  assert.equal(s.ports.publisher.queueCalls.length, 0);
+});
+
+test('G04. 发布任务 projection snapshot 被调用方修改时仍发布原摘要或拒绝', () => {
+  const s = setup();
+  s.run();
+  const cmd = publishCommand(s.engine, 'demo-public');
+  const q = s.engine.queuedProjectionFor('demo-public', cmd.decisionRevision, cmd.syncRevision);
+  q.projection.name = 'TAMPERED_BY_CALLER';
+  const ok = s.engine.publishCatalogSync(cmd);
+  assert.equal(ok.sync.status, 'published');
+  const queued = s.engine.queuedProjectionFor('demo-public', cmd.decisionRevision, cmd.syncRevision);
+  assert.notEqual(queued.projection.name, 'TAMPERED_BY_CALLER');
+  assert.equal(s.ports.publisher.queueCalls[0].projection.name, 'Kaiwu Public Reference Fixture');
+  const tamperedDigest = s.engine.publishCatalogSync({ ...cmd, projectionDigest: 'f'.repeat(64) });
+  assert.equal(tamperedDigest.errorCode, 'STALE_PUBLISH_RESULT');
+});
+
+test('G05. 核验到期但过期事件未执行，发布被拒绝', () => {
+  const s = setup();
+  s.run();
+  const cmd = publishCommand(s.engine, 'demo-public');
+  // 推进到 expiresAt 之后但不投递 verified_fact_expired
+  s.clock.advance(40 * 24 * 3600);
+  const r = s.engine.publishCatalogSync(cmd);
+  assert.equal(r.errorCode, 'STALE_PUBLISH_RESULT');
+  assert.equal(s.ports.publisher.queueCalls.length, 0);
+});
+
+test('G06. 幂等 key 命中但 OIDC 身份无效，拒绝', () => {
+  const s = setup();
+  s.submit({ idempotencyKey: 'k-valid' });
+  s.tokens.set('bad-token', { ...s.identity, iss: 'https://evil.example' });
+  const r = s.submit({ idempotencyKey: 'k-valid', tokenHandle: 'bad-token' });
+  assert.equal(r.error.code, 'OIDC_ISSUER_MISMATCH');
+  const expired = s.submit({ idempotencyKey: 'k-valid', tokenHandle: 'missing-handle' });
+  assert.equal(expired.error.code, 'OIDC_INVALID');
+});
+
+test('G07. OIDC 字段分别合法但交叉指向不同 repository/owner/ref/workflow，拒绝', () => {
+  const s = setup({ identity: { workflow_ref: 'qinglixiong/kaiwu-fixture-public/.github/workflows/register.yml@refs/heads/other' } });
+  assert.ok(['OIDC_SUBJECT_NOT_ALLOWED', 'WORKFLOW_NOT_ALLOWED'].includes(s.submit().error.code));
+  const s2 = setup({ identity: { repository: 'qinglixiong/kaiwu-fixture-private' } });
+  assert.equal(s2.submit().error.code, 'OIDC_SUBJECT_NOT_ALLOWED');
+  const s3 = setup({ identity: { ref: 'refs/heads/main', sub: 'repo:qinglixiong/kaiwu-fixture-public:ref:refs/heads/other' } });
+  assert.equal(s3.submit().error.code, 'OIDC_SUBJECT_NOT_ALLOWED');
+});
+
+test('G08. rejected Intent 重复处理无副作用', () => {
+  const s = setup();
+  s.declarations.delete(`${s.identity.repository_id}@${s.identity.sha}`);
+  const intent = s.submit();
+  const first = s.engine.processIntent({ intentId: intent.intentId });
+  assert.equal(first.errorCode, 'PROJECT_DECLARATION_MISSING');
+  const attempts = s.engine.snapshot().attempts.length;
+  const reads = s.ports.repo.reads.readFileAtCommit;
+  const second = s.engine.processIntent({ intentId: intent.intentId });
+  assert.equal(second.idempotentReplay, true);
+  assert.equal(s.engine.snapshot().attempts.length, attempts);
+  assert.equal(s.ports.repo.reads.readFileAtCommit, reads);
+});
+
+test('G09. revoked Registration 新 Intent 被拒绝，不产生 succeeded', () => {
+  const s = setup();
+  const first = s.run().intent;
+  const reg = s.store.list()[0];
+  s.engine.withdraw({ registrationId: reg.registrationId, expectedRevision: reg.registrationRevision, actor: s.actor });
+  s.tokens.set('new-token', { ...s.identity, jti: 'jti-after-revoke' });
+  const second = s.submit({ idempotencyKey: 'new-key', tokenHandle: 'new-token' });
+  assert.equal(second.terminal, true);
+  assert.equal(second.errorCode, 'REGISTRATION_REVOKED');
+  assert.equal(first.error, undefined);
+  assert.equal(s.store.list()[0].status, 'revoked');
+});
+
+test('G10. 合法 projectId 以 pending- 开头仍可正常处理', () => {
+  const s = setup({ declaration: { projectId: 'pending-feature-x' } });
+  const r = s.run().result;
+  assert.equal(r.registration.status, 'verified');
+  assert.equal(r.registration.projectId, 'pending-feature-x');
+  assert.equal(r.registration.bindingStatus, 'bound');
+});
+
+test('G11. 修改 setDeclaration 原始输入对象不影响已保存 commit', () => {
+  const s = setup();
+  const snap = { path: FIXED_DECLARATION_PATH, commitSha: s.identity.sha, blobSha: 'a'.repeat(40), declaration: { ...s.declaration } };
+  s.ports.repo.setDeclaration(1001, s.identity.sha, snap);
+  snap.declaration.name = 'MUTATED_INPUT';
+  s.run();
+  assert.equal(s.engine.snapshot().registrations.length, 1);
+  assert.equal(s.ports.repo.readFileAtCommit(1001, s.identity.sha, FIXED_DECLARATION_PATH, s.ports.app.createRepositoryScopedToken(9001, 1001)).declaration.name, 'Kaiwu Public Reference Fixture');
+});
+
+test('G12. 修改 readFileAtCommit 返回对象不影响后续读取', () => {
+  const s = setup();
+  const handle = s.ports.app.createRepositoryScopedToken(9001, 1001);
+  const a = s.ports.repo.readFileAtCommit(1001, s.identity.sha, FIXED_DECLARATION_PATH, handle);
+  a.declaration.name = 'MUTATED_OUTPUT';
+  const b = s.ports.repo.readFileAtCommit(1001, s.identity.sha, FIXED_DECLARATION_PATH, handle);
+  assert.notEqual(b.declaration.name, 'MUTATED_OUTPUT');
+});
+
+test('G13. 成功提交任一对象写入失败时所有状态回滚', () => {
+  const s = setup();
+  s.run();
+  const reg = s.store.list()[0];
+  s.clock.advance(60);
+  const lease = s.store.claimVerification(reg.registrationId, 'worker-fault', s.clock.nowIso(), 60, 'task-fault');
+  const activeAttempt = { ...s.engine.snapshot().attempts.find((a) => a.registrationId === reg.registrationId), status: 'running' };
+  s.store.addAttempt(activeAttempt);
+  const before = s.engine.snapshot();
+  assert.throws(() => s.store.commitVerification({
+    registration: { ...reg, status: 'verified', registrationRevision: 'r99' },
+    attempt: { ...activeAttempt, status: 'succeeded' },
+    failAt: 'commit',
+  }, {
+    registrationId: reg.registrationId, workerId: 'worker-fault', leaseId: lease.leaseId,
+    fencingRevision: lease.fencingRevision, expectedRevision: reg.registrationRevision,
+    expectedNextRevision: 'r99', attemptId: activeAttempt.attemptId, nowIso: s.clock.nowIso(),
+  }), /FAULT_INJECTION:commit/);
+  assert.deepEqual(s.engine.snapshot(), before);
+});
+
+test('G14. CI workflow 在 clean checkout 实际执行所有指定套件', () => {
+  const wf = fs.readFileSync(path.resolve(HERE, '../../../.github/workflows/pr-checks.yml'), 'utf8');
+  for (const suite of [
+    'platform/delivery/I01_build/tools/tests/validate-schemas.test.mjs',
+    'platform/tools/tests/uninstall-asset.test.mjs',
+    'tooling/workspace/tests/workspace.test.mjs',
+    'tooling/workspace/tests/autonomy.test.mjs',
+    'tooling/public-catalog/tests/public-catalog.test.mjs',
+    'tooling/registration-simulator/tests/registration-simulator.test.mjs',
+    'platform/quality/J06_scripts/脚本/检查全部.mjs --integration --pr --status',
+  ]) assert.ok(wf.includes(suite), `CI 缺少 ${suite}`);
 });
