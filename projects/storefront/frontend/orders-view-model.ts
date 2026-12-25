@@ -7,6 +7,7 @@ import type { OrderStats, OrdersViewModel } from './types.d.ts';
 
 export interface OrdersOptions {
   readonly statusFilter?: OrderStatus | '';
+  readonly keyword?: string;
   readonly canWrite?: boolean;
   readonly showForm?: boolean;
   readonly editingId?: string;
@@ -24,9 +25,16 @@ export function dateShort(iso: string | undefined | null): string {
   return iso ? String(iso).slice(0, 10) : '—';
 }
 
-export function selectOrders(orders: readonly Order[], statusFilter: OrderStatus | '' = ''): Order[] {
+export function selectOrders(
+  orders: readonly Order[],
+  statusFilter: OrderStatus | '' = '',
+  keyword = '',
+): Order[] {
   const sorted = [...orders].sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
-  return statusFilter ? sorted.filter((row) => row.status === statusFilter) : sorted;
+  const filtered = statusFilter ? sorted.filter((row) => row.status === statusFilter) : sorted;
+  const needle = String(keyword ?? '').trim().toLowerCase();
+  if (!needle) return filtered;
+  return filtered.filter((row) => [row.orderNo, row.customer, row.note].some((field) => String(field ?? '').toLowerCase().includes(needle)));
 }
 
 export function orderStats(orders: readonly Order[]): OrderStats {
@@ -50,14 +58,16 @@ export function validateOrderStatus(status: unknown): string | null {
 
 export function createOrdersViewModel(orders: readonly Order[], options: OrdersOptions = {}): OrdersViewModel {
   const statusFilter = options.statusFilter ?? '';
-  const rows = selectOrders(orders, statusFilter);
+  const keyword = options.keyword ?? '';
+  const rows = selectOrders(orders, statusFilter, keyword);
   const editing = options.editingId ? rows.find((row) => row.id === options.editingId) ?? null : null;
   const canWrite = options.canWrite ?? false;
   return {
     title: CONSTANTS.ORDERS_TITLE,
-    description: '订单增删改、状态流转与金额汇总。',
+    description: '订单增删改、状态流转与筛选；可按客户、订单号或备注搜索。',
     orders: rows,
     statusFilter,
+    keyword,
     stats: orderStats(rows),
     canWrite,
     showForm: canWrite && Boolean(options.showForm || editing),

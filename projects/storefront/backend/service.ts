@@ -66,9 +66,12 @@ export async function removeProduct(store: Store, input: unknown): Promise<SaveD
 export async function listOrders(store: Store, query: URLSearchParams): Promise<Order[]> {
   const status = trim(query.get('status'));
   if (status && !orderStatuses.includes(status as OrderStatus)) throw validationFailed('无效的订单状态');
+  const keyword = trim(query.get('q')).toLowerCase();
   const rows = await store.listOrders();
   const sorted = rows.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
-  return status ? sorted.filter((row) => row.status === status) : sorted;
+  const filtered = status ? sorted.filter((row) => row.status === status) : sorted;
+  if (!keyword) return filtered;
+  return filtered.filter((row) => [row.orderNo, row.customer, row.note].some((field) => String(field ?? '').toLowerCase().includes(keyword)));
 }
 
 export async function saveOrder(store: Store, input: unknown): Promise<SaveData> {

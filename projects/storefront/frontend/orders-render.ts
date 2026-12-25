@@ -81,12 +81,13 @@ function renderRow(row: Order, canWrite: boolean): string {
 
 export function renderOrdersPage(model: OrdersViewModel): string {
   const stats = `<div class="stats">
-    <div class="stat"><span>订单数</span><strong>${model.stats.total}</strong><small>${model.statusFilter ? `筛选：${escapeHtml(model.statusFilter)}` : '全部状态'}</small></div>
+    <div class="stat"><span>订单数</span><strong>${model.stats.total}</strong><small>${model.statusFilter || model.keyword ? `筛选：${escapeHtml([model.statusFilter, model.keyword].filter(Boolean).join(' / '))}` : '全部订单'}</small></div>
     <div class="stat"><span>已支付金额</span><strong>${escapeHtml(money(model.stats.paidAmount))}</strong><small>${model.stats.paidCount} 笔</small></div>
     <div class="stat"><span>待支付</span><strong>${model.stats.pending}</strong><small>需要跟进</small></div>
     <div class="stat"><span>平均客单</span><strong>${escapeHtml(money(model.stats.averageAmount))}</strong><small>筛选范围内</small></div>
   </div>`;
   const filters = `<form id="orders-filter" class="filters">
+    <input name="q" value="${escapeHtml(model.keyword)}" placeholder="客户 / 订单号 / 备注" aria-label="订单搜索">
     <select name="status" aria-label="订单状态"><option value="">全部状态</option>${CONSTANTS.ORDER_STATUSES
       .map((status) => `<option value="${escapeHtml(status)}"${model.statusFilter === status ? ' selected' : ''}>${escapeHtml(status)}</option>`)
       .join('')}</select>

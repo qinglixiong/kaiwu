@@ -37,6 +37,7 @@ export interface OrdersViewModel {
   readonly description: string;
   readonly orders: readonly Order[];
   readonly statusFilter: OrderStatus | '';
+  readonly keyword: string;
   readonly stats: OrderStats;
   readonly canWrite: boolean;
   readonly showForm: boolean;

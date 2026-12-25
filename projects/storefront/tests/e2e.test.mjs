@@ -152,6 +152,12 @@ test('独立启动与端到端冒烟：页面 / API / CRUD / 筛选 / 权限 / �
     });
     assert.equal(order.body.data.row.amount, 88.5);
     const orderId = order.body.data.row.id;
+    const byCustomer = await admin.request(`${constants.ORDERS_LIST_PATH}?q=${encodeURIComponent('端到端')}`);
+    assert.equal(byCustomer.body.data.rows.length, 1);
+    assert.equal(byCustomer.body.data.rows[0].orderNo, 'SO-E2E-1');
+    const byOrderNo = await admin.request(`${constants.ORDERS_LIST_PATH}?q=${encodeURIComponent('SO-E2E')}`);
+    assert.equal(byOrderNo.body.data.rows[0].id, orderId);
+    assert.equal((await admin.request(`${constants.ORDERS_LIST_PATH}?q=${encodeURIComponent('端到端')}&status=${encodeURIComponent('已支付')}`)).body.data.rows.length, 0);
     const flow = await admin.request(constants.ORDERS_STATUS_PATH, {
       method: 'POST', withCsrf: true, body: { id: orderId, status: '已支付' },
     });

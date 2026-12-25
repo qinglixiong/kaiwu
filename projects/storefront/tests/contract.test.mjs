@@ -55,8 +55,13 @@ test('前端视图模型与渲染为纯函数，业务行为与旧 storefront �
   assert.ok(!catalogRender.renderCatalogPage(catalogVm.createCatalogViewModel(products)).includes('新建商品'));
 
   const orders = structuredClone(seed.orders);
+  assert.equal(ordersVm.selectOrders(orders, '', '黔北').length, 1);
+  assert.equal(ordersVm.selectOrders(orders, '已支付', '黔北').length, 1);
+  assert.equal(ordersVm.selectOrders(orders, '待支付', '黔北').length, 0);
   const ordersModel = ordersVm.createOrdersViewModel(orders, { statusFilter: '已支付' });
   assert.equal(ordersModel.orders.length, 2);
+  assert.equal(ordersModel.keyword, '');
+  assert.equal(ordersVm.createOrdersViewModel(orders, { keyword: '黔北' }).orders.length, 1);
   assert.equal(ordersModel.stats.pending, 0);
   assert.equal(ordersModel.stats.paidAmount, 1999 + 2898);
   assert.equal(ordersVm.dateShort('2026-12-01T09:00:00.000Z'), '2026-12-01');
@@ -65,6 +70,8 @@ test('前端视图模型与渲染为纯函数，业务行为与旧 storefront �
   const ordersHtml = ordersRender.renderOrdersPage(ordersVm.createOrdersViewModel(orders, { canWrite: true }));
   assert.ok(ordersHtml.includes('SO20261208002'));
   assert.ok(ordersHtml.includes('改状态'));
+  assert.ok(ordersHtml.includes('name="q"'));
+  assert.ok(ordersRender.renderOrdersPage(ordersVm.createOrdersViewModel(orders, { keyword: '黔北' })).includes('黔北建材'));
   assert.ok(ordersHtml.includes('&lt;script&gt;') === false);
   const xssModel = ordersVm.createOrdersViewModel([
     { ...orders[0], customer: '<script>alert(1)</script>' },

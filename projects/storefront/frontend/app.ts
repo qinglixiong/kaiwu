@@ -72,6 +72,7 @@ function paint(): void {
   const page = isOrders
     ? renderOrdersPage(createOrdersViewModel(state.orders, {
         statusFilter: state.ordersUi.statusFilter as OrderStatus | '',
+        keyword: state.ordersUi.keyword,
         canWrite: state.user?.role === 'admin',
         showForm: state.ordersUi.showForm,
         editingId: state.ordersUi.editingId,
@@ -108,6 +109,7 @@ async function reload(): Promise<void> {
   if (state.catalog.keyword) catalogQuery.set('q', state.catalog.keyword);
   const ordersQuery = new URLSearchParams();
   if (state.ordersUi.statusFilter) ordersQuery.set('status', state.ordersUi.statusFilter);
+  if (state.ordersUi.keyword) ordersQuery.set('q', state.ordersUi.keyword);
   const [products, orders] = await Promise.all([
     api<{ rows: Product[] }>(`${CONSTANTS.PRODUCTS_LIST_PATH}?${catalogQuery}`, 'GET'),
     api<{ rows: Order[] }>(`${CONSTANTS.ORDERS_LIST_PATH}?${ordersQuery}`, 'GET'),
@@ -151,7 +153,9 @@ async function handleSubmit(event: EventLike): Promise<void> {
   }
   if (target.matches?.('#orders-filter')) {
     event.preventDefault();
-    state.ordersUi.statusFilter = formObject(target as unknown as ElementLike).status ?? '';
+    const fields = formObject(target as unknown as ElementLike);
+    state.ordersUi.statusFilter = fields.status ?? '';
+    state.ordersUi.keyword = fields.q ?? '';
     state.ordersUi.error = null;
     await reload();
     return;
