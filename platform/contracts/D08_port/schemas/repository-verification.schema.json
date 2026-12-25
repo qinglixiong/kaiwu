@@ -103,24 +103,5 @@
       "type": "string",
       "pattern": "^[a-f0-9]{64}$"
     }
-  },
-  "allOf": [
-    {
-      "if": {
-        "properties": {
-          "licenseEvidenceStatus": {
-            "const": "verified"
-          }
-        },
-        "required": [
-          "licenseEvidenceStatus"
-        ]
-      },
-      "then": {
-        "required": [
-          "licenseSpdx"
-        ]
-      }
-    }
-  ]
+  }
 }
