@@ -243,9 +243,10 @@ export function renderSystemCatalogInfo(system, idx) {
     lines.push('  tags:');
     for (const t of m.tags) lines.push(`    - ${q(t)}`);
   }
-  if (m.annotations && Object.keys(m.annotations).length) {
+  const annotations = { ...(m.annotations || {}), 'kaiwu.dev/legacy-inventory': 'true', 'kaiwu.dev/not-target-architecture': 'true' };
+  if (Object.keys(annotations).length) {
     lines.push('  annotations:');
-    for (const [k, v] of Object.entries(m.annotations)) lines.push(`    ${q(k)}: ${q(v)}`);
+    for (const [k, v] of Object.entries(annotations)) lines.push(`    ${q(k)}: ${q(v)}`);
   }
   lines.push('spec:');
   lines.push(`  owner: ${q(sp.owner)}`);
