@@ -17,6 +17,9 @@ export const SCHEMA_NAMES = [
   'manifest', 'use-case', 'entity', 'policy',
   'kaiwu-project', 'asset', 'catalog', 'kaiwu-assets-lock', 'provenance',
   'repository-verification', 'project-registration', 'publication-decision',
+  'workflow-identity', 'registration-intent-request', 'registration-intent-response',
+  'registration-status', 'verification-attempt', 'catalog-sync', 'api-error',
+  'github-installation-grant', 'repository-facts', 'webhook-delivery',
 ];
 export const DRAFT = 'https://json-schema.org/draft/2020-12/schema';
 
@@ -275,6 +278,18 @@ export function runCi() {
     registrations: validateTrustDir('registrations', 'project-registration'),
     verifications: validateTrustDir('verifications', 'repository-verification'),
   };
+  /* 阶段 2.0：10 份机器可读契约正例 fixtures（负例/边界在模拟器测试中验证） */
+  const stage2Dir = path.join(dp, 'stage2');
+  const stage2Schemas = SCHEMA_NAMES.slice(-10);
+  if (!fs.existsSync(stage2Dir)) errors.push(`缺失阶段 2.0 fixtures 目录：developer-platform/stage2`);
+  else {
+    for (const name of stage2Schemas) {
+      const file = path.join(stage2Dir, `${name}.json`);
+      if (!fs.existsSync(file)) { errors.push(`缺失阶段 2.0 fixture：stage2/${name}.json`); continue; }
+      const inst = readFixture(path.join('developer-platform', 'stage2', `${name}.json`));
+      for (const e of validate(inst, defs[name], `stage2/${name}.json`)) errors.push(e);
+    }
+  }
   const builder = path.resolve(HERE, '../../../../tooling/public-catalog/build.mjs');
   if (!fs.existsSync(builder)) errors.push('缺失公共目录构建器：tooling/public-catalog/build.mjs');
   else {

@@ -474,6 +474,7 @@
     "AGENTS.md",
     "governance/J02_docs/承载点登记.json",
     "governance/J02_docs/阶段1.1.1-公共发布数据完整性修正设计.md",
-    "governance/J02_docs/阶段1.1.2-仓库所有权变更端到端核验修正设计.md"
+    "governance/J02_docs/阶段1.1.2-仓库所有权变更端到端核验修正设计.md",
+    "governance/J02_docs/阶段2.0-项目自动登记最小闭环详细设计.md"
   ]
 }

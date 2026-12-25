@@ -1,0 +1,15 @@
+{
+  "iss": "https://token.actions.githubusercontent.com",
+  "aud": "kaiwu-control-center-fixture",
+  "sub": "repo:qinglixiong/kaiwu-fixture-public:ref:refs/heads/main",
+  "repository": "qinglixiong/kaiwu-fixture-public",
+  "repository_id": 1001,
+  "repository_owner_id": 2001,
+  "ref": "refs/heads/main",
+  "sha": "f2eaae8f896b83d2291ca59b6b226039eaa7781d",
+  "workflow_ref": "qinglixiong/kaiwu-fixture-public/.github/workflows/register.yml@refs/heads/main",
+  "iat": 1798156800,
+  "nbf": 1798156800,
+  "exp": 1798157100,
+  "jti": "jti-fixture-001"
+}

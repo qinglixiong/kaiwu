@@ -21,6 +21,9 @@ test('D08_port Schema（含开发者平台契约）均通过自身合法性校�
     'manifest', 'use-case', 'entity', 'policy',
     'kaiwu-project', 'asset', 'catalog', 'kaiwu-assets-lock', 'provenance',
     'repository-verification', 'project-registration', 'publication-decision',
+    'workflow-identity', 'registration-intent-request', 'registration-intent-response',
+    'registration-status', 'verification-attempt', 'catalog-sync', 'api-error',
+    'github-installation-grant', 'repository-facts', 'webhook-delivery',
   ]);
   for (const name of SCHEMA_NAMES) {
     const schema = loadSchema(name);

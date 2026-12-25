@@ -1,6 +1,6 @@
 # 公共发现目录最小构建（阶段 1.1 信任边界）
 
-对应首席架构师裁决的《阶段 1.1：公共发布信任边界详细设计》（`platform/governance/J02_docs/阶段1.1-公共发布信任边界详细设计.md`）与架构基线《Kaiwu开发者平台与ControlCenter目标架构.md》。本工具只做静态公共发现面与契约，不建 Control Center、不接真实仓库、不部署生产。
+对应首席架构师裁决的《阶段 1.1：公共发布信任边界详细设计》（`platform/governance/J02_docs/阶段1.1-公共发布信任边界详细设计.md`）与架构基线《Kaiwu开发者平台与ControlCenter目标架构.md》。本工具只做静态公共发现面与契约，不建 Control Center、不接真实仓库、不部署生产。阶段 2.0 登记最小闭环契约与确定性模拟器见 `tooling/registration-simulator/README.md` 与 `platform/governance/J02_docs/阶段2.0-项目自动登记最小闭环详细设计.md`。
 
 ## 四类数据与信任边界
 

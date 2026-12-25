@@ -1,0 +1,9 @@
+{
+  "attemptId": "att_fixture_001",
+  "registrationId": "reg_fixture_001",
+  "attemptNumber": 1,
+  "status": "succeeded",
+  "startedAt": "2026-12-25T00:00:00Z",
+  "finishedAt": "2026-12-25T00:00:01Z",
+  "verificationRevision": "v1"
+}

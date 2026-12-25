@@ -1,0 +1,5 @@
+{
+  "schemaVersion": "kaiwu.registration-intent-request/1",
+  "declarationPath": "kaiwu.project.json",
+  "requestedOperation": "register_or_refresh"
+}
