@@ -1,3 +1,7 @@
+> **状态更新（2026-12-26）：superseded in part by ADR-0070.** 本 ADR 中关于内化资产来源、保真存档和去框架/多宿主边界的历史背景仍可参考；“统一 MJS 栈”不再是有效语言约束。新代码按 ADR-0070 TypeScript-first / ESM-first 执行。现有 MJS 不要求机械改名，按职责、风险和消费者分批迁移。
+
+---
+
 # ADR-0010 · 无头项目全量内化：统一 .mjs 栈 + absorbed 保真存档区
 
 - 状态：accepted
