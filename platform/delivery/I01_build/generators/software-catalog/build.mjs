@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// software-catalog：把平台软件目录正本 catalog.json 投影成 目录.md、entries/<system>.md，以及每个 System 门牌 README.md + catalog-info.yaml。
-//   node build.mjs          重建（目录.md、entries/*.md、platform/<system>/{README.md,catalog-info.yaml}）
-//   node build.mjs --check  只比对：缺失或过期即退出 1
-// 口径：软件目录（Backstage Software Catalog 实体模型：Domain / System / Component / API）。
-//   catalog.json 是唯一正本，目录.md 与 entries/ 是投影，不手改；改边界先改正本再重跑。
+// software-catalog：将历史 15 System / 83 Layer 迁移数据投影为只读兼容目录与 Backstage legacy annotations。
+//   node build.mjs          重建历史投影（目录.md、entries/*.md、platform/<system>/{README.md,catalog-info.yaml}）
+//   node build.mjs --check  校验历史投影是否与 catalog.json 一致
+// 口径：LEGACY-ONLY。catalog.json 只是旧目录映射的历史数据源，不是当前架构、能力边界或新产品选型的权威。
+//   新能力以 ADR-0071、capability manifest、公开契约与 provenance 资产目录为准；不得新增 System/Layer 或 #层码依赖。
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
