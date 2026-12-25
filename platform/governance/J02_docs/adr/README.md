@@ -4,7 +4,7 @@
 > 状态取值：proposed（提议）／accepted（生效）／deprecated（不再推荐）／superseded（被新 ADR 取代）。
 > 编号 0019–0025 为历史预留未成文，按编号稳定原则不补号、不复用。
 
-共 63 条（当前分支；`ADR-0064` 仅存在于未合入的 PR #1 分支，不在此列。当前目标架构已由 ADR-0071 accepted；ADR-0065/0069 已 superseded；ADR-0070 接受 TypeScript-first / ESM-first）：
+共 64 条（当前分支；`ADR-0064` 仅存在于未合入的 PR #1 分支，不在此列。当前目标架构已由 ADR-0071 accepted；ADR-0065/0069 已 superseded；ADR-0070 接受 TypeScript-first / ESM-first）：
 
 | 编号 | 标题 | 状态 | 日期 |
 |---|---|---|---|
@@ -72,3 +72,4 @@
 
 | [ADR-0070](ADR-0070-TypeScript-First与ESM-First语言决策.md) | TypeScript-First、ESM-First 与历史 MJS-only 决策退役 | accepted | 2026-12-26 |
 | [ADR-0071](ADR-0071-Kaiwu项目自治能力资产化与AI-Native目标架构.md) | Kaiwu 项目自治、能力资产化与 AI-Native 软件生产架构 | accepted | 2026-12-26 |
+| [ADR-0072](ADR-0072-Node26与TypeScript71工程基线.md) | Node 26 Active LTS 与 TypeScript 7.1 工程基线 | accepted | 2026-12-26 |
