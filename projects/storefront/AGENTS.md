@@ -2,6 +2,8 @@
 
 ---
 
+> **TypeScript 验证状态**：本项目的业务源码主要为 TypeScript；当前 build.mjs 使用 Node stripTypeScriptTypes 生成运行产物，但该操作不执行静态类型检查。当前 package.json 尚未配置 tsc typecheck 与本地 TypeScript 依赖，因此不得声称 TypeScript 类型检查已通过。纳入下一批迁移时，补充本地锁定的 TypeScript 编译器、tsconfig、typecheck 命令和 clean-checkout CI。MJS 的 build/server/check/test 入口可作为薄工具保留。
+
 # AGENTS.md · storefront（商城前台）
 
 > 项目级 AI 入口。进入本项目先读本文件；跨项目/平台规则只在触发时再读根 `AGENTS.md`。
