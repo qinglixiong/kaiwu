@@ -38,8 +38,10 @@ Kaiwu 的文档不是代码旁边的附属说明。它们是 AI 理解平台、�
 该基线目录树包含：
 
 - 全仓约 3,031 个跟踪文件；
-- 非 archive 目录下约 380 份 Markdown/MDX/RST/TXT 文档；
-- `platform/governance/` 下约 142 份非归档 Markdown 文档；
+- 当前分支清点：约 380 份位于根级 `archive/` 之外的 Markdown/MDX/RST/TXT 文档；该数包含 `platform/governance/archive/` 中的历史资料，不能称为 380 份现行文档。
+- 当前分支有 152 份未归入 `platform/governance/archive/` 的治理 Markdown 文件，其中包含历史 evidence 和已标记为 archived 的 Skill references；它们不全部是规范正文。
+- 当前分支另有 74 份治理目录之外的 Markdown/文本文档，包含项目 README、能力资产副本 README 和工具说明。
+- 根级 `archive/` 及 `platform/governance/archive/` 的历史资料不纳入现行上下文；只有确认仍有代码消费者时才按迁移证据读取。
 - 其中包括约 65 份 ADR 和约 50 份工作流、Skill、参考资料及模板文档。
 
 这些数字是审查起点，不是质量指标。迁移过程中如发现遗漏、重复、生成物或额外文档，必须补入清单。
