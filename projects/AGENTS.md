@@ -14,6 +14,7 @@
 - 这些项目是参考/演示/验证资产，不提供生产 SLA、真实身份、密钥运营、备份恢复或安全审计保证。
 - 演示账号、固定密码和本地数据仅用于本地验证；不得部署到公开生产环境或接入真实用户数据。
 - `assets/` 内 README 和 manifest 是该产品已复制能力的本地版本快照，遵循其 provenance/版本，不是平台当前唯一规范；平台源以 `platform/frontend|backend|public/` 对应能力包为准。
+- `assets/project-gate/` 若仍存在，属于旧 `project-gate 0.1.2` 固定目录门禁快照；只为兼容历史样例保留。新产品不得安装或升级该版本，现有副本不得静默覆盖。
 - 当前样例多使用 TypeScript 业务源码，但没有统一的静态 typecheck 配置；Node 的 `stripTypeScriptTypes` 仅转译/剥离类型，不等于静态类型检查。
 - `build.mjs`、`server.mjs`、`check.mjs` 和 `.mjs` 测试是存量第一方源码，按 ADR-0073 迁移；不得新增第一方手写 JS/MJS 源码。
 - 各项目 `package.json` 的 Node `>=24` 是当前样例自己的兼容要求，不是 Kaiwu 平台或所有产品的统一生产运行时。
