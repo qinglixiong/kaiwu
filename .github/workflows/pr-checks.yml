@@ -3,6 +3,8 @@
 # Node 版本必须与发布工作流及仓库要求一致（Node 22+，node:sqlite 等能力在 Node 20 不可用）。
 name: PR Checks
 on:
+  push:
+    branches: [architecture/governance-system-reset]
   pull_request:
     branches: [main]
     # edited：PR 描述修改后产生新事件快照，交接回执门禁读取最新 body（重跑旧 run 沿用旧事件快照，不会刷新）
