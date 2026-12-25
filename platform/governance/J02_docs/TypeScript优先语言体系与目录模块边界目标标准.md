@@ -1,4 +1,4 @@
-# Kaiwu TypeScript-First、目录与模块边界目标标准（候选）
+# Kaiwu TypeScript-First、目录与模块边界目标标准
 
 > 状态：proposed / 全局重整专题标准
 > 版本：1.0.0
