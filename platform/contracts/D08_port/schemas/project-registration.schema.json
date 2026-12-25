@@ -27,6 +27,7 @@
     "failureCount": { "type": "integer", "minimum": 0 },
     "suspensionReason": { "type": "string", "minLength": 1 },
     "declarationCommitSha": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "declarationBlobSha": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
     "publicationOptIn": { "type": "boolean" },
     "createdByIdentity": {
       "type": "object",

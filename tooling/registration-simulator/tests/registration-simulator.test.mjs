@@ -28,14 +28,17 @@ function setup(over = {}) {
   const tokens = new Map([['oidc-handle-1', identity]]);
   const grants = new Map([[1001, grant], ...(over.grants ?? [])]);
   const factsByRepo = new Map([[1001, facts], ...(over.factsByRepo ?? [])]);
-  const declarations = new Map([[`${identity.repository_id}@${identity.sha}`, { path: FIXED_DECLARATION_PATH, commitSha: identity.sha, blobSha: newSha40, declaration }]]);
+  const declarations = new Map();
+  const branchHeads = new Map([[identity.repository_id, identity.sha]]);
+  const expectedInstallations = new Map([[1001, grant.installationId]]);
   const ports = {
     clock, idGenerator: ids,
     oidc: createFakeOidcVerifier(tokens),
     app: createFakeGitHubAppPort(grants),
-    repo: createFakeGitHubRepositoryPort({ factsByRepo, declarations, failures: new Map() }),
+    repo: createFakeGitHubRepositoryPort({ factsByRepo, declarations, failures: new Map(), branchHeads, expectedInstallations }),
     publisher: createFakeCatalogPublisher({ fail: Boolean(over.publishFail) }),
   };
+  ports.repo.setDeclaration(identity.repository_id, identity.sha, { path: FIXED_DECLARATION_PATH, commitSha: identity.sha, blobSha: newSha40, declaration });
   const store = over.store ?? createMemoryStore({ instanceId: 'instance-fixture', idGenerator: ids });
   const engine = createRegistrationEngine({ ports, policy: over.policy ?? DEFAULT_POLICY, store });
   const actor = { instanceId: 'instance-fixture', role: 'member' };
@@ -48,10 +51,10 @@ function setup(over = {}) {
   });
   const run = (opt = {}) => {
     const intent = submit(opt);
-    const result = intent.error ? { error: intent.error } : engine.processIntent({ tokenHandle: opt.tokenHandle ?? 'oidc-handle-1' });
+    const result = intent.error ? { error: intent.error } : engine.processIntent({ intentId: intent.intentId });
     return { intent, result, snapshot: engine.snapshot() };
   };
-  return { clock, ids, identity, grant, facts, declaration, tokens, grants, factsByRepo, declarations, ports, store, engine, actor, request, submit, run };
+  return { clock, ids, identity, grant, facts, declaration, tokens, grants, factsByRepo, declarations, branchHeads, expectedInstallations, ports, store, engine, actor, request, submit, run };
 }
 const delivery = (over = {}) => ({
   ...read(path.join(STAGE2, 'webhook-delivery.json')), ...over,
@@ -66,7 +69,7 @@ test('A1. 有效规范化身份可进入后续授权检查', () => {
   assert.equal(intent.error, undefined);
   assert.equal(intent.status, 'pending');
   assert.equal(intent.schemaVersion, 'kaiwu.registration-intent-response/1');
-  const r = s.engine.processIntent({ tokenHandle: 'oidc-handle-1' });
+  const r = s.engine.processIntent({ intentId: intent.intentId });
   assert.equal(r.registration.status, 'verified');
 });
 
@@ -189,7 +192,7 @@ test('B18. 同 repositoryId 重复并发请求只产生一个活动 Registration
   const a = s.submit({ idempotencyKey: 'k1' });
   const b = s.submit({ idempotencyKey: 'k2', tokenHandle: 'oidc-handle-2' });
   assert.equal(a.registrationId, b.registrationId);
-  s.engine.processIntent({ tokenHandle: 'oidc-handle-1' });
+  s.engine.processIntent({ intentId: a.intentId });
   assert.equal(s.store.list().length, 1);
 });
 
@@ -198,7 +201,7 @@ test('B19. 仓库改名且 repoId/ownerId 不变 → canonicalFullName 更新', 
   s.run();
   const renamed = { ...s.facts, canonicalFullName: 'qinglixiong/kaiwu-renamed' };
   s.ports.repo.setFacts(1001, renamed);
-  const ev = s.engine.applyEvent({ event: 'repository_renamed', registrationId: s.store.list()[0].registrationId });
+  const ev = s.engine.applyEvent({ event: 'verified_fact_repository_renamed', verified: true, registrationId: s.store.list()[0].registrationId });
   assert.equal(ev.registration.status, 'verified');
   assert.equal(ev.registration.canonicalFullName, 'qinglixiong/kaiwu-renamed');
 });
@@ -209,7 +212,7 @@ test('B20. owner transfer → suspended，Registration.ownerId 保持原值', ()
   const reg = s.store.list()[0];
   const before = reg.ownerId;
   s.ports.repo.setFacts(1001, { ...s.facts, ownerId: 3003, verifiedOwnerId: 3003, canonicalFullName: 'new-owner/kaiwu-fixture-public' });
-  const ev = s.engine.applyEvent({ event: 'repository_transferred', registrationId: reg.registrationId });
+  const ev = s.engine.applyEvent({ event: 'verified_fact_owner_transferred', verified: true, registrationId: reg.registrationId });
   assert.equal(ev.registration.status, 'suspended');
   assert.equal(ev.registration.ownerId, before);
   assert.equal(s.engine.snapshot().syncs[0].status, 'withdrawn');
@@ -219,7 +222,7 @@ test('B21. Public→Private → PublicationDecision 不 eligible、CatalogSync w
   const s = setup();
   s.run();
   s.ports.repo.setFacts(1001, { ...s.facts, visibility: 'private' });
-  const ev = s.engine.applyEvent({ event: 'repository_became_private', registrationId: s.store.list()[0].registrationId });
+  const ev = s.engine.applyEvent({ event: 'verified_fact_repository_became_private', verified: true, registrationId: s.store.list()[0].registrationId });
   assert.equal(ev.decision.eligible, false);
   assert.ok(ev.decision.reasonCodes.includes('REPOSITORY_NOT_PUBLIC'));
   assert.equal(ev.sync.status, 'withdrawn');
@@ -229,7 +232,7 @@ test('B22. archived → archived / withdrawn', () => {
   const s = setup();
   s.run();
   s.ports.repo.setFacts(1001, { ...s.facts, archived: true });
-  const ev = s.engine.applyEvent({ event: 'repository_archived', registrationId: s.store.list()[0].registrationId });
+  const ev = s.engine.applyEvent({ event: 'verified_fact_repository_archived', verified: true, registrationId: s.store.list()[0].registrationId });
   assert.equal(ev.registration.status, 'archived');
   assert.equal(ev.sync.status, 'withdrawn');
 });
@@ -247,13 +250,14 @@ test('B23. API 429/5xx/timeout → retrying，不能生成新 Verification', () 
 
 test('C24. declaration 缺失/Schema 非法 → rejected', () => {
   const s = setup();
-  s.declarations.clear();
+  s.declarations.delete(`${s.identity.repository_id}@${s.identity.sha}`);
   const r = s.run().result;
   assert.equal(r.registration.status, 'rejected');
   assert.equal(r.errorCode, 'PROJECT_DECLARATION_MISSING');
   const s2 = setup();
-  s2.declarations.set(`${s2.identity.repository_id}@${s2.identity.sha}`, {
-    path: FIXED_DECLARATION_PATH, commitSha: s2.identity.sha, blobSha: newSha40,
+  s2.declarations.delete(`${s2.identity.repository_id}@${s2.identity.sha}`);
+  s2.ports.repo.setDeclaration(s2.identity.repository_id, s2.identity.sha, {
+    path: FIXED_DECLARATION_PATH, commitSha: s2.identity.sha, blobSha: 'c'.repeat(40),
     declaration: { ...s2.declaration, projectId: 'INVALID_ID' },
   });
   const r2 = s2.run().result;
@@ -299,9 +303,10 @@ test('C29. optIn 从 true 改 false → withdrawn', () => {
   const s = setup();
   s.run();
   const reg = s.store.list()[0];
-  const decl = s.declarations.get(`${s.identity.repository_id}@${s.identity.sha}`);
-  s.declarations.set(`${s.identity.repository_id}@${s.identity.sha}`, {
-    ...decl, declaration: { ...decl.declaration, publication: { optIn: false } },
+  const newCommit = 'd'.repeat(40);
+  s.ports.repo.advanceBranch(s.identity.repository_id, newCommit, {
+    path: FIXED_DECLARATION_PATH, commitSha: newCommit, blobSha: 'e'.repeat(40),
+    declaration: { ...s.declaration, publication: { optIn: false } },
   });
   const ev = s.engine.reverify({ registrationId: reg.registrationId, actor: s.actor });
   assert.equal(ev.registration.status, 'verified');
@@ -315,7 +320,7 @@ test('C30. 核验过期 → stale，不能沿用 published', () => {
   const reg = s.store.list()[0];
   s.engine.publishCatalogSync({ projectId: reg.projectId });
   assert.equal(s.engine.snapshot().syncs[0].status, 'published');
-  const ev = s.engine.applyEvent({ event: 'verification_expired', registrationId: reg.registrationId });
+  const ev = s.engine.applyEvent({ event: 'verified_fact_expired', verified: true, registrationId: reg.registrationId });
   assert.equal(ev.registration.status, 'stale');
   assert.equal(s.engine.snapshot().syncs[0].status, 'withdrawn');
 });
@@ -385,13 +390,22 @@ test('D36. permanent failure 不重试', () => {
 test('D37. lease 过期 worker 的迟到结果不得覆盖新 revision', () => {
   const s = setup();
   s.run();
-  const old = s.store.list()[0];
-  s.engine.reverify({ registrationId: old.registrationId, actor: s.actor });
-  const current = s.store.list()[0];
-  assert.notEqual(current.registrationRevision, old.registrationRevision);
-  const late = s.engine.reverify({ registrationId: old.registrationId, expectedRevision: old.registrationRevision, actor: s.actor });
-  assert.equal(late.error?.code ?? late.errorCode, 'REVISION_CONFLICT');
-  assert.equal(s.store.list()[0].registrationRevision, current.registrationRevision);
+  const reg = s.store.list()[0];
+  const lease1 = s.store.claimVerification(reg.registrationId, 'worker-1', s.clock.nowIso(), 30);
+  assert.equal(lease1.fencingRevision, 1);
+  assert.throws(() => s.store.claimVerification(reg.registrationId, 'worker-2', s.clock.nowIso(), 30), /REQUEST_ALREADY_PROCESSING/);
+  s.clock.advance(60);
+  const lease2 = s.store.claimVerification(reg.registrationId, 'worker-2', s.clock.nowIso(), 30);
+  assert.equal(lease2.fencingRevision, 2);
+  const stale = s.engine.completeVerificationWithLease({
+    registrationId: reg.registrationId, workerId: 'worker-1', leaseId: lease1.leaseId, fencingRevision: lease1.fencingRevision,
+  });
+  assert.equal(stale.errorCode, 'REVISION_CONFLICT');
+  const fresh = s.engine.completeVerificationWithLease({
+    registrationId: reg.registrationId, workerId: 'worker-2', leaseId: lease2.leaseId, fencingRevision: lease2.fencingRevision,
+  });
+  assert.equal(fresh.registration.status, 'verified');
+  assert.equal(s.store.getActiveLease(reg.registrationId).fencingRevision, 2);
 });
 
 test('D38. 重复 webhook delivery 不重复执行副作用', () => {
@@ -444,17 +458,17 @@ test('D41. Catalog publish 失败只影响 CatalogSync，不回滚合法 Registr
 });
 
 test('D42. 同输入事件重放产生确定性输出', () => {
-  const events = [
+  const mkEvents = (s) => [
     { event: 'webhook_received', delivery: delivery({ deliveryId: 'det-1' }) },
-    { event: 'repository_archived' },
-    { event: 'catalog_publish_failed' },
+    { event: 'verified_fact_repository_archived', verified: true, registrationId: s.store.list()[0].registrationId },
+    { event: 'catalog_publish_failed', registrationId: s.store.list()[0].registrationId },
   ];
   const s1 = setup();
   s1.run();
-  s1.engine.replay(events);
+  s1.engine.replay(mkEvents(s1));
   const s2 = setup();
   s2.run();
-  s2.engine.replay(events);
+  s2.engine.replay(mkEvents(s2));
   assert.equal(JSON.stringify(s1.engine.snapshot()), JSON.stringify(s2.engine.snapshot()));
 });
 
@@ -504,4 +518,315 @@ test('E46. 未授权用户查询私有 registration 返回统一安全错误', (
   const member = s.engine.getRegistration({ registrationId: reg.registrationId, actor: s.actor });
   assert.equal(anonymous.error.code, 'FORBIDDEN');
   assert.equal(member.registration.registrationId, reg.registrationId);
+});
+
+/* ---------- 阶段 2.0.1：F01–F26 安全语义修正测试 ---------- */
+
+test('F01. revoked 后调用 publish：不得 published，publisher.queue 未调用', () => {
+  const s = setup();
+  s.run();
+  const reg = s.store.list()[0];
+  s.engine.withdraw({ registrationId: reg.registrationId, expectedRevision: reg.registrationRevision, actor: s.actor });
+  const r = s.engine.publishCatalogSync({ projectId: reg.projectId });
+  assert.equal(r.errorCode, 'STALE_PUBLISH_RESULT');
+  assert.equal(s.ports.publisher.queueCalls.length, 0);
+  assert.equal(s.engine.snapshot().syncs[0].status, 'withdrawn');
+});
+
+test('F02. withdrawn 后迟到 publish success：旧 revision 被拒绝，仍 withdrawn', () => {
+  const s = setup();
+  s.run();
+  const reg = s.store.list()[0];
+  const syncBefore = s.engine.snapshot().syncs[0];
+  s.engine.withdraw({ registrationId: reg.registrationId, expectedRevision: reg.registrationRevision, actor: s.actor });
+  const ev = s.engine.applyEvent({
+    event: 'catalog_publish_succeeded', registrationId: reg.registrationId,
+    decisionRevision: syncBefore.decisionRevision, syncRevision: syncBefore.syncRevision,
+  });
+  assert.equal(ev.errorCode, 'STALE_PUBLISH_RESULT');
+  assert.equal(s.engine.snapshot().syncs[0].status, 'withdrawn');
+  assert.equal(s.ports.publisher.queueCalls.length, 0);
+});
+
+test('F03. 新 decision revision queued 后发布：仅匹配当前 revision 的投影可发布', () => {
+  const s = setup();
+  s.run();
+  const sync = s.engine.snapshot().syncs[0];
+  const stale = s.engine.publishCatalogSync({ projectId: 'demo-public', decisionRevision: 'stale-rev', syncRevision: sync.syncRevision });
+  assert.equal(stale.errorCode, 'STALE_PUBLISH_RESULT');
+  const ok = s.engine.publishCatalogSync({ projectId: 'demo-public', decisionRevision: sync.decisionRevision, syncRevision: sync.syncRevision });
+  assert.equal(ok.sync.status, 'published');
+  assert.equal(s.ports.publisher.queueCalls.length, 1);
+  assert.equal(s.ports.publisher.queueCalls[0].decisionRevision, sync.decisionRevision);
+  assert.equal(s.ports.publisher.queueCalls[0].syncRevision, sync.syncRevision);
+});
+
+test('F04. stale/suspended/archived Registration 发布全部 fail closed', () => {
+  for (const kind of ['stale', 'suspended', 'archived']) {
+    const s = setup();
+    s.run();
+    const reg = s.store.list()[0];
+    if (kind === 'stale') s.engine.applyEvent({ event: 'verified_fact_expired', verified: true, registrationId: reg.registrationId });
+    else if (kind === 'suspended') s.engine.applyEvent({ event: 'verified_fact_app_revoked', verified: true, registrationId: reg.registrationId });
+    else {
+      s.ports.repo.setFacts(1001, { ...s.facts, archived: true });
+      s.engine.reverify({ registrationId: reg.registrationId, actor: s.actor });
+    }
+    const r = s.engine.publishCatalogSync({ projectId: reg.projectId });
+    assert.equal(r.errorCode, 'STALE_PUBLISH_RESULT', kind);
+    assert.equal(s.ports.publisher.queueCalls.length, 0, kind);
+  }
+});
+
+test('F05. withdraw 调用 fake publisher.withdraw，撤下动作有记录且 fencing revision 前进', () => {
+  const s = setup();
+  s.run();
+  const reg = s.store.list()[0];
+  const before = s.engine.snapshot().syncs[0];
+  s.engine.withdraw({ registrationId: reg.registrationId, expectedRevision: reg.registrationRevision, actor: s.actor });
+  const after = s.engine.snapshot().syncs[0];
+  assert.ok(after.syncRevision > before.syncRevision);
+  assert.equal(s.ports.publisher.withdrawals.length, 1);
+  assert.equal(s.ports.publisher.withdrawals[0].syncRevision, after.syncRevision);
+});
+
+test('F06. 无 App installation 时读取声明：Repository Port 读取调用次数为 0', () => {
+  const s = setup({ grants: new Map() });
+  s.grants.delete(1001);
+  const r = s.run().result;
+  assert.equal(r.registration.status, 'pending');
+  assert.equal(s.ports.repo.reads.readFileAtCommit, 0);
+  assert.equal(s.ports.repo.reads.getRepository, 0);
+});
+
+test('F07. 仓库范围 handle 错误 installationId：拒绝', () => {
+  const s = setup();
+  assert.throws(() => s.ports.repo.getRepository(1001, {
+    [Symbol.for('fake-ephemeral-token-handle')]: true,
+  }), /APP_PERMISSION_INSUFFICIENT/);
+  // 通过真实 port 生成 handle 后篡改 installationId
+  const grant = s.ports.app.getInstallationForRepository(1001);
+  const handle = s.ports.app.createRepositoryScopedToken(grant.installationId, 1001);
+  assert.throws(() => s.ports.repo.getRepository(1001, { ...handle, installationId: 9999 }), /APP_PERMISSION_INSUFFICIENT/);
+});
+
+test('F08. 仓库范围 handle 错误 repositoryId：拒绝', () => {
+  const s = setup();
+  const grant = s.ports.app.getInstallationForRepository(1001);
+  const handle = s.ports.app.createRepositoryScopedToken(grant.installationId, 1001);
+  assert.throws(() => s.ports.repo.getRepository(1001, { ...handle, repositoryId: 9999 }), /APP_PERMISSION_INSUFFICIENT/);
+});
+
+test('F09. grant.accountId 与 facts.ownerId 不符：不得 verified', () => {
+  const s = setup({ grant: { accountId: 9999 } });
+  s.expectedInstallations.set(1001, s.grant.installationId);
+  const r = s.run().result;
+  assert.notEqual(r.registration.status, 'verified');
+  assert.equal(r.errorCode, 'OWNER_ID_MISMATCH');
+});
+
+test('F10. facts.installationId 与 grant 不符：不得 verified', () => {
+  const s = setup({ facts: { installationId: 9999 } });
+  const r = s.run().result;
+  assert.notEqual(r.registration.status, 'verified');
+  assert.equal(r.errorCode, 'APP_PERMISSION_INSUFFICIENT');
+});
+
+test('F11. 同 commit SHA 写入不同声明：拒绝不可变性冲突', () => {
+  const s = setup();
+  const old = s.declarations.get(`${s.identity.repository_id}@${s.identity.sha}`);
+  assert.equal(s.ports.repo.setDeclaration(1001, s.identity.sha, old), old);
+  assert.throws(() => s.ports.repo.setDeclaration(1001, s.identity.sha, {
+    ...old, blobSha: 'b'.repeat(40), declaration: { ...old.declaration, summary: 'tampered' },
+  }), /DECLARATION_SNAPSHOT_IMMUTABLE/);
+});
+
+test('F12. 新 commit optIn=false：reverify 读取新 SHA 并撤下目录', () => {
+  const s = setup();
+  s.run();
+  const reg = s.store.list()[0];
+  const newCommit = '1'.repeat(40);
+  s.ports.repo.advanceBranch(1001, newCommit, {
+    path: FIXED_DECLARATION_PATH, commitSha: newCommit, blobSha: '2'.repeat(40),
+    declaration: { ...s.declaration, publication: { optIn: false } },
+  });
+  const ev = s.engine.reverify({ registrationId: reg.registrationId, actor: s.actor });
+  assert.equal(ev.registration.declarationCommitSha, newCommit);
+  assert.equal(ev.registration.declarationBlobSha, '2'.repeat(40));
+  assert.equal(ev.decision.eligible, false);
+  assert.equal(ev.sync.status, 'withdrawn');
+});
+
+test('F13. 旧 commit 保持旧 optIn 内容，不允许测试原地改写', () => {
+  const s = setup();
+  s.run();
+  const oldSha = s.identity.sha;
+  const newCommit = '3'.repeat(40);
+  s.ports.repo.advanceBranch(1001, newCommit, {
+    path: FIXED_DECLARATION_PATH, commitSha: newCommit, blobSha: '4'.repeat(40),
+    declaration: { ...s.declaration, publication: { optIn: false } },
+  });
+  const grant = s.ports.app.getInstallationForRepository(1001);
+  const handle = s.ports.app.createRepositoryScopedToken(grant.installationId, 1001);
+  const oldSnap = s.ports.repo.readFileAtCommit(1001, oldSha, FIXED_DECLARATION_PATH, handle);
+  assert.equal(oldSnap.declaration.publication.optIn, true);
+});
+
+test('F14. 两 worker lease 竞争：同一时刻只有一个有效 lease', () => {
+  const s = setup();
+  s.run();
+  const reg = s.store.list()[0];
+  const l1 = s.store.claimVerification(reg.registrationId, 'worker-1', s.clock.nowIso(), 30);
+  assert.equal(l1.fencingRevision, 1);
+  assert.throws(() => s.store.claimVerification(reg.registrationId, 'worker-2', s.clock.nowIso(), 30), /REQUEST_ALREADY_PROCESSING/);
+  s.clock.advance(60);
+  const l2 = s.store.claimVerification(reg.registrationId, 'worker-2', s.clock.nowIso(), 30);
+  assert.equal(l2.fencingRevision, 2);
+  assert.equal(s.store.listLeases().length, 1);
+});
+
+test('F15. lease 到期后旧 worker 回写：被 fencing 拒绝', () => {
+  const s = setup();
+  s.run();
+  const reg = s.store.list()[0];
+  const l1 = s.store.claimVerification(reg.registrationId, 'worker-1', s.clock.nowIso(), 30);
+  s.clock.advance(60);
+  const l2 = s.store.claimVerification(reg.registrationId, 'worker-2', s.clock.nowIso(), 30);
+  const stale = s.engine.completeVerificationWithLease({
+    registrationId: reg.registrationId, workerId: 'worker-1', leaseId: l1.leaseId, fencingRevision: l1.fencingRevision,
+  });
+  assert.equal(stale.errorCode, 'REVISION_CONFLICT');
+  assert.equal(s.store.list()[0].registrationRevision, reg.registrationRevision);
+  const fresh = s.engine.completeVerificationWithLease({
+    registrationId: reg.registrationId, workerId: 'worker-2', leaseId: l2.leaseId, fencingRevision: l2.fencingRevision,
+  });
+  assert.equal(fresh.registration.status, 'verified');
+});
+
+test('F16. Registration revoked 后 verification_expired：保持 revoked', () => {
+  const s = setup();
+  s.run();
+  const reg = s.store.list()[0];
+  s.engine.withdraw({ registrationId: reg.registrationId, expectedRevision: reg.registrationRevision, actor: s.actor });
+  s.engine.applyEvent({ event: 'verified_fact_expired', verified: true, registrationId: reg.registrationId });
+  assert.equal(s.store.list()[0].status, 'revoked');
+});
+
+test('F17. Registration revoked 后 repository_transferred：保持 revoked', () => {
+  const s = setup();
+  s.run();
+  const reg = s.store.list()[0];
+  s.engine.withdraw({ registrationId: reg.registrationId, expectedRevision: reg.registrationRevision, actor: s.actor });
+  s.engine.applyEvent({ event: 'verified_fact_owner_transferred', verified: true, registrationId: reg.registrationId });
+  assert.equal(s.store.list()[0].status, 'revoked');
+});
+
+test('F18. Registration revoked 后 webhook：保持 revoked、目录 withdrawn', () => {
+  const s = setup();
+  s.run();
+  const reg = s.store.list()[0];
+  s.engine.withdraw({ registrationId: reg.registrationId, expectedRevision: reg.registrationRevision, actor: s.actor });
+  const ev = s.engine.applyEvent({ event: 'webhook_received', registrationId: reg.registrationId, delivery: delivery({ deliveryId: 'delivery-after-revoke', action: 'transferred' }) });
+  assert.equal(ev.terminal, true);
+  assert.equal(s.store.list()[0].status, 'revoked');
+  assert.equal(s.engine.snapshot().syncs[0].status, 'withdrawn');
+});
+
+test('F19. webhook 声称转移但 facts 未变：不改变 ownerId/status 为 transfer 结果', () => {
+  const s = setup();
+  s.run();
+  const reg = s.store.list()[0];
+  const ev = s.engine.applyEvent({ event: 'webhook_received', registrationId: reg.registrationId, delivery: delivery({ deliveryId: 'delivery-transfer-unchanged', action: 'transferred' }) });
+  assert.equal(ev.registration.status, 'verified');
+  assert.equal(ev.registration.ownerId, 2001);
+});
+
+test('F20. webhook 后 facts ownerId 改变：经 reverify 后 suspended', () => {
+  const s = setup();
+  s.run();
+  const reg = s.store.list()[0];
+  s.ports.repo.setFacts(1001, { ...s.facts, ownerId: 3003, verifiedOwnerId: 3003 });
+  const ev = s.engine.applyEvent({ event: 'webhook_received', registrationId: reg.registrationId, delivery: delivery({ deliveryId: 'delivery-transfer-real', action: 'transferred' }) });
+  assert.equal(ev.registration.status, 'suspended');
+  assert.equal(ev.registration.ownerId, 2001);
+  assert.equal(ev.sync.status, 'withdrawn');
+});
+
+test('F21. Private canary 实际构造 projection：publisher 未收到任何 canary', () => {
+  const s = setup({
+    facts: { visibility: 'private' },
+    declaration: {
+      projectId: 'demo-private', summary: 'CANARY_PRIVATE_ONLY_DO_NOT_PUBLISH',
+      environments: [{ name: 'production', purpose: 'CANARY_ENV_SECRET_ghp_CANARY_NOT_A_REAL_TOKEN_000000000000' }],
+      publication: { optIn: false },
+    },
+  });
+  const r = s.run().result;
+  assert.equal(r.projection, null);
+  assert.equal(s.ports.publisher.queueCalls.length, 0);
+  assert.equal(s.ports.publisher.projections.size, 0);
+});
+
+test('F22. eligible 项目公开投影：只含 allowlist 字段', () => {
+  const s = setup();
+  s.run();
+  const sync = s.engine.snapshot().syncs[0];
+  s.engine.publishCatalogSync({ projectId: 'demo-public', decisionRevision: sync.decisionRevision, syncRevision: sync.syncRevision });
+  const projection = s.ports.publisher.projections.get(`demo-public:${sync.decisionRevision}:${sync.syncRevision}`);
+  assert.deepEqual(Object.keys(projection).sort(), ['lastVerifiedAt', 'license', 'name', 'platform', 'projectId', 'repositoryUrl', 'summary']);
+  assert.equal(projection.repositoryUrl, `https://github.com/${s.facts.canonicalFullName}`);
+});
+
+test('F23. intentId 与另一 token/repository 不匹配：拒绝，不处理其他 Registration', () => {
+  const s = setup();
+  const intentA = s.submit({ idempotencyKey: 'key-a' });
+  const other = s.engine.processIntent({ intentId: 'sim_ri_999', instanceId: 'instance-fixture' });
+  assert.equal(other.error.code, 'NOT_FOUND');
+  assert.equal(s.store.list().length, 1);
+  const r = s.engine.processIntent({ intentId: intentA.intentId, instanceId: 'instance-fixture' });
+  assert.equal(r.registration.repositoryId, 1001);
+  assert.equal(s.store.list().length, 1);
+});
+
+test('F24. 不存在/已完成 intent 重复 process：明确幂等结果，不创建重复 Attempt', () => {
+  const s = setup();
+  const intent = s.submit();
+  s.engine.processIntent({ intentId: intent.intentId });
+  const attemptsBefore = s.engine.snapshot().attempts.length;
+  const again = s.engine.processIntent({ intentId: intent.intentId });
+  assert.equal(again.idempotentReplay, true);
+  assert.equal(s.engine.snapshot().attempts.length, attemptsBefore);
+  const missing = s.engine.processIntent({ intentId: 'sim_ri_missing' });
+  assert.equal(missing.error.code, 'NOT_FOUND');
+});
+
+test('F25. 不同实例 intent 隔离：不可读取/处理其他 instance 的 intent', () => {
+  const s = setup();
+  const intent = s.submit();
+  const actor = { instanceId: 'other-instance', role: 'member' };
+  assert.equal(s.engine.getIntent({ intentId: intent.intentId, actor }).error.code, 'FORBIDDEN');
+  assert.equal(s.engine.processIntent({ intentId: intent.intentId, instanceId: 'other-instance' }).error.code, 'NOT_FOUND');
+  assert.equal(s.engine.getRegistration({ registrationId: intent.registrationId, actor }).error.code, 'FORBIDDEN');
+});
+
+test('F26. 嵌套 JSON 键顺序不同、语义相同：canonical request hash 相同', () => {
+  const s = setup();
+  const bodyA = { schemaVersion: 'kaiwu.registration-intent-request/1', declarationPath: 'kaiwu.project.json', requestedOperation: 'register_or_refresh' };
+  const bodyB = { requestedOperation: 'register_or_refresh', declarationPath: 'kaiwu.project.json', schemaVersion: 'kaiwu.registration-intent-request/1' };
+  s.tokens.set('oidc-handle-2', { ...s.identity, jti: 'jti-canonical-2' });
+  const a = s.submit({ request: bodyA, idempotencyKey: 'canon-key' });
+  const b = s.submit({ request: bodyB, idempotencyKey: 'canon-key', tokenHandle: 'oidc-handle-2' });
+  assert.equal(a.intentId, b.intentId);
+});
+
+test('状态转换表覆盖：允许转换通过、禁止转换拒绝、revoked 为终态', async () => {
+  const { ALLOWED_TRANSITIONS, assertTransition } = await import('../src/transition-policy.mjs');
+  for (const [from, tos] of Object.entries(ALLOWED_TRANSITIONS)) {
+    for (const to of tos) assert.doesNotThrow(() => assertTransition(from, to), `${from}->${to} 应允许`);
+  }
+  for (const forbidden of [['revoked', 'verified'], ['revoked', 'suspended'], ['revoked', 'stale'],
+    ['suspended', 'verified'], ['rejected', 'verified']]) {
+    assert.throws(() => assertTransition(forbidden[0], forbidden[1]), /INVALID_TRANSITION/, forbidden.join('->'));
+  }
+  assert.deepEqual(ALLOWED_TRANSITIONS.revoked, []);
 });

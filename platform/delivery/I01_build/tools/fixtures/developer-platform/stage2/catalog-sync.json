@@ -2,6 +2,7 @@
   "syncId": "sync_fixture_001",
   "projectId": "demo-public",
   "decisionRevision": "d1",
+  "syncRevision": 1,
   "status": "queued",
   "attemptCount": 0
 }

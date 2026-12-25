@@ -1,6 +1,6 @@
 # 项目自动登记最小闭环 · 确定性领域模拟器（阶段 2.0）
 
-> 唯一依据：`platform/governance/J02_docs/阶段2.0-项目自动登记最小闭环详细设计.md`。
+> 依据：`platform/governance/J02_docs/阶段2.0-项目自动登记最小闭环详细设计.md` 与 `platform/governance/J02_docs/阶段2.0.1-模拟器安全语义与验收缺口修正设计.md`（发布 fencing、App 授权前置、commit 不可变、worker lease/fencing、webhook 统一入口、真实 allowlist 投影、intentId 驱动处理）。
 > **明确声明：本目录不是生产 API、不是 Control Center、不是 GitHub App/OIDC/Webhook 集成。** 所有外部行为由显式注入的 fake ports 与测试 fixtures 模拟，不连接网络、不读真实账户、不保存生产数据、不部署。
 
 ## 目录职责
@@ -10,7 +10,8 @@
 - `src/store.mjs`：测试内存 Store（实例隔离、projectId/repositoryId 唯一、幂等、Attempt、CatalogSync、脱敏审计）。
 - `src/fake-ports.mjs`：FakeOidcVerifier、FakeGitHubAppPort、FakeGitHubRepositoryPort、FakeClock、FakeCatalogPublisher、FakeIdGenerator。
 - `src/registration-engine.mjs`：纯领域用例与状态转换（三套状态机分离、webhook 仅触发重新核验）。
-- `tests/registration-simulator.test.mjs`：设计 §11 全部 46 项独立命名场景测试。
+- `src/transition-policy.mjs`：显式 Registration 状态转换表（revoked 终态）。
+- `tests/registration-simulator.test.mjs`：设计 §11 全部 46 项 + 阶段 2.0.1 F01–F26 + 状态转换表覆盖，共 73 项独立命名测试。
 
 ## 运行
 

@@ -3,6 +3,16 @@ import { loadSchema, validate } from '../../../platform/delivery/I01_build/tools
 
 const AUDIT_SECRET = /ghp_|github_pat_|BEGIN [A-Z ]*PRIVATE KEY|eyJ[A-Za-z0-9_-]{10,}|RTH_API_KEY\s*=/;
 const FIXED_REVISIONS = (n) => `r${n}`;
+const isoFromMs = (ms) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
+
+/** 递归稳定排序对象键：嵌套 JSON 键序不同但语义相同 → 相同 canonical hash */
+export function canonicalize(value) {
+  if (Array.isArray(value)) return value.map(canonicalize);
+  if (value && typeof value === 'object') {
+    return Object.keys(value).sort().reduce((acc, k) => { acc[k] = canonicalize(value[k]); return acc; }, {});
+  }
+  return value;
+}
 
 export function createMemoryStore({ instanceId = 'instance-fixture', idGenerator } = {}) {
   const registrations = new Map();
@@ -13,6 +23,7 @@ export function createMemoryStore({ instanceId = 'instance-fixture', idGenerator
   const auditEvents = [];
   const consumedJtis = new Set();
   const deliveries = new Set();
+  const leases = new Map(); // registrationId -> { leaseId, workerId, fencingRevision, leaseExpiresAt }
 
   const assertNoSecret = (obj) => {
     const text = JSON.stringify(obj);
@@ -57,6 +68,33 @@ export function createMemoryStore({ instanceId = 'instance-fixture', idGenerator
     saveSync(sync) { syncs.set(sync.syncId, sync); return sync; },
     getSyncForProject(projectId) { return [...syncs.values()].find((s) => s.projectId === projectId) ?? null; },
     listSyncs() { return [...syncs.values()].sort((a, b) => a.syncId.localeCompare(b.syncId)); },
+    claimVerification(registrationId, workerId, nowIso, leaseSeconds = 60) {
+      const prev = leases.get(registrationId);
+      const now = Date.parse(nowIso);
+      if (prev && now < Date.parse(prev.leaseExpiresAt)) {
+        if (prev.workerId === workerId) return prev;
+        throw new Error('REQUEST_ALREADY_PROCESSING');
+      }
+      const lease = {
+        leaseId: idGenerator.next('lease'),
+        registrationId,
+        workerId,
+        fencingRevision: (prev?.fencingRevision ?? 0) + 1,
+        leaseExpiresAt: isoFromMs(now + leaseSeconds * 1000),
+      };
+      leases.set(registrationId, lease);
+      return lease;
+    },
+    validateLease(registrationId, workerId, leaseId, fencingRevision, nowIso) {
+      const cur = leases.get(registrationId);
+      if (!cur || cur.workerId !== workerId || cur.leaseId !== leaseId
+        || cur.fencingRevision !== fencingRevision || Date.parse(nowIso) >= Date.parse(cur.leaseExpiresAt)) {
+        throw new Error('REVISION_CONFLICT');
+      }
+      return cur;
+    },
+    getActiveLease(registrationId) { return leases.get(registrationId) ?? null; },
+    listLeases() { return [...leases.values()].sort((a, b) => a.registrationId.localeCompare(b.registrationId)); },
     addDelivery(deliveryId) {
       if (deliveries.has(deliveryId)) return false;
       deliveries.add(deliveryId);
