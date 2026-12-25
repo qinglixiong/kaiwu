@@ -7,9 +7,6 @@
 - Status: accepted / superseded in part by ADR-0073
 - Date: 2026-12-26
 - Decider: Kaiwu Chief Architect
-- 状态：accepted（部分取代）
-- 日期：2026-12-26
-- deciders：Kaiwu Chief Architect
 - next_review_due：2027-06-26
 - Supersedes: ADR-0010（仅其“统一 MJS 栈”技术约束及其对新代码的约束效力）
 - Superseded in part by: ADR-0073（新第一方源码语言范围与 MJS 例外）
