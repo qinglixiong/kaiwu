@@ -1,140 +1,29 @@
 ---
 name: absorb-external-assets
-description: 内化外部资产唯一入口。把成熟外部项目（开源/商业）按六边形+分层骨架等价重实现为可配置装配的长期资产（一套），并与代码同批完成控制面二次内化。触发词：内化／拿过来／拿这个开源项目当基础开发／以它为底子／用它作底座／把它作为我们项目的基础／移植这个项目／吸收这个开源项目的X／按内化检查——命中即本技能，不必说「内化」二字。按 §三 9 步流程一次走完，每步必读对应 references 详则；标准/方式/外观对齐/许可/登记/门禁全在此，也用于检查内化是否偏航。
-when: 用户要把成熟外部项目按我们骨架等价重实现为长期资产时；说「内化/拿过来/拿这个开源项目当基础/作底子/作底座/移植/吸收」即触发；或要求按内化规范检查/审计时。开工第一步必出 ⓪ 套规划表过目，未过目不动第一行代码。
+description: Assess and integrate external open-source or commercial assets as maintainable, portable Kaiwu capabilities.
+when: The task proposes adopting, reimplementing, adapting, or replacing an external project or library as a reusable asset.
 ---
 
-# 内化 · 内化外部资产技能（v1.1 · 2026-12-21 触发链修复）
+# External asset adoption and internalization
 
-> 状态：生效。落定依据＝用户口述「内化本来就是一个技能解决的问题」。
-> 触发词：**内化**／拿过来／**拿这个开源项目当基础开发**／以它为底子／用它作底座／把它作为我们项目的基础／移植这个项目／吸收这个开源项目的X。命中即本技能，**不必说「内化」二字**。
-> 本技能是内化的**唯一入口**：标准、方式、流程、外观对齐、许可、登记、门禁全在此；原散在 governance-role §六 的内化内容已并入，§六 仅留指针。
+Treat an external project as a source of product behavior and capability evidence, not as code that can automatically be copied into the repository.
 
-## 一、内化是什么（统一口径）
+## Required checks
+1. Identify the upstream project, exact version/commit, maintainer status, license, notices, and third-party dependencies.
+2. Determine whether the asset should be a dependency, copied portable asset, adapter, service, template, or clean-room reimplementation.
+3. Define the desired capability boundary and public contract before integrating.
+4. Preserve provenance: source URL, version/commit, license, content digest, modifications, and update/exit path.
+5. Separate domain/application policy from UI frameworks, storage, network, and vendor SDKs.
+6. Preserve behavior with contract and regression tests; document intentional deviations.
+7. Scan secrets, supply-chain risk, vulnerabilities, and license compatibility.
+8. Define upgrade, replacement, data export, and uninstall strategy.
 
-**内化** = 把一个成熟外部项目（开源／商业），按我们的骨架（六边形 + 分层）**等价重实现为一套可配置装配的长期资产**。做到三件事：
-1. **运行起来跟直接用一模一样**（标准）
-2. **内部各层都是我们骨架的结构，并做了增强**（方式）
-3. **不是唯一基础，是一套**（多套并存、配置装配）
-4. **口径与做法是行业共识**：命名、目录、接口、契约、组件与外观统一采用行业通用说法与顶级共识做法（常态对标源＝`governance/J04_skills/技能/industry-best-practice/SKILL.md` §零），内化成果不自创方言。
-5. **组件/设计系统类内化**：除本技能外同时遵守 `governance/J02_docs/设计系统与组件标准.md`（技能 `design-system`），成果须落组件清单、能力矩阵、展台与一致性验收，不另起组件口径。
-6. **代码与控制面同权**：内化不是只搬代码。外源项目的规则、门禁、流程、技能、执行卡、文档、目录约定一起盘点并做**控制面二次内化**；不能留下旧控制面与开物控制面双重指挥，冲突统一到开物单一事实源。
+## Constraints
+- Do not copy proprietary or incompatible-license code.
+- Do not assume a public repository is license-free.
+- Do not create a new abstraction/package unless its lifecycle or consumer value justifies it.
+- Follow TypeScript-first / ESM-first policy for maintained new logic.
+- Obtain explicit authorization before changing Kaiwu's license, product licensing, repository visibility, or incurring paid services.
 
-**术语统一（避免叫乱）**：
-
-| 词 | 口径 |
-|---|---|
-| 内化 | 这件事本身（技能名／动词） |
-| 内化资产 | 内化后的长期成果＝一套 |
-| 套 | 可装配的资产单元，登记进选型套 |
-| 内化登记 | 内化资产登记表 `governance/J02_docs/内化登记.json` |
-| 内化案例 | `references/内化案例/<name>.md` |
-| 深度 | 6 类内化深度（DEPTHS）：rehost / replatform / refactor / repurchase / retain / retire（默认 refactor） |
-
-
-> **按资产类型分流（R-CN-30）**：开工先查 `governance/J02_docs/内化资产类目.json` 定位 AC01–AC10 类目，再读对应 `references/类目/AC0x-*.md` 操作卡；类目判定树见 `references/内化资产类目规程.md`。设计层执行「领域互斥·全域唯一源」：令牌/主题/壳/契约/组件/动效/页面项目各只拥有自己领域；项目配置只声明 `shell` 与 `theme`（缺省取 `shell.config.mjs` 的 `design.shell`/`design.theme`），不写 `appearance`；不设壳×主题兼容矩阵与外观包组合预设，任意壳×任意主题只要守令牌边界即可。
-## 二、需要澄清的问题清单（一张表对齐全部问题）
-
-| # | 问题 | 统一答案 | 详处 |
-|---|---|---|---|
-| 0 | 开工前先定什么？ | **⓪ 套规划**：先定套（每条变体轴落哪套 / 复用还是新增 / 契约 / 开关与绑定时机 / 兼容矩阵），过目才动第一行代码 | 内化套规划 |
-| 1 | 什么算「一模一样」？ | 四面对照：表现 / 行为 / 接口 / 可用性 | 标准与方式 §一 |
-| 2 | 怎么证明等价？ | 四层证据：Golden Master / 契约 / 双跑 / 度量 | 外部资产 §六 |
-| 3 | 增强会不会破坏等价？ | 只加外圈与横切，内核行为不变，双跑复验 | 逐层推演 §一·补 |
-| 4 | 怎么分层归位？ | 按 83 层表；六边形：业务规则进内核 D/C，框架/页面/数据是外圈适配器 | 逐层推演 |
-| 5 | 依赖方向？ | 只朝内；D/C 内核不 import 框架或 IO（门禁机器守） | 逐层推演 §二 |
-| 6 | 多套和切换？ | 按选型套登记，配置开关装配；换套只换外圈，内核不动 | 选型套机制推演 |
-| 7 | 样式/设计/令牌/主题怎么拿？ | 按 AC02 外观设计类目：DTCG 令牌 + 主题只覆盖语义令牌值 + 壳只管壳域；**值照原项目，格式按我们**；设计层领域互斥·全域唯一源（细则见 `references/类目/AC02-外观设计资产.md`） | 标准与方式 §三＋AC02 操作卡 |
-| 8 | 许可怎么消除？ | 逐级：rehost 不消除；replatform 不能消除；**refactor 可完全消除**；repurchase 换套 | 标准与方式 §四 |
-| 9 | 许可消除的边界？ | 版权≠专利/商标/商业秘密；AI 辅助无定论；非法律意见 | 标准与方式 §四 |
-| 10 | 完整流程？ | 见下 §三（9 步，不跳步） | 本文件 + 外部资产 |
-| 11 | 决策和债务怎么留？ | ADR（为什么这么定）+ 技术债台账（临时方案/缺口六字段） | 外部资产 §七·五 |
-| 12 | 门禁是什么？ | R-CN-19（isolation 契约）+ R-CN-23（ADR/债务）+ 依赖方向门禁 | 规则清单 |
-| 13 | 快照/保修/退出？ | vendor 快照只删取证副本、验收后删；保修 30 天是责任期非资产寿命；退出=用户/开发判无价值 | 外部资产 §七 |
-| 14 | 「不是唯一基础」怎么体现？ | 成果登记为「套」，多套并存、配置装配，非唯一基础 | 外部资产 §七 |
-| 15 | 外源项目的控制面怎么处理？ | 与代码同批做**控制面二次内化**：盘点规则/门禁/流程/技能/执行卡/文档，逐项映射到开物承载层，保留/重写/合并/参考/退役，消除双重口径 | 本文件 §三·五 |
-| 16 | 怎么检查内化有没有偏？ | 按本文件 §五 检查模式逐项核证；SKILL 只作判断入口，硬结论仍以门禁/测试实际输出为准 | 本文件 §五 |
-| 17 | 源码可读时要不要走黑盒？ | **不要**：内化先判轨。自有项目/可读源码项目＝`source-replica`（源码级复刻，`sourceMapping` 逐条映射源码位置→实现位置）；无源码/许可受限项目＝`clean-room`（只依公开契约、行为测试与度量证据，不抄源码）。判型写入 `reference-baseline.json.internalizationMode`，R13 门禁校验 | §三·六 ＋ `设计系统与组件标准.md` §十 |
-
-## 三、内化流程（触发后按序一次走完；每步「必读」不可跳）
-
-> 触发本技能＝按下表逐步执行；**每步先读「必读」详则再动手**，不凭记忆、不跳步。references 是本技能的分页详则（同一技能目录内），不是外部独立文件。
-
-| 步 | 做什么 | 必读（本技能 references/） |
-|---|---|---|
-| ⓪ | **套规划（过目门·不填不许开工）**：逐轴（83 层 u/b/s 全集＋开发中的轴）裁定复用基线/新增变体/不开轴；定契约、开关与绑定时机（构建期/部署期/运行期）、兼容矩阵、过渡退出、不做清单。**过目后才动第一行代码** | `内化套规划.md`（全文） |
-| ① | 判深度（6 类 DEPTHS，默认 refactor） | `内化外部资产.md` §一 |
-| ② | 准入（许可 / 风险读数 / provenance，缺一停） | `内化外部资产.md` §二 ＋ `内化标准与方式.md` §四 |
-| ③ | 取证快照（vendor 只读，验收后删） | `内化外部资产.md` §三 |
-| ④ | 映射归位（逐层定层码 ＋ isolation 契约） | `内化映射逐层推演.md` §〇/一/二/三/四 ＋ `内化外部资产.md` §四 |
-| ⑤ | 规格重实现（按逐文件映射账本转译：TS→mjs、框架组件→无头核心+薄绑定、设计/壳完整进 A10；命名/目录/契约用行业通用说法；内核优先＋顺带增强）；**同时完成控制面二次内化（见 §三·五）** | `内化外部资产.md` §五 ＋ `内化映射逐层推演.md` §五/§一·补 ＋ `内化标准与方式.md` §二/§三 ＋ **`内化框架转换规程.md`** |
-| ⑥ | 等价四层证据（Golden Master / 契约 / 双跑 / 度量） | `内化外部资产.md` §六 ＋ `内化标准与方式.md` §一 |
-| ⑦ | 登记（内化登记.json ＋ ADR ＋ 技术债台账） | `内化外部资产.md` §七·五 ＋ `内化标准与方式.md` §四 |
-| ⑧ | 保修与退出（30 天责任期；退出＝判无价值） | `内化外部资产.md` §七 |
-| ⑨ | 门禁全绿 ＋ 案例沉淀 ＋ 提交 | `内化外部资产.md` §八 ＋ `内化案例/`（casbin、cool-admin）＋ `J03_rules/规则清单.md` R-CN-19/23 |
-
-### 三·五、控制面二次内化（与代码同权，不可省）
-
-外源项目带进来的控制面不是参考资料，而是会继续影响后续开发的行为来源；必须和代码一起内化：
-
-1. **盘点**：列出外源项目的规则/门禁/流程/技能/执行卡/文档/目录约定/命令入口，标出哪些仍在生效。
-2. **映射**：逐项写清 `来源 → 开物承载层（标准/规则/流程/技能/执行卡/门禁/文档/ADR）→ 处理方式`。处理方式只选：保留并并入唯一承载、重写为开物口径、合并去重、仅参考归档、退役删除。
-3. **统一口径**：同一事实只留一个开物 owner；外源旧文档不得与开物控制面双重指挥；生成物、流程、规则引用要同步。
-4. **落机器兜底**：能机器检查的约束必须进入规则清单/门禁/测试；不能只把旧规则改写一句话放进 Skill。
-5. **验证**：引用已退役口径的残留应清零，或如实登记为明确阻塞；不得用“以后再看”或只登记豁免冒充完成。
-
-### 三·六、内化模式分轨（开工第 ① 步同步判定，R-DS-23）
-
-内化不是一律黑盒，先按源码可读性与许可判定内化模式，写入产物 `reference-baseline.json`（壳/组件/外观套）或内化映射账本：
-
-| 模式 | 适用条件 | 做法 | 机器证据 |
-|---|---|---|---|
-| `source-replica`（源码级复刻） | 自有项目或源码可读、许可允许 | 直接按源码结构、令牌值、几何、交互与状态切换逐项复刻；冻结 `sourceMapping`（≥3 条：源码文件/选择器或函数 → 实现文件/符号）与 `knownDiffs`；不得以黑盒猜测代替读源码 | `reference-baseline.json` 的 `internalizationMode` + `sourceMapping`，R13 校验 |
-| `clean-room`（黑盒洁净室） | 无源码或许可受限/商业产品 | 只依公开文档、契约、行为测试与度量证据等价重实现；不复制源码；声明 `reference.cleanRoom.boundary` 与 `rationale`，禁止 `sourceMapping` | `reference-baseline.json` 的 `internalizationMode` + `reference.cleanRoom`，R13 校验 |
-
-混用视为偏航：同一资产只能取一轨；源码可读却按黑盒猜（丢掉可核对的源码事实），或无许可却搬源码（许可风险），均判不通过。
-
-## 四、references（详则）
-
-| 文件 | 讲什么 |
-|---|---|
-| `references/内化套规划.md` | **⓪ 套规划**：变体轴全集（83 层 u/b/s + 开发中的轴）、套规划表、判法、binding time、反例 |
-| `references/内化外部资产.md` | 流程详则：深度 DEPTHS / 五柱 / 四层证据 / ADR / 债务 / 保修 |
-| `references/内化映射逐层推演.md` | 逐层映射：前端 A 域、后端 C/D/E/F、横切，增强，施工顺序，反例 |
-| `references/内化标准与方式.md` | 标准（四面对照）、方式、外观对齐（令牌/主题/壳）、许可消除 |
-| `references/内化框架转换规程.md` | **强制**：Golden Master、逐文件映射账本、TS→mjs / 框架组件→无头核心+薄绑定 / 依赖与运行时转换规则、表现等价验收与反例 |
-| `references/内化资产类目规程.md` ＋ `references/类目/AC01–AC10-*.md` | **按资产类型分流的操作卡与判定树**：唯一机器真源 `governance/J02_docs/内化资产类目.json`（AC01–AC10 对 83 层不重不漏）；设计层领域互斥口径、项目只配 shell/theme、域边界反例（门禁 R-CN-30） |
-| `references/模板/` | 套规划、逐文件映射账本、内化登记条目、等价证据清单、控制面二次内化映射表、组合内化清单模板 |
-| `references/内化案例/` | 案例：casbin、cool-admin |
-| `governance/J02_docs/内化登记.json` | 内化资产登记 |
-| `governance/J02_docs/adr/` | 决策记录（ADR） |
-| `governance/J02_docs/技术债台账.json` | 技术债台账 |
-
-## 五、检查模式（用户说「按内化 Skill 检查/审计」时）
-
-按以下清单逐项核证，结果用表格输出，**每条都要有证据，不接受口头“应该没问题”**：
-
-| 检查项 | 判定（通过/不通过/不适用） | 证据（路径:行号或命令输出摘要） | 修复动作 |
-|---|---|---|---|
-| ⓪ 套规划已过目 | 有套规划表、变体轴/开关/绑定时机/兼容矩阵/不做清单 | 卡或文档路径 | 补规划后重审 |
-| 深度与准入 | 深度取值合法、许可/provenance/风险读数齐全 | 内化登记、ADR | 补齐再继续 |
-| 逐层映射与隔离 | 有逐文件/逐层映射账本与 isolation 契约；内核纯、依赖朝内 | 账本、`检查依赖方向.mjs` 输出 | 按层级归位修复 |
-| 规格重实现与等价证据 | 按开物骨架重实现；Golden Master/契约/双跑/度量证据在位 | 测试与报告 | 补等价验证 |
-| 控制面二次内化 | 规则/门禁/流程/技能/执行卡/文档已盘点、映射、统一口径；无双重指挥 | 映射表、文件引用检查 | 合并/重写/退役旧口径 |
-| 登记与退出 | 内化登记、ADR、技术债台账齐全；取证快照按约定处理；无永久 vendor | 登记文件、目录检查 | 补登记/清理 |
-| 资产类目与域边界（R-CN-30） | 已按 AC02–AC10 定位类目；设计层各域互斥（主题仅语义令牌值/壳不写死色值与不按主题名分支/组件消费主题令牌/动效独立/契约只管契约域）；项目只留 shell 与 theme、无 appearance 字段 | `内化资产类目.json`、对应操作卡、门禁输出 | 按类目卡补正并重跑门禁 |
-| 门禁与测试 | `检查内化与教学.mjs`、依赖方向门禁、`node kaiwu.mjs check` 实际通过 | 命令输出摘要 | 开干净分支修复后复验 |
-
-执行时可直接运行：
-
-```bash
-node platform/quality/J06_scripts/脚本/检查内化与教学.mjs
-node platform/governance/J03_rules/门禁/检查依赖方向.mjs
-node kaiwu.mjs check
-```
-
-发现不通过项：按治理流程在干净分支修复，修复后重跑对应门禁与测试；只有复验通过才报修复完成。不能修复的，明确列出阻塞原因与下一步，不口头宣布已解决。
-
-## 六、一句话记住
-
-内化 = 拿成熟项目，按六边形**等价重实现成一套**；标准是「一模一样」，方式是「六边形/分层/选型/依赖」，外观是「独立套对齐 DTCG」，许可是「按深度消除」，成果是「登记为套可切换」。
+## Output
+Provide an adoption recommendation, provenance record, contract, implementation boundary, test evidence, license assessment, and maintenance/exit plan. Use the unified workflow for execution and acceptance.
