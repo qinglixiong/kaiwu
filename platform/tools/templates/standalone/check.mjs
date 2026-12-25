@@ -98,6 +98,7 @@ function checkUnitTests() {
 }
 
 const checks = [
+  ['TypeScript 类型检查', checkTypeScript()],
   ['顶层准入', checkStructural()],
   ['源码边界', checkBoundary()],
   ['契约声明', checkContracts()],
