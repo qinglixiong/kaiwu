@@ -78,13 +78,23 @@ export function createRegistrationEngine({ ports, policy = DEFAULT_POLICY, store
     }
     return cleanSync;
   };
-  const verificationFromFacts = (facts, grant) => ({
+  const MAX_VERIFICATION_TTL_MS = catalogPolicy.catalogAdmission.maxVerificationTtlDays * 86_400_000;
+  const effectiveExpiresAt = (verifiedAt, factsExpiresAt) => {
+    const cap = Date.parse(verifiedAt) + MAX_VERIFICATION_TTL_MS;
+    return new Date(Math.min(Date.parse(factsExpiresAt), cap)).toISOString().replace(/\.\d{3}Z$/, 'Z');
+  };
+  const verificationFromFacts = (facts, grant, reg, { verifiedAt = facts.verifiedAt, expiresAt = facts.expiresAt } = {}) => ({
     provider: 'github', repositoryId: facts.repositoryId, ownerId: facts.ownerId,
+    installationId: grant.installationId,
+    registrationRevision: reg.registrationRevision,
     canonicalFullName: facts.canonicalFullName, visibility: facts.visibility,
     defaultBranch: facts.defaultBranch, archived: facts.archived,
     installationAuthorizationStatus: grant.authorizationStatus,
-    verifiedAt: facts.verifiedAt, expiresAt: facts.expiresAt,
+    verifiedAt, expiresAt,
     verificationRevision: facts.verificationRevision,
+    licenseEvidenceStatus: facts.licenseEvidenceStatus ?? 'missing',
+    thirdPartyLicenseStatus: facts.thirdPartyLicenseStatus ?? 'unknown',
+    licenseEvidenceDigest: facts.licenseEvidenceDigest ?? '',
     ...(facts.licenseSpdx ? { licenseSpdx: facts.licenseSpdx } : {}),
   });
   const addAttempt = (reg, status, attemptNumber, extra = {}) => {
@@ -220,14 +230,17 @@ export function createRegistrationEngine({ ports, policy = DEFAULT_POLICY, store
       }
       if (typeof onBarrier === 'function') onBarrier({ phase: 'after_repo_read', lease });
       if (facts.archived) return commit('archived', 'REPOSITORY_ARCHIVED', 'withdrawn');
-      const verification = verificationFromFacts(facts, grant);
+      const verifiedAt = clock.nowIso();
+      const expiresAt = effectiveExpiresAt(verifiedAt, facts.expiresAt);
+      const finalRevision = db.nextRevision(verifying);
+      const verification = verificationFromFacts(facts, grant, { registrationRevision: finalRevision }, { verifiedAt, expiresAt });
       const patch = {
         canonicalFullName: facts.canonicalFullName,
         bindingStatus: 'bound',
         installationId: grant.installationId,
         lastVerificationId: idGenerator.next('verification'),
-        lastVerifiedAt: facts.verifiedAt,
-        nextVerificationAt: facts.expiresAt,
+        lastVerifiedAt: verifiedAt,
+        nextVerificationAt: expiresAt,
         declarationCommitSha: identity.sha,
         declarationBlobSha: snap.blobSha,
         publicationOptIn: decl.publication.optIn,
@@ -235,7 +248,11 @@ export function createRegistrationEngine({ ports, policy = DEFAULT_POLICY, store
         createdByIdentity: { iss: identity.iss, repository_id: identity.repository_id, workflow_ref: identity.workflow_ref },
         status: 'verified',
       };
-      const decision = evaluatePublication({ declaration: decl, registration: { ...verifying, ...patch }, verification, now: clock.nowIso(), catalogPolicy });
+      const decision = evaluatePublication({
+        declaration: decl,
+        registration: { ...verifying, ...patch, registrationRevision: finalRevision, updatedAt: verifiedAt },
+        verification, now: verifiedAt, catalogPolicy,
+      });
       const projection = projectPublicProjection(decl, verification, decision);
       const prevSync = db.getSyncForProject(reg.projectId);
       const syncStatus = decision.eligible && projection ? 'queued' : (decl.publication.optIn === false ? (prevSync && PENDING_STATUSES.has(prevSync.status) ? 'withdrawn' : 'not_requested') : 'withdrawn');
@@ -513,9 +530,13 @@ export function createRegistrationEngine({ ports, policy = DEFAULT_POLICY, store
       currentDecl = repo.readFileAtCommit(reg.repositoryId, reg.declarationCommitSha, FIXED_DECLARATION_PATH, handle);
       if (!currentDecl || currentDecl.blobSha !== reg.declarationBlobSha
         || currentDecl.declaration?.publication?.optIn !== true) return bad('STALE_PUBLISH_RESULT');
+      const verification = verificationFromFacts(facts, grant, reg, {
+        verifiedAt: reg.lastVerifiedAt ?? facts.verifiedAt,
+        expiresAt: reg.nextVerificationAt ?? facts.expiresAt,
+      });
       const decision = evaluatePublication({
         declaration: currentDecl.declaration, registration: reg,
-        verification: verificationFromFacts(facts, grant), now: clock.nowIso(), catalogPolicy,
+        verification, now: clock.nowIso(), catalogPolicy,
       });
       if (!decision.eligible) return bad('STALE_PUBLISH_RESULT');
     } catch {

@@ -10,6 +10,8 @@ metadata:
     - "delivery-runtime"
   annotations:
     "kaiwu.dev/system-entry": "platform/host/index.mjs"
+    "kaiwu.dev/legacy-inventory": "true"
+    "kaiwu.dev/not-target-architecture": "true"
 spec:
   owner: "group:platform/host"
   lifecycle: "production"

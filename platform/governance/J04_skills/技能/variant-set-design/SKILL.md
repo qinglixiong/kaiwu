@@ -1,33 +1,28 @@
-# variant-set-design · 因驱动的逐层选型规划技能（v3·已落定 2026-12-20 用户过目拍板）
+---
+name: variant-set-design
+description: Decide whether a capability needs one implementation, configurable options, interchangeable adapters, or multiple supported variants.
+when: A real requirement calls for provider choice, runtime differences, deployment profiles, themes, or parallel implementations.
+---
 
-> 状态：生效。落定依据＝用户过目 v3 后拍板"是，照此落定＋壳体候选"。
-> 触发词：点名"variant-set-design / 选型套技能"；或"这一层有哪些选型 / 这层可以怎么做 / 这层怎么规划 / 有哪些套可以选 / 选型规划 / 变体规划 / 多套规划 / 加一套 / 换一套 / 多套布局 / 多套部署 / 选型套"。
-> **本技能不强制做多套。单套是默认；只有当"因"要求可替换/并存/过渡/多交付时才开变体点加套。**
+# Variant and adapter design
 
-## 一、顶层的因（事实源：原 headless-shell 项目，非骨架机制）
+Default to one well-defined implementation. Add variants only when a real consumer needs replacement, coexistence, migration, deployment choice, or materially different behavior.
 
-| 因 | 原文痕迹 | 推演出的果（手段） |
-|---|---|---|
-| 因1 骨架要能复制给任意新项目快速起 | 需求清单 F-004"删掉业务后骨架仍能构建"；README"通用全栈骨架…地基只有一份" | 地基单份＋业务可插拔；新客户先绑基线套上线 |
-| 因2 换实现业务零改动 | F-002"依赖朝内核，业务只认端口"；规则 R3"切数据源=换电器，业务零改动" | 实现做成可替换套，端口契约冻结 |
-| 因3 多选项并存、可切换、**增加而非替换** | F-003"多选项并存，切换指向真实实现"；README 核心原则原文 | 加套＝新增目录/overlay，旧套不动；试错隔离＋过渡态＋可回退 |
-| 因4 目录即分层、名字即目录名 | F-001；规则 R1"成员名即目录名，没有别名表" | 套的物理落点＝目录；绑定＝单点写名字 |
-| 因5 单一事实源＋适应度函数 | F-005；规则 SPEC"每条写清为什么必须守住+违反反例+由哪个门禁守护" | 套登记/契约/门禁按适应度函数三件套写 |
-| 因6 AI 开发不稳定、客户先上线后满意 | 用户本轮口述（2026-12-20） | 新套失败不污染基线；基线套先交付、风格后换 |
+## Decision checks
+- What requirement forces more than one option?
+- Are differences policy/configuration, adapter implementation, or genuinely different product behavior?
+- Can one implementation plus configuration satisfy the requirement without conditionals spreading through the core?
+- Is there a stable port/contract shared by the variants?
+- What are compatibility, selection, fallback, migration, and retirement rules?
+- What is the maintenance and test cost of each additional variant?
 
-## 二、强制流程（因驱动·披露式）
+## Design rules
+- Keep domain/application logic independent of concrete providers.
+- Define ports only at genuine external boundaries; adapters implement them.
+- Prefer configuration for simple policy differences and separate adapters for provider/runtime differences.
+- Do not create an abstraction or package solely to anticipate hypothetical future choices.
+- Do not require multiple variants where one implementation is sufficient.
+- Keep source language and build choice aligned with ADR-0070/0072; no MJS-only requirement.
 
-0. 读控制面＋本技能＋原项目需求清单/规则 SPEC＋推演文档；复述需求确认边界（提问器）。
-1. **判因**：该层/该需求命中哪几条因？若都不命中 → 结论"维持单套"，说明理由，结束（不制造多套）。
-2. **逐层枚举**：命中因才开变体点；按 `references/选型目录/` 列该层可规划套，**候选必含"维持单套/在基线上改"**；目录没有先检索行业一手补。
-3. **逐点候选对比**：每候选给 因映射/行业依据/适用场景/差异清单/成本/过渡态+退出条件；**一次一点跟用户拍板**。
-4. **过目门**：技能与每次典型设计落定前先给用户过目全文；未过目不施工。
-5. **冻结＋登记**：契约＋套清单＋兼容矩阵＋基线指纹；按适应度函数三件套（为什么/反例/门禁）写规则。
-6. **施工**：增加而非替换——新目录或 overlay 差异-only；**一律重构骨架范式**（零构建 .mjs 纯函数＋node:test＋appearance/passport 数据＋look.css 消费令牌；禁 .ts/生成 spec 体系，简单搬运原项目文件＝打乱重构标准）；基线字节不动；双套测试绿；接回统一入口。
-7. **切换/过渡/回退**：单点改名字；运行期套配 H03 灰度；回退演练；登记退出条件（过渡是临时债）。
-8. **验证提交**：全量门禁绿→干净 worktree 复跑＋产物字节一致→一次提交→push→CI 绿＋接收入库。
-9. **沉淀**：典型设计写回选型目录与本技能。
-
-## 三、禁止
-
-- 不因"技能存在"就制造多套（因不命中即单套）；未过目施工；不逐点拍板代决；替换式改基线；无退出条件永久双套；无契约先加套；u 内核开变体点；b 业务层当变体套。
+## Output
+Recommend one default. If multiple variants are justified, specify their contracts, selection rules, compatibility, test matrix, migration path, and exit conditions. The user decides business trade-offs, not technical mechanics.

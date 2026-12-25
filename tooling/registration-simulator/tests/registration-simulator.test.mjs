@@ -1142,3 +1142,24 @@ test('G20. 真实重叠核验：A 在 barrier 暂停期间 lease 过期、B 接�
   assert.equal(lateA.error.code, 'REVISION_CONFLICT');
   assert.equal(s.store.list()[0].registrationRevision, s.engine.snapshot().registrations[0].registrationRevision);
 });
+
+test('G21. 交叉集成：许可证据/第三方许可状态/证据摘要缺失或非验证态时发布决策 fail closed', () => {
+  for (const patch of [
+    { licenseEvidenceStatus: 'unverified' },
+    { licenseEvidenceStatus: undefined },
+    { thirdPartyLicenseStatus: 'unclear' },
+    { licenseEvidenceDigest: undefined },
+  ]) {
+    const s = setup();
+    const facts = { ...s.facts };
+    for (const [k, v] of Object.entries(patch)) {
+      if (v === undefined) delete facts[k];
+      else facts[k] = v;
+    }
+    s.ports.repo.setFacts(1001, facts);
+    const r = s.run().result;
+    assert.equal(r.decision?.eligible, false, JSON.stringify(patch));
+    assert.equal(r.decision?.reasonCodes?.length > 0, true, JSON.stringify(patch));
+    assert.equal(s.ports.publisher.queueCalls.length, 0);
+  }
+});

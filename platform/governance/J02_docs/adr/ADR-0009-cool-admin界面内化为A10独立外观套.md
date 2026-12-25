@@ -6,6 +6,10 @@
 - next_review_due：2027-03-21
 - 关联：ADR-0002/0003（cool-admin 权限内核内化）；ADR-0006（内化落点归位与选型套机制）；本卡 S25 补齐表现面
 
+> **架构范围更新（2026-12-26，ADR-0071）**：cool-admin 外观/交互参考与其来源证据仍可作为 design-system 能力资产和参考项目；A10 物理目录、旧主题/壳路径及 demo 的平台内运行方式不再是新产品架构。新共享设计资产按 capability manifest、公开组件/主题契约和 provenance 组织；普通产品不必接入完整设计系统或复刻 cool-admin。
+
+---
+
 ## 背景
 
 cool-admin 此前只内化权限内核（checkPerm＋菜单模型进 D09 sets/cooladmin），Vue 前端未改造。用户打开 demo 发现「样式/组件与源相差非常远」——内化至今未解决的是**表现面**。内化标准§一把「一模一样」拆四面（表现/行为/接口/可用性），§三给出设计的正规机制＝**独立外观套**（DTCG 令牌＋主题 overrides＋壳＋组件，值照源格式按我们，截图 diff 验证）。但 A10 里只有骨架自己的 console 壳＋standard/cockpit 主题，无任何源项目外观套；旧 cool-admin demo 是手写独立 CSS 的极简登录页。

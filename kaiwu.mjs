@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** Kaiwu CLI：分层质量验证（L0/L1/L2/L3）与单项目开发入口。薄入口，核心在 platform/tools/kaiwu-core.mjs 与 检查全部.mjs。 */
+/** Kaiwu CLI：产品创建入口 + 存量平台样板的兼容开发/验证命令。薄入口。 */
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -13,13 +13,13 @@ const core = createKaiwuCore();
 
 function usage() {
   console.log([
-    'Kaiwu CLI · 分层质量验证（默认按变更范围检查，不做全量）',
+    'Kaiwu CLI · 独立产品创建与存量平台样板验证',
     '',
     '  【L0/L1 日常开发】',
     '  node kaiwu.mjs check                     L1 局部：核心不变量 + 按变更范围命中的检查（默认）',
     '  node kaiwu.mjs check --fast              L0 快子集：秒级结构/依赖/密钥/资产凭证',
     '  node kaiwu.mjs check --project <id>      只检查指定项目（不检查其他项目）',
-    '  node kaiwu.mjs check --scope <范围>      只检查指定层码(A01)或分类(security/contract/docs/tooling/ci)',
+    '  node kaiwu.mjs check --scope <范围>      存量兼容范围（层码 scope 正在退役）',
     '  node kaiwu.mjs check --files a,b        以显式变更清单计算影响范围（CI/验收用）',
     '  node kaiwu.mjs check <id>                项目自有 check.mjs（等价 check --project <id>）',
     '',
@@ -29,7 +29,8 @@ function usage() {
     '  node kaiwu.mjs verify --full             L3 全量：显式执行全部登记门禁（阶段性验收）',
     '',
     '  【项目与能力资产】',
-    '  node kaiwu.mjs create <id> --title "<标题>" [--root <目录>] [--no-verify]',
+    '  node kaiwu.mjs product create --id <id> --title "<标题>" --out <独立产品目录> [--git-init]',
+    '  node kaiwu.mjs create <id> --title "<标题>" [--root <目录>] [--no-verify]  # 仅平台内参考/验证项目',
     '  node kaiwu.mjs build <项目>',
     '  node kaiwu.mjs test <项目>',
     '  node kaiwu.mjs context <项目>',
@@ -98,7 +99,14 @@ function main(argv = process.argv.slice(2)) {
     console.error('[kaiwu verify] 用法：node kaiwu.mjs verify --integration [--async] | --full');
     return 2;
   }
+  if (command === 'product') {
+    if (rest[0] !== 'create') throw new Error('用法：node kaiwu.mjs product create --id <id> --title <title> --out <path>');
+    const script = path.join(repoRoot, 'platform/tools/create-product.mjs');
+    const result = spawnSync(process.execPath, [script, ...rest.slice(1)], { cwd: process.cwd(), encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+    return finish(result, 'product create');
+  }
   if (command === 'create') {
+    console.warn('[kaiwu create] 该命令只生成平台仓库内的参考/验证项目；独立商业产品请使用 kaiwu product create。');
     const id = rest[0];
     const title = flagValue(rest, '--title', id);
     const root = flagValue(rest, '--root', undefined);

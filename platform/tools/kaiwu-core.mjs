@@ -65,7 +65,8 @@ export function createKaiwuCore(options = {}) {
     const target = path.join(outRoot, id);
     if (fs.existsSync(target)) throw new Error(`项目目录已存在，拒绝覆盖：${target}`);
     assertTemplateReady(templates);
-    const files = listFiles(templates);
+    // assets/project-gate 由权威资产源通过 copyAsset 安装，模板副本仅作只读参考，避免重复写入触发已存在冲突
+    const files = listFiles(templates).filter((f) => !f.startsWith('assets/project-gate/'));
     fs.mkdirSync(target, { recursive: true });
     for (const rel of files) {
       const raw = fs.readFileSync(path.join(templates, rel), 'utf8');

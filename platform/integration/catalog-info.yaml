@@ -8,6 +8,9 @@ metadata:
   tags:
     - "kaiwu"
     - "data-integration"
+  annotations:
+    "kaiwu.dev/legacy-inventory": "true"
+    "kaiwu.dev/not-target-architecture": "true"
 spec:
   owner: "group:platform/integration"
   lifecycle: "experimental"

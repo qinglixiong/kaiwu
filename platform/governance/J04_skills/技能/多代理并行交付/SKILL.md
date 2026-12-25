@@ -1,78 +1,26 @@
 ---
 name: parallel-delivery
-description: 多代理/多会话并行开发与收口唯一执行入口。触发词：多代理／多子代理／并行开发／并行拆分／开分支／开 worktree／合并收口／总控／多会话冲突／按并行交付检查。命中后先确认基线、分支、文件认领与验证证据，再并行执行；严禁在共享脏工作区直接改、用落后基线开工、混入他人改动或只登记豁免。也用于按本技能审计并行交付是否偏航。
-when: 需要多个代理/多个会话同时推进一项任务，或要把并行分支合并回主干、处理冲突、检查并行流程是否合规时。
+description: Specialist guidance for coordinating multiple AI agents or concurrent workstreams with explicit file ownership and safe integration.
+when: A task genuinely benefits from multiple agents, parallel analysis, or independent implementation streams.
 ---
 
-# 多代理并行交付技能（parallel-delivery）
+# Parallel delivery
 
-一句话：**先隔离，再并行；只改自己的，按同一基线合并，用证据收口。**
+Use parallelism only when workstreams are independently useful. The coordinating execution AI owns integration, conflict resolution, tests, and final delivery.
 
-> 本技能管“怎么判断和操作”；硬约束同时由 `J03_rules/` 门禁、钩子和 CI 兜底。唯一流程详则＝`J04_skills/流程/并行施工流程.md`；派工卡＝`J04_skills/流程/执行卡模板.md`；规则编号与门禁以 `J03_rules/规则清单.md` 登记为准。目录和正文用中文便于人看；frontmatter 的 `name: parallel-delivery` 是给工具识别的英文标识，不改变技能含义。
+## Required controls
+- Verify repository, branch, HEAD SHA, and working-tree state before delegating.
+- Split by bounded output and responsibility, not by arbitrary file count.
+- Give each writer an explicit file/path allowlist, inputs, outputs, acceptance checks, and prohibited scope.
+- A shared file has one writer at a time. This includes contracts, root configs, lockfiles, workflows, generators, catalogs, and governance standards.
+- Read-only exploration and independent tests may run concurrently.
+- Subagents return diffs and evidence; the coordinator reviews actual changes rather than trusting summaries.
+- Integrate in small batches and run affected tests after each integration boundary.
+- Do not create worktrees or branches ceremonially when the execution environment already provides safe isolation; use them when they materially reduce collision risk.
+- Never merge, deploy, alter permissions, or perform irreversible external actions without the required authorization.
 
-## 一、开工前先确认（缺一不开工）
+## Delivery evidence
+Record the final SHA, changed paths, tests and exit codes, CI run tied to that SHA, unresolved conflicts, untested cases, and rollback.
 
-1. **认任务、认基线**：先确认集成基线是哪条分支，是否已包含 `main` 和仍在途的前序分支（如 `s59-platform-hardening`）。禁止从落后 `main` 直接拉新分支开工。
-2. **拿干净工作区**：在本任务专用 worktree 和专用分支施工，例如 `mkdir -p ~/.kaiwu-worktrees && git worktree add ~/.kaiwu-worktrees/kaiwu-<域> -b wave1/<域> <最新整合基线>`（工区不进桌面）；一个分支只允许一个写入者。
-3. **先声明文件范围**：开工前写清 `allowed_paths`（允许改的目录/文件）与明确不碰的区域；涉及共享源、契约、规则、门禁、生成器时先走治理归口。
-4. **写前复核**：改文件前检查 `git status --short`、当前分支和最近提交；发现越界改动、别人暂存内容或未知未跟踪文件，先停下问，不覆盖、不重置、不清理。
-5. **运行态隔离**：并行验收不共用同一个端口、服务进程、数据库或本地凭据；不要重启/覆盖别人正在用的进程。
-
-## 二、拆分与调度（总控负责）
-
-- **按独立工作域拆并行**：前端外壳、组件、模板、治理门禁、控制面文档等互不依赖的域分给不同子代理，不把多域串行堆给一个代理。
-- **总控不抢工人的活**：总控负责定边界、发带证据的任务、监控进度、汇总验收和合并；每个子任务都写明目标、允许路径、禁改项、验收命令与时限。
-- **并发有上限**：同时运行数不超过本机资源和任务收益允许的上限；超过就排队，不无限开。
-- **心跳与超时**：总控记录每个子代理最近一次有效工具结果时间；长时无更新先催其先落盘结论，仍无响应就取消或换人接续，不无限等待。
-- **失败先停再核**：子代理报失败、结果为空或状态不明，先查工作树与日志复核，不盲目重放写操作、不自行改道。
-
-## 三、修改与提交边界
-
-- **只改自己认领的**：只编辑 `allowed_paths` 内文件；共享源、规则清单、检查脚本、锁文件、生成物等按所有权处理，不私改。
-- **禁止全局格式化/批量改写**：不跑全仓 formatter，不顺手改无关文件，不把别的会话改动带入本分支。
-- **生成物不手改**：产物冲突或过期统一运行生成器重建；不手工编辑 `out/`、构建产物或派生文件。
-- **只暂存自己的文件**：提交前逐项核对 `git diff --cached --name-only`，用明确路径 `git add`，不 `git add -A` 扫入他人改动。
-- **未完成不靠豁免糊弄**：不能把遗漏项只登记为豁免/待办就宣布完成；要么真正迁移/补齐并验证，要么明确列为阻塞并说明原因，不能静默降级。
-
-## 四、合并与收口（总控执行）
-
-1. **先对齐基线**：把目标整合基线（含前序分支）合入/变基到本分支后再验；冲突按所有权裁决，生成物冲突重新生成。
-2. **不碰脏主工作区**：主工作区有他人在途改动时，在干净 worktree 完成合并与验证；不要把别人的未提交文件混进提交，也不要清理他们。
-3. **全量回归**：在干净工作树运行统一全量门禁和受影响测试；修复全部红灯，不绕钩子、不伪造通过。
-4. **按范围提交**：只提交本任务文件，带治理分级标签（`[std]`/`[card:S<n>]`/`[emg]`）；提交信息说明改了什么、验证读数。
-5. **推送与收尾**：推送分支、回报证据（命令与输出摘要、门禁读数、未尽项/阻塞）；**合并进主干并验证后，立即删除已合并的远端/本地分支并移除本任务 worktree**（先 `git merge-base --is-ancestor <branch> main` 确认已合并；禁止强删未合并/未验证分支），不动其他工作树。
-6. **在途不悬空**：收口（全量门禁）前工作区必须干净——改动先提交到本任务分支并带分级标签，禁止长时间把未提交改动堆在 `main` 工作区；若主线已被并行线推进，先把在途改动提交到 `wip/<日期>-<域>` 并登记，再对齐 `origin/main`。**WIP 备份不是合并源**：`backup/*`、`wip/*` 只作现场取证，须按 hunk 复核后整合进任务分支或明确废弃，不得整支直接合并或长期挂账。
-
-## 五、检查模式（用户说「按多代理并行交付检查/审计」时）
-
-按以下顺序执行，**每条都要给证据，不允许只说“应该没问题”**：
-
-1. 确认审计范围：仓库、分支、worktree、任务边界。
-2. 核对基线：当前分支是否基于最新整合基线、是否落后目标分支、是否有未合入前序分支。
-3. 核对文件边界：`git status --short` 与暂存区是否只含本任务文件；是否有越界、他人改动、手改生成物。
-4. 核对门禁：运行 `node kaiwu.mjs check`（L1 局部；涉及共享契约用 `node kaiwu.mjs verify --integration`）；再运行 `J03_rules/规则清单.md` 中与并行范围、锁、合并就绪、片段相关的门禁（仓库已提供脚本时按其 CLI 执行）。不为单个并行任务跑全量。
-5. 核对遗漏项：是否存在只登记豁免、未真正迁移、未接 CLI、测试未复验的事项；逐项判定“完成/阻塞/未做”。
-6. 核对分支卫生：用 `git ls-remote --heads origin`、`git branch -vv`、`git worktree list` 对照 `origin/main`；凡是已合并且验证过的本任务远端/本地分支和 worktree 都应清理；未合并分支必须有明确主人/任务/阻塞原因，不能长期挂在远端无人认领。
-7. 输出审计表：
-
-| 检查项 | 判定（通过/不通过/不适用） | 证据（路径:行号或命令输出摘要） | 修复动作 |
-|---|---|---|---|
-
-8. 发现不通过：按治理流程开干净分支修复，修复后重跑对应门禁与测试；只有复验通过才报修复完成。不能修复的，明确写阻塞原因与下一步，不口头宣布已解决。
-
-## 六、红线
-
-- 从落后基线或共享脏工作区开工。
-- 多个会话写同一分支/同一批文件；一个代理串行包揽所有域。
-- 混入、覆盖、清理他人未提交改动；全仓格式化。
-- 手改生成物；绕过钩子；把未完成项包装成已完成。
-- 合并后把已合并分支长期挂在远端/本地不收口；或未确认已合并就强删分支。
-- 在 `main` 工作区长时间堆未提交改动，主线推进后把整批改动挪进 WIP 备份分支当成果；或把 `backup/*`、`wip/*` 当合并源整支合入。
-
-## 七、与其他技能/文档的关系
-
-- 治理分级、出卡、派工与教学义务：`J04_skills/技能/governance-role/SKILL.md`。
-- 并行唯一详则：`J04_skills/流程/并行施工流程.md`。
-- 组件/壳/模板约束：`J04_skills/技能/design-system/SKILL.md`。
-- 外源项目与控制面内化：`J04_skills/技能/内化/SKILL.md`。
-- 硬约束以 `J03_rules/规则清单.md` 和实际门禁输出为准，本技能不能替代门禁。
+## Canonical lifecycle
+Use platform/governance/J02_docs/统一AI研发施工验证与交付流程目标版.md. This Skill does not define a second workflow.

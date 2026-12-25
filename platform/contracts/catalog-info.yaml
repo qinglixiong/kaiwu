@@ -10,6 +10,8 @@ metadata:
     - "core"
   annotations:
     "kaiwu.dev/system-entry": "platform/contracts/index.mjs"
+    "kaiwu.dev/legacy-inventory": "true"
+    "kaiwu.dev/not-target-architecture": "true"
 spec:
   owner: "group:platform/contracts"
   lifecycle: "production"

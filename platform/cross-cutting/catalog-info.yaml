@@ -10,6 +10,8 @@ metadata:
     - "delivery-runtime"
   annotations:
     "kaiwu.dev/system-entry": "platform/cross-cutting/index.mjs"
+    "kaiwu.dev/legacy-inventory": "true"
+    "kaiwu.dev/not-target-architecture": "true"
 spec:
   owner: "group:platform/cross-cutting"
   lifecycle: "production"

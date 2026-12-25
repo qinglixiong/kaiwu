@@ -8,6 +8,9 @@ metadata:
   tags:
     - "kaiwu"
     - "experience"
+  annotations:
+    "kaiwu.dev/legacy-inventory": "true"
+    "kaiwu.dev/not-target-architecture": "true"
 spec:
   owner: "group:platform/client-runtime"
   lifecycle: "experimental"

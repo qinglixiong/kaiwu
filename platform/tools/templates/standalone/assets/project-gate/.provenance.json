@@ -1,0 +1,22 @@
+{
+  "provenanceFormat": "kaiwu-copy-asset/1",
+  "asset": "project-gate",
+  "version": "0.1.1",
+  "date": "2026-12-26",
+  "source": "platform/public/test-suites/project-gate",
+  "sha256": "8237de7fac4f24d6351743d91173690c86ecd19717248d2340ddda10aef607c3",
+  "side": "public",
+  "bucket": "public",
+  "kind": "test-suites",
+  "files": 10,
+  "contractTests": [
+    "tests/project-gate.test.mjs",
+    "tests/uninstall.test.mjs"
+  ],
+  "admission": {
+    "versioned": true,
+    "contractSurface": true,
+    "removable": true
+  },
+  "upgrade": "explicit-sync"
+}

@@ -37,7 +37,7 @@ for (const line of text.split('\n')) {
   const id = m[1];
   if (seen.has(id)) errors.push(`规则编号重复：${id}（第 ${seen.get(id)} 行与当前行）`);
   seen.set(id, rows.length + 2);
-  rows.push({ id, 落地: cells[4] || '' });
+  rows.push({ id, 规则: cells[2] || '', 落地: cells[4] || '' });
 }
 if (!rows.length) errors.push('规则清单里没有解析到任何 R-xxx 规则');
 
@@ -45,8 +45,10 @@ let withScript = 0;
 for (const r of rows) {
   const names = [...r.落地.matchAll(/([\w\u4e00-\u9fa5.\/-]+\.mjs)/g)].map((m) => m[1].replace(/^[/]+/, ''));
   if (!names.length) {
-    if (/无|manual|人工/.test(r.落地)) console.log(`  · ${r.id} 人工执行（${r.落地.slice(0, 30)}）`);
-    else errors.push(`${r.id} 落地列没有可验证的脚本：${r.落地 || '空'}`);
+    if (/LEGACY-ONLY/.test(r.规则)) console.log(`  · ${r.id} 历史兼容/迁移报告（不作为新架构机器门禁）`);
+    else if (/尚待实现|待实现|平台待建|待建设|待接线/.test(r.落地)) console.log(`  · ${r.id} 计划实现（当前不宣称已有机器门禁）`);
+    else if (/无|manual|人工/.test(r.落地)) console.log(`  · ${r.id} 人工执行（${r.落地.slice(0, 30)}）`);
+    else errors.push(`${r.id} 落地列既无可验证脚本，也未声明 LEGACY-ONLY / manual / planned：${r.落地 || '空'}`);
     continue;
   }
   for (const n of names) {

@@ -1228,36 +1228,15 @@
       ]
     },
     {
-      "file": "governance/J04_skills/技能/度量标准审查/SKILL.md",
-      "needle": "常见偏差模式库",
-      "groups": [
-        "governance"
-      ]
-    },
-    {
-      "file": "governance/J04_skills/技能/度量标准审查/SKILL.md",
-      "needle": "调度无超时＝挂死",
-      "groups": [
-        "governance"
-      ]
-    },
-    {
-      "file": "governance/J04_skills/技能/度量标准审查/SKILL.md",
-      "needle": "检查默认阻塞主流程",
-      "groups": [
-        "governance"
-      ]
-    },
-    {
-      "file": "governance/J04_skills/技能/implementation-review/SKILL.md",
-      "needle": "长期三本账",
+      "file": "governance/J02_docs/统一AI研发施工验证与交付流程目标版.md",
+      "needle": "独立审查",
       "groups": [
         "governance"
       ]
     },
     {
       "file": "governance/J09_control_plane/加载协议.md",
-      "needle": "implementation-review/SKILL.md",
+      "needle": "最小上下文",
       "groups": [
         "governance"
       ]
@@ -1268,79 +1247,79 @@
     "generatedFrom": "检查全部.mjs（platform/quality/J06_scripts/脚本）",
     "note": "按 A 必须阻断 / B 局部阻断 / C 阶段性 / D 暂缓观察 / E 合并候选 分类；lastMeasuredMs 来自 .local/check-timings.json（工作树本机读数，非入库阈值）。",
     "counts": {
-      "C": 47,
-      "A": 23,
-      "B": 63,
-      "D": 9,
+      "A": 16,
+      "B": 64,
+      "C": 41,
+      "D": 21,
       "E": 5
     },
     "steps": [
       {
         "name": "层卡生成物比对",
-        "category": "C",
-        "action": "阶段性检查",
-        "level": "L2/L3",
-        "blocking": true,
+        "category": "D",
+        "action": "迁移报告（不阻断）",
+        "level": "L3",
+        "blocking": false,
         "trigger": "full",
         "layer": "*",
         "lastMeasuredMs": 697
       },
       {
         "name": "层内标准数据与生成物",
-        "category": "C",
-        "action": "阶段性检查",
-        "level": "L2/L3",
-        "blocking": true,
+        "category": "D",
+        "action": "迁移报告（不阻断）",
+        "level": "L3",
+        "blocking": false,
         "trigger": "full",
         "layer": "*",
         "lastMeasuredMs": 1365
       },
       {
         "name": "目录结构",
-        "category": "A",
-        "action": "保留阻断",
-        "level": "L0/L1",
-        "blocking": true,
-        "trigger": "default",
+        "category": "D",
+        "action": "迁移报告（不阻断）",
+        "level": "L3",
+        "blocking": false,
+        "trigger": "full",
         "layer": "*",
         "lastMeasuredMs": 189
       },
       {
         "name": "项目层与统一装配",
-        "category": "A",
-        "action": "保留阻断",
-        "level": "L0/L1",
-        "blocking": true,
-        "trigger": "default",
+        "category": "D",
+        "action": "迁移报告（不阻断）",
+        "level": "L3",
+        "blocking": false,
+        "trigger": "full",
         "layer": "*",
         "lastMeasuredMs": 15795
       },
       {
         "name": "层表口径一致",
-        "category": "C",
-        "action": "阶段性检查",
-        "level": "L2/L3",
-        "blocking": true,
+        "category": "D",
+        "action": "迁移报告（不阻断）",
+        "level": "L3",
+        "blocking": false,
         "trigger": "full",
         "layer": "*",
         "lastMeasuredMs": 438
       },
       {
         "name": "依赖方向与内核纯性",
-        "category": "A",
-        "action": "保留阻断",
-        "level": "L0/L1",
-        "blocking": true,
-        "trigger": "default",
+        "category": "D",
+        "action": "迁移报告（不阻断）",
+        "level": "L3",
+        "blocking": false,
+        "trigger": "full",
         "layer": "*",
         "lastMeasuredMs": 8574
       },
       {
         "name": "归位判定唯一源",
-        "category": "C",
-        "action": "阶段性检查",
-        "level": "L2/L3",
-        "blocking": true,
+        "category": "D",
+        "action": "迁移报告（不阻断）",
+        "level": "L3",
+        "blocking": false,
         "trigger": "full",
         "layer": "*",
         "lastMeasuredMs": 987
@@ -1367,31 +1346,31 @@
       },
       {
         "name": "软件目录（15 系统·83 层归位）",
-        "category": "A",
-        "action": "保留阻断",
-        "level": "L0/L1",
-        "blocking": true,
-        "trigger": "default",
+        "category": "D",
+        "action": "迁移报告（不阻断）",
+        "level": "L3",
+        "blocking": false,
+        "trigger": "full",
         "layer": "*",
         "lastMeasuredMs": 1288
       },
       {
         "name": "系统自描述与项目装配",
-        "category": "C",
-        "action": "阶段性检查",
-        "level": "L2/L3",
-        "blocking": true,
+        "category": "D",
+        "action": "迁移报告（不阻断）",
+        "level": "L3",
+        "blocking": false,
         "trigger": "full",
         "layer": "*",
         "lastMeasuredMs": 530
       },
       {
         "name": "真实依赖图（系统间实况=声明）",
-        "category": "A",
-        "action": "保留阻断",
-        "level": "L0/L1",
-        "blocking": true,
-        "trigger": "default",
+        "category": "D",
+        "action": "迁移报告（不阻断）",
+        "level": "L3",
+        "blocking": false,
+        "trigger": "full",
         "layer": "*",
         "lastMeasuredMs": 10345
       },
@@ -1447,11 +1426,11 @@
       },
       {
         "name": "能力资产目录与项目副本一致",
-        "category": "A",
-        "action": "保留阻断",
-        "level": "L0/L1",
-        "blocking": true,
-        "trigger": "default",
+        "category": "D",
+        "action": "暂缓/观察（仅检查平台内参考样板的历史资产副本漂移）",
+        "level": "L3",
+        "blocking": false,
+        "trigger": "full",
         "layer": "*",
         "lastMeasuredMs": 5041
       },
@@ -1467,10 +1446,10 @@
       },
       {
         "name": "层内结构（逐层）",
-        "category": "C",
-        "action": "阶段性检查",
-        "level": "L2/L3",
-        "blocking": true,
+        "category": "D",
+        "action": "迁移报告（不阻断）",
+        "level": "L3",
+        "blocking": false,
         "trigger": "full",
         "layer": "*",
         "lastMeasuredMs": 1687
@@ -2667,11 +2646,11 @@
       },
       {
         "name": "准入定义封闭门禁（R-ADM-01）",
-        "category": "A",
-        "action": "保留阻断",
-        "level": "L0/L1",
-        "blocking": true,
-        "trigger": "default",
+        "category": "D",
+        "action": "迁移报告（不阻断）",
+        "level": "L3",
+        "blocking": false,
+        "trigger": "full",
         "layer": "*",
         "lastMeasuredMs": 12790
       },

@@ -574,7 +574,7 @@
     },
     {
       "asset": "project-gate",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "source": "platform/public/test-suites/project-gate",
       "sourceExists": true,
       "legacySource": false,
@@ -600,38 +600,38 @@
       "installedIn": [
         {
           "project": "admin-demo",
-          "version": "0.1.0",
-          "date": "2026-12-25"
+          "version": "0.1.1",
+          "date": "2026-12-26"
         },
         {
           "project": "admin-scaffold",
-          "version": "0.1.0",
-          "date": "2026-12-25"
+          "version": "0.1.1",
+          "date": "2026-12-26"
         },
         {
           "project": "cockpit",
-          "version": "0.1.0",
-          "date": "2026-12-25"
+          "version": "0.1.1",
+          "date": "2026-12-26"
         },
         {
           "project": "console",
-          "version": "0.1.0",
-          "date": "2026-12-25"
+          "version": "0.1.1",
+          "date": "2026-12-26"
         },
         {
           "project": "cooladmin",
-          "version": "0.1.0",
-          "date": "2026-12-25"
+          "version": "0.1.1",
+          "date": "2026-12-26"
         },
         {
           "project": "crud-kit",
-          "version": "0.1.0",
-          "date": "2026-12-25"
+          "version": "0.1.1",
+          "date": "2026-12-26"
         },
         {
           "project": "storefront",
-          "version": "0.1.0",
-          "date": "2026-12-25"
+          "version": "0.1.1",
+          "date": "2026-12-26"
         }
       ],
       "sourceConsistent": true,

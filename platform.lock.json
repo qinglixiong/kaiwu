@@ -1,9 +1,9 @@
 {
   "platform": {
     "catalogSchema": "software-catalog/2",
-    "commit": "265aa0a29f450c0c993cea848b6bcda4e5f8bafe",
+    "commit": "deac6d58c283459762ef46a743c4b0f04464bf7b",
     "name": "kaiwu",
-    "sourceDigest": "f3243047f2528e35ce902e6f9e5f716fc3f59d0f7c2c1ed9ce6a8cb0ca1c1542",
+    "sourceDigest": "610583d70c6546ff58dedc3c01e3f56ce29156e0d19ffa1e2ec5b8665747261f",
     "version": "0.0.0"
   },
   "schema": "kaiwu.platform-lock/2",
@@ -27,7 +27,7 @@
       "version": "0.1.0"
     },
     {
-      "contentDigest": "0542bd12a149aa970a91ad17f7ed613994691a8ca9ec28a0a1ba2b94569b2e48",
+      "contentDigest": "396d026519dcd9e3b8d86220a420ce21306963a64ac406a53797fcdb3e9b9732",
       "lifecycle": "production",
       "name": "contracts",
       "version": "1.0.0"
@@ -45,7 +45,7 @@
       "version": "1.0.0"
     },
     {
-      "contentDigest": "f787c2c30faecde021c5fa987a6cb54d7f152c984fadbaa6ec4823bc021d0495",
+      "contentDigest": "c4895da61fa2f0c41bcff3847ac1394747b41a8a96353bcae232be7159810d51",
       "lifecycle": "production",
       "name": "delivery",
       "version": "1.0.0"
@@ -63,13 +63,13 @@
       "version": "0.1.0"
     },
     {
-      "contentDigest": "8720139c797a1bc7af44ad908edd326c57e9483021ed67f87f4fadd72c3e813f",
+      "contentDigest": "f85bc2b2e9319318de011ccc814bb5bc9673d6fcc544b138f67beb2cdf9098b5",
       "lifecycle": "production",
       "name": "governance",
       "version": "1.0.0"
     },
     {
-      "contentDigest": "1b7b72b3fddc365a316ef74d20060018cfeb982c195672394120756a5df44335",
+      "contentDigest": "24d3da54bc83e755cc825f582d88c6a3f1bd551b9a9a90f87a47f8d41dcbdf98",
       "lifecycle": "production",
       "name": "host",
       "version": "1.0.0"
@@ -87,13 +87,13 @@
       "version": "0.1.0"
     },
     {
-      "contentDigest": "06114cdb78089b48f84639e27e407fcb20ad596f9e3ae670ef944c024c7d3a08",
+      "contentDigest": "33edfd4fd81344912f94b9ba64de512b64f653f60e9d71120cc807353bef5fed",
       "lifecycle": "production",
       "name": "quality",
       "version": "1.0.0"
     },
     {
-      "contentDigest": "b0083c5cc1c0318a8242753a63efb746f370461672913cea0df355e5f50ecdfc",
+      "contentDigest": "e2cbd0934665e8b68cec56f8f7c5709191f8fd1e76f89178f200c0945bf3a985",
       "lifecycle": "production",
       "name": "resource-engine",
       "version": "1.0.0"

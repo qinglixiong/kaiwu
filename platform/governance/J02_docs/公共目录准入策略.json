@@ -10,7 +10,16 @@
   "catalogAdmission": {
     "requireLicenseEvidence": "verified",
     "requireThirdPartyLicenseStatus": "clear",
-    "allowedProjectLicenses": ["AGPL-3.0", "Apache-2.0", "BSD-3-Clause", "ISC", "MPL-2.0"],
-    "rationale": "基于项目仓库真实核验的 SPDX 开放许可集合，独立于平台自身 AGPL；仅作目录准入，不提供法律结论，不替项目作商业许可决定。"
+    "allowedProjectLicenses": [
+      "AGPL-3.0",
+      "Apache-2.0",
+      "BSD-3-Clause",
+      "ISC",
+      "MPL-2.0"
+    ],
+    "rationale": "基于项目仓库真实核验的 SPDX 开放许可集合，独立于平台自身 AGPL；仅作目录准入，不提供法律结论，不替项目作商业许可决定。",
+    "maxVerificationTtlDays": 30,
+    "requireRegistrationRevisionBinding": true,
+    "requireInstallationIdBinding": true
   }
 }

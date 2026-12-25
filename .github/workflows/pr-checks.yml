@@ -3,6 +3,8 @@
 # Node 版本必须与发布工作流及仓库要求一致（Node 22+，node:sqlite 等能力在 Node 20 不可用）。
 name: PR Checks
 on:
+  push:
+    branches: [architecture/governance-system-reset]
   pull_request:
     branches: [main]
     # edited：PR 描述修改后产生新事件快照，交接回执门禁读取最新 body（重跑旧 run 沿用旧事件快照，不会刷新）
@@ -17,7 +19,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: PR 交接回执（归口回执＋卡号）
+      - name: PR 交接格式单测
+        run: node --test platform/quality/J06_scripts/tests/pr-receipt.test.mjs
+      - name: PR 变更说明与验证证据
+        if: github.event_name == 'pull_request'
         run: node platform/quality/J06_scripts/脚本/检查PR回执.mjs
       # 干净检出下产物与 dependency-graph.json 尚未重建；与 deploy.yml 一致先构建再质量门，
       # 避免因工作区残留生成物导致本地绿、CI 红（不放宽任何门禁断言）。
@@ -25,6 +30,53 @@ jobs:
         run: node platform/delivery/I01_build/build-all.mjs
       - name: 开发契约 Schema 与样例校验
         run: node platform/delivery/I01_build/tools/validate-schemas.mjs --ci
+      - name: Read-only source inventory for architecture migration
+        run: node platform/tools/audit-source-inventory.mjs --out source-inventory.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kaiwu-source-inventory
+          path: source-inventory.json
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+      - name: TypeScript-first independent product generator clean-checkout verification
+        run: |
+          set -euo pipefail
+          node --test platform/tools/tests/create-product.test.mjs
+          tmp="$(mktemp -d)"
+          node platform/tools/create-product.mjs --id ci-template --title "CI Template" --out "$tmp/ci-template"
+          cd "$tmp/ci-template"
+          npm install --no-audit --no-fund
+          npm run typecheck
+          npm run build
+          npm test
+          npm run check
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Read-only legacy reference asset upgrade preview
+        run: |
+          set -euo pipefail
+          for project in admin-demo admin-scaffold cockpit console cooladmin crud-kit storefront; do
+            echo "===== $project / project-gate ====="
+            node platform/tools/copy-asset.mjs --diff "projects/$project" project-gate
+          done
+      - name: Platform lock must be reproducible from the current source tree
+        run: |
+          LOCK_COMMIT="$(node -e "const fs=require('node:fs'); process.stdout.write(JSON.parse(fs.readFileSync('platform.lock.json','utf8')).platform.commit)")"
+          node platform/delivery/I04_artifact/src/lockfile.mjs --write --commit="$LOCK_COMMIT"
+          if ! git diff --quiet -- platform.lock.json; then
+            echo "platform.lock.json is stale; regenerate and commit the exact generated projection."
+            git --no-pager diff --no-ext-diff --unified=5 -- platform.lock.json
+            exit 1
+          fi
+          node platform/delivery/I04_artifact/src/lockfile.mjs --check
+      - name: Validate legacy software catalog generator and projection
+        run: |
+          node --check platform/delivery/I01_build/generators/software-catalog/build.mjs
+          node platform/delivery/I01_build/generators/software-catalog/build.mjs --check
       # 阶段 1.1.3 / 2.0.2：所有新增业务套件进入 PR 必需 CI，逐套件显示 pass/fail/skip
       - name: PR 必需测试套件（schema / uninstall / workspace / autonomy / public-catalog / registration-simulator）
         run: >-

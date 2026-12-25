@@ -462,28 +462,28 @@ else {
   }
 }
 
-/* ⑦ 项目主体口径（R-PROJ-02，ADR-0047）：项目是主体、平台是可复用能力库；防止归属措辞回潮 */
+/* ⑦ 项目自治口径（R-PROJ-02，ADR-0071）：产品拥有独立生命周期，平台能力按需消费；防止归属措辞回潮 */
 const BAD_RELATION_RE = /长在平台|项目属于平台|平台属于项目|平台内项目|资产永远只长在平台|只长在平台里/;
 const relationDocs = [
   ['README.md', path.join(repoRoot, 'README.md')],
-  ['platform/governance/J02_docs/分层标准.md', path.join(skeletonRoot, 'governance/J02_docs/分层标准.md')],
+  ['platform/governance/J02_docs/adr/ADR-0071-Kaiwu项目自治能力资产化与AI-Native目标架构.md', path.join(skeletonRoot, 'governance/J02_docs/adr/ADR-0071-Kaiwu项目自治能力资产化与AI-Native目标架构.md')],
   ['platform/governance/J05_assets/模板/项目/README.md.tpl', path.join(skeletonRoot, 'governance/J05_assets/模板/项目/README.md.tpl')],
   ['projects/console/frontend/render.ts', path.join(repoRoot, 'projects/console/frontend/render.ts')],
 ];
 for (const [label, abs] of relationDocs) {
   if (!fs.existsSync(abs)) { errors.push(`项目主体口径检查缺文件：${label}`); continue; }
   const hit = fs.readFileSync(abs, 'utf8').match(BAD_RELATION_RE);
-  if (hit) errors.push(`${label} 出现平台归属类措辞「${hit[0]}」：项目是主体、平台系统按需选用（ADR-0047）`);
+  if (hit) errors.push(`${label} 出现平台归属类措辞「${hit[0]}」：产品自治、平台能力按需消费（ADR-0071）`);
 }
 const readmeAbs = path.join(repoRoot, 'README.md');
 if (fs.existsSync(readmeAbs)) {
   const src = fs.readFileSync(readmeAbs, 'utf8');
-  for (const word of ['独立项目', '按需']) if (!src.includes(word)) errors.push(`README.md 缺少项目主体口径关键词「${word}」（ADR-0047）`);
+  for (const word of ['独立项目', '按需', 'AI-Native 软件生产底座']) if (!src.includes(word)) errors.push(`README.md 缺少当前定位关键词「${word}」（ADR-0071）`);
 }
-const stdAbs = path.join(skeletonRoot, 'governance/J02_docs/分层标准.md');
-if (fs.existsSync(stdAbs)) {
-  const src = fs.readFileSync(stdAbs, 'utf8');
-  for (const word of ['项目是主体', '可复用平台能力库', 'ADR-0047']) if (!src.includes(word)) errors.push(`分层标准.md 缺少项目主体口径关键词「${word}」（ADR-0047）`);
+const architectureAbs = path.join(skeletonRoot, 'governance/J02_docs/adr/ADR-0071-Kaiwu项目自治能力资产化与AI-Native目标架构.md');
+if (fs.existsSync(architectureAbs)) {
+  const src = fs.readFileSync(architectureAbs, 'utf8');
+  for (const word of ['项目自治', '能力资产化', '独立产品']) if (!src.includes(word)) errors.push(`ADR-0071 缺少目标架构关键词「${word}」`);
 }
 const tplAbs = path.join(skeletonRoot, 'governance/J05_assets/模板/项目/README.md.tpl');
 if (fs.existsSync(tplAbs)) {

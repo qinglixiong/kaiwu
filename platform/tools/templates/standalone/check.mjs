@@ -62,6 +62,30 @@ function checkContracts() {
   return { ok: problems.length === 0, problems, note: '声明集齐备且 JSON 可解析' };
 }
 
+function checkProjectConfig() {
+  const problems = [];
+  let config;
+  try {
+    config = JSON.parse(readFileSync(join(root, 'project.config.json'), 'utf8'));
+  } catch {
+    return { ok: false, problems: ['project.config.json 缺失或 JSON 无效'], note: '' };
+  }
+  if (config.schema !== 'kaiwu.product/1') problems.push('project.config.json schema 必须为 kaiwu.product/1');
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(config.id ?? '')) problems.push('产品 id 必须是 kebab-case');
+  if (typeof config.name !== 'string' || !config.name.trim()) problems.push('产品 name 必须非空');
+  if (config.kind !== 'node-service') problems.push('当前模板 kind 必须为 node-service');
+  if (config.runtime?.target !== 'node' || config.runtime?.module !== 'esm' || config.runtime?.minimumVersion !== '26') {
+    problems.push('运行时必须声明 Node 26+ ESM');
+  }
+  if (config.source?.language !== 'typescript' || config.source?.typecheck !== 'npm run typecheck') {
+    problems.push('源码必须声明 TypeScript 与 tsc 类型检查');
+  }
+  if (!Array.isArray(config.capabilities) || !Array.isArray(config.deploymentProfiles)) {
+    problems.push('capabilities 与 deploymentProfiles 必须为数组');
+  }
+  return { ok: problems.length === 0, problems, note: '独立产品清单契约校验' };
+}
+
 function checkStructural() {
   const problems = structural.errors.filter((e) => !e.startsWith('assets/'));
   return { ok: problems.length === 0, problems, note: `顶层 ${admission.requiredDirs.length}/${admission.allowedDirs.length} 类；≤${admission.depthMaxDir} 级 · ≤${admission.limits.maxSourceLines} 行` };
@@ -70,6 +94,17 @@ function checkStructural() {
 function checkAssets() {
   const problems = structural.errors.filter((e) => e.startsWith('assets/'));
   return { ok: problems.length === 0, problems, note: structural.assets.length ? `${structural.assets.length} 个能力包按准入定义校验` : 'assets/ 为空' };
+}
+
+function checkTypeScript() {
+  const tsc = join(root, 'node_modules/typescript/bin/tsc');
+  const problems = [];
+  for (const config of ['frontend/tsconfig.json', 'backend/tsconfig.json']) {
+    const result = spawnSync(process.execPath, [tsc, '--noEmit', '-p', join(root, config)], { cwd: root, encoding: 'utf8', timeout: 60000 });
+    const output = `${result.stdout ?? ''}${result.stderr ?? ''}`;
+    if (result.status !== 0) problems.push(`${config} 类型检查失败（退出码 ${result.status ?? 'unknown'}）`, ...output.trim().split(/\r?\n/).slice(-20));
+  }
+  return { ok: problems.length === 0, problems, note: problems.length === 0 ? 'frontend/backend tsc --noEmit 均通过' : 'TypeScript 类型检查未通过' };
 }
 
 function checkUnitTests() {
@@ -90,17 +125,19 @@ function checkUnitTests() {
 }
 
 const checks = [
+  ['TypeScript 类型检查', checkTypeScript()],
   ['顶层准入', checkStructural()],
   ['源码边界', checkBoundary()],
+  ['产品清单契约', checkProjectConfig()],
   ['契约声明', checkContracts()],
   ['assets 出处凭证', checkAssets()],
   ['自带单测', checkUnitTests()],
 ];
 console.log(`=== 项目级门禁 · ${JSON.parse(readFileSync(join(root, 'contracts', 'constants.json'), 'utf8')).SERVICE_NAME} ===`);
 for (const [index, [name, result]] of checks.entries()) {
-  console.log(`[${index + 1}/5] ${name.padEnd(12, ' ')} ${result.ok ? 'PASS' : 'FAIL'}  ${result.note}`);
+  console.log(`[${index + 1}/7] ${name.padEnd(12, ' ')} ${result.ok ? 'PASS' : 'FAIL'}  ${result.note}`);
   for (const problem of result.problems) console.log(`       - ${problem}`);
 }
 const failed = checks.filter(([, result]) => !result.ok).length;
-console.log(failed === 0 ? '通过 5/5 · 退出码 0' : `失败 ${failed}/5 · 退出码 1`);
+console.log(failed === 0 ? '通过 7/7 · 退出码 0' : `失败 ${failed}/7 · 退出码 1`);
 process.exit(failed === 0 ? 0 : 1);

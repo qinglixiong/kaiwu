@@ -31,16 +31,17 @@ const declaration = (over = {}) => ({
 });
 const registration = (over = {}) => ({
   registrationId: 'reg-1', projectId: 'demo-public', provider: 'github',
-  repositoryId: 1001, ownerId: 2001, canonicalFullName: 'qinglixiong/kaiwu-fixture-public',
+  repositoryId: 1001, ownerId: 2001, installationId: 3001, canonicalFullName: 'qinglixiong/kaiwu-fixture-public',
   status: 'verified', createdAt: '2026-12-25T00:00:00Z', updatedAt: '2026-12-25T00:00:00Z',
   registrationRevision: 'r1', initialBinding: true, ...over,
 });
 const verification = (over = {}) => ({
-  provider: 'github', repositoryId: 1001, ownerId: 2001,
-  canonicalFullName: 'qinglixiong/kaiwu-fixture-public', visibility: 'public',
+  provider: 'github', repositoryId: 1001, ownerId: 2001, installationId: 3001,
+  registrationRevision: 'r1', canonicalFullName: 'qinglixiong/kaiwu-fixture-public', visibility: 'public',
   defaultBranch: 'main', archived: false, installationAuthorizationStatus: 'active',
-  verifiedAt: '2026-12-25T00:00:00Z', expiresAt: '2027-01-25T00:00:00Z',
-  verificationRevision: 'v1', licenseSpdx: 'AGPL-3.0', ...over,
+  verifiedAt: '2026-12-25T00:00:00Z', expiresAt: '2027-01-24T00:00:00Z',
+  verificationRevision: 'v1', licenseSpdx: 'AGPL-3.0', licenseEvidenceStatus: 'verified',
+  thirdPartyLicenseStatus: 'clear', licenseEvidenceDigest: 'a'.repeat(64), ...over,
 });
 const decide = (over = {}) => evaluatePublication({
   declaration: declaration(), registration: registration(), verification: verification(), now: NOW,
@@ -84,7 +85,16 @@ test('公共目录投影：显式注入独立登记/核验后 Public opt-in 入�
     const catalog = JSON.parse(releaseFiles(out)['catalog.json']);
     assert.deepEqual(catalog.projects.map((p) => p.projectId), ['demo-public']);
     assert.equal(catalog.projects[0].repositoryUrl, 'https://github.com/qinglixiong/kaiwu-fixture-public');
-    assert.equal(catalog.assets.every((a) => a.license.spdx && a.contractVersion && a.verification.command && a.exit.uninstallCommand), true);
+    assert.equal(catalog.assets.every((a) => a.license.spdx && a.contractVersion && ['source-copy', 'package', 'external-interface'].includes(a.delivery.mode)), true);
+    for (const asset of catalog.assets) {
+      for (const internalField of ['source', 'verification', 'upgrade', 'exit']) {
+        assert.equal(Object.hasOwn(asset, internalField), false, `public asset projection leaked ${internalField}`);
+      }
+    }
+    const publicCatalogText = JSON.stringify(catalog);
+    for (const internalToken of ['uninstallCommand', 'verifyCommand', 'platform/tools/copy-asset', 'dataImpact']) {
+      assert.equal(publicCatalogText.includes(internalToken), false, `public catalog leaked internal token ${internalToken}`);
+    }
     for (const [name, text] of Object.entries(releaseFiles(out))) {
       assert.ok(!text.includes('demo-private'), `${name} 泄漏私有项目 id`);
       assert.ok(!text.includes('CANARY_PRIVATE_ONLY_DO_NOT_PUBLISH'), `${name} 泄漏私有 canary`);
@@ -102,7 +112,7 @@ test('公开准入拒绝：缺许可证 / 私有仓库声明 Public / 未 opt-in
   const { tmp, out } = tmpOut();
   try {
     const noLicense = trust();
-    noLicense.verifications = noLicense.verifications.map((v) => { const c = { ...v }; delete c.licenseSpdx; return c; });
+    noLicense.verifications = noLicense.verifications.map((v) => ({ ...v, licenseEvidenceStatus: 'missing', thirdPartyLicenseStatus: 'unknown' }));
     assert.equal(build({ ...noLicense, outDir: out }).publicProjects, 0);
     const privateFact = trust();
     privateFact.verifications = privateFact.verifications.map((v) => v.repositoryId === 1001 ? { ...v, visibility: 'private' } : v);
@@ -187,7 +197,7 @@ test('8. 已绑定仓库改名且 ID/owner ID 不变、重新核验成功：允�
   const d = decide({
     declaration: declaration({ repository: { provider: 'github', owner: 'qinglixiong', name: 'kaiwu-fixture-public' } }),
     registration: registration({ canonicalFullName: newName, initialBinding: false, registrationRevision: 'r2' }),
-    verification: verification({ canonicalFullName: newName, verificationRevision: 'v2', expiresAt: '2027-02-01T00:00:00Z' }),
+    verification: verification({ canonicalFullName: newName, registrationRevision: 'r2', verificationRevision: 'v2', expiresAt: '2027-01-24T00:00:00Z' }),
   });
   assert.equal(d.eligible, true);
   assert.deepEqual(d.reasonCodes, []);
@@ -290,7 +300,7 @@ test('17. archived repository：不公开', () => {
 });
 
 test('18. license 缺失：不公开', () => {
-  const v = verification(); delete v.licenseSpdx;
+  const v = verification({ licenseEvidenceStatus: 'missing' }); delete v.licenseSpdx;
   const d = decide({ verification: v });
   assert.equal(d.eligible, false);
   assert.ok(d.reasonCodes.includes('LICENSE_REQUIRED'));
@@ -527,13 +537,14 @@ test('C2. Registration 旧名、Verification 新名时拒绝并返回新 reason 
 
 test('C3. Registration 与 Verification 同步更新名称且 ID 不变时允许发布', () => {
   const newName = 'qinglixiong/kaiwu-renamed-fixture';
+  const v = verification({ canonicalFullName: newName, registrationRevision: 'r2', verificationRevision: 'v2' });
   const d = decide({
     registration: registration({ canonicalFullName: newName, initialBinding: false, registrationRevision: 'r2' }),
-    verification: verification({ canonicalFullName: newName, verificationRevision: 'v2' }),
+    verification: v,
   });
-  assert.equal(d.eligible, true);
+  assert.equal(d.eligible, true, `unexpected reasonCodes: ${JSON.stringify(d.reasonCodes)}`);
   assert.deepEqual(d.reasonCodes, []);
-  const p = projectPublicProjection(declaration(), verification({ canonicalFullName: newName }), d);
+  const p = projectPublicProjection(declaration(), v, d);
   assert.equal(p.repositoryUrl, `https://github.com/${newName}`);
 });
 
@@ -665,7 +676,7 @@ test('1.1.3-A. 项目许可证缺失/未知/冲突/第三方不清均 fail close
     repositoryVisibility: 'public', explicitOptIn: true, identityVerified: true,
     projectLicenseSpdx: 'AGPL-3.0', licenseEvidenceStatus: 'verified',
     thirdPartyLicenseStatus: 'clear', policyVersion: 'catalog-admission/1',
-    sourceCommitSha: sha40, verificationExpiresAt: '2027-01-25T00:00:00Z', now: NOW,
+    sourceCommitSha: sha40, verifiedAt: '2026-12-25T00:00:00Z', verificationExpiresAt: '2027-01-24T00:00:00Z', now: NOW,
   };
   const cases = [
     { ...base, projectLicenseSpdx: null, licenseEvidenceStatus: 'missing' },
@@ -676,6 +687,8 @@ test('1.1.3-A. 项目许可证缺失/未知/冲突/第三方不清均 fail close
     { ...base, repositoryVisibility: 'private' },
     { ...base, explicitOptIn: false },
     { ...base, policyVersion: 'catalog-admission/old' },
+    { ...base, verifiedAt: '2026-12-26T00:00:00Z' },
+    { ...base, verificationExpiresAt: '2027-01-25T00:00:00Z' },
     { ...base, now: '2027-02-01T00:00:00Z' },
   ];
   for (const input of cases) {
@@ -710,7 +723,7 @@ test('1.1.3-C. evidenceDigest 随证据输入变化且确定性输出', () => {
     repositoryVisibility: 'public', explicitOptIn: true, identityVerified: true,
     projectLicenseSpdx: 'AGPL-3.0', licenseEvidenceStatus: 'verified',
     thirdPartyLicenseStatus: 'clear', policyVersion: 'catalog-admission/1',
-    sourceCommitSha: sha40, verificationExpiresAt: '2027-01-25T00:00:00Z', now: NOW,
+    sourceCommitSha: sha40, verifiedAt: '2026-12-25T00:00:00Z', verificationExpiresAt: '2027-01-24T00:00:00Z', now: NOW,
   };
   const d1 = evaluateCatalogPublication(base);
   const d2 = evaluateCatalogPublication({ ...base });
@@ -733,7 +746,7 @@ test('1.1.3-D. 版本化目录 + 单一 current.json 指针与 manifest 完整�
 });
 
 test('1.1.3-E. 第二/第三替换点故障注入不产生混合产物', () => {
-  for (const failAt of ['write', 'verify', 'rename', 'pointer']) {
+  for (const failAt of ['write', 'verify', 'rename', 'previous', 'pointer']) {
     const { tmp, out } = tmpOut();
     try {
       build({ ...trust(), outDir: out });
@@ -764,5 +777,70 @@ test('1.1.3-F. 相同输入重复构建 buildId 确定，旧版本保留可回�
     const prev = JSON.parse(fs.readFileSync(path.join(out, 'previous.json'), 'utf8'));
     assert.equal(prev.buildId, a.buildId);
     assert.equal(fs.existsSync(path.join(out, 'releases', a.buildId, 'catalog.json')), true);
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+});
+
+
+/* ---------- 阶段 1.1.4：核验新鲜度、安装身份与许可证证据绑定 ---------- */
+
+test('1.1.4-A. 缺失许可证证据状态/摘要或第三方清晰状态：fail closed', () => {
+  const missingStatus = verification();
+  delete missingStatus.licenseEvidenceStatus;
+  assert.equal(decide({ verification: missingStatus }).eligible, false);
+  const missingDigest = verification();
+  delete missingDigest.licenseEvidenceDigest;
+  assert.equal(decide({ verification: missingDigest }).eligible, false);
+  const unclear = decide({ verification: verification({ thirdPartyLicenseStatus: 'unknown' }) });
+  assert.equal(unclear.eligible, false);
+  assert.ok(unclear.reasonCodes.includes('THIRD_PARTY_LICENSE_UNCLEAR'));
+});
+
+test('1.1.4-B. Registration revision、GitHub installation 与声明 owner 必须交叉绑定', () => {
+  const staleRevision = decide({ verification: verification({ registrationRevision: 'r0' }) });
+  assert.equal(staleRevision.eligible, false);
+  assert.ok(staleRevision.reasonCodes.includes('REGISTRATION_REVISION_MISMATCH'));
+
+  const wrongInstallation = decide({ verification: verification({ installationId: 9999 }) });
+  assert.equal(wrongInstallation.eligible, false);
+  assert.ok(wrongInstallation.reasonCodes.includes('INSTALLATION_ID_MISMATCH'));
+
+  const wrongOwner = decide({
+    declaration: declaration({ repository: { provider: 'github', owner: 'other-owner', name: 'kaiwu-fixture-public' } }),
+  });
+  assert.equal(wrongOwner.eligible, false);
+  assert.ok(wrongOwner.reasonCodes.includes('DECLARED_OWNER_MISMATCH'));
+});
+
+test('1.1.4-C. 未来核验、登记变更后旧核验、超长有效期均不得发布', () => {
+  const future = decide({ verification: verification({ verifiedAt: '2026-12-26T13:00:00Z' }) });
+  assert.equal(future.eligible, false);
+  assert.ok(future.reasonCodes.includes('INVALID_VERIFICATION_DATA'));
+
+  const stale = decide({
+    registration: registration({ updatedAt: '2026-12-26T00:00:00Z' }),
+    verification: verification({ verifiedAt: '2026-12-25T23:00:00Z' }),
+    now: '2026-12-26T12:00:00Z',
+  });
+  assert.equal(stale.eligible, false);
+  assert.ok(stale.reasonCodes.includes('REGISTRATION_CHANGED_AFTER_VERIFICATION'));
+
+  const tooLong = decide({ verification: verification({ expiresAt: '2027-01-25T00:00:00Z' }) });
+  assert.equal(tooLong.eligible, false);
+  assert.ok(tooLong.reasonCodes.includes('VERIFICATION_TTL_EXCEEDED'));
+});
+
+
+test('1.1.3-G. 已存在 release 必须重新校验；符号链接不得逃逸 release 目录', () => {
+  const { tmp, out } = tmpOut();
+  try {
+    build({ ...trust(), outDir: out });
+    const current = readCurrentRelease(out);
+    const outside = path.join(tmp, 'outside.json');
+    fs.writeFileSync(outside, '{"outside":true}', 'utf8');
+    const catalogPath = path.join(current.releaseDir, 'catalog.json');
+    fs.rmSync(catalogPath);
+    fs.symlinkSync(outside, catalogPath);
+    assert.throws(() => readCurrentRelease(out), /unsafe release file/);
+    assert.throws(() => build({ ...trust(), outDir: out }), /unsafe release file/);
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });

@@ -14,7 +14,9 @@ export const repoRoot = path.resolve(here, '../../../../..');
  * @returns {{ id: string, pageRoute: string, pageTitle: string, projectsRoot: string, cleanup: () => void }}
  */
 export function createHostFixture({ id = 'host-demo', title = '宿主演示' } = {}) {
-  const base = fs.mkdtempSync(path.join(repoRoot, 'platform/.local/host-fixture-'));
+  const localDir = path.join(repoRoot, 'platform/.local');
+  fs.mkdirSync(localDir, { recursive: true });
+  const base = fs.mkdtempSync(path.join(localDir, 'host-fixture-'));
   scaffoldProject({ rootDir: base, id, title });
   const pageJson = JSON.parse(fs.readFileSync(path.join(base, 'projects', id, 'modules/business/overview/pages/overview/page.json'), 'utf8'));
   return {

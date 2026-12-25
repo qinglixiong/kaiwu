@@ -1,0 +1,53 @@
+# Kaiwu AI Skill Governance Standard
+
+> Status: accepted
+> Date: 2026-12-26
+> Scope: all J04 Skills and future task-specific AI skill files.
+
+## 1. Purpose
+
+Skills are optional, task-triggered specialist context. They are not a second AGENTS file, not a parallel development workflow, and not a mechanism to make the user manage technical decisions.
+
+## 2. Authority
+
+Skills are subordinate to:
+1. User's current business goal and explicit authorization.
+2. Root AGENTS.md and platform/AGENTS.md.
+3. Accepted ADRs and the canonical Architecture & Governance Index.
+4. The unified AI development, implementation, verification, and delivery workflow.
+5. The specific product requirements and contracts.
+
+If a Skill conflicts with ADR-0070/0071/0072 or the unified workflow, follow the accepted higher-level source and update the Skill. A Skill cannot restore 15-System/83-Layer as target architecture, MJS-only language policy, user confirmation for technical decisions, or an obsolete fixed workflow.
+
+## 3. Skill structure
+
+Each Skill should contain only:
+- machine-readable name and concise trigger description;
+- when it applies and when it does not;
+- one-paragraph responsibility;
+- canonical sources to load, by exact path;
+- a short specialist checklist that adds knowledge not already in the unified workflow;
+- concrete output/evidence expected for that specialist task.
+
+Target size: 20–80 lines. Longer domain references belong in references/ and are loaded only when a task needs them.
+
+## 4. Prohibited patterns
+
+- Repeating the full lifecycle (intake, plan, execution, testing, delivery) already defined by the unified workflow.
+- Requiring the user to approve technical details, choose frameworks, or act as project manager.
+- Requiring a fixed number of dimensions, matrices, screenshots, or documents for every task regardless of risk.
+- Hardcoding obsolete directory paths, layer codes, System counts, MJS-only conventions, old CLI commands, or fixed Node versions.
+- Saying every change requires an ADR, execution card, user review, or full-repository gate.
+- Duplicating standards and contracts as long prose inside multiple Skills.
+
+## 5. Progressive disclosure
+
+Load a Skill only when its trigger matches the task. Load references only when a concrete question requires them. Do not load all Skills at session start. If a reference is stale, record the exact conflict and use the accepted canonical source.
+
+## 6. Required specialist quality
+
+A Skill must reduce mistakes or investigation cost. Keep it only when it contributes domain knowledge, decision criteria, risk checks, or validation evidence not already available in the core workflow. Otherwise merge it into the canonical source or retire it.
+
+## 7. Migration
+
+Existing Skills are being rewritten to this standard. Historical detailed content may be retained in Git history or explicitly archived, but must not remain an active instruction source when it conflicts with current architecture.

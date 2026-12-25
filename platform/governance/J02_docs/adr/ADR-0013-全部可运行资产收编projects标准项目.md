@@ -1,6 +1,10 @@
+**状态更新（2026-12-26）：superseded by ADR-0071。** “所有可运行资产收编平台仓库 projects/”不再是目标。现有 projects/ 保留为参考/验证样板，商业产品独立仓库；不授权批量拆仓或删除。
+
+---
+
 # ADR-0013 · 全部可运行资产收编 projects/ 标准项目（standalone 运行时 + 验收台项目化 + example 只留证据）
 
-- 状态：accepted
+- 状态：superseded
 - 日期：2026-12-21
 - deciders：用户（「验收台项目里还欠着的其他东西，这些都应该按照标准的结构来了」「全部迁成 projects/ 标准项目」）＋治理 AI
 - next_review_due：2027-06-21

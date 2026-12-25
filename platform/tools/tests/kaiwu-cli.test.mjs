@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { createKaiwuCore } from '../kaiwu-core.mjs';
 import { REPO_ROOT } from '../asset-catalog.mjs';
 
-test('CLI core：从独立模板新建项目并通过 check/test/contract/capability', { timeout: 60000 }, () => {
+test('CLI core：从独立模板新建项目并通过 check/test/contract/capability', { timeout: 180000 }, () => {
   const core = createKaiwuCore({ repoRoot: REPO_ROOT });
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-cli-create-'));
   try {
@@ -16,8 +17,11 @@ test('CLI core：从独立模板新建项目并通过 check/test/contract/capabi
     for (const rel of ['package.json', 'AGENTS.md', 'frontend/app.ts', 'backend/http.ts', 'contracts/constants.json', 'assets/project-gate/.provenance.json']) {
       assert.ok(fs.existsSync(path.join(dir, rel)), `缺少 ${rel}`);
     }
-    assert.equal(created.files.length, 15);
+    assert.equal(created.files.length, 17);
 
+    // TypeScript-first 模板门禁需要本地 tsc：与 CI create-product 步骤一致先安装项目依赖
+    const install = spawnSync('npm', ['install', '--no-audit', '--no-fund'], { cwd: dir, encoding: 'utf8' });
+    assert.equal(install.status, 0, `${install.stdout}\n${install.stderr}`);
     const check = core.checkProject(dir);
     assert.equal(check.status, 0, `${check.stdout}\n${check.stderr}`);
     const tests = core.testProject(dir);

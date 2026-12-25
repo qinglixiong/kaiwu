@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// 新建项目脚手架（J05 模板 + J06 CLI）：按平台标准生成一个项目独立、能力按需选用的最小项目。
-// 用法：
-//   node platform/quality/J06_scripts/脚本/新建项目.mjs --id <kebab-id> --title "<标题>" [--description "<一句话>"] [--systems app-shell,host] [--order 90] [--icon grid]
-//   node platform/quality/J06_scripts/脚本/新建项目.mjs --id <kebab-id> --title "<标题>" --recipe <配方id> [--systems <配方可选系统>]
-// 产物：projects/<id>/{project.json,server.mjs,README.md,modules/,tests/,docs/}（docs/generated 由 live-docs 生成）
-// 口径（ADR-0047）：项目是主体；模板生成 runtime:"host" 的项目，故自动选用 app-shell（页面用 #platform/app-shell）与 host（通用宿主），其余系统按实际引用追加。
-// 黄金路径（ADR-0048 / R-ARCH-13）：--recipe 按 governance/J05_assets/recipes/recipes.json 解析默认 systems=必选系统，
-//   --systems 仅可追加配方 optionalSystems；manifest 写入 recipe 来源；非 host 配方明确报错不支持。
+/**
+ * LEGACY / REFERENCE-PROJECT GENERATOR
+ * This script creates an in-repository host reference/sample project under projects/<id>.
+ * It is not the generator for independent commercial products.
+ * New products must use: node platform/tools/create-product.mjs --id <id> --title <title> --out <path>
+ * The System/Layer manifest and MJS templates below are retained only for existing reference fixtures
+ * during the capability-catalog migration; do not extend these conventions to new products.
+ */
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -256,6 +256,9 @@ function parseArgs(argv) {
 
 function usage() {
   return [
+    'LEGACY：仅生成平台仓库内参考/验证项目，不用于独立商业产品。',
+    '独立产品请使用：node platform/tools/create-product.mjs --id <id> --title <title> --out <path>',
+    '',
     '用法：node platform/quality/J06_scripts/脚本/新建项目.mjs --id <kebab-id> --title "<中文名>" [选项]',
     '',
     '必填：',

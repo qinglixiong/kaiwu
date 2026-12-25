@@ -10,6 +10,8 @@ metadata:
     - "experience"
   annotations:
     "kaiwu.dev/system-entry": "platform/design-system/index.mjs"
+    "kaiwu.dev/legacy-inventory": "true"
+    "kaiwu.dev/not-target-architecture": "true"
 spec:
   owner: "group:platform/design-system"
   lifecycle: "production"

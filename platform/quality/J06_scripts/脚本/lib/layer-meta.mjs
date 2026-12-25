@@ -1,5 +1,6 @@
-// 层表元数据唯一加载器：层表解析 + 环位分类只写这一处，层卡生成器与层内标准生成器共用。
-// 数据源：governance/J02_docs/分层标准.md §三（唯一层表）。
+// 旧 15/83 Layer 兼容元数据加载器；只供迁移期旧 catalog、imports-map、层卡与门禁使用。
+// 数据源：governance/J02_docs/历史归档/分层标准-旧版-15-System-83-Layer.md（历史清单，不是当前架构规范）。
+// 新能力必须使用 capability manifest；不得再把本加载器作为新模块架构入口。
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -49,12 +50,12 @@ function loadCatalogMap(root) {
 /** 读取层表并解析出 83 层元数据（每台进程只读一次）。 */
 export function loadLayerMeta(root, { fresh = false } = {}) {
   if (cache && !fresh) return cache;
-  const stdPath = path.join(root, 'governance/J02_docs/分层标准.md');
+  const stdPath = path.join(root, 'governance/J02_docs/历史归档/分层标准-旧版-15-System-83-Layer.md');
   const standard = fs.readFileSync(stdPath, 'utf8');
   const rows = [...standard.matchAll(/^\| ([A-J]\d{2}) \| ([^|]+?) \| ([^|]+?) \| ([^|]+?) \|$/gm)]
     .map((m) => ({ code: m[1].trim(), name: m[2].trim(), duty: m[3].trim(), industry: m[4].trim() }));
   if (rows.length !== 83) {
-    throw new Error(`层表解析到 ${rows.length} 行，期望 83；请检查 governance/J02_docs/分层标准.md §三`);
+    throw new Error(`层表解析到 ${rows.length} 行，期望 83；请检查 governance/J02_docs/历史归档/分层标准-旧版-15-System-83-Layer.md §三`);
   }
   const catalog = loadCatalogMap(root);
   const byCode = new Map();
@@ -71,10 +72,10 @@ export function loadLayerMeta(root, { fresh = false } = {}) {
       card: {
         rel: path.join(relPath, 'README.md'),
         detail: r.code === 'A10'
-          ? '`design-system/A10_design_system/docs/令牌与主题规范.md`（层表见 `governance/J02_docs/分层标准.md`）'
+          ? '`design-system/A10_design_system/docs/令牌与主题规范.md`（层表见 `governance/J02_docs/历史归档/分层标准-旧版-15-System-83-Layer.md`）'
           : r.code[0] === 'J'
-            ? '`governance/J02_docs/工程治理域对标标准.md`（层表见 `governance/J02_docs/分层标准.md`）'
-            : '`governance/J02_docs/分层标准.md`',
+            ? '`governance/J02_docs/工程治理域对标标准.md`（层表见 `governance/J02_docs/历史归档/分层标准-旧版-15-System-83-Layer.md`）'
+            : '`governance/J02_docs/历史归档/分层标准-旧版-15-System-83-Layer.md`',
       },
     };
     byCode.set(r.code, meta);

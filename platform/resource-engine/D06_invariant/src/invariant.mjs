@@ -3,7 +3,7 @@
  *
  * 行业依据：Vernon《Implementing DDD》「始终合法（Always-Valid）」——对象任何时刻都不允许处于
  * 违反业务规则的状态；校验失败抛出具名规则错误，不靠调用方「记得检查」。
- * 契约锚：governance/J02_docs/分层标准.md §三（D06：永远不能破的业务规则）。
+ * 契约锚：ADR-0071 与 governance/J02_docs/TypeScript优先语言体系与目录模块边界目标标准.md（Domain Core：业务不变量由领域核心维护）。
  *
  * 用法：
  *   const BALANCE_NON_NEGATIVE = invariant('BALANCE_NEGATIVE', '余额不得为负', (a) => a.balance >= 0);

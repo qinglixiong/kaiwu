@@ -11,36 +11,98 @@
   "invariants": {
     "definitionCountEqualsDirectoryCount": true,
     "directoryCount": 16,
-    "organizationLevels": ["bucket", "kind", "capabilityPackage"],
+    "organizationLevels": [
+      "bucket",
+      "kind",
+      "capabilityPackage"
+    ],
     "verticalSliceFirst": true,
     "layersAreInternalStructure": true,
     "newKindRequiresUserDecision": true
   },
   "project": {
     "topLevelDirs": {
-      "is": "项目顶层目录集合恒为 frontend/backend/contracts/assets/tests/data/generated 七类；frontend、backend、contracts 三者恒在；shared 与 modules 不是合法项目目录；data 是运行态数据分区、generated 是构建与生成物分区；顶层文件集合恒为登记的入口文件。",
-      "allowed": ["frontend", "backend", "contracts", "assets", "tests", "data", "generated"],
-      "required": ["frontend", "backend", "contracts"],
-      "forbidden": ["shared", "modules"],
-      "allowedEntryFiles": ["package.json", "project.json", "server.mjs", "check.mjs", "build.mjs", "README.md", "AGENTS.md", ".gitignore", "project.config.json"],
+      "is": "项目顶层目录集合恒为 frontend/backend/contracts/assets/tests/data/generated 七类；frontend、backend、contracts 三者恒在；shared 与 modules 不是合法项目目录；data 是运行态数据分区、generated 是构建与生成物分区；顶层文件集合恒为登记的入口文件；package-lock.json 是可选的依赖锁定文件，node_modules/ 是安装产物并始终忽略。",
+      "allowed": [
+        "frontend",
+        "backend",
+        "contracts",
+        "assets",
+        "tests",
+        "data",
+        "generated"
+      ],
+      "required": [
+        "frontend",
+        "backend",
+        "contracts"
+      ],
+      "forbidden": [
+        "shared",
+        "modules"
+      ],
+      "allowedEntryFiles": [
+        "package.json",
+        "project.json",
+        "server.mjs",
+        "check.mjs",
+        "build.mjs",
+        "README.md",
+        "AGENTS.md",
+        ".gitignore",
+        "project.config.json",
+        "package-lock.json"
+      ],
       "projectConfigFile": "project.config.json",
-      "dataDirs": ["data", "generated"]
+      "dataDirs": [
+        "data",
+        "generated"
+      ]
     },
     "contracts": {
       "is": "项目 contracts 是固定声明集，只收 types.d.ts、constants.json、error-codes.json、*.schema.json、telemetry.json 五类声明；声明文件只有类型、常量与协议描述，不放运行时逻辑与实现。",
       "dir": "contracts",
-      "fixedNames": ["types.d.ts", "constants.json", "error-codes.json", "telemetry.json"],
-      "patternNames": ["*.schema.json"],
-      "allowedPatterns": ["^types\\.d\\.ts$", "^constants\\.json$", "^error-codes\\.json$", "^telemetry\\.json$", "^[^/]+\\.schema\\.json$"],
+      "fixedNames": [
+        "types.d.ts",
+        "constants.json",
+        "error-codes.json",
+        "telemetry.json"
+      ],
+      "patternNames": [
+        "*.schema.json"
+      ],
+      "allowedPatterns": [
+        "^types\\.d\\.ts$",
+        "^constants\\.json$",
+        "^error-codes\\.json$",
+        "^telemetry\\.json$",
+        "^[^/]+\\.schema\\.json$"
+      ],
       "declarationsOnly": true,
-      "forbiddenContentPatterns": ["\\bexport\\s+(const|let|var|function|class|async)\\b", "=>", "\\b(console|fetch|require)\\s*\\("]
+      "forbiddenContentPatterns": [
+        "\\bexport\\s+(const|let|var|function|class|async)\\b",
+        "=>",
+        "\\b(console|fetch|require)\\s*\\("
+      ]
     },
     "assetSideRule": {
       "is": "项目消费侧由 project.json 的已登记字段唯一声明；frontend 项目的资产侧集合为 frontend|public，backend 项目的资产侧集合为 backend|public；frontend 项目装 backend 资产与 backend 项目装 frontend 资产均不是合法准入。",
-      "projectSideFields": ["assetSide", "consumerSide", "side", "assets.side", "assets.consumerSide"],
+      "projectSideFields": [
+        "assetSide",
+        "consumerSide",
+        "side",
+        "assets.side",
+        "assets.consumerSide"
+      ],
       "allowedAssetSidesByProjectSide": {
-        "frontend": ["frontend", "public"],
-        "backend": ["backend", "public"]
+        "frontend": [
+          "frontend",
+          "public"
+        ],
+        "backend": [
+          "backend",
+          "public"
+        ]
       },
       "undeclaredSide": {
         "policy": "side-set-only",
@@ -127,7 +189,12 @@
     "capabilityPackage": {
       "is": "能力包是消费侧桶→资产种类→能力包三级封顶的末端目录，一能力一包，层码只作包内部结构而非第四级组织目录；其结构由 version、source、contractSurface、removable 四项封闭声明组成。",
       "descriptorFile": ".capability.json",
-      "requiredFields": ["version", "source", "contractSurface", "removable"],
+      "requiredFields": [
+        "version",
+        "source",
+        "contractSurface",
+        "removable"
+      ],
       "version": "SemVer 版本字符串（X.Y.Z），与资产版本清单登记一致。",
       "source": "能力包在平台桶内的唯一路径 platform/<bucket>/<kind>/<capability>。",
       "contractSurface": "布尔，声明包公开面仅由契约面文件与契约测试组成。",
@@ -139,26 +206,64 @@
         "\\.test\\.(mjs|js)$",
         "README\\.md$"
       ],
-      "versionFileNames": ["VERSION", "VERSION.txt", "version.txt", "version.json", "package.json"],
+      "versionFileNames": [
+        "VERSION",
+        "VERSION.txt",
+        "version.txt",
+        "version.json",
+        "package.json"
+      ],
       "packageNamePattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
     }
   },
   "structure": {
     "packageShape": {
       "is": "能力包固定形状由五个固定文件与角色目录词表组成：version.json、contract.d.ts、manifest.json、README.md、.capability.json 恒在；角色目录名只来自 src/appearance/data/tests/generated，src 与 tests 恒在；角色目录内最多再有一级数据分组，包内目录深度不超过 2 级。",
-      "requiredFiles": ["version.json", "contract.d.ts", "manifest.json", "README.md", ".capability.json"],
-      "allowedRoleDirs": ["src", "appearance", "data", "tests", "generated"],
-      "requiredRoleDirs": ["src", "tests"],
+      "requiredFiles": [
+        "version.json",
+        "contract.d.ts",
+        "manifest.json",
+        "README.md",
+        ".capability.json"
+      ],
+      "allowedRoleDirs": [
+        "src",
+        "appearance",
+        "data",
+        "tests",
+        "generated"
+      ],
+      "requiredRoleDirs": [
+        "src",
+        "tests"
+      ],
       "maxDirDepth": 2,
-      "forbiddenPatterns": ["^(utils|common|helpers|shared|modules|misc|lib)$", "^[A-J]\\d{2}(_|$)"],
-      "ignoreDirNames": [".git", "node_modules", "dist"]
+      "forbiddenPatterns": [
+        "^(utils|common|helpers|shared|modules|misc|lib)$",
+        "^[A-J]\\d{2}(_|$)"
+      ],
+      "ignoreDirNames": [
+        ".git",
+        "node_modules",
+        "dist"
+      ]
     },
     "projectSurface": {
       "is": "项目 frontend 与 backend 只收平铺文件与业务命名的模块目录；技术类型目录名与层码目录不是合法目录；项目内目录深度不超过 4 级。",
-      "faces": ["frontend", "backend"],
-      "forbiddenPatterns": ["^(utils|common|helpers|shared|modules|misc|lib|services|hooks|controllers|models|components)$", "^[A-J]\\d{2}(_|$)"],
+      "faces": [
+        "frontend",
+        "backend"
+      ],
+      "forbiddenPatterns": [
+        "^(utils|common|helpers|shared|modules|misc|lib|services|hooks|controllers|models|components)$",
+        "^[A-J]\\d{2}(_|$)"
+      ],
       "maxDirDepth": 4,
-      "ignoreDirNames": [".git", "node_modules", "dist"]
+      "ignoreDirNames": [
+        ".git",
+        "node_modules",
+        "dist"
+      ]
     },
     "depth": {
       "is": "仓库根到任意文件最多 7 段路径（目录最多 6 级）：平台侧 platform/<桶>/<种类>/<能力包>/<角色>/<数据分组>，项目侧 projects/<id>/<面>/<模块>/<角色>/<数据分组>。",
@@ -169,8 +274,19 @@
         "base": "repoRoot",
         "countFileNameAsSegment": true,
         "pathSegmentsIsDirDepthPlusOne": true,
-        "scopeRoots": ["platform/frontend", "platform/backend", "platform/public", "platform/experimental", "platform/inbox", "projects"],
-        "ignoreDirNames": [".git", "node_modules", "dist"]
+        "scopeRoots": [
+          "platform/frontend",
+          "platform/backend",
+          "platform/public",
+          "platform/experimental",
+          "platform/inbox",
+          "projects"
+        ],
+        "ignoreDirNames": [
+          ".git",
+          "node_modules",
+          "dist"
+        ]
       }
     },
     "limits": {
@@ -180,9 +296,21 @@
       "maxSourceLines": 400,
       "maxContractLines": 200,
       "contractFileName": "contract.d.ts",
-      "sourceDirs": ["src"],
-      "sourceExtensions": [".ts", ".mjs", ".js", ".tsx", ".jsx"],
-      "countedFileExcludeDirs": ["data", "appearance", "generated"],
+      "sourceDirs": [
+        "src"
+      ],
+      "sourceExtensions": [
+        ".ts",
+        ".mjs",
+        ".js",
+        ".tsx",
+        ".jsx"
+      ],
+      "countedFileExcludeDirs": [
+        "data",
+        "appearance",
+        "generated"
+      ],
       "countedFileExcludeHidden": true
     }
   },
@@ -190,11 +318,20 @@
     "is": "AI 第一因是读取、改动、验证、回滚、认领五个范围收敛到同一最小单元，改动范围等于验证范围、成本上界可预测、提交只跑秒级轻量门禁且进度可见，并由契约前置、门禁前移、单一事实源、失败模式防御四条护栏守住的工程判定。",
     "minimalUnit": {
       "is": "最小单元是读取、改动、验证、回滚、认领五范围收敛到的同一能力包或项目单元，五者越出同一单元即不满足最小单元判定。",
-      "scopes": ["read", "change", "verify", "rollback", "claim"]
+      "scopes": [
+        "read",
+        "change",
+        "verify",
+        "rollback",
+        "claim"
+      ]
     },
     "changeEqualsVerification": {
       "is": "改动范围等于验证范围是改动触及的单元集合与验证覆盖的单元集合恒等，少验与多验都不是同一范围。",
-      "scopeFields": ["changedUnits", "verifiedUnits"]
+      "scopeFields": [
+        "changedUnits",
+        "verifiedUnits"
+      ]
     },
     "predictableCostUpperBound": {
       "is": "成本上界可预测是深度封顶与粒度上限同时成立，单元体量与路径层级各有封闭上界。"
@@ -204,7 +341,12 @@
     },
     "guardrails": {
       "is": "工程护栏由契约前置、门禁前移、单一事实源、失败模式防御四项构成，四项同时成立是 AI 第一因护栏的判定式。",
-      "items": ["契约前置", "门禁前移", "单一事实源", "失败模式防御"]
+      "items": [
+        "契约前置",
+        "门禁前移",
+        "单一事实源",
+        "失败模式防御"
+      ]
     }
   },
   "asset": {
@@ -221,8 +363,19 @@
           "is": "资产包可退出：凭证与版本清单的 removable 声明均为 true，且临时目录拷贝-删除卸载测试后不留残留。"
         }
       },
-      "allConditions": ["versioned", "contractSurface", "removable"],
-      "requiredProvenanceFields": ["asset", "version", "date", "source", "sha256", "side"],
+      "allConditions": [
+        "versioned",
+        "contractSurface",
+        "removable"
+      ],
+      "requiredProvenanceFields": [
+        "asset",
+        "version",
+        "date",
+        "source",
+        "sha256",
+        "side"
+      ],
       "provenanceFile": ".provenance.json",
       "semverPattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$",
       "sha256Pattern": "^[0-9a-f]{64}$",
@@ -234,7 +387,11 @@
   "governance": {
     "excluded": {
       "is": "工程治理目录是平台建造与守门资产，不属于前端/后端/公共消费侧资产桶，不是能力包，不得入桶分发。",
-      "paths": ["platform/governance", "platform/quality", "platform/delivery"]
+      "paths": [
+        "platform/governance",
+        "platform/quality",
+        "platform/delivery"
+      ]
     }
   },
   "definitions": [

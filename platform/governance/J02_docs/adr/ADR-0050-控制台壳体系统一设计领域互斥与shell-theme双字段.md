@@ -6,6 +6,11 @@
 - next_review_due：2027-06-23
 - 关联：ADR-0014 项目壳与外观自选声明及默认套机制（本文取代其中「appearance 字段＋壳×主题矩阵」口径）、ADR-0015 多壳项目切换机制、ADR-0049 组件体系收敛、`J02_docs/分层标准.md`、`J02_docs/内化映射/壳体内化基线.md`（Golden Master）、规则 R-DOM-01 / R-CFG-01、动效指南 M-01..M-05。
 
+
+> **架构范围更新（2026-12-26，ADR-0071）**：Shell/Theme 分离、令牌/布局/组件/动效领域边界可作为共享 design-system capability 的标准；仅约束消费 Kaiwu shell 的产品（如 Control Center），不强制所有独立产品采用相同 shell/theme 双字段或三套壳。
+
+---
+
 ## 背景
 
 控制台的壳与主题此前混写：项目 `project.json` 用 `appearance` 一个字段同时表达「壳」与「主题」，`shell.config.mjs` 又有 `design.brand` 第三套叫法；`选型套登记.json` 维护壳×主题兼容矩阵；壳 `look.css` 写死圆角/色值/字体与裸时长，验收台手写壳 `shell.css` 还挂着 10 个未定义旧令牌（靠 `var()` 兜底）与裸色值；C05 宿主 `<html>` 残留 `data-theme="qoder"` 等旧属性，`data-appearance` 同时出现在宿主与项目；C05 客户端脚本保留已被 A08 水合接管的旧页面套件。用户定案：设计各领域互斥、项目只留 `shell` + `theme`、验收台默认外观保持原样且驾驶舱五区作可选第二套壳、严格保持现有视觉（基线冻结后等价验收）、加机器门禁。

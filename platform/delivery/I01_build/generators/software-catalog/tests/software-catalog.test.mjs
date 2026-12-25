@@ -67,22 +67,22 @@ test('渲染：目录含系统总表与全部系统名；条目含实体引用�
   const idx = indexCatalog(catalog);
   const rev = new Map(idx.systems.map((s) => [s.metadata.name, []]));
   const md = renderCatalog(catalog, idx, rev);
-  assert.ok(md.includes('系统总表'));
-  assert.ok(md.includes('归位全表'));
+  assert.ok(md.includes('历史 System 映射表'));
+  assert.ok(md.includes('历史 83 Layer 归位全表'));
   for (const s of idx.systems) assert.ok(md.includes(s.metadata.name), `目录缺系统 ${s.metadata.name}`);
   const first = idx.systems[0];
   const entry = renderEntry(catalog, first, idx, rev);
   assert.ok(entry.includes(`system:kaiwu/${first.metadata.name}`));
-  assert.ok(entry.includes('归位层'));
+  assert.ok(entry.includes('历史 83 Layer 归位映射'));
 });
 
-test('目录.md：系统总表含版本/门面列、版本口径小节与 ADR-0048 门面说法', () => {
+test('目录.md：历史映射表含原版本/旧门面列、迁移用途小节与 ADR-0071 现行权威指向', () => {
   const idx = indexCatalog(catalog);
   const rev = consumerMap(idx.systems);
   const md = renderCatalog(catalog, idx, rev);
-  assert.ok(md.includes('| 版本 | 门面 |'));
-  assert.ok(md.includes('版本与生命周期口径'));
-  assert.ok(md.includes('ADR-0048'));
+  assert.ok(md.includes('| 原版本 | 旧门面 |'));
+  assert.ok(md.includes('历史映射概览'));
+  assert.ok(md.includes('ADR-0071'));
   assert.ok(md.includes('`#platform/app-shell`'));
   assert.ok(md.includes('`#platform/design-system`'));
   assert.ok(!md.includes('ADR-0046 试点'), '旧门面试点说法应已移除');
@@ -103,36 +103,36 @@ test('entries：条目投影版本/消费/兼容/场景/示例/支持/发布记�
   assert.ok(e.includes('| 消费类型 | runtime |'));
   assert.ok(e.includes('| 兼容策略 | semver |'));
   assert.ok(e.includes('| 支持渠道 |'));
-  assert.ok(e.includes('适用场景（whenToUse）'));
-  assert.ok(e.includes('不适用场景（whenNotToUse）'));
-  assert.ok(e.includes('示例（examples）'));
+  assert.ok(e.includes('## whenToUse'));
+  assert.ok(e.includes('## whenNotToUse'));
+  assert.ok(e.includes('## examples'));
   assert.ok(e.includes('发布记录（releases）'));
-  assert.ok(e.includes('系统门面命名空间'));
-  assert.ok(e.includes('`view`'));
-  assert.ok(e.includes('platform/app-shell/A01_view/src/index.mjs'));
+  assert.ok(e.includes('## 历史契约引用'));
+  assert.ok(e.includes('`app-shell/slots`'));
+  assert.ok(e.includes('design-system/A10_design_system/shells'));
   assert.ok(e.includes('2026-12-22'));
   assert.ok(e.includes('projects/cockpit'));
 
   const delivery = idx.systems.find((s) => s.metadata.name === 'delivery');
   const ed = renderEntry(catalog, delivery, idx, rev);
   assert.ok(ed.includes('| 消费类型 | tooling |'));
-  assert.ok(ed.includes('本系统未开门面'));
+  assert.ok(ed.includes('LEGACY-ONLY'));
   assert.ok(!ed.includes('`#platform/delivery`'), '无门面条目不得出现 #platform/delivery');
 });
 
-test('系统门牌 README：15 个系统均有标题/职责/归位组件/契约区块', () => {
+test('系统门牌 README：15 个系统均有标题/职责/历史归位映射/契约区块', () => {
   const idx = indexCatalog(catalog);
   const rev = new Map(idx.systems.map((s) => [s.metadata.name, []]));
   for (const s of idx.systems) {
     const md = renderSystemReadme(s, idx, rev);
     assert.ok(md.includes(`# ${s.metadata.name} · ${s.metadata.title}`));
-    assert.ok(md.includes('归位组件'));
-    assert.ok(md.includes('对外契约'));
+    assert.ok(md.includes('历史 83 Layer 归位映射'));
+    assert.ok(md.includes('历史契约引用'));
     for (const c of idx.compBySystem.get(s.metadata.name)) assert.ok(md.includes(c.spec.layer));
   }
 });
 
-test('系统门牌 README：版本/适用场景/示例/支持渠道与门面分流用法', () => {
+test('系统门牌 README：历史版本/适用场景/示例/支持渠道与迁移说明', () => {
   const idx = indexCatalog(catalog);
   const rev = consumerMap(idx.systems);
   const app = idx.systems.find((s) => s.metadata.name === 'app-shell');
@@ -140,21 +140,17 @@ test('系统门牌 README：版本/适用场景/示例/支持渠道与门面分�
   assert.ok(md.includes('1.0.0（兼容策略 semver）'));
   assert.ok(md.includes('| 消费类型 | runtime |'));
   assert.ok(md.includes('| 支持渠道 |'));
-  assert.ok(md.includes('## 适用场景'));
-  assert.ok(md.includes('## 示例'));
-  assert.ok(md.includes("import { view } from " + "'#platform/app-shell'"));
-  assert.ok(md.includes('platform/app-shell/index.mjs'));
+  assert.ok(md.includes('## 历史适用场景'));
+  assert.ok(md.includes('## 历史示例'));
+  assert.ok(md.includes('LEGACY-ONLY'));
+  assert.ok(md.includes('platform/tools/create-product.mjs'));
 
   const delivery = idx.systems.find((s) => s.metadata.name === 'delivery');
   const mdD = renderSystemReadme(delivery, idx, rev);
-  assert.ok(mdD.includes('## 适用场景'));
-  assert.ok(mdD.includes('## 示例'));
-  assert.ok(mdD.includes('不提供 `#platform/delivery` 门面'));
-  assert.ok(!mdD.includes('import {'), '无门面系统 README 不得给门面 import 示例');
-
-  const client = idx.systems.find((s) => s.metadata.name === 'client-runtime');
-  const mdC = renderSystemReadme(client, idx, rev);
-  assert.ok(mdC.includes('不提供 `#platform/client-runtime` 门面'));
+  assert.ok(mdD.includes('## 历史适用场景'));
+  assert.ok(mdD.includes('## 历史示例'));
+  assert.ok(mdD.includes('## 迁移说明（不是新项目用法）'));
+  assert.ok(!mdD.includes('import {'), '历史门牌 README 不得给门面 import 示例');
 });
 
 test('catalog-info.yaml：Backstage System 实体字段由 catalog.json 原样投影', () => {
@@ -237,11 +233,12 @@ test('系统门面：8 个 runtime+production 系统注解投影到 catalog-info
     assert.ok(y.includes('annotations:'));
     assert.ok(y.includes(`"kaiwu.dev/system-entry": "platform/${name}/index.mjs"`));
     const md = renderSystemReadme(s, idx, rev);
-    assert.ok(md.includes(`#platform/${name}`));
-    assert.ok(md.includes('系统门面'));
+    assert.ok(md.includes('LEGACY-ONLY'));
+    assert.ok(md.includes('历史代码入口'));
   }
+  const catalogMd = renderCatalog(catalog, idx, rev);
   for (const s of idx.systems.filter((x) => !x.metadata.annotations?.['kaiwu.dev/system-entry'])) {
-    const md = renderSystemReadme(s, idx, rev);
-    assert.ok(md.includes(`不提供 \`#platform/${s.metadata.name}\` 门面`));
+    const row = catalogMd.split('\n').find((l) => l.includes(`[` + `\`${s.metadata.name}\`` + `](entries/${s.metadata.name}.md)`));
+    assert.ok(row && row.includes('| — |'), `无门面系统旧门面列应为 —：${s.metadata.name}`);
   }
 });

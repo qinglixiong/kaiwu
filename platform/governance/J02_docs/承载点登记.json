@@ -4,10 +4,10 @@
   "carriers": [
     {
       "id": "architecture.standards",
-      "topic": "分层表与环位、依赖方向、内核纯性、文档纪律、显示名词典、层状态词义",
-      "owner": "governance/J02_docs/分层标准.md",
+      "topic": "当前唯一详细语言、目录与模块边界标准；遵循 ADR-0070/0071/0072",
+      "owner": "governance/J02_docs/TypeScript优先语言体系与目录模块边界目标标准.md",
       "projections": [],
-      "gate": "governance/J03_rules/门禁/检查层表口径.mjs"
+      "gate": null
     },
     {
       "id": "design-system.standard",
@@ -298,22 +298,22 @@
     },
     {
       "id": "architecture.catalog",
-      "topic": "平台软件目录（Software Catalog v2）：15 个 System 的版本/生命周期/适用场景/示例/支持渠道与 5 Domain、83 层 Component 归位、API 契约、owner/dependsOn 口径",
+      "topic": "旧 Software Catalog v2（15-System/83-Layer）存量兼容数据；只用于历史目录与旧消费者迁移，不是新能力目录标准",
       "owner": "governance/J02_docs/software-catalog/catalog.json",
       "projections": [
         "delivery/I01_build/generators/software-catalog",
         "delivery/I01_build/generators/dependency-graph"
       ],
-      "gate": "governance/J03_rules/门禁/检查软件目录.mjs"
+      "gate": null
     },
     {
       "id": "architecture.recipes",
-      "topic": "黄金路径配方（Golden Path Recipes）：内置配方的必选/可选系统、版本范围、默认装配、适用场景与示例项目",
+      "topic": "旧 System-based Golden Path recipes 存量兼容数据；新独立产品通过已验证的产品模板与 capability manifest 选用能力",
       "owner": "governance/J05_assets/recipes/recipes.json",
       "projections": [
         "delivery/I01_build/generators/recipes"
       ],
-      "gate": "governance/J03_rules/门禁/检查配方.mjs"
+      "gate": null
     },
     {
       "id": "semantic.intents",
@@ -401,7 +401,7 @@
     },
     {
       "id": "contracts.development-schemas",
-      "topic": "开发契约 12 份 JSON Schema 唯一正本：原 4 份 manifest（只写业务意图、禁实现/厂商键）、use-case（10 项业务声明、minTier/requires/authzModel/fallback 平台派生）、entity（归属字段/敏感级别/冲突粒度/迁移）、policy（默认拒绝/主体/动作/资源/行条件/claims）；开发者平台 8 份 kaiwu-project 项目自报声明、asset 权威资产、catalog 公共发现投影、kaiwu-assets-lock 产品消费锁、provenance 本地副本来源、repository-verification 独立核验事实、project-registration 服务端绑定、publication-decision 纯策略决策（allowlist 公开投影与 secret scan 由 build.mjs 执行）",
+      "topic": "开发契约 12 份 JSON Schema 唯一正本：manifest（只写业务意图、禁实现/厂商键）、use-case（10 项业务声明、minTier/requires/authzModel/fallback 平台派生）、entity（归属字段/敏感级别/冲突粒度/迁移）、policy（默认拒绝/主体/动作/资源/行条件/claims）；开发者平台 8 份 kaiwu-project 项目自报声明、asset 权威资产、catalog 公共发现投影、kaiwu-assets-lock 产品消费锁、provenance 本地副本来源、repository-verification 独立核验事实、project-registration 服务端绑定、publication-decision 纯策略决策（allowlist 公开投影与 secret scan 由 build.mjs 执行）",
       "owner": "contracts/D08_port/schemas/manifest.schema.json",
       "projections": [],
       "gate": "delivery/I01_build/tools/portability-analyze.mjs"
@@ -463,6 +463,62 @@
       "gate": "governance/J03_rules/门禁/检查书写规范.mjs"
     },
     {
+      "id": "architecture.realignment",
+      "topic": "当前已接受的全仓目标架构：项目自治、能力资产化、平台/产品/工作区边界、AI-Native 开发与迁移原则",
+      "owner": "governance/J02_docs/adr/ADR-0071-Kaiwu项目自治能力资产化与AI-Native目标架构.md",
+      "projections": [],
+      "gate": null
+    },
+    {
+      "id": "architecture.realignment.audit",
+      "topic": "阶段 A 远端事实基线、分支/PR 关系表、规划冲突登记与保留/修订/过时文件清单",
+      "owner": "governance/J04_skills/流程/阶段A-远端事实与规划冲突审查.md",
+      "projections": [],
+      "gate": null
+    },
+    {
+      "id": "architecture.index",
+      "topic": "当前架构与治理导航、规范状态和工作包索引",
+      "owner": "governance/J02_docs/架构与治理索引.md",
+      "projections": [],
+      "gate": null
+    },
+    {
+      "id": "architecture.language",
+      "topic": "TypeScript-first、ESM-first 语言政策与迁移方向",
+      "owner": "governance/J02_docs/adr/ADR-0070-TypeScript-First与ESM-First语言决策.md",
+      "projections": [],
+      "gate": null
+    },
+    {
+      "id": "architecture.module-boundaries",
+      "topic": "目录职责、模块边界、依赖方向和旧层结构迁移判定",
+      "owner": "governance/J02_docs/TypeScript优先语言体系与目录模块边界目标标准.md",
+      "projections": [],
+      "gate": null
+    },
+    {
+      "id": "workflow.ai-delivery",
+      "topic": "AI研发、施工、验证、独立审查和交付生命周期",
+      "owner": "governance/J02_docs/统一AI研发施工验证与交付流程目标版.md",
+      "projections": [],
+      "gate": null
+    },
+    {
+      "id": "context.routing",
+      "topic": "AI最小上下文加载与任务路由",
+      "owner": "governance/J09_control_plane/加载协议.md",
+      "projections": [],
+      "gate": null
+    },
+    {
+      "id": "architecture.legacy-layer-taxonomy",
+      "topic": "历史 15-System/83-Layer 分层标准全文；仅用于存量结构解释与迁移审计，不是新开发规范",
+      "owner": "governance/J02_docs/历史归档/分层标准-旧版-15-System-83-Layer.md",
+      "projections": [],
+      "gate": null
+    },
+    {
       "id": "developer-platform.stage1.1-design",
       "topic": "阶段 1.1 公共发布信任边界详细设计（首席架构师已裁决）：四类数据与信任边界、数据契约、公开资格策略与 reason codes、事件处理规则、构建器接口与 23 项必测场景",
       "owner": "governance/J02_docs/阶段1.1-公共发布信任边界详细设计.md",
@@ -478,6 +534,7 @@
     "governance/J02_docs/阶段2.0-项目自动登记最小闭环详细设计.md",
     "governance/J02_docs/阶段2.0.1-模拟器安全语义与验收缺口修正设计.md",
     "governance/J02_docs/阶段1.1.3-公共目录发布与能力资产卸载安全修正设计.md",
+    "governance/J02_docs/阶段2.0.2-登记核验事务边界与发布fencing修正设计.md",
     "governance/J02_docs/阶段2.0.2-登记模拟器并发安全与验收闭环修正设计.md"
   ]
 }

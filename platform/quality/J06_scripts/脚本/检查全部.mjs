@@ -3,11 +3,11 @@
 //   L3 全量必须显式传 --full / full / verify-full，不再作为普通开发与提交的默认行为。
 // 用法：node quality/J06_scripts/脚本/检查全部.mjs [模式] [选项]
 //   默认（无模式）  L1 局部：核心不变量 + 分类/受影响层/指定项目的检查（几十秒内）
-//   --fast         L0 快子集：目录/依赖方向/密钥/软件目录/资产凭证等秒级项
+//   --fast         L0 快子集：密钥扫描（暂存文件语法由 pre-commit 单独检查）
 //   --integration  L2 集成：受影响层＋反向依赖消费者＋契约/安全/项目集成（可配 --async）
 //   --full         L3 全量：登记的全部步骤（CI=true 追加重型项），阶段性验收显式执行
 //   --project <id> 只检查指定项目（不检查其他项目）
-//   --scope <范围> 只检查指定层码/分类（如 A01、security、contract、docs、tooling、ci）
+//   --scope <范围> 只检查指定层码/分类（如 A01、security、contract、docs、tooling、capability-asset、ci）
 //   --since <ref>  以 git diff <ref>...HEAD 计算变更范围（PR 用；--pr 读 GITHUB_BASE_REF）
 //   --only=<词>    按名称精确筛选登记步骤（调试用）
 //   --status       把逐项结果写成 platform/.local/status.json，供验收台显示层状态
@@ -327,6 +327,19 @@ if (fixFirst) rebuild();
 /* L2/L3 观察与启发式：只报告、不阻断硬闸结论（符合 度量标准与门禁设计.md 三层归位） */
 const ADVISORY_NAMES = new Set([
   '系统依赖双向对账（R-ARCH-15）',
+  // 旧 15-System / 83-Layer 结构门禁：保留作迁移报告，不再裁决新架构或阻断新能力。
+  '层卡生成物比对',
+  '层内标准数据与生成物',
+  '目录结构',
+  '项目层与统一装配',
+  '层表口径一致',
+  '依赖方向与内核纯性',
+  '归位判定唯一源',
+  '软件目录（15 系统·83 层归位）',
+  '系统自描述与项目装配',
+  '真实依赖图（系统间实况=声明）',
+  '层内结构（逐层）',
+  '准入定义封闭门禁（R-ADM-01）',
 ]);
 /* D 类（暂缓/观察：历史基线漂移、成熟度未到、过早生产级要求）在 L1/L2 只报告不阻断，
    L3 全量仍按原严格口径阻断；分类单一真源在 门禁元数据.json gateClassification。 */
@@ -338,16 +351,20 @@ const DEFERRED_NAMES = (() => {
 })();
 const isAdvisory = (name) => ADVISORY_NAMES.has(name) || (!fullMode && DEFERRED_NAMES.has(name));
 
-/* L0 核心不变量：任何开发任务都需要的秒级安全/架构底线（不跑业务项目测试） */
+/* L0 核心不变量：只保留不可逆风险的密钥扫描；暂存脚本语法由 pre-commit 单独验证。 */
 const FAST_NAMES = new Set([
-  '目录结构', '项目层与统一装配', '依赖方向与内核纯性', '密钥不入库',
-  '软件目录（15 系统·83 层归位）', '真实依赖图（系统间实况=声明）',
-  '准入定义封闭门禁（R-ADM-01）', '能力资产目录与项目副本一致',
+  // L0 is intentionally narrow: secret leakage is irreversible; syntax is checked by the staged-file hook.
+  // Historical directory/layer/project assembly checks are L3 migration reports, not default architecture gates.
+  '密钥不入库',
 ]);
 
 /* 全项目阻塞步骤只在 L3 全量出现；L1/L2 一律用单项目动态步骤替代 */
 const FULL_ONLY_STEPS = new Set([
   '项目自有质量门（全部项目）', '项目端到端测试（全部标准项目）', '业务装配套试点示例端到端',
+  '层卡生成物比对', '层内标准数据与生成物', '目录结构', '项目层与统一装配', '层表口径一致',
+  '依赖方向与内核纯性', '归位判定唯一源', '软件目录（15 系统·83 层归位）',
+  '系统自描述与项目装配', '真实依赖图（系统间实况=声明）', '层内结构（逐层）',
+  '准入定义封闭门禁（R-ADM-01）',
 ]);
 
 /* 分类 → 步骤名：文档/CI 变更不触发业务测试；契约变更只触发真实消费者；安全变更强制安全验证 */
@@ -355,9 +372,10 @@ const CATEGORY_STEPS = {
   'governance-doc': ['文档链接与白名单', '活文档落地（地图·骨架·契约·生成物）'],
   'governance-rule': ['规则与门禁可追溯', '度量标准与门禁设计口径（R-GOV-27）', '帮助一致性（R-HELP-01）', '脚本可用性', '准入定义封闭门禁（R-ADM-01）'],
   'ci-workflow': ['流水线单一', '脚本可用性', '帮助一致性（R-HELP-01）', '部署清单合规'],
-  'root-config': ['平台依赖锁一致性测试', '真实依赖图（系统间实况=声明）', '软件目录（15 系统·83 层归位）'],
-  'tooling': ['工具链与模板自测', '脚本可用性', '构建脚本登记', '帮助一致性（R-HELP-01）'],
-  'shared-contract': ['运行时可移植三形态契约测试（R-PORT-02）', '安全投影契约测试（R-SEC-03）', 'B07 资源契约与协议层内测试', 'D08 声明式契约层内测试'],
+  'root-config': ['平台依赖锁一致性测试', '能力资产目录与项目副本一致'],
+  'tooling': ['工具链与模板自测', '脚本可用性', '构建脚本登记', '帮助一致性（R-HELP-01）', '能力资产目录与项目副本一致'],
+  'capability-asset': ['能力资产目录与项目副本一致', '工具链与模板自测'],
+  'shared-contract': ['运行时可移植三形态契约测试（R-PORT-02）', '安全投影契约测试（R-SEC-03）', 'B07 资源契约与协议层内测试', 'D08 声明式契约层内测试', '能力资产目录与项目副本一致'],
   'security-sensitive': ['密钥不入库', '业务装配套安全默认', '可移植红线静态门禁（R-PORT-01）', 'H04 安全层内测试', 'D09 权限策略内核层内测试', 'F04 认证授权层内测试', '安全投影契约测试（R-SEC-03）', '原生控件残留'],
 };
 const SCOPE_ALIASES = {
