@@ -274,11 +274,13 @@ function publishRelease(outDir, files, { failAt = null } = {}) {
 
     // The pointer rename is the publication commit point. Cleanup is best-effort only.
     const keep = new Set([buildId, oldBuildId].filter(Boolean));
-    for (const name of fs.readdirSync(releasesDir)) {
-      if (name.startsWith('.tmp-') || (!keep.has(name) && fs.statSync(path.join(releasesDir, name)).isDirectory())) {
-        try { fs.rmSync(path.join(releasesDir, name), { recursive: true, force: true }); } catch { /* keep rollback release */ }
+    try {
+      for (const entry of fs.readdirSync(releasesDir, { withFileTypes: true })) {
+        if (entry.isDirectory() && (entry.name.startsWith('.tmp-') || !keep.has(entry.name))) {
+          try { fs.rmSync(path.join(releasesDir, entry.name), { recursive: true, force: true }); } catch { /* keep rollback release */ }
+        }
       }
-    }
+    } catch { /* publication already committed; cleanup must never turn success into failure */ }
     return { buildId, pointer, releaseDir, manifest };
   } catch (error) {
     cleanup();
