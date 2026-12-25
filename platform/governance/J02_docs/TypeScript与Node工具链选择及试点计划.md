@@ -1,6 +1,6 @@
 # TypeScript / Node 工具链选择与试点计划
 
-> 状态：proposed / evidence-based toolchain decision
+> 状态：accepted / implementation and pilot required
 > 日期：2026-12-26
 > 目标：为平台与独立产品建立一致、低复杂度、可验证的 TypeScript 工程闭环。
 
