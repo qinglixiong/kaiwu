@@ -1,0 +1,68 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, readFile, rm, mkdir } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { createProduct } from '../create-product.mjs';
+
+async function withTempParent(fn) {
+  const parent = await mkdtemp(path.join(tmpdir(), 'kaiwu-product-generator-'));
+  try { await fn(parent); } finally { await rm(parent, { recursive: true, force: true }); }
+}
+
+test('creates a standalone TypeScript-first product with provenance and no unresolved placeholders', async () => {
+  await withTempParent(async (parent) => {
+    const out = path.join(parent, 'sample-product');
+    const result = await createProduct({ id: 'sample-product', title: 'Sample Product', out, kind: 'node-service' });
+    assert.equal(result.dryRun, false);
+    assert.equal(result.gitInitialized, false);
+    const pkg = JSON.parse(await readFile(path.join(out, 'package.json'), 'utf8'));
+    assert.equal(pkg.type, 'module');
+    assert.equal(pkg.devDependencies.typescript, '7.1.2');
+    assert.equal(pkg.engines.node, '>=26');
+    const provenance = JSON.parse(await readFile(path.join(out, '.kaiwu-template.json'), 'utf8'));
+    assert.equal(provenance.product.id, 'sample-product');
+    assert.equal(provenance.template.id, 'standalone-node-service');
+    const agents = await readFile(path.join(out, 'AGENTS.md'), 'utf8');
+    assert.match(agents, /Sample Product/);
+    assert.doesNotMatch(agents, /\{\{(?:id|title)\}\}/);
+    await assert.rejects(readFile(path.join(out, 'package.json.tpl')));
+  });
+});
+
+test('refuses an invalid product identifier', async () => {
+  await withTempParent(async (parent) => {
+    await assert.rejects(
+      createProduct({ id: '../escape', title: 'Bad', out: path.join(parent, 'bad') }),
+      /kebab-case/,
+    );
+  });
+});
+
+test('refuses to overwrite an existing output directory', async () => {
+  await withTempParent(async (parent) => {
+    const out = path.join(parent, 'existing');
+    await mkdir(out);
+    await assert.rejects(
+      createProduct({ id: 'existing-product', title: 'Existing', out }),
+      /已存在/,
+    );
+  });
+});
+
+test('dry-run reports the generated file set without creating output', async () => {
+  await withTempParent(async (parent) => {
+    const out = path.join(parent, 'dry-product');
+    const result = await createProduct({ id: 'dry-product', title: 'Dry Product', out, dryRun: true });
+    assert.equal(result.dryRun, true);
+    assert.ok(result.files.includes('package.json'));
+    await assert.rejects(readFile(out), { code: 'ENOENT' });
+  });
+});
+
+test('refuses output paths inside the platform repository', async () => {
+  await assert.rejects(
+    createProduct({ id: 'inside-product', title: 'Inside', out: path.join(process.cwd(), 'should-not-create') }),
+    /不能位于 Kaiwu 平台仓库内/,
+  );
+});
