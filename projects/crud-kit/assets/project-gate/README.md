@@ -2,6 +2,8 @@
 
 > 消费侧桶 `public` · 种类 `test-suites` · 版本 `0.1.2` · 来源 `platform/public/test-suites/project-gate`
 
+> **状态：pinned legacy copy / transitional-legacy。** 仅为兼容存量参考项目保留；该副本仍执行旧固定目录准入，不符合 ADR-0075 的目标政策。新产品不得安装或升级 `project-gate 0.1.2`；现有副本不得静默覆盖。平台目标以 ADR-0075 和平台当前能力包说明为准。
+
 ## 职责
 
 项目级自包含质量门：把“项目顶层准入 + 面内结构 + 契约声明集 + 复制资产凭证”从平台治理源码解耦为一个可拷源码分发的版本化能力包。
