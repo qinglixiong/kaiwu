@@ -5,10 +5,10 @@
 ```bash
 npm install                    # 安装锁定的开发工具链依赖
 npm run typecheck              # 第一方 TypeScript 显式类型检查
-node kaiwu.mjs check           # L1 默认局部检查
-node kaiwu.mjs check --project storefront  # 只检查指定参考项目
-node kaiwu.mjs verify --integration        # L2 跨模块/契约集成
-node kaiwu.mjs verify --full               # L3 全量，仅阶段性验收
+node kaiwu.ts check           # L1 默认局部检查
+node kaiwu.ts check --project storefront  # 只检查指定参考项目
+node kaiwu.ts verify --integration        # L2 跨模块/契约集成
+node kaiwu.ts verify --full               # L3 全量，仅阶段性验收
 npm run check:docs             # 文档入口与相对链接
 ```
 

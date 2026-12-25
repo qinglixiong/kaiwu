@@ -1,3 +1,5 @@
+import type { VNodeChild, VNode, TableRow, NormalizedTableColumn, PinnedOffset, SelectionSummary, TableQueryResult, TableLocaleText, TableProps, ResolvedTableOptions, ResolvedTableSelection, ResolvedTableQueryState } from './types.d.ts';
+export type { TableVariant, TableDensity, TableLocaleText, TableProps } from './types.d.ts';
 // Table 能力资产 · 标准声明式入口（拷源码来自 archive/legacy-platform/app-shell/A01_view/src/table.mjs）
 // A01 视图层 · Table 标准声明式 API（与 A10 table 清单/外观同源）
 //   Table({ columns, rows, rowKey, ... })
@@ -6,8 +8,7 @@
 import { h } from './runtime.ts';
 import { normalizeColumns, sortStateOf } from './compute-core.ts';
 import { applyTableQuery, formatCellValue, rowKeyOf, isRowSelectable, selectionSummary } from './compute-query.ts';
-
-const PROPS = Object.freeze([
+const PROPS: readonly string[] = Object.freeze([
   'columns', 'rows', 'rowKey', 'caption', 'variant', 'density', 'dataMode',
   'loading', 'error', 'disabled', 'emptyText', 'stickyHeader', 'maxHeight',
   'sorting', 'defaultSorting', 'columnFilters', 'defaultColumnFilters',
@@ -18,19 +19,24 @@ const PROPS = Object.freeze([
   'localeText', 'renderCell', 'slots', 'autoResetPageIndex', 'resizeStep',
   'aria-label', 'aria-labelledby', 'id', 'className',
 ]);
-const ENUMS = Object.freeze({
+
+type EnumName = 'variant' | 'density' | 'dataMode' | 'selectionMode';
+
+const ENUMS = {
   variant: ['default', 'bordered', 'striped'],
   density: ['compact', 'standard', 'comfortable'],
   dataMode: ['client', 'server'],
   selectionMode: ['single', 'multiple'],
-});
-const DEFAULTS = Object.freeze({
+} as const satisfies Record<EnumName, readonly string[]>;
+
+const DEFAULTS = {
   variant: 'default',
   density: 'standard',
   dataMode: 'client',
   selectionMode: 'multiple',
-});
-const DEFAULT_LOCALE = Object.freeze({
+} as const satisfies Record<EnumName, string>;
+
+const DEFAULT_LOCALE: TableLocaleText = Object.freeze({
   empty: '暂无数据',
   loading: '加载中…',
   previous: '上一页',
@@ -42,19 +48,19 @@ const DEFAULT_LOCALE = Object.freeze({
   sortNone: '未排序',
   resizeColumn: '调整列宽',
 });
-
-function pickEnum(name, value) {
-  const v = value === undefined ? DEFAULTS[name] : value;
-  if (!ENUMS[name].includes(v)) throw new RangeError(`Table 属性 ${name} 不在标准取值内：${String(v)}（允许：${ENUMS[name].join(' / ')}）`);
-  return v;
+function pickEnum<K extends EnumName>(name: K, value: unknown): (typeof ENUMS)[K][number] {
+  const allowed: readonly string[] = ENUMS[name];
+  const v: unknown = value === undefined ? DEFAULTS[name] : value;
+  if (typeof v !== 'string' || !allowed.includes(v)) {
+    throw new RangeError(`Table 属性 ${name} 不在标准取值内：${String(v)}（允许：${allowed.join(' / ')}）`);
+  }
+  return v as (typeof ENUMS)[K][number];
 }
-
-function px(value) {
+function px(value: number | string): string | number {
   if (typeof value === 'number' && Number.isFinite(value)) return `${value}px`;
   return value;
 }
-
-function resolveTableOptions(props) {
+function resolveTableOptions(props: TableProps): ResolvedTableOptions {
   if (props === null || typeof props !== 'object' || Array.isArray(props)) throw new TypeError('Table 第一个参数必须是属性对象');
   for (const key of Object.keys(props)) {
     if (!PROPS.includes(key)) throw new TypeError(`Table 未登记属性：${key}`);
@@ -67,23 +73,21 @@ function resolveTableOptions(props) {
   if (!Array.isArray(rows)) throw new TypeError('Table 属性 rows 必须是数组');
   const rowKey = props.rowKey ?? 'id';
   if (typeof rowKey !== 'string' && typeof rowKey !== 'function') throw new TypeError('Table 属性 rowKey 必须是字段名或函数');
-  const localeText = { ...DEFAULT_LOCALE, ...(props.localeText || {}) };
+  const localeText: TableLocaleText = { ...DEFAULT_LOCALE, ...(props.localeText || {}) };
   const slots = props.slots && typeof props.slots === 'object' ? props.slots : {};
   if (props.error !== undefined && typeof props.error !== 'string') throw new TypeError('Table 属性 error 必须是字符串');
   if (props.renderCell !== undefined && typeof props.renderCell !== 'function') throw new TypeError('Table 属性 renderCell 必须是函数');
   if (props.isRowSelectable !== undefined && typeof props.isRowSelectable !== 'function') throw new TypeError('Table 属性 isRowSelectable 必须是函数');
   return { variant, density, dataMode, columns, rows, rowKey, localeText, slots };
 }
-
-function resolveTableSelection(props) {
+function resolveTableSelection(props: TableProps): ResolvedTableSelection {
   const rowSelectionInput = props.rowSelection ?? props.defaultRowSelection;
   const selectionMode = props.selectionMode ?? rowSelectionInput?.mode ?? DEFAULTS.selectionMode;
   if (!ENUMS.selectionMode.includes(selectionMode)) throw new RangeError(`Table 属性 selectionMode 不在标准取值内：${String(selectionMode)}`);
   const selectable = Boolean(props.selectable || rowSelectionInput || props.selectionMode);
   return { rowSelectionInput, selectionMode, selectable };
 }
-
-function resolveTableQueryState(props, selection) {
+function resolveTableQueryState(props: TableProps, selection: ResolvedTableSelection): ResolvedTableQueryState {
   const stateInput = {
     sorting: props.sorting ?? props.defaultSorting,
     columnFilters: props.columnFilters ?? props.defaultColumnFilters,
@@ -108,20 +112,18 @@ function resolveTableQueryState(props, selection) {
     columnPinning: stateInput.columnPinning,
   };
 }
-
-function columnStyle(col, offset) {
-  const style = {};
-  if (col.width) style.width = px(col.width);
-  if (col.minWidth) style.minWidth = px(col.minWidth);
-  if (col.maxWidth) style.maxWidth = px(col.maxWidth);
+function columnStyle(col: NormalizedTableColumn, offset: PinnedOffset | undefined): Record<string, string | number> {
+  const style: Record<string, string | number> = {};
+  if (col.width) style['width'] = px(col.width);
+  if (col.minWidth) style['minWidth'] = px(col.minWidth);
+  if (col.maxWidth) style['maxWidth'] = px(col.maxWidth);
   if (offset) {
     if (offset.side === 'start') style['inset-inline-start'] = px(offset.inset);
     else style['inset-inline-end'] = px(offset.inset);
   }
   return style;
 }
-
-function buildResizer(col, localeText) {
+function buildResizer(col: NormalizedTableColumn, localeText: TableLocaleText): VNode | null {
   if (!col.resizable) return null;
   return h('span', {
     class: 'table__resizer',
@@ -133,8 +135,12 @@ function buildResizer(col, localeText) {
     'data-resize-field': col.field,
   });
 }
-
-function buildHeaderCell(props, col, query, localeText) {
+function buildHeaderCell(
+  props: TableProps,
+  col: NormalizedTableColumn,
+  query: TableQueryResult<TableRow>,
+  localeText: TableLocaleText,
+): VNode {
   const sorted = sortStateOf(query.sorting, col.field);
   const pin = col.pinned;
   const style = columnStyle(col, query.pinnedOffsets[col.field]);
@@ -169,31 +175,47 @@ function buildHeaderCell(props, col, query, localeText) {
   );
 }
 
-function buildCellContent(props, slots, row, col) {
+function isCellSlot(value: unknown): value is (row: TableRow, col: NormalizedTableColumn) => VNodeChild {
+  return typeof value === 'function';
+}
+
+function buildCellContent(
+  props: TableProps,
+  slots: Record<string, unknown>,
+  row: TableRow,
+  col: NormalizedTableColumn,
+): VNodeChild {
   if (typeof props.renderCell === 'function') {
     const custom = props.renderCell(row, col);
     if (custom !== undefined && custom !== null) return custom;
   }
-  if (typeof slots.cell === 'function') return slots.cell(row, col);
+  const cellSlot = slots['cell'];
+  if (isCellSlot(cellSlot)) return cellSlot(row, col);
   const text = formatCellValue(row, col);
   if (col.cellType === 'tag') return h('span', { class: 'table__tag', 'data-tone': 'neutral' }, text);
   if (col.cellType === 'boolean') return h('span', { class: 'table__boolean', 'data-value': String(text === '是') }, text);
   return h('span', { class: 'table__cell-text' }, text);
 }
 
-function buildStateRow(colCount, stateClass, role, content) {
-  const attrs = { colspan: String(colCount), class: `table__state ${stateClass}` };
-  if (role) attrs.role = role;
+function buildStateRow(colCount: number, stateClass: string, role: string | undefined, content: unknown): VNode {
+  const attrs: Record<string, string> = { colspan: String(colCount), class: `table__state ${stateClass}` };
+  if (role) attrs['role'] = role;
   return h('tr', { class: 'table__state-row' }, h('td', attrs, content));
 }
 
-function buildBodyRows(props, options, query, selectedKeys, selectable) {
+function buildBodyRows(
+  props: TableProps,
+  options: ResolvedTableOptions,
+  query: TableQueryResult<TableRow>,
+  selectedKeys: string[],
+  selectable: boolean,
+): VNode[] {
   const { localeText, slots, rowKey } = options;
   const hasError = typeof props.error === 'string' && props.error.length > 0;
   const colCount = query.visibleColumns.length + (selectable ? 1 : 0);
   if (hasError) return [buildStateRow(colCount, 'table__error', 'alert', props.error)];
   if (props.loading) return [buildStateRow(colCount, 'table__loading', 'status', localeText.loading)];
-  if (query.pageRows.length === 0) return [buildStateRow(colCount, 'table__empty', undefined, slots.empty !== undefined ? slots.empty : (props.emptyText ?? localeText.empty))];
+  if (query.pageRows.length === 0) return [buildStateRow(colCount, 'table__empty', undefined, slots['empty'] !== undefined ? slots['empty'] : (props.emptyText ?? localeText.empty))];
   return query.pageRows.map((row, index) => {
     const key = rowKeyOf(row, index, rowKey);
     const selected = selectedKeys.includes(key);
@@ -218,8 +240,8 @@ function buildBodyRows(props, options, query, selectedKeys, selectable) {
             }))
           : null,
         ...query.visibleColumns.map((col) => {
-          const style = {};
-          if (col.width) style.width = px(col.width);
+          const style: Record<string, string | number> = {};
+          if (col.width) style['width'] = px(col.width);
           const offset = query.pinnedOffsets[col.field];
           if (offset) {
             if (offset.side === 'start') style['inset-inline-start'] = px(offset.inset);
@@ -241,8 +263,16 @@ function buildBodyRows(props, options, query, selectedKeys, selectable) {
   });
 }
 
-function buildTableChildren(props, options, query, selectedKeys, summary, pageSelectableKeys, selectable) {
-  const { localeText, slots } = options;
+function buildTableChildren(
+  props: TableProps,
+  options: ResolvedTableOptions,
+  query: TableQueryResult<TableRow>,
+  selectedKeys: string[],
+  summary: SelectionSummary,
+  pageSelectableKeys: string[],
+  selectable: boolean,
+): VNodeChild[] {
+  const { localeText } = options;
   const colGroup = h('colgroup', {}, [
     selectable ? h('col', { class: 'table__select-col' }) : null,
     ...query.visibleColumns.map((col) => h('col', { 'data-col': col.field, ...(col.width ? { style: { width: px(col.width) } } : {}) })),
@@ -269,7 +299,7 @@ function buildTableChildren(props, options, query, selectedKeys, summary, pageSe
   ];
 }
 
-function buildTableFooter(props, options, query) {
+function buildTableFooter(props: TableProps, options: ResolvedTableOptions, query: TableQueryResult<TableRow>): VNode | null {
   const { localeText } = options;
   const hasPagination = props.pagination !== undefined || options.dataMode === 'server' || query.pagination.pageCount > 1;
   if (!hasPagination) return null;
@@ -288,7 +318,7 @@ function buildTableFooter(props, options, query) {
   ]);
 }
 
-function tableAriaOf(props) {
+function tableAriaOf(props: TableProps): Record<string, string> {
   if (props['aria-labelledby']) return { 'aria-labelledby': props['aria-labelledby'] };
   if (props.caption) return {};
   return { 'aria-label': props['aria-label'] || '数据表格' };
@@ -299,7 +329,7 @@ function tableAriaOf(props) {
  * @param {object} props 清单登记属性（未知属性直接拒绝，防止暗参数）
  * @returns VNode
  */
-export function Table(props = {}) {
+export function Table(props: TableProps = {}): VNode {
   const options = resolveTableOptions(props);
   const selection = resolveTableSelection(props);
   const stateInput = resolveTableQueryState(props, selection);
@@ -343,7 +373,7 @@ export function Table(props = {}) {
       ...(shellStyle ? { style: shellStyle } : {}),
     },
     [
-      options.slots.toolbar !== undefined ? h('div', { class: 'table__toolbar' }, options.slots.toolbar) : null,
+      options.slots['toolbar'] !== undefined ? h('div', { class: 'table__toolbar' }, options.slots['toolbar']) : null,
       h('div', { class: 'table__scroll', role: 'region', 'aria-label': props['aria-label'] || props.caption || '表格滚动区域', tabindex: '0' }, [
         h('table', {
           class: 'table',

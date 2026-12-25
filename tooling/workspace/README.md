@@ -9,13 +9,13 @@
 ## 命令
 
 ```bash
-node workspace.mjs list                          # 列出登记仓库与当前项目
-node workspace.mjs status                        # 显示各仓库 Git 分支与状态
-node workspace.mjs use <id>                      # 指定当前项目（只写配置）
-node workspace.mjs start [id] [--duration <ms>]  # 启动项目；--duration 到期自动停止
-node workspace.mjs add <id> <path> [--kind platform|product] [--start "命令"]
-node workspace.mjs remove <id>                   # 只从登记移除，磁盘仓库不动
-node workspace.mjs platform [--start]            # 进入/启动平台开发入口
+node workspace.ts list                          # 列出登记仓库与当前项目
+node workspace.ts status                        # 显示各仓库 Git 分支与状态
+node workspace.ts use <id>                      # 指定当前项目（只写配置）
+node workspace.ts start [id] [--duration <ms>]  # 启动项目；--duration 到期自动停止
+node workspace.ts add <id> <path> [--kind platform|product] [--start "命令"]
+node workspace.ts remove <id>                   # 只从登记移除，磁盘仓库不动
+node workspace.ts platform [--start]            # 进入/启动平台开发入口
 ```
 
 所有命令支持 `--config <path>` 指定本地配置。
@@ -27,5 +27,5 @@ node workspace.mjs platform [--start]            # 进入/启动平台开发入�
 ## 回归测试
 
 ```bash
-node --test tooling/workspace/tests/*.test.mjs
+node --test tooling/workspace/tests/*.test.ts
 ```

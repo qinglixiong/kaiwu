@@ -1,9 +1,9 @@
 // 框架无关 VNode 协议（01-vnode-v1），竖切自 app-shell/A01_view/src/headless/vnode.mjs
-export type VNode = { tag: string; props?: Record<string, unknown>; children?: VNode[] };
+export type VNode = { tag: string; props: Record<string, unknown>; children: VNode[] };
 export const VNODE_PROTOCOL = '01-vnode-v1';
 export const cls = (...xs: Array<string | false | null | undefined>): string => xs.filter(Boolean).join(' ');
 export const h = (tag: string, props: Record<string, unknown> = {}, children?: unknown): VNode => {
-  const node: VNode = { tag, props };
+  const node: VNode = { tag, props, children: [] };
   if (children !== undefined && children !== null) {
     const list = (Array.isArray(children) ? children : [children]).filter((c) => c !== undefined && c !== null && c !== false);
     node.children = list as VNode[];

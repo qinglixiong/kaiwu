@@ -1,4 +1,4 @@
-/* 自动生成：node delivery/I01_build/generators/tokens/build.mjs，请勿手改 */
+/* 自动生成：node delivery/I01_build/generators/tokens/build.ts，请勿手改 */
 @layer tokens {
   :where(:root) {
     --color-neutral-0: #ffffff;                 /* 中性·0 */

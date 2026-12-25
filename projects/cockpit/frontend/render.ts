@@ -1,28 +1,36 @@
 /** 纯函数 HTML 渲染：登录 + 各业务/管理视图。 */
 import type { ViewModel } from './view-model.ts';
+import type { DesignGroup, HelpScope, HelpTopic } from '../contracts/types.d.ts';
 import { canWrite, filterComponents, ledgerSummary } from './view-model.ts';
 import { Table, renderToHtml } from '../assets/table/src/table.ts';
 
-export function esc(value) {
+export function esc(value: unknown): string {
   return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
-function table(columns, rows, empty = '暂无数据') {
+interface ColumnDef {
+  key: string;
+  label: string;
+  get?: (row: Record<string, unknown>) => unknown;
+}
+
+function table<T extends object>(columns: ColumnDef[], rows: readonly T[], empty = '暂无数据'): string {
   if (!rows?.length) return `<p class="empty">${esc(empty)}</p>`;
   const defs = columns.map((c, i) => ({ ...c, field: String(c.key ?? c.label ?? i) }));
   const byField = new Map(defs.map((c) => [c.field, c]));
   return renderToHtml(Table({
     columns: defs.map((c) => ({ field: c.field, headerName: String(c.label ?? c.field), sortable: false, filterable: false })),
-    rows,
-    rowKey: (row, i) => String(row?.id ?? row?.key ?? i),
-    renderCell: (row, col) => {
+    rows: rows as Record<string, unknown>[],
+    rowKey: (row: Record<string, unknown>, i: number) => String(row?.id ?? row?.key ?? i),
+    renderCell: (row: Record<string, unknown>, col: { field: string }) => {
       const c = byField.get(col.field);
+      if (!c) return '';
       return String(typeof c.get === 'function' ? c.get(row) : row[c.key] ?? '');
     },
   }), { eventHandlers: 'omit' });
 }
 
-export function renderLogin(model, error = null) {
+export function renderLogin(model: ViewModel, error: string | null = null): string {
   return `<section class="login-view"><form id="login-form" class="login-card">
     <h1>开物 · 驾驶舱</h1><p class="hint">${esc(model.title)}</p>
     <label>账号<input name="username" value="admin" required></label>
@@ -33,9 +41,9 @@ export function renderLogin(model, error = null) {
   </form></section>`;
 }
 
-function renderTab(model) {
+function renderTab(model: ViewModel): string {
   const data = model.data ?? {};
-  const write = (perm) => canWrite(model.perms, perm);
+  const write = (perm: string): boolean => canWrite(model.perms, perm);
   switch (model.activeTab) {
     case 'projects': {
       const form = write('business:write') ? `<form id="project-form" class="inline-form">
@@ -63,19 +71,19 @@ function renderTab(model) {
     case 'artifacts':
       return `<h2>交付物</h2>${table([{ key: 'name', label: '名称' }, { key: 'version', label: '版本' }, { key: 'kind', label: '类型' }, { key: 'status', label: '状态' }, { key: 'path', label: '路径' }], data.artifacts ?? [])}`;
     case 'design': {
-      const record = (data['design-assets'] ?? [])[0] ?? {};
-      const groups = record.groups ?? [];
+      const record = (data['design-assets'] ?? [])[0];
+      const groups: DesignGroup[] = record?.groups ?? [];
       const comps = filterComponents(record, data.designKeyword ?? '', data.designGroup ?? '');
-      return `<h2>设计资产</h2><p class="sub">${comps.length} 个组件 · ${groups.length} 组 · ${(record.recipes ?? []).length} 个配方</p>
+      return `<h2>设计资产</h2><p class="sub">${comps.length} 个组件 · ${groups.length} 组 · ${(record?.recipes ?? []).length} 个配方</p>
         <form id="design-search" class="inline-form"><input name="q" placeholder="搜索组件/用途" value="${esc(data.designKeyword ?? '')}">
         <select name="group"><option value="">全部组</option>${groups.map((g) => `<option value="${esc(g.id)}" ${data.designGroup === g.id ? 'selected' : ''}>${esc(g.title)}</option>`).join('')}</select>
         <button class="primary" type="submit">搜索</button></form>
         <div class="cards">${comps.map((c) => `<div class="card"><strong>${esc(c.zh)}</strong> <code>${esc(c.name)}</code><p class="sub">${esc(c.summary)}</p></div>`).join('')}</div>`;
     }
     case 'help': {
-      const scopes = data.help ?? [];
+      const scopes: HelpScope[] = data.help ?? [];
       const scope = scopes.find((s) => s.scope === data.helpScope) ?? scopes[0];
-      const topics = scope?.topics ?? [];
+      const topics: HelpTopic[] = scope?.topics ?? [];
       const topic = topics.find((t) => t.atomId === data.helpAtom) ?? topics[0];
       return `<h2>帮助文档 · ${esc(scope?.title ?? '')}</h2>
         <div class="actions">${scopes.map((s) => `<button type="button" data-help-scope="${esc(s.scope)}">${esc(s.title)}</button>`).join('')}</div>
@@ -103,7 +111,7 @@ function renderTab(model) {
   }
 }
 
-export function renderPage(model, loggedIn, loginError = null) {
+export function renderPage(model: ViewModel, loggedIn: boolean, loginError: string | null = null): string {
   if (!loggedIn) return renderLogin(model, loginError);
   const nav = model.tabs.map((t) => `<button type="button" class="nav-item ${t.id === model.activeTab ? 'active' : ''}" data-tab="${t.id}">${esc(t.label)}</button>`).join('');
   return `<header class="page__header"><span class="brand">开物 Kaiwu · 驾驶舱</span>

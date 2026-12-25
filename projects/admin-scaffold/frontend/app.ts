@@ -3,26 +3,20 @@ import CONSTANTS from '../contracts/constants.json' with { type: 'json' };
 import ERROR_CODES from '../contracts/error-codes.json' with { type: 'json' };
 import { createViewModel, visibleTabs } from './view-model.ts';
 import { renderPage } from './render.ts';
-import type { EventLike } from './types.d.ts';
+import type { ViewUser, ViewData, ScopeInfo, UserItem, RoleItem, DeptItem, PostItem, MenuItem, DictTypeItem, DictDataItem, ConfigItem, OperLogItem, GenTableItem, OperStats, Dashboard } from './types.d.ts';
 
-interface ModelData {
-  users?: unknown[];
-  roles?: unknown[];
-  depts?: unknown[];
-  posts?: unknown[];
-  menus?: unknown[];
-  dictTypes?: unknown[];
-  dictData?: unknown[];
-  configs?: unknown[];
-  operLogs?: unknown[];
-  operStats?: unknown;
-  genTables?: unknown[];
-  genImportable?: unknown[];
-  dashboard?: unknown;
-  scope?: { allScope: boolean; deptIds: number[] };
+interface AppState {
+  user: ViewUser | null;
+  perms: string[];
+  activeTab: string;
+  token: string | null;
+  data: ViewData;
+  banner: string | null;
+  error: string | null;
+  loginError: string | null;
 }
 
-const state = {
+const state: AppState = {
   user: null,
   perms: [],
   activeTab: 'dashboard',
@@ -33,53 +27,60 @@ const state = {
   loginError: null,
 };
 
-function formObject(event) {
-  const out = {};
-  for (const el of (event.target?.elements ?? [])) if (el.name) out[el.name] = el.value;
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function formObject(event: Event): Record<string, string> {
+  const elements = (event.target as { elements?: Iterable<{ name?: string; value?: string }> } | null)?.elements;
+  const out: Record<string, string> = {};
+  for (const el of elements ?? []) if (el.name) out[el.name] = el.value ?? '';
   return out;
 }
 
-async function api(path, method = 'GET', body) {
-  const headers = {};
+async function api<T = unknown>(path: string, method = 'GET', body?: unknown): Promise<T> {
+  const headers: Record<string, string> = {};
   if (state.token) headers.authorization = `Bearer ${state.token}`;
   if (body !== undefined) headers['content-type'] = 'application/json';
-  const res = await fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
-  const payload = await res.json();
+  const init: RequestInit = { method, headers };
+  if (body !== undefined) init.body = JSON.stringify(body);
+  const res = await fetch(path, init);
+  const payload = await res.json() as { ok?: boolean; data?: unknown; error?: { code?: string; message?: string } };
   if (!payload.ok) throw new Error(payload.error?.code === ERROR_CODES.UNAUTHORIZED ? '请先登录' : payload.error?.message ?? '请求失败');
-  return payload.data;
+  return payload.data as T;
 }
 
-async function loadTab() {
+async function loadTab(): Promise<void> {
   const tab = state.activeTab;
-  const data = {};
+  const data: ViewData = {};
   if (tab === 'dashboard') {
-    data.dashboard = await api(CONSTANTS.DASHBOARD_PATH);
-    data.depts = (await api('/api/depts')).depts;
+    data.dashboard = await api<Dashboard>(CONSTANTS.DASHBOARD_PATH);
+    data.depts = (await api<{ depts: DeptItem[] }>('/api/depts')).depts;
   } else if (tab === 'users') {
-    const res = await api('/api/users');
+    const res = await api<{ users: UserItem[]; scope: ScopeInfo }>('/api/users');
     data.users = res.users;
     data.scope = res.scope;
-    data.depts = (await api('/api/depts')).depts;
-    data.roles = (await api('/api/roles')).roles;
-  } else if (tab === 'roles') data.roles = (await api('/api/roles')).roles;
-  else if (tab === 'depts') data.depts = (await api('/api/depts')).depts;
-  else if (tab === 'posts') data.posts = (await api('/api/posts')).posts;
-  else if (tab === 'menus') data.menus = (await api('/api/menus')).menus;
+    data.depts = (await api<{ depts: DeptItem[] }>('/api/depts')).depts;
+    data.roles = (await api<{ roles: RoleItem[] }>('/api/roles')).roles;
+  } else if (tab === 'roles') data.roles = (await api<{ roles: RoleItem[] }>('/api/roles')).roles;
+  else if (tab === 'depts') data.depts = (await api<{ depts: DeptItem[] }>('/api/depts')).depts;
+  else if (tab === 'posts') data.posts = (await api<{ posts: PostItem[] }>('/api/posts')).posts;
+  else if (tab === 'menus') data.menus = (await api<{ menus: MenuItem[] }>('/api/menus')).menus;
   else if (tab === 'dicts') {
-    data.dictTypes = (await api('/api/dict/types')).types;
-    data.dictData = (await api('/api/dict/data')).data;
-  } else if (tab === 'configs') data.configs = (await api('/api/configs')).configs;
+    data.dictTypes = (await api<{ types: DictTypeItem[] }>('/api/dict/types')).types;
+    data.dictData = (await api<{ data: DictDataItem[] }>('/api/dict/data')).data;
+  } else if (tab === 'configs') data.configs = (await api<{ configs: ConfigItem[] }>('/api/configs')).configs;
   else if (tab === 'logs') {
-    data.operLogs = (await api('/api/monitor/oper-logs')).rows;
-    data.operStats = await api('/api/monitor/oper-logs/stats');
+    data.operLogs = (await api<{ rows: OperLogItem[] }>('/api/monitor/oper-logs')).rows;
+    data.operStats = await api<OperStats>('/api/monitor/oper-logs/stats');
   } else if (tab === 'codegen') {
-    data.genTables = (await api('/api/tool/gen/tables')).tables;
-    data.genImportable = (await api('/api/tool/gen/importable')).tables;
+    data.genTables = (await api<{ tables: GenTableItem[] }>('/api/tool/gen/tables')).tables;
+    data.genImportable = (await api<{ tables: GenTableItem[] }>('/api/tool/gen/importable')).tables;
   }
   state.data = data;
 }
 
-function paint() {
+function paint(): void {
   const root = document.getElementById('app');
   if (!root) return;
   const model = createViewModel({
@@ -90,8 +91,11 @@ function paint() {
   bind();
 }
 
-async function refresh() {
-  const [navRes, meRes] = await Promise.all([api(CONSTANTS.NAV_PATH), api(CONSTANTS.SESSION_PATH)]);
+async function refresh(): Promise<void> {
+  const [navRes, meRes] = await Promise.all([
+    api<{ perms: string[] }>(CONSTANTS.NAV_PATH),
+    api<{ user: ViewUser }>(CONSTANTS.SESSION_PATH),
+  ]);
   state.perms = navRes.perms;
   state.user = meRes.user;
   const tabs = visibleTabs(state.perms);
@@ -99,23 +103,23 @@ async function refresh() {
   await loadTab();
 }
 
-function bind() {
-  document.getElementById('login-form')?.addEventListener('submit', ((event) => {
+function bind(): void {
+  document.getElementById('login-form')?.addEventListener('submit', (event: Event) => {
     event.preventDefault();
     void (async () => {
       state.loginError = null;
       try {
-        const result = await api(CONSTANTS.LOGIN_PATH, 'POST', formObject(event));
+        const result = await api<{ token: string }>(CONSTANTS.LOGIN_PATH, 'POST', formObject(event));
         state.token = result.token;
         try { sessionStorage.setItem('scaffold_token', result.token); } catch { /* 内存态 */ }
         await refresh();
         paint();
       } catch (error) {
-        state.loginError = error.message;
+        state.loginError = errorMessage(error);
         paint();
       }
     })();
-  }) as unknown as EventListener);
+  });
 
   document.getElementById('logout')?.addEventListener('click', () => {
     void (async () => {
@@ -131,19 +135,19 @@ function bind() {
     })();
   });
 
-  document.querySelectorAll('[data-tab]').forEach((node) => {
-    (node as unknown as { addEventListener(type: string, fn: () => void): void }).addEventListener('click', () => {
-      state.activeTab = node.dataset.tab;
+  document.querySelectorAll<HTMLElement>('[data-tab]').forEach((node) => {
+    node.addEventListener('click', () => {
+      state.activeTab = node.dataset.tab ?? '';
       state.banner = null;
       state.error = null;
       void (async () => {
-        try { await loadTab(); } catch (error) { state.error = error.message; }
+        try { await loadTab(); } catch (error) { state.error = errorMessage(error); }
         paint();
       })();
     });
   });
 
-  document.getElementById('user-add-form')?.addEventListener('submit', ((event) => {
+  document.getElementById('user-add-form')?.addEventListener('submit', (event: Event) => {
     event.preventDefault();
     void (async () => {
       const form = formObject(event);
@@ -156,27 +160,27 @@ function bind() {
         await loadTab();
         state.banner = `用户「${form.username}」已新增`;
         paint();
-      } catch (error) { state.error = error.message; paint(); }
+      } catch (error) { state.error = errorMessage(error); paint(); }
     })();
-  }) as unknown as EventListener);
+  });
 
-  document.getElementById('gen-import-form')?.addEventListener('submit', ((event) => {
+  document.getElementById('gen-import-form')?.addEventListener('submit', (event: Event) => {
     event.preventDefault();
     void (async () => {
       const form = formObject(event);
       state.error = null;
       try {
-        const result = await api('/api/tool/gen/import', 'POST', { tableNames: [form.tableNames] });
+        const result = await api<{ imported: number }>('/api/tool/gen/import', 'POST', { tableNames: [form.tableNames] });
         await loadTab();
         state.banner = `已导入 ${result.imported} 张表`;
         paint();
-      } catch (error) { state.error = error.message; paint(); }
+      } catch (error) { state.error = errorMessage(error); paint(); }
     })();
-  }) as unknown as EventListener);
+  });
 }
 
-async function boot() {
-  let token = null;
+async function boot(): Promise<void> {
+  let token: string | null = null;
   try { token = sessionStorage.getItem('scaffold_token'); } catch { /* 忽略 */ }
   if (token) {
     state.token = token;

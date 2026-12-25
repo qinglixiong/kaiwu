@@ -14,7 +14,7 @@ function assertCollection(collection: string): void {
   }
 }
 
-export function createSqliteFileStore({ dir, seed = {}, now = () => new Date().toISOString() }: StoreOptions = {}): RecordStore {
+export function createSqliteFileStore({ dir, seed = {}, now = () => new Date().toISOString() }: Partial<StoreOptions> = {}): RecordStore {
   if (typeof dir !== 'string' || !dir) throw new Error('createSqliteFileStore 需要 dir');
   fs.mkdirSync(dir, { recursive: true });
   const { DatabaseSync } = require('node:sqlite');

@@ -43,7 +43,7 @@ ACL 翻译：Casbin 的 `r/sub/obj/act` 与 `p/g` 行翻译为 D09 的 model 配
 
 - control：旧 `createRolePolicy`（直接查表）；candidate：`createD09RolePolicy`（D09 内核）。
 - 方法：全组合比对 `can()` / `permissionsOf()`，3 组角色集 × 6 角色探点 × 11 权限探点。
-- 结果：**360 个组合，差异 0**（`F04_auth/tests/policy-parity.test.mjs`）。
+- 结果：**360 个组合，差异 0**（`F04_auth/tests/policy-parity.test.ts`）。
 
 ## 7. 责任、保修与资产存亡
 

@@ -6,7 +6,7 @@ import type { Order, OrderStatus, UserInfo } from '../contracts/types.d.ts';
 import type { OrdersTableState, OrderStats, OrdersViewModel } from './types.d.ts';
 
 export interface OrdersOptions {
-  readonly tableState?: OrdersTableState;
+  readonly tableState?: OrdersTableState | undefined;
   readonly statusFilter?: OrderStatus | '';
   readonly keyword?: string;
   readonly canWrite?: boolean;

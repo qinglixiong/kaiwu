@@ -5,16 +5,17 @@
   "type": "module",
   "description": "Kaiwu 平台：治理、可移植能力资产、项目模板与工程工具链",
   "engines": {
-    "node": ">=22.6"
+    "node": ">=22.18"
   },
   "scripts": {
-    "check": "node platform/tools/check-all.mjs",
-    "check:fast": "node platform/tools/check-all.mjs --fast",
-    "check:docs": "node platform/tools/check-docs.mjs",
-    "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "node --test platform/frontend/*/*/tests/*.test.mjs platform/backend/*/*/tests/*.test.mjs platform/public/*/*/tests/*.test.mjs tooling/*/tests/*.test.mjs"
+    "check": "node platform/tools/check-all.ts",
+    "check:fast": "node platform/tools/check-all.ts --fast",
+    "check:docs": "node platform/tools/check-docs.ts",
+    "typecheck": "node platform/tools/typecheck.ts",
+    "test": "node --test platform/frontend/*/*/tests/*.test.ts platform/backend/*/*/tests/*.test.ts platform/public/*/*/tests/*.test.ts tooling/*/tests/*.test.ts"
   },
   "devDependencies": {
-    "typescript": "7.1.2"
+    "typescript": "7.1.2",
+    "@types/node": "26.6.12"
   }
 }

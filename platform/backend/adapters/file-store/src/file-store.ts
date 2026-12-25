@@ -31,7 +31,7 @@ function readCollection(collection: string, ctx: { fileOf: (c: string) => string
   return rows;
 }
 
-export function createJsonFileStore({ dir, seed = {}, now = () => new Date().toISOString() }: StoreOptions = {}): RecordStore {
+export function createJsonFileStore({ dir, seed = {}, now = () => new Date().toISOString() }: Partial<StoreOptions> = {}): RecordStore {
   if (typeof dir !== 'string' || !dir) throw new Error('createJsonFileStore 需要 dir');
   fs.mkdirSync(dir, { recursive: true });
   const fileOf = (collection: string): string => { assertCollection(collection); return path.join(dir, collection + '.json'); };
@@ -61,7 +61,7 @@ export function createJsonFileStore({ dir, seed = {}, now = () => new Date().toI
     if (!next.id) next.id = randomUUID();
     const idx = rows.findIndex((r) => String(r.id) === String(next.id));
     if (idx >= 0) {
-      next.createdAt = rows[idx].createdAt ?? stamp;
+      next.createdAt = rows[idx]?.createdAt ?? stamp;
       next.updatedAt = stamp;
       rows[idx] = next;
     } else {

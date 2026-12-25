@@ -26,13 +26,13 @@ jobs:
         run: npm run typecheck
 
       - name: 文档入口与链接
-        run: node platform/tools/check-docs.mjs
+        run: node platform/tools/check-docs.ts
 
       - name: 开发契约 Schema 与样例校验
-        run: node tooling/shared/validate-schemas.mjs --ci
+        run: node tooling/shared/validate-schemas.ts --ci
 
       - name: Read-only source inventory
-        run: node platform/tools/audit-source-inventory.mjs --out source-inventory.json
+        run: node platform/tools/audit-source-inventory.ts --out source-inventory.json
 
       - uses: actions/upload-artifact@v4
         with:
@@ -44,9 +44,9 @@ jobs:
       - name: 独立产品生成器 clean-checkout 验证
         run: |
           set -euo pipefail
-          node --test platform/tools/tests/create-product.test.mjs
+          node --test platform/tools/tests/create-product.test.ts
           tmp="$(mktemp -d)"
-          node platform/tools/create-product.mjs --id ci-template --title "CI Template" --out "$tmp/ci-template"
+          node platform/tools/create-product.ts --id ci-template --title "CI Template" --out "$tmp/ci-template"
           cd "$tmp/ci-template"
           npm install --no-audit --no-fund
           npm run typecheck
@@ -57,12 +57,12 @@ jobs:
       - name: PR 必需测试套件
         run: >-
           node --test
-          tooling/shared/tests/validate-schemas.test.mjs
-          platform/tools/tests/uninstall-asset.test.mjs
-          tooling/workspace/tests/workspace.test.mjs
-          tooling/workspace/tests/autonomy.test.mjs
-          tooling/public-catalog/tests/public-catalog.test.mjs
-          tooling/registration-simulator/tests/registration-simulator.test.mjs
+          tooling/shared/tests/validate-schemas.test.ts
+          platform/tools/tests/uninstall-asset.test.ts
+          tooling/workspace/tests/workspace.test.ts
+          tooling/workspace/tests/autonomy.test.ts
+          tooling/public-catalog/tests/public-catalog.test.ts
+          tooling/registration-simulator/tests/registration-simulator.test.ts
 
       - name: 统一质量门（L1 默认）
-        run: node platform/tools/check-all.mjs
+        run: node platform/tools/check-all.ts

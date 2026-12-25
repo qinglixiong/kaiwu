@@ -29,7 +29,7 @@ codeload tarball（git clone github.com:443 超时，tarball 可用）。sha256 
 - S21 表现层：GSAP 仅 example/public/viz.js（CDN），D09 禁 gsap；珍珠玻璃 style.css 取源 tokens.css 逐字令牌；零依赖原生 DOM 替代 Vue3+Element Plus（设计语言级还原，非字节级像素）。
 
 ## 6. 等价证据
-- S20：D09 data-scope.test.mjs（12）＋scaffold-permission.test.mjs（9）绿。Golden Master 锁种子（admin 全权限/allScope；chensy deptIds[5]；wumin deptIds[6]）；deptAndChildIds(2)=[2,5,6,7]、(1)=[1..11]、(5)=[5]。plant-violation 自证子树展开（退化为 DEPT 结果不同，破坏即红）；双跑逐字节一致；纯函数不改入参。
+- S20：D09 data-scope.test.ts（12）＋scaffold-permission.test.ts（9）绿。Golden Master 锁种子（admin 全权限/allScope；chensy deptIds[5]；wumin deptIds[6]）；deptAndChildIds(2)=[2,5,6,7]、(1)=[1..11]、(5)=[5]。plant-violation 自证子树展开（退化为 DEPT 结果不同，破坏即红）；双跑逐字节一致；纯函数不改入参。
 - S21：codegen/log-query/crud-rules 三测试（纯断言 harness）全绿。S22 归位后为 D01 codegen/log-stats/crud-rules 三测试＋D09 四测试；依赖门禁已字符串感知并豁免测试 node:，harness 仍保持纯断言风格。
 - demo tests 10 绿：登录鉴权（含停用账号 sunhao）、超管/非超管权限门、数据范围过滤（admin[1,2,3,4,5]/chensy[1,2]/wumin[3]）、菜单导航差异、CRUD 守卫（内置管理员/部门占用/角色占用/编码唯一）、CRUD 闭环（新增→编辑→重置密码→新密码登录→删除）、日志统计热力告警（guest@10.0.0.99 失败源可检出）、codegen 导入→7 文件预览→幂等重导、双跑确定性。
 - HTTP 实证：18 端点 200；CRUD roundtrip 201/200；wumin 越权 /api/roles→403；守卫失败 400（内置管理员/部门占用/角色占用）；CSV 带 BOM；ZIP unzip 7 文件齐全；进程稳定不崩溃。

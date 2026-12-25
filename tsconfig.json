@@ -15,12 +15,22 @@
     "noUncheckedIndexedAccess": true,
     "exactOptionalPropertyTypes": true,
     "lib": ["ESNext", "DOM"],
-    "types": []
+    "types": ["node"]
   },
   "include": [
-    "templates/standalone/frontend/**/*.ts",
-    "templates/standalone/backend/**/*.ts",
-    "templates/standalone/contracts/types.d.ts"
+    "kaiwu.ts",
+    "platform/**/*.ts",
+    "tooling/**/*.ts",
+    "projects/**/*.ts",
+    "examples/**/*.ts",
+    "templates/**/*.ts"
   ],
-  "exclude": ["node_modules", "archive", "**/dist"]
+  "exclude": [
+    "node_modules",
+    "archive",
+    "platform/governance/archive",
+    "**/dist",
+    "templates/standalone/frontend",
+    "templates/standalone/backend"
+  ]
 }

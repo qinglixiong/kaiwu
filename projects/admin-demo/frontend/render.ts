@@ -34,9 +34,10 @@ function renderUsers(users: UserInfo[], canWrite: boolean): string {
   ];
   const table = renderToHtml(Table({
     columns,
-    rows: users,
-    rowKey: (row) => String(row.username),
-    renderCell: (row, col) => {
+    // 表格按通用行记录消费：把领域行展开为可索引的普通对象
+    rows: users.map((user) => ({ ...user })),
+    rowKey: (row: Record<string, unknown>) => String(row.username),
+    renderCell: (row: Record<string, unknown>, col: { field: string }) => {
       if (col.field === 'actions') {
         if (!canWrite || row.username === 'admin') return '';
         return h('span', {}, [

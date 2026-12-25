@@ -24,7 +24,7 @@ export function gridTemplate({ collapsed = false, drawer = false }: { collapsed?
 }
 
 /** 右栏浮层盒：距视口右缘 edgeGap；宽按比例钳制 overlayMin..maxRatio；抽屉态铺满留白。 */
-export function rightOverlayBox({ viewportWidth, viewportHeight, ratio = GEOMETRY.right.defaultRatio, drawer = false }: { viewportWidth: number; viewportHeight: number; ratio?: number; drawer?: boolean }) {
+export function rightOverlayBox({ viewportWidth, viewportHeight, ratio = GEOMETRY.right.defaultRatio, drawer = false }: { viewportWidth: number; viewportHeight: number; ratio?: number | undefined; drawer?: boolean }) {
   const g = GEOMETRY.right;
   const top = GEOMETRY.rowHeight * 2 + g.edgeGap;
   const bottom = GEOMETRY.rowHeight + g.edgeGap;

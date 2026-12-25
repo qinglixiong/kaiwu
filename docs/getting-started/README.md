@@ -1,6 +1,6 @@
 # 快速上手
 
-> 命令与参数以 `node kaiwu.mjs --help` 和 [`reference/`](../reference/README.md) 为准；本页只给最短路径。
+> 命令与参数以 `node kaiwu.ts --help` 和 [`reference/`](../reference/README.md) 为准；本页只给最短路径。
 
 ## 1. 环境
 
@@ -16,9 +16,9 @@ npm run typecheck
 ## 2. 验证平台
 
 ```bash
-node kaiwu.mjs check          # L1 默认：当前变更相关的局部检查
-node kaiwu.mjs check --fast   # L0 秒级安全与一致性
-node kaiwu.mjs verify --full  # L3 全量，阶段性验收使用
+node kaiwu.ts check          # L1 默认：当前变更相关的局部检查
+node kaiwu.ts check --fast   # L0 秒级安全与一致性
+node kaiwu.ts verify --full  # L3 全量，阶段性验收使用
 npm run check:docs            # 文档入口与相对链接
 ```
 
@@ -27,7 +27,7 @@ npm run check:docs            # 文档入口与相对链接
 输出目录必须在平台仓库之外：
 
 ```bash
-node kaiwu.mjs product create --id my-product --title "My Product" --out ../products/my-product --git-init
+node kaiwu.ts product create --id my-product --title "My Product" --out ../products/my-product --git-init
 cd ../products/my-product
 npm install
 npm run typecheck
@@ -41,10 +41,10 @@ npm run check
 ## 4. 接入平台能力
 
 ```bash
-node kaiwu.mjs capability list
-node platform/tools/copy-asset.mjs platform/frontend/components/button --project <项目目录>
-node platform/tools/copy-asset.mjs --diff <项目目录> button
-node platform/tools/copy-asset.mjs --upgrade <项目目录> button --apply
+node kaiwu.ts capability list
+node platform/tools/copy-asset.ts platform/frontend/components/button --project <项目目录>
+node platform/tools/copy-asset.ts --diff <项目目录> button
+node platform/tools/copy-asset.ts --upgrade <项目目录> button --apply
 ```
 
 能力以源码拷贝 + provenance 凭证交付；卸载前会扫描引用，项目侧删除资产目录即可退出。

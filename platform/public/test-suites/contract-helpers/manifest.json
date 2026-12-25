@@ -4,7 +4,7 @@
   "bucket": "public",
   "kind": "test-suites",
   "side": "public",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
     "assertStoreContract(config): ContractResult",

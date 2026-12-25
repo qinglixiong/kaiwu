@@ -29,7 +29,7 @@ npm start
 - `contracts/`：机器可读契约和类型声明
 - `tests/`：契约和端到端测试
 - `assets/`：可选的 provenance-tracked 能力资产
-- `build.mjs` / `server.mjs` / `check.mjs`：薄工具入口
+- `build.ts` / `server.ts` / `check.ts`：薄工具入口
 
 ## 类型与构建边界
 

@@ -21,4 +21,4 @@ Node 24 原生 stripTypeScriptTypes 零依赖构建预设：把 .ts 源码剥离
 
 ## 来源竖切
 
-- examples/migrated-storefront/build.mjs
+- examples/migrated-storefront/build.ts

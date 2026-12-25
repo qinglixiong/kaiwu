@@ -1,7 +1,7 @@
 #!/bin/sh
 # 提交前秒级安全门：只查本次暂存文件的明文密钥与 JS 语法（目标 1 秒内）。
 # 不重建生成物、不自动 git add、不跑全仓文档/结构扫描；
-# 本地日常验证用 node kaiwu.mjs check（L1 按变更范围），全量验证由独立 workflow 或显式 --full 触发。
+# 本地日常验证用 node kaiwu.ts check（L1 按变更范围），全量验证由独立 workflow 或显式 --full 触发。
 export PATH="/usr/local/bin:/opt/homebrew/bin:$PATH"
-node platform/tools/check-all.mjs --staged || exit 1
+node platform/tools/check-all.ts --staged || exit 1
 exit 0

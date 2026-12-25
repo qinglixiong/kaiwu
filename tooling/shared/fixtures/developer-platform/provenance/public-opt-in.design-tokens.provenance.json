@@ -13,7 +13,7 @@
   "license": "AGPL-3.0-only",
   "contractVersion": "0.1.0",
   "licenseNotice": "NOTICE",
-  "contractTests": ["tests/tokens.test.mjs", "tests/uninstall.test.mjs"],
+  "contractTests": ["tests/tokens.test.ts", "tests/uninstall.test.ts"],
   "admission": {
     "versioned": true,
     "contractSurface": true,

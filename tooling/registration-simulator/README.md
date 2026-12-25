@@ -5,18 +5,18 @@
 
 ## 目录职责
 
-- `src/oidc-policy.mjs`：纯 OIDC claims 策略判定（只处理已验签/规范化 claims，不实现 JWT 密码学验签）。
-- `src/retry-policy.mjs`：确定性有界重试与退避计算。
-- `src/store.mjs`：测试内存 Store（实例隔离、projectId/repositoryId 唯一、幂等、Attempt、CatalogSync、脱敏审计）。
-- `src/fake-ports.mjs`：FakeOidcVerifier、FakeGitHubAppPort、FakeGitHubRepositoryPort、FakeClock、FakeCatalogPublisher、FakeIdGenerator。
-- `src/registration-engine.mjs`：纯领域用例与状态转换（三套状态机分离、webhook 仅触发重新核验）。
-- `src/transition-policy.mjs`：显式 Registration 状态转换表（revoked 终态）。
-- `tests/registration-simulator.test.mjs`：设计 §11 全部 46 项 + 阶段 2.0.1 F01–F26 + 状态转换表覆盖，共 87 项独立命名测试（46 + F01–F26 + 状态转换表 + G01–G14）。
+- `src/oidc-policy.ts`：纯 OIDC claims 策略判定（只处理已验签/规范化 claims，不实现 JWT 密码学验签）。
+- `src/retry-policy.ts`：确定性有界重试与退避计算。
+- `src/store.ts`：测试内存 Store（实例隔离、projectId/repositoryId 唯一、幂等、Attempt、CatalogSync、脱敏审计）。
+- `src/fake-ports.ts`：FakeOidcVerifier、FakeGitHubAppPort、FakeGitHubRepositoryPort、FakeClock、FakeCatalogPublisher、FakeIdGenerator。
+- `src/registration-engine.ts`：纯领域用例与状态转换（三套状态机分离、webhook 仅触发重新核验）。
+- `src/transition-policy.ts`：显式 Registration 状态转换表（revoked 终态）。
+- `tests/registration-simulator.test.ts`：设计 §11 全部 46 项 + 阶段 2.0.1 F01–F26 + 状态转换表覆盖，共 87 项独立命名测试（46 + F01–F26 + 状态转换表 + G01–G14）。
 
 ## 运行
 
 ```bash
-node --test tooling/registration-simulator/tests/*.test.mjs
+node --test tooling/registration-simulator/tests/*.test.ts
 node archive/legacy-platform/delivery/I01_build/tools/validate-schemas.mjs --ci   # 22 份 Schema + fixtures + 公共目录投影
 ```
 

@@ -6,15 +6,15 @@
 
 | 命令 | 用途 |
 |---|---|
-| `node kaiwu.mjs product create --id <id> --title "<标题>" --out <仓库外路径> [--git-init]` | 创建独立产品 |
-| `node kaiwu.mjs check [--fast\|--project <id>\|--files a,b]` | 局部质量门（L0/L1） |
-| `node kaiwu.mjs verify --integration` | 跨模块/契约集成检查（L2） |
-| `node kaiwu.mjs verify --full` | 全量验证（L3） |
-| `node kaiwu.mjs capability list\|status\|diff\|add\|upgrade\|uninstall` | 能力资产管理 |
-| `node kaiwu.mjs context <项目>` | 查看项目上下文入口 |
-| `node kaiwu.mjs build\|test <项目>` | 参考项目构建/测试 |
+| `node kaiwu.ts product create --id <id> --title "<标题>" --out <仓库外路径> [--git-init]` | 创建独立产品 |
+| `node kaiwu.ts check [--fast\|--project <id>\|--files a,b]` | 局部质量门（L0/L1） |
+| `node kaiwu.ts verify --integration` | 跨模块/契约集成检查（L2） |
+| `node kaiwu.ts verify --full` | 全量验证（L3） |
+| `node kaiwu.ts capability list\|status\|diff\|add\|upgrade\|uninstall` | 能力资产管理 |
+| `node kaiwu.ts context <项目>` | 查看项目上下文入口 |
+| `node kaiwu.ts build\|test <项目>` | 参考项目构建/测试 |
 
-完整帮助：`node kaiwu.mjs --help`。
+完整帮助：`node kaiwu.ts --help`。
 
 ## 目录职责
 
@@ -37,7 +37,7 @@
 查看当前能力清单：
 
 ```bash
-node kaiwu.mjs capability list
+node kaiwu.ts capability list
 ```
 
 机器可读清单：[`能力资产目录.json`](../../platform/governance/standards/能力资产目录.json)、[`资产版本清单.json`](../../platform/governance/standards/资产版本清单.json)、[`准入定义.json`](../../platform/governance/standards/准入定义.json)。
