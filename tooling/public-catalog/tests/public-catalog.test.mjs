@@ -300,7 +300,7 @@ test('17. archived repository：不公开', () => {
 });
 
 test('18. license 缺失：不公开', () => {
-  const v = verification(); delete v.licenseSpdx;
+  const v = verification({ licenseEvidenceStatus: 'missing' }); delete v.licenseSpdx;
   const d = decide({ verification: v });
   assert.equal(d.eligible, false);
   assert.ok(d.reasonCodes.includes('LICENSE_REQUIRED'));
