@@ -1,59 +1,61 @@
-# Kaiwu Platform — AI Entry and Responsibility Map
+# Kaiwu Platform — AI Entry
 
-Kaiwu platform provides reusable, portable software capabilities and the assets/tooling needed to create independent products. It is not a monolithic runtime dependency for every product.
+This repository contains the Kaiwu platform's reusable capabilities, public contracts, templates, development tools, reference implementations, and governance. It is not a monolithic runtime that every product must use.
 
-## Current architectural direction
+## Current architecture
 
-- TypeScript-first, ESM-first, contract-first.
-- Headless business/application logic with ports-and-adapters at real dependency boundaries.
-- Product autonomy: each product owns its business code, data, deployment, lifecycle, and release.
-- Platform capabilities are consumed through documented public contracts or provenance-tracked portable assets.
-- AI is the primary technical operator; humans own business intent and material authorization.
-- Efficiency means less context, less duplication, fewer unnecessary gates, and lower total cost while preserving correctness and safety.
+- Products are independent repositories and own their code, data, dependencies, deployment, release, and operations.
+- Platform capabilities are optional, versioned assets consumed through public contracts, portable source assets, packages, templates, or service contracts as appropriate.
+- Use Headless + Hexagonal Architecture (Ports and Adapters), dependency inversion, and contract-first boundaries.
+- Domain and application policy must not import UI frameworks, storage SDKs, network clients, or vendor-specific APIs.
+- Adapters implement ports and isolate provider/runtime-specific behavior.
+- Composition roots assemble concrete adapters; they do not contain business rules.
+- TypeScript is the unified first-party source language; ESM is the module-system direction.
+- Node.js may support development/build/test tooling or a Node-targeted product. It is not a mandatory production runtime for the platform or all products.
+- Historical 15-System/83-Layer directories are migration inputs only, not a structure for new code.
 
-## Important distinction
+## Platform task routing
 
-The historical 15-System / 83-Layer inventory is not the target architecture and is not a mandatory destination for new code. Existing folders, layer codes, catalogs, import aliases, generated cards, and rules are migration inputs to be audited. Do not create new modules merely to fit that taxonomy. Do not move or delete existing modules until consumers, dynamic references, generated outputs, tests, and rollback have been checked.
+- **Architecture/governance:** read `platform/governance/README.md`, the canonical architecture index, and only the relevant accepted decisions and standards.
+- **Capability asset:** read that capability's README, manifest, public contract, implementation, consumers, and tests.
+- **Template/product generator:** trace template source → generator → generated project → clean-checkout tests.
+- **Workspace tooling:** inspect workspace contract, CLI, independent checkout behavior, and workspace tests.
+- **CI or quality gate:** trace workflow → invoked script → rule/source → affected tests → workflow run on the final SHA.
+- **Public catalog/registration:** inspect the current trust-boundary contract, domain model, adapters, projection builder, and tests; distinguish simulator evidence from production integration.
+- **Design-system work:** load the design-system Skill and the relevant component/shell/token contract only when the task actually concerns reusable UI capability.
 
-MJS is not the default application language. Use TypeScript for maintained domain, application, adapter, contract integration, security, concurrency, and product logic. MJS may remain for small stable scripts, bootstrap/configuration, ecosystem-required files, generated/third-party code, compatibility layers, or thin runtime bridges. See ADR-0070 for accepted language policy and ADR-0072 for the accepted Node/TypeScript baseline. See ADR-0071 and TypeScript优先语言体系与目录模块边界目标标准.md for the accepted target architecture, module boundaries, directory responsibilities, and migration policy. 架构与模块边界标准.md is an archived migration note, not a current standard. Do not perform blind mass conversion.
+Do not load all ADRs, Skills, legacy archives, or projects by default.
 
-## Platform task context
+## Module and capability boundaries
 
-For platform work, load only what the task needs:
-- Architecture or governance change: canonical architecture index, relevant accepted standards, ADRs, and governance ownership records.
-- Capability change: capability README/manifest/public contract, implementation, consumers, and tests.
-- Template/tooling change: template source, generator, generated fixtures, and clean-checkout tests.
-- CI/gate change: workflow, invoked scripts, affected tests, and actual PR workflow run.
-- Product registration/public catalog: registration contracts, trust-boundary policy, projection builder, and publication tests.
+1. Domain owns business vocabulary, invariants, and pure policy.
+2. Application owns use-case orchestration, authorization decisions, and transaction boundaries through ports.
+3. Ports describe required external capabilities.
+4. Adapters implement ports for concrete providers and runtimes.
+5. Delivery translates HTTP, CLI, events, browser, or other entry protocols.
+6. Public capability entrypoints define supported consumer APIs. Consumers must not import private implementation paths.
+7. Product-local logic remains in the product unless multiple real consumers justify promotion to a platform capability.
 
-Do not load the historical layer archive, all old layer cards, or all skills by default. Follow actual dependency and consumer evidence.
+Use the smallest abstraction that protects a real boundary. Do not create packages, registries, adapters, or universal frameworks solely for visual consistency.
 
-## Module design rules
+## TypeScript and runtime policy
 
-- Domain rules must not depend on frameworks, storage SDKs, network clients, or UI.
-- Application use cases depend on domain and ports, not concrete providers.
-- Adapters implement ports and isolate vendor/runtime APIs.
-- Presentation invokes public application/headless use cases; it does not bypass them to mutate persistence.
-- Composition roots wire concrete adapters and contain no business rules.
-- Cross-capability consumers use public entrypoints/contracts, not private file paths.
-- Verify these rules using import/dependency graph analysis and focused tests. Directory names alone do not prove compliance.
+- New first-party maintained source belongs in TypeScript. Do not introduce new hand-written first-party JS/MJS source as a parallel language track.
+- Existing JS/MJS remains migration input until its consumers, behavior, tests, build, and runtime are safely migrated.
+- Third-party-required native configuration, generated artifacts, and external/vendor code may retain their required formats.
+- TypeScript must be statically type-checked; runtime type stripping is not type checking.
+- Keep production runtime dependencies separate from build/test/tooling dependencies.
+- Do not assume Cloudflare Workers provide the full Node.js API. Verify each runtime-specific dependency and API.
 
-## Product creation
+## Product and workspace boundaries
 
-- New independent products use platform/tools/create-product.mjs and an explicit output path outside this repository.
-- The generated product owns its package manifest, TypeScript compiler dependency, lockfile, contracts, tests, and lifecycle.
-- The legacy archive/legacy-platform/quality/J06_scripts/脚本/新建项目.mjs command creates in-repository reference/validation projects only. It is not the commercial product golden path.
-- Never create a new commercial product under platform/projects merely because the legacy scaffold does so.
+- New commercial products are created outside this repository using the supported product generator.
+- `projects/` contains reference, demo, and architecture-validation projects unless a specific accepted decision says otherwise.
+- The workspace coordinates independent repository checkouts; products must run without workspace-relative or private platform paths.
+- Product-owned requirements, data models, operations manuals, and business decisions belong in the product repository.
 
-## Project and workspace boundaries
+## Validation and safety
 
-- One product per repository by default.
-- A product must build, typecheck, test, start, and deploy from its own checkout.
-- The workspace coordinates independent checkouts; products must not require the workspace path at runtime.
-- The platform repository owns capability sources, contracts, templates, tooling, and platform documentation—not all active commercial product code.
+Use focused checks for local changes, affected integration checks for cross-module changes, and full verification only for milestones, major migrations, security, or release acceptance.
 
-## Working and authorization
-
-AI should investigate, decide technical details, implement, test, and report without asking the user to manage technical steps. Pause only for unclear business intent, material cost/risk decisions, production/real-account changes, sensitive permission changes, or irreversible actions.
-
-The root AGENTS.md defines repository-wide safety and collaboration rules. The canonical governance index identifies accepted standards and current decisions. Historical documents must be clearly marked historical or superseded.
+Never weaken assertions, skip required CI, or claim unrun checks passed. Do not deploy, mutate production data, create paid resources, change licensing/visibility, expose secrets, or perform irreversible external operations without required authorization.
