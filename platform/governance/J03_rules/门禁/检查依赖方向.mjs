@@ -17,7 +17,8 @@ import { loadLayerMeta } from '../../../quality/J06_scripts/脚本/lib/layer-met
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../../..');
-const std = fs.readFileSync(path.join(root, 'governance/J02_docs/分层标准.md'), 'utf8');
+// 仅为存量 15/83 依赖方向门禁读取历史目录清单；新模块边界以 ADR-0071 与架构与模块边界标准.md 为准。
+const std = fs.readFileSync(path.join(root, 'governance/J02_docs/历史归档/分层标准-旧版-15-System-83-Layer.md'), 'utf8');
 const codes = [...std.matchAll(/^\| ([A-J]\d{2}) \|/gm)].map(m => m[1]);
 // 允许依赖的目标域字母；null = 开发期，允许任意域
 const allowedDomains = {
