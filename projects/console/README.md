@@ -1,22 +1,43 @@
-# 验收台 · 独立静态布局版
+# 验收台布局样例（console）
 
-旧 `projects/console/` 是派生站点（导航片由生成器构建到 `out/`）。按新口径迁为纯静态布局项目：自带 `frontend/` 页面与 `server.mjs` 静态服务，不依赖派生站点生成器，保留目录树（仅元数据）与文档树（拥有 Markdown 正文）展示能力。
+> **身份：历史架构验证/演示项目，不是 Kaiwu 当前治理入口，也不是生产管理控制台。** 该项目用于展示静态布局切片、目录元数据、文档正文和本地笔记的独立呈现方式。
 
-## 独立运行
+## 当前保留能力
+
+- 六个静态布局切片；
+- 目录树只展示元数据，不内嵌完整文件正文；
+- 文档树展示项目内置的样例 Markdown 内容；
+- 本地笔记 API 与 JSON 持久化；
+- 自带静态服务，不依赖平台运行时。
+
+项目内嵌的治理文档正文是样例数据快照，不是当前权威规范。当前 Kaiwu 文档以 `platform/governance/` 的现行 owner 文档为准。
+
+## 本地运行
+
+当前 `package.json` 声明 Node `>=24.0.0`，只适用于本样例。
 
 ```bash
 cd projects/console
-node build.mjs && node server.mjs   # http://127.0.0.1:5204/
-node check.mjs && node --test tests/*.test.mjs
+npm run build
+npm run check
+npm test
+npm start
 ```
 
-## 核心业务保留
+默认地址 `http://127.0.0.1:5204/`。本地笔记数据写入 `.data/`。
 
-| 旧资产 | 本迁移项目 | 保留行为 |
-|---|---|---|
-| `modules/derived/*/module.json`（6 个导航切片） | `contracts/constants.json` 的 SLICES + `frontend/index.html`/`app.ts` | 六个静态布局切片：验收与交付、契约与依赖、设计系统、组件展台、文档树、目录树 |
-| 派生产物 `out/index.html` 的 `directory` 片 | `backend/seed-data.ts` 的 `DIRECTORY` + `frontend/render.ts` | 目录树 `metadataOnly`：仅路径/类型/文件数/行数，不内嵌正文 |
-| 派生产物 `out/index.html` 的 `docs` 片 | `backend/seed-data.ts` 的 `DOCUMENTS` + `backend/http.ts` | 8 篇真实治理文档正文（含目标态规划、准入定义等），Markdown 渲染与按篇阅读 |
-| `server.mjs`（静态产物服务） | `server.mjs`、`backend/http.ts`、`backend/store.ts` | 自带静态服务、`/api/health`、`/api/tree`、`/api/docs`、`/api/notes` 与本地笔记持久化 |
+## 代码地图
 
-`assets/design-tokens/` 附 `.provenance.json`；全目录对平台系统门面、根装配配置、根启动入口与平台锁文件零命中。
+- `frontend/`：TypeScript 页面入口、视图模型、HTML 渲染；
+- `backend/`：TypeScript HTTP、静态资源、文档/目录种子数据和本地笔记存储；
+- `contracts/`：切片、接口和错误声明；
+- `out/`：旧派生站点遗留产物，不是当前源码入口，不应手工修改；
+- `tests/`：当前 `.mjs` 契约和端到端测试。
+
+## 当前工程限制
+
+本项目没有 `tsconfig.json` 和本地 TypeScript 编译器依赖；当前构建转译不等于静态类型检查。`build.mjs`、`check.mjs`、`server.mjs` 和 `.mjs` 测试属于存量第一方 MJS，需按 ADR-0073 迁移。项目不具备生产级账号、权限、备份或多用户协作保障。
+
+## 修改约束
+
+目录树与文档正文继续分离；不要把整份仓库文档塞入目录元数据。若更新内嵌文档样例，必须明确它是样例快照并避免复制已过期的规范作为当前指令。
