@@ -675,7 +675,7 @@ test('1.1.3-A. 项目许可证缺失/未知/冲突/第三方不清均 fail close
     repositoryVisibility: 'public', explicitOptIn: true, identityVerified: true,
     projectLicenseSpdx: 'AGPL-3.0', licenseEvidenceStatus: 'verified',
     thirdPartyLicenseStatus: 'clear', policyVersion: 'catalog-admission/1',
-    sourceCommitSha: sha40, verificationExpiresAt: '2027-01-25T00:00:00Z', now: NOW,
+    sourceCommitSha: sha40, verifiedAt: '2026-12-25T00:00:00Z', verificationExpiresAt: '2027-01-24T00:00:00Z', now: NOW,
   };
   const cases = [
     { ...base, projectLicenseSpdx: null, licenseEvidenceStatus: 'missing' },
@@ -720,7 +720,7 @@ test('1.1.3-C. evidenceDigest 随证据输入变化且确定性输出', () => {
     repositoryVisibility: 'public', explicitOptIn: true, identityVerified: true,
     projectLicenseSpdx: 'AGPL-3.0', licenseEvidenceStatus: 'verified',
     thirdPartyLicenseStatus: 'clear', policyVersion: 'catalog-admission/1',
-    sourceCommitSha: sha40, verificationExpiresAt: '2027-01-25T00:00:00Z', now: NOW,
+    sourceCommitSha: sha40, verifiedAt: '2026-12-25T00:00:00Z', verificationExpiresAt: '2027-01-24T00:00:00Z', now: NOW,
   };
   const d1 = evaluateCatalogPublication(base);
   const d2 = evaluateCatalogPublication({ ...base });
