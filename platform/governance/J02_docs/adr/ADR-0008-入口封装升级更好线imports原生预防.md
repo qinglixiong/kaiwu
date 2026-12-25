@@ -1,3 +1,7 @@
+**适用范围更新（2026-12-26）：** 公开入口封装与模块系统原生限制仍是有效原则；ADR-0071 将其目标从 #层码 imports 映射转为显式 capability public entrypoints。旧层码 alias 只在迁移兼容期保留，新代码不得使用。
+
+---
+
 # ADR-0008 · 入口封装升级更好线：imports 字段原生预防
 
 - 状态：accepted
