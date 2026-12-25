@@ -6,7 +6,7 @@ Kaiwu is a software production foundation for building, deploying, operating, an
 
 - The user defines business outcomes, product experience, priorities, and material risk/cost decisions.
 - AI owns technical investigation, architecture, implementation, testing, integration, deployment preparation, and maintenance.
-- TypeScript-first, ESM-first, contract-first. MJS is allowed only for bounded tooling/configuration/compatibility entrypoints; it is not the default application language.
+- TypeScript-first, ESM-first, contract-first. MJS is allowed for small stable scripts, bootstrap/configuration, ecosystem-required files, generated or third-party code, compatibility layers, and thin runtime bridges; it is not the default language for maintained application logic.
 - Headless core and ports-and-adapters boundaries are verified through actual dependency graphs and tests, not directory names.
 - Each product is an independent repository and lifecycle. The workspace is only a local coordination surface.
 - Prefer portable assets and explicit contracts; avoid vendor lock-in and unnecessary packages.
