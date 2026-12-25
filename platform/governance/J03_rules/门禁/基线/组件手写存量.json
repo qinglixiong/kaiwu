@@ -1,33 +1,47 @@
 {
   "schema": "component-handwritten-baseline/1",
-  "generatedAt": "2026-12-22",
+  "generatedAt": "2026-12-25",
   "domains": {
     "input": {
-      "projects/admin-demo/assets/style.css||component-class-input": 2,
-      "projects/admin-demo/assets/style.css||input-css-selector": 2,
-      "projects/admin-demo/assets/ui.js||component-class-input": 2,
-      "projects/cooladmin/assets/index.html||input-css-selector": 1,
-      "projects/cooladmin/assets/style.css||component-class-input": 1,
-      "projects/cooladmin/assets/style.css||input-css-selector": 1,
-      "projects/cooladmin/assets/ui.js||component-class-input": 3
+      "projects/admin-demo/frontend/render.ts||raw-input-element": 5,
+      "projects/admin-demo/frontend/static/style.css||component-class-input": 2,
+      "projects/admin-demo/frontend/static/style.css||input-css-selector": 2,
+      "projects/admin-demo/frontend/static/ui.js||component-class-input": 2,
+      "projects/admin-scaffold/frontend/render.ts||raw-input-element": 5,
+      "projects/cockpit/frontend/render.ts||raw-input-element": 11,
+      "projects/cooladmin/frontend/render.ts||raw-input-element": 6,
+      "projects/cooladmin/frontend/static/index.html||input-css-selector": 1,
+      "projects/cooladmin/frontend/static/style.css||component-class-input": 1,
+      "projects/cooladmin/frontend/static/style.css||input-css-selector": 1,
+      "projects/cooladmin/frontend/static/ui.js||component-class-input": 3,
+      "projects/crud-kit/frontend/render.ts||raw-input-element": 6,
+      "projects/storefront/frontend/app.ts||raw-input-element": 2,
+      "projects/storefront/frontend/catalog-render.ts||raw-input-element": 6,
+      "projects/storefront/frontend/orders-render.ts||raw-input-element": 5
     },
     "select": {
-      "projects/cooladmin/assets/index.html||select-css-selector": 1,
-      "projects/cooladmin/assets/style.css||component-class-select": 8,
-      "projects/cooladmin/assets/style.css||select-css-selector": 1,
-      "projects/cooladmin/assets/ui.js||component-class-select": 24
+      "projects/admin-demo/frontend/render.ts||raw-select-element": 1,
+      "projects/admin-scaffold/frontend/render.ts||raw-select-element": 3,
+      "projects/cockpit/frontend/render.ts||raw-select-element": 5,
+      "projects/cooladmin/frontend/static/index.html||select-css-selector": 1,
+      "projects/cooladmin/frontend/static/style.css||component-class-select": 8,
+      "projects/cooladmin/frontend/static/style.css||select-css-selector": 1,
+      "projects/cooladmin/frontend/static/ui.js||component-class-select": 24,
+      "projects/crud-kit/frontend/render.ts||raw-select-element": 1,
+      "projects/storefront/frontend/catalog-render.ts||raw-select-element": 2,
+      "projects/storefront/frontend/orders-render.ts||raw-select-element": 2
     },
     "field": {},
     "dialog": {
-      "projects/crud-kit/assets/app.js||component-class-dialog": 9
+      "projects/crud-kit/frontend/static/app.js||component-class-dialog": 9
     },
     "tabs": {},
     "tag": {},
     "tooltip": {},
     "toast": {
-      "projects/admin-demo/assets/style.css||toast-css-selector": 1,
-      "projects/admin-demo/assets/ui.js||component-class-toast": 1,
-      "projects/crud-kit/assets/app.js||toast-class-name": 1
+      "projects/admin-demo/frontend/static/style.css||toast-css-selector": 1,
+      "projects/admin-demo/frontend/static/ui.js||component-class-toast": 1,
+      "projects/crud-kit/frontend/static/app.js||toast-class-name": 1
     },
     "counter-badge": {}
   }

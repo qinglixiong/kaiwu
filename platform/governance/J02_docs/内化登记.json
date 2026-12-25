@@ -191,6 +191,7 @@
       "warranty_until": "2027-06-21",
       "exit_condition": "表格标准套被新组件协议取代且旧内核/清单退出，或用户明确决定下线表格标准套时",
       "isolation": {
+        "kernel_layers": ["A05"],
         "port_contract": "client-runtime/A05_compute/contracts/table.md",
         "adapters": [
           "platform/app-shell/A01_view/src/table.mjs",

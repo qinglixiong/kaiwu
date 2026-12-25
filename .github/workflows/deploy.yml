@@ -28,5 +28,5 @@ jobs:
       - name: 构建平台产物（发布已退役，不上传）
         run: node platform/delivery/I01_build/build-all.mjs
 
-      - name: 全量质量门（L3，与本地 --full 同一入口）
-        run: node platform/quality/J06_scripts/脚本/检查全部.mjs --full
+      - name: 主干集成质量门（L2；L3 全量由 full-verify.yml 显式/定时执行）
+        run: node platform/quality/J06_scripts/脚本/检查全部.mjs --integration --status
