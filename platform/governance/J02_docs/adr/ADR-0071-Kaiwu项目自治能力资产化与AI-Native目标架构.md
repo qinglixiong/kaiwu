@@ -3,7 +3,7 @@
 - Status: accepted
 - Date: 2026-12-26
 - Decider: Kaiwu Chief Architect
-- Supersedes: ADR-0065 and ADR-0069 as competing/proposed whole-repository target architecture baselines; supersedes the target-architecture force of ADR-0044/0045 where they require 15-System/83-Layer physical organization.
+- Supersedes: ADR-0065 and ADR-0069 as competing/proposed whole-repository target architecture baselines; ADR-0012/0013 where they make the platform repository's projects/ directory the default home for all runnable products; ADR-0044/0045/0046/0048 where they require 15-System/83-Layer physical organization, System facades, or layer-code project declarations. ADR-0007/0008/0016 are narrowed where their implementation assumes layer-code entrypoints or mandatory layer placement.
 - Preserves: useful domain decisions and product contracts from earlier ADRs where they do not conflict with this target.
 - Scope: Kaiwu platform repository, capability assets, independent product repositories, workspace coordination, Control Center, and AI development lifecycle.
 - Does not authorize: mass file moves, broad code rewrites, PR merges, production deployment, license/visibility changes, paid-resource creation, or irreversible data operations.
