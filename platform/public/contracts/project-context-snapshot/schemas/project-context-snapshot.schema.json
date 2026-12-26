@@ -448,7 +448,10 @@
             "not": {
               "required": [
                 "approvedBy"
-              ]
+              ],
+              "properties": {
+                "approvedBy": {}
+              }
             }
           }
         },
