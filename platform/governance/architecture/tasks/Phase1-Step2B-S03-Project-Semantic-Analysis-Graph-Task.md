@@ -1,6 +1,6 @@
 # Phase 1 / Step 2B — S03 Project Semantic Analysis 与 Project Graph
 
-> 状态：IN_PROGRESS — 核心实现已提交，等待 CI 与独立验收
+> 状态：ACCEPTED — 实现、CI 与 ChatGPT 独立架构验收通过
 > 架构责任：ChatGPT 首席架构师
 > 基线：Step 2A PR #36 head `456f7bc80e659df2d33f09a47830157e7bef9b80`
 > 上游：PR #35 Step 1 Schema；PR #36 Step 2A Manifest parse / structural validation
@@ -269,4 +269,14 @@ analyzeProjectManifest(
 - 新增 semantic / graph 测试，覆盖重复 ID、悬空引用、Capability role、Provider-first 顺序、必需/可选/test/data-flow 环、外部 package 边、输入顺序稳定性；README 已说明 API 边界。
 - 已修正文档第 25.1 节 capability target 字段与冻结 Schema 的冲突。
 
-当前提交状态：实现已提交，尚未获得 CI 证据；仍需审查算法复杂度、边界覆盖和测试结果。不得将本记录视为验收通过。
+最终验收：
+- 最终验证 SHA：`cb808d5b8101c0ef320330bc38069acf9a2ad262`。
+- GitHub Actions：`https://github.com/qinglixiong/kaiwu/actions/runs/51949632291`。
+- 必需测试：183 passed / 0 failed；L1：10/10。
+- Secret scan、TypeScript strict、Schema/Type drift、文档、Schema/fixtures、独立产品 clean-checkout 全部通过。
+- 5,000 Module / 19,990 dependency edges 压力测试通过；输入不可变和 Graph 深层冻结/引用隔离测试通过。
+- ChatGPT 独立审查确认：S03 本地引用覆盖、Capability role、Location ownership、Tarjan SCC、循环 witness、provider-first 稳定排序、外部引用边界与纯内存分析边界符合本任务设计。
+- 正式实施 PR：#38（Draft，未合并）；上游 #36 / #35 仍保持 Draft，未合并。
+- Workspace 多项目解析、Location Resolver、远程依赖解析和旧消费者迁移明确留在后续步骤，不作为本步骤未完成项。
+
+本步骤验收结论：Step 2B 的定义范围已完成。不得将其扩大解释为 S03 全部完成。
