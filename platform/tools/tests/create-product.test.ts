@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { realpathSync } from 'node:fs';
 import { mkdtemp, readFile, rm, mkdir, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -154,3 +155,36 @@ test('refuses a parent symlink that resolves inside the platform repository', as
     );
   });
 });
+test('writes a valid kaiwu.project/1 manifest with stable projectId and optional workspaceRef', async () => {
+  const { loadProjectManifest } = await import('../../public/contracts/project-model/src/load.ts');
+  await withTempParent(async (parent) => {
+    const projectId = ['0193a0b7', '4c21', '7000', '8000', '0000000000c1'].join('-');
+    const workspaceId = ['0193a0b7', '4c21', '7000', '8000', '0000000000c2'].join('-');
+    const out = path.join(parent, 'manifest-product');
+    const result = await createProduct({
+      id: 'manifest-product',
+      title: 'Manifest Product',
+      out,
+      kind: 'static-site',
+      projectId,
+      workspaceRef: { workspaceId },
+    });
+    assert.equal(result.projectId, projectId);
+    assert.equal(result.manifestPath, path.join(realpathSync(out), 'kaiwu.project.json'));
+    const loaded = await loadProjectManifest(out);
+    assert.equal(loaded.ok, true, loaded.ok ? '' : JSON.stringify(loaded.diagnostics));
+    if (!loaded.ok) return;
+    assert.equal(loaded.value.schema, 'kaiwu.project/1');
+    assert.equal(loaded.value.projectId, projectId);
+    assert.equal(loaded.value.name, 'Manifest Product');
+    assert.equal(loaded.value.kind, 'application');
+    assert.deepEqual(loaded.value.workspaceRef, { workspaceId });
+    assert.equal(loaded.value.locations.some((location) => location.locationId === 'project-source'), true);
+
+    await assert.rejects(
+      createProduct({ id: 'bad-id-product', title: 'Bad', out: path.join(parent, 'bad-id'), projectId: 'not-a-uuid' }),
+      /UUIDv7/,
+    );
+  });
+});
+
