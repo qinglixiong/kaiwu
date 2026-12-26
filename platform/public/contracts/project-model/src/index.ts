@@ -8,3 +8,6 @@ export { resolveProjectLocations } from './locations.ts';
 export type { LocationResolutionBudget, ResolvedLocations, ResolvedLocation, ResolvedLocationFile, ResolvedSourceFile } from './locations.ts';
 export { analyzeWorkspaceManifest, parseWorkspaceManifest, validateWorkspaceManifest } from './workspace-manifest.ts';
 export type { WorkspaceManifestAnalysis, WorkspaceProjectMembership } from './workspace-manifest.ts';
+export { resolveWorkspace } from './workspace-resolver.ts';
+export type { ResolvedWorkspace, ResolvedWorkspaceMember, ResolvedWorkspaceProject, WorkspaceResolutionBudget } from './workspace-resolver.ts';
+export type { WorkspaceDependencyEdge, WorkspaceGraph, WorkspaceModuleIdentity } from './workspace-graph.ts';
