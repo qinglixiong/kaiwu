@@ -1130,10 +1130,13 @@ export const CapabilityContractCommonSchema = {
   "type": "object",
   "$defs": {
     "semver": {
-      "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/semver"
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?(?:\\+[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$"
     },
     "identifier": {
-      "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/identifier"
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
     },
     "jsonValue": {
       "type": [
@@ -1146,40 +1149,862 @@ export const CapabilityContractCommonSchema = {
       ],
       "items": true,
       "additionalProperties": true,
-      "description": "JSON-decoded value. Nested members are trusted to originate from JSON parsing; semantic canonicalization validates serializability."
+      "description": "JSON-decoded value; the parser boundary guarantees JSON serializability."
     },
     "ruleRef": {
-      "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/ruleRef"
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "statement",
+        "verification",
+        "caseIds"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "statement": {
+          "type": "string",
+          "minLength": 1
+        },
+        "verification": {
+          "enum": [
+            "runtime",
+            "conformance-case",
+            "human-review"
+          ]
+        },
+        "caseIds": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          }
+        }
+      }
     },
     "typeDefinition": {
-      "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/typeDefinition"
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "schemaRef",
+        "description",
+        "classification"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "schemaRef": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "classification": {
+          "enum": [
+            "public",
+            "sensitive",
+            "secret"
+          ]
+        }
+      }
     },
     "operation": {
-      "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/operation"
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "description",
+        "mode",
+        "inputSchemaRef",
+        "outputSchemaRef",
+        "preconditions",
+        "postconditions",
+        "errors",
+        "effects",
+        "idempotency",
+        "ordering",
+        "cancellation",
+        "timeout",
+        "conformanceCaseIds"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mode": {
+          "enum": [
+            "sync",
+            "async",
+            "stream"
+          ]
+        },
+        "inputSchemaRef": {
+          "type": "string",
+          "minLength": 1
+        },
+        "outputSchemaRef": {
+          "type": "string",
+          "minLength": 1
+        },
+        "finalOutputSchemaRef": {
+          "type": "string",
+          "minLength": 1
+        },
+        "preconditions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ruleRef"
+          }
+        },
+        "postconditions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ruleRef"
+          }
+        },
+        "errors": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          }
+        },
+        "effects": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          }
+        },
+        "idempotency": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "mode",
+            "duplicateRequest"
+          ],
+          "properties": {
+            "mode": {
+              "enum": [
+                "none",
+                "natural",
+                "key-required"
+              ]
+            },
+            "keyScope": {
+              "enum": [
+                "operation",
+                "resource",
+                "tenant",
+                "global"
+              ]
+            },
+            "retentionSeconds": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "duplicateRequest": {
+              "enum": [
+                "return-original",
+                "return-current",
+                "conflict"
+              ]
+            }
+          }
+        },
+        "ordering": {
+          "enum": [
+            "unordered",
+            "per-resource",
+            "total"
+          ]
+        },
+        "cancellation": {
+          "enum": [
+            "unsupported",
+            "best-effort",
+            "guaranteed-before-commit"
+          ]
+        },
+        "timeout": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "unit"
+          ],
+          "properties": {
+            "unit": {
+              "const": "ms"
+            },
+            "default": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "maximum": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "conformanceCaseIds": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "const": "async"
+              }
+            },
+            "required": [
+              "mode"
+            ]
+          },
+          "then": {
+            "required": [
+              "finalOutputSchemaRef"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "idempotency": {
+                "properties": {
+                  "mode": {
+                    "const": "key-required"
+                  }
+                },
+                "required": [
+                  "mode"
+                ]
+              }
+            },
+            "required": [
+              "idempotency"
+            ]
+          },
+          "then": {
+            "properties": {
+              "idempotency": {
+                "required": [
+                  "keyScope",
+                  "retentionSeconds"
+                ]
+              }
+            }
+          }
+        }
+      ]
     },
     "stateModel": {
-      "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/stateModel"
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "const": "none"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "initial",
+            "states",
+            "transitions",
+            "invalidTransition"
+          ],
+          "properties": {
+            "kind": {
+              "const": "finite-state"
+            },
+            "initial": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+            },
+            "states": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "terminal"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                  },
+                  "terminal": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            },
+            "transitions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "from",
+                  "trigger",
+                  "guardCaseIds",
+                  "to",
+                  "emittedEvents",
+                  "effects"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                  },
+                  "from": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                  },
+                  "trigger": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "kind",
+                      "id"
+                    ],
+                    "properties": {
+                      "kind": {
+                        "enum": [
+                          "operation",
+                          "event",
+                          "external"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                      }
+                    }
+                  },
+                  "guardCaseIds": {
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                    }
+                  },
+                  "to": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                  },
+                  "emittedEvents": {
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                    }
+                  },
+                  "effects": {
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                    }
+                  }
+                }
+              }
+            },
+            "invalidTransition": {
+              "enum": [
+                "reject",
+                "ignore",
+                "return-current"
+              ]
+            }
+          }
+        }
+      ]
     },
     "invariant": {
-      "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/invariant"
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "statement",
+        "scope",
+        "operationIds",
+        "stateIds",
+        "eventIds",
+        "verification",
+        "caseIds"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "statement": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scope": {
+          "enum": [
+            "all-operations",
+            "operation",
+            "state",
+            "event"
+          ]
+        },
+        "operationIds": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          }
+        },
+        "stateIds": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          }
+        },
+        "eventIds": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          }
+        },
+        "verification": {
+          "enum": [
+            "conformance-case",
+            "property-test",
+            "human-review"
+          ]
+        },
+        "caseIds": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          }
+        }
+      }
     },
     "event": {
-      "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/event"
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "payloadSchemaRef",
+        "producerOperationIds",
+        "delivery",
+        "ordering",
+        "occurredAt",
+        "correlationRequired",
+        "causationRequired",
+        "replay",
+        "classification"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "payloadSchemaRef": {
+          "type": "string",
+          "minLength": 1
+        },
+        "producerOperationIds": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          }
+        },
+        "delivery": {
+          "enum": [
+            "at-most-once",
+            "at-least-once"
+          ]
+        },
+        "ordering": {
+          "enum": [
+            "unordered",
+            "per-key",
+            "total"
+          ]
+        },
+        "deduplicationKey": {
+          "type": "string",
+          "minLength": 1
+        },
+        "occurredAt": {
+          "enum": [
+            "utc-instant",
+            "domain-time-with-zone"
+          ]
+        },
+        "correlationRequired": {
+          "type": "boolean"
+        },
+        "causationRequired": {
+          "type": "boolean"
+        },
+        "replay": {
+          "enum": [
+            "not-replayable",
+            "replayable"
+          ]
+        },
+        "classification": {
+          "enum": [
+            "public",
+            "sensitive",
+            "secret"
+          ]
+        }
+      }
     },
     "error": {
-      "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/error"
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "category",
+        "retryable",
+        "retryAfter",
+        "stateChanged",
+        "safeMessage",
+        "recovery"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$"
+        },
+        "category": {
+          "enum": [
+            "validation",
+            "authorization",
+            "not-found",
+            "conflict",
+            "unavailable",
+            "timeout",
+            "rate-limit",
+            "cancelled",
+            "internal"
+          ]
+        },
+        "retryable": {
+          "type": "boolean"
+        },
+        "retryAfter": {
+          "enum": [
+            "none",
+            "seconds",
+            "absolute-time"
+          ]
+        },
+        "stateChanged": {
+          "enum": [
+            "never",
+            "possibly",
+            "always"
+          ]
+        },
+        "safeMessage": {
+          "type": "string",
+          "minLength": 1
+        },
+        "detailsSchemaRef": {
+          "type": "string",
+          "minLength": 1
+        },
+        "recovery": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
     },
     "effect": {
-      "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/effect"
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "access",
+        "scope",
+        "dataClassification",
+        "authorization",
+        "reversible",
+        "description"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "kind": {
+          "enum": [
+            "network",
+            "clock",
+            "random",
+            "crypto",
+            "filesystem",
+            "identity",
+            "secret",
+            "queue",
+            "notification",
+            "payment",
+            "other"
+          ]
+        },
+        "access": {
+          "enum": [
+            "read",
+            "write",
+            "read-write",
+            "execute"
+          ]
+        },
+        "scope": {
+          "enum": [
+            "process",
+            "project",
+            "user",
+            "tenant",
+            "external"
+          ]
+        },
+        "dataClassification": {
+          "enum": [
+            "public",
+            "internal",
+            "sensitive",
+            "secret"
+          ]
+        },
+        "authorization": {
+          "enum": [
+            "none",
+            "caller",
+            "user-consent",
+            "admin"
+          ]
+        },
+        "reversible": {
+          "type": "boolean"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
     },
     "port": {
-      "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/port"
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "purpose",
+        "interfaceSchemaRef",
+        "required",
+        "failureModes",
+        "guarantees"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "purpose": {
+          "type": "string",
+          "minLength": 1
+        },
+        "interfaceSchemaRef": {
+          "type": "string",
+          "minLength": 1
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "failureModes": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$"
+          }
+        },
+        "guarantees": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
     },
     "concurrency": {
-      "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/concurrency"
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "isolation",
+        "conflict",
+        "cancellationAfterCommit"
+      ],
+      "properties": {
+        "isolation": {
+          "enum": [
+            "none",
+            "per-resource",
+            "serializable"
+          ]
+        },
+        "conflict": {
+          "enum": [
+            "last-write-wins",
+            "reject",
+            "merge",
+            "retry"
+          ]
+        },
+        "versionToken": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "field",
+            "semantics"
+          ],
+          "properties": {
+            "field": {
+              "type": "string",
+              "minLength": 1
+            },
+            "semantics": {
+              "enum": [
+                "monotonic",
+                "opaque"
+              ]
+            }
+          }
+        },
+        "linearizationPoint": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cancellationAfterCommit": {
+          "enum": [
+            "cannot-undo",
+            "compensating-action",
+            "not-applicable"
+          ]
+        }
+      }
     },
     "conformanceSuiteRef": {
-      "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/conformanceSuiteRef"
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "suiteId",
+        "suiteVersion",
+        "sourceRef",
+        "contentDigest"
+      ],
+      "properties": {
+        "suiteId": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "suiteVersion": {
+          "$ref": "#/$defs/semver"
+        },
+        "sourceRef": {
+          "type": "string",
+          "minLength": 1
+        },
+        "contentDigest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      }
     }
   }
 } as const;
