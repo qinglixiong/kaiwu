@@ -36,6 +36,7 @@ interface ResolvedLocationFile {
 
 interface ResolvedLocation {
   locationId: string;
+  status: 'resolved' | 'missing' | 'unavailable';
   kind: Location['kind'];
   required: boolean;
   path: string;
@@ -130,7 +131,8 @@ resolveProjectLocations(
 - INVALID_LOCATION_GLOB
 - LOCATION_REQUIRED_MISSING
 - LOCATION_OPTIONAL_MISSING
-- LOCATION_REQUIRED_NO_MATCH
+- LOCATION_NO_MATCH
+- LOCATION_RESOLUTION_BUDGET_INVALID
 - LOCATION_PATH_NOT_FILE_OR_DIRECTORY
 - LOCATION_PATH_CASE_MISMATCH
 - LOCATION_PATH_ESCAPE
