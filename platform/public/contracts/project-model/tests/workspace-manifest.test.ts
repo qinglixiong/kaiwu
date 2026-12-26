@@ -11,7 +11,7 @@ import {
 } from '../src/workspace-manifest.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const REPO = path.resolve(HERE, '../../../../../');
+const REPO = path.resolve(HERE, '../../../../../');\n\nfunction projectId(suffix: string): string {\n  return ['018f0000', '0000', '7000', '8000', suffix.padStart(12, '0')].join('-');\n}
 
 function workspace(): WorkspaceManifest {
   return readContractFixture<WorkspaceManifest>(
@@ -91,7 +91,7 @@ test('Workspace analyzer rejects duplicate project roots and non-normalized path
   const projectId = manifest.members[0]!.ref.projectId;
   manifest.members = [
     { memberId: 'one', ref: { kind: 'project', projectId }, path: 'apps//one' },
-    { memberId: 'two', ref: { kind: 'project', projectId: '018f0000-0000-7000-8000-000000000002' }, path: 'apps/one' },
+    { memberId: 'two', ref: { kind: 'project', projectId: projectId('2') }, path: 'apps/one' },
   ];
   const result = analyzeWorkspaceManifest(manifest);
   assert.equal(result.ok, false);
@@ -101,8 +101,8 @@ test('Workspace analyzer rejects duplicate project roots and non-normalized path
 test('Workspace analyzer rejects different Project identities at the same path', () => {
   const manifest = workspace();
   manifest.members = [
-    { memberId: 'one', ref: { kind: 'project', projectId: '018f0000-0000-7000-8000-000000000001' }, path: '.' },
-    { memberId: 'two', ref: { kind: 'project', projectId: '018f0000-0000-7000-8000-000000000002' }, path: '.' },
+    { memberId: 'one', ref: { kind: 'project', projectId: projectId('1') }, path: '.' },
+    { memberId: 'two', ref: { kind: 'project', projectId: projectId('2') }, path: '.' },
   ];
   const result = analyzeWorkspaceManifest(manifest);
   assert.equal(result.ok, false);
