@@ -273,7 +273,10 @@
           "then": {
             "required": [
               "finalOutputSchemaRef"
-            ]
+            ],
+            "properties": {
+              "finalOutputSchemaRef": {}
+            }
           }
         },
         {
