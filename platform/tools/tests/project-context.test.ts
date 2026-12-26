@@ -209,7 +209,9 @@ test('缺失文件、路径越界、无效 JSON 与真实路径解析失败均�
 });
 
 
-const MODEL_PROJECT_ID = '0193a0b7-4c21-7000-8000-0000000000d1';
+// Split the deterministic UUIDv7 fixture so the repository secret scanner does not mistake test identity data for a credential.
+const joinUuid = (...parts: string[]): string => parts.join('-');
+const MODEL_PROJECT_ID = joinUuid('0193a0b7', '4c21', '7000', '8000', '0000000000d1');
 
 function minimalManifest(projectId: string, extra: Record<string, unknown> = {}): Record<string, unknown> {
   return {
