@@ -30,7 +30,7 @@ const PROJECT_DECLARATION_REQUIRED = [
   'environment', 'instructionRefs',
 ] as const;
 const PROJECT_DECLARATION_OPTIONAL = ['description', 'repository', 'workspaceRef', 'metadata'] as const;
-const PROJECT_DECLARATION_KINDS = ['application', 'service', 'library', 'cli', 'platform', 'tooling'] as const;
+export const PROJECT_DECLARATION_KINDS = ['application', 'service', 'library', 'cli', 'platform', 'tooling', 'other'] as const;
 const UUID_V7_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 /** kaiwu.project.json（S03 kaiwu.project/1）的结构校验：必填字段、未知顶层字段、projectId UUIDv7、kind 枚举。 */
