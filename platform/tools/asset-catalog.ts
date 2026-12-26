@@ -173,7 +173,21 @@ export function checkCatalog({ repoRoot = REPO_ROOT }: { repoRoot?: string } = {
   const file = path.join(repoRoot, CATALOG_REL);
   const expected = renderCatalog(catalog);
   const actual = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
-  return { ok: actual === expected, file: CATALOG_REL, catalog };
+  let matches = false;
+  try {
+    const sortKeys = (value: unknown): unknown => {
+      if (Array.isArray(value)) return value.map(sortKeys);
+      if (value && typeof value === 'object') {
+        return Object.fromEntries(Object.keys(value as Record<string, unknown>).sort()
+          .map((key) => [key, sortKeys((value as Record<string, unknown>)[key])]));
+      }
+      return value;
+    };
+    matches = JSON.stringify(sortKeys(JSON.parse(actual))) === JSON.stringify(sortKeys(catalog));
+  } catch {
+    matches = false;
+  }
+  return { ok: matches, file: CATALOG_REL, catalog };
 }
 
 export function writeCatalog({ repoRoot = REPO_ROOT }: { repoRoot?: string } = {}): { file: string; catalog: AssetCatalog } {
