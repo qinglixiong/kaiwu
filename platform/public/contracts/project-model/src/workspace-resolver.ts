@@ -18,6 +18,7 @@ import {
 import { buildWorkspaceGraph, type WorkspaceGraph } from './workspace-graph.ts';
 import type { ProjectGraph } from './graph.ts';
 import { isPathWithin } from './location-path.ts';
+import { createBudgetUsage, type BudgetUsage } from './budget.ts';
 
 export interface WorkspaceResolutionBudget {
   readonly maxMembers: number;
@@ -55,10 +56,6 @@ export interface ResolvedWorkspace {
   readonly graph: WorkspaceGraph;
 }
 
-interface ReadBudget {
-  bytes: number;
-  pathEntries: number;
-}
 
 function compareText(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
@@ -117,10 +114,21 @@ function addDiagnostic(
   });
 }
 
+/** Real roots of every declared Project, usable as the Step 2C Location isolation boundary. */
+export function projectRootExclusions(
+  resolved: ResolvedWorkspace,
+  options: { readonly exceptProjectId?: string } = {},
+): readonly string[] {
+  return resolved.projects
+    .filter((project) => project.projectId !== options.exceptProjectId)
+    .map((project) => project.rootPath)
+    .sort();
+}
+
 async function readManifestFile(
   candidate: string,
   boundaryRoot: string,
-  budget: ReadBudget,
+  usage: BudgetUsage,
   limits: WorkspaceResolutionBudget,
   codes: { missing: string; readFailed: string; pathEscape: string },
 ): Promise<string> {
@@ -144,10 +152,10 @@ async function readManifestFile(
     stats = await handle.stat();
     if (!stats.isFile()) throw new Error(codes.readFailed);
     if (!Number.isSafeInteger(stats.size) || stats.size < 0
-      || stats.size > limits.maxTotalManifestBytes - budget.bytes) {
+      || stats.size > limits.maxTotalManifestBytes - usage.manifestBytes) {
       throw new Error('WORKSPACE_RESOLUTION_BUDGET_EXCEEDED');
     }
-    budget.bytes += stats.size;
+    usage.manifestBytes += stats.size;
     const bytes = Buffer.alloc(stats.size);
     let offset = 0;
     while (offset < bytes.length) {
@@ -325,9 +333,16 @@ function workspaceFailure<T>(diagnostics: Diagnostic[]): Result<T> {
 }
 
 /** Load the fixed Workspace manifest and all unique Project manifests, then resolve the in-Workspace graph. */
+/** Optional collaborators for one Workspace resolution run. */
+export interface ResolveWorkspaceOptions {
+  /** Usage accounting shared with other resolvers so no sub-process receives a fresh quota. */
+  readonly usage?: BudgetUsage;
+}
+
 export async function resolveWorkspace(
   workspaceRoot: string,
   budget: WorkspaceResolutionBudget,
+  options: ResolveWorkspaceOptions = {},
 ): Promise<Result<ResolvedWorkspace>> {
   if (!path.isAbsolute(workspaceRoot)) {
     return {
@@ -361,14 +376,14 @@ export async function resolveWorkspace(
     };
   }
 
-  const budgetState: ReadBudget = { bytes: 0, pathEntries: 0 };
+  const usage: BudgetUsage = options.usage ?? createBudgetUsage();
   const diagnostics: Diagnostic[] = [];
   let workspaceSource: string;
   try {
     workspaceSource = await readManifestFile(
       path.join(realWorkspaceRoot, 'kaiwu.workspace.json'),
       realWorkspaceRoot,
-      budgetState,
+      usage,
       limits,
       {
         missing: 'WORKSPACE_MANIFEST_NOT_FOUND',
@@ -397,7 +412,8 @@ export async function resolveWorkspace(
   const validatedWorkspace = validateWorkspaceManifest(parsedWorkspace.value);
   if (!validatedWorkspace.ok) return validatedWorkspace;
   const workspace = validatedWorkspace.value;
-  if (workspace.members.length > limits.maxMembers) {
+  usage.members += workspace.members.length;
+  if (usage.members > limits.maxMembers) {
     return {
       ok: false,
       diagnostics: [{ code: 'WORKSPACE_RESOLUTION_BUDGET_EXCEEDED', severity: 'error', pointer: '/members', message: 'Workspace members 超过调用者提供的数量预算。' }],
@@ -407,7 +423,8 @@ export async function resolveWorkspace(
   const analyzedWorkspace = analyzeWorkspaceManifest(workspace);
   if (!analyzedWorkspace.ok) return analyzedWorkspace;
   const groups = analyzedWorkspace.value.projects;
-  if (groups.length > limits.maxProjects) {
+  usage.projects += groups.length;
+  if (usage.projects > limits.maxProjects) {
     return {
       ok: false,
       diagnostics: [{ code: 'WORKSPACE_RESOLUTION_BUDGET_EXCEEDED', severity: 'error', pointer: '/members', message: 'Workspace unique Projects 超过调用者提供的数量预算。' }],
@@ -429,7 +446,7 @@ export async function resolveWorkspace(
       projectRoot = await resolveWorkspaceMemberPath(
         realWorkspaceRoot,
         group.path,
-        budgetState,
+        usage,
         limits.maxPathEntries,
       );
     } catch (error) {
@@ -480,7 +497,7 @@ export async function resolveWorkspace(
       projectSource = await readManifestFile(
         path.join(projectRoot, 'kaiwu.project.json'),
         projectRoot,
-        budgetState,
+        usage,
         limits,
         {
           missing: 'WORKSPACE_PROJECT_MANIFEST_NOT_FOUND',

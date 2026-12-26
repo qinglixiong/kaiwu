@@ -203,6 +203,66 @@ cacheKey = sha256(
 - 新增测试覆盖嵌套子 Project、多层目录、symlink alias、Location root 落入 exclusion、相对路径拒绝和自排除拒绝。
 - 待验证：最新 PR head 的 TypeScript、项目模型测试和 L1 质量门；验证通过前不标记 D-01 完成。
 
-- 已执行：`node --test "platform/public/contracts/project-model/tests/*.test.ts"` → 79/78/1（失败原因为本机卷大小写不敏感）。
-- 未执行：`npm run typecheck`、`node platform/tools/check-all.ts --fast`、PR Checks —— 因本阶段未改代码，留待施工提交后一并运行。
-- 未改动任何实现文件；PR #43 仍为 Draft，未合并。
+### D-02 成员级诊断归属实施
+
+- 现状（并行会话已在远端落地）：`addMemberDiagnostics(diagnostics, memberEntries, code, severity, message, suffix)` 已对成员路径失败、root 别名、声明缺失/读取失败、`ref.projectId` 不一致逐成员产出 `pointer=/members/<index>/...`、`subjectRef=memberId`；Package 与 repository pin 亦按成员归属。
+- 本轮补齐：上述三处调用此前缺少 `severity` 实参（把 message 传进 severity 位），已修正为 `'error'`，并保留 `subjectRef=memberId` 语义；未新增诊断类型、未改 Shared `Diagnostic` Schema、未保留并行实现。
+- 保持项目级：`workspaceRef` 不一致、Project Manifest 结构/语义问题、Workspace root/Manifest 整体问题仍只报告一次并使用 `projectId` 或不伪造身份。
+- 测试：`tests/workspace-diagnostics.test.ts` 6 例（缺失声明逐成员、projectId 不一致归到成员引用、只指向坏成员、未知 packageId 归到具体成员、多包成员只装载一次、重复解析顺序确定）。
+
+### D-03 统一预算实施
+
+- `src/budget.ts`：`ResolutionBudget`（八项上限，按裁决使用 `maxManifestBytes`）、`BudgetUsage`（files/entries/bytes/members/projects/pathEntries/manifestBytes）、`createBudgetUsage`、`isResolutionBudgetValid`、`toWorkspaceBudget`（把统一上限投影到 2D 窄契约的 `maxTotalManifestBytes`）。
+- 2C：`ProjectLocationResolutionOptions.usage` 可选注入；未注入时内部新建 usage，窄四字段预算与三参数调用行为不变。深度仍按当前递归路径与 `maxDepth` 比较，`maxBytes` 仍只计 Location 纳入的普通文件。
+- 2D：删除本地 `ReadBudget`，统一改用 `BudgetUsage`（`manifestBytes` 计声明字节、`pathEntries` 计路径项）；`resolveWorkspace(root, budget, options?)` 支持注入共享 usage；`usage.members` / `usage.projects` 改为**消耗前累计并比较**，因此重复、嵌套或组合调用都不能重新领取完整额度。
+- 命名差异说明（需架构确认口径）：裁决要求统一预算字段名 `maxManifestBytes`，而 2D 既有公共字段为 `maxTotalManifestBytes`。为不改动既有 2D 契约与测试，保留 2D 窄类型字段名，由 `toWorkspaceBudget` 做一次性映射；未在任何一处保留两套并行校验逻辑。
+- 测试：`tests/budget.test.ts` 8 例（计数器初值/种子、八字段校验含 `maxDepth` 0、投影映射、2C 窄预算兼容、2C 接受超集、共享 usage 第三次超限、不共享则各自满额、声明字节与成员数跨运行累计后失败）。
+
+### D-04 Workspace Graph 缓存键：按裁决暂缓
+
+- 本机实施阶段曾起草 `src/workspace-cache-key.ts` 与 9 例测试；收到裁决后**未纳入本分支**：不新增 cache-key 文件、不引入哈希 API、不留半成品。
+- 现有实现中亦无缓存存储或失效逻辑可改，因此本轮不存在"缓存错误命中"风险面。
+- 待 S12/S13 出现真实消费者与失效模型后，再按裁决定义 canonical serialization 与数组排序语义。
+
+### D-05 显式成员声明实施
+
+- 代码无需改动（Schema 已禁止目录推断）；新增两条回归测试：未声明的 `apps/ghost` 目录不得成为成员（并断言 `projectRootExclusions` 只含已声明 Project）、Glob 形式成员路径被 Schema 拒绝（实测 `INVALID_WORKSPACE_SCHEMA`）。
+
+### D-06 验收与合并门禁
+
+- 大小写冲突用例按裁决保留严格断言，仅在同一目录无法区分大小写的文件系统上显式 skip 并写明原因（运行时探测，不做平台判断），Linux CI 必跑。
+- 合并顺序仍按实测 `#35 → #36 → #38 → #40 → #43` 逐层验收；每层独立类型检查、独立测试、独立 CI，上层 CI 不替代下层。
+- 验证型 PR #37/#39/#41/#42/#44 不进入合并队列，用完关闭。
+
+## 8. 本轮验收结果（本地实跑）
+
+| 检查 | 命令 | 结果 |
+|---|---|---|
+| 项目模型全量测试 | `node --test "platform/public/contracts/project-model/tests/*.test.ts"` | **112 用例 / 111 通过 / 1 跳过 / 0 失败** |
+| 类型检查 | `npm run typecheck` | 通过（第一方 TS + standalone 前后端 strict） |
+| 2C 测试 | `tests/locations.test.ts` | 21 例：20 通过 + 1 跳过（卷不敏感守卫），含既有嵌套排他与快照用例 |
+| 新增测试 | `locations-nested` 3 / `workspace-diagnostics` 6 / `budget` 8 / `workspace-resolver` 追加 2 | 全部通过 |
+| Schema 校验 | `node tooling/shared/validate-schemas.ts --ci` | 通过 |
+| 文档链接 | `node platform/tools/check-docs.ts` | 通过（88 份文档 / 120 条相对链接） |
+| 类型漂移 | `npm run contracts:check` | 通过 |
+| 统一质量门 | `node platform/tools/check-all.ts` | 10/10（L1） |
+
+- 相对于本轮起点（远端 `ff3aac6`：2C 排他 + 2D 两阶段根解析 + 成员级诊断 + 路径身份索引简化）新增 20 例，项目模型用例总数 112。
+- 本机跳过的用例依赖大小写敏感卷，由 Linux CI 覆盖；断言未放宽、用例未删除。
+
+## 9. 兼容性与剩余风险
+
+| 项 | 结论 |
+|---|---|
+| 2B 图分析语义 | 未触碰 `analyze.ts` / `graph.ts` |
+| 2C 公共契约 | 仅新增可选 `usage` 选项；`excludedProjectRoots` 行为与裁决一致，未改动 |
+| 2D 公共契约 | `resolveWorkspace` 仅新增可选第三参数；诊断码未改，仅成员级归属更精确 |
+| 共享诊断 Schema | 未修改 |
+| 预算语义 | 2C 四字段、2D 四字段含义均未改；新增共享计数器与累计比较 |
+| 缓存 | 按裁决未实现，无新增公共 API |
+
+剩余风险（需架构确认）：
+
+1. `usage.members/projects` 累计后，调用方若复用同一 usage 做多次"独立"解析会提前触顶。约定应为：一次逻辑解析共享 usage，独立解析新建 usage；该约定需在 S12/S13 编排层落文。
+2. `projectRootExclusions` 只输出边界，不负责调用 2C；"2D 解析后逐项目解析 Location"的编排仍由上层承担，本轮未新增编排函数。
+3. 统一预算字段名与 2D 既有字段名不一致，目前靠 `toWorkspaceBudget` 映射；若后续愿意做一次破坏性改名，可消除这层适配。

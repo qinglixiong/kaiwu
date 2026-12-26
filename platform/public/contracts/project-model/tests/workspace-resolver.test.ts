@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { ProjectManifest, WorkspaceManifest } from '../types/index.js';
 import { readContractFixture } from '../../test-utils/registry.ts';
-import { resolveWorkspace, type WorkspaceResolutionBudget } from '../src/workspace-resolver.ts';
+import { projectRootExclusions, resolveWorkspace, type WorkspaceResolutionBudget } from '../src/workspace-resolver.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '../../../../../');
@@ -436,6 +436,42 @@ test('resolver attributes shared Project-root failures to every affected Workspa
     assert.deepEqual(
       memberDiagnostics.map((item) => [item.pointer, item.subjectRef]),
       Array.from({ length: 12 }, (_, index) => ['/members/' + index + '/path', 'package-' + index]),
+    );
+  }
+});
+
+test('resolver never discovers members by scanning directories', async (t) => {
+  const root = await createRoot(t);
+  const ws = workspace();
+  const projectId = ws.members[0]!.ref.projectId;
+  await writeJson(path.join(root, 'kaiwu.workspace.json'), ws);
+  await writeJson(path.join(root, 'kaiwu.project.json'), project(projectId));
+  await writeJson(path.join(root, 'apps/ghost/kaiwu.project.json'), project(makeProjectId('ffffffff', '5')));
+
+  const result = await resolveWorkspace(root, budget);
+
+  assert.equal(result.ok, true);
+  if (result.ok) {
+    assert.equal(result.value.members.length, 1);
+    assert.equal(result.value.projects.length, 1);
+    assert.equal(result.value.members.some((member) => member.projectRootRelativePath === 'apps/ghost'), false);
+    assert.deepEqual(projectRootExclusions(result.value), [result.value.projects[0]!.rootPath]);
+    assert.deepEqual(projectRootExclusions(result.value, { exceptProjectId: projectId }), []);
+  }
+});
+
+test('resolver rejects Glob-like member paths instead of expanding them into members', async (t) => {
+  const root = await createRoot(t);
+  const ws = workspace();
+  ws.members[0]!.path = 'apps/*';
+  await writeJson(path.join(root, 'kaiwu.workspace.json'), ws);
+
+  const result = await resolveWorkspace(root, budget);
+
+  assert.equal(result.ok, false);
+  if (!result.ok) {
+    assert.ok(result.diagnostics.some((item) =>
+      item.code.startsWith('WORKSPACE_MEMBER_PATH_') || item.code === 'INVALID_WORKSPACE_SCHEMA'),
     );
   }
 });

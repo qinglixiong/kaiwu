@@ -12,6 +12,7 @@ import {
   type ResolvedLocation,
 } from './location-walk.ts';
 import { isPathWithin, parseProjectRelativePath } from './location-path.ts';
+import { createBudgetUsage, type BudgetUsage } from './budget.ts';
 import { resolveSourcePolicy, validateModuleEntrypoints, type ResolvedSourceFile } from './source-policy.ts';
 
 export type LocationResolutionBudget = LocationWalkBudget;
@@ -19,6 +20,11 @@ export type LocationResolutionBudget = LocationWalkBudget;
 export interface ProjectLocationResolutionOptions {
   /** Absolute Project roots already declared by the containing Workspace; aliases are normalized with realpath. */
   readonly excludedProjectRoots?: readonly string[];
+  /**
+   * Usage accounting shared with other resolvers of the same logical resolution run. Passing one
+   * instance makes nested or repeated resolutions consume a single quota instead of a fresh one.
+   */
+  readonly usage?: BudgetUsage;
 }
 
 export interface ResolvedLocations {
@@ -179,7 +185,7 @@ export async function resolveProjectLocations(
     return { ok: false, diagnostics: sortDiagnostics(diagnostics) };
   }
 
-  const counters: LocationWalkCounters = { files: 0, entries: 0, bytes: 0 };
+  const counters: LocationWalkCounters = options.usage ?? createBudgetUsage();
   const locations: ResolvedLocation[] = [];
   for (let index = 0; index < validatedManifest.locations.length; index += 1) {
     const location = validatedManifest.locations[index]!;

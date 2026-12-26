@@ -4,10 +4,18 @@ export { loadProjectManifest } from './load.ts';
 export { parseProjectManifest } from './parse.ts';
 export { validateProjectManifest } from './validate.ts';
 
+export { createBudgetUsage, isResolutionBudgetValid, toWorkspaceBudget } from './budget.ts';
+export type { BudgetUsage, ResolutionBudget, WorkspaceBudgetView } from './budget.ts';
 export { resolveProjectLocations } from './locations.ts';
 export type { LocationResolutionBudget, ProjectLocationResolutionOptions, ResolvedLocations, ResolvedLocation, ResolvedLocationFile, ResolvedSourceFile } from './locations.ts';
 export { analyzeWorkspaceManifest, parseWorkspaceManifest, validateWorkspaceManifest } from './workspace-manifest.ts';
 export type { WorkspaceManifestAnalysis, WorkspaceProjectMembership } from './workspace-manifest.ts';
-export { resolveWorkspace } from './workspace-resolver.ts';
-export type { ResolvedWorkspace, ResolvedWorkspaceMember, ResolvedWorkspaceProject, WorkspaceResolutionBudget } from './workspace-resolver.ts';
+export { projectRootExclusions, resolveWorkspace } from './workspace-resolver.ts';
+export type {
+  ResolveWorkspaceOptions,
+  ResolvedWorkspace,
+  ResolvedWorkspaceMember,
+  ResolvedWorkspaceProject,
+  WorkspaceResolutionBudget,
+} from './workspace-resolver.ts';
 export type { WorkspaceDependencyEdge, WorkspaceGraph, WorkspaceModuleIdentity } from './workspace-graph.ts';
