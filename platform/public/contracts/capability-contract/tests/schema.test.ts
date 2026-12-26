@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createContractRegistry, readContractJson } from '../../test-utils/registry.ts';
+import { createContractRegistry, readContractFixture } from '../../test-utils/registry.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '../../../../../');
@@ -15,8 +15,8 @@ test('无状态、有状态、Effect/Port 能力契约和基础 Conformance Suit
     'capability-contract/fixtures/valid/capability-stateless.json',
     'capability-contract/fixtures/valid/capability-stateful.json',
     'capability-contract/fixtures/valid/capability-with-effects.json',
-  ]) assert.equal(capability(readContractJson(REPO, 'platform/public/contracts/' + file)), true, file);
-  assert.equal(suite(readContractJson(REPO, 'platform/public/contracts/capability-contract/fixtures/valid/conformance-suite-basic.json')), true);
+  ]) assert.equal(capability(readContractFixture(REPO, 'platform/public/contracts/' + file)), true, file);
+  assert.equal(suite(readContractFixture(REPO, 'platform/public/contracts/capability-contract/fixtures/valid/conformance-suite-basic.json')), true);
 });
 
 test('Capability Contract 与 Conformance Suite 结构性反向 fixtures 均被拒绝', () => {
@@ -25,6 +25,6 @@ test('Capability Contract 与 Conformance Suite 结构性反向 fixtures 均被�
     'capability-contract/fixtures/invalid/capability-invalid-operation.json',
     'capability-contract/fixtures/invalid/capability-invalid-state-model.json',
     'capability-contract/fixtures/invalid/capability-invalid-effect-kind.json',
-  ]) assert.equal(capability(readContractJson(REPO, 'platform/public/contracts/' + file)), false, file);
-  assert.equal(suite(readContractJson(REPO, 'platform/public/contracts/capability-contract/fixtures/invalid/conformance-suite-invalid-case.json')), false);
+  ]) assert.equal(capability(readContractFixture(REPO, 'platform/public/contracts/' + file)), false, file);
+  assert.equal(suite(readContractFixture(REPO, 'platform/public/contracts/capability-contract/fixtures/invalid/conformance-suite-invalid-case.json')), false);
 });
