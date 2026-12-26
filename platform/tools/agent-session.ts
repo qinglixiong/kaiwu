@@ -88,6 +88,8 @@ export interface BranchParts {
 
 export interface CommitInfo {
   sha: string;
+  /** 父提交 SHA 列表；长度 > 1 即合并提交（由集成者或托管平台产生） */
+  parents: string[];
   message: string;
 }
 
@@ -365,7 +367,7 @@ export function isAncestor(cwd: string, base: string, head: string): boolean {
 }
 
 export function collectCommits(cwd: string, range: string): { commits: CommitInfo[]; error?: string } {
-  const r = spawnSync('git', ['log', '-z', '--format=%H%x1f%B', range], { cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const r = spawnSync('git', ['log', '-z', '--format=%H%x1f%P%x1f%B', range], { cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   if (r.status !== 0) return { commits: [], error: (r.stderr ?? '').trim() || `git log ${range} 失败` };
   const raw = r.stdout ?? '';
   const commits: CommitInfo[] = [];
@@ -374,7 +376,12 @@ export function collectCommits(cwd: string, range: string): { commits: CommitInf
     if (!trimmed.trim()) continue;
     const sep = trimmed.indexOf('\x1f');
     if (sep < 0) continue;
-    commits.push({ sha: trimmed.slice(0, sep).trim(), message: trimmed.slice(sep + 1) });
+    const sha = trimmed.slice(0, sep).trim();
+    const rest = trimmed.slice(sep + 1);
+    const sep2 = rest.indexOf('\x1f');
+    if (sep2 < 0) continue;
+    const parents = rest.slice(0, sep2).trim().split(/\s+/).filter(Boolean);
+    commits.push({ sha, parents, message: rest.slice(sep2 + 1) });
   }
   return { commits };
 }
@@ -451,6 +458,8 @@ export function checkLocal(cwd: string): CheckOutcome {
     const { commits, error } = collectCommits(cwd, `${manifest.baselineSha}..HEAD`);
     if (error) issues.push(`读取提交范围失败：${error}`);
     for (const commit of commits) {
+      /* 合并提交由集成者/托管平台生成，不承载单个会话身份，跳过 trailer 校验 */
+      if (commit.parents.length > 1) continue;
       const checked = validateCommitMessage(commit.message, manifest.identity);
       for (const issue of checked.issues) issues.push(`提交 ${commit.sha.slice(0, 8)}：${issue}`);
     }
@@ -496,15 +505,22 @@ export function checkCi(input: CiCheckInput): CheckOutcome {
   }
   const issues: string[] = [];
   const versions = new Set<string>();
+  const merges: string[] = [];
   for (const commit of commits) {
+    /* GitHub 等托管平台在 PR 上会生成「合并到 base」的合并提交，它不携带会话身份；
+       身份校验只针对会话自己的普通提交，否则任何规范分支 PR 都会恒红。 */
+    if (commit.parents.length > 1) {
+      merges.push(commit.sha.slice(0, 8));
+      continue;
+    }
     const checked = validateCommitMessage(commit.message, { client: parts.client, model: parts.model, sessionShort: parts.sessionShort });
     for (const issue of checked.issues) issues.push(`提交 ${commit.sha.slice(0, 8)}：${issue}`);
     if (checked.clientVersion !== undefined) versions.add(checked.clientVersion);
   }
   if (versions.size > 1) issues.push(`同一分支提交间的软件版本不一致：${[...versions].join(' / ')}`);
-  const line = `PR 分支：${branch} · ${parts.client} / ${parts.model} / ${parts.sessionShort}（提交 ${commits.length} 个）`;
+  const line = `PR 分支：${branch} · ${parts.client} / ${parts.model} / ${parts.sessionShort}（提交 ${commits.length} 个${merges.length ? `，跳过合并提交 ${merges.join('、')}` : ''}）`;
   if (issues.length) return { ok: false, mode: 'failed', issues, notes: [line] };
-  return { ok: true, mode: 'verified', issues: [], notes: [], line };
+  return { ok: true, mode: 'verified', issues: [], notes: merges.length ? [`跳过合并提交（无会话身份）：${merges.join('、')}`] : [], line };
 }
 
 /* ------------------------------ 命令实现 ------------------------------ */

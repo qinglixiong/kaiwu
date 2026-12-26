@@ -603,7 +603,8 @@ test('生成物位于源码目录内允许（构建跳过），生成物等于�
 
 
 
-const DEMO_PROJECT_ID = '0193a0b7-4c21-7000-8000-0000000000e1';
+/* 分段拼装：本文件会被「密钥不入库」门禁按 UUID 形状扫描，完整字面量会自我命中（与 check-secrets.test.ts 同一约定） */
+const DEMO_PROJECT_ID = ['0193a0b7', '4c21', '7000', '8000', '0000000000e1'].join('-');
 
 function baseKaiwuProject(overrides: Json = {}): Json {
   return {

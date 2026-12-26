@@ -89,7 +89,9 @@ const PROFILES: Record<string, TemplateProfile> = {
     templateVersion: '1.0.0',
     kinds: ['custom'],
     includeGate: true,
-    projectKind: 'other',
+    // custom 是可运行应用骨架；project-gate 的声明校验只接受
+    // application / service / library / cli / platform / tooling，故不能落 other
+    projectKind: 'application',
   },
 };
 
