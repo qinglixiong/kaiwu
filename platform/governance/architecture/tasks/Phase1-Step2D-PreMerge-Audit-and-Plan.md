@@ -1,0 +1,162 @@
+# S03 Step 2D 合并前事实审计与施工规划
+
+- 审计对象：`implementation/phase1-step2d-workspace-resolver-2026-12-26` @ `4a1fde3`（PR #43）
+- 审计方法：一次性工作区检查签出代码、读取 Schema 与实现、运行既有测试、通过 GitHub API 核对 PR 基线与 CI；不依据历史文档推断当前状态。
+- 本地基线环境：macOS，Node `22.23.2`，工作卷 APFS（经验证为大小写不敏感）。
+- 结论状态：审计与规划完成；**未修改任何实现文件**，等待架构裁决后按 D-05 → D-06 顺序施工。
+
+## 1. 结论摘要
+
+| 项 | 现状 | 结论 |
+|---|---|---|
+| D-01 嵌套项目目录可见性 | 2C 目录遍历无任何排除能力；2D 从不调用 2C | **缺失**，需新增契约与实现 |
+| D-02 Member 级诊断归属 | 指针已带成员位置，`subjectRef` 恒为 projectId | **部分具备**，归属语义需补齐 |
+| D-03 统一预算对象 | 2C 四字段、2D 四字段，两套独立类型与校验 | **缺失**，需统一为超集预算 |
+| D-04 内容寻址缓存键 | 全仓库无缓存与哈希实现 | **缺失**，属新建（不是修 bug） |
+| D-05 显式成员声明 | Schema `members` 为必填数组，路径正则仅做校验，无目录发现 | **已满足**，补回归测试即可 |
+| D-06 叠层 PR 顺序 | 真实链路比任务描述多两层：`#35 → #36 → #38 → #40 → #43` | **需订正**任务表述 |
+
+## 2. 事实明细
+
+### D-01 嵌套项目目录隔离
+
+- 2C 唯一入口 `resolveProjectLocations(root, manifest, budget)`（`platform/public/contracts/project-model/src/locations.ts:66`），内部逐 Location 调 `walkProjectLocation`（`src/locations.ts:159`）。
+- 目录遍历 `location-walk.ts` 只做越界与符号链接检查（`isPathWithin(projectRoot, real)`，`src/location-walk.ts:236`），**没有任何代表"边界"的输入**，因此父项目 Location 若为 `.` 或包含子项目目录，会把子项目文件计入父项目。
+- 2D 的 `resolveWorkspace`（`src/workspace-resolver.ts:278`）完成成员路径解析、项目声明装载、Workspace 图构建，**全程未调用 2C**（全仓库 `resolveProjectLocations` 只出现在 `tests/locations.test.ts`）。
+- 结论：隔离能力当前既无契约也无实现；2D 只解决"项目根在哪"，资产归属仍悬空。
+
+### D-02 Member 级诊断归属
+
+- 共享诊断 Schema 为 `code / severity / message / pointer / subjectRef / remediation`，且 `additionalProperties: false`（`platform/public/contracts/shared/types/schema-literals.generated.ts:5-30`）。
+- 2D 中 `addDiagnostic` 统一把 `subjectRef` 置为 `group.projectId`（`src/workspace-resolver.ts:88`、`:404`、`:437`、`:475`、`:497`），成员身份只能从 `pointer`（`/members/<index>/…`）反推。
+- 同一 Project 被多个 Member 引用时，`analyzeWorkspaceManifest` 按 projectId 归组（`src/workspace-resolver.ts:369` 起使用 `analyzedWorkspace.value.projects`），声明只装载一次——这条已成立。
+- 结论：防重复装载已具备；"问题来自哪条成员引用"尚无稳定字段，需约定或扩 Schema。
+
+### D-03 预算
+
+- 2C：`LocationResolutionBudget { maxFiles, maxEntries, maxDepth, maxBytes }`（`src/location-walk.ts:16-19`），校验在 `src/locations.ts:47-51`，消耗计数在 `src/location-walk.ts:90`、`:301`、`:325`、`:329`。
+- 2D：`WorkspaceResolutionBudget { maxMembers, maxProjects, maxPathEntries, maxTotalManifestBytes }`（`src/workspace-resolver.ts:22-27`），校验在 `:81-86`，读取预算状态 `ReadBudget { bytes, pathEntries }`（`:58`）跨文件累计。
+- 两者无共享类型、无共享计数器；2D 也未把额度传递给任何 2C 调用（因未调用）。
+- 结论：必须引入上层统一预算，并保证子过程不能重复领取完整额度。
+
+### D-04 缓存
+
+- `grep -rni "cache|hash"` 在 `project-model/src` 无任何命中。
+- 结论：不存在"当前缓存"，D-04 是**新增确定性缓存键函数**，不含缓存存储；任务书要求的"检查缓存是否遗漏间接参与图构建的项目声明"改为：缓存键必须覆盖全部 `analyzeWorkspaceManifest` 归组后的 Project 声明（含仅被成员间接引用的项目）。
+
+### D-05 显式成员声明
+
+- `schemas/workspace.schema.json`：`members` 必填、`minItems: 1`；成员项 `required: [memberId, ref, path]`，`additionalProperties: false`。
+- 成员 `path` 正则仅约束"禁止绝对路径、反斜杠、`..` 段、非法字符"（`workspace.schema.json` → `$defs.member.properties.path.pattern`），属**校验**用途。
+- 目录枚举仅出现在两处：`workspace-path.ts:33`（逐段校验大小写真实性）与 `locations.ts`/`location-walk.ts`（Location 内文件遍历），均非成员发现。
+- 结论：合规。需补一条"目录里存在 `kaiwu.project.json` 但未声明时不得成为成员"的回归测试，锁定该原则。
+
+### D-06 叠层关系（实测，非推断）
+
+| PR | head 分支 | base 分支（实测） | CI |
+|---|---|---|---|
+| #35 | `implementation/phase1-s03-s04-step1-schemas-2026-12-26` | main | 待核 |
+| #36 | `implementation/phase1-step2a-project-manifest-loader-2026-12-26` | #35 分支 | success（`456f7bc8`） |
+| #38 | `implementation/phase1-step2b-project-semantic-graph-2026-12-26` | #36 分支 | 待复测 |
+| #40 | `implementation/phase1-step2c-location-resolver-2026-12-26` | #38 分支 | success（`8cc3fc8e`） |
+| #43 | `implementation/phase1-step2d-workspace-resolver-2026-12-26` | #40 分支 | success（`4a1fde3`） |
+
+- 任务书写的 `#38 → #40 → #43` 不完整：真实链条下端还有 #36（2A）与 #35（Schema），合并必须自 #35 起逐层向上。
+- 另有验证型 PR #37/#39/#41/#42/#44，均为一次性 CI 验证载体，不应作为合并入口，用完即关。
+
+### 既有测试基线（本地实跑）
+
+- 命令：`node --test "platform/public/contracts/project-model/tests/*.test.ts"`
+- 结果：**79 用例 / 78 通过 / 1 失败**。
+- 失败项：`resolver rejects case-colliding directory entries and mismatched manifest path casing`（`tests/locations.test.ts:242`）。
+- 原因：本机工作卷大小写不敏感，`src/Foo.ts` 与 `src/foo.ts` 无法并存（`readdir` 仅见 `Foo.ts`），碰撞场景在该卷上不成立。属**环境前置条件缺失**，不是实现缺陷；Linux CI 上通过。
+- 含义：任务书所称"240/240"是全量必需测试的数字，与项目模型目录 79 例不是同一口径，需在验收时分别记录。
+
+## 3. 目标补充决议（待批准）
+
+### D-01 嵌套隔离
+
+- 隔离边界来源：Workspace 中**已显式声明**的 Project 根（经 `realpath` 归一后的绝对真实路径集合），由调用方（2D 或上层编排）计算并传入。
+- 2C 增加**可选第 4 参数** `exclusions`（只读真实路径集合）；遍历时不进入任何命中排除集的目录；父项目仍可持有指向子项目的显式模块依赖，隔离只作用于"资产归属"。
+- 命中排除目录不报错、不告警，不产生诊断噪声；若某 Location 自身路径即为被排除根，报 `LOCATION_EXCLUDED_ROOT`。
+- 兼容性：缺省不传 = 现有行为，2C 现有调用与测试不受影响。
+
+### D-02 诊断归属
+
+- 不新增诊断类型、不改共享 Schema。约定：成员级问题 `pointer` 以 `/members/<index>` 开头且 `subjectRef` 填 `memberId`；项目级问题 `subjectRef` 填 `projectId`，`pointer` 指向项目声明内字段。
+- 同一 Project 多成员时，成员级诊断按成员逐条产出且顺序确定（先 memberIndex 升序，再 code）。
+- 说明：任务书示例中的 `WorkspaceDiagnostic` 不落地为独立类型，避免与共享 `Diagnostic` 重复。
+
+### D-03 统一预算
+
+- 新增 `ResolutionBudget`（超集）：`maxFiles, maxEntries, maxDepth, maxBytes, maxMembers, maxProjects, maxPathEntries, maxManifestBytes`，配 `BudgetUsage` 计数器（一次性创建、向下传递引用）。
+- 2C 继续接受窄类型（结构兼容，无需改签名）；2D 接受超集；上层只创建一次预算与计数器，子过程共享同一计数器，从而无法重复领取额度。
+- 不为"兼容旧调用"复制第二套限制逻辑。
+
+### D-04 缓存键
+
+```
+cacheKey = sha256(
+  "kaiwu.workspace.graph/1\n" +
+  canonicalWorkspaceManifestHash + "\n" +
+  join("\n", sorted [ projectId + ":" + canonicalProjectManifestHash ])
+)
+```
+- 规范化：对象键升序、数组按稳定键排序（members 按 memberId，locations 按 locationId，dependencies 按模块标识），UTF-8、无 BOM、LF 换行、去尾随空白。
+- 覆盖范围：全部归组后的 Project（含仅被成员间接引用者）；不引入 mtime/时间戳。
+- 纯函数，不做缓存存储；存储留给上层（S12/S13）。
+
+### D-05 显式声明
+
+- 保持现状；新增回归测试锁定"未声明目录不得成为成员"。
+
+### D-06 叠层门禁
+
+- 合并顺序固定 `#35 → #36 → #38 → #40 → #43`，逐层独立 CI；上层 CI 不得替代下层验收。
+- 每层合并后，上一层分支需 rebase 到新 main 并重跑 CI，结果与新 head SHA 绑定。
+- 验证型 PR（#37/#39/#41/#42/#44）在使用完毕后关闭，不进入合并队列。
+
+## 4. 文件级施工规划
+
+| 文件 | 动作 | 对应 |
+|---|---|---|
+| `src/budget.ts` | 新增：`ResolutionBudget`、`BudgetUsage`、`createBudgetUsage`、校验函数 | D-03 |
+| `src/location-walk.ts` | 改：`walkProjectLocation` 接受共享计数器与 `exclusions`；进入目录前 realpath 判定跳过 | D-01、D-03 |
+| `src/locations.ts` | 改：新增可选 `exclusions` 参数；预算改用共享类型/计数器；`LOCATION_EXCLUDED_ROOT` 诊断 | D-01、D-03 |
+| `src/workspace-resolver.ts` | 改：改用超集预算；导出成员根集合；成员级诊断归属 helper | D-02、D-03 |
+| `src/workspace-cache-key.ts` | 新增：规范化与哈希 | D-04 |
+| `src/index.ts` | 改：导出新增公共符号 | D-01、D-03、D-04 |
+| `tests/locations-nested.test.ts` | 新增：父子、多层、重叠、符号链接入子项目、缺失子根、越界 | D-01 |
+| `tests/budget.test.ts` | 新增：共享计数器不被重复领取、超限稳定失败、窄调用兼容 | D-03 |
+| `tests/workspace-diagnostics.test.ts` | 新增：成员级/项目级归属、多成员同项目、顺序确定性 | D-02 |
+| `tests/workspace-cache-key.test.ts` | 新增：清单变更、单项目变更、间接项目变更、mtime-only 变化、顺序不同规范化相同、多成员同项目 | D-04 |
+| `tests/workspace-manifest.test.ts` | 改：追加"未声明目录不入伍" | D-05 |
+| `README.md`（contracts/project-model） | 改：预算、隔离、诊断归属、缓存键四处契约 | D-01..D-04 |
+| 本文件 | 改：实施记录与验收结果追加 | D-06 |
+
+不触碰：2B 图语义（`analyze.ts`/`graph.ts`/`semantic.ts`）、`workspace-manifest.ts` 成员语义与 Schema 字段、2C Glob 编译器的语法集合、`pr-checks.yml` 测试清单（已含 project-model 测试）。
+
+## 5. 风险与回滚
+
+| 风险 | 处置 |
+|---|---|
+| 2C 增参数导致外部调用破坏 | 参数可选、缺省行为不变；现有 17 例 locations 测试必须全绿 |
+| 排除集合语义被误用为"多项目扫描" | 决策记录注明：exclusions 只做隔离，不产生成员、不推断身份 |
+| 共享计数器改变 2C 预算测试预期 | 保留 2C 原有四字段语义与错误码，仅更换承载类型 |
+| 缓存键规范化不稳定 | 用固定夹具与"顺序打乱输入"测试锁定 |
+| 叠层顺序误合并 | 文档写死顺序 + 每层独立验收记录 |
+
+回滚：全部改动集中在 `project-model` 契约目录内，单提交可回退；2C 行为可通过不传 `exclusions`、不共享计数器回到现状。
+
+## 6. 待架构裁决
+
+1. 2C 增加可选第 4 参数 `exclusions` 是否获准（公共 API 加法变更）。
+2. D-02 采用"pointer + subjectRef 约定"、不改共享诊断 Schema，是否获准。
+3. D-03 引入超集 `ResolutionBudget` 并让 2C 保持窄类型兼容，是否获准。
+4. 2C 大小写冲突用例在大小写不敏感卷上无法成立：是否获准加"卷不敏感则显式 skip 并记录原因"的前置守卫（不放宽断言、不删除用例）。
+
+## 7. 本阶段执行记录
+
+- 已执行：`node --test "platform/public/contracts/project-model/tests/*.test.ts"` → 79/78/1（失败原因为本机卷大小写不敏感）。
+- 未执行：`npm run typecheck`、`node platform/tools/check-all.ts --fast`、PR Checks —— 因本阶段未改代码，留待施工提交后一并运行。
+- 未改动任何实现文件；PR #43 仍为 Draft，未合并。
