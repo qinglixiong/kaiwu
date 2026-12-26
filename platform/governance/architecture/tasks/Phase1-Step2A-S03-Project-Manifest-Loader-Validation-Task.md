@@ -1,6 +1,6 @@
 # Phase 1 / Step 2A — S03 Project Manifest Loader 与结构校验
 
-> 状态：DESIGNED — 等待施工
+> 状态：IMPLEMENTED — 等待独立架构最终验收
 > 架构权威：`第一轮-S03-S04-统一工程语义与能力契约详细设计.md`
 > 上游：Step 1 已验收的 `kaiwu.project/1` 与 Shared Diagnostic / Result
 > 本步骤只实现安全加载、JSON 解析和 Schema 结构校验；不实现 Graph、跨实体语义校验、Location Resolver 或旧消费者迁移。
@@ -105,3 +105,18 @@ Module/Package/Location 跨实体引用和唯一性、Project Graph、Tarjan SCC
 8. 创建 Draft PR；不合并、不进入 Step 2B。
 
 **完成后停止，等待 ChatGPT 独立验收。**
+
+
+## 10. 实施记录（2026-12-26）
+
+- 实现入口：`project-model/src/index.ts` 导出 parse / validate / load 三个 API。
+- `validateProjectManifest` 使用静态 JSON 模块导入 Schema，不在校验函数或模块初始化阶段读取项目文件系统。
+- Shared Ajv2020 strict/format factory 已集中于 `shared/src/ajv.ts`；test-utils 复用同一工厂。
+- `loadProjectManifest` 只读取显式绝对 root 下的 `kaiwu.project.json`；对 manifest realpath 做 root containment 检查。
+- 新增 11 个 S03 parser / validator / loader 测试；完整仓库必需测试 183 passed / 0 failed。
+- 最新验证 SHA：`f45eeb2b81b08512aba05ae0772e3b36bcf79e07`。
+- GitHub Actions：`https://github.com/qinglixiong/kaiwu/actions/runs/51947370410`。
+- Schema / Type drift、TypeScript strict、文档、Schema/fixtures、独立产品 clean-checkout、必需测试及 L1 10/10 均通过。
+- 正式实施 PR：#36（Draft，未合并）。
+- 临时集成验证 PR：#37（CI 验证完成后关闭，未合并）。
+- 本记录只说明实现和 CI 证据，不替代 ChatGPT 独立架构验收。
