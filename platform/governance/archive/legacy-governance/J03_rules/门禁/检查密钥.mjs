@@ -15,12 +15,17 @@ const skipAbs = new Set([path.join(repo, 'output')]);
 const isProjectDataDir = (rel) => /^projects\/[^/]+\/data$/.test(rel.split(path.sep).join('/'));
 const textExt = new Set(['.md', '.mjs', '.js', '.cjs', '.json', '.yml', '.yaml', '.sh', '.command', '.txt', '.html', '.css', '.ts', '.sql', '.env', '']);
 
+const UUID_LABEL = 'UUID 形式的密钥（热铁盒 API Key 形状）';
 const patterns = [
-  ['UUID 形式的密钥（热铁盒 API Key 形状）', /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i],
+  [UUID_LABEL, /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i],
   ['阿里云 AccessKey（LTAI/AKIA 开头）', /\b(LTAI|AKIA)[0-9A-Za-z]{10,}\b/],
   ['RTH_API_KEY 赋了真实值', /RTH_API_KEY\s*[:=]\s*['"]?(?!\$|\{|<|你的|YOUR|xxx)[0-9a-zA-Z-]{16,}/],
 ];
 
+
+/* Project Manifest 的 projectId 是 UUIDv7 业务标识，不是密钥；仅当 UUID 恰好是 "projectId" 字段的完整取值时豁免，其余 UUID 仍然红灯 */
+const projectIdFieldLine = /^\s*"projectId"\s*:\s*"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}"\s*,?\s*$/;
+const isDeclaredProjectId = (line) => projectIdFieldLine.test(line);
 const hits = [];
 const walk = (dir) => {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -40,7 +45,9 @@ const walk = (dir) => {
     if (!body || body.length > 8 * 1024 * 1024) continue;
     body.split('\n').forEach((line, i) => {
       for (const [label, re] of patterns) {
-        if (re.test(line)) hits.push(`${path.relative(repo, file)}:${i + 1} · ${label}`);
+        if (!re.test(line)) continue;
+        if (label === UUID_LABEL && isDeclaredProjectId(line)) continue;
+        hits.push(`${path.relative(repo, file)}:${i + 1} · ${label}`);
       }
     });
   }
@@ -58,7 +65,9 @@ if (process.argv.includes('--staged')) {
     if (!body || body.length > 8 * 1024 * 1024) continue;
     body.split('\n').forEach((line, i) => {
       for (const [label, re] of patterns) {
-        if (re.test(line)) hits.push(`${rel}:${i + 1} · ${label}`);
+        if (!re.test(line)) continue;
+        if (label === UUID_LABEL && isDeclaredProjectId(line)) continue;
+        hits.push(`${rel}:${i + 1} · ${label}`);
       }
     });
   }
