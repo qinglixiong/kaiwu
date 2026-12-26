@@ -12,7 +12,7 @@ import {
   type ResolvedLocation,
 } from './location-walk.ts';
 import { isPathWithin, parseProjectRelativePath } from './location-path.ts';
-import { createBudgetUsage, type BudgetUsage } from './budget.ts';
+import { createBudgetUsage, isBudgetUsageValid, type BudgetUsage } from './budget.ts';
 import { resolveSourcePolicy, validateModuleEntrypoints, type ResolvedSourceFile } from './source-policy.ts';
 
 export type LocationResolutionBudget = LocationWalkBudget;
@@ -95,6 +95,10 @@ export async function resolveProjectLocations(
     return failure('LOCATION_EXCLUSION_INVALID', 'Project exclusions 必须是绝对路径数组。');
   }
   const exclusionSnapshot = Object.freeze([...(requestedExclusions ?? [])]);
+  const usage = options.usage ?? createBudgetUsage();
+  if (!isBudgetUsageValid(usage)) {
+    return failure('LOCATION_RESOLUTION_BUDGET_INVALID', '共享预算使用计数必须是非负安全整数。');
+  }
 
   let manifestSnapshot: ProjectManifest;
   try {
@@ -185,7 +189,7 @@ export async function resolveProjectLocations(
     return { ok: false, diagnostics: sortDiagnostics(diagnostics) };
   }
 
-  const counters: LocationWalkCounters = options.usage ?? createBudgetUsage();
+  const counters: LocationWalkCounters = usage;
   const locations: ResolvedLocation[] = [];
   for (let index = 0; index < validatedManifest.locations.length; index += 1) {
     const location = validatedManifest.locations[index]!;
