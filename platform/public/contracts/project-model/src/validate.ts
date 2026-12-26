@@ -26,6 +26,31 @@ function compareDiagnostics(a: Diagnostic, b: Diagnostic): number {
     || compareText(a.message, b.message);
 }
 
+function diagnosticPointer(error: ErrorObject): string | undefined {
+  let pointer = error.instancePath;
+  const params = error.params as Record<string, unknown>;
+  const property = error.keyword === 'required'
+    ? params.missingProperty
+    : error.keyword === 'additionalProperties'
+      ? params.additionalProperty
+      : undefined;
+  if (typeof property === 'string') {
+    pointer += '/' + property.replace(/~/g, '~0').replace(/\\//g, '~1');
+  }
+  return pointer || undefined;
+}
+
+function diagnosticMessage(error: ErrorObject): string {
+  switch (error.keyword) {
+    case 'required': return '缺少必填字段。';
+    case 'additionalProperties': return '包含契约未定义的字段。';
+    case 'type': return '字段类型不符合契约。';
+    case 'enum':
+    case 'const': return '字段值不符合契约。';
+    default: return '字段不符合契约（' + error.keyword + '）。';
+  }
+}
+
 /** Pure in-memory validation against the normative kaiwu.project/1 Schema. */
 export function validateProjectManifest(value: unknown): Result<ProjectManifest> {
   if (validate(value)) {
@@ -35,8 +60,8 @@ export function validateProjectManifest(value: unknown): Result<ProjectManifest>
   const diagnostics: Diagnostic[] = (validate.errors ?? []).map((error: ErrorObject) => ({
     code: 'INVALID_SCHEMA',
     severity: 'error',
-    message: 'Project Manifest 结构无效（' + error.keyword + '）。',
-    ...(error.instancePath ? { pointer: error.instancePath } : {}),
+    message: diagnosticMessage(error),
+    ...(diagnosticPointer(error) ? { pointer: diagnosticPointer(error) } : {}),
     remediation: '请按照 kaiwu.project/1 契约修正对应字段。',
   }));
   diagnostics.sort(compareDiagnostics);
