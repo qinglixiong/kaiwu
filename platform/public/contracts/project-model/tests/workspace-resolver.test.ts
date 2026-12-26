@@ -276,3 +276,100 @@ test('resolver preserves external Project dependencies without network access', 
   assert.equal(result.ok, true);
   if (result.ok) assert.equal(result.value.graph.edges[0]?.resolution, 'external-project');
 });
+
+
+test('resolver rejects Package members whose packageId is absent from the owning Project', async (t) => {
+  const root = await createRoot(t);
+  const ws = workspace();
+  const projectId = ws.members[0]!.ref.projectId;
+  ws.members = [{ memberId: 'missing-package', ref: { kind: 'engineering-package', projectId, packageId: 'missing' }, path: '.' }];
+  await writeJson(path.join(root, 'kaiwu.workspace.json'), ws);
+  await writeJson(path.join(root, 'kaiwu.project.json'), project(projectId));
+  const result = await resolveWorkspace(root, budget);
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.ok(result.diagnostics.some((item) => item.code === 'WORKSPACE_PACKAGE_NOT_FOUND'));
+});
+
+test('resolver enforces the optional Project.workspaceRef reverse declaration', async (t) => {
+  const root = await createRoot(t);
+  const ws = workspace();
+  const manifest = project(ws.members[0]!.ref.projectId);
+  manifest.workspaceRef = { workspaceId: makeProjectId('018f0000', '9') };
+  await writeJson(path.join(root, 'kaiwu.workspace.json'), ws);
+  await writeJson(path.join(root, 'kaiwu.project.json'), manifest);
+  const result = await resolveWorkspace(root, budget);
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.ok(result.diagnostics.some((item) => item.code === 'WORKSPACE_PROJECT_WORKSPACE_REF_MISMATCH'));
+});
+
+test('resolver rejects a Workspace repository pin that conflicts with Project Manifest facts', async (t) => {
+  const root = await createRoot(t);
+  const ws = workspace();
+  const projectId = ws.members[0]!.ref.projectId;
+  const url = 'https://github.com/acme/pinned';
+  ws.members = [{
+    memberId: 'pinned',
+    ref: { kind: 'project', projectId, repository: { canonicalUrl: url, commit: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' } },
+    path: '.',
+  }];
+  const manifest = project(projectId);
+  manifest.repository = {
+    provider: 'github',
+    canonicalUrl: url,
+    observedCommit: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+  };
+  await writeJson(path.join(root, 'kaiwu.workspace.json'), ws);
+  await writeJson(path.join(root, 'kaiwu.project.json'), manifest);
+  const result = await resolveWorkspace(root, budget);
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.ok(result.diagnostics.some((item) => item.code === 'WORKSPACE_REPOSITORY_PIN_MISMATCH'));
+});
+
+test('resolver detects case-mismatched member path segments', async (t) => {
+  const root = await createRoot(t);
+  const ws = workspace();
+  ws.members[0]!.path = 'Apps/Web';
+  await fs.mkdir(path.join(root, 'apps', 'web'), { recursive: true });
+  await writeJson(path.join(root, 'kaiwu.workspace.json'), ws);
+  const result = await resolveWorkspace(root, budget);
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.ok(result.diagnostics.some((item) => item.code === 'WORKSPACE_MEMBER_PATH_CASE_MISMATCH'));
+});
+
+test('resolver enforces maxMembers before loading any Project', async (t) => {
+  const root = await createRoot(t);
+  const ws = workspace();
+  const projectId = ws.members[0]!.ref.projectId;
+  ws.members = [
+    { memberId: 'package-a', ref: { kind: 'engineering-package', projectId, packageId: 'a' }, path: '.' },
+    { memberId: 'package-b', ref: { kind: 'engineering-package', projectId, packageId: 'b' }, path: '.' },
+  ];
+  await writeJson(path.join(root, 'kaiwu.workspace.json'), ws);
+  const result = await resolveWorkspace(root, { ...budget, maxMembers: 1 });
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.ok(result.diagnostics.some((item) => item.code === 'WORKSPACE_RESOLUTION_BUDGET_EXCEEDED'));
+});
+
+test('resolver enforces maxProjects before filesystem member resolution', async (t) => {
+  const root = await createRoot(t);
+  const ws = workspace();
+  ws.members = [
+    { memberId: 'one', ref: { kind: 'project', projectId: makeProjectId('00000000', '1') }, path: 'apps/one' },
+    { memberId: 'two', ref: { kind: 'project', projectId: makeProjectId('ffffffff', '2') }, path: 'apps/two' },
+  ];
+  await writeJson(path.join(root, 'kaiwu.workspace.json'), ws);
+  const result = await resolveWorkspace(root, { ...budget, maxProjects: 1 });
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.ok(result.diagnostics.some((item) => item.code === 'WORKSPACE_RESOLUTION_BUDGET_EXCEEDED'));
+});
+
+test('resolver enforces maxPathEntries while enumerating member path segments', async (t) => {
+  const root = await createRoot(t);
+  const ws = workspace();
+  ws.members[0]!.path = 'apps/web';
+  await fs.mkdir(path.join(root, 'apps', 'web'), { recursive: true });
+  await writeJson(path.join(root, 'kaiwu.workspace.json'), ws);
+  const result = await resolveWorkspace(root, { ...budget, maxPathEntries: 1 });
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.ok(result.diagnostics.some((item) => item.code === 'WORKSPACE_RESOLUTION_BUDGET_EXCEEDED'));
+});
