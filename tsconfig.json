@@ -21,8 +21,6 @@
     "kaiwu.ts",
     "platform/**/*.ts",
     "tooling/**/*.ts",
-    "projects/**/*.ts",
-    "examples/**/*.ts",
     "templates/**/*.ts"
   ],
   "exclude": [

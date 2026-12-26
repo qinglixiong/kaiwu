@@ -1,7 +1,0 @@
-{
-  "schema": "kaiwu.project-config/1",
-  "project": "console",
-  "maturity": "reference",
-  "role": "工程验收台/治理工具（非商业业务产品；派生静态站已按 ADR-0066 退役）",
-  "consumerSide": "frontend"
-}

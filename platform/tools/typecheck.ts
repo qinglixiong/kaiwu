@@ -37,4 +37,4 @@ for (const config of configs) {
     process.exit(result.status ?? 1);
   }
 }
-console.log('✓ 类型检查通过：全仓第一方 TS（含 platform/tooling/projects/examples/templates 工具链）+ templates/standalone 前后端（strict + noEmit）');
+console.log('✓ 类型检查通过：仓库第一方 TS（kaiwu.ts / platform / tooling / templates）+ templates/standalone 前后端（strict + noEmit）');

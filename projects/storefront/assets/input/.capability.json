@@ -1,6 +1,0 @@
-{
-  "version": "0.1.1",
-  "source": "platform/frontend/components/input",
-  "contractSurface": true,
-  "removable": true
-}

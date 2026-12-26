@@ -6,13 +6,13 @@
 npm install                    # 安装锁定的开发工具链依赖
 npm run typecheck              # 第一方 TypeScript 显式类型检查
 node kaiwu.ts check           # L1 默认局部检查
-node kaiwu.ts check --project storefront  # 只检查指定参考项目
+node kaiwu.ts check --project storefront  # 只检查指定独立项目（已登记 id 或项目目录）
 node kaiwu.ts verify --integration        # L2 跨模块/契约集成
 node kaiwu.ts verify --full               # L3 全量，仅阶段性验收
 npm run check:docs             # 文档入口与相对链接
 ```
 
-提交前钩子只做 L0 秒级检查（暂存文件密钥扫描 + JS 语法）；普通提交不需要也不应跑全量门禁或七个项目全量测试。格式立场：不引入 Prettier/ESLint；**不要提交任何密钥**。
+提交前钩子只做 L0 秒级检查（暂存文件密钥扫描 + JS 语法）；普通提交不需要也不应跑全量门禁或全部独立项目的全量测试（独立项目在各自仓库内跑 `check.ts`）。格式立场：不引入 Prettier/ESLint；**不要提交任何密钥**。
 
 ## 二、分支与 PR
 

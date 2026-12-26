@@ -11,7 +11,6 @@ import type {
   AssetManifest,
   CapabilityDescriptor,
   ManifestEntry,
-  Provenance,
 } from './admission/lib/准入类型.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -48,23 +47,12 @@ export interface Installation {
   date: string | null;
 }
 
-function scanInstallations(repoRoot: string): Map<string, Installation[]> {
-  const projectsDir = path.join(repoRoot, 'projects');
-  const map = new Map<string, Installation[]>();
-  if (!fs.existsSync(projectsDir)) return map;
-  for (const project of fs.readdirSync(projectsDir, { withFileTypes: true }).filter((e) => e.isDirectory()).sort((a, b) => a.name.localeCompare(b.name))) {
-    const assetsDir = path.join(projectsDir, project.name, 'assets');
-    if (!fs.existsSync(assetsDir)) continue;
-    for (const asset of fs.readdirSync(assetsDir, { withFileTypes: true }).filter((e) => e.isDirectory())) {
-      const prov = readIfExists<Partial<Provenance>>(path.join(assetsDir, asset.name, '.provenance.json'));
-      if (!prov) continue;
-      const key = `${prov.asset ?? asset.name}@${prov.source}`;
-      const list = map.get(key) ?? [];
-      list.push({ project: project.name, version: prov.version ?? 'unknown', date: prov.date ?? null });
-      map.set(key, list);
-    }
-  }
-  return map;
+/**
+ * 平台仓库不再内嵌项目源码，资产副本登记在各自独立项目仓库的 assets/<asset>/.provenance.json 中，
+ * 由项目自有 check.ts 与 copy-asset 校验；平台目录不再反向扫描项目，installedIn 固定为空数组。
+ */
+function scanInstallations(_repoRoot: string): Map<string, Installation[]> {
+  return new Map();
 }
 
 export interface CatalogEntry {
@@ -142,10 +130,10 @@ export function buildAssetCatalog({ repoRoot = REPO_ROOT }: { repoRoot?: string 
         summary: summarize(pkgManifest, readme),
         dependencies: pkgManifest.dependencies ?? [],
         publicSurface: pkgManifest.publicSurface ?? [],
-        install: `node platform/tools/copy-asset.ts ${entry.source} --project projects/<project>`,
-        diff: `node platform/tools/copy-asset.ts --diff projects/<project> ${entry.asset}`,
-        upgrade: `node platform/tools/copy-asset.ts --upgrade projects/<project> ${entry.asset}`,
-        uninstall: `删除 projects/<project>/assets/${entry.asset}/ 并重跑项目 check.ts`,
+        install: `node platform/tools/copy-asset.ts ${entry.source} --project <项目目录>`,
+        diff: `node platform/tools/copy-asset.ts --diff <项目目录> ${entry.asset}`,
+        upgrade: `node platform/tools/copy-asset.ts --upgrade <项目目录> ${entry.asset}`,
+        uninstall: `删除 <项目目录>/assets/${entry.asset}/ 并重跑项目 check.ts`,
         dataOwnership: '安装后归项目所有；平台只保留来源、版本与 sha256 凭证',
         installedIn: installations.get(key) ?? [],
         sourceConsistent: Boolean(sourceExists && version &&

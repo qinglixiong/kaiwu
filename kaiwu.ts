@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 /** Kaiwu CLI：产品创建入口 + 存量平台样板的兼容开发/验证命令。薄入口。 */
 import { spawnSync } from 'node:child_process';
-import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createKaiwuCore } from './platform/tools/kaiwu-core.ts';
@@ -18,7 +17,7 @@ function usage() {
     '  【L0/L1 日常开发】',
     '  node kaiwu.ts check                     L1 局部：核心不变量 + 按变更范围命中的检查（默认）',
     '  node kaiwu.ts check --fast              L0 快子集：秒级结构/依赖/密钥/资产凭证',
-    '  node kaiwu.ts check --project <id>      只检查指定项目（不检查其他项目）',
+    '  node kaiwu.ts check --project <id|路径> 只检查已登记独立项目（不检查其他项目）',
     '  node kaiwu.ts check --scope <范围>      存量兼容范围（层码 scope 正在退役）',
     '  node kaiwu.ts check --files a,b        以显式变更清单计算影响范围（CI/验收用）',
     '  node kaiwu.ts check <id>                项目自有 check.ts（等价 check --project <id>）',
@@ -30,7 +29,7 @@ function usage() {
     '',
     '  【项目与能力资产】',
     '  node kaiwu.ts product create --id <id> --title "<标题>" --out <独立产品目录> [--git-init]',
-    '  node kaiwu.ts create <id> --title "<标题>" [--root <目录>] [--no-verify]  # 仅平台内参考/验证项目',
+    '  node kaiwu.ts create <id> --title "<标题>" --out <目录> [--no-verify]  # 兼容入口：在平台仓库之外生成最小样板',
     '  node kaiwu.ts build <项目>',
     '  node kaiwu.ts test <项目>',
     '  node kaiwu.ts context <项目>',
@@ -92,10 +91,6 @@ function main(argv: string[] = process.argv.slice(2)): number | null {
     if (scope) return runGate(['--scope', scope], `check:scope=${scope}`);
     if (rest[0] && !rest[0].startsWith('--')) {
       const id = rest[0];
-      if (!fs.existsSync(path.join(repoRoot, 'projects', id, 'check.ts'))) {
-        console.error(`[kaiwu check] 未知项目：${id}`);
-        return 2;
-      }
       return runGate(['--project', id], `check:project=${id}`);
     }
     return runGate([], 'check:L1');
@@ -113,10 +108,10 @@ function main(argv: string[] = process.argv.slice(2)): number | null {
     return finish(result, 'product create');
   }
   if (command === 'create') {
-    console.warn('[kaiwu create] 该命令只生成平台仓库内的参考/验证项目；独立商业产品请使用 kaiwu product create。');
+    console.warn('[kaiwu create] 兼容入口：只生成独立目录的最小样板；独立商业产品请使用 kaiwu product create --out <平台仓库之外路径>。');
     const id = rest[0];
     const title = flagValue(rest, '--title', id);
-    const root = flagValue(rest, '--root', undefined);
+    const root = flagValue(rest, '--out', flagValue(rest, '--root', undefined));
     const created = core.createProject({ id, title, root });
     console.log(`[kaiwu create] 已创建 ${created.dir}（${created.files.length} 个文件）`);
     if (rest.includes('--no-verify')) return 0;

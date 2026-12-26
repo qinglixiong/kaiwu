@@ -18,11 +18,12 @@ test('能力资产目录由清单生成且当前文件一致', () => {
   assert.match(gate.upgrade, /--upgrade/);
 });
 
-test('目录包含消费侧/种类统计与已安装副本信息', () => {
+test('目录包含消费侧/种类统计；平台仓库不再内嵌项目副本', () => {
   const catalog = buildAssetCatalog({ repoRoot: REPO_ROOT });
   assert.equal(catalog.summary.bySide.frontend + catalog.summary.bySide.backend + catalog.summary.bySide.public, catalog.summary.total);
   assert.ok(catalog.entries.some((entry) => entry.asset === 'button'));
-  assert.ok(catalog.entries.some((entry) => entry.installedIn.length > 0));
+  assert.ok(catalog.entries.every((entry) => Array.isArray(entry.installedIn)));
+  assert.equal(catalog.summary.installedCopies, 0);
   const parsed = JSON.parse(renderCatalog(catalog));
   assert.equal(parsed.schema, 'kaiwu.capability-catalog/1');
 });

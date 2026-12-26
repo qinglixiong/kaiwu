@@ -24,8 +24,9 @@ import {
   checkProjectSurface,
 } from '../lib/结构判定.ts';
 
+import { createProduct } from '../../create-product.ts';
+
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const STANDALONE = path.resolve(HERE, '../../../../examples/standalone');
 const def = loadDefinition();
 const manifest = loadManifest();
 const v = derived(def);
@@ -46,13 +47,20 @@ test('封闭定义自洽：规则数=目录数恒定，无事件触发器措辞'
   assert.match(def.asset.admission.is, /^平台资产准入是/);
 });
 
-test('examples/standalone 通过，按清单补齐登记版本', () => {
-  const expectedVersion = manifest.entries.find((entry) => entry.asset === 'project-gate')!.version;
-  const r = checkProjectDir(STANDALONE, manifest, { def });
-  assert.equal(r.ok, true, r.errors.join('；'));
-  assert.equal(r.assets.length, 1);
-  assert.equal(r.assets[0]!.resolvedVersion, expectedVersion);
-  assert.deepEqual(r.assets[0]!.conditions, { versioned: true, contractSurface: true, removable: true });
+test('独立生成的 standalone 产品通过，按清单补齐登记版本', async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-admission-standalone-'));
+  const fixture = path.join(tmp, 'standalone-fixture');
+  try {
+    await createProduct({ id: 'standalone-fixture', title: '准入样例', out: fixture });
+    const expectedVersion = manifest.entries.find((entry) => entry.asset === 'project-gate')!.version;
+    const r = checkProjectDir(fixture, manifest, { def });
+    assert.equal(r.ok, true, r.errors.join('；'));
+    assert.equal(r.assets.length, 1);
+    assert.equal(r.assets[0]!.resolvedVersion, expectedVersion);
+    assert.deepEqual(r.assets[0]!.conditions, { versioned: true, contractSurface: true, removable: true });
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
 });
 
 test('资产准入：无凭证与未登记清单判红', () => {

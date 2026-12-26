@@ -3,9 +3,10 @@
  * Kaiwu 当前门禁链（活跃入口）：只校验当前架构真正依赖的不变量。
  *
  * 设计原则：
- * - 门禁只覆盖「当前平台」：能力资产、工具链、参考项目、文档入口、安全与契约；
+ * - 门禁只覆盖「当前平台」：能力资产、工具链、文档入口、安全与契约（独立项目仓库各自跑自有 check.ts）；
  * - 存量 15/83 层门禁已随实现层归档到 archive/legacy-platform/，不再作为默认阻断项；
- * - 默认 L1 只跑当前架构的轻量集合；--full 追加项目端到端测试；--fast 只跑秒级安全与一致性。
+ * - 默认 L1 只跑当前架构的轻量集合；--full 追加全量契约测试；--fast 只跑秒级安全与一致性；
+ * - 项目质量门只检查 tooling/workspace 工作区已登记的独立项目仓库，不扫描平台仓库内部。
  *
  * 用法：
  *   node platform/tools/check-all.ts                 默认 L1
@@ -87,7 +88,6 @@ const capabilityTests = [
   ...collect('platform/public/*/*/tests/*.test.ts'),
 ];
 const toolingTests = collect('tooling/*/tests/*.test.ts');
-const projectE2eTests = collect('projects/*/tests/*.test.ts');
 
 /** 步骤登记：name、命令、范围、说明。命令中的相对路径相对仓库根。 */
 interface Step {
@@ -99,23 +99,22 @@ interface Step {
 
 const STEPS: Step[] = [
   { name: '密钥不入库', cmd: [path.join(GOV_GATE_DIR, '检查密钥.mjs')], scope: 'security' },
-  { name: '能力资产目录与项目副本一致', cmd: [path.join(TOOLS, 'check-gate.ts')], scope: 'assets' },
+  { name: '能力资产目录一致', cmd: [path.join(TOOLS, 'check-gate.ts')], scope: 'assets' },
   { name: '准入门禁自测', cmd: [path.join(TOOLS, 'admission/检查准入定义.ts'), '--self-test'], scope: 'assets' },
   { name: '能力资产桶准入（frontend）', cmd: [path.join(TOOLS, 'admission/检查准入定义.ts'), '--bucket', 'platform/frontend'], scope: 'assets' },
   { name: '能力资产桶准入（backend）', cmd: [path.join(TOOLS, 'admission/检查准入定义.ts'), '--bucket', 'platform/backend'], scope: 'assets' },
   { name: '能力资产桶准入（public）', cmd: [path.join(TOOLS, 'admission/检查准入定义.ts'), '--bucket', 'platform/public'], scope: 'assets' },
   { name: '文档入口与链接', cmd: [path.join(TOOLS, 'check-docs.ts')], scope: 'docs' },
   { name: '类型检查（第一方 TS）', cmd: [path.join(TOOLS, 'typecheck.ts')], scope: 'types' },
-  { name: '项目质量门（全部项目）', cmd: [path.join(TOOLS, 'check-projects.ts'), '--all'], scope: 'projects' },
+  { name: '项目质量门（已登记独立项目）', cmd: [path.join(TOOLS, 'check-projects.ts'), '--all'], scope: 'projects', fullOnly: true },
   { name: '能力包自测', cmd: ['--test', ...capabilityTests], scope: 'assets' },
   { name: '工具生态自测', cmd: ['--test', ...toolingTests], scope: 'tooling' },
   { name: '工具链与模板自测', cmd: [path.join(TOOLS, 'self-test.ts')], scope: 'tooling' },
   { name: '资源与协议契约测试', cmd: ['--test', ...collect('archive/legacy-platform/contracts/B07_contract/tests/*.test.mjs')], scope: 'contracts' },
   { name: '声明式契约测试', cmd: ['--test', ...collect('archive/legacy-platform/contracts/D08_port/tests/*.test.mjs')], scope: 'contracts' },
-  { name: '项目端到端测试', cmd: ['--test', ...projectE2eTests], scope: 'projects', fullOnly: true },
 ];
 
-const FAST_NAMES = new Set(['密钥不入库', '能力资产目录与项目副本一致', '文档入口与链接']);
+const FAST_NAMES = new Set(['密钥不入库', '能力资产目录一致', '文档入口与链接']);
 
 if (listOnly) {
   for (const s of STEPS) console.log(`${s.name.padEnd(24)} [${s.scope}]${s.fullOnly ? ' (full)' : ''}`);
@@ -145,7 +144,7 @@ if (has('--staged')) {
 let selected = STEPS.filter((s) => !s.fullOnly || full);
 if (fast) selected = STEPS.filter((s) => FAST_NAMES.has(s.name));
 if (scopeArg) selected = selected.filter((s) => s.scope === scopeArg);
-if (projectArg) selected = STEPS.filter((s) => s.name === '项目质量门（全部项目）').map((s) => ({ ...s, cmd: [path.join(TOOLS, 'check-projects.ts'), projectArg] }));
+if (projectArg) selected = STEPS.filter((s) => s.name === '项目质量门（已登记独立项目）').map((s) => ({ ...s, cmd: [path.join(TOOLS, 'check-projects.ts'), projectArg] }));
 if (onlyArg) {
   const terms = onlyArg.split(',').map((s) => s.trim()).filter(Boolean);
   selected = STEPS.filter((s) => terms.some((t) => s.name.includes(t)));
