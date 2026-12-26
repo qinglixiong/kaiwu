@@ -1,0 +1,52 @@
+# Kaiwu 统一应用骨架（platform/app）
+
+> 第二层：唯一应用入口与装配（composition root）。只负责五区 Shell 装配、全局导航、路由、Tabstrip、Right Overlay、Bottom 状态与模块注册；不实现业务页面，不复制平台基础能力。
+
+## 三层边界（ADR-0077）
+
+| 层 | 位置 | 职责 |
+|---|---|---|
+| 第一层 平台基础能力 | `platform/frontend/**`、`platform/public/**`、`platform/tools/**` | 令牌、主题、五区 Shell 契约、组件、图标、绑定、公开契约、CLI |
+| 第二层 统一应用骨架 | `platform/app/**` | 唯一入口、Shell 装配、导航/路由/标签/Overlay/状态、模块注册 |
+| 第三层 Kaiwu 业务模块 | `platform/modules/<module>/**` | 工作台、Studio、Workspace、Projects、Assets、后续 AI/部署/组织/设置 |
+
+- 驾驶舱（cockpit）只作应用组织方式与平台资产消费参考，不迁入业务模块、业务数据或局部样式副本。
+- 用户通过 Kaiwu 创建的产品保持独立仓库、独立 Git、独立部署，不成为 `platform/modules/` 下的模块。
+
+## 运行
+
+```bash
+node kaiwu.ts app [--workspace <工作区目录>] [--port 4319] [--host 127.0.0.1]
+```
+
+- 默认只监听 `127.0.0.1`，无账号、无云端依赖（Local 模式）。
+- 工作区解析：`--workspace` → `KAIWU_APP_WORKSPACE` → 当前目录向上查找 → 同级 `../Kaiwu`。
+- 页面直接加载 `platform/frontend/tokens/design-tokens/appearance/tokens.css` 与 `platform/frontend/layouts/console/appearance/look.css`，不复制令牌与几何。
+
+## 组成
+
+| 文件 | 职责 |
+|---|---|
+| `types.ts` | 上下文、模块、页面结果类型（模块契约） |
+| `context.ts` | 从真实本地数据装配上下文：工作区状态、项目、Studio 草稿、资产目录、模板、Bottom 状态输入 |
+| `registry.ts` | 模块注册（复用 `layouts/console` 的 `createNavRegistry`/`visibleNavItems`/`canAccessRoute`）与 Bottom 状态聚合（`deriveBottomStatus`） |
+| `render.ts` | 唯一 Shell 文档渲染（五区 + 当前页面 + 状态栏 + 客户端路由/标签/Overlay/主题/抽屉脚本） |
+| `server.ts` | 本地 HTTP 服务：`/`、`/assets/tokens.css`、`/assets/look.css`、`/api/context`、`/api/page?route=`、`/api/overlay?kind=&resourceId=`、`/api/health` |
+| `html.ts` | HTML 转义与通用片段 |
+
+## 已挂载模块（`platform/modules`）
+
+| 模块 | 路由 | 页面 | Overlay |
+|---|---|---|---|
+| workbench 工作台 | `workbench.home` | 真实工作区概览、最近项目、下一步 | — |
+| studio 创建应用 | `studio.start` | 产品模板、已有产品上下文概览；完整分步流程复用 `platform/studio` 内核 | — |
+| workspace 工作空间 | `workspace.overview` | 工作区标识、成员表、诊断 | — |
+| projects 我的项目 | `projects.list` | 项目列表（真实数据） | `inspector`：项目详情 |
+| assets 资产中心 | `assets.catalog` | 能力资产目录（真实目录数据） | — |
+
+## 当前边界（未完成项）
+
+- 只有 Local 模式；Hosted/Hybrid、账号与权限、Remote Runtime Node 未接入（Bottom 如实显示 Runtime 离线）。
+- Studio 完整分步创建/审批表单尚未嵌入本 Shell；当前页面只读展示模板与上下文，创建仍走 `node kaiwu.ts studio` 或 CLI。
+- 任务/AI 协作/部署运营/组织设置模块尚未建设；底部状态中的任务与健康为真实空值。
+- 无真实浏览器交互回归与视觉基线（SHELL-10/11 未完成）。

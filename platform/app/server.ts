@@ -1,0 +1,180 @@
+#!/usr/bin/env node
+/**
+ * Kaiwu 统一应用入口（第二层 composition root）。
+ * `node kaiwu.ts app [--workspace <目录>] [--port 4319]`：只监听本机，无账号，五区 Shell 由 platform/frontend 资产提供。
+ */
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { loadAppContext, resolveAppWorkspace } from './context.ts';
+import { appRegistry, bottomStatus, defaultRouteId, railNavItems, renderOverlay, renderRoute } from './registry.ts';
+import { renderShellDocument } from './render.ts';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const TOKENS_CSS = path.resolve(HERE, '../frontend/tokens/design-tokens/appearance/tokens.css');
+const LOOK_CSS = path.resolve(HERE, '../frontend/layouts/console/appearance/look.css');
+
+export interface AppServerOptions {
+  workspace?: string;
+  port?: number;
+  host?: string;
+  cwd?: string;
+}
+
+export interface AppServerHandle {
+  server: http.Server;
+  url: string;
+  workspaceRoot?: string;
+}
+
+function sendJson(res: http.ServerResponse, status: number, value: unknown): void {
+  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+  res.end(JSON.stringify(value));
+}
+
+function sendCss(res: http.ServerResponse, file: string): void {
+  try {
+    const css = fs.readFileSync(file, 'utf8');
+    res.writeHead(200, { 'content-type': 'text/css; charset=utf-8', 'cache-control': 'no-store' });
+    res.end(css);
+  } catch {
+    res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
+    res.end('/* asset not found */');
+  }
+}
+
+function sendHtml(res: http.ServerResponse, status: number, html: string): void {
+  res.writeHead(status, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+  res.end(html);
+}
+
+export function createAppServer(options: AppServerOptions = {}): AppServerHandle {
+  const port = options.port ?? 4319;
+  const host = options.host ?? '127.0.0.1';
+  const workspaceRoot = resolveAppWorkspace(options.workspace, options.cwd ?? process.cwd());
+
+  const server = http.createServer((req, res) => {
+    void (async () => {
+      const url = new URL(req.url ?? '/', `http://${host}:${port}`);
+      const pathname = decodeURIComponent(url.pathname);
+      const method = req.method ?? 'GET';
+      const ctx = await loadAppContext({ ...(workspaceRoot === undefined ? {} : { workspace: workspaceRoot }), cwd: options.cwd ?? process.cwd() });
+
+      if (method === 'GET' && pathname === '/assets/tokens.css') { sendCss(res, TOKENS_CSS); return; }
+      if (method === 'GET' && pathname === '/assets/look.css') { sendCss(res, LOOK_CSS); return; }
+
+      if (method === 'GET' && pathname === '/api/health') {
+        sendJson(res, 200, {
+          ok: true,
+          product: 'kaiwu-app',
+          embedded: true,
+          mode: ctx.mode,
+          workspaceRoot: ctx.workspace?.rootPath ?? null,
+          modules: appRegistry().modules.map((mod) => mod.id),
+        });
+        return;
+      }
+
+      if (method === 'GET' && pathname === '/api/context') {
+        sendJson(res, 200, {
+          mode: ctx.mode,
+          workspace: ctx.workspace ? { name: ctx.workspace.name, rootPath: ctx.workspace.rootPath, workspaceId: ctx.workspace.workspaceId, members: ctx.workspace.members.length, projects: ctx.workspace.members.filter((m) => m.kind === 'project').length } : null,
+          nav: { rail: railNavItems(ctx).map((item) => ({ id: item.id, routeId: item.routeId, label: item.labelKey })) },
+          status: bottomStatus(ctx),
+          counts: { profiles: ctx.profiles.length, catalog: ctx.catalog.length, studioDrafts: ctx.studioDrafts.length },
+        });
+        return;
+      }
+
+      if (method === 'GET' && pathname === '/api/page') {
+        const routeId = url.searchParams.get('route') ?? defaultRouteId();
+        if (!appRegistry().routes.has(routeId)) {
+          sendJson(res, 404, { error: '没有找到这个页面：' + routeId });
+          return;
+        }
+        const page = renderRoute(ctx, routeId);
+        sendJson(res, 200, { route: routeId, title: page.title, html: page.html });
+        return;
+      }
+
+      if (method === 'GET' && pathname === '/api/overlay') {
+        const kind = url.searchParams.get('kind') ?? 'inspector';
+        const resourceId = url.searchParams.get('resourceId') ?? '';
+        const overlay = renderOverlay(ctx, kind, resourceId);
+        sendJson(res, 200, { kind, resourceId, title: overlay.title, html: overlay.html });
+        return;
+      }
+
+      if (method === 'GET' && pathname === '/') {
+        const routeId = url.searchParams.get('route') ?? undefined;
+        sendHtml(res, 200, renderShellDocument(ctx, routeId === undefined ? {} : { routeId }));
+        return;
+      }
+
+      sendHtml(res, 404, renderShellDocument(ctx, {}));
+    })().catch((error: unknown) => {
+      if (!res.headersSent) sendJson(res, 500, { error: error instanceof Error ? error.message : String(error) });
+      else res.end();
+    });
+  });
+
+  return {
+    server,
+    url: `http://${host}:${port}/`,
+    ...(workspaceRoot === undefined ? {} : { workspaceRoot }),
+  };
+}
+
+function usage(): string {
+  return [
+    'Kaiwu 统一应用（五区 Shell · 本地模式）',
+    '',
+    '用法：node kaiwu.ts app [--workspace <工作区目录>] [--port <端口>] [--host <地址>]',
+    '',
+    '  --workspace  指定本地工作区（默认：KAIWU_APP_WORKSPACE → 当前目录向上查找 → ../Kaiwu）',
+    '  --port       本地端口（默认 4319）',
+    '  --host       监听地址（默认 127.0.0.1，仅本机）',
+    '',
+    '统一应用消费 platform/frontend 资产与 platform/modules 业务模块；不登录、不建账号。',
+  ].join('\n');
+}
+
+async function main(argv: readonly string[]): Promise<number> {
+  let workspace: string | undefined;
+  let port = Number(process.env.KAIWU_APP_PORT || 4319);
+  let host = '127.0.0.1';
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index] as string;
+    if (arg === '--help' || arg === '-h') { console.log(usage()); return 0; }
+    if (arg === '--workspace') { workspace = argv[index + 1]; index += 1; continue; }
+    if (arg.startsWith('--workspace=')) { workspace = arg.slice('--workspace='.length); continue; }
+    if (arg === '--port') { port = Number(argv[index + 1]); index += 1; continue; }
+    if (arg.startsWith('--port=')) { port = Number(arg.slice('--port='.length)); continue; }
+    if (arg === '--host') { host = argv[index + 1] ?? host; index += 1; continue; }
+    if (arg.startsWith('--host=')) { host = arg.slice('--host='.length); continue; }
+    console.error('未知参数：' + arg + '\n\n' + usage());
+    return 2;
+  }
+  if (!Number.isInteger(port) || port < 1 || port > 65535) { console.error('--port 必须是 1-65535 的整数'); return 2; }
+  const handle = createAppServer({ ...(workspace === undefined ? {} : { workspace }), port, host });
+  await new Promise<void>((resolve, reject) => {
+    handle.server.once('error', reject);
+    handle.server.listen(port, host, () => resolve());
+  });
+  console.log(`[app] 已启动：http://${host}:${port}/`);
+  console.log(`[app] 工作区：${handle.workspaceRoot ?? '（未打开，可在页面提示中初始化后通过 --workspace 指定）'}`);
+  console.log('[app] 仅监听本机回环地址；Ctrl+C 停止。');
+  const shutdown = (): void => { handle.server.close(() => process.exit(0)); };
+  process.on('SIGINT', shutdown);
+  process.on('SIGTERM', shutdown);
+  return 0;
+}
+
+const invokedDirectly = process.argv[1] !== undefined && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
+if (invokedDirectly) {
+  main(process.argv.slice(2)).then((code) => { if (code !== 0) process.exit(code); }).catch((error: unknown) => {
+    console.error('[app] 启动失败：' + (error instanceof Error ? error.message : String(error)));
+    process.exit(1);
+  });
+}

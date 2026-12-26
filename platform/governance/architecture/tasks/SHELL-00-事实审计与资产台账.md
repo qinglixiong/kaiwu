@@ -108,3 +108,10 @@
 
 **提交状态说明：** 分支 `feat/shell-00-five-zone-cockpit--workbuddy_deepseek-v4.1-flash--20261227-416c69` 已创建并完成 1 个提交（`eda42764`，合入 PR #82 架构文档基线）。SHELL-01~09 的代码、测试、元数据与本文档改动位于该分支工作区，因会话沙箱命令通道失效尚未提交/推送；恢复后需执行 `git add -A && git commit`（带 `Agent-*` trailer）并推送开 PR。
 
+### 6.1 后续补充（三层边界与统一应用骨架）
+
+- 方向校正：施工口径以 ADR-0077 为准——平台基础能力 / 统一应用骨架 / Kaiwu 业务模块三层；驾驶舱只作应用组织方式与资产消费参考，不迁入业务模块、业务数据或局部样式副本；此前"吸收 cockpit 成果、迁移业务模块"的任务说明作废。
+- 统一应用骨架已落地：`platform/app/**`（composition root，`node kaiwu.ts app`）+ `platform/modules/{workbench,studio,workspace,projects,assets}/**`（第三层业务模块），复用 `layouts/console` 的导航注册、Tabstrip 状态与 Bottom 状态聚合契约；页面直接加载 `tokens.css` 与 `look.css`，不复制令牌与几何。
+- 验证：`node --test platform/tools/tests/app.test.ts` 4/4 通过（注册表、真实上下文、HTTP 五区 Shell/页面/Overlay/CSS、CLI 帮助）；`typecheck` 通过；无头 Chrome 截图验证工作台、我的项目、资产中心三页（真实工作区 `kaiwu-demo-v2/ws`，顶栏显示工作区名与项目数，Bottom 如实显示 Runtime 离线、已同步、无运行任务、服务健康）。
+- 已提交：`d2a238bb`（预览页响应式修正）及后续提交（ADR-0077、三层边界文档、`platform/app`、`platform/modules`、CLI `app` 路由与测试）。
+
