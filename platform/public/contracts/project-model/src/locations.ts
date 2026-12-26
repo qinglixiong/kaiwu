@@ -68,8 +68,19 @@ export async function resolveProjectLocations(
   if (!path.isAbsolute(projectRoot)) {
     return failure('PROJECT_ROOT_NOT_ABSOLUTE', '项目根目录必须是绝对路径。');
   }
-  if (!validBudget(budget)) {
+  if (typeof budget !== 'object' || budget === null) {
     return failure('LOCATION_RESOLUTION_BUDGET_INVALID', 'Location 解析预算必须是显式、有限且有效的整数。');
+  }
+  const budgetSnapshot = Object.freeze({ ...budget });
+  if (!validBudget(budgetSnapshot)) {
+    return failure('LOCATION_RESOLUTION_BUDGET_INVALID', 'Location 解析预算必须是显式、有限且有效的整数。');
+  }
+
+  let manifestSnapshot: ProjectManifest;
+  try {
+    manifestSnapshot = structuredClone(manifest);
+  } catch {
+    return failure('INVALID_PROJECT_MANIFEST', 'Project Manifest 必须是可复制的 JSON 数据对象。');
   }
 
   let realProjectRoot: string;
@@ -81,16 +92,17 @@ export async function resolveProjectLocations(
     return failure('PROJECT_ROOT_NOT_FOUND', '指定的 Project root 不存在或不可访问。');
   }
 
-  const structural = validateProjectManifest(manifest);
+  const structural = validateProjectManifest(manifestSnapshot);
   if (!structural.ok) return { ok: false, diagnostics: structural.diagnostics };
-  const semantic = validateProjectReferences(manifest);
+  const validatedManifest = structural.value;
+  const semantic = validateProjectReferences(validatedManifest);
   if (semantic.diagnostics.some((item) => item.severity === 'error')) {
     return { ok: false, diagnostics: sortDiagnostics(semantic.diagnostics) };
   }
 
   const diagnostics: Diagnostic[] = [...semantic.diagnostics];
   const patterns = new Map<string, { include: PortableGlob[]; exclude: PortableGlob[] }>();
-  manifest.locations.forEach((location, index) => {
+  validatedManifest.locations.forEach((location, index) => {
     const pointer = '/locations/' + index;
     const parsed = parseProjectRelativePath(location.path, location.kind === 'workspace-root');
     if (parsed === undefined || (location.path === '.' && location.kind !== 'workspace-root')) {
@@ -136,15 +148,15 @@ export async function resolveProjectLocations(
 
   const counters: LocationWalkCounters = { files: 0, entries: 0, bytes: 0 };
   const locations: ResolvedLocation[] = [];
-  for (let index = 0; index < manifest.locations.length; index += 1) {
-    const location = manifest.locations[index]!;
+  for (let index = 0; index < validatedManifest.locations.length; index += 1) {
+    const location = validatedManifest.locations[index]!;
     const compiled = patterns.get(location.locationId)!;
     try {
       const result = await walkProjectLocation(
         realProjectRoot,
         location,
         index,
-        budget,
+        budgetSnapshot,
         counters,
         compiled.include,
         compiled.exclude,
@@ -171,8 +183,8 @@ export async function resolveProjectLocations(
     return { ok: false, diagnostics: sortDiagnostics(diagnostics) };
   }
 
-  diagnostics.push(...validateModuleEntrypoints(manifest, locations));
-  const sourcePolicy = resolveSourcePolicy(manifest, locations);
+  diagnostics.push(...validateModuleEntrypoints(validatedManifest, locations));
+  const sourcePolicy = resolveSourcePolicy(validatedManifest, locations);
   diagnostics.push(...sourcePolicy.diagnostics);
   if (diagnostics.some((item) => item.severity === 'error')) {
     return { ok: false, diagnostics: sortDiagnostics(diagnostics) };
