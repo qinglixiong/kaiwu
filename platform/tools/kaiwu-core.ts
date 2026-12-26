@@ -161,6 +161,7 @@ export function createKaiwuCore(options: CoreOptions = {}) {
       const raw = fs.readFileSync(path.join(templates, rel), 'utf8');
       const replaced = raw
         .replaceAll('{{id}}', projectId)
+        .replaceAll('{{projectId}}', projectId)
         .replaceAll('{{title}}', cleanTitle)
         .replaceAll('{{kind}}', 'node-service')
         .replaceAll('{{projectGateVersion}}', gateVersion);
