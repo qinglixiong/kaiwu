@@ -30,7 +30,7 @@ function run(cwd: string, args: string[]): number {
   return result.status ?? 1;
 }
 
-test('creates a standalone TypeScript-first product with kaiwu.product/2, project context and provenance', async () => {
+test('creates a standalone TypeScript-first product with a single S03 declaration, project context and provenance', async () => {
   await withTempParent(async (parent: string) => {
     const out = path.join(parent, 'sample-product');
     const result = await createProduct({ id: 'sample-product', title: 'Sample "Product"', out, kind: 'node-service' });
@@ -42,14 +42,16 @@ test('creates a standalone TypeScript-first product with kaiwu.product/2, projec
     assert.equal(pkg.type, 'module');
     assert.equal(pkg.devDependencies.typescript, '7.1.2');
     assert.equal(pkg.engines.node, '>=24.0.0');
-    const projectConfig = JSON.parse(await readFile(path.join(out, 'project.config.json'), 'utf8'));
-    assert.equal(projectConfig.schema, 'kaiwu.product/2');
-    assert.equal(projectConfig.name, 'Sample "Product"');
-    assert.equal(projectConfig.sourcePolicy.language, 'typescript');
-    assert.equal(projectConfig.runtimeTargets[0].runtime, 'node');
-    assert.equal(projectConfig.templateProvenance.schema, 'kaiwu.template-provenance/1');
-    assert.equal(projectConfig.templateProvenance.templateId, 'standalone-node-service');
-    assert.match(projectConfig.templateProvenance.sourceDigest, /^[a-f0-9]{64}$/);
+    await assert.rejects(readFile(path.join(out, 'project.config.json')), { code: 'ENOENT' });
+    const declaration = JSON.parse(await readFile(path.join(out, 'kaiwu.project.json'), 'utf8'));
+    assert.equal(declaration.schema, 'kaiwu.project/1');
+    assert.equal(declaration.name, 'Sample "Product"');
+    assert.equal(declaration.kind, 'service');
+    assert.equal(declaration.sourcePolicy.languages[0].language, 'TypeScript');
+    assert.ok(declaration.locations.some((location: { kind: string; path: string }) => location.kind === 'source' && location.path === 'frontend'));
+    assert.equal(declaration.metadata['kaiwu.product'].templateProvenance.schema, 'kaiwu.template-provenance/1');
+    assert.equal(declaration.metadata['kaiwu.product'].templateProvenance.templateId, 'standalone-node-service');
+    assert.match(declaration.metadata['kaiwu.product'].templateProvenance.sourceDigest, /^[a-f0-9]{64}$/);
     const context = JSON.parse(await readFile(path.join(out, 'project-context.json'), 'utf8'));
     assert.equal(context.schema, 'kaiwu.project-context/1');
     assert.equal(context.projectId, result.projectId);
@@ -80,18 +82,18 @@ test('every template profile generates an independent product that builds, tests
       const result = await createProduct({ id: `sample-${profile.kind}`, title: `样例 ${profile.kind}`, out, kind: profile.kind });
       assert.equal(result.templateId, profile.templateId, profile.kind);
       assert.equal(result.kind, profile.kind);
-      const config = JSON.parse(await readFile(path.join(out, 'project.config.json'), 'utf8'));
-      assert.equal(config.schema, 'kaiwu.product/2', profile.kind);
-      assert.equal(config.kind, profile.kind);
-      assert.equal(config.templateProvenance.templateId, profile.templateId);
-      assert.match(config.templateProvenance.sourceDigest, /^[a-f0-9]{64}$/);
+      const declaration = JSON.parse(await readFile(path.join(out, 'kaiwu.project.json'), 'utf8'));
+      assert.equal(declaration.schema, 'kaiwu.project/1', profile.kind);
+      assert.equal(declaration.metadata['kaiwu.product'].templateProvenance.templateId, profile.templateId);
+      assert.match(declaration.metadata['kaiwu.product'].templateProvenance.sourceDigest, /^[a-f0-9]{64}$/);
       const gateVersion = JSON.parse(await readFile(path.join(out, 'assets/project-gate/version.json'), 'utf8')).version as string;
-      assert.equal(config.capabilities[0].version, gateVersion, profile.kind);
+      assert.equal(declaration.assetRefs[0].assetVersion, gateVersion, profile.kind);
+      assert.equal(declaration.capabilityRefs[0].contractVersion, gateVersion, profile.kind);
       const context = JSON.parse(await readFile(path.join(out, 'project-context.json'), 'utf8'));
       assert.equal(context.projectId, result.projectId);
       assert.equal(profile.build, true);
       run(out, ['build.ts']);
-      const testFile = config.paths.tests[0] as string;
+      const testFile = declaration.locations.find((location: { kind: string }) => location.kind === 'test').path as string;
       run(out, ['--disable-warning=ExperimentalWarning', '--test', testFile]);
       run(out, ['check.ts']);
     }
@@ -133,7 +135,8 @@ test('dry-run reports the generated file set without creating output', async () 
     const result = await createProduct({ id: 'dry-product', title: 'Dry Product', out, dryRun: true });
     assert.equal(result.dryRun, true);
     assert.ok(result.files.includes('package.json'));
-    assert.ok(result.files.includes('project.config.json'));
+    assert.ok(result.files.includes('kaiwu.project.json'));
+    assert.ok(!result.files.includes('project.config.json'));
     assert.ok(result.files.includes('project-context.json'));
     assert.ok(result.files.includes('assets/project-gate/src/admission.ts'));
     assert.ok(!result.files.includes('.kaiwu-template.json'));
@@ -182,7 +185,7 @@ test('writes a valid kaiwu.project/1 manifest with stable projectId and optional
     assert.equal(loaded.value.name, 'Manifest Product');
     assert.equal(loaded.value.kind, 'application');
     assert.deepEqual(loaded.value.workspaceRef, { workspaceId });
-    assert.equal(loaded.value.locations.some((location) => location.locationId === 'project-source'), true);
+    assert.equal(loaded.value.locations.some((location) => location.kind === 'source' && location.path === 'src'), true);
 
     await assert.rejects(
       createProduct({ id: 'bad-id-product', title: 'Bad', out: path.join(parent, 'bad-id'), projectId: 'not-a-uuid' }),

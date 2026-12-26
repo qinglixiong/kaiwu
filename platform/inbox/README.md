@@ -20,4 +20,4 @@
 
 ## 当前准入实现状态
 
-`platform/governance/standards/准入定义.json` 仍被 TypeScript 准入工具 `platform/tools/admission/*.ts` 消费，并被迁移期 `project-gate` 资产冻结复制，当前文件已标记为 transitional-legacy，并由 ADR-0075 取代其固定项目目录、目录深度和文件/行数上限规则。检查器、模板、复制资产和 CI 完成迁移前，不得把旧门禁结构作为新产品架构要求。
+`platform/governance/standards/准入定义.json` 已随 `platform/tools/admission/*`（T9 退役）失去全部工具消费者，`project-gate` 0.5.0 也不再冻结复制它；该文件仅作 transitional-legacy 历史留档，其固定项目目录、目录深度和文件/行数上限规则已由 ADR-0075 取代。不得把旧门禁结构作为新产品架构要求。
