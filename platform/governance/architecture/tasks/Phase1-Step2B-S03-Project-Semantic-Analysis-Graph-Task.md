@@ -128,10 +128,10 @@
 `ProjectGraph` 最小输出：
 - projectId；
 - nodes：moduleId、name、kind；
-- edges：sourceModuleId、dependencyId、target（保留原始 discriminated target）、kind、optional、contractRef（如有）、sourcePointer；
+- edges：sourceModuleId、dependencyId、target（保留原始 discriminated target）、kind、optional、contractRef（如有）；
 - dependencyOrder：强制 compile/runtime/build 依赖的 provider-first 稳定顺序。
 
-所有节点按 moduleId 字典序排序；边按 sourceModuleId、dependencyId 排序；不得依赖对象键顺序或输入数组顺序。Graph 为内存不可变输出，不增加 Schema 持久化契约。
+所有节点按 moduleId 字典序排序；边按 sourceModuleId、dependencyId 排序；不得依赖对象键顺序或输入数组顺序。Graph edge 不包含基于数组下标的 sourcePointer，避免输入数组重排改变 Graph 输出；诊断仍使用原始 Manifest JSON Pointer 定位。Graph 为内存不可变输出，不增加 Schema 持久化契约。
 
 ### 4.2 边分类
 
