@@ -192,7 +192,7 @@ test('a shared usage object makes Workspace manifest bytes cumulative across run
   if (!repeated.ok) {
     assert.ok(repeated.diagnostics.some((item) => item.code === 'WORKSPACE_RESOLUTION_BUDGET_EXCEEDED'));
   }
-  assert.equal(usage.manifestBytes, consumed + 1 - 1);
+  assert.equal(usage.manifestBytes, consumed);
 });
 
 test('a shared usage object makes member counts cumulative across runs', async (t) => {
@@ -300,7 +300,7 @@ test('Workspace path-entry counters remain within the limit after a failed repea
   assert.equal(usage.pathEntries, 2);
 });
 
-test('resolvers snapshot the supplied BudgetUsage reference before asynchronous filesystem work', async (t) => {
+test('Location resolver snapshots the supplied BudgetUsage reference before asynchronous filesystem work', async (t) => {
   const root = await createRoot(t, 'kaiwu-budget-snapshot-');
   await writeFile(root, 'only.ts', 'x');
   const firstUsage = createBudgetUsage();
@@ -313,4 +313,22 @@ test('resolvers snapshot the supplied BudgetUsage reference before asynchronous 
   assert.equal(result.ok, true);
   assert.ok(firstUsage.files > 0);
   assert.equal(replacementUsage.files, 0);
+});
+
+
+test('Workspace resolver snapshots the supplied BudgetUsage reference before asynchronous filesystem work', async (t) => {
+  const root = await createRoot(t, 'kaiwu-budget-workspace-snapshot-');
+  const ws = workspace();
+  await writeFile(root, 'kaiwu.workspace.json', JSON.stringify(ws));
+  await writeFile(root, 'kaiwu.project.json', JSON.stringify(project(ws.members[0]!.ref.projectId)));
+  const firstUsage = createBudgetUsage();
+  const replacementUsage = createBudgetUsage();
+  const options = { usage: firstUsage };
+  const pending = resolveWorkspace(root, workspaceBudget, options);
+  options.usage = replacementUsage;
+  const result = await pending;
+
+  assert.equal(result.ok, true);
+  assert.ok(firstUsage.manifestBytes > 0);
+  assert.equal(replacementUsage.manifestBytes, 0);
 });
