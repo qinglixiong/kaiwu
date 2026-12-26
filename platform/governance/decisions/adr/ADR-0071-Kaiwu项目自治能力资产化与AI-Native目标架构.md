@@ -1,15 +1,14 @@
+> **后续细化（2026-12-26）**：第一方源码与运行时边界以 ADR-0073 为准；风险/验证深度以 ADR-0074 为准；产品物理结构与准入门禁以 ADR-0075 为准。本文仍是平台/产品/工作区/能力资产的全局架构 owner，不应与这些专项决策重复解释。
+
 # ADR-0071 — Kaiwu 项目自治、能力资产化与 AI-Native 软件生产架构
 
 - Status: accepted
 - Date: 2026-12-26
 - Decider: Kaiwu Chief Architect
-- 状态：accepted
-- 日期：2026-12-26
-- deciders：Kaiwu Chief Architect
 - next_review_due：2027-06-26
 - Supersedes: ADR-0065 and ADR-0069 as competing/proposed whole-repository target architecture baselines; ADR-0012/0013 where they make the platform repository's projects/ directory the default home for all runnable products; ADR-0044/0045/0046/0048 where they require 15-System/83-Layer physical organization, System facades, or layer-code project declarations. ADR-0007/0008/0016 are narrowed where their implementation assumes layer-code entrypoints or mandatory layer placement.
 - Preserves: useful domain decisions and product contracts from earlier ADRs where they do not conflict with this target.
-- Scope: Kaiwu platform repository, capability assets, independent product repositories, workspace coordination, Control Center, and AI development lifecycle.
+- Scope: Kaiwu platform repository, capability assets, independent product repositories, workspace coordination, and AI development lifecycle. Control Center is discussed only as an exploratory reference concept; this ADR does not approve it as a commercial product, production service, or committed roadmap item.
 - Does not authorize: mass file moves, broad code rewrites, PR merges, production deployment, license/visibility changes, paid-resource creation, or irreversible data operations.
 
 ## 1. 背景
@@ -43,7 +42,7 @@ The platform repository owns:
 - capability source assets and public contracts;
 - product templates and generators;
 - development and migration tooling;
-- reference implementations such as Control Center;
+- experimental reference implementations and architecture probes, whose presence does not establish product maturity or roadmap approval;
 - public catalog/documentation projections;
 - architecture decisions, standards, and verification assets.
 
@@ -92,16 +91,11 @@ The local workspace is a coordination convenience, not a repository or runtime b
 
 The workspace may register repositories, show Git state, switch projects, and coordinate local development. Products remain portable when copied or cloned elsewhere. No product may assume the above exact relative paths.
 
-## 7. Control Center
+## 7. Control Center concept boundary
 
-Control Center is a first-class, independently deployable reference product owned by the platform ecosystem. It may manage:
-- projects and repository registration/publication;
-- workspaces, environments, service accounts, providers, credentials, domains;
-- subscriptions, renewals, usage, cost and operational alerts;
-- provider authorization, configuration and service switching;
-- audit history and backup/restore operations.
+Control Center is an exploratory architecture concept that may be represented by an early-stage reference project or prototype. Its presence in this ADR does **not** establish an approved commercial product direction, a mature independently deployable product, a production service, or a committed implementation roadmap. The current `projects/` and `examples/` trees remain early-stage reference, demonstration, migration, and architecture-validation material unless a separate explicit decision says otherwise.
 
-Control Center uses explicit tenant/member authorization, provider adapters, encrypted secret references, auditable operations, and portable export/exit paths. It must not become a required runtime dependency for products. Public catalog pages are static projections; private project data is never exposed in public projections.
+Potential areas for future exploration include project/repository registration, workspace coordination, provider configuration, credential references, usage/cost visibility, audit history, and backup/restore. These are candidate capabilities only, not an approved scope. Any decision to productize them requires a separate product brief, user/business prioritization, security and data-boundary design, cost assessment, and explicit architecture decision. No product or platform runtime may depend on Control Center.
 
 ## 8. AI-native operating model
 

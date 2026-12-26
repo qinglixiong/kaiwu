@@ -1,3 +1,7 @@
+**ARCHIVED / LEGACY AC01–AC10 TAXONOMY.** Historical reference only; current AI roles and context rules are in AGENTS and the AI loading protocol.
+
+---
+
 # AC08 · AI 资产（G01–G09 操作卡）
 
 > 类目真源：`platform/governance/archive/legacy-15-83/内化资产类目.json` 的 `AC08`。

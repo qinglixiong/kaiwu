@@ -1,3 +1,7 @@
+**HISTORICAL CASE STUDY.** Records an earlier permission-engine research/adoption case. It is not a universal requirement to use Casbin. Current external asset and licensing review follows `外部资产评估与接入.md`.
+
+---
+
 # 内化案例 · casbin（S17，2026-12-21）
 
 > 首个完整走通 S16 架构隔离契约的内化案例。深度 refactor；重实现成果为长期资产、可多套并存。

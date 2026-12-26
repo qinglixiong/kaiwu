@@ -1,6 +1,10 @@
+**状态更新（2026-12-26）：superseded in part by ADR-0074 and ADR-0075.** 本文的历史门禁过渡经验保留；固定三目录新项目形态、MJS 入口、目录深度、固定目录数量和按旧形态硬编码的影响映射已不再是目标政策。当前任务风险/验证深度见 ADR-0074，项目结构准入见 ADR-0075。
+
+---
+
 # ADR-0063 · 形态过渡门禁同步改写与 AHA 豁免口径
 
-> 状态：accepted
+> 状态：accepted / superseded in part by ADR-0074 and ADR-0075
 > 日期：2026-12-24
 > deciders：用户（方向：过渡期门禁同步改写）＋治理者（门禁落点）
 > next_review_due：2027-06-24

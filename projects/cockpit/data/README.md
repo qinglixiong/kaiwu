@@ -1,5 +1,5 @@
-# 运行态数据分区（data/）
+# cockpit 样例数据目录
 
-`data/` 是项目运行态数据分区（准入定义 D9），与消费侧资产分区互不混放：存放只读种子 `seed.json`、本机持久化快照与导出包。`seed.json` 与 `backend/seed.ts` 的 `seedDatabase()` 同构，内化项目台账、收支流水、设计资产目录、帮助正文与演示角色；现有运行态仍落在 `.data/cockpit.json`（或 `COCKPIT_DATA_FILE` 指定路径），启动与测试行为不变。
+本项目选择将只读演示种子放在 `data/seed.json`，供 `backend/seed.ts` 构建本地演示数据；运行时持久化写入 `.data/cockpit.json` 或 `COCKPIT_DATA_FILE` 指定位置。种子与运行态分离，运行时不得覆盖种子。
 
-本机态文件按 `data/*.local*` 在 `.gitignore` 中忽略，不进版本库；根目录 `projects/*/data/` 默认忽略，本项目以 `!data/seed.json` 例外随仓入库（源数据即 `seed.json`，`backend/seed.ts` 直接读取）。种子调整只改 `seed.json`，运行写入不覆盖种子。
+目录中的项目台账、收支流水、设计资产、帮助正文和演示角色仅为样例数据，不是真实用户或生产数据。该 `data/` 结构是 cockpit 自己的选择，不是 Kaiwu 对所有产品的强制目录。

@@ -1,3 +1,7 @@
+**状态：evidence / superseded。** 本试点计划已由 ADR-0072（Node 工具链范围）和 ADR-0073（TypeScript 统一第一方源码与运行时解耦）取代。只保留当时实验事实；不得单独据此决定当前 Node 生产运行时或 MJS 例外。
+
+---
+
 # TypeScript / Node 工具链选择与试点计划
 
 > 状态：accepted / implementation and pilot required

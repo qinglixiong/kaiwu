@@ -1,3 +1,7 @@
+**HISTORICAL CASE STUDY.** Records an earlier CoolAdmin reference implementation. It is not a product template or universal UI/permission requirement. Current licensing and adoption rules follow `外部资产评估与接入.md`.
+
+---
+
 # 内化案例 · cool-admin（2026-12-21）
 
 > 第二案例、首个「按六边形外圈/内核映射」的规则层内化。深度 refactor；本批只内化权限判定规则 checkPerm，属长期资产。

@@ -1,3 +1,7 @@
+**状态：evidence / first-round historical ledger（2026-12-26）。** 本文只记录第一轮 ADR 审查，不是当前 ADR 替代关系唯一源。当前决策导航见 `platform/governance/decisions/README.md`；本轮全量文档处置见文档全面审查清单。
+
+---
+
 # ADR 审查与替代关系台账（第一轮）
 
 > 状态：audit / 第一轮语义与范围裁决

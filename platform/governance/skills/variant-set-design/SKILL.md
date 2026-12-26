@@ -1,7 +1,7 @@
 ---
 name: variant-set-design
-description: Decide whether a capability needs one implementation, configurable options, interchangeable adapters, or multiple supported variants.
-when: A real requirement calls for provider choice, runtime differences, deployment profiles, themes, or parallel implementations.
+description: Decide whether a real requirement needs configuration, one implementation, interchangeable adapters, or multiple supported capability variants.
+when: A product or platform capability needs provider choice, runtime differences, deployment profiles, themes, or materially different behavior.
 ---
 
 # Variant and adapter design
@@ -9,20 +9,20 @@ when: A real requirement calls for provider choice, runtime differences, deploym
 Default to one well-defined implementation. Add variants only when a real consumer needs replacement, coexistence, migration, deployment choice, or materially different behavior.
 
 ## Decision checks
-- What requirement forces more than one option?
-- Are differences policy/configuration, adapter implementation, or genuinely different product behavior?
-- Can one implementation plus configuration satisfy the requirement without conditionals spreading through the core?
+- What concrete requirement forces more than one option?
+- Are the differences policy/configuration, provider adapter, runtime adapter, or genuinely different product behavior?
+- Can one implementation plus configuration meet the requirement without spreading conditionals through the core?
 - Is there a stable port/contract shared by the variants?
-- What are compatibility, selection, fallback, migration, and retirement rules?
-- What is the maintenance and test cost of each additional variant?
+- What are selection, fallback, compatibility, migration, test, and retirement rules?
+- What is the maintenance and context cost of each additional variant?
 
 ## Design rules
-- Keep domain/application logic independent of concrete providers.
+- Keep domain/application logic independent of concrete providers and runtimes.
 - Define ports only at genuine external boundaries; adapters implement them.
 - Prefer configuration for simple policy differences and separate adapters for provider/runtime differences.
-- Do not create an abstraction or package solely to anticipate hypothetical future choices.
+- Keep TypeScript/ESM source policy aligned with ADR-0073; keep Node toolchain and product runtime separate.
+- Do not create an abstraction, package, registry, or variant solely to anticipate hypothetical future choices.
 - Do not require multiple variants where one implementation is sufficient.
-- Keep source language and build choice aligned with ADR-0070/0072; no MJS-only requirement.
 
 ## Output
-Recommend one default. If multiple variants are justified, specify their contracts, selection rules, compatibility, test matrix, migration path, and exit conditions. The user decides business trade-offs, not technical mechanics.
+Recommend one default. If multiple variants are justified, specify contracts, selection rules, compatibility, test matrix, migration path, and exit conditions. Follow the unified AI workflow; do not create a second approval process.
