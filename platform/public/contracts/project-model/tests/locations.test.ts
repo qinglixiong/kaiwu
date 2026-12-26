@@ -174,6 +174,23 @@ test('required missing Location fails while optional missing Location is a warni
   }
 });
 
+
+test('resolver does not follow a symlink explicitly excluded by Location patterns', async () => {
+  const root = await createRoot();
+  const outside = await createRoot();
+  await writeFile(outside, 'secret.ts');
+  await fs.mkdir(path.join(root, 'src'));
+  await fs.symlink(outside, path.join(root, 'src', 'external'));
+  const manifest = baseManifest();
+  manifest.locations = [{
+    ...directoryLocation('src', 'src'),
+    exclude: ['external/**'],
+  }];
+  const result = await resolveProjectLocations(root, manifest, budget);
+  assert.equal(result.ok, true);
+  if (result.ok) assert.deepEqual(result.value.locations[0]?.files, []);
+});
+
 test('resolver rejects symlinks escaping the Location root even when still inside Project root', async () => {
   const root = await createRoot();
   await writeFile(root, 'outside.ts');
