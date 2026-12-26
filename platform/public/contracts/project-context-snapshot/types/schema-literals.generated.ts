@@ -82,6 +82,9 @@ export const ProjectModelCommonSchema = {
           },
           "then": {
             "not": {
+              "properties": {
+                "id": {}
+              },
               "required": [
                 "id"
               ]
@@ -1406,12 +1409,23 @@ export const ProjectContextSnapshotSchema = {
         {
           "required": [
             "revision"
-          ]
+          ],
+          "properties": {
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
         },
         {
           "required": [
             "digest"
-          ]
+          ],
+          "properties": {
+            "digest": {
+              "$ref": "#/$defs/digest"
+            }
+          }
         }
       ]
     },
