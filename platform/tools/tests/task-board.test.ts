@@ -78,6 +78,11 @@ test('认领板合并 DAG 空位与 Git 认领：已认领显示分支/身份，
   const board = buildBoard(tasks, claims);
   assert.equal(board.tasks.find((e) => e.task.id === 'T3')?.claimed, true);
   assert.equal(board.free.includes('T3'), false);
+  const claimedBoard = buildBoard(tasks, [{ taskId: 'T2', branch: 'feat/t2-test--client_model--20261227-abc123', client: 'client', model: 'model', sessionShort: 'abc123', sha: 'abc1234', lastCommitAt: '', local: false }]);
+  assert.equal(claimedBoard.tasks.find((entry) => entry.task.id === 'T2')?.state, 'claimed');
+  assert.equal(board.tasks.find((entry) => entry.task.id === 'T1')?.state, 'done');
+  assert.equal(board.tasks.find((entry) => entry.task.id === 'T2')?.state, 'free');
+  assert.equal(board.tasks.find((entry) => entry.task.id === 'T3')?.state, 'blocked');
   assert.equal(board.free.includes('T4'), true);
   assert.equal(board.free.includes('T5'), false);
   const text = formatBoard(board, 'df3d5b18');
