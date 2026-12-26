@@ -217,3 +217,33 @@ test('Workspace member Schema errors never fabricate subjectRef without a usable
     assert.ok(wrongTypeResult.diagnostics.every((item) => item.subjectRef === undefined));
   }
 });
+
+test('Workspace member identity must satisfy the identifier pattern before it becomes subjectRef', () => {
+  const identities: Array<[string, boolean]> = [
+    ['', false],
+    ['   ', false],
+    ['app web', false],
+    ['-app', false],
+    ['app/web', false],
+    ['app-web:1.0', true],
+    ['kaiwu-platform', true],
+  ];
+
+  for (const [memberId, attributed] of identities) {
+    const manifest = workspace() as unknown as Record<string, unknown>;
+    const members = manifest.members as Record<string, unknown>[];
+    members[0] = { memberId, ref: members[0]!.ref, path: '' };
+
+    const result = validateWorkspaceManifest(manifest);
+
+    assert.equal(result.ok, false, memberId);
+    if (result.ok) continue;
+    const pathDiagnostic = result.diagnostics.find((item) => item.pointer === '/members/0/path');
+    assert.ok(pathDiagnostic, memberId);
+    assert.equal(pathDiagnostic.subjectRef, attributed ? memberId : undefined, memberId);
+    assert.ok(
+      result.diagnostics.every((item) => item.subjectRef === (attributed ? memberId : undefined)),
+      memberId,
+    );
+  }
+});

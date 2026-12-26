@@ -32,10 +32,13 @@ function memberIndex(pointer: string | undefined): number | undefined {
   return Number.isSafeInteger(index) ? index : undefined;
 }
 
+/** Shared `identifier` pattern from `schemas/common.schema.json`, used to gate `subjectRef`. */
+const IDENTIFIER_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]*$/u;
+
 /**
  * Read the declared member identity for a Schema error located inside `/members/<index>`.
- * Returns undefined when the member or its `memberId` is absent or not a non-empty string,
- * so structural errors are never attributed to a guessed identity.
+ * Returns undefined unless the member declares a `memberId` that satisfies the shared `identifier`
+ * contract, so structural errors are never attributed to an absent or malformed identity.
  */
 function declaredMemberId(value: unknown, index: number): string | undefined {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return undefined;
@@ -44,7 +47,7 @@ function declaredMemberId(value: unknown, index: number): string | undefined {
   const member = members[index] as unknown;
   if (typeof member !== 'object' || member === null || Array.isArray(member)) return undefined;
   const memberId = (member as { memberId?: unknown }).memberId;
-  return typeof memberId === 'string' && memberId.length > 0 ? memberId : undefined;
+  return typeof memberId === 'string' && IDENTIFIER_PATTERN.test(memberId) ? memberId : undefined;
 }
 
 function sortDiagnostics(diagnostics: Diagnostic[]): Diagnostic[] {
