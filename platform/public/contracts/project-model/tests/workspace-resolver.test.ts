@@ -188,13 +188,15 @@ test('resolver rejects Workspace member paths that escape through symlinks', { s
 test('resolver rejects two Project identities that alias the same real directory', { skip: process.platform === 'win32' }, async (t) => {
   const root = await createRoot(t);
   const ws = workspace();
+  const firstId = '00000000-0000-7000-8000-000000000001';
+  const secondId = 'ffffffff-ffff-7fff-bfff-ffffffffffff';
   ws.members = [
-    { memberId: 'root', ref: { kind: 'project', projectId: ws.members[0]!.ref.projectId }, path: '.' },
-    { memberId: 'alias', ref: { kind: 'project', projectId: '018f0000-0000-7000-8000-000000000002' }, path: 'alias' },
+    { memberId: 'root', ref: { kind: 'project', projectId: firstId }, path: '.' },
+    { memberId: 'alias', ref: { kind: 'project', projectId: secondId }, path: 'alias' },
   ];
   await fs.symlink(root, path.join(root, 'alias'));
   await writeJson(path.join(root, 'kaiwu.workspace.json'), ws);
-  await writeJson(path.join(root, 'kaiwu.project.json'), project());
+  await writeJson(path.join(root, 'kaiwu.project.json'), project(firstId));
   const result = await resolveWorkspace(root, budget);
   assert.equal(result.ok, false);
   if (!result.ok) assert.ok(
