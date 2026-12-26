@@ -123,7 +123,7 @@ export function analyzeWorkspaceManifest(value: unknown): Result<WorkspaceManife
     hasPackageMember: boolean;
     repository?: NonNullable<WorkspaceProjectMembership['repository']>;
   }>();
-  const projectPaths = new Map<string, string>();
+  const projectPaths = new Map<string, { projectId: string; memberId: string }>();
 
   manifest.members.forEach((member, index) => {
     const pointer = '/members/' + index;
@@ -132,6 +132,7 @@ export function analyzeWorkspaceManifest(value: unknown): Result<WorkspaceManife
         code: 'DUPLICATE_WORKSPACE_MEMBER_ID',
         severity: 'error',
         pointer: pointer + '/memberId',
+        subjectRef: member.memberId,
         message: 'Workspace 内 memberId 必须唯一。',
       });
     } else {
@@ -143,6 +144,7 @@ export function analyzeWorkspaceManifest(value: unknown): Result<WorkspaceManife
         code: 'INVALID_WORKSPACE_MEMBER_PATH',
         severity: 'error',
         pointer: pointer + '/path',
+        subjectRef: member.memberId,
         message: '成员 path 必须是规范化的 POSIX 相对路径；只有 "." 可表示 Workspace root。',
       });
     }
@@ -164,21 +166,50 @@ export function analyzeWorkspaceManifest(value: unknown): Result<WorkspaceManife
         code: 'INCONSISTENT_WORKSPACE_PROJECT_MEMBERSHIP',
         severity: 'error',
         pointer: pointer + '/path',
+        subjectRef: member.memberId,
         message: '同一 Project 的所有 Workspace members 必须指向同一个 Project root path。',
       });
     }
 
     group.memberIds.push(member.memberId);
     if (member.ref.kind === 'project') {
+      if (group.hasPackageMember) {
+        diagnostics.push({
+          code: 'INCONSISTENT_WORKSPACE_PROJECT_MEMBERSHIP',
+          severity: 'error',
+          pointer: pointer,
+          subjectRef: member.memberId,
+          message: '同一 Project 不能同时以完整 Project member 和 Engineering Package members 声明。',
+        });
+      }
+      if (group.projectMemberCount > 0) {
+        diagnostics.push({
+          code: 'DUPLICATE_WORKSPACE_PROJECT_MEMBER',
+          severity: 'error',
+          pointer,
+          subjectRef: member.memberId,
+          message: '同一 Project 在 Workspace 中只能声明一个完整 Project member。',
+        });
+      }
       group.hasProjectMember = true;
       group.projectMemberCount += 1;
     } else {
+      if (group.hasProjectMember) {
+        diagnostics.push({
+          code: 'INCONSISTENT_WORKSPACE_PROJECT_MEMBERSHIP',
+          severity: 'error',
+          pointer,
+          subjectRef: member.memberId,
+          message: '同一 Project 不能同时以完整 Project member 和 Engineering Package members 声明。',
+        });
+      }
       group.hasPackageMember = true;
       if (group.packageIds.includes(member.ref.packageId)) {
         diagnostics.push({
           code: 'DUPLICATE_WORKSPACE_PACKAGE_MEMBER',
           severity: 'error',
           pointer: pointer + '/ref/packageId',
+          subjectRef: member.memberId,
           message: '同一 Project 的 Package 不能在 Workspace 中重复声明。',
         });
       } else {
@@ -197,6 +228,7 @@ export function analyzeWorkspaceManifest(value: unknown): Result<WorkspaceManife
           code: 'WORKSPACE_REPOSITORY_PIN_CONFLICT',
           severity: 'error',
           pointer: pointer + '/ref/repository',
+          subjectRef: member.memberId,
           message: '同一 Project 的多个 Workspace members 必须声明一致的 repository pin。',
         });
       }
@@ -204,35 +236,19 @@ export function analyzeWorkspaceManifest(value: unknown): Result<WorkspaceManife
   });
 
   for (const [projectId, group] of groups) {
-    if (group.projectMemberCount > 1) {
-      diagnostics.push({
-        code: 'DUPLICATE_WORKSPACE_PROJECT_MEMBER',
-        severity: 'error',
-        pointer: '/members',
-        message: '同一 Project 在 Workspace 中只能声明一个完整 Project member。',
-        subjectRef: projectId,
-      });
-    }
-    if (group.hasProjectMember && group.hasPackageMember) {
-      diagnostics.push({
-        code: 'INCONSISTENT_WORKSPACE_PROJECT_MEMBERSHIP',
-        severity: 'error',
-        pointer: '/members',
-        message: '同一 Project 不能同时以完整 Project member 和 Engineering Package members 声明。',
-        subjectRef: projectId,
-      });
-    }
-    const previousProjectId = projectPaths.get(group.path);
-    if (previousProjectId !== undefined && previousProjectId !== projectId) {
+    const memberIndex = manifest.members.findIndex((member) => member.ref.projectId === projectId);
+    const member = manifest.members[memberIndex]!;
+    const previous = projectPaths.get(group.path);
+    if (previous !== undefined && previous.projectId !== projectId) {
       diagnostics.push({
         code: 'DUPLICATE_WORKSPACE_PROJECT_PATH',
         severity: 'error',
-        pointer: '/members',
+        pointer: '/members/' + memberIndex + '/path',
         message: '不同 Project identity 不能声明相同的 Workspace-relative root path。',
-        subjectRef: projectId,
+        subjectRef: member.memberId,
       });
     } else {
-      projectPaths.set(group.path, projectId);
+      projectPaths.set(group.path, { projectId, memberId: member.memberId });
     }
   }
 
