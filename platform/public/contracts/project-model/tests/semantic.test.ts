@@ -90,7 +90,7 @@ test('Project semantic validation reports unresolved references and inconsistent
   assert.ok(result.diagnostics.some((item) =>
     item.code === 'UNRESOLVED_REFERENCE' && item.pointer === '/modules/1/locationIds/0'));
   assert.ok(result.diagnostics.some((item) =>
-    item.code === 'UNRESOLVED_REFERENCE' && item.pointer === '/modules/1/projectContractRefs/0'));
+    item.code === 'INVALID_CONTRACT_REFERENCE' && item.pointer === '/modules/1/projectContractRefs/0'));
 });
 
 test('Project semantic validation rejects local dependency targets that do not exist', () => {
