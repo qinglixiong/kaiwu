@@ -1,6 +1,6 @@
 # Phase 1 / Step 2C — S03 Location Resolver
 
-> 状态：DESIGN FROZEN / IMPLEMENTATION IN PROGRESS
+> 状态：ACCEPTED — ChatGPT 独立架构验收与最新 CI 均通过
 > 架构 Owner：ChatGPT（Kaiwu 首席架构师）
 > 上游基线：Step 2B head 9b0b148cbab98d1cb2ef6db9c4841b72d0c35cd5
 > 上游 PR：#38（Draft，未合并）
@@ -255,3 +255,22 @@ platform/governance/architecture/tasks/
 ## 12. 回滚
 
 所有实现限于独立 Step 2C 分支和 Draft PR；不 force-push、不改 main、不合并上游 PR。若验收失败，关闭本 Draft PR 并保留分支与提交，修正后重新验证。不得通过放宽密钥扫描、类型检查或安全测试解决失败。
+
+
+## 13. 最终实施与验收记录（2026-12-26）
+
+- 最终 head SHA：`69a11a2472d92932b8da04bdf9cfed9a2ff2da9d`。
+- 正式 Draft PR：#40 — https://github.com/qinglixiong/kaiwu/pull/40
+- 最新验证：GitHub Actions run #51952622247 — https://github.com/qinglixiong/kaiwu/actions/runs/51952622247
+- 必需测试：240 passed / 0 failed / 0 skipped。
+- L1 质量门：10/10。
+- JSON Schema 派生 TypeScript 类型漂移检查：通过。
+- 第一方 TypeScript 严格检查：通过。
+- 文档入口与链接、Schema/fixtures、Read-only source inventory、独立产品 clean-checkout：全部通过。
+- PR Checks 中已正式加入 project-model/tests/*.test.ts，Location Resolver 的 Glob 与文件系统安全测试不再游离于必需 CI 之外。
+- 不新增第三方依赖；Glob 子集由受限编译器实现并有独立语法测试。
+- 最终实现覆盖：路径词法/realpath 双重边界、流式 maxEntries 预算、maxFiles/maxDepth/maxBytes、符号链接越界/循环/别名、大小写冲突、被排除目录子树剪枝、Module entrypoint、SourcePolicy、请求快照和深层不可变输出。
+- ChatGPT 独立架构审查：通过。确认实现与本任务冻结 API、路径安全边界、Glob 语法、资源预算、SourcePolicy/entrypoint 语义及非目标边界一致；没有把 Workspace Resolver、命令执行、文件内容读取、远程依赖或旧消费者迁移混入本步骤。
+- 临时集成验证 PR #41 已关闭，未合并；正式 PR #40 仍 Draft，未合并。
+
+**验收结论：S03 Step 2C Location Resolver 已完成并通过独立架构验收。** 这不代表 S03 整体完成；下一步仍需独立设计 Workspace 多 Project 解析及后续工程事实投影边界。
