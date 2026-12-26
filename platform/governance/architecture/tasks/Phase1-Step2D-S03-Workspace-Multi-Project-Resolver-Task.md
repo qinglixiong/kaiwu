@@ -139,15 +139,11 @@ interface WorkspaceModuleIdentity {
 interface WorkspaceDependencyEdge {
   source: WorkspaceModuleIdentity;
   dependencyId: string;
-  target: WorkspaceModuleIdentity | {
-    kind: 'external-project-module';
-    projectId: string;
-    moduleId: string;
-    repository: PinnedRepository;
-  } | Existing external target;
+  declaredTarget: Dependency['target']; // 保留原始 target 联合类型，不复制其字段定义
+  resolvedModule?: WorkspaceModuleIdentity; // 仅内部或 Workspace 内 Module target 存在
   kind: Dependency['kind'];
   optional: boolean;
-  resolution: 'internal' | 'workspace' | 'external';
+  resolution: 'internal-module' | 'workspace-module' | 'external-project' | 'non-module';
   contractRef?: Dependency['contractRef'];
   pointer: string;
 }
