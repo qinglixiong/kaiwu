@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import type { ErrorObject } from 'ajv';
 import type { Diagnostic, Result } from '../../shared/types/index.js';
 import type { ProjectManifest } from '../types/index.js';
 import { createContractAjv } from '../../shared/src/ajv.ts';
@@ -24,7 +25,7 @@ export function validateProjectManifest(value: unknown): Result<ProjectManifest>
     return { ok: true, value: value as ProjectManifest, diagnostics: [] };
   }
 
-  const diagnostics: Diagnostic[] = (validate.errors ?? []).map((error) => ({
+  const diagnostics: Diagnostic[] = (validate.errors ?? []).map((error: ErrorObject) => ({
     code: 'INVALID_SCHEMA',
     severity: 'error',
     message: 'Project Manifest 结构无效（' + error.keyword + '）。',
