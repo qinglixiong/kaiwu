@@ -17,15 +17,15 @@ const MANIFEST = loadAssetManifest();
 
 function tempProject() {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-asset-loop-'));
-  const project = path.join(tmp, 'admin-demo');
-  fs.cpSync(path.join(REPO, 'projects/admin-demo'), project, { recursive: true });
+  const project = path.join(tmp, 'fixture-project');
+  fs.cpSync(path.join(REPO, 'templates/standalone'), project, { recursive: true });
   return { tmp, project };
 }
 
 test('单能力真实闭环：安装 → 来源追踪 → 升级差异审查 → 卸载 → 守卫复验', () => {
   const { tmp, project } = tempProject();
   try {
-    // 安装（dialog 属 frontend，admin-demo 既有 2 个资产，不含 dialog）
+    // 安装（dialog 属 frontend；独立产品模板夹具只带 project-gate，不含 dialog）
     const { target, provenance } = copyAsset(SOURCE, { project, manifest: MANIFEST, sourceRoot: REPO });
     assert.ok(fs.existsSync(path.join(target, '.provenance.json')));
     assert.equal(provenance.asset, 'dialog');
@@ -92,8 +92,8 @@ test('kaiwu.ts capability uninstall 子命令（默认预览，--apply 执行）
 
 function stagedProject(assetName = 'dialog') {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-uninstall-scan-'));
-  const project = path.join(tmp, 'admin-demo');
-  fs.cpSync(path.join(REPO, 'projects/admin-demo'), project, { recursive: true });
+  const project = path.join(tmp, 'fixture-project');
+  fs.cpSync(path.join(REPO, 'templates/standalone'), project, { recursive: true });
   const source = path.join(REPO, 'platform/frontend/components', assetName);
   const { target, provenance } = copyAsset(source, { project, manifest: MANIFEST, sourceRoot: REPO });
   return { tmp, project, target, provenance, source };

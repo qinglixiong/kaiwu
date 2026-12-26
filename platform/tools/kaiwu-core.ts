@@ -24,6 +24,7 @@ import type {
 } from './copy-asset.ts';
 import { buildAssetCatalog, REPO_ROOT } from './asset-catalog.ts';
 import type { AssetCatalog } from './asset-catalog.ts';
+import { loadConfig, repoPath } from '../../tooling/workspace/workspace.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const TEMPLATE_DIR = path.join(HERE, '../../templates/standalone');
@@ -104,13 +105,32 @@ export function createKaiwuCore(options: CoreOptions = {}) {
   const templates = path.join(repoRoot, 'templates/standalone');
   const manifestPath = path.join(repoRoot, 'platform/governance/standards/资产版本清单.json');
 
+  const workspaceConfigPath = (): string =>
+    process.env.KAIWU_WORKSPACE_CONFIG || path.join(repoRoot, 'tooling/workspace/workspace.config.json');
+
+  /** 已登记独立项目仓库（tooling/workspace 工作区配置，kind=product）；平台仓库内不存放项目源码。 */
+  function workspaceProjects(): Array<{ id: string; dir: string }> {
+    const configPath = workspaceConfigPath();
+    if (!fs.existsSync(configPath)) return [];
+    try {
+      const { cfg } = loadConfig(configPath);
+      return cfg.repositories
+        .filter((repo) => repo.kind === 'product')
+        .map((repo) => ({ id: repo.id, dir: repoPath(configPath, repo) }));
+    } catch {
+      return [];
+    }
+  }
+
   function resolveProject(project?: string): string {
     if (!project) throw new Error('缺少项目路径或 id');
     const direct = path.resolve(repoRoot, project);
     const byPath = fs.existsSync(direct) && fs.statSync(direct).isDirectory() ? direct : null;
-    const byId = path.join(repoRoot, 'projects', project);
-    const dir = byPath ?? (fs.existsSync(byId) ? byId : null);
-    if (!dir) throw new Error(`项目不存在：${project}`);
+    const registered = workspaceProjects().find((p) => p.id === project || path.basename(p.dir) === project);
+    const dir = byPath ?? (registered && fs.existsSync(registered.dir) ? registered.dir : null);
+    if (!dir) {
+      throw new Error(`项目不存在或未登记：${project}（项目已独立成库：传入项目目录，或先 node tooling/workspace/workspace.ts add <id> <path> --kind product 登记）`);
+    }
     return dir;
   }
 
@@ -119,12 +139,17 @@ export function createKaiwuCore(options: CoreOptions = {}) {
     if (!fs.existsSync(path.join(dir, 'check.ts'))) throw new Error('模板缺少 check.ts');
   }
 
-  function createProject({ id, title, description = '', root = path.join(repoRoot, 'projects') }: CreateProjectInput = {}): CreatedProject {
+  function createProject({ id, title, description = '', root }: CreateProjectInput = {}): CreatedProject {
     const projectId = String(id ?? '');
     if (!ID_RE.test(projectId)) throw new Error(`项目 id 不合规：${JSON.stringify(id)}（小写英文开头，2-31 位，允许数字和连字符）`);
+    if (!root) throw new Error('必须指定平台仓库之外的输出目录（--out <path>）；独立产品生成请用 node kaiwu.ts product create --out <path>');
     const cleanTitle = String(title ?? '').trim() || projectId;
     const outRoot = path.resolve(root);
     const target = path.join(outRoot, projectId);
+    const relToRepo = path.relative(repoRoot, target);
+    if (relToRepo && !relToRepo.startsWith('..') && !path.isAbsolute(relToRepo)) {
+      throw new Error(`输出目录必须在 Kaiwu 平台仓库之外：${target}`);
+    }
     if (fs.existsSync(target)) throw new Error(`项目目录已存在，拒绝覆盖：${target}`);
     assertTemplateReady(templates);
     // assets/project-gate 由权威资产源通过 copyAsset 安装，模板副本仅作只读参考，避免重复写入触发已存在冲突

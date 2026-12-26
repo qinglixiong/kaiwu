@@ -20,7 +20,7 @@
       "contracts": 1,
       "test-suites": 2
     },
-    "installedCopies": 24,
+    "installedCopies": 0,
     "issues": []
   },
   "entries": [
@@ -42,10 +42,10 @@
         "createJsonFileStore(options): RecordStore",
         "contract.d.ts (RecordStore / StoredRow / StoreOptions)"
       ],
-      "install": "node platform/tools/copy-asset.ts platform/backend/adapters/file-store --project projects/<project>",
-      "diff": "node platform/tools/copy-asset.ts --diff projects/<project> file-store",
-      "upgrade": "node platform/tools/copy-asset.ts --upgrade projects/<project> file-store",
-      "uninstall": "删除 projects/<project>/assets/file-store/ 并重跑项目 check.ts",
+      "install": "node platform/tools/copy-asset.ts platform/backend/adapters/file-store --project <项目目录>",
+      "diff": "node platform/tools/copy-asset.ts --diff <项目目录> file-store",
+      "upgrade": "node platform/tools/copy-asset.ts --upgrade <项目目录> file-store",
+      "uninstall": "删除 <项目目录>/assets/file-store/ 并重跑项目 check.ts",
       "dataOwnership": "安装后归项目所有；平台只保留来源、版本与 sha256 凭证",
       "installedIn": [],
       "sourceConsistent": true,
@@ -69,10 +69,10 @@
         "createSqliteFileStore(options): RecordStore",
         "contract.d.ts (RecordStore / StoredRow / StoreOptions)"
       ],
-      "install": "node platform/tools/copy-asset.ts platform/backend/adapters/sqlite-store --project projects/<project>",
-      "diff": "node platform/tools/copy-asset.ts --diff projects/<project> sqlite-store",
-      "upgrade": "node platform/tools/copy-asset.ts --upgrade projects/<project> sqlite-store",
-      "uninstall": "删除 projects/<project>/assets/sqlite-store/ 并重跑项目 check.ts",
+      "install": "node platform/tools/copy-asset.ts platform/backend/adapters/sqlite-store --project <项目目录>",
+      "diff": "node platform/tools/copy-asset.ts --diff <项目目录> sqlite-store",
+      "upgrade": "node platform/tools/copy-asset.ts --upgrade <项目目录> sqlite-store",
+      "uninstall": "删除 <项目目录>/assets/sqlite-store/ 并重跑项目 check.ts",
       "dataOwnership": "安装后归项目所有；平台只保留来源、版本与 sha256 凭证",
       "installedIn": [],
       "sourceConsistent": true,
@@ -97,10 +97,10 @@
         "createReactBindings / createVueBindings / defineStandardElement",
         "h / cls / portal / fragment / iconVNode"
       ],
-      "install": "node platform/tools/copy-asset.ts platform/frontend/bindings/view-bindings --project projects/<project>",
-      "diff": "node platform/tools/copy-asset.ts --diff projects/<project> view-bindings",
-      "upgrade": "node platform/tools/copy-asset.ts --upgrade projects/<project> view-bindings",
-      "uninstall": "删除 projects/<project>/assets/view-bindings/ 并重跑项目 check.ts",
+      "install": "node platform/tools/copy-asset.ts platform/frontend/bindings/view-bindings --project <项目目录>",
+      "diff": "node platform/tools/copy-asset.ts --diff <项目目录> view-bindings",
+      "upgrade": "node platform/tools/copy-asset.ts --upgrade <项目目录> view-bindings",
+      "uninstall": "删除 <项目目录>/assets/view-bindings/ 并重跑项目 check.ts",
       "dataOwnership": "安装后归项目所有；平台只保留来源、版本与 sha256 凭证",
       "installedIn": [],
       "sourceConsistent": true,
@@ -127,10 +127,10 @@
         "h / cls / portal / fragment / text / iconVNode",
         "appearance/look.css + appearance/appearance.json"
       ],
-      "install": "node platform/tools/copy-asset.ts platform/frontend/components/button --project projects/<project>",
-      "diff": "node platform/tools/copy-asset.ts --diff projects/<project> button",
-      "upgrade": "node platform/tools/copy-asset.ts --upgrade projects/<project> button",
-      "uninstall": "删除 projects/<project>/assets/button/ 并重跑项目 check.ts",
+      "install": "node platform/tools/copy-asset.ts platform/frontend/components/button --project <项目目录>",
+      "diff": "node platform/tools/copy-asset.ts --diff <项目目录> button",
+      "upgrade": "node platform/tools/copy-asset.ts --upgrade <项目目录> button",
+      "uninstall": "删除 <项目目录>/assets/button/ 并重跑项目 check.ts",
       "dataOwnership": "安装后归项目所有；平台只保留来源、版本与 sha256 凭证",
       "installedIn": [],
       "sourceConsistent": true,
@@ -156,18 +156,12 @@
         "createDialogBehavior(props, options): Behavior（可选轻量适配器）",
         "h / cls / fragment / text / escapeHtml / assertProps"
       ],
-      "install": "node platform/tools/copy-asset.ts platform/frontend/components/dialog --project projects/<project>",
-      "diff": "node platform/tools/copy-asset.ts --diff projects/<project> dialog",
-      "upgrade": "node platform/tools/copy-asset.ts --upgrade projects/<project> dialog",
-      "uninstall": "删除 projects/<project>/assets/dialog/ 并重跑项目 check.ts",
+      "install": "node platform/tools/copy-asset.ts platform/frontend/components/dialog --project <项目目录>",
+      "diff": "node platform/tools/copy-asset.ts --diff <项目目录> dialog",
+      "upgrade": "node platform/tools/copy-asset.ts --upgrade <项目目录> dialog",
+      "uninstall": "删除 <项目目录>/assets/dialog/ 并重跑项目 check.ts",
       "dataOwnership": "安装后归项目所有；平台只保留来源、版本与 sha256 凭证",
-      "installedIn": [
-        {
-          "project": "storefront",
-          "version": "0.1.1",
-          "date": "2026-12-27"
-        }
-      ],
+      "installedIn": [],
       "sourceConsistent": true,
       "legacyAnchor": false
     },
@@ -191,18 +185,12 @@
         "createInputBehavior(props, options): Behavior（可选轻量适配器）",
         "h / cls / fragment / text / escapeHtml / assertProps"
       ],
-      "install": "node platform/tools/copy-asset.ts platform/frontend/components/input --project projects/<project>",
-      "diff": "node platform/tools/copy-asset.ts --diff projects/<project> input",
-      "upgrade": "node platform/tools/copy-asset.ts --upgrade projects/<project> input",
-      "uninstall": "删除 projects/<project>/assets/input/ 并重跑项目 check.ts",
+      "install": "node platform/tools/copy-asset.ts platform/frontend/components/input --project <项目目录>",
+      "diff": "node platform/tools/copy-asset.ts --diff <项目目录> input",
+      "upgrade": "node platform/tools/copy-asset.ts --upgrade <项目目录> input",
+      "uninstall": "删除 <项目目录>/assets/input/ 并重跑项目 check.ts",
       "dataOwnership": "安装后归项目所有；平台只保留来源、版本与 sha256 凭证",
-      "installedIn": [
-        {
-          "project": "storefront",
-          "version": "0.1.1",
-          "date": "2026-12-27"
-        }
-      ],
+      "installedIn": [],
       "sourceConsistent": true,
       "legacyAnchor": false
     },
@@ -226,18 +214,12 @@
         "createSelectBehavior(props): Behavior（可选轻量适配器）",
         "h / cls / fragment / text / escapeHtml / assertProps"
       ],
-      "install": "node platform/tools/copy-asset.ts platform/frontend/components/select --project projects/<project>",
-      "diff": "node platform/tools/copy-asset.ts --diff projects/<project> select",
-      "upgrade": "node platform/tools/copy-asset.ts --upgrade projects/<project> select",
-      "uninstall": "删除 projects/<project>/assets/select/ 并重跑项目 check.ts",
+      "install": "node platform/tools/copy-asset.ts platform/frontend/components/select --project <项目目录>",
+      "diff": "node platform/tools/copy-asset.ts --diff <项目目录> select",
+      "upgrade": "node platform/tools/copy-asset.ts --upgrade <项目目录> select",
+      "uninstall": "删除 <项目目录>/assets/select/ 并重跑项目 check.ts",
       "dataOwnership": "安装后归项目所有；平台只保留来源、版本与 sha256 凭证",
-      "installedIn": [
-        {
-          "project": "storefront",
-          "version": "0.1.1",
-          "date": "2026-12-27"
-        }
-      ],
+      "installedIn": [],
       "sourceConsistent": true,
       "legacyAnchor": false
     },
@@ -262,43 +244,12 @@
         "normalizeColumns / applyTableQuery / formatCellValue / rowKeyOf / isRowSelectable / selectionSummary / sortStateOf",
         "toggleSort / sortRows / filterRowsByColumns / filterRowsByGlobal / paginateRows / toggleRowSelection / toggleAllPageSelection"
       ],
-      "install": "node platform/tools/copy-asset.ts platform/frontend/components/table --project projects/<project>",
-      "diff": "node platform/tools/copy-asset.ts --diff projects/<project> table",
-      "upgrade": "node platform/tools/copy-asset.ts --upgrade projects/<project> table",
-      "uninstall": "删除 projects/<project>/assets/table/ 并重跑项目 check.ts",
+      "install": "node platform/tools/copy-asset.ts platform/frontend/components/table --project <项目目录>",
+      "diff": "node platform/tools/copy-asset.ts --diff <项目目录> table",
+      "upgrade": "node platform/tools/copy-asset.ts --upgrade <项目目录> table",
+      "uninstall": "删除 <项目目录>/assets/table/ 并重跑项目 check.ts",
       "dataOwnership": "安装后归项目所有；平台只保留来源、版本与 sha256 凭证",
-      "installedIn": [
-        {
-          "project": "admin-demo",
-          "version": "0.1.1",
-          "date": "2026-12-27"
-        },
-        {
-          "project": "admin-scaffold",
-          "version": "0.1.1",
-          "date": "2026-12-27"
-        },
-        {
-          "project": "cockpit",
-          "version": "0.1.1",
-          "date": "2026-12-27"
-        },
-        {
-          "project": "cooladmin",
-          "version": "0.1.1",
-          "date": "2026-12-27"
-        },
-        {
-          "project": "crud-kit",
-          "version": "0.1.1",
-          "date": "2026-12-27"
-        },
-        {
-          "project": "storefront",
-          "version": "0.1.1",
-          "date": "2026-12-27"
-        }
-      ],
+      "installedIn": [],
       "sourceConsistent": true,
       "legacyAnchor": false
     },
@@ -323,18 +274,12 @@
         "assertProps / pickEnum / pickBool / pickFn",
         "appearance/look.css + appearance/appearance.json"
       ],
-      "install": "node platform/tools/copy-asset.ts platform/frontend/components/toast --project projects/<project>",
-      "diff": "node platform/tools/copy-asset.ts --diff projects/<project> toast",
-      "upgrade": "node platform/tools/copy-asset.ts --upgrade projects/<project> toast",
-      "uninstall": "删除 projects/<project>/assets/toast/ 并重跑项目 check.ts",
+      "install": "node platform/tools/copy-asset.ts platform/frontend/components/toast --project <项目目录>",
+      "diff": "node platform/tools/copy-asset.ts --diff <项目目录> toast",
+      "upgrade": "node platform/tools/copy-asset.ts --upgrade <项目目录> toast",
+      "uninstall": "删除 <项目目录>/assets/toast/ 并重跑项目 check.ts",
       "dataOwnership": "安装后归项目所有；平台只保留来源、版本与 sha256 凭证",
-      "installedIn": [
-        {
-          "project": "storefront",
-          "version": "0.1.1",
-          "date": "2026-12-27"
-        }
-      ],
+      "installedIn": [],
       "sourceConsistent": true,
       "legacyAnchor": false
     },
@@ -356,10 +301,10 @@
         "findIcon(catalog, name) / iconsByCategory(catalog, category) / iconUseVNode(name, size, tone)",
         "data/index.json + appearance/svg/*.svg"
       ],
-      "install": "node platform/tools/copy-asset.ts platform/frontend/icons/svg-icons --project projects/<project>",
-      "diff": "node platform/tools/copy-asset.ts --diff projects/<project> svg-icons",
-      "upgrade": "node platform/tools/copy-asset.ts --upgrade projects/<project> svg-icons",
-      "uninstall": "删除 projects/<project>/assets/svg-icons/ 并重跑项目 check.ts",
+      "install": "node platform/tools/copy-asset.ts platform/frontend/icons/svg-icons --project <项目目录>",
+      "diff": "node platform/tools/copy-asset.ts --diff <项目目录> svg-icons",
+      "upgrade": "node platform/tools/copy-asset.ts --upgrade <项目目录> svg-icons",
+      "uninstall": "删除 <项目目录>/assets/svg-icons/ 并重跑项目 check.ts",
       "dataOwnership": "安装后归项目所有；平台只保留来源、版本与 sha256 凭证",
       "installedIn": [],
       "sourceConsistent": true,
@@ -385,10 +330,10 @@
         "REGIONS / GEOMETRY / GEOMETRY_VARS / geometryValue",
         "appearance/look.css + appearance/appearance.json"
       ],
-      "install": "node platform/tools/copy-asset.ts platform/frontend/layouts/console --project projects/<project>",
-      "diff": "node platform/tools/copy-asset.ts --diff projects/<project> console",
-      "upgrade": "node platform/tools/copy-asset.ts --upgrade projects/<project> console",
-      "uninstall": "删除 projects/<project>/assets/console/ 并重跑项目 check.ts",
+      "install": "node platform/tools/copy-asset.ts platform/frontend/layouts/console --project <项目目录>",
+      "diff": "node platform/tools/copy-asset.ts --diff <项目目录> console",
+      "upgrade": "node platform/tools/copy-asset.ts --upgrade <项目目录> console",
+      "uninstall": "删除 <项目目录>/assets/console/ 并重跑项目 check.ts",
       "dataOwnership": "安装后归项目所有；平台只保留来源、版本与 sha256 凭证",
       "installedIn": [],
       "sourceConsistent": true,
@@ -414,10 +359,10 @@
         "data/theme.json + data/{palette,light,dark}/*.json",
         "appearance/theme.schema.json"
       ],
-      "install": "node platform/tools/copy-asset.ts platform/frontend/themes/standard-theme --project projects/<project>",
-      "diff": "node platform/tools/copy-asset.ts --diff projects/<project> standard-theme",
-      "upgrade": "node platform/tools/copy-asset.ts --upgrade projects/<project> standard-theme",
-      "uninstall": "删除 projects/<project>/assets/standard-theme/ 并重跑项目 check.ts",
+      "install": "node platform/tools/copy-asset.ts platform/frontend/themes/standard-theme --project <项目目录>",
+      "diff": "node platform/tools/copy-asset.ts --diff <项目目录> standard-theme",
+      "upgrade": "node platform/tools/copy-asset.ts --upgrade <项目目录> standard-theme",
+      "uninstall": "删除 <项目目录>/assets/standard-theme/ 并重跑项目 check.ts",
       "dataOwnership": "安装后归项目所有；平台只保留来源、版本与 sha256 凭证",
       "installedIn": [],
       "sourceConsistent": true,
@@ -443,48 +388,12 @@
         "toCssVariables(tokens): string",
         "data/primitives.json + data/semantic/*.json + appearance/tokens.css"
       ],
-      "install": "node platform/tools/copy-asset.ts platform/frontend/tokens/design-tokens --project projects/<project>",
-      "diff": "node platform/tools/copy-asset.ts --diff projects/<project> design-tokens",
-      "upgrade": "node platform/tools/copy-asset.ts --upgrade projects/<project> design-tokens",
-      "uninstall": "删除 projects/<project>/assets/design-tokens/ 并重跑项目 check.ts",
+      "install": "node platform/tools/copy-asset.ts platform/frontend/tokens/design-tokens --project <项目目录>",
+      "diff": "node platform/tools/copy-asset.ts --diff <项目目录> design-tokens",
+      "upgrade": "node platform/tools/copy-asset.ts --upgrade <项目目录> design-tokens",
+      "uninstall": "删除 <项目目录>/assets/design-tokens/ 并重跑项目 check.ts",
       "dataOwnership": "安装后归项目所有；平台只保留来源、版本与 sha256 凭证",
-      "installedIn": [
-        {
-          "project": "admin-demo",
-          "version": "0.1.1",
-          "date": "2026-12-27"
-        },
-        {
-          "project": "admin-scaffold",
-          "version": "0.1.1",
-          "date": "2026-12-27"
-        },
-        {
-          "project": "cockpit",
-          "version": "0.1.1",
-          "date": "2026-12-27"
-        },
-        {
-          "project": "console",
-          "version": "0.1.1",
-          "date": "2026-12-27"
-        },
-        {
-          "project": "cooladmin",
-          "version": "0.1.1",
-          "date": "2026-12-27"
-        },
-        {
-          "project": "crud-kit",
-          "version": "0.1.1",
-          "date": "2026-12-27"
-        },
-        {
-          "project": "storefront",
-          "version": "0.1.1",
-          "date": "2026-12-27"
-        }
-      ],
+      "installedIn": [],
       "sourceConsistent": true,
       "legacyAnchor": false
     },
@@ -506,10 +415,10 @@
         "compileSources(sources, options): CompiledFile[]",
         "rewriteSpecifiers(code, baseDir): string"
       ],
-      "install": "node platform/tools/copy-asset.ts platform/public/build-presets/ts-node --project projects/<project>",
-      "diff": "node platform/tools/copy-asset.ts --diff projects/<project> ts-node",
-      "upgrade": "node platform/tools/copy-asset.ts --upgrade projects/<project> ts-node",
-      "uninstall": "删除 projects/<project>/assets/ts-node/ 并重跑项目 check.ts",
+      "install": "node platform/tools/copy-asset.ts platform/public/build-presets/ts-node --project <项目目录>",
+      "diff": "node platform/tools/copy-asset.ts --diff <项目目录> ts-node",
+      "upgrade": "node platform/tools/copy-asset.ts --upgrade <项目目录> ts-node",
+      "uninstall": "删除 <项目目录>/assets/ts-node/ 并重跑项目 check.ts",
       "dataOwnership": "安装后归项目所有；平台只保留来源、版本与 sha256 凭证",
       "installedIn": [],
       "sourceConsistent": true,
@@ -534,10 +443,10 @@
         "data/error-codes.json + data/entity-id.schema.json + contract.json",
         "isValidEntityId / assertEntityId / isErrorCode / assertErrorCode"
       ],
-      "install": "node platform/tools/copy-asset.ts platform/public/contracts/shared-types --project projects/<project>",
-      "diff": "node platform/tools/copy-asset.ts --diff projects/<project> shared-types",
-      "upgrade": "node platform/tools/copy-asset.ts --upgrade projects/<project> shared-types",
-      "uninstall": "删除 projects/<project>/assets/shared-types/ 并重跑项目 check.ts",
+      "install": "node platform/tools/copy-asset.ts platform/public/contracts/shared-types --project <项目目录>",
+      "diff": "node platform/tools/copy-asset.ts --diff <项目目录> shared-types",
+      "upgrade": "node platform/tools/copy-asset.ts --upgrade <项目目录> shared-types",
+      "uninstall": "删除 <项目目录>/assets/shared-types/ 并重跑项目 check.ts",
       "dataOwnership": "安装后归项目所有；平台只保留来源、版本与 sha256 凭证",
       "installedIn": [],
       "sourceConsistent": true,
@@ -563,10 +472,10 @@
         "assertUninstallClean(files, capability): boolean",
         "defineStoreContractTests 约定（contract.d.ts）"
       ],
-      "install": "node platform/tools/copy-asset.ts platform/public/test-suites/contract-helpers --project projects/<project>",
-      "diff": "node platform/tools/copy-asset.ts --diff projects/<project> contract-helpers",
-      "upgrade": "node platform/tools/copy-asset.ts --upgrade projects/<project> contract-helpers",
-      "uninstall": "删除 projects/<project>/assets/contract-helpers/ 并重跑项目 check.ts",
+      "install": "node platform/tools/copy-asset.ts platform/public/test-suites/contract-helpers --project <项目目录>",
+      "diff": "node platform/tools/copy-asset.ts --diff <项目目录> contract-helpers",
+      "upgrade": "node platform/tools/copy-asset.ts --upgrade <项目目录> contract-helpers",
+      "uninstall": "删除 <项目目录>/assets/contract-helpers/ 并重跑项目 check.ts",
       "dataOwnership": "安装后归项目所有；平台只保留来源、版本与 sha256 凭证",
       "installedIn": [],
       "sourceConsistent": true,
@@ -592,48 +501,12 @@
         "loadGateDefinition(): 随包固定的准入定义",
         "loadGateManifest(): 随包固定的资产版本清单"
       ],
-      "install": "node platform/tools/copy-asset.ts platform/public/test-suites/project-gate --project projects/<project>",
-      "diff": "node platform/tools/copy-asset.ts --diff projects/<project> project-gate",
-      "upgrade": "node platform/tools/copy-asset.ts --upgrade projects/<project> project-gate",
-      "uninstall": "删除 projects/<project>/assets/project-gate/ 并重跑项目 check.ts",
+      "install": "node platform/tools/copy-asset.ts platform/public/test-suites/project-gate --project <项目目录>",
+      "diff": "node platform/tools/copy-asset.ts --diff <项目目录> project-gate",
+      "upgrade": "node platform/tools/copy-asset.ts --upgrade <项目目录> project-gate",
+      "uninstall": "删除 <项目目录>/assets/project-gate/ 并重跑项目 check.ts",
       "dataOwnership": "安装后归项目所有；平台只保留来源、版本与 sha256 凭证",
-      "installedIn": [
-        {
-          "project": "admin-demo",
-          "version": "0.1.3",
-          "date": "2026-12-27"
-        },
-        {
-          "project": "admin-scaffold",
-          "version": "0.1.3",
-          "date": "2026-12-27"
-        },
-        {
-          "project": "cockpit",
-          "version": "0.1.3",
-          "date": "2026-12-27"
-        },
-        {
-          "project": "console",
-          "version": "0.1.3",
-          "date": "2026-12-27"
-        },
-        {
-          "project": "cooladmin",
-          "version": "0.1.3",
-          "date": "2026-12-27"
-        },
-        {
-          "project": "crud-kit",
-          "version": "0.1.3",
-          "date": "2026-12-27"
-        },
-        {
-          "project": "storefront",
-          "version": "0.1.3",
-          "date": "2026-12-27"
-        }
-      ],
+      "installedIn": [],
       "sourceConsistent": true,
       "legacyAnchor": false
     }

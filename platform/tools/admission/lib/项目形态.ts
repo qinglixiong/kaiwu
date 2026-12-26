@@ -34,16 +34,6 @@ export function projectForm(dir: string, def: AdmissionDefinition = loadAdmissio
   return 'unknown';
 }
 
-/** 枚举仓库 projects/ 下的项目目录。 */
-export function projectDirs(repoRoot: string): string[] {
-  const dir = path.join(repoRoot, 'projects');
-  if (!isDir(dir)) return [];
-  return fs.readdirSync(dir, { withFileTypes: true })
-    .filter((e) => e.isDirectory() && !e.name.startsWith('.'))
-    .map((e) => path.join(dir, e.name))
-    .sort();
-}
-
 /** 新形态源码面目录：准入定义.json structure.projectSurface.faces（frontend/backend）。 */
 export function newFormSourceFaces(def: AdmissionDefinition = loadAdmissionDef()): string[] {
   return def.structure.projectSurface.faces;

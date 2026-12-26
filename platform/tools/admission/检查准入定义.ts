@@ -4,7 +4,7 @@
  *
  * 用法：
  *   node platform/tools/admission/检查准入定义.ts --self-test
- *   node platform/tools/admission/检查准入定义.ts --project examples/standalone
+ *   node platform/tools/admission/检查准入定义.ts --project <独立项目目录>
  *   node platform/tools/admission/检查准入定义.ts --asset platform/frontend/components/button
  *   node platform/tools/admission/检查准入定义.ts --bucket platform/frontend
  *

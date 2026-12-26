@@ -14,22 +14,17 @@ out/
 coverage/
 *.tsbuildinfo
 
-# 派生项目产物入库（可复现构建，门禁逐字节比对）；运行态状态文件除外
-!projects/console/out/
-!projects/console/out/**
-projects/console/out/status.json
-projects/console/out/version.json
-projects/console/out/publish.json
-
 # 本地环境与凭据
 .env
 .env.*
 !.env.example
 .local/
 
-# 统一装配运行态：交付产物、项目本地数据、用户运行数据（不进库；历史与源码由 Git 跟踪）
+# 运行态与交付产物（不进库；历史与源码由 Git 跟踪）
 output/
-projects/*/data/
+
+# 本机工作区登记（含本机路径，不提交；模板见 tooling/workspace/workspace.config.example.json）
+tooling/workspace/workspace.config.json
 
 # 本机 AI 工具运行记忆（不进 Git；上下文边界由根 AGENTS.md 约束）
 .workbuddy/

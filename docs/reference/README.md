@@ -7,12 +7,12 @@
 | 命令 | 用途 |
 |---|---|
 | `node kaiwu.ts product create --id <id> --title "<标题>" --out <仓库外路径> [--git-init]` | 创建独立产品 |
-| `node kaiwu.ts check [--fast\|--project <id>\|--files a,b]` | 局部质量门（L0/L1） |
+| `node kaiwu.ts check [--fast\|--project <id\|路径>\|--files a,b]` | 局部质量门（L0/L1） |
 | `node kaiwu.ts verify --integration` | 跨模块/契约集成检查（L2） |
 | `node kaiwu.ts verify --full` | 全量验证（L3） |
 | `node kaiwu.ts capability list\|status\|diff\|add\|upgrade\|uninstall` | 能力资产管理 |
 | `node kaiwu.ts context <项目>` | 查看项目上下文入口 |
-| `node kaiwu.ts build\|test <项目>` | 参考项目构建/测试 |
+| `node kaiwu.ts build\|test <项目>` | 独立项目（已登记 id 或目录）构建/测试 |
 
 完整帮助：`node kaiwu.ts --help`。
 
@@ -26,8 +26,7 @@
 | `platform/tools/` | 平台工程工具：产品生成、能力安装、资产目录、项目检查、统一门禁链 |
 | `templates/` | 创建独立产品使用的项目模板 |
 | `tooling/` | 仓库级生态工具：工作区、公共目录、登记模拟器、共享校验 |
-| `projects/` | 平台内参考/演示/验证项目，不是商业产品默认归属地 |
-| `examples/` | 独立产品与迁移样板 |
+| （仓库外）独立项目仓库 | 原 `projects/` 与 `examples/` 已拆为平台仓库之外的独立 Git 仓库，经 `tooling/workspace/workspace.config.json` 登记 |
 | `archive/` | 历史实现与旧结构只读归档 |
 
 完整说明见 [`仓库目录与模块职责.md`](../../platform/governance/architecture/仓库目录与模块职责.md)。

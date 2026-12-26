@@ -1,7 +1,0 @@
-{
-  "API_PREFIX": "/api",
-  "TODOS_PATH": "/api/todos",
-  "HEALTH_PATH": "/api/health",
-  "MAX_TITLE_LENGTH": 120,
-  "PAGE_TITLE": "开物 · 独立待办样板"
-}
