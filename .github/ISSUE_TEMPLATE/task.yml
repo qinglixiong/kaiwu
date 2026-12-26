@@ -46,6 +46,14 @@ body:
     validations:
       required: false
   - type: textarea
+    id: dag_package
+    attributes:
+      label: 关联的全局 DAG 工作包（可选）
+      description: 如果本任务属于现有 T1/T2/T3 等跨模块工作包，请填写 T#；普通原子任务留空。不要自行创建或复制 DAG 状态。
+      placeholder: T3；或留空
+    validations:
+      required: false
+  - type: textarea
     id: dependencies
     attributes:
       label: 依赖与关联任务
