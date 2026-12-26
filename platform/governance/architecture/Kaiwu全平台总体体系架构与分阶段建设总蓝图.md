@@ -130,13 +130,13 @@ Kaiwu 由以下十三个逻辑体系构成。它们是职责域，不等于十�
 | S06 Binding/Adapter | S04、S05；S09 的最小宿主/运行时兼容描述 | S07、S08、S12 |
 | S07 前端体验 | S04、S06、S09 的宿主/Profile 描述；S10 最小资产描述 | S02、S12、产品 |
 | S08 后端数据集成 | S04、S05、S06、S09 的运行环境描述；S10 最小资产描述 | S12、产品 |
-| S09 技术 Profile | S03、S04；S06 的宿主能力声明；S13 的验证接口 | S02、S03、S06、S07、S08、S12、S13 |
+| S09 技术 Profile / Technology Target | S03、S04；S06 的宿主能力声明；S13 的验证接口 | S02、S03、S06、S07、S08、S12、S13 |
 | S10 资产生命周期 | S03、S04、S09 稳定契约；S13 提供验证执行证据 | S02、S07、S08、S11、S12 |
 | S11 外部项目内化 | S03、S04、S05、S06、S07、S08、S10 | S05、S06、S07、S08、S10、S12 |
 | S12 AI 工程智能 | 各体系提供的权威事实、工具和授权策略 | 全部体系 |
-| S13 交付与运行 | S03 项目语义、S09 Profile、S10 交付契约及安全/测试策略 | 产品及平台自身 |
+| S13 交付与运行 / Execution Target | S03 项目语义、S09 Profile/Technology Target、S10 交付契约及安全/测试策略 | 产品及平台自身 |
 
-S12 是跨体系编排者，不拥有其他体系的业务规则；S03 是项目工程语义权威，不替代资产契约；S10 管理资产交付生命周期，不重新定义能力行为；S09 定义技术组合，不代替产品架构决策。
+S12 是跨体系编排者，不拥有其他体系的业务规则；S03 是项目工程语义权威，不替代资产契约；S10 管理资产交付生命周期，不重新定义能力行为；S09 定义技术 Profile/Technology Target，不代替产品架构决策；S13 管理实际 Execution/Deployment Target 实例及其 Evidence。Project Manifest 引用 S09 Target，Conformance/Evidence 绑定 S13 ExecutionTargetReference。
 
 ## 6. 统一概念模型与对象边界
 
@@ -522,7 +522,7 @@ main 受保护分支不得被绕过。PR 的 GitHub mergeable=true 只表示 Git
 
 ### Phase 1：统一 Project Model 与 Capability Contract（S03、S04）
 
-交付：kaiwu.project/1 Project Manifest、kaiwu.workspace/1 Workspace Manifest、Module/Package/Location/Dependency 图、S03 Engineering Facts Projection、kaiwu.capability-contract/1、Implementation/Binding/Adapter/Conformance 最小描述符；冻结 S09 Profile/Target、S10 Asset/Provenance、S13 Evidence 和 S12 Snapshot SourceRef 的最小互操作字段；Project Context Snapshot 明确归 S12，不在 S03 另建固定上下文文件。平台仓库自身成为首个 Project Model 消费者。
+交付：kaiwu.project/1 Project Manifest、kaiwu.workspace/1 Workspace Manifest、Module/Package/Location/Dependency 图、S03 Engineering Facts Projection、kaiwu.capability-contract/1、Implementation/Binding/Adapter/Conformance 最小描述符；冻结 S09 Profile/Technology Target、S10 Asset/Provenance、S13 ExecutionTarget/Evidence 和 S12 Snapshot SourceRef 的最小互操作字段；Project Context Snapshot 明确归 S12，不在 S03 另建固定上下文文件。平台仓库自身成为首个 Project Model 消费者。
 
 退出条件：AI 无需猜测即可识别 Project/Workspace/Module/Package、工程位置、依赖和公开契约；同一 Capability Contract 可被多个实现引用；实现版本与契约版本分离；至少三个不同工程形态真实消费者和一个跨语言一致性样例通过验证。
 
