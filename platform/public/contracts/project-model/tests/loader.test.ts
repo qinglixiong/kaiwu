@@ -46,6 +46,13 @@ test('loadProjectManifest reports a missing root and missing manifest distinctly
   assert.equal(rootResult.ok, false);
   if (!rootResult.ok) assert.equal(rootResult.diagnostics[0]?.code, 'PROJECT_ROOT_NOT_FOUND');
 
+  const parent = await createRoot();
+  const nonDirectoryRoot = path.join(parent, 'not-a-directory');
+  await fs.writeFile(nonDirectoryRoot, 'not a directory', 'utf8');
+  const nonDirectoryResult = await loadProjectManifest(nonDirectoryRoot);
+  assert.equal(nonDirectoryResult.ok, false);
+  if (!nonDirectoryResult.ok) assert.equal(nonDirectoryResult.diagnostics[0]?.code, 'PROJECT_ROOT_NOT_FOUND');
+
   const root = await createRoot();
   const manifestResult = await loadProjectManifest(root);
   assert.equal(manifestResult.ok, false);
