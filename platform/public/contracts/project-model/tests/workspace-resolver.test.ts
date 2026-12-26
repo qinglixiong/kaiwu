@@ -1,4 +1,5 @@
 import test from 'node:test';
+import type { TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -32,7 +33,7 @@ function project(projectId = workspace().members[0]!.ref.projectId): ProjectMani
   return { ...value, projectId };
 }
 
-async function createRoot(t: test.TestContext): Promise<string> {
+async function createRoot(t: TestContext): Promise<string> {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'kaiwu-workspace-'));
   t.after(async () => fs.rm(root, { recursive: true, force: true }));
   return root;
