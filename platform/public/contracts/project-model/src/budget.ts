@@ -1,7 +1,7 @@
 /**
  * Unified resolution limits for Project Model resolvers (Step 2C Locations and Step 2D Workspace).
- * Step 2C consumes the first four, Step 2D the last four; the two narrow views stay structural
- * subsets so existing callers keep compiling without adaptation.
+ * Step 2C consumes the Location limits and Step 2D the Workspace limits. A caller can pass this
+ * same superset object to both resolvers while sharing one BudgetUsage instance.
  */
 export interface ResolutionBudget {
   readonly maxFiles: number;
