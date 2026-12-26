@@ -189,6 +189,7 @@ export async function walkProjectLocation(
   counters: LocationWalkCounters,
   include: readonly PortableGlob[],
   exclude: readonly PortableGlob[],
+  excludedProjectRoots: readonly string[],
 ): Promise<{ location: ResolvedLocation; diagnostics: Diagnostic[] }> {
   const pointer = '/locations/' + locationIndex;
   const parsed = parseProjectRelativePath(location.path, location.kind === 'workspace-root');
@@ -267,6 +268,9 @@ export async function walkProjectLocation(
   if (!isPathWithin(projectRoot, realRoot)) {
     throw makeFailure('LOCATION_PATH_ESCAPE', pointer + '/path', 'Location 的真实路径必须位于 Project root 内。', location);
   }
+  if (excludedProjectRoots.some((excludedRoot) => isPathWithin(excludedRoot, realRoot))) {
+    throw makeFailure('LOCATION_EXCLUDED_ROOT', pointer + '/path', 'Location 根目录属于另一个已声明 Project，不能由当前 Project 扫描。', location);
+  }
   if (!rootStats.isFile() && !rootStats.isDirectory()) {
     throw makeFailure('LOCATION_PATH_NOT_FILE_OR_DIRECTORY', pointer + '/path', 'Location 必须指向普通文件或目录。', location);
   }
@@ -286,6 +290,7 @@ export async function walkProjectLocation(
     let stats: Awaited<ReturnType<typeof fs.stat>>;
     try {
       realFile = await fs.realpath(physicalPath);
+      if (excludedProjectRoots.some((excludedRoot) => isPathWithin(excludedRoot, realFile))) return;
       stats = await fs.stat(realFile);
     } catch {
       throw makeFailure('LOCATION_READ_FAILED', pointerForEntry, '无法检查已匹配的文件。', location);
@@ -350,6 +355,7 @@ export async function walkProjectLocation(
         } catch {
           throw makeFailure('LOCATION_BROKEN_SYMLINK', pointer, 'Location 中存在断开的符号链接。', location);
         }
+        if (excludedProjectRoots.some((excludedRoot) => isPathWithin(excludedRoot, realChild))) continue;
         if (!isPathWithin(projectRoot, realChild) || !isPathWithin(realRoot, realChild)) {
           throw makeFailure('LOCATION_SYMLINK_ESCAPE', pointer, '符号链接不能逃出 Project root 或所属 Location。', location);
         }
@@ -368,6 +374,7 @@ export async function walkProjectLocation(
           } catch {
             throw makeFailure('LOCATION_READ_FAILED', pointer, '无法解析目录的真实位置。', location);
           }
+          if (excludedProjectRoots.some((excludedRoot) => isPathWithin(excludedRoot, realChild))) continue;
           if (!isPathWithin(projectRoot, realChild) || !isPathWithin(realRoot, realChild)) {
             throw makeFailure('LOCATION_SYMLINK_ESCAPE', pointer, '目录真实路径不能逃出 Project root 或所属 Location。', location);
           }
