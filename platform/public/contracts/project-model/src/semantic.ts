@@ -48,6 +48,7 @@ function indexById<T>(
   items: readonly T[],
   getId: (item: T) => string,
   pointer: string,
+  idField: string,
   diagnostics: Diagnostic[],
 ): Map<string, T> {
   const index = new Map<string, T>();
@@ -57,7 +58,7 @@ function indexById<T>(
       addDiagnostic(
         diagnostics,
         'DUPLICATE_ENTITY_ID',
-        pointer + '/' + position,
+        pointer + '/' + position + '/' + idField,
         '同一实体集合中存在重复 ID。',
       );
       return;
@@ -87,6 +88,10 @@ function validateScope(
   diagnostics: Diagnostic[],
 ): void {
   if (scope === undefined || scope.kind === 'project') return;
+  if (scope.id === undefined) {
+    addDiagnostic(diagnostics, 'INVALID_SCOPE_REFERENCE', pointer + '/id', '非 Project 级 scope 必须指定实体 ID。');
+    return;
+  }
   if (scope.kind === 'module') {
     requireReference(indexes.modules, scope.id, pointer + '/id', diagnostics);
   } else if (scope.kind === 'package') {
@@ -123,14 +128,14 @@ export function validateProjectReferences(
 ): { indexes: ProjectSemanticIndexes; diagnostics: Diagnostic[] } {
   const diagnostics: Diagnostic[] = [];
   const indexes: ProjectSemanticIndexes = {
-    modules: indexById(manifest.modules, (item) => item.moduleId, '/modules', diagnostics),
-    packages: indexById(manifest.packages, (item) => item.packageId, '/packages', diagnostics),
-    locations: indexById(manifest.locations, (item) => item.locationId, '/locations', diagnostics),
-    profiles: indexById(manifest.profileRefs, (item) => item.refId, '/profileRefs', diagnostics),
-    targets: indexById(manifest.targetRefs, (item) => item.refId, '/targetRefs', diagnostics),
-    contracts: indexById(manifest.projectContracts, (item) => item.id, '/projectContracts', diagnostics),
-    capabilities: indexById(manifest.capabilityRefs, (item) => item.refId, '/capabilityRefs', diagnostics),
-    commands: indexById(manifest.commands, (item) => item.commandId, '/commands', diagnostics),
+    modules: indexById(manifest.modules, (item) => item.moduleId, '/modules', 'moduleId', diagnostics),
+    packages: indexById(manifest.packages, (item) => item.packageId, '/packages', 'packageId', diagnostics),
+    locations: indexById(manifest.locations, (item) => item.locationId, '/locations', 'locationId', diagnostics),
+    profiles: indexById(manifest.profileRefs, (item) => item.refId, '/profileRefs', 'refId', diagnostics),
+    targets: indexById(manifest.targetRefs, (item) => item.refId, '/targetRefs', 'refId', diagnostics),
+    contracts: indexById(manifest.projectContracts, (item) => item.id, '/projectContracts', 'id', diagnostics),
+    capabilities: indexById(manifest.capabilityRefs, (item) => item.refId, '/capabilityRefs', 'refId', diagnostics),
+    commands: indexById(manifest.commands, (item) => item.commandId, '/commands', 'commandId', diagnostics),
   };
 
   const dependencyIds = new Set<string>();
@@ -177,7 +182,10 @@ export function validateProjectReferences(
       if (item.kind === 'project-contract') {
         requireReference(indexes.contracts, item.id, pointer + '/publicInterfaces/' + index + '/id', diagnostics);
       } else {
-        requireReference(indexes.capabilities, item.refId, pointer + '/publicInterfaces/' + index + '/refId', diagnostics);
+        const capability = requireReference(indexes.capabilities, item.refId, pointer + '/publicInterfaces/' + index + '/refId', diagnostics);
+        if (capability !== undefined && capability.role !== 'provides') {
+          addDiagnostic(diagnostics, 'INVALID_CAPABILITY_ROLE', pointer + '/publicInterfaces/' + index + '/refId', '公开 Capability Interface 必须引用 role 为 provides 的 CapabilityReference。');
+        }
       }
     });
     module.dependencies.forEach((dependency, dependencyIndex) => {
@@ -185,7 +193,10 @@ export function validateProjectReferences(
       if (dependency.target.kind === 'module') {
         requireReference(indexes.modules, dependency.target.moduleId, edgePointer + '/target/moduleId', diagnostics);
       } else if (dependency.target.kind === 'capability') {
-        requireReference(indexes.capabilities, dependency.target.capabilityRefId, edgePointer + '/target/capabilityRefId', diagnostics);
+        const capability = requireReference(indexes.capabilities, dependency.target.capabilityRefId, edgePointer + '/target/capabilityRefId', diagnostics);
+        if (capability !== undefined && capability.role !== 'consumes') {
+          addDiagnostic(diagnostics, 'INVALID_CAPABILITY_ROLE', edgePointer + '/target/capabilityRefId', 'Capability dependency 必须引用 role 为 consumes 的 CapabilityReference。');
+        }
       } else if (dependency.target.kind === 'project-module' && dependency.target.projectId === manifest.projectId) {
         addDiagnostic(diagnostics, 'INVALID_DEPENDENCY_TARGET', edgePointer + '/target', '当前 Project 内部依赖必须使用 module target。');
       }
@@ -250,7 +261,14 @@ export function validateProjectReferences(
     validateScope(target.scope, '/targetRefs/' + index + '/scope', indexes, diagnostics);
   });
 
-  const environmentNames = new Set(manifest.environment.map((item) => item.name));
+  const environmentNames = new Set<string>();
+  manifest.environment.forEach((item, index) => {
+    if (environmentNames.has(item.name)) {
+      addDiagnostic(diagnostics, 'DUPLICATE_ENTITY_ID', '/environment/' + index + '/name', '环境变量名称必须唯一。');
+    } else {
+      environmentNames.add(item.name);
+    }
+  });
   manifest.commands.forEach((command, index) => {
     const pointer = '/commands/' + index;
     if (command.workingDirectoryLocationId !== undefined) {
@@ -278,8 +296,4 @@ export function validateProjectReferences(
     || compareText(a.message, b.message));
 
   return { indexes, diagnostics };
-}
-
-export function escapeProjectPointerToken(value: string): string {
-  return escapePointerToken(value);
 }
