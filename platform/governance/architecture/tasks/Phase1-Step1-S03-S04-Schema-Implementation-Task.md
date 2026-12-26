@@ -430,3 +430,30 @@ GitHub Actions：<https://github.com/qinglixiong/kaiwu/actions/runs/51945321896>
 - 尚未迁移 Project Gate、模板或既有消费者。
 - 尚未实现 Context Snapshot assembler、Execution Runner、Evidence Store。
 - 未合并 PR；本 Step 结束后停止，等待 ChatGPT 独立架构验收和 Step 2 指令。
+
+
+### 10.5 ChatGPT 独立架构验收结论
+
+验收基线：`e0a213e05a3cd7892f3a3d122757796916c1ce24`；PR Checks：`51945408635` 与 `51945416116`，均完整成功。
+
+**验收结论：通过（Step 1 范围内）。**
+
+验收依据：
+- S03 Project/Workspace、S04 Capability/Conformance 的 owner 边界明确；Shared 只承载 Diagnostic / SourceReference 公共结构。
+- S12 Snapshot 复用 Shared SourceReference；S13 拥有执行目标、EvidenceReference 和持久化 ConformanceResult；S04 只拥有符合性语义与判定规则。
+- Draft 2020-12 Schema 引用闭合；严格 Ajv 校验、正反向 fixtures、跨 Schema 引用和 FromSchema 类型推导均由 CI 验证。
+- Conformance Case 的 output/errorCode 互斥；EvidenceReference 的 passed 完整性与 incomplete/inconclusive 语义正确区分。
+- JSON Schema 是唯一手写结构事实源；生成文件有漂移门禁；公共类型入口不保留第二套手写定义。
+- 未改动旧 Project Gate、旧解析器、模板或既有消费者；未引入历史兼容和迁移桥接。
+
+**明确不属于本轮验收范围（不是遗漏）：**
+- Project Model parser、semantic validator、Project Graph。
+- Capability Contract semantic validator、运行时 Conformance Runner。
+- Project Context Snapshot assembler。
+- Execution Runner、Evidence Store。
+- Project Gate / 模板 / 既有消费者迁移。
+
+**后续控制：**
+- Step 1 关闭。
+- PR #35 继续保持 Draft 且不合并；是否转为 Ready、合并或继续施工由用户明确决定。
+- 不自动启动 Step 2；等待用户下一条指令。
