@@ -423,18 +423,19 @@ test('resolver attributes shared Project-root failures to every affected Workspa
   const root = await createRoot(t);
   const ws = workspace();
   const projectId = ws.members[0]!.ref.projectId;
-  ws.members = [
-    { memberId: 'package-a', ref: { kind: 'engineering-package', projectId, packageId: 'a' }, path: 'missing' },
-    { memberId: 'package-b', ref: { kind: 'engineering-package', projectId, packageId: 'b' }, path: 'missing' },
-  ];
+  ws.members = Array.from({ length: 12 }, (_, index) => ({
+    memberId: 'package-' + index,
+    ref: { kind: 'engineering-package' as const, projectId, packageId: 'package-' + index },
+    path: 'missing',
+  }));
   await writeJson(path.join(root, 'kaiwu.workspace.json'), ws);
   const result = await resolveWorkspace(root, budget);
   assert.equal(result.ok, false);
   if (!result.ok) {
     const memberDiagnostics = result.diagnostics.filter((item) => item.code === 'WORKSPACE_MEMBER_PATH_NOT_FOUND');
-    assert.deepEqual(memberDiagnostics.map((item) => [item.pointer, item.subjectRef]), [
-      ['/members/0/path', 'package-a'],
-      ['/members/1/path', 'package-b'],
-    ]);
+    assert.deepEqual(
+      memberDiagnostics.map((item) => [item.pointer, item.subjectRef]),
+      Array.from({ length: 12 }, (_, index) => ['/members/' + index + '/path', 'package-' + index]),
+    );
   }
 });
