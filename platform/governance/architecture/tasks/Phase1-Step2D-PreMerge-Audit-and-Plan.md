@@ -148,12 +148,42 @@ cacheKey = sha256(
 
 回滚：全部改动集中在 `project-model` 契约目录内，单提交可回退；2C 行为可通过不传 `exclusions`、不共享计数器回到现状。
 
-## 6. 待架构裁决
+## 6. 架构裁决（ChatGPT 首席架构师）
 
-1. 2C 增加可选第 4 参数 `exclusions` 是否获准（公共 API 加法变更）。
-2. D-02 采用"pointer + subjectRef 约定"、不改共享诊断 Schema，是否获准。
-3. D-03 引入超集 `ResolutionBudget` 并让 2C 保持窄类型兼容，是否获准。
-4. 2C 大小写冲突用例在大小写不敏感卷上无法成立：是否获准加"卷不敏感则显式 skip 并记录原因"的前置守卫（不放宽断言、不删除用例）。
+### D-01 嵌套 Project 资产隔离：批准
+- 2C `resolveProjectLocations` 增加可选第四参数 `options.excludedProjectRoots`；不传时保持原行为。
+- 输入必须是绝对路径且指向现存目录，由 2C 使用 realpath 规范化。
+- 仅排除当前 Project root 内部的其他 Project root（严格后代）；父 Project 不得因自身嵌套于另一个 Project 而被排除。
+- 普通目录、嵌套目录及符号链接目标命中排除根或其后代时整棵子树跳过，不产生诊断。
+- Location 自身根落入排除 Project 根时返回 error `LOCATION_EXCLUDED_ROOT`。
+- 排除只定义资产归属，不创建 Workspace member、不推断依赖、不改变 Module dependency。
+ 
+### D-02 诊断归属：批准，不扩展 Shared Diagnostic Schema
+- 成员级问题：`pointer` 精确指向 `/members/<index>/...`，`subjectRef` 使用对应 `memberId`。
+- Project 级问题：`pointer` 指向 Project Manifest 字段或 Workspace 中该 Project 的共享声明位置，`subjectRef` 使用 `projectId`。
+- Workspace root/Manifest 整体问题不伪造 memberId。
+- 同一 Project 多 Package members 时，成员级问题逐成员报告并按 memberIndex 排序；Project Manifest 结构/语义问题只报告一次。
+- 继续复用 Shared `Diagnostic`，不新增 `WorkspaceDiagnostic`。
+
+### D-03 统一预算：批准，采用共享 usage 上下文
+- 新增 `ResolutionBudget` 上限：`maxFiles`、`maxEntries`、`maxDepth`、`maxBytes`、`maxMembers`、`maxProjects`、`maxPathEntries`、`maxManifestBytes`。
+- 新增 `BudgetUsage` 计数：`files`、`entries`、`bytes`、`members`、`projects`、`pathEntries`、`manifestBytes`；深度按当前递归路径与 maxDepth 比较。
+- 上层只创建一次 usage 并向下传递同一引用；组合调用不得复制计数器或重新领取完整额度。
+- 独立 2C/2D 调用仍可使用窄预算并在内部创建 usage；组合调用可注入共享 usage。
+- `maxBytes` 只计 Location 纳入的普通文件；Manifest 字节由 `maxManifestBytes` 单独约束。
+- 所有计数在消耗前检查上限；超限失败且不返回部分结果。
+
+### D-04 Workspace Graph 缓存键：本轮暂缓
+- 当前没有缓存消费者或缓存存储。现在冻结 canonical serialization 会提前决定数组排序规则，可能错误改变有语义顺序数组的哈希。
+- 本轮不新增 cache-key 文件、哈希依赖或缓存 API。待 S12/S13 出现真实消费者及失效模型后再定义。
+
+### D-05 显式成员声明：维持
+- 只认 `kaiwu.workspace.json` 显式声明的 members；目录中存在 `kaiwu.project.json` 不会自动成为成员。
+- 增加回归测试锁定，不做目录发现。
+
+### D-06 文件系统大小写测试
+- 保留严格断言；仅在实测不支持同目录大小写区分的文件系统上显式 skip 并记录原因。
+- Linux CI 必须执行该用例，不得平台通用 skip。
 
 ## 7. 本阶段执行记录
 
