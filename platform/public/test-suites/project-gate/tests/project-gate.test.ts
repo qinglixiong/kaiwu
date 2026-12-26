@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { checkProjectDir, gateProfile, validateProjectContext } from '../src/admission.ts';
+import { checkProjectDir, gateProfile, validateProjectContext, PROJECT_DECLARATION_KINDS } from '../src/admission.ts';
 
 type Json = Record<string, any>;
 
@@ -690,4 +690,20 @@ test('kaiwu.project.json 主声明结构层：合法即身份一致并记 note�
     assert.equal(result.ok, false);
     assert.match(result.errors.join('；'), /kaiwu\.project\.json 的 kind 非法：monolith/);
   });
+});
+
+
+test('kaiwu.project.json kind enum remains identical to the authoritative Project Model schema', () => {
+  const schemaPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../contracts/project-model/schemas/project.schema.json');
+  const schema = JSON.parse(fs.readFileSync(schemaPath, 'utf8')) as { properties: { kind: { enum: string[] } } };
+  assert.deepEqual([...PROJECT_DECLARATION_KINDS], schema.properties.kind.enum);
+  for (const kind of schema.properties.kind.enum) {
+    withProject((config, root) => {
+      config.id = DEMO_PROJECT_ID;
+      write(root, 'project-context.json', validContext(DEMO_PROJECT_ID));
+      write(root, 'kaiwu.project.json', baseKaiwuProject({ kind }));
+    }, (_root, _config, result) => {
+      assert.equal(result.ok, true, `kind=${kind}: ${result.errors.join('；')}`);
+    });
+  }
 });
