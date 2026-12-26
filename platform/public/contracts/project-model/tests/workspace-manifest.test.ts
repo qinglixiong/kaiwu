@@ -70,8 +70,10 @@ test('Workspace analyzer rejects duplicate member IDs and package IDs', () => {
   const result = analyzeWorkspaceManifest(manifest);
   assert.equal(result.ok, false);
   if (!result.ok) {
-    assert.ok(result.diagnostics.some((item) => item.code === 'DUPLICATE_WORKSPACE_MEMBER_ID'));
-    assert.ok(result.diagnostics.some((item) => item.code === 'DUPLICATE_WORKSPACE_PACKAGE_MEMBER'));
+    assert.ok(result.diagnostics.some((item) => item.code === 'DUPLICATE_WORKSPACE_MEMBER_ID'
+      && item.pointer === '/members/1/memberId' && item.subjectRef === 'same'));
+    assert.ok(result.diagnostics.some((item) => item.code === 'DUPLICATE_WORKSPACE_PACKAGE_MEMBER'
+      && item.pointer === '/members/1/ref/packageId' && item.subjectRef === 'same'));
   }
 });
 
@@ -85,8 +87,10 @@ test('Workspace analyzer rejects mixed project and package membership and incons
   const result = analyzeWorkspaceManifest(manifest);
   assert.equal(result.ok, false);
   if (!result.ok) {
-    assert.ok(result.diagnostics.some((item) => item.code === 'INCONSISTENT_WORKSPACE_PROJECT_MEMBERSHIP'));
-    assert.ok(result.diagnostics.some((item) => item.code === 'INCONSISTENT_WORKSPACE_PROJECT_MEMBERSHIP' && item.pointer?.endsWith('/path')));
+    assert.ok(result.diagnostics.some((item) => item.code === 'INCONSISTENT_WORKSPACE_PROJECT_MEMBERSHIP'
+      && item.pointer === '/members/1' && item.subjectRef === 'one-package'));
+    assert.ok(result.diagnostics.some((item) => item.code === 'INCONSISTENT_WORKSPACE_PROJECT_MEMBERSHIP'
+      && item.pointer === '/members/1/path' && item.subjectRef === 'one-package'));
   }
 });
 
@@ -110,7 +114,8 @@ test('Workspace analyzer rejects different Project identities at the same path',
   ];
   const result = analyzeWorkspaceManifest(manifest);
   assert.equal(result.ok, false);
-  if (!result.ok) assert.ok(result.diagnostics.some((item) => item.code === 'DUPLICATE_WORKSPACE_PROJECT_PATH'));
+  if (!result.ok) assert.ok(result.diagnostics.some((item) => item.code === 'DUPLICATE_WORKSPACE_PROJECT_PATH'
+    && item.pointer === '/members/1/path' && item.subjectRef === 'two'));
 });
 
 test('Workspace analyzer requires one repository pin across repeated package members', () => {
@@ -122,7 +127,8 @@ test('Workspace analyzer requires one repository pin across repeated package mem
   ];
   const result = analyzeWorkspaceManifest(manifest);
   assert.equal(result.ok, false);
-  if (!result.ok) assert.ok(result.diagnostics.some((item) => item.code === 'WORKSPACE_REPOSITORY_PIN_CONFLICT'));
+  if (!result.ok) assert.ok(result.diagnostics.some((item) => item.code === 'WORKSPACE_REPOSITORY_PIN_CONFLICT'
+    && item.pointer === '/members/1/ref/repository' && item.subjectRef === 'two'));
 });
 
 
@@ -135,5 +141,6 @@ test('Workspace analyzer rejects duplicate full-Project members', () => {
   ];
   const result = analyzeWorkspaceManifest(manifest);
   assert.equal(result.ok, false);
-  if (!result.ok) assert.ok(result.diagnostics.some((item) => item.code === 'DUPLICATE_WORKSPACE_PROJECT_MEMBER'));
+  if (!result.ok) assert.ok(result.diagnostics.some((item) => item.code === 'DUPLICATE_WORKSPACE_PROJECT_MEMBER'
+    && item.pointer === '/members/1' && item.subjectRef === 'full-b'));
 });
