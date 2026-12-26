@@ -26,5 +26,6 @@ test('Capability Contract 与 Conformance Suite 结构性反向 fixtures 均被�
     'capability-contract/fixtures/invalid/capability-invalid-state-model.json',
     'capability-contract/fixtures/invalid/capability-invalid-effect-kind.json',
   ]) assert.equal(capability(readContractFixture(REPO, 'platform/public/contracts/' + file)), false, file);
-  assert.equal(suite(readContractFixture(REPO, 'platform/public/contracts/capability-contract/fixtures/invalid/conformance-suite-invalid-case.json')), false);
+  assert.equal(suite(readContractFixture(REPO, 'platform/public/contracts/capability-contract/fixtures/invalid/conformance-suite-invalid-case.json')), false, 'missing both output and error');
+  assert.equal(suite(readContractFixture(REPO, 'platform/public/contracts/capability-contract/fixtures/invalid/conformance-suite-output-and-error.json')), false, 'output and error are mutually exclusive');
 });
