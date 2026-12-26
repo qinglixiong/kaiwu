@@ -79,12 +79,12 @@ test('explicit --all fails instead of silently omitting a product without check.
 test('explicit --all runs the registered product check', () => {
   const f = fixture();
   try {
-    writeFileSync(path.join(f.project, 'check.ts'), "console.log('fixture product check passed');\\n", 'utf8');
+    writeFileSync(path.join(f.project, 'check.ts'), "console.log('fixture product check passed');\n", 'utf8');
     f.writeConfig([{ id: 'product/example', kind: 'product', path: f.project }]);
     const result = f.run('--all');
     assert.equal(result.status, 0, result.stderr || result.stdout);
     assert.match(result.stdout, /fixture product check passed/);
-    assert.match(result.stdout, /1\\/1 个项目/);
+    assert.match(result.stdout, /1\/1 个项目/);
   } finally {
     rmSync(f.root, { recursive: true, force: true });
   }
@@ -93,7 +93,7 @@ test('explicit --all runs the registered product check', () => {
 test('a failing product check propagates as a project-gate failure', () => {
   const f = fixture();
   try {
-    writeFileSync(path.join(f.project, 'check.ts'), "console.error('intentional fixture failure');\\nprocess.exit(7);\\n", 'utf8');
+    writeFileSync(path.join(f.project, 'check.ts'), "console.error('intentional fixture failure');\nprocess.exit(7);\n", 'utf8');
     f.writeConfig([{ id: 'product/example', kind: 'product', path: f.project }]);
     const result = f.run('--all');
     assert.equal(result.status, 1);
