@@ -16,6 +16,7 @@ test('本地/远端 Execution Target、Conformance Evidence 和 Conformance Resu
     assert.equal(executionTarget(readContractFixture(REPO, 'platform/public/contracts/execution-evidence/fixtures/valid/' + file)), true, file);
   }
   assert.equal(evidence(readContractFixture(REPO, 'platform/public/contracts/execution-evidence/fixtures/valid/evidence-conformance-passed.json')), true);
+  assert.equal(evidence(readContractFixture(REPO, 'platform/public/contracts/execution-evidence/fixtures/valid/evidence-incomplete.json')), true);
   assert.equal(result(readContractFixture(REPO, 'platform/public/contracts/execution-evidence/fixtures/valid/conformance-result-passed.json')), true);
 });
 
