@@ -34,8 +34,8 @@ test('S03/S04/S12/S13 根 Schema 均通过 Draft 2020-12 meta-validation 并可�
 });
 
 test('S03 Project 与 Workspace 最小正向 fixtures 通过', () => {
-  assert.equal(ajv.getSchema('urn:kaiwu:schema:project:1')!(local('../fixtures/project.valid.json')), true);
-  assert.equal(ajv.getSchema('urn:kaiwu:schema:workspace:1')!(local('../fixtures/workspace.valid.json')), true);
+  assert.equal(ajv.getSchema('urn:kaiwu:schema:project:1')!(local('fixtures/project.valid.json')), true);
+  assert.equal(ajv.getSchema('urn:kaiwu:schema:workspace:1')!(local('fixtures/workspace.valid.json')), true);
 });
 
 test('S04 Capability Contract 与 Conformance Suite 正向 fixtures 通过', () => {
@@ -46,7 +46,7 @@ test('S04 Capability Contract 与 Conformance Suite 正向 fixtures 通过', () 
 });
 
 test('S03/S04 结构 Schema 拒绝错误版本、UUID、额外字段、路径和行为枚举', () => {
-  const project = local('../fixtures/project.valid.json');
+  const project = local('fixtures/project.valid.json');
   const validateProject = ajv.getSchema('urn:kaiwu:schema:project:1')!;
   assert.equal(validateProject({ ...project, schema: 'kaiwu.product/3' }), false);
   assert.equal(validateProject({ ...project, projectId: '018f47b2-8d31-4a2c-8f10-4d5a6b7c8d90' }), false);
