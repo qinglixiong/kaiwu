@@ -1,5 +1,14 @@
 # S03 Step 2D 合并前事实审计与施工规划
 
+> **阅读须知：历史事实与本文件口径（终态补记）**
+>
+> - 原始审计基线 SHA：`4a1fde3`（PR #43 早期 head）。下方第 1 章起的事实明细、结论摘要、裁决与操作记录，描述的都是**该基线时**的事实，**不代表当前状态**，也不能当作对当前代码的断言。
+> - 当前终态摘要：D-01 嵌套项目目录隔离、D-02 成员级诊断归属、D-03 统一预算、D-05 显式成员声明、D-06 叠层 PR 门禁**均已实施**；D-04 内容寻址缓存键按架构裁决**暂缓**（无消费者，未新增 cache-key 实现与任何缓存）。
+> - 预算共享是**上层调用方的显式协调行为**：一次逻辑解析由调用方用 `createBudgetUsage()` 创建一个 `BudgetUsage`，并把这个同一引用显式传给参与该次解析的每个 Resolver 调用。两个 Resolver 之间不存在自动嵌套、自动传递或自动共享；不传 `usage` 时各自独立计数。契约原文见 `platform/public/contracts/project-model/README.md` 的 "Resolution contracts"。
+> - 失败语义分两层，不可混写：`consumeBudget` 的**单次扣减**具原子性——额度不足则拒绝且计数不推进；但**已成功的扣减即使后续 I/O 失败也不保证回滚**，同一 `usage` 上的重试从剩余额度继续，而不是重新领取满额。
+> - 上层 Location 编排（2D 解析后逐 Project 调用 2C）留给 S12/S13 的**实际消费者**设计，本阶段不新增编排函数、不新增公共 API。
+> - 下方原始审计与实施记录按要求保留原样，仅用于历史追溯；凡与当前代码冲突之处，以 `platform/public/contracts/project-model/src/` 与该包 `README.md` 为准。
+
 - 审计对象：`implementation/phase1-step2d-workspace-resolver-2026-12-26` @ `4a1fde3`（PR #43）
 - 审计方法：一次性工作区检查签出代码、读取 Schema 与实现、运行既有测试、通过 GitHub API 核对 PR 基线与 CI；不依据历史文档推断当前状态。
 - 本地基线环境：macOS，Node `22.23.2`，工作卷 APFS（经验证为大小写不敏感）。
