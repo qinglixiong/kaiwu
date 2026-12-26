@@ -1,0 +1,46 @@
+{
+  "schema": "kaiwu.project-context-snapshot/1",
+  "snapshotId": "snapshot-task-001",
+  "projectId": "018f47b2-8d31-7a2c-8f10-4d5a6b7c8d90",
+  "taskScopeRef": {
+    "taskId": "task-001",
+    "taskKind": "implementation",
+    "goal": "Implement S03/S04 schema contracts."
+  },
+  "revision": 1,
+  "generatedAt": "2026-12-26T12:00:00Z",
+  "assemblerVersion": "1.0.0",
+  "sourceRefs": [
+    {
+      "owner": "S03",
+      "entityRef": "project:018f47b2-8d31-7a2c-8f10-4d5a6b7c8d90",
+      "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "observedAt": "2026-12-26T12:00:00Z",
+      "sourceKind": "project-file"
+    }
+  ],
+  "intentRefs": [],
+  "decisionRefs": [],
+  "engineeringFactsRef": {
+    "projectId": "018f47b2-8d31-7a2c-8f10-4d5a6b7c8d90",
+    "manifestDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "projectionDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "capabilityContractRefs": [],
+  "profileRefs": [],
+  "assetRefs": [],
+  "taskPlanRef": "plan-001",
+  "acceptanceRefs": [],
+  "evidenceRefs": [],
+  "entries": [
+    {
+      "id": "task-entry",
+      "kind": "task",
+      "statement": "Implement schema contracts.",
+      "status": "in-progress",
+      "owner": "S12",
+      "source": "ai-generated",
+      "sourceRef": "task:task-001"
+    }
+  ]
+}
