@@ -151,3 +151,15 @@ test('claimTask：校验未认领 → 生成 t<N> 规范分支与 worktree → b
     fs.rmSync(parent, { recursive: true, force: true });
   }
 });
+
+test('未登记在 DAG 的 orphan claim 保持 claimed=true 且 done=false', () => {
+  const claims = claimsFromRefs(parseRefList(
+    'origin/feat/t99-orphan--workbuddy_deepseek-v4.1-flash--20261227-abc123\\x1f1111111\\x1f2026-12-27T02:10:00+08:00',
+  ));
+  const board = buildBoard([], claims);
+  assert.equal(board.tasks.length, 1);
+  assert.equal(board.tasks[0]?.task.status, 'orphan');
+  assert.equal(board.tasks[0]?.claimed, true);
+  assert.equal(board.tasks[0]?.done, false);
+  assert.deepEqual(board.free, []);
+});
