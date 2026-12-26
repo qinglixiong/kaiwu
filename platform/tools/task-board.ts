@@ -144,6 +144,8 @@ export interface BoardTask {
   claims: TaskClaim[];
   claimed: boolean;
   done: boolean;
+  blockedBy: string[];
+  state: 'claimed' | 'blocked' | 'free' | 'done';
 }
 
 export interface Board {
@@ -152,12 +154,45 @@ export interface Board {
   free: string[];
 }
 
+/** Extract every explicit T# reference from the dependency cell. */
+export function parseDependencyIds(value: string): string[] {
+  return [...new Set((value.match(/\bT\d+\b/gi) ?? []).map((id) => id.toUpperCase()))];
+}
+
+/** Validate every dependency reference and reject cycles before board rendering or claim side effects. */
+export function validateTaskDependencies(tasks: TaskEntry[]): Map<string, string[]> {
+  const known = new Set(tasks.map((task) => task.id));
+  const dependencies = new Map<string, string[]>();
+  for (const task of tasks) {
+    const ids = parseDependencyIds(task.dependency);
+    const missing = ids.filter((id) => !known.has(id));
+    if (missing.length) throw new Error(`${task.id} 依赖不存在的任务：${missing.join('、')}`);
+    dependencies.set(task.id, ids);
+  }
+  const visiting = new Set<string>();
+  const visited = new Set<string>();
+  const visit = (id: string, trail: string[]): void => {
+    if (visiting.has(id)) throw new Error(`任务依赖存在循环：${[...trail, id].join(' → ')}`);
+    if (visited.has(id)) return;
+    visiting.add(id);
+    for (const dependency of dependencies.get(id) ?? []) visit(dependency, [...trail, id]);
+    visiting.delete(id);
+    visited.add(id);
+  };
+  for (const id of dependencies.keys()) visit(id, []);
+  return dependencies;
+}
+
 export function buildBoard(tasks: TaskEntry[], claims: TaskClaim[]): Board {
+  const dependencies = validateTaskDependencies(tasks);
   const known = new Set(tasks.map((t) => t.id));
   const entries: BoardTask[] = tasks.map((task) => {
     const own = claims.filter((c) => c.taskId === task.id);
     const done = task.status === 'merged';
-    return { task, claims: own, claimed: done || own.length > 0, done };
+    const blockedBy = (dependencies.get(task.id) ?? []).filter((id) => tasks.find((candidate) => candidate.id === id)?.status !== 'merged');
+    const claimed = done || own.length > 0;
+    const state: BoardTask['state'] = done ? 'done' : blockedBy.length > 0 ? 'blocked' : claimed ? 'claimed' : 'free';
+    return { task, claims: own, claimed, done, blockedBy, state };
   });
   const orphanClaims = claims.filter((c) => !known.has(c.taskId));
   for (const orphan of orphanClaims) {
@@ -166,9 +201,11 @@ export function buildBoard(tasks: TaskEntry[], claims: TaskClaim[]): Board {
       claims: [orphan],
       claimed: true,
       done: false,
+      blockedBy: [],
+      state: 'claimed',
     });
   }
-  return { schema: TASK_BOARD_SCHEMA, tasks: entries, free: entries.filter((e) => !e.claimed).map((e) => e.task.id) };
+  return { schema: TASK_BOARD_SCHEMA, tasks: entries, free: entries.filter((e) => !e.claimed && e.blockedBy.length === 0).map((e) => e.task.id) };
 }
 
 export function formatBoard(board: Board, mainSha: string): string {
@@ -179,6 +216,9 @@ export function formatBoard(board: Board, mainSha: string): string {
     const sys = t.system ? `（${t.system}）` : '';
     if (entry.done) {
       lines.push(`✓ ${t.id} [merged]${sys} 已完成并并入 main${t.goal ? `：${t.goal}` : ''}`);
+    } else if (entry.blockedBy.length > 0) {
+      lines.push(`⊘ ${t.id} [blocked]${sys} 被依赖阻塞：${entry.blockedBy.join('、')}`);
+      if (t.goal) lines.push(`    ${t.goal}`);
     } else if (entry.claimed) {
       for (const c of entry.claims) {
         const when = c.lastCommitAt ? c.lastCommitAt.replace('T', ' ').slice(5, 16) : '';
@@ -232,7 +272,12 @@ export function claimTask(options: ClaimOptions): ClaimResult {
   const task = tasks.find((t) => t.id === taskId);
   if (!task) throw new Error(`DAG 中没有任务 ${taskId}（现有：${tasks.map((t) => t.id).join('、')}）`);
   const n = taskId.slice(1);
-  const existing = collectClaims(options.cwd).filter((c) => c.taskId === taskId);
+  const claims = collectClaims(options.cwd);
+  const boardEntry = buildBoard(tasks, claims).tasks.find((entry) => entry.task.id === taskId);
+  if (boardEntry?.blockedBy.length) {
+    throw new Error(`${taskId} 依赖尚未全部 merged：${boardEntry.blockedBy.join('、')}；先完成并合入依赖任务`);
+  }
+  const existing = claims.filter((c) => c.taskId === taskId);
   if (existing.length) {
     throw new Error(`${taskId} 已被认领：${existing.map((c) => `${c.branch}（${c.client}/${c.model}/${c.sessionShort}）`).join('、')}；运行 node kaiwu.ts task board 查看`);
   }
