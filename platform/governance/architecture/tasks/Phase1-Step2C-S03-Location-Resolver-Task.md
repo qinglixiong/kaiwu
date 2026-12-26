@@ -68,6 +68,7 @@ resolveProjectLocations(
 
 - API 只接受绝对 Project root；root 先 realpath 并确认目录。
 - budget 四项均由调用者显式提供：maxFiles/maxEntries/maxBytes 必须为正整数，maxDepth 为非负整数；不设置隐式无限默认值。
+- 调用开始时复制 Manifest 和 budget，后续调用者修改原对象不影响本次解析。
 - maxEntries 计数所有被枚举的目录项（包括目录、文件和 symlink）；maxFiles 计数最终选中的普通文件；maxBytes 计数最终选中文件的 stat.size 总和；maxDepth 以 Location root 为深度 0。
 - 任一预算耗尽返回 error Diagnostic，失败结果不得含 value；不得静默截断或返回 partial success。
 - Resolver 对 Manifest 做必要的结构/引用前置检查；不重复运行 Module dependency cycle 判定。输入对象保持不变。
@@ -141,6 +142,7 @@ resolveProjectLocations(
 - LOCATION_SYMLINK_CYCLE
 - LOCATION_SYMLINK_ALIAS
 - LOCATION_CASE_COLLISION
+- LOCATION_UNPORTABLE_ENTRY_NAME
 - LOCATION_RESOLUTION_BUDGET_EXCEEDED
 - ENTRYPOINT_NOT_FOUND
 - ENTRYPOINT_OUTSIDE_MODULE_LOCATIONS
