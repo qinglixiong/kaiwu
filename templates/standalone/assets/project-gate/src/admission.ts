@@ -7,8 +7,8 @@
  *    项目上下文与模板/资产 provenance；
  * 3) 兼容层：旧 kaiwu.product/1 与 kaiwu.project-config/1 以显式 legacy 模式只做安全与资产校验，
  *    不再执行固定目录名、深度、文件数或源码行数上限。
- * 4) 身份一致性：当项目存在 kaiwu.project.json（S03 kaiwu.project/1）时，校验其 projectId 与 product 声明 id 一致；
- *    0.3.0 起先落身份对齐，gate 仍以 kaiwu.product/2 为产品声明（完整切 S03 消费为后续批次）。
+ * 4) 主声明结构层：当项目存在 kaiwu.project.json（S03 kaiwu.project/1）时，按 S03 必填字段/未知字段/projectId UUIDv7/kind 枚举做结构校验，
+ *    并校验 projectId 与 product 声明 id 一致；gate 仍以 kaiwu.product/2 为产品声明（完整切 S03 消费为后续批次）。
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -23,6 +23,50 @@ export type {
   AssetManifest, AssetManifestEntry, Capability, CheckProjectDirOptions, GateAssetResult, GateProfile, GateProjectResult, ModuleDecl, Policy,
 } from './model.ts';
 export { gateProfile, loadGateDefinition, loadGateManifest, loadProductSchema } from './model.ts';
+
+const PROJECT_DECLARATION_REQUIRED = [
+  'schema', 'projectId', 'name', 'kind', 'modules', 'packages', 'locations', 'sourcePolicy',
+  'profileRefs', 'targetRefs', 'projectContracts', 'capabilityRefs', 'assetRefs', 'commands',
+  'environment', 'instructionRefs',
+] as const;
+const PROJECT_DECLARATION_OPTIONAL = ['description', 'repository', 'workspaceRef', 'metadata'] as const;
+const PROJECT_DECLARATION_KINDS = ['application', 'service', 'library', 'cli', 'platform', 'tooling'] as const;
+const UUID_V7_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+/** kaiwu.project.json（S03 kaiwu.project/1）的结构校验：必填字段、未知顶层字段、projectId UUIDv7、kind 枚举。 */
+function validateProjectDeclaration(raw: Json, errors: string[]): boolean {
+  let ok = true;
+  if (raw.schema !== 'kaiwu.project/1') {
+    errors.push(`kaiwu.project.json 的 schema 必须是 kaiwu.project/1：${String(raw.schema)}`);
+    return false;
+  }
+  const allowed = new Set<string>([...PROJECT_DECLARATION_REQUIRED, ...PROJECT_DECLARATION_OPTIONAL]);
+  for (const key of Object.keys(raw)) {
+    if (!allowed.has(key)) {
+      errors.push(`kaiwu.project.json 含未知顶层字段：${key}`);
+      ok = false;
+    }
+  }
+  for (const key of PROJECT_DECLARATION_REQUIRED) {
+    if (!(key in raw)) {
+      errors.push(`kaiwu.project.json 缺少必填字段：${key}`);
+      ok = false;
+    }
+  }
+  if (typeof raw.projectId !== 'string' || !UUID_V7_RE.test(raw.projectId)) {
+    errors.push('kaiwu.project.json 的 projectId 必须是 UUIDv7');
+    ok = false;
+  }
+  if (typeof raw.name !== 'string' || !raw.name.trim()) {
+    errors.push('kaiwu.project.json 的 name 必须是非空字符串');
+    ok = false;
+  }
+  if (typeof raw.kind !== 'string' || !(PROJECT_DECLARATION_KINDS as readonly string[]).includes(raw.kind)) {
+    errors.push(`kaiwu.project.json 的 kind 非法：${String(raw.kind)}（允许 ${PROJECT_DECLARATION_KINDS.join(' / ')}）`);
+    ok = false;
+  }
+  return ok;
+}
 
 export function checkProjectDir(dir: string, options: CheckProjectDirOptions = {}): GateProjectResult {
   const policy = options.policy ?? loadGateDefinition();
@@ -46,8 +90,7 @@ export function checkProjectDir(dir: string, options: CheckProjectDirOptions = {
   if (existsFile(kaiwuProjectFile)) {
     try {
       const raw = JSON.parse(fs.readFileSync(kaiwuProjectFile, 'utf8')) as Json;
-      if (raw.schema !== 'kaiwu.project/1') errors.push(`kaiwu.project.json 的 schema 必须是 kaiwu.project/1：${String(raw.schema)}`);
-      else projectDeclaration = raw;
+      if (validateProjectDeclaration(raw, errors)) projectDeclaration = raw;
     } catch {
       errors.push('kaiwu.project.json JSON 无效');
     }

@@ -602,21 +602,49 @@ test('生成物位于源码目录内允许（构建跳过），生成物等于�
 });
 
 
-test('kaiwu.project.json 身份一致性：一致通过并记 note；projectId 不一致或 schema/JSON 无效则拒绝', () => {
-  withProject((_config, root) => {
-    write(root, 'kaiwu.project.json', { schema: 'kaiwu.project/1', projectId: 'demo-product', name: 'Demo Product' });
+
+const DEMO_PROJECT_ID = '0193a0b7-4c21-7000-8000-0000000000e1';
+
+function baseKaiwuProject(overrides: Json = {}): Json {
+  return {
+    schema: 'kaiwu.project/1',
+    projectId: DEMO_PROJECT_ID,
+    name: 'Demo Product',
+    kind: 'service',
+    modules: [],
+    packages: [],
+    locations: [],
+    sourcePolicy: { languages: [{ languageRefId: 'typescript', language: 'TypeScript', moduleSystem: 'ESM', locationIds: [], extensions: ['.ts'] }] },
+    profileRefs: [],
+    targetRefs: [],
+    projectContracts: [],
+    capabilityRefs: [],
+    assetRefs: [],
+    commands: [],
+    environment: [],
+    instructionRefs: [],
+    ...overrides,
+  };
+}
+
+test('kaiwu.project.json 主声明结构层：合法即身份一致并记 note；结构/身份非法均拒绝', () => {
+  withProject((config, root) => {
+    config.id = DEMO_PROJECT_ID;
+    write(root, 'project-context.json', validContext(DEMO_PROJECT_ID));
+    write(root, 'kaiwu.project.json', baseKaiwuProject());
   }, (_root, _config, result) => {
     assert.equal(result.ok, true, result.errors.join('；'));
-    assert.equal(result.notes.some((n) => n.includes('kaiwu.project.json 身份一致（projectId=demo-product）')), true);
+    assert.equal(result.notes.some((n) => n.includes(`kaiwu.project.json 身份一致（projectId=${DEMO_PROJECT_ID}）`)), true);
   });
   withProject((_config, root) => {
-    write(root, 'kaiwu.project.json', { schema: 'kaiwu.project/1', projectId: 'other-project', name: 'Demo Product' });
+    write(root, 'kaiwu.project.json', baseKaiwuProject({ metadata: { 'kaiwu.product': { maturity: 'prototype' } } }));
+    write(root, 'project-context.json', validContext());
   }, (_root, _config, result) => {
     assert.equal(result.ok, false);
-    assert.match(result.errors.join('；'), /项目身份不一致：kaiwu\.project\.json projectId=other-project ≠ project\.config\.json id=demo-product/);
+    assert.match(result.errors.join('；'), /项目身份不一致/);
   });
   withProject((_config, root) => {
-    write(root, 'kaiwu.project.json', { schema: 'kaiwu.project/9', projectId: 'demo-product' });
+    write(root, 'kaiwu.project.json', { schema: 'kaiwu.project/9', projectId: DEMO_PROJECT_ID });
   }, (_root, _config, result) => {
     assert.equal(result.ok, false);
     assert.match(result.errors.join('；'), /kaiwu\.project\.json 的 schema 必须是 kaiwu\.project\/1/);
@@ -626,5 +654,39 @@ test('kaiwu.project.json 身份一致性：一致通过并记 note；projectId �
   }, (_root, _config, result) => {
     assert.equal(result.ok, false);
     assert.match(result.errors.join('；'), /kaiwu\.project\.json JSON 无效/);
+  });
+  withProject((config, root) => {
+    config.id = DEMO_PROJECT_ID;
+    write(root, 'project-context.json', validContext(DEMO_PROJECT_ID));
+    const manifest = baseKaiwuProject();
+    delete manifest.modules;
+    write(root, 'kaiwu.project.json', manifest);
+  }, (_root, _config, result) => {
+    assert.equal(result.ok, false);
+    assert.match(result.errors.join('；'), /kaiwu\.project\.json 缺少必填字段：modules/);
+  });
+  withProject((config, root) => {
+    config.id = DEMO_PROJECT_ID;
+    write(root, 'project-context.json', validContext(DEMO_PROJECT_ID));
+    write(root, 'kaiwu.project.json', baseKaiwuProject({ unknownField: true }));
+  }, (_root, _config, result) => {
+    assert.equal(result.ok, false);
+    assert.match(result.errors.join('；'), /kaiwu\.project\.json 含未知顶层字段：unknownField/);
+  });
+  withProject((config, root) => {
+    config.id = DEMO_PROJECT_ID;
+    write(root, 'project-context.json', validContext(DEMO_PROJECT_ID));
+    write(root, 'kaiwu.project.json', baseKaiwuProject({ projectId: 'not-uuid-v7' }));
+  }, (_root, _config, result) => {
+    assert.equal(result.ok, false);
+    assert.match(result.errors.join('；'), /projectId 必须是 UUIDv7/);
+  });
+  withProject((config, root) => {
+    config.id = DEMO_PROJECT_ID;
+    write(root, 'project-context.json', validContext(DEMO_PROJECT_ID));
+    write(root, 'kaiwu.project.json', baseKaiwuProject({ kind: 'monolith' }));
+  }, (_root, _config, result) => {
+    assert.equal(result.ok, false);
+    assert.match(result.errors.join('；'), /kaiwu\.project\.json 的 kind 非法：monolith/);
   });
 });

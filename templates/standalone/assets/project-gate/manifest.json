@@ -4,7 +4,7 @@
   "bucket": "public",
   "kind": "test-suites",
   "side": "public",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
     "checkProjectDir(dir, options?): { ok, errors, notes, assets, projectSide, projectSides, manifestSchema }",
@@ -12,7 +12,7 @@
     "loadGateDefinition() / loadGateManifest() / loadProductSchema()",
     "readProjectContext(root, relativePath) / validateProjectContext(value, expectedProjectId?)",
     "kaiwu.product/2 产品声明 Schema 与 kaiwu.project-context/1 项目上下文 Schema",
-    "kaiwu.project.json（S03 kaiwu.project/1）存在时的身份一致性校验（projectId 对齐 product 声明 id）"
+    "kaiwu.project.json（S03 kaiwu.project/1）结构校验（必填/未知字段/projectId UUIDv7/kind）与 projectId 对齐 product 声明 id"
   ],
   "dependencies": [],
   "thirdPartyDependencies": [],

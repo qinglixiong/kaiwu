@@ -1,10 +1,10 @@
 {
   "provenanceFormat": "kaiwu-copy-asset/1",
   "asset": "project-gate",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "date": "2026-12-27",
   "source": "platform/public/test-suites/project-gate",
-  "sha256": "5f28384c62a7e98acbb6d09e499ed60f1ad3be70da3c0d89bf3e2b2fde455075",
+  "sha256": "66b0cf6ea731bf548bf73ed063ed365174df791149b4352b34a0ed0b72cca03c",
   "side": "public",
   "bucket": "public",
   "kind": "test-suites",
