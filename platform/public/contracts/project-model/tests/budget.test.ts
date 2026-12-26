@@ -192,6 +192,7 @@ test('a shared usage object makes Workspace manifest bytes cumulative across run
   if (!repeated.ok) {
     assert.ok(repeated.diagnostics.some((item) => item.code === 'WORKSPACE_RESOLUTION_BUDGET_EXCEEDED'));
   }
+  assert.equal(usage.manifestBytes, consumed + 1 - 1);
 });
 
 test('a shared usage object makes member counts cumulative across runs', async (t) => {
@@ -210,6 +211,7 @@ test('a shared usage object makes member counts cumulative across runs', async (
   if (!repeated.ok) {
     assert.ok(repeated.diagnostics.some((item) => item.code === 'WORKSPACE_RESOLUTION_BUDGET_EXCEEDED'));
   }
+  assert.equal(usage.members, 1);
 });
 
 
@@ -226,12 +228,7 @@ test('one BudgetUsage object accounts for both Workspace manifests and Project L
 
   const usage = createBudgetUsage();
   const unified = unifiedBudget();
-  const workspaceResult = await resolveWorkspace(workspaceRoot, {
-    maxMembers: unified.maxMembers,
-    maxProjects: unified.maxProjects,
-    maxPathEntries: unified.maxPathEntries,
-    maxManifestBytes: unified.maxManifestBytes,
-  }, { usage });
+  const workspaceResult = await resolveWorkspace(workspaceRoot, unified, { usage });
   assert.equal(workspaceResult.ok, true);
   assert.ok(usage.members > 0);
   assert.ok(usage.projects > 0);
@@ -248,4 +245,72 @@ test('one BudgetUsage object accounts for both Workspace manifests and Project L
   assert.ok(usage.files > 0);
   assert.ok(usage.entries > 0);
   assert.ok(usage.bytes > 0);
+});
+
+
+test('Location byte and file counters do not advance when the next file exceeds either limit', async (t) => {
+  const first = await createRoot(t, 'kaiwu-budget-small-');
+  const second = await createRoot(t, 'kaiwu-budget-large-');
+  await writeFile(first, 'small.ts', 'x');
+  await writeFile(second, 'large.ts', 'oversized');
+  const usage = createBudgetUsage();
+  const manifest = manifestWithRootLocation(project());
+  const budget: LocationResolutionBudget = { ...locationBudget, maxFiles: 2, maxBytes: 2 };
+
+  const one = await resolveProjectLocations(first, manifest, budget, { usage });
+  const two = await resolveProjectLocations(second, manifest, budget, { usage });
+
+  assert.equal(one.ok, true);
+  assert.equal(two.ok, false);
+  assert.equal(usage.files, 1);
+  assert.equal(usage.bytes, 1);
+});
+
+test('one directory entry consumes one maxEntries unit, not two', async (t) => {
+  const root = await createRoot(t, 'kaiwu-budget-entry-');
+  await writeFile(root, 'only.ts', 'x');
+  const usage = createBudgetUsage();
+  const result = await resolveProjectLocations(
+    root,
+    manifestWithRootLocation(project()),
+    { ...locationBudget, maxEntries: 1 },
+    { usage },
+  );
+  assert.equal(result.ok, true);
+  assert.equal(usage.entries, 1);
+});
+
+test('Workspace path-entry counters remain within the limit after a failed repeated resolution', async (t) => {
+  const root = await createRoot(t, 'kaiwu-budget-path-');
+  const projectRoot = path.join(root, 'apps', 'app');
+  await fs.mkdir(projectRoot, { recursive: true });
+  const ws = workspace();
+  const projectId = ws.members[0]!.ref.projectId;
+  ws.members = [{ memberId: 'app', ref: { kind: 'project', projectId }, path: 'apps/app' }];
+  await writeFile(root, 'kaiwu.workspace.json', JSON.stringify(ws));
+  await writeFile(projectRoot, 'kaiwu.project.json', JSON.stringify(project(projectId)));
+  const usage = createBudgetUsage();
+  const budget: WorkspaceResolutionBudget = { ...workspaceBudget, maxPathEntries: 2 };
+
+  const first = await resolveWorkspace(root, budget, { usage });
+  const second = await resolveWorkspace(root, budget, { usage });
+
+  assert.equal(first.ok, true);
+  assert.equal(second.ok, false);
+  assert.equal(usage.pathEntries, 2);
+});
+
+test('resolvers snapshot the supplied BudgetUsage reference before asynchronous filesystem work', async (t) => {
+  const root = await createRoot(t, 'kaiwu-budget-snapshot-');
+  await writeFile(root, 'only.ts', 'x');
+  const firstUsage = createBudgetUsage();
+  const replacementUsage = createBudgetUsage();
+  const options = { usage: firstUsage };
+  const pending = resolveProjectLocations(root, manifestWithRootLocation(project()), locationBudget, options);
+  options.usage = replacementUsage;
+  const result = await pending;
+
+  assert.equal(result.ok, true);
+  assert.ok(firstUsage.files > 0);
+  assert.equal(replacementUsage.files, 0);
 });
