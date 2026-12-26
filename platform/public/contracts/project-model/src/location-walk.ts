@@ -70,6 +70,36 @@ function errorCode(error: unknown): string | undefined {
     : undefined;
 }
 
+async function readDirectoryNames(
+  directoryPath: string,
+  location: Location,
+  pointer: string,
+  budget: LocationWalkBudget,
+  counters: LocationWalkCounters,
+): Promise<string[]> {
+  let directory: Awaited<ReturnType<typeof fs.opendir>>;
+  try {
+    directory = await fs.opendir(directoryPath);
+  } catch {
+    throw makeFailure('LOCATION_READ_FAILED', pointer, '无法读取 Location 目录。', location);
+  }
+  const names: string[] = [];
+  try {
+    for await (const entry of directory) {
+      names.push(entry.name);
+    }
+  } catch (error) {
+    if (error instanceof WalkFailure) throw error;
+    throw makeFailure('LOCATION_READ_FAILED', pointer, '无法完整枚举 Location 目录。', location);
+  }
+  const collision = caseCollision(names);
+  if (collision !== undefined) {
+    throw makeFailure('LOCATION_CASE_COLLISION', pointer, '同一目录中存在仅大小写不同的名称。', location);
+  }
+  names.sort();
+  return names;
+}
+
 function caseCollision(names: readonly string[]): string | undefined {
   const seen = new Map<string, string>();
   for (const name of names) {
@@ -100,19 +130,12 @@ async function exactPath(
   segments: readonly string[],
   location: Location,
   pointer: string,
+  budget: LocationWalkBudget,
+  counters: LocationWalkCounters,
 ): Promise<string> {
   let current = projectRoot;
   for (let index = 0; index < segments.length; index += 1) {
-    let names: string[];
-    try {
-      names = await fs.readdir(current);
-    } catch {
-      throw makeFailure('LOCATION_READ_FAILED', pointer, '无法枚举 Location 路径的父目录。', location);
-    }
-    const collision = caseCollision(names);
-    if (collision !== undefined) {
-      throw makeFailure('LOCATION_CASE_COLLISION', pointer, '同一目录中存在仅大小写不同的名称。', location);
-    }
+    const names = await readDirectoryNames(current, location, pointer, budget, counters);
     const segment = segments[index]!;
     if (!names.includes(segment)) {
       if (names.some((name) => caseFoldPathSegment(name) === caseFoldPathSegment(segment))) {
@@ -179,7 +202,7 @@ export async function walkProjectLocation(
   const absolutePath = toNativePath(projectRoot, parsed.segments);
   let candidate: string;
   try {
-    candidate = await exactPath(projectRoot, parsed.segments, location, pointer + '/path');
+    candidate = await exactPath(projectRoot, parsed.segments, location, pointer + '/path', budget, counters);
   } catch (error) {
     if (errorCode(error) === 'ENOENT') {
       const severity = location.required ? 'error' : 'warning';
@@ -293,17 +316,7 @@ export async function walkProjectLocation(
     locationRelativeDirectory: string,
     depth: number,
   ): Promise<void> => {
-    let names: string[];
-    try {
-      names = await fs.readdir(realDirectory);
-    } catch {
-      throw makeFailure('LOCATION_READ_FAILED', pointer, '无法读取 Location 子目录。', location);
-    }
-    const collision = caseCollision(names);
-    if (collision !== undefined) {
-      throw makeFailure('LOCATION_CASE_COLLISION', pointer, '同一目录中存在仅大小写不同的名称。', location);
-    }
-    names.sort();
+    const names = await readDirectoryNames(realDirectory, location, pointer, budget, counters);
     for (const name of names) {
       if (name.includes(String.fromCharCode(92)) || name.includes(String.fromCharCode(0))) {
         throw makeFailure('LOCATION_UNPORTABLE_ENTRY_NAME', pointer, '文件名包含不能安全表示为跨平台 POSIX 路径的字符。', location);
