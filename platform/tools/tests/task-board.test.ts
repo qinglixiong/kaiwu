@@ -166,7 +166,7 @@ test('DAG dependencies gate free tasks, support multiple dependencies, and rejec
   assert.deepEqual(board.tasks.find((entry) => entry.task.id === 'T4')?.blockedBy, ['T2']);
   assert.equal(board.free.includes('T2'), true);
   assert.equal(board.free.includes('T3'), false);
-  assert.match(formatBoard(board, 'abcdef12'), /T3 \\[blocked\\].*T2/);
+  assert.ok(formatBoard(board, 'abcdef12').includes('⊘ T3 [blocked] 被依赖阻塞：T2'));
 
   assert.throws(() => buildBoard([
     { ...tasks[0]!, id: 'T1', dependency: 'T99' },
