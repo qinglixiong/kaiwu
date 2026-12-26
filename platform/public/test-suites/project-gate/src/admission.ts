@@ -307,9 +307,6 @@ export function checkProjectDir(dir: string, options: CheckProjectDirOptions = {
   }
   return { ok: errors.length === 0, dir: toPosix(root), projectSide, assets, notes, errors };
 }
-, 'i').test(name);
-  });
-}
 
 function validateManifest(root: string, manifest: ProductManifest, policy: Policy, errors: string[], notes: string[]): void {
   if (manifest.schema !== 'kaiwu.product/2') errors.push('project.config.json schema 必须为 kaiwu.product/2');
