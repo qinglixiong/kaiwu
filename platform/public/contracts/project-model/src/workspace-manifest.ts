@@ -123,7 +123,7 @@ export function analyzeWorkspaceManifest(value: unknown): Result<WorkspaceManife
     hasPackageMember: boolean;
     repository?: NonNullable<WorkspaceProjectMembership['repository']>;
   }>();
-  const projectPaths = new Map<string, { projectId: string; memberId: string }>();
+  const projectPaths = new Map<string, string>();
 
   manifest.members.forEach((member, index) => {
     const pointer = '/members/' + index;
@@ -238,8 +238,8 @@ export function analyzeWorkspaceManifest(value: unknown): Result<WorkspaceManife
   for (const [projectId, group] of groups) {
     const memberIndex = manifest.members.findIndex((member) => member.ref.projectId === projectId);
     const member = manifest.members[memberIndex]!;
-    const previous = projectPaths.get(group.path);
-    if (previous !== undefined && previous.projectId !== projectId) {
+    const previousProjectId = projectPaths.get(group.path);
+    if (previousProjectId !== undefined && previousProjectId !== projectId) {
       diagnostics.push({
         code: 'DUPLICATE_WORKSPACE_PROJECT_PATH',
         severity: 'error',
@@ -248,7 +248,7 @@ export function analyzeWorkspaceManifest(value: unknown): Result<WorkspaceManife
         subjectRef: member.memberId,
       });
     } else {
-      projectPaths.set(group.path, { projectId, memberId: member.memberId });
+      projectPaths.set(group.path, projectId);
     }
   }
 
