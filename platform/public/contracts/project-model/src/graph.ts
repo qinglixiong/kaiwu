@@ -29,6 +29,7 @@ interface InternalEdge {
   sourceModuleId: string;
   targetModuleId: string;
   dependencyId: string;
+  kind: Dependency['kind'];
   pointer: string;
   optional: boolean;
   contractRef?: NonNullable<Dependency['contractRef']>;
@@ -322,6 +323,7 @@ export function buildProjectGraph(
           sourceModuleId: module.moduleId,
           targetModuleId: dependency.target.moduleId,
           dependencyId: dependency.id,
+          kind: dependency.kind,
           pointer: '/modules/' + moduleIndex + '/dependencies/' + dependencyIndex,
           optional: dependency.optional,
           ...(dependency.contractRef === undefined ? {} : { contractRef: dependency.contractRef }),
@@ -331,10 +333,7 @@ export function buildProjectGraph(
   });
 
   const buildEdges = internalEdges.filter((edge) =>
-    ['compile', 'runtime', 'build'].includes(
-      manifest.modules.find((module) => module.moduleId === edge.sourceModuleId)!
-        .dependencies.find((dependency) => dependency.id === edge.dependencyId)!.kind,
-    ));
+    edge.kind === 'compile' || edge.kind === 'runtime' || edge.kind === 'build');
   const requiredBuildEdges = buildEdges.filter((edge) => !edge.optional);
   const allBuildCycles = appendCycleDiagnostics(
     diagnostics, 'DEPENDENCY_CYCLE', 'error', moduleIds, requiredBuildEdges,
@@ -356,16 +355,10 @@ export function buildProjectGraph(
     );
   }
 
-  const testEdges = internalEdges.filter((edge) => {
-    const module = manifest.modules.find((item) => item.moduleId === edge.sourceModuleId)!;
-    return module.dependencies.find((item) => item.id === edge.dependencyId)!.kind === 'test';
-  });
+  const testEdges = internalEdges.filter((edge) => edge.kind === 'test');
   appendCycleDiagnostics(diagnostics, 'TEST_DEPENDENCY_CYCLE', 'warning', moduleIds, testEdges);
 
-  const dataFlowEdges = internalEdges.filter((edge) => {
-    const module = manifest.modules.find((item) => item.moduleId === edge.sourceModuleId)!;
-    return module.dependencies.find((item) => item.id === edge.dependencyId)!.kind === 'data-flow';
-  });
+  const dataFlowEdges = internalEdges.filter((edge) => edge.kind === 'data-flow');
   for (const component of stronglyConnectedComponents(moduleIds, dataFlowEdges)) {
     if (!isCyclicComponent(component, dataFlowEdges)) continue;
     const members = new Set(component);
