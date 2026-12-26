@@ -13,7 +13,17 @@ export const CapabilityContractCommonSchema = {
       "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/identifier"
     },
     "jsonValue": {
-      "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/jsonValue"
+      "type": [
+        "string",
+        "number",
+        "boolean",
+        "null",
+        "array",
+        "object"
+      ],
+      "items": true,
+      "additionalProperties": true,
+      "description": "JSON-decoded value. Nested members are trusted to originate from JSON parsing; semantic canonicalization validates serializability."
     },
     "ruleRef": {
       "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/ruleRef"
