@@ -290,7 +290,8 @@
                 },
                 "required": [
                   "mode"
-                ]
+                ],
+                "type": "object"
               }
             },
             "required": [
@@ -307,7 +308,8 @@
                 "required": [
                   "keyScope",
                   "retentionSeconds"
-                ]
+                ],
+                "type": "object"
               }
             }
           }
