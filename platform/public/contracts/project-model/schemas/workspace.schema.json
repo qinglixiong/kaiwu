@@ -35,73 +35,22 @@
   },
   "$defs": {
     "uuidV7": {
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+      "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/uuidV7"
     },
     "identifier": {
-      "type": "string",
-      "minLength": 1,
-      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+      "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/identifier"
     },
     "gitCommit": {
-      "type": "string",
-      "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
+      "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/gitCommit"
     },
     "jsonValue": {
-      "anyOf": [
-        {
-          "type": [
-            "string",
-            "number",
-            "integer",
-            "boolean",
-            "null"
-          ]
-        },
-        {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/jsonValue"
-          }
-        },
-        {
-          "type": "object",
-          "additionalProperties": {
-            "$ref": "#/$defs/jsonValue"
-          }
-        }
-      ]
+      "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/jsonValue"
     },
     "namespacedMetadata": {
-      "type": "object",
-      "propertyNames": {
-        "pattern": "^[a-z0-9]+(?:[.-][a-z0-9-]+)*\\.[a-z0-9][a-z0-9.-]*$"
-      },
-      "additionalProperties": {
-        "type": "object",
-        "additionalProperties": {
-          "$ref": "#/$defs/jsonValue"
-        }
-      }
+      "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/namespacedMetadata"
     },
     "repository": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "canonicalUrl",
-        "commit"
-      ],
-      "properties": {
-        "canonicalUrl": {
-          "type": "string",
-          "format": "uri",
-          "pattern": "^https?://"
-        },
-        "commit": {
-          "$ref": "#/$defs/gitCommit"
-        }
-      }
+      "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/pinnedRepository"
     },
     "member": {
       "type": "object",
