@@ -406,9 +406,9 @@ Schema 文件由主执行 AI 单一写入；子代理只能做独立只读审计
 
 ### 10.3 最新已完成验证
 
-验证提交：`ed825bc52560510bdea0a1b0f14bc32745f5f7a4`
+验证提交：`e024302624b3589e8f61c953f78dfb8fb23a6a58`
 
-GitHub Actions：<https://github.com/qinglixiong/kaiwu/actions/runs/51945074694>
+GitHub Actions：<https://github.com/qinglixiong/kaiwu/actions/runs/51945210055>
 
 该提交的 PR Checks 全部通过：
 
@@ -421,7 +421,7 @@ GitHub Actions：<https://github.com/qinglixiong/kaiwu/actions/runs/51945074694>
 - PR 必需测试套件：183 tests passed，0 failed。
 - 统一质量门：10/10 项通过；密钥扫描、能力资产目录、准入、文档、类型检查、能力包自测、工具生态、模板、资源协议契约和声明式契约均通过。
 
-本次证据同步提交之后仍需对最新分支头重新运行 PR Checks；只有最新分支头也通过，才将 Step 1 标记为最终验收候选。
+本次任务书与 PR 说明同步之后仍需对最新分支头重新运行 PR Checks；只有最新分支头也通过，才将 Step 1 标记为最终验收候选。
 
 ### 10.4 明确未完成、不得误报
 
