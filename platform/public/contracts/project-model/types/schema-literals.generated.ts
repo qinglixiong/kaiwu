@@ -289,6 +289,365 @@ export const ProjectModelCommonSchema = {
     },
     "repository": {
       "$ref": "#/$defs/pinnedRepository"
+    },
+    "dependency": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "target",
+        "kind",
+        "optional",
+        "reason"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "target": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "moduleId"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "module"
+                },
+                "moduleId": {
+                  "$ref": "#/$defs/identifier"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "projectId",
+                "moduleId",
+                "repository"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "project-module"
+                },
+                "projectId": {
+                  "$ref": "#/$defs/uuidV7"
+                },
+                "moduleId": {
+                  "$ref": "#/$defs/identifier"
+                },
+                "repository": {
+                  "$ref": "#/$defs/pinnedRepository"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "ecosystem",
+                "name"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "external-package"
+                },
+                "ecosystem": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "version": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "capabilityRefId"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "capability"
+                },
+                "capabilityRefId": {
+                  "$ref": "#/$defs/identifier"
+                }
+              }
+            }
+          ]
+        },
+        "kind": {
+          "enum": [
+            "compile",
+            "runtime",
+            "build",
+            "test",
+            "peer",
+            "data-flow"
+          ]
+        },
+        "optional": {
+          "type": "boolean"
+        },
+        "contractRef": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "id"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "project-contract"
+                },
+                "id": {
+                  "$ref": "#/$defs/identifier"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "refId"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "capability-contract"
+                },
+                "refId": {
+                  "$ref": "#/$defs/identifier"
+                }
+              }
+            }
+          ]
+        },
+        "constraints": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "command": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "commandId",
+        "purpose",
+        "runnerRef",
+        "environmentRefs",
+        "required"
+      ],
+      "properties": {
+        "commandId": {
+          "$ref": "#/$defs/identifier"
+        },
+        "purpose": {
+          "enum": [
+            "dev",
+            "check",
+            "typecheck",
+            "test",
+            "build",
+            "start",
+            "package",
+            "deploy",
+            "other"
+          ]
+        },
+        "runnerRef": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "runnerId",
+            "runnerVersion"
+          ],
+          "properties": {
+            "runnerId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "runnerVersion": {
+              "$ref": "#/$defs/semver"
+            }
+          }
+        },
+        "workingDirectoryLocationId": {
+          "$ref": "#/$defs/identifier"
+        },
+        "argv": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "environmentRefs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "timeoutPolicyRef": {
+          "type": "string",
+          "minLength": 1
+        },
+        "requiredTargetRefId": {
+          "$ref": "#/$defs/identifier"
+        },
+        "required": {
+          "type": "boolean"
+        }
+      }
+    },
+    "environmentVariable": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "valueType",
+        "required",
+        "scope"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[A-Z_][A-Z0-9_]*$"
+        },
+        "valueType": {
+          "enum": [
+            "string",
+            "number",
+            "boolean",
+            "url",
+            "json",
+            "secret"
+          ]
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "scope": {
+          "enum": [
+            "build",
+            "test",
+            "runtime",
+            "deploy"
+          ]
+        },
+        "description": {
+          "type": "string"
+        },
+        "secretRefRequired": {
+          "type": "boolean"
+        }
+      }
+    },
+    "instructionReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "instructionId",
+        "locationId",
+        "scope",
+        "priority"
+      ],
+      "properties": {
+        "instructionId": {
+          "$ref": "#/$defs/identifier"
+        },
+        "locationId": {
+          "$ref": "#/$defs/identifier"
+        },
+        "scope": {
+          "enum": [
+            "project",
+            "module",
+            "package",
+            "command"
+          ]
+        },
+        "targetId": {
+          "$ref": "#/$defs/identifier"
+        },
+        "priority": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "projectId": {
+      "$ref": "#/$defs/uuidV7"
+    },
+    "workspaceId": {
+      "$ref": "#/$defs/uuidV7"
+    },
+    "moduleId": {
+      "$ref": "#/$defs/identifier"
+    },
+    "packageId": {
+      "$ref": "#/$defs/identifier"
+    },
+    "locationId": {
+      "$ref": "#/$defs/identifier"
+    },
+    "provenanceReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provenanceId",
+        "sourceDigest",
+        "sourceRevision",
+        "licenseRef"
+      ],
+      "properties": {
+        "provenanceId": {
+          "$ref": "#/$defs/identifier"
+        },
+        "sourceDigest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "sourceRevision": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/gitCommit"
+            },
+            {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            }
+          ]
+        },
+        "licenseRef": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
     }
   }
 } as const;
@@ -811,317 +1170,19 @@ export const ProjectSchema = {
       }
     },
     "dependency": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "id",
-        "target",
-        "kind",
-        "optional",
-        "reason"
-      ],
-      "properties": {
-        "id": {
-          "$ref": "#/$defs/identifier"
-        },
-        "target": {
-          "oneOf": [
-            {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "kind",
-                "moduleId"
-              ],
-              "properties": {
-                "kind": {
-                  "const": "module"
-                },
-                "moduleId": {
-                  "$ref": "#/$defs/identifier"
-                }
-              }
-            },
-            {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "kind",
-                "projectId",
-                "moduleId",
-                "repository"
-              ],
-              "properties": {
-                "kind": {
-                  "const": "project-module"
-                },
-                "projectId": {
-                  "$ref": "#/$defs/uuidV7"
-                },
-                "moduleId": {
-                  "$ref": "#/$defs/identifier"
-                },
-                "repository": {
-                  "$ref": "#/$defs/pinnedRepository"
-                }
-              }
-            },
-            {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "kind",
-                "ecosystem",
-                "name"
-              ],
-              "properties": {
-                "kind": {
-                  "const": "external-package"
-                },
-                "ecosystem": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "name": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "version": {
-                  "type": "string",
-                  "minLength": 1
-                }
-              }
-            },
-            {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "kind",
-                "capabilityRefId"
-              ],
-              "properties": {
-                "kind": {
-                  "const": "capability"
-                },
-                "capabilityRefId": {
-                  "$ref": "#/$defs/identifier"
-                }
-              }
-            }
-          ]
-        },
-        "kind": {
-          "enum": [
-            "compile",
-            "runtime",
-            "build",
-            "test",
-            "peer",
-            "data-flow"
-          ]
-        },
-        "optional": {
-          "type": "boolean"
-        },
-        "contractRef": {
-          "oneOf": [
-            {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "kind",
-                "id"
-              ],
-              "properties": {
-                "kind": {
-                  "const": "project-contract"
-                },
-                "id": {
-                  "$ref": "#/$defs/identifier"
-                }
-              }
-            },
-            {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "kind",
-                "refId"
-              ],
-              "properties": {
-                "kind": {
-                  "const": "capability-contract"
-                },
-                "refId": {
-                  "$ref": "#/$defs/identifier"
-                }
-              }
-            }
-          ]
-        },
-        "constraints": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "minLength": 1
-          }
-        },
-        "reason": {
-          "type": "string",
-          "minLength": 1
-        }
-      }
+      "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/dependency"
     },
     "pinnedRepository": {
       "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/pinnedRepository"
     },
     "command": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "commandId",
-        "purpose",
-        "runnerRef",
-        "environmentRefs",
-        "required"
-      ],
-      "properties": {
-        "commandId": {
-          "$ref": "#/$defs/identifier"
-        },
-        "purpose": {
-          "enum": [
-            "dev",
-            "check",
-            "typecheck",
-            "test",
-            "build",
-            "start",
-            "package",
-            "deploy",
-            "other"
-          ]
-        },
-        "runnerRef": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "runnerId",
-            "runnerVersion"
-          ],
-          "properties": {
-            "runnerId": {
-              "type": "string",
-              "minLength": 1
-            },
-            "runnerVersion": {
-              "$ref": "#/$defs/semver"
-            }
-          }
-        },
-        "workingDirectoryLocationId": {
-          "$ref": "#/$defs/identifier"
-        },
-        "argv": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "environmentRefs": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "minLength": 1
-          }
-        },
-        "timeoutPolicyRef": {
-          "type": "string",
-          "minLength": 1
-        },
-        "requiredTargetRefId": {
-          "$ref": "#/$defs/identifier"
-        },
-        "required": {
-          "type": "boolean"
-        }
-      }
+      "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/command"
     },
     "environmentVariable": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "name",
-        "valueType",
-        "required",
-        "scope"
-      ],
-      "properties": {
-        "name": {
-          "type": "string",
-          "pattern": "^[A-Z_][A-Z0-9_]*$"
-        },
-        "valueType": {
-          "enum": [
-            "string",
-            "number",
-            "boolean",
-            "url",
-            "json",
-            "secret"
-          ]
-        },
-        "required": {
-          "type": "boolean"
-        },
-        "scope": {
-          "enum": [
-            "build",
-            "test",
-            "runtime",
-            "deploy"
-          ]
-        },
-        "description": {
-          "type": "string"
-        },
-        "secretRefRequired": {
-          "type": "boolean"
-        }
-      }
+      "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/environmentVariable"
     },
     "instructionReference": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "instructionId",
-        "locationId",
-        "scope",
-        "priority"
-      ],
-      "properties": {
-        "instructionId": {
-          "$ref": "#/$defs/identifier"
-        },
-        "locationId": {
-          "$ref": "#/$defs/identifier"
-        },
-        "scope": {
-          "enum": [
-            "project",
-            "module",
-            "package",
-            "command"
-          ]
-        },
-        "targetId": {
-          "$ref": "#/$defs/identifier"
-        },
-        "priority": {
-          "type": "integer",
-          "minimum": 0
-        }
-      }
+      "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/instructionReference"
     }
   }
 } as const;
