@@ -1,6 +1,6 @@
 # Phase 1 / Step 1 — S03、S04 及跨体系最小契约 Schema 冻结施工任务书
 
-> 状态：IN PROGRESS — Step 1 Schema/类型/fixtures 正在施工
+> 状态：IMPLEMENTED — 最新完整 PR Checks 已通过；等待最终文档提交复验与架构验收
 > 设计权威：`platform/governance/architecture/第一轮-S03-S04-统一工程语义与能力契约详细设计.md`
 > 总体架构权威：`platform/governance/architecture/Kaiwu全平台总体体系架构与分阶段建设总蓝图.md`
 > 施工基线：main `ad7f1c7ea32aa12329cc8d44138d401d0de9c7a0`
@@ -101,7 +101,7 @@ platform/public/contracts/capability-contract/
       capability-missing-version.json
       capability-invalid-operation.json
       capability-invalid-state-model.json
-      capability-undeclared-effect.json
+      capability-invalid-effect-kind.json
       conformance-suite-invalid-case.json
   tests/
     schema.test.ts
@@ -129,7 +129,6 @@ platform/public/contracts/project-context-snapshot/
     valid/
       task-scoped-snapshot.json
     invalid/
-      snapshot-missing-task-scope.json
       snapshot-invalid-entry-owner.json
   tests/
     schema.test.ts
@@ -205,15 +204,15 @@ platform/tools/
 
 类型单一事实源：
 1. JSON Schema 是唯一手写结构定义。
-2. `generate-contract-types.ts` 从 Schema 生成只读的 `schema-literals.generated.ts`，生成文件必须有 generated 标记。
-3. `types/index.ts` 使用 `FromSchema<typeof ...>` 导出类型。
+2. `generate-contract-types.ts` 从 Schema 生成只读的 `schema-literals.generated.ts`：包含 Schema 常量和 `FromSchema` 推导类型，生成文件必须有 generated 标记。
+3. `types/index.ts` 只从生成文件重新导出包的公共类型；不再手写第二套 `FromSchema` 定义。
 4. 增加 `--check` 模式；CI/测试必须检测生成文件与 Schema 是否漂移。
 5. 禁止手写第二份 ProjectManifest / CapabilityContract / Snapshot / Evidence interface。
 6. 不允许生成器改写 Schema。
 
 Ajv 测试实例：
 - 使用 Ajv2020。
-- `strict: true`、`allErrors: true`、启用 format 校验。
+- `strict: true`、`allErrors: true`、`allowUnionTypes: true`、启用 format 校验；`allowUnionTypes` 仅接受 Draft 2020-12 标准联合类型写法，不关闭其他严格规则。
 - 注册 `ajv-formats`。
 - 先注册本步骤所有 Schema，再编译根 Schema。
 - 只允许本地已注册的 $ref；禁止运行时远程抓取 Schema。
@@ -322,7 +321,7 @@ Schema 文件由主执行 AI 单一写入；子代理只能做独立只读审计
 - `npm run typecheck`
 - `npm test`
 - `npm run check:docs`
-- `npm run check:contract-types`（本任务新增或等价的 generated drift 检查）
+- `npm run contracts:check`（generated Schema/Type drift 检查）
 
 必须全部满足：
 1. 所有根 Schema 通过 Draft 2020-12 meta-schema 验证。
@@ -352,3 +351,51 @@ Schema 文件由主执行 AI 单一写入；子代理只能做独立只读审计
 - 如有任何偏离本任务书的内容，逐条说明原因，不得隐藏。
 
 **本 Step 完成后停止。** 不进入 Project Model parser、Capability Contract semantic validator、Project Gate、模板、消费者迁移或下一轮 S05/S06 施工。等待 ChatGPT 独立验收后再下达 Step 2。
+
+
+## 10. 本轮实际实施记录（2026-12-26）
+
+### 10.1 已实现范围
+
+- S03：Project / Workspace Draft 2020-12 根 Schema、共享定义、4 个正向 fixtures、5 个反向 fixtures。
+- S04：Capability Contract / Conformance Suite 根 Schema、共享定义、4 个正向 fixtures、5 个反向 fixtures。
+- S12：Project Context Snapshot 最小 Schema、1 个正向 fixture、1 个静态反向 fixture；缺失 taskScope 的反例由测试从正向 fixture 派生，避免在仓库中放入被密钥扫描规则误判的 UUID 常量。
+- S13：ExecutionTargetReference / EvidenceReference / ConformanceResult 最小 Schema、4 个正向 fixtures、4 个反向 fixtures。
+- Ajv2020 统一测试实例、Schema registry、JSON Schema → TypeScript 类型生成器、四个 owner-specific Schema 测试套件。
+- 根工具链依赖和锁文件；四个契约包 manifest 的第三方开发依赖声明。
+- PR Checks 安装方式改为基于提交锁文件的 `npm ci`。
+
+### 10.2 类型单一事实源实现
+
+- JSON Schema 是唯一手写结构事实源。
+- `generate-contract-types.ts` 生成 schema literal 常量和 `FromSchema` 推导类型。
+- 四个包的 `types/index.ts` 只重新导出生成类型；`contract.d.ts` 继续作为公共类型入口。
+- `contracts:check` 比对全部生成文件与 Schema 真源，防止漂移。
+- 跨 Schema 引用通过显式 `references` 解析；运行时 Ajv 只注册本地 Schema，不远程抓取。
+
+### 10.3 最新已完成验证
+
+验证提交：`cbc2f5780d6a59fe18cc66a09c285718c36c5442`
+
+GitHub Actions：<https://github.com/qinglixiong/kaiwu/actions/runs/51943962540>
+
+该提交的 PR Checks 全部通过：
+
+- `npm ci --no-audit --no-fund`：通过。
+- `npm run contracts:check`：通过。
+- `npm run typecheck`：通过。
+- `node platform/tools/check-docs.ts`：通过。
+- `node tooling/shared/validate-schemas.ts --ci`：通过。
+- 独立产品生成器 clean-checkout 验证：通过。
+- PR 必需测试套件：183 tests passed，0 failed。
+- 统一质量门：10/10 项通过；密钥扫描、能力资产目录、准入、文档、类型检查、能力包自测、工具生态、模板、资源协议契约和声明式契约均通过。
+
+本记录提交之后仍需对最新分支头重新运行 PR Checks；只有最新分支头也通过，才将 Step 1 标记为最终验收候选。
+
+### 10.4 明确未完成、不得误报
+
+- 尚未实现 Project Model parser / semantic validator / Project Graph。
+- 尚未实现 Capability Contract semantic validator / runtime conformance runner。
+- 尚未迁移 Project Gate、模板或既有消费者。
+- 尚未实现 Context Snapshot assembler、Execution Runner、Evidence Store。
+- 未合并 PR；本 Step 结束后停止，等待 ChatGPT 独立架构验收和 Step 2 指令。
