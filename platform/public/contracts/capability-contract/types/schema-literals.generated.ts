@@ -299,6 +299,10 @@ export const CapabilityContractCommonSchema = {
           "then": {
             "properties": {
               "idempotency": {
+                "properties": {
+                  "keyScope": {},
+                  "retentionSeconds": {}
+                },
                 "required": [
                   "keyScope",
                   "retentionSeconds"
