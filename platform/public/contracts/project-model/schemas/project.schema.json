@@ -165,22 +165,16 @@
   },
   "$defs": {
     "uuidV7": {
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+      "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/uuidV7"
     },
     "gitCommit": {
-      "type": "string",
-      "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
+      "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/gitCommit"
     },
     "semver": {
-      "type": "string",
-      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?(?:\\+[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$"
+      "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/semver"
     },
     "identifier": {
-      "type": "string",
-      "minLength": 1,
-      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+      "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/identifier"
     },
     "posixRelativePath": {
       "type": "string",
@@ -188,257 +182,28 @@
       "pattern": "^(?!/)(?!.*\\\\)(?!.*(?:^|/)\\.\\.(?:/|$))(?:\\.|[A-Za-z0-9._@+-][A-Za-z0-9._@+/-]*)$"
     },
     "jsonValue": {
-      "anyOf": [
-        {
-          "type": [
-            "string",
-            "number",
-            "boolean",
-            "null"
-          ]
-        },
-        {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/jsonValue"
-          }
-        },
-        {
-          "type": "object",
-          "additionalProperties": {
-            "$ref": "#/$defs/jsonValue"
-          }
-        }
-      ]
+      "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/jsonValue"
     },
     "namespacedMetadata": {
-      "type": "object",
-      "propertyNames": {
-        "pattern": "^[a-z0-9]+(?:[.-][a-z0-9-]+)*\\.[a-z0-9][a-z0-9.-]*$"
-      },
-      "additionalProperties": {
-        "type": "object",
-        "additionalProperties": {
-          "$ref": "#/$defs/jsonValue"
-        }
-      }
+      "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/namespacedMetadata"
     },
     "scope": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "kind"
-      ],
-      "properties": {
-        "kind": {
-          "enum": [
-            "project",
-            "module",
-            "package",
-            "command"
-          ]
-        },
-        "id": {
-          "$ref": "#/$defs/identifier"
-        }
-      },
-      "allOf": [
-        {
-          "if": {
-            "properties": {
-              "kind": {
-                "const": "project"
-              }
-            },
-            "required": [
-              "kind"
-            ]
-          },
-          "then": {
-            "not": {
-              "required": [
-                "id"
-              ]
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "kind": {
-                "enum": [
-                  "module",
-                  "package",
-                  "command"
-                ]
-              }
-            },
-            "required": [
-              "kind"
-            ]
-          },
-          "then": {
-            "required": [
-              "id"
-            ]
-          }
-        }
-      ]
+      "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/scope"
     },
     "profileReference": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "refId",
-        "profileId",
-        "profileVersion"
-      ],
-      "properties": {
-        "refId": {
-          "$ref": "#/$defs/identifier"
-        },
-        "profileId": {
-          "type": "string",
-          "minLength": 1
-        },
-        "profileVersion": {
-          "$ref": "#/$defs/semver"
-        },
-        "scope": {
-          "$ref": "#/$defs/scope"
-        }
-      }
+      "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/profileReference"
     },
     "targetReference": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "refId",
-        "profileRefId",
-        "targetId",
-        "targetVersion"
-      ],
-      "properties": {
-        "refId": {
-          "$ref": "#/$defs/identifier"
-        },
-        "profileRefId": {
-          "$ref": "#/$defs/identifier"
-        },
-        "targetId": {
-          "type": "string",
-          "minLength": 1
-        },
-        "targetVersion": {
-          "$ref": "#/$defs/semver"
-        },
-        "scope": {
-          "$ref": "#/$defs/scope"
-        }
-      }
+      "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/targetReference"
     },
     "projectContract": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "id",
-        "type",
-        "locationId",
-        "version",
-        "owner",
-        "consumers"
-      ],
-      "properties": {
-        "id": {
-          "$ref": "#/$defs/identifier"
-        },
-        "type": {
-          "enum": [
-            "json-schema",
-            "typescript",
-            "openapi",
-            "asyncapi",
-            "protobuf",
-            "json",
-            "other"
-          ]
-        },
-        "locationId": {
-          "$ref": "#/$defs/identifier"
-        },
-        "version": {
-          "$ref": "#/$defs/semver"
-        },
-        "owner": {
-          "type": "string",
-          "minLength": 1
-        },
-        "consumers": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/identifier"
-          },
-          "uniqueItems": true
-        }
-      }
+      "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/projectContract"
     },
     "capabilityReference": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "refId",
-        "capabilityId",
-        "contractVersion",
-        "role"
-      ],
-      "properties": {
-        "refId": {
-          "$ref": "#/$defs/identifier"
-        },
-        "capabilityId": {
-          "type": "string",
-          "minLength": 1
-        },
-        "contractVersion": {
-          "$ref": "#/$defs/semver"
-        },
-        "role": {
-          "enum": [
-            "provides",
-            "consumes"
-          ]
-        }
-      }
+      "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/capabilityReference"
     },
     "assetReference": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "assetId",
-        "assetVersion",
-        "deliveryKind",
-        "provenanceRef"
-      ],
-      "properties": {
-        "assetId": {
-          "type": "string",
-          "minLength": 1
-        },
-        "assetVersion": {
-          "$ref": "#/$defs/semver"
-        },
-        "deliveryKind": {
-          "enum": [
-            "vendored-source",
-            "package",
-            "remote-service",
-            "reference-only"
-          ]
-        },
-        "provenanceRef": {
-          "$ref": "#/$defs/identifier"
-        }
-      }
+      "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/assetReference"
     },
     "location": {
       "type": "object",
@@ -913,22 +678,7 @@
       }
     },
     "pinnedRepository": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "canonicalUrl",
-        "commit"
-      ],
-      "properties": {
-        "canonicalUrl": {
-          "type": "string",
-          "format": "uri",
-          "pattern": "^https?://"
-        },
-        "commit": {
-          "$ref": "#/$defs/gitCommit"
-        }
-      }
+      "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/pinnedRepository"
     },
     "command": {
       "type": "object",
