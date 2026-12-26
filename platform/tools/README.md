@@ -25,6 +25,7 @@
 | 源码库存 | `audit-source-inventory.ts` | 只读统计源码和迁移库存 |
 | 状态快照 | `ops-snapshot.ts` | 生成某一提交/工作区的证据快照，不替代实时 Git 与 CI 状态 |
 | 工具自测 | `self-test.ts` | 工具链自检 |
+| 会话身份与隔离 worktree | `agent-session.ts`（经 `kaiwu.ts worktree new` / `kaiwu.ts session`） | 由执行 AI 声明软件/版本/模型/会话短码 → 生成规范分支名与独立 worktree，把一个 worktree 一个会话的清单写入 gitdir；门禁校验分支名与 `Agent-*` trailer 一致 |
 | 准入兼容实现 | `admission/*.ts` | 仍消费过渡期准入定义；不是目标架构的最终项目结构标准 |
 
 ## 常用命令

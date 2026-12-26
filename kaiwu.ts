@@ -27,6 +27,14 @@ function usage() {
     '  node kaiwu.ts verify --integration --async  异步投递，不阻塞开发（--drain 消费）',
     '  node kaiwu.ts verify --full             L3 全量：显式执行全部登记门禁（阶段性验收）',
     '',
+    '  【并行会话身份与隔离 worktree】',
+    '  node kaiwu.ts worktree new --type <feat|fix|docs|...> --topic <slug> [--base origin/main] [--dir <路径>]',
+    '      --client <软件> --client-version <版本可选> --model <模型> --session <会话标签可选>',
+    '      从当前身份生成规范分支与独立 worktree，并把会话清单写入该 worktree 的 gitdir',
+    '  node kaiwu.ts session init [--type <t> --topic <slug>] [--client ... --model ... --session ...]  # 为当前 worktree 登记/修正规范分支名',
+    '  node kaiwu.ts session show       打印当前 worktree 的执行会话身份行',
+    '  node kaiwu.ts session check      校验分支名与基线后提交的 Agent-* trailer（check-all 已包含）',
+    '',
     '  【项目与能力资产】',
     '  node kaiwu.ts product create --id <id> --title "<标题>" --out <独立产品目录> [--git-init]',
     '  node kaiwu.ts create <id> --title "<标题>" --out <目录> [--no-verify]  # 兼容入口：在平台仓库之外生成最小样板',
@@ -130,6 +138,17 @@ function main(argv: string[] = process.argv.slice(2)): number | null {
     console.log(`[kaiwu contract check] ${result.ok ? '通过' : '失败'}：${result.files?.join('、') || ''}`);
     for (const problem of result.problems) console.log(`  - ${problem}`);
     return result.ok ? 0 : 1;
+  }
+  if (command === 'session') {
+    const script = path.join(repoRoot, 'platform/tools/agent-session.ts');
+    const result = spawnSync(process.execPath, [script, ...rest], { cwd: process.cwd(), encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+    return finish(result, 'session');
+  }
+  if (command === 'worktree') {
+    if (rest[0] !== 'new') throw new Error('用法：node kaiwu.ts worktree new --type <t> --topic <slug> [--base origin/main] [--dir <path>] [--client .. --model ..]');
+    const script = path.join(repoRoot, 'platform/tools/agent-session.ts');
+    const result = spawnSync(process.execPath, [script, 'worktree-new', ...rest.slice(1)], { cwd: process.cwd(), encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+    return finish(result, 'worktree new');
   }
   if (command === 'capability') {
     const sub = rest[0];

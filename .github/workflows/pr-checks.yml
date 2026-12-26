@@ -77,5 +77,10 @@ jobs:
           tooling/public-catalog/tests/public-catalog.test.ts
           tooling/registration-simulator/tests/registration-simulator.test.ts
 
+      - name: 会话身份（PR 分支名与提交 Agent-* trailer）
+        env:
+          KAIWU_IDENTITY_STRICT: ${{ vars.KAIWU_IDENTITY_STRICT || '0' }}
+        run: node platform/tools/agent-session.ts check --ci
+
       - name: 统一质量门（L1 默认）
         run: node platform/tools/check-all.ts
