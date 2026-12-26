@@ -17,18 +17,27 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import {
-  derived as deriveAdmission,
-  loadDefinition as loadAdmissionDefinition,
-  loadManifest as loadAdmissionManifest,
-} from './admission/检查准入定义.ts';
-import type { AssetManifest, Derived, ManifestEntry } from './admission/lib/准入类型.ts';
+interface ManifestEntry {
+  asset: string;
+  version?: string;
+  semver: string;
+  date?: string;
+  source: string;
+  side?: string;
+  contractSurface?: boolean;
+  removable?: boolean;
+}
+interface AssetManifest {
+  resolution?: { unknownVersionNote?: string };
+  entries: ManifestEntry[];
+}
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_MANIFEST = path.resolve(HERE, '../governance/standards/资产版本清单.json');
-const ADMISSION: Derived = deriveAdmission(loadAdmissionDefinition());
-export const UNKNOWN_VERSION = ADMISSION.unknownVersion;
-export const loadAssetManifest = (manifestPath = DEFAULT_MANIFEST): AssetManifest => loadAdmissionManifest(manifestPath);
+const SEMVER_RE = /^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$/;
+const UNKNOWN_VERSION_NOTE = '按清单补齐';
+export const UNKNOWN_VERSION = 'unknown';
+export const loadAssetManifest = (manifestPath = DEFAULT_MANIFEST): AssetManifest => JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as AssetManifest;
 export const PROVENANCE_FILE = '.provenance.json';
 export const SIDES = ['frontend', 'backend', 'public'];
 export type Side = 'frontend' | 'backend' | 'public';
@@ -415,10 +424,10 @@ export function resolveVersionFromManifest(asset: string, source: string, manife
     };
   }
   const semver = String(entry.semver ?? entry.version ?? '');
-  if (!ADMISSION.semverRe.test(semver)) {
+  if (!SEMVER_RE.test(semver)) {
     return { version: UNKNOWN_VERSION, hit: entry, note: '', error: `清单 semver 非合法 SemVer：${semver}`, admissionPass: false };
   }
-  const noteFormat = manifest?.resolution?.unknownVersionNote ?? ADMISSION.unknownVersionNote;
+  const noteFormat = manifest?.resolution?.unknownVersionNote ?? UNKNOWN_VERSION_NOTE;
   return {
     version: semver,
     hit: entry,
@@ -431,7 +440,7 @@ export function resolveVersionFromManifest(asset: string, source: string, manife
 /** 纯函数：准入三条件中的「版本化存在 / 契约面」判定（可退出由实际卸载测试给出） */
 export function assessAdmission(fileList: Array<string | { relPath: string }>, version: string): AdmissionAssessment {
   const relPaths = fileList.map((f) => toPosix(typeof f === 'string' ? f : f.relPath));
-  const versioned = version !== UNKNOWN_VERSION && ADMISSION.semverRe.test(String(version));
+  const versioned = version !== UNKNOWN_VERSION && SEMVER_RE.test(String(version));
   const contractSurface = relPaths.some((p) => CONTRACT_PATTERNS.some((re) => re.test(p)));
   const contractTests = relPaths.filter((p) => /\.test\.(mjs|js|ts)$/.test(p));
   const hints: string[] = [];
@@ -1293,7 +1302,7 @@ export function parseArgs(argv: string[]): CopyAssetArgs {
 
 export function main(argv: string[] = process.argv.slice(2)): number {
   const args = parseArgs(argv);
-  const manifest = args.manifest ? loadAdmissionManifest(path.resolve(args.manifest)) : undefined;
+  const manifest = args.manifest ? loadAssetManifest(path.resolve(args.manifest)) : undefined;
   if (args['self-test']) {
     const r = runSelfTest();
     return r.failed ? 1 : 0;
