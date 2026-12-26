@@ -1,0 +1,19 @@
+{
+  "schema": "kaiwu.capability-manifest/1",
+  "capability": "project-model",
+  "bucket": "public",
+  "kind": "contracts",
+  "side": "public",
+  "version": "0.1.0",
+  "contractSurface": "schemas/project.schema.json",
+  "publicSurface": [
+    "kaiwu.project/1",
+    "kaiwu.workspace/1",
+    "S03 Project/Workspace JSON Schema"
+  ],
+  "dependencies": [],
+  "thirdPartyDependencies": [
+    "ajv@8.17.1",
+    "ajv-formats@3.0.1"
+  ]
+}
