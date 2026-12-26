@@ -364,3 +364,28 @@ test('resolver leaves a frozen Manifest unchanged', async () => {
   assert.equal(result.ok, true);
   assert.equal(Object.isFrozen(manifest), true);
 });
+
+
+test('resolver snapshots the Manifest and caller budget before asynchronous filesystem work', async () => {
+  const root = await createRoot();
+  await writeFile(root, 'src/index.ts');
+  const manifest = baseManifest();
+  manifest.locations = [directoryLocation('src', 'src')];
+  const mutableBudget = { ...budget };
+  const pending = resolveProjectLocations(root, manifest, mutableBudget);
+  manifest.locations[0] = directoryLocation('src', 'missing-after-call');
+  mutableBudget.maxFiles = 0;
+  const result = await pending;
+  assert.equal(result.ok, true);
+  if (result.ok) assert.deepEqual(result.value.locations[0]?.files.map((file) => file.relativePath), ['src/index.ts']);
+});
+
+test('resolver rejects file names containing POSIX backslash separators for cross-platform safety', { skip: process.platform === 'win32' }, async () => {
+  const root = await createRoot();
+  await writeFile(root, 'src/file\\name.ts');
+  const manifest = baseManifest();
+  manifest.locations = [directoryLocation('src', 'src')];
+  const result = await resolveProjectLocations(root, manifest, budget);
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.ok(result.diagnostics.some((item) => item.code === 'LOCATION_UNPORTABLE_ENTRY_NAME'));
+});
