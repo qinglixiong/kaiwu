@@ -1,48 +1,35 @@
 # Kaiwu 治理与知识入口
 
-> 状态：active / 平台治理目录唯一导航入口
-> 定位：承载架构决策、现行标准、AI 上下文、流程、Skills、证据与历史归档，不参与产品运行时。
-> 维护：本页只导航，不复制规则正文；规范正文以各 owner 文档为准。
+本目录只保存平台当前有效的架构知识、工程标准、决策记录和按需 AI 专业知识。它不参与产品运行时。
 
-## 1. 先读什么
+## 当前权威
 
-| 任务 | 入口 |
+- [目标架构](architecture/最终顶层架构定稿与完整施工总令.md)：Kaiwu 的目标、系统边界、架构原则和 AI 协作模型。
+- [架构索引](architecture/架构与治理索引.md)：按主题找到唯一 owner。
+- [目录职责地图](architecture/仓库目录与模块职责.md)：平台仓库的简要地图；真实实现优先于静态目录描述。
+- [ADR 索引](decisions/README.md)：重大决策及其历史关系。
+- [工程标准](standards/README.md)：可复用的工程约束。
+- [文档规范](standards/文档规范.md)：文档创建、维护和退出规则。
+- [AI 上下文路由](ai/加载协议.md)：任务如何选择最小必要上下文。
+- [研发流程](workflows/统一AI研发施工验证与交付流程目标版.md)：风险相称的实施、验证和交付闭环。
+- [Skills](skills/README.md)：仅在专业任务需要时加载。
+
+## 目录职责
+
+| 目录 | 职责 |
 |---|---|
-| 仓库协作、授权与安全边界 | 根目录 [`AGENTS.md`](../../AGENTS.md) |
-| 平台职责与模块设计规则 | [`platform/AGENTS.md`](../AGENTS.md) |
-| 顶层架构总纲 | [`最终顶层架构定稿与完整施工总令.md`](./architecture/最终顶层架构定稿与完整施工总令.md) |
-| 架构、标准、ADR 唯一导航 | [`架构与治理索引.md`](./architecture/架构与治理索引.md) |
-| 目录与模块职责地图 | [`仓库目录与模块职责.md`](./architecture/仓库目录与模块职责.md) |
-| 当前 ADR 索引 | [`decisions/README.md`](./decisions/README.md) |
-| TypeScript / ESM 与模块边界标准 | [`TypeScript优先语言体系与目录模块边界目标标准.md`](./standards/TypeScript优先语言体系与目录模块边界目标标准.md) |
-| AI 研发施工、验证与交付流程 | [`统一AI研发施工验证与交付流程目标版.md`](./workflows/统一AI研发施工验证与交付流程目标版.md) |
-| AI 上下文加载与冲突处理 | [`加载协议.md`](./ai/加载协议.md) |
-| 文档分类、命名与维护规则 | [`文档规范.md`](./standards/文档规范.md) |
-| Skills 目录 | [`skills/README.md`](./skills/README.md) |
-| 使用者文档入口 | [`docs/README.md`](../../docs/README.md) |
+| `architecture/` | 当前架构和目录地图 |
+| `standards/` | 长期工程规则 |
+| `decisions/` | ADR 决策记录 |
+| `ai/`、`workflows/` | AI 上下文路由与最小研发闭环 |
+| `skills/` | 按需专业知识 |
+| `evidence/` | 有追溯价值的事实证据 |
+| `archive/` | 历史规则、旧设计和历史资料 |
 
-## 2. 目录职责
+## 维护原则
 
-| 路径 | 当前职责 | 说明 |
-|---|---|---|
-| `architecture/` | 顶层架构、目录职责地图、产品锚、需求规格 | 唯一架构导航入口在本目录 |
-| `standards/` | 现行标准、准入定义、资产清单与能力资产目录 | 规范性唯一权威，每项事实一个 owner |
-| `decisions/adr/` | 当前 ADR：背景、备选、决策、后果、状态、替代关系 | 编号永久不复用；proposed 不生效；历史 ADR 在 `decisions/adr/archive/` |
-| `workflows/` | 统一施工/验证/交付流程与模板 | 历史执行卡与回执在 `archive/`，不进入默认上下文 |
-| `skills/` | 可复用专业能力（SKILL.md） | 按任务意图加载，不默认全量 |
-| `ai/` | AI 上下文加载协议 | 只定义加载、任务分级与冲突处理 |
-| `evidence/` | 审计记录、技术债台账、迁移账本 | 事实证据，不自动成为规范 |
-| `archive/` | 历史归档：旧 15/83 文档、旧治理目录、旧流程 | 只读历史，不进入默认上下文 |
+每项当前规则只有一个完整 owner；其他入口只链接。机器可验证事实优先由源码、Schema、manifest、配置和测试承载。没有明确读者、实际用途和维护责任的文档不创建。
 
-新文档按 [`文档规范.md`](./standards/文档规范.md) 放置；不再新建 `Jxx` 目录。
+历史 ADR、旧规范、阶段回执、旧 Skill 和审计记录保持原样，不因新架构出现而逐份加 banner、改状态、补说明或重写。需要改变当前规则时，更新当前 owner 或新增 ADR；不篡改历史原件。
 
-## 3. 权威与维护规则
-
-1. 每条规范性事实只有一个 owner；索引只导航，不复制规则正文。
-2. 已接受决策写入 ADR，编号永久不复用；新决策用新 ADR 取代旧决策，不静默改写历史。
-3. 顶层架构变更以 `architecture/最终顶层架构定稿与完整施工总令.md` 为准；冲突旧 ADR 必须标记 superseded 或归档。
-4. 现行标准放 `standards/` 并在 `architecture/架构与治理索引.md` 登记；文档分类、命名、归档规则见 `standards/文档规范.md`。
-5. 生成物必须标明来源并可由生成器重建，不得作为独立权威。
-6. 历史文档、旧执行卡、回执和审计记录是证据，不是现行规范；被取代文档必须带状态头并指向替代 owner。
-7. 旧 15 System / 83 Layer 目录、层码、imports-map 与 software-catalog 仅作迁移兼容；新能力使用 capability manifest、公开契约、版本与 provenance。
-8. 当前门禁链：`node kaiwu.ts check`（L1）、`node kaiwu.ts verify --full`（L3）、`npm run typecheck`、`node platform/tools/check-docs.ts`。存量 15/83 层门禁位于 `platform/governance/archive/` 与 `archive/legacy-platform/`，作为迁移参考保留，不再作为默认阻断项。
+不建立长期逐文件审查台账、重复索引或无消费者模板。一次性审查与迁移记录完成后不成为日常工作流。
