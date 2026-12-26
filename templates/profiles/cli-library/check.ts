@@ -1,4 +1,4 @@
-/** 项目级门禁：调用随包 project-gate 0.4.1 校验产品声明、语义路径、命令安全、能力副本与项目上下文。 */
+/** 项目级门禁：调用随包 project-gate 0.5.0 校验产品声明、语义路径、命令安全、能力副本与项目上下文。 */
 import { readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';

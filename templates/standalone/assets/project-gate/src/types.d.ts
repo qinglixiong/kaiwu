@@ -1,4 +1,4 @@
-// project-gate 0.4.1 内部共享类型声明（纯类型，无运行时代码；实现位于 admission.ts / context.ts / schema.ts）
+// project-gate 0.5.0 内部共享类型声明（纯类型，无运行时代码；实现位于 admission.ts / context.ts / schema.ts）
 export interface GateAssetResult {
   asset: string;
   version: string | null;

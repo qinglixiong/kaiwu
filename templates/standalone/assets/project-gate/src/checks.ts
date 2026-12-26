@@ -104,7 +104,15 @@ export function validateSourcesAndSecrets(
     }
     if (!view || isGenerated(rel)) continue;
     const inSource = view.sourceRoots.some((src) => src === '.' || rel === src || rel.startsWith(src + '/'));
-    if (inSource && nonTs.has(ext) && !view.allowedNonTs.has(rel)) {
+    if (!inSource) continue;
+    if (view.sourceExtensions) {
+      // S03 声明：源码扩展名必须落在 sourcePolicy.languages[].extensions 声明范围内。
+      if (ext && !view.sourceExtensions.has(ext)) {
+        errors.push(`第一方源码扩展名未在 sourcePolicy.languages[].extensions 声明：${rel}（${ext}）`);
+      }
+      continue;
+    }
+    if (nonTs.has(ext) && !view.allowedNonTs.has(rel)) {
       errors.push(`第一方源码必须使用 TypeScript；非 TS 文件须在 sourcePolicy.allowedNonTypeScript 逐项说明：${rel}`);
     }
   }
@@ -119,13 +127,13 @@ export function validateSourcesAndSecrets(
         const covered = view.mappedRoots.some((m) => m === name || m.startsWith(name + '/'));
         if (!covered) {
           const hasSource = files.some((f) => f.startsWith(name + '/') && sourceLike.has(path.extname(f).toLowerCase()));
-          if (hasSource) errors.push(`未声明语义映射的目录包含第一方源码：${name}/（请在 paths/contracts/tests/aiInstructions 中声明）`);
+          if (hasSource) errors.push(`未声明语义映射的目录包含第一方源码：${name}/（S03 请在 locations 中声明；兼容声明请在 paths/contracts/tests/aiInstructions 中声明）`);
           else notes.push(`目录 ${name}/ 未声明语义映射（无第一方源码，忽略）`);
         }
       } else if (entry.isFile()) {
         const ext = path.extname(name).toLowerCase();
         if (sourceLike.has(ext) && !view.mappedFiles.has(name)) {
-          errors.push(`项目根第一方源码文件未声明语义映射：${name}（请通过 runtimeTargets/commands/modules/tests 等声明）`);
+          errors.push(`项目根第一方源码文件未声明语义映射：${name}（S03 请通过 commands/modules/instructionRefs 等声明；兼容声明请通过 runtimeTargets/commands/modules/tests 声明）`);
         }
       }
     }

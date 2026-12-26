@@ -15,6 +15,11 @@ export type Json = Record<string, unknown>;
 
 export interface Policy {
   schema: string;
+  /** S03 主声明文件名（`kaiwu.project.json`）。 */
+  projectDeclarationFile: string;
+  /** S03 主声明 schema id（`kaiwu.project/1`）。 */
+  projectDeclarationSchema: string;
+  /** 兼容投影文件名（`project.config.json`）；S03 主声明存在时不再参与判定。 */
   projectManifestFile: string;
   productManifestSchema: string;
   legacySchemas: string[];
@@ -117,7 +122,7 @@ export interface CheckProjectDirOptions {
 }
 
 export interface V2View {
-  manifestSchema: 'kaiwu.product/2';
+  manifestSchema: 'kaiwu.product/2' | 'kaiwu.project/1';
   id: string;
   sides: string[];
   declared: Map<string, Capability>;
@@ -126,6 +131,8 @@ export interface V2View {
   runtimeData: string[];
   tests: string[];
   allowedNonTs: Set<string>;
+  /** S03 声明下源码允许的扩展名集合（`sourcePolicy.languages[].extensions`）；兼容路径不设置。 */
+  sourceExtensions?: Set<string>;
   mappedRoots: string[];
   mappedFiles: Set<string>;
 }
