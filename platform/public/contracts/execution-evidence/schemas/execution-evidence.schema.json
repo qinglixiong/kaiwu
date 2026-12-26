@@ -1,0 +1,333 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:kaiwu:schema:execution-evidence:1",
+  "title": "Kaiwu Execution Evidence Record",
+  "description": "S13 execution evidence record binding a claimed result to a commit, command results and optional CI run. A passed result or passed CI run must carry the commit/head SHA and non-empty command results; semantic cross-field rules are enforced by src/validate.ts.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "evidenceId",
+    "evidenceKind",
+    "subjectRef",
+    "result",
+    "commands",
+    "unverified"
+  ],
+  "properties": {
+    "schema": {
+      "const": "kaiwu.execution-evidence/1"
+    },
+    "evidenceId": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "evidenceKind": {
+      "enum": [
+        "schema",
+        "semantic",
+        "test",
+        "build",
+        "runtime",
+        "integration",
+        "security",
+        "run",
+        "deploy",
+        "review",
+        "conformance"
+      ]
+    },
+    "subjectRef": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "subjectVersion": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "commitSha": {
+      "type": "string",
+      "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
+    },
+    "result": {
+      "enum": [
+        "passed",
+        "failed",
+        "partial",
+        "not-run",
+        "inconclusive",
+        "incomplete"
+      ]
+    },
+    "executedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "commands": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/commandResult"
+      }
+    },
+    "ci": {
+      "$ref": "#/$defs/ciRun"
+    },
+    "unverified": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "\\S"
+      }
+    },
+    "authorizationRef": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/artifact"
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "result": {
+            "const": "passed"
+          }
+        },
+        "required": [
+          "result"
+        ]
+      },
+      "then": {
+        "required": [
+          "subjectVersion",
+          "commitSha",
+          "executedAt",
+          "commands"
+        ],
+        "properties": {
+          "subjectVersion": {},
+          "commitSha": {},
+          "executedAt": {},
+          "commands": {
+            "minItems": 1,
+            "type": "array"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "ci"
+        ],
+        "properties": {
+          "ci": {
+            "type": "object",
+            "required": [
+              "result"
+            ],
+            "properties": {
+              "result": {
+                "const": "passed"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "commitSha",
+          "commands"
+        ],
+        "properties": {
+          "commitSha": {},
+          "commands": {
+            "minItems": 1,
+            "type": "array"
+          },
+          "ci": {
+            "required": [
+              "headSha"
+            ],
+            "properties": {
+              "headSha": {}
+            },
+            "type": "object"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "commandResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "status"
+      ],
+      "properties": {
+        "command": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "status": {
+          "enum": [
+            "passed",
+            "failed",
+            "not-run"
+          ]
+        },
+        "exitCode": {
+          "type": "integer"
+        },
+        "durationMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "outputDigest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "passed"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "required": [
+              "exitCode"
+            ],
+            "properties": {
+              "exitCode": {}
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "failed"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "required": [
+              "exitCode"
+            ],
+            "properties": {
+              "exitCode": {}
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "not-run"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "exitCode"
+              ]
+            },
+            "properties": {
+              "exitCode": {}
+            }
+          }
+        }
+      ]
+    },
+    "ciRun": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider",
+        "runId",
+        "result"
+      ],
+      "properties": {
+        "provider": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "runId": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "headSha": {
+          "type": "string",
+          "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
+        },
+        "result": {
+          "enum": [
+            "passed",
+            "failed",
+            "pending",
+            "cancelled",
+            "skipped",
+            "not-run"
+          ]
+        },
+        "url": {
+          "type": "string",
+          "format": "uri"
+        }
+      }
+    },
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "digest"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      }
+    }
+  }
+}
