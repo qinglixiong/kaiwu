@@ -60,11 +60,10 @@ function addDiagnostic(
   });
 }
 
-function isCyclicComponent(component: string[], edges: InternalEdge[]): boolean {
+function isCyclicComponent(component: string[], adjacency: ReadonlyMap<string, string[]>): boolean {
   if (component.length > 1) return true;
   const only = component[0];
-  return only !== undefined && edges.some((edge) =>
-    edge.sourceModuleId === only && edge.targetModuleId === only);
+  return only !== undefined && (adjacency.get(only) ?? []).includes(only);
 }
 
 function adjacencyFor(nodes: string[], edges: InternalEdge[]): Map<string, string[]> {
@@ -218,7 +217,7 @@ function appendCycleDiagnostics(
   const adjacency = adjacencyFor(nodes, edges);
   const pointers = edgePointerIndex(edges);
   for (const component of stronglyConnectedComponents(nodes, edges)) {
-    if (!isCyclicComponent(component, edges)) continue;
+    if (!isCyclicComponent(component, adjacency)) continue;
     cyclic.push(component);
     const path = findCyclePath(component, adjacency);
     addDiagnostic(
@@ -349,7 +348,7 @@ export function buildProjectGraph(
   const fullBuildAdjacency = adjacencyFor(moduleIds, fullBuildEdges);
   const fullBuildPointers = edgePointerIndex(fullBuildEdges);
   for (const component of stronglyConnectedComponents(moduleIds, fullBuildEdges)) {
-    if (!isCyclicComponent(component, fullBuildEdges)) continue;
+    if (!isCyclicComponent(component, fullBuildAdjacency)) continue;
     if (component.some((node) => requiredCycleNodes.has(node))) continue;
     const path = findCyclePath(component, fullBuildAdjacency);
     addDiagnostic(
@@ -368,7 +367,7 @@ export function buildProjectGraph(
   const dataFlowAdjacency = adjacencyFor(moduleIds, dataFlowEdges);
   const dataFlowPointers = edgePointerIndex(dataFlowEdges);
   for (const component of stronglyConnectedComponents(moduleIds, dataFlowEdges)) {
-    if (!isCyclicComponent(component, dataFlowEdges)) continue;
+    if (!isCyclicComponent(component, dataFlowAdjacency)) continue;
     const members = new Set(component);
     const cycleEdges = dataFlowEdges.filter((edge) =>
       members.has(edge.sourceModuleId) && members.has(edge.targetModuleId));
