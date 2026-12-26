@@ -32,7 +32,8 @@ export const DiagnosticSchema = {
     },
     "pointer": {
       "type": "string",
-      "description": "JSON Pointer locating the affected value, when available."
+      "description": "JSON Pointer locating the affected value, when available.",
+      "format": "json-pointer"
     },
     "subjectRef": {
       "type": "string",
