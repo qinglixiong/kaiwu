@@ -75,7 +75,7 @@ test('允许 GitHub 自动化元数据目录，但不放行其他隐藏目录', 
   const root = makeProject();
   try {
     fs.mkdirSync(path.join(root, '.github/workflows'), { recursive: true });
-    fs.writeFileSync(path.join(root, '.github/workflows/ci.yml'), 'name: CI\\n');
+    fs.writeFileSync(path.join(root, '.github/workflows/ci.yml'), 'name: CI\n');
     let result = checkProjectDir(root);
     assert.equal(result.ok, true, result.errors.join('；'));
 
