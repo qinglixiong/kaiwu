@@ -600,3 +600,31 @@ test('生成物位于源码目录内允许（构建跳过），生成物等于�
     assert.ok(result.errors.some((e) => e.includes('paths.generated 与 sourceRoots 重叠')), result.errors.join('\n'));
   });
 });
+
+
+test('kaiwu.project.json 身份一致性：一致通过并记 note；projectId 不一致或 schema/JSON 无效则拒绝', () => {
+  withProject((_config, root) => {
+    write(root, 'kaiwu.project.json', { schema: 'kaiwu.project/1', projectId: 'demo-product', name: 'Demo Product' });
+  }, (_root, _config, result) => {
+    assert.equal(result.ok, true, result.errors.join('；'));
+    assert.equal(result.notes.some((n) => n.includes('kaiwu.project.json 身份一致（projectId=demo-product）')), true);
+  });
+  withProject((_config, root) => {
+    write(root, 'kaiwu.project.json', { schema: 'kaiwu.project/1', projectId: 'other-project', name: 'Demo Product' });
+  }, (_root, _config, result) => {
+    assert.equal(result.ok, false);
+    assert.match(result.errors.join('；'), /项目身份不一致：kaiwu\.project\.json projectId=other-project ≠ project\.config\.json id=demo-product/);
+  });
+  withProject((_config, root) => {
+    write(root, 'kaiwu.project.json', { schema: 'kaiwu.project/9', projectId: 'demo-product' });
+  }, (_root, _config, result) => {
+    assert.equal(result.ok, false);
+    assert.match(result.errors.join('；'), /kaiwu\.project\.json 的 schema 必须是 kaiwu\.project\/1/);
+  });
+  withProject((_config, root) => {
+    write(root, 'kaiwu.project.json', '{not-json');
+  }, (_root, _config, result) => {
+    assert.equal(result.ok, false);
+    assert.match(result.errors.join('；'), /kaiwu\.project\.json JSON 无效/);
+  });
+});

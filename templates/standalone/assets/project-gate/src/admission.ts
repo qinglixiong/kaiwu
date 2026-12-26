@@ -7,6 +7,8 @@
  *    项目上下文与模板/资产 provenance；
  * 3) 兼容层：旧 kaiwu.product/1 与 kaiwu.project-config/1 以显式 legacy 模式只做安全与资产校验，
  *    不再执行固定目录名、深度、文件数或源码行数上限。
+ * 4) 身份一致性：当项目存在 kaiwu.project.json（S03 kaiwu.project/1）时，校验其 projectId 与 product 声明 id 一致；
+ *    0.3.0 起先落身份对齐，gate 仍以 kaiwu.product/2 为产品声明（完整切 S03 消费为后续批次）。
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -39,6 +41,17 @@ export function checkProjectDir(dir: string, options: CheckProjectDirOptions = {
   try { obj = JSON.parse(fs.readFileSync(manifestFile, 'utf8')) as Json; }
   catch { return { ok: false, dir: toPosix(root), projectSide: null, projectSides: [], manifestSchema: null, assets, notes, errors: [`项目声明 JSON 无效：${policy.projectManifestFile}`] }; }
   const schema = typeof obj.schema === 'string' ? obj.schema : null;
+  const kaiwuProjectFile = path.join(root, 'kaiwu.project.json');
+  let projectDeclaration: Json | null = null;
+  if (existsFile(kaiwuProjectFile)) {
+    try {
+      const raw = JSON.parse(fs.readFileSync(kaiwuProjectFile, 'utf8')) as Json;
+      if (raw.schema !== 'kaiwu.project/1') errors.push(`kaiwu.project.json 的 schema 必须是 kaiwu.project/1：${String(raw.schema)}`);
+      else projectDeclaration = raw;
+    } catch {
+      errors.push('kaiwu.project.json JSON 无效');
+    }
+  }
 
   let view: V2View | null = null;
   let sides: string[] = [];
@@ -60,6 +73,20 @@ export function checkProjectDir(dir: string, options: CheckProjectDirOptions = {
     id = legacy.id;
   } else {
     errors.push(`不支持的项目声明 schema：${String(schema)}（支持 ${policy.productManifestSchema}，兼容 ${policy.legacySchemas.join(' / ')}）`);
+  }
+
+  if (projectDeclaration) {
+    const manifestId = typeof projectDeclaration.projectId === 'string' ? projectDeclaration.projectId : '';
+    if (!manifestId) {
+      errors.push('kaiwu.project.json 缺少 projectId');
+    } else if (id && manifestId !== id) {
+      errors.push(`项目身份不一致：kaiwu.project.json projectId=${manifestId} ≠ project.config.json id=${id}`);
+    } else if (id) {
+      notes.push(`kaiwu.project.json 身份一致（projectId=${manifestId}）`);
+      if (typeof projectDeclaration.name === 'string' && projectDeclaration.name !== obj.name) {
+        notes.push(`kaiwu.project.json name 与 product 声明不同：${projectDeclaration.name} ≠ ${String(obj.name)}`);
+      }
+    }
   }
 
   const ignored = new Set<string>(policy.sourcePolicy.ignoredDirectories);

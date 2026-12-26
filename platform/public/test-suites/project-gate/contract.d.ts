@@ -1,4 +1,4 @@
-/** 项目级质量门契约（只声明，无运行时逻辑）。project-gate 0.2.0：自适应项目声明 + 语义映射 + 能力副本 provenance。 */
+/** 项目级质量门契约（只声明，无运行时逻辑）。project-gate 0.3.0：自适应项目声明 + 语义映射 + 能力副本 provenance。 */
 
 export interface GateAssetResult {
   asset: string;

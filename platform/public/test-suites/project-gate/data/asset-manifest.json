@@ -161,9 +161,9 @@
     },
     {
       "asset": "project-gate",
-      "version": "0.2.0",
-      "semver": "0.2.0",
-      "date": "2026-12-26",
+      "version": "0.3.0",
+      "semver": "0.3.0",
+      "date": "2026-12-27",
       "source": "platform/public/test-suites/project-gate",
       "side": "public",
       "contractSurface": true,

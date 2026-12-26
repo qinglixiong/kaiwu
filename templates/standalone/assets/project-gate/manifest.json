@@ -4,14 +4,15 @@
   "bucket": "public",
   "kind": "test-suites",
   "side": "public",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
     "checkProjectDir(dir, options?): { ok, errors, notes, assets, projectSide, projectSides, manifestSchema }",
     "gateProfile(): { manifestSchema, contextSchema, legacySchemas, sourceLanguage, moduleSystem, provenanceFields, commands }",
     "loadGateDefinition() / loadGateManifest() / loadProductSchema()",
     "readProjectContext(root, relativePath) / validateProjectContext(value, expectedProjectId?)",
-    "kaiwu.product/2 产品声明 Schema 与 kaiwu.project-context/1 项目上下文 Schema"
+    "kaiwu.product/2 产品声明 Schema 与 kaiwu.project-context/1 项目上下文 Schema",
+    "kaiwu.project.json（S03 kaiwu.project/1）存在时的身份一致性校验（projectId 对齐 product 声明 id）"
   ],
   "dependencies": [],
   "thirdPartyDependencies": [],

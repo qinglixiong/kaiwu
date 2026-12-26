@@ -21,8 +21,8 @@
       "test-suites": 2
     },
     "installedCopies": null,
-    "issues": [],
-    "installationTracking": "not-collected"
+    "installationTracking": "not-collected",
+    "issues": []
   },
   "entries": [
     {
@@ -484,7 +484,7 @@
     },
     {
       "asset": "project-gate",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "source": "platform/public/test-suites/project-gate",
       "sourceExists": true,
       "legacySource": false,
@@ -501,7 +501,8 @@
         "gateProfile(): { manifestSchema, contextSchema, legacySchemas, sourceLanguage, moduleSystem, provenanceFields, commands }",
         "loadGateDefinition() / loadGateManifest() / loadProductSchema()",
         "readProjectContext(root, relativePath) / validateProjectContext(value, expectedProjectId?)",
-        "kaiwu.product/2 产品声明 Schema 与 kaiwu.project-context/1 项目上下文 Schema"
+        "kaiwu.product/2 产品声明 Schema 与 kaiwu.project-context/1 项目上下文 Schema",
+        "kaiwu.project.json（S03 kaiwu.project/1）存在时的身份一致性校验（projectId 对齐 product 声明 id）"
       ],
       "install": "node platform/tools/copy-asset.ts platform/public/test-suites/project-gate --project <项目目录>",
       "diff": "node platform/tools/copy-asset.ts --diff <项目目录> project-gate",
