@@ -5,78 +5,173 @@ import os from 'node:os';
 import path from 'node:path';
 import { checkProjectDir, gateProfile, loadGateDefinition, loadGateManifest } from '../src/admission.ts';
 
-function makeProject() {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-project-gate-test-'));
-  for (const dir of ['frontend', 'backend', 'contracts']) fs.mkdirSync(path.join(root, dir), { recursive: true });
-  fs.writeFileSync(path.join(root, 'package.json'), '{"name":"demo"}\n');
-  fs.writeFileSync(path.join(root, 'project.config.json'), '{"consumerSide":"frontend"}\n');
-  fs.writeFileSync(path.join(root, 'contracts/types.d.ts'), 'export interface Row { id: string }\n');
-  fs.writeFileSync(path.join(root, 'frontend/app.ts'), 'export const app = true;\n');
-  fs.writeFileSync(path.join(root, 'backend/app.ts'), 'export const app = true;\n');
-  return root;
+type Fixture = { root: string; config: Record<string, unknown>; writeConfig: () => void };
+function makeProduct(kind = 'node-service', runtime = 'node', entrypoint = 'src/index.ts'): Fixture {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-adaptive-gate-'));
+  fs.mkdirSync(path.dirname(path.join(root, entrypoint)), { recursive: true });
+  fs.writeFileSync(path.join(root, entrypoint), 'export const ready = true;\n');
+  const config: Record<string, unknown> = {
+    schema: 'kaiwu.product/2',
+    id: 'fixture-product',
+    name: 'Fixture Product',
+    kind,
+    runtimeTargets: [{ runtime, version: runtime === 'node' ? '26' : 'current', entrypoint }],
+    sourcePolicy: { language: 'typescript', moduleSystem: 'esm' },
+    commands: { build: ['npm', 'run', 'build'], test: ['npm', 'test'] },
+    contracts: [],
+    capabilities: [],
+  };
+  const writeConfig = () => fs.writeFileSync(path.join(root, 'project.config.json'), JSON.stringify(config, null, 2));
+  writeConfig();
+  return { root, config, writeConfig };
 }
+function cleanup(root: string): void { fs.rmSync(root, { recursive: true, force: true }); }
 
-test('正例：自包含检查器通过最小合规项目', () => {
-  const root = makeProject();
+test('minimal static site passes without backend, contracts, tests or generated directories', () => {
+  const f = makeProduct('static-site', 'static', 'index.html');
   try {
-    const result = checkProjectDir(root);
-    assert.equal(result.ok, true, result.errors.join('；'));
-    assert.equal(result.projectSide, 'frontend');
-    assert.equal(result.assets.length, 0);
-  } finally {
-    fs.rmSync(root, { recursive: true, force: true });
-  }
+    fs.writeFileSync(path.join(f.root, 'index.html'), '<main>hello</main>');
+    fs.rmSync(path.join(f.root, 'src'), { recursive: true, force: true });
+    f.config.runtimeTargets = [{ runtime: 'static', version: 'current', entrypoint: 'index.html' }];
+    f.config.paths = { sourceRoots: [] };
+    f.writeConfig();
+    const result = checkProjectDir(f.root);
+    assert.equal(result.ok, true, result.errors.join('; '));
+  } finally { cleanup(f.root); }
 });
 
-test('反例：禁止顶层目录、缺失必需目录、声明集外文件均判红', () => {
-  const root = makeProject();
+test('small CLI and Node service layouts are accepted without fixed directory names', () => {
+  const f = makeProduct('cli', 'node', 'bin/cli.ts');
   try {
-    fs.mkdirSync(path.join(root, 'shared'), { recursive: true });
-    fs.rmSync(path.join(root, 'backend'), { recursive: true, force: true });
-    fs.writeFileSync(path.join(root, 'contracts/runtime.mjs'), 'export const x = 1;\n');
-    const result = checkProjectDir(root);
-    assert.equal(result.ok, false);
-    assert.ok(result.errors.some((e) => e.includes('禁止顶层目录：shared/')));
-    assert.ok(result.errors.some((e) => e.includes('缺少必需顶层目录：backend/')));
-    assert.ok(result.errors.some((e) => e.includes('项目声明集外文件：contracts/runtime.mjs')));
-  } finally {
-    fs.rmSync(root, { recursive: true, force: true });
-  }
+    fs.mkdirSync(path.join(f.root, 'migrations'), { recursive: true });
+    fs.writeFileSync(path.join(f.root, 'migrations', '001.sql'), 'select 1;');
+    const result = checkProjectDir(f.root);
+    assert.equal(result.ok, true, result.errors.join('; '));
+  } finally { cleanup(f.root); }
 });
 
-test('反例：无凭证资产与跨消费侧资产均判红', () => {
-  const root = makeProject();
+test('Cloudflare Worker layout is accepted without Node server assumptions', () => {
+  const f = makeProduct('worker', 'cloudflare-workers', 'src/index.ts');
   try {
-    const rogue = path.join(root, 'assets/rogue');
-    fs.mkdirSync(rogue, { recursive: true });
-    fs.writeFileSync(path.join(rogue, 'README.md'), '# rogue\n');
-    let result = checkProjectDir(root);
-    assert.equal(result.ok, false);
-    assert.ok(result.errors.some((e) => e.includes('缺少 .provenance.json')));
+    fs.writeFileSync(path.join(f.root, 'wrangler.toml'), 'name = "fixture-worker"\n');
+    const result = checkProjectDir(f.root);
+    assert.equal(result.ok, true, result.errors.join('; '));
+  } finally { cleanup(f.root); }
+});
 
-    fs.rmSync(path.join(root, 'assets'), { recursive: true, force: true });
-    const backend = path.join(root, 'assets/backend-only');
-    fs.mkdirSync(backend, { recursive: true });
-    fs.writeFileSync(path.join(backend, 'contract.d.ts'), 'export type X = string;\n');
-    fs.writeFileSync(path.join(backend, '.provenance.json'), JSON.stringify({
-      provenanceFormat: 'kaiwu-copy-asset/1', asset: 'backend-only', version: '1.0.0', date: '2026-12-25',
-      source: 'platform/backend/adapters/backend-only', sha256: 'a'.repeat(64), side: 'backend',
+test('multi-app, services, packages, components and deep cohesive modules are accepted', () => {
+  const f = makeProduct('web-app', 'node', 'apps/web/src/main.ts');
+  try {
+    const deep = path.join(f.root, 'services/api/modules/orders/domain/policies/authorization');
+    fs.mkdirSync(deep, { recursive: true });
+    fs.writeFileSync(path.join(deep, 'policy.ts'), 'export const policy = true;\n');
+    fs.mkdirSync(path.join(f.root, 'packages/shared/src'), { recursive: true });
+    fs.writeFileSync(path.join(f.root, 'packages/shared/src/index.ts'), 'export type Id = string;\n');
+    fs.mkdirSync(path.join(f.root, 'components'), { recursive: true });
+    const result = checkProjectDir(f.root);
+    assert.equal(result.ok, true, result.errors.join('; '));
+  } finally { cleanup(f.root); }
+});
+
+test('no real contract boundary does not require a contracts directory', () => {
+  const f = makeProduct();
+  try {
+    assert.equal(fs.existsSync(path.join(f.root, 'contracts')), false);
+    const result = checkProjectDir(f.root);
+    assert.equal(result.ok, true, result.errors.join('; '));
+  } finally { cleanup(f.root); }
+});
+
+test('declared missing contract is rejected', () => {
+  const f = makeProduct();
+  try {
+    f.config.contracts = [{ type: 'json-schema', path: 'contracts/missing.schema.json', version: '1.0.0', consumers: ['api'] }];
+    f.writeConfig();
+    const result = checkProjectDir(f.root);
+    assert.equal(result.ok, false);
+    assert.ok(result.errors.some((e) => e.includes('声明契约不存在')));
+  } finally { cleanup(f.root); }
+});
+
+test('path traversal and secret files fail closed', () => {
+  const f = makeProduct();
+  try {
+    f.config.runtimeTargets = [{ runtime: 'node', version: '26', entrypoint: '../outside.ts' }];
+    f.writeConfig();
+    fs.writeFileSync(path.join(f.root, '.env'), 'API_KEY=secret');
+    const result = checkProjectDir(f.root);
+    assert.equal(result.ok, false);
+    assert.ok(result.errors.some((e) => e.includes('路径不安全')));
+    assert.ok(result.errors.some((e) => e.includes('私有凭证文件')));
+  } finally { cleanup(f.root); }
+});
+
+test('non-TypeScript source requires a path-specific explanation', () => {
+  const f = makeProduct();
+  try {
+    fs.writeFileSync(path.join(f.root, 'legacy.mjs'), 'export const old = true;\n');
+    let result = checkProjectDir(f.root);
+    assert.equal(result.ok, false);
+    assert.ok(result.errors.some((e) => e.includes('第一方源码必须使用 TypeScript')));
+    f.config.sourcePolicy = { language: 'typescript', moduleSystem: 'esm', allowedNonTypeScript: [{ path: 'legacy.mjs', reason: 'Third-party tool requires native ESM config format.' }] };
+    f.writeConfig();
+    result = checkProjectDir(f.root);
+    assert.equal(result.ok, true, result.errors.join('; '));
+  } finally { cleanup(f.root); }
+});
+
+test('symlink escape is rejected', () => {
+  const f = makeProduct();
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-gate-outside-'));
+  try {
+    fs.symlinkSync(outside, path.join(f.root, 'external-link'), 'dir');
+    const result = checkProjectDir(f.root);
+    assert.equal(result.ok, false);
+    assert.ok(result.errors.some((e) => e.includes('符号链接逃逸')));
+  } finally { cleanup(f.root); cleanup(outside); }
+});
+
+test('declared vendored capability validates provenance, version, contract surface and removability', () => {
+  const f = makeProduct();
+  try {
+    const assetDir = path.join(f.root, 'assets', 'alpha');
+    fs.mkdirSync(path.join(assetDir, 'tests'), { recursive: true });
+    fs.writeFileSync(path.join(assetDir, 'contract.d.ts'), 'export interface Alpha { id: string }\n');
+    fs.writeFileSync(path.join(assetDir, 'README.md'), '# alpha\n');
+    fs.writeFileSync(path.join(assetDir, 'tests', 'alpha.test.ts'), 'export {};\n');
+    const provenance = {
+      provenanceFormat: 'kaiwu-copy-asset/1', asset: 'alpha', version: '1.0.0', date: '2026-12-26',
+      source: 'platform/public/contracts/alpha', sha256: 'a'.repeat(64), side: 'public',
       admission: { versioned: true, contractSurface: true, removable: true },
-    }, null, 2));
-    result = checkProjectDir(root);
-    assert.equal(result.ok, false);
-    assert.ok(result.errors.some((e) => e.includes('跨消费侧误装')));
-  } finally {
-    fs.rmSync(root, { recursive: true, force: true });
-  }
+    };
+    fs.writeFileSync(path.join(assetDir, '.provenance.json'), JSON.stringify(provenance));
+    f.config.capabilities = [{ id: 'alpha', version: '1.0.0', deliveryMode: 'vendored-copy', contractVersion: '1.0.0' }];
+    f.writeConfig();
+    const manifest = { entries: [{ asset: 'alpha', version: '1.0.0', semver: '1.0.0', source: provenance.source, side: 'public', contractSurface: true, removable: true }] };
+    const result = checkProjectDir(f.root, { manifest });
+    assert.equal(result.ok, true, result.errors.join('; '));
+    assert.equal(result.assets.length, 1);
+  } finally { cleanup(f.root); }
 });
 
-test('随包数据可读且与 gateProfile 一致', () => {
-  const def = loadGateDefinition();
-  const manifest = loadGateManifest();
-  assert.ok(Array.isArray(def.definitions) && def.definitions.length === def.invariants.directoryCount);
-  assert.ok(manifest.entries.some((e) => e.asset === 'project-gate'));
+test('unlisted local capability copy is rejected', () => {
+  const f = makeProduct();
+  try {
+    fs.mkdirSync(path.join(f.root, 'assets', 'rogue'), { recursive: true });
+    const result = checkProjectDir(f.root);
+    assert.equal(result.ok, false);
+    assert.ok(result.errors.some((e) => e.includes('未声明的本地能力副本')));
+  } finally { cleanup(f.root); }
+});
+
+test('profile and pinned manifests describe adaptive policy, not directory limits', () => {
   const profile = gateProfile();
-  assert.ok(profile.requiredDirs.includes('frontend'));
-  assert.equal(profile.limits.maxSourceLines, 400);
+  const policy = loadGateDefinition();
+  const manifest = loadGateManifest();
+  assert.equal(profile.manifestSchema, 'kaiwu.product/2');
+  assert.equal(profile.sourceLanguage, 'typescript');
+  assert.equal(profile.moduleSystem, 'esm');
+  assert.equal('allowedDirs' in profile, false);
+  assert.equal(policy.schema, 'kaiwu.project-gate-policy/2');
+  assert.ok(Array.isArray(manifest.entries));
 });
