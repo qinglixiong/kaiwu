@@ -7,10 +7,8 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const GATE = path.resolve(
-  HERE,
-  '../../governance/archive/legacy-governance/J03_rules/门禁/检查密钥.mjs',
-);
+/* 门禁活跃实现（archive/ 下的同名历史脚本只读留档，门禁链不再调用） */
+const GATE = path.resolve(HERE, '../check-secrets.ts');
 
 /** UUID 用分段拼装，避免本测试文件自身被该门禁按形状命中。 */
 const join = (...parts: string[]): string => parts.join('-');
