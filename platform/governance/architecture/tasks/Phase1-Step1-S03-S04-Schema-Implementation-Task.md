@@ -1,6 +1,6 @@
 # Phase 1 / Step 1 — S03、S04 及跨体系最小契约 Schema 冻结施工任务书
 
-> 状态：IMPLEMENTED — Shared / S03 / S04 / S12 / S13 Schema 与类型已完成；最新完整 PR Checks 通过，等待最终文档提交复验及架构验收
+> 状态：IMPLEMENTED — Shared / S03 / S04 / S12 / S13 Schema 与类型已完成；实现提交完整 PR Checks 通过，最终文档同步提交待复验及架构验收
 > 设计权威：`platform/governance/architecture/第一轮-S03-S04-统一工程语义与能力契约详细设计.md`
 > 总体架构权威：`platform/governance/architecture/Kaiwu全平台总体体系架构与分阶段建设总蓝图.md`
 > 施工基线：main `ad7f1c7ea32aa12329cc8d44138d401d0de9c7a0`
@@ -390,18 +390,17 @@ Schema 文件由主执行 AI 单一写入；子代理只能做独立只读审计
 - Shared：Diagnostic / SourceReference Draft 2020-12 根 Schema、共享类型入口、2 个正向 fixtures、2 个反向 fixtures。
 - S03：Project / Workspace Draft 2020-12 根 Schema、共享定义、4 个正向 fixtures、5 个反向 fixtures。
 - S04：Capability Contract / Conformance Suite 根 Schema、共享定义、4 个正向 fixtures、5 个反向 fixtures。
-- Shared：Diagnostic / SourceReference 两个 Schema、2 个正向 fixture、2 个反向 fixture。
 - S12：Project Context Snapshot 最小 Schema，sourceRefs 复用 Shared SourceReference；1 个正向 fixture、1 个静态反向 fixture；缺失 taskScope 的反例由测试从正向 fixture 派生，避免在仓库中放入被密钥扫描规则误判的 UUID 常量。
 - S13：ExecutionTargetReference / EvidenceReference / ConformanceResult 最小 Schema、4 个正向 fixtures、4 个反向 fixtures。
-- Ajv2020 统一测试实例、Schema registry、JSON Schema → TypeScript 类型生成器、四个 owner-specific Schema 测试套件。
+- Ajv2020 统一测试实例、Schema registry、JSON Schema → TypeScript 类型生成器、五个 owner-specific Schema 测试套件。
 - 根工具链依赖和锁文件；四个契约包 manifest 的第三方开发依赖声明。
 - PR Checks 安装方式改为基于提交锁文件的 `npm ci`。
 
 ### 10.2 类型单一事实源实现
 
 - JSON Schema 是唯一手写结构事实源。
-- `generate-contract-types.ts` 生成 schema literal 常量和 `FromSchema` 推导类型。
-- 四个包的 `types/index.ts` 只重新导出生成类型；`contract.d.ts` 继续作为公共类型入口。
+- `generate-contract-types.ts` 为 Shared、S03、S04、S12、S13 生成 schema literal 常量和 `FromSchema` 推导类型。
+- 五个类型包的 `types/index.ts` 只重新导出生成类型；`contract.d.ts` 继续作为公共类型入口。
 - `contracts:check` 比对全部生成文件与 Schema 真源，防止漂移。
 - 跨 Schema 引用通过显式 `references` 解析；运行时 Ajv 只注册本地 Schema，不远程抓取。
 
