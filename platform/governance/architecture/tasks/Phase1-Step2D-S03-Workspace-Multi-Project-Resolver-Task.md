@@ -52,6 +52,7 @@ Workspace 是多个独立 Project 的显式组合边界。Project 仍然是工�
 ### 3.2 身份、Package 与 Repository pin
 
 - memberId 在 Workspace 内全局唯一。
+- 同一 Project 最多一个完整 Project member；重复声明完整 Project member 为 error。
 - projectId 在 Workspace 内按唯一 Project 分组；同 Project 多 Package member 合法。
 - 同一 Project 的 packageId 不得重复。
 - Package member 必须在所属 Project Manifest 的 packages 中找到 packageId；缺失为 error。
@@ -80,6 +81,7 @@ Workspace 是多个独立 Project 的显式组合边界。Project 仍然是工�
 interface WorkspaceResolutionBudget {
   maxMembers: number;
   maxProjects: number;
+  maxPathEntries: number;
   maxTotalManifestBytes: number;
 }
 
@@ -96,7 +98,7 @@ function resolveWorkspace(
 - 不提供无预算默认值；budget 必须为正安全整数。
 - 调用开始时复制 budget；Manifest 从 JSON parse 得到，不接受可被调用者并发修改的外部对象作为 IO 输入。
 - `maxMembers` 限制成员记录数；`maxProjects` 限制唯一 Project 数；`maxTotalManifestBytes` 限制 Workspace Manifest 与所有唯一 Project Manifest 的累计字节数。
-- stat 文件大小后才 readFile；超预算失败且不返回 partial value。
+- 打开固定 Manifest 文件并通过文件句柄 stat；按 stat 大小分配受总预算限制的 Buffer，循环读取至该长度；文件缩短或读取失败即失败，文件增长不会导致无界 readFile。超预算失败且不返回 partial value。
 - `analyzeWorkspaceManifest` 为纯内存函数，不执行 IO。
 
 ### 4.2 输出模型
@@ -212,6 +214,7 @@ interface ResolvedWorkspace {
 - INVALID_WORKSPACE_MEMBER_PATH / WORKSPACE_MEMBER_PATH_CASE_MISMATCH / WORKSPACE_MEMBER_PATH_ESCAPE / WORKSPACE_MEMBER_PATH_NOT_DIRECTORY
 - WORKSPACE_PROJECT_ROOT_ALIAS
 - WORKSPACE_PROJECT_MANIFEST_NOT_FOUND / WORKSPACE_PROJECT_MANIFEST_READ_FAILED
+- DUPLICATE_WORKSPACE_PROJECT_MEMBER
 - WORKSPACE_PROJECT_ID_MISMATCH / WORKSPACE_PROJECT_WORKSPACE_REF_MISMATCH
 - WORKSPACE_PACKAGE_NOT_FOUND
 - WORKSPACE_REPOSITORY_PIN_MISMATCH / WORKSPACE_REPOSITORY_PIN_UNVERIFIED
@@ -237,7 +240,7 @@ interface ResolvedWorkspace {
 
 ### Manifest / semantic
 - valid monorepo 与 multi-repository Workspace fixture。
-- duplicate memberId、重复 projectId 路径不一致、同 path 不同 projectId、同 Project project/package 混用、重复 packageId。
+- duplicate memberId、重复完整 Project member、重复 projectId 路径不一致、同 path 不同 projectId、同 Project project/package 混用、重复 packageId。
 - 多 Package member 指向同一 Project、Project 只装载一次。
 - project member 与 package member 的 path 均指向 Project root；package root 不由 path 推断。
 - Project.workspaceRef 缺省接受、匹配接受、不匹配拒绝。
