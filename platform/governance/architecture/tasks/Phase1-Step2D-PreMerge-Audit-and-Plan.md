@@ -157,6 +157,14 @@ cacheKey = sha256(
 
 ## 7. 本阶段执行记录
 
+### D-01 嵌套 Project 隔离实施
+
+- 已新增 `ProjectLocationResolutionOptions.excludedProjectRoots` 可选参数，保持原三参数调用行为不变。
+- Exclusion 路径必须为绝对路径且指向现存目录；Resolver 使用 realpath 规范化，并只采用当前 Project root 内部的严格后代 Project roots。
+- Location 根本身落入 exclusion 时返回 `LOCATION_EXCLUDED_ROOT`；遍历时普通目录、嵌套层级及符号链接别名命中 exclusion 后整棵子树跳过，不产生噪声诊断。
+- 新增测试覆盖嵌套子 Project、多层目录、symlink alias、Location root 落入 exclusion、相对路径拒绝和自排除拒绝。
+- 待验证：最新 PR head 的 TypeScript、项目模型测试和 L1 质量门；验证通过前不标记 D-01 完成。
+
 - 已执行：`node --test "platform/public/contracts/project-model/tests/*.test.ts"` → 79/78/1（失败原因为本机卷大小写不敏感）。
 - 未执行：`npm run typecheck`、`node platform/tools/check-all.ts --fast`、PR Checks —— 因本阶段未改代码，留待施工提交后一并运行。
 - 未改动任何实现文件；PR #43 仍为 Draft，未合并。
