@@ -191,3 +191,38 @@ test('Graph output is invariant to dependency declaration ordering', () => {
   assert.equal(second.ok, true);
   if (first.ok && second.ok) assert.deepEqual(first.value, second.value);
 });
+
+
+test('data-flow feedback cycles are accepted when every cycle edge names a local contract', () => {
+  const manifest = projectWith([
+    moduleNode('alpha', [{
+      ...edge('alpha-beta-flow', 'beta', 'data-flow'),
+      contractRef: { kind: 'project-contract', id: 'flow-contract' },
+    }]),
+    moduleNode('beta', [{
+      ...edge('beta-alpha-flow', 'alpha', 'data-flow'),
+      contractRef: { kind: 'project-contract', id: 'flow-contract' },
+    }]),
+  ]);
+  manifest.locations = [{
+    locationId: 'flow-contract-location',
+    kind: 'contract',
+    path: 'contracts/flow.json',
+    required: true,
+    include: [],
+    exclude: [],
+  }];
+  manifest.projectContracts = [{
+    id: 'flow-contract',
+    type: 'json',
+    locationId: 'flow-contract-location',
+    version: '1.0.0',
+    owner: 'alpha',
+    consumers: ['alpha', 'beta'],
+  }];
+  const result = analyzeProjectManifest(manifest);
+  assert.equal(result.ok, true);
+  if (result.ok) {
+    assert.equal(result.diagnostics.some((item) => item.code === 'UNDECLARED_DATA_FLOW_CYCLE'), false);
+  }
+});
