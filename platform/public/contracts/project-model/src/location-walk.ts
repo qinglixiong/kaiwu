@@ -340,10 +340,11 @@ export async function walkProjectLocation(
       }
 
       let realChild = physicalPath;
-      if (childStats.isSymbolicLink() && exclude.some((pattern) => pattern.matches(matchPath))) {
+      const followedSymlink = childStats.isSymbolicLink();
+      if (followedSymlink && exclude.some((pattern) => pattern.matches(matchPath))) {
         continue;
       }
-      if (childStats.isSymbolicLink()) {
+      if (followedSymlink) {
         try {
           realChild = await fs.realpath(physicalPath);
         } catch {
