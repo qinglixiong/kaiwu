@@ -107,6 +107,7 @@ jobs:
   # 固定 ubuntu-24.04：playwright 1.56 的 chromium 尚不支持 ubuntu-latest(26.04)。
   frontend-evidence:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -114,9 +115,10 @@ jobs:
           node-version: '26'
       - name: 安装开发工具链依赖
         run: npm ci --no-audit --no-fund
-      - name: 安装 Chromium（证据脚本的唯一浏览器供应商）
-        # 只装 headless shell：体积小、无 --with-deps 的 apt 长尾，ubuntu-24.04 runner 依赖已齐
-        run: npx playwright install --only-shell chromium
+      # 不下载浏览器：GitHub 托管 runner 预装 Google Chrome，脚本第二档会用 channel:'chrome' 驱动它；
+      # 两条通道都不可用时 --require 会失败，不会静默跳过。
+      - name: 浏览器可用性自检
+        run: google-chrome --version || chromium --version || true
       - name: 前端体验证据（11 个活动资产 × 双视口，失败即阻断）
         run: node platform/frontend/evidence/run.ts --require
       - name: 校验证据确实覆盖全部活动资产
