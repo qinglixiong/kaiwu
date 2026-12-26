@@ -6,7 +6,7 @@
  *   node platform/tools/check-projects.ts --all           显式检查全部已登记项目（仅 L3 全量/阶段性验收使用）
  *
  * 项目来源：tooling/workspace/workspace.config.json 中 kind=product 的仓库（可用 KAIWU_WORKSPACE_CONFIG 指定配置）。
- * 未登记工作区时本门禁空跑通过并提示登记方式；不扫描平台仓库内部。
+ * 无参数目录模式在未登记工作区时只作信息提示；显式 --all 必须有有效配置和至少一个产品登记，否则失败；不扫描平台仓库内部。
  *
  * 成熟度来自各项目 project.config.json 的 maturity（reference/prototype/active/release）；
  * 未声明时默认 reference（架构样板/参考实现），绝不自动视为 active/release。
