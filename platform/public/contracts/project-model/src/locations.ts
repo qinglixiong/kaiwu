@@ -14,7 +14,7 @@ import {
 import { parseProjectRelativePath } from './location-path.ts';
 import { resolveSourcePolicy, validateModuleEntrypoints, type ResolvedSourceFile } from './source-policy.ts';
 
-export interface LocationResolutionBudget extends LocationWalkBudget {}
+export type LocationResolutionBudget = LocationWalkBudget;
 
 export interface ResolvedLocations {
   readonly projectRoot: string;
