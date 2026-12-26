@@ -152,9 +152,27 @@ async function readManifestFile(
   }
 }
 
-function pointerForProject(manifest: WorkspaceManifest, projectId: string): string {
-  const index = manifest.members.findIndex((member) => member.ref.projectId === projectId);
-  return index < 0 ? '/members' : '/members/' + index;
+interface WorkspaceMemberEntry {
+  readonly member: WorkspaceManifest['members'][number];
+  readonly index: number;
+}
+
+function membersForProject(manifest: WorkspaceManifest, projectId: string): WorkspaceMemberEntry[] {
+  return manifest.members.flatMap((member, index) =>
+    member.ref.projectId === projectId ? [{ member, index }] : []);
+}
+
+function addMemberDiagnostics(
+  diagnostics: Diagnostic[],
+  members: readonly WorkspaceMemberEntry[],
+  code: string,
+  severity: 'error' | 'warning',
+  message: string,
+  suffix: string,
+): void {
+  for (const { member, index } of members) {
+    addDiagnostic(diagnostics, code, severity, message, '/members/' + index + suffix, member.memberId);
+  }
 }
 
 function repositoryPinDiagnostics(
@@ -383,14 +401,14 @@ export async function resolveWorkspace(
 
   const resolvedGroups: Array<{
     group: WorkspaceProjectMembership;
-    groupPointer: string;
+    members: readonly WorkspaceMemberEntry[];
     projectRoot: string;
   }> = [];
   const realRoots = new Map<string, string>();
 
   // Resolve every real Project root before reading any Project Manifest.
   for (const group of groups) {
-    const groupPointer = pointerForProject(workspace, group.projectId);
+    const memberEntries = membersForProject(workspace, group.projectId);
     let projectRoot: string;
     try {
       projectRoot = await resolveWorkspaceMemberPath(
@@ -401,8 +419,9 @@ export async function resolveWorkspace(
       );
     } catch (error) {
       const code = error instanceof WorkspacePathFailure ? error.code : 'WORKSPACE_MEMBER_PATH_READ_FAILED';
-      addDiagnostic(
+      addMemberDiagnostics(
         diagnostics,
+        memberEntries,
         code,
         'error',
         code === 'WORKSPACE_MEMBER_PATH_NOT_FOUND'
@@ -414,26 +433,25 @@ export async function resolveWorkspace(
               : code === 'WORKSPACE_RESOLUTION_BUDGET_EXCEEDED'
                 ? 'Workspace path resolution 超过目录项预算。'
                 : '无法安全解析 Workspace member path。',
-        groupPointer + '/path',
-        group.projectId,
+        '/path',
       );
       break;
     }
 
     const previousProjectId = realRoots.get(projectRoot);
     if (previousProjectId !== undefined && previousProjectId !== group.projectId) {
-      addDiagnostic(
+      addMemberDiagnostics(
         diagnostics,
+        memberEntries,
         'WORKSPACE_PROJECT_ROOT_ALIAS',
         'error',
         '不同 Project identity 不能指向同一个真实 Project root。',
-        groupPointer + '/path',
-        group.projectId,
+        '/path',
       );
       break;
     }
     realRoots.set(projectRoot, group.projectId);
-    resolvedGroups.push({ group, groupPointer, projectRoot });
+    resolvedGroups.push({ group, members: memberEntries, projectRoot });
   }
 
   if (diagnostics.some((item) => item.severity === 'error') || resolvedGroups.length !== groups.length) {
@@ -441,7 +459,7 @@ export async function resolveWorkspace(
   }
 
   const projects: ResolvedWorkspaceProject[] = [];
-  for (const { group, groupPointer, projectRoot } of resolvedGroups) {
+  for (const { group, members: memberEntries, projectRoot } of resolvedGroups) {
     let projectSource: string;
     try {
       projectSource = await readManifestFile(
@@ -457,8 +475,9 @@ export async function resolveWorkspace(
       );
     } catch (error) {
       const code = error instanceof Error ? error.message : 'WORKSPACE_PROJECT_MANIFEST_READ_FAILED';
-      addDiagnostic(
+      addMemberDiagnostics(
         diagnostics,
+        memberEntries,
         code,
         'error',
         code === 'WORKSPACE_RESOLUTION_BUDGET_EXCEEDED'
@@ -466,8 +485,7 @@ export async function resolveWorkspace(
           : code === 'WORKSPACE_PROJECT_MANIFEST_NOT_FOUND'
             ? 'Workspace member 的 Project root 中不存在 kaiwu.project.json。'
             : '无法安全读取 Project Manifest。',
-        groupPointer + '/path',
-        group.projectId,
+        '/path',
       );
       break;
     }
@@ -484,13 +502,13 @@ export async function resolveWorkspace(
     }
     const manifest = validatedProject.value;
     if (manifest.projectId !== group.projectId) {
-      addDiagnostic(
+      addMemberDiagnostics(
         diagnostics,
+        memberEntries,
         'WORKSPACE_PROJECT_ID_MISMATCH',
         'error',
         'Workspace member ref.projectId 与实际 Project Manifest projectId 不一致。',
-        groupPointer + '/ref/projectId',
-        group.projectId,
+        '/ref/projectId',
       );
       break;
     }
@@ -508,28 +526,29 @@ export async function resolveWorkspace(
 
     for (const packageId of group.packageIds) {
       if (!manifest.packages.some((item) => item.packageId === packageId)) {
-        const memberIndex = workspace.members.findIndex((member) =>
-          member.ref.kind === 'engineering-package'
-          && member.ref.projectId === group.projectId
-          && member.ref.packageId === packageId);
-        addDiagnostic(
+        const packageMembers = memberEntries.filter(({ member }) =>
+          member.ref.kind === 'engineering-package' && member.ref.packageId === packageId);
+        addMemberDiagnostics(
           diagnostics,
+          packageMembers,
           'WORKSPACE_PACKAGE_NOT_FOUND',
           'error',
           'Workspace engineering-package member 引用的 Package 不存在于所属 Project。',
-          '/members/' + memberIndex + '/ref/packageId',
-          group.projectId,
+          '/ref/packageId',
         );
       }
     }
 
-    repositoryPinDiagnostics(
-      group.repository,
-      manifest,
-      groupPointer + '/ref/repository',
-      group.projectId,
-      diagnostics,
-    );
+    for (const { member, index } of memberEntries) {
+      if (member.ref.repository === undefined) continue;
+      repositoryPinDiagnostics(
+        member.ref.repository,
+        manifest,
+        '/members/' + index + '/ref/repository',
+        member.memberId,
+        diagnostics,
+      );
+    }
 
     const analyzedProject = analyzeProjectManifest(manifest);
     if (!analyzedProject.ok) {
