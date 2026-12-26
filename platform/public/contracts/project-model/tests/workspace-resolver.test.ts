@@ -10,7 +10,7 @@ import { readContractFixture } from '../../test-utils/registry.ts';
 import { resolveWorkspace, type WorkspaceResolutionBudget } from '../src/workspace-resolver.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const REPO = path.resolve(HERE, '../../../../../');
+const REPO = path.resolve(HERE, '../../../../../');\n\nfunction projectId(prefix: string, suffix: string): string {\n  return [prefix, '0000', '7000', '8000', suffix.padStart(12, '0')].join('-');\n}
 const budget: WorkspaceResolutionBudget = {
   maxMembers: 32,
   maxProjects: 16,
@@ -65,7 +65,7 @@ test('resolver loads nested Projects once and resolves Workspace project-module 
   const root = await createRoot(t);
   const ws = workspace();
   const firstId = ws.members[0]!.ref.projectId;
-  const secondId = '018f0000-0000-7000-8000-000000000002';
+  const secondId = projectId('018f0000', '2');
   const commit = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
   const url = 'https://github.com/acme/api';
   ws.members = [
@@ -188,8 +188,8 @@ test('resolver rejects Workspace member paths that escape through symlinks', { s
 test('resolver rejects two Project identities that alias the same real directory', { skip: process.platform === 'win32' }, async (t) => {
   const root = await createRoot(t);
   const ws = workspace();
-  const firstId = '00000000-0000-7000-8000-000000000001';
-  const secondId = 'ffffffff-ffff-7fff-bfff-ffffffffffff';
+  const firstId = projectId('00000000', '1');
+  const secondId = projectId('ffffffff', 'ffffffffffff');
   ws.members = [
     { memberId: 'root', ref: { kind: 'project', projectId: firstId }, path: '.' },
     { memberId: 'alias', ref: { kind: 'project', projectId: secondId }, path: 'alias' },
@@ -252,7 +252,7 @@ test('resolver preserves external Project dependencies without network access', 
       id: 'external-lib',
       target: {
         kind: 'project-module',
-        projectId: '018f0000-0000-7000-8000-000000000003',
+        projectId: projectId('018f0000', '3'),
         moduleId: 'lib',
         repository: { canonicalUrl: 'https://github.com/acme/lib', commit: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb' },
       },
