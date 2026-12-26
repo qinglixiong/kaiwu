@@ -91,9 +91,9 @@
     },
     {
       "asset": "console",
-      "version": "0.1.1",
-      "semver": "0.1.1",
-      "date": "2026-12-27",
+      "version": "0.1.2",
+      "semver": "0.1.2",
+      "date": "2026-12-26",
       "source": "platform/frontend/layouts/console",
       "side": "frontend",
       "contractSurface": true,
