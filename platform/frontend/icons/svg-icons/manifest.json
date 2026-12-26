@@ -4,7 +4,7 @@
   "bucket": "frontend",
   "kind": "icons",
   "side": "frontend",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
     "findIcon(catalog, name) / iconsByCategory(catalog, category) / iconUseVNode(name, size, tone)",

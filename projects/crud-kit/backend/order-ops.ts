@@ -4,21 +4,24 @@
  */
 import { createHash } from 'node:crypto';
 import CONSTANTS from '../contracts/constants.json' with { type: 'json' };
+import type { Actor } from '../contracts/types.d.ts';
 import { conflict, forbidden, notFound, validationFailed } from './errors.ts';
+import type { OrderOpsContext, OrderWithItemsResult, Row } from './types.d.ts';
 
-export function createOrderOps(ctx: any) {
+export function createOrderOps(ctx: OrderOpsContext) {
   const { state, RESOURCES, CONTRACT_BY_NAME, rowsOf, inScope, audit, commit, now, nextId, require, maskRow } = ctx;
 
-  function workflow(verb: string, actor: any, tenant: string, input: Record<string, any>) {
+  function workflow(verb: string, actor: Actor, tenant: string, input: Record<string, any>) {
     const contract = CONTRACT_BY_NAME.orders;
-    const step = contract.workflow[verb];
+    if (!contract) throw notFound('订单契约缺失');
+    const step = contract.workflow?.[verb];
     if (!step) throw notFound(`未知流程动作：${verb}`);
     require(actor, step.permission);
     const row = rowsOf('orders', tenant).find((r) => r.id === input.id);
     if (!row) throw notFound('订单不存在');
     if (!inScope(row, actor, contract)) throw forbidden('行级数据范围拒绝访问');
     const from = Array.isArray(step.from) ? step.from : [step.from];
-    if (!from.includes(row.status)) throw validationFailed(`当前状态 ${row.status} 不能执行 ${verb}`);
+    if (!from.includes(String(row.status))) throw validationFailed(`当前状态 ${row.status} 不能执行 ${verb}`);
     if (step.guards?.includes('payLimit') && Number(row.amount) > CONSTANTS.PAY_LIMIT) {
       throw validationFailed(`单笔收款不得超过 ${CONSTANTS.PAY_LIMIT}`);
     }
@@ -26,25 +29,27 @@ export function createOrderOps(ctx: any) {
     row.status = step.to;
     row.updatedAt = now();
     row.version = Number(row.version ?? 1) + 1;
-    audit(actor, tenant, 'orders', verb, row.id, before, row);
+    audit(actor, tenant, 'orders', verb, String(row.id), before, row);
     if (verb === 'pay') runAutomation(actor, tenant, row);
     commit();
     return { id: row.id, status: row.status };
   }
 
-  function runAutomation(actor: any, tenant: string, order: any) {
-    for (const rule of CONTRACT_BY_NAME.orders.automations ?? []) {
+  function runAutomation(actor: Actor, tenant: string, order: Row) {
+    for (const rule of CONTRACT_BY_NAME.orders?.automations ?? []) {
       if (rule.event !== 'orders.pay') continue;
       if (Number(order.amount) < rule.when.value) continue;
       const runId = nextId('run');
       state.notifications.push({ id: runId, subject: `大额订单待跟进 ${order.id}`, amount: order.amount });
-      state.inbox.push({ id: runId, kind: 'todo', to: order.ownerId, title: `大额订单待跟进 ${order.id}`, body: `金额 ${order.amount}` });
+      state.inbox.push({ id: runId, kind: 'todo', to: String(order.ownerId ?? ''), title: `大额订单待跟进 ${order.id}`, body: `金额 ${order.amount}` });
       state.webhooks.push({ id: runId, connector: 'erp', payload: { orderId: order.id, amount: String(order.amount) } });
-      state.events.push({ type: 'orders.pay', id: order.id, tenantId: tenant, actor: actor.id, at: now() });
+      state.events.push({ type: 'orders.pay', id: String(order.id), tenantId: tenant, actor: actor.id, at: now() });
     }
   }
 
-  function createOrderWithItems(actor: any, tenant: string, body: Record<string, any>, idempotencyKey?: string) {
+  function createOrderWithItems(actor: Actor, tenant: string, body: Record<string, any>, idempotencyKey?: string) {
+    const ordersContract = CONTRACT_BY_NAME.orders;
+    if (!ordersContract) throw notFound('订单契约缺失');
     require(actor, 'orders:add');
     if (idempotencyKey && state.idempotency[idempotencyKey]) return { ...state.idempotency[idempotencyKey], idempotentReplay: true };
     const items = Array.isArray(body.items) ? body.items : [];
@@ -72,17 +77,20 @@ export function createOrderOps(ctx: any) {
     state.data['order-items'].push(...createdItems);
     for (const p of planned) { p.inv.stock = Number(p.inv.stock) - p.qty; p.inv.updatedAt = stamp; }
     audit(actor, tenant, 'orders', 'createWithItems', order.id, null, order);
-    const result = { order: maskRow(order, actor, CONTRACT_BY_NAME.orders), items: createdItems, stock: rowsOf('inventory', tenant).find((i) => i.sku === planned[0].inv.sku)?.stock };
+    const firstInv = planned[0]?.inv;
+    const result: OrderWithItemsResult = { order: maskRow(order, actor, ordersContract), items: createdItems, stock: rowsOf('inventory', tenant).find((i) => i.sku === firstInv?.sku)?.stock };
     if (idempotencyKey) state.idempotency[idempotencyKey] = result;
     commit();
     return result;
   }
 
-  function cancelOrderWithStock(actor: any, tenant: string, id: string) {
+  function cancelOrderWithStock(actor: Actor, tenant: string, id: string) {
+    const ordersContract = CONTRACT_BY_NAME.orders;
+    if (!ordersContract) throw notFound('订单契约缺失');
     require(actor, 'orders:update');
     const order = rowsOf('orders', tenant).find((o) => o.id === id);
     if (!order) throw notFound('订单不存在');
-    if (!['draft', 'submitted'].includes(order.status)) throw validationFailed('仅草稿或已提交订单可取消');
+    if (!['draft', 'submitted'].includes(String(order.status))) throw validationFailed('仅草稿或已提交订单可取消');
     const items = rowsOf('order-items', tenant).filter((i) => i.orderId === id);
     let restored = 0;
     for (const item of items) {
@@ -94,16 +102,16 @@ export function createOrderOps(ctx: any) {
     order.updatedAt = now();
     audit(actor, tenant, 'orders', 'cancelWithStock', id, before, order);
     commit();
-    return { order: maskRow(order, actor, CONTRACT_BY_NAME.orders), restored };
+    return { order: maskRow(order, actor, ordersContract), restored };
   }
 
-  function approvals(actor: any, tenant: string, input: Record<string, any>) {
+  function approvals(actor: Actor, tenant: string, input: Record<string, any>) {
     require(actor, 'orders:approval:large-order');
     const order = rowsOf('orders', tenant).find((o) => o.id === input.orderId);
     if (!order) throw notFound('订单不存在');
     if (!(Number(order.amount) > 0)) throw validationFailed('金额必须大于 0');
     const approval = {
-      id: nextId('ap'), name: 'large-order', orderId: order.id, status: 'pending', currentLevel: 0, tenantId: tenant,
+      id: nextId('ap'), name: 'large-order', orderId: String(order.id), status: 'pending', currentLevel: 0, tenantId: tenant,
       levels: [
         { name: '销售主管', mode: 'any', roles: ['sales'], decisions: [] },
         { name: '复核会签', mode: 'all', roles: ['viewer'], decisions: [] },
@@ -114,11 +122,13 @@ export function createOrderOps(ctx: any) {
     return approval;
   }
 
-  function report(actor: any, tenant: string, name: string) {
+  function report(actor: Actor, tenant: string, name: string) {
     require(actor, 'orders:list');
     if (name !== 'orderByStatus') throw notFound(`未知报表：${name}`);
-    const rows = rowsOf('orders', tenant).filter((r) => inScope(r, actor, CONTRACT_BY_NAME.orders));
-    const map = new Map();
+    const contract = CONTRACT_BY_NAME.orders;
+    if (!contract) throw notFound('订单契约缺失');
+    const rows = rowsOf('orders', tenant).filter((r) => inScope(r, actor, contract));
+    const map = new Map<unknown, { status: unknown; count: number; total: number }>();
     for (const row of rows) {
       const key = row.status;
       const cur = map.get(key) ?? { status: key, count: 0, total: 0 };

@@ -1,48 +1,63 @@
-# 商城前台（storefront）
+# 商城前台（storefront）· 三目录自包含项目
 
-> **身份：独立产品结构和存储适配器参考样例，不是已交付的生产商城。** 用于验证产品脱离平台运行、商品/订单流程、会话/CSRF 和 file/SQLite 存储 Adapter。
+> **TypeScript 验证状态**：前后端业务源码已使用 TypeScript；当前 Node stripTypeScriptTypes 只剥离类型并生成 JS，不执行静态类型检查。当前尚无本地 tsc 依赖与 tsconfig，因此本项目尚未完成 TypeScript 工程闭环。后续按 ADR-0072 补齐 typecheck、lockfile 和 clean-checkout CI。MJS build/server/check/test 入口是工具/宿主桥接，不代表业务逻辑采用 MJS。
 
-## 能力范围
 
-- 商品目录和订单管理；
-- admin 可写、viewer 只读；
-- 会话与 CSRF 保护；
-- file 和 `node:sqlite` 两种本地存储适配器；
-- 通过环境变量切换存储后端；
-- 显式复制安装设计令牌和项目质量门能力。
+把旧 `projects/storefront/`（host 形态，依赖平台系统门面、根装配配置与根统一入口）重组成**完全自包含项目**：恒定 `frontend/` / `backend/` / `contracts/` 三目录（资产、测试另计），零第三方依赖，Node 24+ 一条 `node server.ts` 独立运行。前后端逻辑不共享、允许重复（AHA），只共同遵守 `contracts/` 声明。
 
-演示账号：`admin/admin123`（可写）、`viewer/viewer123`（只读）。不得用于真实用户或生产环境。默认数据写入 `.data/`。
-
-## 本地运行
-
-当前 `package.json` 声明 Node `>=24.0.0`，这是本样例 Node 运行时要求，不是 Kaiwu 全平台运行时标准。
+## 一条命令独立运行
 
 ```bash
 cd projects/storefront
-npm run build
-npm run check
-npm test
-npm start
+node server.ts                                  # http://127.0.0.1:5198/（/catalog、/orders）
+PORT=5299 node server.ts                        # 自选端口
+STOREFRONT_BACKEND=sqlite node server.ts        # 切换到 Node 24 内置 node:sqlite
+STOREFRONT_DATA_FILE=/tmp/sf.json node server.ts
 ```
 
-默认地址 `http://127.0.0.1:5198/`。切换 SQLite：
+启动前自动调用 `build.ts`（Node 24 原生 `stripTypeScriptTypes`）把 `frontend/*.ts`、`backend/*.ts` 编译到各自 `dist/*.mjs`。演示账号：`admin / admin123`（可写）、`viewer / viewer123`（只读）；读操作需会话，写操作需会话 + `x-csrf-token`。默认数据落在 `.data/storefront.json`（file）或 `.data/storefront.sqlite`（sqlite）。
+
+## 与旧 storefront 的业务对应
+
+| 旧 `projects/storefront/` | 现在 | 变化 |
+|---|---|---|
+| `server.ts` 的 `seed` + 7 个 `actions`（`products.list/save/remove`、`orders.list/save/updateStatus/remove`） | `backend/seed.ts`、`backend/service.ts`、`backend/http.ts` | 自建零依赖 `node:http` 路由与业务动作，沿用同一商品/订单样本、中文状态词表与校验文案，新增状态/关键字筛选 |
+| `modules/business/catalog/pages/catalog/view.mjs` | `frontend/catalog-view-model.ts` + `frontend/catalog-render.ts` | TS 纯函数视图模型与 HTML 渲染，保留统计（总数/在售/库存告警 ≤10/在售均价）与编辑表单，新增筛选 |
+| `modules/business/orders/pages/orders/view.mjs` | `frontend/orders-view-model.ts` + `frontend/orders-render.ts` | TS 纯函数，保留按创建时间倒序、状态筛选、金额汇总与状态流转 |
+| `shared/ui/common.mjs`、`style.css` | `frontend/index.html` 内联样式、各 render 内部小件 | 取消共享层，逻辑重复（AHA），只共同遵守 `contracts/` |
+| 平台外壳与宿主内核门面 | `frontend/app.ts`、`backend/auth.ts`、`backend/file-store.ts`、`backend/sqlite-store.ts` | 界面、登录、角色守卫、CSRF、持久化全部内化 |
+| `project.json`、`docs/contracts/storefront.openapi.json`、`docs/` | `contracts/types.d.ts`、`constants.json`、`error-codes.json`、`*.schema.json` | 契约只收类型/常量/错误码/Schema，无运行时逻辑；旧文档目录删除 |
+| 根装配配置的 `backends.data` 切换 | `STOREFRONT_BACKEND=file\|sqlite` + `backend/store.ts` 工厂 | 项目自带 file 与 `node:sqlite` 两适配器，业务代码零改动，保留换装实证 |
+| `tests/storefront.test.ts`、`backend-switch.test.ts`、`auth-switch.test.ts` | `tests/contract.test.ts`、`e2e.test.ts`、`backend-switch.test.ts` | 契约单测、端到端冒烟、file/sqlite 逐项快照等价实证 |
+
+## 脱离平台证据
+
+对项目全目录执行针对四类平台/根入口字面量（系统门面、装配配置、统一启动器、平台锁文件）的 `grep -RInE` 检索，输出为空；`check.ts` 第 2 项运行时扫描同样确认 0 处禁止引用、0 个非 TS 源码：
+
+| 能力 | 本项目做法 | 不依赖 |
+|---|---|---|
+| 启动 | `node server.ts` | 根统一启动器、根 `package.json` |
+| 构建 | `build.ts` + `stripTypeScriptTypes` | 平台构建器、根装配配置文件 |
+| 契约 | `contracts/` 纯声明 | 平台系统别名、平台契约层 |
+| 持久化 | 项目自带 file / `node:sqlite` 适配器 | 平台数据系统、平台锁文件 |
+| 质量门 | `node check.ts`（5 项）+ `node --test tests/*.test.ts` | 平台全量门禁 |
+| 资产 | `assets/design-tokens/` 拷入并留 `.provenance.json`（versioned / contractSurface / removable 均 true） | 运行时引用平台资产桶；升级须显式同步 |
+
+## 目录与验证
+
+```
+├── frontend/   # TS 视图模型 + 纯函数渲染 + 浏览器入口 + index.html（dist/ 为编译产物）
+├── backend/    # TS node:http 接口、服务、认证守卫、file/sqlite 两适配器（dist/ 为编译产物）
+├── contracts/  # 仅 .d.ts / constants.json / error-codes.json / *.schema.json
+├── assets/     # 拷入的 design-tokens 及 .provenance.json 出处凭证
+├── tests/      # contract.test.ts / e2e.test.ts / backend-switch.test.ts
+├── build.ts / server.ts / check.ts / package.json / .gitignore
+```
 
 ```bash
-STOREFRONT_BACKEND=sqlite npm start
+node build.ts                 # Node 24 stripTypeScriptTypes -> dist/*.mjs
+node check.ts                 # 顶层准入 / 源码边界 / 契约一致性 / assets 凭证 / 自带单测
+node --test tests/*.test.ts   # 契约单测 + 端到端冒烟 + file/sqlite 换装等价测试
 ```
 
-## 代码地图
-
-- `frontend/`：TypeScript 商品/订单视图模型、渲染和浏览器入口；
-- `backend/`：TypeScript HTTP、服务、认证、file/SQLite Adapter 和存储工厂；
-- `contracts/`：商品、订单、登录、状态和错误契约；
-- `assets/`：复制安装的设计令牌和项目质量门；
-- `tests/`：当前 `.mjs` 契约、端到端和后端切换测试。
-
-## 当前工程限制
-
-本项目没有 `tsconfig.json` 和本地 TypeScript 编译器依赖；`stripTypeScriptTypes` 只剥离/转译类型语法，不执行静态类型检查。MJS 构建、检查、服务和测试入口属于存量第一方源码，需按 ADR-0073 迁移。file/SQLite Adapter 是本地样例，不能自动视为生产级数据库方案。
-
-## 修改约束
-
-商品/订单状态和输入校验以 `contracts/` 为准；会话和 CSRF 必须由后端强制。file 与 SQLite 的行为差异、失败回滚和数据兼容必须测试。任何生产部署、真实支付或用户数据都不属于本样例默认授权。
+零第三方依赖、可整目录拷走独立运行；换后端只改一个环境变量，业务代码零改动，并由 `tests/backend-switch.test.ts` 给出逐项快照一致的实证。

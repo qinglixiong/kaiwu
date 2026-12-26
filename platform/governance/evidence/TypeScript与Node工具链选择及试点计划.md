@@ -51,8 +51,8 @@ Node 原生 TS 源码试点建议：
 
 ## 4. 试点范围
 
-首个试点选择 platform/tools/templates/standalone：
-- 现有业务源码已是 TS，但 build.mjs 仅做 stripTypeScriptTypes，没有完整类型检查。
+首个试点选择 templates/standalone：
+- 现有业务源码已是 TS，但 build.ts 仅做 stripTypeScriptTypes，没有完整类型检查。
 - 保留 MJS server/build/check 作为薄工具入口，业务逻辑保持 TS。
 - 增加本地 TypeScript devDependency、精确版本和锁文件。
 - 增加 tsconfig 与 typecheck 脚本。

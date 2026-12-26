@@ -8,7 +8,6 @@ import { createCatalogViewModel, validateProductInput } from './catalog-view-mod
 import { renderCatalogPage } from './catalog-render.ts';
 import { createOrdersViewModel, validateOrderStatus } from './orders-view-model.ts';
 import { renderOrdersPage } from './orders-render.ts';
-import type { EventLike } from './types.d.ts';
 
 interface PageState {
   statusFilter: string;
@@ -39,12 +38,13 @@ const state: AppState = {
   ordersUi: { statusFilter: '', keyword: '', showForm: false, editingId: '', error: null, notice: null },
 };
 
-function formObject(form: ElementLike | null): Record<string, string> {
+function formObject(form: Element | null): Record<string, string> {
   const out: Record<string, string> = {};
-  if (!form) return out;
-  const elements = (form as unknown as { elements: Array<{ name: string; value: string }> }).elements;
-  for (const element of elements) {
-    if (element.name) out[element.name] = element.value;
+  if (!(form instanceof HTMLFormElement)) return out;
+  for (const element of Array.from(form.elements)) {
+    if (element instanceof HTMLInputElement || element instanceof HTMLSelectElement || element instanceof HTMLTextAreaElement || element instanceof HTMLButtonElement) {
+      if (element.name) out[element.name] = element.value;
+    }
   }
   return out;
 }
@@ -56,7 +56,7 @@ async function api<T>(path: string, method: 'GET' | 'POST', body?: unknown): Pro
   const response = await fetch(path, {
     method,
     headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
   const payload = (await response.json()) as ApiOk<T> | ApiErrorBody;
   if (!payload.ok) {
@@ -123,12 +123,12 @@ function reportError(error: unknown, target: PageState): void {
   paint();
 }
 
-async function handleSubmit(event: EventLike): Promise<void> {
+async function handleSubmit(event: Event): Promise<void> {
   const target = event.target;
-  if (!target) return;
-  if (target.matches?.('#login-form')) {
+  if (!(target instanceof Element)) return;
+  if (target.matches('#login-form')) {
     event.preventDefault();
-    const fields = formObject(target as unknown as ElementLike);
+    const fields = formObject(target);
     try {
       const login = await api<{ user: UserInfo; csrf: string }>(CONSTANTS.LOGIN_PATH, 'POST', fields);
       state.user = login.user;
@@ -140,26 +140,25 @@ async function handleSubmit(event: EventLike): Promise<void> {
     }
     return;
   }
-  if (target.matches?.('#catalog-filter')) {
+  if (target.matches('#catalog-filter')) {
     event.preventDefault();
-    const fields = formObject(target as unknown as ElementLike);
+    const fields = formObject(target);
     state.catalog.statusFilter = fields.status ?? '';
     state.catalog.keyword = fields.q ?? '';
     state.catalog.error = null;
     await reload();
     return;
   }
-  if (target.matches?.('#orders-filter')) {
+  if (target.matches('#orders-filter')) {
     event.preventDefault();
-    state.ordersUi.statusFilter = formObject(target as unknown as ElementLike).status ?? '';
+    state.ordersUi.statusFilter = formObject(target).status ?? '';
     state.ordersUi.error = null;
     await reload();
     return;
   }
-  if (target.matches?.('#product-form')) {
+  if (target.matches('#product-form')) {
     event.preventDefault();
-    const form = target as unknown as ElementLike;
-    const fields = formObject(form);
+    const fields = formObject(target);
     const problem = validateProductInput(fields);
     if (problem) {
       state.catalog.error = problem;
@@ -186,9 +185,9 @@ async function handleSubmit(event: EventLike): Promise<void> {
     }
     return;
   }
-  if (target.matches?.('#order-form')) {
+  if (target.matches('#order-form')) {
     event.preventDefault();
-    const fields = formObject(target as unknown as ElementLike);
+    const fields = formObject(target);
     try {
       const result = await api<{ message: string; row: Order }>(CONSTANTS.ORDERS_SAVE_PATH, 'POST', {
         ...(fields.id ? { id: fields.id } : {}),
@@ -208,9 +207,9 @@ async function handleSubmit(event: EventLike): Promise<void> {
     }
     return;
   }
-  if (target.matches?.('[data-action-form="update-status"]')) {
+  if (target.matches('[data-action-form="update-status"]')) {
     event.preventDefault();
-    const fields = formObject(target as unknown as ElementLike);
+    const fields = formObject(target);
     const problem = validateOrderStatus(fields.status);
     if (problem) {
       state.ordersUi.error = problem;
@@ -228,9 +227,10 @@ async function handleSubmit(event: EventLike): Promise<void> {
   }
 }
 
-async function handleClick(event: EventLike): Promise<void> {
+async function handleClick(event: MouseEvent): Promise<void> {
   const target = event.target;
-  const action = target?.dataset?.action;
+  if (!(target instanceof HTMLElement)) return;
+  const action = target.dataset.action;
   if (!action) return;
   if (action === 'logout') {
     try {
@@ -252,22 +252,22 @@ async function handleClick(event: EventLike): Promise<void> {
   }
   if (action === 'new-product' || action === 'edit-product') {
     state.catalog.showForm = true;
-    state.catalog.editingId = action === 'edit-product' ? (target?.dataset?.id ?? '') : '';
+    state.catalog.editingId = action === 'edit-product' ? (target.dataset.id ?? '') : '';
     state.catalog.error = null;
     paint();
     return;
   }
   if (action === 'new-order' || action === 'edit-order') {
     state.ordersUi.showForm = true;
-    state.ordersUi.editingId = action === 'edit-order' ? (target?.dataset?.id ?? '') : '';
+    state.ordersUi.editingId = action === 'edit-order' ? (target.dataset.id ?? '') : '';
     state.ordersUi.error = null;
     paint();
     return;
   }
   if (action === 'remove-product' || action === 'remove-order') {
     const isProduct = action === 'remove-product';
-    const id = target?.dataset?.id ?? '';
-    const label = target?.dataset?.label ?? id;
+    const id = target.dataset.id ?? '';
+    const label = target.dataset.label ?? id;
     if (!window.confirm(`确定删除「${label}」？`)) return;
     const ui = isProduct ? state.catalog : state.ordersUi;
     try {

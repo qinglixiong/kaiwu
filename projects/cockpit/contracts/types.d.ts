@@ -105,6 +105,60 @@ export interface ApiOk<T> {
   data: T;
 }
 
+/** 设计资产分组条目。 */
+export interface DesignGroupItem {
+  name: string;
+  title?: string;
+}
+
+export interface DesignGroup {
+  id: string;
+  title: string;
+  items: DesignGroupItem[];
+}
+
+export interface DesignComponent {
+  name: string;
+  zh: string;
+  summary: string;
+  useCases?: string[];
+}
+
+/** 设计资产记录（design-assets 集合的单行）。 */
+export interface DesignRecord {
+  id?: string;
+  groups: DesignGroup[];
+  components: DesignComponent[];
+  recipes?: unknown[];
+}
+
+/** 帮助文档正文块：段落 / 标题 / 代码 / 列表。 */
+export interface HelpBlock {
+  t?: string;
+  text?: string;
+  items?: string[];
+}
+
+export interface HelpDoc {
+  id?: string;
+  title: string;
+  blocks?: HelpBlock[];
+}
+
+export interface HelpTopic {
+  atomId: string;
+  title: string;
+  intro: string;
+  docs?: HelpDoc[];
+}
+
+/** 帮助分区（help 集合的单行）。 */
+export interface HelpScope {
+  scope: string;
+  title: string;
+  topics: HelpTopic[];
+}
+
 export interface ApiErrorBody {
   ok: false;
   error: { code: ErrorCode; message: string };

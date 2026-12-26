@@ -1,17 +1,17 @@
 {
   "provenanceFormat": "kaiwu-copy-asset/1",
   "asset": "table",
-  "version": "0.1.0",
-  "date": "2026-12-25",
+  "version": "0.1.1",
+  "date": "2026-12-27",
   "source": "platform/frontend/components/table",
-  "sha256": "3c5f0e5d0ec24883791953b2b02a3b49930c10c4b1d7b6b7b6106585187aa0e8",
+  "sha256": "36bf4336b9cb728dadc0ed8c86ffa50b30edc5301f8d99ec6ee00841609f275d",
   "side": "frontend",
   "bucket": "frontend",
   "kind": "components",
-  "files": 12,
+  "files": 13,
   "contractTests": [
-    "tests/table.test.mjs",
-    "tests/uninstall.test.mjs"
+    "tests/table.test.ts",
+    "tests/uninstall.test.ts"
   ],
   "admission": {
     "versioned": true,

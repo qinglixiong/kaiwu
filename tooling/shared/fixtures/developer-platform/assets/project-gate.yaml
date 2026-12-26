@@ -20,16 +20,16 @@ runtimeCompat:
 dependencies: []
 delivery:
   mode: source-copy
-  install: node platform/tools/copy-asset.mjs platform/public/test-suites/project-gate --project <project>
-  verifyCommand: node --test platform/public/test-suites/project-gate/tests/*.test.mjs
+  install: node platform/tools/copy-asset.ts platform/public/test-suites/project-gate --project <project>
+  verifyCommand: node --test platform/public/test-suites/project-gate/tests/*.test.ts
 verification:
-  command: node --test platform/public/test-suites/project-gate/tests/*.test.mjs
+  command: node --test platform/public/test-suites/project-gate/tests/*.test.ts
   contractTests:
-    - tests/project-gate.test.mjs
-    - tests/uninstall.test.mjs
+    - tests/project-gate.test.ts
+    - tests/uninstall.test.ts
 upgrade:
   policy: explicit-sync
-  diffCommand: node platform/tools/copy-asset.mjs --diff <project> project-gate
+  diffCommand: node platform/tools/copy-asset.ts --diff <project> project-gate
 exit:
-  uninstallCommand: node platform/tools/copy-asset.mjs --uninstall <project> project-gate --apply
-  dataImpact: 删除项目本地 assets/project-gate 副本前须先移除 check.mjs 引用
+  uninstallCommand: node platform/tools/copy-asset.ts --uninstall <project> project-gate --apply
+  dataImpact: 删除项目本地 assets/project-gate 副本前须先移除 check.ts 引用

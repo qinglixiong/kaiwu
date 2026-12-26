@@ -44,9 +44,9 @@
       "allowedEntryFiles": [
         "package.json",
         "project.json",
-        "server.mjs",
-        "check.mjs",
-        "build.mjs",
+        "server.ts",
+        "check.ts",
+        "build.ts",
         "README.md",
         "AGENTS.md",
         ".gitignore",
@@ -202,8 +202,8 @@
       "sourcePattern": "^platform/(frontend|backend|public|common)/[^/]+/[^/]+$",
       "contractSurfacePatterns": [
         "(^|/)(contract|contracts|manifest|schema|schemas)(/|$)",
-        "(contract|manifest|schema|index)\\.(json|mjs|js|yaml|yml)$",
-        "\\.test\\.(mjs|js)$",
+        "(contract|manifest|schema|index)\\.(json|ts|mjs|js|yaml|yml)$",
+        "\\.test\\.(ts|mjs|js)$",
         "README\\.md$"
       ],
       "versionFileNames": [
@@ -389,8 +389,8 @@
       "is": "工程治理目录是平台建造与守门资产，不属于前端/后端/公共消费侧资产桶，不是能力包，不得入桶分发。",
       "paths": [
         "platform/governance",
-        "platform/quality",
-        "platform/delivery"
+        "archive/legacy-platform/quality",
+        "archive/legacy-platform/delivery"
       ]
     }
   },

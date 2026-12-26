@@ -1,16 +1,12 @@
 name: CI结论通知
-# 本文件是 I08 流水线层的实体，来源模板：archive/legacy-platform/delivery/I08_pipeline/notify.workflow.yml
-# 两边必须逐字节一致；要改就改模板再复制过来
-# 触发于「质量门（发布已退役）」跑完（completed），此时结论已落定，无 always() 竞态。
+# 触发于「Main Checks」跑完（completed），此时结论已落定，无 always() 竞态。
 # 接收端回源 GitHub 公共 API 验真，不存共享密钥；飞书 webhook 仅经 Secrets 随回调携带。
 on:
   workflow_run:
-    workflows: ["质量门（发布已退役）"]
+    workflows: ["Main Checks"]
     types: [completed]
-
 permissions:
   contents: read
-
 jobs:
   notify:
     runs-on: ubuntu-latest

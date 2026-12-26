@@ -4,17 +4,42 @@
 // 结构对齐 WAI-ARIA APG Dialog (Modal)：role=dialog + aria-modal + aria-labelledby；
 // 焦点进入/归还、Escape 关闭等行为由 A02 控制器负责，外观在 A10 look.css。
 import { h } from './runtime.ts';
+import type { VNode } from './runtime.ts';
 import { assertProps, pickEnum, pickBool, pickFn } from './runtime.ts';
 
-const PROPS = ['open', 'title', 'size', 'closable', 'dismissible', 'footer', 'id', 'onClose', 'aria-label'];
-const SIZES = Object.freeze(['sm', 'md', 'lg']);
+export type DialogSize = 'sm' | 'md' | 'lg';
 
-export function Dialog(props = {}, content) {
+export interface DialogProps {
+  open?: boolean | undefined;
+  title?: string | undefined;
+  size?: DialogSize | undefined;
+  closable?: boolean | undefined;
+  dismissible?: boolean | undefined;
+  footer?: unknown;
+  id?: string | undefined;
+  'aria-label'?: string | undefined;
+  focusReturnTo?: string | undefined;
+  onClose?: ((info?: { reason?: string }) => void) | undefined;
+  onOpenChange?: ((open: boolean) => void) | undefined;
+  [key: string]: unknown;
+}
+
+export interface DialogBehaviorState {
+  open: boolean;
+  reason: string | null;
+  openCount: number;
+  closeCount: number;
+}
+
+const PROPS: readonly string[] = ['open', 'title', 'size', 'closable', 'dismissible', 'footer', 'id', 'onClose', 'aria-label'];
+const SIZES: readonly DialogSize[] = Object.freeze(['sm', 'md', 'lg']);
+
+export function Dialog(props: DialogProps = {}, content?: unknown): VNode {
   assertProps('Dialog', props, PROPS);
   const size = pickEnum('Dialog', 'size', props.size, SIZES, 'md');
   const open = props.open === undefined ? true : pickBool('Dialog', 'open', props.open);
   const closable = props.closable === undefined ? true : pickBool('Dialog', 'closable', props.closable);
-  const onClose = pickFn('Dialog', 'onClose', props.onClose);
+  const onClose = pickFn<NonNullable<DialogProps['onClose']>>('Dialog', 'onClose', props.onClose);
   if (!props.title && !props['aria-label']) throw new Error('Dialog 必须提供可读标题：title 或 aria-label');
   const titleId = props.id ? `${props.id}-title` : undefined;
   const body = content === undefined || content === null ? '' : content;

@@ -1,63 +1,53 @@
-# Kaiwu Platform — AI Entry
+# Kaiwu Platform — AI 入口与职责地图
 
-This repository contains the Kaiwu platform's reusable capabilities, public contracts, templates, development tools, reference implementations, and governance. It is not a monolithic runtime that every product must use.
+Kaiwu 平台提供可移植的软件能力、契约、模板、工具与治理，是独立产品的开发底座，不是所有产品的单体运行时。
 
-## Current architecture
+## 架构基线
 
-- Products are independent repositories and own their code, data, dependencies, deployment, release, and operations.
-- Platform capabilities are optional, versioned assets consumed through public contracts, portable source assets, packages, templates, or service contracts as appropriate.
-- Use Headless + Hexagonal Architecture (Ports and Adapters), dependency inversion, and contract-first boundaries.
-- Domain and application policy must not import UI frameworks, storage SDKs, network clients, or vendor-specific APIs.
-- Adapters implement ports and isolate provider/runtime-specific behavior.
-- Composition roots assemble concrete adapters; they do not contain business rules.
-- TypeScript is the unified first-party source language; ESM is the module-system direction.
-- Node.js may support development/build/test tooling or a Node-targeted product. It is not a mandatory production runtime for the platform or all products.
-- Product structure is selected by actual business/module/runtime boundaries under ADR-0075; no universal fixed directory/depth/file-count rule.
-- Historical 15-System/83-Layer directories are migration inputs only, not a structure for new code.
+- 顶层架构：`governance/architecture/最终顶层架构定稿与完整施工总令.md`；导航索引：`governance/architecture/架构与治理索引.md`。
+- 平台与产品独立 Git 仓库、独立生命周期；产品通过模板/复制资产/契约/独立包消费平台能力，不依赖平台源码路径运行。
+- TypeScript-first / ESM-first / Contract-first；TypeScript 不是运行时。
+- 运行时中立（ADR-0073）：平台核心不强制 Node.js 生产运行时；Node.js 作为开发工具链依赖单独记录；运行时特有能力通过 Adapter 隔离。
+- Headless + Ports & Adapters：Domain 不依赖框架/存储/SDK；Application 通过 Ports 使用外部能力；Adapter 实现 Ports；Composition Root 只装配不承载业务规则。
+- 能力资产：`platform/{frontend,backend,public}/<kind>/<capability>/` 一能力一包，含 `manifest.json`、`contract.d.ts`、`version.json`、`tests/` 与 README；通过 `platform/tools/copy-asset.ts` 安装/升级/卸载并记录 provenance。
+- 独立产品：`platform/tools/create-product.ts` + `templates/standalone`（Node 服务模板，其他运行时另选/扩展模板）；输出必须在平台仓库之外。
 
-## Platform task routing
+## 治理入口
 
-- **Architecture/governance:** read `platform/governance/README.md`, the canonical architecture index, and only the relevant accepted decisions and standards.
-- **Capability asset:** read that capability's README, manifest, public contract, implementation, consumers, and tests.
-- **Template/product generator:** first read `platform/tools/README.md` and `platform/tools/templates/README.md`; trace template source → generator → generated project → clean-checkout tests. The current generator/template is transitional (first-party MJS entrypoints/tests and legacy `project-gate` 0.1.2); do not describe it as fully ADR-0073/0075 compliant or use it as the final production starter until the coordinated migration is verified.
-- **Workspace tooling:** inspect workspace contract, CLI, independent checkout behavior, and workspace tests.
-- **CI or quality gate:** trace workflow → invoked script → rule/source → affected tests → workflow run on the final SHA.
-- **Public catalog/registration:** inspect the current trust-boundary contract, domain model, adapters, projection builder, and tests; distinguish simulator evidence from production integration.
-- **Design-system work:** load the design-system Skill and the relevant component/shell/token contract only when the task actually concerns reusable UI capability.
+`platform/governance/` 是唯一正式治理入口：
 
-Do not load all ADRs, Skills, legacy archives, or projects by default.
+| 分区 | 职责 |
+|---|---|
+| `architecture/` | 顶层架构、目录职责、产品锚、需求规格 |
+| `standards/` | 语言、模块边界、文档、技能、安全、许可、准入与资产清单 |
+| `decisions/adr/` | 当前 ADR；历史 ADR 在 `decisions/adr/archive/`，不得作为现行规范 |
+| `ai/` | 上下文加载与任务分级协议 |
+| `workflows/` | 统一 AI 研发流程与模板 |
+| `skills/` | 可复用专业能力（按需加载） |
+| `evidence/` | 审计、技术债、迁移证据（事实，不是规范） |
+| `archive/` | 旧 15/83 与旧治理归档（只读历史） |
 
-## Module and capability boundaries
+## 平台任务上下文（按需加载）
 
-1. Domain owns business vocabulary, invariants, and pure policy.
-2. Application owns use-case orchestration, authorization decisions, and transaction boundaries through ports.
-3. Ports describe required external capabilities.
-4. Adapters implement ports for concrete providers and runtimes.
-5. Delivery translates HTTP, CLI, events, browser, or other entry protocols.
-6. Public capability entrypoints define supported consumer APIs. Consumers must not import private implementation paths.
-7. Product-local logic remains in the product unless multiple real consumers justify promotion to a platform capability.
+- 架构/治理变更：本文件 + 治理索引 + 相关 accepted ADR/标准 + 受影响工具/门禁/测试。
+- 能力变更：能力包 README/manifest/contract/实现/消费者/测试 + 准入定义。
+- 模板/生成器/CI 变更：源头 → 生成器 → 投影 → 消费者 → 工作流全链。
+- 项目/工作区：`projects/` 是参考与验证样板，不是商业产品默认归属地；`tooling/workspace/` 只协调独立 checkout。
+- 不默认加载历史层卡、旧归档或全部 Skills。
 
-Use the smallest abstraction that protects a real boundary. Do not create packages, registries, adapters, or universal frameworks solely for visual consistency.
+## 工程命令
 
-## TypeScript and runtime policy
+```bash
+npm install              # 安装锁定的开发工具链依赖（TypeScript）
+npm run typecheck        # 显式类型检查
+node kaiwu.ts check          # L1 默认局部检查
+node kaiwu.ts verify --full   # L3 全量（阶段性验收）
+npm run check:docs       # 文档入口与链接
+```
 
-- New first-party maintained source belongs in TypeScript. Do not introduce new hand-written first-party JS/MJS source as a parallel language track.
-- Existing JS/MJS remains migration input until its consumers, behavior, tests, build, and runtime are safely migrated.
-- Third-party-required native configuration, generated artifacts, and external/vendor code may retain their required formats.
-- TypeScript must be statically type-checked; runtime type stripping is not type checking.
-- Keep production runtime dependencies separate from build/test/tooling dependencies.
-- Do not assume Cloudflare Workers provide the full Node.js API. Verify each runtime-specific dependency and API.
+## 纪律
 
-## Product and workspace boundaries
-
-- New commercial products must live outside this repository in independent repositories. The current generator exists but is transitional; use it for real product creation only after its TypeScript-first template and ADR-0075 admission migration are complete and verified. Until then, do not present it as a fully compliant production generator.
-- `projects/` contains reference, demo, and architecture-validation projects unless a specific accepted decision says otherwise.
-- The current `platform/governance/standards/准入定义.json` is transitional legacy enforcement; its fixed directories, MJS entrypoints, depth and file/line limits are superseded by ADR-0075. The checker and copied gate still need coordinated migration.
-- The workspace coordinates independent repository checkouts; products must run without workspace-relative or private platform paths.
-- Product-owned requirements, data models, operations manuals, and business decisions belong in the product repository.
-
-## Validation and safety
-
-Use focused checks for local changes, affected integration checks for cross-module changes, and full verification only for milestones, major migrations, security, or release acceptance.
-
-Never weaken assertions, skip required CI, or claim unrun checks passed. Do not deploy, mutate production data, create paid resources, change licensing/visibility, expose secrets, or perform irreversible external operations without required authorization.
+- 第一方源码统一 TypeScript + ESM：平台工具、能力包、模板、参考项目与测试均直接以 `.ts` 运行（Node 原生类型剥离，Node >=22.18）；`.mjs` 仅作为构建产物（`dist/`）、第三方工具要求格式或明确兼容层存在，不新增第一方业务 `.mjs`。
+- 新能力不新增旧层码、imports-map 或旧 catalog 条目；`package.json` 不再承载 15/83 imports-map。
+- 不为了目录整齐搬迁仍被脚本/生成器/CI 消费的文件；删除前追踪真实消费者。
+- 测试与交付必须真实：不删有效断言、不伪造结果、不把模拟测试写成真实集成。

@@ -17,7 +17,7 @@ function paint(): void {
   bindEvents();
 }
 
-async function errorMessage(response: ResponseLike): Promise<string> {
+async function errorMessage(response: Response): Promise<string> {
   try {
     const body = (await response.json()) as ApiErrorBody;
     if (body?.error?.code === ERROR_CODES.VALIDATION_ERROR) return body.error.message;
@@ -45,7 +45,9 @@ function bindEvents(): void {
   form?.addEventListener('submit', (event) => {
     event.preventDefault();
     const input = document.getElementById('todo-title');
-    const raw = event.target?.value ?? input?.value ?? '';
+    const fromTarget = event.target instanceof HTMLInputElement ? event.target.value : null;
+    const fromInput = input instanceof HTMLInputElement ? input.value : null;
+    const raw = fromTarget ?? fromInput ?? '';
     const problem = validateTitle(raw);
     if (problem) {
       model = withError(model, problem);
@@ -55,8 +57,10 @@ function bindEvents(): void {
     void submitTodo(raw.trim());
   });
   list?.addEventListener('click', (event) => {
-    const id = event.target?.dataset?.id;
-    const action = event.target?.dataset?.action;
+    const target = event.target;
+    if (!(target instanceof HTMLElement)) return;
+    const id = target.dataset.id;
+    const action = target.dataset.action;
     if (!id) return;
     if (action === 'toggle') void patchTodo(id);
     if (action === 'delete') void deleteTodo(id);

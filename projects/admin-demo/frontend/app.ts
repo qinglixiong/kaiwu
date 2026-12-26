@@ -4,7 +4,7 @@ import ERROR_CODES from '../contracts/error-codes.json' with { type: 'json' };
 import type { ApiErrorBody, ApiOk, NavData, RolesData, UsersData } from '../contracts/types.d.ts';
 import { renderPage } from './render.ts';
 import { createViewModel, validateCreateUser } from './view-model.ts';
-import type { EventLike } from './types.d.ts';
+import type { EventLike, ElementLike } from './types.d.ts';
 
 interface PageState {
   user: import('../contracts/types.d.ts').UserInfo | null;
@@ -35,7 +35,9 @@ async function api<T>(path: string, method: 'GET' | 'POST' | 'DELETE' = 'GET', b
   const headers: Record<string, string> = {};
   if (state.token) headers.authorization = `Bearer ${state.token}`;
   if (body !== undefined) headers['content-type'] = 'application/json';
-  const res = await fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), credentials: 'same-origin' });
+  const init: RequestInit = { method, headers, credentials: 'same-origin' };
+  if (body !== undefined) init.body = JSON.stringify(body);
+  const res = await fetch(path, init);
   const payload = (await res.json()) as ApiOk<T> | ApiErrorBody;
   if (!payload.ok) throw new Error(payload.error.code === ERROR_CODES.UNAUTHORIZED ? `请先登录：${payload.error.message}` : payload.error.message);
   return payload.data;
@@ -102,7 +104,7 @@ function bind(): void {
 
   document.querySelectorAll('[data-nav]').forEach((node) => {
     (node as unknown as ElementLike).addEventListener('click', () => {
-      state.activeNavId = (node as unknown as ElementLike).dataset.nav;
+      state.activeNavId = (node as unknown as ElementLike).dataset.nav ?? '';
       state.error = null;
       state.notice = null;
       paint();
@@ -152,7 +154,7 @@ function bind(): void {
       void (async () => {
         const el = node as unknown as ElementLike;
         try {
-          await api(`${CONSTANTS.USERS_PATH}/${encodeURIComponent(el.dataset.removeUser)}`, 'DELETE');
+          await api(`${CONSTANTS.USERS_PATH}/${encodeURIComponent(String(el.dataset.removeUser))}`, 'DELETE');
           await refreshData();
           state.notice = '用户已删除';
           paint();

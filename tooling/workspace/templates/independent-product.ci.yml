@@ -1,5 +1,5 @@
 # 独立产品仓库 CI 设计（零平台依赖，可整文件拷入独立产品仓库的 .github/workflows/ci.yml）
-# 前提：产品仓库自带 build.mjs / check.mjs / tests/*.test.mjs / server.mjs，零第三方依赖。
+# 前提：产品仓库自带 build.ts / check.ts / tests/*.test.ts / server.ts，零第三方依赖。
 name: Product CI
 
 on:
@@ -24,14 +24,14 @@ jobs:
         with:
           node-version: '24'
       - name: Build
-        run: node build.mjs
+        run: node build.ts
       - name: Project gate
-        run: node check.mjs
+        run: node check.ts
       - name: Unit and e2e tests
-        run: node --test tests/*.test.mjs
+        run: node --test tests/*.test.ts
       - name: Start smoke
         run: |
-          node server.mjs > /tmp/product-server.log 2>&1 &
+          node server.ts > /tmp/product-server.log 2>&1 &
           PID=$!
           trap 'kill $PID 2>/dev/null || true' EXIT
           for i in $(seq 1 30); do

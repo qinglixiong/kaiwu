@@ -60,7 +60,9 @@ export async function updateTodo(store: TodoStore, id: string, patch: TodoUpdate
     const todos = await readAll(store);
     const index = todos.findIndex((todo) => todo.id === id);
     if (index < 0) return null;
-    const updated: Todo = { ...todos[index], ...patch };
+    const current = todos[index];
+    if (!current) return null;
+    const updated: Todo = { ...current, ...patch };
     const next = [...todos];
     next[index] = updated;
     await writeAll(store, next);

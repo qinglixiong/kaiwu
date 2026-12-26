@@ -14,75 +14,83 @@ import {
   DEPTS, POSTS, ROLES, USERS, USER_ROLE, USER_POST, MENUS, ROLE_MENU, ROLE_DEPTS,
   DICT_TYPES, DICT_DATA, CONFIGS, seedLogs,
 } from './seed.ts';
+import type {
+  UserRecord, UserRow, Role, Dept, Post, Menu, MenuLikeNode, RoleMenu, UserRole, UserPost,
+  DictType, DictData, Config, OperLog, LoginLog, GenTable, GenColumn, SessionUser, SessionInfo,
+  ScopeCriteria, ScopeUser, AuditUser, SeqCounters, SeqKey, UserListQuery, RoleDeptGrant,
+  CreateUserInput, UpdateUserInput, CreateRoleInput, UpdateRoleInput,
+  CreateDeptInput, UpdateDeptInput, CreatePostInput, UpdatePostInput,
+  CreateMenuInput, UpdateMenuInput,
+} from './types.d.ts';
 
-function hashPassword(password, salt = randomBytes(8).toString('hex')) {
+function hashPassword(password: string, salt: string = randomBytes(8).toString('hex')): string {
   return `${salt}:${createHash('sha256').update(`${salt}:${password}`).digest('hex')}`;
 }
-function verifyPassword(password, stored) {
+function verifyPassword(password: unknown, stored: unknown): boolean {
   const [salt, digest] = String(stored).split(':');
   if (!salt || !digest) return false;
   return createHash('sha256').update(`${salt}:${password}`).digest('hex') === digest;
 }
-const pad = (n) => String(n).padStart(2, '0');
-function nowStr() {
+const pad = (n: number): string => String(n).padStart(2, '0');
+function nowStr(): string {
   const d = new Date();
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 }
-const clone = (a) => a.map((x) => ({ ...x }));
+const clone = <T extends object>(a: readonly T[]): T[] => a.map((x) => ({ ...x }));
 
-export function createAppState(config = {}) {
-  let persist = null;
+export function createAppState(config: { permissionSet?: string | undefined; [key: string]: unknown } = {}) {
+  let persist: (() => void) | null = null;
   // 权限套按配置装配（变体点 D09_permission_rules）；缺省回退基线 scaffold。
   const perm = resolvePermissionSet(config);
   const { hasPermission, collectPermissions, visibleMenus, buildMenuTree } = perm;
   // mutable 状态（种子副本）
-  const users = USERS.map((u) => ({ ...u, passwordHash: hashPassword(u.password) }));
-  const roles = clone(ROLES);
-  const depts = clone(DEPTS);
-  const posts = clone(POSTS);
-  const menus = clone(MENUS);
-  const roleMenu = clone(ROLE_MENU);
-  const roleDepts = clone(ROLE_DEPTS);
-  const userRole = clone(USER_ROLE);
-  const userPost = clone(USER_POST);
-  const dictTypes = clone(DICT_TYPES);
-  const dictData = clone(DICT_DATA);
-  const configs = clone(CONFIGS);
-  const { operLogs, loginLogs } = seedLogs(Date.now());
-  const genTables = []; // 已导入的生成表
-  const genColumns = [];
-  const sessions = new Map();
-  const seq = { user: 100, role: 100, dept: 100, post: 100, menu: 9000, dictType: 100, dictData: 100, config: 100, genTable: 0, genColumn: 0, operLog: 100000, loginLog: 100000 };
-  const nextId = (k) => ++seq[k];
+  const users: UserRecord[] = USERS.map((u) => ({ ...u, passwordHash: hashPassword(u.password) }));
+  const roles: Role[] = clone(ROLES);
+  const depts: Dept[] = clone(DEPTS);
+  const posts: Post[] = clone(POSTS);
+  const menus: Menu[] = clone(MENUS);
+  const roleMenu: RoleMenu[] = clone(ROLE_MENU);
+  const roleDepts: RoleDeptGrant[] = clone(ROLE_DEPTS);
+  const userRole: UserRole[] = clone(USER_ROLE);
+  const userPost: UserPost[] = clone(USER_POST);
+  const dictTypes: DictType[] = clone(DICT_TYPES);
+  const dictData: DictData[] = clone(DICT_DATA);
+  const configs: Config[] = clone(CONFIGS);
+  const { operLogs, loginLogs }: { operLogs: OperLog[]; loginLogs: LoginLog[] } = seedLogs(Date.now());
+  const genTables: GenTable[] = []; // 已导入的生成表
+  const genColumns: GenColumn[] = [];
+  const sessions = new Map<string, number>();
+  const seq: SeqCounters = { user: 100, role: 100, dept: 100, post: 100, menu: 9000, dictType: 100, dictData: 100, config: 100, genTable: 0, genColumn: 0, operLog: 100000, loginLog: 100000 };
+  const nextId = (k: SeqKey): number => ++seq[k];
 
-  const rolesOf = (userId) => {
+  const rolesOf = (userId: number): Role[] => {
     const ids = userRole.filter((ur) => ur.userId === userId).map((ur) => ur.roleId);
     return roles.filter((r) => ids.includes(r.id) && r.status === 1);
   };
-  const roleCodesOf = (userId) => rolesOf(userId).map((r) => r.code);
-  const roleIdsOf = (userId) => rolesOf(userId).map((r) => r.id);
-  const permissionsOf = (user) => collectPermissions({ roleIds: roleIdsOf(user.id), menus, roleMenus: roleMenu, roleCodes: roleCodesOf(user.id) });
-  const can = (user, permission) => hasPermission({ user, roleCodes: roleCodesOf(user.id), permissions: permissionsOf(user) }, permission);
-  const scopeOf = (user) => resolveDataScope({ user, roles: rolesOf(user.id), depts, roleDepts });
-  const deptName = (id) => (depts.find((d) => d.id === id) || {}).name || '';
-  const postNames = (userId) => userPost.filter((up) => up.userId === userId).map((up) => (posts.find((p) => p.id === up.postId) || {}).name).filter(Boolean).join(',');
-  const roleNames = (userId) => rolesOf(userId).map((r) => r.name).join(',');
-  const initPassword = () => (configs.find((c) => c.key === 'sys.user.initPassword') || {}).value || 'Yy@123456';
-  const alertThreshold = () => Number((configs.find((c) => c.key === 'sys.login.alertThreshold') || {}).value) || 5;
+  const roleCodesOf = (userId: number): string[] => rolesOf(userId).map((r) => r.code);
+  const roleIdsOf = (userId: number): number[] => rolesOf(userId).map((r) => r.id);
+  const permissionsOf = (user: SessionUser): string[] => collectPermissions({ roleIds: roleIdsOf(user.id), menus, roleMenus: roleMenu, roleCodes: roleCodesOf(user.id) });
+  const can = (user: SessionUser, permission: string): boolean => hasPermission({ user, roleCodes: roleCodesOf(user.id), permissions: permissionsOf(user) }, permission);
+  const scopeOf = (user: ScopeUser): ScopeCriteria => resolveDataScope({ user, roles: rolesOf(user.id), depts, roleDepts });
+  const deptName = (id: number | null | undefined): string => depts.find((d) => d.id === id)?.name || '';
+  const postNames = (userId: number): string => userPost.filter((up) => up.userId === userId).map((up) => posts.find((p) => p.id === up.postId)?.name).filter(Boolean).join(',');
+  const roleNames = (userId: number): string => rolesOf(userId).map((r) => r.name).join(',');
+  const initPassword = (): string => configs.find((c) => c.key === 'sys.user.initPassword')?.value || 'Yy@123456';
+  const alertThreshold = (): number => Number(configs.find((c) => c.key === 'sys.login.alertThreshold')?.value) || 5;
 
   /* ── 日志记录 ── */
-  function recordOper(user, module, action, requestMethod, requestUrl, requestParams, result, errorMsg, cost) {
+  function recordOper(user: AuditUser | null | undefined, module: string, action: string, requestMethod: string, requestUrl: string, requestParams: string, result: number, errorMsg: string, cost?: number): void {
     operLogs.push({
       id: nextId('operLog'), module, action, requestMethod, requestUrl, requestParams: requestParams || '',
       operName: user?.username || 'system', deptName: deptName(user?.deptId), ip: '127.0.0.1', location: '本地局域网',
       cost: cost ?? 1, result, errorMsg: errorMsg || '', operTime: nowStr(),
     });
   }
-  function recordLogin(username, status, msg) {
+  function recordLogin(username: string, status: number, msg: string): void {
     loginLogs.push({ id: nextId('loginLog'), username, ip: '127.0.0.1', location: '本地局域网', browser: 'Demo Browser', os: 'Node', status, msg, loginTime: nowStr() });
   }
   /** 包装写操作：记录操作日志（成功/失败）。 */
-  function audited(user, module, action, method, url, fn) {
+  function audited<T>(user: AuditUser | null | undefined, module: string, action: string, method: string, url: string, fn: () => T): T {
     const t0 = Date.now();
     try {
       const r = fn();
@@ -90,17 +98,17 @@ export function createAppState(config = {}) {
       if (persist) persist();
       return r;
     } catch (e) {
-      recordOper(user, module, action, method, url, '', 0, e.message, Date.now() - t0);
+      recordOper(user, module, action, method, url, '', 0, e instanceof Error ? e.message : '', Date.now() - t0);
       throw e;
     }
   }
 
-  const userRow = (u) => ({
+  const userRow = (u: UserRecord): UserRow => ({
     id: u.id, username: u.username, nickname: u.nickname, deptId: u.deptId,
     deptName: deptName(u.deptId), postName: postNames(u.id), roleName: roleNames(u.id),
     phone: u.phone || '', email: u.email || '', status: u.status, createTime: u.createTime || '', lastLogin: u.lastLogin || '',
   });
-  const listUsers = (user, query = {}) => {
+  const listUsers = (user: ScopeUser, query: UserListQuery = {}): UserRow[] => {
     let rows = filterByScope(users, scopeOf(user));
     const kw = String(query.keyword || '').trim().toLowerCase();
     if (kw) rows = rows.filter((u) => u.username.toLowerCase().includes(kw) || u.nickname.toLowerCase().includes(kw) || (u.phone || '').includes(kw));
@@ -113,23 +121,24 @@ export function createAppState(config = {}) {
     users, roles, depts, posts, menus, roleMenu, roleDepts, userRole, userPost,
     dictTypes, dictData, configs, operLogs, loginLogs, genTables, genColumns, seq,
   };
-  const fill = (target, source) => {
+  const fill = (target: unknown[], source: unknown): void => {
     if (!Array.isArray(source)) return;
     target.length = 0;
     target.push(...structuredClone(source));
   };
   return {
-    setPersistence(fn) { persist = fn; },
+    setPersistence(fn: () => void): void { persist = fn; },
     snapshot() { return structuredClone(persistable); },
-    restore(data) {
-      if (!data) return;
+    restore(data: unknown): void {
+      if (!data || typeof data !== 'object') return;
+      const source = data as Record<string, unknown>;
       for (const [key, value] of Object.entries(persistable)) {
-        if (Array.isArray(value)) fill(value, data[key]);
-        else if (value && typeof value === 'object' && data[key]) Object.assign(value, data[key]);
+        if (Array.isArray(value)) fill(value, source[key]);
+        else if (value && typeof value === 'object' && source[key]) Object.assign(value, source[key]);
       }
     },
     /* ── 认证 ── */
-    login(username, password, meta = {}) {
+    login(username: string, password: string, meta: Record<string, unknown> = {}): SessionInfo | null {
       const u = users.find((x) => x.username === username);
       if (!u || u.status !== 1 || !verifyPassword(password, u.passwordHash)) {
         recordLogin(username, 0, '账号或密码错误');
@@ -141,23 +150,23 @@ export function createAppState(config = {}) {
       recordLogin(username, 1, '登录成功');
       return { token, user: { id: u.id, username: u.username, nickname: u.nickname } };
     },
-    currentUser(token) {
+    currentUser(token: string): SessionUser | null {
       const id = sessions.get(token);
       const u = users.find((x) => x.id === id);
       return u ? { id: u.id, username: u.username, nickname: u.nickname, status: u.status, deptId: u.deptId } : null;
     },
-    logout(token) { sessions.delete(token); },
+    logout(token: string): void { sessions.delete(token); },
     can, permissionsOf,
-    visibleNav(user) {
+    visibleNav(user: SessionUser): MenuLikeNode[] {
       return buildMenuTree(visibleMenus({ roleIds: roleIdsOf(user.id), menus, roleMenus: roleMenu, roleCodes: roleCodesOf(user.id) }));
     },
 
     /* ── 用户 CRUD ── */
     listUsers, scopeOf,
     userOptions: () => ({ roles: roles.map((r) => ({ id: r.id, name: r.name })), posts: posts.map((p) => ({ id: p.id, name: p.name })), depts: depts.map((d) => ({ ...d })), initPassword: initPassword() }),
-    createUser(user, p) {
+    createUser(user: AuditUser, p: CreateUserInput) {
       return audited(user, '用户管理', '新增', 'POST', '/api/system/users', () => {
-        const errs = validate(p, { username: [required('请输入登录账号')], nickname: [required('请输入用户姓名')], password: [required('请输入初始密码'), (v) => (String(v).length < 6 ? '密码至少 6 位' : undefined)], deptId: [required('请选择所属部门')], roleId: [required('请选择角色')], phone: [phone], email: [email] });
+        const errs = validate(p, { username: [required('请输入登录账号')], nickname: [required('请输入用户姓名')], password: [required('请输入初始密码'), (v: unknown) => (String(v).length < 6 ? '密码至少 6 位' : undefined)], deptId: [required('请选择所属部门')], roleId: [required('请选择角色')], phone: [phone], email: [email] });
         if (Object.keys(errs).length) throw new Error(Object.values(errs)[0]);
         const g = guardUsernameUnique(users, p.username.trim()) || guardPassword(p.password);
         if (g) throw new Error(g);
@@ -165,34 +174,34 @@ export function createAppState(config = {}) {
         users.push({ id, username: p.username.trim(), nickname: p.nickname.trim(), deptId: Number(p.deptId), status: p.status ?? 1, phone: p.phone || '', email: p.email || '', createTime: nowStr(), lastLogin: '', passwordHash: hashPassword(p.password) });
         if (p.roleId) userRole.push({ userId: id, roleId: Number(p.roleId) });
         if (p.postId) userPost.push({ userId: id, postId: Number(p.postId) });
-        return userRow(users.find((u) => u.id === id));
+        return userRow(users.find((u) => u.id === id)!);
       });
     },
-    updateUser(user, id, p) {
+    updateUser(user: AuditUser, id: unknown, p: UpdateUserInput) {
       return audited(user, '用户管理', '编辑', 'PUT', `/api/system/users/${id}`, () => {
         const u = users.find((x) => x.id === Number(id));
         if (!u) throw new Error('用户不存在或已删除');
         const errs = validate(p, { nickname: [required('请输入用户姓名')], deptId: [required('请选择所属部门')], phone: [phone], email: [email] });
         if (Object.keys(errs).length) throw new Error(Object.values(errs)[0]);
         Object.assign(u, { nickname: p.nickname.trim(), deptId: Number(p.deptId), phone: p.phone || '', email: p.email || '', status: p.status ?? u.status });
-        if (p.roleId != null) { for (let i = userRole.length - 1; i >= 0; i--) if (userRole[i].userId === u.id) userRole.splice(i, 1); if (p.roleId) userRole.push({ userId: u.id, roleId: Number(p.roleId) }); }
-        if (p.postId != null) { for (let i = userPost.length - 1; i >= 0; i--) if (userPost[i].userId === u.id) userPost.splice(i, 1); if (p.postId) userPost.push({ userId: u.id, postId: Number(p.postId) }); }
+        if (p.roleId != null) { for (let i = userRole.length - 1; i >= 0; i--) { const ur = userRole[i]; if (ur && ur.userId === u.id) userRole.splice(i, 1); } if (p.roleId) userRole.push({ userId: u.id, roleId: Number(p.roleId) }); }
+        if (p.postId != null) { for (let i = userPost.length - 1; i >= 0; i--) { const up = userPost[i]; if (up && up.userId === u.id) userPost.splice(i, 1); } if (p.postId) userPost.push({ userId: u.id, postId: Number(p.postId) }); }
         return userRow(u);
       });
     },
-    removeUser(user, id) {
+    removeUser(user: AuditUser, id: unknown) {
       return audited(user, '用户管理', '删除', 'DELETE', `/api/system/users/${id}`, () => {
         const u = users.find((x) => x.id === Number(id));
         if (!u) throw new Error('用户不存在或已删除');
         const g = guardBuiltinAdmin(u, 'remove');
         if (g) throw new Error(g);
         users.splice(users.indexOf(u), 1);
-        for (let i = userRole.length - 1; i >= 0; i--) if (userRole[i].userId === u.id) userRole.splice(i, 1);
-        for (let i = userPost.length - 1; i >= 0; i--) if (userPost[i].userId === u.id) userPost.splice(i, 1);
+        for (let i = userRole.length - 1; i >= 0; i--) { const ur = userRole[i]; if (ur && ur.userId === u.id) userRole.splice(i, 1); }
+        for (let i = userPost.length - 1; i >= 0; i--) { const up = userPost[i]; if (up && up.userId === u.id) userPost.splice(i, 1); }
         return { ok: true };
       });
     },
-    updateUserStatus(user, id, status) {
+    updateUserStatus(user: AuditUser, id: unknown, status: unknown) {
       return audited(user, '用户管理', '编辑', 'PUT', `/api/system/users/${id}/status`, () => {
         const u = users.find((x) => x.id === Number(id));
         if (!u) throw new Error('用户不存在或已删除');
@@ -202,7 +211,7 @@ export function createAppState(config = {}) {
         return userRow(u);
       });
     },
-    resetPassword(user, id, password) {
+    resetPassword(user: AuditUser, id: unknown, password: string) {
       return audited(user, '用户管理', '重置密码', 'PUT', `/api/system/users/${id}/password`, () => {
         const u = users.find((x) => x.id === Number(id));
         if (!u) throw new Error('用户不存在或已删除');
@@ -215,7 +224,7 @@ export function createAppState(config = {}) {
 
     /* ── 角色 CRUD ── */
     roles: () => roles.map((r) => ({ ...r, userCount: userRole.filter((ur) => ur.roleId === r.id).length, menuIds: roleMenu.filter((rm) => rm.roleId === r.id).map((rm) => rm.menuId) })),
-    createRole(user, p) {
+    createRole(user: AuditUser, p: CreateRoleInput) {
       return audited(user, '角色管理', '新增', 'POST', '/api/system/roles', () => {
         const errs = validate(p, { name: [required('请输入角色名称')], code: [required('请输入权限字符')], dataScope: [required('请选择数据范围')] });
         if (Object.keys(errs).length) throw new Error(Object.values(errs)[0]);
@@ -223,11 +232,11 @@ export function createAppState(config = {}) {
         if (g) throw new Error(g);
         const id = nextId('role');
         roles.push({ id, name: p.name.trim(), code: p.code.trim(), dataScope: p.dataScope, sort: p.sort ?? roles.length + 1, status: p.status ?? 1, builtin: 0 });
-        if (Array.isArray(p.menuIds)) p.menuIds.forEach((mid) => roleMenu.push({ roleId: id, menuId: Number(mid) }));
+        if (Array.isArray(p.menuIds)) p.menuIds.forEach((mid: unknown) => roleMenu.push({ roleId: id, menuId: Number(mid) }));
         return { id };
       });
     },
-    updateRole(user, id, p) {
+    updateRole(user: AuditUser, id: unknown, p: UpdateRoleInput) {
       return audited(user, '角色管理', '编辑', 'PUT', `/api/system/roles/${id}`, () => {
         const r = roles.find((x) => x.id === Number(id));
         if (!r) throw new Error('角色不存在或已删除');
@@ -235,25 +244,25 @@ export function createAppState(config = {}) {
         if (g) throw new Error(g);
         if (p.code && p.code !== r.code) { const gu = guardRoleCodeUnique(roles, p.code.trim(), r.id); if (gu) throw new Error(gu); }
         Object.assign(r, { name: p.name ?? r.name, code: p.code ? p.code.trim() : r.code, dataScope: p.dataScope ?? r.dataScope, sort: p.sort ?? r.sort, status: p.status ?? r.status });
-        if (Array.isArray(p.menuIds)) { for (let i = roleMenu.length - 1; i >= 0; i--) if (roleMenu[i].roleId === r.id) roleMenu.splice(i, 1); p.menuIds.forEach((mid) => roleMenu.push({ roleId: r.id, menuId: Number(mid) })); }
+        if (Array.isArray(p.menuIds)) { for (let i = roleMenu.length - 1; i >= 0; i--) { const rm = roleMenu[i]; if (rm && rm.roleId === r.id) roleMenu.splice(i, 1); } p.menuIds.forEach((mid: unknown) => roleMenu.push({ roleId: r.id, menuId: Number(mid) })); }
         return { id: r.id };
       });
     },
-    removeRole(user, id) {
+    removeRole(user: AuditUser, id: unknown) {
       return audited(user, '角色管理', '删除', 'DELETE', `/api/system/roles/${id}`, () => {
         const r = roles.find((x) => x.id === Number(id));
         if (!r) throw new Error('角色不存在或已删除');
         const g = guardBuiltinRole(r) || guardRoleInUse(userRole, r.id);
         if (g) throw new Error(g);
         roles.splice(roles.indexOf(r), 1);
-        for (let i = roleMenu.length - 1; i >= 0; i--) if (roleMenu[i].roleId === r.id) roleMenu.splice(i, 1);
+        for (let i = roleMenu.length - 1; i >= 0; i--) { const rm = roleMenu[i]; if (rm && rm.roleId === r.id) roleMenu.splice(i, 1); }
         return { ok: true };
       });
     },
 
     /* ── 部门 CRUD ── */
     depts: () => depts.map((d) => ({ ...d, deptName: d.name })),
-    createDept(user, p) {
+    createDept(user: AuditUser, p: CreateDeptInput) {
       return audited(user, '部门管理', '新增', 'POST', '/api/system/depts', () => {
         const errs = validate(p, { name: [required('请输入部门名称')] });
         if (Object.keys(errs).length) throw new Error(Object.values(errs)[0]);
@@ -264,7 +273,7 @@ export function createAppState(config = {}) {
         return { id };
       });
     },
-    updateDept(user, id, p) {
+    updateDept(user: AuditUser, id: unknown, p: UpdateDeptInput) {
       return audited(user, '部门管理', '编辑', 'PUT', `/api/system/depts/${id}`, () => {
         const d = depts.find((x) => x.id === Number(id));
         if (!d) throw new Error('部门不存在或已删除');
@@ -272,7 +281,7 @@ export function createAppState(config = {}) {
         return { id: d.id };
       });
     },
-    removeDept(user, id) {
+    removeDept(user: AuditUser, id: unknown) {
       return audited(user, '部门管理', '删除', 'DELETE', `/api/system/depts/${id}`, () => {
         const d = depts.find((x) => x.id === Number(id));
         if (!d) throw new Error('部门不存在或已删除');
@@ -285,7 +294,7 @@ export function createAppState(config = {}) {
 
     /* ── 岗位 CRUD ── */
     posts: () => posts.map((p) => ({ ...p })),
-    createPost(user, p) {
+    createPost(user: AuditUser, p: CreatePostInput) {
       return audited(user, '岗位管理', '新增', 'POST', '/api/system/posts', () => {
         const errs = validate(p, { name: [required('请输入岗位名称')], code: [required('请输入岗位编码')] });
         if (Object.keys(errs).length) throw new Error(Object.values(errs)[0]);
@@ -296,7 +305,7 @@ export function createAppState(config = {}) {
         return { id };
       });
     },
-    updatePost(user, id, p) {
+    updatePost(user: AuditUser, id: unknown, p: UpdatePostInput) {
       return audited(user, '岗位管理', '编辑', 'PUT', `/api/system/posts/${id}`, () => {
         const x = posts.find((y) => y.id === Number(id));
         if (!x) throw new Error('岗位不存在或已删除');
@@ -305,7 +314,7 @@ export function createAppState(config = {}) {
         return { id: x.id };
       });
     },
-    removePost(user, id) {
+    removePost(user: AuditUser, id: unknown) {
       return audited(user, '岗位管理', '删除', 'DELETE', `/api/system/posts/${id}`, () => {
         const x = posts.find((y) => y.id === Number(id));
         if (!x) throw new Error('岗位不存在或已删除');
@@ -316,7 +325,7 @@ export function createAppState(config = {}) {
 
     /* ── 菜单 CRUD ── */
     menus: () => buildMenuTree(menus),
-    createMenu(user, p) {
+    createMenu(user: AuditUser, p: CreateMenuInput) {
       return audited(user, '菜单管理', '新增', 'POST', '/api/system/menus', () => {
         const errs = validate(p, { name: [required('请输入菜单名称')], menuType: [required('请选择菜单类型')] });
         if (Object.keys(errs).length) throw new Error(Object.values(errs)[0]);
@@ -325,7 +334,7 @@ export function createAppState(config = {}) {
         return { id };
       });
     },
-    updateMenu(user, id, p) {
+    updateMenu(user: AuditUser, id: unknown, p: UpdateMenuInput) {
       return audited(user, '菜单管理', '编辑', 'PUT', `/api/system/menus/${id}`, () => {
         const m = menus.find((x) => x.id === Number(id));
         if (!m) throw new Error('菜单不存在');
@@ -333,13 +342,13 @@ export function createAppState(config = {}) {
         return { id: m.id };
       });
     },
-    removeMenu(user, id) {
+    removeMenu(user: AuditUser, id: unknown) {
       return audited(user, '菜单管理', '删除', 'DELETE', `/api/system/menus/${id}`, () => {
         const m = menus.find((x) => x.id === Number(id));
         if (!m) throw new Error('菜单不存在');
         if (menus.some((x) => x.parentId === m.id)) throw new Error('存在子菜单，不能删除');
         menus.splice(menus.indexOf(m), 1);
-        for (let i = roleMenu.length - 1; i >= 0; i--) if (roleMenu[i].menuId === m.id) roleMenu.splice(i, 1);
+        for (let i = roleMenu.length - 1; i >= 0; i--) { const rm = roleMenu[i]; if (rm && rm.menuId === m.id) roleMenu.splice(i, 1); }
         return { ok: true };
       });
     },

@@ -27,8 +27,8 @@ function sendJson(res: ServerResponse, status: number, body: unknown): void {
   res.end(`${JSON.stringify(body)}\n`);
 }
 
-function sendError(res: ServerResponse, status: number, code: ErrorCode, message: string): boolean {
-  const body: ApiErrorBody = { error: { code, message } };
+function sendError(res: ServerResponse, status: number, code: string, message: string): boolean {
+  const body: ApiErrorBody = { error: { code: code as ErrorCode, message } };
   sendJson(res, status, body);
   return true;
 }
@@ -122,7 +122,7 @@ export async function handleApi(req: IncomingMessage, res: ServerResponse, ctx: 
 
     const todoMatch = /^\/api\/todos\/([^/]+)$/.exec(pathname);
     if (todoMatch) {
-      const id = decodeURIComponent(todoMatch[1]);
+      const id = decodeURIComponent(todoMatch[1] ?? '');
       if (method === 'PATCH') {
         const body = await readJsonBody(req, res);
         if (body === undefined) return true;

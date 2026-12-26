@@ -62,11 +62,13 @@ export function createToastManager(options: ToastManagerOptions = {}) {
   let seq = 0;
   const remove = (id: string) => {
     const idx = items.findIndex((it) => it.id === id);
-    if (idx >= 0) { items[idx].cancel(); items.splice(idx, 1); }
+    const item = items[idx];
+    if (item) { item.cancel(); items.splice(idx, 1); }
   };
   return {
     push(props: Record<string, unknown> = {}) {
-      if (items.length >= maxVisible) remove(items[0].id);
+      const oldest = items[0];
+      if (items.length >= maxVisible && oldest) remove(oldest.id);
       const id = typeof props.id === 'string' && props.id ? props.id : `toast-${++seq}`;
       const controller = (options.createController ?? (() => {
         const state = { open: true };

@@ -4,7 +4,7 @@
   "bucket": "public",
   "kind": "contracts",
   "side": "public",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
     "contract.d.ts (ErrorCode / ApiOk / ApiErrorBody / DataSource / Record 类型面)",

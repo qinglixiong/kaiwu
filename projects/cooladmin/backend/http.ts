@@ -6,8 +6,9 @@ import { USERS, permissionViewOf, snapshot } from './data.ts';
 import { json, ok, fail, readBody, sessions, captchas } from './server-shared.ts';
 import { dispatchSystemRoutes } from './routes-system.ts';
 import { dispatchBusinessRoutes } from './routes-business.ts';
+import type { AdminUser, RouteContext } from './types.d.ts';
 
-function authUser(req: IncomingMessage) {
+function authUser(req: IncomingMessage): AdminUser | null {
   const h = req.headers.authorization ?? '';
   const token = h.startsWith('Bearer ') ? h.slice(7).trim() : null;
   if (!token) return null;
@@ -39,13 +40,14 @@ export async function handleApi(req: IncomingMessage, res: ServerResponse, ctx: 
   }
   if (p === '/admin-api/base/open/login' && method === 'POST') {
     const body = await readBody(req);
-    const expect = captchas.get(body.captchaId);
+    const captchaId = String(body.captchaId ?? '');
+    const expect = captchas.get(captchaId);
     if (!expect || String(body.verifyCode) !== expect) { fail(res, '验证码错误'); return true; }
     const user = USERS.find((u) => u.username === body.username && u.password === body.password);
     if (!user) { fail(res, '账号或密码错误'); return true; }
     const token = randomBytes(24).toString('hex');
     sessions.set(token, user.id);
-    captchas.delete(body.captchaId);
+    captchas.delete(captchaId);
     ok(res, { token, user: { id: user.id, username: user.username, nickName: user.nickName } });
     return true;
   }
@@ -53,8 +55,8 @@ export async function handleApi(req: IncomingMessage, res: ServerResponse, ctx: 
   const user = authUser(req);
   if (!user) { json(res, 1001, '登录失效，请重新登录', null); return true; }
   const view = permissionViewOf(user);
-  const can = (perm) => view.isAdmin || view.perms.includes(perm);
-  const guard = (perm) => {
+  const can = (perm: string): boolean => view.isAdmin || view.perms.includes(perm);
+  const guard = (perm: string): boolean => {
     if (!can(perm)) { fail(res, '无权限'); return false; }
     return true;
   };
@@ -72,7 +74,7 @@ export async function handleApi(req: IncomingMessage, res: ServerResponse, ctx: 
     });
     return true;
   }
-  const routeCtx = { req, res, p, method, q, user, guard, persist: ctx.persist };
+  const routeCtx: RouteContext = { req, res, p, method, q, user, guard, persist: ctx.persist };
   if (await dispatchSystemRoutes(routeCtx)) return true;
   if (await dispatchBusinessRoutes(routeCtx)) return true;
   json(res, 404, 'not found', null);

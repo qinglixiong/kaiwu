@@ -3,25 +3,70 @@
 //   Select({ options: [{ value, label, disabled? }], value, size, open, disabled, invalid, label, placeholder })
 // 结构对齐 WAI-ARIA APG Combobox：触发器 role=combobox + aria-expanded，弹层 role=listbox，选项 aria-selected。
 import { h } from './runtime.ts';
+import type { VNode } from './runtime.ts';
 import { assertProps, pickEnum, pickBool, pickFn, pickDataAriaProps } from './runtime.ts';
 
-const PROPS = [
+export type SelectSize = 'sm' | 'md' | 'lg';
+
+export interface SelectOption {
+  value: string | number;
+  label: string;
+  disabled?: boolean | undefined;
+}
+
+export interface SelectProps {
+  options?: SelectOption[] | undefined;
+  value?: string | number | undefined;
+  placeholder?: string | undefined;
+  size?: SelectSize | undefined;
+  open?: boolean | undefined;
+  disabled?: boolean | undefined;
+  invalid?: boolean | undefined;
+  name?: string | undefined;
+  id?: string | undefined;
+  label?: string | undefined;
+  'aria-label'?: string | undefined;
+  onChange?: ((value: string | number) => void) | undefined;
+  onOpenChange?: ((open: boolean) => void) | undefined;
+  [dataOrAria: `data-${string}` | `aria-${string}`]: unknown;
+}
+
+export interface SelectBehaviorState {
+  value: string | number | undefined;
+  open: boolean;
+  activeIndex: number;
+}
+
+const PROPS: readonly string[] = [
   'options', 'value', 'placeholder', 'size', 'open', 'disabled', 'invalid', 'name', 'id', 'label',
   'onChange', 'onOpenChange', 'aria-label',
 ];
-const SIZES = Object.freeze(['sm', 'md', 'lg']);
+const SIZES: readonly SelectSize[] = Object.freeze(['sm', 'md', 'lg']);
 
-function validateOptions(options) {
+function validateOptions(options: unknown): SelectOption[] {
   if (!Array.isArray(options) || options.length === 0) throw new TypeError('Select 属性 options 必须是非空数组');
-  for (const o of options) {
-    if (!o || typeof o !== 'object' || o.value === undefined || typeof o.label !== 'string') {
+  const list: unknown[] = options;
+  for (const o of list) {
+    if (!o || typeof o !== 'object' || Array.isArray(o)) throw new TypeError('Select 选项必须是 { value, label, disabled? }');
+    const record = o as Record<string, unknown>;
+    if (record['value'] === undefined || typeof record['label'] !== 'string') {
       throw new TypeError('Select 选项必须是 { value, label, disabled? }');
     }
   }
-  return options;
+  return list as SelectOption[];
 }
 
-function buildSelectTrigger(props, { id, menuId, open, disabled, invalid, selected, onOpenChange }) {
+interface TriggerState {
+  id: string | undefined;
+  menuId: string | undefined;
+  open: boolean;
+  disabled: boolean;
+  invalid: boolean;
+  selected: SelectOption | undefined;
+  onOpenChange: ((open: boolean) => void) | undefined;
+}
+
+function buildSelectTrigger(props: SelectProps, { id, menuId, open, disabled, invalid, selected, onOpenChange }: TriggerState): VNode {
   return h(
     'button',
     {
@@ -34,9 +79,9 @@ function buildSelectTrigger(props, { id, menuId, open, disabled, invalid, select
       'aria-controls': menuId,
       'aria-invalid': invalid ? 'true' : undefined,
       'aria-label': props.label ? undefined : props['aria-label'],
-        disabled: disabled || undefined,
+      disabled: disabled || undefined,
       onClick: disabled ? undefined : () => onOpenChange?.(!open),
-      onKeydown: disabled ? undefined : (ev) => {
+      onKeydown: disabled ? undefined : (ev: { key?: string }) => {
         if (ev && (ev.key === 'ArrowDown' || ev.key === 'Enter' || ev.key === ' ')) onOpenChange?.(true);
         if (ev && ev.key === 'Escape') onOpenChange?.(false);
       },
@@ -48,7 +93,15 @@ function buildSelectTrigger(props, { id, menuId, open, disabled, invalid, select
   );
 }
 
-function buildSelectMenu({ menuId, open, options, selected, onChange }) {
+interface MenuState {
+  menuId: string | undefined;
+  open: boolean;
+  options: SelectOption[];
+  selected: SelectOption | undefined;
+  onChange: ((value: string | number) => void) | undefined;
+}
+
+function buildSelectMenu({ menuId, open, options, selected, onChange }: MenuState): VNode {
   return h(
     'ul',
     { class: 'select__menu', id: menuId, role: 'listbox', hidden: open ? undefined : true },
@@ -69,15 +122,15 @@ function buildSelectMenu({ menuId, open, options, selected, onChange }) {
   );
 }
 
-export function Select(props = {}, content) {
+export function Select(props: SelectProps = {}, content?: unknown): VNode {
   assertProps('Select', props, PROPS, { allowDataAria: true });
   const dataAria = pickDataAriaProps(props, ['aria-label']);
   const size = pickEnum('Select', 'size', props.size, SIZES, 'md');
   const open = pickBool('Select', 'open', props.open);
   const disabled = pickBool('Select', 'disabled', props.disabled);
   const invalid = pickBool('Select', 'invalid', props.invalid);
-  const onChange = pickFn('Select', 'onChange', props.onChange);
-  const onOpenChange = pickFn('Select', 'onOpenChange', props.onOpenChange);
+  const onChange = pickFn<NonNullable<SelectProps['onChange']>>('Select', 'onChange', props.onChange);
+  const onOpenChange = pickFn<NonNullable<SelectProps['onOpenChange']>>('Select', 'onOpenChange', props.onOpenChange);
   const options = validateOptions(props.options);
   const selected = options.find((o) => String(o.value) === String(props.value));
   const state = disabled ? 'disabled' : invalid ? 'invalid' : open ? 'open' : 'default';
@@ -85,6 +138,7 @@ export function Select(props = {}, content) {
   const menuId = id ? `${id}-listbox` : undefined;
   const trigger = buildSelectTrigger(props, { id, menuId, open, disabled, invalid, selected, onOpenChange });
   const menu = buildSelectMenu({ menuId, open, options, selected, onChange });
+  void content;
   return h(
     'div',
     {

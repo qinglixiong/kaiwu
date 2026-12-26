@@ -1,6 +1,0 @@
-{
-  "version": "0.1.2",
-  "source": "platform/public/test-suites/project-gate",
-  "contractSurface": true,
-  "removable": true
-}

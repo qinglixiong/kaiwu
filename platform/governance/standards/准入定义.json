@@ -44,9 +44,9 @@
       "allowedEntryFiles": [
         "package.json",
         "project.json",
-        "server.mjs",
-        "check.mjs",
-        "build.mjs",
+        "server.ts",
+        "check.ts",
+        "build.ts",
         "README.md",
         "AGENTS.md",
         ".gitignore",
@@ -202,8 +202,8 @@
       "sourcePattern": "^platform/(frontend|backend|public|common)/[^/]+/[^/]+$",
       "contractSurfacePatterns": [
         "(^|/)(contract|contracts|manifest|schema|schemas)(/|$)",
-        "(contract|manifest|schema|index)\\.(json|mjs|js|yaml|yml)$",
-        "\\.test\\.(mjs|js)$",
+        "(contract|manifest|schema|index)\\.(json|ts|mjs|js|yaml|yml)$",
+        "\\.test\\.(ts|mjs|js)$",
         "README\\.md$"
       ],
       "versionFileNames": [

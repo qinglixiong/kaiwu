@@ -1,66 +1,88 @@
 # 开物 Kaiwu
 
-**AI-Native 软件生产平台：帮助个人与小团队构建、部署、运营和演进多个独立软件产品。**
+**AI-Native 软件生产底座：让 AI 帮助个人与小团队，以较低成本构建、部署、运营和演进多个独立软件产品。**
 
-Kaiwu 为 AI 提供可复用的软件能力、公开契约、项目模板、开发工具和验证方法。产品是价值与生命周期的主体；平台能力按需消费，不构成所有产品的强制运行时。
+Kaiwu 提供可移植的能力资产、机器可读契约、项目模板、开发工具与治理标准。**产品是主体，平台能力按需消费；AI 承担技术工作，用户定义业务目标并授权重大风险。**
 
-## 从这里开始
+## 权威入口
 
-1. 阅读 [AI 协作与授权规则](AGENTS.md)。
-2. 平台仓库任务阅读 [平台 AI 入口](platform/AGENTS.md)。
-3. 架构与治理任务从 [治理入口](platform/governance/README.md) 进入。
-4. 当前目标架构见 [Kaiwu 目标架构](platform/governance/architecture/产品一页纸.md) 和 [架构与治理索引](platform/governance/architecture/架构与治理索引.md)。
+- 开始任何仓库工作，先读 [`AGENTS.md`](AGENTS.md)；平台工作再读 [`platform/AGENTS.md`](platform/AGENTS.md)。
+- 使用者文档入口：[`docs/README.md`](docs/README.md)（overview / getting-started / reference）。
+- 架构与治理唯一导航：[`架构与治理索引.md`](platform/governance/architecture/架构与治理索引.md)。
+- 顶层架构总纲：[`最终顶层架构定稿与完整施工总令.md`](platform/governance/architecture/最终顶层架构定稿与完整施工总令.md)。
+- 目录职责地图：[`仓库目录与模块职责.md`](platform/governance/architecture/仓库目录与模块职责.md)。
+- 当前 ADR：[`platform/governance/decisions/README.md`](platform/governance/decisions/README.md)。
+- 统一 AI 研发流程：[`统一AI研发施工验证与交付流程目标版.md`](platform/governance/workflows/统一AI研发施工验证与交付流程目标版.md)。
+- AI 上下文加载协议：[`加载协议.md`](platform/governance/ai/加载协议.md)。
 
-## Kaiwu 的核心边界
+旧文档、旧目录和归档 ADR 只有在权威入口明确引用时才具备当前效力。`proposed` 不等于批准；`archive/` 与 `decisions/adr/archive/` 是历史证据，不是现行规范。
 
-- **产品自治**：每个商业产品默认独立 Git 仓库，拥有自己的业务代码、数据、配置、依赖、构建、测试、部署、发布和运维生命周期。
-- **平台能力可选**：产品按需消费可移植能力资产、公开契约、模板、工具或服务；平台升级不应自动改变产品。
-- **Headless + Hexagonal**：领域与应用核心不依赖 UI 框架或具体基础设施；真实外部依赖通过 Ports/Adapters 隔离。
-- **依赖倒置与契约优先**：模块边界由公开契约和真实依赖图证明，不由目录名证明。
-- **统一第一方源码**：TypeScript 是第一方统一源码语言，ESM 是模块系统方向。存量 MJS 按风险和消费者迁移，不机械改名。
-- **运行时解耦**：Node.js 可用于开发工具链或 Node 产品，但不是 Kaiwu 或所有产品的强制生产运行时。浏览器、Workers、Node 等目标分别验证兼容性。
-- **AI 主导技术执行**：ChatGPT 负责顶层架构和技术裁决；执行 AI 负责按批准规格施工、验证和交付；用户负责业务目标与重大授权。
+## 核心架构原则
 
-## 仓库职责概览
+1. **平台与产品彻底分离**：商业产品拥有独立 Git 仓库、业务代码、数据、配置、密钥、CI/CD、部署与生命周期；运行时不依赖平台仓库。
+2. **能力资产化**：平台能力按需选用，通过 manifest、公开契约、版本、provenance 安装/升级/卸载；平台升级不自动改变产品行为。
+3. **TypeScript-first / ESM-first**：第一方活跃源码统一使用 TypeScript + ESM，直接由 Node（>=22.18）原生类型剥离运行；`.mjs` 仅用于构建产物（`dist/`）、第三方工具要求格式、明确兼容层与历史归档。
+4. **运行时中立**：TypeScript 是语言不是运行时；Kaiwu 核心不强制 Node.js 生产运行时，Node 仅作为开发工具链依赖（ADR-0073）。
+5. **Headless + Ports & Adapters**：领域/应用核心不依赖 UI、框架或具体基础设施；外部能力通过端口与适配器隔离。
+6. **Contract-first**：有业务意义的接口具备机器可读 Schema、权限、风险、副作用与验证契约。
+7. **按风险验证**：L0/L1 局部检查，L2 跨模块集成，L3 全量用于里程碑/发布；普通任务不跑全仓重审。
+
+## 仓库职责
 
 | 路径 | 职责 |
 |---|---|
-| `platform/frontend/` | 可移植前端能力资产 |
-| `platform/backend/` | 可移植后端能力与适配器 |
-| `platform/public/` | 公共契约、构建预设和验证资产 |
-| `platform/tools/` | 平台 CLI、产品生成器、能力资产工具和检查工具 |
-| `platform/governance/` | 当前架构、标准、决策、AI 指令、工作流、证据和历史资料 |
-| `projects/` | 平台仓库内的参考、演示和架构验证项目，不自动代表成熟商业产品 |
-| `examples/` | 独立产品和迁移验证样例 |
-| `tooling/` | 工作区协调及其他平台开发期工具 |
-| `archive/` | 历史实现、快照和退役资料，不是新架构目标 |
+| `docs/` | 使用者文档入口：overview / getting-started / reference |
+| `platform/governance/` | 唯一治理入口：architecture / standards / decisions/adr / ai / workflows / skills / evidence / archive |
+| `platform/frontend/`、`platform/backend/`、`platform/public/` | 可交付能力资产桶（17 项）：一能力一包，带 manifest、公开契约、版本、provenance 与测试 |
+| `platform/tools/` | 平台工程工具：独立产品生成器、能力安装/升级/卸载、CLI 核心、资产目录、源码盘点、统一门禁链 |
+| `templates/` | 创建独立产品使用的模板（当前 `templates/standalone`，Node 服务模板） |
+| `tooling/` | 仓库级生态工具：工作区、公共目录、登记模拟器、共享校验 |
+| `projects/` | 平台内参考/演示/架构验证项目（7 个），不自动代表成熟商业产品 |
+| `examples/` | 独立产品与迁移样板 |
+| `archive/` | 历史 15/83 实现层、旧根入口与旧结构快照（只读） |
 
-具体职责以 [仓库目录与模块职责](platform/governance/architecture/仓库目录与模块职责.md) 为准。工具入口和迁移状态见 [平台工程工具](platform/tools/README.md)。
+完整目录职责、边界与“新东西放哪里”见 [`仓库目录与模块职责.md`](platform/governance/architecture/仓库目录与模块职责.md)。
 
-## 当前开发入口
+## 常用命令
 
-仓库当前保留兼容性命令入口：
+### 平台仓库开发与验证
 
 ```bash
-node kaiwu.mjs check
-node kaiwu.mjs check --fast
-node kaiwu.mjs check --project <project-id>
-node kaiwu.mjs verify --integration
-node kaiwu.mjs verify --full
+npm install                  # 安装开发工具链依赖（TypeScript 锁定版本）
+npm run typecheck            # 显式类型检查（Node 类型剥离不计作类型检查）
+node kaiwu.ts check         # L1 默认：核心不变量 + 局部检查
+node kaiwu.ts check --fast  # L0 秒级安全与一致性
+node kaiwu.ts check --project <项目ID>
+node kaiwu.ts verify --integration   # L2 跨模块/契约集成
+node kaiwu.ts verify --full          # L3 全量（阶段性验收）
+npm run check:docs           # 文档入口与相对链接
 ```
 
-这些命令描述当前仓库工具的调用方式，不构成“第一方源码使用 MJS”或“产品必须运行在 Node.js”的架构政策。实际检查范围由命令和当前实现决定；普通任务按影响范围验证，全量检查用于阶段性验收。
+### 创建独立商业产品
 
-## 创建独立产品
+```bash
+node kaiwu.ts product create --id my-product --title "My Product" --out ../products/my-product --git-init
+```
 
-当前产品生成器位于 `platform/tools/create-product.mjs`，但其模板仍含第一方 MJS 入口/测试和旧 project-gate，处于 ADR-0073/0075 迁移状态。迁移和 clean-checkout 验证完成前，不得将它描述为最终合规的生产产品生成器。具体阻塞与目标见 [平台工程工具](platform/tools/README.md)。生成器只在本地创建产品文件；远端仓库、生产部署、付费资源和真实账户操作需要独立授权。
+输出路径必须在平台仓库之外。脚手架只初始化本地文件与可选本地 Git 仓库，不创建远端、不推送、不部署、不创建付费资源。生成后进入产品目录执行 `npm install && npm run typecheck && npm run build && npm test && npm run check`。
 
-产品生成后必须能够从自己的 checkout 独立安装、类型检查、构建、测试、启动和部署，不得在运行时读取平台仓库私有路径或工作区路径。产品目录结构按真实业务和运行时边界决定，参见 ADR-0075；不强制固定目录、深度或文件数。
+### 能力资产消费
 
-## 历史架构说明
+```bash
+node kaiwu.ts capability list
+node platform/tools/copy-asset.ts platform/frontend/components/button --project <项目目录>
+node platform/tools/copy-asset.ts --diff <项目目录> button
+node platform/tools/copy-asset.ts --upgrade <项目目录> button --apply
+node platform/tools/copy-asset.ts --uninstall <项目目录> button --apply
+```
 
-历史 15-System / 83-Layer 体系、Jxx 目录、层码别名、旧 catalog 和 MJS-only 决策不是当前目标架构。部分历史实现仍被代码、生成器、测试或 CI 消费；迁移必须先审计消费者并按批验证，不得把历史结构用于新增能力，也不得未经审查批量删除。
+## 旧结构与迁移状态
 
-## License
+历史 15-System / 83-Layer、层码别名、imports-map、旧根入口（`启动.mjs`/`shell.config.mjs`/`platform.lock.json`/验收台启动器）与旧 Software Catalog 不再是现行架构，已归档到 `archive/legacy-platform/`；根 `package.json` 不再携带 imports-map。历史 ADR 位于 `platform/governance/decisions/adr/archive/`。
 
-本仓库采用 AGPL-3.0，详见 [LICENSE](LICENSE)。第三方依赖、复制安装的能力资产及其分发方式仍须遵循各自许可证和 NOTICE 要求。
+第一方活跃源码已完成 TypeScript 全量迁移：475 个活跃源码文件全部为 `.ts`（归档 917 个文件保持只读 `.mjs` 历史快照），根 `tsconfig.json` 严格覆盖平台工具、能力包、模板、参考项目与测试；能力包公开契约、构建产物 `dist/*.mjs` 与项目/模板副本已同步，17 项能力资产版本与凭证一致。迁移报告见 `platform/governance/evidence/2026-12-27-第一方源码TypeScript全量迁移报告.md`。
+
+## 许可证与协作
+
+- 仓库当前为 Public，许可证为 AGPL-3.0（见 `LICENSE`）；未经授权不得更改可见性或许可证，不得弱化许可证声明。
+- 贡献与提交约定见 [`CONTRIBUTING.md`](CONTRIBUTING.md)。

@@ -2,13 +2,13 @@
 import type { ViewModel } from './view-model.ts';
 import { flattenNodes } from './view-model.ts';
 
-export function esc(value) {
+export function esc(value: unknown): string {
   return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
 export function renderMarkdown(body: string): string {
   const lines = String(body ?? '').split('\n');
-  const out = [];
+  const out: string[] = [];
   let inCode = false;
   let codeBuffer: string[] = [];
   for (const line of lines) {

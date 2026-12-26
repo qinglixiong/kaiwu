@@ -6,12 +6,15 @@
  *   - { and: [...] }：全部满足才真
  * 属 cooladmin 套的权限语义（与 menu-model 的超管/菜单口径配套），非 casbin 内核。
  */
-export function checkPerm(can, value) {
+export type PermissionChecker = (value: string) => boolean;
+
+export function checkPerm(can: PermissionChecker, value: unknown): boolean {
   if (!value) return false;
   if (typeof value === 'string') return can(value);
-  if (typeof value === 'object') {
-    if (Array.isArray(value.or)) return value.or.some((v) => checkPerm(can, v));
-    if (Array.isArray(value.and)) return value.and.every((v) => checkPerm(can, v));
+  if (typeof value === 'object' && value !== null) {
+    const combo = value as { or?: unknown; and?: unknown };
+    if (Array.isArray(combo.or)) return combo.or.some((v) => checkPerm(can, v));
+    if (Array.isArray(combo.and)) return combo.and.every((v) => checkPerm(can, v));
   }
   return false;
 }

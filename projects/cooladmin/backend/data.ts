@@ -5,9 +5,13 @@
  * 权限判定走 D09 纯内核（collectPerms / visibleMenus / buildMenuTree / isAdminRole / isSuperRole）。
  */
 import { buildMenuTree, collectPerms, isAdminRole, isSuperRole, visibleMenus } from './permission.ts';
+import type {
+  AdminUser, AppUserRow, DeptRow, DictItemRow, DictTypeRow, FileRow, LogRow, MenuRow, ParamRow,
+  PermissionView, PluginRow, RecycleRow, RoleMenuEdge, RoleRow, SpaceRow, TaskRow,
+} from './types.d.ts';
 
 /** 菜单：type 0-目录 1-菜单 2-按钮；perms 逗号分隔（cool-admin 语义）；路由/图标/排序对齐源站 base 菜单种子 */
-export const MENUS = [
+export const MENUS: MenuRow[] = [
   { id: 1, parentId: null, name: '首页', router: '/', viewPath: 'demo/views/home/index', perms: null, type: 1, icon: 'home', orderNum: 0, isShow: false, keepAlive: true },
   { id: 2, parentId: null, name: '系统管理', router: '/sys', viewPath: '', perms: null, type: 0, icon: 'set', orderNum: 2, isShow: true, keepAlive: true },
   { id: 3, parentId: 2, name: '权限管理', router: '', viewPath: '', perms: null, type: 0, icon: 'auth', orderNum: 1, isShow: true, keepAlive: true },
@@ -46,7 +50,7 @@ export const MENUS = [
 ];
 
 /** 组织架构部门树（cool-admin: base_sys_department；系统用户列表左侧树） */
-export const DEPTS = [
+export const DEPTS: DeptRow[] = [
   { id: 1, name: 'COOL', parentId: null, orderNum: 1 },
   { id: 2, name: '开发', parentId: 1, orderNum: 2 },
   { id: 3, name: '测试', parentId: 1, orderNum: 3 },
@@ -82,14 +86,14 @@ export const DASHBOARD = {
 };
 
 /** 角色：label 含 admin 即超管（isAdmin）；id=1 为超管角色（getPerms 特例） */
-export const ROLES = [
+export const ROLES: RoleRow[] = [
   { id: 1, name: '超级管理员', label: 'admin', remark: '系统内置', menuIdList: [], departmentIdList: [], createTime: '2025-01-01 00:00:00', updateTime: '2025-01-01 00:00:00' },
   { id: 2, name: '运营', label: 'operation', remark: '可看用户/角色/菜单', menuIdList: [1, 2, 3, 4, 5, 6, 7], departmentIdList: [], createTime: '2025-01-02 09:00:00', updateTime: '2025-02-10 10:00:00' },
   { id: 3, name: '普通用户', label: 'user', remark: '仅系统用户只读', menuIdList: [1, 2, 3, 4], departmentIdList: [], createTime: '2025-01-03 09:00:00', updateTime: '2025-02-10 10:00:00' },
 ];
 
 /** 用户（演示口令均为 123456） */
-export const USERS = [
+export const USERS: AdminUser[] = [
   { id: 1, username: 'admin', password: '123456', nickName: '管理员', name: '管理员', avatar: '', roleIds: [1], departmentId: 1, status: 1, createTime: '2025-01-01 00:00:00' },
   { id: 2, username: 'operation', password: '123456', nickName: '运营同学', name: '运营同学', avatar: '', roleIds: [2], departmentId: 2, status: 1, createTime: '2025-01-02 09:00:00' },
   { id: 3, username: 'user', password: '123456', nickName: '普通用户', name: '普通用户', avatar: '', roleIds: [3], departmentId: 4, status: 1, createTime: '2025-01-03 09:00:00' },
@@ -98,7 +102,7 @@ export const USERS = [
 ];
 
 /** 参数配置（base/views/param：dataType 0-字符串 1-富文本 2-文件 3-JSON） */
-export const PARAMS = [
+export const PARAMS: ParamRow[] = [
   { id: 1, name: '测试', keyName: 'text', data: '这是一段字符串', dataType: 0, remark: '', createTime: '2025-01-10 10:00:00' },
   { id: 2, name: '文件', keyName: 'file', data: 'undefined', dataType: 2, remark: '', createTime: '2025-01-10 10:00:00' },
   { id: 3, name: 'JSON参数', keyName: 'json', data: '{ "code": 111233 }', dataType: 3, remark: '', createTime: '2025-01-10 10:00:00' },
@@ -106,7 +110,7 @@ export const PARAMS = [
 ];
 
 /** 请求日志（base/views/log；14 行对齐源站基准） */
-export const LOGS = [
+export const LOGS: LogRow[] = [
   { id: 14, userId: 1, name: '管理员', action: '/admin-api/base/sys/user/page', params: '{"page":1,"size":20}', ip: '127.0.0.1', createTime: '2026-12-21 08:42:10' },
   { id: 13, userId: 1, name: '管理员', action: '/admin-api/base/sys/role/list', params: '{}', ip: '127.0.0.1', createTime: '2026-12-21 08:41:52' },
   { id: 12, userId: 1, name: '管理员', action: '/admin-api/base/sys/menu/list', params: '{}', ip: '127.0.0.1', createTime: '2026-12-21 08:40:31' },
@@ -125,17 +129,17 @@ export const LOGS = [
 export const LOG_KEEP_DAYS = 31;
 
 /** 任务列表（task/views/list：status 0-停止 1-运行中；taskType 0-cron 1-固定间隔） */
-export const TASKS = [
+export const TASKS: TaskRow[] = [
   { id: 1, name: 'cron任务，5秒执行一次', service: 'taskDemoService.test()', taskType: 0, cron: '0/5 * * * * *', status: 0, every: 0, createTime: '2025-02-19 13:27:02' },
   { id: 2, name: '每秒执行一次', service: 'taskDemoService.test(1,2)', taskType: 1, cron: '', status: 0, every: 1000, createTime: '2025-02-19 13:27:02' },
 ];
 
 /** 字典管理（dict/views/list：左侧类型 + 右侧字典项） */
-export const DICT_TYPES = [
+export const DICT_TYPES: DictTypeRow[] = [
   { id: 1, name: '品牌', key: 'brand', createTime: '2025-01-10 10:00:00' },
   { id: 2, name: '职业', key: 'occupation', createTime: '2025-01-10 10:00:00' },
 ];
-export const DICT_ITEMS = [
+export const DICT_ITEMS: DictItemRow[] = [
   { id: 22, typeId: 1, name: '闪酷', value: 'https://show.cool-admin.com', orderNum: 2, parentId: null, createTime: '2025-01-10 10:00:00' },
   { id: 21, typeId: 1, name: 'COOL', value: 'cool', orderNum: 1, parentId: null, createTime: '2025-01-10 10:00:00' },
   { id: 23, typeId: 2, name: '程序员', value: 'coder', orderNum: 1, parentId: null, createTime: '2025-01-10 10:00:00' },
@@ -144,11 +148,11 @@ export const DICT_ITEMS = [
 ];
 
 /** 文件管理（space/views/list：左侧分类 + 右侧文件卡片网格） */
-export const SPACES = [
+export const SPACES: SpaceRow[] = [
   { id: 1, name: '头像', createTime: '2025-01-10 10:00:00' },
   { id: 2, name: '背景', createTime: '2025-01-10 10:00:00' },
 ];
-export const FILES = [
+export const FILES: FileRow[] = [
   { id: 1, spaceId: 1, name: 'cd9ff5cd6b1b7b5af3e4', ext: 'JPG', size: 15420, url: '', err: true, createTime: '2026-12-18 10:22:00' },
   { id: 2, spaceId: 1, name: '5.jpg', ext: 'JPG', size: 86740, url: '', err: true, createTime: '2026-12-18 10:22:00' },
   { id: 3, spaceId: 1, name: '1.jpg', ext: 'JPG', size: 101420, url: '', err: true, createTime: '2026-12-18 10:22:00' },
@@ -156,7 +160,7 @@ export const FILES = [
 ];
 
 /** 数据回收站（recycle/views/data） */
-export const RECYCLE = [
+export const RECYCLE: RecycleRow[] = [
   { id: 4, userId: 1, name: '管理员', data: '{ "id": 3, "name": "JSON参数" }', url: '/admin-api/base/sys/param/delete', params: '{ "id": 3 }', count: 1, createTime: '2026-12-19 11:23:10' },
   { id: 3, userId: 1, name: '管理员', data: '{ "id": 2, "nickname": "测试用户" }', url: '/admin-api/user/info/delete', params: '{ "id": 2 }', count: 1, createTime: '2026-12-19 10:02:41' },
   { id: 2, userId: 2, name: '运营同学', data: '{ "id": 6, "name": "临时角色" }', url: '/admin-api/base/sys/role/delete', params: '{ "ids": [6] }', count: 1, createTime: '2026-12-18 17:45:12' },
@@ -164,7 +168,7 @@ export const RECYCLE = [
 ];
 
 /** 插件列表（helper/views/plugins：isVue=true 显示 Vue 徽标，否则显示 后端 徽标） */
-export const PLUGINS = [
+export const PLUGINS: PluginRow[] = [
   { id: 'wx', name: 'wx', title: '通用微信SDK', version: 'v1.0.1', isVue: false, installed: true, status: 1, enable: true, desc: '通用微信SDK，开发公众号小程序等', author: 'COOL官方', createTime: '2025-02-19 13:27:02', doc: 'https://cool-js.com', example: '' },
   { id: 'dify', name: 'dify', title: 'Dify AI开发', version: 'v1.0.0', isVue: false, installed: true, status: 1, enable: true, desc: '方便调用dify的api接口', author: 'COOL官方', createTime: '2025-02-19 13:26:33', doc: 'https://cool-js.com', example: '' },
   { id: 'ollama', name: 'ollama', title: 'Ollama本地大模型', version: 'v1.0.1', isVue: false, installed: true, status: 1, enable: true, desc: 'Ollama调用本地大模型，聊天与向量化', author: 'COOL官方', createTime: '2025-02-19 13:26:30', doc: 'https://cool-js.com', example: '' },
@@ -188,7 +192,7 @@ export const PLUGINS = [
 ];
 
 /** 用户管理模块 · 应用用户（user/views/list：gender 0-未知 1-男 2-女；loginType miniprogram-小程序；status 1-正常 2-已注销） */
-export const APP_USERS = [
+export const APP_USERS: AppUserRow[] = [
   { id: 5, nickname: '无法无天', avatar: '', phone: '17600000000', gender: 1, loginType: 'miniprogram', status: 1, createTime: '2025-02-01' },
   { id: 4, nickname: '小橘子', avatar: '', phone: '17600000001', gender: 2, loginType: 'miniprogram', status: 1, createTime: '2025-01-09' },
   { id: 3, nickname: '未知', avatar: '', phone: '', gender: 0, loginType: 'miniprogram', status: 2, createTime: '2025-01-03' },
@@ -237,22 +241,28 @@ export const CRUD_DEMOS = {
 };
 
 /** 由角色的 menuIdList 展开 role_menu 关联（cool-admin: base_sys_role_menu） */
-export function roleMenusOf(roles = ROLES) {
-  const edges = [];
+export function roleMenusOf(roles: readonly RoleRow[] = ROLES): RoleMenuEdge[] {
+  const edges: RoleMenuEdge[] = [];
   for (const r of roles) for (const menuId of r.menuIdList || []) edges.push({ roleId: r.id, menuId });
   return edges;
 }
 
 /** 取用户的角色对象列表 */
-export function rolesOfUser(user, roles = ROLES) {
+export function rolesOfUser(user: AdminUser, roles: readonly RoleRow[] = ROLES): RoleRow[] {
   return (roles || []).filter((r) => (user.roleIds || []).includes(r.id));
+}
+
+/** permissionViewOf 入参（缺省取种子数据） */
+export interface PermissionViewParams {
+  menus?: readonly MenuRow[];
+  roles?: readonly RoleRow[];
 }
 
 /**
  * 计算某用户的权限视图（全部走 D09 内核）。
  * 返回 { isAdmin, perms, menus, menuTree }
  */
-export function permissionViewOf(user, { menus = MENUS, roles = ROLES } = {}) {
+export function permissionViewOf(user: AdminUser, { menus = MENUS, roles = ROLES }: PermissionViewParams = {}): PermissionView {
   const userRoles = rolesOfUser(user, roles);
   const roleIds = userRoles.map((r) => r.id);
   const isAdmin = isAdminRole(userRoles.map((r) => r.label));
@@ -263,7 +273,7 @@ export function permissionViewOf(user, { menus = MENUS, roles = ROLES } = {}) {
   return { isAdmin, perms, menus: shown, menuTree: buildMenuTree(shown) };
 }
 
-/** 项目内本地持久化：导出全部可变集合快照，供 server.mjs 原子写盘与重启恢复。 */
+/** 项目内本地持久化：导出全部可变集合快照，供 server.ts 原子写盘与重启恢复。 */
 export const PERSISTABLE = Object.freeze({
   USERS, ROLES, MENUS, DEPTS, PARAMS, LOGS, TASKS, DICT_TYPES, DICT_ITEMS,
   SPACES, FILES, RECYCLE, PLUGINS, APP_USERS, CRUD_DEMOS,
@@ -273,14 +283,16 @@ export function snapshot() {
   return structuredClone(PERSISTABLE);
 }
 
-export function restore(data) {
+export function restore(data: Record<string, unknown> | null): void {
   if (!data) return;
   for (const [key, value] of Object.entries(PERSISTABLE)) {
-    if (Array.isArray(value) && Array.isArray(data[key])) {
-      value.length = 0;
-      value.push(...structuredClone(data[key]));
-    } else if (value && typeof value === 'object' && data[key] && typeof data[key] === 'object') {
-      Object.assign(value, structuredClone(data[key]));
+    const incoming = data[key];
+    if (Array.isArray(value) && Array.isArray(incoming)) {
+      const rows: unknown[] = value;
+      rows.length = 0;
+      rows.push(...structuredClone(incoming));
+    } else if (value && typeof value === 'object' && incoming && typeof incoming === 'object') {
+      Object.assign(value, structuredClone(incoming));
     }
   }
 }

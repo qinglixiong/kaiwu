@@ -70,13 +70,13 @@ export function defineController<State>(
 import { initialToastState, toastActions, toastReducer } from './state.ts';
 
 export function createToastController(props: Record<string, unknown> = {}) {
-  const initial = (p) => toastReducer(initialToastState, toastActions.sync(p.open === undefined ? true : Boolean(p.open)));
+  const initial = (p: Record<string, unknown>) => toastReducer(initialToastState, toastActions.sync(p.open === undefined ? true : Boolean(p.open)));
   return defineController(
     'toast',
     props,
     initial,
     (state: { open: boolean }, ev: Record<string, unknown>, p: Record<string, unknown>, helpers: { emit: (n: string, ...a: unknown[]) => void }) => {
-      const emit = (name, ...args) => helpers.emit(name, ...args);
+      const emit = (name: string, ...args: unknown[]) => helpers.emit(name, ...args);
       const controlled = p.open !== undefined;
       const isOpen = () => (controlled ? Boolean(p.open) : state.open);
       const close = (reason: unknown) => {

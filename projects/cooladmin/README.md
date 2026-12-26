@@ -1,43 +1,24 @@
-# CoolAdmin 交互与权限样例（cooladmin）
+# CoolAdmin 内化版 · 独立迁移版
 
-> **身份：外部后台交互/权限参考样例，不是已交付的生产产品。** 用于验证验证码登录、菜单权限、系统路由和业务 CRUD 的独立实现。
+从旧 `projects/cooladmin/` 按三目录自包含口径整片重组：零第三方依赖，Node 24+ 一条 `node server.ts` 独立运行。
 
-## 能力范围
-
-- 验证码登录；
-- admin、operation、user 三角色菜单与接口权限；
-- 系统管理和业务 CRUD 示例；
-- 约 40+ 个 `/admin-api/*` 路由；
-- Node HTTP 服务与本地 JSON 状态。
-
-演示账号：`admin`、`operation`、`user`，演示密码均为 `123456`。不得用于真实身份或生产部署。验证码通过 `/admin-api/base/open/captcha` 获取；状态写入 `.data/cooladmin.json`。
-
-## 本地运行
-
-当前 `package.json` 声明 Node `>=24.0.0`，只适用于本样例。
+## 独立运行
 
 ```bash
 cd projects/cooladmin
-npm run build
-npm run check
-npm test
-npm start
+node build.ts && node server.ts   # http://127.0.0.1:5205/
+node check.ts && node --test tests/*.test.ts
 ```
 
-默认地址 `http://127.0.0.1:5205/`。
+演示账号 `admin` / `operation` / `user`，口令均为 `123456`；登录需验证码（`/admin-api/base/open/captcha`）。状态快照落 `.data/cooladmin.json`。
 
-## 代码地图
+## 核心业务保留
 
-- `frontend/`：TypeScript 登录、菜单、仪表盘和业务视图；
-- `backend/`：TypeScript 权限纯函数、系统/业务路由、鉴权、验证码和本地持久化；
-- `contracts/`：角色、路由、错误和输入 Schema；
-- `assets/`：复制安装的设计令牌和项目质量门；
-- `tests/`：当前 `.mjs` 契约与端到端测试。
+| 旧资产 | 本迁移项目 | 保留行为 |
+|---|---|---|
+| `shared/data.mjs`、`shared/server/server-shared.mjs`、`server-system-routes.mjs`、`server-business-routes.mjs` | `backend/data.ts`、`server-shared.ts`、`routes-system.ts`、`routes-business.ts`、`http.ts` | 原生 `/admin-api/*` 全部 40+ 路由：用户/部门/菜单/角色/参数/日志、任务/字典/空间/回收站/插件/应用用户/CRUD 示例，权限强制与本地持久化 |
+| 平台 cooladmin 权限套（纯源码拷入） | `backend/permission.ts` | 拷源码内化 `isAdminRole`/`isSuperRole`/`collectPerms`/`visibleMenus`/`buildMenuTree`（AHA，逻辑重复） |
+| `assets/index.html`、`app.js`、`ui.js`、`app.css`、`style.css`、`logo.png` | `frontend/index.html`、`app.ts`、`view-model.ts`、`render.ts`、`logo.png` | 验证码登录、权限菜单树、首页仪表盘与业务视图 |
+| `tests/permission.test.ts` | `tests/contract.test.ts`、`tests/e2e.test.ts` | 项目级三角色权限单测与独立服务端到端冒烟 |
 
-## 当前工程限制
-
-本项目没有 `tsconfig.json` 和本地 TypeScript 编译器依赖；构建时的类型剥离不等于静态类型检查。MJS 构建、检查、服务和测试入口是存量第一方源码，需按 ADR-0073 迁移。该样例包含公开演示凭据和本地演示数据，不具备生产级身份、权限审计、密钥轮换和数据恢复保证。
-
-## 修改约束
-
-后端必须强制角色权限；不能只隐藏菜单或按钮。验证码、会话、权限变更和系统路由必须覆盖未授权、失效会话和异常输入测试。外部来源与许可按《法律与许可》处理，不得把“内化版”一词理解为自动不存在许可义务。
+`assets/design-tokens/` 附 `.provenance.json`；全目录对平台系统门面、根装配配置、根启动入口与平台锁文件零命中。

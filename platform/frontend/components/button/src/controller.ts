@@ -80,8 +80,14 @@ export function createButtonController(props: Record<string, unknown> = {}) {
     props,
     initial,
     (state: { pressed: boolean; loading: boolean }, ev: Record<string, unknown>, p: Record<string, unknown>) => {
-      const fire = (source: string) => {
-        p.onClick?.({ id: p.id, source });
+      const emitClick = (source: unknown): void => {
+        const onClick = p['onClick'];
+        if (typeof onClick === 'function') {
+          (onClick as (info: { id: unknown; source: unknown }) => void)({ id: p['id'], source });
+        }
+      };
+      const fire = (source: unknown) => {
+        emitClick(source);
         return { handled: true };
       };
       const blocked = () => selectButtonBusy(state, p);
@@ -95,7 +101,7 @@ export function createButtonController(props: Record<string, unknown> = {}) {
           const wasPressed = state.pressed;
           const nextState = buttonReducer(state, buttonActions.release());
           if (blocked() || !wasPressed) return nextState === state ? { handled: true } : { state: nextState, handled: true };
-          p.onClick?.({ id: p.id, source: ev.source ?? 'pointer' });
+          emitClick(ev.source ?? 'pointer');
           return nextState === state ? { handled: true } : { state: nextState, handled: true };
         }
         case 'button.activate':
@@ -119,7 +125,7 @@ export function createButtonController(props: Record<string, unknown> = {}) {
           const wasPressed = state.pressed;
           const nextState = buttonReducer(state, buttonActions.release());
           if (blocked() || !wasPressed) return nextState === state ? { handled: true } : { state: nextState, handled: true };
-          p.onClick?.({ id: p.id, source: 'keyboard' });
+          emitClick('keyboard');
           return nextState === state ? { handled: true } : { state: nextState, handled: true };
         }
         case 'blur': {

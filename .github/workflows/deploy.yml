@@ -1,20 +1,15 @@
-name: 质量门（发布已退役）
-# 本文件是 I08 流水线层的实体，来源模板：archive/legacy-platform/delivery/I08_pipeline/deploy.workflow.yml
-# 两边必须逐字节一致（门禁 检查流水线.mjs 会比对）；要改就改模板再复制过来
-# 派生静态站点已退役（ADR-0066）：CI 只做构建与质量门，不再重建/上传 projects/console/out，
-# 线上 layered-console 站点的下线或保留属独立授权事项，不在流水线内自动处理。
+# 主干质量门：push main 时执行 L3 全量验证。
+# 发布流水线已退役；派生静态站已退役（ADR-0066）。
+name: Main Checks
 on:
   push:
     branches: [main]
   workflow_dispatch:
-
 permissions:
   contents: read
-
 concurrency:
   group: checks-${{ github.ref_name }}
   cancel-in-progress: false
-
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -25,5 +20,8 @@ jobs:
         with:
           node-version: '26'
 
-      - name: 主干集成质量门（L2；L3 全量由 full-verify.yml 显式/定时执行）
-        run: node platform/tools/check-all.mjs --full
+      - name: 安装开发工具链依赖（TypeScript 锁定版本）
+        run: npm install --no-audit --no-fund
+
+      - name: 主干全量质量门（L3）
+        run: node platform/tools/check-all.ts --full

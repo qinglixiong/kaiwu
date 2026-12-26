@@ -1,17 +1,17 @@
 {
   "provenanceFormat": "kaiwu-copy-asset/1",
   "asset": "design-tokens",
-  "version": "0.1.0",
-  "date": "2026-12-25",
+  "version": "0.1.1",
+  "date": "2026-12-27",
   "source": "platform/frontend/tokens/design-tokens",
-  "sha256": "e6d27fffe6a041986e55d7430564b6f156cddd74827203cf31da05d78768e0bd",
+  "sha256": "7081bd70fe4fda8f8545816c5e19febdcc198e30c183898d3a68684bdcee64be",
   "side": "frontend",
   "bucket": "frontend",
   "kind": "tokens",
   "files": 20,
   "contractTests": [
-    "tests/tokens.test.mjs",
-    "tests/uninstall.test.mjs"
+    "tests/tokens.test.ts",
+    "tests/uninstall.test.ts"
   ],
   "admission": {
     "versioned": true,

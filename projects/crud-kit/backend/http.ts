@@ -109,7 +109,7 @@ export async function handleApi(req: IncomingMessage, res: ServerResponse, ctx: 
     }
 
     const seg = route.split('/').filter(Boolean);
-    const resource = seg[0];
+    const resource = seg[0] ?? '';
     if (!service.CONTRACT_BY_NAME[resource]) throw notFound(`未知接口：${pathname}`);
     const body = method === 'POST' || method === 'PUT' ? await readJsonBody(req) : {};
     const query = Object.fromEntries(url.searchParams.entries());

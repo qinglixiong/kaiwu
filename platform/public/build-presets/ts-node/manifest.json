@@ -4,7 +4,7 @@
   "bucket": "public",
   "kind": "build-presets",
   "side": "public",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
     "compileSources(sources, options): CompiledFile[]",
@@ -13,6 +13,6 @@
   "dependencies": [],
   "thirdPartyDependencies": [],
   "sourceProvenance": [
-    "examples/migrated-storefront/build.mjs"
+    "examples/migrated-storefront/build.ts"
   ]
 }

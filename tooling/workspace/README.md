@@ -1,47 +1,31 @@
-# Kaiwu 多仓库开发工作区（tooling/workspace）
+# 最小集中式开发工作区（tooling/workspace）
 
-> 状态：lightweight local coordinator / 本地开发期工具。
-> 依据：ADR-0071、ADR-0073、ADR-0075。
-> 工作区不拥有产品源码、不改 Git 远端、不删除产品、不成为产品运行时依赖。
-
-## 职责
-
-- 登记多个独立 Git checkout 的本地路径；
-- 识别当前项目并展示 Git 状态；
-- 按登记命令启动项目；
-- 为 AI 提供当前项目上下文入口；
-- 协调平台与产品仓库的本地开发，不合并仓库或共享产品数据。
-
-产品离开工作区后必须仍可独立安装、类型检查、构建、测试、运行和部署。
+零依赖轻量 CLI，对应 `ADR-0069` §2.3 与总施工令 §8。**只登记独立仓库路径与启动命令，不拥有产品源码、不改 Git 远端、不删产品、不成为产品运行时依赖。**
 
 ## 配置契约
 
-`workspace.config.json` 符合 `workspace.config.schema.json`（`schema: kaiwu.workspace-config/1`）；示例为 `workspace.config.example.json`。配置只记录项目 ID、kind、checkout path、可选 start argv 和描述；不存放凭据、秘密或生产配置。
+`workspace.config.json` 符合 `workspace.config.schema.json`（`schema: kaiwu.workspace-config/1`）；公开模板见 `workspace.config.example.json`（不含私有仓库地址与凭证，真实配置放本地或私有位置）。每条登记含 `id`、`kind`（`platform|product`）、`path`（相对配置文件目录或绝对路径，须指向已有独立 Git checkout）、可选 `start`（按空白拆分为 argv，不经 shell 解释）与 `description`。
 
-项目的物理目录和运行时由项目自己决定。工作区不得强制 `frontend/backend/contracts` 等固定目录，也不得把 Node 工具链运行环境当作产品生产运行时。
-
-## 当前命令
+## 命令
 
 ```bash
-node tooling/workspace/workspace.mjs list
-node tooling/workspace/workspace.mjs status
-node tooling/workspace/workspace.mjs use <id>
-node tooling/workspace/workspace.mjs start [id] [--duration <ms>]
-node tooling/workspace/workspace.mjs add <id> <path> [--kind platform|product] [--start "命令"]
-node tooling/workspace/workspace.mjs remove <id>
-node tooling/workspace/workspace.mjs platform [--start]
+node workspace.ts list                          # 列出登记仓库与当前项目
+node workspace.ts status                        # 显示各仓库 Git 分支与状态
+node workspace.ts use <id>                      # 指定当前项目（只写配置）
+node workspace.ts start [id] [--duration <ms>]  # 启动项目；--duration 到期自动停止
+node workspace.ts add <id> <path> [--kind platform|product] [--start "命令"]
+node workspace.ts remove <id>                   # 只从登记移除，磁盘仓库不动
+node workspace.ts platform [--start]            # 进入/启动平台开发入口
 ```
 
-所有命令支持 `--config <path>`。`start` 的参数必须作为 argv 安全执行，不经 shell 字符串解释。`remove` 只从登记移除，不删除磁盘仓库。
+所有命令支持 `--config <path>` 指定本地配置。
 
-## 当前工程状态
+## 独立产品 CI 设计
 
-CLI 和测试仍包含第一方 MJS 源码，按 ADR-0073 迁移；不得新增 MJS 实现。配置 Schema 和命令行为必须通过 clean-checkout 测试验证。
+`templates/independent-product.ci.yml` 为零平台依赖的独立产品仓库 CI 模板（build → project gate → unit/e2e tests → start smoke），验收证据见 `platform/governance/archive/legacy-governance/流程/阶段F-项目自治验证.md`。
 
-## 验证
+## 回归测试
 
 ```bash
-node --test tooling/workspace/tests/*.test.mjs
+node --test tooling/workspace/tests/*.test.ts
 ```
-
-测试文件仍是第一方 MJS 迁移对象。修改后应验证多个独立 checkout、缺失路径、无效配置、启动超时、进程退出和路径/命令安全；不得通过读取产品仓库之外的隐式全局状态让项目运行。

@@ -1,17 +1,41 @@
 /**
- * 驾驶舱业务服务（自包含 TS）：保留原 server.mjs 的 21 个业务动作、权限分区守卫与审计。
+ * 驾驶舱业务服务（自包含 TS）：保留原 server.ts 的 21 个业务动作、权限分区守卫与审计。
  * 数据来自本目录 seed.ts 与 data/seed.json，持久化走本地 JSON 文件，零平台依赖。
  */
 import { createHash, randomBytes } from 'node:crypto';
-import type { AuditEntry, Project, Settings } from '../contracts/types.d.ts';
+import type { ArtifactStatus, AuditEntry, Project, ProjectStatus, Role, Settings } from '../contracts/types.d.ts';
 import { seedDatabase } from './seed.ts';
+import type { AccountRecord, CockpitDatabase, CollectionKey } from './types.d.ts';
 
-const trim = (v) => String(v ?? '').trim();
-const num = (v, fallback = 0) => {
+const trim = (v: unknown): string => String(v ?? '').trim();
+const num = (v: unknown, fallback = 0): number => {
   const n = Number(v);
   return Number.isFinite(n) ? n : fallback;
 };
-const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+const clamp = (n: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, n));
+
+/** 落盘行记录：所有集合的行都带可选 id，其余字段按集合自解释。 */
+type RowRecord = { id?: string } & Record<string, unknown>;
+
+function rowIdOf(row: unknown): string | undefined {
+  if (typeof row !== 'object' || row === null) return undefined;
+  const id = (row as { id?: unknown }).id;
+  return typeof id === 'string' ? id : undefined;
+}
+
+/** 角色只接受契约词表内的三个取值。 */
+function parseRole(value: unknown): Role | null {
+  const role = trim(value);
+  return role === 'admin' || role === 'operator' || role === 'viewer' ? role : null;
+}
+
+/** 业务动作签名：入参来自 HTTP 请求体，用户为已登录账号（分区权限由动作内部校验）。 */
+type ActionHandler = (input: Record<string, unknown>, user: AccountRecord) => unknown;
+
+/** 收敛动作表的键类型：保留各动作的字面量键与返回类型，同时约束每个处理函数的签名。 */
+function defineActions<T extends Record<string, ActionHandler>>(table: T): T {
+  return table;
+}
 
 class ActionError extends Error {
   status: number;
@@ -38,11 +62,11 @@ function verifyPassword(password: string, stored: string): boolean {
   return createHash('sha256').update(`${salt}:${password}`).digest('hex') === digest;
 }
 
-export function createService(database: Record<string, any> = seedDatabase()) {
+export function createService(database: CockpitDatabase = seedDatabase()) {
   const db = database;
   const sessions = new Map<string, string>();
   let auditSeq = db.audit.length;
-  let persist = null;
+  let persist: (() => void) | null = null;
   const commit = () => { if (persist) persist(); };
 
   function audit(actor: string, action: string, detail: string): void {
@@ -50,40 +74,45 @@ export function createService(database: Record<string, any> = seedDatabase()) {
     commit();
   }
 
-  const list = (collection: string) => db[collection] as any[];
-  const get = (collection: string, id: string) => list(collection).find((row) => row.id === id) ?? null;
-  const save = (collection: string, row: any) => {
-    const rows = list(collection);
-    const id = row.id || `new-${randomBytes(6).toString('hex')}`;
-    const record = { ...row, id };
+  /** 内部按集合名取行数组；元素统一按 RowRecord 读写，对外的 list/get 仍返回领域类型。 */
+  const rowsOf = (collection: CollectionKey): RowRecord[] => db[collection] as unknown as RowRecord[];
+  const list = <K extends CollectionKey>(collection: K): CockpitDatabase[K] => db[collection];
+  const get = <K extends CollectionKey>(collection: K, id: string): CockpitDatabase[K][number] | null => {
+    const rows = rowsOf(collection);
+    return (rows.find((item) => rowIdOf(item) === id) ?? null) as CockpitDatabase[K][number] | null;
+  };
+  const save = <K extends CollectionKey>(collection: K, row: Partial<CockpitDatabase[K][number]>): CockpitDatabase[K][number] => {
+    const rows = rowsOf(collection);
+    const id = rowIdOf(row) || `new-${randomBytes(6).toString('hex')}`;
+    const record: RowRecord = { ...row, id };
     const idx = rows.findIndex((item) => item.id === id);
     if (idx >= 0) rows[idx] = { ...rows[idx], ...record };
     else rows.push(record);
     commit();
-    return record;
+    return record as unknown as CockpitDatabase[K][number];
   };
-  const remove = (collection: string, id: string) => {
-    const rows = list(collection);
+  const remove = (collection: CollectionKey, id: string | undefined): void => {
+    const rows = rowsOf(collection);
     const idx = rows.findIndex((item) => item.id === id);
     if (idx >= 0) { rows.splice(idx, 1); commit(); }
   };
 
-  function currentUser(token: string) {
+  function currentUser(token: string): AccountRecord | null {
     const id = sessions.get(token);
     return id ? (db.accounts.find((a) => a.id === id && a.active) ?? null) : null;
   }
-  function can(user: any, access: 'view' | 'write', section: 'business' | 'manage'): boolean {
+  function can(user: AccountRecord | null, access: 'view' | 'write', section: 'business' | 'manage'): boolean {
     if (!user) return false;
     const perms: string[] = (db.roles.find((r) => r.id === user.role)?.permissions ?? []);
     if (perms.includes('*')) return true;
     return perms.includes(`${section}:${access}`);
   }
-  function require(user: any, access: 'view' | 'write', section: 'business' | 'manage') {
+  function require(user: AccountRecord | null, access: 'view' | 'write', section: 'business' | 'manage'): void {
     if (!can(user, access, section)) throw forbiddenError(`无权${access === 'write' ? '写入' : '查看'} ${section} 分区`);
   }
 
   function login(username: unknown, password: unknown) {
-    const user = db.accounts.find((a: any) => a.username === trim(username) && a.active);
+    const user = db.accounts.find((a) => a.username === trim(username) && a.active);
     if (!user || !verifyPassword(String(password ?? ''), user.passwordHash)) {
       audit(trim(username) || 'anonymous', 'auth.login.failed', '登录失败');
       return null;
@@ -94,13 +123,13 @@ export function createService(database: Record<string, any> = seedDatabase()) {
     return { token, user: { id: user.id, username: user.username, name: user.name, role: user.role } };
   }
 
-  function logout(token: string) {
+  function logout(token: string): void {
     const user = currentUser(token);
     if (user) audit(user.username, 'auth.logout', '退出登录');
     sessions.delete(token);
   }
 
-  const actions: Record<string, (input: Record<string, any>, user: any) => any> = {
+  const actions = defineActions({
     'projects.list': (_input, user) => { require(user, 'view', 'business'); return { rows: list('projects') }; },
     'ledger.list': (_input, user) => { require(user, 'view', 'business'); return { rows: list('ledger') }; },
     'categories.list': (_input, user) => { require(user, 'view', 'business'); return { rows: list('categories') }; },
@@ -126,7 +155,8 @@ export function createService(database: Record<string, any> = seedDatabase()) {
         name,
         code: trim(input.code) || `PRJ-${Date.now().toString(36).toUpperCase()}`,
         owner: trim(input.owner),
-        status: trim(input.status) || '规划中',
+        // 状态枚举由界面约束，未命中词表时回落默认值（与原实现一致）
+        status: (trim(input.status) || '规划中') as ProjectStatus,
         progress,
         summary: trim(input.summary),
         repo: trim(input.repo),
@@ -222,7 +252,7 @@ export function createService(database: Record<string, any> = seedDatabase()) {
         id: trim(input.id), name, projectId,
         version: trim(input.version) || 'v0.1.0',
         kind: trim(input.kind) || '交付包',
-        status: trim(input.status) || '草稿',
+        status: (trim(input.status) || '草稿') as ArtifactStatus,
         path: trim(input.path), note: trim(input.note),
       });
       audit(user.username, 'artifacts.save', `${row.name} ${row.version}`);
@@ -240,11 +270,12 @@ export function createService(database: Record<string, any> = seedDatabase()) {
       require(user, 'write', 'manage');
       const username = trim(input.username);
       if (!username || db.accounts.some((a) => a.username === username)) throw validationError('账号为空或已存在');
-      if (!['admin', 'operator', 'viewer'].includes(trim(input.role))) throw validationError('角色非法');
-      const account = {
+      const role = parseRole(input.role);
+      if (!role) throw validationError('角色非法');
+      const account: AccountRecord = {
         id: `acc-${randomBytes(5).toString('hex')}`,
         username, name: trim(input.name) || username,
-        role: trim(input.role), active: true,
+        role, active: true,
         passwordHash: hashPassword(String(input.password ?? '')),
       };
       db.accounts.push(account);
@@ -266,8 +297,9 @@ export function createService(database: Record<string, any> = seedDatabase()) {
       require(user, 'write', 'manage');
       const account = db.accounts.find((a) => a.id === trim(input.id));
       if (!account) throw notFoundError('账号不存在');
-      if (!['admin', 'operator', 'viewer'].includes(trim(input.role))) throw validationError('角色非法');
-      account.role = trim(input.role);
+      const role = parseRole(input.role);
+      if (!role) throw validationError('角色非法');
+      account.role = role;
       commit();
       audit(user.username, 'accounts.role', `${account.username} → ${account.role}`);
       return { message: `账号「${account.username}」角色已更新` };
@@ -295,7 +327,7 @@ export function createService(database: Record<string, any> = seedDatabase()) {
       require(user, 'write', 'manage');
       const id = trim(input.id);
       if (!id) throw validationError('角色 ID 必填');
-      const permissions = Array.isArray(input.permissions) ? input.permissions : String(input.permissions ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+      const permissions: string[] = Array.isArray(input.permissions) ? input.permissions : String(input.permissions ?? '').split(',').map((x) => x.trim()).filter(Boolean);
       const row = save('roles', { id, name: trim(input.name) || id, permissions });
       audit(user.username, 'roles.save', id);
       return { message: `角色「${row.name}」已保存`, row };
@@ -322,16 +354,24 @@ export function createService(database: Record<string, any> = seedDatabase()) {
       audit(user.username, 'settings.save', '更新系统设置');
       return { message: '系统设置已保存', row };
     },
-  };
+  });
+
+  /** 按动作名取处理函数（动态分发；未声明动作返回 undefined）。 */
+  function actionOf(name: string): ActionHandler | undefined {
+    return (actions as Record<string, ActionHandler | undefined>)[name];
+  }
 
   return {
-    db, sessions, login, logout, currentUser, can, require, audit, list, get, save, remove, actions,
-    setPersistence(fn) { persist = fn; },
+    db, sessions, login, logout, currentUser, can, require, audit, list, get, save, remove, actions, actionOf,
+    setPersistence(fn: () => void) { persist = fn; },
     snapshot() { return structuredClone(db); },
-    restore(data) {
-      if (!data) return;
-      for (const key of Object.keys(db)) {
-        if (Array.isArray(db[key]) && Array.isArray(data[key])) db[key] = structuredClone(data[key]);
+    restore(data: unknown) {
+      if (!data || typeof data !== 'object') return;
+      const snapshot = data as Record<string, unknown>;
+      const target = db as unknown as Record<string, unknown>;
+      for (const key of Object.keys(target)) {
+        const incoming = snapshot[key];
+        if (Array.isArray(target[key]) && Array.isArray(incoming)) target[key] = structuredClone(incoming);
       }
       auditSeq = db.audit.length;
     },
