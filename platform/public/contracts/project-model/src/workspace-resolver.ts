@@ -18,14 +18,15 @@ import {
 import { buildWorkspaceGraph, type WorkspaceGraph } from './workspace-graph.ts';
 import type { ProjectGraph } from './graph.ts';
 import { isPathWithin } from './location-path.ts';
-import { createBudgetUsage, type BudgetUsage } from './budget.ts';
+import {
+  consumeBudget,
+  createBudgetUsage,
+  isBudgetUsageValid,
+  type BudgetUsage,
+  type WorkspaceResolutionBudget,
+} from './budget.ts';
 
-export interface WorkspaceResolutionBudget {
-  readonly maxMembers: number;
-  readonly maxProjects: number;
-  readonly maxPathEntries: number;
-  readonly maxTotalManifestBytes: number;
-}
+export type { WorkspaceResolutionBudget } from './budget.ts';
 
 export interface ResolvedWorkspaceMember {
   readonly memberId: string;
@@ -94,7 +95,7 @@ function validBudget(budget: WorkspaceResolutionBudget): boolean {
   return Number.isSafeInteger(budget.maxMembers) && budget.maxMembers > 0
     && Number.isSafeInteger(budget.maxProjects) && budget.maxProjects > 0
     && Number.isSafeInteger(budget.maxPathEntries) && budget.maxPathEntries > 0
-    && Number.isSafeInteger(budget.maxTotalManifestBytes) && budget.maxTotalManifestBytes > 0;
+    && Number.isSafeInteger(budget.maxManifestBytes) && budget.maxManifestBytes > 0;
 }
 
 function addDiagnostic(
@@ -152,10 +153,9 @@ async function readManifestFile(
     stats = await handle.stat();
     if (!stats.isFile()) throw new Error(codes.readFailed);
     if (!Number.isSafeInteger(stats.size) || stats.size < 0
-      || stats.size > limits.maxTotalManifestBytes - usage.manifestBytes) {
+      || !consumeBudget(usage, 'manifestBytes', stats.size, limits.maxManifestBytes)) {
       throw new Error('WORKSPACE_RESOLUTION_BUDGET_EXCEEDED');
     }
-    usage.manifestBytes += stats.size;
     const bytes = Buffer.alloc(stats.size);
     let offset = 0;
     while (offset < bytes.length) {
@@ -363,6 +363,19 @@ export async function resolveWorkspace(
       diagnostics: [{ code: 'WORKSPACE_RESOLUTION_BUDGET_INVALID', severity: 'error', message: 'Workspace 解析预算必须是显式、有限且有效的整数。' }],
     };
   }
+  if (typeof options !== 'object' || options === null) {
+    return {
+      ok: false,
+      diagnostics: [{ code: 'WORKSPACE_RESOLUTION_BUDGET_INVALID', severity: 'error', message: 'Workspace resolution options 必须是对象。' }],
+    };
+  }
+  const usage: BudgetUsage = options.usage ?? createBudgetUsage();
+  if (!isBudgetUsageValid(usage)) {
+    return {
+      ok: false,
+      diagnostics: [{ code: 'WORKSPACE_RESOLUTION_BUDGET_INVALID', severity: 'error', message: '共享预算使用计数必须是非负安全整数。' }],
+    };
+  }
 
   let realWorkspaceRoot: string;
   try {
@@ -376,7 +389,6 @@ export async function resolveWorkspace(
     };
   }
 
-  const usage: BudgetUsage = options.usage ?? createBudgetUsage();
   const diagnostics: Diagnostic[] = [];
   let workspaceSource: string;
   try {
@@ -412,8 +424,7 @@ export async function resolveWorkspace(
   const validatedWorkspace = validateWorkspaceManifest(parsedWorkspace.value);
   if (!validatedWorkspace.ok) return validatedWorkspace;
   const workspace = validatedWorkspace.value;
-  usage.members += workspace.members.length;
-  if (usage.members > limits.maxMembers) {
+  if (!consumeBudget(usage, 'members', workspace.members.length, limits.maxMembers)) {
     return {
       ok: false,
       diagnostics: [{ code: 'WORKSPACE_RESOLUTION_BUDGET_EXCEEDED', severity: 'error', pointer: '/members', message: 'Workspace members 超过调用者提供的数量预算。' }],
@@ -423,8 +434,7 @@ export async function resolveWorkspace(
   const analyzedWorkspace = analyzeWorkspaceManifest(workspace);
   if (!analyzedWorkspace.ok) return analyzedWorkspace;
   const groups = analyzedWorkspace.value.projects;
-  usage.projects += groups.length;
-  if (usage.projects > limits.maxProjects) {
+  if (!consumeBudget(usage, 'projects', groups.length, limits.maxProjects)) {
     return {
       ok: false,
       diagnostics: [{ code: 'WORKSPACE_RESOLUTION_BUDGET_EXCEEDED', severity: 'error', pointer: '/members', message: 'Workspace unique Projects 超过调用者提供的数量预算。' }],
