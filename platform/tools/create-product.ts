@@ -23,7 +23,7 @@ interface TemplateProfile {
   templateVersion: string;
   kinds: string[];
   includeGate: boolean;
-  projectKind: 'application' | 'service' | 'library' | 'cli';
+  projectKind: 'application' | 'service' | 'library' | 'cli' | 'other';
 }
 
 const PROFILES: Record<string, TemplateProfile> = {
