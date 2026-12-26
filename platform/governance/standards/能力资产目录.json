@@ -498,9 +498,10 @@
       "dependencies": [],
       "publicSurface": [
         "checkProjectDir(dir, options?): { ok, errors, notes, assets, projectSide }",
-        "gateProfile(): 派生准入词表与上限",
-        "loadGateDefinition(): 随包固定的准入定义",
-        "loadGateManifest(): 随包固定的资产版本清单"
+        "gateProfile(): manifest schema and security/source policy summary",
+        "loadGateDefinition(): adaptive admission policy",
+        "loadGateManifest(): pinned platform capability version manifest",
+        "listRelFiles(root, ignore?): safe relative file inventory"
       ],
       "install": "node platform/tools/copy-asset.ts platform/public/test-suites/project-gate --project <项目目录>",
       "diff": "node platform/tools/copy-asset.ts --diff <项目目录> project-gate",
