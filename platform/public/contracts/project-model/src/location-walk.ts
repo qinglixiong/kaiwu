@@ -7,7 +7,6 @@ import {
   caseFoldPathSegment,
   isPathWithin,
   parseProjectRelativePath,
-  relativePosixPath,
   toNativePath,
 } from './location-path.ts';
 
@@ -243,8 +242,8 @@ export async function walkProjectLocation(
     ancestors.add(realRoot);
   }
 
-  const addFile = async (logicalPath: string, physicalPath: string, pointerForEntry: string): Promise<void> => {
-    if (!matchesLocationPatterns(logicalPath, include, exclude)) return;
+  const addFile = async (logicalPath: string, matchPath: string, physicalPath: string, pointerForEntry: string): Promise<void> => {
+    if (!matchesLocationPatterns(matchPath, include, exclude)) return;
     let realFile: string;
     let stats: Awaited<ReturnType<typeof fs.stat>>;
     try {
@@ -275,7 +274,8 @@ export async function walkProjectLocation(
 
   const visitDirectory = async (
     realDirectory: string,
-    logicalDirectory: string,
+    projectLogicalDirectory: string,
+    locationRelativeDirectory: string,
     depth: number,
   ): Promise<void> => {
     let names: string[];
@@ -298,7 +298,8 @@ export async function walkProjectLocation(
       if (childDepth > budget.maxDepth) {
         throw makeFailure('LOCATION_RESOLUTION_BUDGET_EXCEEDED', pointer, 'Location 解析超过调用者提供的目录深度预算。', location);
       }
-      const logicalPath = posixJoin(logicalDirectory, name);
+      const logicalPath = posixJoin(projectLogicalDirectory, name);
+      const matchPath = posixJoin(locationRelativeDirectory, name);
       const physicalPath = path.join(realDirectory, name);
       let childStats: Awaited<ReturnType<typeof fs.lstat>>;
       try {
@@ -308,9 +309,7 @@ export async function walkProjectLocation(
       }
 
       let realChild = physicalPath;
-      let followedSymlink = false;
       if (childStats.isSymbolicLink()) {
-        followedSymlink = true;
         try {
           realChild = await fs.realpath(physicalPath);
         } catch {
@@ -336,14 +335,13 @@ export async function walkProjectLocation(
         }
         visitedDirectories.add(realChild);
         ancestors.add(realChild);
-        await visitDirectory(realChild, logicalPath, childDepth);
+        await visitDirectory(realChild, logicalPath, matchPath, childDepth);
         ancestors.delete(realChild);
       } else if (childStats.isFile()) {
-        await addFile(logicalPath, realChild, pointer);
+        await addFile(logicalPath, matchPath, realChild, pointer);
       } else {
         throw makeFailure('LOCATION_PATH_NOT_FILE_OR_DIRECTORY', pointer, 'Location 中包含非普通文件或目录的文件系统对象。', location);
       }
-      void followedSymlink;
     }
   };
 
@@ -352,10 +350,10 @@ export async function walkProjectLocation(
       const basename = parsed.segments.at(-1) ?? path.basename(location.path);
       const matchPath = basename;
       if (matchesLocationPatterns(matchPath, include, exclude)) {
-        await addFile(location.path, realRoot, pointer + '/path');
+        await addFile(location.path, basename, realRoot, pointer + '/path');
       }
     } else {
-      await visitDirectory(realRoot, location.path === '.' ? '' : location.path, 0);
+      await visitDirectory(realRoot, location.path === '.' ? '' : location.path, '', 0);
     }
   } catch (error) {
     if (error instanceof WalkFailure && error.diagnostic.severity === 'error') throw error;
@@ -379,7 +377,7 @@ export async function walkProjectLocation(
 
   if (include.length > 0 && files.length === 0) {
     const severity = location.required ? 'error' : 'warning';
-    const item = diagnostic('LOCATION_REQUIRED_NO_MATCH', severity, pointer + '/include', 'Location 存在，但没有文件匹配 include 规则。', location.locationId);
+    const item = diagnostic('LOCATION_NO_MATCH', severity, pointer + '/include', 'Location 存在，但没有文件匹配 include 规则。', location.locationId);
     if (location.required) throw new WalkFailure(item);
     diagnostics.push(item);
   }
