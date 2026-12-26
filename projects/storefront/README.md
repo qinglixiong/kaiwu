@@ -1,6 +1,6 @@
 # 商城前台（storefront）· 三目录自包含项目
 
-> **TypeScript 验证状态**：前后端业务源码已使用 TypeScript；当前 Node stripTypeScriptTypes 只剥离类型并生成 JS，不执行静态类型检查。当前尚无本地 tsc 依赖与 tsconfig，因此本项目尚未完成 TypeScript 工程闭环。后续按 ADR-0072 补齐 typecheck、lockfile 和 clean-checkout CI。MJS build/server/check/test 入口是工具/宿主桥接，不代表业务逻辑采用 MJS。
+> **TypeScript 验证状态**：本项目的业务源码、build.ts、server.ts、check.ts 和测试均为 TypeScript；build.ts 使用 Node 原生类型剥离生成 dist/*.mjs 运行产物，该操作不执行静态类型检查。当前 package.json 未配置独立 tsc typecheck，因此不得声称静态类型检查已通过。该项目是参考样板，不代表生产级模板；如将其提升为正式产品起点，必须补充锁定的 TypeScript 编译器、tsconfig、typecheck 命令和 clean-checkout CI。生成的 dist/*.mjs 是构建产物，不是第一方手写源码。
 
 
 把旧 `projects/storefront/`（host 形态，依赖平台系统门面、根装配配置与根统一入口）重组成**完全自包含项目**：恒定 `frontend/` / `backend/` / `contracts/` 三目录（资产、测试另计），零第三方依赖，Node 24+ 一条 `node server.ts` 独立运行。前后端逻辑不共享、允许重复（AHA），只共同遵守 `contracts/` 声明。

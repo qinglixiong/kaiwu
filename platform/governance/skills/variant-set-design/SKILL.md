@@ -20,7 +20,7 @@ Default to one well-defined implementation. Add variants only when a real consum
 - Keep domain/application logic independent of concrete providers and runtimes.
 - Define ports only at genuine external boundaries; adapters implement them.
 - Prefer configuration for simple policy differences and separate adapters for provider/runtime differences.
-- Keep TypeScript/ESM source policy aligned with ADR-0073; keep Node toolchain and product runtime separate.
+- Keep TypeScript/ESM source policy aligned with `platform/governance/decisions/ADR-0073-TypeScript统一第一方源码与运行时解耦.md`; keep Node toolchain and product runtime separate.
 - Do not create an abstraction, package, registry, or variant solely to anticipate hypothetical future choices.
 - Do not require multiple variants where one implementation is sufficient.
 

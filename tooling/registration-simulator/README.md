@@ -11,13 +11,13 @@
 - `src/fake-ports.ts`：FakeOidcVerifier、FakeGitHubAppPort、FakeGitHubRepositoryPort、FakeClock、FakeCatalogPublisher、FakeIdGenerator。
 - `src/registration-engine.ts`：纯领域用例与状态转换（三套状态机分离、webhook 仅触发重新核验）。
 - `src/transition-policy.ts`：显式 Registration 状态转换表（revoked 终态）。
-- `tests/registration-simulator.test.ts`：设计 §11 全部 46 项 + 阶段 2.0.1 F01–F26 + 状态转换表覆盖，共 87 项独立命名测试（46 + F01–F26 + 状态转换表 + G01–G14）。
+- `tests/registration-simulator.test.ts`：设计 §11 全部 46 项 + 阶段 2.0.1 F01–F26 + 状态转换表覆盖，共 94 项独立命名测试（A1–A46 + F01–F26 + 状态转换表 + G01–G21）。
 
 ## 运行
 
 ```bash
 node --test tooling/registration-simulator/tests/*.test.ts
-node archive/legacy-platform/delivery/I01_build/tools/validate-schemas.mjs --ci   # 22 份 Schema + fixtures + 公共目录投影
+node tooling/shared/validate-schemas.ts --ci   # 当前共享 Schema 与 fixtures
 ```
 
 ## 边界

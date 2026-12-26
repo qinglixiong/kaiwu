@@ -18,4 +18,5 @@
 
 每个 Skill 的入口为目录内 `SKILL.md`。
 
-> 说明：`内化/` 及部分 `references/` 记录的是 15/83 时代资产内化流程，仅作历史迁移参考；其中出现的 `shell.config.mjs`、`启动.mjs` 等旧根入口已归档，不作为当前架构依据。
+
+历史 Skill references 已移至 [`archive/legacy-skills/`](../archive/legacy-skills/README.md)，不属于活动 Skill 上下文。当前 Skill 只加载其明确链接的专业参考。

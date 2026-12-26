@@ -1,75 +1,71 @@
 # Kaiwu 平台工程工具
 
-> 状态：active / 工具入口与成熟度导航
-> 本文是工具目录的唯一说明入口；每个工具的 CLI 帮助和测试仍是行为事实来源。
+> 本文是平台工具的入口与状态导航，不是第二份命令规范。具体参数和行为以各工具的 `--help`、源码、测试和 CI 为准。
 
-## 1. 工具职责
+## 工具边界
 
-| 工具 | 入口 | 职责 | 当前状态 |
-|---|---|---|---|
-| 平台 CLI | 仓库根 `kaiwu.mjs` | check、verify、项目/工具入口编排 | 现存第一方 MJS，按 ADR-0073 迁移 |
-| 独立产品生成器 | `create-product.mjs` | 从模板生成平台仓库外的独立产品 checkout | transitional：目前只支持 Node service 模板，模板含第一方 MJS 入口/测试及旧 project-gate |
-| 能力资产复制 | `copy-asset.mjs` | 显式复制、检查、diff、升级、卸载能力资产 | 当前可用入口；MJS 实现迁移中 |
-| 能力资产目录生成 | `asset-catalog.mjs` | 从版本清单和能力包元数据生成目录投影 | 当前生成器；输出不可手工编辑 |
-| 项目准入 | `admission/` | 项目与平台能力资产的准入检查 | transitional：仍读取旧固定目录/深度/文件数定义，需按 ADR-0075 迁移 |
-| 文档检查 | `check-docs.mjs` | 文档链接、状态和结构基础检查 | 当前工程检查；不替代逐文档架构审查 |
-| 项目检查 | `check-projects.mjs` | 选择性检查参考项目 | 按 ADR-0074 只在受影响范围执行 |
-| 完整检查 | `check-all.mjs`、`check-gate.mjs` | 里程碑全量验证和质量门 | L3 显式使用，不是普通改动默认命令 |
-| 运维快照 | `ops-snapshot.mjs` | 生成当前仓库/工作区状态快照 | 只作证据，不替代实时 Git/CI 状态 |
-| 源码审计 | `audit-source-inventory.mjs` | 源码与迁移库存 | 审计工具，不是运行时 |
-| 自测 | `self-test.mjs` | 工具自检 | 以实际测试结果为准 |
+- 平台工具使用 TypeScript + ESM；Node 26 是平台开发工具链版本，不是所有产品的生产运行时要求。
+- 工具只在开发、检查、生成、迁移和交付阶段运行，不是产品运行时依赖。
+- 正式产品拥有独立仓库和生命周期；生成器输出必须位于 Kaiwu 仓库之外。
+- 普通任务优先使用根 CLI；只有需要单项能力时才直接调用具体工具。
 
-## 2. 当前唯一事实源
+## 当前入口
 
-- 能力版本登记：`platform/governance/standards/资产版本清单.json`。
-- 能力目录投影：`platform/governance/standards/能力资产目录.json`，由 `asset-catalog.mjs` 生成。
-- 当前准入政策目标：ADR-0075。
-- 旧准入机器定义：`platform/governance/standards/准入定义.json`，已标记 `transitional-legacy`；其中固定项目目录、MJS 入口、禁止目录名、深度、文件数和行数规则不是新架构。
-- 平台/产品和能力交付边界：ADR-0071、ADR-0075 及架构索引。
-- 第一方源码语言：ADR-0073；Node 工具链版本范围见 ADR-0072。
+| 能力 | 入口 | 职责 |
+|---|---|---|
+| 平台 CLI | 仓库根 `kaiwu.ts` | 统一路由日常检查、集成/全量验证、产品创建、项目操作和能力资产命令 |
+| 独立产品生成 | `create-product.ts` | 从 `templates/standalone/` 生成独立 Node service 产品；当前只支持 `node-service` |
+| 能力资产复制与生命周期 | `copy-asset.ts` | 显式复制、检查、diff、升级、卸载；升级/卸载默认只读预览，需 `--apply` 才写入 |
+| 能力目录投影 | `asset-catalog.ts` | 从 `资产版本清单.json` 和能力包元数据生成 `能力资产目录.json`；投影不可手工编辑 |
+| 统一质量门 | `check-all.ts` | L0 快速、L1 默认、L2 集成、L3 全量；支持项目和步骤范围 |
+| 文档检查 | `check-docs.ts` | 检查核心入口与治理/docs 范围内的相对 Markdown 链接，不等于全仓逐文档架构审查 |
+| 项目检查 | `check-projects.ts` | 对指定参考项目或全体项目执行项目级检查 |
+| 资产一致性 | `check-gate.ts` | 检查资产登记、来源、项目副本与凭证的一致性 |
+| 类型检查 | `typecheck.ts` | 对第一方 TypeScript 源码执行显式静态类型检查 |
+| 源码库存 | `audit-source-inventory.ts` | 只读统计源码和迁移库存 |
+| 状态快照 | `ops-snapshot.ts` | 生成某一提交/工作区的证据快照，不替代实时 Git 与 CI 状态 |
+| 工具自测 | `self-test.ts` | 工具链自检 |
+| 准入兼容实现 | `admission/*.ts` | 仍消费过渡期准入定义；不是目标架构的最终项目结构标准 |
 
-## 3. 当前重要迁移阻塞
+## 常用命令
 
-### 独立产品生成器
-
-`create-product.mjs` 当前只生成 `node-service`，输出路径必须在 Kaiwu 仓库外。当前模板含 `build.mjs`、`check.mjs`、`server.mjs`、`.mjs` 测试、旧 `project-gate 0.1.2` 复制资产和 `kaiwu.product/1` 项目声明。它虽包含 TypeScript 业务源码和静态类型检查配置，但仍不符合 ADR-0073 的第一方源码统一要求；旧声明与 gate 也未完成 ADR-0075 迁移，会把已取代的固定目录准入带给新产品。
-
-在模板和生成器完成以下迁移前，不得把当前模板描述为最终合规的通用产品创建能力：
-1. 生成的第一方维护源码、构建/检查脚本和测试统一 TypeScript；
-2. Node 26 工具链和 Node 产品运行时明确分开；Node service 只是一个具体模板，不是所有产品的默认运行时；
-3. 移除旧 project-gate 0.1.2，接入符合 ADR-0075 的准入/验证；
-4. 不把固定目录、目录深度、文件数量或源码行数作为产品准入条件；
-5. 生成后在干净独立 checkout 验证安装、typecheck、构建、测试和运行；
-6. 生成产物不引用 Kaiwu 平台仓库私有路径。
-
-### 项目准入
-
-`准入定义.json` 当前仍被 `platform/tools/admission/*.mjs` 和复制到项目的 `project-gate` 读取。只改 JSON 或 README 不会改变门禁行为。必须一起迁移定义、校验器、结构判定、项目 gate、模板、测试、能力目录和 CI，然后才能移除旧字段。
-
-### project-gate 目录生命周期
-
-`project-gate 0.1.2` 的 README 已标记为 transitional-legacy，但当前资产版本登记和生成的 `能力资产目录.json` 仍把它列作普通 public test-suite，并暴露 install/upgrade 命令。这是机器目录与实际支持状态不一致。**新产品不得安装或升级该版本**；现有项目副本只作为兼容存量保留，不得静默覆盖。必须由正式生成器支持生命周期/安装策略字段，再更新唯一登记源和目录投影；不得手工修改生成目录，也不得通过删掉目录条目掩盖现有消费者。
-
-### 历史 Schema 消费
-
-`tooling/public-catalog`、`tooling/registration-simulator` 仍有对 `archive/legacy-platform/contracts/D08_port/` 的代码引用。archive 目录不是目标架构，但在所有消费者迁移前不能删除。当前消费者和迁移边界见 `tooling/shared/README.md`。
-
-## 4. 常用命令
-
-从仓库根运行：
+从仓库根目录执行：
 
 ```bash
-node kaiwu.mjs check
-node kaiwu.mjs check --fast
-node kaiwu.mjs verify --integration
-node kaiwu.mjs verify --full
-node platform/tools/asset-catalog.mjs --check
-node platform/tools/copy-asset.mjs --help
-node platform/tools/create-product.mjs --help
+node kaiwu.ts --help
+node kaiwu.ts check
+node kaiwu.ts check --fast
+node kaiwu.ts verify --integration
+node kaiwu.ts verify --full
+node kaiwu.ts product create --id <id> --title "<标题>" --out <仓库外目录>
+
+node platform/tools/asset-catalog.ts --check
+node platform/tools/copy-asset.ts   # 无参数时输出用法
+node platform/tools/create-product.ts --help
+node platform/tools/check-all.ts --list
 ```
 
-具体参数以当前 CLI 帮助和对应测试为准。普通任务按 ADR-0074 运行受影响范围；`verify --full` 仅用于重大迁移、发布候选或明确里程碑。
+普通开发默认使用 L1；只有需要时才执行 L2 集成或 L3 全量验证。根 `package.json` 是 npm scripts 的唯一命令真源。
 
-## 5. 源码政策
+## 已确认的迁移债务
 
-本目录现有大量 `.mjs` 是存量第一方源码，按 ADR-0073 分批迁移。不得以“脚本”“工具”“测试”或“薄入口”为由继续新增第一方手写 MJS。Node 26 可以是工程工具链运行环境；产品生产运行时仍由各产品声明。
+### 产品生成器与 project-gate
+
+- `create-product.ts` 当前只支持 `node-service`，模板声明 Node 产品运行时 `>=26`，并配置真实 TypeScript `typecheck`。
+- 当前模板仍包含 `project-gate 0.1.3`；平台内部参考项目生成路径也会复制该资产。
+- `project-gate 0.1.3` 的冻结准入数据仍含固定目录/结构规则，与 ADR-0075 的自适应项目结构目标不完全一致。该资产 README 已明确为迁移期兼容资产，目标是完成消费者迁移后退出新产品模板。
+- 因此当前生成器是可运行的 Node service 起始模板，但不能宣称已完成最终的通用产品准入架构。不能只改 README 或删除项目副本；必须同步迁移准入定义、生成器、模板、消费者、测试和 CI。
+
+### 旧准入与归档消费者
+
+- `platform/tools/admission/*.ts` 仍读取 `准入定义.json` 中的过渡期固定结构规则；该 JSON 不能被误读为长期项目架构标准。
+- `check-all.ts` 仍调用归档目录中的密钥扫描脚本，并运行归档 D08 契约测试。它们是当前质量门的真实代码消费者；在替换消费者和测试之前，不得删除对应 archive 文件。
+- 这些兼容依赖不意味着旧 15/83 物理结构重新成为目标架构；它们只说明相关迁移尚未完成。
+
+## 权威与维护
+
+- 架构边界：根 `AGENTS.md`、`platform/AGENTS.md`、目标架构和适用 ADR。
+- 能力版本唯一登记：`platform/governance/standards/资产版本清单.json`。
+- 能力目录唯一投影：`platform/governance/standards/能力资产目录.json`，由 `asset-catalog.ts` 生成。
+- 项目准入目标：ADR-0075；当前实现仍有上述兼容债务。
+- 不因工具目录整齐而改名/搬迁代码；工具文档必须跟实际源码、命令和消费者同步。

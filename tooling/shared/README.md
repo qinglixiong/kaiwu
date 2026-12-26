@@ -18,7 +18,7 @@
 
 ## 当前工程债务
 
-消费者和测试仍以第一方 MJS 实现，按 ADR-0073 迁移为 TypeScript。Schema/验证器仍有对 `archive/legacy-platform/contracts/D08_port/` 的代码引用；这些文件虽然位于 archive，仍有活跃消费者。迁移必须先复制/重建为当前 owner 下的契约、更新所有 import 和测试，再退役旧路径。
+当前消费者与验证器均为第一方 TypeScript + ESM；不存在本目录的 MJS 实现迁移任务。`validate-schemas.ts` 从本目录 `schemas/` 加载 Schema，`public-catalog/build.ts` 使用该本地校验器和 `contract-types.ts`。部分 Schema `$id` 保留 D08 历史标识，这是契约标识迁移债务，不代表文件仍从 archive 加载。另有 `platform/tools/check-all.ts` 继续运行 archive 中的 D08 历史测试；这是质量门的兼容消费者，不是当前 Schema 文件的来源。退役这些测试前，必须迁移其覆盖的契约与断言。
 
 ## 变更验证
 
