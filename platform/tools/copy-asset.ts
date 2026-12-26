@@ -10,7 +10,7 @@
  *
  * 口径：平台=带版本源码目录；拷贝留出处凭证；升级走显式同步；契约测试随拷常绿；
  *       平台桶映射项目目录落点；前端禁装后端、后端禁装前端；
- *       version=unknown 时按 asset+source 唯一命中资产版本清单补齐 SemVer（与 检查准入定义.ts 同口径）。
+ *       version=unknown 时按 asset+source 唯一命中资产版本清单补齐 SemVer（由资产版本清单独立解析，不依赖产品准入定义）。
  */
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
@@ -34,7 +34,7 @@ interface AssetManifest {
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_MANIFEST = path.resolve(HERE, '../governance/standards/资产版本清单.json');
-const SEMVER_RE = /^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$/;
+const SEMVER_RE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 const UNKNOWN_VERSION_NOTE = '按清单补齐';
 export const UNKNOWN_VERSION = 'unknown';
 export const loadAssetManifest = (manifestPath = DEFAULT_MANIFEST): AssetManifest => JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as AssetManifest;
