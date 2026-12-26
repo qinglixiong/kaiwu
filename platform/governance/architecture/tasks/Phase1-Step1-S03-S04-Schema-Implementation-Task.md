@@ -1,6 +1,6 @@
 # Phase 1 / Step 1 — S03、S04 及跨体系最小契约 Schema 冻结施工任务书
 
-> 状态：IMPLEMENTED — Shared / S03 / S04 / S12 / S13 Schema 与类型已完成；架构复核补强 Diagnostic.code 格式约束，最新提交等待完整 PR Checks 复验
+> 状态：ACCEPTED — Step 1 Schema / 类型 / 结构测试通过独立架构验收及最新分支头完整 CI
 > 设计权威：`platform/governance/architecture/第一轮-S03-S04-统一工程语义与能力契约详细设计.md`
 > 总体架构权威：`platform/governance/architecture/Kaiwu全平台总体体系架构与分阶段建设总蓝图.md`
 > 施工基线：main `ad7f1c7ea32aa12329cc8d44138d401d0de9c7a0`
@@ -463,4 +463,19 @@ GitHub Actions：<https://github.com/qinglixiong/kaiwu/actions/runs/51945321896>
 
 复核发现 Shared Diagnostic 的 `code` 原先仅约束非空字符串，未落实设计要求的稳定机器可识别代码格式。已收紧为 `^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$`，并增加 `diagnostic-invalid-code.json` 反向 fixture 与测试断言。生成类型同步更新。
 
-本补强不改变字段、Owner 或契约版本，只收紧结构约束。提交后必须以最新分支头重新运行全部 PR Checks；通过后再完成 Step 1 最终验收。
+本补强不改变字段、Owner 或契约版本，只收紧结构约束。最新分支头 `64aaacc130d648f4a828da2e9da91529bef0278f` 的两条 PR Checks 均完整通过；必需测试 183/183，统一 L1 质量门 10/10。Step 1 最终验收通过。
+
+
+### 10.7 Step 1 最终验收（2026-12-26）
+
+**ACCEPTED**
+
+- 最终验收 SHA：`64aaacc130d648f4a828da2e9da91529bef0278f`
+- PR #35：仍为 Draft / Open，未合并。
+- 最新分支头两条 PR Checks：`51945657191`、`51945670301`，均 completed / success。
+- 必需测试套件：183 passed / 0 failed。
+- 统一 L1 质量门：10/10。
+- Schema/Type drift、严格类型、文档、Draft 2020-12 Schema、独立产品生成器 clean-checkout 均通过。
+- Diagnostic.code 格式补强已纳入最终验收。
+
+**验收边界：** 仅验收 Shared / S03 / S04 / S12 / S13 的本轮 Schema、类型派生和结构测试。不得把本结果描述为 S03/S04 运行时能力或整个 Phase 1 完成。Parser、Semantic Validator、Project Graph、Location Resolver、Contract Reference Resolver、Conformance Runner 和真实消费者均未完成。
