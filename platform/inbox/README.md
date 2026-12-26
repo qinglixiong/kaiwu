@@ -16,8 +16,8 @@
 
 ## 迁入正式能力目录
 
-只有在确定真实产品需求、接入方式、职责边界和合法来源后，才按 [外部资产评估与接入](../governance/workflows/技能/内化/references/外部资产评估与接入.md) 完成评估。若采用为平台能力，必须有公开契约、版本/provenance、明确消费侧、必要测试和退出方式，再迁入 `platform/frontend/`、`platform/backend/` 或 `platform/public/`。
+只有在确定真实产品需求、接入方式、职责边界和合法来源后，才按 [外部资产评估与接入](../governance/skills/内化/references/外部资产评估与接入.md) 完成评估。若采用为平台能力，必须有公开契约、版本/provenance、明确消费侧、必要测试和退出方式，再迁入 `platform/frontend/`、`platform/backend/` 或 `platform/public/`。
 
 ## 当前准入实现状态
 
-`platform/governance/standards/准入定义.json` 仍被旧 MJS 准入工具消费，当前文件已标记为 transitional-legacy，并由 ADR-0075 取代其固定项目目录、目录深度和文件/行数上限规则。检查器、模板、复制资产和 CI 完成迁移前，不得把旧门禁结构作为新产品架构要求。
+`platform/governance/standards/准入定义.json` 仍被 TypeScript 准入工具 `platform/tools/admission/*.ts` 消费，并被迁移期 `project-gate` 资产冻结复制，当前文件已标记为 transitional-legacy，并由 ADR-0075 取代其固定项目目录、目录深度和文件/行数上限规则。检查器、模板、复制资产和 CI 完成迁移前，不得把旧门禁结构作为新产品架构要求。

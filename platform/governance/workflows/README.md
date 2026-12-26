@@ -1,30 +1,17 @@
-<!-- layer-card: curated -->
-# AI Skills and Workflow References
+# AI 工作流入口
 
-This directory contains the unified AI development workflow and templates. Optional, task-triggered specialist knowledge lives in [`../skills/`](../skills/README.md). It is not a runtime dependency of products.
+本目录保存 AI 研发闭环和确有重复使用价值的操作指南、模板。它们是开发时的知识，不是产品运行时依赖。
 
-## Authority
+## 当前入口
 
-- Repository collaboration and safety: root AGENTS.md
-- Platform-specific entry: platform/AGENTS.md
-- Accepted architecture and standards: platform/governance/architecture/架构与治理索引.md
-- Unified lifecycle: platform/governance/workflows/统一AI研发施工验证与交付流程目标版.md
-- Skill structure and context limits: platform/governance/standards/AI技能体系治理标准.md
-- Skills catalog: platform/governance/skills/README.md
+- [AI 研发、验证与交付闭环](./统一AI研发施工验证与交付流程目标版.md)：按风险确定设计、实施、验证和交付深度。
+- [能力资产使用与升级](./能力资产使用与升级.md)：通过 Kaiwu CLI 显式发现、安装、审查升级和退出能力。
+- [模板](./模板/)：仅在某项任务确实需要结构化交付物时使用。
 
-Skills are subordinate to accepted ADRs and the unified workflow. They must not introduce competing lifecycle rules, require user approval for technical decisions, or restore historical 15/83 and MJS-only constraints.
+## 使用规则
 
-## Loading rules
-
-- Load a Skill only when its trigger matches the task.
-- Load its references only when a concrete decision requires them.
-- Do not load all Skills at session start.
-- Keep each Skill concise: trigger, scope, canonical sources, specialist checklist, and evidence.
-- Domain references may be longer, but must have one clear owner and be progressively disclosed.
-
-## Current specialist Skills
-
-见 [`../skills/README.md`](../skills/README.md)。Skills 按任务触发加载，不默认全量；历史 15/83 内化技能仅作迁移参考。
-
-
-No Skill is mandatory for every task. The unified workflow determines lifecycle and validation depth.
+- 根 `AGENTS.md` 定义角色、授权和全局协作约束；本目录不重复这些规则。
+- Skill 只在任务触发时加载；Skill 不得另立一套研发生命周期或覆盖 accepted 架构。
+- 模板是可选工具，不是每个任务的强制产物。
+- 不把旧 15/83 执行卡、层卡或历史流程当作新项目的默认工作方式。
+- 简单任务直接完成；复杂度和风险上升时才增加设计、报告和验证材料。

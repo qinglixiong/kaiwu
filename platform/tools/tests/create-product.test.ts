@@ -19,11 +19,12 @@ test('creates a standalone TypeScript-first product with provenance and no unres
     const pkg = JSON.parse(await readFile(path.join(out, 'package.json'), 'utf8'));
     assert.equal(pkg.type, 'module');
     assert.equal(pkg.devDependencies.typescript, '7.1.2');
-    assert.equal(pkg.engines.node, '>=22.18');
+    assert.equal(pkg.engines.node, '>=26');
     const projectConfig = JSON.parse(await readFile(path.join(out, 'project.config.json'), 'utf8'));
     assert.equal(projectConfig.schema, 'kaiwu.product/1');
     assert.equal(projectConfig.name, 'Sample "Product"');
     assert.equal(projectConfig.source.language, 'typescript');
+    assert.equal(projectConfig.runtime.minimumVersion, '26');
     assert.equal(projectConfig.templateProvenance.schema, 'kaiwu.template-provenance/1');
     assert.equal(projectConfig.templateProvenance.templateId, 'standalone-node-service');
     assert.match(projectConfig.templateProvenance.sourceDigest, /^[a-f0-9]{64}$/);

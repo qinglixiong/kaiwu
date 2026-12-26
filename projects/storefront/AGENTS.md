@@ -1,12 +1,10 @@
-> **参考项目声明（ADR-0071）**：本目录是 Kaiwu 平台仓库中的参考/演示/验证项目，不自动代表独立商业产品。本文记录的是该样板当前代码的局部事实，不是新产品模板或全平台规范。不要复制本文件、旧 MJS 命令、三目录结构或旧 System/Layer 声明作为新产品起点。新商业产品使用 platform/tools/create-product.ts，在平台仓库之外生成独立项目。存量样板按实际变更逐步迁移；TypeScript-first / ESM-first 适用于新增和重构的长期业务逻辑，简单 MJS 工具入口可保留。
+> 参考项目：本目录用于演示、迁移或架构验证，不自动代表正式产品。本文只记录本样板的局部事实；全局规则遵循仓库根 `AGENTS.md`。新商业产品应在平台仓库之外独立创建。 
 
 ---
 
-> **TypeScript 验证状态**：本项目的业务源码主要为 TypeScript；当前 build.ts 使用 Node stripTypeScriptTypes 生成运行产物，但该操作不执行静态类型检查。当前 package.json 尚未配置 tsc typecheck 与本地 TypeScript 依赖，因此不得声称 TypeScript 类型检查已通过。纳入下一批迁移时，补充本地锁定的 TypeScript 编译器、tsconfig、typecheck 命令和 clean-checkout CI。MJS 的 build/server/check/test 入口可作为薄工具保留。
-
 # AGENTS.md · storefront（商城前台）
 
-> 项目级 AI 入口。进入本项目先读本文件；跨项目/平台规则只在触发时再读根 `AGENTS.md`。
+> 项目级 AI 入口。开始任务时遵循仓库根 `AGENTS.md` 的全局规则，再读取本文件与本项目 README。
 
 ## 项目定位
 

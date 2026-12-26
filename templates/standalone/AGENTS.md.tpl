@@ -1,12 +1,12 @@
 # AGENTS.md · {{id}}（{{title}}）
 
-> 项目级 AI 入口。进入本项目先读本文件；跨项目/平台规则只在触发时再读根 AGENTS.md。
+> 独立产品仓库的唯一 AI 入口。先遵循本文件；本仓库没有父级 Kaiwu `AGENTS.md`。若任务涉及平台能力来源或升级，按明确来源读取平台仓库中的对应契约与规则，但不得把平台私有源码作为产品运行依赖。
 
 ## 项目定位
 
 - 一句话：{{title}}，可从独立 checkout 安装、类型检查、构建、测试和启动的独立产品。
 - 不做什么：不依赖 Kaiwu 平台私有源码、workspace 相对路径或根统一启动器。
-- 运行形态：Node ESM 服务 + TypeScript 应用源码；MJS 仅保留为薄启动/构建/检查入口。
+- 运行形态：Node ESM 服务 + TypeScript 应用源码；项目内第一方手写入口（启动、构建、检查和测试）也使用 TypeScript，生成的 JS/MJS 产物不视为手写源码。
 
 ## 常用命令
 
@@ -47,7 +47,8 @@ Node 默认基线：26 Active LTS。TypeScript 由本项目 devDependency 锁定
 ## 约束与禁区
 
 - 不依赖 Kaiwu 平台私有源码或 workspace 路径。
-- 不将 MJS 作为新业务逻辑默认语言。
+- `assets/project-gate/` 是当前模板随附的迁移期兼容检查资产；其固定目录假设不是产品领域架构标准。不得为迎合旧门禁而机械重组业务模块，也不得新增对旧目录规则的依赖；若检查失败，先区分产品自身契约错误与旧门禁约束，并报告模板迁移问题。
+- 第一方手写源码统一使用 TypeScript + ESM，不新增手写 JS/MJS；生成产物和第三方工具要求的配置格式可保留。
 - Node 原生 TS type stripping 不等于类型检查；每次交付必须运行 tsc。
 - 不在源码中混用 Node、DOM、Worker 全局类型；按运行目标拆分 tsconfig。
 - 生成物 dist 不手改；改源码后重建。

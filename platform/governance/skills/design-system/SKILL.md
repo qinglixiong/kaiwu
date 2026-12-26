@@ -22,7 +22,7 @@ Load only the component, token, theme, layout, binding, or icon contracts releva
 - Keep tokens semantic and centralized; themes supply values and do not redefine component behavior.
 - Use accessible semantic HTML and applicable WAI-ARIA patterns; verify keyboard, focus, contrast, reduced motion, and responsive behavior.
 - Keep runtime/framework/provider dependencies outside portable headless logic.
-- New maintained source and tests use TypeScript under ADR-0073; existing MJS tests and scripts are migration input, not a new-source exception.
+- New maintained source and tests use TypeScript under the TypeScript source policy recorded in `platform/governance/decisions/ADR-0073-TypeScript统一第一方源码与运行时解耦.md`; existing MJS tests and scripts are migration input, not a new-source exception.
 - Do not add a variant, framework binding, shell, or universal overlay system without a real consumer.
 - Consumer products install or copy the capability explicitly and remain independent of the platform repository at runtime.
 

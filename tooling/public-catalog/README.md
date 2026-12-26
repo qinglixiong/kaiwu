@@ -51,8 +51,8 @@
 
 ## 输入与输出
 
-- Schema：`archive/legacy-platform/contracts/D08_port/schemas/` 下的 project、registration、verification、decision、asset、catalog 等契约。
-- 声明与资产预览 fixture：`archive/legacy-platform/delivery/I01_build/tools/fixtures/developer-platform/`。
+- Schema：`tooling/shared/schemas/` 下的 project、registration、verification、decision、asset、catalog 等当前契约；由 `tooling/shared/validate-schemas.ts` 加载和校验。部分 `$id` 保留 D08 历史标识，但文件来源已是当前共享目录。
+- 声明与资产预览 fixture：`tooling/shared/fixtures/developer-platform/`。
 - 测试专用登记/核验 fixture：`tooling/public-catalog/test-fixtures/`。
 - 输出：`dist/catalog.json`、`dist/search-index.json`、`dist/index.html`。
 
@@ -66,7 +66,7 @@ node tooling/public-catalog/build.ts --preview-test-adapter
 # 仅受控测试与静态预览；不代表生产信任来源
 
 node tooling/public-catalog/build.ts --check --preview-test-adapter
-node archive/legacy-platform/delivery/I01_build/tools/validate-schemas.mjs --ci
+node tooling/shared/validate-schemas.ts --ci
 node --test tooling/public-catalog/tests/*.test.ts
 ```
 

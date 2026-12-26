@@ -1,53 +1,33 @@
-# Kaiwu Platform — AI 入口与职责地图
+# Kaiwu Platform — 平台仓库 AI 指引
 
-Kaiwu 平台提供可移植的软件能力、契约、模板、工具与治理，是独立产品的开发底座，不是所有产品的单体运行时。
+平台仓库提供可移植能力、公开契约、产品模板、开发工具和架构知识；它不是所有产品的单体运行时。开始平台任务前先读根目录 [`AGENTS.md`](../AGENTS.md)。
 
-## 架构基线
+## 平台边界
 
-- 顶层架构：`governance/architecture/最终顶层架构定稿与完整施工总令.md`；导航索引：`governance/architecture/架构与治理索引.md`。
-- 平台与产品独立 Git 仓库、独立生命周期；产品通过模板/复制资产/契约/独立包消费平台能力，不依赖平台源码路径运行。
-- TypeScript-first / ESM-first / Contract-first；TypeScript 不是运行时。
-- 运行时中立（ADR-0073）：平台核心不强制 Node.js 生产运行时；Node.js 作为开发工具链依赖单独记录；运行时特有能力通过 Adapter 隔离。
-- Headless + Ports & Adapters：Domain 不依赖框架/存储/SDK；Application 通过 Ports 使用外部能力；Adapter 实现 Ports；Composition Root 只装配不承载业务规则。
-- 能力资产：`platform/{frontend,backend,public}/<kind>/<capability>/` 一能力一包，含 `manifest.json`、`contract.d.ts`、`version.json`、`tests/` 与 README；通过 `platform/tools/copy-asset.ts` 安装/升级/卸载并记录 provenance。
-- 独立产品：`platform/tools/create-product.ts` + `templates/standalone`（Node 服务模板，其他运行时另选/扩展模板）；输出必须在平台仓库之外。
+- `platform/governance/`：当前架构、标准、ADR、AI 工作方式和按需 Skills。
+- `platform/frontend/`、`platform/backend/`、`platform/public/`：可被产品按需消费的能力资产。
+- `platform/tools/`：产品创建、能力复制/升级和平台工程工具。
+- `templates/`：独立产品起始模板。
+- `tooling/`：仓库级开发与协作工具，不是产品运行时依赖。
+- `projects/`、`examples/`：参考、演示、迁移和架构验证材料，不自动代表成熟产品。
 
-## 治理入口
+## 设计约束
 
-`platform/governance/` 是唯一正式治理入口：
+1. 平台不得依赖产品业务代码；产品运行不得依赖 Kaiwu 平台仓库路径。
+2. 产品只消费需要的能力；通过稳定公开契约、独立包或可追溯资产接入。
+3. 能力包清楚表达身份、职责、公开面、依赖、运行时、权限/副作用、版本、来源和验证方式。
+4. 领域与应用核心保持 headless、runtime-agnostic；数据库、身份、存储、网络、队列和云服务通过 Ports & Adapters 接入。
+5. 不强制所有产品采用相同目录、框架、数据库、部署平台或 UI。
+6. 第一方手写源码统一使用 TypeScript + ESM，不新增手写 JS/MJS；生成产物和第三方工具要求的配置格式可保留。目标运行时由产品声明。
+7. 不新增旧 15/83 层码、层卡或依赖旧路径的消费者。
 
-| 分区 | 职责 |
-|---|---|
-| `architecture/` | 顶层架构、目录职责、产品锚、需求规格 |
-| `standards/` | 语言、模块边界、文档、技能、安全、许可、准入与资产清单 |
-| `decisions/adr/` | 当前 ADR；历史 ADR 在 `decisions/adr/archive/`，不得作为现行规范 |
-| `ai/` | 上下文加载与任务分级协议 |
-| `workflows/` | 统一 AI 研发流程与模板 |
-| `skills/` | 可复用专业能力（按需加载） |
-| `evidence/` | 审计、技术债、迁移证据（事实，不是规范） |
-| `archive/` | 旧 15/83 与旧治理归档（只读历史） |
+## 按任务调查
 
-## 平台任务上下文（按需加载）
+- 能力开发：读取目标能力的 README、manifest、契约、源码、测试和直接消费者。
+- 生成器/模板/CI：沿“源定义 → 生成器 → 生成结果 → 消费者 → CI”核对完整链路。
+- 架构变更：读取目标架构、直接相关 accepted ADR、标准和受影响代码；不加载全部 ADR。
+- 产品任务：进入产品自己的上下文，不默认加载平台全部治理资料。
 
-- 架构/治理变更：本文件 + 治理索引 + 相关 accepted ADR/标准 + 受影响工具/门禁/测试。
-- 能力变更：能力包 README/manifest/contract/实现/消费者/测试 + 准入定义。
-- 模板/生成器/CI 变更：源头 → 生成器 → 投影 → 消费者 → 工作流全链。
-- 项目/工作区：`projects/` 是参考与验证样板，不是商业产品默认归属地；`tooling/workspace/` 只协调独立 checkout。
-- 不默认加载历史层卡、旧归档或全部 Skills。
+## 验证与交付
 
-## 工程命令
-
-```bash
-npm install              # 安装锁定的开发工具链依赖（TypeScript）
-npm run typecheck        # 显式类型检查
-node kaiwu.ts check          # L1 默认局部检查
-node kaiwu.ts verify --full   # L3 全量（阶段性验收）
-npm run check:docs       # 文档入口与链接
-```
-
-## 纪律
-
-- 第一方源码统一 TypeScript + ESM：平台工具、能力包、模板、参考项目与测试均直接以 `.ts` 运行（Node 原生类型剥离，Node >=22.18）；`.mjs` 仅作为构建产物（`dist/`）、第三方工具要求格式或明确兼容层存在，不新增第一方业务 `.mjs`。
-- 新能力不新增旧层码、imports-map 或旧 catalog 条目；`package.json` 不再承载 15/83 imports-map。
-- 不为了目录整齐搬迁仍被脚本/生成器/CI 消费的文件；删除前追踪真实消费者。
-- 测试与交付必须真实：不删有效断言、不伪造结果、不把模拟测试写成真实集成。
+根 `package.json` 是命令真源。按影响范围选择类型检查、相关测试、契约测试、文档检查或集成检查；全量检查用于真正需要全局信心的变更。报告实际命令、退出码、最终 SHA 和未验证项。

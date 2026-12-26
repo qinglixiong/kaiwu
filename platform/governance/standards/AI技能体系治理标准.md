@@ -17,7 +17,7 @@ Skills are subordinate to:
 4. The unified AI development, implementation, verification, and delivery workflow.
 5. The specific product requirements and contracts.
 
-If a Skill conflicts with ADR-0070/0071/0073, the final architecture document, or the unified workflow, follow the accepted higher-level source and update the Skill. A Skill cannot restore 15-System/83-Layer as target architecture, MJS-only language policy, a forced Node.js production runtime, user confirmation for technical decisions, or an obsolete fixed workflow.
+If a Skill conflicts with the target architecture, root/platform instructions, current engineering standards, or an applicable accepted ADR, follow the higher-level source and update the Skill. For TypeScript source policy, use `platform/governance/decisions/ADR-0073-TypeScript统一第一方源码与运行时解耦.md`; for runtime neutrality, use `platform/governance/decisions/adr/ADR-0073-运行时中立与Node仅作为开发工具链.md`. A Skill cannot restore 15-System/83-Layer as target architecture, MJS-only language policy, a forced Node.js production runtime, user confirmation for technical decisions, or an obsolete fixed workflow.
 
 ## 3. Skill structure
 
