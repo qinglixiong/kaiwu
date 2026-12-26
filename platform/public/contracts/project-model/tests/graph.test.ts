@@ -159,3 +159,35 @@ test('Graph output is invariant to Module array ordering', () => {
   assert.equal(second.ok, true);
   if (first.ok && second.ok) assert.deepEqual(first.value, second.value);
 });
+
+
+test('Project Graph detects self-dependencies and reports all disjoint required cycle components', () => {
+  const manifest = projectWith([
+    moduleNode('alpha', [edge('alpha-self', 'alpha')]),
+    moduleNode('beta', [edge('beta-gamma', 'gamma')]),
+    moduleNode('gamma', [edge('gamma-beta', 'beta')]),
+    moduleNode('delta', [edge('delta-epsilon', 'epsilon')]),
+    moduleNode('epsilon', [edge('epsilon-delta', 'delta')]),
+  ]);
+  const result = analyzeProjectManifest(manifest);
+  assert.equal(result.ok, false);
+  const cycleDiagnostics = result.diagnostics.filter((item) => item.code === 'DEPENDENCY_CYCLE');
+  assert.equal(cycleDiagnostics.length, 3);
+  assert.ok(cycleDiagnostics.some((item) => item.pointer === '/modules/0/dependencies/0'));
+});
+
+test('Graph output is invariant to dependency declaration ordering', () => {
+  const left = moduleNode('app', [
+    edge('app-core', 'core'),
+    { id: 'app-react', target: { kind: 'external-package', ecosystem: 'npm', name: 'react' }, kind: 'runtime', optional: false, reason: 'UI runtime' },
+  ]);
+  const right = moduleNode('app', [
+    { id: 'app-react', target: { kind: 'external-package', ecosystem: 'npm', name: 'react' }, kind: 'runtime', optional: false, reason: 'UI runtime' },
+    edge('app-core', 'core'),
+  ]);
+  const first = analyzeProjectManifest(projectWith([left, moduleNode('core')]));
+  const second = analyzeProjectManifest(projectWith([right, moduleNode('core')]));
+  assert.equal(first.ok, true);
+  assert.equal(second.ok, true);
+  if (first.ok && second.ok) assert.deepEqual(first.value, second.value);
+});
