@@ -119,6 +119,7 @@ export function analyzeWorkspaceManifest(value: unknown): Result<WorkspaceManife
     memberIds: string[];
     packageIds: string[];
     hasProjectMember: boolean;
+    projectMemberCount: number;
     hasPackageMember: boolean;
     repository?: NonNullable<WorkspaceProjectMembership['repository']>;
     repositoryPointer?: string;
@@ -155,6 +156,7 @@ export function analyzeWorkspaceManifest(value: unknown): Result<WorkspaceManife
         memberIds: [],
         packageIds: [],
         hasProjectMember: false,
+        projectMemberCount: 0,
         hasPackageMember: false,
       };
       groups.set(projectId, group);
@@ -170,6 +172,7 @@ export function analyzeWorkspaceManifest(value: unknown): Result<WorkspaceManife
     group.memberIds.push(member.memberId);
     if (member.ref.kind === 'project') {
       group.hasProjectMember = true;
+      group.projectMemberCount += 1;
     } else {
       group.hasPackageMember = true;
       if (group.packageIds.includes(member.ref.packageId)) {
@@ -203,6 +206,15 @@ export function analyzeWorkspaceManifest(value: unknown): Result<WorkspaceManife
   });
 
   for (const [projectId, group] of groups) {
+    if (group.projectMemberCount > 1) {
+      diagnostics.push({
+        code: 'DUPLICATE_WORKSPACE_PROJECT_MEMBER',
+        severity: 'error',
+        pointer: '/members',
+        message: '同一 Project 在 Workspace 中只能声明一个完整 Project member。',
+        subjectRef: projectId,
+      });
+    }
     if (group.hasProjectMember && group.hasPackageMember) {
       diagnostics.push({
         code: 'INCONSISTENT_WORKSPACE_PROJECT_MEMBERSHIP',
