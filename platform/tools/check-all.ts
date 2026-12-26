@@ -106,7 +106,7 @@ const STEPS: Step[] = [
   { name: '能力资产桶准入（public）', cmd: [path.join(TOOLS, 'admission/检查准入定义.ts'), '--bucket', 'platform/public'], scope: 'assets' },
   { name: '文档入口与链接', cmd: [path.join(TOOLS, 'check-docs.ts')], scope: 'docs' },
   { name: '类型检查（第一方 TS）', cmd: [path.join(TOOLS, 'typecheck.ts')], scope: 'types' },
-  { name: '项目质量门（已登记独立项目）', cmd: [path.join(TOOLS, 'check-projects.ts'), '--all'], scope: 'projects' },
+  { name: '项目质量门（已登记独立项目）', cmd: [path.join(TOOLS, 'check-projects.ts'), '--all'], scope: 'projects', fullOnly: true },
   { name: '能力包自测', cmd: ['--test', ...capabilityTests], scope: 'assets' },
   { name: '工具生态自测', cmd: ['--test', ...toolingTests], scope: 'tooling' },
   { name: '工具链与模板自测', cmd: [path.join(TOOLS, 'self-test.ts')], scope: 'tooling' },
