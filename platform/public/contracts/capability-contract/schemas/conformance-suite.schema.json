@@ -154,7 +154,7 @@
               }
             }
           },
-          "anyOf": [
+          "oneOf": [
             {
               "required": [
                 "output"
