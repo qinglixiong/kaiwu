@@ -278,12 +278,15 @@ test('Project analysis does not mutate its input Manifest', () => {
 
 
 test('Project Graph is deeply immutable and does not retain mutable target aliases', () => {
-  const manifest = projectWith([
-    moduleNode('web', [{
+  const base = projectWith([]);
+  const remoteProjectId = base.projectId.slice(0, -1) + (base.projectId.endsWith('0') ? '1' : '0');
+  const manifest: ProjectManifest = {
+    ...base,
+    modules: [moduleNode('web', [{
       id: 'web-remote',
       target: {
         kind: 'project-module',
-        projectId: '018f47d2-3a91-7b21-8c45-123456789abc',
+        projectId: remoteProjectId,
         moduleId: 'remote-core',
         repository: {
           canonicalUrl: 'https://github.com/example/remote-core',
@@ -293,8 +296,8 @@ test('Project Graph is deeply immutable and does not retain mutable target alias
       kind: 'compile',
       optional: false,
       reason: 'Pinned remote module',
-    }]),
-  ]);
+    }])],
+  };
   const result = analyzeProjectManifest(manifest);
   assert.equal(result.ok, true);
   if (result.ok) {
