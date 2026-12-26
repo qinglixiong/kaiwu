@@ -47,7 +47,7 @@ export const ProjectModelCommonSchema = {
       "additionalProperties": {
         "type": "object",
         "additionalProperties": {
-          "$ref": "#/$defs/jsonValue"
+          "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/jsonValue"
         }
       }
     },
@@ -67,7 +67,7 @@ export const ProjectModelCommonSchema = {
           ]
         },
         "id": {
-          "$ref": "#/$defs/identifier"
+          "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/identifier"
         }
       },
       "allOf": [
@@ -129,17 +129,17 @@ export const ProjectModelCommonSchema = {
       ],
       "properties": {
         "refId": {
-          "$ref": "#/$defs/identifier"
+          "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/identifier"
         },
         "profileId": {
           "type": "string",
           "minLength": 1
         },
         "profileVersion": {
-          "$ref": "#/$defs/semver"
+          "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/semver"
         },
         "scope": {
-          "$ref": "#/$defs/scope"
+          "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/scope"
         }
       }
     },
@@ -154,20 +154,20 @@ export const ProjectModelCommonSchema = {
       ],
       "properties": {
         "refId": {
-          "$ref": "#/$defs/identifier"
+          "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/identifier"
         },
         "profileRefId": {
-          "$ref": "#/$defs/identifier"
+          "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/identifier"
         },
         "targetId": {
           "type": "string",
           "minLength": 1
         },
         "targetVersion": {
-          "$ref": "#/$defs/semver"
+          "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/semver"
         },
         "scope": {
-          "$ref": "#/$defs/scope"
+          "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/scope"
         }
       }
     },
@@ -184,7 +184,7 @@ export const ProjectModelCommonSchema = {
       ],
       "properties": {
         "id": {
-          "$ref": "#/$defs/identifier"
+          "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/identifier"
         },
         "type": {
           "enum": [
@@ -198,10 +198,10 @@ export const ProjectModelCommonSchema = {
           ]
         },
         "locationId": {
-          "$ref": "#/$defs/identifier"
+          "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/identifier"
         },
         "version": {
-          "$ref": "#/$defs/semver"
+          "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/semver"
         },
         "owner": {
           "type": "string",
@@ -210,7 +210,7 @@ export const ProjectModelCommonSchema = {
         "consumers": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/identifier"
+            "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/identifier"
           },
           "uniqueItems": true
         }
@@ -227,14 +227,14 @@ export const ProjectModelCommonSchema = {
       ],
       "properties": {
         "refId": {
-          "$ref": "#/$defs/identifier"
+          "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/identifier"
         },
         "capabilityId": {
           "type": "string",
           "minLength": 1
         },
         "contractVersion": {
-          "$ref": "#/$defs/semver"
+          "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/semver"
         },
         "role": {
           "enum": [
@@ -259,7 +259,7 @@ export const ProjectModelCommonSchema = {
           "minLength": 1
         },
         "assetVersion": {
-          "$ref": "#/$defs/semver"
+          "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/semver"
         },
         "deliveryKind": {
           "enum": [
@@ -270,7 +270,7 @@ export const ProjectModelCommonSchema = {
           ]
         },
         "provenanceRef": {
-          "$ref": "#/$defs/identifier"
+          "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/identifier"
         }
       }
     },
@@ -288,12 +288,12 @@ export const ProjectModelCommonSchema = {
           "pattern": "^https?://"
         },
         "commit": {
-          "$ref": "#/$defs/gitCommit"
+          "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/gitCommit"
         }
       }
     },
     "repository": {
-      "$ref": "#/$defs/pinnedRepository"
+      "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/pinnedRepository"
     },
     "dependency": {
       "type": "object",
@@ -307,7 +307,7 @@ export const ProjectModelCommonSchema = {
       ],
       "properties": {
         "id": {
-          "$ref": "#/$defs/identifier"
+          "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/identifier"
         },
         "target": {
           "oneOf": [
@@ -323,7 +323,7 @@ export const ProjectModelCommonSchema = {
                   "const": "module"
                 },
                 "moduleId": {
-                  "$ref": "#/$defs/identifier"
+                  "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/identifier"
                 }
               }
             },
@@ -341,13 +341,13 @@ export const ProjectModelCommonSchema = {
                   "const": "project-module"
                 },
                 "projectId": {
-                  "$ref": "#/$defs/uuidV7"
+                  "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/uuidV7"
                 },
                 "moduleId": {
-                  "$ref": "#/$defs/identifier"
+                  "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/identifier"
                 },
                 "repository": {
-                  "$ref": "#/$defs/pinnedRepository"
+                  "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/pinnedRepository"
                 }
               }
             },
@@ -389,7 +389,7 @@ export const ProjectModelCommonSchema = {
                   "const": "capability"
                 },
                 "capabilityRefId": {
-                  "$ref": "#/$defs/identifier"
+                  "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/identifier"
                 }
               }
             }
@@ -422,7 +422,7 @@ export const ProjectModelCommonSchema = {
                   "const": "project-contract"
                 },
                 "id": {
-                  "$ref": "#/$defs/identifier"
+                  "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/identifier"
                 }
               }
             },
@@ -438,7 +438,7 @@ export const ProjectModelCommonSchema = {
                   "const": "capability-contract"
                 },
                 "refId": {
-                  "$ref": "#/$defs/identifier"
+                  "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/identifier"
                 }
               }
             }
@@ -469,7 +469,7 @@ export const ProjectModelCommonSchema = {
       ],
       "properties": {
         "commandId": {
-          "$ref": "#/$defs/identifier"
+          "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/identifier"
         },
         "purpose": {
           "enum": [
@@ -497,12 +497,12 @@ export const ProjectModelCommonSchema = {
               "minLength": 1
             },
             "runnerVersion": {
-              "$ref": "#/$defs/semver"
+              "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/semver"
             }
           }
         },
         "workingDirectoryLocationId": {
-          "$ref": "#/$defs/identifier"
+          "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/identifier"
         },
         "argv": {
           "type": "array",
@@ -522,7 +522,7 @@ export const ProjectModelCommonSchema = {
           "minLength": 1
         },
         "requiredTargetRefId": {
-          "$ref": "#/$defs/identifier"
+          "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/identifier"
         },
         "required": {
           "type": "boolean"
@@ -583,10 +583,10 @@ export const ProjectModelCommonSchema = {
       ],
       "properties": {
         "instructionId": {
-          "$ref": "#/$defs/identifier"
+          "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/identifier"
         },
         "locationId": {
-          "$ref": "#/$defs/identifier"
+          "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/identifier"
         },
         "scope": {
           "enum": [
@@ -597,7 +597,7 @@ export const ProjectModelCommonSchema = {
           ]
         },
         "targetId": {
-          "$ref": "#/$defs/identifier"
+          "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/identifier"
         },
         "priority": {
           "type": "integer",
@@ -606,19 +606,19 @@ export const ProjectModelCommonSchema = {
       }
     },
     "projectId": {
-      "$ref": "#/$defs/uuidV7"
+      "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/uuidV7"
     },
     "workspaceId": {
-      "$ref": "#/$defs/uuidV7"
+      "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/uuidV7"
     },
     "moduleId": {
-      "$ref": "#/$defs/identifier"
+      "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/identifier"
     },
     "packageId": {
-      "$ref": "#/$defs/identifier"
+      "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/identifier"
     },
     "locationId": {
-      "$ref": "#/$defs/identifier"
+      "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/identifier"
     },
     "provenanceReference": {
       "type": "object",
@@ -631,7 +631,7 @@ export const ProjectModelCommonSchema = {
       ],
       "properties": {
         "provenanceId": {
-          "$ref": "#/$defs/identifier"
+          "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/identifier"
         },
         "sourceDigest": {
           "type": "string",
@@ -640,7 +640,7 @@ export const ProjectModelCommonSchema = {
         "sourceRevision": {
           "oneOf": [
             {
-              "$ref": "#/$defs/gitCommit"
+              "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/gitCommit"
             },
             {
               "type": "string",
@@ -810,13 +810,13 @@ export const CapabilityContractCommonSchema = {
         "preconditions": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/ruleRef"
+            "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/ruleRef"
           }
         },
         "postconditions": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/ruleRef"
+            "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/ruleRef"
           }
         },
         "errors": {
@@ -1012,13 +1012,13 @@ export const CapabilityContractCommonSchema = {
               "type": "array",
               "minItems": 1,
               "items": {
-                "$ref": "#/$defs/state"
+                "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/state"
               }
             },
             "transitions": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/transition"
+                "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/transition"
               }
             },
             "invalidTransition": {
@@ -1446,7 +1446,7 @@ export const CapabilityContractCommonSchema = {
           "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
         },
         "suiteVersion": {
-          "$ref": "#/$defs/semver"
+          "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/semver"
         },
         "sourceRef": {
           "type": "string",
@@ -1470,7 +1470,7 @@ export const CapabilityContractCommonSchema = {
       ],
       "properties": {
         "id": {
-          "$ref": "#/$defs/identifier"
+          "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/identifier"
         },
         "terminal": {
           "type": "boolean"
@@ -1491,10 +1491,10 @@ export const CapabilityContractCommonSchema = {
       ],
       "properties": {
         "id": {
-          "$ref": "#/$defs/identifier"
+          "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/identifier"
         },
         "from": {
-          "$ref": "#/$defs/identifier"
+          "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/identifier"
         },
         "trigger": {
           "type": "object",
@@ -1512,7 +1512,7 @@ export const CapabilityContractCommonSchema = {
               ]
             },
             "id": {
-              "$ref": "#/$defs/identifier"
+              "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/identifier"
             }
           }
         },
@@ -1520,24 +1520,24 @@ export const CapabilityContractCommonSchema = {
           "type": "array",
           "uniqueItems": true,
           "items": {
-            "$ref": "#/$defs/identifier"
+            "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/identifier"
           }
         },
         "to": {
-          "$ref": "#/$defs/identifier"
+          "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/identifier"
         },
         "emittedEvents": {
           "type": "array",
           "uniqueItems": true,
           "items": {
-            "$ref": "#/$defs/identifier"
+            "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/identifier"
           }
         },
         "effects": {
           "type": "array",
           "uniqueItems": true,
           "items": {
-            "$ref": "#/$defs/identifier"
+            "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/identifier"
           }
         }
       }
@@ -1656,7 +1656,7 @@ export const ProjectContextSnapshotSchema = {
       "const": "kaiwu.project-context-snapshot/1"
     },
     "snapshotId": {
-      "$ref": "#/$defs/identifier"
+      "$ref": "urn:kaiwu:schema:project-context-snapshot:1#/$defs/identifier"
     },
     "projectId": {
       "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/uuidV7"
@@ -1671,7 +1671,7 @@ export const ProjectContextSnapshotSchema = {
       ],
       "properties": {
         "taskId": {
-          "$ref": "#/$defs/identifier"
+          "$ref": "urn:kaiwu:schema:project-context-snapshot:1#/$defs/identifier"
         },
         "taskKind": {
           "type": "string",
@@ -1705,14 +1705,14 @@ export const ProjectContextSnapshotSchema = {
       "type": "array",
       "uniqueItems": true,
       "items": {
-        "$ref": "#/$defs/identifier"
+        "$ref": "urn:kaiwu:schema:project-context-snapshot:1#/$defs/identifier"
       }
     },
     "decisionRefs": {
       "type": "array",
       "uniqueItems": true,
       "items": {
-        "$ref": "#/$defs/identifier"
+        "$ref": "urn:kaiwu:schema:project-context-snapshot:1#/$defs/identifier"
       }
     },
     "engineeringFactsRef": {
@@ -1728,10 +1728,10 @@ export const ProjectContextSnapshotSchema = {
           "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/uuidV7"
         },
         "manifestDigest": {
-          "$ref": "#/$defs/digest"
+          "$ref": "urn:kaiwu:schema:project-context-snapshot:1#/$defs/digest"
         },
         "projectionDigest": {
-          "$ref": "#/$defs/digest"
+          "$ref": "urn:kaiwu:schema:project-context-snapshot:1#/$defs/digest"
         }
       }
     },
@@ -1754,25 +1754,25 @@ export const ProjectContextSnapshotSchema = {
       }
     },
     "taskPlanRef": {
-      "$ref": "#/$defs/identifier"
+      "$ref": "urn:kaiwu:schema:project-context-snapshot:1#/$defs/identifier"
     },
     "acceptanceRefs": {
       "type": "array",
       "uniqueItems": true,
       "items": {
-        "$ref": "#/$defs/identifier"
+        "$ref": "urn:kaiwu:schema:project-context-snapshot:1#/$defs/identifier"
       }
     },
     "evidenceRefs": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/evidenceReference"
+        "$ref": "urn:kaiwu:schema:project-context-snapshot:1#/$defs/evidenceReference"
       }
     },
     "entries": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/contextEntry"
+        "$ref": "urn:kaiwu:schema:project-context-snapshot:1#/$defs/contextEntry"
       }
     }
   },
@@ -1795,10 +1795,10 @@ export const ProjectContextSnapshotSchema = {
       ],
       "properties": {
         "evidenceId": {
-          "$ref": "#/$defs/identifier"
+          "$ref": "urn:kaiwu:schema:project-context-snapshot:1#/$defs/identifier"
         },
         "artifactDigest": {
-          "$ref": "#/$defs/digest"
+          "$ref": "urn:kaiwu:schema:project-context-snapshot:1#/$defs/digest"
         }
       }
     },
@@ -1816,7 +1816,7 @@ export const ProjectContextSnapshotSchema = {
       ],
       "properties": {
         "id": {
-          "$ref": "#/$defs/identifier"
+          "$ref": "urn:kaiwu:schema:project-context-snapshot:1#/$defs/identifier"
         },
         "kind": {
           "enum": [
@@ -1865,20 +1865,20 @@ export const ProjectContextSnapshotSchema = {
           "type": "array",
           "uniqueItems": true,
           "items": {
-            "$ref": "#/$defs/identifier"
+            "$ref": "urn:kaiwu:schema:project-context-snapshot:1#/$defs/identifier"
           }
         },
         "supersedes": {
           "type": "array",
           "uniqueItems": true,
           "items": {
-            "$ref": "#/$defs/identifier"
+            "$ref": "urn:kaiwu:schema:project-context-snapshot:1#/$defs/identifier"
           }
         },
         "evidenceRefs": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/evidenceReference"
+            "$ref": "urn:kaiwu:schema:project-context-snapshot:1#/$defs/evidenceReference"
           }
         }
       },
@@ -2039,10 +2039,10 @@ export const ProjectContextSnapshotSchema = {
   }
 } as const;
 
-export type ProjectModelCommon = FromSchema<typeof ProjectModelCommonSchema, { references: [typeof CapabilityContractCommonSchema, typeof SourceReferenceSchema, typeof ProjectContextSnapshotSchema] }>;
+export type ProjectModelCommon = FromSchema<typeof ProjectModelCommonSchema, { references: [typeof CapabilityContractCommonSchema, typeof SourceReferenceSchema, typeof ProjectContextSnapshotSchema, typeof ProjectModelCommonSchema] }>;
 
-export type CapabilityContractCommon = FromSchema<typeof CapabilityContractCommonSchema, { references: [typeof ProjectModelCommonSchema, typeof SourceReferenceSchema, typeof ProjectContextSnapshotSchema] }>;
+export type CapabilityContractCommon = FromSchema<typeof CapabilityContractCommonSchema, { references: [typeof ProjectModelCommonSchema, typeof SourceReferenceSchema, typeof ProjectContextSnapshotSchema, typeof CapabilityContractCommonSchema] }>;
 
-export type SourceReference = FromSchema<typeof SourceReferenceSchema, { references: [typeof ProjectModelCommonSchema, typeof CapabilityContractCommonSchema, typeof ProjectContextSnapshotSchema] }>;
+export type SourceReference = FromSchema<typeof SourceReferenceSchema, { references: [typeof ProjectModelCommonSchema, typeof CapabilityContractCommonSchema, typeof ProjectContextSnapshotSchema, typeof SourceReferenceSchema] }>;
 
-export type ProjectContextSnapshot = FromSchema<typeof ProjectContextSnapshotSchema, { references: [typeof ProjectModelCommonSchema, typeof CapabilityContractCommonSchema, typeof SourceReferenceSchema] }>;
+export type ProjectContextSnapshot = FromSchema<typeof ProjectContextSnapshotSchema, { references: [typeof ProjectModelCommonSchema, typeof CapabilityContractCommonSchema, typeof SourceReferenceSchema, typeof ProjectContextSnapshotSchema] }>;
