@@ -19,7 +19,7 @@ const budget: WorkspaceResolutionBudget = {
   maxMembers: 32,
   maxProjects: 16,
   maxPathEntries: 1000,
-  maxTotalManifestBytes: 1_000_000,
+  maxManifestBytes: 1_000_000,
 };
 
 function workspace(): WorkspaceManifest {
@@ -254,7 +254,7 @@ test('resolver enforces member, project, path-entry and total manifest byte budg
     maxMembers: 1,
     maxProjects: 1,
     maxPathEntries: 1,
-    maxTotalManifestBytes: 10,
+    maxManifestBytes: 10,
   });
   assert.equal(result.ok, false);
   if (!result.ok) assert.ok(result.diagnostics.some((item) => item.code === 'WORKSPACE_RESOLUTION_BUDGET_EXCEEDED'));
