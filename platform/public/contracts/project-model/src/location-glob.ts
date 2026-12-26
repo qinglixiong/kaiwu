@@ -44,7 +44,8 @@ function compileSegment(segment: string): string | undefined {
 /** Compile the frozen Kaiwu glob subset; never delegate to shell or regex input. */
 export function compilePortableGlob(source: string): PortableGlob | undefined {
   const parsed = parseProjectRelativePath(source, false);
-  if (parsed === undefined || source.startsWith('!') || source.startsWith('~') || source.includes('{') || source.includes('}') || /(?:^|\\/)[@+?!*]\\(/.test(source)) return undefined;
+  const hasExtglob = ['@(', '+(', '?(', '*(', '!('].some((token) => source.includes(token));
+  if (parsed === undefined || source.startsWith('!') || source.startsWith('~') || source.includes('{') || source.includes('}') || hasExtglob) return undefined;
 
   const segments: string[] = [];
   for (const segment of parsed.segments) {
