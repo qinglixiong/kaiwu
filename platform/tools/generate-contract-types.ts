@@ -29,12 +29,17 @@ const PACKAGES = [
   {
     name: 'project-context-snapshot',
     schemas: [
+      ['ProjectModelCommonSchema', 'platform/public/contracts/project-model/schemas/common.schema.json'],
+      ['CapabilityContractCommonSchema', 'platform/public/contracts/capability-contract/schemas/common.schema.json'],
       ['ProjectContextSnapshotSchema', 'platform/public/contracts/project-context-snapshot/schemas/project-context-snapshot.schema.json'],
     ],
   },
   {
     name: 'execution-evidence',
     schemas: [
+      ['ProjectModelCommonSchema', 'platform/public/contracts/project-model/schemas/common.schema.json'],
+      ['ProjectSchema', 'platform/public/contracts/project-model/schemas/project.schema.json'],
+      ['CapabilityContractCommonSchema', 'platform/public/contracts/capability-contract/schemas/common.schema.json'],
       ['ExecutionTargetReferenceSchema', 'platform/public/contracts/execution-evidence/schemas/execution-target-reference.schema.json'],
       ['EvidenceReferenceSchema', 'platform/public/contracts/execution-evidence/schemas/evidence-reference.schema.json'],
       ['ConformanceResultSchema', 'platform/public/contracts/execution-evidence/schemas/conformance-result.schema.json'],
