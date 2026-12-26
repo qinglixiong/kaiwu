@@ -11,7 +11,11 @@ import {
 } from '../src/workspace-manifest.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const REPO = path.resolve(HERE, '../../../../../');\n\nfunction projectId(suffix: string): string {\n  return ['018f0000', '0000', '7000', '8000', suffix.padStart(12, '0')].join('-');\n}
+const REPO = path.resolve(HERE, '../../../../../');
+
+function projectId(suffix: string): string {
+  return ['018f0000', '0000', '7000', '8000', suffix.padStart(12, '0')].join('-');
+}
 
 function workspace(): WorkspaceManifest {
   return readContractFixture<WorkspaceManifest>(
