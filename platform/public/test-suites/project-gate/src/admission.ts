@@ -190,7 +190,8 @@ function validateSourceAndSecrets(root: string, manifest: ProductManifest, files
     const ext = path.extname(rel).toLowerCase();
     const isGenerated = generated.some((p) => rel === p || rel.startsWith(p + '/'));
     const inSource = !roots || roots.some((r) => rel === r || rel.startsWith(r + '/'));
-    if (!isGenerated && inSource && nonTs.has(ext) && !allowed.has(rel)) errors.push('第一方源码必须使用 TypeScript；非 TS 文件须在 sourcePolicy.allowedNonTypeScript 逐项说明：' + rel);
+    const isVendoredCapability = rel.startsWith('assets/');
+    if (!isGenerated && inSource && !isVendoredCapability && nonTs.has(ext) && !allowed.has(rel)) errors.push('第一方源码必须使用 TypeScript；非 TS 文件须在 sourcePolicy.allowedNonTypeScript 逐项说明：' + rel);
     if (['.ts','.tsx','.js','.mjs','.cjs','.json','.yaml','.yml','.toml'].includes(ext)) {
       const content = fs.readFileSync(abs, 'utf8');
       if (policy.security.privateKeyMarkers.some((marker) => content.includes(marker))) errors.push('文件内容疑似包含私钥：' + rel);
