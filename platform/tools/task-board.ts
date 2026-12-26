@@ -143,6 +143,7 @@ export interface BoardTask {
   task: TaskEntry;
   claims: TaskClaim[];
   claimed: boolean;
+  done: boolean;
 }
 
 export interface Board {
@@ -155,7 +156,8 @@ export function buildBoard(tasks: TaskEntry[], claims: TaskClaim[]): Board {
   const known = new Set(tasks.map((t) => t.id));
   const entries: BoardTask[] = tasks.map((task) => {
     const own = claims.filter((c) => c.taskId === task.id);
-    return { task, claims: own, claimed: own.length > 0 };
+    const done = task.status === 'merged';
+    return { task, claims: own, claimed: done || own.length > 0, done };
   });
   const orphanClaims = claims.filter((c) => !known.has(c.taskId));
   for (const orphan of orphanClaims) {
@@ -174,7 +176,9 @@ export function formatBoard(board: Board, mainSha: string): string {
   for (const entry of board.tasks) {
     const t = entry.task;
     const sys = t.system ? `（${t.system}）` : '';
-    if (entry.claimed) {
+    if (entry.done) {
+      lines.push(`✓ ${t.id} [merged]${sys} 已完成并并入 main${t.goal ? `：${t.goal}` : ''}`);
+    } else if (entry.claimed) {
       for (const c of entry.claims) {
         const when = c.lastCommitAt ? c.lastCommitAt.replace('T', ' ').slice(5, 16) : '';
         lines.push(`● ${t.id} [${t.status}]${sys} 已认领 → ${c.branch}（${c.client} / ${c.model} / ${c.sessionShort} · ${when}）`);

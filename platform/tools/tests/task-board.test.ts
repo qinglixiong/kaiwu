@@ -78,11 +78,13 @@ test('认领板合并 DAG 空位与 Git 认领：已认领显示分支/身份，
   const board = buildBoard(tasks, claims);
   assert.equal(board.tasks.find((e) => e.task.id === 'T3')?.claimed, true);
   assert.equal(board.free.includes('T3'), false);
-  assert.equal(board.free.includes('T5'), true);
+  assert.equal(board.free.includes('T4'), true);
+  assert.equal(board.free.includes('T5'), false);
   const text = formatBoard(board, 'df3d5b18');
   assert.match(text, /T3 .*已认领 → feat\/t3-storage-port--workbuddy_deepseek-v4\.1-flash--20261227-abc123/);
-  assert.match(text, /T5 .*未认领/);
-  assert.match(text, /task claim T5/);
+  assert.match(text, /T4 .*未认领/);
+  assert.match(text, /task claim T4/);
+  assert.match(text, /✓ T5 \[merged\].*已完成并并入 main/);
   const json = JSON.parse(JSON.stringify(board));
   assert.equal(json.schema, 'kaiwu.task-board/1');
 });
