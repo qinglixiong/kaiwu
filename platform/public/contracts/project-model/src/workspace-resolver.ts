@@ -41,6 +41,7 @@ export interface ResolvedWorkspaceProject {
   readonly kind: ProjectManifest['kind'];
   readonly rootPath: string;
   readonly rootRelativePath: string;
+  readonly repositoryPin?: NonNullable<WorkspaceProjectMembership['repository']>;
   readonly manifest: ProjectManifest;
   readonly graph: ProjectGraph;
 }
@@ -212,6 +213,17 @@ function validateDependencyPins(
         if (target === undefined) return;
         const pointer = '/modules/' + moduleIndex + '/dependencies/' + dependencyIndex + '/target/repository';
         const pin = dependency.target.repository;
+        if (target.repositoryPin !== undefined && !repositoryPinsEqual(target.repositoryPin, pin)) {
+          addDiagnostic(
+            diagnostics,
+            'WORKSPACE_REPOSITORY_PIN_MISMATCH',
+            'error',
+            '跨 Project dependency pin 与 Workspace member 的 repository pin 不一致。',
+            pointer,
+            target.projectId,
+          );
+          return;
+        }
         if (target.manifest.repository === undefined) {
           addDiagnostic(
             diagnostics,
@@ -502,6 +514,7 @@ export async function resolveWorkspace(
       kind: manifest.kind,
       rootPath: projectRoot,
       rootRelativePath: group.path,
+      ...(group.repository === undefined ? {} : { repositoryPin: group.repository }),
       manifest,
       graph: analyzedProject.value,
     });
