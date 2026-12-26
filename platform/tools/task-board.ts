@@ -158,7 +158,7 @@ export function parseDependencyIds(value: string): string[] {
   return [...new Set((value.match(/\bT\d+\b/gi) ?? []).map((id) => id.toUpperCase()))];
 }
 
-/** Validate dependency references and reject cycles before presenting or claiming tasks. */
+/** Validate every dependency reference and reject cycles before board rendering or claim side effects. */
 export function validateTaskDependencies(tasks: TaskEntry[]): Map<string, string[]> {
   const known = new Set(tasks.map((task) => task.id));
   const dependencies = new Map<string, string[]>();
