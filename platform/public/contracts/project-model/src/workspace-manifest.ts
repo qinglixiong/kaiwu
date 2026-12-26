@@ -22,11 +22,21 @@ function compareText(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
+function memberIndex(pointer: string | undefined): number | undefined {
+  const match = /^\\/members\\/(\\d+)(?:\\/|$)/.exec(pointer ?? '');
+  return match === null ? undefined : Number(match[1]);
+}
+
 function sortDiagnostics(diagnostics: Diagnostic[]): Diagnostic[] {
-  return diagnostics.sort((a, b) =>
-    compareText(a.pointer ?? '', b.pointer ?? '')
-    || compareText(a.code, b.code)
-    || compareText(a.message, b.message));
+  return diagnostics.sort((a, b) => {
+    const aIndex = memberIndex(a.pointer);
+    const bIndex = memberIndex(b.pointer);
+    const memberOrder = aIndex !== undefined && bIndex !== undefined ? aIndex - bIndex : 0;
+    return memberOrder
+      || compareText(a.pointer ?? '', b.pointer ?? '')
+      || compareText(a.code, b.code)
+      || compareText(a.message, b.message);
+  });
 }
 
 function failure<T>(code: string, message: string, pointer?: string): Result<T> {
