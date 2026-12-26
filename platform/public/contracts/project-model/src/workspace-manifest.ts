@@ -122,7 +122,6 @@ export function analyzeWorkspaceManifest(value: unknown): Result<WorkspaceManife
     projectMemberCount: number;
     hasPackageMember: boolean;
     repository?: NonNullable<WorkspaceProjectMembership['repository']>;
-    repositoryPointer?: string;
   }>();
   const projectPaths = new Map<string, string>();
 
@@ -190,7 +189,6 @@ export function analyzeWorkspaceManifest(value: unknown): Result<WorkspaceManife
     if (member.ref.repository !== undefined) {
       if (group.repository === undefined) {
         group.repository = member.ref.repository;
-        group.repositoryPointer = pointer + '/ref/repository';
       } else if (
         group.repository.canonicalUrl !== member.ref.repository.canonicalUrl
         || group.repository.commit !== member.ref.repository.commit
