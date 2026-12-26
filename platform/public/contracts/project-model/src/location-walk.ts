@@ -45,8 +45,11 @@ export interface ResolvedLocation {
 }
 
 class WalkFailure extends Error {
-  constructor(readonly diagnostic: Diagnostic) {
+  readonly diagnostic: Diagnostic;
+
+  constructor(diagnostic: Diagnostic) {
     super(diagnostic.message);
+    this.diagnostic = diagnostic;
   }
 }
 
@@ -378,7 +381,7 @@ export async function walkProjectLocation(
         required: location.required,
         path: location.path,
         absolutePath,
-        realPath,
+        realPath: realRoot,
         entryType: rootStats.isFile() ? 'file' : 'directory',
         status: 'unavailable',
         files: [],
@@ -402,7 +405,7 @@ export async function walkProjectLocation(
       required: location.required,
       path: location.path,
       absolutePath,
-      realPath,
+      realPath: realRoot,
       entryType: rootStats.isFile() ? 'file' : 'directory',
       status: 'resolved',
       files,
