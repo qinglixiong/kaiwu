@@ -1,6 +1,6 @@
 # Phase 1 / Step 1 — S03、S04 及跨体系最小契约 Schema 冻结施工任务书
 
-> 状态：IMPLEMENTED — 最新完整 PR Checks 已通过；等待最终文档提交复验与架构验收
+> 状态：IMPLEMENTATION IN PROGRESS — 补齐 Shared Diagnostic / SourceReference 权威 Schema 后进行最终复验
 > 设计权威：`platform/governance/architecture/第一轮-S03-S04-统一工程语义与能力契约详细设计.md`
 > 总体架构权威：`platform/governance/architecture/Kaiwu全平台总体体系架构与分阶段建设总蓝图.md`
 > 施工基线：main `ad7f1c7ea32aa12329cc8d44138d401d0de9c7a0`
@@ -179,7 +179,37 @@ Schema 职责：
 - passed 结果必须具备完整 subjectVersion、commitSha、targetRef、executedAt、artifactDigest；conformance/test evidence 必须有 testSuiteRef。
 - 本步骤不实现 Runner、容器隔离、资源预算、执行调度、Evidence Store 或查询服务。
 
-### 3.5 测试基础设施与类型派生
+### 3.5 Shared — Diagnostic / SourceReference
+
+创建：
+
+```text
+platform/public/contracts/shared/
+  README.md
+  diagnostic.schema.json
+  source-reference.schema.json
+  contract.d.ts
+  types/
+    schema-literals.generated.ts
+    index.ts
+  fixtures/
+    valid/
+      diagnostic.json
+      source-reference.json
+    invalid/
+      diagnostic-invalid-severity.json
+      source-reference-missing-revision-digest.json
+  tests/
+    schema.test.ts
+```
+
+职责：
+- Diagnostic：统一 Result API 使用的 code、severity、message、JSON Pointer、subjectRef 和 remediation 结构。
+- SourceReference：统一 owner、entityRef、revision/digest、observedAt 和 sourceKind；revision 或 digest 至少提供一个。
+- S12 Project Context Snapshot 的 sourceRefs 必须引用此共享 Schema，不得在 S12 内复制第二份字段定义。
+- Result<T> 是泛型 API envelope；Diagnostic 是可序列化结构契约。
+
+### 3.6 测试基础设施与类型派生
 
 创建：
 
@@ -300,7 +330,7 @@ Ajv 测试实例：
 1. 读取根 `AGENTS.md`、本任务书、S03/S04 详细设计、总体蓝图、索引和当前 package scripts。
 2. 确认当前分支是 `implementation/phase1-s03-s04-step1-schemas-2026-12-26`，基线 main 为 `ad7f1c7ea32aa12329cc8d44138d401d0de9c7a0`。
 3. 先运行基线检查并记录每条命令的退出码，不修复无关问题。
-4. 建立公共 Schema registry / Ajv test utility。
+4. 建立公共 Schema registry / Ajv test utility，并先注册 Shared Diagnostic / SourceReference。
 5. 按 owner 顺序完成 S03 Project Model Schema。
 6. 完成 S04 Capability Contract + Conformance Suite Schema。
 7. 完成 S12 Snapshot Schema。
@@ -359,6 +389,7 @@ Schema 文件由主执行 AI 单一写入；子代理只能做独立只读审计
 
 - S03：Project / Workspace Draft 2020-12 根 Schema、共享定义、4 个正向 fixtures、5 个反向 fixtures。
 - S04：Capability Contract / Conformance Suite 根 Schema、共享定义、4 个正向 fixtures、5 个反向 fixtures。
+- Shared：Diagnostic / SourceReference 两个 Schema、2 个正向 fixture、2 个反向 fixture。
 - S12：Project Context Snapshot 最小 Schema、1 个正向 fixture、1 个静态反向 fixture；缺失 taskScope 的反例由测试从正向 fixture 派生，避免在仓库中放入被密钥扫描规则误判的 UUID 常量。
 - S13：ExecutionTargetReference / EvidenceReference / ConformanceResult 最小 Schema、4 个正向 fixtures、4 个反向 fixtures。
 - Ajv2020 统一测试实例、Schema registry、JSON Schema → TypeScript 类型生成器、四个 owner-specific Schema 测试套件。
