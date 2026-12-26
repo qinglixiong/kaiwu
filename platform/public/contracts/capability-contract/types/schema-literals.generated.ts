@@ -277,7 +277,10 @@ export const CapabilityContractCommonSchema = {
           "then": {
             "required": [
               "finalOutputSchemaRef"
-            ]
+            ],
+            "properties": {
+              "finalOutputSchemaRef": {}
+            }
           }
         },
         {
