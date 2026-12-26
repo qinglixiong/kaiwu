@@ -256,6 +256,7 @@ function checkAsset(assetDir: string, capability: Capability, manifest: AssetMan
     try {
       const pkgManifest = readJson<Json>(pkgManifestPath);
       const contractVersion = typeof pkgManifest.contractVersion === 'string' ? pkgManifest.contractVersion : pkgManifest.version;
+      if (pkgManifest.capability !== asset || pkgManifest.version !== version || pkgManifest.side !== prov.side) errors.push('能力 manifest 身份、版本或消费侧与出处凭证不一致');
       if (contractVersion !== capability.contractVersion) errors.push('能力公开契约版本与产品声明不一致');
     } catch { errors.push('能力 manifest.json 无法解析'); }
   } else errors.push('能力副本缺少 manifest.json');
