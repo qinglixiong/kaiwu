@@ -1,10 +1,10 @@
-# project-gate 0.4.0
+# project-gate 0.4.1
 
-> 消费侧：public · 种类：test-suites · 版本：0.4.0 · 来源：`platform/public/test-suites/project-gate`
+> 消费侧：public · 种类：test-suites · 版本：0.4.1 · 来源：`platform/public/test-suites/project-gate`
 
 ## 职责
 
-独立产品可自带的项目级准入检查包（零平台路径、零第三方依赖）。0.4.0 在 0.3.0 身份对齐基础上增加 `kaiwu.project.json` 结构层校验（S03 必填字段、未知顶层字段、projectId UUIDv7、kind 枚举）；产品声明仍为 `kaiwu.product/2`。0.2.0 起采用**自适应项目声明 + 显式路径映射**：
+独立产品可自带的项目级准入检查包（零平台路径、零第三方依赖）。0.4.1 在 0.3.0 身份对齐基础上增加 `kaiwu.project.json` 结构层校验（S03 必填字段、未知顶层字段、projectId UUIDv7、kind 枚举）；产品声明仍为 `kaiwu.product/2`。0.2.0 起采用**自适应项目声明 + 显式路径映射**：
 
 - 产品唯一声明为 `project.config.json`（`kaiwu.product/2`），由随包 `data/product.schema.json` 做严格 JSON Schema 校验（未知字段拒绝）；
 - 不强制 `frontend/backend/domain/infrastructure` 等固定目录名，不设目录深度、文件数、源码行数上限；
