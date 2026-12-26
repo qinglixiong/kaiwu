@@ -50,6 +50,46 @@ function sortDiagnostics(diagnostics: Diagnostic[]): Diagnostic[] {
     || compareText(a.message, b.message));
 }
 
+class IdentityHeap {
+  private readonly values: WorkspaceModuleIdentity[] = [];
+
+  get size(): number {
+    return this.values.length;
+  }
+
+  push(value: WorkspaceModuleIdentity): void {
+    this.values.push(value);
+    let index = this.values.length - 1;
+    while (index > 0) {
+      const parent = Math.floor((index - 1) / 2);
+      if (compareIdentity(this.values[parent]!, value) <= 0) break;
+      this.values[index] = this.values[parent]!;
+      index = parent;
+    }
+    this.values[index] = value;
+  }
+
+  pop(): WorkspaceModuleIdentity | undefined {
+    if (this.values.length === 0) return undefined;
+    const first = this.values[0]!;
+    const last = this.values.pop()!;
+    if (this.values.length === 0) return first;
+    let index = 0;
+    while (true) {
+      const left = index * 2 + 1;
+      const right = left + 1;
+      if (left >= this.values.length) break;
+      const child = right < this.values.length
+        && compareIdentity(this.values[right]!, this.values[left]!) < 0 ? right : left;
+      if (compareIdentity(last, this.values[child]!) <= 0) break;
+      this.values[index] = this.values[child]!;
+      index = child;
+    }
+    this.values[index] = last;
+    return first;
+  }
+}
+
 function topologicalOrder(
   nodes: readonly WorkspaceModuleIdentity[],
   edges: readonly WorkspaceDependencyEdge[],
@@ -70,21 +110,19 @@ function topologicalOrder(
     indegree.set(source, (indegree.get(source) ?? 0) + 1);
   }
   for (const values of dependents.values()) values.sort(compareText);
-  const ready = [...nodes]
-    .filter((node) => (indegree.get(key(node)) ?? 0) === 0)
-    .sort(compareIdentity);
+  const ready = new IdentityHeap();
+  for (const node of nodes) {
+    if ((indegree.get(key(node)) ?? 0) === 0) ready.push(node);
+  }
   const order: WorkspaceModuleIdentity[] = [];
-  while (ready.length > 0) {
-    const node = ready.shift()!;
+  while (ready.size > 0) {
+    const node = ready.pop()!;
     const id = key(node);
     order.push(byKey.get(id)!);
     for (const dependent of dependents.get(id) ?? []) {
       const degree = (indegree.get(dependent) ?? 0) - 1;
       indegree.set(dependent, degree);
-      if (degree === 0) {
-        ready.push(byKey.get(dependent)!);
-        ready.sort(compareIdentity);
-      }
+      if (degree === 0) ready.push(byKey.get(dependent)!);
     }
   }
   const included = new Set(order.map(key));
