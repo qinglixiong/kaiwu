@@ -1,6 +1,6 @@
 # Phase 1 / Step 1 — S03、S04 及跨体系最小契约 Schema 冻结施工任务书
 
-> 状态：IMPLEMENTED — Shared / S03 / S04 / S12 / S13 Schema 与类型已完成；实现提交完整 PR Checks 通过，最终文档同步提交待复验及架构验收
+> 状态：IMPLEMENTED — Shared / S03 / S04 / S12 / S13 Schema 与类型已完成；架构复核补强 Diagnostic.code 格式约束，最新提交等待完整 PR Checks 复验
 > 设计权威：`platform/governance/architecture/第一轮-S03-S04-统一工程语义与能力契约详细设计.md`
 > 总体架构权威：`platform/governance/architecture/Kaiwu全平台总体体系架构与分阶段建设总蓝图.md`
 > 施工基线：main `ad7f1c7ea32aa12329cc8d44138d401d0de9c7a0`
@@ -457,3 +457,10 @@ GitHub Actions：<https://github.com/qinglixiong/kaiwu/actions/runs/51945321896>
 - Step 1 关闭。
 - PR #35 继续保持 Draft 且不合并；是否转为 Ready、合并或继续施工由用户明确决定。
 - 不自动启动 Step 2；等待用户下一条指令。
+
+
+### 10.6 ChatGPT 独立复核补强（2026-12-26）
+
+复核发现 Shared Diagnostic 的 `code` 原先仅约束非空字符串，未落实设计要求的稳定机器可识别代码格式。已收紧为 `^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$`，并增加 `diagnostic-invalid-code.json` 反向 fixture 与测试断言。生成类型同步更新。
+
+本补强不改变字段、Owner 或契约版本，只收紧结构约束。提交后必须以最新分支头重新运行全部 PR Checks；通过后再完成 Step 1 最终验收。
