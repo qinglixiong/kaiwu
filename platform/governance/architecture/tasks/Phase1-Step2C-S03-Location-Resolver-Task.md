@@ -95,7 +95,7 @@ resolveProjectLocations(
 - 其他字符按字面量匹配；匹配区分大小写并包含 dotfiles；
 - 禁止空 pattern、绝对 pattern、反斜杠转义、NUL、. / .. 段、重复/尾随分隔符、以 ! 开头的 glob negation；不支持 brace expansion、extglob、tilde、正则和 glob negation。
 - include 为空表示所有普通文件；include 非空表示匹配任一 include。
-- exclude 匹配优先级最高，匹配任一 exclude 的文件不会进入结果。
+- exclude 匹配优先级最高；匹配文件时排除该文件，匹配目录路径时排除整个目录子树。
 - 目录遍历不因 include 未匹配而提前剪枝；所有遍历受预算限制。对被排除的 symlink 仍不得越界跟随。
 - 对文件型 Location，匹配路径使用该文件 basename。
 
