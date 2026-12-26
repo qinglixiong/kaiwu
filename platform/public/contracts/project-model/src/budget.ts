@@ -14,23 +14,15 @@ export interface ResolutionBudget {
   readonly maxManifestBytes: number;
 }
 
-/** Narrow Step 2D view of the unified limits; `maxManifestBytes` maps to the historical field name. */
-export interface WorkspaceBudgetView {
-  readonly maxMembers: number;
-  readonly maxProjects: number;
-  readonly maxPathEntries: number;
-  readonly maxTotalManifestBytes: number;
-}
+export type LocationResolutionBudget = Pick<
+  ResolutionBudget,
+  'maxFiles' | 'maxEntries' | 'maxDepth' | 'maxBytes'
+>;
 
-/** Project the unified limits onto the Step 2D narrow contract without re-validating them. */
-export function toWorkspaceBudget(budget: ResolutionBudget): WorkspaceBudgetView {
-  return {
-    maxMembers: budget.maxMembers,
-    maxProjects: budget.maxProjects,
-    maxPathEntries: budget.maxPathEntries,
-    maxTotalManifestBytes: budget.maxManifestBytes,
-  };
-}
+export type WorkspaceResolutionBudget = Pick<
+  ResolutionBudget,
+  'maxMembers' | 'maxProjects' | 'maxPathEntries' | 'maxManifestBytes'
+>;
 
 /**
  * Mutable usage accounting shared by every resolver that participates in one resolution run.
@@ -47,7 +39,7 @@ export interface BudgetUsage {
   manifestBytes: number;
 }
 
-export function createBudgetUsage(initial: Partial<BudgetUsage> = {}): BudgetUsage {
+export function createBudgetUsage(): BudgetUsage {
   return {
     files: 0,
     entries: 0,
@@ -56,8 +48,49 @@ export function createBudgetUsage(initial: Partial<BudgetUsage> = {}): BudgetUsa
     projects: 0,
     pathEntries: 0,
     manifestBytes: 0,
-    ...initial,
   };
+}
+
+export function isBudgetUsageValid(value: unknown): value is BudgetUsage {
+  if (typeof value !== 'object' || value === null) return false;
+  const usage = value as Record<string, unknown>;
+  return [
+    'files',
+    'entries',
+    'bytes',
+    'members',
+    'projects',
+    'pathEntries',
+    'manifestBytes',
+  ].every((field) => Number.isSafeInteger(usage[field]) && (usage[field] as number) >= 0);
+}
+
+export function canConsumeBudget<K extends keyof BudgetUsage>(
+  usage: Pick<BudgetUsage, K>,
+  field: K,
+  amount: number,
+  limit: number,
+): boolean {
+  const current = usage[field];
+  return Number.isSafeInteger(current)
+    && current >= 0
+    && Number.isSafeInteger(amount)
+    && amount >= 0
+    && Number.isSafeInteger(limit)
+    && limit >= 0
+    && current <= limit - amount;
+}
+
+/** Consume only when the complete amount fits; failed attempts never push counters past limits. */
+export function consumeBudget<K extends keyof BudgetUsage>(
+  usage: Pick<BudgetUsage, K>,
+  field: K,
+  amount: number,
+  limit: number,
+): boolean {
+  if (!canConsumeBudget(usage, field, amount, limit)) return false;
+  usage[field] += amount;
+  return true;
 }
 
 const POSITIVE_INTEGER_FIELDS = [
