@@ -108,7 +108,7 @@
           }
         },
         "deterministic": {
-          "type": "boolean"
+          "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/determinism"
         }
       }
     },
