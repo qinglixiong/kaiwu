@@ -57,13 +57,16 @@ export function validateProjectManifest(value: unknown): Result<ProjectManifest>
     return { ok: true, value: value as ProjectManifest, diagnostics: [] };
   }
 
-  const diagnostics: Diagnostic[] = (validate.errors ?? []).map((error: ErrorObject) => ({
-    code: 'INVALID_SCHEMA',
-    severity: 'error',
-    message: diagnosticMessage(error),
-    ...(diagnosticPointer(error) ? { pointer: diagnosticPointer(error) } : {}),
-    remediation: '请按照 kaiwu.project/1 契约修正对应字段。',
-  }));
+  const diagnostics: Diagnostic[] = (validate.errors ?? []).map((error: ErrorObject): Diagnostic => {
+    const pointer = diagnosticPointer(error);
+    return {
+      code: 'INVALID_SCHEMA',
+      severity: 'error',
+      message: diagnosticMessage(error),
+      ...(pointer === undefined ? {} : { pointer }),
+      remediation: '请按照 kaiwu.project/1 契约修正对应字段。',
+    };
+  });
   diagnostics.sort(compareDiagnostics);
   return { ok: false, diagnostics };
 }
