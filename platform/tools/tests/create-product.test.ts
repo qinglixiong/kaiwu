@@ -52,7 +52,10 @@ test('creates a standalone TypeScript-first product with kaiwu.product/2, projec
     assert.match(projectConfig.templateProvenance.sourceDigest, /^[a-f0-9]{64}$/);
     const context = JSON.parse(await readFile(path.join(out, 'project-context.json'), 'utf8'));
     assert.equal(context.schema, 'kaiwu.project-context/1');
-    assert.equal(context.projectId, 'sample-product');
+    assert.equal(context.projectId, result.projectId);
+    const manifest = JSON.parse(await readFile(path.join(out, 'kaiwu.project.json'), 'utf8'));
+    assert.equal(manifest.metadata['kaiwu.product'].maturity, 'prototype');
+    assert.equal(manifest.metadata['kaiwu.product'].projectContext, 'project-context.json');
     assert.ok(context.entries.some((entry: { kind: string }) => entry.kind === 'ai-suggestion'));
     await assert.rejects(readFile(path.join(out, '.kaiwu-template.json')));
     assert.equal(JSON.parse(await readFile(path.join(out, 'assets/project-gate/.provenance.json'), 'utf8')).asset, 'project-gate');
@@ -85,7 +88,7 @@ test('every template profile generates an independent product that builds, tests
       const gateVersion = JSON.parse(await readFile(path.join(out, 'assets/project-gate/version.json'), 'utf8')).version as string;
       assert.equal(config.capabilities[0].version, gateVersion, profile.kind);
       const context = JSON.parse(await readFile(path.join(out, 'project-context.json'), 'utf8'));
-      assert.equal(context.projectId, `sample-${profile.kind}`);
+      assert.equal(context.projectId, result.projectId);
       assert.equal(profile.build, true);
       run(out, ['build.ts']);
       const testFile = config.paths.tests[0] as string;

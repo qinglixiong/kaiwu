@@ -1,6 +1,6 @@
 {
   "schema": "kaiwu.project-context/1",
-  "projectId": "{{id}}",
+  "projectId": "{{projectId}}",
   "updatedAt": "2026-01-01T00:00:00.000Z",
   "intent": "{{title}}：从可运行的最小独立产品开始演进，具体业务目标待与用户确认。",
   "entries": [

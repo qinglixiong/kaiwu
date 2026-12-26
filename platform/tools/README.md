@@ -57,10 +57,10 @@ node platform/tools/check-all.ts --list
 
 ### 产品生成器与 project-gate
 
-- `create-product.ts` 支持多个 profile（默认 `node-service`），各模板运行时/检查命令以模板 `package.json` 与生成器帮助为准；新增 profile 时必须同步生成器、模板、测试和文档。
-- 当前模板仍包含 `project-gate 0.1.3`；平台内部参考项目生成路径也会复制该资产。
-- `project-gate 0.1.3` 的冻结准入数据仍含固定目录/结构规则，与 ADR-0075 的自适应项目结构目标不完全一致。该资产 README 已明确为迁移期兼容资产，目标是完成消费者迁移后退出新产品模板。
-- 因此当前生成器是可运行的 Node service 起始模板，但不能宣称已完成最终的通用产品准入架构。不能只改 README 或删除项目副本；必须同步迁移准入定义、生成器、模板、消费者、测试和 CI。
+- `create-product.ts` 生成 `kaiwu.project.json`（S03 `kaiwu.project/1`，平台工具的项目主声明：projectId UUIDv7、工程结构，以及 `metadata['kaiwu.product']` 中的 maturity / role / verificationTargets / projectContext）；`project.config.json`（`kaiwu.product/2`）暂作为 project-gate 仍消费的过渡兼容投影由生成器同源写出，其 `id` 与 Manifest `projectId` 一致，不再是平台工具的项目声明入口。
+- `project-context.ts` 与 `check-projects.ts` 优先经 S03 加载校验 `kaiwu.project.json`（身份、上下文入口、成熟度）；只有项目没有 `kaiwu.project.json` 时才只读回退旧 `project.config.json` 并输出 legacy 诊断；存在新声明但无效时不回退。
+- project-gate（`0.2.0`，含模板副本 `templates/standalone/assets/project-gate`）仍消费 `project.config.json`；将 project-gate 切为 project-model 薄消费者、退役模板中的 `project.config.json` 与旧 `admission` 消费者是入口收敛的剩余范围，完成前不得宣称 Step 6 全部收口。
+- 不能只改 README 或删除项目副本；相关切换必须同步准入定义、生成器、模板、消费者、测试和 CI。
 
 ### 旧准入与归档消费者
 

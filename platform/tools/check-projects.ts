@@ -8,7 +8,8 @@
  * 项目来源：tooling/workspace/workspace.config.json 中 kind=product 的仓库（可用 KAIWU_WORKSPACE_CONFIG 指定配置）。
  * 无参数目录模式在未登记工作区时只作信息提示；显式 --all 必须有有效配置和至少一个产品登记，否则失败；不扫描平台仓库内部。
  *
- * 成熟度来自各项目 project.config.json 的 maturity（reference/prototype/active/release）；
+ * 成熟度优先来自项目主声明 kaiwu.project.json 的 metadata['kaiwu.product']（maturity/role/verificationTargets）；
+ * 仅当项目没有 kaiwu.project.json 时，才只读回退旧 project.config.json 并标记 legacy 来源（只读兼容诊断）。
  * 未声明时默认 reference（架构样板/参考实现），绝不自动视为 active/release。
  *   reference  基础可运行性：项目自有 check.ts（准入/边界/契约/资产凭证/自带单测）
  *   prototype  当前验证目标：check.ts + verificationTargets 声明的测试
@@ -31,11 +32,14 @@ interface RegisteredProject {
   dir: string;
 }
 
+type MaturitySource = 'kaiwu.project.json' | 'legacy:project.config.json' | 'none';
+
 interface MaturityInfo {
   maturity: string;
   role: string;
   verificationTargets: string[];
   declared: boolean;
+  source: MaturitySource;
 }
 
 const args = process.argv.slice(2);
@@ -65,25 +69,45 @@ function registeredProjects(requireConfig: boolean): RegisteredProject[] {
     });
 }
 
+function normalizeMaturity(cfg: { maturity?: unknown; role?: unknown; verificationTargets?: unknown }, source: MaturitySource): MaturityInfo {
+  const validMaturity = typeof cfg.maturity === 'string' && MATURITIES.includes(cfg.maturity);
+  return {
+    maturity: validMaturity ? (cfg.maturity as string) : 'reference',
+    role: typeof cfg.role === 'string' && cfg.role ? cfg.role : '架构样板/参考实现（未确认商业产品方向）',
+    verificationTargets: Array.isArray(cfg.verificationTargets)
+      ? cfg.verificationTargets.filter((item): item is string => typeof item === 'string')
+      : [],
+    declared: validMaturity,
+    source,
+  };
+}
+
 function readMaturity(dir: string): MaturityInfo {
-  const file = path.join(dir, 'project.config.json');
-  try {
-    const cfg = JSON.parse(fs.readFileSync(file, 'utf8')) as {
-      maturity?: unknown;
-      role?: unknown;
-      verificationTargets?: unknown;
-    };
-    return {
-      maturity: typeof cfg.maturity === 'string' && MATURITIES.includes(cfg.maturity) ? cfg.maturity : 'reference',
-      role: typeof cfg.role === 'string' && cfg.role ? cfg.role : '架构样板/参考实现（未确认商业产品方向）',
-      verificationTargets: Array.isArray(cfg.verificationTargets)
-        ? cfg.verificationTargets.filter((item): item is string => typeof item === 'string')
-        : [],
-      declared: Boolean(cfg.maturity),
-    };
-  } catch {
-    return { maturity: 'reference', role: '架构样板/参考实现（未确认商业产品方向）', verificationTargets: [], declared: false };
+  const manifestFile = path.join(dir, 'kaiwu.project.json');
+  if (fs.existsSync(manifestFile)) {
+    try {
+      const manifest = JSON.parse(fs.readFileSync(manifestFile, 'utf8')) as {
+        metadata?: Record<string, unknown>;
+      };
+      const product = manifest.metadata?.['kaiwu.product'];
+      const cfg = product !== null && typeof product === 'object' && !Array.isArray(product)
+        ? product as { maturity?: unknown; role?: unknown; verificationTargets?: unknown }
+        : {};
+      return normalizeMaturity(cfg, 'kaiwu.project.json');
+    } catch {
+      return { maturity: 'reference', role: '架构样板/参考实现（未确认商业产品方向）', verificationTargets: [], declared: false, source: 'kaiwu.project.json' };
+    }
   }
+  const legacyFile = path.join(dir, 'project.config.json');
+  if (fs.existsSync(legacyFile)) {
+    try {
+      const cfg = JSON.parse(fs.readFileSync(legacyFile, 'utf8')) as { maturity?: unknown; role?: unknown; verificationTargets?: unknown };
+      return normalizeMaturity(cfg, 'legacy:project.config.json');
+    } catch {
+      return { maturity: 'reference', role: '架构样板/参考实现（未确认商业产品方向）', verificationTargets: [], declared: false, source: 'legacy:project.config.json' };
+    }
+  }
+  return { maturity: 'reference', role: '架构样板/参考实现（未确认商业产品方向）', verificationTargets: [], declared: false, source: 'none' };
 }
 
 const registered = registeredProjects(explicitAll);
@@ -102,10 +126,13 @@ if (!argIds.length && !explicitAll) {
     process.exit(0);
   }
   console.log('项目成熟度台账（默认不检查全部项目；检查单个项目请传 <id|路径>）：');
+  let hasLegacy = false;
   for (const p of registered) {
     const m = readMaturity(p.dir);
+    if (m.source === 'legacy:project.config.json') hasLegacy = true;
     console.log(`  ${p.name.padEnd(16)} ${m.maturity.padEnd(10)} ${m.role}`);
   }
+  if (hasLegacy) console.log('提示：部分项目仅有旧 project.config.json（只读兼容诊断）；新声明入口为 kaiwu.project.json。');
   console.log('用法：node platform/tools/check-projects.ts <id|路径> [...] | --all（仅 L3 全量）');
   process.exit(0);
 }

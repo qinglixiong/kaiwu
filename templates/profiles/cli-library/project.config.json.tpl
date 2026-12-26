@@ -1,6 +1,6 @@
 {
   "schema": "kaiwu.product/2",
-  "id": "{{id}}",
+  "id": "{{projectId}}",
   "name": "{{title}}",
   "kind": "{{kind}}",
   "maturity": "prototype",

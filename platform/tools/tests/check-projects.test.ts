@@ -103,3 +103,37 @@ test('a failing product check propagates as a project-gate failure', () => {
     rmSync(f.root, { recursive: true, force: true });
   }
 });
+
+
+test('成熟度优先读取 kaiwu.project.json 的 metadata[kaiwu.product]，旧 project.config.json 不再覆盖', () => {
+  const f = fixture();
+  try {
+    writeFileSync(path.join(f.project, 'check.ts'), "console.log('fixture product check passed');\n", 'utf8');
+    writeFileSync(path.join(f.project, 'kaiwu.project.json'), JSON.stringify({
+      schema: 'kaiwu.project/1',
+      metadata: { 'kaiwu.product': { maturity: 'prototype', role: '新声明角色' } },
+    }), 'utf8');
+    writeFileSync(path.join(f.project, 'project.config.json'), JSON.stringify({ maturity: 'release', role: '旧声明角色' }), 'utf8');
+    f.writeConfig([{ id: 'product/example', kind: 'product', path: f.project }]);
+    const listed = f.run();
+    assert.equal(listed.status, 0, listed.stderr || listed.stdout);
+    assert.match(listed.stdout, /product\s+prototype\s+新声明角色/);
+    assert.doesNotMatch(listed.stdout, /release/);
+  } finally {
+    rmSync(f.root, { recursive: true, force: true });
+  }
+});
+
+test('仅有旧 project.config.json 时只读回退并给出 legacy 提示', () => {
+  const f = fixture();
+  try {
+    writeFileSync(path.join(f.project, 'project.config.json'), JSON.stringify({ maturity: 'prototype', role: '旧角色' }), 'utf8');
+    f.writeConfig([{ id: 'product/example', kind: 'product', path: f.project }]);
+    const listed = f.run();
+    assert.equal(listed.status, 0, listed.stderr || listed.stdout);
+    assert.match(listed.stdout, /prototype\s+旧角色/);
+    assert.match(listed.stdout, /旧 project\.config\.json（只读兼容诊断）/);
+  } finally {
+    rmSync(f.root, { recursive: true, force: true });
+  }
+});

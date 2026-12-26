@@ -90,7 +90,7 @@ test('缺少项目声明或上下文时给出明确错误', async () => {
   await withTemp(async (dir) => {
     const missingConfig = await inspectProjectContext(dir);
     assert.equal(missingConfig.ok, false);
-    assert.match(missingConfig.errors.join('；'), /无法读取产品声明/);
+    assert.match(missingConfig.errors.join('；'), /缺少项目声明/);
     await writeProject(dir, {}, { ...baseContext, schema: 'kaiwu.project-context/9' });
     const badSchema = await inspectProjectContext(dir);
     assert.equal(badSchema.ok, false);
@@ -205,5 +205,76 @@ test('缺失文件、路径越界、无效 JSON 与真实路径解析失败均�
     const dangling = await inspectProjectContext(danglingProject);
     assert.equal(dangling.ok, false);
     assert.match(dangling.errors.join('；'), /无法读取项目上下文/);
+  });
+});
+
+
+const MODEL_PROJECT_ID = '0193a0b7-4c21-7000-8000-0000000000d1';
+
+function minimalManifest(projectId: string, extra: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    schema: 'kaiwu.project/1',
+    projectId,
+    name: '新模型示例项目',
+    kind: 'library',
+    modules: [],
+    packages: [],
+    locations: [
+      { locationId: 'project-source', kind: 'source', path: 'src', required: true, include: ['**/*.ts'], exclude: [] },
+    ],
+    sourcePolicy: {
+      languages: [
+        { languageRefId: 'typescript', language: 'TypeScript', moduleSystem: 'ESM', locationIds: ['project-source'], extensions: ['.ts'] },
+      ],
+    },
+    profileRefs: [],
+    targetRefs: [],
+    projectContracts: [],
+    capabilityRefs: [],
+    assetRefs: [],
+    commands: [],
+    environment: [],
+    instructionRefs: [],
+    ...extra,
+  };
+}
+
+test('首选 kaiwu.project.json：用 S03 加载校验，projectId 取 manifest UUID，metadata 声明上下文路径', async () => {
+  await withTemp(async (dir) => {
+    await mkdir(path.join(dir, 'src'), { recursive: true });
+    await writeFile(path.join(dir, 'kaiwu.project.json'), JSON.stringify(minimalManifest(MODEL_PROJECT_ID, {
+      metadata: { 'kaiwu.product': { maturity: 'prototype', role: '新声明项目', projectContext: 'project-context.json' } },
+    })), 'utf8');
+    await writeFile(path.join(dir, 'project-context.json'), JSON.stringify({ ...baseContext, projectId: MODEL_PROJECT_ID }), 'utf8');
+    // 同时放一份旧 project.config.json：有新声明时不得被读取
+    await writeFile(path.join(dir, 'project.config.json'), JSON.stringify({ id: 'legacy-id', projectContext: 'project-context.json' }), 'utf8');
+    const summary = await inspectProjectContext(dir);
+    assert.equal(summary.ok, true, summary.errors.join('；'));
+    assert.equal(summary.declaration, 'kaiwu.project.json');
+    assert.equal(summary.projectId, MODEL_PROJECT_ID);
+    assert.deepEqual(summary.warnings, []);
+    assert.equal(summary.counts['approved-decision'], 1);
+  });
+});
+
+test('存在无效 kaiwu.project.json 时不回退到旧声明，直接报错', async () => {
+  await withTemp(async (dir) => {
+    await writeFile(path.join(dir, 'kaiwu.project.json'), JSON.stringify({ schema: 'kaiwu.project/1', projectId: 'not-a-uuid' }), 'utf8');
+    await writeProject(dir, { id: 'legacy-id' }, baseContext);
+    const summary = await inspectProjectContext(dir);
+    assert.equal(summary.ok, false);
+    assert.equal(summary.declaration, 'kaiwu.project.json');
+    assert.match(summary.errors.join('；'), /kaiwu\.project\.json 未通过契约校验/);
+  });
+});
+
+test('旧 project.config.json 仅作只读兼容：返回 legacy 声明与迁移 warning', async () => {
+  await withTemp(async (dir) => {
+    await writeProject(dir, { id: 'legacy-id' }, { ...baseContext, projectId: 'legacy-id' });
+    const summary = await inspectProjectContext(dir);
+    assert.equal(summary.ok, true, summary.errors.join('；'));
+    assert.equal(summary.declaration, 'legacy:project.config.json');
+    assert.equal(summary.warnings.length, 1);
+    assert.match(summary.warnings[0] ?? '', /只读兼容/);
   });
 });
