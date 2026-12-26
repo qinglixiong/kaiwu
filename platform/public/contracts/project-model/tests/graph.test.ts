@@ -275,3 +275,43 @@ test('Project analysis does not mutate its input Manifest', () => {
   assert.equal(result.ok, true);
   assert.equal(JSON.stringify(manifest), before);
 });
+
+
+test('Project Graph is deeply immutable and does not retain mutable target aliases', () => {
+  const manifest = projectWith([
+    moduleNode('web', [{
+      id: 'web-remote',
+      target: {
+        kind: 'project-module',
+        projectId: '018f47d2-3a91-7b21-8c45-123456789abc',
+        moduleId: 'remote-core',
+        repository: {
+          canonicalUrl: 'https://github.com/example/remote-core',
+          commit: 'a'.repeat(40),
+        },
+      },
+      kind: 'compile',
+      optional: false,
+      reason: 'Pinned remote module',
+    }]),
+  ]);
+  const result = analyzeProjectManifest(manifest);
+  assert.equal(result.ok, true);
+  if (result.ok) {
+    assert.equal(Object.isFrozen(result.value), true);
+    assert.equal(Object.isFrozen(result.value.nodes), true);
+    assert.equal(Object.isFrozen(result.value.edges), true);
+    assert.equal(Object.isFrozen(result.value.dependencyOrder), true);
+    const graphTarget = result.value.edges[0]?.target;
+    assert.equal(graphTarget?.kind, 'project-module');
+    if (graphTarget?.kind === 'project-module') {
+      assert.equal(Object.isFrozen(graphTarget), true);
+      assert.equal(Object.isFrozen(graphTarget.repository), true);
+      const sourceTarget = manifest.modules[0]?.dependencies[0]?.target;
+      if (sourceTarget?.kind === 'project-module') {
+        sourceTarget.repository.commit = 'b'.repeat(40);
+      }
+      assert.equal(graphTarget.repository.commit, 'a'.repeat(40));
+    }
+  }
+});
