@@ -23,7 +23,7 @@ test('creates a standalone TypeScript-first product with provenance and no unres
     const projectConfig = JSON.parse(await readFile(path.join(out, 'project.config.json'), 'utf8'));
     assert.equal(projectConfig.schema, 'kaiwu.product/2');
     assert.equal(projectConfig.name, 'Sample "Product"');
-    assert.equal(projectConfig.source.language, 'typescript');
+    assert.equal(projectConfig.sourcePolicy.language, 'typescript');
     assert.equal(projectConfig.runtimeTargets[0].runtime, 'node');
     assert.equal(projectConfig.runtimeTargets[0].version, '>=26');
     assert.equal(projectConfig.runtimeTargets[0].entrypoint, 'server.ts');
