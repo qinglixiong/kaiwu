@@ -520,7 +520,7 @@ PR #18 定义 Design Foundations、Theme、Components、Patterns、Shell/Layout�
 - 前端预览是认知参考，前端最终实现由 AI 根据产品需求和真实契约决定；
 - 必须处理 PR #18 中对总体架构文件和索引的并行修改，防止覆盖或重复。
 
-PR #18 当前处于 open draft 且 mergeable=false（本次检索时）；不得假定可直接合并。
+PR #18 当前处于 open draft；最近一次状态检索显示 mergeable=true，但其分支对总体架构文件和索引有并行修改，仍须逐文件审查与整合，不得因 mergeable=true 就直接合并。
 
 ### 10.4 PR #17：自适应项目准入与 kaiwu.product/2
 
