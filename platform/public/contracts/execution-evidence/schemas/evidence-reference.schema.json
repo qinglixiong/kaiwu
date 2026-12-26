@@ -91,7 +91,10 @@
       "then": {
         "required": [
           "testSuiteRef"
-        ]
+        ],
+        "properties": {
+          "testSuiteRef": {}
+        }
       }
     }
   ]
