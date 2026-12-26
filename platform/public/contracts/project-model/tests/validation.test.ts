@@ -36,7 +36,10 @@ test('validateProjectManifest accepts valid Project fixtures', () => {
 
 test('validateProjectManifest rejects invalid structures and returns all stable diagnostics', () => {
   const value = readContractFixture<Record<string, unknown>>(REPO, 'platform/public/contracts/project-model/fixtures/valid/project-minimal.json');
-  const result = validateProjectManifest({ ...value, name: 42, kind: 'invalid-kind', unexpected: true });
+  const invalidValue = { ...value, name: 42, kind: 'invalid-kind', unexpected: true };
+  const result = validateProjectManifest(invalidValue);
+  const repeated = validateProjectManifest(invalidValue);
+  assert.deepEqual(result, repeated);
   assert.equal(result.ok, false);
   if (!result.ok) {
     assert.ok(result.diagnostics.length >= 3);
