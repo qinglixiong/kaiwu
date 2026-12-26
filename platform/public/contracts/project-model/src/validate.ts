@@ -1,14 +1,13 @@
-import fs from 'node:fs';
+import commonSchemaJson from '../schemas/common.schema.json' with { type: 'json' };
+import projectSchemaJson from '../schemas/project.schema.json' with { type: 'json' };
 import type { AnySchema, ErrorObject, ValidateFunction } from 'ajv';
 import type { Diagnostic, Result } from '../../shared/types/index.js';
 import type { ProjectManifest } from '../types/index.js';
 import { createContractAjv } from '../../shared/src/ajv.ts';
 
 const ajv = createContractAjv();
-const commonSchema = JSON.parse(fs.readFileSync(new URL('../schemas/common.schema.json', import.meta.url), 'utf8')) as AnySchema;
-const projectSchema = JSON.parse(fs.readFileSync(new URL('../schemas/project.schema.json', import.meta.url), 'utf8')) as AnySchema;
-ajv.addSchema(commonSchema);
-ajv.addSchema(projectSchema);
+ajv.addSchema(commonSchemaJson as AnySchema);
+ajv.addSchema(projectSchemaJson as AnySchema);
 function requireProjectValidator(): ValidateFunction {
   const validator = ajv.getSchema('urn:kaiwu:schema:project:1');
   if (validator === undefined) throw new Error('Project Model schema registration failed.');
