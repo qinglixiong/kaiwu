@@ -23,7 +23,7 @@ interface TemplateProfile {
   templateVersion: string;
   kinds: string[];
   includeGate: boolean;
-  projectKind: 'application' | 'service' | 'library' | 'cli' | 'other';
+  projectKind: 'application' | 'service' | 'library' | 'cli';
 }
 
 const PROFILES: Record<string, TemplateProfile> = {
@@ -89,7 +89,8 @@ const PROFILES: Record<string, TemplateProfile> = {
     templateVersion: '1.0.0',
     kinds: ['custom'],
     includeGate: true,
-    projectKind: 'other',
+    // `custom` is a template selector, not a Project Model kind; use the generic application kind.
+    projectKind: 'application',
   },
 };
 
