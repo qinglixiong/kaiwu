@@ -39,7 +39,8 @@
       "id_rsa",
       "id_ed25519",
       "credentials.json",
-      "secrets.json"
+      "secrets.json",
+      ".env.*"
     ],
     "privateKeyMarkers": [
       "-----BEGIN PRIVATE KEY-----",
