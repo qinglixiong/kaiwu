@@ -5,7 +5,7 @@
   "kind": "contracts",
   "side": "public",
   "version": "0.1.0",
-  "contractSurface": "schemas/project.schema.json",
+  "contractSurface": "contract.d.ts",
   "publicSurface": [
     "kaiwu.project/1",
     "kaiwu.workspace/1",
