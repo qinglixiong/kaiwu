@@ -38,13 +38,23 @@ interface MaturityInfo {
   declared: boolean;
 }
 
-function registeredProjects(): RegisteredProject[] {
-  if (!fs.existsSync(configPath)) return [];
+const args = process.argv.slice(2);
+const explicitAll = args.includes('--all');
+const argIds = args.filter((a) => a !== '--all');
+
+function registeredProjects(requireConfig: boolean): RegisteredProject[] {
+  if (!fs.existsSync(configPath)) {
+    if (requireConfig) {
+      console.error(`✗ 显式全量检查需要工作区配置：${configPath}。请登记独立产品后重试。`);
+      process.exit(2);
+    }
+    return [];
+  }
   let cfg;
   try {
     cfg = loadConfig(configPath).cfg;
   } catch (error) {
-    console.error(`✗ 工作区配置无效：${configPath}\n${error instanceof Error ? error.message : String(error)}`);
+    console.error(`✗ 工作区配置无效：${configPath}\\n${error instanceof Error ? error.message : String(error)}`);
     process.exit(2);
   }
   return cfg.repositories
@@ -52,8 +62,7 @@ function registeredProjects(): RegisteredProject[] {
     .map((repo) => {
       const dir = repoPath(configPath, repo);
       return { id: repo.id, name: path.basename(dir), dir };
-    })
-    .filter((item) => fs.existsSync(path.join(item.dir, 'check.ts')));
+    });
 }
 
 function readMaturity(dir: string): MaturityInfo {
@@ -77,7 +86,7 @@ function readMaturity(dir: string): MaturityInfo {
   }
 }
 
-const registered = registeredProjects();
+const registered = registeredProjects(explicitAll);
 
 function resolveTarget(arg: string): RegisteredProject | undefined {
   const asPath = path.resolve(arg);
@@ -86,10 +95,6 @@ function resolveTarget(arg: string): RegisteredProject | undefined {
   }
   return registered.find((p) => p.name === arg || p.id === arg);
 }
-
-const args = process.argv.slice(2);
-const explicitAll = args.includes('--all');
-const argIds = args.filter((a) => a !== '--all');
 
 if (!argIds.length && !explicitAll) {
   if (!registered.length) {
@@ -113,9 +118,18 @@ if (unknown.length) {
   process.exit(2);
 }
 const targets: RegisteredProject[] = explicitAll ? registered : resolved.flatMap((r) => (r.project ? [r.project] : []));
+if (explicitAll && !targets.length) {
+  console.error('✗ --all 已明确要求全量检查，但工作区没有登记任何 kind=product 的独立项目。');
+  process.exit(2);
+}
 if (!targets.length) {
   console.log('未登记独立项目；无项目质量门需要执行。');
   process.exit(0);
+}
+const missingChecks = targets.filter((target) => !fs.existsSync(path.join(target.dir, 'check.ts')));
+if (missingChecks.length) {
+  console.error(`✗ 已登记项目缺少自有 check.ts：${missingChecks.map((p) => p.name).join('、')}`);
+  process.exit(2);
 }
 
 const failures: string[] = [];
