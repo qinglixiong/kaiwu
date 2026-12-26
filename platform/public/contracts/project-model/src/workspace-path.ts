@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { isPathWithin, parseProjectRelativePath, toNativePath } from './location-path.ts';
+import { isPathWithin, parseProjectRelativePath } from './location-path.ts';
 
 export type WorkspacePathFailureCode =
   | 'INVALID_WORKSPACE_MEMBER_PATH'
@@ -96,8 +96,3 @@ export async function resolveWorkspaceMemberPath(
   return current;
 }
 
-export function workspaceMemberNativePath(workspaceRoot: string, value: string): string {
-  const parsed = parseProjectRelativePath(value, true);
-  if (parsed === undefined) throw new WorkspacePathFailure('INVALID_WORKSPACE_MEMBER_PATH');
-  return toNativePath(workspaceRoot, parsed.segments);
-}
