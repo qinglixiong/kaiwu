@@ -187,6 +187,14 @@ cacheKey = sha256(
 
 ## 7. 本阶段执行记录
 
+### D-02 诊断归属实施
+
+- Workspace Manifest analyzer 的成员级错误已统一填充对应 `memberId` 到 `subjectRef`，pointer 精确定位到 `/members/<index>/...`。
+- 重复完整 Project member、混合 Project/Package member、重复 Package member、路径不一致、repository pin 冲突和重复 Project path 均定位到具体成员。
+- Workspace Resolver 对共享 Project root 的路径/Manifest 读取错误按成员逐条报告；Package 缺失、Project identity mismatch 和 member repository pin 校验也指向准确 member。
+- Project Manifest 自身的结构/语义错误及 Workspace reverse-reference 错误仍以 `projectId` 为 subjectRef；不修改 Shared Diagnostic Schema。
+- 新增断言覆盖 pointer、subjectRef 和多 Package member 的诊断顺序；当前验证通过 275 项测试、L1 10/10。
+
 ### D-01 嵌套 Project 隔离实施
 
 - 已新增 `ProjectLocationResolutionOptions.excludedProjectRoots` 可选参数，保持原三参数调用行为不变。
