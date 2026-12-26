@@ -2,11 +2,11 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {
   analyzeWorkspaceManifest,
+  generateUuidV7,
   loadProjectManifest,
   parseWorkspaceManifest,
   validateWorkspaceManifest,
 } from '../../../platform/public/contracts/project-model/src/index.ts';
-import { generateUuidV7 } from '../../../platform/public/contracts/project-model/src/identity.ts';
 import type { ProjectManifest, WorkspaceManifest } from '../../../platform/public/contracts/project-model/types/index.ts';
 import { gitTopLevel } from './git.ts';
 import { conflictError, failure, isErrno } from './errors.ts';

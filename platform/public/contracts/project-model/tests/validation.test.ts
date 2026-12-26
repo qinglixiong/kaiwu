@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseProjectManifest } from '../src/parse.ts';
-import { validateProjectManifest } from '../src/validate.ts';
+import { parseProjectManifest } from '../src/core/parse.ts';
+import { validateProjectManifest } from '../src/core/validate.ts';
 import { readContractFixture } from '../../test-utils/registry.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));

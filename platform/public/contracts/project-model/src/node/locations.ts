@@ -1,10 +1,10 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { Diagnostic, Result } from '../../shared/types/index.js';
-import type { ProjectManifest } from '../types/index.js';
-import { validateProjectManifest } from './core/validate.ts';
-import { validateProjectReferences } from './core/semantic.ts';
-import { compilePortableGlob, type PortableGlob } from './core/location-glob.ts';
+import type { Diagnostic, Result } from '../../../shared/types/index.js';
+import type { ProjectManifest } from '../../types/index.js';
+import { validateProjectManifest } from '../core/validate.ts';
+import { validateProjectReferences } from '../core/semantic.ts';
+import { compilePortableGlob, type PortableGlob } from '../core/location-glob.ts';
 import {
   walkProjectLocation,
   type LocationWalkBudget,
@@ -12,7 +12,7 @@ import {
   type ResolvedLocation,
 } from './location-walk.ts';
 import { isPathWithin, parseProjectRelativePath } from './location-path.ts';
-import { createBudgetUsage, isBudgetUsageValid, type BudgetUsage } from './core/budget.ts';
+import { createBudgetUsage, isBudgetUsageValid, type BudgetUsage } from '../core/budget.ts';
 import { resolveSourcePolicy, validateModuleEntrypoints, type ResolvedSourceFile } from './source-policy.ts';
 
 export type LocationResolutionBudget = LocationWalkBudget;

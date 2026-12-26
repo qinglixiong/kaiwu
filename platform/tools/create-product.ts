@@ -8,8 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { lstat, mkdir, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { generateUuidV7 } from '../public/contracts/project-model/src/identity.ts';
-import { validateProjectManifest } from '../public/contracts/project-model/src/validate.ts';
+import { generateUuidV7, validateProjectManifest } from '../public/contracts/project-model/src/index.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '../..');

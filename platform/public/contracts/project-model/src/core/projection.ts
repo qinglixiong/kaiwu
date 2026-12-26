@@ -2,7 +2,7 @@ import type { Diagnostic, Result } from '../../../shared/types/index.js';
 import type { ProjectManifest } from '../../types/index.js';
 import { analyzeProjectManifest } from './analyze.ts';
 import type { ProjectGraph } from './graph.ts';
-import type { ResolvedLocations } from '../locations.ts';
+import type { ResolvedLocations } from '../node/locations.ts';
 
 export interface ProjectProjectionOptions {
   /** Source label recorded in provenance; defaults to the Project Manifest file name. */

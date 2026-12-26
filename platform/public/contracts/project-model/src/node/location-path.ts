@@ -1,7 +1,7 @@
 import path from 'node:path';
-import { caseFoldPathSegment, parseProjectRelativePath } from './core/location-path.ts';
+import { caseFoldPathSegment, parseProjectRelativePath } from '../core/location-path.ts';
 
-export type { ParsedProjectPath } from './core/location-path.ts';
+export type { ParsedProjectPath } from '../core/location-path.ts';
 export { caseFoldPathSegment, parseProjectRelativePath };
 
 export function toNativePath(root: string, segments: readonly string[]): string {

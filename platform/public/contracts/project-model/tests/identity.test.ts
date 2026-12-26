@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { generateUuidV7 } from '../src/identity.ts';
-import { validateProjectManifest } from '../src/validate.ts';
-import { validateWorkspaceManifest } from '../src/workspace-manifest.ts';
+import { generateUuidV7 } from '../src/node/identity.ts';
+import { validateProjectManifest } from '../src/core/validate.ts';
+import { validateWorkspaceManifest } from '../src/core/workspace-manifest.ts';
 
 const UUID_V7_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 

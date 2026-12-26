@@ -6,8 +6,7 @@ import {
   listProductProfiles,
 } from '../../../platform/tools/create-product.ts';
 import type { CreateProductResult, ProductProfileInfo } from '../../../platform/tools/create-product.ts';
-import { loadProjectManifest, validateProjectManifest } from '../../../platform/public/contracts/project-model/src/index.ts';
-import { generateUuidV7 } from '../../../platform/public/contracts/project-model/src/identity.ts';
+import { generateUuidV7, loadProjectManifest, validateProjectManifest } from '../../../platform/public/contracts/project-model/src/index.ts';
 import { ManagerError, conflictError, failure, isErrno, usageError } from './errors.ts';
 import { gitInit, gitTopLevel, verifyGitRoot } from './git.ts';
 import {

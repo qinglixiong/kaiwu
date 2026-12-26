@@ -6,10 +6,7 @@ import { mkdir, mkdtemp, readFile, rename, rm, symlink, writeFile } from 'node:f
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadProjectManifest } from '../../../platform/public/contracts/project-model/src/index.ts';
-import { resolveProjectLocations } from '../../../platform/public/contracts/project-model/src/locations.ts';
-import { createBudgetUsage } from '../../../platform/public/contracts/project-model/src/budget.ts';
-import { generateUuidV7 } from '../../../platform/public/contracts/project-model/src/identity.ts';
+import { createBudgetUsage, generateUuidV7, loadProjectManifest, resolveProjectLocations } from '../../../platform/public/contracts/project-model/src/index.ts';
 import { discoverProjects } from '../manager/discovery.ts';
 import { ManagerError } from '../manager/errors.ts';
 import {

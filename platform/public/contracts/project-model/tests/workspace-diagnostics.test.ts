@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import type { Diagnostic } from '../../shared/types/index.js';
 import type { ProjectManifest, WorkspaceManifest } from '../types/index.js';
 import { readContractFixture } from '../../test-utils/registry.ts';
-import { resolveWorkspace, type WorkspaceResolutionBudget } from '../src/workspace-resolver.ts';
+import { resolveWorkspace, type WorkspaceResolutionBudget } from '../src/node/workspace-resolver.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '../../../../../');

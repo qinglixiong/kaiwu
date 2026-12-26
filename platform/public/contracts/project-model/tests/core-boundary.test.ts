@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -89,20 +89,23 @@ test('gate CLI reports clean core with exit 0 and rejects an injected bad root w
   }
 });
 
-test('old project-model entry stays compatible while core entry stays runtime-neutral', async () => {
-  const legacy = await import('../src/index.ts');
+test('public entry exports core and Node APIs while core entry stays runtime-neutral', async () => {
+  const publicEntry = await import('../src/index.ts');
   const core = await import('../src/core/index.ts');
-  const shim = await import('../src/validate.ts');
 
   for (const name of ['parseProjectManifest', 'validateProjectManifest', 'analyzeProjectManifest']) {
-    assert.equal(typeof (legacy as Record<string, unknown>)[name], 'function', 'legacy export ' + name);
-    assert.equal((legacy as Record<string, unknown>)[name], (core as Record<string, unknown>)[name], 'legacy reuses core ' + name);
+    assert.equal(typeof (publicEntry as Record<string, unknown>)[name], 'function', 'public export ' + name);
+    assert.equal((publicEntry as Record<string, unknown>)[name], (core as Record<string, unknown>)[name], 'public entry reuses core ' + name);
   }
-  assert.equal(shim.validateProjectManifest, core.validateProjectManifest);
-  assert.equal(typeof legacy.loadProjectManifest, 'function');
-  assert.equal(typeof legacy.resolveProjectLocations, 'function');
-  assert.equal(typeof legacy.resolveWorkspace, 'function');
+  assert.equal(typeof publicEntry.loadProjectManifest, 'function');
+  assert.equal(typeof publicEntry.resolveProjectLocations, 'function');
+  assert.equal(typeof publicEntry.resolveWorkspace, 'function');
   assert.equal('loadProjectManifest' in core, false, 'Node loader must not leak into core');
   assert.equal('resolveProjectLocations' in core, false, 'Node location resolver must not leak into core');
   assert.equal('resolveWorkspace' in core, false, 'Node workspace resolver must not leak into core');
+
+  // No compatibility layer: pure modules live only under src/core/, never as root-level re-export shims.
+  for (const removed of ['analyze.ts', 'budget.ts', 'capability-links.ts', 'graph.ts', 'location-glob.ts', 'parse.ts', 'projection.ts', 'semantic.ts', 'validate.ts', 'workspace-graph.ts', 'workspace-manifest.ts']) {
+    assert.equal(existsSync(path.join(PACKAGE_ROOT, 'src', removed)), false, 'compatibility shim must not exist: ' + removed);
+  }
 });

@@ -1,9 +1,9 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { Diagnostic } from '../../shared/types/index.js';
-import type { ProjectManifest } from '../types/index.js';
-import { canConsumeBudget, consumeBudget, type BudgetUsage, type LocationResolutionBudget } from './core/budget.ts';
-import { matchesLocationPatterns, type PortableGlob } from './core/location-glob.ts';
+import type { Diagnostic } from '../../../shared/types/index.js';
+import type { ProjectManifest } from '../../types/index.js';
+import { canConsumeBudget, consumeBudget, type BudgetUsage, type LocationResolutionBudget } from '../core/budget.ts';
+import { matchesLocationPatterns, type PortableGlob } from '../core/location-glob.ts';
 import {
   caseFoldPathSegment,
   isPathWithin,

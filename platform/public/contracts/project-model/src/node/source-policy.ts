@@ -1,7 +1,7 @@
 import path from 'node:path';
-import type { Diagnostic } from '../../shared/types/index.js';
-import type { ProjectManifest } from '../types/index.js';
-import { compilePortableGlob, matchesLocationPatterns, type PortableGlob } from './core/location-glob.ts';
+import type { Diagnostic } from '../../../shared/types/index.js';
+import type { ProjectManifest } from '../../types/index.js';
+import { compilePortableGlob, matchesLocationPatterns, type PortableGlob } from '../core/location-glob.ts';
 import type { ResolvedLocation } from './location-walk.ts';
 import { parseProjectRelativePath } from './location-path.ts';
 

@@ -8,7 +8,7 @@ import {
   analyzeWorkspaceManifest,
   parseWorkspaceManifest,
   validateWorkspaceManifest,
-} from '../src/workspace-manifest.ts';
+} from '../src/core/workspace-manifest.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '../../../../../');

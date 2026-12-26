@@ -14,9 +14,9 @@ import {
   isBudgetUsageValid,
   isResolutionBudgetValid,
   type ResolutionBudget,
-} from '../src/budget.ts';
-import { resolveProjectLocations, type LocationResolutionBudget } from '../src/locations.ts';
-import { resolveWorkspace, type WorkspaceResolutionBudget } from '../src/workspace-resolver.ts';
+} from '../src/core/budget.ts';
+import { resolveProjectLocations, type LocationResolutionBudget } from '../src/node/locations.ts';
+import { resolveWorkspace, type WorkspaceResolutionBudget } from '../src/node/workspace-resolver.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '../../../../../');

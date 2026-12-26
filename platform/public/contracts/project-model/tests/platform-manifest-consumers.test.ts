@@ -6,9 +6,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { ProjectManifest } from '../types/index.js';
 import { readContractFixture } from '../../test-utils/registry.ts';
-import { loadProjectManifest } from '../src/load.ts';
-import { analyzeProjectManifest } from '../src/analyze.ts';
-import { resolveProjectLocations, type LocationResolutionBudget } from '../src/locations.ts';
+import { loadProjectManifest } from '../src/node/load.ts';
+import { analyzeProjectManifest } from '../src/core/analyze.ts';
+import { resolveProjectLocations, type LocationResolutionBudget } from '../src/node/locations.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '../../../../../');

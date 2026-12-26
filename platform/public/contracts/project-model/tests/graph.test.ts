@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { ProjectManifest } from '../types/index.js';
 import { readContractFixture } from '../../test-utils/registry.ts';
-import { analyzeProjectManifest } from '../src/analyze.ts';
+import { analyzeProjectManifest } from '../src/core/analyze.ts';
 
 type Dependency = ProjectManifest['modules'][number]['dependencies'][number];
 

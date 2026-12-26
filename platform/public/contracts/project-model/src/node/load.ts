@@ -1,9 +1,9 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { Diagnostic, Result } from '../../shared/types/index.js';
-import type { ProjectManifest } from '../types/index.js';
-import { parseProjectManifest } from './core/parse.ts';
-import { validateProjectManifest } from './core/validate.ts';
+import type { Diagnostic, Result } from '../../../shared/types/index.js';
+import type { ProjectManifest } from '../../types/index.js';
+import { parseProjectManifest } from '../core/parse.ts';
+import { validateProjectManifest } from '../core/validate.ts';
 
 function failure<T>(code: string, message: string): Result<T> {
   const diagnostic: Diagnostic = { code, severity: 'error', message };

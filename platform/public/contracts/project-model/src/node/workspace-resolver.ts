@@ -1,22 +1,22 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { Diagnostic, Result } from '../../shared/types/index.js';
-import type { ProjectManifest, WorkspaceManifest } from '../types/index.js';
-import { analyzeProjectManifest } from './core/analyze.ts';
-import { parseProjectManifest } from './core/parse.ts';
-import { validateProjectManifest } from './core/validate.ts';
+import type { Diagnostic, Result } from '../../../shared/types/index.js';
+import type { ProjectManifest, WorkspaceManifest } from '../../types/index.js';
+import { analyzeProjectManifest } from '../core/analyze.ts';
+import { parseProjectManifest } from '../core/parse.ts';
+import { validateProjectManifest } from '../core/validate.ts';
 import {
   analyzeWorkspaceManifest,
   parseWorkspaceManifest,
   validateWorkspaceManifest,
   type WorkspaceProjectMembership,
-} from './core/workspace-manifest.ts';
+} from '../core/workspace-manifest.ts';
 import {
   resolveWorkspaceMemberPath,
   WorkspacePathFailure,
 } from './workspace-path.ts';
-import { buildWorkspaceGraph, type WorkspaceGraph } from './core/workspace-graph.ts';
-import type { ProjectGraph } from './core/graph.ts';
+import { buildWorkspaceGraph, type WorkspaceGraph } from '../core/workspace-graph.ts';
+import type { ProjectGraph } from '../core/graph.ts';
 import { isPathWithin } from './location-path.ts';
 import {
   consumeBudget,
@@ -24,9 +24,9 @@ import {
   isBudgetUsageValid,
   type BudgetUsage,
   type WorkspaceResolutionBudget,
-} from './core/budget.ts';
+} from '../core/budget.ts';
 
-export type { WorkspaceResolutionBudget } from './core/budget.ts';
+export type { WorkspaceResolutionBudget } from '../core/budget.ts';
 
 export interface ResolvedWorkspaceMember {
   readonly memberId: string;

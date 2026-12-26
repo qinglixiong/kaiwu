@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { ProjectManifest } from '../types/index.js';
 import { readContractFixture } from '../../test-utils/registry.ts';
-import { validateProjectReferences } from '../src/semantic.ts';
+import { validateProjectReferences } from '../src/core/semantic.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '../../../../../');

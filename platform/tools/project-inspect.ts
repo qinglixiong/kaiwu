@@ -15,10 +15,12 @@
  * 退出码：0 = 无 error 级诊断；1 = 存在 error 级诊断或读取失败；2 = 参数错误。
  */
 import path from 'node:path';
-import { loadProjectManifest } from '../public/contracts/project-model/src/load.ts';
-import { analyzeProjectManifest } from '../public/contracts/project-model/src/analyze.ts';
-import { resolveProjectLocations } from '../public/contracts/project-model/src/locations.ts';
-import { createBudgetUsage } from '../public/contracts/project-model/src/budget.ts';
+import {
+  analyzeProjectManifest,
+  createBudgetUsage,
+  loadProjectManifest,
+  resolveProjectLocations,
+} from '../public/contracts/project-model/src/index.ts';
 import type { Diagnostic } from '../public/contracts/shared/types/index.ts';
 
 /** 只读巡检使用的固定预算：显式、有限，与产品构建无关。 */

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { compilePortableGlob, matchesLocationPatterns } from '../src/location-glob.ts';
+import { compilePortableGlob, matchesLocationPatterns } from '../src/core/location-glob.ts';
 
 test('portable glob supports literals, star, question mark, globstar and root-level globstar matches', () => {
   const cases: Array<[string, string, boolean]> = [

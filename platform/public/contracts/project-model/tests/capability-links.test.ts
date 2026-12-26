@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { CapabilityContract } from '../../capability-contract/types/index.js';
-import { validateProjectCapabilityLinks } from '../src/capability-links.ts';
+import { validateProjectCapabilityLinks } from '../src/core/capability-links.ts';
 import type { ProjectManifest } from '../types/index.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));

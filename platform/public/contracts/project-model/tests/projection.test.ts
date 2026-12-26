@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { ProjectManifest } from '../types/index.js';
-import { projectEngineeringFacts } from '../src/projection.ts';
-import type { ResolvedLocations } from '../src/locations.ts';
+import { projectEngineeringFacts } from '../src/core/projection.ts';
+import type { ResolvedLocations } from '../src/node/locations.ts';
 
 function projectId(suffix: string): string {
   return ['018f0000', '0000', '7000', '8000', suffix.padStart(12, '0')].join('-');

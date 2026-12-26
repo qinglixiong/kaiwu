@@ -159,7 +159,7 @@ test('refuses a parent symlink that resolves inside the platform repository', as
   });
 });
 test('writes a valid kaiwu.project/1 manifest with stable projectId and optional workspaceRef', async () => {
-  const { loadProjectManifest } = await import('../../public/contracts/project-model/src/load.ts');
+  const { loadProjectManifest } = await import('../../public/contracts/project-model/src/index.ts');
   await withTempParent(async (parent) => {
     const projectId = ['0193a0b7', '4c21', '7000', '8000', '0000000000c1'].join('-');
     const workspaceId = ['0193a0b7', '4c21', '7000', '8000', '0000000000c2'].join('-');
