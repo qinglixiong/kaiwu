@@ -18,6 +18,13 @@ Authoritative S03 Project and Workspace engineering declarations. This package d
 - No legacy schema reader, dual-write path, or compatibility alias is provided.
 
 
+## Core / loader layering
+
+- `src/core/**` 是 runtime-neutral 子路径：Manifest 解析、Schema 校验、语义分析、依赖图、Workspace 成员图、能力链接校验、工程事实投影、预算与 portable glob/路径校验，全部不导入 `node:*` 或 Node 内置模块；新消费者应优先从 `src/core/index.ts` 导入。
+- Node I/O 加载器保留在 `src/` 外层：`load.ts`、`locations.ts`、`location-walk.ts`、`workspace-path.ts`、`workspace-resolver.ts`、`source-policy.ts`、`identity.ts`、`location-path.ts`（仅 `toNativePath`/`isPathWithin` 使用 `node:path`）。
+- `src/index.ts` 与原有 `src/<module>.ts` 路径继续兼容导出，不破坏既有消费者与测试。
+- 导入门禁：`node platform/public/contracts/project-model/scripts/check-core-imports.ts [--root <dir>] [--json]` 扫描 `src/core/**` 的静态导入/再导出、动态 `import()` 与 `require()`，发现 `node:*` 或 Node 内置模块即退出 1；测试见 `tests/core-boundary.test.ts`。
+
 ## Runtime API
 
 `src/index.ts` exports the S03 Project Manifest entry points:

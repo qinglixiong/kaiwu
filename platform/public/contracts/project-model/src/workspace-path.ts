@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { consumeBudget, type BudgetUsage } from './budget.ts';
+import { consumeBudget, type BudgetUsage } from './core/budget.ts';
 import { isPathWithin, parseProjectRelativePath } from './location-path.ts';
 
 export type WorkspacePathFailureCode =
