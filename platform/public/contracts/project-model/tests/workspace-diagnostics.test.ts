@@ -17,7 +17,7 @@ const budget: WorkspaceResolutionBudget = {
   maxMembers: 32,
   maxProjects: 16,
   maxPathEntries: 1000,
-  maxTotalManifestBytes: 1_000_000,
+  maxManifestBytes: 1_000_000,
 };
 
 function makeProjectId(prefix: string, suffix: string): string {
