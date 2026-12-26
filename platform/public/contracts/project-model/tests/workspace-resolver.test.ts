@@ -1,0 +1,269 @@
+import test from 'node:test';
+import type { TestContext } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type { ProjectManifest, WorkspaceManifest } from '../types/index.js';
+import { readContractFixture } from '../../test-utils/registry.ts';
+import { resolveWorkspace, type WorkspaceResolutionBudget } from '../src/workspace-resolver.ts';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const REPO = path.resolve(HERE, '../../../../../');
+const budget: WorkspaceResolutionBudget = {
+  maxMembers: 32,
+  maxProjects: 16,
+  maxPathEntries: 1000,
+  maxTotalManifestBytes: 1_000_000,
+};
+
+function workspace(): WorkspaceManifest {
+  return readContractFixture<WorkspaceManifest>(
+    REPO,
+    'platform/public/contracts/project-model/fixtures/valid/workspace-monorepo.json',
+  );
+}
+
+function project(projectId = workspace().members[0]!.ref.projectId): ProjectManifest {
+  const value = readContractFixture<ProjectManifest>(
+    REPO,
+    'platform/public/contracts/project-model/fixtures/valid/project-minimal.json',
+  );
+  return { ...value, projectId };
+}
+
+async function createRoot(t: TestContext): Promise<string> {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'kaiwu-workspace-'));
+  t.after(async () => fs.rm(root, { recursive: true, force: true }));
+  return root;
+}
+
+async function writeJson(file: string, value: unknown): Promise<void> {
+  await fs.mkdir(path.dirname(file), { recursive: true });
+  await fs.writeFile(file, JSON.stringify(value), 'utf8');
+}
+
+test('resolver loads one Project at Workspace root and returns immutable deterministic records', async (t) => {
+  const root = await createRoot(t);
+  const manifest = workspace();
+  await writeJson(path.join(root, 'kaiwu.workspace.json'), manifest);
+  await writeJson(path.join(root, 'kaiwu.project.json'), project());
+  const result = await resolveWorkspace(root, budget);
+  assert.equal(result.ok, true);
+  if (result.ok) {
+    assert.equal(result.value.projects.length, 1);
+    assert.equal(result.value.members.length, 1);
+    assert.equal(result.value.projects[0]?.rootRelativePath, '.');
+    assert.equal(result.value.graph.modules.length, 0);
+    assert.equal(Object.isFrozen(result.value), true);
+    assert.equal(Object.isFrozen(result.value.projects[0]?.manifest), true);
+  }
+});
+
+test('resolver loads nested Projects once and resolves Workspace project-module dependencies', async (t) => {
+  const root = await createRoot(t);
+  const ws = workspace();
+  const firstId = ws.members[0]!.ref.projectId;
+  const secondId = '018f0000-0000-7000-8000-000000000002';
+  const commit = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+  const url = 'https://github.com/acme/api';
+  ws.members = [
+    { memberId: 'app', ref: { kind: 'project', projectId: firstId }, path: 'apps/web' },
+    { memberId: 'api', ref: { kind: 'project', projectId: secondId, repository: { canonicalUrl: url, commit } }, path: 'services/api' },
+  ];
+  const app = project(firstId);
+  const api = project(secondId);
+  api.repository = { provider: 'github', canonicalUrl: url, observedCommit: commit };
+  app.modules = [{
+    moduleId: 'web',
+    name: 'Web',
+    kind: 'application',
+    responsibility: 'Web frontend',
+    locationIds: [],
+    entrypoints: [],
+    publicExports: [],
+    publicInterfaces: [],
+    dependencies: [{
+      id: 'web-api',
+      target: { kind: 'project-module', projectId: secondId, moduleId: 'api', repository: { canonicalUrl: url, commit } },
+      kind: 'compile',
+      optional: false,
+      reason: 'Uses API module',
+    }],
+    projectContractRefs: [],
+    provides: [],
+    consumes: [],
+    targetRefIds: [],
+    tags: [],
+  }];
+  api.modules = [{
+    moduleId: 'api',
+    name: 'API',
+    kind: 'service',
+    responsibility: 'API service',
+    locationIds: [],
+    entrypoints: [],
+    publicExports: [],
+    publicInterfaces: [],
+    dependencies: [],
+    projectContractRefs: [],
+    provides: [],
+    consumes: [],
+    targetRefIds: [],
+    tags: [],
+  }];
+  await writeJson(path.join(root, 'kaiwu.workspace.json'), ws);
+  await writeJson(path.join(root, 'apps/web/kaiwu.project.json'), app);
+  await writeJson(path.join(root, 'services/api/kaiwu.project.json'), api);
+
+  const result = await resolveWorkspace(root, budget);
+  assert.equal(result.ok, true);
+  if (result.ok) {
+    assert.equal(result.value.projects.length, 2);
+    assert.deepEqual(result.value.graph.providerFirstOrder, [
+      { projectId: secondId, moduleId: 'api' },
+      { projectId: firstId, moduleId: 'web' },
+    ]);
+    assert.equal(result.value.graph.edges[0]?.resolution, 'workspace-module');
+  }
+});
+
+test('resolver validates package members against the owning Project while path remains Project root', async (t) => {
+  const root = await createRoot(t);
+  const ws = workspace();
+  const projectId = ws.members[0]!.ref.projectId;
+  ws.members = [{
+    memberId: 'core-package',
+    ref: { kind: 'engineering-package', projectId, packageId: 'core' },
+    path: 'projects/owner',
+  }];
+  const manifest = project(projectId);
+  manifest.packages = [{
+    packageId: 'core',
+    name: 'Core',
+    kind: 'library',
+    moduleIds: ['core-module'],
+    projectContractRefs: [],
+  }];
+  manifest.modules = [{
+    moduleId: 'core-module',
+    name: 'Core',
+    kind: 'library',
+    responsibility: 'Core library',
+    locationIds: [],
+    entrypoints: [],
+    publicExports: [],
+    publicInterfaces: [],
+    dependencies: [],
+    projectContractRefs: [],
+    provides: [],
+    consumes: [],
+    targetRefIds: [],
+    tags: [],
+  }];
+  await writeJson(path.join(root, 'kaiwu.workspace.json'), ws);
+  await writeJson(path.join(root, 'projects/owner/kaiwu.project.json'), manifest);
+  const result = await resolveWorkspace(root, budget);
+  assert.equal(result.ok, true);
+  if (result.ok) {
+    assert.equal(result.value.members[0]?.packageId, 'core');
+    assert.equal(result.value.members[0]?.projectRootRelativePath, 'projects/owner');
+  }
+});
+
+test('resolver rejects Workspace member paths that escape through symlinks', { skip: process.platform === 'win32' }, async (t) => {
+  const root = await createRoot(t);
+  const outside = await fs.mkdtemp(path.join(os.tmpdir(), 'kaiwu-outside-'));
+  t.after(async () => fs.rm(outside, { recursive: true, force: true }));
+  const ws = workspace();
+  ws.members[0]!.path = 'external';
+  await fs.symlink(outside, path.join(root, 'external'));
+  await writeJson(path.join(root, 'kaiwu.workspace.json'), ws);
+  const result = await resolveWorkspace(root, budget);
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.ok(result.diagnostics.some((item) => item.code === 'WORKSPACE_MEMBER_PATH_ESCAPE'));
+});
+
+test('resolver rejects two Project identities that alias the same real directory', { skip: process.platform === 'win32' }, async (t) => {
+  const root = await createRoot(t);
+  const ws = workspace();
+  ws.members = [
+    { memberId: 'root', ref: { kind: 'project', projectId: ws.members[0]!.ref.projectId }, path: '.' },
+    { memberId: 'alias', ref: { kind: 'project', projectId: '018f0000-0000-7000-8000-000000000002' }, path: 'alias' },
+  ];
+  await fs.symlink(root, path.join(root, 'alias'));
+  await writeJson(path.join(root, 'kaiwu.workspace.json'), ws);
+  await writeJson(path.join(root, 'kaiwu.project.json'), project());
+  const result = await resolveWorkspace(root, budget);
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.ok(result.diagnostics.some((item) => item.code === 'WORKSPACE_PROJECT_ROOT_ALIAS'));
+});
+
+test('resolver rejects a Project identity mismatch and never returns partial values', async (t) => {
+  const root = await createRoot(t);
+  const ws = workspace();
+  await writeJson(path.join(root, 'kaiwu.workspace.json'), ws);
+  await writeJson(path.join(root, 'kaiwu.project.json'), project('018f0000-0000-7000-8000-000000000002'));
+  const result = await resolveWorkspace(root, budget);
+  assert.equal(result.ok, false);
+  if (!result.ok) {
+    assert.ok(result.diagnostics.some((item) => item.code === 'WORKSPACE_PROJECT_ID_MISMATCH'));
+    assert.equal('value' in result, false);
+  }
+});
+
+test('resolver enforces member, project, path-entry and total manifest byte budgets', async (t) => {
+  const root = await createRoot(t);
+  const ws = workspace();
+  await writeJson(path.join(root, 'kaiwu.workspace.json'), ws);
+  await writeJson(path.join(root, 'kaiwu.project.json'), project());
+  const result = await resolveWorkspace(root, {
+    ...budget,
+    maxMembers: 1,
+    maxProjects: 1,
+    maxPathEntries: 1,
+    maxTotalManifestBytes: 10,
+  });
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.ok(result.diagnostics.some((item) => item.code === 'WORKSPACE_RESOLUTION_BUDGET_EXCEEDED'));
+});
+
+test('resolver preserves external Project dependencies without network access', async (t) => {
+  const root = await createRoot(t);
+  const ws = workspace();
+  const localId = ws.members[0]!.ref.projectId;
+  const manifest = project(localId);
+  manifest.modules = [{
+    moduleId: 'app',
+    name: 'App',
+    kind: 'application',
+    responsibility: 'Application',
+    locationIds: [],
+    entrypoints: [],
+    publicExports: [],
+    publicInterfaces: [],
+    dependencies: [{
+      id: 'external-lib',
+      target: {
+        kind: 'project-module',
+        projectId: '018f0000-0000-7000-8000-000000000003',
+        moduleId: 'lib',
+        repository: { canonicalUrl: 'https://github.com/acme/lib', commit: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb' },
+      },
+      kind: 'runtime',
+      optional: false,
+      reason: 'External project',
+    }],
+    projectContractRefs: [],
+    provides: [],
+    consumes: [],
+    targetRefIds: [],
+    tags: [],
+  }];
+  await writeJson(path.join(root, 'kaiwu.workspace.json'), ws);
+  await writeJson(path.join(root, 'kaiwu.project.json'), manifest);
+  const result = await resolveWorkspace(root, budget);
+  assert.equal(result.ok, true);
+  if (result.ok) assert.equal(result.value.graph.edges[0]?.resolution, 'external-project');
+});
