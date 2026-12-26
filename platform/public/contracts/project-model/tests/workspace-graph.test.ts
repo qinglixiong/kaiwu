@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import type { ProjectManifest } from '../types/index.js';
 import { buildWorkspaceGraph } from '../src/workspace-graph.ts';
 
-function projectId(prefix: string, suffix: string): string {
+function makeProjectId(prefix: string, suffix: string): string {
   return [prefix, '0000', '7000', '8000', suffix.padStart(12, '0')].join('-');
 }
 
@@ -67,8 +67,8 @@ function crossDependency(
 }
 
 test('Workspace graph resolves cross-Project dependencies and orders providers first', () => {
-  const consumer = project(projectId('018f0000', '1'), 'web');
-  const provider = project(projectId('018f0000', '2'), 'api');
+  const consumer = project(makeProjectId('018f0000', '1'), 'web');
+  const provider = project(makeProjectId('018f0000', '2'), 'api');
   consumer.modules[0]!.dependencies = [crossDependency(provider.projectId, 'api', 'web-api')];
   const result = buildWorkspaceGraph([consumer, provider]);
   assert.equal(result.ok, true);
@@ -82,16 +82,16 @@ test('Workspace graph resolves cross-Project dependencies and orders providers f
 });
 
 test('Workspace graph keeps out-of-Workspace project references external', () => {
-  const consumer = project(projectId('018f0000', '1'), 'web');
-  consumer.modules[0]!.dependencies = [crossDependency(projectId('018f0000', '3'), 'lib', 'external-lib')];
+  const consumer = project(makeProjectId('018f0000', '1'), 'web');
+  consumer.modules[0]!.dependencies = [crossDependency(makeProjectId('018f0000', '3'), 'lib', 'external-lib')];
   const result = buildWorkspaceGraph([consumer]);
   assert.equal(result.ok, true);
   if (result.ok) assert.equal(result.value.edges[0]?.resolution, 'external-project');
 });
 
 test('Workspace graph rejects an in-Workspace target with an unknown Module', () => {
-  const consumer = project(projectId('018f0000', '1'), 'web');
-  const provider = project(projectId('018f0000', '2'), 'api');
+  const consumer = project(makeProjectId('018f0000', '1'), 'web');
+  const provider = project(makeProjectId('018f0000', '2'), 'api');
   consumer.modules[0]!.dependencies = [crossDependency(provider.projectId, 'missing', 'missing-edge')];
   const result = buildWorkspaceGraph([consumer, provider]);
   assert.equal(result.ok, false);
@@ -99,8 +99,8 @@ test('Workspace graph rejects an in-Workspace target with an unknown Module', ()
 });
 
 test('Workspace graph detects required cross-Project cycles', () => {
-  const first = project(projectId('018f0000', '1'), 'first');
-  const second = project(projectId('018f0000', '2'), 'second');
+  const first = project(makeProjectId('018f0000', '1'), 'first');
+  const second = project(makeProjectId('018f0000', '2'), 'second');
   first.modules[0]!.dependencies = [crossDependency(second.projectId, 'second', 'first-second')];
   second.modules[0]!.dependencies = [crossDependency(first.projectId, 'first', 'second-first')];
   const result = buildWorkspaceGraph([first, second]);
@@ -109,8 +109,8 @@ test('Workspace graph detects required cross-Project cycles', () => {
 });
 
 test('Workspace graph warns on optional-only cycles and excludes test/peer/data-flow edges from build order', () => {
-  const first = project(projectId('018f0000', '1'), 'first');
-  const second = project(projectId('018f0000', '2'), 'second');
+  const first = project(makeProjectId('018f0000', '1'), 'first');
+  const second = project(makeProjectId('018f0000', '2'), 'second');
   first.modules[0]!.dependencies = [crossDependency(second.projectId, 'second', 'first-second', true)];
   second.modules[0]!.dependencies = [crossDependency(first.projectId, 'first', 'second-first', true)];
   const result = buildWorkspaceGraph([first, second]);
