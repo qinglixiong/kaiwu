@@ -1,5 +1,2 @@
-import type { FromSchema } from 'json-schema-to-ts';
-import { ProjectModelCommonSchema, ProjectSchema, WorkspaceSchema } from './schema-literals.generated.ts';
-
-export type ProjectManifest = FromSchema<typeof ProjectSchema, { references: [typeof ProjectModelCommonSchema] }>;
-export type WorkspaceManifest = FromSchema<typeof WorkspaceSchema, { references: [typeof ProjectModelCommonSchema] }>;
+/** Public project and workspace types inferred from the normative JSON Schemas. */
+export type { Project as ProjectManifest, Workspace as WorkspaceManifest } from './schema-literals.generated.js';
