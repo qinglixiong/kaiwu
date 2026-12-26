@@ -1,20 +1,43 @@
 {
-  "schema": "kaiwu.product/1",
+  "schema": "kaiwu.product/2",
   "id": "{{id}}",
   "name": "{{title}}",
   "kind": "node-service",
-  "runtime": {
-    "target": "node",
-    "module": "esm",
-    "minimumVersion": "26"
-  },
-  "source": {
+  "runtimeTargets": [
+    {
+      "runtime": "node",
+      "version": ">=26",
+      "entrypoint": "server.ts"
+    }
+  ],
+  "sourcePolicy": {
     "language": "typescript",
-    "typecheck": "npm run typecheck"
+    "moduleSystem": "esm",
+    "allowedNonTypeScript": []
   },
-  "contracts": {
-    "directory": "contracts"
+  "commands": {
+    "typecheck": ["npm", "run", "typecheck"],
+    "build": ["npm", "run", "build"],
+    "test": ["npm", "test"],
+    "check": ["npm", "run", "check"],
+    "start": ["npm", "start"]
   },
-  "capabilities": [],
-  "deploymentProfiles": []
+  "contracts": [
+    {
+      "type": "typescript",
+      "path": "contracts/types.d.ts",
+      "version": "1.0.0",
+      "consumers": ["frontend", "backend"]
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "project-gate",
+      "version": "0.2.0",
+      "deliveryMode": "vendored-copy",
+      "contractVersion": "0.2.0"
+    }
+  ],
+  "maturity": "prototype",
+  "role": "Node ESM 独立产品起始模板"
 }
