@@ -178,6 +178,7 @@ analyzeProjectManifest(
 - `INCONSISTENT_LOCATION_OWNERSHIP`
 - `INVALID_DEPENDENCY_TARGET`
 - `INVALID_CONTRACT_REFERENCE`
+- `INVALID_CAPABILITY_ROLE`
 - `DEPENDENCY_CYCLE`
 - `OPTIONAL_DEPENDENCY_CYCLE`（warning）
 - `TEST_DEPENDENCY_CYCLE`（warning）
@@ -261,11 +262,11 @@ analyzeProjectManifest(
 ## 10. 实施记录（2026-12-26）
 
 已提交到 Step 2B 独立分支：
-- `src/semantic.ts`：实体 ID 索引、重复身份检测、Project 内部引用完整性、scope、CapabilityReference role 与 Location ownership 检查。
-- `src/graph.ts`：确定性 Module nodes/edges、迭代式 Tarjan SCC、cycle witness、provider-first Kahn 排序；区分强制、optional、test、data-flow 边。
+- `src/semantic.ts`：实体 ID 索引、重复身份检测、Project 内部引用完整性、scope、CapabilityReference role、环境变量名唯一性与 Location ownership 检查；资产引用按 assetId + assetVersion 去重。
+- `src/graph.ts`：确定性 Module nodes/edges、迭代式 Tarjan SCC、cycle witness、provider-first Kahn 排序；区分强制、optional、test、data-flow 边。循环 witness 按 SCC 过滤预建邻接索引，避免每个 SCC 重扫全图。
 - `src/analyze.ts`：新增 `analyzeProjectManifest(ProjectManifest): Result<ProjectGraph>`，先做语义检查，再构图；错误时不返回部分 Graph。
 - `src/index.ts`：导出 API 与派生 Graph 类型。
-- 新增 semantic / graph 测试；README 已说明 API 边界。
+- 新增 semantic / graph 测试，覆盖重复 ID、悬空引用、Capability role、Provider-first 顺序、必需/可选/test/data-flow 环、外部 package 边、输入顺序稳定性；README 已说明 API 边界。
 - 已修正文档第 25.1 节 capability target 字段与冻结 Schema 的冲突。
 
 当前提交状态：实现已提交，尚未获得 CI 证据；仍需审查算法复杂度、边界覆盖和测试结果。不得将本记录视为验收通过。
