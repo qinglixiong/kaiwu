@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { consumeBudget, type BudgetUsage } from './budget.ts';
 import { isPathWithin, parseProjectRelativePath } from './location-path.ts';
 
 export type WorkspacePathFailureCode =
@@ -27,7 +28,7 @@ function foldName(value: string): string {
 
 async function directoryNames(
   directory: string,
-  counters: { pathEntries: number },
+  counters: Pick<BudgetUsage, 'pathEntries'>,
   maxPathEntries: number,
 ): Promise<string[]> {
   let handle: Awaited<ReturnType<typeof fs.opendir>>;
@@ -39,8 +40,7 @@ async function directoryNames(
   const names: string[] = [];
   try {
     for await (const entry of handle) {
-      counters.pathEntries += 1;
-      if (counters.pathEntries > maxPathEntries) {
+      if (!consumeBudget(counters, 'pathEntries', 1, maxPathEntries)) {
         throw new WorkspacePathFailure('WORKSPACE_RESOLUTION_BUDGET_EXCEEDED');
       }
       names.push(entry.name);
@@ -63,7 +63,7 @@ async function directoryNames(
 export async function resolveWorkspaceMemberPath(
   workspaceRoot: string,
   value: string,
-  counters: { pathEntries: number },
+  counters: Pick<BudgetUsage, 'pathEntries'>,
   maxPathEntries: number,
 ): Promise<string> {
   const parsed = parseProjectRelativePath(value, true);
