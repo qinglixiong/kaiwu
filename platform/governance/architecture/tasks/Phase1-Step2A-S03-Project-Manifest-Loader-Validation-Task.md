@@ -113,9 +113,9 @@ Module/Package/Location 跨实体引用和唯一性、Project Graph、Tarjan SCC
 - `validateProjectManifest` 使用静态 JSON 模块导入 Schema，不在校验函数或模块初始化阶段读取项目文件系统。
 - Shared Ajv2020 strict/format factory 已集中于 `shared/src/ajv.ts`；test-utils 复用同一工厂。
 - `loadProjectManifest` 只读取显式绝对 root 下的 `kaiwu.project.json`；对 manifest realpath 做 root containment 检查。
-- 新增 11 个 S03 parser / validator / loader 测试；完整仓库必需测试 183 passed / 0 failed。
-- 最新验证 SHA：`f45eeb2b81b08512aba05ae0772e3b36bcf79e07`。
-- GitHub Actions：`https://github.com/qinglixiong/kaiwu/actions/runs/51947370410`。
+- 新增 11 个 S03 parser / validator / loader 测试；覆盖具体字段 JSON Pointer 定位、诊断稳定排序；完整仓库必需测试 183 passed / 0 failed。
+- 最新验证 SHA：`891a79a4c9e74f76e4b3ac3f5264437ec0c404bf`。
+- GitHub Actions：`https://github.com/qinglixiong/kaiwu/actions/runs/51947615475`。
 - Schema / Type drift、TypeScript strict、文档、Schema/fixtures、独立产品 clean-checkout、必需测试及 L1 10/10 均通过。
 - 正式实施 PR：#36（Draft，未合并）。
 - 临时集成验证 PR：#37（CI 验证完成后关闭，未合并）。
