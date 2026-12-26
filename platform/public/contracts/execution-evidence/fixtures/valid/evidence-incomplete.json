@@ -1,0 +1,6 @@
+{
+  "evidenceId": "evidence-incomplete",
+  "evidenceKind": "run",
+  "subjectRef": "project:fixture",
+  "result": "incomplete"
+}
