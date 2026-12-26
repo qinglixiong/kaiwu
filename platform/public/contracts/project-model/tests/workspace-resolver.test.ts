@@ -131,6 +131,26 @@ test('resolver loads nested Projects once and resolves Workspace project-module 
     ]);
     assert.equal(result.value.graph.edges[0]?.resolution, 'workspace-module');
   }
+
+  const changedApp = structuredClone(app);
+  changedApp.modules[0] = {
+    ...changedApp.modules[0]!,
+    dependencies: [{
+      ...changedApp.modules[0]!.dependencies[0]!,
+      target: {
+        kind: 'project-module',
+        projectId: secondId,
+        moduleId: 'api',
+        repository: { canonicalUrl: url, commit: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb' },
+      },
+    }],
+  };
+  await writeJson(path.join(root, 'apps/web/kaiwu.project.json'), changedApp);
+  const mismatchedPin = await resolveWorkspace(root, budget);
+  assert.equal(mismatchedPin.ok, false);
+  if (!mismatchedPin.ok) {
+    assert.ok(mismatchedPin.diagnostics.some((item) => item.code === 'WORKSPACE_REPOSITORY_PIN_MISMATCH'));
+  }
 });
 
 test('resolver validates package members against the owning Project while path remains Project root', async (t) => {
@@ -372,4 +392,24 @@ test('resolver enforces maxPathEntries while enumerating member path segments', 
   const result = await resolveWorkspace(root, { ...budget, maxPathEntries: 1 });
   assert.equal(result.ok, false);
   if (!result.ok) assert.ok(result.diagnostics.some((item) => item.code === 'WORKSPACE_RESOLUTION_BUDGET_EXCEEDED'));
+});
+
+
+test('resolver warns when a declared repository pin cannot be independently verified', async (t) => {
+  const root = await createRoot(t);
+  const ws = workspace();
+  const projectId = ws.members[0]!.ref.projectId;
+  const url = 'https://github.com/acme/unverified';
+  ws.members = [{
+    memberId: 'pinned',
+    ref: { kind: 'project', projectId, repository: { canonicalUrl: url, commit: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' } },
+    path: '.',
+  }];
+  const manifest = project(projectId);
+  manifest.repository = { provider: 'github', canonicalUrl: url };
+  await writeJson(path.join(root, 'kaiwu.workspace.json'), ws);
+  await writeJson(path.join(root, 'kaiwu.project.json'), manifest);
+  const result = await resolveWorkspace(root, budget);
+  assert.equal(result.ok, true);
+  if (result.ok) assert.ok(result.diagnostics.some((item) => item.code === 'WORKSPACE_REPOSITORY_PIN_UNVERIFIED'));
 });
