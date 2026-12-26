@@ -45,6 +45,15 @@ function edge(
   };
 }
 
+
+function deepFreeze<T>(value: T): T {
+  if (typeof value === 'object' && value !== null && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    for (const child of Object.values(value as Record<string, unknown>)) deepFreeze(child);
+  }
+  return value;
+}
+
 function projectWith(modules: ProjectManifest['modules']): ProjectManifest {
   const base = readContractFixture<ProjectManifest>(
     REPO,
@@ -252,4 +261,17 @@ test('Project Graph handles a 5,000-module and approximately 20,000-edge depende
       assert.ok(positions.get(provider)! < positions.get(consumer)!);
     }
   }
+});
+
+
+test('Project analysis does not mutate its input Manifest', () => {
+  const manifest = projectWith([
+    moduleNode('web', [edge('web-core', 'core')]),
+    moduleNode('core'),
+  ]);
+  const before = JSON.stringify(manifest);
+  deepFreeze(manifest);
+  const result = analyzeProjectManifest(manifest);
+  assert.equal(result.ok, true);
+  assert.equal(JSON.stringify(manifest), before);
 });
