@@ -381,9 +381,14 @@ export async function resolveWorkspace(
     };
   }
 
-  const projects: ResolvedWorkspaceProject[] = [];
+  const resolvedGroups: Array<{
+    group: WorkspaceProjectMembership;
+    groupPointer: string;
+    projectRoot: string;
+  }> = [];
   const realRoots = new Map<string, string>();
 
+  // Resolve every real Project root before reading any Project Manifest.
   for (const group of groups) {
     const groupPointer = pointerForProject(workspace, group.projectId);
     let projectRoot: string;
@@ -428,7 +433,15 @@ export async function resolveWorkspace(
       break;
     }
     realRoots.set(projectRoot, group.projectId);
+    resolvedGroups.push({ group, groupPointer, projectRoot });
+  }
 
+  if (diagnostics.some((item) => item.severity === 'error') || resolvedGroups.length !== groups.length) {
+    return workspaceFailure<ResolvedWorkspace>(diagnostics);
+  }
+
+  const projects: ResolvedWorkspaceProject[] = [];
+  for (const { group, groupPointer, projectRoot } of resolvedGroups) {
     let projectSource: string;
     try {
       projectSource = await readManifestFile(
