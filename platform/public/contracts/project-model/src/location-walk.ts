@@ -305,6 +305,9 @@ export async function walkProjectLocation(
     }
     names.sort();
     for (const name of names) {
+      if (name.includes(String.fromCharCode(92)) || name.includes(String.fromCharCode(0))) {
+        throw makeFailure('LOCATION_UNPORTABLE_ENTRY_NAME', pointer, '文件名包含不能安全表示为跨平台 POSIX 路径的字符。', location);
+      }
       counters.entries += 1;
       if (counters.entries > budget.maxEntries) {
         throw makeFailure('LOCATION_RESOLUTION_BUDGET_EXCEEDED', pointer, 'Location 解析超过调用者提供的目录项预算。', location);
