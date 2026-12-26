@@ -11,7 +11,7 @@ import {
   type LocationWalkCounters,
   type ResolvedLocation,
 } from './location-walk.ts';
-import { parseProjectRelativePath } from './location-path.ts';
+import { isPathWithin, parseProjectRelativePath } from './location-path.ts';
 import { resolveSourcePolicy, validateModuleEntrypoints, type ResolvedSourceFile } from './source-policy.ts';
 
 export type LocationResolutionBudget = LocationWalkBudget;
