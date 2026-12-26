@@ -139,7 +139,7 @@ test('declared vendored capability validates provenance, version, contract surfa
     fs.mkdirSync(path.join(assetDir, 'tests'), { recursive: true });
     fs.writeFileSync(path.join(assetDir, 'contract.d.ts'), 'export interface Alpha { id: string }\n');
     fs.writeFileSync(path.join(assetDir, 'README.md'), '# alpha\n');
-    fs.writeFileSync(path.join(assetDir, 'manifest.json'), JSON.stringify({ capability: 'alpha', version: '1.0.0', contractVersion: '1.0.0' }));
+    fs.writeFileSync(path.join(assetDir, 'manifest.json'), JSON.stringify({ capability: 'alpha', version: '1.0.0', contractVersion: '1.0.0', side: 'public' }));
     fs.writeFileSync(path.join(assetDir, 'tests', 'alpha.test.ts'), 'export {};\n');
     const digest = createHash('sha256');
     for (const rel of listRelFiles(assetDir, new Set(['.provenance.json'])).sort()) {
