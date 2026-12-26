@@ -694,7 +694,7 @@ test('kaiwu.project.json 主声明结构层：合法即身份一致并记 note�
 
 
 test('kaiwu.project.json kind enum remains identical to the authoritative Project Model schema', () => {
-  const schemaPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../contracts/project-model/schemas/project.schema.json');
+  const schemaPath = path.resolve(process.cwd(), 'platform/public/contracts/project-model/schemas/project.schema.json');
   const schema = JSON.parse(fs.readFileSync(schemaPath, 'utf8')) as { properties: { kind: { enum: string[] } } };
   assert.deepEqual([...PROJECT_DECLARATION_KINDS], schema.properties.kind.enum);
   for (const kind of schema.properties.kind.enum) {
