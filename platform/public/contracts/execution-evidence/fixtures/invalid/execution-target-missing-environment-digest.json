@@ -1,0 +1,10 @@
+{
+  "targetRef": {
+    "refId": "node-test",
+    "profileRefId": "node-profile",
+    "targetId": "node",
+    "targetVersion": "22.18.0"
+  },
+  "executionTargetId": "github-actions-ubuntu",
+  "region": "us-central1"
+}
