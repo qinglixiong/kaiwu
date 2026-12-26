@@ -41,8 +41,8 @@ interface ResolvedLocation {
   required: boolean;
   path: string;
   absolutePath: string;
-  realPath: string;
-  entryType: 'file' | 'directory';
+  realPath?: string;
+  entryType?: 'file' | 'directory';
   files: readonly ResolvedLocationFile[];
 }
 
