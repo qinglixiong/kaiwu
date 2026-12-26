@@ -4,7 +4,8 @@
  *
  * 设计原则：
  * - 门禁只覆盖「当前平台」：能力资产、工具链、文档入口、安全与契约（独立项目仓库各自跑自有 check.ts）；
- * - 存量 15/83 层门禁已随实现层归档到 archive/legacy-platform/，不再作为默认阻断项；
+ * - 门禁链只调用活跃实现（如 platform/tools/check-secrets.ts）；archive/ 下的历史脚本与历史契约测试
+ *   只读留档，不参与 --list / --fast / 默认集合，也不再是任何阻断项；
  * - 默认 L1 只跑当前架构的轻量集合；--full 追加「项目质量门」；--fast 只跑秒级安全与一致性；
  * - 项目质量门只检查 tooling/workspace 工作区已登记的独立项目仓库，不扫描平台仓库内部；
  * - 因此 --full 只适用于「已提供 KAIWU_WORKSPACE_CONFIG 或 tooling/workspace/workspace.config.json，
@@ -28,7 +29,6 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(here, '../..');
-const GOV_GATE_DIR = path.join(REPO_ROOT, 'platform/governance/archive/legacy-governance/J03_rules/门禁');
 const TOOLS = path.join(REPO_ROOT, 'platform/tools');
 
 const argv = process.argv.slice(2);
@@ -101,7 +101,7 @@ interface Step {
 }
 
 const STEPS: Step[] = [
-  { name: '密钥不入库', cmd: [path.join(GOV_GATE_DIR, '检查密钥.mjs')], scope: 'security' },
+  { name: '密钥不入库', cmd: [path.join(TOOLS, 'check-secrets.ts')], scope: 'security' },
   { name: '能力资产目录一致', cmd: [path.join(TOOLS, 'check-gate.ts')], scope: 'assets' },
   { name: '能力资产准入', cmd: [path.join(TOOLS, 'check-capabilities.ts')], scope: 'assets' },
   { name: '文档入口与链接', cmd: [path.join(TOOLS, 'check-docs.ts')], scope: 'docs' },
@@ -111,8 +111,6 @@ const STEPS: Step[] = [
   { name: '能力包自测', cmd: ['--test', ...capabilityTests], scope: 'assets' },
   { name: '工具生态自测', cmd: ['--test', ...toolingTests], scope: 'tooling' },
   { name: '工具链与模板自测', cmd: [path.join(TOOLS, 'self-test.ts')], scope: 'tooling' },
-  { name: '资源与协议契约测试', cmd: ['--test', ...collect('archive/legacy-platform/contracts/B07_contract/tests/*.test.mjs')], scope: 'contracts' },
-  { name: '声明式契约测试', cmd: ['--test', ...collect('archive/legacy-platform/contracts/D08_port/tests/*.test.mjs')], scope: 'contracts' },
 ];
 
 const FAST_NAMES = new Set(['密钥不入库', '能力资产目录一致', '能力资产准入', '文档入口与链接']);
@@ -129,7 +127,7 @@ if (has('--staged')) {
   if (diff.status !== 0) { console.error('✗ 读取暂存区文件失败：' + (diff.stderr || '')); process.exit(1); }
   const files = (diff.stdout || '').split('\0').filter(Boolean);
   const errors = [];
-  const sec = spawnSync(process.execPath, [path.join(GOV_GATE_DIR, '检查密钥.mjs'), '--staged'], { cwd: REPO_ROOT, encoding: 'utf8', timeout: STEP_TIMEOUT });
+  const sec = spawnSync(process.execPath, [path.join(TOOLS, 'check-secrets.ts'), '--staged'], { cwd: REPO_ROOT, encoding: 'utf8', timeout: STEP_TIMEOUT });
   if (sec.status !== 0) errors.push((sec.stderr || sec.stdout || '').trim());
   const codeFiles = files.filter((f) => /\.(mjs|js|cjs)$/.test(f) && fs.existsSync(path.join(REPO_ROOT, f)));
   for (const f of codeFiles) {
