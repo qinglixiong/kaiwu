@@ -1,75 +1,4 @@
-// project-gate 内部共享类型声明（纯类型，无运行时代码；实现位于 admission.ts）
-export interface GateDefinition {
-  platform: {
-    buckets: Record<string, { side: string; kinds?: Record<string, unknown> | undefined }>;
-    experimental: { slot: string };
-    inbox: { slot: string };
-    capabilityPackage: { contractSurfacePatterns: string[] };
-  };
-  project: {
-    topLevelDirs: {
-      allowed: string[];
-      required: string[];
-      forbidden: string[];
-      allowedEntryFiles: string[];
-      projectConfigFile: string;
-    };
-    contracts: {
-      dir: string;
-      allowedPatterns: string[];
-      forbiddenContentPatterns: string[];
-    };
-    assetSideRule: {
-      projectSideFields: string[];
-      allowedAssetSidesByProjectSide: Record<string, string[]>;
-    };
-  };
-  structure: {
-    projectSurface: {
-      faces: string[];
-      forbiddenPatterns: string[];
-      ignoreDirNames?: string[] | undefined;
-      maxDirDepth: number;
-    };
-    limits: {
-      sourceExtensions: string[];
-      countedFileExcludeDirs?: string[] | undefined;
-      maxSourceLines: number;
-    };
-    depth: { maxDirDepthFromRepoRoot: number };
-  };
-  asset: {
-    admission: {
-      requiredProvenanceFields: string[];
-      provenanceFile: string;
-      provenanceFormat: string;
-      unknownVersion: string;
-      semverPattern: string;
-      sha256Pattern: string;
-      datePattern: string;
-    };
-  };
-  definitions: unknown[];
-  invariants: { directoryCount: number; [key: string]: unknown };
-  [key: string]: unknown;
-}
-
-export interface GateManifestEntry {
-  asset: string;
-  version?: string | undefined;
-  semver: string;
-  date?: string | undefined;
-  source: string;
-  side?: string | undefined;
-  contractSurface?: boolean | undefined;
-  removable?: boolean | undefined;
-}
-
-export interface GateManifest {
-  entries: GateManifestEntry[];
-  [key: string]: unknown;
-}
-
+// project-gate 0.2.0 内部共享类型声明（纯类型，无运行时代码；实现位于 admission.ts / context.ts / schema.ts）
 export interface GateAssetResult {
   asset: string;
   version: string | null;
@@ -82,79 +11,55 @@ export interface GateProjectResult {
   ok: boolean;
   dir: string;
   projectSide: string | null;
+  projectSides: string[];
+  manifestSchema: string | null;
   assets: GateAssetResult[];
   notes: string[];
   errors: string[];
 }
 
 export interface GateProfile {
-  allowedDirs: string[];
-  requiredDirs: string[];
-  forbiddenDirs: string[];
-  allowedEntryFiles: string[];
+  manifestSchema: string;
+  contextSchema: string;
+  legacySchemas: string[];
+  sourceLanguage: string;
+  moduleSystem: string;
+  nonTypeScriptExtensions: string[];
+  ignoredDirectories: string[];
   provenanceFields: string[];
-  depthMaxDir: number;
-  limits: { maxSourceLines: number; maxDirDepthFromRepoRoot: number };
-  contractAllowedPatterns: string[];
+  commands: { required: string[]; allowed: string[] };
 }
 
 export interface CheckProjectDirOptions {
-  def?: GateDefinition | undefined;
-  manifest?: GateManifest | undefined;
-  allowLegacyOutDir?: boolean | undefined;
+  policy?: Record<string, unknown>;
+  manifest?: { entries?: Array<Record<string, unknown>> };
+  productSchema?: Record<string, unknown>;
+  allowLegacyOutDir?: boolean;
 }
 
-export interface Provenance {
-  provenanceFormat?: string | undefined;
-  asset?: string | undefined;
-  version?: string | undefined;
-  date?: string | undefined;
-  source?: string | undefined;
-  sha256?: string | undefined;
-  side?: string | undefined;
-  admission?: { versioned?: boolean; contractSurface?: boolean; removable?: boolean } | undefined;
-  [key: string]: unknown;
+export interface CapabilityDecl {
+  id: string;
+  version: string;
+  deliveryMode: 'vendored-copy' | 'remote-adapter';
+  contractVersion: string;
 }
 
-export interface GateDerived {
-  allowedDirs: string[];
-  requiredDirs: string[];
-  forbiddenDirs: string[];
-  allowedEntryFiles: string[];
-  projectConfigFile: string;
-  slotNames: string[];
-  sides: string[];
-  kinds: Set<string>;
-  sideFields: string[];
-  allowedAssetSidesByProjectSide: Record<string, string[]>;
-  provenanceFields: string[];
-  provenanceFile: string;
-  provenanceFormat: string;
-  unknownVersion: string;
-  semverRe: RegExp;
-  sha256Re: RegExp;
-  dateRe: RegExp;
-  contractRes: RegExp[];
-  contractAllowedRe: RegExp[];
-  contractForbiddenRe: RegExp[];
-  contractsDir: string;
-  surfaceFaces: string[];
-  surfaceForbidden: RegExp[];
-  surfaceIgnore: Set<string>;
-  surfaceMaxDepth: number;
-  sourceExtensions: string[];
-  sourceExcludeDirs: Set<string>;
-  maxSourceLines: number;
-  depthMaxDir: number;
+export interface ProductContextEntry {
+  id: string;
+  kind: 'user-requirement' | 'user-preference' | 'reference' | 'ai-suggestion' | 'approved-decision' | 'unknown' | 'assumption' | 'task';
+  statement: string;
+  status: 'open' | 'confirmed' | 'approved' | 'rejected' | 'superseded' | 'completed';
+  source?: string;
+  approvedBy?: string;
+  affects?: string[];
 }
 
-export interface ListedDir {
-  rel: string;
-  name: string;
-  depth: number;
-}
-
-export interface ManifestEntryHit {
-  entry?: GateManifestEntry | null;
-  error?: string;
+export interface ProjectContext {
+  schema: 'kaiwu.project-context/1';
+  projectId: string;
+  updatedAt: string;
+  intent: string;
+  entries: ProductContextEntry[];
+  acceptance: Array<{ id: string; statement: string; status: 'pending' | 'passed' | 'failed'; verifiedBy?: string }>;
+  evidence: Array<{ kind: 'test' | 'build' | 'run' | 'deploy' | 'review'; summary: string; result: 'pass' | 'fail' | 'not-run'; reference?: string; recordedAt?: string }>;
 }

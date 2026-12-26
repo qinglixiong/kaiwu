@@ -138,6 +138,20 @@ test('项目准入：缺必需目录、禁目录、跨侧误装均判红', () =>
   }
 });
 
+test('平台能力桶允许根级 README 文档入口，但不把它识别为能力种类', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-admission-doc-index-'));
+  try {
+    const bucket = path.join(tmp, 'frontend');
+    fs.mkdirSync(bucket, { recursive: true });
+    fs.writeFileSync(path.join(bucket, 'README.md'), '# Frontend assets\n');
+    const result = checkPlatformBucket(bucket, manifest, { def });
+    assert.equal(result.ok, true, result.errors.join('；'));
+    assert.deepEqual(result.kinds, []);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
 test('平台桶：未登记种类与工程治理入桶判红', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-admission-test-'));
   try {

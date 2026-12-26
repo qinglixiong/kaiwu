@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Create an independent product from a portable Kaiwu template.
+ * Create an independent product from a portable Kaiwu template profile.
  * This tool runs at generation time only; generated products do not depend on it.
  */
 import { createHash } from 'node:crypto';
@@ -11,10 +11,80 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '../..');
-const templateRoot = path.join(repoRoot, 'templates', 'standalone');
-const templateId = 'standalone-node-service';
-const templateVersion = '1.0.0';
+const templateProfilesRoot = path.join(repoRoot, 'templates');
+const gateAssetsRoot = path.join(templateProfilesRoot, 'standalone', 'assets', 'project-gate');
 const textExtensions = new Set(['.md', '.tpl', '.json', '.ts', '.mjs', '.html', '.css', '.yml', '.yaml', '.txt']);
+
+interface TemplateProfile {
+  root: string;
+  templateId: string;
+  templateVersion: string;
+  kinds: string[];
+  includeGate: boolean;
+}
+
+const PROFILES: Record<string, TemplateProfile> = {
+  'node-service': {
+    root: path.join(templateProfilesRoot, 'standalone'),
+    templateId: 'standalone-node-service',
+    templateVersion: '2.0.0',
+    kinds: ['node-service'],
+    includeGate: false,
+  },
+  'static-site': {
+    root: path.join(templateProfilesRoot, 'profiles', 'static-site'),
+    templateId: 'static-site',
+    templateVersion: '1.0.0',
+    kinds: ['static-site'],
+    includeGate: true,
+  },
+  'browser-web-app': {
+    root: path.join(templateProfilesRoot, 'profiles', 'browser-web-app'),
+    templateId: 'browser-web-app',
+    templateVersion: '1.0.0',
+    kinds: ['browser-web-app'],
+    includeGate: true,
+  },
+  'cloudflare-worker': {
+    root: path.join(templateProfilesRoot, 'profiles', 'cloudflare-worker'),
+    templateId: 'cloudflare-worker',
+    templateVersion: '1.0.0',
+    kinds: ['cloudflare-worker'],
+    includeGate: true,
+  },
+  'full-stack-web-app': {
+    root: path.join(templateProfilesRoot, 'profiles', 'full-stack-web-app'),
+    templateId: 'full-stack-web-app',
+    templateVersion: '1.0.0',
+    kinds: ['full-stack-web-app'],
+    includeGate: true,
+  },
+  cli: {
+    root: path.join(templateProfilesRoot, 'profiles', 'cli-library'),
+    templateId: 'cli',
+    templateVersion: '1.0.0',
+    kinds: ['cli'],
+    includeGate: true,
+  },
+  library: {
+    root: path.join(templateProfilesRoot, 'profiles', 'cli-library'),
+    templateId: 'library',
+    templateVersion: '1.0.0',
+    kinds: ['library'],
+    includeGate: true,
+  },
+  custom: {
+    root: path.join(templateProfilesRoot, 'profiles', 'custom'),
+    templateId: 'custom',
+    templateVersion: '1.0.0',
+    kinds: ['custom'],
+    includeGate: true,
+  },
+};
+
+const KIND_TO_PROFILE: Record<string, string> = Object.fromEntries(
+  Object.entries(PROFILES).flatMap(([name, profile]) => profile.kinds.map((kind) => [kind, name])),
+);
 
 function usage(): void {
   console.log([
@@ -23,9 +93,10 @@ function usage(): void {
     '  node platform/tools/create-product.ts --id <kebab-id> --title "<title>" --out <path>',
     '',
     'Options:',
-    '  --kind node-service   Template kind (default: node-service)',
-    '  --git-init            Initialize a local Git repository; does not set remote or push',
-    '  --dry-run             Print planned files without writing',
+    '  --kind <profile>        Template profile (default: node-service)',
+    `                          可选：${Object.keys(KIND_TO_PROFILE).join(' / ')}`,
+    '  --git-init              Initialize a local Git repository; does not set remote or push',
+    '  --dry-run               Print planned files without writing',
     '',
     'The output must be outside the Kaiwu platform repository.',
   ].join('\n'));
@@ -55,6 +126,9 @@ export interface CreateProductResult {
   files: string[];
   dryRun: boolean;
   gitInitialized?: boolean;
+  templateId: string;
+  templateVersion: string;
+  kind: string;
 }
 
 interface ValidatedProductOptions extends ProductOptions {
@@ -95,7 +169,9 @@ function validateOptions(options: ProductOptions): asserts options is ValidatedP
     throw new Error('--title 必须是非空可读文本，不能包含控制字符');
   }
   if (typeof options.out !== 'string' || !options.out.trim()) throw new Error('--out 必填');
-  if (options.kind !== 'node-service') throw new Error('当前仅支持 --kind node-service');
+  if (!Object.prototype.hasOwnProperty.call(KIND_TO_PROFILE, options.kind)) {
+    throw new Error(`不支持的 --kind ${options.kind}；可选 profile：${Object.keys(KIND_TO_PROFILE).join(' / ')}`);
+  }
 }
 
 function isInside(parent: string, candidate: string): boolean {
@@ -107,11 +183,15 @@ function hasErrorCode(error: unknown, code: string): boolean {
   return typeof error === 'object' && error !== null && 'code' in error && (error as { code?: unknown }).code === code;
 }
 
-function renderText(input: string, options: ValidatedProductOptions, relativePath: string): string {
+function renderText(input: string, options: ValidatedProductOptions, relativePath: string, gateVersion: string): string {
   const title = relativePath.endsWith('.json') || relativePath.endsWith('.json.tpl')
     ? JSON.stringify(options.title.trim()).slice(1, -1)
     : options.title.trim();
-  const rendered = input.replaceAll('{{id}}', options.id).replaceAll('{{title}}', title);
+  const rendered = input
+    .replaceAll('{{id}}', options.id)
+    .replaceAll('{{title}}', title)
+    .replaceAll('{{kind}}', options.kind)
+    .replaceAll('{{projectGateVersion}}', gateVersion);
   if (rendered.includes('{{') || rendered.includes('}}')) {
     throw new Error('模板残留未替换占位符：' + relativePath);
   }
@@ -129,7 +209,7 @@ async function walkTemplate(directory: string, prefix = ''): Promise<TemplateFil
   for (const entry of entries.sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0)) {
     if (['.git', 'node_modules', 'dist', '.data'].includes(entry.name)) continue;
     const absolute = path.join(directory, entry.name);
-    const relative = path.join(prefix, entry.name);
+    const relative = prefix ? path.join(prefix, entry.name) : entry.name;
     const stat = await lstat(absolute);
     if (stat.isSymbolicLink()) throw new Error('模板禁止符号链接：' + relative);
     if (stat.isDirectory()) files.push(...await walkTemplate(absolute, relative));
@@ -140,13 +220,7 @@ async function walkTemplate(directory: string, prefix = ''): Promise<TemplateFil
 }
 
 function outputRelativePath(relative: string): string {
-  const renames = new Map([
-    ['package.json.tpl', 'package.json'],
-    ['project.config.json.tpl', 'project.config.json'],
-    ['AGENTS.md.tpl', 'AGENTS.md'],
-    ['README.md.tpl', 'README.md'],
-  ]);
-  return renames.get(relative) ?? relative;
+  return relative.endsWith('.tpl') ? relative.slice(0, -'.tpl'.length) : relative;
 }
 
 export async function createProduct(input: CreateProductInput): Promise<CreateProductResult> {
@@ -159,6 +233,10 @@ export async function createProduct(input: CreateProductInput): Promise<CreatePr
     out: input.out,
   };
   validateOptions(options);
+  const profileName = KIND_TO_PROFILE[options.kind];
+  const profile = profileName ? PROFILES[profileName] : undefined;
+  if (!profile) throw new Error('未找到模板 profile：' + options.kind);
+  const gateVersion = (JSON.parse(await readFile(path.join(gateAssetsRoot, 'version.json'), 'utf8')) as { version: string }).version;
   const requestedOut = path.resolve(process.cwd(), options.out);
   if (isInside(repoRoot, requestedOut)) throw new Error('独立产品输出路径不能位于 Kaiwu 平台仓库内');
   try {
@@ -185,14 +263,21 @@ export async function createProduct(input: CreateProductInput): Promise<CreatePr
   } catch (error) {
     if (!hasErrorCode(error, 'ENOENT')) throw error;
   }
-  const sourceFiles = await walkTemplate(templateRoot);
+  const templateFiles = await walkTemplate(profile.root);
+  const gateFiles = profile.includeGate ? await walkTemplate(gateAssetsRoot, path.join('assets', 'project-gate')) : [];
+  const sourceFiles = [...templateFiles, ...gateFiles];
   const planned = sourceFiles.map((file) => outputRelativePath(file.relative));
-  if (options.dryRun) return { output, files: planned, dryRun: true };
+  if (options.dryRun) {
+    return { output, files: planned, dryRun: true, templateId: profile.templateId, templateVersion: profile.templateVersion, kind: options.kind };
+  }
   await mkdir(output, { recursive: false });
   try {
     const digest = createHash('sha256');
+    const seen = new Set<string>();
     for (const file of sourceFiles) {
       const relative = outputRelativePath(file.relative);
+      if (seen.has(relative)) throw new Error('模板与注入能力文件路径冲突：' + relative);
+      seen.add(relative);
       const target = path.join(output, relative);
       const targetParent = path.dirname(target);
       await mkdir(targetParent, { recursive: true });
@@ -203,7 +288,7 @@ export async function createProduct(input: CreateProductInput): Promise<CreatePr
       digest.update('\0');
       const extension = path.extname(file.relative);
       const data = textExtensions.has(extension)
-        ? renderText(raw.toString('utf8'), options, file.relative)
+        ? renderText(raw.toString('utf8'), options, file.relative, gateVersion)
         : raw;
       await writeFile(target, data, { flag: 'wx' });
     }
@@ -211,8 +296,8 @@ export async function createProduct(input: CreateProductInput): Promise<CreatePr
     const projectConfig = JSON.parse(await readFile(configPath, 'utf8')) as Record<string, unknown>;
     projectConfig.templateProvenance = {
       schema: 'kaiwu.template-provenance/1',
-      templateId,
-      templateVersion,
+      templateId: profile.templateId,
+      templateVersion: profile.templateVersion,
       sourceDigest: digest.digest('hex'),
       generatedAt: new Date().toISOString(),
     };
@@ -221,7 +306,15 @@ export async function createProduct(input: CreateProductInput): Promise<CreatePr
       const git = spawnSync('git', ['init', '-b', 'main'], { cwd: output, encoding: 'utf8' });
       if (git.status !== 0) throw new Error('git init 失败：' + (git.stderr || git.stdout || 'unknown error'));
     }
-    return { output, files: planned, gitInitialized: options.gitInit, dryRun: false };
+    return {
+      output,
+      files: planned,
+      gitInitialized: options.gitInit,
+      dryRun: false,
+      templateId: profile.templateId,
+      templateVersion: profile.templateVersion,
+      kind: options.kind,
+    };
   } catch (error) {
     await rm(output, { recursive: true, force: true });
     throw error;
@@ -235,6 +328,7 @@ async function main(): Promise<void> {
   const result = await createProduct(options);
   console.log(result.dryRun ? '[dry-run] 不写入文件' : '[created] 独立产品已生成');
   console.log('输出：' + result.output);
+  console.log('模板：' + result.templateId + '@' + result.templateVersion + '（kind=' + result.kind + '）');
   console.log('文件：' + result.files.length);
   if (result.gitInitialized) console.log('Git：已初始化本地 main 分支；未配置 remote、未推送');
 }

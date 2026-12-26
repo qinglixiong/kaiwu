@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { mkdtemp, readFile, rm, mkdir, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -10,24 +11,48 @@ async function withTempParent(fn: (parent: string) => Promise<void>): Promise<vo
   try { await fn(parent); } finally { await rm(parent, { recursive: true, force: true }); }
 }
 
-test('creates a standalone TypeScript-first product with provenance and no unresolved placeholders', async () => {
+const PROFILE_CASES = [
+  { kind: 'static-site', templateId: 'static-site', build: true, test: true, check: true },
+  { kind: 'browser-web-app', templateId: 'browser-web-app', build: true, test: true, check: true },
+  { kind: 'cloudflare-worker', templateId: 'cloudflare-worker', build: true, test: true, check: true },
+  { kind: 'full-stack-web-app', templateId: 'full-stack-web-app', build: true, test: true, check: true },
+  { kind: 'cli', templateId: 'cli', build: true, test: true, check: true },
+  { kind: 'library', templateId: 'library', build: true, test: true, check: true },
+  { kind: 'custom', templateId: 'custom', build: true, test: true, check: true },
+] as const;
+
+function run(cwd: string, args: string[]): number {
+  const result = spawnSync(process.execPath, args, { cwd, encoding: 'utf8' });
+  if (result.status !== 0) {
+    throw new Error(`命令失败：node ${args.join(' ')} (exit ${result.status ?? 'unknown'})\n${result.stdout ?? ''}${result.stderr ?? ''}`);
+  }
+  return result.status ?? 1;
+}
+
+test('creates a standalone TypeScript-first product with kaiwu.product/2, project context and provenance', async () => {
   await withTempParent(async (parent: string) => {
     const out = path.join(parent, 'sample-product');
     const result = await createProduct({ id: 'sample-product', title: 'Sample "Product"', out, kind: 'node-service' });
     assert.equal(result.dryRun, false);
     assert.equal(result.gitInitialized, false);
+    assert.equal(result.templateId, 'standalone-node-service');
+    assert.equal(result.templateVersion, '2.0.0');
     const pkg = JSON.parse(await readFile(path.join(out, 'package.json'), 'utf8'));
     assert.equal(pkg.type, 'module');
     assert.equal(pkg.devDependencies.typescript, '7.1.2');
-    assert.equal(pkg.engines.node, '>=26');
+    assert.equal(pkg.engines.node, '>=24.0.0');
     const projectConfig = JSON.parse(await readFile(path.join(out, 'project.config.json'), 'utf8'));
-    assert.equal(projectConfig.schema, 'kaiwu.product/1');
+    assert.equal(projectConfig.schema, 'kaiwu.product/2');
     assert.equal(projectConfig.name, 'Sample "Product"');
-    assert.equal(projectConfig.source.language, 'typescript');
-    assert.equal(projectConfig.runtime.minimumVersion, '26');
+    assert.equal(projectConfig.sourcePolicy.language, 'typescript');
+    assert.equal(projectConfig.runtimeTargets[0].runtime, 'node');
     assert.equal(projectConfig.templateProvenance.schema, 'kaiwu.template-provenance/1');
     assert.equal(projectConfig.templateProvenance.templateId, 'standalone-node-service');
     assert.match(projectConfig.templateProvenance.sourceDigest, /^[a-f0-9]{64}$/);
+    const context = JSON.parse(await readFile(path.join(out, 'project-context.json'), 'utf8'));
+    assert.equal(context.schema, 'kaiwu.project-context/1');
+    assert.equal(context.projectId, 'sample-product');
+    assert.ok(context.entries.some((entry: { kind: string }) => entry.kind === 'ai-suggestion'));
     await assert.rejects(readFile(path.join(out, '.kaiwu-template.json')));
     assert.equal(JSON.parse(await readFile(path.join(out, 'assets/project-gate/.provenance.json'), 'utf8')).asset, 'project-gate');
     const gateManifest = JSON.parse(await readFile(path.join(out, 'assets/project-gate/manifest.json'), 'utf8'));
@@ -39,8 +64,42 @@ test('creates a standalone TypeScript-first product with provenance and no unres
     assert.equal(gateProvenance.sha256, templateProvenance.sha256);
     const agents = await readFile(path.join(out, 'AGENTS.md'), 'utf8');
     assert.match(agents, /Sample "Product"/);
-    assert.doesNotMatch(agents, /\{\{(?:id|title)\}\}/);
+    assert.doesNotMatch(agents, /\{\{(?:id|title|kind|projectGateVersion)\}\}/);
     await assert.rejects(readFile(path.join(out, 'package.json.tpl')));
+  });
+});
+
+test('every template profile generates an independent product that builds, tests and passes its own gate', async () => {
+  await withTempParent(async (parent: string) => {
+    for (const profile of PROFILE_CASES) {
+      const out = path.join(parent, `product-${profile.kind}`);
+      const result = await createProduct({ id: `sample-${profile.kind}`, title: `样例 ${profile.kind}`, out, kind: profile.kind });
+      assert.equal(result.templateId, profile.templateId, profile.kind);
+      assert.equal(result.kind, profile.kind);
+      const config = JSON.parse(await readFile(path.join(out, 'project.config.json'), 'utf8'));
+      assert.equal(config.schema, 'kaiwu.product/2', profile.kind);
+      assert.equal(config.kind, profile.kind);
+      assert.equal(config.templateProvenance.templateId, profile.templateId);
+      assert.match(config.templateProvenance.sourceDigest, /^[a-f0-9]{64}$/);
+      const gateVersion = JSON.parse(await readFile(path.join(out, 'assets/project-gate/version.json'), 'utf8')).version as string;
+      assert.equal(config.capabilities[0].version, gateVersion, profile.kind);
+      const context = JSON.parse(await readFile(path.join(out, 'project-context.json'), 'utf8'));
+      assert.equal(context.projectId, `sample-${profile.kind}`);
+      assert.equal(profile.build, true);
+      run(out, ['build.ts']);
+      const testFile = config.paths.tests[0] as string;
+      run(out, ['--disable-warning=ExperimentalWarning', '--test', testFile]);
+      run(out, ['check.ts']);
+    }
+  });
+});
+
+test('refuses unknown kinds and lists supported profiles', async () => {
+  await withTempParent(async (parent: string) => {
+    await assert.rejects(
+      createProduct({ id: 'unknown-kind', title: 'Unknown', out: path.join(parent, 'bad-kind'), kind: 'mobile-native' }),
+      /不支持的 --kind mobile-native/,
+    );
   });
 });
 
@@ -71,6 +130,8 @@ test('dry-run reports the generated file set without creating output', async () 
     assert.equal(result.dryRun, true);
     assert.ok(result.files.includes('package.json'));
     assert.ok(result.files.includes('project.config.json'));
+    assert.ok(result.files.includes('project-context.json'));
+    assert.ok(result.files.includes('assets/project-gate/src/admission.ts'));
     assert.ok(!result.files.includes('.kaiwu-template.json'));
     await assert.rejects(readFile(out), { code: 'ENOENT' });
   });

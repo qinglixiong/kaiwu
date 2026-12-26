@@ -4,21 +4,19 @@
   "bucket": "public",
   "kind": "test-suites",
   "side": "public",
-  "version": "0.1.3",
+  "version": "0.2.0",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
-    "checkProjectDir(dir, options?): { ok, errors, notes, assets, projectSide }",
-    "gateProfile(): 派生准入词表与上限",
-    "loadGateDefinition(): 随包固定的准入定义",
-    "loadGateManifest(): 随包固定的资产版本清单"
+    "checkProjectDir(dir, options?): { ok, errors, notes, assets, projectSide, projectSides, manifestSchema }",
+    "gateProfile(): { manifestSchema, contextSchema, legacySchemas, sourceLanguage, moduleSystem, provenanceFields, commands }",
+    "loadGateDefinition() / loadGateManifest() / loadProductSchema()",
+    "readProjectContext(root, relativePath) / validateProjectContext(value, expectedProjectId?)",
+    "kaiwu.product/2 产品声明 Schema 与 kaiwu.project-context/1 项目上下文 Schema"
   ],
   "dependencies": [],
   "thirdPartyDependencies": [],
   "sourceProvenance": [
-    "platform/governance/standards/准入定义.json",
-    "platform/governance/standards/资产版本清单.json",
-    "platform/tools/admission/检查准入定义.ts",
-    "platform/tools/admission/lib/结构判定.ts",
-    "platform/tools/admission/lib/准入桶判定.ts"
+    "platform/public/test-suites/project-gate",
+    "platform/governance/standards/资产版本清单.json"
   ]
 }

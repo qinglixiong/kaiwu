@@ -10,25 +10,34 @@
  *
  * 口径：平台=带版本源码目录；拷贝留出处凭证；升级走显式同步；契约测试随拷常绿；
  *       平台桶映射项目目录落点；前端禁装后端、后端禁装前端；
- *       version=unknown 时按 asset+source 唯一命中资产版本清单补齐 SemVer（与 检查准入定义.ts 同口径）。
+ *       version=unknown 时按 asset+source 唯一命中资产版本清单补齐 SemVer（由资产版本清单独立解析，不依赖产品准入定义）。
  */
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import {
-  derived as deriveAdmission,
-  loadDefinition as loadAdmissionDefinition,
-  loadManifest as loadAdmissionManifest,
-} from './admission/检查准入定义.ts';
-import type { AssetManifest, Derived, ManifestEntry } from './admission/lib/准入类型.ts';
+interface ManifestEntry {
+  asset: string;
+  version?: string;
+  semver: string;
+  date?: string;
+  source: string;
+  side?: string;
+  contractSurface?: boolean;
+  removable?: boolean;
+}
+interface AssetManifest {
+  resolution?: { unknownVersionNote?: string };
+  entries: ManifestEntry[];
+}
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_MANIFEST = path.resolve(HERE, '../governance/standards/资产版本清单.json');
-const ADMISSION: Derived = deriveAdmission(loadAdmissionDefinition());
-export const UNKNOWN_VERSION = ADMISSION.unknownVersion;
-export const loadAssetManifest = (manifestPath = DEFAULT_MANIFEST): AssetManifest => loadAdmissionManifest(manifestPath);
+const SEMVER_RE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
+const UNKNOWN_VERSION_NOTE = '按清单补齐';
+export const UNKNOWN_VERSION = 'unknown';
+export const loadAssetManifest = (manifestPath = DEFAULT_MANIFEST): AssetManifest => JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as AssetManifest;
 export const PROVENANCE_FILE = '.provenance.json';
 export const SIDES = ['frontend', 'backend', 'public'];
 export type Side = 'frontend' | 'backend' | 'public';
@@ -415,10 +424,10 @@ export function resolveVersionFromManifest(asset: string, source: string, manife
     };
   }
   const semver = String(entry.semver ?? entry.version ?? '');
-  if (!ADMISSION.semverRe.test(semver)) {
+  if (!SEMVER_RE.test(semver)) {
     return { version: UNKNOWN_VERSION, hit: entry, note: '', error: `清单 semver 非合法 SemVer：${semver}`, admissionPass: false };
   }
-  const noteFormat = manifest?.resolution?.unknownVersionNote ?? ADMISSION.unknownVersionNote;
+  const noteFormat = manifest?.resolution?.unknownVersionNote ?? UNKNOWN_VERSION_NOTE;
   return {
     version: semver,
     hit: entry,
@@ -431,7 +440,7 @@ export function resolveVersionFromManifest(asset: string, source: string, manife
 /** 纯函数：准入三条件中的「版本化存在 / 契约面」判定（可退出由实际卸载测试给出） */
 export function assessAdmission(fileList: Array<string | { relPath: string }>, version: string): AdmissionAssessment {
   const relPaths = fileList.map((f) => toPosix(typeof f === 'string' ? f : f.relPath));
-  const versioned = version !== UNKNOWN_VERSION && ADMISSION.semverRe.test(String(version));
+  const versioned = version !== UNKNOWN_VERSION && SEMVER_RE.test(String(version));
   const contractSurface = relPaths.some((p) => CONTRACT_PATTERNS.some((re) => re.test(p)));
   const contractTests = relPaths.filter((p) => /\.test\.(mjs|js|ts)$/.test(p));
   const hints: string[] = [];
@@ -564,6 +573,16 @@ export function toSourceRelative(sourceAbs: string, projectRoot: string, sourceR
     if (!isInside(src, root)) throw new Error(`源路径不在 --source-root 内：${src} ∉ ${root}`);
     return toPosix(path.relative(root, src)) || '.';
   }
+  // 优先以“源所属仓库根”归一化，避免产品仓库在平台仓库之外时把出处分录成跨仓相对路径（如 kaiwu/platform/...）。
+  let ownRoot: string | null = null;
+  for (let a = path.dirname(src); ; a = path.dirname(a)) {
+    if (fs.existsSync(path.join(a, '.git')) || fs.existsSync(path.join(a, 'AGENTS.md'))) {
+      ownRoot = a;
+      break;
+    }
+    if (path.dirname(a) === a) break;
+  }
+  if (ownRoot && isInside(src, ownRoot)) return toPosix(path.relative(ownRoot, src)) || '.';
   let best: string | null = null;
   for (let a = proj; ; a = path.dirname(a)) {
     if (isInside(src, a)) {
@@ -584,7 +603,10 @@ export function resolveSourcePath(source: unknown, projectRoot: string, sourceRo
   if (sourceRoot) {
     const root = path.resolve(sourceRoot);
     const candidate = path.resolve(root, source);
-    return isInside(candidate, root) && fs.existsSync(candidate) && fs.statSync(candidate).isDirectory() ? candidate : null;
+    if (isInside(candidate, root) && fs.existsSync(candidate) && fs.statSync(candidate).isDirectory()) return candidate;
+    // 兼容历史出处：旧版拷贝可能把仓目录名前缀写进 source（如 kaiwu/platform/...），仅允许解析回同一 sourceRoot 内。
+    const legacy = path.resolve(path.dirname(root), source);
+    return isInside(legacy, root) && fs.existsSync(legacy) && fs.statSync(legacy).isDirectory() ? legacy : null;
   }
   for (let a = path.resolve(projectRoot); ; a = path.dirname(a)) {
     const candidate = path.resolve(a, source);
@@ -682,6 +704,8 @@ export function copyAsset(sourceInput: string, options: CopyAssetOptions = {}): 
     throw new Error(`目标已存在：${toPosix(target)}（升级请走显式同步 --force/--sync，不自动覆盖）`);
   }
 
+  // 显式覆盖/升级必须得到与源目录完全一致的副本：先移除旧副本，避免源已删除的文件残留导致 sha256 来源漂移。
+  if (options.overwrite && fs.existsSync(target)) fs.rmSync(target, { recursive: true, force: true });
   fs.mkdirSync(target, { recursive: true });
   for (const f of files) {
     const dest = path.join(target, f.relPath);
@@ -1293,7 +1317,7 @@ export function parseArgs(argv: string[]): CopyAssetArgs {
 
 export function main(argv: string[] = process.argv.slice(2)): number {
   const args = parseArgs(argv);
-  const manifest = args.manifest ? loadAdmissionManifest(path.resolve(args.manifest)) : undefined;
+  const manifest = args.manifest ? loadAssetManifest(path.resolve(args.manifest)) : undefined;
   if (args['self-test']) {
     const r = runSelfTest();
     return r.failed ? 1 : 0;

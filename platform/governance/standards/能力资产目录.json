@@ -26,7 +26,7 @@
   "entries": [
     {
       "asset": "file-store",
-      "version": "0.1.1",
+      "version": "0.1.3",
       "source": "platform/backend/adapters/file-store",
       "sourceExists": true,
       "legacySource": false,
@@ -483,7 +483,7 @@
     },
     {
       "asset": "project-gate",
-      "version": "0.1.4",
+      "version": "0.2.0",
       "source": "platform/public/test-suites/project-gate",
       "sourceExists": true,
       "legacySource": false,
@@ -493,13 +493,14 @@
       "contractSurface": true,
       "removable": true,
       "contract": "platform/public/test-suites/project-gate/contract.d.ts",
-      "summary": "checkProjectDir(dir, options?): { ok, errors, notes, assets, projectSide }",
+      "summary": "checkProjectDir(dir, options?): { ok, errors, notes, assets, projectSide, projectSides, manifestSchema }",
       "dependencies": [],
       "publicSurface": [
-        "checkProjectDir(dir, options?): { ok, errors, notes, assets, projectSide }",
-        "gateProfile(): 派生准入词表与上限",
-        "loadGateDefinition(): 随包固定的准入定义",
-        "loadGateManifest(): 随包固定的资产版本清单"
+        "checkProjectDir(dir, options?): { ok, errors, notes, assets, projectSide, projectSides, manifestSchema }",
+        "gateProfile(): { manifestSchema, contextSchema, legacySchemas, sourceLanguage, moduleSystem, provenanceFields, commands }",
+        "loadGateDefinition() / loadGateManifest() / loadProductSchema()",
+        "readProjectContext(root, relativePath) / validateProjectContext(value, expectedProjectId?)",
+        "kaiwu.product/2 产品声明 Schema 与 kaiwu.project-context/1 项目上下文 Schema"
       ],
       "install": "node platform/tools/copy-asset.ts platform/public/test-suites/project-gate --project <项目目录>",
       "diff": "node platform/tools/copy-asset.ts --diff <项目目录> project-gate",

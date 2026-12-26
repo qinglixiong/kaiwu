@@ -100,6 +100,7 @@ interface Step {
 const STEPS: Step[] = [
   { name: '密钥不入库', cmd: [path.join(GOV_GATE_DIR, '检查密钥.mjs')], scope: 'security' },
   { name: '能力资产目录一致', cmd: [path.join(TOOLS, 'check-gate.ts')], scope: 'assets' },
+  { name: '能力资产准入', cmd: [path.join(TOOLS, 'check-capabilities.ts')], scope: 'assets' },
   { name: '准入门禁自测', cmd: [path.join(TOOLS, 'admission/检查准入定义.ts'), '--self-test'], scope: 'assets' },
   { name: '能力资产桶准入（frontend）', cmd: [path.join(TOOLS, 'admission/检查准入定义.ts'), '--bucket', 'platform/frontend'], scope: 'assets' },
   { name: '能力资产桶准入（backend）', cmd: [path.join(TOOLS, 'admission/检查准入定义.ts'), '--bucket', 'platform/backend'], scope: 'assets' },
@@ -114,7 +115,7 @@ const STEPS: Step[] = [
   { name: '声明式契约测试', cmd: ['--test', ...collect('archive/legacy-platform/contracts/D08_port/tests/*.test.mjs')], scope: 'contracts' },
 ];
 
-const FAST_NAMES = new Set(['密钥不入库', '能力资产目录一致', '文档入口与链接']);
+const FAST_NAMES = new Set(['密钥不入库', '能力资产目录一致', '能力资产准入', '文档入口与链接']);
 
 if (listOnly) {
   for (const s of STEPS) console.log(`${s.name.padEnd(24)} [${s.scope}]${s.fullOnly ? ' (full)' : ''}`);

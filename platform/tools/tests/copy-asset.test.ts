@@ -29,7 +29,9 @@ import {
   loadAssetManifest,
   parseVersion,
   readVersion,
+  resolveSourcePath,
   resolveVersionFromManifest,
+  toSourceRelative,
   runSelfTest,
   upgradeAsset,
 } from '../copy-asset.ts';
@@ -395,6 +397,17 @@ test('--diff / --upgrade：显式升级先差异审查、apply 后才刷新凭�
     assert.equal(fs.existsSync(path.join(target, 'extra.mjs')), true);
     assert.equal(fs.readFileSync(path.join(target, 'index.mjs'), 'utf8'), 'export const version = 2;\n');
     assert.equal(checkAssets(f.frontendProject).entries[0]!.status, '一致');
+
+    // 上游删除文件后显式升级必须清理旧副本残留，保证副本与源完全一致。
+    fs.rmSync(path.join(f.frontendPkg, 'extra.mjs'));
+    const removalPreview = upgradeAsset(f.frontendProject, 'standard');
+    assert.deepEqual(removalPreview.diff?.removed, ['extra.mjs']);
+    assert.equal(fs.existsSync(path.join(target, 'extra.mjs')), true);
+    const removalApplied = upgradeAsset(f.frontendProject, 'standard', { apply: true });
+    assert.equal(removalApplied.applied, true);
+    assert.equal(fs.existsSync(path.join(target, 'extra.mjs')), false);
+    assert.equal(diffAsset(f.frontendPkg, target).identical, true);
+    assert.equal(checkAssets(f.frontendProject).entries[0]!.status, '一致');
   } finally {
     f.cleanup();
   }
@@ -415,5 +428,24 @@ test('project.config.json 的 consumerSide 参与消费侧判定与误装拦截'
     assert.equal(checkAssets(project).entries[0]!.status, '一致');
   } finally {
     f.cleanup();
+  }
+});
+
+
+test('跨仓库出处归一化：source 相对源仓库根，不写成跨仓相对路径；历史前缀可安全解析', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-source-relative-'));
+  try {
+    const sourceRepo = path.join(tmp, 'source-repo');
+    const pkg = path.join(sourceRepo, 'platform', 'public', 'demo');
+    const project = path.join(tmp, 'products', 'demo-product');
+    fs.mkdirSync(path.join(sourceRepo, '.git'), { recursive: true });
+    fs.mkdirSync(pkg, { recursive: true });
+    fs.mkdirSync(project, { recursive: true });
+    assert.equal(toSourceRelative(pkg, project), 'platform/public/demo');
+    // sourceRoot 显式给定时，仍兼容旧版带仓目录名前缀的出处。
+    assert.equal(resolveSourcePath('source-repo/platform/public/demo', project, sourceRepo), pkg);
+    assert.equal(resolveSourcePath('platform/public/demo', project, sourceRepo), pkg);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
   }
 });

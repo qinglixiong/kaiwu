@@ -1,0 +1,297 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kaiwu.local/schemas/kaiwu.product/2.json",
+  "title": "Kaiwu 产品声明 kaiwu.product/2",
+  "description": "独立产品的唯一机器可读声明。项目目录由技术栈与真实职责决定，工具只通过本声明的语义映射定位源码、契约、测试、构建与运行入口；不按目录名猜测。未知字段一律拒绝（additionalProperties=false）。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "id",
+    "name",
+    "kind",
+    "runtimeTargets",
+    "sourcePolicy",
+    "commands",
+    "contracts",
+    "capabilities",
+    "paths"
+  ],
+  "properties": {
+    "schema": { "const": "kaiwu.product/2" },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "minLength": 2,
+      "maxLength": 48,
+      "description": "产品唯一标识（kebab-case）。"
+    },
+    "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "static-site",
+        "browser-web-app",
+        "node-service",
+        "cloudflare-worker",
+        "full-stack-web-app",
+        "cli",
+        "library",
+        "custom"
+      ],
+      "description": "产品形态；决定默认模板 profile 与运行目标组合，不决定物理目录名。"
+    },
+    "maturity": {
+      "type": "string",
+      "enum": ["reference", "prototype", "active", "release"],
+      "default": "reference",
+      "description": "成熟度。缺省语义为 reference。"
+    },
+    "role": { "type": "string", "minLength": 1, "maxLength": 400, "description": "产品定位与非目标的一句话说明。" },
+    "consumerSides": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "enum": ["frontend", "backend"] },
+      "description": "项目可消费的平台资产侧。缺省时由 runtimeTargets 推导：仅 browser/static 为 frontend，仅 node/worker/deno/bun 为 backend，混合为两者。"
+    },
+    "runtimeTargets": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["runtime", "version"],
+        "properties": {
+          "runtime": {
+            "type": "string",
+            "enum": ["node", "browser", "cloudflare-workers", "static", "deno", "bun"]
+          },
+          "version": { "type": "string", "minLength": 1, "description": "运行目标版本约束（如 >=24.0.0）。" },
+          "entrypoint": {
+            "type": "string",
+            "minLength": 1,
+            "description": "相对项目根的入口文件路径；声明时必须存在且不得越界或经符号链接逃逸。"
+          }
+        }
+      }
+    },
+    "sourcePolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["language", "moduleSystem"],
+      "properties": {
+        "language": { "const": "typescript" },
+        "moduleSystem": { "const": "esm" },
+        "allowedNonTypeScript": {
+          "type": "array",
+          "description": "源码范围内的非 TypeScript 第一方手写文件白名单；每一项必须给出具体原因。",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "reason"],
+            "properties": {
+              "path": { "type": "string", "minLength": 1 },
+              "reason": { "type": "string", "minLength": 8 }
+            }
+          }
+        }
+      }
+    },
+    "commands": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["build", "test", "check"],
+      "description": "全部命令必须是 argv 数组，逐项传给子进程，不经过 shell 解析；禁止 shell 解释器与 shell 控制字符。",
+      "properties": {
+        "typecheck": { "$ref": "#/$defs/argv" },
+        "build": { "$ref": "#/$defs/argv" },
+        "test": { "$ref": "#/$defs/argv" },
+        "check": { "$ref": "#/$defs/argv" },
+        "start": { "$ref": "#/$defs/argv" },
+        "dev": { "$ref": "#/$defs/argv" },
+        "deploy": { "$ref": "#/$defs/argv" }
+      }
+    },
+    "contracts": {
+      "type": "array",
+      "description": "API、Schema、类型与其他契约的唯一声明清单；无契约时显式使用空数组。",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "path", "version", "consumers"],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["json-schema", "typescript", "openapi", "asyncapi", "json", "other"]
+          },
+          "path": { "$ref": "#/$defs/path" },
+          "version": { "type": "string", "minLength": 1 },
+          "consumers": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" }
+          }
+        }
+      }
+    },
+    "capabilities": {
+      "type": "array",
+      "description": "平台能力资产声明。vendored-copy 必须在 assets/<id>/ 存在副本且带可验证 provenance；remote-adapter 不产生本地副本。",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "version", "deliveryMode", "contractVersion"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$" },
+          "version": { "$ref": "#/$defs/semver" },
+          "deliveryMode": { "type": "string", "enum": ["vendored-copy", "remote-adapter"] },
+          "contractVersion": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "paths": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sourceRoots"],
+      "properties": {
+        "sourceRoots": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/path" },
+          "description": "第一方手写源码所在目录（相对项目根）。空数组表示该项目没有手写源码。"
+        },
+        "tests": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/path" },
+          "description": "测试文件或目录（相对项目根）；声明项必须存在。缺省 []。"
+        },
+        "generated": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/path" },
+          "description": "构建/生成产物目录；不计入源码，不能与 sourceRoots 重叠。缺省 []。"
+        },
+        "runtimeData": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/path" },
+          "description": "运行态数据目录；不计入源码，不能与 sourceRoots 重叠。缺省 []。"
+        }
+      }
+    },
+    "modules": {
+      "type": "array",
+      "description": "模块职责与公开接口声明；工具按此验证模块依赖图与契约引用，不按目录名猜模块。缺省 []。",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "responsibility"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+          "responsibility": { "type": "string", "minLength": 1 },
+          "entrypoint": { "$ref": "#/$defs/path" },
+          "publicExports": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "$ref": "#/$defs/path" }
+          },
+          "dependsOn": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" }
+          },
+          "contracts": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "$ref": "#/$defs/path" }
+          }
+        }
+      }
+    },
+    "environment": {
+      "type": "array",
+      "description": "环境变量声明（只声明名称/类型/是否必填/用途，不存真实值）；缺省 []。",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "type", "required", "description"],
+        "properties": {
+          "name": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" },
+          "type": { "type": "string", "enum": ["string", "number", "boolean", "url", "path"] },
+          "required": { "type": "boolean" },
+          "description": { "type": "string", "minLength": 1 },
+          "secret": { "type": "boolean", "default": false }
+        }
+      }
+    },
+    "deploymentProfiles": {
+      "type": "array",
+      "description": "可选部署档位；每个档位引用 runtimeTargets 中已声明的 runtime。缺省 []。",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "target", "runtime"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+          "target": { "type": "string", "minLength": 1, "description": "部署载体类别，例如 local / static-host / container / cloudflare-pages。" },
+          "runtime": { "type": "string", "enum": ["node", "browser", "cloudflare-workers", "static", "deno", "bun"] },
+          "build": { "$ref": "#/$defs/argv" },
+          "start": { "$ref": "#/$defs/argv" },
+          "outputs": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "$ref": "#/$defs/path" }
+          }
+        }
+      }
+    },
+    "aiInstructions": {
+      "type": "array",
+      "description": "AI 局部指令文件清单（如 AGENTS.md、目录级 AGENTS.md）。缺省 []。",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path"],
+        "properties": {
+          "path": { "$ref": "#/$defs/path" },
+          "purpose": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "projectContext": {
+      "$ref": "#/$defs/path",
+      "description": "可选：项目上下文 JSON 文件路径（schema 为 kaiwu.project-context/1），承载目标、需求、偏好、参考、建议、决策、未知、任务、验收与证据。"
+    },
+    "templateProvenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema", "templateId", "templateVersion", "sourceDigest", "generatedAt"],
+      "properties": {
+        "schema": { "const": "kaiwu.template-provenance/1" },
+        "templateId": { "type": "string", "minLength": 1 },
+        "templateVersion": { "type": "string", "minLength": 1 },
+        "sourceDigest": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "generatedAt": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?Z$" }
+      }
+    }
+  },
+  "$defs": {
+    "argv": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1, "pattern": "^[^\\u0000\\r\\n]+$" }
+    },
+    "path": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[^\\u0000\\r\\n\\\\]+$"
+    },
+    "semver": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
+    }
+  }
+}
