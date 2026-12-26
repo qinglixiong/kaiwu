@@ -30,7 +30,7 @@ function compileSegment(segment: string): string | undefined {
         return undefined;
       }
       // This portable subset enumerates characters; ranges and regex syntax are intentionally unsupported.
-      if ([...members].some((item) => !/^[A-Za-z0-9._@+-]$/.test(item))) return undefined;
+      if ([...members].some((item) => !/^[A-Za-z0-9._@+]$/.test(item))) return undefined;
       const escaped = members.replace(/-/g, '\\-');
       output += negated ? '[^/' + escaped + ']' : '[' + escaped + ']';
       index = close;
