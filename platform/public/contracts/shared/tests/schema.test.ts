@@ -21,5 +21,6 @@ test('Shared Diagnostic 与 SourceReference 正向 fixtures 通过', () => {
 
 test('Shared Diagnostic 与 SourceReference 反向 fixtures 被拒绝', () => {
   assert.equal(diagnostic(readContractFixture(REPO, 'platform/public/contracts/shared/fixtures/invalid/diagnostic-invalid-severity.json')), false);
+  assert.equal(diagnostic(readContractFixture(REPO, 'platform/public/contracts/shared/fixtures/invalid/diagnostic-invalid-code.json')), false);
   assert.equal(sourceReference(readContractFixture(REPO, 'platform/public/contracts/shared/fixtures/invalid/source-reference-missing-revision-digest.json')), false);
 });
