@@ -127,3 +127,167 @@ test('Project semantic validation enforces capability reference roles', () => {
   assert.ok(result.diagnostics.some((item) =>
     item.code === 'INVALID_CAPABILITY_ROLE' && item.pointer === '/modules/0/provides/0'));
 });
+
+
+test('Project semantic analysis resolves all first-party Project reference families', () => {
+  const manifest = projectWithModules();
+  manifest.locations = [
+    ...manifest.locations,
+    {
+      locationId: 'package-manifest',
+      kind: 'config',
+      path: 'apps/web/package.json',
+      required: true,
+      include: [],
+      exclude: [],
+    },
+    {
+      locationId: 'api-contract-file',
+      kind: 'contract',
+      path: 'contracts/api.json',
+      required: true,
+      include: [],
+      exclude: [],
+    },
+    {
+      locationId: 'build-instructions',
+      kind: 'instruction',
+      path: 'instructions/build.md',
+      required: true,
+      include: [],
+      exclude: [],
+    },
+  ];
+  manifest.modules[1] = {
+    ...manifest.modules[1]!,
+    publicInterfaces: [
+      { kind: 'project-contract', id: 'api-contract' },
+      { kind: 'capability-contract', refId: 'web-api' },
+    ],
+    projectContractRefs: ['api-contract'],
+    provides: ['web-api'],
+    consumes: ['logger'],
+    targetRefIds: ['node-target'],
+    dependencies: [
+      {
+        id: 'web-core',
+        target: { kind: 'module', moduleId: 'core' },
+        kind: 'compile',
+        optional: false,
+        contractRef: { kind: 'project-contract', id: 'api-contract' },
+        reason: 'Uses core module',
+      },
+      {
+        id: 'web-logger',
+        target: { kind: 'capability', capabilityRefId: 'logger' },
+        kind: 'runtime',
+        optional: false,
+        contractRef: { kind: 'capability-contract', refId: 'logger' },
+        reason: 'Uses logging capability',
+      },
+    ],
+  };
+  manifest.packages = [{
+    packageId: 'web-package',
+    name: 'web',
+    kind: 'application',
+    moduleIds: ['web'],
+    manifestLocationId: 'package-manifest',
+    profileRefId: 'node-profile',
+    projectContractRefs: ['api-contract'],
+  }];
+  manifest.profileRefs = [{
+    refId: 'node-profile',
+    profileId: 'node',
+    profileVersion: '1.0.0',
+    scope: { kind: 'package', id: 'web-package' },
+  }];
+  manifest.targetRefs = [{
+    refId: 'node-target',
+    profileRefId: 'node-profile',
+    targetId: 'node',
+    targetVersion: '1.0.0',
+    scope: { kind: 'command', id: 'build-web' },
+  }];
+  manifest.projectContracts = [{
+    id: 'api-contract',
+    type: 'json',
+    locationId: 'api-contract-file',
+    version: '1.0.0',
+    owner: 'web',
+    consumers: ['web'],
+  }];
+  manifest.capabilityRefs = [
+    { refId: 'web-api', capabilityId: 'kaiwu.web-api', contractVersion: '1.0.0', role: 'provides' },
+    { refId: 'logger', capabilityId: 'kaiwu.logger', contractVersion: '1.0.0', role: 'consumes' },
+  ];
+  manifest.commands = [{
+    commandId: 'build-web',
+    purpose: 'build',
+    runnerRef: { runnerId: 'node', runnerVersion: '1.0.0' },
+    workingDirectoryLocationId: 'package-manifest',
+    argv: ['npm', 'run', 'build'],
+    environmentRefs: ['NODE_ENV'],
+    requiredTargetRefId: 'node-target',
+    required: true,
+  }];
+  manifest.environment = [{
+    name: 'NODE_ENV',
+    valueType: 'string',
+    required: true,
+    scope: 'build',
+  }];
+  manifest.instructionRefs = [{
+    instructionId: 'build-guide',
+    locationId: 'build-instructions',
+    scope: 'command',
+    targetId: 'build-web',
+    priority: 1,
+  }];
+  manifest.sourcePolicy.languages = [{
+    languageRefId: 'typescript',
+    language: 'TypeScript',
+    locationIds: ['core-src'],
+    extensions: ['.ts'],
+  }];
+
+  const result = validateProjectReferences(manifest);
+  assert.deepEqual(result.diagnostics, []);
+});
+
+test('Project semantic validation catches unresolved package, target, command environment and instruction scope references', () => {
+  const manifest = projectWithModules();
+  manifest.packages = [{
+    packageId: 'web-package',
+    name: 'web',
+    kind: 'application',
+    moduleIds: ['missing-module'],
+    projectContractRefs: [],
+  }];
+  manifest.targetRefs = [{
+    refId: 'node-target',
+    profileRefId: 'missing-profile',
+    targetId: 'node',
+    targetVersion: '1.0.0',
+  }];
+  manifest.commands = [{
+    commandId: 'build-web',
+    purpose: 'build',
+    runnerRef: { runnerId: 'node', runnerVersion: '1.0.0' },
+    environmentRefs: ['MISSING_ENV'],
+    required: true,
+  }];
+  manifest.instructionRefs = [{
+    instructionId: 'build-guide',
+    locationId: 'missing-instructions',
+    scope: 'command',
+    targetId: 'missing-command',
+    priority: 1,
+  }];
+  const result = validateProjectReferences(manifest);
+  assert.ok(result.diagnostics.some((item) => item.pointer === '/packages/0/moduleIds/0'));
+  assert.ok(result.diagnostics.some((item) => item.pointer === '/targetRefs/0/profileRefId'));
+  assert.ok(result.diagnostics.some((item) => item.pointer === '/commands/0/environmentRefs/0'));
+  assert.ok(result.diagnostics.some((item) => item.pointer === '/instructionRefs/0/locationId'));
+  assert.ok(result.diagnostics.some((item) => item.pointer === '/instructionRefs/0/targetId'));
+});
