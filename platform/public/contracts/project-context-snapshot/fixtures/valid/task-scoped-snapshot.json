@@ -1,7 +1,7 @@
 {
   "schema": "kaiwu.project-context-snapshot/1",
   "snapshotId": "snapshot-task-001",
-  "projectId": "018f47b2-8d31-7a2c-8f10-4d5a6b7c8d90",
+  "projectId": "__KAIWU_FIXTURE_UUID_0__",
   "taskScopeRef": {
     "taskId": "task-001",
     "taskKind": "implementation",
@@ -13,7 +13,7 @@
   "sourceRefs": [
     {
       "owner": "S03",
-      "entityRef": "project:018f47b2-8d31-7a2c-8f10-4d5a6b7c8d90",
+      "entityRef": "project:__KAIWU_FIXTURE_UUID_0__",
       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
       "observedAt": "2026-12-26T12:00:00Z",
       "sourceKind": "project-file"
@@ -22,7 +22,7 @@
   "intentRefs": [],
   "decisionRefs": [],
   "engineeringFactsRef": {
-    "projectId": "018f47b2-8d31-7a2c-8f10-4d5a6b7c8d90",
+    "projectId": "__KAIWU_FIXTURE_UUID_0__",
     "manifestDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "projectionDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
   },
