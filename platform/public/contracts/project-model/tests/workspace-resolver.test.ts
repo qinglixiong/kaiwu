@@ -10,7 +10,11 @@ import { readContractFixture } from '../../test-utils/registry.ts';
 import { resolveWorkspace, type WorkspaceResolutionBudget } from '../src/workspace-resolver.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const REPO = path.resolve(HERE, '../../../../../');\n\nfunction projectId(prefix: string, suffix: string): string {\n  return [prefix, '0000', '7000', '8000', suffix.padStart(12, '0')].join('-');\n}
+const REPO = path.resolve(HERE, '../../../../../');
+
+function projectId(prefix: string, suffix: string): string {
+  return [prefix, '0000', '7000', '8000', suffix.padStart(12, '0')].join('-');
+}
 const budget: WorkspaceResolutionBudget = {
   maxMembers: 32,
   maxProjects: 16,
