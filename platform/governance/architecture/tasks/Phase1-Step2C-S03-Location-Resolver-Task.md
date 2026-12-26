@@ -87,11 +87,11 @@ resolveProjectLocations(
 
 采用 Kaiwu 自己冻结的可移植 Glob 子集，不暴露第三方库全部语法：
 - pattern 相对 Location root，使用 POSIX /；
-- * 匹配单个路径段内零个或多个字符；
-- ? 匹配单个路径段内一个字符；
+- * 匹配单个路径段内零个或多个字符；? 匹配单个路径段内一个字符；
 - ** 只能作为完整路径段，匹配零个或多个路径段；例如 **/*.ts 同时匹配 root 与子目录中的 ts 文件；
-- 其他字符按字面量匹配；
-- 禁止空 pattern、绝对 pattern、反斜杠、NUL、. / .. 段、重复/尾随分隔符、以 ! 开头的否定语法；不支持 brace、extglob、字符类、转义或 negated pattern。
+- 支持字符类 [abc] 和否定字符类 [!abc]；字符类不得匹配 /；
+- 其他字符按字面量匹配；匹配区分大小写并包含 dotfiles；
+- 禁止空 pattern、绝对 pattern、反斜杠转义、NUL、. / .. 段、重复/尾随分隔符、以 ! 开头的 glob negation；不支持 brace expansion、extglob、tilde、正则和 glob negation。
 - include 为空表示所有普通文件；include 非空表示匹配任一 include。
 - exclude 匹配优先级最高，匹配任一 exclude 的文件不会进入结果。
 - 目录遍历不因 include 未匹配而提前剪枝；所有遍历受预算限制。对被排除的 symlink 仍不得越界跟随。
@@ -193,7 +193,7 @@ platform/governance/architecture/tasks/
 - include 空、多个 include、exclude 覆盖 include；
 - 非法绝对路径、反斜杠、空段、. / ..、否定语法；
 - 字面量括号/花括号不被误解释为扩展语法；
-- 多次运行输出稳定。
+- 字符类、否定字符类、dotfiles、大小写敏感；多次运行输出稳定。
 
 ### 文件系统安全
 - 正常目录、单文件 Location、root .；
