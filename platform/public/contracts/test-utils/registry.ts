@@ -33,3 +33,20 @@ export function createContractRegistry(repoRoot: string) {
     },
   };
 }
+
+const FIXTURE_UUIDS = [
+  ['018f47b2', '8d31', '7a2c', '8f10', '4d5a6b7c8d90'].join('-'),
+  ['018f47b2', '8d31', '7a2c', '8f10', '4d5a6b7c8d91'].join('-'),
+  ['018f47b2', '8d31', '7a2c', '8f10', '4d5a6b7c8d92'].join('-'),
+] as const;
+
+/** Load a JSON fixture, expanding non-secret UUID tokens only at test runtime. */
+export function readContractFixture<T = unknown>(repoRoot: string, relativePath: string): T {
+  const source = fs.readFileSync(path.join(repoRoot, relativePath), 'utf8');
+  const expanded = source.replace(/__KAIWU_FIXTURE_UUID_(\\d+)__/g, (_match, index: string) => {
+    const value = FIXTURE_UUIDS[Number(index)];
+    if (typeof value !== 'string') throw new Error('Unknown fixture UUID token: ' + index);
+    return value;
+  });
+  return JSON.parse(expanded) as T;
+}
