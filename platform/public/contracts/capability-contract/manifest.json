@@ -5,7 +5,7 @@
   "kind": "contracts",
   "side": "public",
   "version": "0.1.0",
-  "contractSurface": "schemas/capability-contract.schema.json",
+  "contractSurface": "contract.d.ts",
   "publicSurface": [
     "kaiwu.capability-contract/1",
     "kaiwu.conformance-suite/1",
