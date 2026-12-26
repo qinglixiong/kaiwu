@@ -389,9 +389,9 @@ Schema 文件由主执行 AI 单一写入；子代理只能做独立只读审计
 
 - Shared：Diagnostic / SourceReference Draft 2020-12 根 Schema、共享类型入口、2 个正向 fixtures、2 个反向 fixtures。
 - S03：Project / Workspace Draft 2020-12 根 Schema、共享定义、4 个正向 fixtures、5 个反向 fixtures。
-- S04：Capability Contract / Conformance Suite 根 Schema、共享定义、4 个正向 fixtures、5 个反向 fixtures。
+- S04：Capability Contract / Conformance Suite 根 Schema、共享定义、4 个正向 fixtures、6 个反向 fixtures（含 output/error 互斥反例）。
 - S12：Project Context Snapshot 最小 Schema，sourceRefs 复用 Shared SourceReference；1 个正向 fixture、1 个静态反向 fixture；缺失 taskScope 的反例由测试从正向 fixture 派生，避免在仓库中放入被密钥扫描规则误判的 UUID 常量。
-- S13：ExecutionTargetReference / EvidenceReference / ConformanceResult 最小 Schema、4 个正向 fixtures、4 个反向 fixtures。
+- S13：ExecutionTargetReference / EvidenceReference / ConformanceResult 最小 Schema、5 个正向 fixtures、4 个反向 fixtures；EvidenceReference 允许 incomplete/inconclusive 记录缺少尚未获得的执行字段，passed 必须完整；ConformanceResult 不包含 incomplete 状态。
 - Ajv2020 统一测试实例、Schema registry、JSON Schema → TypeScript 类型生成器、五个 owner-specific Schema 测试套件。
 - 根工具链依赖和锁文件；四个契约包 manifest 的第三方开发依赖声明。
 - PR Checks 安装方式改为基于提交锁文件的 `npm ci`。
@@ -406,7 +406,7 @@ Schema 文件由主执行 AI 单一写入；子代理只能做独立只读审计
 
 ### 10.3 最新已完成验证
 
-验证提交：`56940273c0440a27a3fc5e3a56a505b6cbf031ff`
+验证提交：`56940273c0440a27a3fc5e3a56a505b6cbf031ff`（后续契约语义补正和文档同步后需以最新分支复验结果为准）
 
 GitHub Actions：<https://github.com/qinglixiong/kaiwu/actions/runs/51944585799>
 
