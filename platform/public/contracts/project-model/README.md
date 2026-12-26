@@ -16,3 +16,16 @@ Authoritative S03 Project and Workspace engineering declarations. This package d
 - JSON Schema Draft 2020-12 is the normative structural contract.
 - Cross-reference integrity, dependency graphs, source-language mapping, path safety, and filesystem resolution are semantic/runtime validation responsibilities implemented in Step 2.
 - No legacy schema reader, dual-write path, or compatibility alias is provided.
+
+
+## Runtime API
+
+`src/index.ts` exports the S03 Project Manifest entry points:
+
+- `parseProjectManifest(source)` parses JSON text in memory.
+- `validateProjectManifest(value)` validates the in-memory object against `kaiwu.project/1`.
+- `loadProjectManifest(projectRoot)` reads only `kaiwu.project.json` from an explicit absolute project root, then parses and validates it.
+
+All functions return the Shared `Result<T>` envelope. Expected input and filesystem failures are returned as structured Diagnostics. Loading never executes declared commands, scans project directories, downloads dependencies, or reads environment variables.
+
+Project Graph analysis and secure Location resolution are separate follow-up steps; this API does not claim those checks have already run.
