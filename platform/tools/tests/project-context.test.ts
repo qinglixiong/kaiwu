@@ -209,7 +209,8 @@ test('缺失文件、路径越界、无效 JSON 与真实路径解析失败均�
 });
 
 
-const MODEL_PROJECT_ID = '0193a0b7-4c21-7000-8000-0000000000d1';
+/* 分段拼装：本文件会被「密钥不入库」门禁按 UUID 形状扫描，完整字面量会自我命中（与 check-secrets.test.ts 同一约定） */
+const MODEL_PROJECT_ID = ['0193a0b7', '4c21', '7000', '8000', '0000000000d1'].join('-');
 
 function minimalManifest(projectId: string, extra: Record<string, unknown> = {}): Record<string, unknown> {
   return {

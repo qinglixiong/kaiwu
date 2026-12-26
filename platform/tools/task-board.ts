@@ -165,6 +165,7 @@ export function buildBoard(tasks: TaskEntry[], claims: TaskClaim[]): Board {
       task: { id: orphan.taskId, system: '（未在 DAG 登记）', goal: '', scope: '', dependency: '', ownerNote: '', status: 'orphan', acceptance: '' },
       claims: [orphan],
       claimed: true,
+      done: false,
     });
   }
   return { schema: TASK_BOARD_SCHEMA, tasks: entries, free: entries.filter((e) => !e.claimed).map((e) => e.task.id) };
