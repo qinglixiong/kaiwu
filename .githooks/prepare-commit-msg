@@ -1,0 +1,6 @@
+#!/bin/sh
+# 自动补齐 Kaiwu 会话身份 Agent-* trailer（仅当前 worktree 已登记会话身份时生效；已有冲突值不覆盖并拒绝提交）
+export PATH="$PATH:/usr/local/bin:/opt/homebrew/bin"
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+node "$SCRIPT_DIR/../platform/tools/agent-session.ts" hook-prepare-commit "$1" || exit 1
+exit 0
