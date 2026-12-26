@@ -71,6 +71,23 @@ test('反例：无凭证资产与跨消费侧资产均判红', () => {
   }
 });
 
+test('允许 GitHub 自动化元数据目录，但不放行其他隐藏目录', () => {
+  const root = makeProject();
+  try {
+    fs.mkdirSync(path.join(root, '.github/workflows'), { recursive: true });
+    fs.writeFileSync(path.join(root, '.github/workflows/ci.yml'), 'name: CI\n');
+    let result = checkProjectDir(root);
+    assert.equal(result.ok, true, result.errors.join('；'));
+
+    fs.mkdirSync(path.join(root, '.vscode'), { recursive: true });
+    result = checkProjectDir(root);
+    assert.equal(result.ok, false);
+    assert.ok(result.errors.some((e) => e.includes('未登记顶层目录：.vscode/')));
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('随包数据可读且与 gateProfile 一致', () => {
   const def = loadGateDefinition();
   const manifest = loadGateManifest();
