@@ -44,7 +44,7 @@ export { derived, removableTest, checkPlatformBucket };
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, '../../..');
-const DEFAULT_DEF = path.resolve(HERE, '../../governance/standards/准入定义.json');
+const DEFAULT_DEF = path.resolve(HERE, '../../governance/archive/legacy-governance/准入定义-legacy-v1.json');
 const DEFAULT_MANIFEST = path.resolve(HERE, '../../governance/standards/资产版本清单.json');
 
 export function loadDefinition(defPath = DEFAULT_DEF): AdmissionDefinition {
