@@ -237,7 +237,9 @@ test('resolver rejects a Project identity mismatch and never returns partial val
   const result = await resolveWorkspace(root, budget);
   assert.equal(result.ok, false);
   if (!result.ok) {
-    assert.ok(result.diagnostics.some((item) => item.code === 'WORKSPACE_PROJECT_ID_MISMATCH'));
+    assert.ok(result.diagnostics.some((item) => item.code === 'WORKSPACE_PROJECT_ID_MISMATCH'
+      && item.pointer === '/members/0/ref/projectId'
+      && item.subjectRef === ws.members[0]!.memberId));
     assert.equal('value' in result, false);
   }
 });
@@ -307,7 +309,8 @@ test('resolver rejects Package members whose packageId is absent from the owning
   await writeJson(path.join(root, 'kaiwu.project.json'), project(projectId));
   const result = await resolveWorkspace(root, budget);
   assert.equal(result.ok, false);
-  if (!result.ok) assert.ok(result.diagnostics.some((item) => item.code === 'WORKSPACE_PACKAGE_NOT_FOUND'));
+  if (!result.ok) assert.ok(result.diagnostics.some((item) => item.code === 'WORKSPACE_PACKAGE_NOT_FOUND'
+    && item.pointer === '/members/0/ref/packageId' && item.subjectRef === 'missing-package'));
 });
 
 test('resolver enforces the optional Project.workspaceRef reverse declaration', async (t) => {
@@ -342,7 +345,8 @@ test('resolver rejects a Workspace repository pin that conflicts with Project Ma
   await writeJson(path.join(root, 'kaiwu.project.json'), manifest);
   const result = await resolveWorkspace(root, budget);
   assert.equal(result.ok, false);
-  if (!result.ok) assert.ok(result.diagnostics.some((item) => item.code === 'WORKSPACE_REPOSITORY_PIN_MISMATCH'));
+  if (!result.ok) assert.ok(result.diagnostics.some((item) => item.code === 'WORKSPACE_REPOSITORY_PIN_MISMATCH'
+    && item.pointer === '/members/0/ref/repository' && item.subjectRef === 'pinned'));
 });
 
 test('resolver detects case-mismatched member path segments', async (t) => {
@@ -412,4 +416,25 @@ test('resolver warns when a declared repository pin cannot be independently veri
   const result = await resolveWorkspace(root, budget);
   assert.equal(result.ok, true);
   if (result.ok) assert.ok(result.diagnostics.some((item) => item.code === 'WORKSPACE_REPOSITORY_PIN_UNVERIFIED'));
+});
+
+
+test('resolver attributes shared Project-root failures to every affected Workspace member', async (t) => {
+  const root = await createRoot(t);
+  const ws = workspace();
+  const projectId = ws.members[0]!.ref.projectId;
+  ws.members = [
+    { memberId: 'package-a', ref: { kind: 'engineering-package', projectId, packageId: 'a' }, path: 'missing' },
+    { memberId: 'package-b', ref: { kind: 'engineering-package', projectId, packageId: 'b' }, path: 'missing' },
+  ];
+  await writeJson(path.join(root, 'kaiwu.workspace.json'), ws);
+  const result = await resolveWorkspace(root, budget);
+  assert.equal(result.ok, false);
+  if (!result.ok) {
+    const memberDiagnostics = result.diagnostics.filter((item) => item.code === 'WORKSPACE_MEMBER_PATH_NOT_FOUND');
+    assert.deepEqual(memberDiagnostics.map((item) => [item.pointer, item.subjectRef]), [
+      ['/members/0/path', 'package-a'],
+      ['/members/1/path', 'package-b'],
+    ]);
+  }
 });
