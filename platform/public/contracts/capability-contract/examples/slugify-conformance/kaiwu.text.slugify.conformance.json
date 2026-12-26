@@ -1,0 +1,143 @@
+{
+  "schema": "kaiwu.conformance-suite/1",
+  "suiteId": "kaiwu.text.slugify.cross-language",
+  "suiteVersion": "1.0.0",
+  "capabilityRef": {
+    "capabilityId": "kaiwu.text.slugify",
+    "contractVersion": "1.0.0"
+  },
+  "cases": [
+    {
+      "caseId": "slugify-basic",
+      "operationRef": "slugify",
+      "given": {},
+      "when": {
+        "input": {
+          "text": "Hello World"
+        }
+      },
+      "then": {
+        "output": {
+          "slug": "hello-world"
+        }
+      },
+      "comparisonProfile": {
+        "objectKeyOrder": "ignore",
+        "arrayOrder": "preserve",
+        "numericComparison": "exact",
+        "absentVsNull": "distinct"
+      },
+      "tags": ["pure", "deterministic"]
+    },
+    {
+      "caseId": "slugify-diacritics",
+      "operationRef": "slugify",
+      "given": {},
+      "when": {
+        "input": {
+          "text": "Crème Brûlée"
+        }
+      },
+      "then": {
+        "output": {
+          "slug": "creme-brulee"
+        }
+      },
+      "comparisonProfile": {
+        "objectKeyOrder": "ignore",
+        "arrayOrder": "preserve",
+        "numericComparison": "exact",
+        "absentVsNull": "distinct"
+      },
+      "tags": ["pure", "deterministic", "unicode"]
+    },
+    {
+      "caseId": "slugify-punctuation-and-space",
+      "operationRef": "slugify",
+      "given": {},
+      "when": {
+        "input": {
+          "text": "  Foo -- Bar!! / Baz  "
+        }
+      },
+      "then": {
+        "output": {
+          "slug": "foo-bar-baz"
+        }
+      },
+      "comparisonProfile": {
+        "objectKeyOrder": "ignore",
+        "arrayOrder": "preserve",
+        "numericComparison": "exact",
+        "absentVsNull": "distinct"
+      },
+      "tags": ["pure", "deterministic"]
+    },
+    {
+      "caseId": "slugify-non-latin-dropped",
+      "operationRef": "slugify",
+      "given": {},
+      "when": {
+        "input": {
+          "text": "中文 Hello 世界"
+        }
+      },
+      "then": {
+        "output": {
+          "slug": "hello"
+        }
+      },
+      "comparisonProfile": {
+        "objectKeyOrder": "ignore",
+        "arrayOrder": "preserve",
+        "numericComparison": "exact",
+        "absentVsNull": "distinct"
+      },
+      "tags": ["pure", "deterministic", "unicode"]
+    },
+    {
+      "caseId": "slugify-digits",
+      "operationRef": "slugify",
+      "given": {},
+      "when": {
+        "input": {
+          "text": "Version 2.0 Beta"
+        }
+      },
+      "then": {
+        "output": {
+          "slug": "version-2-0-beta"
+        }
+      },
+      "comparisonProfile": {
+        "objectKeyOrder": "ignore",
+        "arrayOrder": "preserve",
+        "numericComparison": "exact",
+        "absentVsNull": "distinct"
+      },
+      "tags": ["pure", "deterministic"]
+    },
+    {
+      "caseId": "slugify-empty",
+      "operationRef": "slugify",
+      "given": {},
+      "when": {
+        "input": {
+          "text": ""
+        }
+      },
+      "then": {
+        "output": {
+          "slug": ""
+        }
+      },
+      "comparisonProfile": {
+        "objectKeyOrder": "ignore",
+        "arrayOrder": "preserve",
+        "numericComparison": "exact",
+        "absentVsNull": "distinct"
+      },
+      "tags": ["pure", "deterministic", "edge"]
+    }
+  ]
+}
