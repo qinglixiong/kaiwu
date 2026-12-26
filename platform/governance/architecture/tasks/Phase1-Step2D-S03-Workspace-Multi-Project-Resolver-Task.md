@@ -78,11 +78,13 @@ Workspace 是多个独立 Project 的显式组合边界。Project 仍然是工�
 ### 4.1 API
 
 ```ts
-interface WorkspaceResolutionBudget {
-  maxMembers: number;
-  maxProjects: number;
-  maxPathEntries: number;
-  maxTotalManifestBytes: number;
+type WorkspaceResolutionBudget = Pick<
+  ResolutionBudget,
+  'maxMembers' | 'maxProjects' | 'maxPathEntries' | 'maxManifestBytes'
+>;
+
+interface ResolveWorkspaceOptions {
+  usage?: BudgetUsage;
 }
 
 function parseWorkspaceManifest(source: string): Result<unknown>;
@@ -92,12 +94,16 @@ function analyzeWorkspaceManifest(manifest: WorkspaceManifest): Result<Workspace
 function resolveWorkspace(
   workspaceRoot: string,
   budget: WorkspaceResolutionBudget,
+  options?: ResolveWorkspaceOptions,
 ): Promise<Result<ResolvedWorkspace>>;
 ```
 
 - 不提供无预算默认值；budget 必须为正安全整数。
 - 调用开始时复制 budget；Manifest 从 JSON parse 得到，不接受可被调用者并发修改的外部对象作为 IO 输入。
-- `maxMembers` 限制成员记录数；`maxProjects` 限制唯一 Project 数；`maxTotalManifestBytes` 限制 Workspace Manifest 与所有唯一 Project Manifest 的累计字节数。
+- `maxMembers` / `maxProjects` / `maxPathEntries` / `maxManifestBytes` 分别限制成员记录、唯一 Project、路径枚举目录项、Workspace+Project Manifest 累计字节数。Manifest 字节只计入 `manifestBytes`，不混入 Location 普通文件的 `bytes`。
+- Step 2C 与 Step 2D 的窄预算类型均为 `ResolutionBudget` 的 Pick；同一个完整 `ResolutionBudget` 对象可传给两类 Resolver。
+- 调用方用 `createBudgetUsage()` 创建一次共享 usage，并通过 `resolveWorkspace(..., { usage })` 和 `resolveProjectLocations(..., { usage })` 传递同一引用；未传入时 Resolver 创建独立 usage。
+- 所有计数使用原子消耗：完整 amount 超过 limit 时失败且不推进对应计数；共享 usage 在重复/组合调用间累计。
 - 打开固定 Manifest 文件并通过文件句柄 stat；按 stat 大小分配受总预算限制的 Buffer，循环读取至该长度；文件缩短或读取失败即失败，文件增长不会导致无界 readFile。超预算失败且不返回 partial value。
 - `analyzeWorkspaceManifest` 为纯内存函数，不执行 IO。
 
@@ -192,11 +198,11 @@ interface ResolvedWorkspace {
 ## 6. 关键算法与失败路径
 
 1. 校验 workspaceRoot 是绝对路径；realpath 并 stat directory。
-2. 固定读取 `<workspaceRoot>/kaiwu.workspace.json`；确认真实 manifest 文件仍在 Workspace root 内、是普通文件；先 stat size，再按累计字节预算读取。
+2. 固定读取 `<workspaceRoot>/kaiwu.workspace.json`；确认真实 manifest 文件仍在 Workspace root 内、是普通文件；先 stat size，再按共享 `manifestBytes/maxManifestBytes` 原子消耗并读取。
 3. parse JSON -> validate `kaiwu.workspace/1` -> analyze member identity/path semantics。
 4. 对 member.path 做严格 POSIX 词法验证：拒绝绝对路径、反斜杠、NUL、空段、重复 slash、尾随 slash、内部 . / ..；仅 "." 表示 root。
 5. 对每个唯一 projectId 按确定性顺序解析 path：逐段枚举父目录并要求名称精确匹配；realpath 后必须在 Workspace root 内；目标必须是目录；不同 projectId 不得指向相同 realpath。父子 Project root 合法。
-6. 每个唯一 Project root 只读取一次 `kaiwu.project.json`；按剩余 maxTotalManifestBytes 预算 stat/read；调用现有 Project schema validation + analyzeProjectManifest。Project Manifest projectId 必须等于 Workspace member ref.projectId。
+6. 每个唯一 Project root 只读取一次 `kaiwu.project.json`；按共享 `manifestBytes/maxManifestBytes` 预算 stat/read；调用现有 Project schema validation + analyzeProjectManifest。Project Manifest projectId 必须等于 Workspace member ref.projectId。
 7. 若 Project.workspaceRef 存在，必须等于 Workspace.workspaceId；否则不要求反向引用。
 8. 验证 package member 引用的 packageId 存在；同一 Project 多 package members 共用同一份 Project Manifest 与 ProjectGraph。
 9. 校验 Workspace member repository pin 与 Project.repository 元数据；可证明不一致 -> error；信息不足 -> warning，不运行 git。
