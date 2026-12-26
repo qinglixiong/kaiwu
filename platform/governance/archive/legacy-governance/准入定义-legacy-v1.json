@@ -1,6 +1,6 @@
 {
   "schema": "kaiwu.admission-definition/1",
-  "note": "封闭准入定义唯一事实源：每条只写「是什么」的判定式，不枚举事件触发器；默认单路径，例外须用户明示，禁止灵活判断；定义式规则数=目录数，恒定。",
+  "note": "仅供历史审计与回滚参考。固定七目录、固定文件名、目录深度、文件数量和源码行数规则已由 ADR-0075 退役；禁止用于新产品准入。",
   "form": {
     "statement": "是什么",
     "triggerEnumeration": false,
@@ -499,5 +499,6 @@
     "doNotUseForNewProjectDesign": true,
     "migrationRequired": true,
     "note": "The fixed project directories, MJS entrypoint list, forbidden technical directory names, depth caps, and file/source/line-count limits are retired as target architecture. They remain in this file only because current admission scripts and copied project-gate consumers still read them. Do not use these fields to design new products. Replace the checker, schemas, templates, tests, CI and copied assets together before removing the legacy fields."
-  }
+  },
+  "status": "legacy-only"
 }
