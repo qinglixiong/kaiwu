@@ -27,4 +27,7 @@ output/
 tooling/workspace/workspace.config.json
 
 # 本机 AI 工具运行记忆（不进 Git；上下文边界由根 AGENTS.md 约束）
-.workbuddy/
+.workbuddy/platform/frontend/evidence/artifacts/
+platform/frontend/evidence/.pages/
+platform/frontend/evidence/report.json
+platform/frontend/evidence/report.md

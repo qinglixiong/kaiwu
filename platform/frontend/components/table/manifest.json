@@ -33,5 +33,14 @@
     "archive/legacy-platform/client-runtime/A05_compute/src/table/*.mjs"
   ],
   "serializationProtocol": "01-html-serialize-v1",
-  "interactionModel": "data-* 事件委托钩子（data-sort-field / data-page-action / data-row-select / data-select-all）"
+  "interactionModel": "data-* 事件委托钩子（data-sort-field / data-page-action / data-row-select / data-select-all）",
+  "maturity": {
+    "level": "evidence-backed-with-gaps",
+    "evidence": "PR Checks / frontend-evidence（npm run evidence 产出的 report.json + 双视口截图，CI 留存 7 天）",
+    "verifiedAt": "2026-12-27",
+    "coveredBy": "PR Checks / frontend-evidence（真实浏览器 + 双视口 + axe wcag2a/2aa/21aa/22aa + 截图）",
+    "knownGaps": [
+      "列宽手柄 role=separator 缺 aria-valuenow/min/max（axe aria-required-attr）"
+    ]
+  }
 }
