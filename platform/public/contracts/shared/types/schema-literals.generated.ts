@@ -17,7 +17,8 @@ export const DiagnosticSchema = {
   "properties": {
     "code": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "pattern": "^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$"
     },
     "severity": {
       "enum": [
