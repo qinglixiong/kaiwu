@@ -52,38 +52,13 @@
   },
   "$defs": {
     "semver": {
-      "type": "string",
-      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?(?:\\+[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$"
+      "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/semver"
     },
     "identifier": {
-      "type": "string",
-      "minLength": 1,
-      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+      "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/identifier"
     },
     "jsonValue": {
-      "anyOf": [
-        {
-          "type": [
-            "string",
-            "number",
-            "integer",
-            "boolean",
-            "null"
-          ]
-        },
-        {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/jsonValue"
-          }
-        },
-        {
-          "type": "object",
-          "additionalProperties": {
-            "$ref": "#/$defs/jsonValue"
-          }
-        }
-      ]
+      "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/jsonValue"
     },
     "case": {
       "type": "object",
