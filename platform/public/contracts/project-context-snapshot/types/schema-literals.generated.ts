@@ -1995,7 +1995,10 @@ export const ProjectContextSnapshotSchema = {
             "not": {
               "required": [
                 "approvedBy"
-              ]
+              ],
+              "properties": {
+                "approvedBy": {}
+              }
             }
           }
         },
