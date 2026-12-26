@@ -1,0 +1,171 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:kaiwu:schema:workspace:1",
+  "title": "Kaiwu Workspace Manifest",
+  "description": "S03 authoritative membership manifest for a multi-project or multi-package workspace.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "workspaceId",
+    "name",
+    "members"
+  ],
+  "properties": {
+    "schema": {
+      "const": "kaiwu.workspace/1"
+    },
+    "workspaceId": {
+      "$ref": "#/$defs/uuidV7"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "members": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/member"
+      }
+    },
+    "metadata": {
+      "$ref": "#/$defs/namespacedMetadata"
+    }
+  },
+  "$defs": {
+    "uuidV7": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+    },
+    "identifier": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+    },
+    "gitCommit": {
+      "type": "string",
+      "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
+    },
+    "jsonValue": {
+      "anyOf": [
+        {
+          "type": [
+            "string",
+            "number",
+            "integer",
+            "boolean",
+            "null"
+          ]
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/jsonValue"
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/jsonValue"
+          }
+        }
+      ]
+    },
+    "namespacedMetadata": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z0-9]+(?:[.-][a-z0-9-]+)*\\.[a-z0-9][a-z0-9.-]*$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": {
+          "$ref": "#/$defs/jsonValue"
+        }
+      }
+    },
+    "repository": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "canonicalUrl",
+        "commit"
+      ],
+      "properties": {
+        "canonicalUrl": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https?://"
+        },
+        "commit": {
+          "$ref": "#/$defs/gitCommit"
+        }
+      }
+    },
+    "member": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "memberId",
+        "ref",
+        "path"
+      ],
+      "properties": {
+        "memberId": {
+          "$ref": "#/$defs/identifier"
+        },
+        "ref": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "projectId"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "project"
+                },
+                "projectId": {
+                  "$ref": "#/$defs/uuidV7"
+                },
+                "repository": {
+                  "$ref": "#/$defs/repository"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "projectId",
+                "packageId"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "engineering-package"
+                },
+                "projectId": {
+                  "$ref": "#/$defs/uuidV7"
+                },
+                "packageId": {
+                  "$ref": "#/$defs/identifier"
+                },
+                "repository": {
+                  "$ref": "#/$defs/repository"
+                }
+              }
+            }
+          ]
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?!/)(?!.*\\\\)(?!.*(?:^|/)\\.\\.(?:/|$))(?:\\.|[A-Za-z0-9._@+-][A-Za-z0-9._@+/-]*)$"
+        }
+      }
+    }
+  }
+}
