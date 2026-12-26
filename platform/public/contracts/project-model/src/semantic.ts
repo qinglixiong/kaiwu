@@ -170,6 +170,9 @@ export function validateProjectReferences(
     }
   });
 
+  const locationIdsByModule = new Map<string, Set<string>>();
+  for (const module of manifest.modules) locationIdsByModule.set(module.moduleId, new Set(module.locationIds));
+
   manifest.modules.forEach((module, moduleIndex) => {
     const pointer = '/modules/' + moduleIndex;
     module.locationIds.forEach((id, index) => {
@@ -229,7 +232,7 @@ export function validateProjectReferences(
   manifest.locations.forEach((location, index) => {
     if (location.ownerModuleId !== undefined) {
       const owner = requireReference(indexes.modules, location.ownerModuleId, '/locations/' + index + '/ownerModuleId', diagnostics);
-      if (owner !== undefined && !owner.locationIds.includes(location.locationId)) {
+      if (owner !== undefined && !(locationIdsByModule.get(owner.moduleId)?.has(location.locationId) ?? false)) {
         addDiagnostic(diagnostics, 'INCONSISTENT_LOCATION_OWNERSHIP', '/locations/' + index + '/ownerModuleId', 'Location ownerModuleId 必须在对应 Module.locationIds 中声明该 Location。');
       }
     }
