@@ -86,6 +86,10 @@ async function readDirectoryNames(
   const names: string[] = [];
   try {
     for await (const entry of directory) {
+      counters.entries += 1;
+      if (counters.entries > budget.maxEntries) {
+        throw makeFailure('LOCATION_RESOLUTION_BUDGET_EXCEEDED', pointer, 'Location 解析超过调用者提供的目录项预算。', location);
+      }
       names.push(entry.name);
     }
   } catch (error) {
