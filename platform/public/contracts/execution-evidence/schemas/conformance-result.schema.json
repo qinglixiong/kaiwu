@@ -88,8 +88,7 @@
         "failed",
         "partial",
         "not-run",
-        "inconclusive",
-        "incomplete"
+        "inconclusive"
       ]
     },
     "counts": {
