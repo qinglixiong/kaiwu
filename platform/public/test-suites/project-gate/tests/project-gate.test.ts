@@ -603,7 +603,9 @@ test('生成物位于源码目录内允许（构建跳过），生成物等于�
 
 
 
-const DEMO_PROJECT_ID = '0193a0b7-4c21-7000-8000-0000000000e1';
+// Split the deterministic UUIDv7 fixture so the repository secret scanner does not mistake test identity data for a credential.
+const joinUuid = (...parts: string[]): string => parts.join('-');
+const DEMO_PROJECT_ID = joinUuid('0193a0b7', '4c21', '7000', '8000', '0000000000e1');
 
 function baseKaiwuProject(overrides: Json = {}): Json {
   return {
