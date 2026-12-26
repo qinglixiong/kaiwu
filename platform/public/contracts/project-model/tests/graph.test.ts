@@ -226,3 +226,30 @@ test('data-flow feedback cycles are accepted when every cycle edge names a local
     assert.equal(result.diagnostics.some((item) => item.code === 'UNDECLARED_DATA_FLOW_CYCLE'), false);
   }
 });
+
+
+test('Project Graph handles a 5,000-module and approximately 20,000-edge dependency graph', () => {
+  const count = 5_000;
+  const modules = Array.from({ length: count }, (_, index) => {
+    const moduleId = 'module-' + String(index).padStart(5, '0');
+    const dependencies: Dependency[] = [];
+    for (let offset = 1; offset <= 4 && index + offset < count; offset += 1) {
+      const targetModuleId = 'module-' + String(index + offset).padStart(5, '0');
+      dependencies.push(edge('edge-' + index + '-' + offset, targetModuleId));
+    }
+    return moduleNode(moduleId, dependencies);
+  });
+  const result = analyzeProjectManifest(projectWith(modules));
+  assert.equal(result.ok, true);
+  if (result.ok) {
+    assert.equal(result.value.nodes.length, count);
+    assert.equal(result.value.edges.length, 19_990);
+    assert.equal(result.value.dependencyOrder.length, count);
+    const positions = new Map(result.value.dependencyOrder.map((id, index) => [id, index]));
+    for (let index = 0; index < count - 1; index += 1) {
+      const consumer = 'module-' + String(index).padStart(5, '0');
+      const provider = 'module-' + String(index + 1).padStart(5, '0');
+      assert.ok(positions.get(provider)! < positions.get(consumer)!);
+    }
+  }
+});
