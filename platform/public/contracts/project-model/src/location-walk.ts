@@ -198,6 +198,21 @@ export async function walkProjectLocation(
         diagnostics: [item],
       };
     }
+    if (error instanceof WalkFailure && error.diagnostic.code === 'LOCATION_READ_FAILED' && !location.required) {
+      const item = diagnostic('LOCATION_READ_FAILED', 'warning', pointer + '/path', '无法访问可选 Location 的父目录。', location.locationId);
+      return {
+        location: {
+          locationId: location.locationId,
+          kind: location.kind,
+          required: location.required,
+          path: location.path,
+          absolutePath,
+          status: 'unavailable',
+          files: [],
+        },
+        diagnostics: [item],
+      };
+    }
     throw error;
   }
 
