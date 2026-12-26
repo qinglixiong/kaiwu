@@ -25,28 +25,17 @@ export const ProjectModelCommonSchema = {
       "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
     },
     "jsonValue": {
-      "anyOf": [
-        {
-          "type": [
-            "string",
-            "number",
-            "boolean",
-            "null"
-          ]
-        },
-        {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/jsonValue"
-          }
-        },
-        {
-          "type": "object",
-          "additionalProperties": {
-            "$ref": "#/$defs/jsonValue"
-          }
-        }
-      ]
+      "type": [
+        "string",
+        "number",
+        "boolean",
+        "null",
+        "array",
+        "object"
+      ],
+      "items": true,
+      "additionalProperties": true,
+      "description": "JSON-decoded value. Nested members are trusted to originate from JSON parsing; semantic canonicalization validates serializability."
     },
     "namespacedMetadata": {
       "type": "object",
@@ -314,7 +303,17 @@ export const CapabilityContractCommonSchema = {
       "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/identifier"
     },
     "jsonValue": {
-      "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/jsonValue"
+      "type": [
+        "string",
+        "number",
+        "boolean",
+        "null",
+        "array",
+        "object"
+      ],
+      "items": true,
+      "additionalProperties": true,
+      "description": "JSON-decoded value. Nested members are trusted to originate from JSON parsing; semantic canonicalization validates serializability."
     },
     "ruleRef": {
       "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/ruleRef"
