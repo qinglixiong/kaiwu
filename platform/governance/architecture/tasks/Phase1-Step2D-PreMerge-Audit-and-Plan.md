@@ -212,11 +212,11 @@ cacheKey = sha256(
 
 ### D-03 统一预算实施
 
-- `src/budget.ts`：`ResolutionBudget`（八项上限，按裁决使用 `maxManifestBytes`）、`BudgetUsage`（files/entries/bytes/members/projects/pathEntries/manifestBytes）、`createBudgetUsage`、`isResolutionBudgetValid`、`toWorkspaceBudget`（把统一上限投影到 2D 窄契约的 `maxTotalManifestBytes`）。
+- `src/budget.ts`：`ResolutionBudget`（八项上限：maxFiles/maxEntries/maxDepth/maxBytes/maxMembers/maxProjects/maxPathEntries/maxManifestBytes）、`LocationResolutionBudget = Pick<ResolutionBudget, 四个 Location 上限>`、`WorkspaceResolutionBudget = Pick<ResolutionBudget, 四个 Workspace 上限>`、`BudgetUsage`（files/entries/bytes/members/projects/pathEntries/manifestBytes）、`createBudgetUsage`、`isBudgetUsageValid`、`canConsumeBudget`、`consumeBudget`、`isResolutionBudgetValid`。
 - 2C：`ProjectLocationResolutionOptions.usage` 可选注入；未注入时内部新建 usage，窄四字段预算与三参数调用行为不变。深度仍按当前递归路径与 `maxDepth` 比较，`maxBytes` 仍只计 Location 纳入的普通文件。
 - 2D：删除本地 `ReadBudget`，统一改用 `BudgetUsage`（`manifestBytes` 计声明字节、`pathEntries` 计路径项）；`resolveWorkspace(root, budget, options?)` 支持注入共享 usage；`usage.members` / `usage.projects` 改为**消耗前累计并比较**，因此重复、嵌套或组合调用都不能重新领取完整额度。
-- 命名差异说明（需架构确认口径）：裁决要求统一预算字段名 `maxManifestBytes`，而 2D 既有公共字段为 `maxTotalManifestBytes`。为不改动既有 2D 契约与测试，保留 2D 窄类型字段名，由 `toWorkspaceBudget` 做一次性映射；未在任何一处保留两套并行校验逻辑。
-- 测试：`tests/budget.test.ts` 8 例（计数器初值/种子、八字段校验含 `maxDepth` 0、投影映射、2C 窄预算兼容、2C 接受超集、共享 usage 第三次超限、不共享则各自满额、声明字节与成员数跨运行累计后失败）。
+- 字段命名已收敛：后续提交把 2D 既有 `maxTotalManifestBytes` 统一改名为 `maxManifestBytes`，窄类型改为 `Pick` 派生，因此不再需要任何投影/适配函数。
+- 测试：`tests/budget.test.ts` 15 例（计数器初值与用量校验、消耗原子性、八字段校验含 `maxDepth` 0、2C 窄预算兼容、2C 接受超集、共享 usage 超限、不共享则各自满额、声明字节与成员数跨运行累计后失败、2C+2D 共用同一 usage 的联合计量、逐文件失败不推进计数、单目录项计一次、失败重跑后计数不越界、两个 Resolver 各自对 usage 做快照）。
 
 ### D-04 Workspace Graph 缓存键：按裁决暂缓
 
@@ -265,4 +265,4 @@ cacheKey = sha256(
 
 1. `usage.members/projects` 累计后，调用方若复用同一 usage 做多次"独立"解析会提前触顶。约定应为：一次逻辑解析共享 usage，独立解析新建 usage；该约定需在 S12/S13 编排层落文。
 2. `projectRootExclusions` 只输出边界，不负责调用 2C；"2D 解析后逐项目解析 Location"的编排仍由上层承担，本轮未新增编排函数。
-3. 统一预算字段名与 2D 既有字段名不一致，目前靠 `toWorkspaceBudget` 映射；若后续愿意做一次破坏性改名，可消除这层适配。
+3. ~~统一预算字段名与 2D 既有字段名不一致~~：已通过一次改名统一为 `maxManifestBytes` 并改为 `Pick` 派生，该项已消除。
