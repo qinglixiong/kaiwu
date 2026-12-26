@@ -44,6 +44,11 @@ function usage() {
     '  node kaiwu.ts session show       打印当前 worktree 的执行会话身份行',
     '  node kaiwu.ts session check      校验分支名与基线后提交的 Agent-* trailer（check-all 已包含）',
     '',
+    '  【任务认领（分支即认领，git 即事实）】',
+    '  node kaiwu.ts task board [--json] [--free]      查看任务认领板（已认领/未认领）',
+    '  node kaiwu.ts task claim <T#> [--type feat] [--topic <slug>] --client <软件> --model <模型> [--session <标签>]',
+    '      校验未认领 → 建规范分支 feat/t<N>-<slug> + 独立 worktree + 推送（其他会话立即可见）',
+    '',
     '  【项目与能力资产】',
     '  node kaiwu.ts product create --id <id> --title "<标题>" --out <独立产品目录> [--git-init]',
     '  node kaiwu.ts create <id> --title "<标题>" --out <目录> [--no-verify]  # 兼容入口：在平台仓库之外生成最小样板',
@@ -152,6 +157,11 @@ function main(argv: string[] = process.argv.slice(2)): number | null {
     console.log(`[kaiwu contract check] ${result.ok ? '通过' : '失败'}：${result.files?.join('、') || ''}`);
     for (const problem of result.problems) console.log(`  - ${problem}`);
     return result.ok ? 0 : 1;
+  }
+  if (command === 'task') {
+    const script = path.join(repoRoot, 'platform/tools/task-board.ts');
+    const result = spawnSync(process.execPath, [script, ...rest], { cwd: process.cwd(), encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+    return finish(result, 'task');
   }
   if (command === 'session') {
     const script = path.join(repoRoot, 'platform/tools/agent-session.ts');

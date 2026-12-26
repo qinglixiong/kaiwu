@@ -28,6 +28,7 @@
 | 状态快照 | `ops-snapshot.ts` | 生成某一提交/工作区的证据快照，不替代实时 Git 与 CI 状态 |
 | 工具自测 | `self-test.ts` | 工具链自检 |
 | 会话身份与隔离 worktree | `agent-session.ts`（经 `kaiwu.ts worktree new` / `kaiwu.ts session`） | 由执行 AI 声明软件/版本/模型/会话短码 → 生成规范分支名与独立 worktree，把一个 worktree 一个会话的清单写入 gitdir；门禁校验分支名与 `Agent-*` trailer 一致 |
+| 任务认领板（分支即认领） | `task-board.ts`（经 `kaiwu.ts task board/claim`） | 从任务 DAG 解析空位；认领 = 生成 `t<N>` 主题规范分支 + worktree 并推送；`board` 由 DAG + Git 分支派生已认领/未认领，不建新台账 |
 | 准入兼容实现 | `admission/*.ts` | 仍消费过渡期准入定义；不是目标架构的最终项目结构标准 |
 
 ## 常用命令

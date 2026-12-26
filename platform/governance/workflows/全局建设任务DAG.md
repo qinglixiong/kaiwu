@@ -109,24 +109,32 @@ W0 ──> W1 ──┬──> W2 ──> W3 ───────────�
 > 基线：`main` @ `2922fb6d`。架构/契约文档已基本齐备，当前瓶颈从"写设计"转为"可验证的实现补齐"。
 > 原则：一个包 = 一个执行会话 = 一个规范分支 + 独立 worktree；范围之外的共享文件（`platform/tools/README.md`、`架构与治理索引.md`、`资产版本清单.json`/`能力资产目录.json` 除非包内注明）由主控集成时统一回写。提交必须带 `Agent-Client / Agent-Model / Agent-Session`。
 
+### 8.0 认领机制（分支即认领，git 即事实；不靠人工派单）
+
+- **看空位**：`node kaiwu.ts task board`（`--json` 给 AI 解析、`--free` 只列未认领；先 `git fetch` 更准）。
+- **认领**：`node kaiwu.ts task claim <T#> --type feat --topic <slug> --client <软件> --client-version <版本> --model <模型> --session <标签>`。
+  命令先检查该任务没有既有认领分支，再创建 `feat/t<N>-<slug>--<client>_<model>--<YYYYMMDD>-<sid6>` 分支与独立 worktree 并推送认领分支。
+- **认领状态从分支派生**：主题以 `t<N>` 开头的规范分支存在（本地或 `origin`）= 已认领；同一任务已有认领分支时 CLI 拒绝重复认领。表格"负责人"列只是保留/依赖说明，不作为派单依据；不要手工改状态来抢单。
+- **完成与释放**：执行会话完成→回报分支/SHA/实测证据→集成者合入 `main` 并删除分支（释放/归档）；未合入前不得删他人认领分支。
+
 | 包 | 体系 | 目标 | 写范围（唯一写入者） | 依赖 | 负责人 | 状态 | 验收（必须实跑） |
 |---|---|---|---|---|---|---|---|
-| **T1** | S03/S04/S09 | Step 6 入口收敛：项目声明单轨化、旧入口退役 | `platform/tools/project-context.ts`、`create-product.ts`、`check-projects.ts`、`platform/tools/admission/*`、`templates/standalone/**`、`templates/profiles/**` | — | **主控自领（WorkBuddy / DeepSeek-V4.1-Flash）** | `in_progress` | `kaiwu.project.json` 成为唯一项目声明入口（legacy 仅只读诊断）；`project-context`/`check-projects` 消费新模型；`create-product` clean-checkout 生成→build/typecheck/test/check 全过；相关单测新增；`npm test` 中非沙箱失败为 0 |
-| **T3** | S08/S10 | 存储 Port 契约 + Conformance + 两适配器对齐 | 新增 `platform/public/contracts/storage-port/**`；`platform/backend/adapters/{file-store,sqlite-store}/**`；`platform/governance/standards/资产版本清单.json` + 重新生成 `能力资产目录.json` | — | **待分发（1 个会话）** | `ready` | 同一 conformance suite 对 file-store、sqlite-store 100% pass；适配器是 Port 的实现；`npm test` 新增用例通过；版本登记一致（`asset-catalog.ts --check`） |
-| **T4** | S07 | 前端体验证据最小闭环 | `platform/frontend/**`（测试、证据脚本、manifest 增加成熟度/证据字段） | — | **待分发（1 个会话）** | `ready` | 现有 11 包至少具备浏览器冒烟 + 双视口 + 无障碍/视觉断言的可重复脚本并接入测试或独立 CI job；README 成熟度只按证据标注；不把无证据包标 stable |
-| **T5** | S12 | 执行证据校验器 + 授权记录契约 | `platform/public/contracts/execution-evidence/**`；新增 `platform/tools/evidence-check.ts` + `platform/tools/tests/evidence-check.test.ts`（不动 `check-all.ts`） | — | **待分发（1 个会话）** | `ready` | 校验器拒绝"声称 CI passed 但无 head SHA / 无命令结果"的证据；授权记录缺 `approvedBy`/范围/时限被拒；契约测试与 CLI 测试通过 |
-| **T6** | D11/D13 | 质量门去归档化 + 测试 fixture 解耦 | `platform/tools/check-all.ts`、新增活跃 `check-secrets` 实现替换对 `archive/` 脚本的调用、`platform/public/test-suites/project-gate/tests/uninstall.test.ts`、`tooling/workspace/tests/autonomy.test.ts`（只改 fixture 构造，不删断言） | — | **待分发（1 个会话）** | `ready` | `check-all --list/--fast/默认` 不再调用 `archive/` 路径；注入测试密钥必失败；全量测试不再直接 copy 仓库内 `admission.json` 原文件（沙箱/只读环境可跑）；旧归档文件保留只读 |
-| **T7** | S01/S02 | Project Studio 非技术用户 MVP（独立仓库，在平台仓库外） | 平台仓库之外的新仓库（Studio）；只消费公开契约与 CLI | — | **待分发（1 个会话）** | `ready` | 自然语言需求 → 结构化 `project-context`（AI 建议不得伪装为已批准）→ 创建/检查一个示例项目；留存实跑证据；不修改平台仓库 |
-| **T8** | S05/S06 | Phase 2 Portable Core + 双宿主 Binding 最小闭环 | 依赖 T3 落地后由主控划定（新增能力包目录 + binding） | T3 | 待定（可由 T3 会话续做或另派） | `proposed` | 同一能力在 Node 与浏览器/Web 宿主跑同一 conformance suite 全过 |
-| **T2** | D4/D5 | 契约包 core/loader 分层 + runtime 中立导入门禁 | `platform/public/contracts/project-model/src/**` 拆 pure core 与 Node loader；门禁脚本（`check-all.ts` 新步骤由主控在 T6 合并后统一接入） | T6（check-all 单写者） | 主控（T1 之后） | `proposed` | core 子路径 0 个 `node:*` 导入且门禁可拒绝违规注入；旧入口兼容；测试全过 |
+| **T1** | S03/S04/S09 | Step 6 入口收敛：项目声明单轨化、旧入口退役 | `platform/tools/project-context.ts`、`create-product.ts`、`check-projects.ts`、`platform/tools/admission/*`、`templates/standalone/**`、`templates/profiles/**` | — | open（自领；主控优先） | `in_progress` | `kaiwu.project.json` 成为唯一项目声明入口（legacy 仅只读诊断）；`project-context`/`check-projects` 消费新模型；`create-product` clean-checkout 生成→build/typecheck/test/check 全过；相关单测新增；`npm test` 中非沙箱失败为 0 |
+| **T3** | S08/S10 | 存储 Port 契约 + Conformance + 两适配器对齐 | 新增 `platform/public/contracts/storage-port/**`；`platform/backend/adapters/{file-store,sqlite-store}/**`；`platform/governance/standards/资产版本清单.json` + 重新生成 `能力资产目录.json` | — | open（自领） | `ready` | 同一 conformance suite 对 file-store、sqlite-store 100% pass；适配器是 Port 的实现；`npm test` 新增用例通过；版本登记一致（`asset-catalog.ts --check`） |
+| **T4** | S07 | 前端体验证据最小闭环 | `platform/frontend/**`（测试、证据脚本、manifest 增加成熟度/证据字段） | — | open（自领） | `ready` | 现有 11 包至少具备浏览器冒烟 + 双视口 + 无障碍/视觉断言的可重复脚本并接入测试或独立 CI job；README 成熟度只按证据标注；不把无证据包标 stable |
+| **T5** | S12 | 执行证据校验器 + 授权记录契约 | `platform/public/contracts/execution-evidence/**`；新增 `platform/tools/evidence-check.ts` + `platform/tools/tests/evidence-check.test.ts`（不动 `check-all.ts`） | — | open（自领） | `ready` | 校验器拒绝"声称 CI passed 但无 head SHA / 无命令结果"的证据；授权记录缺 `approvedBy`/范围/时限被拒；契约测试与 CLI 测试通过 |
+| **T6** | D11/D13 | 质量门去归档化 + 测试 fixture 解耦 | `platform/tools/check-all.ts`、新增活跃 `check-secrets` 实现替换对 `archive/` 脚本的调用、`platform/public/test-suites/project-gate/tests/uninstall.test.ts`、`tooling/workspace/tests/autonomy.test.ts`（只改 fixture 构造，不删断言） | — | open（自领） | `ready` | `check-all --list/--fast/默认` 不再调用 `archive/` 路径；注入测试密钥必失败；全量测试不再直接 copy 仓库内 `admission.json` 原文件（沙箱/只读环境可跑）；旧归档文件保留只读 |
+| **T7** | S01/S02 | Project Studio 非技术用户 MVP（独立仓库，在平台仓库外） | 平台仓库之外的新仓库（Studio）；只消费公开契约与 CLI | — | open（自领） | `ready` | 自然语言需求 → 结构化 `project-context`（AI 建议不得伪装为已批准）→ 创建/检查一个示例项目；留存实跑证据；不修改平台仓库 |
+| **T8** | S05/S06 | Phase 2 Portable Core + 双宿主 Binding 最小闭环 | 依赖 T3 落地后由主控划定（新增能力包目录 + binding） | T3 | open（依赖 T3 完成） | `proposed` | 同一能力在 Node 与浏览器/Web 宿主跑同一 conformance suite 全过 |
+| **T2** | D4/D5 | 契约包 core/loader 分层 + runtime 中立导入门禁 | `platform/public/contracts/project-model/src/**` 拆 pure core 与 Node loader；门禁脚本（`check-all.ts` 新步骤由主控在 T6 合并后统一接入） | T6（check-all 单写者） | open（T6 合并后） | `proposed` | core 子路径 0 个 `node:*` 导入且门禁可拒绝违规注入；旧入口兼容；测试全过 |
 
 ### 8.1 并行与冲突规则
 
 1. **可立即并行**：T1（主控）、T3、T4、T5、T6、T7 的写范围互不重叠；同一时间一个包只允许一个执行会话写入。
 2. **禁止触碰**：不属于本包的目录；`platform/governance/architecture/架构与治理索引.md`、`platform/tools/README.md`、`platform/governance/workflows/全局建设任务DAG.md`（主控统一回写）；其他会话的 worktree/分支。
-3. **分支与身份**：开工前在仓库根执行
-   `node kaiwu.ts worktree new --type <feat|fix|docs> --topic <包短名> --client <软件> --client-version <版本> --model <模型> --session <会话标签>`
-   提交带 `Agent-Client` / `Agent-Model` / `Agent-Session` trailer；`node kaiwu.ts check` 通过才算交付。
+3. **认领与身份**：开工前在仓库根执行
+   `node kaiwu.ts task claim <T#> --type feat --topic <slug> --client <软件> --client-version <版本> --model <模型> --session <会话标签>`
+   （自动校验未被认领、建规范分支/独立 worktree、推送认领分支）；非 DAG 任务用 `node kaiwu.ts worktree new ...`。提交带 `Agent-Client` / `Agent-Model` / `Agent-Session` trailer；`node kaiwu.ts check` 通过才算交付。
 4. **交付方式**：执行会话完成本包后向主控报告（分支、HEAD SHA、实际命令与退出码、未验证项、风险回滚）；主控在 `main` 线性集成、统一跑门禁、删分支；执行会话不得自行改写 main 或合并相邻包。
 5. **禁止使用需要用户点击确认的 GitHub 表单/PR 写工具**：用户全程由 AI 驱动，集成统一走 git（推送/删除分支），不要求用户手动点确认。
 6. **优先级**：P0 = T1、T6；P1 = T3、T5、T4；P2 = T7、T8；T2 在 T1/T6 之后接续。

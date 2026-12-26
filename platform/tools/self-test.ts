@@ -14,6 +14,7 @@ const tests = [
   'tests/project-inspect.test.ts',
   'tests/check-secrets.test.ts',
   'tests/agent-session.test.ts',
+  'tests/task-board.test.ts',
 ];
 const result = spawnSync(process.execPath, ['--disable-warning=ExperimentalWarning', '--test', ...tests], {
   cwd: here, encoding: 'utf8', timeout: 120000,
