@@ -65,9 +65,10 @@
     .card h2 { margin: 0 0 var(--space-6); font: var(--text-title); font-size: 14px; }
     .card p { margin: 0; color: var(--color-text-secondary); font-size: 12px; }
     .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-6); }
-    .list li { display: flex; align-items: center; gap: var(--space-8); padding: var(--space-8); background: var(--color-bg-surface); border: 1px solid var(--color-border-hairline); border-radius: var(--radius-control); }
-    .list .meta { color: var(--color-text-secondary); font-size: 12px; margin-left: auto; }
-    .tag { font-size: 11px; padding: 0 var(--space-6); border-radius: var(--radius-pill); background: var(--color-bg-sunken); color: var(--color-text-secondary); border: 1px solid var(--color-border-hairline); }
+    .list li { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-8); padding: var(--space-8); background: var(--color-bg-surface); border: 1px solid var(--color-border-hairline); border-radius: var(--radius-control); }
+    .list li strong { white-space: nowrap; }
+    .list .meta { color: var(--color-text-secondary); font-size: 12px; margin-left: auto; white-space: nowrap; }
+    .tag { font-size: 11px; padding: 0 var(--space-6); border-radius: var(--radius-pill); background: var(--color-bg-sunken); color: var(--color-text-secondary); border: 1px solid var(--color-border-hairline); white-space: nowrap; }
     .tag.warn { background: var(--color-warning-bg-soft); color: var(--color-warning-text); }
     .tag.danger { background: var(--color-danger-bg-soft); color: var(--color-danger-text); }
     .tag.ok { background: var(--color-success-bg-soft); color: var(--color-success-text); }
@@ -89,6 +90,18 @@
     .rail-backdrop.is-open { display: block; }
     .preview-note { font-size: 11px; color: var(--color-text-tertiary); }
     @media (min-width: 769px) { .only-narrow { display: none; } }
+    /* 窄屏收敛（规范 §2.4 / §3.2）：顶部与底部按可用空间收敛，内容区单列，不横向溢出 */
+    @media (max-width: 768px) {
+      .topbar { overflow-x: auto; }
+      .topbar .ctx { display: none; }
+      .tabstrip .preview-note { display: none; }
+      .page-head { flex-wrap: wrap; }
+      .page-head .actions { margin-left: 0; width: 100%; flex-wrap: wrap; }
+      .grid { grid-template-columns: 1fr; }
+      .content { overflow-x: hidden; }
+      .bottom { overflow-x: auto; white-space: nowrap; }
+      .bottom .grow { display: none; }
+    }
   </style>
 </head>
 <body>
@@ -402,6 +415,11 @@
     });
 
     renderNav(); renderTabs(); renderPage(); renderBottom();
+    // 预览验证用查询参数：?theme=dark / ?overlay=inspector|assistant / ?dirty=projects.list
+    const params = new URLSearchParams(location.search);
+    if (params.get('theme') === 'dark') $('#theme-btn').click();
+    if (params.get('dirty')) { const t = state.tabs.find((x) => x.viewId === params.get('dirty')); if (t) { t.dirty = true; renderTabs(); } }
+    if (params.get('overlay')) { const kind = params.get('overlay'); openOverlay(kind === 'assistant' ? 'assistant' : 'inspector', 'project:demo-blog', 'open-inspector'); }
     window.__kaiwuShellPreview = { state, openOverlay, closeOverlay, navigate, setRail };
   </script>
 </body>
