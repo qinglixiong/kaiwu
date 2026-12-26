@@ -1,6 +1,6 @@
 # console
 
-> 消费侧桶 `frontend` · 种类 `layouts` · 版本 `0.1.0` · 来源 `platform/frontend/layouts/console`
+> 消费侧桶 `frontend` · 种类 `layouts` · 版本 `0.1.2` · 来源 `platform/frontend/layouts/console`
 
 ## 职责
 

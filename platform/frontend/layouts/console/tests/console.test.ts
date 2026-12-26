@@ -34,6 +34,12 @@ describe('console 布局契约测试', () => {
     assert.equal(createShellState({ viewportWidth: 1280 }).mode, 'docked');
     assert.equal(gridTemplate({ collapsed: true }).columns, '0 1fr');
   });
+  it('断点 768 下内容区取消 centerMin 最小宽度，避免窄屏整页横向溢出', () => {
+    const css = fs.readFileSync(path.resolve(HERE, '../appearance/look.css'), 'utf8');
+    const mediaBody = css.match(/@media \(max-width:768px\)\{([\s\S]*?)\n\}/)?.[1];
+    assert.ok(mediaBody, '缺少 768 断点媒体查询');
+    assert.match(mediaBody, /\.content\{min-width:0\}/);
+  });
   it('右栏浮层比例钳制与抽屉铺满', () => {
     const docked = rightOverlayBox({ viewportWidth: 1280, viewportHeight: 800, ratio: 0.3 });
     assert.equal(docked.width, 384);

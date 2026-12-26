@@ -31,6 +31,7 @@
 /* 断点 768：唯一视口换结构的点；左栏改抽屉浮层（媒体查询内无法引用变量，断点字面量与 --sh-breakpoint 同值） */
 @media (max-width:768px){
   .shell{grid-template-columns:0 1fr}
+  .content{min-width:0}
   .rail{position:fixed;top:calc(var(--sh-row-h)*2);bottom:var(--sh-row-h);left:0;width:var(--sh-rail-w);z-index:var(--z-sticky);box-shadow:0 0 0 1px var(--color-border-hairline)}
   .shell[data-rail="collapsed"] .rail{display:none}
   .right-overlay{left:var(--sh-edge-gap);width:auto;max-width:none}
