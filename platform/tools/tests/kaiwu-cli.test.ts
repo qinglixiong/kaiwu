@@ -18,6 +18,10 @@ test('CLI core：从独立模板新建项目并通过 check/test/contract/capabi
       assert.ok(fs.existsSync(path.join(dir, rel)), `缺少 ${rel}`);
     }
     assert.equal(created.files.length, 18);
+    const generatedConfig = JSON.parse(fs.readFileSync(path.join(dir, 'project.config.json'), 'utf8')) as { id?: string };
+    const generatedContext = JSON.parse(fs.readFileSync(path.join(dir, 'project-context.json'), 'utf8')) as { projectId?: string };
+    assert.equal(generatedConfig.id, 'demo-cli');
+    assert.equal(generatedContext.projectId, 'demo-cli');
 
     // TypeScript-first 模板门禁需要本地 tsc：与 CI create-product 步骤一致先安装项目依赖
     const install = spawnSync('npm', ['install', '--no-audit', '--no-fund'], { cwd: dir, encoding: 'utf8' });
