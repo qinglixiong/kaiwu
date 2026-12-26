@@ -1,6 +1,6 @@
 # Phase 1 / Step 1 — S03、S04 及跨体系最小契约 Schema 冻结施工任务书
 
-> 状态：READY FOR IMPLEMENTATION
+> 状态：IN PROGRESS — Step 1 Schema/类型/fixtures 正在施工
 > 设计权威：`platform/governance/architecture/第一轮-S03-S04-统一工程语义与能力契约详细设计.md`
 > 总体架构权威：`platform/governance/architecture/Kaiwu全平台总体体系架构与分阶段建设总蓝图.md`
 > 施工基线：main `ad7f1c7ea32aa12329cc8d44138d401d0de9c7a0`
@@ -110,7 +110,7 @@ platform/public/contracts/capability-contract/
 Schema 职责：
 - `common.schema.json`：Operation、Event、Error、Effect、Port、Invariant、State、Transition、Concurrency、Determinism 等共享定义。
 - `capability-contract.schema.json`：完整 `kaiwu.capability-contract/1`。
-- `conformance-suite.schema.json`：可执行测试向量的结构契约；包含 suite identity/version、capability/contract reference、case、input/context/expect 和 comparison profile。
+- `conformance-suite.schema.json`：数据型测试向量的结构契约；包含 suite identity/version、capability/contract reference、case、given/when/then 和 comparison profile。
 - Conformance Suite 只定义向量，不在本步骤执行测试。
 
 ### 3.3 S12 — Project Context Snapshot（仅 Schema）
@@ -248,7 +248,7 @@ Ajv 测试实例：
 - Capability Contract 可表达无状态纯能力。
 - Capability Contract 可表达有状态能力及合法状态模型结构。
 - Capability Contract 可表达网络/存储/身份等 Effect 和 Port。
-- Conformance Suite 能表达 operation case、context、expect 和比较规则。
+- Conformance Suite 能表达 operationRef、given/when/then、context、预期输出/错误/状态/事件/effectsObserved 和精确比较规则。
 - Project Context Snapshot 能表达 task scope、来源、决策、建议、验收引用和 Evidence 引用。
 - ExecutionTargetReference 能绑定 S09 Target + S13 environment digest。
 - EvidenceReference/ConformanceResult 能绑定精确 commit、版本、ExecutionTarget 和 artifactDigest。
