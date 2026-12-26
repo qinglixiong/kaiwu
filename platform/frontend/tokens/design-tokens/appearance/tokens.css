@@ -1,4 +1,4 @@
-/* 自动生成：node delivery/I01_build/generators/tokens/build.ts，请勿手改 */
+/* 派生自 platform/frontend/tokens/design-tokens/data/** 与 src/resolve.ts（toCssVariables），请勿手改 */
 @layer tokens {
   :where(:root) {
     --color-neutral-0: #ffffff;                 /* 中性·0 */

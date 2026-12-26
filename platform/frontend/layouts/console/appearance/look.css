@@ -1,9 +1,10 @@
 /* 五区控制台基线套 look.css —— 骨架令牌体系落地版。
    契约唯一源＝同目录 appearance.json（区域 rail/topbar/tabstrip/content/bottom、行高 30、
    左栏 232/收起 0、右栏 overlay、断点 768）。
-   几何数值唯一源＝src/geometry.mjs；本文件顶部 :root 声明同名 --sh-* 壳私有变量镜像同值，
-   测试断言 geometry.mjs ↔ look.css ↔ appearance.json 三方一致。
-   颜色/间距/排版只消费 A10 语义角色，零裸值；原项目 shell.css 的 --hs-* 令牌名不入库。 */
+   几何数值唯一源＝src/geometry.ts；本文件顶部 :root 声明同名 --sh-* 壳私有变量镜像同值，
+   tests/contract.test.ts 断言 geometry.ts ↔ look.css ↔ appearance.json 三方一致。
+   颜色/间距/排版只消费 A10 语义角色，零裸值；原项目 shell.css 的 --hs-* 令牌名不入库。
+   历史类名 .hs-skip / .hs-shell 作为公开样式契约保留，不批量重命名（兼容性未确认）。 */
 :root{
   --sh-row-h:30px;
   --sh-gutter:2px;

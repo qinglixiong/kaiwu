@@ -4,13 +4,17 @@
   "bucket": "frontend",
   "kind": "layouts",
   "side": "frontend",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
     "createShellState(options): ShellState",
-    "isDrawer / railWidth / gridTemplate / rightOverlayBox",
-    "REGIONS / GEOMETRY / GEOMETRY_VARS / geometryValue",
-    "appearance/look.css + appearance/appearance.json"
+    "isDrawer / railWidth / gridTemplate / rightOverlayBox / isOverlaySlot",
+    "REGIONS / OVERLAY_SLOTS / GEOMETRY / GEOMETRY_VARS / geometryValue",
+    "openOverlay / pushOverlay / topOverlay / closeOverlay / clearOverlays / overlayWidthFor / OVERLAY_POLICIES",
+    "createNavRegistry / visibleNavItems / canAccessRoute / canSwitchContext / SHELL_SLOTS",
+    "openTab / activateTab / closeTab / closeOtherTabs / closeRightTabs / retainContextTabs / overflowTabs / setTabDirty / togglePin",
+    "deriveBottomStatus / maxLevel",
+    "appearance/look.css + appearance/appearance.json + preview/index.html"
   ],
   "dependencies": [],
   "thirdPartyDependencies": [],
