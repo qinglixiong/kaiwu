@@ -29,3 +29,23 @@ export type {
   WorkspaceResolutionBudget,
 } from './workspace-resolver.ts';
 export type { WorkspaceDependencyEdge, WorkspaceGraph, WorkspaceModuleIdentity } from './workspace-graph.ts';
+export { projectEngineeringFacts } from './projection.ts';
+export type {
+  EngineeringFactsCapabilityRef,
+  EngineeringFactsCommand,
+  EngineeringFactsLocation,
+  EngineeringFactsModule,
+  EngineeringFactsPackage,
+  EngineeringFactsProject,
+  EngineeringFactsProjection,
+  EngineeringFactsProvenance,
+  EngineeringFactsSourcePolicy,
+  ProjectProjectionOptions,
+} from './projection.ts';
+export { validateProjectCapabilityLinks } from './capability-links.ts';
+export type {
+  ProjectCapabilityLinkOptions,
+  ProjectCapabilityLinkReference,
+  ProjectCapabilityLinkReport,
+  ProjectCapabilityLinkStatus,
+} from './capability-links.ts';
