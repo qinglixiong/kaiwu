@@ -111,7 +111,10 @@ export const ProjectModelCommonSchema = {
           "then": {
             "required": [
               "id"
-            ]
+            ],
+            "properties": {
+              "id": {}
+            }
           }
         }
       ]
