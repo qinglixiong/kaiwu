@@ -14,7 +14,8 @@
 | 能力 | 入口 | 职责 |
 |---|---|---|
 | 平台 CLI | 仓库根 `kaiwu.ts` | 统一路由日常检查、集成/全量验证、产品创建、项目操作和能力资产命令 |
-| 独立产品生成 | `create-product.ts` | 从 `templates/standalone/` 生成独立 Node service 产品；当前只支持 `node-service` |
+| 工作区与项目管理 CLI | `tooling/workspace/manager/cli.ts`（根 CLI 路由 `workspace`/`project`） | 初始化工作区、登记/移出/迁移项目、校验 Git 边界、有界发现项目、创建/就地初始化/复制独立项目；支持 `--json` 与 `--dry-run`；设计与命令契约见[专项设计](../governance/architecture/专项-Kaiwu工作区与独立项目管理架构.md) |
+| 独立产品生成 | `create-product.ts` | 从 `templates/` 的 profile 生成独立项目，并写入 `kaiwu.project.json`（UUIDv7、位置声明、可选 `workspaceRef`）；支持 `node-service` 等 profile，列表以 `--help` 与 `listProductProfiles()` 为准 |
 | 能力资产复制与生命周期 | `copy-asset.ts` | 显式复制、检查、diff、升级、卸载；升级/卸载默认只读预览，需 `--apply` 才写入 |
 | 能力目录投影 | `asset-catalog.ts` | 从 `资产版本清单.json` 和能力包元数据生成 `能力资产目录.json`；投影不可手工编辑 |
 | 统一质量门 | `check-all.ts` | L0 快速、L1 默认、L2 集成、L3 全量；支持项目和步骤范围 |
@@ -39,6 +40,8 @@ node kaiwu.ts check --fast
 node kaiwu.ts verify --integration
 node kaiwu.ts verify --full
 node kaiwu.ts product create --id <id> --title "<标题>" --out <仓库外目录>
+node kaiwu.ts workspace init <工作区目录> --name "<名称>"
+node kaiwu.ts project create <name> --workspace <工作区目录> --json
 
 node platform/tools/asset-catalog.ts --check
 node platform/tools/copy-asset.ts   # 无参数时输出用法
@@ -52,7 +55,7 @@ node platform/tools/check-all.ts --list
 
 ### 产品生成器与 project-gate
 
-- `create-product.ts` 当前只支持 `node-service`，模板声明 Node 产品运行时 `>=26`，并配置真实 TypeScript `typecheck`。
+- `create-product.ts` 支持多个 profile（默认 `node-service`），各模板运行时/检查命令以模板 `package.json` 与生成器帮助为准；新增 profile 时必须同步生成器、模板、测试和文档。
 - 当前模板仍包含 `project-gate 0.1.3`；平台内部参考项目生成路径也会复制该资产。
 - `project-gate 0.1.3` 的冻结准入数据仍含固定目录/结构规则，与 ADR-0075 的自适应项目结构目标不完全一致。该资产 README 已明确为迁移期兼容资产，目标是完成消费者迁移后退出新产品模板。
 - 因此当前生成器是可运行的 Node service 起始模板，但不能宣称已完成最终的通用产品准入架构。不能只改 README 或删除项目副本；必须同步迁移准入定义、生成器、模板、消费者、测试和 CI。

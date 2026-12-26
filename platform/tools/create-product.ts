@@ -8,6 +8,8 @@ import { spawnSync } from 'node:child_process';
 import { lstat, mkdir, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { generateUuidV7 } from '../public/contracts/project-model/src/identity.ts';
+import { validateProjectManifest } from '../public/contracts/project-model/src/validate.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '../..');
@@ -21,6 +23,7 @@ interface TemplateProfile {
   templateVersion: string;
   kinds: string[];
   includeGate: boolean;
+  projectKind: 'application' | 'service' | 'library' | 'cli' | 'other';
 }
 
 const PROFILES: Record<string, TemplateProfile> = {
@@ -30,6 +33,7 @@ const PROFILES: Record<string, TemplateProfile> = {
     templateVersion: '2.0.0',
     kinds: ['node-service'],
     includeGate: false,
+    projectKind: 'service',
   },
   'static-site': {
     root: path.join(templateProfilesRoot, 'profiles', 'static-site'),
@@ -37,6 +41,7 @@ const PROFILES: Record<string, TemplateProfile> = {
     templateVersion: '1.0.0',
     kinds: ['static-site'],
     includeGate: true,
+    projectKind: 'application',
   },
   'browser-web-app': {
     root: path.join(templateProfilesRoot, 'profiles', 'browser-web-app'),
@@ -44,6 +49,7 @@ const PROFILES: Record<string, TemplateProfile> = {
     templateVersion: '1.0.0',
     kinds: ['browser-web-app'],
     includeGate: true,
+    projectKind: 'application',
   },
   'cloudflare-worker': {
     root: path.join(templateProfilesRoot, 'profiles', 'cloudflare-worker'),
@@ -51,6 +57,7 @@ const PROFILES: Record<string, TemplateProfile> = {
     templateVersion: '1.0.0',
     kinds: ['cloudflare-worker'],
     includeGate: true,
+    projectKind: 'service',
   },
   'full-stack-web-app': {
     root: path.join(templateProfilesRoot, 'profiles', 'full-stack-web-app'),
@@ -58,6 +65,7 @@ const PROFILES: Record<string, TemplateProfile> = {
     templateVersion: '1.0.0',
     kinds: ['full-stack-web-app'],
     includeGate: true,
+    projectKind: 'application',
   },
   cli: {
     root: path.join(templateProfilesRoot, 'profiles', 'cli-library'),
@@ -65,6 +73,7 @@ const PROFILES: Record<string, TemplateProfile> = {
     templateVersion: '1.0.0',
     kinds: ['cli'],
     includeGate: true,
+    projectKind: 'cli',
   },
   library: {
     root: path.join(templateProfilesRoot, 'profiles', 'cli-library'),
@@ -72,6 +81,7 @@ const PROFILES: Record<string, TemplateProfile> = {
     templateVersion: '1.0.0',
     kinds: ['library'],
     includeGate: true,
+    projectKind: 'library',
   },
   custom: {
     root: path.join(templateProfilesRoot, 'profiles', 'custom'),
@@ -79,12 +89,33 @@ const PROFILES: Record<string, TemplateProfile> = {
     templateVersion: '1.0.0',
     kinds: ['custom'],
     includeGate: true,
+    projectKind: 'other',
   },
 };
 
 const KIND_TO_PROFILE: Record<string, string> = Object.fromEntries(
   Object.entries(PROFILES).flatMap(([name, profile]) => profile.kinds.map((kind) => [kind, name])),
 );
+
+export interface ProductProfileInfo {
+  readonly kind: string;
+  readonly templateId: string;
+  readonly templateVersion: string;
+  readonly projectKind: TemplateProfile['projectKind'];
+}
+
+/** Public catalog for CLIs and help text; templates remain owned by this generator. */
+export function listProductProfiles(): readonly ProductProfileInfo[] {
+  return Object.keys(KIND_TO_PROFILE).sort().map((kind) => {
+    const profile = PROFILES[KIND_TO_PROFILE[kind] as string] as TemplateProfile;
+    return {
+      kind,
+      templateId: profile.templateId,
+      templateVersion: profile.templateVersion,
+      projectKind: profile.projectKind,
+    };
+  });
+}
 
 function usage(): void {
   console.log([
@@ -119,6 +150,10 @@ export interface CreateProductInput {
   kind?: string;
   gitInit?: boolean;
   dryRun?: boolean;
+  /** Stable UUIDv7 identity; generated when omitted. Never derived from id or path. */
+  projectId?: string;
+  /** Optional primary Workspace hint written to kaiwu.project.json. */
+  workspaceRef?: { readonly workspaceId: string };
 }
 
 export interface CreateProductResult {
@@ -129,6 +164,8 @@ export interface CreateProductResult {
   templateId: string;
   templateVersion: string;
   kind: string;
+  projectId: string;
+  manifestPath: string;
 }
 
 interface ValidatedProductOptions extends ProductOptions {
@@ -223,6 +260,64 @@ function outputRelativePath(relative: string): string {
   return relative.endsWith('.tpl') ? relative.slice(0, -'.tpl'.length) : relative;
 }
 
+const UUID_V7_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+const PROJECT_MANIFEST_FILE = 'kaiwu.project.json';
+
+function buildProjectManifest(
+  input: CreateProductInput,
+  profile: TemplateProfile,
+  projectId: string,
+): Record<string, unknown> {
+  return {
+    schema: 'kaiwu.project/1',
+    projectId,
+    name: input.title.trim(),
+    kind: profile.projectKind,
+    description: `Independent ${input.kind ?? 'node-service'} project generated by Kaiwu.`,
+    ...(input.workspaceRef === undefined ? {} : { workspaceRef: { workspaceId: input.workspaceRef.workspaceId } }),
+    modules: [],
+    packages: [],
+    locations: profile.templateId === 'standalone-node-service'
+      ? [
+        { locationId: 'project-frontend', kind: 'source', path: 'frontend', required: true, include: ['**/*.ts'], exclude: ['node_modules/**'] },
+        { locationId: 'project-backend', kind: 'source', path: 'backend', required: true, include: ['**/*.ts'], exclude: ['node_modules/**'] },
+        { locationId: 'project-contracts', kind: 'contract', path: 'contracts', required: true, include: ['**/*'], exclude: [] },
+        { locationId: 'project-tests', kind: 'test', path: 'tests', required: true, include: ['**/*.ts'], exclude: ['node_modules/**'] },
+      ]
+      : [
+        { locationId: 'project-source', kind: 'source', path: 'src', required: true, include: ['**/*.ts'], exclude: ['node_modules/**'] },
+        { locationId: 'project-tests', kind: 'test', path: 'tests', required: true, include: ['**/*.ts'], exclude: ['node_modules/**'] },
+      ],
+    sourcePolicy: {
+      languages: [
+        {
+          languageRefId: 'typescript',
+          language: 'TypeScript',
+          moduleSystem: 'ESM',
+          locationIds: profile.templateId === 'standalone-node-service'
+            ? ['project-frontend', 'project-backend']
+            : ['project-source'],
+          extensions: ['.ts'],
+        },
+      ],
+    },
+    profileRefs: [],
+    targetRefs: [],
+    projectContracts: [],
+    capabilityRefs: [],
+    assetRefs: [],
+    commands: [],
+    environment: [],
+    instructionRefs: [],
+  };
+}
+
+function resolveProjectId(requested: string | undefined): string {
+  if (requested === undefined) return generateUuidV7();
+  if (!UUID_V7_PATTERN.test(requested)) throw new Error('projectId 必须是合法的 UUIDv7');
+  return requested;
+}
+
 export async function createProduct(input: CreateProductInput): Promise<CreateProductResult> {
   const options: ValidatedProductOptions = {
     kind: input.kind ?? 'node-service',
@@ -236,6 +331,12 @@ export async function createProduct(input: CreateProductInput): Promise<CreatePr
   const profileName = KIND_TO_PROFILE[options.kind];
   const profile = profileName ? PROFILES[profileName] : undefined;
   if (!profile) throw new Error('未找到模板 profile：' + options.kind);
+  const projectId = resolveProjectId(input.projectId);
+  const manifest = buildProjectManifest(input, profile, projectId);
+  const validatedManifest = validateProjectManifest(manifest);
+  if (!validatedManifest.ok) {
+    throw new Error('生成的 kaiwu.project.json 未通过契约校验：' + validatedManifest.diagnostics.map((item) => item.code).join(', '));
+  }
   const gateVersion = (JSON.parse(await readFile(path.join(gateAssetsRoot, 'version.json'), 'utf8')) as { version: string }).version;
   const requestedOut = path.resolve(process.cwd(), options.out);
   if (isInside(repoRoot, requestedOut)) throw new Error('独立产品输出路径不能位于 Kaiwu 平台仓库内');
@@ -266,9 +367,19 @@ export async function createProduct(input: CreateProductInput): Promise<CreatePr
   const templateFiles = await walkTemplate(profile.root);
   const gateFiles = profile.includeGate ? await walkTemplate(gateAssetsRoot, path.join('assets', 'project-gate')) : [];
   const sourceFiles = [...templateFiles, ...gateFiles];
-  const planned = sourceFiles.map((file) => outputRelativePath(file.relative));
+  const planned = [...sourceFiles.map((file) => outputRelativePath(file.relative)), PROJECT_MANIFEST_FILE];
+  const manifestPath = path.join(output, PROJECT_MANIFEST_FILE);
   if (options.dryRun) {
-    return { output, files: planned, dryRun: true, templateId: profile.templateId, templateVersion: profile.templateVersion, kind: options.kind };
+    return {
+      output,
+      files: planned,
+      dryRun: true,
+      templateId: profile.templateId,
+      templateVersion: profile.templateVersion,
+      kind: options.kind,
+      projectId,
+      manifestPath,
+    };
   }
   await mkdir(output, { recursive: false });
   try {
@@ -292,6 +403,8 @@ export async function createProduct(input: CreateProductInput): Promise<CreatePr
         : raw;
       await writeFile(target, data, { flag: 'wx' });
     }
+    if (seen.has(PROJECT_MANIFEST_FILE)) throw new Error('模板与生成的项目 Manifest 路径冲突：' + PROJECT_MANIFEST_FILE);
+    await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\n', { encoding: 'utf8', flag: 'wx' });
     const configPath = path.join(output, 'project.config.json');
     const projectConfig = JSON.parse(await readFile(configPath, 'utf8')) as Record<string, unknown>;
     projectConfig.templateProvenance = {
@@ -314,6 +427,8 @@ export async function createProduct(input: CreateProductInput): Promise<CreatePr
       templateId: profile.templateId,
       templateVersion: profile.templateVersion,
       kind: options.kind,
+      projectId,
+      manifestPath,
     };
   } catch (error) {
     await rm(output, { recursive: true, force: true });

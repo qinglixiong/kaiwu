@@ -22,6 +22,7 @@ Authoritative S03 Project and Workspace engineering declarations. This package d
 
 `src/index.ts` exports the S03 Project Manifest entry points:
 
+- `generateUuidV7(options?)` generates an offline RFC 9562 UUIDv7 for Project/Workspace identity; IDs are never derived from names, paths or repository URLs.
 - `parseProjectManifest(source)` parses JSON text in memory.
 - `validateProjectManifest(value)` validates the in-memory object against `kaiwu.project/1`.
 - `loadProjectManifest(projectRoot)` reads only `kaiwu.project.json` from an explicit absolute project root, then parses and validates it.

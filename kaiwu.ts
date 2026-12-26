@@ -27,6 +27,15 @@ function usage() {
     '  node kaiwu.ts verify --integration --async  异步投递，不阻塞开发（--drain 消费）',
     '  node kaiwu.ts verify --full             L3 全量：显式执行全部登记门禁（阶段性验收）',
     '',
+    '  【工作区与独立项目】',
+    '  node kaiwu.ts workspace init [dir] [--name <name>]',
+    '  node kaiwu.ts workspace add <projectPath> [--workspace <root>] [--as project|repository]',
+    '  node kaiwu.ts workspace remove|relocate|list|status|discover ... [--workspace <root>] [--json]',
+    '  node kaiwu.ts project create <name> [--path <dir>] [--workspace <root>] [--template <kind>] [--json]',
+    '  node kaiwu.ts project init [dir] [--name <slug>] [--workspace <root>] [--json]',
+    '  node kaiwu.ts project copy <source> <name> [--path <dir>] [--workspace <root>] [--json]',
+    '  node kaiwu.ts project templates [--json]',
+    '',
     '  【项目与能力资产】',
     '  node kaiwu.ts product create --id <id> --title "<标题>" --out <独立产品目录> [--git-init]',
     '  node kaiwu.ts create <id> --title "<标题>" --out <目录> [--no-verify]  # 兼容入口：在平台仓库之外生成最小样板',
@@ -41,7 +50,7 @@ function usage() {
     '  node kaiwu.ts capability upgrade <项目> <资产> [--apply]',
     '  node kaiwu.ts capability uninstall <项目> <资产> [--apply]  # 默认只读预览；--apply 删本地副本',
     '',
-    '退出码：0 通过 / 1 检查失败 / 2 参数或范围非法。不传参数只打印本帮助。',
+    '退出码：0 通过 / 1 检查失败 / 2 参数或范围非法；workspace/project 子命令另用 3 表示冲突（目录已存在、非空、重名等）。不传参数只打印本帮助。',
   ].join('\n'));
 }
 
@@ -100,6 +109,11 @@ function main(argv: string[] = process.argv.slice(2)): number | null {
     if (rest.includes('--integration')) return runGate(['--integration', ...rest.filter((a) => a !== '--integration')], 'verify:L2');
     console.error('[kaiwu verify] 用法：node kaiwu.ts verify --integration [--async] | --full');
     return 2;
+  }
+  if (command === 'workspace' || command === 'project') {
+    const script = path.join(repoRoot, 'tooling/workspace/manager/cli.ts');
+    const result = spawnSync(process.execPath, [script, ...argv], { cwd: process.cwd(), stdio: 'inherit' });
+    return result.status ?? 1;
   }
   if (command === 'product') {
     if (rest[0] !== 'create') throw new Error('用法：node kaiwu.ts product create --id <id> --title <title> --out <path>');

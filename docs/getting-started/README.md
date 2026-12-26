@@ -49,6 +49,18 @@ node platform/tools/copy-asset.ts --upgrade <项目目录> button --apply
 
 能力以源码拷贝 + provenance 凭证交付；卸载前会扫描引用，项目侧删除资产目录即可退出。
 
-## 5. 多仓库工作区
+## 5. 工作区与多个独立项目
 
-工作区只协调多个独立 checkout，不合并仓库。见 [`tooling/workspace/`](../../tooling/workspace/README.md) 与 [`独立产品脚手架与工作区接入设计.md`](../../platform/governance/standards/独立产品脚手架与工作区接入设计.md)。
+工作区管理多个独立项目，但不会把它们合并成一个仓库或运行时；项目可以放在工作区 `projects/` 下，也可以位于任意其他路径。推荐让工作区与平台仓库同级：
+
+```bash
+node kaiwu.ts workspace init ~/Kaiwu --name "My Workspace"
+cd ~/Kaiwu
+node kaiwu.ts project create my-shop --title "My Shop" --template browser-web-app --json
+node kaiwu.ts project create my-blog --path ~/apps/my-blog --title "My Blog" --json
+node kaiwu.ts workspace status --json
+```
+
+- 每个项目拥有自己的 `kaiwu.project.json` 与独立 Git 仓库；`--json` 输出稳定的 `kaiwu.cli-result/1` 结果对象，适合 AI Agent 调用。
+- 移动项目后执行 `workspace relocate <memberId> <newPath>` 恢复识别；`workspace remove <memberId>` 只移除登记，不删除磁盘项目。
+- 完整命令、异常行为与设计见[专项：Kaiwu 工作区与独立项目管理架构](../../platform/governance/architecture/专项-Kaiwu工作区与独立项目管理架构.md)；既有开发工作区助手见 [`tooling/workspace/`](../../tooling/workspace/README.md)。

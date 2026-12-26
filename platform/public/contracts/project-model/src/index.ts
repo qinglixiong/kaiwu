@@ -1,3 +1,5 @@
+export { generateUuidV7 } from './identity.ts';
+export type { UuidV7Options } from './identity.ts';
 export { analyzeProjectManifest } from './analyze.ts';
 export type { ProjectGraph, ProjectGraphEdge, ProjectGraphNode } from './graph.ts';
 export { loadProjectManifest } from './load.ts';
