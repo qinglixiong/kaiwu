@@ -13,7 +13,7 @@ import {
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '../../../../../');
 
-function projectId(suffix: string): string {
+function makeProjectId(suffix: string): string {
   return ['018f0000', '0000', '7000', '8000', suffix.padStart(12, '0')].join('-');
 }
 
@@ -95,7 +95,7 @@ test('Workspace analyzer rejects duplicate project roots and non-normalized path
   const projectId = manifest.members[0]!.ref.projectId;
   manifest.members = [
     { memberId: 'one', ref: { kind: 'project', projectId }, path: 'apps//one' },
-    { memberId: 'two', ref: { kind: 'project', projectId: projectId('2') }, path: 'apps/one' },
+    { memberId: 'two', ref: { kind: 'project', projectId: makeProjectId('2') }, path: 'apps/one' },
   ];
   const result = analyzeWorkspaceManifest(manifest);
   assert.equal(result.ok, false);
@@ -105,8 +105,8 @@ test('Workspace analyzer rejects duplicate project roots and non-normalized path
 test('Workspace analyzer rejects different Project identities at the same path', () => {
   const manifest = workspace();
   manifest.members = [
-    { memberId: 'one', ref: { kind: 'project', projectId: projectId('1') }, path: '.' },
-    { memberId: 'two', ref: { kind: 'project', projectId: projectId('2') }, path: '.' },
+    { memberId: 'one', ref: { kind: 'project', projectId: makeProjectId('1') }, path: '.' },
+    { memberId: 'two', ref: { kind: 'project', projectId: makeProjectId('2') }, path: '.' },
   ];
   const result = analyzeWorkspaceManifest(manifest);
   assert.equal(result.ok, false);
