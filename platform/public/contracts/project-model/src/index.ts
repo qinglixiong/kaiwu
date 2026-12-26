@@ -5,7 +5,7 @@ export { parseProjectManifest } from './parse.ts';
 export { validateProjectManifest } from './validate.ts';
 
 export { resolveProjectLocations } from './locations.ts';
-export type { LocationResolutionBudget, ResolvedLocations, ResolvedLocation, ResolvedLocationFile, ResolvedSourceFile } from './locations.ts';
+export type { LocationResolutionBudget, ProjectLocationResolutionOptions, ResolvedLocations, ResolvedLocation, ResolvedLocationFile, ResolvedSourceFile } from './locations.ts';
 export { analyzeWorkspaceManifest, parseWorkspaceManifest, validateWorkspaceManifest } from './workspace-manifest.ts';
 export type { WorkspaceManifestAnalysis, WorkspaceProjectMembership } from './workspace-manifest.ts';
 export { resolveWorkspace } from './workspace-resolver.ts';
