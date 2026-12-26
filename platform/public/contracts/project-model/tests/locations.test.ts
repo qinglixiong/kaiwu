@@ -75,6 +75,26 @@ async function writeFile(root: string, relativePath: string, content = 'content'
   await fs.writeFile(filePath, content, 'utf8');
 }
 
+
+/**
+ * A volume that treats `Foo.ts` and `foo.ts` as the same file cannot host the case-collision fixture.
+ * Probe instead of assuming: APFS on macOS is case-insensitive by default, Linux CI is sensitive.
+ */
+async function volumeIsCaseSensitive(): Promise<boolean> {
+  const probe = await fs.mkdtemp(path.join(os.tmpdir(), 'kaiwu-case-probe-'));
+  try {
+    await fs.writeFile(path.join(probe, 'probe.ts'), 'x', 'utf8');
+    try {
+      await fs.stat(path.join(probe, 'PROBE.ts'));
+      return false;
+    } catch {
+      return true;
+    }
+  } finally {
+    await fs.rm(probe, { recursive: true, force: true });
+  }
+}
+
 test.afterEach(async () => {
   await Promise.all(roots.splice(0).map((root) => fs.rm(root, { recursive: true, force: true })));
 });
@@ -239,7 +259,11 @@ test('resolver detects symlink directory cycles and duplicate real-directory ali
   if (alias.ok) assert.ok(alias.diagnostics.some((item) => item.code === 'LOCATION_SYMLINK_ALIAS' && item.severity === 'warning'));
 });
 
-test('resolver rejects case-colliding directory entries and mismatched manifest path casing', async () => {
+test('resolver rejects case-colliding directory entries and mismatched manifest path casing', async (t) => {
+  if (!(await volumeIsCaseSensitive())) {
+    t.skip('本机卷大小写不敏感，无法创建 Foo.ts / foo.ts 并存的碰撞样例；该用例由 Linux CI 覆盖。');
+    return;
+  }
   const root = await createRoot();
   await writeFile(root, 'src/Foo.ts');
   await writeFile(root, 'src/foo.ts');
@@ -388,4 +412,85 @@ test('resolver rejects file names containing POSIX backslash separators for cros
   const result = await resolveProjectLocations(root, manifest, budget);
   assert.equal(result.ok, false);
   if (!result.ok) assert.ok(result.diagnostics.some((item) => item.code === 'LOCATION_UNPORTABLE_ENTRY_NAME'));
+});
+
+
+test('resolver excludes nested declared Project roots and symlink aliases from parent asset ownership', async () => {
+  const root = await createRoot();
+  const childRoot = path.join(root, 'apps', 'child');
+  await writeFile(root, 'src/parent.ts');
+  await writeFile(root, 'apps/child/src/child.ts');
+  await writeFile(root, 'apps/child/nested/src/deep.ts');
+  await fs.symlink(childRoot, path.join(root, 'child-alias'));
+  const manifest = baseManifest();
+  manifest.modules = [];
+  manifest.locations = [directoryLocation('project-root', '.', 'workspace-root')];
+
+  const result = await resolveProjectLocations(root, manifest, budget, {
+    excludedProjectRoots: [childRoot],
+  });
+  assert.equal(result.ok, true);
+  if (result.ok) {
+    assert.deepEqual(
+      result.value.locations[0]?.files.map((file) => file.relativePath),
+      ['src/parent.ts'],
+    );
+  }
+});
+
+test('resolver rejects a Location whose own root belongs to a nested declared Project', async () => {
+  const root = await createRoot();
+  const childRoot = path.join(root, 'apps', 'child');
+  await writeFile(root, 'apps/child/src/child.ts');
+  const manifest = baseManifest();
+  manifest.modules = [];
+  manifest.locations = [directoryLocation('child-source', 'apps/child')];
+
+  const result = await resolveProjectLocations(root, manifest, budget, {
+    excludedProjectRoots: [childRoot],
+  });
+  assert.equal(result.ok, false);
+  if (!result.ok) {
+    assert.ok(result.diagnostics.some((item) => item.code === 'LOCATION_EXCLUDED_ROOT'));
+  }
+});
+
+test('resolver validates explicit Project exclusion roots', async () => {
+  const root = await createRoot();
+  const manifest = baseManifest();
+  manifest.modules = [];
+  manifest.locations = [directoryLocation('src', 'src')];
+  const relative = await resolveProjectLocations(root, manifest, budget, {
+    excludedProjectRoots: ['relative/project'],
+  });
+  assert.equal(relative.ok, false);
+  if (!relative.ok) assert.equal(relative.diagnostics[0]?.code, 'LOCATION_EXCLUSION_INVALID');
+
+  const self = await resolveProjectLocations(root, manifest, budget, {
+    excludedProjectRoots: [root],
+  });
+  assert.equal(self.ok, false);
+  if (!self.ok) assert.equal(self.diagnostics[0]?.code, 'LOCATION_EXCLUSION_INVALID');
+});
+
+
+test('resolver snapshots explicit Project exclusions before asynchronous filesystem work', async () => {
+  const root = await createRoot();
+  const childRoot = path.join(root, 'apps', 'child');
+  await writeFile(root, 'src/parent.ts');
+  await writeFile(root, 'apps/child/src/child.ts');
+  const manifest = baseManifest();
+  manifest.modules = [];
+  manifest.locations = [directoryLocation('project-root', '.', 'workspace-root')];
+  const options = { excludedProjectRoots: [childRoot] };
+  const pending = resolveProjectLocations(root, manifest, budget, options);
+  options.excludedProjectRoots.splice(0, 1);
+  const result = await pending;
+  assert.equal(result.ok, true);
+  if (result.ok) {
+    assert.deepEqual(
+      result.value.locations[0]?.files.map((file) => file.relativePath),
+      ['src/parent.ts'],
+    );
+  }
 });
