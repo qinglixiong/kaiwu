@@ -14,7 +14,7 @@ import {
   uninstallAsset,
   loadAssetManifest,
 } from './copy-asset.ts';
-import { generateUuidV7 } from '../public/contracts/project-model/src/identity.ts';
+import { generateUuidV7 } from '../public/contracts/project-model/src/index.ts';
 import type {
   CheckReport,
   CopyAssetResult,
