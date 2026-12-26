@@ -124,3 +124,16 @@ test('Workspace analyzer requires one repository pin across repeated package mem
   assert.equal(result.ok, false);
   if (!result.ok) assert.ok(result.diagnostics.some((item) => item.code === 'WORKSPACE_REPOSITORY_PIN_CONFLICT'));
 });
+
+
+test('Workspace analyzer rejects duplicate full-Project members', () => {
+  const manifest = workspace();
+  const projectId = manifest.members[0]!.ref.projectId;
+  manifest.members = [
+    { memberId: 'full-a', ref: { kind: 'project', projectId }, path: '.' },
+    { memberId: 'full-b', ref: { kind: 'project', projectId }, path: '.' },
+  ];
+  const result = analyzeWorkspaceManifest(manifest);
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.ok(result.diagnostics.some((item) => item.code === 'DUPLICATE_WORKSPACE_PROJECT_MEMBER'));
+});
