@@ -3,6 +3,8 @@ import path from 'node:path';
 import { createContractAjv } from './ajv.ts';
 
 const SCHEMA_PATHS = [
+  'platform/public/contracts/shared/diagnostic.schema.json',
+  'platform/public/contracts/shared/source-reference.schema.json',
   'platform/public/contracts/project-model/schemas/common.schema.json',
   'platform/public/contracts/project-model/schemas/project.schema.json',
   'platform/public/contracts/project-model/schemas/workspace.schema.json',
