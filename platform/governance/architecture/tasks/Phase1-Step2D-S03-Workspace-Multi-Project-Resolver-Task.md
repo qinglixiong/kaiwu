@@ -284,7 +284,7 @@ interface ResolvedWorkspace {
 - TS strict、Schema/Type drift、Schema/fixtures、docs、secret scan、clean-checkout、L1 全通过。
 - CI 绑定最终 PR head SHA。
 - ChatGPT 独立架构审查通过后才标记 ACCEPTED。
-- PR 保持 Draft、不合并；Step 2D 验收不等于 S03 整体完成。
+- PR 在最新 head 的 CI 与独立架构审查通过前保持 Draft；Step 2D 验收不等于 S03 整体完成。
 
 ## 9. 迁移、风险、回滚与禁止事项
 
@@ -295,4 +295,4 @@ interface ResolvedWorkspace {
 - 不把 Workspace 外部依赖误报为缺失；也不把 Workspace 内 moduleId 缺失静默降级为 external。
 - 不用字符串前缀做路径 containment；不跟随逃逸 symlink；不在预算耗尽后返回 partial graph。
 - 不读项目源文件、不执行 manifest command、不调用 Git CLI、不联网、不下载依赖。
-- 若实现/测试/架构验收失败，保留分支与提交，修正或关闭 Draft PR；不 force-push 上游、不改 main、不合并 #35/#36/#38/#40。
+- 已合并的上游步骤是 main 的既定基线；本步骤不得回滚、重复复制或擅自改写上游实现。若本步骤实现/测试/架构验收失败，保留证据并修正当前工作分支，或关闭本 PR；只有当前 PR 的 CI 与独立架构验收通过后才可合并。
