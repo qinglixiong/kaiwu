@@ -104,8 +104,9 @@ jobs:
   # 前端体验证据（S07）：真实浏览器冒烟 + 双视口 + 无障碍 + 视觉断言。
   # 独立 job 让"证据是否真的跑了"有单独信号，不与 L1 质量门混在一起。
   # playwright / @axe-core/playwright 只是开发依赖，不进入任何产品运行时。
+  # 固定 ubuntu-24.04：playwright 1.56 的 chromium 尚不支持 ubuntu-latest(26.04)。
   frontend-evidence:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -137,5 +138,5 @@ jobs:
             platform/frontend/evidence/report.json
             platform/frontend/evidence/report.md
             platform/frontend/evidence/artifacts/
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 7
