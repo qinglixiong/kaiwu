@@ -27,7 +27,7 @@ jobs:
       # 最终用户、TypeScript 构建与发布都不需要 Python；CI 安装 Python 只是为了强制实跑该样例。
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.x'
+          python-version: '3.12'
 
       - name: 跨语言 Conformance（Python 侧，六个向量强制实跑）
         env:
