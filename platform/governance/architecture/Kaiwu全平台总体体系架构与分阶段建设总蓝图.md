@@ -73,8 +73,8 @@ Kaiwu 由以下十三个逻辑体系构成。它们是职责域，不等于十�
 |---|---|---|---|
 | S01 | 产品认知与产品形成 | 将模糊想法转化为可执行产品意图 | 产品目标、场景、需求、决策 |
 | S02 | Studio 认知与可视化工作区 | 帮助用户探索、理解、预览和确认 | 体验选择、项目上下文、确认记录 |
-| S03 | 统一工程语义与项目模型 | 让 AI 精确理解项目和工程边界 | Project Manifest、模块/路径/命令映射 |
-| S04 | 能力语义与契约体系 | 定义能力是什么以及如何证明行为 | Capability Contract、行为模型 |
+| S03 | 统一工程语义与项目模型 | 让 AI 精确理解 Project、Workspace、Module、Package 和工程边界 | Project/Workspace Manifest、依赖图、Location、Engineering Facts Projection |
+| S04 | 能力语义与契约体系 | 定义能力行为承诺及跨实现符合性 | Capability Contract、Operation/State/Event/Error/Effect/Port、Conformance Suite |
 | S05 | 可移植核心与跨语言实现 | 建设框架/运行时尽可能无关的能力核心 | Core Implementation、语言实现 |
 | S06 | Framework Binding 与通用 Runtime Adapter | 将核心连接到框架/宿主及 Browser、Node、Workers 等通用运行时 Port | Binding、Runtime Adapter、Host Contract |
 | S07 | 前端体验与表现资产 | 建设设计基础、组件、交互、页面和体验 | Design System、UI Assets、Blueprint |
@@ -520,7 +520,7 @@ main 受保护分支不得被绕过。PR 的 GitHub mergeable=true 只表示 Git
 
 退出条件：关键契约均有 owner；体系间没有明显职责冲突；主链路和反向链路可追踪；所有体系有明确建设顺序和验收标准。
 
-### Phase 1：工程语义与能力契约基础（S03、S04）
+### Phase 1：统一 Project Model 与 Capability Contract（S03、S04）
 
 交付：kaiwu.project/1 Project Manifest、kaiwu.workspace/1 Workspace Manifest、Module/Package/Location/Dependency 图、S03 Engineering Facts Projection、kaiwu.capability-contract/1、Implementation/Binding/Adapter/Conformance 最小描述符；冻结 S09 Profile/Target、S10 Asset/Provenance、S13 Evidence 和 S12 Snapshot SourceRef 的最小互操作字段；Project Context Snapshot 明确归 S12，不在 S03 另建固定上下文文件。平台仓库自身成为首个 Project Model 消费者。
 
