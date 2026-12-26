@@ -1484,7 +1484,8 @@ export const CapabilityContractCommonSchema = {
                 },
                 "required": [
                   "mode"
-                ]
+                ],
+                "type": "object"
               }
             },
             "required": [
@@ -1501,7 +1502,8 @@ export const CapabilityContractCommonSchema = {
                 "required": [
                   "keyScope",
                   "retentionSeconds"
-                ]
+                ],
+                "type": "object"
               }
             }
           }
