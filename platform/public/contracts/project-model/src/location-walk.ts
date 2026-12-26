@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Diagnostic } from '../../shared/types/index.js';
 import type { ProjectManifest } from '../types/index.js';
+import { canConsumeBudget, consumeBudget, type BudgetUsage, type LocationResolutionBudget } from './budget.ts';
 import { matchesLocationPatterns, type PortableGlob } from './location-glob.ts';
 import {
   caseFoldPathSegment,
@@ -12,18 +13,8 @@ import {
 
 type Location = ProjectManifest['locations'][number];
 
-export interface LocationWalkBudget {
-  maxFiles: number;
-  maxEntries: number;
-  maxDepth: number;
-  maxBytes: number;
-}
-
-export interface LocationWalkCounters {
-  files: number;
-  entries: number;
-  bytes: number;
-}
+export type LocationWalkBudget = LocationResolutionBudget;
+export type LocationWalkCounters = Pick<BudgetUsage, 'files' | 'entries' | 'bytes'>;
 
 export interface ResolvedLocationFile {
   readonly relativePath: string;
@@ -86,8 +77,7 @@ async function readDirectoryNames(
   const names: string[] = [];
   try {
     for await (const entry of directory) {
-      counters.entries += 1;
-      if (counters.entries > budget.maxEntries) {
+      if (!consumeBudget(counters, 'entries', 1, budget.maxEntries)) {
         throw makeFailure('LOCATION_RESOLUTION_BUDGET_EXCEEDED', pointer, 'Location 解析超过调用者提供的目录项预算。', location);
       }
       names.push(entry.name);
@@ -301,11 +291,12 @@ export async function walkProjectLocation(
     if (!stats.isFile()) {
       throw makeFailure('LOCATION_PATH_NOT_FILE_OR_DIRECTORY', pointerForEntry, 'Glob 匹配项不是普通文件。', location);
     }
-    counters.files += 1;
-    counters.bytes += stats.size;
-    if (counters.files > budget.maxFiles || counters.bytes > budget.maxBytes) {
+    if (!canConsumeBudget(counters, 'files', 1, budget.maxFiles)
+      || !canConsumeBudget(counters, 'bytes', stats.size, budget.maxBytes)) {
       throw makeFailure('LOCATION_RESOLUTION_BUDGET_EXCEEDED', pointer, 'Location 解析超过调用者提供的文件数量或字节预算。', location);
     }
+    consumeBudget(counters, 'files', 1, budget.maxFiles);
+    consumeBudget(counters, 'bytes', stats.size, budget.maxBytes);
     const absolute = toNativePath(projectRoot, logicalPath.split('/'));
     files.push({
       relativePath: logicalPath,
@@ -325,10 +316,6 @@ export async function walkProjectLocation(
     for (const name of names) {
       if (name.includes(String.fromCharCode(92)) || name.includes(String.fromCharCode(0))) {
         throw makeFailure('LOCATION_UNPORTABLE_ENTRY_NAME', pointer, '文件名包含不能安全表示为跨平台 POSIX 路径的字符。', location);
-      }
-      counters.entries += 1;
-      if (counters.entries > budget.maxEntries) {
-        throw makeFailure('LOCATION_RESOLUTION_BUDGET_EXCEEDED', pointer, 'Location 解析超过调用者提供的目录项预算。', location);
       }
       const childDepth = depth + 1;
       if (childDepth > budget.maxDepth) {
