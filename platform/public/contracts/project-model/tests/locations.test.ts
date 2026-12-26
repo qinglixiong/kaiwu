@@ -389,3 +389,62 @@ test('resolver rejects file names containing POSIX backslash separators for cros
   assert.equal(result.ok, false);
   if (!result.ok) assert.ok(result.diagnostics.some((item) => item.code === 'LOCATION_UNPORTABLE_ENTRY_NAME'));
 });
+
+
+test('resolver excludes nested declared Project roots and symlink aliases from parent asset ownership', async () => {
+  const root = await createRoot();
+  const childRoot = path.join(root, 'apps', 'child');
+  await writeFile(root, 'src/parent.ts');
+  await writeFile(root, 'apps/child/src/child.ts');
+  await writeFile(root, 'apps/child/nested/src/deep.ts');
+  await fs.symlink(childRoot, path.join(root, 'child-alias'));
+  const manifest = baseManifest();
+  manifest.modules = [];
+  manifest.locations = [directoryLocation('project-root', '.', 'workspace-root')];
+
+  const result = await resolveProjectLocations(root, manifest, budget, {
+    excludedProjectRoots: [childRoot],
+  });
+  assert.equal(result.ok, true);
+  if (result.ok) {
+    assert.deepEqual(
+      result.value.locations[0]?.files.map((file) => file.relativePath),
+      ['src/parent.ts'],
+    );
+  }
+});
+
+test('resolver rejects a Location whose own root belongs to a nested declared Project', async () => {
+  const root = await createRoot();
+  const childRoot = path.join(root, 'apps', 'child');
+  await writeFile(root, 'apps/child/src/child.ts');
+  const manifest = baseManifest();
+  manifest.modules = [];
+  manifest.locations = [directoryLocation('child-source', 'apps/child')];
+
+  const result = await resolveProjectLocations(root, manifest, budget, {
+    excludedProjectRoots: [childRoot],
+  });
+  assert.equal(result.ok, false);
+  if (!result.ok) {
+    assert.ok(result.diagnostics.some((item) => item.code === 'LOCATION_EXCLUDED_ROOT'));
+  }
+});
+
+test('resolver validates explicit Project exclusion roots', async () => {
+  const root = await createRoot();
+  const manifest = baseManifest();
+  manifest.modules = [];
+  manifest.locations = [directoryLocation('src', 'src')];
+  const relative = await resolveProjectLocations(root, manifest, budget, {
+    excludedProjectRoots: ['relative/project'],
+  });
+  assert.equal(relative.ok, false);
+  if (!relative.ok) assert.equal(relative.diagnostics[0]?.code, 'LOCATION_EXCLUSION_INVALID');
+
+  const self = await resolveProjectLocations(root, manifest, budget, {
+    excludedProjectRoots: [root],
+  });
+  assert.equal(self.ok, false);
+  if (!self.ok) assert.equal(self.diagnostics[0]?.code, 'LOCATION_EXCLUSION_INVALID');
+});
