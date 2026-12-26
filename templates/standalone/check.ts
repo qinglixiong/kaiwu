@@ -5,7 +5,17 @@ import { checkProjectDir } from './assets/project-gate/src/admission.ts';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const result = checkProjectDir(root);
-console.log(`=== 项目级门禁 · ${JSON.parse(await import('node:fs').then((fs) => fs.readFileSync(new URL('./project.config.json', import.meta.url), 'utf8'))).id} ===`);
+const declaration = await (async () => {
+  const fs = await import('node:fs');
+  try {
+    const manifest = JSON.parse(fs.readFileSync(new URL('./kaiwu.project.json', import.meta.url), 'utf8')) as { projectId?: string; name?: string };
+    return { label: manifest.name ?? manifest.projectId ?? '(未命名项目)', source: 'kaiwu.project.json' };
+  } catch {
+    const legacy = JSON.parse(fs.readFileSync(new URL('./project.config.json', import.meta.url), 'utf8')) as { id: string };
+    return { label: legacy.id, source: 'legacy:project.config.json' };
+  }
+})();
+console.log(`=== 项目级门禁 · ${declaration.label}（声明：${declaration.source}） ===`);
 for (const note of result.notes) console.log('  · ' + note);
 if (result.ok) {
   console.log(`通过：schema=${result.manifestSchema}，消费侧=${result.projectSides.join('+') || '未声明'}，能力副本=${result.assets.length}`);
