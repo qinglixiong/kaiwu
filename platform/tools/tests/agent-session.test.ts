@@ -308,6 +308,38 @@ test('PR CI 校验：规范分支逐提交对齐；旧分支过渡放行、stric
   }
 });
 
+test('PR CI 校验跳过托管平台生成的合并提交：合并提交无 trailer 也不误判', () => {
+  const dir = tmpDir();
+  try {
+    initRepo(dir);
+    const base = git(dir, ['rev-parse', 'HEAD']).stdout;
+    const parts = { type: 'feat', topic: 'merge-skip', client: 'workbuddy', model: 'deepseek-v4.1-flash', date: '20261227', sessionShort: 'abc123' };
+    const branch = buildBranchName(parts);
+    git(dir, ['checkout', '-q', '-b', branch]);
+    fs.writeFileSync(path.join(dir, 'feature.txt'), 'f\n', 'utf8');
+    git(dir, ['add', 'feature.txt']);
+    const trailers = buildTrailers({ client: 'workbuddy', clientVersion: '5.13.2', model: 'deepseek-v4.1-flash', sessionShort: 'abc123' });
+    assert.equal(git(dir, ['commit', '-q', '--no-verify', '-m', `feat: 会话提交\n\n${trailers}`]).status, 0);
+
+    // 主线前进（模拟 base 更新），再由托管平台把主线合并进 PR 分支：合并提交不携带会话身份
+    git(dir, ['checkout', '-q', 'main']);
+    fs.writeFileSync(path.join(dir, 'main.txt'), 'm\n', 'utf8');
+    git(dir, ['add', 'main.txt']);
+    assert.equal(git(dir, ['commit', '-q', '--no-verify', '-m', 'chore: 主线前进']).status, 0);
+    const advancedBase = git(dir, ['rev-parse', 'HEAD']).stdout;
+    git(dir, ['checkout', '-q', branch]);
+    assert.equal(git(dir, ['merge', '-q', '--no-ff', '-m', `Merge ${branch} into main`, 'main']).status, 0);
+
+    const result = checkCi({ cwd: dir, branch, baseRef: advancedBase, strict: true });
+    assert.equal(result.ok, true, result.issues.join('；'));
+    assert.equal(result.mode, 'verified');
+    assert.match(result.line ?? '', /跳过合并提交/);
+    assert.ok(result.notes.some((note) => note.includes('跳过合并提交')), result.notes.join('；'));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('worktree-new 创建隔离 worktree 与规范分支，并把会话清单写入新 worktree 的 gitdir', () => {
   const parent = tmpDir();
   const dir = path.join(parent, 'repo');
