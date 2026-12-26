@@ -22,10 +22,11 @@ test('目录包含消费侧/种类统计；平台仓库不再内嵌项目副本'
   const catalog = buildAssetCatalog({ repoRoot: REPO_ROOT });
   assert.equal(catalog.summary.bySide.frontend + catalog.summary.bySide.backend + catalog.summary.bySide.public, catalog.summary.total);
   assert.ok(catalog.entries.some((entry) => entry.asset === 'button'));
-  assert.ok(catalog.entries.every((entry) => Array.isArray(entry.installedIn)));
-  assert.equal(catalog.summary.installedCopies, 0);
+  assert.ok(catalog.entries.every((entry) => entry.installedIn === null));
+  assert.equal(catalog.summary.installedCopies, null);
+  assert.equal(catalog.summary.installationTracking, 'not-collected');
   const parsed = JSON.parse(renderCatalog(catalog));
-  assert.equal(parsed.schema, 'kaiwu.capability-catalog/1');
+  assert.equal(parsed.schema, 'kaiwu.capability-catalog/2');
 });
 
 test('源版本不一致会进入 issues', () => {
