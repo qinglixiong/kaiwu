@@ -1,0 +1,79 @@
+name: 工作任务 / 规划提案
+description: 发布一个可被发现、整理、认领和协作完成的 Kaiwu 任务
+title: "[任务] "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        任何参与者都可以发布任务。信息不完整也可以先提交，后续由社区协作整理。
+        认领前请检查已有任务、PR、分支和文件写入范围。
+  - type: dropdown
+    id: kind
+    attributes:
+      label: 任务类型
+      options:
+        - 规划 / 提案
+        - 现状调查
+        - 架构 / 设计
+        - 实现 / 施工
+        - 测试 / 验证
+        - 缺陷修复
+        - 代码 / 架构审查
+        - 文档 / 治理
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: 背景与问题
+      description: 为什么需要做？目前有什么事实或证据？
+      placeholder: 当前状态、问题、相关链接……
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: 目标与交付物
+      description: 完成后应该得到什么可检查的结果？
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: 范围与文件边界
+      description: 允许修改和禁止修改的目录/文件；暂时不清楚可写待调查。
+    validations:
+      required: false
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: 依赖与关联任务
+      description: 依赖哪些 Issue、PR、契约或其他工作？没有请写“无”。
+    validations:
+      required: false
+  - type: dropdown
+    id: parallelism
+    attributes:
+      label: 并行属性
+      options:
+        - 可独立并行
+        - 依赖前置任务
+        - 涉及共享文件 / 共享契约（需唯一写入者）
+        - 尚不清楚，需要协作分析
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 验收标准与验证方式
+      description: 可检查的结果、测试命令和预期结果；未知可后续补充。
+    validations:
+      required: false
+  - type: textarea
+    id: risks
+    attributes:
+      label: 风险、限制与回滚
+      description: 是否涉及安全、数据迁移、删除、发布、费用或外部副作用？
+    validations:
+      required: false
