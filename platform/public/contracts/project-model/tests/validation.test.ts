@@ -41,7 +41,7 @@ test('validateProjectManifest rejects invalid structures and returns all stable 
   if (!result.ok) {
     assert.ok(result.diagnostics.length >= 3);
     const sorted = [...result.diagnostics].sort((a, b) =>
-      (a.pointer ?? '').localeCompare(b.pointer ?? '') || a.code.localeCompare(b.code) || a.message.localeCompare(b.message));
+      (a.pointer ?? '') < (b.pointer ?? '') ? -1 : (a.pointer ?? '') > (b.pointer ?? '') ? 1 : a.code < b.code ? -1 : a.code > b.code ? 1 : a.message < b.message ? -1 : a.message > b.message ? 1 : 0);
     assert.deepEqual(result.diagnostics, sorted);
     assert.equal('value' in result, false);
   }
