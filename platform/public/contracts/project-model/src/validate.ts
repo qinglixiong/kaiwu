@@ -35,7 +35,7 @@ function diagnosticPointer(error: ErrorObject): string | undefined {
       ? params.additionalProperty
       : undefined;
   if (typeof property === 'string') {
-    pointer += '/' + property.replace(/~/g, '~0').replace(/\\//g, '~1');
+    pointer += '/' + property.replace(/~/g, '~0').replace(/\//g, '~1');
   }
   return pointer || undefined;
 }
