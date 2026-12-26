@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const CHECK = process.argv.includes('--check');
-const PACKAGES = [
+const PACKAGES: Array<{ name: string; schemas: Array<[string, string, string]> }> = [
   {
     name: 'project-model',
     schemas: [
