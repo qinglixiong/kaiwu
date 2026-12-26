@@ -119,21 +119,36 @@ async function readManifestFile(
     throw new Error(codes.readFailed);
   }
   if (!isPathWithin(boundaryRoot, realFile)) throw new Error(codes.pathEscape);
+  let handle: Awaited<ReturnType<typeof fs.open>>;
   try {
-    stats = await fs.stat(realFile);
-    if (!stats.isFile()) throw new Error(codes.readFailed);
-  } catch (error) {
-    if (error instanceof Error && error.message === codes.readFailed) throw error;
-    throw new Error(codes.readFailed);
-  }
-  if (stats.size > limits.maxTotalManifestBytes - budget.bytes) {
-    throw new Error('WORKSPACE_RESOLUTION_BUDGET_EXCEEDED');
-  }
-  budget.bytes += stats.size;
-  try {
-    return await fs.readFile(realFile, 'utf8');
+    handle = await fs.open(realFile, 'r');
   } catch {
     throw new Error(codes.readFailed);
+  }
+  try {
+    stats = await handle.stat();
+    if (!stats.isFile()) throw new Error(codes.readFailed);
+    if (!Number.isSafeInteger(stats.size) || stats.size < 0
+      || stats.size > limits.maxTotalManifestBytes - budget.bytes) {
+      throw new Error('WORKSPACE_RESOLUTION_BUDGET_EXCEEDED');
+    }
+    budget.bytes += stats.size;
+    const bytes = Buffer.alloc(stats.size);
+    let offset = 0;
+    while (offset < bytes.length) {
+      const read = await handle.read(bytes, offset, bytes.length - offset, offset);
+      if (read.bytesRead === 0) throw new Error(codes.readFailed);
+      offset += read.bytesRead;
+    }
+    return bytes.toString('utf8');
+  } catch (error) {
+    if (error instanceof Error && (
+      error.message === codes.readFailed
+      || error.message === 'WORKSPACE_RESOLUTION_BUDGET_EXCEEDED'
+    )) throw error;
+    throw new Error(codes.readFailed);
+  } finally {
+    await handle.close().catch(() => undefined);
   }
 }
 
@@ -213,15 +228,17 @@ function validateDependencyPins(
         if (target === undefined) return;
         const pointer = '/modules/' + moduleIndex + '/dependencies/' + dependencyIndex + '/target/repository';
         const pin = dependency.target.repository;
-        if (target.repositoryPin !== undefined && !repositoryPinsEqual(target.repositoryPin, pin)) {
-          addDiagnostic(
-            diagnostics,
-            'WORKSPACE_REPOSITORY_PIN_MISMATCH',
-            'error',
-            '跨 Project dependency pin 与 Workspace member 的 repository pin 不一致。',
-            pointer,
-            target.projectId,
-          );
+        if (target.repositoryPin !== undefined) {
+          if (!repositoryPinsEqual(target.repositoryPin, pin)) {
+            addDiagnostic(
+              diagnostics,
+              'WORKSPACE_REPOSITORY_PIN_MISMATCH',
+              'error',
+              '跨 Project dependency pin 与 Workspace member 的 repository pin 不一致。',
+              pointer,
+              target.projectId,
+            );
+          }
           return;
         }
         if (target.manifest.repository === undefined) {
