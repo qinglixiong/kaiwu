@@ -1,5 +1,2 @@
-import type { FromSchema } from 'json-schema-to-ts';
-import { CapabilityContractCommonSchema, CapabilityContractSchema, ConformanceSuiteSchema } from './schema-literals.generated.ts';
-
-export type CapabilityContract = FromSchema<typeof CapabilityContractSchema, { references: [typeof CapabilityContractCommonSchema] }>;
-export type ConformanceSuite = FromSchema<typeof ConformanceSuiteSchema, { references: [typeof CapabilityContractCommonSchema] }>;
+/** Public capability and conformance types inferred from the normative JSON Schemas. */
+export type { CapabilityContract, ConformanceSuite } from './schema-literals.generated.js';
