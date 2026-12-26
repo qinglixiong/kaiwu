@@ -144,3 +144,76 @@ test('Workspace analyzer rejects duplicate full-Project members', () => {
   if (!result.ok) assert.ok(result.diagnostics.some((item) => item.code === 'DUPLICATE_WORKSPACE_PROJECT_MEMBER'
     && item.pointer === '/members/1' && item.subjectRef === 'full-b'));
 });
+
+test('Workspace member path Schema errors carry the declared memberId as subjectRef', () => {
+  const manifest = workspace() as unknown as Record<string, unknown>;
+  const member = (manifest.members as Record<string, unknown>[])[0]!;
+  member.path = '';
+
+  const result = validateWorkspaceManifest(manifest);
+
+  assert.equal(result.ok, false);
+  if (!result.ok) {
+    const diagnostic = result.diagnostics.find((item) => item.pointer === '/members/0/path');
+    assert.equal(diagnostic?.code, 'INVALID_WORKSPACE_SCHEMA');
+    assert.equal(diagnostic?.severity, 'error');
+    assert.equal(diagnostic?.subjectRef, 'kaiwu-platform');
+    assert.ok(diagnostic?.remediation);
+  }
+});
+
+test('Workspace member ref Schema errors stay attributed to the owning member', () => {
+  const manifest = workspace() as unknown as Record<string, unknown>;
+  const member = (manifest.members as Record<string, unknown>[])[0]!;
+  member.ref = { kind: 'project', projectId: 'not-a-uuid', extra: true };
+
+  const result = validateWorkspaceManifest(manifest);
+
+  assert.equal(result.ok, false);
+  if (!result.ok) {
+    const affected = result.diagnostics.filter((item) => (item.pointer ?? '').startsWith('/members/0/ref'));
+    assert.ok(affected.length > 0);
+    assert.ok(affected.every((item) => item.code === 'INVALID_WORKSPACE_SCHEMA'));
+    assert.ok(affected.every((item) => item.subjectRef === 'kaiwu-platform'));
+  }
+});
+
+test('Workspace root Schema errors carry no subjectRef', () => {
+  const manifest = workspace() as unknown as Record<string, unknown>;
+  manifest.name = 42;
+
+  const result = validateWorkspaceManifest(manifest);
+
+  assert.equal(result.ok, false);
+  if (!result.ok) {
+    assert.ok(result.diagnostics.length > 0);
+    assert.ok(result.diagnostics.every((item) => item.pointer === '/name'));
+    assert.ok(result.diagnostics.every((item) => item.subjectRef === undefined));
+  }
+});
+
+test('Workspace member Schema errors never fabricate subjectRef without a usable memberId', () => {
+  const withoutId = workspace() as unknown as Record<string, unknown>;
+  const withoutIdMembers = withoutId.members as Record<string, unknown>[];
+  withoutIdMembers[0] = { ref: withoutIdMembers[0]!.ref, path: '' };
+
+  const missingResult = validateWorkspaceManifest(withoutId);
+
+  assert.equal(missingResult.ok, false);
+  if (!missingResult.ok) {
+    assert.ok(missingResult.diagnostics.some((item) => item.pointer === '/members/0/path'));
+    assert.ok(missingResult.diagnostics.every((item) => item.subjectRef === undefined));
+  }
+
+  const wrongType = workspace() as unknown as Record<string, unknown>;
+  const wrongTypeMembers = wrongType.members as Record<string, unknown>[];
+  wrongTypeMembers[0] = { memberId: 42, ref: wrongTypeMembers[0]!.ref, path: '' };
+
+  const wrongTypeResult = validateWorkspaceManifest(wrongType);
+
+  assert.equal(wrongTypeResult.ok, false);
+  if (!wrongTypeResult.ok) {
+    assert.ok(wrongTypeResult.diagnostics.some((item) => item.pointer === '/members/0/path'));
+    assert.ok(wrongTypeResult.diagnostics.every((item) => item.subjectRef === undefined));
+  }
+});

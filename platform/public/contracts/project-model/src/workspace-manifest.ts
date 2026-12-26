@@ -32,6 +32,21 @@ function memberIndex(pointer: string | undefined): number | undefined {
   return Number.isSafeInteger(index) ? index : undefined;
 }
 
+/**
+ * Read the declared member identity for a Schema error located inside `/members/<index>`.
+ * Returns undefined when the member or its `memberId` is absent or not a non-empty string,
+ * so structural errors are never attributed to a guessed identity.
+ */
+function declaredMemberId(value: unknown, index: number): string | undefined {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return undefined;
+  const members = (value as { members?: unknown }).members;
+  if (!Array.isArray(members)) return undefined;
+  const member = members[index] as unknown;
+  if (typeof member !== 'object' || member === null || Array.isArray(member)) return undefined;
+  const memberId = (member as { memberId?: unknown }).memberId;
+  return typeof memberId === 'string' && memberId.length > 0 ? memberId : undefined;
+}
+
 function sortDiagnostics(diagnostics: Diagnostic[]): Diagnostic[] {
   return diagnostics.sort((a, b) => {
     const aIndex = memberIndex(a.pointer);
@@ -110,11 +125,14 @@ export function validateWorkspaceManifest(value: unknown): Result<WorkspaceManif
 
   const diagnostics: Diagnostic[] = (validate.errors ?? []).map((error: ErrorObject): Diagnostic => {
     const pointer = schemaPointer(error);
+    const index = memberIndex(pointer);
+    const subjectRef = index === undefined ? undefined : declaredMemberId(value, index);
     return {
       code: 'INVALID_WORKSPACE_SCHEMA',
       severity: 'error',
       message: schemaMessage(error),
       ...(pointer === undefined ? {} : { pointer }),
+      ...(subjectRef === undefined ? {} : { subjectRef }),
       remediation: '请按照 kaiwu.workspace/1 契约修正对应字段。',
     };
   });
