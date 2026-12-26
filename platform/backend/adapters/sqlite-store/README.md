@@ -9,6 +9,8 @@ SQLite 文件存储适配器（node:sqlite 内置模块，零第三方依赖，�
 
 ## 契约面
 
+实现 `storage-port`（`platform/public/contracts/storage-port`）的 `RecordStore` 行为契约；由 `platform/public/contracts/storage-port/tests/conformance.test.ts` 用同一 Conformance Suite 对 `file-store` 与 `sqlite-store` 校验，任一适配器失败即不通过。
+
 对外仅暴露 `contract.d.ts`、`manifest.json`、`version.json` 与 `tests/` 契约测试；内核为 `src/*.ts`（零第三方依赖），不暴露内部实现文件。
 
 - `createSqliteFileStore(options): RecordStore`

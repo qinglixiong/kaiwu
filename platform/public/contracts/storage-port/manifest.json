@@ -1,0 +1,17 @@
+{
+  "schema": "kaiwu.capability-manifest/1",
+  "capability": "storage-port",
+  "bucket": "public",
+  "kind": "contracts",
+  "side": "public",
+  "version": "0.1.0",
+  "contractSurface": "contract.d.ts",
+  "publicSurface": [
+    "RecordStore",
+    "StoredRow",
+    "StoreOptions",
+    "runStoragePortConformance"
+  ],
+  "dependencies": [],
+  "thirdPartyDependencies": []
+}
