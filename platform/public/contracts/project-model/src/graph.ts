@@ -4,25 +4,25 @@ import type { ProjectManifest } from '../types/index.js';
 type Dependency = ProjectManifest['modules'][number]['dependencies'][number];
 
 export interface ProjectGraphNode {
-  moduleId: string;
-  name: string;
-  kind: string;
+  readonly moduleId: string;
+  readonly name: string;
+  readonly kind: string;
 }
 
 export interface ProjectGraphEdge {
-  sourceModuleId: string;
-  dependencyId: string;
-  target: Dependency['target'];
-  kind: Dependency['kind'];
-  optional: boolean;
-  contractRef?: NonNullable<Dependency['contractRef']>;
+  readonly sourceModuleId: string;
+  readonly dependencyId: string;
+  readonly target: Dependency['target'];
+  readonly kind: Dependency['kind'];
+  readonly optional: boolean;
+  readonly contractRef?: NonNullable<Dependency['contractRef']>;
 }
 
 export interface ProjectGraph {
-  projectId: string;
-  nodes: ProjectGraphNode[];
-  edges: ProjectGraphEdge[];
-  dependencyOrder: string[];
+  readonly projectId: string;
+  readonly nodes: readonly ProjectGraphNode[];
+  readonly edges: readonly ProjectGraphEdge[];
+  readonly dependencyOrder: readonly string[];
 }
 
 interface InternalEdge {
@@ -39,6 +39,13 @@ interface DfsFrame {
   node: string;
   nextNeighbor: number;
   neighbors: string[];
+}
+
+function copyTarget(target: Dependency['target']): Dependency['target'] {
+  if (target.kind === 'project-module') {
+    return Object.freeze({ ...target, repository: Object.freeze({ ...target.repository }) });
+  }
+  return Object.freeze({ ...target });
 }
 
 function compareText(a: string, b: string): number {
@@ -315,10 +322,10 @@ export function buildProjectGraph(
       const graphEdge: ProjectGraphEdge = {
         sourceModuleId: module.moduleId,
         dependencyId: dependency.id,
-        target: dependency.target,
+        target: copyTarget(dependency.target),
         kind: dependency.kind,
         optional: dependency.optional,
-        ...(dependency.contractRef === undefined ? {} : { contractRef: dependency.contractRef }),
+        ...(dependency.contractRef === undefined ? {} : { contractRef: Object.freeze({ ...dependency.contractRef }) }),
       };
       graphEdges.push(graphEdge);
       if (dependency.target.kind === 'module') {
@@ -398,14 +405,19 @@ export function buildProjectGraph(
   }
 
   const nodes = manifest.modules
-    .map((module) => ({ moduleId: module.moduleId, name: module.name, kind: module.kind }))
+    .map((module) => Object.freeze({ moduleId: module.moduleId, name: module.name, kind: module.kind }))
     .sort((a, b) => compareText(a.moduleId, b.moduleId));
   graphEdges.sort((a, b) =>
     compareText(a.sourceModuleId, b.sourceModuleId)
     || compareText(a.dependencyId, b.dependencyId));
 
   return {
-    graph: { projectId: manifest.projectId, nodes, edges: graphEdges, dependencyOrder },
+    graph: Object.freeze({
+      projectId: manifest.projectId,
+      nodes: Object.freeze(nodes),
+      edges: Object.freeze(graphEdges.map((edge) => Object.freeze(edge))),
+      dependencyOrder: Object.freeze([...dependencyOrder]),
+    }),
     diagnostics,
   };
 }
