@@ -16,6 +16,11 @@ import { resolveSourcePolicy, validateModuleEntrypoints, type ResolvedSourceFile
 
 export type LocationResolutionBudget = LocationWalkBudget;
 
+export interface ProjectLocationResolutionOptions {
+  /** Absolute Project roots already declared by the containing Workspace; aliases are normalized with realpath. */
+  readonly excludedProjectRoots?: readonly string[];
+}
+
 export interface ResolvedLocations {
   readonly projectRoot: string;
   readonly locations: readonly ResolvedLocation[];
@@ -64,6 +69,7 @@ export async function resolveProjectLocations(
   projectRoot: string,
   manifest: ProjectManifest,
   budget: LocationResolutionBudget,
+  options: ProjectLocationResolutionOptions = {},
 ): Promise<Result<ResolvedLocations>> {
   if (!path.isAbsolute(projectRoot)) {
     return failure('PROJECT_ROOT_NOT_ABSOLUTE', '项目根目录必须是绝对路径。');
@@ -90,6 +96,28 @@ export async function resolveProjectLocations(
     if (!rootStats.isDirectory()) return failure('PROJECT_ROOT_NOT_FOUND', '指定的 Project root 不存在或不是目录。');
   } catch {
     return failure('PROJECT_ROOT_NOT_FOUND', '指定的 Project root 不存在或不可访问。');
+  }
+
+  if (options.excludedProjectRoots !== undefined && !Array.isArray(options.excludedProjectRoots)) {
+    return failure('LOCATION_EXCLUSION_INVALID', 'Project exclusions 必须是绝对路径数组。');
+  }
+  const excludedProjectRoots = new Set<string>();
+  for (const excludedRoot of options.excludedProjectRoots ?? []) {
+    if (typeof excludedRoot !== 'string' || !path.isAbsolute(excludedRoot)) {
+      return failure('LOCATION_EXCLUSION_INVALID', '每个 excluded Project root 都必须是绝对路径。');
+    }
+    let realExcludedRoot: string;
+    try {
+      realExcludedRoot = await fs.realpath(excludedRoot);
+      const stats = await fs.stat(realExcludedRoot);
+      if (!stats.isDirectory()) return failure('LOCATION_EXCLUSION_INVALID', 'excluded Project root 必须指向现存目录。');
+    } catch {
+      return failure('LOCATION_EXCLUSION_INVALID', 'excluded Project root 必须指向可访问的现存目录。');
+    }
+    if (realExcludedRoot === realProjectRoot) {
+      return failure('LOCATION_EXCLUSION_INVALID', '不能把当前 Project root 声明为自己的 exclusion。');
+    }
+    if (isPathWithin(realProjectRoot, realExcludedRoot)) excludedProjectRoots.add(realExcludedRoot);
   }
 
   const structural = validateProjectManifest(manifestSnapshot);
@@ -160,6 +188,7 @@ export async function resolveProjectLocations(
         counters,
         compiled.include,
         compiled.exclude,
+        [...excludedProjectRoots],
       );
       locations.push(result.location);
       diagnostics.push(...result.diagnostics);
