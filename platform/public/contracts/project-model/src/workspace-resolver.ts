@@ -65,8 +65,13 @@ function compareText(a: string, b: string): number {
 }
 
 function memberIndex(pointer: string | undefined): number | undefined {
-  const match = /^\\/members\\/(\\d+)(?:\\/|$)/.exec(pointer ?? '');
-  return match === null ? undefined : Number(match[1]);
+  if (!pointer?.startsWith('/members/')) return undefined;
+  const segment = pointer.slice('/members/'.length).split('/', 1)[0] ?? '';
+  if (segment.length === 0 || !segment.split('').every((character) => character >= '0' && character <= '9')) {
+    return undefined;
+  }
+  const index = Number(segment);
+  return Number.isSafeInteger(index) ? index : undefined;
 }
 
 function sortDiagnostics(diagnostics: Diagnostic[]): Diagnostic[] {
