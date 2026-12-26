@@ -1261,7 +1261,7 @@ export const ConformanceSuiteSchema = {
               }
             }
           },
-          "anyOf": [
+          "oneOf": [
             {
               "required": [
                 "output"
