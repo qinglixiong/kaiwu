@@ -159,10 +159,12 @@ export function buildWorkspaceGraph(
           resolvedModule = { projectId: manifest.projectId, moduleId: dependency.target.moduleId };
           resolution = 'internal-module';
         } else if (dependency.target.kind === 'project-module') {
-          const targetProject = projectById.get(dependency.target.projectId);
+          const targetProjectId = dependency.target.projectId;
+          const targetModuleId = dependency.target.moduleId;
+          const targetProject = projectById.get(targetProjectId);
           if (targetProject === undefined) {
             resolution = 'external-project';
-          } else if (!targetProject.modules.some((item) => item.moduleId === dependency.target.moduleId)) {
+          } else if (!targetProject.modules.some((item) => item.moduleId === targetModuleId)) {
             diagnostics.push({
               code: 'WORKSPACE_DEPENDENCY_MODULE_NOT_FOUND',
               severity: 'error',
@@ -173,8 +175,8 @@ export function buildWorkspaceGraph(
             resolution = 'workspace-module';
           } else {
             resolvedModule = {
-              projectId: dependency.target.projectId,
-              moduleId: dependency.target.moduleId,
+              projectId: targetProjectId,
+              moduleId: targetModuleId,
             };
             resolution = 'workspace-module';
           }
