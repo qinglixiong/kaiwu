@@ -1,7 +1,2 @@
-import type { FromSchema } from 'json-schema-to-ts';
-import { CapabilityContractCommonSchema, ProjectContextSnapshotSchema, ProjectModelCommonSchema } from './schema-literals.generated.ts';
-
-export type ProjectContextSnapshot = FromSchema<
-  typeof ProjectContextSnapshotSchema,
-  { references: [typeof ProjectModelCommonSchema, typeof CapabilityContractCommonSchema] }
->;
+/** Public task-scoped context snapshot type inferred from its normative JSON Schema. */
+export type { ProjectContextSnapshot } from './schema-literals.generated.js';
