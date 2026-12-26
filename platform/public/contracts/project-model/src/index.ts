@@ -15,7 +15,6 @@ export type {
   BudgetUsage,
   LocationResolutionBudget,
   ResolutionBudget,
-  WorkspaceResolutionBudget,
 } from './budget.ts';
 export { resolveProjectLocations } from './locations.ts';
 export type { ProjectLocationResolutionOptions, ResolvedLocations, ResolvedLocation, ResolvedLocationFile, ResolvedSourceFile } from './locations.ts';
