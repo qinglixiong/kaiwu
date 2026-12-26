@@ -291,3 +291,47 @@ test('Project semantic validation catches unresolved package, target, command en
   assert.ok(result.diagnostics.some((item) => item.pointer === '/instructionRefs/0/locationId'));
   assert.ok(result.diagnostics.some((item) => item.pointer === '/instructionRefs/0/targetId'));
 });
+
+
+test('Project semantic validation enforces single Location ownership and Project-wide dependency IDs', () => {
+  const manifest = projectWithModules();
+  manifest.modules[1] = {
+    ...manifest.modules[1]!,
+    locationIds: ['core-src'],
+    dependencies: [{
+      id: 'web-core',
+      target: { kind: 'module', moduleId: 'core' },
+      kind: 'compile',
+      optional: false,
+      reason: 'Existing edge ID',
+    }],
+  };
+  manifest.modules[0] = {
+    ...manifest.modules[0]!,
+    dependencies: [{
+      id: 'web-core',
+      target: { kind: 'module', moduleId: 'web' },
+      kind: 'runtime',
+      optional: false,
+      reason: 'Duplicate edge ID',
+    }],
+  };
+  const result = validateProjectReferences(manifest);
+  assert.ok(result.diagnostics.some((item) =>
+    item.code === 'INCONSISTENT_LOCATION_OWNERSHIP'
+      && item.pointer === '/modules/1/locationIds/0'));
+  assert.ok(result.diagnostics.some((item) =>
+    item.code === 'DUPLICATE_DEPENDENCY_ID'
+      && item.pointer === '/modules/1/dependencies/0/id'));
+});
+
+test('Project semantic validation rejects duplicate environment variable names', () => {
+  const manifest = projectWithModules();
+  manifest.environment = [
+    { name: 'NODE_ENV', valueType: 'string', required: true, scope: 'build' },
+    { name: 'NODE_ENV', valueType: 'string', required: false, scope: 'runtime' },
+  ];
+  const result = validateProjectReferences(manifest);
+  assert.ok(result.diagnostics.some((item) =>
+    item.code === 'DUPLICATE_ENTITY_ID' && item.pointer === '/environment/1/name'));
+});
