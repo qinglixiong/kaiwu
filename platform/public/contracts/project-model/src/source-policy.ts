@@ -99,7 +99,7 @@ export function resolveSourcePolicy(
 
 export function validateModuleEntrypoints(
   manifest: ProjectManifest,
-  locations: readonly WalkedLocation[],
+  locations: readonly ResolvedLocation[],
 ): Diagnostic[] {
   const diagnostics: Diagnostic[] = [];
   const resolvedById = new Map(locations.map((location) => [location.locationId, location]));
