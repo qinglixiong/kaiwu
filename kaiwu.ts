@@ -169,6 +169,11 @@ function main(argv: string[] = process.argv.slice(2)): number | null {
   if (command === 'task') {
     const script = path.join(repoRoot, 'platform/tools/task-board.ts');
     const result = spawnSync(process.execPath, [script, ...rest], { cwd: process.cwd(), encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+    if (rest.includes('--json')) {
+      if (result.stdout) process.stdout.write(result.stdout);
+      if (result.stderr) process.stderr.write(result.stderr);
+      return result.status ?? 1;
+    }
     return finish(result, 'task');
   }
   if (command === 'session') {
@@ -186,6 +191,10 @@ function main(argv: string[] = process.argv.slice(2)): number | null {
     const sub = rest[0];
     if (sub === 'list') {
       const catalog = core.listCapabilities();
+      if (rest.includes('--json')) {
+        console.log(JSON.stringify(catalog, null, 2));
+        return catalog.summary.issues.length ? 1 : 0;
+      }
       for (const entry of catalog.entries) {
         console.log(`${entry.asset.padEnd(18)} ${String(entry.version).padEnd(8)} ${String(entry.side ?? '').padEnd(9)} ${String(entry.kind ?? '').padEnd(14)} ${entry.summary}`);
       }
