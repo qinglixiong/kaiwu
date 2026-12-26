@@ -146,18 +146,11 @@ function stronglyConnectedComponents(nodes: string[], edges: InternalEdge[]): st
 }
 
 /** Returns one deterministic cycle witness for an SCC, not every simple cycle. */
-function findCyclePath(component: string[], edges: InternalEdge[]): string[] {
+function findCyclePath(component: string[], graphAdjacency: ReadonlyMap<string, string[]>): string[] {
   const allowed = new Set(component);
   const adjacency = new Map<string, string[]>();
-  for (const node of component) adjacency.set(node, []);
-  for (const edge of edges) {
-    if (allowed.has(edge.sourceModuleId) && allowed.has(edge.targetModuleId)) {
-      adjacency.get(edge.sourceModuleId)?.push(edge.targetModuleId);
-    }
-  }
-  for (const [node, neighbors] of adjacency) {
-    neighbors.sort(compareText);
-    adjacency.set(node, [...new Set(neighbors)]);
+  for (const node of component) {
+    adjacency.set(node, (graphAdjacency.get(node) ?? []).filter((neighbor) => allowed.has(neighbor)));
   }
 
   const state = new Map<string, 0 | 1 | 2>();
@@ -198,11 +191,20 @@ function findCyclePath(component: string[], edges: InternalEdge[]): string[] {
   return [];
 }
 
-function pointerForPath(path: string[], edges: InternalEdge[]): string | undefined {
+function edgePointerIndex(edges: InternalEdge[]): Map<string, string> {
+  const index = new Map<string, string>();
+  for (const edge of [...edges].sort((a, b) => compareText(a.dependencyId, b.dependencyId))) {
+    const key = edge.sourceModuleId + '\\u0000' + edge.targetModuleId;
+    if (!index.has(key)) index.set(key, edge.pointer);
+  }
+  return index;
+}
+
+function pointerForPath(path: string[], pointers: ReadonlyMap<string, string>): string | undefined {
   const source = path[0];
   const target = path[1];
   if (source === undefined || target === undefined) return undefined;
-  return edges.find((edge) => edge.sourceModuleId === source && edge.targetModuleId === target)?.pointer;
+  return pointers.get(source + '\\u0000' + target);
 }
 
 function appendCycleDiagnostics(
@@ -213,15 +215,17 @@ function appendCycleDiagnostics(
   edges: InternalEdge[],
 ): string[][] {
   const cyclic: string[][] = [];
+  const adjacency = adjacencyFor(nodes, edges);
+  const pointers = edgePointerIndex(edges);
   for (const component of stronglyConnectedComponents(nodes, edges)) {
     if (!isCyclicComponent(component, edges)) continue;
     cyclic.push(component);
-    const path = findCyclePath(component, edges);
+    const path = findCyclePath(component, adjacency);
     addDiagnostic(
       diagnostics,
       code,
       severity,
-      pointerForPath(path, edges),
+      pointerForPath(path, pointers),
       '检测到依赖循环：' + path.join(' -> ') + '。',
     );
   }
@@ -342,15 +346,17 @@ export function buildProjectGraph(
 
   const optionalOnlyEdges = buildEdges.filter((edge) => edge.optional);
   const fullBuildEdges = [...requiredBuildEdges, ...optionalOnlyEdges];
+  const fullBuildAdjacency = adjacencyFor(moduleIds, fullBuildEdges);
+  const fullBuildPointers = edgePointerIndex(fullBuildEdges);
   for (const component of stronglyConnectedComponents(moduleIds, fullBuildEdges)) {
     if (!isCyclicComponent(component, fullBuildEdges)) continue;
     if (component.some((node) => requiredCycleNodes.has(node))) continue;
-    const path = findCyclePath(component, fullBuildEdges);
+    const path = findCyclePath(component, fullBuildAdjacency);
     addDiagnostic(
       diagnostics,
       'OPTIONAL_DEPENDENCY_CYCLE',
       'warning',
-      pointerForPath(path, fullBuildEdges),
+      pointerForPath(path, fullBuildPointers),
       '检测到仅由可选边参与的依赖循环：' + path.join(' -> ') + '。',
     );
   }
@@ -359,18 +365,20 @@ export function buildProjectGraph(
   appendCycleDiagnostics(diagnostics, 'TEST_DEPENDENCY_CYCLE', 'warning', moduleIds, testEdges);
 
   const dataFlowEdges = internalEdges.filter((edge) => edge.kind === 'data-flow');
+  const dataFlowAdjacency = adjacencyFor(moduleIds, dataFlowEdges);
+  const dataFlowPointers = edgePointerIndex(dataFlowEdges);
   for (const component of stronglyConnectedComponents(moduleIds, dataFlowEdges)) {
     if (!isCyclicComponent(component, dataFlowEdges)) continue;
     const members = new Set(component);
     const cycleEdges = dataFlowEdges.filter((edge) =>
       members.has(edge.sourceModuleId) && members.has(edge.targetModuleId));
     if (cycleEdges.every((edge) => edge.contractRef !== undefined)) continue;
-    const path = findCyclePath(component, dataFlowEdges);
+    const path = findCyclePath(component, dataFlowAdjacency);
     addDiagnostic(
       diagnostics,
       'UNDECLARED_DATA_FLOW_CYCLE',
       'warning',
-      pointerForPath(path, dataFlowEdges),
+      pointerForPath(path, dataFlowPointers),
       '数据流循环缺少完整的边级 Contract 引用：' + path.join(' -> ') + '。',
     );
   }
