@@ -1,0 +1,122 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type { WorkspaceManifest } from '../types/index.js';
+import { readContractFixture } from '../../test-utils/registry.ts';
+import {
+  analyzeWorkspaceManifest,
+  parseWorkspaceManifest,
+  validateWorkspaceManifest,
+} from '../src/workspace-manifest.ts';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const REPO = path.resolve(HERE, '../../../../../');
+
+function workspace(): WorkspaceManifest {
+  return readContractFixture<WorkspaceManifest>(
+    REPO,
+    'platform/public/contracts/project-model/fixtures/valid/workspace-monorepo.json',
+  );
+}
+
+test('Workspace parser and structural validator accept the normative fixture', () => {
+  const parsed = parseWorkspaceManifest(JSON.stringify(workspace()));
+  assert.equal(parsed.ok, true);
+  if (parsed.ok) assert.equal(validateWorkspaceManifest(parsed.value).ok, true);
+});
+
+test('Workspace parser rejects malformed JSON without echoing source', () => {
+  const result = parseWorkspaceManifest('{ invalid private input');
+  assert.equal(result.ok, false);
+  if (!result.ok) {
+    assert.equal(result.diagnostics[0]?.code, 'INVALID_WORKSPACE_JSON');
+    assert.equal(result.diagnostics[0]?.message.includes('private'), false);
+  }
+});
+
+test('Workspace analyzer accepts project members and multiple package members for one Project root', () => {
+  const manifest = workspace();
+  manifest.members = [
+    {
+      memberId: 'core-package',
+      ref: { kind: 'engineering-package', projectId: manifest.members[0]!.ref.projectId, packageId: 'core' },
+      path: '.',
+    },
+    {
+      memberId: 'web-package',
+      ref: { kind: 'engineering-package', projectId: manifest.members[0]!.ref.projectId, packageId: 'web' },
+      path: '.',
+    },
+  ];
+  const result = analyzeWorkspaceManifest(manifest);
+  assert.equal(result.ok, true);
+  if (result.ok) {
+    assert.equal(result.value.projects.length, 1);
+    assert.deepEqual(result.value.projects[0]?.packageIds, ['core', 'web']);
+  }
+});
+
+test('Workspace analyzer rejects duplicate member IDs and package IDs', () => {
+  const manifest = workspace();
+  manifest.members = [
+    { memberId: 'same', ref: { kind: 'engineering-package', projectId: manifest.members[0]!.ref.projectId, packageId: 'core' }, path: '.' },
+    { memberId: 'same', ref: { kind: 'engineering-package', projectId: manifest.members[0]!.ref.projectId, packageId: 'core' }, path: '.' },
+  ];
+  const result = analyzeWorkspaceManifest(manifest);
+  assert.equal(result.ok, false);
+  if (!result.ok) {
+    assert.ok(result.diagnostics.some((item) => item.code === 'DUPLICATE_WORKSPACE_MEMBER_ID'));
+    assert.ok(result.diagnostics.some((item) => item.code === 'DUPLICATE_WORKSPACE_PACKAGE_MEMBER'));
+  }
+});
+
+test('Workspace analyzer rejects mixed project and package membership and inconsistent paths', () => {
+  const manifest = workspace();
+  const projectId = manifest.members[0]!.ref.projectId;
+  manifest.members = [
+    { memberId: 'all', ref: { kind: 'project', projectId }, path: '.' },
+    { memberId: 'one-package', ref: { kind: 'engineering-package', projectId, packageId: 'core' }, path: 'packages/core' },
+  ];
+  const result = analyzeWorkspaceManifest(manifest);
+  assert.equal(result.ok, false);
+  if (!result.ok) {
+    assert.ok(result.diagnostics.some((item) => item.code === 'INCONSISTENT_WORKSPACE_PROJECT_MEMBERSHIP'));
+    assert.ok(result.diagnostics.some((item) => item.code === 'INCONSISTENT_WORKSPACE_PROJECT_MEMBERSHIP' && item.pointer?.endsWith('/path')));
+  }
+});
+
+test('Workspace analyzer rejects duplicate project roots and non-normalized paths', () => {
+  const manifest = workspace();
+  const projectId = manifest.members[0]!.ref.projectId;
+  manifest.members = [
+    { memberId: 'one', ref: { kind: 'project', projectId }, path: 'apps//one' },
+    { memberId: 'two', ref: { kind: 'project', projectId: '018f0000-0000-7000-8000-000000000002' }, path: 'apps/one' },
+  ];
+  const result = analyzeWorkspaceManifest(manifest);
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.ok(result.diagnostics.some((item) => item.code === 'INVALID_WORKSPACE_MEMBER_PATH'));
+});
+
+test('Workspace analyzer rejects different Project identities at the same path', () => {
+  const manifest = workspace();
+  manifest.members = [
+    { memberId: 'one', ref: { kind: 'project', projectId: '018f0000-0000-7000-8000-000000000001' }, path: '.' },
+    { memberId: 'two', ref: { kind: 'project', projectId: '018f0000-0000-7000-8000-000000000002' }, path: '.' },
+  ];
+  const result = analyzeWorkspaceManifest(manifest);
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.ok(result.diagnostics.some((item) => item.code === 'DUPLICATE_WORKSPACE_PROJECT_PATH'));
+});
+
+test('Workspace analyzer requires one repository pin across repeated package members', () => {
+  const manifest = workspace();
+  const projectId = manifest.members[0]!.ref.projectId;
+  manifest.members = [
+    { memberId: 'one', ref: { kind: 'engineering-package', projectId, packageId: 'core', repository: { canonicalUrl: 'https://github.com/acme/app', commit: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' } }, path: '.' },
+    { memberId: 'two', ref: { kind: 'engineering-package', projectId, packageId: 'web', repository: { canonicalUrl: 'https://github.com/acme/app', commit: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb' } }, path: '.' },
+  ];
+  const result = analyzeWorkspaceManifest(manifest);
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.ok(result.diagnostics.some((item) => item.code === 'WORKSPACE_REPOSITORY_PIN_CONFLICT'));
+});
