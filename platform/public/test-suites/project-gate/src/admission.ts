@@ -153,7 +153,7 @@ function validateManifest(root: string, manifest: ProductManifest, policy: Polic
   else {
     const ids = new Set<string>();
     for (const capability of manifest.capabilities) {
-      if (typeof capability.id !== 'string' || !capability.id.trim()) errors.push('capability 缺少 id');
+      if (typeof capability.id !== 'string' || !/^[a-z0-9][a-z0-9._-]*$/.test(capability.id)) errors.push('capability id 必须是安全的单段标识符');
       else if (ids.has(capability.id)) errors.push('capability id 重复：' + capability.id);
       else ids.add(capability.id);
       if (typeof capability.version !== 'string' || !capability.version.trim()) errors.push('capability ' + String(capability.id) + ' 缺少 version');
@@ -177,18 +177,19 @@ function validateManifest(root: string, manifest: ProductManifest, policy: Polic
 }
 
 function validateSourceAndSecrets(root: string, manifest: ProductManifest, files: string[], policy: Policy, errors: string[]): void {
-  const generated = new Set([...(manifest.paths?.generated ?? []), ...policy.sourcePolicy.generatedDirectories]);
+  const generated = [...(manifest.paths?.generated ?? []), ...(manifest.paths?.runtimeData ?? []), ...policy.sourcePolicy.generatedDirectories];
   const roots = manifest.paths?.sourceRoots?.length ? manifest.paths.sourceRoots : null;
   const allowed = new Set((manifest.sourcePolicy?.allowedNonTypeScript ?? []).map((x) => String(x.path)));
   const nonTs = new Set(policy.sourcePolicy.nonTypeScriptExtensions);
   for (const rel of files) {
-    if (generated.has(rel.split('/')[0] ?? '') || roots && !roots.some((r) => rel === r || rel.startsWith(r + '/'))) continue;
     const base = path.basename(rel);
     if (secretName(base, policy.security.secretFilePatterns) && base !== '.env.example') errors.push('疑似密钥/私有凭证文件不得进入源码仓库：' + rel);
     const abs = path.join(root, rel);
     const ext = path.extname(rel).toLowerCase();
-    if (nonTs.has(ext) && !allowed.has(rel)) errors.push('第一方源码必须使用 TypeScript；非 TS 文件须在 sourcePolicy.allowedNonTypeScript 逐项说明：' + rel);
-    if (['.ts','.tsx','.js','.mjs','.cjs'].includes(ext)) {
+    const isGenerated = generated.some((p) => rel === p || rel.startsWith(p + '/'));
+    const inSource = !roots || roots.some((r) => rel === r || rel.startsWith(r + '/'));
+    if (!isGenerated && inSource && nonTs.has(ext) && !allowed.has(rel)) errors.push('第一方源码必须使用 TypeScript；非 TS 文件须在 sourcePolicy.allowedNonTypeScript 逐项说明：' + rel);
+    if (['.ts','.tsx','.js','.mjs','.cjs','.json','.yaml','.yml','.toml'].includes(ext)) {
       const content = fs.readFileSync(abs, 'utf8');
       if (policy.security.privateKeyMarkers.some((marker) => content.includes(marker))) errors.push('文件内容疑似包含私钥：' + rel);
     }
