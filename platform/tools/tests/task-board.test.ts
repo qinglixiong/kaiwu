@@ -151,3 +151,58 @@ test('claimTask：校验未认领 → 生成 t<N> 规范分支与 worktree → b
     fs.rmSync(parent, { recursive: true, force: true });
   }
 });
+
+
+test('DAG dependencies gate free tasks, support multiple dependencies, and reject missing/cyclic references', () => {
+  const tasks = [
+    { id: 'T1', system: '', goal: '', scope: '', dependency: '—', ownerNote: '', status: 'merged', acceptance: '' },
+    { id: 'T2', system: '', goal: '', scope: '', dependency: 'T1', ownerNote: '', status: 'ready', acceptance: '' },
+    { id: 'T3', system: '', goal: '', scope: '', dependency: 'T1, T2', ownerNote: '', status: 'ready', acceptance: '' },
+    { id: 'T4', system: '', goal: '', scope: '', dependency: 'T1 / T2', ownerNote: '', status: 'ready', acceptance: '' },
+  ];
+  const board = buildBoard(tasks, []);
+  assert.deepEqual(board.tasks.find((entry) => entry.task.id === 'T2')?.blockedBy, []);
+  assert.deepEqual(board.tasks.find((entry) => entry.task.id === 'T3')?.blockedBy, ['T2']);
+  assert.deepEqual(board.tasks.find((entry) => entry.task.id === 'T4')?.blockedBy, ['T2']);
+  assert.equal(board.free.includes('T2'), true);
+  assert.equal(board.free.includes('T3'), false);
+  assert.match(formatBoard(board, 'abcdef12'), /T3 \\[blocked\\].*T2/);
+
+  assert.throws(() => buildBoard([
+    { ...tasks[0]!, id: 'T1', dependency: 'T99' },
+  ], []), /依赖不存在的任务.*T99/);
+  assert.throws(() => buildBoard([
+    { ...tasks[0]!, id: 'T1', dependency: 'T2' },
+    { ...tasks[0]!, id: 'T2', dependency: 'T1' },
+  ], []), /依赖存在循环/);
+});
+
+test('claimTask refuses a blocked task before creating any worktree or branch', () => {
+  const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-board-blocked-'));
+  const dir = path.join(parent, 'repo');
+  const wtDir = path.join(parent, 'must-not-exist');
+  fs.mkdirSync(dir);
+  try {
+    assert.equal(git(dir, ['init', '-q', '-b', 'main']).status, 0);
+    git(dir, ['config', 'user.name', 'Kaiwu Test']);
+    git(dir, ['config', 'user.email', 'test@example.com']);
+    fs.mkdirSync(path.join(dir, path.dirname(TASK_DAG_REL)), { recursive: true });
+    fs.writeFileSync(path.join(dir, TASK_DAG_REL), [
+      '| 包 | 体系 | 目标 | 写范围 | 依赖 | 负责人 | 状态 | 验收 |',
+      '|---|---|---|---|---|---|---|---|',
+      '| **T1** | S | dependency | scope | — | open | ready | done |',
+      '| **T2** | S | blocked target | scope | T1 | open | ready | done |',
+    ].join('\n') + '\n', 'utf8');
+    git(dir, ['add', '.']);
+    assert.equal(git(dir, ['commit', '-q', '-m', 'chore: dependency fixture']).status, 0);
+
+    assert.throws(() => claimTask({
+      cwd: dir, taskId: 'T2', overrides: DECLARED, env: {}, push: false,
+      base: 'main', dir: wtDir, now: new Date(2026, 11, 27),
+    }), /T2 依赖尚未全部 merged：T1/);
+    assert.equal(fs.existsSync(wtDir), false);
+    assert.equal(git(dir, ['branch', '--list', 'feat/t2*']).stdout, '');
+  } finally {
+    fs.rmSync(parent, { recursive: true, force: true });
+  }
+});
