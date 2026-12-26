@@ -72,7 +72,7 @@ Kaiwu 由以下十三个逻辑体系构成。它们是职责域，不等于十�
 | 编号 | 体系 | 唯一主要职责 | 主要输出 |
 |---|---|---|---|
 | S01 | 产品认知与产品形成 | 将模糊想法转化为可执行产品意图 | 产品目标、场景、需求、决策 |
-| S02 | Studio 认知与可视化工作区 | 帮助用户探索、理解、预览和确认 | 体验选择、项目上下文、确认记录 |
+| S02 | Studio 认知与可视化工作区 | 帮助用户探索、理解、预览和确认 | 体验选择、Project Context Snapshot 预览、确认记录 |
 | S03 | 统一工程语义与项目模型 | 让 AI 精确理解 Project、Workspace、Module、Package 和工程边界 | Project/Workspace Manifest、依赖图、Location、Engineering Facts Projection |
 | S04 | 能力语义与契约体系 | 定义能力行为承诺及跨实现符合性 | Capability Contract、Operation/State/Event/Error/Effect/Port、Conformance Suite |
 | S05 | 可移植核心与跨语言实现 | 建设框架/运行时尽可能无关的能力核心 | Core Implementation、语言实现 |
@@ -82,8 +82,8 @@ Kaiwu 由以下十三个逻辑体系构成。它们是职责域，不等于十�
 | S09 | 技术栈与工程 Profile | 定义可验证技术组合和工程起步方式 | Profile、Template、兼容矩阵 |
 | S10 | 资产治理、交付与生命周期 | 管理资产发现、安装、版本、升级和退出 | Asset Manifest、Provenance、Delivery Evidence |
 | S11 | 外部项目理解与内化 | 将外部软件重组为项目实现或平台候选资产 | Ingestion Record、Extraction Plan、Candidate |
-| S12 | AI 工程智能与协作编排 | 规划、发现、实施、验证、迁移和沉淀 | 工程计划、变更、验证与审批记录 |
-| S13 | 产品交付、运行与持续演进 | 将产品安全交付并长期运行维护 | Build/Release/Deploy、Observability、Recovery |
+| S12 | AI 工程智能与协作编排 | 规划、发现、实施、验证、迁移和沉淀 | Task-scoped Project Context Snapshot、工程计划、变更、授权与协作记录 |
+| S13 | 产品交付、运行与持续演进 | 将产品安全交付并长期运行维护 | Command Execution、Build/Release/Deploy、Evidence、Observability、Recovery |
 
 这些体系共同使用若干横向支撑能力：身份和权限、安全与隐私、密钥和审计、许可证和供应链、版本和兼容性、测试与证据、知识检索和上下文、可观测性、成本与性能、人工授权和不可逆操作保护。横向能力必须指定唯一 owner，不能散落成各体系互不兼容的实现。
 
