@@ -1,0 +1,22 @@
+{
+  "evidenceId": "evidence-001",
+  "evidenceKind": "conformance",
+  "subjectRef": "kaiwu.example.echo",
+  "subjectVersion": "1.0.0",
+  "result": "passed",
+  "commitSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "targetRef": {
+    "targetRef": {
+      "refId": "node-test",
+      "profileRefId": "node-profile",
+      "targetId": "node",
+      "targetVersion": "22.18.0"
+    },
+    "executionTargetId": "github-actions-ubuntu",
+    "environmentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "region": "us-central1"
+  },
+  "testSuiteRef": "kaiwu.example.echo.basic@1.0.0",
+  "executedAt": "2026-12-26T12:05:00Z",
+  "artifactDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+}

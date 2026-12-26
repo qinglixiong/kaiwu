@@ -1,0 +1,214 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:kaiwu:schema:capability-contract:1",
+  "title": "Kaiwu Capability Contract",
+  "description": "S04 normative behavior contract. It describes externally observable behavior, not an implementation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "capabilityId",
+    "contractVersion",
+    "metadata",
+    "portability",
+    "types",
+    "operations",
+    "events",
+    "errors",
+    "stateModel",
+    "invariants",
+    "effects",
+    "ports",
+    "concurrency",
+    "conformance"
+  ],
+  "properties": {
+    "schema": {
+      "const": "kaiwu.capability-contract/1"
+    },
+    "capabilityId": {
+      "type": "string",
+      "minLength": 3,
+      "pattern": "^[a-z0-9][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"
+    },
+    "contractVersion": {
+      "$ref": "#/$defs/semver"
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "summary",
+        "domain",
+        "maturity",
+        "useCases",
+        "nonGoals"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "domain": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maturity": {
+          "enum": [
+            "experimental",
+            "preview",
+            "stable",
+            "deprecated"
+          ]
+        },
+        "useCases": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "nonGoals": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "portability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "level",
+        "constraints",
+        "deterministic"
+      ],
+      "properties": {
+        "level": {
+          "enum": [
+            "portable",
+            "runtime-bound",
+            "framework-bound",
+            "platform-bound",
+            "project-specific"
+          ]
+        },
+        "constraints": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "deterministic": {
+          "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/determinism"
+        }
+      }
+    },
+    "types": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/typeDefinition"
+      }
+    },
+    "operations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/operation"
+      }
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/event"
+      }
+    },
+    "errors": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/error"
+      }
+    },
+    "stateModel": {
+      "$ref": "#/$defs/stateModel"
+    },
+    "invariants": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/invariant"
+      }
+    },
+    "effects": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/effect"
+      }
+    },
+    "ports": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/port"
+      }
+    },
+    "concurrency": {
+      "$ref": "#/$defs/concurrency"
+    },
+    "conformance": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/conformanceSuiteRef"
+      }
+    }
+  },
+  "$defs": {
+    "semver": {
+      "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/semver"
+    },
+    "identifier": {
+      "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/identifier"
+    },
+    "jsonValue": {
+      "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/jsonValue"
+    },
+    "ruleRef": {
+      "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/ruleRef"
+    },
+    "typeDefinition": {
+      "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/typeDefinition"
+    },
+    "operation": {
+      "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/operation"
+    },
+    "stateModel": {
+      "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/stateModel"
+    },
+    "invariant": {
+      "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/invariant"
+    },
+    "event": {
+      "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/event"
+    },
+    "error": {
+      "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/error"
+    },
+    "effect": {
+      "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/effect"
+    },
+    "port": {
+      "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/port"
+    },
+    "concurrency": {
+      "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/concurrency"
+    },
+    "conformanceSuiteRef": {
+      "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/conformanceSuiteRef"
+    }
+  }
+}

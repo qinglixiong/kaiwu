@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:kaiwu:schema:workspace:1",
+  "title": "Kaiwu Workspace Manifest",
+  "description": "S03 authoritative membership manifest for a multi-project or multi-package workspace.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "workspaceId",
+    "name",
+    "members"
+  ],
+  "properties": {
+    "schema": {
+      "const": "kaiwu.workspace/1"
+    },
+    "workspaceId": {
+      "$ref": "#/$defs/uuidV7"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "members": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/member"
+      },
+      "minItems": 1
+    },
+    "metadata": {
+      "$ref": "#/$defs/namespacedMetadata"
+    }
+  },
+  "$defs": {
+    "uuidV7": {
+      "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/uuidV7"
+    },
+    "identifier": {
+      "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/identifier"
+    },
+    "gitCommit": {
+      "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/gitCommit"
+    },
+    "jsonValue": {
+      "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/jsonValue"
+    },
+    "namespacedMetadata": {
+      "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/namespacedMetadata"
+    },
+    "repository": {
+      "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/pinnedRepository"
+    },
+    "member": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "memberId",
+        "ref",
+        "path"
+      ],
+      "properties": {
+        "memberId": {
+          "$ref": "#/$defs/identifier"
+        },
+        "ref": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "projectId"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "project"
+                },
+                "projectId": {
+                  "$ref": "#/$defs/uuidV7"
+                },
+                "repository": {
+                  "$ref": "#/$defs/repository"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "projectId",
+                "packageId"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "engineering-package"
+                },
+                "projectId": {
+                  "$ref": "#/$defs/uuidV7"
+                },
+                "packageId": {
+                  "$ref": "#/$defs/identifier"
+                },
+                "repository": {
+                  "$ref": "#/$defs/repository"
+                }
+              }
+            }
+          ]
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?!/)(?!.*\\\\)(?!.*(?:^|/)\\.\\.(?:/|$))(?:\\.|[A-Za-z0-9._@+-][A-Za-z0-9._@+/-]*)$"
+        }
+      }
+    }
+  }
+}

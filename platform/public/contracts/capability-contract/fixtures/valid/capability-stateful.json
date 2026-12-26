@@ -1,0 +1,136 @@
+{
+  "schema": "kaiwu.capability-contract/1",
+  "capabilityId": "kaiwu.example.session",
+  "contractVersion": "1.0.0",
+  "metadata": {
+    "name": "Session State",
+    "summary": "Opens and closes a session.",
+    "domain": "example",
+    "maturity": "experimental",
+    "useCases": [
+      "Demonstrate a pure deterministic capability."
+    ],
+    "nonGoals": [
+      "Network access."
+    ]
+  },
+  "portability": {
+    "level": "portable",
+    "constraints": [],
+    "deterministic": true
+  },
+  "types": [
+    {
+      "name": "EchoInput",
+      "schemaRef": "#/$defs/echoInput",
+      "description": "Input value.",
+      "classification": "public"
+    },
+    {
+      "name": "EchoOutput",
+      "schemaRef": "#/$defs/echoOutput",
+      "description": "Output value.",
+      "classification": "public"
+    }
+  ],
+  "operations": [
+    {
+      "id": "open",
+      "name": "Open session",
+      "description": "Moves a session from closed to open.",
+      "mode": "sync",
+      "inputSchemaRef": "#/$defs/echoInput",
+      "outputSchemaRef": "#/$defs/echoOutput",
+      "preconditions": [],
+      "postconditions": [],
+      "errors": [],
+      "effects": [],
+      "idempotency": {
+        "mode": "natural",
+        "duplicateRequest": "return-original"
+      },
+      "ordering": "unordered",
+      "cancellation": "unsupported",
+      "timeout": {
+        "unit": "ms",
+        "default": 1000,
+        "maximum": 5000
+      },
+      "conformanceCaseIds": [
+        "open-ok"
+      ]
+    }
+  ],
+  "events": [
+    {
+      "id": "session-opened",
+      "name": "SessionOpened",
+      "payloadSchemaRef": "#/$defs/sessionOpened",
+      "producerOperationIds": [
+        "open"
+      ],
+      "delivery": "at-least-once",
+      "ordering": "per-key",
+      "occurredAt": "utc-instant",
+      "correlationRequired": true,
+      "causationRequired": true,
+      "replay": "replayable",
+      "classification": "public"
+    }
+  ],
+  "errors": [],
+  "stateModel": {
+    "kind": "finite-state",
+    "initial": "closed",
+    "states": [
+      {
+        "id": "closed",
+        "terminal": false
+      },
+      {
+        "id": "open",
+        "terminal": false
+      }
+    ],
+    "transitions": [
+      {
+        "id": "open-session",
+        "from": "closed",
+        "trigger": {
+          "kind": "operation",
+          "id": "open"
+        },
+        "guardCaseIds": [
+          "open-ok"
+        ],
+        "to": "open",
+        "emittedEvents": [
+          "session-opened"
+        ],
+        "effects": []
+      }
+    ],
+    "invalidTransition": "reject"
+  },
+  "invariants": [],
+  "effects": [],
+  "ports": [],
+  "concurrency": {
+    "isolation": "per-resource",
+    "conflict": "reject",
+    "versionToken": {
+      "field": "revision",
+      "semantics": "monotonic"
+    },
+    "linearizationPoint": "successful state commit",
+    "cancellationAfterCommit": "cannot-undo"
+  },
+  "conformance": [
+    {
+      "suiteId": "kaiwu.example.echo.basic",
+      "suiteVersion": "1.0.0",
+      "sourceRef": "schemas/echo.conformance.json#sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "contentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  ]
+}

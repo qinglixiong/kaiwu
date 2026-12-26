@@ -1,0 +1,19 @@
+{
+  "schema": "kaiwu.capability-manifest/1",
+  "capability": "project-context-snapshot",
+  "bucket": "public",
+  "kind": "contracts",
+  "side": "public",
+  "version": "0.1.0",
+  "contractSurface": "contract.d.ts",
+  "publicSurface": [
+    "kaiwu.project-context-snapshot/1",
+    "S12 task-scoped context snapshot schema"
+  ],
+  "dependencies": [],
+  "thirdPartyDependencies": [
+    "ajv@8.17.1",
+    "ajv-formats@3.0.1",
+    "json-schema-to-ts@3.1.1"
+  ]
+}
