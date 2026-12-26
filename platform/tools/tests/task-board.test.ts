@@ -211,3 +211,18 @@ test('claimTask refuses a blocked task before creating any worktree or branch', 
     fs.rmSync(parent, { recursive: true, force: true });
   }
 });
+
+
+test('real DAG: T8 remains blocked by T3 until T3 is merged', () => {
+  const tasks = parseTaskTable(fs.readFileSync(path.join(PLATFORM_ROOT, TASK_DAG_REL), 'utf8'));
+  const before = buildBoard(tasks, []);
+  assert.deepEqual(before.tasks.find((entry) => entry.task.id === 'T8')?.blockedBy, ['T3']);
+  assert.equal(before.tasks.find((entry) => entry.task.id === 'T8')?.state, 'blocked');
+  assert.equal(before.free.includes('T8'), false);
+
+  const afterMerge = tasks.map((task) => task.id === 'T3' ? { ...task, status: 'merged' } : task);
+  const after = buildBoard(afterMerge, []);
+  assert.deepEqual(after.tasks.find((entry) => entry.task.id === 'T8')?.blockedBy, []);
+  assert.equal(after.tasks.find((entry) => entry.task.id === 'T8')?.state, 'free');
+  assert.equal(after.free.includes('T8'), true);
+});
