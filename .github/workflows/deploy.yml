@@ -23,5 +23,9 @@ jobs:
       - name: 安装开发工具链依赖（TypeScript 锁定版本）
         run: npm install --no-audit --no-fund
 
-      - name: 主干全量质量门（L3）
-        run: node platform/tools/check-all.ts --full
+      # 干净单仓检出没有独立产品仓库：--full 会追加 check-projects.ts --all，
+      # 在缺少 tooling/workspace/workspace.config.json 时按设计以 exit 2 阻断。
+      # 独立产品仓库的质量门在各自仓库 CI 执行；只有显式提供 KAIWU_WORKSPACE_CONFIG
+      # 且同时检出产品仓库时，才在本仓库改用 node platform/tools/check-all.ts --full。
+      - name: 主干质量门（L1，干净单仓）
+        run: node platform/tools/check-all.ts

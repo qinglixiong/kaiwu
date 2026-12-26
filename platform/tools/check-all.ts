@@ -5,8 +5,11 @@
  * 设计原则：
  * - 门禁只覆盖「当前平台」：能力资产、工具链、文档入口、安全与契约（独立项目仓库各自跑自有 check.ts）；
  * - 存量 15/83 层门禁已随实现层归档到 archive/legacy-platform/，不再作为默认阻断项；
- * - 默认 L1 只跑当前架构的轻量集合；--full 追加全量契约测试；--fast 只跑秒级安全与一致性；
- * - 项目质量门只检查 tooling/workspace 工作区已登记的独立项目仓库，不扫描平台仓库内部。
+ * - 默认 L1 只跑当前架构的轻量集合；--full 追加「项目质量门」；--fast 只跑秒级安全与一致性；
+ * - 项目质量门只检查 tooling/workspace 工作区已登记的独立项目仓库，不扫描平台仓库内部；
+ * - 因此 --full 只适用于「已提供 KAIWU_WORKSPACE_CONFIG 或 tooling/workspace/workspace.config.json，
+ *   且相关产品仓库已检出」的环境；干净单仓检出与产品仓库各自 CI 只跑默认集合，
+ *   产品端门禁由各产品仓库自己的 check 承担。
  *
  * 用法：
  *   node platform/tools/check-all.ts                 默认 L1
