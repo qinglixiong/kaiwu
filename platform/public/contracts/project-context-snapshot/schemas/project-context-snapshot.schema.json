@@ -72,7 +72,7 @@
       "type": "array",
       "minItems": 1,
       "items": {
-        "$ref": "#/$defs/sourceReference"
+        "$ref": "urn:kaiwu:schema:source-reference:1"
       }
     },
     "intentRefs": {
@@ -175,78 +175,6 @@
           "$ref": "#/$defs/digest"
         }
       }
-    },
-    "sourceReference": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "owner",
-        "entityRef",
-        "observedAt",
-        "sourceKind"
-      ],
-      "properties": {
-        "owner": {
-          "enum": [
-            "S01",
-            "S03",
-            "S04",
-            "S09",
-            "S10",
-            "S12",
-            "S13"
-          ]
-        },
-        "entityRef": {
-          "type": "string",
-          "minLength": 1
-        },
-        "revision": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "digest": {
-          "$ref": "#/$defs/digest"
-        },
-        "observedAt": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "sourceKind": {
-          "enum": [
-            "user",
-            "project-file",
-            "contract",
-            "profile",
-            "asset",
-            "tool-observation",
-            "ai-generated"
-          ]
-        }
-      },
-      "anyOf": [
-        {
-          "required": [
-            "revision"
-          ],
-          "properties": {
-            "revision": {
-              "type": "integer",
-              "minimum": 0
-            }
-          }
-        },
-        {
-          "required": [
-            "digest"
-          ],
-          "properties": {
-            "digest": {
-              "$ref": "#/$defs/digest"
-            }
-          }
-        }
-      ]
     },
     "contextEntry": {
       "type": "object",
