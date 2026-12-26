@@ -11,6 +11,14 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const CHECK = process.argv.includes('--check');
 const PACKAGES: Array<{ name: string; schemas: Array<[string, string, string]> }> = [
   {
+    name: 'shared',
+    schemas: [
+      ['DiagnosticSchema', 'Diagnostic', 'platform/public/contracts/shared/diagnostic.schema.json'],
+      ['SourceReferenceSchema', 'SourceReference', 'platform/public/contracts/shared/source-reference.schema.json'],
+    ],
+  },
+
+  {
     name: 'project-model',
     schemas: [
       ['ProjectModelCommonSchema', 'ProjectModelCommon', 'platform/public/contracts/project-model/schemas/common.schema.json'],
@@ -31,6 +39,7 @@ const PACKAGES: Array<{ name: string; schemas: Array<[string, string, string]> }
     schemas: [
       ['ProjectModelCommonSchema', 'ProjectModelCommon', 'platform/public/contracts/project-model/schemas/common.schema.json'],
       ['CapabilityContractCommonSchema', 'CapabilityContractCommon', 'platform/public/contracts/capability-contract/schemas/common.schema.json'],
+      ['SourceReferenceSchema', 'SourceReference', 'platform/public/contracts/shared/source-reference.schema.json'],
       ['ProjectContextSnapshotSchema', 'ProjectContextSnapshot', 'platform/public/contracts/project-context-snapshot/schemas/project-context-snapshot.schema.json'],
     ],
   },
