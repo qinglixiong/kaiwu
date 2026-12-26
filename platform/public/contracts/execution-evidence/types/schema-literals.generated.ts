@@ -2120,12 +2120,7 @@ export const EvidenceReferenceSchema = {
     "evidenceId",
     "evidenceKind",
     "subjectRef",
-    "subjectVersion",
-    "result",
-    "commitSha",
-    "targetRef",
-    "executedAt",
-    "artifactDigest"
+    "result"
   ],
   "properties": {
     "evidenceId": {
@@ -2186,6 +2181,34 @@ export const EvidenceReferenceSchema = {
     }
   },
   "allOf": [
+    {
+      "if": {
+        "properties": {
+          "result": {
+            "const": "passed"
+          }
+        },
+        "required": [
+          "result"
+        ]
+      },
+      "then": {
+        "required": [
+          "subjectVersion",
+          "commitSha",
+          "targetRef",
+          "executedAt",
+          "artifactDigest"
+        ],
+        "properties": {
+          "subjectVersion": {},
+          "commitSha": {},
+          "targetRef": {},
+          "executedAt": {},
+          "artifactDigest": {}
+        }
+      }
+    },
     {
       "if": {
         "properties": {
