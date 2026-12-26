@@ -43,7 +43,7 @@ const FIXTURE_UUIDS = [
 /** Load a JSON fixture, expanding non-secret UUID tokens only at test runtime. */
 export function readContractFixture<T = unknown>(repoRoot: string, relativePath: string): T {
   const source = fs.readFileSync(path.join(repoRoot, relativePath), 'utf8');
-  const expanded = source.replace(/__KAIWU_FIXTURE_UUID_(\\d+)__/g, (_match, index: string) => {
+  const expanded = source.replace(/__KAIWU_FIXTURE_UUID_(\d+)__/g, (_match, index: string) => {
     const value = FIXTURE_UUIDS[Number(index)];
     if (typeof value !== 'string') throw new Error('Unknown fixture UUID token: ' + index);
     return value;
