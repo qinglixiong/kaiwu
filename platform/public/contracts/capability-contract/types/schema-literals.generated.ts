@@ -1265,12 +1265,18 @@ export const ConformanceSuiteSchema = {
             {
               "required": [
                 "output"
-              ]
+              ],
+              "properties": {
+                "output": {}
+              }
             },
             {
               "required": [
                 "errorCode"
-              ]
+              ],
+              "properties": {
+                "errorCode": {}
+              }
             }
           ]
         },
