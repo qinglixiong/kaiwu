@@ -111,7 +111,10 @@ export const ProjectModelCommonSchema = {
           "then": {
             "required": [
               "id"
-            ]
+            ],
+            "properties": {
+              "id": {}
+            }
           }
         }
       ]
@@ -929,7 +932,10 @@ export const CapabilityContractCommonSchema = {
           "then": {
             "required": [
               "finalOutputSchemaRef"
-            ]
+            ],
+            "properties": {
+              "finalOutputSchemaRef": {}
+            }
           }
         },
         {
@@ -1912,12 +1918,7 @@ export const ProjectContextSnapshotSchema = {
               "approvedBy"
             ],
             "properties": {
-              "status": {
-                "enum": [
-                  "approved",
-                  "superseded"
-                ]
-              }
+              "approvedBy": {}
             }
           }
         },
