@@ -346,104 +346,13 @@ export const CapabilityContractCommonSchema = {
               "type": "array",
               "minItems": 1,
               "items": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                  "id",
-                  "terminal"
-                ],
-                "properties": {
-                  "id": {
-                    "type": "string",
-                    "minLength": 1,
-                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
-                  },
-                  "terminal": {
-                    "type": "boolean"
-                  }
-                }
+                "$ref": "#/$defs/state"
               }
             },
             "transitions": {
               "type": "array",
               "items": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                  "id",
-                  "from",
-                  "trigger",
-                  "guardCaseIds",
-                  "to",
-                  "emittedEvents",
-                  "effects"
-                ],
-                "properties": {
-                  "id": {
-                    "type": "string",
-                    "minLength": 1,
-                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
-                  },
-                  "from": {
-                    "type": "string",
-                    "minLength": 1,
-                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
-                  },
-                  "trigger": {
-                    "type": "object",
-                    "additionalProperties": false,
-                    "required": [
-                      "kind",
-                      "id"
-                    ],
-                    "properties": {
-                      "kind": {
-                        "enum": [
-                          "operation",
-                          "event",
-                          "external"
-                        ]
-                      },
-                      "id": {
-                        "type": "string",
-                        "minLength": 1,
-                        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
-                      }
-                    }
-                  },
-                  "guardCaseIds": {
-                    "type": "array",
-                    "uniqueItems": true,
-                    "items": {
-                      "type": "string",
-                      "minLength": 1,
-                      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
-                    }
-                  },
-                  "to": {
-                    "type": "string",
-                    "minLength": 1,
-                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
-                  },
-                  "emittedEvents": {
-                    "type": "array",
-                    "uniqueItems": true,
-                    "items": {
-                      "type": "string",
-                      "minLength": 1,
-                      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
-                    }
-                  },
-                  "effects": {
-                    "type": "array",
-                    "uniqueItems": true,
-                    "items": {
-                      "type": "string",
-                      "minLength": 1,
-                      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
-                    }
-                  }
-                }
+                "$ref": "#/$defs/transition"
               }
             },
             "invalidTransition": {
@@ -882,6 +791,90 @@ export const CapabilityContractCommonSchema = {
           "pattern": "^sha256:[0-9a-f]{64}$"
         }
       }
+    },
+    "determinism": {
+      "type": "boolean"
+    },
+    "state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "terminal"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "terminal": {
+          "type": "boolean"
+        }
+      }
+    },
+    "transition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "from",
+        "trigger",
+        "guardCaseIds",
+        "to",
+        "emittedEvents",
+        "effects"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "from": {
+          "$ref": "#/$defs/identifier"
+        },
+        "trigger": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "id"
+          ],
+          "properties": {
+            "kind": {
+              "enum": [
+                "operation",
+                "event",
+                "external"
+              ]
+            },
+            "id": {
+              "$ref": "#/$defs/identifier"
+            }
+          }
+        },
+        "guardCaseIds": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/identifier"
+          }
+        },
+        "to": {
+          "$ref": "#/$defs/identifier"
+        },
+        "emittedEvents": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/identifier"
+          }
+        },
+        "effects": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/identifier"
+          }
+        }
+      }
     }
   }
 } as const;
@@ -996,7 +989,7 @@ export const CapabilityContractSchema = {
           }
         },
         "deterministic": {
-          "type": "boolean"
+          "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/determinism"
         }
       }
     },
