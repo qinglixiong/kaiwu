@@ -66,14 +66,14 @@ function schemaMessage(error: ErrorObject): string {
   }
 }
 
+type WorkspaceRepositoryPin = NonNullable<Extract<WorkspaceManifest['members'][number]['ref'], { kind: 'project' }>['repository']>;
+
 export interface WorkspaceProjectMembership {
   readonly projectId: string;
   readonly path: string;
   readonly memberIds: readonly string[];
   readonly packageIds: readonly string[];
-  readonly repository?: WorkspaceManifest['members'][number]['ref'] extends infer Ref
-    ? Extract<Ref, { kind: 'project' }>['repository']
-    : never;
+  readonly repository?: WorkspaceRepositoryPin;
 }
 
 export interface WorkspaceManifestAnalysis {
