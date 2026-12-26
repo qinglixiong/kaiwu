@@ -145,6 +145,7 @@ export interface BoardTask {
   claimed: boolean;
   done: boolean;
   blockedBy: string[];
+  state: 'claimed' | 'blocked' | 'free' | 'done';
 }
 
 export interface Board {
@@ -189,7 +190,9 @@ export function buildBoard(tasks: TaskEntry[], claims: TaskClaim[]): Board {
     const own = claims.filter((c) => c.taskId === task.id);
     const done = task.status === 'merged';
     const blockedBy = (dependencies.get(task.id) ?? []).filter((id) => tasks.find((candidate) => candidate.id === id)?.status !== 'merged');
-    return { task, claims: own, claimed: done || own.length > 0, done, blockedBy };
+    const claimed = done || own.length > 0;
+    const state: BoardTask['state'] = done ? 'done' : blockedBy.length > 0 ? 'blocked' : claimed ? 'claimed' : 'free';
+    return { task, claims: own, claimed, done, blockedBy, state };
   });
   const orphanClaims = claims.filter((c) => !known.has(c.taskId));
   for (const orphan of orphanClaims) {
@@ -199,6 +202,7 @@ export function buildBoard(tasks: TaskEntry[], claims: TaskClaim[]): Board {
       claimed: true,
       done: false,
       blockedBy: [],
+      state: 'claimed',
     });
   }
   return { schema: TASK_BOARD_SCHEMA, tasks: entries, free: entries.filter((e) => !e.claimed && e.blockedBy.length === 0).map((e) => e.task.id) };
