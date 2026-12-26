@@ -73,10 +73,11 @@ function requireReference<T>(
   id: string,
   pointer: string,
   diagnostics: Diagnostic[],
+  code = 'UNRESOLVED_REFERENCE',
 ): T | undefined {
   const value = index.get(id);
   if (value === undefined) {
-    addDiagnostic(diagnostics, 'UNRESOLVED_REFERENCE', pointer, '引用的本地实体不存在。');
+    addDiagnostic(diagnostics, code, pointer, '引用的本地实体不存在。');
   }
   return value;
 }
@@ -183,9 +184,9 @@ export function validateProjectReferences(
     });
     module.publicInterfaces.forEach((item, index) => {
       if (item.kind === 'project-contract') {
-        requireReference(indexes.contracts, item.id, pointer + '/publicInterfaces/' + index + '/id', diagnostics);
+        requireReference(indexes.contracts, item.id, pointer + '/publicInterfaces/' + index + '/id', diagnostics, 'INVALID_CONTRACT_REFERENCE');
       } else {
-        const capability = requireReference(indexes.capabilities, item.refId, pointer + '/publicInterfaces/' + index + '/refId', diagnostics);
+        const capability = requireReference(indexes.capabilities, item.refId, pointer + '/publicInterfaces/' + index + '/refId', diagnostics, 'INVALID_CONTRACT_REFERENCE');
         if (capability !== undefined && capability.role !== 'provides') {
           addDiagnostic(diagnostics, 'INVALID_CAPABILITY_ROLE', pointer + '/publicInterfaces/' + index + '/refId', '公开 Capability Interface 必须引用 role 为 provides 的 CapabilityReference。');
         }
@@ -204,13 +205,13 @@ export function validateProjectReferences(
         addDiagnostic(diagnostics, 'INVALID_DEPENDENCY_TARGET', edgePointer + '/target', '当前 Project 内部依赖必须使用 module target。');
       }
       if (dependency.contractRef?.kind === 'project-contract') {
-        requireReference(indexes.contracts, dependency.contractRef.id, edgePointer + '/contractRef/id', diagnostics);
+        requireReference(indexes.contracts, dependency.contractRef.id, edgePointer + '/contractRef/id', diagnostics, 'INVALID_CONTRACT_REFERENCE');
       } else if (dependency.contractRef?.kind === 'capability-contract') {
-        requireReference(indexes.capabilities, dependency.contractRef.refId, edgePointer + '/contractRef/refId', diagnostics);
+        requireReference(indexes.capabilities, dependency.contractRef.refId, edgePointer + '/contractRef/refId', diagnostics, 'INVALID_CONTRACT_REFERENCE');
       }
     });
     module.projectContractRefs.forEach((id, index) => {
-      requireReference(indexes.contracts, id, pointer + '/projectContractRefs/' + index, diagnostics);
+      requireReference(indexes.contracts, id, pointer + '/projectContractRefs/' + index, diagnostics, 'INVALID_CONTRACT_REFERENCE');
     });
     module.provides.forEach((id, index) => {
       const capability = requireReference(indexes.capabilities, id, pointer + '/provides/' + index, diagnostics);
@@ -243,7 +244,7 @@ export function validateProjectReferences(
     item.moduleIds.forEach((id, position) => requireReference(indexes.modules, id, pointer + '/moduleIds/' + position, diagnostics));
     if (item.manifestLocationId !== undefined) requireReference(indexes.locations, item.manifestLocationId, pointer + '/manifestLocationId', diagnostics);
     if (item.profileRefId !== undefined) requireReference(indexes.profiles, item.profileRefId, pointer + '/profileRefId', diagnostics);
-    item.projectContractRefs.forEach((id, position) => requireReference(indexes.contracts, id, pointer + '/projectContractRefs/' + position, diagnostics));
+    item.projectContractRefs.forEach((id, position) => requireReference(indexes.contracts, id, pointer + '/projectContractRefs/' + position, diagnostics, 'INVALID_CONTRACT_REFERENCE'));
   });
 
   manifest.sourcePolicy.languages.forEach((language, index) => {
