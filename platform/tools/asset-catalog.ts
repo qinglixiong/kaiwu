@@ -7,11 +7,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadAssetManifest } from './copy-asset.ts';
-import type {
-  AssetManifest,
-  CapabilityDescriptor,
-  ManifestEntry,
-} from './admission/lib/准入类型.ts';
+interface ManifestEntry {
+  asset: string; version?: string; semver?: string; source: string; side?: string;
+  contractSurface?: boolean; removable?: boolean; legacySource?: boolean;
+}
+interface AssetManifest { entries: ManifestEntry[]; }
+interface CapabilityDescriptor {
+  version?: string; source?: string; bucket?: string; kind?: string; side?: string;
+  contractSurface?: string; removable?: boolean; dependencies?: unknown[];
+  publicSurface?: unknown[];
+}
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = path.resolve(HERE, '../..');
@@ -41,20 +46,6 @@ function summarize(manifest: CapabilityDescriptor | null, readme: string): strin
   return '';
 }
 
-export interface Installation {
-  project: string;
-  version: string;
-  date: string | null;
-}
-
-/**
- * 平台仓库不再内嵌项目源码，资产副本登记在各自独立项目仓库的 assets/<asset>/.provenance.json 中，
- * 由项目自有 check.ts 与 copy-asset 校验；平台目录不再反向扫描项目，installedIn 固定为空数组。
- */
-function scanInstallations(_repoRoot: string): Map<string, Installation[]> {
-  return new Map();
-}
-
 export interface CatalogEntry {
   asset: string;
   version: string | undefined;
@@ -75,7 +66,7 @@ export interface CatalogEntry {
   upgrade: string;
   uninstall: string;
   dataOwnership: string;
-  installedIn: Installation[];
+  installedIn: null;
   sourceConsistent: boolean;
   legacyAnchor: boolean;
 }
@@ -90,7 +81,8 @@ export interface CatalogSummary {
   total: number;
   bySide: Record<'frontend' | 'backend' | 'public', number>;
   byKind: Record<string, number>;
-  installedCopies: number;
+  installedCopies: null;
+  installationTracking: 'not-collected';
   issues: CatalogIssue[];
 }
 
@@ -103,7 +95,6 @@ export interface AssetCatalog {
 
 export function buildAssetCatalog({ repoRoot = REPO_ROOT }: { repoRoot?: string } = {}): AssetCatalog {
   const manifest: AssetManifest = loadAssetManifest(path.join(repoRoot, 'platform/governance/standards/资产版本清单.json'));
-  const installations = scanInstallations(repoRoot);
   const entries: CatalogEntry[] = [...manifest.entries]
     .map((entry: ManifestEntry) => {
       const sourceAbs = path.join(repoRoot, entry.source ?? '');
@@ -135,7 +126,7 @@ export function buildAssetCatalog({ repoRoot = REPO_ROOT }: { repoRoot?: string 
         upgrade: `node platform/tools/copy-asset.ts --upgrade <项目目录> ${entry.asset}`,
         uninstall: `删除 <项目目录>/assets/${entry.asset}/ 并重跑项目 check.ts`,
         dataOwnership: '安装后归项目所有；平台只保留来源、版本与 sha256 凭证',
-        installedIn: installations.get(key) ?? [],
+        installedIn: null,
         sourceConsistent: Boolean(sourceExists && version &&
           (version.version === entry.semver || version.version === entry.version) &&
           (!desc.version || desc.version === (entry.semver ?? entry.version))),
@@ -156,7 +147,8 @@ export function buildAssetCatalog({ repoRoot = REPO_ROOT }: { repoRoot?: string 
       acc[kindKey] = (acc[kindKey] ?? 0) + 1;
       return acc;
     }, {}),
-    installedCopies: entries.reduce((sum, entry) => sum + entry.installedIn.length, 0),
+    installedCopies: null,
+    installationTracking: 'not-collected',
     issues: entries.filter((entry) => !entry.legacyAnchor && (!entry.sourceExists || !entry.sourceConsistent)).map((entry) => ({
       asset: entry.asset,
       source: entry.source,
@@ -165,8 +157,8 @@ export function buildAssetCatalog({ repoRoot = REPO_ROOT }: { repoRoot?: string 
   };
 
   return {
-    schema: 'kaiwu.capability-catalog/1',
-    note: '由 platform/tools/asset-catalog.ts 从资产版本清单与能力包元数据生成；不要手工维护第二份。',
+    schema: 'kaiwu.capability-catalog/2',
+    note: '由平台资产清单生成。平台不反向扫描独立产品仓库；installedIn=null / installedCopies=null 表示安装清单未采集，不代表没有安装。',
     summary,
     entries,
   };
