@@ -115,7 +115,8 @@ jobs:
       - name: 安装开发工具链依赖
         run: npm ci --no-audit --no-fund
       - name: 安装 Chromium（证据脚本的唯一浏览器供应商）
-        run: npx playwright install --with-deps chromium
+        # 只装 headless shell：体积小、无 --with-deps 的 apt 长尾，ubuntu-24.04 runner 依赖已齐
+        run: npx playwright install --only-shell chromium
       - name: 前端体验证据（11 个活动资产 × 双视口，失败即阻断）
         run: node platform/frontend/evidence/run.ts --require
       - name: 校验证据确实覆盖全部活动资产
