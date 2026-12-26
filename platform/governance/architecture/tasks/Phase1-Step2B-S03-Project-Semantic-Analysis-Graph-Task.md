@@ -13,7 +13,7 @@
 让 S03 能从一个结构合法的 `kaiwu.project/1` Manifest 中验证工程实体引用、建立稳定索引、构建有类型的模块依赖图，并确定性地识别强依赖循环和依赖顺序。
 
 成功状态：
-- 所有 Project 内部引用均可解析，或产生明确、可定位的诊断；
+- 所有 Project 内部引用均可解析，或产生明确、可定位的诊断；契约引用使用独立的 `INVALID_CONTRACT_REFERENCE` 错误码；
 - moduleId / locationId / packageId 等实体身份唯一；
 - 图保留依赖种类、可选性、目标类型、契约引用和来源 JSON Pointer；
 - 强制 compile/runtime/build 依赖无循环；
@@ -23,7 +23,7 @@
 ### 非目标
 
 - Workspace Manifest loader、跨 Workspace 成员解析和跨 Project 联合图；
-- Location glob、realpath、文件扫描和 entrypoint 实际存在性；
+- Location glob、realpath、文件扫描、entrypoint/publicExports 与 Location include/exclude 范围的路径包含性，以及 entrypoint 实际存在性（这些属于下一步 Location Resolver）；
 - 外部包管理器解析、版本下载、S04 Contract 内容校验；
 - S09 Profile/Target、S10 Asset/Provenance、S13 Evidence 的外部实体加载；
 - Project Context Snapshot、Studio、Project Gate、模板和旧消费者迁移；
