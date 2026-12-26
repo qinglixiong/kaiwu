@@ -28,7 +28,7 @@ npm start
 - `backend/`：服务端 TypeScript 路由与应用逻辑
 - `contracts/`：机器可读契约和类型声明
 - `tests/`：契约和端到端测试
-- `assets/`：当前模板随附 `project-gate 0.1.3` 迁移期兼容资产（不是长期必选能力）
+- `assets/`：当前模板使用 `project-gate 0.2.0` 自适应产品准入资产；它验证声明、运行目标、能力副本与安全边界，不规定产品目录布局
 - `build.ts` / `server.ts` / `check.ts`：TypeScript 工具入口
 
 ## 类型与构建边界
@@ -42,6 +42,4 @@ npm start
 
 将本目录复制到任意独立仓库后，执行上述安装、类型检查、构建、测试和启动命令即可。不得引用 Kaiwu 仓库私有路径。
 
-## 当前迁移提示
-
-当前模板仍随附 `assets/project-gate/`，其冻结准入数据包含固定目录规则，与平台 ADR-0075 的自适应项目结构目标尚未完全收敛。该副本是已知迁移债务，不代表产品必须长期采用；平台完成消费者迁移后会从新模板移除。产品团队不要基于它新增固定目录门禁或扩展平台耦合。该副本内部 README 是冻结的旧说明，仍含 `0.1.2` 横幅和旧 `--force` 示例；包版本以 `manifest.json` / `version.json` 为准，不要照抄旧升级命令。需要升级时应从 Kaiwu 平台仓库执行 `node kaiwu.ts capability diff <项目> project-gate` 审查差异，再执行 `node kaiwu.ts capability upgrade <项目> project-gate --apply`。
+## 产品准入\n\n`project.config.json` 使用 `kaiwu.product/2` 声明产品身份、运行目标、命令、契约和能力依赖。`npm run check` 通过本地 `assets/project-gate/` 验证声明与安全边界；该检查器不要求产品采用固定目录。能力资产安装后由产品仓库独立拥有，升级前必须审查差异。\n
