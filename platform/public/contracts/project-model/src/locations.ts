@@ -81,6 +81,14 @@ export async function resolveProjectLocations(
   if (!validBudget(budgetSnapshot)) {
     return failure('LOCATION_RESOLUTION_BUDGET_INVALID', 'Location 解析预算必须是显式、有限且有效的整数。');
   }
+  if (typeof options !== 'object' || options === null) {
+    return failure('LOCATION_EXCLUSION_INVALID', 'Project Location options 必须是对象。');
+  }
+  const requestedExclusions = options.excludedProjectRoots;
+  if (requestedExclusions !== undefined && !Array.isArray(requestedExclusions)) {
+    return failure('LOCATION_EXCLUSION_INVALID', 'Project exclusions 必须是绝对路径数组。');
+  }
+  const exclusionSnapshot = Object.freeze([...(requestedExclusions ?? [])]);
 
   let manifestSnapshot: ProjectManifest;
   try {
@@ -98,11 +106,8 @@ export async function resolveProjectLocations(
     return failure('PROJECT_ROOT_NOT_FOUND', '指定的 Project root 不存在或不可访问。');
   }
 
-  if (options.excludedProjectRoots !== undefined && !Array.isArray(options.excludedProjectRoots)) {
-    return failure('LOCATION_EXCLUSION_INVALID', 'Project exclusions 必须是绝对路径数组。');
-  }
   const excludedProjectRoots = new Set<string>();
-  for (const excludedRoot of options.excludedProjectRoots ?? []) {
+  for (const excludedRoot of exclusionSnapshot) {
     if (typeof excludedRoot !== 'string' || !path.isAbsolute(excludedRoot)) {
       return failure('LOCATION_EXCLUSION_INVALID', '每个 excluded Project root 都必须是绝对路径。');
     }
