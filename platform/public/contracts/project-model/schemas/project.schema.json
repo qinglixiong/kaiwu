@@ -193,7 +193,6 @@
           "type": [
             "string",
             "number",
-            "integer",
             "boolean",
             "null"
           ]
@@ -800,30 +799,6 @@
                   "$ref": "#/$defs/uuidV7"
                 },
                 "moduleId": {
-                  "$ref": "#/$defs/identifier"
-                },
-                "repository": {
-                  "$ref": "#/$defs/pinnedRepository"
-                }
-              }
-            },
-            {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "kind",
-                "projectId",
-                "packageId",
-                "repository"
-              ],
-              "properties": {
-                "kind": {
-                  "const": "engineering-package"
-                },
-                "projectId": {
-                  "$ref": "#/$defs/uuidV7"
-                },
-                "packageId": {
                   "$ref": "#/$defs/identifier"
                 },
                 "repository": {
