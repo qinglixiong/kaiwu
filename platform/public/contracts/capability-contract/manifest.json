@@ -1,0 +1,19 @@
+{
+  "schema": "kaiwu.capability-manifest/1",
+  "capability": "capability-contract",
+  "bucket": "public",
+  "kind": "contracts",
+  "side": "public",
+  "version": "0.1.0",
+  "contractSurface": "schemas/capability-contract.schema.json",
+  "publicSurface": [
+    "kaiwu.capability-contract/1",
+    "kaiwu.conformance-suite/1",
+    "S04 Capability Contract and Conformance Suite JSON Schema"
+  ],
+  "dependencies": [],
+  "thirdPartyDependencies": [
+    "ajv@8.17.1",
+    "ajv-formats@3.0.1"
+  ]
+}
