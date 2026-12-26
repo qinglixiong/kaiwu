@@ -59,6 +59,7 @@ jobs:
           node --test
           tooling/shared/tests/validate-schemas.test.ts
           platform/tools/tests/uninstall-asset.test.ts
+          platform/tools/tests/check-projects.test.ts
           tooling/workspace/tests/workspace.test.ts
           tooling/workspace/tests/autonomy.test.ts
           tooling/public-catalog/tests/public-catalog.test.ts
