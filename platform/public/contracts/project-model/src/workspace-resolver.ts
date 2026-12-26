@@ -1,0 +1,543 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import type { Diagnostic, Result } from '../../shared/types/index.js';
+import type { ProjectManifest, WorkspaceManifest } from '../types/index.js';
+import { analyzeProjectManifest } from './analyze.ts';
+import { parseProjectManifest } from './parse.ts';
+import { validateProjectManifest } from './validate.ts';
+import {
+  analyzeWorkspaceManifest,
+  parseWorkspaceManifest,
+  validateWorkspaceManifest,
+  type WorkspaceProjectMembership,
+} from './workspace-manifest.ts';
+import {
+  resolveWorkspaceMemberPath,
+  WorkspacePathFailure,
+} from './workspace-path.ts';
+import { buildWorkspaceGraph, type WorkspaceGraph } from './workspace-graph.ts';
+import type { ProjectGraph } from './graph.ts';
+import { isPathWithin } from './location-path.ts';
+
+export interface WorkspaceResolutionBudget {
+  readonly maxMembers: number;
+  readonly maxProjects: number;
+  readonly maxPathEntries: number;
+  readonly maxTotalManifestBytes: number;
+}
+
+export interface ResolvedWorkspaceMember {
+  readonly memberId: string;
+  readonly kind: 'project' | 'engineering-package';
+  readonly projectId: string;
+  readonly packageId?: string;
+  readonly projectRootRelativePath: string;
+  readonly projectIndex: number;
+}
+
+export interface ResolvedWorkspaceProject {
+  readonly projectId: string;
+  readonly name: string;
+  readonly kind: ProjectManifest['kind'];
+  readonly rootPath: string;
+  readonly rootRelativePath: string;
+  readonly manifest: ProjectManifest;
+  readonly graph: ProjectGraph;
+}
+
+export interface ResolvedWorkspace {
+  readonly workspaceId: string;
+  readonly name: string;
+  readonly workspaceRoot: string;
+  readonly members: readonly ResolvedWorkspaceMember[];
+  readonly projects: readonly ResolvedWorkspaceProject[];
+  readonly graph: WorkspaceGraph;
+}
+
+interface ReadBudget {
+  bytes: number;
+  pathEntries: number;
+}
+
+function compareText(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+function sortDiagnostics(diagnostics: Diagnostic[]): Diagnostic[] {
+  return diagnostics.sort((a, b) =>
+    compareText(a.pointer ?? '', b.pointer ?? '')
+    || compareText(a.code, b.code)
+    || compareText(a.message, b.message)
+    || compareText(a.subjectRef ?? '', b.subjectRef ?? ''));
+}
+
+function deepFreeze<T>(value: T): T {
+  if (typeof value !== 'object' || value === null || Object.isFrozen(value)) return value;
+  for (const child of Object.values(value as Record<string, unknown>)) deepFreeze(child);
+  return Object.freeze(value);
+}
+
+function validBudget(budget: WorkspaceResolutionBudget): boolean {
+  return Number.isSafeInteger(budget.maxMembers) && budget.maxMembers > 0
+    && Number.isSafeInteger(budget.maxProjects) && budget.maxProjects > 0
+    && Number.isSafeInteger(budget.maxPathEntries) && budget.maxPathEntries > 0
+    && Number.isSafeInteger(budget.maxTotalManifestBytes) && budget.maxTotalManifestBytes > 0;
+}
+
+function addDiagnostic(
+  diagnostics: Diagnostic[],
+  code: string,
+  severity: 'error' | 'warning',
+  message: string,
+  pointer?: string,
+  subjectRef?: string,
+): void {
+  diagnostics.push({
+    code,
+    severity,
+    message,
+    ...(pointer === undefined ? {} : { pointer }),
+    ...(subjectRef === undefined ? {} : { subjectRef }),
+  });
+}
+
+async function readManifestFile(
+  candidate: string,
+  boundaryRoot: string,
+  budget: ReadBudget,
+  limits: WorkspaceResolutionBudget,
+  codes: { missing: string; readFailed: string; pathEscape: string },
+): Promise<string> {
+  let realFile: string;
+  let stats: Awaited<ReturnType<typeof fs.stat>>;
+  try {
+    realFile = await fs.realpath(candidate);
+  } catch (error) {
+    const code = typeof error === 'object' && error !== null && 'code' in error ? error.code : undefined;
+    if (code === 'ENOENT') throw new Error(codes.missing);
+    throw new Error(codes.readFailed);
+  }
+  if (!isPathWithin(boundaryRoot, realFile)) throw new Error(codes.pathEscape);
+  try {
+    stats = await fs.stat(realFile);
+    if (!stats.isFile()) throw new Error(codes.readFailed);
+  } catch (error) {
+    if (error instanceof Error && error.message === codes.readFailed) throw error;
+    throw new Error(codes.readFailed);
+  }
+  if (stats.size > limits.maxTotalManifestBytes - budget.bytes) {
+    throw new Error('WORKSPACE_RESOLUTION_BUDGET_EXCEEDED');
+  }
+  budget.bytes += stats.size;
+  try {
+    return await fs.readFile(realFile, 'utf8');
+  } catch {
+    throw new Error(codes.readFailed);
+  }
+}
+
+function pointerForProject(manifest: WorkspaceManifest, projectId: string): string {
+  const index = manifest.members.findIndex((member) => member.ref.projectId === projectId);
+  return index < 0 ? '/members' : '/members/' + index;
+}
+
+function repositoryPinDiagnostics(
+  pin: WorkspaceProjectMembership['repository'],
+  manifest: ProjectManifest,
+  pointer: string,
+  subjectRef: string,
+  diagnostics: Diagnostic[],
+): void {
+  if (pin === undefined) return;
+  if (manifest.repository === undefined) {
+    addDiagnostic(
+      diagnostics,
+      'WORKSPACE_REPOSITORY_PIN_UNVERIFIED',
+      'warning',
+      'Workspace 声明了 repository pin，但 Project Manifest 未声明 repository，无法进行声明一致性核对。',
+      pointer,
+      subjectRef,
+    );
+    return;
+  }
+  if (manifest.repository.canonicalUrl !== pin.canonicalUrl) {
+    addDiagnostic(
+      diagnostics,
+      'WORKSPACE_REPOSITORY_PIN_MISMATCH',
+      'error',
+      'Workspace repository pin 与 Project Manifest 的 canonicalUrl 不一致。',
+      pointer,
+      subjectRef,
+    );
+    return;
+  }
+  if (manifest.repository.observedCommit === undefined) {
+    addDiagnostic(
+      diagnostics,
+      'WORKSPACE_REPOSITORY_PIN_UNVERIFIED',
+      'warning',
+      'Project Manifest 未声明 observedCommit；本步骤不读取 Git checkout 状态。',
+      pointer,
+      subjectRef,
+    );
+  } else if (manifest.repository.observedCommit !== pin.commit) {
+    addDiagnostic(
+      diagnostics,
+      'WORKSPACE_REPOSITORY_PIN_MISMATCH',
+      'error',
+      'Workspace repository pin 与 Project Manifest 的 observedCommit 不一致。',
+      pointer,
+      subjectRef,
+    );
+  }
+}
+
+function repositoryPinsEqual(
+  a: NonNullable<WorkspaceProjectMembership['repository']>,
+  b: NonNullable<WorkspaceProjectMembership['repository']>,
+): boolean {
+  return a.canonicalUrl === b.canonicalUrl && a.commit === b.commit;
+}
+
+function validateDependencyPins(
+  projects: readonly ResolvedWorkspaceProject[],
+  diagnostics: Diagnostic[],
+): void {
+  const byId = new Map(projects.map((project) => [project.projectId, project]));
+  for (const source of projects) {
+    source.manifest.modules.forEach((module, moduleIndex) => {
+      module.dependencies.forEach((dependency, dependencyIndex) => {
+        if (dependency.target.kind !== 'project-module') return;
+        const target = byId.get(dependency.target.projectId);
+        if (target === undefined) return;
+        const pointer = '/modules/' + moduleIndex + '/dependencies/' + dependencyIndex + '/target/repository';
+        const pin = dependency.target.repository;
+        if (target.manifest.repository === undefined) {
+          addDiagnostic(
+            diagnostics,
+            'WORKSPACE_REPOSITORY_PIN_UNVERIFIED',
+            'warning',
+            '跨 Project dependency 带有 repository pin，但 Workspace 目标 Project 未声明 repository。',
+            pointer,
+            target.projectId,
+          );
+          return;
+        }
+        if (target.manifest.repository.canonicalUrl !== pin.canonicalUrl) {
+          addDiagnostic(
+            diagnostics,
+            'WORKSPACE_REPOSITORY_PIN_MISMATCH',
+            'error',
+            '跨 Project dependency repository pin 与目标 Project canonicalUrl 不一致。',
+            pointer,
+            target.projectId,
+          );
+          return;
+        }
+        if (target.manifest.repository.observedCommit === undefined) {
+          addDiagnostic(
+            diagnostics,
+            'WORKSPACE_REPOSITORY_PIN_UNVERIFIED',
+            'warning',
+            '目标 Project 未声明 observedCommit；本步骤不读取 Git checkout 状态。',
+            pointer,
+            target.projectId,
+          );
+        } else if (target.manifest.repository.observedCommit !== pin.commit) {
+          addDiagnostic(
+            diagnostics,
+            'WORKSPACE_REPOSITORY_PIN_MISMATCH',
+            'error',
+            '跨 Project dependency repository pin 与目标 Project observedCommit 不一致。',
+            pointer,
+            target.projectId,
+          );
+        }
+      });
+    });
+  }
+}
+
+function workspaceFailure<T>(diagnostics: Diagnostic[]): Result<T> {
+  return { ok: false, diagnostics: sortDiagnostics(diagnostics) };
+}
+
+/** Load the fixed Workspace manifest and all unique Project manifests, then resolve the in-Workspace graph. */
+export async function resolveWorkspace(
+  workspaceRoot: string,
+  budget: WorkspaceResolutionBudget,
+): Promise<Result<ResolvedWorkspace>> {
+  if (!path.isAbsolute(workspaceRoot)) {
+    return {
+      ok: false,
+      diagnostics: [{ code: 'WORKSPACE_ROOT_NOT_ABSOLUTE', severity: 'error', message: 'Workspace root 必须是绝对路径。' }],
+    };
+  }
+  if (typeof budget !== 'object' || budget === null) {
+    return {
+      ok: false,
+      diagnostics: [{ code: 'WORKSPACE_RESOLUTION_BUDGET_INVALID', severity: 'error', message: 'Workspace 解析预算必须是显式、有限且有效的整数。' }],
+    };
+  }
+  const limits = Object.freeze({ ...budget });
+  if (!validBudget(limits)) {
+    return {
+      ok: false,
+      diagnostics: [{ code: 'WORKSPACE_RESOLUTION_BUDGET_INVALID', severity: 'error', message: 'Workspace 解析预算必须是显式、有限且有效的整数。' }],
+    };
+  }
+
+  let realWorkspaceRoot: string;
+  try {
+    realWorkspaceRoot = await fs.realpath(workspaceRoot);
+    const stats = await fs.stat(realWorkspaceRoot);
+    if (!stats.isDirectory()) throw new Error('not-directory');
+  } catch {
+    return {
+      ok: false,
+      diagnostics: [{ code: 'WORKSPACE_ROOT_NOT_FOUND', severity: 'error', message: '指定的 Workspace root 不存在或不可访问。' }],
+    };
+  }
+
+  const budgetState: ReadBudget = { bytes: 0, pathEntries: 0 };
+  const diagnostics: Diagnostic[] = [];
+  let workspaceSource: string;
+  try {
+    workspaceSource = await readManifestFile(
+      path.join(realWorkspaceRoot, 'kaiwu.workspace.json'),
+      realWorkspaceRoot,
+      budgetState,
+      limits,
+      {
+        missing: 'WORKSPACE_MANIFEST_NOT_FOUND',
+        readFailed: 'WORKSPACE_MANIFEST_READ_FAILED',
+        pathEscape: 'WORKSPACE_MANIFEST_PATH_ESCAPE',
+      },
+    );
+  } catch (error) {
+    const code = error instanceof Error ? error.message : 'WORKSPACE_MANIFEST_READ_FAILED';
+    return {
+      ok: false,
+      diagnostics: [{
+        code,
+        severity: 'error',
+        message: code === 'WORKSPACE_MANIFEST_NOT_FOUND'
+          ? 'Workspace root 中不存在 kaiwu.workspace.json。'
+          : code === 'WORKSPACE_RESOLUTION_BUDGET_EXCEEDED'
+            ? 'Workspace Manifest 与 Project Manifests 超过调用者提供的总字节预算。'
+            : '无法安全读取 Workspace Manifest。',
+      }],
+    };
+  }
+
+  const parsedWorkspace = parseWorkspaceManifest(workspaceSource);
+  if (!parsedWorkspace.ok) return parsedWorkspace;
+  const validatedWorkspace = validateWorkspaceManifest(parsedWorkspace.value);
+  if (!validatedWorkspace.ok) return validatedWorkspace;
+  const workspace = validatedWorkspace.value;
+  if (workspace.members.length > limits.maxMembers) {
+    return {
+      ok: false,
+      diagnostics: [{ code: 'WORKSPACE_RESOLUTION_BUDGET_EXCEEDED', severity: 'error', pointer: '/members', message: 'Workspace members 超过调用者提供的数量预算。' }],
+    };
+  }
+
+  const analyzedWorkspace = analyzeWorkspaceManifest(workspace);
+  if (!analyzedWorkspace.ok) return analyzedWorkspace;
+  const groups = analyzedWorkspace.value.projects;
+  if (groups.length > limits.maxProjects) {
+    return {
+      ok: false,
+      diagnostics: [{ code: 'WORKSPACE_RESOLUTION_BUDGET_EXCEEDED', severity: 'error', pointer: '/members', message: 'Workspace unique Projects 超过调用者提供的数量预算。' }],
+    };
+  }
+
+  const projects: ResolvedWorkspaceProject[] = [];
+  const realRoots = new Map<string, string>();
+
+  for (const group of groups) {
+    const groupPointer = pointerForProject(workspace, group.projectId);
+    let projectRoot: string;
+    try {
+      projectRoot = await resolveWorkspaceMemberPath(
+        realWorkspaceRoot,
+        group.path,
+        budgetState,
+        limits.maxPathEntries,
+      );
+    } catch (error) {
+      const code = error instanceof WorkspacePathFailure ? error.code : 'WORKSPACE_MEMBER_PATH_READ_FAILED';
+      addDiagnostic(
+        diagnostics,
+        code,
+        'error',
+        code === 'WORKSPACE_MEMBER_PATH_NOT_FOUND'
+          ? 'Workspace member 指向的 Project root 不存在。'
+          : code === 'WORKSPACE_MEMBER_PATH_CASE_MISMATCH'
+            ? 'Workspace member path 的大小写与文件系统实际名称不一致。'
+            : code === 'WORKSPACE_MEMBER_PATH_ESCAPE'
+              ? 'Workspace member path 不能通过符号链接逃出 Workspace root。'
+              : code === 'WORKSPACE_RESOLUTION_BUDGET_EXCEEDED'
+                ? 'Workspace path resolution 超过目录项预算。'
+                : '无法安全解析 Workspace member path。',
+        groupPointer + '/path',
+        group.projectId,
+      );
+      break;
+    }
+
+    const previousProjectId = realRoots.get(projectRoot);
+    if (previousProjectId !== undefined && previousProjectId !== group.projectId) {
+      addDiagnostic(
+        diagnostics,
+        'WORKSPACE_PROJECT_ROOT_ALIAS',
+        'error',
+        '不同 Project identity 不能指向同一个真实 Project root。',
+        groupPointer + '/path',
+        group.projectId,
+      );
+      break;
+    }
+    realRoots.set(projectRoot, group.projectId);
+
+    let projectSource: string;
+    try {
+      projectSource = await readManifestFile(
+        path.join(projectRoot, 'kaiwu.project.json'),
+        projectRoot,
+        budgetState,
+        limits,
+        {
+          missing: 'WORKSPACE_PROJECT_MANIFEST_NOT_FOUND',
+          readFailed: 'WORKSPACE_PROJECT_MANIFEST_READ_FAILED',
+          pathEscape: 'WORKSPACE_PROJECT_MANIFEST_PATH_ESCAPE',
+        },
+      );
+    } catch (error) {
+      const code = error instanceof Error ? error.message : 'WORKSPACE_PROJECT_MANIFEST_READ_FAILED';
+      addDiagnostic(
+        diagnostics,
+        code,
+        'error',
+        code === 'WORKSPACE_RESOLUTION_BUDGET_EXCEEDED'
+          ? 'Workspace 与 Project Manifests 超过调用者提供的总字节预算。'
+          : code === 'WORKSPACE_PROJECT_MANIFEST_NOT_FOUND'
+            ? 'Workspace member 的 Project root 中不存在 kaiwu.project.json。'
+            : '无法安全读取 Project Manifest。',
+        groupPointer + '/path',
+        group.projectId,
+      );
+      break;
+    }
+
+    const parsedProject = parseProjectManifest(projectSource);
+    if (!parsedProject.ok) {
+      diagnostics.push(...parsedProject.diagnostics.map((item) => ({ ...item, subjectRef: group.projectId })));
+      break;
+    }
+    const validatedProject = validateProjectManifest(parsedProject.value);
+    if (!validatedProject.ok) {
+      diagnostics.push(...validatedProject.diagnostics.map((item) => ({ ...item, subjectRef: group.projectId })));
+      break;
+    }
+    const manifest = validatedProject.value;
+    if (manifest.projectId !== group.projectId) {
+      addDiagnostic(
+        diagnostics,
+        'WORKSPACE_PROJECT_ID_MISMATCH',
+        'error',
+        'Workspace member ref.projectId 与实际 Project Manifest projectId 不一致。',
+        groupPointer + '/ref/projectId',
+        group.projectId,
+      );
+      break;
+    }
+    if (manifest.workspaceRef !== undefined && manifest.workspaceRef.workspaceId !== workspace.workspaceId) {
+      addDiagnostic(
+        diagnostics,
+        'WORKSPACE_PROJECT_WORKSPACE_REF_MISMATCH',
+        'error',
+        'Project.workspaceRef.workspaceId 与当前 Workspace.workspaceId 不一致。',
+        '/workspaceRef/workspaceId',
+        group.projectId,
+      );
+      break;
+    }
+
+    for (const packageId of group.packageIds) {
+      if (!manifest.packages.some((item) => item.packageId === packageId)) {
+        const memberIndex = workspace.members.findIndex((member) =>
+          member.ref.kind === 'engineering-package'
+          && member.ref.projectId === group.projectId
+          && member.ref.packageId === packageId);
+        addDiagnostic(
+          diagnostics,
+          'WORKSPACE_PACKAGE_NOT_FOUND',
+          'error',
+          'Workspace engineering-package member 引用的 Package 不存在于所属 Project。',
+          '/members/' + memberIndex + '/ref/packageId',
+          group.projectId,
+        );
+      }
+    }
+
+    repositoryPinDiagnostics(
+      group.repository,
+      manifest,
+      groupPointer + '/ref/repository',
+      group.projectId,
+      diagnostics,
+    );
+
+    const analyzedProject = analyzeProjectManifest(manifest);
+    if (!analyzedProject.ok) {
+      diagnostics.push(...analyzedProject.diagnostics.map((item) => ({ ...item, subjectRef: group.projectId })));
+      break;
+    }
+    diagnostics.push(...analyzedProject.diagnostics.map((item) => ({ ...item, subjectRef: group.projectId })));
+
+    projects.push({
+      projectId: manifest.projectId,
+      name: manifest.name,
+      kind: manifest.kind,
+      rootPath: projectRoot,
+      rootRelativePath: group.path,
+      manifest,
+      graph: analyzedProject.value,
+    });
+  }
+
+  if (diagnostics.some((item) => item.severity === 'error') || projects.length !== groups.length) {
+    return workspaceFailure<ResolvedWorkspace>(diagnostics);
+  }
+
+  validateDependencyPins(projects, diagnostics);
+  const graph = buildWorkspaceGraph(projects.map((project) => project.manifest));
+  if (!graph.ok) diagnostics.push(...graph.diagnostics);
+  else diagnostics.push(...graph.diagnostics);
+  if (diagnostics.some((item) => item.severity === 'error') || !graph.ok) {
+    return workspaceFailure<ResolvedWorkspace>(diagnostics);
+  }
+
+  const projectIndex = new Map(projects.map((project, index) => [project.projectId, index]));
+  const members: ResolvedWorkspaceMember[] = workspace.members
+    .map((member) => ({
+      memberId: member.memberId,
+      kind: member.ref.kind,
+      projectId: member.ref.projectId,
+      ...(member.ref.kind === 'engineering-package' ? { packageId: member.ref.packageId } : {}),
+      projectRootRelativePath: member.path,
+      projectIndex: projectIndex.get(member.ref.projectId)!,
+    }))
+    .sort((a, b) => compareText(a.memberId, b.memberId));
+
+  const value: ResolvedWorkspace = deepFreeze({
+    workspaceId: workspace.workspaceId,
+    name: workspace.name,
+    workspaceRoot: realWorkspaceRoot,
+    members,
+    projects,
+    graph: graph.value,
+  });
+  return { ok: true, value, diagnostics: sortDiagnostics(diagnostics) };
+}
