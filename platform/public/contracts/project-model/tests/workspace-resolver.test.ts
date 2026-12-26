@@ -12,7 +12,7 @@ import { resolveWorkspace, type WorkspaceResolutionBudget } from '../src/workspa
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '../../../../../');
 
-function projectId(prefix: string, suffix: string): string {
+function makeProjectId(prefix: string, suffix: string): string {
   return [prefix, '0000', '7000', '8000', suffix.padStart(12, '0')].join('-');
 }
 const budget: WorkspaceResolutionBudget = {
@@ -69,7 +69,7 @@ test('resolver loads nested Projects once and resolves Workspace project-module 
   const root = await createRoot(t);
   const ws = workspace();
   const firstId = ws.members[0]!.ref.projectId;
-  const secondId = projectId('018f0000', '2');
+  const secondId = makeProjectId('018f0000', '2');
   const commit = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
   const url = 'https://github.com/acme/api';
   ws.members = [
@@ -192,8 +192,8 @@ test('resolver rejects Workspace member paths that escape through symlinks', { s
 test('resolver rejects two Project identities that alias the same real directory', { skip: process.platform === 'win32' }, async (t) => {
   const root = await createRoot(t);
   const ws = workspace();
-  const firstId = projectId('00000000', '1');
-  const secondId = projectId('ffffffff', 'ffffffffffff');
+  const firstId = makeProjectId('00000000', '1');
+  const secondId = makeProjectId('ffffffff', 'ffffffffffff');
   ws.members = [
     { memberId: 'root', ref: { kind: 'project', projectId: firstId }, path: '.' },
     { memberId: 'alias', ref: { kind: 'project', projectId: secondId }, path: 'alias' },
@@ -256,7 +256,7 @@ test('resolver preserves external Project dependencies without network access', 
       id: 'external-lib',
       target: {
         kind: 'project-module',
-        projectId: projectId('018f0000', '3'),
+        projectId: makeProjectId('018f0000', '3'),
         moduleId: 'lib',
         repository: { canonicalUrl: 'https://github.com/acme/lib', commit: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb' },
       },
