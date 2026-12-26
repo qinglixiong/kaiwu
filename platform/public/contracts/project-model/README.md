@@ -14,7 +14,7 @@ Authoritative S03 Project and Workspace engineering declarations. This package d
 ## Rules
 
 - JSON Schema Draft 2020-12 is the normative structural contract.
-- Cross-reference integrity and module dependency graphs are handled by the pure in-memory semantic analysis API in Step 2B; filesystem safety for the fixed Project Manifest file is handled by the Step 2A loader. Location glob and realpath resolution remain a separate follow-up.
+- Cross-reference integrity and module dependency graphs are handled by the pure in-memory semantic analysis API in Step 2B. Step 2A loads only the fixed Project Manifest file; Step 2C resolves declared Locations against the filesystem through an explicit, bounded, read-only API.
 - No legacy schema reader, dual-write path, or compatibility alias is provided.
 
 
@@ -29,4 +29,8 @@ Authoritative S03 Project and Workspace engineering declarations. This package d
 
 All functions return the Shared `Result<T>` envelope. Expected input and filesystem failures are returned as structured Diagnostics. Loading never executes declared commands, scans project directories, downloads dependencies, or reads environment variables.
 
-`analyzeProjectManifest(manifest)` validates local entity references and returns a deterministic Project Graph. It does not scan files, resolve Location globs, download external dependencies, or validate external owner-managed records.
+`analyzeProjectManifest(manifest)` validates local entity references and returns a deterministic Project Graph. It does not scan files, download external dependencies, or validate external owner-managed records.
+
+- `resolveProjectLocations(projectRoot, manifest, budget)` resolves each declared Location, validates Module entrypoints, and maps SourcePolicy language declarations to files.
+
+The Location Resolver requires an explicit absolute root and caller-supplied maxFiles/maxEntries/maxDepth/maxBytes budget. It applies the portable Glob subset defined in the architecture specification, checks lexical and realpath containment, rejects symlink escape/cycles and case-colliding entries, and returns deterministic immutable file metadata. It never reads file contents, executes commands, reads environment variables, or downloads dependencies. Optional missing Locations are represented with an explicit `missing` status and warning; inaccessible optional Locations use `unavailable` status. Budget exhaustion and security violations fail without returning partial results.

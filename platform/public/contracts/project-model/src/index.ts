@@ -3,3 +3,6 @@ export type { ProjectGraph, ProjectGraphEdge, ProjectGraphNode } from './graph.t
 export { loadProjectManifest } from './load.ts';
 export { parseProjectManifest } from './parse.ts';
 export { validateProjectManifest } from './validate.ts';
+
+export { resolveProjectLocations } from './locations.ts';
+export type { LocationResolutionBudget, ResolvedLocations, ResolvedLocation, ResolvedLocationFile, ResolvedSourceFile } from './locations.ts';

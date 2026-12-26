@@ -68,6 +68,7 @@ jobs:
       - name: PR 必需测试套件
         run: >-
           node --test
+          platform/public/contracts/project-model/tests/*.test.ts
           tooling/shared/tests/validate-schemas.test.ts
           platform/tools/tests/uninstall-asset.test.ts
           platform/tools/tests/check-projects.test.ts
