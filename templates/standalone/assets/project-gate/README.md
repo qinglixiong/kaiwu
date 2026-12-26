@@ -1,6 +1,6 @@
 # project-gate
 
-> 消费侧桶 `public` · 种类 `test-suites` · 版本 `0.1.2` · 来源 `platform/public/test-suites/project-gate`
+> 消费侧桶 `public` · 种类 `test-suites` · 版本 `0.1.5` · 来源 `platform/public/test-suites/project-gate`
 
 ## 职责
 

@@ -4,7 +4,7 @@
   "bucket": "public",
   "kind": "test-suites",
   "side": "public",
-  "version": "0.1.3",
+  "version": "0.1.5",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
     "checkProjectDir(dir, options?): { ok, errors, notes, assets, projectSide }",

@@ -291,7 +291,7 @@ export function checkProjectDir(dir: string, options: CheckProjectDirOptions = {
   const entries = readdirSorted(root);
   const seenDirs = new Set<string>();
   for (const entry of entries.filter((x) => x.isDirectory())) {
-    if (entry.name === '.git' || entry.name === 'node_modules') continue; // Git 元数据与 npm 安装产物不属于项目业务顶层目录
+    if (entry.name === '.git' || entry.name === 'node_modules' || entry.name === '.github') continue; // Git 元数据、npm 安装产物与 GitHub 自动化元数据不属于项目业务顶层目录
     seenDirs.add(entry.name);
     if (entry.name === 'out' && options.allowLegacyOutDir) {
       notes.push('out/ 为旧形态集中派生产物，按项目声明保留');
