@@ -2,7 +2,7 @@ import path from 'node:path';
 import type { Diagnostic } from '../../shared/types/index.js';
 import type { ProjectManifest } from '../types/index.js';
 import { compilePortableGlob, matchesLocationPatterns, type PortableGlob } from './location-glob.ts';
-import type { WalkedLocation } from './location-walk.ts';
+import type { ResolvedLocation } from './location-walk.ts';
 import { parseProjectRelativePath } from './location-path.ts';
 
 export interface ResolvedSourceFile {
@@ -32,7 +32,7 @@ function locationRelativePath(locationPath: string, entrypoint: string): string 
 
 export function resolveSourcePolicy(
   manifest: ProjectManifest,
-  locations: readonly WalkedLocation[],
+  locations: readonly ResolvedLocation[],
 ): { sourceFiles: ResolvedSourceFile[]; diagnostics: Diagnostic[] } {
   const diagnostics: Diagnostic[] = [];
   const byLocationId = new Map(locations.map((location) => [location.locationId, location]));
