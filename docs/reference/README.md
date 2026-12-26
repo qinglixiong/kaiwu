@@ -39,7 +39,7 @@
 node kaiwu.ts capability list
 ```
 
-机器可读清单：[`能力资产目录.json`](../../platform/governance/standards/能力资产目录.json)、[`资产版本清单.json`](../../platform/governance/standards/资产版本清单.json)、[`准入定义.json`](../../platform/governance/standards/准入定义.json)。
+机器可读清单：[`能力资产目录.json`](../../platform/governance/standards/能力资产目录.json)、[`资产版本清单.json`](../../platform/governance/standards/资产版本清单.json)、[`准入定义.json`](../../platform/governance/archive/legacy-governance/准入定义-legacy-v1.json)。
 
 ## 治理文档
 
