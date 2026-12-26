@@ -21,10 +21,16 @@ test('creates a standalone TypeScript-first product with provenance and no unres
     assert.equal(pkg.devDependencies.typescript, '7.1.2');
     assert.equal(pkg.engines.node, '>=26');
     const projectConfig = JSON.parse(await readFile(path.join(out, 'project.config.json'), 'utf8'));
-    assert.equal(projectConfig.schema, 'kaiwu.product/1');
+    assert.equal(projectConfig.schema, 'kaiwu.product/2');
     assert.equal(projectConfig.name, 'Sample "Product"');
     assert.equal(projectConfig.source.language, 'typescript');
-    assert.equal(projectConfig.runtime.minimumVersion, '26');
+    assert.equal(projectConfig.runtimeTargets[0].runtime, 'node');
+    assert.equal(projectConfig.runtimeTargets[0].version, '>=26');
+    assert.equal(projectConfig.runtimeTargets[0].entrypoint, 'server.ts');
+    assert.deepEqual(projectConfig.commands.build, ['npm', 'run', 'build']);
+    assert.equal(projectConfig.contracts[0].path, 'contracts/types.d.ts');
+    assert.equal(projectConfig.capabilities[0].id, 'project-gate');
+    assert.equal(projectConfig.capabilities[0].version, '0.2.0');
     assert.equal(projectConfig.templateProvenance.schema, 'kaiwu.template-provenance/1');
     assert.equal(projectConfig.templateProvenance.templateId, 'standalone-node-service');
     assert.match(projectConfig.templateProvenance.sourceDigest, /^[a-f0-9]{64}$/);
