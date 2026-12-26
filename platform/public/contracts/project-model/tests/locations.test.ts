@@ -448,3 +448,25 @@ test('resolver validates explicit Project exclusion roots', async () => {
   assert.equal(self.ok, false);
   if (!self.ok) assert.equal(self.diagnostics[0]?.code, 'LOCATION_EXCLUSION_INVALID');
 });
+
+
+test('resolver snapshots explicit Project exclusions before asynchronous filesystem work', async () => {
+  const root = await createRoot();
+  const childRoot = path.join(root, 'apps', 'child');
+  await writeFile(root, 'src/parent.ts');
+  await writeFile(root, 'apps/child/src/child.ts');
+  const manifest = baseManifest();
+  manifest.modules = [];
+  manifest.locations = [directoryLocation('project-root', '.', 'workspace-root')];
+  const options = { excludedProjectRoots: [childRoot] };
+  const pending = resolveProjectLocations(root, manifest, budget, options);
+  options.excludedProjectRoots.splice(0, 1);
+  const result = await pending;
+  assert.equal(result.ok, true);
+  if (result.ok) {
+    assert.deepEqual(
+      result.value.locations[0]?.files.map((file) => file.relativePath),
+      ['src/parent.ts'],
+    );
+  }
+});
