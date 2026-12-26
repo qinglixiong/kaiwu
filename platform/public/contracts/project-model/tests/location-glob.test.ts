@@ -40,10 +40,20 @@ test('portable glob rejects absolute, traversal, negation, malformed and unsuppo
   for (const pattern of [
     '', '/src/*.ts', '../*.ts', 'src/../*.ts', 'src//*.ts', 'src/*.ts/',
     'src\\*.ts', '!src/*.ts', 'src/**suffix.ts', 'src/[].ts', 'src/[a-z].ts',
-    'src/{a,b}.ts', 'src/!(a).ts',
+    'src/[a-z].ts',
   ]) {
     assert.equal(compilePortableGlob(pattern), undefined, pattern);
   }
+});
+
+test('brace and extglob syntax is treated literally rather than expanded', () => {
+  const brace = compilePortableGlob('src/{a,b}.ts');
+  const extglob = compilePortableGlob('src/!(a).ts');
+  assert.ok(brace);
+  assert.ok(extglob);
+  assert.equal(brace.matches('src/a.ts'), false);
+  assert.equal(brace.matches('src/{a,b}.ts'), true);
+  assert.equal(extglob.matches('src/a.ts'), false);
 });
 
 test('exclude patterns always override include patterns', () => {
