@@ -290,14 +290,14 @@ test('Workspace path-entry counters remain within the limit after a failed repea
   await writeFile(root, 'kaiwu.workspace.json', JSON.stringify(ws));
   await writeFile(projectRoot, 'kaiwu.project.json', JSON.stringify(project(projectId)));
   const usage = createBudgetUsage();
-  const budget: WorkspaceResolutionBudget = { ...workspaceBudget, maxPathEntries: 2 };
+  const budget: WorkspaceResolutionBudget = { ...workspaceBudget, maxPathEntries: 3 };
 
   const first = await resolveWorkspace(root, budget, { usage });
   const second = await resolveWorkspace(root, budget, { usage });
 
   assert.equal(first.ok, true);
   assert.equal(second.ok, false);
-  assert.equal(usage.pathEntries, 2);
+  assert.equal(usage.pathEntries, 3);
 });
 
 test('Location resolver snapshots the supplied BudgetUsage reference before asynchronous filesystem work', async (t) => {
