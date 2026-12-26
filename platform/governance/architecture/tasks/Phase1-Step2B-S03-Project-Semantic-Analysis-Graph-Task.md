@@ -1,6 +1,6 @@
 # Phase 1 / Step 2B — S03 Project Semantic Analysis 与 Project Graph
 
-> 状态：DESIGNED — 等待施工
+> 状态：IN_PROGRESS — 核心实现已提交，等待 CI 与独立验收
 > 架构责任：ChatGPT 首席架构师
 > 基线：Step 2A PR #36 head `456f7bc80e659df2d33f09a47830157e7bef9b80`
 > 上游：PR #35 Step 1 Schema；PR #36 Step 2A Manifest parse / structural validation
@@ -258,6 +258,14 @@ analyzeProjectManifest(
 - 只读分析，不修改输入对象；测试冻结输入并断言未变更。
 - 回滚只撤销 Step 2B 独立分支/PR；不 force-push，不改写 Step 2A 或 Step 1 历史。
 
-## 10. 当前状态
+## 10. 实施记录（2026-12-26）
 
-本文件只冻结 Step 2B 施工设计。尚未实现 semantic validator / Project Graph / SCC / topological sort；尚未创建 Step 2B 实施 PR。完成本设计后由 ChatGPT 主导实施和验收，不把架构决策交给执行 AI。
+已提交到 Step 2B 独立分支：
+- `src/semantic.ts`：实体 ID 索引、重复身份检测、Project 内部引用完整性、scope、CapabilityReference role 与 Location ownership 检查。
+- `src/graph.ts`：确定性 Module nodes/edges、迭代式 Tarjan SCC、cycle witness、provider-first Kahn 排序；区分强制、optional、test、data-flow 边。
+- `src/analyze.ts`：新增 `analyzeProjectManifest(ProjectManifest): Result<ProjectGraph>`，先做语义检查，再构图；错误时不返回部分 Graph。
+- `src/index.ts`：导出 API 与派生 Graph 类型。
+- 新增 semantic / graph 测试；README 已说明 API 边界。
+- 已修正文档第 25.1 节 capability target 字段与冻结 Schema 的冲突。
+
+当前提交状态：实现已提交，尚未获得 CI 证据；仍需审查算法复杂度、边界覆盖和测试结果。不得将本记录视为验收通过。
