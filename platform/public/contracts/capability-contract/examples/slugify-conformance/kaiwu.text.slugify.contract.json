@@ -1,0 +1,92 @@
+{
+  "schema": "kaiwu.capability-contract/1",
+  "capabilityId": "kaiwu.text.slugify",
+  "contractVersion": "1.0.0",
+  "metadata": {
+    "name": "Text Slugify",
+    "summary": "Turns arbitrary text into a lowercase ASCII slug.",
+    "domain": "text",
+    "maturity": "experimental",
+    "useCases": [
+      "Demonstrate a pure deterministic capability implemented in two languages.",
+      "Show cross-language conformance against one shared suite."
+    ],
+    "nonGoals": [
+      "Localizing non-Latin scripts instead of transliterating them.",
+      "Network access."
+    ]
+  },
+  "portability": {
+    "level": "portable",
+    "constraints": [],
+    "deterministic": true
+  },
+  "types": [
+    {
+      "name": "SlugifyInput",
+      "schemaRef": "#/$defs/slugifyInput",
+      "description": "Text to slugify.",
+      "classification": "public"
+    },
+    {
+      "name": "SlugifyOutput",
+      "schemaRef": "#/$defs/slugifyOutput",
+      "description": "Lowercase ASCII slug.",
+      "classification": "public"
+    }
+  ],
+  "operations": [
+    {
+      "id": "slugify",
+      "name": "Slugify",
+      "description": "NFKD-normalizes the text, drops combining marks, lowercases it, and joins ASCII alphanumeric runs with single hyphens.",
+      "mode": "sync",
+      "inputSchemaRef": "#/$defs/slugifyInput",
+      "outputSchemaRef": "#/$defs/slugifyOutput",
+      "preconditions": [],
+      "postconditions": [],
+      "errors": [],
+      "effects": [],
+      "idempotency": {
+        "mode": "natural",
+        "duplicateRequest": "return-original"
+      },
+      "ordering": "unordered",
+      "cancellation": "unsupported",
+      "timeout": {
+        "unit": "ms",
+        "default": 1000,
+        "maximum": 5000
+      },
+      "conformanceCaseIds": [
+        "slugify-basic",
+        "slugify-diacritics",
+        "slugify-punctuation-and-space",
+        "slugify-non-latin-dropped",
+        "slugify-digits",
+        "slugify-empty"
+      ]
+    }
+  ],
+  "events": [],
+  "errors": [],
+  "stateModel": {
+    "kind": "none"
+  },
+  "invariants": [],
+  "effects": [],
+  "ports": [],
+  "concurrency": {
+    "isolation": "none",
+    "conflict": "reject",
+    "cancellationAfterCommit": "not-applicable"
+  },
+  "conformance": [
+    {
+      "suiteId": "kaiwu.text.slugify.cross-language",
+      "suiteVersion": "1.0.0",
+      "sourceRef": "examples/slugify-conformance/kaiwu.text.slugify.conformance.json#sha256:8f275accd5eb0256f533dae201f7dc11c8397ae8ca79d88dd0551b46adf914c0",
+      "contentDigest": "sha256:8f275accd5eb0256f533dae201f7dc11c8397ae8ca79d88dd0551b46adf914c0"
+    }
+  ]
+}

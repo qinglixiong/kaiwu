@@ -11,6 +11,8 @@ const tests = [
   'tests/kaiwu-cli.test.ts',
   'tests/ops-snapshot.test.ts',
   'tests/uninstall-asset.test.ts',
+  'tests/project-inspect.test.ts',
+  'tests/check-secrets.test.ts',
 ];
 const result = spawnSync(process.execPath, ['--disable-warning=ExperimentalWarning', '--test', ...tests], {
   cwd: here, encoding: 'utf8', timeout: 120000,

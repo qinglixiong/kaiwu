@@ -77,5 +77,21 @@ jobs:
           tooling/public-catalog/tests/public-catalog.test.ts
           tooling/registration-simulator/tests/registration-simulator.test.ts
 
+      # 跨语言 Conformance 的 Python 侧只是可选样例的验证工具，不是 Kaiwu 的产品运行时依赖：
+      # 最终用户、TypeScript 构建与发布都不需要 Python；CI 安装 Python 只是为了强制实跑该样例。
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 跨语言 Conformance（Python 侧，六个向量强制实跑）
+        env:
+          KAIWU_REQUIRE_PYTHON: '1'
+        run: |
+          set -euo pipefail
+          python3 --version
+          python3 -c 'import sys; assert sys.version_info[0] == 3, "require Python 3.x"'
+          node --test platform/public/contracts/capability-contract/tests/cross-language-conformance.test.ts 2>&1 | tee cross-language.log
+          grep -q '跨语言向量 6/6 TS≡Python' cross-language.log
+
       - name: 统一质量门（L1 默认）
         run: node platform/tools/check-all.ts

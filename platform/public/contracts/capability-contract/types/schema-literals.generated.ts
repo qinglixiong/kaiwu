@@ -155,13 +155,13 @@ export const CapabilityContractCommonSchema = {
         "preconditions": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/ruleRef"
+            "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/ruleRef"
           }
         },
         "postconditions": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/ruleRef"
+            "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/ruleRef"
           }
         },
         "errors": {
@@ -357,13 +357,13 @@ export const CapabilityContractCommonSchema = {
               "type": "array",
               "minItems": 1,
               "items": {
-                "$ref": "#/$defs/state"
+                "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/state"
               }
             },
             "transitions": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/transition"
+                "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/transition"
               }
             },
             "invalidTransition": {
@@ -791,7 +791,7 @@ export const CapabilityContractCommonSchema = {
           "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
         },
         "suiteVersion": {
-          "$ref": "#/$defs/semver"
+          "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/semver"
         },
         "sourceRef": {
           "type": "string",
@@ -815,7 +815,7 @@ export const CapabilityContractCommonSchema = {
       ],
       "properties": {
         "id": {
-          "$ref": "#/$defs/identifier"
+          "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/identifier"
         },
         "terminal": {
           "type": "boolean"
@@ -836,10 +836,10 @@ export const CapabilityContractCommonSchema = {
       ],
       "properties": {
         "id": {
-          "$ref": "#/$defs/identifier"
+          "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/identifier"
         },
         "from": {
-          "$ref": "#/$defs/identifier"
+          "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/identifier"
         },
         "trigger": {
           "type": "object",
@@ -857,7 +857,7 @@ export const CapabilityContractCommonSchema = {
               ]
             },
             "id": {
-              "$ref": "#/$defs/identifier"
+              "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/identifier"
             }
           }
         },
@@ -865,24 +865,24 @@ export const CapabilityContractCommonSchema = {
           "type": "array",
           "uniqueItems": true,
           "items": {
-            "$ref": "#/$defs/identifier"
+            "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/identifier"
           }
         },
         "to": {
-          "$ref": "#/$defs/identifier"
+          "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/identifier"
         },
         "emittedEvents": {
           "type": "array",
           "uniqueItems": true,
           "items": {
-            "$ref": "#/$defs/identifier"
+            "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/identifier"
           }
         },
         "effects": {
           "type": "array",
           "uniqueItems": true,
           "items": {
-            "$ref": "#/$defs/identifier"
+            "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/identifier"
           }
         }
       }
@@ -924,7 +924,7 @@ export const CapabilityContractSchema = {
       "pattern": "^[a-z0-9][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"
     },
     "contractVersion": {
-      "$ref": "#/$defs/semver"
+      "$ref": "urn:kaiwu:schema:capability-contract:1#/$defs/semver"
     },
     "metadata": {
       "type": "object",
@@ -1007,55 +1007,55 @@ export const CapabilityContractSchema = {
     "types": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/typeDefinition"
+        "$ref": "urn:kaiwu:schema:capability-contract:1#/$defs/typeDefinition"
       }
     },
     "operations": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/operation"
+        "$ref": "urn:kaiwu:schema:capability-contract:1#/$defs/operation"
       }
     },
     "events": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/event"
+        "$ref": "urn:kaiwu:schema:capability-contract:1#/$defs/event"
       }
     },
     "errors": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/error"
+        "$ref": "urn:kaiwu:schema:capability-contract:1#/$defs/error"
       }
     },
     "stateModel": {
-      "$ref": "#/$defs/stateModel"
+      "$ref": "urn:kaiwu:schema:capability-contract:1#/$defs/stateModel"
     },
     "invariants": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/invariant"
+        "$ref": "urn:kaiwu:schema:capability-contract:1#/$defs/invariant"
       }
     },
     "effects": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/effect"
+        "$ref": "urn:kaiwu:schema:capability-contract:1#/$defs/effect"
       }
     },
     "ports": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/port"
+        "$ref": "urn:kaiwu:schema:capability-contract:1#/$defs/port"
       }
     },
     "concurrency": {
-      "$ref": "#/$defs/concurrency"
+      "$ref": "urn:kaiwu:schema:capability-contract:1#/$defs/concurrency"
     },
     "conformance": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/conformanceSuiteRef"
+        "$ref": "urn:kaiwu:schema:capability-contract:1#/$defs/conformanceSuiteRef"
       }
     }
   },
@@ -1129,7 +1129,7 @@ export const ConformanceSuiteSchema = {
       "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
     },
     "suiteVersion": {
-      "$ref": "#/$defs/semver"
+      "$ref": "urn:kaiwu:schema:conformance-suite:1#/$defs/semver"
     },
     "capabilityRef": {
       "type": "object",
@@ -1145,7 +1145,7 @@ export const ConformanceSuiteSchema = {
           "pattern": "^[a-z0-9][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"
         },
         "contractVersion": {
-          "$ref": "#/$defs/semver"
+          "$ref": "urn:kaiwu:schema:conformance-suite:1#/$defs/semver"
         }
       }
     },
@@ -1153,7 +1153,7 @@ export const ConformanceSuiteSchema = {
       "type": "array",
       "minItems": 1,
       "items": {
-        "$ref": "#/$defs/case"
+        "$ref": "urn:kaiwu:schema:conformance-suite:1#/$defs/case"
       }
     }
   },
@@ -1181,17 +1181,17 @@ export const ConformanceSuiteSchema = {
       ],
       "properties": {
         "caseId": {
-          "$ref": "#/$defs/identifier"
+          "$ref": "urn:kaiwu:schema:conformance-suite:1#/$defs/identifier"
         },
         "operationRef": {
-          "$ref": "#/$defs/identifier"
+          "$ref": "urn:kaiwu:schema:conformance-suite:1#/$defs/identifier"
         },
         "given": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
             "initialState": {
-              "$ref": "#/$defs/identifier"
+              "$ref": "urn:kaiwu:schema:conformance-suite:1#/$defs/identifier"
             },
             "fixtures": {
               "type": "array",
@@ -1201,7 +1201,7 @@ export const ConformanceSuiteSchema = {
               }
             },
             "context": {
-              "$ref": "#/$defs/jsonValue"
+              "$ref": "urn:kaiwu:schema:conformance-suite:1#/$defs/jsonValue"
             }
           }
         },
@@ -1213,10 +1213,10 @@ export const ConformanceSuiteSchema = {
           ],
           "properties": {
             "input": {
-              "$ref": "#/$defs/jsonValue"
+              "$ref": "urn:kaiwu:schema:conformance-suite:1#/$defs/jsonValue"
             },
             "context": {
-              "$ref": "#/$defs/jsonValue"
+              "$ref": "urn:kaiwu:schema:conformance-suite:1#/$defs/jsonValue"
             }
           }
         },
@@ -1225,14 +1225,14 @@ export const ConformanceSuiteSchema = {
           "additionalProperties": false,
           "properties": {
             "output": {
-              "$ref": "#/$defs/jsonValue"
+              "$ref": "urn:kaiwu:schema:conformance-suite:1#/$defs/jsonValue"
             },
             "errorCode": {
               "type": "string",
               "pattern": "^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$"
             },
             "finalState": {
-              "$ref": "#/$defs/identifier"
+              "$ref": "urn:kaiwu:schema:conformance-suite:1#/$defs/identifier"
             },
             "emittedEvents": {
               "type": "array",
@@ -1245,10 +1245,10 @@ export const ConformanceSuiteSchema = {
                 ],
                 "properties": {
                   "id": {
-                    "$ref": "#/$defs/identifier"
+                    "$ref": "urn:kaiwu:schema:conformance-suite:1#/$defs/identifier"
                   },
                   "payload": {
-                    "$ref": "#/$defs/jsonValue"
+                    "$ref": "urn:kaiwu:schema:conformance-suite:1#/$defs/jsonValue"
                   }
                 }
               }
@@ -1257,7 +1257,7 @@ export const ConformanceSuiteSchema = {
               "type": "array",
               "uniqueItems": true,
               "items": {
-                "$ref": "#/$defs/identifier"
+                "$ref": "urn:kaiwu:schema:conformance-suite:1#/$defs/identifier"
               }
             }
           },
@@ -1317,8 +1317,8 @@ export const ConformanceSuiteSchema = {
   }
 } as const;
 
-export type CapabilityContractCommon = FromSchema<typeof CapabilityContractCommonSchema, { references: [typeof CapabilityContractSchema, typeof ConformanceSuiteSchema] }>;
+export type CapabilityContractCommon = FromSchema<typeof CapabilityContractCommonSchema, { references: [typeof CapabilityContractSchema, typeof ConformanceSuiteSchema, typeof CapabilityContractCommonSchema] }>;
 
-export type CapabilityContract = FromSchema<typeof CapabilityContractSchema, { references: [typeof CapabilityContractCommonSchema, typeof ConformanceSuiteSchema] }>;
+export type CapabilityContract = FromSchema<typeof CapabilityContractSchema, { references: [typeof CapabilityContractCommonSchema, typeof ConformanceSuiteSchema, typeof CapabilityContractSchema] }>;
 
-export type ConformanceSuite = FromSchema<typeof ConformanceSuiteSchema, { references: [typeof CapabilityContractCommonSchema, typeof CapabilityContractSchema] }>;
+export type ConformanceSuite = FromSchema<typeof ConformanceSuiteSchema, { references: [typeof CapabilityContractCommonSchema, typeof CapabilityContractSchema, typeof ConformanceSuiteSchema] }>;

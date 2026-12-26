@@ -23,6 +23,7 @@
 | 资产一致性 | `check-gate.ts` | 检查资产登记、来源、项目副本与凭证的一致性 |
 | 类型检查 | `typecheck.ts` | 对第一方 TypeScript 源码执行显式静态类型检查 |
 | 源码库存 | `audit-source-inventory.ts` | 只读统计源码和迁移库存 |
+| 项目巡检（只读） | `project-inspect.ts` | 读取 `kaiwu.project.json`、分析 Manifest 并解析 Location；不执行 Manifest 声明命令、不读旧 `project.config.json`、不写文件 |
 | 状态快照 | `ops-snapshot.ts` | 生成某一提交/工作区的证据快照，不替代实时 Git 与 CI 状态 |
 | 工具自测 | `self-test.ts` | 工具链自检 |
 | 准入兼容实现 | `admission/*.ts` | 仍消费过渡期准入定义；不是目标架构的最终项目结构标准 |

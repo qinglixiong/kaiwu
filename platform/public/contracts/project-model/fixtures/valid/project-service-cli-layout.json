@@ -1,0 +1,207 @@
+{
+  "schema": "kaiwu.project/1",
+  "projectId": "__KAIWU_FIXTURE_UUID_0__",
+  "name": "Billing Service And CLI",
+  "kind": "service",
+  "modules": [
+    {
+      "moduleId": "service",
+      "name": "Billing Service",
+      "kind": "service",
+      "responsibility": "Long-running billing service exposing an internal API.",
+      "locationIds": [
+        "service-src",
+        "service-migrations"
+      ],
+      "entrypoints": [
+        "src/index.ts"
+      ],
+      "publicExports": [],
+      "publicInterfaces": [],
+      "dependencies": [
+        {
+          "id": "service-uses-core",
+          "target": {
+            "kind": "module",
+            "moduleId": "core"
+          },
+          "kind": "compile",
+          "optional": false,
+          "reason": "Billing rules live in the shared core module."
+        }
+      ],
+      "projectContractRefs": [],
+      "provides": [],
+      "consumes": [],
+      "targetRefIds": [],
+      "tags": []
+    },
+    {
+      "moduleId": "cli",
+      "name": "Billing CLI",
+      "kind": "cli",
+      "responsibility": "Operator command line entry point for one-off billing tasks.",
+      "locationIds": [
+        "cli-cmd"
+      ],
+      "entrypoints": [
+        "cmd/main.ts"
+      ],
+      "publicExports": [],
+      "publicInterfaces": [],
+      "dependencies": [
+        {
+          "id": "cli-uses-core",
+          "target": {
+            "kind": "module",
+            "moduleId": "core"
+          },
+          "kind": "compile",
+          "optional": false,
+          "reason": "The CLI reuses billing rules from the core module."
+        }
+      ],
+      "projectContractRefs": [],
+      "provides": [],
+      "consumes": [],
+      "targetRefIds": [],
+      "tags": []
+    },
+    {
+      "moduleId": "core",
+      "name": "Billing Core",
+      "kind": "library",
+      "responsibility": "Billing domain logic with no runtime or I/O dependency.",
+      "locationIds": [
+        "core-internal",
+        "core-config"
+      ],
+      "entrypoints": [
+        "internal/billing/core.ts"
+      ],
+      "publicExports": [
+        "internal/billing/core.ts"
+      ],
+      "publicInterfaces": [],
+      "dependencies": [],
+      "projectContractRefs": [],
+      "provides": [],
+      "consumes": [],
+      "targetRefIds": [],
+      "tags": []
+    }
+  ],
+  "packages": [],
+  "locations": [
+    {
+      "locationId": "service-src",
+      "kind": "source",
+      "path": "src",
+      "required": true,
+      "include": [
+        "**/*.ts"
+      ],
+      "exclude": [],
+      "ownerModuleId": "service"
+    },
+    {
+      "locationId": "service-migrations",
+      "kind": "migration",
+      "path": "migrations",
+      "required": true,
+      "include": [
+        "**/*.sql"
+      ],
+      "exclude": [],
+      "ownerModuleId": "service"
+    },
+    {
+      "locationId": "cli-cmd",
+      "kind": "source",
+      "path": "cmd",
+      "required": true,
+      "include": [
+        "**/*.ts"
+      ],
+      "exclude": [],
+      "ownerModuleId": "cli"
+    },
+    {
+      "locationId": "core-internal",
+      "kind": "source",
+      "path": "internal",
+      "required": true,
+      "include": [
+        "**/*.ts"
+      ],
+      "exclude": [
+        "**/*.test.ts"
+      ],
+      "ownerModuleId": "core"
+    },
+    {
+      "locationId": "core-config",
+      "kind": "config",
+      "path": "config",
+      "required": false,
+      "include": [
+        "**/*.json"
+      ],
+      "exclude": [],
+      "ownerModuleId": "core"
+    }
+  ],
+  "sourcePolicy": {
+    "languages": [
+      {
+        "languageRefId": "typescript",
+        "language": "TypeScript",
+        "moduleSystem": "ESM",
+        "locationIds": [
+          "service-src",
+          "cli-cmd",
+          "core-internal"
+        ],
+        "extensions": [
+          ".ts"
+        ]
+      }
+    ]
+  },
+  "profileRefs": [],
+  "targetRefs": [],
+  "projectContracts": [],
+  "capabilityRefs": [],
+  "assetRefs": [],
+  "commands": [
+    {
+      "commandId": "service-start",
+      "purpose": "start",
+      "runnerRef": {
+        "runnerId": "node",
+        "runnerVersion": "22.18.0"
+      },
+      "argv": [
+        "src/index.ts"
+      ],
+      "environmentRefs": [],
+      "required": true
+    },
+    {
+      "commandId": "service-migrate",
+      "purpose": "other",
+      "runnerRef": {
+        "runnerId": "node",
+        "runnerVersion": "22.18.0"
+      },
+      "argv": [
+        "cmd/main.ts",
+        "migrate"
+      ],
+      "environmentRefs": [],
+      "required": false
+    }
+  ],
+  "environment": [],
+  "instructionRefs": []
+}

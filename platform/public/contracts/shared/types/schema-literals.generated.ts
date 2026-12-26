@@ -126,6 +126,6 @@ export const SourceReferenceSchema = {
   ]
 } as const;
 
-export type Diagnostic = FromSchema<typeof DiagnosticSchema, { references: [typeof SourceReferenceSchema] }>;
+export type Diagnostic = FromSchema<typeof DiagnosticSchema, { references: [typeof SourceReferenceSchema, typeof DiagnosticSchema] }>;
 
-export type SourceReference = FromSchema<typeof SourceReferenceSchema, { references: [typeof DiagnosticSchema] }>;
+export type SourceReference = FromSchema<typeof SourceReferenceSchema, { references: [typeof DiagnosticSchema, typeof SourceReferenceSchema] }>;

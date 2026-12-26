@@ -1,0 +1,106 @@
+{
+  "schema": "kaiwu.project/1",
+  "projectId": "__KAIWU_FIXTURE_UUID_0__",
+  "name": "Storefront Web App",
+  "kind": "application",
+  "modules": [
+    {
+      "moduleId": "web",
+      "name": "Web",
+      "kind": "application",
+      "responsibility": "Customer-facing storefront rendered in the browser.",
+      "locationIds": ["web-app", "web-assets"],
+      "entrypoints": ["apps/web/src/main.ts"],
+      "publicExports": [],
+      "publicInterfaces": [],
+      "dependencies": [
+        {
+          "id": "web-uses-shared",
+          "target": { "kind": "module", "moduleId": "shared" },
+          "kind": "compile",
+          "optional": false,
+          "reason": "The storefront imports shared formatting helpers."
+        }
+      ],
+      "projectContractRefs": [],
+      "provides": [],
+      "consumes": [],
+      "targetRefIds": [],
+      "tags": []
+    },
+    {
+      "moduleId": "shared",
+      "name": "Shared",
+      "kind": "library",
+      "responsibility": "Framework-free helpers shared by every app in the repository.",
+      "locationIds": ["shared-package"],
+      "entrypoints": ["packages/shared/src/index.ts"],
+      "publicExports": ["packages/shared/src/index.ts"],
+      "publicInterfaces": [],
+      "dependencies": [],
+      "projectContractRefs": [],
+      "provides": [],
+      "consumes": [],
+      "targetRefIds": [],
+      "tags": []
+    }
+  ],
+  "packages": [],
+  "locations": [
+    {
+      "locationId": "web-app",
+      "kind": "source",
+      "path": "apps/web",
+      "required": true,
+      "include": ["**/*.ts"],
+      "exclude": ["**/*.test.ts"],
+      "ownerModuleId": "web"
+    },
+    {
+      "locationId": "web-assets",
+      "kind": "static-asset",
+      "path": "apps/web/public",
+      "required": false,
+      "include": ["**/*.css"],
+      "exclude": [],
+      "ownerModuleId": "web"
+    },
+    {
+      "locationId": "shared-package",
+      "kind": "source",
+      "path": "packages/shared",
+      "required": true,
+      "include": ["**/*.ts"],
+      "exclude": [],
+      "ownerModuleId": "shared"
+    }
+  ],
+  "sourcePolicy": {
+    "languages": [
+      {
+        "languageRefId": "typescript",
+        "language": "TypeScript",
+        "moduleSystem": "ESM",
+        "locationIds": ["web-app", "shared-package"],
+        "extensions": [".ts"]
+      }
+    ]
+  },
+  "profileRefs": [],
+  "targetRefs": [],
+  "projectContracts": [],
+  "capabilityRefs": [],
+  "assetRefs": [],
+  "commands": [
+    {
+      "commandId": "web-build",
+      "purpose": "build",
+      "runnerRef": { "runnerId": "node", "runnerVersion": "22.18.0" },
+      "argv": ["apps/web/build.ts"],
+      "environmentRefs": [],
+      "required": true
+    }
+  ],
+  "environment": [],
+  "instructionRefs": []
+}
