@@ -1545,6 +1545,85 @@ export const CapabilityContractCommonSchema = {
   }
 } as const;
 
+export const SourceReferenceSchema = {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:kaiwu:schema:source-reference:1",
+  "title": "Kaiwu Source Reference",
+  "description": "Shared provenance pointer to an owner-managed source fact; it never copies the source object.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "owner",
+    "entityRef",
+    "observedAt",
+    "sourceKind"
+  ],
+  "properties": {
+    "owner": {
+      "enum": [
+        "S01",
+        "S03",
+        "S04",
+        "S09",
+        "S10",
+        "S12",
+        "S13"
+      ]
+    },
+    "entityRef": {
+      "type": "string",
+      "minLength": 1
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "observedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "sourceKind": {
+      "enum": [
+        "user",
+        "project-file",
+        "contract",
+        "profile",
+        "asset",
+        "tool-observation",
+        "ai-generated"
+      ]
+    }
+  },
+  "anyOf": [
+    {
+      "required": [
+        "revision"
+      ],
+      "properties": {
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    {
+      "required": [
+        "digest"
+      ],
+      "properties": {
+        "digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      }
+    }
+  ]
+} as const;
+
 export const ProjectContextSnapshotSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:kaiwu:schema:project-context-snapshot:1",
@@ -1619,7 +1698,7 @@ export const ProjectContextSnapshotSchema = {
       "type": "array",
       "minItems": 1,
       "items": {
-        "$ref": "#/$defs/sourceReference"
+        "$ref": "urn:kaiwu:schema:source-reference:1"
       }
     },
     "intentRefs": {
@@ -1722,78 +1801,6 @@ export const ProjectContextSnapshotSchema = {
           "$ref": "#/$defs/digest"
         }
       }
-    },
-    "sourceReference": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "owner",
-        "entityRef",
-        "observedAt",
-        "sourceKind"
-      ],
-      "properties": {
-        "owner": {
-          "enum": [
-            "S01",
-            "S03",
-            "S04",
-            "S09",
-            "S10",
-            "S12",
-            "S13"
-          ]
-        },
-        "entityRef": {
-          "type": "string",
-          "minLength": 1
-        },
-        "revision": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "digest": {
-          "$ref": "#/$defs/digest"
-        },
-        "observedAt": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "sourceKind": {
-          "enum": [
-            "user",
-            "project-file",
-            "contract",
-            "profile",
-            "asset",
-            "tool-observation",
-            "ai-generated"
-          ]
-        }
-      },
-      "anyOf": [
-        {
-          "required": [
-            "revision"
-          ],
-          "properties": {
-            "revision": {
-              "type": "integer",
-              "minimum": 0
-            }
-          }
-        },
-        {
-          "required": [
-            "digest"
-          ],
-          "properties": {
-            "digest": {
-              "$ref": "#/$defs/digest"
-            }
-          }
-        }
-      ]
     },
     "contextEntry": {
       "type": "object",
@@ -2032,8 +2039,10 @@ export const ProjectContextSnapshotSchema = {
   }
 } as const;
 
-export type ProjectModelCommon = FromSchema<typeof ProjectModelCommonSchema, { references: [typeof CapabilityContractCommonSchema, typeof ProjectContextSnapshotSchema] }>;
+export type ProjectModelCommon = FromSchema<typeof ProjectModelCommonSchema, { references: [typeof CapabilityContractCommonSchema, typeof SourceReferenceSchema, typeof ProjectContextSnapshotSchema] }>;
 
-export type CapabilityContractCommon = FromSchema<typeof CapabilityContractCommonSchema, { references: [typeof ProjectModelCommonSchema, typeof ProjectContextSnapshotSchema] }>;
+export type CapabilityContractCommon = FromSchema<typeof CapabilityContractCommonSchema, { references: [typeof ProjectModelCommonSchema, typeof SourceReferenceSchema, typeof ProjectContextSnapshotSchema] }>;
 
-export type ProjectContextSnapshot = FromSchema<typeof ProjectContextSnapshotSchema, { references: [typeof ProjectModelCommonSchema, typeof CapabilityContractCommonSchema] }>;
+export type SourceReference = FromSchema<typeof SourceReferenceSchema, { references: [typeof ProjectModelCommonSchema, typeof CapabilityContractCommonSchema, typeof ProjectContextSnapshotSchema] }>;
+
+export type ProjectContextSnapshot = FromSchema<typeof ProjectContextSnapshotSchema, { references: [typeof ProjectModelCommonSchema, typeof CapabilityContractCommonSchema, typeof SourceReferenceSchema] }>;
