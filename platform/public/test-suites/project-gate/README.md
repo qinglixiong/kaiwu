@@ -1,22 +1,27 @@
-# project-gate
+# project-gate 0.2.0
 
-> 消费侧桶 `public` · 种类 `test-suites` · 版本 `0.1.4` · 来源 `platform/public/test-suites/project-gate`
+> 消费侧：public · 种类：test-suites · 版本：0.2.0 · 来源：`platform/public/test-suites/project-gate`
 
 ## 职责
 
-项目级自包含质量门：把“项目顶层准入 + 面内结构 + 契约声明集 + 复制资产凭证”从平台治理源码解耦为一个可拷源码分发的版本化能力包。
-项目把本包装到 `assets/project-gate/`，`check.ts` 只做本地相对导入；整目录拷离主仓后仍可直接执行 `node check.ts`。
+独立产品可自带的项目级准入检查包（零平台路径、零第三方依赖）。0.2.0 起采用**自适应项目声明 + 显式路径映射**：
+
+- 产品唯一声明为 `project.config.json`（`kaiwu.product/2`），由随包 `data/product.schema.json` 做严格 JSON Schema 校验（未知字段拒绝）；
+- 不强制 `frontend/backend/domain/infrastructure` 等固定目录名，不设目录深度、文件数、源码行数上限；
+- 工具通过声明定位：`runtimeTargets`（运行目标/入口）、`paths.sourceRoots/tests/generated/runtimeData`、`contracts`、`modules`、`commands`、`environment`、`deploymentProfiles`、`aiInstructions`、`projectContext`、`templateProvenance`、`capabilities`；
+- 语义与安全校验：路径相对项目根、禁止 `..`/绝对路径/反斜杠、符号链接逃逸拒绝；命令必须是 argv 数组，禁止 shell 解释器与 shell 控制字符；模块依赖不得未知或成环；密钥文件名与私钥内容拒绝；第一方源码范围内非 TypeScript 文件须在 `sourcePolicy.allowedNonTypeScript` 逐项说明，否则拒绝；含第一方源码却未被任何语义映射覆盖的目录/根文件会被拒绝；
+- 能力副本校验：声明 `capabilities` 与 `assets/<id>/` 一致；`.provenance.json` 字段、格式、SemVer、日期、sha256 内容摘要、`manifest.json` 身份/版本/消费侧/契约版本、版本清单登记、契约面证据与真实卸载测试全部通过；跨消费侧误装拒绝（`consumerSides` 或由 `runtimeTargets` 推导）；
+- 项目上下文：声明的 `projectContext` 必须是 `kaiwu.project-context/1` JSON，严格区分用户要求/偏好/参考/建议/已批准决策/未知/假设/任务、验收与证据（`ai-suggestion`/`assumption` 不得为 `approved`；`approved-decision` 必须有 `approvedBy`）。
+
+## 兼容与迁移
+
+- 旧 `kaiwu.product/1` 与 `kaiwu.project-config/1` 以 legacy 模式兼容读取：只做安全（密钥/符号链接）与能力资产校验，**不再执行**旧固定目录/深度/行数限制；notes 会提示迁移到 `kaiwu.product/2`。
+- 迁移步骤：按最终 `kaiwu.product/2` 重写 `project.config.json`（可用 `platform/tools/migrate-product-config.ts` 生成草稿再人工核对）；通过 CLI 显式升级 `project-gate`；移除旧 `gateProfile()` 固定词表依赖。
 
 ## 契约面
 
-只暴露 `contract.d.ts`、`manifest.json`、`version.json` 与 `tests/` 契约测试；源实现为 `src/admission.ts`，数据为随包固定的 `data/admission.json` / `data/asset-manifest.json`。
-公开函数：`checkProjectDir(dir)`、`gateProfile()`、`loadGateDefinition()`、`loadGateManifest()`。
+对外暴露 `contract.d.ts`、`manifest.json`、`version.json`、`data/*.schema.json`、`data/admission.json`、`data/asset-manifest.json` 与 `src/*.ts` 实现；`tests/` 覆盖 Schema 正反例、不同目录布局与运行时、argv 安全、模块依赖、能力副本 provenance/篡改、项目上下文与卸载。
 
-## 升级与退出
+## 退出方式
 
-升级走显式同步：`node platform/tools/copy-asset.ts --diff <项目> project-gate` 查看差异，确认后 `--force` 同步并重跑项目 `check.ts` 与 `tests/*.test.ts`。
-退出：删除项目 `assets/project-gate/` 并把 `check.ts` 的引用改回自持实现；本包不注册、不上报、不依赖其它能力包。
-
-## 数据版本
-
-`data/admission.json` 与 `data/asset-manifest.json` 是平台唯一事实源在打包时的冻结副本；平台口径变更时提升本包版本并重新拷入项目，不自动传播。
+产品侧删除 `assets/project-gate/` 并移除 `check.ts` 导入即可退出；不注册、不上报、不依赖其他能力包。`tests/uninstall.test.ts` 验证拷贝-删除后零残留。

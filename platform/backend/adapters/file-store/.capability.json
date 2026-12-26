@@ -1,5 +1,5 @@
 {
-  "version": "0.1.1",
+  "version": "0.1.3",
   "source": "platform/backend/adapters/file-store",
   "contractSurface": true,
   "removable": true

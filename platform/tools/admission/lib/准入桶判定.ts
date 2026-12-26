@@ -187,7 +187,9 @@ export function checkPlatformBucket(
       continue;
     }
     if (!e.isDirectory()) {
-      errors.push(`桶内只允许种类目录：${kind}`);
+      // 桶根允许一个文档入口；它不是能力种类，也不参与资产目录计数。
+      if (e.isFile() && e.name === 'README.md') continue;
+      errors.push(`桶内只允许种类目录或 README.md 文档入口：${kind}`);
       continue;
     }
     if (!kindNames.includes(kind)) {

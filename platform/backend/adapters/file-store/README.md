@@ -1,6 +1,6 @@
 # file-store
 
-> 消费侧桶 `backend` · 种类 `adapters` · 版本 `0.1.0` · 来源 `platform/backend/adapters/file-store`
+> 消费侧桶 `backend` · 种类 `adapters` · 版本 `0.1.3` · 来源 `platform/backend/adapters/file-store`
 
 ## 职责
 

@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kaiwu.local/schemas/kaiwu.project-context/1.json",
+  "title": "Kaiwu 项目上下文 kaiwu.project-context/1",
+  "description": "供 AI 与工具读取的项目上下文。严格区分用户明确要求、用户偏好、参考示例、AI 建议、已批准决策、未知、假设与任务；未批准的 AI 建议或假设不得被当作已批准决策。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "projectId", "updatedAt", "intent", "entries", "acceptance", "evidence"],
+  "properties": {
+    "schema": { "const": "kaiwu.project-context/1" },
+    "projectId": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "updatedAt": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?Z$" },
+    "intent": { "type": "string", "minLength": 1 },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "kind", "statement", "status"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "user-requirement",
+              "user-preference",
+              "reference",
+              "ai-suggestion",
+              "approved-decision",
+              "unknown",
+              "assumption",
+              "task"
+            ]
+          },
+          "statement": { "type": "string", "minLength": 1 },
+          "status": {
+            "type": "string",
+            "enum": ["open", "confirmed", "approved", "rejected", "superseded", "completed"]
+          },
+          "source": { "type": "string", "minLength": 1 },
+          "approvedBy": { "type": "string", "minLength": 1 },
+          "affects": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    },
+    "acceptance": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "statement", "status"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+          "statement": { "type": "string", "minLength": 1 },
+          "status": { "type": "string", "enum": ["pending", "passed", "failed"] },
+          "verifiedBy": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "summary", "result"],
+        "properties": {
+          "kind": { "type": "string", "enum": ["test", "build", "run", "deploy", "review"] },
+          "summary": { "type": "string", "minLength": 1 },
+          "result": { "type": "string", "enum": ["pass", "fail", "not-run"] },
+          "reference": { "type": "string", "minLength": 1 },
+          "recordedAt": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}(?:T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?Z)?$" }
+        }
+      }
+    }
+  }
+}

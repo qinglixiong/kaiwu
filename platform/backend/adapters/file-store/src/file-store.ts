@@ -33,15 +33,17 @@ function readCollection(collection: string, ctx: { fileOf: (c: string) => string
 
 export function createJsonFileStore({ dir, seed = {}, now = () => new Date().toISOString() }: Partial<StoreOptions> = {}): RecordStore {
   if (typeof dir !== 'string' || !dir) throw new Error('createJsonFileStore 需要 dir');
-  fs.mkdirSync(dir, { recursive: true });
-  const fileOf = (collection: string): string => { assertCollection(collection); return path.join(dir, collection + '.json'); };
+  const baseDir: string = dir;
+  fs.mkdirSync(baseDir, { recursive: true });
+  const fileOf = (collection: string): string => { assertCollection(collection); return path.join(baseDir, collection + '.json'); };
   const cache = new Map<string, StoredRow[]>();
   const ctx = { fileOf, cache, seed, write: (_c: string, _rows: StoredRow[]): StoredRow[] => [] };
   const read = (collection: string) => readCollection(collection, ctx);
 
   function write(collection: string, rows: StoredRow[]): StoredRow[] {
     const file = fileOf(collection);
-    const tmp = file + '.' + process.pid + '.' + Date.now() + '.tmp';
+    fs.mkdirSync(baseDir, { recursive: true });
+    const tmp = file + '.' + process.pid + '.' + randomUUID() + '.tmp';
     fs.writeFileSync(tmp, JSON.stringify(rows, null, 2) + '\n', 'utf8');
     fs.renameSync(tmp, file);
     cache.set(collection, rows);
@@ -85,5 +87,5 @@ export function createJsonFileStore({ dir, seed = {}, now = () => new Date().toI
     write(collection, rows.map((r) => ({ ...r })));
     return list(collection);
   }
-  return { dir, list, get, save, remove, replace, read: (c) => list(c), write: replace };
+  return { dir: baseDir, list, get, save, remove, replace, read: (c) => list(c), write: replace };
 }

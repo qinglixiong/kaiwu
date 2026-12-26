@@ -37,7 +37,8 @@ test('独立生成的产品仓库脱离平台主仓库：独立 checkout 完成 
     assert.equal(build.status, 0, build.stdout + build.stderr);
     const check = run(process.execPath, ['check.ts'], isolated);
     assert.equal(check.status, 0, check.stdout + check.stderr);
-    assert.match(check.stdout, /通过 7\/7 · 退出码 0/);
+    assert.match(check.stdout, /通过：schema=kaiwu\.product\/2/);
+    assert.match(check.stdout, /能力副本=1/);
     const tests = run(process.execPath, ['--test', 'tests/*.test.ts'], isolated);
     assert.equal(tests.status, 0, tests.stdout + tests.stderr);
 

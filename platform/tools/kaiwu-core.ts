@@ -154,16 +154,21 @@ export function createKaiwuCore(options: CoreOptions = {}) {
     assertTemplateReady(templates);
     // assets/project-gate 由权威资产源通过 copyAsset 安装，模板副本仅作只读参考，避免重复写入触发已存在冲突
     const files = listFiles(templates).filter((f) => !f.startsWith('assets/project-gate/'));
+    const source = path.join(repoRoot, 'platform/public/test-suites/project-gate');
+    const gateVersion = (JSON.parse(fs.readFileSync(path.join(source, 'version.json'), 'utf8')) as { version: string }).version;
     fs.mkdirSync(target, { recursive: true });
     for (const rel of files) {
       const raw = fs.readFileSync(path.join(templates, rel), 'utf8');
-      const replaced = raw.replaceAll('{{id}}', projectId).replaceAll('{{title}}', cleanTitle);
+      const replaced = raw
+        .replaceAll('{{id}}', projectId)
+        .replaceAll('{{title}}', cleanTitle)
+        .replaceAll('{{kind}}', 'node-service')
+        .replaceAll('{{projectGateVersion}}', gateVersion);
       const outRel = rel.endsWith('.tpl') ? rel.slice(0, -4) : rel;
       const abs = path.join(target, outRel);
       fs.mkdirSync(path.dirname(abs), { recursive: true });
       fs.writeFileSync(abs, replaced);
     }
-    const source = path.join(repoRoot, 'platform/public/test-suites/project-gate');
     copyAsset(source, { project: target, as: 'project-gate', projectSide: 'frontend', manifest: loadAssetManifest(manifestPath), sourceRoot: repoRoot });
     return { id: projectId, title: cleanTitle, description, dir: target, files: [...files.map((f) => (f.endsWith('.tpl') ? f.slice(0, -4) : f)), 'assets/project-gate/.provenance.json'] };
   }
@@ -192,18 +197,41 @@ export function createKaiwuCore(options: CoreOptions = {}) {
     const dir = resolveProject(project);
     const agents = fs.existsSync(path.join(dir, 'AGENTS.md')) ? fs.readFileSync(path.join(dir, 'AGENTS.md'), 'utf8') : '';
     const pkg = readJson<{ name?: string }>(path.join(dir, 'package.json'));
-    const config = readJson<{ consumerSide?: string }>(path.join(dir, 'project.config.json'));
+    const config = readJson<{ id?: string; consumerSide?: string; consumerSides?: string[]; projectContext?: string; paths?: { sourceRoots?: string[]; tests?: string[] } }>(path.join(dir, 'project.config.json'));
     const contractsDir = path.join(dir, 'contracts');
     const contracts = fs.existsSync(contractsDir) ? fs.readdirSync(contractsDir).sort() : [];
     const assetsDir = path.join(dir, 'assets');
     const assets = fs.existsSync(assetsDir) ? fs.readdirSync(assetsDir).filter((n) => !n.startsWith('.')).sort() : [];
+    const sides = Array.isArray(config?.consumerSides) && config.consumerSides.length
+      ? config.consumerSides.join('+')
+      : (config?.consumerSide ?? '未声明');
+    const contextRel = typeof config?.projectContext === 'string' && config.projectContext.trim() ? config.projectContext : 'project-context.json';
+    const contextAbs = path.join(dir, contextRel);
+    let contextLines: string[] = [];
+    if (fs.existsSync(contextAbs)) {
+      try {
+        const ctx = readJson<{ intent?: string; entries?: Array<{ kind?: string; status?: string; statement?: string }>; acceptance?: Array<{ status?: string }>; evidence?: Array<{ result?: string }> }>(contextAbs);
+        if (!ctx) throw new Error('项目上下文为空');
+        const kinds = new Map<string, number>();
+        for (const entry of ctx.entries ?? []) kinds.set(entry.kind ?? 'unknown', (kinds.get(entry.kind ?? 'unknown') ?? 0) + 1);
+        contextLines = [
+          `- 项目上下文：${contextRel}`,
+          `- 项目意图：${ctx.intent ?? '未声明'}`,
+          `- 上下文条目：${[...kinds.entries()].map(([k, v]) => `${k}=${v}`).join(' ') || '无'}`,
+          `- 待验收：${(ctx.acceptance ?? []).filter((a) => a.status === 'pending').length}；未运行证据：${(ctx.evidence ?? []).filter((e) => e.result === 'not-run').length}`,
+        ];
+      } catch {
+        contextLines = [`- 项目上下文：${contextRel}（JSON 无法解析）`];
+      }
+    }
     return [
       `# 项目上下文 · ${pkg?.name ?? path.basename(dir)}`,
       '',
       `- 路径：${path.relative(repoRoot, dir) || dir}`,
-      `- 消费侧：${config?.consumerSide ?? '未声明'}`,
+      `- 消费侧：${sides}`,
       `- 能力包：${assets.join('、') || '无'}`,
       `- 契约文件：${contracts.join('、') || '无'}`,
+      ...contextLines,
       '',
       '## 项目入口（AGENTS.md）',
       '',
