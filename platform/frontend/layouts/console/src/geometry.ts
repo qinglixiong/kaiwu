@@ -1,7 +1,7 @@
 /**
  * console 壳几何单一事实源（src/geometry.mjs）。
  * 原语义层 sh 组几何项已归壳自持：数值只在本文件维护；look.css 顶部 :root 声明同名 --sh-*
- * 私有变量镜像同值，appearance.json.geometry 同形镜像，tests/shell.test.mjs 断言三方一致。
+ * 私有变量镜像同值，appearance.json.geometry 同形镜像，tests/shell.test.ts 断言三方一致。
  * 颜色/间距/排版不归本文件：一律走 A10 语义角色。
  */
 export const REGIONS = ['rail', 'topbar', 'tabstrip', 'content', 'bottom'];
@@ -35,5 +35,5 @@ export const GEOMETRY_VARS = Object.freeze({
 
 /** 按 GEOMETRY_VARS 路径取几何值（路径段数组）。 */
 export function geometryValue(path: readonly string[]): unknown {
-  return path.reduce((acc, key) => (acc == null ? acc : acc[key]), GEOMETRY);
+  return path.reduce<unknown>((acc, key) => (acc != null && typeof acc === 'object' ? (acc as Record<string, unknown>)[key] : acc), GEOMETRY);
 }

@@ -4,7 +4,7 @@
   "bucket": "backend",
   "kind": "adapters",
   "side": "backend",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
     "createSqliteFileStore(options): RecordStore",

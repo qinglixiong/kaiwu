@@ -7,7 +7,7 @@
     "kind": "交付包",
     "status": "已发布",
     "path": "output/cockpit",
-    "note": "node server.mjs 一条命令运行"
+    "note": "node server.ts 一条命令运行"
   },
   {
     "id": "a-2",

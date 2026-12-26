@@ -101,7 +101,7 @@
 - `node platform/governance/archive/legacy-governance/J03_rules/门禁/检查软件目录.mjs`
 - 层内测试：`node --test archive/legacy-platform/ai-platform/G03_model_gateway/tests/model-gateway.test.mjs`；`node --test archive/legacy-platform/ai-platform/G04_prompt_context/tests/prompt-context.test.mjs`；`node --test archive/legacy-platform/ai-platform/G05_rag/tests/rag.test.mjs`；`node --test archive/legacy-platform/ai-platform/G06_agent/tests/agent.test.mjs`；`node --test archive/legacy-platform/ai-platform/G08_evaluation/tests/ai-eval.test.mjs`
 - 治理口径与登记：`node archive/legacy-platform/quality/J06_scripts/脚本/检查内化与教学.mjs`（R-CN-19/20/23/30）
-- 统一入口：`node platform/tools/check-all.mjs`
+- 统一入口：`node platform/tools/check-all.ts`
 
 ## 九、示例路径
 

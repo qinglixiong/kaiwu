@@ -1,10 +1,10 @@
 # Kaiwu TypeScript-First、目录与模块边界目标标准
 
 > 状态：accepted / 当前语言与模块边界标准
-> 版本：1.1.0（2026-12-27 运行时中立修订）
+> 版本：1.2.0（2026-12-27 第一方源码全量 TS 迁移落地）
 > 关联：最终顶层架构定稿与完整施工总令.md、ADR-0070、ADR-0073
 > 适用：Kaiwu 平台源码、平台工具、模板及未来独立产品。
-> 本标准先冻结新代码政策与迁移判定，不授权全仓机械改名或一次性重写。
+> 本标准冻结新代码政策与迁移判定；2026-12-27 已完成第一方活跃源码全量 TS 迁移（见第 8 节与证据报告），后续迁移必须带类型与验证，不做只改扩展名的机械改名。
 
 ## 1. 核心裁决
 
@@ -192,20 +192,17 @@ Node 版本、TypeScript 版本、构建器（esbuild/tsup/Vite/Rollup/原生 TS
 
 每个迁移批次必须包括旧路径→新路径、消费者列表、公共入口兼容、行为基线、类型检查、测试、构建产物、CI、回滚方案。不能只改扩展名；必须迁移类型、模块解析、导入路径、生成器、文档和门禁。
 
-## 8. 当前仓库初步量化事实
+## 8. 当前仓库量化事实（2026-12-27 全量迁移后）
 
-初始审计快照（PR #4 历史 HEAD a10e802；非当前指针；最新盘点见 `../evidence/` 与 `platform/tools/audit-source-inventory.mjs`）：
-- 总文件数：2,794；
-- .mjs：1,116；
-- .ts：228；
-- .js：34；
-- .json：590；
-- .md：488；
-- platform/ 中：1,002 个 .mjs、57 个 .ts（文件数量口径）。
+盘点方式：`platform/tools/audit-source-inventory.ts`（活跃 tracked 源码，排除 `archive/` 与 `platform/governance/archive/`）与 `tsc --noEmit` 实测（TypeScript 7.1.2）。
 
-文件数不能反映代码行数、执行频率、复杂度、风险或迁移收益。后续必须增加按目录/职责/LOC/入口引用/依赖图/最近变更/测试覆盖的分布分析，再形成逐文件迁移清单。
-
-当前能力资产 `platform/{frontend,backend,public}/*/*/src/*.ts` 与模板 `templates/standalone/{frontend,backend}/*.ts` 为 TypeScript 第一方源码；根 `tsconfig.json` + 本地锁定 TypeScript 编译器提供显式 `npm run typecheck`，Node 类型剥离仅用于测试运行便利，不等于类型检查。平台工具（`platform/tools/*.mjs`、`kaiwu.mjs`）作为开发工具链薄入口保留，复杂逻辑逐步迁移 TS。
+- 活跃源码文件：475 个，全部为 `.ts`（约 62,643 行）；活跃 `.mjs` / `.js` 为 0。
+- 归档：`archive/` 与 `platform/governance/archive/` 保留 917 个历史文件（含 954 个 `.mjs` 快照），只读、不参与活跃构建与默认上下文。
+- 构建产物：`dist/**` 仍为 `.mjs`（由 `stripTypeScriptTypes` 从 `.ts` 生成），不属于第一方源码。
+- 严格类型检查：根 `tsconfig.json` 覆盖 `kaiwu.ts`、`platform/**`、`tooling/**`、`templates/**`（模板前后端另由自身 tsconfig 以 `types: []` 检查）、`projects/**`、`examples/**`；`npm run typecheck` 走 `platform/tools/typecheck.ts`，依次检查根配置与模板前后端配置，全部 `strict + noEmit` 通过（0 诊断）。
+- 运行方式：Node >= 22.18 原生类型剥离直接运行 `.ts`（`erasableSyntaxOnly` + `verbatimModuleSyntax`），不引入额外编译平台；`@types/node` 仅作为开发工具链类型依赖。
+- 能力资产：17 项能力包源码/测试全部 `.ts`；因类型化与 `types.d.ts` 拆分，17 项资产统一升级 patch 版本（多数 0.1.1，project-gate 0.1.3），全部项目/模板/示例副本经 `copy-asset` 显式同步并更新 provenance。
+- 保留例外：历史归档 `.mjs`、`dist/**` 产物、工具链强制格式或外部 fixture 中的 `.mjs` 引用（如 `tooling/shared/fixtures/hotbox-profile.json` 的 `handler.mjs`）不属于第一方源码迁移范围。
 
 ## 9. 必须补齐的工具链决策
 

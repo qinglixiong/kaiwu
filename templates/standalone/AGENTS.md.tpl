@@ -29,9 +29,9 @@ Node 默认基线：26 Active LTS。TypeScript 由本项目 devDependency 锁定
 |---|---|---|
 | `frontend/*.ts` | 浏览器无头逻辑/视图模型 | 不直接依赖 Node API |
 | `backend/*.ts` | 应用用例与 HTTP 路由逻辑 | 外部 IO 通过明确适配器 |
-| `server.mjs` | Node HTTP 宿主薄入口 | 不承载业务规则 |
-| `build.mjs` | TypeScript 类型检查与 ESM 构建薄入口 | 产物写入 dist |
-| `check.mjs` | 项目级质量门薄入口 | 不替代 tsc |
+| `server.ts` | Node HTTP 宿主薄入口 | 不承载业务规则 |
+| `build.ts` | TypeScript 类型检查与 ESM 构建薄入口 | 产物写入 dist |
+| `check.ts` | 项目级质量门薄入口 | 不替代 tsc |
 | `contracts/` | JSON Schema、类型和错误码 | 声明优先 |
 | `assets/` | 可选复制安装能力 | 必须带来源与版本凭证 |
 | `tests/` | 契约、集成与端到端测试 | 覆盖实际行为 |

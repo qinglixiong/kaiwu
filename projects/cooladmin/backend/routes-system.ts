@@ -1,5 +1,5 @@
 /**
- * cooladmin · 系统管理域路由（从 server.mjs 的 handler 按内聚职责拆出）。
+ * cooladmin · 系统管理域路由（从 server.ts 的 handler 按内聚职责拆出）。
  * 覆盖：用户、部门/仪表盘、菜单、角色、参数、请求日志。
  * 每个处理器命中并已写出响应（含权限拒绝/校验失败）返回 true，未命中返回 false；
  * 请求级依赖经 ctx 注入（req/res/p/method/q/user/guard），共享工具与数据直接 import。
@@ -8,11 +8,12 @@ import {
   USERS, DEPTS, DASHBOARD, MENUS, ROLES, PARAMS, LOGS,
 } from './data.ts';
 import {
-  ok, fail, readBody, now, nextId, asIds, sortByOrder,
+  ok, fail, readBody, assignFields, asText, asNumberList, now, nextId, asIds, sortByOrder,
   addLog, recycle, getLogKeep, setLogKeep,
 } from './server-shared.ts';
+import type { RouteContext } from './types.d.ts';
 
-async function handleUserRoutes(ctx) {
+async function handleUserRoutes(ctx: RouteContext): Promise<boolean> {
   const { res, req, p, method, q, user, guard } = ctx;
   if (p === '/admin-api/base/sys/user/list' && method === 'GET') {
     if (!guard('base:sys:user:page')) return true;
@@ -28,7 +29,8 @@ async function handleUserRoutes(ctx) {
     if (!body.username) { fail(res, '用户名不能为空'); return true; }
     if (USERS.some((u) => u.username === body.username)) { fail(res, '用户已存在'); return true; }
     const id = nextId(USERS);
-    USERS.push({ id, username: body.username, password: body.password || '123456', nickName: body.nickName || body.username, name: body.name || body.username, avatar: '', roleIds: body.roleIds || [3], departmentId: body.departmentId || 1, status: 1, createTime: now() });
+    const username = asText(body.username);
+    USERS.push({ id, username, password: asText(body.password) || '123456', nickName: asText(body.nickName) || username, name: asText(body.name) || username, avatar: '', roleIds: asNumberList(body.roleIds, [3]), departmentId: Number(body.departmentId || 1), status: 1, createTime: now() });
     addLog(user, p, body);
     ok(res, { id });
     return true;
@@ -38,7 +40,7 @@ async function handleUserRoutes(ctx) {
     const body = await readBody(req);
     const u = USERS.find((x) => x.id === Number(body.id));
     if (!u) { fail(res, '用户不存在'); return true; }
-    for (const k of ['nickName', 'name', 'departmentId', 'roleIds', 'status', 'avatar']) if (body[k] !== undefined) u[k] = body[k];
+    assignFields(u, body, ['nickName', 'name', 'departmentId', 'roleIds', 'status', 'avatar']);
     addLog(user, p, body);
     ok(res);
     return true;
@@ -49,7 +51,8 @@ async function handleUserRoutes(ctx) {
     const ids = asIds(body);
     for (const id of ids) {
       const i = USERS.findIndex((x) => x.id === Number(id));
-      if (i >= 0 && USERS[i].username !== 'admin') USERS.splice(i, 1);
+      const row = i >= 0 ? USERS[i] : undefined;
+      if (row && row.username !== 'admin') USERS.splice(i, 1);
     }
     addLog(user, p, body);
     ok(res);
@@ -58,14 +61,14 @@ async function handleUserRoutes(ctx) {
   if (p === '/admin-api/base/sys/user/move' && method === 'POST') {
     if (!guard('base:sys:user:move')) return true;
     const body = await readBody(req);
-    for (const id of asIds(body)) { const u = USERS.find((x) => x.id === Number(id)); if (u) u.departmentId = body.departmentId; }
+    for (const id of asIds(body)) { const u = USERS.find((x) => x.id === Number(id)); if (u) u.departmentId = Number(body.departmentId); }
     ok(res);
     return true;
   }
   return false;
 }
 
-async function handleDeptDashboardRoutes(ctx) {
+async function handleDeptDashboardRoutes(ctx: RouteContext): Promise<boolean> {
   const { res, p, method } = ctx;
   if (p === '/admin-api/base/sys/dept/list' && method === 'GET') {
     ok(res, { list: DEPTS });
@@ -78,7 +81,7 @@ async function handleDeptDashboardRoutes(ctx) {
   return false;
 }
 
-async function handleMenuRoutes(ctx) {
+async function handleMenuRoutes(ctx: RouteContext): Promise<boolean> {
   const { res, req, p, method, q, user, guard } = ctx;
   if (p === '/admin-api/base/sys/menu/list' && method === 'GET') {
     if (!guard('base:sys:menu:page')) return true;
@@ -92,7 +95,7 @@ async function handleMenuRoutes(ctx) {
     const body = await readBody(req);
     if (!body.name) { fail(res, '名称不能为空'); return true; }
     const id = nextId(MENUS);
-    MENUS.push({ id, parentId: body.parentId || null, name: body.name, router: body.router || '', viewPath: body.viewPath || '', perms: body.perms || null, type: Number(body.type ?? 1), icon: body.icon || '', orderNum: Number(body.orderNum ?? 0), isShow: body.isShow !== false, keepAlive: body.keepAlive !== false });
+    MENUS.push({ id, parentId: body.parentId ? Number(body.parentId) : null, name: asText(body.name), router: asText(body.router), viewPath: asText(body.viewPath), perms: asText(body.perms) || null, type: Number(body.type ?? 1), icon: asText(body.icon), orderNum: Number(body.orderNum ?? 0), isShow: body.isShow !== false, keepAlive: body.keepAlive !== false });
     addLog(user, p, body);
     ok(res, { id });
     return true;
@@ -102,7 +105,7 @@ async function handleMenuRoutes(ctx) {
     const body = await readBody(req);
     const m = MENUS.find((x) => x.id === Number(body.id));
     if (!m) { fail(res, '菜单不存在'); return true; }
-    for (const k of ['name', 'router', 'viewPath', 'perms', 'type', 'icon', 'orderNum', 'isShow', 'keepAlive', 'parentId']) if (body[k] !== undefined) m[k] = body[k];
+    assignFields(m, body, ['name', 'router', 'viewPath', 'perms', 'type', 'icon', 'orderNum', 'isShow', 'keepAlive', 'parentId']);
     addLog(user, p, body);
     ok(res);
     return true;
@@ -123,7 +126,7 @@ async function handleMenuRoutes(ctx) {
   return false;
 }
 
-async function handleRoleRoutes(ctx) {
+async function handleRoleRoutes(ctx: RouteContext): Promise<boolean> {
   const { res, req, p, method, q, user, guard } = ctx;
   if (p === '/admin-api/base/sys/role/list' && method === 'GET') {
     if (!guard('base:sys:role:page')) return true;
@@ -138,7 +141,7 @@ async function handleRoleRoutes(ctx) {
     if (!body.name || !body.label) { fail(res, '名称与标识不能为空'); return true; }
     if (ROLES.some((r) => r.label === body.label)) { fail(res, '标识已存在'); return true; }
     const id = nextId(ROLES);
-    ROLES.push({ id, name: body.name, label: body.label, remark: body.remark || '', menuIdList: body.menuIdList || [], departmentIdList: [], createTime: now(), updateTime: now() });
+    ROLES.push({ id, name: asText(body.name), label: asText(body.label), remark: asText(body.remark), menuIdList: asNumberList(body.menuIdList, []), departmentIdList: [], createTime: now(), updateTime: now() });
     addLog(user, p, body);
     ok(res, { id });
     return true;
@@ -148,7 +151,7 @@ async function handleRoleRoutes(ctx) {
     const body = await readBody(req);
     const r = ROLES.find((x) => x.id === Number(body.id));
     if (!r) { fail(res, '角色不存在'); return true; }
-    for (const k of ['name', 'label', 'remark', 'menuIdList']) if (body[k] !== undefined) r[k] = body[k];
+    assignFields(r, body, ['name', 'label', 'remark', 'menuIdList']);
     r.updateTime = now();
     addLog(user, p, body);
     ok(res);
@@ -159,7 +162,8 @@ async function handleRoleRoutes(ctx) {
     const body = await readBody(req);
     for (const id of asIds(body)) {
       const i = ROLES.findIndex((r) => r.id === Number(id));
-      if (i >= 0 && ROLES[i].label !== 'admin') ROLES.splice(i, 1);
+      const row = i >= 0 ? ROLES[i] : undefined;
+      if (row && row.label !== 'admin') ROLES.splice(i, 1);
     }
     addLog(user, p, body);
     ok(res);
@@ -168,7 +172,7 @@ async function handleRoleRoutes(ctx) {
   return false;
 }
 
-async function handleParamRoutes(ctx) {
+async function handleParamRoutes(ctx: RouteContext): Promise<boolean> {
   const { res, req, p, method, q, user, guard } = ctx;
   if (p === '/admin-api/base/sys/param/list' && method === 'GET') {
     if (!guard('base:sys:param:page')) return true;
@@ -183,7 +187,7 @@ async function handleParamRoutes(ctx) {
     const body = await readBody(req);
     if (!body.name || !body.keyName) { fail(res, '名称与键名不能为空'); return true; }
     const id = nextId(PARAMS);
-    PARAMS.push({ id, name: body.name, keyName: body.keyName, data: body.data || '', dataType: Number(body.dataType ?? 0), remark: body.remark || '', createTime: now() });
+    PARAMS.push({ id, name: asText(body.name), keyName: asText(body.keyName), data: asText(body.data), dataType: Number(body.dataType ?? 0), remark: asText(body.remark), createTime: now() });
     addLog(user, p, body);
     ok(res, { id });
     return true;
@@ -193,7 +197,7 @@ async function handleParamRoutes(ctx) {
     const body = await readBody(req);
     const x = PARAMS.find((i) => i.id === Number(body.id));
     if (!x) { fail(res, '参数不存在'); return true; }
-    for (const k of ['name', 'keyName', 'data', 'dataType', 'remark']) if (body[k] !== undefined) x[k] = body[k];
+    assignFields(x, body, ['name', 'keyName', 'data', 'dataType', 'remark']);
     addLog(user, p, body);
     ok(res);
     return true;
@@ -203,7 +207,8 @@ async function handleParamRoutes(ctx) {
     const body = await readBody(req);
     for (const id of asIds(body)) {
       const i = PARAMS.findIndex((x) => x.id === Number(id));
-      if (i >= 0) { recycle(user, p, PARAMS[i], { id: PARAMS[i].id }); PARAMS.splice(i, 1); }
+      const row = i >= 0 ? PARAMS[i] : undefined;
+      if (row) { recycle(user, p, row, { id: row.id }); PARAMS.splice(i, 1); }
     }
     addLog(user, p, body);
     ok(res);
@@ -212,7 +217,7 @@ async function handleParamRoutes(ctx) {
   return false;
 }
 
-async function handleLogRoutes(ctx) {
+async function handleLogRoutes(ctx: RouteContext): Promise<boolean> {
   const { res, req, p, method, q, user, guard } = ctx;
   if (p === '/admin-api/base/sys/log/list' && method === 'GET') {
     if (!guard('base:sys:log:page')) return true;
@@ -239,7 +244,7 @@ async function handleLogRoutes(ctx) {
   return false;
 }
 
-const SYSTEM_HANDLERS = [
+const SYSTEM_HANDLERS: Array<(ctx: RouteContext) => boolean | Promise<boolean>> = [
   handleUserRoutes,
   handleDeptDashboardRoutes,
   handleMenuRoutes,
@@ -249,7 +254,7 @@ const SYSTEM_HANDLERS = [
 ];
 
 /** 分发系统管理域路由；任一处理器已响应即返回 true，全部未命中返回 false。 */
-export async function dispatchSystemRoutes(ctx) {
+export async function dispatchSystemRoutes(ctx: RouteContext): Promise<boolean> {
   for (const handle of SYSTEM_HANDLERS) {
     if (await handle(ctx)) return true;
   }

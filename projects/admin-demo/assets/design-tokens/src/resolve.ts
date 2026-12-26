@@ -25,8 +25,13 @@ export function resolveReferences(flat: TokenMap): { resolved: TokenMap; unresol
     const ref = /^\{([^}]+)\}$/.exec(raw.trim());
     if (!ref) { resolved[key] = raw; continue; }
     const target = ref[1];
-    if (target in resolved) resolved[key] = resolved[target];
-    else if (target in flat) resolved[key] = resolveReferences({ [target]: flat[target] }).resolved[target];
+    if (!target) { unresolved.push(key); continue; }
+    if (target in resolved) resolved[key] = resolved[target]!;
+    else if (target in flat) {
+      const resolvedTarget = resolveReferences({ [target]: flat[target]! }).resolved[target];
+      if (resolvedTarget === undefined) unresolved.push(key + ' -> ' + target);
+      else resolved[key] = resolvedTarget;
+    }
     else { unresolved.push(key + ' -> ' + target); }
   }
   return { resolved, unresolved };

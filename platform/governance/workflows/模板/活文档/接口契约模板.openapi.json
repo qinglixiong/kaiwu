@@ -3,7 +3,7 @@
   "info": {
     "title": "<项目名>接口契约",
     "version": "1.0.0",
-    "description": "开物活文档契约：paths 的键是宿主动作地址；每个操作写 x-kaiwu-action（对应 server.mjs 的 actions 键）与 x-kaiwu-require（与代码 require 一致）。改契约先于改代码。"
+    "description": "开物活文档契约：paths 的键是宿主动作地址；每个操作写 x-kaiwu-action（对应 server.ts 的 actions 键）与 x-kaiwu-require（与代码 require 一致）。改契约先于改代码。"
   },
   "paths": {
     "/api/<项目id>/<资源.动词>": {

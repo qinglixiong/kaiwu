@@ -25,14 +25,19 @@ const DEFAULTS = Object.freeze({
   iconPosition: 'start',
 });
 
-function pickEnum(name: string, value: unknown): string {
-  const v = value === undefined ? DEFAULTS[name] : value;
-  if (!ENUMS[name].includes(v)) throw new RangeError(`Button 属性 ${name} 不在标准取值内：${String(v)}（允许：${ENUMS[name].join(' / ')}）`);
+type ButtonEnumName = keyof typeof ENUMS;
+
+function pickEnum(name: ButtonEnumName, value: unknown): string {
+  const v: unknown = value === undefined ? DEFAULTS[name] : value;
+  const allowed: readonly string[] = ENUMS[name];
+  if (typeof v !== 'string' || !allowed.includes(v)) {
+    throw new RangeError(`Button 属性 ${name} 不在标准取值内：${String(v)}（允许：${allowed.join(' / ')}）`);
+  }
   return v;
 }
 
 function collectDataProps(props: Record<string, unknown>): Record<string, unknown> {
-  const dataProps = {};
+  const dataProps: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(props)) {
     if (PROPS.includes(key)) continue;
     if (/^(data|aria)-[a-z][a-z0-9-]*$/.test(key)) { dataProps[key] = value; continue; }

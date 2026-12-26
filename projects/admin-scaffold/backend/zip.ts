@@ -13,20 +13,24 @@ const CRC_TABLE = (() => {
   return t;
 })();
 
-function crc32(buf) {
+function crc32(buf: Uint8Array): number {
   let c = 0xffffffff;
-  for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
+  for (let i = 0; i < buf.length; i++) {
+    const byte = buf[i] ?? 0;
+    const table = CRC_TABLE[(c ^ byte) & 0xff] ?? 0;
+    c = table ^ (c >>> 8);
+  }
   return (c ^ 0xffffffff) >>> 0;
 }
 
 const enc = new TextEncoder();
-function u16(n) { return [n & 0xff, (n >>> 8) & 0xff]; }
-function u32(n) { return [n & 0xff, (n >>> 8) & 0xff, (n >>> 16) & 0xff, (n >>> 24) & 0xff]; }
+function u16(n: number): number[] { return [n & 0xff, (n >>> 8) & 0xff]; }
+function u32(n: number): number[] { return [n & 0xff, (n >>> 8) & 0xff, (n >>> 16) & 0xff, (n >>> 24) & 0xff]; }
 
 /** files: { 路径: 文本内容 } → Uint8Array（ZIP 字节）。 */
-export function makeZip(files) {
-  const chunks = [];
-  const central = [];
+export function makeZip(files: Record<string, string>): Uint8Array {
+  const chunks: Uint8Array[] = [];
+  const central: Array<{ nameBytes: Uint8Array; crc: number; size: number; offset: number }> = [];
   let offset = 0;
   for (const [name, content] of Object.entries(files)) {
     const nameBytes = enc.encode(name);

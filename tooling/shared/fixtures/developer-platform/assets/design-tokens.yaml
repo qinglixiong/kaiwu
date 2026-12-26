@@ -21,16 +21,16 @@ runtimeCompat:
 dependencies: []
 delivery:
   mode: source-copy
-  install: node platform/tools/copy-asset.mjs platform/frontend/tokens/design-tokens --project <project>
-  verifyCommand: node --test platform/frontend/tokens/design-tokens/tests/*.test.mjs
+  install: node platform/tools/copy-asset.ts platform/frontend/tokens/design-tokens --project <project>
+  verifyCommand: node --test platform/frontend/tokens/design-tokens/tests/*.test.ts
 verification:
-  command: node --test platform/frontend/tokens/design-tokens/tests/*.test.mjs
+  command: node --test platform/frontend/tokens/design-tokens/tests/*.test.ts
   contractTests:
-    - tests/tokens.test.mjs
-    - tests/uninstall.test.mjs
+    - tests/tokens.test.ts
+    - tests/uninstall.test.ts
 upgrade:
   policy: explicit-sync
-  diffCommand: node platform/tools/copy-asset.mjs --diff <project> design-tokens
+  diffCommand: node platform/tools/copy-asset.ts --diff <project> design-tokens
 exit:
-  uninstallCommand: node platform/tools/copy-asset.mjs --uninstall <project> design-tokens --apply
+  uninstallCommand: node platform/tools/copy-asset.ts --uninstall <project> design-tokens --apply
   dataImpact: 仅删除项目本地 assets/design-tokens 副本，平台源与项目业务数据不变

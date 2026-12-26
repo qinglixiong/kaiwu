@@ -1,17 +1,17 @@
 {
   "provenanceFormat": "kaiwu-copy-asset/1",
   "asset": "dialog",
-  "version": "0.1.0",
-  "date": "2026-12-25",
+  "version": "0.1.1",
+  "date": "2026-12-27",
   "source": "platform/frontend/components/dialog",
-  "sha256": "d78dd86a1989a249320593cad72492f4edbacba3811422d386d69d7e02ad97df",
+  "sha256": "30e73c5dfd68c51fbc04d668bb8c4cab27b1b12abc18b626a62d57df83c592c8",
   "side": "frontend",
   "bucket": "frontend",
   "kind": "components",
   "files": 10,
   "contractTests": [
-    "tests/component.test.mjs",
-    "tests/uninstall.test.mjs"
+    "tests/component.test.ts",
+    "tests/uninstall.test.ts"
   ],
   "admission": {
     "versioned": true,

@@ -5,8 +5,9 @@
  *          此处给 sys_admin/biz_admin/auditor 样例菜单授权（等同管理员在角色管理里分配），并给 auditor 自定义部门。
  *          内核 Golden Master 测试仍用原始种子（D09/tests/scaffold-seed.mjs），不受此演示授权影响。
  */
+import type { Dept, Post, Role, SeedUser, UserRole, UserPost, Menu, RoleMenu, RoleDept, DictType, DictData, Config, GenDbTable, GenDbColumn, OperLog, LoginLog } from './types.d.ts';
 
-export const DEPTS = [
+export const DEPTS: Dept[] = [
   { id: 1, parentId: 0, ancestors: '0', name: '云原科技集团', leader: '周明远', sort: 1, status: 1 },
   { id: 2, parentId: 1, ancestors: '0,1', name: '研发中心', leader: '陈思远', sort: 1, status: 1 },
   { id: 3, parentId: 1, ancestors: '0,1', name: '产品中心', leader: '赵晴', sort: 2, status: 1 },
@@ -20,7 +21,7 @@ export const DEPTS = [
   { id: 11, parentId: 4, ancestors: '0,1,4', name: '财务部', leader: '蒋文', sort: 2, status: 1 },
 ];
 
-export const POSTS = [
+export const POSTS: Post[] = [
   { id: 1, code: 'ceo', name: '董事长', sort: 1, status: 1 },
   { id: 2, code: 'gm', name: '总经理', sort: 2, status: 1 },
   { id: 3, code: 'tech_dir', name: '技术总监', sort: 3, status: 1 },
@@ -32,7 +33,7 @@ export const POSTS = [
   { id: 9, code: 'finance', name: '财务专员', sort: 9, status: 0 },
 ];
 
-export const ROLES = [
+export const ROLES: Role[] = [
   { id: 1, code: 'super_admin', name: '超级管理员', dataScope: 'ALL', sort: 1, status: 1, builtin: 1 },
   { id: 2, code: 'sys_admin', name: '系统管理员', dataScope: 'DEPT_AND_CHILD', sort: 2, status: 1, builtin: 0 },
   { id: 3, code: 'biz_admin', name: '业务管理员', dataScope: 'DEPT', sort: 3, status: 1, builtin: 0 },
@@ -41,7 +42,7 @@ export const ROLES = [
   { id: 6, code: 'guest', name: '只读访客', dataScope: 'SELF', sort: 6, status: 0, builtin: 0 },
 ];
 
-export const USERS = [
+export const USERS: SeedUser[] = [
   { id: 1, username: 'admin', nickname: '周明远', deptId: 5, status: 1, password: 'admin123', phone: '138-0000-0001', email: 'admin@scaffold.dev', createTime: '2026-01-01 09:00:00', lastLogin: '2026-12-21 11:20:00' },
   { id: 2, username: 'chensy', nickname: '陈思远', deptId: 5, status: 1, password: 'admin123', phone: '138-0000-0002', email: 'chensy@scaffold.dev', createTime: '2026-02-15 10:30:00', lastLogin: '2026-12-21 09:10:00' },
   { id: 3, username: 'wumin', nickname: '吴敏', deptId: 6, status: 1, password: 'admin123', phone: '138-0000-0003', email: 'wumin@scaffold.dev', createTime: '2026-03-20 14:00:00', lastLogin: '2026-12-20 18:40:00' },
@@ -49,10 +50,10 @@ export const USERS = [
   { id: 5, username: 'sunhao', nickname: '孙浩', deptId: 8, status: 0, password: 'admin123', phone: '138-0000-0005', email: 'sunhao@scaffold.dev', createTime: '2026-05-05 16:20:00', lastLogin: '2026-06-01 08:00:00' },
 ];
 
-export const USER_ROLE = [{ userId: 1, roleId: 1 }, { userId: 2, roleId: 2 }, { userId: 3, roleId: 3 }, { userId: 4, roleId: 4 }, { userId: 5, roleId: 6 }];
-export const USER_POST = [{ userId: 1, postId: 3 }, { userId: 2, postId: 5 }, { userId: 3, postId: 6 }, { userId: 4, postId: 7 }, { userId: 5, postId: 4 }];
+export const USER_ROLE: UserRole[] = [{ userId: 1, roleId: 1 }, { userId: 2, roleId: 2 }, { userId: 3, roleId: 3 }, { userId: 4, roleId: 4 }, { userId: 5, roleId: 6 }];
+export const USER_POST: UserPost[] = [{ userId: 1, postId: 3 }, { userId: 2, postId: 5 }, { userId: 3, postId: 6 }, { userId: 4, postId: 7 }, { userId: 5, postId: 4 }];
 
-export const MENUS = [
+export const MENUS: Menu[] = [
   { id: 1, parentId: 0, name: '工作台', menuType: 'menu', icon: 'dashboard', permission: '', path: '/dashboard', sort: 1, visible: 1, status: 1 },
   { id: 100, parentId: 0, name: '系统管理', menuType: 'dir', icon: 'gear', permission: '', path: '/system', sort: 2, visible: 1, status: 1 },
   { id: 101, parentId: 100, name: '用户管理', menuType: 'menu', icon: 'users', permission: 'system:user:list', path: '/system/user', sort: 1, visible: 1, status: 1 },
@@ -86,17 +87,17 @@ const demoMenu = [
   ...[1, 100, 101, 104, 106].map((id) => ({ roleId: 3, menuId: id })),
   ...[1, 200, 201, 202].map((id) => ({ roleId: 5, menuId: id })),
 ];
-export const ROLE_MENU = [...superMenu, ...demoMenu];
+export const ROLE_MENU: RoleMenu[] = [...superMenu, ...demoMenu];
 
 // 演示：auditor（CUSTOM）自定义部门＝产品中心(3)＋职能中心(4)
-export const ROLE_DEPTS = [{ roleId: 5, deptId: 3 }, { roleId: 5, deptId: 4 }];
+export const ROLE_DEPTS: RoleDept[] = [{ roleId: 5, deptId: 3 }, { roleId: 5, deptId: 4 }];
 
-export const DICT_TYPES = [
+export const DICT_TYPES: DictType[] = [
   { id: 1, name: '用户性别', type: 'sys_user_sex', status: 1 },
   { id: 2, name: '系统开关', type: 'sys_normal_disable', status: 1 },
   { id: 3, name: '是否', type: 'sys_yes_no', status: 1 },
 ];
-export const DICT_DATA = [
+export const DICT_DATA: DictData[] = [
   { id: 1, type: 'sys_user_sex', label: '男', value: '0', sort: 1, status: 1, tone: 'info', isDefault: 1 },
   { id: 2, type: 'sys_user_sex', label: '女', value: '1', sort: 2, status: 1, tone: 'purple', isDefault: 0 },
   { id: 3, type: 'sys_user_sex', label: '未知', value: '2', sort: 3, status: 1, tone: 'neutral', isDefault: 0 },
@@ -105,7 +106,7 @@ export const DICT_DATA = [
   { id: 6, type: 'sys_yes_no', label: '是', value: 'Y', sort: 1, status: 1, tone: 'ok', isDefault: 1 },
   { id: 7, type: 'sys_yes_no', label: '否', value: 'N', sort: 2, status: 1, tone: 'neutral', isDefault: 0 },
 ];
-export const CONFIGS = [
+export const CONFIGS: Config[] = [
   { id: 1, name: '用户管理-账号初始密码', key: 'sys.user.initPassword', value: 'Yy@123456', type: 'Y', builtin: 1 },
   { id: 2, name: '账号自助-验证码开关', key: 'sys.account.captchaEnabled', value: 'true', type: 'Y', builtin: 1 },
   { id: 3, name: '主框架-默认外观', key: 'sys.index.appearance', value: 'light', type: 'N', builtin: 0 },
@@ -113,13 +114,13 @@ export const CONFIGS = [
 ];
 
 /* ── 代码生成器：模拟 information_schema 库表（演示用，替代真实数据库元数据）── */
-export const GEN_DB_TABLES = [
+export const GEN_DB_TABLES: GenDbTable[] = [
   { tableName: 'biz_product', tableComment: '产品表' },
   { tableName: 'biz_order', tableComment: '订单表' },
   { tableName: 'biz_customer', tableComment: '客户表' },
   { tableName: 'sys_notice', tableComment: '通知公告表' },
 ];
-export const GEN_DB_COLUMNS = {
+export const GEN_DB_COLUMNS: Record<string, GenDbColumn[]> = {
   biz_product: [
     { columnName: 'id', dataType: 'bigint', columnComment: '产品ID', nullable: 'NO', sort: 1 },
     { columnName: 'product_name', dataType: 'varchar', columnComment: '产品名称', nullable: 'NO', sort: 2 },
@@ -155,23 +156,24 @@ export const GEN_DB_COLUMNS = {
 };
 
 /* ── 日志种子：相对当前时刻生成，保证演示随时打开都有近 30 天数据 ── */
-const pad = (n) => String(n).padStart(2, '0');
-function fmt(ms) {
+const pad = (n: number): string => String(n).padStart(2, '0');
+function fmt(ms: number): string {
   const d = new Date(ms);
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 }
-const MODULES = ['用户管理', '角色管理', '部门管理', '字典管理', '参数配置', '菜单管理'];
-const ACTIONS = ['新增', '编辑', '删除', '查询', '导出', '重置密码'];
-const METHODS = { 新增: 'POST', 编辑: 'PUT', 删除: 'DELETE', 查询: 'GET', 导出: 'GET', 重置密码: 'PUT' };
-const OPERATORS = [['admin', '平台架构部', '10.0.0.1'], ['chensy', '平台架构部', '10.0.0.2'], ['wumin', '应用开发部', '10.0.0.3']];
+const MODULES: string[] = ['用户管理', '角色管理', '部门管理', '字典管理', '参数配置', '菜单管理'];
+const ACTIONS = ['新增', '编辑', '删除', '查询', '导出', '重置密码'] as const;
+type Action = (typeof ACTIONS)[number];
+const METHODS: Record<Action, string> = { 新增: 'POST', 编辑: 'PUT', 删除: 'DELETE', 查询: 'GET', 导出: 'GET', 重置密码: 'PUT' };
+const OPERATORS: Array<[string, string, string]> = [['admin', '平台架构部', '10.0.0.1'], ['chensy', '平台架构部', '10.0.0.2'], ['wumin', '应用开发部', '10.0.0.3']];
 
 /** 生成操作/登录日志（确定性伪随机，种子固定，相对 nowMs  spread 30 天）。 */
-export function seedLogs(nowMs) {
+export function seedLogs(nowMs: number): { operLogs: OperLog[]; loginLogs: LoginLog[] } {
   let s = 42;
   const rnd = () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; };
-  const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
-  const operLogs = [];
-  const loginLogs = [];
+  const pick = <T>(arr: readonly T[]): T => arr[Math.floor(rnd() * arr.length)] ?? arr[0] as T;
+  const operLogs: OperLog[] = [];
+  const loginLogs: LoginLog[] = [];
   let oid = 1; let lid = 1;
   for (let day = 29; day >= 0; day--) {
     const dayBase = nowMs - day * 86400000;

@@ -45,4 +45,4 @@
 5. 生成物必须标明来源并可由生成器重建，不得作为独立权威。
 6. 历史文档、旧执行卡、回执和审计记录是证据，不是现行规范；被取代文档必须带状态头并指向替代 owner。
 7. 旧 15 System / 83 Layer 目录、层码、imports-map 与 software-catalog 仅作迁移兼容；新能力使用 capability manifest、公开契约、版本与 provenance。
-8. 当前门禁链：`node kaiwu.mjs check`（L1）、`node kaiwu.mjs verify --full`（L3）、`npm run typecheck`、`node platform/tools/check-docs.mjs`。存量 15/83 层门禁位于 `platform/governance/archive/` 与 `archive/legacy-platform/`，作为迁移参考保留，不再作为默认阻断项。
+8. 当前门禁链：`node kaiwu.ts check`（L1）、`node kaiwu.ts verify --full`（L3）、`npm run typecheck`、`node platform/tools/check-docs.ts`。存量 15/83 层门禁位于 `platform/governance/archive/` 与 `archive/legacy-platform/`，作为迁移参考保留，不再作为默认阻断项。

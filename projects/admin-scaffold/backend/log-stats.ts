@@ -5,8 +5,61 @@
  * 日志时间格式 'yyyy-MM-dd HH:mm:ss'，按 UTC 解析为 epoch 秒以保证跨环境逐字节一致。
  */
 
+import type { LoginLog, OperLog } from './types.d.ts';
+
+export interface LogQuery {
+  keyword?: unknown;
+  result?: unknown;
+  status?: unknown;
+}
+
+export interface TimeWindow {
+  range: '24h' | '7d' | '30d';
+  hourly: boolean;
+  since: number;
+  now: number;
+}
+
+export interface SeriesPoint {
+  label: string;
+  total: number;
+  failed: number;
+}
+
+export interface HeatCell {
+  dow: number;
+  hour: number;
+  total: number;
+  failed: number;
+}
+
+export interface HeatAnomaly {
+  kind: string;
+  key: string;
+  failed: number;
+  total: number;
+  spread: number;
+  firstTime: string;
+  lastTime: string;
+}
+
+export interface TimelineBlock {
+  startSec: number;
+  endSec: number;
+  count: number;
+  failed: number;
+  maxCost: number;
+  ids: number[];
+}
+
+export interface TimelineLane {
+  module: string;
+  count: number;
+  blocks: TimelineBlock[];
+}
+
 /* ── 时间工具（纯，UTC）── */
-function daysFromCivil(y, m, d) {
+function daysFromCivil(y: number, m: number, d: number): number {
   y -= m <= 2 ? 1 : 0;
   const era = Math.floor(y / 400);
   const yoe = y - era * 400;
@@ -15,14 +68,14 @@ function daysFromCivil(y, m, d) {
   return era * 146097 + doe - 719468;
 }
 /** 'yyyy-MM-dd HH:mm:ss' → epoch 秒（UTC）。 */
-export function parseTime(s) {
+export function parseTime(s: unknown): number {
   const m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/);
   if (!m) return 0;
   const [, y, mo, d, h, mi, se] = m.map(Number);
-  return daysFromCivil(y, mo, d) * 86400 + h * 3600 + mi * 60 + se;
+  return daysFromCivil(y ?? 0, mo ?? 1, d ?? 1) * 86400 + (h ?? 0) * 3600 + (mi ?? 0) * 60 + (se ?? 0);
 }
-const pad = (n) => String(n).padStart(2, '0');
-function fmtTime(sec) {
+const pad = (n: number): string => String(n).padStart(2, '0');
+function fmtTime(sec: number): string {
   const days = Math.floor(sec / 86400);
   let rem = sec - days * 86400;
   const h = Math.floor(rem / 3600); rem -= h * 3600;
@@ -39,13 +92,13 @@ function fmtTime(sec) {
   const yy = y + (mo <= 2 ? 1 : 0);
   return `${yy}-${pad(mo)}-${pad(d)} ${pad(h)}:${pad(mi)}:${pad(se)}`;
 }
-const dayStart = (sec) => Math.floor(sec / 86400) * 86400;
-const hourLabel = (sec) => `${pad(Math.floor((sec % 86400) / 3600))}:00`;
-const dayLabel = (sec) => fmtTime(sec).slice(5, 10);
+const dayStart = (sec: number): number => Math.floor(sec / 86400) * 86400;
+const hourLabel = (sec: number): string => `${pad(Math.floor((sec % 86400) / 3600))}:00`;
+const dayLabel = (sec: number): string => fmtTime(sec).slice(5, 10);
 
 /* ── 过滤 ── */
-const like = (v, kw) => String(v ?? '').toLowerCase().includes(kw);
-export function filterOperLogs(logs, { keyword, result } = {}) {
+const like = (v: unknown, kw: string): boolean => String(v ?? '').toLowerCase().includes(kw);
+export function filterOperLogs(logs: readonly OperLog[], { keyword, result }: LogQuery = {}): OperLog[] {
   const kw = String(keyword ?? '').trim().toLowerCase();
   return logs.filter((l) => {
     if (result != null && result !== '' && Number(l.result) !== Number(result)) return false;
@@ -53,7 +106,7 @@ export function filterOperLogs(logs, { keyword, result } = {}) {
     return like(l.module, kw) || like(l.action, kw) || like(l.operName, kw) || like(l.requestUrl, kw) || like(l.ip, kw);
   }).sort((a, b) => parseTime(b.operTime) - parseTime(a.operTime) || b.id - a.id);
 }
-export function filterLoginLogs(logs, { keyword, status } = {}) {
+export function filterLoginLogs(logs: readonly LoginLog[], { keyword, status }: LogQuery = {}): LoginLog[] {
   const kw = String(keyword ?? '').trim().toLowerCase();
   return logs.filter((l) => {
     if (status != null && status !== '' && Number(l.status) !== Number(status)) return false;
@@ -63,15 +116,15 @@ export function filterLoginLogs(logs, { keyword, status } = {}) {
 }
 
 /* ── 窗口与趋势 ── */
-function windowOf(range, nowSec) {
-  const r = range === '7d' || range === '30d' ? range : '24h';
+function windowOf(range: unknown, nowSec: number): TimeWindow {
+  const r: TimeWindow['range'] = range === '7d' || range === '30d' ? range : '24h';
   const hourly = r === '24h';
   const spanSec = r === '24h' ? 86400 : r === '7d' ? 7 * 86400 : 30 * 86400;
   const since = hourly ? nowSec - spanSec : dayStart(nowSec) - (spanSec - 86400);
   return { range: r, hourly, since, now: nowSec };
 }
-function series(win, points, valueOf) {
-  const buckets = [];
+function series<P extends { time: string }>(win: TimeWindow, points: readonly P[], valueOf: (p: P) => number): SeriesPoint[] {
+  const buckets: Array<{ label: string; start: number; end: number; total: number; failed: number }> = [];
   if (win.hourly) {
     const startHour = Math.floor(win.since / 3600) * 3600;
     for (let t = startHour; t <= win.now; t += 3600) buckets.push({ label: hourLabel(t), start: t, end: t + 3600, total: 0, failed: 0 });
@@ -88,9 +141,9 @@ function series(win, points, valueOf) {
   }
   return buckets.map(({ label, total, failed }) => ({ label, total, failed }));
 }
-const successRate = (total, failed) => (total === 0 ? 100 : Math.round(((total - failed) / total) * 1000) / 10);
+const successRate = (total: number, failed: number): number => (total === 0 ? 100 : Math.round(((total - failed) / total) * 1000) / 10);
 
-export function operStats(logs, { range, now } = {}) {
+export function operStats(logs: readonly OperLog[], { range, now }: { range?: unknown; now?: unknown } = {}) {
   const nowSec = parseTime(now);
   const win = windowOf(range, nowSec);
   const inWin = logs.filter((l) => { const s = parseTime(l.operTime); return s >= win.since && s <= win.now; });
@@ -98,7 +151,7 @@ export function operStats(logs, { range, now } = {}) {
   const failed = inWin.filter((l) => Number(l.result) === 0).length;
   const costs = inWin.map((l) => Number(l.cost) || 0).filter((c) => c > 0).sort((a, b) => a - b);
   const avgCost = costs.length ? Math.round(costs.reduce((a, b) => a + b, 0) / costs.length) : 0;
-  const p95Cost = costs.length ? costs[Math.min(costs.length - 1, Math.ceil(costs.length * 0.95) - 1)] : 0;
+  const p95Cost = costs.length ? (costs[Math.min(costs.length - 1, Math.ceil(costs.length * 0.95) - 1)] ?? 0) : 0;
   const activeUsers = new Set(inWin.map((l) => l.operName).filter(Boolean)).size;
   return {
     range: win.range, total, failed, successRate: successRate(total, failed), avgCost, p95Cost, activeUsers,
@@ -106,7 +159,7 @@ export function operStats(logs, { range, now } = {}) {
   };
 }
 
-export function loginStats(logs, { range, now } = {}) {
+export function loginStats(logs: readonly LoginLog[], { range, now }: { range?: unknown; now?: unknown } = {}) {
   const nowSec = parseTime(now);
   const win = windowOf(range, nowSec);
   const inWin = logs.filter((l) => { const s = parseTime(l.loginTime); return s >= win.since && s <= win.now; });
@@ -121,28 +174,29 @@ export function loginStats(logs, { range, now } = {}) {
 }
 
 export const DEFAULT_ALERT_THRESHOLD = 5;
-export function loginHeatmap(logs, { days, now, threshold } = {}) {
+export function loginHeatmap(logs: readonly LoginLog[], { days, now, threshold }: { days?: unknown; now?: unknown; threshold?: unknown } = {}) {
   const span = Number(days) >= 30 ? 30 : 7;
   const nowSec = parseTime(now);
   const since = dayStart(nowSec) - (span - 1) * 86400;
   const th = Math.max(1, Number(threshold) || DEFAULT_ALERT_THRESHOLD);
   const inWin = logs.filter((l) => { const s = parseTime(l.loginTime); return s >= since && s <= nowSec; });
-  const cellMap = new Map();
+  const cellMap = new Map<string, HeatCell>();
   for (const l of inWin) {
     const s = parseTime(l.loginTime);
     const dow = Math.floor(s / 86400 + 4) % 7; // 1970-01-01 是星期四(4)；0=周日
     const hour = Math.floor((s % 86400) / 3600);
     const key = `${dow}-${hour}`;
-    const c = cellMap.get(key) || { dow, hour, total: 0, failed: 0 };
+    const c: HeatCell = cellMap.get(key) || { dow, hour, total: 0, failed: 0 };
     c.total += 1; if (Number(l.status) === 0) c.failed += 1;
     cellMap.set(key, c);
   }
   const cells = [...cellMap.values()].sort((a, b) => a.dow - b.dow || a.hour - b.hour);
-  const anomaly = (kind, keyFn) => {
-    const g = new Map();
+  interface AnomalyAcc { kind: string; key: string; failed: number; total: number; users: Set<string>; first: number | null; last: number | null }
+  const anomaly = (kind: string, keyFn: (l: LoginLog) => string | null | undefined): HeatAnomaly[] => {
+    const g = new Map<string, AnomalyAcc>();
     for (const l of inWin) {
       const key = keyFn(l); if (!key) continue;
-      const a = g.get(key) || { kind, key, failed: 0, total: 0, users: new Set(), first: null, last: null };
+      const a: AnomalyAcc = g.get(key) || { kind, key, failed: 0, total: 0, users: new Set<string>(), first: null, last: null };
       a.total += 1; if (Number(l.status) === 0) a.failed += 1;
       if (l.username) a.users.add(l.username);
       const s = parseTime(l.loginTime);
@@ -152,7 +206,7 @@ export function loginHeatmap(logs, { days, now, threshold } = {}) {
     }
     return [...g.values()].filter((a) => a.failed >= th).map((a) => ({
       kind: a.kind, key: a.key, failed: a.failed, total: a.total, spread: a.users.size,
-      firstTime: fmtTime(a.first), lastTime: fmtTime(a.last),
+      firstTime: fmtTime(a.first ?? 0), lastTime: fmtTime(a.last ?? 0),
     }));
   };
   const anomalies = [...anomaly('ip', (l) => l.ip), ...anomaly('user', (l) => l.username)].sort((a, b) => b.failed - a.failed);
@@ -161,22 +215,23 @@ export function loginHeatmap(logs, { days, now, threshold } = {}) {
 
 export const MERGE_GAP_SECONDS = 15 * 60;
 export const BLOCK_ID_LIMIT = 50;
-export function operTimeline(logs, { date, now } = {}) {
+export function operTimeline(logs: readonly OperLog[], { date, now }: { date?: unknown; now?: unknown } = {}) {
   const nowSec = parseTime(now);
   const day = date ? parseTime(`${date} 00:00:00`) : dayStart(nowSec);
   const dayEnd = day + 86400;
   const points = logs.filter((l) => { const s = parseTime(l.operTime); return s >= day && s < dayEnd; })
     .map((l) => ({ ...l, sec: parseTime(l.operTime) - day }))
     .sort((a, b) => a.sec - b.sec || a.id - b.id);
-  const lanes = new Map();
-  const open = new Map();
+  const lanes = new Map<string, TimelineBlock[]>();
+  const open = new Map<string, TimelineBlock>();
   for (const p of points) {
     const module = String(p.module);
     let block = open.get(module);
     if (!block || p.sec - block.endSec > MERGE_GAP_SECONDS) {
       block = { startSec: p.sec, endSec: p.sec, count: 0, failed: 0, maxCost: 0, ids: [] };
-      if (!lanes.has(module)) lanes.set(module, []);
-      lanes.get(module).push(block);
+      let lane = lanes.get(module);
+      if (!lane) { lane = []; lanes.set(module, lane); }
+      lane.push(block);
       open.set(module, block);
     }
     block.endSec = p.sec;

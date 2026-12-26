@@ -30,7 +30,7 @@ ADR-0072 把 Node 26 Active LTS 定为新 Node 工具和独立 Node 产品的默
 - 平台治理标准、模板说明、根指令与 CI 注释必须区分「开发工具链依赖」与「产品运行时依赖」。
 - 平台能力包需在 manifest/README 中说明支持的运行环境（浏览器 / Node / 通用）。
 - 现有 Node 参考项目（`projects/`、`templates/standalone`、`examples/`）保留为 Node 目标示例，不作为其他运行时产品的强制基线。
-- 现有基于 Node 的平台工具（`platform/tools/*.mjs`、`kaiwu.mjs`）继续作为开发工具链使用，不要求迁移为其他运行时。
+- 现有基于 Node 的平台工具（`platform/tools/*.mjs`、`kaiwu.ts`）继续作为开发工具链使用，不要求迁移为其他运行时。
 
 ## 验收
 

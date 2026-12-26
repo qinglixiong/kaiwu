@@ -1,6 +1,7 @@
-/** 驾驶舱种子数据（从原 server.mjs 与原 shared/data 内化，零平台依赖）。 */
+/** 驾驶舱种子数据（从原 server.ts 与原 shared/data 内化，零平台依赖）。 */
 import { createHash } from 'node:crypto';
 import SEED from '../data/seed.json' with { type: 'json' };
+import type { CockpitDatabase } from './types.d.ts';
 
 function hash(password: string): string {
   // 固定演示盐值，保证种子可复现；口令仅用于本地演示
@@ -8,7 +9,7 @@ function hash(password: string): string {
   return `${salt}:${createHash('sha256').update(`${salt}:${password}`).digest('hex')}`;
 }
 
-export function seedDatabase() {
+export function seedDatabase(): CockpitDatabase {
   return {
     projects: [
       { id: 'p-cockpit', name: '驾驶舱', code: 'COCKPIT', owner: '产品组', status: '进行中', progress: 65, summary: '分层底座的主控台：项目、台账、交付物与系统管理。', repo: 'projects/cockpit' },
@@ -29,7 +30,7 @@ export function seedDatabase() {
       { id: 'l-5', date: '2026-12-15', projectId: 'p-admin', categoryId: 'c-buy', direction: '支出', amount: 890, title: '脚手架授权采购', note: '' },
     ],
     artifacts: [
-      { id: 'a-1', name: '统一装配运行时', projectId: 'p-cockpit', version: 'v0.1.0', kind: '交付包', status: '已发布', path: 'output/cockpit', note: 'node server.mjs 一条命令运行' },
+      { id: 'a-1', name: '统一装配运行时', projectId: 'p-cockpit', version: 'v0.1.0', kind: '交付包', status: '已发布', path: 'output/cockpit', note: 'node server.ts 一条命令运行' },
       { id: 'a-2', name: '设计资产快照', projectId: 'p-cockpit', version: 'v0.1.0', kind: '设计', status: '已完成', path: 'archive/legacy-platform/design-system/A10_design_system', note: '令牌/主题/图标/外观套' },
       { id: 'a-3', name: '商城前台页面', projectId: 'p-storefront', version: 'v0.1.0', kind: '页面', status: '草稿', path: 'projects/storefront', note: '商品目录 + 订单列表' },
       { id: 'a-4', name: '后台能力清单', projectId: 'p-admin', version: 'v0.1.0', kind: '项目', status: '已完成', path: 'projects/admin-scaffold', note: '标准项目结构（独立界面）' },

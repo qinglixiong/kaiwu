@@ -118,7 +118,7 @@
       "kind": "交付包",
       "status": "已发布",
       "path": "output/cockpit",
-      "note": "node server.mjs 一条命令运行"
+      "note": "node server.ts 一条命令运行"
     },
     {
       "id": "a-2",
@@ -2755,7 +2755,7 @@
                 },
                 {
                   "t": "code",
-                  "text": "kaiwu-audit-fix/（当前仓库真实落点）\n├─ AGENTS.md                                                  仓库入口：固定加载顺序与改动纪律\n├─ README.md                                                  项目说明\n├─ 装配配置文件                                            唯一开关：项目入口与开发剖面\n├─ projects/cockpit/server.mjs                                驾驶舱服务端（动作 / RPC / 种子数据）\n├─ projects/cockpit/shared/data/help-topics.json              帮助内容（本文件）\n├─ projects/cockpit/shared/ui/kit.mjs                         UI 套件\n├─ projects/cockpit/shared/ui/help-view.mjs                   帮助视图\n├─ projects/cockpit/modules/business/                         业务模块（page.json + view.mjs）\n├─ projects/cockpit/modules/manage/                           管理模块\n├─ projects/cockpit/tests/cockpit.test.mjs                    驾驶舱回归测试\n├─ projects/cockpit/tests/help.test.mjs                        帮助一致性测试\n├─ platform/host/C05_composition_root/src/app/server.mjs  骨架装配根\n└─ platform/governance/J03_rules/门禁/检查帮助.mjs         帮助一致性门禁（R-HELP-01）"
+                  "text": "kaiwu-audit-fix/（当前仓库真实落点）\n├─ AGENTS.md                                                  仓库入口：固定加载顺序与改动纪律\n├─ README.md                                                  项目说明\n├─ 装配配置文件                                            唯一开关：项目入口与开发剖面\n├─ projects/cockpit/server.ts                                驾驶舱服务端（动作 / RPC / 种子数据）\n├─ projects/cockpit/shared/data/help-topics.json              帮助内容（本文件）\n├─ projects/cockpit/shared/ui/kit.mjs                         UI 套件\n├─ projects/cockpit/shared/ui/help-view.mjs                   帮助视图\n├─ projects/cockpit/modules/business/                         业务模块（page.json + view.mjs）\n├─ projects/cockpit/modules/manage/                           管理模块\n├─ projects/cockpit/tests/cockpit.test.ts                    驾驶舱回归测试\n├─ projects/cockpit/tests/help.test.ts                        帮助一致性测试\n├─ platform/host/C05_composition_root/src/app/server.ts  骨架装配根\n└─ platform/governance/J03_rules/门禁/检查帮助.mjs         帮助一致性门禁（R-HELP-01）"
                 },
                 {
                   "t": "h",
@@ -3144,8 +3144,8 @@
                 {
                   "t": "ol",
                   "items": [
-                    "在 projects/cockpit/server.mjs 写服务方法；纯规则下沉到 platform/resource-engine/ 纯函数；补测试。",
-                    "在 projects/cockpit/server.mjs 的 DASHBOARD_API_CATALOG 加 { name, method, auth, description }，并在 DASHBOARD_ACTIONS 加同名处理器 { level, run }；名字必须两边一致。",
+                    "在 projects/cockpit/server.ts 写服务方法；纯规则下沉到 platform/resource-engine/ 纯函数；补测试。",
+                    "在 projects/cockpit/server.ts 的 DASHBOARD_API_CATALOG 加 { name, method, auth, description }，并在 DASHBOARD_ACTIONS 加同名处理器 { level, run }；名字必须两边一致。",
                     "页面直调时把方法名加入 DASHBOARD_RPC_METHODS，并在前端 DashboardService 补同名封装；不改壳代码，组合根经生成物直达项目服务。",
                     "跑 npm run check；公开目录接口 list 会自动列出新动作。"
                   ]
@@ -3182,7 +3182,7 @@
                 {
                   "t": "ol",
                   "items": [
-                    "在 projects/cockpit/server.mjs 的 PERMISSIONS 加 { key, label, group }，key 用 资源.动作（如 services.manage、ledger.write）；在 platform/host/C05_composition_root/src/app/server.mjs 为新动作声明 { permission, audit }（rpc 方法进 RPC_METHOD_ACCESS，壳动作进 SHELL_ACTION_ACCESS）。",
+                    "在 projects/cockpit/server.ts 的 PERMISSIONS 加 { key, label, group }，key 用 资源.动作（如 services.manage、ledger.write）；在 platform/host/C05_composition_root/src/app/server.ts 为新动作声明 { permission, audit }（rpc 方法进 RPC_METHOD_ACCESS，壳动作进 SHELL_ACTION_ACCESS）。",
                     "内置角色：admin 为 * 全权限不可改；member 业务面读写；viewer 业务面只读。自定义角色由管理员勾选，内置角色不可删、在用角色不可删、至少保留一个管理员。",
                     "壳在动作执行前统一调用 decide(policy, subject, context)（@platform/iam/D09_policy/）：通道分 public / credential（运行面凭证）/ session / self / any；权限点、条件（角色、IP、时段、二次验证、资源归属）、deny 与审计义务都在同一出口；会话首登未改密除\"本人动作\"外一律拒绝，服务凭证不能进管理面；缺策略直接拒绝。",
                     "新增权限点后检查内置 member/viewer 是否应包含；写动作由壳统一记录成功/失败/拒绝审计（字段含 requestId、actor、project、target、outcome、permission、reason、policy 版本），敏感读（取密钥明文、审计列表）也记成功，metadata 自动脱敏。",
@@ -3243,7 +3243,7 @@
                 },
                 {
                   "t": "code",
-                  "text": "kaiwu/\n├─ projects/cockpit/\n│  ├─ platform/resource-engine/                 ← 实体类型（表字段编译期校验）\n│  ├─ projects/cockpit/shared/data/\n│  │  ├─ tables/<业务域>/<表名>.table.ts     ← 主改这里：一表一声明（列/索引/JSON 转换）\n│  │  ├─ migrations/<id>.ts                  ← 按需新增：回填、拆行、删列、改类型\n│  │  ├─ queries/<业务>.ts                   ← 读路径：条件/排序/分页/统计的 QuerySpec\n│  │  ├─ tables.generated.ts                 ← 生成物：表与迁移汇总、指纹、校验和（禁手改）\n│  │  ├─ registry.ts                         ← 固定：集合名 → DataSource 适配配置\n│  │  └─ ensure-schema.ts                    ← 固定：启动同步（声明式加法 + 版本化迁移）\n│  ├─ projects/cockpit/server.mjs                 ← 对外可读写时：声明 source(集合名)\n│  └─ projects/cockpit/tests/cockpit.test.mjs              ← 守装配与表登记一致、禁止别处手写 DDL\n└─ platform/data/E04_persistence/    ← 通用 defineTable / syncTableSchemas / runSchemaMigrations（一般不改）"
+                  "text": "kaiwu/\n├─ projects/cockpit/\n│  ├─ platform/resource-engine/                 ← 实体类型（表字段编译期校验）\n│  ├─ projects/cockpit/shared/data/\n│  │  ├─ tables/<业务域>/<表名>.table.ts     ← 主改这里：一表一声明（列/索引/JSON 转换）\n│  │  ├─ migrations/<id>.ts                  ← 按需新增：回填、拆行、删列、改类型\n│  │  ├─ queries/<业务>.ts                   ← 读路径：条件/排序/分页/统计的 QuerySpec\n│  │  ├─ tables.generated.ts                 ← 生成物：表与迁移汇总、指纹、校验和（禁手改）\n│  │  ├─ registry.ts                         ← 固定：集合名 → DataSource 适配配置\n│  │  └─ ensure-schema.ts                    ← 固定：启动同步（声明式加法 + 版本化迁移）\n│  ├─ projects/cockpit/server.ts                 ← 对外可读写时：声明 source(集合名)\n│  └─ projects/cockpit/tests/cockpit.test.ts              ← 守装配与表登记一致、禁止别处手写 DDL\n└─ platform/data/E04_persistence/    ← 通用 defineTable / syncTableSchemas / runSchemaMigrations（一般不改）"
                 },
                 {
                   "t": "h",
@@ -3264,7 +3264,7 @@
                     "在 projects/cockpit/shared/data/<业务域>/<表名>.table.ts 用 defineTable<实体类型>({...}) 声明表名、集合名、列映射、索引；壳自管表可省略 collection。",
                     "只新增表或加可空列：声明式同步会自动建表/补列，不用写迁移；凡回填、拆行、改名、删列、改类型、加约束，在 projects/cockpit/shared/data/<时间序号>-<说明>.ts 新增迁移。历史迁移已发布不可改，改了校验和会报错。",
                     "运行 npm run gen 刷新表登记，再跑 npm run check。",
-                    "若需通过 DataSource 读写，在 projects/cockpit/server.mjs 声明 source('集合名')；未登记关系表的集合必须列入 projects/cockpit/tests/cockpit.test.mjs 的 KV 兜底清单，否则测试失败。",
+                    "若需通过 DataSource 读写，在 projects/cockpit/server.ts 声明 source('集合名')；未登记关系表的集合必须列入 projects/cockpit/tests/cockpit.test.ts 的 KV 兜底清单，否则测试失败。",
                     "补测试（新库完整建表、旧库增量同步、迁移幂等或回滚）；同步更新数据契约与帮助文档。"
                   ]
                 },
@@ -3312,7 +3312,7 @@
                   "items": [
                     "领域类型放 platform/resource-engine/（纯类型/纯函数）；字段变化同步表声明、业务用例、数据契约与前端。",
                     "在 projects/cockpit/shared/data/<业务域>/<表名>.table.ts 声明该表，跑 npm run gen 自动进入登记；不在装配里手抄 schema。",
-                    "在 projects/cockpit/server.mjs 为集合声明 source('集合名')；集合名对应表声明的 collection（物理表名可以不同）。",
+                    "在 projects/cockpit/server.ts 为集合声明 source('集合名')；集合名对应表声明的 collection（物理表名可以不同）。",
                     "页面与处理器不直接碰数据库连接；驱动与 SDK 只住 platform/integration/；项目不 import 后端适配器与部署目标。",
                     "旧集合仍走 KV 兜底时，新真表要同时处理读取兼容与迁移，完整迁移后再切读写；KV 兜底清单是显式台账，不允许悄悄兜底。"
                   ]
@@ -3396,7 +3396,7 @@
                 },
                 {
                   "t": "code",
-                  "text": "platform/resource-engine/D06_invariant/         ← 幂等键规则：指纹规范化、重放/409/422 判定、TTL\nplatform/resource-engine/D06_invariant/         ← 版本规则：初始版本、自增、比较写、ConflictError(409)\nprojects/cockpit/server.mjs ← 壳落地：SQL 表抢锁 / KV 兜底，挂在分发器上\n幂等记录表声明 ← 幂等记录表"
+                  "text": "platform/resource-engine/D06_invariant/         ← 幂等键规则：指纹规范化、重放/409/422 判定、TTL\nplatform/resource-engine/D06_invariant/         ← 版本规则：初始版本、自增、比较写、ConflictError(409)\nprojects/cockpit/server.ts ← 壳落地：SQL 表抢锁 / KV 兜底，挂在分发器上\n幂等记录表声明 ← 幂等记录表"
                 },
                 {
                   "t": "h",
@@ -3487,7 +3487,7 @@
                   "t": "ol",
                   "items": [
                     "在 platform/delivery/<目标>/ 写运行时入口、HTTP 胶水与产物打包；当前有 full-server、hotbox、static、edge。",
-                    "目标声明提供什么能力（存储、网络、运行时），项目声明需要什么；能力契约在 platform/host/C05_composition_root/src/app/server.mjs，构建期不匹配直接报错。",
+                    "目标声明提供什么能力（存储、网络、运行时），项目声明需要什么；能力契约在 platform/host/C05_composition_root/src/app/server.ts，构建期不匹配直接报错。",
                     "项目源码零引用部署目标；壳通过生成物认识项目，换项目只改 装配配置文件 的 apps 与 deploy.target。",
                     "补齐该目标的平台硬约束文档、本地模拟与冒烟脚本，再在 装配配置文件 启用。"
                   ]
@@ -3590,7 +3590,7 @@
                 },
                 {
                   "t": "code",
-                  "text": "性能关注点（当前仓落点）\n├─ 前端 UI：projects/cockpit/shared/ui/kit.mjs、projects/cockpit/shared/ui/help-view.mjs（零依赖 ESM，按需渲染）\n├─ 项目服务端：projects/cockpit/server.mjs（动作 / RPC / 种子数据，帮助内容短缓存）\n├─ 骨架装配：platform/host/C05_composition_root/src/app/server.mjs\n├─ 缓存与持久化：platform/data/E03_cache/、platform/data/E04_persistence/\n├─ 边缘与认证：platform/integration/、platform/iam/F04_auth/\n├─ 回归测试：projects/cockpit/tests/cockpit.test.mjs、projects/cockpit/tests/help.test.mjs\n└─ 统一门禁：platform/quality/J06_scripts/脚本/检查全部.mjs"
+                  "text": "性能关注点（当前仓落点）\n├─ 前端 UI：projects/cockpit/shared/ui/kit.mjs、projects/cockpit/shared/ui/help-view.mjs（零依赖 ESM，按需渲染）\n├─ 项目服务端：projects/cockpit/server.ts（动作 / RPC / 种子数据，帮助内容短缓存）\n├─ 骨架装配：platform/host/C05_composition_root/src/app/server.ts\n├─ 缓存与持久化：platform/data/E03_cache/、platform/data/E04_persistence/\n├─ 边缘与认证：platform/integration/、platform/iam/F04_auth/\n├─ 回归测试：projects/cockpit/tests/cockpit.test.ts、projects/cockpit/tests/help.test.ts\n└─ 统一门禁：platform/quality/J06_scripts/脚本/检查全部.mjs"
                 },
                 {
                   "t": "h",
@@ -4581,7 +4581,7 @@
                 },
                 {
                   "t": "code",
-                  "text": "帮助与门禁一致性（当前仓落点）\n├─ 帮助数据：projects/cockpit/shared/data/help-topics.json（scope + topics + updatedAt）\n├─ 帮助页面：projects/cockpit/modules/business/help/pages/<scope>/page.json\n├─ 帮助视图：projects/cockpit/shared/ui/help-view.mjs\n├─ 一致性门禁：platform/governance/J03_rules/门禁/检查帮助.mjs（规则 R-HELP-01）\n├─ 帮助测试：projects/cockpit/tests/help.test.mjs\n└─ 统一入口：platform/quality/J06_scripts/脚本/检查全部.mjs"
+                  "text": "帮助与门禁一致性（当前仓落点）\n├─ 帮助数据：projects/cockpit/shared/data/help-topics.json（scope + topics + updatedAt）\n├─ 帮助页面：projects/cockpit/modules/business/help/pages/<scope>/page.json\n├─ 帮助视图：projects/cockpit/shared/ui/help-view.mjs\n├─ 一致性门禁：platform/governance/J03_rules/门禁/检查帮助.mjs（规则 R-HELP-01）\n├─ 帮助测试：projects/cockpit/tests/help.test.ts\n└─ 统一入口：platform/quality/J06_scripts/脚本/检查全部.mjs"
                 },
                 {
                   "t": "h",

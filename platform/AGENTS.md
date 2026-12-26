@@ -9,8 +9,8 @@ Kaiwu 平台提供可移植的软件能力、契约、模板、工具与治理�
 - TypeScript-first / ESM-first / Contract-first；TypeScript 不是运行时。
 - 运行时中立（ADR-0073）：平台核心不强制 Node.js 生产运行时；Node.js 作为开发工具链依赖单独记录；运行时特有能力通过 Adapter 隔离。
 - Headless + Ports & Adapters：Domain 不依赖框架/存储/SDK；Application 通过 Ports 使用外部能力；Adapter 实现 Ports；Composition Root 只装配不承载业务规则。
-- 能力资产：`platform/{frontend,backend,public}/<kind>/<capability>/` 一能力一包，含 `manifest.json`、`contract.d.ts`、`version.json`、`tests/` 与 README；通过 `platform/tools/copy-asset.mjs` 安装/升级/卸载并记录 provenance。
-- 独立产品：`platform/tools/create-product.mjs` + `templates/standalone`（Node 服务模板，其他运行时另选/扩展模板）；输出必须在平台仓库之外。
+- 能力资产：`platform/{frontend,backend,public}/<kind>/<capability>/` 一能力一包，含 `manifest.json`、`contract.d.ts`、`version.json`、`tests/` 与 README；通过 `platform/tools/copy-asset.ts` 安装/升级/卸载并记录 provenance。
+- 独立产品：`platform/tools/create-product.ts` + `templates/standalone`（Node 服务模板，其他运行时另选/扩展模板）；输出必须在平台仓库之外。
 
 ## 治理入口
 
@@ -40,14 +40,14 @@ Kaiwu 平台提供可移植的软件能力、契约、模板、工具与治理�
 ```bash
 npm install              # 安装锁定的开发工具链依赖（TypeScript）
 npm run typecheck        # 显式类型检查
-node kaiwu.mjs check     # L1 默认局部检查
-node kaiwu.mjs verify --full  # L3 全量（阶段性验收）
+node kaiwu.ts check          # L1 默认局部检查
+node kaiwu.ts verify --full   # L3 全量（阶段性验收）
 npm run check:docs       # 文档入口与链接
 ```
 
 ## 纪律
 
-- 新增第一方长期维护代码使用 TypeScript + ESM；`.mjs` 仅用于轻量工具入口、bootstrap、配置、生成物或兼容层，不新增业务逻辑双轨。
+- 第一方源码统一 TypeScript + ESM：平台工具、能力包、模板、参考项目与测试均直接以 `.ts` 运行（Node 原生类型剥离，Node >=22.18）；`.mjs` 仅作为构建产物（`dist/`）、第三方工具要求格式或明确兼容层存在，不新增第一方业务 `.mjs`。
 - 新能力不新增旧层码、imports-map 或旧 catalog 条目；`package.json` 不再承载 15/83 imports-map。
 - 不为了目录整齐搬迁仍被脚本/生成器/CI 消费的文件；删除前追踪真实消费者。
 - 测试与交付必须真实：不删有效断言、不伪造结果、不把模拟测试写成真实集成。

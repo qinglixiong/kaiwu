@@ -1,12 +1,14 @@
 /** 前端视图模型：菜单授权投影、数据范围标签与统计卡片，纯函数。 */
 import CONSTANTS from '../contracts/constants.json' with { type: 'json' };
+import type { ViewData } from './types.d.ts';
 
 export interface ViewModel {
   title: string;
   user: { id: number; username: string; nickname: string } | null;
-  nav: Array<{ id: number; label: string; name?: string; children?: Array<{ id: number; label: string; name?: string }> }>;
+  nav?: Array<{ id: number; label: string; name?: string; children?: Array<{ id: number; label: string; name?: string }> }> | undefined;
   perms: string[];
   activeTab: string;
+  data: ViewData;
   can: (perm: string) => boolean;
   banner: string | null;
   error: string | null;

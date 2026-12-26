@@ -16,11 +16,11 @@
       "entries": [],
       "parseErrors": [],
       "legacyHandlerFiles": [
-        "projects/admin-demo/server.mjs",
-        "projects/admin-scaffold/server.mjs",
-        "projects/console/server.mjs",
-        "projects/cooladmin/server.mjs",
-        "projects/crud-kit/server.mjs"
+        "projects/admin-demo/server.ts",
+        "projects/admin-scaffold/server.ts",
+        "projects/console/server.ts",
+        "projects/cooladmin/server.ts",
+        "projects/crud-kit/server.ts"
       ]
     },
     "R-SEC-02": {

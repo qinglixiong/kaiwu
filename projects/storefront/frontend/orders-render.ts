@@ -3,11 +3,10 @@
  * 表格结构/排序/分页/行选择由 Table 资产输出；业务交互通过 data-* 钩子在 app.ts 事件委托接管。
  */
 import CONSTANTS from '../contracts/constants.json' with { type: 'json' };
-import type { Order } from '../contracts/types.d.ts';
 import { dateShort, money } from './orders-view-model.ts';
 import type { OrdersViewModel } from './types.d.ts';
 import { Table, renderToHtml, h, escapeHtml } from '../assets/table/src/table.ts';
-import type { TableColumn } from '../assets/table/contract.d.ts';
+import type { TableColumn } from '../assets/table/src/compute-core.ts';
 
 function layout(model: OrdersViewModel, body: string): string {
   const user = model.user
@@ -34,7 +33,27 @@ function statusOptions(current: string) {
     .map((status) => h('option', { value: status, ...(current === status ? { selected: true } : {}) }, status));
 }
 
-function statusForm(row: Order, canWrite: boolean) {
+interface OrderRow {
+  id: string;
+  orderNo: string;
+  customer: string;
+  status: string;
+  note: string;
+  createdAt: string;
+}
+
+function orderOf(raw: Record<string, unknown>): OrderRow {
+  return {
+    id: String(raw.id ?? ''),
+    orderNo: String(raw.orderNo ?? ''),
+    customer: String(raw.customer ?? ''),
+    status: String(raw.status ?? ''),
+    note: String(raw.note ?? ''),
+    createdAt: String(raw.createdAt ?? ''),
+  };
+}
+
+function statusForm(row: OrderRow, canWrite: boolean) {
   if (!canWrite) return h('span', {}, '—');
   return h('form', { class: 'inline-form', 'data-action-form': 'update-status' }, [
     h('input', { type: 'hidden', name: 'id', value: row.id }),
@@ -43,7 +62,7 @@ function statusForm(row: Order, canWrite: boolean) {
   ]);
 }
 
-function rowActions(row: Order, canWrite: boolean) {
+function rowActions(row: OrderRow, canWrite: boolean) {
   if (!canWrite) return h('span', {}, '—');
   return h('span', { class: 'right' }, [
     h('button', { type: 'button', 'data-action': 'edit-order', 'data-id': row.id }, '编辑'),
@@ -64,7 +83,7 @@ function orderColumns(): TableColumn[] {
   ];
 }
 
-function renderOrderCell(row: Order, field: string, canWrite: boolean) {
+function renderOrderCell(row: OrderRow, field: string, canWrite: boolean) {
   switch (field) {
     case 'orderNo':
       return h('span', {}, [
@@ -126,13 +145,13 @@ export function renderOrdersPage(model: OrdersViewModel): string {
   const tableState = model.tableState ?? {};
   const table = renderToHtml(Table({
     columns: orderColumns(),
-    renderCell: (raw, col) => renderOrderCell(raw as Order, col.field, model.canWrite),
+    renderCell: (raw, col) => renderOrderCell(orderOf(raw), col.field, model.canWrite),
     rows: [...model.orders] as unknown as Array<Record<string, unknown>>,
     rowKey: 'id',
     caption: '订单',
-    sorting: tableState.sorting,
-    pagination: tableState.pagination,
-    rowSelection: tableState.rowSelection,
+    ...(tableState.sorting ? { sorting: tableState.sorting } : {}),
+    ...(tableState.pagination ? { pagination: tableState.pagination } : {}),
+    ...(tableState.rowSelection ? { rowSelection: tableState.rowSelection } : {}),
     selectable: model.canWrite,
     emptyText: '暂无订单',
   }), { eventHandlers: 'omit' });

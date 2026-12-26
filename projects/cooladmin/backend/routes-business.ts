@@ -1,5 +1,5 @@
 /**
- * cooladmin · 业务数据域路由（从 server.mjs 的 handler 按内聚职责拆出）。
+ * cooladmin · 业务数据域路由（从 server.ts 的 handler 按内聚职责拆出）。
  * 覆盖：任务、字典、空间文件、数据回收站、插件、应用用户、CRUD 示例。
  * 每个处理器命中并已写出响应（含权限拒绝/校验失败）返回 true，未命中返回 false；
  * 请求级依赖经 ctx 注入（req/res/p/method/q/user/guard），共享工具与数据直接 import。
@@ -9,10 +9,11 @@ import {
   PLUGINS, APP_USERS, CRUD_DEMOS,
 } from './data.ts';
 import {
-  ok, fail, readBody, now, nextId, asIds, addLog, recycle,
+  ok, fail, readBody, assignFields, asText, now, nextId, asIds, addLog, recycle,
 } from './server-shared.ts';
+import type { RouteContext } from './types.d.ts';
 
-async function handleTaskRoutes(ctx) {
+async function handleTaskRoutes(ctx: RouteContext): Promise<boolean> {
   const { res, req, p, method, user, guard } = ctx;
   if (p === '/admin-api/task/info/list' && method === 'GET') {
     if (!guard('task:info:page')) return true;
@@ -24,7 +25,7 @@ async function handleTaskRoutes(ctx) {
     const body = await readBody(req);
     if (!body.name || !body.service) { fail(res, '名称与执行服务不能为空'); return true; }
     const id = nextId(TASKS);
-    TASKS.push({ id, name: body.name, service: body.service, taskType: Number(body.taskType ?? 0), cron: body.cron || '', every: Number(body.every || 0), status: 0, createTime: now() });
+    TASKS.push({ id, name: asText(body.name), service: asText(body.service), taskType: Number(body.taskType ?? 0), cron: asText(body.cron), every: Number(body.every || 0), status: 0, createTime: now() });
     addLog(user, p, body);
     ok(res, { id });
     return true;
@@ -34,7 +35,7 @@ async function handleTaskRoutes(ctx) {
     const body = await readBody(req);
     const t = TASKS.find((x) => x.id === Number(body.id));
     if (!t) { fail(res, '任务不存在'); return true; }
-    for (const k of ['name', 'service', 'taskType', 'cron', 'every', 'status']) if (body[k] !== undefined) t[k] = body[k];
+    assignFields(t, body, ['name', 'service', 'taskType', 'cron', 'every', 'status']);
     addLog(user, p, body);
     ok(res);
     return true;
@@ -70,7 +71,7 @@ async function handleTaskRoutes(ctx) {
   return false;
 }
 
-async function handleDictRoutes(ctx) {
+async function handleDictRoutes(ctx: RouteContext): Promise<boolean> {
   const { res, req, p, method, q, user, guard } = ctx;
   if (p === '/admin-api/dict/type/list' && method === 'GET') {
     if (!guard('dict:info:page')) return true;
@@ -83,7 +84,7 @@ async function handleDictRoutes(ctx) {
     const body = await readBody(req);
     if (!body.name || !body.key) { fail(res, '名称与键不能为空'); return true; }
     const id = nextId(DICT_TYPES);
-    DICT_TYPES.push({ id, name: body.name, key: body.key, createTime: now() });
+    DICT_TYPES.push({ id, name: asText(body.name), key: asText(body.key), createTime: now() });
     ok(res, { id });
     return true;
   }
@@ -100,7 +101,7 @@ async function handleDictRoutes(ctx) {
     const body = await readBody(req);
     if (!body.name) { fail(res, '名称不能为空'); return true; }
     const id = nextId(DICT_ITEMS);
-    DICT_ITEMS.push({ id, typeId: Number(body.typeId || 1), name: body.name, value: body.value || '', orderNum: Number(body.orderNum ?? 0), parentId: null, createTime: now() });
+    DICT_ITEMS.push({ id, typeId: Number(body.typeId || 1), name: asText(body.name), value: asText(body.value), orderNum: Number(body.orderNum ?? 0), parentId: null, createTime: now() });
     addLog(user, p, body);
     ok(res, { id });
     return true;
@@ -110,7 +111,7 @@ async function handleDictRoutes(ctx) {
     const body = await readBody(req);
     const x = DICT_ITEMS.find((i) => i.id === Number(body.id));
     if (!x) { fail(res, '字典项不存在'); return true; }
-    for (const k of ['name', 'value', 'orderNum']) if (body[k] !== undefined) x[k] = k === 'orderNum' ? Number(body[k]) : body[k];
+    assignFields(x, body, ['name', 'value', 'orderNum'], ['orderNum']);
     addLog(user, p, body);
     ok(res);
     return true;
@@ -126,7 +127,7 @@ async function handleDictRoutes(ctx) {
   return false;
 }
 
-async function handleSpaceRoutes(ctx) {
+async function handleSpaceRoutes(ctx: RouteContext): Promise<boolean> {
   const { res, req, p, method, q, user, guard } = ctx;
   if (p === '/admin-api/space/type/list' && method === 'GET') {
     if (!guard('space:info:page')) return true;
@@ -145,7 +146,7 @@ async function handleSpaceRoutes(ctx) {
     if (!guard('space:info:add')) return true;
     const body = await readBody(req);
     const id = nextId(FILES);
-    FILES.unshift({ id, spaceId: Number(body.spaceId || 1), name: body.name || `upload-${id}`, ext: (body.ext || 'JPG').toUpperCase(), size: Number(body.size || 86210), url: '', err: true, createTime: now() });
+    FILES.unshift({ id, spaceId: Number(body.spaceId || 1), name: asText(body.name) || `upload-${id}`, ext: (asText(body.ext) || 'JPG').toUpperCase(), size: Number(body.size || 86210), url: '', err: true, createTime: now() });
     addLog(user, p, body);
     ok(res, { id });
     return true;
@@ -161,7 +162,7 @@ async function handleSpaceRoutes(ctx) {
   return false;
 }
 
-async function handleRecycleRoutes(ctx) {
+async function handleRecycleRoutes(ctx: RouteContext): Promise<boolean> {
   const { res, req, p, method, user, guard } = ctx;
   if (p === '/admin-api/recycle/data/list' && method === 'GET') {
     if (!guard('recycle:data:page')) return true;
@@ -175,8 +176,8 @@ async function handleRecycleRoutes(ctx) {
     let restored = 0;
     for (const id of ids) {
       const i = RECYCLE.findIndex((x) => x.id === Number(id));
-      if (i < 0) continue;
-      const item = RECYCLE[i];
+      const item = i >= 0 ? RECYCLE[i] : undefined;
+      if (!item) continue;
       try {
         const data = JSON.parse(item.data);
         if (item.url.includes('/param/delete')) { if (!PARAMS.some((x) => x.id === data.id)) PARAMS.push({ remark: '', createTime: now(), ...data, dataType: data.dataType ?? 0 }); restored += 1; }
@@ -191,7 +192,7 @@ async function handleRecycleRoutes(ctx) {
   return false;
 }
 
-async function handlePluginRoutes(ctx) {
+async function handlePluginRoutes(ctx: RouteContext): Promise<boolean> {
   const { res, req, p, method, q, user, guard } = ctx;
   if (p === '/admin-api/helper/plugin/list' && method === 'GET') {
     if (!guard('helper:plugin:page')) return true;
@@ -217,7 +218,8 @@ async function handlePluginRoutes(ctx) {
     if (!guard('helper:plugin:delete')) return true;
     const body = await readBody(req);
     const i = PLUGINS.findIndex((x) => x.id === body.id);
-    if (i >= 0) { recycle(user, p, PLUGINS[i], body); PLUGINS.splice(i, 1); }
+    const row = i >= 0 ? PLUGINS[i] : undefined;
+    if (row) { recycle(user, p, row, body); PLUGINS.splice(i, 1); }
     addLog(user, p, body);
     ok(res);
     return true;
@@ -225,7 +227,7 @@ async function handlePluginRoutes(ctx) {
   return false;
 }
 
-async function handleAppUserRoutes(ctx) {
+async function handleAppUserRoutes(ctx: RouteContext): Promise<boolean> {
   const { res, req, p, method, q, user, guard } = ctx;
   if (p === '/admin-api/user/info/list' && method === 'GET') {
     if (!guard('user:info:page')) return true;
@@ -243,7 +245,7 @@ async function handleAppUserRoutes(ctx) {
     const body = await readBody(req);
     const u = APP_USERS.find((x) => x.id === Number(body.id));
     if (!u) { fail(res, '用户不存在'); return true; }
-    for (const k of ['nickname', 'phone', 'gender', 'status', 'loginType']) if (body[k] !== undefined) u[k] = k === 'gender' || k === 'status' ? Number(body[k]) : body[k];
+    assignFields(u, body, ['nickname', 'phone', 'gender', 'status', 'loginType'], ['gender', 'status']);
     addLog(user, p, body);
     ok(res);
     return true;
@@ -253,7 +255,8 @@ async function handleAppUserRoutes(ctx) {
     const body = await readBody(req);
     for (const id of asIds(body)) {
       const i = APP_USERS.findIndex((x) => x.id === Number(id));
-      if (i >= 0) { recycle(user, p, APP_USERS[i], { id: APP_USERS[i].id }); APP_USERS.splice(i, 1); }
+      const row = i >= 0 ? APP_USERS[i] : undefined;
+      if (row) { recycle(user, p, row, { id: row.id }); APP_USERS.splice(i, 1); }
     }
     addLog(user, p, body);
     ok(res);
@@ -262,7 +265,7 @@ async function handleAppUserRoutes(ctx) {
   return false;
 }
 
-function handleDemoRoutes(ctx) {
+function handleDemoRoutes(ctx: RouteContext): boolean {
   const { res, p, method } = ctx;
   if (p === '/admin-api/demo/crud/get' && method === 'GET') {
     ok(res, CRUD_DEMOS);
@@ -271,7 +274,7 @@ function handleDemoRoutes(ctx) {
   return false;
 }
 
-const BUSINESS_HANDLERS = [
+const BUSINESS_HANDLERS: Array<(ctx: RouteContext) => boolean | Promise<boolean>> = [
   handleTaskRoutes,
   handleDictRoutes,
   handleSpaceRoutes,
@@ -282,7 +285,7 @@ const BUSINESS_HANDLERS = [
 ];
 
 /** 分发业务数据域路由；任一处理器已响应即返回 true，全部未命中返回 false。 */
-export async function dispatchBusinessRoutes(ctx) {
+export async function dispatchBusinessRoutes(ctx: RouteContext): Promise<boolean> {
   for (const handle of BUSINESS_HANDLERS) {
     if (await handle(ctx)) return true;
   }

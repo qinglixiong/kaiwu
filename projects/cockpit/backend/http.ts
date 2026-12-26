@@ -37,6 +37,21 @@ async function readJsonBody(req: IncomingMessage): Promise<Record<string, unknow
   } catch { throw new Error('请求体不是合法 JSON'); }
 }
 
+/** 动作抛出的错误统一带 status/code；其余异常按 400 + 默认校验错误码处理。 */
+interface ActionErrorShape {
+  status?: number | undefined;
+  code?: string | undefined;
+  message?: string | undefined;
+}
+
+function toErrorShape(error: unknown): ActionErrorShape {
+  if (error instanceof Error) {
+    const extra = error as Error & { status?: number; code?: string };
+    return { status: extra.status, code: extra.code, message: extra.message };
+  }
+  return {};
+}
+
 export async function handleApi(req: IncomingMessage, res: ServerResponse, ctx: { service: import('./service.ts').CockpitService }): Promise<boolean> {
   const url = new URL(req.url ?? '/', 'http://localhost');
   const pathname = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : url.pathname;
@@ -88,7 +103,7 @@ export async function handleApi(req: IncomingMessage, res: ServerResponse, ctx: 
       return true;
     }
     const action = route.slice(1);
-    const handler = service.actions[action];
+    const handler = service.actionOf(action);
     if (!handler) {
       sendJson(res, 404, { ok: false, error: { code: ERROR_CODES.NOT_FOUND as ErrorCode, message: `未知动作：${action}` } });
       return true;
@@ -102,9 +117,10 @@ export async function handleApi(req: IncomingMessage, res: ServerResponse, ctx: 
     sendJson(res, 200, { ok: true, data: result });
     return true;
   } catch (error) {
-    const status = error?.status ?? 400;
-    const code = (error?.code in ERROR_CODES ? error.code : ERROR_CODES.VALIDATION_FAILED) as ErrorCode;
-    sendJson(res, status, { ok: false, error: { code, message: error?.message ?? '操作失败' } });
+    const shape = toErrorShape(error);
+    const status = shape.status ?? 400;
+    const code = (shape.code && shape.code in ERROR_CODES ? shape.code : ERROR_CODES.VALIDATION_FAILED) as ErrorCode;
+    sendJson(res, status, { ok: false, error: { code, message: shape.message ?? '操作失败' } });
     return true;
   }
 }

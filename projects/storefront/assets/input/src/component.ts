@@ -3,17 +3,66 @@
 //   Input({ size, type, value, placeholder, label, hint, error, disabled, readonly, invalid }, content?)
 // 只产结构 VNode：类名与 data-* 由本入口统一输出；外观在 A10 look.css，交互行为由 A02 控制器负责。
 import { h } from './runtime.ts';
+import type { VNode } from './runtime.ts';
 import { assertProps, pickEnum, pickBool, pickFn, pickDataAriaProps } from './runtime.ts';
 
-const PROPS = [
+export type InputType = 'text' | 'email' | 'password' | 'search' | 'number' | 'tel' | 'url' | 'date';
+export type InputSize = 'sm' | 'md' | 'lg';
+
+export interface InputChangeInfo {
+  value: string;
+  source?: string | undefined;
+}
+
+export interface InputBlurInfo {
+  value: string;
+  error: string | null;
+}
+
+export interface InputProps {
+  type?: InputType | undefined;
+  size?: InputSize | undefined;
+  value?: string | number | undefined;
+  placeholder?: string | undefined;
+  name?: string | undefined;
+  id?: string | undefined;
+  label?: string | undefined;
+  hint?: string | undefined;
+  error?: string | undefined;
+  disabled?: boolean | undefined;
+  readonly?: boolean | undefined;
+  invalid?: boolean | undefined;
+  required?: boolean | undefined;
+  autocomplete?: string | undefined;
+  'aria-label'?: string | undefined;
+  min?: number | string | undefined;
+  max?: number | string | undefined;
+  step?: number | string | undefined;
+  validate?: ((value: string) => string | null) | undefined;
+  onChange?: ((info: InputChangeInfo) => void) | undefined;
+  onBlur?: ((info: InputBlurInfo) => void) | undefined;
+  onCommit?: ((info: InputChangeInfo) => void) | undefined;
+  onClear?: (() => void) | undefined;
+  onKeydown?: ((event: { key?: string }) => void) | undefined;
+  [dataOrAria: `data-${string}` | `aria-${string}`]: unknown;
+}
+
+export interface InputBehaviorState {
+  value: string;
+  touched: boolean;
+  error: string | null;
+  focused: boolean;
+}
+
+const PROPS: readonly string[] = [
   'type', 'size', 'value', 'placeholder', 'name', 'id', 'label', 'hint', 'error',
   'disabled', 'readonly', 'invalid', 'required', 'autocomplete', 'aria-label', 'min', 'max', 'step',
   'onChange', 'onBlur', 'onKeydown',
 ];
-const TYPES = Object.freeze(['text', 'email', 'password', 'search', 'number', 'tel', 'url', 'date']);
-const SIZES = Object.freeze(['sm', 'md', 'lg']);
+const TYPES: readonly InputType[] = Object.freeze(['text', 'email', 'password', 'search', 'number', 'tel', 'url', 'date']);
+const SIZES: readonly InputSize[] = Object.freeze(['sm', 'md', 'lg']);
 
-export function Input(props = {}, content) {
+export function Input(props: InputProps = {}, content?: string | number): VNode {
   assertProps('Input', props, PROPS, { allowDataAria: true });
   const dataAria = pickDataAriaProps(props, ['aria-label']);
   const type = pickEnum('Input', 'type', props.type, TYPES, 'text');
@@ -22,9 +71,9 @@ export function Input(props = {}, content) {
   const readonly = pickBool('Input', 'readonly', props.readonly);
   const required = pickBool('Input', 'required', props.required);
   const invalid = Boolean(props.invalid) || Boolean(props.error);
-  const onChange = pickFn('Input', 'onChange', props.onChange);
-  const onBlur = pickFn('Input', 'onBlur', props.onBlur);
-  const onKeydown = pickFn('Input', 'onKeydown', props.onKeydown);
+  const onChange = pickFn<NonNullable<InputProps['onChange']>>('Input', 'onChange', props.onChange);
+  const onBlur = pickFn<NonNullable<InputProps['onBlur']>>('Input', 'onBlur', props.onBlur);
+  const onKeydown = pickFn<NonNullable<InputProps['onKeydown']>>('Input', 'onKeydown', props.onKeydown);
   if (props.hint !== undefined && typeof props.hint !== 'string') throw new TypeError('Input 属性 hint 必须是字符串');
   if (props.error !== undefined && typeof props.error !== 'string') throw new TypeError('Input 属性 error 必须是字符串');
   if (props.label !== undefined && typeof props.label !== 'string') throw new TypeError('Input 属性 label 必须是字符串');

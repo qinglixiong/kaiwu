@@ -18,8 +18,8 @@ M1 审计确认：仓库已经具备可用的工程资产（15 System / 83 Compo
 
 1. **理解成本高**：410 篇文档 / 2.75MB、最小加载链约 59KB、57 份 ADR、54 个门禁脚本；项目没有自己的 AI 入口。
 2. **边界成本高**：15 个 System 与 83 个 Layer 的物理/逻辑坐标不一致，38 个层无跨层入边、2 处层间闭环；历史目录同时也是文档、门禁与生成器输入。
-3. **交付成本高**：质量门全仓全量运行且基线长期 14 项失败；项目 `check.mjs` 依赖平台治理源码，脱离主仓无法验收；Node 22/24 口径不一致。
-4. **资产演进成本高**：设计令牌等复制资产 7 份逐字节相同、`build.mjs` 6 份相同，缺统一升级/差异审查入口；源与生成物混放。
+3. **交付成本高**：质量门全仓全量运行且基线长期 14 项失败；项目 `check.ts` 依赖平台治理源码，脱离主仓无法验收；Node 22/24 口径不一致。
+4. **资产演进成本高**：设计令牌等复制资产 7 份逐字节相同、`build.ts` 6 份相同，缺统一升级/差异审查入口；源与生成物混放。
 
 因此本 ADR 的决策目标不是"把目录整理漂亮"，而是：**让一个不了解整仓的新 AI，只读项目级上下文就能完成真实任务、独立验证并交付；让共享能力可被发现、可升级、可退出；让治理只服务于这个目标。**
 
@@ -31,8 +31,8 @@ AI 开发效率优先；项目自治优先；平台能力按需消费；Headless
 
 ## 3. 决策一：项目是产品主体，平台是可选的生产与复用基础设施
 
-- 一个商业项目 = `projects/<id>/`（或迁出后的独立仓库），拥有自己的 `frontend/`、`backend/`、`contracts/`、`assets/`、`tests/`、`data/`、`generated/` 与入口文件（`package.json`、`server.mjs`、`build.mjs`、`check.mjs`、`project.config.json`、`README.md`、`.gitignore`、本轮新增 `AGENTS.md`）。
-- 项目必须能整目录复制到任意干净目录后独立运行、构建、测试、检查；不读取根装配、根 `package.json`、平台锁或平台治理源码。storefront 已证明运行/构建/测试可脱仓，唯一缺口是 `check.mjs` 对平台 `检查准入定义.mjs` 的静态 import，必须消除。
+- 一个商业项目 = `projects/<id>/`（或迁出后的独立仓库），拥有自己的 `frontend/`、`backend/`、`contracts/`、`assets/`、`tests/`、`data/`、`generated/` 与入口文件（`package.json`、`server.ts`、`build.ts`、`check.ts`、`project.config.json`、`README.md`、`.gitignore`、本轮新增 `AGENTS.md`）。
+- 项目必须能整目录复制到任意干净目录后独立运行、构建、测试、检查；不读取根装配、根 `package.json`、平台锁或平台治理源码。storefront 已证明运行/构建/测试可脱仓，唯一缺口是 `check.ts` 对平台 `检查准入定义.ts` 的静态 import，必须消除。
 - 平台不提供强制中央运行时。共享能力以资产或包的形式被项目显式消费；消费动作可见、可版本化、可退出。
 - 需要单独授权才可进行的操作保持不变：合并 PR、生产部署、生产数据/密钥、删除历史资产、许可证、大规模不可逆迁移、新增敏感权限。
 
@@ -63,7 +63,7 @@ AI 开发效率优先；项目自治优先；平台能力按需消费；Headless
 | Ports / Contracts | 端口接口、Schema、常量、错误码 | 现有 `projects/storefront/contracts/*.schema.json`、`projects/storefront/contracts/types.d.ts`、`projects/storefront/contracts/constants.json`、`projects/storefront/contracts/error-codes.json` | 被内外两侧依赖 |
 | Adapters | 存储、HTTP、文件、运行时、第三方 | `backend/file-store.ts`、`backend/sqlite-store.ts`、`backend/http.ts`、`frontend/app.ts` | 实现 Ports |
 
-- 约束必须可机器验证（项目级 `check.mjs` 检查依赖方向，而不是只看目录名）；AHA 允许前后端逻辑按需重复，但只能共同遵守 `contracts/`。
+- 约束必须可机器验证（项目级 `check.ts` 检查依赖方向，而不是只看目录名）；AHA 允许前后端逻辑按需重复，但只能共同遵守 `contracts/`。
 - 新项目骨架遵循同一映射；不强制空目录，只强制依赖方向。
 
 ## 6. 决策四：资产模型与生命周期（四类资产）
@@ -90,7 +90,7 @@ AI 开发效率优先；项目自治优先；平台能力按需消费；Headless
 
 ## 8. 决策六：工程治理与质量门（M7 系统重构，本轮只做最小启用改动）
 
-- 每个项目拥有自己的质量门（项目级 `check.mjs` 自包含，不依赖平台治理源码）。
+- 每个项目拥有自己的质量门（项目级 `check.ts` 自包含，不依赖平台治理源码）。
 - 修改哪个模块，优先执行相关测试；共享契约变更才触发消费者验证；全仓集成测试只在集成边界/发布前执行；重型构建不阻塞无关小改。
 - 删除或放宽任何安全、数据完整性、关键业务正确性门禁，必须附风险论证；不得删门禁、降断言、跳过失败测试或伪造证据换取绿灯。
 - 统一 Node 版本口径（项目、CI、本地）；本轮只记录差距，不在本轮改 CI（遵守"未经单独授权不改无关工作流"与保持 PR #2 现状）。

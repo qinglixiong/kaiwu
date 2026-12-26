@@ -8,7 +8,7 @@ export interface ViewModel {
   nav: NavItem[];
   perms: Permission[];
   users: UserInfo[];
-  roles: string[];
+  roles: readonly string[];
   activeNavId: string;
   canWrite: boolean;
   error: string | null;
@@ -25,14 +25,15 @@ export function createViewModel(input: {
   nav: NavItem[];
   perms: Permission[];
   users: UserInfo[];
-  roles: string[];
+  roles: readonly string[];
   activeNavId: string;
   error?: string | null;
   notice?: string | null;
 }): ViewModel {
   const active = input.nav.find((item) => item.id === input.activeNavId) ?? input.nav[0] ?? null;
-  const demoAccounts = Object.keys(CONSTANTS.DEMO_ACCOUNTS)
-    .map((name) => `${name}/${(CONSTANTS.DEMO_ACCOUNTS as Record<string, { password: string }>)[name].password}`)
+  const accounts = CONSTANTS.DEMO_ACCOUNTS as Record<string, { password: string }>;
+  const demoAccounts = Object.keys(accounts)
+    .map((name) => `${name}/${accounts[name]!.password}`)
     .join(' · ');
   return {
     title: CONSTANTS.PAGE_TITLE,

@@ -12,7 +12,7 @@ export class AppError extends Error {
     this.name = 'AppError';
     this.status = status;
     this.code = code;
-    this.fields = fields;
+    if (fields !== undefined) this.fields = fields;
   }
 }
 

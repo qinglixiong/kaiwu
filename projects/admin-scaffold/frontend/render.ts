@@ -1,28 +1,36 @@
 /** 纯函数 HTML 渲染：登录、侧栏、工作台、用户/角色/部门/字典/日志/代码生成视图。 */
 import type { ViewModel } from './view-model.ts';
 import { scopeLabel, visibleTabs } from './view-model.ts';
+import type { ScopeInfo } from './types.d.ts';
 import { Table, renderToHtml } from '../assets/table/src/table.ts';
 
-export function esc(value) {
+export function esc(value: unknown): string {
   return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
-function table(columns, rows, empty = '暂无数据') {
+interface ColumnDef {
+  key: string;
+  label: string;
+  get?: (row: Record<string, unknown>) => unknown;
+}
+
+function table(columns: ColumnDef[], rows: Record<string, unknown>[], empty = '暂无数据'): string {
   if (!rows?.length) return `<p class="empty">${esc(empty)}</p>`;
   const defs = columns.map((c, i) => ({ ...c, field: String(c.key ?? c.label ?? i) }));
   const byField = new Map(defs.map((c) => [c.field, c]));
   return renderToHtml(Table({
     columns: defs.map((c) => ({ field: c.field, headerName: String(c.label ?? c.field), sortable: false, filterable: false })),
     rows,
-    rowKey: (row, i) => String(row?.id ?? row?.key ?? i),
-    renderCell: (row, col) => {
+    rowKey: (row: Record<string, unknown>, i: number) => String(row?.id ?? row?.key ?? i),
+    renderCell: (row: Record<string, unknown>, col: { field: string }) => {
       const c = byField.get(col.field);
+      if (!c) return '';
       return String(typeof c.get === 'function' ? c.get(row) : row[c.key] ?? '');
     },
   }), { eventHandlers: 'omit' });
 }
 
-export function renderLogin(model, error = null) {
+export function renderLogin(model: ViewModel, error: string | null = null): string {
   return `<section class="login-view"><form id="login-form" class="login-card">
     <h1>Scaffold 管理后台</h1><p class="hint">${esc(model.title)}</p>
     <label>账号<input name="username" value="admin" required></label>
@@ -33,9 +41,9 @@ export function renderLogin(model, error = null) {
   </form></section>`;
 }
 
-function renderTab(model, tab) {
+function renderTab(model: ViewModel, tab: string): string {
   const data = model.data ?? {};
-  const scope = data.scope ?? { allScope: true, deptIds: [] };
+  const scope: ScopeInfo = data.scope ?? { allScope: true, deptIds: [] };
   const can = model.can;
   switch (tab) {
     case 'dashboard': {
@@ -93,7 +101,7 @@ function renderTab(model, tab) {
   }
 }
 
-export function renderApp(model, loginError = null) {
+export function renderApp(model: ViewModel, loginError: string | null = null): string {
   const tabs = visibleTabs(model.perms);
   const nav = tabs.map((t) => `<button type="button" class="nav-item ${t.id === model.activeTab ? 'active' : ''}" data-tab="${t.id}">${esc(t.label)}</button>`).join('');
   const banners = `${model.banner ? `<p class="notice">${esc(model.banner)}</p>` : ''}${model.error ? `<p class="error" role="alert">${esc(model.error)}</p>` : ''}`;
@@ -105,6 +113,6 @@ export function renderApp(model, loginError = null) {
     <main class="page__main">${banners}${renderTab(model, model.activeTab)}</main></div>`;
 }
 
-export function renderPage(model, loggedIn, loginError = null) {
+export function renderPage(model: ViewModel, loggedIn: boolean, loginError: string | null = null): string {
   return loggedIn ? renderApp(model, loginError) : renderLogin(model, loginError);
 }

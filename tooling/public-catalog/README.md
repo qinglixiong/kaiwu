@@ -22,7 +22,7 @@
 3. `RepositoryVerification`：服务端授权 GitHub adapter 产生的核验快照，必须绑定同一 registrationRevision、installationId、repositoryId、ownerId，并包含核验时间、过期时间和明确的许可证证据状态/摘要。
 4. `PublicationDecision`：由纯函数计算；身份、登记版本、安装授权、公开状态、用户 opt-in、核验新鲜度或许可证证据任一不满足，均不得进入公开目录。
 
-当前没有生产适配器。测试输入只能由 `test-adapter.mjs` 显式注入；CLI 只有在 `--preview-test-adapter` 下才允许读取测试 fixture。
+当前没有生产适配器。测试输入只能由 `test-adapter.ts` 显式注入；CLI 只有在 `--preview-test-adapter` 下才允许读取测试 fixture。
 
 ## 公开字段边界
 
@@ -59,15 +59,15 @@
 ## 命令
 
 ```bash
-node tooling/public-catalog/build.mjs
+node tooling/public-catalog/build.ts
 # fail closed：缺少显式 registration / verification 输入时拒绝构建
 
-node tooling/public-catalog/build.mjs --preview-test-adapter
+node tooling/public-catalog/build.ts --preview-test-adapter
 # 仅受控测试与静态预览；不代表生产信任来源
 
-node tooling/public-catalog/build.mjs --check --preview-test-adapter
+node tooling/public-catalog/build.ts --check --preview-test-adapter
 node archive/legacy-platform/delivery/I01_build/tools/validate-schemas.mjs --ci
-node --test tooling/public-catalog/tests/*.test.mjs
+node --test tooling/public-catalog/tests/*.test.ts
 ```
 
 ## 后续生产化前置条件

@@ -54,33 +54,3 @@ export interface OrdersViewModel {
   readonly user: UserInfo | null;
   readonly backend: string;
 }
-
-export interface ElementLike {
-  innerHTML: string;
-  addEventListener(type: string, listener: (event: EventLike) => void): void;
-}
-
-export interface EventLike {
-  target: { value?: string; dataset?: Record<string, string | undefined>; matches?: (selector: string) => boolean; closest?: (selector: string) => ElementLike | null } | null;
-  shiftKey?: boolean;
-  preventDefault(): void;
-}
-
-export interface ResponseLike {
-  ok: boolean;
-  status: number;
-  json(): Promise<unknown>;
-}
-
-declare global {
-  const document: {
-    getElementById(id: string): ElementLike | null;
-    body: { dataset: Record<string, string | undefined> };
-  };
-  const location: { pathname: string };
-  const window: { confirm(message: string): boolean };
-  function fetch(
-    input: string,
-    init?: { method?: string; headers?: Record<string, string>; body?: string },
-  ): Promise<ResponseLike>;
-}

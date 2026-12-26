@@ -3,26 +3,38 @@ import type { ViewModel } from './view-model.ts';
 import { flattenMenu } from './view-model.ts';
 import { Table, renderToHtml } from '../assets/table/src/table.ts';
 
-export function esc(value) {
+interface ColumnDef {
+  key?: string;
+  label?: string;
+  get?: (row: Record<string, unknown>) => unknown;
+}
+
+interface CaptchaView {
+  captchaId?: string;
+  code?: string;
+}
+
+export function esc(value: unknown): string {
   return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
-function table(columns, rows, empty = '暂无数据') {
+function table(columns: readonly ColumnDef[], rows: Record<string, unknown>[], empty = '暂无数据'): string {
   if (!rows?.length) return `<p class="empty">${esc(empty)}</p>`;
   const defs = columns.map((c, i) => ({ ...c, field: String(c.key ?? c.label ?? i) }));
-  const byField = new Map(defs.map((c) => [c.field, c]));
+  const byField = new Map<string, (typeof defs)[number]>(defs.map((c): [string, (typeof defs)[number]] => [c.field, c]));
   return renderToHtml(Table({
     columns: defs.map((c) => ({ field: c.field, headerName: String(c.label ?? c.field), sortable: false, filterable: false })),
     rows,
     rowKey: (row, i) => String(row?.id ?? row?.key ?? i),
     renderCell: (row, col) => {
       const c = byField.get(col.field);
-      return String(typeof c.get === 'function' ? c.get(row) : row[c.key] ?? '');
+      if (!c) return '';
+      return String(typeof c.get === 'function' ? c.get(row) : row[c.key ?? ''] ?? '');
     },
   }), { eventHandlers: 'omit' });
 }
 
-export function renderLogin(model, captcha = null, error = null) {
+export function renderLogin(model: ViewModel, captcha: CaptchaView | null = null, error: string | null = null): string {
   return `<section class="login-view"><form id="login-form" class="login-card">
     <h1>CoolAdmin</h1><p class="hint">${esc(model.title)}</p>
     <label>账号<input name="username" value="admin" required></label>
@@ -35,7 +47,7 @@ export function renderLogin(model, captcha = null, error = null) {
   </form></section>`;
 }
 
-function renderPageBody(model) {
+function renderPageBody(model: ViewModel): string {
   const data = model.data ?? {};
   const page = model.activePage;
   const can = model.can;
@@ -70,7 +82,7 @@ function renderPageBody(model) {
   return `<h2>${esc(page)}</h2><p class="sub">当前角色权限点：${esc(model.perms.join(', ') || '(无)')}</p>`;
 }
 
-export function renderApp(model, error = null) {
+export function renderApp(model: ViewModel, error: string | null = null): string {
   const items = flattenMenu(model.menuTree).filter((m) => m.type === 1);
   const nav = items.map((m) => `<button type="button" class="nav-item ${m.router === model.activePage ? 'active' : ''}" data-router="${esc(m.router ?? '')}">${esc(m.name)}</button>`).join('');
   return `<header class="page__header"><span class="brand">CoolAdmin · 内化版</span>
@@ -82,6 +94,6 @@ export function renderApp(model, error = null) {
     ${renderPageBody(model)}</main></div>`;
 }
 
-export function renderPage(model, loggedIn, loginError = null) {
+export function renderPage(model: ViewModel, loggedIn: boolean, loginError: string | null = null): string {
   return loggedIn ? renderApp(model, loginError) : renderLogin(model, model.data?.captcha, loginError);
 }

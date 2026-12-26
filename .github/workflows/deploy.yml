@@ -24,4 +24,4 @@ jobs:
         run: npm install --no-audit --no-fund
 
       - name: 主干全量质量门（L3）
-        run: node platform/tools/check-all.mjs --full
+        run: node platform/tools/check-all.ts --full

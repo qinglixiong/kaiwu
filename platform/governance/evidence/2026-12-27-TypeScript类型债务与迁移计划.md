@@ -1,16 +1,16 @@
 # TypeScript 类型债务与迁移计划（2026-12-27）
 
-> 状态：evidence / 事实记录与迁移计划，不是规范正文
+> 状态：evidence / 历史事实记录与迁移计划，不是规范正文（2026-12-27 已完成全量迁移，见 `2026-12-27-第一方源码TypeScript全量迁移报告.md`；本文件保留为迁移前基线）
 > 关联：`../architecture/最终顶层架构定稿与完整施工总令.md`、`../standards/TypeScript优先语言体系与目录模块边界目标标准.md`、ADR-0070、ADR-0073
 
 ## 1. 事实基线
 
-盘点方式：`platform/tools/audit-source-inventory.mjs`（活跃 tracked 源码，排除 archive）与 `tsc --noEmit` 实测（TypeScript 7.1.2）。
+盘点方式：`platform/tools/audit-source-inventory.ts`（活跃 tracked 源码，排除 archive）与 `tsc --noEmit` 实测（TypeScript 7.1.2）。
 
 - 活跃源码文件：464 个，约 54,657 行；其中 `.mjs` 343 个（含测试、工具入口与参考项目脚本），能力包与模板内 `.ts` 53 个。
 - 已通过严格类型检查：
   - `templates/standalone/frontend/**/*.ts` 与 `backend/**/*.ts`（根 `tsconfig.json`，strict + noEmit）。
-  - 由模板生成的独立产品（`create-product.mjs` 输出到仓库外）在本地 TypeScript 7.1.2 下 `typecheck`、`build`、`test`、`check` 全通过。
+  - 由模板生成的独立产品（`create-product.ts` 输出到仓库外）在本地 TypeScript 7.1.2 下 `typecheck`、`build`、`test`、`check` 全通过。
 - 尚未通过严格类型检查：
   - `platform/{frontend,backend,public}/*/*/src/*.ts` 能力包源码：strict 配置下 633 项诊断；即使关闭 strict 仍有 218 项（主要为 `props`/`Record` 缺少具体类型、访问 `{}`/`unknown` 属性、缺少 Node 类型声明等）。
   - `projects/*` 参考项目 TS 源码（含已复制的资产副本）同样存在历史类型债务。
@@ -20,7 +20,7 @@
 ## 2. 已落地
 
 - 根 `tsconfig.json`（strict、noEmit、ESM/NodeNext、erasableSyntaxOnly、verbatimModuleSyntax 等）。
-- `platform/tools/typecheck.mjs` 与 `npm run typecheck` 接入 L1 统一门禁；优先使用仓库本地锁定的 TypeScript 7.1.2，缺失时明确失败提示。
+- `platform/tools/typecheck.ts` 与 `npm run typecheck` 接入 L1 统一门禁；优先使用仓库本地锁定的 TypeScript 7.1.2，缺失时明确失败提示。
 - CI（PR Checks / Main Checks / Full Verification）在 `npm install` 后执行 `npm run typecheck`。
 - 模板 `templates/standalone` 保持严格类型检查与本地锁定的编译器依赖；`engines.node` 调整为 `>=22.6`，并明确该模板是 Node 服务模板，不是所有产品运行时的强制基线。
 
