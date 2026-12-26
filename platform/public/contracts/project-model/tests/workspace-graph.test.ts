@@ -3,7 +3,11 @@ import assert from 'node:assert/strict';
 import type { ProjectManifest } from '../types/index.js';
 import { buildWorkspaceGraph } from '../src/workspace-graph.ts';
 
-function projectId(prefix: string, suffix: string): string {\n  return [prefix, '0000', '7000', '8000', suffix.padStart(12, '0')].join('-');\n}\n\nfunction project(projectId: string, moduleId: string): ProjectManifest {
+function projectId(prefix: string, suffix: string): string {
+  return [prefix, '0000', '7000', '8000', suffix.padStart(12, '0')].join('-');
+}
+
+function project(projectId: string, moduleId: string): ProjectManifest {
   return {
     schema: 'kaiwu.project/1',
     projectId,
