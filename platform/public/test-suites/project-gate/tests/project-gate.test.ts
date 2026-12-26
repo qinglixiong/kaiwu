@@ -1,9 +1,10 @@
 import test from 'node:test';
+import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { checkProjectDir, gateProfile, loadGateDefinition, loadGateManifest } from '../src/admission.ts';
+import { checkProjectDir, gateProfile, listRelFiles, loadGateDefinition, loadGateManifest } from '../src/admission.ts';
 
 type Fixture = { root: string; config: Record<string, unknown>; writeConfig: () => void };
 function makeProduct(kind = 'node-service', runtime = 'node', entrypoint = 'src/index.ts'): Fixture {
@@ -139,9 +140,14 @@ test('declared vendored capability validates provenance, version, contract surfa
     fs.writeFileSync(path.join(assetDir, 'contract.d.ts'), 'export interface Alpha { id: string }\n');
     fs.writeFileSync(path.join(assetDir, 'README.md'), '# alpha\n');
     fs.writeFileSync(path.join(assetDir, 'tests', 'alpha.test.ts'), 'export {};\n');
+    const digest = createHash('sha256');
+    for (const rel of listRelFiles(assetDir, new Set(['.provenance.json'])).sort()) {
+      const fileHash = createHash('sha256').update(fs.readFileSync(path.join(assetDir, rel))).digest('hex');
+      digest.update(rel + '\\0' + fileHash + '\\n');
+    }
     const provenance = {
       provenanceFormat: 'kaiwu-copy-asset/1', asset: 'alpha', version: '1.0.0', date: '2026-12-26',
-      source: 'platform/public/contracts/alpha', sha256: 'a'.repeat(64), side: 'public',
+      source: 'platform/public/contracts/alpha', sha256: digest.digest('hex'), side: 'public',
       admission: { versioned: true, contractSurface: true, removable: true },
     };
     fs.writeFileSync(path.join(assetDir, '.provenance.json'), JSON.stringify(provenance));
