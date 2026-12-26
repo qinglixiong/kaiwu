@@ -1,17 +1,21 @@
 import fs from 'node:fs';
-import type { AnySchema, ErrorObject } from 'ajv';
+import type { AnySchema, ErrorObject, ValidateFunction } from 'ajv';
 import type { Diagnostic, Result } from '../../shared/types/index.js';
 import type { ProjectManifest } from '../types/index.js';
 import { createContractAjv } from '../../shared/src/ajv.ts';
 
 const ajv = createContractAjv();
 const commonSchema = JSON.parse(fs.readFileSync(new URL('../schemas/common.schema.json', import.meta.url), 'utf8')) as AnySchema;
-const projectSchema = JSON.parse(fs.readFileSync(new URL('../schemas/project.schema.json', import.meta.url), 'utf8')) as object;
+const projectSchema = JSON.parse(fs.readFileSync(new URL('../schemas/project.schema.json', import.meta.url), 'utf8')) as AnySchema;
 ajv.addSchema(commonSchema);
 ajv.addSchema(projectSchema);
-const validate = ajv.getSchema('urn:kaiwu:schema:project:1');
+function requireProjectValidator(): ValidateFunction {
+  const validator = ajv.getSchema('urn:kaiwu:schema:project:1');
+  if (validator === undefined) throw new Error('Project Model schema registration failed.');
+  return validator;
+}
 
-if (!validate) throw new Error('Project Model schema registration failed.');
+const validate = requireProjectValidator();
 
 function compareText(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
