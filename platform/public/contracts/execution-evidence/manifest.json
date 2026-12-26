@@ -1,0 +1,20 @@
+{
+  "schema": "kaiwu.capability-manifest/1",
+  "capability": "execution-evidence",
+  "bucket": "public",
+  "kind": "contracts",
+  "side": "public",
+  "version": "0.1.0",
+  "contractSurface": "contract.d.ts",
+  "publicSurface": [
+    "ExecutionTargetReference",
+    "EvidenceReference",
+    "kaiwu.conformance-result/1"
+  ],
+  "dependencies": [],
+  "thirdPartyDependencies": [
+    "ajv@8.17.1",
+    "ajv-formats@3.0.1",
+    "json-schema-to-ts@3.1.1"
+  ]
+}

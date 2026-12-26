@@ -1,0 +1,123 @@
+{
+  "schema": "kaiwu.capability-contract/1",
+  "capabilityId": "kaiwu.example.http-reader",
+  "contractVersion": "1.0.0",
+  "metadata": {
+    "name": "HTTP Reader",
+    "summary": "Reads a remote resource through a declared network port.",
+    "domain": "example",
+    "maturity": "experimental",
+    "useCases": [
+      "Demonstrate a pure deterministic capability."
+    ],
+    "nonGoals": [
+      "Network access."
+    ]
+  },
+  "portability": {
+    "level": "portable",
+    "constraints": [],
+    "deterministic": true
+  },
+  "types": [
+    {
+      "name": "EchoInput",
+      "schemaRef": "#/$defs/echoInput",
+      "description": "Input value.",
+      "classification": "public"
+    },
+    {
+      "name": "EchoOutput",
+      "schemaRef": "#/$defs/echoOutput",
+      "description": "Output value.",
+      "classification": "public"
+    }
+  ],
+  "operations": [
+    {
+      "id": "read",
+      "name": "Read remote resource",
+      "description": "Performs an authorized HTTP read.",
+      "mode": "sync",
+      "inputSchemaRef": "#/$defs/echoInput",
+      "outputSchemaRef": "#/$defs/echoOutput",
+      "preconditions": [],
+      "postconditions": [],
+      "errors": [
+        "UPSTREAM_UNAVAILABLE"
+      ],
+      "effects": [
+        "network-read"
+      ],
+      "idempotency": {
+        "mode": "natural",
+        "duplicateRequest": "return-original"
+      },
+      "ordering": "unordered",
+      "cancellation": "unsupported",
+      "timeout": {
+        "unit": "ms",
+        "default": 1000,
+        "maximum": 5000
+      },
+      "conformanceCaseIds": [
+        "read-ok"
+      ]
+    }
+  ],
+  "events": [],
+  "errors": [
+    {
+      "code": "UPSTREAM_UNAVAILABLE",
+      "category": "unavailable",
+      "retryable": true,
+      "retryAfter": "seconds",
+      "stateChanged": "never",
+      "safeMessage": "The upstream service is unavailable.",
+      "recovery": "Retry according to the caller's retry policy."
+    }
+  ],
+  "stateModel": {
+    "kind": "none"
+  },
+  "invariants": [],
+  "effects": [
+    {
+      "id": "network-read",
+      "kind": "disk",
+      "access": "read",
+      "scope": "external",
+      "dataClassification": "public",
+      "authorization": "caller",
+      "reversible": true,
+      "description": "Read a remote resource."
+    }
+  ],
+  "ports": [
+    {
+      "id": "http-client",
+      "purpose": "Perform outbound HTTP reads.",
+      "interfaceSchemaRef": "#/$defs/httpClientPort",
+      "required": true,
+      "failureModes": [
+        "UPSTREAM_UNAVAILABLE"
+      ],
+      "guarantees": [
+        "timeout enforced"
+      ]
+    }
+  ],
+  "concurrency": {
+    "isolation": "none",
+    "conflict": "reject",
+    "cancellationAfterCommit": "not-applicable"
+  },
+  "conformance": [
+    {
+      "suiteId": "kaiwu.example.echo.basic",
+      "suiteVersion": "1.0.0",
+      "sourceRef": "schemas/echo.conformance.json#sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "contentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  ]
+}

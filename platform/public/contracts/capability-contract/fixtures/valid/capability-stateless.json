@@ -1,0 +1,85 @@
+{
+  "schema": "kaiwu.capability-contract/1",
+  "capabilityId": "kaiwu.example.echo",
+  "contractVersion": "1.0.0",
+  "metadata": {
+    "name": "Echo",
+    "summary": "Returns the supplied value.",
+    "domain": "example",
+    "maturity": "experimental",
+    "useCases": [
+      "Demonstrate a pure deterministic capability."
+    ],
+    "nonGoals": [
+      "Network access."
+    ]
+  },
+  "portability": {
+    "level": "portable",
+    "constraints": [],
+    "deterministic": true
+  },
+  "types": [
+    {
+      "name": "EchoInput",
+      "schemaRef": "#/$defs/echoInput",
+      "description": "Input value.",
+      "classification": "public"
+    },
+    {
+      "name": "EchoOutput",
+      "schemaRef": "#/$defs/echoOutput",
+      "description": "Output value.",
+      "classification": "public"
+    }
+  ],
+  "operations": [
+    {
+      "id": "echo",
+      "name": "Echo",
+      "description": "Returns input unchanged.",
+      "mode": "sync",
+      "inputSchemaRef": "#/$defs/echoInput",
+      "outputSchemaRef": "#/$defs/echoOutput",
+      "preconditions": [],
+      "postconditions": [],
+      "errors": [],
+      "effects": [],
+      "idempotency": {
+        "mode": "natural",
+        "duplicateRequest": "return-original"
+      },
+      "ordering": "unordered",
+      "cancellation": "unsupported",
+      "timeout": {
+        "unit": "ms",
+        "default": 1000,
+        "maximum": 5000
+      },
+      "conformanceCaseIds": [
+        "echo-ok"
+      ]
+    }
+  ],
+  "events": [],
+  "errors": [],
+  "stateModel": {
+    "kind": "none"
+  },
+  "invariants": [],
+  "effects": [],
+  "ports": [],
+  "concurrency": {
+    "isolation": "none",
+    "conflict": "reject",
+    "cancellationAfterCommit": "not-applicable"
+  },
+  "conformance": [
+    {
+      "suiteId": "kaiwu.example.echo.basic",
+      "suiteVersion": "1.0.0",
+      "sourceRef": "schemas/echo.conformance.json#sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "contentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  ]
+}

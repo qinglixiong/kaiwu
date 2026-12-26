@@ -1,0 +1,15 @@
+{
+  "schema": "kaiwu.workspace/1",
+  "workspaceId": "__KAIWU_FIXTURE_UUID_1__",
+  "name": "Kaiwu Workspace",
+  "members": [
+    {
+      "memberId": "kaiwu-platform",
+      "ref": {
+        "kind": "project",
+        "projectId": "__KAIWU_FIXTURE_UUID_0__"
+      },
+      "path": "."
+    }
+  ]
+}

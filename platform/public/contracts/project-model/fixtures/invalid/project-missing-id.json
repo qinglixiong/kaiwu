@@ -1,0 +1,19 @@
+{
+  "schema": "kaiwu.project/1",
+  "name": "Kaiwu Platform",
+  "kind": "platform",
+  "modules": [],
+  "packages": [],
+  "locations": [],
+  "sourcePolicy": {
+    "languages": []
+  },
+  "profileRefs": [],
+  "targetRefs": [],
+  "projectContracts": [],
+  "capabilityRefs": [],
+  "assetRefs": [],
+  "commands": [],
+  "environment": [],
+  "instructionRefs": []
+}

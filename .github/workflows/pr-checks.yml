@@ -20,7 +20,18 @@ jobs:
           node-version: '26'
 
       - name: 安装开发工具链依赖（TypeScript 锁定版本）
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
+
+      - name: 保存本次精确解析的 npm lockfile
+        uses: actions/upload-artifact@v4
+        with:
+          name: kaiwu-npm-lockfile
+          path: package-lock.json
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: JSON Schema 派生 TypeScript 类型漂移检查
+        run: npm run contracts:check
 
       - name: 第一方 TypeScript 显式类型检查
         run: npm run typecheck

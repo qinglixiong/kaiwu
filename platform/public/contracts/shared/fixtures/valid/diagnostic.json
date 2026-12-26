@@ -1,0 +1,8 @@
+{
+  "code": "PROJECT_SOURCE_LANGUAGE_UNDECLARED",
+  "severity": "warning",
+  "message": "A source file has no declared language mapping.",
+  "pointer": "/sourcePolicy/languages",
+  "subjectRef": "project:fixture",
+  "remediation": "Declare a language for the source location."
+}

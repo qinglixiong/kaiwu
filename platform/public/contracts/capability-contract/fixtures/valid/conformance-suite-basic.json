@@ -1,0 +1,36 @@
+{
+  "schema": "kaiwu.conformance-suite/1",
+  "suiteId": "kaiwu.example.echo.basic",
+  "suiteVersion": "1.0.0",
+  "capabilityRef": {
+    "capabilityId": "kaiwu.example.echo",
+    "contractVersion": "1.0.0"
+  },
+  "cases": [
+    {
+      "caseId": "echo-ok",
+      "operationRef": "echo",
+      "given": {},
+      "when": {
+        "input": {
+          "value": "hello"
+        }
+      },
+      "then": {
+        "output": {
+          "value": "hello"
+        }
+      },
+      "comparisonProfile": {
+        "objectKeyOrder": "ignore",
+        "arrayOrder": "preserve",
+        "numericComparison": "exact",
+        "absentVsNull": "distinct"
+      },
+      "tags": [
+        "pure",
+        "deterministic"
+      ]
+    }
+  ]
+}

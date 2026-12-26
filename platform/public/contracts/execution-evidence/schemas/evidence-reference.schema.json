@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:kaiwu:schema:evidence-reference:1",
+  "title": "Kaiwu Evidence Reference",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "evidenceId",
+    "evidenceKind",
+    "subjectRef",
+    "result"
+  ],
+  "properties": {
+    "evidenceId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "evidenceKind": {
+      "enum": [
+        "schema",
+        "semantic",
+        "test",
+        "build",
+        "runtime",
+        "integration",
+        "security",
+        "run",
+        "deploy",
+        "review",
+        "conformance"
+      ]
+    },
+    "subjectRef": {
+      "type": "string",
+      "minLength": 1
+    },
+    "subjectVersion": {
+      "type": "string",
+      "minLength": 1
+    },
+    "result": {
+      "enum": [
+        "passed",
+        "failed",
+        "partial",
+        "not-run",
+        "inconclusive",
+        "incomplete"
+      ]
+    },
+    "commitSha": {
+      "type": "string",
+      "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
+    },
+    "targetRef": {
+      "$ref": "urn:kaiwu:schema:execution-target-reference:1"
+    },
+    "testSuiteRef": {
+      "type": "string",
+      "minLength": 1
+    },
+    "executedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "artifactDigest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "result": {
+            "const": "passed"
+          }
+        },
+        "required": [
+          "result"
+        ]
+      },
+      "then": {
+        "required": [
+          "subjectVersion",
+          "commitSha",
+          "targetRef",
+          "executedAt",
+          "artifactDigest"
+        ],
+        "properties": {
+          "subjectVersion": {},
+          "commitSha": {},
+          "targetRef": {},
+          "executedAt": {},
+          "artifactDigest": {}
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "evidenceKind": {
+            "enum": [
+              "test",
+              "conformance"
+            ]
+          }
+        },
+        "required": [
+          "evidenceKind"
+        ]
+      },
+      "then": {
+        "required": [
+          "testSuiteRef"
+        ],
+        "properties": {
+          "testSuiteRef": {}
+        }
+      }
+    }
+  ]
+}

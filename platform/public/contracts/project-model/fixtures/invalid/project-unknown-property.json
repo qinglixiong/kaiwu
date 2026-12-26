@@ -1,0 +1,21 @@
+{
+  "schema": "kaiwu.project/1",
+  "projectId": "__KAIWU_FIXTURE_UUID_0__",
+  "name": "Kaiwu Platform",
+  "kind": "platform",
+  "modules": [],
+  "packages": [],
+  "locations": [],
+  "sourcePolicy": {
+    "languages": []
+  },
+  "profileRefs": [],
+  "targetRefs": [],
+  "projectContracts": [],
+  "capabilityRefs": [],
+  "assetRefs": [],
+  "commands": [],
+  "environment": [],
+  "instructionRefs": [],
+  "legacyProjectType": "product"
+}

@@ -1,0 +1,65 @@
+{
+  "schema": "kaiwu.project/1",
+  "projectId": "__KAIWU_FIXTURE_UUID_0__",
+  "name": "Multilingual Example",
+  "kind": "platform",
+  "modules": [],
+  "packages": [],
+  "locations": [
+    {
+      "locationId": "typescript-source",
+      "kind": "source",
+      "path": "src/typescript",
+      "required": true,
+      "include": [
+        "**/*.ts"
+      ],
+      "exclude": [
+        "**/*.test.ts"
+      ]
+    },
+    {
+      "locationId": "go-source",
+      "kind": "source",
+      "path": "src/go",
+      "required": true,
+      "include": [
+        "**/*.go"
+      ],
+      "exclude": []
+    }
+  ],
+  "sourcePolicy": {
+    "languages": [
+      {
+        "languageRefId": "ts",
+        "language": "TypeScript",
+        "moduleSystem": "ESM",
+        "locationIds": [
+          "typescript-source"
+        ],
+        "extensions": [
+          ".ts"
+        ]
+      },
+      {
+        "languageRefId": "go",
+        "language": "Go",
+        "locationIds": [
+          "go-source"
+        ],
+        "extensions": [
+          ".go"
+        ]
+      }
+    ]
+  },
+  "profileRefs": [],
+  "targetRefs": [],
+  "projectContracts": [],
+  "capabilityRefs": [],
+  "assetRefs": [],
+  "commands": [],
+  "environment": [],
+  "instructionRefs": []
+}

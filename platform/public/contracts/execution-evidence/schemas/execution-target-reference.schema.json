@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:kaiwu:schema:execution-target-reference:1",
+  "title": "Kaiwu Execution Target Reference",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "targetRef",
+    "executionTargetId",
+    "environmentDigest"
+  ],
+  "properties": {
+    "targetRef": {
+      "$ref": "urn:kaiwu:schema:project:1#/$defs/targetReference"
+    },
+    "executionTargetId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "environmentDigest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "region": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

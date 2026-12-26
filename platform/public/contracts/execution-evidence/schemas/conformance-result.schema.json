@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:kaiwu:schema:conformance-result:1",
+  "title": "Kaiwu Conformance Result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "capabilityRef",
+    "implementationRef",
+    "targetRef",
+    "suiteRef",
+    "commitSha",
+    "result",
+    "counts",
+    "evidenceRef"
+  ],
+  "properties": {
+    "schema": {
+      "const": "kaiwu.conformance-result/1"
+    },
+    "capabilityRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "capabilityId",
+        "contractVersion"
+      ],
+      "properties": {
+        "capabilityId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "contractVersion": {
+          "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/semver"
+        }
+      }
+    },
+    "implementationRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "implementationId",
+        "implementationVersion"
+      ],
+      "properties": {
+        "implementationId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "implementationVersion": {
+          "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/semver"
+        }
+      }
+    },
+    "targetRef": {
+      "$ref": "urn:kaiwu:schema:execution-target-reference:1"
+    },
+    "suiteRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "suiteId",
+        "suiteVersion",
+        "contentDigest"
+      ],
+      "properties": {
+        "suiteId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "suiteVersion": {
+          "$ref": "urn:kaiwu:schema:capability-contract-common:1#/$defs/semver"
+        },
+        "contentDigest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      }
+    },
+    "commitSha": {
+      "type": "string",
+      "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
+    },
+    "result": {
+      "enum": [
+        "passed",
+        "failed",
+        "partial",
+        "not-run",
+        "inconclusive"
+      ]
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "passed",
+        "failed",
+        "skipped"
+      ],
+      "properties": {
+        "passed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "failed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "skipped": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "evidenceRef": {
+      "$ref": "urn:kaiwu:schema:evidence-reference:1"
+    }
+  }
+}

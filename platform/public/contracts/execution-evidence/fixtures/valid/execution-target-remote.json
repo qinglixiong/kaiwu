@@ -1,0 +1,11 @@
+{
+  "targetRef": {
+    "refId": "node-test",
+    "profileRefId": "node-profile",
+    "targetId": "node",
+    "targetVersion": "22.18.0"
+  },
+  "executionTargetId": "cloudflare-workers-production",
+  "environmentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "region": "us-east-1"
+}
