@@ -1,16 +1,17 @@
 {
   "provenanceFormat": "kaiwu-copy-asset/1",
   "asset": "project-gate",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "date": "2026-12-27",
   "source": "platform/public/test-suites/project-gate",
-  "sha256": "66b0cf6ea731bf548bf73ed063ed365174df791149b4352b34a0ed0b72cca03c",
+  "sha256": "b23a4f9828a2cd82b1aa8c315e4fda467df46ed5fef503f3ed49f0e177633891",
   "side": "public",
   "bucket": "public",
   "kind": "test-suites",
-  "files": 17,
+  "files": 22,
   "contractTests": [
     "tests/project-gate.test.ts",
+    "tests/snapshot-sync.test.ts",
     "tests/uninstall.test.ts"
   ],
   "admission": {

@@ -603,9 +603,11 @@ test('生成物位于源码目录内允许（构建跳过），生成物等于�
 
 
 
-const DEMO_PROJECT_ID = '0193a0b7-4c21-7000-8000-0000000000e1';
+/* 分段拼装：本文件会被「密钥不入库」门禁按 UUID 形状扫描，完整字面量会自我命中（与 check-secrets.test.ts 同一约定） */
+const DEMO_PROJECT_ID = ['0193a0b7', '4c21', '7000', '8000', '0000000000e1'].join('-');
 
-function baseKaiwuProject(overrides: Json = {}): Json {
+/** S03 主声明最小合法形态：覆盖 locations/commands/instructionRefs/metadata 扩展位。 */
+function baseProjectDeclaration(overrides: Json = {}): Json {
   return {
     schema: 'kaiwu.project/1',
     projectId: DEMO_PROJECT_ID,
@@ -613,80 +615,190 @@ function baseKaiwuProject(overrides: Json = {}): Json {
     kind: 'service',
     modules: [],
     packages: [],
-    locations: [],
-    sourcePolicy: { languages: [{ languageRefId: 'typescript', language: 'TypeScript', moduleSystem: 'ESM', locationIds: [], extensions: ['.ts'] }] },
+    locations: [
+      { locationId: 'loc-source', kind: 'source', path: 'src', required: true, include: ['**/*.ts'], exclude: [] },
+      { locationId: 'loc-tests', kind: 'test', path: 'tests', required: true, include: ['**/*.ts'], exclude: [] },
+      { locationId: 'loc-generated', kind: 'generated', path: 'dist', required: false, include: ['**/*'], exclude: [] },
+      { locationId: 'loc-runtime-data', kind: 'runtime-data', path: 'data', required: false, include: ['**/*'], exclude: [] },
+      { locationId: 'loc-contracts', kind: 'contract', path: 'contracts', required: false, include: ['**/*'], exclude: [] },
+      { locationId: 'loc-agents', kind: 'instruction', path: 'AGENTS.md', required: true, include: [], exclude: [] },
+    ],
+    sourcePolicy: {
+      languages: [{ languageRefId: 'lang-ts', language: 'TypeScript', moduleSystem: 'ESM', locationIds: ['loc-source'], extensions: ['.ts'] }],
+    },
     profileRefs: [],
     targetRefs: [],
     projectContracts: [],
     capabilityRefs: [],
     assetRefs: [],
-    commands: [],
+    commands: [
+      { commandId: 'cmd-build', purpose: 'build', runnerRef: { runnerId: 'node', runnerVersion: '24.0.0' }, argv: ['node', 'build.ts'], environmentRefs: [], required: true },
+      { commandId: 'cmd-test', purpose: 'test', runnerRef: { runnerId: 'node', runnerVersion: '24.0.0' }, argv: ['node', '--test', 'tests/app.test.ts'], environmentRefs: [], required: true },
+      { commandId: 'cmd-check', purpose: 'check', runnerRef: { runnerId: 'node', runnerVersion: '24.0.0' }, argv: ['node', 'check.ts'], environmentRefs: [], required: true },
+      { commandId: 'cmd-start', purpose: 'start', runnerRef: { runnerId: 'node', runnerVersion: '24.0.0' }, argv: ['node', 'server.ts'], environmentRefs: [], required: false },
+    ],
     environment: [],
-    instructionRefs: [],
+    instructionRefs: [{ instructionId: 'agents', locationId: 'loc-agents', scope: 'project', priority: 0 }],
+    metadata: {
+      'kaiwu.product': {
+        maturity: 'prototype',
+        role: '测试用最小服务',
+        consumerSides: ['backend'],
+        projectContext: 'project-context.json',
+      },
+    },
     ...overrides,
   };
 }
 
-test('kaiwu.project.json 主声明结构层：合法即身份一致并记 note；结构/身份非法均拒绝', () => {
-  withProject((config, root) => {
-    config.id = DEMO_PROJECT_ID;
-    write(root, 'project-context.json', validContext(DEMO_PROJECT_ID));
-    write(root, 'kaiwu.project.json', baseKaiwuProject());
-  }, (_root, _config, result) => {
+function declaredProject(mutate: (declaration: Json, root: string) => void = () => {}): { root: string; declaration: Json } {
+  const { root } = makeProject();
+  const declaration = baseProjectDeclaration();
+  write(root, 'project-context.json', validContext(DEMO_PROJECT_ID));
+  mutate(declaration, root);
+  write(root, 'kaiwu.project.json', declaration);
+  return { root, declaration };
+}
+
+function withDeclaredProject(mutate: (declaration: Json, root: string) => void, run: (root: string, result: ReturnType<typeof check>) => void): void {
+  const { root } = declaredProject(mutate);
+  try {
+    run(root, check(root));
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+}
+
+test('S03 主声明正例：随包校验核心通过，身份/消费侧/成熟度/上下文进入结果，旧投影只提示不参与判定', () => {
+  withDeclaredProject(() => {}, (root, result) => {
     assert.equal(result.ok, true, result.errors.join('；'));
-    assert.equal(result.notes.some((n) => n.includes(`kaiwu.project.json 身份一致（projectId=${DEMO_PROJECT_ID}）`)), true);
-  });
-  withProject((_config, root) => {
-    write(root, 'kaiwu.project.json', baseKaiwuProject({ metadata: { 'kaiwu.product': { maturity: 'prototype' } } }));
-    write(root, 'project-context.json', validContext());
-  }, (_root, _config, result) => {
-    assert.equal(result.ok, false);
-    assert.match(result.errors.join('；'), /项目身份不一致/);
-  });
-  withProject((_config, root) => {
-    write(root, 'kaiwu.project.json', { schema: 'kaiwu.project/9', projectId: DEMO_PROJECT_ID });
-  }, (_root, _config, result) => {
-    assert.equal(result.ok, false);
-    assert.match(result.errors.join('；'), /kaiwu\.project\.json 的 schema 必须是 kaiwu\.project\/1/);
-  });
-  withProject((_config, root) => {
-    write(root, 'kaiwu.project.json', '{not-json');
-  }, (_root, _config, result) => {
-    assert.equal(result.ok, false);
-    assert.match(result.errors.join('；'), /kaiwu\.project\.json JSON 无效/);
-  });
-  withProject((config, root) => {
-    config.id = DEMO_PROJECT_ID;
-    write(root, 'project-context.json', validContext(DEMO_PROJECT_ID));
-    const manifest = baseKaiwuProject();
-    delete manifest.modules;
-    write(root, 'kaiwu.project.json', manifest);
-  }, (_root, _config, result) => {
-    assert.equal(result.ok, false);
-    assert.match(result.errors.join('；'), /kaiwu\.project\.json 缺少必填字段：modules/);
-  });
-  withProject((config, root) => {
-    config.id = DEMO_PROJECT_ID;
-    write(root, 'project-context.json', validContext(DEMO_PROJECT_ID));
-    write(root, 'kaiwu.project.json', baseKaiwuProject({ unknownField: true }));
-  }, (_root, _config, result) => {
-    assert.equal(result.ok, false);
-    assert.match(result.errors.join('；'), /kaiwu\.project\.json 含未知顶层字段：unknownField/);
-  });
-  withProject((config, root) => {
-    config.id = DEMO_PROJECT_ID;
-    write(root, 'project-context.json', validContext(DEMO_PROJECT_ID));
-    write(root, 'kaiwu.project.json', baseKaiwuProject({ projectId: 'not-uuid-v7' }));
-  }, (_root, _config, result) => {
-    assert.equal(result.ok, false);
-    assert.match(result.errors.join('；'), /projectId 必须是 UUIDv7/);
-  });
-  withProject((config, root) => {
-    config.id = DEMO_PROJECT_ID;
-    write(root, 'project-context.json', validContext(DEMO_PROJECT_ID));
-    write(root, 'kaiwu.project.json', baseKaiwuProject({ kind: 'monolith' }));
-  }, (_root, _config, result) => {
-    assert.equal(result.ok, false);
-    assert.match(result.errors.join('；'), /kaiwu\.project\.json 的 kind 非法：monolith/);
+    assert.equal(result.manifestSchema, 'kaiwu.project/1');
+    assert.deepEqual(result.projectSides, ['backend']);
+    assert.ok(result.notes.some((n) => n.includes('项目声明 schema=kaiwu.project/1（随包 S03 校验核心）')), result.notes.join('\n'));
+    assert.ok(result.notes.some((n) => n.includes('产品 id=' + DEMO_PROJECT_ID + ' 成熟度=prototype')), result.notes.join('\n'));
+    assert.ok(result.notes.some((n) => n.includes('项目上下文条目=3')), result.notes.join('\n'));
+    assert.ok(result.notes.some((n) => n.includes('检测到旧声明 project.config.json')), result.notes.join('\n'));
+    assert.equal(existsSyncSafe(path.join(root, 'project.config.json')), true);
   });
 });
+
+test('S03 主声明结构层：Schema 由随包冻结的 S03 校验核心判定，不在 gate 内重复字段表与枚举', () => {
+  withDeclaredProject((declaration) => { declaration.schema = 'kaiwu.project/9'; }, (_root, result) => {
+    assert.equal(result.ok, false);
+    assert.match(result.errors.join('；'), /必须等于 "kaiwu\.project\/1"/);
+  });
+  withDeclaredProject((declaration) => { delete declaration.modules; }, (_root, result) => {
+    assert.equal(result.ok, false);
+    assert.match(result.errors.join('；'), /缺少必填字段：modules/);
+  });
+  withDeclaredProject((declaration) => { declaration.unknownField = true; }, (_root, result) => {
+    assert.equal(result.ok, false);
+    assert.match(result.errors.join('；'), /不允许未知字段：unknownField/);
+  });
+  withDeclaredProject((declaration) => { declaration.projectId = 'not-uuid-v7'; }, (_root, result) => {
+    assert.equal(result.ok, false);
+    assert.match(result.errors.join('；'), /projectId/);
+  });
+  withDeclaredProject((declaration) => { declaration.kind = 'monolith'; }, (_root, result) => {
+    assert.equal(result.ok, false);
+    assert.match(result.errors.join('；'), /kind 取值不在允许枚举中/);
+  });
+  withDeclaredProject((declaration) => { declaration.kind = 'other'; }, (_root, result) => {
+    // 契约允许 other：gate 不再比 Schema 更窄。
+    assert.equal(result.ok, true, result.errors.join('；'));
+  });
+});
+
+test('S03 语义层：location 缺失、契约引用、命令必需项、源码扩展名、上下文身份与元数据键全部按声明判定', () => {
+  withDeclaredProject((declaration) => { declaration.locations[0].path = 'missing-src'; }, (_root, result) => {
+    assert.equal(result.ok, false);
+    assert.match(result.errors.join('；'), /locations\(source\)\.path 不存在或不是目录：missing-src/);
+  });
+  withDeclaredProject((declaration) => {
+    declaration.projectContracts = [{ id: 'contract-app', type: 'json-schema', locationId: 'loc-undefined', version: '1.0.0', owner: 'demo', consumers: [] }];
+  }, (_root, result) => {
+    assert.equal(result.ok, false);
+    assert.match(result.errors.join('；'), /locationId 未在 locations 声明：loc-undefined/);
+  });
+  withDeclaredProject((declaration) => {
+    declaration.commands = declaration.commands.filter((command: Json) => command.purpose !== 'check');
+  }, (_root, result) => {
+    assert.equal(result.ok, false);
+    assert.match(result.errors.join('；'), /commands 缺少 purpose=check 的必需命令/);
+  });
+  withDeclaredProject((_declaration, root) => { write(root, 'src/legacy.js', 'export const legacy = true;\n'); }, (_root, result) => {
+    assert.equal(result.ok, false);
+    assert.match(result.errors.join('；'), /第一方源码扩展名未在 sourcePolicy\.languages\[\]\.extensions 声明：src\/legacy\.js/);
+  });
+  withDeclaredProject((_declaration, root) => { write(root, 'project-context.json', validContext('another-project')); }, (_root, result) => {
+    assert.equal(result.ok, false);
+    assert.match(result.errors.join('；'), /项目上下文 projectId 与项目声明不一致/);
+  });
+  withDeclaredProject((declaration) => { declaration.metadata['kaiwu.product'].unknownKey = 1; }, (_root, result) => {
+    assert.equal(result.ok, false);
+    assert.match(result.errors.join('；'), /metadata\["kaiwu\.product"\] 含未知字段：unknownKey/);
+  });
+});
+
+test('S03 能力副本：assetRefs + capabilityRefs 声明驱动 provenance/sha256/manifest 校验', () => {
+  const { root } = declaredProject((declaration, dir) => {
+    addAsset(dir, 'demo-asset');
+    declaration.assetRefs = [{ assetId: 'demo-asset', assetVersion: '0.1.0', deliveryKind: 'vendored-source', provenanceRef: 'prov-demo' }];
+    declaration.capabilityRefs = [{ refId: 'cap-demo', capabilityId: 'demo-asset', contractVersion: '0.1.0', role: 'consumes' }];
+    declaration.metadata['kaiwu.product'].consumerSides = ['frontend'];
+  });
+  try {
+    const result = check(root, { manifest: { entries: [assetEntry('demo-asset')] } });
+    assert.equal(result.ok, true, result.errors.join('；'));
+    assert.equal(result.assets.length, 1);
+    assert.deepEqual(result.assets[0]!.conditions, { versioned: true, contractSurface: true, removable: true });
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+  withDeclaredProject((declaration) => {
+    declaration.assetRefs = [{ assetId: 'demo-asset', assetVersion: '0.1.0', deliveryKind: 'vendored-source', provenanceRef: 'prov-demo' }];
+  }, (_root, result) => {
+    assert.equal(result.ok, false);
+    assert.match(result.errors.join('；'), /声明的 vendored-copy 能力不存在：assets\/demo-asset/);
+  });
+});
+
+test('S03 声明存在时旧投影不参与判定；缺失主声明时回落到兼容声明并提示迁移', () => {
+  withDeclaredProject((declaration, root) => {
+    write(root, 'project.config.json', { schema: 'kaiwu.product/2', id: 'stale-projection', kind: 'other' });
+    declaration.metadata['kaiwu.product'].maturity = 'prototype';
+  }, (_root, result) => {
+    assert.equal(result.ok, true, result.errors.join('；'));
+    assert.ok(result.notes.some((n) => n.includes('检测到旧声明 project.config.json')), result.notes.join('\n'));
+  });
+  withProject(() => {}, (_root, _config, result) => {
+    assert.equal(result.ok, true, result.errors.join('；'));
+    assert.ok(result.notes.some((n) => n.includes('兼容声明：未检测到 kaiwu.project.json')), result.notes.join('\n'));
+    assert.equal(result.manifestSchema, 'kaiwu.product/2');
+  });
+});
+
+test('缺失全部项目声明与非法主声明 JSON 直接失败', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-gate-empty-'));
+  try {
+    write(root, 'README.md', '# Empty\n');
+    const result = check(root);
+    assert.equal(result.ok, false);
+    assert.match(result.errors.join('；'), /项目声明缺失：kaiwu\.project\.json/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+  const { root: broken } = makeProject();
+  try {
+    write(broken, 'kaiwu.project.json', '{not-json');
+    const result = check(broken);
+    assert.equal(result.ok, false);
+    assert.match(result.errors.join('；'), /项目声明 JSON 无效：kaiwu\.project\.json/);
+  } finally {
+    fs.rmSync(broken, { recursive: true, force: true });
+  }
+});
+
+function existsSyncSafe(target: string): boolean {
+  try { return fs.existsSync(target); } catch { return false; }
+}
