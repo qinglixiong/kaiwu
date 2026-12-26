@@ -156,20 +156,16 @@ async function exactPath(
     } catch {
       throw makeFailure('LOCATION_READ_FAILED', pointer, '无法检查 Location 路径。', location);
     }
-    if (stats.isSymbolicLink()) {
-      let real: string;
-      try {
-        real = await fs.realpath(candidate);
-      } catch {
-        throw makeFailure('LOCATION_BROKEN_SYMLINK', pointer, 'Location 路径包含断开的符号链接。', location);
-      }
-      if (!isPathWithin(projectRoot, real)) {
-        throw makeFailure('LOCATION_PATH_ESCAPE', pointer, 'Location 路径不能通过符号链接逃出 Project root。', location);
-      }
-      current = real;
-    } else {
-      current = candidate;
+    let real: string;
+    try {
+      real = await fs.realpath(candidate);
+    } catch {
+      throw makeFailure(stats.isSymbolicLink() ? 'LOCATION_BROKEN_SYMLINK' : 'LOCATION_READ_FAILED', pointer, '无法解析 Location 路径的真实位置。', location);
     }
+    if (!isPathWithin(projectRoot, real)) {
+      throw makeFailure('LOCATION_PATH_ESCAPE', pointer, 'Location 路径不能通过符号链接逃出 Project root。', location);
+    }
+    current = real;
     if (index < segments.length - 1) {
       let currentStats: Awaited<ReturnType<typeof fs.stat>>;
       try {
@@ -364,6 +360,16 @@ export async function walkProjectLocation(
       }
 
       if (childStats.isDirectory()) {
+        if (!followedSymlink) {
+          try {
+            realChild = await fs.realpath(physicalPath);
+          } catch {
+            throw makeFailure('LOCATION_READ_FAILED', pointer, '无法解析目录的真实位置。', location);
+          }
+          if (!isPathWithin(projectRoot, realChild) || !isPathWithin(realRoot, realChild)) {
+            throw makeFailure('LOCATION_SYMLINK_ESCAPE', pointer, '目录真实路径不能逃出 Project root 或所属 Location。', location);
+          }
+        }
         if (ancestors.has(realChild)) {
           throw makeFailure('LOCATION_SYMLINK_CYCLE', pointer, 'Location 目录中存在符号链接循环。', location);
         }
