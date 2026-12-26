@@ -46,14 +46,10 @@ test('portable glob rejects absolute, traversal, negation, malformed and unsuppo
   }
 });
 
-test('brace and extglob syntax is treated literally rather than expanded', () => {
-  const brace = compilePortableGlob('src/{a,b}.ts');
-  const extglob = compilePortableGlob('src/!(a).ts');
-  assert.ok(brace);
-  assert.ok(extglob);
-  assert.equal(brace.matches('src/a.ts'), false);
-  assert.equal(brace.matches('src/{a,b}.ts'), true);
-  assert.equal(extglob.matches('src/a.ts'), false);
+test('portable glob rejects brace expansion and extglob syntax', () => {
+  assert.equal(compilePortableGlob('src/{a,b}.ts'), undefined);
+  assert.equal(compilePortableGlob('src/!(a).ts'), undefined);
+  assert.equal(compilePortableGlob('~/*.ts'), undefined);
 });
 
 test('exclude patterns always override include patterns', () => {
