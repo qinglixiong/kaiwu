@@ -197,7 +197,10 @@ test('resolver rejects two Project identities that alias the same real directory
   await writeJson(path.join(root, 'kaiwu.project.json'), project());
   const result = await resolveWorkspace(root, budget);
   assert.equal(result.ok, false);
-  if (!result.ok) assert.ok(result.diagnostics.some((item) => item.code === 'WORKSPACE_PROJECT_ROOT_ALIAS'));
+  if (!result.ok) assert.ok(
+    result.diagnostics.some((item) => item.code === 'WORKSPACE_PROJECT_ROOT_ALIAS'),
+    JSON.stringify(result.diagnostics.map((item) => ({ code: item.code, pointer: item.pointer }))),
+  );
 });
 
 test('resolver rejects a Project identity mismatch and never returns partial values', async (t) => {
