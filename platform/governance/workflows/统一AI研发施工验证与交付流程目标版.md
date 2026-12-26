@@ -104,9 +104,9 @@
 7. **合并后立即收尾**：核实 PR 已 merged、记录 merge SHA；关闭已失效的重复/临时 PR；删除已合并或废弃的短期分支；更新交付索引/任务状态。不得把“已创建 PR”报告成“已交付”。
 8. **交付状态唯一化**：每个交付批次只保留一个权威状态记录，至少包含当前 PR、base/head SHA、CI、架构验收、合并状态和剩余阻断项。聊天总结、任务书和旧 PR 描述不得覆盖 GitHub 实时状态。
 9. **结束前清理检查**：执行 AI 在每轮交付结束前必须检查 open PR、Draft PR、临时 PR、过期分支、重复改动和未完成的父子依赖；主动给出清理结果与下一步，不把发现和提醒工作留给用户。
-10. **执行会话身份标识（并行常态）**：用户会同时运行多个执行会话，分支与汇报必须能分辨"谁是谁"。
-   - 短期分支命名：`<类型>/<主题>--<软件>-<模型>--<YYYYMMDD>`，软件与模型用小写短名（版本号保留点号），例：`docs/global-architecture-audit-plan--workbuddy-deepseek-v4.1-flash--20261227`。
-   - 提交信息正文末尾加一行 trailer：`Agent: <软件>/<模型>`，例：`Agent: WorkBuddy/DeepSeek-V4.1-Flash`。
-   - PR 描述与状态汇报抬头固定注明：`执行会话：<软件> / <模型> · <分支> @ <SHA>`。
-   - 活跃度以事实为准（无独立心跳台账）：`git worktree list`、`git status`、`git for-each-ref --sort=-committerdate`、各分支最近提交时间与未提交改动；汇报时附活跃会话快照。
-   - 发现分支/工作区出现非本会话身份或非预期改动时，停止写入并先向用户核实，不得覆盖、rebase 或强推他人分支。规则仅对新建/重命名分支生效，历史分支不追溯改名。
+10. **执行会话身份标识（并行常态，机制化）**：用户会同时运行多个执行会话（同一目录可能有多种编程工具、多个会话），分支与汇报必须能分辨"谁是谁"。具体机制以 `platform/tools/agent-session.ts` 为准，本条规定必须遵守的约束：
+   - **身份由执行 AI 自行判断并显式声明**（`--client` / `--client-version`（可选）/ `--model` / `--session` 会话标签），不依赖宿主环境变量；环境变量仅在参数缺省时作辅助提示，不确定时宁可报错不猜测。
+   - **分支命名**：`<类型>/<主题>--<client>_<模型>--<YYYYMMDD>-<会话短码>`（client/model 之间用下划线，会话短码 6 位小写字母数字），由 `node kaiwu.ts worktree new --type <t> --topic <slug> --client <...> --model <...> [--session <标签>]` 自动生成；**一个会话一个 worktree**，会话清单写入该 worktree 自己的 gitdir（`kaiwu-session.json`），同 worktree 拒绝被其他会话身份覆盖。
+   - **提交 trailer**（机器校验）：`Agent-Client: <client>[/<version>]`、`Agent-Model: <model>`、`Agent-Session: <sid6>`；`kaiwu check` 的「会话身份标识」步骤校验分支名、清单与基线之后全部提交；`.githooks/prepare-commit-msg` 可在已登记 worktree 自动补齐；PR CI 校验规范分支与逐提交 trailer（`KAIWU_IDENTITY_STRICT=1` 时禁止非规范分支，历史分支过渡期放行）。
+   - **汇报抬头**固定注明：`执行会话：<client> <version> / <model> / <sid6> · <分支> @ <SHA>`（取 `node kaiwu.ts session show` 输出）。
+   - 活跃度以事实为准（无独立心跳台账）：`git worktree list`、`git status`、`git for-each-ref --sort=-committerdate`；发现非本会话身份或非预期改动时停止写入并向用户核实，不得覆盖、rebase 或强推他人分支。历史分支不追溯改名。
