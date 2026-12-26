@@ -5,10 +5,11 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
+const SELF_PATH = fileURLToPath(import.meta.url);
 const GATE_CONTEXT_MODULE = path.resolve(
-  path.dirname(new URL(import.meta.url).pathname),
+  path.dirname(SELF_PATH),
   '../public/test-suites/project-gate/src/schema.ts',
 );
 
@@ -52,62 +53,91 @@ async function loadContextModule(): Promise<ContextModule> {
   return contextModule;
 }
 
+function failSummary(projectId: string, contextPath: string, errors: string[]): ProjectContextSummary {
+  return {
+    ok: false,
+    projectId,
+    contextPath,
+    errors,
+    counts: {},
+    approvedDecisions: [],
+    openUnknowns: [],
+    openSuggestions: [],
+    pendingAcceptance: [],
+    notRunEvidence: [],
+  };
+}
+
+/** 目标真实路径必须严格位于已解析的产品真实根目录内部（不允许等于根目录本身）。 */
+function isStrictlyInside(rootReal: string, targetReal: string): boolean {
+  const rel = path.relative(rootReal, targetReal);
+  return rel !== '' && rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);
+}
+
+function resolveRealFile(rootReal: string, lexicalAbs: string, label: string): { ok: true; realPath: string } | { ok: false; error: string } {
+  let realPath: string;
+  try {
+    realPath = fs.realpathSync(lexicalAbs);
+  } catch (error) {
+    return { ok: false, error: `无法解析${label}真实路径：${error instanceof Error ? error.message : String(error)}` };
+  }
+  if (!isStrictlyInside(rootReal, realPath)) {
+    return { ok: false, error: `${label}真实路径越出产品根目录：${lexicalAbs}` };
+  }
+  try {
+    if (!fs.statSync(realPath).isFile()) return { ok: false, error: `${label}不是普通文件：${lexicalAbs}` };
+  } catch (error) {
+    return { ok: false, error: `无法解析${label}真实路径：${error instanceof Error ? error.message : String(error)}` };
+  }
+  return { ok: true, realPath };
+}
+
 export async function inspectProjectContext(projectDir: string): Promise<ProjectContextSummary> {
-  const root = path.resolve(projectDir);
-  const configPath = path.join(root, 'project.config.json');
+  let root: string;
+  try {
+    root = fs.realpathSync(path.resolve(projectDir));
+    if (!fs.statSync(root).isDirectory()) {
+      return failSummary('', '', [`无法解析产品根目录真实路径：不是目录（${projectDir}）`]);
+    }
+  } catch (error) {
+    return failSummary('', '', [`无法解析产品根目录真实路径：${error instanceof Error ? error.message : String(error)}`]);
+  }
+  const configFile = resolveRealFile(root, path.join(root, 'project.config.json'), '产品声明 project.config.json ');
+  if (!configFile.ok) {
+    return failSummary('', '', [configFile.error.startsWith('无法解析') ? `无法读取产品声明 project.config.json：${configFile.error}` : configFile.error]);
+  }
   let config: Record<string, unknown>;
   try {
-    config = JSON.parse(fs.readFileSync(configPath, 'utf8')) as Record<string, unknown>;
+    config = JSON.parse(fs.readFileSync(configFile.realPath, 'utf8')) as Record<string, unknown>;
   } catch (error) {
-    return {
-      ok: false,
-      projectId: '',
-      contextPath: '',
-      errors: [`无法读取产品声明 project.config.json：${error instanceof Error ? error.message : String(error)}`],
-      counts: {},
-      approvedDecisions: [],
-      openUnknowns: [],
-      openSuggestions: [],
-      pendingAcceptance: [],
-      notRunEvidence: [],
-    };
+    return failSummary('', '', [`无法读取产品声明 project.config.json：${error instanceof Error ? error.message : String(error)}`]);
   }
   const projectId = typeof config.id === 'string' ? config.id : '';
   const declared = config.projectContext;
   const contextRel = typeof declared === 'string' && declared.trim() ? declared.trim() : 'project-context.json';
   const contextAbs = path.resolve(root, contextRel);
   const rel = path.relative(root, contextAbs);
-  if (rel.startsWith('..') || path.isAbsolute(rel)) {
-    return {
-      ok: false,
-      projectId,
-      contextPath: contextRel,
-      errors: [`项目上下文路径越出产品根目录：${contextRel}`],
-      counts: {},
-      approvedDecisions: [],
-      openUnknowns: [],
-      openSuggestions: [],
-      pendingAcceptance: [],
-      notRunEvidence: [],
-    };
+  if (rel === '' || rel === '..' || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel)) {
+    return failSummary(projectId, contextRel, [`项目上下文路径越出产品根目录：${contextRel}`]);
   }
-  const mod = await loadContextModule();
+  const contextFile = resolveRealFile(root, contextAbs, '项目上下文');
+  if (!contextFile.ok) {
+    const error = contextFile.error.startsWith('无法解析')
+      ? `无法读取项目上下文：${contextRel}（${contextFile.error}）`
+      : contextFile.error;
+    return failSummary(projectId, contextRel, [error]);
+  }
+  let mod: ContextModule;
+  try {
+    mod = await loadContextModule();
+  } catch (error) {
+    return failSummary(projectId, contextRel, [`无法加载项目上下文校验模块：${error instanceof Error ? error.message : String(error)}`]);
+  }
   let value: unknown;
   try {
-    value = JSON.parse(fs.readFileSync(contextAbs, 'utf8'));
+    value = JSON.parse(fs.readFileSync(contextFile.realPath, 'utf8'));
   } catch (error) {
-    return {
-      ok: false,
-      projectId,
-      contextPath: contextRel,
-      errors: [`无法读取项目上下文或 JSON 无效：${contextRel}（${error instanceof Error ? error.message : String(error)}）`],
-      counts: {},
-      approvedDecisions: [],
-      openUnknowns: [],
-      openSuggestions: [],
-      pendingAcceptance: [],
-      notRunEvidence: [],
-    };
+    return failSummary(projectId, contextRel, [`无法读取项目上下文或 JSON 无效：${contextRel}（${error instanceof Error ? error.message : String(error)}）`]);
   }
   const validation = mod.validateProjectContext(value, projectId || undefined);
   const record = value !== null && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
@@ -130,7 +160,7 @@ export async function inspectProjectContext(projectDir: string): Promise<Project
   };
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) {
+if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(SELF_PATH)) {
   const args = process.argv.slice(2);
   const json = args.includes('--json');
   const dir = args.find((a) => !a.startsWith('--'));

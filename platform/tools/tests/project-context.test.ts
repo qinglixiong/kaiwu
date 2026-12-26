@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { inspectProjectContext } from '../project-context.ts';
@@ -95,5 +95,115 @@ test('缺少项目声明或上下文时给出明确错误', async () => {
     const badSchema = await inspectProjectContext(dir);
     assert.equal(badSchema.ok, false);
     assert.match(badSchema.errors.join('；'), /schema/);
+  });
+});
+
+test('真实路径校验：产品内部子目录、含空格与百分号的目录仍正常读取', async () => {
+  await withTemp(async (dir) => {
+    const project = path.join(dir, '产品 100% 空间');
+    await writeProject(project, {}, baseContext);
+    const summary = await inspectProjectContext(project);
+    assert.equal(summary.ok, true, summary.errors.join('；'));
+    assert.equal(summary.projectId, 'demo');
+    assert.equal(summary.counts['approved-decision'], 1);
+
+    await writeProject(project, { projectContext: 'contexts/project-context.json' }, baseContext);
+    await mkdir(path.join(project, 'contexts'), { recursive: true });
+    await writeFile(path.join(project, 'contexts/project-context.json'), JSON.stringify(baseContext), 'utf8');
+    const nested = await inspectProjectContext(project);
+    assert.equal(nested.ok, true, nested.errors.join('；'));
+    assert.equal(nested.contextPath, 'contexts/project-context.json');
+  });
+});
+
+test('拒绝上下文文件自身是指向产品根目录外部的符号链接', async () => {
+  await withTemp(async (dir) => {
+    const project = path.join(dir, 'demo');
+    const outside = path.join(dir, 'outside');
+    await mkdir(project, { recursive: true });
+    await mkdir(outside, { recursive: true });
+    const outsideContext = path.join(outside, 'secret.json');
+    await writeFile(outsideContext, JSON.stringify(baseContext), 'utf8');
+    await writeFile(path.join(project, 'project.config.json'), JSON.stringify({ id: 'demo', projectContext: 'project-context.json' }), 'utf8');
+    await symlink(outsideContext, path.join(project, 'project-context.json'));
+    const summary = await inspectProjectContext(project);
+    assert.equal(summary.ok, false);
+    assert.match(summary.errors.join('；'), /项目上下文真实路径越出产品根目录/);
+    assert.deepEqual(summary.counts, {});
+  });
+});
+
+test('拒绝上下文父目录是指向产品根目录外部的符号链接', async () => {
+  await withTemp(async (dir) => {
+    const project = path.join(dir, 'demo');
+    const outsideDir = path.join(dir, 'outside-contexts');
+    await mkdir(project, { recursive: true });
+    await mkdir(outsideDir, { recursive: true });
+    await writeFile(path.join(outsideDir, 'project-context.json'), JSON.stringify(baseContext), 'utf8');
+    await writeFile(path.join(project, 'project.config.json'), JSON.stringify({ id: 'demo', projectContext: 'linked-context/project-context.json' }), 'utf8');
+    await symlink(outsideDir, path.join(project, 'linked-context'));
+    const summary = await inspectProjectContext(project);
+    assert.equal(summary.ok, false);
+    assert.match(summary.errors.join('；'), /项目上下文真实路径越出产品根目录/);
+    assert.deepEqual(summary.counts, {});
+  });
+});
+
+test('拒绝 project.config.json 是指向产品根目录外部的符号链接', async () => {
+  await withTemp(async (dir) => {
+    const project = path.join(dir, 'demo');
+    const outside = path.join(dir, 'outside');
+    await mkdir(project, { recursive: true });
+    await mkdir(outside, { recursive: true });
+    const outsideConfig = path.join(outside, 'project.config.json');
+    await writeFile(outsideConfig, JSON.stringify({ id: 'demo', projectContext: 'project-context.json' }), 'utf8');
+    await writeFile(path.join(project, 'project-context.json'), JSON.stringify(baseContext), 'utf8');
+    await symlink(outsideConfig, path.join(project, 'project.config.json'));
+    const summary = await inspectProjectContext(project);
+    assert.equal(summary.ok, false);
+    assert.match(summary.errors.join('；'), /产品声明 project\.config\.json 真实路径越出产品根目录/);
+  });
+});
+
+test('缺失文件、路径越界、无效 JSON 与真实路径解析失败均返回明确错误且不抛出异常', async () => {
+  await withTemp(async (dir) => {
+    // 产品根目录不存在
+    const missingRoot = await inspectProjectContext(path.join(dir, 'missing-project'));
+    assert.equal(missingRoot.ok, false);
+    assert.match(missingRoot.errors.join('；'), /无法解析产品根目录真实路径/);
+
+    // 上下文文件缺失
+    const missingContextProject = path.join(dir, 'missing-context');
+    await mkdir(missingContextProject, { recursive: true });
+    await writeFile(path.join(missingContextProject, 'project.config.json'), JSON.stringify({ id: 'demo', projectContext: 'project-context.json' }), 'utf8');
+    const missingContext = await inspectProjectContext(missingContextProject);
+    assert.equal(missingContext.ok, false);
+    assert.match(missingContext.errors.join('；'), /无法读取项目上下文/);
+
+    // 上下文 JSON 无效
+    const invalidJsonProject = path.join(dir, 'invalid-json');
+    await writeProject(invalidJsonProject, {}, baseContext);
+    await writeFile(path.join(invalidJsonProject, 'project-context.json'), '{invalid json', 'utf8');
+    const invalidJson = await inspectProjectContext(invalidJsonProject);
+    assert.equal(invalidJson.ok, false);
+    assert.match(invalidJson.errors.join('；'), /无法读取项目上下文或 JSON 无效/);
+
+    // 绝对路径越界
+    const outsideContext = path.join(dir, 'outside.json');
+    await writeFile(outsideContext, JSON.stringify(baseContext), 'utf8');
+    const escapeProject = path.join(dir, 'escape');
+    await writeProject(escapeProject, { projectContext: outsideContext }, baseContext);
+    const escape = await inspectProjectContext(escapeProject);
+    assert.equal(escape.ok, false);
+    assert.match(escape.errors.join('；'), /项目上下文路径越出产品根目录/);
+
+    // 悬空符号链接导致真实路径解析失败
+    const danglingProject = path.join(dir, 'dangling');
+    await writeProject(danglingProject, {}, baseContext);
+    await rm(path.join(danglingProject, 'project-context.json'));
+    await symlink(path.join(dir, 'not-exists.json'), path.join(danglingProject, 'project-context.json'));
+    const dangling = await inspectProjectContext(danglingProject);
+    assert.equal(dangling.ok, false);
+    assert.match(dangling.errors.join('；'), /无法读取项目上下文/);
   });
 });
