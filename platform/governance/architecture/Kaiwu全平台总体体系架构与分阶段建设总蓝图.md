@@ -76,9 +76,9 @@ Kaiwu 由以下十三个逻辑体系构成。它们是职责域，不等于十�
 | S03 | 统一工程语义与项目模型 | 让 AI 精确理解项目和工程边界 | Project Manifest、模块/路径/命令映射 |
 | S04 | 能力语义与契约体系 | 定义能力是什么以及如何证明行为 | Capability Contract、行为模型 |
 | S05 | 可移植核心与跨语言实现 | 建设框架/运行时尽可能无关的能力核心 | Core Implementation、语言实现 |
-| S06 | Framework Binding、Runtime Adapter 与 Host Integration | 将核心连接到框架、运行时和外部系统 | Binding、Adapter、Host Contract |
+| S06 | Framework Binding 与通用 Runtime Adapter | 将核心连接到框架/宿主及 Browser、Node、Workers 等通用运行时 Port | Binding、Runtime Adapter、Host Contract |
 | S07 | 前端体验与表现资产 | 建设设计基础、组件、交互、页面和体验 | Design System、UI Assets、Blueprint |
-| S08 | 后端、数据与集成能力 | 建设领域服务、数据、身份、安全和外部集成 | Service、Data、Integration Assets |
+| S08 | 后端、数据与供应商集成能力 | 建设领域服务、数据、身份、安全及数据库/对象存储/支付等具体 Provider Adapter | Service、Data、Provider Adapter、Integration Assets |
 | S09 | 技术栈与工程 Profile | 定义可验证技术组合和工程起步方式 | Profile、Template、兼容矩阵 |
 | S10 | 资产治理、交付与生命周期 | 管理资产发现、安装、版本、升级和退出 | Asset Manifest、Provenance、Delivery Evidence |
 | S11 | 外部项目理解与内化 | 将外部软件重组为项目实现或平台候选资产 | Ingestion Record、Extraction Plan、Candidate |
@@ -145,12 +145,18 @@ S12 是跨体系编排者，不拥有其他体系的业务规则；S03 是项目
 | Product Intent | 用户希望解决的问题、目标、约束和偏好 | 技术方案 |
 | Product Specification | 场景、功能、规则和验收条件 | 项目目录 |
 | Project | 独立产品或平台工程的身份和生命周期主体 | 技术栈 |
-| Project Manifest | 项目机器可读工程声明 | 所有项目统一模板 |
+| Project Manifest | 通用 Project 的机器可读工程声明 | 产品需求或技术栈定义 |
+| Workspace Manifest | 多 Project/Engineering Package 的组织关系 | 本地 checkout 路径配置 |
+| Module | Project 内逻辑职责、公开接口和依赖边界 | 文件夹或必须独立发布的包 |
+| Engineering Package | npm/go/pip 等生态分发单元 | Kaiwu Asset Package |
+| Engineering Facts Projection | S03 从 Project Manifest 派生的只读工程事实 | Project Context Snapshot |
+| Project Context Snapshot | S12 按任务组装的只读上下文 | Project Manifest 或手工维护的万能 JSON |
 | Capability | 可被识别和消费的软件能力语义 | 单个代码文件或包 |
 | Capability Contract | 能力的输入、输出、状态、事件、错误和约束 | 框架 API 包装 |
 | Core Implementation | 某种语言/运行时下的核心实现 | 所有语言自动共享的源码 |
 | Binding | 将核心接入框架或宿主模型的实现 | 核心业务逻辑 |
-| Adapter | 将端口连接到数据库、服务、云或外部系统的实现 | 任意通用插件 |
+| Runtime Adapter | 将核心 Port 接入通用运行时能力 | 具体数据库/云供应商实现 |
+| Provider Adapter | 将服务 Port 接入具体数据库、对象存储、身份、支付等供应商 | Framework Binding |
 | Presentation Asset | 视觉、组件、布局和页面表现 | 业务领域核心 |
 | Technology Profile | 经过验证的技术栈组合及工程约束 | 一个技术名称 |
 | Template | 符合 Profile 的工程起点 | 运行时或强制架构 |
@@ -163,8 +169,10 @@ S12 是跨体系编排者，不拥有其他体系的业务规则；S03 是项目
 
 边界规则：
 - Capability 是能力语义；Core 是实现；Binding 是宿主连接；Presentation 是表现。
-- Profile 是技术组合；Template 是初始化工程；Project Manifest 是项目事实。
-- Adapter 连接外部依赖；领域核心不得直接依赖具体供应商。
+- Workspace 是多个 Project/Engineering Package 的组织关系；Module 是逻辑职责边界；Engineering Package 是生态分发单元；Kaiwu Asset Package 归 S10。
+- Profile 是技术组合；Template 是初始化工程；Project Manifest 是项目事实；Workspace Manifest 单独维护成员关系。
+- S03 只提供 Engineering Facts Projection；S12 是 Project Context Snapshot 的唯一组装 owner。
+- Runtime Adapter（S06）连接通用运行时 Port；Provider Adapter（S08）连接具体供应商/基础设施；领域核心不得直接依赖具体供应商。
 - 项目专用代码不因优秀就自动成为公共资产。
 - 参考知识有价值，但不必全部代码化。
 - 一个能力可以有多种语言实现、多种框架 Binding 和多种表现。
@@ -389,11 +397,13 @@ AI 按任务加载最小必要上下文：项目身份和 Profile、相关需求
 
 | 事实类型 | 权威载体 |
 |---|---|
-| 用户目标和确认决策 | Product Intent / Project Context |
-| 项目身份与工程结构 | Project Manifest |
+| 用户目标、需求和确认决策 | S01 Product Intent / Requirement / Decision records |
+| 项目身份与工程结构 | kaiwu.project.json / kaiwu.workspace.json（S03） |
 | 能力语义和行为 | Capability Contract |
 | 核心实现 | 源码及实现声明 |
-| Binding/Adapter 关系 | 对应 Manifest/Contract |
+| Binding 关系 | S06 Binding Descriptor |
+| Runtime Adapter 关系 | S06 Adapter Descriptor |
+| Provider Adapter 关系 | S08 Adapter Descriptor |
 | 技术组合 | Technology Profile |
 | 初始化内容 | Template |
 | 资产来源 | Provenance |
@@ -409,12 +419,14 @@ AI 按任务加载最小必要上下文：项目身份和 Profile、相关需求
 | 横向能力 | 政策/语义 owner | 场景执行 owner | 责任边界 |
 |---|---|---|---|
 | 用户意图、偏好、确认与决策来源 | S01 | S02、S12 | S01 定义意图/决策语义；Studio 负责采集呈现；AI 编排不得把建议写成用户批准 |
-| 项目身份、模块、路径、命令与上下文事实 | S03 | S12、S13 | S03 是项目工程事实权威；执行和交付只消费，不另建项目模型 |
+| 项目身份、模块、路径、依赖和命令声明 | S03 Project/Workspace Manifest | S09、S12、S13 | S03 是工程事实权威；命令只声明 runner 引用，不执行 |
+| Project Context Snapshot | S12 | S02、各 Agent、执行工具 | S12 按任务 scope 组装只读快照；每条事实保留原 owner/sourceRef/revision/digest；不得双写回源实体 |
+| 构建、测试、部署和运行 Evidence | S13 | S02、S10、S12 | Evidence 绑定 subject version、commit、target、suite 和执行时间 |
 | 能力契约、版本兼容和行为一致性 | S04 | S05、S06、S07、S08、S10、S11 | S04 定义契约规则；实现体系提供符合性证据 |
 | 平台/产品身份、认证、授权与审计语义 | S08 | S02、S10、S12、S13 | 区分 Kaiwu 平台权限与独立产品自己的身份系统；不得共用隐式会话或权限数据 |
 | 资产来源、许可证、供应链、provenance 与发布准入 | S10 | S11、S12 | S11 负责采集识别；S10 负责发布门槛和生命周期；来源不明默认不得发布 |
 | 资产与契约验证证据格式 | S04 | S05–S11 | 契约一致性证据由 S04 定义；各资产域执行并保存证据 |
-| 产品构建、部署、运行、可观测性、备份恢复 | S13 | S09、S12、各产品 | S13 定义交付/运行证据；Profile 声明命令和目标；AI 不得伪造运行状态 |
+| 产品构建、部署、运行、可观测性、备份恢复 | S13 | S09、S12、各产品 | S09 提供可信 runner/profile；S12 授权；S13 执行并生成不可变 Evidence；AI 不得伪造运行状态 |
 | AI 任务授权、工具权限、执行审计与高风险操作保护 | S12 | 各工具/执行环境 | S12 负责任务级授权协议；底层服务仍执行最小权限、密钥隔离和不可绕过的安全检查 |
 | 成本、性能和容量预算 | S13 | S09、S12、各产品 | Profile 声明目标预算；运行环境采集实际数据；AI 推理/工具成本单独计量 |
 
@@ -510,15 +522,15 @@ main 受保护分支不得被绕过。PR 的 GitHub mergeable=true 只表示 Git
 
 ### Phase 1：工程语义与能力契约基础（S03、S04）
 
-交付：Project Manifest 与 Capability Contract 的最小稳定模型；产品意图/批准决策与 Project Context 的边界；资产类型/关系的最小引用模型；契约版本、兼容和错误语义；同时冻结 S09 Profile、S10 Asset Manifest、S13 Evidence 的最小互操作字段（只冻结必要契约，不提前建设完整生命周期系统）；最小可运行示例和 Schema/一致性验证。
+交付：kaiwu.project/1 Project Manifest、kaiwu.workspace/1 Workspace Manifest、Module/Package/Location/Dependency 图、S03 Engineering Facts Projection、kaiwu.capability-contract/1、Implementation/Binding/Adapter/Conformance 最小描述符；冻结 S09 Profile/Target、S10 Asset/Provenance、S13 Evidence 和 S12 Snapshot SourceRef 的最小互操作字段；Project Context Snapshot 明确归 S12，不在 S03 另建固定上下文文件。平台仓库自身成为首个 Project Model 消费者。
 
-退出条件：AI 无需猜测即可识别项目入口、模块、命令、契约和能力；一个能力可被多个实现引用；项目、能力契约和资产交付描述不混淆；Profile/Asset/Evidence 的最小引用契约可由 Schema 和跨模块测试验证。
+退出条件：AI 无需猜测即可识别 Project/Workspace/Module/Package、工程位置、依赖和公开契约；同一 Capability Contract 可被多个实现引用；实现版本与契约版本分离；至少三个不同工程形态真实消费者和一个跨语言一致性样例通过验证。
 
 ### Phase 2：可移植核心和 Binding 最小闭环（S05、S06）
 
 交付：选择有状态和复杂行为的前端能力，建立框架无关核心、Runtime Port 与共享行为测试；分别建立 Vue、React Binding，并提供原生 Web 消费示例。此阶段只使用 Phase 1 冻结的最小宿主兼容描述，不等待完整 Technology Profile 系统。
 
-退出条件：多个框架共享同一核心；核心不依赖目标框架；Port/Adapter/Binding 边界可由依赖检查验证；Binding 有兼容声明；共享行为测试通过；各示例独立构建运行。
+退出条件：多个框架共享同一核心；核心不依赖目标框架；Binding 与通用 Runtime Adapter 由 S06 管理，具体 Provider Adapter 由 S08 管理；边界可由依赖检查验证；共享行为测试通过；各示例独立构建运行。
 
 ### Phase 3：技术 Profile 与独立工程创建（S09、S03、S13）
 
@@ -528,7 +540,7 @@ main 受保护分支不得被绕过。PR 的 GitHub mergeable=true 只表示 Git
 
 ### Phase 4：前端与后端资产体系（S07、S08）
 
-交付：设计基础、主题、组件、交互模式、页面和产品蓝图；后端领域核心、服务契约、数据、身份、权限、文件和集成能力；前后端资产组合示例。
+交付：设计基础、主题、组件、交互模式、页面和产品蓝图；后端领域核心、服务契约、数据、身份、权限、文件和具体 Provider Adapter；前后端资产组合示例。
 
 退出条件：资产职责清晰；表现不侵入领域核心；供应商适配可替换；至少一个完整产品功能真实消费资产。
 
