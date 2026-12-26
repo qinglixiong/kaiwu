@@ -2302,8 +2302,7 @@ export const ConformanceResultSchema = {
         "failed",
         "partial",
         "not-run",
-        "inconclusive",
-        "incomplete"
+        "inconclusive"
       ]
     },
     "counts": {
