@@ -1,6 +1,6 @@
 /**
  * 准入与能力资产的共享类型定义（纯类型，编译后擦除）。
- * 口径唯一源仍为 platform/governance/standards/准入定义.json 与 资产版本清单.json。
+ * 仅供 legacy v1 回滚/历史审计；现行产品准入使用 public/test-suites/project-gate v0.2.0。
  */
 
 /* ---------- 准入定义结构 ---------- */
