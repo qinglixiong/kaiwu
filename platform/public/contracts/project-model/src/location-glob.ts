@@ -6,7 +6,10 @@ export interface PortableGlob {
 }
 
 function escapeRegex(value: string): string {
-  return value.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\return value.replace(/[|\\{}()[\]^$+?.]/g, '\\$&');');
+  const metacharacters = new Set(['.', '+', '^', '$', '{', '}', '(', ')', '|', '[', ']', '\\']);
+  return [...value].map((character) =>
+    metacharacters.has(character) ? '\\' + character : character,
+  ).join('');
 }
 
 function compileSegment(segment: string): string | undefined {
