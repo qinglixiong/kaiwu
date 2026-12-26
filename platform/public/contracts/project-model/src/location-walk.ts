@@ -25,14 +25,14 @@ export interface LocationWalkCounters {
   bytes: number;
 }
 
-export interface WalkedFile {
+export interface ResolvedLocationFile {
   readonly relativePath: string;
   readonly absolutePath: string;
   readonly realPath: string;
   readonly sizeBytes: number;
 }
 
-export interface WalkedLocation {
+export interface ResolvedLocation {
   readonly locationId: string;
   readonly kind: Location['kind'];
   readonly required: boolean;
@@ -41,7 +41,7 @@ export interface WalkedLocation {
   readonly realPath?: string;
   readonly entryType?: 'file' | 'directory';
   readonly status: 'resolved' | 'missing' | 'unavailable';
-  readonly files: readonly WalkedFile[];
+  readonly files: readonly ResolvedLocationFile[];
 }
 
 class WalkFailure extends Error {
@@ -50,9 +50,6 @@ class WalkFailure extends Error {
   }
 }
 
-function pointerToken(value: string): string {
-  return value.replace(/~/g, '~0').replace(/\//g, '~1');
-}
 
 function diagnostic(
   code: string,
@@ -166,7 +163,7 @@ export async function walkProjectLocation(
   counters: LocationWalkCounters,
   include: readonly PortableGlob[],
   exclude: readonly PortableGlob[],
-): Promise<{ location: WalkedLocation; diagnostics: Diagnostic[] }> {
+): Promise<{ location: ResolvedLocation; diagnostics: Diagnostic[] }> {
   const pointer = '/locations/' + locationIndex;
   const parsed = parseProjectRelativePath(location.path, location.kind === 'workspace-root');
   if (parsed === undefined) {
@@ -233,7 +230,7 @@ export async function walkProjectLocation(
     throw makeFailure('LOCATION_PATH_NOT_FILE_OR_DIRECTORY', pointer + '/path', 'Location 必须指向普通文件或目录。', location);
   }
 
-  const files: WalkedFile[] = [];
+  const files: ResolvedLocationFile[] = [];
   const diagnostics: Diagnostic[] = [];
   const visitedDirectories = new Set<string>();
   const ancestors = new Set<string>();
@@ -356,7 +353,7 @@ export async function walkProjectLocation(
       await visitDirectory(realRoot, location.path === '.' ? '' : location.path, '', 0);
     }
   } catch (error) {
-    if (error instanceof WalkFailure && error.diagnostic.severity === 'error') throw error;
+    if (error instanceof WalkFailure && error.diagnostic.code !== 'LOCATION_READ_FAILED') throw error;
     const item = diagnostic('LOCATION_READ_FAILED', location.required ? 'error' : 'warning', pointer, 'Location 遍历未能完整完成。', location.locationId);
     if (location.required) throw new WalkFailure(item);
     return {
