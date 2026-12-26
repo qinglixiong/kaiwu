@@ -361,6 +361,7 @@ export async function walkProjectLocation(
       }
 
       if (childStats.isDirectory()) {
+        if (exclude.some((pattern) => pattern.matches(matchPath))) continue;
         if (!followedSymlink) {
           try {
             realChild = await fs.realpath(physicalPath);
