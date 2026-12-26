@@ -143,7 +143,7 @@ test('declared vendored capability validates provenance, version, contract surfa
     const digest = createHash('sha256');
     for (const rel of listRelFiles(assetDir, new Set(['.provenance.json'])).sort()) {
       const fileHash = createHash('sha256').update(fs.readFileSync(path.join(assetDir, rel))).digest('hex');
-      digest.update(rel + '\\0' + fileHash + '\\n');
+      digest.update(rel + '\0' + fileHash + '\n');
     }
     const provenance = {
       provenanceFormat: 'kaiwu-copy-asset/1', asset: 'alpha', version: '1.0.0', date: '2026-12-26',
