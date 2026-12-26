@@ -4,7 +4,7 @@
 
 ## 环境
 
-- Node.js 26 Active LTS
+- Node.js >=22.6（本模板是 Node 服务模板；Node 仅作为该产品的运行时与开发工具链，不影响其他运行时产品）
 - npm
 - TypeScript 7.1.2（本地 devDependency，版本锁定）
 
@@ -19,6 +19,8 @@ npm start
 ```
 
 默认服务地址：`http://127.0.0.1:5199/`，可通过 `HOST` / `PORT` 覆盖。
+
+> 运行时说明：Kaiwu 平台核心不强制 Node.js 生产运行时；如产品面向 Cloudflare Workers、浏览器或其他运行时，应选择/扩展对应模板，而不是把本模板当作唯一基线。
 
 ## 目录
 

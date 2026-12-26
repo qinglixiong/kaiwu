@@ -1,8 +1,8 @@
 # Kaiwu TypeScript-First、目录与模块边界目标标准
 
 > 状态：accepted / 当前语言与模块边界标准
-> 版本：1.0.0
-> 关联：全局架构与工程治理体系重整总纲.md
+> 版本：1.1.0（2026-12-27 运行时中立修订）
+> 关联：最终顶层架构定稿与完整施工总令.md、ADR-0070、ADR-0073
 > 适用：Kaiwu 平台源码、平台工具、模板及未来独立产品。
 > 本标准先冻结新代码政策与迁移判定，不授权全仓机械改名或一次性重写。
 
@@ -58,21 +58,35 @@ TypeScript-First 不是文件扩展名 KPI。目标是关键业务代码具备�
 
 Node 版本、TypeScript 版本、构建器（esbuild/tsup/Vite/Rollup/原生 TS strip 等）必须经官方支持矩阵与实际目标环境验证后，在单独 ADR/工具链决策中冻结。本文件不凭空宣称某个工具链已选定。
 
+### 3.1 运行时中立（ADR-0073）
+
+- TypeScript 是源码语言与类型系统，不是运行时。
+- Kaiwu 平台核心与产品业务核心不得强制绑定 Node.js 生产运行时；Domain、Application、通用契约与共享类型尽量 runtime-agnostic。
+- Node.js 可作为构建、类型检查、测试、包管理、CLI 等开发工具链依赖；平台 CI 使用 Node 26 仅表示工程工具链版本，不是所有产品的运行时要求。
+- 运行时特有能力（Node/Workers/Browser）通过 Adapter 隔离，并声明兼容范围；禁止只写“支持多运行时”而不验证 API、依赖、构建产物和部署。
+- 每个产品/模板按目标运行时声明依赖；不得把 Node 模板或某个 Node 版本强制传播给所有产品。
+
 ## 4. 目标目录与职责
 
 ### 4.1 平台仓库职责分区
 
 目标职责视图：
 
-    platform/
-    ├── capabilities/   # 可选、可版本化的能力单元
-    ├── contracts/      # 跨模块/产品公开契约与 Schema
-    ├── templates/      # 新项目与产品类型模板
-    ├── tooling/        # 开发期工具、CLI、生成/迁移/检查工具
-    ├── public/         # 可重建的公共目录与公开文档投影
-    └── governance/     # 架构、标准、ADR、AI上下文、流程、证据
+    kaiwu/
+    ├── docs/                    # 使用者文档入口：overview / getting-started / reference
+    ├── templates/               # 创建独立产品使用的模板（当前 templates/standalone）
+    ├── platform/
+    │   ├── governance/          # 唯一治理入口：architecture / standards / decisions/adr / ai / workflows / skills / evidence / archive
+    │   ├── frontend/            # 能力资产桶：components / layouts / themes / tokens / icons / bindings
+    │   ├── backend/             # 能力资产桶：adapters（存储等）
+    │   ├── public/              # 能力资产桶：contracts / build-presets / test-suites
+    │   └── tools/               # 平台工程工具：产品生成、能力安装、资产目录、门禁链
+    ├── tooling/                 # 仓库级生态工具：workspace / public-catalog / registration-simulator / shared
+    ├── projects/                # 平台内参考/演示/验证项目（非商业产品默认归属）
+    ├── examples/                # 独立产品与迁移样板
+    └── archive/                 # 历史实现与旧结构只读归档
 
-这是职责地图，不是强制每个目录现在必须存在。若现有路径清楚、消费者众多、迁移收益不明显，可保留原路径；必须先让职责与规则一致，再决定是否移动。
+这是当前职责地图，不要求为满足示意图创建空目录（packages/、platform/contracts/ 等仅在出现真实独立复用边界时创建）。若现有路径清楚、消费者众多、迁移收益不明显，可保留原路径；必须先让职责与规则一致，再决定是否移动。
 
 ### 4.2 能力单元内部结构
 
@@ -180,7 +194,7 @@ Node 版本、TypeScript 版本、构建器（esbuild/tsup/Vite/Rollup/原生 TS
 
 ## 8. 当前仓库初步量化事实
 
-初始审计快照（PR #4 历史 HEAD a10e802；非当前指针）：
+初始审计快照（PR #4 历史 HEAD a10e802；非当前指针；最新盘点见 `../evidence/` 与 `platform/tools/audit-source-inventory.mjs`）：
 - 总文件数：2,794；
 - .mjs：1,116；
 - .ts：228；
@@ -191,7 +205,7 @@ Node 版本、TypeScript 版本、构建器（esbuild/tsup/Vite/Rollup/原生 TS
 
 文件数不能反映代码行数、执行频率、复杂度、风险或迁移收益。后续必须增加按目录/职责/LOC/入口引用/依赖图/最近变更/测试覆盖的分布分析，再形成逐文件迁移清单。
 
-projects/storefront 已包含部分 TS 业务源码，但使用 MJS build/check/server/test 入口；其 AGENTS 声称 Node 原生 stripTypeScriptTypes 编译，这不等于完整 TS 类型检查。因此不能把该样板称为 TypeScript 工程闭环已经达标。
+当前能力资产 `platform/{frontend,backend,public}/*/*/src/*.ts` 与模板 `templates/standalone/{frontend,backend}/*.ts` 为 TypeScript 第一方源码；根 `tsconfig.json` + 本地锁定 TypeScript 编译器提供显式 `npm run typecheck`，Node 类型剥离仅用于测试运行便利，不等于类型检查。平台工具（`platform/tools/*.mjs`、`kaiwu.mjs`）作为开发工具链薄入口保留，复杂逻辑逐步迁移 TS。
 
 ## 9. 必须补齐的工具链决策
 

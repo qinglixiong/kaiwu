@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '../..');
-const templateRoot = path.join(here, 'templates', 'standalone');
+const templateRoot = path.join(repoRoot, 'templates', 'standalone');
 const templateId = 'standalone-node-service';
 const templateVersion = '1.0.0';
 const textExtensions = new Set(['.md', '.tpl', '.json', '.ts', '.mjs', '.html', '.css', '.yml', '.yaml', '.txt']);

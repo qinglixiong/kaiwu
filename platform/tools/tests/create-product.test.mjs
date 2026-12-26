@@ -19,7 +19,7 @@ test('creates a standalone TypeScript-first product with provenance and no unres
     const pkg = JSON.parse(await readFile(path.join(out, 'package.json'), 'utf8'));
     assert.equal(pkg.type, 'module');
     assert.equal(pkg.devDependencies.typescript, '7.1.2');
-    assert.equal(pkg.engines.node, '>=26');
+    assert.equal(pkg.engines.node, '>=22.6');
     const projectConfig = JSON.parse(await readFile(path.join(out, 'project.config.json'), 'utf8'));
     assert.equal(projectConfig.schema, 'kaiwu.product/1');
     assert.equal(projectConfig.name, 'Sample "Product"');
@@ -32,9 +32,9 @@ test('creates a standalone TypeScript-first product with provenance and no unres
     const gateManifest = JSON.parse(await readFile(path.join(out, 'assets/project-gate/manifest.json'), 'utf8'));
     const gateProvenance = JSON.parse(await readFile(path.join(out, 'assets/project-gate/.provenance.json'), 'utf8'));
     assert.equal(gateManifest.schema, 'kaiwu.capability-manifest/1');
-    assert.equal(gateManifest.version, '0.1.1');
-    assert.equal(gateProvenance.version, '0.1.1');
-    assert.equal(gateProvenance.sha256, '8237de7fac4f24d6351743d91173690c86ecd19717248d2340ddda10aef607c3');
+    assert.equal(gateManifest.version, '0.1.2');
+    assert.equal(gateProvenance.version, '0.1.2');
+    assert.equal(gateProvenance.sha256, '731197332355b64695ddcef53498644c60ccaefe65bb37733318796d375e0dce');
     const agents = await readFile(path.join(out, 'AGENTS.md'), 'utf8');
     assert.match(agents, /Sample "Product"/);
     assert.doesNotMatch(agents, /\{\{(?:id|title)\}\}/);

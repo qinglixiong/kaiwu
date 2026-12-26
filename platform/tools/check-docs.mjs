@@ -22,9 +22,11 @@ const REQUIRED = [
   'platform/governance/architecture/仓库目录与模块职责.md',
   'platform/governance/standards/文档规范.md',
   'platform/governance/ai/加载协议.md',
+  'platform/governance/architecture/最终顶层架构定稿与完整施工总令.md',
+  'docs/README.md',
 ];
 const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', 'output', 'coverage', 'archive', '历史归档', 'generated', '.local', '.workbuddy']);
-const SCAN_ROOTS = ['README.md', 'AGENTS.md', 'CONTRIBUTING.md', 'platform/AGENTS.md', 'platform/governance'];
+const SCAN_ROOTS = ['README.md', 'AGENTS.md', 'CONTRIBUTING.md', 'platform/AGENTS.md', 'platform/governance', 'docs'];
 
 const errors = [];
 

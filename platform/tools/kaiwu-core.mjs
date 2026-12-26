@@ -10,7 +10,7 @@ import { copyAsset, checkAssets, diffProjectAssets, upgradeAsset, uninstallAsset
 import { buildAssetCatalog, REPO_ROOT } from './asset-catalog.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-export const TEMPLATE_DIR = path.join(HERE, 'templates/standalone');
+export const TEMPLATE_DIR = path.join(HERE, '../../templates/standalone');
 const ID_RE = /^[a-z][a-z0-9-]{1,30}$/;
 
 export function spawnRun(command, args, options = {}) {
@@ -40,7 +40,7 @@ export function createKaiwuCore(options = {}) {
   const repoRoot = path.resolve(options.repoRoot ?? REPO_ROOT);
   const run = options.run ?? spawnRun;
   const nodeBin = options.nodeBin ?? process.execPath;
-  const templates = path.join(repoRoot, 'platform/tools/templates/standalone');
+  const templates = path.join(repoRoot, 'templates/standalone');
   const manifestPath = path.join(repoRoot, 'platform/governance/standards/资产版本清单.json');
 
   function resolveProject(project) {

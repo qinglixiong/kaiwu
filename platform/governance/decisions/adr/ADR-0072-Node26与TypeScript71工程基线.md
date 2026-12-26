@@ -1,13 +1,13 @@
 # ADR-0072 — Node 26 Active LTS 与 TypeScript 7.1 工程基线
 
-- Status: accepted
+- Status: superseded in part by ADR-0073（Node 26 作为所有产品强制生产运行时的部分被修正；TypeScript 7.1.2 锁定与显式类型检查继续有效）
 - Date: 2026-12-26
 - Decider: Kaiwu Chief Architect
-- 状态：accepted
+- 状态：superseded in part（由 ADR-0073 修正 Node 生产运行时部分）
 - 日期：2026-12-26
 - deciders：Kaiwu Chief Architect
 - next_review_due：2027-06-26
-- Scope: new Kaiwu platform tooling, new independent Node products, project templates, and CI defaults after compatibility validation.
+- Scope: new Kaiwu platform tooling, Node-target product templates, and CI dev-toolchain defaults after compatibility validation. Not a production runtime requirement for all products.
 - Related: ADR-0070, ADR-0071, TypeScript与Node工具链选择及试点计划.md
 - Does not authorize: immediate whole-repository Node upgrade, mass dependency upgrades, or a universal browser/Worker bundler choice.
 
@@ -35,6 +35,8 @@ Sources:
 - 使用 Node 原生 TypeScript strip 代替类型检查：拒绝。运行时剥离不执行静态类型分析。
 - 所有运行时统一使用一个 bundler：拒绝。Node、Browser、Cloudflare Workers 的模块/资产/运行限制不同。
 - 本 ADR 选择：新 Node 工具和独立 Node 产品采用 Node 26 + 本地锁定的 TypeScript 7.1.2；存量和其他运行目标分别验证。
+
+> 状态更新（2026-12-27）：Node 26 仅作为平台开发工具链与 Node 目标产品模板的工程基线；Kaiwu 核心不强制 Node.js 生产运行时。详见 [ADR-0073](./ADR-0073-运行时中立与Node仅作为开发工具链.md)。
 
 ## 决策
 

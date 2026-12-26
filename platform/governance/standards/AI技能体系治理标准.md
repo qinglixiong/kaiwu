@@ -2,7 +2,7 @@
 
 > Status: accepted
 > Date: 2026-12-26
-> Scope: all J04 Skills and future task-specific AI skill files.
+> Scope: all `platform/governance/skills/` Skills and future task-specific AI skill files.
 
 ## 1. Purpose
 
@@ -17,7 +17,7 @@ Skills are subordinate to:
 4. The unified AI development, implementation, verification, and delivery workflow.
 5. The specific product requirements and contracts.
 
-If a Skill conflicts with ADR-0070/0071/0072 or the unified workflow, follow the accepted higher-level source and update the Skill. A Skill cannot restore 15-System/83-Layer as target architecture, MJS-only language policy, user confirmation for technical decisions, or an obsolete fixed workflow.
+If a Skill conflicts with ADR-0070/0071/0073, the final architecture document, or the unified workflow, follow the accepted higher-level source and update the Skill. A Skill cannot restore 15-System/83-Layer as target architecture, MJS-only language policy, a forced Node.js production runtime, user confirmation for technical decisions, or an obsolete fixed workflow.
 
 ## 3. Skill structure
 
