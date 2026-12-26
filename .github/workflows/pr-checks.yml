@@ -22,6 +22,9 @@ jobs:
       - name: 安装开发工具链依赖（TypeScript 锁定版本）
         run: npm install --no-audit --no-fund
 
+      - name: JSON Schema 派生 TypeScript 类型漂移检查
+        run: npm run contracts:check
+
       - name: 第一方 TypeScript 显式类型检查
         run: npm run typecheck
 
