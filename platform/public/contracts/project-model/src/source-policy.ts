@@ -1,7 +1,7 @@
 import path from 'node:path';
 import type { Diagnostic } from '../../shared/types/index.js';
 import type { ProjectManifest } from '../types/index.js';
-import { compilePortableGlob, matchesLocationPatterns } from './location-glob.ts';
+import { compilePortableGlob, matchesLocationPatterns, type PortableGlob } from './location-glob.ts';
 import type { WalkedLocation } from './location-walk.ts';
 import { parseProjectRelativePath } from './location-path.ts';
 
@@ -127,10 +127,12 @@ export function validateModuleEntrypoints(
         const relative = locationRelativePath(declared.path, entrypoint);
         if (relative === undefined) continue;
         isWithinDeclaredLocation = true;
-        const include: ReturnType<typeof compilePortableGlob>[] = declared.include.map(compilePortableGlob);
-        const exclude: ReturnType<typeof compilePortableGlob>[] = declared.exclude.map(compilePortableGlob);
+        const include = declared.include.map(compilePortableGlob);
+        const exclude = declared.exclude.map(compilePortableGlob);
         if (include.some((pattern) => pattern === undefined) || exclude.some((pattern) => pattern === undefined)) continue;
-        if (!matchesLocationPatterns(relative, include as NonNullable<typeof include[number]>[], exclude as NonNullable<typeof exclude[number]>[])) {
+        const validInclude = include.filter((pattern): pattern is PortableGlob => pattern !== undefined);
+        const validExclude = exclude.filter((pattern): pattern is PortableGlob => pattern !== undefined);
+        if (!matchesLocationPatterns(relative, validInclude, validExclude)) {
           isExcluded = true;
           continue;
         }
