@@ -213,7 +213,7 @@ test('resolver rejects a Project identity mismatch and never returns partial val
   const root = await createRoot(t);
   const ws = workspace();
   await writeJson(path.join(root, 'kaiwu.workspace.json'), ws);
-  await writeJson(path.join(root, 'kaiwu.project.json'), project('018f0000-0000-7000-8000-000000000002'));
+  await writeJson(path.join(root, 'kaiwu.project.json'), project(makeProjectId('018f0000', '2')));
   const result = await resolveWorkspace(root, budget);
   assert.equal(result.ok, false);
   if (!result.ok) {
