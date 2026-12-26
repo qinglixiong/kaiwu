@@ -7,7 +7,7 @@ import { createContractAjv } from '../../test-utils/ajv.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
-const REPO = path.resolve(ROOT, '../../../../../');
+const REPO = path.resolve(ROOT, '../../../../');
 const load = (relative: string): any => JSON.parse(fs.readFileSync(path.join(REPO, relative), 'utf8'));
 const local = (relative: string): any => JSON.parse(fs.readFileSync(path.join(ROOT, relative), 'utf8'));
 const schemaPaths = [
