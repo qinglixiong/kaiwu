@@ -111,7 +111,10 @@ export const ProjectModelCommonSchema = {
           "then": {
             "required": [
               "id"
-            ]
+            ],
+            "properties": {
+              "id": {}
+            }
           }
         }
       ]
@@ -1464,7 +1467,10 @@ export const CapabilityContractCommonSchema = {
           "then": {
             "required": [
               "finalOutputSchemaRef"
-            ]
+            ],
+            "properties": {
+              "finalOutputSchemaRef": {}
+            }
           }
         },
         {
@@ -2195,7 +2201,10 @@ export const EvidenceReferenceSchema = {
       "then": {
         "required": [
           "testSuiteRef"
-        ]
+        ],
+        "properties": {
+          "testSuiteRef": {}
+        }
       }
     }
   ]
