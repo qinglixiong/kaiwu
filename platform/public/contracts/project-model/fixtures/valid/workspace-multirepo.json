@@ -1,0 +1,27 @@
+{
+  "schema": "kaiwu.workspace/1",
+  "workspaceId": "018f47b2-8d31-7a2c-8f10-4d5a6b7c8d91",
+  "name": "Multi-repository Workspace",
+  "members": [
+    {
+      "memberId": "local-app",
+      "ref": {
+        "kind": "project",
+        "projectId": "018f47b2-8d31-7a2c-8f10-4d5a6b7c8d90"
+      },
+      "path": "apps/web"
+    },
+    {
+      "memberId": "external-api",
+      "ref": {
+        "kind": "project",
+        "projectId": "018f47b2-8d31-7a2c-8f10-4d5a6b7c8d92",
+        "repository": {
+          "canonicalUrl": "https://github.com/example/api",
+          "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "path": "services/api"
+    }
+  ]
+}
