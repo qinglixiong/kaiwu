@@ -4,20 +4,23 @@
   "bucket": "public",
   "kind": "test-suites",
   "side": "public",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
     "checkProjectDir(dir, options?): { ok, errors, notes, assets, projectSide, projectSides, manifestSchema }",
     "gateProfile(): { manifestSchema, contextSchema, legacySchemas, sourceLanguage, moduleSystem, provenanceFields, commands }",
     "loadGateDefinition() / loadGateManifest() / loadProductSchema()",
+    "loadProjectManifestSchema() / loadProjectModelRegistry()（随包冻结的 S03 校验核心）",
+    "validateProjectDeclaration(root, raw, policy, errors, notes): V2View（S03 声明薄消费层）",
     "readProjectContext(root, relativePath) / validateProjectContext(value, expectedProjectId?)",
-    "kaiwu.product/2 产品声明 Schema 与 kaiwu.project-context/1 项目上下文 Schema",
-    "kaiwu.project.json（S03 kaiwu.project/1）结构校验（必填/未知字段/projectId UUIDv7/kind）与 projectId 对齐 product 声明 id"
+    "主声明 kaiwu.project.json（S03 kaiwu.project/1）+ metadata[\"kaiwu.product\"] 产品化事实；旧 project.config.json 只读兼容",
+    "kaiwu.project-context/1 项目上下文 Schema"
   ],
   "dependencies": [],
   "thirdPartyDependencies": [],
   "sourceProvenance": [
     "platform/public/test-suites/project-gate",
+    "platform/public/contracts/project-model/schemas",
     "platform/governance/standards/资产版本清单.json"
   ]
 }

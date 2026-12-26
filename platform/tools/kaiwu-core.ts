@@ -14,6 +14,7 @@ import {
   uninstallAsset,
   loadAssetManifest,
 } from './copy-asset.ts';
+import { generateUuidV7 } from '../public/contracts/project-model/src/identity.ts';
 import type {
   CheckReport,
   CopyAssetResult,
@@ -156,12 +157,14 @@ export function createKaiwuCore(options: CoreOptions = {}) {
     const files = listFiles(templates).filter((f) => !f.startsWith('assets/project-gate/'));
     const source = path.join(repoRoot, 'platform/public/test-suites/project-gate');
     const gateVersion = (JSON.parse(fs.readFileSync(path.join(source, 'version.json'), 'utf8')) as { version: string }).version;
+    // S03 单轨声明：模板持有 kaiwu.project.json，projectId 为 UUIDv7 身份，由生成器一次性分配
+    const declaredId = generateUuidV7();
     fs.mkdirSync(target, { recursive: true });
     for (const rel of files) {
       const raw = fs.readFileSync(path.join(templates, rel), 'utf8');
       const replaced = raw
+        .replaceAll('{{projectId}}', declaredId)
         .replaceAll('{{id}}', projectId)
-        .replaceAll('{{projectId}}', projectId)
         .replaceAll('{{title}}', cleanTitle)
         .replaceAll('{{kind}}', 'node-service')
         .replaceAll('{{projectGateVersion}}', gateVersion);
@@ -198,7 +201,11 @@ export function createKaiwuCore(options: CoreOptions = {}) {
     const dir = resolveProject(project);
     const agents = fs.existsSync(path.join(dir, 'AGENTS.md')) ? fs.readFileSync(path.join(dir, 'AGENTS.md'), 'utf8') : '';
     const pkg = readJson<{ name?: string }>(path.join(dir, 'package.json'));
-    const config = readJson<{ id?: string; consumerSide?: string; consumerSides?: string[]; projectContext?: string; paths?: { sourceRoots?: string[]; tests?: string[] } }>(path.join(dir, 'project.config.json'));
+    type ContextConfig = { consumerSide?: string; consumerSides?: string[]; projectContext?: string };
+    const declaration = readJson<{ metadata?: Record<string, unknown> }>(path.join(dir, 'kaiwu.project.json'));
+    const productMeta = (declaration?.metadata?.['kaiwu.product'] ?? undefined) as ContextConfig | undefined;
+    const config: ContextConfig | null = productMeta
+      ?? readJson<ContextConfig>(path.join(dir, 'project.config.json'));
     const contractsDir = path.join(dir, 'contracts');
     const contracts = fs.existsSync(contractsDir) ? fs.readdirSync(contractsDir).sort() : [];
     const assetsDir = path.join(dir, 'assets');
