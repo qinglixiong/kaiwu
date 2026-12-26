@@ -8,9 +8,11 @@ import { fileURLToPath } from 'node:url';
 import type { ProjectManifest, WorkspaceManifest } from '../types/index.js';
 import { readContractFixture } from '../../test-utils/registry.ts';
 import {
+  canConsumeBudget,
+  consumeBudget,
   createBudgetUsage,
+  isBudgetUsageValid,
   isResolutionBudgetValid,
-  toWorkspaceBudget,
   type ResolutionBudget,
 } from '../src/budget.ts';
 import { resolveProjectLocations, type LocationResolutionBudget } from '../src/locations.ts';
@@ -30,7 +32,7 @@ const workspaceBudget: WorkspaceResolutionBudget = {
   maxMembers: 32,
   maxProjects: 16,
   maxPathEntries: 1000,
-  maxTotalManifestBytes: 1_000_000,
+  maxManifestBytes: 1_000_000,
 };
 
 function unifiedBudget(): ResolutionBudget {
@@ -39,7 +41,7 @@ function unifiedBudget(): ResolutionBudget {
     maxMembers: workspaceBudget.maxMembers,
     maxProjects: workspaceBudget.maxProjects,
     maxPathEntries: workspaceBudget.maxPathEntries,
-    maxManifestBytes: workspaceBudget.maxTotalManifestBytes,
+    maxManifestBytes: workspaceBudget.maxManifestBytes,
   };
 }
 
@@ -83,8 +85,9 @@ async function singleFileRoot(t: TestContext, name: string): Promise<string> {
   return dir;
 }
 
-test('createBudgetUsage starts every counter at zero and accepts a seed', () => {
-  assert.deepEqual(createBudgetUsage(), {
+test('createBudgetUsage starts every counter at zero and usage validation rejects invalid counters', () => {
+  const usage = createBudgetUsage();
+  assert.deepEqual(usage, {
     files: 0,
     entries: 0,
     bytes: 0,
@@ -93,7 +96,17 @@ test('createBudgetUsage starts every counter at zero and accepts a seed', () => 
     pathEntries: 0,
     manifestBytes: 0,
   });
-  assert.equal(createBudgetUsage({ files: 3 }).files, 3);
+  assert.equal(isBudgetUsageValid(usage), true);
+  assert.equal(isBudgetUsageValid({ ...usage, files: -1 }), false);
+  assert.equal(isBudgetUsageValid({ ...usage, bytes: 1.5 }), false);
+});
+
+test('budget consumption is atomic and never advances a counter beyond its limit', () => {
+  const usage = createBudgetUsage();
+  assert.equal(canConsumeBudget(usage, 'files', 2, 2), true);
+  assert.equal(consumeBudget(usage, 'files', 2, 2), true);
+  assert.equal(consumeBudget(usage, 'files', 1, 2), false);
+  assert.equal(usage.files, 2);
 });
 
 test('isResolutionBudgetValid enforces positive safe integers and allows maxDepth 0', () => {
@@ -105,15 +118,7 @@ test('isResolutionBudgetValid enforces positive safe integers and allows maxDept
   assert.equal(isResolutionBudgetValid({ ...unifiedBudget(), maxDepth: -1 }), false);
 });
 
-test('toWorkspaceBudget projects the unified limits onto the narrow Step 2D contract', () => {
-  const mapped = toWorkspaceBudget({ ...unifiedBudget(), maxManifestBytes: 4242 });
-  assert.deepEqual(mapped, {
-    maxMembers: workspaceBudget.maxMembers,
-    maxProjects: workspaceBudget.maxProjects,
-    maxPathEntries: workspaceBudget.maxPathEntries,
-    maxTotalManifestBytes: 4242,
-  });
-});
+
 
 test('Step 2C keeps accepting its narrow four-field budget unchanged', async (t) => {
   const root = await createRoot(t);
@@ -149,7 +154,7 @@ test('a shared usage object makes nested Location resolutions consume one quota'
   assert.equal(two.ok, true);
   assert.equal(three.ok, false);
   if (!three.ok) assert.equal(three.diagnostics[0]?.code, 'LOCATION_RESOLUTION_BUDGET_EXCEEDED');
-  assert.equal(usage.files, 3);
+  assert.equal(usage.files, 2);
 });
 
 test('without a shared usage object each Location resolution gets a fresh quota', async (t) => {
@@ -178,7 +183,7 @@ test('a shared usage object makes Workspace manifest bytes cumulative across run
   assert.ok(consumed > 0);
 
   const usage = createBudgetUsage();
-  const tight: WorkspaceResolutionBudget = { ...workspaceBudget, maxTotalManifestBytes: consumed + 1 };
+  const tight: WorkspaceResolutionBudget = { ...workspaceBudget, maxManifestBytes: consumed + 1 };
   const initial = await resolveWorkspace(root, tight, { usage });
   const repeated = await resolveWorkspace(root, tight, { usage });
 
@@ -205,4 +210,42 @@ test('a shared usage object makes member counts cumulative across runs', async (
   if (!repeated.ok) {
     assert.ok(repeated.diagnostics.some((item) => item.code === 'WORKSPACE_RESOLUTION_BUDGET_EXCEEDED'));
   }
+});
+
+
+test('one BudgetUsage object accounts for both Workspace manifests and Project Location files', async (t) => {
+  const workspaceRoot = await createRoot(t, 'kaiwu-budget-combined-');
+  const projectRoot = path.join(workspaceRoot, 'apps', 'app');
+  await fs.mkdir(projectRoot, { recursive: true });
+  const ws = workspace();
+  const projectId = ws.members[0]!.ref.projectId;
+  ws.members = [{ memberId: 'app', ref: { kind: 'project', projectId }, path: 'apps/app' }];
+  await writeFile(workspaceRoot, 'kaiwu.workspace.json', JSON.stringify(ws));
+  await writeFile(projectRoot, 'kaiwu.project.json', JSON.stringify(project(projectId)));
+  await writeFile(projectRoot, 'app.ts', 'source');
+
+  const usage = createBudgetUsage();
+  const unified = unifiedBudget();
+  const workspaceResult = await resolveWorkspace(workspaceRoot, {
+    maxMembers: unified.maxMembers,
+    maxProjects: unified.maxProjects,
+    maxPathEntries: unified.maxPathEntries,
+    maxManifestBytes: unified.maxManifestBytes,
+  }, { usage });
+  assert.equal(workspaceResult.ok, true);
+  assert.ok(usage.members > 0);
+  assert.ok(usage.projects > 0);
+  assert.ok(usage.pathEntries > 0);
+  assert.ok(usage.manifestBytes > 0);
+
+  const locationResult = await resolveProjectLocations(
+    projectRoot,
+    manifestWithRootLocation(project(projectId)),
+    unified,
+    { usage },
+  );
+  assert.equal(locationResult.ok, true);
+  assert.ok(usage.files > 0);
+  assert.ok(usage.entries > 0);
+  assert.ok(usage.bytes > 0);
 });
