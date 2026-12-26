@@ -73,7 +73,7 @@ Kaiwu 由以下十三个逻辑体系构成。它们是职责域，不等于十�
 |---|---|---|---|
 | S01 | 产品认知与产品形成 | 将模糊想法转化为可执行产品意图 | 产品目标、场景、需求、决策 |
 | S02 | Studio 认知与可视化工作区 | 帮助用户探索、理解、预览和确认 | 体验选择、Project Context Snapshot 预览、确认记录 |
-| S03 | 统一工程语义与项目模型 | 让 AI 精确理解 Project、Workspace、Module、Package 和工程边界 | Project/Workspace Manifest、依赖图、Location、Engineering Facts Projection |
+| S03 | 统一工程语义与项目模型 | 让 AI 精确理解 Project、Workspace、Module、Package、源码语言映射和工程边界 | Project/Workspace Manifest、SourcePolicy、依赖图、Location、Engineering Facts Projection |
 | S04 | 能力语义与契约体系 | 定义能力行为承诺及跨实现符合性 | Capability Contract、Operation/State/Event/Error/Effect/Port、Conformance Suite |
 | S05 | 可移植核心与跨语言实现 | 建设框架/运行时尽可能无关的能力核心 | Core Implementation、语言实现 |
 | S06 | Framework Binding 与通用 Runtime Adapter | 将核心连接到框架/宿主及 Browser、Node、Workers 等通用运行时 Port | Binding、Runtime Adapter、Host Contract |
@@ -522,9 +522,9 @@ main 受保护分支不得被绕过。PR 的 GitHub mergeable=true 只表示 Git
 
 ### Phase 1：统一 Project Model 与 Capability Contract（S03、S04）
 
-交付：kaiwu.project/1 Project Manifest、kaiwu.workspace/1 Workspace Manifest、Module/Package/Location/Dependency 图、S03 Engineering Facts Projection、kaiwu.capability-contract/1、Implementation/Binding/Adapter/Conformance 最小描述符；冻结 S09 Profile/Target、S10 Asset/Provenance、S13 Evidence 和 S12 Snapshot SourceRef 的最小互操作字段；Project Context Snapshot 明确归 S12，不在 S03 另建固定上下文文件。平台仓库自身成为首个 Project Model 消费者。
+交付：kaiwu.project/1 Project Manifest、kaiwu.workspace/1 Workspace Manifest、SourcePolicy 多语言映射、ProjectContract/CapabilityContract 引用、Module/Package/Location/Dependency 图、S03 Engineering Facts Projection、kaiwu.capability-contract/1、Implementation/Binding/Adapter/Conformance 最小描述符；冻结 S09 Profile/Target、S10 Asset/Provenance、S13 Evidence 和 S12 task-scoped Project Context Snapshot 的最小互操作字段；Snapshot 由 S12 组装，不在 Project Manifest 设置 contextRef 或固定上下文文件。平台仓库自身成为首个 Project Model 消费者。
 
-退出条件：AI 无需猜测即可识别 Project/Workspace/Module/Package、工程位置、依赖和公开契约；同一 Capability Contract 可被多个实现引用；实现版本与契约版本分离；至少三个不同工程形态真实消费者和一个跨语言一致性样例通过验证。
+退出条件：AI 无需猜测即可识别 Project/Workspace/Module/Package、工程位置、依赖、源码语言映射和公开契约；同一 Capability Contract 可被多个实现引用；实现版本与契约版本分离；S12 Snapshot sourceRefs 可追溯；至少三个不同工程形态真实消费者和一个跨语言一致性样例通过验证。
 
 ### Phase 2：可移植核心和 Binding 最小闭环（S05、S06）
 
