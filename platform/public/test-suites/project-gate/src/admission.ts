@@ -114,13 +114,11 @@ function walkProject(root: string, policy: Policy, errors: string[]): string[] {
 
 function secretName(name: string, patterns: string[]): boolean {
   return patterns.some((pattern) => {
-    const escaped = pattern.replace(/[.+^${}()|[\\]\\\\]/g, '\\\\function secretName(name: string, patterns: string[]): boolean {
-  return patterns.some((pattern) => {
+    if (pattern === '.env.*') return name.toLowerCase().startsWith('.env.');
     if (pattern.startsWith('*.')) return name.toLowerCase().endsWith(pattern.slice(1).toLowerCase());
     return name.toLowerCase() === pattern.toLowerCase();
   });
-}').replace(/\\*/g, '.*');
-    return new RegExp('^' + escaped + '
+}
 
 function validateManifest(root: string, manifest: ProductManifest, policy: Policy, errors: string[], notes: string[]): void {
   if (manifest.schema !== 'kaiwu.product/2') errors.push('project.config.json schema 必须为 kaiwu.product/2');
@@ -249,7 +247,7 @@ function checkAsset(assetDir: string, capability: Capability, manifest: AssetMan
   for (const rel of [...files].sort()) {
     const bytes = fs.readFileSync(path.join(assetDir, rel));
     const fileHash = createHash('sha256').update(bytes).digest('hex');
-    digest.update(toPosix(rel) + '\\0' + fileHash + '\\n');
+    digest.update(toPosix(rel) + '\0' + fileHash + '\n');
   }
   if (typeof prov.sha256 === 'string' && digest.digest('hex') !== prov.sha256) errors.push('能力副本内容与出处凭证 sha256 不一致');
   const pkgManifestPath = path.join(assetDir, 'manifest.json');
