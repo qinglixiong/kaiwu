@@ -82,7 +82,7 @@ export async function resolveProjectLocations(
   }
 
   const structural = validateProjectManifest(manifest);
-  if (!structural.ok) return structural;
+  if (!structural.ok) return { ok: false, diagnostics: structural.diagnostics };
   const semantic = validateProjectReferences(manifest);
   if (semantic.diagnostics.some((item) => item.severity === 'error')) {
     return { ok: false, diagnostics: sortDiagnostics(semantic.diagnostics) };
