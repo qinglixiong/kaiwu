@@ -12,7 +12,13 @@ export const FRONTEND = path.resolve(HERE, '..', '..');
 export const EVIDENCE = path.resolve(HERE, '..');
 export const read = (rel: string): string => fs.readFileSync(path.join(FRONTEND, rel), 'utf8');
 export const css = (...rels: string[]): string => rels.filter(Boolean).map(read).join('\n');
-export const BASE_CSS = css('tokens/design-tokens/appearance/tokens.css');
+// 基础层统一走驾驶舱令牌（唯一一套）；资产证据页只在此基础上加载自己的皮肤
+export const BASE_CSS = css(
+  'tokens/cockpit-tokens/appearance/tokens.css',
+  'tokens/cockpit-tokens/appearance/base.css',
+  'tokens/cockpit-tokens/appearance/texture.css',
+  'tokens/cockpit-tokens/appearance/shell-geometry.generated.css',
+);
 
 export interface AssetCheck {
   name: string;

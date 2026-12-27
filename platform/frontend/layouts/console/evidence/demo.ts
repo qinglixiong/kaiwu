@@ -15,7 +15,7 @@ export async function demo(): Promise<AssetDemo> {
       title: 'console',
       css: [
         BASE_CSS,
-        css('layouts/console/appearance/look.css'),
+        css('layouts/console/appearance/shell.css'),
         `.evidence{font-family:system-ui;background:#f4f6f9;color:#1f2328;min-height:100vh}
          .shell{display:grid;gap:8px;padding:8px;min-height:100vh;grid-template-columns:${template.columns};grid-template-rows:${template.rows};grid-template-areas:${template.areas}}
          .region{border:1px dashed #b8c0cc;border-radius:8px;padding:8px;background:#fff;font-size:12px;color:#3d4652}
