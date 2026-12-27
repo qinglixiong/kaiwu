@@ -73,7 +73,6 @@
       "asset": "base-primitives",
       "version": "0.1.2",
       "semver": "0.1.2",
-      "date": "2026-12-27",
       "source": "platform/frontend/primitives/base-primitives",
       "side": "frontend",
       "contractSurface": true,
@@ -133,7 +132,7 @@
       "asset": "file-store",
       "version": "0.1.3",
       "semver": "0.1.3",
-      "date": "2026-12-27",
+      "date": "2026-12-26",
       "source": "platform/backend/adapters/file-store",
       "side": "backend",
       "contractSurface": true,
@@ -171,10 +170,20 @@
     },
     {
       "asset": "project-gate",
-      "version": "0.5.0",
-      "semver": "0.5.0",
+      "version": "0.5.1",
+      "semver": "0.5.1",
       "date": "2026-12-27",
       "source": "platform/public/test-suites/project-gate",
+      "side": "public",
+      "contractSurface": true,
+      "removable": true
+    },
+    {
+      "asset": "ai-dev-control-plane",
+      "version": "0.1.0",
+      "semver": "0.1.0",
+      "date": "2026-12-27",
+      "source": "platform/public/ai-engineering/ai-dev-control-plane",
       "side": "public",
       "contractSurface": true,
       "removable": true
@@ -185,6 +194,36 @@
       "semver": "0.1.1",
       "date": "2026-12-27",
       "source": "platform/public/test-suites/contract-helpers",
+      "side": "public",
+      "contractSurface": true,
+      "removable": true
+    },
+    {
+      "asset": "storage-port",
+      "version": "0.2.0",
+      "semver": "0.2.0",
+      "date": "2026-12-27",
+      "source": "platform/public/contracts/storage-port",
+      "side": "public",
+      "contractSurface": true,
+      "removable": true
+    },
+    {
+      "asset": "web-store",
+      "version": "0.1.0",
+      "semver": "0.1.0",
+      "date": "2026-12-27",
+      "source": "platform/backend/adapters/web-store",
+      "side": "backend",
+      "contractSurface": true,
+      "removable": true
+    },
+    {
+      "asset": "host-capability",
+      "version": "0.1.0",
+      "semver": "0.1.0",
+      "date": "2026-12-27",
+      "source": "platform/public/contracts/host-capability",
       "side": "public",
       "contractSurface": true,
       "removable": true

@@ -38,7 +38,7 @@ test('独立生成的产品仓库脱离平台主仓库：独立 checkout 完成 
     const check = run(process.execPath, ['check.ts'], isolated);
     assert.equal(check.status, 0, check.stdout + check.stderr);
     assert.match(check.stdout, /通过：schema=kaiwu\.project\/1/);
-    assert.match(check.stdout, /能力副本=1/);
+    assert.match(check.stdout, /能力副本=2/);
     // 生成物自带准入策略基线（随模板生成到产品内），测试不从平台仓库直接复制该文件作为 fixture
     const policyPath = path.join(isolated, 'assets/project-gate/data/admission.json');
     assert.ok(fs.existsSync(policyPath), '生成的产品应自带准入策略基线：' + policyPath);

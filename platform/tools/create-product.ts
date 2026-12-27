@@ -15,6 +15,9 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '../..');
 const templateProfilesRoot = path.join(repoRoot, 'templates');
 const gateAssetsRoot = path.join(templateProfilesRoot, 'standalone', 'assets', 'project-gate');
+const controlPlaneAssetsRoot = path.join(templateProfilesRoot, 'standalone', 'assets', 'ai-dev-control-plane');
+const CONTROL_PLANE_ASSET = 'ai-dev-control-plane';
+const CONTROL_PLANE_REGISTRY_FILE = 'authority-registry.json';
 const textExtensions = new Set(['.md', '.tpl', '.json', '.ts', '.mjs', '.html', '.css', '.yml', '.yaml', '.txt']);
 
 /** Profile 内容只存在于 platform/profiles/<id>/profile.json；本工具只消费运行时注册表。 */
@@ -146,7 +149,7 @@ function hasErrorCode(error: unknown, code: string): boolean {
   return typeof error === 'object' && error !== null && 'code' in error && (error as { code?: unknown }).code === code;
 }
 
-function renderText(input: string, options: ValidatedProductOptions, relativePath: string, gateVersion: string, projectId: string): string {
+function renderText(input: string, options: ValidatedProductOptions, relativePath: string, gateVersion: string, projectId: string, controlPlaneVersion: string): string {
   const title = relativePath.endsWith('.json') || relativePath.endsWith('.json.tpl')
     ? JSON.stringify(options.title.trim()).slice(1, -1)
     : options.title.trim();
@@ -155,7 +158,8 @@ function renderText(input: string, options: ValidatedProductOptions, relativePat
     .replaceAll('{{projectId}}', projectId)
     .replaceAll('{{title}}', title)
     .replaceAll('{{kind}}', options.kind)
-    .replaceAll('{{projectGateVersion}}', gateVersion);
+    .replaceAll('{{projectGateVersion}}', gateVersion)
+    .replaceAll('{{aiDevControlPlaneVersion}}', controlPlaneVersion);
   if (rendered.includes('{{') || rendered.includes('}}')) {
     throw new Error('模板残留未替换占位符：' + relativePath);
   }
@@ -213,6 +217,7 @@ export async function createProduct(input: CreateProductInput): Promise<CreatePr
   if (!profile) throw new Error('未找到模板 profile：' + options.kind);
   const projectId = resolveProjectId(input.projectId);
   const gateVersion = (JSON.parse(await readFile(path.join(gateAssetsRoot, 'version.json'), 'utf8')) as { version: string }).version;
+  const controlPlaneVersion = (JSON.parse(await readFile(path.join(controlPlaneAssetsRoot, 'version.json'), 'utf8')) as { version: string }).version;
   // 项目声明只有一个事实源：模板中的 S03 声明（kaiwu.project.json.tpl）由生成器渲染后原样落盘。
   const renderedManifest = renderText(
     await readFile(path.join(profile.root, PROJECT_MANIFEST_TEMPLATE), 'utf8'),
@@ -220,6 +225,16 @@ export async function createProduct(input: CreateProductInput): Promise<CreatePr
     PROJECT_MANIFEST_TEMPLATE,
     gateVersion,
     projectId,
+    controlPlaneVersion,
+  );
+  // 产品根主题权威登记表：由控制面资产模板渲染，归产品所有（资产升级不覆盖）。
+  const renderedRegistry = renderText(
+    await readFile(path.join(controlPlaneAssetsRoot, 'registry.template.json'), 'utf8'),
+    options,
+    CONTROL_PLANE_REGISTRY_FILE,
+    gateVersion,
+    projectId,
+    controlPlaneVersion,
   );
   const manifest = JSON.parse(renderedManifest) as Record<string, unknown>;
   if (input.workspaceRef !== undefined) manifest.workspaceRef = { workspaceId: input.workspaceRef.workspaceId };
@@ -253,8 +268,10 @@ export async function createProduct(input: CreateProductInput): Promise<CreatePr
   }
   const templateFiles = (await walkTemplate(profile.root)).filter((file) => path.basename(file.relative) !== PROJECT_MANIFEST_TEMPLATE);
   const gateFiles = profile.includeGate ? await walkTemplate(gateAssetsRoot, path.join('assets', 'project-gate')) : [];
-  const sourceFiles = [...templateFiles, ...gateFiles];
-  const planned = [...sourceFiles.map((file) => outputRelativePath(file.relative)), PROJECT_MANIFEST_FILE];
+  // includeGate=false 的 profile（node-service）模板根本身就包含 assets/ 副本，不重复注入。
+  const controlPlaneFiles = profile.includeGate ? await walkTemplate(controlPlaneAssetsRoot, path.join('assets', CONTROL_PLANE_ASSET)) : [];
+  const sourceFiles = [...templateFiles, ...gateFiles, ...controlPlaneFiles];
+  const planned = [...sourceFiles.map((file) => outputRelativePath(file.relative)), PROJECT_MANIFEST_FILE, CONTROL_PLANE_REGISTRY_FILE];
   const manifestPath = path.join(output, PROJECT_MANIFEST_FILE);
   if (options.dryRun) {
     return {
@@ -286,11 +303,12 @@ export async function createProduct(input: CreateProductInput): Promise<CreatePr
       digest.update('\0');
       const extension = path.extname(file.relative);
       const data = textExtensions.has(extension)
-        ? renderText(raw.toString('utf8'), options, file.relative, gateVersion, projectId)
+        ? renderText(raw.toString('utf8'), options, file.relative, gateVersion, projectId, controlPlaneVersion)
         : raw;
       await writeFile(target, data, { flag: 'wx' });
     }
     if (seen.has(PROJECT_MANIFEST_FILE)) throw new Error('模板与生成的项目 Manifest 路径冲突：' + PROJECT_MANIFEST_FILE);
+    if (seen.has(CONTROL_PLANE_REGISTRY_FILE)) throw new Error('模板与生成的控制面登记表路径冲突：' + CONTROL_PLANE_REGISTRY_FILE);
     // 模板来源作为产品化事实写回 metadata["kaiwu.product"].templateProvenance（S03 namespacedMetadata 扩展位）。
     const metadata = (manifest.metadata ?? {}) as Record<string, Record<string, unknown>>;
     const productMetadata = (metadata['kaiwu.product'] ?? {}) as Record<string, unknown>;
@@ -303,6 +321,7 @@ export async function createProduct(input: CreateProductInput): Promise<CreatePr
     };
     manifest.metadata = { ...metadata, 'kaiwu.product': productMetadata };
     await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\n', { encoding: 'utf8', flag: 'wx' });
+    await writeFile(path.join(output, CONTROL_PLANE_REGISTRY_FILE), renderedRegistry, { encoding: 'utf8', flag: 'wx' });
     if (options.gitInit) {
       const git = spawnSync('git', ['init', '-b', 'main'], { cwd: output, encoding: 'utf8' });
       if (git.status !== 0) throw new Error('git init 失败：' + (git.stderr || git.stdout || 'unknown error'));

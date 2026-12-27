@@ -37,7 +37,7 @@ test('creates a standalone TypeScript-first product with a single S03 declaratio
     assert.equal(result.dryRun, false);
     assert.equal(result.gitInitialized, false);
     assert.equal(result.templateId, 'standalone-node-service');
-    assert.equal(result.templateVersion, '2.0.0');
+    assert.equal(result.templateVersion, '2.1.0');
     const pkg = JSON.parse(await readFile(path.join(out, 'package.json'), 'utf8'));
     assert.equal(pkg.type, 'module');
     assert.equal(pkg.devDependencies.typescript, '7.1.2');
@@ -70,7 +70,19 @@ test('creates a standalone TypeScript-first product with a single S03 declaratio
     assert.equal(gateProvenance.sha256, templateProvenance.sha256);
     const agents = await readFile(path.join(out, 'AGENTS.md'), 'utf8');
     assert.match(agents, /Sample "Product"/);
-    assert.doesNotMatch(agents, /\{\{(?:id|title|kind|projectGateVersion)\}\}/);
+    assert.doesNotMatch(agents, /\{\{(?:id|title|kind|projectGateVersion|aiDevControlPlaneVersion)\}\}/);
+    // 控制面随产品默认自带：根登记表归产品所有，工具与模板来自能力资产副本
+    const registry = JSON.parse(await readFile(path.join(out, 'authority-registry.json'), 'utf8'));
+    assert.equal(registry.schema, 'kaiwu.ai-control-plane.registry/1');
+    assert.ok(Array.isArray(registry.topics) && registry.topics.length > 0);
+    assert.equal(JSON.parse(await readFile(path.join(out, 'assets/ai-dev-control-plane/.provenance.json'), 'utf8')).asset, 'ai-dev-control-plane');
+    await readFile(path.join(out, 'assets/ai-dev-control-plane/tools/control-plane.ts'), 'utf8');
+    await readFile(path.join(out, 'assets/ai-dev-control-plane/templates/任务卡.md'), 'utf8');
+    const controlPlaneManifest = JSON.parse(await readFile(path.join(out, 'assets/ai-dev-control-plane/manifest.json'), 'utf8'));
+    const controlPlaneProvenance = JSON.parse(await readFile(path.join(out, 'assets/ai-dev-control-plane/.provenance.json'), 'utf8'));
+    const controlPlaneTemplate = JSON.parse(await readFile(new URL('../../../templates/standalone/assets/ai-dev-control-plane/.provenance.json', import.meta.url), 'utf8'));
+    assert.equal(controlPlaneManifest.version, controlPlaneTemplate.version);
+    assert.equal(controlPlaneProvenance.sha256, controlPlaneTemplate.sha256);
     await assert.rejects(readFile(path.join(out, 'package.json.tpl')));
   });
 });
@@ -139,6 +151,9 @@ test('dry-run reports the generated file set without creating output', async () 
     assert.ok(!result.files.includes('project.config.json'));
     assert.ok(result.files.includes('project-context.json'));
     assert.ok(result.files.includes('assets/project-gate/src/admission.ts'));
+    assert.ok(result.files.includes('assets/ai-dev-control-plane/tools/control-plane.ts'));
+    assert.ok(result.files.includes('assets/ai-dev-control-plane/templates/任务卡.md'));
+    assert.ok(result.files.includes('authority-registry.json'));
     assert.ok(!result.files.includes('.kaiwu-template.json'));
     await assert.rejects(readFile(out), { code: 'ENOENT' });
   });

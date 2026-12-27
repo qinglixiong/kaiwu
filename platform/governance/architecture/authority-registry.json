@@ -1,7 +1,7 @@
 {
   "schema": "kaiwu.authority-registry/1",
   "updatedAt": "2026-12-27",
-  "baseline": "affb5cfd268fb67ac0fe608fb2ac552a9cfc496c",
+  "baseline": "d3d35e9cc2f09ae0354b655f2e990404692f1690",
   "purpose": "Kaiwu 架构主题的唯一现行权威登记表（机读唯一源）。索引、AI 入口与任务上下文都从本表派生；同一主题出现第二份 accepted 文档、有文档未登记、或文档状态与登记表冲突时，check-docs 会拦截。",
   "statusMeaning": {
     "accepted": "现行权威：可作为当前约束、设计与验收依据。",

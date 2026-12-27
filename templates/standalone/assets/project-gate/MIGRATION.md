@@ -1,3 +1,7 @@
+## 0.5.1（随包资产清单同步）
+
+0.5.1 仅把 `data/asset-manifest.json` 同步为最新 `资产版本清单.json`（新增随产品自带的能力包 `ai-dev-control-plane` 0.1.0），不改变 0.5.0 的声明模型、校验规则与兼容行为；无需迁移步骤。
+
 # project-gate 0.5.0 迁移指南（S03 单轨声明）
 
 0.5.0 起项目声明切到 S03 单轨：`kaiwu.project.json`（`kaiwu.project/1`）是唯一主声明，`project.config.json` 投影退役。gate 只在项目**没有** `kaiwu.project.json` 时回退读取旧声明（只读兼容），并出一条迁移 note。旧产品不升级也能继续跑 0.5.0 门禁；升级后可删掉旧声明。

@@ -2,11 +2,11 @@
   "schema": "kaiwu.capability-catalog/2",
   "note": "由平台资产清单生成。平台不反向扫描独立产品仓库；installedIn=null / installedCopies=null 表示安装清单未采集，不代表没有安装。",
   "summary": {
-    "total": 21,
+    "total": 22,
     "bySide": {
       "frontend": 12,
       "backend": 3,
-      "public": 6
+      "public": 7
     },
     "byKind": {
       "adapters": 3,
@@ -17,6 +17,7 @@
       "primitives": 1,
       "themes": 1,
       "tokens": 1,
+      "ai-engineering": 1,
       "build-presets": 1,
       "contracts": 3,
       "test-suites": 2
@@ -460,6 +461,36 @@
       "legacyAnchor": false
     },
     {
+      "asset": "ai-dev-control-plane",
+      "version": "0.1.0",
+      "source": "platform/public/ai-engineering/ai-dev-control-plane",
+      "sourceExists": true,
+      "legacySource": false,
+      "bucket": "public",
+      "kind": "ai-engineering",
+      "side": "public",
+      "contractSurface": true,
+      "removable": true,
+      "contract": "platform/public/ai-engineering/ai-dev-control-plane/contract.d.ts",
+      "summary": "主题权威登记表契约 kaiwu.ai-control-plane.registry/1（registry.template.json 模板）",
+      "dependencies": [],
+      "publicSurface": [
+        "主题权威登记表契约 kaiwu.ai-control-plane.registry/1（registry.template.json 模板）",
+        "checkRegistry(root, registryFile?): string[] / loadRegistry(root, registryFile?): { registry, errors }",
+        "buildView(root, task?, registryFile?): { view, errors } / renderText(view): string",
+        "CLI：node assets/ai-dev-control-plane/tools/control-plane.ts --task \"...\" [--check] [--root <dir>] [--registry <path>] [--json]",
+        "AGENTS 入口段（AGENTS.snippet.md）与任务卡/交付报告模板（templates/）"
+      ],
+      "install": "node platform/tools/copy-asset.ts platform/public/ai-engineering/ai-dev-control-plane --project <项目目录>",
+      "diff": "node platform/tools/copy-asset.ts --diff <项目目录> ai-dev-control-plane",
+      "upgrade": "node platform/tools/copy-asset.ts --upgrade <项目目录> ai-dev-control-plane",
+      "uninstall": "删除 <项目目录>/assets/ai-dev-control-plane/ 并重跑项目 check.ts",
+      "dataOwnership": "安装后归项目所有；平台只保留来源、版本与 sha256 凭证",
+      "installedIn": null,
+      "sourceConsistent": true,
+      "legacyAnchor": false
+    },
+    {
       "asset": "ts-node",
       "version": "0.1.1",
       "source": "platform/public/build-presets/ts-node",
@@ -612,7 +643,7 @@
     },
     {
       "asset": "project-gate",
-      "version": "0.5.0",
+      "version": "0.5.1",
       "source": "platform/public/test-suites/project-gate",
       "sourceExists": true,
       "legacySource": false,

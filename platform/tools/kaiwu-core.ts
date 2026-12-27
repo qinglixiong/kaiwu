@@ -153,10 +153,12 @@ export function createKaiwuCore(options: CoreOptions = {}) {
     }
     if (fs.existsSync(target)) throw new Error(`项目目录已存在，拒绝覆盖：${target}`);
     assertTemplateReady(templates);
-    // assets/project-gate 由权威资产源通过 copyAsset 安装，模板副本仅作只读参考，避免重复写入触发已存在冲突
-    const files = listFiles(templates).filter((f) => !f.startsWith('assets/project-gate/'));
+    // 能力副本由权威资产源通过 copyAsset 安装，模板副本仅作只读参考，避免重复写入触发已存在冲突
+    const files = listFiles(templates).filter((f) => !f.startsWith('assets/project-gate/') && !f.startsWith('assets/ai-dev-control-plane/'));
     const source = path.join(repoRoot, 'platform/public/test-suites/project-gate');
     const gateVersion = (JSON.parse(fs.readFileSync(path.join(source, 'version.json'), 'utf8')) as { version: string }).version;
+    const controlPlaneSource = path.join(repoRoot, 'platform/public/ai-engineering/ai-dev-control-plane');
+    const controlPlaneVersion = (JSON.parse(fs.readFileSync(path.join(controlPlaneSource, 'version.json'), 'utf8')) as { version: string }).version;
     // S03 单轨声明：模板持有 kaiwu.project.json，projectId 为 UUIDv7 身份，由生成器一次性分配
     const declaredId = generateUuidV7();
     fs.mkdirSync(target, { recursive: true });
@@ -167,14 +169,32 @@ export function createKaiwuCore(options: CoreOptions = {}) {
         .replaceAll('{{id}}', projectId)
         .replaceAll('{{title}}', cleanTitle)
         .replaceAll('{{kind}}', 'node-service')
-        .replaceAll('{{projectGateVersion}}', gateVersion);
+        .replaceAll('{{projectGateVersion}}', gateVersion)
+        .replaceAll('{{aiDevControlPlaneVersion}}', controlPlaneVersion);
       const outRel = rel.endsWith('.tpl') ? rel.slice(0, -4) : rel;
       const abs = path.join(target, outRel);
       fs.mkdirSync(path.dirname(abs), { recursive: true });
       fs.writeFileSync(abs, replaced);
     }
     copyAsset(source, { project: target, as: 'project-gate', projectSide: 'frontend', manifest: loadAssetManifest(manifestPath), sourceRoot: repoRoot });
-    return { id: projectId, title: cleanTitle, description, dir: target, files: [...files.map((f) => (f.endsWith('.tpl') ? f.slice(0, -4) : f)), 'assets/project-gate/.provenance.json'] };
+    copyAsset(controlPlaneSource, { project: target, as: 'ai-dev-control-plane', projectSide: 'frontend', manifest: loadAssetManifest(manifestPath), sourceRoot: repoRoot });
+    const registryTemplate = fs.readFileSync(path.join(controlPlaneSource, 'registry.template.json'), 'utf8')
+      .replaceAll('{{projectId}}', declaredId)
+      .replaceAll('{{id}}', projectId)
+      .replaceAll('{{title}}', cleanTitle.replaceAll('"', '\\"'));
+    fs.writeFileSync(path.join(target, 'authority-registry.json'), registryTemplate);
+    return {
+      id: projectId,
+      title: cleanTitle,
+      description,
+      dir: target,
+      files: [
+        ...files.map((f) => (f.endsWith('.tpl') ? f.slice(0, -4) : f)),
+        'assets/project-gate/.provenance.json',
+        'assets/ai-dev-control-plane/.provenance.json',
+        'authority-registry.json',
+      ],
+    };
   }
 
   function buildProject(project?: string): ProjectRunResult {

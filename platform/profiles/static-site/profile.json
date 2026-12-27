@@ -3,7 +3,7 @@
   "id": "static-site",
   "version": "1.0.0",
   "templateId": "static-site",
-  "templateVersion": "1.0.0",
+  "templateVersion": "1.1.0",
   "templateRoot": "templates/profiles/static-site",
   "kinds": [
     "static-site"

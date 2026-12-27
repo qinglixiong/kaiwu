@@ -66,6 +66,7 @@ jobs:
         run: |
           set -euo pipefail
           node --test platform/tools/tests/create-product.test.ts
+          node --test platform/tools/tests/ai-dev-control-plane.test.ts
           tmp="$(mktemp -d)"
           node platform/tools/create-product.ts --id ci-template --title "CI Template" --out "$tmp/ci-template"
           cd "$tmp/ci-template"

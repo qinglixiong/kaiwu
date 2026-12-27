@@ -21,6 +21,7 @@ const tests = [
   'tests/profile-lock-cli.test.ts',
   'tests/profile-lock-edge-cases.test.ts',
   'tests/profile-generation-baseline.test.ts',
+  'tests/ai-dev-control-plane.test.ts',
 ];
 const result = spawnSync(process.execPath, ['--disable-warning=ExperimentalWarning', '--test', ...tests], {
   cwd: here, encoding: 'utf8', timeout: 120000,
