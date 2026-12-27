@@ -4,6 +4,8 @@
  *
  * 机制：
  * - 任务空位来自 `platform/governance/workflows/全局建设任务DAG.md` 的 `| **T<数字>** |` 表格行。
+ *   该文件由集成者在 `main` 回写，所以读取顺序固定为 `origin/main` → 工作区文件；
+ *   否则任何人处在自己的分支/worktree 时会看到过期的任务状态（已完成仍显示占位、已合并仍显示可认领）。
  * - 认领 = 拥有一个主题以 `t<数字>` 开头的规范会话分支（`<type>/t3-<slug>--<client>_<model>--<date>-<sid6>`）。
  * - `task claim T3 ...` 先校验无人认领，再调用 agent-session 建立 worktree/分支并推送，
  *   让其他会话通过分支即可看到"谁在做什么、哪些还空着"。
@@ -208,9 +210,10 @@ export function buildBoard(tasks: TaskEntry[], claims: TaskClaim[]): Board {
   return { schema: TASK_BOARD_SCHEMA, tasks: entries, free: entries.filter((e) => !e.claimed && e.blockedBy.length === 0).map((e) => e.task.id) };
 }
 
-export function formatBoard(board: Board, mainSha: string): string {
+export function formatBoard(board: Board, mainSha: string, dagSource: TaskDagSource = 'origin/main'): string {
   const lines: string[] = [];
-  lines.push(`任务认领板（分支即认领；DAG = ${TASK_DAG_REL}；main @ ${mainSha.slice(0, 8)}）`);
+  const dagLabel = dagSource === 'origin/main' ? `${TASK_DAG_REL}@main` : `${TASK_DAG_REL}（工作区回退：无 origin/main）`;
+  lines.push(`任务认领板（分支即认领；DAG = ${dagLabel}；main @ ${mainSha.slice(0, 8)}）`);
   for (const entry of board.tasks) {
     const t = entry.task;
     const sys = t.system ? `（${t.system}）` : '';
@@ -236,10 +239,24 @@ export function formatBoard(board: Board, mainSha: string): string {
   return lines.join('\n');
 }
 
-export function loadTasks(repoRoot: string): TaskEntry[] {
+export type TaskDagSource = 'origin/main' | 'worktree';
+
+/**
+ * 读任务 DAG。事实源是 `main` 上的那份（由集成者回写），因此优先 `git show origin/main:<rel>`；
+ * 只有拿不到该 ref 时（离线、无 origin、测试用的临时仓库）才回退到工作区文件。
+ */
+export function readTaskDag(repoRoot: string, cwd: string = repoRoot): { markdown: string; source: TaskDagSource } {
+  const fromMain = runGit(['show', `origin/main:${TASK_DAG_REL}`], cwd);
+  if (fromMain.status === 0 && fromMain.stdout.trim()) {
+    return { markdown: fromMain.stdout, source: 'origin/main' };
+  }
   const file = path.join(repoRoot, TASK_DAG_REL);
-  if (!fs.existsSync(file)) throw new Error(`找不到任务 DAG：${TASK_DAG_REL}`);
-  return parseTaskTable(fs.readFileSync(file, 'utf8'));
+  if (!fs.existsSync(file)) throw new Error(`找不到任务 DAG：${TASK_DAG_REL}（origin/main 与工作区都没有）`);
+  return { markdown: fs.readFileSync(file, 'utf8'), source: 'worktree' };
+}
+
+export function loadTasks(repoRoot: string, cwd: string = repoRoot): TaskEntry[] {
+  return parseTaskTable(readTaskDag(repoRoot, cwd).markdown);
 }
 
 export interface ClaimOptions {
@@ -344,7 +361,8 @@ export function cliMain(argv: string[], cwd: string = process.cwd()): number {
     if (command === 'board') {
       const info = worktreeInfo(cwd);
       if (!info) throw new Error('当前目录不在 git 仓库内');
-      const tasks = loadTasks(info.repoRoot);
+      const dag = readTaskDag(info.repoRoot, cwd);
+      const tasks = parseTaskTable(dag.markdown);
       const claims = collectClaims(cwd);
       const board = buildBoard(tasks, claims);
       if (hasFlag(rest, 'json')) {
@@ -356,7 +374,7 @@ export function cliMain(argv: string[], cwd: string = process.cwd()): number {
         console.log(board.free.join('\n'));
         return 0;
       }
-      console.log(formatBoard(board, mainSha));
+      console.log(formatBoard(board, mainSha, dag.source));
       return 0;
     }
     if (command === 'claim') {

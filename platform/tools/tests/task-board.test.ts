@@ -11,8 +11,10 @@ import {
   claimsFromRefs,
   collectClaims,
   formatBoard,
+  loadTasks,
   parseRefList,
   parseTaskTable,
+  readTaskDag,
   taskIdFromBranch,
   validateTaskDependencies,
   TASK_DAG_REL,
@@ -47,6 +49,35 @@ function git(cwd: string, args: string[]): { status: number | null; stdout: stri
 }
 
 const DECLARED = { client: 'workbuddy', clientVersion: '5.13.2', model: 'deepseek-v4.1-flash', session: 'agent-board-01' };
+
+test('readTaskDag 以 origin/main 的 DAG 为事实源，缺失时回退工作区文件', () => {
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-dag-'));
+  try {
+    git(repo, ['init', '-q', '-b', 'main']);
+    git(repo, ['config', 'user.email', 'test@kaiwu.local']);
+    git(repo, ['config', 'user.name', 'kaiwu-test']);
+    const dagFile = path.join(repo, TASK_DAG_REL);
+    fs.mkdirSync(path.dirname(dagFile), { recursive: true });
+    const row = (status: string) => `| **T1** | S00 | 目标 | \`platform/x/**\` | — | open | ${status} | 验收 |`;
+    fs.writeFileSync(dagFile, `${row('merged')}\n`);
+    git(repo, ['add', '.']);
+    git(repo, ['commit', '-q', '-m', 'dag merged']);
+    const mainSha = git(repo, ['rev-parse', 'HEAD']).stdout;
+    git(repo, ['update-ref', 'refs/remotes/origin/main', mainSha]);
+
+    // 工作区被改成未完成状态：事实源仍是 main，不能因此把已合并任务显示成可认领
+    fs.writeFileSync(dagFile, `${row('proposed')}\n`);
+    assert.equal(readTaskDag(repo).source, 'origin/main');
+    assert.equal(loadTasks(repo)[0]?.status, 'merged');
+
+    // 拿不到 origin/main 时才回退工作区
+    git(repo, ['update-ref', '-d', 'refs/remotes/origin/main']);
+    assert.equal(readTaskDag(repo).source, 'worktree');
+    assert.equal(loadTasks(repo)[0]?.status, 'proposed');
+  } finally {
+    fs.rmSync(repo, { recursive: true, force: true });
+  }
+});
 
 test('从真实任务 DAG 解析 T1–T8 表格行', () => {
   const markdown = fs.readFileSync(path.join(PLATFORM_ROOT, TASK_DAG_REL), 'utf8');
