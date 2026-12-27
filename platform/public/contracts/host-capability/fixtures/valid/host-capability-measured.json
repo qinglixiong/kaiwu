@@ -1,0 +1,51 @@
+{
+  "schema": "kaiwu.host-capability/1",
+  "profileId": "test-host-measured",
+  "hostKind": "test/host",
+  "adapter": {
+    "assetId": "deploy-adapter-test",
+    "version": "0.1.0"
+  },
+  "measuredAt": "2026-12-27T04:00:00Z",
+  "provides": [
+    {
+      "key": "compute.cpuMillis",
+      "state": "supported",
+      "value": 50,
+      "unit": "ms",
+      "basis": "measured"
+    },
+    {
+      "key": "compute.maxReplicas",
+      "state": "supported",
+      "value": 3,
+      "unit": "count",
+      "basis": "measured"
+    }
+  ],
+  "features": [
+    {
+      "id": "websocket",
+      "state": "supported",
+      "basis": "measured"
+    }
+  ],
+  "protocols": [
+    {
+      "protocol": "http",
+      "state": "supported",
+      "version": "1.1",
+      "basis": "measured"
+    }
+  ],
+  "security": [
+    {
+      "constraint": "tls-min",
+      "state": "supported",
+      "value": "1.2",
+      "basis": "measured"
+    }
+  ],
+  "assumptions": [],
+  "profileDigest": "sha256:1fa474ae975a3e477361418a48d14144ac4adf9efa53d98c5042b6d490fb7c6f"
+}

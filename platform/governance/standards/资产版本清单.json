@@ -207,6 +207,16 @@
       "side": "backend",
       "contractSurface": true,
       "removable": true
+    },
+    {
+      "asset": "host-capability",
+      "version": "0.1.0",
+      "semver": "0.1.0",
+      "date": "2026-12-27",
+      "source": "platform/public/contracts/host-capability",
+      "side": "public",
+      "contractSurface": true,
+      "removable": true
     }
   ]
 }

@@ -1,0 +1,24 @@
+{
+  "schema": "kaiwu.host-capability/1",
+  "profileId": "bad-host",
+  "hostKind": "test/host",
+  "adapter": {
+    "assetId": "deploy-adapter-test",
+    "version": "0.1.0"
+  },
+  "measuredAt": null,
+  "provides": [
+    {
+      "key": "compute.cpuMillis",
+      "state": "maybe",
+      "value": 10,
+      "unit": "ms",
+      "basis": "measured"
+    }
+  ],
+  "features": [],
+  "protocols": [],
+  "security": [],
+  "assumptions": [],
+  "profileDigest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+}
