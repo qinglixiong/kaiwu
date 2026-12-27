@@ -366,9 +366,10 @@ export function isAncestor(cwd: string, base: string, head: string): boolean {
   return runGit(['merge-base', '--is-ancestor', base, head], cwd).status === 0;
 }
 
-export function collectCommits(cwd: string, range: string): { commits: CommitInfo[]; error?: string } {
-  const r = spawnSync('git', ['log', '-z', '--format=%H%x1f%P%x1f%B', range], { cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-  if (r.status !== 0) return { commits: [], error: (r.stderr ?? '').trim() || `git log ${range} 失败` };
+export function collectCommits(cwd: string, revisions: string | string[]): { commits: CommitInfo[]; error?: string } {
+  const revs = Array.isArray(revisions) ? revisions : [revisions];
+  const r = spawnSync('git', ['log', '-z', '--format=%H%x1f%P%x1f%B', ...revs], { cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  if (r.status !== 0) return { commits: [], error: (r.stderr ?? '').trim() || `git log ${revs.join(' ')} 失败` };
   const raw = r.stdout ?? '';
   const commits: CommitInfo[] = [];
   for (const chunk of raw.split('\0')) {
@@ -384,6 +385,21 @@ export function collectCommits(cwd: string, range: string): { commits: CommitInf
     commits.push({ sha, parents, message: rest.slice(sep2 + 1) });
   }
   return { commits };
+}
+
+/**
+ * 本分支「自有提交」的范围。
+ *
+ * 基线是建分支那一刻的 main 快照，但执行会话后续会把更新的 main 合并进来；
+ * 此时 `baseline..HEAD` 会把 main 上其他人的提交也当成「本会话提交」，
+ * 会话身份门禁于是恒红（那些提交的身份本来就不属于本会话）。
+ * 因此显式排除已在上游可达的提交：只校验本会话自己写的那几个。
+ */
+export function ownCommitRange(cwd: string, baselineSha: string): string[] {
+  const revisions = [`${baselineSha}..HEAD`];
+  // 注意：`--not` 必须是独立参数，拼进 revision 字符串会被 git 当成一个改名解析而报错
+  if (runGit(['rev-parse', '--verify', '--quiet', 'origin/main'], cwd).status === 0) revisions.push('--not', 'origin/main');
+  return revisions;
 }
 
 export function manifestFile(gitDir: string): string {
@@ -455,7 +471,7 @@ export function checkLocal(cwd: string): CheckOutcome {
   else if (!isAncestor(cwd, manifest.baselineSha, 'HEAD')) {
     issues.push(`基线提交 ${manifest.baselineSha.slice(0, 8)} 不在当前历史中（分支可能被 rebase/amend）；请重新运行 node kaiwu.ts session init 更新基线`);
   } else {
-    const { commits, error } = collectCommits(cwd, `${manifest.baselineSha}..HEAD`);
+    const { commits, error } = collectCommits(cwd, ownCommitRange(cwd, manifest.baselineSha));
     if (error) issues.push(`读取提交范围失败：${error}`);
     for (const commit of commits) {
       /* 合并提交由集成者/托管平台生成，不承载单个会话身份，跳过 trailer 校验 */
