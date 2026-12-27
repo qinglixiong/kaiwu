@@ -1,0 +1,57 @@
+/* ⚙️ 由 foundation/tools/build-shell-tokens.mjs 从 shell/console/contract.json 生成——勿手改。 */
+/* 外壳几何唯一真相源 = contract.json；tokens.css 不再手写这些值。 */
+
+:root {
+  --kw-c-shell-gutter: 2px;
+  --kw-c-shell-gap: 2px;
+  --kw-c-shell-gap-y: 2px;
+  --kw-c-shell-row-height: 30px;
+  --kw-c-shell-row-padding-y: 2px;
+  --kw-c-shell-row-padding-x: 8px;
+  --kw-s-space-row-gap: 2px;
+  --kw-c-topbar-height: var(--kw-c-shell-row-height);
+  --kw-c-topbar-window-controls: 0px;
+  --kw-c-tabbar-height: var(--kw-c-shell-row-height);
+  --kw-c-shell-bottombar-height: 0px;
+  --kw-c-rail-width: 232px;
+  --kw-c-rail-collapsed-width: 0px;
+  --kw-c-rail-flyout-width: 232px;
+  --kw-c-rail-flyout-inset: 8px;
+  --kw-c-rail-flyout-padding: 4px;
+  --kw-c-rail-motion: 200ms;
+  --kw-c-rail-ease: ease;
+  --kw-c-rail-flyout-motion: 200ms;
+  --kw-c-rail-flyout-enter-delay: 0ms;
+  --kw-c-rail-flyout-exit: 0ms;
+  --kw-c-rail-min: 120px;
+  --kw-c-nav-inset: 8px;
+  --kw-c-nav-indent: 14px;
+  --kw-c-nav-icon: 16px;
+  --kw-c-nav-gap: 8px;
+  --kw-c-nav-chevron: 14px;
+  --kw-c-nav-section-height: 24px;
+  --kw-c-rail-max: 320px;
+  --kw-c-page-padding: 24px;
+  --kw-c-shell-edge-inset: 4px;
+  --kw-c-shell-content-inset: 12px;
+  --kw-c-shell-content-top-offset: 16px;
+  --kw-c-shell-right-overlay-min: 280px;
+  --kw-c-shell-right-edge-gap: 24px;
+  --kw-c-shell-floating-gap: 4px;
+  --kw-c-shell-floating-min-height: 120px;
+  --kw-c-shell-floating-max-height: 320px;
+  --kw-c-toolbar-height: 36px;
+  --kw-c-toolbar-inset: 10px;
+  --kw-c-shell-view-toggle-height: 28px;
+  --kw-c-shell-view-toggle-item-height: 24px;
+  --kw-c-shell-resizer-hit: 6px;
+  --kw-c-shell-resizer-line: 2px;
+  --kw-c-tabs-close-size: 16px;
+  --kw-c-sheet-max-height: 440px;
+  --kw-s-z-rail: 20;
+  --kw-s-z-topbar: 30;
+  --kw-s-z-drawer: 40;
+  --kw-s-z-overlay: 50;
+  --kw-s-z-modal: 60;
+  --kw-s-z-toast: 70;
+}

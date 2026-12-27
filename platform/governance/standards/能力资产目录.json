@@ -2,22 +2,23 @@
   "schema": "kaiwu.capability-catalog/2",
   "note": "由平台资产清单生成。平台不反向扫描独立产品仓库；installedIn=null / installedCopies=null 表示安装清单未采集，不代表没有安装。",
   "summary": {
-    "total": 18,
+    "total": 21,
     "bySide": {
-      "frontend": 11,
-      "backend": 2,
-      "public": 5
+      "frontend": 12,
+      "backend": 3,
+      "public": 6
     },
     "byKind": {
-      "adapters": 2,
+      "adapters": 3,
       "bindings": 1,
       "components": 6,
       "icons": 1,
       "layouts": 1,
+      "primitives": 1,
       "themes": 1,
       "tokens": 1,
       "build-presets": 1,
-      "contracts": 2,
+      "contracts": 3,
       "test-suites": 2
     },
     "installedCopies": null,
@@ -80,6 +81,33 @@
       "legacyAnchor": false
     },
     {
+      "asset": "web-store",
+      "version": "0.1.0",
+      "source": "platform/backend/adapters/web-store",
+      "sourceExists": true,
+      "legacySource": false,
+      "bucket": "backend",
+      "kind": "adapters",
+      "side": "backend",
+      "contractSurface": true,
+      "removable": true,
+      "contract": "platform/backend/adapters/web-store/contract.d.ts",
+      "summary": "createWebStorageStore(options): RecordStore",
+      "dependencies": [],
+      "publicSurface": [
+        "createWebStorageStore(options): RecordStore",
+        "contract.d.ts (RecordStore / StoredRow / StoreOptions / WebStorageLike)"
+      ],
+      "install": "node platform/tools/copy-asset.ts platform/backend/adapters/web-store --project <项目目录>",
+      "diff": "node platform/tools/copy-asset.ts --diff <项目目录> web-store",
+      "upgrade": "node platform/tools/copy-asset.ts --upgrade <项目目录> web-store",
+      "uninstall": "删除 <项目目录>/assets/web-store/ 并重跑项目 check.ts",
+      "dataOwnership": "安装后归项目所有；平台只保留来源、版本与 sha256 凭证",
+      "installedIn": null,
+      "sourceConsistent": true,
+      "legacyAnchor": false
+    },
+    {
       "asset": "view-bindings",
       "version": "0.1.1",
       "source": "platform/frontend/bindings/view-bindings",
@@ -109,7 +137,7 @@
     },
     {
       "asset": "button",
-      "version": "0.1.1",
+      "version": "0.2.0",
       "source": "platform/frontend/components/button",
       "sourceExists": true,
       "legacySource": false,
@@ -256,7 +284,7 @@
     },
     {
       "asset": "toast",
-      "version": "0.1.1",
+      "version": "0.2.0",
       "source": "platform/frontend/components/toast",
       "sourceExists": true,
       "legacySource": false,
@@ -286,7 +314,7 @@
     },
     {
       "asset": "svg-icons",
-      "version": "0.1.1",
+      "version": "0.3.0",
       "source": "platform/frontend/icons/svg-icons",
       "sourceExists": true,
       "legacySource": false,
@@ -296,11 +324,13 @@
       "contractSurface": true,
       "removable": true,
       "contract": "platform/frontend/icons/svg-icons/contract.d.ts",
-      "summary": "findIcon(catalog, name) / iconsByCategory(catalog, category) / iconUseVNode(name, size, tone)",
+      "summary": "findIcon(catalog, name) / iconsByCategory(catalog, category) / resolveIconName(catalog, name) / iconUseVNode(name, size, tone)",
       "dependencies": [],
       "publicSurface": [
-        "findIcon(catalog, name) / iconsByCategory(catalog, category) / iconUseVNode(name, size, tone)",
-        "data/index.json + appearance/svg/*.svg"
+        "findIcon(catalog, name) / iconsByCategory(catalog, category) / resolveIconName(catalog, name) / iconUseVNode(name, size, tone)",
+        "data/index.json（轻量：name/category/aliases）+ data/names.txt（给 AI 的纯名单）+ data/tags.json（检索标签，按需加载）",
+        "appearance/svg/*.svg（2537 个，统一 1.75 线宽、24 网格、currentColor）",
+        "appearance/icon.css（图标唯一规格层：.kw-icon + data-size xs/sm/md/lg + data-tone）"
       ],
       "install": "node platform/tools/copy-asset.ts platform/frontend/icons/svg-icons --project <项目目录>",
       "diff": "node platform/tools/copy-asset.ts --diff <项目目录> svg-icons",
@@ -313,7 +343,7 @@
     },
     {
       "asset": "console",
-      "version": "0.1.2",
+      "version": "0.2.0",
       "source": "platform/frontend/layouts/console",
       "sourceExists": true,
       "legacySource": false,
@@ -324,12 +354,14 @@
       "removable": true,
       "contract": "platform/frontend/layouts/console/contract.d.ts",
       "summary": "createShellState(options): ShellState",
-      "dependencies": [],
+      "dependencies": [
+        "cockpit-tokens"
+      ],
       "publicSurface": [
         "createShellState(options): ShellState",
         "isDrawer / railWidth / gridTemplate / rightOverlayBox",
         "REGIONS / GEOMETRY / GEOMETRY_VARS / geometryValue",
-        "appearance/look.css + appearance/appearance.json"
+        "appearance/shell.css（驾驶舱五区壳体）+ appearance/appearance.json（几何契约）+ appearance/capabilities.json"
       ],
       "install": "node platform/tools/copy-asset.ts platform/frontend/layouts/console --project <项目目录>",
       "diff": "node platform/tools/copy-asset.ts --diff <项目目录> console",
@@ -341,9 +373,36 @@
       "legacyAnchor": false
     },
     {
-      "asset": "standard-theme",
+      "asset": "base-primitives",
+      "version": "0.1.2",
+      "source": "platform/frontend/primitives/base-primitives",
+      "sourceExists": true,
+      "legacySource": false,
+      "bucket": "frontend",
+      "kind": "primitives",
+      "side": "frontend",
+      "contractSurface": true,
+      "removable": true,
+      "contract": "platform/frontend/primitives/base-primitives/contract.d.ts",
+      "summary": "PRIMITIVE_FILES / primitiveCssFiles()",
+      "dependencies": [],
+      "publicSurface": [
+        "PRIMITIVE_FILES / primitiveCssFiles()",
+        "appearance/{surface.css,button.css,row.css} + contract.json"
+      ],
+      "install": "node platform/tools/copy-asset.ts platform/frontend/primitives/base-primitives --project <项目目录>",
+      "diff": "node platform/tools/copy-asset.ts --diff <项目目录> base-primitives",
+      "upgrade": "node platform/tools/copy-asset.ts --upgrade <项目目录> base-primitives",
+      "uninstall": "删除 <项目目录>/assets/base-primitives/ 并重跑项目 check.ts",
+      "dataOwnership": "安装后归项目所有；平台只保留来源、版本与 sha256 凭证",
+      "installedIn": null,
+      "sourceConsistent": true,
+      "legacyAnchor": false
+    },
+    {
+      "asset": "cockpit-theme",
       "version": "0.1.1",
-      "source": "platform/frontend/themes/standard-theme",
+      "source": "platform/frontend/themes/cockpit-theme",
       "sourceExists": true,
       "legacySource": false,
       "bucket": "frontend",
@@ -351,28 +410,26 @@
       "side": "frontend",
       "contractSurface": true,
       "removable": true,
-      "contract": "platform/frontend/themes/standard-theme/contract.d.ts",
-      "summary": "selectModeFiles(theme, mode): string[]",
+      "contract": "platform/frontend/themes/cockpit-theme/contract.d.ts",
+      "summary": "COCKPIT_THEME_MODES / THEME_ATTRIBUTE / themeAttributeFor(mode)",
       "dependencies": [],
       "publicSurface": [
-        "selectModeFiles(theme, mode): string[]",
-        "mergeModeTokens(theme, mode, load): TokenFile",
-        "data/theme.json + data/{palette,light,dark}/*.json",
-        "appearance/theme.schema.json"
+        "COCKPIT_THEME_MODES / THEME_ATTRIBUTE / themeAttributeFor(mode)",
+        "appearance/theme.css"
       ],
-      "install": "node platform/tools/copy-asset.ts platform/frontend/themes/standard-theme --project <项目目录>",
-      "diff": "node platform/tools/copy-asset.ts --diff <项目目录> standard-theme",
-      "upgrade": "node platform/tools/copy-asset.ts --upgrade <项目目录> standard-theme",
-      "uninstall": "删除 <项目目录>/assets/standard-theme/ 并重跑项目 check.ts",
+      "install": "node platform/tools/copy-asset.ts platform/frontend/themes/cockpit-theme --project <项目目录>",
+      "diff": "node platform/tools/copy-asset.ts --diff <项目目录> cockpit-theme",
+      "upgrade": "node platform/tools/copy-asset.ts --upgrade <项目目录> cockpit-theme",
+      "uninstall": "删除 <项目目录>/assets/cockpit-theme/ 并重跑项目 check.ts",
       "dataOwnership": "安装后归项目所有；平台只保留来源、版本与 sha256 凭证",
       "installedIn": null,
       "sourceConsistent": true,
       "legacyAnchor": false
     },
     {
-      "asset": "design-tokens",
-      "version": "0.1.1",
-      "source": "platform/frontend/tokens/design-tokens",
+      "asset": "cockpit-tokens",
+      "version": "0.1.0",
+      "source": "platform/frontend/tokens/cockpit-tokens",
       "sourceExists": true,
       "legacySource": false,
       "bucket": "frontend",
@@ -380,19 +437,19 @@
       "side": "frontend",
       "contractSurface": true,
       "removable": true,
-      "contract": "platform/frontend/tokens/design-tokens/contract.d.ts",
-      "summary": "flattenDTCG(node): TokenMap",
+      "contract": "platform/frontend/tokens/cockpit-tokens/contract.d.ts",
+      "summary": "COCKPIT_TOKEN_FILES / tokenCssFiles()",
       "dependencies": [],
       "publicSurface": [
-        "flattenDTCG(node): TokenMap",
-        "resolveReferences(flat): { resolved, unresolved }",
-        "toCssVariables(tokens): string",
-        "data/primitives.json + data/semantic/*.json + appearance/tokens.css"
+        "COCKPIT_TOKEN_FILES / tokenCssFiles()",
+        "TOKEN_PREFIX = '--kw'",
+        "TOKEN_LAYERS = ['primitives','semantic','components']",
+        "appearance/{tokens.css,base.css,texture.css,shell-geometry.generated.css}"
       ],
-      "install": "node platform/tools/copy-asset.ts platform/frontend/tokens/design-tokens --project <项目目录>",
-      "diff": "node platform/tools/copy-asset.ts --diff <项目目录> design-tokens",
-      "upgrade": "node platform/tools/copy-asset.ts --upgrade <项目目录> design-tokens",
-      "uninstall": "删除 <项目目录>/assets/design-tokens/ 并重跑项目 check.ts",
+      "install": "node platform/tools/copy-asset.ts platform/frontend/tokens/cockpit-tokens --project <项目目录>",
+      "diff": "node platform/tools/copy-asset.ts --diff <项目目录> cockpit-tokens",
+      "upgrade": "node platform/tools/copy-asset.ts --upgrade <项目目录> cockpit-tokens",
+      "uninstall": "删除 <项目目录>/assets/cockpit-tokens/ 并重跑项目 check.ts",
       "dataOwnership": "安装后归项目所有；平台只保留来源、版本与 sha256 凭证",
       "installedIn": null,
       "sourceConsistent": true,
@@ -426,8 +483,42 @@
       "legacyAnchor": false
     },
     {
+      "asset": "host-capability",
+      "version": "0.1.0",
+      "source": "platform/public/contracts/host-capability",
+      "sourceExists": true,
+      "legacySource": false,
+      "bucket": "public",
+      "kind": "contracts",
+      "side": "public",
+      "contractSurface": true,
+      "removable": true,
+      "contract": "platform/public/contracts/host-capability/contract.d.ts",
+      "summary": "kaiwu.host-capability/1",
+      "dependencies": [],
+      "publicSurface": [
+        "kaiwu.host-capability/1",
+        "kaiwu.capability-keys/1",
+        "kaiwu.feature-keys/1",
+        "kaiwu.protocol-registry/1",
+        "kaiwu.security-constraint-registry/1",
+        "capability-keys.json + registries/*.json",
+        "computeCompatibility / validateHostCapabilityProfile / validateCapabilityKeysCatalog / validateFeatureKeysRegistry / validateProtocolRegistry / validateSecurityConstraintRegistry",
+        "computeProfileDigest / canonicalJson / verifyHostCapabilityProfileDigest",
+        "schemas/versions.json"
+      ],
+      "install": "node platform/tools/copy-asset.ts platform/public/contracts/host-capability --project <项目目录>",
+      "diff": "node platform/tools/copy-asset.ts --diff <项目目录> host-capability",
+      "upgrade": "node platform/tools/copy-asset.ts --upgrade <项目目录> host-capability",
+      "uninstall": "删除 <项目目录>/assets/host-capability/ 并重跑项目 check.ts",
+      "dataOwnership": "安装后归项目所有；平台只保留来源、版本与 sha256 凭证",
+      "installedIn": null,
+      "sourceConsistent": true,
+      "legacyAnchor": false
+    },
+    {
       "asset": "shared-types",
-      "version": "0.1.1",
+      "version": "0.2.0",
       "source": "platform/public/contracts/shared-types",
       "sourceExists": true,
       "legacySource": false,
@@ -437,12 +528,12 @@
       "contractSurface": true,
       "removable": true,
       "contract": "platform/public/contracts/shared-types/contract.d.ts",
-      "summary": "contract.d.ts (ErrorCode / ApiOk / ApiErrorBody / DataSource / Record 类型面)",
+      "summary": "contract.d.ts (ErrorCode / ErrorEnvelope / ErrorPayload / ERROR_CODE_META / ApiOk / DataSource / Record 类型面)",
       "dependencies": [],
       "publicSurface": [
-        "contract.d.ts (ErrorCode / ApiOk / ApiErrorBody / DataSource / Record 类型面)",
-        "data/error-codes.json + data/entity-id.schema.json + contract.json",
-        "isValidEntityId / assertEntityId / isErrorCode / assertErrorCode"
+        "contract.d.ts (ErrorCode / ErrorEnvelope / ErrorPayload / ERROR_CODE_META / ApiOk / DataSource / Record 类型面)",
+        "data/error-codes.json + data/error-envelope.schema.json + data/entity-id.schema.json + contract.json",
+        "isValidEntityId / assertEntityId / isErrorCode / assertErrorCode / toErrorEnvelope / isErrorEnvelope / assertErrorEnvelope"
       ],
       "install": "node platform/tools/copy-asset.ts platform/public/contracts/shared-types --project <项目目录>",
       "diff": "node platform/tools/copy-asset.ts --diff <项目目录> shared-types",
@@ -455,7 +546,7 @@
     },
     {
       "asset": "storage-port",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "source": "platform/public/contracts/storage-port",
       "sourceExists": true,
       "legacySource": false,
@@ -471,7 +562,11 @@
         "RecordStore",
         "StoredRow",
         "StoreOptions",
-        "runStoragePortConformance"
+        "runStoragePortConformance",
+        "createNodeConformanceEnvironment / runNodeStoragePortConformance",
+        "createBrowserConformanceEnvironment / runBrowserStoragePortConformance",
+        "WebStorageLike",
+        "storageKeys / clearStoragePrefix"
       ],
       "install": "node platform/tools/copy-asset.ts platform/public/contracts/storage-port --project <项目目录>",
       "diff": "node platform/tools/copy-asset.ts --diff <项目目录> storage-port",

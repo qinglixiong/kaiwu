@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "schema": "kaiwu.schema-versions/1",
+  "note": "Host Capability 契约包 schema 版本注册表：唯一事实源；新增版本 = 加条目 + 加 schema 文件，不原地改写已发布 schema 版本。",
+  "schemas": [
+    {
+      "id": "kaiwu.host-capability/1",
+      "status": "current",
+      "schemaFile": "host-capability.schema.json",
+      "since": "2026-12-27"
+    },
+    {
+      "id": "kaiwu.capability-keys/1",
+      "status": "current",
+      "schemaFile": "capability-keys.schema.json",
+      "since": "2026-12-27"
+    },
+    {
+      "id": "kaiwu.feature-keys/1",
+      "status": "current",
+      "schemaFile": "feature-keys.schema.json",
+      "since": "2026-12-27"
+    },
+    {
+      "id": "kaiwu.protocol-registry/1",
+      "status": "current",
+      "schemaFile": "protocol-registry.schema.json",
+      "since": "2026-12-27"
+    },
+    {
+      "id": "kaiwu.security-constraint-registry/1",
+      "status": "current",
+      "schemaFile": "security-constraint-registry.schema.json",
+      "since": "2026-12-27"
+    }
+  ],
+  "statuses": ["current", "deprecated", "removed"]
+}

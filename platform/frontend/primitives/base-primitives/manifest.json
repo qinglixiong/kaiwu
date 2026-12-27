@@ -1,0 +1,22 @@
+{
+  "schema": "kaiwu.capability-manifest/1",
+  "capability": "base-primitives",
+  "bucket": "frontend",
+  "kind": "primitives",
+  "side": "frontend",
+  "version": "0.1.2",
+  "contractSurface": "contract.d.ts",
+  "maturity": "preview",
+  "publicSurface": [
+    "PRIMITIVE_FILES / primitiveCssFiles()",
+    "appearance/{surface.css,button.css,row.css} + contract.json"
+  ],
+  "dependencies": [],
+  "thirdPartyDependencies": [],
+  "sourceProvenance": [
+    "headless-shell foundation/kernel/design/primitives/base/surface.css",
+    "headless-shell foundation/kernel/design/primitives/base/button.css",
+    "headless-shell foundation/kernel/design/primitives/base/row.css",
+    "headless-shell foundation/kernel/design/primitives/base/contract.json"
+  ]
+}

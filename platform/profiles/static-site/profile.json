@@ -1,0 +1,13 @@
+{
+  "schema": "kaiwu.profile/1",
+  "id": "static-site",
+  "version": "1.0.0",
+  "templateId": "static-site",
+  "templateVersion": "1.0.0",
+  "templateRoot": "templates/profiles/static-site",
+  "kinds": [
+    "static-site"
+  ],
+  "includeGate": true,
+  "projectKind": "application"
+}

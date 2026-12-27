@@ -105,9 +105,12 @@ test('CLI 子进程入口：--config 与 --duration 到期停止真实服务', (
     current: 'app',
     repositories: [{ id: 'app', kind: 'product', path: appDir, start: 'node server.ts' }],
   });
-  const r = runCli(['start', '--config', cfgPath, '--duration=2000']);
+  // 窗口必须覆盖子进程冷启动（node 引导 + TS 剥离 + 首个 HTTP listen）：
+  // 并行门禁下 2s 会把还在启动的 app 掐断，于是"到期停止"本身成立、READY 却永远等不到，
+  // 表现为假红。断言意图不变（到期必须停止），只是把窗口放到足以观察到 READY。
+  const r = runCli(['start', '--config', cfgPath, '--duration=6000']);
   assert.equal(r.status, 0, r.stderr);
-  assert.match(r.stdout, /READY/);
-  assert.match(r.stdout, /到期，停止/);
+  assert.match(r.stdout, /READY/, r.stdout);
+  assert.match(r.stdout, /到期，停止/, r.stdout);
   assert.equal(loadConfig(cfgPath).cfg.current, 'app');
 });

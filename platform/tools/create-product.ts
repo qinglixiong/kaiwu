@@ -9,6 +9,7 @@ import { lstat, mkdir, readFile, readdir, realpath, rm, writeFile } from 'node:f
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { generateUuidV7, validateProjectManifest } from '../public/contracts/project-model/src/index.ts';
+import { profileKinds, profileRegistry, type TemplateProfile } from './profile-registry.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '../..');
@@ -16,87 +17,10 @@ const templateProfilesRoot = path.join(repoRoot, 'templates');
 const gateAssetsRoot = path.join(templateProfilesRoot, 'standalone', 'assets', 'project-gate');
 const textExtensions = new Set(['.md', '.tpl', '.json', '.ts', '.mjs', '.html', '.css', '.yml', '.yaml', '.txt']);
 
-interface TemplateProfile {
-  root: string;
-  templateId: string;
-  templateVersion: string;
-  kinds: string[];
-  includeGate: boolean;
-  projectKind: 'application' | 'service' | 'library' | 'cli' | 'other';
+/** Profile 内容只存在于 platform/profiles/<id>/profile.json；本工具只消费运行时注册表。 */
+function registry() {
+  return profileRegistry();
 }
-
-const PROFILES: Record<string, TemplateProfile> = {
-  'node-service': {
-    root: path.join(templateProfilesRoot, 'standalone'),
-    templateId: 'standalone-node-service',
-    templateVersion: '2.0.0',
-    kinds: ['node-service'],
-    includeGate: false,
-    projectKind: 'service',
-  },
-  'static-site': {
-    root: path.join(templateProfilesRoot, 'profiles', 'static-site'),
-    templateId: 'static-site',
-    templateVersion: '1.0.0',
-    kinds: ['static-site'],
-    includeGate: true,
-    projectKind: 'application',
-  },
-  'browser-web-app': {
-    root: path.join(templateProfilesRoot, 'profiles', 'browser-web-app'),
-    templateId: 'browser-web-app',
-    templateVersion: '1.0.0',
-    kinds: ['browser-web-app'],
-    includeGate: true,
-    projectKind: 'application',
-  },
-  'cloudflare-worker': {
-    root: path.join(templateProfilesRoot, 'profiles', 'cloudflare-worker'),
-    templateId: 'cloudflare-worker',
-    templateVersion: '1.0.0',
-    kinds: ['cloudflare-worker'],
-    includeGate: true,
-    projectKind: 'service',
-  },
-  'full-stack-web-app': {
-    root: path.join(templateProfilesRoot, 'profiles', 'full-stack-web-app'),
-    templateId: 'full-stack-web-app',
-    templateVersion: '1.0.0',
-    kinds: ['full-stack-web-app'],
-    includeGate: true,
-    projectKind: 'application',
-  },
-  cli: {
-    root: path.join(templateProfilesRoot, 'profiles', 'cli-library'),
-    templateId: 'cli',
-    templateVersion: '1.0.0',
-    kinds: ['cli'],
-    includeGate: true,
-    projectKind: 'cli',
-  },
-  library: {
-    root: path.join(templateProfilesRoot, 'profiles', 'cli-library'),
-    templateId: 'library',
-    templateVersion: '1.0.0',
-    kinds: ['library'],
-    includeGate: true,
-    projectKind: 'library',
-  },
-  custom: {
-    root: path.join(templateProfilesRoot, 'profiles', 'custom'),
-    templateId: 'custom',
-    templateVersion: '1.0.0',
-    kinds: ['custom'],
-    includeGate: true,
-    // custom 是可运行应用骨架；project-gate 的声明校验只接受
-    // application / service / library / cli / platform / tooling，故不能落 other
-    projectKind: 'application',
-  },
-};
-
-const KIND_TO_PROFILE: Record<string, string> = Object.fromEntries(
-  Object.entries(PROFILES).flatMap(([name, profile]) => profile.kinds.map((kind) => [kind, name])),
-);
 
 export interface ProductProfileInfo {
   readonly kind: string;
@@ -107,8 +31,9 @@ export interface ProductProfileInfo {
 
 /** Public catalog for CLIs and help text; templates remain owned by this generator. */
 export function listProductProfiles(): readonly ProductProfileInfo[] {
-  return Object.keys(KIND_TO_PROFILE).sort().map((kind) => {
-    const profile = PROFILES[KIND_TO_PROFILE[kind] as string] as TemplateProfile;
+  const { kindToProfile, profiles } = registry();
+  return Object.keys(kindToProfile).sort().map((kind) => {
+    const profile = profiles[kindToProfile[kind] as string] as TemplateProfile;
     return {
       kind,
       templateId: profile.templateId,
@@ -126,7 +51,7 @@ function usage(): void {
     '',
     'Options:',
     '  --kind <profile>        Template profile (default: node-service)',
-    `                          可选：${Object.keys(KIND_TO_PROFILE).join(' / ')}`,
+    `                          可选：${profileKinds().join(' / ')}`,
     '  --git-init              Initialize a local Git repository; does not set remote or push',
     '  --dry-run               Print planned files without writing',
     '',
@@ -207,8 +132,8 @@ function validateOptions(options: ProductOptions): asserts options is ValidatedP
     throw new Error('--title 必须是非空可读文本，不能包含控制字符');
   }
   if (typeof options.out !== 'string' || !options.out.trim()) throw new Error('--out 必填');
-  if (!Object.prototype.hasOwnProperty.call(KIND_TO_PROFILE, options.kind)) {
-    throw new Error(`不支持的 --kind ${options.kind}；可选 profile：${Object.keys(KIND_TO_PROFILE).join(' / ')}`);
+  if (!Object.prototype.hasOwnProperty.call(registry().kindToProfile, options.kind)) {
+    throw new Error(`不支持的 --kind ${options.kind}；可选 profile：${profileKinds().join(' / ')}`);
   }
 }
 
@@ -282,8 +207,9 @@ export async function createProduct(input: CreateProductInput): Promise<CreatePr
     out: input.out,
   };
   validateOptions(options);
-  const profileName = KIND_TO_PROFILE[options.kind];
-  const profile = profileName ? PROFILES[profileName] : undefined;
+  const { kindToProfile, profiles } = registry();
+  const profileName = kindToProfile[options.kind];
+  const profile = profileName ? profiles[profileName] : undefined;
   if (!profile) throw new Error('未找到模板 profile：' + options.kind);
   const projectId = resolveProjectId(input.projectId);
   const gateVersion = (JSON.parse(await readFile(path.join(gateAssetsRoot, 'version.json'), 'utf8')) as { version: string }).version;

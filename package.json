@@ -14,13 +14,18 @@
     "typecheck": "node platform/tools/typecheck.ts",
     "test": "node --test platform/frontend/*/*/tests/*.test.ts platform/backend/*/*/tests/*.test.ts platform/public/*/*/tests/*.test.ts tooling/*/tests/*.test.ts",
     "contracts:generate": "node platform/tools/generate-contract-types.ts",
-    "contracts:check": "node platform/tools/generate-contract-types.ts --check"
+    "contracts:check": "node platform/tools/generate-contract-types.ts --check",
+    "evidence": "node platform/frontend/evidence/run.ts",
+    "evidence:ci": "node platform/frontend/evidence/run.ts --require"
   },
   "devDependencies": {
-    "typescript": "7.1.2",
+    "@axe-core/playwright": "^4.11.0",
     "@types/node": "26.6.12",
     "ajv": "8.17.1",
     "ajv-formats": "3.0.1",
-    "json-schema-to-ts": "3.1.1"
+    "esbuild": "^0.28.2",
+    "json-schema-to-ts": "3.1.1",
+    "playwright": "^1.56.1",
+    "typescript": "7.1.2"
   }
 }

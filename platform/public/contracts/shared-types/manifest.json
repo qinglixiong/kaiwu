@@ -4,12 +4,12 @@
   "bucket": "public",
   "kind": "contracts",
   "side": "public",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
-    "contract.d.ts (ErrorCode / ApiOk / ApiErrorBody / DataSource / Record 类型面)",
-    "data/error-codes.json + data/entity-id.schema.json + contract.json",
-    "isValidEntityId / assertEntityId / isErrorCode / assertErrorCode"
+    "contract.d.ts (ErrorCode / ErrorEnvelope / ErrorPayload / ERROR_CODE_META / ApiOk / DataSource / Record 类型面)",
+    "data/error-codes.json + data/error-envelope.schema.json + data/entity-id.schema.json + contract.json",
+    "isValidEntityId / assertEntityId / isErrorCode / assertErrorCode / toErrorEnvelope / isErrorEnvelope / assertErrorEnvelope"
   ],
   "dependencies": [],
   "thirdPartyDependencies": [],

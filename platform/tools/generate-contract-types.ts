@@ -61,6 +61,17 @@ const PACKAGES: Array<{ name: string; schemas: Array<[string, string, string]> }
       ['ConformanceResultSchema', 'ConformanceResult', 'platform/public/contracts/execution-evidence/schemas/conformance-result.schema.json'],
     ],
   },
+  {
+    name: 'host-capability',
+    schemas: [
+      ['HostCapabilityCommonSchema', 'HostCapabilityCommon', 'platform/public/contracts/host-capability/schemas/common.schema.json'],
+      ['HostCapabilityProfileSchema', 'HostCapabilityProfile', 'platform/public/contracts/host-capability/schemas/host-capability.schema.json'],
+      ['CapabilityKeysCatalogSchema', 'CapabilityKeysCatalog', 'platform/public/contracts/host-capability/schemas/capability-keys.schema.json'],
+      ['FeatureKeysRegistrySchema', 'FeatureKeysRegistry', 'platform/public/contracts/host-capability/schemas/feature-keys.schema.json'],
+      ['ProtocolRegistrySchema', 'ProtocolRegistry', 'platform/public/contracts/host-capability/schemas/protocol-registry.schema.json'],
+      ['SecurityConstraintRegistrySchema', 'SecurityConstraintRegistry', 'platform/public/contracts/host-capability/schemas/security-constraint-registry.schema.json'],
+    ],
+  },
 ];
 
 /** Rewrite every resource-local `$ref` (`#/...`) into the absolute `${$id}#/...` form. */

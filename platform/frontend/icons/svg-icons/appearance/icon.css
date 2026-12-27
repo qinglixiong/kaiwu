@@ -1,0 +1,23 @@
+/* 图标唯一规格层。
+   参考实现：foundation/kernel/design/components/icon/base/look.css —— 尺寸走令牌、线宽统一、颜色 currentColor。
+   硬约束：容器只负责布局（.kw-icon 自带 flex:none），不得再各自写 svg 宽高。
+   历史上壳与按钮各写一条 `svg { width }`，是"同一页图标忽大忽小"的根因。 */
+
+.kw-icon {
+  flex: none;
+  width: var(--kw-s-icon-md);
+  height: var(--kw-s-icon-md);
+  stroke-width: var(--kw-s-icon-stroke);
+  color: currentColor;
+}
+
+.kw-icon[data-size='xs'] { width: var(--kw-s-icon-xs); height: var(--kw-s-icon-xs); }
+.kw-icon[data-size='sm'] { width: var(--kw-s-icon-sm); height: var(--kw-s-icon-sm); }
+.kw-icon[data-size='md'] { width: var(--kw-s-icon-md); height: var(--kw-s-icon-md); }
+.kw-icon[data-size='lg'] { width: var(--kw-s-icon-lg); height: var(--kw-s-icon-lg); }
+
+.kw-icon[data-tone='primary'] { color: var(--kw-s-color-label-primary); }
+.kw-icon[data-tone='secondary'] { color: var(--kw-s-color-label-secondary); }
+.kw-icon[data-tone='tertiary'] { color: var(--kw-s-color-label-tertiary); }
+.kw-icon[data-tone='brand'] { color: var(--kw-s-color-label-brand); }
+.kw-icon[data-tone='danger'] { color: var(--kw-s-color-state-danger); }

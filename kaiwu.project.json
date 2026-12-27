@@ -112,7 +112,8 @@
       "kind": "tooling",
       "responsibility": "Repository quality gates, contract generators, project creation and read-only inspection CLIs.",
       "locationIds": [
-        "platform-tools"
+        "platform-tools",
+        "platform-profiles"
       ],
       "entrypoints": [
         "platform/tools/check-all.ts"
@@ -281,6 +282,19 @@
       "exclude": [
         "**/node_modules/**"
       ],
+      "ownerModuleId": "tools"
+    },
+    {
+      "locationId": "platform-profiles",
+      "kind": "config",
+      "path": "platform/profiles",
+      "required": true,
+      "include": [
+        "**/profile.json",
+        "README.md",
+        "profile.lock.json"
+      ],
+      "exclude": [],
       "ownerModuleId": "tools"
     },
     {

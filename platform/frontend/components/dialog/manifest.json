@@ -31,5 +31,14 @@
     "archive/legacy-platform/design-system/A02_interaction/src/dialog.mjs"
   ],
   "serializationProtocol": "01-html-serialize-v1",
-  "interactionModel": "可选轻量客户端行为适配器（src/behavior.ts）；静态 HTML 输出不自带事件绑定"
+  "interactionModel": "可选轻量客户端行为适配器（src/behavior.ts）；静态 HTML 输出不自带事件绑定",
+  "maturity": {
+    "level": "evidence-backed-with-gaps",
+    "evidence": "PR Checks / frontend-evidence（npm run evidence 产出的 report.json + 双视口截图，CI 留存 7 天）",
+    "verifiedAt": "2026-12-27",
+    "coveredBy": "PR Checks / frontend-evidence（真实浏览器 + 双视口 + axe wcag2a/2aa/21aa/22aa + 截图）",
+    "knownGaps": [
+      "dialog 标题 h2 无 id，容器无 aria-labelledby（读屏无可访问名称）"
+    ]
+  }
 }

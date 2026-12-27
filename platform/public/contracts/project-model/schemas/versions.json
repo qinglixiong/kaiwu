@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "schema": "kaiwu.schema-versions/1",
+  "note": "Project Manifest schema 版本注册表：唯一事实源与 src/core/schema-versions.ts 的 PROJECT_SCHEMA_VERSIONS 一致（由 tests/schema-version.test.ts 锁定）。新增版本 = 加条目 + 加 schema 文件，不改协商逻辑。",
+  "manifests": [
+    {
+      "id": "kaiwu.project/1",
+      "status": "current",
+      "schemaFile": "project.schema.json",
+      "since": "2026-12-27"
+    }
+  ],
+  "statuses": [
+    "current",
+    "deprecated",
+    "removed"
+  ]
+}

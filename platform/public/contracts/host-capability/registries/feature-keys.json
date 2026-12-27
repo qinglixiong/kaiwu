@@ -1,0 +1,13 @@
+{
+  "schema": "kaiwu.feature-keys/1",
+  "features": [
+    {
+      "id": "websocket",
+      "description": "宿主支持 HTTP 长连接升级（WebSocket）并在连接生命周期内保持进程可执行。"
+    },
+    {
+      "id": "cron-trigger",
+      "description": "宿主提供按计划触发的定时入口，无需常驻调度进程。"
+    }
+  ]
+}

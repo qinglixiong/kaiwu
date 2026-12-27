@@ -1,20 +1,22 @@
 {
   "schema": "kaiwu.shared-types-contract/1",
   "capability": "shared-types",
-  "version": "0.1.0",
-  "errorCodes": [
-    "UNAUTHORIZED",
-    "FORBIDDEN",
-    "VALIDATION_FAILED",
-    "NOT_FOUND",
-    "BAD_JSON",
-    "METHOD_NOT_ALLOWED",
-    "INTERNAL_ERROR"
-  ],
+  "version": "0.2.0",
+  "errorCodes": {
+    "UNAUTHORIZED": "UNAUTHORIZED",
+    "FORBIDDEN": "FORBIDDEN",
+    "VALIDATION_FAILED": "VALIDATION_FAILED",
+    "NOT_FOUND": "NOT_FOUND",
+    "CONFLICT": "CONFLICT",
+    "BAD_JSON": "BAD_JSON",
+    "METHOD_NOT_ALLOWED": "METHOD_NOT_ALLOWED",
+    "INTERNAL_ERROR": "INTERNAL_ERROR"
+  },
   "entityId": {
     "type": "string",
     "minLength": 1
   },
   "dataPort": "DataSource<T>.get(id) / list(query?) / save(entity, options?) / remove(id)",
-  "declarations": "contract.d.ts"
+  "declarations": "contract.d.ts",
+  "errorModel": "toErrorEnvelope(code,message,options) → ErrorEnvelope；code→{category,httpStatus,retryable} 只由 ERROR_CODE_META 决定；schema 见 data/error-envelope.schema.json"
 }
