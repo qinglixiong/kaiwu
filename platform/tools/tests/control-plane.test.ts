@@ -52,11 +52,11 @@ test('control-plane：真实仓库登记表校验通过，任务可命中唯一�
   assert.deepEqual(checkAuthorityRegistry(REPO_ROOT), []);
   const { registry } = loadRegistry(REPO_ROOT);
   assert.ok(registry);
-  const matched = matchTopics(registry!, '做应用部署 Release 的部署记录');
-  assert.equal(matched[0]?.topic.id, 'runtime-delivery-architecture');
-  const { view } = buildView(REPO_ROOT, '部署 Release');
+  const matched = matchTopics(registry!, '新增模块应该放在哪个目录，模块职责怎么划');
+  assert.equal(matched[0]?.topic.id, 'repo-structure');
+  const { view } = buildView(REPO_ROOT, '目录与模块职责');
   assert.equal(view.schema, 'kaiwu.control-plane/1');
-  assert.ok(view.topics.some((topic) => topic.owner.endsWith('专项-应用运行时与部署交付架构.md')));
+  assert.ok(view.topics.some((topic) => topic.owner.endsWith('仓库目录与模块职责.md')));
 });
 
 test('control-plane：架构目录有文档未登记会被拦', () => {
@@ -104,11 +104,11 @@ test('control-plane：同一文档不能成为多个主题的 owner；contested 
 
 test('control-plane：CLI --task --json 输出机器可读上下文，未知参数返回 2', () => {
   const script = path.join(REPO_ROOT, 'platform/tools/control-plane.ts');
-  const ok = spawnSync(process.execPath, [script, '--task', '部署 Release', '--json'], { encoding: 'utf8' });
+  const ok = spawnSync(process.execPath, [script, '--task', '目录结构', '--json'], { encoding: 'utf8' });
   assert.equal(ok.status, 0, ok.stderr);
   const view = JSON.parse(ok.stdout) as { schema: string; topics: Array<{ id: string }>; registryBaseline: string };
   assert.equal(view.schema, 'kaiwu.control-plane/1');
-  assert.ok(view.topics.some((topic) => topic.id === 'runtime-delivery-architecture'));
+  assert.ok(view.topics.some((topic) => topic.id === 'repo-structure'));
   assert.match(view.registryBaseline, /^[0-9a-f]{8,40}$/);
 
   const bad = spawnSync(process.execPath, [script, '--bogus'], { encoding: 'utf8' });
