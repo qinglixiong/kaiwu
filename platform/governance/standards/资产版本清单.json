@@ -150,8 +150,8 @@
     },
     {
       "asset": "shared-types",
-      "version": "0.1.1",
-      "semver": "0.1.1",
+      "version": "0.2.0",
+      "semver": "0.2.0",
       "date": "2026-12-27",
       "source": "platform/public/contracts/shared-types",
       "side": "public",
