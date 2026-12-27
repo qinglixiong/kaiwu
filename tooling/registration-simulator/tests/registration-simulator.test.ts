@@ -1100,19 +1100,20 @@ test('G13. 成功提交任一对象写入失败时所有状态回滚', () => {
   assert.deepEqual(s.engine.snapshot(), before);
 });
 
-test('G14. CI 在 clean checkout 通过统一质量门执行指定套件（PR 受影响、主干全量）', () => {
+test('G14. PR 与主干 CI 统一执行秒级保命门 + 单测，默认门禁只含密钥与类型检查', () => {
   const root = path.resolve(HERE, '../../..');
   const pr = fs.readFileSync(path.resolve(root, '.github/workflows/pr-checks.yml'), 'utf8');
-  const full = fs.readFileSync(path.resolve(root, '.github/workflows/full-checks.yml'), 'utf8');
+  const main = fs.readFileSync(path.resolve(root, '.github/workflows/deploy.yml'), 'utf8');
   const checkAll = fs.readFileSync(path.resolve(root, 'platform/tools/check-all.ts'), 'utf8');
-  assert.ok(pr.includes('node platform/tools/check-all.ts --files'), 'PR CI 缺少统一质量门受影响检查');
-  assert.ok(full.includes('node platform/tools/check-all.ts'), '全量 CI 缺少统一质量门');
-  for (const pattern of [
-    'platform/public/*/*/tests/*.test.ts',
-    'platform/tools/tests/*.test.ts',
-    'tooling/*/tests/*.test.ts',
-  ]) assert.ok(checkAll.includes(pattern), `统一质量门缺少测试集合 ${pattern}`);
-  for (const suite of [
+  for (const [name, workflow] of [['PR', pr], ['Main', main]] as const) {
+    assert.ok(workflow.includes('npm run check'), `${name} CI 缺少默认保命门`);
+    assert.ok(workflow.includes('npm test'), `${name} CI 缺少单元与契约测试`);
+    assert.ok(!workflow.includes('check-all.ts --files'), `${name} CI 不应再使用已退役的 --files 选测`);
+  }
+  assert.ok(checkAll.includes('check-secrets.ts'), '默认门禁缺少密钥不入库检查');
+  assert.ok(checkAll.includes('typecheck.ts'), '默认门禁缺少类型检查');
+  assert.ok(!checkAll.includes('check-impact.ts'), '默认门禁不应再依赖已退役的影响映射');
+  for (const file of [
     'tooling/shared/tests/validate-schemas.test.ts',
     'platform/tools/tests/uninstall-asset.test.ts',
     'tooling/workspace/tests/workspace.test.ts',
@@ -1120,7 +1121,7 @@ test('G14. CI 在 clean checkout 通过统一质量门执行指定套件（PR �
     'tooling/public-catalog/tests/public-catalog.test.ts',
     'tooling/registration-simulator/tests/registration-simulator.test.ts',
     'platform/tools/check-all.ts',
-  ]) assert.ok(fs.existsSync(path.resolve(root, suite)), `缺少已指定套件 ${suite}`);
+  ]) assert.ok(fs.existsSync(path.resolve(root, file)), `缺少指定套件或入口 ${file}`);
 });
 
 /* ---------- 阶段 2.0.2 独立复验：不可变性、原子性、webhook 与发布事实重验 ---------- */

@@ -32,4 +32,4 @@
 
 ## 验证与交付
 
-根 `package.json` 是命令真源。按影响范围选择类型检查、相关测试、契约测试、文档检查或集成检查；全量检查用于真正需要全局信心的变更。报告实际命令、退出码、最终 SHA 和未验证项。
+根 `package.json` 是命令真源。默认只跑秒级保命门 `npm run check`（密钥不入库 + 类型检查）；`npm test`、`npm run check:docs`、`npm run contracts:check` 与项目检查按改动范围显式调用。报告实际命令、退出码、最终 SHA 和未验证项。

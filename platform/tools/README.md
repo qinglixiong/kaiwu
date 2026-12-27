@@ -13,15 +13,14 @@
 
 | 能力 | 入口 | 职责 |
 |---|---|---|
-| 平台 CLI | 仓库根 `kaiwu.ts` | 统一路由日常检查、集成/全量验证、产品创建、项目操作和能力资产命令 |
+| 平台 CLI | 仓库根 `kaiwu.ts` | 统一路由默认保命门（`check`/`verify`）、产品创建、项目操作和能力资产命令 |
 | 工作区与项目管理 CLI | `tooling/workspace/manager/cli.ts`（根 CLI 路由 `workspace`/`project`） | 初始化工作区、登记/移出/迁移项目、校验 Git 边界、有界发现项目、创建/就地初始化/复制独立项目；支持 `--json` 与 `--dry-run` |
 | 独立产品生成 | `create-product.ts` | 从 `templates/` 的 profile 生成独立项目，并写入 `kaiwu.project.json`（UUIDv7、位置声明、可选 `workspaceRef`）；支持 `node-service` 等 profile，列表以 `--help` 与 `listProductProfiles()` 为准 |
 | 能力资产复制与生命周期 | `copy-asset.ts` | 显式复制、检查、diff、升级、卸载；升级/卸载默认只读预览，需 `--apply` 才写入 |
 | 能力目录投影 | `asset-catalog.ts` | 从 `资产版本清单.json` 和能力包元数据生成 `能力资产目录.json`；投影不可手工编辑 |
-| 统一质量门 | `check-all.ts` | L0 快速、L1（含契约类型与 Schema 校验）、L3 全量（含已登记独立项目）；支持项目、步骤范围与 `--files` 变更清单影响范围（依据真实依赖图选测，未知路径回退完整 L1） |
-| 变更影响映射 | `check-impact.ts` | 由能力包 manifest 依赖与源码/测试相对导入构建依赖图，把变更文件映射为受影响测试；供 `check-all.ts --files` 使用 |
-| 文档检查 | `check-docs.ts` | 入口、相对链接、治理文件显式允许清单、ADR 命名与主题权威登记表 |
-| 主题权威检索 | `control-plane.ts` | 按任务文本只读匹配主题 owner；`check-docs` 复用其登记表校验 |
+| 统一质量门 | `check-all.ts` | 默认且唯一门禁：固定只跑「密钥不入库 + 类型检查」两项（秒级）；旧 `--fast/--full/--files/--project/--scope` 参数忽略；其余检查按需显式调用 |
+| 文档检查 | `check-docs.ts` | 只查入口文档存在与 Markdown 相对链接；不限制新增文档、不做文件白名单、ADR 编号或权威登记表校验 |
+| 主题权威检索 | `control-plane.ts` | 按任务文本只读匹配主题 owner；不再作为文档门禁的依赖 |
 | 项目检查 | `check-projects.ts` | 对指定或全体已登记独立项目执行项目级检查 |
 | 资产一致性 | `check-gate.ts`、`check-capabilities.ts` | 检查资产目录、登记、来源、版本、契约面与可退出性 |
 | 类型检查 | `typecheck.ts` | 对第一方 TypeScript 源码执行显式静态类型检查 |
@@ -30,7 +29,7 @@
 | 状态快照 | `ops-snapshot.ts` | 本地数据目录快照、校验恢复与回滚点；不替代实时 Git 与 CI 状态 |
 | 执行证据校验 | `evidence-check.ts` | 只读校验 `kaiwu.execution-evidence/1` 与 `kaiwu.authorization-record/1` 记录 |
 | 项目上下文 | `project-context.ts` | 只读校验并摘要产品的 `project-context.json` |
-| 门禁辅助 | `branch-guard.ts` | PR 分支基线、合并试算与认领冲突检查（CI 使用） |
+| 门禁辅助 | `branch-guard.ts` | PR 分支基线、合并试算与认领冲突检查（按需显式调用） |
 
 ## 常用命令
 
@@ -39,9 +38,7 @@
 ```bash
 node kaiwu.ts --help
 node kaiwu.ts check
-node kaiwu.ts check --fast
-node kaiwu.ts verify --integration
-node kaiwu.ts verify --full
+node kaiwu.ts verify
 node kaiwu.ts product create --id <id> --title "<标题>" --out <仓库外目录>
 node kaiwu.ts workspace init <工作区目录> --name "<名称>"
 node kaiwu.ts project create <name> --workspace <工作区目录> --json
@@ -52,7 +49,7 @@ node platform/tools/create-product.ts --help
 node platform/tools/check-all.ts --list
 ```
 
-普通开发默认使用 L1；只有需要时才执行 L2 集成或 L3 全量验证。根 `package.json` 是 npm scripts 的唯一命令真源。
+默认只运行秒级保命门 `npm run check`；`npm test`、`npm run check:docs`、`npm run contracts:check` 与项目检查按需显式调用。根 `package.json` 是 npm scripts 的唯一命令真源。
 
 ## 权威与维护
 

@@ -14,7 +14,7 @@ A gate is useful only when it detects a meaningful failure with acceptable false
 3. Is the threshold from an authoritative standard, repository measurement, or explicit contract limit?
 4. What are the false-positive and false-negative cases?
 5. Can a focused test or simpler check detect the same failure more directly?
-6. Does the gate belong in L0, L1, L2, or milestone-only L3?
+6. Should this run in the default survival gate (secrets + typecheck), an explicit on-demand check, or not at all?
 7. What is the measured execution cost and who depends on the result?
 
 ## Decision
@@ -22,7 +22,7 @@ A gate is useful only when it detects a meaningful failure with acceptable false
 - Make heuristic thresholds advisory or scoped when they are imperfect proxies.
 - Remove duplicate, stale, or unowned checks.
 - Do not weaken tests to manufacture green CI.
-- Do not retain fixed product directory/depth/file-count checks; align admission and impact gates with ADR-0074/0075.
+- Do not retain fixed product directory/depth/file-count checks or reintroduce retired verification layers; keep `npm run check` limited to secrets + typecheck.
 - Keep strict platform capability package checks where identity, public surface, provenance, version, and safe removal are real invariants.
 
 ## Evidence

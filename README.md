@@ -46,14 +46,13 @@
 
 ```bash
 npm install
-npm run typecheck
-npm run check:fast
-npm run check:docs
-npm test
-npm run check
+npm run check      # 默认保命门：密钥不入库 + 类型检查
+npm test           # 按需：单元与契约测试
+npm run check:docs # 按需：文档入口与相对链接
+npm run contracts:check # 按需：契约类型与生成物一致
 ```
 
-按改动范围选择检查；全量检查用于跨模块、发布候选或阶段性验收，不是每次修改的默认要求。
+默认只跑 `npm run check`；其余检查按改动范围显式调用，不设分层门禁。
 
 ## 历史与决策
 

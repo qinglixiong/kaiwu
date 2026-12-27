@@ -14,18 +14,10 @@ function usage() {
   console.log([
     'Kaiwu CLI · 独立产品创建与存量平台样板验证',
     '',
-    '  【L0/L1 日常开发】',
-    '  node kaiwu.ts check                     L1 局部：核心不变量 + 按变更范围命中的检查（默认）',
-    '  node kaiwu.ts check --fast              L0 快子集：秒级结构/依赖/密钥/资产凭证',
-    '  node kaiwu.ts check --project <id|路径> 只检查已登记独立项目（不检查其他项目）',
-    '  node kaiwu.ts check --scope <范围>      存量兼容范围（层码 scope 正在退役）',
-    '  node kaiwu.ts check --files a,b        以显式变更清单计算影响范围（CI/验收用）',
-    '  node kaiwu.ts check <id>                项目自有 check.ts（等价 check --project <id>）',
-    '',
-    '  【L2 集成 / L3 全量】',
-    '  node kaiwu.ts verify --integration      L2 集成：受影响层＋反向依赖消费者＋契约/安全',
-    '  node kaiwu.ts verify --integration --async  异步投递，不阻塞开发（--drain 消费）',
-    '  node kaiwu.ts verify --full             L3 全量：显式执行全部登记门禁（阶段性验收）',
+    '  【平台检查】',
+    '  node kaiwu.ts check                     默认保命门：密钥不入库 + 类型检查（固定两项，秒级）',
+    '  node kaiwu.ts verify                    同 check（兼容别名）',
+    '  node kaiwu.ts check --list              列出默认检查项',
     '',
     '  【统一应用】',
     '  node kaiwu.ts app [--workspace <工作区目录>] [--port 4319]  本地启动 Kaiwu 五区统一应用（无账号，模块见 platform/modules）',
@@ -100,24 +92,8 @@ function main(argv: string[] = process.argv.slice(2)): number | null {
     usage();
     return 0;
   }
-  if (command === 'check') {
-    const project = flagValue(rest, 'project');
-    const scope = flagValue(rest, 'scope');
-    if (rest.includes('--fast')) return runGate(['--fast'], 'check:L0');
-    if (rest.includes('--files')) return runGate(['--files', flagValue(rest, 'files') ?? ''], 'check:explicit');
-    if (project) return runGate(['--project', project], `check:project=${project}`);
-    if (scope) return runGate(['--scope', scope], `check:scope=${scope}`);
-    if (rest[0] && !rest[0].startsWith('--')) {
-      const id = rest[0];
-      return runGate(['--project', id], `check:project=${id}`);
-    }
-    return runGate([], 'check:L1');
-  }
-  if (command === 'verify') {
-    if (rest.includes('--full') || rest.includes('--verify-full')) return runGate(['--full', ...rest.filter((a) => a !== '--full' && a !== '--verify-full')], 'verify:L3');
-    if (rest.includes('--integration')) return runGate(['--integration', ...rest.filter((a) => a !== '--integration')], 'verify:L2');
-    console.error('[kaiwu verify] 用法：node kaiwu.ts verify --integration [--async] | --full');
-    return 2;
+  if (command === 'check' || command === 'verify') {
+    return runGate(rest, 'check');
   }
   if (command === 'app') {
     const script = path.join(repoRoot, 'platform/app/server.ts');

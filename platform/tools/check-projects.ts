@@ -3,7 +3,7 @@
  * 项目质量门（独立项目仓库，按成熟度分轨；项目源码不进平台仓库）
  *   node platform/tools/check-projects.ts                 列出已登记独立项目的成熟度与定位，不执行检查、不阻断
  *   node platform/tools/check-projects.ts <id|路径> ...    只检查指定项目（按该项目成熟度决定检查范围）
- *   node platform/tools/check-projects.ts --all           显式检查全部已登记项目（仅 L3 全量/阶段性验收使用）
+ *   node platform/tools/check-projects.ts --all           显式检查全部已登记项目（按需调用）
  *
  * 项目来源：tooling/workspace/workspace.config.json 中 kind=product 的仓库（可用 KAIWU_WORKSPACE_CONFIG 指定配置）。
  * 无参数目录模式在未登记工作区时只作信息提示；显式 --all 必须有有效配置和至少一个产品登记，否则失败；不扫描平台仓库内部。
@@ -133,7 +133,7 @@ if (!argIds.length && !explicitAll) {
     console.log(`  ${p.name.padEnd(16)} ${m.maturity.padEnd(10)} ${m.role}`);
   }
   if (hasLegacy) console.log('提示：部分项目仅有旧 project.config.json（只读兼容诊断）；新声明入口为 kaiwu.project.json。');
-  console.log('用法：node platform/tools/check-projects.ts <id|路径> [...] | --all（仅 L3 全量）');
+  console.log('用法：node platform/tools/check-projects.ts <id|路径> [...] | --all（按需显式调用）');
   process.exit(0);
 }
 

@@ -4,15 +4,13 @@
 
 ```bash
 npm install                    # 安装锁定的开发工具链依赖
-npm run typecheck              # 第一方 TypeScript 显式类型检查
-node kaiwu.ts check           # L1 默认局部检查
-node kaiwu.ts check --project storefront  # 只检查指定独立项目（已登记 id 或项目目录）
-node kaiwu.ts verify --integration        # L2 跨模块/契约集成
-node kaiwu.ts verify --full               # L3 全量，仅阶段性验收
-npm run check:docs             # 文档入口与相对链接
+npm run check                  # 默认保命门：密钥不入库 + 类型检查（固定两项，秒级）
+npm test                       # 按需：能力包与工具生态单元测试
+npm run check:docs             # 按需：文档入口与相对链接
+npm run contracts:check        # 按需：契约类型与生成物一致
 ```
 
-提交前钩子只做 L0 秒级检查（暂存文件密钥扫描 + JS 语法）；普通提交不需要也不应跑全量门禁或全部独立项目的全量测试（独立项目在各自仓库内跑 `check.ts`）。格式立场：不引入 Prettier/ESLint；**不要提交任何密钥**。
+提交前钩子只做暂存文件密钥扫描与 JS 语法检查；普通提交默认只跑 `npm run check`，其他检查按改动范围显式调用（独立项目在各自仓库内跑 `check.ts`）。格式立场：不引入 Prettier/ESLint；**不要提交任何密钥**。
 
 ## 二、分支与 PR
 

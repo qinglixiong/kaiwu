@@ -18,7 +18,7 @@
 
 | 目录 | 职责 |
 |---|---|
-| `architecture/` | 当前架构和目录地图（固定文件清单） |
+| `architecture/` | 当前架构和目录地图 |
 | `standards/` | 长期工程规则与机器可读标准 |
 | `decisions/` | 现行 ADR 决策记录 |
 | `workflows/` | KAES 方法主手册与能力资产操作指南 |
@@ -27,5 +27,5 @@
 ## 维护原则
 
 - 每项当前规则只有一个完整 owner；其他入口只链接。机器可验证事实由源码、Schema、manifest、配置和测试承载，不复制进 Markdown。
-- 知识状态、默认不落盘、允许文件清单与新增/删除规则以[知识生命周期与文档规范](standards/文档规范.md)为唯一 owner；本页只做导航。
-- 允许的文件清单由 `platform/tools/doc-authority.ts` 定义、`check-docs` 强制。
+- 知识状态、默认不落盘与新增/删除规则以[知识生命周期与文档规范](standards/文档规范.md)为唯一 owner；本页只做导航。
+- 新增文档不需要白名单审批；`npm run check:docs` 按需运行，只检查入口文档与相对链接。
