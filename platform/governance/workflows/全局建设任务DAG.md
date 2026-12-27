@@ -1,6 +1,6 @@
 # Kaiwu 全局建设任务 DAG
 
-> 状态：当前执行入口。核对基线：`main` @ `63de70800902f3393b91134db14349028d682deb`（2026-12-27，PR #112 T12 A2b deployment 契约包与纯函数验证闭环合入；合入后以 GitHub `main` HEAD 为准）。
+> 状态：当前执行入口。核对基线：`main` @ `93c096173602f22e9400d033f375b16d833f3c1a`（2026-12-28，PR #112 T12 A2b 契约包与 PR #114 T12 回写均已合入；合入后以 GitHub `main` HEAD 为准）。
 > 本文只维护跨体系阶段、当前可认领工作包、依赖与集成出口。体系目标/顺序以[全平台总体体系架构与分阶段建设总蓝图](../architecture/Kaiwu全平台总体体系架构与分阶段建设总蓝图.md)为准；字段和行为以[架构与治理索引](../architecture/架构与治理索引.md)指向的唯一领域 owner 为准；代码、测试和 CI 才是实现事实。
 > 不在本文件重写领域设计，不另建平行任务清单。细节缺失时，先补对应领域 owner，再把任务设为 `ready`。
 
@@ -47,7 +47,7 @@
 
 ## 3. 已完成基线与在途外部 PR
 
-- 本轮核对 `main` 基线：`63de70800902f3393b91134db14349028d682deb`。最新合入 PR #112（T12 / A2b：`platform/public/contracts/deployment/**` 契约包与纯函数验证闭环，head `a2250b779addffa7b4bad1ca5a983db83b4dc61a`；PR head 与合并后 `main` 的 `check` 均通过）。此前：#110 T11 select 可移植核心 + React/Vue 宿主绑定 + 共享 conformance + clean consumer 验证（合并 `6c5de92387487d02b517b5fc670957d24ab0491f`）；#99 A2a Host Capability；#100/#102/#104 控制面第一批→L4 分支基线与认领冲突门禁；#105/#106/#107 控制面 L5 产品化；#82/#103 统一应用与五区 Shell 骨架。A3（真实 Provider 适配器与只读 delivery CLI）尚未启动；V2/V3 真实部署仍需单独授权。
+- 本轮核对 `main` 基线：`93c096173602f22e9400d033f375b16d833f3c1a`。PR #114 已合入 T12 合并回写与 A2b 实现落点同步；最新代码合入 PR #112（T12 / A2b：`platform/public/contracts/deployment/**` 契约包与纯函数验证闭环，head `a2250b779addffa7b4bad1ca5a983db83b4dc61a`；PR head 与合并后 `main` 的 `check` 均通过）。此前：#110 T11 select 可移植核心 + React/Vue 宿主绑定 + 共享 conformance + clean consumer 验证（合并 `6c5de92387487d02b517b5fc670957d24ab0491f`）；#99 A2a Host Capability；#100/#102/#104 控制面第一批→L4 分支基线与认领冲突门禁；#105/#106/#107 控制面 L5 产品化；#82/#103 统一应用与五区 Shell 骨架。A3（真实 Provider 适配器与只读 delivery CLI）尚未启动；V2/V3 真实部署仍需单独授权。
 - PR #101（本 DAG 收敛与 S05/S06 owner 设计 T10）经集成回合入 main；#54（开放任务池流程）、#53（W8 CLI 独立分发架构）仍为 Draft/open 待审提案，不改变本 DAG 或 accepted 架构。重新纳入施工前，必须按当前 main 复核冲突、规范一致性、CI 和 owner；重复任务状态不能从 PR 正文抄回 DAG。
 - 历史 T1–T9 工作包已合入。为保持 `task-board` 既有公开 ID 和历史依赖查询，表内保留最小 merged 行，不保留过期的逐任务施工细节。
 
@@ -69,6 +69,13 @@
 | **T10** | S05/S06 | 为首个可移植核心 + 多宿主 Binding 闭环冻结唯一详细设计，补齐当前体系 owner 缺口 | 新增 `platform/governance/architecture/平台可移植核心与宿主绑定架构.md`；`架构与治理索引.md` 仅增加该 owner 导航 | P1 契约基座；全平台总蓝图 §7、Phase 2；现有 select、storage-port、web-store、binding 代码 | 主控 | merged | 设计已合入 main 并在 `authority-registry.json` 登记主题 `portable-core-host-binding`；T11 已实现并合入 |
 | **T11** | S05/S06 | 实现 T10 冻结的可移植核心与多宿主验证闭环 | 只写 T10 设计列明的 core、bindings、共享 conformance fixtures 与 evidence；global registry 由集成主控单写 | T10 merged | 主控 | merged | PR #110 合入（`6c5de92387487d02b517b5fc670957d24ab0491f`）：core/React/Vue 共享 vectors 在真实宿主一致通过、core 无框架/host import、clean consumer 临时副本独立构建运行、select 升 0.2.0 且无障碍缺口移出 baseline；PR head `705d0dbf` 与合并后 `main` 的 `check` 通过，PR `frontend-evidence` 通过 |
 | **T12** | S09/S13（A2b） | 交付 Release/Deployment/Cleanup/Authorization/Record 契约与纯函数验证闭环；不含 Provider 部署 | `platform/public/contracts/deployment/**`；类型生成登记、资产目录/版本清单由集成主控单写 | T11 merged；PR #99 已合入；专项架构 §4、§6–8 与 ADR-0078 | 主控 | merged | PR #112 合入（`63de70800902f3393b91134db14349028d682deb`，head `a2250b779addffa7b4bad1ca5a983db83b4dc61a`）：9 份业务 Schema + 公共定义/版本状态，摘要/校验/授权/状态机/链校验/投影纯函数，SM-01..22/TA-01..21/EV-01..10 共 66 测试通过，unknown/unauthorized/未验证证据 fail-closed；PR head 与合并后 `main` 的 `check`、PR `frontend-evidence` 通过；未执行真实 host 操作；实现语义见 `platform/public/contracts/deployment/README.md` |
+| **T13** | S13（A3a） | 交付首个部署适配器资产 `deploy-adapter-cloudflare`：描述资产（`adapter.json` + `host-capability.json`）、纯函数 plan/planCleanup、可注入 host runner 的 executeStep、CLI、fake-host 故障注入与权限/凭据静态一致性测试；不含 V2/V3 真实部署 | `platform/public/deploy-adapters/**`；`kaiwu.project.json` 新增 `platform-deploy-adapters` location；类型生成/资产目录/版本清单由集成主控单写 | T12 merged；PR #99 已合入；专项架构 §8.2、§8.5、§10 V1/V4、§12 A3a、ADR-0078 | open（自领） | ready | `adapter.json` 符合 `kaiwu.deploy-adapter/1`、`host-capability.json` 摘要校验通过；资产 self-contained source copy、无真实凭据/网络调用；plan 纯函数确定性输出 steps 且所有 op ∈ permissionCatalog、credentialRequirements 覆盖全部权限；fake-host 注入覆盖取消/超时/host 错误/授权拒绝/清理失败与回滚失败恢复路径；CLI 无网络 dry-run；契约/准入/定向 tests/check-all 通过；不执行真实 host 操作；登记资产清单与目录并新增 location |
+
+**T13 任务卡边界：**
+
+- 允许：`platform/public/deploy-adapters/deploy-adapter-cloudflare/**`（`adapter.json`、`host-capability.json`、`src/`、`tests/`、`README.md`、`contract.d.ts`/capability 元数据）；`kaiwu.project.json` 新增 location；`资产版本清单.json`/`能力资产目录.json` 由集成主控登记。
+- 禁止：修改 `deployment`/`host-capability`/`project-model` 既有契约 Schema（只读消费）；真实 Provider SDK、凭据、网络调用或真实部署；修改 Control Center 或其他产品仓库；修改 `platform/profiles/**`、`templates/**`；新建正式示例仓库。
+- 集成命令：`npm run contracts:check`、`node platform/tools/check-capabilities.ts`、`node platform/tools/check-all.ts`、deploy-adapters 定向测试，并核对 PR head SHA 的 GitHub CI。
 
 ## 5. 依赖和协作规则
 
