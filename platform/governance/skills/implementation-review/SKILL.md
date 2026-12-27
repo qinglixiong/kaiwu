@@ -25,4 +25,4 @@ The business outcome is an input. Review the technical means of achieving it; do
 
 Do not use directory names as proof of architecture. Verify dependency graphs and behavior. Do not add an ADR, gate, or registry for every ordinary bug.
 
-Use the unified AI workflow for lifecycle and independent acceptance.
+The reviewer must be independent of the implementer; implementer self-report is not review evidence. Use the [KAES method manual](../../workflows/AI研发流程.md) for lifecycle and independent acceptance.

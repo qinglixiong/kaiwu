@@ -8,6 +8,7 @@
 - 新增 [ADR-20261228 CLI 独立分发与运行时解耦](platform/governance/decisions/adr/ADR-20261228-CLI独立分发与运行时解耦.md)（proposed）；`tooling/workspace/manager` 引入 `ProjectContract` / `TemplateCatalog` 端口与平台适配器，`cli-core` 与平台开发入口分离，为独立分发（W8）做准备；`workspace` / `project` 命令行为与 `kaiwu.cli-result/1` 契约不变。
 
 ### 文档与治理
+- 引入 Kaiwu Adaptive Engineering System（KAES）：[KAES 方法手册](platform/governance/workflows/AI研发流程.md) 统一任务分级 T0–T4、角色调用矩阵、Understand→Design→Build→Verify→Knowledge Decision 工作循环与并行工程；[知识生命周期与文档规范](platform/governance/standards/文档规范.md) 定义 Conversation/Proposal/Accepted/Superseded/Retired 五状态；新增 [ADR-20261228-任务分级与授权边界](platform/governance/decisions/adr/ADR-20261228-任务分级与授权边界.md)（T4=系统工程，不可逆/生产操作走独立授权门）；新增产品与体验角色 Skill。根 `AGENTS.md` 改为 KAES 唯一入口。
 - 现行架构权威收敛为 5 份入口（目标架构、目录与模块职责、产品一页纸、需求规格、架构与治理索引）；`platform/governance/architecture/` 只允许这 6 个文件，由 `check-docs` 强制。
 - 删除 13 份重叠的"总体架构 / 总蓝图 / 总规划 / 专项设计 / 阶段验收 / 任务卡"，历史由 Git 承接；这些内容不再作为现行规则被 AI 加载。
 - 应用交付（Release / Deployment Manifest / Deployment Record / 授权）的现行约束明确由 `deployment` 契约包 README 与 [ADR-0078](platform/governance/decisions/adr/ADR-0078-应用交付模型与部署记录可信性边界.md) 承接。
