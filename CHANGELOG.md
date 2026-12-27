@@ -5,6 +5,7 @@
 ## Unreleased
 
 ### 平台工具链
+- 质量门分层收口：`check-all.ts` 新增契约类型与 Schema 校验步骤，`--files` 改为依据能力包 manifest 与真实相对导入依赖图选测（未知路径回退完整 L1）；PR Checks 按变更跑 L0/L1 与受影响集成检查并移除与门禁重复的步骤，Main Checks 与 Full Verification 复用同一套 L3 全量工作流。
 - 新增 [ADR-20261228 CLI 独立分发与运行时解耦](platform/governance/decisions/adr/ADR-20261228-CLI独立分发与运行时解耦.md)（proposed）；`tooling/workspace/manager` 引入 `ProjectContract` / `TemplateCatalog` 端口与平台适配器，`cli-core` 与平台开发入口分离，为独立分发（W8）做准备；`workspace` / `project` 命令行为与 `kaiwu.cli-result/1` 契约不变。
 
 ### 文档与治理
@@ -18,7 +19,7 @@
 - 根 `AGENTS.md` 为唯一权威入口，`CLAUDE.md` 只做 `@AGENTS.md` 转发；`node kaiwu.ts control-plane --task` 改为按需只读检索，不再是每个任务的前置步骤。
 - `check-docs` 改为显式允许清单（治理目录 20 份、`architecture/` 6 份、ADR 与 skills），并校验根入口转发、ADR 文件名/日期/旧编号唯一与主题权威登记表。
 - 清空两个归档目录的文档：`platform/governance/archive/`（196 份 / 18 272 行）与 `archive/` 下的 175 份旧文档（6 371 行）直接从工作区移除，历史由 Git 承接；`archive/` 只保留被 `provenance` 引用的旧平台源码与一份 `README.md`，由 `check-docs` 强制（新增 `.md` 即失败）。
-- `npm run check` 保留「平台工具自测」步骤（`platform/tools/tests/**`），删除「会话身份标识」与旧 `self-test.ts` 步骤，L1 共 9 步；删除 `agent-session.ts`、`task-board.ts`、`self-test.ts` 及对应 git hooks 与 CI 会话身份检查。
+- `npm run check` 保留「平台工具自测」步骤（`platform/tools/tests/**`），删除「会话身份标识」与旧 `self-test.ts` 步骤；删除 `agent-session.ts`、`task-board.ts`、`self-test.ts` 及对应 git hooks 与 CI 会话身份检查。
 - `ai-dev-control-plane` 删除任务卡 / 交付报告模板，入口段改为「产品权威入口（按需使用）」；同步模板快照、`.provenance.json`、`profile-baseline.json` 与能力资产目录。
-- `check-all.ts --files` 按显式变更文件清单选择受影响步骤（纯文档改动只跑 L0 四步，未知路径回退完整 L1），`--list` 可预览选择结果；`check-docs` 相对链接检查扩展到全仓 Markdown（111 份 / 192 条）。
+- `check-all.ts --files` 支持用 `--list` 预览选择结果；`check-docs` 相对链接检查扩展到全仓 Markdown（111 份 / 192 条）。
 - 文档账本：Markdown 从 582 份 / 47 170 行降到 202 份 / 12 559 行（份数 -65%、行数 -73%）。

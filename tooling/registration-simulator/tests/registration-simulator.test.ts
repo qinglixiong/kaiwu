@@ -1100,8 +1100,18 @@ test('G13. 成功提交任一对象写入失败时所有状态回滚', () => {
   assert.deepEqual(s.engine.snapshot(), before);
 });
 
-test('G14. CI workflow 在 clean checkout 实际执行所有指定套件', () => {
-  const wf = fs.readFileSync(path.resolve(HERE, '../../../.github/workflows/pr-checks.yml'), 'utf8');
+test('G14. CI 在 clean checkout 通过统一质量门执行指定套件（PR 受影响、主干全量）', () => {
+  const root = path.resolve(HERE, '../../..');
+  const pr = fs.readFileSync(path.resolve(root, '.github/workflows/pr-checks.yml'), 'utf8');
+  const full = fs.readFileSync(path.resolve(root, '.github/workflows/full-checks.yml'), 'utf8');
+  const checkAll = fs.readFileSync(path.resolve(root, 'platform/tools/check-all.ts'), 'utf8');
+  assert.ok(pr.includes('node platform/tools/check-all.ts --files'), 'PR CI 缺少统一质量门受影响检查');
+  assert.ok(full.includes('node platform/tools/check-all.ts'), '全量 CI 缺少统一质量门');
+  for (const pattern of [
+    'platform/public/*/*/tests/*.test.ts',
+    'platform/tools/tests/*.test.ts',
+    'tooling/*/tests/*.test.ts',
+  ]) assert.ok(checkAll.includes(pattern), `统一质量门缺少测试集合 ${pattern}`);
   for (const suite of [
     'tooling/shared/tests/validate-schemas.test.ts',
     'platform/tools/tests/uninstall-asset.test.ts',
@@ -1110,7 +1120,7 @@ test('G14. CI workflow 在 clean checkout 实际执行所有指定套件', () =>
     'tooling/public-catalog/tests/public-catalog.test.ts',
     'tooling/registration-simulator/tests/registration-simulator.test.ts',
     'platform/tools/check-all.ts',
-  ]) assert.ok(wf.includes(suite), `CI 缺少 ${suite}`);
+  ]) assert.ok(fs.existsSync(path.resolve(root, suite)), `缺少已指定套件 ${suite}`);
 });
 
 /* ---------- 阶段 2.0.2 独立复验：不可变性、原子性、webhook 与发布事实重验 ---------- */

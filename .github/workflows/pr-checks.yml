@@ -1,4 +1,5 @@
-# PR 质量门：合入 main 前必须通过（required status check 候选）。
+# PR 质量门：变更为锚，按影响跑 L0 + L1 受影响测试 + L2 受影响集成检查。
+# 合入 main 后由 Main Checks 执行 L3 全量兜底；未归类的变更在 check-all 中回退完整 L1。
 # Node 26 仅作为平台工程工具链版本；产品运行时由各自仓库声明，不由此处强制。
 name: PR Checks
 on:
@@ -18,6 +19,34 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '26'
+
+      - name: 计算变更范围与受影响集成检查
+        id: scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          if git rev-parse --verify "$HEAD_SHA^{commit}" >/dev/null 2>&1; then target="$HEAD_SHA"; else target="HEAD"; fi
+          base="$(git merge-base origin/main "$target" 2>/dev/null || echo "$BASE_SHA")"
+          git diff --name-only "$base" "$target" > changed.txt
+          if [ ! -s changed.txt ]; then
+            echo "未能计算变更文件清单（merge-base=$base head=$target）" >&2
+            exit 1
+          fi
+          global=false; template=false; python=false; frontend=false
+          if grep -Eq '^(package\.json|package-lock\.json|tsconfig[^/]*\.json|\.github/)' changed.txt; then global=true; fi
+          if [ "$global" = true ] || grep -Eq '^(templates/|platform/profiles/|platform/tools/|platform/public/ai-engineering/|tooling/)' changed.txt; then template=true; fi
+          if [ "$global" = true ] || grep -Eq '^platform/public/contracts/capability-contract/' changed.txt; then python=true; fi
+          if [ "$global" = true ] || grep -Eq '^(platform/frontend/|platform/app/|platform/modules/|platform/studio/|templates/|platform/governance/standards/设计系统与组件标准\.md)' changed.txt; then frontend=true; fi
+          count="$(wc -l < changed.txt | tr -d ' ')"
+          {
+            echo "changed_count=$count"
+            echo "template_smoke=$template"
+            echo "python_conformance=$python"
+            echo "frontend_evidence=$frontend"
+          } >> "$GITHUB_OUTPUT"
+          echo "变更 $count 个文件：模板验证=$template，Python 跨语言=$python，前端证据=$frontend"
 
       - name: 分支基线门禁（基于最新 main + 合并试算 + 认领冲突）
         env:
@@ -40,18 +69,6 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name: JSON Schema 派生 TypeScript 类型漂移检查
-        run: npm run contracts:check
-
-      - name: 第一方 TypeScript 显式类型检查
-        run: npm run typecheck
-
-      - name: 文档入口与链接
-        run: node platform/tools/check-docs.ts
-
-      - name: 开发契约 Schema 与样例校验
-        run: node tooling/shared/validate-schemas.ts --ci
-
       - name: Read-only source inventory
         run: node platform/tools/audit-source-inventory.ts --out source-inventory.json
 
@@ -62,11 +79,10 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name: 独立产品生成器 clean-checkout 验证
+      - name: 独立产品生成器 clean-checkout 验证（受影响时）
+        if: steps.scope.outputs.template_smoke == 'true'
         run: |
           set -euo pipefail
-          node --test platform/tools/tests/create-product.test.ts
-          node --test platform/tools/tests/ai-dev-control-plane.test.ts
           tmp="$(mktemp -d)"
           node platform/tools/create-product.ts --id ci-template --title "CI Template" --out "$tmp/ci-template"
           cd "$tmp/ci-template"
@@ -76,28 +92,15 @@ jobs:
           npm test
           npm run check
 
-      - name: PR 必需测试套件
-        run: >-
-          node --test
-          platform/public/contracts/project-model/tests/*.test.ts
-          tooling/shared/tests/validate-schemas.test.ts
-          platform/tools/tests/uninstall-asset.test.ts
-          platform/tools/tests/check-projects.test.ts
-          platform/tools/tests/control-plane.test.ts
-          platform/tools/tests/branch-guard.test.ts
-          platform/tools/tests/app.test.ts
-          tooling/workspace/tests/workspace.test.ts
-          tooling/workspace/tests/autonomy.test.ts
-          tooling/public-catalog/tests/public-catalog.test.ts
-          tooling/registration-simulator/tests/registration-simulator.test.ts
-
       # 跨语言 Conformance 的 Python 侧只是可选样例的验证工具，不是 Kaiwu 的产品运行时依赖：
       # 最终用户、TypeScript 构建与发布都不需要 Python；CI 安装 Python 只是为了强制实跑该样例。
       - uses: actions/setup-python@v5
+        if: steps.scope.outputs.python_conformance == 'true'
         with:
           python-version: '3.12'
 
-      - name: 跨语言 Conformance（Python 侧，六个向量强制实跑）
+      - name: 跨语言 Conformance（Python 侧，六个向量强制实跑；受影响时）
+        if: steps.scope.outputs.python_conformance == 'true'
         env:
           KAIWU_REQUIRE_PYTHON: '1'
         run: |
@@ -107,11 +110,16 @@ jobs:
           node --test platform/public/contracts/capability-contract/tests/cross-language-conformance.test.ts 2>&1 | tee cross-language.log
           grep -q '跨语言向量 6/6 TS≡Python' cross-language.log
 
-      - name: 统一质量门（L1 默认）
-        run: node platform/tools/check-all.ts
+      # 统一质量门是仓库内唯一门禁入口：L0 始终执行；L1 按真实依赖图选测；
+      # 契约漂移/Schema 校验随受影响变更进入；未知路径回退完整 L1。
+      - name: 统一质量门（L0 + L1 受影响）
+        run: |
+          set -euo pipefail
+          node platform/tools/check-all.ts --files "$(paste -sd, changed.txt)"
 
   # 前端体验证据（S07）：真实浏览器冒烟 + 双视口 + 无障碍 + 视觉断言。
   # 独立 job 让"证据是否真的跑了"有单独信号，不与 L1 质量门混在一起。
+  # 只有前端/壳层/全局配置变更才安装依赖并跑证据；其余 PR 快速通过。
   # playwright / @axe-core/playwright 只是开发依赖，不进入任何产品运行时。
   # 固定 ubuntu-24.04：playwright 1.56 的 chromium 尚不支持 ubuntu-latest(26.04)。
   frontend-evidence:
@@ -119,18 +127,39 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: 计算前端证据是否受影响
+        id: scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          if git rev-parse --verify "$HEAD_SHA^{commit}" >/dev/null 2>&1; then target="$HEAD_SHA"; else target="HEAD"; fi
+          base="$(git merge-base origin/main "$target" 2>/dev/null || echo "$BASE_SHA")"
+          git diff --name-only "$base" "$target" > changed.txt
+          frontend=false
+          if grep -Eq '^(package\.json|package-lock\.json|tsconfig[^/]*\.json|\.github/|platform/frontend/|platform/app/|platform/modules/|platform/studio/|templates/|platform/governance/standards/设计系统与组件标准\.md)' changed.txt; then frontend=true; fi
+          echo "frontend=$frontend" >> "$GITHUB_OUTPUT"
+          echo "前端证据受影响=$frontend"
       - uses: actions/setup-node@v4
+        if: steps.scope.outputs.frontend == 'true'
         with:
           node-version: '26'
       - name: 安装开发工具链依赖
+        if: steps.scope.outputs.frontend == 'true'
         run: npm ci --no-audit --no-fund
       # 不下载浏览器：GitHub 托管 runner 预装 Google Chrome，脚本第二档会用 channel:'chrome' 驱动它；
       # 两条通道都不可用时 --require 会失败，不会静默跳过。
       - name: 浏览器可用性自检
+        if: steps.scope.outputs.frontend == 'true'
         run: google-chrome --version || chromium --version || true
       - name: 前端体验证据（活动资产 × 双视口，失败即阻断）
+        if: steps.scope.outputs.frontend == 'true'
         run: node platform/frontend/evidence/run.ts --require
       - name: S05/S06 真实宿主 conformance（React/Vue + clean consumer）
+        if: steps.scope.outputs.frontend == 'true'
         env:
           KAIWU_REQUIRE_BROWSER: '1'
         run: >-
@@ -139,6 +168,7 @@ jobs:
           platform/frontend/components/select/tests/host-bindings.test.ts
           platform/frontend/components/select/tests/consumer-portability.test.ts
       - name: 校验证据确实覆盖全部活动资产
+        if: steps.scope.outputs.frontend == 'true'
         run: |
           node -e '
             const fs = require("node:fs");
@@ -150,7 +180,7 @@ jobs:
             if (pages !== report.total || shots !== report.total * 2) { console.error("证据覆盖不完整"); process.exit(1); }
           '
       - name: 上传证据（报告 + 双视口截图）
-        if: always()
+        if: always() && steps.scope.outputs.frontend == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: frontend-experience-evidence
