@@ -91,6 +91,7 @@ const capabilityTests = [
   ...collect('platform/public/*/*/tests/*.test.ts'),
 ];
 const toolingTests = collect('tooling/*/tests/*.test.ts');
+const governanceToolTests = collect('platform/tools/tests/*.test.ts');
 
 /** 步骤登记：name、命令、范围、说明。命令中的相对路径相对仓库根。 */
 interface Step {
@@ -109,6 +110,7 @@ const STEPS: Step[] = [
   { name: '会话身份标识', cmd: [path.join(TOOLS, 'agent-session.ts'), 'check'], scope: 'governance' },
   { name: '项目质量门（已登记独立项目）', cmd: [path.join(TOOLS, 'check-projects.ts'), '--all'], scope: 'projects', fullOnly: true },
   { name: '能力包自测', cmd: ['--test', ...capabilityTests], scope: 'assets' },
+  { name: '治理工具自测', cmd: ['--test', ...governanceToolTests], scope: 'tooling' },
   { name: '工具生态自测', cmd: ['--test', ...toolingTests], scope: 'tooling' },
   { name: '工具链与模板自测', cmd: [path.join(TOOLS, 'self-test.ts')], scope: 'tooling' },
 ];

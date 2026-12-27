@@ -1,0 +1,50 @@
+# 实现规则（Implementation rules）
+
+> 状态：accepted · 唯一 owner。规则来自真实开发与事故；每条规则都具体到可判定，并附验证方式。
+> 规则不再成立时直接删除，不保留标记；改变规则先改本文或新增 ADR，不在别处复制一份。
+
+## A. 结构与依赖
+
+1. **产品只通过公开契约消费平台能力，不依赖平台私有路径或运行时。**
+   理由：平台升级不得未经产品明确升级改变产品行为。验证：`node platform/tools/check-projects.ts`、`copy-asset` 准入与各能力包卸载测试。
+2. **契约包不得引用具体适配器或消费侧。** `platform/public/contracts/**` 只依赖同桶契约与标准库；一致性测试套件放在契约包，由适配器在自己的测试里调用。
+   验证：各包 `tests/uninstall.test.ts` 与依赖方向测试。
+3. **适配器实现端口契约，不互相引用；能力包齐备且可退出。** 每个能力包保留 `README.md`、`manifest.json`、`version.json`、契约面（`contract.d.ts` 或 `contract.json`）与 `tests/`；`.capability.json` 声明 `source`、`version`、`contractSurface: true`、`removable: true`，且版本与 `version.json` 一致。
+   验证：`node platform/tools/check-capabilities.ts`、`node platform/tools/check-gate.ts`、`platform/tools/tests/uninstall-asset.test.ts`。
+4. **领域/应用核心保持 headless、runtime-agnostic。** Node、浏览器、云厂商特有能力只出现在 adapter/host 边界；不得让核心 import `node:*` 或供应商 SDK。
+   验证：`npm run typecheck` + 依赖方向测试。
+5. **薄壳：应用、模板与 head 只做装配和配置，不放业务。** 功能应落在库/能力包，由壳传选项启用；第二个消费者应能只靠同一选项获得该功能，不复制代码。
+   验证：`platform/app/README.md` 的模块契约、`node platform/tools/self-test.ts` 与模板测试。
+6. **第一方手写源码统一 TypeScript + ESM，不新增手写 JS/MJS。** 生成物、构建产物与第三方工具要求的配置格式例外。
+   验证：`node platform/tools/audit-source-inventory.ts` 与 `npm run check`。
+7. **目录按职责与真实消费者决定，不机械建目录、拆包或为整齐搬迁代码。** 目录分类不授予隐式依赖许可。
+   验证：代码审查；跨模块变更按 T2 处理。
+
+## B. 变更与兼容
+
+8. **变更前先核实事实**：仓库、分支、HEAD、工作区、真实消费者、契约与测试。先契约后实现；共享文件指定唯一写入者。
+9. **只承诺需要跨版本共存的兼容**：独立产品对平台契约、持久化数据、对外协议。内部包可同步改名。兼容代码标 `Compatibility (YYYY-MM): <谁还在用>; drop <when>`；迁移代码标 `Migration (YYYY-MM): <随什么删除>`；到期搜索删除，不用 `todo:` 代替。
+   验证：grep 标记；发布前检查。
+10. **公开契约/Schema 变更必须同时更新生成类型、示例、契约测试、README 与 CHANGELOG。** `npm run contracts:check` 必须通过；不得只改 JSON Schema 不改生成类型。
+11. **能力包必须可退出。** 删除能力包后平台桶内其它包零引用；后端适配器保留 `tests/uninstall.test.ts`；`copy-asset` 准入时以临时拷贝-卸载-门禁复验兜底；卸载测试不得放宽或删除。
+   验证：各包 `tests/`、`copy-asset.ts` 的 `verifyRemovable` 与 `uninstall-asset.test.ts`。
+12. **测试覆盖失败路径；不得删断言、跳过检查或改期望来制造绿色。** 测试被重命名后必须确认仍被执行（防止匹配不到而假绿）。
+   验证：`npm test` 计数与失败项；CI 日志。
+
+## C. 文档与上下文
+
+13. **一项当前规则只有一个 owner；其他入口只链接，不复制正文。** 现行治理文档总量 ≤25 份（不含 `evidence/`、`skills/`、ADR 正文与 `workflows/模板/`）；`architecture/` ≤6 份且只允许固定清单。超限先删或归档，再新增。
+    验证：`node platform/tools/check-docs.ts`。
+14. **文档只写现状与仍有效的约束。** 计划、施工、验收、设计过程完成后不留在 `architecture/`；需要留证写入 `platform/governance/evidence/`，长期历史由 Git 承接。新增文档必须回答"读者是谁、验证什么事实"，否则不创建。
+15. **历史 ADR、旧规范与审计记录不改正文。** 改变决策新增 ADR 并声明替代关系；移动或删除文档只修正受影响的链接。
+16. **ADR 编号自 2026-12-28 起使用 `ADR-YYYYMMDD-<slug>`。** 旧编号不重命名；两份 ADR-0073 只作历史背景，不得只凭编号引用或推断替代关系（见 [ADR-20261228](../decisions/adr/ADR-20261228-ADR编号规则变更.md)）。
+    验证：`node platform/tools/check-docs.ts` 校验 ADR 文件名格式、日期合法与旧编号唯一（重号白名单仅 `0073`）。
+
+## D. 交付与发布
+
+17. **提交信息写清四件事**：问题/行为变化/为什么/验证命令与结果；subject ≤72 字符；用户原话用引号保留；纯重命名标 `Rename only, no behavior change`；不提交密钥。
+    详见 `CONTRIBUTING.md`。
+18. **红灯即停。** 当前分支 `npm run check` 未通过前，不开新工作线、不写新 ADR、不合并；交付必须报告实际命令、退出码、最终 SHA、未验证项与风险。
+19. **版本单一来源、tag 不可变、CHANGELOG 只写用户可感知变化；发布只由 CI 执行，当前无发布流水线时不发布。**
+    详见[发布与版本策略](./发布与版本策略.md)。
+20. **流程按风险分级（T0–T4）。** 普通 bug 与实现选择不新增 ADR、流程、台账或治理报告；只有改变长期架构约束、兼容性、安全或数据模型的决策才写 ADR。

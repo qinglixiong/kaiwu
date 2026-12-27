@@ -1,7 +1,7 @@
 # Kaiwu 全局建设任务 DAG
 
 > 状态：当前执行入口。核对基线：`main` @ `8e14b1d5a83e21a4b6927c17fb0adfd6f11c0907`（2026-12-28，PR #116 T13 A3a 部署适配器资产已合入；合入后以 GitHub `main` HEAD 为准）。
-> 本文只维护跨体系阶段、当前可认领工作包、依赖与集成出口。体系目标/顺序以[全平台总体体系架构与分阶段建设总蓝图](../architecture/Kaiwu全平台总体体系架构与分阶段建设总蓝图.md)为准；字段和行为以[架构与治理索引](../architecture/架构与治理索引.md)指向的唯一领域 owner 为准；代码、测试和 CI 才是实现事实。
+> 本文只维护跨体系阶段、当前可认领工作包、依赖与集成出口。体系目标/顺序以[Kaiwu 目标架构](../architecture/Kaiwu目标架构.md)为准；字段和行为以[架构与治理索引](../architecture/架构与治理索引.md)指向的唯一领域 owner 为准；代码、测试和 CI 才是实现事实。
 > 不在本文件重写领域设计，不另建平行任务清单。细节缺失时，先补对应领域 owner，再把任务设为 `ready`。
 
 ## 1. 权威与状态规则
@@ -32,18 +32,18 @@
 
 | 体系 | 唯一领域入口 |
 |---|---|
-| S01 产品认知与形成 | [软件创造体系与工程协作总体架构](../architecture/Kaiwu普通用户软件创造体系与平台产品工程协作总体架构.md) |
-| S02 Studio 工作区 | [Project Studio 架构](../architecture/Project-Studio普通用户项目认知与平台能力工作区架构.md)；应用形态见[Studio、开发者控制台与 CLI 设计](../architecture/Studio-开发者控制台-CLI产品形态与协作设计.md) |
-| S03 工程语义与项目模型 | [S03/S04 统一工程语义与能力契约详细设计](../architecture/第一轮-S03-S04-统一工程语义与能力契约详细设计.md) |
-| S04 能力语义与契约 | [S03/S04 统一工程语义与能力契约详细设计](../architecture/第一轮-S03-S04-统一工程语义与能力契约详细设计.md) |
-| S05 可移植核心、S06 Binding | [可移植核心与宿主绑定架构](../architecture/平台可移植核心与宿主绑定架构.md)；首批实现边界由 Port、Adapter 契约与 conformance suite 证明 |
-| S07 前端体验 | [前端产品体验与资产交付架构](../architecture/前端产品体验与资产交付架构.md) |
-| S08 后端、数据与集成 | [全局目标架构审计与施工总规划](../architecture/Kaiwu全局目标架构审计与施工总规划-2026-12-27.md) 的 D9–D11 仅作规划输入；落地以已登记 Port/Adapter 契约和真实消费者为准 |
-| S09 Profile / Technology Target | [全平台总蓝图 §10](../architecture/Kaiwu全平台总体体系架构与分阶段建设总蓝图.md)；机器行为以 profile registry、manifest 和测试为准 |
+| S01 产品认知与形成 | [Kaiwu 目标架构](../architecture/Kaiwu目标架构.md) |
+| S02 Studio 工作区 | [统一应用 README](../../app/README.md) 与 [ADR-0077](../decisions/adr/ADR-0077-Kaiwu三层边界-平台能力-统一应用骨架-业务模块.md) |
+| S03 工程语义与项目模型 | [project-model 契约包](../../public/contracts/project-model/README.md) |
+| S04 能力语义与契约 | [project-model 契约包](../../public/contracts/project-model/README.md) |
+| S05 可移植核心、S06 Binding | [storage-port 契约包](../../public/contracts/storage-port/README.md)；首批实现边界由 Port、Adapter 契约与 conformance suite 证明 |
+| S07 前端体验 | [前端资产目录](../../frontend/README.md) 与 [设计系统与组件标准](../standards/设计系统与组件标准.md) |
+| S08 后端、数据与集成 | 落地以已登记 Port/Adapter 契约和真实消费者为准 |
+| S09 Profile / Technology Target | 机器行为以 profile registry、manifest 和测试为准 |
 | S10 资产生命周期 | [能力资产使用与升级流程](./能力资产使用与升级.md)；机器事实以 asset catalog、版本清单和工具为准 |
 | S11 外部项目内化 | [内化 Skill](../skills/内化/SKILL.md)；系统目标与阶段顺序见全平台总蓝图 §12/Phase 6 |
 | S12 AI 工程与协作 | [统一 AI 研发、验证与交付流程](./统一AI研发施工验证与交付流程目标版.md)；Context/Evidence 契约以对应契约包为准 |
-| S13 交付与运行 | [应用运行时与部署交付专项架构](../architecture/专项-应用运行时与部署交付架构.md) 与 [ADR-0078](../decisions/adr/ADR-0078-应用交付模型与部署记录可信性边界.md) |
+| S13 交付与运行 | [deployment 契约包](../../public/contracts/deployment/README.md) 与 [ADR-0078](../decisions/adr/ADR-0078-应用交付模型与部署记录可信性边界.md) |
 
 ## 3. 已完成基线与在途外部 PR
 
@@ -66,7 +66,7 @@
 | **T7** | S01/S02 | 本地 Studio MVP 种子 | `platform/studio/**`、`kaiwu.ts` | — | historical | merged | 历史包已合入；详见 Git 历史 |
 | **T8** | S05/S06 | Node/Web 存储 Port 双宿主种子 | `platform/public/contracts/storage-port/**`、`platform/backend/adapters/web-store/**` | T3 | historical | merged | 历史包已合入；它是 P2 输入，不等于 S05/S06 阶段验收 |
 | **T9** | S03/S04/S09 | project-gate 消费 Project Model | `platform/public/test-suites/project-gate/**`、templates | T1 | historical | merged | 历史包已合入；详见 Git 历史 |
-| **T10** | S05/S06 | 为首个可移植核心 + 多宿主 Binding 闭环冻结唯一详细设计，补齐当前体系 owner 缺口 | 新增 `platform/governance/architecture/平台可移植核心与宿主绑定架构.md`；`架构与治理索引.md` 仅增加该 owner 导航 | P1 契约基座；全平台总蓝图 §7、Phase 2；现有 select、storage-port、web-store、binding 代码 | 主控 | merged | 设计已合入 main 并在 `authority-registry.json` 登记主题 `portable-core-host-binding`；T11 已实现并合入 |
+| **T10** | S05/S06 | 为首个可移植核心 + 多宿主 Binding 闭环冻结唯一详细设计，补齐当前体系 owner 缺口 | 新增 `storage-port` / `web-store` 契约与宿主绑定，由契约包与测试证明 | P1 契约基座；全平台总蓝图 §7、Phase 2；现有 select、storage-port、web-store、binding 代码 | 主控 | merged | 设计已合入 main 并在 `authority-registry.json` 登记主题 `portable-core-host-binding`；T11 已实现并合入 |
 | **T11** | S05/S06 | 实现 T10 冻结的可移植核心与多宿主验证闭环 | 只写 T10 设计列明的 core、bindings、共享 conformance fixtures 与 evidence；global registry 由集成主控单写 | T10 merged | 主控 | merged | PR #110 合入（`6c5de92387487d02b517b5fc670957d24ab0491f`）：core/React/Vue 共享 vectors 在真实宿主一致通过、core 无框架/host import、clean consumer 临时副本独立构建运行、select 升 0.2.0 且无障碍缺口移出 baseline；PR head `705d0dbf` 与合并后 `main` 的 `check` 通过，PR `frontend-evidence` 通过 |
 | **T12** | S09/S13（A2b） | 交付 Release/Deployment/Cleanup/Authorization/Record 契约与纯函数验证闭环；不含 Provider 部署 | `platform/public/contracts/deployment/**`；类型生成登记、资产目录/版本清单由集成主控单写 | T11 merged；PR #99 已合入；专项架构 §4、§6–8 与 ADR-0078 | 主控 | merged | PR #112 合入（`63de70800902f3393b91134db14349028d682deb`，head `a2250b779addffa7b4bad1ca5a983db83b4dc61a`）：9 份业务 Schema + 公共定义/版本状态，摘要/校验/授权/状态机/链校验/投影纯函数，SM-01..22/TA-01..21/EV-01..10 共 66 测试通过，unknown/unauthorized/未验证证据 fail-closed；PR head 与合并后 `main` 的 `check`、PR `frontend-evidence` 通过；未执行真实 host 操作；实现语义见 `platform/public/contracts/deployment/README.md` |
 | **T13** | S13（A3a） | 交付首个部署适配器资产 `deploy-adapter-cloudflare`：描述资产（`adapter.json` + `host-capability.json`）、纯函数 plan/planCleanup、可注入 host 端口的 executeStep、无网络 CLI、fake-host 故障注入与权限/凭据静态一致性测试；不含 V2/V3 真实部署 | `platform/public/deploy-adapters/**`；`kaiwu.project.json` 新增 `platform-deploy-adapters` location；类型生成/资产目录/版本清单由集成主控单写 | T12 merged；PR #99 已合入；专项架构 §8.2、§8.5、§10 V1/V4、§12 A3a、ADR-0078 | 主控 | merged | PR #116 合入（合并 `8e14b1d5a83e21a4b6927c17fb0adfd6f11c0907`，head `4ab589adf1060a75466d45cfa7e208fad6588f8d`）：`adapter.json` 符合 `kaiwu.deploy-adapter/1`、`host-capability.json`（`measuredAt=null`）摘要重算通过；资产 self-contained source copy、运行时无平台路径/无网络/无环境变量/无凭据，22 项测试覆盖 fixtures 全遍历、权限词表/凭据覆盖、fake-host 取消/超时/错误/授权拒绝/清理失败/回滚失败恢复与无网络 CLI；契约/准入/typecheck/`npm run check` 9/9 通过，PR head 与合并后 `main` CI 通过；未执行真实 host 操作；登记资产版本清单 0.1.0、能力资产目录 24 条并新增 location。真实宿主端口实现与 A3b 留待后续任务，V2/V3 需另行授权 |

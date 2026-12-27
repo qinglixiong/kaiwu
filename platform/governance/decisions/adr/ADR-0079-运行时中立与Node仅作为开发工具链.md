@@ -5,7 +5,7 @@
 - 编号更正：原编号 ADR-0073（与 2026-12-26 的《TypeScript 统一第一方源码与运行时解耦》编号重复）；2026-12-27 经技术主控裁决更正为 ADR-0079，决策正文不变、原编号不再使用。
 - Decider: Kaiwu Chief Architect
 - Supersedes in part: ADR-0072（Node 26 强制基线部分）
-- Related: ADR-0070、ADR-0071、`../architecture/最终顶层架构定稿与完整施工总令.md`
+- Related: ADR-0070、ADR-0071、`../architecture/Kaiwu目标架构.md`
 - Does not authorize: 全仓 Node 版本升降级、为追求多运行时重写现有适配器、破坏现有工具链的机械迁移。
 
 ## 背景

@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-/* 门禁活跃实现（archive/ 下的同名历史脚本只读留档，门禁链不再调用） */
+/* 门禁活跃实现；历史同名脚本已于 2026-12-28 移出仓库，门禁链只调用本文件 */
 const GATE = path.resolve(HERE, '../check-secrets.ts');
 
 /** UUID 用分段拼装，避免本测试文件自身被该门禁按形状命中。 */

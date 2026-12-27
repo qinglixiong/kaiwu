@@ -1,0 +1,14 @@
+---
+paths:
+  - "platform/frontend/**"
+---
+
+# 前端能力资产规则
+
+- 改这里前先读 `platform/frontend/README.md` 与 `platform/governance/standards/设计系统与组件标准.md`。
+- 每个能力包必须保留：`README.md`、`manifest.json`、`version.json`、`contract.d.ts`（或等价公开契约）、`tests/`；版本多处一致（含 `.capability.json`）。
+- 包之间只通过公开契约协作；不得 import 另一个包的 `src/` 私有实现。删除任一包后平台桶内其它包必须零引用。
+- Theme 与 Layout/Shell 正交：主题只改语义 token 映射，不改组件行为、状态机或业务数据；组件不复制主题色值/间距。
+- 组件保持 headless：状态、props、事件、无障碍语义是契约；宿主差异放 binding，不放业务逻辑。
+- 不为了目录整齐新增包或拆包；新包必须有真实消费者与独立演进价值。
+- 改完运行：`npm run typecheck`、`node --test platform/frontend/*/*/tests/*.test.ts`、`node platform/tools/check-capabilities.ts`。

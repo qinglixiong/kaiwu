@@ -19,4 +19,4 @@
 每个 Skill 的入口为目录内 `SKILL.md`。
 
 
-历史 Skill references 已移至 [`archive/legacy-skills/`](../archive/legacy-skills/README.md)，不属于活动 Skill 上下文。当前 Skill 只加载其明确链接的专业参考。
+历史 Skill references 已于 2026-12-28 从仓库移除（历史在 Git），不属于活动 Skill 上下文。当前 Skill 只加载其明确链接的专业参考。

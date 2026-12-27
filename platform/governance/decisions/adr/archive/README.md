@@ -1,7 +1,7 @@
 # 历史 ADR 归档
 
 > 状态：archived / 仅历史审计参考，不进入默认上下文，不得作为新施工依据。
-> 当前决策见 [`../README.md`](../README.md) 与 [`../../../architecture/最终顶层架构定稿与完整施工总令.md`](../../../architecture/最终顶层架构定稿与完整施工总令.md)。
+> 当前决策见 [`../README.md`](../../README.md) 与 [`../../../architecture/Kaiwu目标架构.md`](../../../architecture/Kaiwu目标架构.md)。
 
 | 编号 | 标题 | 原状态 | 日期 |
 |---|---|---|---|
