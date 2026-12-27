@@ -18,6 +18,11 @@ test('CLI core：从独立模板新建项目并通过 check/test/contract/capabi
       assert.ok(fs.existsSync(path.join(dir, rel)), `缺少 ${rel}`);
     }
     assert.equal(created.files.length, 20);
+    const generatedDeclaration = JSON.parse(fs.readFileSync(path.join(dir, 'kaiwu.project.json'), 'utf8')) as { projectId?: string };
+    const generatedContext = JSON.parse(fs.readFileSync(path.join(dir, 'project-context.json'), 'utf8')) as { projectId?: string };
+    assert.match(generatedDeclaration.projectId ?? '', /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    assert.equal(generatedContext.projectId, generatedDeclaration.projectId);
+    assert.notEqual(generatedContext.projectId, '{{projectId}}');
 
     // TypeScript-first 模板门禁需要本地 tsc：与 CI create-product 步骤一致先安装项目依赖
     const install = spawnSync('npm', ['install', '--no-audit', '--no-fund'], { cwd: dir, encoding: 'utf8' });

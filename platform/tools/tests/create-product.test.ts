@@ -96,6 +96,8 @@ test('every template profile generates an independent product that builds, tests
       assert.equal(result.kind, profile.kind);
       const declaration = JSON.parse(await readFile(path.join(out, 'kaiwu.project.json'), 'utf8'));
       assert.equal(declaration.schema, 'kaiwu.project/1', profile.kind);
+      assert.ok(['application', 'service', 'library', 'cli', 'platform', 'tooling'].includes(declaration.kind), `${profile.kind} must map to a valid Project Model kind`);
+      if (profile.kind === 'custom') assert.equal(declaration.kind, 'application');
       assert.equal(declaration.metadata['kaiwu.product'].templateProvenance.templateId, profile.templateId);
       assert.match(declaration.metadata['kaiwu.product'].templateProvenance.sourceDigest, /^[a-f0-9]{64}$/);
       const gateVersion = JSON.parse(await readFile(path.join(out, 'assets/project-gate/version.json'), 'utf8')).version as string;
