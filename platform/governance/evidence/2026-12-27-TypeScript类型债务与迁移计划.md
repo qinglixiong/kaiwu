@@ -1,7 +1,7 @@
 # TypeScript 类型债务与迁移计划（2026-12-27）
 
 > 状态：evidence / 历史事实记录与迁移计划，不是规范正文（2026-12-27 已完成全量迁移，见 `2026-12-27-第一方源码TypeScript全量迁移报告.md`；本文件保留为迁移前基线）
-> 关联：`../architecture/最终顶层架构定稿与完整施工总令.md`、`../standards/TypeScript优先语言体系与目录模块边界目标标准.md`、ADR-0070、ADR-0073
+> 关联：`../architecture/Kaiwu目标架构.md`、`../standards/TypeScript优先语言体系与目录模块边界目标标准.md`、ADR-0070、ADR-0073
 
 ## 1. 事实基线
 

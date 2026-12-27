@@ -1,7 +1,7 @@
 # 第一方源码 TypeScript 全量迁移报告（2026-12-27）
 
 > 状态：evidence / 实施与验证事实记录，不是规范正文
-> 关联：`../architecture/最终顶层架构定稿与完整施工总令.md`、`../standards/TypeScript优先语言体系与目录模块边界目标标准.md`、ADR-0070、ADR-0073、`2026-12-27-TypeScript类型债务与迁移计划.md`
+> 关联：`../architecture/Kaiwu目标架构.md`、`../standards/TypeScript优先语言体系与目录模块边界目标标准.md`、ADR-0070、ADR-0073、`2026-12-27-TypeScript类型债务与迁移计划.md`
 > 分支：`refactor/typescript-first-migration`（基于 `arch/final-architecture-baseline` 的 `336ce474`）
 
 ## 1. 范围与结果

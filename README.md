@@ -8,7 +8,7 @@
 
 - AI 协作入口：[AGENTS.md](AGENTS.md)
 - 平台仓库任务：[platform/AGENTS.md](platform/AGENTS.md)
-- 目标架构：[平台目标架构](platform/governance/architecture/最终顶层架构定稿与完整施工总令.md)
+- 目标架构：[平台目标架构](platform/governance/architecture/Kaiwu目标架构.md)
 - 面向使用者的文档：[docs/README.md](docs/README.md)
 - 当前架构与工程知识：[治理入口](platform/governance/README.md)
 - 架构与治理唯一索引：[架构与治理索引](platform/governance/architecture/架构与治理索引.md)
@@ -63,4 +63,4 @@ npm run check
 
 ## 前端体验资产
 
-Kaiwu 将设计基础、主题、组件、交互模式、Shell/Layout、页面模板、产品蓝图、预览验证和资产交付作为一级平台能力。产品可按需消费，也可完全自建前端，不被强制绑定统一 UI。入口见 [前端资产目录](./platform/frontend/README.md)，架构见 [前端产品体验与资产交付架构](./platform/governance/architecture/前端产品体验与资产交付架构.md)。
+Kaiwu 将设计基础、主题、组件、交互模式、Shell/Layout、页面模板、产品蓝图、预览验证和资产交付作为一级平台能力。产品可按需消费，也可完全自建前端，不被强制绑定统一 UI。入口见 [前端资产目录](./platform/frontend/README.md)，架构见 [前端产品体验与资产交付架构](./platform/governance/standards/设计系统与组件标准.md)。

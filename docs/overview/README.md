@@ -24,6 +24,6 @@ Kaiwu 不是单体应用，也不是把所有产品代码放进同一个仓库�
 
 ## 进一步阅读
 
-- [最终顶层架构定稿与完整施工总令](../../platform/governance/architecture/最终顶层架构定稿与完整施工总令.md)
+- [最终顶层架构定稿与完整施工总令](../../platform/governance/architecture/Kaiwu目标架构.md)
 - [产品一页纸](../../platform/governance/architecture/产品一页纸.md)
 - [仓库目录与模块职责](../../platform/governance/architecture/仓库目录与模块职责.md)

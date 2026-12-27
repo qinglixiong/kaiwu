@@ -6,7 +6,7 @@
 
 - [AI 开发控制面协议](ai/控制面协议.md)：任何任务的第一入口（`node kaiwu.ts control-plane`）。
 - [主题权威登记表](architecture/authority-registry.json)：每个架构主题的唯一现行权威（机读唯一源）。
-- [目标架构](architecture/最终顶层架构定稿与完整施工总令.md)：Kaiwu 的目标、系统边界、架构原则和 AI 协作模型。
+- [目标架构](architecture/Kaiwu目标架构.md)：Kaiwu 的目标、系统边界、架构原则和 AI 协作模型。
 - [架构索引](architecture/架构与治理索引.md)：按主题找到唯一 owner（人工导航，以登记表为准）。
 - [目录职责地图](architecture/仓库目录与模块职责.md)：平台仓库的简要地图；真实实现优先于静态目录描述。
 - [ADR 索引](decisions/README.md)：重大决策及其历史关系。

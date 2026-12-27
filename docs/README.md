@@ -8,4 +8,4 @@
 
 写作时区分四种读者需求：通过教程学习、通过操作指南完成任务、通过参考资料查询精确信息、通过概念解释理解原因。可以按产品主题组织页面，不要求为了套用框架而机械建立四套目录。
 
-AI 协作规则见根目录 [`AGENTS.md`](../AGENTS.md)；平台架构见[目标架构](../platform/governance/architecture/最终顶层架构定稿与完整施工总令.md)。实际命令以根 `package.json` 和工具帮助为准。
+AI 协作规则见根目录 [`AGENTS.md`](../AGENTS.md)；平台架构见[目标架构](../platform/governance/architecture/Kaiwu目标架构.md)。实际命令以根 `package.json` 和工具帮助为准。
