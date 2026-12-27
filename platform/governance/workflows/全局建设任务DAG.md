@@ -1,141 +1,89 @@
 # Kaiwu 全局建设任务 DAG
 
-> 状态：当前施工基线（2026-12-27）
-> 用途：按[统一 AI 研发、验证与交付流程](./统一AI研发施工验证与交付流程目标版.md) §2，为跨模块、跨 PR、多支线工作维护唯一的全局依赖 DAG。本文只记录目标、依赖、工作包、状态和集成出口，不替代各任务的详细设计、PR 实时状态或 CI 结果。
-> 更新规则：状态变化、拆分/合并工作包、依赖变化或集成出口变化时更新本文；同一工作包不在别处复制第二份状态表。`merged` 与 CI 结果以 GitHub 实时状态为准，本文只记录最近一次核实快照。
+> 状态：当前执行入口。核对基线：`main` @ `362e083f8b8076022d69501350d68a199b95775f`（2026-12-27，PR #99–#107 及 PR #101 集成交付；合入后以 GitHub `main` HEAD 为准）。
+> 本文只维护跨体系阶段、当前可认领工作包、依赖与集成出口。体系目标/顺序以[全平台总体体系架构与分阶段建设总蓝图](../architecture/Kaiwu全平台总体体系架构与分阶段建设总蓝图.md)为准；字段和行为以[架构与治理索引](../architecture/架构与治理索引.md)指向的唯一领域 owner 为准；代码、测试和 CI 才是实现事实。
+> 不在本文件重写领域设计，不另建平行任务清单。细节缺失时，先补对应领域 owner，再把任务设为 `ready`。
 
-## 1. 当前主线快照
+## 1. 权威与状态规则
 
-核实时间：2026-12-27 02:00（GMT+8）。
+1. 蓝图拥有 S01–S13 的职责边界、体系依赖和 Phase 0–8 顺序。
+2. 领域设计文档拥有本领域字段、算法、状态、安全不变量和验收语义；索引只导航。
+3. 本 DAG 拥有跨体系工作包 ID、依赖、负责人入口、当前状态和集成出口。Issue/PR 负责单次执行讨论，不创建第二份状态表。
+4. GitHub PR、当前 head SHA 和 CI 是远端状态事实。本 DAG 的时间戳与 SHA 是最近核实快照；不得沿用旧快照声称当前通过。
+5. 状态仅使用流程标准定义的 `proposed / ready / in_progress / integrating / blocked / accepted / merged / closed`。任务认领仍由 `node kaiwu.ts task claim` 和规范分支完成；只有本文件任务表的 `T#` 可认领。
 
-- 长期主线：`main`，本地/远端 HEAD 为 `2922fb6d`（全局收口合并：PR #50/#51、工作区与独立项目管理、执行会话身份机制、全局架构审计与施工规划）。
-- 开放 PR：0；远端分支：仅 `main`；临时 worktree 与过时本地分支已清理。
-- 历史节点（§2 的 P1-*、W0–W10、会话身份机制）已全部 `merged`；本表保留为专项记录。`W8/W9`（发布打包、S03/S04 消费本地层）仍未完成，归入 §8 新分配。
-- 当前活跃工作包与负责人见 §8「全平台工作包分配（2026-12-27 02:00）」；本节之后的旧状态表不再代表当前待办。
+## 2. 全平台阶段与体系现状
 
-## 2. 工作流与节点
+以下是施工顺序和阶段门，不是每个体系的第二份详细设计。现状只说已核实的最小事实；“有实现”不等于体系验收完成。
 
-状态语义采用流程文档定义：`proposed` / `ready` / `in_progress` / `integrating` / `blocked` / `accepted` / `merged` / `closed`。
+| 阶段 | 覆盖体系 | 当前入口/事实 | 进入下一阶段的门 |
+|---|---|---|---|
+| P0 总体基线 | S01–S13 | accepted 总蓝图；当前 `main` 已合入 A2a（PR #99）、控制面 L0–L5（PR #100/#102/#104/#105/#106/#107）与统一应用（PR #82/#103） | 依赖、领域 owner、主线和在途 PR 以本 DAG 核实并持续更新 |
+| P1 工程语义与能力契约 | S03、S04 | Project/Workspace Model、Capability Contract、execution-evidence、Host Capability A2a 已在 main | 以真实消费者与跨实现证据确认契约被单轨消费；不能只以包/单测存在判整体系完成 |
+| P2 可移植核心与宿主绑定 | S05、S06 | storage-port、file/sqlite/web store 是第一组 Port/Binding 种子；尚不能据此宣称蓝图要求的 S05/S06 阶段已完成 | 先冻结一个前端有状态能力的 core/binding 详细方案，再以同一 conformance suite 验收多个约定宿主；平台和独立项目均无隐式仓库路径依赖 |
+| P3 Profile 与目标 | S03、S09、S13 | `profiles/`、profile registry、host-capability 已存在；S13 A2a 已合入；A2b 实现服从 P2 阶段门 | Profile/Target、能力兼容与执行目标引用边界在真实消费者中闭环 |
+| P4 前后端资产 | S07、S08 | frontend 资产、存储适配器已存在 | 体验/Provider 资产具有稳定契约、conformance 与真实消费者证据；不为无消费者的服务铺全套抽象 |
+| P5 资产生命周期 | S10 | copy/diff/upgrade/uninstall、catalog 与版本清单已存在 | provenance、兼容、安装升级退出和恢复证据走同一交付路径 |
+| P6 外部项目内化 | S11 | 有专业流程资料；当前实现闭环未在本轮确认 | 输入、评估、去向、保真和拒绝结果可追溯，形成至少一个经验证的内化案例 |
+| P7 用户创造与 AI 工程 | S01、S02、S12 | Studio 和 Project Context/Execution Evidence 已有实现种子；统一应用与五区架构已由 PR #82 合入（Owner），PR #103 落地应用骨架；AI 开发控制面 L0–L5 已落地（主题权威登记表、control-plane 入口、分支基线门禁、产品自带 `ai-dev-control-plane` 能力包与产品门禁） | 用户意图、草稿/批准、任务上下文、AI 执行与证据闭环；用户批准不得由 AI 推断 |
+| P8 产品交付与运行 | S13（全体系集成） | A2a 已合入；A2b/A3 尚未完成 | A2b 纯契约/记录逻辑与 dry-run 通过后，A3 仍须独立非生产授权；生产操作不在默认施工范围 |
 
-### 2.1 Phase 1 主线（S03/S04）
+### 2.1 S01–S13 领域 owner 导航
 
-| 节点 | 内容 | 依赖 | 状态 | 集成出口 |
-|---|---|---|---|---|
-| `P1-S1` | S03/S04 规范 JSON Schema | — | `merged` | 已在 `main` |
-| `P1-S2A` | Project Manifest Loader/Validation | P1-S1 | `merged` | 已在 `main` |
-| `P1-S2B` | Project 语义分析与模块图 | P1-S2A | `merged` | 已在 `main` |
-| `P1-S2C` | Location Resolver | P1-S2A/S2B | `merged` | 已在 `main` |
-| `P1-S2D` | Workspace 多项目 Resolver | P1-S2A/S2B | `merged` | 已在 `main` |
-| `P1-S2E` | Engineering Facts Projection | P1-S2B/S2D | `merged` | 已在 `main`（PR #49） |
-| `P1-S3` | Capability Runtime | P1-S1 | `merged` | 已在 `main`（PR #49） |
-| `P1-S4` | Capability Link Validation | P1-S2/S3 | `merged` | 已在 `main`（PR #49） |
-| `P1-S5/6-A` | 生成器 `$ref`、根 Manifest、跨语言 Conformance、只读 `project-inspect` | P1-S1..S4 | `in_progress`（PR #51） | PR #51 → `main` |
-| `P1-S5/6-B` | Step 5/6 剩余收官包（以 PR #50 任务书为准） | P1-S5/6-A | `proposed` | 后续 PR → `main` |
+| 体系 | 唯一领域入口 |
+|---|---|
+| S01 产品认知与形成 | [软件创造体系与工程协作总体架构](../architecture/Kaiwu普通用户软件创造体系与平台产品工程协作总体架构.md) |
+| S02 Studio 工作区 | [Project Studio 架构](../architecture/Project-Studio普通用户项目认知与平台能力工作区架构.md)；应用形态见[Studio、开发者控制台与 CLI 设计](../architecture/Studio-开发者控制台-CLI产品形态与协作设计.md) |
+| S03 工程语义与项目模型 | [S03/S04 统一工程语义与能力契约详细设计](../architecture/第一轮-S03-S04-统一工程语义与能力契约详细设计.md) |
+| S04 能力语义与契约 | [S03/S04 统一工程语义与能力契约详细设计](../architecture/第一轮-S03-S04-统一工程语义与能力契约详细设计.md) |
+| S05 可移植核心、S06 Binding | [可移植核心与宿主绑定架构](../architecture/平台可移植核心与宿主绑定架构.md)；首批实现边界由 Port、Adapter 契约与 conformance suite 证明 |
+| S07 前端体验 | [前端产品体验与资产交付架构](../architecture/前端产品体验与资产交付架构.md) |
+| S08 后端、数据与集成 | [全局目标架构审计与施工总规划](../architecture/Kaiwu全局目标架构审计与施工总规划-2026-12-27.md) 的 D9–D11 仅作规划输入；落地以已登记 Port/Adapter 契约和真实消费者为准 |
+| S09 Profile / Technology Target | [全平台总蓝图 §10](../architecture/Kaiwu全平台总体体系架构与分阶段建设总蓝图.md)；机器行为以 profile registry、manifest 和测试为准 |
+| S10 资产生命周期 | [能力资产使用与升级流程](./能力资产使用与升级.md)；机器事实以 asset catalog、版本清单和工具为准 |
+| S11 外部项目内化 | [内化 Skill](../skills/内化/SKILL.md)；系统目标与阶段顺序见全平台总蓝图 §12/Phase 6 |
+| S12 AI 工程与协作 | [统一 AI 研发、验证与交付流程](./统一AI研发施工验证与交付流程目标版.md)；Context/Evidence 契约以对应契约包为准 |
+| S13 交付与运行 | [应用运行时与部署交付专项架构](../architecture/专项-应用运行时与部署交付架构.md) 与 [ADR-0078](../decisions/adr/ADR-0078-应用交付模型与部署记录可信性边界.md) |
 
-### 2.2 本专项：工作区与独立项目管理（W）
+## 3. 已完成基线与在途外部 PR
 
-| 节点 | 目标与交付物 | 依赖 | 唯一责任 | 状态 | 验证/集成出口 |
-|---|---|---|---|---|---|
-| `W0` | 现状审计：10 个问题、证据、缺口 | — | 执行 AI | `accepted` | 设计文档 §2 |
-| `W1` | 概念模型、目录模型、契约与 CLI/生命周期设计 | W0 | 执行 AI | `accepted` | [专项设计](../architecture/专项-Kaiwu工作区与独立项目管理架构.md) |
-| `W2` | UUIDv7 生成器与测试 | W1 | 执行 AI | `accepted`（本分支） | `identity.test.ts`；进入本专项 PR |
-| `W3` | 生成器输出 `kaiwu.project.json`（projectId/workspaceRef/locations） | W1, W2 | 执行 AI（`create-product.ts` 单写者） | `accepted`（本分支） | `create-product.test.ts` 新增用例；进入本专项 PR |
-| `W4` | 本地工作区层 `kaiwu.workspace-local/1`、有效工作区视图、成员 add/remove/relocate/status | W1, W2 | 执行 AI | `accepted`（本分支） | `project-manager.test.ts`；进入本专项 PR |
-| `W5` | 统一 CLI（workspace/project）、JSON envelope、错误码、dry-run、根 `kaiwu.ts` 路由 | W2, W3, W4 | 执行 AI（`cli.ts`/`kaiwu.ts` 单写者） | `accepted`（本分支） | `manager-cli.test.ts`；进入本专项 PR |
-| `W6` | 项目发现、路径安全、Git 隔离、复制/就地初始化测试 | W4, W5 | 执行 AI | `accepted`（本分支） | 上述测试文件；进入本专项 PR |
-| `W7` | 文档回写：设计、DAG、索引、工具/工作区 README | W1–W6 | 执行 AI | `accepted`（本分支） | 文档检查；进入本专项 PR |
-| `W8` | 独立 ESM 包：`bin`、模板/契约内置、Ports/Adapters、脱离平台仓库 smoke、npm 发布 | W5, W7 | 待指派 | `proposed` | 独立 PR；不得在 W8 前宣称已发布 |
-| `W9` | S03/S04 消费本地层（`resolveEffectiveWorkspace` 或 CLI 复用 `project-inspect`） | W4, P1-S5/6-A | 待指派 | `proposed` | 后续 PR；需先统一契约，不修改现有 `resolveWorkspace` 语义 |
-| `W10` | 本专项 PR 集成、CI 对 head SHA、架构验收、用户验收与合并 | W2–W7 | 执行 AI + 技术主控 | `in_progress` | 单一 PR → `main`；记录 merge SHA 后收尾 |
+- 本轮核对 `main` 基线：`362e083f8b8076022d69501350d68a199b95775f`。#99 A2a Host Capability 之后已合入：#100/#102/#104 控制面第一批→L4 分支基线与认领冲突门禁；#105/#106/#107 控制面 L5 产品化（产品默认自带 `ai-dev-control-plane` 能力包、`npm run check` 强制校验登记表、产品入口文案对齐 `kaiwu.project.json`）；#82/#103 统一应用与五区 Shell 骨架。A2b、A3 没有随之启动或执行。
+- PR #101（本 DAG 收敛与 S05/S06 owner 设计 T10）经集成回合入 main；#54（开放任务池流程）、#53（W8 CLI 独立分发架构）仍为 Draft/open 待审提案，不改变本 DAG 或 accepted 架构。重新纳入施工前，必须按当前 main 复核冲突、规范一致性、CI 和 owner；重复任务状态不能从 PR 正文抄回 DAG。
+- 历史 T1–T9 工作包已合入。为保持 `task-board` 既有公开 ID 和历史依赖查询，表内保留最小 merged 行，不保留过期的逐任务施工细节。
 
-## 3. 依赖 DAG
+## 4. 当前工作包（唯一可认领表）
 
-```text
-P1-S1 ──> P1-S2A ──> P1-S2B ──> P1-S2C
-             │           │
-             │           └────> P1-S2D ──> P1-S2E ──┐
-             └───────────────────────────────────────┼──> P1-S5/6-A (PR #51) ──> P1-S5/6-B
-                                                     │             │
-W0 ──> W1 ──┬──> W2 ──> W3 ──────────────────────────┼─────────────┼──> W8
-            │          │                              │             │
-            └──────────┴──> W4 ──> W5 ──> W6 ──> W7 ─┴──> W10 ──> main
-                                   │                         ▲
-                                   └──> W9 <─────────────────┘（W9 依赖 P1-S5/6-A，不阻塞 W10）
-```
+工作包必须直接引用现有领域设计。实现范围跨共享登记文件时由集成主控单写；执行者不得自行扩展到相邻体系。
 
-关键路径（本专项）：`W0 → W1 → W2 → W4 → W5 → W6 → W7 → W10`。`W3` 与 `W4` 在 `W2` 后可并行，但 `create-product.ts`、`kaiwu.ts`、设计文档、DAG 文档为单写者文件，实际由执行 AI 串行合并写入。
-
-## 4. 共享文件单写者
-
-| 文件/范围 | 单写者 | 说明 |
-|---|---|---|
-| `platform/public/contracts/project-model/src/identity.ts` 及导出 | W2 | 只新增 UUIDv7 生成器，不改现有 Schema/解析器 |
-| `platform/tools/create-product.ts` | W3 | 只追加 Manifest 输出与 profile 元数据，不改已有模板语义 |
-| `tooling/workspace/manager/**` | W4/W5 | 新目录；W4 写 workspace/discovery/manifests/paths/git，W5 写 cli/project |
-| `kaiwu.ts` | W5 | 只追加 `workspace`/`project` 路由与帮助 |
-| `platform/governance/architecture/专项-Kaiwu工作区与独立项目管理架构.md` | W1/W7 | 本专项唯一设计 owner |
-| `platform/governance/workflows/全局建设任务DAG.md` | 执行 AI | 全局 DAG 唯一 owner |
-| `platform/governance/architecture/架构与治理索引.md` | W7 | 只加导航行，不复制规则 |
-
-## 5. 并行边界与集成顺序
-
-1. W2/W3 与 W4 可并行开发，但 W3 与 W4 都依赖 W2 的 UUIDv7 导出；W5 依赖 W3/W4 的稳定函数签名。
-2. W8（发布打包）不得与 W5 同时改 CLI 入口；必须在 W5 合入后另起分支，先抽 Ports/Adapters，再打包。
-3. W9 依赖 PR #51 合并；在 #51 合并前只允许设计，不复制 `project-inspect` 实现。
-4. W10 以单一 PR 为集成出口；PR 合并前必须核对 base/head SHA、CI 对当前 head 的结果、测试实际运行记录和未验证项。
-
-## 6. 验收门槛
-
-- `npm run typecheck` 通过。
-- `node --test platform/public/contracts/project-model/tests/identity.test.ts tooling/workspace/tests/project-manager.test.ts tooling/workspace/tests/manager-cli.test.ts` 全通过。
-- `node --test tooling/workspace/tests/*.test.ts` 既有工作区测试不回归。
-- `node --test platform/tools/tests/create-product.test.ts` 新增 Manifest 用例通过；原有 profile 用例若受执行环境沙箱限制失败，必须在 CI 复核并如实记录。
-- `node platform/tools/check-docs.ts` 通过。
-- `node kaiwu.ts workspace --help` / `node kaiwu.ts project templates --json` 可用。
-- 设计文档 §15 验收标准逐条核对。
-
-## 7. 收尾检查清单
-
-- [ ] 本专项分支已推送并创建单一 PR，base `main`。
-- [ ] PR 当前 head SHA 的 CI 结果已核实。
-- [ ] PR #51 状态已复核；若已合并，确认本分支是否需要 rebase（不得把旧 CI 结果当新 head 结果）。
-- [ ] 所有新增测试与既有工作区测试结果已记录；未运行项明确列出。
-- [ ] 设计文档、DAG、索引、README 与实际实现一致；不把 W8/W9 的 `proposed` 写成已实现。
-- [ ] 合并后记录 merge SHA，删除已合并短期分支，更新本 DAG 状态为 `merged`。
-
-
-## 8. 全平台工作包分配（2026-12-27 02:00，技术主控指派）
-
-> 基线：`main` @ `3adac7b5`。架构/契约文档已基本齐备，当前瓶颈从"写设计"转为"可验证的实现补齐"。
-> 原则：一个包 = 一个执行会话 = 一个规范分支 + 独立 worktree；范围之外的共享文件（`platform/tools/README.md`、`架构与治理索引.md`、`资产版本清单.json`/`能力资产目录.json` 除非包内注明）由主控集成时统一回写。提交必须带 `Agent-Client / Agent-Model / Agent-Session`。
-
-### 8.0 认领机制（分支即认领，git 即事实；不靠人工派单）
-
-- **看空位**：`node kaiwu.ts task board`（`--json` 给 AI 解析、`--free` 只列未认领；先 `git fetch` 更准）。
-- **认领**：`node kaiwu.ts task claim <T#> --type feat --topic <slug> --client <软件> --client-version <版本> --model <模型> --session <标签>`。
-  命令先检查该任务没有既有认领分支，再创建 `feat/t<N>-<slug>--<client>_<model>--<YYYYMMDD>-<sid6>` 分支与独立 worktree 并推送认领分支。
-- **认领状态从分支派生**：主题以 `t<N>` 开头的规范分支存在（本地或 `origin`）= 已认领；同一任务已有认领分支时 CLI 拒绝重复认领。表格"负责人"列只是保留/依赖说明，不作为派单依据；不要手工改状态来抢单。
-- **完成与释放**：执行会话完成→回报分支/SHA/实测证据→集成者合入 `main` 并删除分支（释放/归档）；未合入前不得删他人认领分支。
-
-| 包 | 体系 | 目标 | 写范围（唯一写入者） | 依赖 | 负责人 | 状态 | 验收（必须实跑） |
+| 包 | 体系 | 目标 | 写范围 | 依赖 | 负责人 | 状态 | 验收/集成出口 |
 |---|---|---|---|---|---|---|---|
-| **T1** | S03/S04/S09 | Step 6 入口收敛：项目声明单轨化、旧入口退役 | `platform/tools/project-context.ts`、`create-product.ts`、`check-projects.ts`、`platform/tools/admission/*`、`templates/standalone/**`、`templates/profiles/**` | — | open（自领；主控优先） | merged | `kaiwu.project.json` 成为唯一项目声明入口（legacy 仅只读诊断）；`project-context`/`check-projects` 消费新模型；`create-product` clean-checkout 生成→build/typecheck/test/check 全过；相关单测新增；`npm test` 中非沙箱失败为 0 |
-| **T3** | S08/S10 | 存储 Port 契约 + Conformance + 两适配器对齐 | 新增 `platform/public/contracts/storage-port/**`；`platform/backend/adapters/{file-store,sqlite-store}/**`；`platform/governance/standards/资产版本清单.json` + 重新生成 `能力资产目录.json` | — | open（自领） | merged | 同一 conformance suite 对 file-store、sqlite-store 100% pass；适配器是 Port 的实现；`npm test` 新增用例通过；版本登记一致（`asset-catalog.ts --check`） |
-| **T4** | S07 | 前端体验证据最小闭环 | `platform/frontend/**`（测试、证据脚本、manifest 增加成熟度/证据字段） | — | open（自领） | merged | 现有 11 包至少具备浏览器冒烟 + 双视口 + 无障碍/视觉断言的可重复脚本并接入测试或独立 CI job；README 成熟度只按证据标注；不把无证据包标 stable |
-| **T5** | S12 | 执行证据校验器 + 授权记录契约 | `platform/public/contracts/execution-evidence/**`；新增 `platform/tools/evidence-check.ts` + `platform/tools/tests/evidence-check.test.ts`（不动 `check-all.ts`） | — | open（自领） | merged | 校验器拒绝"声称 CI passed 但无 head SHA / 无命令结果"的证据；授权记录缺 `approvedBy`/范围/时限被拒；契约测试与 CLI 测试通过 |
-| **T6** | D11/D13 | 质量门去归档化 + 测试 fixture 解耦 | `platform/tools/check-all.ts`、新增活跃 `check-secrets` 实现替换对 `archive/` 脚本的调用、`platform/public/test-suites/project-gate/tests/uninstall.test.ts`、`tooling/workspace/tests/autonomy.test.ts`（只改 fixture 构造，不删断言） | — | open（自领） | merged | `check-all --list/--fast/默认` 不再调用 `archive/` 路径；注入测试密钥必失败；全量测试不再直接 copy 仓库内 `admission.json` 原文件（沙箱/只读环境可跑）；旧归档文件保留只读 |
-| **T7** | S01/S02 | Project Studio 内嵌本地 MVP（平台仓库内 `platform/studio/**` + `node kaiwu.ts studio`） | `platform/studio/**`、`kaiwu.ts`、`platform/tools/tests/studio.test.ts`、架构定位文档 | — | open（自领） | merged | 本地启动无账号；能力目录真实读取；需求→未批准草稿→显式批准→创建独立项目→自动发现项目详情；`studio.test.ts` 全过 |
-| **T8** | S05/S06 | Phase 2 Portable Core + 双宿主 Binding 最小闭环 | `platform/public/contracts/storage-port/**`（浏览器宿主适配）、新增 `platform/backend/adapters/web-store/**`、`platform/governance/standards/资产版本清单.json` + 重新生成 `能力资产目录.json` | T3 | open（依赖 T3 完成） | merged | 同一能力在 Node 与浏览器/Web 宿主跑同一 conformance suite 全过 |
-| **T9** | S03/S04/S09 | project-gate 完整切 S03 薄消费者 + 退役 project.config.json 投影与旧 admission/* | `platform/public/test-suites/project-gate/**`、`templates/standalone/assets/project-gate/**`、`templates/**/project.config.json.tpl`、`platform/tools/admission/**`、`platform/governance/standards/资产版本清单.json`+`能力资产目录.json` | —（T1 已 merged） | open（自领） | merged | gate 以随资产携带的 S03 校验核心 + product 契约做薄校验；新模板不再写 project.config.json；旧 admission/* 退役；9 个外部独立产品影响清单与迁移/兼容验证；`npm test`/生成器 clean-checkout 全过 |
-| **T2** | D4/D5 | 契约包 core/loader 分层 + runtime 中立导入门禁 | `platform/public/contracts/project-model/src/**` 拆 pure core 与 Node loader；门禁脚本（`check-all.ts` 新步骤由主控在 T6 合并后统一接入） | —（T6 已 merged） | open（T6 合并后） | merged | core 子路径 0 个 `node:*` 导入且门禁可拒绝违规注入；旧入口兼容；测试全过 |
+| **T1** | S03/S04/S09 | Project Model 入口单轨化 | `platform/tools/`、`templates/` | — | historical | merged | 历史包已合入；详见 Git 历史 |
+| **T2** | S03/S04 | Project Model core / Node loader 分层 | `platform/public/contracts/project-model/**` | T6 | historical | merged | 历史包已合入；详见 Git 历史 |
+| **T3** | S08/S10 | 存储 Port 契约与适配器 conformance | `platform/public/contracts/storage-port/**`、存储 adapters | — | historical | merged | 历史包已合入；保留存储 Port ID 供下游依赖查询 |
+| **T4** | S07 | 前端体验证据最小闭环 | `platform/frontend/**` | — | historical | merged | 历史包已合入；详见 Git 历史 |
+| **T5** | S12 | 执行证据校验器与授权记录 | `platform/public/contracts/execution-evidence/**`、`platform/tools/evidence-check.ts` | — | historical | merged | 历史包已合入；详见 Git 历史 |
+| **T6** | S10/S12 | 质量门与测试 fixture 解耦 | `platform/tools/`、相关 tests | — | historical | merged | 历史包已合入；详见 Git 历史 |
+| **T7** | S01/S02 | 本地 Studio MVP 种子 | `platform/studio/**`、`kaiwu.ts` | — | historical | merged | 历史包已合入；详见 Git 历史 |
+| **T8** | S05/S06 | Node/Web 存储 Port 双宿主种子 | `platform/public/contracts/storage-port/**`、`platform/backend/adapters/web-store/**` | T3 | historical | merged | 历史包已合入；它是 P2 输入，不等于 S05/S06 阶段验收 |
+| **T9** | S03/S04/S09 | project-gate 消费 Project Model | `platform/public/test-suites/project-gate/**`、templates | T1 | historical | merged | 历史包已合入；详见 Git 历史 |
+| **T10** | S05/S06 | 为首个可移植核心 + 多宿主 Binding 闭环冻结唯一详细设计，补齐当前体系 owner 缺口 | 新增 `platform/governance/architecture/平台可移植核心与宿主绑定架构.md`；`架构与治理索引.md` 仅增加该 owner 导航 | P1 契约基座；全平台总蓝图 §7、Phase 2；现有 select、storage-port、web-store、binding 代码 | 主控 | merged | 设计已合入 main 并在 `authority-registry.json` 登记主题 `portable-core-host-binding`；T11 实现待认领 |
+| **T11** | S05/S06 | 实现 T10 冻结的可移植核心与多宿主验证闭环 | 只写 T10 设计列明的 core、bindings、共享 conformance fixtures 与 evidence；global registry 由集成主控单写 | T10 merged | open（自领） | proposed | 同一状态/行为向量在规定宿主均通过；core 无框架/host import；消费者可脱离平台 checkout 构建；独立 PR + 当前 head CI |
+| **T12** | S09/S13（A2b） | 交付 Release/Deployment/Cleanup/Authorization/Record 契约与纯函数验证闭环；不含 Provider 部署 | `platform/public/contracts/deployment/**`；类型生成登记、资产目录/版本清单由集成主控单写 | T11 merged；PR #99 已合入；专项架构 §4、§6–8 与 ADR-0078 | open（自领） | proposed | Schema、摘要/错误映射、append-only event verifier/reducer、projection、fixture 全覆盖；unknown/unauthorized fail-closed；contracts/check-all/定向 tests 通过；单一 PR 到 main；不执行真实 host 操作 |
 
-### 8.1 并行与冲突规则
+**T12 任务卡边界：**
 
-1. **可立即并行**：T1（主控）、T3、T4、T5、T6、T7 的写范围互不重叠；同一时间一个包只允许一个执行会话写入。
-2. **禁止触碰**：不属于本包的目录；`platform/governance/architecture/架构与治理索引.md`、`platform/tools/README.md`、`platform/governance/workflows/全局建设任务DAG.md`（主控统一回写）；其他会话的 worktree/分支。
-3. **认领与身份**：开工前在仓库根执行
-   `node kaiwu.ts task claim <T#> --type feat --topic <slug> --client <软件> --client-version <版本> --model <模型> --session <会话标签>`
-   （自动校验未被认领、建规范分支/独立 worktree、推送认领分支）；非 DAG 任务用 `node kaiwu.ts worktree new ...`。提交带 `Agent-Client` / `Agent-Model` / `Agent-Session` trailer；`node kaiwu.ts check` 通过才算交付。
-4. **交付方式**：执行会话完成本包后向主控报告（分支、HEAD SHA、实际命令与退出码、未验证项、风险回滚）；主控在 `main` 线性集成、统一跑门禁、删分支；执行会话不得自行改写 main 或合并相邻包。
-5. **禁止使用需要用户点击确认的 GitHub 表单/PR 写工具**：用户全程由 AI 驱动，集成统一走 git（推送/删除分支），不要求用户手动点确认。
-6. **优先级**：T1–T9 全部 merged，§8 这一批工作包已清空；下一批（S05/S06 剩余阶段、前端资产内化收敛、后端能力补齐）待主控按体系分层重新划包后再认领。
+- 允许：同一 `deployment` 契约包内的 release-manifest、deployment-manifest、cleanup-plan、deployment-authorization、deployment-event/record/reconciliation、adapter descriptor schema；纯 digest/validator/chain/reducer/projection；固定时钟与 compare-and-append 接口类型；fixture、测试、README、manifest/version。
+- 禁止：改既有 project-model、execution-evidence、host-capability schema；Generator/Template/CLI/cockpit 消费迁移；具体 Provider SDK、凭据、真实部署；把持久化并发能力写成未验证承诺。
+- 集成命令：`npm run contracts:check`、`node platform/tools/check-all.ts`、deployment 契约定向测试，并核对 PR head SHA 的 GitHub CI。具体测试 ID/状态断言直接引用专项架构 §6–8，避免复制另一份测试矩阵。
+
+## 5. 依赖和协作规则
+
+1. 严格按蓝图 Phase 0–8 推进；只有明确独立的契约或调查工作可以并行，不能因并行而越过前置体系验收。
+2. 每个 `T#` 一条规范分支/一个独立 worktree/一个实现写者；只读审查、测试发现可以并行。共享 JSON/schema registry、生成器、catalog、DAG 由集成主控单写。
+3. 有任务语义、边界或验收歧义时，先回写领域 owner；DAG 只收敛依赖和状态，不以新增附件解决同一规则的多个版本。
+4. task claim 仅认领表内 `ready` 且依赖满足的 T#。完成由当前 head SHA、实跑命令、CI 和 review 证据证明；集成后把状态写为 `merged` 并更新 main SHA。
+5. `A3` 真实非生产部署需要单独授权，必须限定 provider/account/environment、资源预算、凭据范围、清理责任和停止条件；没有授权时只允许契约、fake adapter 与 dry-run。
+
+## 6. 更新规则
+
+每次只在这份 DAG 更新全局包状态；体系设计变化回写对应领域 owner；总边界或阶段依赖变化回到总蓝图/ADR。合并后清理过时快照，不保留另一张“当前工作表”。更新任何日期、SHA、PR 或 CI 状态前先读取 GitHub 最新事实；没有核实就标 `unknown`，不得推断为成功。

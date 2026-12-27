@@ -1,7 +1,7 @@
 {
   "schema": "kaiwu.authority-registry/1",
   "updatedAt": "2026-12-27",
-  "baseline": "d3d35e9cc2f09ae0354b655f2e990404692f1690",
+  "baseline": "362e083f8b8076022d69501350d68a199b95775f",
   "purpose": "Kaiwu 架构主题的唯一现行权威登记表（机读唯一源）。索引、AI 入口与任务上下文都从本表派生；同一主题出现第二份 accepted 文档、有文档未登记、或文档状态与登记表冲突时，check-docs 会拦截。",
   "statusMeaning": {
     "accepted": "现行权威：可作为当前约束、设计与验收依据。",
@@ -97,6 +97,25 @@
         "S04"
       ],
       "note": "实现见 platform/public/contracts/project-model、capability-contract。"
+    },
+    {
+      "id": "portable-core-host-binding",
+      "title": "S05 可移植核心与 S06 宿主绑定架构（首个行为闭环与 conformance 验收）",
+      "status": "accepted",
+      "owner": "platform/governance/architecture/平台可移植核心与宿主绑定架构.md",
+      "keywords": [
+        "可移植核心",
+        "Portable Core",
+        "宿主绑定",
+        "Binding",
+        "宿主",
+        "多宿主",
+        "S05",
+        "S06",
+        "conformance",
+        "select"
+      ],
+      "note": "S05/S06 唯一领域 owner（T10 设计已合入）；实现与阶段验收以源码、conformance suite、clean consumer 构建与 CI 为准，T11 实现待认领。"
     },
     {
       "id": "workspace-project-management",
