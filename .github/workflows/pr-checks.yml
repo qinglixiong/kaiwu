@@ -19,6 +19,16 @@ jobs:
         with:
           node-version: '26'
 
+      - name: 分支基线门禁（基于最新 main + 合并试算 + 认领冲突）
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: >-
+          node platform/tools/branch-guard.ts
+          --base origin/main
+          --head "${{ github.event.pull_request.head.sha }}"
+          --pr "${{ github.event.pull_request.number }}"
+          --check-prs
+
       - name: 安装开发工具链依赖（TypeScript 锁定版本）
         run: npm ci --no-audit --no-fund
 
@@ -73,6 +83,7 @@ jobs:
           platform/tools/tests/uninstall-asset.test.ts
           platform/tools/tests/check-projects.test.ts
           platform/tools/tests/control-plane.test.ts
+          platform/tools/tests/branch-guard.test.ts
           platform/tools/tests/app.test.ts
           tooling/workspace/tests/workspace.test.ts
           tooling/workspace/tests/autonomy.test.ts
