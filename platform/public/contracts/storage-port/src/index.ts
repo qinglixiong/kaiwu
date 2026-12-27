@@ -12,3 +12,10 @@ export type {
   ConformanceReport,
 } from './conformance.ts';
 export { createNodeConformanceEnvironment, runNodeStoragePortConformance } from './node.ts';
+export {
+  clearStoragePrefix,
+  createBrowserConformanceEnvironment,
+  runBrowserStoragePortConformance,
+  storageKeys,
+} from './browser.ts';
+export type { WebStorageLike } from './browser.ts';
