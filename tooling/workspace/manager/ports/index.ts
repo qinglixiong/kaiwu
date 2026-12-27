@@ -1,7 +1,8 @@
+import type { HostEnvironmentPort } from './host-environment.ts';
 import type { ProjectContractPort } from './project-contract.ts';
 import type { TemplateCatalogPort } from './template-catalog.ts';
 
-export type { ProjectContractPort, TemplateCatalogPort };
+export type { HostEnvironmentPort, ProjectContractPort, TemplateCatalogPort };
 export type { CreateProductInput, CreateProductResult, ProductProfileInfo } from './template-catalog.ts';
 export type { ProjectManifest, WorkspaceManifest } from './project-contract.ts';
 export type { Diagnostic } from '../../../../platform/public/contracts/shared/types/index.ts';
@@ -9,6 +10,7 @@ export type { Diagnostic } from '../../../../platform/public/contracts/shared/ty
 export interface ManagerPorts {
   readonly projectContract: ProjectContractPort;
   readonly templateCatalog: TemplateCatalogPort;
+  readonly host: HostEnvironmentPort;
 }
 
 let active: ManagerPorts | undefined;

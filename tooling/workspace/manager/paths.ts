@@ -13,8 +13,9 @@ export const WORKSPACE_MANIFEST_FILE = 'kaiwu.workspace.json';
 export const LOCAL_DESCRIPTOR_FILE = 'workspace.local.json';
 
 /**
- * Root of the Kaiwu platform checkout used for template loading in development.
- * A published CLI supplies its own bundled templates and does not call this path.
+ * Root of the Kaiwu platform checkout used by the development adapter (repo templates + project-model source).
+ * Only the development adapter calls this; published CLI packages ship their own bundled resources
+ * and must not infer repository identity from the install directory.
  */
 export function resolvePlatformRepoRoot(): string {
   const fromEnv = process.env.KAIWU_PLATFORM_ROOT;

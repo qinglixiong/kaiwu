@@ -1,5 +1,6 @@
 import * as ProjectModel from '../../../../platform/public/contracts/project-model/src/index.ts';
 import { createProduct, listProductProfiles } from '../../../../platform/tools/create-product.ts';
+import { resolvePlatformRepoRoot } from '../paths.ts';
 import { setManagerPorts } from '../ports/index.ts';
 import type { ManagerPorts } from '../ports/index.ts';
 
@@ -20,6 +21,9 @@ export function createPlatformPorts(): ManagerPorts {
     templateCatalog: {
       listProfiles: listProductProfiles,
       createProduct,
+    },
+    host: {
+      platformRepoRoot: resolvePlatformRepoRoot,
     },
   };
 }

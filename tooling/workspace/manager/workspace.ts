@@ -22,7 +22,6 @@ import {
   realpathOrUndefined,
   relativePosix,
   resolveMemberPath,
-  resolvePlatformRepoRoot,
   slugify,
   validateMemberId,
   validateSlug,
@@ -244,7 +243,8 @@ export function resolveWorkspaceRoot(explicit: string | undefined, cwd: string):
 export async function initializeWorkspace(options: InitializeWorkspaceOptions = {}): Promise<InitializeWorkspaceResult> {
   const cwd = options.cwd ?? process.cwd();
   const target = path.resolve(cwd, options.dir ?? '.');
-  const platformRoot = realpathOrUndefined(resolvePlatformRepoRoot());
+  const platformRootPath = managerPorts().host.platformRepoRoot();
+  const platformRoot = platformRootPath === undefined ? undefined : realpathOrUndefined(platformRootPath);
   if (platformRoot && isWithin(platformRoot, target)) {
     throw failure('WORKSPACE_INSIDE_PLATFORM_REPO', `用户工作区不能初始化在 Kaiwu 平台仓库内：${target}`);
   }
