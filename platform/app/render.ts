@@ -69,6 +69,15 @@ html,body{height:100%}
 .kw-dl{display:grid;grid-template-columns:max-content 1fr;gap:var(--kw-s-space-field) var(--kw-s-space-card);margin:0;font-size:var(--kw-s-font-label)}
 .kw-dl dt{color:var(--kw-s-color-label-secondary)}
 .kw-dl dd{margin:0;word-break:break-all}
+.kw-form{display:flex;flex-direction:column;gap:var(--kw-s-space-field)}
+.kw-form label{display:flex;flex-direction:column;gap:4px;font-size:var(--kw-s-font-label);color:var(--kw-s-color-label-secondary)}
+.kw-form input,.kw-form textarea,.kw-form select{width:100%;box-sizing:border-box;padding:8px 10px;font:inherit;color:var(--kw-s-color-label-primary);background:var(--kw-s-color-surface-raised);border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);border-radius:var(--kw-s-radius-control)}
+.kw-form textarea{min-height:88px;resize:vertical}
+.kw-form-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:var(--kw-s-space-field)}
+.kw-form-error{min-height:1em;margin:0;color:var(--kw-s-color-state-danger);font-size:var(--kw-s-font-label)}
+.kw-link{color:var(--kw-s-color-label-primary);text-decoration:underline;text-underline-offset:2px}
+.kw-stack{display:flex;flex-direction:column;gap:var(--kw-s-space-field)}
+.kw-inline{display:flex;align-items:center;flex-wrap:wrap;gap:var(--kw-s-space-inline)}
 @media (max-width:768px){
   #page{padding:var(--kw-s-space-inline)}
   .kw-page-head .kw-actions{margin-left:0;width:100%}
@@ -125,28 +134,31 @@ function syncNav(route) {
   });
 }
 
-async function loadPage(route) {
-  const res = await fetch('/api/page?route=' + encodeURIComponent(route));
+async function loadPage(routeSpec) {
+  const parts = routeSpec.split('?');
+  const base = parts[0] || 'workbench.home';
+  const query = parts.slice(1).join('?');
+  const res = await fetch('/api/page?route=' + encodeURIComponent(base) + (query ? '&' + query : ''));
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || '页面加载失败');
   $('#page').innerHTML = data.html;
   document.title = 'Kaiwu · ' + data.title;
-  syncNav(route);
+  syncNav(base);
   return data;
 }
 
-async function navigate(route, opts) {
+async function navigate(routeSpec, opts) {
   opts = opts || {};
   let data;
-  try { data = await loadPage(route); }
+  try { data = await loadPage(routeSpec); }
   catch (err) { $('#page').innerHTML = '<div class="kw-empty"><p>' + String(err.message || err) + '</p></div>'; return; }
-  const id = 'local::' + route;
+  const id = 'local::' + routeSpec;
   let tab = state.tabs.find(function (t) { return t.id === id; });
-  if (!tab) { tab = { id: id, viewId: route, title: data.title }; state.tabs.push(tab); }
+  if (!tab) { tab = { id: id, viewId: routeSpec, title: data.title }; state.tabs.push(tab); }
   tab.title = data.title;
   state.activeId = id;
   renderTabs();
-  if (opts.hash !== false) history.replaceState(null, '', '#/' + route);
+  if (opts.hash !== false) history.replaceState(null, '', '#/' + routeSpec);
   closeOverlay('route');
 }
 
@@ -200,6 +212,27 @@ document.addEventListener('click', function (e) {
   const trigger = e.target.closest('[data-overlay-kind]');
   if (trigger) { openOverlay(trigger.dataset.overlayKind, trigger.dataset.resourceId, trigger); }
 });
+document.addEventListener('submit', async function (e) {
+  const form = e.target && e.target.closest ? e.target.closest('form[data-kw-post]') : null;
+  if (!form) return;
+  e.preventDefault();
+  const errorEl = form.querySelector('.kw-form-error');
+  if (errorEl) errorEl.textContent = '';
+  const body = new URLSearchParams();
+  new FormData(form).forEach(function (value, key) { body.append(key, String(value)); });
+  try {
+    const res = await fetch(form.getAttribute('action'), {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: body
+    });
+    const data = await res.json();
+    if (!res.ok || data.error || data.ok === false) throw new Error(data.error || '操作失败');
+    if (data.route) await navigate(data.route);
+  } catch (err) {
+    if (errorEl) errorEl.textContent = String(err.message || err);
+  }
+});
 $('#overlay-close').addEventListener('click', function () { closeOverlay('button'); });
 document.addEventListener('keydown', function (e) {
   if (e.key === 'Escape') {
@@ -208,8 +241,9 @@ document.addEventListener('keydown', function (e) {
   }
 });
 window.addEventListener('hashchange', function () {
-  const route = location.hash.replace(/^#\\//, '');
-  if (route && route !== (state.tabs.find(function (t) { return t.id === state.activeId; }) || {}).viewId) navigate(route, { hash: false });
+  const spec = location.hash.replace(/^#\\//, '');
+  const base = spec.split('?')[0];
+  if (spec && spec !== (state.tabs.find(function (t) { return t.id === state.activeId; }) || {}).viewId) navigate(spec, { hash: false });
 });
 
 const themeBtn = $('#theme-btn');

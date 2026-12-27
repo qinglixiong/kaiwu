@@ -148,6 +148,95 @@ test('统一应用 HTTP：唯一五区 Shell、真实资产 CSS、页面与 Over
   });
 });
 
+test('统一应用 Studio：从需求生成带技术规划的草稿，显式批准后按规划创建独立项目', async () => {
+  await withTemp(async (dir) => {
+    const workspace = await initializeWorkspace({ dir: path.join(dir, 'ws'), name: 'Studio Flow WS', cwd: dir });
+    const handle = createAppServer({ workspace: workspace.rootPath, port: 0 });
+    await new Promise<void>((resolve) => handle.server.listen(0, '127.0.0.1', resolve));
+    const address = handle.server.address();
+    const port = typeof address === 'object' && address ? address.port : 0;
+    const base = `http://127.0.0.1:${port}`;
+    const form = (values: Array<[string, string]>): RequestInit => ({
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams(values),
+    });
+    try {
+      const emptyCtx = await (await fetch(base + '/api/context')).json() as { counts: { pendingStudioDrafts: number } };
+      assert.equal(emptyCtx.counts.pendingStudioDrafts, 0);
+
+      const created = await fetch(base + '/api/studio/drafts', form([
+        ['requirement', '我想做一个个人博客官网，展示文章并支持搜索'],
+        ['name', 'app-plan-blog'],
+        ['template', 'static-site'],
+      ]));
+      assert.equal(created.status, 200);
+      const createdBody = await created.json() as { ok: boolean; route: string };
+      assert.equal(createdBody.ok, true);
+      assert.equal(createdBody.route, 'studio.start?draft=app-plan-blog');
+
+      const home = await (await fetch(base + '/api/page?route=studio.start')).json() as { html: string };
+      assert.ok(home.html.includes('app-plan-blog'), '统一应用应列出真实待确认草稿');
+      assert.ok(home.html.includes('规划模块 3'), '草稿应展示规划模块数量');
+
+      const draftPage = await (await fetch(base + '/api/page?route=studio.start&draft=app-plan-blog')).json() as { html: string };
+      assert.ok(draftPage.html.includes('技术规划'));
+      assert.ok(draftPage.html.includes('src/modules'));
+      assert.ok(draftPage.html.includes('显式批准产品决策'));
+      assert.ok(draftPage.html.includes('2 显式批准产品决策'));
+      assert.equal(draftPage.html.includes('action="/api/studio/drafts/app-plan-blog/create"'), false, '未批准前不应出现创建项目入口');
+
+      const unapproved = await fetch(base + '/api/studio/drafts/app-plan-blog/create', { method: 'POST' });
+      assert.equal(unapproved.status, 400);
+      assert.match((await unapproved.json() as { error: string }).error, /尚未由用户显式批准/);
+
+      const approved = await fetch(base + '/api/studio/drafts/app-plan-blog/approve', form([
+        ['ids', 'suggestion-template'],
+        ['ids', 'requirement-raw'],
+        ['approvedBy', 'App Owner'],
+      ]));
+      assert.equal(approved.status, 200);
+      assert.equal((await approved.json() as { route: string }).route, 'studio.start?draft=app-plan-blog');
+
+      const approvedPage = await (await fetch(base + '/api/page?route=studio.start&draft=app-plan-blog')).json() as { html: string };
+      assert.ok(approvedPage.html.includes('action="/api/studio/drafts/app-plan-blog/create"'), '批准后应出现创建项目入口');
+
+      const made = await fetch(base + '/api/studio/drafts/app-plan-blog/create', { method: 'POST' });
+      assert.equal(made.status, 200);
+      const madeBody = await made.json() as { ok: boolean; route: string; memberId: string };
+      assert.equal(madeBody.ok, true);
+      assert.equal(madeBody.route, 'projects.list');
+      assert.equal(madeBody.memberId, 'app-plan-blog');
+
+      const root = path.join(workspace.rootPath, 'projects/app-plan-blog');
+      assert.equal(fs.existsSync(path.join(root, 'src/modules/catalog/index.ts')), true);
+      assert.equal(fs.existsSync(path.join(root, 'src/modules/search/index.ts')), true);
+      const manifest = JSON.parse(fs.readFileSync(path.join(root, 'kaiwu.project.json'), 'utf8')) as { modules: Array<{ moduleId: string }>; metadata: Record<string, { plan?: { modules: unknown[] } }> };
+      assert.ok(manifest.modules.some((mod) => mod.moduleId === 'catalog'));
+      assert.ok(manifest.metadata['kaiwu.studio']?.plan?.modules.length);
+      assert.match(fs.readFileSync(path.join(root, 'AGENTS.md'), 'utf8'), /先规划后编码/);
+
+      const projects = await (await fetch(base + '/api/page?route=projects.list')).json() as { html: string };
+      assert.ok(projects.html.includes('app-plan-blog'));
+      const ctx = await (await fetch(base + '/api/context')).json() as { counts: { pendingStudioDrafts: number }; workspace: { projects: number } };
+      assert.equal(ctx.counts.pendingStudioDrafts, 0);
+      assert.equal(ctx.workspace.projects, 1);
+    } finally {
+      await new Promise<void>((resolve) => handle.server.close(() => resolve()));
+    }
+  });
+});
+
+test('统一应用无工作区时，Studio 明确提示引导而不是展示假数据', async () => {
+  await withTemp(async (dir) => {
+    const ctx = await loadAppContext({ workspace: path.join(dir, 'missing'), cwd: dir });
+    const page = renderRoute(ctx, 'studio.start');
+    assert.match(page.html, /尚未打开本地工作区/);
+    assert.match(page.html, /--workspace/);
+    assert.equal(page.html.includes('data-kw-post action="/api/studio/drafts"'), false);
+  });
+});
+
 test('CLI：node kaiwu.ts app --help 输出统一应用用法', () => {
   const result = spawnSync(process.execPath, [path.join(REPO_ROOT, 'kaiwu.ts'), 'app', '--help'], { cwd: REPO_ROOT, encoding: 'utf8' });
   assert.equal(result.status, 0);

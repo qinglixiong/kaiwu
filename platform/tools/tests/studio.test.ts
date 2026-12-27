@@ -7,10 +7,20 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   approveStudioEntries,
+  createStudioDraft,
   createStudioProject,
+  createStudioProjectFromDraft,
+  draftPath,
+  listStudioDrafts,
   loadStudioProjects,
+  planFromManifest,
   planStudioContext,
+  readStudioDraft,
   validateStudioContext,
+  validateStudioPlan,
+  writeStudioContext,
+  writeStudioDraft,
+  type StudioPlan,
 } from '../../studio/core.ts';
 import { createStudioServer } from '../../studio/server.ts';
 import { installPlatformPorts } from '../../../tooling/workspace/manager/adapters/platform.ts';
@@ -121,6 +131,69 @@ test('embedded Studio server renders dashboard, capabilities, draft approval and
     } finally {
       await new Promise<void>((resolve) => handle.server.close(() => resolve()));
     }
+  });
+});
+
+test('embedded Studio plan-first: draft carries validated technical plan, approval gates creation, custom plan writes real structure', async () => {
+  await withTemp(async (dir) => {
+    const workspace = await initializeWorkspace({ dir: path.join(dir, 'ws'), name: 'Plan WS', cwd: dir });
+    const draft = createStudioDraft('我想做一个个人博客官网，展示文章并支持搜索', { name: 'plan-blog', template: 'static-site' });
+    assert.equal(draft.schema, 'kaiwu.studio-draft/1');
+    assert.equal(validateStudioPlan(draft.plan).length, 0);
+    assert.ok(draft.plan.modules.length >= 2);
+    assert.ok(draft.plan.directories.some((item) => item.path.startsWith('src/modules/')));
+    assert.ok(draft.plan.milestones.length >= 1);
+    assert.equal(draft.context.entries.some((entry) => entry.id === 'task-slice-1'), true);
+    assert.equal(draft.context.acceptance.some((item) => item.id === 'acc-slice-1'), true);
+
+    const draftFile = draftPath(workspace.rootPath, draft.name);
+    writeStudioDraft(draftFile, draft);
+    assert.equal(readStudioDraft(draftFile)?.plan.modules.length, draft.plan.modules.length);
+    assert.equal(listStudioDrafts(workspace.rootPath).length, 1);
+    await assert.rejects(createStudioProjectFromDraft({ workspaceRoot: workspace.rootPath, draft }), /尚未由用户显式批准/);
+
+    const customPlan: StudioPlan = {
+      ...draft.plan,
+      source: 'ai',
+      summary: '面向个人作者的文章发布与阅读站点，先完成文章目录与详情。',
+      modules: [{ id: 'articles', name: '文章模块', responsibility: '文章目录、详情与发布入口。', directory: 'src/modules/articles', entrypoint: 'src/modules/articles/index.ts' }],
+      directories: [{ path: 'src/modules/articles', purpose: '文章业务模块' }, { path: 'tests', purpose: '行为测试' }],
+    };
+    const customDraft = createStudioDraft('我想做一个个人博客官网，展示文章并支持搜索', { name: 'custom-blog', template: 'static-site', plan: customPlan });
+    const approved = approveStudioEntries(customDraft.context, ['suggestion-template', 'requirement-raw'], 'Plan Owner');
+    writeStudioDraft(draftPath(workspace.rootPath, customDraft.name), { ...customDraft, context: approved });
+    const created = await createStudioProjectFromDraft({ workspaceRoot: workspace.rootPath, draft: { ...customDraft, context: approved } });
+    const root = created.project.rootPath;
+    const manifest = JSON.parse(fs.readFileSync(path.join(root, 'kaiwu.project.json'), 'utf8')) as { modules: Array<{ moduleId: string }>; metadata: Record<string, { plan?: StudioPlan }> };
+    assert.deepEqual(manifest.modules.map((mod) => mod.moduleId), ['articles']);
+    assert.equal(manifest.metadata['kaiwu.studio']?.plan?.source, 'ai');
+    assert.equal(planFromManifest(created.project.manifest)?.summary.includes('文章发布'), true);
+    assert.equal(fs.existsSync(path.join(root, 'src/modules/articles/index.ts')), true);
+    assert.match(fs.readFileSync(path.join(root, 'AGENTS.md'), 'utf8'), /先规划后编码/);
+    assert.equal(fs.existsSync(draftPath(workspace.rootPath, customDraft.name)), false);
+    const check = spawnSync(process.execPath, ['check.ts'], { cwd: root, encoding: 'utf8' });
+    assert.equal(check.status, 0, check.stderr + check.stdout);
+    const build = spawnSync(process.execPath, ['build.ts'], { cwd: root, encoding: 'utf8' });
+    assert.equal(build.status, 0, build.stderr + build.stdout);
+    assert.equal(fs.existsSync(path.join(root, 'dist/modules/articles/index.mjs')), true);
+
+    const invalidPlan = { ...customPlan, modules: [] };
+    assert.ok(validateStudioPlan(invalidPlan).some((error) => error.includes('modules')));
+    assert.throws(() => createStudioDraft('博客', { name: 'bad-plan', template: 'static-site', plan: invalidPlan }), /技术规划不合法/);
+  });
+});
+
+test('embedded Studio keeps legacy raw project-context drafts readable with a baseline plan', async () => {
+  await withTemp(async (dir) => {
+    const workspace = await initializeWorkspace({ dir: path.join(dir, 'legacy-ws'), name: 'Legacy WS', cwd: dir });
+    const context = planStudioContext('我想做一个个人博客官网，展示文章并支持搜索', { name: 'legacy-blog' });
+    const file = draftPath(workspace.rootPath, 'legacy-blog');
+    writeStudioContext(file, context);
+    const draft = readStudioDraft(file);
+    assert.ok(draft);
+    assert.equal(draft?.schema, 'kaiwu.studio-draft/1');
+    assert.equal(draft?.template, 'static-site');
+    assert.equal(validateStudioPlan(draft?.plan).length, 0);
   });
 });
 

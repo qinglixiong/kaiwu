@@ -14,7 +14,7 @@ function renderList(ctx: AppContext): ModulePageResult {
     };
   }
   const rows = projects.map((project) => `<tr>
-      <td><strong>${esc(project.name ?? project.memberId)}</strong>${project.hasContext ? ` ${badge('含产品上下文', 'ok')}` : ''}</td>
+      <td><strong>${esc(project.name ?? project.memberId)}</strong>${project.hasContext ? ` ${badge('含产品上下文', 'ok')}` : ''}${project.hasPlan ? ` ${badge(`规划模块 ${project.planModules?.length ?? 0}`, 'ok')}` : ''}</td>
       <td>${badge(project.projectKind ?? project.kind)}</td>
       <td>${badge(project.git, project.git === 'root' ? 'ok' : project.git === 'missing' ? 'danger' : 'warn')}</td>
       <td><code>${esc(project.path)}</code></td>
@@ -43,6 +43,7 @@ function renderInspector(ctx: AppContext, resourceId: string): ModulePageResult 
       <dt>位置</dt><dd><code>${esc(project.absolutePath)}</code></dd>
       <dt>Git 边界</dt><dd>${esc(project.git)}</dd>
       <dt>产品上下文</dt><dd>${project.hasContext ? '已存在 project-context.json' : '尚未生成'}</dd>
+      <dt>技术规划</dt><dd>${project.hasPlan ? `已写入 kaiwu.project.json（模块：${esc(project.planModules?.join('、') ?? '')}）` : '尚无技术规划'}</dd>
       <dt>最近更新</dt><dd>${esc(project.updatedAt ?? '未知')}</dd>
     </dl>
     <h3 class="kw-section-title">诊断</h3>${diagnostics}`;

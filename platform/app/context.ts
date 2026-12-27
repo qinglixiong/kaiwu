@@ -5,13 +5,14 @@ import { fileURLToPath } from 'node:url';
 import { installPlatformPorts } from '../../tooling/workspace/manager/adapters/platform.ts';
 import { findWorkspaceRoot, getWorkspaceStatus } from '../../tooling/workspace/manager/workspace.ts';
 import { listProductProfiles } from '../tools/create-product.ts';
-import { loadStudioProjects } from '../studio/core.ts';
+import { listStudioDrafts, loadStudioProjects, planFromManifest } from '../studio/core.ts';
 
 installPlatformPorts();
 import type {
   AppCatalogEntry,
   AppContext,
   AppDiagnostic,
+  AppPendingStudioDraft,
   AppProfile,
   AppProject,
   AppStudioDraft,
@@ -85,7 +86,7 @@ function toDiagnostic(item: { code: string; severity: 'error' | 'warning'; messa
   };
 }
 
-async function loadWorkspaceView(rootPath: string): Promise<{ workspace: AppWorkspace; studioDrafts: AppStudioDraft[] }> {
+async function loadWorkspaceView(rootPath: string): Promise<{ workspace: AppWorkspace; studioDrafts: AppStudioDraft[]; pendingStudioDrafts: AppPendingStudioDraft[] }> {
   const status = await getWorkspaceStatus(rootPath);
   let studioProjects: Awaited<ReturnType<typeof loadStudioProjects>> = [];
   try {
@@ -94,10 +95,22 @@ async function loadWorkspaceView(rootPath: string): Promise<{ workspace: AppWork
     studioProjects = [];
   }
   const contextByMember = new Map(studioProjects.map((project) => [project.memberId, project]));
+  const pendingStudioDrafts: AppPendingStudioDraft[] = listStudioDrafts(rootPath).map((draft) => ({
+    name: draft.name,
+    intent: draft.context.intent,
+    template: draft.template,
+    approvedDecisions: draft.context.entries.filter((entry) => entry.kind === 'approved-decision' && entry.status === 'approved').length,
+    openEntries: draft.context.entries.filter((entry) => entry.status === 'open').length,
+    acceptancePending: draft.context.acceptance.filter((item) => item.status === 'pending').length,
+    planModules: draft.plan.modules.length,
+    planMilestones: draft.plan.milestones.length,
+    updatedAt: draft.updatedAt,
+  }));
 
   const members: AppProject[] = status.members.map((member) => {
     const studio = contextByMember.get(member.memberId);
     const updatedAt = studio ? mtime(studio.contextPath) : mtime(path.join(member.absolutePath, 'kaiwu.project.json'));
+    const plan = studio ? planFromManifest(studio.manifest) : undefined;
     return {
       memberId: member.memberId,
       scope: member.scope,
@@ -110,6 +123,8 @@ async function loadWorkspaceView(rootPath: string): Promise<{ workspace: AppWork
       ...(member.projectName === undefined ? {} : { name: member.projectName }),
       ...(member.projectKind === undefined ? {} : { projectKind: member.projectKind }),
       hasContext: studio?.context !== undefined,
+      hasPlan: plan !== undefined,
+      ...(plan === undefined ? {} : { planModules: plan.modules.map((mod) => mod.id) }),
       diagnostics: member.diagnostics.map(toDiagnostic),
       ...(updatedAt === undefined ? {} : { updatedAt }),
     };
@@ -120,12 +135,15 @@ async function loadWorkspaceView(rootPath: string): Promise<{ workspace: AppWork
     .map((project) => {
       const context = project.context!;
       const updatedAt = mtime(project.contextPath);
+      const plan = planFromManifest(project.manifest);
       return {
         memberId: project.memberId,
         intent: context.intent,
         approvedDecisions: context.entries.filter((entry) => entry.kind === 'approved-decision' && entry.status === 'approved').length,
         openEntries: context.entries.filter((entry) => entry.status === 'open').length,
         acceptancePending: context.acceptance.filter((item) => item.status === 'pending').length,
+        hasPlan: plan !== undefined,
+        planModules: plan?.modules.length ?? 0,
         ...(updatedAt === undefined ? {} : { updatedAt }),
       };
     });
@@ -139,6 +157,7 @@ async function loadWorkspaceView(rootPath: string): Promise<{ workspace: AppWork
       diagnostics: status.diagnostics.map(toDiagnostic),
     },
     studioDrafts,
+    pendingStudioDrafts,
   };
 }
 
@@ -153,11 +172,13 @@ export async function loadAppContext(options: LoadAppContextOptions = {}): Promi
   const root = resolveAppWorkspace(options.workspace, options.cwd ?? process.cwd());
   let workspace: AppWorkspace | null = null;
   let studioDrafts: AppStudioDraft[] = [];
+  let pendingStudioDrafts: AppPendingStudioDraft[] = [];
   if (root) {
     try {
       const view = await loadWorkspaceView(root);
       workspace = view.workspace;
       studioDrafts = view.studioDrafts;
+      pendingStudioDrafts = view.pendingStudioDrafts;
     } catch {
       workspace = null;
     }
@@ -169,6 +190,7 @@ export async function loadAppContext(options: LoadAppContextOptions = {}): Promi
     profiles: readProfiles(),
     catalog: readCatalog(),
     studioDrafts,
+    pendingStudioDrafts,
     tasks: { running: 0, failed: 0, pendingConfirmations: 0 },
     // Local 模式当前没有 Remote Runtime Node：如实报告离线，不伪装在线（规范 §1.3）。
     runtime: { connection: 'offline' },
