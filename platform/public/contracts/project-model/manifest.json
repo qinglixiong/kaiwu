@@ -4,12 +4,15 @@
   "bucket": "public",
   "kind": "contracts",
   "side": "public",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
     "kaiwu.project/1",
     "kaiwu.workspace/1",
-    "S03 Project/Workspace JSON Schema"
+    "S03 Project/Workspace JSON Schema",
+    "schemas/versions.json（schema 版本注册表：current/deprecated/removed）",
+    "negotiateProjectSchema / supportedProjectSchemas / PROJECT_SCHEMA_VERSIONS",
+    "诊断码 SCHEMA_VERSION_UNSUPPORTED（error）/ SCHEMA_VERSION_DEPRECATED（warning）"
   ],
   "dependencies": [],
   "thirdPartyDependencies": [
