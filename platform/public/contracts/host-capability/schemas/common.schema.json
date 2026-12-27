@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:kaiwu:schema:host-capability-common:1",
+  "title": "Kaiwu Host Capability Common Definitions",
+  "description": "Shared primitives for the host-capability contract package. No compatibility verdict or deployment-record semantics live here.",
+  "$defs": {
+    "sha256Digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "profileId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "semver": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
+    },
+    "adapterRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "assetId",
+        "version"
+      ],
+      "properties": {
+        "assetId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/semver"
+        }
+      }
+    },
+    "capabilityState": {
+      "type": "string",
+      "enum": [
+        "supported",
+        "unsupported",
+        "not-applicable",
+        "unmeasured",
+        "unmeasurable",
+        "undeclared"
+      ]
+    },
+    "basis": {
+      "type": "string",
+      "enum": [
+        "measured",
+        "attested",
+        "documented",
+        "estimated",
+        "unmeasured"
+      ]
+    },
+    "documentedBasisRule": {
+      "if": {
+        "properties": {
+          "basis": {
+            "const": "documented"
+          }
+        },
+        "required": [
+          "basis"
+        ],
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "documented": {
+            "const": true
+          }
+        },
+        "required": [
+          "documented"
+        ],
+        "type": "object"
+      }
+    }
+  }
+}

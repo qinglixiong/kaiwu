@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:kaiwu:schema:security-constraint-registry:1",
+  "title": "Kaiwu Security Constraint Registry",
+  "description": "Single source for security constraint identifiers, value types and comparators used by securityRequirements (hard) and securityAdvisories (advisory only).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "constraints"
+  ],
+  "properties": {
+    "schema": {
+      "const": "kaiwu.security-constraint-registry/1"
+    },
+    "constraints": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/constraintEntry"
+      }
+    }
+  },
+  "$defs": {
+    "constraintEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "constraint",
+        "valueType",
+        "comparator",
+        "description"
+      ],
+      "properties": {
+        "constraint": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "valueType": {
+          "type": "string",
+          "enum": [
+            "enum",
+            "semver",
+            "boolean",
+            "string"
+          ]
+        },
+        "comparator": {
+          "type": "string",
+          "enum": [
+            "atLeast",
+            "equals",
+            "inSet"
+          ]
+        },
+        "allowedValues": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": [
+              "string",
+              "number",
+              "boolean"
+            ]
+          }
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "anyOf": [
+              {
+                "properties": {
+                  "valueType": {
+                    "const": "enum"
+                  }
+                },
+                "required": [
+                  "valueType"
+                ]
+              },
+              {
+                "properties": {
+                  "comparator": {
+                    "const": "inSet"
+                  }
+                },
+                "required": [
+                  "comparator"
+                ]
+              }
+            ],
+            "type": "object"
+          },
+          "then": {
+            "type": "object",
+            "required": [
+              "allowedValues"
+            ],
+            "properties": {
+              "allowedValues": {
+                "type": "array"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

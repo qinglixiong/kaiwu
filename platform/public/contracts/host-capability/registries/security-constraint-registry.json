@@ -1,0 +1,17 @@
+{
+  "schema": "kaiwu.security-constraint-registry/1",
+  "constraints": [
+    {
+      "constraint": "tls-min",
+      "valueType": "semver",
+      "comparator": "atLeast",
+      "description": "宿主提供的最低 TLS 版本不得低于要求版本（例如 1.2）。"
+    },
+    {
+      "constraint": "hsts",
+      "valueType": "string",
+      "comparator": "equals",
+      "description": "HSTS 响应头取值；用于 securityRequirements 时是硬性条件，用于 securityAdvisories 时仅生成提示。"
+    }
+  ]
+}

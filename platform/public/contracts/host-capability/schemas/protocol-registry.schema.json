@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:kaiwu:schema:protocol-registry:1",
+  "title": "Kaiwu Protocol Registry",
+  "description": "Single source for protocol identifiers and their version comparison scheme.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "protocols"],
+  "properties": {
+    "schema": { "const": "kaiwu.protocol-registry/1" },
+    "protocols": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["protocol", "versionScheme", "description"],
+        "properties": {
+          "protocol": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+          "versionScheme": { "type": "string", "enum": ["semver", "major-minor"] },
+          "description": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  }
+}

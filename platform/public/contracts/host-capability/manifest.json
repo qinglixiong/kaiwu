@@ -1,0 +1,26 @@
+{
+  "schema": "kaiwu.capability-manifest/1",
+  "capability": "host-capability",
+  "bucket": "public",
+  "kind": "contracts",
+  "side": "public",
+  "version": "0.1.0",
+  "contractSurface": "contract.d.ts",
+  "publicSurface": [
+    "kaiwu.host-capability/1",
+    "kaiwu.capability-keys/1",
+    "kaiwu.feature-keys/1",
+    "kaiwu.protocol-registry/1",
+    "kaiwu.security-constraint-registry/1",
+    "capability-keys.json + registries/*.json",
+    "computeCompatibility / validateHostCapabilityProfile / validateCapabilityKeysCatalog / validateFeatureKeysRegistry / validateProtocolRegistry / validateSecurityConstraintRegistry",
+    "computeProfileDigest / canonicalJson / verifyHostCapabilityProfileDigest",
+    "schemas/versions.json"
+  ],
+  "dependencies": [],
+  "thirdPartyDependencies": [
+    "ajv@8.17.1",
+    "ajv-formats@3.0.1",
+    "json-schema-to-ts@3.1.1"
+  ]
+}
