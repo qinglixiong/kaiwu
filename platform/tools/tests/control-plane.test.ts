@@ -8,6 +8,7 @@ import {
   REGISTRY_REL,
   REGISTRY_SCHEMA,
   checkAuthorityRegistry,
+  classifyBaseline,
   buildView,
   matchTopics,
   loadRegistry,
@@ -112,4 +113,40 @@ test('control-plane：CLI --task --json 输出机器可读上下文，未知参�
 
   const bad = spawnSync(process.execPath, [script, '--bogus'], { encoding: 'utf8' });
   assert.equal(bad.status, 2);
+});
+test('control-plane：基线与 HEAD 关系判定（ahead 不告警，behind/diverged 告警）', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-baseline-git-'));
+  const git = (args: string[]) => {
+    const r = spawnSync('git', ['-C', root, ...args], { encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    return r.stdout.trim();
+  };
+  try {
+    git(['init', '-q']);
+    git(['config', 'user.name', 'test']);
+    git(['config', 'user.email', 'test@example.com']);
+    fs.writeFileSync(path.join(root, 'a.txt'), '1\n');
+    git(['add', '.']);
+    git(['commit', '-q', '-m', 'A']);
+    const a = git(['rev-parse', 'HEAD']);
+    fs.writeFileSync(path.join(root, 'a.txt'), '2\n');
+    git(['commit', '-q', '-am', 'B']);
+    const b = git(['rev-parse', 'HEAD']);
+    assert.equal(classifyBaseline(root, a, a), 'same');
+    assert.equal(classifyBaseline(root, a, b), 'ahead');
+    assert.equal(classifyBaseline(root, b, a), 'behind');
+    gCheckoutBranch();
+    function gCheckoutBranch() {
+      git(['checkout', '-q', '-b', 'side', a]);
+      fs.writeFileSync(path.join(root, 'b.txt'), 'x\n');
+      git(['add', '.']);
+      git(['commit', '-q', '-m', 'C']);
+    }
+    const c = git(['rev-parse', 'HEAD']);
+    assert.equal(classifyBaseline(root, b, c), 'diverged');
+    assert.equal(classifyBaseline(root, 'not-a-sha', b), 'unknown');
+    assert.equal(classifyBaseline(root, a, null), 'unknown');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });
