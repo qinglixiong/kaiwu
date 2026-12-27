@@ -11,7 +11,7 @@
 
 ## 先读项目语义（不要按目录名猜）
 
-1. `project.config.json`（`kaiwu.product/2`）：产品身份、运行目标、源码范围、模块职责、契约、能力资产、命令、生成物、运行数据、环境变量、部署档位、AI 指令与模板来源。所有路径由它映射。
+1. `kaiwu.project.json`（`kaiwu.project/1`）：唯一机读项目声明——`projectId`、`kind`、`modules`（模块职责/入口/公开接口）、`locations`（源码/测试/生成物/指令路径）、`sourcePolicy`、`profileRefs`/`targetRefs`（运行目标）、`projectContracts`、`capabilityRefs`/`assetRefs`（能力与副本）、`commands`（构建/测试/检查/启动）、`environment`、`instructionRefs`、`metadata`（成熟度/消费侧/部署档位/上下文位置）。所有路径与命令以它为准。
 2. `project-context.json`（`kaiwu.project-context/1`）：区分用户明确要求、用户偏好、参考示例、AI 建议、已批准决策、未知、假设、任务、验收与证据。**AI 建议与假设不是已批准决策；批准后改为 `approved-decision` 并记录 `approvedBy`。**
 3. `assets/`：平台能力的复制副本，自带 `.provenance.json` 与契约面；升级走平台 CLI 显式同步，不手工改副本或覆盖来源。
 
@@ -27,7 +27,7 @@
 | 安装 | `npm install` | 安装锁定的开发工具链 |
 | 类型检查 | `npm run typecheck` | TypeScript strict typecheck |
 | 构建 | `npm run build` | 生成本地可运行 ESM 产物 |
-| 检查 | `npm run check` | 调用随包 project-gate 校验声明、语义路径、安全、能力副本与项目上下文 |
+| 检查 | `npm run check` | 先调用随包 project-gate 校验声明、语义路径、安全、能力副本与项目上下文，再校验控制面登记表 `authority-registry.json` |
 | 测试 | `npm test` | 契约与 HTTP 测试 |
 | 启动 | `npm start` | 独立 HTTP 服务 |
 
@@ -35,7 +35,7 @@
 
 ## 模块边界
 
-- 以 `project.config.json` 的 `modules`、`contracts`、`paths` 为准，不按旧固定目录名猜结构。
+- 以 `kaiwu.project.json` 的 `modules`、`projectContracts`、`locations` 为准，不按旧固定目录名猜结构。
 - 跨模块通过声明的公开入口/契约，不引用私有路径。
 - 业务规则、校验、权限与状态机属于产品；平台能力只提供通用 UI、存储适配器、门禁与契约工具。
 - 用户没确认的业务目标、功能取舍写在 `project-context.json` 的 `unknown` 或 `ai-suggestion`，不得升级为 `approved-decision`。

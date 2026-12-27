@@ -4,7 +4,8 @@
 
 ## 语义入口
 
-- `project.config.json`：唯一机器可读声明（`kaiwu.product/2`），定义运行目标、源码范围、模块、契约、命令、路径映射、能力副本与上下文位置。
+- `kaiwu.project.json`：唯一机器可读声明（`kaiwu.project/1`），定义项目身份、模块、路径（`locations`）、运行目标、契约、命令、能力副本、环境与元数据。
+- `authority-registry.json`：主题权威登记表（`kaiwu.ai-control-plane.registry/1`），控制面按任务定位唯一权威文档。
 - `project-context.json`：项目上下文（`kaiwu.project-context/1`），区分用户要求/偏好/参考/AI 建议/已批准决策/未知/假设/任务与证据。
 - `AGENTS.md`：AI 协作入口与边界。
 

@@ -34,6 +34,12 @@ for (const kind of ['custom', 'node-service'] as const) {
       const agents = await readFile(path.join(out, 'AGENTS.md'), 'utf8');
       assert.match(agents, /authority-registry\.json/);
       assert.match(agents, /assets\/ai-dev-control-plane\/tools\/control-plane\.ts/);
+      // 入口事实必须与落盘文件一致：声明是 kaiwu.project.json，不得再指向已退役的 project.config.json
+      assert.match(agents, /kaiwu\.project\.json/);
+      assert.doesNotMatch(agents, /project\.config\.json/);
+      const readme = await readFile(path.join(out, 'README.md'), 'utf8');
+      assert.match(readme, /kaiwu\.project\.json/);
+      assert.doesNotMatch(readme, /project\.config\.json/);
       const registry = JSON.parse(await readFile(path.join(out, 'authority-registry.json'), 'utf8'));
       assert.equal(registry.schema, 'kaiwu.ai-control-plane.registry/1');
       assert.equal(registry.nonAuthoritative.length, 0);
