@@ -9,7 +9,8 @@ import {
   negotiateProjectSchema,
   supportedProjectSchemas,
 } from '../src/core/schema-versions.ts';
-import { validateProjectManifest } from '../src/core/validate.ts';
+import type { ProjectSchemaVersionEntry } from '../src/core/schema-versions.ts';
+import { validateProjectManifest, validatorForProjectSchema } from '../src/core/validate.ts';
 import { readContractFixture } from '../../test-utils/registry.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -65,23 +66,44 @@ describe('Project Manifest 版本协商', () => {
     assert.equal(negotiateProjectSchema(CURRENT_PROJECT_SCHEMA).kind, 'current');
   });
 
-  it('deprecated 版本仍校验，只加一条 warning；removed 版本直接拒绝', () => {
-    // 用注入条目验证协商分支语义（不污染真实注册表）
-    const deprecated = { id: 'kaiwu.project/0', status: 'deprecated' as const, schemaFile: 'project.schema.json', since: '2026-01-01', replacement: 'kaiwu.project/1' };
-    const removed = { id: 'kaiwu.project/-1', status: 'removed' as const, schemaFile: 'project.schema.json', since: '2025-01-01', replacement: 'kaiwu.project/1' };
-    const keep = [...PROJECT_SCHEMA_VERSIONS];
-    (PROJECT_SCHEMA_VERSIONS as unknown as unknown[]).length = 0;
-    (PROJECT_SCHEMA_VERSIONS as unknown as unknown[]).push(deprecated, removed, ...keep);
-    try {
-      const dep = negotiateProjectSchema('kaiwu.project/0');
-      assert.equal(dep.kind, 'deprecated');
-      if (dep.kind === 'deprecated') assert.equal(dep.diagnostic.severity, 'warning');
-      const rm = negotiateProjectSchema('kaiwu.project/-1');
-      assert.equal(rm.kind, 'unsupported');
-      if (rm.kind === 'unsupported') assert.match(rm.diagnostic.message, /停止支持/);
-    } finally {
-      (PROJECT_SCHEMA_VERSIONS as unknown as unknown[]).length = 0;
-      (PROJECT_SCHEMA_VERSIONS as unknown as unknown[]).push(...keep);
+  it('deprecated 只警告、removed 直接拒绝（用注入条目验证分支，不污染真实注册表）', () => {
+    const deprecated: ProjectSchemaVersionEntry = {
+      id: 'kaiwu.project/0', status: 'deprecated', schemaFile: 'project.schema.json',
+      since: '2026-01-01', replacement: 'kaiwu.project/1',
+    };
+    const removed: ProjectSchemaVersionEntry = {
+      id: 'kaiwu.project/-1', status: 'removed', schemaFile: 'project.schema.json',
+      since: '2025-01-01', replacement: 'kaiwu.project/1',
+    };
+    const entries = [...PROJECT_SCHEMA_VERSIONS, deprecated, removed];
+    const dep = negotiateProjectSchema('kaiwu.project/0', entries);
+    assert.equal(dep.kind, 'deprecated');
+    if (dep.kind === 'deprecated') assert.equal(dep.diagnostic.severity, 'warning');
+    const rm = negotiateProjectSchema('kaiwu.project/-1', entries);
+    assert.equal(rm.kind, 'unsupported');
+    if (rm.kind === 'unsupported') assert.match(rm.diagnostic.message, /停止支持/);
+    assert.deepEqual(supportedProjectSchemas(entries), ['kaiwu.project/1', 'kaiwu.project/0']);
+  });
+
+  it('分为两个版本的校验器：current 与 deprecated 各用自己 schemaFile，未随包提供则显式报错', () => {
+    const current = PROJECT_SCHEMA_VERSIONS.find((e) => e.status === 'current');
+    assert.equal(current?.schemaFile, 'project.schema.json');
+    // 注册表登记了未随包的 Schema 时，取校验器必须显式报错，不能静默回退到 current
+    assert.throws(() => validatorForProjectSchema('project.schema.9.json'), /未随包提供/);
+    // 同一文件名重复取校验器使用缓存实例（多版本不会重复编译）
+    assert.equal(validatorForProjectSchema('project.schema.json'), validatorForProjectSchema('project.schema.json'));
+  });
+
+  it('分派后语义不变：合法 fixtures 全通过、非法 fixtures 全拒绝', () => {
+    for (const file of ['project-minimal', 'project-multilingual', 'project-web-app-layout']) {
+      const manifest = readContractFixture(REPO, `platform/public/contracts/project-model/fixtures/valid/${file}.json`);
+      assert.equal(validateProjectManifest(manifest).ok, true, file);
+    }
+    for (const file of ['project-missing-id', 'project-invalid-kind', 'project-unknown-property', 'project-invalid-source-policy']) {
+      const manifest = readContractFixture(REPO, `platform/public/contracts/project-model/fixtures/invalid/${file}.json`);
+      const result = validateProjectManifest(manifest);
+      assert.equal(result.ok, false, file);
+      assert.ok(result.diagnostics.every((d) => d.code === 'INVALID_SCHEMA' || (d.code ?? '').startsWith('SCHEMA_VERSION_')), file);
     }
   });
 });
