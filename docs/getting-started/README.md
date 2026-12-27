@@ -63,4 +63,4 @@ node kaiwu.ts workspace status --json
 
 - 每个项目拥有自己的 `kaiwu.project.json` 与独立 Git 仓库；`--json` 输出稳定的 `kaiwu.cli-result/1` 结果对象，适合 AI Agent 调用。
 - 移动项目后执行 `workspace relocate <memberId> <newPath>` 恢复识别；`workspace remove <memberId>` 只移除登记，不删除磁盘项目。
-- 完整命令、异常行为与设计见[专项：Kaiwu 工作区与独立项目管理架构](../../platform/governance/architecture/仓库目录与模块职责.md)；既有开发工作区助手见 [`tooling/workspace/`](../../tooling/workspace/README.md)。
+- 完整命令、异常行为与设计见 [仓库目录与模块职责](../../platform/governance/architecture/仓库目录与模块职责.md)；既有开发工作区助手见 [`tooling/workspace/`](../../tooling/workspace/README.md)。
