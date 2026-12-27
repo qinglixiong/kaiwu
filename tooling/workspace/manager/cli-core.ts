@@ -133,7 +133,8 @@ function usage(): string {
   return [
     'Kaiwu 工作区与独立项目管理 CLI',
     '',
-    '用法：node tooling/workspace/manager/cli.ts <command> [args] [--json] [--dry-run] [--workspace <path>]',
+    '用法：kaiwu <command> [args] [--json] [--dry-run] [--workspace <path>]',
+    '     （平台仓库内等价入口：node kaiwu.ts workspace|project ...）',
     '',
     '工作区：',
     '  workspace init [dir] [--name <name>]              初始化空工作区（默认当前目录），创建 .kaiwu/ 与 projects/',

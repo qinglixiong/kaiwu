@@ -12,7 +12,6 @@ import {
   pathEntryExists,
   realpathOrUndefined,
   relativePosix,
-  resolvePlatformRepoRoot,
   slugify,
   validateSlug,
 } from './paths.ts';
@@ -159,8 +158,9 @@ async function preflightNewTarget(
   const ancestorStat = await fs.stat(realAncestor).catch(() => undefined);
   if (!ancestorStat?.isDirectory()) throw failure('PROJECT_PARENT_NOT_DIRECTORY', `目标路径的上级不是目录：${ancestor}`);
   const projected = path.join(realAncestor, path.relative(ancestor, target));
-  const platformRoot = realpathOrUndefined(resolvePlatformRepoRoot());
-  if (platformRoot && (isWithin(resolvePlatformRepoRoot(), target) || isWithin(platformRoot, projected))) {
+  const platformRootPath = managerPorts().host.platformRepoRoot();
+  const platformRoot = platformRootPath === undefined ? undefined : realpathOrUndefined(platformRootPath);
+  if (platformRoot && platformRootPath && (isWithin(platformRootPath, target) || isWithin(platformRoot, projected))) {
     throw failure('PROJECT_INSIDE_PLATFORM_REPO', `独立项目不能创建在 Kaiwu 平台仓库内：${target}`);
   }
   if (workspace !== undefined) {
@@ -335,7 +335,8 @@ export async function initManagedProject(options: InitProjectOptions): Promise<P
   const workspace = await optionalWorkspace(options.workspace, cwd);
   const git = options.git !== false;
 
-  const platformRoot = realpathOrUndefined(resolvePlatformRepoRoot());
+  const platformRootPath = managerPorts().host.platformRepoRoot();
+  const platformRoot = platformRootPath === undefined ? undefined : realpathOrUndefined(platformRootPath);
   if (platformRoot && isWithin(platformRoot, target)) {
     throw failure('PROJECT_INSIDE_PLATFORM_REPO', `独立项目不能初始化在 Kaiwu 平台仓库内：${target}`);
   }

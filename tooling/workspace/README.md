@@ -18,6 +18,20 @@ node tooling/workspace/manager/cli.ts workspace discover . --json
 - 不覆盖已有目录、不删除磁盘项目、不修改 Git 远端、不提交/推送。
 - 本目录的旧 `workspace.config.json`（`kaiwu.workspace-config/1`）与 `workspace.ts` 继续可用，不被自动迁移或双写。
 
+## 独立分发（发布包）
+
+`manager/` 与发布包共用同一份用例与命令契约，只替换资源与宿主适配器：
+
+```bash
+node tooling/workspace/manager/publish/build.ts --out /tmp/kaiwu-cli-pkg   # 构建（只写 --out）
+cd /tmp/kaiwu-cli-pkg && npm pack                                          # 打包
+```
+
+- 产物：`lib/`（编译闭包 + 随包 JSON 资源）、`resources/`（`templates/`、`platform/profiles/` 按仓库相对路径镜像，`manifest.json` 逐文件 sha256）、`package.json`（`files` 白名单、`bin: kaiwu`）。
+- 构建期门禁：相对导入必须闭合在包内、产物不含构建机绝对路径、开发态适配器不进包、资源摘要可重算。
+- 发布包不读 cwd、不猜仓库根、不读环境变量；宿主身份为 undefined（安装目录不冒充平台仓库）。
+- 验收：`node --test tooling/workspace/tests/cli-package.test.ts`（含仓库外 `npm install` 后 init/create/status 冒烟）。npm 实际发布与包名所有权属单独授权。
+
 ## 配置契约
 
 `workspace.config.json` 符合 `workspace.config.schema.json`（`schema: kaiwu.workspace-config/1`）；公开模板见 `workspace.config.example.json`（不含私有仓库地址与凭证，真实配置放本地或私有位置）。每条登记含 `id`、`kind`（`platform|product`）、`path`（相对配置文件目录或绝对路径，须指向已有独立 Git checkout）、可选 `start`（按空白拆分为 argv，不经 shell 解释）与 `description`。

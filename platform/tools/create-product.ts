@@ -13,16 +13,49 @@ import { profileKinds, profileRegistry, type TemplateProfile } from './profile-r
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '../..');
-const templateProfilesRoot = path.join(repoRoot, 'templates');
-const gateAssetsRoot = path.join(templateProfilesRoot, 'standalone', 'assets', 'project-gate');
-const controlPlaneAssetsRoot = path.join(templateProfilesRoot, 'standalone', 'assets', 'ai-dev-control-plane');
-const CONTROL_PLANE_ASSET = 'ai-dev-control-plane';
-const CONTROL_PLANE_REGISTRY_FILE = 'authority-registry.json';
 const textExtensions = new Set(['.md', '.tpl', '.json', '.ts', '.mjs', '.html', '.css', '.yml', '.yaml', '.txt']);
 
+/**
+ * 资源根：默认取仓库 checkout（本文件位置上溯两级）；发布包由适配器显式注入包内只读资源目录。
+ * 资源目录按仓库相对路径镜像（`templates/` 与 `platform/profiles/`），生成逻辑本身不复制。
+ */
+export interface TemplateResourceSource {
+  /** 资源根：`templates/` 与 `platform/profiles/` 均相对它解析。 */
+  readonly root: string;
+  /** 覆盖 Profile 定义目录；默认 `<root>/platform/profiles`。 */
+  readonly profilesRoot?: string;
+}
+
+interface GeneratorRoots {
+  readonly repoRoot: string;
+  readonly profilesRoot: string;
+  readonly gateAssetsRoot: string;
+  readonly controlPlaneAssetsRoot: string;
+}
+
+function generatorRoots(source?: TemplateResourceSource): GeneratorRoots {
+  const root = source?.root ?? repoRoot;
+  const templateProfilesRoot = path.join(root, 'templates');
+  return {
+    repoRoot: root,
+    profilesRoot: source?.profilesRoot ?? path.join(root, 'platform', 'profiles'),
+    gateAssetsRoot: path.join(templateProfilesRoot, 'standalone', 'assets', 'project-gate'),
+    controlPlaneAssetsRoot: path.join(templateProfilesRoot, 'standalone', 'assets', 'ai-dev-control-plane'),
+  };
+}
+
+const CONTROL_PLANE_ASSET = 'ai-dev-control-plane';
+const CONTROL_PLANE_REGISTRY_FILE = 'authority-registry.json';
+
 /** Profile 内容只存在于 platform/profiles/<id>/profile.json；本工具只消费运行时注册表。 */
-function registry() {
-  return profileRegistry();
+function registry(source?: TemplateResourceSource) {
+  if (source === undefined) return profileRegistry();
+  const profilesRoot = source.profilesRoot ?? path.join(source.root, 'platform', 'profiles');
+  return profileRegistry({ repoRoot: source.root, profilesRoot });
+}
+
+function kindsOf(source?: TemplateResourceSource): readonly string[] {
+  return Object.keys(registry(source).kindToProfile).sort();
 }
 
 export interface ProductProfileInfo {
@@ -33,8 +66,8 @@ export interface ProductProfileInfo {
 }
 
 /** Public catalog for CLIs and help text; templates remain owned by this generator. */
-export function listProductProfiles(): readonly ProductProfileInfo[] {
-  const { kindToProfile, profiles } = registry();
+export function listProductProfiles(source?: TemplateResourceSource): readonly ProductProfileInfo[] {
+  const { kindToProfile, profiles } = registry(source);
   return Object.keys(kindToProfile).sort().map((kind) => {
     const profile = profiles[kindToProfile[kind] as string] as TemplateProfile;
     return {
@@ -46,7 +79,7 @@ export function listProductProfiles(): readonly ProductProfileInfo[] {
   });
 }
 
-function usage(): void {
+function usage(source?: TemplateResourceSource): void {
   console.log([
     'Kaiwu independent product generator',
     '',
@@ -54,7 +87,7 @@ function usage(): void {
     '',
     'Options:',
     '  --kind <profile>        Template profile (default: node-service)',
-    `                          可选：${profileKinds().join(' / ')}`,
+    `                          可选：${kindsOf(source).join(' / ')}`,
     '  --git-init              Initialize a local Git repository; does not set remote or push',
     '  --dry-run               Print planned files without writing',
     '',
@@ -125,7 +158,7 @@ function parseArgs(argv: string[]): ProductOptions {
   return options;
 }
 
-function validateOptions(options: ProductOptions): asserts options is ValidatedProductOptions {
+function validateOptions(options: ProductOptions, source?: TemplateResourceSource): asserts options is ValidatedProductOptions {
   if (options.help) return;
   const id = options.id ?? '';
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) || id.length < 2 || id.length > 40) {
@@ -135,8 +168,8 @@ function validateOptions(options: ProductOptions): asserts options is ValidatedP
     throw new Error('--title 必须是非空可读文本，不能包含控制字符');
   }
   if (typeof options.out !== 'string' || !options.out.trim()) throw new Error('--out 必填');
-  if (!Object.prototype.hasOwnProperty.call(registry().kindToProfile, options.kind)) {
-    throw new Error(`不支持的 --kind ${options.kind}；可选 profile：${profileKinds().join(' / ')}`);
+  if (!Object.prototype.hasOwnProperty.call(registry(source).kindToProfile, options.kind)) {
+    throw new Error(`不支持的 --kind ${options.kind}；可选 profile：${kindsOf(source).join(' / ')}`);
   }
 }
 
@@ -201,7 +234,7 @@ function resolveProjectId(requested: string | undefined): string {
   return requested;
 }
 
-export async function createProduct(input: CreateProductInput): Promise<CreateProductResult> {
+export async function createProduct(input: CreateProductInput, source?: TemplateResourceSource): Promise<CreateProductResult> {
   const options: ValidatedProductOptions = {
     kind: input.kind ?? 'node-service',
     gitInit: input.gitInit ?? false,
@@ -210,14 +243,15 @@ export async function createProduct(input: CreateProductInput): Promise<CreatePr
     title: input.title,
     out: input.out,
   };
-  validateOptions(options);
-  const { kindToProfile, profiles } = registry();
+  validateOptions(options, source);
+  const roots = generatorRoots(source);
+  const { kindToProfile, profiles } = registry(source);
   const profileName = kindToProfile[options.kind];
   const profile = profileName ? profiles[profileName] : undefined;
   if (!profile) throw new Error('未找到模板 profile：' + options.kind);
   const projectId = resolveProjectId(input.projectId);
-  const gateVersion = (JSON.parse(await readFile(path.join(gateAssetsRoot, 'version.json'), 'utf8')) as { version: string }).version;
-  const controlPlaneVersion = (JSON.parse(await readFile(path.join(controlPlaneAssetsRoot, 'version.json'), 'utf8')) as { version: string }).version;
+  const gateVersion = (JSON.parse(await readFile(path.join(roots.gateAssetsRoot, 'version.json'), 'utf8')) as { version: string }).version;
+  const controlPlaneVersion = (JSON.parse(await readFile(path.join(roots.controlPlaneAssetsRoot, 'version.json'), 'utf8')) as { version: string }).version;
   // 项目声明只有一个事实源：模板中的 S03 声明（kaiwu.project.json.tpl）由生成器渲染后原样落盘。
   const renderedManifest = renderText(
     await readFile(path.join(profile.root, PROJECT_MANIFEST_TEMPLATE), 'utf8'),
@@ -229,7 +263,7 @@ export async function createProduct(input: CreateProductInput): Promise<CreatePr
   );
   // 产品根主题权威登记表：由控制面资产模板渲染，归产品所有（资产升级不覆盖）。
   const renderedRegistry = renderText(
-    await readFile(path.join(controlPlaneAssetsRoot, 'registry.template.json'), 'utf8'),
+    await readFile(path.join(roots.controlPlaneAssetsRoot, 'registry.template.json'), 'utf8'),
     options,
     CONTROL_PLANE_REGISTRY_FILE,
     gateVersion,
@@ -241,7 +275,7 @@ export async function createProduct(input: CreateProductInput): Promise<CreatePr
   const identity = manifest.projectId;
   if (identity !== projectId) throw new Error('模板项目声明 projectId 未按生成身份渲染：' + String(identity));
   const requestedOut = path.resolve(process.cwd(), options.out);
-  if (isInside(repoRoot, requestedOut)) throw new Error('独立产品输出路径不能位于 Kaiwu 平台仓库内');
+  if (isInside(roots.repoRoot, requestedOut)) throw new Error('独立产品输出路径不能位于 Kaiwu 平台仓库内');
   try {
     await lstat(requestedOut);
     throw new Error('输出目录已存在，拒绝覆盖：' + requestedOut);
@@ -258,7 +292,7 @@ export async function createProduct(input: CreateProductInput): Promise<CreatePr
   const baseName = path.basename(requestedOut);
   if (!baseName || baseName === '.' || baseName === '..') throw new Error('--out 必须指向一个新目录路径');
   const output = path.join(realParent, baseName);
-  const realRepo = await realpath(repoRoot);
+  const realRepo = await realpath(roots.repoRoot);
   if (isInside(realRepo, output)) throw new Error('输出路径经符号链接解析后落在平台仓库内，拒绝写入');
   try {
     await lstat(output);
@@ -267,9 +301,9 @@ export async function createProduct(input: CreateProductInput): Promise<CreatePr
     if (!hasErrorCode(error, 'ENOENT')) throw error;
   }
   const templateFiles = (await walkTemplate(profile.root)).filter((file) => path.basename(file.relative) !== PROJECT_MANIFEST_TEMPLATE);
-  const gateFiles = profile.includeGate ? await walkTemplate(gateAssetsRoot, path.join('assets', 'project-gate')) : [];
+  const gateFiles = profile.includeGate ? await walkTemplate(roots.gateAssetsRoot, path.join('assets', 'project-gate')) : [];
   // includeGate=false 的 profile（node-service）模板根本身就包含 assets/ 副本，不重复注入。
-  const controlPlaneFiles = profile.includeGate ? await walkTemplate(controlPlaneAssetsRoot, path.join('assets', CONTROL_PLANE_ASSET)) : [];
+  const controlPlaneFiles = profile.includeGate ? await walkTemplate(roots.controlPlaneAssetsRoot, path.join('assets', CONTROL_PLANE_ASSET)) : [];
   const sourceFiles = [...templateFiles, ...gateFiles, ...controlPlaneFiles];
   const planned = [...sourceFiles.map((file) => outputRelativePath(file.relative)), PROJECT_MANIFEST_FILE, CONTROL_PLANE_REGISTRY_FILE];
   const manifestPath = path.join(output, PROJECT_MANIFEST_FILE);

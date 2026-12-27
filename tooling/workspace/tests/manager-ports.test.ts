@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { installPlatformPorts } from '../manager/adapters/platform.ts';
-import { setManagerPorts } from '../manager/ports/index.ts';
+import { managerPorts, setManagerPorts } from '../manager/ports/index.ts';
 import type { ManagerPorts, ProjectContractPort } from '../manager/ports/index.ts';
 import { createManagedProject, templateCatalog } from '../manager/project.ts';
 import { generateUuidV7 } from '../../../platform/public/contracts/project-model/src/index.ts';
@@ -67,6 +67,9 @@ test('createManagedProject 通过注入的 TemplateCatalog / ProjectContract 端
         };
       },
     },
+    host: {
+      platformRepoRoot: () => undefined,
+    },
   };
   setManagerPorts(ports);
   try {
@@ -88,5 +91,55 @@ test('createManagedProject 通过注入的 TemplateCatalog / ProjectContract 端
   } finally {
     setManagerPorts(undefined);
     await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('宿主身份由端口提供：开发适配器拒绝把项目建在平台仓库内，发布态不冒充仓库身份', async () => {
+  const managerDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../manager');
+  const repoRoot = path.resolve(managerDir, '../../..');
+
+  installPlatformPorts();
+  try {
+    assert.equal(typeof managerPorts().host.platformRepoRoot(), 'string');
+    await assert.rejects(
+      createManagedProject({ name: 'inside-demo', path: path.join(repoRoot, 'inside-demo'), git: false }),
+      (error: unknown) => (error as { code?: string }).code === 'PROJECT_INSIDE_PLATFORM_REPO',
+    );
+  } finally {
+    setManagerPorts(undefined);
+  }
+
+  const FIXED_ID = generateUuidV7();
+  setManagerPorts({
+    projectContract: {
+      generateUuidV7: () => FIXED_ID,
+      loadProjectManifest: async () => { throw new Error('unused'); },
+      validateProjectManifest: () => { throw new Error('unused'); },
+      parseWorkspaceManifest: () => { throw new Error('unused'); },
+      validateWorkspaceManifest: () => { throw new Error('unused'); },
+      analyzeWorkspaceManifest: () => { throw new Error('unused'); },
+    },
+    templateCatalog: {
+      listProfiles: () => [{ kind: 'fake-kind', templateId: 'fake-template', templateVersion: '9.9.9', projectKind: 'other' }],
+      createProduct: async (input) => ({
+        output: input.out,
+        files: ['README.md'],
+        dryRun: true,
+        templateId: 'fake-template',
+        templateVersion: '9.9.9',
+        kind: 'fake-kind',
+        projectId: input.projectId ?? FIXED_ID,
+        manifestPath: path.join(input.out, 'kaiwu.project.json'),
+      }),
+    },
+    host: { platformRepoRoot: () => undefined },
+  });
+  const outsideRoot = realpathSync(await mkdtemp(path.join(tmpdir(), 'kaiwu-ports-host-')));
+  try {
+    const result = await createManagedProject({ name: 'outside-demo', path: 'outside-demo', template: 'fake-kind', git: false, dryRun: true, cwd: outsideRoot });
+    assert.equal(result.projectId, FIXED_ID);
+  } finally {
+    setManagerPorts(undefined);
+    await rm(outsideRoot, { recursive: true, force: true });
   }
 });
