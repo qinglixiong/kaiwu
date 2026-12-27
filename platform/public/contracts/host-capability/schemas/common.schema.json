@@ -79,6 +79,31 @@
         ],
         "type": "object"
       }
+    },
+    "unmeasuredBasisRule": {
+      "description": "basis: \"unmeasured\" is the explicit spelling of state: \"unmeasured\" and is never allowed on any other state.",
+      "if": {
+        "properties": {
+          "basis": {
+            "const": "unmeasured"
+          }
+        },
+        "required": [
+          "basis"
+        ],
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "state": {
+            "const": "unmeasured"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "type": "object"
+      }
     }
   }
 }
