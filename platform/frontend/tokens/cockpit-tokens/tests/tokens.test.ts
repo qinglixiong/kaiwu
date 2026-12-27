@@ -43,4 +43,20 @@ describe('cockpit-tokens 契约', () => {
     assert.ok(!/\.button\b/.test(base));
     assert.ok(!/\.toast\b/.test(base));
   });
+
+  it('暗色块必须覆盖全部颜色语义变量（否则暗色下会漏出浅色值）', () => {
+    const css = fs.readFileSync(path.resolve(PKG, 'appearance/tokens.css'), 'utf8');
+    const blockOf = (selector: string): string => {
+      const m = css.match(new RegExp(selector.replace(/[[\]'=]/g, '\\$&') + '\\s*\\{([\\s\\S]*?)\\n\\}'));
+      return m?.[1] ?? '';
+    };
+    const light = blockOf(':root');
+    const dark = blockOf("[data-theme='cockpit-dark']");
+    assert.ok(light.length > 0 && dark.length > 0, '缺明/暗变量块');
+    // 只校验"浅色给的是字面色值"的变量：由 var() 组合出的变量（如焦点环）随底层变量自动翻转
+    const literal = new Map([...light.matchAll(/(--kw-s-color-[a-z0-9-]+)\s*:\s*([^;]+);/g)].flatMap((m) => (m[1] && m[2] ? [[m[1], m[2].trim()] as [string, string]] : [])));
+    const darkNames = new Set([...dark.matchAll(/(--kw-s-color-[a-z0-9-]+)\s*:/g)].flatMap((m) => (m[1] ? [m[1]] : [])));
+    const missing = [...literal].filter(([name, value]) => !value.includes('var(') && !darkNames.has(name)).map(([name]) => name);
+    assert.deepEqual(missing.sort(), [], '暗色块缺少颜色语义变量覆盖');
+  });
 });

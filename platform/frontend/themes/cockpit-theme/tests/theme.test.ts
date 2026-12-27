@@ -34,4 +34,10 @@ describe('cockpit-theme 契约', () => {
     assert.ok(!/--kw-s-radius-/.test(css), '圆角属于几何，主题不得覆盖');
     assert.ok(!/--kw-s-size-control-/.test(css), '控件高属于几何，主题不得覆盖');
   });
+
+  it('不得出现自引用变量（--x: var(--x) 会让变量失效为空）', () => {
+    const css = fs.readFileSync(path.resolve(PKG, 'appearance/theme.css'), 'utf8');
+    const selfRef = [...css.matchAll(/(--[a-z0-9-]+)\s*:\s*var\(\1\)/g)].flatMap((m) => (m[1] ? [m[1]] : []));
+    assert.deepEqual(selfRef, [], '存在自引用变量');
+  });
 });
