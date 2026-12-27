@@ -112,6 +112,11 @@ test('embedded Studio server renders dashboard, capabilities, draft approval and
 
       const draft = await (await fetch(base + draftLocation)).text();
       assert.match(draft, /显式批准并创建项目/);
+      assert.match(draft, /分步推演/);
+      assert.match(draft, /第 1 步/);
+      assert.match(draft, /未开工/);
+      assert.match(draft, /待验收/);
+      assert.match(draft, /Studio 基线模板切片/);
       assert.doesNotMatch(draft, /approved-decision \/ approved/);
 
       const approved = await fetch(base + '/drafts/http-blog/approve', {

@@ -363,6 +363,35 @@ export function buildBaselinePlan(requirement: string, template: string, context
   };
 }
 
+/** 分步推演的只读投影：里程碑与 project-context 的 task-<id> / acc-<id> 条目按契约状态对齐，界面不自行推断。 */
+export interface StudioMilestoneProgress {
+  step: number;
+  total: number;
+  id: string;
+  title: string;
+  slice: string;
+  acceptance: string;
+  taskStatus: 'completed' | 'open' | 'missing';
+  acceptanceStatus: 'passed' | 'failed' | 'pending' | 'missing';
+}
+
+export function studioMilestoneProgress(plan: StudioPlan, context?: StudioContext): StudioMilestoneProgress[] {
+  return plan.milestones.map((milestone, index) => {
+    const task = context?.entries.find((entry) => entry.id === `task-${milestone.id}`);
+    const acceptance = context?.acceptance.find((item) => item.id === `acc-${milestone.id}`);
+    return {
+      step: index + 1,
+      total: plan.milestones.length,
+      id: milestone.id,
+      title: milestone.title,
+      slice: milestone.slice,
+      acceptance: milestone.acceptance,
+      taskStatus: task === undefined ? 'missing' : task.status === 'completed' ? 'completed' : 'open',
+      acceptanceStatus: acceptance === undefined ? 'missing' : acceptance.status,
+    };
+  });
+}
+
 function withPlanTracking(context: StudioContext, plan: StudioPlan): StudioContext {
   const next = structuredClone(context);
   for (const milestone of plan.milestones) {

@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { loadAppContext } from '../../app/context.ts';
 import { appRegistry, bottomStatus, defaultRouteId, railNavItems, renderOverlay, renderRoute } from '../../app/registry.ts';
 import { createAppServer } from '../../app/server.ts';
-import { approveStudioEntries, createStudioProject, planStudioContext } from '../../studio/core.ts';
+import { approveStudioEntries, createStudioDraft, createStudioProject, draftPath, planStudioContext, writeStudioDraft, type StudioPlan } from '../../studio/core.ts';
 import { installPlatformPorts } from '../../../tooling/workspace/manager/adapters/platform.ts';
 import { initializeWorkspace } from '../../../tooling/workspace/manager/workspace.ts';
 
@@ -224,6 +224,52 @@ test('统一应用 Studio：从需求生成带技术规划的草稿，显式批�
     } finally {
       await new Promise<void>((resolve) => handle.server.close(() => resolve()));
     }
+  });
+});
+
+test('统一应用 Studio 分步推演：按里程碑顺序展示切片、验收与任务/验收状态', async () => {
+  await withTemp(async (dir) => {
+    const workspace = await initializeWorkspace({ dir: path.join(dir, 'ws'), name: 'Studio Steps WS', cwd: dir });
+    const plan: StudioPlan = {
+      schema: 'kaiwu.studio-plan/1',
+      source: 'ai',
+      summary: '按文章站需求定制的三步规划。',
+      targetUsers: ['内容作者'],
+      coreScenarios: ['发布文章', '检索文章'],
+      inScope: ['文章发布与检索'],
+      outOfScope: ['账号体系'],
+      modules: [
+        { id: 'catalog', name: '文章目录', responsibility: '维护文章索引。', directory: 'src/modules/catalog', entrypoint: 'src/modules/catalog/index.ts' },
+        { id: 'search', name: '检索', responsibility: '提供关键词检索。', directory: 'src/modules/search', entrypoint: 'src/modules/search/index.ts' },
+      ],
+      directories: [{ path: 'tests', purpose: '行为与回归测试。' }],
+      dataAndContracts: ['首期使用项目内本地数据模型。'],
+      verification: ['npm test'],
+      milestones: [
+        { id: 'slice-1', title: '数据骨架', slice: '建立文章模型与本地存取。', acceptance: 'npm test 通过文章模型用例。' },
+        { id: 'slice-2', title: '检索切片', slice: '实现关键词检索模块。', acceptance: '检索模块用例全部通过。' },
+        { id: 'slice-3', title: '联调验收', slice: '串联发布与检索。', acceptance: '端到端用例通过且无回归。' },
+      ],
+    };
+    const draft = createStudioDraft('做一个带检索的文章站', { name: 'steps-demo', plan });
+    const firstTask = draft.context.entries.find((entry) => entry.id === 'task-slice-1');
+    assert.ok(firstTask);
+    firstTask.status = 'completed';
+    writeStudioDraft(draftPath(workspace.rootPath, draft.name), draft);
+
+    const ctx = await loadAppContext({ workspace: workspace.rootPath, cwd: dir });
+    const page = renderRoute(ctx, 'studio.start', { draft: 'steps-demo' });
+    assert.match(page.html, /分步推演/);
+    assert.match(page.html, /共 3 步/);
+    assert.match(page.html, /已完成 1 步/);
+    assert.match(page.html, /AI 技术主控定制/);
+    assert.match(page.html, /第 1 步/);
+    assert.match(page.html, /第 3 步/);
+    assert.ok(page.html.indexOf('第 1 步') < page.html.indexOf('第 3 步'), '里程碑应按规划顺序展示');
+    assert.match(page.html, /建立文章模型与本地存取。/, '应展示交付切片原文');
+    assert.match(page.html, /端到端用例通过且无回归。/, '应展示验收条件原文');
+    assert.match(page.html, /未开工/, '未完成里程碑应标未开工');
+    assert.match(page.html, /待验收/);
   });
 });
 

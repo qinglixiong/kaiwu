@@ -1,4 +1,4 @@
-import { planFromManifest, type StudioContext, type StudioDraft, type StudioPlan, type StudioProject } from './core.ts';
+import { planFromManifest, studioMilestoneProgress, type StudioContext, type StudioDraft, type StudioPlan, type StudioProject, type StudioMilestoneProgress } from './core.ts';
 
 export function escapeHtml(value: unknown): string {
   return String(value)
@@ -143,7 +143,14 @@ function entryBadge(entry: { kind: string; status: string }): string {
   return `<span class="badge ${cls}">${escapeHtml(entry.kind)} / ${escapeHtml(entry.status)}</span>`;
 }
 
-function renderPlanSection(plan: StudioPlan): string {
+function stepBadges(step: StudioMilestoneProgress): string {
+  const task = step.taskStatus === 'completed' ? '<span class="badge approved">已完成</span>' : step.taskStatus === 'open' ? '<span class="badge open">未开工</span>' : '<span class="badge unknown">未登记任务</span>';
+  const acceptance = step.acceptanceStatus === 'passed' ? '<span class="badge approved">验收通过</span>' : step.acceptanceStatus === 'failed' ? '<span class="badge unknown">验收未通过</span>' : step.acceptanceStatus === 'pending' ? '<span class="badge open">待验收</span>' : '<span class="badge unknown">未登记验收</span>';
+  return task + ' ' + acceptance;
+}
+
+function renderPlanSection(plan: StudioPlan, context?: StudioContext): string {
+  const steps = studioMilestoneProgress(plan, context);
   const list = (items: readonly string[]): string => `<ul style="margin:6px 0 0;padding-left:18px">${items.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>`;
   return `<div class="card">
     <div class="section-head" style="margin-bottom:8px"><div><p class="eyebrow" style="margin-bottom:4px">技术规划 · AI 技术主控维护</p><h3>${escapeHtml(plan.summary)}</h3></div><span class="badge approved">${escapeHtml(plan.source)}</span></div>
@@ -153,7 +160,7 @@ function renderPlanSection(plan: StudioPlan): string {
     </div>
     <div class="grid grid-2" style="margin-top:14px">
       <div><h3>数据与契约约束</h3>${list(plan.dataAndContracts)}<h3 style="margin-top:12px">验证命令</h3>${list(plan.verification)}</div>
-      <div><h3>里程碑与切片</h3>${plan.milestones.map((item) => `<div class="entry"><div class="entry-body"><div class="entry-title"><span class="tag">${escapeHtml(item.id)}</span><strong>${escapeHtml(item.title)}</strong></div><div>${escapeHtml(item.slice)}</div><div class="meta">验收：${escapeHtml(item.acceptance)}</div></div></div>`).join('')}</div>
+      <div><h3>分步推演</h3><p class="meta">按里程碑顺序推进；状态取自 project-context 的 task-&lt;id&gt; / acc-&lt;id&gt;。</p><table style="margin-top:8px"><thead><tr><th>步骤</th><th>里程碑与切片</th><th>验收条件</th><th>状态</th></tr></thead><tbody>${steps.map((step) => `<tr><td><strong>第 ${step.step} 步</strong><div class="meta">共 ${step.total} 步</div></td><td><strong>${escapeHtml(step.id)}</strong><div>${escapeHtml(step.title)}</div><div class="meta">${escapeHtml(step.slice)}</div></td><td>${escapeHtml(step.acceptance)}</td><td>${stepBadges(step)}</td></tr>`).join('')}</tbody></table><p class="meta">规划来源：${escapeHtml(plan.source === 'ai' ? 'AI 技术主控定制' : 'Studio 基线模板切片')}${plan.source === 'baseline' ? '（尚未按本需求定制）' : ''}</p></div>
     </div>
   </div>`;
 }
@@ -167,7 +174,7 @@ export function renderDraft(name: string, draft: StudioDraft, templates: Readonl
     <section class="hero"><p class="eyebrow">草稿 · 规划待确认</p><h1>${escapeHtml(context.intent)}</h1><p class="lead">先确认产品决策，再按技术规划创建独立项目；技术方案由 AI 技术主控维护，不需要你选择目录或框架。</p></section>
     ${error ? `<div class="notice warn">${escapeHtml(error)}</div>` : ''}
     <section class="section"><div class="section-head"><div><p class="eyebrow">第一步 · 查看规划</p><h2>产品与技术方案</h2></div><span class="meta">模板：${escapeHtml(draft.template)} · 模块 ${draft.plan.modules.length} 个</span></div>
-      ${renderPlanSection(draft.plan)}
+      ${renderPlanSection(draft.plan, draft.context)}
     </section>
     <div class="grid grid-2" style="align-items:start;margin-top:24px">
       <div class="card">
@@ -198,7 +205,7 @@ export function renderProject(project: StudioProject, previewAvailable: boolean,
       <div class="row" style="margin-top:16px;max-width:620px"><a class="btn secondary small" href="/">返回项目</a>${previewAvailable ? `<a class="btn small" href="/preview/${encodeURIComponent(project.memberId)}/" target="_blank" rel="noreferrer">打开项目预览</a>` : ''}</div>
     </section>
     ${error ? `<div class="notice warn">${escapeHtml(error)}</div>` : ''}
-    ${plan ? `<section class="section"><div class="section-head"><div><p class="eyebrow">已落盘规划</p><h2>项目结构</h2></div><span class="meta">模块 ${project.manifest.modules.length} 个 · 里程碑 ${plan.milestones.length} 个</span></div>${renderPlanSection(plan)}</section>` : '<div class="notice">这个项目由旧版流程创建，尚无 Studio 技术规划；建议补充规划后再改模块结构。</div>'}
+    ${plan ? `<section class="section"><div class="section-head"><div><p class="eyebrow">已落盘规划</p><h2>项目结构</h2></div><span class="meta">模块 ${project.manifest.modules.length} 个 · 里程碑 ${plan.milestones.length} 个</span></div>${renderPlanSection(plan, context)}</section>` : '<div class="notice">这个项目由旧版流程创建，尚无 Studio 技术规划；建议补充规划后再改模块结构。</div>'}
     <div class="grid grid-2" style="align-items:start">
       <div class="card">
         <h3>工程身份</h3>

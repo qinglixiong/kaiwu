@@ -1,18 +1,52 @@
 /** Studio 模块入口（第三层）：在统一应用内完成需求 → 规划 → 显式批准 → 按方案创建独立项目。 */
 import { badge, emptyState, esc, pageHead } from '../../app/html.ts';
 import type { AppContext, KaiwuModule, ModulePageResult } from '../../app/types.ts';
-import { draftPath, readStudioDraft, type StudioPlan } from '../../studio/core.ts';
+import { draftPath, readStudioDraft, studioMilestoneProgress, type StudioContext, type StudioPlan, type StudioMilestoneProgress } from '../../studio/core.ts';
 
 function entryBadge(entry: { kind: string; status: string }): string {
   const tone = entry.kind === 'approved-decision' ? 'ok' : entry.kind === 'unknown' ? 'warn' : 'neutral';
   return badge(`${entry.kind} / ${entry.status}`, tone);
 }
 
-function renderPlan(plan: StudioPlan): string {
+function taskBadge(step: StudioMilestoneProgress): string {
+  if (step.taskStatus === 'completed') return badge('已完成', 'ok');
+  if (step.taskStatus === 'open') return badge('未开工');
+  return badge('未登记任务', 'warn');
+}
+
+function acceptanceBadge(step: StudioMilestoneProgress): string {
+  if (step.acceptanceStatus === 'passed') return badge('验收通过', 'ok');
+  if (step.acceptanceStatus === 'failed') return badge('验收未通过', 'danger');
+  if (step.acceptanceStatus === 'pending') return badge('待验收');
+  return badge('未登记验收', 'warn');
+}
+
+function renderSteps(context: StudioContext, plan: StudioPlan): string {
+  const steps = studioMilestoneProgress(plan, context);
+  const done = steps.filter((step) => step.taskStatus === 'completed').length;
+  const rows = steps
+    .map((step) => `<tr>
+      <td><strong>第 ${step.step} 步</strong><div class="kw-muted">共 ${step.total} 步</div></td>
+      <td><strong>${esc(step.id)}</strong><div class="kw-muted">${esc(step.title)}</div></td>
+      <td>${esc(step.slice)}</td>
+      <td>${esc(step.acceptance)}</td>
+      <td>${taskBadge(step)}${acceptanceBadge(step)}</td>
+    </tr>`)
+    .join('');
+  const source = plan.source === 'ai' ? badge('AI 技术主控定制', 'ok') : badge('基线模板切片', 'warn');
+  const gap = plan.source === 'baseline'
+    ? '<p class="kw-muted">这些切片由 Studio 基线生成器按需求模板产出，还不是针对本需求的定制推演；换成 AI 技术主控定制的规划（source=ai）后会逐条贴合本需求。</p>'
+    : '<p class="kw-muted">这些切片来自 AI 技术主控维护的定制规划。</p>';
+  return `<div class="kw-inline"><h3>分步推演</h3>${badge(`共 ${steps.length} 步`)}${badge(`已完成 ${done} 步`, done > 0 ? 'ok' : 'neutral')}${source}</div>
+    <p class="kw-muted">按里程碑顺序推进：前一步没有通过验收，后一步不开始。验收条件为规划原文，本页只展示任务与验收状态，不自行判定是否通过。</p>
+    <table class="kw-table"><thead><tr><th>步骤</th><th>里程碑</th><th>交付切片</th><th>验收条件</th><th>状态</th></tr></thead><tbody>${rows}</tbody></table>
+    ${gap}`;
+}
+
+function renderPlan(context: StudioContext, plan: StudioPlan): string {
   const list = (items: readonly string[]): string => `<ul class="kw-list">${items.map((item) => `<li>${esc(item)}</li>`).join('')}</ul>`;
   const modules = plan.modules.map((mod) => `<tr><td><strong>${esc(mod.id)}</strong><div class="kw-muted">${esc(mod.name)}</div></td><td>${esc(mod.responsibility)}</td><td><code>${esc(mod.directory)}</code><div class="kw-muted"><code>${esc(mod.entrypoint)}</code></div></td></tr>`).join('');
   const directories = plan.directories.map((dir) => `<li><code>${esc(dir.path)}</code><span class="kw-muted">${esc(dir.purpose)}</span></li>`).join('');
-  const milestones = plan.milestones.map((item) => `<li><strong>${esc(item.id)} · ${esc(item.title)}</strong><span>${esc(item.slice)}</span><span class="kw-meta">验收：${esc(item.acceptance)}</span></li>`).join('');
   return `<div class="kw-stack">
     <div class="kw-inline"><h2 class="kw-section-title">技术规划</h2>${badge(plan.source === 'ai' ? 'AI 技术主控方案' : 'Studio 基线方案')}${badge(`模块 ${plan.modules.length} 个`)}${badge(`里程碑 ${plan.milestones.length} 个`)}</div>
     <p class="kw-muted">${esc(plan.summary)}</p>
@@ -30,8 +64,7 @@ function renderPlan(plan: StudioPlan): string {
       <div class="kw-card"><h3>数据与契约</h3>${list(plan.dataAndContracts)}</div>
       <div class="kw-card"><h3>验证方式</h3>${list(plan.verification)}</div>
     </div>
-    <h3>里程碑与切片</h3>
-    <ul class="kw-list">${milestones}</ul>
+    ${renderSteps(context, plan)}
   </div>`;
 }
 
@@ -66,7 +99,7 @@ function renderDraftDetail(ctx: AppContext, name: string): ModulePageResult | nu
     title: '创建应用',
     html: pageHead('创建应用', `草稿 ${draft.name} · 模板 ${draft.template}`, '<a class="kw-btn is-md" href="#/studio.start">返回创建应用</a>')
       + `<div class="kw-stack">
-          <div class="kw-card"><div class="kw-inline"><h2 class="kw-section-title">1 产品需求与规划</h2>${badge(draft.context.intent)}</div>${renderPlan(draft.plan)}</div>
+          <div class="kw-card"><div class="kw-inline"><h2 class="kw-section-title">1 产品需求与规划</h2>${badge(draft.context.intent)}</div>${renderPlan(draft.context, draft.plan)}</div>
           <div class="kw-card"><h2 class="kw-section-title">产品上下文（用户决策）</h2><ul class="kw-list">${entryRows}</ul></div>
           ${approvalForm}
           ${createForm}
