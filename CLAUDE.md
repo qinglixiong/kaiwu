@@ -13,9 +13,9 @@
 - [`.claude/rules/tools.md`](.claude/rules/tools.md) — `platform/tools/**`、`tooling/**`
 - [`.claude/rules/templates.md`](.claude/rules/templates.md) — `templates/**`
 
-## 必读入口
+## 按需查阅（架构或治理任务才读）
 
+- [架构与治理索引](platform/governance/architecture/架构与治理索引.md)（主题 owner 导航；机读源为 `platform/governance/architecture/authority-registry.json`）
 - [目标架构](platform/governance/architecture/Kaiwu目标架构.md)
 - [实现规则](platform/governance/standards/implementation-rules.md)
-- [发布与版本策略](platform/governance/standards/发布与版本策略.md)
-- [架构与治理索引](platform/governance/architecture/架构与治理索引.md)
+- [文档规范](platform/governance/standards/文档规范.md)

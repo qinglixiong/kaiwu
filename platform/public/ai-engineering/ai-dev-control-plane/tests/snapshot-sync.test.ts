@@ -6,14 +6,12 @@ import { fileURLToPath } from 'node:url';
 
 /**
  * 平台内漂移守护（只在 Kaiwu 平台仓库内生效，产品侧自动跳过）：
- * 1. 资产内任务卡/交付报告与平台流程模板逐字节一致；
- * 2. AGENTS.snippet.md 已写入所有产品模板 AGENTS.md.tpl；
- * 3. templates/standalone/assets/ai-dev-control-plane 快照与平台源逐文件一致（忽略 .provenance.json）。
+ * 1. AGENTS.snippet.md 已写入所有产品模板 AGENTS.md.tpl；
+ * 2. templates/standalone/assets/ai-dev-control-plane 快照与平台源逐文件一致（忽略 .provenance.json）。
  */
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ASSET_ROOT = path.resolve(HERE, '..');
 const REPO_ROOT = path.resolve(ASSET_ROOT, '../../../..');
-const WORKFLOW_DIR = path.join(REPO_ROOT, 'platform/governance/workflows/模板/AI项目上下文');
 const SNAPSHOT_ROOT = path.join(REPO_ROOT, 'templates/standalone/assets/ai-dev-control-plane');
 
 function listFiles(dir: string, prefix = ''): string[] {
@@ -25,19 +23,6 @@ function listFiles(dir: string, prefix = ''): string[] {
   }
   return out.sort();
 }
-
-test('任务卡与交付报告模板与平台流程模板逐字节一致', (t) => {
-  if (!fs.existsSync(WORKFLOW_DIR)) {
-    t.skip('不在平台仓库内（产品侧副本没有 platform/ 目录），跳过模板比对');
-    return;
-  }
-  for (const name of ['任务卡.md', '交付报告.md']) {
-    const bundled = path.join(ASSET_ROOT, 'templates', name);
-    const canonical = path.join(WORKFLOW_DIR, name);
-    assert.ok(fs.existsSync(bundled), `资产缺少模板：templates/${name}`);
-    assert.equal(fs.readFileSync(bundled).equals(fs.readFileSync(canonical)), true, `模板漂移：templates/${name} 与平台流程模板不一致，请复制覆盖后升版`);
-  }
-});
 
 test('AGENTS.snippet.md 已写入全部产品模板 AGENTS.md.tpl', (t) => {
   const profilesDir = path.join(REPO_ROOT, 'templates/profiles');

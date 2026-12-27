@@ -20,6 +20,6 @@ Kaiwu governance is led by the Chief Architect. The user owns business intent, p
 - platform/AGENTS.md
 - platform/governance/architecture/架构与治理索引.md
 - Relevant accepted ADRs and standards
-- platform/governance/workflows/统一AI研发施工验证与交付流程目标版.md
+- platform/governance/workflows/AI研发流程.md
 
 Do not recreate a separate role-switching ceremony or require user review for routine technical decisions. Follow the unified workflow for lifecycle, evidence, and delivery.

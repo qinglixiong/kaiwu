@@ -11,15 +11,13 @@
     "checkRegistry(root, registryFile?): string[] / loadRegistry(root, registryFile?): { registry, errors }",
     "buildView(root, task?, registryFile?): { view, errors } / renderText(view): string",
     "CLI：node assets/ai-dev-control-plane/tools/control-plane.ts --task \"...\" [--check] [--root <dir>] [--registry <path>] [--json]",
-    "AGENTS 入口段（AGENTS.snippet.md）与任务卡/交付报告模板（templates/）"
+    "AGENTS 入口段（AGENTS.snippet.md）"
   ],
   "dependencies": [],
   "thirdPartyDependencies": [],
   "sourceProvenance": [
-    "platform/governance/ai/控制面协议.md",
+    "platform/governance/standards/文档规范.md",
     "platform/tools/control-plane.ts",
-    "platform/governance/workflows/模板/AI项目上下文/任务卡.md",
-    "platform/governance/workflows/模板/AI项目上下文/交付报告.md",
     "platform/governance/standards/资产版本清单.json"
   ]
 }

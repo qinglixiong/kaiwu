@@ -29,9 +29,9 @@ function usage() {
     '',
     '  【统一应用】',
     '  node kaiwu.ts app [--workspace <工作区目录>] [--port 4319]  本地启动 Kaiwu 五区统一应用（无账号，模块见 platform/modules）',
-    '  【AI 开发控制面（第一入口）】',
+    '  【主题权威检索（只读、按需）】',
     '  node kaiwu.ts control-plane [--task "<任务描述>"] [--json]',
-    '      读主题权威登记表：输出基线、命中的唯一权威文档、冲突待裁决项与必读顺序',
+    '      读主题权威登记表：输出基线、命中的唯一权威文档与待裁决项；不是每个任务的前置步骤',
     '',
     '  【平台内嵌 Studio】',
     '  node kaiwu.ts studio [--workspace <工作区目录>] [--port 4317]  本地启动可视化工作区（无账号）',
@@ -44,19 +44,6 @@ function usage() {
     '  node kaiwu.ts project init [dir] [--name <slug>] [--workspace <root>] [--json]',
     '  node kaiwu.ts project copy <source> <name> [--path <dir>] [--workspace <root>] [--json]',
     '  node kaiwu.ts project templates [--json]',
-    '',
-    '  【并行会话身份与隔离 worktree】',
-    '  node kaiwu.ts worktree new --type <feat|fix|docs|...> --topic <slug> [--base origin/main] [--dir <路径>]',
-    '      --client <软件> --client-version <版本可选> --model <模型> --session <会话标签可选>',
-    '      从当前身份生成规范分支与独立 worktree，并把会话清单写入该 worktree 的 gitdir',
-    '  node kaiwu.ts session init [--type <t> --topic <slug>] [--client ... --model ... --session ...]  # 为当前 worktree 登记/修正规范分支名',
-    '  node kaiwu.ts session show       打印当前 worktree 的执行会话身份行',
-    '  node kaiwu.ts session check      校验分支名与基线后提交的 Agent-* trailer（check-all 已包含）',
-    '',
-    '  【任务认领（分支即认领，git 即事实）】',
-    '  node kaiwu.ts task board [--json] [--free]      查看任务认领板（已认领/未认领）',
-    '  node kaiwu.ts task claim <T#> [--type feat] [--topic <slug>] --client <软件> --model <模型> [--session <标签>]',
-    '      校验未认领 → 建规范分支 feat/t<N>-<slug> + 独立 worktree + 推送（其他会话立即可见）',
     '',
     '  【项目与能力资产】',
     '  node kaiwu.ts product create --id <id> --title "<标题>" --out <独立产品目录> [--git-init]',
@@ -183,27 +170,6 @@ function main(argv: string[] = process.argv.slice(2)): number | null {
     console.log(`[kaiwu contract check] ${result.ok ? '通过' : '失败'}：${result.files?.join('、') || ''}`);
     for (const problem of result.problems) console.log(`  - ${problem}`);
     return result.ok ? 0 : 1;
-  }
-  if (command === 'task') {
-    const script = path.join(repoRoot, 'platform/tools/task-board.ts');
-    const result = spawnSync(process.execPath, [script, ...rest], { cwd: process.cwd(), encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
-    if (rest.includes('--json')) {
-      if (result.stdout) process.stdout.write(result.stdout);
-      if (result.stderr) process.stderr.write(result.stderr);
-      return result.status ?? 1;
-    }
-    return finish(result, 'task');
-  }
-  if (command === 'session') {
-    const script = path.join(repoRoot, 'platform/tools/agent-session.ts');
-    const result = spawnSync(process.execPath, [script, ...rest], { cwd: process.cwd(), encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
-    return finish(result, 'session');
-  }
-  if (command === 'worktree') {
-    if (rest[0] !== 'new') throw new Error('用法：node kaiwu.ts worktree new --type <t> --topic <slug> [--base origin/main] [--dir <path>] [--client .. --model ..]');
-    const script = path.join(repoRoot, 'platform/tools/agent-session.ts');
-    const result = spawnSync(process.execPath, [script, 'worktree-new', ...rest.slice(1)], { cwd: process.cwd(), encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
-    return finish(result, 'worktree new');
   }
   if (command === 'capability') {
     const sub = rest[0];

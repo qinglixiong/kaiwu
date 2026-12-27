@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * 文档入口、链接、数量上限与 ADR 编号门禁（当前架构）：
- * - 校验治理入口文档存在且根 README 链接到唯一架构与治理索引；
+ * 文档入口、链接、治理文件允许清单与 ADR 编号门禁：
+ * - 校验核心入口文档存在，根 README 链接到唯一架构与治理索引，CLAUDE.md 只转发 AGENTS.md；
+ * - 校验 `platform/governance/` 下的 Markdown 只能出现在显式允许清单、ADR 目录或 skills/ 中；
+ * - 校验 `architecture/` 只允许固定 6 份文件；
  * - 校验主题权威登记表（authority-registry.json）：唯一 owner、状态一致、架构文档全部登记；
- * - 校验文档上限：现行治理 Markdown ≤25 份、architecture/ ≤6 份且文件名不得带计划语义；
  * - 校验 `archive/` 只保留来源代码：除 `archive/README.md` 外不允许任何 Markdown；
- * - 校验 ADR 文件名格式（ADR-<4位旧编号|YYYYMMDD>-<slug>.md）、日期合法与旧编号唯一（历史重号白名单）；
- * - 校验活跃治理文档、根入口文档与所有治理 README 索引的相对 Markdown 链接均可解析；
- * - 跳过 archive/、历史归档/、node_modules/、.local/ 等非文档或运行态目录（archive 的 Markdown 由上面的专用检查拦）。
+ * - 校验 ADR 文件名格式（ADR-<4位旧编号|YYYYMMDD>-<slug>.md）、日期合法与旧编号唯一；
+ * - 校验根入口、治理文档、docs 与路径规则的相对 Markdown 链接均可解析。
  *
  * 用法：node platform/tools/check-docs.ts
  */
@@ -19,14 +19,15 @@ import {
   ALLOWED_DUPLICATE_ADR_IDS,
   ARCHITECTURE_ALLOWED,
   ARCHIVE_DOCS_ALLOWED,
-  MAX_ACTIVE_GOVERNANCE_DOCS,
-  MAX_ARCHITECTURE_DOCS,
-  PLAN_WORDS,
+  GOVERNANCE_DOCS_ALLOWED,
   activeGovernanceDocs,
   adrFiles,
   adrIdOf,
   archiveDocs,
   architectureDocs,
+  governanceDocs,
+  isAdrDoc,
+  isSkillDoc,
   isValidAdrDate,
 } from './doc-authority.ts';
 
@@ -45,7 +46,7 @@ const REQUIRED = [
   'platform/governance/standards/implementation-rules.md',
   'platform/governance/standards/发布与版本策略.md',
   'platform/governance/standards/文档规范.md',
-  'platform/governance/ai/加载协议.md',
+  'platform/governance/workflows/AI研发流程.md',
   'docs/README.md',
 ];
 const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', 'output', 'coverage', 'archive', '历史归档', 'generated', '.local', '.workbuddy']);
@@ -61,6 +62,9 @@ const indexRel = 'platform/governance/architecture/架构与治理索引.md';
 const readme = fs.existsSync(path.join(REPO_ROOT, 'README.md')) ? fs.readFileSync(path.join(REPO_ROOT, 'README.md'), 'utf8') : '';
 if (readme && !/架构与治理索引/.test(readme)) errors.push('根 README.md 未链接唯一架构与治理索引');
 
+const claude = fs.existsSync(path.join(REPO_ROOT, 'CLAUDE.md')) ? fs.readFileSync(path.join(REPO_ROOT, 'CLAUDE.md'), 'utf8') : '';
+if (claude && !/@AGENTS\.md/.test(claude)) errors.push('CLAUDE.md 必须转发 @AGENTS.md，不复制规则正文');
+
 function collectMarkdown(target: string, out: string[] = []): string[] {
   const abs = path.join(REPO_ROOT, target);
   if (!fs.existsSync(abs)) return out;
@@ -75,18 +79,17 @@ function collectMarkdown(target: string, out: string[] = []): string[] {
   return out;
 }
 
-const governanceDocs = activeGovernanceDocs(REPO_ROOT);
-if (governanceDocs.length > MAX_ACTIVE_GOVERNANCE_DOCS) {
-  errors.push(`现行治理文档 ${governanceDocs.length} 份，超过上限 ${MAX_ACTIVE_GOVERNANCE_DOCS}：先删除或归档，再新增`);
+// 治理目录显式允许清单：新增治理文档必须显式更新 doc-authority.ts，防止文档生产机制回流
+for (const rel of governanceDocs(REPO_ROOT)) {
+  if (GOVERNANCE_DOCS_ALLOWED.has(rel)) continue;
+  if (isAdrDoc(rel)) continue;
+  if (isSkillDoc(rel)) continue;
+  errors.push(`治理目录不允许新增文档：platform/governance/${rel}（默认不落盘；确需长期文档须显式加入允许清单并先删减）`);
 }
 
 const archDocs = architectureDocs(REPO_ROOT);
-if (archDocs.length > MAX_ARCHITECTURE_DOCS) {
-  errors.push(`architecture/ 有 ${archDocs.length} 份文档，超过上限 ${MAX_ARCHITECTURE_DOCS}`);
-}
 for (const name of archDocs) {
-  if (!ARCHITECTURE_ALLOWED.has(name)) errors.push(`architecture/ 不允许新增文档：${name}（现行架构入口固定，计划/设计类请写入 evidence/ 或任务记录）`);
-  if (PLAN_WORDS.test(name)) errors.push(`architecture/ 文档名带计划语义：${name}`);
+  if (!ARCHITECTURE_ALLOWED.has(name)) errors.push(`architecture/ 不允许新增文档：${name}（architecture/ 固定 6 份，过程材料不落盘）`);
 }
 
 // archive/ 只保留来源代码；出现其它 Markdown 就是又开始往归档里堆文档
@@ -95,7 +98,7 @@ for (const rel of strayArchiveDocs) {
   errors.push(`archive/ 不允许存放文档：${rel}（历史由 Git 承接，这里只保留来源代码与 README）`);
 }
 
-// ADR 编号格式与唯一性（历史归档 ADR 也校验格式，避免继续扩散旧格式）
+// ADR 编号格式与唯一性
 const legacyAdrIds = new Map<string, string[]>();
 const adrs = adrFiles(REPO_ROOT);
 for (const abs of adrs) {
@@ -167,5 +170,5 @@ if (errors.length) {
 }
 console.log(
   `文档入口与链接一致：${files.length} 份文档 / ${checked} 条相对链接；唯一索引 ${indexRel}；` +
-  `现行治理 ${governanceDocs.length}/${MAX_ACTIVE_GOVERNANCE_DOCS} 份，architecture ${archDocs.length}/${MAX_ARCHITECTURE_DOCS} 份；ADR ${adrs.length} 份编号合规；主题权威登记表通过`,
+  `现行治理 ${activeGovernanceDocs(REPO_ROOT).length} 份（允许清单 ${GOVERNANCE_DOCS_ALLOWED.size}），architecture ${archDocs.length}/${ARCHITECTURE_ALLOWED.size} 份；ADR ${adrs.length} 份编号合规；主题权威登记表通过`,
 );
