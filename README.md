@@ -63,4 +63,4 @@ npm run check
 
 ## 前端体验资产
 
-Kaiwu 将设计基础、主题、组件、交互模式、Shell/Layout、页面模板、产品蓝图、预览验证和资产交付作为一级平台能力。产品可按需消费，也可完全自建前端，不被强制绑定统一 UI。入口见 [前端资产目录](./platform/frontend/README.md)，架构见 [前端产品体验与资产交付架构](./platform/governance/standards/设计系统与组件标准.md)。
+Kaiwu 将设计基础、主题、组件、交互模式、Shell/Layout、页面模板、产品蓝图、预览验证和资产交付作为一级平台能力。产品可按需消费，也可完全自建前端，不被强制绑定统一 UI。入口见 [前端资产目录](./platform/frontend/README.md)，架构见 [Kaiwu 目标架构](./platform/governance/architecture/Kaiwu目标架构.md) §7，组件规则见 [设计系统与组件标准](./platform/governance/standards/设计系统与组件标准.md)。

@@ -1,10 +1,10 @@
 # 可选本地开发工作区助手（tooling/workspace）
 
-零依赖轻量 CLI，是开发者本地管理多个独立 checkout 的可选便利工具。它与 ADR-0071 的项目自治和平台/产品分离方向一致；旧 ADR-0069 只保留历史决策背景，不再作为当前权威。**只登记独立仓库路径与启动命令，不拥有产品源码、不改 Git 远端、不删产品、不成为产品运行时依赖，也不是所有开发者必须使用的中央控制面。**
+零依赖轻量 CLI，是开发者本地管理多个独立 checkout 的可选便利工具。它与 ADR-0071 的项目自治和平台/产品分离方向一致；历史决策背景由 Git 追溯。**只登记独立仓库路径与启动命令，不拥有产品源码、不改 Git 远端、不删产品、不成为产品运行时依赖，也不是所有开发者必须使用的中央控制面。**
 
 ## 用户工作区与项目管理（`manager/`）
 
-`manager/` 是面向普通用户与 AI Agent 的统一工作区/项目管理 CLI，由根 `kaiwu.ts` 的 `workspace` / `project` 命令路由。它使用 S03 `kaiwu.workspace/1` 作为工作区内成员的共享 Manifest，并用机器本地层 `.kaiwu/workspace.local.json`（`kaiwu.workspace-local/1`）登记工作区外项目和非 Kaiwu 仓库。设计与完整命令契约见[专项：Kaiwu 工作区与独立项目管理架构](../../platform/governance/architecture/专项-Kaiwu工作区与独立项目管理架构.md)。
+`manager/` 是面向普通用户与 AI Agent 的统一工作区/项目管理 CLI，由根 `kaiwu.ts` 的 `workspace` / `project` 命令路由。它使用 S03 `kaiwu.workspace/1` 作为工作区内成员的共享 Manifest，并用机器本地层 `.kaiwu/workspace.local.json`（`kaiwu.workspace-local/1`）登记工作区外项目和非 Kaiwu 仓库。设计与完整命令契约见 [仓库目录与模块职责](../../platform/governance/architecture/仓库目录与模块职责.md)。
 
 ```bash
 node tooling/workspace/manager/cli.ts workspace init ~/Kaiwu --name "My Workspace"
