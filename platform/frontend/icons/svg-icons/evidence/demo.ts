@@ -14,7 +14,7 @@ export function demo(): AssetDemo {
     const inner = raw.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>[\s\S]*$/, '');
     return `<symbol id="icon-${icon.name}" viewBox="0 0 24 24">${inner}</symbol>`;
   }).join('');
-  const cells = first.map((icon) => `<figure class="cell"><svg width="24" height="24" aria-hidden="true"><use href="#icon-${icon.name}"></use></svg><figcaption>${icon.name}</figcaption></figure>`).join('');
+  const cells = first.map((icon) => `<figure class="cell"><svg class="kw-icon" data-size="lg" aria-hidden="true"><use href="#icon-${icon.name}"></use></svg><figcaption>${icon.name}</figcaption></figure>`).join('');
   return {
     id: 'icons-svg-icons',
     dir: 'icons/svg-icons',
