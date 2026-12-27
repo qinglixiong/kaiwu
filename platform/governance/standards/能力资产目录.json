@@ -484,7 +484,7 @@
     },
     {
       "asset": "shared-types",
-      "version": "0.1.1",
+      "version": "0.2.0",
       "source": "platform/public/contracts/shared-types",
       "sourceExists": true,
       "legacySource": false,
@@ -494,12 +494,12 @@
       "contractSurface": true,
       "removable": true,
       "contract": "platform/public/contracts/shared-types/contract.d.ts",
-      "summary": "contract.d.ts (ErrorCode / ApiOk / ApiErrorBody / DataSource / Record 类型面)",
+      "summary": "contract.d.ts (ErrorCode / ErrorEnvelope / ErrorPayload / ERROR_CODE_META / ApiOk / DataSource / Record 类型面)",
       "dependencies": [],
       "publicSurface": [
-        "contract.d.ts (ErrorCode / ApiOk / ApiErrorBody / DataSource / Record 类型面)",
-        "data/error-codes.json + data/entity-id.schema.json + contract.json",
-        "isValidEntityId / assertEntityId / isErrorCode / assertErrorCode"
+        "contract.d.ts (ErrorCode / ErrorEnvelope / ErrorPayload / ERROR_CODE_META / ApiOk / DataSource / Record 类型面)",
+        "data/error-codes.json + data/error-envelope.schema.json + data/entity-id.schema.json + contract.json",
+        "isValidEntityId / assertEntityId / isErrorCode / assertErrorCode / toErrorEnvelope / isErrorEnvelope / assertErrorEnvelope"
       ],
       "install": "node platform/tools/copy-asset.ts platform/public/contracts/shared-types --project <项目目录>",
       "diff": "node platform/tools/copy-asset.ts --diff <项目目录> shared-types",

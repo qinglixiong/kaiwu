@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "kaiwu://shared-types/error-envelope.schema.json",
+  "title": "统一错误信封",
+  "description": "跨前后端唯一的错误传输形状。code 是稳定机器码，category/httpStatus/retryable 由 ERROR_CODE_META 派生，调用方不得各写一套映射。",
+  "type": "object",
+  "required": ["ok", "error"],
+  "additionalProperties": false,
+  "properties": {
+    "ok": { "const": false },
+    "error": {
+      "type": "object",
+      "required": ["code", "message", "category", "httpStatus", "retryable"],
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "enum": [
+            "UNAUTHORIZED",
+            "FORBIDDEN",
+            "VALIDATION_FAILED",
+            "NOT_FOUND",
+            "CONFLICT",
+            "BAD_JSON",
+            "METHOD_NOT_ALLOWED",
+            "INTERNAL_ERROR"
+          ]
+        },
+        "message": { "type": "string", "minLength": 1 },
+        "category": { "enum": ["auth", "validation", "not-found", "conflict", "routing", "server"] },
+        "httpStatus": { "type": "integer", "minimum": 400, "maximum": 599 },
+        "retryable": { "type": "boolean" },
+        "details": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["message"],
+            "additionalProperties": false,
+            "properties": {
+              "path": { "type": "string", "minLength": 1 },
+              "message": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "traceId": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}
