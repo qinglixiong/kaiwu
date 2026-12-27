@@ -1,0 +1,5 @@
+{
+  "schema": "kaiwu.capability-version/1",
+  "name": "deploy-adapter-cloudflare",
+  "version": "0.1.0"
+}

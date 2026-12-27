@@ -107,6 +107,43 @@
       ]
     },
     {
+      "moduleId": "deploy-adapters",
+      "name": "Deployment Adapters",
+      "kind": "capability-assets",
+      "responsibility": "Self-contained deployment adapter assets: provider descriptors, host capability profiles, pure planning and injectable host-step execution.",
+      "locationIds": [
+        "platform-deploy-adapters"
+      ],
+      "entrypoints": [
+        "platform/public/deploy-adapters/deploy-adapter-cloudflare/src/index.ts"
+      ],
+      "publicExports": [
+        "platform/public/deploy-adapters/deploy-adapter-cloudflare/src/index.ts"
+      ],
+      "publicInterfaces": [],
+      "dependencies": [
+        {
+          "id": "deploy-adapters-consume-contracts",
+          "target": {
+            "kind": "module",
+            "moduleId": "contracts"
+          },
+          "kind": "compile",
+          "optional": false,
+          "reason": "Tests type and validate adapter descriptors, deployment manifests and host capability profiles against the public contracts; adapter runtime remains self-contained and imports no platform path."
+        }
+      ],
+      "projectContractRefs": [],
+      "provides": [],
+      "consumes": [],
+      "targetRefIds": [],
+      "tags": [
+        "deploy-adapters",
+        "adapters",
+        "deployment"
+      ]
+    },
+    {
       "moduleId": "tools",
       "name": "Engineering Tools",
       "kind": "tooling",
@@ -232,6 +269,19 @@
         "**/node_modules/**"
       ],
       "ownerModuleId": "contracts"
+    },
+    {
+      "locationId": "platform-deploy-adapters",
+      "kind": "source",
+      "path": "platform/public/deploy-adapters",
+      "required": true,
+      "include": [
+        "**/*.ts"
+      ],
+      "exclude": [
+        "**/node_modules/**"
+      ],
+      "ownerModuleId": "deploy-adapters"
     },
     {
       "locationId": "platform-contract-examples",
@@ -376,7 +426,8 @@
           "platform-backend",
           "platform-tools",
           "templates",
-          "tooling"
+          "tooling",
+          "platform-deploy-adapters"
         ],
         "extensions": [
           ".ts"

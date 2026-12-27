@@ -1,0 +1,6 @@
+{
+  "version": "0.1.0",
+  "source": "platform/public/deploy-adapters/deploy-adapter-cloudflare",
+  "contractSurface": true,
+  "removable": true
+}
