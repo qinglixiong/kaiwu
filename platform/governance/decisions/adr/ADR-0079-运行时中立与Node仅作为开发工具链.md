@@ -1,7 +1,8 @@
-# ADR-0073 — 运行时中立与 Node.js 仅作为开发工具链
+# ADR-0079 — 运行时中立与 Node.js 仅作为开发工具链
 
 - Status: accepted
 - Date: 2026-12-27
+- 编号更正：原编号 ADR-0073（与 2026-12-26 的《TypeScript 统一第一方源码与运行时解耦》编号重复）；2026-12-27 经技术主控裁决更正为 ADR-0079，决策正文不变、原编号不再使用。
 - Decider: Kaiwu Chief Architect
 - Supersedes in part: ADR-0072（Node 26 强制基线部分）
 - Related: ADR-0070、ADR-0071、`../architecture/最终顶层架构定稿与完整施工总令.md`

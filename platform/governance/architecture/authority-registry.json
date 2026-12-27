@@ -1,7 +1,7 @@
 {
   "schema": "kaiwu.authority-registry/1",
   "updatedAt": "2026-12-27",
-  "baseline": "362e083f8b8076022d69501350d68a199b95775f",
+  "baseline": "a5aa33de9ad299dbe203fb8a7621cc3719243",
   "purpose": "Kaiwu 架构主题的唯一现行权威登记表（机读唯一源）。索引、AI 入口与任务上下文都从本表派生；同一主题出现第二份 accepted 文档、有文档未登记、或文档状态与登记表冲突时，check-docs 会拦截。",
   "statusMeaning": {
     "accepted": "现行权威：可作为当前约束、设计与验收依据。",
@@ -279,14 +279,5 @@
       "note": "ADR-0076 取代其中把 Developer Console 定义为独立产品、独立部署、独立版本的部分；全文仅作历史参考。"
     }
   ],
-  "pending": [
-    {
-      "id": "duplicate-adr-0073",
-      "summary": "decisions/ 与 decisions/adr/ 下各有一份内容不同的 ADR-0073 并存；需由技术主控决定编号唯一性处理（不得静默重命名历史文件）。",
-      "refs": [
-        "platform/governance/decisions/ADR-0073-TypeScript统一第一方源码与运行时解耦.md",
-        "platform/governance/decisions/adr/ADR-0073-运行时中立与Node仅作为开发工具链.md"
-      ]
-    }
-  ]
+  "pending": []
 }
