@@ -1,9 +1,8 @@
 import type { Dirent } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { loadProjectManifest } from '../../../platform/public/contracts/project-model/src/index.ts';
-import type { ProjectManifest } from '../../../platform/public/contracts/project-model/types/index.ts';
-import type { Diagnostic } from '../../../platform/public/contracts/shared/types/index.ts';
+import { managerPorts } from './ports/index.ts';
+import type { Diagnostic, ProjectManifest } from './ports/index.ts';
 import { failure } from './errors.ts';
 import { PROJECT_MANIFEST_FILE, isWithin, realpathOrUndefined, relativePosix } from './paths.ts';
 
@@ -128,7 +127,7 @@ export async function discoverProjects(root: string, options: DiscoverOptions = 
           });
           continue;
         }
-        const loaded = await loadProjectManifest(absolute);
+        const loaded = await managerPorts().projectContract.loadProjectManifest(absolute);
         if (!loaded.ok) {
           invalid.push({ rootPath: absolute, relativePath, diagnostics: loaded.diagnostics });
         } else {

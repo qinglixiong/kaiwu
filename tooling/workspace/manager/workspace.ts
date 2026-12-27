@@ -1,13 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import {
-  analyzeWorkspaceManifest,
-  generateUuidV7,
-  loadProjectManifest,
-  parseWorkspaceManifest,
-  validateWorkspaceManifest,
-} from '../../../platform/public/contracts/project-model/src/index.ts';
-import type { ProjectManifest, WorkspaceManifest } from '../../../platform/public/contracts/project-model/types/index.ts';
+import { managerPorts } from './ports/index.ts';
+import type { ProjectManifest, WorkspaceManifest } from './ports/index.ts';
 import { gitTopLevel } from './git.ts';
 import { conflictError, failure, isErrno } from './errors.ts';
 import {
@@ -99,11 +93,11 @@ function validateWorkspaceName(name: string): string {
 
 function normalizeSharedManifest(shared: WorkspaceManifest): WorkspaceManifest {
   const copy = cloneJson(shared);
-  const validated = validateWorkspaceManifest(copy);
+  const validated = managerPorts().projectContract.validateWorkspaceManifest(copy);
   if (!validated.ok) {
     throw failure('WORKSPACE_MANIFEST_INVALID', '工作区 Manifest 未通过契约校验：' + validated.diagnostics.map((item) => item.code).join(', '));
   }
-  const analyzed = analyzeWorkspaceManifest(validated.value);
+  const analyzed = managerPorts().projectContract.analyzeWorkspaceManifest(validated.value);
   if (!analyzed.ok) {
     throw failure('WORKSPACE_MANIFEST_INVALID', '工作区 Manifest 成员关系校验失败：' + analyzed.diagnostics.map((item) => item.code).join(', '));
   }
@@ -134,13 +128,13 @@ export async function loadWorkspace(root: string): Promise<LoadedWorkspace> {
 
   let shared: WorkspaceManifest | null = null;
   if (sharedRaw !== undefined) {
-    const parsed = parseWorkspaceManifest(JSON.stringify(sharedRaw));
+    const parsed = managerPorts().projectContract.parseWorkspaceManifest(JSON.stringify(sharedRaw));
     if (!parsed.ok) throw failure('WORKSPACE_MANIFEST_INVALID', parsed.diagnostics.map((item) => item.message).join('；'));
-    const validated = validateWorkspaceManifest(parsed.value);
+    const validated = managerPorts().projectContract.validateWorkspaceManifest(parsed.value);
     if (!validated.ok) {
       throw failure('WORKSPACE_MANIFEST_INVALID', '工作区 Manifest 未通过契约校验：' + validated.diagnostics.map((item) => `${item.code}@${item.pointer ?? '/'}`).join(', '));
     }
-    const analyzed = analyzeWorkspaceManifest(validated.value);
+    const analyzed = managerPorts().projectContract.analyzeWorkspaceManifest(validated.value);
     if (!analyzed.ok) {
       throw failure('WORKSPACE_MANIFEST_INVALID', '工作区 Manifest 成员关系校验失败：' + analyzed.diagnostics.map((item) => `${item.code}@${item.pointer ?? '/'}`).join(', '));
     }
@@ -290,7 +284,7 @@ export async function initializeWorkspace(options: InitializeWorkspaceOptions = 
   }
 
   const name = validateWorkspaceName(options.name ?? path.basename(target) ?? 'workspace');
-  const workspaceId = generateUuidV7();
+  const workspaceId = managerPorts().projectContract.generateUuidV7();
   let rootPath: string;
   const missingRootChain: string[] = [];
   if (existingReal) {
@@ -403,7 +397,7 @@ export async function upsertWorkspaceMember(options: UpsertMemberOptions): Promi
 
   let projectId: string | undefined;
   if (as === 'project') {
-    const loaded = await loadProjectManifest(realProject);
+    const loaded = await managerPorts().projectContract.loadProjectManifest(realProject);
     if (!loaded.ok) {
       throw failure('PROJECT_MANIFEST_INVALID', '项目 Manifest 缺失或未通过契约校验：' + loaded.diagnostics.map((item) => `${item.code}: ${item.message}`).join('；'), {
         projectPath: realProject,
@@ -538,7 +532,7 @@ export async function relocateWorkspaceMember(options: RelocateMemberOptions): P
       ...(existing.description === undefined ? {} : { description: existing.description }),
     });
   }
-  const loaded = await loadProjectManifest(realNew);
+  const loaded = await managerPorts().projectContract.loadProjectManifest(realNew);
   if (!loaded.ok) {
     throw failure('PROJECT_MANIFEST_INVALID', '新路径不是有效的 Kaiwu 项目：' + loaded.diagnostics.map((item) => `${item.code}: ${item.message}`).join('；'), {
       newPath: realNew,
@@ -669,7 +663,7 @@ export async function getWorkspaceStatus(root: string): Promise<WorkspaceStatus>
     let projectKind: ProjectManifest['kind'] | undefined;
     let projectId = member.projectId;
     if (member.kind === 'project' || member.kind === 'engineering-package') {
-      const loaded = await loadProjectManifest(canonical);
+      const loaded = await managerPorts().projectContract.loadProjectManifest(canonical);
       if (!loaded.ok) {
         add('MEMBER_PROJECT_MANIFEST_INVALID', 'error', '成员缺少有效的 kaiwu.project.json：' + loaded.diagnostics.map((item) => `${item.code}: ${item.message}`).join('；'));
       } else {

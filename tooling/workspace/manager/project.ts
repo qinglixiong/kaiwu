@@ -1,13 +1,9 @@
 import { randomBytes } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import {
-  createProduct,
-  listProductProfiles,
-} from '../../../platform/tools/create-product.ts';
-import type { CreateProductResult, ProductProfileInfo } from '../../../platform/tools/create-product.ts';
-import { generateUuidV7, loadProjectManifest, validateProjectManifest } from '../../../platform/public/contracts/project-model/src/index.ts';
 import { ManagerError, conflictError, failure, isErrno, usageError } from './errors.ts';
+import { managerPorts } from './ports/index.ts';
+import type { CreateProductResult, ProductProfileInfo } from './ports/index.ts';
 import { gitInit, gitTopLevel, verifyGitRoot } from './git.ts';
 import {
   PROJECT_MANIFEST_FILE,
@@ -107,11 +103,12 @@ function cleanTitle(value: string): string {
 }
 
 function profileFor(template: string): ProductProfileInfo {
-  const profile = listProductProfiles().find((item) => item.kind === template);
+  const profiles = managerPorts().templateCatalog.listProfiles();
+  const profile = profiles.find((item) => item.kind === template);
   if (profile === undefined) {
-    throw new ManagerError('TEMPLATE_UNKNOWN', `不支持的模板：${template}；可选：${listProductProfiles().map((item) => item.kind).join(' / ')}`, 2, {
+    throw new ManagerError('TEMPLATE_UNKNOWN', `不支持的模板：${template}；可选：${profiles.map((item) => item.kind).join(' / ')}`, 2, {
       template,
-      available: listProductProfiles().map((item) => item.kind),
+      available: profiles.map((item) => item.kind),
     });
   }
   return profile;
@@ -246,14 +243,14 @@ export async function createManagedProject(options: CreateProjectOptions): Promi
   const workspace = await optionalWorkspace(options.workspace, cwd);
   const { target } = resolveTarget(cwd, name, options.path, workspace);
   await preflightNewTarget(target, workspace, options.allowNestedGit === true);
-  const projectId = generateUuidV7();
+  const projectId = managerPorts().projectContract.generateUuidV7();
   const git = options.git !== false;
   const ref = workspaceRef(workspace);
 
   if (options.dryRun === true) {
     const ancestor = nearestExistingAncestor(path.dirname(target));
     const planOut = pathEntryExists(path.dirname(target)) ? target : path.join(ancestor, `.kaiwu-plan-${name}`);
-    const plan = await createProduct({
+    const plan = await managerPorts().templateCatalog.createProduct({
       id: name,
       title,
       out: planOut,
@@ -280,7 +277,7 @@ export async function createManagedProject(options: CreateProjectOptions): Promi
 
   const createdParents = await ensureParentDirectories(path.dirname(target));
   try {
-    const created: CreateProductResult = await createProduct({
+    const created: CreateProductResult = await managerPorts().templateCatalog.createProduct({
       id: name,
       title,
       out: target,
@@ -356,11 +353,11 @@ export async function initManagedProject(options: InitProjectOptions): Promise<P
     }
   }
 
-  const projectId = generateUuidV7();
+  const projectId = managerPorts().projectContract.generateUuidV7();
   const ref = workspaceRef(workspace);
   if (options.dryRun === true) {
     const sibling = path.join(path.dirname(target), `.kaiwu-init-plan-${randomBytes(4).toString('hex')}`);
-    const plan = await createProduct({
+    const plan = await managerPorts().templateCatalog.createProduct({
       id: name,
       title,
       out: sibling,
@@ -389,7 +386,7 @@ export async function initManagedProject(options: InitProjectOptions): Promise<P
   const moved: string[] = [];
   let gitCreated = false;
   try {
-    const created = await createProduct({
+    const created = await managerPorts().templateCatalog.createProduct({
       id: name,
       title,
       out: temp,
@@ -502,7 +499,7 @@ export async function copyManagedProject(options: CopyProjectOptions): Promise<C
   const sourceRequested = path.resolve(cwd, options.source);
   const sourceReal = realpathOrUndefined(sourceRequested);
   if (!sourceReal) throw failure('PROJECT_NOT_FOUND', `源项目目录不存在：${sourceRequested}`);
-  const loadedSource = await loadProjectManifest(sourceReal);
+  const loadedSource = await managerPorts().projectContract.loadProjectManifest(sourceReal);
   if (!loadedSource.ok) {
     throw failure('PROJECT_MANIFEST_INVALID', '源目录不是有效的 Kaiwu 项目：' + loadedSource.diagnostics.map((item) => `${item.code}: ${item.message}`).join('；'));
   }
@@ -513,7 +510,7 @@ export async function copyManagedProject(options: CopyProjectOptions): Promise<C
   await preflightNewTarget(target, workspace, options.allowNestedGit === true);
   const plan = await collectCopyPlan(sourceReal);
   const sourceProjectId = loadedSource.value.projectId;
-  const projectId = generateUuidV7();
+  const projectId = managerPorts().projectContract.generateUuidV7();
   const git = options.git !== false;
 
   const profile: ProductProfileInfo = {
@@ -559,7 +556,7 @@ export async function copyManagedProject(options: CopyProjectOptions): Promise<C
     delete nextManifest.repository;
     delete nextManifest.workspaceRef;
     if (workspace !== undefined) nextManifest.workspaceRef = { workspaceId: workspace.workspaceId };
-    const validated = validateProjectManifest(nextManifest);
+    const validated = managerPorts().projectContract.validateProjectManifest(nextManifest);
     if (!validated.ok) {
       throw failure('PROJECT_MANIFEST_INVALID', '复制后的 Project Manifest 未通过契约校验：' + validated.diagnostics.map((item) => item.code).join(', '));
     }
@@ -603,5 +600,5 @@ export async function copyManagedProject(options: CopyProjectOptions): Promise<C
 }
 
 export function templateCatalog(): readonly ProductProfileInfo[] {
-  return listProductProfiles();
+  return managerPorts().templateCatalog.listProfiles();
 }

@@ -8,7 +8,10 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { listProductProfiles } from '../tools/create-product.ts';
+import { installPlatformPorts } from '../../tooling/workspace/manager/adapters/platform.ts';
 import { initializeWorkspace, findWorkspaceRoot, loadWorkspace } from '../../tooling/workspace/manager/workspace.ts';
+
+installPlatformPorts();
 import {
   approveStudioEntries,
   createStudioProject,

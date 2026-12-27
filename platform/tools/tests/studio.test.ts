@@ -13,7 +13,10 @@ import {
   validateStudioContext,
 } from '../../studio/core.ts';
 import { createStudioServer } from '../../studio/server.ts';
+import { installPlatformPorts } from '../../../tooling/workspace/manager/adapters/platform.ts';
 import { initializeWorkspace } from '../../../tooling/workspace/manager/workspace.ts';
+
+installPlatformPorts();
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, '../../..');

@@ -8,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createBudgetUsage, generateUuidV7, loadProjectManifest, resolveProjectLocations } from '../../../platform/public/contracts/project-model/src/index.ts';
 import { discoverProjects } from '../manager/discovery.ts';
+import { installPlatformPorts } from '../manager/adapters/platform.ts';
 import { ManagerError } from '../manager/errors.ts';
 import {
   copyManagedProject,
@@ -25,6 +26,8 @@ import {
 } from '../manager/workspace.ts';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+
+installPlatformPorts();
 
 async function withTemp(fn: (root: string) => Promise<void>): Promise<void> {
   const root = realpathSync(await mkdtemp(path.join(tmpdir(), 'kaiwu-manager-')));
