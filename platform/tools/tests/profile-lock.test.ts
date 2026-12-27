@@ -236,7 +236,7 @@ test('Lock 文档格式封闭：未知字段、非 SemVer、非法摘要一律�
     [JSON.stringify({ schema: PROFILE_LOCK_SCHEMA, profiles: {}, extra: 1 }), /未定义字段：extra/],
     [
       JSON.stringify({ schema: PROFILE_LOCK_SCHEMA, profiles: { demo: { version: '1.0', semanticDigest: 'a'.repeat(64) } } }),
-      /version 必须是 x\.y\.z/,
+      /version 必须是严格 SemVer/,
     ],
     [
       JSON.stringify({ schema: PROFILE_LOCK_SCHEMA, profiles: { demo: { version: '1.0.0', semanticDigest: 'ABC' } } }),
