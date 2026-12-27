@@ -11,21 +11,21 @@
 
 ## 先读项目语义（不要按目录名猜）
 
-1. `project.config.json`（`kaiwu.product/2`）：产品身份、运行目标、源码范围、模块职责、契约、能力资产、命令、生成物、运行数据、环境变量、部署档位、AI 指令与模板来源。
+1. `kaiwu.project.json`（`kaiwu.project/1`）：唯一机读项目声明——`projectId`、`kind`、`modules`（模块职责/入口/公开接口）、`locations`（源码/测试/生成物/指令路径）、`sourcePolicy`、`profileRefs`/`targetRefs`（运行目标）、`projectContracts`、`capabilityRefs`/`assetRefs`（能力与副本）、`commands`（构建/测试/检查/启动）、`environment`、`instructionRefs`、`metadata`（成熟度/消费侧/部署档位/上下文位置）。所有路径与命令以它为准。
 2. `project-context.json`（`kaiwu.project-context/1`）：区分用户明确要求、用户偏好、参考示例、AI 建议、已批准决策、未知、假设、任务、验收与证据。AI 建议与假设不是已批准决策；用户确认后改为 `approved-decision` 并记录 `approvedBy`。
 3. `assets/`：平台能力复制副本，自带 `.provenance.json` 与契约面；升级走平台 CLI 显式同步，不手工改副本或覆盖来源。
 
 ## 项目类型
 
-本项目由 `{{kind}}` profile 生成。profile 只是可运行起点，不是业务边界；后续模块、目录与契约以 `project.config.json` 的语义映射为准，不强制固定目录名。
+本项目由 `{{kind}}` profile 生成。profile 只是可运行起点，不是业务边界；后续模块、目录与契约以 `kaiwu.project.json` 的语义映射为准，不强制固定目录名。
 
 ## 命令与验证
 
-命令以 `project.config.json` 的 `commands` 为准。交付前至少运行并报告实际退出码：
+命令以 `kaiwu.project.json` 的 `commands` 为准。交付前至少运行并报告实际退出码：
 
 - `npm run build`：本地构建，生成物不手改；
 - `npm test`：行为/契约测试；
-- `npm run check`：调用随包 project-gate 校验声明、语义路径、命令安全、能力副本与项目上下文；
+- `npm run check`：先调用随包 project-gate 校验声明、语义路径、命令安全、能力副本与项目上下文，再调用控制面校验 `authority-registry.json` 与主题 owner 文档；
 - 如声明了 `start`：在干净环境实际启动并验证关键入口。
 
 ## 边界
