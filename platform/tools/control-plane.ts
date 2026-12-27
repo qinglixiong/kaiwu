@@ -201,12 +201,41 @@ function readHead(repoRoot: string): string | null {
   return result.stdout.trim() || null;
 }
 
+/**
+ * 本地 HEAD 相对登记表基线的关系：
+ * - same：同一个提交
+ * - ahead：HEAD 已包含基线（主线前进，不告警）
+ * - behind：HEAD 是基线的祖先（检出过旧，告警）
+ * - diverged：两者分叉（告警）
+ * - unknown：无 git 或无共同祖先历史（如浅克隆）
+ */
+export type BaselineRelation = 'same' | 'ahead' | 'behind' | 'diverged' | 'unknown';
+
+export function classifyBaseline(repoRoot: string, baseline: string, head: string | null): BaselineRelation {
+  if (!head || !baseline) return 'unknown';
+  if (head === baseline) return 'same';
+  const isAncestor = (maybeAncestor: string, maybeDescendant: string): boolean | null => {
+    const result = spawnSync('git', ['-C', repoRoot, 'merge-base', '--is-ancestor', maybeAncestor, maybeDescendant], { encoding: 'utf8' });
+    if (result.status === 0) return true;
+    if (result.status === 1) return false;
+    return null;
+  };
+  const baselineIsAncestor = isAncestor(baseline, head);
+  if (baselineIsAncestor === null) return 'unknown';
+  if (baselineIsAncestor) return 'ahead';
+  const headIsAncestor = isAncestor(head, baseline);
+  if (headIsAncestor === null) return 'unknown';
+  if (headIsAncestor) return 'behind';
+  return 'diverged';
+}
+
 export interface ControlPlaneView {
   readonly schema: 'kaiwu.control-plane/1';
   readonly task: string | null;
   readonly registryBaseline: string;
   readonly head: string | null;
   readonly baselineAligned: boolean | null;
+  readonly baselineRelation: BaselineRelation;
   readonly topics: readonly AuthorityTopic[];
   readonly pending: readonly PendingDecision[];
 }
@@ -214,9 +243,11 @@ export interface ControlPlaneView {
 export function buildView(repoRoot: string, task: string | null): { view: ControlPlaneView; errors: string[] } {
   const { registry, errors } = loadRegistry(repoRoot);
   if (!registry) {
-    return { view: { schema: 'kaiwu.control-plane/1', task, registryBaseline: '', head: null, baselineAligned: null, topics: [], pending: [] }, errors };
+    return { view: { schema: 'kaiwu.control-plane/1', task, registryBaseline: '', head: null, baselineAligned: null, baselineRelation: 'unknown', topics: [], pending: [] }, errors };
   }
   const head = readHead(repoRoot);
+  const baselineRelation = classifyBaseline(repoRoot, registry.baseline, head);
+  const baselineAligned = baselineRelation === 'unknown' ? null : baselineRelation === 'same' || baselineRelation === 'ahead';
   const topics = task ? matchTopics(registry, task).map((item) => item.topic) : registry.topics;
   return {
     view: {
@@ -224,7 +255,8 @@ export function buildView(repoRoot: string, task: string | null): { view: Contro
       task,
       registryBaseline: registry.baseline,
       head,
-      baselineAligned: head ? head.startsWith(registry.baseline.slice(0, 8)) || registry.baseline.startsWith(head.slice(0, 8)) : null,
+      baselineAligned,
+      baselineRelation,
       topics,
       pending: registry.pending,
     },
@@ -240,7 +272,14 @@ export function renderText(view: ControlPlaneView): string {
   lines.push(view.task ? `任务：${view.task}` : '任务：（未提供 --task，列出全部主题）');
   const headShort = view.head ? view.head.slice(0, 8) : '未知';
   const baseShort = view.registryBaseline ? view.registryBaseline.slice(0, 8) : '未知';
-  lines.push(`登记表基线：${baseShort} · 本地 HEAD：${headShort}${view.baselineAligned === false ? '  ⚠ 与登记表基线不一致，先核对是否落后 main' : ''}`);
+  const relationHint: Record<BaselineRelation, string> = {
+    same: '',
+    ahead: '  （HEAD 已包含登记表基线，主线前进不影响）',
+    behind: '  ⚠ 本地 HEAD 早于登记表基线，先同步 main',
+    diverged: '  ⚠ 与登记表基线分叉，先核对是否落后 main',
+    unknown: '  （无法判断与登记表基线关系）',
+  };
+  lines.push(`登记表基线：${baseShort} · 本地 HEAD：${headShort}${relationHint[view.baselineRelation]}`);
   lines.push('');
   if (view.topics.length === 0) {
     lines.push('未命中主题关键词。先读 最终顶层架构定稿 与 全平台总体体系架构总蓝图，或把关键词补进 authority-registry.json。');
