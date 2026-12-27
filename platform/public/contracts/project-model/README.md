@@ -10,6 +10,20 @@ Authoritative S03 Project and Workspace engineering declarations. This package d
 
 - `schemas/project.schema.json` — `kaiwu.project/1`
 - `schemas/workspace.schema.json` — `kaiwu.workspace/1`
+- `schemas/versions.json` — schema 版本注册表（`current` / `deprecated` / `removed`）
+
+### 版本协商（0.2.0 起）
+
+校验前先按注册表协商 `schema` 字段，三种结果各有专属诊断，避免使用者把「版本不认识」误当「字段写错」：
+
+| 声明版本 | 结果 | 诊断 |
+|---|---|---|
+| 未声明 | 交给 Schema 报必填 | `INVALID_SCHEMA`（`/schema`） |
+| 注册表 `current` | 正常校验 | 无 |
+| 注册表 `deprecated` | 仍按该版本校验 | `SCHEMA_VERSION_DEPRECATED`（warning，带 `replacement` 与 `migrateTo`） |
+| 注册表 `removed` 或不在表内 | 拒绝，告出支持清单 | `SCHEMA_VERSION_UNSUPPORTED`（error，message 同时给「收到什么」与「支持哪些」） |
+
+新增一个版本 = 在 `schemas/versions.json` 与 `PROJECT_SCHEMA_VERSIONS` 各加一条（测试锁二者一致）+ 放 schema 文件；**协商逻辑不改**。
 
 ## Rules
 

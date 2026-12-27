@@ -4,6 +4,7 @@ import type { AnySchema, ErrorObject, ValidateFunction } from 'ajv';
 import type { Diagnostic, Result } from '../../../shared/types/index.js';
 import type { ProjectManifest } from '../../types/index.js';
 import { createContractAjv } from '../../../shared/src/ajv.ts';
+import { negotiateProjectSchema } from './schema-versions.ts';
 
 const ajv = createContractAjv();
 ajv.addSchema(commonSchemaJson as AnySchema);
@@ -53,8 +54,17 @@ function diagnosticMessage(error: ErrorObject): string {
 
 /** Pure in-memory validation against the normative kaiwu.project/1 Schema. */
 export function validateProjectManifest(value: unknown): Result<ProjectManifest> {
+  // 先协商版本：不认识的版本必须报"版本不支持"，不能让 Schema 校验把它糊成"字段值不符合契约"。
+  const negotiation = negotiateProjectSchema(
+    typeof value === 'object' && value !== null ? (value as { schema?: unknown }).schema : undefined,
+  );
+  if (negotiation.kind === 'unsupported') {
+    return { ok: false, diagnostics: [negotiation.diagnostic] };
+  }
+  const versionWarnings: Diagnostic[] = negotiation.kind === 'deprecated' ? [negotiation.diagnostic] : [];
+
   if (validate(value)) {
-    return { ok: true, value: value as ProjectManifest, diagnostics: [] };
+    return { ok: true, value: value as ProjectManifest, diagnostics: versionWarnings };
   }
 
   const diagnostics: Diagnostic[] = (validate.errors ?? []).map((error: ErrorObject): Diagnostic => {
