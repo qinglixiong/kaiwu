@@ -14,8 +14,8 @@
  *
  * 用法：
  *   node platform/tools/check-all.ts                 默认 L1
- *   node platform/tools/check-all.ts --fast          L0 秒级：密钥 + 资产目录 + 文档入口
- *   node platform/tools/check-all.ts --files a,b     L1 受影响：按显式变更文件清单选择步骤
+ *   node platform/tools/check-all.ts --fast          L0 秒级：密钥 + 资产目录 + 资产准入 + 文档入口
+ *   node platform/tools/check-all.ts --files a,b     L1 受影响：按变更清单与真实依赖图选择步骤与测试，未知路径回退完整 L1
  *   node platform/tools/check-all.ts --full          L3：默认集合 + 项目端到端测试
  *   node platform/tools/check-all.ts --project <id>  只检查指定项目
  *   node platform/tools/check-all.ts --only=<词>     按名称筛选步骤
@@ -27,6 +27,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { computeImpact } from './check-impact.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(here, '../..');
@@ -107,6 +108,8 @@ const STEPS: Step[] = [
   { name: '能力资产目录一致', cmd: [path.join(TOOLS, 'check-gate.ts')], scope: 'assets' },
   { name: '能力资产准入', cmd: [path.join(TOOLS, 'check-capabilities.ts')], scope: 'assets' },
   { name: '文档入口与链接', cmd: [path.join(TOOLS, 'check-docs.ts')], scope: 'docs' },
+  { name: '契约类型与 Schema 一致', cmd: [path.join(TOOLS, 'generate-contract-types.ts'), '--check'], scope: 'contracts' },
+  { name: 'Schema 与样例校验', cmd: [path.join(REPO_ROOT, 'tooling/shared/validate-schemas.ts'), '--ci'], scope: 'contracts' },
   { name: '类型检查（第一方 TS）', cmd: [path.join(TOOLS, 'typecheck.ts')], scope: 'types' },
   { name: '项目质量门（已登记独立项目）', cmd: [path.join(TOOLS, 'check-projects.ts'), '--all'], scope: 'projects', fullOnly: true },
   { name: '能力包自测', cmd: ['--test', ...capabilityTests], scope: 'assets' },
@@ -116,36 +119,7 @@ const STEPS: Step[] = [
 
 const FAST_NAMES = new Set(['密钥不入库', '能力资产目录一致', '能力资产准入', '文档入口与链接']);
 
-/** 显式变更清单（--files）到步骤的影响映射；未知路径回退为完整 L1，避免漏检。 */
-function affectedStepNames(files: string[]): Set<string> {
-  const names = new Set<string>(FAST_NAMES);
-  const addAll = (): void => {
-    for (const s of STEPS) if (!s.fullOnly) names.add(s.name);
-  };
-  for (const raw of files) {
-    const f = raw.replace(/\\/g, '/').replace(/^\.\//, '');
-    if (/\.(ts|tsx|mts|cts)$/.test(f)) names.add('类型检查（第一方 TS）');
-    if (f.startsWith('platform/tools/')) {
-      names.add('类型检查（第一方 TS）');
-      names.add('平台工具自测');
-    } else if (f.startsWith('platform/frontend/') || f.startsWith('platform/backend/')) {
-      names.add('能力包自测');
-    } else if (f.startsWith('platform/public/')) {
-      names.add('能力包自测');
-      names.add('平台工具自测');
-    } else if (f.startsWith('templates/')) {
-      names.add('能力包自测');
-      names.add('平台工具自测');
-    } else if (f.startsWith('tooling/')) {
-      names.add('工具生态自测');
-    } else if (f.endsWith('.md') || f.startsWith('docs/') || f.startsWith('platform/governance/') || f.startsWith('.claude/')) {
-      continue;
-    } else {
-      addAll();
-    }
-  }
-  return names;
-}
+/** 显式变更清单（--files）到步骤的影响映射；证据来自真实依赖图，未知路径回退为完整 L1。 */
 
 /* --staged：提交前秒级安全门（暂存文件密钥扫描 + 语法检查） */
 if (has('--staged')) {
@@ -177,9 +151,34 @@ if (filesFlag) {
     console.error('--files 需要变更文件清单，例如 --files README.md,platform/tools/check-all.ts');
     process.exit(2);
   }
-  const names = affectedStepNames(changed);
-  selected = selected.filter((s) => names.has(s.name));
-  if (!quiet && !listOnly) console.error(`▶ 变更影响：${changed.length} 个文件 → ${selected.length}/${STEPS.filter((s) => !s.fullOnly || full).length} 步`);
+  const impact = computeImpact(REPO_ROOT, changed);
+  const names = new Set<string>(FAST_NAMES);
+  if (impact.contracts) {
+    names.add('契约类型与 Schema 一致');
+    names.add('Schema 与样例校验');
+  }
+  if (impact.typecheck) names.add('类型检查（第一方 TS）');
+  if (impact.capabilityTests.length) names.add('能力包自测');
+  if (impact.platformToolTests) names.add('平台工具自测');
+  if (impact.toolingTests.length) names.add('工具生态自测');
+  if (impact.fallbackFull) for (const s of STEPS) if (!s.fullOnly) names.add(s.name);
+  selected = selected
+    .filter((s) => names.has(s.name))
+    .map((s) => {
+      if (s.name === '能力包自测' && impact.capabilityTests.length) {
+        return { ...s, cmd: ['--test', ...impact.capabilityTests] };
+      }
+      if (s.name === '工具生态自测' && impact.toolingTests.length) {
+        return { ...s, cmd: ['--test', ...impact.toolingTests] };
+      }
+      return s;
+    });
+  if (!quiet && !listOnly) {
+    const detail = impact.fallbackFull
+      ? '未知路径，回退完整 L1'
+      : `类型检查=${impact.typecheck ? '是' : '否'}，能力包测试 ${impact.capabilityTests.length} 个，平台工具=${impact.platformToolTests ? '是' : '否'}，工具生态测试 ${impact.toolingTests.length} 个`;
+    console.error(`▶ 变更影响：${changed.length} 个文件 → ${selected.length}/${STEPS.filter((s) => !s.fullOnly || full).length} 步（${detail}）`);
+  }
 }
 if (scopeArg) selected = selected.filter((s) => s.scope === scopeArg);
 if (projectArg) selected = STEPS.filter((s) => s.name === '项目质量门（已登记独立项目）').map((s) => ({ ...s, cmd: [path.join(TOOLS, 'check-projects.ts'), projectArg] }));

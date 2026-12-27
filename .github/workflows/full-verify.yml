@@ -1,4 +1,5 @@
-# 独立 L3 全量验证：手动触发或每周定时，不作为普通 PR/本地开发的默认检查
+# 独立 L3 全量验证：手动触发或每周定时，不作为普通 PR/本地开发的默认检查；
+# 与主干推送共用 full-checks.yml，避免两套全量门漂移。
 name: Full Verification
 on:
   workflow_dispatch:
@@ -8,16 +9,4 @@ permissions:
   contents: read
 jobs:
   full:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '26'
-      - name: 安装开发工具链依赖（TypeScript 锁定版本）
-        run: npm install --no-audit --no-fund
-      # 独立产品仓库门禁在各自仓库 CI 执行；本工作流只跑干净单仓可满足的集合。
-      # 需要连产品仓库一起验证时，显式提供 KAIWU_WORKSPACE_CONFIG 并检出产品仓库后改用
-      # node platform/tools/check-all.ts --full。
-      - name: 全量质量门（干净单仓）
-        run: node platform/tools/check-all.ts
+    uses: ./.github/workflows/full-checks.yml

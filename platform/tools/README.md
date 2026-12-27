@@ -18,7 +18,8 @@
 | 独立产品生成 | `create-product.ts` | 从 `templates/` 的 profile 生成独立项目，并写入 `kaiwu.project.json`（UUIDv7、位置声明、可选 `workspaceRef`）；支持 `node-service` 等 profile，列表以 `--help` 与 `listProductProfiles()` 为准 |
 | 能力资产复制与生命周期 | `copy-asset.ts` | 显式复制、检查、diff、升级、卸载；升级/卸载默认只读预览，需 `--apply` 才写入 |
 | 能力目录投影 | `asset-catalog.ts` | 从 `资产版本清单.json` 和能力包元数据生成 `能力资产目录.json`；投影不可手工编辑 |
-| 统一质量门 | `check-all.ts` | L0 快速、L1 默认、L3 全量（含已登记独立项目）；支持项目、步骤范围与 `--files` 变更清单影响范围 |
+| 统一质量门 | `check-all.ts` | L0 快速、L1（含契约类型与 Schema 校验）、L3 全量（含已登记独立项目）；支持项目、步骤范围与 `--files` 变更清单影响范围（依据真实依赖图选测，未知路径回退完整 L1） |
+| 变更影响映射 | `check-impact.ts` | 由能力包 manifest 依赖与源码/测试相对导入构建依赖图，把变更文件映射为受影响测试；供 `check-all.ts --files` 使用 |
 | 文档检查 | `check-docs.ts` | 入口、相对链接、治理文件显式允许清单、ADR 命名与主题权威登记表 |
 | 主题权威检索 | `control-plane.ts` | 按任务文本只读匹配主题 owner；`check-docs` 复用其登记表校验 |
 | 项目检查 | `check-projects.ts` | 对指定或全体已登记独立项目执行项目级检查 |
