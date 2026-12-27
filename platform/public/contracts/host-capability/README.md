@@ -33,7 +33,7 @@ A2a 的公开契约包：定义宿主能力登记表（四份登记）、Host Ca
 | `undeclared` | 宿主显式声明未提供 | `unknown`（`CAPABILITY_UNDECLARED`） |
 | `unmeasured` / `unmeasurable` | 宿主未测量 / 无法测量 | 不视为满足，返回 `unknown` |
 
-`basis` 允许 `measured`、`attested`、`documented`、`estimated`、`unmeasured`（`unmeasured` 用于搭配 `state: unmeasured` 的显式写法）。只有 `measured` 与 `attested` 默认被算法接受，且能力条目必须带 `value`；`documented` 与 `estimated` 默认返回 `BASIS_UNACCEPTED`，除非能力键目录把该键的 `acceptUnverifiedBasis` 显式设为 `true`，此时按 `satisfied` 处理并记录 `UNVERIFIED_BASIS_ACCEPTED` 警告（首版全部键为 `false`）。
+`basis` 允许 `measured`、`attested`、`documented`、`estimated`、`unmeasured`。`unmeasured` 是 `state: unmeasured` 的显式写法：`schemas/host-capability.schema.json` 通过 `unmeasuredBasisRule` 强制带 `basis: unmeasured` 的条目只能是 `state: unmeasured`，出现在其他 state（如 `supported`）上属于结构非法（`INVALID_HOST_CAPABILITY_SCHEMA`），不会进入兼容判定。只有 `measured` 与 `attested` 默认被算法接受，且能力条目必须带 `value`；`documented` 与 `estimated` 默认返回 `BASIS_UNACCEPTED`，除非能力键目录把该键的 `acceptUnverifiedBasis` 显式设为 `true`，此时按 `satisfied` 处理并记录 `UNVERIFIED_BASIS_ACCEPTED` 警告（首版全部键为 `false`）。
 
 ## 摘要规则
 
@@ -57,19 +57,21 @@ A2a 的公开契约包：定义宿主能力登记表（四份登记）、Host Ca
 - `instance` 域按 `subject` 分组合并；`per-instance` 需求乘 `sizing.replicas`；`deployment` 域同理；`pool` 域按 `sharedPools` 中声明的池聚合，`hostBounded: false` 的池不加宿主约束并记 `POOL_NOT_HOST_BOUNDED` 警告。
 - `sizing.replicas` 与宿主 `compute.maxReplicas` 比较，超限为 `REPLICAS_EXCEEDED`；产物大小与 `artifact.maxBytes` 比较，结果域为 `artifact:<artifactId>`。
 - `securityRequirements` 是硬约束：不满足为 `violated / SECURITY_CONSTRAINT_UNMET`，证据不足为 `unknown`；`securityAdvisories` 只产生 `advisories[]`，不进入 `results`、不影响 `outcome`。
+- 同一 `constraint` 重复出现时合并为最严格条件，结论与输入顺序无关：`atLeast` 取更强值（semver 更高、`enum` 强度排名更高、`boolean` 取 `true`、`string` 字典序更大）；`equals` / `inSet` 要求精确单值，两个不同值无法同时成立，连同无法排序的值一律按 `RES_CONFLICTING_SECURITY_REQUIREMENT` 作为无效输入拒绝，不会保留先出现的那个值。
+- 调用边的 `maxCalls` 必须是大于等于 1 的整数（有限、非小数），否则按 `RES_INVALID_MAX_CALLS` 拒绝；省略时按 1 次调用计。
 - `feature` / `protocol` 按登记表解析：未登记在请求校验阶段拒绝，版本不足为 `PROTOCOL_VERSION_TOO_LOW`，缺失为 `FEATURE_MISSING`。
 - 需求级 `optional` 不改变 `outcome`，未满足时记录 `OPTIONAL_REQUIREMENT_UNMET` 警告。
 - 汇总：必需项出现 `violated` 即 `incompatible`；否则出现 `unknown` 即 `unknown`；否则 `compatible`。
 
 ### 诊断码
 
-输入与请求校验：`INVALID_*_SCHEMA`、`INVALID_*_JSON`、`DUPLICATE_PROVIDE_KEY`、`DUPLICATE_CAPABILITY_KEY`、`DUPLICATE_FEATURE_ID`、`DUPLICATE_PROTOCOL_ID`、`DUPLICATE_SECURITY_CONSTRAINT`、`RES_UNKNOWN_KEY`、`RES_UNKNOWN_FEATURE`、`RES_UNKNOWN_PROTOCOL`、`RES_UNKNOWN_SECURITY_CONSTRAINT`、`RES_UNIT_MISMATCH`、`RES_MODE_NOT_ALLOWED`、`RES_SUBJECT_NOT_ALLOWED`、`RES_DUPLICATE_DEMAND`、`RES_NEGATIVE_AMOUNT`、`RES_POOL_UNDECLARED`、`RES_POOL_KEY_MISMATCH`、`RES_POOL_EMPTY`、`RES_CALL_GRAPH_CYCLE`、`RES_ORPHAN_COMPONENT`、`RES_NON_AGGREGATABLE_PARALLEL`。
+输入与请求校验：`INVALID_*_SCHEMA`、`INVALID_*_JSON`、`DUPLICATE_PROVIDE_KEY`、`DUPLICATE_CAPABILITY_KEY`、`DUPLICATE_FEATURE_ID`、`DUPLICATE_PROTOCOL_ID`、`DUPLICATE_SECURITY_CONSTRAINT`、`RES_UNKNOWN_KEY`、`RES_UNKNOWN_FEATURE`、`RES_UNKNOWN_PROTOCOL`、`RES_UNKNOWN_SECURITY_CONSTRAINT`、`RES_UNIT_MISMATCH`、`RES_MODE_NOT_ALLOWED`、`RES_SUBJECT_NOT_ALLOWED`、`RES_DUPLICATE_DEMAND`、`RES_NEGATIVE_AMOUNT`、`RES_INVALID_MAX_CALLS`、`RES_CONFLICTING_SECURITY_REQUIREMENT`、`RES_POOL_UNDECLARED`、`RES_POOL_KEY_MISMATCH`、`RES_POOL_EMPTY`、`RES_CALL_GRAPH_CYCLE`、`RES_ORPHAN_COMPONENT`、`RES_NON_AGGREGATABLE_PARALLEL`。
 
 结果 `reasonCode`：`CAPABILITY_UNDECLARED`、`CAPABILITY_UNMEASURED`、`CAPABILITY_UNSUPPORTED`、`BASIS_UNACCEPTED`、`DEMAND_EXCEEDS_PROVIDED`、`REPLICAS_EXCEEDED`、`FEATURE_MISSING`、`PROTOCOL_VERSION_TOO_LOW`、`SECURITY_CONSTRAINT_UNMET`、`PROFILE_DIGEST_MISMATCH`。警告：`UNVERIFIED_BASIS_ACCEPTED`、`OPTIONAL_REQUIREMENT_UNMET`、`POOL_NOT_HOST_BOUNDED`。
 
 ## 测试与样例
 
-- 测试：`node --test platform/public/contracts/host-capability/tests/*.test.ts`，覆盖 A1 §12 的 TC-R16 至 TC-R35 以及 Schema、摘要、登记表、可选需求、Feature/Protocol/Security、`acceptUnverifiedBasis` 等边界。
+- 测试：`node --test platform/public/contracts/host-capability/tests/*.test.ts`，覆盖 A1 §12 的 TC-R16 至 TC-R35 以及 Schema、摘要、登记表、可选需求、Feature/Protocol/Security、`acceptUnverifiedBasis` 等边界。`tests/compat-guards.test.ts` 专门覆盖判定边界：`maxCalls` 非法值拒绝（负值、零、小数、非有限）、重复硬性安全要求按最严格值合并且顺序无关、`equals` 冲突拒绝、`basis: unmeasured` 与 `state` 的搭配约束。
 - 有效样例：`fixtures/valid/host-capability-cloudflare.json`、`fixtures/valid/host-capability-measured.json`。
 - 无效样例：`fixtures/invalid/host-capability-documented-without-flag.json`、`fixtures/invalid/host-capability-bad-state.json`、`fixtures/invalid/capability-keys-provided-only-with-subjects.json`。
 

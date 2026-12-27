@@ -290,12 +290,12 @@ test('TC-R30: misspelled capability key is rejected as unknown key', () => {
 test('TC-R31: securityRequirements are hard constraints and unmet requirements are incompatible', () => {
   for (const hostSecurity of [
     { constraint: 'tls-min', state: 'unsupported', basis: 'measured' },
-    { constraint: 'tls-min', state: 'supported', value: '1.1', basis: 'measured' },
+    { constraint: 'tls-min', state: 'supported', value: '1.1.0', basis: 'measured' },
   ]) {
     const req = request({
       entryPoints: [],
       components: [],
-      hostRequirements: { securityRequirements: [{ constraint: 'tls-min', value: '1.2' }] },
+      hostRequirements: { securityRequirements: [{ constraint: 'tls-min', value: '1.2.0' }] },
     });
     const report = evaluate(req, profile({ security: [hostSecurity] }));
     const result = findResult(report, 'security:tls-min', 'security');
@@ -309,12 +309,12 @@ test('TC-R32: unmeasured, undeclared or estimated security evidence is unknown, 
   const req = request({
     entryPoints: [],
     components: [],
-    hostRequirements: { securityRequirements: [{ constraint: 'tls-min', value: '1.2' }] },
+    hostRequirements: { securityRequirements: [{ constraint: 'tls-min', value: '1.2.0' }] },
   });
   const cases: Array<{ security: NonNullable<ProfileInput['security']>; reason: string }> = [
     { security: [{ constraint: 'tls-min', state: 'unmeasured', basis: 'unmeasured' }], reason: 'CAPABILITY_UNMEASURED' },
     { security: [], reason: 'CAPABILITY_UNDECLARED' },
-    { security: [{ constraint: 'tls-min', state: 'supported', value: '1.2', basis: 'estimated' }], reason: 'BASIS_UNACCEPTED' },
+    { security: [{ constraint: 'tls-min', state: 'supported', value: '1.2.0', basis: 'estimated' }], reason: 'BASIS_UNACCEPTED' },
   ];
   for (const item of cases) {
     const report = evaluate(req, profile({ security: item.security }));

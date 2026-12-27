@@ -83,6 +83,31 @@ export const HostCapabilityCommonSchema = {
         ],
         "type": "object"
       }
+    },
+    "unmeasuredBasisRule": {
+      "description": "basis: \"unmeasured\" is the explicit spelling of state: \"unmeasured\" and is never allowed on any other state.",
+      "if": {
+        "properties": {
+          "basis": {
+            "const": "unmeasured"
+          }
+        },
+        "required": [
+          "basis"
+        ],
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "state": {
+            "const": "unmeasured"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "type": "object"
+      }
     }
   }
 } as const;
@@ -209,6 +234,9 @@ export const HostCapabilityProfileSchema = {
       "allOf": [
         {
           "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/documentedBasisRule"
+        },
+        {
+          "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/unmeasuredBasisRule"
         }
       ]
     },
@@ -241,6 +269,9 @@ export const HostCapabilityProfileSchema = {
       "allOf": [
         {
           "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/documentedBasisRule"
+        },
+        {
+          "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/unmeasuredBasisRule"
         }
       ]
     },
@@ -277,6 +308,9 @@ export const HostCapabilityProfileSchema = {
       "allOf": [
         {
           "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/documentedBasisRule"
+        },
+        {
+          "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/unmeasuredBasisRule"
         }
       ]
     },
@@ -316,6 +350,9 @@ export const HostCapabilityProfileSchema = {
       "allOf": [
         {
           "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/documentedBasisRule"
+        },
+        {
+          "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/unmeasuredBasisRule"
         }
       ]
     }

@@ -51,7 +51,9 @@ export type InputRejectCode =
   | 'RES_ORPHAN_COMPONENT'
   | 'RES_NON_AGGREGATABLE_PARALLEL'
   | 'RES_DUPLICATE_DEMAND'
-  | 'RES_NEGATIVE_AMOUNT';
+  | 'RES_NEGATIVE_AMOUNT'
+  | 'RES_INVALID_MAX_CALLS'
+  | 'RES_CONFLICTING_SECURITY_REQUIREMENT';
 
 export interface ResourceDemand {
   key: string;
@@ -396,6 +398,44 @@ function satisfiesSecurityConstraint(entry: SecurityConstraintEntry, required: s
   return providedRank >= requiredRank;
 }
 
+/**
+ * Merge two hard security requirement values for the same constraint into the strictest one.
+ *
+ * `atLeast` requirements are totally ordered by the comparator's own ranking, so duplicates collapse
+ * to the strictest value and the verdict becomes independent of input order. `equals` and `inSet`
+ * requirements pin an exact value, so two different values cannot both hold: those (and values the
+ * comparator cannot rank) return `undefined` and the caller rejects the input instead of silently
+ * keeping whichever value came first.
+ */
+function strictestSecurityValue(
+  entry: SecurityConstraintEntry,
+  current: string | number | boolean,
+  next: string | number | boolean,
+): string | number | boolean | undefined {
+  if (current === next) return current;
+  if (entry.comparator !== 'atLeast') return undefined;
+  if (entry.valueType === 'semver') {
+    if (typeof current !== 'string' || typeof next !== 'string') return undefined;
+    const parsedCurrent = parseVersion(current, 'semver');
+    const parsedNext = parseVersion(next, 'semver');
+    if (parsedCurrent === null || parsedNext === null) return undefined;
+    return compareParsedVersion(parsedNext, parsedCurrent) > 0 ? next : current;
+  }
+  if (entry.valueType === 'boolean') {
+    if (typeof current !== 'boolean' || typeof next !== 'boolean') return undefined;
+    return current === true ? current : next;
+  }
+  if (entry.valueType === 'enum') {
+    const currentRank = securityValueRank(entry, current);
+    const nextRank = securityValueRank(entry, next);
+    if (Number.isNaN(currentRank) || Number.isNaN(nextRank)) return undefined;
+    return nextRank > currentRank ? next : current;
+  }
+  if (typeof current !== 'string' || typeof next !== 'string') return undefined;
+  // string atLeast uses the same lexicographic ordering as satisfiesSecurityConstraint.
+  return next > current ? next : current;
+}
+
 function evaluateSecurityBase(
   constraintEntry: SecurityConstraintEntry,
   requiredValue: string | number | boolean,
@@ -514,6 +554,10 @@ export function computeCompatibility(
     map.set(from, list);
   };
   for (const [index, call] of calls.entries()) {
+    if (call.maxCalls !== undefined && call.maxCalls !== null
+      && (typeof call.maxCalls !== 'number' || !Number.isFinite(call.maxCalls) || !Number.isInteger(call.maxCalls) || call.maxCalls < 1)) {
+      reject('RES_INVALID_MAX_CALLS', `调用边 ${call.from} → ${call.to} 的 maxCalls 必须是大于等于 1 的整数（当前 ${String(call.maxCalls)}）。`, `/runtimeDefinition/calls/${index}/maxCalls`);
+    }
     if (!componentIds.has(call.from) || !componentIds.has(call.to)) {
       reject('RES_ORPHAN_COMPONENT', `调用边 ${call.from} → ${call.to} 引用了不存在的组件`, `/runtimeDefinition/calls/${index}`);
       continue;
@@ -675,6 +719,24 @@ export function computeCompatibility(
       reject('RES_UNKNOWN_SECURITY_CONSTRAINT', `未登记的安全约束：${requirement.constraint}`, `/hostRequirements/securityRequirements/${index}/constraint`);
     }
   });
+  // Duplicate hard security requirements collapse into one strictest value so the verdict never
+  // depends on input order; requirements that cannot reduce to one value are rejected as invalid.
+  const securityRequired = new Map<string, string | number | boolean>();
+  for (const [index, requirement] of securityRequirements.entries()) {
+    const constraintEntry = registry.constraintByName.get(requirement.constraint);
+    if (constraintEntry === undefined) continue;
+    const existing = securityRequired.get(requirement.constraint);
+    if (existing === undefined) {
+      securityRequired.set(requirement.constraint, requirement.value);
+      continue;
+    }
+    const merged = strictestSecurityValue(constraintEntry, existing, requirement.value);
+    if (merged === undefined) {
+      reject('RES_CONFLICTING_SECURITY_REQUIREMENT', `安全要求 ${requirement.constraint} 重复且无法合并为单一最严格条件（${String(existing)} 与 ${String(requirement.value)}）。`, `/hostRequirements/securityRequirements/${index}`);
+      continue;
+    }
+    securityRequired.set(requirement.constraint, merged);
+  }
   const securityAdvisories = hostRequirements.securityAdvisories ?? [];
   securityAdvisories.forEach((advisory, index) => {
     if (!registry.constraintByName.has(advisory.constraint)) {
@@ -1004,10 +1066,7 @@ export function computeCompatibility(
   }
 
   // 8) Security requirements (hard constraints; never downgraded to advisories).
-  const securityRequired = new Map<string, string | number | boolean>();
-  for (const requirement of securityRequirements) {
-    if (!securityRequired.has(requirement.constraint)) securityRequired.set(requirement.constraint, requirement.value);
-  }
+  //    Duplicates were already merged into the strictest value during validation.
   for (const constraint of [...securityRequired.keys()].sort(compareText)) {
     const constraintEntry = registry.constraintByName.get(constraint);
     if (constraintEntry === undefined) continue;
