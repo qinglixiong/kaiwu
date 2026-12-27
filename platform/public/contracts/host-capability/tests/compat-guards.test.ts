@@ -15,6 +15,24 @@ import { component, demand, entry, makeProfile, provide, request } from './helpe
 
 const registry = bundledHostCapabilityRegistry();
 
+/** Minimal profile skeleton for pure structural assertions (digest is irrelevant there). */
+function structuralProfile(patch: Record<string, unknown>): Record<string, unknown> {
+  return {
+    schema: 'kaiwu.host-capability/1',
+    profileId: 'guard-host',
+    hostKind: 'test/host',
+    adapter: { assetId: 'deploy-adapter-test', version: '0.1.0' },
+    measuredAt: '2026-12-27T04:00:00Z',
+    provides: [],
+    features: [],
+    protocols: [],
+    security: [],
+    assumptions: [],
+    profileDigest: 'sha256:' + '0'.repeat(64),
+    ...patch,
+  };
+}
+
 function hostProfile(overrides: { security?: Array<{ constraint: string; state: string; value?: string; basis: string }> } = {}): HostCapabilityProfile {
   return makeProfile({
     provides: [provide('compute.maxReplicas', 100)],
@@ -152,22 +170,9 @@ test('RG-R07: duplicate atLeast values that cannot be ranked are rejected instea
   rejected(securityRequest(['1.2.0', 'latest']), tlsHost('1.3.0'), 'RES_CONFLICTING_SECURITY_REQUIREMENT');
 });
 
-// ---- basis: unmeasured is only the explicit spelling of state: unmeasured ----
+// ---- state / basis combinations: never trust a self-contradictory pair ----
 
 test('RG-R08: basis unmeasured on any other state is a structural error for every entry kind', () => {
-  const measured = {
-    schema: 'kaiwu.host-capability/1',
-    profileId: 'guard-host',
-    hostKind: 'test/host',
-    adapter: { assetId: 'deploy-adapter-test', version: '0.1.0' },
-    measuredAt: '2026-12-27T04:00:00Z',
-    provides: [],
-    features: [],
-    protocols: [],
-    security: [],
-    assumptions: [],
-    profileDigest: 'sha256:' + '0'.repeat(64),
-  };
   const cases: Array<{ label: string; patch: Record<string, unknown> }> = [
     { label: 'provideEntry', patch: { provides: [{ key: 'compute.cpuMillis', state: 'supported', value: 50, unit: 'ms', basis: 'unmeasured' }] } },
     { label: 'featureEntry', patch: { features: [{ id: 'websocket', state: 'supported', basis: 'unmeasured' }] } },
@@ -175,27 +180,82 @@ test('RG-R08: basis unmeasured on any other state is a structural error for ever
     { label: 'securityEntry', patch: { security: [{ constraint: 'tls-min', state: 'supported', value: '1.2.0', basis: 'unmeasured' }] } },
   ];
   for (const item of cases) {
-    const validation = validateHostCapabilityProfile({ ...measured, ...item.patch });
+    const validation = validateHostCapabilityProfile(structuralProfile(item.patch));
     assert.equal(validation.ok, false, `${item.label} must reject basis unmeasured on a non-unmeasured state`);
     if (!validation.ok) {
       assert.equal(validation.diagnostics.some((diagnostic) => diagnostic.code === 'INVALID_HOST_CAPABILITY_SCHEMA'), true, item.label);
     }
   }
 
-  const compliant = validateHostCapabilityProfile({
-    ...measured,
+  const compliant = validateHostCapabilityProfile(structuralProfile({
     provides: [{ key: 'compute.cpuMillis', state: 'unmeasured', basis: 'unmeasured' }],
     features: [{ id: 'websocket', state: 'unmeasured', basis: 'unmeasured' }],
     protocols: [{ protocol: 'http', state: 'unmeasured', basis: 'unmeasured' }],
     security: [{ constraint: 'tls-min', state: 'unmeasured', basis: 'unmeasured' }],
-  });
+  }));
   assert.equal(compliant.ok, true, compliant.ok ? '' : JSON.stringify(compliant.diagnostics));
 });
 
-test('RG-R09: an unmeasured hard security requirement stays unknown, never compatible', () => {
-  const report = evaluate(securityRequest(['1.3.0']), hostProfile({ security: [{ constraint: 'tls-min', state: 'unmeasured', basis: 'unmeasured' }] }));
-  const result = report.results.find((item) => item.key === 'security:tls-min' && item.domain === 'security');
-  assert.equal(result?.outcome, 'unknown');
-  assert.equal(result?.reasonCode, 'CAPABILITY_UNMEASURED');
+test('RG-R10: state unmeasured with basis measured is a structural error for every entry kind', () => {
+  const cases: Array<{ label: string; patch: Record<string, unknown> }> = [
+    { label: 'provideEntry', patch: { provides: [{ key: 'compute.cpuMillis', state: 'unmeasured', basis: 'measured' }] } },
+    { label: 'featureEntry', patch: { features: [{ id: 'websocket', state: 'unmeasured', basis: 'measured' }] } },
+    { label: 'protocolEntry', patch: { protocols: [{ protocol: 'http', state: 'unmeasured', version: '1.1', basis: 'measured' }] } },
+    { label: 'securityEntry', patch: { security: [{ constraint: 'tls-min', state: 'unmeasured', value: '1.2.0', basis: 'measured' }] } },
+  ];
+  for (const item of cases) {
+    const validation = validateHostCapabilityProfile(structuralProfile(item.patch));
+    assert.equal(validation.ok, false, `${item.label} must reject a measured basis on state unmeasured`);
+    if (!validation.ok) {
+      assert.equal(validation.diagnostics.some((diagnostic) => diagnostic.code === 'INVALID_HOST_CAPABILITY_SCHEMA'), true, item.label);
+    }
+  }
+});
+
+test('RG-R11: state unmeasured with basis attested stays structurally valid for every entry kind', () => {
+  const validation = validateHostCapabilityProfile(structuralProfile({
+    provides: [{ key: 'compute.cpuMillis', state: 'unmeasured', basis: 'attested' }],
+    features: [{ id: 'websocket', state: 'unmeasured', basis: 'attested' }],
+    protocols: [{ protocol: 'http', state: 'unmeasured', basis: 'attested' }],
+    security: [{ constraint: 'tls-min', state: 'unmeasured', basis: 'attested' }],
+  }));
+  assert.equal(validation.ok, true, validation.ok ? '' : JSON.stringify(validation.diagnostics));
+});
+
+test('RG-R12: unmeasured with attested evidence is accepted structurally but never compatible', () => {
+  const req = request({
+    components: [component('api', [demand({ key: 'compute.cpuMillis', amount: 10, unit: 'ms' })])],
+    entryPoints: [entry('api', 'api')],
+  });
+  const host = makeProfile({
+    provides: [provide('compute.maxReplicas', 100), { key: 'compute.cpuMillis', state: 'unmeasured', basis: 'attested' }],
+  });
+  const report = evaluate(req, host);
+  const cpu = report.results.find((item) => item.key === 'compute.cpuMillis' && item.domain === 'invocation:api');
+  assert.equal(cpu?.outcome, 'unknown');
+  assert.equal(cpu?.reasonCode, 'CAPABILITY_UNMEASURED');
+  assert.equal(report.outcome, 'unknown');
+
+  const securityReport = evaluate(
+    securityRequest(['1.3.0']),
+    hostProfile({ security: [{ constraint: 'tls-min', state: 'unmeasured', basis: 'attested' }] }),
+  );
+  const tls = securityReport.results.find((item) => item.key === 'security:tls-min' && item.domain === 'security');
+  assert.equal(tls?.outcome, 'unknown');
+  assert.equal(tls?.reasonCode, 'CAPABILITY_UNMEASURED');
+  assert.equal(securityReport.outcome, 'unknown');
+});
+
+test('RG-R09: an unmeasured capability with unmeasured basis stays unknown, never compatible', () => {
+  const req = request({
+    components: [component('api', [demand({ key: 'compute.cpuMillis', amount: 10, unit: 'ms' })])],
+    entryPoints: [entry('api', 'api')],
+  });
+  const report = evaluate(req, makeProfile({
+    provides: [provide('compute.maxReplicas', 100), { key: 'compute.cpuMillis', state: 'unmeasured', basis: 'unmeasured' }],
+  }));
+  const cpu = report.results.find((item) => item.key === 'compute.cpuMillis' && item.domain === 'invocation:api');
+  assert.equal(cpu?.outcome, 'unknown');
+  assert.equal(cpu?.reasonCode, 'CAPABILITY_UNMEASURED');
   assert.equal(report.outcome, 'unknown');
 });

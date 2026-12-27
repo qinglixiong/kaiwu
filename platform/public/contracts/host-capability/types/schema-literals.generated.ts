@@ -108,6 +108,33 @@ export const HostCapabilityCommonSchema = {
         ],
         "type": "object"
       }
+    },
+    "measuredBasisRule": {
+      "description": "basis: \"measured\" requires a measured state: state \"unmeasured\" claims the capability was never measured, so a measured basis on it is self-contradictory. Other bases (e.g. \"attested\") stay allowed on state \"unmeasured\"; they never make the verdict compatible.",
+      "if": {
+        "properties": {
+          "basis": {
+            "const": "measured"
+          }
+        },
+        "required": [
+          "basis"
+        ],
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "state": {
+            "not": {
+              "const": "unmeasured"
+            }
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "type": "object"
+      }
     }
   }
 } as const;
@@ -237,6 +264,9 @@ export const HostCapabilityProfileSchema = {
         },
         {
           "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/unmeasuredBasisRule"
+        },
+        {
+          "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/measuredBasisRule"
         }
       ]
     },
@@ -272,6 +302,9 @@ export const HostCapabilityProfileSchema = {
         },
         {
           "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/unmeasuredBasisRule"
+        },
+        {
+          "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/measuredBasisRule"
         }
       ]
     },
@@ -311,6 +344,9 @@ export const HostCapabilityProfileSchema = {
         },
         {
           "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/unmeasuredBasisRule"
+        },
+        {
+          "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/measuredBasisRule"
         }
       ]
     },
@@ -353,6 +389,9 @@ export const HostCapabilityProfileSchema = {
         },
         {
           "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/unmeasuredBasisRule"
+        },
+        {
+          "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/measuredBasisRule"
         }
       ]
     }

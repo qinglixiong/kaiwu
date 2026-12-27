@@ -33,7 +33,18 @@ A2a 的公开契约包：定义宿主能力登记表（四份登记）、Host Ca
 | `undeclared` | 宿主显式声明未提供 | `unknown`（`CAPABILITY_UNDECLARED`） |
 | `unmeasured` / `unmeasurable` | 宿主未测量 / 无法测量 | 不视为满足，返回 `unknown` |
 
-`basis` 允许 `measured`、`attested`、`documented`、`estimated`、`unmeasured`。`unmeasured` 是 `state: unmeasured` 的显式写法：`schemas/host-capability.schema.json` 通过 `unmeasuredBasisRule` 强制带 `basis: unmeasured` 的条目只能是 `state: unmeasured`，出现在其他 state（如 `supported`）上属于结构非法（`INVALID_HOST_CAPABILITY_SCHEMA`），不会进入兼容判定。只有 `measured` 与 `attested` 默认被算法接受，且能力条目必须带 `value`；`documented` 与 `estimated` 默认返回 `BASIS_UNACCEPTED`，除非能力键目录把该键的 `acceptUnverifiedBasis` 显式设为 `true`，此时按 `satisfied` 处理并记录 `UNVERIFIED_BASIS_ACCEPTED` 警告（首版全部键为 `false`）。
+`basis` 允许 `measured`、`attested`、`documented`、`estimated`、`unmeasured`。`state` 与 `basis` 互不替代：`state` 是宿主能力的状态，`basis` 是该声明所依据的证据来源。两者只有两条机械禁令，由 `schemas/host-capability.schema.json` 的 `unmeasuredBasisRule`（`basis: unmeasured` 只能配 `state: unmeasured`）与 `measuredBasisRule`（`state: unmeasured` 不能配 `basis: measured`）强制，违反任一条都是结构非法（`INVALID_HOST_CAPABILITY_SCHEMA`），不会进入兼容判定：
+
+| `state` | `basis` | 结构 | 兼容结论 |
+| --- | --- | --- | --- |
+| `supported` | `measured` | 允许 | 按实际测量值比较 |
+| `supported` | `attested` | 允许 | 按可信凭据比较 |
+| `supported` | `unmeasured` | 拒绝 | 不进入判定 |
+| `unmeasured` | `measured` | 拒绝 | 不进入判定 |
+| `unmeasured` | `attested` | 允许 | `unknown`（第三方证明不等于开物已实测） |
+| `unmeasured` | `unmeasured` | 允许 | `unknown` |
+
+`documented` 与 `estimated` 仍按原有规则处理，`state: unmeasured` 与它们的组合不在本表增补范围内。只有 `measured` 与 `attested` 默认被算法接受，且能力条目必须带 `value`；`documented` 与 `estimated` 默认返回 `BASIS_UNACCEPTED`，除非能力键目录把该键的 `acceptUnverifiedBasis` 显式设为 `true`，此时按 `satisfied` 处理并记录 `UNVERIFIED_BASIS_ACCEPTED` 警告（首版全部键为 `false`）。
 
 ## 摘要规则
 
@@ -71,7 +82,7 @@ A2a 的公开契约包：定义宿主能力登记表（四份登记）、Host Ca
 
 ## 测试与样例
 
-- 测试：`node --test platform/public/contracts/host-capability/tests/*.test.ts`，覆盖 A1 §12 的 TC-R16 至 TC-R35 以及 Schema、摘要、登记表、可选需求、Feature/Protocol/Security、`acceptUnverifiedBasis` 等边界。`tests/compat-guards.test.ts` 专门覆盖判定边界：`maxCalls` 非法值拒绝（负值、零、小数、非有限）、重复硬性安全要求按最严格值合并且顺序无关、`equals` 冲突拒绝、`basis: unmeasured` 与 `state` 的搭配约束。
+- 测试：`node --test platform/public/contracts/host-capability/tests/*.test.ts`，覆盖 A1 §12 的 TC-R16 至 TC-R35 以及 Schema、摘要、登记表、可选需求、Feature/Protocol/Security、`acceptUnverifiedBasis` 等边界。`tests/compat-guards.test.ts` 专门覆盖判定边界：`maxCalls` 非法值拒绝（负值、零、小数、非有限）、重复硬性安全要求按最严格值合并且顺序无关、`equals` 冲突拒绝、`state` × `basis` 两条禁令在四类条目上的拒绝与放行，以及 `unmeasured + attested` 仍判 `unknown`。
 - 有效样例：`fixtures/valid/host-capability-cloudflare.json`、`fixtures/valid/host-capability-measured.json`。
 - 无效样例：`fixtures/invalid/host-capability-documented-without-flag.json`、`fixtures/invalid/host-capability-bad-state.json`、`fixtures/invalid/capability-keys-provided-only-with-subjects.json`。
 

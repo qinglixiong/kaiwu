@@ -68,7 +68,8 @@
       },
       "allOf": [
         { "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/documentedBasisRule" },
-        { "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/unmeasuredBasisRule" }
+        { "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/unmeasuredBasisRule" },
+        { "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/measuredBasisRule" }
       ]
     },
     "featureEntry": {
@@ -84,7 +85,8 @@
       },
       "allOf": [
         { "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/documentedBasisRule" },
-        { "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/unmeasuredBasisRule" }
+        { "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/unmeasuredBasisRule" },
+        { "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/measuredBasisRule" }
       ]
     },
     "protocolEntry": {
@@ -101,7 +103,8 @@
       },
       "allOf": [
         { "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/documentedBasisRule" },
-        { "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/unmeasuredBasisRule" }
+        { "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/unmeasuredBasisRule" },
+        { "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/measuredBasisRule" }
       ]
     },
     "securityEntry": {
@@ -118,7 +121,8 @@
       },
       "allOf": [
         { "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/documentedBasisRule" },
-        { "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/unmeasuredBasisRule" }
+        { "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/unmeasuredBasisRule" },
+        { "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/measuredBasisRule" }
       ]
     }
   }
