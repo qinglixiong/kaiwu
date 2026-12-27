@@ -1,0 +1,52 @@
+{
+  "schema": "kaiwu.deploy-adapter/1",
+  "adapterId": "deploy-adapter-cloudflare",
+  "version": "0.1.0",
+  "hostKind": "cloudflare/pages+workers",
+  "hostCapabilityProfile": {
+    "path": "host-capability.json",
+    "schema": "kaiwu.host-capability/1"
+  },
+  "acceptsArtifactKinds": [
+    "static-bundle",
+    "worker-bundle"
+  ],
+  "automation": [
+    "cli"
+  ],
+  "permissionCatalog": [
+    {
+      "id": "cf.pages.deploy",
+      "destructive": false,
+      "scope": "account"
+    },
+    {
+      "id": "cf.worker.deploy",
+      "destructive": false,
+      "scope": "account"
+    },
+    {
+      "id": "cf.route.write",
+      "destructive": false,
+      "scope": "zone"
+    },
+    {
+      "id": "cf.resource.delete",
+      "destructive": true,
+      "scope": "created-by-this-deployment"
+    }
+  ],
+  "credentialRequirements": [
+    {
+      "name": "CLOUDFLARE_API_TOKEN",
+      "forPermissions": [
+        "cf.pages.deploy",
+        "cf.worker.deploy",
+        "cf.route.write",
+        "cf.resource.delete"
+      ]
+    }
+  ],
+  "supportsDryRun": true,
+  "supportsCancel": true
+}

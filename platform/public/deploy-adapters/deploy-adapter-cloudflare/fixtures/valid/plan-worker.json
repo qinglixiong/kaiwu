@@ -1,0 +1,52 @@
+{
+  "manifest": {
+    "schema": "kaiwu.deployment-manifest/1",
+    "deploymentManifestId": "dman_cloudflare_worker_1",
+    "compiledAt": "2026-12-28T00:00:00.000Z",
+    "compilerVersion": "kaiwu-delivery-compiler/0.1.0",
+    "kind": "deploy",
+    "release": {
+      "releaseId": "rel_cloudflare_worker_1",
+      "releaseManifestDigest": "sha256:8945275ffc544b79b0d4fc714e909ce19d8c12a77c962218f4f35351d2d2a41e"
+    },
+    "target": {
+      "targetRef": {
+        "refId": "target-ref-cloudflare",
+        "profileRefId": "profile-cloudflare",
+        "targetId": "target-cloudflare",
+        "targetVersion": "1.0.0"
+      },
+      "executionTargetId": "exec-cloudflare-nonprod",
+      "region": "global"
+    },
+    "environment": "test-nonprod",
+    "envConfigDigest": "sha256:c8e6c1f3b7cc15e8637af5f43cba0878ca9451d44190fd66f1a0eecea493f58f",
+    "sizing": {
+      "replicas": 1
+    },
+    "pools": [],
+    "adapter": {
+      "assetId": "deploy-adapter-cloudflare",
+      "version": "0.1.0",
+      "hostCapabilityProfileDigest": "sha256:3ac8b8003b7a46a9f970e1ea28b5192d1c7b34e1d70ce83aadb10d561eccd1db"
+    },
+    "secretRefs": [
+      {
+        "name": "CLOUDFLARE_API_TOKEN",
+        "purpose": "adapter-execution"
+      }
+    ],
+    "deploymentManifestDigest": "sha256:bd9752ccb6a07ecb00d5d1dd4ceaee3232275f47842b597c14da69ac70700907"
+  },
+  "envConfig": {
+    "artifactKinds": [
+      "worker-bundle"
+    ],
+    "paths": {
+      "workerBundle": "dist/worker/index.js"
+    },
+    "projects": {
+      "workerName": "kaiwu-cockpit-worker"
+    }
+  }
+}

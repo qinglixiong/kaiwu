@@ -1,0 +1,17 @@
+[
+  {
+    "resourceId": "pages:kaiwu-cockpit-static",
+    "kind": "pages",
+    "deploymentIdLabel": "dep_cloudflare_1"
+  },
+  {
+    "resourceId": "route:app.example.com/*",
+    "kind": "route",
+    "deploymentIdLabel": "dep_cloudflare_1"
+  },
+  {
+    "resourceId": "worker:kaiwu-cockpit-worker",
+    "kind": "worker",
+    "deploymentIdLabel": "dep_cloudflare_1"
+  }
+]

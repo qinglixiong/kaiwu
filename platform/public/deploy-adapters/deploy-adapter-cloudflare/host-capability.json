@@ -1,0 +1,64 @@
+{
+  "schema": "kaiwu.host-capability/1",
+  "profileId": "cloudflare-pages-workers",
+  "hostKind": "cloudflare/pages+workers",
+  "adapter": {
+    "assetId": "deploy-adapter-cloudflare",
+    "version": "0.1.0"
+  },
+  "measuredAt": null,
+  "provides": [
+    {
+      "key": "compute.cpuMillis",
+      "state": "supported",
+      "value": 10,
+      "unit": "ms",
+      "basis": "documented",
+      "documented": true,
+      "notes": "Workers 单次调用 CPU 上限"
+    },
+    {
+      "key": "storage.quotaBytes",
+      "state": "unmeasured",
+      "basis": "unmeasured"
+    },
+    {
+      "key": "compute.maxReplicas",
+      "state": "supported",
+      "value": 100,
+      "unit": "count",
+      "basis": "documented",
+      "documented": true
+    }
+  ],
+  "features": [
+    {
+      "id": "websocket",
+      "state": "supported",
+      "basis": "documented",
+      "documented": true
+    }
+  ],
+  "protocols": [
+    {
+      "protocol": "http",
+      "state": "supported",
+      "version": "1.1",
+      "basis": "documented",
+      "documented": true
+    }
+  ],
+  "security": [
+    {
+      "constraint": "tls-min",
+      "state": "supported",
+      "value": "1.2",
+      "basis": "documented",
+      "documented": true
+    }
+  ],
+  "assumptions": [
+    "exclusive-host-quota"
+  ],
+  "profileDigest": "sha256:3ac8b8003b7a46a9f970e1ea28b5192d1c7b34e1d70ce83aadb10d561eccd1db"
+}
