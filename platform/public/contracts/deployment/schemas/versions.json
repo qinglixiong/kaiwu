@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "schema": "kaiwu.schema-versions/1",
+  "note": "Deployment 契约包 schema 版本注册表：唯一事实源；新增版本 = 加条目 + 加 schema 文件，不原地改写已发布 schema 版本。",
+  "schemas": [
+    {
+      "id": "kaiwu.release-manifest/1",
+      "status": "current",
+      "schemaFile": "release-manifest.schema.json",
+      "since": "2026-12-27"
+    },
+    {
+      "id": "kaiwu.deployment-manifest/1",
+      "status": "current",
+      "schemaFile": "deployment-manifest.schema.json",
+      "since": "2026-12-27"
+    },
+    {
+      "id": "kaiwu.cleanup-plan/1",
+      "status": "current",
+      "schemaFile": "cleanup-plan.schema.json",
+      "since": "2026-12-27"
+    },
+    {
+      "id": "kaiwu.deployment-authorization/1",
+      "status": "current",
+      "schemaFile": "deployment-authorization.schema.json",
+      "since": "2026-12-27"
+    },
+    {
+      "id": "kaiwu.deploy-adapter/1",
+      "status": "current",
+      "schemaFile": "adapter-descriptor.schema.json",
+      "since": "2026-12-27"
+    },
+    {
+      "id": "kaiwu.deployment-event/1",
+      "status": "current",
+      "schemaFile": "deployment-event.schema.json",
+      "since": "2026-12-27"
+    },
+    {
+      "id": "kaiwu.deployment-record/1",
+      "status": "current",
+      "schemaFile": "deployment-record.schema.json",
+      "since": "2026-12-27"
+    },
+    {
+      "id": "kaiwu.deployment-reconciliation/1",
+      "status": "current",
+      "schemaFile": "deployment-reconciliation.schema.json",
+      "since": "2026-12-27"
+    },
+    {
+      "id": "kaiwu.deployment-anchor/1",
+      "status": "current",
+      "schemaFile": "deployment-anchor.schema.json",
+      "since": "2026-12-27"
+    }
+  ],
+  "statuses": [
+    "current",
+    "deprecated",
+    "removed"
+  ]
+}

@@ -1,0 +1,153 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:kaiwu:schema:deployment-manifest:1",
+  "title": "Kaiwu Deployment Manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "deploymentManifestId",
+    "compiledAt",
+    "compilerVersion",
+    "kind",
+    "release",
+    "target",
+    "environment",
+    "envConfigDigest",
+    "sizing",
+    "pools",
+    "adapter",
+    "secretRefs",
+    "deploymentManifestDigest"
+  ],
+  "properties": {
+    "schema": {
+      "const": "kaiwu.deployment-manifest/1"
+    },
+    "deploymentManifestId": {
+      "type": "string",
+      "pattern": "^dman_[A-Za-z0-9][A-Za-z0-9_-]*$"
+    },
+    "compiledAt": {
+      "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/timestamp"
+    },
+    "compilerVersion": {
+      "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+    },
+    "kind": {
+      "enum": [
+        "deploy",
+        "rollback"
+      ]
+    },
+    "release": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "releaseId": {
+          "type": "string",
+          "pattern": "^rel_[A-Za-z0-9][A-Za-z0-9_-]*$"
+        },
+        "releaseManifestDigest": {
+          "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/sha256Digest"
+        }
+      },
+      "required": [
+        "releaseId",
+        "releaseManifestDigest"
+      ]
+    },
+    "target": {
+      "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/deploymentTarget"
+    },
+    "environment": {
+      "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+    },
+    "envConfigDigest": {
+      "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/sha256Digest"
+    },
+    "sizing": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "replicas": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "replicas"
+      ]
+    },
+    "pools": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "poolId": {
+            "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+          },
+          "key": {
+            "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+          },
+          "hostBounded": {
+            "type": "boolean"
+          },
+          "hostLimit": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "poolId",
+          "key",
+          "hostBounded",
+          "hostLimit"
+        ]
+      }
+    },
+    "adapter": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "assetId": {
+          "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
+        },
+        "hostCapabilityProfileDigest": {
+          "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/sha256Digest"
+        }
+      },
+      "required": [
+        "assetId",
+        "version",
+        "hostCapabilityProfileDigest"
+      ]
+    },
+    "secretRefs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+          },
+          "purpose": {
+            "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+          }
+        },
+        "required": [
+          "name",
+          "purpose"
+        ]
+      }
+    },
+    "deploymentManifestDigest": {
+      "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/sha256Digest"
+    }
+  }
+}

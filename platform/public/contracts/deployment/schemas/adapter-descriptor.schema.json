@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:kaiwu:schema:deploy-adapter:1",
+  "title": "Kaiwu Deployment Adapter Descriptor",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "adapterId",
+    "version",
+    "hostKind",
+    "hostCapabilityProfile",
+    "acceptsArtifactKinds",
+    "automation",
+    "permissionCatalog",
+    "credentialRequirements",
+    "supportsDryRun",
+    "supportsCancel"
+  ],
+  "properties": {
+    "schema": {
+      "const": "kaiwu.deploy-adapter/1"
+    },
+    "adapterId": {
+      "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
+    },
+    "hostKind": {
+      "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+    },
+    "hostCapabilityProfile": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+        },
+        "schema": {
+          "const": "kaiwu.host-capability/1"
+        }
+      },
+      "required": [
+        "path",
+        "schema"
+      ]
+    },
+    "acceptsArtifactKinds": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "automation": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "permissionCatalog": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+          },
+          "destructive": {
+            "type": "boolean"
+          },
+          "scope": {
+            "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+          }
+        },
+        "required": [
+          "id",
+          "destructive",
+          "scope"
+        ]
+      },
+      "minItems": 1
+    },
+    "credentialRequirements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+          },
+          "forPermissions": {
+            "type": "array",
+            "items": {
+              "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "name",
+          "forPermissions"
+        ]
+      }
+    },
+    "supportsDryRun": {
+      "type": "boolean"
+    },
+    "supportsCancel": {
+      "type": "boolean"
+    }
+  }
+}

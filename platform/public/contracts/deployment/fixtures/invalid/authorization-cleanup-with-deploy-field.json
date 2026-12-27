@@ -1,0 +1,64 @@
+{
+  "schema": "kaiwu.deployment-authorization/1",
+  "authorizationId": "authz_cleanup_1",
+  "approval": {
+    "schema": "kaiwu.authorization-record/1",
+    "authorizationId": "authz_cleanup_1",
+    "action": "irreversible-delete",
+    "actor": {
+      "kind": "human",
+      "id": "approver-1"
+    },
+    "approvedBy": {
+      "id": "owner-1",
+      "displayName": "Owner"
+    },
+    "scope": {
+      "resources": [
+        "deployment"
+      ],
+      "actions": [
+        "deploy"
+      ],
+      "environment": "staging"
+    },
+    "grantedAt": "2026-12-27T10:00:00.000Z",
+    "expiresAt": "2026-12-27T12:00:00.000Z",
+    "reason": "test authorization"
+  },
+  "binding": {
+    "kind": "cleanup",
+    "deploymentId": "dep_cleanup_1",
+    "cleanupOf": {
+      "deploymentId": "dep_1",
+      "terminalEventDigest": "sha256:64c32697b78bba242514405fe4bd0d0d7b6656992b668a3c1e4948a0342f3333",
+      "deploymentManifestDigest": "sha256:03bceb0a8dbd0566e3b370df9649eef6d2d30594ea5beba1a531309d414d98c7"
+    },
+    "cleanupPlanDigest": "sha256:36d7e3f279b1cb65a13129c22f480013f85c36bb2f69171e5bdb618fc15c54ac",
+    "stepPlanDigest": "sha256:18d819acd79ed656fc5fb992c770887c3062d050fbf9cd489a62be2d8ea53855",
+    "targetRef": {
+      "refId": "ref-1",
+      "profileRefId": "profile-1",
+      "targetId": "target-a",
+      "targetVersion": "1.0.0"
+    },
+    "executionTargetId": "exec-1",
+    "environment": "staging",
+    "adapter": {
+      "assetId": "cloud-adapter",
+      "version": "1.0.0"
+    },
+    "permissions": [
+      "delete"
+    ],
+    "destructiveOps": [
+      "delete"
+    ],
+    "targetResourceScope": {
+      "cleanupOf": "dep_1"
+    },
+    "expiresAt": "2026-12-27T12:00:00.000Z",
+    "bindingDigest": "sha256:5ca93160641a6f5e795f7c9bbec0c887ff83c8a6b74a400f180df59d46fa33e6",
+    "deploymentManifestDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  }
+}

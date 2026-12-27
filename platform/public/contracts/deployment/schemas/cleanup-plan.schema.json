@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:kaiwu:schema:cleanup-plan:1",
+  "title": "Kaiwu Cleanup Plan",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "cleanupPlanId",
+    "compiledAt",
+    "compilerVersion",
+    "cleanupOf",
+    "target",
+    "environment",
+    "adapter",
+    "resources",
+    "steps",
+    "cleanupPlanDigest"
+  ],
+  "properties": {
+    "schema": {
+      "const": "kaiwu.cleanup-plan/1"
+    },
+    "cleanupPlanId": {
+      "type": "string",
+      "pattern": "^cplan_[A-Za-z0-9][A-Za-z0-9_-]*$"
+    },
+    "compiledAt": {
+      "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/timestamp"
+    },
+    "compilerVersion": {
+      "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+    },
+    "cleanupOf": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "deploymentId": {
+          "type": "string",
+          "pattern": "^dep_[A-Za-z0-9][A-Za-z0-9_-]*$"
+        },
+        "terminalEventDigest": {
+          "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/sha256Digest"
+        },
+        "deploymentManifestDigest": {
+          "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/sha256Digest"
+        }
+      },
+      "required": [
+        "deploymentId",
+        "terminalEventDigest",
+        "deploymentManifestDigest"
+      ]
+    },
+    "target": {
+      "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/deploymentTarget"
+    },
+    "environment": {
+      "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+    },
+    "adapter": {
+      "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/adapterRef"
+    },
+    "resources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "resourceId": {
+            "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+          },
+          "kind": {
+            "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+          },
+          "deploymentIdLabel": {
+            "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+          }
+        },
+        "required": [
+          "resourceId",
+          "kind",
+          "deploymentIdLabel"
+        ]
+      },
+      "minItems": 1
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "stepId": {
+            "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+          },
+          "op": {
+            "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+          },
+          "resourceId": {
+            "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+          }
+        },
+        "required": [
+          "stepId",
+          "op",
+          "resourceId"
+        ]
+      },
+      "minItems": 1
+    },
+    "cleanupPlanDigest": {
+      "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/sha256Digest"
+    }
+  }
+}

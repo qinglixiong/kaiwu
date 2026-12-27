@@ -72,6 +72,23 @@ const PACKAGES: Array<{ name: string; schemas: Array<[string, string, string]> }
       ['SecurityConstraintRegistrySchema', 'SecurityConstraintRegistry', 'platform/public/contracts/host-capability/schemas/security-constraint-registry.schema.json'],
     ],
   },
+  {
+    name: 'deployment',
+    schemas: [
+      ['ProjectModelCommonSchema', 'ProjectModelCommon', 'platform/public/contracts/project-model/schemas/common.schema.json'],
+      ['AuthorizationRecordSchema', 'AuthorizationRecord', 'platform/public/contracts/execution-evidence/schemas/authorization-record.schema.json'],
+      ['DeploymentCommonSchema', 'DeploymentCommon', 'platform/public/contracts/deployment/schemas/common.schema.json'],
+      ['ReleaseManifestSchema', 'ReleaseManifest', 'platform/public/contracts/deployment/schemas/release-manifest.schema.json'],
+      ['DeploymentManifestSchema', 'DeploymentManifest', 'platform/public/contracts/deployment/schemas/deployment-manifest.schema.json'],
+      ['CleanupPlanSchema', 'CleanupPlan', 'platform/public/contracts/deployment/schemas/cleanup-plan.schema.json'],
+      ['AdapterDescriptorSchema', 'AdapterDescriptor', 'platform/public/contracts/deployment/schemas/adapter-descriptor.schema.json'],
+      ['DeploymentAuthorizationSchema', 'DeploymentAuthorization', 'platform/public/contracts/deployment/schemas/deployment-authorization.schema.json'],
+      ['DeploymentEventSchema', 'DeploymentEvent', 'platform/public/contracts/deployment/schemas/deployment-event.schema.json'],
+      ['DeploymentRecordSchema', 'DeploymentRecord', 'platform/public/contracts/deployment/schemas/deployment-record.schema.json'],
+      ['DeploymentReconciliationSchema', 'DeploymentReconciliation', 'platform/public/contracts/deployment/schemas/deployment-reconciliation.schema.json'],
+      ['DeploymentAnchorSchema', 'DeploymentAnchor', 'platform/public/contracts/deployment/schemas/deployment-anchor.schema.json'],
+    ],
+  },
 ];
 
 /** Rewrite every resource-local `$ref` (`#/...`) into the absolute `${$id}#/...` form. */

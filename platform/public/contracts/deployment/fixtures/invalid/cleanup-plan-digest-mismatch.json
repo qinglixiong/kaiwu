@@ -1,0 +1,40 @@
+{
+  "schema": "kaiwu.cleanup-plan/1",
+  "cleanupPlanId": "cplan_1",
+  "compiledAt": "2026-12-27T10:00:00.000Z",
+  "compilerVersion": "1.0.0",
+  "cleanupOf": {
+    "deploymentId": "dep_1",
+    "terminalEventDigest": "sha256:64c32697b78bba242514405fe4bd0d0d7b6656992b668a3c1e4948a0342f3333",
+    "deploymentManifestDigest": "sha256:03bceb0a8dbd0566e3b370df9649eef6d2d30594ea5beba1a531309d414d98c7"
+  },
+  "target": {
+    "targetRef": {
+      "refId": "ref-1",
+      "profileRefId": "profile-1",
+      "targetId": "target-a",
+      "targetVersion": "1.0.0"
+    },
+    "executionTargetId": "exec-1"
+  },
+  "environment": "staging",
+  "adapter": {
+    "assetId": "cloud-adapter",
+    "version": "1.0.0"
+  },
+  "resources": [
+    {
+      "resourceId": "res-1",
+      "kind": "database",
+      "deploymentIdLabel": "dep_1"
+    }
+  ],
+  "steps": [
+    {
+      "stepId": "cs1",
+      "op": "delete",
+      "resourceId": "res-1"
+    }
+  ],
+  "cleanupPlanDigest": "sha256:36d7e3f279b1cb65a13129c22f480013f85c36bb2f69171e5bdb618fc15c54ac"
+}

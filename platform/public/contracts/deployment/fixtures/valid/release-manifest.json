@@ -1,0 +1,53 @@
+{
+  "schema": "kaiwu.release-manifest/1",
+  "releaseId": "rel_1",
+  "createdAt": "2026-12-27T10:00:00.000Z",
+  "createdBy": {
+    "kind": "agent",
+    "id": "agent-1"
+  },
+  "source": {
+    "repository": "qinglixiong/kaiwu",
+    "commitSha": "0000000000000000000000000000000000000000",
+    "workingTreeClean": true
+  },
+  "build": {
+    "definitionDigest": "sha256:2848e2437759dfb1652184a44b882b3c634af26de87253b7cd0a4e29ce740507",
+    "evidence": {
+      "$ref": "kaiwu.execution-evidence/1",
+      "evidenceId": "ev_build"
+    }
+  },
+  "artifacts": [
+    {
+      "artifactId": "app",
+      "kind": "bundle",
+      "mediaType": "application/javascript",
+      "digest": "sha256:c7c5c1d70c5dec4416ab6158afd0b223ef40c29b1dc1f97ed9428b94d4cadb1c",
+      "sizeBytes": 1024
+    }
+  ],
+  "runtimeDefinition": {
+    "entryPoints": [
+      {
+        "entryId": "web",
+        "componentId": "api",
+        "kind": "http"
+      }
+    ],
+    "components": [
+      {
+        "componentId": "api",
+        "resourceDemands": []
+      }
+    ]
+  },
+  "hostRequirements": {
+    "resourceDemands": [],
+    "features": [],
+    "protocols": [],
+    "securityRequirements": [],
+    "securityAdvisories": []
+  },
+  "releaseDigest": "sha256:cc29d83e7cb74f3391466a8bfd603a32c0c51749c3408ba8b94f3f54968aacb9"
+}

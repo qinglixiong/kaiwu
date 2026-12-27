@@ -1,0 +1,279 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:kaiwu:schema:deployment-reconciliation:1",
+  "title": "Kaiwu Deployment Reconciliation Projection",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "deploymentId",
+    "kind",
+    "attempt",
+    "observedReality",
+    "discrepancy",
+    "lateEvidence",
+    "rejectedEvidence",
+    "resolution",
+    "effectiveOutcome",
+    "followUp",
+    "decidedBy",
+    "lastSeq",
+    "updatedAt"
+  ],
+  "properties": {
+    "schema": {
+      "const": "kaiwu.deployment-reconciliation/1"
+    },
+    "deploymentId": {
+      "type": "string",
+      "pattern": "^dep_[A-Za-z0-9][A-Za-z0-9_-]*$"
+    },
+    "kind": {
+      "enum": [
+        "deploy",
+        "rollback",
+        "cleanup"
+      ]
+    },
+    "attempt": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "enum": [
+            "requested",
+            "authorized",
+            "started",
+            "cancelling",
+            "in-doubt",
+            "succeeded",
+            "failed",
+            "cancelled",
+            "timed-out",
+            "unknown-orphan",
+            "rejected",
+            "expired"
+          ]
+        },
+        "terminalSeq": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "terminalEventDigest": {
+          "anyOf": [
+            {
+              "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/sha256Digest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "terminalSeq",
+        "terminalEventDigest"
+      ]
+    },
+    "observedReality": {
+      "enum": [
+        "matches-terminal",
+        "contradicts-terminal",
+        "partial-resources",
+        "unknown"
+      ]
+    },
+    "discrepancy": {
+      "enum": [
+        "none",
+        "TERMINAL_FAILED_BUT_REMOTE_SUCCEEDED",
+        "TERMINAL_SUCCEEDED_BUT_REMOTE_GONE",
+        "TERMINAL_CANCELLED_BUT_REMOTE_SUCCEEDED",
+        "ORPHAN_RESOURCES"
+      ]
+    },
+    "lateEvidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "evidenceId": {
+            "type": "string",
+            "pattern": "^ev_[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "source": {
+            "enum": [
+              "host-query",
+              "ci-evidence",
+              "manual",
+              "platform"
+            ]
+          },
+          "observedOutcome": {
+            "enum": [
+              "succeeded",
+              "failed",
+              "partial"
+            ]
+          },
+          "observedAt": {
+            "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/timestamp"
+          },
+          "verified": {
+            "const": true
+          }
+        },
+        "required": [
+          "seq",
+          "evidenceId",
+          "source",
+          "observedOutcome",
+          "observedAt",
+          "verified"
+        ]
+      }
+    },
+    "rejectedEvidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "evidenceId": {
+            "type": "string",
+            "pattern": "^ev_[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "reason": {
+            "enum": [
+              "digest-mismatch",
+              "source-unverifiable"
+            ]
+          },
+          "observedAt": {
+            "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/timestamp"
+          },
+          "observedDigest": {
+            "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/sha256Digest"
+          }
+        },
+        "required": [
+          "seq",
+          "evidenceId",
+          "reason",
+          "observedAt"
+        ]
+      }
+    },
+    "resolution": {
+      "enum": [
+        "open",
+        "no-action",
+        "adopted",
+        "remediated",
+        "dismissed"
+      ]
+    },
+    "effectiveOutcome": {
+      "anyOf": [
+        {
+          "enum": [
+            "succeeded",
+            "failed",
+            "cancelled",
+            "timed-out",
+            "unknown-orphan",
+            "expired",
+            "rejected"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "followUp": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "deploymentId": {
+            "type": "string",
+            "pattern": "^dep_[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "kind": {
+            "enum": [
+              "cleanup",
+              "rollback",
+              "deploy"
+            ]
+          }
+        },
+        "required": [
+          "deploymentId",
+          "kind"
+        ]
+      }
+    },
+    "decidedBy": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "seq": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "decision": {
+              "enum": [
+                "no-action",
+                "adopted",
+                "remediated",
+                "dismissed"
+              ]
+            },
+            "approvedBy": {
+              "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+            },
+            "reason": {
+              "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+            }
+          },
+          "required": [
+            "seq",
+            "decision",
+            "reason"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "lastSeq": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "updatedAt": {
+      "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/timestamp"
+    }
+  }
+}
