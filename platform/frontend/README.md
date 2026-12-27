@@ -16,7 +16,7 @@
 | Components | `components/button` | 按钮结构与状态 | 不包含产品业务动作 |
 | Components | `components/dialog` | 模态对话框行为与结构 | 焦点/宿主行为须按目标宿主验证 |
 | Components | `components/input` | 输入控件与校验语义 | 不拥有业务表单提交 |
-| Components | `components/select` | 选择控件与键盘交互 | 不拥有业务数据查询 |
+| Components | `components/select` | 选择控件与键盘交互；同包自包含 S05 可移植核心与 React/Vue 注入式绑定 | 不拥有业务数据查询；宿主绑定不静态引入框架 |
 | Components | `components/table` | 表格结构、查询、排序、分页与选择逻辑 | 静态 HTML 输出不等于完整客户端交互 |
 | Components | `components/toast` | 轻提示结构与控制器 | 不替代业务错误处理 |
 | Icons | `icons/svg-icons` | lucide 1.96.0 全量 2537 个 SVG（线宽 1.75），索引 + 名单 + 标签 + sprite 链路 | 产品可使用自有图标集 |
@@ -41,7 +41,7 @@ npm run evidence:ci     # CI：找不到浏览器或任一资产失败即退出�
 
 脚本对每个资产做：真实浏览器加载（控制台/pageerror 零错误）、双视口横向溢出检查、资产自定义的可见性与几何断言、axe-core 无障碍扫描（wcag2a / wcag2aa / wcag21aa / wcag22aa，serious+critical 必须为 0）、双视口截图。CI 中由 `PR Checks / frontend-evidence` job 强制实跑并上传报告与截图。
 
-`evidence/baseline.json` 登记资产自身尚未修复的缺陷（每条写明资产、断言与原因）形成棘轮：已登记缺陷不阻断，但任何新增回归立即让 CI 变红；资产修好后必须删除对应条目，不得放宽断言。当前 4 项已登记缺陷：input 的 label 未关联、select 的 combobox 无可访问名称、dialog 缺少可访问标题、table 列宽手柄缺 `aria-valuenow`——这四项属资产修复，不在证据脚本内绕过。
+`evidence/baseline.json` 登记资产自身尚未修复的缺陷（每条写明资产、断言与原因）形成棘轮：已登记缺陷不阻断，但任何新增回归立即让 CI 变红；资产修好后必须删除对应条目，不得放宽断言。当前 3 项已登记缺陷：input 的 label 未关联、dialog 缺少可访问标题、table 列宽手柄缺 `aria-valuenow`——这三项属资产修复，不在证据脚本内绕过。
 
 **当前仍不成立的说法**：视觉回归基线比对（逐像素 diff）、真实业务页面级组合验收、性能预算实测仍未建立；在这三类证据补齐前，AI 不得把任何资产宣传为「已认证的生产级完整设计系统」。
 

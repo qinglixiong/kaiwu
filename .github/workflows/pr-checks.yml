@@ -133,8 +133,16 @@ jobs:
       # 两条通道都不可用时 --require 会失败，不会静默跳过。
       - name: 浏览器可用性自检
         run: google-chrome --version || chromium --version || true
-      - name: 前端体验证据（11 个活动资产 × 双视口，失败即阻断）
+      - name: 前端体验证据（活动资产 × 双视口，失败即阻断）
         run: node platform/frontend/evidence/run.ts --require
+      - name: S05/S06 真实宿主 conformance（React/Vue + clean consumer）
+        env:
+          KAIWU_REQUIRE_BROWSER: '1'
+        run: >-
+          node --test
+          platform/frontend/components/select/tests/core.test.ts
+          platform/frontend/components/select/tests/host-bindings.test.ts
+          platform/frontend/components/select/tests/consumer-portability.test.ts
       - name: 校验证据确实覆盖全部活动资产
         run: |
           node -e '
