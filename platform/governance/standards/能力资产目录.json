@@ -286,7 +286,7 @@
     },
     {
       "asset": "svg-icons",
-      "version": "0.1.1",
+      "version": "0.2.0",
       "source": "platform/frontend/icons/svg-icons",
       "sourceExists": true,
       "legacySource": false,
@@ -296,11 +296,12 @@
       "contractSurface": true,
       "removable": true,
       "contract": "platform/frontend/icons/svg-icons/contract.d.ts",
-      "summary": "findIcon(catalog, name) / iconsByCategory(catalog, category) / iconUseVNode(name, size, tone)",
+      "summary": "findIcon(catalog, name) / iconsByCategory(catalog, category) / resolveIconName(catalog, name) / iconUseVNode(name, size, tone)",
       "dependencies": [],
       "publicSurface": [
-        "findIcon(catalog, name) / iconsByCategory(catalog, category) / iconUseVNode(name, size, tone)",
-        "data/index.json + appearance/svg/*.svg"
+        "findIcon(catalog, name) / iconsByCategory(catalog, category) / resolveIconName(catalog, name) / iconUseVNode(name, size, tone)",
+        "data/index.json（轻量：name/category/aliases）+ data/names.txt（给 AI 的纯名单）+ data/tags.json（检索标签，按需加载）",
+        "appearance/svg/*.svg（2537 个，统一 1.75 线宽、24 网格、currentColor）+ LICENSE"
       ],
       "install": "node platform/tools/copy-asset.ts platform/frontend/icons/svg-icons --project <项目目录>",
       "diff": "node platform/tools/copy-asset.ts --diff <项目目录> svg-icons",
