@@ -1,0 +1,12 @@
+{
+  "schema": "kaiwu.profile/1",
+  "id": "node-service",
+  "templateId": "standalone-node-service",
+  "templateVersion": "2.0.0",
+  "templateRoot": "templates/standalone",
+  "kinds": [
+    "node-service"
+  ],
+  "includeGate": false,
+  "projectKind": "service"
+}
