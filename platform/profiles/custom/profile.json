@@ -1,6 +1,7 @@
 {
   "schema": "kaiwu.profile/1",
   "id": "custom",
+  "version": "1.0.0",
   "templateId": "custom",
   "templateVersion": "1.0.0",
   "templateRoot": "templates/profiles/custom",

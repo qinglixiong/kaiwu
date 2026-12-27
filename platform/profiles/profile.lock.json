@@ -1,0 +1,37 @@
+{
+  "schema": "kaiwu.profile-lock/1",
+  "profiles": {
+    "browser-web-app": {
+      "version": "1.0.0",
+      "semanticDigest": "01f5f1d8c3c8c1c1d70451bfb8f5f96a89198f268c1a1e6c014094ce08488293"
+    },
+    "cli": {
+      "version": "1.0.0",
+      "semanticDigest": "f72bb7418bf9e33f1f2d05a076ac134f7a146b38ee4fe4fe0bf42fa7b65c1030"
+    },
+    "cloudflare-worker": {
+      "version": "1.0.0",
+      "semanticDigest": "5aee249b6ca44791788a275e0a04e5ca98665ed7aaf67e2172d206364d4c801e"
+    },
+    "custom": {
+      "version": "1.0.0",
+      "semanticDigest": "d21b2481d534ecae23d7acc2ce8bf83d67531803c80a2424a201ea8b9e9e6dc3"
+    },
+    "full-stack-web-app": {
+      "version": "1.0.0",
+      "semanticDigest": "1ffbe01b68904103ac190e995038210ac09e7d6986facdb4b0286596d6fa28fd"
+    },
+    "library": {
+      "version": "1.0.0",
+      "semanticDigest": "f564307cec2c331ef4c6a9494fdd5e06dcae79c730b571a52142b64fb40883d2"
+    },
+    "node-service": {
+      "version": "1.0.0",
+      "semanticDigest": "2ace5aed0caaa289a2b21f001f9809d1c0edd7d9b668da780c5e73146feb301e"
+    },
+    "static-site": {
+      "version": "1.0.0",
+      "semanticDigest": "fee6cb16277516301231534b8260833de06bfa14fa26c741c52bd618edcef00f"
+    }
+  }
+}
