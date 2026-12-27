@@ -69,6 +69,7 @@ Kaiwu Adaptive Engineering System（KAES）把三件事分开，各自有唯一 
 4. 保留有效测试；不删除断言、不跳过检查、不改期望制造绿色；改测试名后确认仍被执行。
 5. 提交信息写清：问题 / 行为变化 / 为什么 / 验证命令与结果；用户原话用引号保留；纯重命名标 `Rename only, no behavior change`。
 6. 交付必须报告：改动、最终 SHA、实际命令与退出码、CI 对应 SHA、未验证项、风险和回滚方式。未运行的测试不得报告通过。
+7. 收尾清理：不在桌面保留常驻仓库或 worktree；一次性工作区放各平台缓存目录的 `kaiwu-run/<任务>`，合并后清理远端分支、本地 worktree/工作区与临时日志。交付前用 `node platform/tools/cleanup-workspaces.ts` 只读盘点缓存目录与 `/tmp` 残留，清理只允许这两个根目录；不把清理步骤加入 `npm run check`。
 
 ## 上下文路由（最小必要）
 

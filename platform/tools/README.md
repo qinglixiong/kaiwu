@@ -30,6 +30,7 @@
 | 执行证据校验 | `evidence-check.ts` | 只读校验 `kaiwu.execution-evidence/1` 与 `kaiwu.authorization-record/1` 记录 |
 | 项目上下文 | `project-context.ts` | 只读校验并摘要产品的 `project-context.json` |
 | 门禁辅助 | `branch-guard.ts` | PR 分支基线、合并试算与认领冲突检查（按需显式调用） |
+| 工作区残留清理 | `cleanup-workspaces.ts` | 只读盘点当前用户的 Kaiwu 缓存工作区与系统临时目录残留；显式 `--apply` / `--apply-all` 才删除，根目录固定，不扫桌面或仓库 |
 
 ## 常用命令
 

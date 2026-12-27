@@ -5,6 +5,7 @@
 ## Unreleased
 
 ### 平台工具链
+- 新增 `platform/tools/cleanup-workspaces.ts`：只读盘点当前用户的 Kaiwu 缓存工作区与系统临时目录残留，`--apply`/`--apply-all` 显式删除且只允许固定根目录；根 `AGENTS.md` 工作纪律新增收尾清理要求，不进入 `npm run check`。
 - 质量门收敛为秒级保命门：`npm run check` 固定只跑「密钥不入库 + 类型检查」两项；`npm test`、`npm run check:docs`、`npm run contracts:check` 按需显式调用。PR Checks 与 Main Checks 统一为 `npm run check` + `npm test`，删除 `full-checks.yml` 与 `full-verify.yml`；根 CLI `check`/`verify` 统一为保命门，旧 `--fast/--full/--files/--project/--scope/--integration` 参数退役；`check-impact.ts` 与 `doc-authority.ts` 随旧机制删除。
 - 新增 [ADR-20261228 CLI 独立分发与运行时解耦](platform/governance/decisions/adr/ADR-20261228-CLI独立分发与运行时解耦.md)（proposed）；`tooling/workspace/manager` 引入 `ProjectContract` / `TemplateCatalog` 端口与平台适配器，`cli-core` 与平台开发入口分离，为独立分发（W8）做准备；`workspace` / `project` 命令行为与 `kaiwu.cli-result/1` 契约不变。
 
