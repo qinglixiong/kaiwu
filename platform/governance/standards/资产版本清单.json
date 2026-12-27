@@ -11,8 +11,8 @@
   "entries": [
     {
       "asset": "button",
-      "version": "0.1.1",
-      "semver": "0.1.1",
+      "version": "0.2.0",
+      "semver": "0.2.0",
       "date": "2026-12-27",
       "source": "platform/frontend/components/button",
       "side": "frontend",
@@ -61,8 +61,8 @@
     },
     {
       "asset": "toast",
-      "version": "0.1.1",
-      "semver": "0.1.1",
+      "version": "0.2.0",
+      "semver": "0.2.0",
       "date": "2026-12-27",
       "source": "platform/frontend/components/toast",
       "side": "frontend",
@@ -70,29 +70,38 @@
       "removable": true
     },
     {
-      "asset": "design-tokens",
+      "asset": "base-primitives",
       "version": "0.1.1",
       "semver": "0.1.1",
-      "date": "2026-12-27",
-      "source": "platform/frontend/tokens/design-tokens",
+      "source": "platform/frontend/primitives/base-primitives",
       "side": "frontend",
       "contractSurface": true,
       "removable": true
     },
     {
-      "asset": "standard-theme",
-      "version": "0.1.1",
-      "semver": "0.1.1",
+      "asset": "cockpit-tokens",
+      "version": "0.1.0",
+      "semver": "0.1.0",
       "date": "2026-12-27",
-      "source": "platform/frontend/themes/standard-theme",
+      "source": "platform/frontend/tokens/cockpit-tokens",
+      "side": "frontend",
+      "contractSurface": true,
+      "removable": true
+    },
+    {
+      "asset": "cockpit-theme",
+      "version": "0.1.0",
+      "semver": "0.1.0",
+      "date": "2026-12-27",
+      "source": "platform/frontend/themes/cockpit-theme",
       "side": "frontend",
       "contractSurface": true,
       "removable": true
     },
     {
       "asset": "console",
-      "version": "0.1.2",
-      "semver": "0.1.2",
+      "version": "0.2.0",
+      "semver": "0.2.0",
       "date": "2026-12-26",
       "source": "platform/frontend/layouts/console",
       "side": "frontend",
@@ -111,8 +120,8 @@
     },
     {
       "asset": "svg-icons",
-      "version": "0.1.1",
-      "semver": "0.1.1",
+      "version": "0.2.0",
+      "semver": "0.2.0",
       "date": "2026-12-27",
       "source": "platform/frontend/icons/svg-icons",
       "side": "frontend",

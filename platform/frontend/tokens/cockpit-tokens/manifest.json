@@ -1,0 +1,24 @@
+{
+  "schema": "kaiwu.capability-manifest/1",
+  "capability": "cockpit-tokens",
+  "bucket": "frontend",
+  "kind": "tokens",
+  "side": "frontend",
+  "version": "0.1.0",
+  "contractSurface": "contract.d.ts",
+  "maturity": "preview",
+  "publicSurface": [
+    "COCKPIT_TOKEN_FILES / tokenCssFiles()",
+    "TOKEN_PREFIX = '--kw'",
+    "TOKEN_LAYERS = ['primitives','semantic','components']",
+    "appearance/{tokens.css,base.css,texture.css,shell-geometry.generated.css}"
+  ],
+  "dependencies": [],
+  "thirdPartyDependencies": [],
+  "sourceProvenance": [
+    "headless-shell foundation/kernel/design/tokens/qoder/tokens.css（三层：primitives / semantic / components）",
+    "headless-shell foundation/kernel/design/tokens/qoder/base.css（重置、排版、滚动条、焦点环、工具类）",
+    "headless-shell foundation/kernel/design/tokens/qoder/texture.css（质感层，light/dark 适配）",
+    "headless-shell foundation/kernel/design/tokens/qoder/shell-geometry.generated.css（外壳几何变量）"
+  ]
+}

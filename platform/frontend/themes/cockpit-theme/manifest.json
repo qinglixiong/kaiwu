@@ -1,0 +1,19 @@
+{
+  "schema": "kaiwu.capability-manifest/1",
+  "capability": "cockpit-theme",
+  "bucket": "frontend",
+  "kind": "themes",
+  "side": "frontend",
+  "version": "0.1.0",
+  "contractSurface": "contract.d.ts",
+  "maturity": "preview",
+  "publicSurface": [
+    "COCKPIT_THEME_MODES / THEME_ATTRIBUTE / themeAttributeFor(mode)",
+    "appearance/theme.css"
+  ],
+  "dependencies": [],
+  "thirdPartyDependencies": [],
+  "sourceProvenance": [
+    "headless-shell foundation/kernel/design/themes/qoder/theme.css（驾驶舱 forest-light / forest-dark 实测取值）"
+  ]
+}
