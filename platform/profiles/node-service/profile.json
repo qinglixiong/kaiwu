@@ -3,7 +3,7 @@
   "id": "node-service",
   "version": "1.0.0",
   "templateId": "standalone-node-service",
-  "templateVersion": "2.1.0",
+  "templateVersion": "2.2.0",
   "templateRoot": "templates/standalone",
   "kinds": [
     "node-service"

@@ -3,7 +3,7 @@
   "id": "full-stack-web-app",
   "version": "1.0.0",
   "templateId": "full-stack-web-app",
-  "templateVersion": "1.1.0",
+  "templateVersion": "1.2.0",
   "templateRoot": "templates/profiles/full-stack-web-app",
   "kinds": [
     "full-stack-web-app"

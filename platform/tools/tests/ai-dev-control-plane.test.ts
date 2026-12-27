@@ -58,6 +58,12 @@ for (const kind of ['custom', 'node-service'] as const) {
       const check = runControlPlane(out, ['--check']);
       assert.equal(check.status, 0, check.output);
 
+      // 产品自身门禁 npm run check 必须连带校验控制面登记表
+      const productCheck = spawnSync(process.execPath, ['--disable-warning=ExperimentalWarning', 'check.ts'], { cwd: out, encoding: 'utf8' });
+      const productCheckOutput = `${productCheck.stdout ?? ''}${productCheck.stderr ?? ''}`;
+      assert.equal(productCheck.status, 0, productCheckOutput);
+      assert.match(productCheckOutput, /控制面登记表校验通过/);
+
       // 篡改登记表指向不存在/越界 owner 必须被 --check 与 --task 拒绝
       const broken = await readFile(path.join(out, 'authority-registry.json'), 'utf8');
       await writeFile(path.join(out, 'authority-registry.json'), broken.replace('"owner": "README.md"', '"owner": "../outside.md"'));
@@ -65,6 +71,12 @@ for (const kind of ['custom', 'node-service'] as const) {
       assert.equal(rejectedCheck.status, 1, rejectedCheck.output);
       const rejectedTask = runControlPlane(out, ['--task', 'README']);
       assert.equal(rejectedTask.status, 1, rejectedTask.output);
+
+      // 登记表坏了，产品自身门禁也必须红灯（不遵守就走不通）
+      const rejectedProductCheck = spawnSync(process.execPath, ['--disable-warning=ExperimentalWarning', 'check.ts'], { cwd: out, encoding: 'utf8' });
+      const rejectedOutput = `${rejectedProductCheck.stdout ?? ''}${rejectedProductCheck.stderr ?? ''}`;
+      assert.equal(rejectedProductCheck.status, 1, rejectedOutput);
+      assert.match(rejectedOutput, /控制面登记表校验未通过/);
     });
   });
 }
