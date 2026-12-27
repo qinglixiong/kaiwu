@@ -20,7 +20,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { computeDigest } from './copy-asset.ts';
-import { PROFILE_LOCK_FILE, loadProfileDefinitions, type ProfileDefinition } from './profile-registry.ts';
+import { PROFILE_LOCK_FILE, SEMVER_PATTERN, loadProfileDefinitions, type ProfileDefinition } from './profile-registry.ts';
 
 export const PROFILE_LOCK_SCHEMA = 'kaiwu.profile-lock/1';
 export { PROFILE_LOCK_FILE };
@@ -31,7 +31,6 @@ const SEMANTIC_FIELDS = ['id', 'templateId', 'templateRoot', 'kinds', 'includeGa
 const LOCK_FIELDS: readonly string[] = ['schema', 'profiles'];
 const ENTRY_FIELDS: readonly string[] = ['version', 'semanticDigest'];
 const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const SEMVER = /^\d+\.\d+\.\d+$/;
 const SHA256 = /^[0-9a-f]{64}$/;
 
 export interface ProfileLockEntry {
@@ -104,8 +103,8 @@ export function parseProfileLock(text: string, file: string): ProfileLock {
     const extra = Object.keys(entry).filter((key) => !ENTRY_FIELDS.includes(key));
     if (extra.length > 0) throw new ProfileLockError(`Profile Lock 无效（${file}）：profiles.${id} 存在未定义字段：${extra.join(', ')}`);
     const version = entry.version;
-    if (typeof version !== 'string' || !SEMVER.test(version)) {
-      throw new ProfileLockError(`Profile Lock 无效（${file}）：profiles.${id}.version 必须是 x.y.z，实际 ${String(version)}`);
+    if (typeof version !== 'string' || !SEMVER_PATTERN.test(version)) {
+      throw new ProfileLockError(`Profile Lock 无效（${file}）：profiles.${id}.version 必须是严格 SemVer（x.y.z），实际 ${String(version)}`);
     }
     const semanticDigest = entry.semanticDigest;
     if (typeof semanticDigest !== 'string' || !SHA256.test(semanticDigest)) {
@@ -116,8 +115,14 @@ export function parseProfileLock(text: string, file: string): ProfileLock {
   return Object.freeze({ schema: PROFILE_LOCK_SCHEMA, profiles: Object.freeze(profiles) });
 }
 
-/** SemVer 比较（仅 x.y.z，无预发布段）：a 小于 b 返回 -1，相等 0，大于 1。 */
+/**
+ * SemVer 比较（仅严格 x.y.z，无预发布段）：a 小于 b 返回 -1，相等 0，大于 1。
+ * 输入必须是已通过 `SEMVER_PATTERN` 的版本；非法输入直接抛错，避免把 01.0.0 这类写法当合法版本比较。
+ */
 export function compareSemver(a: string, b: string): number {
+  for (const value of [a, b]) {
+    if (!SEMVER_PATTERN.test(value)) throw new ProfileLockError(`非法 SemVer，拒绝比较：${value}`);
+  }
   const pa = a.split('.').map(Number);
   const pb = b.split('.').map(Number);
   for (let index = 0; index < 3; index += 1) {
@@ -246,38 +251,71 @@ function usage(): void {
       '  node platform/tools/profile-lock.ts --check    同上',
       '  node platform/tools/profile-lock.ts --update   校验版本语义后写入新 lock（语义变化必须先升 version）',
       '  node platform/tools/profile-lock.ts --prune <id...>  显式移除已不存在的 Profile 条目',
+      '',
+      '公共选项：--root <dir>  以 <dir> 作为仓库根（读取 <dir>/platform/profiles，默认当前仓库；供测试与隔离环境使用）',
     ].join('\n'),
   );
 }
 
+interface CliArgs {
+  readonly command: string;
+  readonly ids: readonly string[];
+  /** 仓库根；undefined 表示当前仓库。测试必须传临时目录，避免碰到真实 Profile Lock。 */
+  readonly root: string | undefined;
+}
+
+const ROOT_OPTION = '--root';
+
+function parseCliArgs(argv: readonly string[]): CliArgs {
+  const positional: string[] = [];
+  let root: string | undefined;
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index];
+    if (arg === ROOT_OPTION) {
+      const value = argv[index + 1];
+      if (value === undefined || value.startsWith('-')) throw new ProfileLockError(`${ROOT_OPTION} 需要一个目录参数`);
+      root = path.resolve(value);
+      index += 1;
+      continue;
+    }
+    if (arg !== undefined) positional.push(arg);
+  }
+  const [command = '', ...ids] = positional;
+  return { command, ids, root };
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const args = process.argv.slice(2);
+  const argv = process.argv.slice(2);
   try {
-    if (args.includes('--help') || args.includes('-h')) {
+    if (argv.includes('--help') || argv.includes('-h')) {
       usage();
-    } else if (args[0] === '--prune') {
-      const ids = args.slice(1);
-      if (ids.length === 0) throw new ProfileLockError('--prune 需要至少一个 Profile id');
-      const { lock, removed } = pruneProfileLock(loadProfileDefinitions(), readProfileLock(), ids);
-      writeFileSync(DEFAULT_LOCK_PATH, serializeProfileLock(lock));
-      console.log(`已从 Profile Lock 移除：${removed.join(', ')}`);
-    } else if (args[0] === '--update') {
-      const previous = existsSync(DEFAULT_LOCK_PATH) ? readProfileLock() : undefined;
-      const lock = nextProfileLock(loadProfileDefinitions(), previous);
-      writeFileSync(DEFAULT_LOCK_PATH, serializeProfileLock(lock));
-      console.log(`Profile Lock 已更新：${Object.keys(lock.profiles).length} 个 Profile`);
-    } else if (args.length === 0 || args[0] === '--check') {
-      const definitions = loadProfileDefinitions();
-      const issues = checkProfileLock(definitions, readProfileLock());
-      if (issues.length > 0) {
-        console.error(`✗ Profile Lock 与当前 Profile 不一致（${issues.length} 项）：`);
-        for (const issue of issues) console.error(`  - ${issue.id}：${issue.reason}`);
-        process.exit(1);
-      }
-      console.log(`Profile Lock 一致：${definitions.length} 个 Profile`);
     } else {
-      usage();
-      process.exit(2);
+      const { command, ids, root } = parseCliArgs(argv);
+      const source = root === undefined ? {} : { repoRoot: root, profilesRoot: path.join(root, 'platform', 'profiles') };
+      const lockPath = root === undefined ? DEFAULT_LOCK_PATH : path.join(root, 'platform', 'profiles', PROFILE_LOCK_FILE);
+      if (command === '--prune') {
+        if (ids.length === 0) throw new ProfileLockError('--prune 需要至少一个 Profile id');
+        const { lock, removed } = pruneProfileLock(loadProfileDefinitions(source), readProfileLock(lockPath), ids);
+        writeFileSync(lockPath, serializeProfileLock(lock));
+        console.log(`已从 Profile Lock 移除：${removed.join(', ')}`);
+      } else if (command === '--update') {
+        const previous = existsSync(lockPath) ? readProfileLock(lockPath) : undefined;
+        const lock = nextProfileLock(loadProfileDefinitions(source), previous);
+        writeFileSync(lockPath, serializeProfileLock(lock));
+        console.log(`Profile Lock 已更新：${Object.keys(lock.profiles).length} 个 Profile`);
+      } else if (command === '' || command === '--check') {
+        const definitions = loadProfileDefinitions(source);
+        const issues = checkProfileLock(definitions, readProfileLock(lockPath));
+        if (issues.length > 0) {
+          console.error(`✗ Profile Lock 与当前 Profile 不一致（${issues.length} 项）：`);
+          for (const issue of issues) console.error(`  - ${issue.id}：${issue.reason}`);
+          process.exit(1);
+        }
+        console.log(`Profile Lock 一致：${definitions.length} 个 Profile`);
+      } else {
+        usage();
+        process.exit(2);
+      }
     }
   } catch (error) {
     console.error(`✗ ${error instanceof Error ? error.message : String(error)}`);

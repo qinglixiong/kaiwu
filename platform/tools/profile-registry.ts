@@ -34,7 +34,8 @@ const PROFILE_README = 'README.md';
 /** 与 Profile 同目录的语义快照（由 `profile-lock.ts` 维护）；根目录准入必须放行它。 */
 export const PROFILE_LOCK_FILE = 'profile.lock.json';
 const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const SEMVER = /^\d+\.\d+\.\d+$/;
+/** 严格 SemVer 核心段（无预发布/构建后缀）：拒绝前导零，01.0.0 / 1.01.0 / 1.0.01 全部非法。 */
+export const SEMVER_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 
 export interface ProfileDefinition {
   /** Profile 身份，必须等于其所在目录名。 */
@@ -115,11 +116,11 @@ export function parseProfileDocument(text: string, file: string, dirName: string
   if (id !== dirName) fail(file, `id(${id}) 必须与目录名(${dirName})一致`);
 
   const version = requireString(doc, 'version', file);
-  if (!SEMVER.test(version)) fail(file, `version 必须是 x.y.z 形式的 SemVer，实际 ${version}`);
+  if (!SEMVER_PATTERN.test(version)) fail(file, `version 必须是严格 SemVer（x.y.z，不接受前导零），实际 ${version}`);
 
   const templateId = requireString(doc, 'templateId', file);
   const templateVersion = requireString(doc, 'templateVersion', file);
-  if (!SEMVER.test(templateVersion)) fail(file, `templateVersion 必须是 x.y.z，实际 ${templateVersion}`);
+  if (!SEMVER_PATTERN.test(templateVersion)) fail(file, `templateVersion 必须是严格 SemVer（x.y.z，不接受前导零），实际 ${templateVersion}`);
 
   const templateRoot = requireString(doc, 'templateRoot', file);
   if (path.isAbsolute(templateRoot) || templateRoot.includes('\\')) {
