@@ -21,7 +21,7 @@
 | 路径 | 职责 |
 |---|---|
 | `docs/` | 使用者文档入口（overview / getting-started / reference） |
-| `platform/governance/` | 唯一正式治理入口：architecture / standards / decisions/adr / ai / workflows / skills / evidence |
+| `platform/governance/` | 唯一正式治理入口：architecture / standards / decisions/adr / workflows / skills |
 | `platform/frontend\|backend\|public/` | 可交付能力资产桶：一能力一包，带 manifest、契约、版本、provenance 与测试 |
 | `platform/tools/` | 平台工程工具：产品生成、能力安装、资产目录、项目检查、统一门禁链 |
 | `templates/` | 创建独立产品使用的项目模板 |
@@ -46,6 +46,5 @@ node kaiwu.ts capability list
 - [架构与治理索引](../../platform/governance/architecture/架构与治理索引.md)
 - [标准目录](../../platform/governance/standards/README.md)
 - [ADR 索引](../../platform/governance/decisions/README.md)
-- [AI 上下文加载协议](../../platform/governance/ai/加载协议.md)
-- [统一 AI 研发流程](../../platform/governance/workflows/统一AI研发施工验证与交付流程目标版.md)
+- [AI 研发流程](../../platform/governance/workflows/AI研发流程.md)
 - [Skills 目录](../../platform/governance/skills/README.md)

@@ -71,13 +71,13 @@ test('creates a standalone TypeScript-first product with a single S03 declaratio
     const agents = await readFile(path.join(out, 'AGENTS.md'), 'utf8');
     assert.match(agents, /Sample "Product"/);
     assert.doesNotMatch(agents, /\{\{(?:id|title|kind|projectGateVersion|aiDevControlPlaneVersion)\}\}/);
-    // 控制面随产品默认自带：根登记表归产品所有，工具与模板来自能力资产副本
+    // 控制面随产品默认自带：根登记表归产品所有，工具来自能力资产副本（不含任务卡/交付报告模板）
     const registry = JSON.parse(await readFile(path.join(out, 'authority-registry.json'), 'utf8'));
     assert.equal(registry.schema, 'kaiwu.ai-control-plane.registry/1');
     assert.ok(Array.isArray(registry.topics) && registry.topics.length > 0);
     assert.equal(JSON.parse(await readFile(path.join(out, 'assets/ai-dev-control-plane/.provenance.json'), 'utf8')).asset, 'ai-dev-control-plane');
     await readFile(path.join(out, 'assets/ai-dev-control-plane/tools/control-plane.ts'), 'utf8');
-    await readFile(path.join(out, 'assets/ai-dev-control-plane/templates/任务卡.md'), 'utf8');
+    await assert.rejects(readFile(path.join(out, 'assets/ai-dev-control-plane/templates/任务卡.md')), { code: 'ENOENT' });
     const controlPlaneManifest = JSON.parse(await readFile(path.join(out, 'assets/ai-dev-control-plane/manifest.json'), 'utf8'));
     const controlPlaneProvenance = JSON.parse(await readFile(path.join(out, 'assets/ai-dev-control-plane/.provenance.json'), 'utf8'));
     const controlPlaneTemplate = JSON.parse(await readFile(new URL('../../../templates/standalone/assets/ai-dev-control-plane/.provenance.json', import.meta.url), 'utf8'));
@@ -152,7 +152,7 @@ test('dry-run reports the generated file set without creating output', async () 
     assert.ok(result.files.includes('project-context.json'));
     assert.ok(result.files.includes('assets/project-gate/src/admission.ts'));
     assert.ok(result.files.includes('assets/ai-dev-control-plane/tools/control-plane.ts'));
-    assert.ok(result.files.includes('assets/ai-dev-control-plane/templates/任务卡.md'));
+    assert.ok(!result.files.includes('assets/ai-dev-control-plane/templates/任务卡.md'));
     assert.ok(result.files.includes('authority-registry.json'));
     assert.ok(!result.files.includes('.kaiwu-template.json'));
     await assert.rejects(readFile(out), { code: 'ENOENT' });

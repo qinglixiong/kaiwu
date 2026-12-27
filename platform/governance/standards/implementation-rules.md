@@ -14,7 +14,7 @@
 4. **领域/应用核心保持 headless、runtime-agnostic。** Node、浏览器、云厂商特有能力只出现在 adapter/host 边界；不得让核心 import `node:*` 或供应商 SDK。
    验证：`npm run typecheck` + 依赖方向测试。
 5. **薄壳：应用、模板与 head 只做装配和配置，不放业务。** 功能应落在库/能力包，由壳传选项启用；第二个消费者应能只靠同一选项获得该功能，不复制代码。
-   验证：`platform/app/README.md` 的模块契约、`node platform/tools/self-test.ts` 与模板测试。
+   验证：`platform/app/README.md` 的模块契约与模板测试。
 6. **第一方手写源码统一 TypeScript + ESM，不新增手写 JS/MJS。** 生成物、构建产物与第三方工具要求的配置格式例外。
    验证：`node platform/tools/audit-source-inventory.ts` 与 `npm run check`。
 7. **目录按职责与真实消费者决定，不机械建目录、拆包或为整齐搬迁代码。** 目录分类不授予隐式依赖许可。
@@ -33,10 +33,11 @@
 
 ## C. 文档与上下文
 
-13. **一项当前规则只有一个 owner；其他入口只链接，不复制正文。** 现行治理文档总量 ≤25 份（不含 `evidence/`、`skills/`、ADR 正文与 `workflows/模板/`）；`architecture/` ≤6 份且只允许固定清单。超限先删或归档，再新增。
+13. **一项当前规则只有一个 owner；其他入口只链接，不复制正文。** 治理目录允许的文件由 `platform/tools/doc-authority.ts` 显式清单定义，`check-docs` 强制；`architecture/` 只允许固定 5 份文档。新增前先删除或合并同等体量内容。
     验证：`node platform/tools/check-docs.ts`。
-14. **文档只写现状与仍有效的约束。** 计划、施工、验收、设计过程完成后不留在 `architecture/`；需要留证写入 `platform/governance/evidence/`，长期历史由 Git 承接。新增文档必须回答"读者是谁、验证什么事实"，否则不创建。
-15. **历史 ADR、旧规范与审计记录不改正文。** 改变决策新增 ADR 并声明替代关系；移动或删除文档只修正受影响的链接。
+14. **文档只写现状与仍有效的约束；过程默认不落盘。** 计划、施工、验收、设计过程、任务卡、交付报告、台账、审计快照不写入仓库，由提交信息、PR 描述、CI 日志和 Git 历史承接。新增文档必须同时满足[文档规范](./文档规范.md)的五项条件，否则不创建。
+    验证：`node platform/tools/check-docs.ts` 的允许清单与断链检查。
+15. **历史 ADR 不改正文；仓库不留历史副本。** 改变决策新增 ADR 并声明替代关系；被替代或失效的文档直接删除，移动或删除文档只修正受影响的链接。
 16. **ADR 编号自 2026-12-28 起使用 `ADR-YYYYMMDD-<slug>`。** 旧编号不重命名；两份 ADR-0073 只作历史背景，不得只凭编号引用或推断替代关系（见 [ADR-20261228](../decisions/adr/ADR-20261228-ADR编号规则变更.md)）。
     验证：`node platform/tools/check-docs.ts` 校验 ADR 文件名格式、日期合法与旧编号唯一（重号白名单仅 `0073`）。
 

@@ -30,10 +30,11 @@ for (const kind of ['custom', 'node-service'] as const) {
       const out = path.join(parent, 'product');
       await createProduct({ id: `cold-${kind}`, title: `Cold ${kind}`, out, kind });
 
-      // 入口资产完整：AGENTS 指向控制面、根登记表、工具与模板一体化落盘
+      // 入口资产完整：AGENTS 指向控制面、根登记表与工具落盘（不含任务卡/交付报告模板）
       const agents = await readFile(path.join(out, 'AGENTS.md'), 'utf8');
       assert.match(agents, /authority-registry\.json/);
       assert.match(agents, /assets\/ai-dev-control-plane\/tools\/control-plane\.ts/);
+      assert.doesNotMatch(agents, /assets\/ai-dev-control-plane\/templates\//);
       // 入口事实必须与落盘文件一致：声明是 kaiwu.project.json，不得再指向已退役的 project.config.json
       assert.match(agents, /kaiwu\.project\.json/);
       assert.doesNotMatch(agents, /project\.config\.json/);
@@ -45,8 +46,6 @@ for (const kind of ['custom', 'node-service'] as const) {
       assert.equal(registry.nonAuthoritative.length, 0);
       assert.equal(registry.pending.length, 0);
       assert.ok(registry.topics.every((t: { owner: string }) => typeof t.owner === 'string' && t.owner.length > 0));
-      await readFile(path.join(out, 'assets/ai-dev-control-plane/templates/任务卡.md'), 'utf8');
-      await readFile(path.join(out, 'assets/ai-dev-control-plane/templates/交付报告.md'), 'utf8');
 
       // 冷启动入口：--task 按关键词只命中权威 owner 文档
       const task = runControlPlane(out, ['--task', '完善 README 产品目标说明']);

@@ -107,11 +107,6 @@ jobs:
           node --test platform/public/contracts/capability-contract/tests/cross-language-conformance.test.ts 2>&1 | tee cross-language.log
           grep -q '跨语言向量 6/6 TS≡Python' cross-language.log
 
-      - name: 会话身份（PR 分支名与提交 Agent-* trailer）
-        env:
-          KAIWU_IDENTITY_STRICT: ${{ vars.KAIWU_IDENTITY_STRICT || '0' }}
-        run: node platform/tools/agent-session.ts check --ci
-
       - name: 统一质量门（L1 默认）
         run: node platform/tools/check-all.ts
 

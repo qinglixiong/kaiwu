@@ -85,7 +85,6 @@ export interface LoadResult {
 const NEXT_STEPS: readonly string[] = [
   '只读命中的唯一权威文档，不默认扫描全仓。',
   '核实 git 分支与基线；并行任务明确写入范围（同一文件只有一个写入者）。',
-  'T2/T3 大任务先按 assets/ai-dev-control-plane/templates/任务卡.md 写卡，交付按 assets/ai-dev-control-plane/templates/交付报告.md 回报。',
   '方向变化：改主题 owner 文档并更新 authority-registry.json，不新开并列的「总体架构」。',
 ];
 

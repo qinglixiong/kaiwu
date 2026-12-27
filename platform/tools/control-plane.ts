@@ -282,7 +282,7 @@ export function renderText(view: ControlPlaneView): string {
   lines.push(`登记表基线：${baseShort} · 本地 HEAD：${headShort}${relationHint[view.baselineRelation]}`);
   lines.push('');
   if (view.topics.length === 0) {
-    lines.push('未命中主题关键词。先读 最终顶层架构定稿 与 全平台总体体系架构总蓝图，或把关键词补进 authority-registry.json。');
+    lines.push('未命中主题关键词。先读 platform/governance/architecture/架构与治理索引.md，或把关键词补进 authority-registry.json。');
   } else {
     lines.push(`主题（${view.topics.length}）：`);
     for (const topic of view.topics) {

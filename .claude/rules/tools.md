@@ -12,4 +12,4 @@ paths:
 - 密钥扫描、文档上限、契约漂移、能力资产准入与卸载验证是当前核心不变量，不要削弱。
 - 工具本身遵守第一方 TypeScript + ESM；不新增手写 JS/MJS。CLI 输出保持可解析（JSON 模式不得混入日志）。
 - 工具不把平台路径写死为产品运行时依赖；独立产品只消费随包能力资产。
-- 改完运行：`npm run typecheck`、`node platform/tools/self-test.ts`、`node platform/tools/check-all.ts --fast`。
+- 改完运行：`npm run typecheck`、`node --test platform/tools/tests/*.test.ts`、`node platform/tools/check-all.ts --fast`。

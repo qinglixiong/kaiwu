@@ -23,4 +23,4 @@ Use parallelism only when workstreams are independently useful. The coordinating
 Record the final SHA, changed paths, tests and exit codes, CI run tied to that SHA, unresolved conflicts, untested cases, and rollback.
 
 ## Canonical lifecycle
-Use platform/governance/workflows/统一AI研发施工验证与交付流程目标版.md. This Skill does not define a second workflow.
+Use platform/governance/workflows/AI研发流程.md. This Skill does not define a second workflow.
