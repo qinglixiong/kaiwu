@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:kaiwu:schema:feature-keys:1",
+  "title": "Kaiwu Feature Keys Registry",
+  "description": "Single source for feature identifiers resolvable in Release hostRequirements.features and Host Capability Profile features.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "features"],
+  "properties": {
+    "schema": { "const": "kaiwu.feature-keys/1" },
+    "features": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "description"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+          "description": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  }
+}

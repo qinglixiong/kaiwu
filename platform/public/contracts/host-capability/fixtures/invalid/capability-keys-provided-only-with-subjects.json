@@ -1,0 +1,26 @@
+{
+  "schema": "kaiwu.capability-keys/1",
+  "keys": [
+    {
+      "key": "compute.maxReplicas",
+      "kind": "number",
+      "unit": "count",
+      "metrics": "scalar",
+      "levels": [
+        "deployment"
+      ],
+      "subjects": [
+        "deployment"
+      ],
+      "demandModes": [
+        "burst"
+      ],
+      "aggregatable": false,
+      "ops": [
+        "atLeast"
+      ],
+      "acceptUnverifiedBasis": false,
+      "providedOnly": true
+    }
+  ]
+}

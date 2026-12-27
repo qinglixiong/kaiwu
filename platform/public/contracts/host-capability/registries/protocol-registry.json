@@ -1,0 +1,10 @@
+{
+  "schema": "kaiwu.protocol-registry/1",
+  "protocols": [
+    {
+      "protocol": "http",
+      "versionScheme": "major-minor",
+      "description": "HTTP 协议；按主版本.次版本比较（例如 1.1）。"
+    }
+  ]
+}

@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:kaiwu:schema:host-capability-common:1",
+  "title": "Kaiwu Host Capability Common Definitions",
+  "description": "Shared primitives for the host-capability contract package. No compatibility verdict or deployment-record semantics live here.",
+  "$defs": {
+    "sha256Digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "profileId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "semver": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
+    },
+    "adapterRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "assetId",
+        "version"
+      ],
+      "properties": {
+        "assetId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/semver"
+        }
+      }
+    },
+    "capabilityState": {
+      "type": "string",
+      "enum": [
+        "supported",
+        "unsupported",
+        "not-applicable",
+        "unmeasured",
+        "unmeasurable",
+        "undeclared"
+      ]
+    },
+    "basis": {
+      "type": "string",
+      "enum": [
+        "measured",
+        "attested",
+        "documented",
+        "estimated",
+        "unmeasured"
+      ]
+    },
+    "documentedBasisRule": {
+      "if": {
+        "properties": {
+          "basis": {
+            "const": "documented"
+          }
+        },
+        "required": [
+          "basis"
+        ],
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "documented": {
+            "const": true
+          }
+        },
+        "required": [
+          "documented"
+        ],
+        "type": "object"
+      }
+    },
+    "unmeasuredBasisRule": {
+      "description": "basis: \"unmeasured\" is the explicit spelling of state: \"unmeasured\" and is never allowed on any other state.",
+      "if": {
+        "properties": {
+          "basis": {
+            "const": "unmeasured"
+          }
+        },
+        "required": [
+          "basis"
+        ],
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "state": {
+            "const": "unmeasured"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "type": "object"
+      }
+    },
+    "measuredBasisRule": {
+      "description": "basis: \"measured\" requires a measured state: state \"unmeasured\" claims the capability was never measured, so a measured basis on it is self-contradictory. Other bases (e.g. \"attested\") stay allowed on state \"unmeasured\"; they never make the verdict compatible.",
+      "if": {
+        "properties": {
+          "basis": {
+            "const": "measured"
+          }
+        },
+        "required": [
+          "basis"
+        ],
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "state": {
+            "not": {
+              "const": "unmeasured"
+            }
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "type": "object"
+      }
+    }
+  }
+}

@@ -1,0 +1,167 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:kaiwu:schema:capability-keys:1",
+  "title": "Kaiwu Capability Keys Catalog",
+  "description": "Registry of capability keys, their units, metric semantics, aggregation eligibility and comparison operations. A host-capability package version pins the whole catalog.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "keys"
+  ],
+  "properties": {
+    "schema": {
+      "const": "kaiwu.capability-keys/1"
+    },
+    "keys": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/keyEntry"
+      }
+    }
+  },
+  "$defs": {
+    "keyEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "kind",
+        "unit",
+        "metrics",
+        "levels",
+        "subjects",
+        "demandModes",
+        "aggregatable",
+        "ops",
+        "acceptUnverifiedBasis",
+        "providedOnly"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "^[a-z][A-Za-z0-9]*(\\.[a-z][A-Za-z0-9]*)+$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "number",
+            "string",
+            "boolean"
+          ]
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "metrics": {
+          "type": "string",
+          "enum": [
+            "additive-time",
+            "elapsed-time",
+            "space",
+            "rate",
+            "scalar"
+          ]
+        },
+        "levels": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "invocation",
+              "instance",
+              "deployment",
+              "host",
+              "pool",
+              "item",
+              "artifact"
+            ]
+          }
+        },
+        "subjects": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "invocation",
+              "instance",
+              "deployment",
+              "pool"
+            ]
+          }
+        },
+        "demandModes": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "per-invocation",
+              "sustained",
+              "peak",
+              "burst"
+            ]
+          }
+        },
+        "aggregatable": {
+          "type": "boolean"
+        },
+        "ops": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "atLeast",
+              "atMost",
+              "equals"
+            ]
+          }
+        },
+        "acceptUnverifiedBasis": {
+          "type": "boolean"
+        },
+        "providedOnly": {
+          "type": "boolean"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "providedOnly": {
+                "const": true
+              }
+            },
+            "required": [
+              "providedOnly"
+            ],
+            "type": "object"
+          },
+          "then": {
+            "properties": {
+              "subjects": {
+                "type": "array",
+                "maxItems": 0
+              },
+              "demandModes": {
+                "type": "array",
+                "maxItems": 0
+              }
+            },
+            "type": "object"
+          }
+        }
+      ]
+    }
+  }
+}
