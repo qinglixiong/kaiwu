@@ -89,6 +89,39 @@ test('compareSemver 只接受已通过严格校验的版本，非法输入抛错
   assert.equal(compareSemver('10.0.0', '9.99.99'), 1);
 });
 
+test('SemVer 段用 BigInt 精确比较：超过 2^53 的版本号不会被 Number 折叠成相等', () => {
+  // 9007199254740992 = 2^53；与 9007199254740993 在 Number 下相等，是精度陷阱的最小样本
+  assert.equal(compareSemver('9007199254740993.0.0', '9007199254740992.0.0'), 1, '更大的一段必须判为更大');
+  assert.equal(compareSemver('9007199254740992.0.0', '9007199254740993.0.0'), -1, '回退必须被识别');
+  assert.notEqual(compareSemver('9007199254740992.0.0', '9007199254740993.0.0'), 0, '绝不能判成相等');
+  assert.equal(compareSemver('9007199254740993.0.0', '9007199254740993.0.0'), 0, '同版本必须判为相等');
+  // 反向比较符号必须相反
+  assert.equal(
+    Math.sign(compareSemver('9007199254740993.0.0', '9007199254740992.0.0')),
+    -Math.sign(compareSemver('9007199254740992.0.0', '9007199254740993.0.0')),
+  );
+  // 次版本段、补丁段同样精确
+  assert.equal(compareSemver('1.9007199254740993.0', '1.9007199254740992.0'), 1);
+  assert.equal(compareSemver('1.0.9007199254740992', '1.0.9007199254740993'), -1);
+  // BigInt 无上限：远超 2^64 的段也能正确比较
+  assert.equal(compareSemver('123456789012345678901234567890.0.0', '123456789012345678901234567889.0.0'), 1);
+});
+
+test('版本门禁在超大版本号上仍拒绝回退（端到端，防 Number 精度绕过）', () => {
+  const sandbox = createSandbox({ demo: { version: '9007199254740993.0.0' } });
+  try {
+    const lock = nextProfileLock(definitionsOf(sandbox));
+    // 这两个版本在 Number 下相等；BigInt 下才是回退
+    writeProfile(sandbox, 'demo', { version: '9007199254740992.0.0' });
+    const issues = checkProfileLock(definitionsOf(sandbox), lock);
+    assert.equal(issues.length, 1, '必须报出版本回退，而不是「无变化」');
+    assert.match(issues[0]?.reason ?? '', /版本回退：9007199254740993\.0\.0 → 9007199254740992\.0\.0/);
+    assert.throws(() => nextProfileLock(definitionsOf(sandbox), lock), /版本回退/);
+  } finally {
+    sandbox.dispose();
+  }
+});
+
 test('语义不变但版本升级：Lock 必须要求刷新，--update 允许记录新版本', () => {
   const sandbox = createSandbox({ demo: {} });
   try {
