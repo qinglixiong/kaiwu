@@ -16,6 +16,8 @@ const tests = [
   'tests/agent-session.test.ts',
   'tests/task-board.test.ts',
   'tests/frontend-token-coverage.test.ts',
+  'tests/profile-registry.test.ts',
+  'tests/profile-generation-baseline.test.ts',
 ];
 const result = spawnSync(process.execPath, ['--disable-warning=ExperimentalWarning', '--test', ...tests], {
   cwd: here, encoding: 'utf8', timeout: 120000,
