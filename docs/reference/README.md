@@ -7,9 +7,8 @@
 | 命令 | 用途 |
 |---|---|
 | `node kaiwu.ts product create --id <id> --title "<标题>" --out <仓库外路径> [--git-init]` | 创建独立产品 |
-| `node kaiwu.ts check [--fast\|--project <id\|路径>\|--files a,b]` | 局部质量门（L0/L1） |
-| `node kaiwu.ts verify --integration` | 跨模块/契约集成检查（L2） |
-| `node kaiwu.ts verify --full` | 全量验证（L3） |
+| `node kaiwu.ts check` | 默认保命门：密钥不入库 + 类型检查（固定两项） |
+| `node kaiwu.ts verify` | 兼容别名，等价 `check` |
 | `node kaiwu.ts capability list\|status\|diff\|add\|upgrade\|uninstall` | 能力资产管理 |
 | `node kaiwu.ts context <项目>` | 查看项目上下文入口 |
 | `node kaiwu.ts build\|test <项目>` | 独立项目（已登记 id 或目录）构建/测试 |

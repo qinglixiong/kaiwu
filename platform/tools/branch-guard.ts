@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * branch-guard：PR 前置门禁（独立于 L0–L3 验证深度）——分支基线与认领冲突检查。
+ * branch-guard：PR 分支基线与认领冲突检查（按需显式调用）。
  *
  * 校验一条 PR 分支（head）相对主线（base，默认 origin/main）是否满足：
  * 1. 基线对齐：分支已包含最新 base（behind ≤ --max-behind，默认 0，即必须基于最新 main）；

@@ -16,10 +16,10 @@ npm run typecheck
 ## 2. 验证平台
 
 ```bash
-node kaiwu.ts check          # L1 默认：当前变更相关的局部检查
-node kaiwu.ts check --fast   # L0 秒级安全与一致性
-node kaiwu.ts verify --full  # L3 全量，阶段性验收使用
-npm run check:docs            # 文档入口与相对链接
+npm run check                # 默认保命门：密钥不入库 + 类型检查
+npm test                     # 按需：单元与契约测试
+npm run check:docs           # 按需：文档入口与相对链接
+npm run contracts:check      # 按需：契约类型与生成物一致
 ```
 
 ## 3. 创建一个独立产品

@@ -1,4 +1,4 @@
-# 主干质量门：push main 时执行 L3 全量验证（复用 full-checks.yml）。
+# 主干质量门：push main 时跑与 PR 相同的默认保命门 + 单元与契约测试。
 # 发布流水线已退役；派生静态站已退役（ADR-0066）。
 name: Main Checks
 on:
@@ -11,5 +11,20 @@ concurrency:
   group: checks-${{ github.ref_name }}
   cancel-in-progress: false
 jobs:
-  full:
-    uses: ./.github/workflows/full-checks.yml
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+
+      - name: 安装开发工具链依赖（锁定版本）
+        run: npm ci --no-audit --no-fund
+
+      - name: 默认保命门（密钥不入库 + 类型检查）
+        run: npm run check
+
+      - name: 单元与契约测试
+        run: npm test

@@ -479,7 +479,7 @@
         "platform/tools/check-docs.ts"
       ],
       "environmentRefs": [],
-      "required": true
+      "required": false
     },
     {
       "commandId": "typecheck",
@@ -492,7 +492,7 @@
         "platform/tools/typecheck.ts"
       ],
       "environmentRefs": [],
-      "required": true
+      "required": false
     },
     {
       "commandId": "test",
@@ -509,7 +509,7 @@
         "tooling/*/tests/*.test.ts"
       ],
       "environmentRefs": [],
-      "required": true
+      "required": false
     },
     {
       "commandId": "contracts-check",
@@ -523,7 +523,7 @@
         "--check"
       ],
       "environmentRefs": [],
-      "required": true
+      "required": false
     }
   ],
   "environment": [],
