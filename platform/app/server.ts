@@ -10,6 +10,14 @@ import { fileURLToPath } from 'node:url';
 import { loadAppContext, resolveAppWorkspace } from './context.ts';
 import { appRegistry, bottomStatus, defaultRouteId, railNavItems, renderOverlay, renderRoute } from './registry.ts';
 import { renderShellDocument } from './render.ts';
+import {
+  approveStudioEntries,
+  createStudioDraft,
+  createStudioProjectFromDraft,
+  draftPath,
+  readStudioDraft,
+  writeStudioDraft,
+} from '../studio/core.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const FRONTEND = path.resolve(HERE, '../frontend');
@@ -61,6 +69,24 @@ function sendHtml(res: http.ServerResponse, status: number, html: string): void 
   res.end(html);
 }
 
+function readFormBody(req: http.IncomingMessage): Promise<URLSearchParams> {
+  return new Promise((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    let size = 0;
+    req.on('data', (chunk: Buffer) => {
+      size += chunk.length;
+      if (size > 1024 * 1024) {
+        reject(new Error('请求体过大'));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => resolve(new URLSearchParams(Buffer.concat(chunks).toString('utf8'))));
+    req.on('error', reject);
+  });
+}
+
 export function createAppServer(options: AppServerOptions = {}): AppServerHandle {
   const port = options.port ?? 4319;
   const host = options.host ?? '127.0.0.1';
@@ -94,7 +120,7 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
           workspace: ctx.workspace ? { name: ctx.workspace.name, rootPath: ctx.workspace.rootPath, workspaceId: ctx.workspace.workspaceId, members: ctx.workspace.members.length, projects: ctx.workspace.members.filter((m) => m.kind === 'project').length } : null,
           nav: { rail: railNavItems(ctx).map((item) => ({ id: item.id, routeId: item.routeId, label: item.labelKey })) },
           status: bottomStatus(ctx),
-          counts: { profiles: ctx.profiles.length, catalog: ctx.catalog.length, studioDrafts: ctx.studioDrafts.length },
+          counts: { profiles: ctx.profiles.length, catalog: ctx.catalog.length, studioDrafts: ctx.studioDrafts.length, pendingStudioDrafts: ctx.pendingStudioDrafts.length },
         });
         return;
       }
@@ -105,8 +131,62 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
           sendJson(res, 404, { error: '没有找到这个页面：' + routeId });
           return;
         }
-        const page = renderRoute(ctx, routeId);
+        const params: Record<string, string> = {};
+        for (const [key, value] of url.searchParams.entries()) if (key !== 'route') params[key] = value;
+        const page = renderRoute(ctx, routeId, params);
         sendJson(res, 200, { route: routeId, title: page.title, html: page.html });
+        return;
+      }
+
+      if (method === 'POST' && pathname === '/api/studio/drafts') {
+        if (!ctx.workspace) { sendJson(res, 400, { error: '尚未打开本地工作区，请用 --workspace 指定已初始化的工作区。' }); return; }
+        const body = await readFormBody(req);
+        const requirement = (body.get('requirement') ?? '').trim();
+        const requestedTemplate = (body.get('template') ?? '').trim();
+        const template = requestedTemplate && ctx.profiles.some((profile) => profile.kind === requestedTemplate) ? requestedTemplate : undefined;
+        try {
+          const draft = createStudioDraft(requirement, {
+            ...(body.get('name')?.trim() ? { name: body.get('name')!.trim() } : {}),
+            ...(template === undefined ? {} : { template }),
+          });
+          writeStudioDraft(draftPath(ctx.workspace.rootPath, draft.name), draft);
+          sendJson(res, 200, { ok: true, route: `studio.start?draft=${encodeURIComponent(draft.name)}` });
+        } catch (error) {
+          sendJson(res, 400, { error: error instanceof Error ? error.message : String(error) });
+        }
+        return;
+      }
+
+      const appDraftApprove = /^\/api\/studio\/drafts\/([a-z0-9-]+)\/approve$/.exec(pathname);
+      if (method === 'POST' && appDraftApprove) {
+        if (!ctx.workspace) { sendJson(res, 400, { error: '尚未打开本地工作区，请用 --workspace 指定已初始化的工作区。' }); return; }
+        const name = appDraftApprove[1] as string;
+        const draft = readStudioDraft(draftPath(ctx.workspace.rootPath, name));
+        if (!draft) { sendJson(res, 404, { error: '草稿不存在或已失效：' + name }); return; }
+        const body = await readFormBody(req);
+        try {
+          const approved = approveStudioEntries(draft.context, body.getAll('ids'), body.get('approvedBy') ?? '');
+          const next = { ...draft, context: approved, updatedAt: new Date().toISOString() };
+          writeStudioDraft(draftPath(ctx.workspace.rootPath, name), next);
+          sendJson(res, 200, { ok: true, route: `studio.start?draft=${encodeURIComponent(name)}` });
+        } catch (error) {
+          sendJson(res, 400, { error: error instanceof Error ? error.message : String(error) });
+        }
+        return;
+      }
+
+      const appDraftCreate = /^\/api\/studio\/drafts\/([a-z0-9-]+)\/create$/.exec(pathname);
+      if (method === 'POST' && appDraftCreate) {
+        if (!ctx.workspace) { sendJson(res, 400, { error: '尚未打开本地工作区，请用 --workspace 指定已初始化的工作区。' }); return; }
+        const name = appDraftCreate[1] as string;
+        const draft = readStudioDraft(draftPath(ctx.workspace.rootPath, name));
+        if (!draft) { sendJson(res, 404, { error: '草稿不存在或已失效：' + name }); return; }
+        try {
+          const created = await createStudioProjectFromDraft({ workspaceRoot: ctx.workspace.rootPath, draft });
+          sendJson(res, 200, { ok: true, route: 'projects.list', projectId: created.project.manifest.projectId, memberId: created.project.memberId });
+        } catch (error) {
+          sendJson(res, 400, { error: error instanceof Error ? error.message : String(error) });
+        }
         return;
       }
 

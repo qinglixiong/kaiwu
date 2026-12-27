@@ -20,6 +20,8 @@ export interface AppProject {
   name?: string;
   projectKind?: string;
   hasContext: boolean;
+  hasPlan?: boolean;
+  planModules?: string[];
   diagnostics: AppDiagnostic[];
   updatedAt?: string;
 }
@@ -55,6 +57,20 @@ export interface AppStudioDraft {
   approvedDecisions: number;
   openEntries: number;
   acceptancePending: number;
+  hasPlan?: boolean;
+  planModules?: number;
+  updatedAt?: string;
+}
+
+export interface AppPendingStudioDraft {
+  name: string;
+  intent: string;
+  template: string;
+  approvedDecisions: number;
+  openEntries: number;
+  acceptancePending: number;
+  planModules: number;
+  planMilestones: number;
   updatedAt?: string;
 }
 
@@ -65,6 +81,7 @@ export interface AppContext {
   profiles: AppProfile[];
   catalog: AppCatalogEntry[];
   studioDrafts: AppStudioDraft[];
+  pendingStudioDrafts: AppPendingStudioDraft[];
   tasks: { running: number; failed: number; pendingConfirmations: number };
   runtime: { connection: 'online' | 'connecting' | 'offline' | 'unknown'; lastSeenAt?: string };
   sync: { state: 'synced' | 'syncing' | 'queued' | 'conflict' | 'stale' | 'offline'; lastSyncedAt?: string; pendingChanges?: number };
@@ -79,7 +96,7 @@ export interface ModulePageResult {
 /** 第三层业务模块通过该接口挂载到统一应用骨架：只贡献注册项、页面内容与可选 Overlay 内容。 */
 export interface KaiwuModule {
   registration: ModuleRegistration;
-  pages: Record<string, (ctx: AppContext) => ModulePageResult>;
+  pages: Record<string, (ctx: AppContext, params?: Readonly<Record<string, string>>) => ModulePageResult>;
   /** 可选：为当前模块的资源提供 Overlay 内容（如项目详情检查器）。 */
   overlay?: (ctx: AppContext, kind: string, resourceId: string) => ModulePageResult | null;
 }

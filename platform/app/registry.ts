@@ -50,7 +50,7 @@ export function defaultRouteId(): string {
   return visibleNavItems(appRegistry(), { permissions: [], mode: 'local' })[0]?.routeId ?? 'workbench.home';
 }
 
-export function renderRoute(ctx: AppContext, routeId: string): ModulePageResult {
+export function renderRoute(ctx: AppContext, routeId: string, params?: Readonly<Record<string, string>>): ModulePageResult {
   if (!canAccessRoute(appRegistry(), routeId, appFilterContext(ctx))) {
     return { title: '页面不可用', html: '<div class="kw-empty"><p>当前上下文无法访问该页面，或页面不存在。</p><a class="kw-btn is-secondary is-md" href="#/workbench.home">返回工作台</a></div>' };
   }
@@ -59,7 +59,7 @@ export function renderRoute(ctx: AppContext, routeId: string): ModulePageResult 
   if (!mod || !renderer) {
     return { title: '页面不存在', html: '<div class="kw-empty"><p>没有找到这个页面。</p><a class="kw-btn is-secondary is-md" href="#/workbench.home">返回工作台</a></div>' };
   }
-  return renderer(ctx);
+  return renderer(ctx, params);
 }
 
 export function renderOverlay(ctx: AppContext, kind: string, resourceId: string): ModulePageResult {

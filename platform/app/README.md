@@ -28,10 +28,10 @@ node kaiwu.ts app [--workspace <工作区目录>] [--port 4319] [--host 127.0.0.
 | 文件 | 职责 |
 |---|---|
 | `types.ts` | 上下文、模块、页面结果类型（模块契约） |
-| `context.ts` | 从真实本地数据装配上下文：工作区状态、项目、Studio 草稿、资产目录、模板、Bottom 状态输入 |
+| `context.ts` | 从真实本地数据装配上下文：工作区状态、项目、Studio 规划草稿、已建项目上下文、资产目录、模板、Bottom 状态输入 |
 | `registry.ts` | 模块注册（复用 `layouts/console` 的 `createNavRegistry`/`visibleNavItems`/`canAccessRoute`）与 Bottom 状态聚合（`deriveBottomStatus`） |
 | `render.ts` | 唯一 Shell 文档渲染（五区 + 当前页面 + 状态栏 + 客户端路由/标签/Overlay/主题/抽屉脚本） |
-| `server.ts` | 本地 HTTP 服务：`/`、`/assets/{tokens,base,texture,shell-geometry,theme,surface,button,row,icon,shell}.css`、`/api/context`、`/api/page?route=`、`/api/overlay?kind=&resourceId=`、`/api/health` |
+| `server.ts` | 本地 HTTP 服务：`/`、`/assets/{tokens,base,texture,shell-geometry,theme,surface,button,row,icon,shell}.css`、`/api/context`、`/api/page?route=&...`、`/api/overlay?kind=&resourceId=`、`/api/health`、Studio 写入 API（`/api/studio/drafts`、`/api/studio/drafts/<name>/approve`、`/api/studio/drafts/<name>/create`） |
 | `html.ts` | HTML 转义与通用片段 |
 
 ## 已挂载模块（`platform/modules`）
@@ -39,7 +39,7 @@ node kaiwu.ts app [--workspace <工作区目录>] [--port 4319] [--host 127.0.0.
 | 模块 | 路由 | 页面 | Overlay |
 |---|---|---|---|
 | workbench 工作台 | `workbench.home` | 真实工作区概览、最近项目、下一步 | — |
-| studio 创建应用 | `studio.start` | 产品模板、已有产品上下文概览；完整分步流程复用 `platform/studio` 内核 | — |
+| studio 创建应用 | `studio.start` | 需求 → 技术规划草稿（产品范围、模块/目录、验证、里程碑）→ 用户显式批准产品决策 → 按规划创建独立项目（复用 `platform/studio` 内核） | — |
 | workspace 工作空间 | `workspace.overview` | 工作区标识、成员表、诊断 | — |
 | projects 我的项目 | `projects.list` | 项目列表（真实数据） | `inspector`：项目详情 |
 | assets 资产中心 | `assets.catalog` | 能力资产目录（真实目录数据） | — |
@@ -47,6 +47,13 @@ node kaiwu.ts app [--workspace <工作区目录>] [--port 4319] [--host 127.0.0.
 ## 当前边界（未完成项）
 
 - 只有 Local 模式；Hosted/Hybrid、账号与权限、Remote Runtime Node 未接入（Bottom 如实显示 Runtime 离线）。
-- Studio 完整分步创建/审批表单尚未嵌入本 Shell；当前页面只读展示模板与上下文，创建仍走 `node kaiwu.ts studio` 或 CLI。
+- Studio 规划草稿由基线规划生成器给出结构化技术规划；AI 技术主控可替换为定制规划，但尚无内嵌模型对话与可视化手工编辑计划界面。
 - 任务/AI 协作/部署运营/组织设置模块尚未建设；底部状态中的任务与健康为真实空值。
 - 无真实浏览器交互回归与视觉基线（SHELL-10/11 未完成）。
+
+## 项目创建规则（Studio）
+
+- 草稿信封 `kaiwu.studio-draft/1` 同时保存产品上下文（`project-context.json` 格式）与 AI 技术主控维护的技术规划 `kaiwu.studio-plan/1`；技术规划不冒充用户批准。
+- 只有完成用户显式产品决策批准且技术规划通过校验，才允许创建项目。
+- 创建时把规划写入 `kaiwu.project.json` 的 `modules`、`locations` 与 `metadata["kaiwu.studio"].plan`，按规划创建模块目录及入口骨架，并把里程碑任务与验收写入 `project-context.json`；生成的 `AGENTS.md` 追加“先规划后编码”规则。
+- 兼容旧草稿（裸 `project-context.json`）：读取时补齐基线技术规划；旧项目不会被追溯判失败。

@@ -14,15 +14,14 @@ import { initializeWorkspace, findWorkspaceRoot, loadWorkspace } from '../../too
 installPlatformPorts();
 import {
   approveStudioEntries,
+  createStudioDraft,
   createStudioProject,
   draftPath,
   loadStudioProjects,
-  planStudioContext,
-  readStudioContext,
+  readStudioDraft,
   slugify,
-  validateStudioContext,
   writeStudioContext,
-  type StudioContext,
+  writeStudioDraft,
   type StudioProject,
 } from './core.ts';
 import {
@@ -126,16 +125,9 @@ function readBody(req: http.IncomingMessage): Promise<URLSearchParams> {
   });
 }
 
-function readDraft(workspaceRoot: string, name: string): StudioContext | undefined {
+function readDraft(workspaceRoot: string, name: string): ReturnType<typeof readStudioDraft> {
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name)) return undefined;
-  const file = draftPath(workspaceRoot, name);
-  if (!fs.existsSync(file)) return undefined;
-  try {
-    const value = JSON.parse(fs.readFileSync(file, 'utf8')) as unknown;
-    return validateStudioContext(value).length === 0 ? value as StudioContext : undefined;
-  } catch {
-    return undefined;
-  }
+  return readStudioDraft(draftPath(workspaceRoot, name));
 }
 
 function servePreview(req: http.IncomingMessage, res: http.ServerResponse, project: StudioProject, relative: string): void {
@@ -256,16 +248,13 @@ export function createStudioServer(options: StudioServerOptions = {}): StudioSer
         const requirement = (body.get('requirement') ?? '').trim();
         const name = slugify(body.get('name')?.trim() || requirement);
         try {
-          const context = planStudioContext(requirement, { name });
           const chosenTemplate = body.get('template')?.trim();
-          if (chosenTemplate && profiles.some((profile) => profile.kind === chosenTemplate)) {
-            const entry = context.entries.find((item) => item.id === 'suggestion-template');
-            if (entry) entry.statement = `建议模板：${chosenTemplate}（用户在创建表单中选择的模板提示；需显式批准）`;
-          }
-          writeStudioContext(draftPath(workspaceRoot, name), context);
+          const template = chosenTemplate && profiles.some((profile) => profile.kind === chosenTemplate) ? chosenTemplate : undefined;
+          const draft = createStudioDraft(requirement, { name, ...(template === undefined ? {} : { template }) });
+          writeStudioDraft(draftPath(workspaceRoot, name), draft);
           redirect(res, `/drafts/${encodeURIComponent(name)}`);
         } catch (error) {
-          sendHtml(res, 400, renderError('无法生成上下文', error instanceof Error ? error.message : String(error), workspaceRoot));
+          sendHtml(res, 400, renderError('无法生成规划', error instanceof Error ? error.message : String(error), workspaceRoot));
         }
         return;
       }
@@ -288,9 +277,9 @@ export function createStudioServer(options: StudioServerOptions = {}): StudioSer
         if (!draft) { sendHtml(res, 404, renderError('草稿不存在', '草稿可能已被创建或删除。', workspaceRoot)); return; }
         const body = await readBody(req);
         try {
-          const approved = approveStudioEntries(draft, body.getAll('ids'), body.get('approvedBy') ?? '');
+          const approved = approveStudioEntries(draft.context, body.getAll('ids'), body.get('approvedBy') ?? '');
           const template = body.get('template')?.trim();
-          const created = await createStudioProject({ workspaceRoot, context: approved, name, ...(template ? { template } : {}) });
+          const created = await createStudioProject({ workspaceRoot, context: approved, plan: draft.plan, name, template: template || draft.template });
           fs.rmSync(draftPath(workspaceRoot, name), { force: true });
           redirect(res, `/projects/${encodeURIComponent(created.project.memberId)}`);
         } catch (error) {

@@ -1,4 +1,4 @@
-import type { StudioContext, StudioProject } from './core.ts';
+import { planFromManifest, type StudioContext, type StudioDraft, type StudioPlan, type StudioProject } from './core.ts';
 
 export function escapeHtml(value: unknown): string {
   return String(value)
@@ -143,31 +143,54 @@ function entryBadge(entry: { kind: string; status: string }): string {
   return `<span class="badge ${cls}">${escapeHtml(entry.kind)} / ${escapeHtml(entry.status)}</span>`;
 }
 
-export function renderDraft(name: string, context: StudioContext, templates: ReadonlyArray<{ kind: string }>, error?: string): string {
+function renderPlanSection(plan: StudioPlan): string {
+  const list = (items: readonly string[]): string => `<ul style="margin:6px 0 0;padding-left:18px">${items.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>`;
+  return `<div class="card">
+    <div class="section-head" style="margin-bottom:8px"><div><p class="eyebrow" style="margin-bottom:4px">技术规划 · AI 技术主控维护</p><h3>${escapeHtml(plan.summary)}</h3></div><span class="badge approved">${escapeHtml(plan.source)}</span></div>
+    <div class="grid grid-2" style="margin-top:14px">
+      <div><h3>产品范围</h3><p class="meta">目标用户：${escapeHtml(plan.targetUsers.join('、') || '待确认')}</p><p class="meta" style="margin-top:6px">首期场景</p>${list(plan.coreScenarios)}<p class="meta" style="margin-top:8px">不做范围</p>${list(plan.outOfScope)}</div>
+      <div><h3>模块与目录结构</h3><table style="margin-top:8px"><thead><tr><th>模块</th><th>职责</th><th>目录 / 入口</th></tr></thead><tbody>${plan.modules.map((mod) => `<tr><td><strong>${escapeHtml(mod.id)}</strong><div class="meta">${escapeHtml(mod.name)}</div></td><td>${escapeHtml(mod.responsibility)}</td><td class="mono">${escapeHtml(mod.directory)}<br>${escapeHtml(mod.entrypoint)}</td></tr>`).join('')}</tbody></table></div>
+    </div>
+    <div class="grid grid-2" style="margin-top:14px">
+      <div><h3>数据与契约约束</h3>${list(plan.dataAndContracts)}<h3 style="margin-top:12px">验证命令</h3>${list(plan.verification)}</div>
+      <div><h3>里程碑与切片</h3>${plan.milestones.map((item) => `<div class="entry"><div class="entry-body"><div class="entry-title"><span class="tag">${escapeHtml(item.id)}</span><strong>${escapeHtml(item.title)}</strong></div><div>${escapeHtml(item.slice)}</div><div class="meta">验收：${escapeHtml(item.acceptance)}</div></div></div>`).join('')}</div>
+    </div>
+  </div>`;
+}
+
+export function renderDraft(name: string, draft: StudioDraft, templates: ReadonlyArray<{ kind: string }>, error?: string): string {
+  const context = draft.context;
   const approvable = context.entries.filter((entry) => ['ai-suggestion', 'user-requirement', 'assumption'].includes(entry.kind) && entry.status === 'open');
-  const templateDefault = /建议模板：([a-z0-9-]+)/.exec(context.entries.find((entry) => entry.id === 'suggestion-template')?.statement ?? '')?.[1] ?? 'browser-web-app';
+  const approved = context.entries.filter((entry) => entry.kind === 'approved-decision' && entry.status === 'approved');
+  const templateDefault = draft.template;
   return layout('批准建议', 'projects', `
-    <section class="hero"><p class="eyebrow">草稿 · 未批准</p><h1>${escapeHtml(context.intent)}</h1><p class="lead">下面全部是未批准条目。请勾选你认可的建议，并填写批准人；未勾选项不会进入项目范围。</p></section>
+    <section class="hero"><p class="eyebrow">草稿 · 规划待确认</p><h1>${escapeHtml(context.intent)}</h1><p class="lead">先确认产品决策，再按技术规划创建独立项目；技术方案由 AI 技术主控维护，不需要你选择目录或框架。</p></section>
     ${error ? `<div class="notice warn">${escapeHtml(error)}</div>` : ''}
-    <div class="grid grid-2" style="align-items:start">
+    <section class="section"><div class="section-head"><div><p class="eyebrow">第一步 · 查看规划</p><h2>产品与技术方案</h2></div><span class="meta">模板：${escapeHtml(draft.template)} · 模块 ${draft.plan.modules.length} 个</span></div>
+      ${renderPlanSection(draft.plan)}
+    </section>
+    <div class="grid grid-2" style="align-items:start;margin-top:24px">
       <div class="card">
         <h3>上下文条目</h3>
         <p>${context.entries.length} 条；其中 ${approvable.length} 条可由用户显式批准。</p>
-        <div style="margin-top:12px">${context.entries.map((entry) => `<div class="entry"><div class="entry-body"><div class="entry-title">${entryBadge(entry)}<span class="entry-id">${escapeHtml(entry.id)}</span></div><div>${escapeHtml(entry.statement)}</div></div></div>`).join('')}</div>
+        <div style="margin-top:12px">${context.entries.map((entry) => `<div class="entry"><div class="entry-body"><div class="entry-title">${entryBadge(entry)}<span class="entry-id">${escapeHtml(entry.id)}</span></div><div>${escapeHtml(entry.statement)}</div>${entry.approvedBy ? `<div class="meta">批准人：${escapeHtml(entry.approvedBy)}</div>` : ''}</div></div>`).join('')}</div>
       </div>
       <form class="card" method="post" action="/drafts/${encodeURIComponent(name)}/approve">
-        <h3>显式批准并创建项目</h3>
-        <p>勾选要纳入首期范围的条目；批准后它们会变成 approved-decision 并记录批准人。</p>
+        <h3>第二步 · 显式批准并创建项目</h3>
+        <p>勾选你认可的产品决策；批准后它们会变成 approved-decision 并记录批准人。创建项目会按上面的技术规划生成模块目录与骨架。</p>
         <div style="margin-top:12px">${approvable.map((entry) => `<label class="entry" style="cursor:pointer"><input type="checkbox" name="ids" value="${escapeHtml(entry.id)}"/><span class="entry-body"><span class="entry-title">${entryBadge(entry)}<span class="entry-id">${escapeHtml(entry.id)}</span></span><span>${escapeHtml(entry.statement)}</span></span></label>`).join('')}</div>
         <div class="field" style="margin-top:14px"><label for="approvedBy">批准人（必填）</label><input id="approvedBy" name="approvedBy" type="text" required placeholder="你的名字"/></div>
         <div class="field"><label for="template">创建模板（仅当“建议模板”未批准时使用）</label><select id="template" name="template">${templates.map((item) => `<option value="${escapeHtml(item.kind)}" ${item.kind === templateDefault ? 'selected' : ''}>${escapeHtml(item.kind)}</option>`).join('')}</select></div>
+        <div class="notice" style="margin-bottom:12px">已批准 ${approved.length} 条产品决策；至少需要一条用户显式批准。</div>
         <button class="btn" type="submit">批准所选并创建独立项目</button>
       </form>
-    </div>`, undefined);
+    </div>
+    <div style="margin-top:18px"><a class="btn secondary small" href="/">返回项目</a></div>`, undefined);
 }
 
 export function renderProject(project: StudioProject, previewAvailable: boolean, error?: string): string {
   const context = project.context;
+  const plan = planFromManifest(project.manifest);
   const approvable = context?.entries.filter((entry) => ['ai-suggestion', 'user-requirement', 'assumption'].includes(entry.kind) && entry.status === 'open') ?? [];
   const approved = context?.entries.filter((entry) => entry.kind === 'approved-decision') ?? [];
   return layout(project.manifest.name, 'projects', `
@@ -175,6 +198,7 @@ export function renderProject(project: StudioProject, previewAvailable: boolean,
       <div class="row" style="margin-top:16px;max-width:620px"><a class="btn secondary small" href="/">返回项目</a>${previewAvailable ? `<a class="btn small" href="/preview/${encodeURIComponent(project.memberId)}/" target="_blank" rel="noreferrer">打开项目预览</a>` : ''}</div>
     </section>
     ${error ? `<div class="notice warn">${escapeHtml(error)}</div>` : ''}
+    ${plan ? `<section class="section"><div class="section-head"><div><p class="eyebrow">已落盘规划</p><h2>项目结构</h2></div><span class="meta">模块 ${project.manifest.modules.length} 个 · 里程碑 ${plan.milestones.length} 个</span></div>${renderPlanSection(plan)}</section>` : '<div class="notice">这个项目由旧版流程创建，尚无 Studio 技术规划；建议补充规划后再改模块结构。</div>'}
     <div class="grid grid-2" style="align-items:start">
       <div class="card">
         <h3>工程身份</h3>

@@ -4,15 +4,63 @@ import path from 'node:path';
 import { listProductProfiles } from '../tools/create-product.ts';
 import { installPlatformPorts } from '../../tooling/workspace/manager/adapters/platform.ts';
 import { createManagedProject } from '../../tooling/workspace/manager/project.ts';
-import { loadProjectManifest } from '../public/contracts/project-model/src/index.ts';
+import { loadProjectManifest, validateProjectManifest } from '../public/contracts/project-model/src/index.ts';
 import type { ProjectManifest } from '../public/contracts/project-model/types/index.ts';
 import { loadWorkspace } from '../../tooling/workspace/manager/workspace.ts';
 
 installPlatformPorts();
 
 export const STUDIO_CONTEXT_SCHEMA = 'kaiwu.project-context/1';
+export const STUDIO_DRAFT_SCHEMA = 'kaiwu.studio-draft/1';
+export const STUDIO_PLAN_SCHEMA = 'kaiwu.studio-plan/1';
 export const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+export interface StudioPlanModule {
+  id: string;
+  name: string;
+  responsibility: string;
+  directory: string;
+  entrypoint: string;
+}
+
+export interface StudioPlanDirectory {
+  path: string;
+  purpose: string;
+}
+
+export interface StudioPlanMilestone {
+  id: string;
+  title: string;
+  slice: string;
+  acceptance: string;
+}
+
+/** 技术规划由 AI 技术主控给出并展示给用户，不伪装成用户的人工批准。 */
+export interface StudioPlan {
+  schema: typeof STUDIO_PLAN_SCHEMA;
+  source: 'ai' | 'baseline';
+  summary: string;
+  targetUsers: string[];
+  coreScenarios: string[];
+  inScope: string[];
+  outOfScope: string[];
+  modules: StudioPlanModule[];
+  directories: StudioPlanDirectory[];
+  dataAndContracts: string[];
+  verification: string[];
+  milestones: StudioPlanMilestone[];
+}
+
+/** 草稿信封：产品上下文需要用户显式批准，技术规划由 AI 技术主控维护。 */
+export interface StudioDraft {
+  schema: typeof STUDIO_DRAFT_SCHEMA;
+  name: string;
+  template: string;
+  updatedAt: string;
+  context: StudioContext;
+  plan: StudioPlan;
+}
 
 export type StudioEntryKind =
   | 'user-requirement'
@@ -175,6 +223,161 @@ export function validateStudioContext(value: unknown): string[] {
   return errors;
 }
 
+const SAFE_REL_PATH = /^(?!\/)(?!.*\\\\)(?!.*(?:^|\/)\.\.(?:\/|$))[A-Za-z0-9._@+-][A-Za-z0-9._@+\/-]*$/;
+
+function isSafeProjectPath(value: string): boolean {
+  return SAFE_REL_PATH.test(value) && value !== '.' && !value.endsWith('/');
+}
+
+export function validateStudioPlan(value: unknown): string[] {
+  const errors: string[] = [];
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return ['技术规划必须是 JSON 对象'];
+  const plan = value as Record<string, unknown>;
+  if (plan.schema !== STUDIO_PLAN_SCHEMA) errors.push('技术规划 schema 必须是 ' + STUDIO_PLAN_SCHEMA);
+  if (plan.source !== 'ai' && plan.source !== 'baseline') errors.push('技术规划 source 必须是 ai 或 baseline');
+  for (const key of ['summary', 'targetUsers', 'coreScenarios', 'inScope', 'outOfScope', 'modules', 'directories', 'dataAndContracts', 'verification', 'milestones']) {
+    if (!(key in plan)) errors.push('技术规划缺少字段：' + key);
+  }
+  if (typeof plan.summary !== 'string' || !plan.summary.trim()) errors.push('技术规划 summary 不能为空');
+  for (const key of ['targetUsers', 'coreScenarios', 'inScope', 'outOfScope', 'dataAndContracts', 'verification']) {
+    const list = plan[key];
+    if (!Array.isArray(list) || list.some((item) => typeof item !== 'string' || !item.trim())) errors.push(`技术规划 ${key} 必须是非空字符串数组`);
+  }
+  for (const key of ['coreScenarios', 'inScope', 'outOfScope', 'verification']) {
+    const list = plan[key];
+    if (Array.isArray(list) && list.length === 0) errors.push(`技术规划 ${key} 至少需要一项`);
+  }
+  const moduleIds = new Set<string>();
+  const entrypoints = new Set<string>();
+  if (Array.isArray(plan.modules)) {
+    if (plan.modules.length === 0) errors.push('技术规划 modules 至少需要一个模块');
+    for (const [index, raw] of plan.modules.entries()) {
+      const mod = raw as Record<string, unknown>;
+      const tag = `技术规划 modules[${index}]`;
+      if (typeof mod.id !== 'string' || !SLUG_RE.test(mod.id)) errors.push(`${tag}.id 必须是 kebab-case`);
+      else if (moduleIds.has(mod.id)) errors.push(`技术规划 modules.id 重复：${mod.id}`);
+      else moduleIds.add(mod.id);
+      for (const key of ['name', 'responsibility']) if (typeof mod[key] !== 'string' || !(mod[key] as string).trim()) errors.push(`${tag}.${key} 不能为空`);
+      if (typeof mod.directory !== 'string' || !isSafeProjectPath(mod.directory)) errors.push(`${tag}.directory 必须是安全相对路径`);
+      if (typeof mod.entrypoint !== 'string' || !isSafeProjectPath(mod.entrypoint) || !mod.entrypoint.endsWith('.ts')) errors.push(`${tag}.entrypoint 必须是 .ts 相对路径`);
+      if (typeof mod.directory === 'string' && typeof mod.entrypoint === 'string' && isSafeProjectPath(mod.directory) && isSafeProjectPath(mod.entrypoint)) {
+        if (!mod.entrypoint.startsWith(mod.directory + '/')) errors.push(`${tag}.entrypoint 必须位于 directory 内`);
+        if (entrypoints.has(mod.entrypoint)) errors.push(`技术规划 modules.entrypoint 重复：${mod.entrypoint}`);
+        entrypoints.add(mod.entrypoint);
+      }
+    }
+  } else {
+    errors.push('技术规划 modules 必须是数组');
+  }
+  if (Array.isArray(plan.directories)) {
+    if (plan.directories.length === 0) errors.push('技术规划 directories 至少需要一项');
+    for (const [index, raw] of plan.directories.entries()) {
+      const dir = raw as Record<string, unknown>;
+      const tag = `技术规划 directories[${index}]`;
+      if (typeof dir.path !== 'string' || !isSafeProjectPath(dir.path)) errors.push(`${tag}.path 必须是安全相对路径`);
+      if (typeof dir.purpose !== 'string' || !dir.purpose.trim()) errors.push(`${tag}.purpose 不能为空`);
+    }
+  } else {
+    errors.push('技术规划 directories 必须是数组');
+  }
+  const milestoneIds = new Set<string>();
+  if (Array.isArray(plan.milestones)) {
+    if (plan.milestones.length === 0) errors.push('技术规划 milestones 至少需要一个里程碑');
+    for (const [index, raw] of plan.milestones.entries()) {
+      const milestone = raw as Record<string, unknown>;
+      const tag = `技术规划 milestones[${index}]`;
+      if (typeof milestone.id !== 'string' || !SLUG_RE.test(milestone.id)) errors.push(`${tag}.id 必须是 kebab-case`);
+      else if (milestoneIds.has(milestone.id)) errors.push(`技术规划 milestones.id 重复：${milestone.id}`);
+      else milestoneIds.add(milestone.id);
+      for (const key of ['title', 'slice', 'acceptance']) if (typeof milestone[key] !== 'string' || !(milestone[key] as string).trim()) errors.push(`${tag}.${key} 不能为空`);
+    }
+  } else {
+    errors.push('技术规划 milestones 必须是数组');
+  }
+  return errors;
+}
+
+interface ModuleSeed {
+  id: string;
+  name: string;
+  responsibility: string;
+  pattern: RegExp;
+}
+
+const MODULE_SEEDS: readonly ModuleSeed[] = [
+  { id: 'auth', name: '账号与权限', responsibility: '用户注册、登录、身份与权限边界。', pattern: /(登录|注册|账号|用户|会员|权限|认证|login|signup|account|auth)/ },
+  { id: 'catalog', name: '内容目录', responsibility: '内容/数据的浏览、详情与录入管理。', pattern: /(文章|博客|内容|目录|列表|作品|记录|材料|商品|产品|blog|article|content|catalog)/ },
+  { id: 'search', name: '搜索与筛选', responsibility: '按条件检索、筛选与结果展示。', pattern: /(搜索|筛选|过滤|查询|检索|search|filter)/ },
+  { id: 'orders', name: '交易与订单', responsibility: '下单、订单状态与支付流程边界。', pattern: /(订单|支付|购物车|结算|商城|电商|order|payment|checkout)/ },
+  { id: 'dashboard', name: '数据看板', responsibility: '统计汇总、指标与报表展示。', pattern: /(统计|看板|图表|报表|分析|dashboard|report|chart)/ },
+  { id: 'notifications', name: '通知与提醒', responsibility: '站内/外部消息提醒与通知记录。', pattern: /(通知|提醒|消息|notification|reminder)/ },
+  { id: 'data-transfer', name: '数据导入导出', responsibility: '批量导入、导出与备份恢复。', pattern: /(导出|导入|备份|export|import|backup)/ },
+];
+
+export function inferPlanModules(requirement: string, template: string): StudioPlanModule[] {
+  if (template === 'node-service') {
+    return [
+      { id: 'frontend', name: '浏览器前端', responsibility: '浏览器端入口：渲染页面并消费后端 HTTP 契约。', directory: 'frontend', entrypoint: 'frontend/app.ts' },
+      { id: 'backend', name: 'Node 后端', responsibility: 'Node HTTP 服务：实现后端契约、静态资源与健康接口。', directory: 'backend', entrypoint: 'backend/http.ts' },
+    ];
+  }
+  const value = requirement.toLowerCase();
+  const matched = MODULE_SEEDS.filter((seed) => seed.pattern.test(value)).slice(0, 4);
+  const seeds = matched.length > 0 ? matched : [{ id: 'core', name: '核心业务', responsibility: '围绕用户目标承载首期核心业务流程。', pattern: /(?:)/ }];
+  const modules = seeds.map((seed) => {
+    const directory = `src/modules/${seed.id}`;
+    return { id: seed.id, name: seed.name, responsibility: seed.responsibility, directory, entrypoint: `${directory}/index.ts` };
+  });
+  if (!modules.some((mod) => mod.id === 'core')) {
+    modules.unshift({ id: 'core', name: '核心业务', responsibility: '应用核心流程与模块装配。', directory: 'src/modules/core', entrypoint: 'src/modules/core/index.ts' });
+  }
+  return modules;
+}
+
+/** 生成可展示、可校验、可落盘的基线技术规划；AI 可替换为更贴合需求的 plan。 */
+export function buildBaselinePlan(requirement: string, template: string, context?: StudioContext): StudioPlan {
+  const features = suggestFeatures(requirement);
+  const modules = inferPlanModules(requirement, template);
+  const templateReason = suggestTemplate(requirement).reason;
+  const directories: StudioPlanDirectory[] = [
+    ...modules.map((mod) => ({ path: mod.directory, purpose: `${mod.name}：${mod.responsibility}` })),
+    { path: 'tests', purpose: '行为、契约与回归测试。' },
+  ];
+  const acceptance = context?.acceptance.find((item) => item.id === 'acc-create-and-check')?.statement ?? '项目通过自身构建、测试与检查命令。';
+  return {
+    schema: STUDIO_PLAN_SCHEMA,
+    source: 'baseline',
+    summary: `围绕“${context?.intent ?? requirement.slice(0, 40)}”建立可运行、可验证的独立项目骨架；先按模块边界落首期切片，再逐项验收。`,
+    targetUsers: ['待确认（见 project-context.json 中的未知项）'],
+    coreScenarios: features,
+    inScope: [...features, `采用 ${template} 运行模板（${templateReason}）并建立规划中的模块边界`],
+    outOfScope: ['未列入首期范围的业务功能', '未确认的线上部署、账号与第三方服务'],
+    modules,
+    directories,
+    dataAndContracts: ['首期使用项目内本地数据模型与适配层，真实存储、账号和第三方服务在用户确认后接入。'],
+    verification: ['npm run build', 'npm test', 'npm run check'],
+    milestones: [
+      { id: 'slice-1', title: '首期可运行骨架', slice: `按规划建立模块骨架并实现首个核心场景：${features[0]}`, acceptance },
+      { id: 'slice-2', title: '首期范围验收', slice: '逐项验证首期必做功能与用户确认的验收标准。', acceptance: '首期必做场景可实际操作，构建、测试与项目门禁全部通过。' },
+    ],
+  };
+}
+
+function withPlanTracking(context: StudioContext, plan: StudioPlan): StudioContext {
+  const next = structuredClone(context);
+  for (const milestone of plan.milestones) {
+    const taskId = `task-${milestone.id}`;
+    if (!next.entries.some((entry) => entry.id === taskId)) {
+      next.entries.push({ id: taskId, kind: 'task', statement: `${milestone.title}：${milestone.slice}`, status: 'open', source: 'studio-plan', affects: ['milestone'] });
+    }
+    const acceptanceId = `acc-${milestone.id}`;
+    if (!next.acceptance.some((item) => item.id === acceptanceId)) {
+      next.acceptance.push({ id: acceptanceId, statement: milestone.acceptance, status: 'pending' });
+    }
+  }
+  return next;
+}
+
 const APPROVABLE: ReadonlySet<string> = new Set(['ai-suggestion', 'user-requirement', 'assumption']);
 
 /** Explicit human approval: the only path from suggestion/requirement to approved-decision. */
@@ -219,6 +422,182 @@ export function writeStudioContext(file: string, context: StudioContext): void {
   fs.writeFileSync(file, JSON.stringify(context, null, 2) + '\n', 'utf8');
 }
 
+export function validateStudioDraft(value: unknown): string[] {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return ['Studio 草稿必须是 JSON 对象'];
+  const draft = value as Record<string, unknown>;
+  const errors: string[] = [];
+  if (draft.schema !== STUDIO_DRAFT_SCHEMA) errors.push('Studio 草稿 schema 必须是 ' + STUDIO_DRAFT_SCHEMA);
+  if (typeof draft.name !== 'string' || !SLUG_RE.test(draft.name)) errors.push('Studio 草稿 name 必须是 kebab-case');
+  if (typeof draft.template !== 'string' || !draft.template.trim()) errors.push('Studio 草稿 template 不能为空');
+  if (typeof draft.updatedAt !== 'string' || !draft.updatedAt.trim()) errors.push('Studio 草稿 updatedAt 不能为空');
+  errors.push(...validateStudioContext(draft.context).map((error) => '上下文：' + error));
+  errors.push(...validateStudioPlan(draft.plan).map((error) => error));
+  return errors;
+}
+
+export function readStudioDraft(file: string): StudioDraft | undefined {
+  try {
+    const value = JSON.parse(fs.readFileSync(file, 'utf8')) as unknown;
+    if (typeof value === 'object' && value !== null && !Array.isArray(value) && (value as Record<string, unknown>).schema === STUDIO_DRAFT_SCHEMA) {
+      return validateStudioDraft(value).length === 0 ? value as StudioDraft : undefined;
+    }
+    // 兼容旧草稿：旧文件直接是 project-context；读取时补上基线规划，落盘前必须通过完整规划校验。
+    const legacyErrors = validateStudioContext(value);
+    if (legacyErrors.length > 0) return undefined;
+    const context = value as StudioContext;
+    const suggestedEntry = context.entries.find((entry) => entry.id === 'suggestion-template');
+    const suggested = /建议模板：([a-z0-9-]+)/.exec(suggestedEntry?.statement ?? '')?.[1];
+    const template = suggested && listProductProfiles().some((profile) => profile.kind === suggested) ? suggested : approvedTemplate(context);
+    const plan = buildBaselinePlan(context.intent, template, context);
+    const draft: StudioDraft = {
+      schema: STUDIO_DRAFT_SCHEMA,
+      name: slugify(context.projectId),
+      template,
+      updatedAt: context.updatedAt,
+      context: withPlanTracking(context, plan),
+      plan,
+    };
+    return validateStudioDraft(draft).length === 0 ? draft : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function writeStudioDraft(file: string, draft: StudioDraft): void {
+  const errors = validateStudioDraft(draft);
+  if (errors.length) throw new Error('Studio 草稿不合法：' + errors.join('；'));
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, JSON.stringify(draft, null, 2) + '\n', 'utf8');
+}
+
+export function listStudioDrafts(workspaceRoot: string): StudioDraft[] {
+  const dir = path.join(workspaceRoot, '.kaiwu', 'studio-drafts');
+  if (!fs.existsSync(dir)) return [];
+  const drafts: StudioDraft[] = [];
+  for (const entry of fs.readdirSync(dir).sort()) {
+    if (!entry.endsWith('.json')) continue;
+    const name = entry.slice(0, -'.json'.length);
+    if (!SLUG_RE.test(name)) continue;
+    const draft = readStudioDraft(path.join(dir, entry));
+    if (draft) drafts.push({ ...draft, name });
+  }
+  return drafts.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export function createStudioDraft(requirement: string, options: { name?: string; now?: string; template?: string; plan?: StudioPlan } = {}): StudioDraft {
+  const raw = requirement.trim();
+  if (!raw || /[\u0000-\u001f\u007f]/.test(raw)) throw new Error('需求必须是非空可读文本，不能包含控制字符');
+  const name = slugify(options.name ?? raw);
+  const suggested = suggestTemplate(raw);
+  const template = options.template?.trim() || suggested.kind;
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(template)) throw new Error('模板标识不合法：' + template);
+  const context = planStudioContext(raw, { name, ...(options.now === undefined ? {} : { now: options.now }) });
+  const templateEntry = context.entries.find((entry) => entry.id === 'suggestion-template');
+  if (templateEntry) templateEntry.statement = `建议模板：${template}（${template === suggested.kind ? suggested.reason : '用户在创建表单中选择的模板提示'}；需用户显式批准）`;
+  const plan = options.plan ?? buildBaselinePlan(raw, template, context);
+  const planErrors = validateStudioPlan(plan);
+  if (planErrors.length) throw new Error('技术规划不合法：' + planErrors.join('；'));
+  const draft: StudioDraft = {
+    schema: STUDIO_DRAFT_SCHEMA,
+    name,
+    template,
+    updatedAt: options.now ?? new Date().toISOString(),
+    context: withPlanTracking(context, plan),
+    plan,
+  };
+  const errors = validateStudioDraft(draft);
+  if (errors.length) throw new Error('Studio 草稿不合法：' + errors.join('；'));
+  return draft;
+}
+
+export function planFromManifest(manifest: ProjectManifest): StudioPlan | undefined {
+  const metadata = manifest.metadata as Record<string, Record<string, unknown>> | undefined;
+  const studio = metadata?.['kaiwu.studio'];
+  const candidate = studio?.plan;
+  if (candidate === undefined) return undefined;
+  const plan = candidate as StudioPlan;
+  return validateStudioPlan(plan).length === 0 ? plan : undefined;
+}
+
+const PLAN_FIRST_AGENTS_MARKER = '## 先规划后编码（Studio 规划门）';
+
+function scaffoldPlanModule(root: string, mod: StudioPlanModule): void {
+  const abs = path.resolve(root, mod.entrypoint);
+  const rel = path.relative(root, abs);
+  if (rel.startsWith('..') || path.isAbsolute(rel)) throw new Error('规划模块入口越出项目根：' + mod.entrypoint);
+  if (fs.existsSync(abs)) return;
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  const info = JSON.stringify({ id: mod.id, name: mod.name, responsibility: mod.responsibility });
+  fs.writeFileSync(abs, `/** Studio 规划模块：${mod.name} — ${mod.responsibility}。业务实现围绕该职责演进。 */\nexport const studioModulePlan = ${info} as const;\n`, 'utf8');
+}
+
+function applyStudioPlan(root: string, plan: StudioPlan): void {
+  const manifestFile = path.join(root, 'kaiwu.project.json');
+  const manifest = JSON.parse(fs.readFileSync(manifestFile, 'utf8')) as Record<string, unknown> & {
+    locations?: Array<Record<string, unknown>>;
+    modules?: Array<Record<string, unknown>>;
+    metadata?: Record<string, Record<string, unknown>>;
+  };
+  const locations = Array.isArray(manifest.locations) ? manifest.locations : [];
+  const sourceLocations = locations.filter((loc) => loc.kind === 'source' && typeof loc.path === 'string');
+  if (sourceLocations.length === 0) throw new Error('项目清单缺少 source location，无法按规划生成模块');
+  const modules = Array.isArray(manifest.modules) ? manifest.modules : [];
+  for (const mod of plan.modules) {
+    const sourceLoc = sourceLocations.find((loc) => mod.entrypoint === loc.path || mod.entrypoint.startsWith(String(loc.path) + '/'));
+    if (!sourceLoc) throw new Error(`规划模块 ${mod.id} 的入口 ${mod.entrypoint} 不在项目声明的源码位置内`);
+    const locationId = String(sourceLoc.locationId);
+    const existing = modules.find((item) => item.moduleId === mod.id);
+    if (existing) {
+      existing.name = mod.name;
+      existing.responsibility = mod.responsibility;
+      const entrypoints = Array.isArray(existing.entrypoints) ? existing.entrypoints.map(String) : [];
+      if (!entrypoints.includes(mod.entrypoint)) existing.entrypoints = [...entrypoints, mod.entrypoint];
+      const locationIds = Array.isArray(existing.locationIds) ? existing.locationIds.map(String) : [];
+      if (!locationIds.includes(locationId)) existing.locationIds = [...locationIds, locationId];
+    } else {
+      modules.push({
+        moduleId: mod.id,
+        name: mod.name,
+        kind: 'module',
+        responsibility: mod.responsibility,
+        locationIds: [locationId],
+        entrypoints: [mod.entrypoint],
+        publicExports: [],
+        publicInterfaces: [],
+        dependencies: [],
+        projectContractRefs: [],
+        provides: [],
+        consumes: [],
+        targetRefIds: [],
+        tags: ['studio-plan'],
+      });
+    }
+  }
+  manifest.modules = modules;
+  const metadata = manifest.metadata ?? {};
+  metadata['kaiwu.studio'] = { plan };
+  manifest.metadata = metadata;
+  const checked = validateProjectManifest(manifest);
+  if (!checked.ok) throw new Error('规划写入后项目清单不合法：' + checked.diagnostics.map((item) => `${item.pointer ?? ''}${item.message}`).join('；'));
+
+  for (const dir of plan.directories) {
+    const abs = path.resolve(root, dir.path);
+    const rel = path.relative(root, abs);
+    if (rel.startsWith('..') || path.isAbsolute(rel)) throw new Error('规划目录越出项目根：' + dir.path);
+  }
+  for (const dir of plan.directories) fs.mkdirSync(path.resolve(root, dir.path), { recursive: true });
+  for (const mod of plan.modules) scaffoldPlanModule(root, mod);
+  fs.writeFileSync(manifestFile, JSON.stringify(manifest, null, 2) + '\n', 'utf8');
+
+  const agentsFile = path.join(root, 'AGENTS.md');
+  if (fs.existsSync(agentsFile)) {
+    const current = fs.readFileSync(agentsFile, 'utf8');
+    if (!current.includes(PLAN_FIRST_AGENTS_MARKER)) {
+      fs.appendFileSync(agentsFile, `\n${PLAN_FIRST_AGENTS_MARKER}\n\n- 本项目已由 Studio 写入技术规划（见 \`kaiwu.project.json\` 的 \`metadata["kaiwu.studio"].plan\`、\`modules\` 与 \`locations\`）。任何业务实现前先核对 \`project-context.json\` 的已批准决策、任务与验收；没有批准决策或任务未映射到规划时，先提出规划并确认，不得直接开始编码。\n- 调整模块边界、目录结构或公开契约时，先更新规划并重新确认，再改代码；按切片实现，完成后运行 \`kaiwu.project.json\` 声明的构建/测试/检查命令并更新 \`project-context.json\` 的验收与证据。\n`);
+    }
+  }
+}
+
 export async function loadStudioProjects(workspaceRoot: string): Promise<StudioProject[]> {
   const workspace = await loadWorkspace(workspaceRoot);
   const projects: StudioProject[] = [];
@@ -251,6 +630,7 @@ export interface CreateStudioProjectOptions {
   context: StudioContext;
   name?: string;
   template?: string;
+  plan?: StudioPlan;
 }
 
 export async function createStudioProject(options: CreateStudioProjectOptions): Promise<{ project: StudioProject; context: StudioContext }> {
@@ -262,6 +642,10 @@ export async function createStudioProject(options: CreateStudioProjectOptions): 
   }
   const name = options.name ?? slugify(context.intent);
   const template = options.template ?? approvedTemplate(context);
+  if (!SLUG_RE.test(name)) throw new Error('项目名称必须是 kebab-case：' + name);
+  const plan = options.plan ?? buildBaselinePlan(context.intent, template, context);
+  const planErrors = validateStudioPlan(plan);
+  if (planErrors.length) throw new Error('技术规划不合法：' + planErrors.join('；'));
   const created = await createManagedProject({
     name,
     title: context.intent,
@@ -269,10 +653,11 @@ export async function createStudioProject(options: CreateStudioProjectOptions): 
     cwd: workspaceRoot,
     template,
   });
-  const next = structuredClone(context);
+  const next = withPlanTracking(structuredClone(context), plan);
   next.projectId = created.projectId;
   next.updatedAt = new Date().toISOString();
   const contextPath = path.join(created.rootPath, 'project-context.json');
+  applyStudioPlan(created.rootPath, plan);
   writeStudioContext(contextPath, next);
   const loaded = await loadProjectManifest(created.rootPath);
   if (!loaded.ok) throw new Error('创建后的项目 Manifest 无法读取');
@@ -280,6 +665,24 @@ export async function createStudioProject(options: CreateStudioProjectOptions): 
     project: { memberId: created.name, rootPath: created.rootPath, manifest: loaded.value, context: next, contextPath },
     context: next,
   };
+}
+
+export async function createStudioProjectFromDraft(options: { workspaceRoot: string; draft: StudioDraft; template?: string; removeDraft?: boolean }): Promise<{ project: StudioProject; context: StudioContext }> {
+  const { workspaceRoot, draft } = options;
+  const errors = validateStudioDraft(draft);
+  if (errors.length) throw new Error('Studio 草稿不合法：' + errors.join('；'));
+  if (!draft.context.entries.some((entry) => entry.kind === 'approved-decision' && entry.status === 'approved' && entry.approvedBy?.trim())) {
+    throw new Error('草稿尚未由用户显式批准产品决策；请先完成批准再创建项目');
+  }
+  const created = await createStudioProject({
+    workspaceRoot,
+    context: draft.context,
+    name: draft.name,
+    template: options.template ?? draft.template,
+    plan: draft.plan,
+  });
+  if (options.removeDraft !== false) fs.rmSync(draftPath(workspaceRoot, draft.name), { force: true });
+  return created;
 }
 
 export function draftPath(workspaceRoot: string, name: string): string {
