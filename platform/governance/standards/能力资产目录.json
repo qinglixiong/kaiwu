@@ -2,14 +2,14 @@
   "schema": "kaiwu.capability-catalog/2",
   "note": "由平台资产清单生成。平台不反向扫描独立产品仓库；installedIn=null / installedCopies=null 表示安装清单未采集，不代表没有安装。",
   "summary": {
-    "total": 19,
+    "total": 20,
     "bySide": {
       "frontend": 12,
-      "backend": 2,
+      "backend": 3,
       "public": 5
     },
     "byKind": {
-      "adapters": 2,
+      "adapters": 3,
       "bindings": 1,
       "components": 6,
       "icons": 1,
@@ -75,6 +75,33 @@
       "diff": "node platform/tools/copy-asset.ts --diff <项目目录> sqlite-store",
       "upgrade": "node platform/tools/copy-asset.ts --upgrade <项目目录> sqlite-store",
       "uninstall": "删除 <项目目录>/assets/sqlite-store/ 并重跑项目 check.ts",
+      "dataOwnership": "安装后归项目所有；平台只保留来源、版本与 sha256 凭证",
+      "installedIn": null,
+      "sourceConsistent": true,
+      "legacyAnchor": false
+    },
+    {
+      "asset": "web-store",
+      "version": "0.1.0",
+      "source": "platform/backend/adapters/web-store",
+      "sourceExists": true,
+      "legacySource": false,
+      "bucket": "backend",
+      "kind": "adapters",
+      "side": "backend",
+      "contractSurface": true,
+      "removable": true,
+      "contract": "platform/backend/adapters/web-store/contract.d.ts",
+      "summary": "createWebStorageStore(options): RecordStore",
+      "dependencies": [],
+      "publicSurface": [
+        "createWebStorageStore(options): RecordStore",
+        "contract.d.ts (RecordStore / StoredRow / StoreOptions / WebStorageLike)"
+      ],
+      "install": "node platform/tools/copy-asset.ts platform/backend/adapters/web-store --project <项目目录>",
+      "diff": "node platform/tools/copy-asset.ts --diff <项目目录> web-store",
+      "upgrade": "node platform/tools/copy-asset.ts --upgrade <项目目录> web-store",
+      "uninstall": "删除 <项目目录>/assets/web-store/ 并重跑项目 check.ts",
       "dataOwnership": "安装后归项目所有；平台只保留来源、版本与 sha256 凭证",
       "installedIn": null,
       "sourceConsistent": true,
@@ -484,7 +511,7 @@
     },
     {
       "asset": "storage-port",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "source": "platform/public/contracts/storage-port",
       "sourceExists": true,
       "legacySource": false,
@@ -500,7 +527,11 @@
         "RecordStore",
         "StoredRow",
         "StoreOptions",
-        "runStoragePortConformance"
+        "runStoragePortConformance",
+        "createNodeConformanceEnvironment / runNodeStoragePortConformance",
+        "createBrowserConformanceEnvironment / runBrowserStoragePortConformance",
+        "WebStorageLike",
+        "storageKeys / clearStoragePrefix"
       ],
       "install": "node platform/tools/copy-asset.ts platform/public/contracts/storage-port --project <项目目录>",
       "diff": "node platform/tools/copy-asset.ts --diff <项目目录> storage-port",
