@@ -22,7 +22,7 @@ export const REGISTRY_REL = 'platform/governance/architecture/authority-registry
 export const REGISTRY_SCHEMA = 'kaiwu.authority-registry/1';
 const ARCH_DIR_REL = 'platform/governance/architecture';
 const TOPIC_STATUSES = new Set(['accepted', 'proposed', 'contested']);
-const NON_AUTHORITATIVE_KINDS = new Set(['navigation', 'evidence', 'planning-snapshot', 'reference']);
+const NON_AUTHORITATIVE_KINDS = new Set(['navigation', 'evidence', 'planning-snapshot', 'reference', 'superseded']);
 
 export interface AuthorityTopic {
   readonly id: string;
