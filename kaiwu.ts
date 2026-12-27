@@ -27,6 +27,9 @@ function usage() {
     '  node kaiwu.ts verify --integration --async  异步投递，不阻塞开发（--drain 消费）',
     '  node kaiwu.ts verify --full             L3 全量：显式执行全部登记门禁（阶段性验收）',
     '',
+    '  【平台内嵌 Studio】',
+    '  node kaiwu.ts studio [--workspace <工作区目录>] [--port 4317]  本地启动可视化工作区（无账号）',
+    '',
     '  【工作区与独立项目】',
     '  node kaiwu.ts workspace init [dir] [--name <name>]',
     '  node kaiwu.ts workspace add <projectPath> [--workspace <root>] [--as project|repository]',
@@ -123,6 +126,11 @@ function main(argv: string[] = process.argv.slice(2)): number | null {
     console.error('[kaiwu verify] 用法：node kaiwu.ts verify --integration [--async] | --full');
     return 2;
   }
+  if (command === 'studio') {
+    const script = path.join(repoRoot, 'platform/studio/server.ts');
+    const result = spawnSync(process.execPath, [script, ...rest], { cwd: process.cwd(), stdio: 'inherit' });
+    return result.status ?? 1;
+  }
   if (command === 'workspace' || command === 'project') {
     const script = path.join(repoRoot, 'tooling/workspace/manager/cli.ts');
     const result = spawnSync(process.execPath, [script, ...argv], { cwd: process.cwd(), stdio: 'inherit' });
@@ -161,6 +169,11 @@ function main(argv: string[] = process.argv.slice(2)): number | null {
   if (command === 'task') {
     const script = path.join(repoRoot, 'platform/tools/task-board.ts');
     const result = spawnSync(process.execPath, [script, ...rest], { cwd: process.cwd(), encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+    if (rest.includes('--json')) {
+      if (result.stdout) process.stdout.write(result.stdout);
+      if (result.stderr) process.stderr.write(result.stderr);
+      return result.status ?? 1;
+    }
     return finish(result, 'task');
   }
   if (command === 'session') {
@@ -178,6 +191,10 @@ function main(argv: string[] = process.argv.slice(2)): number | null {
     const sub = rest[0];
     if (sub === 'list') {
       const catalog = core.listCapabilities();
+      if (rest.includes('--json')) {
+        console.log(JSON.stringify(catalog, null, 2));
+        return catalog.summary.issues.length ? 1 : 0;
+      }
       for (const entry of catalog.entries) {
         console.log(`${entry.asset.padEnd(18)} ${String(entry.version).padEnd(8)} ${String(entry.side ?? '').padEnd(9)} ${String(entry.kind ?? '').padEnd(14)} ${entry.summary}`);
       }

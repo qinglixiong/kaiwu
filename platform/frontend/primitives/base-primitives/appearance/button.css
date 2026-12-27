@@ -1,0 +1,182 @@
+/* 按钮的唯一实现：Button 组件与页面里的 <button class="kw-btn"> 共用这一份。
+   尺寸、圆角、颜色全部来自 DSH 令牌，页面不得再定义第二套按钮样式。 */
+
+.kw-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--kw-c-button-gap);
+  border: var(--kw-s-border-hairline) solid transparent;
+  border-radius: var(--kw-c-button-radius);
+  min-width: 0;
+  font-weight: var(--kw-s-weight-emphasis);
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  /* 去掉 UA 默认按钮外观：不重置的话暗色主题下会露出白色 buttonface */
+  appearance: none;
+  background: transparent;
+  transition:
+    background-color var(--kw-s-motion-duration-fast) var(--kw-s-motion-ease-out),
+    border-color var(--kw-s-motion-duration-fast) var(--kw-s-motion-ease-out),
+    color var(--kw-s-motion-duration-fast) var(--kw-s-motion-ease-out),
+    transform var(--kw-s-motion-duration-fast) var(--kw-s-motion-ease-out);
+}
+
+/* 按下反馈：所有变体统一沉下一格（手感基准：有按压实感但不动布局） */
+.kw-btn:active:not(:disabled) {
+  transform: translateY(var(--kw-s-space-press-shift));
+}
+
+.kw-btn.is-md {
+  height: var(--kw-c-button-height-md);
+  padding: 0 var(--kw-c-button-padding-x-md);
+  font-size: var(--kw-s-font-label);
+}
+
+.kw-btn.is-sm {
+  height: var(--kw-c-button-height-sm);
+  padding: 0 var(--kw-c-button-padding-x-sm);
+  font-size: var(--kw-s-font-label);
+  border-radius: var(--kw-c-button-radius);
+}
+
+.kw-btn.is-lg {
+  height: var(--kw-c-button-height-lg);
+  padding: 0 var(--kw-c-button-padding-x-lg);
+  font-size: var(--kw-s-font-body);
+}
+
+.kw-btn.is-block {
+  width: 100%;
+}
+
+.kw-btn.is-icon-only {
+  width: var(--kw-c-button-height-md);
+  padding: 0;
+}
+
+.kw-btn.is-icon-only.is-sm { width: var(--kw-c-button-height-sm); }
+.kw-btn.is-icon-only.is-lg { width: var(--kw-c-button-height-lg); }
+/* 图标_only：文字不渲染 */
+.kw-btn.is-icon-only .label { display: none; }
+
+.kw-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* 统一双层焦点环（实环 + 半透明环），与输入控件、导航行一致 */
+.kw-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--kw-s-color-focus-ring);
+}
+
+.kw-btn.is-primary {
+  background: var(--kw-s-color-brand-fill);
+  color: var(--kw-s-color-label-on-brand);
+}
+
+.kw-btn.is-primary:hover:not(:disabled) {
+  background: var(--kw-s-color-brand-hover);
+  color: var(--kw-s-color-label-on-brand);
+  text-decoration: none;
+}
+
+.kw-btn.is-primary:active:not(:disabled) {
+  background: var(--kw-s-color-brand-active);
+}
+
+.kw-btn.is-secondary {
+  background: var(--kw-s-color-bg-layer-1);
+  border-color: var(--kw-s-color-border-l2);
+  color: var(--kw-s-color-label-primary);
+}
+
+.kw-btn.is-secondary:hover:not(:disabled) {
+  background: var(--kw-s-color-bg-hover);
+  border-color: var(--kw-s-color-border-l3);
+  color: var(--kw-s-color-label-primary);
+  text-decoration: none;
+}
+
+.kw-btn.is-secondary:active:not(:disabled) {
+  background: var(--kw-s-color-bg-active);
+}
+
+.kw-btn.is-ghost {
+  background: transparent;
+  color: var(--kw-s-color-label-secondary);
+}
+
+.kw-btn.is-ghost:hover:not(:disabled) {
+  background: var(--kw-s-color-bg-hover);
+  color: var(--kw-s-color-label-primary);
+  text-decoration: none;
+}
+
+.kw-btn.is-ghost:active:not(:disabled) {
+  background: var(--kw-s-color-bg-active);
+  color: var(--kw-s-color-label-primary);
+}
+
+.kw-btn.is-danger {
+  background: var(--kw-s-color-state-danger);
+  color: var(--kw-s-color-label-on-brand);
+}
+
+.kw-btn.is-danger:hover:not(:disabled) {
+  background: var(--kw-s-color-state-danger-hover);
+  color: var(--kw-s-color-label-on-brand);
+  text-decoration: none;
+}
+
+.kw-btn.is-danger-outline {
+  background: transparent;
+  border-color: var(--kw-s-color-state-danger);
+  color: var(--kw-s-color-state-danger);
+}
+
+.kw-btn.is-danger-outline:hover:not(:disabled) {
+  background: var(--kw-s-color-state-danger-soft);
+  border-color: var(--kw-s-color-state-danger);
+  color: var(--kw-s-color-state-danger);
+}
+
+.kw-btn.is-link {
+  height: auto;
+  padding: 0;
+  background: none;
+  color: var(--kw-s-color-label-brand);
+  font-weight: var(--kw-s-weight-body);
+}
+
+.kw-btn.is-link:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.kw-btn .label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kw-btn .spinner {
+  width: var(--kw-s-icon-sm);
+  height: var(--kw-s-icon-sm);
+  border: var(--kw-s-border-focus) solid currentcolor;
+  border-right-color: transparent;
+  border-radius: var(--kw-s-radius-pill);
+  animation: kw-spin var(--kw-s-motion-duration-spin) linear infinite;
+}
+
+@keyframes kw-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 按钮内图标唯一尺寸来源：不写 width 的 svg 在 flex 里会撑满，这里统一收口。
+   尺寸档随按钮档走，颜色继承文字色（currentColor）。 */
+.kw-btn svg { flex: none; width: var(--kw-s-icon-md); height: var(--kw-s-icon-md); }
+.kw-btn.is-sm svg { width: var(--kw-s-icon-sm); height: var(--kw-s-icon-sm); }
+.kw-btn.is-lg svg { width: var(--kw-s-icon-lg); height: var(--kw-s-icon-lg); }
