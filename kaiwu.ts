@@ -27,6 +27,10 @@ function usage() {
     '  node kaiwu.ts verify --integration --async  异步投递，不阻塞开发（--drain 消费）',
     '  node kaiwu.ts verify --full             L3 全量：显式执行全部登记门禁（阶段性验收）',
     '',
+    '  【AI 开发控制面（第一入口）】',
+    '  node kaiwu.ts control-plane [--task "<任务描述>"] [--json]',
+    '      读主题权威登记表：输出基线、命中的唯一权威文档、冲突待裁决项与必读顺序',
+    '',
     '  【平台内嵌 Studio】',
     '  node kaiwu.ts studio [--workspace <工作区目录>] [--port 4317]  本地启动可视化工作区（无账号）',
     '',
@@ -125,6 +129,13 @@ function main(argv: string[] = process.argv.slice(2)): number | null {
     if (rest.includes('--integration')) return runGate(['--integration', ...rest.filter((a) => a !== '--integration')], 'verify:L2');
     console.error('[kaiwu verify] 用法：node kaiwu.ts verify --integration [--async] | --full');
     return 2;
+  }
+  if (command === 'control-plane') {
+    const script = path.join(repoRoot, 'platform/tools/control-plane.ts');
+    const result = spawnSync(process.execPath, [script, ...rest], { cwd: process.cwd(), encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+    if (result.stdout) process.stdout.write(result.stdout);
+    if (result.stderr) process.stderr.write(result.stderr);
+    return result.status ?? 1;
   }
   if (command === 'studio') {
     const script = path.join(repoRoot, 'platform/studio/server.ts');

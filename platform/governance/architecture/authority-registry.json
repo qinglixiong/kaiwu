@@ -1,0 +1,150 @@
+{
+  "schema": "kaiwu.authority-registry/1",
+  "updatedAt": "2026-12-27",
+  "baseline": "cc7bfd75b58f7fbacc7cd599a3f5a7711d0e7488",
+  "purpose": "Kaiwu 架构主题的唯一现行权威登记表（机读唯一源）。索引、AI 入口与任务上下文都从本表派生；同一主题出现第二份 accepted 文档、有文档未登记、或文档状态与登记表冲突时，check-docs 会拦截。",
+  "statusMeaning": {
+    "accepted": "现行权威：可作为当前约束、设计与验收依据。",
+    "proposed": "候选设计：尚未批准，不得当作现行约束或完成证明。",
+    "contested": "存在未合入的分支决策或两个候选互相冲突，须由技术主控裁决并回写本表后才能作为现行权威。"
+  },
+  "topics": [
+    {
+      "id": "goal-and-boundary",
+      "title": "Kaiwu 目标、系统边界与架构原则",
+      "status": "accepted",
+      "owner": "platform/governance/architecture/最终顶层架构定稿与完整施工总令.md",
+      "keywords": ["目标", "边界", "原则", "角色", "权责", "自治", "平台与产品", "架构原则"],
+      "note": "稳定架构总纲；不随单个专项改写。"
+    },
+    {
+      "id": "system-architecture",
+      "title": "全平台体系划分（S01–S13）、跨体系依赖与分阶段建设总蓝图",
+      "status": "accepted",
+      "owner": "platform/governance/architecture/Kaiwu全平台总体体系架构与分阶段建设总蓝图.md",
+      "keywords": ["体系", "S01", "S02", "S03", "S04", "S05", "S06", "S07", "S08", "S09", "S10", "S11", "S12", "S13", "建设阶段", "依赖", "蓝图", "总蓝图"],
+      "note": "后续专项（统一平台应用、应用交付等）尚未回写本文；回写须改本文（唯一 owner）并同步本表。"
+    },
+    {
+      "id": "capability-requirements",
+      "title": "平台能力需求规格（PR 编号与验收现象）",
+      "status": "accepted",
+      "owner": "platform/governance/architecture/需求规格.md",
+      "keywords": ["需求", "PR-", "验收现象", "能力需求"],
+      "note": "新能力先登记编号与验收现象，再进入设计施工。"
+    },
+    {
+      "id": "product-anchor",
+      "title": "产品定位、用户问题与可见验收现象",
+      "status": "accepted",
+      "owner": "platform/governance/architecture/产品一页纸.md",
+      "keywords": ["定位", "用户", "产品", "验收", "成功度量", "非目标"],
+      "note": "当前产品锚。"
+    },
+    {
+      "id": "project-model-contract",
+      "title": "S03 统一工程语义（Project/Workspace Model）与 S04 能力契约的字段、Schema、算法与验收",
+      "status": "accepted",
+      "owner": "platform/governance/architecture/第一轮-S03-S04-统一工程语义与能力契约详细设计.md",
+      "keywords": ["项目声明", "kaiwu.project", "项目模型", "workspace", "能力契约", "conformance", "S03", "S04"],
+      "note": "实现见 platform/public/contracts/project-model、capability-contract。"
+    },
+    {
+      "id": "workspace-project-management",
+      "title": "平台仓库、用户工作区与独立项目的边界、目录模型、CLI/Agent 接口与项目生命周期",
+      "status": "accepted",
+      "owner": "platform/governance/architecture/专项-Kaiwu工作区与独立项目管理架构.md",
+      "keywords": ["工作区", "workspace", "多项目", "项目管理", "CLI", "项目发现", "生命周期"],
+      "note": "实现见 tooling/workspace/manager 与 kaiwu.ts workspace/project。"
+    },
+    {
+      "id": "runtime-delivery-architecture",
+      "title": "应用运行时与部署交付：构建、Release、部署记录、宿主能力、授权与适配器边界",
+      "status": "accepted",
+      "owner": "platform/governance/architecture/专项-应用运行时与部署交付架构.md",
+      "keywords": ["交付", "部署", "release", "部署记录", "deployment", "host capability", "宿主能力", "部署适配器", "S13"],
+      "note": "ADR-0078；机器契约在 A2 后才成为唯一权威。"
+    },
+    {
+      "id": "frontend-experience-assets",
+      "title": "前端产品体验、设计系统、资产组合、预览与交付",
+      "status": "accepted",
+      "owner": "platform/governance/architecture/前端产品体验与资产交付架构.md",
+      "keywords": ["前端", "设计系统", "主题", "组件", "体验", "视觉", "可访问性", "资产交付"],
+      "note": "文档自述“目标架构基线（待实施与验收）”：设计基线可用，体验合格与否以浏览器/视觉/无障碍证据为准。"
+    },
+    {
+      "id": "repository-map",
+      "title": "仓库目录与模块职责地图",
+      "status": "accepted",
+      "owner": "platform/governance/architecture/仓库目录与模块职责.md",
+      "keywords": ["目录", "模块", "职责", "仓库地图"],
+      "note": "导航性事实，真实实现优先。"
+    },
+    {
+      "id": "studio-product-form",
+      "title": "Studio、开发者控制台与 CLI 的产品形态与协作边界",
+      "status": "contested",
+      "owner": "platform/governance/architecture/Studio-开发者控制台-CLI产品形态与协作设计.md",
+      "keywords": ["studio", "控制台", "console", "cli", "产品形态", "统一应用", "五区", "驾驶舱"],
+      "conflict": "分支 architecture/unified-platform-app-2026-12-27 上的 ADR-0076/0077 与《Kaiwu统一平台应用与五区前端体系总体架构》声明：用户 2026-12-27 确认“一个平台、一个应用、五区 Shell”，取代本文中 Developer Console 独立产品/独立部署部分。该组决策尚未合入 main，本表暂不把它当现行权威；合入或主控裁决前，本主题不是稳定权威。",
+      "note": "待裁决：合入统一平台应用分支并回写本表，或退回 proposed。"
+    },
+    {
+      "id": "user-creation-system",
+      "title": "普通用户软件创造体系与平台—产品工程协作总体架构",
+      "status": "proposed",
+      "owner": "platform/governance/architecture/Kaiwu普通用户软件创造体系与平台产品工程协作总体架构.md",
+      "keywords": ["软件创造", "用户旅程", "产品形成", "资产消费", "AI 工程闭环", "S01", "S02"],
+      "note": "proposed：候选顶层设计，尚未批准为现行约束。"
+    },
+    {
+      "id": "project-studio",
+      "title": "Project Studio：普通用户项目认知与平台能力工作区架构",
+      "status": "proposed",
+      "owner": "platform/governance/architecture/Project-Studio普通用户项目认知与平台能力工作区架构.md",
+      "keywords": ["studio", "项目认知", "能力发现", "预览", "可视化探索", "工作区"],
+      "note": "proposed：候选产品与架构基线，待评审与实施。"
+    }
+  ],
+  "nonAuthoritative": [
+    {
+      "path": "platform/governance/architecture/README.md",
+      "kind": "navigation",
+      "note": "架构目录入口，不承载权威正文。"
+    },
+    {
+      "path": "platform/governance/architecture/架构与治理索引.md",
+      "kind": "navigation",
+      "note": "人工导航；主题权威以本登记表为准。"
+    },
+    {
+      "path": "platform/governance/architecture/Kaiwu全局目标架构审计与施工总规划-2026-12-27.md",
+      "kind": "planning-snapshot",
+      "note": "一次性审计与规划快照（planning baseline），不构成现行权威；状态随实现推进已过期。"
+    },
+    {
+      "path": "platform/governance/architecture/阶段验收报告-架构收敛与工程体系实施-2026-12-26.md",
+      "kind": "evidence",
+      "note": "阶段验收证据，不作为现行规范。"
+    }
+  ],
+  "pending": [
+    {
+      "id": "unified-platform-app-branch",
+      "summary": "ADR-0076/0077、《Kaiwu统一平台应用与五区前端体系总体架构》《五区驾驶舱…规范》与 platform/app 只在分支 architecture/unified-platform-app-2026-12-27 与 feat/shell-00-five-zone-cockpit--workbuddy_deepseek-v4.1-flash--20261227-416c69 上，未进入 main；需裁决合入（并处理与旧 Studio 产品形态的取代关系、回写总蓝图）或退回 proposed。",
+      "refs": [
+        "origin/architecture/unified-platform-app-2026-12-27",
+        "origin/feat/shell-00-five-zone-cockpit--workbuddy_deepseek-v4.1-flash--20261227-416c69"
+      ]
+    },
+    {
+      "id": "duplicate-adr-0073",
+      "summary": "decisions/ 与 decisions/adr/ 下各有一份内容不同的 ADR-0073 并存；需由技术主控决定编号唯一性处理（不得静默重命名历史文件）。",
+      "refs": [
+        "platform/governance/decisions/ADR-0073-TypeScript统一第一方源码与运行时解耦.md",
+        "platform/governance/decisions/adr/ADR-0073-运行时中立与Node仅作为开发工具链.md"
+      ]
+    }
+  ]
+}

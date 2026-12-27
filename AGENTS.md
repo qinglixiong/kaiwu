@@ -2,6 +2,12 @@
 
 Kaiwu 的目标是让不懂代码的用户通过自然语言使用 AI 创建、开发、部署、运营和维护独立软件产品。AI 承担技术工作；用户决定业务目标、体验和重大风险授权。
 
+## 控制面（任何任务的第一入口）
+
+- 规则 owner：[AI 开发控制面协议](platform/governance/ai/控制面协议.md)。
+- 开始任何任务前运行 `node kaiwu.ts control-plane --task "<任务描述>"`，按输出只读命中的主题权威文档。
+- 当前什么算数以[主题权威登记表](platform/governance/architecture/authority-registry.json)为唯一机读源；一个主题只有一份现行 accepted 文档。方向要变：改主题 owner 文档 + 一条 ADR + 更新登记表，不新开「某某总体架构」。
+
 ## 角色与责任
 
 - **用户**：定义业务目标、体验、优先级、成本和风险边界；授权生产、真实数据、付费资源、敏感权限及不可逆操作。
