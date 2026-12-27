@@ -1,6 +1,6 @@
 /**
- * 文档权威单一事实源：`check-docs.ts` 门禁与 `governance-metrics.ts` 指标共用。
- * 现行治理文档上限、architecture 允许清单与 ADR 编号规则只在这里定义。
+ * 文档权威单一事实源：现行治理文档上限、architecture 允许清单、archive 允许清单与 ADR 编号规则只在这里定义。
+ * 消费方是 `check-docs.ts` 门禁；其它工具需要这些口径时从这里导入，不复制常量。
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -16,6 +16,9 @@ export const ARCHITECTURE_ALLOWED = new Set([
   '需求规格.md',
 ]);
 export const PLAN_WORDS = /(规划|蓝图|详细设计|验收报告|施工|专项)/;
+
+/** `archive/` 只保留来源代码，唯一允许的 Markdown 是这份说明。 */
+export const ARCHIVE_DOCS_ALLOWED = new Set(['archive/README.md']);
 
 /** 旧编号重复是已记录的历史事实（见 decisions/README.md）；除此之外不允许重复。 */
 export const ALLOWED_DUPLICATE_ADR_IDS = new Set(['0073']);
@@ -38,14 +41,30 @@ export function walkMarkdown(dir: string, out: string[] = []): string[] {
   return out;
 }
 
-/** 现行治理文档：排除 archive/evidence/skills、全部 ADR 正文（含 decisions 根下的旧 ADR）与 workflows 模板。 */
+/** 现行治理文档：排除 evidence/skills、全部 ADR 正文（含 decisions 根下的旧 ADR）与 workflows 模板。 */
 export function isActiveGovernanceDoc(root: string, abs: string): boolean {
   const rel = path.relative(path.join(root, 'platform/governance'), abs).split(path.sep).join('/');
-  if (rel.startsWith('archive/') || rel.startsWith('evidence/') || rel.startsWith('skills/')) return false;
+  if (rel.startsWith('evidence/') || rel.startsWith('skills/')) return false;
   if (rel.startsWith('decisions/adr/')) return false;
   if (/^decisions\/ADR-[^/]+\.md$/.test(rel)) return false;
   if (rel.startsWith('workflows/模板/')) return false;
   return true;
+}
+
+/** `archive/` 下的每一份 Markdown（含子目录）；除 ARCHIVE_DOCS_ALLOWED 外一律视为违规。 */
+export function archiveDocs(root: string): string[] {
+  const dir = path.join(root, 'archive');
+  const out: string[] = [];
+  const walk = (current: string): void => {
+    for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
+      if (entry.name === 'node_modules' || entry.name === '.git') continue;
+      const child = path.join(current, entry.name);
+      if (entry.isDirectory()) walk(child);
+      else if (entry.name.endsWith('.md')) out.push(path.relative(root, child).split(path.sep).join('/'));
+    }
+  };
+  if (fs.existsSync(dir)) walk(dir);
+  return out.sort();
 }
 
 export function activeGovernanceDocs(root: string): string[] {

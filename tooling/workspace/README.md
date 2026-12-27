@@ -38,7 +38,7 @@ node tooling/workspace/workspace.ts platform [--start]            # 进入/启�
 
 ## 独立产品 CI 设计
 
-`tooling/workspace/templates/independent-product.ci.yml` 为零平台依赖的独立产品仓库 CI 模板（build → project gate → unit/e2e tests → start smoke），验收证据见 `platform/governance/archive/legacy-governance/流程/阶段F-项目自治验证.md`。
+`tooling/workspace/templates/independent-product.ci.yml` 为零平台依赖的独立产品仓库 CI 模板（build → project gate → unit/e2e tests → start smoke）；相应验收证据已于 2026-12-28 随归档收敛移出仓库，需要追溯时用 Git 历史。
 
 ## 回归测试
 

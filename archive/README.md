@@ -1,15 +1,16 @@
 # Repository archive
 
-> 状态：archived / historical source and evidence; not current platform architecture.
+> 状态：archived / 只保留来源代码与静态资料；不是现行平台架构。
 
-This directory contains legacy platform source snapshots, old layer-oriented implementation material, historical quality scripts, and migration evidence. It is not a current product template, platform runtime, or default AI context.
+本目录只保留旧平台（15-System / 83-Layer 时代）的源码与静态资源，作用是给 `platform/**` 的能力资产提供 provenance（拷源码来源）证据：`platform/frontend/*/manifest.json` 的 `provenance` 直接指向这里的文件。它不参与运行时，也不是项目模板。
+
+## 规则（由 `platform/tools/check-docs.ts` 强制）
+
+1. 本目录只允许 `README.md` 一份 Markdown。任何其它 `.md` 出现在 `archive/` 下，文档门禁直接失败。
+2. 旧设计文档、施工回执、验收报告已于 2026-12-28 从工作区移除，需要时用 Git 历史查：`git log -- archive/`。
+3. 不得在此新增任何文件；能力资产只能把这里当来源记录，不得把它当运行时代码或默认上下文。
+4. 删除或移动这里的源码前，必须先确认没有 `provenance`、生成器、测试、模板、CI 或已拷入的消费者还指向它。
 
 ## Current authority
 
-Use the current architecture and governance index under `platform/governance/architecture/`, current accepted ADRs, and current standards. In particular, ADR-0071/0073/0074/0075 define the present platform/product boundary, TypeScript source policy, validation model, and product structure policy.
-
-## Consumer safety
-
-Some prototype tooling still imports historical schemas or validators from `archive/legacy-platform/`. Do not delete or move those files until every source import, dynamic path, generator, test, template, CI workflow, and copied capability consumer has been migrated and verified. The root `package.json` 15/83 layer-code imports map is also a migration-period compatibility projection; do not add new consumers, and retire it only after each consumer is migrated and verified. Active consumer inventory is recorded in `platform/governance/evidence/文档全面审查与处置清单.md` and `tooling/shared/README.md`.
-
-Historical contents are retained for traceability only. Never treat their directory codes, MJS-only assumptions, or fixed product layout as new-development requirements.
+现行架构与治理入口在 `platform/governance/architecture/`（目标架构、仓库目录与模块职责、架构与治理索引），决策在 accepted ADR，规则在 `platform/governance/standards/implementation-rules.md`。历史目录码、MJS-only 假设与固定产品布局都不是新开发要求。

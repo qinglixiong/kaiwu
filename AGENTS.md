@@ -60,7 +60,7 @@ Kaiwu 让不懂代码的用户通过自然语言与 AI 创建、开发、部署�
 - 规则与导航：[架构与治理索引](platform/governance/architecture/架构与治理索引.md)、[目标架构](platform/governance/architecture/Kaiwu目标架构.md)、[实现规则](platform/governance/standards/implementation-rules.md)、[目录与模块职责](platform/governance/architecture/仓库目录与模块职责.md)。
 - 能力任务：读对应能力 manifest、公开契约、实现、消费者和测试。
 - 专业操作：仅按任务需要加载相关 Skill；历史追溯才读 Git 历史与 `evidence/`。
-- 不默认加载：全部 ADR、全部 Skills、全部 README、`platform/governance/archive/`、`evidence/`、旧施工记录。
+- 不默认加载：全部 ADR、全部 Skills、全部 README、`evidence/`、旧施工记录。
 
 ## 安全与授权
 

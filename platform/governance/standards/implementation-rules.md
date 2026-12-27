@@ -33,7 +33,7 @@
 
 ## C. 文档与上下文
 
-13. **一项当前规则只有一个 owner；其他入口只链接，不复制正文。** 现行治理文档总量 ≤25 份（不含 `archive/`、`evidence/`、`skills/`、ADR 正文与 `workflows/模板/`）；`architecture/` ≤6 份且只允许固定清单。超限先删或归档，再新增。
+13. **一项当前规则只有一个 owner；其他入口只链接，不复制正文。** 现行治理文档总量 ≤25 份（不含 `evidence/`、`skills/`、ADR 正文与 `workflows/模板/`）；`architecture/` ≤6 份且只允许固定清单。超限先删或归档，再新增。
     验证：`node platform/tools/check-docs.ts`。
 14. **文档只写现状与仍有效的约束。** 计划、施工、验收、设计过程完成后不留在 `architecture/`；需要留证写入 `platform/governance/evidence/`，长期历史由 Git 承接。新增文档必须回答"读者是谁、验证什么事实"，否则不创建。
 15. **历史 ADR、旧规范与审计记录不改正文。** 改变决策新增 ADR 并声明替代关系；移动或删除文档只修正受影响的链接。

@@ -4,9 +4,10 @@
  * - 校验治理入口文档存在且根 README 链接到唯一架构与治理索引；
  * - 校验主题权威登记表（authority-registry.json）：唯一 owner、状态一致、架构文档全部登记；
  * - 校验文档上限：现行治理 Markdown ≤25 份、architecture/ ≤6 份且文件名不得带计划语义；
+ * - 校验 `archive/` 只保留来源代码：除 `archive/README.md` 外不允许任何 Markdown；
  * - 校验 ADR 文件名格式（ADR-<4位旧编号|YYYYMMDD>-<slug>.md）、日期合法与旧编号唯一（历史重号白名单）；
  * - 校验活跃治理文档、根入口文档与所有治理 README 索引的相对 Markdown 链接均可解析；
- * - 跳过 archive/、历史归档/、node_modules/、.local/ 等历史或运行态目录。
+ * - 跳过 archive/、历史归档/、node_modules/、.local/ 等非文档或运行态目录（archive 的 Markdown 由上面的专用检查拦）。
  *
  * 用法：node platform/tools/check-docs.ts
  */
@@ -17,12 +18,14 @@ import { checkAuthorityRegistry } from './control-plane.ts';
 import {
   ALLOWED_DUPLICATE_ADR_IDS,
   ARCHITECTURE_ALLOWED,
+  ARCHIVE_DOCS_ALLOWED,
   MAX_ACTIVE_GOVERNANCE_DOCS,
   MAX_ARCHITECTURE_DOCS,
   PLAN_WORDS,
   activeGovernanceDocs,
   adrFiles,
   adrIdOf,
+  archiveDocs,
   architectureDocs,
   isValidAdrDate,
 } from './doc-authority.ts';
@@ -86,6 +89,12 @@ for (const name of archDocs) {
   if (PLAN_WORDS.test(name)) errors.push(`architecture/ 文档名带计划语义：${name}`);
 }
 
+// archive/ 只保留来源代码；出现其它 Markdown 就是又开始往归档里堆文档
+const strayArchiveDocs = archiveDocs(REPO_ROOT).filter((rel) => !ARCHIVE_DOCS_ALLOWED.has(rel));
+for (const rel of strayArchiveDocs) {
+  errors.push(`archive/ 不允许存放文档：${rel}（历史由 Git 承接，这里只保留来源代码与 README）`);
+}
+
 // ADR 编号格式与唯一性（历史归档 ADR 也校验格式，避免继续扩散旧格式）
 const legacyAdrIds = new Map<string, string[]>();
 const adrs = adrFiles(REPO_ROOT);
@@ -115,7 +124,7 @@ for (const error of checkAuthorityRegistry(REPO_ROOT)) errors.push(error);
 const files = [...new Set(SCAN_ROOTS.flatMap((r) => collectMarkdown(r)))];
 const scanned = new Set(files);
 
-// 治理目录下的 README 是索引：即使位于 archive/ 也必须保持链接有效
+// 治理目录下的 README 是索引：即使不在静态扫描根内，也必须保持链接有效
 const governanceRoot = path.join(REPO_ROOT, 'platform/governance');
 const readmeIndexes: string[] = [];
 function collectReadmes(dir: string): void {
