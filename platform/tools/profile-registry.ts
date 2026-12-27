@@ -20,6 +20,7 @@ export type ProjectKind = (typeof PROJECT_KINDS)[number];
 const PROFILE_FIELDS: readonly string[] = [
   'schema',
   'id',
+  'version',
   'templateId',
   'templateVersion',
   'templateRoot',
@@ -30,12 +31,20 @@ const PROFILE_FIELDS: readonly string[] = [
 
 const PROFILE_FILE = 'profile.json';
 const PROFILE_README = 'README.md';
+/** 与 Profile 同目录的语义快照（由 `profile-lock.ts` 维护）；根目录准入必须放行它。 */
+export const PROFILE_LOCK_FILE = 'profile.lock.json';
 const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SEMVER = /^\d+\.\d+\.\d+$/;
 
 export interface ProfileDefinition {
   /** Profile 身份，必须等于其所在目录名。 */
   readonly id: string;
+  /**
+   * Scaffold Profile 自身语义版本（SemVer）。
+   * 语义字段（id/templateId/templateRoot/kinds/includeGate/projectKind）变化必须升级它；
+   * 纯模板内容变化只升 templateVersion，不升它。门禁见 `profile-lock.ts`。
+   */
+  readonly version: string;
   /** 模板身份（写进生成物的 templateProvenance.templateId）。 */
   readonly templateId: string;
   readonly templateVersion: string;
@@ -105,6 +114,9 @@ export function parseProfileDocument(text: string, file: string, dirName: string
   if (!KEBAB.test(id)) fail(file, `id 必须是 kebab-case，实际 ${id}`);
   if (id !== dirName) fail(file, `id(${id}) 必须与目录名(${dirName})一致`);
 
+  const version = requireString(doc, 'version', file);
+  if (!SEMVER.test(version)) fail(file, `version 必须是 x.y.z 形式的 SemVer，实际 ${version}`);
+
   const templateId = requireString(doc, 'templateId', file);
   const templateVersion = requireString(doc, 'templateVersion', file);
   if (!SEMVER.test(templateVersion)) fail(file, `templateVersion 必须是 x.y.z，实际 ${templateVersion}`);
@@ -132,6 +144,7 @@ export function parseProfileDocument(text: string, file: string, dirName: string
 
   return Object.freeze({
     id,
+    version,
     templateId,
     templateVersion,
     templateRoot,
@@ -158,7 +171,8 @@ export function loadProfileDefinitions(options: ProfileSource = {}): readonly Pr
     if (!entry.isDirectory()) {
       if (entry.name.startsWith('.')) continue;
       if (entry.name === PROFILE_README) continue;
-      throw new ProfileError(`Profile 根目录只允许子目录与 ${PROFILE_README}，发现其他条目：${entry.name}`);
+      if (entry.name === PROFILE_LOCK_FILE) continue;
+      throw new ProfileError(`Profile 根目录只允许子目录、${PROFILE_README} 与 ${PROFILE_LOCK_FILE}，发现其他条目：${entry.name}`);
     }
     const file = path.join(profilesRoot, entry.name, PROFILE_FILE);
     if (!existsSync(file)) throw new ProfileError(`Profile 目录缺少 ${PROFILE_FILE}：${path.join(profilesRoot, entry.name)}`);

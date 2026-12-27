@@ -291,7 +291,8 @@
       "required": true,
       "include": [
         "**/profile.json",
-        "README.md"
+        "README.md",
+        "profile.lock.json"
       ],
       "exclude": [],
       "ownerModuleId": "tools"

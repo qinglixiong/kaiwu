@@ -1,6 +1,7 @@
 {
   "schema": "kaiwu.profile/1",
   "id": "node-service",
+  "version": "1.0.0",
   "templateId": "standalone-node-service",
   "templateVersion": "2.0.0",
   "templateRoot": "templates/standalone",

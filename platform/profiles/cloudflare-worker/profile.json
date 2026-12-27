@@ -1,6 +1,7 @@
 {
   "schema": "kaiwu.profile/1",
   "id": "cloudflare-worker",
+  "version": "1.0.0",
   "templateId": "cloudflare-worker",
   "templateVersion": "1.0.0",
   "templateRoot": "templates/profiles/cloudflare-worker",

@@ -26,6 +26,7 @@ const baselineFixture = JSON.parse(
 const validDocument = (id: string): Record<string, unknown> => ({
   schema: PROFILE_SCHEMA,
   id,
+  version: '1.0.0',
   templateId: id,
   templateVersion: '1.0.0',
   templateRoot: 'templates/profiles/static-site',
@@ -49,6 +50,8 @@ const BROKEN_CASES: readonly BrokenCase[] = [
   { name: 'kinds 元素非法', document: (id) => ({ ...validDocument(id), kinds: ['Bad Kind'] }), expected: /kinds 元素必须是 kebab-case/ },
   { name: 'projectKind 非法', document: (id) => ({ ...validDocument(id), projectKind: 'platform' }), expected: /projectKind 必须是/ },
   { name: 'templateVersion 非 x.y.z', document: (id) => ({ ...validDocument(id), templateVersion: '1.0' }), expected: /templateVersion 必须是 x\.y\.z/ },
+  { name: 'version 缺失', document: (id) => { const doc = validDocument(id); delete doc.version; return doc; }, expected: /缺少字段：version/ },
+  { name: 'version 非 SemVer', document: (id) => ({ ...validDocument(id), version: 'v1.0.0' }), expected: /version 必须是 x\.y\.z 形式的 SemVer/ },
   { name: 'templateRoot 指出仓库', document: (id) => ({ ...validDocument(id), templateRoot: '../outside' }), expected: /templateRoot 越出仓库根|模板目录不存在/ },
   { name: 'templateRoot 不存在', document: (id) => ({ ...validDocument(id), templateRoot: 'templates/profiles/no-such-profile' }), expected: /模板目录不存在/ },
 ];
