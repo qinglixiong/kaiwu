@@ -1,0 +1,22 @@
+{
+  "provenanceFormat": "kaiwu-copy-asset/1",
+  "asset": "ai-dev-control-plane",
+  "version": "0.1.0",
+  "date": "2026-12-27",
+  "source": "platform/public/ai-engineering/ai-dev-control-plane",
+  "sha256": "a0ff70bc2509df427aaef70e11ccd780d549c86cecdc14aac5a33c54d33ca724",
+  "side": "public",
+  "bucket": "public",
+  "kind": "ai-engineering",
+  "files": 12,
+  "contractTests": [
+    "tests/control-plane.test.ts",
+    "tests/snapshot-sync.test.ts"
+  ],
+  "admission": {
+    "versioned": true,
+    "contractSurface": true,
+    "removable": true
+  },
+  "upgrade": "explicit-sync"
+}

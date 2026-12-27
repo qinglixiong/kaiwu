@@ -14,10 +14,10 @@ test('CLI core：从独立模板新建项目并通过 check/test/contract/capabi
     const created = core.createProject({ id: 'demo-cli', title: 'CLI 演示', root: tmp });
     const dir = created.dir;
     assert.equal(path.dirname(dir), tmp);
-    for (const rel of ['package.json', 'AGENTS.md', 'project-context.json', 'frontend/app.ts', 'backend/http.ts', 'contracts/constants.json', 'assets/project-gate/.provenance.json']) {
+    for (const rel of ['package.json', 'AGENTS.md', 'project-context.json', 'frontend/app.ts', 'backend/http.ts', 'contracts/constants.json', 'assets/project-gate/.provenance.json', 'assets/ai-dev-control-plane/.provenance.json', 'authority-registry.json']) {
       assert.ok(fs.existsSync(path.join(dir, rel)), `缺少 ${rel}`);
     }
-    assert.equal(created.files.length, 18);
+    assert.equal(created.files.length, 20);
 
     // TypeScript-first 模板门禁需要本地 tsc：与 CI create-product 步骤一致先安装项目依赖
     const install = spawnSync('npm', ['install', '--no-audit', '--no-fund'], { cwd: dir, encoding: 'utf8' });
@@ -39,7 +39,7 @@ test('CLI core：从独立模板新建项目并通过 check/test/contract/capabi
     assert.match(context, /项目入口（AGENTS\.md）/);
     const status = core.capabilityStatus(dir);
     assert.equal(status.violations.length, 0);
-    assert.equal(status.entries[0]!.asset, 'project-gate');
+    assert.deepEqual(status.entries.map((entry: { asset: string }) => entry.asset).sort(), ['ai-dev-control-plane', 'project-gate']);
     assert.throws(() => core.createProject({ id: 'demo-cli', title: '重复', root: tmp }), /已存在/);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });

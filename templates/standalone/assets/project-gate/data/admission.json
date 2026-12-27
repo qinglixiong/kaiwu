@@ -1,6 +1,6 @@
 {
   "schema": "kaiwu.admission-policy/3",
-  "note": "project-gate 0.5.0 随包冻结的自适应项目准入策略。项目以 S03 主声明 kaiwu.project.json（随包冻结的 S03 校验核心）描述，产品化事实只能写在 metadata[\"kaiwu.product\"]；旧 project.config.json（kaiwu.product/2 及 legacy schema）只作兼容读取并输出迁移提示。不按目录名、目录深度、文件数或源码行数做固定形态限制。",
+  "note": "project-gate 0.5.1 随包冻结的自适应项目准入策略。项目以 S03 主声明 kaiwu.project.json（随包冻结的 S03 校验核心）描述，产品化事实只能写在 metadata[\"kaiwu.product\"]；旧 project.config.json（kaiwu.product/2 及 legacy schema）只作兼容读取并输出迁移提示。不按目录名、目录深度、文件数或源码行数做固定形态限制。",
   "projectDeclarationFile": "kaiwu.project.json",
   "projectDeclarationSchema": "kaiwu.project/1",
   "projectManifestFile": "project.config.json",

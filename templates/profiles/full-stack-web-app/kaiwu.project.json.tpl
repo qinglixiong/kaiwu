@@ -104,6 +104,12 @@
       "capabilityId": "project-gate",
       "contractVersion": "{{projectGateVersion}}",
       "role": "consumes"
+    },
+    {
+      "refId": "ref-ai-dev-control-plane",
+      "capabilityId": "ai-dev-control-plane",
+      "contractVersion": "{{aiDevControlPlaneVersion}}",
+      "role": "consumes"
     }
   ],
   "assetRefs": [
@@ -112,6 +118,12 @@
       "assetVersion": "{{projectGateVersion}}",
       "deliveryKind": "vendored-source",
       "provenanceRef": "prov-project-gate"
+    },
+    {
+      "assetId": "ai-dev-control-plane",
+      "assetVersion": "{{aiDevControlPlaneVersion}}",
+      "deliveryKind": "vendored-source",
+      "provenanceRef": "prov-ai-dev-control-plane"
     }
   ],
   "commands": [

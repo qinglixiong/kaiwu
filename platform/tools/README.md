@@ -64,7 +64,7 @@ node platform/tools/check-all.ts --list
 
 ### 旧准入与归档消费者
 
-- `platform/tools/admission/*` 已于 T9 退役（准入改由 `project-gate` 0.5.0 以 S03 声明 + 安全/能力副本校验承担）；`platform/governance/standards/准入定义.json` 现无工具消费者，仅作 transitional-legacy 留档，不能被误读为长期项目架构标准。
+- `platform/tools/admission/*` 已于 T9 退役（准入改由 `project-gate` 0.5.1 以 S03 声明 + 安全/能力副本校验承担）；`platform/governance/standards/准入定义.json` 现无工具消费者，仅作 transitional-legacy 留档，不能被误读为长期项目架构标准。
 - `check-all.ts` 仍调用归档目录中的密钥扫描脚本，并运行归档 D08 契约测试。它们是当前质量门的真实代码消费者；在替换消费者和测试之前，不得删除对应 archive 文件。
 - 这些兼容依赖不意味着旧 15/83 物理结构重新成为目标架构；它们只说明相关迁移尚未完成。
 

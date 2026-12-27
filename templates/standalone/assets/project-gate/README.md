@@ -1,10 +1,10 @@
-# project-gate 0.5.0
+# project-gate 0.5.1
 
-> 消费侧：public · 种类：test-suites · 版本：0.5.0 · 来源：`platform/public/test-suites/project-gate`
+> 消费侧：public · 种类：test-suites · 版本：0.5.1 · 来源：`platform/public/test-suites/project-gate`
 
 ## 职责
 
-独立产品可自带的项目级准入检查包（零平台路径、零第三方依赖）。0.5.0 把项目声明切到 S03 单轨：`kaiwu.project.json`（`kaiwu.project/1`）是唯一主声明，gate 以**随包冻结的 S03 校验核心**（`data/schemas/project.schema.json` + `data/schemas/common.schema.json`，与 `platform/public/contracts/project-model/schemas/` 逐字节一致，由 `tests/snapshot-sync.test.ts` 守护）加 `metadata["kaiwu.product"]` 产品化事实做薄校验；`project.config.json` 投影退役，只在项目**没有** S03 声明时按只读兼容读取一次并提示迁移。
+独立产品可自带的项目级准入检查包（零平台路径、零第三方依赖）。0.5.1 把新能力包 `ai-dev-control-plane` 纳入随包资产清单（`data/asset-manifest.json`）；0.5.0 起把项目声明切到 S03 单轨：`kaiwu.project.json`（`kaiwu.project/1`）是唯一主声明，gate 以**随包冻结的 S03 校验核心**（`data/schemas/project.schema.json` + `data/schemas/common.schema.json`，与 `platform/public/contracts/project-model/schemas/` 逐字节一致，由 `tests/snapshot-sync.test.ts` 守护）加 `metadata["kaiwu.product"]` 产品化事实做薄校验；`project.config.json` 投影退役，只在项目**没有** S03 声明时按只读兼容读取一次并提示迁移。
 
 0.2.0 起的自适应原则保持不变：
 
