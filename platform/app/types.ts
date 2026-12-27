@@ -1,0 +1,85 @@
+/** Kaiwu 统一应用骨架（第二层）共享类型：只描述装配契约，不包含任何业务模块实现。 */
+import type { ModuleRegistration, ShellMode } from '../frontend/layouts/console/contract.d.ts';
+
+export interface AppDiagnostic {
+  code: string;
+  severity: 'error' | 'warning';
+  message: string;
+  memberId?: string;
+}
+
+export interface AppProject {
+  memberId: string;
+  scope: 'workspace' | 'external';
+  kind: 'project' | 'engineering-package' | 'repository';
+  path: string;
+  absolutePath: string;
+  exists: boolean;
+  git: 'root' | 'nested' | 'none' | 'missing';
+  projectId?: string;
+  name?: string;
+  projectKind?: string;
+  hasContext: boolean;
+  diagnostics: AppDiagnostic[];
+  updatedAt?: string;
+}
+
+export interface AppWorkspace {
+  workspaceId: string;
+  name: string;
+  rootPath: string;
+  members: AppProject[];
+  diagnostics: AppDiagnostic[];
+}
+
+export interface AppCatalogEntry {
+  asset: string;
+  version?: string;
+  source?: string;
+  bucket?: string | null;
+  kind?: string | null;
+  summary?: string;
+  dependencies: number;
+}
+
+export interface AppProfile {
+  kind: string;
+  templateId: string;
+  templateVersion: string;
+  projectKind: string;
+}
+
+export interface AppStudioDraft {
+  memberId: string;
+  intent: string;
+  approvedDecisions: number;
+  openEntries: number;
+  acceptancePending: number;
+  updatedAt?: string;
+}
+
+export interface AppContext {
+  generatedAt: string;
+  mode: ShellMode;
+  workspace: AppWorkspace | null;
+  profiles: AppProfile[];
+  catalog: AppCatalogEntry[];
+  studioDrafts: AppStudioDraft[];
+  tasks: { running: number; failed: number; pendingConfirmations: number };
+  runtime: { connection: 'online' | 'connecting' | 'offline' | 'unknown'; lastSeenAt?: string };
+  sync: { state: 'synced' | 'syncing' | 'queued' | 'conflict' | 'stale' | 'offline'; lastSyncedAt?: string; pendingChanges?: number };
+  health: { state: 'healthy' | 'degraded' | 'down' };
+}
+
+export interface ModulePageResult {
+  title: string;
+  html: string;
+}
+
+/** 第三层业务模块通过该接口挂载到统一应用骨架：只贡献注册项、页面内容与可选 Overlay 内容。 */
+export interface KaiwuModule {
+  registration: ModuleRegistration;
+  pages: Record<string, (ctx: AppContext) => ModulePageResult>;
+  /** 可选：为当前模块的资源提供 Overlay 内容（如项目详情检查器）。 */
+  overlay?: (ctx: AppContext, kind: string, resourceId: string) => ModulePageResult | null;
+}

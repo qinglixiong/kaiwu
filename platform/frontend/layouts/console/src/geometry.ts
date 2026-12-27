@@ -1,10 +1,16 @@
 /**
- * console 壳几何单一事实源（src/geometry.mjs）。
+ * console 壳几何单一事实源（src/geometry.ts）。
  * 原语义层 sh 组几何项已归壳自持：数值只在本文件维护；look.css 顶部 :root 声明同名 --sh-*
- * 私有变量镜像同值，appearance.json.geometry 同形镜像，tests/shell.test.ts 断言三方一致。
+ * 私有变量镜像同值，appearance.json.geometry 同形镜像，tests/contract.test.ts 断言三方一致。
  * 颜色/间距/排版不归本文件：一律走 A10 语义角色。
  */
-export const REGIONS = ['rail', 'topbar', 'tabstrip', 'content', 'bottom'];
+export const REGIONS = ['rail', 'topbar', 'tabstrip', 'content', 'bottom'] as const;
+
+/**
+ * 可选覆盖槽位：不属于五区常驻区域，不占 Grid 列。
+ * appearance.json.anatomy 中的 `right-overlay` 即此槽位，不是第六区。
+ */
+export const OVERLAY_SLOTS = ['right-overlay'] as const;
 
 export const GEOMETRY = Object.freeze({
   rowHeight: 30,

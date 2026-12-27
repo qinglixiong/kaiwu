@@ -8,9 +8,13 @@
   "contractSurface": "contract.d.ts",
   "publicSurface": [
     "createShellState(options): ShellState",
-    "isDrawer / railWidth / gridTemplate / rightOverlayBox",
-    "REGIONS / GEOMETRY / GEOMETRY_VARS / geometryValue",
-    "appearance/shell.css（驾驶舱五区壳体）+ appearance/appearance.json（几何契约）+ appearance/capabilities.json"
+    "isDrawer / railWidth / gridTemplate / rightOverlayBox / isOverlaySlot",
+    "REGIONS / OVERLAY_SLOTS / GEOMETRY / GEOMETRY_VARS / geometryValue",
+    "openOverlay / pushOverlay / topOverlay / closeOverlay / clearOverlays / overlayWidthFor / OVERLAY_POLICIES",
+    "createNavRegistry / visibleNavItems / canAccessRoute / canSwitchContext / SHELL_SLOTS",
+    "openTab / activateTab / closeTab / closeOtherTabs / closeRightTabs / retainContextTabs / overflowTabs / setTabDirty / togglePin",
+    "deriveBottomStatus / maxLevel",
+    "appearance/shell.css（驾驶舱五区壳体）+ appearance/appearance.json（几何契约）+ appearance/capabilities.json + preview/index.html"
   ],
   "dependencies": [
     "cockpit-tokens"

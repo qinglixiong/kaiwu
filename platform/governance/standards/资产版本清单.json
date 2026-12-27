@@ -102,7 +102,7 @@
       "asset": "console",
       "version": "0.2.0",
       "semver": "0.2.0",
-      "date": "2026-12-26",
+      "date": "2026-12-27",
       "source": "platform/frontend/layouts/console",
       "side": "frontend",
       "contractSurface": true,

@@ -1,6 +1,11 @@
 /** 壳体基线套（五区控制台）：纯函数布局求值——区域摆放/断点换结构/左栏收放/右栏浮层几何。
  *  契约唯一源＝appearance.json（anatomy/states）＋tokens sh 组几何；本模块不做 DOM、不读全局。 */
-import { GEOMETRY, REGIONS } from './geometry.ts';
+import { GEOMETRY, REGIONS, OVERLAY_SLOTS } from './geometry.ts';
+
+/** 是否为可选覆盖槽位（right-overlay）；覆盖槽位不属于五区常驻区域。 */
+export function isOverlaySlot(id: string): boolean {
+  return (OVERLAY_SLOTS as readonly string[]).includes(id);
+}
 
 /** 视口是否进入抽屉断点（唯一视口换结构的点）。 */
 export function isDrawer(viewportWidth: number, breakpoint: number = GEOMETRY.drawerBreakpoint): boolean {

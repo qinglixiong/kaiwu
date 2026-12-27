@@ -1,7 +1,7 @@
 {
   "schema": "kaiwu.authority-registry/1",
   "updatedAt": "2026-12-27",
-  "baseline": "bb89d89e2e13160715cf8c45542a37c0424f1ea8",
+  "baseline": "01de7d9a7738706b5151455aaac56b896f05ad27",
   "purpose": "Kaiwu 架构主题的唯一现行权威登记表（机读唯一源）。索引、AI 入口与任务上下文都从本表派生；同一主题出现第二份 accepted 文档、有文档未登记、或文档状态与登记表冲突时，check-docs 会拦截。",
   "statusMeaning": {
     "accepted": "现行权威：可作为当前约束、设计与验收依据。",
@@ -267,20 +267,6 @@
       "refs": [
         "platform/governance/decisions/ADR-0073-TypeScript统一第一方源码与运行时解耦.md",
         "platform/governance/decisions/adr/ADR-0073-运行时中立与Node仅作为开发工具链.md"
-      ]
-    },
-    {
-      "id": "unified-app-skeleton-branch",
-      "summary": "统一平台应用骨架实现（platform/app、平台壳契约与五区状态模块、预览修复）只在分支 feat/shell-00-five-zone-cockpit--workbuddy_deepseek-v4.1-flash--20261227-416c69 上，尚未合入 main；该分支与最新 main 在 kaiwu.ts、前端 console 布局与资产目录存在合并冲突，需单独 rebase 集成。",
-      "refs": [
-        "origin/feat/shell-00-five-zone-cockpit--workbuddy_deepseek-v4.1-flash--20261227-416c69"
-      ]
-    },
-    {
-      "id": "three-layer-boundary-adr-0077",
-      "summary": "ADR-0077（平台能力 / 统一应用骨架 / 业务模块三层边界）只在 shell-00 分支上，尚未合入 main；合入前不作为现行权威。",
-      "refs": [
-        "origin/feat/shell-00-five-zone-cockpit--workbuddy_deepseek-v4.1-flash--20261227-416c69"
       ]
     }
   ]

@@ -10,6 +10,9 @@
     "bottom",
     "right-overlay"
   ],
+  "overlaySlots": [
+    "right-overlay"
+  ],
   "states": {
     "docked": {
       "rail.width": "var(--sh-rail-w)",
@@ -41,7 +44,7 @@
   },
   "geometrySource": {
     "kind": "shell",
-    "file": "src/geometry.mjs"
+    "file": "src/geometry.ts"
   },
   "geometry": {
     "rowHeight": 30,

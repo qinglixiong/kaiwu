@@ -1,0 +1,175 @@
+/** 统一应用上下文装配（第二层）：从真实本地数据读取工作区、项目、Studio 草稿、资产目录与状态。 */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { findWorkspaceRoot, getWorkspaceStatus } from '../../tooling/workspace/manager/workspace.ts';
+import { listProductProfiles } from '../tools/create-product.ts';
+import { loadStudioProjects } from '../studio/core.ts';
+import type {
+  AppCatalogEntry,
+  AppContext,
+  AppDiagnostic,
+  AppProfile,
+  AppProject,
+  AppStudioDraft,
+  AppWorkspace,
+} from './types.ts';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const CATALOG_FILE = path.resolve(HERE, '../governance/standards/能力资产目录.json');
+
+function isWorkspaceRoot(candidate: string): string | undefined {
+  const resolved = path.resolve(candidate);
+  if (!fs.existsSync(path.join(resolved, 'kaiwu.workspace.json')) && !fs.existsSync(path.join(resolved, '.kaiwu', 'workspace.local.json'))) return undefined;
+  try {
+    return fs.realpathSync(resolved);
+  } catch {
+    return undefined;
+  }
+}
+
+/** 工作区解析顺序：显式参数 → KAIWU_APP_WORKSPACE → 当前目录向上查找 → 同级 ../Kaiwu。 */
+export function resolveAppWorkspace(explicit: string | undefined, cwd: string = process.cwd()): string | undefined {
+  if (explicit) return isWorkspaceRoot(explicit) ?? path.resolve(explicit);
+  const fromEnv = process.env.KAIWU_APP_WORKSPACE;
+  if (fromEnv) return isWorkspaceRoot(fromEnv) ?? path.resolve(fromEnv);
+  const found = findWorkspaceRoot(cwd);
+  if (found) return found;
+  return isWorkspaceRoot(path.resolve(cwd, '../Kaiwu'));
+}
+
+function readCatalog(): AppCatalogEntry[] {
+  try {
+    const raw = JSON.parse(fs.readFileSync(CATALOG_FILE, 'utf8')) as { entries?: Array<Record<string, unknown>> };
+    if (!Array.isArray(raw.entries)) return [];
+    return raw.entries.map((entry) => ({
+      asset: String(entry.asset ?? ''),
+      ...(typeof entry.version === 'string' ? { version: entry.version } : {}),
+      ...(typeof entry.source === 'string' ? { source: entry.source } : {}),
+      bucket: typeof entry.bucket === 'string' ? entry.bucket : null,
+      kind: typeof entry.kind === 'string' ? entry.kind : null,
+      ...(typeof entry.summary === 'string' ? { summary: entry.summary } : {}),
+      dependencies: Array.isArray(entry.dependencies) ? entry.dependencies.length : 0,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+function readProfiles(): AppProfile[] {
+  return listProductProfiles().map((profile) => ({
+    kind: profile.kind,
+    templateId: profile.templateId,
+    templateVersion: profile.templateVersion,
+    projectKind: profile.projectKind,
+  }));
+}
+
+function mtime(file: string): string | undefined {
+  try {
+    return new Date(fs.statSync(file).mtimeMs).toISOString();
+  } catch {
+    return undefined;
+  }
+}
+
+function toDiagnostic(item: { code: string; severity: 'error' | 'warning'; message: string; memberId?: string }): AppDiagnostic {
+  return {
+    code: item.code,
+    severity: item.severity,
+    message: item.message,
+    ...(item.memberId === undefined ? {} : { memberId: item.memberId }),
+  };
+}
+
+async function loadWorkspaceView(rootPath: string): Promise<{ workspace: AppWorkspace; studioDrafts: AppStudioDraft[] }> {
+  const status = await getWorkspaceStatus(rootPath);
+  let studioProjects: Awaited<ReturnType<typeof loadStudioProjects>> = [];
+  try {
+    studioProjects = await loadStudioProjects(rootPath);
+  } catch {
+    studioProjects = [];
+  }
+  const contextByMember = new Map(studioProjects.map((project) => [project.memberId, project]));
+
+  const members: AppProject[] = status.members.map((member) => {
+    const studio = contextByMember.get(member.memberId);
+    const updatedAt = studio ? mtime(studio.contextPath) : mtime(path.join(member.absolutePath, 'kaiwu.project.json'));
+    return {
+      memberId: member.memberId,
+      scope: member.scope,
+      kind: member.kind,
+      path: member.path,
+      absolutePath: member.absolutePath,
+      exists: member.exists,
+      git: member.git,
+      ...(member.projectId === undefined ? {} : { projectId: member.projectId }),
+      ...(member.projectName === undefined ? {} : { name: member.projectName }),
+      ...(member.projectKind === undefined ? {} : { projectKind: member.projectKind }),
+      hasContext: studio?.context !== undefined,
+      diagnostics: member.diagnostics.map(toDiagnostic),
+      ...(updatedAt === undefined ? {} : { updatedAt }),
+    };
+  });
+
+  const studioDrafts: AppStudioDraft[] = studioProjects
+    .filter((project) => project.context !== undefined)
+    .map((project) => {
+      const context = project.context!;
+      const updatedAt = mtime(project.contextPath);
+      return {
+        memberId: project.memberId,
+        intent: context.intent,
+        approvedDecisions: context.entries.filter((entry) => entry.kind === 'approved-decision' && entry.status === 'approved').length,
+        openEntries: context.entries.filter((entry) => entry.status === 'open').length,
+        acceptancePending: context.acceptance.filter((item) => item.status === 'pending').length,
+        ...(updatedAt === undefined ? {} : { updatedAt }),
+      };
+    });
+
+  return {
+    workspace: {
+      workspaceId: status.workspaceId,
+      name: status.name,
+      rootPath: status.rootPath,
+      members,
+      diagnostics: status.diagnostics.map(toDiagnostic),
+    },
+    studioDrafts,
+  };
+}
+
+export interface LoadAppContextOptions {
+  workspace?: string;
+  cwd?: string;
+  now?: string;
+}
+
+/** 装配一次页面/接口请求所需的全部真实上下文；无工作区时仍返回可渲染的空上下文。 */
+export async function loadAppContext(options: LoadAppContextOptions = {}): Promise<AppContext> {
+  const root = resolveAppWorkspace(options.workspace, options.cwd ?? process.cwd());
+  let workspace: AppWorkspace | null = null;
+  let studioDrafts: AppStudioDraft[] = [];
+  if (root) {
+    try {
+      const view = await loadWorkspaceView(root);
+      workspace = view.workspace;
+      studioDrafts = view.studioDrafts;
+    } catch {
+      workspace = null;
+    }
+  }
+  return {
+    generatedAt: options.now ?? new Date().toISOString(),
+    mode: 'local',
+    workspace,
+    profiles: readProfiles(),
+    catalog: readCatalog(),
+    studioDrafts,
+    tasks: { running: 0, failed: 0, pendingConfirmations: 0 },
+    // Local 模式当前没有 Remote Runtime Node：如实报告离线，不伪装在线（规范 §1.3）。
+    runtime: { connection: 'offline' },
+    sync: { state: 'synced' },
+    health: { state: 'healthy' },
+  };
+}
