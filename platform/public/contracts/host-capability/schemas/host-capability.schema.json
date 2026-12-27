@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:kaiwu:schema:host-capability:1",
+  "title": "Kaiwu Host Capability Profile",
+  "description": "Immutable host capability profile bound to a deployment adapter version. Structural validation only; digest, registry resolution and compatibility evaluation are implemented in src/.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "profileId",
+    "hostKind",
+    "adapter",
+    "measuredAt",
+    "provides",
+    "features",
+    "protocols",
+    "security",
+    "assumptions",
+    "profileDigest"
+  ],
+  "properties": {
+    "schema": { "const": "kaiwu.host-capability/1" },
+    "profileId": { "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/profileId" },
+    "hostKind": { "type": "string", "minLength": 1 },
+    "adapter": { "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/adapterRef" },
+    "measuredAt": {
+      "anyOf": [
+        { "type": "string", "format": "date-time" },
+        { "type": "null" }
+      ]
+    },
+    "provides": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/provideEntry" }
+    },
+    "features": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/featureEntry" }
+    },
+    "protocols": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/protocolEntry" }
+    },
+    "security": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/securityEntry" }
+    },
+    "assumptions": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true
+    },
+    "profileDigest": { "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/sha256Digest" }
+  },
+  "$defs": {
+    "provideEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "state", "basis"],
+      "properties": {
+        "key": { "type": "string", "minLength": 1 },
+        "state": { "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/capabilityState" },
+        "value": { "type": ["number", "string", "boolean"] },
+        "unit": { "type": "string", "minLength": 1 },
+        "basis": { "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/basis" },
+        "documented": { "type": "boolean" },
+        "notes": { "type": "string" }
+      },
+      "allOf": [
+        { "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/documentedBasisRule" },
+        { "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/unmeasuredBasisRule" },
+        { "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/measuredBasisRule" }
+      ]
+    },
+    "featureEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "state", "basis"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "state": { "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/capabilityState" },
+        "basis": { "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/basis" },
+        "documented": { "type": "boolean" },
+        "notes": { "type": "string" }
+      },
+      "allOf": [
+        { "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/documentedBasisRule" },
+        { "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/unmeasuredBasisRule" },
+        { "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/measuredBasisRule" }
+      ]
+    },
+    "protocolEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["protocol", "state", "basis"],
+      "properties": {
+        "protocol": { "type": "string", "minLength": 1 },
+        "state": { "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/capabilityState" },
+        "version": { "type": "string", "minLength": 1 },
+        "basis": { "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/basis" },
+        "documented": { "type": "boolean" },
+        "notes": { "type": "string" }
+      },
+      "allOf": [
+        { "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/documentedBasisRule" },
+        { "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/unmeasuredBasisRule" },
+        { "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/measuredBasisRule" }
+      ]
+    },
+    "securityEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["constraint", "state", "basis"],
+      "properties": {
+        "constraint": { "type": "string", "minLength": 1 },
+        "state": { "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/capabilityState" },
+        "value": { "type": ["string", "number", "boolean"] },
+        "basis": { "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/basis" },
+        "documented": { "type": "boolean" },
+        "notes": { "type": "string" }
+      },
+      "allOf": [
+        { "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/documentedBasisRule" },
+        { "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/unmeasuredBasisRule" },
+        { "$ref": "urn:kaiwu:schema:host-capability-common:1#/$defs/measuredBasisRule" }
+      ]
+    }
+  }
+}

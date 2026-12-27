@@ -1,148 +1,131 @@
 <!doctype html>
-<html lang="zh-CN" data-theme="light">
+<html lang="zh-CN" data-theme="cockpit">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kaiwu 五区驾驶舱 · Shell 预览</title>
-  <link rel="stylesheet" href="../../../tokens/design-tokens/appearance/tokens.css">
-  <link rel="stylesheet" href="../appearance/look.css">
+  <!-- 驾驶舱资产栈（顺序即加载顺序）：令牌 → 主题 → 原语 → 图标 → 壳。少任何一层都会缺变量。 -->
+  <link rel="stylesheet" href="../../../tokens/cockpit-tokens/appearance/tokens.css">
+  <link rel="stylesheet" href="../../../tokens/cockpit-tokens/appearance/base.css">
+  <link rel="stylesheet" href="../../../tokens/cockpit-tokens/appearance/texture.css">
+  <link rel="stylesheet" href="../../../tokens/cockpit-tokens/appearance/shell-geometry.generated.css">
+  <link rel="stylesheet" href="../../../themes/cockpit-theme/appearance/theme.css">
+  <link rel="stylesheet" href="../../../primitives/base-primitives/appearance/surface.css">
+  <link rel="stylesheet" href="../../../primitives/base-primitives/appearance/button.css">
+  <link rel="stylesheet" href="../../../primitives/base-primitives/appearance/row.css">
+  <link rel="stylesheet" href="../../../icons/svg-icons/appearance/icon.css">
+  <link rel="stylesheet" href="../appearance/shell.css">
   <style>
-    html, body { height: 100%; margin: 0; }
-    body { background: var(--color-bg-canvas); color: var(--color-text-primary); font: var(--text-body); }
-    /* Dark 主题：只覆盖语义角色，不改 Shell 几何（值来自 themes/standard-theme/data/dark/color.json） */
-    [data-theme="dark"] {
-      --color-bg-canvas: var(--color-neutral-900);
-      --color-bg-surface: var(--color-neutral-800);
-      --color-bg-raised: var(--color-neutral-700);
-      --color-bg-sunken: var(--color-neutral-900);
-      --color-bg-hover: var(--color-neutral-700);
-      --color-bg-selected: var(--color-blue-900);
-      --color-bg-mask: rgba(0, 0, 0, .55);
-      --color-text-primary: var(--color-neutral-0);
-      --color-text-secondary: var(--color-neutral-300);
-      --color-text-tertiary: var(--color-neutral-300);
-      --color-border-hairline: var(--color-neutral-700);
-      --color-border-light: var(--color-neutral-700);
-      --color-border-focus: var(--color-blue-300);
-      --color-brand-bg-soft: var(--color-blue-900);
-      --color-brand-text: var(--color-blue-300);
-      --color-warning-bg-soft: var(--color-amber-900);
-      --color-warning-text: var(--color-amber-300);
-      --color-danger-bg-soft: var(--color-red-900);
-      --color-danger-text: var(--color-red-300);
-      --color-success-bg-soft: var(--color-green-900);
-      --color-success-text: var(--color-green-300);
-    }
-    .topbar, .tabstrip, .rail, .bottom { font-size: 12px; }
-    .brand { font-weight: 700; color: var(--color-brand-text); white-space: nowrap; }
-    .ctx, .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-secondary); }
-    .ctx strong { color: var(--color-text-primary); font-weight: 600; }
-    .tb-btn, .nav-item, .tab, .chip, .status-item {
-      font: inherit; color: inherit; background: transparent; border: 1px solid transparent; border-radius: var(--radius-control); cursor: pointer;
-    }
-    .tb-btn { padding: 2px var(--space-8); white-space: nowrap; }
-    .tb-btn:hover, .nav-item:hover, .tab:hover { background: var(--color-bg-hover); }
-    .tb-btn[aria-pressed="true"] { background: var(--color-bg-selected); color: var(--color-brand-text); }
-    .nav-item { display: flex; align-items: center; gap: var(--space-8); width: 100%; padding: var(--space-6) var(--space-8); text-align: left; }
-    .nav-item[aria-current="page"] { background: var(--color-brand-bg-soft); color: var(--color-brand-text); font-weight: 600; }
-    .nav-item .ico { width: 16px; text-align: center; }
-    .nav-footer { margin-top: auto; padding-top: var(--space-8); border-top: 1px solid var(--color-border-hairline); }
-    .rail { display: flex; flex-direction: column; }
-    .tabs { display: flex; gap: var(--sh-gutter); overflow-x: auto; flex: 1; min-width: 0; }
-    .tab { display: inline-flex; align-items: center; gap: var(--space-6); padding: 2px var(--space-8); white-space: nowrap; border-color: var(--color-border-hairline); }
-    .tab[aria-selected="true"] { background: var(--color-bg-selected); color: var(--color-brand-text); border-color: var(--color-border-focus); }
-    .tab .dirty::after { content: "●"; font-size: 9px; color: var(--color-warning-text); }
-    .tab .pin { font-size: 10px; }
-    .content { background: var(--color-bg-canvas); }
-    .page-head { display: flex; align-items: center; gap: var(--space-12); margin-bottom: var(--space-12); }
-    .page-head h1 { margin: 0; font: var(--text-heading); }
-    .page-head .sub { color: var(--color-text-secondary); font-size: 12px; }
-    .page-head .actions { margin-left: auto; display: flex; gap: var(--space-8); }
-    .btn { font: var(--text-control); font-size: 13px; padding: 4px var(--space-12); border-radius: var(--radius-control); border: 1px solid var(--color-border-hairline); background: var(--color-bg-surface); color: var(--color-text-primary); cursor: pointer; }
-    .btn.primary { background: var(--color-brand-bg); border-color: var(--color-brand-bg); color: var(--color-brand-text-on); }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--space-12); }
-    .card { background: var(--color-bg-surface); border: 1px solid var(--color-border-hairline); border-radius: var(--radius-surface); padding: var(--space-12); }
-    .card h2 { margin: 0 0 var(--space-6); font: var(--text-title); font-size: 14px; }
-    .card p { margin: 0; color: var(--color-text-secondary); font-size: 12px; }
-    .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-6); }
-    .list li { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-8); padding: var(--space-8); background: var(--color-bg-surface); border: 1px solid var(--color-border-hairline); border-radius: var(--radius-control); }
-    .list li strong { white-space: nowrap; }
-    .list .meta { color: var(--color-text-secondary); font-size: 12px; margin-left: auto; white-space: nowrap; }
-    .tag { font-size: 11px; padding: 0 var(--space-6); border-radius: var(--radius-pill); background: var(--color-bg-sunken); color: var(--color-text-secondary); border: 1px solid var(--color-border-hairline); white-space: nowrap; }
-    .tag.warn { background: var(--color-warning-bg-soft); color: var(--color-warning-text); }
-    .tag.danger { background: var(--color-danger-bg-soft); color: var(--color-danger-text); }
-    .tag.ok { background: var(--color-success-bg-soft); color: var(--color-success-text); }
-    .empty { padding: var(--space-24); text-align: center; color: var(--color-text-secondary); border: 1px dashed var(--color-border-hairline); border-radius: var(--radius-surface); }
-    .status-item { display: inline-flex; align-items: center; gap: var(--space-4); padding: 0 var(--space-6); height: 22px; }
-    .status-item .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-    .status-item[data-level="normal"] .dot { background: var(--color-success-bg); }
-    .status-item[data-level="attention"] .dot { background: var(--color-info-bg); }
-    .status-item[data-level="warning"] .dot { background: var(--color-warning-bg); }
-    .status-item[data-level="critical"] .dot { background: var(--color-danger-bg); }
-    .status-item[data-stale="true"] { opacity: .85; font-style: italic; }
-    .right-overlay[hidden] { display: none; }
-    .right-overlay { padding: var(--space-12); display: flex; flex-direction: column; gap: var(--space-8); box-shadow: 0 8px 24px rgba(0, 0, 0, .12); }
-    .overlay-head { display: flex; align-items: center; gap: var(--space-8); }
-    .overlay-head h2 { margin: 0; font: var(--text-title); font-size: 14px; }
-    .overlay-head .btn { margin-left: auto; }
-    .overlay-mask { position: fixed; inset: 0; background: var(--color-bg-mask); z-index: 20; }
-    .rail-backdrop { position: fixed; inset: 0; background: var(--color-bg-mask); z-index: 25; display: none; }
-    .rail-backdrop.is-open { display: block; }
-    .preview-note { font-size: 11px; color: var(--color-text-tertiary); }
-    @media (min-width: 769px) { .only-narrow { display: none; } }
-    /* 窄屏收敛（规范 §2.4 / §3.2）：顶部与底部按可用空间收敛，内容区单列，不横向溢出 */
+    /* 预览页自身只写“页面内容区”的排版类；壳、面板、按钮、行容器全部来自上面的资产并只消费 --kw-* 令牌。 */
+    .kw-shell-icon { display: inline-flex; align-items: center; justify-content: center; }
+    .kw-right[hidden] { display: none; }
+    .kw-nav-row.is-active { background: var(--kw-s-color-bg-selected); color: var(--kw-s-color-label-primary); font-weight: var(--kw-s-weight-emphasis); }
+    .kw-status-item[data-level="normal"] .kw-status-glyph { color: var(--kw-s-color-state-success); }
+    .kw-status-item[data-level="attention"] .kw-status-glyph { color: var(--kw-s-color-state-info); }
+    .kw-status-item[data-level="warning"] .kw-status-glyph { color: var(--kw-s-color-state-warning); }
+    .kw-status-item[data-level="critical"] .kw-status-glyph { color: var(--kw-s-color-state-danger); }
+    .kw-status-item[data-stale="true"] { font-style: italic; opacity: .9; }
+    #page { padding: var(--kw-s-space-page); display: flex; flex-direction: column; gap: var(--kw-s-space-section); }
+    .kw-page-head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--kw-s-space-field); }
+    .kw-page-head h1 { margin: 0; font-size: var(--kw-s-font-page-title); line-height: var(--kw-s-leading-title); font-weight: var(--kw-s-weight-heading); }
+    .kw-sub { color: var(--kw-s-color-label-secondary); font-size: var(--kw-s-font-label); }
+    .kw-actions { margin-left: auto; display: flex; align-items: center; gap: var(--kw-s-space-inline); flex-wrap: wrap; }
+    .kw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--kw-s-space-card-gap); }
+    .kw-card h2 { margin: 0 0 var(--kw-s-space-4); font-size: var(--kw-s-font-emphasis); font-weight: var(--kw-s-weight-heading); }
+    .kw-card p { margin: 0; color: var(--kw-s-color-label-secondary); font-size: var(--kw-s-font-label); }
+    .kw-card p + p { margin-top: var(--kw-s-space-4); }
+    .kw-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--kw-s-space-stack); }
+    .kw-list li { display: flex; align-items: center; flex-wrap: wrap; gap: var(--kw-s-space-inline); padding: var(--kw-s-space-field) var(--kw-s-space-card); background: var(--kw-s-color-surface-raised); border: var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1); border-radius: var(--kw-s-radius-control); }
+    .kw-list li strong { white-space: nowrap; }
+    .kw-meta { margin-left: auto; color: var(--kw-s-color-label-secondary); font-size: var(--kw-s-font-label); white-space: nowrap; }
+    .kw-badge { font-size: var(--kw-s-font-caption); line-height: 1; padding: 2px var(--kw-s-space-inline); border-radius: var(--kw-s-radius-pill); background: var(--kw-s-color-surface-sunken); color: var(--kw-s-color-label-secondary); border: var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1); white-space: nowrap; }
+    .kw-badge--ok { background: var(--kw-s-color-state-success-soft); color: var(--kw-s-color-state-success); }
+    .kw-badge--warn { background: var(--kw-s-color-state-warning-soft); color: var(--kw-s-color-state-warning); }
+    .kw-badge--danger { background: var(--kw-s-color-state-danger-soft); color: var(--kw-s-color-state-danger); }
+    .kw-empty { padding: var(--kw-s-space-section); text-align: center; color: var(--kw-s-color-label-secondary); border: var(--kw-s-border-hairline) dashed var(--kw-s-color-border-l1); border-radius: var(--kw-s-radius-panel); display: flex; flex-direction: column; align-items: center; gap: var(--kw-s-space-field); }
+    .overlay-mask { position: fixed; inset: 0; background: var(--kw-s-color-bg-mask-soft); z-index: calc(var(--kw-s-z-drawer) - 1); }
     @media (max-width: 768px) {
-      .topbar { overflow-x: auto; }
-      .topbar .ctx { display: none; }
-      .tabstrip .preview-note { display: none; }
-      .page-head { flex-wrap: wrap; }
-      .page-head .actions { margin-left: 0; width: 100%; flex-wrap: wrap; }
-      .grid { grid-template-columns: 1fr; }
-      .content { overflow-x: hidden; }
-      .bottom { overflow-x: auto; white-space: nowrap; }
-      .bottom .grow { display: none; }
+      #page { padding: var(--kw-s-space-inline); }
+      .kw-page-head .kw-actions { margin-left: 0; width: 100%; }
+      .kw-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
-  <a class="hs-skip" href="#main-content">跳到主内容</a>
-  <div class="shell hs-shell" id="shell" data-rail="expanded">
-    <header class="topbar" role="banner">
-      <button class="tb-btn only-narrow" id="rail-toggle" type="button" aria-label="切换主导航" aria-expanded="true">☰</button>
-      <span class="brand">开物 Kaiwu</span>
-      <span class="ctx">组织 <strong>个人组织</strong> · 工作区 <strong>kaiwu-demo-v2</strong> · 项目 <strong>demo-blog</strong></span>
-      <button class="tb-btn" type="button" id="search-btn">搜索</button>
-      <button class="tb-btn" type="button" id="create-btn">＋ 创建</button>
-      <button class="tb-btn" type="button" id="notify-btn" aria-label="通知（当前能力未实现）" title="通知能力当前为 unsupported">🔔 未实现</button>
-      <button class="tb-btn" type="button" id="theme-btn" aria-pressed="false">深色</button>
-      <button class="tb-btn" type="button" id="user-btn">我</button>
-    </header>
-
-    <div class="tabstrip" role="tablist" aria-label="打开的视图">
-      <div class="tabs" id="tabs"></div>
-      <span class="preview-note">示例数据</span>
+  <a class="kw-sr-only" href="#main-content">跳到主内容</a>
+  <div class="kw-shell" id="shell">
+    <div class="kw-topbar-band kw-panel">
+      <div class="kw-row kw-topbar" role="banner">
+        <div class="kw-topbar-window-controls"></div>
+        <div class="kw-topbar-lead">
+          <button type="button" class="kw-btn is-md is-ghost is-icon-only kw-topbar-toggle" id="rail-toggle" aria-label="切换主导航" aria-expanded="true">☰</button>
+        </div>
+        <div class="kw-top-center">
+          <span class="kw-status">
+            <span class="kw-status-item is-strong">开物 Kaiwu</span>
+            <span class="kw-status-sep" aria-hidden="true"></span>
+            <span class="kw-status-item">组织 <span class="kw-status-value">个人组织</span></span>
+            <span class="kw-status-sep" aria-hidden="true"></span>
+            <span class="kw-status-item">工作区 <span class="kw-status-value">kaiwu-demo-v2</span></span>
+            <span class="kw-status-sep" aria-hidden="true"></span>
+            <span class="kw-status-item">项目 <span class="kw-status-value">demo-blog</span></span>
+          </span>
+        </div>
+        <div class="kw-topbar-actions">
+          <button class="kw-btn is-md is-ghost" type="button" id="search-btn">搜索</button>
+          <button class="kw-btn is-md is-primary" type="button" id="create-btn">＋ 创建</button>
+          <button class="kw-btn is-md is-ghost" type="button" id="notify-btn" aria-label="通知（当前能力未实现）" title="通知能力当前为 unsupported">🔔 未实现</button>
+          <button class="kw-btn is-md is-ghost" type="button" id="theme-btn" aria-pressed="false">深色</button>
+          <button class="kw-btn is-md is-ghost" type="button" id="user-btn">我</button>
+        </div>
+      </div>
     </div>
 
-    <nav class="rail" id="rail" aria-label="主导航">
-      <div id="nav-main"></div>
-      <div class="nav-footer" id="nav-footer"></div>
-    </nav>
+    <div class="kw-body">
+      <div class="kw-rail-space" id="rail-space" style="width:var(--kw-c-rail-width)"></div>
+      <nav class="kw-rail kw-panel" id="rail" data-collapsed="false" aria-label="主导航">
+        <div class="kw-rail-head kw-row">
+          <span class="kw-project-mark" aria-hidden="true">▦</span>
+          <span class="kw-rail-title">开物 · 示例</span>
+          <button type="button" class="kw-btn is-sm is-ghost is-icon-only kw-rail-close" id="rail-close" aria-label="隐藏侧栏">×</button>
+        </div>
+        <div class="kw-rail-scroll">
+          <nav class="kw-nav" id="nav-main"></nav>
+        </div>
+        <div class="kw-rail-foot">
+          <div class="kw-account-bar kw-row" id="nav-footer"></div>
+        </div>
+      </nav>
 
-    <main class="content" id="main-content" tabindex="-1" role="main">
-      <div id="page"></div>
-    </main>
-
-    <footer class="bottom" id="bottom" role="contentinfo" aria-label="全局状态"></footer>
-
-    <aside class="right-overlay" id="overlay" role="dialog" aria-modal="false" aria-labelledby="overlay-title" hidden>
-      <div class="overlay-head">
-        <h2 id="overlay-title">详情</h2>
-        <button class="btn" type="button" id="overlay-close">关闭</button>
+      <div class="kw-main-col">
+        <div class="kw-tabs kw-panel">
+          <div class="kw-tabbar kw-row">
+            <div class="kw-tabstrip" id="tabs" role="tablist" aria-label="打开的视图"></div>
+            <span class="kw-hint">示例数据</span>
+          </div>
+        </div>
+        <main class="kw-center kw-panel" id="main-content" tabindex="-1" role="main">
+          <div id="page"></div>
+        </main>
       </div>
-      <div id="overlay-body"></div>
-    </aside>
+    </div>
+
+    <div class="kw-bottom-wrap kw-panel">
+      <div class="kw-row">
+        <span class="kw-status" id="bottom" role="contentinfo" aria-label="全局状态"></span>
+      </div>
+    </div>
+
+    <div class="kw-right" id="overlay" hidden>
+      <aside class="kw-right-panel" role="dialog" aria-modal="false" aria-labelledby="overlay-title">
+        <div class="kw-right-head">
+          <h2 class="kw-right-title" id="overlay-title">详情</h2>
+          <button class="kw-btn is-sm is-ghost is-icon-only" type="button" id="overlay-close" aria-label="关闭">×</button>
+        </div>
+        <div class="kw-right-body" id="overlay-body"></div>
+      </aside>
+    </div>
   </div>
-  <div class="rail-backdrop" id="rail-backdrop"></div>
 
   <script type="module">
     // 静态示例数据：仅用于展示 Shell 区域与状态，不代表真实业务数据（规范禁止用静态数字冒充实时数据）。
@@ -170,7 +153,6 @@
       activeTab: 'ws1::workbench.home',
       overlay: null,          // { kind, resourceId, triggerId, dirty }
       stack: [],              // 模态确认层
-      theme: 'light',
       runtime: { connection: 'online', lastSeenAt: '今天 10:25' },
       sync: { state: 'synced', lastSyncedAt: '今天 10:24', pendingChanges: 0 },
       tasks: { running: 0, failed: 0, pendingConfirmations: 0 },
@@ -182,10 +164,13 @@
 
     // ---- 导航 ----
     function renderNav() {
-      const item = (n) => `<button class="nav-item" type="button" data-nav="${n.id}" data-route="${n.route}" ${state.route === n.route ? 'aria-current="page"' : ''}><span class="ico" aria-hidden="true">${n.icon}</span>${esc(n.label)}</button>`;
+      const item = (n) => {
+        const active = state.route === n.route;
+        return `<button class="kw-btn kw-nav-row is-md${active ? ' is-active' : ''}" type="button" data-nav="${n.id}" data-route="${n.route}"${active ? ' aria-current="page"' : ''}><span class="label"><span class="kw-shell-icon" data-size="sm" aria-hidden="true">${n.icon}</span><span class="kw-nav-label">${esc(n.label)}</span></span></button>`;
+      };
       $('#nav-main').innerHTML = NAV.map(item).join('');
       $('#nav-footer').innerHTML = FOOTER_NAV.map(item).join('');
-      document.querySelectorAll('.nav-item').forEach((b) => b.addEventListener('click', () => navigate(b.dataset.route, b.dataset.nav)));
+      document.querySelectorAll('.kw-nav-row').forEach((b) => b.addEventListener('click', () => { navigate(b.dataset.route, b.dataset.nav); if (narrow()) applyRail(false); }));
     }
 
     // ---- 标签 ----
@@ -193,24 +178,23 @@
     function renderTabs() {
       const html = state.tabs.map((t) => {
         const selected = t.id === state.activeTab;
-        return `<div class="tab" role="tab" tabindex="${selected ? 0 : -1}" aria-selected="${selected}" data-tab="${esc(t.id)}">
-          ${t.pinned ? '<span class="pin" aria-label="已固定">📌</span>' : ''}
-          <span class="${t.dirty ? 'dirty' : ''}">${esc(t.title)}${t.dirty ? '<span class="sr-only">（未保存）</span>' : ''}</span>
-          ${t.pinned ? '' : `<button class="tb-btn" type="button" data-close="${esc(t.id)}" aria-label="关闭 ${esc(t.title)}">×</button>`}
+        return `<div class="kw-tab${selected ? ' is-active' : ''}" role="tab" tabindex="${selected ? 0 : -1}" aria-selected="${selected}" data-tab="${esc(t.id)}">
+          <a class="kw-tab-main" href="#/${esc(t.viewId)}">${t.pinned ? '<span aria-label="已固定">📌</span>' : ''}<span class="kw-tab-name">${esc(t.title)}${t.dirty ? ' ●' : ''}</span></a>
+          ${t.pinned ? '' : `<button class="kw-btn kw-tab-close" type="button" data-close="${esc(t.id)}" aria-label="关闭 ${esc(t.title)}">×</button>`}
         </div>`;
       }).join('');
-      $('#tabs').innerHTML = html || '<span class="preview-note">没有打开的视图</span>';
-      $('#tabs').querySelectorAll('.tab').forEach((el) => {
-        el.addEventListener('click', (e) => { if (e.target.closest('[data-close]')) return; activateTab(el.dataset.tab); });
+      $('#tabs').innerHTML = html || '<span class="kw-hint">没有打开的视图</span>';
+      $('#tabs').querySelectorAll('.kw-tab').forEach((el) => {
+        el.addEventListener('click', (e) => { if (e.target.closest('[data-close]')) return; e.preventDefault(); activateTab(el.dataset.tab); });
         el.addEventListener('keydown', (e) => {
           if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-          const all = [...$('#tabs').querySelectorAll('.tab')];
+          const all = [...$('#tabs').querySelectorAll('.kw-tab')];
           const i = all.indexOf(el);
           const next = all[(i + (e.key === 'ArrowRight' ? 1 : all.length - 1)) % all.length];
           next?.focus();
         });
       });
-      $('#tabs').querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); requestClose(b.dataset.close, b); }));
+      $('#tabs').querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); requestClose(b.dataset.close, b); }));
     }
     function openTab(route, opts = {}) {
       const id = tabId(route);
@@ -252,29 +236,29 @@
     // ---- 页面（SHELL-09 骨架：工作台 / 项目列表 / 其他模块占位）----
     function renderPage() {
       const route = state.route;
-      const head = (title, sub, actions = '') => `<div class="page-head"><h1>${esc(title)}</h1><span class="sub">${esc(sub)}</span><div class="actions">${actions}</div></div>`;
+      const head = (title, sub, actions = '') => `<div class="kw-page-head"><h1>${esc(title)}</h1><span class="kw-sub">${esc(sub)}</span>${actions ? `<div class="kw-actions">${actions}</div>` : ''}</div>`;
       const page = $('#page');
       if (route === 'workbench.home') {
-        page.innerHTML = head('工作台', '示例数据 · 当前上下文：demo-blog', '<button class="btn primary" type="button" id="go-create">创建应用</button><button class="btn" type="button" id="open-inspector">查看详情</button><button class="btn" type="button" id="open-assistant">AI 助手</button>')
-          + `<div class="grid">
-              <div class="card"><h2>下一步</h2><p>从想法开始，先看真实预览，再确认创建独立项目。</p><p style="margin-top:8px"><button class="btn primary" type="button" id="go-create-2">开始创建应用</button></p></div>
-              <div class="card"><h2>最近项目</h2><ul class="list" style="margin-top:8px">${PROJECTS.map((p) => `<li>${esc(p.name)}<span class="tag">${esc(p.status)}</span><span class="meta">${esc(p.updated)}</span></li>`).join('')}</ul></div>
-              <div class="card"><h2>待处理</h2><p>没有需要你确认的事项。</p></div>
+        page.innerHTML = head('工作台', '示例数据 · 当前上下文：demo-blog', '<button class="kw-btn is-primary is-md" type="button" id="go-create">创建应用</button><button class="kw-btn is-secondary is-md" type="button" id="open-inspector">查看详情</button><button class="kw-btn is-secondary is-md" type="button" id="open-assistant">AI 助手</button>')
+          + `<div class="kw-grid">
+              <div class="kw-card"><h2>下一步</h2><p>从想法开始，先看真实预览，再确认创建独立项目。</p><p style="margin-top:var(--kw-s-space-inline)"><button class="kw-btn is-primary is-md" type="button" id="go-create-2">开始创建应用</button></p></div>
+              <div class="kw-card"><h2>最近项目</h2><ul class="kw-list" style="margin-top:var(--kw-s-space-inline)">${PROJECTS.map((p) => `<li>${esc(p.name)}<span class="kw-badge">${esc(p.status)}</span><span class="kw-meta">${esc(p.updated)}</span></li>`).join('')}</ul></div>
+              <div class="kw-card"><h2>待处理</h2><p>没有需要你确认的事项。</p></div>
             </div>`;
       } else if (route === 'projects.list') {
         page.innerHTML = head('我的项目', '示例数据 · 2 个项目')
-          + `<ul class="list">${PROJECTS.map((p) => `<li><strong>${esc(p.name)}</strong><span class="tag">${esc(p.kind)}</span><span class="tag ${p.status === '草稿' ? 'warn' : 'ok'}">${esc(p.status)}</span><span class="meta">${esc(p.updated)}</span></li>`).join('')}</ul>`;
+          + `<ul class="kw-list">${PROJECTS.map((p) => `<li><strong>${esc(p.name)}</strong><span class="kw-badge">${esc(p.kind)}</span><span class="kw-badge ${p.status === '草稿' ? 'kw-badge--warn' : 'kw-badge--ok'}">${esc(p.status)}</span><span class="kw-meta">${esc(p.updated)}</span></li>`).join('')}</ul>`;
       } else if (route === 'studio.start') {
         page.innerHTML = head('创建应用', '在同一 Shell 内分步完成')
-          + `<div class="grid">
-              <div class="card"><h2>1 描述目标</h2><p>用自然语言说明你想做什么，不需要选择技术栈。</p></div>
-              <div class="card"><h2>2 查看真实预览</h2><p>先看到可交互的页面效果，再调整结构与功能。</p></div>
-              <div class="card"><h2>3 确认创建</h2><p>AI 形成产品蓝图与风险说明后，由你确认创建独立项目。</p></div>
+          + `<div class="kw-grid">
+              <div class="kw-card"><h2>1 描述目标</h2><p>用自然语言说明你想做什么，不需要选择技术栈。</p></div>
+              <div class="kw-card"><h2>2 查看真实预览</h2><p>先看到可交互的页面效果，再调整结构与功能。</p></div>
+              <div class="kw-card"><h2>3 确认创建</h2><p>AI 形成产品蓝图与风险说明后，由你确认创建独立项目。</p></div>
             </div>
-            <p class="preview-note" style="margin-top:12px">当前预览页仅展示创建应用骨架，完整流程尚未接入（SHELL-09 未完成项）。</p>`;
+            <p class="kw-hint">当前预览页仅展示创建应用骨架，完整流程尚未接入（SHELL-09 未完成项）。</p>`;
       } else {
         page.innerHTML = head(PAGE_TITLES[route] ?? '页面', '示例占位 · 模块页面待接入统一 Shell')
-          + `<div class="empty">该模块页面尚未接入五区 Shell 组合（SHELL-09 待施工）。<br><button class="btn" type="button" id="go-create-3">先去创建应用</button></div>`;
+          + `<div class="kw-empty">该模块页面尚未接入五区 Shell 组合（SHELL-09 待施工）。<br><button class="kw-btn is-secondary is-md" type="button" id="go-create-3">先去创建应用</button></div>`;
       }
       page.querySelectorAll('#go-create, #go-create-2, #go-create-3').forEach((b) => b.addEventListener('click', () => navigate('studio.start', 'create')));
       const insp = page.querySelector('#open-inspector');
@@ -311,22 +295,22 @@
       }
       const policy = overlayPolicy(top.kind);
       el.hidden = false;
-      el.setAttribute('aria-modal', String(policy.modal));
+      el.querySelector('.kw-right-panel').setAttribute('aria-modal', String(policy.modal));
       const titles = { inspector: '项目详情', assistant: 'AI 助手', confirm: '未保存的更改', help: '帮助' };
       $('#overlay-title').textContent = titles[top.kind] ?? '详情';
       const body = $('#overlay-body');
       if (top.kind === 'confirm') {
         const tab = state.tabs.find((t) => t.id === top.resourceId);
         body.innerHTML = `<p>「${esc(tab?.title ?? '')}」有未保存的更改。关闭将丢失这些更改。</p>
-          <p style="display:flex;gap:8px"><button class="btn" type="button" id="confirm-keep">保留标签</button><button class="btn primary" type="button" id="confirm-discard">放弃更改并关闭</button></p>`;
+          <p style="display:flex;gap:var(--kw-s-space-inline)"><button class="kw-btn is-secondary is-md" type="button" id="confirm-keep">保留标签</button><button class="kw-btn is-primary is-md" type="button" id="confirm-discard">放弃更改并关闭</button></p>`;
         body.querySelector('#confirm-keep').addEventListener('click', () => closeOverlay('button'));
         body.querySelector('#confirm-discard').addEventListener('click', () => { const id = top.resourceId; closeOverlay('button'); doClose(id); });
         body.querySelector('#confirm-discard').focus();
       } else if (top.kind === 'assistant') {
-        body.innerHTML = `<p>AI 助手面板（示例）。点击遮罩不会关闭此面板；Esc 或“关闭”可关闭，焦点回到触发按钮。</p><p class="preview-note">资源：${esc(top.resourceId)}</p>`;
+        body.innerHTML = `<p>AI 助手面板（示例）。点击遮罩不会关闭此面板；Esc 或“关闭”可关闭，焦点回到触发按钮。</p><p class="kw-hint">资源：${esc(top.resourceId)}</p>`;
         $('#overlay-close').focus();
       } else {
-        body.innerHTML = `<p>项目 <strong>demo-blog</strong> 的属性检查器（示例）。</p><ul class="list"><li>类型<span class="meta">博客站点</span></li><li>状态<span class="meta">已创建</span></li><li>位置<span class="meta">本机工作区</span></li></ul><p class="preview-note">资源：${esc(top.resourceId)}</p>`;
+        body.innerHTML = `<p>项目 <strong>demo-blog</strong> 的属性检查器（示例）。</p><ul class="kw-list"><li>类型<span class="kw-meta">博客站点</span></li><li>状态<span class="kw-meta">已创建</span></li><li>位置<span class="kw-meta">本机工作区</span></li></ul><p class="kw-hint">资源：${esc(top.resourceId)}</p>`;
         $('#overlay-close').focus();
       }
       if (policy.closeOnBackdrop && !mask) {
@@ -356,7 +340,7 @@
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         if (state.stack.length || state.overlay) { e.preventDefault(); closeOverlay('escape'); return; }
-        if ($('#shell').dataset.rail === 'expanded' && window.matchMedia('(max-width: 768px)').matches) setRail('collapsed');
+        if (narrow() && $('#rail').dataset.open === 'true') applyRail(false);
       }
     });
 
@@ -380,31 +364,51 @@
     }
     function renderBottom() {
       const items = deriveBottom();
-      $('#bottom').innerHTML = items.map((i) => `<span class="status-item" data-level="${i.level}" data-stale="${i.stale}" title="${esc(i.detail)}"><span class="dot" aria-hidden="true"></span><span aria-hidden="true">${i.icon}</span>${esc(i.label)}</span>`).join('')
-        + `<span class="grow"></span>
-           <button class="status-item" type="button" id="sim-runtime" title="演示：切换 Runtime 连接状态">切换 Runtime ${state.runtime.connection === 'online' ? '离线' : '在线'}</button>
-           <button class="status-item" type="button" id="sim-sync" title="演示：切换同步状态">切换同步 ${state.sync.state === 'synced' ? '冲突' : '正常'}</button>`;
+      $('#bottom').innerHTML = items.map((i) => `<span class="kw-status-item" data-level="${i.level}" data-stale="${i.stale}" title="${esc(i.detail)}" aria-label="${esc(`${i.label}：${i.detail}`)}"><span class="kw-status-glyph" aria-hidden="true">${i.icon}</span>${esc(i.label)}</span>`).join('<span class="kw-status-sep" aria-hidden="true"></span>')
+        + `<span class="kw-status-sep" aria-hidden="true"></span>
+           <button class="kw-btn is-sm is-ghost" type="button" id="sim-runtime" title="演示：切换 Runtime 连接状态">切换 Runtime ${state.runtime.connection === 'online' ? '离线' : '在线'}</button>
+           <button class="kw-btn is-sm is-ghost" type="button" id="sim-sync" title="演示：切换同步状态">切换同步 ${state.sync.state === 'synced' ? '冲突' : '正常'}</button>`;
       $('#sim-runtime').addEventListener('click', () => { state.runtime.connection = state.runtime.connection === 'online' ? 'offline' : 'online'; renderBottom(); });
       $('#sim-sync').addEventListener('click', () => { state.sync.state = state.sync.state === 'synced' ? 'conflict' : 'synced'; renderBottom(); });
     }
 
-    // ---- 抽屉 Rail 与主题 ----
-    function setRail(mode) {
-      $('#shell').dataset.rail = mode;
-      const narrow = window.matchMedia('(max-width: 768px)').matches;
-      $('#rail-backdrop').classList.toggle('is-open', narrow && mode === 'expanded');
-      $('#rail-toggle').setAttribute('aria-expanded', String(mode === 'expanded'));
+    // ---- 左栏（桌面展开/收起浮层；窄屏抽屉）与主题 ----
+    const rail = $('#rail');
+    const railSpace = $('#rail-space');
+    const railToggle = $('#rail-toggle');
+    function narrow() { return window.matchMedia('(max-width: 768px)').matches; }
+    function applyRail(open) {
+      if (narrow()) {
+        rail.dataset.collapsed = 'true';
+        rail.dataset.open = String(!!open);
+        railSpace.style.width = '0px';
+        railToggle.setAttribute('aria-expanded', String(!!open));
+        return;
+      }
+      rail.dataset.open = 'false';
+      rail.dataset.collapsed = open ? 'false' : 'true';
+      railSpace.style.width = open ? 'var(--kw-c-rail-width)' : '0px';
+      railToggle.setAttribute('aria-expanded', String(open));
     }
-    $('#rail-toggle').addEventListener('click', () => setRail($('#shell').dataset.rail === 'expanded' ? 'collapsed' : 'expanded'));
-    $('#rail-backdrop').addEventListener('click', () => setRail('collapsed'));
-    window.addEventListener('resize', () => setRail($('#shell').dataset.rail));
-    if (window.matchMedia('(max-width: 768px)').matches) setRail('collapsed');
-    $('#theme-btn').addEventListener('click', () => {
-      state.theme = state.theme === 'light' ? 'dark' : 'light';
-      document.documentElement.dataset.theme = state.theme;
-      $('#theme-btn').textContent = state.theme === 'light' ? '深色' : '浅色';
-      $('#theme-btn').setAttribute('aria-pressed', String(state.theme === 'dark'));
-    });
+    function toggleRail() {
+      if (narrow()) applyRail(rail.dataset.open !== 'true');
+      else applyRail(rail.dataset.collapsed === 'true');
+    }
+    railToggle.addEventListener('click', toggleRail);
+    $('#rail-close').addEventListener('click', () => applyRail(false));
+    rail.addEventListener('mouseenter', () => { if (!narrow() && rail.dataset.collapsed === 'true') rail.dataset.open = 'true'; });
+    rail.addEventListener('mouseleave', () => { if (!narrow() && rail.dataset.collapsed === 'true') rail.dataset.open = 'false'; });
+    rail.addEventListener('focusin', () => { if (!narrow() && rail.dataset.collapsed === 'true') rail.dataset.open = 'true'; });
+    rail.addEventListener('focusout', () => { if (!narrow() && rail.dataset.collapsed === 'true') rail.dataset.open = 'false'; });
+    window.addEventListener('resize', () => applyRail(!narrow()));
+    applyRail(!narrow());
+
+    function applyTheme(dark) {
+      document.documentElement.dataset.theme = dark ? 'cockpit-dark' : 'cockpit';
+      $('#theme-btn').textContent = dark ? '浅色' : '深色';
+      $('#theme-btn').setAttribute('aria-pressed', String(dark));
+    }
+    $('#theme-btn').addEventListener('click', () => applyTheme(document.documentElement.dataset.theme !== 'cockpit-dark'));
     $('#create-btn').addEventListener('click', () => navigate('studio.start', 'create'));
     $('#search-btn').addEventListener('click', () => alert('全局搜索尚未接入（SHELL-03 之后施工）。'));
     $('#user-btn').addEventListener('click', () => alert('用户菜单尚未接入；菜单不展示任何密钥或会话令牌。'));
@@ -417,10 +421,10 @@
     renderNav(); renderTabs(); renderPage(); renderBottom();
     // 预览验证用查询参数：?theme=dark / ?overlay=inspector|assistant / ?dirty=projects.list
     const params = new URLSearchParams(location.search);
-    if (params.get('theme') === 'dark') $('#theme-btn').click();
+    if (params.get('theme') === 'dark') applyTheme(true);
     if (params.get('dirty')) { const t = state.tabs.find((x) => x.viewId === params.get('dirty')); if (t) { t.dirty = true; renderTabs(); } }
     if (params.get('overlay')) { const kind = params.get('overlay'); openOverlay(kind === 'assistant' ? 'assistant' : 'inspector', 'project:demo-blog', 'open-inspector'); }
-    window.__kaiwuShellPreview = { state, openOverlay, closeOverlay, navigate, setRail };
+    window.__kaiwuShellPreview = { state, openOverlay, closeOverlay, navigate, applyRail };
   </script>
 </body>
 </html>

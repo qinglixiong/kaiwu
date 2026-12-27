@@ -11,14 +11,32 @@ import {
   claimsFromRefs,
   collectClaims,
   formatBoard,
+  loadTasks,
   parseRefList,
   parseTaskTable,
+  readTaskDag,
   taskIdFromBranch,
+  validateTaskDependencies,
   TASK_DAG_REL,
 } from '../task-board.ts';
+import type { TaskEntry } from '../task-board.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PLATFORM_ROOT = path.resolve(HERE, '../../..');
+
+/** 自造任务行：任务板测试只验证排版/状态派生规则，不绑定真实 DAG 的当前进度。 */
+function mkTask(over: Partial<TaskEntry> & { id: string }): TaskEntry {
+  return {
+    system: 'S00',
+    goal: '目标',
+    scope: 'platform/x/**',
+    dependency: '',
+    ownerNote: 'open',
+    status: 'ready',
+    acceptance: '验收',
+    ...over,
+  };
+}
 
 function cleanEnv(): NodeJS.ProcessEnv {
   const pathValue = `${path.dirname(process.execPath)}:${process.env.PATH ?? ''}`;
@@ -31,6 +49,35 @@ function git(cwd: string, args: string[]): { status: number | null; stdout: stri
 }
 
 const DECLARED = { client: 'workbuddy', clientVersion: '5.13.2', model: 'deepseek-v4.1-flash', session: 'agent-board-01' };
+
+test('readTaskDag 以 origin/main 的 DAG 为事实源，缺失时回退工作区文件', () => {
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-dag-'));
+  try {
+    git(repo, ['init', '-q', '-b', 'main']);
+    git(repo, ['config', 'user.email', 'test@kaiwu.local']);
+    git(repo, ['config', 'user.name', 'kaiwu-test']);
+    const dagFile = path.join(repo, TASK_DAG_REL);
+    fs.mkdirSync(path.dirname(dagFile), { recursive: true });
+    const row = (status: string) => `| **T1** | S00 | 目标 | \`platform/x/**\` | — | open | ${status} | 验收 |`;
+    fs.writeFileSync(dagFile, `${row('merged')}\n`);
+    git(repo, ['add', '.']);
+    git(repo, ['commit', '-q', '-m', 'dag merged']);
+    const mainSha = git(repo, ['rev-parse', 'HEAD']).stdout;
+    git(repo, ['update-ref', 'refs/remotes/origin/main', mainSha]);
+
+    // 工作区被改成未完成状态：事实源仍是 main，不能因此把已合并任务显示成可认领
+    fs.writeFileSync(dagFile, `${row('proposed')}\n`);
+    assert.equal(readTaskDag(repo).source, 'origin/main');
+    assert.equal(loadTasks(repo)[0]?.status, 'merged');
+
+    // 拿不到 origin/main 时才回退工作区
+    git(repo, ['update-ref', '-d', 'refs/remotes/origin/main']);
+    assert.equal(readTaskDag(repo).source, 'worktree');
+    assert.equal(loadTasks(repo)[0]?.status, 'proposed');
+  } finally {
+    fs.rmSync(repo, { recursive: true, force: true });
+  }
+});
 
 test('从真实任务 DAG 解析 T1–T8 表格行', () => {
   const markdown = fs.readFileSync(path.join(PLATFORM_ROOT, TASK_DAG_REL), 'utf8');
@@ -71,7 +118,13 @@ test('任务分支主题必须以 t<N> 开头才认作认领，并可区分本�
 });
 
 test('认领板合并 DAG 空位与 Git 认领：已认领显示分支/身份，未认领显示命令', () => {
-  const tasks = parseTaskTable(fs.readFileSync(path.join(PLATFORM_ROOT, TASK_DAG_REL), 'utf8'));
+  const tasks = [
+    mkTask({ id: 'T1', status: 'merged' }),
+    mkTask({ id: 'T2' }),
+    mkTask({ id: 'T3' }),
+    mkTask({ id: 'T4' }),
+    mkTask({ id: 'T5', status: 'merged' }),
+  ];
   const claims = claimsFromRefs(parseRefList(
     'origin/feat/t3-storage-port--workbuddy_deepseek-v4.1-flash--20261227-abc123\x1f1111111\x1f2026-12-27T02:10:00+08:00',
   ));
@@ -213,16 +266,22 @@ test('claimTask refuses a blocked task before creating any worktree or branch', 
 });
 
 
-test('real DAG: T8 remains blocked by T3 until T3 is merged', () => {
-  const tasks = parseTaskTable(fs.readFileSync(path.join(PLATFORM_ROOT, TASK_DAG_REL), 'utf8'));
+test('依赖任务未 merged 前被阻塞，merged 后释放', () => {
+  const tasks = [mkTask({ id: 'T3' }), mkTask({ id: 'T8', dependency: 'T3' })];
   const before = buildBoard(tasks, []);
   assert.deepEqual(before.tasks.find((entry) => entry.task.id === 'T8')?.blockedBy, ['T3']);
   assert.equal(before.tasks.find((entry) => entry.task.id === 'T8')?.state, 'blocked');
   assert.equal(before.free.includes('T8'), false);
 
-  const afterMerge = tasks.map((task) => task.id === 'T3' ? { ...task, status: 'merged' } : task);
-  const after = buildBoard(afterMerge, []);
+  const after = buildBoard(tasks.map((task) => task.id === 'T3' ? { ...task, status: 'merged' } : task), []);
   assert.deepEqual(after.tasks.find((entry) => entry.task.id === 'T8')?.blockedBy, []);
   assert.equal(after.tasks.find((entry) => entry.task.id === 'T8')?.state, 'free');
   assert.equal(after.free.includes('T8'), true);
+});
+
+test('real DAG: 依赖引用合法、无环、指向已登记任务', () => {
+  const tasks = parseTaskTable(fs.readFileSync(path.join(PLATFORM_ROOT, TASK_DAG_REL), 'utf8'));
+  assert.ok(tasks.length > 0, 'DAG 应登记任务');
+  const deps = validateTaskDependencies(tasks);
+  assert.equal(deps.size, tasks.length);
 });

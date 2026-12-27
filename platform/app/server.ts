@@ -12,8 +12,20 @@ import { appRegistry, bottomStatus, defaultRouteId, railNavItems, renderOverlay,
 import { renderShellDocument } from './render.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const TOKENS_CSS = path.resolve(HERE, '../frontend/tokens/design-tokens/appearance/tokens.css');
-const LOOK_CSS = path.resolve(HERE, '../frontend/layouts/console/appearance/look.css');
+const FRONTEND = path.resolve(HERE, '../frontend');
+/** 驾驶舱资产栈（加载顺序与 console/examples/cockpit-shell.html 一致）：路由 → platform/frontend 相对路径。 */
+const ASSET_ROUTES: Readonly<Record<string, string>> = Object.freeze({
+  '/assets/tokens.css': 'tokens/cockpit-tokens/appearance/tokens.css',
+  '/assets/base.css': 'tokens/cockpit-tokens/appearance/base.css',
+  '/assets/texture.css': 'tokens/cockpit-tokens/appearance/texture.css',
+  '/assets/shell-geometry.css': 'tokens/cockpit-tokens/appearance/shell-geometry.generated.css',
+  '/assets/theme.css': 'themes/cockpit-theme/appearance/theme.css',
+  '/assets/surface.css': 'primitives/base-primitives/appearance/surface.css',
+  '/assets/button.css': 'primitives/base-primitives/appearance/button.css',
+  '/assets/row.css': 'primitives/base-primitives/appearance/row.css',
+  '/assets/icon.css': 'icons/svg-icons/appearance/icon.css',
+  '/assets/shell.css': 'layouts/console/appearance/shell.css',
+});
 
 export interface AppServerOptions {
   workspace?: string;
@@ -61,8 +73,8 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
       const method = req.method ?? 'GET';
       const ctx = await loadAppContext({ ...(workspaceRoot === undefined ? {} : { workspace: workspaceRoot }), cwd: options.cwd ?? process.cwd() });
 
-      if (method === 'GET' && pathname === '/assets/tokens.css') { sendCss(res, TOKENS_CSS); return; }
-      if (method === 'GET' && pathname === '/assets/look.css') { sendCss(res, LOOK_CSS); return; }
+      const assetRel = ASSET_ROUTES[pathname];
+      if (method === 'GET' && assetRel !== undefined) { sendCss(res, path.resolve(FRONTEND, assetRel)); return; }
 
       if (method === 'GET' && pathname === '/api/health') {
         sendJson(res, 200, {

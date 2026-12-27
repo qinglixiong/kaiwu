@@ -88,20 +88,25 @@ test('统一应用 HTTP：唯一五区 Shell、真实资产 CSS、页面与 Over
       const home = await fetch(base + '/');
       assert.equal(home.status, 200);
       const html = await home.text();
-      for (const marker of ['class="shell hs-shell"', 'class="topbar"', 'class="tabstrip"', 'class="rail"', 'class="content"', 'class="bottom"', 'class="right-overlay"', 'href="/assets/tokens.css"', 'href="/assets/look.css"']) {
+      for (const marker of ['data-theme="cockpit"', 'class="kw-shell"', 'class="kw-row kw-topbar"', 'class="kw-tabbar kw-row"', 'class="kw-rail kw-panel"', 'class="kw-center kw-panel"', 'class="kw-bottom-wrap kw-panel"', 'class="kw-right"', 'href="/assets/tokens.css"', 'href="/assets/shell.css"']) {
         assert.ok(html.includes(marker), '缺少 Shell 结构：' + marker);
       }
-      assert.equal(html.split('hs-shell').length - 1, 1, '只允许一个全局 Shell');
+      assert.equal(html.split('class="kw-shell"').length - 1, 1, '只允许一个全局 Shell');
       assert.ok(html.includes('HTTP App WS'), '顶栏应展示真实工作区名称');
 
-      const look = await fetch(base + '/assets/look.css');
-      assert.equal(look.status, 200);
-      const css = await look.text();
-      assert.ok(css.includes('.shell{display:grid'));
-      assert.ok(css.includes('--sh-row-h:30px'));
+      for (const asset of ['tokens', 'base', 'texture', 'shell-geometry', 'theme', 'surface', 'button', 'row', 'icon', 'shell']) {
+        const res = await fetch(base + `/assets/${asset}.css`);
+        assert.equal(res.status, 200, `驾驶舱资产 /assets/${asset}.css 应可读取`);
+        assert.ok((await res.text()).length > 0, `/assets/${asset}.css 不应为空`);
+      }
+      const shellCss = await (await fetch(base + '/assets/shell.css')).text();
+      assert.ok(shellCss.includes('.kw-shell'), '壳样式应来自 console/appearance/shell.css');
+      assert.ok(shellCss.includes('.kw-rail'), '壳样式应包含驾驶舱左栏规则');
+      const geometryCss = await (await fetch(base + '/assets/shell-geometry.css')).text();
+      assert.ok(geometryCss.includes('--kw-c-rail-width: 232px'), '几何变量应由 cockpit-tokens 提供');
       const tokens = await fetch(base + '/assets/tokens.css');
       assert.equal(tokens.status, 200);
-      assert.ok((await tokens.text()).includes('--color-bg-surface'));
+      assert.ok((await tokens.text()).includes('--kw-s-color-surface-panel'));
 
       const health = await (await fetch(base + '/api/health')).json() as { ok: boolean; product: string; workspaceRoot: string; modules: string[] };
       assert.equal(health.ok, true);

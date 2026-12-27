@@ -1,0 +1,19 @@
+{
+  "schema": "kaiwu.capability-manifest/1",
+  "capability": "web-store",
+  "bucket": "backend",
+  "kind": "adapters",
+  "side": "backend",
+  "version": "0.1.0",
+  "contractSurface": "contract.d.ts",
+  "publicSurface": [
+    "createWebStorageStore(options): RecordStore",
+    "contract.d.ts (RecordStore / StoredRow / StoreOptions / WebStorageLike)"
+  ],
+  "dependencies": [],
+  "thirdPartyDependencies": [],
+  "sourceProvenance": [
+    "platform/backend/adapters/file-store（同一 RecordStore 行为契约的浏览器宿主实现）",
+    "platform/public/contracts/storage-port（conformance 套件与浏览器宿主环境适配）"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "schema": "kaiwu.profile/1",
+  "id": "cli",
+  "version": "1.0.0",
+  "templateId": "cli",
+  "templateVersion": "1.0.0",
+  "templateRoot": "templates/profiles/cli-library",
+  "kinds": [
+    "cli"
+  ],
+  "includeGate": true,
+  "projectKind": "cli"
+}

@@ -1,0 +1,92 @@
+/* 表面层：外壳块、卡片、提示条、小字提示。
+   全站表面配方（DEC-018）：
+   .kw-panel 外壳块 / .kw-card 卡片；浮层质感变量由 texture.css 提供。
+   页面与外壳只组合这些类与 --kw-* 变量，不再各自声明背景、边框、圆角与阴影。 */
+
+/* 外壳块：侧栏 / 顶部（顶栏+标签行） / 内容区 / 右栏。与卡片同色系，靠边线与投影分层 */
+.kw-panel {
+  min-width: 0;
+  background: var(--kw-s-color-surface-panel);
+  border: var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);
+  border-radius: var(--kw-s-radius-panel);
+  box-shadow: var(--kw-c-shell-elevation-1);
+}
+
+/* 卡片：凸起面 + 发丝边 + elevation-1，悬停只升投影不换底色 */
+.kw-card {
+  min-width: 0;
+  background: var(--kw-s-color-surface-raised);
+  border: var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);
+  border-radius: var(--kw-s-radius-card);
+  box-shadow: var(--kw-c-shell-elevation-1);
+  padding: var(--kw-s-space-card-padding);
+}
+
+.kw-card > h2 {
+  font-size: var(--kw-s-font-emphasis);
+  line-height: var(--kw-s-leading-title);
+  font-weight: var(--kw-s-weight-heading);
+}
+
+.kw-card > h3 {
+  margin-bottom: var(--kw-s-space-stack);
+}
+
+.kw-card > p {
+  color: var(--kw-s-color-label-secondary);
+}
+
+/* 小字提示：替代各页面重复声明的 .hint */
+.kw-hint {
+  color: var(--kw-s-color-label-tertiary);
+  font-size: var(--kw-s-font-label);
+}
+
+.kw-alert {
+  border: var(--kw-s-border-hairline) solid color-mix(in srgb, var(--kw-s-color-state-info) 24%, transparent);
+  border-radius: var(--kw-s-radius-control);
+  padding: var(--kw-s-space-field) var(--kw-s-space-card);
+  background: var(--kw-s-color-state-info-soft);
+  color: var(--kw-s-color-state-info);
+  font-size: var(--kw-s-font-label);
+  line-height: var(--kw-s-leading-body);
+}
+
+.kw-alert.is-success {
+  border-color: color-mix(in srgb, var(--kw-s-color-state-success) 24%, transparent);
+  background: var(--kw-s-color-state-success-soft);
+  color: var(--kw-s-color-state-success);
+}
+
+.kw-alert.is-warning {
+  border-color: color-mix(in srgb, var(--kw-s-color-state-warning) 24%, transparent);
+  background: var(--kw-s-color-state-warning-soft);
+  color: var(--kw-s-color-state-warning);
+}
+
+.kw-alert.is-danger {
+  border-color: color-mix(in srgb, var(--kw-s-color-state-danger) 24%, transparent);
+  background: var(--kw-s-color-state-danger-soft);
+  color: var(--kw-s-color-state-danger);
+}
+
+.kw-alert strong {
+  color: inherit;
+  font-weight: var(--kw-s-weight-heading);
+}
+
+/* 页面级代码块：视觉归共享表面，页面只负责位置/溢出 */
+.kw-code-block {
+  margin: 0;
+  padding: var(--kw-s-space-field);
+  background: var(--kw-s-color-surface-sunken);
+  border: var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);
+  border-radius: var(--kw-s-radius-small);
+  font-family: var(--kw-s-font-family-code);
+  font-size: var(--kw-s-font-label);
+  color: var(--kw-s-color-label-primary);
+  white-space: pre-wrap;
+  word-break: break-all;
+  user-select: all;
+}
+

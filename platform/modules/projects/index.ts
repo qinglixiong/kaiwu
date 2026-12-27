@@ -10,7 +10,7 @@ function renderList(ctx: AppContext): ModulePageResult {
   if (projects.length === 0) {
     return {
       title: '我的项目',
-      html: pageHead('我的项目', '0 个项目') + emptyState('工作区里还没有项目。可以从“创建应用”开始创建第一个项目。', '<a class="kw-btn kw-btn--primary" href="#/studio.start">创建应用</a>'),
+      html: pageHead('我的项目', '0 个项目') + emptyState('工作区里还没有项目。可以从“创建应用”开始创建第一个项目。', '<a class="kw-btn is-primary is-md" href="#/studio.start">创建应用</a>'),
     };
   }
   const rows = projects.map((project) => `<tr>
@@ -23,7 +23,7 @@ function renderList(ctx: AppContext): ModulePageResult {
     </tr>`).join('');
   return {
     title: '我的项目',
-    html: pageHead('我的项目', `${projects.length} 个项目 · 独立 Git 仓库`, '<a class="kw-btn kw-btn--primary" href="#/studio.start">创建应用</a>')
+    html: pageHead('我的项目', `${projects.length} 个项目 · 独立 Git 仓库`, '<a class="kw-btn is-primary is-md" href="#/studio.start">创建应用</a>')
       + `<table class="kw-table"><thead><tr><th>项目</th><th>类型</th><th>Git</th><th>路径</th><th>状态</th><th></th></tr></thead><tbody>${rows}</tbody></table>`,
   };
 }

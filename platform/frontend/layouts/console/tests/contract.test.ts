@@ -14,14 +14,34 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { REGIONS, OVERLAY_SLOTS, GEOMETRY, GEOMETRY_VARS, geometryValue } from '../src/geometry.ts';
+import { REGIONS, OVERLAY_SLOTS, GEOMETRY } from '../src/geometry.ts';
 import { isOverlaySlot, createShellState, isDrawer } from '../src/shell.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ASSET = path.resolve(HERE, '..');
+const FRONTEND = path.resolve(ASSET, '../..');
 const read = (rel: string) => fs.readFileSync(path.resolve(ASSET, rel), 'utf8');
 const appearance = JSON.parse(read('appearance/appearance.json'));
-const lookCss = read('appearance/look.css');
+const shellCss = read('appearance/shell.css');
+const geometryCss = fs.readFileSync(path.resolve(FRONTEND, 'tokens/cockpit-tokens/appearance/shell-geometry.generated.css'), 'utf8');
+
+/** GEOMETRY 路径 → cockpit-tokens 几何变量名（由 shell/console/contract.json 生成的镜像）。 */
+const GENERATED_CSS_MIRROR: ReadonlyArray<readonly [string, readonly string[]]> = [
+  ['--kw-c-shell-row-height', ['rowHeight']],
+  ['--kw-c-shell-gutter', ['gutter']],
+  ['--kw-c-shell-gap', ['gap']],
+  ['--kw-c-rail-width', ['rail', 'defaultWidth']],
+  ['--kw-c-rail-collapsed-width', ['rail', 'collapsedWidth']],
+  ['--kw-c-rail-min', ['rail', 'minWidth']],
+  ['--kw-c-rail-max', ['rail', 'maxWidth']],
+  ['--kw-c-shell-right-overlay-min', ['right', 'overlayMin']],
+  ['--kw-c-shell-right-edge-gap', ['right', 'edgeGap']],
+  ['--kw-c-shell-content-inset', ['contentInset']],
+];
+
+function valueAt(valuePath: readonly string[]): unknown {
+  return valuePath.reduce<unknown>((acc, key) => (acc != null && typeof acc === 'object' ? (acc as Record<string, unknown>)[key] : acc), GEOMETRY);
+}
 
 describe('SHELL-01/02 五区公开契约与几何唯一源', () => {
   it('五区 ID 与顺序冻结，Overlay 槽位不属于五区', () => {
@@ -41,7 +61,7 @@ describe('SHELL-01/02 五区公开契约与几何唯一源', () => {
     assert.equal(appearance.geometrySource.file, 'src/geometry.ts');
     assert.equal(existsSync(path.resolve(ASSET, appearance.geometrySource.file)), true);
     assert.doesNotMatch(read('src/geometry.ts'), /geometry\.mjs/);
-    assert.doesNotMatch(lookCss, /geometry\.mjs/);
+    assert.doesNotMatch(shellCss, /geometry\.mjs/);
     assert.doesNotMatch(read('appearance/appearance.json'), /geometry\.mjs/);
   });
 
@@ -49,25 +69,18 @@ describe('SHELL-01/02 五区公开契约与几何唯一源', () => {
     assert.deepEqual(appearance.geometry, JSON.parse(JSON.stringify(GEOMETRY)));
   });
 
-  it('look.css 的 --sh-* 镜像值与 GEOMETRY 三方一致', () => {
-    const rootBlock = lookCss.match(/:root\{([\s\S]*?)\n\}/)?.[1];
-    assert.ok(rootBlock, '缺少 :root 壳几何变量块');
-    const cssVars = new Map<string, string>();
-    for (const m of rootBlock.matchAll(/(--sh-[a-z-]+)\s*:\s*([^;]+);/g)) cssVars.set(m[1]!, m[2]!.trim());
-    for (const [cssVar, valuePath] of Object.entries(GEOMETRY_VARS)) {
-      const expected = geometryValue(valuePath);
+  it('cockpit-tokens 生成的几何变量与 GEOMETRY 一致', () => {
+    for (const [cssVar, valuePath] of GENERATED_CSS_MIRROR) {
+      const expected = valueAt(valuePath);
       assert.equal(typeof expected, 'number', `${cssVar} 路径应指向数值`);
-      assert.equal(cssVars.get(cssVar), `${expected}px`, `${cssVar} 与 GEOMETRY.${valuePath.join('.')} 不一致`);
-    }
-    for (const key of cssVars.keys()) {
-      assert.ok(key in GEOMETRY_VARS, `look.css 存在未登记的壳几何变量 ${key}`);
+      assert.match(geometryCss, new RegExp(`${cssVar}:\\s*${expected}px;`), `${cssVar} 与 GEOMETRY.${valuePath.join('.')} 不一致`);
     }
   });
 
-  it('768 断点在 CSS 媒体查询、--sh-breakpoint 与 GEOMETRY 中一致', () => {
-    const bp = GEOMETRY.drawerBreakpoint;
-    assert.match(lookCss, new RegExp(`@media \\(max-width:${bp}px\\)`));
-    assert.match(lookCss, new RegExp(`--sh-breakpoint:${bp}px;`));
+  it('drawerBreakpoint 冻结为 768，与抽屉换结构判定一致', () => {
+    assert.equal(GEOMETRY.drawerBreakpoint, 768);
+    assert.equal(isDrawer(768), true);
+    assert.equal(isDrawer(769), false);
   });
 
   it('视口矩阵：桌面停靠 / 窄屏抽屉结构切换', () => {
@@ -91,5 +104,35 @@ describe('SHELL-01/02 五区公开契约与几何唯一源', () => {
     assert.equal(box.width, 432);
     assert.equal(box.right, 24);
     assert.equal(createShellState({ viewportWidth: 390, viewportHeight: 844, rightOpen: true }).rightBox?.width, null);
+  });
+});
+
+describe('SHELL-09 状态参考页 preview/index.html 与驾驶舱资产栈一致', () => {
+  const preview = path.resolve(ASSET, 'preview/index.html');
+  const html = fs.readFileSync(preview, 'utf8');
+
+  it('引用的样式文件全部存在，且不再引用已退役的 design-tokens / look.css', () => {
+    const hrefs = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].flatMap((m) => (m[1] ? [m[1]] : []));
+    assert.ok(hrefs.length >= 10, `预览页应加载 10 份驾驶舱样式，实际 ${hrefs.length}`);
+    assert.ok(hrefs.some((h) => h.endsWith('appearance/shell.css')), '必须加载 console/appearance/shell.css');
+    assert.ok(!html.includes('design-tokens') && !html.includes('look.css'), '不得残留已退役的 design-tokens / look.css 引用');
+    for (const href of hrefs) {
+      const resolved = path.resolve(path.dirname(preview), href);
+      assert.ok(fs.existsSync(resolved), `预览页引用了不存在的样式：${href}`);
+    }
+  });
+
+  it('页面只消费 cockpit 主题与 --kw-* 令牌，不写死颜色', () => {
+    assert.match(html, /data-theme="cockpit"/);
+    const styleBlock = html.match(/<style>([\s\S]*?)<\/style>/)?.[1] ?? '';
+    assert.ok(!/#[0-9a-fA-F]{3,6}\b/.test(styleBlock), '预览页自带样式不得写死颜色');
+    assert.ok(!/--(color|space|text|radius|sh)-/.test(styleBlock), '预览页自带样式不得消费旧令牌前缀');
+    assert.ok(html.includes('--kw-s-') && html.includes('--kw-c-rail-width'));
+  });
+
+  it('使用冻结的五区结构类（kw-shell / kw-rail / kw-center / kw-right / kw-bottom-wrap）', () => {
+    for (const cls of ['class="kw-shell"', 'class="kw-rail kw-panel"', 'class="kw-center kw-panel"', 'class="kw-bottom-wrap kw-panel"', 'class="kw-right"', 'class="kw-rail-space"']) {
+      assert.ok(html.includes(cls), `预览页缺少结构类：${cls}`);
+    }
   });
 });

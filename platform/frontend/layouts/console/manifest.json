@@ -14,15 +14,24 @@
     "createNavRegistry / visibleNavItems / canAccessRoute / canSwitchContext / SHELL_SLOTS",
     "openTab / activateTab / closeTab / closeOtherTabs / closeRightTabs / retainContextTabs / overflowTabs / setTabDirty / togglePin",
     "deriveBottomStatus / maxLevel",
-    "appearance/look.css + appearance/appearance.json + preview/index.html"
+    "appearance/shell.css（驾驶舱五区壳体）+ appearance/appearance.json（几何契约）+ appearance/capabilities.json + preview/index.html"
   ],
-  "dependencies": [],
+  "dependencies": [
+    "cockpit-tokens"
+  ],
   "thirdPartyDependencies": [],
   "sourceProvenance": [
+    "headless-shell foundation/kernel/design/shell/console/shell.css（前缀 --hs- → --kw-）",
+    "headless-shell foundation/kernel/design/shell/console/contract.json",
     "archive/legacy-platform/design-system/A10_design_system/shells/console/src/geometry.mjs",
     "archive/legacy-platform/design-system/A10_design_system/shells/console/src/shell.mjs",
-    "archive/legacy-platform/design-system/A10_design_system/shells/console/look.css",
     "archive/legacy-platform/design-system/A10_design_system/shells/console/appearance.json",
     "archive/legacy-platform/design-system/A10_design_system/shells/console/capabilities.json"
-  ]
+  ],
+  "maturity": {
+    "level": "evidence-backed",
+    "evidence": "PR Checks / frontend-evidence（npm run evidence 产出的 report.json + 双视口截图，CI 留存 7 天）",
+    "verifiedAt": "2026-12-27",
+    "coveredBy": "PR Checks / frontend-evidence（真实浏览器 + 双视口 + axe wcag2a/2aa/21aa/22aa + 截图）"
+  }
 }

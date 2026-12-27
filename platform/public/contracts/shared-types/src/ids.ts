@@ -1,6 +1,6 @@
 // 共享契约纯校验内核（零依赖，仅声明级不变量），竖切自 contracts/entity-id.schema.json + error-codes.json
 export const ERROR_CODES = [
-  'UNAUTHORIZED', 'FORBIDDEN', 'VALIDATION_FAILED', 'NOT_FOUND',
+  'UNAUTHORIZED', 'FORBIDDEN', 'VALIDATION_FAILED', 'NOT_FOUND', 'CONFLICT',
   'BAD_JSON', 'METHOD_NOT_ALLOWED', 'INTERNAL_ERROR',
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];

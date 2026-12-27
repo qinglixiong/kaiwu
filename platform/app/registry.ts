@@ -52,12 +52,12 @@ export function defaultRouteId(): string {
 
 export function renderRoute(ctx: AppContext, routeId: string): ModulePageResult {
   if (!canAccessRoute(appRegistry(), routeId, appFilterContext(ctx))) {
-    return { title: '页面不可用', html: '<div class="kw-empty"><p>当前上下文无法访问该页面，或页面不存在。</p><a class="kw-btn" href="#/workbench.home">返回工作台</a></div>' };
+    return { title: '页面不可用', html: '<div class="kw-empty"><p>当前上下文无法访问该页面，或页面不存在。</p><a class="kw-btn is-secondary is-md" href="#/workbench.home">返回工作台</a></div>' };
   }
   const mod = moduleForRoute(routeId);
   const renderer = mod?.pages[routeId];
   if (!mod || !renderer) {
-    return { title: '页面不存在', html: '<div class="kw-empty"><p>没有找到这个页面。</p><a class="kw-btn" href="#/workbench.home">返回工作台</a></div>' };
+    return { title: '页面不存在', html: '<div class="kw-empty"><p>没有找到这个页面。</p><a class="kw-btn is-secondary is-md" href="#/workbench.home">返回工作台</a></div>' };
   }
   return renderer(ctx);
 }

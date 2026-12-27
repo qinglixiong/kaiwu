@@ -4,16 +4,30 @@
   "bucket": "frontend",
   "kind": "icons",
   "side": "frontend",
-  "version": "0.1.1",
+  "version": "0.3.0",
   "contractSurface": "contract.d.ts",
+  "maturity": {
+    "level": "evidence-backed",
+    "evidence": "PR Checks / frontend-evidence（npm run evidence 产出的 report.json + 双视口截图，CI 留存 7 天）",
+    "verifiedAt": "2026-12-27",
+    "coveredBy": "PR Checks / frontend-evidence（真实浏览器 + 双视口 + axe wcag2a/2aa/21aa/22aa + 截图）"
+  },
   "publicSurface": [
-    "findIcon(catalog, name) / iconsByCategory(catalog, category) / iconUseVNode(name, size, tone)",
-    "data/index.json + appearance/svg/*.svg"
+    "findIcon(catalog, name) / iconsByCategory(catalog, category) / resolveIconName(catalog, name) / iconUseVNode(name, size, tone)",
+    "data/index.json（轻量：name/category/aliases）+ data/names.txt（给 AI 的纯名单）+ data/tags.json（检索标签，按需加载）",
+    "appearance/svg/*.svg（2537 个，统一 1.75 线宽、24 网格、currentColor）",
+    "appearance/icon.css（图标唯一规格层：.kw-icon + data-size xs/sm/md/lg + data-tone）"
   ],
   "dependencies": [],
-  "thirdPartyDependencies": [],
+  "thirdPartyDependencies": [
+    {
+      "name": "lucide-static",
+      "version": "1.96.0",
+      "license": "ISC",
+      "usage": "全量 SVG 图标源；规范化线宽后随资产落盘，许可声明随文件与 LICENSE 保留"
+    }
+  ],
   "sourceProvenance": [
-    "archive/legacy-platform/design-system/A10_design_system/icons/index.json",
-    "archive/legacy-platform/design-system/A10_design_system/icons/svg/*.svg"
+    "npm:lucide-static@1.96.0/icons/*.svg（ISC，规范化 stroke-width 2 → 1.75）"
   ]
 }

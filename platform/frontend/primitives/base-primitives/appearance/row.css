@@ -1,0 +1,11 @@
+/* 行几何的唯一实现：所有行容器必须挂 .kw-row。
+   行高、上下左右内边距、元素间距只从这里来；业务层不得再写 height/padding/gap。 */
+.kw-row {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: var(--kw-c-shell-row-height);
+  padding: var(--kw-c-shell-row-padding-y) var(--kw-c-shell-row-padding-x);
+  gap: var(--kw-s-space-row-gap);
+}

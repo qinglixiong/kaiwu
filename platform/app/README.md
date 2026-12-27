@@ -21,7 +21,7 @@ node kaiwu.ts app [--workspace <工作区目录>] [--port 4319] [--host 127.0.0.
 
 - 默认只监听 `127.0.0.1`，无账号、无云端依赖（Local 模式）。
 - 工作区解析：`--workspace` → `KAIWU_APP_WORKSPACE` → 当前目录向上查找 → 同级 `../Kaiwu`。
-- 页面直接加载 `platform/frontend/tokens/design-tokens/appearance/tokens.css` 与 `platform/frontend/layouts/console/appearance/look.css`，不复制令牌与几何。
+- 页面按驾驶舱资产栈顺序加载 `platform/frontend` 的 10 份样式（`tokens/cockpit-tokens/{tokens,base,texture,shell-geometry.generated}.css` → `themes/cockpit-theme/appearance/theme.css` → `primitives/base-primitives/{surface,button,row}.css` → `icons/svg-icons/appearance/icon.css` → `layouts/console/appearance/shell.css`），经 `/assets/*.css` 只读路由提供；不复制令牌、几何与壳样式。
 
 ## 组成
 
@@ -31,7 +31,7 @@ node kaiwu.ts app [--workspace <工作区目录>] [--port 4319] [--host 127.0.0.
 | `context.ts` | 从真实本地数据装配上下文：工作区状态、项目、Studio 草稿、资产目录、模板、Bottom 状态输入 |
 | `registry.ts` | 模块注册（复用 `layouts/console` 的 `createNavRegistry`/`visibleNavItems`/`canAccessRoute`）与 Bottom 状态聚合（`deriveBottomStatus`） |
 | `render.ts` | 唯一 Shell 文档渲染（五区 + 当前页面 + 状态栏 + 客户端路由/标签/Overlay/主题/抽屉脚本） |
-| `server.ts` | 本地 HTTP 服务：`/`、`/assets/tokens.css`、`/assets/look.css`、`/api/context`、`/api/page?route=`、`/api/overlay?kind=&resourceId=`、`/api/health` |
+| `server.ts` | 本地 HTTP 服务：`/`、`/assets/{tokens,base,texture,shell-geometry,theme,surface,button,row,icon,shell}.css`、`/api/context`、`/api/page?route=`、`/api/overlay?kind=&resourceId=`、`/api/health` |
 | `html.ts` | HTML 转义与通用片段 |
 
 ## 已挂载模块（`platform/modules`）

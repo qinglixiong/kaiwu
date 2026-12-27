@@ -17,6 +17,7 @@ import {
   formatSessionLine,
   initSession,
   loadManifest,
+  ownCommitRange,
   parseBranchName,
   parseTrailers,
   sha256Hex,
@@ -221,6 +222,38 @@ test('基线之后的提交缺 trailer 或分支被改名时 checkLocal 失败�
     assert.equal(checkLocal(dir).ok, false); // 前一个提交仍缺 trailer
 
     assert.throws(() => initSession({ cwd: dir, type: 'feat', topic: 'demo', overrides: { ...DECLARED, session: 'another-session' }, env: {} }), /已登记其他会话身份/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('合并更新后的 main：会话身份只校验本会话自有提交，不把他人提交算作违规', () => {
+  const dir = tmpDir();
+  try {
+    initRepo(dir);
+    const baseline = git(dir, ['rev-parse', 'HEAD']).stdout;
+    const branch = initSession({ cwd: dir, type: 'feat', topic: 'demo', overrides: DECLARED, env: {}, now: new Date(2026, 11, 27) }).manifest.branch;
+    fs.writeFileSync(path.join(dir, 'own.txt'), 'own\n', 'utf8');
+    git(dir, ['add', 'own.txt']);
+    assert.equal(git(dir, ['commit', '-q', '--no-verify', '-m', `feat: 本会话提交\n\n${buildTrailers(DECLARED_IDENTITY)}`]).status, 0);
+
+    // 模拟别人的提交进入 main，并把本分支 merge 到新 main 上。
+    // 注意 initSession 是把 main 重命名成会话分支，所以这里用基线再造一条模拟上游线。
+    assert.equal(git(dir, ['branch', 'upstream-sim', baseline]).status, 0);
+    assert.equal(git(dir, ['checkout', '-q', 'upstream-sim']).status, 0);
+    fs.writeFileSync(path.join(dir, 'other.txt'), 'other\n', 'utf8');
+    git(dir, ['add', 'other.txt']);
+    assert.equal(git(dir, ['commit', '-q', '--no-verify', '-m', 'feat: 他人的提交，无会话身份']).status, 0);
+    assert.equal(git(dir, ['update-ref', 'refs/remotes/origin/main', 'HEAD']).status, 0);
+    assert.equal(git(dir, ['checkout', '-q', branch]).status, 0);
+    const merged = git(dir, ['merge', '--no-edit', 'upstream-sim']);
+    assert.equal(merged.status, 0, `merge 失败：${merged.stdout} / ${merged.stderr}`);
+
+    // 修复前：baseline..HEAD 会把他人提交算成本会话提交 → 恒红
+    const revisions = ownCommitRange(dir, baseline);
+    assert.deepEqual(revisions, [`${baseline}..HEAD`, '--not', 'origin/main']);
+    const outcome = checkLocal(dir);
+    assert.equal(outcome.ok, true, outcome.issues.join(' / '));
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

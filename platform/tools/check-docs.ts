@@ -2,6 +2,7 @@
 /**
  * 文档入口与链接门禁（当前架构）：
  * - 校验治理入口文档存在且根 README 链接到唯一架构与治理索引；
+ * - 校验主题权威登记表（authority-registry.json）：唯一 owner、状态一致、架构文档全部登记；
  * - 校验活跃治理文档与根入口文档中的相对 Markdown 链接均可解析；
  * - 跳过 archive/、历史归档/、node_modules/、.local/ 等历史或运行态目录。
  *
@@ -10,6 +11,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkAuthorityRegistry } from './control-plane.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(here, '../..');
@@ -52,6 +54,8 @@ function collectMarkdown(target: string, out: string[] = []): string[] {
   return out;
 }
 
+for (const error of checkAuthorityRegistry(REPO_ROOT)) errors.push(error);
+
 const files = [...new Set(SCAN_ROOTS.flatMap((r) => collectMarkdown(r)))];
 const linkRe = /\[[^\]]*\]\(([^)]+)\)/g;
 let checked = 0;
@@ -80,4 +84,4 @@ if (errors.length) {
   for (const error of errors) console.error(` - ${error}`);
   process.exit(1);
 }
-console.log(`文档入口与链接一致：${files.length} 份文档 / ${checked} 条相对链接；唯一索引 ${indexRel}`);
+console.log(`文档入口与链接一致：${files.length} 份文档 / ${checked} 条相对链接；唯一索引 ${indexRel}；主题权威登记表通过`);

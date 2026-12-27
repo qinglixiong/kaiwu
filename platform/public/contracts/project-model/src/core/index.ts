@@ -47,3 +47,5 @@ export { compilePortableGlob, matchesLocationPatterns } from './location-glob.ts
 export type { PortableGlob } from './location-glob.ts';
 export { caseFoldPathSegment, parseProjectRelativePath } from './location-path.ts';
 export type { ParsedProjectPath } from './location-path.ts';
+export { PROJECT_SCHEMA_VERSIONS, CURRENT_PROJECT_SCHEMA, supportedProjectSchemas, negotiateProjectSchema } from './schema-versions.ts';
+export type { ProjectSchemaStatus, ProjectSchemaVersionEntry, SchemaNegotiation } from './schema-versions.ts';
