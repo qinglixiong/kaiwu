@@ -171,3 +171,9 @@
     transform: rotate(360deg);
   }
 }
+
+/* 按钮内图标唯一尺寸来源：不写 width 的 svg 在 flex 里会撑满，这里统一收口。
+   尺寸档随按钮档走，颜色继承文字色（currentColor）。 */
+.kw-btn svg { flex: none; width: var(--kw-s-icon-md); height: var(--kw-s-icon-md); }
+.kw-btn.is-sm svg { width: var(--kw-s-icon-sm); height: var(--kw-s-icon-sm); }
+.kw-btn.is-lg svg { width: var(--kw-s-icon-lg); height: var(--kw-s-icon-lg); }
