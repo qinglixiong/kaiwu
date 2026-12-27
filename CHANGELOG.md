@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 平台工具链
+- 新增 [ADR-20261228 CLI 独立分发与运行时解耦](platform/governance/decisions/adr/ADR-20261228-CLI独立分发与运行时解耦.md)（proposed）；`tooling/workspace/manager` 引入 `ProjectContract` / `TemplateCatalog` 端口与平台适配器，`cli-core` 与平台开发入口分离，为独立分发（W8）做准备；`workspace` / `project` 命令行为与 `kaiwu.cli-result/1` 契约不变。
+
 ### 文档与治理
 - 现行架构权威收敛为 5 份入口（目标架构、目录与模块职责、产品一页纸、需求规格、架构与治理索引）；`platform/governance/architecture/` 只允许这 6 个文件，由 `check-docs` 强制。
 - 删除 13 份重叠的"总体架构 / 总蓝图 / 总规划 / 专项设计 / 阶段验收 / 任务卡"，历史由 Git 承接；这些内容不再作为现行规则被 AI 加载。

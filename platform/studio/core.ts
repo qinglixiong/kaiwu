@@ -2,10 +2,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { listProductProfiles } from '../tools/create-product.ts';
+import { installPlatformPorts } from '../../tooling/workspace/manager/adapters/platform.ts';
 import { createManagedProject } from '../../tooling/workspace/manager/project.ts';
 import { loadProjectManifest } from '../public/contracts/project-model/src/index.ts';
 import type { ProjectManifest } from '../public/contracts/project-model/types/index.ts';
 import { loadWorkspace } from '../../tooling/workspace/manager/workspace.ts';
+
+installPlatformPorts();
 
 export const STUDIO_CONTEXT_SCHEMA = 'kaiwu.project-context/1';
 export const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;

@@ -2,9 +2,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { installPlatformPorts } from '../../tooling/workspace/manager/adapters/platform.ts';
 import { findWorkspaceRoot, getWorkspaceStatus } from '../../tooling/workspace/manager/workspace.ts';
 import { listProductProfiles } from '../tools/create-product.ts';
 import { loadStudioProjects } from '../studio/core.ts';
+
+installPlatformPorts();
 import type {
   AppCatalogEntry,
   AppContext,

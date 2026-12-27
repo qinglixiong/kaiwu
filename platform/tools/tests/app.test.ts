@@ -9,7 +9,10 @@ import { loadAppContext } from '../../app/context.ts';
 import { appRegistry, bottomStatus, defaultRouteId, railNavItems, renderOverlay, renderRoute } from '../../app/registry.ts';
 import { createAppServer } from '../../app/server.ts';
 import { approveStudioEntries, createStudioProject, planStudioContext } from '../../studio/core.ts';
+import { installPlatformPorts } from '../../../tooling/workspace/manager/adapters/platform.ts';
 import { initializeWorkspace } from '../../../tooling/workspace/manager/workspace.ts';
+
+installPlatformPorts();
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, '../../..');
