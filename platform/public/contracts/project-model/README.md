@@ -23,7 +23,7 @@ Authoritative S03 Project and Workspace engineering declarations. This package d
 | 注册表 `deprecated` | 仍按该版本校验 | `SCHEMA_VERSION_DEPRECATED`（warning，带 `replacement` 与 `migrateTo`） |
 | 注册表 `removed` 或不在表内 | 拒绝，告出支持清单 | `SCHEMA_VERSION_UNSUPPORTED`（error，message 同时给「收到什么」与「支持哪些」） |
 
-新增一个版本 = 在 `schemas/versions.json` 与 `PROJECT_SCHEMA_VERSIONS` 各加一条（测试锁二者一致）+ 放 schema 文件；**协商逻辑不改**。
+新增一个版本 = **只改 `schemas/versions.json`**（`PROJECT_SCHEMA_VERSIONS` 直接由该文件反序列化，不存在第二份人工副本）+ 放 schema 文件 + 在 `validate.ts` 的 `SCHEMAS_BY_FILE` 里加一行静态 import（否则打包器不会把该文件带进产物，取校验器时会显式报「未随包提供」）。协商与分派逻辑都不改。
 
 ## Rules
 

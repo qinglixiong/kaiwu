@@ -4,18 +4,43 @@ import type { AnySchema, ErrorObject, ValidateFunction } from 'ajv';
 import type { Diagnostic, Result } from '../../../shared/types/index.js';
 import type { ProjectManifest } from '../../types/index.js';
 import { createContractAjv } from '../../../shared/src/ajv.ts';
-import { negotiateProjectSchema } from './schema-versions.ts';
+import { PROJECT_SCHEMA_VERSIONS, negotiateProjectSchema } from './schema-versions.ts';
+import type { ProjectSchemaVersionEntry } from './schema-versions.ts';
 
-const ajv = createContractAjv();
-ajv.addSchema(commonSchemaJson as AnySchema);
-ajv.addSchema(projectSchemaJson as AnySchema);
-function requireProjectValidator(): ValidateFunction {
-  const validator = ajv.getSchema('urn:kaiwu:schema:project:1');
-  if (validator === undefined) throw new Error('Project Model schema registration failed.');
+/**
+ * 注册表登记的 schemaFile → 随包携带的 schema 原文。
+ * 新增版本时在此追加一行静态 import（打包器才能把文件带进产物）；
+ * 若是注册表登记了但这里没有，说明资源没随包分发 —— 直接报出来，不要静默回退。
+ */
+const SCHEMAS_BY_FILE: ReadonlyMap<string, AnySchema> = new Map<string, AnySchema>([
+  ['project.schema.json', projectSchemaJson as AnySchema],
+]);
+
+const validatorCache = new Map<string, ValidateFunction>();
+
+/** 按 schemaFile 取（并缓存）对应版本的校验器：不同版本各用自己那份 Schema。 */
+export function validatorForProjectSchema(schemaFile: string): ValidateFunction {
+  const cached = validatorCache.get(schemaFile);
+  if (cached !== undefined) return cached;
+  const schema = SCHEMAS_BY_FILE.get(schemaFile);
+  if (schema === undefined) {
+    throw new Error(`注册表登记的 Schema 未随包提供：${schemaFile}`);
+  }
+  const ajv = createContractAjv();
+  ajv.addSchema(commonSchemaJson as AnySchema);
+  ajv.addSchema(schema);
+  const schemaId = (schema as { $id?: string }).$id;
+  const validator = schemaId === undefined ? undefined : ajv.getSchema(schemaId);
+  if (validator === undefined) throw new Error(`Project Model schema 注册失败：${schemaFile}`);
+  validatorCache.set(schemaFile, validator);
   return validator;
 }
 
-const validate = requireProjectValidator();
+function currentEntry(): ProjectSchemaVersionEntry {
+  const entry = PROJECT_SCHEMA_VERSIONS.find((item) => item.status === 'current');
+  if (entry === undefined) throw new Error('Project Model 注册表缺少 current 版本。');
+  return entry;
+}
 
 function compareText(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
@@ -62,6 +87,8 @@ export function validateProjectManifest(value: unknown): Result<ProjectManifest>
     return { ok: false, diagnostics: [negotiation.diagnostic] };
   }
   const versionWarnings: Diagnostic[] = negotiation.kind === 'deprecated' ? [negotiation.diagnostic] : [];
+  const entry = negotiation.kind === 'current' || negotiation.kind === 'deprecated' ? negotiation.entry : currentEntry();
+  const validate = validatorForProjectSchema(entry.schemaFile);
 
   if (validate(value)) {
     return { ok: true, value: value as ProjectManifest, diagnostics: versionWarnings };

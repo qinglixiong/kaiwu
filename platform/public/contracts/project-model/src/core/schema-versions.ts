@@ -1,5 +1,6 @@
 // Project Manifest 的 schema 版本协商：不认识版本要明确说"版本不认识"，而不是报"字段写错"。
-// 注册表是唯一事实源（schemas/versions.json 为其机器可读镜像，由测试锁一致）。
+// 唯一事实源是 schemas/versions.json：本模块直接消费该文件，不另存一份人工维护的副本。
+import versionsJson from '../../schemas/versions.json' with { type: 'json' };
 import type { Diagnostic } from '../../../shared/types/index.js';
 
 export type ProjectSchemaStatus = 'current' | 'deprecated' | 'removed';
@@ -18,19 +19,18 @@ export interface ProjectSchemaVersionEntry {
   readonly migrateTo?: string;
 }
 
-export const PROJECT_SCHEMA_VERSIONS: readonly ProjectSchemaVersionEntry[] = [
-  {
-    id: 'kaiwu.project/1',
-    status: 'current',
-    schemaFile: 'project.schema.json',
-    since: '2026-12-27',
-  },
-];
+interface VersionsFile {
+  readonly manifests: readonly ProjectSchemaVersionEntry[];
+}
+
+/** 注册表条目直接来自 schemas/versions.json —— 新增版本只改 JSON，不改代码。 */
+export const PROJECT_SCHEMA_VERSIONS: readonly ProjectSchemaVersionEntry[] =
+  (versionsJson as unknown as VersionsFile).manifests;
 
 export const CURRENT_PROJECT_SCHEMA = 'kaiwu.project/1';
 
-export function supportedProjectSchemas(): readonly string[] {
-  return PROJECT_SCHEMA_VERSIONS.filter((entry) => entry.status !== 'removed').map((entry) => entry.id);
+export function supportedProjectSchemas(entries: readonly ProjectSchemaVersionEntry[] = PROJECT_SCHEMA_VERSIONS): readonly string[] {
+  return entries.filter((entry) => entry.status !== 'removed').map((entry) => entry.id);
 }
 
 export type SchemaNegotiation =
@@ -45,10 +45,13 @@ export type SchemaNegotiation =
  * unsupported 的 message 必须同时给出「收到了什么」和「本工具支持什么」，
  * 否则使用者无法区分「版本太新」和「字段写错」。
  */
-export function negotiateProjectSchema(declared: unknown): SchemaNegotiation {
+export function negotiateProjectSchema(
+  declared: unknown,
+  entries: readonly ProjectSchemaVersionEntry[] = PROJECT_SCHEMA_VERSIONS,
+): SchemaNegotiation {
   if (declared === undefined || declared === null) return { kind: 'undeclared' };
   const value = String(declared);
-  const entry = PROJECT_SCHEMA_VERSIONS.find((item) => item.id === value);
+  const entry = entries.find((item) => item.id === value);
   if (entry === undefined) {
     return {
       kind: 'unsupported',
@@ -57,7 +60,7 @@ export function negotiateProjectSchema(declared: unknown): SchemaNegotiation {
         code: 'SCHEMA_VERSION_UNSUPPORTED',
         severity: 'error',
         pointer: '/schema',
-        message: `不支持的项目契约版本 ${value}；本工具支持的版本：${supportedProjectSchemas().join('、')}。`,
+        message: `不支持的项目契约版本 ${value}；本工具支持的版本：${supportedProjectSchemas(entries).join('、')}。`,
         remediation: `把 schema 改为 ${CURRENT_PROJECT_SCHEMA}，或改用支持 ${value} 的平台工具版本。`,
       },
     };
