@@ -346,7 +346,7 @@
     },
     {
       "asset": "base-primitives",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "source": "platform/frontend/primitives/base-primitives",
       "sourceExists": true,
       "legacySource": false,
@@ -373,7 +373,7 @@
     },
     {
       "asset": "cockpit-theme",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "source": "platform/frontend/themes/cockpit-theme",
       "sourceExists": true,
       "legacySource": false,

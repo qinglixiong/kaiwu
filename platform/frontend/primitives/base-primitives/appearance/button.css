@@ -13,6 +13,9 @@
   white-space: nowrap;
   text-decoration: none;
   cursor: pointer;
+  /* 去掉 UA 默认按钮外观：不重置的话暗色主题下会露出白色 buttonface */
+  appearance: none;
+  background: transparent;
   transition:
     background-color var(--kw-s-motion-duration-fast) var(--kw-s-motion-ease-out),
     border-color var(--kw-s-motion-duration-fast) var(--kw-s-motion-ease-out),

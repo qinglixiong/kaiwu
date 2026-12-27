@@ -64,7 +64,6 @@
   --kw-s-shadow-1: var(--kw-c-shell-elevation-1);
   --kw-s-shadow-2: var(--kw-c-shell-elevation-2);
   --kw-s-shadow-3: var(--kw-c-shell-elevation-3);
-  --kw-s-color-focus-ring: var(--kw-s-color-focus-ring);
 
   /* 毛玻璃：浮层走半透明面（受 texture 开关与系统偏好回退） */
   --kw-s-color-surface-popover: var(--kw-s-effect-glass-popover);
