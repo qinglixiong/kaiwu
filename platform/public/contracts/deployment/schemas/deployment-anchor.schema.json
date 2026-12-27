@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:kaiwu:schema:deployment-anchor:1",
+  "title": "Kaiwu Deployment Chain Anchor",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "anchorId",
+    "anchorType",
+    "locator",
+    "anchoredSeq",
+    "anchoredHeadDigest",
+    "anchoredAt",
+    "recordedBy"
+  ],
+  "properties": {
+    "anchorId": {
+      "type": "string",
+      "pattern": "^anc_[A-Za-z0-9][A-Za-z0-9_-]*$"
+    },
+    "anchorType": {
+      "enum": [
+        "git-evidence-pr",
+        "ci-attestation",
+        "host-tag",
+        "external"
+      ]
+    },
+    "locator": {
+      "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+    },
+    "anchoredSeq": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "anchoredHeadDigest": {
+      "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/sha256Digest"
+    },
+    "anchoredAt": {
+      "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/timestamp"
+    },
+    "recordedBy": {
+      "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+    }
+  }
+}

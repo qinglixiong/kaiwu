@@ -1,0 +1,46 @@
+{
+  "schema": "kaiwu.deploy-adapter/1",
+  "adapterId": "cloud-adapter",
+  "version": "1.0.0",
+  "hostKind": "container-host",
+  "hostCapabilityProfile": {
+    "path": "profiles/staging.json",
+    "schema": "kaiwu.host-capability/1"
+  },
+  "acceptsArtifactKinds": [
+    "bundle"
+  ],
+  "automation": [
+    "deploy",
+    "cleanup"
+  ],
+  "permissionCatalog": [
+    {
+      "id": "write",
+      "destructive": false,
+      "scope": "deployment"
+    },
+    {
+      "id": "read",
+      "destructive": false,
+      "scope": "deployment"
+    },
+    {
+      "id": "delete",
+      "destructive": true,
+      "scope": "resource"
+    }
+  ],
+  "credentialRequirements": [
+    {
+      "name": "api-token",
+      "forPermissions": [
+        "write",
+        "read",
+        "delete"
+      ]
+    }
+  ],
+  "supportsDryRun": true,
+  "supportsCancel": true
+}

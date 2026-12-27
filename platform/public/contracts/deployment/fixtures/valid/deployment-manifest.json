@@ -1,0 +1,33 @@
+{
+  "schema": "kaiwu.deployment-manifest/1",
+  "deploymentManifestId": "dman_1",
+  "compiledAt": "2026-12-27T10:00:00.000Z",
+  "compilerVersion": "1.0.0",
+  "kind": "deploy",
+  "release": {
+    "releaseId": "rel_1",
+    "releaseManifestDigest": "sha256:707a400adad19b9fba18e0645815bf9e8516e3b12823789b387b033e211bbe1e"
+  },
+  "target": {
+    "targetRef": {
+      "refId": "ref-1",
+      "profileRefId": "profile-1",
+      "targetId": "target-a",
+      "targetVersion": "1.0.0"
+    },
+    "executionTargetId": "exec-1"
+  },
+  "environment": "staging",
+  "envConfigDigest": "sha256:4e44c66cfa1cd90c6add03fab51a5d6830b530c2cd2feb59a703a9f473a22635",
+  "sizing": {
+    "replicas": 1
+  },
+  "pools": [],
+  "adapter": {
+    "assetId": "cloud-adapter",
+    "version": "1.0.0",
+    "hostCapabilityProfileDigest": "sha256:a02ccb4acbe8323be9e26ffabbbb49309e048a2daccf3334404970579fbda195"
+  },
+  "secretRefs": [],
+  "deploymentManifestDigest": "sha256:a1cf64acf09febcf3317b72a950a94e9144250654ac1b77c44e0c257322544de"
+}

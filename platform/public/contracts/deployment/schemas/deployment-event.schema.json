@@ -1,0 +1,1006 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:kaiwu:schema:deployment-event:1",
+  "title": "Kaiwu Deployment Event",
+  "description": "Append-only deployment record event. Envelope plus state-dependent rules are enforced by src/state-machine.ts; this schema freezes the structural shape of each event type and its data.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "seq",
+    "type",
+    "at",
+    "actor",
+    "data",
+    "prevEventDigest",
+    "eventDigest"
+  ],
+  "properties": {
+    "seq": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "type": {
+      "enum": [
+        "requested",
+        "validation-failed",
+        "authorization-bound",
+        "authorization-invalid",
+        "started",
+        "host-accepted",
+        "cancel-requested",
+        "cancelled",
+        "cancel-failed",
+        "step-started",
+        "step-succeeded",
+        "step-failed",
+        "remote-succeeded",
+        "remote-failed",
+        "in-doubt",
+        "reconciled",
+        "cleanup-succeeded",
+        "cleanup-failed",
+        "late-evidence-arrived",
+        "reconciliation-evaluated",
+        "reconciliation-decided",
+        "evidence-rejected",
+        "anchor-recorded",
+        "note"
+      ]
+    },
+    "at": {
+      "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/timestamp"
+    },
+    "actor": {
+      "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/actor"
+    },
+    "data": {
+      "type": "object"
+    },
+    "prevEventDigest": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/sha256Digest"
+        }
+      ]
+    },
+    "eventDigest": {
+      "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/sha256Digest"
+    }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "type": {
+          "const": "requested"
+        },
+        "data": {
+          "$ref": "urn:kaiwu:schema:deployment-event:1#/$defs/requestedData"
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "validation-failed"
+        },
+        "data": {
+          "$ref": "urn:kaiwu:schema:deployment-event:1#/$defs/validationFailedData"
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "authorization-bound"
+        },
+        "data": {
+          "$ref": "urn:kaiwu:schema:deployment-event:1#/$defs/authorizationBoundData"
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "authorization-invalid"
+        },
+        "data": {
+          "$ref": "urn:kaiwu:schema:deployment-event:1#/$defs/authorizationInvalidData"
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "started"
+        },
+        "data": {
+          "$ref": "urn:kaiwu:schema:deployment-event:1#/$defs/startedData"
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "host-accepted"
+        },
+        "data": {
+          "$ref": "urn:kaiwu:schema:deployment-event:1#/$defs/hostAcceptedData"
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "cancel-requested"
+        },
+        "data": {
+          "$ref": "urn:kaiwu:schema:deployment-event:1#/$defs/cancelData"
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "cancelled"
+        },
+        "data": {
+          "$ref": "urn:kaiwu:schema:deployment-event:1#/$defs/cancelData"
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "cancel-failed"
+        },
+        "data": {
+          "$ref": "urn:kaiwu:schema:deployment-event:1#/$defs/cancelData"
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "step-started"
+        },
+        "data": {
+          "$ref": "urn:kaiwu:schema:deployment-event:1#/$defs/stepData"
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "step-succeeded"
+        },
+        "data": {
+          "$ref": "urn:kaiwu:schema:deployment-event:1#/$defs/stepData"
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "step-failed"
+        },
+        "data": {
+          "$ref": "urn:kaiwu:schema:deployment-event:1#/$defs/stepData"
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "remote-succeeded"
+        },
+        "data": {
+          "$ref": "urn:kaiwu:schema:deployment-event:1#/$defs/remoteSucceededData"
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "remote-failed"
+        },
+        "data": {
+          "$ref": "urn:kaiwu:schema:deployment-event:1#/$defs/remoteFailedData"
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "in-doubt"
+        },
+        "data": {
+          "$ref": "urn:kaiwu:schema:deployment-event:1#/$defs/inDoubtData"
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "reconciled"
+        },
+        "data": {
+          "$ref": "urn:kaiwu:schema:deployment-event:1#/$defs/reconciledData"
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "cleanup-succeeded"
+        },
+        "data": {
+          "$ref": "urn:kaiwu:schema:deployment-event:1#/$defs/cleanupSucceededData"
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "cleanup-failed"
+        },
+        "data": {
+          "$ref": "urn:kaiwu:schema:deployment-event:1#/$defs/cleanupFailedData"
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "late-evidence-arrived"
+        },
+        "data": {
+          "$ref": "urn:kaiwu:schema:deployment-event:1#/$defs/lateEvidenceData"
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "reconciliation-evaluated"
+        },
+        "data": {
+          "$ref": "urn:kaiwu:schema:deployment-event:1#/$defs/reconciliationEvaluatedData"
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "reconciliation-decided"
+        },
+        "data": {
+          "$ref": "urn:kaiwu:schema:deployment-event:1#/$defs/reconciliationDecidedData"
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "evidence-rejected"
+        },
+        "data": {
+          "$ref": "urn:kaiwu:schema:deployment-event:1#/$defs/evidenceRejectedData"
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "anchor-recorded"
+        },
+        "data": {
+          "$ref": "urn:kaiwu:schema:deployment-event:1#/$defs/anchorRecordedData"
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "note"
+        },
+        "data": {
+          "$ref": "urn:kaiwu:schema:deployment-event:1#/$defs/noteData"
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "requestedData": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "idempotencyKey": {
+              "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+            },
+            "deploymentId": {
+              "type": "string",
+              "pattern": "^dep_[A-Za-z0-9][A-Za-z0-9_-]*$"
+            },
+            "target": {
+              "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/deploymentTarget"
+            },
+            "environment": {
+              "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+            },
+            "adapter": {
+              "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/adapterRef"
+            },
+            "requestedBy": {
+              "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/actor"
+            },
+            "previousDeploymentOf": {
+              "type": "string",
+              "pattern": "^dep_[A-Za-z0-9][A-Za-z0-9_-]*$"
+            },
+            "kind": {
+              "const": "deploy"
+            },
+            "releaseId": {
+              "type": "string",
+              "pattern": "^rel_[A-Za-z0-9][A-Za-z0-9_-]*$"
+            },
+            "releaseManifestDigest": {
+              "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/sha256Digest"
+            },
+            "deploymentManifestDigest": {
+              "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/sha256Digest"
+            },
+            "manifest": {
+              "$ref": "urn:kaiwu:schema:deployment-manifest:1"
+            }
+          },
+          "required": [
+            "idempotencyKey",
+            "kind",
+            "deploymentId",
+            "target",
+            "environment",
+            "adapter",
+            "requestedBy",
+            "releaseId",
+            "releaseManifestDigest",
+            "deploymentManifestDigest",
+            "manifest"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "idempotencyKey": {
+              "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+            },
+            "deploymentId": {
+              "type": "string",
+              "pattern": "^dep_[A-Za-z0-9][A-Za-z0-9_-]*$"
+            },
+            "target": {
+              "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/deploymentTarget"
+            },
+            "environment": {
+              "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+            },
+            "adapter": {
+              "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/adapterRef"
+            },
+            "requestedBy": {
+              "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/actor"
+            },
+            "previousDeploymentOf": {
+              "type": "string",
+              "pattern": "^dep_[A-Za-z0-9][A-Za-z0-9_-]*$"
+            },
+            "kind": {
+              "const": "rollback"
+            },
+            "releaseId": {
+              "type": "string",
+              "pattern": "^rel_[A-Za-z0-9][A-Za-z0-9_-]*$"
+            },
+            "releaseManifestDigest": {
+              "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/sha256Digest"
+            },
+            "deploymentManifestDigest": {
+              "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/sha256Digest"
+            },
+            "manifest": {
+              "$ref": "urn:kaiwu:schema:deployment-manifest:1"
+            },
+            "rollbackOf": {
+              "type": "string",
+              "pattern": "^dep_[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          },
+          "required": [
+            "idempotencyKey",
+            "kind",
+            "deploymentId",
+            "target",
+            "environment",
+            "adapter",
+            "requestedBy",
+            "releaseId",
+            "releaseManifestDigest",
+            "deploymentManifestDigest",
+            "manifest",
+            "rollbackOf"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "idempotencyKey": {
+              "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+            },
+            "deploymentId": {
+              "type": "string",
+              "pattern": "^dep_[A-Za-z0-9][A-Za-z0-9_-]*$"
+            },
+            "target": {
+              "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/deploymentTarget"
+            },
+            "environment": {
+              "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+            },
+            "adapter": {
+              "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/adapterRef"
+            },
+            "requestedBy": {
+              "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/actor"
+            },
+            "previousDeploymentOf": {
+              "type": "string",
+              "pattern": "^dep_[A-Za-z0-9][A-Za-z0-9_-]*$"
+            },
+            "kind": {
+              "const": "cleanup"
+            },
+            "cleanupOf": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "deploymentId": {
+                  "type": "string",
+                  "pattern": "^dep_[A-Za-z0-9][A-Za-z0-9_-]*$"
+                },
+                "terminalEventDigest": {
+                  "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/sha256Digest"
+                },
+                "deploymentManifestDigest": {
+                  "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/sha256Digest"
+                }
+              },
+              "required": [
+                "deploymentId",
+                "terminalEventDigest",
+                "deploymentManifestDigest"
+              ]
+            },
+            "cleanupPlanDigest": {
+              "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/sha256Digest"
+            },
+            "cleanupPlan": {
+              "$ref": "urn:kaiwu:schema:cleanup-plan:1"
+            }
+          },
+          "required": [
+            "idempotencyKey",
+            "kind",
+            "deploymentId",
+            "target",
+            "environment",
+            "adapter",
+            "requestedBy",
+            "cleanupOf",
+            "cleanupPlanDigest",
+            "cleanupPlan"
+          ]
+        }
+      ]
+    },
+    "validationFailedData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+        },
+        "message": {
+          "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ]
+    },
+    "authorizationBoundData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "authorizationId": {
+          "type": "string",
+          "pattern": "^authz_[A-Za-z0-9][A-Za-z0-9_-]*$"
+        },
+        "bindingDigest": {
+          "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/sha256Digest"
+        },
+        "stepPlanDigest": {
+          "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/sha256Digest"
+        },
+        "cleanupPlanDigest": {
+          "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/sha256Digest"
+        }
+      },
+      "required": [
+        "authorizationId",
+        "bindingDigest",
+        "stepPlanDigest"
+      ]
+    },
+    "authorizationInvalidData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "reason": {
+          "enum": [
+            "expired",
+            "revoked",
+            "binding-mismatch",
+            "scope-mismatch"
+          ]
+        }
+      },
+      "required": [
+        "reason"
+      ]
+    },
+    "startedData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "startedAt": {
+          "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/timestamp"
+        },
+        "writeAheadRef": {
+          "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+        }
+      },
+      "required": [
+        "startedAt",
+        "writeAheadRef"
+      ]
+    },
+    "hostAcceptedData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "externalId": {
+          "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+        },
+        "createdResourceIds": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/resourceRef"
+          }
+        }
+      },
+      "required": [
+        "externalId",
+        "createdResourceIds"
+      ]
+    },
+    "cancelData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "reason": {
+          "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+        },
+        "confirmedByHost": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "reason",
+        "confirmedByHost"
+      ]
+    },
+    "stepData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "stepId": {
+          "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+        },
+        "op": {
+          "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+        },
+        "durationMs": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "stepId",
+        "op"
+      ]
+    },
+    "remoteSucceededData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "evidenceId": {
+          "type": "string",
+          "pattern": "^ev_[A-Za-z0-9][A-Za-z0-9_-]*$"
+        },
+        "endpoints": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+          }
+        },
+        "resourceIds": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+          }
+        },
+        "observedDuringCancel": {
+          "const": true
+        }
+      },
+      "required": [
+        "evidenceId",
+        "endpoints",
+        "resourceIds"
+      ]
+    },
+    "remoteFailedData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+        },
+        "message": {
+          "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+        },
+        "createdResourceIds": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/resourceRef"
+          }
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "createdResourceIds"
+      ]
+    },
+    "inDoubtData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cause": {
+          "enum": [
+            "timeout",
+            "lost-contact",
+            "record-write-failed"
+          ]
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "cause"
+      ]
+    },
+    "reconciledData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "enum": [
+            "host-query",
+            "ci-evidence",
+            "idempotency-lookup"
+          ]
+        },
+        "observedOutcome": {
+          "enum": [
+            "succeeded",
+            "failed",
+            "cleaned"
+          ]
+        },
+        "evidenceId": {
+          "type": "string",
+          "pattern": "^ev_[A-Za-z0-9][A-Za-z0-9_-]*$"
+        }
+      },
+      "required": [
+        "source",
+        "observedOutcome"
+      ]
+    },
+    "cleanupSucceededData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "removedIds": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+          }
+        }
+      },
+      "required": [
+        "removedIds"
+      ]
+    },
+    "cleanupFailedData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "remainingIds": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+          }
+        }
+      },
+      "required": [
+        "remainingIds"
+      ]
+    },
+    "lateEvidenceData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "evidenceId": {
+          "type": "string",
+          "pattern": "^ev_[A-Za-z0-9][A-Za-z0-9_-]*$"
+        },
+        "evidenceKind": {
+          "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+        },
+        "source": {
+          "enum": [
+            "host-query",
+            "ci-evidence",
+            "manual",
+            "platform"
+          ]
+        },
+        "observedOutcome": {
+          "enum": [
+            "succeeded",
+            "failed",
+            "partial"
+          ]
+        },
+        "observedAt": {
+          "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/timestamp"
+        },
+        "evidenceDigest": {
+          "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/sha256Digest"
+        },
+        "claimedForSeq": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "evidenceId",
+        "evidenceKind",
+        "source",
+        "observedOutcome",
+        "observedAt",
+        "evidenceDigest"
+      ]
+    },
+    "reconciliationEvaluatedData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "observedReality": {
+          "enum": [
+            "matches-terminal",
+            "contradicts-terminal",
+            "partial-resources",
+            "unknown"
+          ]
+        },
+        "discrepancy": {
+          "enum": [
+            "none",
+            "TERMINAL_FAILED_BUT_REMOTE_SUCCEEDED",
+            "TERMINAL_SUCCEEDED_BUT_REMOTE_GONE",
+            "TERMINAL_CANCELLED_BUT_REMOTE_SUCCEEDED",
+            "ORPHAN_RESOURCES"
+          ]
+        },
+        "requiredAction": {
+          "enum": [
+            "no-action",
+            "adopt",
+            "remediate",
+            "dismiss",
+            "close"
+          ]
+        }
+      },
+      "required": [
+        "observedReality",
+        "discrepancy",
+        "requiredAction"
+      ]
+    },
+    "reconciliationDecidedData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "decision": {
+          "enum": [
+            "no-action",
+            "adopted",
+            "remediated",
+            "dismissed"
+          ]
+        },
+        "reason": {
+          "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+        },
+        "actor": {
+          "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/actor"
+        },
+        "approvedBy": {
+          "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+        },
+        "followUpDeploymentId": {
+          "type": "string",
+          "pattern": "^dep_[A-Za-z0-9][A-Za-z0-9_-]*$"
+        },
+        "followUp": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "deploymentId": {
+                "type": "string",
+                "pattern": "^dep_[A-Za-z0-9][A-Za-z0-9_-]*$"
+              },
+              "kind": {
+                "enum": [
+                  "cleanup",
+                  "rollback",
+                  "deploy"
+                ]
+              }
+            },
+            "required": [
+              "deploymentId",
+              "kind"
+            ]
+          }
+        }
+      },
+      "required": [
+        "decision",
+        "reason",
+        "actor"
+      ]
+    },
+    "evidenceRejectedData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "evidenceId": {
+          "type": "string",
+          "pattern": "^ev_[A-Za-z0-9][A-Za-z0-9_-]*$"
+        },
+        "source": {
+          "enum": [
+            "host-query",
+            "ci-evidence",
+            "manual",
+            "platform"
+          ]
+        },
+        "reason": {
+          "enum": [
+            "digest-mismatch",
+            "source-unverifiable"
+          ]
+        },
+        "observedDigest": {
+          "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/sha256Digest"
+        },
+        "claimedForSeq": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "evidenceId",
+        "source",
+        "reason"
+      ]
+    },
+    "anchorRecordedData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "anchorId": {
+          "type": "string",
+          "pattern": "^anc_[A-Za-z0-9][A-Za-z0-9_-]*$"
+        },
+        "anchorType": {
+          "enum": [
+            "git-evidence-pr",
+            "ci-attestation",
+            "host-tag",
+            "external"
+          ]
+        },
+        "locator": {
+          "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+        },
+        "anchoredSeq": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "anchoredHeadDigest": {
+          "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/sha256Digest"
+        },
+        "anchoredAt": {
+          "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/timestamp"
+        },
+        "recordedBy": {
+          "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+        }
+      },
+      "required": [
+        "anchorId",
+        "anchorType",
+        "locator",
+        "anchoredSeq",
+        "anchoredHeadDigest",
+        "anchoredAt",
+        "recordedBy"
+      ]
+    },
+    "noteData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+        },
+        "author": {
+          "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+        }
+      },
+      "required": [
+        "text",
+        "author"
+      ]
+    }
+  }
+}

@@ -227,6 +227,16 @@
       "side": "public",
       "contractSurface": true,
       "removable": true
+    },
+    {
+      "asset": "deployment",
+      "version": "0.1.0",
+      "semver": "0.1.0",
+      "date": "2026-12-27",
+      "source": "platform/public/contracts/deployment",
+      "side": "public",
+      "contractSurface": true,
+      "removable": true
     }
   ]
 }

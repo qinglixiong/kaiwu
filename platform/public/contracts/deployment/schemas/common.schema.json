@@ -1,0 +1,191 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:kaiwu:schema:deployment-common:1",
+  "title": "Kaiwu Deployment Contract Common Definitions",
+  "$defs": {
+    "sha256Digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "nonEmptyString": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "actor": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "human",
+            "agent",
+            "service"
+          ]
+        },
+        "id": {
+          "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+        }
+      },
+      "required": [
+        "kind",
+        "id"
+      ]
+    },
+    "targetReference": {
+      "$ref": "urn:kaiwu:schema:project-model-common:1#/$defs/targetReference"
+    },
+    "deploymentTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "targetRef": {
+          "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/targetReference"
+        },
+        "executionTargetId": {
+          "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+        },
+        "region": {
+          "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+        }
+      },
+      "required": [
+        "targetRef",
+        "executionTargetId"
+      ]
+    },
+    "adapterRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "assetId": {
+          "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
+        }
+      },
+      "required": [
+        "assetId",
+        "version"
+      ]
+    },
+    "resourceDemand": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+        },
+        "necessity": {
+          "enum": [
+            "required",
+            "optional"
+          ]
+        },
+        "amount": {
+          "type": "number",
+          "minimum": 0
+        },
+        "unit": {
+          "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+        },
+        "mode": {
+          "enum": [
+            "per-invocation",
+            "sustained",
+            "peak",
+            "burst"
+          ]
+        },
+        "subject": {
+          "anyOf": [
+            {
+              "enum": [
+                "invocation",
+                "instance",
+                "deployment"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "sharedPool": {
+                  "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+                }
+              },
+              "required": [
+                "sharedPool"
+              ]
+            }
+          ]
+        },
+        "relation": {
+          "enum": [
+            "serial",
+            "parallel"
+          ]
+        },
+        "scope": {
+          "enum": [
+            "per-instance",
+            "per-deployment"
+          ]
+        }
+      },
+      "required": [
+        "key",
+        "necessity",
+        "amount",
+        "unit",
+        "mode",
+        "subject",
+        "scope"
+      ]
+    },
+    "resourceRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "resourceId": {
+          "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+        },
+        "deploymentId": {
+          "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+        },
+        "kind": {
+          "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+        }
+      },
+      "required": [
+        "resourceId",
+        "deploymentId"
+      ]
+    },
+    "stepRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "stepId": {
+          "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+        },
+        "op": {
+          "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+        },
+        "resourceId": {
+          "$ref": "urn:kaiwu:schema:deployment-common:1#/$defs/nonEmptyString"
+        }
+      },
+      "required": [
+        "stepId",
+        "op"
+      ]
+    }
+  }
+}

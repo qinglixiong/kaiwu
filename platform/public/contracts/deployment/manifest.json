@@ -1,0 +1,31 @@
+{
+  "schema": "kaiwu.capability-manifest/1",
+  "capability": "deployment",
+  "bucket": "public",
+  "kind": "contracts",
+  "side": "public",
+  "version": "0.1.0",
+  "contractSurface": "contract.d.ts",
+  "publicSurface": [
+    "kaiwu.release-manifest/1",
+    "kaiwu.deployment-manifest/1",
+    "kaiwu.cleanup-plan/1",
+    "kaiwu.deployment-authorization/1",
+    "kaiwu.deploy-adapter/1",
+    "kaiwu.deployment-event/1",
+    "kaiwu.deployment-record/1",
+    "kaiwu.deployment-reconciliation/1",
+    "kaiwu.deployment-anchor/1",
+    "computeReleaseManifestDigest / computeDeploymentManifestDigest / computeCleanupPlanDigest / computeBindingDigest / computeStepPlanDigest / computeEventDigest",
+    "validateReleaseManifest / validateDeploymentManifest / validateCleanupPlan / validateDeploymentAuthorization / validateDeployAdapterDescriptor",
+    "authorizeDeploymentRequest / validateRollbackTarget / checkStepAuthorization",
+    "verifyDeploymentChain / projectDeployment / appendDeploymentEvent",
+    "schemas/versions.json"
+  ],
+  "dependencies": [],
+  "thirdPartyDependencies": [
+    "ajv@8.17.1",
+    "ajv-formats@3.0.1",
+    "json-schema-to-ts@3.1.1"
+  ]
+}

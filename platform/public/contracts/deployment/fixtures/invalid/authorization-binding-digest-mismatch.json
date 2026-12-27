@@ -1,0 +1,61 @@
+{
+  "schema": "kaiwu.deployment-authorization/1",
+  "authorizationId": "authz_deploy_1",
+  "approval": {
+    "schema": "kaiwu.authorization-record/1",
+    "authorizationId": "authz_deploy_1",
+    "action": "production-deploy",
+    "actor": {
+      "kind": "human",
+      "id": "approver-1"
+    },
+    "approvedBy": {
+      "id": "owner-1",
+      "displayName": "Owner"
+    },
+    "scope": {
+      "resources": [
+        "deployment"
+      ],
+      "actions": [
+        "deploy"
+      ],
+      "environment": "staging"
+    },
+    "grantedAt": "2026-12-27T10:00:00.000Z",
+    "expiresAt": "2026-12-27T12:00:00.000Z",
+    "reason": "test authorization"
+  },
+  "binding": {
+    "kind": "deploy",
+    "deploymentId": "dep_1",
+    "releaseId": "rel_1",
+    "releaseManifestDigest": "sha256:707a400adad19b9fba18e0645815bf9e8516e3b12823789b387b033e211bbe1e",
+    "deploymentManifestDigest": "sha256:a1cf64acf09febcf3317b72a950a94e9144250654ac1b77c44e0c257322544de",
+    "stepPlanDigest": "sha256:1e5d63cf51c76bf553f05146ee788da1c8ff63ce663f7a3b3de90f8474bbe03d",
+    "targetRef": {
+      "refId": "ref-1",
+      "profileRefId": "profile-1",
+      "targetId": "target-a",
+      "targetVersion": "1.0.0"
+    },
+    "executionTargetId": "exec-1",
+    "environment": "staging",
+    "adapter": {
+      "assetId": "cloud-adapter",
+      "version": "1.0.0"
+    },
+    "permissions": [
+      "write",
+      "read",
+      "delete"
+    ],
+    "destructiveOps": [],
+    "cleanup": {
+      "onFailure": false
+    },
+    "targetResourceScope": "created-by-this-deployment",
+    "expiresAt": "2026-12-27T12:00:00.000Z",
+    "bindingDigest": "sha256:03f1fa9af01204e356b12b47a9089acf8b3ac556a80fac049515fb3379804ef6"
+  }
+}
