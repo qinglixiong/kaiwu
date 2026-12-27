@@ -118,16 +118,19 @@ export function parseProfileLock(text: string, file: string): ProfileLock {
 /**
  * SemVer 比较（仅严格 x.y.z，无预发布段）：a 小于 b 返回 -1，相等 0，大于 1。
  * 输入必须是已通过 `SEMVER_PATTERN` 的版本；非法输入直接抛错，避免把 01.0.0 这类写法当合法版本比较。
+ *
+ * 数字段用 BigInt 比较：SemVer 的段没有 `Number.MAX_SAFE_INTEGER` 上限，
+ * 例如 9007199254740992 与 9007199254740993 在 Number 下相等，会把版本回退误判成「无变化」。
  */
 export function compareSemver(a: string, b: string): number {
   for (const value of [a, b]) {
     if (!SEMVER_PATTERN.test(value)) throw new ProfileLockError(`非法 SemVer，拒绝比较：${value}`);
   }
-  const pa = a.split('.').map(Number);
-  const pb = b.split('.').map(Number);
+  const pa = a.split('.').map((part) => BigInt(part));
+  const pb = b.split('.').map((part) => BigInt(part));
   for (let index = 0; index < 3; index += 1) {
-    const left = pa[index] ?? 0;
-    const right = pb[index] ?? 0;
+    const left = pa[index] ?? 0n;
+    const right = pb[index] ?? 0n;
     if (left !== right) return left < right ? -1 : 1;
   }
   return 0;

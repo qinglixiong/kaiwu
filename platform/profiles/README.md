@@ -32,7 +32,8 @@
 `semanticDigest`（对上述六个语义字段的确定性摘要，复用 `copy-asset.ts` 的 `computeDigest`）。
 `node platform/tools/profile-lock.ts` 默认做快照校验：Lock 与当前 Profile 不一致即失败；
 `--update` 只用于把**已经合法升版**的语义写回快照，它是记录动作，不是绕过版本升级的后门。
-版本号按严格 SemVer 校验：只接受 `x.y.z`，**不接受前导零**（`01.0.0` / `1.01.0` / `1.0.01` 全部拒绝）。
+版本号按严格 SemVer 校验：只接受 `x.y.z`，**不接受前导零**（`01.0.0` / `1.01.0` / `1.0.01` 全部拒绝）；
+三段数字按 BigInt 精确比较，不受 JS `Number` 精度（2^53）限制。
 调试或测试可用 `--root <dir>` 指向隔离仓库，避免触碰真实 Lock。
 
 ## 两点既有事实
