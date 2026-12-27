@@ -100,3 +100,46 @@ jobs:
 
       - name: 统一质量门（L1 默认）
         run: node platform/tools/check-all.ts
+
+  # 前端体验证据（S07）：真实浏览器冒烟 + 双视口 + 无障碍 + 视觉断言。
+  # 独立 job 让"证据是否真的跑了"有单独信号，不与 L1 质量门混在一起。
+  # playwright / @axe-core/playwright 只是开发依赖，不进入任何产品运行时。
+  # 固定 ubuntu-24.04：playwright 1.56 的 chromium 尚不支持 ubuntu-latest(26.04)。
+  frontend-evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+      - name: 安装开发工具链依赖
+        run: npm ci --no-audit --no-fund
+      # 不下载浏览器：GitHub 托管 runner 预装 Google Chrome，脚本第二档会用 channel:'chrome' 驱动它；
+      # 两条通道都不可用时 --require 会失败，不会静默跳过。
+      - name: 浏览器可用性自检
+        run: google-chrome --version || chromium --version || true
+      - name: 前端体验证据（11 个活动资产 × 双视口，失败即阻断）
+        run: node platform/frontend/evidence/run.ts --require
+      - name: 校验证据确实覆盖全部活动资产
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const report = JSON.parse(fs.readFileSync("platform/frontend/evidence/report.json", "utf8"));
+            const pages = fs.readdirSync("platform/frontend/evidence/.pages").filter((f) => f.endsWith(".html")).length;
+            const shots = report.assets.reduce((n, a) => n + a.viewports.filter((v) => v.screenshot).length, 0);
+            console.log(`资产 ${report.total} 个，页面 ${pages} 个，截图 ${shots} 张，已登记缺陷 ${report.knownGaps}`);
+            if (report.status !== "pass") { console.error("证据报告未通过"); process.exit(1); }
+            if (pages !== report.total || shots !== report.total * 2) { console.error("证据覆盖不完整"); process.exit(1); }
+          '
+      - name: 上传证据（报告 + 双视口截图）
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-experience-evidence
+          path: |
+            platform/frontend/evidence/report.json
+            platform/frontend/evidence/report.md
+            platform/frontend/evidence/artifacts/
+          if-no-files-found: warn
+          retention-days: 7

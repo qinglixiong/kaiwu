@@ -23,7 +23,27 @@
 | Shell / Layout | `layouts/console` | 驾驶舱五区壳体几何与状态 | 当前仅有这一套活动布局资产 |
 | Host binding | `bindings/view-bindings` | VNode 到宿主视图的绑定 | 仅承诺契约实际覆盖的宿主 |
 
-以上是仓库中可发现的资产，不代表每项都已达到 stable。当前还没有完成统一的视觉回归、真实浏览器交互、WCAG 2.2 AA、窄屏和产品级组合验收；在相应证据补齐前，AI 不得把它们宣传为已认证的生产级完整设计系统。
+以上是仓库中可发现的资产，不代表每项都已达到 stable。
+
+## 体验证据与成熟度（单一事实源）
+
+成熟度只按实测证据标注，两处事实源，不另建第三份清单：
+
+- 单资产成熟度：各资产 `manifest.json` 的 `maturity` 字段（`evidence-backed` / `evidence-backed-with-gaps`，含已登记缺陷）。
+- 实测结果：`npm run evidence` 生成的 `evidence/report.json` + `evidence/report.md`（每个资产 × 双视口 1280×800 / 390×844 的断言明细与截图）。报告是生成物，不入库；CI 的 `frontend-evidence` job 会把它与截图作为 artifact 留存 7 天。
+
+复现方式（同一份脚本，本地与 CI 共用）：
+
+```bash
+npm run evidence        # 本地：找不到浏览器时提示并跳过，退出码 0
+npm run evidence:ci     # CI：找不到浏览器或任一资产失败即退出码 1
+```
+
+脚本对每个资产做：真实浏览器加载（控制台/pageerror 零错误）、双视口横向溢出检查、资产自定义的可见性与几何断言、axe-core 无障碍扫描（wcag2a / wcag2aa / wcag21aa / wcag22aa，serious+critical 必须为 0）、双视口截图。CI 中由 `PR Checks / frontend-evidence` job 强制实跑并上传报告与截图。
+
+`evidence/baseline.json` 登记资产自身尚未修复的缺陷（每条写明资产、断言与原因）形成棘轮：已登记缺陷不阻断，但任何新增回归立即让 CI 变红；资产修好后必须删除对应条目，不得放宽断言。当前 4 项已登记缺陷：input 的 label 未关联、select 的 combobox 无可访问名称、dialog 缺少可访问标题、table 列宽手柄缺 `aria-valuenow`——这四项属资产修复，不在证据脚本内绕过。
+
+**当前仍不成立的说法**：视觉回归基线比对（逐像素 diff）、真实业务页面级组合验收、性能预算实测仍未建立；在这三类证据补齐前，AI 不得把任何资产宣传为「已认证的生产级完整设计系统」。
 
 ## 当前缺口
 
@@ -32,7 +52,7 @@
 - 活动组件以基础控件为主，尚缺经过验证的业务模式与页面区块。
 - 尚无活动页面模板 / 产品蓝图目录。
 - 尚无统一的前端资产可视化工作台，用于真实预览组件状态、主题、布局、视口和页面组合。
-- 资产清单当前未完整表达体验兼容矩阵、成熟度、视觉证据和性能预算。
+- 资产清单仍未表达体验兼容矩阵与性能预算；成熟度与视觉证据已由 `manifest.maturity` + `evidence/report.json` 承担。
 
 ## 已移除的重复套（历史在 Git）
 

@@ -59,4 +59,11 @@ describe('cockpit-tokens 契约', () => {
     const missing = [...literal].filter(([name, value]) => !value.includes('var(') && !darkNames.has(name)).map(([name]) => name);
     assert.deepEqual(missing.sort(), [], '暗色块缺少颜色语义变量覆盖');
   });
+
+  it('样式不得使用 @import（装配按序 <link>，@import 会串行阻塞且内联时断链）', () => {
+    for (const rel of COCKPIT_TOKEN_FILES) {
+      const text = fs.readFileSync(path.resolve(PKG, rel), 'utf8');
+      assert.equal(/@import/.test(text), false, `${rel} 含 @import`);
+    }
+  });
 });

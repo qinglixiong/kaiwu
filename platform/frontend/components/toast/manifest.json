@@ -21,5 +21,11 @@
     "archive/legacy-platform/design-system/A02_interaction/src/toast.mjs",
     "archive/legacy-platform/client-runtime/A03_state/src/toast-state.mjs",
     "archive/legacy-platform/design-system/A10_design_system/components/toast/default/*"
-  ]
+  ],
+  "maturity": {
+    "level": "evidence-backed",
+    "evidence": "PR Checks / frontend-evidence（npm run evidence 产出的 report.json + 双视口截图，CI 留存 7 天）",
+    "verifiedAt": "2026-12-27",
+    "coveredBy": "PR Checks / frontend-evidence（真实浏览器 + 双视口 + axe wcag2a/2aa/21aa/22aa + 截图）"
+  }
 }

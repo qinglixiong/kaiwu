@@ -16,6 +16,11 @@
   /* 去掉 UA 默认按钮外观：不重置的话暗色主题下会露出白色 buttonface */
   appearance: none;
   background: transparent;
+  /* 默认尺寸就是 md：裸 .kw-btn 也必须落在 24px 控制高度上（WCAG 2.2 目标 ≥24×24），
+     否则仅靠字号撑出 23px，紧凑尺寸更小 */
+  height: var(--kw-c-button-height-md);
+  padding: 0 var(--kw-c-button-padding-x-md);
+  font-size: var(--kw-s-font-label);
   transition:
     background-color var(--kw-s-motion-duration-fast) var(--kw-s-motion-ease-out),
     border-color var(--kw-s-motion-duration-fast) var(--kw-s-motion-ease-out),
