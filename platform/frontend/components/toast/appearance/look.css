@@ -1,16 +1,16 @@
 /* toast · 默认方案 —— 只写外观，播报与自动消失策略在 A02 */
 :where(.toast) {
-  --toast-bg: var(--color-bg-surface);
-  --toast-fg: var(--color-text-primary);
-  --toast-border: var(--color-border-hairline);
-  --toast-radius: var(--radius-surface);
-  --toast-shadow: var(--elevation-raised);
-  --toast-padding: var(--space-inset-sm);
-  --toast-gap: var(--space-inline-sm);
-  --toast-font: var(--text-body);
-  --toast-accent: var(--color-brand-bg);
-  --toast-danger: var(--color-danger-text);
-  --toast-success: var(--color-success-text);
+  --toast-bg: var(--kw-s-color-surface-panel);
+  --toast-fg: var(--kw-s-color-label-primary);
+  --toast-border: var(--kw-s-color-border-l1);
+  --toast-radius: var(--kw-s-radius-panel);
+  --toast-shadow: var(--kw-s-shadow-1);
+  --toast-padding: var(--kw-s-space-field);
+  --toast-gap: var(--kw-s-space-inline);
+  --toast-font: var(--kw-s-weight-body) var(--kw-s-font-body)/var(--kw-s-leading-body) var(--kw-s-font-family-text);
+  --toast-accent: var(--kw-s-color-brand-fill);
+  --toast-danger: var(--kw-s-color-state-danger);
+  --toast-success: var(--kw-s-color-state-success);
 }
 
 .toast {
@@ -18,8 +18,8 @@
   align-items: center;
   gap: var(--toast-gap);
   padding: var(--toast-padding);
-  border: var(--border-hairline) solid var(--toast-border);
-  border-inline-start: var(--border-strong) solid var(--toast-accent);
+  border: var(--kw-s-border-hairline) solid var(--toast-border);
+  border-inline-start: var(--kw-p-border-2) solid var(--toast-accent);
   border-radius: var(--toast-radius);
   background: var(--toast-bg);
   color: var(--toast-fg);
@@ -30,14 +30,14 @@
 .toast[data-tone="danger"] { border-inline-start-color: var(--toast-danger); }
 .toast[data-tone="success"] { border-inline-start-color: var(--toast-success); }
 .toast__text { flex: 1 1 auto; }
-.toast__close { border: 0; background: transparent; color: var(--color-text-tertiary); font: var(--text-body); cursor: pointer; }
-.toast__close:focus-visible { outline: var(--border-strong) solid var(--color-border-focus); outline-offset: var(--border-strong); }
+.toast__close { border: 0; background: transparent; color: var(--kw-s-color-label-tertiary); font: var(--kw-s-weight-body) var(--kw-s-font-body)/var(--kw-s-leading-body) var(--kw-s-font-family-text); cursor: pointer; }
+.toast__close:focus-visible { outline: var(--kw-p-border-2) solid var(--kw-s-color-border-focus); outline-offset: var(--kw-p-border-2); }
 
-.toast[data-tone="warning"] { border-inline-start-color: var(--color-warning-text); }
-.toast[data-tone="info"] { border-inline-start-color: var(--color-info-text); }
+.toast[data-tone="warning"] { border-inline-start-color: var(--kw-s-color-state-warning); }
+.toast[data-tone="info"] { border-inline-start-color: var(--kw-s-color-state-info); }
 .toast[data-tone="brand"] { border-inline-start-color: var(--toast-accent); }
-.toast__icon { display: inline-flex; align-items: center; color: var(--color-text-tertiary); }
-.toast__title { display: block; font: var(--text-body-strong); }
+.toast__icon { display: inline-flex; align-items: center; color: var(--kw-s-color-label-tertiary); }
+.toast__title { display: block; font: var(--kw-s-weight-emphasis) var(--kw-s-font-body)/var(--kw-s-leading-body) var(--kw-s-font-family-text); }
 
 .toast[hidden] { display: none; }
 .toast[data-portal="true"] { max-inline-size: 100%; pointer-events: auto; }

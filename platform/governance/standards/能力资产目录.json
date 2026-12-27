@@ -2,9 +2,9 @@
   "schema": "kaiwu.capability-catalog/2",
   "note": "由平台资产清单生成。平台不反向扫描独立产品仓库；installedIn=null / installedCopies=null 表示安装清单未采集，不代表没有安装。",
   "summary": {
-    "total": 18,
+    "total": 19,
     "bySide": {
-      "frontend": 11,
+      "frontend": 12,
       "backend": 2,
       "public": 5
     },
@@ -14,6 +14,7 @@
       "components": 6,
       "icons": 1,
       "layouts": 1,
+      "primitives": 1,
       "themes": 1,
       "tokens": 1,
       "build-presets": 1,
@@ -109,7 +110,7 @@
     },
     {
       "asset": "button",
-      "version": "0.1.1",
+      "version": "0.2.0",
       "source": "platform/frontend/components/button",
       "sourceExists": true,
       "legacySource": false,
@@ -256,7 +257,7 @@
     },
     {
       "asset": "toast",
-      "version": "0.1.1",
+      "version": "0.2.0",
       "source": "platform/frontend/components/toast",
       "sourceExists": true,
       "legacySource": false,
@@ -314,7 +315,7 @@
     },
     {
       "asset": "console",
-      "version": "0.1.2",
+      "version": "0.2.0",
       "source": "platform/frontend/layouts/console",
       "sourceExists": true,
       "legacySource": false,
@@ -325,12 +326,14 @@
       "removable": true,
       "contract": "platform/frontend/layouts/console/contract.d.ts",
       "summary": "createShellState(options): ShellState",
-      "dependencies": [],
+      "dependencies": [
+        "cockpit-tokens"
+      ],
       "publicSurface": [
         "createShellState(options): ShellState",
         "isDrawer / railWidth / gridTemplate / rightOverlayBox",
         "REGIONS / GEOMETRY / GEOMETRY_VARS / geometryValue",
-        "appearance/look.css + appearance/appearance.json"
+        "appearance/shell.css（驾驶舱五区壳体）+ appearance/appearance.json（几何契约）+ appearance/capabilities.json"
       ],
       "install": "node platform/tools/copy-asset.ts platform/frontend/layouts/console --project <项目目录>",
       "diff": "node platform/tools/copy-asset.ts --diff <项目目录> console",
@@ -342,9 +345,36 @@
       "legacyAnchor": false
     },
     {
-      "asset": "standard-theme",
-      "version": "0.1.1",
-      "source": "platform/frontend/themes/standard-theme",
+      "asset": "base-primitives",
+      "version": "0.1.0",
+      "source": "platform/frontend/primitives/base-primitives",
+      "sourceExists": true,
+      "legacySource": false,
+      "bucket": "frontend",
+      "kind": "primitives",
+      "side": "frontend",
+      "contractSurface": true,
+      "removable": true,
+      "contract": "platform/frontend/primitives/base-primitives/contract.d.ts",
+      "summary": "PRIMITIVE_FILES / primitiveCssFiles()",
+      "dependencies": [],
+      "publicSurface": [
+        "PRIMITIVE_FILES / primitiveCssFiles()",
+        "appearance/{surface.css,button.css,row.css} + contract.json"
+      ],
+      "install": "node platform/tools/copy-asset.ts platform/frontend/primitives/base-primitives --project <项目目录>",
+      "diff": "node platform/tools/copy-asset.ts --diff <项目目录> base-primitives",
+      "upgrade": "node platform/tools/copy-asset.ts --upgrade <项目目录> base-primitives",
+      "uninstall": "删除 <项目目录>/assets/base-primitives/ 并重跑项目 check.ts",
+      "dataOwnership": "安装后归项目所有；平台只保留来源、版本与 sha256 凭证",
+      "installedIn": null,
+      "sourceConsistent": true,
+      "legacyAnchor": false
+    },
+    {
+      "asset": "cockpit-theme",
+      "version": "0.1.0",
+      "source": "platform/frontend/themes/cockpit-theme",
       "sourceExists": true,
       "legacySource": false,
       "bucket": "frontend",
@@ -352,28 +382,26 @@
       "side": "frontend",
       "contractSurface": true,
       "removable": true,
-      "contract": "platform/frontend/themes/standard-theme/contract.d.ts",
-      "summary": "selectModeFiles(theme, mode): string[]",
+      "contract": "platform/frontend/themes/cockpit-theme/contract.d.ts",
+      "summary": "COCKPIT_THEME_MODES / THEME_ATTRIBUTE / themeAttributeFor(mode)",
       "dependencies": [],
       "publicSurface": [
-        "selectModeFiles(theme, mode): string[]",
-        "mergeModeTokens(theme, mode, load): TokenFile",
-        "data/theme.json + data/{palette,light,dark}/*.json",
-        "appearance/theme.schema.json"
+        "COCKPIT_THEME_MODES / THEME_ATTRIBUTE / themeAttributeFor(mode)",
+        "appearance/theme.css"
       ],
-      "install": "node platform/tools/copy-asset.ts platform/frontend/themes/standard-theme --project <项目目录>",
-      "diff": "node platform/tools/copy-asset.ts --diff <项目目录> standard-theme",
-      "upgrade": "node platform/tools/copy-asset.ts --upgrade <项目目录> standard-theme",
-      "uninstall": "删除 <项目目录>/assets/standard-theme/ 并重跑项目 check.ts",
+      "install": "node platform/tools/copy-asset.ts platform/frontend/themes/cockpit-theme --project <项目目录>",
+      "diff": "node platform/tools/copy-asset.ts --diff <项目目录> cockpit-theme",
+      "upgrade": "node platform/tools/copy-asset.ts --upgrade <项目目录> cockpit-theme",
+      "uninstall": "删除 <项目目录>/assets/cockpit-theme/ 并重跑项目 check.ts",
       "dataOwnership": "安装后归项目所有；平台只保留来源、版本与 sha256 凭证",
       "installedIn": null,
       "sourceConsistent": true,
       "legacyAnchor": false
     },
     {
-      "asset": "design-tokens",
-      "version": "0.1.1",
-      "source": "platform/frontend/tokens/design-tokens",
+      "asset": "cockpit-tokens",
+      "version": "0.1.0",
+      "source": "platform/frontend/tokens/cockpit-tokens",
       "sourceExists": true,
       "legacySource": false,
       "bucket": "frontend",
@@ -381,19 +409,19 @@
       "side": "frontend",
       "contractSurface": true,
       "removable": true,
-      "contract": "platform/frontend/tokens/design-tokens/contract.d.ts",
-      "summary": "flattenDTCG(node): TokenMap",
+      "contract": "platform/frontend/tokens/cockpit-tokens/contract.d.ts",
+      "summary": "COCKPIT_TOKEN_FILES / tokenCssFiles()",
       "dependencies": [],
       "publicSurface": [
-        "flattenDTCG(node): TokenMap",
-        "resolveReferences(flat): { resolved, unresolved }",
-        "toCssVariables(tokens): string",
-        "data/primitives.json + data/semantic/*.json + appearance/tokens.css"
+        "COCKPIT_TOKEN_FILES / tokenCssFiles()",
+        "TOKEN_PREFIX = '--kw'",
+        "TOKEN_LAYERS = ['primitives','semantic','components']",
+        "appearance/{tokens.css,base.css,texture.css,shell-geometry.generated.css}"
       ],
-      "install": "node platform/tools/copy-asset.ts platform/frontend/tokens/design-tokens --project <项目目录>",
-      "diff": "node platform/tools/copy-asset.ts --diff <项目目录> design-tokens",
-      "upgrade": "node platform/tools/copy-asset.ts --upgrade <项目目录> design-tokens",
-      "uninstall": "删除 <项目目录>/assets/design-tokens/ 并重跑项目 check.ts",
+      "install": "node platform/tools/copy-asset.ts platform/frontend/tokens/cockpit-tokens --project <项目目录>",
+      "diff": "node platform/tools/copy-asset.ts --diff <项目目录> cockpit-tokens",
+      "upgrade": "node platform/tools/copy-asset.ts --upgrade <项目目录> cockpit-tokens",
+      "uninstall": "删除 <项目目录>/assets/cockpit-tokens/ 并重跑项目 check.ts",
       "dataOwnership": "安装后归项目所有；平台只保留来源、版本与 sha256 凭证",
       "installedIn": null,
       "sourceConsistent": true,
