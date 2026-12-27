@@ -115,7 +115,7 @@
         "conformance",
         "select"
       ],
-      "note": "S05/S06 唯一领域 owner（T10 设计已合入）；实现与阶段验收以源码、conformance suite、clean consumer 构建与 CI 为准，T11 实现待认领。"
+      "note": "S05/S06 唯一领域 owner；T10 设计、T11 首个行为闭环（select core + React/Vue 宿主绑定 + 共享 conformance + clean consumer 验证）已合入，后续阶段以 DAG 与源码/CI 为准。"
     },
     {
       "id": "workspace-project-management",

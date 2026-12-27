@@ -1,5 +1,9 @@
-// 可选轻量客户端行为适配器（WAI-ARIA APG Combobox：展开/关闭/方向键/Escape/选择，纯状态机）
-import type { SelectBehaviorState, SelectOption, SelectProps } from './component.ts';
+// 兼容旧 API 的轻量行为适配器；状态转移委托给可移植核心 ./core.ts。
+import { createSelectModel, initialSelectState, transition } from './core.ts';
+import type { SelectAction, SelectState } from './core.ts';
+import type { SelectOption, SelectProps } from './component.ts';
+
+export type SelectBehaviorState = SelectState;
 
 export interface SelectDispatchEvent {
   type?: string | undefined;
@@ -18,57 +22,69 @@ export interface SelectBehavior {
 
 export function createSelectBehavior(props: SelectProps = {}, options: unknown = {}): SelectBehavior {
   let current: SelectProps = { ...props };
-  const opts = (): SelectOption[] => (Array.isArray(current.options) ? current.options : []);
-  const activeOf = (value: unknown): number => Math.max(0, opts().findIndex((o) => String(o.value) === String(value)));
-  let state: SelectBehaviorState = { value: current.value, open: Boolean(current.open), activeIndex: activeOf(current.value) };
-  function setOpen(open: boolean): boolean {
-    if (open === state.open) return true;
-    state = { ...state, open, activeIndex: open ? activeOf(state.value) : state.activeIndex };
-    if (typeof current.onOpenChange === 'function') current.onOpenChange(open);
-    return true;
-  }
-  function move(delta: number): boolean {
-    const list = opts();
-    if (!list.length) return true;
-    if (!state.open) { setOpen(true); return true; }
-    let idx = state.activeIndex;
-    for (let step = 0; step < list.length; step++) {
-      idx = (idx + delta + list.length) % list.length;
-      const opt = list[idx];
-      if (opt !== undefined && !opt.disabled) { state = { ...state, activeIndex: idx }; return true; }
+  let model = createSelectModel({
+    options: Array.isArray(current.options) ? current.options : [],
+    disabled: Boolean(current.disabled),
+  });
+  let state: SelectState = initialSelectState(model, current.value);
+  if (current.open === true) state = { ...state, open: true };
+
+  const deliver = (effects: readonly { type: string; value?: unknown; open?: boolean }[]): void => {
+    for (const effect of effects) {
+      if (effect.type === 'value-changed') current.onChange?.(effect.value as string | number);
+      else current.onOpenChange?.(Boolean(effect.open));
     }
-    return true;
-  }
-  function choose(index: number): boolean {
-    const opt = opts()[index];
-    if (!opt || opt.disabled) return true;
-    state = { ...state, value: opt.value, activeIndex: index, open: false };
-    if (typeof current.onChange === 'function') current.onChange(opt.value);
-    if (typeof current.onOpenChange === 'function') current.onOpenChange(false);
-    return true;
-  }
+  };
+  const apply = (action: SelectAction): boolean => {
+    const result = transition(state, model, action);
+    state = result.state;
+    deliver(result.effects);
+    return result.handled;
+  };
+  const optionIndexForValue = (value: unknown): number => {
+    return model.options.findIndex((o: SelectOption) => String(o.value) === String(value));
+  };
+
   const dispatch = (event: SelectDispatchEvent = {}): boolean => {
     switch (event.type) {
-      case 'open': return setOpen(true);
-      case 'close': return setOpen(false);
-      case 'toggle': return setOpen(!state.open);
-      case 'move': return move(event.delta ?? 1);
-      case 'select': return choose(event.index !== undefined ? event.index : opts().findIndex((o) => String(o.value) === String(event.value)));
-      case 'keydown': {
-        const key = String(event.key ?? '');
-        if (key === 'Escape') return setOpen(false);
-        if (key === 'ArrowDown') return move(1);
-        if (key === 'ArrowUp') return move(-1);
-        if (key === 'Enter' || key === ' ') return state.open ? (state.activeIndex >= 0 ? choose(state.activeIndex) : true) : setOpen(true);
-        return false;
-      }
+      case 'open': return apply({ type: 'open' });
+      case 'close': return apply({ type: 'close' });
+      case 'toggle': return apply({ type: 'toggle' });
+      case 'move': return apply({ type: 'move', delta: event.delta ?? 1 });
+      case 'select':
+        return apply({
+          type: 'select',
+          index: event.index !== undefined ? event.index : optionIndexForValue(event.value),
+        });
+      case 'keydown':
+        return apply({ type: 'keydown', key: String(event.key ?? '') });
       default: return false;
     }
   };
+
   return {
     getState: () => ({ ...state }),
-    setProps: (patch: SelectProps = {}) => { current = { ...current, ...patch }; if (patch.value !== undefined) state = { ...state, value: patch.value }; return { ...state }; },
-    toProps: () => ({ ...current, value: state.value, open: state.open, 'data-select-value': state.value, 'data-select-open': String(state.open) }),
+    setProps: (patch: SelectProps = {}) => {
+      current = { ...current, ...patch };
+      const optionsChanged = 'options' in patch;
+      const disabledChanged = 'disabled' in patch;
+      if (optionsChanged || disabledChanged) {
+        model = createSelectModel({
+          options: Array.isArray(current.options) ? current.options : [],
+          disabled: Boolean(current.disabled),
+        });
+      }
+      if (optionsChanged) apply({ type: 'replace-options', options: model.options });
+      if ('value' in patch) apply({ type: 'set-value', value: patch.value });
+      return { ...state };
+    },
+    toProps: () => ({
+      ...current,
+      value: state.value,
+      open: state.open,
+      'data-select-value': state.value,
+      'data-select-open': String(state.open),
+    }),
     dispatch,
   };
   void options;

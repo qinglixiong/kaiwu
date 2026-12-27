@@ -1,19 +1,23 @@
 # select
 
-> 消费侧桶 `frontend` · 种类 `components` · 版本 `0.1.0` · 来源 `platform/frontend/components/select`
+> 消费侧桶 `frontend` · 种类 `components` · 版本 `0.2.0` · 来源 `platform/frontend/components/select`
 
 ## 职责
 
-Select 标准声明式下拉能力：WAI-ARIA APG Combobox 结构（role=combobox/listbox/option）、展开/方向键/Escape/选择、禁用选项跳过与无障碍属性。
+Select 标准下拉能力：S05 可移植状态机（core）、WAI-ARIA APG Combobox 声明式结构（role=combobox/listbox/option）、展开/方向键/Escape/选择、禁用选项跳过与无障碍属性，以及 S06 注入式 React/Vue 宿主绑定（首个可移植核心 + 多宿主闭环）。
 
 ## 契约面
 
 对外仅暴露 `contract.d.ts`、`manifest.json`、`version.json` 与 `tests/` 契约测试；源码为 `src/*.ts`（零第三方依赖、零平台引用）。
 
-- `Select(props, content?): VNode`
-- `renderToHtml(node, options): string`
-- `createSelectBehavior(props): Behavior（可选轻量适配器）`
-- `h / cls / fragment / text / escapeHtml / assertProps`
+- S05 core：`createSelectModel / initialSelectState / transition(state, model, action)`（`src/core.ts`，纯状态转移，无框架/DOM/Node import）
+- S07 声明式视图：`renderSelectView(model, state, dispatch, options)`（`src/view.ts`）
+- 兼容入口：`Select(props, content?): VNode`、`renderToHtml(node, options): string`、`createSelectBehavior(props): Behavior`
+- S06 宿主绑定：`createSelectController`（`src/bindings/controller.ts`）、`createReactSelectBinding(ReactApi)`（`src/bindings/react.ts`）、`createVueSelectBinding(VueApi)`（`src/bindings/vue.ts`）；宿主 API 由调用方注入，资产内零 React/Vue 静态 import
+- 共享 conformance：`SELECT_VECTORS`、`SELECT_HOST_SCENARIOS`、`runSelectCoreConformance`（`conformance/vectors.ts`）
+- 基础工具：`h / cls / fragment / text / escapeHtml / assertProps`
+
+React / Vue 是消费方宿主的 peer/runtime 依赖，不随资产副本打包；clean consumer 测试验证仅复制本资产即可在两类宿主独立构建与运行。验证：`node --test platform/frontend/components/select/tests/*.test.ts`（真实宿主用例需 Playwright/Chrome；CI `frontend-evidence` 以 `KAIWU_REQUIRE_BROWSER=1` 强制运行）。
 
 ## 退出方式
 

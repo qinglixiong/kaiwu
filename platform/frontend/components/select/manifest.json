@@ -4,12 +4,17 @@
   "bucket": "frontend",
   "kind": "components",
   "side": "frontend",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
-    "Select(props, content?): VNode",
+    "Select(props, content?): VNode（兼容入口）",
     "renderToHtml(node, options): string",
-    "createSelectBehavior(props): Behavior（可选轻量适配器）",
+    "renderSelectView(model, state, dispatch, options): VNode（S07 声明式视图）",
+    "createSelectModel / initialSelectState / transition(state, model, action)（S05 纯状态机）",
+    "createSelectController(host?)（S06 宿主无关控制器）",
+    "createReactSelectBinding(ReactApi) / createVueSelectBinding(VueApi)（S06 注入式宿主绑定）",
+    "SELECT_VECTORS / SELECT_HOST_SCENARIOS / runSelectCoreConformance（共享 conformance）",
+    "createSelectBehavior(props): Behavior（兼容轻量适配器）",
     "h / cls / fragment / text / escapeHtml / assertProps"
   ],
   "dependencies": [],
@@ -18,8 +23,14 @@
     "runtime": "zero-platform-runtime",
     "files": [
       "src/runtime.ts",
+      "src/core.ts",
+      "src/view.ts",
       "src/component.ts",
-      "src/behavior.ts"
+      "src/behavior.ts",
+      "src/bindings/controller.ts",
+      "src/bindings/react.ts",
+      "src/bindings/vue.ts",
+      "conformance/vectors.ts"
     ]
   },
   "thirdPartyDependencies": [],
@@ -31,14 +42,12 @@
     "archive/legacy-platform/design-system/A02_interaction/src/select.mjs"
   ],
   "serializationProtocol": "01-html-serialize-v1",
-  "interactionModel": "可选轻量客户端行为适配器（src/behavior.ts）；静态 HTML 输出不自带事件绑定",
+  "interactionModel": "S05 可移植核心（core.ts）+ S06 宿主注入绑定（React/Vue）+ 兼容声明式 VNode/静态 HTML 输出",
   "maturity": {
-    "level": "evidence-backed-with-gaps",
-    "evidence": "PR Checks / frontend-evidence（npm run evidence 产出的 report.json + 双视口截图，CI 留存 7 天）",
+    "level": "evidence-backed",
+    "evidence": "PR Checks / frontend-evidence（真实浏览器 + 双视口 + axe）+ S05/S06 共享 conformance（core + React/Vue Playwright + clean consumer）",
     "verifiedAt": "2026-12-27",
-    "coveredBy": "PR Checks / frontend-evidence（真实浏览器 + 双视口 + axe wcag2a/2aa/21aa/22aa + 截图）",
-    "knownGaps": [
-      "select 的 <label> 未关联 role=combobox 按钮，按钮无可访问名称（axe button-name）"
-    ]
+    "coveredBy": "PR Checks、frontend-evidence，以及 platform/frontend/components/select/tests/{core,host-bindings,consumer-portability}.test.ts",
+    "knownGaps": []
   }
 }

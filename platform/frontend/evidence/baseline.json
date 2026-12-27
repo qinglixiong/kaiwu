@@ -7,11 +7,6 @@
       "reason": "input 渲染的 <label> 没有 for/id 关联到输入框（axe label 规则，3 处）；需在组件内生成唯一 id 并关联，属资产修复而非证据脚本可修。"
     },
     {
-      "asset": "components-select",
-      "check": "axe wcag2a/wcag2aa/wcag21aa/wcag22aa 无 serious/critical 违规",
-      "reason": "select 的 <label> 未与 role=combobox 的按钮关联，按钮无可访问名称（axe button-name，2 处）。"
-    },
-    {
       "asset": "components-dialog",
       "check": "声明 aria-modal 与可访问标题",
       "reason": "dialog 有 aria-modal=true，但标题 h2 无 id、容器无 aria-labelledby，talkback/读屏拿不到可访问名称。"
