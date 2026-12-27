@@ -226,7 +226,7 @@
 .kw-nav-badge.is-dot::before { content: ''; width: var(--kw-s-space-stack); height: var(--kw-s-space-stack); border-radius: var(--kw-s-radius-pill); background: var(--kw-s-color-state-danger); }
 /* 按钮内部：标签区吃掉剩余宽度，尾部箭头才靠右；图标与文字间距走 nav gap */
 .kw-nav-row .label { display: flex; align-items: center; gap: var(--kw-c-nav-gap); flex: 1; min-width: 0; }
-.kw-nav-row .label > svg { flex: none; width: var(--kw-c-nav-icon); height: var(--kw-c-nav-icon); }
+.kw-nav-row .label > .kw-icon { flex: none; }
 .kw-nav-row .kw-nav-chevron { margin-inline-start: auto; }
 .kw-nav-row .kw-nav-chevron { flex: none; color: var(--kw-s-color-label-tertiary); }
 /* 选中＝选中底＋主文字色＋500 字重（真版：不是蓝字） */

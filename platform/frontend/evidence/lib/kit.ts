@@ -18,6 +18,8 @@ export const BASE_CSS = css(
   'tokens/cockpit-tokens/appearance/base.css',
   'tokens/cockpit-tokens/appearance/texture.css',
   'tokens/cockpit-tokens/appearance/shell-geometry.generated.css',
+  // 图标规格层：图标证据页与任何含 .kw-icon 的断言都依赖它
+  'icons/svg-icons/appearance/icon.css',
 );
 
 export interface AssetCheck {
