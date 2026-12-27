@@ -15,6 +15,7 @@
  * 用法：
  *   node platform/tools/check-all.ts                 默认 L1
  *   node platform/tools/check-all.ts --fast          L0 秒级：密钥 + 资产目录 + 文档入口
+ *   node platform/tools/check-all.ts --files a,b     L1 受影响：按显式变更文件清单选择步骤
  *   node platform/tools/check-all.ts --full          L3：默认集合 + 项目端到端测试
  *   node platform/tools/check-all.ts --project <id>  只检查指定项目
  *   node platform/tools/check-all.ts --only=<词>     按名称筛选步骤
@@ -115,9 +116,35 @@ const STEPS: Step[] = [
 
 const FAST_NAMES = new Set(['密钥不入库', '能力资产目录一致', '能力资产准入', '文档入口与链接']);
 
-if (listOnly) {
-  for (const s of STEPS) console.log(`${s.name.padEnd(24)} [${s.scope}]${s.fullOnly ? ' (full)' : ''}`);
-  process.exit(0);
+/** 显式变更清单（--files）到步骤的影响映射；未知路径回退为完整 L1，避免漏检。 */
+function affectedStepNames(files: string[]): Set<string> {
+  const names = new Set<string>(FAST_NAMES);
+  const addAll = (): void => {
+    for (const s of STEPS) if (!s.fullOnly) names.add(s.name);
+  };
+  for (const raw of files) {
+    const f = raw.replace(/\\/g, '/').replace(/^\.\//, '');
+    if (/\.(ts|tsx|mts|cts)$/.test(f)) names.add('类型检查（第一方 TS）');
+    if (f.startsWith('platform/tools/')) {
+      names.add('类型检查（第一方 TS）');
+      names.add('平台工具自测');
+    } else if (f.startsWith('platform/frontend/') || f.startsWith('platform/backend/')) {
+      names.add('能力包自测');
+    } else if (f.startsWith('platform/public/')) {
+      names.add('能力包自测');
+      names.add('平台工具自测');
+    } else if (f.startsWith('templates/')) {
+      names.add('能力包自测');
+      names.add('平台工具自测');
+    } else if (f.startsWith('tooling/')) {
+      names.add('工具生态自测');
+    } else if (f.endsWith('.md') || f.startsWith('docs/') || f.startsWith('platform/governance/') || f.startsWith('.claude/')) {
+      continue;
+    } else {
+      addAll();
+    }
+  }
+  return names;
 }
 
 /* --staged：提交前秒级安全门（暂存文件密钥扫描 + 语法检查） */
@@ -140,14 +167,31 @@ if (has('--staged')) {
 }
 
 /* 选择步骤 */
+const filesFlag = argv.some((a) => a === '--files' || a.startsWith('--files='));
+const filesArg = flagVal('files');
 let selected = STEPS.filter((s) => !s.fullOnly || full);
 if (fast) selected = STEPS.filter((s) => FAST_NAMES.has(s.name));
+if (filesFlag) {
+  const changed = (filesArg ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+  if (!changed.length) {
+    console.error('--files 需要变更文件清单，例如 --files README.md,platform/tools/check-all.ts');
+    process.exit(2);
+  }
+  const names = affectedStepNames(changed);
+  selected = selected.filter((s) => names.has(s.name));
+  if (!quiet && !listOnly) console.error(`▶ 变更影响：${changed.length} 个文件 → ${selected.length}/${STEPS.filter((s) => !s.fullOnly || full).length} 步`);
+}
 if (scopeArg) selected = selected.filter((s) => s.scope === scopeArg);
 if (projectArg) selected = STEPS.filter((s) => s.name === '项目质量门（已登记独立项目）').map((s) => ({ ...s, cmd: [path.join(TOOLS, 'check-projects.ts'), projectArg] }));
 if (onlyArg) {
   const terms = onlyArg.split(',').map((s) => s.trim()).filter(Boolean);
   selected = STEPS.filter((s) => terms.some((t) => s.name.includes(t)));
   if (!selected.length) { console.error(`--only 未匹配到任何步骤：${terms.join('、')}`); process.exit(1); }
+}
+
+if (listOnly) {
+  for (const s of selected) console.log(`${s.name.padEnd(24)} [${s.scope}]${s.fullOnly ? ' (full)' : ''}`);
+  process.exit(0);
 }
 
 const progressOn = !quiet && process.env.KAIWU_PROGRESS !== '0';
@@ -220,8 +264,9 @@ for (const r of results) {
 }
 
 const wall = elapsed(Date.now() - startedAt);
+const modeLabel = full ? 'L3' : fast ? 'L0' : filesFlag ? 'L1 受影响' : 'L1';
 if (failed.length) {
-  console.error(`\n统一检查失败：${failed.length}/${selected.length} 项未通过（${full ? 'L3' : fast ? 'L0' : 'L1'}） · 用时 ${wall}`);
+  console.error(`\n统一检查失败：${failed.length}/${selected.length} 项未通过（${modeLabel}） · 用时 ${wall}`);
   process.exit(1);
 }
-console.log(`\n统一检查通过：${selected.length}/${selected.length} 项（${full ? 'L3' : fast ? 'L0' : 'L1'}） · 用时 ${wall}`);
+console.log(`\n统一检查通过：${selected.length}/${selected.length} 项（${modeLabel}） · 用时 ${wall}`);

@@ -16,4 +16,5 @@
 - 清空两个归档目录的文档：`platform/governance/archive/`（196 份 / 18 272 行）与 `archive/` 下的 175 份旧文档（6 371 行）直接从工作区移除，历史由 Git 承接；`archive/` 只保留被 `provenance` 引用的旧平台源码与一份 `README.md`，由 `check-docs` 强制（新增 `.md` 即失败）。
 - `npm run check` 保留「平台工具自测」步骤（`platform/tools/tests/**`），删除「会话身份标识」与旧 `self-test.ts` 步骤，L1 共 9 步；删除 `agent-session.ts`、`task-board.ts`、`self-test.ts` 及对应 git hooks 与 CI 会话身份检查。
 - `ai-dev-control-plane` 删除任务卡 / 交付报告模板，入口段改为「产品权威入口（按需使用）」；同步模板快照、`.provenance.json`、`profile-baseline.json` 与能力资产目录。
+- `check-all.ts --files` 按显式变更文件清单选择受影响步骤（纯文档改动只跑 L0 四步，未知路径回退完整 L1），`--list` 可预览选择结果；`check-docs` 相对链接检查扩展到全仓 Markdown（111 份 / 192 条）。
 - 文档账本：Markdown 从 582 份 / 47 170 行降到 202 份 / 12 559 行（份数 -65%、行数 -73%）。

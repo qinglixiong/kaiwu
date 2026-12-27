@@ -7,7 +7,7 @@
  * - 校验主题权威登记表（authority-registry.json）：唯一 owner、状态一致、架构文档全部登记；
  * - 校验 `archive/` 只保留来源代码：除 `archive/README.md` 外不允许任何 Markdown；
  * - 校验 ADR 文件名格式（ADR-<4位旧编号|YYYYMMDD>-<slug>.md）、日期合法与旧编号唯一；
- * - 校验根入口、治理文档、docs 与路径规则的相对 Markdown 链接均可解析。
+ * - 校验全仓 Markdown（跳过 archive/ 与生成目录）的相对链接均可解析。
  *
  * 用法：node platform/tools/check-docs.ts
  */
@@ -49,8 +49,8 @@ const REQUIRED = [
   'platform/governance/workflows/AI研发流程.md',
   'docs/README.md',
 ];
-const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', 'output', 'coverage', 'archive', '历史归档', 'generated', '.local', '.workbuddy']);
-const SCAN_ROOTS = ['README.md', 'AGENTS.md', 'CLAUDE.md', 'CONTRIBUTING.md', 'CHANGELOG.md', 'platform/AGENTS.md', 'platform/governance', 'docs', '.claude/rules'];
+const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', 'output', 'coverage', 'archive', '历史归档', 'generated', '.local', '.workbuddy', '.workbuddy-ai']);
+const SCAN_ROOTS = ['.'];
 
 const errors: string[] = [];
 
