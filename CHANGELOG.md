@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+（暂无）
+
+## 0.1.0 - 2026-12-28
+
 ### 决策与流程
 - 强制开发门禁全面退役（[ADR-20261228 开发门禁退役与检查手动化](platform/governance/decisions/adr/ADR-20261228-开发门禁退役与检查手动化.md)）：PR 与 `main` 不再自动跑任何检查，分支保护移除 required status check（保留防误删除、防强制推送、经 PR 合并）；删除自动 PR Checks、名实不符的 `deploy.yml` 与依赖它的 CI 通知，只保留 `workflow_dispatch` 手动诊断（只跑 `npm run check`）；`npm run check`、`npm test`、文档、契约与项目检查全部改为按需手动诊断并同步根指令、KAES 手册、实现规则、入口文档、`.claude/rules` 与 Skills；`npm test` 扩展到覆盖全部 144 个活跃 `*.test.ts`（补上 platform/tools、templates、前端证据结构测试），并修复由此暴露的 3 个驾驶舱资产成熟度声明与模板 tsc 解析。
 - 新增 [ADR-20261228 推演深度与施工范围分离](platform/governance/decisions/adr/ADR-20261228-推演深度与施工范围分离.md)：想多深（D0–D4）与动多大（T0–T4）拆成两条独立轴，禁止 T > D；D2 起必答九维推演清单；T4 不再等于全量测试，验证证据按风险面分四级。
