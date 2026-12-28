@@ -26,6 +26,11 @@ test('资产中心声明投影：槽位目录、外壳、组件、主题与契�
     const slotDetail = page({ slot: 'primary-nav' });
     assert.ok(slotDetail.includes('console') && slotDetail.includes('topnav'));
     assert.ok(slotDetail.includes('side-panel') && slotDetail.includes('menubar'));
+    const brandDetail = page({ slot: 'brand' });
+    assert.ok(brandDetail.includes('品牌标识') && brandDetail.includes('开物 Kaiwu'));
+    assert.ok(brandDetail.includes('--kw-s-color-brand-fill') && brandDetail.includes('#316e50') && brandDetail.includes('#5cb870'));
+    assert.ok(brandDetail.includes('project-switcher') && brandDetail.includes('side-switcher') && brandDetail.includes('project-menu'));
+    assert.ok(brandDetail.includes('kaiwu.brand.json'));
 
     const shell = page({ asset: 'console', story: 'overview' });
     assert.ok(shell.includes('外壳声明投影') && shell.includes('物理区域') && shell.includes('槽位绑定'));

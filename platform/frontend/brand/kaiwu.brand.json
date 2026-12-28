@@ -1,0 +1,28 @@
+{
+  "schema": "kaiwu.brand/1",
+  "id": "kaiwu",
+  "name": "开物",
+  "internationalName": "Kaiwu",
+  "fullName": "开物 Kaiwu",
+  "mark": {
+    "iconId": "layout-grid",
+    "description": "开物品牌标识使用平台图标资产 svg-icons 的 layout-grid"
+  },
+  "shell": {
+    "homeRoute": "workspace.overview",
+    "railTitle": "开物 · 本地",
+    "projectSwitcherLabel": "开物 · 本地"
+  },
+  "colorTokens": [
+    "--kw-s-color-brand-fill",
+    "--kw-s-color-brand-hover",
+    "--kw-s-color-brand-active",
+    "--kw-s-color-brand-soft",
+    "--kw-s-color-brand-soft-hover",
+    "--kw-s-color-label-brand",
+    "--kw-s-color-border-brand"
+  ],
+  "typographyTokens": [
+    "--kw-s-font-family-text"
+  ]
+}
