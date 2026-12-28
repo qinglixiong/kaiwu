@@ -125,6 +125,44 @@ html,body{height:100%}
 .aw-viewport iframe{position:absolute;left:0;top:0;border:0;transform-origin:top left;background:transparent;display:block}
 .aw-unavailable{padding:var(--kw-s-space-section);text-align:center;color:var(--kw-s-color-label-secondary);border:var(--kw-s-border-hairline) dashed var(--kw-s-color-border-l1);border-radius:var(--kw-s-radius-control)}
 .aw-table-wrap{overflow-x:auto}
+.aw-detail{gap:var(--kw-s-space-section)}
+.aw-eyebrow{display:block;font-size:var(--kw-s-font-caption);color:var(--kw-s-color-label-tertiary);letter-spacing:.04em}
+.aw-brand-hero{display:flex;align-items:center;gap:var(--kw-s-space-card);padding:var(--kw-s-space-card);background:var(--kw-s-color-surface-raised);border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);border-radius:var(--kw-s-radius-panel);flex-wrap:wrap}
+.aw-brand-mark{display:inline-flex;align-items:center;justify-content:center;width:52px;height:52px;flex:0 0 auto;border-radius:var(--kw-s-radius-control);background:var(--kw-s-color-brand-soft);color:var(--kw-s-color-label-brand);padding:10px;box-sizing:border-box}
+.aw-brand-mark svg{width:100%;height:100%;display:block}
+.aw-brand-id{flex:1 1 240px;min-width:0}
+.aw-hero-title{margin:2px 0 4px;font-size:22px;line-height:1.3;font-weight:650}
+.aw-brand-id .kw-muted{margin:0}
+.aw-brand-pill{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;background:var(--kw-s-color-brand-soft);color:var(--kw-s-color-label-brand);font-size:var(--kw-s-font-caption);font-weight:600}
+.aw-detail-section{display:flex;flex-direction:column;gap:var(--kw-s-space-field)}
+.aw-section-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--kw-s-space-field);flex-wrap:wrap}
+.aw-section-head .kw-section-title{margin:0}
+.aw-section-head .kw-muted{font-size:var(--kw-s-font-caption);margin:0}
+.aw-color-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:var(--kw-s-space-field)}
+.aw-color-card{display:flex;align-items:center;gap:12px;padding:12px;background:var(--kw-s-color-surface-raised);border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);border-radius:var(--kw-s-radius-panel)}
+.aw-swatch-pair{display:inline-flex;gap:2px;flex:0 0 auto;border-radius:var(--kw-s-radius-control);overflow:hidden;border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);background:var(--kw-s-color-surface-raised)}
+.aw-swatch{display:block;width:22px;height:42px}
+.aw-swatch.is-empty{background:var(--kw-s-color-surface-sunken)}
+.aw-color-meta{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 auto}
+.aw-color-meta strong{font-size:var(--kw-s-font-label);font-weight:600}
+.aw-color-meta .kw-muted,.aw-font-meta .kw-muted{font-size:var(--kw-s-font-caption);line-height:1.35}
+.aw-font-card{padding:16px;background:var(--kw-s-color-surface-raised);border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);border-radius:var(--kw-s-radius-panel);display:flex;flex-direction:column;gap:12px}
+.aw-font-sample{margin:0;font-size:20px;line-height:1.45}
+.aw-font-meta{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.aw-font-meta>div{display:flex;flex-direction:column;gap:2px}
+.aw-placement-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:var(--kw-s-space-field)}
+.aw-placement-card{padding:14px;background:var(--kw-s-color-surface-raised);border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);border-radius:var(--kw-s-radius-panel);display:flex;flex-direction:column;gap:8px}
+.aw-placement-head{display:flex;align-items:flex-start;gap:10px}
+.aw-placement-head .aw-brand-mark{width:34px;height:34px;padding:7px}
+.aw-placement-head>div{display:flex;flex-direction:column;gap:2px;flex:1 1 auto;min-width:0}
+.aw-placement-head .kw-muted,.aw-placement-card>p{font-size:var(--kw-s-font-caption);margin:0}
+.aw-info-btn{position:relative;flex:0 0 auto;width:20px;height:20px;border-radius:50%;border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l2);background:var(--kw-s-color-surface-raised);color:var(--kw-s-color-label-tertiary);font:inherit;font-size:11px;font-weight:700;line-height:1;cursor:help;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.aw-info-btn:hover,.aw-info-btn:focus-visible{color:var(--kw-s-color-label-brand);border-color:var(--kw-s-color-border-brand);outline:none}
+.aw-tooltip{position:fixed;z-index:1000;max-width:320px;padding:6px 8px;border-radius:var(--kw-s-radius-control);background:var(--kw-s-color-surface-raised);color:var(--kw-s-color-label-primary);border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l2);box-shadow:0 4px 14px rgba(0,0,0,.16);font-size:var(--kw-s-font-caption);font-weight:400;line-height:1.45;text-align:left;white-space:normal;pointer-events:none}
+.aw-tech-details{margin-top:4px;padding:12px 14px;border:var(--kw-s-border-hairline) dashed var(--kw-s-color-border-l1);border-radius:var(--kw-s-radius-control);background:var(--kw-s-color-surface-sunken)}
+.aw-tech-details summary{cursor:pointer;font-size:var(--kw-s-font-label);color:var(--kw-s-color-label-secondary);font-weight:600}
+.aw-tech-details[open] summary{margin-bottom:10px}
+.aw-tech-details .kw-table{margin-top:8px}
 @media (max-width:768px){
   #page{padding:var(--kw-s-space-inline)}
   .kw-page-head .kw-actions{margin-left:0;width:100%}
@@ -512,6 +550,35 @@ if (themeBtn) themeBtn.addEventListener('click', function () {
   applyTheme(dark);
   try { localStorage.setItem('kaiwu.theme', dark ? 'cockpit-dark' : 'cockpit'); } catch (err) {}
 });
+
+// ---- 详情页技术参数悬浮提示：悬停 / 聚焦 / 点按均可在视口内显示 ----
+(function () {
+  var tip = null;
+  function hideTip() { if (tip && tip.parentNode) tip.parentNode.removeChild(tip); tip = null; }
+  function showTip(target) {
+    var text = target && target.getAttribute ? target.getAttribute('data-tip') : '';
+    if (!text) return;
+    hideTip();
+    tip = document.createElement('div');
+    tip.className = 'aw-tooltip';
+    tip.setAttribute('role', 'tooltip');
+    tip.textContent = text;
+    document.body.appendChild(tip);
+    var rect = target.getBoundingClientRect();
+    var tipRect = tip.getBoundingClientRect();
+    var left = rect.left + rect.width / 2 - tipRect.width / 2;
+    left = Math.max(8, Math.min(left, window.innerWidth - tipRect.width - 8));
+    var top = rect.bottom + 8;
+    if (top + tipRect.height > window.innerHeight - 8) top = Math.max(8, rect.top - tipRect.height - 8);
+    tip.style.left = left + 'px';
+    tip.style.top = top + 'px';
+  }
+  document.addEventListener('mouseover', function (e) { var t = e.target && e.target.closest ? e.target.closest('.aw-tip') : null; if (t) showTip(t); });
+  document.addEventListener('mouseout', function (e) { var t = e.target && e.target.closest ? e.target.closest('.aw-tip') : null; if (t) hideTip(); });
+  document.addEventListener('focusin', function (e) { var t = e.target && e.target.closest ? e.target.closest('.aw-tip') : null; if (t) showTip(t); });
+  document.addEventListener('focusout', function (e) { var t = e.target && e.target.closest ? e.target.closest('.aw-tip') : null; if (t) hideTip(); });
+  window.addEventListener('scroll', hideTip, true);
+})();
 
 const initialHash = location.hash && location.hash.indexOf('#/') === 0 ? location.hash.slice(2) : '';
 const initialSpec = initialHash || boot.route;

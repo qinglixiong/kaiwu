@@ -180,44 +180,92 @@ function renderSlotList(projection: AppContext['projection']): string {
   </section>`;
 }
 
-function swatch(value: string | undefined): string {
-  if (value === undefined || !/^#[0-9a-fA-F]{3,8}$/.test(value)) return '—';
-  return `<span aria-hidden="true" style="display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid var(--kw-s-color-border);background:${esc(value)};vertical-align:-2px;margin-right:6px"></span><code>${esc(value)}</code>`;
+function swatchBox(value: string | undefined): string {
+  if (value === undefined || !/^#[0-9a-fA-F]{3,8}$/.test(value)) return '<span class="aw-swatch is-empty" aria-hidden="true"></span>';
+  return `<span class="aw-swatch" style="background:${esc(value)}" aria-hidden="true"></span>`;
 }
 
-function renderBrandDetail(slot: SlotProjection, brand: AssetProjection['brand']): string {
-  const colorRows = brand.colors.map((color) => `<tr><td><code>${esc(color.token)}</code></td><td>${swatch(color.light)}</td><td>${swatch(color.dark)}</td></tr>`).join('');
-  const typeRows = brand.typography.map((item) => `<tr><td><code>${esc(item.token)}</code></td><td>${item.value !== undefined ? `<code>${esc(item.value)}</code>` : '—'}</td></tr>`).join('');
-  const shellRows = slot.layouts.map((layout) => {
-    const placement = layout.degradedTo
-      ? `显式降级到 <code>${esc(layout.degradedTo)}</code>（replace）· 实际落点：${esc(bindingText(layout.resolvedBindings ?? []))}`
-      : esc(bindingText(layout.bindings));
-    return `<tr><td><a href="#/assets.catalog?asset=${esc(layout.layout)}"><strong>${esc(layout.title)}</strong></a> <code>${esc(layout.layout)}</code></td><td>${badge(layout.state)}</td><td>${placement}</td></tr>`;
+function renderBrandDetail(slot: SlotProjection, brand: AssetProjection['brand'], projection: AssetProjection): string {
+  const mark = brand.markSvg ? `<span class="aw-brand-mark" aria-hidden="true">${brand.markSvg}</span>` : '';
+  const colorCards = brand.colors.map((color) => {
+    const tip = `令牌 ${color.token} · 浅色 ${color.light ?? '—'} · 深色 ${color.dark ?? '—'}`;
+    return `<article class="aw-color-card">
+      <div class="aw-swatch-pair">${swatchBox(color.light)}${swatchBox(color.dark)}</div>
+      <div class="aw-color-meta"><strong>${esc(color.name ?? color.token)}</strong>${color.usage ? `<span class="kw-muted">${esc(color.usage)}</span>` : ''}</div>
+      <button type="button" class="aw-info-btn aw-tip" aria-label="查看${esc(color.name ?? color.token)}的技术参数" data-tip="${esc(tip)}">i</button>
+    </article>`;
   }).join('');
-  return `<section class="kw-stack asset-workbench" data-aw-root aria-labelledby="showcase-title">
-    <div class="aw-head"><div><h2 class="kw-section-title" id="showcase-title">${esc(slot.label)} <code>${esc(slot.id)}</code></h2>
-    <p class="kw-muted">${esc(slot.description)} · 分组：${esc(GROUP_LABELS[slot.group] ?? slot.group)} · ${slot.baseline ? '平台底线槽位' : '非底线槽位'}</p></div></div>
-    <h3 class="kw-section-title">品牌标识</h3>
-    <div class="aw-table-wrap"><table class="kw-table"><tbody>
-      <tr><th>品牌名称</th><td>${esc(brand.name)}</td></tr>
-      <tr><th>英文名称</th><td>${esc(brand.internationalName)}</td></tr>
-      <tr><th>完整名称</th><td>${esc(brand.fullName)}</td></tr>
-      <tr><th>品牌标识</th><td><code>${esc(brand.markIconId)}</code>${brand.markDescription ? ` · ${esc(brand.markDescription)}` : ''}</td></tr>
-      <tr><th>外壳标题 / 项目切换器</th><td>${esc(brand.railTitle ?? '—')} / ${esc(brand.projectSwitcherLabel ?? '—')}</td></tr>
-      <tr><th>品牌入口</th><td><code>${esc(brand.homeRoute ?? '—')}</code></td></tr>
-    </tbody></table></div>
-    <h3 class="kw-section-title">品牌色 · 语义令牌浅深对照</h3>
-    <div class="aw-table-wrap"><table class="kw-table"><thead><tr><th>语义令牌</th><th>浅色值</th><th>深色值</th></tr></thead><tbody>${colorRows || '<tr><td colspan="3" class="kw-muted">未声明品牌色令牌</td></tr>'}</tbody></table></div>
-    <h3 class="kw-section-title">品牌字体</h3>
-    <div class="aw-table-wrap"><table class="kw-table"><thead><tr><th>语义令牌</th><th>取值</th></tr></thead><tbody>${typeRows || '<tr><td colspan="2" class="kw-muted">未声明字体令牌</td></tr>'}</tbody></table></div>
-    <h3 class="kw-section-title">各外壳中的承载方式</h3>
-    <div class="aw-table-wrap"><table class="kw-table"><thead><tr><th>承载外壳</th><th>能力状态</th><th>落点与呈现</th></tr></thead><tbody>${shellRows}</tbody></table></div>
-    <p class="kw-muted">直接投影自 <code>${esc(brand.source)}</code> 与主题令牌样式；应用外壳在渲染时读取同一份声明，不在资产中心维护副本。</p>
+  const fontCards = brand.typography.map((item) => {
+    const tip = `令牌 ${item.token} · ${item.value ?? '未声明取值'}`;
+    return `<article class="aw-font-card">
+      <p class="aw-font-sample"${item.value ? ` style="font-family:${esc(item.value)}"` : ''}>${esc(item.sample ?? brand.fullName)}</p>
+      <div class="aw-font-meta"><div><strong>${esc(item.name ?? item.token)}</strong>${item.usage ? `<span class="kw-muted">${esc(item.usage)}</span>` : ''}</div>
+      <button type="button" class="aw-info-btn aw-tip" aria-label="查看${esc(item.name ?? item.token)}的技术参数" data-tip="${esc(tip)}">i</button></div>
+    </article>`;
+  }).join('');
+  const placementCards = slot.layouts.map((layout) => {
+    const shell = projection.shells.find((item) => item.id === layout.layout);
+    const bindings = layout.resolvedBindings ?? layout.bindings;
+    const regionNames = [...new Set(bindings.map((binding) => shell?.regions.find((region) => region.id === binding.region)?.label ?? binding.region))];
+    const targetLabel = layout.degradedTo ? projection.slots.find((item) => item.id === layout.degradedTo)?.label ?? layout.degradedTo : '';
+    const technicalTip = `${layout.layout} · ${layout.state}${layout.degradedTo ? ` → ${layout.degradedTo}` : ''} · ${bindingText(bindings)}`;
+    return `<article class="aw-placement-card">
+      <div class="aw-placement-head">${mark}<div><strong>${esc(layout.title)}</strong>
+      <span class="kw-muted">${esc(regionNames.join(' / ') || '外壳内')}${targetLabel ? ` · 由「${esc(targetLabel)}」位置承载` : ''}</span></div>
+      <button type="button" class="aw-info-btn aw-tip" aria-label="查看承载方式的技术参数" data-tip="${esc(technicalTip)}">i</button></div>
+      <p class="kw-muted">${layout.degradedTo ? `出现在${esc(regionNames.join(' / ') || '外壳内')}的「${esc(targetLabel)}」位置，与它合并为一个入口。` : `出现在${esc(regionNames.join(' / ') || '外壳内')}的「品牌」位置。`}</p>
+    </article>`;
+  }).join('');
+  const techColorRows = brand.colors.map((color) => `<tr><td><code>${esc(color.token)}</code></td><td>${esc(color.light ?? '—')}</td><td>${esc(color.dark ?? '—')}</td><td>${esc(color.name ?? '—')}</td></tr>`).join('');
+  const techTypeRows = brand.typography.map((item) => `<tr><td><code>${esc(item.token)}</code></td><td><code>${esc(item.value ?? '—')}</code></td></tr>`).join('');
+  const techShellRows = slot.layouts.map((layout) => `<tr><td><a href="#/assets.catalog?asset=${esc(layout.layout)}"><strong>${esc(layout.title)}</strong></a> <code>${esc(layout.layout)}</code></td><td>${badge(layout.state)}</td><td>${layout.degradedTo ? `显式降级到 <code>${esc(layout.degradedTo)}</code> · 解析落点：${esc(bindingText(layout.resolvedBindings ?? []))}` : esc(bindingText(layout.bindings))}</td></tr>`).join('');
+  return `<section class="kw-stack asset-workbench aw-detail" data-aw-root aria-labelledby="showcase-title">
+    <div class="aw-brand-hero">
+      ${mark}
+      <div class="aw-brand-id">
+        <span class="aw-eyebrow">品牌标识</span>
+        <h2 class="aw-hero-title" id="showcase-title">${esc(brand.fullName)}</h2>
+        <p class="kw-muted">统一管理品牌名称、标识、色彩与字体，应用内所有品牌出口都读取这份声明。</p>
+      </div>
+      <span class="aw-brand-pill">平台品牌</span>
+    </div>
+
+    <div class="aw-detail-section">
+      <div class="aw-section-head"><h3 class="kw-section-title">品牌色</h3><span class="kw-muted">每个色卡左侧为浅色主题、右侧为深色主题；鼠标移入或点按「i」查看令牌与色值。</span></div>
+      <div class="aw-color-grid">${colorCards || '<p class="kw-muted">该品牌尚未声明品牌色。</p>'}</div>
+    </div>
+
+    <div class="aw-detail-section">
+      <div class="aw-section-head"><h3 class="kw-section-title">品牌字体</h3><span class="kw-muted">直接用声明中的字体呈现样例。</span></div>
+      ${fontCards || '<p class="kw-muted">该品牌尚未声明字体。</p>'}
+    </div>
+
+    <div class="aw-detail-section">
+      <div class="aw-section-head"><h3 class="kw-section-title">在界面中的位置</h3><span class="kw-muted">按各应用外壳的现行声明自动生成。</span></div>
+      <div class="aw-placement-grid">${placementCards || '<p class="kw-muted">当前没有外壳声明承载该品牌。</p>'}</div>
+    </div>
+
+    <details class="aw-tech-details">
+      <summary>技术信息（专业查看）</summary>
+      <p class="kw-muted">以下内容直接投影自 <code>${esc(brand.source)}</code>、主题令牌样式与各布局声明，页面不维护手写副本；平台声明变化后本页自动同步。</p>
+      <table class="kw-table"><tbody>
+        <tr><th>品牌名称</th><td>${esc(brand.name)} / ${esc(brand.internationalName)} / ${esc(brand.fullName)}</td></tr>
+        <tr><th>品牌标识</th><td><code>${esc(brand.markIconId)}</code>${brand.markDescription ? ` · ${esc(brand.markDescription)}` : ''}</td></tr>
+        <tr><th>外壳标题 / 项目切换器</th><td>${esc(brand.railTitle ?? '—')} / ${esc(brand.projectSwitcherLabel ?? '—')}</td></tr>
+        <tr><th>品牌入口</th><td><code>${esc(brand.homeRoute ?? '—')}</code></td></tr>
+      </tbody></table>
+      <h4 class="kw-section-title">品牌色令牌</h4>
+      <div class="aw-table-wrap"><table class="kw-table"><thead><tr><th>令牌</th><th>浅色</th><th>深色</th><th>语义名称</th></tr></thead><tbody>${techColorRows || '<tr><td colspan="4" class="kw-muted">未声明</td></tr>'}</tbody></table></div>
+      <h4 class="kw-section-title">字体令牌</h4>
+      <div class="aw-table-wrap"><table class="kw-table"><thead><tr><th>令牌</th><th>取值</th></tr></thead><tbody>${techTypeRows || '<tr><td colspan="2" class="kw-muted">未声明</td></tr>'}</tbody></table></div>
+      <h4 class="kw-section-title">各外壳承载方式</h4>
+      <div class="aw-table-wrap"><table class="kw-table"><thead><tr><th>承载外壳</th><th>能力状态</th><th>落点与呈现</th></tr></thead><tbody>${techShellRows}</tbody></table></div>
+    </details>
   </section>`;
 }
 
-function renderSlotDetail(slot: SlotProjection, brand: AssetProjection['brand']): string {
-  if (slot.id === 'brand') return renderBrandDetail(slot, brand);
+function renderSlotDetail(slot: SlotProjection, projection: AssetProjection): string {
+  if (slot.id === 'brand') return renderBrandDetail(slot, projection.brand, projection);
   const rows = slot.layouts.map((layout) => `<tr>
     <td><a href="#/assets.catalog?asset=${esc(layout.layout)}"><strong>${esc(layout.title)}</strong></a> <code>${esc(layout.layout)}</code></td>
     <td>${badge(layout.state)}</td><td>${layout.degradedTo ? `显式降级到 <code>${esc(layout.degradedTo)}</code> · ${esc(bindingText(layout.resolvedBindings ?? []))}` : esc(bindingText(layout.bindings))}</td></tr>`).join('');
@@ -356,7 +404,7 @@ function renderCatalog(ctx: AppContext, params: Record<string, string> = {}): Mo
   let body: string | undefined;
   if (params.slot) {
     const slot = projection.slots.find((item) => item.id === params.slot);
-    body = slot ? renderSlotDetail(slot, ctx.projection.brand) : renderPlannedCategory('槽位不存在', `没有找到槽位：${params.slot}`);
+    body = slot ? renderSlotDetail(slot, ctx.projection) : renderPlannedCategory('槽位不存在', `没有找到槽位：${params.slot}`);
   } else if (params.component) {
     const component = projection.components.find((item) => item.id === params.component);
     body = component ? renderComponentDetail(component) : renderPlannedCategory('组件不存在', `没有找到组件：${params.component}`);

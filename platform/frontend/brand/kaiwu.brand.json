@@ -6,23 +6,28 @@
   "fullName": "开物 Kaiwu",
   "mark": {
     "iconId": "layout-grid",
-    "description": "开物品牌标识使用平台图标资产 svg-icons 的 layout-grid"
+    "description": "平台品牌标识图标"
   },
   "shell": {
     "homeRoute": "workspace.overview",
     "railTitle": "开物 · 本地",
     "projectSwitcherLabel": "开物 · 本地"
   },
-  "colorTokens": [
-    "--kw-s-color-brand-fill",
-    "--kw-s-color-brand-hover",
-    "--kw-s-color-brand-active",
-    "--kw-s-color-brand-soft",
-    "--kw-s-color-brand-soft-hover",
-    "--kw-s-color-label-brand",
-    "--kw-s-color-border-brand"
+  "colorRoles": [
+    { "token": "--kw-s-color-brand-fill", "name": "品牌主色", "usage": "主要按钮、选中态" },
+    { "token": "--kw-s-color-brand-hover", "name": "悬停色", "usage": "按钮与可点元素悬停" },
+    { "token": "--kw-s-color-brand-active", "name": "按下色", "usage": "按钮按下、激活状态" },
+    { "token": "--kw-s-color-brand-soft", "name": "浅底色", "usage": "选中背景、提示底色" },
+    { "token": "--kw-s-color-brand-soft-hover", "name": "浅底悬停色", "usage": "浅底元素悬停" },
+    { "token": "--kw-s-color-label-brand", "name": "品牌文字色", "usage": "强调文字、品牌标签" },
+    { "token": "--kw-s-color-border-brand", "name": "品牌描边色", "usage": "强调边框、焦点边框" }
   ],
-  "typographyTokens": [
-    "--kw-s-font-family-text"
+  "typographyRoles": [
+    {
+      "token": "--kw-s-font-family-text",
+      "name": "界面正文字体",
+      "usage": "应用界面的基础文字",
+      "sample": "开物 Kaiwu，让想法变成可用的应用。"
+    }
   ]
 }
