@@ -1,4 +1,4 @@
-/* ⚙️ 由 foundation/tools/build-shell-tokens.mjs 从 shell/console/contract.json 生成——勿手改。 */
+/* ⚙️ 由 platform/tools/build-shell-tokens.ts 从 platform/frontend/tokens/cockpit-tokens/geometry/app-shell/contract.json 生成——勿手改。 */
 /* 外壳几何唯一真相源 = contract.json；tokens.css 不再手写这些值。 */
 
 :root {
@@ -12,26 +12,20 @@
   --kw-c-topbar-height: var(--kw-c-shell-row-height);
   --kw-c-topbar-window-controls: 0px;
   --kw-c-tabbar-height: var(--kw-c-shell-row-height);
-  --kw-c-shell-bottombar-height: 0px;
   --kw-c-rail-width: 232px;
   --kw-c-rail-collapsed-width: 0px;
   --kw-c-rail-flyout-width: 232px;
-  --kw-c-rail-flyout-inset: 8px;
-  --kw-c-rail-flyout-padding: 4px;
   --kw-c-rail-motion: 200ms;
   --kw-c-rail-ease: ease;
   --kw-c-rail-flyout-motion: 200ms;
-  --kw-c-rail-flyout-enter-delay: 0ms;
-  --kw-c-rail-flyout-exit: 0ms;
   --kw-c-rail-min: 120px;
-  --kw-c-nav-inset: 8px;
-  --kw-c-nav-indent: 14px;
+  --kw-c-nav-inset: 6px;
+  --kw-c-nav-indent: 12px;
   --kw-c-nav-icon: 16px;
   --kw-c-nav-gap: 8px;
-  --kw-c-nav-chevron: 14px;
-  --kw-c-nav-section-height: 24px;
+  --kw-c-nav-section-height: 20px;
+  --kw-c-nav-row-height: 24px;
   --kw-c-rail-max: 320px;
-  --kw-c-page-padding: 24px;
   --kw-c-shell-edge-inset: 4px;
   --kw-c-shell-content-inset: 12px;
   --kw-c-shell-content-top-offset: 16px;
@@ -40,8 +34,10 @@
   --kw-c-shell-floating-gap: 4px;
   --kw-c-shell-floating-min-height: 120px;
   --kw-c-shell-floating-max-height: 320px;
+  --kw-c-shell-menu-min-width: 188px;
   --kw-c-toolbar-height: 36px;
   --kw-c-toolbar-inset: 10px;
+  --kw-c-toolbar-item-inset: 6px;
   --kw-c-shell-view-toggle-height: 28px;
   --kw-c-shell-view-toggle-item-height: 24px;
   --kw-c-shell-resizer-hit: 6px;
@@ -52,6 +48,14 @@
   --kw-s-z-topbar: 30;
   --kw-s-z-drawer: 40;
   --kw-s-z-overlay: 50;
-  --kw-s-z-modal: 60;
-  --kw-s-z-toast: 70;
+  --kw-c-topbar-lead-max-width: 230px;
+  --kw-c-topbar-lead-max-width-compact: 180px;
+  --kw-c-topbar-account-label-max-width: 110px;
+  --kw-c-shell-drawer-width: 300px;
+  --kw-c-shell-sheet-width: 420px;
+  --kw-c-localnav-panel-min-width: 240px;
+  --kw-c-localnav-panel-max-height: 520px;
+  --kw-c-localnav-subgroup-inset-block: 4px;
+  --kw-c-localnav-subgroup-inset-inline: 10px;
+  --kw-c-localnav-root-item-inset: 10px;
 }

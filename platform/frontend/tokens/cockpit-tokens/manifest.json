@@ -4,7 +4,7 @@
   "bucket": "frontend",
   "kind": "tokens",
   "side": "frontend",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "contractSurface": "contract.d.ts",
   "maturity": {
     "level": "evidence-backed",
@@ -17,15 +17,14 @@
     "TOKEN_PREFIX = '--kw'",
     "TOKEN_LAYERS = ['primitives','semantic','components']",
     "appearance/{tokens.css,base.css,texture.css,shell-geometry.generated.css}",
-    "排版语义层级：font-caption=12 / font-label,body,input=13 / font-emphasis=14 / font-title=16 / font-page-title=20；leading-caption,body=normal(1.55) / leading-title=tight(1.25)",
-    "控件高度档：control-xs=24 / control-sm=24 / control-md=28 / control-lg=32；内容页标题 heading-1/2/3=20/16/14"
+    "排版语义层级：font-caption / font-label / font-body / font-input / font-emphasis / font-title / font-page-title，逐档数值见 tokens.css",
+    "控件高度档：size-control-xs|sm|md|lg，逐档数值见 tokens.css；空档不保留",
+    "内容页标题档：heading-1|2|3，逐档数值见 tokens.css",
+    "外壳几何：唯一真源 geometry/app-shell/contract.json，构建产物 appearance/shell-geometry.generated.css，由 platform/tools/build-shell-tokens.ts 生成（npm run tokens:build / tokens:check）"
   ],
   "dependencies": [],
   "thirdPartyDependencies": [],
   "sourceProvenance": [
-    "headless-shell foundation/kernel/design/tokens/qoder/tokens.css（三层：primitives / semantic / components）",
-    "headless-shell foundation/kernel/design/tokens/qoder/base.css（重置、排版、滚动条、焦点环、工具类）",
-    "headless-shell foundation/kernel/design/tokens/qoder/texture.css（质感层，light/dark 适配）",
-    "headless-shell foundation/kernel/design/tokens/qoder/shell-geometry.generated.css（外壳几何变量）"
+    "内化自早期驾驶舱设计层（primitives / semantic / components 三层），前缀统一为 --kw-"
   ]
 }

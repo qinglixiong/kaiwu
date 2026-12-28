@@ -132,6 +132,7 @@
   --kw-s-leading-caption: var(--kw-p-leading-normal);
   --kw-s-leading-body: var(--kw-p-leading-normal);
   --kw-s-leading-title: var(--kw-p-leading-tight);
+  --kw-s-underline-offset: 2px;
   /* 字重角色：正文/强调/标题/强，与字号"唯一同值"不同——字重靠语义分层表达层级。 */
   --kw-s-weight-body: var(--kw-p-weight-regular);
   --kw-s-weight-emphasis: var(--kw-p-weight-medium);
@@ -143,12 +144,9 @@
   --kw-s-space-inline: var(--kw-p-space-1);
   --kw-s-space-stack: var(--kw-p-space-2);
   --kw-s-space-field: var(--kw-p-space-3);
-  --kw-s-space-field-gap: var(--kw-p-space-1);
   --kw-s-space-card: var(--kw-p-space-4);
   --kw-s-space-section: var(--kw-p-space-5);
   --kw-s-space-page: var(--kw-p-space-5);
-  --kw-s-space-page-wide: var(--kw-p-space-6);
-  --kw-s-space-shell: var(--kw-p-space-0_5);
 
   /* ---------- 2. semantic：尺寸角色 ---------- */
   /* 控件高：紧凑 24 / 默认 28 / 宽松 32；图标按钮与徽标仍保持 24 的可点击下限。 */
@@ -156,8 +154,6 @@
   --kw-s-size-control-sm: var(--kw-p-size-2);
   --kw-s-size-control-md: var(--kw-p-size-3);
   --kw-s-size-control-lg: var(--kw-p-size-4);
-  --kw-s-size-row: var(--kw-p-size-row);
-  --kw-s-size-table-header: var(--kw-s-size-row);
 
   /* ---------- 2. semantic：圆角角色 ---------- */
   --kw-s-radius-small: var(--kw-p-radius-2);
@@ -178,7 +174,6 @@
   --kw-s-motion-duration-normal: var(--kw-p-duration-normal);
   --kw-s-motion-duration-slow: var(--kw-p-duration-slow);
   --kw-s-motion-ease-out: var(--kw-p-ease-out);
-  --kw-s-motion-ease-in-out: var(--kw-p-ease-in-out);
   /* 按下反馈：按钮 active 时下压一格（手感来自手感基准：按下要"沉"一点，不改变尺寸） */
   --kw-s-space-press-shift: 1px;
 
@@ -187,7 +182,6 @@
   --kw-s-color-surface-panel: #ffffff;
   --kw-s-color-surface-raised: #ffffff;
   --kw-s-color-surface-sunken: #f3f5f8;
-  --kw-s-font-heading-page: var(--kw-s-font-page-title);
 
   /* ---------- 3. components：控件族 ---------- */
   /* 按钮、输入、选择共用同一个尺寸角色；组件只绑定，不再自造数字。 */
@@ -199,103 +193,19 @@
   --kw-c-button-padding-x-lg: var(--kw-s-space-card);
   --kw-c-button-gap: var(--kw-s-space-inline);
   --kw-c-button-radius: var(--kw-s-radius-control);
-  --kw-c-input-height-sm: var(--kw-s-size-control-sm);
-  --kw-c-input-height-md: var(--kw-s-size-control-md);
-  --kw-c-input-padding-x-sm: var(--kw-s-space-stack);
-  --kw-c-input-padding-x-md: var(--kw-s-space-field);
-  --kw-c-input-radius: var(--kw-s-radius-control);
-  --kw-c-input-font-size: var(--kw-s-font-input);
-  --kw-c-field-gap: var(--kw-s-space-field-gap);
-  --kw-c-field-label-size: var(--kw-s-font-label);
-  --kw-c-field-helper-size: var(--kw-s-font-caption);
-  --kw-c-checkbox-box: var(--kw-p-size-0);
-  --kw-c-checkbox-radius: var(--kw-s-radius-small);
-  --kw-c-checkbox-gap: var(--kw-s-space-stack);
-  --kw-c-checkbox-label-size: var(--kw-s-font-label);
-  --kw-c-switch-track-w-sm: var(--kw-p-space-6);
-  --kw-c-switch-track-h-sm: var(--kw-p-size-1);
-  --kw-c-switch-track-w-md: var(--kw-p-size-6);
-  --kw-c-switch-track-h-md: var(--kw-p-size-2);
-  --kw-c-switch-thumb-sm: var(--kw-p-icon-2);
-  --kw-c-switch-thumb-md: var(--kw-p-icon-4);
-  --kw-c-switch-inset: var(--kw-s-space-shell);
-  --kw-c-table-row-height: var(--kw-s-size-row);
-  --kw-c-table-header-height: var(--kw-s-size-table-header);
-  --kw-c-table-cell-padding-x: var(--kw-s-space-field);
-  --kw-c-table-radius: var(--kw-s-radius-panel);
-  --kw-c-table-col-sm: var(--kw-p-space-9);
-  --kw-c-table-col-md: calc(var(--kw-p-space-9) * 2);
-  --kw-c-table-col-lg: calc(var(--kw-p-space-9) * 3);
-  --kw-c-table-search-width: calc(var(--kw-p-space-9) * 3.5);
-  --kw-c-table-min-width: calc(var(--kw-p-space-9) * 12);
   /* 列宽语义档（ColWidthPreset → token）：按列语义落档，不写百分比/像素 */
-  --kw-c-table-col-icon: calc(var(--kw-p-space-6) + var(--kw-s-space-field));
-  --kw-c-table-col-seq: var(--kw-p-space-7);
-  --kw-c-table-col-op: calc(var(--kw-p-space-9) * 2);
-  --kw-c-table-col-op-icon: var(--kw-p-space-7);
-  --kw-c-table-col-tag-sm: calc(var(--kw-p-space-9) + var(--kw-p-space-2));
-  --kw-c-table-col-tag-md: calc(var(--kw-p-space-9) + var(--kw-p-space-6));
-  --kw-c-table-col-tag-lg: calc(var(--kw-p-space-9) * 2);
-  --kw-c-table-col-amount: calc(var(--kw-p-space-9) + var(--kw-p-space-6));
-  --kw-c-table-col-time: calc(var(--kw-p-space-9) + var(--kw-p-space-2));
-  --kw-c-table-col-date: calc(var(--kw-p-space-9) + var(--kw-p-space-7));
-  --kw-c-table-col-datetime: calc(var(--kw-p-space-9) * 2 + var(--kw-s-space-card));
-  --kw-c-table-col-name-sm: calc(var(--kw-p-space-9) * 2 - var(--kw-p-space-4));
-  --kw-c-table-col-name-md: calc(var(--kw-p-space-9) * 2 + var(--kw-p-space-6));
-  --kw-c-table-col-name-lg: calc(var(--kw-p-space-9) * 3 + var(--kw-p-space-6));
-  --kw-c-table-col-name-xl: calc(var(--kw-p-space-9) * 4 + var(--kw-p-space-6));
-  --kw-c-table-col-text-sm: calc(var(--kw-p-space-9) * 2);
-  --kw-c-table-col-text-md: calc(var(--kw-p-space-9) * 3);
-  --kw-c-table-col-text-lg: calc(var(--kw-p-space-9) * 4);
-  --kw-c-table-col-remark: calc(var(--kw-p-space-9) * 2 + var(--kw-p-space-6));
-  --kw-c-table-max-height: none;
-  --kw-c-table-padding-x: 0;
-  --kw-c-shell-col-width: auto;
   --kw-c-shell-right-width: auto;
   --kw-s-space-half: var(--kw-p-space-0_5);
   --kw-s-space-hairline: var(--kw-p-border-1);
-  --kw-c-tabs-indicator-height: var(--kw-p-border-2);
   --kw-s-effect-blur-float: 6px;
   --kw-c-toolbar-float-reserve: 210px;
-  --kw-c-dialog-max-height: calc(var(--kw-p-space-9) * 10);
-  --kw-s-motion-duration-spin: 700ms;
-  --kw-s-z-table-head: 1;
-  --kw-s-z-table-pin: 2;
-  --kw-c-select-content-padding: var(--kw-s-space-inline);
-  --kw-c-select-max-height: calc(var(--kw-p-space-6) * 10);
-  --kw-c-select-item-height: var(--kw-s-size-control-sm);
-  --kw-c-select-item-padding-x: var(--kw-s-space-stack);
-  --kw-c-input-focus-border: var(--kw-s-color-border-focus);
-  --kw-c-input-invalid-border: var(--kw-s-color-state-danger);
-  --kw-c-checkbox-checked: var(--kw-s-color-brand-fill);
-  --kw-c-switch-border: var(--kw-s-color-border-l2);
-  --kw-c-switch-travel: 0px; /* 运行时按尺寸覆写 */
-  --kw-c-pagination-gap: var(--kw-s-space-inline);
-  --kw-c-pagination-item: var(--kw-s-size-control-sm);
+  --kw-s-motion-duration-spin: 700ms; /* 运行时按尺寸覆写 */
   --kw-c-badge-height: var(--kw-s-size-control-xs);
   --kw-c-badge-padding-x: var(--kw-s-space-stack);
-  --kw-c-dialog-max-w-sm: 24rem;
-  --kw-c-dialog-max-w-md: 32rem;
-  --kw-c-dialog-max-w-lg: 40rem;
-  --kw-c-dialog-padding: var(--kw-s-space-section);
-  --kw-c-sheet-width: 28rem;
-  --kw-c-sheet-padding: var(--kw-s-space-section);
-  --kw-c-menu-min-width: 12rem;
-  --kw-c-toast-min-width: 18rem;
   --kw-c-tabs-max-width: 120px;
-  --kw-c-tabs-max-width-compact: 90px;
-  --kw-c-nav-icon-btn-size: var(--kw-s-size-control-sm);
   --kw-c-shell-right-panel-padding: var(--kw-s-space-card);
-  --kw-c-menu-command-list-max-height: 192px;
-  --kw-c-tabs-gap: var(--kw-s-space-field);
-  --kw-c-tabs-height: var(--kw-s-size-row);
-  --kw-c-tabs-padding-x: var(--kw-s-space-field);
-  --kw-c-tree-row-height: var(--kw-s-size-row);
-  --kw-c-tree-padding-x: var(--kw-s-space-stack);
-  --kw-c-tree-indent: var(--kw-s-space-card);
   --kw-s-space-card-padding: var(--kw-s-space-card);
   --kw-s-space-card-gap: var(--kw-s-space-card-gap);
-  --kw-s-space-card-radius: var(--kw-s-radius-card);
 
   /* ---------- 3. components：外壳几何 ---------- */
   --kw-c-shell-frame-rail-width: 0px; /* 运行时写回 */
@@ -314,7 +224,6 @@
   --kw-s-color-bg-inverse: var(--kw-p-color-neutral-900);
   --kw-s-color-bg-mask: rgb(15 19 25 / 32%);
   --kw-s-color-bg-mask-soft: rgb(15 19 25 / 24%);
-  --kw-s-color-bg-mask-strong: rgb(15 19 25 / 56%);
 
   --kw-s-color-label-inverse: var(--kw-p-color-neutral-0);
   --kw-s-color-label-on-brand: #ffffff;
@@ -375,7 +284,6 @@
   --kw-s-color-bg-inverse: var(--kw-p-color-neutral-100);
   --kw-s-color-bg-mask: rgb(0 0 0 / 48%);
   --kw-s-color-bg-mask-soft: rgb(0 0 0 / 48%);
-  --kw-s-color-bg-mask-strong: rgb(0 0 0 / 68%);
 
   --kw-s-color-label-primary: #f2f4f7;
   --kw-s-color-label-secondary: #b7c0cb;
@@ -416,9 +324,6 @@
 /* ---------- 密度：只改行高与内边距尺度 ---------- */
 :root,
 [data-density='comfortable'] {
-  --kw-s-density-row: var(--kw-s-size-row);
-  --kw-s-density-cell-x: var(--kw-s-space-field);
-  --kw-s-density-cell-y: var(--kw-s-space-inline);
   --kw-s-space-density-gap: var(--kw-s-space-stack);
 }
 
@@ -428,7 +333,6 @@
 @media (prefers-reduced-transparency: reduce) {
   :root {
     --kw-s-color-bg-mask: rgb(15 19 25 / 72%);
-    --kw-s-color-bg-mask-strong: rgb(15 19 25 / 88%);
   }
 }
 
@@ -443,19 +347,11 @@
 
 /* 内容页密度：组件与页面只消费这组语义值，不在各页重新发明字号和间距。 */
 :root {
-  --kw-s-space-section-block: var(--kw-s-space-section);
-  --kw-s-space-content-grid-gap: var(--kw-s-space-stack);
-  --kw-c-shell-reading-width: 720px;
   /* 标题层级：页面标题 20 / 区块标题 16 / 小节标题 14，正文 13，说明 12。 */
   --kw-s-font-heading-1: var(--kw-s-font-page-title);
   --kw-s-leading-heading-1: var(--kw-s-leading-title);
   --kw-s-font-heading-2: var(--kw-s-font-title);
   --kw-s-leading-heading-2: var(--kw-s-leading-title);
-  --kw-s-font-heading-3: var(--kw-s-font-emphasis);
-  --kw-s-leading-heading-3: var(--kw-s-leading-title);
-  --kw-c-nav-row-height: var(--kw-c-shell-row-height);
-  --kw-c-nav-group-row-height: var(--kw-c-shell-row-height);
-  --kw-c-shell-settings-row-height: var(--kw-c-shell-row-height);
 }
 
 /* 手机端不覆盖留白：全端一致 */
@@ -463,102 +359,50 @@
 /* 密度只保留一档：全端同一套三档值，不再按 data-density 换刻度。 */
 
 /* ============================================================
-   Qoder 语义色
-   实测来源：本机 Qoder.app 渲染层（out/renderer/assets/index-*.css 的
+   品牌语义色
+   实测来源：参考实现渲染层的变量表（
    --q* 变量，亮/暗两套）。对话组件直接消费这一层；别名层同步改指过来，
-   让全站从"品牌蓝"切到 Qoder 的极简绿灰。
+   让全站从默认冷蓝切换到森林绿灰。
    只取色值，不复制其组件实现。
    ============================================================ */
 :root {
-  --kw-p-color-brand-bg-base: #ffffff;
-  --kw-p-color-brand-bg-layout: #fdfdfd;
-  --kw-p-color-brand-bg-elevated: #f9f9f9;
-  --kw-p-color-brand-fill-tertiary: #f6f6f6;
-  --kw-p-color-brand-fill-secondary: #efefef;
-  --kw-p-color-brand-bubble: #f2f4f2;
-  --kw-p-color-brand-border-tertiary: #e6e6e6;
-  --kw-p-color-brand-border-secondary: #dddddd;
-  --kw-p-color-brand-text: #141414;
-  --kw-p-color-brand-text-secondary: #636261;
   /* tertiary 从 #75746f 加深到 #706f6a：对 bg-base 4.82:1，满足 WCAG AA 正文 4.5。 */
-  --kw-p-color-brand-text-tertiary: #706f6a;
-  --kw-p-color-brand-text-quaternary: #aaa9a8;
-  --kw-p-color-brand-primary: #4b6f5a;
-  --kw-p-color-brand-primary-hover: #3f5d4c;
-  --kw-p-color-brand-warning: #efb041;
   /* 软底上用的警示文字色：amber-500 作正文对比度不足 */
-  --kw-p-color-brand-warning-ink: #8a5a00;
-  --kw-p-color-brand-warning-hover: #d99a2c;
-  --kw-p-color-brand-pink-bg: #f5e4f2;
-  --kw-p-color-brand-pink: #da5597;
-  --kw-p-color-brand-success: #2e7d4f;
-  --kw-p-color-brand-danger: #c9363e;
-  --kw-p-color-brand-shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 10%), 0 1px 2px -1px rgb(0 0 0 / 10%);
-  --kw-p-color-brand-shadow-md: 0 4px 6px -1px rgb(0 0 0 / 10%), 0 2px 4px -2px rgb(0 0 0 / 10%);
 }
 
 [data-theme='cockpit-dark'] {
-  --kw-s-color-highlight-soft: var(--kw-p-color-yellow-400);
-  --kw-s-color-highlight-ink: var(--kw-p-color-yellow-950);
-  --kw-p-color-brand-bg-base: #0e0e0e;
-  --kw-p-color-brand-bg-layout: #111110;
-  --kw-p-color-brand-bg-elevated: #22221f;
-  --kw-p-color-brand-fill-tertiary: #22221f;
-  --kw-p-color-brand-fill-secondary: #292926;
-  --kw-p-color-brand-bubble: #14261c;
-  --kw-p-color-brand-border-tertiary: #292926;
-  --kw-p-color-brand-border-secondary: #31312d;
-  --kw-p-color-brand-text: #eeeeeb;
-  --kw-p-color-brand-text-secondary: #b4b4ac;
   /* tertiary 从 #7b7b74 提亮到 #8b8b84：对三个暗底均 ≥4.78:1，满足 WCAG AA 正文。 */
-  --kw-p-color-brand-text-tertiary: #8b8b84;
-  --kw-p-color-brand-text-quaternary: #585853;
-  --kw-p-color-brand-primary: #5cb870;
-  --kw-p-color-brand-primary-hover: #3f9a64;
-  --kw-p-color-brand-warning: #faad14;
-  --kw-p-color-brand-warning-ink: #faad14;
-  --kw-p-color-brand-warning-hover: #d9910f;
-  --kw-p-color-brand-pink-bg: #3a1d2c;
-  --kw-p-color-brand-pink: #f472b6;
-  --kw-p-color-brand-success: #73cd94;
-  --kw-p-color-brand-danger: #ff6b70;
-  --kw-p-color-brand-shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 40%), 0 1px 2px -1px rgb(0 0 0 / 40%);
-  --kw-p-color-brand-shadow-md: 0 4px 6px -1px rgb(0 0 0 / 48%), 0 2px 4px -2px rgb(0 0 0 / 48%);
 }
 
-/* 别名层改指 Qoder：主色、文字四级、边线三级。外壳表面仍用 --kw-surface-*（几何不变） */
+/* 别名层指向品牌主色、文字四级、边线三级。外壳表面仍用 --kw-surface-*（几何不变） */
 :root {
-  --kw-s-color-brand-fill: var(--kw-p-color-brand-primary);
-  --kw-s-color-brand-hover: var(--kw-p-color-brand-primary-hover);
-  --kw-s-color-brand-active: var(--kw-p-color-brand-primary-hover);
-  --kw-s-color-label-brand: var(--kw-p-color-brand-primary);
-  --kw-s-color-border-focus: var(--kw-p-color-brand-primary);
-  --kw-s-color-border-brand: var(--kw-p-color-brand-primary);
+  --kw-s-color-brand-fill: #4b6f5a;
+  --kw-s-color-brand-hover: #3f5d4c;
+  --kw-s-color-brand-active: #3f5d4c;
+  --kw-s-color-label-brand: #4b6f5a;
+  --kw-s-color-border-focus: #4b6f5a;
+  --kw-s-color-border-brand: #4b6f5a;
 
-  --kw-s-color-label-primary: var(--kw-p-color-brand-text);
-  --kw-s-color-label-secondary: var(--kw-p-color-brand-text-secondary);
-  --kw-s-color-label-tertiary: var(--kw-p-color-brand-text-tertiary);
-  --kw-s-color-label-disabled: var(--kw-p-color-brand-text-quaternary);
-  --kw-s-color-label-caption: var(--kw-p-color-brand-text-tertiary);
+  --kw-s-color-label-primary: #141414;
+  --kw-s-color-label-secondary: #636261;
+  --kw-s-color-label-tertiary: #706f6a;
+  --kw-s-color-label-disabled: #aaa9a8;
+  --kw-s-color-label-caption: #706f6a;
 
-  --kw-s-color-border-l1: var(--kw-p-color-brand-border-tertiary);
-  --kw-s-color-border-l2: var(--kw-p-color-brand-border-secondary);
-  --kw-s-color-border-l3: var(--kw-p-color-brand-text-quaternary);
+  --kw-s-color-border-l1: #e6e6e6;
+  --kw-s-color-border-l2: #dddddd;
+  --kw-s-color-border-l3: #aaa9a8;
 
-  --kw-s-color-bg-sunken: var(--kw-p-color-brand-fill-tertiary);
-  --kw-s-color-bg-hover: var(--kw-p-color-brand-fill-tertiary);
-  --kw-s-color-bg-active: var(--kw-p-color-brand-fill-secondary);
-  --kw-s-color-bg-selected: var(--kw-p-color-brand-bubble);
-  --kw-s-color-input-fill: var(--kw-p-color-brand-bg-base);
-  --kw-s-color-selector-fill: var(--kw-p-color-brand-fill-tertiary);
-  --kw-s-color-send-fill: var(--kw-p-color-brand-primary);
-  --kw-s-color-send-hover: var(--kw-p-color-brand-primary-hover);
-  --kw-s-color-state-warning: var(--kw-p-color-brand-warning-ink);
-  --kw-s-color-state-warning-ink: var(--kw-p-color-brand-warning-ink);
-  --kw-s-color-state-success: var(--kw-p-color-brand-success);
-  --kw-s-color-state-danger: var(--kw-p-color-brand-danger);
-  --kw-s-color-highlight-soft: var(--kw-p-color-yellow-400);
-  --kw-s-color-highlight-ink: var(--kw-p-color-yellow-950);
+  --kw-s-color-bg-sunken: #f6f6f6;
+  --kw-s-color-bg-hover: #f6f6f6;
+  --kw-s-color-bg-active: #efefef;
+  --kw-s-color-bg-selected: #f2f4f2;
+  --kw-s-color-input-fill: #ffffff;
+  --kw-s-color-send-fill: #4b6f5a;
+  --kw-s-color-send-hover: #3f5d4c;
+  --kw-s-color-state-warning: #8a5a00;
+  --kw-s-color-state-success: #2e7d4f;
+  --kw-s-color-state-danger: #c9363e;
 }
 
 /* ---------- console 契约补充键（数字与 design/shell/console/contract.json 同源） ---------- */
@@ -570,4 +414,33 @@
   /* 拖拽命中与可见线 */
   /* 标签关闭钮 */
   /* 手机底部抽屉 */
+}
+
+/* 暗色下的角色取值：原先靠暗色块改写原始色板得到，现直接落在语义层。
+   置于文件末尾，保证在等优先级的 :root 之后生效，与改动前的解析结果一致。 */
+[data-theme='cockpit-dark'] {
+  --kw-s-color-input-fill: #0e0e0e;
+  --kw-s-color-bg-sunken: #22221f;
+  --kw-s-color-bg-hover: #22221f;
+  --kw-s-color-bg-active: #292926;
+  --kw-s-color-bg-selected: #14261c;
+  --kw-s-color-border-l1: #292926;
+  --kw-s-color-border-l2: #31312d;
+  --kw-s-color-label-primary: #eeeeeb;
+  --kw-s-color-label-secondary: #b4b4ac;
+  --kw-s-color-label-tertiary: #8b8b84;
+  --kw-s-color-label-caption: #8b8b84;
+  --kw-s-color-label-disabled: #585853;
+  --kw-s-color-border-l3: #585853;
+  --kw-s-color-brand-fill: #5cb870;
+  --kw-s-color-label-brand: #5cb870;
+  --kw-s-color-border-focus: #5cb870;
+  --kw-s-color-border-brand: #5cb870;
+  --kw-s-color-send-fill: #5cb870;
+  --kw-s-color-brand-hover: #3f9a64;
+  --kw-s-color-brand-active: #3f9a64;
+  --kw-s-color-send-hover: #3f9a64;
+  --kw-s-color-state-warning: #faad14;
+  --kw-s-color-state-success: #73cd94;
+  --kw-s-color-state-danger: #ff6b70;
 }
