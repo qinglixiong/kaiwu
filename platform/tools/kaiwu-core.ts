@@ -126,8 +126,9 @@ export function createKaiwuCore(options: CoreOptions = {}) {
 
   function resolveProject(project?: string): string {
     if (!project) throw new Error('缺少项目路径或 id');
-    const direct = path.resolve(repoRoot, project);
-    const byPath = fs.existsSync(direct) && fs.statSync(direct).isDirectory() ? direct : null;
+    // 先按当前工作目录解析（用户传 ./projects/app 的直觉），再退回仓库根（历史用法）。
+    const candidates = [path.resolve(project), path.resolve(repoRoot, project)];
+    const byPath = candidates.find((candidate) => fs.existsSync(candidate) && fs.statSync(candidate).isDirectory()) ?? null;
     const registered = workspaceProjects().find((p) => p.id === project || path.basename(p.dir) === project);
     const dir = byPath ?? (registered && fs.existsSync(registered.dir) ? registered.dir : null);
     if (!dir) {
