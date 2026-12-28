@@ -1,0 +1,208 @@
+/* tabs · 页内页签标准皮肤（只写外观，行为在 src/runtime.ts）
+   根节点挂平台标准行容器 .kw-row：行高、外边距与元素间距只由 row.css 与组件令牌给出；
+   信息密度取紧凑专业档，交互目标不小于 --kw-s-size-control-sm（24px）。 */
+.kw-tabs {
+  position: relative;
+  inline-size: 100%;
+  min-inline-size: 0;
+  border-block-end: var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);
+}
+
+.kw-tabs.is-inline {
+  inline-size: auto;
+  border-block-end: 0;
+}
+
+.kw-tabs__trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  inline-size: var(--kw-c-tabs-trigger-size);
+  block-size: var(--kw-c-tabs-trigger-size);
+  padding: 0;
+  border: 0;
+  border-radius: var(--kw-s-radius-control);
+  background: transparent;
+  color: var(--kw-s-color-label-tertiary);
+  cursor: pointer;
+}
+
+.kw-tabs__trigger:hover {
+  background: var(--kw-s-color-bg-hover);
+  color: var(--kw-s-color-label-primary);
+}
+
+.kw-tabs__trigger:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 var(--kw-s-border-focus) var(--kw-s-color-border-focus);
+}
+
+.kw-tabs__trigger svg {
+  display: block;
+  inline-size: var(--kw-s-icon-sm);
+  block-size: var(--kw-s-icon-sm);
+  fill: currentColor;
+}
+
+.kw-tabs__grid { opacity: .82; }
+.kw-tabs__grid:hover { opacity: 1; }
+.kw-tabs__nav { display: none; }
+.kw-tabs.is-overflow .kw-tabs__nav { display: inline-flex; }
+.kw-tabs.at-start .kw-tabs__nav--prev,
+.kw-tabs.at-end .kw-tabs__nav--next { visibility: hidden; }
+.kw-tabs.is-inline .kw-tabs__grid { display: none; }
+
+.kw-tabs__track {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: var(--kw-c-tabs-item-spacing);
+  min-inline-size: 0;
+  block-size: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  scroll-behavior: smooth;
+}
+
+.kw-tabs__track::-webkit-scrollbar { display: none; }
+
+.kw-tabs__tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kw-c-tabs-item-gap);
+  flex: 0 0 auto;
+  block-size: var(--kw-c-tabs-item-height);
+  padding: 0 var(--kw-c-tabs-item-padding-x);
+  border: 0;
+  border-radius: var(--kw-s-radius-control);
+  background: transparent;
+  color: var(--kw-s-color-label-secondary);
+  font: inherit;
+  font-size: var(--kw-s-font-label);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.kw-tabs.is-secondary .kw-tabs__tab {
+  font-size: var(--kw-s-font-caption);
+}
+
+.kw-tabs__tab:hover {
+  background: var(--kw-s-color-bg-hover);
+  color: var(--kw-s-color-label-primary);
+}
+
+.kw-tabs__tab[aria-selected="true"] {
+  color: var(--kw-s-color-label-primary);
+  font-weight: var(--kw-s-weight-emphasis);
+}
+
+.kw-tabs__tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: var(--kw-s-space-inline);
+  inset-block-end: calc(-1 * var(--kw-p-border-1));
+  block-size: var(--kw-c-tabs-indicator-size);
+  border-radius: var(--kw-s-radius-pill) var(--kw-s-radius-pill) 0 0;
+  background: var(--kw-s-color-brand-fill);
+}
+
+.kw-tabs__tab:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 var(--kw-s-border-focus) var(--kw-s-color-border-focus);
+}
+
+.kw-tabs__tab:disabled {
+  color: var(--kw-s-color-label-disabled);
+  cursor: not-allowed;
+}
+
+.kw-tabs__count {
+  color: var(--kw-s-color-label-tertiary);
+  font-size: var(--kw-s-font-caption);
+  font-weight: var(--kw-s-weight-regular);
+  font-variant-numeric: tabular-nums;
+}
+
+.kw-tabs__tab[aria-selected="true"] .kw-tabs__count {
+  color: var(--kw-s-color-label-secondary);
+}
+
+.kw-tabs__popover {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(100% + var(--kw-s-space-half));
+  z-index: 30;
+  padding: var(--kw-c-tabs-popover-padding);
+  background: var(--kw-s-color-surface-raised);
+  border: var(--kw-s-border-hairline) solid var(--kw-s-color-border-l2);
+  border-radius: var(--kw-s-radius-panel);
+  box-shadow: var(--kw-s-shadow-2);
+  max-block-size: var(--kw-c-tabs-popover-max-height);
+  overflow: auto;
+}
+
+.kw-tabs__popover[hidden] { display: none; }
+
+.kw-tabs__popover-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--kw-c-tabs-picker-min-width), 1fr));
+  gap: var(--kw-c-tabs-popover-gap);
+}
+
+.kw-tabs__pick {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kw-c-tabs-item-gap);
+  block-size: var(--kw-c-tabs-picker-height);
+  padding: 0 var(--kw-c-tabs-picker-padding-x);
+  border: 0;
+  border-radius: var(--kw-s-radius-control);
+  background: transparent;
+  color: var(--kw-s-color-label-secondary);
+  font: inherit;
+  font-size: var(--kw-s-font-label);
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.kw-tabs__pick > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kw-tabs__pick > em {
+  font-style: normal;
+  font-size: var(--kw-s-font-caption);
+  color: var(--kw-s-color-label-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.kw-tabs__pick:hover {
+  background: var(--kw-s-color-bg-hover);
+  color: var(--kw-s-color-label-primary);
+}
+
+.kw-tabs__pick[aria-pressed="true"] {
+  background: var(--kw-s-color-brand-soft);
+  color: var(--kw-s-color-label-brand);
+  font-weight: var(--kw-s-weight-emphasis);
+}
+
+.kw-tabs__pick:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 var(--kw-s-border-focus) var(--kw-s-color-border-focus);
+}
+
+.kw-tabs__pick:disabled {
+  color: var(--kw-s-color-label-disabled);
+  cursor: not-allowed;
+}

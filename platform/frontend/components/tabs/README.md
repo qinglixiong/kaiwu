@@ -1,0 +1,27 @@
+# tabs
+
+> 消费侧桶 `frontend` · 种类 `components` · 版本 `0.1.0` · 来源 `platform/frontend/components/tabs`
+
+## 职责
+
+页内页签（Tabs）标准组件：在同一内容区里切换互斥的分类/视图。根节点使用平台标准行容器 `.kw-row`，单行不换行；窄屏横向滚动并在溢出时显示左右箭头；点击已选页签或行首网格按钮弹出网格快选面板。
+
+## 契约面
+
+对外只通过 `contract.d.ts`、`manifest.json`、`version.json` 与 `tests/` 暴露：
+
+- `renderTabs(props): string`：服务端/静态渲染（WAI-ARIA `tablist` / `tab` / `tabpanel`，roving tabindex）
+- `initialState / selectTab / togglePicker / moveFocus`：零 DOM 纯状态机（键盘自动激活、禁用项跳过）
+- `TABS_RUNTIME`：客户端委托运行时（`window.KwTabs.render / refresh / sync`、溢出同步、网格快选、事件 `kw:tabs-change`）
+- `appearance/look.css` + `appearance/appearance.json`：标准皮肤，只消费驾驶舱令牌
+
+## 使用约束
+
+- 页内互斥切换只用本组件；宿主不得另写第二套页签样式或脚本。
+- 面板用 `data-kw-tabs-panel="<key>"` 与 `data-kw-tabs-value="<id>"` 关联，根节点 `key` 唯一。
+- 外壳顶部可关闭的工作视图标签栏（Tabstrip）状态机不同，不属于本组件。
+- 宿主须先加载 `tokens`、`base`、`row` 与 `tabs` 皮肤。
+
+## 退出方式
+
+删除 `platform/frontend/components/tabs` 与样式路由 `/assets/tabs.css`，并移除资产中心与工作台对它的引用即可退出；不依赖其它包的私有实现。

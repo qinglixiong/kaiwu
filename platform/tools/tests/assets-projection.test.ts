@@ -36,6 +36,7 @@ test('资产中心声明投影：槽位目录、外壳、组件、主题与契�
 
     const shell = page({ asset: 'console', story: 'overview' });
     assert.ok(shell.includes('外壳声明投影') && shell.includes('物理区域') && shell.includes('槽位绑定'));
+    assert.ok(shell.includes('data-kw-tabs="aw-end-mode"') && shell.includes('data-kw-tabs="aw-theme"'), '工作台端/主题切换也使用标准 Tabs 组件');
     assert.ok(shell.includes('导航承载能力'));
 
     const component = page({ component: 'table' });
@@ -43,12 +44,13 @@ test('资产中心声明投影：槽位目录、外壳、组件、主题与契�
 
     const theme = page({ 'theme-id': 'cockpit-theme' });
     assert.ok(theme.includes('驾驶舱主题') && theme.includes('项 CSS 变量'));
-    assert.ok(theme.includes('class="kw-row aw-tab-row" data-tab-row="theme-type"'), '类型页签使用平台标准行容器');
-    assert.ok(theme.includes('data-tab-value="color"') && theme.includes('data-tab-value="space"') && theme.includes('data-tab-value="font"'));
-    assert.ok(theme.includes('data-tab-row="color-family"'), '颜色按语义家族提供二级分类');
-    assert.ok(theme.includes('data-tab-value="surface"') && theme.includes('data-tab-value="text"') && theme.includes('data-tab-value="state"'));
-    assert.ok(theme.includes('data-tab-expand') && theme.includes('data-tab-popover'), '行容器带网格快速选择面板');
+    assert.ok(theme.includes('class="kw-row kw-tabs" data-kw-tabs="theme-type"'), '类型页签使用标准 Tabs 组件与标准行容器');
+    assert.ok(theme.includes('data-kw-tabs-value="color"') && theme.includes('data-kw-tabs-value="space"') && theme.includes('data-kw-tabs-value="font"'));
+    assert.ok(theme.includes('data-kw-tabs="color-family"'), '颜色按语义家族提供二级 Tabs');
+    assert.ok(theme.includes('data-kw-tabs-value="surface"') && theme.includes('data-kw-tabs-value="text"') && theme.includes('data-kw-tabs-value="state"'));
+    assert.ok(theme.includes('data-kw-tabs-grid') && theme.includes('data-kw-tabs-popover'), '页签组件带网格快速选择面板');
     assert.ok(theme.includes('role="tablist"') && theme.includes('role="tabpanel"'));
+    assert.ok(theme.includes('data-kw-tabs-panel="theme-type"') && theme.includes('data-kw-tabs-panel="color-family"'));
     assert.ok(theme.includes('aw-token-color') && theme.includes('aw-token-bar') && theme.includes('aw-token-font-family'));
     assert.ok(theme.includes('--kw-s-color-surface-canvas') && theme.includes('--kw-s-space-card'));
     assert.ok(theme.includes('对 AI 说') && theme.includes('data-copy-prompt="使用驾驶舱主题的深色模式"'));

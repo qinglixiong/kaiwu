@@ -73,7 +73,7 @@ test('通用预览宿主渲染 topnav 整页：顶栏结构、主题与图标规
   assert.ok(!html.includes('kw-tabbar'), 'topnav 预览不应出现标签带');
   assert.ok(!html.includes('kw-bottom-wrap'), 'topnav 预览不应出现底栏');
   const links = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((match) => match[1]);
-  assert.equal(links.length, 10, '预览应加载完整 10 份驾驶舱资产样式');
+  assert.equal(links.length, 11, '预览应加载完整 11 份驾驶舱资产样式');
   assert.ok(links.every((href) => href?.startsWith('/assets/')));
   assert.ok(links.includes('/assets/topnav-shell.css'));
   assert.ok(!links.includes('/assets/shell.css'));
@@ -103,7 +103,7 @@ test('通用预览宿主渲染 Console 整页：驾驶舱资产栈、五区结�
     assert.ok(html.includes(marker), '预览缺少结构：' + marker);
   }
   const links = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((match) => match[1]);
-  assert.equal(links.length, 10, '预览应加载完整 10 份驾驶舱资产样式');
+  assert.equal(links.length, 11, '预览应加载完整 11 份驾驶舱资产样式');
   assert.ok(links.every((href) => href?.startsWith('/assets/')), '预览样式应走统一应用的资产路由');
   assert.ok(!html.includes('design-tokens') && !html.includes('look.css'));
   const withoutSprite = html.replace(/<svg\b[^>]*data-kaiwu-sprite[^>]*>/g, '');

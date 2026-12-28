@@ -6,6 +6,7 @@
  * 页面与区块不需要跟着改。每类资产在 ASSET_VIEWS 里登记启用哪些区块与顺序，不写自己的页面代码。
  */
 import { badge, esc } from '../html.ts';
+import { renderTabs } from '../../frontend/components/tabs/src/tabs.ts';
 import { phrase, stateTone } from './glossary.ts';
 
 export type AssetKind = 'slot' | 'slot-card' | 'shell' | 'component' | 'theme' | 'contract';
@@ -320,17 +321,7 @@ function tokenCard(token: SpecimenToken): string {
 }
 
 function tabRow(kind: string, items: ReadonlyArray<{ id: string; label: string; count?: number }>, ariaLabel: string, secondary = false): string {
-  const buttons = items.map((item, index) => `<button type="button" class="aw-tab" role="tab" id="${esc(kind)}-tab-${esc(item.id)}" data-tab-value="${esc(item.id)}" data-tab-label="${esc(item.label)}"${item.count === undefined ? '' : ` data-tab-count="${item.count}"`} aria-selected="${index === 0}" aria-controls="${esc(kind)}-panel-${esc(item.id)}"><span class="aw-tab-label">${esc(item.label)}</span>${item.count === undefined ? '' : `<span class="aw-tab-count">${item.count}</span>`}</button>`).join('');
-  const gridIcon = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="2" y="2" width="4.5" height="4.5" rx="1"/><rect x="9.5" y="2" width="4.5" height="4.5" rx="1"/><rect x="2" y="9.5" width="4.5" height="4.5" rx="1"/><rect x="9.5" y="9.5" width="4.5" height="4.5" rx="1"/></svg>';
-  const prevIcon = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M10 3.5 5.5 8 10 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  const nextIcon = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  return `<div class="kw-row aw-tab-row${secondary ? ' is-secondary' : ''}" data-tab-row="${esc(kind)}">
-    <button type="button" class="aw-tab-expand" data-tab-expand aria-label="展开全部${esc(ariaLabel)}" aria-expanded="false" title="展开全部">${gridIcon}</button>
-    <div class="aw-tab-track" role="tablist" aria-label="${esc(ariaLabel)}" data-tab-track>${buttons}</div>
-    <button type="button" class="aw-tab-nav prev" data-tab-nav="-1" aria-label="向左滚动${esc(ariaLabel)}" title="向左">${prevIcon}</button>
-    <button type="button" class="aw-tab-nav next" data-tab-nav="1" aria-label="向右滚动${esc(ariaLabel)}" title="向右">${nextIcon}</button>
-    <div class="aw-tab-popover" data-tab-popover hidden></div>
-  </div>`;
+  return renderTabs({ key: kind, items, value: items[0]?.id ?? '', ariaLabel, level: secondary ? 'secondary' : 'primary' });
 }
 
 function specimensBlock(facts: AssetFacts): string {
@@ -351,10 +342,10 @@ function specimensBlock(facts: AssetFacts): string {
       ? `<div class="aw-color-panel">
         <div class="aw-color-head"><span class="kw-muted">${esc(specimens.intro ?? '')}</span></div>
         ${tabRow('color-family', group.subgroups!.map((item) => ({ id: item.id, label: item.label, count: item.tokens.length })), '颜色分类', true)}
-        ${group.subgroups!.map((item, subIndex) => `<div class="aw-token-grid" role="tabpanel" id="color-family-panel-${esc(item.id)}" aria-labelledby="color-family-tab-${esc(item.id)}" data-tab-panel="color-family" data-tab-value="${esc(item.id)}" ${subIndex === 0 ? '' : 'hidden'}>${item.tokens.map((token) => tokenCard(token)).join('')}</div>`).join('')}
+        ${group.subgroups!.map((item, subIndex) => `<div class="aw-token-grid" role="tabpanel" id="color-family-panel-${esc(item.id)}" aria-labelledby="color-family-tab-${esc(item.id)}" data-kw-tabs-panel="color-family" data-kw-tabs-value="${esc(item.id)}" ${subIndex === 0 ? '' : 'hidden'}>${item.tokens.map((token) => tokenCard(token)).join('')}</div>`).join('')}
       </div>`
       : `<div class="aw-token-grid">${group.tokens.map((token) => tokenCard(token)).join('')}</div>`;
-    return `<div class="aw-theme-panel" role="tabpanel" id="theme-type-panel-${esc(group.id)}" aria-labelledby="theme-type-tab-${esc(group.id)}" data-tab-panel="theme-type" data-tab-value="${esc(group.id)}" ${index === 0 ? '' : 'hidden'}>${body}</div>`;
+    return `<div class="aw-theme-panel" role="tabpanel" id="theme-type-panel-${esc(group.id)}" aria-labelledby="theme-type-tab-${esc(group.id)}" data-kw-tabs-panel="theme-type" data-kw-tabs-value="${esc(group.id)}" ${index === 0 ? '' : 'hidden'}>${body}</div>`;
   }).join('');
   return `<section class="aw-block aw-theme-page">${prompt}${typeRow}${panels || '<p class="kw-muted">该资产暂无可解析的外观声明。</p>'}</section>`;
 }
