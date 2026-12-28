@@ -72,7 +72,7 @@ Kaiwu Adaptive Engineering System（KAES）把三件事分开，各自有唯一 
 4. 保留有效测试；不删除断言、不跳过检查、不改期望制造绿色；改测试名后确认仍被执行。
 5. 提交信息写清：问题 / 行为变化 / 为什么 / 验证命令与结果；用户原话用引号保留；纯重命名标 `Rename only, no behavior change`。
 6. 交付：授权门与交付闭环按 [KAES 方法手册](platform/governance/workflows/AI研发流程.md)执行；交付必须报告：改动、最终 SHA、实际执行过的命令与退出码（未执行就如实写未验证）、未验证项、风险和回滚方式。未运行的测试不得报告通过。
-7. 工作区与收尾：不在桌面保留常驻仓库或 worktree；在平台缓存目录维护一个复用的主 checkout（与一次性工作区根 `kaiwu-run` 分离，避免被清理工具误删），串行任务直接在主 checkout 切短期分支、推拉合并并复用依赖，不重复克隆安装。仅并行隔离时把一次性工作区放在 `kaiwu-run/<任务>`，合并后清理该工作区、远端分支与临时日志；交付前用 `node platform/tools/cleanup-workspaces.ts` 只读盘点缓存目录与 `/tmp` 残留，清理只允许这两个根目录；不把清理步骤加入 `npm run check`。
+7. 工作区与收尾：桌面保留唯一的常驻主仓库，始终跟踪 `main` 并复用依赖；不在桌面保留分支 worktree 或临时 checkout，串行任务直接在桌面主仓切短期分支、推拉合并后切回 `main`。仅并行隔离时才在平台缓存目录的 `kaiwu-run/<任务>` 建一次性工作区，合并后清理该工作区、远端分支与临时日志；交付前用 `node platform/tools/cleanup-workspaces.ts` 只读盘点缓存目录与 `/tmp` 残留，清理只允许这两个根目录，不扫桌面主仓。
 
 ## 上下文路由（最小必要）
 
