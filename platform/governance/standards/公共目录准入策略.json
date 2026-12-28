@@ -3,7 +3,7 @@
   "policyVersion": "catalog-admission/1",
   "effectiveAt": "2026-12-26T00:00:00Z",
   "platformLicense": {
-    "spdx": "AGPL-3.0",
+    "spdx": "Apache-2.0",
     "source": "platform/governance/standards/许可策略.yaml",
     "note": "仅描述 Kaiwu 平台自身源码许可与贡献政策，不作为被索引项目准入许可证"
   },
@@ -17,7 +17,7 @@
       "ISC",
       "MPL-2.0"
     ],
-    "rationale": "基于项目仓库真实核验的 SPDX 开放许可集合，独立于平台自身 AGPL；仅作目录准入，不提供法律结论，不替项目作商业许可决定。",
+    "rationale": "基于项目仓库真实核验的 SPDX 开放许可集合，独立于平台自身许可；仅作目录准入，不提供法律结论，不替项目作商业许可决定。",
     "maxVerificationTtlDays": 30,
     "requireRegistrationRevisionBinding": true,
     "requireInstallationIdBinding": true

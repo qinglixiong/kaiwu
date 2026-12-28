@@ -4,7 +4,8 @@
 
 ## Unreleased
 
-（暂无）
+### 决策与变更
+- 仓库主许可证由 AGPL-3.0 改为 Apache-2.0（版权人授权决定）：`LICENSE` 换为 Apache License 2.0 全文；`NOTICE` 与 `CONTRIBUTING.md` 清理依赖「AGPL + 商业授权」双许可的 CLA 再许可与收益分享条款，保留品牌与标识声明；`许可策略.yaml`、`公共目录准入策略.json`、根与发布包 `package.json` 的许可声明同步为 `Apache-2.0`。已发布的 `kaiwu-cli@0.1.0` 仍为 AGPL-3.0 历史版本，新许可从下一版本生效。
 
 ## 0.1.0 - 2026-12-28
 

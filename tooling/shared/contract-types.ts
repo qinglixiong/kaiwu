@@ -117,7 +117,7 @@ export interface CatalogPublicationDecision {
 export interface CatalogAdmissionPolicy {
   schemaVersion: string;
   policyVersion: string;
-  platformLicense?: { note?: string } | undefined;
+  platformLicense?: { spdx?: string; note?: string } | undefined;
   catalogAdmission: {
     requireLicenseEvidence: string;
     requireThirdPartyLicenseStatus: string;
