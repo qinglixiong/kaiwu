@@ -8,9 +8,9 @@
   "contractSurface": "contract.d.ts",
   "maturity": {
     "level": "evidence-backed",
-    "evidence": "PR Checks / frontend-evidence（npm run evidence 产出的 report.json + 双视口截图，CI 留存 7 天）",
+    "evidence": "本地按需 `npm run evidence`（report.json + 双视口截图，不入库）",
     "verifiedAt": "2026-12-27",
-    "coveredBy": "PR Checks / frontend-evidence（真实浏览器 + 双视口 + axe wcag2a/2aa/21aa/22aa + 截图）"
+    "coveredBy": "npm run evidence（真实浏览器 + 双视口 + axe wcag2a/2aa/21aa/22aa + 截图）"
   },
   "publicSurface": [
     "findIcon(catalog, name) / iconsByCategory(catalog, category) / resolveIconName(catalog, name) / iconUseVNode(name, size, tone)",

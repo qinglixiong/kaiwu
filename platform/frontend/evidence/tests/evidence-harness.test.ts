@@ -37,7 +37,7 @@ test('manifest 成熟度声明只引用真实执行的证据', async () => {
       manifest.maturity?.level === 'evidence-backed' || manifest.maturity?.level === 'evidence-backed-with-gaps',
       `${demo.dir} 成熟度只允许按证据标注，不得声称 stable`,
     );
-    assert.ok(manifest.maturity?.evidence?.includes('frontend-evidence'), `${demo.dir} 成熟度必须指向真实执行的证据产物`);
+    assert.ok(manifest.maturity?.evidence?.includes('npm run evidence'), `${demo.dir} 成熟度必须指向真实执行的证据产物`);
   }
 });
 

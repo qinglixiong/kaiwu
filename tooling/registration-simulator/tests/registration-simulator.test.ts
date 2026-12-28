@@ -1100,14 +1100,14 @@ test('G13. 成功提交任一对象写入失败时所有状态回滚', () => {
   assert.deepEqual(s.engine.snapshot(), before);
 });
 
-test('G14. PR 与主干 CI 统一执行秒级保命门 + 单测，默认门禁只含密钥与类型检查', () => {
+test('G14. PR 与主干 CI 只跑默认检查（密钥 + 类型），测试按改动本地执行', () => {
   const root = path.resolve(HERE, '../../..');
   const pr = fs.readFileSync(path.resolve(root, '.github/workflows/pr-checks.yml'), 'utf8');
   const main = fs.readFileSync(path.resolve(root, '.github/workflows/deploy.yml'), 'utf8');
   const checkAll = fs.readFileSync(path.resolve(root, 'platform/tools/check-all.ts'), 'utf8');
   for (const [name, workflow] of [['PR', pr], ['Main', main]] as const) {
-    assert.ok(workflow.includes('npm run check'), `${name} CI 缺少默认保命门`);
-    assert.ok(workflow.includes('npm test'), `${name} CI 缺少单元与契约测试`);
+    assert.ok(workflow.includes('npm run check'), `${name} CI 缺少默认检查`);
+    assert.ok(!workflow.includes('npm test'), `${name} CI 不应常跑全量测试（改由本地按改动执行）`);
     assert.ok(!workflow.includes('check-all.ts --files'), `${name} CI 不应再使用已退役的 --files 选测`);
   }
   assert.ok(checkAll.includes('check-secrets.ts'), '默认门禁缺少密钥不入库检查');
