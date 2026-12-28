@@ -1,5 +1,5 @@
 /** Assets 模块（第三层）：平台声明投影资产中心（槽位目录 → 应用外壳 → 其余五层）、多端预览与能力资产目录。 */
-import { badge, emptyState, esc, pageHead } from '../../app/html.ts';
+import { badge, emptyState, esc } from '../../app/html.ts';
 import type { ShowcaseCatalogView, ShowcaseEndView, ShowcaseStoryView } from '../../app/showcase/index.ts';
 import type { AssetProjection, ComponentProjection, ContractProjection, ShellProjection, SlotProjection, ThemeProjection } from '../../app/showcase/projection.ts';
 import type { AssetPreviewEnd, AssetPreviewTheme } from '../../public/contracts/asset-preview/src/index.ts';
@@ -180,19 +180,36 @@ function renderSlotList(projection: AppContext['projection']): string {
   </section>`;
 }
 
-function swatchBox(value: string | undefined): string {
-  if (value === undefined || !/^#[0-9a-fA-F]{3,8}$/.test(value)) return '<span class="aw-swatch is-empty" aria-hidden="true"></span>';
-  return `<span class="aw-swatch" style="background:${esc(value)}" aria-hidden="true"></span>`;
+function brandScenarioPreview(id: string, brand: AssetProjection['brand']): string {
+  if (id === 'primary-action') {
+    return `<div class="aw-scene-row"><button type="button" class="kw-btn is-primary is-md">新建应用</button><span class="aw-scene-hint">鼠标移入或按住看状态变化</span></div>`;
+  }
+  if (id === 'brand-tag') {
+    return `<div class="aw-scene-row"><span class="aw-brand-pill">平台品牌</span><span class="aw-scene-soft-chip">浅底提示</span></div>`;
+  }
+  if (id === 'focus-field') {
+    return `<div class="kw-form aw-scene-field"><input type="text" placeholder="点击输入框查看焦点样式" aria-label="品牌焦点示例输入框"></div>`;
+  }
+  if (id === 'accent-text') {
+    return `<p class="aw-scene-accent">${brand.markSvg ? `<span class="aw-scene-mark" aria-hidden="true">${brand.markSvg}</span>` : ''}<span>已启用品牌样式</span></p>`;
+  }
+  return '';
 }
 
 function renderBrandDetail(slot: SlotProjection, brand: AssetProjection['brand'], projection: AssetProjection): string {
   const mark = brand.markSvg ? `<span class="aw-brand-mark" aria-hidden="true">${brand.markSvg}</span>` : '';
-  const colorCards = brand.colors.map((color) => {
-    const tip = `令牌 ${color.token} · 浅色 ${color.light ?? '—'} · 深色 ${color.dark ?? '—'}`;
-    return `<article class="aw-color-card">
-      <div class="aw-swatch-pair">${swatchBox(color.light)}${swatchBox(color.dark)}</div>
-      <div class="aw-color-meta"><strong>${esc(color.name ?? color.token)}</strong>${color.usage ? `<span class="kw-muted">${esc(color.usage)}</span>` : ''}</div>
-      <button type="button" class="aw-info-btn aw-tip" aria-label="查看${esc(color.name ?? color.token)}的技术参数" data-tip="${esc(tip)}">i</button>
+  const scenarioCards = brand.scenarios.map((scenario) => {
+    const tip = scenario.tokens.map((token) => {
+      const color = brand.colors.find((item) => item.token === token);
+      if (!color) return token;
+      return `${color.name ?? token}（${token}）浅色 ${color.light ?? '—'} · 深色 ${color.dark ?? '—'}${color.usage ? ` · ${color.usage}` : ''}`;
+    }).join('；');
+    return `<article class="aw-scenario-card">
+      <div class="aw-scenario-stage">${brandScenarioPreview(scenario.id, brand) || '<span class="kw-muted">该场景暂无示例</span>'}</div>
+      <div class="aw-scenario-meta">
+        <div><strong>${esc(scenario.title ?? scenario.id)}</strong>${scenario.description ? `<p class="kw-muted">${esc(scenario.description)}</p>` : ''}</div>
+        ${tip ? `<button type="button" class="aw-info-btn aw-tip" aria-label="查看${esc(scenario.title ?? scenario.id)}的技术参数" data-tip="${esc(tip)}">i</button>` : ''}
+      </div>
     </article>`;
   }).join('');
   const fontCards = brand.typography.map((item) => {
@@ -216,7 +233,7 @@ function renderBrandDetail(slot: SlotProjection, brand: AssetProjection['brand']
       <p class="kw-muted">${layout.degradedTo ? `出现在${esc(regionNames.join(' / ') || '外壳内')}的「${esc(targetLabel)}」位置，与它合并为一个入口。` : `出现在${esc(regionNames.join(' / ') || '外壳内')}的「品牌」位置。`}</p>
     </article>`;
   }).join('');
-  const techColorRows = brand.colors.map((color) => `<tr><td><code>${esc(color.token)}</code></td><td>${esc(color.light ?? '—')}</td><td>${esc(color.dark ?? '—')}</td><td>${esc(color.name ?? '—')}</td></tr>`).join('');
+  const techColorRows = brand.colors.map((color) => `<tr><td><code>${esc(color.token)}</code></td><td>${esc(color.light ?? '—')}</td><td>${esc(color.dark ?? '—')}</td><td>${esc(color.name ?? '—')}</td><td>${esc(color.usage ?? '—')}</td></tr>`).join('');
   const techTypeRows = brand.typography.map((item) => `<tr><td><code>${esc(item.token)}</code></td><td><code>${esc(item.value ?? '—')}</code></td></tr>`).join('');
   const techShellRows = slot.layouts.map((layout) => `<tr><td><a href="#/assets.catalog?asset=${esc(layout.layout)}"><strong>${esc(layout.title)}</strong></a> <code>${esc(layout.layout)}</code></td><td>${badge(layout.state)}</td><td>${layout.degradedTo ? `显式降级到 <code>${esc(layout.degradedTo)}</code> · 解析落点：${esc(bindingText(layout.resolvedBindings ?? []))}` : esc(bindingText(layout.bindings))}</td></tr>`).join('');
   return `<section class="kw-stack asset-workbench aw-detail" data-aw-root aria-labelledby="showcase-title">
@@ -231,8 +248,8 @@ function renderBrandDetail(slot: SlotProjection, brand: AssetProjection['brand']
     </div>
 
     <div class="aw-detail-section">
-      <div class="aw-section-head"><h3 class="kw-section-title">品牌色</h3><span class="kw-muted">每个色卡左侧为浅色主题、右侧为深色主题；鼠标移入或点按「i」查看令牌与色值。</span></div>
-      <div class="aw-color-grid">${colorCards || '<p class="kw-muted">该品牌尚未声明品牌色。</p>'}</div>
+      <div class="aw-section-head"><h3 class="kw-section-title">应用场景</h3><span class="kw-muted">直接用平台当前界面样式和品牌令牌渲染；主题或品牌声明变化后自动同步。点「i」查看对应颜色参数。</span></div>
+      <div class="aw-scenario-grid">${scenarioCards || '<p class="kw-muted">该品牌尚未声明应用场景。</p>'}</div>
     </div>
 
     <div class="aw-detail-section">
@@ -255,7 +272,7 @@ function renderBrandDetail(slot: SlotProjection, brand: AssetProjection['brand']
         <tr><th>品牌入口</th><td><code>${esc(brand.homeRoute ?? '—')}</code></td></tr>
       </tbody></table>
       <h4 class="kw-section-title">品牌色令牌</h4>
-      <div class="aw-table-wrap"><table class="kw-table"><thead><tr><th>令牌</th><th>浅色</th><th>深色</th><th>语义名称</th></tr></thead><tbody>${techColorRows || '<tr><td colspan="4" class="kw-muted">未声明</td></tr>'}</tbody></table></div>
+      <div class="aw-table-wrap"><table class="kw-table"><thead><tr><th>令牌</th><th>浅色</th><th>深色</th><th>语义名称</th><th>用途</th></tr></thead><tbody>${techColorRows || '<tr><td colspan="5" class="kw-muted">未声明</td></tr>'}</tbody></table></div>
       <h4 class="kw-section-title">字体令牌</h4>
       <div class="aw-table-wrap"><table class="kw-table"><thead><tr><th>令牌</th><th>取值</th></tr></thead><tbody>${techTypeRows || '<tr><td colspan="2" class="kw-muted">未声明</td></tr>'}</tbody></table></div>
       <h4 class="kw-section-title">各外壳承载方式</h4>
@@ -382,23 +399,9 @@ function renderWorkbench(ctx: AppContext, params: Record<string, string>): strin
   </section>`;
 }
 
-function renderCatalogTable(ctx: AppContext): string {
-  const buckets = new Map<string, number>();
-  for (const entry of ctx.catalog) buckets.set(entry.bucket ?? 'unknown', (buckets.get(entry.bucket ?? 'unknown') ?? 0) + 1);
-  const summary = [...buckets.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([bucket, count]) => badge(`${bucket} ${count}`)).join(' ');
-  const rows = ctx.catalog.map((entry) => `<tr>
-      <td><strong>${esc(entry.asset)}</strong></td><td>${badge(entry.version ?? '—')}</td>
-      <td>${esc(entry.bucket ?? '—')} / ${esc(entry.kind ?? '—')}</td><td><code>${esc(entry.source ?? '—')}</code></td>
-      <td>${esc(entry.summary ?? '')}</td><td>${entry.dependencies}</td></tr>`).join('');
-  return `<details class="aw-catalog-details"><summary>平台能力资产目录（${ctx.catalog.length}）</summary>
-    <p class="kw-muted" style="margin:8px 0">${summary}</p>
-    <div class="aw-table-wrap"><table class="kw-table"><thead><tr><th>资产</th><th>版本</th><th>桶 / 种类</th><th>来源</th><th>摘要</th><th>依赖数</th></tr></thead><tbody>${rows}</tbody></table></div>
-  </details>`;
-}
-
 function renderCatalog(ctx: AppContext, params: Record<string, string> = {}): ModulePageResult {
   if (ctx.catalog.length === 0) {
-    return { title: '资产中心', html: pageHead('资产中心', '平台能力资产目录') + emptyState('没有读取到资产目录（platform/governance/standards/能力资产目录.json）。') };
+    return { title: '资产中心', html: emptyState('没有读取到资产目录（platform/governance/standards/能力资产目录.json）。') };
   }
   const projection = ctx.projection;
   let body: string | undefined;
@@ -419,11 +422,7 @@ function renderCatalog(ctx: AppContext, params: Record<string, string> = {}): Mo
   } else {
     body = renderSlotList(projection);
   }
-  return {
-    title: '资产中心',
-    html: pageHead('资产中心', `${ctx.catalog.length} 项平台能力资产 · 每层页面直接投影现行声明，不维护手写副本`)
-      + body + renderCatalogTable(ctx),
-  };
+  return { title: '资产中心', html: body };
 }
 
 export const assetsModule: KaiwuModule = {
