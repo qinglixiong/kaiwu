@@ -68,12 +68,6 @@
     },
     {
       "layer": "components",
-      "group": "shell",
-      "token": "shell-bottombar-height",
-      "value": 0
-    },
-    {
-      "layer": "components",
       "group": "rail",
       "token": "rail-width",
       "value": 232
@@ -93,18 +87,6 @@
     {
       "layer": "components",
       "group": "rail",
-      "token": "rail-flyout-inset",
-      "value": 8
-    },
-    {
-      "layer": "components",
-      "group": "rail",
-      "token": "rail-flyout-padding",
-      "value": 4
-    },
-    {
-      "layer": "components",
-      "group": "rail",
       "token": "rail-motion",
       "value": "200ms"
     },
@@ -119,18 +101,6 @@
       "group": "rail",
       "token": "rail-flyout-motion",
       "value": "200ms"
-    },
-    {
-      "layer": "components",
-      "group": "rail",
-      "token": "rail-flyout-enter-delay",
-      "value": "0ms"
-    },
-    {
-      "layer": "components",
-      "group": "rail",
-      "token": "rail-flyout-exit",
-      "value": "0ms"
     },
     {
       "layer": "components",
@@ -183,12 +153,6 @@
     },
     {
       "layer": "components",
-      "group": "page",
-      "token": "page-padding",
-      "value": 24
-    },
-    {
-      "layer": "components",
       "group": "shell",
       "token": "shell-edge-inset",
       "value": 4
@@ -237,6 +201,12 @@
     },
     {
       "layer": "components",
+      "group": "shell",
+      "token": "shell-menu-min-width",
+      "value": 188
+    },
+    {
+      "layer": "components",
       "group": "toolbar",
       "token": "toolbar-height",
       "value": 36
@@ -246,6 +216,12 @@
       "group": "toolbar",
       "token": "toolbar-inset",
       "value": 10
+    },
+    {
+      "layer": "components",
+      "group": "toolbar",
+      "token": "toolbar-item-inset",
+      "value": 6
     },
     {
       "layer": "components",
@@ -312,23 +288,70 @@
       "kind": "number"
     },
     {
-      "layer": "semantic",
-      "group": "z",
-      "token": "z-modal",
-      "value": 60,
-      "kind": "number"
+      "layer": "components",
+      "group": "topbar",
+      "token": "topbar-lead-max-width",
+      "value": 230
     },
     {
-      "layer": "semantic",
-      "group": "z",
-      "token": "z-toast",
-      "value": 70,
-      "kind": "number"
+      "layer": "components",
+      "group": "topbar",
+      "token": "topbar-lead-max-width-compact",
+      "value": 180
+    },
+    {
+      "layer": "components",
+      "group": "topbar",
+      "token": "topbar-account-label-max-width",
+      "value": 110
+    },
+    {
+      "layer": "components",
+      "group": "shell",
+      "token": "shell-drawer-width",
+      "value": 300
+    },
+    {
+      "layer": "components",
+      "group": "shell",
+      "token": "shell-sheet-width",
+      "value": 420
+    },
+    {
+      "layer": "components",
+      "group": "localnav",
+      "token": "localnav-panel-min-width",
+      "value": 240
+    },
+    {
+      "layer": "components",
+      "group": "localnav",
+      "token": "localnav-panel-max-height",
+      "value": 520
+    },
+    {
+      "layer": "components",
+      "group": "localnav",
+      "token": "localnav-subgroup-inset-block",
+      "value": 4
+    },
+    {
+      "layer": "components",
+      "group": "localnav",
+      "token": "localnav-subgroup-inset-inline",
+      "value": 10
+    },
+    {
+      "layer": "components",
+      "group": "localnav",
+      "token": "localnav-root-item-inset",
+      "value": 10
     }
   ],
   "breakpoints": {
-    "note": "断点是构建期刻度：CSS 变量无法用于 @media，布局里的媒体查询数值必须与这里一致，由检查比对。",
+    "note": "xs=窄屏手机（抽屉/账号名收起）；md=平板；lg=桌面。CSS 变量不能用于 @media，布局断点必须与此处数值一致。",
     "md": 768,
-    "lg": 1024
+    "lg": 1024,
+    "xs": 560
   }
 }

@@ -456,7 +456,7 @@
     },
     {
       "asset": "cockpit-theme",
-      "version": "0.1.1",
+      "version": "0.2.0",
       "source": "platform/frontend/themes/cockpit-theme",
       "sourceExists": true,
       "legacySource": false,
@@ -470,7 +470,8 @@
       "dependencies": [],
       "publicSurface": [
         "COCKPIT_THEME_MODES / THEME_ATTRIBUTE / themeAttributeFor(mode)",
-        "appearance/theme.css"
+        "appearance/theme.css",
+        "tokenOverrides：品牌外观只覆写令牌已有词汇，明暗两套覆写清单登记在 manifest.tokenOverrides"
       ],
       "install": "node platform/tools/copy-asset.ts platform/frontend/themes/cockpit-theme --project <项目目录>",
       "diff": "node platform/tools/copy-asset.ts --diff <项目目录> cockpit-theme",
@@ -483,7 +484,7 @@
     },
     {
       "asset": "cockpit-tokens",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "source": "platform/frontend/tokens/cockpit-tokens",
       "sourceExists": true,
       "legacySource": false,
@@ -500,8 +501,10 @@
         "TOKEN_PREFIX = '--kw'",
         "TOKEN_LAYERS = ['primitives','semantic','components']",
         "appearance/{tokens.css,base.css,texture.css,shell-geometry.generated.css}",
-        "排版语义层级：font-caption=12 / font-label,body,input=13 / font-emphasis=14 / font-title=16 / font-page-title=20；leading-caption,body=normal(1.55) / leading-title=tight(1.25)",
-        "控件高度档：control-xs=24 / control-sm=24 / control-md=28 / control-lg=32；内容页标题 heading-1/2/3=20/16/14"
+        "排版语义层级：font-caption / font-label / font-body / font-input / font-emphasis / font-title / font-page-title，逐档数值见 tokens.css",
+        "控件高度档：size-control-xs|sm|md|lg，逐档数值见 tokens.css；空档不保留",
+        "内容页标题档：heading-1|2|3，逐档数值见 tokens.css",
+        "外壳几何：唯一真源 geometry/app-shell/contract.json，构建产物 appearance/shell-geometry.generated.css，由 platform/tools/build-shell-tokens.ts 生成（npm run tokens:build / tokens:check）"
       ],
       "install": "node platform/tools/copy-asset.ts platform/frontend/tokens/cockpit-tokens --project <项目目录>",
       "diff": "node platform/tools/copy-asset.ts --diff <项目目录> cockpit-tokens",

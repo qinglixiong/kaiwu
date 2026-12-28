@@ -2,7 +2,7 @@
    质感层 texture：浮层半透明面、柔光阴影、发丝边。
    浮层表面默认走实色兜底，cockpit 皮肤覆盖为半透明面；
    data-texture='flat' 或系统 prefers-reduced-transparency 时回落实色面。
-   设计值提取自 Qoder forest 明暗主题（只取数值，配方自写）。
+   设计值取自参考实现 forest 明暗主题实测（只取数值，配方自写）。
    本文件只提供质感变量与回退；表面类归 primitives/base/surface.css。
    ============================================================ */
 
@@ -26,7 +26,7 @@
     0 8px 24px rgb(15 19 25 / 12%),
     0 2px 6px rgb(15 19 25 / 6%);
 
-  /* ---------- 发丝边四级（对标 Qoder 黑透明 4/6/8/12% 档位） ---------- */
+  /* ---------- 发丝边四级（黑透明 4/6/8/12% 档位） ---------- */
   --kw-s-border-hairline-1: rgb(0 0 0 / 4%);
   --kw-s-border-hairline-2: rgb(0 0 0 / 6%);
   --kw-s-border-hairline-3: rgb(0 0 0 / 8%);

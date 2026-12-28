@@ -4,7 +4,7 @@
   "bucket": "frontend",
   "kind": "themes",
   "side": "frontend",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "contractSurface": "contract.d.ts",
   "maturity": {
     "level": "evidence-backed",
@@ -14,12 +14,13 @@
   },
   "publicSurface": [
     "COCKPIT_THEME_MODES / THEME_ATTRIBUTE / themeAttributeFor(mode)",
-    "appearance/theme.css"
+    "appearance/theme.css",
+    "tokenOverrides：品牌外观只覆写令牌已有词汇，明暗两套覆写清单登记在 manifest.tokenOverrides"
   ],
   "dependencies": [],
   "thirdPartyDependencies": [],
   "sourceProvenance": [
-    "headless-shell foundation/kernel/design/themes/qoder/theme.css（驾驶舱 forest-light / forest-dark 实测取值）"
+    "品牌外观取自驾驶舱参考实现的 forest 明暗主题实测取值"
   ],
   "tokenOverrides": {
     "note": "主题只覆写语义角色；清单必须与 appearance/theme.css 实际内容一致，由 platform/tools/tests/token-architecture.test.ts 比对。中性角色（遮罩、反色、高亮黄、警示文字）由令牌默认外观提供，主题不接管。",

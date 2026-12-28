@@ -187,7 +187,7 @@
 .kw-nav-context-title > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kw-nav-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: var(--kw-s-space-hairline); font-size: var(--kw-s-font-caption); line-height: var(--kw-s-leading-caption); color: var(--kw-s-color-label-tertiary); }
 .kw-crumb { color: var(--kw-s-color-label-secondary); text-decoration: none; }
-a.kw-crumb:hover { color: var(--kw-s-color-label-primary); text-decoration: underline; text-underline-offset: 2px; }
+a.kw-crumb:hover { color: var(--kw-s-color-label-primary); text-decoration: underline; text-underline-offset: var(--kw-s-underline-offset); }
 .kw-crumb.is-current { color: var(--kw-s-color-label-primary); font-weight: var(--kw-s-weight-emphasis); }
 .kw-crumb-sep { color: var(--kw-s-color-label-tertiary); }
 .kw-content-breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: var(--kw-s-space-inline); padding: 0 var(--kw-s-space-page); font-size: var(--kw-s-font-caption); line-height: var(--kw-s-leading-caption); color: var(--kw-s-color-label-tertiary); }
@@ -611,6 +611,8 @@ a.kw-crumb:hover { color: var(--kw-s-color-label-primary); text-decoration: unde
   padding: var(--kw-s-space-inline);
 }
 @media (max-width: 768px) {
+  /* 移动端容器让出刘海屏底部安全区；桌面该变量恒为 0 */
+  .kw-shell { padding-block-end: var(--kw-s-space-safe-bottom); }
   .kw-rail-space { display: none; }
   .kw-toolbar-label { display: none; }
 }

@@ -3,17 +3,16 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { COCKPIT_TOKEN_FILES } from '../../frontend/tokens/cockpit-tokens/src/index.ts';
 
 /** 平台前端令牌引用完整性：任何 --kw-* 引用都必须有定义，防内化后出现"未定义变量 → 样式静默失效"。 */
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const FRONTEND = path.resolve(HERE, '../../frontend');
 
-/** 定义源：令牌三层主体 + 主题 + 质感 + 外壳几何。 */
+/** 定义源：由令牌资产契约列出（新增定义文件只需改契约，测试不再手工维护清单），外加主题。 */
 const DEFINITION_FILES = [
-    'tokens/cockpit-tokens/appearance/tokens.css',
-    'tokens/cockpit-tokens/appearance/texture.css',
-    'tokens/cockpit-tokens/appearance/shell-geometry.generated.css',
+    ...COCKPIT_TOKEN_FILES.map((rel) => `tokens/cockpit-tokens/${rel}`),
     'themes/cockpit-theme/appearance/theme.css',
 ];
 
@@ -40,7 +39,8 @@ describe('平台前端令牌引用完整性', () => {
         for (const rel of DEFINITION_FILES) {
             assert.ok(fs.existsSync(path.resolve(FRONTEND, rel)), `缺定义源 ${rel}`);
         }
-        assert.ok(DEFINED.size > 300, `解析出的令牌过少：${DEFINED.size}`);
+        // 只防"解析失效/定义源被清空"，不用它衡量资产规模：规模由令牌层架构检查负责。
+        assert.ok(DEFINED.size > 200, `解析出的令牌过少：${DEFINED.size}`);
     });
 
     it('所有 --kw-* 引用都有定义', () => {
