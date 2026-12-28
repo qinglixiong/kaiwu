@@ -7,7 +7,7 @@
 | 命令 | 用途 |
 |---|---|
 | `node kaiwu.ts product create --id <id> --title "<标题>" --out <仓库外路径> [--git-init]` | 创建独立产品 |
-| `node kaiwu.ts check` | 默认保命门：密钥不入库 + 类型检查（固定两项） |
+| `node kaiwu.ts check` | 手动诊断：密钥不入库 + 类型检查（两项，秒级） |
 | `node kaiwu.ts verify` | 兼容别名，等价 `check` |
 | `node kaiwu.ts capability list\|status\|diff\|add\|upgrade\|uninstall` | 能力资产管理 |
 | `node kaiwu.ts context <项目>` | 查看项目上下文入口 |

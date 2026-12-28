@@ -32,4 +32,4 @@
 
 ## 验证与交付
 
-根 `package.json` 是命令真源。默认只跑 `npm run check`（密钥不入库 + 类型检查，约 3 秒），CI 同样只跑这一步；`npm test`、`npm run check:docs`、`npm run contracts:check` 与项目检查按改动范围在本地显式调用。交付说明改动、未验证项、风险与回滚即可。
+根 `package.json` 是命令真源。所有检查都是按需手动诊断，不是每次改动后的默认步骤，也不存在合并前必过的 CI 检查：`npm run check` 做密钥不入库 + 类型检查（约 3 秒），`npm test` 覆盖全部维护中的测试，`npm run check:docs`、`npm run contracts:check` 与项目检查按改动范围显式调用；需要整体回归时手动运行 `npm test`。交付说明改动、实际执行过的命令与结果、未验证项、风险与回滚即可；未运行的测试不得报告通过。

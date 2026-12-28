@@ -1,10 +1,11 @@
-import test from 'node:test';
+import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { cp, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { build } from '../build.ts';
 
 interface FrontendAppModule {
   createHomeViewModel(title: string, health: { status: 'ok'; service: string } | null): {
@@ -28,15 +29,35 @@ interface BackendHttpModule {
   routeApi(method: string, pathname: string): BackendRouteResult | null;
 }
 
-const root = dirname(dirname(fileURLToPath(import.meta.url)));
+// 在临时副本中构建：模板目录本身同时被 create-product / 基线测试读取，不能写入 dist 产物。
+const templateRoot = dirname(dirname(fileURLToPath(import.meta.url)));
+const workspace = await mkdtemp(join(tmpdir(), 'kaiwu-standalone-contract-'));
+after(async () => {
+  await rm(workspace, { recursive: true, force: true });
+});
+const requireFromTemplate = createRequire(join(templateRoot, 'package.json'));
+const tscPackage = requireFromTemplate.resolve('typescript/package.json');
+const nodeModules = dirname(dirname(tscPackage));
+await symlink(nodeModules, join(workspace, 'node_modules'), 'dir');
+await cp(templateRoot, workspace, {
+  recursive: true,
+  filter: (source) => !/[\\/](dist|node_modules)([\\/]|$)/.test(source),
+});
+// 模板目录只有 package.json.tpl（生成后的产品才有 package.json）；副本始终写入 package.json 供 build.ts 按 ESM 解析。
+const templatePackage = await readFile(join(templateRoot, 'package.json.tpl'), 'utf8').catch(async () =>
+  readFile(join(templateRoot, 'package.json'), 'utf8'),
+);
+await writeFile(join(workspace, 'package.json'), templatePackage.replace('{{id}}', 'contract-check'));
+
+const { build } = await import(pathToFileURL(join(workspace, 'build.ts')).href) as { build(): Promise<string[]> };
 await build();
-const constants = JSON.parse(await readFile(join(root, 'contracts/constants.json'), 'utf8')) as {
+const constants = JSON.parse(await readFile(join(workspace, 'contracts/constants.json'), 'utf8')) as {
   SERVICE_NAME: string;
   DEFAULT_PORT: number;
   HEALTH_PATH: string;
 };
-const { createHomeViewModel } = await import(pathToFileURL(join(root, 'frontend/dist/app.mjs')).href) as FrontendAppModule;
-const { routeApi } = await import(pathToFileURL(join(root, 'backend/dist/http.mjs')).href) as BackendHttpModule;
+const { createHomeViewModel } = await import(pathToFileURL(join(workspace, 'frontend/dist/app.mjs')).href) as FrontendAppModule;
+const { routeApi } = await import(pathToFileURL(join(workspace, 'backend/dist/http.mjs')).href) as BackendHttpModule;
 
 test('前端纯视图模型：健康/等待两态', () => {
   const ok = createHomeViewModel('演示', { status: 'ok', service: constants.SERVICE_NAME });

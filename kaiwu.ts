@@ -14,10 +14,10 @@ function usage() {
   console.log([
     'Kaiwu CLI · 独立产品创建与存量平台样板验证',
     '',
-    '  【平台检查】',
-    '  node kaiwu.ts check                     默认保命门：密钥不入库 + 类型检查（固定两项，秒级）',
+    '  【平台诊断（手动，按需）】',
+    '  node kaiwu.ts check                     手动诊断：密钥不入库 + 类型检查（两项，秒级；非默认步骤、非合并门禁）',
     '  node kaiwu.ts verify                    同 check（兼容别名）',
-    '  node kaiwu.ts check --list              列出默认检查项',
+    '  node kaiwu.ts check --list              列出诊断项',
     '',
     '  【统一应用】',
     '  node kaiwu.ts app [--workspace <工作区目录>] [--port 4319]  本地启动 Kaiwu 五区统一应用（无账号，模块见 platform/modules）',

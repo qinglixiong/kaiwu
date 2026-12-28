@@ -7,7 +7,7 @@ import type { Dirent } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { stripTypeScriptTypes } from 'node:module';
+import { createRequire, stripTypeScriptTypes } from 'node:module';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const targets = ['frontend', 'backend'];
@@ -66,8 +66,21 @@ function rewriteSpecifiers(code: string, outDir: string, target: string): string
   );
 }
 
+export async function resolveTsc(): Promise<string> {
+  try {
+    const requireFromTemplate = createRequire(join(root, 'package.json'));
+    const pkgPath = requireFromTemplate.resolve('typescript/package.json');
+    const pkg = JSON.parse(await readFile(pkgPath, 'utf8')) as { bin?: string | Record<string, string> };
+    const bin = typeof pkg.bin === 'string' ? pkg.bin : pkg.bin?.tsc;
+    if (!bin) throw new Error('typescript 包未声明 tsc 入口');
+    return join(dirname(pkgPath), bin);
+  } catch (error) {
+    throw new Error(`未找到 TypeScript 编译器：请在项目目录执行 npm install 后重试（${error instanceof Error ? error.message : String(error)}）`);
+  }
+}
+
 export async function build(): Promise<string[]> {
-  const tsc = join(root, 'node_modules/typescript/bin/tsc');
+  const tsc = await resolveTsc();
   for (const config of ['frontend/tsconfig.json', 'backend/tsconfig.json']) {
     const typecheck = spawnSync(process.execPath, [tsc, '--noEmit', '-p', join(root, config)], { cwd: root, encoding: 'utf8' });
     if (typecheck.status !== 0) {

@@ -40,19 +40,19 @@
 
 实际模块职责以公开契约、manifest、源码和测试为准；目录地图不是强制产品模板。
 
-## 常用检查
+## 常用检查（按需手动）
 
-以根 `package.json` 为命令真源：
+以根 `package.json` 为命令真源。以下都是手动诊断工具，不是每次改完的必经步骤，也没有合并前必过的 CI 检查：
 
 ```bash
 npm install
-npm run check      # 默认保命门：密钥不入库 + 类型检查
-npm test           # 按需：单元与契约测试
-npm run check:docs # 按需：文档入口与相对链接
-npm run contracts:check # 按需：契约类型与生成物一致
+npm run check      # 诊断：密钥不入库 + 类型检查
+npm test           # 诊断：全量测试（覆盖全部维护中的测试）
+npm run check:docs # 诊断：文档入口与相对链接
+npm run contracts:check # 诊断：契约类型与生成物一致
 ```
 
-默认只跑 `npm run check`；其余检查按改动范围显式调用，不设分层门禁。
+需要验证时按改动风险选最小相关的命令；改完不例行跑检查。
 
 ## 历史与决策
 

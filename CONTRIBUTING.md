@@ -1,22 +1,25 @@
 # 贡献指南 · 开物（Kaiwu）
 
-## 一、按变更范围验证，再提交
+## 一、按需验证，再提交
+
+仓库没有强制开发门禁，也不设合并前必过的 CI 检查。以下命令都是**手动诊断**，按改动风险选择：
 
 ```bash
 npm install                    # 安装锁定的开发工具链依赖
-npm run check                  # 默认保命门：密钥不入库 + 类型检查（固定两项，秒级）
-npm test                       # 按需：能力包与工具生态单元测试
-npm run check:docs             # 按需：文档入口与相对链接
-npm run contracts:check        # 按需：契约类型与生成物一致
+npm run check                  # 手动诊断：密钥不入库 + 类型检查（两项，秒级）
+npm test                       # 手动诊断：全量测试（覆盖全部维护中的 *.test.ts）
+npm run check:docs             # 手动诊断：文档入口与相对链接
+npm run contracts:check        # 手动诊断：契约类型与生成物一致
+node platform/tools/check-projects.ts  # 手动诊断：独立项目检查
 ```
 
-提交前钩子只做暂存文件密钥扫描与 JS 语法检查；普通提交默认只跑 `npm run check`，其他检查按改动范围显式调用（独立项目在各自仓库内跑 `check.ts`）。格式立场：不引入 Prettier/ESLint；**不要提交任何密钥**。
+提交前钩子（可选启用：`git config core.hooksPath .githooks`）只做暂存文件密钥扫描与 JS 语法检查，不跑测试。日常改完不例行跑检查，只对拿不准的点跑最小相关用例（独立项目在各自仓库内跑 `check.ts`）。格式立场：不引入 Prettier/ESLint；**不要提交任何密钥**。
 
 ## 二、分支与 PR
 
 - 一项任务一个短期分支，从最新 `main` 创建；通过 PR 合入 `main`，合并后删除工作分支。
 - 提交信息建议 `feat:` / `fix:` / `docs:` / `chore:` 等前缀；带 `-s` 签名（DCO）。
-- PR 必须说明改动、验证命令与结果、未验证项与风险；不得删除有效断言或伪造测试结果。
+- PR 必须说明改动、实际执行过的验证命令与结果（未跑就写未验证）、风险与回滚；不得删除有效断言或伪造测试结果。
 
 ## 三、贡献授权条款（CLA，提交 PR 即视为同意）
 
