@@ -117,6 +117,7 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
         const result = renderShowcasePreview(previewMatch[1] as string, {
           story: url.searchParams.get('story'),
           theme: url.searchParams.get('theme'),
+          end: url.searchParams.get('end'),
         }, frontendDir);
         sendHtml(res, result.status, result.html);
         return;

@@ -4,44 +4,214 @@
   "title": "kaiwu.asset-preview/1",
   "description": "资产包提供的预览描述（stories/fixtures）。统一应用按资产汇总并通过通用预览宿主渲染，不按资产维护静态 HTML。",
   "type": "object",
-  "required": ["schema", "asset", "version", "kind", "title", "stories"],
+  "required": [
+    "schema",
+    "asset",
+    "version",
+    "kind",
+    "title",
+    "stories"
+  ],
   "additionalProperties": false,
   "properties": {
-    "schema": { "const": "kaiwu.asset-preview/1" },
-    "asset": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
-    "version": { "type": "string", "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$" },
-    "kind": { "enum": ["layout", "component", "theme", "contract"] },
-    "title": { "type": "string", "minLength": 1 },
-    "description": { "type": "string" },
+    "schema": {
+      "const": "kaiwu.asset-preview/1"
+    },
+    "asset": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
+    },
+    "kind": {
+      "enum": [
+        "layout",
+        "component",
+        "theme",
+        "contract"
+      ]
+    },
+    "category": {
+      "enum": [
+        "app-shell",
+        "page-template",
+        "block",
+        "component",
+        "theme",
+        "contract"
+      ],
+      "description": "六层工作台分类；省略时按 kind 退化归类。"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "description": {
+      "type": "string"
+    },
     "stories": {
       "type": "array",
       "minItems": 1,
       "items": {
         "type": "object",
-        "required": ["id", "title", "viewport"],
+        "required": [
+          "id",
+          "title"
+        ],
         "additionalProperties": false,
         "properties": {
-          "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
-          "title": { "type": "string", "minLength": 1 },
-          "description": { "type": "string" },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string"
+          },
           "viewport": {
             "type": "object",
-            "required": ["width", "height"],
+            "required": [
+              "width",
+              "height"
+            ],
             "additionalProperties": false,
             "properties": {
-              "width": { "type": "integer", "minimum": 1 },
-              "height": { "type": "integer", "minimum": 1 },
-              "label": { "type": "string" }
-            }
+              "width": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "label": {
+                "type": "string"
+              }
+            },
+            "description": "旧式单端视口；与 catalog.ends 只能二选一。"
           },
           "themes": {
             "type": "array",
             "minItems": 1,
             "uniqueItems": true,
-            "items": { "enum": ["light", "dark"] }
+            "items": {
+              "enum": [
+                "light",
+                "dark"
+              ]
+            }
           },
-          "defaultTheme": { "enum": ["light", "dark"] },
-          "props": { "type": "object" }
+          "defaultTheme": {
+            "enum": [
+              "light",
+              "dark"
+            ]
+          },
+          "props": {
+            "type": "object"
+          },
+          "ends": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "desktop",
+                "tablet",
+                "mobile"
+              ]
+            }
+          },
+          "defaultEnd": {
+            "enum": [
+              "desktop",
+              "tablet",
+              "mobile"
+            ]
+          }
+        },
+        "description": "故事必须提供 viewport，或依赖 catalog.ends（可再用 ends 收窄到部分端）。"
+      }
+    },
+    "ends": {
+      "description": "多端是预览维度：同一资产声明支持的端与视口尺寸；故事未声明 ends 时使用全部端。",
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "desktop": {
+          "type": "object",
+          "required": [
+            "label",
+            "width",
+            "height"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "label": {
+              "type": "string",
+              "minLength": 1
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "tablet": {
+          "type": "object",
+          "required": [
+            "label",
+            "width",
+            "height"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "label": {
+              "type": "string",
+              "minLength": 1
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "mobile": {
+          "type": "object",
+          "required": [
+            "label",
+            "width",
+            "height"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "label": {
+              "type": "string",
+              "minLength": 1
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
         }
       }
     }

@@ -8,7 +8,7 @@
 |---|---|---|
 | 第一层 平台基础能力 | `platform/frontend/**`、`platform/public/**`、`platform/tools/**` | 令牌、主题、五区 Shell 契约、组件、图标、绑定、公开契约、CLI |
 | 第二层 统一应用骨架 | `platform/app/**` | 唯一入口、Shell 装配、导航/路由/标签/Overlay/状态、模块注册 |
-| 第三层 Kaiwu 业务模块 | `platform/modules/<module>/**` | 工作台、Studio、Workspace、Projects、Assets、后续 AI/部署/组织/设置 |
+| 第三层 Kaiwu 业务模块 | `platform/modules/<module>/**` | 工作台、Studio、Workspace、Projects、Assets（含应用内工作台）、后续 AI/部署/组织/设置 |
 
 - 驾驶舱（cockpit）只作应用组织方式与平台资产消费参考，不迁入业务模块、业务数据或局部样式副本。
 - 用户通过 Kaiwu 创建的产品保持独立仓库、独立 Git、独立部署，不成为 `platform/modules/` 下的模块。
@@ -35,10 +35,10 @@ node kaiwu.ts app [--workspace <工作区目录>] [--port 4319] [--host 127.0.0.
 | `registry.ts` | 模块注册（复用 `layouts/console` 的 `createNavRegistry`/`visibleNavItems`/`canAccessRoute`）与 Bottom 状态聚合（`deriveBottomStatus`） |
 | `render.ts` | 唯一 Shell 文档渲染（五区 + 当前页面 + 状态栏 + 客户端路由/标签/Overlay/主题/抽屉脚本） |
 | `dev-entry.ts` | 开发态入口（仅仓库内使用，不进发布包）：装配平台适配器后调用 `server.ts` 的 `runAppCli` |
-| `server.ts` | 本地 HTTP 服务与 `runAppCli`（开发态与发布包共用）：`/`、`/assets/{tokens,base,texture,shell-geometry,theme,surface,button,row,icon,shell}.css`、`/assets/preview/:assetId?story=&theme=`（通用资产预览宿主）、`/api/context`、`/api/page?route=&...`、`/api/overlay?kind=&resourceId=`、`/api/health`、Studio 写入 API（`/api/studio/drafts`、`/api/studio/drafts/<name>/plan`、`/api/studio/drafts/<name>/approve`、`/api/studio/drafts/<name>/create`） |
+| `server.ts` | 本地 HTTP 服务与 `runAppCli`（开发态与发布包共用）：`/`、`/assets/{tokens,base,texture,shell-geometry,theme,surface,button,row,icon,shell}.css`、`/assets/preview/:assetId?story=&theme=&end=`（通用资产预览宿主，`end` 为 desktop/tablet/mobile）、`/api/context`、`/api/page?route=&...`、`/api/overlay?kind=&resourceId=`、`/api/health`、Studio 写入 API（`/api/studio/drafts`、`/api/studio/drafts/<name>/plan`、`/api/studio/drafts/<name>/approve`、`/api/studio/drafts/<name>/create`） |
 | `assets.ts` | 统一资产样式路由表（`ASSET_STYLESHEETS` / `ASSET_ROUTES`），供渲染与 HTTP 服务共用 |
-| `showcase/index.ts` | 通用资产体验中心：按 `manifest.preview` 发现 stories、校验预览描述、按资产 id 调用平台渲染适配器 |
-| `showcase/console.ts` | Console 布局的平台预览渲染适配器：装配演示模型、图标 sprite、资产样式栈与主题交互，输出独立整页 HTML |
+| `showcase/index.ts` | 通用资产体验中心：按 `manifest.preview` 发现 stories、校验预览描述（多端 `ends` 与六层 `category`），汇总应用内工作台视图，按资产 id 调用平台渲染适配器 |
+| `showcase/console.ts` | Console 布局的平台预览渲染适配器：装配演示模型、图标 sprite、资产样式栈与主题交互，按 `end` 输出对应端独立 HTML（手机抽屉故事默认展开） |
 | `html.ts` | HTML 转义与通用片段 |
 
 ## 已挂载模块（`platform/modules`）

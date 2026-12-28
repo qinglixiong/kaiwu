@@ -354,7 +354,7 @@
     },
     {
       "asset": "console",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "source": "platform/frontend/layouts/console",
       "sourceExists": true,
       "legacySource": false,
@@ -534,7 +534,7 @@
     },
     {
       "asset": "asset-preview",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "source": "platform/public/contracts/asset-preview",
       "sourceExists": true,
       "legacySource": false,
@@ -548,7 +548,7 @@
       "dependencies": [],
       "publicSurface": [
         "kaiwu.asset-preview/1",
-        "AssetPreviewCatalog / AssetPreviewStory / AssetPreviewKind / AssetPreviewTheme",
+        "AssetPreviewCatalog / AssetPreviewStory / AssetPreviewEnd / AssetPreviewCategory / AssetPreviewKind / AssetPreviewTheme",
         "validateAssetPreviewCatalog",
         "assetPreviewUrl"
       ],

@@ -166,7 +166,7 @@ export function createConsolePreviewRenderer(frontendDir: string): AssetPreviewR
       topActions: (model.topActions ?? []).map((action) => action.id === 'theme'
         ? { ...action, iconId: dark ? 'sun' : 'moon', label: dark ? '浅色' : '深色', pressed: dark }
         : action),
-      clientScript: `(function(){var btn=document.querySelector('[data-top-action="theme"]');if(!btn)return;btn.addEventListener('click',function(){var dark=document.documentElement.dataset.theme!=='cockpit-dark';document.documentElement.dataset.theme=dark?'cockpit-dark':'cockpit';btn.setAttribute('aria-pressed',String(dark));var label=btn.querySelector('.kw-toolbar-label');if(label)label.textContent=dark?'浅色':'深色';});})();`,
+      clientScript: `(function(){var btn=document.querySelector('[data-top-action="theme"]');if(btn){btn.addEventListener('click',function(){var dark=document.documentElement.dataset.theme!=='cockpit-dark';document.documentElement.dataset.theme=dark?'cockpit-dark':'cockpit';btn.setAttribute('aria-pressed',String(dark));var label=btn.querySelector('.kw-toolbar-label');if(label)label.textContent=dark?'浅色':'深色';});}${story.props?.variant === 'mobile' ? "var toggle=document.querySelector('#rail-toggle');if(toggle)toggle.click();" : ''}})();`,
     };
     return renderConsoleShell(themed, icon);
   };

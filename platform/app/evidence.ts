@@ -382,58 +382,146 @@ async function main(): Promise<void> {
     const backdropClosed = await mobile.page.evaluate(() => ({ drawerOpen: document.querySelector('#nav-drawer')?.getAttribute('data-open') }));
     check('点击抽屉遮罩可关闭', backdropClosed.drawerOpen === 'false', JSON.stringify(backdropClosed));
 
-    // 7. 资产体验中心：按 manifest.preview 自动发现故事，iframe 平行展示与整页预览
+    // 7. 资产体验中心：应用内工作台（六层分类 / 故事 / 多端 / 主题，界面内连续预览，不跳新标签）
     await desktop.page.goto(base + '/#/assets.catalog', { waitUntil: 'networkidle' });
-    await desktop.page.waitForTimeout(900);
-    const gallery = await desktop.page.evaluate(() => {
-      const cards = Array.from(document.querySelectorAll<HTMLElement>('.showcase-card'));
-      const frames = Array.from(document.querySelectorAll<HTMLIFrameElement>('.showcase-frame iframe'));
-      const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('.showcase-frame'));
+    await desktop.page.waitForSelector('[data-aw-root]');
+    await desktop.page.waitForTimeout(700);
+    const workbench = await desktop.page.evaluate(() => {
+      const frames = Array.from(document.querySelectorAll<HTMLIFrameElement>('.aw-frame iframe'));
       return {
-        cards: cards.length,
+        root: Boolean(document.querySelector('[data-aw-root]')),
+        categories: Array.from(document.querySelectorAll<HTMLElement>('[data-aw-category]')).map((el) => el.dataset.awCategory),
+        storyBtns: document.querySelectorAll('.aw-story-btn').length,
         frames: frames.length,
         frameSrcs: frames.map((frame) => frame.getAttribute('src')),
-        links: links.map((link) => ({ href: link.getAttribute('href'), target: link.getAttribute('target') })),
+        blankLinks: document.querySelectorAll('a[target="_blank"]').length,
         overflow: document.documentElement.scrollWidth - window.innerWidth,
       };
     });
-    check('资产体验中心按 stories 自动渲染平行画廊（3 个 Console 故事）', gallery.cards === 3 && gallery.frames === 3 && gallery.frameSrcs.every((src) => src?.startsWith('/assets/preview/console?story=')) && gallery.links.every((link) => link.target === '_blank' && link.href?.startsWith('/assets/preview/console?story=')) && gallery.overflow <= 1, JSON.stringify(gallery));
-    for (let attempt = 0; attempt < 20; attempt += 1) {
-      const ready = desktop.page.frames().filter((frame) => frame.url().includes('/assets/preview/console?story='));
-      if (ready.length === 3 && (await Promise.all(ready.map((frame) => frame.evaluate(() => Boolean(document.querySelector('.kw-shell'))).catch(() => false)))).every(Boolean)) break;
-      await desktop.page.waitForTimeout(150);
-    }
-    const previewFrames = desktop.page.frames().filter((frame) => frame.url().includes('/assets/preview/console?story='));
-    check('画廊 iframe 已加载独立预览宿主', previewFrames.length === 3 && (await Promise.all(previewFrames.map((frame) => frame.evaluate(() => Boolean(document.querySelector('.kw-shell')))))).every(Boolean), String(previewFrames.length));
-    const mobileFrame = previewFrames.find((frame) => frame.url().includes('story=mobile-drawer'));
-    if (mobileFrame) await mobileFrame.waitForFunction(() => document.querySelector('#rail-toggle')?.getAttribute('aria-label') === '打开导航', undefined, { timeout: 3000 }).catch(() => undefined);
-    const mobileFrameState = mobileFrame ? await mobileFrame.evaluate(() => ({
+    check(
+      '资产体验中心为应用内工作台：六层分类、3 个故事、默认三端并排、无新标签跳转',
+      workbench.root
+        && workbench.categories.join(',') === 'app-shell,page-template,block,component,theme,contract'
+        && workbench.storyBtns === 3
+        && workbench.frames === 3
+        && workbench.frameSrcs.every((src) => typeof src === 'string' && src.startsWith('/assets/preview/console?story=overview&theme=light&end='))
+        && ['desktop', 'tablet', 'mobile'].every((end) => workbench.frameSrcs.some((src) => typeof src === 'string' && src.endsWith('end=' + end)))
+        && workbench.blankLinks === 0
+        && workbench.overflow <= 1,
+      JSON.stringify(workbench),
+    );
+    const waitPreviewFrames = async (expected: number, query = '') => {
+      for (let attempt = 0; attempt < 30; attempt += 1) {
+        const ready = desktop.page.frames().filter((frame) => frame.url().includes('/assets/preview/console?') && frame.url().includes(query));
+        if (ready.length === expected && (await Promise.all(ready.map((frame) => frame.evaluate(() => Boolean(document.querySelector('.kw-shell'))).catch(() => false)))).every(Boolean)) break;
+        await desktop.page.waitForTimeout(150);
+      }
+      return desktop.page.frames().filter((frame) => frame.url().includes('/assets/preview/console?') && frame.url().includes(query));
+    };
+    const previewFrames = await waitPreviewFrames(3);
+    check('工作台 iframe 已加载三端独立预览宿主', previewFrames.length === 3 && (await Promise.all(previewFrames.map((frame) => frame.evaluate(() => Boolean(document.querySelector('.kw-shell')))))).every(Boolean), String(previewFrames.length));
+    const mobileOverview = previewFrames.find((frame) => frame.url().includes('story=overview') && frame.url().includes('end=mobile'));
+    if (mobileOverview) await mobileOverview.waitForFunction(() => document.querySelector('#rail')?.parentElement?.id === 'nav-drawer-panel', undefined, { timeout: 3000 }).catch(() => undefined);
+    const mobileOverviewState = mobileOverview ? await mobileOverview.evaluate(() => ({
       shell: document.querySelectorAll('.kw-shell').length,
       inDrawer: document.querySelector('#rail')?.parentElement?.id === 'nav-drawer-panel',
-      toggleLabel: document.querySelector('#rail-toggle')?.getAttribute('aria-label'),
       width: window.innerWidth,
       overflow: document.documentElement.scrollWidth - window.innerWidth,
     })) : null;
-    check('窄屏故事以 390 视口独立渲染并进入抽屉模式', mobileFrameState !== null && mobileFrameState.shell === 1 && mobileFrameState.inDrawer && mobileFrameState.toggleLabel === '打开导航' && mobileFrameState.width === 390 && mobileFrameState.overflow <= 1, JSON.stringify(mobileFrameState));
-    await shot(desktop.page, 'assets-showcase-1440x900.png');
+    check('并排手机端按 390 视口独立渲染并进入抽屉布局', mobileOverviewState !== null && mobileOverviewState.shell === 1 && mobileOverviewState.inDrawer && mobileOverviewState.width === 390 && mobileOverviewState.overflow <= 1, JSON.stringify(mobileOverviewState));
+    await shot(desktop.page, 'assets-workbench-multi-1440x900.png');
 
-    await desktop.page.goto(base + '/assets/preview/console?story=overview&theme=light', { waitUntil: 'networkidle' });
-    await desktop.page.waitForTimeout(400);
-    check('整页预览路由直接渲染完整独立 Console 页面', (await desktop.page.locator('.kw-shell').count()) === 1 && (await desktop.page.locator('.kw-rail').count()) === 1);
-    const previewNav = desktop.page.locator('.kw-nav-row[data-route]:not(.is-active)').first();
-    const beforeNav = await previewNav.evaluate((node) => ({ bg: getComputedStyle(node).backgroundColor, cls: node.className }));
-    await previewNav.hover();
-    await desktop.page.waitForTimeout(150);
-    const hoverNav = await previewNav.evaluate((node) => getComputedStyle(node).backgroundColor);
-    check('预览宿主内的导航行同样具备 hover 状态反馈', beforeNav.cls.includes('is-ghost') && hoverNav !== beforeNav.bg, JSON.stringify({ beforeNav, hoverNav }));
-    await desktop.page.click('[data-top-action="theme"]');
-    await desktop.page.waitForTimeout(200);
-    const previewDark = await desktop.page.evaluate(() => ({ theme: document.documentElement.dataset.theme, label: document.querySelector('[data-top-action="theme"] .kw-toolbar-label')?.textContent, pressed: document.querySelector('[data-top-action="theme"]')?.getAttribute('aria-pressed') }));
-    check('预览宿主主题按钮可在浅色/深色间切换', previewDark.theme === 'cockpit-dark' && previewDark.label === '浅色' && previewDark.pressed === 'true', JSON.stringify(previewDark));
-    await shot(desktop.page, 'assets-preview-console-dark-1440x900.png');
-    await desktop.page.goto(base + '/assets/preview/console?story=overview&theme=light', { waitUntil: 'networkidle' });
+    const tabCountBeforeTheme = await desktop.page.locator('.kw-tab').count();
+    await desktop.page.click('[data-aw-theme="dark"]');
     await desktop.page.waitForTimeout(300);
-    await shot(desktop.page, 'assets-preview-console-light-1440x900.png');
+    await waitPreviewFrames(3, 'theme=dark');
+    const darkState = await desktop.page.evaluate(() => ({
+      hash: location.hash,
+      tabCount: document.querySelectorAll('.kw-tab').length,
+      tabHref: document.querySelector('.kw-tab.is-active .kw-tab-main')?.getAttribute('href'),
+      srcs: Array.from(document.querySelectorAll<HTMLIFrameElement>('.aw-frame iframe')).map((frame) => frame.getAttribute('src')),
+      pressed: document.querySelector('[data-aw-theme="dark"]')?.getAttribute('aria-pressed'),
+    }));
+    check(
+      '工作台内切深色：原位刷新预览、URL 与当前标签同步且不复制标签',
+      darkState.pressed === 'true'
+        && darkState.srcs.length === 3
+        && darkState.srcs.every((src) => typeof src === 'string' && src.includes('theme=dark'))
+        && darkState.hash.includes('theme=dark')
+        && (darkState.tabHref ?? '').includes('story=overview')
+        && (darkState.tabHref ?? '').includes('theme=dark')
+        && darkState.tabCount === tabCountBeforeTheme,
+      JSON.stringify(darkState),
+    );
+    await desktop.page.evaluate(async () => {
+      const frames = Array.from(document.querySelectorAll<HTMLIFrameElement>('.aw-frame iframe'));
+      await Promise.all(frames.map((frame) => new Promise<void>((resolve) => {
+        const win = frame.contentWindow;
+        if (!win) { resolve(); return; }
+        win.requestAnimationFrame(() => win.requestAnimationFrame(() => setTimeout(resolve, 300)));
+      })));
+    });
+    await desktop.page.waitForTimeout(600);
+    await shot(desktop.page, 'assets-workbench-dark-1440x900.png');
+
+    await desktop.page.click('[data-aw-end-mode="mobile"]');
+    await desktop.page.waitForTimeout(300);
+    const singleEnd = await waitPreviewFrames(1, 'story=overview&theme=dark&end=mobile');
+    const singleState = await desktop.page.evaluate(() => ({
+      hash: location.hash,
+      frames: document.querySelectorAll('.aw-frame').length,
+      src: document.querySelector<HTMLIFrameElement>('.aw-frame iframe')?.getAttribute('src'),
+      pressed: document.querySelector('[data-aw-end-mode="mobile"]')?.getAttribute('aria-pressed'),
+    }));
+    check('工作台内切单端手机：只渲染手机端且 URL 同步', singleEnd.length === 1 && singleState.frames === 1 && singleState.pressed === 'true' && singleState.hash.includes('ends=mobile') && (singleState.src ?? '').includes('story=overview&theme=dark&end=mobile'), JSON.stringify(singleState));
+
+    await desktop.page.click('[data-aw-story="mobile-drawer"]');
+    await desktop.page.waitForTimeout(300);
+    const drawerFrames = await waitPreviewFrames(1, 'story=mobile-drawer&theme=dark&end=mobile');
+    const drawerFrame = drawerFrames.find((frame) => frame.url().includes('story=mobile-drawer'));
+    if (drawerFrame) await drawerFrame.waitForFunction(() => document.querySelector<HTMLElement>('#nav-drawer')?.dataset.open === 'true', undefined, { timeout: 3000 }).catch(() => undefined);
+    const drawerState = drawerFrame ? await drawerFrame.evaluate(() => ({
+      width: window.innerWidth,
+      open: document.querySelector<HTMLElement>('#nav-drawer')?.dataset.open,
+      toggleLabel: document.querySelector('#rail-toggle')?.getAttribute('aria-label'),
+      shell: document.querySelectorAll('.kw-shell').length,
+    })) : null;
+    const storySwitch = await desktop.page.evaluate(() => ({
+      title: document.querySelector('[data-aw-story-title]')?.textContent,
+      hash: location.hash,
+      tabHref: document.querySelector('.kw-tab.is-active .kw-tab-main')?.getAttribute('href'),
+      activeStory: document.querySelector('.aw-story-btn.is-active')?.getAttribute('data-aw-story'),
+    }));
+    check(
+      '工作台内切手机抽屉故事：默认展开抽屉、标题与 URL/标签原位同步',
+      drawerState !== null && drawerState.width === 390 && drawerState.open === 'true' && drawerState.toggleLabel === '关闭导航' && drawerState.shell === 1
+        && storySwitch.title === '手机抽屉导航' && storySwitch.activeStory === 'mobile-drawer' && storySwitch.hash.includes('story=mobile-drawer') && (storySwitch.tabHref ?? '').includes('story=mobile-drawer'),
+      JSON.stringify({ drawerState, storySwitch }),
+    );
+    await shot(desktop.page, 'assets-workbench-mobile-drawer-1440x900.png');
+
+    await desktop.page.reload({ waitUntil: 'networkidle' });
+    await desktop.page.waitForSelector('[data-aw-root]');
+    await desktop.page.waitForTimeout(700);
+    const restored = await desktop.page.evaluate(() => ({
+      title: document.querySelector('[data-aw-story-title]')?.textContent,
+      frames: document.querySelectorAll('.aw-frame').length,
+      src: document.querySelector<HTMLIFrameElement>('.aw-frame iframe')?.getAttribute('src'),
+      pressed: document.querySelector('[data-aw-end-mode="mobile"]')?.getAttribute('aria-pressed'),
+    }));
+    check('刷新工作台保持故事/端/主题原位', restored.title === '手机抽屉导航' && restored.frames === 1 && restored.pressed === 'true' && (restored.src ?? '').includes('story=mobile-drawer&theme=dark&end=mobile'), JSON.stringify(restored));
+
+    await desktop.page.setViewportSize({ width: 390, height: 844 });
+    await desktop.page.goto(base + '/assets/preview/console?story=mobile-drawer&theme=light&end=mobile', { waitUntil: 'networkidle' });
+    await desktop.page.waitForTimeout(500);
+    const standalone = await desktop.page.evaluate(() => ({
+      shell: document.querySelectorAll('.kw-shell').length,
+      width: window.innerWidth,
+      open: document.querySelector<HTMLElement>('#nav-drawer')?.dataset.open,
+      toggleLabel: document.querySelector('#rail-toggle')?.getAttribute('aria-label'),
+      overflow: document.documentElement.scrollWidth - window.innerWidth,
+    }));
+    check('独立预览宿主（内部调试入口）按端与故事渲染手机抽屉并默认展开', standalone.shell === 1 && standalone.width === 390 && standalone.open === 'true' && standalone.toggleLabel === '关闭导航' && standalone.overflow <= 1, JSON.stringify(standalone));
 
     check('浏览器控制台与页面无错误', consoleErrors.length === 0, JSON.stringify(consoleErrors));
 
