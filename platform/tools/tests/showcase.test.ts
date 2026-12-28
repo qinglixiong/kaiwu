@@ -144,7 +144,7 @@ test('统一应用 HTTP：应用内工作台、多端预览路由、错误处理
     const page = await (await fetch(base + '/api/page?route=assets.catalog&layout=console')).json() as { html: string; navigation: { primaryHtml: string; breadcrumbHtml: string; local: boolean } };
     assert.ok(page.html.includes('data-aw-root'), '资产页应为应用内工作台');
     assert.equal(page.html.includes('aw-side'), false, '资产页不得再自绘侧栏');
-    assert.equal(page.navigation.local, true, '资产中心进入局部导航');
+    assert.equal(page.navigation.local, false, '资产中心挂在主导航子树，不替换主导航');
     for (const category of ['app-shell', 'page-template', 'block', 'component', 'theme', 'contract']) {
       assert.ok(new RegExp('data-(?:group|nav)="assets\\.cat\\.' + category + '"').test(page.navigation.primaryHtml), '局部导航缺少分类：' + category);
     }

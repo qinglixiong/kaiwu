@@ -99,7 +99,8 @@ test('统一应用 HTTP：唯一五区 Shell、真实资产 CSS、页面与 Over
       assert.ok(html.includes('HTTP App WS'), '顶栏应展示真实工作区名称');
       assert.equal(/[▦▤▣◫＋☰◐✖×]/.test(html), false, 'Shell 不得再使用字符图标，必须来自 svg-icons 资产');
       assert.match(html, /<svg class="kw-icon"[^>]*><use href="#icon-(package|panel-left|home)"><\/use><\/svg>/, '导航与外壳应使用标准 SVG 图标节点');
-      assert.equal((html.match(/<(?:a|button) class="kw-btn is-ghost is-md kw-nav-row/g) ?? []).length, 5, '五个模块应各有一个导航行');
+      for (const id of ['nav.workbench', 'nav.studio', 'nav.workspace', 'nav.projects']) assert.ok(html.includes('data-nav="' + id + '"'), '主导航应保留一级入口：' + id);
+      assert.ok(html.includes('data-group="nav.assets"'), '资产中心子树挂在主导航');
       assert.equal((html.match(/class="kw-tab[ "]/g) ?? []).length, 1, '首屏应渲染当前路由标签');
       assert.match(html, /class="kw-tab[^"]*"[\s\S]*?<use href="#icon-home"><\/use>/, '标签应带路由图标');
 
@@ -408,8 +409,8 @@ test('统一应用可按项目切换布局：topnav 主导航落顶栏且无侧�
     assert.ok(topnav.includes('data-region="drawer"') && topnav.includes('id="nav-toggle"'), 'topnav 必须提供窄屏抽屉入口');
     assert.ok(topnav.includes('/assets/topnav-shell.css') && !topnav.includes('/assets/shell.css'), '只加载顶栏布局的壳样式');
     assert.ok(!topnav.includes('kw-rail') && !topnav.includes('kw-tabbar') && !topnav.includes('kw-bottom-wrap'), 'topnav 不应渲染侧栏/标签带/底栏');
-    assert.match(topnav, /is-active[^>]*data-local-nav-trigger/, '进入局部导航路由后顶栏根菜单标识当前导航段');
-    assert.ok(topnav.includes('data-nav-breadcrumb') && topnav.includes('资产中心'), '局部导航在内容区顶部显示平台解析的面包屑');
+    assert.ok(topnav.includes('data-group="nav.assets"'), '资产中心子树挂在主导航菜单中');
+    assert.ok(topnav.includes('data-nav-breadcrumb') && topnav.includes('资产中心'), '主导航子树在内容区顶部显示平台解析的面包屑');
 
     const consoleHtml = renderShellDocument(ctx, { layoutId: 'console', routeId: 'assets.catalog' });
     assert.ok(consoleHtml.includes('class="kw-shell"') && consoleHtml.includes('class="kw-rail kw-panel"'));
