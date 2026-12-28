@@ -1,0 +1,70 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { initialState, moveFocus, renderTabs, resolveActive, selectTab, togglePicker } from '../src/tabs.ts';
+import { TABS_RUNTIME } from '../src/runtime.ts';
+
+const DIR = path.dirname(fileURLToPath(import.meta.url));
+const ITEMS = [
+  { id: 'color', label: '颜色', count: 52 },
+  { id: 'space', label: '间距', count: 12 },
+  { id: 'disabled', label: '禁用', count: 1, disabled: true },
+  { id: 'font', label: '字体', count: 2 },
+] as const;
+
+test('tabs 渲染：标准行容器 + WAI-ARIA tablist + roving tabindex + 网格面板', () => {
+  const html = renderTabs({ key: 'theme-type', items: ITEMS, value: 'space', ariaLabel: '变量类型' });
+  assert.match(html, /class="kw-row kw-tabs" data-kw-tabs="theme-type"/, '根节点必须挂平台标准行容器');
+  assert.match(html, /role="tablist" aria-label="变量类型"/);
+  assert.match(html, /role="tab" id="theme-type-tab-space"/);
+  assert.match(html, /id="theme-type-tab-space"[^>]*aria-selected="true" aria-controls="theme-type-panel-space" tabindex="0"/);
+  assert.match(html, /data-kw-tabs-value="color"[^>]*aria-selected="false" aria-controls="theme-type-panel-color" tabindex="-1"/);
+  assert.match(html, /data-kw-tabs-value="disabled"[^>]*disabled/);
+  assert.match(html, /data-kw-tabs-grid[^>]*aria-expanded="false"/);
+  assert.match(html, /data-kw-tabs-popover hidden/);
+  assert.match(html, /<span class="kw-tabs__count">52<\/span>/);
+  const secondary = renderTabs({ key: 'color-family', items: ITEMS, ariaLabel: '颜色分类', level: 'secondary' });
+  assert.match(secondary, /class="kw-row kw-tabs is-secondary"/);
+  assert.match(secondary, /aria-selected="true"[^>]*tabindex="0"/, '未传 value 时默认选中第一项');
+  const inline = renderTabs({ key: 'aw-theme', items: ITEMS, ariaLabel: '预览主题', inline: true });
+  assert.match(inline, /class="kw-row kw-tabs is-inline"/);
+});
+
+test('tabs 状态机：选择、键盘移动跳过禁用项、选择面板开关', () => {
+  let state = initialState({ items: ITEMS, value: 'color' });
+  assert.equal(state.active, 'color');
+  assert.equal(selectTab(state, ITEMS, 'disabled').active, 'color', '禁用项不可选');
+  state = selectTab(state, ITEMS, 'space');
+  assert.equal(state.active, 'space');
+  state = togglePicker(state);
+  assert.equal(state.pickerOpen, true);
+  state = moveFocus(state, ITEMS, 'ArrowRight');
+  assert.equal(state.active, 'font', '方向键跳过禁用项');
+  assert.equal(state.pickerOpen, false);
+  state = moveFocus(state, ITEMS, 'ArrowRight');
+  assert.equal(state.active, 'color', '方向键循环');
+  state = moveFocus(state, ITEMS, 'End');
+  assert.equal(state.active, 'font');
+  state = moveFocus(state, ITEMS, 'Home');
+  assert.equal(state.active, 'color');
+  assert.equal(resolveActive({ items: ITEMS, value: 'missing' }), 'color');
+});
+
+test('tabs 运行时与皮肤：只消费组件令牌、自带溢出/网格/键盘处理', () => {
+  assert.match(TABS_RUNTIME, /window\.KwTabs = \{ render: render, refresh: init/);
+  assert.match(TABS_RUNTIME, /ResizeObserver/);
+  assert.match(TABS_RUNTIME, /data-kw-tabs-pick/);
+  assert.match(TABS_RUNTIME, /kw:tabs-change/);
+  assert.match(TABS_RUNTIME, /ArrowLeft/);
+  const css = fs.readFileSync(path.join(DIR, '../appearance/look.css'), 'utf8');
+  for (const token of [
+    '--kw-c-tabs-item-height', '--kw-c-tabs-item-padding-x', '--kw-c-tabs-item-gap', '--kw-c-tabs-item-spacing',
+    '--kw-c-tabs-trigger-size', '--kw-c-tabs-indicator-size', '--kw-c-tabs-popover-padding', '--kw-c-tabs-popover-gap',
+    '--kw-c-tabs-popover-max-height', '--kw-c-tabs-picker-height', '--kw-c-tabs-picker-padding-x', '--kw-c-tabs-picker-min-width',
+  ]) {
+    assert.ok(css.includes(token), `页签皮肤应消费组件令牌 ${token}`);
+  }
+  assert.equal(/#[0-9a-fA-F]{3,8}\b/.test(css), false, '页签皮肤不得写死颜色值');
+});

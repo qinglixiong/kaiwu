@@ -4,6 +4,7 @@
  * 每种资产展示哪几块、什么顺序，登记在 blocks.ts 的 ASSET_VIEWS；模块里不再按资产手写页面结构。
  */
 import { emptyState, esc } from '../../app/html.ts';
+import { renderTabs } from '../../frontend/components/tabs/src/tabs.ts';
 import type { ShowcaseCatalogView, ShowcaseEndView, ShowcaseStoryView } from '../../app/showcase/index.ts';
 import type { AssetProjection } from '../../app/showcase/projection.ts';
 import { renderAssetView } from '../../app/showcase/blocks.ts';
@@ -73,19 +74,21 @@ function renderStage(catalog: ShowcaseCatalogView, story: ShowcaseStoryView, end
   return `<div class="aw-stage${stack}" data-aw-stage>${frames}</div>`;
 }
 
-function renderEndModeButtons(story: ShowcaseStoryView, endMode: EndMode): string {
-  const buttons: string[] = [];
-  if (story.ends.length > 1) {
-    buttons.push(`<button type="button" class="aw-seg-btn" data-aw-end-mode="all" aria-pressed="${endMode === 'all'}">并排</button>`);
-  }
-  for (const end of story.ends) {
-    buttons.push(`<button type="button" class="aw-seg-btn" data-aw-end-mode="${esc(end.id)}" aria-pressed="${endMode === end.id}">${esc(end.label)}</button>`);
-  }
-  return buttons.join('');
+function renderEndModeTabs(story: ShowcaseStoryView, endMode: EndMode): string {
+  const items = story.ends.length > 1
+    ? [{ id: 'all', label: '并排' }, ...story.ends.map((end) => ({ id: end.id, label: end.label }))]
+    : story.ends.map((end) => ({ id: end.id, label: end.label }));
+  return renderTabs({ key: 'aw-end-mode', items, value: endMode, ariaLabel: '预览端', inline: true });
 }
 
-function renderThemeButtons(story: ShowcaseStoryView, theme: AssetPreviewTheme): string {
-  return story.themes.map((item) => `<button type="button" class="aw-seg-btn" data-aw-theme="${esc(item)}" aria-pressed="${theme === item}">${item === 'light' ? '浅色' : '深色'}</button>`).join('');
+function renderThemeTabs(story: ShowcaseStoryView, theme: AssetPreviewTheme): string {
+  return renderTabs({
+    key: 'aw-theme',
+    items: story.themes.map((item) => ({ id: item, label: item === 'light' ? '浅色' : '深色' })),
+    value: theme,
+    ariaLabel: '预览主题',
+    inline: true,
+  });
 }
 
 function slugId(value: string): string {
@@ -230,8 +233,8 @@ function renderWorkbench(ctx: AppContext, params: Record<string, string>): strin
         <p class="kw-muted">${esc(catalog.description ?? '应用外壳声明投影与多端故事预览：导航栏选外壳与故事，顶部切端与主题，中间画布直接交互。')}</p>
       </div>
       <div class="aw-toolbar" role="group" aria-label="预览工具条">
-        <div class="aw-group"><span class="aw-label">端</span><div class="aw-seg" data-aw-end-modes>${renderEndModeButtons(story, endMode)}</div></div>
-        <div class="aw-group"><span class="aw-label">主题</span><div class="aw-seg" data-aw-themes>${renderThemeButtons(story, theme)}</div></div>
+        <div class="aw-group"><span class="aw-label">端</span><div class="aw-switch" data-aw-end-modes>${renderEndModeTabs(story, endMode)}</div></div>
+        <div class="aw-group"><span class="aw-label">主题</span><div class="aw-switch" data-aw-themes>${renderThemeTabs(story, theme)}</div></div>
         <button type="button" class="kw-btn is-sm is-ghost" data-aw-refresh>刷新预览</button>
       </div>
     </div>

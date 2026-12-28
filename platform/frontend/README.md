@@ -18,6 +18,7 @@
 | Components | `components/input` | 输入控件、校验语义与默认皮肤 | 不拥有业务表单提交 |
 | Components | `components/select` | 选择控件、键盘交互、默认皮肤；同包自包含 S05 可移植核心与 React/Vue 注入式绑定 | 不拥有业务数据查询；宿主绑定不静态引入框架 |
 | Components | `components/table` | 表格结构、默认皮肤、查询、排序、分页与选择逻辑 | 静态 HTML 输出不等于完整客户端交互 |
+| Components | `components/tabs` | 页内互斥切换：下划线页签、单行横滚与网格快选、无障碍状态机与运行时 | 不含外壳工作视图标签栏（Tabstrip） |
 | Components | `components/toast` | 轻提示结构与控制器 | 不替代业务错误处理 |
 | Icons | `icons/svg-icons` | lucide 1.96.0 全量 2537 个 SVG（线宽 1.75），索引 + 名单 + 标签 + sprite 链路 | 产品可使用自有图标集 |
 | Shell / Layout | `layouts/console` | 驾驶舱五区布局：物理区域 + 12 个固定语义槽位绑定（`appearance/capabilities.json`，`kaiwu.shell-slots/1`）、导航承载声明（`appearance/navigation.json`，`kaiwu.navigation-layout/1`）、几何与状态内核、HTML 装配器 | 五区布局；槽位语义词典由 `shell-slots` 提供，导航解析与导航能力预检由 `navigation` 契约提供 |

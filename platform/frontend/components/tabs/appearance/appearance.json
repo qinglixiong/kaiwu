@@ -1,0 +1,23 @@
+{
+  "$schema": "a10/appearance@1",
+  "component": "tabs",
+  "recipe": "default",
+  "anatomy": ["root", "grid-trigger", "track", "tab", "label", "count", "nav", "popover", "popover-grid", "pick"],
+  "states": {
+    "default": { "tab.fg": "var(--kw-s-color-label-secondary)" },
+    "hover": { "tab.bg": "var(--kw-s-color-bg-hover)", "tab.fg": "var(--kw-s-color-label-primary)" },
+    "focus-visible": { "tab.ring": "var(--kw-s-color-border-focus)" },
+    "disabled": { "tab.fg": "var(--kw-s-color-label-disabled)" },
+    "selected": { "tab.fg": "var(--kw-s-color-label-primary)", "tab.indicator": "var(--kw-s-color-brand-fill)", "pick.bg": "var(--kw-s-color-brand-soft)" },
+    "invalid": "not-applicable",
+    "loading": "not-applicable"
+  },
+  "sizes": {
+    "xs": "not-applicable",
+    "sm": { "tab.height": "var(--kw-c-tabs-item-height)", "tab.padding-x": "var(--kw-c-tabs-item-padding-x)" },
+    "md": "not-applicable",
+    "lg": "not-applicable"
+  },
+  "tokens": ["--kw-c-tabs-item-height", "--kw-c-tabs-item-padding-x", "--kw-c-tabs-item-gap", "--kw-c-tabs-item-spacing", "--kw-c-tabs-trigger-size", "--kw-c-tabs-indicator-size", "--kw-c-tabs-popover-padding", "--kw-c-tabs-popover-gap", "--kw-c-tabs-popover-max-height", "--kw-c-tabs-picker-height", "--kw-c-tabs-picker-padding-x", "--kw-c-tabs-picker-min-width"],
+  "layout": { "display": "flex", "row": ".kw-row", "overflow": "horizontal-scroll", "picker": "grid-popover" }
+}

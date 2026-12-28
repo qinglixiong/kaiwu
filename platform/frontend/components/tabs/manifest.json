@@ -1,0 +1,29 @@
+{
+  "schema": "kaiwu.capability-manifest/1",
+  "capability": "tabs",
+  "bucket": "frontend",
+  "kind": "components",
+  "side": "frontend",
+  "version": "0.1.0",
+  "contractSurface": "contract.d.ts",
+  "publicSurface": [
+    "renderTabs(props): string（WAI-ARIA Tabs 标准行容器页签）",
+    "initialState / selectTab / togglePicker / moveFocus（零 DOM 状态机）",
+    "TABS_RUNTIME（溢出同步、网格快选、键盘与 roving tabindex 客户端运行时）",
+    "appearance/look.css + appearance/appearance.json（标准皮肤，只消费驾驶舱令牌）"
+  ],
+  "dependencies": [],
+  "thirdPartyDependencies": [],
+  "sourceProvenance": [
+    "docs/design/tabs-wai-aria-apg",
+    "用户当前选择的标准行容器 + 网格快选交互"
+  ],
+  "interactionModel": "WAI-ARIA Tabs：tablist/tab/tabpanel、roving tabindex、自动激活方向键、Escape 关闭网格选择",
+  "maturity": {
+    "level": "evidence-backed",
+    "evidence": "本地按需 npm run evidence（真实浏览器 + 双视口 + 截图）",
+    "verifiedAt": "2026-12-29",
+    "coveredBy": "platform/frontend/components/tabs/tests/tabs.test.ts + 资产中心真实页面 Playwright 验收",
+    "knownGaps": []
+  }
+}

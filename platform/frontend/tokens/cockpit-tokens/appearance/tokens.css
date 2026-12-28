@@ -140,13 +140,13 @@
   --kw-s-weight-strong: var(--kw-p-weight-bold);
 
   /* ---------- 2. semantic：间距角色 ---------- */
-  /* 组内 4 / 相邻 8 / 字段 12 / 卡片 16 / 区块 24 / 页面 24–32 */
+  /* 开物默认密度：组内 4 / 相邻 4 / 字段 8 / 卡片 8 / 区块 12 / 页面 12（紧凑专业档） */
   --kw-s-space-inline: var(--kw-p-space-1);
-  --kw-s-space-stack: var(--kw-p-space-2);
-  --kw-s-space-field: var(--kw-p-space-3);
-  --kw-s-space-card: var(--kw-p-space-4);
-  --kw-s-space-section: var(--kw-p-space-5);
-  --kw-s-space-page: var(--kw-p-space-5);
+  --kw-s-space-stack: var(--kw-p-space-1);
+  --kw-s-space-field: var(--kw-p-space-2);
+  --kw-s-space-card: var(--kw-p-space-2);
+  --kw-s-space-section: var(--kw-p-space-3);
+  --kw-s-space-page: var(--kw-p-space-3);
 
   /* ---------- 2. semantic：尺寸角色 ---------- */
   /* 控件高：紧凑 24 / 默认 28 / 宽松 32；图标按钮与徽标仍保持 24 的可点击下限。 */
@@ -203,6 +203,19 @@
   --kw-c-badge-height: var(--kw-s-size-control-xs);
   --kw-c-badge-padding-x: var(--kw-s-space-stack);
   --kw-c-tabs-max-width: 120px;
+  /* 页内页签组件：标准行容器内的页签项、溢出箭头与网格快选面板 */
+  --kw-c-tabs-item-height: var(--kw-s-size-control-sm);
+  --kw-c-tabs-item-padding-x: var(--kw-s-space-field);
+  --kw-c-tabs-item-gap: var(--kw-s-space-inline);
+  --kw-c-tabs-item-spacing: var(--kw-s-space-inline);
+  --kw-c-tabs-trigger-size: var(--kw-s-size-control-sm);
+  --kw-c-tabs-indicator-size: 2px;
+  --kw-c-tabs-popover-padding: var(--kw-s-space-stack);
+  --kw-c-tabs-popover-gap: var(--kw-s-space-stack);
+  --kw-c-tabs-popover-max-height: 280px;
+  --kw-c-tabs-picker-height: var(--kw-s-size-control-sm);
+  --kw-c-tabs-picker-padding-x: var(--kw-s-space-field);
+  --kw-c-tabs-picker-min-width: 112px;
   --kw-c-shell-right-panel-padding: var(--kw-s-space-card);
   --kw-s-space-card-padding: var(--kw-s-space-card);
   --kw-s-space-card-gap: var(--kw-s-space-card);

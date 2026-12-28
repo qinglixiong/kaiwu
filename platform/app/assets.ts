@@ -8,6 +8,7 @@ const COMMON_STYLESHEETS: readonly string[] = Object.freeze([
   '/assets/surface.css',
   '/assets/button.css',
   '/assets/row.css',
+  '/assets/tabs.css',
   '/assets/icon.css',
 ]);
 
@@ -42,6 +43,7 @@ export const ASSET_ROUTES: Readonly<Record<string, string>> = Object.freeze({
   '/assets/surface.css': 'primitives/base-primitives/appearance/surface.css',
   '/assets/button.css': 'primitives/base-primitives/appearance/button.css',
   '/assets/row.css': 'primitives/base-primitives/appearance/row.css',
+  '/assets/tabs.css': 'components/tabs/appearance/look.css',
   '/assets/icon.css': 'icons/svg-icons/appearance/icon.css',
   '/assets/shell.css': 'layouts/console/appearance/shell.css',
   '/assets/topnav-shell.css': 'layouts/topnav/appearance/shell.css',
