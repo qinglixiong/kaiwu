@@ -1,0 +1,333 @@
+{
+  "$schema": "kaiwu.shell-geometry/1",
+  "surface": "app-shell",
+  "description": "应用外壳几何唯一真源。值是登记的事实，名字由生成器加层前缀派生，CSS 变量由 platform/tools/build-shell-tokens.ts 生成，任何文件不得手写这些值。",
+  "unit": "px",
+  "generator": "platform/tools/build-shell-tokens.ts",
+  "output": "platform/frontend/tokens/cockpit-tokens/appearance/shell-geometry.generated.css",
+  "tokens": [
+    {
+      "layer": "components",
+      "group": "shell",
+      "token": "shell-gutter",
+      "value": 2
+    },
+    {
+      "layer": "components",
+      "group": "shell",
+      "token": "shell-gap",
+      "value": 2
+    },
+    {
+      "layer": "components",
+      "group": "shell",
+      "token": "shell-gap-y",
+      "value": 2
+    },
+    {
+      "layer": "components",
+      "group": "shell",
+      "token": "shell-row-height",
+      "value": 30
+    },
+    {
+      "layer": "components",
+      "group": "shell",
+      "token": "shell-row-padding-y",
+      "value": 2
+    },
+    {
+      "layer": "components",
+      "group": "shell",
+      "token": "shell-row-padding-x",
+      "value": 8
+    },
+    {
+      "layer": "semantic",
+      "group": "space",
+      "token": "space-row-gap",
+      "value": 2
+    },
+    {
+      "layer": "components",
+      "group": "shell",
+      "token": "topbar-height",
+      "ref": "shell-row-height"
+    },
+    {
+      "layer": "components",
+      "group": "shell",
+      "token": "topbar-window-controls",
+      "value": 0
+    },
+    {
+      "layer": "components",
+      "group": "shell",
+      "token": "tabbar-height",
+      "ref": "shell-row-height"
+    },
+    {
+      "layer": "components",
+      "group": "shell",
+      "token": "shell-bottombar-height",
+      "value": 0
+    },
+    {
+      "layer": "components",
+      "group": "rail",
+      "token": "rail-width",
+      "value": 232
+    },
+    {
+      "layer": "components",
+      "group": "rail",
+      "token": "rail-collapsed-width",
+      "value": 0
+    },
+    {
+      "layer": "components",
+      "group": "rail",
+      "token": "rail-flyout-width",
+      "value": 232
+    },
+    {
+      "layer": "components",
+      "group": "rail",
+      "token": "rail-flyout-inset",
+      "value": 8
+    },
+    {
+      "layer": "components",
+      "group": "rail",
+      "token": "rail-flyout-padding",
+      "value": 4
+    },
+    {
+      "layer": "components",
+      "group": "rail",
+      "token": "rail-motion",
+      "value": "200ms"
+    },
+    {
+      "layer": "components",
+      "group": "rail",
+      "token": "rail-ease",
+      "value": "ease"
+    },
+    {
+      "layer": "components",
+      "group": "rail",
+      "token": "rail-flyout-motion",
+      "value": "200ms"
+    },
+    {
+      "layer": "components",
+      "group": "rail",
+      "token": "rail-flyout-enter-delay",
+      "value": "0ms"
+    },
+    {
+      "layer": "components",
+      "group": "rail",
+      "token": "rail-flyout-exit",
+      "value": "0ms"
+    },
+    {
+      "layer": "components",
+      "group": "rail",
+      "token": "rail-min",
+      "value": 120
+    },
+    {
+      "layer": "components",
+      "group": "nav",
+      "token": "nav-inset",
+      "value": 8
+    },
+    {
+      "layer": "components",
+      "group": "nav",
+      "token": "nav-indent",
+      "value": 14
+    },
+    {
+      "layer": "components",
+      "group": "nav",
+      "token": "nav-icon",
+      "value": 16
+    },
+    {
+      "layer": "components",
+      "group": "nav",
+      "token": "nav-gap",
+      "value": 8
+    },
+    {
+      "layer": "components",
+      "group": "nav",
+      "token": "nav-chevron",
+      "value": 14
+    },
+    {
+      "layer": "components",
+      "group": "nav",
+      "token": "nav-section-height",
+      "value": 24
+    },
+    {
+      "layer": "components",
+      "group": "rail",
+      "token": "rail-max",
+      "value": 320
+    },
+    {
+      "layer": "components",
+      "group": "page",
+      "token": "page-padding",
+      "value": 24
+    },
+    {
+      "layer": "components",
+      "group": "shell",
+      "token": "shell-edge-inset",
+      "value": 4
+    },
+    {
+      "layer": "components",
+      "group": "shell",
+      "token": "shell-content-inset",
+      "value": 12
+    },
+    {
+      "layer": "components",
+      "group": "shell",
+      "token": "shell-content-top-offset",
+      "value": 16
+    },
+    {
+      "layer": "components",
+      "group": "shell",
+      "token": "shell-right-overlay-min",
+      "value": 280
+    },
+    {
+      "layer": "components",
+      "group": "shell",
+      "token": "shell-right-edge-gap",
+      "value": 24
+    },
+    {
+      "layer": "components",
+      "group": "shell",
+      "token": "shell-floating-gap",
+      "value": 4
+    },
+    {
+      "layer": "components",
+      "group": "shell",
+      "token": "shell-floating-min-height",
+      "value": 120
+    },
+    {
+      "layer": "components",
+      "group": "shell",
+      "token": "shell-floating-max-height",
+      "value": 320
+    },
+    {
+      "layer": "components",
+      "group": "toolbar",
+      "token": "toolbar-height",
+      "value": 36
+    },
+    {
+      "layer": "components",
+      "group": "toolbar",
+      "token": "toolbar-inset",
+      "value": 10
+    },
+    {
+      "layer": "components",
+      "group": "shell",
+      "token": "shell-view-toggle-height",
+      "value": 28
+    },
+    {
+      "layer": "components",
+      "group": "shell",
+      "token": "shell-view-toggle-item-height",
+      "value": 24
+    },
+    {
+      "layer": "components",
+      "group": "shell",
+      "token": "shell-resizer-hit",
+      "value": 6
+    },
+    {
+      "layer": "components",
+      "group": "shell",
+      "token": "shell-resizer-line",
+      "value": 2
+    },
+    {
+      "layer": "components",
+      "group": "tabs",
+      "token": "tabs-close-size",
+      "value": 16
+    },
+    {
+      "layer": "components",
+      "group": "sheet",
+      "token": "sheet-max-height",
+      "value": 440
+    },
+    {
+      "layer": "semantic",
+      "group": "z",
+      "token": "z-rail",
+      "value": 20,
+      "kind": "number"
+    },
+    {
+      "layer": "semantic",
+      "group": "z",
+      "token": "z-topbar",
+      "value": 30,
+      "kind": "number"
+    },
+    {
+      "layer": "semantic",
+      "group": "z",
+      "token": "z-drawer",
+      "value": 40,
+      "kind": "number"
+    },
+    {
+      "layer": "semantic",
+      "group": "z",
+      "token": "z-overlay",
+      "value": 50,
+      "kind": "number"
+    },
+    {
+      "layer": "semantic",
+      "group": "z",
+      "token": "z-modal",
+      "value": 60,
+      "kind": "number"
+    },
+    {
+      "layer": "semantic",
+      "group": "z",
+      "token": "z-toast",
+      "value": 70,
+      "kind": "number"
+    }
+  ],
+  "breakpoints": {
+    "note": "断点是构建期刻度：CSS 变量无法用于 @media，布局里的媒体查询数值必须与这里一致，由检查比对。",
+    "md": 768,
+    "lg": 1024
+  }
+}

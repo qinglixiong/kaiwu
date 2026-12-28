@@ -23,9 +23,7 @@
   "dependencies": [],
   "thirdPartyDependencies": [],
   "sourceProvenance": [
-    "headless-shell foundation/kernel/design/tokens/qoder/tokens.css（三层：primitives / semantic / components）",
-    "headless-shell foundation/kernel/design/tokens/qoder/base.css（重置、排版、滚动条、焦点环、工具类）",
-    "headless-shell foundation/kernel/design/tokens/qoder/texture.css（质感层，light/dark 适配）",
-    "headless-shell foundation/kernel/design/tokens/qoder/shell-geometry.generated.css（外壳几何变量）"
+    "内化自 headless-shell 驾驶舱设计层（primitives / semantic / components 三层），变量与类名前缀由 --hs- / .hs- 统一改为 --kw- / .kw-",
+    "外壳几何唯一真源：geometry/app-shell/contract.json，由 platform/tools/build-shell-tokens.ts 生成 appearance/shell-geometry.generated.css（改值只改契约，生成物不得手改）"
   ]
 }

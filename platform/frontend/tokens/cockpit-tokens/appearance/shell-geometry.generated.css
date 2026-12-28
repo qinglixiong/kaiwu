@@ -1,4 +1,4 @@
-/* ⚙️ 由 foundation/tools/build-shell-tokens.mjs 从 shell/console/contract.json 生成——勿手改。 */
+/* ⚙️ 由 platform/tools/build-shell-tokens.ts 从 platform/frontend/tokens/cockpit-tokens/geometry/app-shell/contract.json 生成——勿手改。 */
 /* 外壳几何唯一真相源 = contract.json；tokens.css 不再手写这些值。 */
 
 :root {
