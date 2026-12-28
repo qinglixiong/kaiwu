@@ -2,6 +2,7 @@
   "name": "kaiwu",
   "version": "0.1.0",
   "private": true,
+  "license": "Apache-2.0",
   "type": "module",
   "description": "Kaiwu 平台：治理、可移植能力资产、项目模板与工程工具链",
   "engines": {

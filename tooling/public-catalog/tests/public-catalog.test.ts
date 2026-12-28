@@ -381,13 +381,14 @@ test('23. 非法时间、缺字段、未知状态均 fail closed', () => {
 test('A1. 权威平台许可策略与独立目录准入策略分离并可正常通过', () => {
   const { tmp, out } = tmpOut();
   try {
-    assert.equal(loadPlatformLicense(), 'AGPL-3.0');
+    assert.equal(loadPlatformLicense(), 'Apache-2.0');
     const policy = loadCatalogAdmissionPolicy();
     assert.equal(policy.policyVersion, 'catalog-admission/1');
+    assert.equal(policy.platformLicense!.spdx, 'Apache-2.0');
     assert.equal(policy.platformLicense!.note!.includes('不作为被索引项目准入许可证'), true);
     assert.equal(policy.catalogAdmission.requireLicenseEvidence, 'verified');
     const r = build({ ...trust(), outDir: out });
-    assert.equal(r.platformLicense, 'AGPL-3.0');
+    assert.equal(r.platformLicense, 'Apache-2.0');
     assert.equal(r.policyVersion, 'catalog-admission/1');
     assert.equal(r.publicProjects, 1);
     assert.equal(r.catalog.projects[0]!.license, 'AGPL-3.0');
@@ -395,7 +396,7 @@ test('A1. 权威平台许可策略与独立目录准入策略分离并可正常�
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });
 
-test('A2. 不在目录准入策略中的 AGPL-3.0-only 被拒绝（不是平台 AGPL 自动继承）', () => {
+test('A2. 不在目录准入策略中的 AGPL-3.0-only 被拒绝（不是平台许可自动继承）', () => {
   const { tmp, out } = tmpOut();
   try {
     const r = build({ ...trust(), outDir: out });
@@ -710,7 +711,7 @@ test('1.1.3-A. 项目许可证缺失/未知/冲突/第三方不清均 fail close
   assert.equal(evaluateCatalogPublication(base).eligible, true);
 });
 
-test('1.1.3-B. 项目公开条目显示自身 SPDX 与证据状态，不继承 Kaiwu AGPL', () => {
+test('1.1.3-B. 项目公开条目显示自身 SPDX 与证据状态，不继承 Kaiwu 平台许可', () => {
   const { tmp, out } = tmpOut();
   try {
     const policy = loadCatalogAdmissionPolicy();
@@ -718,11 +719,11 @@ test('1.1.3-B. 项目公开条目显示自身 SPDX 与证据状态，不继承 K
     const t = trust();
     t.verifications = t.verifications.map((v) => v.repositoryId === 1001 ? { ...v, licenseSpdx: 'MPL-2.0' } : v);
     const r = build({ ...t, outDir: out, catalogPolicy: custom });
-    assert.equal(r.platformLicense, 'AGPL-3.0');
+    assert.equal(r.platformLicense, 'Apache-2.0');
     assert.equal(r.publicProjects, 1);
     assert.equal(r.catalog.projects[0]!.license, 'MPL-2.0');
     assert.equal(r.catalog.projects[0]!.licenseEvidenceStatus, 'verified');
-    assert.equal(JSON.stringify(r.catalog).includes('"license": "AGPL-3.0"'), false);
+    assert.equal(JSON.stringify(r.catalog).includes('"license": "Apache-2.0"'), false);
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });
 
