@@ -1,8 +1,8 @@
 {
   "schema": "kaiwu.release/1",
-  "version": "0.1.0",
-  "cliVersion": "0.1.0",
-  "generatedAt": "2026-12-28T14:57:12.256Z",
+  "version": "0.1.1",
+  "cliVersion": "0.1.1",
+  "generatedAt": "2026-12-28T15:06:13.858Z",
   "templatesSha256": "6d249d980eb7a6bf646d9387f38d4dbf1236845adad95821693818683ca6c676",
   "assets": [
     {
@@ -176,5 +176,5 @@
       "semanticDigest": "fee6cb16277516301231534b8260833de06bfa14fa26c741c52bd618edcef00f"
     }
   ],
-  "resourceDigest": "cbfe6c1c4e36fb67208a6123f1a6ef4b7b3f33438430fdb0d7ac60d5945b14b2"
+  "resourceDigest": "3db396e0e8f2f5cc770a4e9159c31131fb72bb1fa360e689111c2f5179c03211"
 }
