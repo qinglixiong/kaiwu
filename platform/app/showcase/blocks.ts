@@ -25,7 +25,19 @@ export interface FactIdentity {
   href?: string | undefined;
 }
 
-export interface SketchRegion { id: string; label: string; role: string }
+export interface SketchOccupant { label: string; focus: boolean }
+
+/** 一个物理区域的骨架盒子：角色排布语义（inline/floating、走向、贴边）+ 本次落点里它承载谁。 */
+export interface SketchRegion {
+  id: string;
+  label: string;
+  role: string;
+  layer: 'inline' | 'floating';
+  axis?: 'column' | 'row';
+  edge: 'start' | 'end';
+  occupants: SketchOccupant[];
+  present: boolean;
+}
 
 /** 一种落点：同一区域 + 同一形态 + 同一顺位，覆盖若干断点。 */
 export interface PlacementStep {
@@ -40,6 +52,8 @@ export interface PlacementStep {
   carrierNote?: string | undefined;
   /** 覆盖示意图下的说明文字（外壳区域布局等没有具体落点时使用）。 */
   caption?: string | undefined;
+  /** 这次落点里的区域占用，决定骨架画什么、谁被点亮。 */
+  regions: SketchRegion[];
 }
 
 export interface PlacementFact {
@@ -47,7 +61,6 @@ export interface PlacementFact {
   carrierTitle: string;
   state: string;
   stateLabel: string;
-  regions: SketchRegion[];
   steps: PlacementStep[];
   note?: string;
 }
@@ -176,20 +189,26 @@ function distributionBlock(facts: AssetFacts): string {
 const ROLE_FLEX: Readonly<Record<string, number>> = Object.freeze({ side: 1, header: 0, tabs: 0, content: 2, footer: 0, overlay: 1, drawer: 1, custom: 1 });
 
 function sketch(placement: PlacementFact, step: PlacementStep): string {
-  const ordered = [...placement.regions];
-  const side = ordered.filter((region) => region.role === 'side');
-  const center = ordered.filter((region) => ['header', 'tabs', 'content', 'footer'].includes(region.role));
-  const aside = ordered.filter((region) => !['side', 'header', 'tabs', 'content', 'footer'].includes(region.role));
-  const box = (region: SketchRegion, extraClass = ''): string => {
+  const regions = step.regions.filter((region) => region.present);
+  const columns = regions.filter((region) => region.layer === 'inline' && region.axis === 'column');
+  const rows = regions.filter((region) => region.layer === 'inline' && region.axis !== 'column');
+  const floating = regions.filter((region) => region.layer === 'floating');
+  const chips = (region: SketchRegion): string => (region.occupants.length === 0
+    ? ''
+    : `<span class="aw-sketch-slots">${region.occupants.map((occupant) => `<span class="aw-sketch-chip${occupant.focus ? ' is-focus' : ''}">${esc(occupant.label)}</span>`).join('')}</span>`);
+  const box = (region: SketchRegion): string => {
     const hit = region.id === step.regionId;
-    return `<span class="aw-sketch-region is-${esc(region.role)}${hit ? ' is-hit' : ''}${extraClass}" data-region="${esc(region.id)}">${esc(region.label)}${hit ? '<em class="aw-sketch-hit">这里</em>' : ''}</span>`;
+    return `<span class="aw-sketch-region is-${esc(region.role)}${hit ? ' is-hit' : ''}" data-region="${esc(region.id)}"><span class="aw-sketch-name">${esc(region.label)}</span>${chips(region)}</span>`;
   };
-  const centerHtml = center.map((region) => box(region)).join('');
+  const floatBox = (region: SketchRegion): string => {
+    const hit = region.id === step.regionId;
+    return `<span class="aw-sketch-float is-${esc(region.role)} is-${esc(region.edge)}${hit ? ' is-hit' : ''}" data-region="${esc(region.id)}"><span class="aw-sketch-name">${esc(region.label)}</span>${chips(region)}</span>`;
+  };
   return `<figure class="aw-sketch" data-sketch="${esc(placement.carrierId)}">
-    <div class="aw-sketches">
-      ${side.map((region) => box(region)).join('')}
-      <div class="aw-sketch-center">${centerHtml}</div>
-      ${aside.map((region) => box(region)).join('')}
+    <div class="aw-sketches${columns.length > 0 ? ' has-column' : ''}">
+      ${columns.length > 0 ? `<div class="aw-sketch-column">${columns.map(box).join('')}</div>` : ''}
+      <div class="aw-sketch-flow">${rows.map(box).join('')}</div>
+      ${floating.map(floatBox).join('')}
     </div>
     <figcaption class="aw-sketch-cap">${esc(step.caption ?? step.breakpointLabel)}</figcaption>
   </figure>`;

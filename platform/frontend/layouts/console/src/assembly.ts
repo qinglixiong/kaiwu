@@ -395,7 +395,7 @@ ${model.spriteHtml}
 <div class="kw-shell" id="shell">
   <div class="kw-body">
     <div class="kw-rail-space" id="rail-space" aria-hidden="true" style="width:var(--kw-c-rail-width)"></div>
-    <aside class="kw-rail kw-panel" id="rail" data-collapsed="false" data-workspace="${esc(model.workspaceName)}" data-projects="${esc(model.projectCount)}" aria-label="${esc(labels.primaryNav)}">
+    <aside class="kw-rail kw-panel" id="rail" data-region="side" data-collapsed="false" data-workspace="${esc(model.workspaceName)}" data-projects="${esc(model.projectCount)}" aria-label="${esc(labels.primaryNav)}">
       ${renderRailHead(model, icon, labels)}
       <div class="kw-rail-scroll">
         <nav class="kw-nav" id="nav-main" aria-label="${esc(labels.primaryNav)}">
@@ -404,13 +404,13 @@ ${model.spriteHtml}
       </div>
       ${renderAccountBar(model, footerNav, icon, labels)}
     </aside>
-    <div class="kw-drawer" id="nav-drawer" data-open="false" aria-hidden="true">
+    <div class="kw-drawer" id="nav-drawer" data-region="drawer" data-open="false" aria-hidden="true">
       <div class="kw-drawer-backdrop" role="presentation" id="nav-drawer-backdrop"></div>
       <div class="kw-drawer-panel kw-panel" id="nav-drawer-panel"></div>
     </div>
 
     <div class="kw-main-col">
-      <div class="kw-topbar-band kw-panel">
+      <div class="kw-topbar-band kw-panel" data-region="header">
         <div class="kw-row kw-topbar" role="banner">
           <div class="kw-topbar-lead" id="topbar-lead">
             <div class="kw-topbar-window-controls" aria-hidden="true"></div>
@@ -420,26 +420,26 @@ ${model.spriteHtml}
           <div class="kw-topbar-actions">${saveChip}</div>
         </div>
       </div>
-      <div class="kw-tabs kw-panel">
+      <div class="kw-tabs kw-panel" data-region="tabstrip">
         <div class="kw-tabbar kw-row">
           <nav class="kw-tabstrip" id="tabs" aria-label="${esc(labels.tabs)}">${tabs}</nav>
           <button type="button" class="kw-btn is-sm is-ghost is-icon-only kw-tab-close-all" id="tab-close-all" title="${esc(labels.closeAllTabs)}" aria-label="${esc(labels.closeAllTabs)}"${model.tabs.length > 1 ? '' : ' hidden'}>${icon('trash-2', { size: 'sm' })}</button>
         </div>
       </div>
-      <main class="kw-center kw-panel" id="main-content" tabindex="-1" role="main">
+      <main class="kw-center kw-panel" id="main-content" data-region="content" tabindex="-1" role="main">
         ${contentBreadcrumb}
         ${toolbar}
         ${viewToggle}
         <div id="page">${model.pageHtml}</div>
       </main>
-      <div class="kw-bottom-wrap kw-panel" id="bottom-wrap">
+      <div class="kw-bottom-wrap kw-panel" id="bottom-wrap" data-region="bottom">
         <div class="kw-row">
           <span class="kw-status" id="bottom" role="contentinfo" aria-label="${esc(labels.globalStatus)}">${statuses}</span>
         </div>
       </div>
     </div>
 
-    <div class="kw-right" id="overlay" hidden>
+    <div class="kw-right" id="overlay" data-region="overlay" hidden>
       <aside class="kw-right-panel" id="overlay-panel" role="dialog" aria-modal="false" aria-labelledby="overlay-title">
         <div class="kw-right-handle" id="overlay-handle" role="separator" aria-orientation="vertical" aria-label="${esc(labels.resizePanel)}"></div>
         <div class="kw-right-head">

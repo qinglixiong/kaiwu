@@ -38,6 +38,12 @@ test('资产中心声明投影：槽位目录、外壳、组件、主题与契�
     assert.ok(shell.includes('外壳声明投影') && shell.includes('物理区域') && shell.includes('槽位绑定'));
     assert.ok(shell.includes('data-kw-tabs="aw-end-mode"') && shell.includes('data-kw-tabs="aw-theme"'), '工作台端/主题切换也使用标准 Tabs 组件');
     assert.ok(shell.includes('导航承载能力'));
+    assert.ok(shell.includes('aw-sketch-column') && shell.includes('aw-sketch-flow'), '侧列与内容列分开画，不是把区域平铺成一排');
+    assert.ok(shell.includes('aw-sketch-float is-overlay is-end'), '浮层按贴边叠在内容之上，不再另起一行');
+    assert.ok(/data-region="side"[\s\S]{0,400}?aw-sketch-chip/.test(shell), '区域里要写清落在这个位置的槽位');
+    assert.ok(/data-region="content"[\s\S]{0,400}?页头/.test(shell), '内容区要标出页头与主内容');
+    const navSlot = page({ slot: 'primary-nav' });
+    assert.ok(navSlot.includes('aw-sketch-chip is-focus">主导航'), '当前槽位在骨架里高亮');
 
     const component = page({ component: 'table' });
     assert.ok(component.includes('状态矩阵') && component.includes('--table-bg') && component.includes('选中'), '状态矩阵按人话展示状态，令牌依赖收在技术折叠里');

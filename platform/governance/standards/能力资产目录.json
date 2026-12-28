@@ -2,16 +2,16 @@
   "schema": "kaiwu.capability-catalog/2",
   "note": "由平台资产清单生成。平台不反向扫描独立产品仓库；installedIn=null / installedCopies=null 表示安装清单未采集，不代表没有安装。",
   "summary": {
-    "total": 28,
+    "total": 29,
     "bySide": {
-      "frontend": 13,
+      "frontend": 14,
       "backend": 3,
       "public": 12
     },
     "byKind": {
       "adapters": 3,
       "bindings": 1,
-      "components": 6,
+      "components": 7,
       "icons": 1,
       "layouts": 2,
       "primitives": 1,
@@ -288,6 +288,35 @@
       "diff": "node platform/tools/copy-asset.ts --diff <项目目录> table",
       "upgrade": "node platform/tools/copy-asset.ts --upgrade <项目目录> table",
       "uninstall": "删除 <项目目录>/assets/table/ 并重跑项目 check.ts",
+      "dataOwnership": "安装后归项目所有；平台只保留来源、版本与 sha256 凭证",
+      "installedIn": null,
+      "sourceConsistent": true,
+      "legacyAnchor": false
+    },
+    {
+      "asset": "tabs",
+      "version": "0.1.0",
+      "source": "platform/frontend/components/tabs",
+      "sourceExists": true,
+      "legacySource": false,
+      "bucket": "frontend",
+      "kind": "components",
+      "side": "frontend",
+      "contractSurface": true,
+      "removable": true,
+      "contract": "platform/frontend/components/tabs/contract.d.ts",
+      "summary": "renderTabs(props): string（WAI-ARIA Tabs 标准行容器页签）",
+      "dependencies": [],
+      "publicSurface": [
+        "renderTabs(props): string（WAI-ARIA Tabs 标准行容器页签）",
+        "initialState / selectTab / togglePicker / moveFocus（零 DOM 状态机）",
+        "TABS_RUNTIME（溢出同步、网格快选、键盘与 roving tabindex 客户端运行时）",
+        "appearance/look.css + appearance/appearance.json（标准皮肤，只消费驾驶舱令牌）"
+      ],
+      "install": "node platform/tools/copy-asset.ts platform/frontend/components/tabs --project <项目目录>",
+      "diff": "node platform/tools/copy-asset.ts --diff <项目目录> tabs",
+      "upgrade": "node platform/tools/copy-asset.ts --upgrade <项目目录> tabs",
+      "uninstall": "删除 <项目目录>/assets/tabs/ 并重跑项目 check.ts",
       "dataOwnership": "安装后归项目所有；平台只保留来源、版本与 sha256 凭证",
       "installedIn": null,
       "sourceConsistent": true,
@@ -735,7 +764,7 @@
     },
     {
       "asset": "shell-slots",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "source": "platform/public/contracts/shell-slots",
       "sourceExists": true,
       "legacySource": false,
@@ -750,7 +779,7 @@
       "publicSurface": [
         "kaiwu.shell-slots/1",
         "SHELL_SLOT_IDS / SHELL_SLOT_DEFINITIONS / SHELL_GROUP_DEFINITIONS / BASELINE_SLOTS",
-        "SHELL_FEATURES / BASELINE_FEATURES / SHELL_BREAKPOINTS",
+        "SHELL_FEATURES / BASELINE_FEATURES / SHELL_BREAKPOINTS / SHELL_REGION_ROLES / SHELL_REGION_ROLE_PLACEMENT",
         "ShellLayoutDeclaration / validateShellLayout / resolveShellSlot / placementFor / slotsInRegion",
         "ShellProjectProfile / preflightShellSwitch"
       ],

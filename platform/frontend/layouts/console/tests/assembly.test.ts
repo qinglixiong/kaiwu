@@ -57,7 +57,7 @@ describe('console HTML 装配器（SSR/原生 HTML 宿主）', () => {
       clientScript: 'console.log(1)',
     }, icon);
     assert.equal((html.match(/class="kw-shell"/g) ?? []).length, 1);
-    for (const marker of ['class="kw-row kw-topbar"', 'class="kw-rail kw-panel"', 'class="kw-tabs kw-panel"', 'class="kw-center kw-panel"', 'class="kw-bottom-wrap kw-panel"', 'id="overlay" hidden', 'id="topbar-lead"', 'kw-tab-close-all', 'kw-account-bar', 'data-kaiwu-sprite', '/assets/shell.css']) {
+    for (const marker of ['class="kw-row kw-topbar"', 'class="kw-rail kw-panel"', 'class="kw-tabs kw-panel"', 'class="kw-center kw-panel"', 'class="kw-bottom-wrap kw-panel"', 'id="overlay" data-region="overlay" hidden', 'id="topbar-lead"', 'kw-tab-close-all', 'kw-account-bar', 'data-kaiwu-sprite', '/assets/shell.css']) {
       assert.ok(html.includes(marker), '缺少标准 Shell 结构：' + marker);
     }
     assert.ok(html.includes('class="kw-shell" id="shell"'), '应用名应落在标准壳结构内');
@@ -68,6 +68,9 @@ describe('console HTML 装配器（SSR/原生 HTML 宿主）', () => {
     assert.ok(html.includes('<title>Kaiwu · 工作台</title>'));
     assert.ok((html.match(/<svg class="kw-icon(?:"| )/g) ?? []).length >= 8, '所有图标都应来自注入的图标渲染器');
     assert.ok(html.indexOf('class="kw-topbar-band kw-panel"') > html.indexOf('class="kw-main-col"'), '顶栏必须住在内容列内（左栏通高）');
+    for (const region of ['side', 'header', 'tabstrip', 'content', 'bottom', 'overlay', 'drawer']) {
+      assert.equal((html.match(new RegExp(`data-region="${region}"`, 'g')) ?? []).length, 1, `区域容器应带声明同名标识：${region}`);
+    }
     assert.ok(html.indexOf('class="kw-rail kw-panel"') < html.indexOf('class="kw-main-col"'), '左栏必须在内容列之前');
     assert.ok(html.indexOf('class="kw-bottom-wrap kw-panel"') > html.indexOf('class="kw-main-col"'), '底栏必须住在内容列内');
   });
