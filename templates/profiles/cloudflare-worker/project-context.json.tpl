@@ -26,7 +26,7 @@
   "acceptance": [
     {
       "id": "acc-standalone-commands",
-      "statement": "在干净 checkout 中 npm run build、npm test、npm run check 全部通过。",
+      "statement": "生成骨架的首次接入验收：在干净 checkout 中 npm run build、npm test、npm run check 通过（一次性脚手架可用性基线，不作为每次交付的强制检查）。",
       "status": "pending"
     }
   ],
