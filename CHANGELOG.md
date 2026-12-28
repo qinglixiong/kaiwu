@@ -6,9 +6,10 @@
 
 （暂无）
 
-## 0.1.1 - 2026-12-28
+## 0.1.2 - 2026-12-28
 
 ### 决策与变更
+- 修复发布清单 `templatesSha256` 把本地构建产物（`dist/` 等，已被 gitignore）计入摘要，导致干净 CI 检出校验失败的问题：模板摘要改用独立忽略规则（`dist` / `build` / `out` / `coverage` / `*.tsbuildinfo`），并新增回归测试。`v0.1.1` 被该问题拦在发布流水线第一步（未发布到 npm、未产生 npm 版本），按「tag 创建后不可移动」改以 `0.1.2` 发布。
 - 仓库主许可证由 AGPL-3.0 改为 Apache-2.0（版权人授权决定）：`LICENSE` 换为 Apache License 2.0 全文；`NOTICE` 与 `CONTRIBUTING.md` 清理依赖「AGPL + 商业授权」双许可的 CLA 再许可与收益分享条款，保留品牌与标识声明；`许可策略.yaml`、`公共目录准入策略.json`、根与发布包 `package.json` 的许可声明同步为 `Apache-2.0`。已发布的 `kaiwu-cli@0.1.0` 仍为 AGPL-3.0 历史版本，新许可从下一版本生效。
 - 修复 `full-stack-web-app` 模板 `package.json.tpl` 的 `start` 指向不存在的 `serve.ts`（改为 `node server.ts`，`templateVersion` 1.3.0 → 1.3.1），并新增守卫测试断言所有 Profile 模板的 `scripts.start` 目标文件真实存在；同步 Profile 字节基线与发布清单模板摘要。
 

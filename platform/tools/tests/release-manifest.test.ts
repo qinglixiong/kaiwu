@@ -4,10 +4,14 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import {
   RELEASE_SCHEMA,
   buildReleaseManifest,
   diffReleaseManifests,
+  digestTemplatesDirectory,
   readManifestFile,
 } from '../release-manifest.ts';
 
@@ -33,6 +37,22 @@ test('发布清单与仓库当前状态一致（改资产/模板后必须重算�
   assert.ok(actual, 'platform/releases/manifest.json 必须存在；缺失时运行 npm run release:manifest');
   const problems = diffReleaseManifests(actual, buildReleaseManifest(actual.generatedAt));
   assert.deepEqual(problems, [], `发布清单已过期：\n  - ${problems.join('\n  - ')}`);
+});
+
+test('模板摘要忽略 gitignore 构建产物，本地脏工作区与干净 CI 检出结果一致', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-tpl-digest-'));
+  try {
+    fs.mkdirSync(path.join(tmp, 'clean'));
+    fs.mkdirSync(path.join(tmp, 'dirty'));
+    fs.writeFileSync(path.join(tmp, 'clean', 'index.html.tpl'), '<html></html>');
+    fs.writeFileSync(path.join(tmp, 'dirty', 'index.html.tpl'), '<html></html>');
+    for (const dir of ['dist', 'build', 'out', 'coverage']) {
+      fs.mkdirSync(path.join(tmp, 'dirty', dir));
+      fs.writeFileSync(path.join(tmp, 'dirty', dir, 'artifact.js'), 'built');
+    }
+    fs.writeFileSync(path.join(tmp, 'dirty', 'tsconfig.tsbuildinfo'), '{}');
+    assert.equal(digestTemplatesDirectory(path.join(tmp, 'dirty')), digestTemplatesDirectory(path.join(tmp, 'clean')));
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });
 
 test('清单比对能抓住版本、资产与摘要漂移', () => {
