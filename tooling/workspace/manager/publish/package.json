@@ -1,6 +1,6 @@
 {
   "name": "kaiwu-cli",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Kaiwu workspace & independent project manager CLI (workspace init / project create / status)",
   "type": "module",
   "bin": {

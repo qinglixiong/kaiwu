@@ -1104,10 +1104,13 @@ test('G14. 没有自动 CI 门禁：仅手动诊断 workflow、检查按需手�
   const root = path.resolve(HERE, '../../..');
   const workflowDir = path.resolve(root, '.github/workflows');
   const workflows = fs.readdirSync(workflowDir).filter((file) => /\.ya?ml$/.test(file));
-  assert.deepEqual(workflows, ['manual-checks.yml'], 'CI 只保留一个手动诊断 workflow，不保留自动触发或重复检查');
+  assert.deepEqual(workflows.sort(), ['manual-checks.yml', 'release.yml'], 'CI 只保留手动诊断与 tag 触发的发布 workflow，不保留自动开发门禁');
   const manual = fs.readFileSync(path.join(workflowDir, 'manual-checks.yml'), 'utf8');
   assert.match(manual, /on:\n\s+workflow_dispatch:/, 'workflow 只能由 workflow_dispatch 显式触发');
   assert.ok(!/^\s+(push|pull_request|schedule|workflow_run):/m.test(manual), 'workflow 不得随 push / PR / 定时 / 其他运行自动触发');
+  const releaseYml = fs.readFileSync(path.join(workflowDir, 'release.yml'), 'utf8');
+  assert.match(releaseYml, /on:\n\s+push:\n\s+tags:/, '发布 workflow 只能由版本 tag 显式触发');
+  assert.ok(!/^\s+(pull_request|schedule|workflow_dispatch):/m.test(releaseYml), '发布 workflow 不得随 PR / 定时触发');
   assert.ok(manual.includes('npm run check'), '手动诊断缺少密钥 + 类型检查');
   assert.ok(!/^\s*run:.*npm test/m.test(manual), '手动诊断不应常跑全量测试（由本地按需执行）');
   assert.ok(!manual.includes('check-all.ts --files'), '不应再使用已退役的 --files 选测');

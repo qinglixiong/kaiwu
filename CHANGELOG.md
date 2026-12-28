@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+（暂无）
+
+## 0.1.1 - 2026-12-28
+
 ### 决策与变更
 - 仓库主许可证由 AGPL-3.0 改为 Apache-2.0（版权人授权决定）：`LICENSE` 换为 Apache License 2.0 全文；`NOTICE` 与 `CONTRIBUTING.md` 清理依赖「AGPL + 商业授权」双许可的 CLA 再许可与收益分享条款，保留品牌与标识声明；`许可策略.yaml`、`公共目录准入策略.json`、根与发布包 `package.json` 的许可声明同步为 `Apache-2.0`。已发布的 `kaiwu-cli@0.1.0` 仍为 AGPL-3.0 历史版本，新许可从下一版本生效。
 - 修复 `full-stack-web-app` 模板 `package.json.tpl` 的 `start` 指向不存在的 `serve.ts`（改为 `node server.ts`，`templateVersion` 1.3.0 → 1.3.1），并新增守卫测试断言所有 Profile 模板的 `scripts.start` 目标文件真实存在；同步 Profile 字节基线与发布清单模板摘要。
