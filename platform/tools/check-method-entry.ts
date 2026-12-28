@@ -25,14 +25,23 @@ const REPO_ROOT = path.resolve(HERE, '../..');
 const REQUIRED_TERMS: ReadonlyArray<{ file: string; terms: readonly string[] }> = [
   {
     file: 'platform/method/kaiwu-mode/SKILL.md',
-    terms: ['in-your-own-words', 'Definition of Done', 'Specification by Example', 'reframe', 'sharpen'],
+    terms: [
+      'in-your-own-words',
+      'Definition of Done',
+      'Specification by Example',
+      'reframe',
+      'sharpen',
+      'poteto-mode',
+      'opening-a-pr',
+      'figure-it-out',
+    ],
   },
   { file: 'platform/method/ADAPTER.md', terms: ['操作者背景差异'] },
   { file: 'AGENTS.md', terms: ['复述', '完工定义', '验收例子', 'reframe', 'sharpen'] },
 ];
 
-/** 自编中间层名目，出现在任何入口都算偏离上游。 */
-const BANNED_TERMS = ['五道', '四块', '进门四道', '进门五道'];
+/** 自编中间层名目或已退役旧方法分级，出现在任何入口都算偏离上游。 */
+const BANNED_TERMS = ['五道', '四块', '进门四道', '进门五道', 'KAES', '九维', 'D0–D4', 'T0–T4'];
 
 export interface Issue {
   file: string;

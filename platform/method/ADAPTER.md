@@ -27,8 +27,19 @@
 | 插件市场安装，技能在 `~/.cursor/plugins/` | 原件 vendor 在 `platform/method/pstack/`；运行副本装到本机 `~/.doubao/agent_mode/workspace/.user_skills/` |
 | 斜杠命令精确调用某个技能 | 自然语言触发：读 `pstack/skills/<名称>/SKILL.md`，等同于上游的斜杠调用 |
 | 上游版本由插件市场更新 | 见 `pstack/UPSTREAM.md` 的升级步骤 |
+| 上游 `poteto-mode` 作为 Custom Mode 常驻每一轮上下文 | 本环境无常驻模式；靠根 `AGENTS.md` 的固定动作兜底：每个非平凡任务开工先读 `kaiwu-mode/SKILL.md`，再按剧本路由 |
+| 原则随插件常驻，开工即有 24 条索引 | 入口 SKILL.md 内联原则索引（名称 + 触发时机）；需要某条时再读 `pstack/skills/principle-*/SKILL.md` leaf，不一次性全读 |
 
 ## 二、逐项映射
+
+### 0. 开工内核与信号触发
+
+| 上游 | 本环境 | 状态 |
+|---|---|---|
+| `poteto-mode` 首条：首条消息复述目标与最小改动；开工持有原则索引 | `kaiwu-mode/SKILL.md` 开工三样（复述、Definition of Done、Specification by Example）+ 原则索引 | 可用，等价承接 |
+| `/reframe`、`/sharpen` 由操作者手动敲 | 改为信号触发：模糊措辞、一话多义、陌生领域、「不对劲/没效果」四类命中即跑；入口未加载时，根 `AGENTS.md` 固定动作兜底要求先澄清 | 可用 |
+| `worker.md` 授权协议：可逆直接做，只有四类不可逆停 | 沿用，被 kaiwu 授权边界收窄（见第三节） | 可用 |
+| 生成的独立产品仓库无父级 AGENTS，方法本体不在产品仓 | 模板 `AGENTS.md.tpl` 目前承载方向推演；开工三样（复述/完工定义/验收例子）与模糊先澄清需在模板入口补齐 | 待补缺口 |
 
 ### 1. 子代理
 

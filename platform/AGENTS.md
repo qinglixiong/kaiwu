@@ -2,7 +2,7 @@
 
 平台仓库提供可移植能力、公开契约、产品模板、开发工具和架构知识；它不是所有产品的单体运行时。开始平台任务前先读根目录 [`AGENTS.md`](../AGENTS.md)。
 
-任务分级、角色调用、设计深度与交付要求以 [KAES 方法手册](./governance/workflows/AI研发流程.md) 为准；知识归属与文档纪律以[知识生命周期与文档规范](./governance/standards/文档规范.md)为准。
+任务怎么干（入口、剧本、原则、验证、交付）以 [方法层入口](./method/kaiwu-mode/SKILL.md) 为准；知识归属与文档纪律以[知识生命周期与文档规范](./governance/standards/文档规范.md)为准。
 
 ## 平台边界
 

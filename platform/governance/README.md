@@ -10,7 +10,7 @@
 - [目录职责地图](architecture/仓库目录与模块职责.md)：平台仓库的简要地图；真实实现优先于静态目录描述。
 - [工程标准](standards/README.md)：可复用的工程约束（含[实现规则](standards/implementation-rules.md)、[知识生命周期与文档规范](standards/文档规范.md)）。
 - [ADR 索引](decisions/README.md)：现行重大决策；历史决策用 Git 追溯。
-- 方法层（入口、剧本、原则）：[`platform/method/kaiwu-mode`](../method/kaiwu-mode/SKILL.md)；[AI 研发流程](workflows/AI研发流程.md) **已退役**，仅作转发。
+- 方法层（入口、剧本、原则）：[`platform/method/kaiwu-mode`](../method/kaiwu-mode/SKILL.md)。
 - [能力资产使用与升级](workflows/能力资产使用与升级.md)：通过 Kaiwu CLI 显式发现、安装、升级和退出能力。
 
 ## 目录职责
@@ -20,7 +20,7 @@
 | `architecture/` | 当前架构和目录地图 |
 | `standards/` | 长期工程规则与机器可读标准 |
 | `decisions/` | 现行 ADR 决策记录 |
-| `workflows/` | KAES 方法主手册与能力资产操作指南 |
+| `workflows/` | 能力资产操作指南 |
 
 ## 维护原则
 

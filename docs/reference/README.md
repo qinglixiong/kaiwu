@@ -60,5 +60,4 @@ node kaiwu.ts capability list
 - [架构与治理索引](../../platform/governance/architecture/架构与治理索引.md)
 - [标准目录](../../platform/governance/standards/README.md)
 - [ADR 索引](../../platform/governance/decisions/README.md)
-- [AI 研发流程](../../platform/governance/workflows/AI研发流程.md)
 - [方法层入口](../../platform/method/kaiwu-mode/SKILL.md)
