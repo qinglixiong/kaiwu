@@ -4,7 +4,7 @@
   "bucket": "frontend",
   "kind": "layouts",
   "side": "frontend",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
     "createShellState(options): ShellState",
@@ -15,7 +15,8 @@
     "openTab / activateTab / closeTab / closeOtherTabs / closeRightTabs / retainContextTabs / overflowTabs / setTabDirty / togglePin",
     "deriveBottomStatus / maxLevel",
     "appearance/shell.css（驾驶舱五区壳体）+ appearance/appearance.json（几何契约）+ appearance/capabilities.json + preview/index.html",
-    "renderConsoleShell(model, icon) / renderConsoleNav / renderConsoleTabs / renderConsoleStatuses（标准五区 HTML 装配，SSR/原生 HTML 宿主）"
+    "renderConsoleShell(model, icon) / renderConsoleNav / renderConsoleNavSections / renderConsoleNavButton / renderConsoleTabs / renderConsoleStatuses（标准五区 HTML 装配；导航支持分区/分组/子菜单、active/planned/disabled 状态、badge/subtitle，账号栏为整行 .kw-account-trigger）",
+    "导航行统一 .kw-btn.is-ghost.is-md.kw-nav-row（悬停/焦点/激活复用驾驶舱按钮态，不另写交互样式）"
   ],
   "dependencies": [
     "cockpit-tokens"
@@ -32,7 +33,7 @@
   "maturity": {
     "level": "evidence-backed",
     "evidence": "本地按需 `npm run evidence`（report.json + 双视口截图，不入库）",
-    "verifiedAt": "2026-12-27",
-    "coveredBy": "npm run evidence（真实浏览器 + 双视口 + axe wcag2a/2aa/21aa/22aa + 截图）"
+    "verifiedAt": "2026-12-29",
+    "coveredBy": "npm run evidence（真实浏览器 + 双视口 + axe wcag2a/2aa/21aa/22aa + 截图）+ npm run evidence:app（25 项含导航 hover/字号行高/账号栏计算样式断言）"
   }
 }

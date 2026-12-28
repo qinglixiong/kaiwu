@@ -4,19 +4,21 @@
   "bucket": "frontend",
   "kind": "tokens",
   "side": "frontend",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "contractSurface": "contract.d.ts",
   "maturity": {
     "level": "evidence-backed",
     "evidence": "本地按需 `npm run evidence`（report.json + 双视口截图，不入库）",
-    "verifiedAt": "2026-12-27",
+    "verifiedAt": "2026-12-29",
     "coveredBy": "npm run evidence（真实浏览器 + 双视口 + axe wcag2a/2aa/21aa/22aa + 截图）"
   },
   "publicSurface": [
     "COCKPIT_TOKEN_FILES / tokenCssFiles()",
     "TOKEN_PREFIX = '--kw'",
     "TOKEN_LAYERS = ['primitives','semantic','components']",
-    "appearance/{tokens.css,base.css,texture.css,shell-geometry.generated.css}"
+    "appearance/{tokens.css,base.css,texture.css,shell-geometry.generated.css}",
+    "排版语义层级：font-caption=12 / font-label,body,input=13 / font-emphasis=14 / font-title=16 / font-page-title=20；leading-caption,body=normal(1.55) / leading-title=tight(1.25)",
+    "控件高度档：control-xs=24 / control-sm=24 / control-md=28 / control-lg=32；内容页标题 heading-1/2/3=20/16/14"
   ],
   "dependencies": [],
   "thirdPartyDependencies": [],

@@ -4,7 +4,9 @@
  *  不再手拼顶栏、侧栏、标签、底栏和右侧浮层结构。 */
 
 export type ConsoleIconSize = 'xs' | 'sm' | 'md' | 'lg';
-export type ConsoleIconRenderer = (iconId: string, options?: { size?: ConsoleIconSize }) => string;
+export type ConsoleIconRenderer = (iconId: string, options?: { size?: ConsoleIconSize; className?: string }) => string;
+
+export type ConsoleNavState = 'default' | 'planned' | 'disabled';
 
 export interface ConsoleNavButton {
   id: string;
@@ -12,6 +14,22 @@ export interface ConsoleNavButton {
   label: string;
   iconId: string;
   active?: boolean;
+  subtitle?: string;
+  badge?: string;
+  state?: ConsoleNavState;
+  /** 提供子节点时渲染为可展开分组（点击标题切换展开/收起）。 */
+  children?: readonly ConsoleNavButton[];
+  /** 分组默认是否展开；省略时默认展开。 */
+  expanded?: boolean;
+  /** 缩进层级；默认 0，子节点由装配器自动 +1。 */
+  depth?: number;
+}
+
+export interface ConsoleNavSection {
+  id?: string;
+  label?: string;
+  system?: boolean;
+  items: readonly ConsoleNavButton[];
 }
 
 export interface ConsoleTabView {
@@ -40,7 +58,10 @@ export interface ConsoleShellModel {
   accountName: string;
   accountSubtitle: string;
   accountInitial: string;
-  navItems: readonly ConsoleNavButton[];
+  /** 单分区导航（兼容旧调用）；与 navSections 二选一，navSections 优先。 */
+  navItems?: readonly ConsoleNavButton[];
+  /** 分区导航（推荐）：支持分区标题、系统区沉底、分组与子菜单。 */
+  navSections?: readonly ConsoleNavSection[];
   footerNavItems?: readonly ConsoleNavButton[];
   pageTitle: string;
   pageHtml: string;
@@ -109,13 +130,53 @@ function serializeBoot(boot: unknown): string {
     .replace(/\u2029/g, '\\u2029');
 }
 
-export function renderConsoleNavButton(item: ConsoleNavButton, icon: ConsoleIconRenderer): string {
+function renderConsoleNavLabel(item: ConsoleNavButton, icon: ConsoleIconRenderer): string {
+  const badge = item.badge
+    ? `<span class="kw-nav-badge${item.badge === '·' ? ' is-dot' : ''}" aria-label="${item.badge === '·' ? '有新内容' : esc(item.badge)}">${item.badge === '·' ? '' : esc(item.badge)}</span>`
+    : '';
+  if (item.subtitle) {
+    return `<span class="label">${icon(item.iconId)}<span class="kw-nav-copy"><span class="kw-nav-title-line"><span class="kw-nav-label">${esc(item.label)}</span>${badge}</span><span class="kw-nav-subtitle">${esc(item.subtitle)}</span></span></span>`;
+  }
+  return `<span class="label">${icon(item.iconId)}<span class="kw-nav-label">${esc(item.label)}</span>${badge}</span>`;
+}
+
+function navStateClass(item: ConsoleNavButton, active: boolean): string {
+  const state = item.state ?? 'default';
+  return `kw-btn is-ghost is-md kw-nav-row${active ? ' is-active' : ''}${state === 'planned' ? ' is-planned' : ''}${state === 'disabled' ? ' is-disabled' : ''}${item.subtitle ? ' has-subtitle' : ''}`;
+}
+
+export function renderConsoleNavButton(item: ConsoleNavButton, icon: ConsoleIconRenderer, depth = item.depth ?? 0): string {
+  const children = item.children ?? [];
+  if (children.length > 0) {
+    const active = item.active === true || children.some((child) => child.active === true || (child.children ?? []).some((leaf) => leaf.active === true));
+    const expanded = item.expanded !== false;
+    const renderedChildren = children.map((child) => renderConsoleNavButton(child, icon, depth + 1)).join('');
+    const groupBase: ConsoleNavButton = {
+      id: item.id,
+      routeId: item.routeId,
+      label: item.label,
+      iconId: item.iconId,
+      ...(item.state === undefined ? {} : { state: item.state }),
+    };
+    return `<div class="kw-nav-group"><button type="button" class="${navStateClass(groupBase, active)} is-group" data-group="${esc(item.id)}" data-depth="${depth}" aria-expanded="${expanded}" title="${esc(item.label)}">${renderConsoleNavLabel(groupBase, icon)}${icon('chevron-down', { size: 'sm', className: `kw-nav-chevron${expanded ? '' : ' is-closed'}` })}</button><div class="kw-nav-children${expanded ? ' is-open' : ''}"><div class="kw-nav-children-inner">${renderedChildren}</div></div></div>`;
+  }
   const active = item.active === true;
-  return `<button class="kw-btn kw-nav-row is-md${active ? ' is-active' : ''}" type="button" data-nav="${esc(item.id)}" data-route="${esc(item.routeId)}"${active ? ' aria-current="page"' : ''}><span class="label">${icon(item.iconId)}<span class="kw-nav-label">${esc(item.label)}</span></span></button>`;
+  const disabled = (item.state ?? 'default') === 'disabled';
+  const attrs = `type="button"${disabled ? ' disabled' : ''} data-nav="${esc(item.id)}" data-route="${esc(item.routeId)}" data-depth="${depth}"${active ? ' aria-current="page"' : ''}${item.state === 'planned' ? ' aria-disabled="true"' : ''}`;
+  return `<button class="${navStateClass(item, active)}" ${attrs} title="${esc(item.subtitle ? `${item.label} · ${item.subtitle}` : item.label)}">${renderConsoleNavLabel(item, icon)}</button>`;
 }
 
 export function renderConsoleNav(items: readonly ConsoleNavButton[], icon: ConsoleIconRenderer): string {
   return items.map((item) => renderConsoleNavButton(item, icon)).join('');
+}
+
+export function renderConsoleNavSection(section: ConsoleNavSection, icon: ConsoleIconRenderer): string {
+  const label = section.label ? `<div class="kw-nav-section-label">${esc(section.label)}</div>` : '';
+  return `<div class="kw-nav-section${section.system ? ' is-system' : ''}"${section.id ? ` data-section="${esc(section.id)}"` : ''}>${label}${section.items.map((item) => renderConsoleNavButton(item, icon)).join('')}</div>`;
+}
+
+export function renderConsoleNavSections(sections: readonly ConsoleNavSection[], icon: ConsoleIconRenderer): string {
+  return sections.map((section) => renderConsoleNavSection(section, icon)).join('');
 }
 
 export function renderConsoleTabs(tabs: readonly ConsoleTabView[], icon: ConsoleIconRenderer): string {
@@ -130,7 +191,8 @@ export function renderConsoleStatuses(statuses: readonly ConsoleStatusView[], ic
 export function renderConsoleShell(model: ConsoleShellModel, icon: ConsoleIconRenderer): string {
   const labels = { ...DEFAULT_LABELS, ...(model.labels ?? {}) };
   const theme = model.theme ?? 'cockpit';
-  const nav = renderConsoleNav(model.navItems, icon);
+  const navSections = model.navSections ?? [{ items: model.navItems ?? [] }];
+  const nav = renderConsoleNavSections(navSections, icon);
   const footerNav = renderConsoleNav(model.footerNavItems ?? [], icon);
   const tabs = renderConsoleTabs(model.tabs, icon);
   const statuses = renderConsoleStatuses(model.statuses, icon);
@@ -181,18 +243,16 @@ ${model.spriteHtml}
       </div>
       <div class="kw-rail-scroll">
         <nav class="kw-nav" id="nav-main" aria-label="${esc(labels.primaryNav)}">
-          <div class="kw-nav-section">${nav}</div>
+          ${nav}
         </nav>
       </div>
-      <div class="kw-rail-foot">
-        <div class="kw-account-bar kw-row" id="nav-footer">
-          ${footerNav}
-          <span class="kw-account-avatar is-initial" title="${esc(labels.account)}" aria-hidden="true">${esc(model.accountInitial)}</span>
-          <div class="kw-nav-copy">
-            <span class="kw-nav-title-line"><span class="kw-nav-label">${esc(model.accountName)}</span></span>
-            <span class="kw-nav-subtitle">${esc(model.accountSubtitle)}</span>
-          </div>
-        </div>
+      <div class="kw-rail-foot kw-account-bar" id="nav-footer">
+        ${footerNav}
+        <button type="button" class="kw-btn is-ghost is-md kw-account-trigger" aria-label="${esc(`${labels.account}：${model.accountName}`)}" title="${esc(model.accountSubtitle)}">
+          <span class="kw-account-avatar is-initial" aria-hidden="true">${esc(model.accountInitial)}</span>
+          <span class="kw-nav-label">${esc(model.accountName)}</span>
+          ${icon('chevron-down', { size: 'xs', className: 'kw-account-chevron' })}
+        </button>
       </div>
     </aside>
 

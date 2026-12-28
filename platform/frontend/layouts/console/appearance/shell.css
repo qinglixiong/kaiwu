@@ -164,6 +164,8 @@
 .kw-account-bar { padding-block: var(--kw-s-space-hairline); }
 .kw-account-bar .kw-btn { justify-content: flex-start; gap: var(--kw-c-nav-gap); padding-inline-start: var(--kw-c-nav-inset); }
 .kw-account-bar .kw-nav-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: start; }
+.kw-account-trigger .kw-account-chevron { flex: none; color: var(--kw-s-color-label-tertiary); }
+/* 账号栏与导航同级悬停/焦点：.kw-btn.is-ghost 已提供 hover，这里只保证占满整行并右对齐箭头 */
 .kw-account-avatar {
   display: inline-flex; align-items: center; justify-content: center; flex: none;
   width: var(--kw-s-size-control-sm); height: var(--kw-s-size-control-sm);
