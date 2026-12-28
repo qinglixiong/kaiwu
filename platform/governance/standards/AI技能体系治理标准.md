@@ -2,7 +2,7 @@
 
 > Status: accepted
 > Date: 2026-12-26
-> Scope: all `platform/governance/skills/` Skills and future task-specific AI skill files.
+> Scope: all Skills under `platform/method/` and future task-specific AI skill files.
 
 ## 1. Purpose
 
