@@ -194,7 +194,7 @@
   --kw-c-button-gap: var(--kw-s-space-inline);
   --kw-c-button-radius: var(--kw-s-radius-control);
   /* 列宽语义档（ColWidthPreset → token）：按列语义落档，不写百分比/像素 */
-  --kw-c-shell-right-width: auto;
+  --kw-c-shell-right-width: min(420px, 100%);
   --kw-s-space-half: var(--kw-p-space-0_5);
   --kw-s-space-hairline: var(--kw-p-border-1);
   --kw-s-effect-blur-float: 6px;

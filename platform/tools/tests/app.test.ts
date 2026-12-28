@@ -104,7 +104,7 @@ test('统一应用 HTTP：唯一五区 Shell、真实资产 CSS、页面与 Over
       assert.equal((html.match(/class="kw-tab[ "]/g) ?? []).length, 1, '首屏应渲染当前路由标签');
       assert.match(html, /class="kw-tab[^"]*"[\s\S]*?<use href="#icon-home"><\/use>/, '标签应带路由图标');
 
-      for (const asset of ['tokens', 'base', 'texture', 'shell-geometry', 'theme', 'surface', 'button', 'row', 'icon', 'shell']) {
+      for (const asset of ['tokens', 'base', 'texture', 'shell-geometry', 'theme', 'surface', 'button', 'row', 'tabs', 'icon', 'shell']) {
         const res = await fetch(base + `/assets/${asset}.css`);
         assert.equal(res.status, 200, `驾驶舱资产 /assets/${asset}.css 应可读取`);
         assert.ok((await res.text()).length > 0, `/assets/${asset}.css 不应为空`);
@@ -112,6 +112,9 @@ test('统一应用 HTTP：唯一五区 Shell、真实资产 CSS、页面与 Over
       const shellCss = await (await fetch(base + '/assets/shell.css')).text();
       assert.ok(shellCss.includes('.kw-shell'), '壳样式应来自 console/appearance/shell.css');
       assert.ok(shellCss.includes('.kw-rail'), '壳样式应包含驾驶舱左栏规则');
+      assert.match(shellCss, /\.kw-status\s*\{[^}]*display:\s*flex[^}]*align-items:\s*center/, '底栏状态垂直居中应归 Console 资产');
+      const appStyle = html.match(/<style>([\s\S]*?)<\/style>/)?.[1] ?? '';
+      assert.doesNotMatch(appStyle, /\.kw-status\b|\.kw-right-panel\b/, '统一应用不得覆盖 Console 资产的底栏与右浮层样式');
       const geometryCss = await (await fetch(base + '/assets/shell-geometry.css')).text();
       assert.ok(geometryCss.includes('--kw-c-rail-width: 232px'), '几何变量应由 cockpit-tokens 提供');
       const tokens = await fetch(base + '/assets/tokens.css');

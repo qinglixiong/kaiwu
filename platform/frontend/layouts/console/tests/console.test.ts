@@ -34,6 +34,12 @@ describe('console 布局契约测试', () => {
     assert.equal(createShellState({ viewportWidth: 1280 }).mode, 'docked');
     assert.equal(gridTemplate({ collapsed: true }).columns, '0 1fr');
   });
+  it('底栏状态条垂直居中：状态内容在行内 flex 居中，不与行顶对齐', () => {
+    const css = fs.readFileSync(path.resolve(HERE, '../appearance/shell.css'), 'utf8');
+    assert.match(css, /\.kw-status\s*\{[^}]*display:\s*flex[^}]*align-items:\s*center/, '状态条应作为 flex 容器垂直居中');
+    assert.match(css, /\.kw-status\s*\{[^}]*flex:\s*1 1 auto/, '状态条应占满行内剩余宽度');
+    assert.match(css, /\.kw-status-item\s*\{[^}]*align-items:\s*center/, '状态项内图标与文字应居中对齐');
+  });
   it('内容列与滚动区不设最小宽度，避免窄屏整页横向溢出', () => {
     const css = fs.readFileSync(path.resolve(HERE, '../appearance/shell.css'), 'utf8');
     // 驾驶舱实现用 JS 断点换结构（createShellState 已测），CSS 侧靠 min-width:0 允许内容列收缩。

@@ -4,7 +4,7 @@
   "bucket": "frontend",
   "kind": "tokens",
   "side": "frontend",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "contractSurface": "contract.d.ts",
   "maturity": {
     "level": "evidence-backed",
