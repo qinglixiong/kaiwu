@@ -72,6 +72,7 @@ Kaiwu 唯一统一应用的全局五区 Shell 物理布局（`rail`/`topbar`/`ta
 - archive/legacy-platform/design-system/A10_design_system/shells/console/src/shell.mjs
 - archive/legacy-platform/design-system/A10_design_system/shells/console/appearance.json
 - archive/legacy-platform/design-system/A10_design_system/shells/console/capabilities.json
+- 0.9.1 变更：底栏状态条改为行内 flex 垂直居中（图标、文字、分隔符按行中线对齐），状态色与陈旧态样式归位壳资产；右浮层宽度改由 `--kw-c-shell-right-width` 令牌提供，统一应用不再内联覆盖壳样式。
 - 0.9.0 变更：新增 `appearance/navigation.json` 导航承载声明（`side-panel`、任意深度、支持局部导航）；装配器消费统一导航上下文，支持局部导航根、返回、面包屑与递归分组；删除内置 `src/navigation.ts` 与旧 `createNavRegistry` 体系。
 - 0.8.0 变更：`appearance/capabilities.json` 升级为 `kaiwu.shell-slots/1` 布局槽位声明（7 个物理区域 + 12 固定语义槽位绑定 + 12 固定壳能力），移除 `SHELL_SLOTS` 物理白名单导出，`createNavRegistry` 改为组合根注入 `knownSlots`；`stories/console-shell.json` 每个故事通过 `props.slots` 声明覆盖槽位，供资产中心按 `global / navigation / content` 槽位树归类。
 - 0.7.0 变更：`stories/console-shell.json` 升级为多端维度——`ends` 声明桌面 1440×900 / 平板 1024×768 / 手机 390×844，`overview` 默认三端并排、`navigation-states` 收窄桌面/平板、`mobile-drawer` 为手机端专属故事（默认展开抽屉）；接入应用内工作台预览。

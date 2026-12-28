@@ -389,12 +389,13 @@ a.kw-crumb:hover { color: var(--kw-s-color-label-primary); text-decoration: unde
 .kw-tab-close-all:hover { background: var(--kw-s-color-bg-hover); color: var(--kw-s-color-label-primary); }
 
 /* ---------- 底栏 ---------- */
-.kw-status { gap: var(--kw-s-space-stack); font-size: var(--kw-s-font-label); color: var(--kw-s-color-label-tertiary); overflow: hidden; height: var(--kw-c-shell-row-height); }
-.kw-status-item { display: inline-flex; align-items: baseline; gap: var(--kw-s-space-inline); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--kw-s-color-label-tertiary); }
+.kw-status { display: flex; align-items: center; flex: 1 1 auto; min-width: 0; gap: var(--kw-s-space-stack); font-size: var(--kw-s-font-label); line-height: var(--kw-s-leading-caption); color: var(--kw-s-color-label-tertiary); overflow: hidden; }
+.kw-status-item { display: inline-flex; align-items: center; gap: var(--kw-s-space-inline); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--kw-s-color-label-tertiary); }
 .kw-status-item.is-muted .kw-status-value { color: var(--kw-s-color-label-secondary); font-weight: var(--kw-s-weight-body); }
 .kw-status-item.is-strong .kw-status-value { font-weight: var(--kw-s-weight-heading); }
+.kw-status-item[data-stale='true'] { font-style: italic; opacity: 0.9; }
 .kw-status-value { color: var(--kw-s-color-label-primary); font-weight: var(--kw-s-weight-emphasis); }
-.kw-status-sep { color: var(--kw-s-color-border-l3); }
+.kw-status-sep { display: inline-flex; align-items: center; color: var(--kw-s-color-border-l3); }
 
 /* ---------- 内容区悬浮控件 ---------- */
 .kw-toolbar-float {
@@ -587,9 +588,11 @@ a.kw-crumb:hover { color: var(--kw-s-color-label-primary); text-decoration: unde
 .kw-tab-close-all[hidden] { display: none; }
 .kw-btn.is-ghost.is-active { background: var(--kw-s-color-bg-selected); color: var(--kw-s-color-label-primary); }
 .kw-status-label { color: var(--kw-s-color-label-secondary); }
-.kw-status-item svg { flex: none; align-self: center; color: var(--kw-s-color-label-tertiary); }
-.kw-status-item[data-level='warning'] svg,
-.kw-status-item[data-level='critical'] svg { color: var(--kw-s-color-state-danger); }
+.kw-status-item .kw-icon { flex: none; color: var(--kw-s-color-label-tertiary); }
+.kw-status-item[data-level='normal'] .kw-icon { color: var(--kw-s-color-state-success); }
+.kw-status-item[data-level='attention'] .kw-icon { color: var(--kw-s-color-state-info); }
+.kw-status-item[data-level='warning'] .kw-icon { color: var(--kw-s-color-state-warning); }
+.kw-status-item[data-level='critical'] .kw-icon { color: var(--kw-s-color-state-danger); }
 .kw-view-toggle-item:hover:not(.is-active) { background: var(--kw-s-color-bg-hover); color: var(--kw-s-color-label-primary); }
 .kw-view-toggle-item:focus-visible { outline: none; box-shadow: var(--kw-s-color-focus-ring); }
 .kw-menu-item {
