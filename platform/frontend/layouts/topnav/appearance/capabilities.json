@@ -1,0 +1,175 @@
+{
+  "schema": "kaiwu.shell-slots/1",
+  "layout": "topnav",
+  "version": "0.1.0",
+  "title": "顶栏 + 内容区布局",
+  "description": "轻量顶栏应用外壳：主导航、项目切换、全局动作与账号入口同处顶栏，下方为通栏内容区；窄屏主导航收进抽屉，详情与顶层容器走右浮层。",
+  "adapter": "native",
+  "regions": [
+    {
+      "id": "header",
+      "label": "顶栏",
+      "role": "header",
+      "description": "通栏顶栏：项目切换、主导航、全局动作与账号入口"
+    },
+    {
+      "id": "content",
+      "label": "内容区",
+      "role": "content",
+      "description": "当前页面的页头与主内容"
+    },
+    {
+      "id": "overlay",
+      "label": "浮层区",
+      "role": "overlay",
+      "description": "右浮层与顶层弹窗/抽屉容器"
+    },
+    {
+      "id": "drawer",
+      "label": "抽屉区",
+      "role": "drawer",
+      "description": "窄屏下承载主导航的移动抽屉"
+    }
+  ],
+  "slots": {
+    "project-switcher": {
+      "state": "provided",
+      "binding": {
+        "default": {
+          "region": "header",
+          "presentation": "project-menu",
+          "order": 10
+        }
+      }
+    },
+    "brand": {
+      "state": "degraded",
+      "degradation": {
+        "target": "project-switcher",
+        "mode": "replace"
+      }
+    },
+    "notifications": {
+      "state": "unsupported"
+    },
+    "user-menu": {
+      "state": "provided",
+      "binding": {
+        "default": {
+          "region": "header",
+          "presentation": "account-menu",
+          "order": 60
+        }
+      }
+    },
+    "overlay": {
+      "state": "provided",
+      "binding": {
+        "default": {
+          "region": "overlay",
+          "presentation": "layer-stack",
+          "order": 10
+        }
+      }
+    },
+    "primary-nav": {
+      "state": "provided",
+      "binding": {
+        "default": {
+          "region": "header",
+          "presentation": "menubar",
+          "order": 20
+        },
+        "mobile": {
+          "region": "drawer",
+          "presentation": "drawer-list",
+          "order": 10
+        }
+      }
+    },
+    "topbar": {
+      "state": "provided",
+      "binding": {
+        "default": {
+          "region": "header",
+          "presentation": "action-band",
+          "order": 40
+        }
+      }
+    },
+    "tabs": {
+      "state": "unsupported"
+    },
+    "page-header": {
+      "state": "provided",
+      "binding": {
+        "default": {
+          "region": "content",
+          "presentation": "page-head",
+          "order": 10
+        }
+      }
+    },
+    "main": {
+      "state": "provided",
+      "binding": {
+        "default": {
+          "region": "content",
+          "presentation": "page-body",
+          "order": 20
+        }
+      }
+    },
+    "detail-panel": {
+      "state": "provided",
+      "binding": {
+        "default": {
+          "region": "overlay",
+          "presentation": "detail-inspector",
+          "order": 20
+        }
+      }
+    },
+    "footer": {
+      "state": "unsupported"
+    }
+  },
+  "features": {
+    "rail-collapse": {
+      "state": "unsupported"
+    },
+    "drawer": {
+      "state": "provided"
+    },
+    "tabs": {
+      "state": "unsupported"
+    },
+    "project-switcher": {
+      "state": "provided"
+    },
+    "right-overlay": {
+      "state": "provided"
+    },
+    "bottom-status": {
+      "state": "unsupported"
+    },
+    "theme-toggle": {
+      "state": "provided"
+    },
+    "keyboard-shortcuts": {
+      "state": "provided"
+    },
+    "dock-bar": {
+      "state": "unsupported"
+    },
+    "flush-layout": {
+      "state": "unsupported"
+    },
+    "motion-reduce": {
+      "state": "provided"
+    },
+    "settings-center": {
+      "state": "provided"
+    }
+  }
+}

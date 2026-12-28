@@ -34,8 +34,8 @@ export function appRegistry(): NavRegistry {
   return cachedRegistry;
 }
 
-export function appShellProfile(): ShellProjectProfile {
-  return buildShellProfile(KAIWU_MODULES, 'console');
+export function appShellProfile(layoutId = 'console'): ShellProjectProfile {
+  return buildShellProfile(KAIWU_MODULES, layoutId);
 }
 
 export function appFilterContext(ctx: AppContext): NavFilterContext {

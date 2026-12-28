@@ -1,0 +1,31 @@
+{
+  "schema": "kaiwu.capability-manifest/1",
+  "capability": "topnav",
+  "bucket": "frontend",
+  "kind": "layouts",
+  "side": "frontend",
+  "version": "0.1.0",
+  "contractSurface": "contract.d.ts",
+  "publicSurface": [
+    "appearance/capabilities.json（kaiwu.shell-slots/1：header/content/overlay/drawer 物理区域 + 12 固定语义槽位绑定 + 壳能力声明）",
+    "renderTopnavShell(model, icon) / renderTopnavTopActions(items, icon)（标准顶栏 + 内容区 HTML 装配：顶栏主导航与分组菜单、项目切换、账号菜单、窄屏抽屉、右浮层）",
+    "topnavShellRuntimeScript()（壳交互运行时：项目/账号/分组菜单、窄屏抽屉、右浮层拖拽与 Esc 关闭；renderTopnavShell 自动内联）"
+  ],
+  "dependencies": [
+    "cockpit-tokens"
+  ],
+  "thirdPartyDependencies": [],
+  "sourceProvenance": [
+    "Kaiwu 统一应用外壳：顶栏 + 内容区布局（header / content / overlay / drawer）",
+    "platform/public/contracts/shell-slots（kaiwu.shell-slots/1 固定语义槽位与布局区域绑定）"
+  ],
+  "maturity": {
+    "level": "evidence-backed",
+    "evidence": "统一应用真实浏览器验收与资产中心应用内预览（不维护静态 HTML）",
+    "verifiedAt": "2026-12-29",
+    "coveredBy": "node platform/app/evidence.ts（真实浏览器：顶栏布局切换、三端并排资产预览、无横向溢出）；node platform/frontend/evidence/run.ts 不枚举本包，因无独立静态证据页"
+  },
+  "preview": {
+    "stories": "stories/topnav-shell.json"
+  }
+}

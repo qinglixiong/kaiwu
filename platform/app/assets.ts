@@ -1,5 +1,5 @@
 /** 驾驶舱资产栈（加载顺序即依赖顺序）：统一应用与资产预览共用同一份路由映射，避免两处漂移。 */
-export const ASSET_STYLESHEETS: readonly string[] = Object.freeze([
+const COMMON_STYLESHEETS: readonly string[] = Object.freeze([
   '/assets/tokens.css',
   '/assets/base.css',
   '/assets/texture.css',
@@ -9,8 +9,29 @@ export const ASSET_STYLESHEETS: readonly string[] = Object.freeze([
   '/assets/button.css',
   '/assets/row.css',
   '/assets/icon.css',
+]);
+
+/** Console 五区布局样式栈（保留 /assets/shell.css 兼容既有预览与测试）。 */
+export const ASSET_STYLESHEETS: readonly string[] = Object.freeze([
+  ...COMMON_STYLESHEETS,
   '/assets/shell.css',
 ]);
+
+/** 顶栏 + 内容区布局样式栈。 */
+export const TOPNAV_ASSET_STYLESHEETS: readonly string[] = Object.freeze([
+  ...COMMON_STYLESHEETS,
+  '/assets/topnav-shell.css',
+]);
+
+/** 布局 id → 壳样式栈；新增布局在组合根登记样式入口。 */
+export const LAYOUT_STYLESHEETS: Readonly<Record<string, readonly string[]>> = Object.freeze({
+  console: ASSET_STYLESHEETS,
+  topnav: TOPNAV_ASSET_STYLESHEETS,
+});
+
+export function layoutStylesheets(layoutId: string): readonly string[] {
+  return LAYOUT_STYLESHEETS[layoutId] ?? ASSET_STYLESHEETS;
+}
 
 export const ASSET_ROUTES: Readonly<Record<string, string>> = Object.freeze({
   '/assets/tokens.css': 'tokens/cockpit-tokens/appearance/tokens.css',
@@ -23,4 +44,5 @@ export const ASSET_ROUTES: Readonly<Record<string, string>> = Object.freeze({
   '/assets/row.css': 'primitives/base-primitives/appearance/row.css',
   '/assets/icon.css': 'icons/svg-icons/appearance/icon.css',
   '/assets/shell.css': 'layouts/console/appearance/shell.css',
+  '/assets/topnav-shell.css': 'layouts/topnav/appearance/shell.css',
 });

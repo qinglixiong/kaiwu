@@ -397,3 +397,40 @@ test('统一应用直达路由：?route 首屏渲染目标页面，启动脚本�
   });
 });
 
+test('统一应用可按项目切换布局：topnav 主导航落顶栏且无侧栏，Console 保持五区侧栏，非法布局明确 400', async () => {
+  await withTemp(async (dir) => {
+    const ctx = await loadAppContext({ workspace: path.join(dir, 'missing'), cwd: dir });
+    const { renderShellDocument } = await import('../../app/render.ts');
+    const topnav = renderShellDocument(ctx, { layoutId: 'topnav', routeId: 'assets.catalog' });
+    assert.ok(topnav.includes('data-shell-layout="topnav"'), '顶栏布局应由组合根选中');
+    assert.ok(topnav.includes('data-region="header"') && topnav.includes('id="nav-main"'), 'topnav 必须有顶栏主导航');
+    assert.ok(topnav.includes('data-region="drawer"') && topnav.includes('id="nav-toggle"'), 'topnav 必须提供窄屏抽屉入口');
+    assert.ok(topnav.includes('/assets/topnav-shell.css') && !topnav.includes('/assets/shell.css'), '只加载顶栏布局的壳样式');
+    assert.ok(!topnav.includes('kw-rail') && !topnav.includes('kw-tabbar') && !topnav.includes('kw-bottom-wrap'), 'topnav 不应渲染侧栏/标签带/底栏');
+    assert.match(topnav, /data-route="assets\.catalog"[^>]*aria-current="page"/, '当前导航项仍按语义槽位内容高亮');
+
+    const consoleHtml = renderShellDocument(ctx, { layoutId: 'console', routeId: 'assets.catalog' });
+    assert.ok(consoleHtml.includes('class="kw-shell"') && consoleHtml.includes('class="kw-rail kw-panel"'));
+    assert.ok(consoleHtml.includes('/assets/shell.css') && !consoleHtml.includes('/assets/topnav-shell.css'));
+
+    const handle = createAppServer({ workspace: path.join(dir, 'missing'), port: 0 });
+    await new Promise<void>((resolve) => handle.server.listen(0, '127.0.0.1', resolve));
+    const address = handle.server.address();
+    const port = typeof address === 'object' && address ? address.port : 0;
+    const base = `http://127.0.0.1:${port}`;
+    try {
+      const page = await fetch(base + '/?layout=topnav&route=assets.catalog');
+      assert.equal(page.status, 200);
+      const html = await page.text();
+      assert.ok(html.includes('data-shell-layout="topnav"') && html.includes('/assets/topnav-shell.css'));
+      assert.ok(html.includes('location.hash && location.hash.indexOf(\'#/\') === 0'), '切换布局不改变客户端路由启动方式');
+      const bad = await fetch(base + '/?layout=no-such-layout');
+      assert.equal(bad.status, 400);
+      const badHtml = await bad.text();
+      assert.ok(badHtml.includes('不支持的布局') && badHtml.includes('console') && badHtml.includes('topnav'));
+    } finally {
+      await new Promise<void>((resolve) => handle.server.close(() => resolve()));
+    }
+  });
+});
+

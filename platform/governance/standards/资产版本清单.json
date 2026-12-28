@@ -109,6 +109,16 @@
       "removable": true
     },
     {
+      "asset": "topnav",
+      "version": "0.1.0",
+      "semver": "0.1.0",
+      "date": "2026-12-29",
+      "source": "platform/frontend/layouts/topnav",
+      "side": "frontend",
+      "contractSurface": true,
+      "removable": true
+    },
+    {
       "asset": "view-bindings",
       "version": "0.1.1",
       "semver": "0.1.1",

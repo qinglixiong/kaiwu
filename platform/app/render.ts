@@ -2,11 +2,12 @@
  *  外观、几何与图标只消费 `platform/frontend` 的驾驶舱资产栈（cockpit-tokens → cockpit-theme → base-primitives → svg-icons → console/shell.css）；
  *  Shell 结构由 `renderConsoleShell` 装配；本文件不定义第二套壳样式，只保留页面内容区（模块 HTML）的排版类；资产体验中心样式也在此收口。 */
 import { esc } from './html.ts';
-import { ASSET_STYLESHEETS } from './assets.ts';
+import { layoutStylesheets } from './assets.ts';
 import { DEFAULT_FRONTEND_DIR, renderIcon, renderIconSprite, resolveAppIconName } from './icons.ts';
 import { appRegistry, appShellProfile, bottomStatus, defaultRouteId, railNavItems, renderRoute } from './registry.ts';
 import { assertShellReady, regionSlots } from './shell.ts';
 import { renderConsoleShell, type ConsoleAccountMenuItem, type ConsoleNavButton, type ConsoleNavSection, type ConsoleTabView, type ConsoleTopAction } from '../frontend/layouts/console/src/assembly.ts';
+import { renderTopnavShell, type TopnavAccountMenuItem, type TopnavNavItem, type TopnavNavSection, type TopnavTopAction } from '../frontend/layouts/topnav/src/assembly.ts';
 import { openTab } from '../frontend/layouts/console/src/tabs.ts';
 import type { AppContext } from './types.ts';
 
@@ -163,6 +164,7 @@ function upsertTab(spec, title) {
 
 function renderTabs() {
   const el = $('#tabs');
+  if (!el) return;
   el.innerHTML = '';
   const closeAll = $('#tab-close-all');
   if (closeAll) closeAll.hidden = state.tabs.length <= 1;
@@ -308,7 +310,8 @@ document.addEventListener('submit', async function (e) {
     if (errorEl) errorEl.textContent = String(err.message || err);
   }
 });
-$('#overlay-close').addEventListener('click', function () { closeOverlay('button'); });
+const overlayClose = $('#overlay-close');
+if (overlayClose) overlayClose.addEventListener('click', function () { closeOverlay('button'); });
 document.addEventListener('kw:overlay-close', function () { closeOverlay('escape'); });
 document.addEventListener('kw:tabs-close', function (e) { if (e.detail && e.detail.id) closeTab(e.detail.id); });
 document.addEventListener('kw:tabs-close-all', function () { closeAllTabs(); });
@@ -519,17 +522,21 @@ if (initialSpec === boot.route) {
 
 export interface RenderShellOptions {
   routeId?: string;
+  /** 项目选择的应用外壳布局 id；缺省 console。必须是已注册且可装配的布局资产。 */
+  layoutId?: string;
   /** 发布包资源根下的 platform/frontend 或开发态 ../frontend；缺省按开发态定位。 */
   frontendDir?: string;
 }
 
-/** 渲染唯一 Kaiwu 应用文档：标准五区 Shell 由 console 资产装配器产出，应用只提供模型与页面内容。 */
+/** 渲染唯一 Kaiwu 应用文档：布局资产提供物理结构，应用只提供语义槽位内容与页面。 */
 export function renderShellDocument(ctx: AppContext, options: RenderShellOptions = {}): string {
   const registry = appRegistry();
   const frontendDir = options.frontendDir ?? DEFAULT_FRONTEND_DIR;
-  // 组合根在渲染前加载布局槽位声明并预检当前模块/页面所需语义槽位；不满足明确失败。
-  const shellLayout = assertShellReady(appShellProfile(), frontendDir);
+  const layoutId = options.layoutId ?? 'console';
+  // 组合根在渲染前加载目标布局槽位声明并对当前模块/页面需求预检；不满足明确失败，不做静默降级。
+  const shellLayout = assertShellReady(appShellProfile(layoutId), frontendDir, layoutId);
   const sideSlots = regionSlots(shellLayout, 'side', 'desktop');
+  const headerSlots = regionSlots(shellLayout, 'header', 'desktop');
   const requested = options.routeId;
   const routeId = requested && registry.routes.has(requested) ? requested : defaultRouteId();
   const page = renderRoute(ctx, routeId);
@@ -554,15 +561,14 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
       close: resolveAppIconName('x', frontendDir),
     },
   };
-  const primaryNavBoundToSide = sideSlots.some((entry) => entry.slot === 'primary-nav');
-  const navItems: ConsoleNavButton[] = primaryNavBoundToSide ? railNavItems(ctx, 'rail').map((item) => ({
+  const allNavItems: ConsoleNavButton[] = railNavItems(ctx, 'rail').map((item) => ({
     id: item.id,
     routeId: item.routeId,
     label: item.labelKey,
     iconId: item.iconId,
     active: item.routeId === routeId,
-  })) : [];
-  const navSections: ConsoleNavSection[] = navItems.length > 0 ? [{ id: 'workspace', label: '工作', items: navItems }] : [];
+  }));
+  const workspaceNavSections: ConsoleNavSection[] = allNavItems.length > 0 ? [{ id: 'workspace', label: '工作', items: allNavItems }] : [];
   const footerNavItems: ConsoleNavButton[] = railNavItems(ctx, 'rail-footer').map((item) => ({
     id: item.id,
     routeId: item.routeId,
@@ -570,53 +576,120 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
     iconId: item.iconId,
     active: item.routeId === routeId,
   }));
-  const initialTabState = openTab({ tabs: [], activeId: null }, { viewId: routeId, title: page.title, contextKey: 'local', iconId: activeIconId });
-  const tabs: ConsoleTabView[] = initialTabState.tabs.map((tab) => ({
-    id: tab.id,
-    viewId: tab.viewId,
-    title: tab.title,
-    ...(tab.iconId === undefined ? {} : { iconId: tab.iconId }),
-    pinned: tab.pinned,
-    active: tab.id === initialTabState.activeId,
-  }));
-  const topActions: ConsoleTopAction[] = [{ id: 'theme', label: '深色', iconId: 'moon', keep: true, pressed: false }];
+  const projectSwitcher = { label: '开物 · 本地', iconId: 'layout-grid', href: '#/workspace.overview' };
   const accountMenuItems: ConsoleAccountMenuItem[] = [
     { id: 'workspace', label: '工作空间', href: '#/workspace.overview' },
     { id: 'projects', label: '我的项目', href: '#/projects.list' },
   ];
+  const topActions: ConsoleTopAction[] = [{ id: 'theme', label: '深色', iconId: 'moon', keep: true, pressed: false }];
   const spriteIds = [
     ...SHELL_ICON_NAMES,
     ...topActions.flatMap((item) => (item.iconId ? [item.iconId] : [])),
     'layout-grid',
-    ...navItems.map((item) => item.iconId),
-    ...navItems.flatMap((item) => (item.children ?? []).map((child) => child.iconId)),
+    ...allNavItems.map((item) => item.iconId),
+    ...allNavItems.flatMap((item) => (item.children ?? []).map((child) => child.iconId)),
     ...footerNavItems.map((item) => item.iconId),
     ...summary.items.map((item) => item.iconId),
     ...registry.routes.values().map((route) => route.iconId ?? 'home'),
   ];
-  const iconForShell = (iconId: string, iconOptions?: { size?: 'xs' | 'sm' | 'md' | 'lg'; className?: string }): string => renderIcon(iconId, { ...(iconOptions?.size === undefined ? {} : { size: iconOptions.size }), ...(iconOptions?.className === undefined ? {} : { className: iconOptions.className }), frontendDir });
-  return renderConsoleShell({
-    appTitle: '开物 Kaiwu',
-    documentTitle: 'Kaiwu',
-    workspaceName,
-    projectCount,
-    railTitle: '开物 · 本地',
-    railSwitcher: { label: '开物 · 本地', iconId: 'layout-grid', href: '#/workspace.overview' },
-    accountName: '本地用户',
-    accountSubtitle: 'Local · 仅本机',
-    accountInitial: '本',
-    accountMenuItems,
-    navSections,
-    topActions,
-    footerNavItems,
-    pageTitle: page.title,
-    pageHtml: page.html,
-    tabs,
-    statuses: summary.items.map((item) => ({ level: item.level, stale: item.stale, iconId: item.iconId, label: item.label, detail: item.detail })),
-    stylesheets: ASSET_STYLESHEETS,
-    spriteHtml: renderIconSprite(spriteIds, frontendDir),
-    appCss: appCss(),
-    boot,
-    clientScript: clientScript(),
-  }, iconForShell);
+  const spriteHtml = renderIconSprite(spriteIds, frontendDir);
+  const iconForShell = (iconId: string, iconOptions?: { size?: 'xs' | 'sm' | 'md' | 'lg'; className?: string }): string => renderIcon(iconId, {
+    ...(iconOptions?.size === undefined ? {} : { size: iconOptions.size }),
+    ...(iconOptions?.className === undefined ? {} : { className: iconOptions.className }),
+    frontendDir,
+  });
+  const stylesheets = layoutStylesheets(layoutId);
+
+  if (layoutId === 'console') {
+    const primaryNavBoundToSide = sideSlots.some((entry) => entry.slot === 'primary-nav');
+    const navItems: ConsoleNavButton[] = primaryNavBoundToSide ? allNavItems : [];
+    const navSections: ConsoleNavSection[] = navItems.length > 0 ? [{ id: 'workspace', label: '工作', items: navItems }] : [];
+    const initialTabState = openTab({ tabs: [], activeId: null }, { viewId: routeId, title: page.title, contextKey: 'local', iconId: activeIconId });
+    const tabs: ConsoleTabView[] = initialTabState.tabs.map((tab) => ({
+      id: tab.id,
+      viewId: tab.viewId,
+      title: tab.title,
+      ...(tab.iconId === undefined ? {} : { iconId: tab.iconId }),
+      pinned: tab.pinned,
+      active: tab.id === initialTabState.activeId,
+    }));
+    return renderConsoleShell({
+      appTitle: '开物 Kaiwu',
+      documentTitle: 'Kaiwu',
+      workspaceName,
+      projectCount,
+      railTitle: '开物 · 本地',
+      railSwitcher: projectSwitcher,
+      accountName: '本地用户',
+      accountSubtitle: 'Local · 仅本机',
+      accountInitial: '本',
+      accountMenuItems,
+      navSections,
+      topActions,
+      footerNavItems,
+      pageTitle: page.title,
+      pageHtml: page.html,
+      tabs,
+      statuses: summary.items.map((item) => ({ level: item.level, stale: item.stale, iconId: item.iconId, label: item.label, detail: item.detail })),
+      stylesheets,
+      spriteHtml,
+      appCss: appCss(),
+      boot,
+      clientScript: clientScript(),
+    }, iconForShell);
+  }
+
+  if (layoutId === 'topnav') {
+    const primaryNavBoundToHeader = headerSlots.some((entry) => entry.slot === 'primary-nav');
+    if (!primaryNavBoundToHeader) throw new Error(`布局 ${layoutId} 的声明未把 primary-nav 绑定到 header，不能装配顶栏主导航`);
+    const topnavSections: TopnavNavSection[] = workspaceNavSections.map((section) => ({
+      ...(section.id === undefined ? {} : { id: section.id }),
+      ...(section.label === undefined ? {} : { label: section.label }),
+      ...(section.system === undefined ? {} : { system: section.system }),
+      items: section.items.map((item) => ({
+        id: item.id,
+        routeId: item.routeId,
+        label: item.label,
+        iconId: item.iconId,
+        ...(item.active === undefined ? {} : { active: item.active }),
+        ...(item.children === undefined ? {} : { children: item.children as readonly TopnavNavItem[] }),
+      })),
+    }));
+    const topnavActions: TopnavTopAction[] = topActions.map((item) => ({
+      id: item.id,
+      label: item.label,
+      ...(item.iconId === undefined ? {} : { iconId: item.iconId }),
+      ...(item.keep === undefined ? {} : { keep: item.keep }),
+      ...(item.pressed === undefined ? {} : { pressed: item.pressed }),
+    }));
+    const topnavAccountItems: TopnavAccountMenuItem[] = accountMenuItems.map((item) => ({
+      id: item.id,
+      label: item.label,
+      ...(item.href === undefined ? {} : { href: item.href }),
+      ...(item.danger === undefined ? {} : { danger: item.danger }),
+    }));
+    return renderTopnavShell({
+      appTitle: '开物 Kaiwu',
+      documentTitle: 'Kaiwu',
+      workspaceName,
+      projectCount,
+      projectTitle: '开物 · 本地',
+      projectSwitcher,
+      accountName: '本地用户',
+      accountSubtitle: 'Local · 仅本机',
+      accountInitial: '本',
+      accountMenuItems: topnavAccountItems,
+      navSections: topnavSections,
+      topActions: topnavActions,
+      pageTitle: page.title,
+      pageHtml: page.html,
+      stylesheets,
+      spriteHtml,
+      appCss: appCss(),
+      boot,
+      clientScript: clientScript(),
+    }, iconForShell);
+  }
+
+  throw new Error(`布局 ${layoutId} 已通过槽位预检，但缺少统一应用装配适配器`);
 }
