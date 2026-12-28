@@ -229,7 +229,7 @@ export function cmdPlatform(configPath: string, cfg: WorkspaceConfig, start: boo
   const abs = repoPath(configPath, platform);
   if (start) return cmdStart(configPath, cfg, platform.id, duration);
   console.log(`平台入口：${platform.id} @ ${abs}`);
-  console.log(`默认验证命令：${platform.start || 'node kaiwu.ts check'}（在平台目录中执行）`);
+  console.log(`手动诊断命令（按需）：${platform.start || 'node kaiwu.ts check'}（在平台目录中执行）`);
   console.log(`进入平台开发：cd ${abs}`);
   return 0;
 }

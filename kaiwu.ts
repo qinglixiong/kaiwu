@@ -77,7 +77,7 @@ function finish(result: CommandResult, label: string): number | null {
   return result.status;
 }
 
-/** 统一调用当前门禁链，退出码与输出摘要均由 platform/tools/check-all.ts 提供 */
+/** 调用手动诊断 check-all.ts（按需）；退出码与输出摘要均由该工具提供 */
 function runGate(args: string[], label: string): number {
   const r = spawnSync(process.execPath, [gateEntry, ...args], { cwd: repoRoot, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
   if (r.stdout) process.stdout.write(r.stdout);
