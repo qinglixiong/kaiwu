@@ -13,7 +13,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { renderConsoleNav, renderConsoleShell, renderConsoleStatuses, renderConsoleTabs } from '../src/assembly.ts';
 
-const icon = (name: string, options?: { size?: string }): string => `<svg class="kw-icon" data-size="${options?.size ?? 'md'}"><use href="#icon-${name}"></use></svg>`;
+const icon = (name: string, options?: { size?: string; className?: string }): string => `<svg class="kw-icon${options?.className ? ' ' + options.className : ''}" data-size="${options?.size ?? 'md'}"><use href="#icon-${name}"></use></svg>`;
 
 describe('console HTML 装配器（SSR/原生 HTML 宿主）', () => {
   it('导航、标签和底栏都通过图标注入生成标准结构', () => {
@@ -21,7 +21,7 @@ describe('console HTML 装配器（SSR/原生 HTML 宿主）', () => {
       { id: 'nav.home', routeId: 'workbench.home', label: '工作台', iconId: 'home', active: true },
       { id: 'nav.studio', routeId: 'studio.start', label: '创建应用', iconId: 'plus' },
     ], icon);
-    assert.match(nav, /kw-btn kw-nav-row is-md is-active/);
+    assert.match(nav, /kw-btn is-ghost is-md kw-nav-row is-active/);
     assert.match(nav, /aria-current="page"/);
     assert.match(nav, /<use href="#icon-home"><\/use>/);
     const tabs = renderConsoleTabs([{ id: 'local::studio.start', viewId: 'studio.start', title: '创建应用', iconId: 'plus', active: true }], icon);
@@ -64,7 +64,7 @@ describe('console HTML 装配器（SSR/原生 HTML 宿主）', () => {
     assert.ok(html.includes('<div id="page-body">真实页面</div>'), '页面 HTML 应原样嵌入内容区');
     assert.equal(html.includes('</script><script>alert(1)</script>'), false, 'boot 数据应避免脚本注入');
     assert.ok(html.includes('<title>Kaiwu · 工作台</title>'));
-    assert.equal((html.match(/<svg class="kw-icon"/g) ?? []).length, 10, '所有图标都应来自注入的图标渲染器');
+    assert.equal((html.match(/<svg class="kw-icon(?:"| )/g) ?? []).length, 11, '所有图标都应来自注入的图标渲染器');
   });
 
   it('缺省标签与主题可覆盖：浅色主题写入 data-theme，页面标签可定制', () => {
@@ -77,5 +77,30 @@ describe('console HTML 装配器（SSR/原生 HTML 宿主）', () => {
     assert.ok(html.includes('data-theme="cockpit-dark"'));
     assert.ok(html.includes('空间 <span class="kw-status-value">WS</span>'));
     assert.ok(html.includes('<h2 class="kw-right-title" id="overlay-title">信息</h2>'));
+  });
+
+  it('导航分区/分组/子菜单/状态渲染标准类名与交互属性', () => {
+    const html = renderConsoleShell({
+      appTitle: 'Kaiwu', workspaceName: 'WS', projectCount: 1, railTitle: 'R',
+      accountName: 'U', accountSubtitle: 'S', accountInitial: 'U',
+      navSections: [{
+        id: 'main', label: '业务', items: [
+          { id: 'nav.home', routeId: 'workbench.home', label: '工作台', iconId: 'home', active: true, badge: '3' },
+          { id: 'nav.group', routeId: '', label: '资产', iconId: 'layers', expanded: false, children: [
+            { id: 'nav.child', routeId: 'assets.catalog', label: '资产中心', iconId: 'package', subtitle: '本地资产' },
+            { id: 'nav.disabled', routeId: 'assets.locked', label: '待开放', iconId: 'lock', state: 'disabled' },
+          ] },
+        ],
+      }],
+      footerNavItems: [], pageTitle: '工作台', pageHtml: '', tabs: [], statuses: [], stylesheets: [], spriteHtml: '', boot: {}, clientScript: '',
+    }, icon);
+    for (const marker of [
+      'class="kw-nav-section-label"', 'data-section="main"', 'class="kw-nav-group"',
+      'data-group="nav.group"', 'aria-expanded="false"', 'kw-nav-children"', 'kw-nav-chevron',
+      'data-depth="1"', 'kw-nav-subtitle', 'kw-nav-badge', 'is-disabled', 'disabled',
+      'kw-account-trigger', 'kw-account-chevron',
+    ]) {
+      assert.ok(html.includes(marker), '缺少导航状态结构：' + marker);
+    }
   });
 });

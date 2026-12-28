@@ -354,7 +354,7 @@
     },
     {
       "asset": "console",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "source": "platform/frontend/layouts/console",
       "sourceExists": true,
       "legacySource": false,
@@ -377,7 +377,8 @@
         "openTab / activateTab / closeTab / closeOtherTabs / closeRightTabs / retainContextTabs / overflowTabs / setTabDirty / togglePin",
         "deriveBottomStatus / maxLevel",
         "appearance/shell.css（驾驶舱五区壳体）+ appearance/appearance.json（几何契约）+ appearance/capabilities.json + preview/index.html",
-        "renderConsoleShell(model, icon) / renderConsoleNav / renderConsoleTabs / renderConsoleStatuses（标准五区 HTML 装配，SSR/原生 HTML 宿主）"
+        "renderConsoleShell(model, icon) / renderConsoleNav / renderConsoleNavSections / renderConsoleNavButton / renderConsoleTabs / renderConsoleStatuses（标准五区 HTML 装配；导航支持分区/分组/子菜单、active/planned/disabled 状态、badge/subtitle，账号栏为整行 .kw-account-trigger）",
+        "导航行统一 .kw-btn.is-ghost.is-md.kw-nav-row（悬停/焦点/激活复用驾驶舱按钮态，不另写交互样式）"
       ],
       "install": "node platform/tools/copy-asset.ts platform/frontend/layouts/console --project <项目目录>",
       "diff": "node platform/tools/copy-asset.ts --diff <项目目录> console",
@@ -444,7 +445,7 @@
     },
     {
       "asset": "cockpit-tokens",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "source": "platform/frontend/tokens/cockpit-tokens",
       "sourceExists": true,
       "legacySource": false,
@@ -460,7 +461,9 @@
         "COCKPIT_TOKEN_FILES / tokenCssFiles()",
         "TOKEN_PREFIX = '--kw'",
         "TOKEN_LAYERS = ['primitives','semantic','components']",
-        "appearance/{tokens.css,base.css,texture.css,shell-geometry.generated.css}"
+        "appearance/{tokens.css,base.css,texture.css,shell-geometry.generated.css}",
+        "排版语义层级：font-caption=12 / font-label,body,input=13 / font-emphasis=14 / font-title=16 / font-page-title=20；leading-caption,body=normal(1.55) / leading-title=tight(1.25)",
+        "控件高度档：control-xs=24 / control-sm=24 / control-md=28 / control-lg=32；内容页标题 heading-1/2/3=20/16/14"
       ],
       "install": "node platform/tools/copy-asset.ts platform/frontend/tokens/cockpit-tokens --project <项目目录>",
       "diff": "node platform/tools/copy-asset.ts --diff <项目目录> cockpit-tokens",

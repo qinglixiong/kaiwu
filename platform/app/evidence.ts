@@ -137,6 +137,38 @@ async function main(): Promise<void> {
     check('Bottom 每项状态都有图标和文字', home.bottomItems >= 4 && home.bottomIcons === home.bottomItems, `${home.bottomIcons}/${home.bottomItems}`);
     check('侧栏底部账号栏存在', home.accountBar);
     check('五区几何均已渲染', Object.values(home.boxes).every((box) => box && box.w > 0 && box.h > 0), JSON.stringify(home.boxes));
+
+    // 1b. 视觉状态基线：导航 hover / 排版层级 / 账号栏触发器
+    const navRow = desktop.page.locator('.kw-nav-row[data-route]:not(.is-active)').first();
+    const navBefore = await navRow.evaluate((node) => {
+      const style = getComputedStyle(node);
+      return { cls: node.className, fontSize: style.fontSize, lineHeight: style.lineHeight, height: style.height, background: style.backgroundColor };
+    });
+    await navRow.hover();
+    await desktop.page.waitForTimeout(180);
+    const navHover = await navRow.evaluate((node) => ({ background: getComputedStyle(node).backgroundColor }));
+    await desktop.page.mouse.move(0, 0);
+    await desktop.page.waitForTimeout(180);
+    const navAfter = await navRow.evaluate((node) => ({ background: getComputedStyle(node).backgroundColor }));
+    check('导航行带 is-ghost 且 hover 有背景反馈、移出后恢复', navBefore.cls.includes('is-ghost') && navHover.background !== navBefore.background && navBefore.background === 'rgba(0, 0, 0, 0)' && navAfter.background === navBefore.background, JSON.stringify({ navBefore, navHover, navAfter }));
+    check('导航行排版符合平台字号/行高/控件高', navBefore.fontSize === '13px' && parseFloat(navBefore.lineHeight) >= 19 && navBefore.height === '28px', JSON.stringify(navBefore));
+    const typography = await desktop.page.evaluate(() => {
+      const pick = (selector: string) => {
+        const node = document.querySelector(selector);
+        if (!node) return null;
+        const style = getComputedStyle(node);
+        return { fontSize: style.fontSize, lineHeight: style.lineHeight };
+      };
+      return { body: getComputedStyle(document.body).fontSize + '/' + getComputedStyle(document.body).lineHeight, h1: pick('#page h1'), section: pick('.kw-section-title'), navLabel: pick('.kw-nav-row .kw-nav-label') };
+    });
+    check('页面标题/区块标题/正文形成字号与行高层级', typography.body.startsWith('13px/') && typography.h1?.fontSize === '20px' && (typography.h1?.lineHeight === '25px') && typography.section?.fontSize === '16px' && typography.section?.lineHeight === '20px', JSON.stringify(typography));
+    const account = await desktop.page.evaluate(() => {
+      const node = document.querySelector('.kw-account-trigger');
+      if (!node) return null;
+      const style = getComputedStyle(node);
+      return { tag: node.tagName, hasChevron: Boolean(node.querySelector('.kw-account-chevron')), width: Math.round(node.getBoundingClientRect().width), railWidth: Math.round((document.querySelector('#rail')?.getBoundingClientRect().width ?? 0)), fontSize: style.fontSize, height: style.height };
+    });
+    check('账号栏为整行可悬停触发器并带右箭头', account !== null && account.tag === 'BUTTON' && account.hasChevron && account.width > account.railWidth - 40 && account.height === '28px', JSON.stringify(account));
     await shot(desktop.page, 'home-light-1440x900.png');
     await scanAxe(desktop.page, 'home');
 

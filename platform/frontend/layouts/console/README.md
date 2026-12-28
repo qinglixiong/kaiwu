@@ -1,6 +1,6 @@
 # console
 
-> 消费侧桶 `frontend` · 种类 `layouts` · 版本 `0.3.0` · 来源 `platform/frontend/layouts/console`
+> 消费侧桶 `frontend` · 种类 `layouts` · 版本 `0.4.0` · 来源 `platform/frontend/layouts/console`
 
 ## 职责
 
@@ -18,7 +18,7 @@ Kaiwu 唯一统一应用的全局五区 Shell 契约（`rail`/`topbar`/`tabstrip
 - Right Overlay Host（SHELL-06）：`openOverlay / pushOverlay / topOverlay / closeOverlay / clearOverlays / overlayWidthFor / OVERLAY_POLICIES`
 - Bottom 状态聚合（SHELL-05）：`deriveBottomStatus / maxLevel`
 - 外观与预览：`appearance/shell.css`、`appearance/appearance.json`、`appearance/capabilities.json`、`preview/index.html`
-- HTML 装配器（0.3.0）：`renderConsoleShell(model, icon)`、`renderConsoleNav`、`renderConsoleTabs`、`renderConsoleStatuses`；输出标准五区结构与槽位，图标由调用方注入，应用不再手拼壳标记
+- HTML 装配器（0.4.0）：`renderConsoleShell(model, icon)`、`renderConsoleNav`、`renderConsoleNavSections`、`renderConsoleNavButton`、`renderConsoleTabs`、`renderConsoleStatuses`；输出标准五区结构与槽位，图标由调用方注入，应用不再手拼壳标记。导航模型支持 `navSections` 分区、带 `children` 的分组折叠子菜单、`state: planned/disabled`、`badge`/`subtitle`；账号栏输出整行 `.kw-account-trigger` 按钮（首字头像 + 名称 + 右箭头）
 - 装配示例：`examples/cockpit-shell.html`（静态参考示例，浏览器直接打开）
 
 ## 装配契约（优先调用 renderConsoleShell；静态页参照 examples/cockpit-shell.html，不要自己拼）
@@ -31,7 +31,7 @@ Kaiwu 唯一统一应用的全局五区 Shell 契约（`rail`/`topbar`/`tabstrip
    - `.kw-rail` 默认是**收起浮层**（`translateX(-110%)`），常驻展开必须写 `data-collapsed="false"`。
    - `.kw-rail-space` 宽度取 `--kw-c-shell-frame-rail-width`（运行时写回，默认 0）；静态页直接给它 `width:var(--kw-c-rail-width)`。
    - `.kw-rail` 宽 = `--kw-c-rail-flyout-width`；展开态由占位条过渡，不要手写 width。
-6. **导航项**：`.kw-btn.kw-nav-row`，内部 `<span class="label">图标 + .kw-nav-label</span>`，可选 `.kw-nav-badge`；选中加 `is-active`。
+6. **导航项**：`.kw-btn.is-ghost.is-md.kw-nav-row`，内部 `<span class="label">图标 + .kw-nav-label</span>`，可选 `.kw-nav-badge`/`.kw-nav-subtitle`；选中加 `is-active`，禁用加 `is-disabled`，规划中加 `is-planned`。悬停/焦点反馈由 `.kw-btn.is-ghost` 统一提供，不在导航行另写背景色。分组用 `.kw-nav-group` + `.kw-nav-children.is-open` + `.kw-nav-chevron.is-closed`，通过 `data-group`/`aria-expanded` 驱动折叠。
 7. **标签**：`.kw-tab > .kw-tab-main(含 .kw-tab-name) + .kw-tab-close`；关闭键默认透明，悬停/选中浮现（触屏常显）。
 
 ## 契约要点
@@ -48,8 +48,8 @@ Kaiwu 唯一统一应用的全局五区 Shell 契约（`rail`/`topbar`/`tabstrip
 
 - 本包是 Shell 的**契约、状态内核与标准 HTML 装配器**；`preview/index.html` 是最小可运行参考页（静态示例数据），不是生产应用入口。
 - Rail 收起宽当前为 0（整栏隐藏）；是否改为 64–72px 图标条属破坏性契约变更，待 ADR 裁决（见 SHELL-00 台账 G-06）。
-- 30px 统一行高待真实浏览器实测后决定（G-07）；`notifications` 能力仍为 `unsupported`（G-08）。
-- 统一视觉回归、真实浏览器交互、WCAG 2.2 AA、性能预算尚未完成，不得宣称 stable 或合规。
+- 控件档位已统一为 24/24/28/32（xs/sm/md/lg），导航与账号栏使用 `is-md`（28px）；`notifications` 能力仍为 `unsupported`（G-08）。
+- 已有真实浏览器交互与计算样式断言（hover 背景、字号/行高、账号栏宽度），但像素级图像 diff 基线与性能预算尚未纳入默认门禁，不得宣称 stable 或性能合规。
 
 ## 退出方式
 
@@ -64,5 +64,5 @@ Kaiwu 唯一统一应用的全局五区 Shell 契约（`rail`/`topbar`/`tabstrip
 - archive/legacy-platform/design-system/A10_design_system/shells/console/src/shell.mjs
 - archive/legacy-platform/design-system/A10_design_system/shells/console/appearance.json
 - archive/legacy-platform/design-system/A10_design_system/shells/console/capabilities.json
-- 0.3.0 新增：`src/assembly.ts` 标准五区 HTML 装配器与 `tests/assembly.test.ts`（统一应用改为调用该装配器，不再手写壳标记；图标统一注入 svg-icons 渲染）
+- 0.4.0 新增：`src/assembly.ts` 标准五区 HTML 装配器与 `tests/assembly.test.ts`（统一应用改为调用该装配器，不再手写壳标记；图标统一注入 svg-icons 渲染）
 - 0.2.0 新增：`src/navigation.ts`、`src/tabs.ts`、`src/overlay.ts`、`src/status.ts`、`preview/index.html`（SHELL-01~09 契约施工，非历史归档来源）
