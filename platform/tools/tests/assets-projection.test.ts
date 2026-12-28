@@ -43,7 +43,11 @@ test('资产中心声明投影：槽位目录、外壳、组件、主题与契�
 
     const theme = page({ 'theme-id': 'cockpit-theme' });
     assert.ok(theme.includes('驾驶舱主题') && theme.includes('项 CSS 变量'));
-    assert.ok(theme.includes('data-theme-tab="color"') && theme.includes('data-theme-tab="space"') && theme.includes('data-theme-tab="font"'));
+    assert.ok(theme.includes('class="kw-row aw-tab-row" data-tab-row="theme-type"'), '类型页签使用平台标准行容器');
+    assert.ok(theme.includes('data-tab-value="color"') && theme.includes('data-tab-value="space"') && theme.includes('data-tab-value="font"'));
+    assert.ok(theme.includes('data-tab-row="color-family"'), '颜色按语义家族提供二级分类');
+    assert.ok(theme.includes('data-tab-value="surface"') && theme.includes('data-tab-value="text"') && theme.includes('data-tab-value="state"'));
+    assert.ok(theme.includes('data-tab-expand') && theme.includes('data-tab-popover'), '行容器带网格快速选择面板');
     assert.ok(theme.includes('role="tablist"') && theme.includes('role="tabpanel"'));
     assert.ok(theme.includes('aw-token-color') && theme.includes('aw-token-bar') && theme.includes('aw-token-font-family'));
     assert.ok(theme.includes('--kw-s-color-surface-canvas') && theme.includes('--kw-s-space-card'));
