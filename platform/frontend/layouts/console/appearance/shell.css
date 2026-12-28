@@ -219,7 +219,14 @@ a.kw-crumb:hover { color: var(--kw-s-color-label-primary); text-decoration: unde
 .kw-nav-children.is-open > .kw-nav-children-inner { visibility: visible; }
 .kw-nav-chevron { transition: transform var(--kw-s-motion-duration-normal) var(--kw-s-motion-ease-out); }
 .kw-nav-chevron.is-closed { transform: rotate(-90deg); }
-.kw-btn.kw-nav-row { width: 100%; justify-content: flex-start; text-align: start; border-radius: var(--kw-s-radius-panel); }
+.kw-btn.kw-nav-row {
+  width: 100%; justify-content: flex-start; text-align: start; border-radius: var(--kw-s-radius-panel);
+  /* 导航行有自己的行高与字号：不继承按钮尺码档，密集清单按紧凑密度取值 */
+  height: var(--kw-c-nav-row-height);
+  padding-block: 0;
+  font-size: var(--kw-s-font-caption);
+  line-height: var(--kw-s-leading-title);
+}
 .kw-nav-row.is-group { color: var(--kw-s-color-label-secondary); }
 .kw-btn.kw-nav-row.is-group { font-weight: var(--kw-s-weight-heading); }
 .kw-nav-row.is-group[aria-expanded='true'] { color: var(--kw-s-color-label-primary); }
@@ -227,7 +234,7 @@ a.kw-crumb:hover { color: var(--kw-s-color-label-primary); text-decoration: unde
 /* 导航文字列：标题行（标题 + 可选角标）+ 可选副标题；按钮与链接共用同一结构 */
 .kw-nav-row .kw-nav-copy { display: flex; flex-direction: column; flex: 1; min-width: 0; text-align: start; }
 .kw-nav-row .kw-nav-title-line { display: flex; align-items: center; gap: var(--kw-s-space-inline); min-width: 0; }
-.kw-btn.kw-nav-row.has-subtitle { height: auto; min-height: var(--kw-c-button-height-md); padding-block: var(--kw-s-space-inline); }
+.kw-btn.kw-nav-row.has-subtitle { height: auto; min-height: var(--kw-c-nav-row-height); padding-block: var(--kw-s-space-inline); }
 .kw-nav-subtitle { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--kw-s-font-caption); font-weight: var(--kw-s-weight-body); color: var(--kw-s-color-label-tertiary); }
 .kw-nav-badge {
   flex: none; display: inline-flex; align-items: center; justify-content: center;

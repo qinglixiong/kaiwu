@@ -24,12 +24,12 @@
   --kw-c-rail-flyout-enter-delay: 0ms;
   --kw-c-rail-flyout-exit: 0ms;
   --kw-c-rail-min: 120px;
-  --kw-c-nav-inset: 8px;
-  --kw-c-nav-indent: 14px;
+  --kw-c-nav-inset: 6px;
+  --kw-c-nav-indent: 12px;
   --kw-c-nav-icon: 16px;
   --kw-c-nav-gap: 8px;
-  --kw-c-nav-chevron: 14px;
-  --kw-c-nav-section-height: 24px;
+  --kw-c-nav-section-height: 20px;
+  --kw-c-nav-row-height: 24px;
   --kw-c-rail-max: 320px;
   --kw-c-page-padding: 24px;
   --kw-c-shell-edge-inset: 4px;

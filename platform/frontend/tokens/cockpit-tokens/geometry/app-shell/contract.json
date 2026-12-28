@@ -142,13 +142,13 @@
       "layer": "components",
       "group": "nav",
       "token": "nav-inset",
-      "value": 8
+      "value": 6
     },
     {
       "layer": "components",
       "group": "nav",
       "token": "nav-indent",
-      "value": 14
+      "value": 12
     },
     {
       "layer": "components",
@@ -165,14 +165,15 @@
     {
       "layer": "components",
       "group": "nav",
-      "token": "nav-chevron",
-      "value": 14
+      "token": "nav-section-height",
+      "value": 20
     },
     {
       "layer": "components",
       "group": "nav",
-      "token": "nav-section-height",
-      "value": 24
+      "token": "nav-row-height",
+      "value": 24,
+      "note": "导航行高：密集清单按最复杂信息量取紧凑值，不与按钮尺码档共用"
     },
     {
       "layer": "components",

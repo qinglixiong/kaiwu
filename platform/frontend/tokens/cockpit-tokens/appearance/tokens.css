@@ -453,8 +453,6 @@
   --kw-s-leading-heading-2: var(--kw-s-leading-title);
   --kw-s-font-heading-3: var(--kw-s-font-emphasis);
   --kw-s-leading-heading-3: var(--kw-s-leading-title);
-  --kw-c-nav-row-height: var(--kw-c-shell-row-height);
-  --kw-c-nav-group-row-height: var(--kw-c-shell-row-height);
   --kw-c-shell-settings-row-height: var(--kw-c-shell-row-height);
 }
 
