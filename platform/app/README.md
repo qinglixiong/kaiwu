@@ -24,7 +24,7 @@ node kaiwu.ts app [--workspace <工作区目录>] [--port 4319] [--host 127.0.0.
 - 统一应用随 `kaiwu-cli` 发布包一体分发：发布态由 `bin` 装配 bundled adapter 后调用 `server.ts` 的 `runAppCli`，前端资产、模板、Profile 与资产目录取自包内 `resources/`；开发态由 `dev-entry.ts` 装配平台 adapter，默认读仓库相对位置。
 - 默认只监听 `127.0.0.1`，无账号、无云端依赖（Local 模式）。
 - 工作区解析：`--workspace` → `KAIWU_APP_WORKSPACE` → 当前目录向上查找 → 同级 `../Kaiwu`。
-- 页面按驾驶舱资产栈顺序加载 `platform/frontend` 的 10 份样式（`tokens/cockpit-tokens/{tokens,base,texture,shell-geometry.generated}.css` → `themes/cockpit-theme/appearance/theme.css` → `primitives/base-primitives/{surface,button,row}.css` → `icons/svg-icons/appearance/icon.css` → `layouts/console/appearance/shell.css`），经 `/assets/*.css` 只读路由提供；不复制令牌、几何与壳样式。
+- 页面按当前布局的驾驶舱资产栈顺序加载 10 份样式：公共 9 份（`tokens/cockpit-tokens/{tokens,base,texture,shell-geometry.generated}.css` → `themes/cockpit-theme/appearance/theme.css` → `primitives/base-primitives/{surface,button,row}.css` → `icons/svg-icons/appearance/icon.css`）+ 布局壳样式（`console` → `/assets/shell.css`，`topnav` → `/assets/topnav-shell.css`），经 `/assets/*.css` 只读路由提供；不复制令牌、几何与壳样式。
 
 ## 组成
 
@@ -34,12 +34,13 @@ node kaiwu.ts app [--workspace <工作区目录>] [--port 4319] [--host 127.0.0.
 | `context.ts` | 从真实本地数据装配上下文：工作区状态、项目、Studio 规划草稿、已建项目上下文、资产目录、模板、Bottom 状态输入 |
 | `registry.ts` | 模块注册（复用 `layouts/console` 的 `createNavRegistry`/`visibleNavItems`/`canAccessRoute`，由组合根注入 `shell-slots` 标准槽位词典）与 Bottom 状态聚合（`deriveBottomStatus`） |
 | `shell.ts` | 槽位组合根：读取布局 `appearance/capabilities.json`（`kaiwu.shell-slots/1`）、校验声明、从模块页面需求生成项目 Profile、对目标布局执行切布局预检，并解析区域/断点下的槽位绑定 |
-| `render.ts` | 唯一 Shell 文档渲染（五区 + 当前页面 + 状态栏 + 客户端路由/标签/Overlay/主题/抽屉脚本）；渲染前执行布局槽位声明校验与 Profile 预检，并按 `primary-nav` 的 `side` 绑定装配主导航 |
+| `render.ts` | 统一 Shell 文档渲染：按 `layoutId` 选择 `console`（五区 + 标签栏 + 状态栏）或 `topnav`（顶栏主导航 + 内容区 + 手机抽屉 + 右浮层）装配器；渲染前执行布局槽位声明校验与目标布局 Profile 预检，并按 `primary-nav` 的区域绑定装配主导航（console 要求 `side`，topnav 要求 `header`）；客户端路由/主题/Overlay 脚本按 DOM 能力降级，不假设固定壳结构 |
 | `dev-entry.ts` | 开发态入口（仅仓库内使用，不进发布包）：装配平台适配器后调用 `server.ts` 的 `runAppCli` |
-| `server.ts` | 本地 HTTP 服务与 `runAppCli`（开发态与发布包共用）：`/`、`/assets/{tokens,base,texture,shell-geometry,theme,surface,button,row,icon,shell}.css`、`/assets/preview/:assetId?story=&theme=&end=`（通用资产预览宿主，`end` 为 desktop/tablet/mobile）、`/api/context`、`/api/page?route=&...`、`/api/overlay?kind=&resourceId=`、`/api/health`、Studio 写入 API（`/api/studio/drafts`、`/api/studio/drafts/<name>/plan`、`/api/studio/drafts/<name>/approve`、`/api/studio/drafts/<name>/create`） |
-| `assets.ts` | 统一资产样式路由表（`ASSET_STYLESHEETS` / `ASSET_ROUTES`），供渲染与 HTTP 服务共用 |
+| `server.ts` | 本地 HTTP 服务与 `runAppCli`（开发态与发布包共用）：`/?layout=console\|topnav`（非法布局 400）、`/assets/*.css`（资产样式路由表）、`/assets/preview/:assetId?story=&theme=&end=`（通用资产预览宿主，`end` 为 desktop/tablet/mobile）、`/api/context`、`/api/page?route=&...`、`/api/overlay?kind=&resourceId=`、`/api/health`、Studio 写入 API（`/api/studio/drafts`、`/api/studio/drafts/<name>/plan`、`/api/studio/drafts/<name>/approve`、`/api/studio/drafts/<name>/create`） |
+| `assets.ts` | 统一资产样式路由表（`ASSET_ROUTES`）与 `layoutId → 壳样式栈` 映射（`layoutStylesheets(layoutId)`，`console` / `topnav`），供渲染与 HTTP 服务共用 |
 | `showcase/index.ts` | 通用资产体验中心：按 `manifest.preview` 发现 stories、校验预览描述（多端 `ends`、六层 `category`、故事 `props.slots`），汇总应用内工作台视图，按资产 id 调用平台渲染适配器 |
 | `showcase/console.ts` | Console 布局的平台预览渲染适配器：装配演示模型、图标 sprite、资产样式栈与主题交互，按 `end` 输出对应端独立 HTML（手机抽屉故事默认展开） |
+| `showcase/topnav.ts` | topnav 布局的平台预览渲染适配器：装配顶栏演示模型、分组菜单与规划/禁用状态、图标 sprite、顶栏壳样式栈与主题交互，按 `end` 输出对应端独立 HTML（手机抽屉故事默认展开） |
 | `html.ts` | HTML 转义与通用片段 |
 
 ## 已挂载模块（`platform/modules`）
@@ -50,7 +51,7 @@ node kaiwu.ts app [--workspace <工作区目录>] [--port 4319] [--host 127.0.0.
 | studio 创建应用 | `studio.start` | 需求 → 技术规划草稿（产品范围、模块/目录、验证、分步推演）→ 用户显式批准产品决策 → 按规划创建独立项目（复用 `platform/studio` 内核） | — |
 | workspace 工作空间 | `workspace.overview` | 工作区标识、成员表、诊断 | — |
 | projects 我的项目 | `projects.list` | 项目列表（真实数据） | `inspector`：项目详情 |
-| assets 资产中心 | `assets.catalog` | 资产体验中心应用内工作台：左侧六层分类（应用外壳内按固定语义槽位分组下挂资产/故事）、顶部端与主题工具条、中间多端隔离 iframe 原位预览 + 能力资产目录 | — |
+| assets 资产中心 | `assets.catalog` | 资产体验中心应用内工作台：左侧六层分类（应用外壳内按固定语义槽位分组下挂 console/topnav 共 6 个故事）、顶部端与主题工具条、中间多端隔离 iframe 原位预览 + 能力资产目录 | — |
 
 ## 当前边界（未完成项）
 
@@ -58,7 +59,8 @@ node kaiwu.ts app [--workspace <工作区目录>] [--port 4319] [--host 127.0.0.
 - Studio 规划草稿由基线规划生成器给出结构化技术规划；AI 技术主控可替换为定制规划，但尚无内嵌模型对话与可视化手工编辑计划界面。
 - 分步推演视图按里程碑顺序展示切片、验收条件与 `task-<id>` / `acc-<id>` 状态（投影由 `platform/studio/core.ts` 的 `studioMilestoneProgress` 统一给出，统一应用 Studio 模块使用同一份）；契约目前只要求 `slice` / `acceptance` 非空，验收是否可机器判定尚未定义，页面只展示原文与状态、不自行判定通过。
 - 任务/AI 协作/部署运营/组织设置模块尚未建设；底部状态中的任务与健康为真实空值。
-- 真实浏览器验收可按需运行 `npm run evidence:app`（结构断言、直达路由、Overlay、主题几何、移动端与截图证据）；不做默认门禁。
+- 项目级布局偏好持久化 UI 尚未建立；当前由 URL `?layout=console|topnav` 选择布局，布局值复用组合根预检与装配路径。
+- 真实浏览器验收可按需运行 `npm run evidence:app`（结构断言、直达路由、Overlay、主题几何、移动端、layout 切换与截图证据）；不做默认门禁。
 
 ## 项目创建规则（Studio）
 

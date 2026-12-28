@@ -44,6 +44,56 @@ test('资产体验中心按 manifest.preview 自动发现 Console 故事并生�
   assert.equal(drawer.defaultEnd, 'mobile');
 });
 
+test('资产体验中心自动发现已注册的 topnav 布局资产并生成三端故事路由', () => {
+  const views = showcaseCatalogViews(FRONTEND);
+  const topnavView = views.find((item) => item.asset === 'topnav');
+  assert.ok(topnavView, '应发现 topnav 布局资产');
+  assert.equal(topnavView.renderable, true);
+  assert.equal(topnavView.kind, 'layout');
+  assert.equal(topnavView.category, 'app-shell');
+  assert.deepEqual(topnavView.stories.map((story) => story.id), ['overview', 'navigation-menu', 'mobile-drawer']);
+  const overview = topnavView.stories[0]!;
+  assert.deepEqual(overview.ends.map((end) => end.id), ['desktop', 'tablet', 'mobile']);
+  assert.equal(overview.defaultEnd, 'desktop');
+  assert.equal(overview.previewUrl, '/assets/preview/topnav?story=overview&theme=light&end=desktop');
+  assert.equal(overview.previewUrls.dark.desktop, '/assets/preview/topnav?story=overview&theme=dark&end=desktop');
+  assert.equal(overview.previewUrls.light.mobile, '/assets/preview/topnav?story=overview&theme=light&end=mobile');
+  assert.ok(overview.slots.includes('primary-nav') && overview.slots.includes('main'));
+});
+
+test('通用预览宿主渲染 topnav 整页：顶栏结构、主题与图标规格，不包含侧栏/标签带/底栏', () => {
+  const light = renderShowcasePreview('topnav', { story: 'overview', theme: 'light', end: 'desktop' }, FRONTEND);
+  assert.equal(light.status, 200);
+  const html = light.html;
+  assert.match(html, /<html lang="zh-CN" data-theme="cockpit">/);
+  for (const marker of ['data-shell-layout="topnav"', 'data-region="header"', 'data-region="content"', 'data-region="drawer"', 'data-region="overlay"', 'id="nav-main"', 'id="nav-drawer"', 'id="overlay"', 'id="project-switcher-btn"', 'id="account-trigger"']) {
+    assert.ok(html.includes(marker), '预览缺少结构：' + marker);
+  }
+  assert.ok(!html.includes('kw-rail'), 'topnav 预览不应出现侧栏');
+  assert.ok(!html.includes('kw-tabbar'), 'topnav 预览不应出现标签带');
+  assert.ok(!html.includes('kw-bottom-wrap'), 'topnav 预览不应出现底栏');
+  const links = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((match) => match[1]);
+  assert.equal(links.length, 10, '预览应加载完整 10 份驾驶舱资产样式');
+  assert.ok(links.every((href) => href?.startsWith('/assets/')));
+  assert.ok(links.includes('/assets/topnav-shell.css'));
+  assert.ok(!links.includes('/assets/shell.css'));
+  const dark = renderShowcasePreview('topnav', { story: 'overview', theme: 'dark', end: 'tablet' }, FRONTEND);
+  assert.equal(dark.status, 200);
+  assert.match(dark.html, /<html lang="zh-CN" data-theme="cockpit-dark">/);
+  assert.match(dark.html, /data-top-action="theme"[^>]*aria-pressed="true"/);
+  const states = renderShowcasePreview('topnav', { story: 'navigation-menu', theme: 'light', end: 'desktop' }, FRONTEND);
+  assert.equal(states.status, 200);
+  assert.match(states.html, /aria-expanded="true"[\s\S]*?class="tn-menu-panel kw-panel" role="menu">/);
+  assert.match(states.html, /is-planned/);
+  assert.match(states.html, /is-disabled/);
+  const drawer = renderShowcasePreview('topnav', { story: 'mobile-drawer', theme: 'light', end: 'mobile' }, FRONTEND);
+  assert.equal(drawer.status, 200);
+  assert.ok(drawer.html.includes("document.querySelector('#nav-toggle');if(toggle)toggle.click();"), '手机抽屉故事应默认展开抽屉');
+  const unsupported = renderShowcasePreview('topnav', { story: 'navigation-menu', theme: 'light', end: 'mobile' }, FRONTEND);
+  assert.equal(unsupported.status, 400);
+  assert.match(unsupported.html, /不支持端/);
+});
+
 test('通用预览宿主渲染 Console 整页：驾驶舱资产栈、五区结构、主题与图标规格', () => {
   const light = renderShowcasePreview('console', { story: 'overview', theme: 'light', end: 'desktop' }, FRONTEND);
   assert.equal(light.status, 200);
@@ -98,7 +148,10 @@ test('统一应用 HTTP：应用内工作台、多端预览路由、错误处理
       assert.ok(page.html.includes('data-aw-category="' + category + '"'), '缺少分类：' + category);
     }
     const storyKeys = new Set([...page.html.matchAll(/data-aw-asset="([^"]+)" data-aw-story="([^"]+)"/g)].map((match) => `${match[1]}::${match[2]}`));
-    assert.equal(storyKeys.size, 3, '应覆盖 3 个 Console 故事（可挂在多个覆盖槽位下）');
+    assert.equal(storyKeys.size, 6, '应覆盖 Console 与 topnav 共 6 个故事（可挂在多个覆盖槽位下）');
+    for (const key of ['console::overview', 'console::navigation-states', 'console::mobile-drawer', 'topnav::overview', 'topnav::navigation-menu', 'topnav::mobile-drawer']) {
+      assert.ok(storyKeys.has(key), '资产中心缺少故事：' + key);
+    }
     for (const group of ['global', 'navigation', 'content']) assert.ok(page.html.includes('data-aw-slot-group="' + group + '"'), '应用外壳内缺少槽位分组：' + group);
     for (const slot of ['project-switcher', 'brand', 'notifications', 'user-menu', 'overlay', 'primary-nav', 'topbar', 'tabs', 'page-header', 'main', 'detail-panel', 'footer']) {
       assert.ok(page.html.includes('data-aw-slot="' + slot + '"'), '应用外壳内缺少固定槽位：' + slot);
@@ -141,9 +194,18 @@ test('统一应用 HTTP：应用内工作台、多端预览路由、错误处理
     assert.equal((await fetch(base + '/assets/preview/console?story=missing')).status, 404);
     assert.equal((await fetch(base + '/assets/preview/no-such-asset')).status, 404);
 
+    const topnavPreview = await fetch(base + '/assets/preview/topnav?story=overview&theme=light&end=mobile');
+    assert.equal(topnavPreview.status, 200);
+    const topnavHtml = await topnavPreview.text();
+    assert.ok(topnavHtml.includes('data-shell-layout="topnav"') && topnavHtml.includes('id="nav-drawer"'));
+    assert.ok(!topnavHtml.includes('kw-rail'));
+    const topnavCss = await fetch(base + '/assets/topnav-shell.css');
+    assert.equal(topnavCss.status, 200);
+    assert.match(topnavCss.headers.get('content-type') ?? '', /text\/css/);
+
     const api = await (await fetch(base + '/api/context')).json() as { counts: { showcase: number; showcaseStories: number } };
-    assert.equal(api.counts.showcase, 1);
-    assert.equal(api.counts.showcaseStories, 3);
+    assert.equal(api.counts.showcase, 2);
+    assert.equal(api.counts.showcaseStories, 6);
   } finally {
     await new Promise<void>((resolve) => handle.server.close(() => resolve()));
   }

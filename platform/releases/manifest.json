@@ -2,7 +2,7 @@
   "schema": "kaiwu.release/1",
   "version": "0.1.2",
   "cliVersion": "0.1.2",
-  "generatedAt": "2026-12-28T18:34:37.497Z",
+  "generatedAt": "2026-12-28T19:12:11.605Z",
   "templatesSha256": "a4ef070f6761f4eb78686d1738b04bc6e2c28939b314a89cb71a4de78d4c4fd8",
   "assets": [
     {
@@ -93,7 +93,7 @@
     {
       "asset": "shell-slots",
       "version": "0.1.0",
-      "sha256": "6aee4cbd0414bdd416669d7d29ae64f8f5ece98a9477b382145f6fa89705e1d9"
+      "sha256": "b90b6a9cbaedbd00b903a79a34a41a94568fffcfd335f4d87e576974ccc21d45"
     },
     {
       "asset": "sqlite-store",
@@ -119,6 +119,11 @@
       "asset": "toast",
       "version": "0.2.0",
       "sha256": "3e81f850dc663a3fa8f312c0928bc1de8f44f2ee9a6f8f087042f733b42c5623"
+    },
+    {
+      "asset": "topnav",
+      "version": "0.1.0",
+      "sha256": "0ba24166ad5821b1e2e5fe4d183a129f28de4cbe579cb5c4d6057b65b45e5d60"
     },
     {
       "asset": "ts-node",
@@ -186,5 +191,5 @@
       "semanticDigest": "fee6cb16277516301231534b8260833de06bfa14fa26c741c52bd618edcef00f"
     }
   ],
-  "resourceDigest": "62d379da26f931b120298cdb527d54c0494b8911cc58061fc1688807607b77eb"
+  "resourceDigest": "edc025af4387eea8d2910f398223c1407adf9faff4b48b1aeacf63fe65c3ae90"
 }

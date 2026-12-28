@@ -10,7 +10,8 @@ import { fileURLToPath } from 'node:url';
 import { loadAppContext, resolveAppWorkspace } from './context.ts';
 import { appRegistry, bottomStatus, defaultRouteId, railNavItems, renderOverlay, renderRoute } from './registry.ts';
 import { renderShellDocument } from './render.ts';
-import { ASSET_ROUTES } from './assets.ts';
+import { ASSET_ROUTES, LAYOUT_STYLESHEETS } from './assets.ts';
+import { loadShellLayout } from './shell.ts';
 import { renderShowcasePreview } from './showcase/index.ts';
 import {
   approveStudioEntries,
@@ -247,7 +248,13 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
 
       if (method === 'GET' && pathname === '/') {
         const routeId = url.searchParams.get('route') ?? undefined;
-        sendHtml(res, 200, renderShellDocument(ctx, { frontendDir, ...(routeId === undefined ? {} : { routeId }) }));
+        const requestedLayout = url.searchParams.get('layout') ?? 'console';
+        const loadedLayout = loadShellLayout(requestedLayout, frontendDir);
+        if (!loadedLayout.layout || !Object.prototype.hasOwnProperty.call(LAYOUT_STYLESHEETS, requestedLayout)) {
+          sendHtml(res, 400, `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>布局不可用</title></head><body><main><h1>布局不可用</h1><p>不支持的布局：${requestedLayout.replace(/[<>&"]/g, '')}。可用布局：${Object.keys(LAYOUT_STYLESHEETS).join('、')}。</p></main></body></html>`);
+          return;
+        }
+        sendHtml(res, 200, renderShellDocument(ctx, { frontendDir, layoutId: requestedLayout, ...(routeId === undefined ? {} : { routeId }) }));
         return;
       }
 
