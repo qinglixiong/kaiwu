@@ -538,12 +538,17 @@ export function formatCheckReport(report: CheckReport): string {
 
 /* ---------- 文件系统层 ---------- */
 
-export function listFiles(dir: string): FileEntry[] {
+export interface ListFilesOptions {
+  /** 额外忽略规则（只对本次遍历生效，不改变资产拷贝的既有忽略集合）。 */
+  ignore?: (name: string) => boolean;
+}
+
+export function listFiles(dir: string, options: ListFilesOptions = {}): FileEntry[] {
   if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) return [];
   const out: FileEntry[] = [];
   const walk = (current: string, relBase: string): void => {
     for (const entry of fs.readdirSync(current, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
-      if (IGNORED_NAMES.has(entry.name)) continue;
+      if (IGNORED_NAMES.has(entry.name) || options.ignore?.(entry.name) === true) continue;
       const abs = path.join(current, entry.name);
       const rel = relBase ? `${relBase}/${entry.name}` : entry.name;
       if (entry.isDirectory()) walk(abs, rel);
@@ -554,8 +559,8 @@ export function listFiles(dir: string): FileEntry[] {
   return out;
 }
 
-export function digestDirectory(dir: string): DigestResult {
-  const files = listFiles(dir);
+export function digestDirectory(dir: string, options: ListFilesOptions = {}): DigestResult {
+  const files = listFiles(dir, options);
   return computeDigest(files.map((f) => ({ relPath: f.relPath, content: fs.readFileSync(f.absPath) })));
 }
 

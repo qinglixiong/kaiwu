@@ -57,6 +57,14 @@ interface VersionListEntry {
   source: string;
 }
 
+/** 模板摘要只覆盖源文件：忽略 gitignore 的构建产物，保证本地工作区与干净 CI checkout 得到同一摘要。 */
+const TEMPLATE_IGNORED_BUILD_OUTPUT = new Set(['dist', 'build', 'out', 'coverage']);
+export function digestTemplatesDirectory(root: string): string {
+  return digestDirectory(root, {
+    ignore: (name) => TEMPLATE_IGNORED_BUILD_OUTPUT.has(name) || name.endsWith('.tsbuildinfo'),
+  }).sha256;
+}
+
 function readJson<T>(file: string): T {
   return JSON.parse(fs.readFileSync(file, 'utf8')) as T;
 }
@@ -100,7 +108,7 @@ export function buildReleaseManifest(generatedAt = new Date().toISOString()): Re
     })
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 
-  const templatesSha256 = digestDirectory(TEMPLATES_ROOT).sha256;
+  const templatesSha256 = digestTemplatesDirectory(TEMPLATES_ROOT);
   const resourceDigest = sha256(
     JSON.stringify({
       version,
