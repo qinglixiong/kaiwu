@@ -42,4 +42,4 @@
 ## 验证与交付
 
 - 交付前运行 `npm install`、`npm run typecheck`、`npm run build`、`npm test`、`npm run check`。
-- 报告实际命令、退出码、CI 对应 SHA、未测范围、风险与回滚；同步更新 `project-context.json` 的验收与证据。
+- 报告实际命令、退出码、未测范围、风险与回滚；同步更新 `project-context.json` 的验收与证据。
