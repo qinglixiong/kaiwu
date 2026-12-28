@@ -3,7 +3,7 @@
  * 只做"词 → 短语"的映射与回退，不含任何资产专属文案；词典缺词时原样回显标识符，绝不空着。
  */
 
-export type GlossaryKind = 'state' | 'group' | 'presentation' | 'role' | 'breakpoint' | 'degradationMode' | 'maturity' | 'componentState';
+export type GlossaryKind = 'state' | 'group' | 'presentation' | 'role' | 'breakpoint' | 'degradationMode' | 'maturity' | 'componentState' | 'size';
 
 const DICTIONARIES: Readonly<Record<GlossaryKind, Readonly<Record<string, string>>>> = Object.freeze({
   // 外壳对某个槽位的能力状态
@@ -50,6 +50,8 @@ const DICTIONARIES: Readonly<Record<GlossaryKind, Readonly<Record<string, string
     open: '展开',
     closed: '收起',
   },
+  // 组件尺寸档
+  size: { '2xs': '极小号', xs: '特小号', sm: '小号', md: '中号', lg: '大号', xl: '特大号', '2xl': '超大号' },
   // 资产成熟度
   maturity: { experimental: '试验中', 'evidence-backed': '有验证证据', 'evidence-backed-with-gaps': '有验证证据，仍有缺口', stable: '稳定' },
 });

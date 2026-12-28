@@ -141,3 +141,65 @@ test('声明与渲染一致：外壳声明的每个区域在装配里恰有一�
     assert.deepEqual(ascending, [...ascending].sort((a, b) => a - b), `${layout} 常驻区在装配里的顺序应与声明顺序一致`);
   }
 });
+
+test('组件详情：真实截图与验证明细来自入库证据，缺口如实露出', async () => {
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-assets-component-')));
+  try {
+    const ctx = await loadAppContext({ workspace: path.join(dir, 'no-ws'), cwd: dir });
+    for (const component of ctx.projection.components) {
+      const html = assetsModule.pages['assets.catalog']!(ctx, { component: component.id }).html;
+      const evidence = component.evidence;
+      if (evidence === undefined) {
+        assert.equal(html.includes('class="aw-shots"'), false, `${component.id} 没有入库证据时不得画截图位`);
+        continue;
+      }
+      for (const shot of evidence.shots) {
+        assert.ok(html.includes(`src="/evidence/artifact/${shot.file}"`), `${component.id} 必须直接用入库截图 ${shot.file}`);
+      }
+      if (evidence.verifiedAt) assert.ok(html.includes(evidence.verifiedAt), `${component.id} 要写明验证时间`);
+      if (evidence.method) assert.ok(html.includes(evidence.method), `${component.id} 要写明验证方式`);
+      for (const gap of evidence.knownGaps) {
+        const escaped = gap.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        assert.ok(html.includes(escaped), `${component.id} 的已知缺口要露出来：${gap}`);
+      }
+      assert.ok(html.includes('验证证据'), `${component.id} 要有验证证据区块`);
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('契约详情：协议标识、公开面与依赖方来自声明，缺依赖时如实说明', async () => {
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-assets-contract-')));
+  try {
+    const ctx = await loadAppContext({ workspace: path.join(dir, 'no-ws'), cwd: dir });
+    for (const contract of ctx.projection.contracts) {
+      const html = assetsModule.pages['assets.catalog']!(ctx, { contract: contract.id }).html;
+      assert.ok(html.includes('谁依赖它'), `${contract.id} 要回答被谁依赖`);
+      if (contract.schemaId) assert.ok(html.includes(contract.schemaId), `${contract.id} 要露出协议标识 ${contract.schemaId}`);
+      for (const dependent of contract.dependents) assert.ok(html.includes(dependent.id), `${contract.id} 要列出依赖它的资产 ${dependent.id}`);
+      for (const line of contract.publicSurface) assert.ok(html.includes(line.replace(/</g, '&lt;').replace(/>/g, '&gt;')), `${contract.id} 的公开面要出现在技术区`);
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('主题详情：每个分组都给出自己的读数方式，不共用一条只对颜色成立的总说明', async () => {
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-assets-theme-')));
+  try {
+    const ctx = await loadAppContext({ workspace: path.join(dir, 'no-ws'), cwd: dir });
+    for (const theme of ctx.projection.themes) {
+      const html = assetsModule.pages['assets.catalog']!(ctx, { 'theme-id': theme.id }).html;
+      const notes = (html.match(/class="kw-muted aw-group-note"/g) ?? []).length;
+      const colorGroups = theme.groups.filter((group) => group.subgroups && group.subgroups.length > 0).length;
+      assert.ok(notes >= theme.groups.length - colorGroups, `${theme.title} 每个非颜色分组都要有读数说明`);
+      for (const group of theme.groups) {
+        if (group.subgroups && group.subgroups.length > 0) continue;
+        assert.ok(html.includes(group.label), `${theme.title} 要列出分组 ${group.label}`);
+      }
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

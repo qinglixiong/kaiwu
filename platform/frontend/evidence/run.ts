@@ -167,7 +167,10 @@ async function main(): Promise<number> {
         else fail(axeName, serious.map((v) => `${v.id}(${v.nodes.length})`).join(', '));
 
         const screenshotRel = path.join('artifacts', `${demo.id}-${viewport.name}.png`);
-        await page.screenshot({ path: path.join(EVIDENCE, screenshotRel), fullPage: true });
+        // 截图只框住证据页的实际内容（.evidence），避免整屏留白：报告、资产中心与评审看的是同一张图。
+        const shotTarget = page.locator('.evidence').first();
+        if (await shotTarget.count() > 0) await shotTarget.screenshot({ path: path.join(EVIDENCE, screenshotRel) });
+        else await page.screenshot({ path: path.join(EVIDENCE, screenshotRel), fullPage: true });
         assetResult.viewports.push({ viewport: viewport.name, checks, screenshot: screenshotRel });
       } catch (error) {
         fail('页面加载与断言执行', error instanceof Error ? error.message : String(error));

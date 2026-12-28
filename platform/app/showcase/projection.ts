@@ -16,9 +16,17 @@ export interface ShellProjection {
   slots: Array<{ slot: string; state: string; bindings: SlotBinding[]; degradedTo?: string; degradedMode?: string; resolvedBindings?: SlotBinding[] }>;
   navigation: { presentation?: string; maxDepth?: number | null; localNav?: { state?: string; presentation?: string; maxDepth?: number | null } };
 }
+export interface ComponentEvidence {
+  /** 已经入库的双端证据截图（文件名相对 platform/frontend/evidence/artifacts），带真实像素尺寸供页面占位。 */
+  shots: Array<{ label: string; file: string; width?: number; height?: number }>;
+  verifiedAt?: string;
+  method?: string;
+  knownGaps: string[];
+}
 export interface ComponentProjection {
   id: string; title: string; version: string; publicSurface: string[]; interactionModel?: string; maturity?: string;
   states: Array<{ name: string; declared: boolean }>; sizes: string[]; tokens: string[]; hasSkin: boolean;
+  evidence?: ComponentEvidence;
 }
 export interface ThemeToken {
   name: string; group: string; label: string; light?: string; dark?: string;
@@ -31,7 +39,12 @@ export interface ThemeProjection {
   tokens: ThemeToken[]; groups: ThemeGroup[];
 }
 export interface ContractProjection {
-  id: string; version: string; kind: string; publicSurface: string[]; dependencies: number;
+  id: string; version: string; kind: string; publicSurface: string[];
+  /** 契约标识（形如 kaiwu.shell-slots/1），从公开面里读到的协议名。 */
+  schemaId?: string;
+  dependencies: string[];
+  /** 其它资产在 manifest 里声明的依赖里出现本契约的清单。 */
+  dependents: Array<{ id: string; kind: string }>;
 }
 export interface BrandProjection {
   id: string; name: string; internationalName: string; fullName: string; markIconId: string; markDescription?: string; markSvg?: string;
@@ -118,6 +131,44 @@ function loadShells(frontendDir: string): ShellProjection[] {
   return shells;
 }
 
+/** 证据只认实际入库的截图与 manifest 里的成熟度声明，没有就不编造。 */
+/** 只读 PNG 头里的宽高：用于页面预留占位，避免截图加载后跳动。 */
+function pngSize(file: string): { width: number; height: number } | undefined {
+  try {
+    const head = Buffer.alloc(24);
+    const fd = fs.openSync(file, 'r');
+    try { fs.readSync(fd, head, 0, 24, 0); } finally { fs.closeSync(fd); }
+    if (head.toString('ascii', 1, 4) !== 'PNG') return undefined;
+    return { width: head.readUInt32BE(16), height: head.readUInt32BE(20) };
+  } catch {
+    return undefined;
+  }
+}
+
+function componentEvidence(frontendDir: string, id: string, maturity: JsonRecord | undefined): ComponentEvidence | undefined {
+  const shots = [
+    { label: '桌面', file: `components-${id}-desktop.png` },
+    { label: '手机', file: `components-${id}-mobile.png` },
+  ].map((shot) => {
+    const file = path.join(frontendDir, 'evidence/artifacts', shot.file);
+    if (!fs.existsSync(file)) return undefined;
+    const size = pngSize(file);
+    return { ...shot, ...(size === undefined ? {} : size) };
+  }).filter((shot): shot is { label: string; file: string; width?: number; height?: number } => shot !== undefined);
+  const knownGaps = maturity && Array.isArray(maturity.knownGaps)
+    ? maturity.knownGaps.filter((item): item is string => typeof item === 'string')
+    : [];
+  const verifiedAt = maturity ? str(maturity.verifiedAt) : '';
+  const method = maturity ? str(maturity.evidence) : '';
+  if (shots.length === 0 && knownGaps.length === 0 && !verifiedAt && !method) return undefined;
+  return {
+    shots,
+    knownGaps,
+    ...(verifiedAt ? { verifiedAt } : {}),
+    ...(method ? { method } : {}),
+  };
+}
+
 function loadComponents(frontendDir: string): ComponentProjection[] {
   const dir = path.join(frontendDir, 'components');
   let entries: fs.Dirent[] = [];
@@ -132,13 +183,17 @@ function loadComponents(frontendDir: string): ComponentProjection[] {
     const sizesRaw = appearance && isRecord(appearance.sizes) ? appearance.sizes : {};
     const sizes = Object.entries(sizesRaw).filter(([, value]) => value !== 'not-applicable').map(([name]) => name);
     const tokens = appearance && Array.isArray(appearance.tokens) ? appearance.tokens.filter((item): item is string => typeof item === 'string') : [];
-    const maturity = manifest.maturity && isRecord(manifest.maturity) ? str(manifest.maturity.level) : undefined;
+    const maturityRaw = manifest.maturity && isRecord(manifest.maturity) ? manifest.maturity : undefined;
+    const maturity = maturityRaw ? str(maturityRaw.level) : undefined;
+    const id = str(manifest.capability, entry.name);
+    const evidence = componentEvidence(frontendDir, id, maturityRaw);
     list.push({
-      id: str(manifest.capability, entry.name), title: str(manifest.title, str(manifest.capability, entry.name)), version: str(manifest.version),
+      id, title: str(manifest.title, id), version: str(manifest.version),
       publicSurface: Array.isArray(manifest.publicSurface) ? manifest.publicSurface.filter((item): item is string => typeof item === 'string') : [],
       ...(typeof manifest.interactionModel === 'string' ? { interactionModel: manifest.interactionModel } : {}),
       ...(maturity ? { maturity } : {}),
       states, sizes, tokens, hasSkin: appearance !== undefined && typeof appearance.component === 'string',
+      ...(evidence === undefined ? {} : { evidence }),
     });
   }
   return list;
@@ -292,20 +347,49 @@ function loadThemes(frontendDir: string): ThemeProjection[] {
   }];
 }
 
-function loadContracts(resourcesRoot: string | undefined): ContractProjection[] {
+function manifestDirs(frontendDir: string, resourcesRoot: string | undefined): string[] {
+  const base = resourcesRoot === undefined
+    ? path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..')
+    : resourcesRoot;
+  const roots = ['frontend', 'public/contracts', 'backend'].map((rel) => path.join(base, 'platform', rel));
+  return roots.flatMap((root) => {
+    let entries: fs.Dirent[] = [];
+    try { entries = fs.readdirSync(root, { withFileTypes: true }); } catch { return []; }
+    return entries.filter((item) => item.isDirectory()).map((item) => path.join(root, item.name, 'manifest.json'));
+  });
+}
+
+function stringsOf(raw: unknown): string[] {
+  return Array.isArray(raw) ? raw.filter((item): item is string => typeof item === 'string') : [];
+}
+
+function loadContracts(frontendDir: string, resourcesRoot: string | undefined): ContractProjection[] {
   const contractsDir = resourcesRoot === undefined
     ? path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../public/contracts')
     : path.join(resourcesRoot, 'platform/public/contracts');
   let entries: fs.Dirent[] = [];
   try { entries = fs.readdirSync(contractsDir, { withFileTypes: true }); } catch { return []; }
+  // 依赖方只从各资产自己的 manifest.dependencies 里读，不从代码 import 猜。
+  const declared = manifestDirs(frontendDir, resourcesRoot).flatMap((file) => {
+    const manifest = readJson(file);
+    if (!manifest || !Array.isArray(manifest.dependencies)) return [];
+    const id = str(manifest.capability, path.basename(path.dirname(file)));
+    return manifest.dependencies
+      .filter((item): item is string => typeof item === 'string')
+      .map((dependency) => ({ dependency, dependents: { id, kind: str(manifest.kind) } }));
+  });
   const list: ContractProjection[] = [];
   for (const entry of entries.filter((item) => item.isDirectory()).sort((a, b) => a.name.localeCompare(b.name))) {
     const manifest = readJson(path.join(contractsDir, entry.name, 'manifest.json'));
     if (!manifest || str(manifest.kind) !== 'contracts') continue;
+    const id = str(manifest.capability, entry.name);
+    const publicSurface = stringsOf(manifest.publicSurface);
+    const schemaId = publicSurface.map((line) => /^kaiwu\.[\w.-]+\/\d+$/.exec(line)?.[0]).find((hit) => hit !== undefined);
     list.push({
-      id: str(manifest.capability, entry.name), version: str(manifest.version), kind: str(manifest.kind),
-      publicSurface: Array.isArray(manifest.publicSurface) ? manifest.publicSurface.filter((item): item is string => typeof item === 'string') : [],
-      dependencies: Array.isArray(manifest.dependencies) ? manifest.dependencies.length : 0,
+      id, version: str(manifest.version), kind: str(manifest.kind), publicSurface,
+      ...(schemaId === undefined ? {} : { schemaId }),
+      dependencies: stringsOf(manifest.dependencies),
+      dependents: declared.filter((item) => item.dependency === id).map((item) => item.dependents),
     });
   }
   return list;
@@ -345,7 +429,7 @@ export function loadAssetProjection(frontendDir: string, resourcesRoot?: string,
     }),
   }));
   return {
-    brand: loadBrand(frontendDir), slots, shells, components: loadComponents(frontendDir), themes: loadThemes(frontendDir), contracts: loadContracts(resourcesRoot),
+    brand: loadBrand(frontendDir), slots, shells, components: loadComponents(frontendDir), themes: loadThemes(frontendDir), contracts: loadContracts(frontendDir, resourcesRoot),
     pageRequirements: pageRequirements.map((requirement) => ({ id: requirement.id, title: requirement.title, requires: [...requirement.requires] })),
   };
 }
