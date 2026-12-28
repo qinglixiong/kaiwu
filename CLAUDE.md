@@ -4,14 +4,18 @@
 
 @AGENTS.md
 
-## 路径规则（按 `paths` 自动加载）
+## 目录规则（正文在各目录 `AGENTS.md`，位置即触发）
 
-- [`.claude/rules/frontend.md`](.claude/rules/frontend.md) — `platform/frontend/**`
-- [`.claude/rules/backend.md`](.claude/rules/backend.md) — `platform/backend/**`
-- [`.claude/rules/contracts.md`](.claude/rules/contracts.md) — `platform/public/contracts/**`
-- [`.claude/rules/app.md`](.claude/rules/app.md) — `platform/app/**`、`platform/modules/**`
-- [`.claude/rules/tools.md`](.claude/rules/tools.md) — `platform/tools/**`、`tooling/**`
-- [`.claude/rules/templates.md`](.claude/rules/templates.md) — `templates/**`
+- [`platform/frontend/AGENTS.md`](platform/frontend/AGENTS.md) — `platform/frontend/**`
+- [`platform/backend/AGENTS.md`](platform/backend/AGENTS.md) — `platform/backend/**`
+- [`platform/public/contracts/AGENTS.md`](platform/public/contracts/AGENTS.md) — `platform/public/contracts/**`
+- [`platform/app/AGENTS.md`](platform/app/AGENTS.md) — `platform/app/**`
+- [`platform/modules/AGENTS.md`](platform/modules/AGENTS.md) — `platform/modules/**`
+- [`platform/tools/AGENTS.md`](platform/tools/AGENTS.md) — `platform/tools/**`
+- [`tooling/AGENTS.md`](tooling/AGENTS.md) — `tooling/**`
+- [`templates/AGENTS.md`](templates/AGENTS.md) — `templates/**`
+
+`.claude/rules/*.md` 只保留上述文件的转发指针（供 Claude 的 `paths` 触发），不复制正文。
 
 ## 按需查阅（架构或治理任务才读）
 
