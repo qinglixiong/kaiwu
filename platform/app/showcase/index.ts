@@ -1,0 +1,177 @@
+/** 资产体验中心（第二层）：扫描资产 manifest.preview → 校验 stories → 汇总画廊视图与通用预览宿主。 */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  assetPreviewUrl,
+  validateAssetPreviewCatalog,
+  type AssetPreviewCatalog,
+  type AssetPreviewRenderer,
+  type AssetPreviewStory,
+  type AssetPreviewTheme,
+} from '../../public/contracts/asset-preview/src/index.ts';
+import { createConsolePreviewRenderer } from './console.ts';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+export const DEFAULT_FRONTEND_DIR = path.resolve(HERE, '../../frontend');
+
+type RendererFactory = (frontendDir: string) => AssetPreviewRenderer;
+
+/** 资产 id → 平台侧渲染适配器。资产包只声明 stories；具体渲染适配器不进入消费项目。 */
+const RENDERER_FACTORIES: Readonly<Record<string, RendererFactory>> = Object.freeze({
+  console: createConsolePreviewRenderer,
+});
+
+export interface ShowcaseStoryView {
+  id: string;
+  title: string;
+  description?: string;
+  viewport: { width: number; height: number; label?: string };
+  themes: readonly AssetPreviewTheme[];
+  defaultTheme: AssetPreviewTheme;
+  previewUrl: string;
+  previewUrls: Readonly<Record<AssetPreviewTheme, string>>;
+}
+
+export interface ShowcaseCatalogView {
+  asset: string;
+  version: string;
+  kind: AssetPreviewCatalog['kind'];
+  title: string;
+  description?: string;
+  renderable: boolean;
+  diagnostic?: string;
+  stories: readonly ShowcaseStoryView[];
+}
+
+interface LoadedCatalog {
+  catalog: AssetPreviewCatalog;
+  storiesPath: string;
+  diagnostic?: string;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function frontendManifestPaths(frontendDir: string): string[] {
+  const found: string[] = [];
+  const skip = new Set(['node_modules', 'evidence', 'tests', 'stories', 'appearance', 'data', 'src', 'schemas']);
+  const walk = (dir: string, depth: number): void => {
+    if (depth > 3) return;
+    let entries: fs.Dirent[];
+    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    for (const entry of entries) {
+      if (entry.name.startsWith('.')) continue;
+      const abs = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (skip.has(entry.name)) continue;
+        walk(abs, depth + 1);
+      } else if (entry.isFile() && entry.name === 'manifest.json') {
+        found.push(abs);
+      }
+    }
+  };
+  walk(frontendDir, 0);
+  return found.sort();
+}
+
+function loadCatalogs(frontendDir: string): LoadedCatalog[] {
+  const loaded: LoadedCatalog[] = [];
+  for (const manifestPath of frontendManifestPaths(frontendDir)) {
+    let manifest: unknown;
+    try { manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')); } catch { continue; }
+    if (!isRecord(manifest) || !isRecord(manifest.preview) || typeof manifest.preview.stories !== 'string') continue;
+    const storiesPath = path.resolve(path.dirname(manifestPath), manifest.preview.stories);
+    let raw: unknown;
+    try { raw = JSON.parse(fs.readFileSync(storiesPath, 'utf8')); } catch {
+      loaded.push({ catalog: { schema: 'kaiwu.asset-preview/1', asset: String(manifest.capability ?? path.basename(path.dirname(manifestPath))), version: String(manifest.version ?? '0.0.0'), kind: 'layout', title: String(manifest.capability ?? 'unknown'), stories: [] }, storiesPath, diagnostic: `stories 文件无法读取：${manifest.preview.stories}` });
+      continue;
+    }
+    const validation = validateAssetPreviewCatalog(raw);
+    if (!validation.ok) {
+      loaded.push({ catalog: { schema: 'kaiwu.asset-preview/1', asset: String(manifest.capability ?? 'unknown'), version: String(manifest.version ?? '0.0.0'), kind: 'layout', title: String(manifest.capability ?? 'unknown'), stories: [] }, storiesPath, diagnostic: `stories 校验失败：${validation.errors.join('；')}` });
+      continue;
+    }
+    const catalog = raw as AssetPreviewCatalog;
+    const diagnostic = RENDERER_FACTORIES[catalog.asset] === undefined ? `缺少资产 ${catalog.asset} 的平台预览渲染适配器` : undefined;
+    loaded.push({ catalog, storiesPath, ...(diagnostic === undefined ? {} : { diagnostic }) });
+  }
+  return loaded;
+}
+
+/** 供 AppContext 消费的只读画廊视图：不暴露渲染器函数，可在页面与 API 中安全序列化。 */
+export function showcaseCatalogViews(frontendDir: string = DEFAULT_FRONTEND_DIR): ShowcaseCatalogView[] {
+  return loadCatalogs(frontendDir).map(({ catalog, diagnostic }) => {
+    const renderable = diagnostic === undefined;
+    const stories: ShowcaseStoryView[] = catalog.stories.map((story) => {
+      const themes = (story.themes && story.themes.length > 0 ? story.themes : ['light', 'dark']) as readonly AssetPreviewTheme[];
+      const defaultTheme = (story.defaultTheme && themes.includes(story.defaultTheme) ? story.defaultTheme : themes[0]) as AssetPreviewTheme;
+      return {
+        id: story.id,
+        title: story.title,
+        ...(story.description === undefined ? {} : { description: story.description }),
+        viewport: story.viewport,
+        themes,
+        defaultTheme,
+        previewUrl: assetPreviewUrl(catalog.asset, story.id, { theme: defaultTheme }),
+        previewUrls: {
+          light: assetPreviewUrl(catalog.asset, story.id, { theme: 'light' }),
+          dark: assetPreviewUrl(catalog.asset, story.id, { theme: 'dark' }),
+        },
+      };
+    });
+    return {
+      asset: catalog.asset,
+      version: catalog.version,
+      kind: catalog.kind,
+      title: catalog.title,
+      ...(catalog.description === undefined ? {} : { description: catalog.description }),
+      renderable,
+      ...(diagnostic === undefined ? {} : { diagnostic }),
+      stories,
+    };
+  });
+}
+
+export interface ShowcasePreviewResult {
+  status: number;
+  html: string;
+}
+
+function esc(value: string): string {
+  return value.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch] ?? ch));
+}
+
+function previewError(title: string, message: string): ShowcasePreviewResult {
+  const safeTitle = esc(title);
+  const safeMessage = esc(message);
+  return {
+    status: 404,
+    html: `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${safeTitle}</title></head><body><main><h1>${safeTitle}</h1><p>${safeMessage}</p></main></body></html>`,
+  };
+}
+
+/** 通用预览宿主：按 asset + story + theme 调用平台渲染适配器，返回独立整页 HTML（不包应用壳）。 */
+export function renderShowcasePreview(
+  assetId: string,
+  query: { story?: string | null; theme?: string | null },
+  frontendDir: string = DEFAULT_FRONTEND_DIR,
+): ShowcasePreviewResult {
+  const loaded = loadCatalogs(frontendDir).find((entry) => entry.catalog.asset === assetId);
+  if (!loaded) return previewError('预览不存在', `没有注册资产预览：${assetId}`);
+  if (loaded.diagnostic) return previewError('预览不可用', loaded.diagnostic);
+  const story: AssetPreviewStory | undefined = query.story
+    ? loaded.catalog.stories.find((item) => item.id === query.story)
+    : loaded.catalog.stories[0];
+  if (!story) return previewError('预览故事不存在', `资产 ${assetId} 没有故事：${query.story ?? ''}`);
+  const themes = (story.themes && story.themes.length > 0 ? story.themes : ['light', 'dark']) as readonly AssetPreviewTheme[];
+  const fallbackTheme = (story.defaultTheme && themes.includes(story.defaultTheme) ? story.defaultTheme : themes[0]) as AssetPreviewTheme;
+  if (query.theme !== null && query.theme !== undefined && !(themes as readonly string[]).includes(query.theme)) {
+    return { ...previewError('预览主题不支持', `资产 ${assetId} 不支持主题：${query.theme}`), status: 400 };
+  }
+  const theme = (query.theme ?? fallbackTheme) as AssetPreviewTheme;
+  const factory = RENDERER_FACTORIES[assetId];
+  if (!factory) return previewError('预览不可用', `缺少资产 ${assetId} 的平台预览渲染适配器`);
+  return { status: 200, html: factory(frontendDir)(story, { theme }) };
+}

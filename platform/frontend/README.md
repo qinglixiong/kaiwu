@@ -50,7 +50,7 @@ npm run evidence        # 按需运行：找不到浏览器时提示并跳过，
 - 驾驶舱的视觉细节仍在逐项内化：`dialog` / `input` / `select` / `table` 已有独立皮肤文件（`appearance/look.css` + `appearance.json`），但统一应用业务页面仍使用页面内容样式，尚未切到组件皮肤与页面模板（由任务 #4 承接）。
 - 活动组件以基础控件为主，尚缺经过验证的业务模式与页面区块。
 - 尚无活动页面模板 / 产品蓝图目录。
-- 尚无统一的前端资产可视化工作台，用于真实预览组件状态、主题、布局、视口和页面组合。
+- 资产体验中心由统一应用 `#/assets.catalog` 与通用预览宿主 `GET /assets/preview/:assetId?story=&theme=` 承担：按各资产 `manifest.preview.stories` 动态发现，用隔离 iframe 平行展示布局/组件故事（含窄屏视口与浅色/深色）；目前仅 `console` 已接入 stories，其余组件的状态故事与主题标本待迁移。
 - 资产清单仍未表达体验兼容矩阵与性能预算；成熟度与视觉证据已由 `manifest.maturity` + `evidence/report.json` 承担。
 
 ## 已移除的重复套（历史在 Git）
@@ -80,4 +80,4 @@ npm run evidence        # 按需运行：找不到浏览器时提示并跳过，
 
 ## 建设顺序
 
-优先完成一个真正可交付的 Admin / Console 体验闭环，再完成一个 Storefront 或 Content 体验闭环；共同建设设计基础、业务模式、页面模板、可视化预览、组合解析、升级与视觉验证。资产数量不是目标，真实产品开发的时间、返工和体验质量改善才是目标。
+优先完成一个真正可交付的 Admin / Console 体验闭环，再完成一个 Storefront 或 Content 体验闭环；共同建设设计基础、业务模式、页面模板、资产体验中心（stories/fixtures 预览）、组合解析、升级与视觉验证。资产数量不是目标，真实产品开发的时间、返工和体验质量改善才是目标。

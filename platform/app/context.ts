@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { findWorkspaceRoot, getWorkspaceStatus } from '../../tooling/workspace/manager/workspace.ts';
 import { listProductProfiles, type TemplateResourceSource } from '../tools/create-product.ts';
 import { listStudioDrafts, loadStudioProjects, planFromManifest } from '../studio/core.ts';
+import { showcaseCatalogViews } from './showcase/index.ts';
 import type {
   AppCatalogEntry,
   AppContext,
@@ -18,6 +19,11 @@ import type {
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CATALOG_FILE = path.resolve(HERE, '../governance/standards/能力资产目录.json');
+const FRONTEND_DIR = path.resolve(HERE, '../frontend');
+
+function frontendDirOf(resourcesRoot: string | undefined): string {
+  return resourcesRoot === undefined ? FRONTEND_DIR : path.join(resourcesRoot, 'platform/frontend');
+}
 
 function sourceOf(resourcesRoot: string | undefined): TemplateResourceSource | undefined {
   return resourcesRoot === undefined ? undefined : { root: resourcesRoot };
@@ -197,6 +203,7 @@ export async function loadAppContext(options: LoadAppContextOptions = {}): Promi
     ...(options.resourcesRoot === undefined ? {} : { resourcesRoot: options.resourcesRoot }),
     profiles: readProfiles(options.resourcesRoot),
     catalog: readCatalog(options.resourcesRoot),
+    showcase: showcaseCatalogViews(frontendDirOf(options.resourcesRoot)),
     studioDrafts,
     pendingStudioDrafts,
     tasks: { running: 0, failed: 0, pendingConfirmations: 0 },

@@ -1,5 +1,6 @@
 /** Kaiwu 统一应用骨架（第二层）共享类型：只描述装配契约，不包含任何业务模块实现。 */
 import type { ModuleRegistration, ShellMode } from '../frontend/layouts/console/contract.d.ts';
+import type { ShowcaseCatalogView } from './showcase/index.ts';
 
 export interface AppDiagnostic {
   code: string;
@@ -82,6 +83,8 @@ export interface AppContext {
   resourcesRoot?: string;
   profiles: AppProfile[];
   catalog: AppCatalogEntry[];
+  /** 资产体验中心：按资产 manifest.preview 汇总的只读预览视图（不暴露渲染函数）。 */
+  showcase: ShowcaseCatalogView[];
   studioDrafts: AppStudioDraft[];
   pendingStudioDrafts: AppPendingStudioDraft[];
   tasks: { running: number; failed: number; pendingConfirmations: number };

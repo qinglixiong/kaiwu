@@ -1,0 +1,37 @@
+{
+  "schema": "kaiwu.asset-preview/1",
+  "asset": "console",
+  "version": "0.6.0",
+  "kind": "layout",
+  "title": "驾驶舱 Shell",
+  "description": "五区驾驶舱布局：左栏通高 + 右内容列（顶栏、标签、内容、底栏），带移动抽屉、右浮层与壳交互运行时。",
+  "stories": [
+    {
+      "id": "overview",
+      "title": "五区布局 · 桌面",
+      "description": "左栏通高、内容列依次顶栏/标签/内容/底栏，含导航分区、分组、工具栏、视图切换与保存胶囊。",
+      "viewport": { "width": 1440, "height": 900, "label": "桌面 1440×900" },
+      "themes": ["light", "dark"],
+      "defaultTheme": "light",
+      "props": { "variant": "overview" }
+    },
+    {
+      "id": "navigation-states",
+      "title": "导航状态与分组",
+      "description": "激活项、展开分组、规划中与禁用项、徽标与副标题的固定状态示例。",
+      "viewport": { "width": 1440, "height": 900, "label": "桌面 1440×900" },
+      "themes": ["light", "dark"],
+      "defaultTheme": "light",
+      "props": { "variant": "states" }
+    },
+    {
+      "id": "mobile-drawer",
+      "title": "窄屏抽屉",
+      "description": "390 宽下左栏收进移动抽屉，顶栏/标签/内容/底栏保持在右侧内容列。",
+      "viewport": { "width": 390, "height": 844, "label": "手机 390×844" },
+      "themes": ["light", "dark"],
+      "defaultTheme": "light",
+      "props": { "variant": "mobile" }
+    }
+  ]
+}

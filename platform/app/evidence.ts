@@ -382,6 +382,59 @@ async function main(): Promise<void> {
     const backdropClosed = await mobile.page.evaluate(() => ({ drawerOpen: document.querySelector('#nav-drawer')?.getAttribute('data-open') }));
     check('点击抽屉遮罩可关闭', backdropClosed.drawerOpen === 'false', JSON.stringify(backdropClosed));
 
+    // 7. 资产体验中心：按 manifest.preview 自动发现故事，iframe 平行展示与整页预览
+    await desktop.page.goto(base + '/#/assets.catalog', { waitUntil: 'networkidle' });
+    await desktop.page.waitForTimeout(900);
+    const gallery = await desktop.page.evaluate(() => {
+      const cards = Array.from(document.querySelectorAll<HTMLElement>('.showcase-card'));
+      const frames = Array.from(document.querySelectorAll<HTMLIFrameElement>('.showcase-frame iframe'));
+      const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('.showcase-frame'));
+      return {
+        cards: cards.length,
+        frames: frames.length,
+        frameSrcs: frames.map((frame) => frame.getAttribute('src')),
+        links: links.map((link) => ({ href: link.getAttribute('href'), target: link.getAttribute('target') })),
+        overflow: document.documentElement.scrollWidth - window.innerWidth,
+      };
+    });
+    check('资产体验中心按 stories 自动渲染平行画廊（3 个 Console 故事）', gallery.cards === 3 && gallery.frames === 3 && gallery.frameSrcs.every((src) => src?.startsWith('/assets/preview/console?story=')) && gallery.links.every((link) => link.target === '_blank' && link.href?.startsWith('/assets/preview/console?story=')) && gallery.overflow <= 1, JSON.stringify(gallery));
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      const ready = desktop.page.frames().filter((frame) => frame.url().includes('/assets/preview/console?story='));
+      if (ready.length === 3 && (await Promise.all(ready.map((frame) => frame.evaluate(() => Boolean(document.querySelector('.kw-shell'))).catch(() => false)))).every(Boolean)) break;
+      await desktop.page.waitForTimeout(150);
+    }
+    const previewFrames = desktop.page.frames().filter((frame) => frame.url().includes('/assets/preview/console?story='));
+    check('画廊 iframe 已加载独立预览宿主', previewFrames.length === 3 && (await Promise.all(previewFrames.map((frame) => frame.evaluate(() => Boolean(document.querySelector('.kw-shell')))))).every(Boolean), String(previewFrames.length));
+    const mobileFrame = previewFrames.find((frame) => frame.url().includes('story=mobile-drawer'));
+    if (mobileFrame) await mobileFrame.waitForFunction(() => document.querySelector('#rail-toggle')?.getAttribute('aria-label') === '打开导航', undefined, { timeout: 3000 }).catch(() => undefined);
+    const mobileFrameState = mobileFrame ? await mobileFrame.evaluate(() => ({
+      shell: document.querySelectorAll('.kw-shell').length,
+      inDrawer: document.querySelector('#rail')?.parentElement?.id === 'nav-drawer-panel',
+      toggleLabel: document.querySelector('#rail-toggle')?.getAttribute('aria-label'),
+      width: window.innerWidth,
+      overflow: document.documentElement.scrollWidth - window.innerWidth,
+    })) : null;
+    check('窄屏故事以 390 视口独立渲染并进入抽屉模式', mobileFrameState !== null && mobileFrameState.shell === 1 && mobileFrameState.inDrawer && mobileFrameState.toggleLabel === '打开导航' && mobileFrameState.width === 390 && mobileFrameState.overflow <= 1, JSON.stringify(mobileFrameState));
+    await shot(desktop.page, 'assets-showcase-1440x900.png');
+
+    await desktop.page.goto(base + '/assets/preview/console?story=overview&theme=light', { waitUntil: 'networkidle' });
+    await desktop.page.waitForTimeout(400);
+    check('整页预览路由直接渲染完整独立 Console 页面', (await desktop.page.locator('.kw-shell').count()) === 1 && (await desktop.page.locator('.kw-rail').count()) === 1);
+    const previewNav = desktop.page.locator('.kw-nav-row[data-route]:not(.is-active)').first();
+    const beforeNav = await previewNav.evaluate((node) => ({ bg: getComputedStyle(node).backgroundColor, cls: node.className }));
+    await previewNav.hover();
+    await desktop.page.waitForTimeout(150);
+    const hoverNav = await previewNav.evaluate((node) => getComputedStyle(node).backgroundColor);
+    check('预览宿主内的导航行同样具备 hover 状态反馈', beforeNav.cls.includes('is-ghost') && hoverNav !== beforeNav.bg, JSON.stringify({ beforeNav, hoverNav }));
+    await desktop.page.click('[data-top-action="theme"]');
+    await desktop.page.waitForTimeout(200);
+    const previewDark = await desktop.page.evaluate(() => ({ theme: document.documentElement.dataset.theme, label: document.querySelector('[data-top-action="theme"] .kw-toolbar-label')?.textContent, pressed: document.querySelector('[data-top-action="theme"]')?.getAttribute('aria-pressed') }));
+    check('预览宿主主题按钮可在浅色/深色间切换', previewDark.theme === 'cockpit-dark' && previewDark.label === '浅色' && previewDark.pressed === 'true', JSON.stringify(previewDark));
+    await shot(desktop.page, 'assets-preview-console-dark-1440x900.png');
+    await desktop.page.goto(base + '/assets/preview/console?story=overview&theme=light', { waitUntil: 'networkidle' });
+    await desktop.page.waitForTimeout(300);
+    await shot(desktop.page, 'assets-preview-console-light-1440x900.png');
+
     check('浏览器控制台与页面无错误', consoleErrors.length === 0, JSON.stringify(consoleErrors));
 
     const report = {
