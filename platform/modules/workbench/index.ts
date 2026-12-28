@@ -27,7 +27,7 @@ export const workbenchModule: KaiwuModule = {
   registration: {
     id: 'workbench',
     titleKey: 'nav.workbench',
-    slots: ['rail', 'content'],
+    slots: ['primary-nav', 'main'],
     routes: [{ id: 'workbench.home', path: '/', titleKey: 'page.workbench', iconId: 'home', tab: 'single' }],
     navItems: [{ id: 'nav.workbench', moduleId: 'workbench', routeId: 'workbench.home', labelKey: '工作台', iconId: 'home', placement: 'rail', order: 10 }],
   },

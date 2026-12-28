@@ -97,7 +97,12 @@ test('统一应用 HTTP：应用内工作台、多端预览路由、错误处理
     for (const category of ['app-shell', 'page-template', 'block', 'component', 'theme', 'contract']) {
       assert.ok(page.html.includes('data-aw-category="' + category + '"'), '缺少分类：' + category);
     }
-    assert.equal((page.html.match(/class="aw-story-btn/g) ?? []).length, 3, '应列出 3 个 Console 故事');
+    const storyKeys = new Set([...page.html.matchAll(/data-aw-asset="([^"]+)" data-aw-story="([^"]+)"/g)].map((match) => `${match[1]}::${match[2]}`));
+    assert.equal(storyKeys.size, 3, '应覆盖 3 个 Console 故事（可挂在多个覆盖槽位下）');
+    for (const group of ['global', 'navigation', 'content']) assert.ok(page.html.includes('data-aw-slot-group="' + group + '"'), '应用外壳内缺少槽位分组：' + group);
+    for (const slot of ['project-switcher', 'brand', 'notifications', 'user-menu', 'overlay', 'primary-nav', 'topbar', 'tabs', 'page-header', 'main', 'detail-panel', 'footer']) {
+      assert.ok(page.html.includes('data-aw-slot="' + slot + '"'), '应用外壳内缺少固定槽位：' + slot);
+    }
     assert.equal((page.html.match(/data-aw-frame="/g) ?? []).length, 3, '默认并排展示桌面/平板/手机三端');
     assert.ok(page.html.includes('src="/assets/preview/console?story=overview&amp;theme=light&amp;end=desktop"'));
     assert.ok(page.html.includes('src="/assets/preview/console?story=overview&amp;theme=light&amp;end=mobile"'));

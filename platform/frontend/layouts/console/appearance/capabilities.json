@@ -1,11 +1,64 @@
 {
-  "$schema": "a10/shell-capabilities@1",
-  "shell": "console",
-  "contractVersion": "1.2.0",
+  "schema": "kaiwu.shell-slots/1",
+  "layout": "console",
+  "version": "0.8.0",
+  "title": "Console 五区布局",
+  "description": "五区驾驶舱应用外壳：左侧边分区通高，右侧内容列依次为顶栏带、标签带、内容区、底栏带；右浮层与移动抽屉各自独立为物理区域。语义槽位通过 binding 落到这些区域。",
   "adapter": "native",
+  "regions": [
+    {
+      "id": "side",
+      "label": "侧边分区",
+      "role": "side",
+      "description": "通高侧边物理分区；承载项目切换、主导航与账号入口，可折叠"
+    },
+    {
+      "id": "header",
+      "label": "顶栏带",
+      "role": "header",
+      "description": "右侧内容列顶部的全局动作横带"
+    },
+    {
+      "id": "tabstrip",
+      "label": "标签带",
+      "role": "tabs",
+      "description": "已打开页面标签条"
+    },
+    {
+      "id": "content",
+      "label": "内容区",
+      "role": "content",
+      "description": "当前页面的页头与主内容"
+    },
+    {
+      "id": "bottom",
+      "label": "底栏带",
+      "role": "footer",
+      "description": "全局状态底栏"
+    },
+    {
+      "id": "overlay",
+      "label": "浮层区",
+      "role": "overlay",
+      "description": "右浮层与顶层弹窗/抽屉容器"
+    },
+    {
+      "id": "drawer",
+      "label": "抽屉区",
+      "role": "drawer",
+      "description": "窄屏下承载主导航的移动抽屉"
+    }
+  ],
   "slots": {
     "project-switcher": {
-      "state": "provided"
+      "state": "provided",
+      "binding": {
+        "default": {
+          "region": "side",
+          "presentation": "side-switcher",
+          "order": 10
+        }
+      }
     },
     "brand": {
       "state": "degraded",
@@ -14,35 +67,103 @@
         "mode": "replace"
       }
     },
-    "primary-nav": {
-      "state": "provided"
-    },
-    "topbar": {
-      "state": "provided"
-    },
-    "tabs": {
-      "state": "provided"
-    },
-    "page-header": {
-      "state": "provided"
-    },
-    "main": {
-      "state": "provided"
-    },
-    "detail-panel": {
-      "state": "provided"
-    },
     "notifications": {
       "state": "unsupported"
     },
     "user-menu": {
-      "state": "provided"
-    },
-    "footer": {
-      "state": "provided"
+      "state": "provided",
+      "binding": {
+        "default": {
+          "region": "side",
+          "presentation": "account-footer",
+          "order": 100
+        }
+      }
     },
     "overlay": {
-      "state": "provided"
+      "state": "provided",
+      "binding": {
+        "default": {
+          "region": "overlay",
+          "presentation": "layer-stack",
+          "order": 10
+        }
+      }
+    },
+    "primary-nav": {
+      "state": "provided",
+      "binding": {
+        "default": {
+          "region": "side",
+          "presentation": "side-panel",
+          "order": 20
+        },
+        "mobile": {
+          "region": "drawer",
+          "presentation": "drawer-list",
+          "order": 10
+        }
+      }
+    },
+    "topbar": {
+      "state": "provided",
+      "binding": {
+        "default": {
+          "region": "header",
+          "presentation": "action-band",
+          "order": 10
+        }
+      }
+    },
+    "tabs": {
+      "state": "provided",
+      "binding": {
+        "default": {
+          "region": "tabstrip",
+          "presentation": "tab-strip",
+          "order": 10
+        }
+      }
+    },
+    "page-header": {
+      "state": "provided",
+      "binding": {
+        "default": {
+          "region": "content",
+          "presentation": "page-head",
+          "order": 10
+        }
+      }
+    },
+    "main": {
+      "state": "provided",
+      "binding": {
+        "default": {
+          "region": "content",
+          "presentation": "page-body",
+          "order": 20
+        }
+      }
+    },
+    "detail-panel": {
+      "state": "provided",
+      "binding": {
+        "default": {
+          "region": "overlay",
+          "presentation": "detail-inspector",
+          "order": 20
+        }
+      }
+    },
+    "footer": {
+      "state": "provided",
+      "binding": {
+        "default": {
+          "region": "bottom",
+          "presentation": "status-bar",
+          "order": 10
+        }
+      }
     }
   },
   "features": {

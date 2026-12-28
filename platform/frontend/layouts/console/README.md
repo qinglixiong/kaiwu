@@ -1,10 +1,13 @@
 # console
 
-> 消费侧桶 `frontend` · 种类 `layouts` · 版本 `0.7.0` · 来源 `platform/frontend/layouts/console`
+> 消费侧桶 `frontend` · 种类 `layouts` · 版本 `0.8.0` · 来源 `platform/frontend/layouts/console`
 
 ## 职责
 
-Kaiwu 唯一统一应用的全局五区 Shell 契约（`rail`/`topbar`/`tabstrip`/`content`/`bottom`），`right-overlay` 是可选覆盖槽位而非第六区。
+Kaiwu 唯一统一应用的全局五区 Shell 物理布局（`rail`/`topbar`/`tabstrip`/`content`/`bottom`），`right-overlay` 是可选覆盖槽位而非第六区。
+
+0.8.0 起，本包通过 `appearance/capabilities.json`（`kaiwu.shell-slots/1`）声明**物理区域 + 12 个固定语义槽位的能力状态与绑定**：`primary-nav` 落到 `side / side-panel`（手机断点覆写为 `drawer / drawer-list`），`topbar` 落到 `header / action-band`，`page-header` 与 `main` 落到 `content`，`brand` 显式降级到 `project-switcher`。`rail`、`tabstrip` 等只是本布局的物理区域/表现名，不再出现在模块注册的语义槽位里；能力声明合法性与切布局预检由 `shell-slots` 公开契约和统一应用组合根负责。
+
 纯函数布局几何、断点抽屉换结构、左栏收放、右侧浮层几何，导航/上下文、Tabstrip、Overlay Host、Bottom 状态聚合四组纯状态契约，以及**标准五区 HTML 装配器**（纯字符串输出，不读全局、不做 DOM 操作）；不含能力预检或降级协商。
 外观唯一源为 `appearance/shell.css` + `appearance/appearance.json`；几何数值唯一源为 `src/geometry.ts`（`appearance.json.geometry` 与 `tokens/cockpit-tokens/appearance/shell-geometry.generated.css` 为镜像），由 `tests/contract.test.ts` 断言一致。
 
@@ -13,11 +16,11 @@ Kaiwu 唯一统一应用的全局五区 Shell 契约（`rail`/`topbar`/`tabstrip
 对外仅暴露 `contract.d.ts`、`manifest.json`、`version.json`、`stories/` 与 `tests/`；内核为 `src/*.ts`（零第三方依赖），不暴露内部实现。预览入口由统一应用资产体验中心按 `stories/console-shell.json`（`kaiwu.asset-preview/1`）动态渲染，不提交静态 HTML 示例页。
 
 - 几何与区域：`createShellState(options): ShellState`、`isDrawer / railWidth / gridTemplate / rightOverlayBox / isOverlaySlot`、`REGIONS / OVERLAY_SLOTS / GEOMETRY / GEOMETRY_VARS / geometryValue`
-- 导航与上下文（SHELL-03）：`createNavRegistry / visibleNavItems / canAccessRoute / canSwitchContext / SHELL_SLOTS`
+- 导航与上下文（SHELL-03）：`createNavRegistry(modules, options?: { knownSlots }) / visibleNavItems / canAccessRoute / canSwitchContext`（槽位词典由组合根注入，Console 资产不内置具体槽位白名单）
 - Tabstrip（SHELL-04）：`openTab / activateTab / closeTab / closeOtherTabs / closeRightTabs / retainContextTabs / overflowTabs / setTabDirty / togglePin`
 - Right Overlay Host（SHELL-06）：`openOverlay / pushOverlay / topOverlay / closeOverlay / clearOverlays / overlayWidthFor / OVERLAY_POLICIES`
 - Bottom 状态聚合（SHELL-05）：`deriveBottomStatus / maxLevel`
-- 外观与预览：`appearance/shell.css`、`appearance/appearance.json`、`appearance/capabilities.json`、`stories/console-shell.json`（预览描述契约 `kaiwu.asset-preview/1`）
+- 外观与预览：`appearance/shell.css`、`appearance/appearance.json`、`appearance/capabilities.json`（槽位布局声明 `kaiwu.shell-slots/1`）、`stories/console-shell.json`（`kaiwu.asset-preview/1`，每个故事通过 `props.slots` 声明覆盖的语义槽位）
 - HTML 装配器（0.5.0）：`renderConsoleShell(model, icon)`、`renderConsoleNav`、`renderConsoleNavSections`、`renderConsoleNavButton`、`renderConsoleTabs`、`renderConsoleStatuses`、`renderConsoleTopActions`、`renderConsoleToolbar`、`renderConsoleViewToggle`、`consoleShellRuntimeScript()`；输出驾驶舱完整结构：左栏通高（`kw-rail-space + aside#rail`）与右内容列（`kw-main-col` 内依次 `kw-topbar-band`、`kw-tabs`、`kw-center`、`kw-bottom-wrap`），以及移动抽屉、右浮层、账号/项目切换菜单、顶栏动作带（`#top-more` 溢出）、悬浮工具条、视图切换、保存胶囊。导航叶项默认输出 `<a href="#/route">`（planned/disabled 为 `aria-disabled` span），分组为 button + `.kw-nav-group/.kw-nav-children/.kw-nav-chevron`。壳交互运行时由 `renderConsoleShell` 自动内联，页面只通过 `kw:tabs-close`/`kw:tabs-close-all`/`kw:overlay-close` 事件协作
 - 预览故事：`stories/console-shell.json` 由统一应用资产中心通过 `/assets/preview/console?story=&theme=` 实时渲染；静态 HTML 仅在测试需要时按需生成，不入库、不作为入口。
 
@@ -41,7 +44,8 @@ Kaiwu 唯一统一应用的全局五区 Shell 契约（`rail`/`topbar`/`tabstrip
 - `appearance.json.anatomy = 五区 + overlaySlots`；`geometrySource.file = src/geometry.ts`。
 - 几何唯一源 `src/geometry.ts` → `appearance.json.geometry` 镜像 + `cockpit-tokens` 几何镜像（`shell-geometry.generated.css`），测试对账并校验 768 断点。
 - Overlay 默认单主面板，模态确认层用后进先出栈；Esc/遮罩遇脏内容阻断；关闭后焦点归还触发控件；遮罩关闭按面板类型策略。
-- 导航注册失败（重复 ID、未知路由、非法槽位、非法 order）隔离为诊断，不使 Shell 崩溃；权限/能力/运行模式过滤只影响可见性，不是授权边界。
+- 导航注册失败（重复 ID、未知路由、传入 `knownSlots` 时的非法槽位、非法 order）隔离为诊断，不使 Shell 崩溃；权限/能力/运行模式过滤只影响可见性，不是授权边界。
+- 语义槽位固定、物理区域由布局声明：`primary-nav` 在五区布局是 `side / side-panel`，在顶栏布局可以是 `header / menubar`；模块与页面只依赖语义槽位。
 - 标签身份 = `(contextKey, viewId)`；脏标签关闭默认阻断，需显式 `force`；固定标签不被“关闭其他/关闭右侧”移除。
 - Bottom 每项都给出 `level + iconId + label + detail`，不允许只靠颜色；Runtime 连接与同步状态分别表达，离线/过期标记 `stale`。
 
@@ -66,6 +70,7 @@ Kaiwu 唯一统一应用的全局五区 Shell 契约（`rail`/`topbar`/`tabstrip
 - archive/legacy-platform/design-system/A10_design_system/shells/console/src/shell.mjs
 - archive/legacy-platform/design-system/A10_design_system/shells/console/appearance.json
 - archive/legacy-platform/design-system/A10_design_system/shells/console/capabilities.json
+- 0.8.0 变更：`appearance/capabilities.json` 升级为 `kaiwu.shell-slots/1` 布局槽位声明（7 个物理区域 + 12 固定语义槽位绑定 + 12 固定壳能力），移除 `SHELL_SLOTS` 物理白名单导出，`createNavRegistry` 改为组合根注入 `knownSlots`；`stories/console-shell.json` 每个故事通过 `props.slots` 声明覆盖槽位，供资产中心按 `global / navigation / content` 槽位树归类。
 - 0.7.0 变更：`stories/console-shell.json` 升级为多端维度——`ends` 声明桌面 1440×900 / 平板 1024×768 / 手机 390×844，`overview` 默认三端并排、`navigation-states` 收窄桌面/平板、`mobile-drawer` 为手机端专属故事（默认展开抽屉）；接入应用内工作台预览。
 - 0.6.0 变更：预览改为统一资产体验中心驱动——新增 `stories/console-shell.json` 与 `manifest.preview`，删除 `examples/cockpit-shell.html` 与 `preview/index.html` 两个静态页（预览 HTML 只按需生成）；正式接入 `kaiwu.asset-preview/1` 契约。
 - 0.5.0 新增：驾驶舱布局机制完整复刻——左栏通高 + 右内容列五区结构、移动抽屉/右浮层/账号与项目切换菜单/顶栏动作溢出/悬浮工具条/视图切换/保存胶囊、锚点导航语义、壳交互运行时 `src/runtime.ts` 自动内联（分组折叠、标签关闭、菜单、折叠预览、抽屉、浮层拖拽与 Esc 分层）；应用只保留业务层脚本并通过事件协作。

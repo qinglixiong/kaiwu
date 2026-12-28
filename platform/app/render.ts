@@ -4,7 +4,8 @@
 import { esc } from './html.ts';
 import { ASSET_STYLESHEETS } from './assets.ts';
 import { DEFAULT_FRONTEND_DIR, renderIcon, renderIconSprite, resolveAppIconName } from './icons.ts';
-import { appRegistry, bottomStatus, defaultRouteId, railNavItems, renderRoute } from './registry.ts';
+import { appRegistry, appShellProfile, bottomStatus, defaultRouteId, railNavItems, renderRoute } from './registry.ts';
+import { assertShellReady, regionSlots } from './shell.ts';
 import { renderConsoleShell, type ConsoleAccountMenuItem, type ConsoleNavButton, type ConsoleNavSection, type ConsoleTabView, type ConsoleTopAction } from '../frontend/layouts/console/src/assembly.ts';
 import { openTab } from '../frontend/layouts/console/src/tabs.ts';
 import type { AppContext } from './types.ts';
@@ -94,6 +95,16 @@ html,body{height:100%}
 .aw-cat-title{margin:0;font-size:var(--kw-s-font-caption);font-weight:600;color:var(--kw-s-color-label-secondary);letter-spacing:0.02em}
 .aw-count{min-width:20px;padding:0 6px;text-align:center;font-size:var(--kw-s-font-caption);color:var(--kw-s-color-label-tertiary);background:var(--kw-s-color-surface-sunken);border-radius:var(--kw-s-radius-pill)}
 .aw-cat-empty{margin:0;padding:4px 6px;font-size:var(--kw-s-font-caption);line-height:1.5;color:var(--kw-s-color-label-tertiary)}
+.aw-slot-group{display:flex;flex-direction:column;gap:4px;margin-top:5px}
+.aw-slot-group + .aw-slot-group{padding-top:6px;border-top:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1)}
+.aw-slot-group-head{display:flex;align-items:baseline;justify-content:space-between;gap:6px;padding:2px 6px}
+.aw-group-title{margin:0;font-size:var(--kw-s-font-caption);font-weight:600;color:var(--kw-s-color-label-primary);letter-spacing:0.02em}
+.aw-group-hint{font-size:11px;color:var(--kw-s-color-label-tertiary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aw-slot{display:flex;flex-direction:column;gap:2px;padding-left:6px}
+.aw-slot-head{display:flex;align-items:center;gap:6px;padding:2px 6px}
+.aw-slot-label{font-size:var(--kw-s-font-caption);font-weight:600;color:var(--kw-s-color-label-secondary)}
+.aw-slot-id{font-size:11px;color:var(--kw-s-color-label-tertiary);font-family:var(--kw-s-font-family-mono,ui-monospace,SFMono-Regular,Menlo,monospace)}
+.aw-slot .aw-asset{padding-left:4px;border-left:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);margin-left:4px}
 .aw-asset{display:flex;flex-direction:column;gap:2px;margin-top:4px}
 .aw-asset-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 6px;font-size:var(--kw-s-font-label);color:var(--kw-s-color-label-primary)}
 .aw-version{font-size:var(--kw-s-font-caption);color:var(--kw-s-color-label-tertiary)}
@@ -516,6 +527,9 @@ export interface RenderShellOptions {
 export function renderShellDocument(ctx: AppContext, options: RenderShellOptions = {}): string {
   const registry = appRegistry();
   const frontendDir = options.frontendDir ?? DEFAULT_FRONTEND_DIR;
+  // 组合根在渲染前加载布局槽位声明并预检当前模块/页面所需语义槽位；不满足明确失败。
+  const shellLayout = assertShellReady(appShellProfile(), frontendDir);
+  const sideSlots = regionSlots(shellLayout, 'side', 'desktop');
   const requested = options.routeId;
   const routeId = requested && registry.routes.has(requested) ? requested : defaultRouteId();
   const page = renderRoute(ctx, routeId);
@@ -540,13 +554,14 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
       close: resolveAppIconName('x', frontendDir),
     },
   };
-  const navItems: ConsoleNavButton[] = railNavItems(ctx, 'rail').map((item) => ({
+  const primaryNavBoundToSide = sideSlots.some((entry) => entry.slot === 'primary-nav');
+  const navItems: ConsoleNavButton[] = primaryNavBoundToSide ? railNavItems(ctx, 'rail').map((item) => ({
     id: item.id,
     routeId: item.routeId,
     label: item.labelKey,
     iconId: item.iconId,
     active: item.routeId === routeId,
-  }));
+  })) : [];
   const navSections: ConsoleNavSection[] = navItems.length > 0 ? [{ id: 'workspace', label: '工作', items: navItems }] : [];
   const footerNavItems: ConsoleNavButton[] = railNavItems(ctx, 'rail-footer').map((item) => ({
     id: item.id,

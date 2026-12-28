@@ -1,0 +1,242 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kaiwu.dev/schemas/shell-slots.schema.json",
+  "title": "kaiwu.shell-slots/1",
+  "description": "布局资产的标准语义槽位声明：固定 12 个跨项目语义槽位 + 固定壳能力目录；布局声明物理区域、槽位 → 区域的断点绑定与呈现形态；页面和业务模块只声明需要哪些语义槽位。",
+  "type": "object",
+  "required": [
+    "schema",
+    "layout",
+    "version",
+    "title",
+    "regions",
+    "slots",
+    "features"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "kaiwu.shell-slots/1"
+    },
+    "layout": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "description": {
+      "type": "string"
+    },
+    "adapter": {
+      "enum": [
+        "native",
+        "web-component",
+        "iframe"
+      ]
+    },
+    "regions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "role"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "role": {
+            "enum": [
+              "side",
+              "header",
+              "tabs",
+              "content",
+              "footer",
+              "overlay",
+              "drawer",
+              "custom"
+            ]
+          },
+          "description": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "slots": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "project-switcher",
+        "brand",
+        "notifications",
+        "user-menu",
+        "overlay",
+        "primary-nav",
+        "topbar",
+        "tabs",
+        "page-header",
+        "main",
+        "detail-panel",
+        "footer"
+      ],
+      "properties": {
+        "project-switcher": { "$ref": "#/$defs/slotCapability" },
+        "brand": { "$ref": "#/$defs/slotCapability" },
+        "notifications": { "$ref": "#/$defs/slotCapability" },
+        "user-menu": { "$ref": "#/$defs/slotCapability" },
+        "overlay": { "$ref": "#/$defs/slotCapability" },
+        "primary-nav": { "$ref": "#/$defs/slotCapability" },
+        "topbar": { "$ref": "#/$defs/slotCapability" },
+        "tabs": { "$ref": "#/$defs/slotCapability" },
+        "page-header": { "$ref": "#/$defs/slotCapability" },
+        "main": { "$ref": "#/$defs/slotCapability" },
+        "detail-panel": { "$ref": "#/$defs/slotCapability" },
+        "footer": { "$ref": "#/$defs/slotCapability" }
+      }
+    },
+    "features": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rail-collapse",
+        "drawer",
+        "tabs",
+        "project-switcher",
+        "right-overlay",
+        "bottom-status",
+        "theme-toggle",
+        "dock-bar",
+        "flush-layout",
+        "keyboard-shortcuts",
+        "motion-reduce",
+        "settings-center"
+      ],
+      "properties": {
+        "rail-collapse": { "$ref": "#/$defs/featureCapability" },
+        "drawer": { "$ref": "#/$defs/featureCapability" },
+        "tabs": { "$ref": "#/$defs/featureCapability" },
+        "project-switcher": { "$ref": "#/$defs/featureCapability" },
+        "right-overlay": { "$ref": "#/$defs/featureCapability" },
+        "bottom-status": { "$ref": "#/$defs/featureCapability" },
+        "theme-toggle": { "$ref": "#/$defs/featureCapability" },
+        "dock-bar": { "$ref": "#/$defs/featureCapability" },
+        "flush-layout": { "$ref": "#/$defs/featureCapability" },
+        "keyboard-shortcuts": { "$ref": "#/$defs/featureCapability" },
+        "motion-reduce": { "$ref": "#/$defs/featureCapability" },
+        "settings-center": { "$ref": "#/$defs/featureCapability" }
+      }
+    }
+  },
+  "$defs": {
+    "placement": {
+      "type": "object",
+      "required": [
+        "region",
+        "presentation"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "region": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "description": "布局声明的物理区域 id，不是语义槽位名。"
+        },
+        "presentation": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "description": "该区域承接此槽位的呈现形态（如 side-panel / menubar / drawer-list）。"
+        },
+        "order": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "同一物理区域内多个槽位的排序。"
+        }
+      }
+    },
+    "binding": {
+      "type": "object",
+      "required": [
+        "default"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "default": { "$ref": "#/$defs/placement" },
+        "desktop": { "$ref": "#/$defs/placement" },
+        "tablet": { "$ref": "#/$defs/placement" },
+        "mobile": { "$ref": "#/$defs/placement" }
+      }
+    },
+    "degradation": {
+      "type": "object",
+      "required": [
+        "target",
+        "mode"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "target": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "description": "槽位降级时必须是另一个标准槽位；壳能力降级时可以是标准槽位或另一壳能力。"
+        },
+        "mode": {
+          "enum": [
+            "inline",
+            "replace"
+          ]
+        }
+      }
+    },
+    "slotCapability": {
+      "type": "object",
+      "required": [
+        "state"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "state": {
+          "enum": [
+            "provided",
+            "degraded",
+            "unsupported"
+          ]
+        },
+        "degradation": { "$ref": "#/$defs/degradation" },
+        "binding": { "$ref": "#/$defs/binding" }
+      }
+    },
+    "featureCapability": {
+      "type": "object",
+      "required": [
+        "state"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "state": {
+          "enum": [
+            "provided",
+            "degraded",
+            "unsupported"
+          ]
+        },
+        "degradation": { "$ref": "#/$defs/degradation" }
+      }
+    }
+  }
+}

@@ -35,6 +35,8 @@ export interface ShowcaseStoryView {
   id: string;
   title: string;
   description?: string;
+  /** 故事通过 props.slots 声明的固定语义槽位；供资产中心按槽位树归类。 */
+  slots: readonly string[];
   ends: readonly ShowcaseEndView[];
   defaultEnd: AssetPreviewEnd;
   themes: readonly AssetPreviewTheme[];
@@ -148,10 +150,14 @@ export function showcaseCatalogViews(frontendDir: string = DEFAULT_FRONTEND_DIR)
       for (const theme of themes) {
         for (const end of ends) previewUrls[theme][end.id] = assetPreviewUrl(catalog.asset, story.id, { theme, end: end.id });
       }
+      const declaredSlots = story.props && Array.isArray(story.props.slots)
+        ? [...new Set(story.props.slots.filter((slot): slot is string => typeof slot === 'string'))]
+        : [];
       return {
         id: story.id,
         title: story.title,
         ...(story.description === undefined ? {} : { description: story.description }),
+        slots: declaredSlots,
         ends,
         defaultEnd,
         themes,

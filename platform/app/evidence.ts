@@ -392,6 +392,9 @@ async function main(): Promise<void> {
         root: Boolean(document.querySelector('[data-aw-root]')),
         categories: Array.from(document.querySelectorAll<HTMLElement>('[data-aw-category]')).map((el) => el.dataset.awCategory),
         storyBtns: document.querySelectorAll('.aw-story-btn').length,
+        storyKeys: Array.from(new Set(Array.from(document.querySelectorAll<HTMLElement>('.aw-story-btn')).map((btn) => String(btn.dataset.awAsset) + '::' + String(btn.dataset.awStory)))),
+        slotGroups: Array.from(document.querySelectorAll<HTMLElement>('[data-aw-slot-group]')).map((el) => el.dataset.awSlotGroup),
+        slots: Array.from(document.querySelectorAll<HTMLElement>('[data-aw-slot]')).map((el) => el.dataset.awSlot),
         frames: frames.length,
         frameSrcs: frames.map((frame) => frame.getAttribute('src')),
         blankLinks: document.querySelectorAll('a[target="_blank"]').length,
@@ -399,10 +402,12 @@ async function main(): Promise<void> {
       };
     });
     check(
-      '资产体验中心为应用内工作台：六层分类、3 个故事、默认三端并排、无新标签跳转',
+      '资产体验中心为应用内工作台：六层分类、应用外壳槽位分组下挂 3 个故事、默认三端并排、无新标签跳转',
       workbench.root
         && workbench.categories.join(',') === 'app-shell,page-template,block,component,theme,contract'
-        && workbench.storyBtns === 3
+        && workbench.storyKeys.length === 3
+        && workbench.slotGroups.join(',') === 'global,navigation,content'
+        && workbench.slots.length === 12
         && workbench.frames === 3
         && workbench.frameSrcs.every((src) => typeof src === 'string' && src.startsWith('/assets/preview/console?story=overview&theme=light&end='))
         && ['desktop', 'tablet', 'mobile'].every((end) => workbench.frameSrcs.some((src) => typeof src === 'string' && src.endsWith('end=' + end)))
@@ -429,6 +434,7 @@ async function main(): Promise<void> {
       overflow: document.documentElement.scrollWidth - window.innerWidth,
     })) : null;
     check('并排手机端按 390 视口独立渲染并进入抽屉布局', mobileOverviewState !== null && mobileOverviewState.shell === 1 && mobileOverviewState.inDrawer && mobileOverviewState.width === 390 && mobileOverviewState.overflow <= 1, JSON.stringify(mobileOverviewState));
+    await desktop.page.waitForTimeout(900);
     await shot(desktop.page, 'assets-workbench-multi-1440x900.png');
 
     const tabCountBeforeTheme = await desktop.page.locator('.kw-tab').count();

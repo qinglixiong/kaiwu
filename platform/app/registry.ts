@@ -13,6 +13,9 @@ import { studioModule } from '../modules/studio/index.ts';
 import { workspaceModule } from '../modules/workspace/index.ts';
 import { projectsModule } from '../modules/projects/index.ts';
 import { assetsModule } from '../modules/assets/index.ts';
+import { SHELL_SLOT_IDS } from '../public/contracts/shell-slots/src/index.ts';
+import { buildShellProfile } from './shell.ts';
+import type { ShellProjectProfile } from '../public/contracts/shell-slots/src/index.ts';
 import type { AppContext, KaiwuModule, ModulePageResult } from './types.ts';
 
 /** Kaiwu 自己的业务模块清单（第三层）；顺序由各模块 navItem.order 决定，不在页面里拼装。 */
@@ -27,8 +30,12 @@ export const KAIWU_MODULES: readonly KaiwuModule[] = Object.freeze([
 let cachedRegistry: NavRegistry | undefined;
 
 export function appRegistry(): NavRegistry {
-  cachedRegistry ??= createNavRegistry(KAIWU_MODULES.map((mod) => mod.registration));
+  cachedRegistry ??= createNavRegistry(KAIWU_MODULES.map((mod) => mod.registration), { knownSlots: SHELL_SLOT_IDS });
   return cachedRegistry;
+}
+
+export function appShellProfile(): ShellProjectProfile {
+  return buildShellProfile(KAIWU_MODULES, 'console');
 }
 
 export function appFilterContext(ctx: AppContext): NavFilterContext {
