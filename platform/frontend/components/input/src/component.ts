@@ -62,6 +62,9 @@ const PROPS: readonly string[] = [
 const TYPES: readonly InputType[] = Object.freeze(['text', 'email', 'password', 'search', 'number', 'tel', 'url', 'date']);
 const SIZES: readonly InputSize[] = Object.freeze(['sm', 'md', 'lg']);
 
+let instanceCount = 0;
+function nextInstanceId(): number { instanceCount += 1; return instanceCount; }
+
 export function Input(props: InputProps = {}, content?: string | number): VNode {
   assertProps('Input', props, PROPS, { allowDataAria: true });
   const dataAria = pickDataAriaProps(props, ['aria-label']);
@@ -78,7 +81,8 @@ export function Input(props: InputProps = {}, content?: string | number): VNode 
   if (props.error !== undefined && typeof props.error !== 'string') throw new TypeError('Input 属性 error 必须是字符串');
   if (props.label !== undefined && typeof props.label !== 'string') throw new TypeError('Input 属性 label 必须是字符串');
   const state = disabled ? 'disabled' : readonly ? 'readonly' : invalid ? 'invalid' : 'default';
-  const id = props.id;
+  // 有可读标签就必须建立 label→field 关联：没传 id 时生成一个，否则读屏念不出字段名。
+  const id = props.id ?? (props.label ? `input-${nextInstanceId()}` : undefined);
   const hintId = id && props.hint ? `${id}-hint` : undefined;
   const errorId = id && props.error ? `${id}-error` : undefined;
   const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined;
