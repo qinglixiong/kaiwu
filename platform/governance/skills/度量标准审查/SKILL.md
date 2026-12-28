@@ -1,7 +1,7 @@
 ---
 name: metric-and-gate-review
 description: Review whether a metric, quality gate, threshold, or CI check prevents a real failure at a justified cost.
-when: A gate is noisy, slow, redundant, bypassed, or disconnected from a product/security invariant.
+when: A metric, gate, threshold, or CI check is proposed for addition or change, or an existing one is noisy, slow, redundant, bypassed, or disconnected from a product/security invariant.
 ---
 
 # Metric and gate review
@@ -21,7 +21,7 @@ A gate is useful only when it detects a meaningful failure with acceptable false
 - Keep and ask about true invariants with high confidence; do not turn them into automatic gates or merge blockers without a new ADR and accident evidence.
 - Make heuristic thresholds advisory or scoped when they are imperfect proxies.
 - Remove duplicate, stale, or unowned checks.
-- Do not weaken tests to manufacture green CI.
+- Do not weaken tests to manufacture a green check.
 - Do not retain fixed product directory/depth/file-count checks or reintroduce retired verification layers; `npm run check` stays a manual diagnostic limited to secrets + typecheck.
 - Keep strict platform capability package checks where identity, public surface, provenance, version, and safe removal are real invariants.
 

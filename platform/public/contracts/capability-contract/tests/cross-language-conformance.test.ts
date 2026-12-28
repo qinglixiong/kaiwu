@@ -19,7 +19,7 @@ const PYTHON_SCRIPT = path.join(EXAMPLE_DIR, 'py/slugify.py');
  * Python 只是这一个可选跨语言样例的验证工具：
  * - 任何 Kaiwu 核心模块都不导入它，TypeScript 构建/发布也不依赖它；
  * - 本地没有 python3 时允许跳过（只给出 diagnostic）；
- * - CI 用 KAIWU_REQUIRE_PYTHON=1 强制实跑，缺失即失败。
+ * - 需要强制实跑时显式设置 KAIWU_REQUIRE_PYTHON=1，缺失即失败。
  */
 const REQUIRE_PYTHON = process.env.KAIWU_REQUIRE_PYTHON === '1';
 
@@ -71,7 +71,7 @@ test('跨语言样例：TypeScript 实现对共享 suite 全部向量一致', ()
 
 test('跨语言样例：Python 实现与 TypeScript 实现对同一 suite 输出完全一致', async (t) => {
   if (!PYTHON.available) {
-    const message = 'python3 不可用：跳过 Python 侧一致性断言（本地允许跳过，CI 使用 KAIWU_REQUIRE_PYTHON=1 强制实跑）。';
+    const message = 'python3 不可用：跳过 Python 侧一致性断言（允许跳过；需要强制实跑时设置 KAIWU_REQUIRE_PYTHON=1）。';
     if (REQUIRE_PYTHON) assert.fail(message);
     t.diagnostic(message);
     return;

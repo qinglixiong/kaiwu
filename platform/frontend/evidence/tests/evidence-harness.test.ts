@@ -65,7 +65,7 @@ test('基线只登记真实存在的资产与断言，且写明原因', async ()
 
 test('执行器会真正执行断言、失败非 0 退出，且不静默跳过', () => {
   const runner = fs.readFileSync(path.join(EVIDENCE, 'run.ts'), 'utf8');
-  assert.ok(runner.includes('--require'), 'CI 必须能用 --require 强制要求浏览器實跑');
+  assert.ok(runner.includes('--require'), '手动诊断必须能用 --require 强制要求浏览器實跑');
   assert.ok(runner.includes('wcag2a') && runner.includes('wcag2aa'), '无障碍断言必须包含 WCAG 2.2 AA 相关标签');
   assert.ok(runner.includes('new AxeBuilder'), '必须真实调用 axe-core');
   assert.ok(/if \(failed\.length\) return 1;/.test(runner) && /return 0;/.test(runner), '有资产失败时必须返回非 0');

@@ -13,7 +13,7 @@
  * 用法：
  *   node platform/tools/check-secrets.ts                # 递归扫描整个仓库
  *   node platform/tools/check-secrets.ts --staged       # 只扫本次暂存入库的文本文件（pre-commit 用）
- *   node platform/tools/check-secrets.ts --root <dir>   # 指定扫描根（仅供测试与独立扫描，CI 不传此参数）
+ *   node platform/tools/check-secrets.ts --root <dir>   # 指定扫描根（仅供测试与独立扫描，默认不传此参数）
  */
 import fs from 'node:fs';
 import path from 'node:path';

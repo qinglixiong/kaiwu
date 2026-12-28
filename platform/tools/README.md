@@ -1,6 +1,6 @@
 # Kaiwu 平台工程工具
 
-> 本文是平台工具的入口导航，不是第二份命令规范。具体参数和行为以各工具的 `--help`、源码、测试和 CI 为准。
+> 本文是平台工具的入口导航，不是第二份命令规范。具体参数和行为以各工具的 `--help`、源码、测试与手动诊断输出为准。
 
 ## 工具边界
 
@@ -20,16 +20,16 @@
 | 能力目录投影 | `asset-catalog.ts` | 从 `资产版本清单.json` 和能力包元数据生成 `能力资产目录.json`；投影不可手工编辑 |
 | 组合诊断（手动） | `check-all.ts` | 手动诊断工具，不是门禁：固定只跑「密钥不入库 + 类型检查」两项（秒级）；旧 `--fast/--full/--files/--project/--scope` 参数忽略；其余检查按需显式调用 |
 | 文档检查 | `check-docs.ts` | 只查入口文档存在与 Markdown 相对链接；不限制新增文档、不做文件白名单、ADR 编号或权威登记表校验 |
-| 主题权威检索 | `control-plane.ts` | 按任务文本只读匹配主题 owner；不再作为文档门禁的依赖 |
+| 主题权威检索 | `control-plane.ts` | 按任务文本只读匹配主题 owner；不再作为文档强制校验的依赖 |
 | 项目检查 | `check-projects.ts` | 对指定或全体已登记独立项目执行项目级检查 |
 | 资产一致性 | `check-gate.ts`、`check-capabilities.ts` | 检查资产目录、登记、来源、版本、契约面与可退出性 |
 | 类型检查 | `typecheck.ts` | 对第一方 TypeScript 源码执行显式静态类型检查 |
 | 源码库存 | `audit-source-inventory.ts` | 只读统计源码和迁移库存 |
 | 项目巡检（只读） | `project-inspect.ts` | 读取 `kaiwu.project.json`、分析 Manifest 并解析 Location；不执行声明命令、不写文件 |
-| 状态快照 | `ops-snapshot.ts` | 本地数据目录快照、校验恢复与回滚点；不替代实时 Git 与 CI 状态 |
+| 状态快照 | `ops-snapshot.ts` | 本地数据目录快照、校验恢复与回滚点；不替代实时 Git 与 PR 状态 |
 | 执行证据校验 | `evidence-check.ts` | 只读校验 `kaiwu.execution-evidence/1` 与 `kaiwu.authorization-record/1` 记录 |
 | 项目上下文 | `project-context.ts` | 只读校验并摘要产品的 `project-context.json` |
-| 门禁辅助 | `branch-guard.ts` | PR 分支基线、合并试算与认领冲突检查（按需显式调用） |
+| 分支检查（手动） | `branch-guard.ts` | PR 分支基线、合并试算与认领冲突检查（按需显式调用） |
 | 工作区残留清理 | `cleanup-workspaces.ts` | 只读盘点当前用户的 Kaiwu 缓存工作区与系统临时目录残留；显式 `--apply` / `--apply-all` 才删除，根目录固定，不扫桌面或仓库 |
 
 ## 常用命令
