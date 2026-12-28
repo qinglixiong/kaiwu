@@ -470,93 +470,47 @@
    只取色值，不复制其组件实现。
    ============================================================ */
 :root {
-  --kw-p-color-brand-bg-base: #ffffff;
-  --kw-p-color-brand-bg-layout: #fdfdfd;
-  --kw-p-color-brand-bg-elevated: #f9f9f9;
-  --kw-p-color-brand-fill-tertiary: #f6f6f6;
-  --kw-p-color-brand-fill-secondary: #efefef;
-  --kw-p-color-brand-bubble: #f2f4f2;
-  --kw-p-color-brand-border-tertiary: #e6e6e6;
-  --kw-p-color-brand-border-secondary: #dddddd;
-  --kw-p-color-brand-text: #141414;
-  --kw-p-color-brand-text-secondary: #636261;
   /* tertiary 从 #75746f 加深到 #706f6a：对 bg-base 4.82:1，满足 WCAG AA 正文 4.5。 */
-  --kw-p-color-brand-text-tertiary: #706f6a;
-  --kw-p-color-brand-text-quaternary: #aaa9a8;
-  --kw-p-color-brand-primary: #4b6f5a;
-  --kw-p-color-brand-primary-hover: #3f5d4c;
-  --kw-p-color-brand-warning: #efb041;
   /* 软底上用的警示文字色：amber-500 作正文对比度不足 */
-  --kw-p-color-brand-warning-ink: #8a5a00;
-  --kw-p-color-brand-warning-hover: #d99a2c;
-  --kw-p-color-brand-pink-bg: #f5e4f2;
-  --kw-p-color-brand-pink: #da5597;
-  --kw-p-color-brand-success: #2e7d4f;
-  --kw-p-color-brand-danger: #c9363e;
-  --kw-p-color-brand-shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 10%), 0 1px 2px -1px rgb(0 0 0 / 10%);
-  --kw-p-color-brand-shadow-md: 0 4px 6px -1px rgb(0 0 0 / 10%), 0 2px 4px -2px rgb(0 0 0 / 10%);
 }
 
 [data-theme='cockpit-dark'] {
   --kw-s-color-highlight-soft: var(--kw-p-color-yellow-400);
   --kw-s-color-highlight-ink: var(--kw-p-color-yellow-950);
-  --kw-p-color-brand-bg-base: #0e0e0e;
-  --kw-p-color-brand-bg-layout: #111110;
-  --kw-p-color-brand-bg-elevated: #22221f;
-  --kw-p-color-brand-fill-tertiary: #22221f;
-  --kw-p-color-brand-fill-secondary: #292926;
-  --kw-p-color-brand-bubble: #14261c;
-  --kw-p-color-brand-border-tertiary: #292926;
-  --kw-p-color-brand-border-secondary: #31312d;
-  --kw-p-color-brand-text: #eeeeeb;
-  --kw-p-color-brand-text-secondary: #b4b4ac;
   /* tertiary 从 #7b7b74 提亮到 #8b8b84：对三个暗底均 ≥4.78:1，满足 WCAG AA 正文。 */
-  --kw-p-color-brand-text-tertiary: #8b8b84;
-  --kw-p-color-brand-text-quaternary: #585853;
-  --kw-p-color-brand-primary: #5cb870;
-  --kw-p-color-brand-primary-hover: #3f9a64;
-  --kw-p-color-brand-warning: #faad14;
-  --kw-p-color-brand-warning-ink: #faad14;
-  --kw-p-color-brand-warning-hover: #d9910f;
-  --kw-p-color-brand-pink-bg: #3a1d2c;
-  --kw-p-color-brand-pink: #f472b6;
-  --kw-p-color-brand-success: #73cd94;
-  --kw-p-color-brand-danger: #ff6b70;
-  --kw-p-color-brand-shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 40%), 0 1px 2px -1px rgb(0 0 0 / 40%);
-  --kw-p-color-brand-shadow-md: 0 4px 6px -1px rgb(0 0 0 / 48%), 0 2px 4px -2px rgb(0 0 0 / 48%);
 }
 
 /* 别名层改指 Qoder：主色、文字四级、边线三级。外壳表面仍用 --kw-surface-*（几何不变） */
 :root {
-  --kw-s-color-brand-fill: var(--kw-p-color-brand-primary);
-  --kw-s-color-brand-hover: var(--kw-p-color-brand-primary-hover);
-  --kw-s-color-brand-active: var(--kw-p-color-brand-primary-hover);
-  --kw-s-color-label-brand: var(--kw-p-color-brand-primary);
-  --kw-s-color-border-focus: var(--kw-p-color-brand-primary);
-  --kw-s-color-border-brand: var(--kw-p-color-brand-primary);
+  --kw-s-color-brand-fill: #4b6f5a;
+  --kw-s-color-brand-hover: #3f5d4c;
+  --kw-s-color-brand-active: #3f5d4c;
+  --kw-s-color-label-brand: #4b6f5a;
+  --kw-s-color-border-focus: #4b6f5a;
+  --kw-s-color-border-brand: #4b6f5a;
 
-  --kw-s-color-label-primary: var(--kw-p-color-brand-text);
-  --kw-s-color-label-secondary: var(--kw-p-color-brand-text-secondary);
-  --kw-s-color-label-tertiary: var(--kw-p-color-brand-text-tertiary);
-  --kw-s-color-label-disabled: var(--kw-p-color-brand-text-quaternary);
-  --kw-s-color-label-caption: var(--kw-p-color-brand-text-tertiary);
+  --kw-s-color-label-primary: #141414;
+  --kw-s-color-label-secondary: #636261;
+  --kw-s-color-label-tertiary: #706f6a;
+  --kw-s-color-label-disabled: #aaa9a8;
+  --kw-s-color-label-caption: #706f6a;
 
-  --kw-s-color-border-l1: var(--kw-p-color-brand-border-tertiary);
-  --kw-s-color-border-l2: var(--kw-p-color-brand-border-secondary);
-  --kw-s-color-border-l3: var(--kw-p-color-brand-text-quaternary);
+  --kw-s-color-border-l1: #e6e6e6;
+  --kw-s-color-border-l2: #dddddd;
+  --kw-s-color-border-l3: #aaa9a8;
 
-  --kw-s-color-bg-sunken: var(--kw-p-color-brand-fill-tertiary);
-  --kw-s-color-bg-hover: var(--kw-p-color-brand-fill-tertiary);
-  --kw-s-color-bg-active: var(--kw-p-color-brand-fill-secondary);
-  --kw-s-color-bg-selected: var(--kw-p-color-brand-bubble);
-  --kw-s-color-input-fill: var(--kw-p-color-brand-bg-base);
-  --kw-s-color-selector-fill: var(--kw-p-color-brand-fill-tertiary);
-  --kw-s-color-send-fill: var(--kw-p-color-brand-primary);
-  --kw-s-color-send-hover: var(--kw-p-color-brand-primary-hover);
-  --kw-s-color-state-warning: var(--kw-p-color-brand-warning-ink);
-  --kw-s-color-state-warning-ink: var(--kw-p-color-brand-warning-ink);
-  --kw-s-color-state-success: var(--kw-p-color-brand-success);
-  --kw-s-color-state-danger: var(--kw-p-color-brand-danger);
+  --kw-s-color-bg-sunken: #f6f6f6;
+  --kw-s-color-bg-hover: #f6f6f6;
+  --kw-s-color-bg-active: #efefef;
+  --kw-s-color-bg-selected: #f2f4f2;
+  --kw-s-color-input-fill: #ffffff;
+  --kw-s-color-selector-fill: #f6f6f6;
+  --kw-s-color-send-fill: #4b6f5a;
+  --kw-s-color-send-hover: #3f5d4c;
+  --kw-s-color-state-warning: #8a5a00;
+  --kw-s-color-state-warning-ink: #8a5a00;
+  --kw-s-color-state-success: #2e7d4f;
+  --kw-s-color-state-danger: #c9363e;
   --kw-s-color-highlight-soft: var(--kw-p-color-yellow-400);
   --kw-s-color-highlight-ink: var(--kw-p-color-yellow-950);
 }
@@ -570,4 +524,35 @@
   /* 拖拽命中与可见线 */
   /* 标签关闭钮 */
   /* 手机底部抽屉 */
+}
+
+/* 暗色下的角色取值：原先靠暗色块改写原始色板得到，现直接落在语义层。
+   置于文件末尾，保证在等优先级的 :root 之后生效，与改动前的解析结果一致。 */
+[data-theme='cockpit-dark'] {
+  --kw-s-color-input-fill: #0e0e0e;
+  --kw-s-color-bg-sunken: #22221f;
+  --kw-s-color-bg-hover: #22221f;
+  --kw-s-color-selector-fill: #22221f;
+  --kw-s-color-bg-active: #292926;
+  --kw-s-color-bg-selected: #14261c;
+  --kw-s-color-border-l1: #292926;
+  --kw-s-color-border-l2: #31312d;
+  --kw-s-color-label-primary: #eeeeeb;
+  --kw-s-color-label-secondary: #b4b4ac;
+  --kw-s-color-label-tertiary: #8b8b84;
+  --kw-s-color-label-caption: #8b8b84;
+  --kw-s-color-label-disabled: #585853;
+  --kw-s-color-border-l3: #585853;
+  --kw-s-color-brand-fill: #5cb870;
+  --kw-s-color-label-brand: #5cb870;
+  --kw-s-color-border-focus: #5cb870;
+  --kw-s-color-border-brand: #5cb870;
+  --kw-s-color-send-fill: #5cb870;
+  --kw-s-color-brand-hover: #3f9a64;
+  --kw-s-color-brand-active: #3f9a64;
+  --kw-s-color-send-hover: #3f9a64;
+  --kw-s-color-state-warning: #faad14;
+  --kw-s-color-state-warning-ink: #faad14;
+  --kw-s-color-state-success: #73cd94;
+  --kw-s-color-state-danger: #ff6b70;
 }
