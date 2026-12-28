@@ -100,8 +100,8 @@
     },
     {
       "asset": "console",
-      "version": "0.7.0",
-      "semver": "0.7.0",
+      "version": "0.8.0",
+      "semver": "0.8.0",
       "date": "2026-12-29",
       "source": "platform/frontend/layouts/console",
       "side": "frontend",
@@ -254,6 +254,16 @@
       "semver": "0.2.0",
       "date": "2026-12-29",
       "source": "platform/public/contracts/asset-preview",
+      "side": "public",
+      "contractSurface": true,
+      "removable": true
+    },
+    {
+      "asset": "shell-slots",
+      "version": "0.1.0",
+      "semver": "0.1.0",
+      "date": "2026-12-29",
+      "source": "platform/public/contracts/shell-slots",
       "side": "public",
       "contractSurface": true,
       "removable": true

@@ -32,12 +32,13 @@ node kaiwu.ts app [--workspace <工作区目录>] [--port 4319] [--host 127.0.0.
 |---|---|
 | `types.ts` | 上下文、模块、页面结果类型（模块契约） |
 | `context.ts` | 从真实本地数据装配上下文：工作区状态、项目、Studio 规划草稿、已建项目上下文、资产目录、模板、Bottom 状态输入 |
-| `registry.ts` | 模块注册（复用 `layouts/console` 的 `createNavRegistry`/`visibleNavItems`/`canAccessRoute`）与 Bottom 状态聚合（`deriveBottomStatus`） |
-| `render.ts` | 唯一 Shell 文档渲染（五区 + 当前页面 + 状态栏 + 客户端路由/标签/Overlay/主题/抽屉脚本） |
+| `registry.ts` | 模块注册（复用 `layouts/console` 的 `createNavRegistry`/`visibleNavItems`/`canAccessRoute`，由组合根注入 `shell-slots` 标准槽位词典）与 Bottom 状态聚合（`deriveBottomStatus`） |
+| `shell.ts` | 槽位组合根：读取布局 `appearance/capabilities.json`（`kaiwu.shell-slots/1`）、校验声明、从模块页面需求生成项目 Profile、对目标布局执行切布局预检，并解析区域/断点下的槽位绑定 |
+| `render.ts` | 唯一 Shell 文档渲染（五区 + 当前页面 + 状态栏 + 客户端路由/标签/Overlay/主题/抽屉脚本）；渲染前执行布局槽位声明校验与 Profile 预检，并按 `primary-nav` 的 `side` 绑定装配主导航 |
 | `dev-entry.ts` | 开发态入口（仅仓库内使用，不进发布包）：装配平台适配器后调用 `server.ts` 的 `runAppCli` |
 | `server.ts` | 本地 HTTP 服务与 `runAppCli`（开发态与发布包共用）：`/`、`/assets/{tokens,base,texture,shell-geometry,theme,surface,button,row,icon,shell}.css`、`/assets/preview/:assetId?story=&theme=&end=`（通用资产预览宿主，`end` 为 desktop/tablet/mobile）、`/api/context`、`/api/page?route=&...`、`/api/overlay?kind=&resourceId=`、`/api/health`、Studio 写入 API（`/api/studio/drafts`、`/api/studio/drafts/<name>/plan`、`/api/studio/drafts/<name>/approve`、`/api/studio/drafts/<name>/create`） |
 | `assets.ts` | 统一资产样式路由表（`ASSET_STYLESHEETS` / `ASSET_ROUTES`），供渲染与 HTTP 服务共用 |
-| `showcase/index.ts` | 通用资产体验中心：按 `manifest.preview` 发现 stories、校验预览描述（多端 `ends` 与六层 `category`），汇总应用内工作台视图，按资产 id 调用平台渲染适配器 |
+| `showcase/index.ts` | 通用资产体验中心：按 `manifest.preview` 发现 stories、校验预览描述（多端 `ends`、六层 `category`、故事 `props.slots`），汇总应用内工作台视图，按资产 id 调用平台渲染适配器 |
 | `showcase/console.ts` | Console 布局的平台预览渲染适配器：装配演示模型、图标 sprite、资产样式栈与主题交互，按 `end` 输出对应端独立 HTML（手机抽屉故事默认展开） |
 | `html.ts` | HTML 转义与通用片段 |
 
@@ -49,7 +50,7 @@ node kaiwu.ts app [--workspace <工作区目录>] [--port 4319] [--host 127.0.0.
 | studio 创建应用 | `studio.start` | 需求 → 技术规划草稿（产品范围、模块/目录、验证、分步推演）→ 用户显式批准产品决策 → 按规划创建独立项目（复用 `platform/studio` 内核） | — |
 | workspace 工作空间 | `workspace.overview` | 工作区标识、成员表、诊断 | — |
 | projects 我的项目 | `projects.list` | 项目列表（真实数据） | `inspector`：项目详情 |
-| assets 资产中心 | `assets.catalog` | 资产体验中心：按 `manifest.preview.stories` 实时渲染隔离 iframe 平行画廊（整页/浅色/深色入口）+ 能力资产目录 | — |
+| assets 资产中心 | `assets.catalog` | 资产体验中心应用内工作台：左侧六层分类（应用外壳内按固定语义槽位分组下挂资产/故事）、顶部端与主题工具条、中间多端隔离 iframe 原位预览 + 能力资产目录 | — |
 
 ## 当前边界（未完成项）
 

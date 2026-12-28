@@ -2,6 +2,7 @@
 import { badge, emptyState, esc, pageHead } from '../../app/html.ts';
 import type { ShowcaseCatalogView, ShowcaseEndView, ShowcaseStoryView } from '../../app/showcase/index.ts';
 import type { AssetPreviewEnd, AssetPreviewTheme } from '../../public/contracts/asset-preview/src/index.ts';
+import { SHELL_GROUP_DEFINITIONS, SHELL_SLOT_DEFINITIONS } from '../../public/contracts/shell-slots/src/index.ts';
 import type { AppContext, KaiwuModule, ModulePageResult } from '../../app/types.ts';
 
 type CategoryId = 'app-shell' | 'page-template' | 'block' | 'component' | 'theme' | 'contract';
@@ -78,31 +79,69 @@ function renderThemeButtons(story: ShowcaseStoryView, theme: AssetPreviewTheme):
   return story.themes.map((item) => `<button type="button" class="aw-seg-btn" data-aw-theme="${esc(item)}" aria-pressed="${theme === item}">${item === 'light' ? '浅色' : '深色'}</button>`).join('');
 }
 
+function renderStoryButton(catalog: ShowcaseCatalogView, story: ShowcaseStoryView, selection: Selection): string {
+  const active = catalog.asset === selection.catalog.asset && story.id === selection.story.id;
+  return `<button type="button" class="aw-story-btn${active ? ' is-active' : ''}" data-aw-asset="${esc(catalog.asset)}" data-aw-story="${esc(story.id)}" aria-current="${active ? 'true' : 'false'}">
+    <span class="aw-story-name">${esc(story.title)}</span>
+    <span class="aw-story-meta">${story.ends.map((end) => end.label).join(' · ')}</span>
+  </button>`;
+}
+
+function renderAssetStories(catalog: ShowcaseCatalogView, stories: readonly ShowcaseStoryView[], selection: Selection): string {
+  return `<div class="aw-asset">
+    <div class="aw-asset-head"><strong>${esc(catalog.title)}</strong><span class="aw-version">v${esc(catalog.version)}</span></div>
+    ${stories.map((story) => renderStoryButton(catalog, story, selection)).join('')}
+  </div>`;
+}
+
+/** 应用外壳内按固定语义槽位分组下挂资产/故事：六层为一级，global/navigation/content 为二级分组，槽位为二级节点，故事为第三级。 */
+function renderSlotTree(catalogs: readonly ShowcaseCatalogView[], selection: Selection): string {
+  const claimed = new Set<string>();
+  const groups = SHELL_GROUP_DEFINITIONS.map((group) => {
+    const slots = SHELL_SLOT_DEFINITIONS.filter((definition) => definition.group === group.id).map((definition) => {
+      const blocks: string[] = [];
+      let count = 0;
+      for (const catalog of catalogs) {
+        const stories = catalog.stories.filter((story) => story.slots.includes(definition.id));
+        if (stories.length === 0) continue;
+        count += stories.length;
+        for (const story of stories) claimed.add(`${catalog.asset}::${story.id}`);
+        blocks.push(renderAssetStories(catalog, stories, selection));
+      }
+      return `<div class="aw-slot" data-aw-slot="${esc(definition.id)}">
+        <div class="aw-slot-head"><span class="aw-slot-label">${esc(definition.label)}</span><code class="aw-slot-id">${esc(definition.id)}</code><span class="aw-count">${count}</span></div>
+        ${blocks.length > 0 ? blocks.join('') : '<p class="aw-cat-empty">该槽位暂无预览资产</p>'}
+      </div>`;
+    }).join('');
+    return `<div class="aw-slot-group" data-aw-slot-group="${esc(group.id)}">
+      <div class="aw-slot-group-head"><h4 class="aw-group-title">${esc(group.label)}</h4><span class="aw-group-hint">${esc(group.description)}</span></div>
+      ${slots}
+    </div>`;
+  }).join('');
+  const unclaimed = catalogs.map((catalog) => {
+    const stories = catalog.stories.filter((story) => !claimed.has(`${catalog.asset}::${story.id}`));
+    return stories.length > 0 ? renderAssetStories(catalog, stories, selection) : '';
+  }).filter(Boolean);
+  const unclaimedBlock = unclaimed.length > 0
+    ? `<div class="aw-slot-group" data-aw-slot-group="other"><div class="aw-slot-group-head"><h4 class="aw-group-title">未声明槽位</h4></div>${unclaimed.join('')}</div>`
+    : '';
+  return groups + unclaimedBlock;
+}
+
 function renderSideTree(ctx: AppContext, selection: Selection): string {
   const categories = WORKBENCH_CATEGORIES.map((category) => {
     const catalogs = ctx.showcase.filter((item) => item.category === category.id);
     const count = catalogs.reduce((sum, item) => sum + item.stories.length, 0);
-    const body = catalogs.length === 0
-      ? `<p class="aw-cat-empty">${esc(category.hint)}（待建）</p>`
-      : catalogs.map((catalog) => {
-          const stories = catalog.stories.map((story) => {
-            const active = catalog.asset === selection.catalog.asset && story.id === selection.story.id;
-            return `<button type="button" class="aw-story-btn${active ? ' is-active' : ''}" data-aw-asset="${esc(catalog.asset)}" data-aw-story="${esc(story.id)}" aria-current="${active ? 'true' : 'false'}">
-              <span class="aw-story-name">${esc(story.title)}</span>
-              <span class="aw-story-meta">${story.ends.map((end) => end.label).join(' · ')}</span>
-            </button>`;
-          }).join('');
-          return `<div class="aw-asset">
-            <div class="aw-asset-head"><strong>${esc(catalog.title)}</strong><span class="aw-version">v${esc(catalog.version)}</span></div>
-            ${stories || '<p class="aw-cat-empty">暂无故事</p>'}
-          </div>`;
-        }).join('');
+    let body: string;
+    if (catalogs.length === 0) body = `<p class="aw-cat-empty">${esc(category.hint)}（待建）</p>`;
+    else if (category.id === 'app-shell') body = renderSlotTree(catalogs, selection);
+    else body = catalogs.map((catalog) => renderAssetStories(catalog, catalog.stories, selection)).join('');
     return `<section class="aw-cat" data-aw-category="${category.id}">
       <header class="aw-cat-head"><h3 class="aw-cat-title">${esc(category.title)}</h3><span class="aw-count">${count}</span></header>
       ${body}
     </section>`;
   }).join('');
-  return `<aside class="aw-side"><nav class="aw-tree" aria-label="资产分类与故事">${categories}</nav></aside>`;
+  return `<aside class="aw-side"><nav class="aw-tree" aria-label="资产分类、固定槽位与故事">${categories}</nav></aside>`;
 }
 
 function renderWorkbench(ctx: AppContext, params: Record<string, string>): string {
@@ -201,7 +240,7 @@ export const assetsModule: KaiwuModule = {
   registration: {
     id: 'assets',
     titleKey: 'nav.assets',
-    slots: ['rail', 'content'],
+    slots: ['primary-nav', 'main'],
     routes: [{ id: 'assets.catalog', path: '/assets', titleKey: 'page.assets', iconId: 'box', tab: 'single' }],
     navItems: [{ id: 'nav.assets', moduleId: 'assets', routeId: 'assets.catalog', labelKey: '资产中心', iconId: 'box', placement: 'rail', order: 50 }],
   },

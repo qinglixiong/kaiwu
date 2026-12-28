@@ -5,8 +5,6 @@
  */
 
 export type ShellMode = 'local' | 'hosted' | 'hybrid';
-export const SHELL_SLOTS = ['rail', 'rail-footer', 'topbar', 'tabstrip', 'content', 'bottom', 'overlay'] as const;
-export type ShellSlot = (typeof SHELL_SLOTS)[number];
 
 export interface RouteDef {
   id: string;
@@ -38,8 +36,13 @@ export interface ModuleRegistration {
   titleKey: string;
   routes: readonly RouteDef[];
   navItems: readonly NavItem[];
-  /** 模块声明自己贡献的 Shell 槽位；出现未知槽位时被隔离并给出诊断。 */
+  /** 模块声明自己贡献的语义槽位（如 primary-nav / main）；槽位词典由 shell-slots 契约提供，控制台资产不内置具体词典。 */
   slots?: readonly string[];
+}
+
+export interface NavRegistryOptions {
+  /** 由组合根注入的标准语义槽位词典；提供时未知槽位被隔离并给出诊断。 */
+  knownSlots?: readonly string[];
 }
 
 export interface NavDiagnostic {
@@ -60,12 +63,9 @@ export interface NavRegistry {
   diagnostics: readonly NavDiagnostic[];
 }
 
-function isKnownSlot(slot: string): slot is ShellSlot {
-  return (SHELL_SLOTS as readonly string[]).includes(slot);
-}
-
 /** 建立导航注册表：重复模块/路由/导航项、未知路由与非法槽位均隔离并记录诊断。 */
-export function createNavRegistry(modules: readonly ModuleRegistration[]): NavRegistry {
+export function createNavRegistry(modules: readonly ModuleRegistration[], options: NavRegistryOptions = {}): NavRegistry {
+  const knownSlots = options.knownSlots === undefined ? null : new Set(options.knownSlots);
   const diagnostics: NavDiagnostic[] = [];
   const acceptedModules: ModuleRegistration[] = [];
   const moduleIds = new Set<string>();
@@ -80,7 +80,7 @@ export function createNavRegistry(modules: readonly ModuleRegistration[]): NavRe
     }
     moduleIds.add(mod.id);
     for (const slot of mod.slots ?? []) {
-      if (!isKnownSlot(slot)) {
+      if (knownSlots !== null && !knownSlots.has(slot)) {
         diagnostics.push({ code: 'invalid-slot', moduleId: mod.id, itemId: slot, message: `模块 ${mod.id} 声明了未知 Shell 槽位：${slot}` });
       }
     }

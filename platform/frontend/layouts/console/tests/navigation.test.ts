@@ -11,14 +11,14 @@ registerHooks({
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { createNavRegistry, visibleNavItems, canAccessRoute, canSwitchContext, SHELL_SLOTS } from '../src/navigation.ts';
+import { createNavRegistry, visibleNavItems, canAccessRoute, canSwitchContext } from '../src/navigation.ts';
 import type { ModuleRegistration } from '../src/navigation.ts';
 
 const modules: ModuleRegistration[] = [
   {
     id: 'workbench',
     titleKey: 'nav.workbench',
-    slots: ['rail', 'content'],
+    slots: ['primary-nav', 'main'],
     routes: [{ id: 'workbench.home', path: '/', titleKey: 'page.home', tab: 'single' }],
     navItems: [{ id: 'nav.workbench', moduleId: 'workbench', routeId: 'workbench.home', labelKey: 'nav.workbench', iconId: 'home', placement: 'rail', order: 10 }],
   },
@@ -37,8 +37,11 @@ const modules: ModuleRegistration[] = [
 ];
 
 describe('SHELL-03 模块注册与导航/上下文契约', () => {
-  it('五区 + 覆盖槽位是唯一合法槽位集合', () => {
-    assert.deepEqual([...SHELL_SLOTS], ['rail', 'rail-footer', 'topbar', 'tabstrip', 'content', 'bottom', 'overlay']);
+  it('模块槽位词典由组合根注入校验，Console 资产不内置物理槽位白名单', () => {
+    const reg = createNavRegistry(modules, { knownSlots: ['primary-nav', 'main'] });
+    assert.equal(reg.diagnostics.length, 0);
+    const unrestricted = createNavRegistry(modules);
+    assert.equal(unrestricted.diagnostics.length, 0);
   });
 
   it('导航按注册表顺序输出，rail 与 rail-footer 分离', () => {
@@ -78,12 +81,12 @@ describe('SHELL-03 模块注册与导航/上下文契约', () => {
     const reg = createNavRegistry([
       ...modules,
       { id: 'workbench', titleKey: 'dup', routes: [], navItems: [] },
-      { id: 'bad', titleKey: 'bad', slots: ['sidebar', 'content'], routes: [{ id: 'workbench.home', path: '/x', titleKey: 'x' }], navItems: [
+      { id: 'bad', titleKey: 'bad', slots: ['sidebar', 'main'], routes: [{ id: 'workbench.home', path: '/x', titleKey: 'x' }], navItems: [
         { id: 'nav.workbench', moduleId: 'bad', routeId: 'workbench.home', labelKey: 'x', iconId: 'x', placement: 'rail', order: 1 },
         { id: 'nav.bad', moduleId: 'bad', routeId: 'missing.route', labelKey: 'x', iconId: 'x', placement: 'rail', order: 1 },
       ] },
       { id: 'bad-order', titleKey: 'bad-order', routes: [{ id: 'bad.order.route', path: '/o', titleKey: 'o' }], navItems: [{ id: 'nav.bad-order', moduleId: 'bad-order', routeId: 'bad.order.route', labelKey: 'x', iconId: 'x', placement: 'rail', order: Number.NaN }] },
-    ]);
+    ], { knownSlots: ['primary-nav', 'main'] });
     const codes = reg.diagnostics.map((d) => d.code).sort();
     assert.deepEqual(codes, ['duplicate-module', 'duplicate-nav', 'duplicate-route', 'invalid-order', 'invalid-slot', 'unknown-route'].sort());
     assert.equal(reg.modules.some((m) => m.id === 'bad'), true);

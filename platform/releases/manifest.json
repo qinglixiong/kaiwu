@@ -2,7 +2,7 @@
   "schema": "kaiwu.release/1",
   "version": "0.1.2",
   "cliVersion": "0.1.2",
-  "generatedAt": "2026-12-28T18:06:01.144Z",
+  "generatedAt": "2026-12-28T18:34:37.497Z",
   "templatesSha256": "a4ef070f6761f4eb78686d1738b04bc6e2c28939b314a89cb71a4de78d4c4fd8",
   "assets": [
     {
@@ -37,8 +37,8 @@
     },
     {
       "asset": "console",
-      "version": "0.7.0",
-      "sha256": "79967a62f9b2a7e0a3fd54a942c9cb62e3a68e8e14ca992df4d8094e39482971"
+      "version": "0.8.0",
+      "sha256": "9850bff6c0b88f3e6e7278c7eff6bec6e3b9ad976562f8f65a57578a70cdabb4"
     },
     {
       "asset": "contract-helpers",
@@ -89,6 +89,11 @@
       "asset": "shared-types",
       "version": "0.2.0",
       "sha256": "cbdb4cae31c67cb5c7234c20155e14062524fde5155f5528da7d1eb6d7c1c87b"
+    },
+    {
+      "asset": "shell-slots",
+      "version": "0.1.0",
+      "sha256": "6aee4cbd0414bdd416669d7d29ae64f8f5ece98a9477b382145f6fa89705e1d9"
     },
     {
       "asset": "sqlite-store",
@@ -181,5 +186,5 @@
       "semanticDigest": "fee6cb16277516301231534b8260833de06bfa14fa26c741c52bd618edcef00f"
     }
   ],
-  "resourceDigest": "81fe44ef36de8c67dd43d9621c99f6db055a45aa9a26d0e9efa6a82cc1ca7ade"
+  "resourceDigest": "62d379da26f931b120298cdb527d54c0494b8911cc58061fc1688807607b77eb"
 }

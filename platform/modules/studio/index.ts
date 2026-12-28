@@ -161,7 +161,7 @@ export const studioModule: KaiwuModule = {
   registration: {
     id: 'studio',
     titleKey: 'nav.studio',
-    slots: ['rail', 'content'],
+    slots: ['primary-nav', 'main'],
     routes: [{ id: 'studio.start', path: '/studio', titleKey: 'page.studio', iconId: 'plus', tab: 'single' }],
     navItems: [{ id: 'nav.studio', moduleId: 'studio', routeId: 'studio.start', labelKey: '创建应用', iconId: 'plus', placement: 'rail', order: 20 }],
   },

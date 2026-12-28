@@ -54,7 +54,7 @@ export const projectsModule: KaiwuModule = {
   registration: {
     id: 'projects',
     titleKey: 'nav.projects',
-    slots: ['rail', 'content', 'overlay'],
+    slots: ['primary-nav', 'main', 'detail-panel'],
     routes: [{ id: 'projects.list', path: '/projects', titleKey: 'page.projects', iconId: 'folder', tab: 'multi' }],
     navItems: [{ id: 'nav.projects', moduleId: 'projects', routeId: 'projects.list', labelKey: '我的项目', iconId: 'folder', placement: 'rail', order: 40 }],
   },

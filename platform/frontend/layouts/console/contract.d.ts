@@ -1,7 +1,6 @@
 export type ShellRegion = 'rail' | 'topbar' | 'tabstrip' | 'content' | 'bottom';
 export type ShellOverlaySlot = 'right-overlay';
 export type ShellMode = 'local' | 'hosted' | 'hybrid';
-export type ShellSlot = 'rail' | 'rail-footer' | 'topbar' | 'tabstrip' | 'content' | 'bottom' | 'overlay';
 
 export interface ShellStateOptions {
   viewportWidth?: number; viewportHeight?: number; railCollapsed?: boolean;
@@ -46,14 +45,14 @@ export interface OverlayWidth { minWidth: number; maxWidth: number; width: numbe
 export declare function overlayWidthFor(kind: OverlayKind, viewportWidth: number, opts?: { drawer?: boolean; mode?: OverlayMode }): OverlayWidth;
 
 // ---- 模块注册与导航/上下文（SHELL-03）----
-export declare const SHELL_SLOTS: readonly ShellSlot[];
 export interface RouteDef { id: string; path: string; titleKey: string; iconId?: string; requiredPermission?: string; requiredCapability?: string; modes?: readonly ShellMode[]; tab?: 'multi' | 'single' | 'hidden'; closable?: boolean; }
 export interface NavItem { id: string; moduleId: string; routeId: string; labelKey: string; iconId: string; placement: 'rail' | 'rail-footer'; order: number; requiredPermission?: string; requiredCapability?: string; modes?: readonly ShellMode[]; }
 export interface ModuleRegistration { id: string; titleKey: string; routes: readonly RouteDef[]; navItems: readonly NavItem[]; slots?: readonly string[]; }
+export interface NavRegistryOptions { knownSlots?: readonly string[]; }
 export interface NavDiagnostic { code: 'duplicate-module' | 'duplicate-route' | 'duplicate-nav' | 'unknown-route' | 'invalid-slot' | 'invalid-order'; moduleId: string; itemId: string; message: string; }
 export interface RegisteredRoute extends RouteDef { moduleId: string; }
 export interface NavRegistry { modules: readonly ModuleRegistration[]; routes: ReadonlyMap<string, RegisteredRoute>; navItems: readonly NavItem[]; diagnostics: readonly NavDiagnostic[]; }
-export declare function createNavRegistry(modules: readonly ModuleRegistration[]): NavRegistry;
+export declare function createNavRegistry(modules: readonly ModuleRegistration[], options?: NavRegistryOptions): NavRegistry;
 export interface NavFilterContext { permissions: ReadonlySet<string> | readonly string[]; capabilities?: ReadonlySet<string> | readonly string[]; mode: ShellMode; }
 export declare function visibleNavItems(registry: NavRegistry, ctx: NavFilterContext, placement?: 'rail' | 'rail-footer'): NavItem[];
 export declare function canAccessRoute(registry: NavRegistry, routeId: string, ctx: NavFilterContext): boolean;

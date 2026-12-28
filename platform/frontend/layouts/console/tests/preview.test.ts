@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { SHELL_SLOT_IDS } from '../../../../public/contracts/shell-slots/src/index.ts';
 
 /** 资产预览说明：Console 以 stories 契约参与统一应用资产体验中心，不再维护静态示例 HTML。 */
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -41,6 +42,18 @@ describe('Console 资产预览故事', () => {
     }
     assert.ok(catalog.stories.some((story) => (story.ends ?? endKeys).includes('desktop')), '需要覆盖桌面端');
     assert.ok(catalog.stories.some((story) => (story.ends ?? endKeys).includes('mobile')), '需要覆盖手机端');
+  });
+
+  it('故事通过 props.slots 声明覆盖的固定语义槽位，供资产中心槽位树归类', () => {
+    const catalog = JSON.parse(fs.readFileSync(STORIES, 'utf8')) as { stories: Array<{ id: string; props?: { slots?: unknown } }> };
+    const known = new Set<string>(SHELL_SLOT_IDS);
+    for (const story of catalog.stories) {
+      const slots = story.props?.slots;
+      assert.ok(Array.isArray(slots) && slots.length > 0, `故事 ${story.id} 必须声明 props.slots`);
+      assert.equal(new Set(slots).size, slots.length, `故事 ${story.id} 的 props.slots 不得重复`);
+      for (const slot of slots) assert.ok(typeof slot === 'string' && known.has(slot), `故事 ${story.id} 引用了未知槽位 ${String(slot)}`);
+      assert.ok(slots.includes('primary-nav'), `故事 ${story.id} 应覆盖 primary-nav`);
+    }
   });
 
   it('不再保留静态示例页作为预览入口', () => {

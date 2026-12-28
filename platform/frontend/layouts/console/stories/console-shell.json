@@ -1,7 +1,7 @@
 {
   "schema": "kaiwu.asset-preview/1",
   "asset": "console",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "kind": "layout",
   "category": "app-shell",
   "title": "驾驶舱 Shell",
@@ -35,7 +35,19 @@
       ],
       "defaultTheme": "light",
       "props": {
-        "variant": "overview"
+        "variant": "overview",
+        "slots": [
+          "project-switcher",
+          "primary-nav",
+          "topbar",
+          "tabs",
+          "page-header",
+          "main",
+          "detail-panel",
+          "user-menu",
+          "footer",
+          "overlay"
+        ]
       }
     },
     {
@@ -53,7 +65,13 @@
       ],
       "defaultTheme": "light",
       "props": {
-        "variant": "states"
+        "variant": "states",
+        "slots": [
+          "project-switcher",
+          "primary-nav",
+          "topbar",
+          "user-menu"
+        ]
       }
     },
     {
@@ -70,7 +88,14 @@
       ],
       "defaultTheme": "light",
       "props": {
-        "variant": "mobile"
+        "variant": "mobile",
+        "slots": [
+          "primary-nav",
+          "topbar",
+          "tabs",
+          "main",
+          "overlay"
+        ]
       }
     }
   ]

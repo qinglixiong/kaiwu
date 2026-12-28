@@ -1,0 +1,94 @@
+/** 统一应用槽位装配（composition root）：加载布局槽位声明、生成项目 Profile 并执行切布局预检。 */
+import fs from 'node:fs';
+import path from 'node:path';
+import {
+  BASELINE_FEATURES,
+  BASELINE_SLOTS,
+  placementFor,
+  preflightShellSwitch,
+  slotsInRegion,
+  validateShellLayout,
+  type ShellLayoutDeclaration,
+  type ShellPreflightResult,
+  type ShellSlotId,
+  type ShellProjectProfile,
+} from '../public/contracts/shell-slots/src/index.ts';
+import type { KaiwuModule } from './types.ts';
+
+export interface ShellLayoutLoadResult {
+  layout: ShellLayoutDeclaration | null;
+  errors: readonly string[];
+}
+
+/** 读取单套布局的标准槽位声明：layouts/<layoutId>/appearance/capabilities.json。 */
+export function loadShellLayout(layoutId: string, frontendDir: string): ShellLayoutLoadResult {
+  const file = path.join(frontendDir, 'layouts', layoutId, 'appearance/capabilities.json');
+  let raw: unknown;
+  try {
+    raw = JSON.parse(fs.readFileSync(file, 'utf8')) as unknown;
+  } catch {
+    return { layout: null, errors: [`无法读取布局槽位声明：${file}`] };
+  }
+  const validation = validateShellLayout(raw);
+  if (!validation.ok) return { layout: null, errors: validation.errors };
+  const layout = raw as ShellLayoutDeclaration;
+  if (layout.layout !== layoutId) return { layout: null, errors: [`布局目录 ${layoutId} 与声明 layout=${layout.layout} 不一致`] };
+  return { layout, errors: [] };
+}
+
+/** 平台当前装配所需布局；声明无效时明确失败，不做静默兜底。 */
+export function requireShellLayout(layoutId: string, frontendDir: string): ShellLayoutDeclaration {
+  const loaded = loadShellLayout(layoutId, frontendDir);
+  if (!loaded.layout) throw new Error(`布局 ${layoutId} 槽位声明不可用：${loaded.errors.join('；')}`);
+  return loaded.layout;
+}
+
+/** 从已挂载模块的页面与语义槽位需求生成项目 Profile；应用全局外壳作为一项显式页面需求参与预检。 */
+export function buildShellProfile(modules: readonly Pick<KaiwuModule, 'registration'>[], layout = 'console', id = 'kaiwu-app'): ShellProjectProfile {
+  const pages = [
+    { id: 'app-shell', title: '应用全局外壳', requires: BASELINE_SLOTS, requiresFeatures: BASELINE_FEATURES },
+    ...modules.flatMap((mod) => mod.registration.routes.map((route) => ({
+      id: route.id,
+      title: route.titleKey,
+      requires: (mod.registration.slots ?? ['main']) as readonly ShellSlotId[],
+      requiresFeatures: [],
+    }))),
+  ];
+  return { id, layout, pages };
+}
+
+/** 对指定目标布局执行切布局预检；返回布局与完整诊断，由调用方决定阻断或展示。 */
+export function preflightTargetLayout(profile: ShellProjectProfile, frontendDir: string, layoutId: string): { layout: ShellLayoutDeclaration | null; result: ShellPreflightResult } {
+  const loaded = loadShellLayout(layoutId, frontendDir);
+  if (!loaded.layout) {
+    return {
+      layout: null,
+      result: {
+        ok: false,
+        layout: layoutId,
+        diagnostics: [{ code: 'invalid-profile', item: layoutId, message: `目标布局 ${layoutId} 声明不可用：${loaded.errors.join('；')}` }],
+        warnings: [],
+      },
+    };
+  }
+  return { layout: loaded.layout, result: preflightShellSwitch(loaded.layout, profile) };
+}
+
+/** 渲染前断言：当前布局声明合法且满足平台所有页面的语义槽位/壳能力需求。 */
+export function assertShellReady(profile: ShellProjectProfile, frontendDir: string, layoutId = profile.layout): ShellLayoutDeclaration {
+  const { layout, result } = preflightTargetLayout(profile, frontendDir, layoutId);
+  if (!layout || !result.ok) {
+    throw new Error(`布局 ${layoutId} 不满足当前应用需求：${result.diagnostics.map((item) => item.message).join('；')}`);
+  }
+  return layout;
+}
+
+/** 当前断点下槽位是否绑定到指定物理区域（供布局装配器与诊断复用）。 */
+export function slotBoundToRegion(layout: ShellLayoutDeclaration, slot: Parameters<typeof placementFor>[1], regionId: string, breakpoint: 'desktop' | 'tablet' | 'mobile' = 'desktop'): boolean {
+  return placementFor(layout, slot, breakpoint)?.region === regionId;
+}
+
+/** 某物理区域在断点下的槽位承接清单（委托公开契约，集中供应用层消费）。 */
+export function regionSlots(layout: ShellLayoutDeclaration, regionId: string, breakpoint: 'desktop' | 'tablet' | 'mobile' = 'desktop') {
+  return slotsInRegion(layout, regionId, breakpoint);
+}
