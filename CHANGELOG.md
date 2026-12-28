@@ -7,7 +7,7 @@
 ### 统一应用与平台资产
 - 新增公开导航契约 `navigation` 0.1.0（`kaiwu.navigation/1`、`kaiwu.navigation-layout/1`）：业务只声明分区 → 分组/页面项（可带 children 形成分支页）导航树与路由目标，路由可声明 `localNav`；平台统一校验、过滤、计算激活路径、导航根、局部导航、面包屑、返回与目标参数匹配，并在渲染前对布局导航能力做预检（超限/不支持明确阻断，不退回页面自绘）。`placement: rail|rail-footer` 退出业务注册。
 - `console` 0.9.0 与 `topnav` 0.2.0 新增 `appearance/navigation.json` 导航承载声明（分别 `side-panel` 与 `menubar`，均支持任意深度与局部导航）：Console 侧栏顶部呈现返回/根标题/面包屑、内容区顶部面包屑；topnav 局部导航以单个根菜单 + 递归面板呈现，窄屏抽屉同步根上下文。统一应用新增 `GET /api/navigation`，`/api/page` 返回导航片段；五个业务模块迁移到 `navigation` 分区树。
-- 资产中心成为导航模型首个真实消费者：以 `navigationFor` 声明局部导航“六层分类 → 资产分支页 → 故事页面项”，删除页面自绘侧栏 `aw-side` 与相关代码；故事切换与刷新只更新平台导航片段与内容区。新增 ADR-20261229 导航模型与局部导航，前后端 README、Console/topnav README 与设计系统标准同步。
+- 资产中心成为导航模型首个真实消费者：以 `navigationFor` 声明主导航子树“资产中心 → 六层分类 → 资产分支页 → 故事页面项”，保留主导航全部一级入口，删除页面自绘侧栏 `aw-side` 与相关代码；故事切换与刷新只更新平台导航片段与内容区。新增 ADR-20261229 导航模型与局部导航，前后端 README、Console/topnav README 与设计系统标准同步。
 - 新增资产预览契约 `asset-preview` 0.1.0（`kaiwu.asset-preview/1`）：资产以 `manifest.preview.stories` 指向 stories/fixtures 描述，不再为每套布局/组件维护独立静态 HTML。
 - 统一应用新增通用资产预览宿主 `GET /assets/preview/:assetId?story=&theme=` 与资产体验中心（`#/assets.catalog`）：自动发现资产故事，用隔离 iframe 网格平行展示布局故事，支持整页打开与浅色/深色；`console` 0.6.0 新增 `stories/console-shell.json`（overview / navigation-states / mobile-drawer），退役 `examples/cockpit-shell.html` 与 `preview/index.html` 两个静态页。
 - 资产体验中心升级为应用内工作台：`asset-preview` 0.2.0 增加多端维度（`desktop`/`tablet`/`mobile`）与六层分类 `category`；`console` 0.7.0 声明三端与手机抽屉故事；`#/assets.catalog` 左侧六层分类/故事树、顶部端与主题工具条、中间隔离 iframe 多端画布，切换故事/端/主题原地刷新并同步 URL 与当前标签，取消新标签整页预览入口；`/assets/preview/:assetId` 增加 `end` 参数，独立整页仅作内部调试入口；ADR-20261229 同步。

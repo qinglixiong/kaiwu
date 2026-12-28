@@ -51,7 +51,7 @@ node kaiwu.ts app [--workspace <工作区目录>] [--port 4319] [--host 127.0.0.
 | studio 创建应用 | `studio.start` | 需求 → 技术规划草稿（产品范围、模块/目录、验证、分步推演）→ 用户显式批准产品决策 → 按规划创建独立项目（复用 `platform/studio` 内核） | — |
 | workspace 工作空间 | `workspace.overview` | 工作区标识、成员表、诊断 | — |
 | projects 我的项目 | `projects.list` | 项目列表（真实数据） | `inspector`：项目详情 |
-| assets 资产中心 | `assets.catalog` | 资产体验中心应用内工作台：通过 `navigationFor` 声明局部导航树（六层分类 → 资产分支页 → 故事页面项），页面不再自绘侧栏；顶部端与主题工具条、中间多端隔离 iframe 原位预览 + 能力资产目录 | — |
+| assets 资产中心 | `assets.catalog` | 资产体验中心应用内工作台：通过 `navigationFor` 声明主导航子树（六层分类 → 资产分支页 → 故事页面项），页面不再自绘侧栏；顶部端与主题工具条、中间多端隔离 iframe 原位预览 + 能力资产目录 | — |
 
 ## 当前边界（未完成项）
 

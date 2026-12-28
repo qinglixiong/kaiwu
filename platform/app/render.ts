@@ -639,13 +639,25 @@ export function renderNavigationUpdate(
     frontendDir,
   });
   const context = toNavContext(view);
+  const breadcrumbContext = view.breadcrumb.length === 0 ? undefined : {
+    title: view.root.labelKey ?? '',
+    ...(view.root.iconId === undefined ? {} : { iconId: view.root.iconId }),
+    breadcrumb: view.breadcrumb.map((item) => {
+      const href = targetHref(item.target);
+      return {
+        label: item.labelKey,
+        ...(href === undefined ? {} : { href }),
+        current: item.current,
+      };
+    }),
+  };
   if (layoutId === 'console') {
     const sections = toConsoleNavSections(view.sections);
     const contextHtml = context ? renderConsoleNavContext(context, iconForShell) : '';
     return {
       primaryHtml: contextHtml + renderConsoleNavSections(sections, iconForShell),
       drawerHtml: '',
-      breadcrumbHtml: renderConsoleContentBreadcrumb(context, iconForShell),
+      breadcrumbHtml: renderConsoleContentBreadcrumb(breadcrumbContext, iconForShell),
       local: context !== undefined,
     };
   }
@@ -654,7 +666,7 @@ export function renderNavigationUpdate(
     return {
       primaryHtml: renderTopnavNav(sections, iconForShell, context),
       drawerHtml: renderTopnavDrawerNav(sections, iconForShell, context),
-      breadcrumbHtml: renderTopnavBreadcrumb(context, iconForShell),
+      breadcrumbHtml: renderTopnavBreadcrumb(breadcrumbContext, iconForShell),
       local: context !== undefined,
     };
   }

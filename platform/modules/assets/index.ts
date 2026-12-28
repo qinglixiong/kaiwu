@@ -83,7 +83,7 @@ function slugId(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'item';
 }
 
-/** 资产中心局部导航树：分类分组 → 资产分支页 → 故事页面项；由平台解析为导航根与激活路径。 */
+/** 资产中心主导航子树：挂入主导航「资产中心」节点，分类分组 → 资产分支页 → 故事页面项；由平台统一解析激活路径与面包屑。 */
 export function assetNavigation(ctx: AppContext): readonly NavigationSectionDef[] {
   const categories: NavigationNodeDef[] = WORKBENCH_CATEGORIES.map((category, index) => {
     const catalogs = ctx.showcase.filter((item) => item.category === category.id);
@@ -221,7 +221,7 @@ export const assetsModule: KaiwuModule = {
     id: 'assets',
     titleKey: 'nav.assets',
     slots: ['primary-nav', 'main'],
-    routes: [{ id: 'assets.catalog', path: '/assets', titleKey: 'page.assets', iconId: 'box', tab: 'single', localNav: true }],
+    routes: [{ id: 'assets.catalog', path: '/assets', titleKey: 'page.assets', iconId: 'box', tab: 'single' }],
     navigation: [{
       id: 'workspace',
       labelKey: '工作',
