@@ -1,0 +1,21 @@
+# Checklist
+
+- [x] P0 证据表覆盖全部 AI 入口：根 `AGENTS.md`、`CLAUDE.md`、`platform/AGENTS.md`、6 份 `.claude/rules/`、全部 `platform/governance/skills/*/SKILL.md`（独立核查：11 个 SKILL.md 与 6 份 rules 均无「每次必须跑检查」正向要求）
+- [x] P0 证据表确认门禁事实：`.github/workflows/` 仅 `manual-checks.yml` 且为 `workflow_dispatch`；`main-protect` ruleset 只有 `deletion`/`non_fast_forward`/`pull_request`，无 required status checks；`.githooks/pre-commit` 非强制且 `core.hooksPath` 未配置
+- [x] P0 证据表确认测试覆盖：`npm test` 的 9 条 glob 展开命中 144 个文件，实际 `*.test.ts` 144 个，missing 0；已写明为 `fs.globSync` 静态比对而非实际运行
+- [x] P1 对每一项机制给出唯一处置（保留/删除（本 PR）/退役为非强制/修正（本 PR））及理由，无「以前就这么规定」式保留
+- [x] P1 明确记录残留冲突处置：对话深度与 T 级分离、T4 不再等同全量测试、发布标准改为发布证据、规则多事实源（唯一 owner = 手册 §六，22 处导航级复述保留且逐处核对同向）——已补记进 PR #141
+- [x] `templates/standalone/AGENTS.md.tpl` 不再要求「交付前运行 npm install/typecheck/build/test/check」全套，也不再写「每次交付必须运行 tsc」
+- [x] 6 个 `templates/profiles/*/AGENTS.md.tpl` 的「命令与验证」段改为按风险面选择证据，并保留首次接入一次性基线
+- [x] 7 个产品模板均写明：先推演后施工、不改代码不等于可以浅答、技术选型与架构裁决由 AI 完成不推回用户
+- [x] 产品模板未引入 D0–D4 / T0–T4 编号（grep 0 命中），未复制平台九维清单全文
+- [x] 7 个 `project-context.json.tpl` 的 `acc-standalone-commands` 明确为一次性脚手架验收，`id`/`status`/`evidence` 结构与 JSON 可解析性均未变
+- [x] `发布与版本策略.md` 不再出现「发布前必须通过」，「平台当前尚未发布、无发布流水线」现状说明保留
+- [x] `platform/tools/tests/fixtures/profile-baseline.json` 与当前模板字节一致，且只改动实际变化的键（24 行、24 增、键名零变化）
+- [x] `node --test platform/tools/tests/profile-generation-baseline.test.ts` 通过（8/8，退出码 0）
+- [x] `node --test platform/tools/tests/profile-registry.test.ts` 通过（18/18，退出码 0）
+- [x] 未运行 `npm run check`、`npm run check:docs`、全量 `npm test`、`npm run contracts:check`，且提交信息与 PR #141 均如实声明
+- [x] 四类场景行为验收（产品方向推演 / 功能设计 / 跨模块架构 / 普通代码修改）均有可核实证据，写在 PR #141 描述，未新建过程文档
+- [x] 未新增 ADR、未新增治理目录文档、未新增第二套 AI 入口或方法体系（合并提交 `72b9bbe3` 无 A 类新增文件）
+- [x] PR #141 已合并为 `72b9bbe3`、远端分支已删除、本地在 `main`，工作区除 `.trae/` 外干净
+- [x] 交付报告含：改动清单、最终 SHA（`72b9bbe3`）、实际命令与退出码、未验证项、剩余风险与回滚方式（`git revert 72b9bbe3`）
