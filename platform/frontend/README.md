@@ -58,7 +58,7 @@ npm run evidence        # 按需运行：找不到浏览器时提示并跳过，
 - 驾驶舱的视觉细节仍在逐项内化：`dialog` / `input` / `select` / `table` 已有独立皮肤文件（`appearance/look.css` + `appearance.json`），但统一应用业务页面仍使用页面内容样式，尚未切到组件皮肤与页面模板（由任务 #4 承接）。
 - 业务区块/组合模式与基础组件的首批口径见设计系统与组件标准 §7.5–7.6（10 类模式、首批组件与统一状态矩阵），尚需按口径补齐活动模式资产并迁移组件状态故事。
 - 页面模板口径已定（设计系统与组件标准 §7：概览、列表、详情、表单/编辑、设置 5 类），活动页面模板资产目录尚未建立；产品蓝图目录同样未建立。
-- 资产体验中心当前由统一应用 `#/assets.catalog` 的**应用内工作台**承担：主导航树为“六层分类 → 资产分支页 → 故事页面项”，由平台 `primary-nav` 槽位渲染，页面不自绘侧栏；顶部端（并排 / 桌面 / 平板 / 手机）与主题工具条，中间隔离 iframe 多端画布，切换时原位刷新并与 URL / 当前标签同步，不跳新页、不复制标签；通用预览宿主 `GET /assets/preview/:assetId?story=&theme=&end=` 只作内部调试入口。已接入 `console` 3 个多端故事（overview 三端、navigation-states 桌面/平板、mobile-drawer 手机）与 `topnav` 3 个多端故事（overview 三端、navigation-menu 桌面/平板、mobile-drawer 手机），故事通过 `props.slots` 声明覆盖槽位，其余层的资产故事待补齐。
+- 资产体验中心当前由统一应用 `#/assets.catalog` 的**声明投影工作台**承担：主导航树按「槽位目录 → 应用外壳 → 页面模板 → 业务区块 → 基础组件 → 主题令牌 → 契约与绑定」组织，槽位/外壳/组件/主题/契约直接投影现行声明，页面模板与业务区块未建目录时标待建；顶部端（并排 / 桌面 / 平板 / 手机）与主题工具条，中间隔离 iframe 多端画布，切换时原位刷新并与 URL / 当前标签同步，不跳新页、不复制标签；通用预览宿主 `GET /assets/preview/:assetId?story=&theme=&end=` 只作内部调试入口。已接入 `console` 3 个多端故事（overview 三端、navigation-states 桌面/平板、mobile-drawer 手机）与 `topnav` 3 个多端故事（overview 三端、navigation-menu 桌面/平板、mobile-drawer 手机），故事通过 `props.slots` 声明覆盖槽位，其余层的资产故事待补齐。
 - 资产清单仍未表达体验兼容矩阵与性能预算；成熟度与视觉证据已由 `manifest.maturity` + `evidence/report.json` 承担。
 
 ## 已移除的重复套（历史在 Git）
