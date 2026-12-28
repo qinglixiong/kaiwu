@@ -108,6 +108,7 @@ export interface Provenance {
   contractTests: string[];
   admission: ProvenanceAdmission;
   upgrade: string;
+  platformVersion?: string;
 }
 
 export interface AdmissionAssessment {
@@ -199,6 +200,8 @@ export interface CopyAssetOptions {
   projectSide?: string | undefined;
   sourceRoot?: string | undefined;
   manifest?: AssetManifest | undefined;
+  /** 平台发布版本（来自 platform/releases/manifest.json）；写入出处凭证，供项目回答「装自哪个平台版本」 */
+  platformVersion?: string | undefined;
   version?: string | undefined;
   date?: string | undefined;
   overwrite?: boolean | undefined;
@@ -473,6 +476,7 @@ export function buildProvenance({
   files,
   admission,
   manifest,
+  platformVersion,
 }: {
   asset: string;
   version: string;
@@ -485,6 +489,7 @@ export function buildProvenance({
   files: number;
   admission: Pick<AdmissionAssessment, 'versioned' | 'contractSurface' | 'removable' | 'contractTests'>;
   manifest?: AssetManifest | undefined;
+  platformVersion?: string | undefined;
 }): Provenance {
   let finalVersion = version;
   if (finalVersion === UNKNOWN_VERSION) {
@@ -509,6 +514,7 @@ export function buildProvenance({
       removable: admission.removable,
     },
     upgrade: 'explicit-sync',
+    ...(platformVersion ? { platformVersion } : {}),
   };
 }
 
@@ -725,6 +731,7 @@ export function copyAsset(sourceInput: string, options: CopyAssetOptions = {}): 
     files: digest.files,
     admission,
     manifest,
+    platformVersion: options.platformVersion,
   });
   fs.writeFileSync(path.join(target, PROVENANCE_FILE), JSON.stringify(provenance, null, 2) + '\n');
   return { target, provenance, admissionHints: admission.hints, manifestResolution };

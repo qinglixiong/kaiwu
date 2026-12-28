@@ -3,8 +3,7 @@
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createKaiwuCore } from './platform/tools/kaiwu-core.ts';
-import { formatDiffReport } from './platform/tools/copy-asset.ts';
+import { createKaiwuCore, runCapabilityCommand } from './platform/tools/kaiwu-core.ts';
 
 const repoRoot = path.dirname(fileURLToPath(import.meta.url));
 const gateEntry = path.join(repoRoot, 'platform/tools/check-all.ts');
@@ -147,55 +146,7 @@ function main(argv: string[] = process.argv.slice(2)): number | null {
     for (const problem of result.problems) console.log(`  - ${problem}`);
     return result.ok ? 0 : 1;
   }
-  if (command === 'capability') {
-    const sub = rest[0];
-    if (sub === 'list') {
-      const catalog = core.listCapabilities();
-      if (rest.includes('--json')) {
-        console.log(JSON.stringify(catalog, null, 2));
-        return catalog.summary.issues.length ? 1 : 0;
-      }
-      for (const entry of catalog.entries) {
-        console.log(`${entry.asset.padEnd(18)} ${String(entry.version).padEnd(8)} ${String(entry.side ?? '').padEnd(9)} ${String(entry.kind ?? '').padEnd(14)} ${entry.summary}`);
-      }
-      console.log(`共 ${catalog.summary.total} 项；安装副本 ${catalog.summary.installedCopies} 个；问题 ${catalog.summary.issues.length} 条`);
-      return catalog.summary.issues.length ? 1 : 0;
-    }
-    if (sub === 'status') {
-      const result = core.capabilityStatus(rest[1]);
-      for (const entry of result.entries) console.log(`[${entry.status}] ${entry.asset} version=${entry.version} source=${entry.source}`);
-      for (const violation of result.violations) console.log(`[违规] ${violation.path}：${violation.reason}`);
-      return result.violations.length ? 1 : 0;
-    }
-    if (sub === 'diff') {
-      const reports = core.diffCapability(rest[1], rest[2]);
-      console.log(formatDiffReport(reports));
-      return reports.some((r) => r.error) ? 1 : 0;
-    }
-    if (sub === 'add') {
-      const result = core.addCapability(rest[1], rest[2]);
-      console.log(`[kaiwu capability add] ${result.provenance.source} → ${result.target}（version=${result.provenance.version}）`);
-      return 0;
-    }
-    if (sub === 'upgrade') {
-      const result = core.upgradeCapability(rest[1], rest[2], { apply: rest.includes('--apply') });
-      console.log(formatDiffReport([{ asset: result.asset, source: result.source, version: result.provenance?.version, diff: result.diff }]));
-      console.log(result.applied ? `[kaiwu capability upgrade] 已同步 assets/${result.asset}` : '[kaiwu capability upgrade] 仅差异审查，确认后追加 --apply');
-      return 0;
-    }
-    if (sub === 'uninstall') {
-      const preview = core.uninstallCapability(rest[1], rest[2], { apply: false });
-      const r = rest.includes('--apply') && !preview.blocked
-        ? core.uninstallCapability(rest[1], rest[2], { apply: true, expectedScanDigest: preview.scanDigest })
-        : preview;
-      console.log(`[kaiwu capability uninstall] ${r.asset} version=${r.version} source=${r.source} sha256=${r.sha256}`);
-      if (r.blocked) console.error(`  拒绝卸载：${r.reason}；引用：${r.references.map((x) => `${x.file}:${x.line}`).join('、')}；unknown：${r.unknowns.length}`);
-      else if (r.applied) console.log(`  已删除 assets/${r.asset}；剩余副本门禁违规 ${r.remainingViolations!.length} 条`);
-      else console.log(`  ${r.reason}；文件数 ${r.files}，扫描 ${r.scannedFiles.length} 文件，消费侧引用 ${r.references.length} 处`);
-      return r.blocked ? 1 : 0;
-    }
-    throw new Error('未知 capability 子命令；运行 node kaiwu.ts --help');
-  }
+  if (command === 'capability') return runCapabilityCommand(core, rest);
   throw new Error(`未知命令：${command}；运行 node kaiwu.ts --help`);
 }
 

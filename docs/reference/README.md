@@ -4,16 +4,31 @@
 
 ## CLI
 
+两种取得方式，命令与退出码完全一致：
+
+```bash
+npm install -g kaiwu-cli     # 独立分发包（自带模板、Profile 与能力资产）
+kaiwu --version              # 打印平台版本
+
+node kaiwu.ts --help         # 在平台仓库 checkout 内直接运行（开发态）
+```
+
 | 命令 | 用途 |
 |---|---|
 | `node kaiwu.ts product create --id <id> --title "<标题>" --out <仓库外路径> [--git-init]` | 创建独立产品 |
 | `node kaiwu.ts check` | 手动诊断：密钥不入库 + 类型检查（两项，秒级） |
 | `node kaiwu.ts verify` | 兼容别名，等价 `check` |
-| `node kaiwu.ts capability list\|status\|diff\|add\|upgrade\|uninstall` | 能力资产管理 |
+| `node kaiwu.ts capability list\|status\|diff\|add\|upgrade\|uninstall` | 能力资产管理（npm 安装的 `kaiwu` 同样可用） |
+| `node kaiwu.ts workspace init\|add\|status\|list` | 本机工作区（容器，不进任何仓库） |
+| `node kaiwu.ts project create\|init\|copy\|templates` | 生成独立项目仓库 |
 | `node kaiwu.ts context <项目>` | 查看项目上下文入口 |
 | `node kaiwu.ts build\|test <项目>` | 独立项目（已登记 id 或目录）构建/测试 |
 
-完整帮助：`node kaiwu.ts --help`。
+完整帮助：`node kaiwu.ts --help` 或 `kaiwu --help`。
+
+## 平台版本
+
+平台版本是「资产版本 + 模板版本 + CLI 版本」的聚合，真源为 [`platform/releases/manifest.json`](../../platform/releases/manifest.json)；项目 `.provenance.json` 记录 `platformVersion`。平台改动不会自动进入项目，升级仍走 `capability diff` → `capability upgrade --apply`。
 
 ## 目录职责
 

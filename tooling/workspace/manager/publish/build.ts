@@ -149,6 +149,20 @@ async function copyResources(resourcesRoot: string): Promise<{ files: number; di
   const plans: Array<{ from: string; to: string }> = [
     { from: path.join(repoRoot, 'templates'), to: path.join(resourcesRoot, 'templates') },
     { from: path.join(repoRoot, 'platform/profiles'), to: path.join(resourcesRoot, 'platform/profiles') },
+    // 能力资产随包：npm 分发下 `capability diff/upgrade` 的来源就是包内资源，不要求用户 clone 平台仓库。
+    { from: path.join(repoRoot, 'platform/frontend'), to: path.join(resourcesRoot, 'platform/frontend') },
+    { from: path.join(repoRoot, 'platform/backend'), to: path.join(resourcesRoot, 'platform/backend') },
+    { from: path.join(repoRoot, 'platform/public'), to: path.join(resourcesRoot, 'platform/public') },
+  ];
+  // 资产登记与准入判定所需的机器可读清单：只随包这几份 JSON/YAML，不把治理文档塞进 CLI 包。
+  // `platform/releases/manifest.json` 让包内 CLI 能回答「平台版本」，并在 provenance 里记录装自哪个版本。
+  const registryFiles = [
+    'platform/governance/standards/资产版本清单.json',
+    'platform/governance/standards/能力资产目录.json',
+    'platform/governance/standards/准入定义.json',
+    'platform/governance/standards/公共目录准入策略.json',
+    'platform/governance/standards/许可策略.yaml',
+    'platform/releases/manifest.json',
   ];
   const manifestFiles: Array<{ path: string; sha256: string; bytes: number }> = [];
   const aggregate = createHash('sha256');
@@ -165,6 +179,20 @@ async function copyResources(resourcesRoot: string): Promise<{ files: number; di
       aggregate.update(data);
       aggregate.update('\0');
     }
+  }
+  for (const relative of registryFiles) {
+    const source = path.join(repoRoot, relative);
+    if (!fs.existsSync(source)) fail(`资产登记清单缺失：${relative}`);
+    const target = path.join(resourcesRoot, relative);
+    const data = await fs.promises.readFile(source);
+    await fs.promises.mkdir(path.dirname(target), { recursive: true });
+    await fs.promises.writeFile(target, data);
+    const manifestPath = relative.split(path.sep).join('/');
+    manifestFiles.push({ path: manifestPath, sha256: sha256(data), bytes: data.length });
+    aggregate.update(manifestPath);
+    aggregate.update('\0');
+    aggregate.update(data);
+    aggregate.update('\0');
   }
   const manifest = {
     schema: RESOURCE_MANIFEST_SCHEMA,
