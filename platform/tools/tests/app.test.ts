@@ -109,6 +109,11 @@ test('统一应用 HTTP：唯一五区 Shell、真实资产 CSS、页面与 Over
         assert.equal(res.status, 200, `驾驶舱资产 /assets/${asset}.css 应可读取`);
         assert.ok((await res.text()).length > 0, `/assets/${asset}.css 不应为空`);
       }
+      const shot = await fetch(base + '/evidence/artifact/components-table-desktop.png');
+      assert.equal(shot.status, 200, '证据截图必须能按证据文件名直接取到');
+      assert.equal(shot.headers.get('content-type'), 'image/png');
+      assert.ok((await shot.arrayBuffer()).byteLength > 0, '证据截图不应为空');
+      assert.equal((await fetch(base + '/evidence/artifact/..%2Fmanifest.json')).status, 404, '证据路由只取 artifacts 下的 png，不接受越界路径');
       const shellCss = await (await fetch(base + '/assets/shell.css')).text();
       assert.ok(shellCss.includes('.kw-shell'), '壳样式应来自 console/appearance/shell.css');
       assert.ok(shellCss.includes('.kw-rail'), '壳样式应包含驾驶舱左栏规则');

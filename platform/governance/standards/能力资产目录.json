@@ -383,7 +383,7 @@
     },
     {
       "asset": "console",
-      "version": "0.9.0",
+      "version": "0.9.1",
       "source": "platform/frontend/layouts/console",
       "sourceExists": true,
       "legacySource": false,
@@ -513,7 +513,7 @@
     },
     {
       "asset": "cockpit-tokens",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "source": "platform/frontend/tokens/cockpit-tokens",
       "sourceExists": true,
       "legacySource": false,

@@ -101,34 +101,93 @@ export interface ProvenanceFact {
 }
 
 export interface SpecimenToken { name: string; label: string; group: string; light?: string; dark?: string }
-export interface SpecimenGroup { id: string; label: string; tokens: SpecimenToken[]; subgroups?: Array<{ id: string; label: string; tokens: SpecimenToken[] }> }
+export interface SpecimenGroup {
+  id: string;
+  label: string;
+  tokens: SpecimenToken[];
+  /** 这一组怎么看：色卡看两侧取值、字号看实际大小、间距看刻度……每组一句，不共用总说明。 */
+  note?: string | undefined;
+  subgroups?: Array<{ id: string; label: string; tokens: SpecimenToken[] }>;
+}
 
-export interface AssetFacts {
-  kind: AssetKind;
+export interface StateChipFact { heading: string; items: StatusChip[]; emptyNote?: string | undefined }
+export interface SpecimensFact { groups: SpecimenGroup[]; modes: string[]; intro?: string | undefined; prompt?: string | undefined; tabs?: boolean | undefined }
+
+/** 验证证据：双端真实截图 + 这次验证怎么做的、什么时候做的 + 断言清单。 */
+export interface EvidenceFact {
+  heading: string;
+  intro?: string | undefined;
+  shots: Array<{ label: string; src: string; width?: number | undefined; height?: number | undefined; caption?: string | undefined }>;
+  facts: Array<{ label: string; value: string }>;
+  checks?: string[] | undefined;
+}
+
+/** 各类资产共有的事实位：身份、来源、缺口。 */
+interface FactBase {
   id: string;
   identity: FactIdentity;
-  distribution?: DistributionFact | undefined;
-  placements?: PlacementFact[] | undefined;
-  usage?: UsageFact | undefined;
-  chains?: ChainFact[] | undefined;
-  chips?: { heading: string; items: StatusChip[]; emptyNote?: string | undefined } | undefined;
-  table?: StateTableFact | undefined;
-  dependencies?: DependencyFact | undefined;
-  specimens?: { groups: SpecimenGroup[]; modes: string[]; intro?: string | undefined; prompt?: string | undefined; tabs?: boolean | undefined } | undefined;
   provenance?: ProvenanceFact | undefined;
   gaps: string[];
 }
 
-export type BlockId = 'identity' | 'distribution' | 'placements' | 'chains' | 'usage' | 'chips' | 'table' | 'dependencies' | 'specimens' | 'provenance' | 'gaps';
+/** 以下六个类型就是"该类资产必须提供哪些事实"。构造期缺字段直接类型报错，
+ *  渲染期只按 kind 取用；新增一类资产时，先在这里登记它必须提供的事实。 */
+export interface SlotFacts extends FactBase {
+  kind: 'slot';
+  distribution: DistributionFact;
+  placements: PlacementFact[];
+  chains: ChainFact[];
+  usage: UsageFact;
+}
+
+export interface SlotCardFacts extends FactBase {
+  kind: 'slot-card';
+  distribution: DistributionFact;
+}
+
+export interface ShellFacts extends FactBase {
+  kind: 'shell';
+  placements: PlacementFact[];
+  usage: UsageFact;
+  table: StateTableFact;
+  provenance: ProvenanceFact;
+}
+
+export interface ComponentFacts extends FactBase {
+  kind: 'component';
+  chips: StateChipFact;
+  evidence?: EvidenceFact | undefined;
+  dependencies: DependencyFact;
+  provenance: ProvenanceFact;
+}
+
+export interface ThemeFacts extends FactBase {
+  kind: 'theme';
+  specimens: SpecimensFact;
+  table: StateTableFact;
+  provenance: ProvenanceFact;
+}
+
+export interface ContractFacts extends FactBase {
+  kind: 'contract';
+  chips: StateChipFact;
+  dependencies: DependencyFact;
+  usage: UsageFact;
+  provenance: ProvenanceFact;
+}
+
+export type AssetFacts = SlotFacts | SlotCardFacts | ShellFacts | ComponentFacts | ThemeFacts | ContractFacts;
+
+export type BlockId = 'identity' | 'distribution' | 'placements' | 'chains' | 'usage' | 'chips' | 'table' | 'dependencies' | 'specimens' | 'evidence' | 'provenance' | 'gaps';
 
 /** 每类资产只登记区块清单与顺序；页面模板不写在模块里。 */
 export const ASSET_VIEWS: Readonly<Record<AssetKind, readonly BlockId[]>> = Object.freeze({
   'slot-card': ['identity', 'distribution'],
   slot: ['identity', 'distribution', 'placements', 'chains', 'usage', 'provenance', 'gaps'],
   shell: ['identity', 'placements', 'table', 'usage', 'provenance', 'gaps'],
-  component: ['identity', 'chips', 'dependencies', 'provenance', 'gaps'],
+  component: ['identity', 'chips', 'evidence', 'dependencies', 'provenance', 'gaps'],
   theme: ['identity', 'specimens', 'table', 'provenance', 'gaps'],
-  contract: ['identity', 'dependencies', 'provenance', 'gaps'],
+  contract: ['identity', 'chips', 'usage', 'dependencies', 'provenance', 'gaps'],
 });
 
 const STATE_BADGE_TONE: Readonly<Record<string, 'ok' | 'warn' | 'danger' | 'neutral'>> = Object.freeze({
@@ -170,8 +229,9 @@ function identityBlock(facts: AssetFacts): string {
 /* ---------------- 区块：存在性分布 ---------------- */
 
 function distributionBlock(facts: AssetFacts): string {
+  if (!('distribution' in facts)) return '';
   const distribution = facts.distribution;
-  if (!distribution || distribution.total === 0) return '';
+  if (distribution.total === 0) return '';
   const bars = distribution.slices.filter((slice) => slice.count > 0).map((slice) => {
     const width = Math.round((slice.count / distribution.total) * 100);
     const tip = `${slice.label}：${slice.carriers.join('、') || '—'}${slice.carrierIds.length > 0 ? `（${slice.carrierIds.join('、')}）` : ''}`;
@@ -185,8 +245,6 @@ function distributionBlock(facts: AssetFacts): string {
 }
 
 /* ---------------- 区块：位置证据（区域骨架 + 并排对比） ---------------- */
-
-const ROLE_FLEX: Readonly<Record<string, number>> = Object.freeze({ side: 1, header: 0, tabs: 0, content: 2, footer: 0, overlay: 1, drawer: 1, custom: 1 });
 
 function sketch(placement: PlacementFact, step: PlacementStep): string {
   const regions = step.regions.filter((region) => region.present);
@@ -215,7 +273,7 @@ function sketch(placement: PlacementFact, step: PlacementStep): string {
 }
 
 function placementsBlock(facts: AssetFacts): string {
-  const placements = facts.placements ?? [];
+  const placements = 'placements' in facts ? facts.placements : [];
   if (placements.length === 0) return '';
   const columns = placements.map((placement) => {
     const sketches = placement.steps.map((step) => sketch(placement, step)).join('');
@@ -232,7 +290,7 @@ function placementsBlock(facts: AssetFacts): string {
 /* ---------------- 区块：降级链 ---------------- */
 
 function chainsBlock(facts: AssetFacts): string {
-  const chains = facts.chains ?? [];
+  const chains = 'chains' in facts ? facts.chains : [];
   if (chains.length === 0) return '';
   const items = chains.map((chain) => `<li class="aw-chain">
     <span class="aw-chain-node">${esc(chain.from)}</span>
@@ -247,8 +305,8 @@ function chainsBlock(facts: AssetFacts): string {
 /* ---------------- 区块：使用方 ---------------- */
 
 function usageBlock(facts: AssetFacts): string {
+  if (!('usage' in facts)) return '';
   const usage = facts.usage;
-  if (!usage) return '';
   const items = usage.items.map((item) => `<li><strong>${esc(item.label)}</strong>${item.note ? `<span class="kw-muted"> ${esc(item.note)}</span>` : ''}</li>`).join('');
   const empty = usage.items.length === 0 ? `<p class="kw-muted">${esc(usage.emptyNote ?? '当前没有声明使用方。')}</p>` : '';
   return section(usage.heading, '', `<ul class="aw-usage">${items}</ul>${empty}`);
@@ -257,17 +315,38 @@ function usageBlock(facts: AssetFacts): string {
 /* ---------------- 区块：状态 ---------------- */
 
 function chipsBlock(facts: AssetFacts): string {
+  if (!('chips' in facts)) return '';
   const chips = facts.chips;
-  if (!chips) return '';
   const items = chips.items.length === 0
     ? `<span class="kw-muted">${esc(chips.emptyNote ?? '未声明')}</span>`
     : chips.items.map((chip) => badge(chip.declared === false ? `${chip.label} · 不适用` : chip.label)).join(' ');
   return section(chips.heading, '', `<p class="aw-chips">${items}</p>`);
 }
 
+/* ---------------- 区块：验证证据 ---------------- */
+
+function evidenceBlock(facts: AssetFacts): string {
+  if (!('evidence' in facts) || facts.evidence === undefined) return '';
+  const evidence = facts.evidence;
+  const shots = evidence.shots.map((shot) => `<figure class="aw-shot">
+    <a class="aw-shot-open" href="${esc(shot.src)}" target="_blank" rel="noopener" title="在新窗口打开原图">
+      <img src="${esc(shot.src)}" alt="${esc(`${shot.label}真实截图`)}"${shot.width && shot.height ? ` width="${shot.width}" height="${shot.height}"` : ''} loading="lazy" decoding="async">
+    </a>
+    <figcaption class="aw-shot-cap"><span>${esc(shot.label)}</span><span class="kw-muted">点开看原图</span></figcaption>
+  </figure>`).join('');
+  const factsList = evidence.facts.length > 0
+    ? `<dl class="aw-fact-list">${evidence.facts.map((item) => `<div><dt>${esc(item.label)}</dt><dd>${esc(item.value)}</dd></div>`).join('')}</dl>`
+    : '';
+  const checks = evidence.checks && evidence.checks.length > 0
+    ? `<ul class="aw-evidence-checks">${evidence.checks.map((check) => `<li>${esc(check)}</li>`).join('')}</ul>`
+    : '';
+  const intro = evidence.intro ? `<p class="kw-muted">${esc(evidence.intro)}</p>` : '';
+  return section(evidence.heading, '', `${intro}<div class="aw-shots">${shots}</div>${factsList}${checks}`);
+}
+
 function tableBlock(facts: AssetFacts): string {
+  if (!('table' in facts)) return '';
   const table = facts.table;
-  if (!table) return '';
   const head = [`<th>${esc(table.labelHeader ?? '项目')}</th>`, ...table.columns.map((column) => `<th>${esc(column)}</th>`)].join('');
   const rows = table.rows.map((row) => `<tr><td><strong>${esc(row.label)}</strong></td>${row.cells.map((cell) => `<td>${cell}</td>`).join('')}</tr>`).join('');
   const body = rows || `<tr><td colspan="${table.columns.length + 1}" class="kw-muted">${esc(table.emptyNote ?? '未声明')}</td></tr>`;
@@ -279,8 +358,9 @@ function tableBlock(facts: AssetFacts): string {
 /* ---------------- 区块：依赖 ---------------- */
 
 function dependenciesBlock(facts: AssetFacts): string {
+  if (!('dependencies' in facts)) return '';
   const dependencies = facts.dependencies;
-  if (!dependencies || dependencies.groups.length === 0) return '';
+  if (dependencies.groups.length === 0) return '';
   const groups = dependencies.groups.map((group) => `<div class="aw-dep-group"><h4 class="kw-section-title">${esc(group.label)}</h4>
     <p class="aw-dep-items">${group.items.length > 0 ? group.items.map((item) => `<code>${esc(item)}</code>`).join(' ') : '<span class="kw-muted">未声明</span>'}</p></div>`).join('');
   const heading = dependencies.heading ?? '依赖';
@@ -344,13 +424,14 @@ function tabRow(kind: string, items: ReadonlyArray<{ id: string; label: string; 
 }
 
 function specimensBlock(facts: AssetFacts): string {
+  if (!('specimens' in facts)) return '';
   const specimens = facts.specimens;
-  if (!specimens) return '';
   const prompt = specimens.prompt
     ? `<div class="aw-theme-prompt"><span class="kw-muted">对 AI 说</span><button type="button" class="aw-prompt-chip" data-copy-prompt="${esc(specimens.prompt)}" title="点击复制">${esc(specimens.prompt)}</button></div>`
     : '';
   if (!specimens.tabs) {
     const groups = specimens.groups.map((group) => `<div class="aw-specimen-group"><h4 class="kw-section-title">${esc(group.label)} <span class="kw-muted">${group.tokens.length}</span></h4>
+      ${group.note ? `<p class="kw-muted aw-group-note">${esc(group.note)}</p>` : ''}
       <div class="aw-token-grid">${group.tokens.map((token) => tokenCard(token)).join('')}</div></div>`).join('');
     return section('外观标本', '', `${prompt}${groups || '<p class="kw-muted">该资产暂无可解析的外观声明。</p>'}`);
   }
@@ -359,11 +440,11 @@ function specimensBlock(facts: AssetFacts): string {
     const sub = group.subgroups && group.subgroups.length > 0;
     const body = sub
       ? `<div class="aw-color-panel">
-        <div class="aw-color-head"><span class="kw-muted">${esc(specimens.intro ?? '')}</span></div>
+        <div class="aw-color-head"><span class="kw-muted">${esc(group.note ?? specimens.intro ?? '')}</span></div>
         ${tabRow('color-family', group.subgroups!.map((item) => ({ id: item.id, label: item.label, count: item.tokens.length })), '颜色分类', true)}
         ${group.subgroups!.map((item, subIndex) => `<div class="aw-token-grid" role="tabpanel" id="color-family-panel-${esc(item.id)}" aria-labelledby="color-family-tab-${esc(item.id)}" data-kw-tabs-panel="color-family" data-kw-tabs-value="${esc(item.id)}" ${subIndex === 0 ? '' : 'hidden'}>${item.tokens.map((token) => tokenCard(token)).join('')}</div>`).join('')}
       </div>`
-      : `<div class="aw-token-grid">${group.tokens.map((token) => tokenCard(token)).join('')}</div>`;
+      : `${group.note ? `<p class="kw-muted aw-group-note">${esc(group.note)}</p>` : ''}<div class="aw-token-grid">${group.tokens.map((token) => tokenCard(token)).join('')}</div>`;
     return `<div class="aw-theme-panel" role="tabpanel" id="theme-type-panel-${esc(group.id)}" aria-labelledby="theme-type-tab-${esc(group.id)}" data-kw-tabs-panel="theme-type" data-kw-tabs-value="${esc(group.id)}" ${index === 0 ? '' : 'hidden'}>${body}</div>`;
   }).join('');
   return `<section class="aw-block aw-theme-page">${prompt}${typeRow}${panels || '<p class="kw-muted">该资产暂无可解析的外观声明。</p>'}</section>`;
@@ -395,6 +476,7 @@ const BLOCK_RENDERERS: Readonly<Record<BlockId, (facts: AssetFacts) => string>> 
   chains: chainsBlock,
   usage: usageBlock,
   chips: chipsBlock,
+  evidence: evidenceBlock,
   table: tableBlock,
   dependencies: dependenciesBlock,
   specimens: specimensBlock,

@@ -8,7 +8,10 @@ import { SHELL_REGION_ROLE_PLACEMENT, SHELL_SLOT_DEFINITIONS, type ShellRegionRo
 import type { AssetProjection, BrandProjection, ComponentProjection, ContractProjection, ShellProjection, SlotProjection, ThemeProjection } from './projection.ts';
 import { esc } from '../html.ts';
 import { phrase } from './glossary.ts';
-import type { AssetFacts, ChainFact, DistributionFact, FactBadge, PlacementFact, PlacementStep, SketchRegion } from './blocks.ts';
+import type {
+  ChainFact, ComponentFacts, ContractFacts, DistributionFact, EvidenceFact, FactBadge, PlacementFact, PlacementStep, ShellFacts,
+  SketchRegion, SlotCardFacts, SlotFacts, ThemeFacts, UsageFact,
+} from './blocks.ts';
 
 const BREAKPOINT_ORDER = ['default', 'desktop', 'tablet', 'mobile'] as const;
 
@@ -151,7 +154,7 @@ function distributionOf(projection: AssetProjection, slot: SlotProjection): Dist
   };
 }
 
-function usageOf(projection: AssetProjection, slotId: string, baseline: boolean): AssetFacts['usage'] {
+function usageOf(projection: AssetProjection, slotId: string, baseline: boolean): UsageFact {
   const items: Array<{ label: string; note?: string }> = [];
   if (baseline) items.push({ label: '应用全局外壳', note: '平台底线：每套外壳都要有它或显式降级到另一个位置' });
   for (const page of projection.pageRequirements) {
@@ -192,7 +195,7 @@ function badgesForSlot(slot: SlotProjection): FactBadge[] {
   ];
 }
 
-export function slotFacts(projection: AssetProjection, slot: SlotProjection, brand?: BrandProjection): AssetFacts {
+export function slotFacts(projection: AssetProjection, slot: SlotProjection, brand?: BrandProjection): SlotFacts {
   const placements: PlacementFact[] = slot.layouts.map((layout) => {
     const shell = projection.shells.find((item) => item.id === layout.layout);
     return {
@@ -246,21 +249,18 @@ export function slotFacts(projection: AssetProjection, slot: SlotProjection, bra
   };
 }
 
-export function slotCardFacts(projection: AssetProjection, slot: SlotProjection): AssetFacts {
+export function slotCardFacts(projection: AssetProjection, slot: SlotProjection): SlotCardFacts {
   const facts = slotFacts(projection, slot);
   return {
-    ...facts,
     kind: 'slot-card',
+    id: facts.id,
     identity: { ...facts.identity, eyebrow: '槽位', href: `#/assets.catalog?slot=${encodeURIComponent(slot.id)}` },
-    placements: undefined,
-    chains: undefined,
-    usage: undefined,
-    provenance: undefined,
+    distribution: facts.distribution,
     gaps: [],
   };
 }
 
-function shellUsage(projection: AssetProjection, shell: ShellProjection): AssetFacts['usage'] {
+function shellUsage(projection: AssetProjection, shell: ShellProjection): UsageFact {
   const items: Array<{ label: string; note?: string }> = [];
   for (const page of projection.pageRequirements) {
     const missing = page.requires.filter((slotId) => {
@@ -286,7 +286,7 @@ function shellRegionCaption(shell: ShellProjection): string {
   return parts.join('；');
 }
 
-export function shellFacts(projection: AssetProjection, shell: ShellProjection): AssetFacts {
+export function shellFacts(projection: AssetProjection, shell: ShellProjection): ShellFacts {
   const placements: PlacementFact[] = [{
     carrierId: shell.id,
     carrierTitle: shell.title,
@@ -342,10 +342,26 @@ export function shellFacts(projection: AssetProjection, shell: ShellProjection):
   };
 }
 
-export function componentFacts(component: ComponentProjection): AssetFacts {
+export function componentFacts(component: ComponentProjection): ComponentFacts {
   const badges: FactBadge[] = [{ label: `v${component.version}`, tone: 'neutral' }];
   if (component.maturity) badges.push({ label: phrase('maturity', component.maturity), tone: 'neutral' });
   badges.push({ label: component.hasSkin ? '有独立皮肤声明' : '无独立皮肤声明', tone: 'neutral' });
+  const evidence = component.evidence;
+  const evidenceFact: EvidenceFact | undefined = evidence === undefined ? undefined : {
+    heading: '验证证据',
+    intro: evidence.shots.length > 0
+      ? '下面是证据运行在这份声明上的真实截图：同一份组件代码、真实浏览器、两个视口。'
+      : '还没有入库的证据截图，只有验证方式的声明。',
+    shots: evidence.shots.map((shot) => ({
+      label: shot.label,
+      src: `/evidence/artifact/${shot.file}`,
+      ...(shot.width === undefined || shot.height === undefined ? {} : { width: shot.width, height: shot.height }),
+    })),
+    facts: [
+      ...(evidence.verifiedAt ? [{ label: '验证时间', value: evidence.verifiedAt }] : []),
+      ...(evidence.method ? [{ label: '验证方式', value: evidence.method }] : []),
+    ],
+  };
   return {
     kind: 'component',
     id: component.id,
@@ -359,11 +375,12 @@ export function componentFacts(component: ComponentProjection): AssetFacts {
       })),
       emptyNote: '外观声明没有提供状态矩阵。',
     },
+    ...(evidenceFact === undefined ? {} : { evidence: evidenceFact }),
     dependencies: {
       heading: '尺寸、令牌与接口',
       details: true,
       groups: [
-        { label: '尺寸档', items: component.sizes },
+        { label: '尺寸档', items: component.sizes.map((size) => `${phrase('size', size)}（${size}）`) },
         { label: '令牌依赖', items: component.tokens },
         { label: '公开接口', items: component.publicSurface },
       ],
@@ -376,15 +393,37 @@ export function componentFacts(component: ComponentProjection): AssetFacts {
         { label: '交互模型', value: component.interactionModel ?? '未声明' },
       ],
     },
-    gaps: component.states.length === 0 ? ['组件没有声明状态矩阵，页面上的状态差异无法核对。'] : [],
+    gaps: [
+      ...(component.states.length === 0 ? ['组件没有声明状态矩阵，页面上的状态差异无法核对。'] : []),
+      ...(component.evidence?.knownGaps ?? []),
+    ],
   };
 }
 
-export function themeFacts(theme: ThemeProjection): AssetFacts {
+/** 每组令牌各自的读数方式：一句话说明"这张卡在比什么"，不共用一条只对颜色成立的总说明。 */
+const GROUP_READING_NOTES: Readonly<Record<string, string>> = Object.freeze({
+  color: '左侧浅色、右侧深色；悬停或点按看变量名与两套取值。',
+  'font-family': '用真实字体排「开物 Aa」，看字形是否清晰、字重是否够。',
+  font: '按真实字号排「Aa」，比较相邻档位的落差。',
+  leading: '同一段两行文字按真实行高排版，看行与行的距离。',
+  weight: '同一句话按真实字重排版，看粗细层次。',
+  space: '横条长度就是真实间距值，可据此对齐间距刻度。',
+  size: '方块高度就是真实尺寸值，用来核对控件与图标的高度。',
+  radius: '方块按真实圆角裁切，看转角弧度。',
+  border: '线条粗细就是真实边框宽度，看分隔与描边的强度。',
+  shadow: '按真实阴影投影，看层次感与扩散范围。',
+  motion: '圆点按真实时长与缓动运动，看节奏快慢。',
+  icon: '按真实图标尺寸或线宽绘制，看视觉重量。',
+  effect: '按真实模糊或滤镜效果处理，看质感。',
+  underline: '看下划线相对文字基线的距离。',
+});
+
+export function themeFacts(theme: ThemeProjection): ThemeFacts {
   const groups = theme.groups.map((group) => ({
     id: group.id,
     label: group.label,
     tokens: group.tokens,
+    note: GROUP_READING_NOTES[group.id] ?? '每张卡片展示真实取值；悬停或点按看变量名与两套取值。',
     ...(group.subgroups && group.subgroups.length > 0
       ? { subgroups: group.subgroups.map((sub) => ({ id: sub.id, label: sub.label, tokens: sub.tokens })) }
       : {}),
@@ -436,23 +475,50 @@ export function themeFacts(theme: ThemeProjection): AssetFacts {
   };
 }
 
-export function contractFacts(contract: ContractProjection): AssetFacts {
+export function contractFacts(contract: ContractProjection): ContractFacts {
+  const gaps: string[] = [];
+  if (contract.publicSurface.length === 0) gaps.push('契约没有登记公开面。');
   return {
     kind: 'contract',
     id: contract.id,
     identity: {
       eyebrow: `契约 · ${contract.id}`,
       title: contract.id,
-      oneLine: `平台公共契约的对外接口与依赖声明。`,
-      badges: [{ label: `v${contract.version}`, tone: 'neutral' }, { label: contract.kind, tone: 'neutral' }],
+      oneLine: '平台公共契约：对外协议、可调用接口与依赖关系都在这里登记。',
+      badges: [{ label: `v${contract.version}`, tone: 'neutral' }, { label: '公共契约', tone: 'brand' }],
       identifier: contract.id,
     },
-    dependencies: { heading: '公开契约面', details: true, groups: [{ label: '对外接口', items: contract.publicSurface }] },
+    chips: {
+      heading: '契约标识与版本',
+      items: [
+        { label: `版本 ${contract.version}` },
+        { label: contract.schemaId ?? '未声明协议标识' },
+        { label: `依赖 ${contract.dependencies.length} 项` },
+      ],
+    },
+    usage: {
+      heading: '谁依赖它',
+      items: contract.dependents.map((dependent) => ({ label: dependent.id, note: dependent.kind })),
+      emptyNote: '目前没有资产在 manifest 里声明依赖它——各资产按自包含源码复制，依赖关系还没进声明。',
+    },
+    dependencies: {
+      heading: '公开面与依赖',
+      details: true,
+      groups: [
+        { label: '对外接口与协议', items: contract.publicSurface },
+        { label: '依赖的其他契约', items: contract.dependencies },
+      ],
+    },
     provenance: {
       source: `platform/public/contracts/${contract.id}/manifest.json`,
-      rows: [{ label: '依赖数量', value: String(contract.dependencies) }],
+      rows: [
+        { label: '版本', value: `<code>${contract.version}</code>` },
+        { label: '协议标识', value: contract.schemaId ? `<code>${contract.schemaId}</code>` : '未声明' },
+        { label: '依赖', value: contract.dependencies.length === 0 ? '无（自包含）' : contract.dependencies.map((item) => `<code>${item}</code>`).join(' · ') },
+        { label: '被依赖', value: contract.dependents.length === 0 ? '未在声明里登记' : contract.dependents.map((item) => `<code>${item.id}</code>`).join(' · ') },
+      ],
     },
-    gaps: contract.publicSurface.length === 0 ? ['契约没有登记公开面。'] : [],
+    gaps,
   };
 }
 
