@@ -2,7 +2,7 @@
 
 Kaiwu 让不懂代码的用户通过自然语言与 AI 创建、开发、部署、运营和维护独立软件产品。AI 承担技术工作；用户决定业务目标、体验、优先级和重大风险授权。
 
-本文件是仓库唯一的跨模型 AI 指令真源（`CLAUDE.md` 只转发到这里）。普通任务读本文件 + 改动目录的 `.claude/rules/<area>.md` 即可开始，不预读治理目录。
+本文件是仓库唯一的跨模型 AI 指令真源（`CLAUDE.md` 只转发到这里）。普通任务读本文件 + 改动目录的 `AGENTS.md`（`frontend` / `backend` / `contracts` / `app` / `modules` / `tools` / `templates` / `tooling` 各一份增量规则）即可开始，不预读治理目录。
 
 ## KAES：三个系统
 
@@ -79,7 +79,7 @@ Kaiwu Adaptive Engineering System（KAES）把三件事分开，各自有唯一 
 - 所有任务：本文件（`CLAUDE.md` 只转发到本文件并列出路径规则）。
 - 定级、角色调用、设计深度、验证与交付：读 [KAES 方法手册](platform/governance/workflows/AI研发流程.md)。
 - 写不写文档、结论放哪：读 [知识生命周期与文档规范](platform/governance/standards/文档规范.md)。
-- 改动某目录前：读 `.claude/rules/<area>.md`（`frontend` / `backend` / `contracts` / `app` / `tools` / `templates`，各 ≤60 行）。
+- 改动某目录前：读该目录的 `AGENTS.md`（`platform/frontend`、`platform/backend`、`platform/public/contracts`、`platform/app`、`platform/modules`、`platform/tools`、`templates`、`tooling`，各 ≤60 行；目录位置即触发条件，主流 AI 网关注入同名文件）。`.claude/rules/*.md` 只保留指向这些 `AGENTS.md` 的转发指针，不写正文。
 - 平台任务：再读 [`platform/AGENTS.md`](platform/AGENTS.md)。
 - 产品任务：读产品自己的 `AGENTS.md`、`kaiwu.project.json`、`project-context.json`、README 与直接相关源码；不默认加载平台治理。
 - 架构/治理任务：读[架构与治理索引](platform/governance/architecture/架构与治理索引.md)；主题 owner 以[主题权威登记表](platform/governance/architecture/authority-registry.json)为准，一个主题只有一份现行 accepted 文档。

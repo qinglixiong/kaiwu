@@ -4,11 +4,6 @@ paths:
   - "platform/modules/**"
 ---
 
-# 统一平台应用与业务模块规则
+# 统一平台应用与业务模块规则（转发）
 
-- `platform/app/` 是统一应用骨架（composition root）：入口、Shell 装配、模块注册、路由、上下文与渲染；`platform/modules/` 是 Kaiwu 自身的业务模块（`studio` / `projects` / `workspace` / `workbench` / `assets`）。
-- 模块只通过 `platform/app/types.ts` 的模块契约挂载；模块之间不互相 import，不渲染全局 Shell，不复制主题 token、几何或样式。
-- 应用与模块直接消费 `platform/frontend/**` 的公开契约，不建第二套 Shell 或令牌副本。
-- 用户通过 Kaiwu 创建的产品保持独立仓库，不成为本目录模块。
-- 改动前读 `platform/app/README.md`、[ADR-0076](../../platform/governance/decisions/adr/ADR-0076-Kaiwu统一平台单应用形态与五区前端基线.md)、[ADR-0077](../../platform/governance/decisions/adr/ADR-0077-Kaiwu三层边界-平台能力-统一应用骨架-业务模块.md)。
-- 需要验证时按需手动运行：`npm run check`、`npm test` 或受影响的最小子集，不是每次改完的默认步骤。
+规则正文在 [`platform/app/AGENTS.md`](../../platform/app/AGENTS.md)；`platform/modules/**` 的入口为 [`platform/modules/AGENTS.md`](../../platform/modules/AGENTS.md)。本文件只保留 Claude 的路径触发，不复制正文。
