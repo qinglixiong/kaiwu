@@ -25,10 +25,10 @@ export interface ContractProjection {
   id: string; version: string; kind: string; publicSurface: string[]; dependencies: number;
 }
 export interface BrandProjection {
-  id: string; name: string; internationalName: string; fullName: string; markIconId: string; markDescription?: string;
+  id: string; name: string; internationalName: string; fullName: string; markIconId: string; markDescription?: string; markSvg?: string;
   homeRoute?: string; railTitle?: string; projectSwitcherLabel?: string;
-  colors: Array<{ token: string; light?: string; dark?: string }>;
-  typography: Array<{ token: string; value?: string }>;
+  colors: Array<{ token: string; name?: string; usage?: string; light?: string; dark?: string }>;
+  typography: Array<{ token: string; name?: string; usage?: string; sample?: string; value?: string }>;
   source: string;
 }
 export interface AssetProjection {
@@ -182,16 +182,34 @@ function loadBrand(frontendDir: string): BrandProjection {
   const themeCss = (() => { try { return fs.readFileSync(path.join(frontendDir, 'themes/cockpit-theme/appearance/theme.css'), 'utf8'); } catch { return ''; } })();
   const light = cssProps(selectorBlock(themeCss, "[data-theme='cockpit']"));
   const dark = cssProps(selectorBlock(themeCss, "[data-theme='cockpit-dark']"));
-  const colorTokens = Array.isArray(raw.colorTokens) ? raw.colorTokens.filter((item): item is string => typeof item === 'string') : [];
-  const typographyTokens = Array.isArray(raw.typographyTokens) ? raw.typographyTokens.filter((item): item is string => typeof item === 'string') : [];
+  const roleList = (value: unknown): Array<Record<string, unknown>> => Array.isArray(value)
+    ? value.flatMap((item) => typeof item === 'string' ? [{ token: item }] : isRecord(item) ? [item] : [])
+    : [];
+  const colorRoles = roleList(raw.colorRoles ?? raw.colorTokens);
+  const typographyRoles = roleList(raw.typographyRoles ?? raw.typographyTokens);
+  const markIconId = str(mark.iconId, 'layout-grid');
+  const markSvg = (() => { try { return fs.readFileSync(path.join(frontendDir, `icons/svg-icons/appearance/svg/${markIconId}.svg`), 'utf8').replace(/<!--[\s\S]*?-->/g, '').trim(); } catch { return undefined; } })();
   return {
     id: str(raw.id, 'kaiwu'), name: str(raw.name, '开物'), internationalName: str(raw.internationalName, 'Kaiwu'), fullName: str(raw.fullName, '开物 Kaiwu'),
-    markIconId: str(mark.iconId, 'layout-grid'), ...(typeof mark.description === 'string' ? { markDescription: mark.description } : {}),
+    markIconId, ...(typeof mark.description === 'string' ? { markDescription: mark.description } : {}), ...(markSvg ? { markSvg } : {}),
     ...(typeof shell.homeRoute === 'string' ? { homeRoute: shell.homeRoute } : {}),
     ...(typeof shell.railTitle === 'string' ? { railTitle: shell.railTitle } : {}),
     ...(typeof shell.projectSwitcherLabel === 'string' ? { projectSwitcherLabel: shell.projectSwitcherLabel } : {}),
-    colors: colorTokens.map((token) => ({ token, ...(light.has(token) ? { light: light.get(token)! } : {}), ...(dark.has(token) ? { dark: dark.get(token)! } : {}) })),
-    typography: typographyTokens.map((token) => ({ token, ...(light.has(token) ? { value: light.get(token)! } : dark.has(token) ? { value: dark.get(token)! } : {}) })),
+    colors: colorRoles.map((item) => {
+      const token = str(item.token, '');
+      return {
+        token, ...(typeof item.name === 'string' ? { name: item.name } : {}), ...(typeof item.usage === 'string' ? { usage: item.usage } : {}),
+        ...(light.has(token) ? { light: light.get(token)! } : {}), ...(dark.has(token) ? { dark: dark.get(token)! } : {}),
+      };
+    }).filter((item) => item.token !== ''),
+    typography: typographyRoles.map((item) => {
+      const token = str(item.token, '');
+      return {
+        token, ...(typeof item.name === 'string' ? { name: item.name } : {}), ...(typeof item.usage === 'string' ? { usage: item.usage } : {}),
+        ...(typeof item.sample === 'string' ? { sample: item.sample } : {}),
+        ...(light.has(token) ? { value: light.get(token)! } : dark.has(token) ? { value: dark.get(token)! } : {}),
+      };
+    }).filter((item) => item.token !== ''),
     source: 'platform/frontend/brand/kaiwu.brand.json',
   };
 }
