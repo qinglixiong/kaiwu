@@ -219,7 +219,7 @@
   },
   "full-stack-web-app": {
     "templateId": "full-stack-web-app",
-    "templateVersion": "1.3.0",
+    "templateVersion": "1.3.1",
     "files": {
       ".gitignore": "3a3bcf768c25d0483b1e4b81f5a2879def4f8160c994929ae3a997511dbd84ae",
       "AGENTS.md": "1bbccbe198e3d5aaff78577ad6ef06db5fe7cc9fd033bd854e973f630b7704a7",
@@ -261,8 +261,8 @@
       "authority-registry.json": "b64c43c76d7507936415a27ab993de59b5adc022fe576de414eab00089ebd010",
       "build.ts": "e08981bb6e4a3d0e69f091cf49206347465ad59317c67e318fe1a75f8023c990",
       "check.ts": "d56521dfd7f5237db44723ee39aaddb5f7f74f0f4047bb64032e93f78be4080d",
-      "kaiwu.project.json": "24153490449a26d0391e7b1830a47c3b8ed28b870482c89312e8968e5761ad79",
-      "package.json": "b72ac4adc124f4483075393dd731d1ea0f20c20d165371deb905c97fc68d247c",
+      "kaiwu.project.json": "a9775777d55b7473f91a25b6f24dcefcc32de6ac82388b041ebb81c2c73154f3",
+      "package.json": "1a65aaaa2befaa49141e0b6f42cc23fa63a90058e3d072aa472f3136dc88ca6b",
       "project-context.json": "cae79c2577b9441d0047a8e912cadeb6c47e1e9bae803e1f26f5ff36843e6504",
       "server.ts": "36cba9f71d9fa3e3ca47cd72bc3d913302267f3c090b86b54ef0f6c7c86d9b82",
       "src/app.ts": "7886c3e8e2f310ac6262b425e433c9625a18cfa248ca474821856d0423a3504c",
