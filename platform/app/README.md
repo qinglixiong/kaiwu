@@ -35,7 +35,10 @@ node kaiwu.ts app [--workspace <工作区目录>] [--port 4319] [--host 127.0.0.
 | `registry.ts` | 模块注册（复用 `layouts/console` 的 `createNavRegistry`/`visibleNavItems`/`canAccessRoute`）与 Bottom 状态聚合（`deriveBottomStatus`） |
 | `render.ts` | 唯一 Shell 文档渲染（五区 + 当前页面 + 状态栏 + 客户端路由/标签/Overlay/主题/抽屉脚本） |
 | `dev-entry.ts` | 开发态入口（仅仓库内使用，不进发布包）：装配平台适配器后调用 `server.ts` 的 `runAppCli` |
-| `server.ts` | 本地 HTTP 服务与 `runAppCli`（开发态与发布包共用）：`/`、`/assets/{tokens,base,texture,shell-geometry,theme,surface,button,row,icon,shell}.css`、`/api/context`、`/api/page?route=&...`、`/api/overlay?kind=&resourceId=`、`/api/health`、Studio 写入 API（`/api/studio/drafts`、`/api/studio/drafts/<name>/plan`、`/api/studio/drafts/<name>/approve`、`/api/studio/drafts/<name>/create`） |
+| `server.ts` | 本地 HTTP 服务与 `runAppCli`（开发态与发布包共用）：`/`、`/assets/{tokens,base,texture,shell-geometry,theme,surface,button,row,icon,shell}.css`、`/assets/preview/:assetId?story=&theme=`（通用资产预览宿主）、`/api/context`、`/api/page?route=&...`、`/api/overlay?kind=&resourceId=`、`/api/health`、Studio 写入 API（`/api/studio/drafts`、`/api/studio/drafts/<name>/plan`、`/api/studio/drafts/<name>/approve`、`/api/studio/drafts/<name>/create`） |
+| `assets.ts` | 统一资产样式路由表（`ASSET_STYLESHEETS` / `ASSET_ROUTES`），供渲染与 HTTP 服务共用 |
+| `showcase/index.ts` | 通用资产体验中心：按 `manifest.preview` 发现 stories、校验预览描述、按资产 id 调用平台渲染适配器 |
+| `showcase/console.ts` | Console 布局的平台预览渲染适配器：装配演示模型、图标 sprite、资产样式栈与主题交互，输出独立整页 HTML |
 | `html.ts` | HTML 转义与通用片段 |
 
 ## 已挂载模块（`platform/modules`）
@@ -46,7 +49,7 @@ node kaiwu.ts app [--workspace <工作区目录>] [--port 4319] [--host 127.0.0.
 | studio 创建应用 | `studio.start` | 需求 → 技术规划草稿（产品范围、模块/目录、验证、分步推演）→ 用户显式批准产品决策 → 按规划创建独立项目（复用 `platform/studio` 内核） | — |
 | workspace 工作空间 | `workspace.overview` | 工作区标识、成员表、诊断 | — |
 | projects 我的项目 | `projects.list` | 项目列表（真实数据） | `inspector`：项目详情 |
-| assets 资产中心 | `assets.catalog` | 能力资产目录（真实目录数据） | — |
+| assets 资产中心 | `assets.catalog` | 资产体验中心：按 `manifest.preview.stories` 实时渲染隔离 iframe 平行画廊（整页/浅色/深色入口）+ 能力资产目录 | — |
 
 ## 当前边界（未完成项）
 

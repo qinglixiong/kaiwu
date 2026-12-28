@@ -1,6 +1,6 @@
 # console
 
-> 消费侧桶 `frontend` · 种类 `layouts` · 版本 `0.5.0` · 来源 `platform/frontend/layouts/console`
+> 消费侧桶 `frontend` · 种类 `layouts` · 版本 `0.6.0` · 来源 `platform/frontend/layouts/console`
 
 ## 职责
 
@@ -10,18 +10,18 @@ Kaiwu 唯一统一应用的全局五区 Shell 契约（`rail`/`topbar`/`tabstrip
 
 ## 契约面
 
-对外仅暴露 `contract.d.ts`、`manifest.json`、`version.json`、`examples/` 与 `tests/`；内核为 `src/*.ts`（零第三方依赖），不暴露内部实现。
+对外仅暴露 `contract.d.ts`、`manifest.json`、`version.json`、`stories/` 与 `tests/`；内核为 `src/*.ts`（零第三方依赖），不暴露内部实现。预览入口由统一应用资产体验中心按 `stories/console-shell.json`（`kaiwu.asset-preview/1`）动态渲染，不提交静态 HTML 示例页。
 
 - 几何与区域：`createShellState(options): ShellState`、`isDrawer / railWidth / gridTemplate / rightOverlayBox / isOverlaySlot`、`REGIONS / OVERLAY_SLOTS / GEOMETRY / GEOMETRY_VARS / geometryValue`
 - 导航与上下文（SHELL-03）：`createNavRegistry / visibleNavItems / canAccessRoute / canSwitchContext / SHELL_SLOTS`
 - Tabstrip（SHELL-04）：`openTab / activateTab / closeTab / closeOtherTabs / closeRightTabs / retainContextTabs / overflowTabs / setTabDirty / togglePin`
 - Right Overlay Host（SHELL-06）：`openOverlay / pushOverlay / topOverlay / closeOverlay / clearOverlays / overlayWidthFor / OVERLAY_POLICIES`
 - Bottom 状态聚合（SHELL-05）：`deriveBottomStatus / maxLevel`
-- 外观与预览：`appearance/shell.css`、`appearance/appearance.json`、`appearance/capabilities.json`、`preview/index.html`
+- 外观与预览：`appearance/shell.css`、`appearance/appearance.json`、`appearance/capabilities.json`、`stories/console-shell.json`（预览描述契约 `kaiwu.asset-preview/1`）
 - HTML 装配器（0.5.0）：`renderConsoleShell(model, icon)`、`renderConsoleNav`、`renderConsoleNavSections`、`renderConsoleNavButton`、`renderConsoleTabs`、`renderConsoleStatuses`、`renderConsoleTopActions`、`renderConsoleToolbar`、`renderConsoleViewToggle`、`consoleShellRuntimeScript()`；输出驾驶舱完整结构：左栏通高（`kw-rail-space + aside#rail`）与右内容列（`kw-main-col` 内依次 `kw-topbar-band`、`kw-tabs`、`kw-center`、`kw-bottom-wrap`），以及移动抽屉、右浮层、账号/项目切换菜单、顶栏动作带（`#top-more` 溢出）、悬浮工具条、视图切换、保存胶囊。导航叶项默认输出 `<a href="#/route">`（planned/disabled 为 `aria-disabled` span），分组为 button + `.kw-nav-group/.kw-nav-children/.kw-nav-chevron`。壳交互运行时由 `renderConsoleShell` 自动内联，页面只通过 `kw:tabs-close`/`kw:tabs-close-all`/`kw:overlay-close` 事件协作
-- 装配示例：`examples/cockpit-shell.html`（由装配器生成、内置壳运行时，浏览器直接打开即可交互）
+- 预览故事：`stories/console-shell.json` 由统一应用资产中心通过 `/assets/preview/console?story=&theme=` 实时渲染；静态 HTML 仅在测试需要时按需生成，不入库、不作为入口。
 
-## 装配契约（优先调用 renderConsoleShell；静态页参照 examples/cockpit-shell.html，不要自己拼）
+## 装配契约（优先调用 renderConsoleShell；不要自己拼壳，也不按资产维护静态示例页）
 
 1. **加载顺序**：`cockpit-tokens/{tokens,base,texture,shell-geometry.generated}.css` → `cockpit-theme/theme.css` → `base-primitives/{surface,button,row}.css` → `svg-icons/icon.css`（图标唯一规格层）→ 本包 `shell.css`。少任何一层都会缺变量。
 2. **行容器**：所有横排都挂 `.kw-row`（行高 / 内边距 / 间距的唯一来源），语义类 `.kw-topbar` / `.kw-tabbar` / `.kw-rail-head` / `.kw-account-bar` 只覆盖差异。**不写 height/padding/gap**。
@@ -47,7 +47,7 @@ Kaiwu 唯一统一应用的全局五区 Shell 契约（`rail`/`topbar`/`tabstrip
 
 ## 当前边界
 
-- 本包是 Shell 的**契约、状态内核、标准 HTML 装配器与壳交互运行时**；`preview/index.html` 与 `examples/cockpit-shell.html` 是可运行参考页，不是生产应用入口。
+- 本包是 Shell 的**契约、状态内核、标准 HTML 装配器与壳交互运行时**；可交互预览统一走统一应用资产体验中心（读取 `stories/`），本包不维护静态预览页。
 - Rail 收起宽当前为 0（整栏隐藏）；是否改为 64–72px 图标条属破坏性契约变更，待 ADR 裁决（见 SHELL-00 台账 G-06）。
 - 控件档位已统一为 24/24/28/32（xs/sm/md/lg），导航与账号栏使用 `is-md`（28px）；`notifications` 能力仍为 `unsupported`（G-08）。
 - 视觉与交互对照以真实浏览器计算样式与截图核对（`npm run evidence:app`）；不设图像 diff 门禁。
@@ -66,6 +66,7 @@ Kaiwu 唯一统一应用的全局五区 Shell 契约（`rail`/`topbar`/`tabstrip
 - archive/legacy-platform/design-system/A10_design_system/shells/console/src/shell.mjs
 - archive/legacy-platform/design-system/A10_design_system/shells/console/appearance.json
 - archive/legacy-platform/design-system/A10_design_system/shells/console/capabilities.json
+- 0.6.0 变更：预览改为统一资产体验中心驱动——新增 `stories/console-shell.json` 与 `manifest.preview`，删除 `examples/cockpit-shell.html` 与 `preview/index.html` 两个静态页（预览 HTML 只按需生成）；正式接入 `kaiwu.asset-preview/1` 契约。
 - 0.5.0 新增：驾驶舱布局机制完整复刻——左栏通高 + 右内容列五区结构、移动抽屉/右浮层/账号与项目切换菜单/顶栏动作溢出/悬浮工具条/视图切换/保存胶囊、锚点导航语义、壳交互运行时 `src/runtime.ts` 自动内联（分组折叠、标签关闭、菜单、折叠预览、抽屉、浮层拖拽与 Esc 分层）；应用只保留业务层脚本并通过事件协作。
 - 0.4.0 新增：`src/assembly.ts` 标准五区 HTML 装配器与 `tests/assembly.test.ts`（统一应用改为调用该装配器，不再手写壳标记；图标统一注入 svg-icons 渲染）
 - 0.2.0 新增：`src/navigation.ts`、`src/tabs.ts`、`src/overlay.ts`、`src/status.ts`、`preview/index.html`（SHELL-01~09 契约施工，非历史归档来源）

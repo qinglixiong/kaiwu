@@ -100,8 +100,8 @@
     },
     {
       "asset": "console",
-      "version": "0.5.0",
-      "semver": "0.5.0",
+      "version": "0.6.0",
+      "semver": "0.6.0",
       "date": "2026-12-29",
       "source": "platform/frontend/layouts/console",
       "side": "frontend",
@@ -120,9 +120,9 @@
     },
     {
       "asset": "svg-icons",
-      "version": "0.3.0",
-      "semver": "0.3.0",
-      "date": "2026-12-27",
+      "version": "0.3.1",
+      "semver": "0.3.1",
+      "date": "2026-12-29",
       "source": "platform/frontend/icons/svg-icons",
       "side": "frontend",
       "contractSurface": true,
@@ -244,6 +244,16 @@
       "semver": "0.1.0",
       "date": "2026-12-28",
       "source": "platform/public/deploy-adapters/deploy-adapter-cloudflare",
+      "side": "public",
+      "contractSurface": true,
+      "removable": true
+    },
+    {
+      "asset": "asset-preview",
+      "version": "0.1.0",
+      "semver": "0.1.0",
+      "date": "2026-12-29",
+      "source": "platform/public/contracts/asset-preview",
       "side": "public",
       "contractSurface": true,
       "removable": true

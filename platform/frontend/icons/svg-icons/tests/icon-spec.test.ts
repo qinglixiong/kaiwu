@@ -16,7 +16,6 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const FRONTEND = path.resolve(HERE, '../../..');
 const ICON_CSS = path.join(FRONTEND, 'icons/svg-icons/appearance/icon.css');
 const TOKENS_CSS = path.join(FRONTEND, 'tokens/cockpit-tokens/appearance/tokens.css');
-const SHELL_HTML = path.join(FRONTEND, 'layouts/console/examples/cockpit-shell.html');
 const CONTAINERS = [
     'layouts/console/appearance/shell.css',
     'primitives/base-primitives/appearance/button.css',
@@ -55,11 +54,4 @@ describe('图标规格层', () => {
         }
     });
 
-    it('装配示例里的内联 svg 全部挂上 .kw-icon', () => {
-        const html = read(SHELL_HTML).replace(/<svg\b[^>]*data-kaiwu-sprite[^>]*>/g, '');
-        const svgCount = (html.match(/<svg\b/g) ?? []).length;
-        const tagged = (html.match(/<svg\b[^>]*class="kw-icon(?:\s|")/g) ?? []).length;
-        assert.ok(svgCount > 0, '装配示例应包含内联 svg');
-        assert.equal(tagged, svgCount, `有 ${svgCount - tagged} 个 svg 未挂 .kw-icon`);
-    });
 });

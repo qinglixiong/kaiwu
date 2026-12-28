@@ -1,0 +1,109 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { validateAssetPreviewCatalog } from '../../public/contracts/asset-preview/src/index.ts';
+import { renderShowcasePreview, showcaseCatalogViews } from '../../app/showcase/index.ts';
+import { createAppServer } from '../../app/server.ts';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = path.resolve(HERE, '../../..');
+const FRONTEND = path.join(REPO_ROOT, 'platform/frontend');
+const CONSOLE_DIR = path.join(FRONTEND, 'layouts/console');
+
+test('资产预览契约校验 Console stories，且静态示例页已退出入口', () => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(CONSOLE_DIR, 'manifest.json'), 'utf8')) as { version: string; preview?: { stories?: string } };
+  assert.equal(manifest.preview?.stories, 'stories/console-shell.json');
+  const raw = JSON.parse(fs.readFileSync(path.join(CONSOLE_DIR, 'stories/console-shell.json'), 'utf8')) as { version: string };
+  const result = validateAssetPreviewCatalog(raw);
+  assert.deepEqual(result, { ok: true, errors: [] });
+  assert.equal(raw.version, manifest.version);
+  assert.equal(fs.existsSync(path.join(CONSOLE_DIR, 'examples/cockpit-shell.html')), false, '不应再维护静态示例 HTML');
+  assert.equal(fs.existsSync(path.join(CONSOLE_DIR, 'preview/index.html')), false, '不应再维护静态预览 HTML');
+});
+
+test('资产体验中心按 manifest.preview 自动发现 Console 故事并生成预览路由', () => {
+  const views = showcaseCatalogViews(FRONTEND);
+  const consoleView = views.find((item) => item.asset === 'console');
+  assert.ok(consoleView, '应发现 console 资产');
+  assert.equal(consoleView.renderable, true);
+  assert.equal(consoleView.kind, 'layout');
+  assert.deepEqual(consoleView.stories.map((story) => story.id), ['overview', 'navigation-states', 'mobile-drawer']);
+  const overview = consoleView.stories[0]!;
+  assert.equal(overview.previewUrl, '/assets/preview/console?story=overview&theme=light');
+  assert.equal(overview.previewUrls.dark, '/assets/preview/console?story=overview&theme=dark');
+});
+
+test('通用预览宿主渲染 Console 整页：驾驶舱资产栈、五区结构、主题与图标规格', () => {
+  const light = renderShowcasePreview('console', { story: 'overview', theme: 'light' }, FRONTEND);
+  assert.equal(light.status, 200);
+  const html = light.html;
+  assert.match(html, /<html lang="zh-CN" data-theme="cockpit">/);
+  for (const marker of ['class="kw-shell"', 'class="kw-rail kw-panel"', 'class="kw-rail-space"', 'class="kw-main-col"', 'class="kw-topbar-band kw-panel"', 'class="kw-center kw-panel"', 'class="kw-bottom-wrap kw-panel"', 'id="nav-drawer"', 'id="overlay"', 'class="kw-toolbar-float"', 'class="kw-view-toggle"', 'class="kw-save-chip"']) {
+    assert.ok(html.includes(marker), '预览缺少结构：' + marker);
+  }
+  const links = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((match) => match[1]);
+  assert.equal(links.length, 10, '预览应加载完整 10 份驾驶舱资产样式');
+  assert.ok(links.every((href) => href?.startsWith('/assets/')), '预览样式应走统一应用的资产路由');
+  assert.ok(!html.includes('design-tokens') && !html.includes('look.css'));
+  const withoutSprite = html.replace(/<svg\b[^>]*data-kaiwu-sprite[^>]*>/g, '');
+  const svgCount = (withoutSprite.match(/<svg\b/g) ?? []).length;
+  const tagged = (withoutSprite.match(/<svg\b[^>]*class="kw-icon(?:\s|")/g) ?? []).length;
+  assert.ok(svgCount > 0 && svgCount === tagged, `预览中全部内联 svg 必须挂 .kw-icon（${tagged}/${svgCount}）`);
+  const styleBlock = html.match(/<style>([\s\S]*?)<\/style>/)?.[1] ?? '';
+  assert.ok(!/#[0-9a-fA-F]{3,6}\b/.test(styleBlock), '预览局部样式不得写死颜色');
+  assert.ok(!/--(color|space|text|radius|sh)-/.test(styleBlock), '预览局部样式不得消费旧令牌前缀');
+
+  const dark = renderShowcasePreview('console', { story: 'overview', theme: 'dark' }, FRONTEND);
+  assert.equal(dark.status, 200);
+  assert.match(dark.html, /<html lang="zh-CN" data-theme="cockpit-dark">/);
+  assert.match(dark.html, /data-top-action="theme"[^>]*aria-pressed="true"/);
+
+  const states = renderShowcasePreview('console', { story: 'navigation-states', theme: 'light' }, FRONTEND);
+  assert.equal(states.status, 200);
+  assert.match(states.html, /is-planned/);
+  assert.match(states.html, /is-disabled/);
+  assert.match(states.html, /aria-disabled="true"/);
+});
+
+test('统一应用 HTTP：资产中心画廊、通用预览路由、错误处理与 API 上下文', async () => {
+  const handle = createAppServer({ workspace: path.join(REPO_ROOT, '.no-such-workspace'), port: 0 });
+  await new Promise<void>((resolve) => handle.server.listen(0, '127.0.0.1', resolve));
+  const address = handle.server.address();
+  const port = typeof address === 'object' && address ? address.port : 0;
+  const base = `http://127.0.0.1:${port}`;
+  try {
+    const page = await (await fetch(base + '/api/page?route=assets.catalog')).json() as { html: string };
+    assert.ok(page.html.includes('class="showcase-grid"'), '资产页应包含实时预览画廊');
+    assert.equal((page.html.match(/class="showcase-card"/g) ?? []).length, 3, '应渲染 3 个 Console 预览故事卡片');
+    assert.ok(page.html.includes('src="/assets/preview/console?story=overview&amp;theme=light"'), '画廊应嵌入隔离 iframe 指向通用预览路由');
+    assert.ok(page.html.includes('打开整页预览'));
+    assert.ok(page.html.includes('class="kw-table"'), '资产目录表格保留');
+
+    const preview = await fetch(base + '/assets/preview/console?story=overview&theme=dark');
+    assert.equal(preview.status, 200);
+    assert.match(preview.headers.get('content-type') ?? '', /text\/html/);
+    const previewHtml = await preview.text();
+    assert.match(previewHtml, /data-theme="cockpit-dark"/);
+    assert.ok(previewHtml.includes('class="kw-shell"'));
+
+    const mobile = await fetch(base + '/assets/preview/console?story=mobile-drawer&theme=light');
+    assert.equal(mobile.status, 200);
+
+    const badTheme = await fetch(base + '/assets/preview/console?story=overview&theme=blue');
+    assert.equal(badTheme.status, 400);
+    const badThemeText = await badTheme.text();
+    assert.ok(badThemeText.includes('不支持主题'));
+    assert.ok(!badThemeText.includes('<script>'));
+
+    assert.equal((await fetch(base + '/assets/preview/console?story=missing')).status, 404);
+    assert.equal((await fetch(base + '/assets/preview/no-such-asset')).status, 404);
+
+    const api = await (await fetch(base + '/api/context')).json() as { counts: { showcase: number; showcaseStories: number } };
+    assert.equal(api.counts.showcase, 1);
+    assert.equal(api.counts.showcaseStories, 3);
+  } finally {
+    await new Promise<void>((resolve) => handle.server.close(() => resolve()));
+  }
+});

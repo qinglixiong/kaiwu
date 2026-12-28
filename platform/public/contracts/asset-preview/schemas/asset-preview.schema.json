@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kaiwu.dev/schemas/asset-preview.schema.json",
+  "title": "kaiwu.asset-preview/1",
+  "description": "资产包提供的预览描述（stories/fixtures）。统一应用按资产汇总并通过通用预览宿主渲染，不按资产维护静态 HTML。",
+  "type": "object",
+  "required": ["schema", "asset", "version", "kind", "title", "stories"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "kaiwu.asset-preview/1" },
+    "asset": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+    "version": { "type": "string", "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$" },
+    "kind": { "enum": ["layout", "component", "theme", "contract"] },
+    "title": { "type": "string", "minLength": 1 },
+    "description": { "type": "string" },
+    "stories": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "viewport"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+          "title": { "type": "string", "minLength": 1 },
+          "description": { "type": "string" },
+          "viewport": {
+            "type": "object",
+            "required": ["width", "height"],
+            "additionalProperties": false,
+            "properties": {
+              "width": { "type": "integer", "minimum": 1 },
+              "height": { "type": "integer", "minimum": 1 },
+              "label": { "type": "string" }
+            }
+          },
+          "themes": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "enum": ["light", "dark"] }
+          },
+          "defaultTheme": { "enum": ["light", "dark"] },
+          "props": { "type": "object" }
+        }
+      }
+    }
+  }
+}

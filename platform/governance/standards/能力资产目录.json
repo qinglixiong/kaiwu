@@ -2,11 +2,11 @@
   "schema": "kaiwu.capability-catalog/2",
   "note": "由平台资产清单生成。平台不反向扫描独立产品仓库；installedIn=null / installedCopies=null 表示安装清单未采集，不代表没有安装。",
   "summary": {
-    "total": 24,
+    "total": 25,
     "bySide": {
       "frontend": 12,
       "backend": 3,
-      "public": 9
+      "public": 10
     },
     "byKind": {
       "adapters": 3,
@@ -19,7 +19,7 @@
       "tokens": 1,
       "ai-engineering": 1,
       "build-presets": 1,
-      "contracts": 4,
+      "contracts": 5,
       "deploy-adapters": 1,
       "test-suites": 2
     },
@@ -325,7 +325,7 @@
     },
     {
       "asset": "svg-icons",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "source": "platform/frontend/icons/svg-icons",
       "sourceExists": true,
       "legacySource": false,
@@ -354,7 +354,7 @@
     },
     {
       "asset": "console",
-      "version": "0.5.0",
+      "version": "0.6.0",
       "source": "platform/frontend/layouts/console",
       "sourceExists": true,
       "legacySource": false,
@@ -527,6 +527,35 @@
       "diff": "node platform/tools/copy-asset.ts --diff <项目目录> ts-node",
       "upgrade": "node platform/tools/copy-asset.ts --upgrade <项目目录> ts-node",
       "uninstall": "删除 <项目目录>/assets/ts-node/ 并重跑项目 check.ts",
+      "dataOwnership": "安装后归项目所有；平台只保留来源、版本与 sha256 凭证",
+      "installedIn": null,
+      "sourceConsistent": true,
+      "legacyAnchor": false
+    },
+    {
+      "asset": "asset-preview",
+      "version": "0.1.0",
+      "source": "platform/public/contracts/asset-preview",
+      "sourceExists": true,
+      "legacySource": false,
+      "bucket": "public",
+      "kind": "contracts",
+      "side": "public",
+      "contractSurface": true,
+      "removable": true,
+      "contract": "platform/public/contracts/asset-preview/contract.d.ts",
+      "summary": "kaiwu.asset-preview/1",
+      "dependencies": [],
+      "publicSurface": [
+        "kaiwu.asset-preview/1",
+        "AssetPreviewCatalog / AssetPreviewStory / AssetPreviewKind / AssetPreviewTheme",
+        "validateAssetPreviewCatalog",
+        "assetPreviewUrl"
+      ],
+      "install": "node platform/tools/copy-asset.ts platform/public/contracts/asset-preview --project <项目目录>",
+      "diff": "node platform/tools/copy-asset.ts --diff <项目目录> asset-preview",
+      "upgrade": "node platform/tools/copy-asset.ts --upgrade <项目目录> asset-preview",
+      "uninstall": "删除 <项目目录>/assets/asset-preview/ 并重跑项目 check.ts",
       "dataOwnership": "安装后归项目所有；平台只保留来源、版本与 sha256 凭证",
       "installedIn": null,
       "sourceConsistent": true,

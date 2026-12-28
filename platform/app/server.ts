@@ -10,6 +10,8 @@ import { fileURLToPath } from 'node:url';
 import { loadAppContext, resolveAppWorkspace } from './context.ts';
 import { appRegistry, bottomStatus, defaultRouteId, railNavItems, renderOverlay, renderRoute } from './registry.ts';
 import { renderShellDocument } from './render.ts';
+import { ASSET_ROUTES } from './assets.ts';
+import { renderShowcasePreview } from './showcase/index.ts';
 import {
   approveStudioEntries,
   createStudioDraft,
@@ -23,20 +25,6 @@ import {
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const FRONTEND = path.resolve(HERE, '../frontend');
-/** 驾驶舱资产栈（加载顺序与 console/examples/cockpit-shell.html 一致）：路由 → platform/frontend 相对路径。 */
-const ASSET_ROUTES: Readonly<Record<string, string>> = Object.freeze({
-  '/assets/tokens.css': 'tokens/cockpit-tokens/appearance/tokens.css',
-  '/assets/base.css': 'tokens/cockpit-tokens/appearance/base.css',
-  '/assets/texture.css': 'tokens/cockpit-tokens/appearance/texture.css',
-  '/assets/shell-geometry.css': 'tokens/cockpit-tokens/appearance/shell-geometry.generated.css',
-  '/assets/theme.css': 'themes/cockpit-theme/appearance/theme.css',
-  '/assets/surface.css': 'primitives/base-primitives/appearance/surface.css',
-  '/assets/button.css': 'primitives/base-primitives/appearance/button.css',
-  '/assets/row.css': 'primitives/base-primitives/appearance/row.css',
-  '/assets/icon.css': 'icons/svg-icons/appearance/icon.css',
-  '/assets/shell.css': 'layouts/console/appearance/shell.css',
-});
-
 export interface AppServerOptions {
   workspace?: string;
   port?: number;
@@ -124,6 +112,16 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
 
       if (method === 'GET' && pathname === '/favicon.ico') { res.writeHead(204); res.end(); return; }
 
+      const previewMatch = /^\/assets\/preview\/([a-z0-9-]+)$/.exec(pathname);
+      if (method === 'GET' && previewMatch) {
+        const result = renderShowcasePreview(previewMatch[1] as string, {
+          story: url.searchParams.get('story'),
+          theme: url.searchParams.get('theme'),
+        }, frontendDir);
+        sendHtml(res, result.status, result.html);
+        return;
+      }
+
       const assetRel = ASSET_ROUTES[pathname];
       if (method === 'GET' && assetRel !== undefined) { sendCss(res, path.resolve(frontendDir, assetRel)); return; }
 
@@ -145,7 +143,7 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
           workspace: ctx.workspace ? { name: ctx.workspace.name, rootPath: ctx.workspace.rootPath, workspaceId: ctx.workspace.workspaceId, members: ctx.workspace.members.length, projects: ctx.workspace.members.filter((m) => m.kind === 'project').length } : null,
           nav: { rail: railNavItems(ctx).map((item) => ({ id: item.id, routeId: item.routeId, label: item.labelKey })) },
           status: bottomStatus(ctx),
-          counts: { profiles: ctx.profiles.length, catalog: ctx.catalog.length, studioDrafts: ctx.studioDrafts.length, pendingStudioDrafts: ctx.pendingStudioDrafts.length },
+          counts: { profiles: ctx.profiles.length, catalog: ctx.catalog.length, studioDrafts: ctx.studioDrafts.length, pendingStudioDrafts: ctx.pendingStudioDrafts.length, showcase: ctx.showcase.length, showcaseStories: ctx.showcase.reduce((sum, item) => sum + item.stories.length, 0) },
         });
         return;
       }
