@@ -4,6 +4,13 @@
 
 ## Unreleased
 
+### 决策与流程
+- 新增 [ADR-20261228 验证轴与文档上限退役](platform/governance/decisions/adr/ADR-20261228-验证轴与文档上限退役.md)：收窄 ADR-0074 的 L0–L3 分层、任务分级 ADR 决策 3 与文档权威 ADR 的白名单/数量上限，消除「ADR 说分层、指令说不分层」的三处口径冲突；保留按影响范围验证、五项新增文档条件与秒级保命门。
+- KAES 方法手册新增「决策归属与升级」：三层决策权（用户 / AI 技术主控 / 执行者）、升级前必须完成的三步推导、四类可升级条件与提问格式；根 `AGENTS.md` 增加「不把技术决策推回用户」指令；定级规则补充治理语义变更按 T3；T2–T4 设计问答增加技术选型项；工作包增加不拆包判据。
+- 独立审查给出可核实定义：审查者不得是本次实现的执行者，最小证据为 PR 具名 review（另一会话、子代理或人）；T3 由主控亲自实现时架构验收须由独立复核人完成，用户只做业务验收。
+- `npm test` 纳入 `platform/tools/tests/*.test.ts`：此前 23 个测试文件、约 172 项断言只在按需手工运行中出现，CI 的「npm test 通过」并不覆盖平台应用、Studio 与工具链行为。
+- `control-plane` 明确只检索 `architecture/` 主题权威（方法、标准与 Skills 从治理索引进入），并删除「T2/T3 先出计划」表述，与不落盘规则一致。
+
 ### 平台工具链
 - Studio 规划层新增 `PlanProposer` 端口：`createStudioDraft` 可注入规划实现，基线生成器降为默认适配器；新增 `replaceDraftPlan` 用 AI 技术主控的定制规划替换草稿基线规划（只接受 `source: "ai"`，同步任务与验收条目、清理失效里程碑），统一应用新增 `POST /api/studio/drafts/<name>/plan` 提交入口（JSON，不调用模型）。既有基线流程与草稿格式不变。
 - Studio 应用创建新增「分步推演」视图：按 `kaiwu.studio-plan/1` 的里程碑顺序列出步骤、交付切片与验收条件，并显示对应 `project-context.json` 中 `task-<id>` / `acc-<id>` 的真实状态（已完成 / 未开工 / 待验收 / 验收通过或未通过），基线方案的切片标注为「基线模板切片」。状态投影由 `platform/studio/core.ts` 的 `studioMilestoneProgress` 统一提供，统一应用模块与 `node kaiwu.ts studio` 共用，不新增过程文档。

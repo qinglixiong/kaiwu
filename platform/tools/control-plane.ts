@@ -298,10 +298,11 @@ export function renderText(view: ControlPlaneView): string {
     for (const item of view.pending) lines.push(`  - ${item.id}：${item.summary}`);
   }
   lines.push('');
+  lines.push('范围：本工具只检索 architecture/ 主题权威；方法、标准、知识与 Skills 从架构与治理索引进入。');
   lines.push('必读顺序：AGENTS.md → platform/AGENTS.md → 上方命中的权威文档 → platform/governance/architecture/authority-registry.json');
   lines.push('下一步：');
   lines.push('  1. 核实仓库/分支/HEAD 与 main；落后先同步，不从旧基线开新分支。');
-  lines.push('  2. 复述目标与验收现象，按风险定级（T0/T1 直接做；T2/T3 先出计划与写入范围）。');
+  lines.push('  2. 复述目标与验收现象，按风险定级（T0/T1 直接做；T2 起设计摘要写进 PR/提交，不新建计划文档）。');
   lines.push('  3. 方向或规则变了：只改主题 owner 文档 + 一条 ADR + 更新 authority-registry.json，不新写“某某总体架构”。');
   lines.push('  4. 交付写清：改动 / 最终 SHA / 实际命令与结果 / CI SHA / 未验证 / 风险 / 回滚。');
   return lines.join('\n');
@@ -309,7 +310,7 @@ export function renderText(view: ControlPlaneView): string {
 
 function usage(): string {
   return [
-    'control-plane：Kaiwu AI 开发控制面查询入口',
+    'control-plane：Kaiwu AI 开发控制面查询入口（只检索 architecture/ 主题；登记表校验每次运行自动执行）',
     '',
     '用法：node kaiwu.ts control-plane [--task "<任务描述>"] [--json]',
     '',
