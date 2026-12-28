@@ -6,12 +6,14 @@ import { SHELL_SLOT_DEFINITIONS } from '../../public/contracts/shell-slots/src/i
 export interface SlotBinding { breakpoint: string; region: string; presentation: string; order?: number }
 export interface SlotProjection {
   id: string; group: string; label: string; description: string; baseline: boolean;
-  layouts: Array<{ layout: string; title: string; state: string; bindings: SlotBinding[]; degradedTo?: string; resolvedBindings?: SlotBinding[] }>;
+  layouts: Array<{ layout: string; title: string; state: string; bindings: SlotBinding[]; degradedTo?: string; degradedMode?: string; resolvedBindings?: SlotBinding[] }>;
 }
+/** 页面需求（由模块注册派生）：哪些页面要求哪些槽位，供资产中心显示"谁在用它"。 */
+export interface PageRequirementView { id: string; title: string; requires: string[] }
 export interface ShellProjection {
   id: string; title: string; description: string; version: string;
   regions: Array<{ id: string; label: string; role: string; description: string }>;
-  slots: Array<{ slot: string; state: string; bindings: SlotBinding[]; degradedTo?: string }>;
+  slots: Array<{ slot: string; state: string; bindings: SlotBinding[]; degradedTo?: string; degradedMode?: string; resolvedBindings?: SlotBinding[] }>;
   navigation: { presentation?: string; maxDepth?: number | null; localNav?: { state?: string; presentation?: string; maxDepth?: number | null } };
 }
 export interface ComponentProjection {
@@ -38,6 +40,8 @@ export interface BrandProjection {
 }
 export interface AssetProjection {
   brand: BrandProjection; slots: SlotProjection[]; shells: ShellProjection[]; components: ComponentProjection[]; themes: ThemeProjection[]; contracts: ContractProjection[];
+  /** 模块注册派生出的页面需求，用于反向显示槽位使用方与切壳缺位。 */
+  pageRequirements: PageRequirementView[];
 }
 
 interface JsonRecord { [key: string]: unknown }
@@ -85,19 +89,25 @@ function loadShells(frontendDir: string): ShellProjection[] {
       id: str(region.id), label: str(region.label, str(region.id)), role: str(region.role), description: str(region.description),
     })) : [];
     const slotsRaw = isRecord(caps.slots) ? caps.slots : {};
-    const slots = Object.entries(slotsRaw).map(([slot, value]) => {
+    const slots: ShellProjection['slots'] = Object.entries(slotsRaw).map(([slot, value]) => {
       const record = isRecord(value) ? value : {};
       const degradation = isRecord(record.degradation) ? record.degradation : undefined;
       return {
         slot, state: str(record.state, 'unsupported'), bindings: bindingsOf(record.binding),
         ...(degradation && typeof degradation.target === 'string' ? { degradedTo: degradation.target } : {}),
+        ...(degradation && typeof degradation.mode === 'string' ? { degradedMode: degradation.mode } : {}),
       };
+    });
+    const slotsWithResolved = slots.map((slot) => {
+      if (!slot.degradedTo) return slot;
+      const target = slots.find((item) => item.slot === slot.degradedTo);
+      return target ? { ...slot, resolvedBindings: target.resolvedBindings ?? target.bindings } : slot;
     });
     const primary = nav && isRecord(nav.primaryNav) ? nav.primaryNav : undefined;
     const local = primary && isRecord(primary.localNav) ? primary.localNav : undefined;
     shells.push({
       id: str(caps.layout, entry.name), title: str(caps.title, entry.name), description: str(caps.description), version: str(caps.version),
-      regions, slots,
+      regions, slots: slotsWithResolved,
       navigation: {
         ...(primary && typeof primary.presentation === 'string' ? { presentation: primary.presentation } : {}),
         ...(primary && (primary.maxDepth === null || typeof primary.maxDepth === 'number') ? { maxDepth: primary.maxDepth as number | null } : {}),
@@ -318,7 +328,7 @@ function loadBrand(frontendDir: string): BrandProjection {
   };
 }
 
-export function loadAssetProjection(frontendDir: string, resourcesRoot?: string): AssetProjection {
+export function loadAssetProjection(frontendDir: string, resourcesRoot?: string, pageRequirements: readonly PageRequirementView[] = []): AssetProjection {
   const shells = loadShells(frontendDir);
   const slots: SlotProjection[] = SHELL_SLOT_DEFINITIONS.map((definition) => ({
     id: definition.id, group: definition.group, label: definition.label, description: definition.description, baseline: definition.baseline,
@@ -329,9 +339,13 @@ export function loadAssetProjection(frontendDir: string, resourcesRoot?: string)
       return [{
         layout: shell.id, title: shell.title, state: hit.state, bindings: hit.bindings,
         ...(hit.degradedTo === undefined ? {} : { degradedTo: hit.degradedTo }),
+        ...(hit.degradedMode === undefined ? {} : { degradedMode: hit.degradedMode }),
         ...(resolved.length > 0 ? { resolvedBindings: resolved.flatMap((slot) => slot.bindings) } : {}),
       }];
     }),
   }));
-  return { brand: loadBrand(frontendDir), slots, shells, components: loadComponents(frontendDir), themes: loadThemes(frontendDir), contracts: loadContracts(resourcesRoot) };
+  return {
+    brand: loadBrand(frontendDir), slots, shells, components: loadComponents(frontendDir), themes: loadThemes(frontendDir), contracts: loadContracts(resourcesRoot),
+    pageRequirements: pageRequirements.map((requirement) => ({ id: requirement.id, title: requirement.title, requires: [...requirement.requires] })),
+  };
 }

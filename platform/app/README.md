@@ -38,6 +38,11 @@ node kaiwu.ts app [--workspace <工作区目录>] [--port 4319] [--host 127.0.0.
 | `dev-entry.ts` | 开发态入口（仅仓库内使用，不进发布包）：装配平台适配器后调用 `server.ts` 的 `runAppCli` |
 | `server.ts` | 本地 HTTP 服务与 `runAppCli`（开发态与发布包共用）：`/?layout=console\|topnav`（非法布局 400）、`/assets/*.css`（资产样式路由表）、`/assets/preview/:assetId?story=&theme=&end=`（通用资产预览宿主，`end` 为 desktop/tablet/mobile）、`/api/context`、`/api/page?route=&layout=&...`（返回页面与导航片段）、`/api/navigation?route=&layout=&...`（导航片段）、`/api/overlay?kind=&resourceId=`、`/api/health`、Studio 写入 API（`/api/studio/drafts`、`/api/studio/drafts/<name>/plan`、`/api/studio/drafts/<name>/approve`、`/api/studio/drafts/<name>/create`） |
 | `assets.ts` | 统一资产样式路由表（`ASSET_ROUTES`）与 `layoutId → 壳样式栈` 映射（`layoutStylesheets(layoutId)`，`console` / `topnav`），供渲染与 HTTP 服务共用 |
+| `page-requirements.ts` | 页面需求派生：从模块注册（`KAIWU_MODULES` + `buildShellProfile`）得到"每个页面要求哪些语义槽位、叫什么名字"，供资产中心反向显示使用方与切壳缺位 |
+| `showcase/projection.ts` | 声明投影：读取槽位契约、各外壳 `appearance/capabilities.json`、组件/主题 manifest、品牌声明，并按调用方传入的页面需求一并投影 |
+| `showcase/facts.ts` | 事实槽：把各类资产换算成同一组事实位（身份、分布、落点、降级链、使用方、状态、标本、依赖、来源、缺口），是唯一知道声明字段名的一层 |
+| `showcase/blocks.ts` | 区块与视图登记：只吃事实位渲染 11 类区块，`ASSET_VIEWS` 登记每类资产启用哪些区块；`renderAssetView` 供页面装配 |
+| `showcase/glossary.ts` | 展示词典：把声明里的枚举翻成人话，缺词原样回显；新枚举值只需补一条 |
 | `showcase/index.ts` | 通用资产体验中心：按 `manifest.preview` 发现 stories、校验预览描述（多端 `ends`、六层 `category`、故事 `props.slots`），汇总应用内工作台视图，按资产 id 调用平台渲染适配器 |
 | `showcase/console.ts` | Console 布局的平台预览渲染适配器：装配演示模型、图标 sprite、资产样式栈与主题交互，按 `end` 输出对应端独立 HTML（手机抽屉故事默认展开） |
 | `showcase/topnav.ts` | topnav 布局的平台预览渲染适配器：装配顶栏演示模型、分组菜单与规划/禁用状态、图标 sprite、顶栏壳样式栈与主题交互，按 `end` 输出对应端独立 HTML（手机抽屉故事默认展开） |
@@ -51,7 +56,7 @@ node kaiwu.ts app [--workspace <工作区目录>] [--port 4319] [--host 127.0.0.
 | studio 创建应用 | `studio.start` | 需求 → 技术规划草稿（产品范围、模块/目录、验证、分步推演）→ 用户显式批准产品决策 → 按规划创建独立项目（复用 `platform/studio` 内核） | — |
 | workspace 工作空间 | `workspace.overview` | 工作区标识、成员表、诊断 | — |
 | projects 我的项目 | `projects.list` | 项目列表（真实数据） | `inspector`：项目详情 |
-| assets 资产中心 | `assets.catalog` | 资产体验中心声明投影工作台：通过 `navigationFor` 声明主导航子树（槽位目录 → 应用外壳 → 页面模板 → 业务区块 → 基础组件 → 主题令牌 → 契约与绑定），槽位/外壳/组件/主题/契约直接投影现行声明，页面模板与业务区块标待建；外壳内保留多端故事预览与能力资产目录 | — |
+| assets 资产中心 | `assets.catalog` | 资产体验中心声明投影工作台：通过 `navigationFor` 声明主导航子树（主题令牌 → 槽位目录 → 应用外壳 → 页面模板 → 业务区块 → 基础组件 → 契约与绑定），每类资产由 `showcase/blocks.ts` 的区块清单装配（声明 → 事实槽 → 区块三层），页面模板与业务区块标待建；外壳内保留多端故事预览与能力资产目录 | — |
 
 ## 当前边界（未完成项）
 

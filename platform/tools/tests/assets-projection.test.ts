@@ -39,7 +39,7 @@ test('资产中心声明投影：槽位目录、外壳、组件、主题与契�
     assert.ok(shell.includes('导航承载能力'));
 
     const component = page({ component: 'table' });
-    assert.ok(component.includes('状态矩阵') && component.includes('--table-bg') && component.includes('selected'));
+    assert.ok(component.includes('状态矩阵') && component.includes('--table-bg') && component.includes('选中'), '状态矩阵按人话展示状态，令牌依赖收在技术折叠里');
 
     const theme = page({ 'theme-id': 'cockpit-theme' });
     assert.ok(theme.includes('驾驶舱主题') && theme.includes('项 CSS 变量'));

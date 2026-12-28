@@ -1,0 +1,113 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { loadAppContext } from '../../app/context.ts';
+import { assetsModule } from '../../modules/assets/index.ts';
+import { ASSET_VIEWS, BLOCK_IDS } from '../../app/showcase/blocks.ts';
+import { GLOSSARY_KINDS, glossaryKeys } from '../../app/showcase/glossary.ts';
+
+const here = path.dirname(new URL(import.meta.url).pathname);
+const appDir = path.join(here, '../../app');
+const read = (relative: string): string => fs.readFileSync(path.join(appDir, relative), 'utf8');
+
+test('资产区块：每类资产都登记了视图，且登记区块都有渲染器', () => {
+  for (const kind of ['slot', 'slot-card', 'shell', 'component', 'theme', 'contract'] as const) {
+    const view = ASSET_VIEWS[kind];
+    assert.ok(view && view.length > 0, `${kind} 必须登记区块清单`);
+    assert.equal(view[0], 'identity', `${kind} 的第一个区块是身份信息`);
+    for (const block of view) assert.ok(BLOCK_IDS.includes(block), `${kind} 的区块 ${block} 必须有渲染器`);
+  }
+});
+
+test('资产区块：区块层只认事实，不读声明字段、不碰文件系统', () => {
+  const blocks = read('showcase/blocks.ts');
+  for (const forbidden of ['from \'node:fs\'', 'from \'./projection', 'loadAssetProjection', 'resolvedBindings', 'degradedTo', 'baseline', 'capabilities.json']) {
+    assert.equal(blocks.includes(forbidden), false, `区块只吃事实位，不应出现声明细节：${forbidden}`);
+  }
+  assert.equal(blocks.includes('bindings'), false, '区块不直接消费声明里的绑定结构');
+});
+
+test('资产区块：页面模板不按资产手写结构，只做取资产与套视图', () => {
+  const module = fs.readFileSync(path.join(appDir, '../modules/assets/index.ts'), 'utf8');
+  for (const legacy of ['renderSlotList', 'renderSlotDetail', 'renderBrandDetail', 'renderShellDeclaration', 'renderComponentDetail', 'renderThemeDetail', 'renderContractDetail', 'tokenSpecimen', 'renderTabRow']) {
+    assert.equal(module.includes(legacy), false, `资产中心不应再有按资产手写的页面函数：${legacy}`);
+  }
+  assert.ok(module.includes('renderAssetView'), '页面必须经区块装配输出');
+});
+
+test('资产词典：声明里出现的枚举值都能翻成人话', () => {
+  const dictionaries: Record<string, Set<string>> = {};
+  for (const kind of GLOSSARY_KINDS) dictionaries[kind] = new Set(glossaryKeys(kind));
+  const gaps: string[] = [];
+  const record = (kind: string, value: string | undefined): void => {
+    if (!value) return;
+    if (!dictionaries[kind]?.has(value)) gaps.push(`${kind}:${value}`);
+  };
+  return (async () => {
+    const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-assets-blocks-')));
+    try {
+      const ctx = await loadAppContext({ workspace: path.join(dir, 'no-ws'), cwd: dir });
+      for (const slot of ctx.projection.slots) {
+        record('group', slot.group);
+        for (const layout of slot.layouts) {
+          record('state', layout.state);
+          for (const binding of [...layout.bindings, ...(layout.resolvedBindings ?? [])]) {
+            record('presentation', binding.presentation);
+            record('breakpoint', binding.breakpoint);
+          }
+        }
+      }
+      for (const shell of ctx.projection.shells) {
+        for (const region of shell.regions) record('role', region.role);
+        for (const slot of shell.slots) record('state', slot.state);
+      }
+      for (const component of ctx.projection.components) {
+        record('maturity', component.maturity);
+        for (const state of component.states) record('componentState', state.name);
+      }
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+    assert.deepEqual([...new Set(gaps)].sort(), [], '声明里出现了词典没有的枚举值：新增取值要在 glossary.ts 补人话，展示层才算零改动');
+  })();
+});
+
+test('资产目录：卡片覆盖全部槽位，分布数字与声明一致', async () => {
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-assets-cards-')));
+  try {
+    const ctx = await loadAppContext({ workspace: path.join(dir, 'no-ws'), cwd: dir });
+    const html = assetsModule.pages['assets.catalog']!(ctx, {}).html;
+    for (const slot of ctx.projection.slots) {
+      assert.ok(html.includes(`#/assets.catalog?slot=${slot.id}`), `目录必须给出${slot.label}的入口`);
+    }
+    const total = ctx.projection.shells.length;
+    for (const slot of ctx.projection.slots) {
+      const detail = assetsModule.pages['assets.catalog']!(ctx, { slot: slot.id }).html;
+      const counts = slot.layouts.reduce((sum, layout) => sum + 1, 0);
+      assert.equal(counts, total, `${slot.label}的落点数量必须等于外壳数量`);
+      if (total === 0) continue;
+      assert.ok(detail.includes(slot.description) || slot.description === '', `${slot.label}详情要带上契约里的承载说明`);
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('外壳详情：绑定表行数与声明槽位数一致，降级行给出实际承载位置', async () => {
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-assets-shell-')));
+  try {
+    const ctx = await loadAppContext({ workspace: path.join(dir, 'no-ws'), cwd: dir });
+    for (const shell of ctx.projection.shells) {
+      const html = assetsModule.pages['assets.catalog']!(ctx, { asset: shell.id }).html;
+      const rows = (html.match(/<tr><td><strong>/g) ?? []).length;
+      assert.ok(rows >= shell.slots.length, `${shell.title}的绑定表必须列出全部槽位`);
+      for (const slot of shell.slots.filter((item) => item.degradedTo)) {
+        assert.ok(html.includes('由「'), `${shell.title}里合并降级的槽位要说明由谁承载`);
+      }
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

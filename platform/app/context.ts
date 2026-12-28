@@ -7,6 +7,7 @@ import { listProductProfiles, type TemplateResourceSource } from '../tools/creat
 import { listStudioDrafts, loadStudioProjects, planFromManifest } from '../studio/core.ts';
 import { showcaseCatalogViews } from './showcase/index.ts';
 import { loadAssetProjection } from './showcase/projection.ts';
+import { currentPageRequirements } from './page-requirements.ts';
 import type {
   AppCatalogEntry,
   AppContext,
@@ -205,7 +206,7 @@ export async function loadAppContext(options: LoadAppContextOptions = {}): Promi
     profiles: readProfiles(options.resourcesRoot),
     catalog: readCatalog(options.resourcesRoot),
     showcase: showcaseCatalogViews(frontendDirOf(options.resourcesRoot)),
-    projection: loadAssetProjection(frontendDirOf(options.resourcesRoot), options.resourcesRoot),
+    projection: loadAssetProjection(frontendDirOf(options.resourcesRoot), options.resourcesRoot, currentPageRequirements()),
     studioDrafts,
     pendingStudioDrafts,
     tasks: { running: 0, failed: 0, pendingConfirmations: 0 },
