@@ -26,6 +26,7 @@
   "exclude": [
     "node_modules",
     "archive",
+    "platform/method/pstack",
     "**/dist",
     "templates/standalone/frontend",
     "templates/standalone/backend"

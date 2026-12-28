@@ -35,6 +35,7 @@ Kaiwu 让不懂代码的用户用自然语言与 AI 创建、开发、部署、�
 
 - `npm run check` 密钥不入库 + 类型，约 3 秒
 - `npm test` 测试
+- `node platform/tools/check-source-policy.ts` 第一方语言政策（禁手写 JS/MJS、禁 CJS 导出）
 - `node platform/frontend/evidence/run.ts` 前端资产证据（冒烟 / 无障碍 / 双视口截图）
 - `node platform/tools/cleanup-workspaces.ts` 只读盘点缓存盘与 `/tmp` 残留
 
