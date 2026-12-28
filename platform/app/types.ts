@@ -1,6 +1,7 @@
 /** Kaiwu 统一应用骨架（第二层）共享类型：只描述装配契约，不包含任何业务模块实现。 */
 import type { ModuleRegistration, NavigationMode, NavigationSectionDef } from '../public/contracts/navigation/contract.d.ts';
 import type { ShowcaseCatalogView } from './showcase/index.ts';
+import type { AssetProjection } from './showcase/projection.ts';
 
 export type ShellMode = NavigationMode;
 
@@ -87,6 +88,8 @@ export interface AppContext {
   catalog: AppCatalogEntry[];
   /** 资产体验中心：按资产 manifest.preview 汇总的只读预览视图（不暴露渲染函数）。 */
   showcase: ShowcaseCatalogView[];
+  /** 资产中心声明投影：槽位、外壳、组件、主题与契约均直接读取平台现行声明文件。 */
+  projection: AssetProjection;
   studioDrafts: AppStudioDraft[];
   pendingStudioDrafts: AppPendingStudioDraft[];
   tasks: { running: number; failed: number; pendingConfirmations: number };

@@ -2,7 +2,7 @@
   "schema": "kaiwu.release/1",
   "version": "0.1.2",
   "cliVersion": "0.1.2",
-  "generatedAt": "2026-12-28T19:59:39.060Z",
+  "generatedAt": "2026-12-28T20:17:05.758Z",
   "templatesSha256": "a4ef070f6761f4eb78686d1738b04bc6e2c28939b314a89cb71a4de78d4c4fd8",
   "assets": [
     {
@@ -38,7 +38,7 @@
     {
       "asset": "console",
       "version": "0.9.0",
-      "sha256": "1370beff1833ce40ab05d42bc3cfdb623df26261ded95fd885dc87d54c25b18f"
+      "sha256": "9e9ed3d5f5c13ce2c04067d1232a48f99e8944156d28292ce5c25d29ee7b7b89"
     },
     {
       "asset": "contract-helpers",
@@ -128,7 +128,7 @@
     {
       "asset": "topnav",
       "version": "0.2.0",
-      "sha256": "ce7284f37e0f52cf42656e5c99c179f6790103625aba06de73693fd141a292b7"
+      "sha256": "d0f985f525d3026283c013ee355729e8d7427b5536e4f5bc88b6a271f6ec300d"
     },
     {
       "asset": "ts-node",
@@ -196,5 +196,5 @@
       "semanticDigest": "fee6cb16277516301231534b8260833de06bfa14fa26c741c52bd618edcef00f"
     }
   ],
-  "resourceDigest": "25a3653e61454be49bf19c5fc07f130ca346f080cdb797b1ad0ce0742cb2aaf2"
+  "resourceDigest": "574dcde8391bc5bdadafa5db7f137a63d687f5371caba301ab4b5ec2aee1e898"
 }
