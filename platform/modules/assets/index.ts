@@ -311,19 +311,49 @@ function tokenSpecimen(token: ThemeProjection['tokens'][number]): string {
   }
 }
 
+function renderTabRow(kind: string, items: ReadonlyArray<{ id: string; label: string; count?: number }>, ariaLabel: string, secondary = false): string {
+  const buttons = items.map((item, index) => `<button type="button" class="aw-tab" role="tab" id="${esc(kind)}-tab-${esc(item.id)}" data-tab-value="${esc(item.id)}" data-tab-label="${esc(item.label)}"${item.count === undefined ? '' : ` data-tab-count="${item.count}"`} aria-selected="${index === 0}" aria-controls="${esc(kind)}-panel-${esc(item.id)}"><span class="aw-tab-label">${esc(item.label)}</span>${item.count === undefined ? '' : `<span class="aw-tab-count">${item.count}</span>`}</button>`).join('');
+  const gridIcon = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="2" y="2" width="4.5" height="4.5" rx="1"/><rect x="9.5" y="2" width="4.5" height="4.5" rx="1"/><rect x="2" y="9.5" width="4.5" height="4.5" rx="1"/><rect x="9.5" y="9.5" width="4.5" height="4.5" rx="1"/></svg>';
+  const prevIcon = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M10 3.5 5.5 8 10 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const nextIcon = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  return `<div class="kw-row aw-tab-row${secondary ? ' is-secondary' : ''}" data-tab-row="${esc(kind)}">
+    <button type="button" class="aw-tab-expand" data-tab-expand aria-label="展开全部${esc(ariaLabel)}" aria-expanded="false" title="展开全部">${gridIcon}</button>
+    <div class="aw-tab-track" role="tablist" aria-label="${esc(ariaLabel)}" data-tab-track>${buttons}</div>
+    <button type="button" class="aw-tab-nav prev" data-tab-nav="-1" aria-label="向左滚动${esc(ariaLabel)}" title="向左">${prevIcon}</button>
+    <button type="button" class="aw-tab-nav next" data-tab-nav="1" aria-label="向右滚动${esc(ariaLabel)}" title="向右">${nextIcon}</button>
+    <div class="aw-tab-popover" data-tab-popover hidden></div>
+  </div>`;
+}
+
+function tokenCards(tokens: ThemeProjection['tokens']): string {
+  return tokens.map((token) => {
+    const tip = `${token.name} · 浅色 ${token.light ?? '—'} · 深色 ${token.dark ?? '—'}`;
+    return `<article class="aw-token-card">
+      <div class="aw-token-stage">${tokenSpecimen(token)}</div>
+      <div class="aw-token-meta"><strong>${esc(token.label)}</strong></div>
+      <button type="button" class="aw-info-btn aw-tip" aria-label="查看${esc(token.label)}的技术参数" data-tip="${esc(tip)}">i</button>
+    </article>`;
+  }).join('');
+}
+
 function renderThemeDetail(theme: ThemeProjection): string {
   const techRows = theme.tokens.map((token) => `<tr><td><code>${esc(token.name)}</code></td><td>${esc(token.group)}</td><td>${token.light !== undefined ? `<code>${esc(token.light)}</code>` : '—'}</td><td>${token.dark !== undefined ? `<code>${esc(token.dark)}</code>` : '—'}</td></tr>`).join('');
-  const tabs = theme.groups.map((group, index) => `<button type="button" class="aw-type-tab" role="tab" id="theme-tab-${esc(group.id)}" aria-selected="${index === 0}" aria-controls="theme-panel-${esc(group.id)}" data-theme-tab="${esc(group.id)}">${esc(group.label)}<span class="aw-type-count">${group.tokens.length}</span></button>`).join('');
+  const typeRow = renderTabRow('theme-type', theme.groups.map((group) => ({ id: group.id, label: group.label, count: group.tokens.length })), '变量类型');
   const panels = theme.groups.map((group, index) => {
-    const cards = group.tokens.map((token) => {
-      const tip = `${token.name} · 浅色 ${token.light ?? '—'} · 深色 ${token.dark ?? '—'}`;
-      return `<article class="aw-token-card">
-        <div class="aw-token-stage">${tokenSpecimen(token)}</div>
-        <div class="aw-token-meta"><strong>${esc(token.label)}</strong></div>
-        <button type="button" class="aw-info-btn aw-tip" aria-label="查看${esc(token.label)}的技术参数" data-tip="${esc(tip)}">i</button>
-      </article>`;
-    }).join('');
-    return `<div class="aw-token-grid" role="tabpanel" id="theme-panel-${esc(group.id)}" aria-labelledby="theme-tab-${esc(group.id)}" ${index === 0 ? '' : 'hidden'}>${cards}</div>`;
+    const groupId = `theme-type-panel-${group.id}`;
+    let body = '';
+    if (group.subgroups && group.subgroups.length > 0) {
+      const subRow = renderTabRow('color-family', group.subgroups.map((sub) => ({ id: sub.id, label: sub.label, count: sub.tokens.length })), '颜色分类', true);
+      const subPanels = group.subgroups.map((sub, subIndex) => `<div class="aw-token-grid" role="tabpanel" id="color-family-panel-${esc(sub.id)}" aria-labelledby="color-family-tab-${esc(sub.id)}" data-tab-panel="color-family" data-tab-value="${esc(sub.id)}" ${subIndex === 0 ? '' : 'hidden'}>${tokenCards(sub.tokens)}</div>`).join('');
+      body = `<div class="aw-color-panel">
+        <div class="aw-color-head"><span class="kw-muted">色块左为浅色、右为深色；悬停卡片查看变量名与浅深取值。</span></div>
+        ${subRow}
+        ${subPanels}
+      </div>`;
+    } else {
+      body = `<div class="aw-token-grid">${tokenCards(group.tokens)}</div>`;
+    }
+    return `<div class="aw-theme-panel" role="tabpanel" id="${groupId}" aria-labelledby="theme-type-tab-${esc(group.id)}" data-tab-panel="theme-type" data-tab-value="${esc(group.id)}" ${index === 0 ? '' : 'hidden'}>${body}</div>`;
   }).join('');
   const darkMode = theme.modes.find((mode) => mode.label === '深色');
   const prompt = `使用${theme.title}${darkMode ? '的深色模式' : ''}`;
@@ -336,7 +366,7 @@ function renderThemeDetail(theme: ThemeProjection): string {
       </div>
       <div class="aw-theme-prompt"><span class="kw-muted">对 AI 说</span><button type="button" class="aw-prompt-chip" data-copy-prompt="${esc(prompt)}" title="点击复制">${esc(prompt)}</button></div>
     </header>
-    <nav class="aw-type-tabs" role="tablist" aria-label="变量类型">${tabs}</nav>
+    ${typeRow}
     ${panels || '<p class="kw-muted">该主题暂无可解析的 CSS 变量。</p>'}
     <details class="aw-tech-details">
       <summary>技术信息（专业查看）</summary>

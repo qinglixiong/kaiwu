@@ -21,7 +21,8 @@ export interface ComponentProjection {
 export interface ThemeToken {
   name: string; group: string; label: string; light?: string; dark?: string;
 }
-export interface ThemeGroup { id: string; label: string; tokens: ThemeToken[] }
+export interface ThemeSubgroup { id: string; label: string; tokens: ThemeToken[] }
+export interface ThemeGroup { id: string; label: string; tokens: ThemeToken[]; subgroups?: ThemeSubgroup[] }
 export interface ThemeProjection {
   id: string; title: string; version: string; kind: string; selector: string;
   modes: Array<{ id: string; label: string }>;
@@ -187,30 +188,66 @@ function allBlocks(css: string, pattern: RegExp): string {
   for (const match of css.matchAll(pattern)) out += `\n${match[1] ?? ''}`;
   return out;
 }
-function resolveCssValue(value: string, scope: Map<string, string>, seen = new Set<string>()): string {
+function resolveCssValue(value: string, scope: Map<string, string>): string {
   let current = value.trim();
-  for (let depth = 0; depth < 8; depth += 1) {
-    const match = current.match(/^var\(\s*(--[\w-]+)\s*(?:,\s*([^)]+))?\)$/);
-    if (!match) break;
-    const target = match[1]!;
-    if (seen.has(target)) break;
-    const next = scope.get(target) ?? match[2]?.trim();
-    if (next === undefined) break;
-    seen.add(target);
-    current = next.trim();
+  for (let depth = 0; depth < 12; depth += 1) {
+    let changed = false;
+    current = current.replace(/var\(\s*(--[\w-]+)\s*(?:,\s*([^()]+))?\)/g, (whole, name: string, fallback?: string) => {
+      const next = scope.get(name) ?? fallback?.trim();
+      if (next === undefined) return whole;
+      changed = true;
+      return next;
+    });
+    if (!changed || current.includes('var(')) {
+      if (!current.includes('var(')) break;
+    }
   }
-  return current;
+  return current.trim();
+}
+const COLOR_FAMILY_DEFS: ReadonlyArray<{ id: string; label: string; prefixes: readonly string[]; strip?: readonly string[] }> = [
+  { id: 'surface', label: '表面与背景', prefixes: ['--kw-s-color-bg-', '--kw-s-color-surface-', '--kw-s-color-input-', '--kw-s-color-bubble-', '--kw-s-color-menu-fill'], strip: ['背景', '表面'] },
+  { id: 'text', label: '文字', prefixes: ['--kw-s-color-label-', '--kw-s-color-menu-icon'], strip: ['文字'] },
+  { id: 'brand', label: '品牌与强调', prefixes: ['--kw-s-color-brand-', '--kw-s-color-send-', '--kw-s-color-link'], strip: ['品牌'] },
+  { id: 'state', label: '状态', prefixes: ['--kw-s-color-state-'], strip: ['状态'] },
+  { id: 'border', label: '边框与焦点', prefixes: ['--kw-s-color-border-', '--kw-s-color-focus-'], strip: ['边框'] },
+];
+function colorFamilyOf(name: string): string {
+  const hit = COLOR_FAMILY_DEFS.find((family) => family.prefixes.some((prefix) => name.startsWith(prefix)));
+  return hit?.id ?? 'other';
+}
+function buildColorSubgroups(tokens: ThemeToken[]): ThemeSubgroup[] {
+  const colors = tokens.filter((token) => token.group === 'color');
+  const defs = [...COLOR_FAMILY_DEFS.map((family) => ({ id: family.id, label: family.label, strip: family.strip ?? [] })), { id: 'other', label: '其他', strip: [] as readonly string[] }];
+  return defs.map((def) => {
+    const familyTokens = colors.filter((token) => colorFamilyOf(token.name) === def.id).map((token) => {
+      let shortLabel = token.label;
+      for (const word of def.strip) {
+        if (shortLabel.startsWith(`${word} `)) {
+          shortLabel = shortLabel.slice(word.length + 1).trim() || token.label;
+          break;
+        }
+      }
+      return { ...token, shortLabel };
+    });
+    const counts = new Map<string, number>();
+    for (const token of familyTokens) counts.set(token.shortLabel, (counts.get(token.shortLabel) ?? 0) + 1);
+    return {
+      id: def.id, label: def.label,
+      tokens: familyTokens.map(({ shortLabel, ...token }) => ({ ...token, label: (counts.get(shortLabel) ?? 0) > 1 ? token.label : shortLabel })),
+    };
+  }).filter((family) => family.tokens.length > 0);
 }
 function loadThemes(frontendDir: string): ThemeProjection[] {
   const tokensDir = path.join(frontendDir, 'tokens/cockpit-tokens/appearance');
   const tokensCss = (() => { try { return fs.readFileSync(path.join(tokensDir, 'tokens.css'), 'utf8'); } catch { return ''; } })();
+  const textureCss = (() => { try { return fs.readFileSync(path.join(tokensDir, 'texture.css'), 'utf8'); } catch { return ''; } })();
   const themeDir = path.join(frontendDir, 'themes/cockpit-theme');
   const themeCss = (() => { try { return fs.readFileSync(path.join(themeDir, 'appearance/theme.css'), 'utf8'); } catch { return ''; } })();
   if (!themeCss) return [];
-  const rawProps = new Map<string, string>(bodyProps(tokensCss));
+  const rawProps = new Map<string, string>([...bodyProps(tokensCss), ...bodyProps(textureCss)]);
   const semanticBase = new Map<string, string>();
-  for (const [name, value] of [...bodyProps(allBlocks(tokensCss, /:root\s*\{([^}]*)\}/g))]) if (name.startsWith('--kw-s-')) semanticBase.set(name, value);
-  const tokenDark = allBlocks(tokensCss, /\[data-theme='cockpit-dark'\]\s*\{([^}]*)\}/g);
+  for (const [name, value] of [...bodyProps(tokensCss), ...bodyProps(allBlocks(tokensCss, /:root\s*\{([^}]*)\}/g)), ...bodyProps(allBlocks(textureCss, /:root\s*\{([^}]*)\}/g))]) if (name.startsWith('--kw-s-')) semanticBase.set(name, value);
+  const tokenDark = allBlocks(tokensCss, /\[data-theme='cockpit-dark'\]\s*\{([^}]*)\}/g) + allBlocks(textureCss, /\[data-theme='cockpit-dark'\]\s*\{([^}]*)\}/g);
   const selectorMatches = [...themeCss.matchAll(/\[data-theme='([^']+)'\]\s*\{([^}]*)\}/g)];
   const lightBlock = selectorMatches[0]?.[2] ?? '';
   const darkBlock = selectorMatches.find((item) => item[1]!.endsWith('-dark'))?.[2] ?? '';
@@ -225,14 +262,18 @@ function loadThemes(frontendDir: string): ThemeProjection[] {
     const darkRawValue = darkScope.get(name);
     return {
       name, group: tokenGroupOf(name), label: tokenLabelOf(name),
-      ...(lightRawValue !== undefined ? { light: resolveCssValue(lightRawValue, rawProps) } : {}),
+      ...(lightRawValue !== undefined ? { light: resolveCssValue(lightRawValue, new Map([...rawProps, ...lightScope])) } : {}),
       ...(darkRawValue !== undefined ? { dark: resolveCssValue(darkRawValue, new Map([...rawProps, ...darkScope])) } : {}),
     };
   });
-  const groups: ThemeGroup[] = TOKEN_GROUP_ORDER.map((definition) => ({
-    ...definition,
-    tokens: tokens.filter((token) => token.group === definition.id),
-  })).filter((group) => group.tokens.length > 0);
+  const groups: ThemeGroup[] = TOKEN_GROUP_ORDER.map((definition) => {
+    const groupTokens = tokens.filter((token) => token.group === definition.id);
+    return {
+      ...definition,
+      tokens: groupTokens,
+      ...(definition.id === 'color' ? { subgroups: buildColorSubgroups(groupTokens) } : {}),
+    };
+  }).filter((group) => group.tokens.length > 0);
   const modes = selectorMatches.map((match, index) => ({ id: match[1]!, label: match[1]!.endsWith('-dark') ? '深色' : index === 0 ? '浅色' : match[1]! }));
   const manifest = readJson(path.join(themeDir, 'manifest.json'));
   return [{
