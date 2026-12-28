@@ -139,7 +139,7 @@
     },
     {
       "asset": "button",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "source": "platform/frontend/components/button",
       "sourceExists": true,
       "legacySource": false,
@@ -169,7 +169,7 @@
     },
     {
       "asset": "dialog",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "source": "platform/frontend/components/dialog",
       "sourceExists": true,
       "legacySource": false,
@@ -199,7 +199,7 @@
     },
     {
       "asset": "input",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "source": "platform/frontend/components/input",
       "sourceExists": true,
       "legacySource": false,
@@ -229,7 +229,7 @@
     },
     {
       "asset": "select",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "source": "platform/frontend/components/select",
       "sourceExists": true,
       "legacySource": false,
@@ -264,7 +264,7 @@
     },
     {
       "asset": "table",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "source": "platform/frontend/components/table",
       "sourceExists": true,
       "legacySource": false,
@@ -295,7 +295,7 @@
     },
     {
       "asset": "tabs",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "source": "platform/frontend/components/tabs",
       "sourceExists": true,
       "legacySource": false,
@@ -324,7 +324,7 @@
     },
     {
       "asset": "toast",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "source": "platform/frontend/components/toast",
       "sourceExists": true,
       "legacySource": false,
@@ -383,7 +383,7 @@
     },
     {
       "asset": "console",
-      "version": "0.9.1",
+      "version": "0.9.2",
       "source": "platform/frontend/layouts/console",
       "sourceExists": true,
       "legacySource": false,

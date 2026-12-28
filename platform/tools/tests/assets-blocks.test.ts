@@ -142,27 +142,27 @@ test('声明与渲染一致：外壳声明的每个区域在装配里恰有一�
   }
 });
 
-test('组件详情：真实截图与验证明细来自入库证据，缺口如实露出', async () => {
+test('组件详情：活样例来自组件自己的声明，页面不贴任何运行截图', async () => {
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-assets-component-')));
   try {
     const ctx = await loadAppContext({ workspace: path.join(dir, 'no-ws'), cwd: dir });
     for (const component of ctx.projection.components) {
       const html = assetsModule.pages['assets.catalog']!(ctx, { component: component.id }).html;
-      const evidence = component.evidence;
-      if (evidence === undefined) {
-        assert.equal(html.includes('class="aw-shots"'), false, `${component.id} 没有入库证据时不得画截图位`);
-        continue;
+      assert.equal(html.includes('aw-shots'), false, `${component.id} 不得再贴运行截图：资产中心只做声明投影`);
+      assert.equal(html.includes('/evidence/artifact/'), false, `${component.id} 不得引用证据位图`);
+      if (component.previews.length === 0) {
+        assert.equal(html.includes('活样例'), false, `${component.id} 没有声明故事时不画活样例区块`);
+      } else {
+        assert.ok(html.includes('活样例'), `${component.id} 要提供活样例入口`);
+        for (const story of component.previews) {
+          const href = `#/assets.catalog?asset=${encodeURIComponent(component.id)}&story=${encodeURIComponent(story.id)}`.replace(/&/g, '&amp;');
+          assert.ok(html.includes(href), `${component.id} 的活样例 ${story.id} 要能直接打开`);
+        }
       }
-      for (const shot of evidence.shots) {
-        assert.ok(html.includes(`src="/evidence/artifact/${shot.file}"`), `${component.id} 必须直接用入库截图 ${shot.file}`);
-      }
-      if (evidence.verifiedAt) assert.ok(html.includes(evidence.verifiedAt), `${component.id} 要写明验证时间`);
-      if (evidence.method) assert.ok(html.includes(evidence.method), `${component.id} 要写明验证方式`);
-      for (const gap of evidence.knownGaps) {
+      for (const gap of component.gaps) {
         const escaped = gap.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         assert.ok(html.includes(escaped), `${component.id} 的已知缺口要露出来：${gap}`);
       }
-      assert.ok(html.includes('验证证据'), `${component.id} 要有验证证据区块`);
     }
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });

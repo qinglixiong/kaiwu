@@ -14,6 +14,7 @@ import {
 } from '../../public/contracts/asset-preview/src/index.ts';
 import { createConsolePreviewRenderer } from './console.ts';
 import { createTopnavPreviewRenderer } from './topnav.ts';
+import { COMPONENT_PREVIEW_FACTORIES } from './components.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_FRONTEND_DIR = path.resolve(HERE, '../../frontend');
@@ -24,6 +25,7 @@ type RendererFactory = (frontendDir: string) => AssetPreviewRenderer;
 const RENDERER_FACTORIES: Readonly<Record<string, RendererFactory>> = Object.freeze({
   console: createConsolePreviewRenderer,
   topnav: createTopnavPreviewRenderer,
+  ...COMPONENT_PREVIEW_FACTORIES,
 });
 
 export interface ShowcaseEndView {

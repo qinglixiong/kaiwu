@@ -57,17 +57,6 @@ function sendCss(res: http.ServerResponse, file: string): void {
   }
 }
 
-function sendPng(res: http.ServerResponse, file: string): void {
-  try {
-    const bytes = fs.readFileSync(file);
-    res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'no-store' });
-    res.end(bytes);
-  } catch {
-    res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
-    res.end('artifact not found');
-  }
-}
-
 function sendHtml(res: http.ServerResponse, status: number, html: string): void {
   res.writeHead(status, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
   res.end(html);
@@ -135,8 +124,6 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
         return;
       }
 
-      const evidenceMatch = /^\/evidence\/artifact\/([a-z0-9-]+\.png)$/.exec(pathname);
-      if (method === 'GET' && evidenceMatch) { sendPng(res, path.join(frontendDir, 'evidence/artifacts', evidenceMatch[1] as string)); return; }
 
       const assetRel = ASSET_ROUTES[pathname];
       if (method === 'GET' && assetRel !== undefined) { sendCss(res, path.resolve(frontendDir, assetRel)); return; }

@@ -19,11 +19,12 @@
 .dialog[data-size="sm"] .dialog__surface { inline-size: min(var(--dialog-width-sm), calc(100vw - var(--kw-s-space-section))); }
 .dialog[data-size="lg"] .dialog__surface { inline-size: min(var(--dialog-width-lg), calc(100vw - var(--kw-s-space-section))); }
 .dialog__header { display: flex; align-items: center; justify-content: space-between; gap: var(--dialog-gap); }
-.dialog__title { margin: 0; font: var(--kw-s-weight-heading) var(--kw-s-font-title)/var(--kw-s-leading-title) var(--kw-s-font-family-text); }
+.dialog__header.is-actions-only { justify-content: flex-end; }
+.dialog__title { flex: 1 1 auto; min-inline-size: 0; margin: 0; font: var(--kw-s-weight-heading) var(--kw-s-font-title)/var(--kw-s-leading-title) var(--kw-s-font-family-text); }
 .dialog__close { display: inline-flex; align-items: center; justify-content: center; inline-size: var(--kw-s-size-control-sm); block-size: var(--kw-s-size-control-sm); padding: 0; border: 0; border-radius: var(--kw-s-radius-control); background: transparent; color: var(--kw-s-color-label-secondary); cursor: pointer; }
 .dialog__close:hover { background: var(--kw-s-color-bg-hover); color: var(--kw-s-color-label-primary); }
 .dialog__close:focus-visible { outline: var(--kw-p-border-2) solid var(--kw-s-color-border-focus); outline-offset: var(--kw-p-border-2); }
-.dialog__body { overflow: auto; min-block-size: 0; font: var(--kw-s-weight-body) var(--kw-s-font-label)/var(--kw-s-leading-body) var(--kw-s-font-family-text); color: var(--kw-s-color-label-primary); }
+.dialog__body { display: flex; flex-direction: column; gap: var(--dialog-gap); overflow: auto; min-block-size: 0; font: var(--kw-s-weight-body) var(--kw-s-font-label)/var(--kw-s-leading-body) var(--kw-s-font-family-text); color: var(--kw-s-color-label-primary); }
 .dialog__footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--kw-s-space-inline); }
 @media (max-width: 768px) {
   .dialog__surface { inline-size: calc(100vw - var(--kw-s-space-field)) !important; max-block-size: calc(100vh - var(--kw-s-space-field)); }

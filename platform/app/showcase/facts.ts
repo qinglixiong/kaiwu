@@ -9,7 +9,7 @@ import type { AssetProjection, BrandProjection, ComponentProjection, ContractPro
 import { esc } from '../html.ts';
 import { phrase } from './glossary.ts';
 import type {
-  ChainFact, ComponentFacts, ContractFacts, DistributionFact, EvidenceFact, FactBadge, PlacementFact, PlacementStep, ShellFacts,
+  ChainFact, ComponentFacts, ContractFacts, DistributionFact, FactBadge, PlacementFact, PlacementStep, ShellFacts,
   SketchRegion, SlotCardFacts, SlotFacts, ThemeFacts, UsageFact,
 } from './blocks.ts';
 
@@ -346,22 +346,6 @@ export function componentFacts(component: ComponentProjection): ComponentFacts {
   const badges: FactBadge[] = [{ label: `v${component.version}`, tone: 'neutral' }];
   if (component.maturity) badges.push({ label: phrase('maturity', component.maturity), tone: 'neutral' });
   badges.push({ label: component.hasSkin ? '有独立皮肤声明' : '无独立皮肤声明', tone: 'neutral' });
-  const evidence = component.evidence;
-  const evidenceFact: EvidenceFact | undefined = evidence === undefined ? undefined : {
-    heading: '验证证据',
-    intro: evidence.shots.length > 0
-      ? '下面是证据运行在这份声明上的真实截图：同一份组件代码、真实浏览器、两个视口。'
-      : '还没有入库的证据截图，只有验证方式的声明。',
-    shots: evidence.shots.map((shot) => ({
-      label: shot.label,
-      src: `/evidence/artifact/${shot.file}`,
-      ...(shot.width === undefined || shot.height === undefined ? {} : { width: shot.width, height: shot.height }),
-    })),
-    facts: [
-      ...(evidence.verifiedAt ? [{ label: '验证时间', value: evidence.verifiedAt }] : []),
-      ...(evidence.method ? [{ label: '验证方式', value: evidence.method }] : []),
-    ],
-  };
   return {
     kind: 'component',
     id: component.id,
@@ -375,7 +359,19 @@ export function componentFacts(component: ComponentProjection): ComponentFacts {
       })),
       emptyNote: '外观声明没有提供状态矩阵。',
     },
-    ...(evidenceFact === undefined ? {} : { evidence: evidenceFact }),
+    ...(component.previews.length === 0 ? {} : {
+      preview: {
+        heading: '活样例',
+        intro: '这些页面直接运行同一份组件代码：与外壳预览同一个工作台，可切明暗、切端。',
+        contrast: '样例跟着代码变：改了组件，这里看到的立刻就是新的。',
+        stories: component.previews.map((story) => ({
+          title: story.title,
+          ...(story.description === undefined ? {} : { description: story.description }),
+          ends: story.ends,
+          href: `#/assets.catalog?asset=${encodeURIComponent(component.id)}&story=${encodeURIComponent(story.id)}`,
+        })),
+      },
+    }),
     dependencies: {
       heading: '尺寸、令牌与接口',
       details: true,
@@ -395,7 +391,7 @@ export function componentFacts(component: ComponentProjection): ComponentFacts {
     },
     gaps: [
       ...(component.states.length === 0 ? ['组件没有声明状态矩阵，页面上的状态差异无法核对。'] : []),
-      ...(component.evidence?.knownGaps ?? []),
+      ...component.gaps,
     ],
   };
 }

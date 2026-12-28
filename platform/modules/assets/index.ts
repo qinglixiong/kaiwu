@@ -127,10 +127,16 @@ export function assetNavigation(ctx: AppContext): readonly NavigationSectionDef[
         target: { routeId: 'assets.catalog', params: { slot: slot.id } },
       }));
     } else if (category.id === 'component') {
-      children = [...catalogNavNodes(ctx, 'component'), ...projection.components.map((component, componentIndex) => ({
-        id: `assets.component.${slugId(component.id)}`, kind: 'page' as const, labelKey: component.title, iconId: 'box', order: 100 + (componentIndex + 1) * 10,
+      // 一个组件一条主线：父节点是组件详情，子节点是它声明的活样例；不再额外挂一份预览目录。
+      children = projection.components.map((component, componentIndex) => ({
+        id: `assets.component.${slugId(component.id)}`, kind: 'page' as const, labelKey: component.title, iconId: 'box', order: (componentIndex + 1) * 10,
         target: { routeId: 'assets.catalog', params: { component: component.id } },
-      }))];
+        children: component.previews.map((story, storyIndex) => ({
+          id: `assets.story.${slugId(component.id)}.${slugId(story.id)}`, kind: 'page' as const, labelKey: story.title, iconId: 'file-text', order: (storyIndex + 1) * 10,
+          subtitle: story.ends.map((end) => phrase('breakpoint', end)).join(' · '),
+          target: { routeId: 'assets.catalog', params: { asset: component.id, story: story.id } },
+        })),
+      }));
     } else if (category.id === 'theme') {
       children = projection.themes.map((theme, themeIndex) => ({
         id: `assets.theme.${slugId(theme.id)}`, kind: 'page' as const, labelKey: theme.title, iconId: 'sun', order: (themeIndex + 1) * 10,

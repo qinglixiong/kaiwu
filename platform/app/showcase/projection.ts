@@ -16,17 +16,16 @@ export interface ShellProjection {
   slots: Array<{ slot: string; state: string; bindings: SlotBinding[]; degradedTo?: string; degradedMode?: string; resolvedBindings?: SlotBinding[] }>;
   navigation: { presentation?: string; maxDepth?: number | null; localNav?: { state?: string; presentation?: string; maxDepth?: number | null } };
 }
-export interface ComponentEvidence {
-  /** 已经入库的双端证据截图（文件名相对 platform/frontend/evidence/artifacts），带真实像素尺寸供页面占位。 */
-  shots: Array<{ label: string; file: string; width?: number; height?: number }>;
-  verifiedAt?: string;
-  method?: string;
-  knownGaps: string[];
+export interface ComponentPreviewStory {
+  id: string; title: string; description?: string; ends: string[];
 }
 export interface ComponentProjection {
   id: string; title: string; version: string; publicSurface: string[]; interactionModel?: string; maturity?: string;
   states: Array<{ name: string; declared: boolean }>; sizes: string[]; tokens: string[]; hasSkin: boolean;
-  evidence?: ComponentEvidence;
+  /** 组件声明里自己写明的已知缺口；资产中心只投影声明，不引用任何一次运行留下的截图。 */
+  gaps: string[];
+  /** 资产自己声明的活样例故事（manifest.preview.stories）；没有就表示这组件还看不了实时样例。 */
+  previews: ComponentPreviewStory[];
 }
 export interface ThemeToken {
   name: string; group: string; label: string; light?: string; dark?: string;
@@ -132,41 +131,25 @@ function loadShells(frontendDir: string): ShellProjection[] {
 }
 
 /** 证据只认实际入库的截图与 manifest 里的成熟度声明，没有就不编造。 */
-/** 只读 PNG 头里的宽高：用于页面预留占位，避免截图加载后跳动。 */
-function pngSize(file: string): { width: number; height: number } | undefined {
-  try {
-    const head = Buffer.alloc(24);
-    const fd = fs.openSync(file, 'r');
-    try { fs.readSync(fd, head, 0, 24, 0); } finally { fs.closeSync(fd); }
-    if (head.toString('ascii', 1, 4) !== 'PNG') return undefined;
-    return { width: head.readUInt32BE(16), height: head.readUInt32BE(20) };
-  } catch {
-    return undefined;
-  }
-}
-
-function componentEvidence(frontendDir: string, id: string, maturity: JsonRecord | undefined): ComponentEvidence | undefined {
-  const shots = [
-    { label: '桌面', file: `components-${id}-desktop.png` },
-    { label: '手机', file: `components-${id}-mobile.png` },
-  ].map((shot) => {
-    const file = path.join(frontendDir, 'evidence/artifacts', shot.file);
-    if (!fs.existsSync(file)) return undefined;
-    const size = pngSize(file);
-    return { ...shot, ...(size === undefined ? {} : size) };
-  }).filter((shot): shot is { label: string; file: string; width?: number; height?: number } => shot !== undefined);
-  const knownGaps = maturity && Array.isArray(maturity.knownGaps)
-    ? maturity.knownGaps.filter((item): item is string => typeof item === 'string')
-    : [];
-  const verifiedAt = maturity ? str(maturity.verifiedAt) : '';
-  const method = maturity ? str(maturity.evidence) : '';
-  if (shots.length === 0 && knownGaps.length === 0 && !verifiedAt && !method) return undefined;
-  return {
-    shots,
-    knownGaps,
-    ...(verifiedAt ? { verifiedAt } : {}),
-    ...(method ? { method } : {}),
-  };
+function loadPreviewStories(dir: string, manifest: JsonRecord): ComponentPreviewStory[] {
+  const preview = isRecord(manifest.preview) ? manifest.preview : undefined;
+  const relative = preview && typeof preview.stories === 'string' ? preview.stories : undefined;
+  if (!relative) return [];
+  const raw = readJson(path.join(dir, relative));
+  if (!raw || !Array.isArray(raw.stories)) return [];
+  const declaredEnds = isRecord(raw.ends) ? Object.keys(raw.ends) : [];
+  return raw.stories.flatMap((story): ComponentPreviewStory[] => {
+    if (!isRecord(story) || typeof story.id !== 'string' || typeof story.title !== 'string') return [];
+    const storyEnds = Array.isArray(story.ends) && story.ends.length > 0
+      ? story.ends.filter((end): end is string => typeof end === 'string')
+      : declaredEnds;
+    return [{
+      id: story.id,
+      title: story.title,
+      ends: storyEnds,
+      ...(typeof story.description === 'string' ? { description: story.description } : {}),
+    }];
+  });
 }
 
 function loadComponents(frontendDir: string): ComponentProjection[] {
@@ -185,15 +168,18 @@ function loadComponents(frontendDir: string): ComponentProjection[] {
     const tokens = appearance && Array.isArray(appearance.tokens) ? appearance.tokens.filter((item): item is string => typeof item === 'string') : [];
     const maturityRaw = manifest.maturity && isRecord(manifest.maturity) ? manifest.maturity : undefined;
     const maturity = maturityRaw ? str(maturityRaw.level) : undefined;
+    const gaps = maturityRaw && Array.isArray(maturityRaw.knownGaps)
+      ? maturityRaw.knownGaps.filter((item): item is string => typeof item === 'string')
+      : [];
     const id = str(manifest.capability, entry.name);
-    const evidence = componentEvidence(frontendDir, id, maturityRaw);
     list.push({
       id, title: str(manifest.title, id), version: str(manifest.version),
       publicSurface: Array.isArray(manifest.publicSurface) ? manifest.publicSurface.filter((item): item is string => typeof item === 'string') : [],
       ...(typeof manifest.interactionModel === 'string' ? { interactionModel: manifest.interactionModel } : {}),
       ...(maturity ? { maturity } : {}),
       states, sizes, tokens, hasSkin: appearance !== undefined && typeof appearance.component === 'string',
-      ...(evidence === undefined ? {} : { evidence }),
+      gaps,
+      previews: loadPreviewStories(path.join(dir, entry.name), manifest),
     });
   }
   return list;

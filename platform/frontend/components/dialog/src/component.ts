@@ -59,9 +59,13 @@ export function Dialog(props: DialogProps = {}, content?: unknown): VNode {
     [
       h('div', { class: 'dialog__overlay', 'aria-hidden': 'true' }),
       h('div', { class: 'dialog__surface' }, [
-        props.title ? h('div', { class: 'dialog__header' }, h('h2', { class: 'dialog__title', id: titleId }, props.title)) : null,
-        closable
-          ? h('button', { type: 'button', class: 'dialog__close', 'aria-label': '关闭', onClick: () => onClose?.() }, '×')
+        props.title || closable
+          ? h('div', { class: `dialog__header${props.title ? '' : ' is-actions-only'}` }, [
+            props.title ? h('h2', { class: 'dialog__title', id: titleId }, props.title) : null,
+            closable
+              ? h('button', { type: 'button', class: 'dialog__close', 'aria-label': '关闭', onClick: () => onClose?.() }, '×')
+              : null,
+          ])
           : null,
         h('div', { class: 'dialog__body' }, body),
         props.footer ? h('div', { class: 'dialog__footer' }, props.footer) : null,

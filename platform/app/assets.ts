@@ -12,6 +12,11 @@ const COMMON_STYLESHEETS: readonly string[] = Object.freeze([
   '/assets/icon.css',
 ]);
 
+/** 组件预览样式栈：令牌、基础与组件外观，不含任何外壳布局样式。 */
+export const ASSET_COMPONENT_STYLESHEETS: readonly string[] = Object.freeze([
+  ...COMMON_STYLESHEETS,
+]);
+
 /** Console 五区布局样式栈（保留 /assets/shell.css 兼容既有预览与测试）。 */
 export const ASSET_STYLESHEETS: readonly string[] = Object.freeze([
   ...COMMON_STYLESHEETS,
