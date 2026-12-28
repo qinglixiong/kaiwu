@@ -138,14 +138,21 @@ html,body{height:100%}
 .aw-section-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--kw-s-space-field);flex-wrap:wrap}
 .aw-section-head .kw-section-title{margin:0}
 .aw-section-head .kw-muted{font-size:var(--kw-s-font-caption);margin:0}
-.aw-color-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:var(--kw-s-space-field)}
-.aw-color-card{display:flex;align-items:center;gap:12px;padding:12px;background:var(--kw-s-color-surface-raised);border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);border-radius:var(--kw-s-radius-panel)}
-.aw-swatch-pair{display:inline-flex;gap:2px;flex:0 0 auto;border-radius:var(--kw-s-radius-control);overflow:hidden;border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);background:var(--kw-s-color-surface-raised)}
-.aw-swatch{display:block;width:22px;height:42px}
-.aw-swatch.is-empty{background:var(--kw-s-color-surface-sunken)}
-.aw-color-meta{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 auto}
-.aw-color-meta strong{font-size:var(--kw-s-font-label);font-weight:600}
-.aw-color-meta .kw-muted,.aw-font-meta .kw-muted{font-size:var(--kw-s-font-caption);line-height:1.35}
+.aw-scenario-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:var(--kw-s-space-field)}
+.aw-scenario-card{display:flex;flex-direction:column;background:var(--kw-s-color-surface-raised);border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);border-radius:var(--kw-s-radius-panel);overflow:hidden;min-width:0}
+.aw-scenario-stage{display:flex;align-items:center;min-height:86px;padding:14px 16px;background:var(--kw-s-color-surface-sunken);border-bottom:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);min-width:0}
+.aw-scenario-meta{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:12px 14px}
+.aw-scenario-meta>div{min-width:0}
+.aw-scenario-meta strong{font-size:var(--kw-s-font-label);font-weight:600}
+.aw-scenario-meta p{margin:4px 0 0;font-size:var(--kw-s-font-caption);line-height:1.45}
+.aw-scene-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.aw-scene-hint{font-size:var(--kw-s-font-caption);color:var(--kw-s-color-label-tertiary)}
+.aw-scene-soft-chip{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;background:var(--kw-s-color-brand-soft);color:var(--kw-s-color-label-brand);font-size:var(--kw-s-font-caption);font-weight:600;border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-brand)}
+.aw-scene-soft-chip:hover{background:var(--kw-s-color-brand-soft-hover)}
+.aw-scene-field{width:100%;max-width:280px}
+.aw-scene-accent{display:inline-flex;align-items:center;gap:8px;margin:0;font-size:16px;font-weight:600;color:var(--kw-s-color-label-brand)}
+.aw-scene-mark{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;padding:4px;box-sizing:border-box;border-radius:var(--kw-s-radius-control);background:var(--kw-s-color-brand-fill);color:var(--kw-s-color-label-on-brand)}
+.aw-scene-mark svg{width:100%;height:100%;display:block}
 .aw-font-card{padding:16px;background:var(--kw-s-color-surface-raised);border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);border-radius:var(--kw-s-radius-panel);display:flex;flex-direction:column;gap:12px}
 .aw-font-sample{margin:0;font-size:20px;line-height:1.45}
 .aw-font-meta{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -566,10 +573,12 @@ if (themeBtn) themeBtn.addEventListener('click', function () {
     document.body.appendChild(tip);
     var rect = target.getBoundingClientRect();
     var tipRect = tip.getBoundingClientRect();
+    var host = target.closest ? target.closest('.kw-center') : null;
+    var bounds = host ? host.getBoundingClientRect() : { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight };
     var left = rect.left + rect.width / 2 - tipRect.width / 2;
-    left = Math.max(8, Math.min(left, window.innerWidth - tipRect.width - 8));
+    left = Math.max(bounds.left + 8, Math.min(left, bounds.right - tipRect.width - 8));
     var top = rect.bottom + 8;
-    if (top + tipRect.height > window.innerHeight - 8) top = Math.max(8, rect.top - tipRect.height - 8);
+    if (top + tipRect.height > bounds.bottom - 8) top = Math.max(bounds.top + 8, rect.top - tipRect.height - 8);
     tip.style.left = left + 'px';
     tip.style.top = top + 'px';
   }

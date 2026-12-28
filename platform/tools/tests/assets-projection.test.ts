@@ -22,12 +22,14 @@ test('资产中心声明投影：槽位目录、外壳、组件、主题与契�
     const page = (params: Record<string, string> = {}) => assetsModule.pages['assets.catalog']!(ctx, params).html;
     const slots = page();
     assert.ok(slots.includes('槽位目录'));
+    assert.ok(!slots.includes('项平台能力资产'), '资产中心内容区不再插入多余的页头说明');
     assert.ok(slots.includes('primary-nav') && slots.includes('detail-panel') && slots.includes('user-menu'));
     const slotDetail = page({ slot: 'primary-nav' });
     assert.ok(slotDetail.includes('console') && slotDetail.includes('topnav'));
     assert.ok(slotDetail.includes('side-panel') && slotDetail.includes('menubar'));
     const brandDetail = page({ slot: 'brand' });
     assert.ok(brandDetail.includes('品牌标识') && brandDetail.includes('开物 Kaiwu'));
+    assert.ok(brandDetail.includes('应用场景') && brandDetail.includes('主要操作按钮') && brandDetail.includes('输入框焦点') && brandDetail.includes('kw-btn is-primary'));
     assert.ok(brandDetail.includes('品牌主色') && brandDetail.includes('主要按钮、选中态') && brandDetail.includes('界面正文字体'));
     assert.ok(brandDetail.includes('技术信息（专业查看）') && brandDetail.includes('data-tip='));
     assert.ok(brandDetail.includes('--kw-s-color-brand-fill') && brandDetail.includes('#316e50') && brandDetail.includes('#5cb870'));

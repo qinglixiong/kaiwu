@@ -29,6 +29,7 @@ export interface BrandProjection {
   homeRoute?: string; railTitle?: string; projectSwitcherLabel?: string;
   colors: Array<{ token: string; name?: string; usage?: string; light?: string; dark?: string }>;
   typography: Array<{ token: string; name?: string; usage?: string; sample?: string; value?: string }>;
+  scenarios: Array<{ id: string; title?: string; description?: string; tokens: string[] }>;
   source: string;
 }
 export interface AssetProjection {
@@ -187,6 +188,7 @@ function loadBrand(frontendDir: string): BrandProjection {
     : [];
   const colorRoles = roleList(raw.colorRoles ?? raw.colorTokens);
   const typographyRoles = roleList(raw.typographyRoles ?? raw.typographyTokens);
+  const scenarioList = Array.isArray(raw.scenarios) ? raw.scenarios.filter(isRecord) : [];
   const markIconId = str(mark.iconId, 'layout-grid');
   const markSvg = (() => { try { return fs.readFileSync(path.join(frontendDir, `icons/svg-icons/appearance/svg/${markIconId}.svg`), 'utf8').replace(/<!--[\s\S]*?-->/g, '').trim(); } catch { return undefined; } })();
   return {
@@ -210,6 +212,11 @@ function loadBrand(frontendDir: string): BrandProjection {
         ...(light.has(token) ? { value: light.get(token)! } : dark.has(token) ? { value: dark.get(token)! } : {}),
       };
     }).filter((item) => item.token !== ''),
+    scenarios: scenarioList.map((item) => ({
+      id: str(item.id, ''), ...(typeof item.title === 'string' ? { title: item.title } : {}),
+      ...(typeof item.description === 'string' ? { description: item.description } : {}),
+      tokens: Array.isArray(item.tokens) ? item.tokens.filter((token): token is string => typeof token === 'string') : [],
+    })).filter((item) => item.id !== ''),
     source: 'platform/frontend/brand/kaiwu.brand.json',
   };
 }
