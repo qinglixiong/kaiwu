@@ -1,14 +1,16 @@
 /** Embedded Project Studio core: planning, approval, project discovery and creation. */
 import fs from 'node:fs';
 import path from 'node:path';
-import { listProductProfiles } from '../tools/create-product.ts';
-import { installPlatformPorts } from '../../tooling/workspace/manager/adapters/platform.ts';
+import { listProductProfiles, type TemplateResourceSource } from '../tools/create-product.ts';
 import { createManagedProject } from '../../tooling/workspace/manager/project.ts';
 import { loadProjectManifest, validateProjectManifest } from '../public/contracts/project-model/src/index.ts';
 import type { ProjectManifest } from '../public/contracts/project-model/types/index.ts';
 import { loadWorkspace } from '../../tooling/workspace/manager/workspace.ts';
 
-installPlatformPorts();
+/** 判断模板标识是否在当前资源源的产品 Profile 中存在；资源源缺省时跟随 create-product 的仓库根默认。 */
+function hasProductProfile(kind: string, source?: TemplateResourceSource): boolean {
+  return listProductProfiles(source).some((profile) => profile.kind === kind);
+}
 
 export const STUDIO_CONTEXT_SCHEMA = 'kaiwu.project-context/1';
 export const STUDIO_DRAFT_SCHEMA = 'kaiwu.studio-draft/1';
@@ -486,7 +488,7 @@ export function validateStudioDraft(value: unknown): string[] {
   return errors;
 }
 
-export function readStudioDraft(file: string): StudioDraft | undefined {
+export function readStudioDraft(file: string, source?: TemplateResourceSource): StudioDraft | undefined {
   try {
     const value = JSON.parse(fs.readFileSync(file, 'utf8')) as unknown;
     if (typeof value === 'object' && value !== null && !Array.isArray(value) && (value as Record<string, unknown>).schema === STUDIO_DRAFT_SCHEMA) {
@@ -498,7 +500,7 @@ export function readStudioDraft(file: string): StudioDraft | undefined {
     const context = value as StudioContext;
     const suggestedEntry = context.entries.find((entry) => entry.id === 'suggestion-template');
     const suggested = /建议模板：([a-z0-9-]+)/.exec(suggestedEntry?.statement ?? '')?.[1];
-    const template = suggested && listProductProfiles().some((profile) => profile.kind === suggested) ? suggested : approvedTemplate(context);
+    const template = suggested && hasProductProfile(suggested, source) ? suggested : approvedTemplate(context, source);
     const plan = buildBaselinePlan(context.intent, template, context);
     const draft: StudioDraft = {
       schema: STUDIO_DRAFT_SCHEMA,
@@ -521,7 +523,7 @@ export function writeStudioDraft(file: string, draft: StudioDraft): void {
   fs.writeFileSync(file, JSON.stringify(draft, null, 2) + '\n', 'utf8');
 }
 
-export function listStudioDrafts(workspaceRoot: string): StudioDraft[] {
+export function listStudioDrafts(workspaceRoot: string, source?: TemplateResourceSource): StudioDraft[] {
   const dir = path.join(workspaceRoot, '.kaiwu', 'studio-drafts');
   if (!fs.existsSync(dir)) return [];
   const drafts: StudioDraft[] = [];
@@ -529,7 +531,7 @@ export function listStudioDrafts(workspaceRoot: string): StudioDraft[] {
     if (!entry.endsWith('.json')) continue;
     const name = entry.slice(0, -'.json'.length);
     if (!SLUG_RE.test(name)) continue;
-    const draft = readStudioDraft(path.join(dir, entry));
+    const draft = readStudioDraft(path.join(dir, entry), source);
     if (draft) drafts.push({ ...draft, name });
   }
   return drafts.sort((a, b) => a.name.localeCompare(b.name));
@@ -689,10 +691,10 @@ export async function loadStudioProjects(workspaceRoot: string): Promise<StudioP
   return projects.sort((a, b) => a.memberId.localeCompare(b.memberId));
 }
 
-export function approvedTemplate(context: StudioContext): string {
+export function approvedTemplate(context: StudioContext, source?: TemplateResourceSource): string {
   const entry = context.entries.find((item) => item.id === 'suggestion-template' && item.kind === 'approved-decision');
   const match = /建议模板：([a-z0-9-]+)/.exec(entry?.statement ?? '');
-  if (match?.[1] && listProductProfiles().some((profile) => profile.kind === match[1])) return match[1];
+  if (match?.[1] && hasProductProfile(match[1], source)) return match[1];
   return 'browser-web-app';
 }
 
@@ -702,6 +704,8 @@ export interface CreateStudioProjectOptions {
   name?: string;
   template?: string;
   plan?: StudioPlan;
+  /** 模板资源源：发布包传包内 resources 根，开发态缺省跟随仓库根。 */
+  source?: TemplateResourceSource;
 }
 
 export async function createStudioProject(options: CreateStudioProjectOptions): Promise<{ project: StudioProject; context: StudioContext }> {
@@ -712,7 +716,7 @@ export async function createStudioProject(options: CreateStudioProjectOptions): 
     throw new Error('上下文没有任何已批准决策；请先由用户显式批准，AI 建议不能直接用于创建项目');
   }
   const name = options.name ?? slugify(context.intent);
-  const template = options.template ?? approvedTemplate(context);
+  const template = options.template ?? approvedTemplate(context, options.source);
   if (!SLUG_RE.test(name)) throw new Error('项目名称必须是 kebab-case：' + name);
   const plan = options.plan ?? buildBaselinePlan(context.intent, template, context);
   const planErrors = validateStudioPlan(plan);
@@ -738,7 +742,7 @@ export async function createStudioProject(options: CreateStudioProjectOptions): 
   };
 }
 
-export async function createStudioProjectFromDraft(options: { workspaceRoot: string; draft: StudioDraft; template?: string; removeDraft?: boolean }): Promise<{ project: StudioProject; context: StudioContext }> {
+export async function createStudioProjectFromDraft(options: { workspaceRoot: string; draft: StudioDraft; template?: string; removeDraft?: boolean; source?: TemplateResourceSource }): Promise<{ project: StudioProject; context: StudioContext }> {
   const { workspaceRoot, draft } = options;
   const errors = validateStudioDraft(draft);
   if (errors.length) throw new Error('Studio 草稿不合法：' + errors.join('；'));
@@ -751,6 +755,7 @@ export async function createStudioProjectFromDraft(options: { workspaceRoot: str
     name: draft.name,
     template: options.template ?? draft.template,
     plan: draft.plan,
+    ...(options.source === undefined ? {} : { source: options.source }),
   });
   if (options.removeDraft !== false) fs.rmSync(draftPath(workspaceRoot, draft.name), { force: true });
   return created;

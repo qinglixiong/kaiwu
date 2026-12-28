@@ -2,12 +2,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { installPlatformPorts } from '../../tooling/workspace/manager/adapters/platform.ts';
 import { findWorkspaceRoot, getWorkspaceStatus } from '../../tooling/workspace/manager/workspace.ts';
-import { listProductProfiles } from '../tools/create-product.ts';
+import { listProductProfiles, type TemplateResourceSource } from '../tools/create-product.ts';
 import { listStudioDrafts, loadStudioProjects, planFromManifest } from '../studio/core.ts';
-
-installPlatformPorts();
 import type {
   AppCatalogEntry,
   AppContext,
@@ -21,6 +18,14 @@ import type {
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CATALOG_FILE = path.resolve(HERE, '../governance/standards/能力资产目录.json');
+
+function sourceOf(resourcesRoot: string | undefined): TemplateResourceSource | undefined {
+  return resourcesRoot === undefined ? undefined : { root: resourcesRoot };
+}
+
+function catalogFile(resourcesRoot: string | undefined): string {
+  return resourcesRoot === undefined ? CATALOG_FILE : path.join(resourcesRoot, 'platform/governance/standards/能力资产目录.json');
+}
 
 function isWorkspaceRoot(candidate: string): string | undefined {
   const resolved = path.resolve(candidate);
@@ -42,9 +47,9 @@ export function resolveAppWorkspace(explicit: string | undefined, cwd: string = 
   return isWorkspaceRoot(path.resolve(cwd, '../Kaiwu'));
 }
 
-function readCatalog(): AppCatalogEntry[] {
+function readCatalog(resourcesRoot?: string): AppCatalogEntry[] {
   try {
-    const raw = JSON.parse(fs.readFileSync(CATALOG_FILE, 'utf8')) as { entries?: Array<Record<string, unknown>> };
+    const raw = JSON.parse(fs.readFileSync(catalogFile(resourcesRoot), 'utf8')) as { entries?: Array<Record<string, unknown>> };
     if (!Array.isArray(raw.entries)) return [];
     return raw.entries.map((entry) => ({
       asset: String(entry.asset ?? ''),
@@ -60,8 +65,8 @@ function readCatalog(): AppCatalogEntry[] {
   }
 }
 
-function readProfiles(): AppProfile[] {
-  return listProductProfiles().map((profile) => ({
+function readProfiles(resourcesRoot?: string): AppProfile[] {
+  return listProductProfiles(sourceOf(resourcesRoot)).map((profile) => ({
     kind: profile.kind,
     templateId: profile.templateId,
     templateVersion: profile.templateVersion,
@@ -86,7 +91,7 @@ function toDiagnostic(item: { code: string; severity: 'error' | 'warning'; messa
   };
 }
 
-async function loadWorkspaceView(rootPath: string): Promise<{ workspace: AppWorkspace; studioDrafts: AppStudioDraft[]; pendingStudioDrafts: AppPendingStudioDraft[] }> {
+async function loadWorkspaceView(rootPath: string, resourcesRoot?: string): Promise<{ workspace: AppWorkspace; studioDrafts: AppStudioDraft[]; pendingStudioDrafts: AppPendingStudioDraft[] }> {
   const status = await getWorkspaceStatus(rootPath);
   let studioProjects: Awaited<ReturnType<typeof loadStudioProjects>> = [];
   try {
@@ -95,7 +100,7 @@ async function loadWorkspaceView(rootPath: string): Promise<{ workspace: AppWork
     studioProjects = [];
   }
   const contextByMember = new Map(studioProjects.map((project) => [project.memberId, project]));
-  const pendingStudioDrafts: AppPendingStudioDraft[] = listStudioDrafts(rootPath).map((draft) => ({
+  const pendingStudioDrafts: AppPendingStudioDraft[] = listStudioDrafts(rootPath, sourceOf(resourcesRoot)).map((draft) => ({
     name: draft.name,
     intent: draft.context.intent,
     template: draft.template,
@@ -165,6 +170,8 @@ export interface LoadAppContextOptions {
   workspace?: string;
   cwd?: string;
   now?: string;
+  /** 可选资源根（发布包内的 resources/）；缺省按仓库开发态定位模板、Profile 与资产目录。 */
+  resourcesRoot?: string;
 }
 
 /** 装配一次页面/接口请求所需的全部真实上下文；无工作区时仍返回可渲染的空上下文。 */
@@ -175,7 +182,7 @@ export async function loadAppContext(options: LoadAppContextOptions = {}): Promi
   let pendingStudioDrafts: AppPendingStudioDraft[] = [];
   if (root) {
     try {
-      const view = await loadWorkspaceView(root);
+      const view = await loadWorkspaceView(root, options.resourcesRoot);
       workspace = view.workspace;
       studioDrafts = view.studioDrafts;
       pendingStudioDrafts = view.pendingStudioDrafts;
@@ -187,8 +194,9 @@ export async function loadAppContext(options: LoadAppContextOptions = {}): Promi
     generatedAt: options.now ?? new Date().toISOString(),
     mode: 'local',
     workspace,
-    profiles: readProfiles(),
-    catalog: readCatalog(),
+    ...(options.resourcesRoot === undefined ? {} : { resourcesRoot: options.resourcesRoot }),
+    profiles: readProfiles(options.resourcesRoot),
+    catalog: readCatalog(options.resourcesRoot),
     studioDrafts,
     pendingStudioDrafts,
     tasks: { running: 0, failed: 0, pendingConfirmations: 0 },

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { createServer } from 'node:net';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -37,6 +38,34 @@ function must(runResult: Run, what: string): Run {
 
 function parseEnvelope(runResult: Run): Record<string, unknown> {
   return JSON.parse(runResult.stdout) as Record<string, unknown>;
+}
+
+function freePort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const server = createServer();
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const address = server.address();
+      const port = typeof address === 'object' && address !== null ? address.port : 0;
+      server.close(() => resolve(port));
+    });
+  });
+}
+
+async function waitForJson(url: string, what: string, timeoutMs = 15000): Promise<Record<string, unknown>> {
+  const deadline = Date.now() + timeoutMs;
+  let lastError: unknown;
+  while (Date.now() < deadline) {
+    try {
+      const response = await fetch(url);
+      if (response.ok) return await response.json() as Record<string, unknown>;
+      lastError = new Error(`HTTP ${String(response.status)}`);
+    } catch (error) {
+      lastError = error;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 150));
+  }
+  throw new Error(`${what} 超时：${lastError instanceof Error ? lastError.message : String(lastError)}`);
 }
 
 async function withTemp<T>(fn: (root: string) => Promise<T>): Promise<T> {
@@ -168,6 +197,33 @@ test('CLI 包：仓库外干净安装后完成 workspace init / project create /
     ) as { platformVersion?: string };
     assert.equal(provenance.platformVersion, packaged.version, '出处凭证必须记录平台版本');
     must(cli(['capability', 'diff', projectRoot], workspaceDir, isolatedEnv), 'capability diff');
+
+    // 统一应用随 CLI 一体分发：仓库外安装后 `kaiwu app` 可直接启动，前端资产/Profile/资产目录全部来自包内 resources/
+    const appPort = await freePort();
+    const app = spawn(process.execPath, [binPath, 'app', '--workspace', workspaceDir, '--port', String(appPort)], {
+      cwd: consumer,
+      env: isolatedEnv,
+      stdio: ['ignore', 'ignore', 'pipe'],
+    });
+    const appExited = new Promise<void>((resolve) => app.once('exit', () => resolve()));
+    try {
+      const health = await waitForJson(`http://127.0.0.1:${appPort}/api/health`, 'kaiwu app 启动');
+      assert.equal(health.ok, true);
+      assert.equal(health.product, 'kaiwu-app');
+      assert.equal(health.mode, 'local');
+      assert.deepEqual(health.modules, ['workbench', 'studio', 'workspace', 'projects', 'assets'], '五个业务模块必须随 CLI 包加载');
+      const appContext = await waitForJson(`http://127.0.0.1:${appPort}/api/context`, 'kaiwu app 上下文');
+      const counts = appContext.counts as { profiles?: number; catalog?: number };
+      assert.ok((counts.profiles ?? 0) > 0, '包内产品 Profile 必须进入应用上下文');
+      assert.ok((counts.catalog ?? 0) > 0, '包内能力资产目录必须进入应用上下文');
+      const css = await fetch(`http://127.0.0.1:${appPort}/assets/tokens.css`);
+      assert.equal(css.status, 200, '包内前端样式资产必须可取');
+      const page = await fetch(`http://127.0.0.1:${appPort}/api/page?route=studio.start`);
+      assert.equal(page.status, 200, '统一应用页面必须可渲染');
+    } finally {
+      app.kill('SIGTERM');
+      await appExited;
+    }
 
     // 平台 checkout 缺席时仍可执行：安装目录不冒充仓库身份，资源只来自包内。
     // 真实"改名/删除 checkout"验证不放进并行测试（会打断同仓其它测试进程），

@@ -4,7 +4,8 @@
 
 ## Unreleased
 
-（暂无）
+### 平台工具链
+- 统一应用随 CLI 一体分发：`platform/app`（五区 Shell）、`platform/studio` 内核与五个业务模块（workbench / studio / workspace / projects / assets）进入 `kaiwu-cli` 发布包，新增 `kaiwu app [--workspace] [--port] [--host]` 命令；前端资产、模板、Profile 与能力资产目录全部取自包内 `resources/`，仓库外安装后可直接启动并跑通 Studio 草稿 → 批准 → 创建项目。`platform/app` 与 `platform/studio` 不再直连开发态适配器，改为显式资源根 / 模板资源源注入（开发态入口 `platform/app/dev-entry.ts` 负责装配平台 adapter）；仓库外安装冒烟测试新增 `kaiwu app` 启动、`/api/health`、`/api/context`、样式与页面渲染断言。
 
 ## 0.1.2 - 2026-12-28
 
