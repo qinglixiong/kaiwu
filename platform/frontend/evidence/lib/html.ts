@@ -1,6 +1,6 @@
 /**
  * 体验证据页的 HTML 组装：VNode 序列化 + 页面骨架。
- * 只服务于本地/CI 的浏览器证据脚本，不是产品运行时能力。
+ * 只服务于按需运行的浏览器证据脚本，不是产品运行时能力。
  */
 export interface DemoVNode {
   tag: string;

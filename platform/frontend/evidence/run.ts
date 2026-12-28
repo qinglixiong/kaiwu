@@ -1,5 +1,5 @@
 /**
- * 体验证据运行器（仅开发/CI 使用，不属于任何产品运行时）。
+ * 体验证据运行器（仅开发或手动诊断使用，不属于任何产品运行时）。
  *
  * 发现方式：扫描 platform/frontend/<bucket>/<asset>/evidence/demo.ts。
  * 每个资产的证据页只 import 自己这个包，运行器只做发现与执行，
@@ -11,7 +11,7 @@
  *
  * 用法：
  *   本地：node platform/frontend/evidence/run.ts            # 无浏览器时跳过并提示，退出码 0
- *   CI  ：node platform/frontend/evidence/run.ts --require   # 浏览器缺失或任一资产失败即退出码 1
+ *   强制：node platform/frontend/evidence/run.ts --require   # 浏览器缺失或任一资产失败即退出码 1
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -96,7 +96,7 @@ async function main(): Promise<number> {
   try {
     ({ chromium } = await import('playwright'));
   } catch {
-    console.log('[frontend-evidence] 未安装 playwright，跳过浏览器验收（CI 必须安装并运行）');
+    console.log('[frontend-evidence] 未安装 playwright，跳过浏览器验收（需要强制实跑时用 --require）');
     return REQUIRE ? 1 : 0;
   }
 
@@ -112,7 +112,7 @@ async function main(): Promise<number> {
   }
   if (!browser) {
     console.log('[frontend-evidence] 找不到可用 Chromium/Chrome：' + launchError.split('\n')[0]);
-    console.log('[frontend-evidence] 本地可执行 npx playwright install chromium；CI 任务必须安装后运行');
+    console.log('[frontend-evidence] 本地可执行 npx playwright install chromium；需要浏览器验收时先安装再运行');
     if (REQUIRE) {
       fs.writeFileSync(REPORT_JSON, JSON.stringify({ status: 'error', reason: 'no-browser', detail: launchError }, null, 2) + '\n');
       return 1;

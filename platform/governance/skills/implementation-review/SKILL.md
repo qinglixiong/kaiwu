@@ -23,6 +23,11 @@ The business outcome is an input. Review the technical means of achieving it; do
 4. Recommend the smallest design that satisfies current and reasonably foreseeable requirements; prefer deleting, retiring, or making a step optional over adding a new mechanism.
 5. Specify implementation and regression evidence proportional to the risk surface; state what was not verified.
 
+## Risk-proportional review
+- Review depth follows the risk surface, not the task label: docs, wording, comments, and links need only implementer self-check; changes to behavior, contracts, security, data, or deployment require independent review.
+- Do not require the full test suite or every verification script to pass. Choose the minimal evidence that answers a concrete question or lowers a named risk (KAES manual §六), and record what was actually run.
+- A green check is not proof of product or architecture correctness; an unreviewed gap is more dangerous than a skipped command.
+
 Do not use directory names as proof of architecture. Verify dependency graphs and behavior. Do not add an ADR, gate, registry, or mandatory process for every ordinary bug. Do not present green checks as proof of product or architecture correctness.
 
 The reviewer must be independent of the implementer; implementer self-report is not review evidence. Use the [KAES method manual](../../workflows/AI研发流程.md) for lifecycle and independent acceptance.

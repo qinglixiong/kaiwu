@@ -314,7 +314,7 @@ function usage(): string {
     '用法：node platform/tools/branch-guard.ts [选项]',
     '',
     '  --base <ref>       基线引用（默认 origin/main）',
-    '  --head <ref>       待检分支引用（默认 HEAD；PR CI 传 PR head SHA）',
+    '  --head <ref>       待检分支引用（默认 HEAD；手动诊断可传 PR head SHA）',
     '  --max-behind <n>   允许落后基线的提交数（默认 0，即必须基于最新 main）',
     '  --check-prs        检查与其他开放 PR 的认领冲突（需 GITHUB_TOKEN + GITHUB_REPOSITORY）',
     '  --pr <n>           当前 PR 编号（认领检查时排除自身）',
