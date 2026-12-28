@@ -134,6 +134,29 @@ test('通用预览宿主渲染 Console 整页：驾驶舱资产栈、五区结�
   assert.match(unsupported.html, /不支持端/);
 });
 
+test('基础组件按同一契约声明活样例，七个组件都能在预览宿主里跑起来', () => {
+  const views = showcaseCatalogViews(FRONTEND);
+  const components = views.filter((item) => item.kind === 'component');
+  assert.deepEqual(components.map((item) => item.asset).sort(), ['button', 'dialog', 'input', 'select', 'table', 'tabs', 'toast']);
+  for (const view of components) {
+    assert.equal(view.renderable, true, `${view.asset} 应登记平台侧渲染适配器`);
+    assert.ok(view.stories.length >= 2, `${view.asset} 至少声明两个故事`);
+    for (const story of view.stories) {
+      const preview = renderShowcasePreview(view.asset, { story: story.id, theme: 'light', end: story.ends[0]!.id }, FRONTEND);
+      assert.equal(preview.status, 200, `${view.asset} · ${story.id} 应能直接渲染`);
+      assert.ok(preview.html.includes('class="demo-page"'), `${view.asset} 预览应带平台示例版式`);
+      assert.ok(preview.html.includes('<link rel="stylesheet" href="/assets/'), `${view.asset} 预览应走统一资产路由`);
+    }
+  }
+  const button = renderShowcasePreview('button', { story: 'variants', theme: 'light', end: 'desktop' }, FRONTEND);
+  assert.match(button.html, /class="button[^"]*"/, '按钮预览应渲染真实组件类名');
+  assert.match(button.html, /class="demo-group"/, '按钮预览应按场景分组，而不是一根长列表');
+  const dialog = renderShowcasePreview('dialog', { story: 'notice', theme: 'light', end: 'desktop' }, FRONTEND);
+  assert.match(dialog.html, /class="dialog__header"[\s\S]*class="dialog__close"/, '对话框关闭键应在标题栏内');
+  const tableMobile = renderShowcasePreview('table', { story: 'default', theme: 'light', end: 'mobile' }, FRONTEND);
+  assert.equal(tableMobile.status, 200);
+});
+
 test('统一应用 HTTP：应用内工作台、多端预览路由、错误处理与 API 上下文', async () => {
   const handle = createAppServer({ workspace: path.join(REPO_ROOT, '.no-such-workspace'), port: 0 });
   await new Promise<void>((resolve) => handle.server.listen(0, '127.0.0.1', resolve));
@@ -201,8 +224,9 @@ test('统一应用 HTTP：应用内工作台、多端预览路由、错误处理
     assert.match(topnavCss.headers.get('content-type') ?? '', /text\/css/);
 
     const api = await (await fetch(base + '/api/context')).json() as { counts: { showcase: number; showcaseStories: number } };
-    assert.equal(api.counts.showcase, 2);
-    assert.equal(api.counts.showcaseStories, 6);
+    const views = showcaseCatalogViews(FRONTEND);
+    assert.equal(api.counts.showcase, views.length, '上下文统计的资产数应与自动发现一致');
+    assert.equal(api.counts.showcaseStories, views.reduce((total, view) => total + view.stories.length, 0), '故事数应与各资产声明一致');
   } finally {
     await new Promise<void>((resolve) => handle.server.close(() => resolve()));
   }

@@ -4,7 +4,7 @@
   "bucket": "frontend",
   "kind": "components",
   "side": "frontend",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
     "renderTabs(props): string（WAI-ARIA Tabs 标准行容器页签）",
@@ -25,5 +25,8 @@
     "verifiedAt": "2026-12-29",
     "coveredBy": "platform/frontend/components/tabs/tests/tabs.test.ts + 资产中心真实页面 Playwright 验收",
     "knownGaps": []
+  },
+  "preview": {
+    "stories": "stories/tabs.json"
   }
 }

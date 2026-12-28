@@ -4,7 +4,7 @@
   "bucket": "frontend",
   "kind": "components",
   "side": "frontend",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
     "Button(props, label): VNode",
@@ -28,5 +28,8 @@
     "evidence": "本地按需 `npm run evidence`（report.json + 双视口截图，不入库）",
     "verifiedAt": "2026-12-27",
     "coveredBy": "npm run evidence（真实浏览器 + 双视口 + axe wcag2a/2aa/21aa/22aa + 截图）"
+  },
+  "preview": {
+    "stories": "stories/button.json"
   }
 }

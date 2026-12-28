@@ -113,13 +113,12 @@ export interface SpecimenGroup {
 export interface StateChipFact { heading: string; items: StatusChip[]; emptyNote?: string | undefined }
 export interface SpecimensFact { groups: SpecimenGroup[]; modes: string[]; intro?: string | undefined; prompt?: string | undefined; tabs?: boolean | undefined }
 
-/** 验证证据：双端真实截图 + 这次验证怎么做的、什么时候做的 + 断言清单。 */
-export interface EvidenceFact {
+/** 活样例：组件自己声明的故事，直接跑同一份组件代码，随代码变化。 */
+export interface PreviewFact {
   heading: string;
   intro?: string | undefined;
-  shots: Array<{ label: string; src: string; width?: number | undefined; height?: number | undefined; caption?: string | undefined }>;
-  facts: Array<{ label: string; value: string }>;
-  checks?: string[] | undefined;
+  contrast?: string | undefined;
+  stories: Array<{ title: string; description?: string | undefined; href: string; ends: string[] }>;
 }
 
 /** 各类资产共有的事实位：身份、来源、缺口。 */
@@ -156,7 +155,7 @@ export interface ShellFacts extends FactBase {
 export interface ComponentFacts extends FactBase {
   kind: 'component';
   chips: StateChipFact;
-  evidence?: EvidenceFact | undefined;
+  preview?: PreviewFact | undefined;
   dependencies: DependencyFact;
   provenance: ProvenanceFact;
 }
@@ -178,14 +177,14 @@ export interface ContractFacts extends FactBase {
 
 export type AssetFacts = SlotFacts | SlotCardFacts | ShellFacts | ComponentFacts | ThemeFacts | ContractFacts;
 
-export type BlockId = 'identity' | 'distribution' | 'placements' | 'chains' | 'usage' | 'chips' | 'table' | 'dependencies' | 'specimens' | 'evidence' | 'provenance' | 'gaps';
+export type BlockId = 'identity' | 'distribution' | 'placements' | 'chains' | 'usage' | 'chips' | 'table' | 'dependencies' | 'specimens' | 'preview' | 'provenance' | 'gaps';
 
 /** 每类资产只登记区块清单与顺序；页面模板不写在模块里。 */
 export const ASSET_VIEWS: Readonly<Record<AssetKind, readonly BlockId[]>> = Object.freeze({
   'slot-card': ['identity', 'distribution'],
   slot: ['identity', 'distribution', 'placements', 'chains', 'usage', 'provenance', 'gaps'],
   shell: ['identity', 'placements', 'table', 'usage', 'provenance', 'gaps'],
-  component: ['identity', 'chips', 'evidence', 'dependencies', 'provenance', 'gaps'],
+  component: ['identity', 'chips', 'preview', 'dependencies', 'provenance', 'gaps'],
   theme: ['identity', 'specimens', 'table', 'provenance', 'gaps'],
   contract: ['identity', 'chips', 'usage', 'dependencies', 'provenance', 'gaps'],
 });
@@ -325,23 +324,20 @@ function chipsBlock(facts: AssetFacts): string {
 
 /* ---------------- 区块：验证证据 ---------------- */
 
-function evidenceBlock(facts: AssetFacts): string {
-  if (!('evidence' in facts) || facts.evidence === undefined) return '';
-  const evidence = facts.evidence;
-  const shots = evidence.shots.map((shot) => `<figure class="aw-shot">
-    <a class="aw-shot-open" href="${esc(shot.src)}" target="_blank" rel="noopener" title="在新窗口打开原图">
-      <img src="${esc(shot.src)}" alt="${esc(`${shot.label}真实截图`)}"${shot.width && shot.height ? ` width="${shot.width}" height="${shot.height}"` : ''} loading="lazy" decoding="async">
+function previewBlock(facts: AssetFacts): string {
+  if (!('preview' in facts) || facts.preview === undefined) return '';
+  const preview = facts.preview;
+  const intro = preview.intro ? `<p class="kw-muted">${esc(preview.intro)}</p>` : '';
+  const links = preview.stories.map((story) => `<li>
+    <a class="aw-preview-link" href="${esc(story.href)}">
+      <strong>${esc(story.title)}</strong>
+      <span class="kw-muted">${story.ends.map((end) => esc(phrase('breakpoint', end))).join(' · ')}</span>
+      ${story.description ? `<span class="aw-preview-desc">${esc(story.description)}</span>` : ''}
+      <span class="aw-preview-go">打开样例 →</span>
     </a>
-    <figcaption class="aw-shot-cap"><span>${esc(shot.label)}</span><span class="kw-muted">点开看原图</span></figcaption>
-  </figure>`).join('');
-  const factsList = evidence.facts.length > 0
-    ? `<dl class="aw-fact-list">${evidence.facts.map((item) => `<div><dt>${esc(item.label)}</dt><dd>${esc(item.value)}</dd></div>`).join('')}</dl>`
-    : '';
-  const checks = evidence.checks && evidence.checks.length > 0
-    ? `<ul class="aw-evidence-checks">${evidence.checks.map((check) => `<li>${esc(check)}</li>`).join('')}</ul>`
-    : '';
-  const intro = evidence.intro ? `<p class="kw-muted">${esc(evidence.intro)}</p>` : '';
-  return section(evidence.heading, '', `${intro}<div class="aw-shots">${shots}</div>${factsList}${checks}`);
+  </li>`).join('');
+  const contrast = preview.contrast ? `<p class="aw-group-note">${esc(preview.contrast)}</p>` : '';
+  return section(preview.heading, '', `${intro}<ul class="aw-previews">${links}</ul>${contrast}`);
 }
 
 function tableBlock(facts: AssetFacts): string {
@@ -476,7 +472,7 @@ const BLOCK_RENDERERS: Readonly<Record<BlockId, (facts: AssetFacts) => string>> 
   chains: chainsBlock,
   usage: usageBlock,
   chips: chipsBlock,
-  evidence: evidenceBlock,
+  preview: previewBlock,
   table: tableBlock,
   dependencies: dependenciesBlock,
   specimens: specimensBlock,

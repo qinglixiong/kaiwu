@@ -4,7 +4,7 @@
   "bucket": "frontend",
   "kind": "components",
   "side": "frontend",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
     "Dialog(props, content?): VNode",
@@ -41,5 +41,8 @@
     "knownGaps": [
       "dialog 标题 h2 无 id，容器无 aria-labelledby（读屏无可访问名称）"
     ]
+  },
+  "preview": {
+    "stories": "stories/dialog.json"
   }
 }

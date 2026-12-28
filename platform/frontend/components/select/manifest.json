@@ -4,7 +4,7 @@
   "bucket": "frontend",
   "kind": "components",
   "side": "frontend",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
     "Select(props, content?): VNode（兼容入口）",
@@ -50,5 +50,8 @@
     "verifiedAt": "2026-12-27",
     "coveredBy": "本地按需 `npm run evidence` / `npm test`（platform/frontend/components/select/tests/{core,host-bindings,consumer-portability}.test.ts）",
     "knownGaps": []
+  },
+  "preview": {
+    "stories": "stories/select.json"
   }
 }

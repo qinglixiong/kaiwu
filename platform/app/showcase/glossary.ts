@@ -53,7 +53,7 @@ const DICTIONARIES: Readonly<Record<GlossaryKind, Readonly<Record<string, string
   // 组件尺寸档
   size: { '2xs': '极小号', xs: '特小号', sm: '小号', md: '中号', lg: '大号', xl: '特大号', '2xl': '超大号' },
   // 资产成熟度
-  maturity: { experimental: '试验中', 'evidence-backed': '有验证证据', 'evidence-backed-with-gaps': '有验证证据，仍有缺口', stable: '稳定' },
+  maturity: { experimental: '试验中', 'evidence-backed': '经过验证', 'evidence-backed-with-gaps': '经过验证，仍有缺口', stable: '稳定' },
 });
 
 export type GlossaryTone = 'positive' | 'caution' | 'muted';

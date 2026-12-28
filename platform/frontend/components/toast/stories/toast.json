@@ -1,0 +1,51 @@
+{
+  "schema": "kaiwu.asset-preview/1",
+  "asset": "toast",
+  "version": "0.3.0",
+  "kind": "component",
+  "category": "component",
+  "title": "轻提示",
+  "description": "操作后的一条短消息：五种语气、可关闭与不可关闭、播报级别随语气升高。",
+  "ends": {
+    "desktop": {
+      "label": "桌面",
+      "width": 1440,
+      "height": 900
+    },
+    "mobile": {
+      "label": "手机",
+      "width": 390,
+      "height": 844
+    }
+  },
+  "stories": [
+    {
+      "id": "tones",
+      "title": "五种语气",
+      "description": "品牌、成功、信息、警告、错误并排，先认清语气差异。",
+      "defaultEnd": "desktop",
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "defaultTheme": "light",
+      "props": {
+        "variant": "tones"
+      }
+    },
+    {
+      "id": "states",
+      "title": "标题、正文与可关闭性",
+      "description": "带标题的上下文、不可关闭的进行中提示与可关闭的警告。",
+      "defaultEnd": "desktop",
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "defaultTheme": "light",
+      "props": {
+        "variant": "states"
+      }
+    }
+  ]
+}
