@@ -4,7 +4,8 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -178,3 +179,27 @@ test('生成器源码不得回流内联 Profile 定义（唯一事实源是 JSON
   assert.doesNotMatch(source, /templateVersion:\s*'/, 'create-product.ts 不得内联 templateVersion 字面量');
   assert.match(source, /from '\.\/profile-registry\.ts'/, 'create-product.ts 必须通过 profile-registry 读取 Profile');
 });
+
+test('模板 package.json 的 start 脚本必须指向真实存在的文件', async () => {
+  const repoRoot = path.resolve(here, '../../..');
+  const profilesRoot = path.join(repoRoot, 'platform/profiles');
+  const problems: string[] = [];
+  for (const entry of await readdir(profilesRoot, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const definition = JSON.parse(await readFile(path.join(profilesRoot, entry.name, 'profile.json'), 'utf8')) as {
+      templateRoot?: string;
+    };
+    const templateRoot = definition.templateRoot;
+    if (!templateRoot) continue;
+    const templatePackage = path.join(repoRoot, templateRoot, 'package.json.tpl');
+    if (!existsSync(templatePackage)) continue;
+    const match = /"start"\s*:\s*"node\s+([^"\s]+)"/.exec(await readFile(templatePackage, 'utf8'));
+    if (!match) continue;
+    const target = match[1] ?? '';
+    if (!existsSync(path.join(repoRoot, templateRoot, target))) {
+      problems.push(`${entry.name}：start → ${target} 在 ${templateRoot} 中不存在`);
+    }
+  }
+  assert.deepEqual(problems, [], '模板 start 脚本指向幽灵文件时，生成的产品 npm start 会直接崩溃');
+});
+

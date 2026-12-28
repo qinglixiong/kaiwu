@@ -10,6 +10,6 @@
     "build": "node build.ts",
     "test": "node --disable-warning=ExperimentalWarning --test tests/app.test.ts",
     "check": "node check.ts",
-    "start": "node serve.ts"
+    "start": "node server.ts"
   }
 }
