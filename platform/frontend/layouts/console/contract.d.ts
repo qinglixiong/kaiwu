@@ -99,21 +99,32 @@ export type ConsoleIconRenderer = (iconId: string, options?: { size?: ConsoleIco
 export type ConsoleNavState = 'default' | 'planned' | 'disabled';
 export interface ConsoleNavButton { id: string; routeId: string; label: string; iconId: string; active?: boolean; subtitle?: string; badge?: string; state?: ConsoleNavState; children?: readonly ConsoleNavButton[]; expanded?: boolean; depth?: number; }
 export interface ConsoleNavSection { id?: string; label?: string; system?: boolean; items: readonly ConsoleNavButton[]; }
-export interface ConsoleTabView { id: string; viewId: string; title: string; iconId?: string; active: boolean; }
+export interface ConsoleTabView { id: string; viewId: string; title: string; iconId?: string; active: boolean; pinned?: boolean; }
 export interface ConsoleStatusView { level: StatusLevel; stale?: boolean; iconId: string; label: string; detail: string; }
-export interface ConsoleShellLabels { workspace: string; project: string; account: string; skipToContent: string; primaryNav: string; tabs: string; globalStatus: string; close: string; closeAllTabs: string; hideRail: string; toggleTheme: string; themeButton: string; overlay: string; }
+export interface ConsoleTopAction { id: string; label: string; iconId?: string; keep?: boolean; href?: string; pressed?: boolean; active?: boolean; }
+export interface ConsoleRailSwitcher { label: string; iconId?: string; href?: string; items?: readonly { id: string; label: string; checked?: boolean; href?: string }[]; }
+export interface ConsoleToolbarItem { id?: string; label: string; iconId?: string; href?: string; pressed?: boolean; }
+export interface ConsoleViewToggleItem { id: string; label: string; active?: boolean; }
+export interface ConsoleAccountMenuItem { id: string; label: string; href?: string; danger?: boolean; }
+export interface ConsoleShellLabels { workspace: string; project: string; account: string; skipToContent: string; primaryNav: string; tabs: string; globalStatus: string; close: string; closeAllTabs: string; hideRail: string; toggleRail: string; overlay: string; moreActions: string; resizePanel: string; }
 export interface ConsoleShellModel {
   appTitle: string;
   documentTitle?: string;
   workspaceName: string;
   projectCount: number;
   railTitle: string;
+  railSwitcher?: ConsoleRailSwitcher;
   accountName: string;
   accountSubtitle: string;
   accountInitial: string;
+  accountMenuItems?: readonly ConsoleAccountMenuItem[];
   navItems?: readonly ConsoleNavButton[];
   navSections?: readonly ConsoleNavSection[];
   footerNavItems?: readonly ConsoleNavButton[];
+  topActions?: readonly ConsoleTopAction[];
+  saveLabel?: string;
+  toolbar?: readonly ConsoleToolbarItem[];
+  viewToggle?: readonly ConsoleViewToggleItem[];
   pageTitle: string;
   pageHtml: string;
   tabs: readonly ConsoleTabView[];
@@ -132,6 +143,10 @@ export declare function renderConsoleNavButton(item: ConsoleNavButton, icon: Con
 export declare function renderConsoleNav(items: readonly ConsoleNavButton[], icon: ConsoleIconRenderer): string;
 export declare function renderConsoleNavSection(section: ConsoleNavSection, icon: ConsoleIconRenderer): string;
 export declare function renderConsoleNavSections(sections: readonly ConsoleNavSection[], icon: ConsoleIconRenderer): string;
+export declare function renderConsoleTopActions(items: readonly ConsoleTopAction[], icon: ConsoleIconRenderer, labels?: ConsoleShellLabels): string;
+export declare function renderConsoleToolbar(items: readonly ConsoleToolbarItem[], icon: ConsoleIconRenderer): string;
+export declare function renderConsoleViewToggle(items: readonly ConsoleViewToggleItem[]): string;
 export declare function renderConsoleTabs(tabs: readonly ConsoleTabView[], icon: ConsoleIconRenderer): string;
 export declare function renderConsoleStatuses(statuses: readonly ConsoleStatusView[], icon: ConsoleIconRenderer): string;
 export declare function renderConsoleShell(model: ConsoleShellModel, icon: ConsoleIconRenderer): string;
+export declare function consoleShellRuntimeScript(): string;

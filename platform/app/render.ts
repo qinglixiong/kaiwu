@@ -4,7 +4,7 @@
 import { esc } from './html.ts';
 import { DEFAULT_FRONTEND_DIR, renderIcon, renderIconSprite, resolveAppIconName } from './icons.ts';
 import { appRegistry, bottomStatus, defaultRouteId, railNavItems, renderRoute } from './registry.ts';
-import { renderConsoleShell, type ConsoleNavButton, type ConsoleNavSection, type ConsoleTabView } from '../frontend/layouts/console/src/assembly.ts';
+import { renderConsoleShell, type ConsoleAccountMenuItem, type ConsoleNavButton, type ConsoleNavSection, type ConsoleTabView, type ConsoleTopAction } from '../frontend/layouts/console/src/assembly.ts';
 import { openTab } from '../frontend/layouts/console/src/tabs.ts';
 import type { AppContext } from './types.ts';
 
@@ -24,6 +24,9 @@ export const ASSET_STYLESHEETS: readonly string[] = [
 
 const SHELL_ICON_NAMES: readonly string[] = [
   'package',
+  'layout-grid',
+  'ellipsis',
+  'trash-2',
   'panel-left',
   'panel-left-open',
   'panel-left-close',
@@ -40,8 +43,7 @@ function appCss(): string {
   return `
 html,body{height:100%}
 .kw-right[hidden]{display:none}
-.kw-topbar-lead{transition:width var(--kw-s-motion-duration-normal) var(--kw-s-motion-ease-out)}
-.kw-theme-toggle{gap:var(--kw-s-space-inline)}
+.kw-right-panel{width:min(420px,100%)}
 .kw-status-item .kw-icon{align-self:center;flex:none}
 .kw-status-item[data-level="normal"] .kw-icon{color:var(--kw-s-color-state-success)}
 .kw-status-item[data-level="attention"] .kw-icon{color:var(--kw-s-color-state-info)}
@@ -73,11 +75,16 @@ html,body{height:100%}
 .kw-dl dd{margin:0;word-break:break-all}
 .kw-form{display:flex;flex-direction:column;gap:var(--kw-s-space-field)}
 .kw-form label{display:flex;flex-direction:column;gap:4px;font-size:var(--kw-s-font-label);color:var(--kw-s-color-label-secondary)}
-.kw-form input,.kw-form textarea,.kw-form select{width:100%;box-sizing:border-box;padding:8px 10px;font:inherit;color:var(--kw-s-color-label-primary);background:var(--kw-s-color-surface-raised);border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);border-radius:var(--kw-s-radius-control)}
+.kw-form input,.kw-form textarea,.kw-form select{width:100%;box-sizing:border-box;min-height:var(--kw-s-size-control-lg);padding:0 var(--kw-s-space-inline);font:inherit;font-size:var(--kw-s-font-input);line-height:var(--kw-s-leading-body);color:var(--kw-s-color-label-primary);background:var(--kw-s-color-surface-raised);border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);border-radius:var(--kw-s-radius-control);transition:background var(--kw-s-motion-duration-fast) var(--kw-s-motion-ease-out),border-color var(--kw-s-motion-duration-fast) var(--kw-s-motion-ease-out)}
+.kw-form input:hover,.kw-form textarea:hover,.kw-form select:hover{border-color:var(--kw-s-color-border-l2)}
+.kw-form input:focus-visible,.kw-form textarea:focus-visible,.kw-form select:focus-visible{outline:none;border-color:var(--kw-s-color-border-brand);box-shadow:var(--kw-s-color-focus-ring)}
+.kw-form input:disabled,.kw-form textarea:disabled,.kw-form select:disabled{color:var(--kw-s-color-label-tertiary);background:var(--kw-s-color-bg-disabled);cursor:not-allowed}
 .kw-form textarea{min-height:88px;resize:vertical}
 .kw-form-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:var(--kw-s-space-field)}
 .kw-form-error{min-height:1em;margin:0;color:var(--kw-s-color-state-danger);font-size:var(--kw-s-font-label)}
 .kw-link{color:var(--kw-s-color-label-primary);text-decoration:underline;text-underline-offset:2px}
+.kw-link:hover{color:var(--kw-s-color-label-brand)}
+.kw-link:focus-visible{outline:none;border-radius:var(--kw-s-radius-control);box-shadow:var(--kw-s-color-focus-ring)}
 .kw-stack{display:flex;flex-direction:column;gap:var(--kw-s-space-field)}
 .kw-inline{display:flex;align-items:center;flex-wrap:wrap;gap:var(--kw-s-space-inline)}
 @media (max-width:768px){
@@ -91,6 +98,7 @@ function clientScript(): string {
   return `
 const boot = window.__KAIWU_BOOT__ || { route: 'workbench.home', title: '工作台', routeIcons: {}, icons: {} };
 const $ = function (sel) { return document.querySelector(sel); };
+const $$ = function (sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); };
 const iconSvg = function (name, size) {
   return '<svg class="kw-icon" data-size="' + (size || 'md') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#icon-' + name + '"></use></svg>';
 };
@@ -101,7 +109,7 @@ function routeIcon(spec) { return boot.routeIcons[spec.split('?')[0]] || 'home';
 function upsertTab(spec, title) {
   const id = tabIdFor(spec);
   let tab = state.tabs.find(function (t) { return t.id === id; });
-  if (!tab) { tab = { id: id, viewId: spec, title: title, iconId: routeIcon(spec) }; state.tabs.push(tab); }
+  if (!tab) { tab = { id: id, viewId: spec, title: title, iconId: routeIcon(spec), pinned: false, closable: true }; state.tabs.push(tab); }
   tab.title = title;
   tab.iconId = routeIcon(spec);
   state.activeId = id;
@@ -111,39 +119,41 @@ function upsertTab(spec, title) {
 function renderTabs() {
   const el = $('#tabs');
   el.innerHTML = '';
+  const closeAll = $('#tab-close-all');
+  if (closeAll) closeAll.hidden = state.tabs.length <= 1;
   if (state.tabs.length === 0) { el.innerHTML = '<span class="kw-hint">没有打开的视图</span>'; return; }
   state.tabs.forEach(function (t) {
     const active = t.id === state.activeId;
     const tab = document.createElement('div');
     tab.className = 'kw-tab' + (active ? ' is-active' : '');
-    tab.setAttribute('role', 'tab');
-    tab.setAttribute('tabindex', active ? '0' : '-1');
-    tab.setAttribute('aria-selected', String(active));
     tab.dataset.tab = t.id;
+    tab.title = t.pinned ? t.title + '（固定，不可关闭）' : t.title;
     const main = document.createElement('a');
     main.className = 'kw-tab-main';
     main.href = '#/' + t.viewId;
+    if (active) main.setAttribute('aria-current', 'page');
     main.innerHTML = iconSvg(t.iconId, 'sm') + '<span class="kw-tab-name"></span>';
     main.querySelector('.kw-tab-name').textContent = t.title;
-    const close = document.createElement('button');
-    close.type = 'button';
-    close.className = 'kw-btn kw-tab-close';
-    close.setAttribute('aria-label', '关闭 ' + t.title);
-    close.innerHTML = iconSvg(boot.icons.close || 'x', 'sm');
-    close.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); closeTab(t.id); });
     tab.appendChild(main);
-    tab.appendChild(close);
-    tab.addEventListener('click', function (e) { if (e.target.closest('.kw-tab-close')) return; e.preventDefault(); activateTab(t.id); });
+    if (!t.pinned) {
+      const close = document.createElement('button');
+      close.type = 'button';
+      close.className = 'kw-btn is-sm is-ghost is-icon-only kw-tab-close';
+      close.setAttribute('aria-label', '关闭 ' + t.title);
+      close.setAttribute('title', '关闭 ' + t.title);
+      close.innerHTML = iconSvg(boot.icons.close || 'x', 'xs');
+      tab.appendChild(close);
+    }
     el.appendChild(tab);
   });
 }
 
 function syncNav(route) {
-  document.querySelectorAll('.kw-nav-row[data-route]').forEach(function (btn) {
+  $$('.kw-nav-row[data-route]').forEach(function (btn) {
     if (btn.dataset.route === route) { btn.classList.add('is-active'); btn.setAttribute('aria-current', 'page'); }
     else { btn.classList.remove('is-active'); btn.removeAttribute('aria-current'); }
   });
-  document.querySelectorAll('.kw-nav-row[data-group]').forEach(function (group) {
+  $$('.kw-nav-row[data-group]').forEach(function (group) {
     const hasActive = Boolean(group.parentElement && group.parentElement.querySelector('.kw-nav-row[data-route].is-active'));
     group.classList.toggle('is-active', hasActive);
   });
@@ -157,7 +167,7 @@ async function loadPage(routeSpec) {
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || '页面加载失败');
   $('#page').innerHTML = data.html;
-  document.title = 'Kaiwu · ' + data.title;
+  document.title = (boot.docTitle || 'Kaiwu') + ' · ' + data.title;
   syncNav(base);
   return data;
 }
@@ -184,6 +194,7 @@ function activateTab(id) {
 function closeTab(id) {
   const idx = state.tabs.findIndex(function (t) { return t.id === id; });
   if (idx < 0) return;
+  if (state.tabs[idx].pinned) return;
   state.tabs.splice(idx, 1);
   if (state.activeId === id) {
     const next = state.tabs[Math.min(idx, state.tabs.length - 1)];
@@ -197,12 +208,14 @@ function closeTab(id) {
 }
 
 function closeAllTabs() {
-  state.tabs = [];
-  state.activeId = null;
+  state.tabs = state.tabs.filter(function (t) { return t.pinned; });
+  const next = state.tabs[state.tabs.length - 1];
+  state.activeId = next ? next.id : null;
   renderTabs();
-  navigate('workbench.home');
+  navigate(next ? next.viewId : 'workbench.home');
 }
 
+// ---- 右浮层与拖拽改宽 ----
 let lastFocus = null;
 async function openOverlay(kind, resourceId, trigger) {
   const res = await fetch('/api/overlay?kind=' + encodeURIComponent(kind) + '&resourceId=' + encodeURIComponent(resourceId));
@@ -214,7 +227,6 @@ async function openOverlay(kind, resourceId, trigger) {
   lastFocus = trigger || document.activeElement;
   $('#overlay-close').focus();
 }
-
 function closeOverlay(reason) {
   const el = $('#overlay');
   if (el.hidden) return;
@@ -223,22 +235,9 @@ function closeOverlay(reason) {
   lastFocus = null;
   if (reason !== 'route' && target && typeof target.focus === 'function') target.focus();
 }
-
+// ---- 事件委托：导航折叠/跳转、浮层入口 ----
 document.addEventListener('click', function (e) {
-  const group = e.target.closest('.kw-nav-row[data-group]');
-  if (group) {
-    e.preventDefault();
-    const open = group.getAttribute('aria-expanded') !== 'true';
-    group.setAttribute('aria-expanded', String(open));
-    const children = group.parentElement && group.parentElement.querySelector('.kw-nav-children');
-    if (children) children.classList.toggle('is-open', open);
-    const chevron = group.querySelector('.kw-nav-chevron');
-    if (chevron) chevron.classList.toggle('is-closed', !open);
-    return;
-  }
-  const nav = e.target.closest('.kw-nav-row[data-route]');
-  if (nav && nav.dataset.route) { navigate(nav.dataset.route); if (narrow()) applyRail(false); return; }
-  const trigger = e.target.closest('[data-overlay-kind]');
+  const trigger = e.target.closest ? e.target.closest('[data-overlay-kind]') : null;
   if (trigger) { openOverlay(trigger.dataset.overlayKind, trigger.dataset.resourceId, trigger); }
 });
 document.addEventListener('submit', async function (e) {
@@ -264,21 +263,19 @@ document.addEventListener('submit', async function (e) {
   }
 });
 $('#overlay-close').addEventListener('click', function () { closeOverlay('button'); });
-document.addEventListener('keydown', function (e) {
-  if (e.key === 'Escape') {
-    if (!$('#overlay').hidden) { e.preventDefault(); closeOverlay('escape'); return; }
-    if (narrow()) applyRail(false);
-  }
-});
+document.addEventListener('kw:overlay-close', function () { closeOverlay('escape'); });
+document.addEventListener('kw:tabs-close', function (e) { if (e.detail && e.detail.id) closeTab(e.detail.id); });
+document.addEventListener('kw:tabs-close-all', function () { closeAllTabs(); });
 window.addEventListener('hashchange', function () {
   const spec = location.hash.replace(/^#\\//, '');
   const active = state.tabs.find(function (t) { return t.id === state.activeId; });
   if (spec && spec !== (active || {}).viewId) navigate(spec, { hash: false });
 });
 
-const themeBtn = $('#theme-btn');
+// ---- 主题：驾驶舱顶栏动作之一 ----
+const themeBtn = $('[data-top-action="theme"]');
 const themeUse = themeBtn ? themeBtn.querySelector('use') : null;
-const themeLabel = $('#theme-label');
+const themeLabel = themeBtn ? themeBtn.querySelector('.kw-toolbar-label') : null;
 function applyTheme(dark) {
   document.documentElement.dataset.theme = dark ? 'cockpit-dark' : 'cockpit';
   if (themeUse) themeUse.setAttribute('href', '#icon-' + (dark ? (boot.icons.themeLight || 'sun') : (boot.icons.themeDark || 'moon')));
@@ -286,6 +283,7 @@ function applyTheme(dark) {
   if (themeBtn) {
     themeBtn.setAttribute('aria-pressed', String(dark));
     themeBtn.setAttribute('aria-label', dark ? '切换到浅色主题' : '切换到深色主题');
+    themeBtn.setAttribute('title', dark ? '切换到浅色主题' : '切换到深色主题');
   }
 }
 let savedTheme = 'cockpit';
@@ -296,51 +294,6 @@ if (themeBtn) themeBtn.addEventListener('click', function () {
   applyTheme(dark);
   try { localStorage.setItem('kaiwu.theme', dark ? 'cockpit-dark' : 'cockpit'); } catch (err) {}
 });
-
-const rail = $('#rail');
-const railSpace = $('#rail-space');
-const railToggle = $('#rail-toggle');
-const railClose = $('#rail-close');
-const railToggleUse = railToggle ? railToggle.querySelector('use') : null;
-const topbarLead = $('#topbar-lead');
-function narrow() { return window.matchMedia('(max-width: 768px)').matches; }
-function applyRail(open) {
-  if (narrow()) {
-    rail.dataset.collapsed = 'true';
-    rail.dataset.open = String(!!open);
-    railSpace.style.width = '0px';
-    railToggle.setAttribute('aria-expanded', String(!!open));
-    railToggle.setAttribute('aria-label', '打开导航');
-    if (railToggleUse) railToggleUse.setAttribute('href', '#icon-' + (boot.icons.menu || 'menu'));
-    if (topbarLead) { topbarLead.style.width = 'auto'; topbarLead.style.justifyContent = 'flex-start'; }
-    return;
-  }
-  rail.dataset.open = 'false';
-  rail.dataset.collapsed = open ? 'false' : 'true';
-  railSpace.style.width = open ? 'var(--kw-c-rail-width)' : '0px';
-  railToggle.setAttribute('aria-expanded', String(open));
-  railToggle.setAttribute('aria-label', open ? '收起侧栏' : '展开侧栏');
-  if (railToggleUse) railToggleUse.setAttribute('href', '#icon-' + (open ? (boot.icons.panelLeft || 'panel-left') : (boot.icons.panelLeftOpen || 'panel-left-open')));
-  if (topbarLead) {
-    topbarLead.style.width = open ? 'var(--kw-c-rail-width)' : 'auto';
-    topbarLead.style.justifyContent = open ? 'flex-end' : 'flex-start';
-  }
-}
-function toggleRail() {
-  if (narrow()) applyRail(rail.dataset.open !== 'true');
-  else applyRail(rail.dataset.collapsed === 'true');
-}
-if (railToggle) railToggle.addEventListener('click', toggleRail);
-if (railClose) railClose.addEventListener('click', function () { applyRail(false); });
-rail.addEventListener('mouseenter', function () { if (!narrow() && rail.dataset.collapsed === 'true') rail.dataset.open = 'true'; });
-rail.addEventListener('mouseleave', function () { if (!narrow() && rail.dataset.collapsed === 'true') rail.dataset.open = 'false'; });
-rail.addEventListener('focusin', function () { if (!narrow() && rail.dataset.collapsed === 'true') rail.dataset.open = 'true'; });
-rail.addEventListener('focusout', function () { if (!narrow() && rail.dataset.collapsed === 'true') rail.dataset.open = 'false'; });
-window.addEventListener('resize', function () { applyRail(!narrow()); });
-applyRail(!narrow());
-
-const closeAllBtn = $('#tab-close-all');
-if (closeAllBtn) closeAllBtn.addEventListener('click', closeAllTabs);
 
 const initialHash = location.hash && location.hash.indexOf('#/') === 0 ? location.hash.slice(2) : '';
 const initialSpec = initialHash || boot.route;
@@ -376,6 +329,7 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
   const boot = {
     route: routeId,
     title: page.title,
+    docTitle: 'Kaiwu',
     routeIcons,
     icons: {
       menu: resolveAppIconName('menu', frontendDir),
@@ -407,10 +361,18 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
     viewId: tab.viewId,
     title: tab.title,
     ...(tab.iconId === undefined ? {} : { iconId: tab.iconId }),
+    pinned: tab.pinned,
     active: tab.id === initialTabState.activeId,
   }));
+  const topActions: ConsoleTopAction[] = [{ id: 'theme', label: '深色', iconId: 'moon', keep: true, pressed: false }];
+  const accountMenuItems: ConsoleAccountMenuItem[] = [
+    { id: 'workspace', label: '工作空间', href: '#/workspace.overview' },
+    { id: 'projects', label: '我的项目', href: '#/projects.list' },
+  ];
   const spriteIds = [
     ...SHELL_ICON_NAMES,
+    ...topActions.flatMap((item) => (item.iconId ? [item.iconId] : [])),
+    'layout-grid',
     ...navItems.map((item) => item.iconId),
     ...navItems.flatMap((item) => (item.children ?? []).map((child) => child.iconId)),
     ...footerNavItems.map((item) => item.iconId),
@@ -424,10 +386,13 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
     workspaceName,
     projectCount,
     railTitle: '开物 · 本地',
+    railSwitcher: { label: '开物 · 本地', iconId: 'layout-grid', href: '#/workspace.overview' },
     accountName: '本地用户',
     accountSubtitle: 'Local · 仅本机',
     accountInitial: '本',
+    accountMenuItems,
     navSections,
+    topActions,
     footerNavItems,
     pageTitle: page.title,
     pageHtml: page.html,
