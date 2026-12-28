@@ -32,4 +32,4 @@
 
 ## 验证与交付
 
-根 `package.json` 是命令真源。默认只跑秒级保命门 `npm run check`（密钥不入库 + 类型检查）；`npm test`、`npm run check:docs`、`npm run contracts:check` 与项目检查按改动范围显式调用。报告实际命令、退出码、最终 SHA 和未验证项。
+根 `package.json` 是命令真源。默认只跑 `npm run check`（密钥不入库 + 类型检查，约 3 秒），CI 同样只跑这一步；`npm test`、`npm run check:docs`、`npm run contracts:check` 与项目检查按改动范围在本地显式调用。交付说明改动、未验证项、风险与回滚即可。

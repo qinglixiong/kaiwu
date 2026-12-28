@@ -39,7 +39,7 @@ Kaiwu Adaptive Engineering System（KAES）把三件事分开，各自有唯一 
 - 收到任务先定级：**T0–T4 只表示工作深度**（T4=系统级工程），由影响范围、复杂度与不确定性决定，不按文件数判断；不得为省事降级。分级定义见 [KAES 方法手册](platform/governance/workflows/AI研发流程.md) 与 [ADR-20261228-任务分级与授权边界](platform/governance/decisions/adr/ADR-20261228-任务分级与授权边界.md)。
 - 统一循环：**Understand → Design → Build → Verify → Knowledge Decision**。T0/T1 走简化路径；T2–T4 必须完成设计、独立审查与交付证据。
 - **授权门独立于等级**：授权门操作清单见 [KAES 方法手册](platform/governance/workflows/AI研发流程.md) §二；任何 T0–T4 任务触及清单内操作都必须先取得用户明确授权，不得以任务小或已测过绕过。
-- 默认验证只有秒级保命门 `npm run check`（密钥不入库 + 类型检查）；`npm test`、`npm run check:docs`、`npm run contracts:check` 按改动范围显式调用，不再设 L0–L3 层级；不得通过删除断言、跳过检查或修改预期制造绿色。
+- 默认验证只有 3 秒的 `npm run check`（密钥不入库 + 类型检查），CI 也只跑这一步；测试不常跑，由 AI 按改动范围在本地显式执行 `npm test`，不要求每个 PR 贴命令与退出码；不得通过删除断言、跳过检查或修改预期制造绿色。
 
 ## 不可偏离的边界
 

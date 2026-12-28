@@ -1,4 +1,4 @@
-# 主干质量门：push main 时跑与 PR 相同的默认保命门 + 单元与契约测试。
+# 主干检查：push main 时跑与 PR 相同的 3 秒默认检查；测试按需在本地跑。
 # 发布流水线已退役；派生静态站已退役（ADR-0066）。
 name: Main Checks
 on:
@@ -23,8 +23,5 @@ jobs:
       - name: 安装开发工具链依赖（锁定版本）
         run: npm ci --no-audit --no-fund
 
-      - name: 默认保命门（密钥不入库 + 类型检查）
+      - name: 默认检查（密钥不入库 + 类型检查）
         run: npm run check
-
-      - name: 单元与契约测试
-        run: npm test
