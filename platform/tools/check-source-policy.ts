@@ -7,7 +7,7 @@
  *
  * 只做两条零歧义判定，不做语法分析：
  *   1. 第一方源码区不得出现 .js / .mjs / .cjs 文件。
- *      豁免：dist（构建产物）、archive（历史归档）、platform/method/pstack（第三方原样资产）。
+ *      豁免：dist（构建产物）、archive（历史归档）、第三方原样资产（见 vendored.ts）。
  *   2. .ts 文件不得用 module.exports / exports.x = 形式导出（CJS 导出语法）。
  *
  * 已知未覆盖（n/a，出现真实事故再加）：
@@ -22,6 +22,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isVendored } from './vendored.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, '../..');
@@ -41,9 +42,6 @@ const SKIP_DIR_NAMES = new Set([
   '.pages',
 ]);
 
-/** 相对路径前缀命中即跳过（第三方原样资产）。 */
-const SKIP_PREFIXES = ['platform/method/pstack'];
-
 const JS_EXTENSIONS = ['.js', '.mjs', '.cjs'];
 
 /** CJS 导出语法：行首的 module.exports 或 exports.xxx = */
@@ -62,11 +60,11 @@ function toPosix(value: string): string {
   return value.split(path.sep).join('/');
 }
 
-/** 判定一个相对路径是否豁免（生成物 / 历史归档 / 第三方资产）。 */
+/** 判定一个相对路径是否豁免（生成物 / 历史归档 / 第三方原样资产）。 */
 export function isExempt(relative: string): boolean {
   const rel = toPosix(relative);
   if (rel.split('/').some((segment) => SKIP_DIR_NAMES.has(segment))) return true;
-  return SKIP_PREFIXES.some((prefix) => rel === prefix || rel.startsWith(`${prefix}/`));
+  return isVendored(rel);
 }
 
 function walk(dir: string, root: string, out: Violation[]): void {

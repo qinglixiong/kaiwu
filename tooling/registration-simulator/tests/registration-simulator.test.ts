@@ -14,6 +14,7 @@ import { createMemoryStore } from '../src/store.ts';
 import { createRegistrationEngine, FIXED_DECLARATION_PATH } from '../src/registration-engine.ts';
 import type { RegistrationEngine, SimulatorEvent, SimulatorSnapshot } from '../src/registration-engine.ts';
 import { DEFAULT_POLICY } from '../src/oidc-policy.ts';
+import { isVendored } from '../../../platform/tools/vendored.ts';
 import type { OidcPolicy } from '../src/oidc-policy.ts';
 import type {
   Clock, EngineOutcome, IdGenerator, MemoryStore, OidcVerifier, RepositoryDeclarationSnapshot,
@@ -1133,6 +1134,7 @@ test('G14. 没有自动 CI 门禁：仅手动诊断 workflow、检查按需手�
     for (const entry of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
       if (['node_modules', 'archive', '.git', 'dist', 'build', 'out', 'coverage'].includes(entry.name)) continue;
       const rel = dir ? `${dir}/${entry.name}` : entry.name;
+      if (isVendored(rel)) continue;
       if (entry.isDirectory()) walk(rel);
       else if (rel.endsWith('.test.ts')) tracked.push(rel);
     }
