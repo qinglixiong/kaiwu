@@ -273,6 +273,93 @@ test('统一应用 Studio 分步推演：按里程碑顺序展示切片、验收
   });
 });
 
+test('统一应用 Studio：AI 技术主控可提交定制规划，校验后替换基线并同步里程碑任务', async () => {
+  await withTemp(async (dir) => {
+    const workspace = await initializeWorkspace({ dir: path.join(dir, 'ws'), name: 'Plan Submit WS', cwd: dir });
+    const handle = createAppServer({ workspace: workspace.rootPath, port: 0 });
+    await new Promise<void>((resolve) => handle.server.listen(0, '127.0.0.1', resolve));
+    const address = handle.server.address();
+    const port = typeof address === 'object' && address ? address.port : 0;
+    const base = `http://127.0.0.1:${port}`;
+    const form = (values: Array<[string, string]>): RequestInit => ({
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams(values),
+    });
+    const postPlan = (plan: unknown): Promise<Response> => fetch(base + '/api/studio/drafts/plan-submit/plan', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ plan }),
+    });
+    const aiPlan = {
+      schema: 'kaiwu.studio-plan/1',
+      source: 'ai',
+      summary: '按文章站需求定制的三步方案。',
+      targetUsers: ['内容作者'],
+      coreScenarios: ['发布文章', '检索文章'],
+      inScope: ['文章发布与检索'],
+      outOfScope: ['账号体系'],
+      modules: [{ id: 'catalog', name: '文章目录', responsibility: '维护文章索引。', directory: 'src/modules/catalog', entrypoint: 'src/modules/catalog/index.ts' }],
+      directories: [{ path: 'tests', purpose: '行为与回归测试。' }],
+      dataAndContracts: ['首期使用项目内本地数据模型。'],
+      verification: ['npm test'],
+      milestones: [
+        { id: 'slice-1', title: '数据骨架', slice: '建立文章模型与本地存取。', acceptance: 'npm test 通过文章模型用例。' },
+        { id: 'slice-2', title: '检索切片', slice: '实现关键词检索模块。', acceptance: '检索模块用例全部通过。' },
+        { id: 'slice-3', title: '联调验收', slice: '串联发布与检索。', acceptance: '端到端用例通过且无回归。' },
+      ],
+    };
+    try {
+      const created = await fetch(base + '/api/studio/drafts', form([
+        ['requirement', '我想做一个个人博客官网，展示文章并支持搜索'],
+        ['name', 'plan-submit'],
+        ['template', 'static-site'],
+      ]));
+      assert.equal(created.status, 200);
+
+      const baselinePage = await (await fetch(base + '/api/page?route=studio.start&draft=plan-submit')).json() as { html: string };
+      assert.match(baselinePage.html, /基线模板切片/);
+
+      const submitted = await postPlan(aiPlan);
+      const submittedBody = await submitted.json() as { ok: boolean; source: string; milestones: number };
+      assert.equal(submitted.status, 200, JSON.stringify(submittedBody));
+      assert.equal(submittedBody.ok, true);
+      assert.equal(submittedBody.source, 'ai');
+      assert.equal(submittedBody.milestones, 3);
+
+      const aiPage = await (await fetch(base + '/api/page?route=studio.start&draft=plan-submit')).json() as { html: string };
+      assert.match(aiPage.html, /AI 技术主控定制/);
+      assert.match(aiPage.html, /共 3 步/);
+      assert.match(aiPage.html, /建立文章模型与本地存取。/);
+
+      const notAi = await postPlan({ ...aiPlan, source: 'baseline' });
+      assert.equal(notAi.status, 400);
+      assert.match((await notAi.json() as { error: string }).error, /必须声明 source: "ai"/);
+
+      const invalid = await postPlan({ ...aiPlan, milestones: [] });
+      assert.equal(invalid.status, 400);
+      assert.match((await invalid.json() as { error: string }).error, /至少需要一个里程碑/);
+
+      const badBody = await fetch(base + '/api/studio/drafts/plan-submit/plan', { method: 'POST', headers: { 'content-type': 'application/json' }, body: 'not-json' });
+      assert.equal(badBody.status, 400);
+
+      const approved = await fetch(base + '/api/studio/drafts/plan-submit/approve', form([
+        ['ids', 'suggestion-template'],
+        ['ids', 'requirement-raw'],
+        ['approvedBy', 'Plan Owner'],
+      ]));
+      assert.equal(approved.status, 200);
+      const made = await fetch(base + '/api/studio/drafts/plan-submit/create', { method: 'POST' });
+      assert.equal(made.status, 200);
+      const contextFile = JSON.parse(fs.readFileSync(path.join(workspace.rootPath, 'projects/plan-submit/project-context.json'), 'utf8')) as { entries: Array<{ id: string }>; acceptance: Array<{ id: string }> };
+      assert.ok(contextFile.entries.some((entry) => entry.id === 'task-slice-3'), '定制规划的里程碑应写入项目上下文');
+      assert.ok(contextFile.acceptance.some((item) => item.id === 'acc-slice-3'));
+    } finally {
+      await new Promise<void>((resolve) => handle.server.close(() => resolve()));
+    }
+  });
+});
+
 test('统一应用无工作区时，Studio 明确提示引导而不是展示假数据', async () => {
   await withTemp(async (dir) => {
     const ctx = await loadAppContext({ workspace: path.join(dir, 'missing'), cwd: dir });

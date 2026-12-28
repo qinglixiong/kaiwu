@@ -16,7 +16,9 @@ import {
   createStudioProjectFromDraft,
   draftPath,
   readStudioDraft,
+  replaceDraftPlan,
   writeStudioDraft,
+  type StudioPlan,
 } from '../studio/core.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -69,7 +71,7 @@ function sendHtml(res: http.ServerResponse, status: number, html: string): void 
   res.end(html);
 }
 
-function readFormBody(req: http.IncomingMessage): Promise<URLSearchParams> {
+function readTextBody(req: http.IncomingMessage): Promise<string> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
     let size = 0;
@@ -82,9 +84,22 @@ function readFormBody(req: http.IncomingMessage): Promise<URLSearchParams> {
       }
       chunks.push(chunk);
     });
-    req.on('end', () => resolve(new URLSearchParams(Buffer.concat(chunks).toString('utf8'))));
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
     req.on('error', reject);
   });
+}
+
+function readFormBody(req: http.IncomingMessage): Promise<URLSearchParams> {
+  return readTextBody(req).then((text) => new URLSearchParams(text));
+}
+
+async function readJsonBody(req: http.IncomingMessage): Promise<unknown> {
+  const text = await readTextBody(req);
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error('请求体必须是合法 JSON');
+  }
 }
 
 export function createAppServer(options: AppServerOptions = {}): AppServerHandle {
@@ -151,6 +166,25 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
           });
           writeStudioDraft(draftPath(ctx.workspace.rootPath, draft.name), draft);
           sendJson(res, 200, { ok: true, route: `studio.start?draft=${encodeURIComponent(draft.name)}` });
+        } catch (error) {
+          sendJson(res, 400, { error: error instanceof Error ? error.message : String(error) });
+        }
+        return;
+      }
+
+      const appDraftPlan = /^\/api\/studio\/drafts\/([a-z0-9-]+)\/plan$/.exec(pathname);
+      if (method === 'POST' && appDraftPlan) {
+        if (!ctx.workspace) { sendJson(res, 400, { error: '尚未打开本地工作区，请用 --workspace 指定已初始化的工作区。' }); return; }
+        const name = appDraftPlan[1] as string;
+        const draft = readStudioDraft(draftPath(ctx.workspace.rootPath, name));
+        if (!draft) { sendJson(res, 404, { error: '草稿不存在或已失效：' + name }); return; }
+        try {
+          const payload = await readJsonBody(req) as { plan?: unknown } | null;
+          const candidate = payload?.plan;
+          if (candidate === undefined) { sendJson(res, 400, { error: '请求体必须形如 {"plan": {...}}' }); return; }
+          const next = replaceDraftPlan(draft, candidate as StudioPlan);
+          writeStudioDraft(draftPath(ctx.workspace.rootPath, name), next);
+          sendJson(res, 200, { ok: true, route: `studio.start?draft=${encodeURIComponent(name)}`, source: next.plan.source, milestones: next.plan.milestones.length });
         } catch (error) {
           sendJson(res, 400, { error: error instanceof Error ? error.message : String(error) });
         }
