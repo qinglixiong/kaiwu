@@ -102,7 +102,7 @@ test('真实 topnav 布局缺少页面必需槽位时明确阻断，不静默降
       titleKey: 'nav.demo',
       slots: ['primary-nav', 'main', 'tabs'],
       routes: [{ id: 'demo.home', path: '/', titleKey: 'page.demo' }],
-      navItems: [],
+      navigation: [],
     },
   }], 'topnav', 'demo-project');
   const topnavResult = preflightTargetLayout(tabsProfile, FRONTEND, 'topnav').result;

@@ -32,11 +32,11 @@ node kaiwu.ts app [--workspace <工作区目录>] [--port 4319] [--host 127.0.0.
 |---|---|
 | `types.ts` | 上下文、模块、页面结果类型（模块契约） |
 | `context.ts` | 从真实本地数据装配上下文：工作区状态、项目、Studio 规划草稿、已建项目上下文、资产目录、模板、Bottom 状态输入 |
-| `registry.ts` | 模块注册（复用 `layouts/console` 的 `createNavRegistry`/`visibleNavItems`/`canAccessRoute`，由组合根注入 `shell-slots` 标准槽位词典）与 Bottom 状态聚合（`deriveBottomStatus`） |
+| `registry.ts` | 模块注册与统一导航解析：静态 `navigation` + 动态 `navigationFor(ctx)` 合并，按 `kaiwu.navigation/1` 过滤、计算激活路径、导航根、局部导航与面包屑；Bottom 状态聚合（`deriveBottomStatus`） |
 | `shell.ts` | 槽位组合根：读取布局 `appearance/capabilities.json`（`kaiwu.shell-slots/1`）、校验声明、从模块页面需求生成项目 Profile、对目标布局执行切布局预检，并解析区域/断点下的槽位绑定 |
-| `render.ts` | 统一 Shell 文档渲染：按 `layoutId` 选择 `console`（五区 + 标签栏 + 状态栏）或 `topnav`（顶栏主导航 + 内容区 + 手机抽屉 + 右浮层）装配器；渲染前执行布局槽位声明校验与目标布局 Profile 预检，并按 `primary-nav` 的区域绑定装配主导航（console 要求 `side`，topnav 要求 `header`）；客户端路由/主题/Overlay 脚本按 DOM 能力降级，不假设固定壳结构 |
+| `render.ts` | 统一 Shell 文档渲染：按 `layoutId` 选择 `console`（五区 + 标签栏 + 状态栏）或 `topnav`（顶栏主导航 + 内容区 + 手机抽屉 + 右浮层）装配器；渲染前执行槽位声明校验、目标布局 Profile 预检与布局导航能力预检（`appearance/navigation.json`），只消费统一解析后的导航上下文（局部导航根、返回、面包屑、递归菜单）；客户端路由/主题/Overlay 脚本按 DOM 能力降级，不假设固定壳结构 |
 | `dev-entry.ts` | 开发态入口（仅仓库内使用，不进发布包）：装配平台适配器后调用 `server.ts` 的 `runAppCli` |
-| `server.ts` | 本地 HTTP 服务与 `runAppCli`（开发态与发布包共用）：`/?layout=console\|topnav`（非法布局 400）、`/assets/*.css`（资产样式路由表）、`/assets/preview/:assetId?story=&theme=&end=`（通用资产预览宿主，`end` 为 desktop/tablet/mobile）、`/api/context`、`/api/page?route=&...`、`/api/overlay?kind=&resourceId=`、`/api/health`、Studio 写入 API（`/api/studio/drafts`、`/api/studio/drafts/<name>/plan`、`/api/studio/drafts/<name>/approve`、`/api/studio/drafts/<name>/create`） |
+| `server.ts` | 本地 HTTP 服务与 `runAppCli`（开发态与发布包共用）：`/?layout=console\|topnav`（非法布局 400）、`/assets/*.css`（资产样式路由表）、`/assets/preview/:assetId?story=&theme=&end=`（通用资产预览宿主，`end` 为 desktop/tablet/mobile）、`/api/context`、`/api/page?route=&layout=&...`（返回页面与导航片段）、`/api/navigation?route=&layout=&...`（导航片段）、`/api/overlay?kind=&resourceId=`、`/api/health`、Studio 写入 API（`/api/studio/drafts`、`/api/studio/drafts/<name>/plan`、`/api/studio/drafts/<name>/approve`、`/api/studio/drafts/<name>/create`） |
 | `assets.ts` | 统一资产样式路由表（`ASSET_ROUTES`）与 `layoutId → 壳样式栈` 映射（`layoutStylesheets(layoutId)`，`console` / `topnav`），供渲染与 HTTP 服务共用 |
 | `showcase/index.ts` | 通用资产体验中心：按 `manifest.preview` 发现 stories、校验预览描述（多端 `ends`、六层 `category`、故事 `props.slots`），汇总应用内工作台视图，按资产 id 调用平台渲染适配器 |
 | `showcase/console.ts` | Console 布局的平台预览渲染适配器：装配演示模型、图标 sprite、资产样式栈与主题交互，按 `end` 输出对应端独立 HTML（手机抽屉故事默认展开） |
@@ -51,7 +51,7 @@ node kaiwu.ts app [--workspace <工作区目录>] [--port 4319] [--host 127.0.0.
 | studio 创建应用 | `studio.start` | 需求 → 技术规划草稿（产品范围、模块/目录、验证、分步推演）→ 用户显式批准产品决策 → 按规划创建独立项目（复用 `platform/studio` 内核） | — |
 | workspace 工作空间 | `workspace.overview` | 工作区标识、成员表、诊断 | — |
 | projects 我的项目 | `projects.list` | 项目列表（真实数据） | `inspector`：项目详情 |
-| assets 资产中心 | `assets.catalog` | 资产体验中心应用内工作台：左侧六层分类（应用外壳内按固定语义槽位分组下挂 console/topnav 共 6 个故事）、顶部端与主题工具条、中间多端隔离 iframe 原位预览 + 能力资产目录 | — |
+| assets 资产中心 | `assets.catalog` | 资产体验中心应用内工作台：通过 `navigationFor` 声明局部导航树（六层分类 → 资产分支页 → 故事页面项），页面不再自绘侧栏；顶部端与主题工具条、中间多端隔离 iframe 原位预览 + 能力资产目录 | — |
 
 ## 当前边界（未完成项）
 

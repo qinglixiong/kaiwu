@@ -1,6 +1,8 @@
 /** Kaiwu 统一应用骨架（第二层）共享类型：只描述装配契约，不包含任何业务模块实现。 */
-import type { ModuleRegistration, ShellMode } from '../frontend/layouts/console/contract.d.ts';
+import type { ModuleRegistration, NavigationMode, NavigationSectionDef } from '../public/contracts/navigation/contract.d.ts';
 import type { ShowcaseCatalogView } from './showcase/index.ts';
+
+export type ShellMode = NavigationMode;
 
 export interface AppDiagnostic {
   code: string;
@@ -101,6 +103,8 @@ export interface ModulePageResult {
 /** 第三层业务模块通过该接口挂载到统一应用骨架：只贡献注册项、页面内容与可选 Overlay 内容。 */
 export interface KaiwuModule {
   registration: ModuleRegistration;
+  /** 可选：按当前上下文生成动态导航分区（如资产中心按真实目录生成局部导航树）；缺省使用 registration.navigation。 */
+  navigationFor?: (ctx: AppContext) => readonly NavigationSectionDef[];
   pages: Record<string, (ctx: AppContext, params?: Readonly<Record<string, string>>) => ModulePageResult>;
   /** 可选：为当前模块的资源提供 Overlay 内容（如项目详情检查器）。 */
   overlay?: (ctx: AppContext, kind: string, resourceId: string) => ModulePageResult | null;

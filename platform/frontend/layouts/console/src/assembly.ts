@@ -13,6 +13,8 @@ export type ConsoleNavState = 'default' | 'planned' | 'disabled';
 export interface ConsoleNavButton {
   id: string;
   routeId: string;
+  /** 显式跳转地址（局部导航下可带稳定参数）；省略时按 #/routeId 生成。 */
+  href?: string;
   label: string;
   iconId: string;
   active?: boolean;
@@ -98,6 +100,15 @@ export interface ConsoleAccountMenuItem {
   danger?: boolean;
 }
 
+/** 局部导航上下文：返回入口、当前导航根标题与由平台解析的面包屑。 */
+export interface ConsoleNavContext {
+  title: string;
+  iconId?: string;
+  backHref?: string;
+  backLabel?: string;
+  breadcrumb: readonly { label: string; href?: string; current?: boolean }[];
+}
+
 export interface ConsoleShellModel {
   appTitle: string;
   /** 浏览器文档标题前缀；缺省与 appTitle 相同。 */
@@ -115,6 +126,8 @@ export interface ConsoleShellModel {
   navItems?: readonly ConsoleNavButton[];
   /** 分区导航（推荐）：支持分区标题、系统区沉底、分组与子菜单。 */
   navSections?: readonly ConsoleNavSection[];
+  /** 存在时为局部导航：侧栏以该上下文为根，并在内容区顶部展示面包屑。 */
+  navContext?: ConsoleNavContext;
   footerNavItems?: readonly ConsoleNavButton[];
   /** 顶栏中段动作带；放不下时收进「更多」。 */
   topActions?: readonly ConsoleTopAction[];
@@ -219,6 +232,7 @@ export function renderConsoleNavButton(item: ConsoleNavButton, icon: ConsoleIcon
       routeId: item.routeId,
       label: item.label,
       iconId: item.iconId,
+      ...(item.href === undefined ? {} : { href: item.href }),
       ...(item.state === undefined ? {} : { state: item.state }),
     };
     return `<div class="kw-nav-group"><button type="button" class="${navStateClass(groupBase, active)} is-group" data-group="${esc(item.id)}" data-depth="${depth}" aria-expanded="${expanded}" title="${esc(item.label)}">${renderConsoleNavLabel(groupBase, icon)}${icon('chevron-down', { size: 'xs', className: `kw-nav-chevron${expanded ? '' : ' is-closed'}` })}</button><div class="kw-nav-children${expanded ? ' is-open' : ''}"><div class="kw-nav-children-inner">${renderedChildren}</div></div></div>`;
@@ -230,7 +244,37 @@ export function renderConsoleNavButton(item: ConsoleNavButton, icon: ConsoleIcon
   if (state !== 'default') {
     return `<span class="${navStateClass(item, active)}" ${attrs}${state === 'planned' ? ' aria-disabled="true"' : ''} ${title}>${renderConsoleNavLabel(item, icon)}</span>`;
   }
-  return `<a class="${navStateClass(item, active)}" href="#/${esc(item.routeId)}" ${attrs} ${title}>${renderConsoleNavLabel(item, icon)}</a>`;
+  const href = item.href ?? `#/${item.routeId}`;
+  return `<a class="${navStateClass(item, active)}" href="${esc(href)}" ${attrs} ${title}>${renderConsoleNavLabel(item, icon)}</a>`;
+}
+
+export function renderConsoleNavContext(context: ConsoleNavContext, icon: ConsoleIconRenderer): string {
+  const back = context.backHref
+    ? `<a class="kw-btn is-ghost is-sm kw-nav-back" href="${esc(context.backHref)}">${icon('arrow-left', { size: 'xs' })}<span>${esc(context.backLabel ?? '返回')}</span></a>`
+    : '';
+  const crumbs = context.breadcrumb.map((crumb, index) => {
+    const sep = index > 0 ? '<span class="kw-crumb-sep" aria-hidden="true">/</span>' : '';
+    if (crumb.current) return `${sep}<span class="kw-crumb is-current" aria-current="page">${esc(crumb.label)}</span>`;
+    return crumb.href
+      ? `${sep}<a class="kw-crumb" href="${esc(crumb.href)}">${esc(crumb.label)}</a>`
+      : `${sep}<span class="kw-crumb">${esc(crumb.label)}</span>`;
+  }).join('');
+  return `<div class="kw-nav-context" data-nav-context>${back}<div class="kw-nav-context-title">${icon(context.iconId ?? 'folder', { size: 'sm' })}<span>${esc(context.title)}</span></div><nav class="kw-nav-crumbs" aria-label="面包屑">${crumbs}</nav></div>`;
+}
+
+export function renderConsoleContentBreadcrumb(context: ConsoleNavContext | undefined, icon: ConsoleIconRenderer): string {
+  if (!context) return '';
+  const crumbs = context.breadcrumb.map((crumb, index) => {
+    const sep = index > 0 ? '<span class="kw-crumb-sep" aria-hidden="true">/</span>' : '';
+    if (crumb.current) return `${sep}<span class="kw-crumb is-current" aria-current="page">${esc(crumb.label)}</span>`;
+    return crumb.href
+      ? `${sep}<a class="kw-crumb" href="${esc(crumb.href)}">${esc(crumb.label)}</a>`
+      : `${sep}<span class="kw-crumb">${esc(crumb.label)}</span>`;
+  }).join('');
+  const back = context.backHref
+    ? `<a class="kw-btn is-ghost is-sm kw-crumb-back" href="${esc(context.backHref)}">${icon('arrow-left', { size: 'xs' })}<span>${esc(context.backLabel ?? '返回')}</span></a>`
+    : '';
+  return `<nav class="kw-content-breadcrumb" data-nav-breadcrumb aria-label="面包屑">${back}${crumbs}</nav>`;
 }
 
 export function renderConsoleNav(items: readonly ConsoleNavButton[], icon: ConsoleIconRenderer): string {
@@ -323,6 +367,8 @@ export function renderConsoleShell(model: ConsoleShellModel, icon: ConsoleIconRe
   const labels = { ...DEFAULT_LABELS, ...(model.labels ?? {}) };
   const theme = model.theme ?? 'cockpit';
   const navSections = model.navSections ?? [{ items: model.navItems ?? [] }];
+  const navContext = model.navContext ? renderConsoleNavContext(model.navContext, icon) : '';
+  const contentBreadcrumb = renderConsoleContentBreadcrumb(model.navContext, icon);
   const nav = renderConsoleNavSections(navSections, icon);
   const footerNav = renderConsoleNav(model.footerNavItems ?? [], icon);
   const tabs = renderConsoleTabs(model.tabs, icon);
@@ -353,7 +399,7 @@ ${model.spriteHtml}
       ${renderRailHead(model, icon, labels)}
       <div class="kw-rail-scroll">
         <nav class="kw-nav" id="nav-main" aria-label="${esc(labels.primaryNav)}">
-          ${nav}
+          ${navContext}${nav}
         </nav>
       </div>
       ${renderAccountBar(model, footerNav, icon, labels)}
@@ -381,6 +427,7 @@ ${model.spriteHtml}
         </div>
       </div>
       <main class="kw-center kw-panel" id="main-content" tabindex="-1" role="main">
+        ${contentBreadcrumb}
         ${toolbar}
         ${viewToggle}
         <div id="page">${model.pageHtml}</div>

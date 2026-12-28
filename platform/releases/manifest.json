@@ -2,7 +2,7 @@
   "schema": "kaiwu.release/1",
   "version": "0.1.2",
   "cliVersion": "0.1.2",
-  "generatedAt": "2026-12-28T19:12:11.605Z",
+  "generatedAt": "2026-12-28T19:53:30.358Z",
   "templatesSha256": "a4ef070f6761f4eb78686d1738b04bc6e2c28939b314a89cb71a4de78d4c4fd8",
   "assets": [
     {
@@ -37,8 +37,8 @@
     },
     {
       "asset": "console",
-      "version": "0.8.0",
-      "sha256": "9850bff6c0b88f3e6e7278c7eff6bec6e3b9ad976562f8f65a57578a70cdabb4"
+      "version": "0.9.0",
+      "sha256": "1370beff1833ce40ab05d42bc3cfdb623df26261ded95fd885dc87d54c25b18f"
     },
     {
       "asset": "contract-helpers",
@@ -74,6 +74,11 @@
       "asset": "input",
       "version": "0.2.0",
       "sha256": "71f075d6fc8021b761a907f180064850ffa76b16ff8426e43d9dffc37daab79b"
+    },
+    {
+      "asset": "navigation",
+      "version": "0.1.0",
+      "sha256": "0f7cd828628e48b84c56f289f8885c82040b983078fb54000ede2415cdeaea82"
     },
     {
       "asset": "project-gate",
@@ -122,8 +127,8 @@
     },
     {
       "asset": "topnav",
-      "version": "0.1.0",
-      "sha256": "0ba24166ad5821b1e2e5fe4d183a129f28de4cbe579cb5c4d6057b65b45e5d60"
+      "version": "0.2.0",
+      "sha256": "ce7284f37e0f52cf42656e5c99c179f6790103625aba06de73693fd141a292b7"
     },
     {
       "asset": "ts-node",
@@ -191,5 +196,5 @@
       "semanticDigest": "fee6cb16277516301231534b8260833de06bfa14fa26c741c52bd618edcef00f"
     }
   ],
-  "resourceDigest": "edc025af4387eea8d2910f398223c1407adf9faff4b48b1aeacf63fe65c3ae90"
+  "resourceDigest": "25a3653e61454be49bf19c5fc07f130ca346f080cdb797b1ad0ce0742cb2aaf2"
 }

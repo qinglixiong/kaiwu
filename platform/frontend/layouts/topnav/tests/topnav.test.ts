@@ -119,7 +119,7 @@ describe('topnav 布局资产', () => {
 
   it('资产预览故事声明覆盖槽位、三端与主题，不保留静态示例页', () => {
     const manifest = JSON.parse(fs.readFileSync(path.join(ASSET, 'manifest.json'), 'utf8')) as { version: string; preview?: { stories?: string } };
-    assert.equal(manifest.version, '0.1.0');
+    assert.equal(manifest.version, '0.2.0');
     assert.equal(manifest.preview?.stories, 'stories/topnav-shell.json');
     const catalog = JSON.parse(fs.readFileSync(STORIES, 'utf8')) as {
       schema: string; asset: string; version: string; kind: string; category: string;

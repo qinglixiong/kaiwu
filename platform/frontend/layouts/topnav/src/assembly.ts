@@ -10,6 +10,8 @@ export type TopnavNavState = 'default' | 'planned' | 'disabled';
 export interface TopnavNavItem {
   id: string;
   routeId: string;
+  /** 显式跳转地址（局部导航下可带稳定参数）；省略时按 #/routeId 生成。 */
+  href?: string;
   label: string;
   iconId: string;
   active?: boolean;
@@ -51,6 +53,15 @@ export interface TopnavAccountMenuItem {
   danger?: boolean;
 }
 
+/** 局部导航上下文：顶栏以一个根菜单承载整棵局部树，并可返回上级。 */
+export interface TopnavNavContext {
+  title: string;
+  iconId?: string;
+  backHref?: string;
+  backLabel?: string;
+  breadcrumb: readonly { label: string; href?: string; current?: boolean }[];
+}
+
 export interface TopnavShellModel {
   appTitle: string;
   documentTitle?: string;
@@ -63,6 +74,8 @@ export interface TopnavShellModel {
   accountInitial: string;
   accountMenuItems?: readonly TopnavAccountMenuItem[];
   navSections?: readonly TopnavNavSection[];
+  /** 存在时为局部导航：顶栏主菜单以该上下文为根，内容区顶部显示面包屑。 */
+  navContext?: TopnavNavContext;
   topActions?: readonly TopnavTopAction[];
   pageTitle: string;
   pageHtml: string;
@@ -138,14 +151,32 @@ function isGroupActive(item: TopnavNavItem): boolean {
   return item.active === true || (item.children ?? []).some((child) => child.active === true || isGroupActive(child));
 }
 
+function renderDesktopPanelItems(items: readonly TopnavNavItem[], icon: TopnavIconRenderer, depth = 0): string {
+  return items.map((child) => {
+    const children = child.children ?? [];
+    const state = child.state ?? 'default';
+    const active = child.active === true || isGroupActive(child);
+    const href = child.href ?? `#/${child.routeId}`;
+    const attrs = `data-nav="${esc(child.id)}" data-route="${esc(child.routeId)}"${child.active === true ? ' aria-current="page"' : ''}`;
+    if (children.length > 0) {
+      const label = state !== 'default'
+        ? `<span class="kw-menu-item is-${esc(state)} tn-subgroup-link" aria-disabled="true">${esc(child.label)}</span>`
+        : `<a class="kw-menu-item tn-subgroup-link${active ? ' is-active' : ''}" href="${esc(href)}" ${attrs}>${esc(child.label)}${badgeHtml(child)}</a>`;
+      return `<div class="tn-subgroup" data-depth="${depth}" data-group="${esc(child.id)}">${label}<div class="tn-subgroup-children">${renderDesktopPanelItems(children, icon, depth + 1)}</div></div>`;
+    }
+    if (state !== 'default') {
+      return `<span class="kw-menu-item is-${esc(state)}" role="menuitem" aria-disabled="true">${esc(child.label)}</span>`;
+    }
+    return `<a class="kw-menu-item${active ? ' is-active' : ''}" role="menuitem" href="${esc(href)}" ${attrs}>${esc(child.label)}${badgeHtml(child)}</a>`;
+  }).join('');
+}
+
 function renderDesktopNavItem(item: TopnavNavItem, icon: TopnavIconRenderer): string {
   const children = item.children ?? [];
   if (children.length > 0) {
     const active = isGroupActive(item);
     const expanded = item.expanded === true;
-    const items = children.map((child) => child.state && child.state !== 'default'
-      ? `<span class="kw-menu-item is-${esc(child.state)}" role="menuitem" aria-disabled="true">${esc(child.label)}</span>`
-      : `<a class="kw-menu-item${child.active ? ' is-active' : ''}" role="menuitem" href="#/${esc(child.routeId)}" data-nav="${esc(child.id)}" data-route="${esc(child.routeId)}">${esc(child.label)}${badgeHtml(child)}</a>`).join('');
+    const items = renderDesktopPanelItems(children, icon);
     return `<div class="tn-menu" data-group="${esc(item.id)}">
       <button type="button" class="${navStateClass(item, active, 'is-sm is-group')}" data-group="${esc(item.id)}" data-tn-menu-trigger aria-haspopup="menu" aria-expanded="${expanded}" title="${esc(item.label)}">${navLabel(item, icon)}<span class="tn-chevron" aria-hidden="true">${icon('chevron-down', { size: 'xs' })}</span></button>
       <div class="tn-menu-panel kw-panel" role="menu"${expanded ? '' : ' hidden'}>${items}</div>
@@ -157,11 +188,31 @@ function renderDesktopNavItem(item: TopnavNavItem, icon: TopnavIconRenderer): st
   if (state !== 'default') {
     return `<span class="${navStateClass(item, active, 'is-sm')}" ${attrs} aria-disabled="true" title="${esc(item.label)}">${navLabel(item, icon)}</span>`;
   }
-  return `<a class="${navStateClass(item, active, 'is-sm')}" href="#/${esc(item.routeId)}" ${attrs} title="${esc(item.label)}">${navLabel(item, icon)}</a>`;
+  const href = item.href ?? `#/${item.routeId}`;
+  return `<a class="${navStateClass(item, active, 'is-sm')}" href="${esc(href)}" ${attrs} title="${esc(item.label)}">${navLabel(item, icon)}</a>`;
 }
 
-function renderDesktopNav(sections: readonly TopnavNavSection[], icon: TopnavIconRenderer): string {
+function renderDesktopNavSections(sections: readonly TopnavNavSection[], icon: TopnavIconRenderer): string {
   return sections.map((section) => `<div class="tn-nav-section${section.system ? ' is-system' : ''}"${section.id ? ` data-section="${esc(section.id)}"` : ''}>${section.items.map((item) => renderDesktopNavItem(item, icon)).join('')}</div>`).join('');
+}
+
+function renderDesktopNav(sections: readonly TopnavNavSection[], icon: TopnavIconRenderer, context?: TopnavNavContext): string {
+  if (!context) return renderDesktopNavSections(sections, icon);
+  const primary = sections.filter((section) => !section.system);
+  const secondary = sections.filter((section) => section.system);
+  const body = primary.map((section) => {
+    const heading = section.label ? `<div class="tn-subgroup-heading">${esc(section.label)}</div>` : '';
+    return `<div class="tn-local-section"${section.id ? ` data-section="${esc(section.id)}"` : ''}>${heading}${renderDesktopPanelItems(section.items, icon)}</div>`;
+  }).join('');
+  const back = context.backHref
+    ? `<a class="kw-menu-item tn-local-back" role="menuitem" href="${esc(context.backHref)}">${icon('arrow-left', { size: 'xs' })}<span>${esc(context.backLabel ?? '返回')}</span></a>`
+    : '';
+  // 进入局部导航后，顶栏根菜单始终代表当前导航段；具体激活项在面板与内容面包屑中体现。
+  const active = primary.length > 0;
+  return `<div class="tn-nav-section tn-local-nav" data-section="local"><div class="tn-menu" data-group="local-nav">
+    <button type="button" class="${navStateClass(primary[0]?.items[0] ?? { id: 'local', routeId: '', label: context.title, iconId: context.iconId ?? 'box' }, active, 'is-sm is-group')}" data-tn-menu-trigger data-local-nav-trigger aria-haspopup="menu" aria-expanded="false" title="${esc(context.title)}">${navLabel({ id: 'local', routeId: '', label: context.title, iconId: context.iconId ?? 'box' }, icon)}<span class="tn-chevron" aria-hidden="true">${icon('chevron-down', { size: 'xs' })}</span></button>
+    <div class="tn-menu-panel kw-panel tn-local-panel" role="menu" hidden>${back}${body}</div>
+  </div></div>${renderDesktopNavSections(secondary, icon)}`;
 }
 
 function renderDrawerNavItem(item: TopnavNavItem, icon: TopnavIconRenderer, depth = 0): string {
@@ -179,11 +230,15 @@ function renderDrawerNavItem(item: TopnavNavItem, icon: TopnavIconRenderer, dept
   if (state !== 'default') {
     return `<span class="${cls}" ${attrs} aria-disabled="true" title="${esc(item.label)}">${navLabel(item, icon)}</span>`;
   }
-  return `<a class="${cls}" href="#/${esc(item.routeId)}" ${attrs} title="${esc(item.label)}">${navLabel(item, icon)}</a>`;
+  const href = item.href ?? `#/${item.routeId}`;
+  return `<a class="${cls}" href="${esc(href)}" ${attrs} title="${esc(item.label)}">${navLabel(item, icon)}</a>`;
 }
 
-function renderDrawerNav(sections: readonly TopnavNavSection[], icon: TopnavIconRenderer, labels: TopnavShellLabels): string {
-  return sections.map((section) => {
+function renderDrawerNav(sections: readonly TopnavNavSection[], icon: TopnavIconRenderer, labels: TopnavShellLabels, context?: TopnavNavContext): string {
+  const head = context
+    ? `<div class="tn-drawer-context">${context.backHref ? `<a class="kw-btn is-ghost is-sm tn-drawer-back" href="${esc(context.backHref)}">${icon('arrow-left', { size: 'xs' })}<span>${esc(context.backLabel ?? '返回')}</span></a>` : ''}<div class="tn-drawer-context-title">${icon(context.iconId ?? 'box', { size: 'sm' })}<span>${esc(context.title)}</span></div></div>`
+    : '';
+  return head + sections.map((section) => {
     const heading = section.label ? `<div class="tn-drawer-section-label">${esc(section.label)}</div>` : '';
     const items = section.items.map((item) => renderDrawerNavItem(item, icon)).join('');
     return `<section class="tn-drawer-section${section.system ? ' is-system' : ''}"${section.id ? ` data-section="${esc(section.id)}"` : ''} aria-label="${esc(section.label ?? labels.primaryNav)}">${heading}${items}</section>`;
@@ -232,6 +287,29 @@ function renderAccountArea(model: TopnavShellModel, icon: TopnavIconRenderer, la
   return `<div class="tn-menu">${trigger}${menu}</div>`;
 }
 
+export function renderTopnavBreadcrumb(context: TopnavNavContext | undefined, icon: TopnavIconRenderer): string {
+  if (!context) return '';
+  const crumbs = context.breadcrumb.map((crumb, index) => {
+    const sep = index > 0 ? '<span class="kw-crumb-sep" aria-hidden="true">/</span>' : '';
+    if (crumb.current) return `${sep}<span class="kw-crumb is-current" aria-current="page">${esc(crumb.label)}</span>`;
+    return crumb.href
+      ? `${sep}<a class="kw-crumb" href="${esc(crumb.href)}">${esc(crumb.label)}</a>`
+      : `${sep}<span class="kw-crumb">${esc(crumb.label)}</span>`;
+  }).join('');
+  const back = context.backHref
+    ? `<a class="kw-btn is-ghost is-sm kw-crumb-back" href="${esc(context.backHref)}">${icon('arrow-left', { size: 'xs' })}<span>${esc(context.backLabel ?? '返回')}</span></a>`
+    : '';
+  return `<nav class="tn-breadcrumb" data-nav-breadcrumb aria-label="面包屑">${back}${crumbs}</nav>`;
+}
+
+export function renderTopnavNav(sections: readonly TopnavNavSection[], icon: TopnavIconRenderer, context?: TopnavNavContext): string {
+  return renderDesktopNav(sections, icon, context);
+}
+
+export function renderTopnavDrawerNav(sections: readonly TopnavNavSection[], icon: TopnavIconRenderer, context?: TopnavNavContext): string {
+  return renderDrawerNav(sections, icon, DEFAULT_LABELS, context);
+}
+
 /** 标准顶栏 + 内容区 Shell 文档。 */
 export function renderTopnavShell(model: TopnavShellModel, icon: TopnavIconRenderer): string {
   const labels = { ...DEFAULT_LABELS, ...(model.labels ?? {}) };
@@ -259,7 +337,7 @@ ${model.spriteHtml}
       ${renderProjectArea(model, icon, labels)}
     </div>
     <nav class="tn-nav" id="nav-main" aria-label="${esc(labels.primaryNav)}" data-slot="primary-nav">
-      ${renderDesktopNav(sections, icon)}
+      ${renderDesktopNav(sections, icon, model.navContext)}
     </nav>
     <div class="tn-header-actions">
       <div class="tn-actions" role="group" aria-label="全局动作">${renderTopnavTopActions(model.topActions ?? [], icon)}</div>
@@ -268,6 +346,7 @@ ${model.spriteHtml}
   </header>
 
   <main class="tn-content kw-panel" id="main-content" data-region="content" tabindex="-1" role="main">
+    ${renderTopnavBreadcrumb(model.navContext, icon)}
     <div id="page">${model.pageHtml}</div>
   </main>
 
@@ -279,7 +358,7 @@ ${model.spriteHtml}
         <button type="button" class="kw-btn is-sm is-ghost is-icon-only" id="nav-drawer-close" aria-label="${esc(labels.closeNav)}" title="${esc(labels.closeNav)}">${icon('x', { size: 'sm' })}</button>
       </div>
       <div class="tn-drawer-scroll">
-        <nav class="tn-drawer-nav" aria-label="${esc(labels.primaryNav)}">${renderDrawerNav(sections, icon, labels)}</nav>
+        <nav class="tn-drawer-nav" aria-label="${esc(labels.primaryNav)}">${renderDrawerNav(sections, icon, labels, model.navContext)}</nav>
       </div>
     </aside>
   </div>
@@ -327,28 +406,27 @@ export function topnavShellRuntimeScript(): string {
   setupMenu('project-switcher-btn', 'project-menu');
   setupMenu('account-trigger', 'account-menu');
 
-  const menus = $$('[data-tn-menu-trigger]');
   function closeMenus(except) {
-    menus.forEach(function (trigger) {
+    $$('[data-tn-menu-trigger]').forEach(function (trigger) {
       if (trigger === except) return;
       const panel = trigger.parentElement ? trigger.parentElement.querySelector('.tn-menu-panel') : null;
       if (panel) panel.hidden = true;
       trigger.setAttribute('aria-expanded', 'false');
     });
   }
-  menus.forEach(function (trigger) {
-    const panel = trigger.parentElement ? trigger.parentElement.querySelector('.tn-menu-panel') : null;
-    if (!panel) return;
-    trigger.addEventListener('click', function (e) {
+  document.addEventListener('click', function (e) {
+    const trigger = e.target.closest ? e.target.closest('[data-tn-menu-trigger]') : null;
+    if (trigger) {
       e.stopPropagation();
+      const panel = trigger.parentElement ? trigger.parentElement.querySelector('.tn-menu-panel') : null;
+      if (!panel) return;
       const open = panel.hidden;
       closeMenus(trigger);
       panel.hidden = !open;
       trigger.setAttribute('aria-expanded', String(open));
-    });
-    panel.addEventListener('click', function (e) { if (e.target.closest('a, button')) { panel.hidden = true; trigger.setAttribute('aria-expanded', 'false'); } });
-  });
-  document.addEventListener('click', function (e) {
+      return;
+    }
+    if (e.target.closest && e.target.closest('.tn-menu-panel a, .tn-menu-panel button')) { closeMenus(null); return; }
     if (!e.target.closest || !e.target.closest('.tn-menu')) closeMenus(null);
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenus(null); });
@@ -375,7 +453,7 @@ export function topnavShellRuntimeScript(): string {
   if (drawerBackdrop) drawerBackdrop.addEventListener('click', function () { setDrawer(false); });
   if (drawerClose) drawerClose.addEventListener('click', function () { setDrawer(false); if (toggle) toggle.focus(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && drawer && drawer.dataset.open === 'true') setDrawer(false); });
-  $$('#nav-drawer-panel a').forEach(function (link) { link.addEventListener('click', function () { setDrawer(false); }); });
+  if (drawerPanel) drawerPanel.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('a[href]')) setDrawer(false); });
 
   const overlayHandle = $('#overlay-handle');
   const overlayPanel = $('#overlay-panel');

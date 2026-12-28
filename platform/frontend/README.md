@@ -20,13 +20,14 @@
 | Components | `components/table` | 表格结构、默认皮肤、查询、排序、分页与选择逻辑 | 静态 HTML 输出不等于完整客户端交互 |
 | Components | `components/toast` | 轻提示结构与控制器 | 不替代业务错误处理 |
 | Icons | `icons/svg-icons` | lucide 1.96.0 全量 2537 个 SVG（线宽 1.75），索引 + 名单 + 标签 + sprite 链路 | 产品可使用自有图标集 |
-| Shell / Layout | `layouts/console` | 驾驶舱五区布局：物理区域 + 12 个固定语义槽位绑定（`appearance/capabilities.json`，`kaiwu.shell-slots/1`）、几何与状态内核、HTML 装配器 | 五区布局；槽位语义词典与切布局预检由公开契约 `shell-slots` 提供 |
-| Shell / Layout | `layouts/topnav` | 顶栏 + 内容区布局：`header / content / overlay / drawer` 物理区域与 12 个固定语义槽位绑定、顶栏主导航/分组菜单/账号菜单、手机抽屉与右浮层 HTML 装配器 | 不提供侧栏、标签带与底栏；与 `console` 共用同一固定槽位词典与项目 Profile |
+| Shell / Layout | `layouts/console` | 驾驶舱五区布局：物理区域 + 12 个固定语义槽位绑定（`appearance/capabilities.json`，`kaiwu.shell-slots/1`）、导航承载声明（`appearance/navigation.json`，`kaiwu.navigation-layout/1`）、几何与状态内核、HTML 装配器 | 五区布局；槽位语义词典由 `shell-slots` 提供，导航解析与导航能力预检由 `navigation` 契约提供 |
+| Shell / Layout | `layouts/topnav` | 顶栏 + 内容区布局：`header / content / overlay / drawer` 物理区域与 12 个固定语义槽位绑定、导航承载声明（`menubar` + 抽屉局部导航）、顶栏导航/递归分组菜单/账号菜单、手机抽屉与右浮层 HTML 装配器 | 不提供侧栏、标签带与底栏；与 `console` 共用同一导航契约、槽位词典与项目 Profile |
+| Contract | `contracts/navigation` | 平台导航模型 `kaiwu.navigation/1` 与布局导航能力 `kaiwu.navigation-layout/1`：导航树注册校验、过滤、激活路径、导航根、局部导航、面包屑与预检 | 不含 DOM 与布局实现；页面与布局只消费解析结果 |
 | Host binding | `bindings/view-bindings` | VNode 到宿主视图的绑定 | 仅承诺契约实际覆盖的宿主 |
 
 以上是仓库中可发现的资产，不代表每项都已达到 stable。
 
-应用外壳的**语义槽位词典**属于平台公开契约 `platform/public/contracts/shell-slots`（`kaiwu.shell-slots/1`）：`primary-nav`、`topbar`、`main` 等 12 个槽位跨项目固定；每套布局只声明自己的物理区域与“槽位 → 区域/呈现形态”的断点绑定，因此同一 `primary-nav` 在五区布局可落侧边面板、在顶栏布局可落顶部菜单条。业务模块只声明语义槽位需求，切换布局由组合根按契约预检。
+应用外壳的**语义槽位词典**属于平台公开契约 `platform/public/contracts/shell-slots`（`kaiwu.shell-slots/1`）：`primary-nav`、`topbar`、`main` 等 12 个槽位跨项目固定；每套布局只声明自己的物理区域与“槽位 → 区域/呈现形态”的断点绑定，因此同一 `primary-nav` 在五区布局可落侧边面板、在顶栏布局可落顶部菜单条。业务模块只声明语义槽位需求，切换布局由组合根按契约预检。导航同样由公开契约 `navigation` 统一解析：模块只声明导航树、路由目标与 `localNav`，平台推导导航根、局部导航、激活路径与面包屑；布局只声明导航承载能力（`side-panel` / `menubar`、最大深度、是否支持局部导航），超限明确阻断，页面不自行绘制导航。
 
 ## 应用开发视角的资产顺序
 
@@ -57,7 +58,7 @@ npm run evidence        # 按需运行：找不到浏览器时提示并跳过，
 - 驾驶舱的视觉细节仍在逐项内化：`dialog` / `input` / `select` / `table` 已有独立皮肤文件（`appearance/look.css` + `appearance.json`），但统一应用业务页面仍使用页面内容样式，尚未切到组件皮肤与页面模板（由任务 #4 承接）。
 - 业务区块/组合模式与基础组件的首批口径见设计系统与组件标准 §7.5–7.6（10 类模式、首批组件与统一状态矩阵），尚需按口径补齐活动模式资产并迁移组件状态故事。
 - 页面模板口径已定（设计系统与组件标准 §7：概览、列表、详情、表单/编辑、设置 5 类），活动页面模板资产目录尚未建立；产品蓝图目录同样未建立。
-- 资产体验中心当前由统一应用 `#/assets.catalog` 的**应用内工作台**承担：左侧六层分类（一级），应用外壳内按 `global / navigation / content` 分组下挂 12 个固定语义槽位，槽位下再列资产与故事；顶部端（并排 / 桌面 / 平板 / 手机）与主题工具条，中间隔离 iframe 多端画布，切换时原位刷新并与 URL / 当前标签同步，不跳新页、不复制标签；通用预览宿主 `GET /assets/preview/:assetId?story=&theme=&end=` 只作内部调试入口。已接入 `console` 3 个多端故事（overview 三端、navigation-states 桌面/平板、mobile-drawer 手机）与 `topnav` 3 个多端故事（overview 三端、navigation-menu 桌面/平板、mobile-drawer 手机），故事通过 `props.slots` 声明覆盖槽位，其余层的资产故事待补齐。
+- 资产体验中心当前由统一应用 `#/assets.catalog` 的**应用内工作台**承担：局部导航树为“六层分类 → 资产分支页 → 故事页面项”，由平台 `primary-nav` 槽位渲染，页面不自绘侧栏；顶部端（并排 / 桌面 / 平板 / 手机）与主题工具条，中间隔离 iframe 多端画布，切换时原位刷新并与 URL / 当前标签同步，不跳新页、不复制标签；通用预览宿主 `GET /assets/preview/:assetId?story=&theme=&end=` 只作内部调试入口。已接入 `console` 3 个多端故事（overview 三端、navigation-states 桌面/平板、mobile-drawer 手机）与 `topnav` 3 个多端故事（overview 三端、navigation-menu 桌面/平板、mobile-drawer 手机），故事通过 `props.slots` 声明覆盖槽位，其余层的资产故事待补齐。
 - 资产清单仍未表达体验兼容矩阵与性能预算；成熟度与视觉证据已由 `manifest.maturity` + `evidence/report.json` 承担。
 
 ## 已移除的重复套（历史在 Git）

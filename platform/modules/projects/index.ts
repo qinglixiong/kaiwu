@@ -56,7 +56,15 @@ export const projectsModule: KaiwuModule = {
     titleKey: 'nav.projects',
     slots: ['primary-nav', 'main', 'detail-panel'],
     routes: [{ id: 'projects.list', path: '/projects', titleKey: 'page.projects', iconId: 'folder', tab: 'multi' }],
-    navItems: [{ id: 'nav.projects', moduleId: 'projects', routeId: 'projects.list', labelKey: '我的项目', iconId: 'folder', placement: 'rail', order: 40 }],
+    navigation: [
+      {
+        id: 'workspace',
+        labelKey: '工作',
+        role: 'primary',
+        order: 10,
+        items: [{ id: 'nav.projects', kind: 'page', labelKey: '我的项目', iconId: 'folder', order: 40, target: { routeId: 'projects.list' } }],
+      },
+    ],
   },
   pages: { 'projects.list': renderList },
   overlay: (ctx, kind, resourceId) => (kind === 'inspector' ? renderInspector(ctx, resourceId) : null),

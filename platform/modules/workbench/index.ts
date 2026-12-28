@@ -29,7 +29,15 @@ export const workbenchModule: KaiwuModule = {
     titleKey: 'nav.workbench',
     slots: ['primary-nav', 'main'],
     routes: [{ id: 'workbench.home', path: '/', titleKey: 'page.workbench', iconId: 'home', tab: 'single' }],
-    navItems: [{ id: 'nav.workbench', moduleId: 'workbench', routeId: 'workbench.home', labelKey: '工作台', iconId: 'home', placement: 'rail', order: 10 }],
+    navigation: [
+      {
+        id: 'workspace',
+        labelKey: '工作',
+        role: 'primary',
+        order: 10,
+        items: [{ id: 'nav.workbench', kind: 'page', labelKey: '工作台', iconId: 'home', order: 10, target: { routeId: 'workbench.home' } }],
+      },
+    ],
   },
   pages: { 'workbench.home': renderHome },
 };

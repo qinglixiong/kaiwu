@@ -2,7 +2,7 @@
 import { badge, emptyState, esc, pageHead } from '../../app/html.ts';
 import type { ShowcaseCatalogView, ShowcaseEndView, ShowcaseStoryView } from '../../app/showcase/index.ts';
 import type { AssetPreviewEnd, AssetPreviewTheme } from '../../public/contracts/asset-preview/src/index.ts';
-import { SHELL_GROUP_DEFINITIONS, SHELL_SLOT_DEFINITIONS } from '../../public/contracts/shell-slots/src/index.ts';
+import type { NavigationNodeDef, NavigationSectionDef } from '../../public/contracts/navigation/src/index.ts';
 import type { AppContext, KaiwuModule, ModulePageResult } from '../../app/types.ts';
 
 type CategoryId = 'app-shell' | 'page-template' | 'block' | 'component' | 'theme' | 'contract';
@@ -79,69 +79,52 @@ function renderThemeButtons(story: ShowcaseStoryView, theme: AssetPreviewTheme):
   return story.themes.map((item) => `<button type="button" class="aw-seg-btn" data-aw-theme="${esc(item)}" aria-pressed="${theme === item}">${item === 'light' ? '浅色' : '深色'}</button>`).join('');
 }
 
-function renderStoryButton(catalog: ShowcaseCatalogView, story: ShowcaseStoryView, selection: Selection): string {
-  const active = catalog.asset === selection.catalog.asset && story.id === selection.story.id;
-  return `<button type="button" class="aw-story-btn${active ? ' is-active' : ''}" data-aw-asset="${esc(catalog.asset)}" data-aw-story="${esc(story.id)}" aria-current="${active ? 'true' : 'false'}">
-    <span class="aw-story-name">${esc(story.title)}</span>
-    <span class="aw-story-meta">${story.ends.map((end) => end.label).join(' · ')}</span>
-  </button>`;
+function slugId(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'item';
 }
 
-function renderAssetStories(catalog: ShowcaseCatalogView, stories: readonly ShowcaseStoryView[], selection: Selection): string {
-  return `<div class="aw-asset">
-    <div class="aw-asset-head"><strong>${esc(catalog.title)}</strong><span class="aw-version">v${esc(catalog.version)}</span></div>
-    ${stories.map((story) => renderStoryButton(catalog, story, selection)).join('')}
-  </div>`;
-}
-
-/** 应用外壳内按固定语义槽位分组下挂资产/故事：六层为一级，global/navigation/content 为二级分组，槽位为二级节点，故事为第三级。 */
-function renderSlotTree(catalogs: readonly ShowcaseCatalogView[], selection: Selection): string {
-  const claimed = new Set<string>();
-  const groups = SHELL_GROUP_DEFINITIONS.map((group) => {
-    const slots = SHELL_SLOT_DEFINITIONS.filter((definition) => definition.group === group.id).map((definition) => {
-      const blocks: string[] = [];
-      let count = 0;
-      for (const catalog of catalogs) {
-        const stories = catalog.stories.filter((story) => story.slots.includes(definition.id));
-        if (stories.length === 0) continue;
-        count += stories.length;
-        for (const story of stories) claimed.add(`${catalog.asset}::${story.id}`);
-        blocks.push(renderAssetStories(catalog, stories, selection));
-      }
-      return `<div class="aw-slot" data-aw-slot="${esc(definition.id)}">
-        <div class="aw-slot-head"><span class="aw-slot-label">${esc(definition.label)}</span><code class="aw-slot-id">${esc(definition.id)}</code><span class="aw-count">${count}</span></div>
-        ${blocks.length > 0 ? blocks.join('') : '<p class="aw-cat-empty">该槽位暂无预览资产</p>'}
-      </div>`;
-    }).join('');
-    return `<div class="aw-slot-group" data-aw-slot-group="${esc(group.id)}">
-      <div class="aw-slot-group-head"><h4 class="aw-group-title">${esc(group.label)}</h4><span class="aw-group-hint">${esc(group.description)}</span></div>
-      ${slots}
-    </div>`;
-  }).join('');
-  const unclaimed = catalogs.map((catalog) => {
-    const stories = catalog.stories.filter((story) => !claimed.has(`${catalog.asset}::${story.id}`));
-    return stories.length > 0 ? renderAssetStories(catalog, stories, selection) : '';
-  }).filter(Boolean);
-  const unclaimedBlock = unclaimed.length > 0
-    ? `<div class="aw-slot-group" data-aw-slot-group="other"><div class="aw-slot-group-head"><h4 class="aw-group-title">未声明槽位</h4></div>${unclaimed.join('')}</div>`
-    : '';
-  return groups + unclaimedBlock;
-}
-
-function renderSideTree(ctx: AppContext, selection: Selection): string {
-  const categories = WORKBENCH_CATEGORIES.map((category) => {
+/** 资产中心局部导航树：分类分组 → 资产分支页 → 故事页面项；由平台解析为导航根与激活路径。 */
+export function assetNavigation(ctx: AppContext): readonly NavigationSectionDef[] {
+  const categories: NavigationNodeDef[] = WORKBENCH_CATEGORIES.map((category, index) => {
     const catalogs = ctx.showcase.filter((item) => item.category === category.id);
-    const count = catalogs.reduce((sum, item) => sum + item.stories.length, 0);
-    let body: string;
-    if (catalogs.length === 0) body = `<p class="aw-cat-empty">${esc(category.hint)}（待建）</p>`;
-    else if (category.id === 'app-shell') body = renderSlotTree(catalogs, selection);
-    else body = catalogs.map((catalog) => renderAssetStories(catalog, catalog.stories, selection)).join('');
-    return `<section class="aw-cat" data-aw-category="${category.id}">
-      <header class="aw-cat-head"><h3 class="aw-cat-title">${esc(category.title)}</h3><span class="aw-count">${count}</span></header>
-      ${body}
-    </section>`;
-  }).join('');
-  return `<aside class="aw-side"><nav class="aw-tree" aria-label="资产分类、固定槽位与故事">${categories}</nav></aside>`;
+    const base = { id: `assets.cat.${category.id}`, kind: 'group' as const, labelKey: category.title, iconId: 'folder', order: (index + 1) * 10 };
+    if (catalogs.length === 0) return { ...base, state: 'planned' };
+    return {
+      ...base,
+      children: catalogs.map((catalog, assetIndex) => ({
+        id: `assets.asset.${slugId(catalog.asset)}`,
+        kind: 'page' as const,
+        labelKey: catalog.title,
+        iconId: 'box',
+        order: (assetIndex + 1) * 10,
+        target: { routeId: 'assets.catalog', params: { asset: catalog.asset } },
+        children: catalog.stories.map((story, storyIndex) => ({
+          id: `assets.story.${slugId(catalog.asset)}.${slugId(story.id)}`,
+          kind: 'page' as const,
+          labelKey: story.title,
+          iconId: 'file-text',
+          subtitle: story.ends.map((end) => end.label).join(' · '),
+          order: (storyIndex + 1) * 10,
+          target: { routeId: 'assets.catalog', params: { asset: catalog.asset, story: story.id } },
+        })),
+      })),
+    };
+  });
+  return [{
+    id: 'workspace',
+    labelKey: '工作',
+    role: 'primary',
+    order: 10,
+    items: [{
+      id: 'nav.assets',
+      kind: 'page',
+      labelKey: '资产中心',
+      iconId: 'box',
+      order: 50,
+      target: { routeId: 'assets.catalog' },
+      children: categories,
+    }],
+  }];
 }
 
 function renderWorkbench(ctx: AppContext, params: Record<string, string>): string {
@@ -180,7 +163,7 @@ function renderWorkbench(ctx: AppContext, params: Record<string, string>): strin
     <div class="aw-head">
       <div>
         <h2 class="kw-section-title" id="showcase-title">资产体验中心</h2>
-        <p class="kw-muted">按应用开发六层资产在界面内连续预览：左侧选分类与故事，顶部切端与主题，中间画布直接交互；不跳新标签。</p>
+        <p class="kw-muted">按应用开发六层资产在界面内连续预览：导航栏选分类与故事，顶部切端与主题，中间画布直接交互；不跳新标签。</p>
       </div>
       <div class="aw-toolbar" role="group" aria-label="预览工具条">
         <div class="aw-group"><span class="aw-label">端</span><div class="aw-seg" data-aw-end-modes>${renderEndModeButtons(story, endMode)}</div></div>
@@ -188,9 +171,7 @@ function renderWorkbench(ctx: AppContext, params: Record<string, string>): strin
         <button type="button" class="kw-btn is-sm is-ghost" data-aw-refresh>刷新预览</button>
       </div>
     </div>
-    <div class="aw-body">
-      ${renderSideTree(ctx, selection)}
-      <div class="aw-main">
+    <div class="aw-main">
         <header class="aw-story-head">
           <div>
             <h3 class="aw-story-title" data-aw-story-title>${esc(story.title)}</h3>
@@ -199,7 +180,6 @@ function renderWorkbench(ctx: AppContext, params: Record<string, string>): strin
           <span class="aw-meta" data-aw-story-meta>${esc(catalog.title)} v${esc(catalog.version)} · <code>${esc(story.id)}</code></span>
         </header>
         <div data-aw-stage-wrap>${renderStage(catalog, story, endMode, theme)}</div>
-      </div>
     </div>
     <script type="application/json" id="aw-config">${configJson}</script>
   </section>`;
@@ -241,8 +221,15 @@ export const assetsModule: KaiwuModule = {
     id: 'assets',
     titleKey: 'nav.assets',
     slots: ['primary-nav', 'main'],
-    routes: [{ id: 'assets.catalog', path: '/assets', titleKey: 'page.assets', iconId: 'box', tab: 'single' }],
-    navItems: [{ id: 'nav.assets', moduleId: 'assets', routeId: 'assets.catalog', labelKey: '资产中心', iconId: 'box', placement: 'rail', order: 50 }],
+    routes: [{ id: 'assets.catalog', path: '/assets', titleKey: 'page.assets', iconId: 'box', tab: 'single', localNav: true }],
+    navigation: [{
+      id: 'workspace',
+      labelKey: '工作',
+      role: 'primary',
+      order: 10,
+      items: [{ id: 'nav.assets', kind: 'page', labelKey: '资产中心', iconId: 'box', order: 50, target: { routeId: 'assets.catalog' } }],
+    }],
   },
+  navigationFor: assetNavigation,
   pages: { 'assets.catalog': renderCatalog },
 };

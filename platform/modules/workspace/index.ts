@@ -43,7 +43,15 @@ export const workspaceModule: KaiwuModule = {
     titleKey: 'nav.workspace',
     slots: ['primary-nav', 'main'],
     routes: [{ id: 'workspace.overview', path: '/workspace', titleKey: 'page.workspace', iconId: 'layers', tab: 'single' }],
-    navItems: [{ id: 'nav.workspace', moduleId: 'workspace', routeId: 'workspace.overview', labelKey: '工作空间', iconId: 'layers', placement: 'rail', order: 30 }],
+    navigation: [
+      {
+        id: 'workspace',
+        labelKey: '工作',
+        role: 'primary',
+        order: 10,
+        items: [{ id: 'nav.workspace', kind: 'page', labelKey: '工作空间', iconId: 'layers', order: 30, target: { routeId: 'workspace.overview' } }],
+      },
+    ],
   },
   pages: { 'workspace.overview': renderWorkspace },
 };

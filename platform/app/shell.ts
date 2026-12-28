@@ -13,6 +13,7 @@ import {
   type ShellSlotId,
   type ShellProjectProfile,
 } from '../public/contracts/shell-slots/src/index.ts';
+import { validateNavigationLayoutCapabilities, type NavigationLayoutCapabilities } from '../public/contracts/navigation/src/index.ts';
 import type { KaiwuModule } from './types.ts';
 
 export interface ShellLayoutLoadResult {
@@ -34,6 +35,21 @@ export function loadShellLayout(layoutId: string, frontendDir: string): ShellLay
   const layout = raw as ShellLayoutDeclaration;
   if (layout.layout !== layoutId) return { layout: null, errors: [`布局目录 ${layoutId} 与声明 layout=${layout.layout} 不一致`] };
   return { layout, errors: [] };
+}
+
+/** 读取单套布局的导航承载能力声明：layouts/<layoutId>/appearance/navigation.json（kaiwu.navigation-layout/1）。 */
+export function loadNavigationCapabilities(layoutId: string, frontendDir: string): NavigationLayoutCapabilities | null {
+  const file = path.join(frontendDir, 'layouts', layoutId, 'appearance/navigation.json');
+  let raw: unknown;
+  try {
+    raw = JSON.parse(fs.readFileSync(file, 'utf8')) as unknown;
+  } catch {
+    return null;
+  }
+  const validation = validateNavigationLayoutCapabilities(raw);
+  if (!validation.ok) return null;
+  const capabilities = raw as NavigationLayoutCapabilities;
+  return capabilities.layout === layoutId ? capabilities : null;
 }
 
 /** 平台当前装配所需布局；声明无效时明确失败，不做静默兜底。 */
