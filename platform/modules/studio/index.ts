@@ -2,6 +2,7 @@
 import { badge, emptyState, esc, pageHead } from '../../app/html.ts';
 import type { AppContext, KaiwuModule, ModulePageResult } from '../../app/types.ts';
 import { draftPath, readStudioDraft, studioMilestoneProgress, type StudioContext, type StudioPlan, type StudioMilestoneProgress } from '../../studio/core.ts';
+import type { TemplateResourceSource } from '../../tools/create-product.ts';
 
 function entryBadge(entry: { kind: string; status: string }): string {
   const tone = entry.kind === 'approved-decision' ? 'ok' : entry.kind === 'unknown' ? 'warn' : 'neutral';
@@ -70,7 +71,8 @@ function renderPlan(context: StudioContext, plan: StudioPlan): string {
 
 function renderDraftDetail(ctx: AppContext, name: string): ModulePageResult | null {
   if (!ctx.workspace) return null;
-  const draft = readStudioDraft(draftPath(ctx.workspace.rootPath, name));
+  const source: TemplateResourceSource | undefined = ctx.resourcesRoot === undefined ? undefined : { root: ctx.resourcesRoot };
+  const draft = readStudioDraft(draftPath(ctx.workspace.rootPath, name), source);
   if (!draft) {
     return { title: '创建应用', html: pageHead('创建应用', '草稿详情') + emptyState('草稿不存在或已失效。', '<a class="kw-btn is-secondary is-md" href="#/studio.start">返回创建应用</a>') };
   }

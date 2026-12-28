@@ -42,6 +42,8 @@ export interface AppServerOptions {
   port?: number;
   host?: string;
   cwd?: string;
+  /** 可选资源根（发布包 resources/）；缺省按仓库开发态定位前端资产与模板。 */
+  resourcesRoot?: string;
 }
 
 export interface AppServerHandle {
@@ -106,16 +108,22 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
   const port = options.port ?? 4319;
   const host = options.host ?? '127.0.0.1';
   const workspaceRoot = resolveAppWorkspace(options.workspace, options.cwd ?? process.cwd());
+  const frontendDir = options.resourcesRoot === undefined ? FRONTEND : path.join(options.resourcesRoot, 'platform/frontend');
+  const source = options.resourcesRoot === undefined ? undefined : { root: options.resourcesRoot };
 
   const server = http.createServer((req, res) => {
     void (async () => {
       const url = new URL(req.url ?? '/', `http://${host}:${port}`);
       const pathname = decodeURIComponent(url.pathname);
       const method = req.method ?? 'GET';
-      const ctx = await loadAppContext({ ...(workspaceRoot === undefined ? {} : { workspace: workspaceRoot }), cwd: options.cwd ?? process.cwd() });
+      const ctx = await loadAppContext({
+        ...(workspaceRoot === undefined ? {} : { workspace: workspaceRoot }),
+        cwd: options.cwd ?? process.cwd(),
+        ...(options.resourcesRoot === undefined ? {} : { resourcesRoot: options.resourcesRoot }),
+      });
 
       const assetRel = ASSET_ROUTES[pathname];
-      if (method === 'GET' && assetRel !== undefined) { sendCss(res, path.resolve(FRONTEND, assetRel)); return; }
+      if (method === 'GET' && assetRel !== undefined) { sendCss(res, path.resolve(frontendDir, assetRel)); return; }
 
       if (method === 'GET' && pathname === '/api/health') {
         sendJson(res, 200, {
@@ -176,7 +184,7 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
       if (method === 'POST' && appDraftPlan) {
         if (!ctx.workspace) { sendJson(res, 400, { error: '尚未打开本地工作区，请用 --workspace 指定已初始化的工作区。' }); return; }
         const name = appDraftPlan[1] as string;
-        const draft = readStudioDraft(draftPath(ctx.workspace.rootPath, name));
+        const draft = readStudioDraft(draftPath(ctx.workspace.rootPath, name), source);
         if (!draft) { sendJson(res, 404, { error: '草稿不存在或已失效：' + name }); return; }
         try {
           const payload = await readJsonBody(req) as { plan?: unknown } | null;
@@ -195,7 +203,7 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
       if (method === 'POST' && appDraftApprove) {
         if (!ctx.workspace) { sendJson(res, 400, { error: '尚未打开本地工作区，请用 --workspace 指定已初始化的工作区。' }); return; }
         const name = appDraftApprove[1] as string;
-        const draft = readStudioDraft(draftPath(ctx.workspace.rootPath, name));
+        const draft = readStudioDraft(draftPath(ctx.workspace.rootPath, name), source);
         if (!draft) { sendJson(res, 404, { error: '草稿不存在或已失效：' + name }); return; }
         const body = await readFormBody(req);
         try {
@@ -213,10 +221,14 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
       if (method === 'POST' && appDraftCreate) {
         if (!ctx.workspace) { sendJson(res, 400, { error: '尚未打开本地工作区，请用 --workspace 指定已初始化的工作区。' }); return; }
         const name = appDraftCreate[1] as string;
-        const draft = readStudioDraft(draftPath(ctx.workspace.rootPath, name));
+        const draft = readStudioDraft(draftPath(ctx.workspace.rootPath, name), source);
         if (!draft) { sendJson(res, 404, { error: '草稿不存在或已失效：' + name }); return; }
         try {
-          const created = await createStudioProjectFromDraft({ workspaceRoot: ctx.workspace.rootPath, draft });
+          const created = await createStudioProjectFromDraft({
+            workspaceRoot: ctx.workspace.rootPath,
+            draft,
+            ...(source === undefined ? {} : { source }),
+          });
           sendJson(res, 200, { ok: true, route: 'projects.list', projectId: created.project.manifest.projectId, memberId: created.project.memberId });
         } catch (error) {
           sendJson(res, 400, { error: error instanceof Error ? error.message : String(error) });
@@ -266,7 +278,8 @@ function usage(): string {
   ].join('\n');
 }
 
-async function main(argv: readonly string[]): Promise<number> {
+/** 运行统一应用命令行（监听本机回环地址直到进程结束）；开发入口与发布包 bin 共用。 */
+export async function runAppCli(argv: readonly string[], options: { resourcesRoot?: string } = {}): Promise<number> {
   let workspace: string | undefined;
   let port = Number(process.env.KAIWU_APP_PORT || 4319);
   let host = '127.0.0.1';
@@ -283,7 +296,12 @@ async function main(argv: readonly string[]): Promise<number> {
     return 2;
   }
   if (!Number.isInteger(port) || port < 1 || port > 65535) { console.error('--port 必须是 1-65535 的整数'); return 2; }
-  const handle = createAppServer({ ...(workspace === undefined ? {} : { workspace }), port, host });
+  const handle = createAppServer({
+    ...(workspace === undefined ? {} : { workspace }),
+    ...(options.resourcesRoot === undefined ? {} : { resourcesRoot: options.resourcesRoot }),
+    port,
+    host,
+  });
   await new Promise<void>((resolve, reject) => {
     handle.server.once('error', reject);
     handle.server.listen(port, host, () => resolve());
@@ -297,10 +315,3 @@ async function main(argv: readonly string[]): Promise<number> {
   return 0;
 }
 
-const invokedDirectly = process.argv[1] !== undefined && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
-if (invokedDirectly) {
-  main(process.argv.slice(2)).then((code) => { if (code !== 0) process.exit(code); }).catch((error: unknown) => {
-    console.error('[app] 启动失败：' + (error instanceof Error ? error.message : String(error)));
-    process.exit(1);
-  });
-}

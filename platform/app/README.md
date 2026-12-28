@@ -16,9 +16,11 @@
 ## 运行
 
 ```bash
-node kaiwu.ts app [--workspace <工作区目录>] [--port 4319] [--host 127.0.0.1]
+kaiwu app [--workspace <工作区目录>] [--port 4319] [--host 127.0.0.1]   # npm 安装的 CLI 包
+node kaiwu.ts app [--workspace <工作区目录>] [--port 4319] [--host 127.0.0.1]   # 平台仓库开发态
 ```
 
+- 统一应用随 `kaiwu-cli` 发布包一体分发：发布态由 `bin` 装配 bundled adapter 后调用 `server.ts` 的 `runAppCli`，前端资产、模板、Profile 与资产目录取自包内 `resources/`；开发态由 `dev-entry.ts` 装配平台 adapter，默认读仓库相对位置。
 - 默认只监听 `127.0.0.1`，无账号、无云端依赖（Local 模式）。
 - 工作区解析：`--workspace` → `KAIWU_APP_WORKSPACE` → 当前目录向上查找 → 同级 `../Kaiwu`。
 - 页面按驾驶舱资产栈顺序加载 `platform/frontend` 的 10 份样式（`tokens/cockpit-tokens/{tokens,base,texture,shell-geometry.generated}.css` → `themes/cockpit-theme/appearance/theme.css` → `primitives/base-primitives/{surface,button,row}.css` → `icons/svg-icons/appearance/icon.css` → `layouts/console/appearance/shell.css`），经 `/assets/*.css` 只读路由提供；不复制令牌、几何与壳样式。
@@ -31,7 +33,8 @@ node kaiwu.ts app [--workspace <工作区目录>] [--port 4319] [--host 127.0.0.
 | `context.ts` | 从真实本地数据装配上下文：工作区状态、项目、Studio 规划草稿、已建项目上下文、资产目录、模板、Bottom 状态输入 |
 | `registry.ts` | 模块注册（复用 `layouts/console` 的 `createNavRegistry`/`visibleNavItems`/`canAccessRoute`）与 Bottom 状态聚合（`deriveBottomStatus`） |
 | `render.ts` | 唯一 Shell 文档渲染（五区 + 当前页面 + 状态栏 + 客户端路由/标签/Overlay/主题/抽屉脚本） |
-| `server.ts` | 本地 HTTP 服务：`/`、`/assets/{tokens,base,texture,shell-geometry,theme,surface,button,row,icon,shell}.css`、`/api/context`、`/api/page?route=&...`、`/api/overlay?kind=&resourceId=`、`/api/health`、Studio 写入 API（`/api/studio/drafts`、`/api/studio/drafts/<name>/plan`、`/api/studio/drafts/<name>/approve`、`/api/studio/drafts/<name>/create`） |
+| `dev-entry.ts` | 开发态入口（仅仓库内使用，不进发布包）：装配平台适配器后调用 `server.ts` 的 `runAppCli` |
+| `server.ts` | 本地 HTTP 服务与 `runAppCli`（开发态与发布包共用）：`/`、`/assets/{tokens,base,texture,shell-geometry,theme,surface,button,row,icon,shell}.css`、`/api/context`、`/api/page?route=&...`、`/api/overlay?kind=&resourceId=`、`/api/health`、Studio 写入 API（`/api/studio/drafts`、`/api/studio/drafts/<name>/plan`、`/api/studio/drafts/<name>/approve`、`/api/studio/drafts/<name>/create`） |
 | `html.ts` | HTML 转义与通用片段 |
 
 ## 已挂载模块（`platform/modules`）

@@ -41,6 +41,10 @@ const [command] = argv;
 if (command === '--version' || command === '-v') {
   process.stdout.write(`${packageVersion(packageRoot)}\n`);
   process.exitCode = 0;
+} else if (command === 'app') {
+  // 统一应用（五区 Shell + Studio + 五个业务模块）随 CLI 一体分发：前端资产、模板与治理清单全部取自包内 resources/。
+  const { runAppCli } = await import('../../../../platform/app/server.ts');
+  process.exitCode = await runAppCli(argv.slice(1), { resourcesRoot });
 } else if (command === 'capability') {
   // capability 需要平台来源资产：来源根就是包内 resources/（镜像仓库相对路径）。
   try {

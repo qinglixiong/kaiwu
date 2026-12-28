@@ -78,6 +78,8 @@ export interface AppContext {
   generatedAt: string;
   mode: ShellMode;
   workspace: AppWorkspace | null;
+  /** 非开发态资源根（发布包 resources/）；缺省时模板/Profile/资产目录按仓库相对位置读取。 */
+  resourcesRoot?: string;
   profiles: AppProfile[];
   catalog: AppCatalogEntry[];
   studioDrafts: AppStudioDraft[];
