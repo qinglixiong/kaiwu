@@ -224,7 +224,7 @@ function navStateClass(item: ConsoleNavButton, active: boolean): string {
 export function renderConsoleNavButton(item: ConsoleNavButton, icon: ConsoleIconRenderer, depth = item.depth ?? 0): string {
   const children = item.children ?? [];
   if (children.length > 0) {
-    const active = item.active === true || children.some((child) => child.active === true || (child.children ?? []).some((leaf) => leaf.active === true));
+    const active = item.active === true;
     const expanded = item.expanded !== false;
     const renderedChildren = children.map((child) => renderConsoleNavButton(child, icon, depth + 1)).join('');
     const groupBase: ConsoleNavButton = {
