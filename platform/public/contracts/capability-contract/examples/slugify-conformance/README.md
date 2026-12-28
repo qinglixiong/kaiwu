@@ -19,11 +19,11 @@
 
 - `Phase1-Step2E-to-Step4-Execution-Plan.md` 的 Step 5 要求「1 个跨语言（TS + Python）Conformance 一致性样例」；
 - `Phase1-Step5-Step6-Execution-Plan.md` Track B2 进一步指定 `py/slugify.py`（仅 Python 3 标准库）与
-  `capability-contract/tests/` 下的跨语言断言，并要求 Linux CI 必须实跑通过。
+  `capability-contract/tests/` 下的跨语言断言，并要求在 Linux 上实跑通过（历史 Phase 1 验收要求；当前没有自动 CI，需要时按需设 `KAIWU_REQUIRE_PYTHON=1` 实跑）。
 
 它只服务于「同一份 suite 能被两个独立实现逐条判定」这一条验收证据：零第三方依赖、不进构建、不进产品运行时、
 不被任何核心模块导入。Phase 1 验收完成后，可按需降级为「外部实现者按契约自行验证」的可选机制（见下节），
-届时删除本目录的 `py/` 与 CI 步骤即可，不影响契约、向量与 TypeScript 实现。
+届时删除本目录的 `py/` 与相关验证步骤即可，不影响契约、向量与 TypeScript 实现。
 
 ## 依赖边界（重要）
 
