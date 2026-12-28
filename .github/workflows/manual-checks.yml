@@ -1,0 +1,25 @@
+# 手动诊断：只在 GitHub 页面或 `gh workflow run manual-checks.yml` 显式触发，跑密钥不入库 + 类型检查（约 3 秒）。
+# 不随 PR 或 push 自动执行，不设为 required status check，不阻断合并；全量测试按需在本地 `npm test`。
+name: Manual Checks
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: manual-checks-${{ github.ref_name }}
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+
+      - name: 安装开发工具链依赖（锁定版本）
+        run: npm ci --no-audit --no-fund
+
+      - name: 手动诊断（密钥不入库 + 类型检查）
+        run: npm run check

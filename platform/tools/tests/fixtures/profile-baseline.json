@@ -43,18 +43,18 @@
       "authority-registry.json": "b64c43c76d7507936415a27ab993de59b5adc022fe576de414eab00089ebd010",
       "backend/http.ts": "57fb5b46ebfbbe0a5d567509b35afaa58daaa521b1714890eea77a55600a8f8c",
       "backend/tsconfig.json": "0847293ded59f1039b537d172bf7dbfc9307ddf39a9340c3bc24cbc8f5197d8c",
-      "build.ts": "f4a00cdd7280aa58365514af122b010258162ca67cbca55eb91a24a736de15f1",
+      "build.ts": "102683fa7f7fc947f21e572aae237bcfbf3be9da5fd5f08090c6b7271ad77627",
       "check.ts": "86e291a7c8d1a5c87628c2b5cd7967af77db7f952b477b163696e5f09d84ac45",
       "contracts/constants.json": "529504d0b4d2c537202a9b99ed0a5f166f7881ddd0db7621b1a562370fdee423",
       "contracts/types.d.ts": "0609586b34edf0e241d6240c63491b686bd73e2788ab504b85e18d2998d89cd6",
       "frontend/app.ts": "77bbd2c5dc40262c5b4f64a9046d3d01a77165fc106b2778e0df944c314eb1e3",
       "frontend/index.html": "d99a72538d96ecc9d3b0ff9e9ab4c3973f0ed78578f895a480c6d236b717db75",
       "frontend/tsconfig.json": "72fbaf2fd7705551934cba6cf49ec64ac9a1afa4a3d3564ca25bb53dbd1cd9cb",
-      "kaiwu.project.json": "37d4847847632a4eaea52606972a1152b228bd06ff626bb7d5cd9418d8c1fa64",
+      "kaiwu.project.json": "a05db57d6dc27ba03793bfc515caf71d4ec8d6964f017fdda071c4b5977b4d97",
       "package.json": "8d4866ea5145a808155ddb04c345040c6f0d93b8341b19a4f5e33ecb04872c91",
       "project-context.json": "4b3af4c51b9f2ca97768af2950f5dd5eecb9e44b42c5ebd63dc0809e625e065d",
       "server.ts": "ecd15af7afefe0e95b81a779d69889e0e4792a1e72ff8161ab17753606e44379",
-      "tests/contract.test.ts": "cfb31df75ca8bccaa9c904be4a1f9e1b87bfde5d1bfaf896d83abdb0ad1e7b69"
+      "tests/contract.test.ts": "06bb13a3ba196047b307dd4abb7cf4721157fe9abc190917fd27956bf783d0d5"
     }
   },
   "static-site": {

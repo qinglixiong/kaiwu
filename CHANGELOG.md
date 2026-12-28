@@ -5,6 +5,7 @@
 ## Unreleased
 
 ### 决策与流程
+- 强制开发门禁全面退役（[ADR-20261228 开发门禁退役与检查手动化](platform/governance/decisions/adr/ADR-20261228-开发门禁退役与检查手动化.md)）：PR 与 `main` 不再自动跑任何检查，分支保护移除 required status check（保留防误删除、防强制推送、经 PR 合并）；删除自动 PR Checks、名实不符的 `deploy.yml` 与依赖它的 CI 通知，只保留 `workflow_dispatch` 手动诊断（只跑 `npm run check`）；`npm run check`、`npm test`、文档、契约与项目检查全部改为按需手动诊断并同步根指令、KAES 手册、实现规则、入口文档、`.claude/rules` 与 Skills；`npm test` 扩展到覆盖全部 144 个活跃 `*.test.ts`（补上 platform/tools、templates、前端证据结构测试），并修复由此暴露的 3 个驾驶舱资产成熟度声明与模板 tsc 解析。
 - 新增 [ADR-20261228 推演深度与施工范围分离](platform/governance/decisions/adr/ADR-20261228-推演深度与施工范围分离.md)：想多深（D0–D4）与动多大（T0–T4）拆成两条独立轴，禁止 T > D；D2 起必答九维推演清单；T4 不再等于全量测试，验证证据按风险面分四级。
 - 方法手册 §一 重构为两轴（含九维清单与推演完成判据）、§六 改为证据分级与风险面选择、新增 §八 治理机制准入与退出（事故依据 / 成本上限 / 退出条件，默认 10 个合并 PR 或一季度复审）；根 `AGENTS.md`、实现规则 20 同步。
 - 新增 [ADR-20261228 验证轴与文档上限退役](platform/governance/decisions/adr/ADR-20261228-验证轴与文档上限退役.md)：收窄 ADR-0074 的 L0–L3 分层、任务分级 ADR 决策 3 与文档权威 ADR 的白名单/数量上限，消除「ADR 说分层、指令说不分层」的三处口径冲突；保留按影响范围验证、五项新增文档条件与秒级保命门。

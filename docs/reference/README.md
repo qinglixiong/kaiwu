@@ -7,7 +7,7 @@
 | 命令 | 用途 |
 |---|---|
 | `node kaiwu.ts product create --id <id> --title "<标题>" --out <仓库外路径> [--git-init]` | 创建独立产品 |
-| `node kaiwu.ts check` | 默认保命门：密钥不入库 + 类型检查（固定两项） |
+| `node kaiwu.ts check` | 手动诊断：密钥不入库 + 类型检查（两项，秒级） |
 | `node kaiwu.ts verify` | 兼容别名，等价 `check` |
 | `node kaiwu.ts capability list\|status\|diff\|add\|upgrade\|uninstall` | 能力资产管理 |
 | `node kaiwu.ts context <项目>` | 查看项目上下文入口 |
@@ -22,7 +22,7 @@
 | `docs/` | 使用者文档入口（overview / getting-started / reference） |
 | `platform/governance/` | 唯一正式治理入口：architecture / standards / decisions/adr / workflows / skills |
 | `platform/frontend\|backend\|public/` | 可交付能力资产桶：一能力一包，带 manifest、契约、版本、provenance 与测试 |
-| `platform/tools/` | 平台工程工具：产品生成、能力安装、资产目录、项目检查、统一门禁链 |
+| `platform/tools/` | 平台工程工具：产品生成、能力安装、资产目录、项目检查、手动诊断（check-all） |
 | `templates/` | 创建独立产品使用的项目模板 |
 | `tooling/` | 仓库级生态工具：工作区、公共目录、登记模拟器、共享校验 |
 | （仓库外）独立项目仓库 | 原 `projects/` 与 `examples/` 已拆为平台仓库之外的独立 Git 仓库，经 `tooling/workspace/workspace.config.json` 登记 |

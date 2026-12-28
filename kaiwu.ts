@@ -14,10 +14,10 @@ function usage() {
   console.log([
     'Kaiwu CLI · 独立产品创建与存量平台样板验证',
     '',
-    '  【平台检查】',
-    '  node kaiwu.ts check                     默认保命门：密钥不入库 + 类型检查（固定两项，秒级）',
+    '  【平台诊断（手动，按需）】',
+    '  node kaiwu.ts check                     手动诊断：密钥不入库 + 类型检查（两项，秒级；非默认步骤、非合并门禁）',
     '  node kaiwu.ts verify                    同 check（兼容别名）',
-    '  node kaiwu.ts check --list              列出默认检查项',
+    '  node kaiwu.ts check --list              列出诊断项',
     '',
     '  【统一应用】',
     '  node kaiwu.ts app [--workspace <工作区目录>] [--port 4319]  本地启动 Kaiwu 五区统一应用（无账号，模块见 platform/modules）',
@@ -77,7 +77,7 @@ function finish(result: CommandResult, label: string): number | null {
   return result.status;
 }
 
-/** 统一调用当前门禁链，退出码与输出摘要均由 platform/tools/check-all.ts 提供 */
+/** 调用手动诊断 check-all.ts（按需）；退出码与输出摘要均由该工具提供 */
 function runGate(args: string[], label: string): number {
   const r = spawnSync(process.execPath, [gateEntry, ...args], { cwd: repoRoot, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
   if (r.stdout) process.stdout.write(r.stdout);

@@ -13,12 +13,12 @@
 
 | 能力 | 入口 | 职责 |
 |---|---|---|
-| 平台 CLI | 仓库根 `kaiwu.ts` | 统一路由默认保命门（`check`/`verify`）、产品创建、项目操作和能力资产命令 |
+| 平台 CLI | 仓库根 `kaiwu.ts` | 统一路由手动诊断（`check`/`verify`）、产品创建、项目操作和能力资产命令 |
 | 工作区与项目管理 CLI | `tooling/workspace/manager/cli.ts`（根 CLI 路由 `workspace`/`project`） | 初始化工作区、登记/移出/迁移项目、校验 Git 边界、有界发现项目、创建/就地初始化/复制独立项目；支持 `--json` 与 `--dry-run` |
 | 独立产品生成 | `create-product.ts` | 从 `templates/` 的 profile 生成独立项目，并写入 `kaiwu.project.json`（UUIDv7、位置声明、可选 `workspaceRef`）；支持 `node-service` 等 profile，列表以 `--help` 与 `listProductProfiles()` 为准 |
 | 能力资产复制与生命周期 | `copy-asset.ts` | 显式复制、检查、diff、升级、卸载；升级/卸载默认只读预览，需 `--apply` 才写入 |
 | 能力目录投影 | `asset-catalog.ts` | 从 `资产版本清单.json` 和能力包元数据生成 `能力资产目录.json`；投影不可手工编辑 |
-| 统一质量门 | `check-all.ts` | 默认且唯一门禁：固定只跑「密钥不入库 + 类型检查」两项（秒级）；旧 `--fast/--full/--files/--project/--scope` 参数忽略；其余检查按需显式调用 |
+| 组合诊断（手动） | `check-all.ts` | 手动诊断工具，不是门禁：固定只跑「密钥不入库 + 类型检查」两项（秒级）；旧 `--fast/--full/--files/--project/--scope` 参数忽略；其余检查按需显式调用 |
 | 文档检查 | `check-docs.ts` | 只查入口文档存在与 Markdown 相对链接；不限制新增文档、不做文件白名单、ADR 编号或权威登记表校验 |
 | 主题权威检索 | `control-plane.ts` | 按任务文本只读匹配主题 owner；不再作为文档门禁的依赖 |
 | 项目检查 | `check-projects.ts` | 对指定或全体已登记独立项目执行项目级检查 |
@@ -50,7 +50,7 @@ node platform/tools/create-product.ts --help
 node platform/tools/check-all.ts --list
 ```
 
-默认只运行秒级保命门 `npm run check`；`npm test`、`npm run check:docs`、`npm run contracts:check` 与项目检查按需显式调用。根 `package.json` 是 npm scripts 的唯一命令真源。
+没有默认检查或自动门禁：`npm run check`、`npm test`、`npm run check:docs`、`npm run contracts:check` 与项目检查都是按需手动诊断；需要时按风险选最小相关命令。根 `package.json` 是 npm scripts 的唯一命令真源。
 
 ## 权威与维护
 

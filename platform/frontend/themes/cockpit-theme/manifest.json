@@ -6,7 +6,12 @@
   "side": "frontend",
   "version": "0.1.1",
   "contractSurface": "contract.d.ts",
-  "maturity": "preview",
+  "maturity": {
+    "level": "evidence-backed",
+    "evidence": "本地按需 `npm run evidence`（report.json + 双视口截图，不入库）",
+    "verifiedAt": "2026-12-27",
+    "coveredBy": "npm run evidence（真实浏览器 + 双视口 + axe wcag2a/2aa/21aa/22aa + 截图）"
+  },
   "publicSurface": [
     "COCKPIT_THEME_MODES / THEME_ATTRIBUTE / themeAttributeFor(mode)",
     "appearance/theme.css"

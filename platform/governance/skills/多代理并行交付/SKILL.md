@@ -20,7 +20,7 @@ Use parallelism only when workstreams are independently useful. The coordinating
 - Never merge, deploy, alter permissions, or perform irreversible external actions without the required authorization.
 
 ## Delivery evidence
-Record the final SHA, changed paths, tests and exit codes, CI run tied to that SHA, unresolved conflicts, untested cases, and rollback.
+Record the final SHA, changed paths, diagnostic commands actually run with exit codes (write "not run" otherwise), unresolved conflicts, untested cases, and rollback. Do not wait for or claim CI; there is no automatic CI gate.
 
 ## Canonical lifecycle
 Use platform/governance/workflows/AI研发流程.md. This Skill does not define a second workflow.

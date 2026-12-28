@@ -1,6 +1,6 @@
 /**
  * 体验证据脚本自身的结构一致性（不启动浏览器）：
- * 保证"11 个活动资产都有证据页、每个证据页都断言、基线只登记真实存在的资产与断言、
+ * 保证"12 个活动资产都有证据页、每个证据页都断言、基线只登记真实存在的资产与断言、
  * 失败会真正让脚本非 0 退出"，避免证据文件存在但没被执行或有断言被悄悄删空的假绿。
  */
 import assert from 'node:assert/strict';
@@ -14,9 +14,9 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const EVIDENCE = path.resolve(HERE, '..');
 const FRONTEND = path.resolve(EVIDENCE, '..');
 
-test('11 个活动前端资产各自有证据页与断言', async () => {
+test('12 个活动前端资产各自有证据页与断言', async () => {
   const demos = await loadDemos();
-  assert.equal(demos.length, 11, '活动前端资产数量变化时必须同步证据脚本');
+  assert.equal(demos.length, 12, '活动前端资产数量变化时必须同步证据脚本');
   assert.equal(new Set(demos.map((demo) => demo.id)).size, demos.length, '证据页 id 必须唯一');
   for (const demo of demos) {
     assert.ok(fs.existsSync(path.join(FRONTEND, demo.dir, 'manifest.json')), `${demo.dir} 缺少 manifest.json`);

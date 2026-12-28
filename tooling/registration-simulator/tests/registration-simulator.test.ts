@@ -1100,19 +1100,44 @@ test('G13. 成功提交任一对象写入失败时所有状态回滚', () => {
   assert.deepEqual(s.engine.snapshot(), before);
 });
 
-test('G14. PR 与主干 CI 只跑默认检查（密钥 + 类型），测试按改动本地执行', () => {
+test('G14. 没有自动 CI 门禁：仅手动诊断 workflow、检查按需手动、npm test 覆盖全部活跃测试', () => {
   const root = path.resolve(HERE, '../../..');
-  const pr = fs.readFileSync(path.resolve(root, '.github/workflows/pr-checks.yml'), 'utf8');
-  const main = fs.readFileSync(path.resolve(root, '.github/workflows/deploy.yml'), 'utf8');
+  const workflowDir = path.resolve(root, '.github/workflows');
+  const workflows = fs.readdirSync(workflowDir).filter((file) => /\.ya?ml$/.test(file));
+  assert.deepEqual(workflows, ['manual-checks.yml'], 'CI 只保留一个手动诊断 workflow，不保留自动触发或重复检查');
+  const manual = fs.readFileSync(path.join(workflowDir, 'manual-checks.yml'), 'utf8');
+  assert.match(manual, /on:\n\s+workflow_dispatch:/, 'workflow 只能由 workflow_dispatch 显式触发');
+  assert.ok(!/^\s+(push|pull_request|schedule|workflow_run):/m.test(manual), 'workflow 不得随 push / PR / 定时 / 其他运行自动触发');
+  assert.ok(manual.includes('npm run check'), '手动诊断缺少密钥 + 类型检查');
+  assert.ok(!/^\s*run:.*npm test/m.test(manual), '手动诊断不应常跑全量测试（由本地按需执行）');
+  assert.ok(!manual.includes('check-all.ts --files'), '不应再使用已退役的 --files 选测');
+
   const checkAll = fs.readFileSync(path.resolve(root, 'platform/tools/check-all.ts'), 'utf8');
-  for (const [name, workflow] of [['PR', pr], ['Main', main]] as const) {
-    assert.ok(workflow.includes('npm run check'), `${name} CI 缺少默认检查`);
-    assert.ok(!workflow.includes('npm test'), `${name} CI 不应常跑全量测试（改由本地按改动执行）`);
-    assert.ok(!workflow.includes('check-all.ts --files'), `${name} CI 不应再使用已退役的 --files 选测`);
-  }
-  assert.ok(checkAll.includes('check-secrets.ts'), '默认门禁缺少密钥不入库检查');
-  assert.ok(checkAll.includes('typecheck.ts'), '默认门禁缺少类型检查');
-  assert.ok(!checkAll.includes('check-impact.ts'), '默认门禁不应再依赖已退役的影响映射');
+  assert.ok(checkAll.includes('check-secrets.ts'), '诊断缺少密钥不入库检查');
+  assert.ok(checkAll.includes('typecheck.ts'), '诊断缺少类型检查');
+  assert.ok(!checkAll.includes('check-impact.ts'), '诊断不应再依赖已退役的影响映射');
+
+  // npm test 是手动全量入口：必须覆盖全部维护中的 *.test.ts，任何新目录形态漏网即失败
+  const pkg = JSON.parse(fs.readFileSync(path.resolve(root, 'package.json'), 'utf8')) as { scripts: { test: string } };
+  const patterns = pkg.scripts.test.split(/\s+/).filter((part) => part.includes('*'));
+  const globRegex = (glob: string): RegExp => {
+    const escaped = glob.split('*').map((seg) => seg.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('[^/]+');
+    return new RegExp(`^${escaped}$`);
+  };
+  const regexes = patterns.map(globRegex);
+  const tracked: string[] = [];
+  const walk = (dir: string): void => {
+    for (const entry of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
+      if (['node_modules', 'archive', '.git', 'dist', 'build', 'out', 'coverage'].includes(entry.name)) continue;
+      const rel = dir ? `${dir}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) walk(rel);
+      else if (rel.endsWith('.test.ts')) tracked.push(rel);
+    }
+  };
+  walk('');
+  const uncovered = tracked.filter((file) => !regexes.some((re) => re.test(file)));
+  assert.deepEqual(uncovered, [], `npm test 未覆盖全部维护中的测试：${uncovered.join(', ')}`);
+  assert.ok(tracked.length >= 144, `活跃测试数量异常：${tracked.length}`);
   for (const file of [
     'tooling/shared/tests/validate-schemas.test.ts',
     'platform/tools/tests/uninstall-asset.test.ts',

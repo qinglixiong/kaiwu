@@ -14,15 +14,15 @@ A gate is useful only when it detects a meaningful failure with acceptable false
 3. Is the threshold from an authoritative standard, repository measurement, or explicit contract limit?
 4. What are the false-positive and false-negative cases?
 5. Can a focused test or simpler check detect the same failure more directly?
-6. Should this run in the default survival gate (secrets + typecheck), an explicit on-demand check, or not at all?
+6. Should this be a focused test, a manual diagnostic (`npm run check` / `npm test`), or not exist at all? It is never a silent default step or a merge-blocking required check.
 7. What is the measured execution cost and who depends on the result?
 
 ## Decision
-- Keep and block only true invariants with high confidence.
+- Keep and ask about true invariants with high confidence; do not turn them into automatic gates or merge blockers without a new ADR and accident evidence.
 - Make heuristic thresholds advisory or scoped when they are imperfect proxies.
 - Remove duplicate, stale, or unowned checks.
 - Do not weaken tests to manufacture green CI.
-- Do not retain fixed product directory/depth/file-count checks or reintroduce retired verification layers; keep `npm run check` limited to secrets + typecheck.
+- Do not retain fixed product directory/depth/file-count checks or reintroduce retired verification layers; `npm run check` stays a manual diagnostic limited to secrets + typecheck.
 - Keep strict platform capability package checks where identity, public surface, provenance, version, and safe removal are real invariants.
 
 ## Evidence

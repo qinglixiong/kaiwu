@@ -32,9 +32,9 @@ Python 只是这个可选样例的验证工具，不是 Kaiwu 的产品运行时
 - 没有任何核心模块导入 Python，TypeScript 构建、typecheck、发布都不以 Python 为前置条件；
 - 最终用户使用 Kaiwu 不需要安装 Python，也不绑定任何 IDE；
 - 本地没有 `python3` 时仅跳过 Python 侧断言并给出 diagnostic；
-- CI（`.github/workflows/pr-checks.yml`、`deploy.yml`）用固定次版本的 `actions/setup-python` 安装 Python 3，
-  设置 `KAIWU_REQUIRE_PYTHON=1` 强制实跑，并校验日志中出现「跨语言向量 6/6」：
-  解释器缺失、测试未执行、向量数量不对或结果不一致，都会让作业失败。
+- 平台仓库的手动诊断 workflow（`.github/workflows/manual-checks.yml`）只跑 Node 工具链（`npm run check`），不安装 Python；
+  需要强制实跑 Python 侧向量时，在本地按需用固定次版本 Python 3 并设置 `KAIWU_REQUIRE_PYTHON=1` 运行对应测试，
+  校验日志中出现「跨语言向量 6/6」：解释器缺失、测试未执行、向量数量不对或结果不一致，都会让该次运行失败。
 
 ## 未来其他语言（Go / Rust / Java …）如何接入
 

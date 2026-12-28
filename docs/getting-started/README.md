@@ -13,14 +13,16 @@ npm ci
 npm run typecheck
 ```
 
-## 2. 验证平台
+## 2. 验证平台（按需手动）
 
 ```bash
-npm run check                # 默认保命门：密钥不入库 + 类型检查
-npm test                     # 按需：单元与契约测试
-npm run check:docs           # 按需：文档入口与相对链接
-npm run contracts:check      # 按需：契约类型与生成物一致
+npm run check                # 手动诊断：密钥不入库 + 类型检查
+npm test                     # 手动诊断：全量测试（覆盖全部维护中的测试）
+npm run check:docs           # 手动诊断：文档入口与相对链接
+npm run contracts:check      # 手动诊断：契约类型与生成物一致
 ```
+
+没有自动 CI 门禁，也没有合并前必过的检查；按改动风险选需要的命令。
 
 ## 3. 创建一个独立产品
 

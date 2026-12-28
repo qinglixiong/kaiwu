@@ -1,16 +1,16 @@
 #!/usr/bin/env node
 /**
- * Kaiwu 默认门禁（保命门）：固定只跑「密钥不入库 + 类型检查」两项，秒级完成。
+ * Kaiwu 手动诊断：按需运行「密钥不入库 + 类型检查」两项，秒级完成。
  *
- * 设计原则：
- * - 默认门禁只保留两件必须永远成立的事：密钥不入库、第一方 TypeScript 类型正确；
- * - 测试、文档、契约、资产、项目检查一律不进门禁链，由调用方按改动范围显式执行：
+ * 定位（见 ADR-20261228-开发门禁退役与检查手动化）：
+ * - 这是随时可手动调用的诊断工具，不是默认步骤、不是自动门禁，也不阻断合并；
+ * - 固定只跑两件事：密钥不入库、第一方 TypeScript 类型正确；不通过配置、环境变量或历史分层参数扩张；
+ * - 测试、文档、契约、资产、项目检查不在此处，由调用方按改动范围显式执行：
  *   `npm test`、`npm run check:docs`、`npm run contracts:check`、`node platform/tools/check-projects.ts` 等；
- * - 想往默认门禁里加步骤必须改本文件的 STEPS，不再通过配置、环境变量或历史分层参数扩张；
  * - `--fast` / `--full` / `--files` / `--project` / `--scope` / `--integration` 等旧参数已退役，传入时忽略。
  *
  * 用法：
- *   node platform/tools/check-all.ts                 默认保命门
+ *   node platform/tools/check-all.ts                 手动诊断（密钥 + 类型）
  *   node platform/tools/check-all.ts --only=<词>     按名称筛选步骤
  *   node platform/tools/check-all.ts --quiet         只输出失败项与总结
  *   node platform/tools/check-all.ts --staged        提交前检查（暂存文件密钥与 JS 语法）
@@ -45,7 +45,7 @@ interface Step {
   scope: string;
 }
 
-/** 默认门禁唯一事实源：只允许这两项。 */
+/** 手动诊断固定只允许这两项。 */
 const STEPS: Step[] = [
   { name: '密钥不入库', cmd: [path.join(TOOLS, 'check-secrets.ts')], scope: 'security' },
   { name: '类型检查（第一方 TS）', cmd: [path.join(TOOLS, 'typecheck.ts')], scope: 'types' },
@@ -139,7 +139,7 @@ for (const r of results) {
 
 const wall = elapsed(Date.now() - startedAt);
 if (failed.length) {
-  console.error(`\n统一检查失败：${failed.length}/${selected.length} 项未通过 · 用时 ${wall}`);
+  console.error(`\n诊断发现失败：${failed.length}/${selected.length} 项未通过 · 用时 ${wall}`);
   process.exit(1);
 }
-console.log(`\n统一检查通过：${selected.length}/${selected.length} 项 · 用时 ${wall}`);
+console.log(`\n诊断通过：${selected.length}/${selected.length} 项 · 用时 ${wall}`);
