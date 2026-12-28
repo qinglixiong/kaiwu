@@ -205,7 +205,7 @@
   --kw-c-tabs-max-width: 120px;
   --kw-c-shell-right-panel-padding: var(--kw-s-space-card);
   --kw-s-space-card-padding: var(--kw-s-space-card);
-  --kw-s-space-card-gap: var(--kw-s-space-card-gap);
+  --kw-s-space-card-gap: var(--kw-s-space-card);
 
   /* ---------- 3. components：外壳几何 ---------- */
   --kw-c-shell-frame-rail-width: 0px; /* 运行时写回 */

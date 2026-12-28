@@ -47,7 +47,7 @@ export type ShellSlotId = (typeof SHELL_SLOT_IDS)[number];
 
 export const SHELL_SLOT_DEFINITIONS: readonly ShellSlotDefinition[] = Object.freeze([
   { id: 'project-switcher', group: 'global', label: '项目切换', description: '项目切换入口与当前项目标识', baseline: true, order: 10 },
-  { id: 'brand', group: 'global', label: '品牌', description: '产品/品牌标识与名称', baseline: true, order: 20 },
+  { id: 'brand', group: 'global', label: '品牌标识', description: '产品名称、标识与入口', baseline: true, order: 20 },
   { id: 'notifications', group: 'global', label: '通知', description: '消息与通知入口（可选增强）', baseline: false, order: 30 },
   { id: 'user-menu', group: 'global', label: '用户菜单', description: '账号入口：头像/身份、「设置」与退出登录', baseline: true, order: 40 },
   { id: 'overlay', group: 'global', label: '浮层', description: '弹窗、提示、抽屉与设置模态框等顶层浮层容器', baseline: true, order: 50 },

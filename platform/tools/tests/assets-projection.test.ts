@@ -29,10 +29,8 @@ test('资产中心声明投影：槽位目录、外壳、组件、主题与契�
     assert.ok(slotDetail.includes('side-panel') && slotDetail.includes('menubar'));
     const brandDetail = page({ slot: 'brand' });
     assert.ok(brandDetail.includes('品牌标识') && brandDetail.includes('开物 Kaiwu'));
-    assert.ok(brandDetail.includes('应用场景') && brandDetail.includes('主要操作按钮') && brandDetail.includes('输入框焦点') && brandDetail.includes('kw-btn is-primary'));
-    assert.ok(brandDetail.includes('品牌主色') && brandDetail.includes('主要按钮、选中态') && brandDetail.includes('界面正文字体'));
-    assert.ok(brandDetail.includes('技术信息（专业查看）') && brandDetail.includes('data-tip='));
-    assert.ok(brandDetail.includes('--kw-s-color-brand-fill') && brandDetail.includes('#316e50') && brandDetail.includes('#5cb870'));
+    assert.ok(brandDetail.includes('在界面中的位置') && brandDetail.includes('技术信息（专业查看）'));
+    assert.equal(brandDetail.includes('品牌色来自主题'), false, '品牌标识槽位不再重复展示主题色卡');
     assert.ok(brandDetail.includes('project-switcher') && brandDetail.includes('side-switcher') && brandDetail.includes('project-menu'));
     assert.ok(brandDetail.includes('kaiwu.brand.json'));
 
@@ -44,7 +42,13 @@ test('资产中心声明投影：槽位目录、外壳、组件、主题与契�
     assert.ok(component.includes('状态矩阵') && component.includes('--table-bg') && component.includes('selected'));
 
     const theme = page({ 'theme-id': 'cockpit-theme' });
-    assert.ok(theme.includes('浅色') && theme.includes('深色') && theme.includes('--kw-s-color-surface-canvas'));
+    assert.ok(theme.includes('驾驶舱主题') && theme.includes('项 CSS 变量'));
+    assert.ok(theme.includes('data-theme-tab="color"') && theme.includes('data-theme-tab="space"') && theme.includes('data-theme-tab="font"'));
+    assert.ok(theme.includes('role="tablist"') && theme.includes('role="tabpanel"'));
+    assert.ok(theme.includes('aw-token-color') && theme.includes('aw-token-bar') && theme.includes('aw-token-font-family'));
+    assert.ok(theme.includes('--kw-s-color-surface-canvas') && theme.includes('--kw-s-space-card'));
+    assert.ok(theme.includes('对 AI 说') && theme.includes('data-copy-prompt="使用驾驶舱主题的深色模式"'));
+    assert.equal(theme.includes('换主题会发生什么'), false, '主题页只投影变量声明，不放叙述性流程文案');
 
     const contract = page({ contract: 'shell-slots' });
     assert.ok(contract.includes('shell-slots') && contract.includes('kaiwu.shell-slots/1'));
