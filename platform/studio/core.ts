@@ -363,6 +363,21 @@ export function buildBaselinePlan(requirement: string, template: string, context
   };
 }
 
+/** 规划端口：由 Studio 内核声明，基线生成器只是默认适配器；外部（AI 技术主控、CLI、测试）可注入实现。 */
+export interface PlanProposalInput {
+  requirement: string;
+  template: string;
+  context: StudioContext;
+}
+
+export interface PlanProposer {
+  propose(input: PlanProposalInput): StudioPlan;
+}
+
+export const baselinePlanProposer: PlanProposer = {
+  propose: ({ requirement, template, context }) => buildBaselinePlan(requirement, template, context),
+};
+
 /** 分步推演的只读投影：里程碑与 project-context 的 task-<id> / acc-<id> 条目按契约状态对齐，界面不自行推断。 */
 export interface StudioMilestoneProgress {
   step: number;
@@ -396,12 +411,19 @@ function withPlanTracking(context: StudioContext, plan: StudioPlan): StudioConte
   const next = structuredClone(context);
   for (const milestone of plan.milestones) {
     const taskId = `task-${milestone.id}`;
-    if (!next.entries.some((entry) => entry.id === taskId)) {
-      next.entries.push({ id: taskId, kind: 'task', statement: `${milestone.title}：${milestone.slice}`, status: 'open', source: 'studio-plan', affects: ['milestone'] });
+    const statement = `${milestone.title}：${milestone.slice}`;
+    const existing = next.entries.find((entry) => entry.id === taskId);
+    if (existing === undefined) {
+      next.entries.push({ id: taskId, kind: 'task', statement, status: 'open', source: 'studio-plan', affects: ['milestone'] });
+    } else if (existing.source === 'studio-plan') {
+      existing.statement = statement;
     }
     const acceptanceId = `acc-${milestone.id}`;
-    if (!next.acceptance.some((item) => item.id === acceptanceId)) {
+    const existingAcceptance = next.acceptance.find((item) => item.id === acceptanceId);
+    if (existingAcceptance === undefined) {
       next.acceptance.push({ id: acceptanceId, statement: milestone.acceptance, status: 'pending' });
+    } else if (existingAcceptance.status === 'pending') {
+      existingAcceptance.statement = milestone.acceptance;
     }
   }
   return next;
@@ -513,7 +535,7 @@ export function listStudioDrafts(workspaceRoot: string): StudioDraft[] {
   return drafts.sort((a, b) => a.name.localeCompare(b.name));
 }
 
-export function createStudioDraft(requirement: string, options: { name?: string; now?: string; template?: string; plan?: StudioPlan } = {}): StudioDraft {
+export function createStudioDraft(requirement: string, options: { name?: string; now?: string; template?: string; plan?: StudioPlan; proposer?: PlanProposer } = {}): StudioDraft {
   const raw = requirement.trim();
   if (!raw || /[\u0000-\u001f\u007f]/.test(raw)) throw new Error('需求必须是非空可读文本，不能包含控制字符');
   const name = slugify(options.name ?? raw);
@@ -523,7 +545,7 @@ export function createStudioDraft(requirement: string, options: { name?: string;
   const context = planStudioContext(raw, { name, ...(options.now === undefined ? {} : { now: options.now }) });
   const templateEntry = context.entries.find((entry) => entry.id === 'suggestion-template');
   if (templateEntry) templateEntry.statement = `建议模板：${template}（${template === suggested.kind ? suggested.reason : '用户在创建表单中选择的模板提示'}；需用户显式批准）`;
-  const plan = options.plan ?? buildBaselinePlan(raw, template, context);
+  const plan = options.plan ?? (options.proposer ?? baselinePlanProposer).propose({ requirement: raw, template, context });
   const planErrors = validateStudioPlan(plan);
   if (planErrors.length) throw new Error('技术规划不合法：' + planErrors.join('；'));
   const draft: StudioDraft = {
@@ -537,6 +559,26 @@ export function createStudioDraft(requirement: string, options: { name?: string;
   const errors = validateStudioDraft(draft);
   if (errors.length) throw new Error('Studio 草稿不合法：' + errors.join('；'));
   return draft;
+}
+
+/**
+ * 用 AI 技术主控提交的定制规划替换草稿的基线规划。
+ * 只接受 source: 'ai' 的规划（基线规划由生成器产出，不接受手工覆盖）；同步里程碑任务与验收条目，
+ * 被移除且仍未验收的旧里程碑会一并清理，已完成或已出结论的验收记录保留为历史。
+ */
+export function replaceDraftPlan(draft: StudioDraft, plan: StudioPlan, options: { now?: string } = {}): StudioDraft {
+  const errors = validateStudioPlan(plan);
+  if (errors.length > 0) throw new Error('技术规划不合法：' + errors.join('；'));
+  if (plan.source !== 'ai') throw new Error('定制规划必须声明 source: "ai"；基线规划由生成器产出');
+  const keepIds = new Set(plan.milestones.map((milestone) => milestone.id));
+  const droppedIds = new Set(draft.plan.milestones.map((milestone) => milestone.id).filter((id) => !keepIds.has(id)));
+  const base = structuredClone(draft.context);
+  base.entries = base.entries.filter((entry) => !(entry.source === 'studio-plan' && entry.id.startsWith('task-') && droppedIds.has(entry.id.slice('task-'.length))));
+  base.acceptance = base.acceptance.filter((item) => !(item.status === 'pending' && item.id.startsWith('acc-') && droppedIds.has(item.id.slice('acc-'.length))));
+  const next: StudioDraft = { ...draft, plan, context: withPlanTracking(base, plan), updatedAt: options.now ?? new Date().toISOString() };
+  const draftErrors = validateStudioDraft(next);
+  if (draftErrors.length > 0) throw new Error('Studio 草稿不合法：' + draftErrors.join('；'));
+  return next;
 }
 
 export function planFromManifest(manifest: ProjectManifest): StudioPlan | undefined {

@@ -5,6 +5,7 @@
 ## Unreleased
 
 ### 平台工具链
+- Studio 规划层新增 `PlanProposer` 端口：`createStudioDraft` 可注入规划实现，基线生成器降为默认适配器；新增 `replaceDraftPlan` 用 AI 技术主控的定制规划替换草稿基线规划（只接受 `source: "ai"`，同步任务与验收条目、清理失效里程碑），统一应用新增 `POST /api/studio/drafts/<name>/plan` 提交入口（JSON，不调用模型）。既有基线流程与草稿格式不变。
 - Studio 应用创建新增「分步推演」视图：按 `kaiwu.studio-plan/1` 的里程碑顺序列出步骤、交付切片与验收条件，并显示对应 `project-context.json` 中 `task-<id>` / `acc-<id>` 的真实状态（已完成 / 未开工 / 待验收 / 验收通过或未通过），基线方案的切片标注为「基线模板切片」。状态投影由 `platform/studio/core.ts` 的 `studioMilestoneProgress` 统一提供，统一应用模块与 `node kaiwu.ts studio` 共用，不新增过程文档。
 - CLI 独立分发落地（[ADR-20261228 CLI 独立分发与运行时解耦](platform/governance/decisions/adr/ADR-20261228-CLI独立分发与运行时解耦.md)，proposed → accepted）：新增 `tooling/workspace/manager/publish/`（发布适配器、`bin`、构建脚本、包元数据），`build.ts --out <dir>` 产出 `lib/`（tsc 编译闭包 + 随包 JSON 资源）、`resources/`（模板与 Profile 按仓库相对路径镜像 + sha256 清单）、`package.json`（`files`/`bin`/运行时依赖）；`createProduct(input, source?)` 与 `profileRegistry({repoRoot, profilesRoot})` 支持显式资源注入，开发态默认路径与全部命令契约（`kaiwu.cli-result/1`、`--dry-run`、退出码）不变；新增 `HostEnvironment` 端口承载宿主身份，发布包不冒充平台仓库；新增 `tooling/workspace/tests/cli-package.test.ts` 覆盖编译闭包、打包白名单与仓库外安装冒烟。
 - 新增 `platform/tools/cleanup-workspaces.ts`：只读盘点当前用户的 Kaiwu 缓存工作区与系统临时目录残留，`--apply`/`--apply-all` 显式删除且只允许固定根目录；根 `AGENTS.md` 工作纪律新增收尾清理要求，不进入 `npm run check`。

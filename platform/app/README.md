@@ -31,7 +31,7 @@ node kaiwu.ts app [--workspace <工作区目录>] [--port 4319] [--host 127.0.0.
 | `context.ts` | 从真实本地数据装配上下文：工作区状态、项目、Studio 规划草稿、已建项目上下文、资产目录、模板、Bottom 状态输入 |
 | `registry.ts` | 模块注册（复用 `layouts/console` 的 `createNavRegistry`/`visibleNavItems`/`canAccessRoute`）与 Bottom 状态聚合（`deriveBottomStatus`） |
 | `render.ts` | 唯一 Shell 文档渲染（五区 + 当前页面 + 状态栏 + 客户端路由/标签/Overlay/主题/抽屉脚本） |
-| `server.ts` | 本地 HTTP 服务：`/`、`/assets/{tokens,base,texture,shell-geometry,theme,surface,button,row,icon,shell}.css`、`/api/context`、`/api/page?route=&...`、`/api/overlay?kind=&resourceId=`、`/api/health`、Studio 写入 API（`/api/studio/drafts`、`/api/studio/drafts/<name>/approve`、`/api/studio/drafts/<name>/create`） |
+| `server.ts` | 本地 HTTP 服务：`/`、`/assets/{tokens,base,texture,shell-geometry,theme,surface,button,row,icon,shell}.css`、`/api/context`、`/api/page?route=&...`、`/api/overlay?kind=&resourceId=`、`/api/health`、Studio 写入 API（`/api/studio/drafts`、`/api/studio/drafts/<name>/plan`、`/api/studio/drafts/<name>/approve`、`/api/studio/drafts/<name>/create`） |
 | `html.ts` | HTML 转义与通用片段 |
 
 ## 已挂载模块（`platform/modules`）
@@ -56,5 +56,6 @@ node kaiwu.ts app [--workspace <工作区目录>] [--port 4319] [--host 127.0.0.
 
 - 草稿信封 `kaiwu.studio-draft/1` 同时保存产品上下文（`project-context.json` 格式）与 AI 技术主控维护的技术规划 `kaiwu.studio-plan/1`；技术规划不冒充用户批准。
 - 只有完成用户显式产品决策批准且技术规划通过校验，才允许创建项目。
+- 技术规划由 Studio 内核声明的 `PlanProposer` 端口产出，默认适配器是基线生成器；AI 技术主控可 `POST /api/studio/drafts/<name>/plan`（JSON `{"plan": …}`）提交 `source: "ai"` 的定制规划，校验通过后替换基线规划并重建里程碑任务与验收条目，被移除且未验收的旧里程碑一并清理。提交端点本身不调用模型，接入模型属独立授权门。
 - 创建时把规划写入 `kaiwu.project.json` 的 `modules`、`locations` 与 `metadata["kaiwu.studio"].plan`，按规划创建模块目录及入口骨架，并把里程碑任务与验收写入 `project-context.json`；生成的 `AGENTS.md` 追加“先规划后编码”规则。
 - 兼容旧草稿（裸 `project-context.json`）：读取时补齐基线技术规划；旧项目不会被追溯判失败。

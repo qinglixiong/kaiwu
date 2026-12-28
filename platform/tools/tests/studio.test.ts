@@ -7,6 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   approveStudioEntries,
+  buildBaselinePlan,
   createStudioDraft,
   createStudioProject,
   createStudioProjectFromDraft,
@@ -16,6 +17,7 @@ import {
   planFromManifest,
   planStudioContext,
   readStudioDraft,
+  replaceDraftPlan,
   validateStudioContext,
   validateStudioPlan,
   writeStudioContext,
@@ -78,6 +80,37 @@ test('embedded Studio creates a real project in a local workspace and discovers 
       /没有任何已批准决策/,
     );
   });
+});
+
+test('Studio 规划端口：可注入定制实现；替换规划会清理失效里程碑且不重复登记任务', async () => {
+  const base = buildBaselinePlan('做一个带检索的文章站', 'static-site');
+  const custom: StudioPlan = {
+    ...base,
+    source: 'ai',
+    milestones: [
+      { id: 'step-one', title: '数据骨架', slice: '建立文章模型。', acceptance: '模型用例通过。' },
+      { id: 'step-two', title: '检索', slice: '实现检索。', acceptance: '检索用例通过。' },
+    ],
+  };
+  const draft = createStudioDraft('做一个带检索的文章站', { name: 'proposer-demo', proposer: { propose: () => custom } });
+  assert.equal(draft.plan.source, 'ai');
+  assert.equal(draft.plan.milestones.length, 2);
+  assert.ok(draft.context.entries.some((entry) => entry.id === 'task-step-one'));
+
+  const replaced = replaceDraftPlan(draft, {
+    ...custom,
+    milestones: [
+      { id: 'step-two', title: '检索', slice: '实现关键词检索。', acceptance: '检索用例全部通过。' },
+      { id: 'step-three', title: '联调', slice: '串联流程。', acceptance: '端到端通过。' },
+    ],
+  });
+  assert.equal(replaced.plan.milestones.length, 2);
+  assert.equal(replaced.context.entries.some((entry) => entry.id === 'task-step-one'), false, '失效里程碑的任务应清理');
+  assert.equal(replaced.context.acceptance.some((item) => item.id === 'acc-step-one'), false, '失效里程碑的待验收条目应清理');
+  assert.equal(replaced.context.entries.find((entry) => entry.id === 'task-step-two')?.statement, '检索：实现关键词检索。');
+  assert.ok(replaced.context.entries.some((entry) => entry.id === 'task-step-three'));
+
+  assert.throws(() => replaceDraftPlan(draft, { ...custom, source: 'baseline' }), /必须声明 source: "ai"/);
 });
 
 test('embedded Studio server renders dashboard, capabilities, draft approval and created project', async () => {
