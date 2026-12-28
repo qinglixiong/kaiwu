@@ -4,6 +4,8 @@
  */
 export type AssetPreviewKind = 'layout' | 'component' | 'theme' | 'contract';
 export type AssetPreviewTheme = 'light' | 'dark';
+export type AssetPreviewEnd = 'desktop' | 'tablet' | 'mobile';
+export type AssetPreviewCategory = 'app-shell' | 'page-template' | 'block' | 'component' | 'theme' | 'contract';
 
 export interface AssetPreviewViewport {
   width: number;
@@ -11,11 +13,21 @@ export interface AssetPreviewViewport {
   label?: string;
 }
 
+export interface AssetPreviewEndViewport {
+  label: string;
+  width: number;
+  height: number;
+}
+
 export interface AssetPreviewStory {
   id: string;
   title: string;
   description?: string;
-  viewport: AssetPreviewViewport;
+  /** 旧式单端视口；与 catalog.ends 二选一。 */
+  viewport?: AssetPreviewViewport;
+  /** 该故事适用的端；省略时使用 catalog.ends 的全部端。 */
+  ends?: readonly AssetPreviewEnd[];
+  defaultEnd?: AssetPreviewEnd;
   themes?: readonly AssetPreviewTheme[];
   defaultTheme?: AssetPreviewTheme;
   /** 传递给资产渲染器的故事参数（如 variant、状态预置），不写死页面路径。 */
@@ -27,13 +39,18 @@ export interface AssetPreviewCatalog {
   asset: string;
   version: string;
   kind: AssetPreviewKind;
+  /** 资产在工作台六层分类里的归属；省略时由统一应用按 kind 退化归类。 */
+  category?: AssetPreviewCategory;
   title: string;
   description?: string;
+  /** 多端是预览维度：同一资产声明支持的端与视口尺寸，故事可按需收窄。 */
+  ends?: Partial<Record<AssetPreviewEnd, AssetPreviewEndViewport>>;
   stories: readonly AssetPreviewStory[];
 }
 
 export interface AssetPreviewRenderOptions {
   theme: AssetPreviewTheme;
+  end: AssetPreviewEnd;
 }
 
 /** 返回完整独立 HTML 文档（不含应用壳），由通用预览宿主通过隔离 iframe/整页路由提供。 */
@@ -52,5 +69,7 @@ export interface AssetPreviewValidationResult {
 export declare const ASSET_PREVIEW_SCHEMA_ID: 'kaiwu.asset-preview/1';
 export declare const ASSET_PREVIEW_KINDS: readonly AssetPreviewKind[];
 export declare const ASSET_PREVIEW_THEMES: readonly AssetPreviewTheme[];
+export declare const ASSET_PREVIEW_ENDS: readonly AssetPreviewEnd[];
+export declare const ASSET_PREVIEW_CATEGORIES: readonly AssetPreviewCategory[];
 export declare function validateAssetPreviewCatalog(value: unknown): AssetPreviewValidationResult;
-export declare function assetPreviewUrl(asset: string, storyId?: string, options?: { theme?: AssetPreviewTheme }): string;
+export declare function assetPreviewUrl(asset: string, storyId?: string, options?: { theme?: AssetPreviewTheme; end?: AssetPreviewEnd }): string;

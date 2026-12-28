@@ -29,14 +29,23 @@ test('资产体验中心按 manifest.preview 自动发现 Console 故事并生�
   assert.ok(consoleView, '应发现 console 资产');
   assert.equal(consoleView.renderable, true);
   assert.equal(consoleView.kind, 'layout');
+  assert.equal(consoleView.category, 'app-shell');
   assert.deepEqual(consoleView.stories.map((story) => story.id), ['overview', 'navigation-states', 'mobile-drawer']);
   const overview = consoleView.stories[0]!;
-  assert.equal(overview.previewUrl, '/assets/preview/console?story=overview&theme=light');
-  assert.equal(overview.previewUrls.dark, '/assets/preview/console?story=overview&theme=dark');
+  assert.deepEqual(overview.ends.map((end) => end.id), ['desktop', 'tablet', 'mobile']);
+  assert.equal(overview.defaultEnd, 'desktop');
+  assert.equal(overview.previewUrl, '/assets/preview/console?story=overview&theme=light&end=desktop');
+  assert.equal(overview.previewUrls.dark.desktop, '/assets/preview/console?story=overview&theme=dark&end=desktop');
+  assert.equal(overview.previewUrls.light.mobile, '/assets/preview/console?story=overview&theme=light&end=mobile');
+  const states = consoleView.stories[1]!;
+  assert.deepEqual(states.ends.map((end) => end.id), ['desktop', 'tablet']);
+  const drawer = consoleView.stories[2]!;
+  assert.deepEqual(drawer.ends.map((end) => end.id), ['mobile']);
+  assert.equal(drawer.defaultEnd, 'mobile');
 });
 
 test('通用预览宿主渲染 Console 整页：驾驶舱资产栈、五区结构、主题与图标规格', () => {
-  const light = renderShowcasePreview('console', { story: 'overview', theme: 'light' }, FRONTEND);
+  const light = renderShowcasePreview('console', { story: 'overview', theme: 'light', end: 'desktop' }, FRONTEND);
   assert.equal(light.status, 200);
   const html = light.html;
   assert.match(html, /<html lang="zh-CN" data-theme="cockpit">/);
@@ -55,19 +64,27 @@ test('通用预览宿主渲染 Console 整页：驾驶舱资产栈、五区结�
   assert.ok(!/#[0-9a-fA-F]{3,6}\b/.test(styleBlock), '预览局部样式不得写死颜色');
   assert.ok(!/--(color|space|text|radius|sh)-/.test(styleBlock), '预览局部样式不得消费旧令牌前缀');
 
-  const dark = renderShowcasePreview('console', { story: 'overview', theme: 'dark' }, FRONTEND);
+  const dark = renderShowcasePreview('console', { story: 'overview', theme: 'dark', end: 'tablet' }, FRONTEND);
   assert.equal(dark.status, 200);
   assert.match(dark.html, /<html lang="zh-CN" data-theme="cockpit-dark">/);
   assert.match(dark.html, /data-top-action="theme"[^>]*aria-pressed="true"/);
 
-  const states = renderShowcasePreview('console', { story: 'navigation-states', theme: 'light' }, FRONTEND);
+  const states = renderShowcasePreview('console', { story: 'navigation-states', theme: 'light', end: 'desktop' }, FRONTEND);
   assert.equal(states.status, 200);
   assert.match(states.html, /is-planned/);
   assert.match(states.html, /is-disabled/);
   assert.match(states.html, /aria-disabled="true"/);
+
+  const drawer = renderShowcasePreview('console', { story: 'mobile-drawer', theme: 'light', end: 'mobile' }, FRONTEND);
+  assert.equal(drawer.status, 200);
+  assert.ok(drawer.html.includes("document.querySelector('#rail-toggle');if(toggle)toggle.click();"), '手机抽屉故事应默认展开抽屉');
+
+  const unsupported = renderShowcasePreview('console', { story: 'navigation-states', theme: 'light', end: 'mobile' }, FRONTEND);
+  assert.equal(unsupported.status, 400);
+  assert.match(unsupported.html, /不支持端/);
 });
 
-test('统一应用 HTTP：资产中心画廊、通用预览路由、错误处理与 API 上下文', async () => {
+test('统一应用 HTTP：应用内工作台、多端预览路由、错误处理与 API 上下文', async () => {
   const handle = createAppServer({ workspace: path.join(REPO_ROOT, '.no-such-workspace'), port: 0 });
   await new Promise<void>((resolve) => handle.server.listen(0, '127.0.0.1', resolve));
   const address = handle.server.address();
@@ -75,23 +92,42 @@ test('统一应用 HTTP：资产中心画廊、通用预览路由、错误处理
   const base = `http://127.0.0.1:${port}`;
   try {
     const page = await (await fetch(base + '/api/page?route=assets.catalog')).json() as { html: string };
-    assert.ok(page.html.includes('class="showcase-grid"'), '资产页应包含实时预览画廊');
-    assert.equal((page.html.match(/class="showcase-card"/g) ?? []).length, 3, '应渲染 3 个 Console 预览故事卡片');
-    assert.ok(page.html.includes('src="/assets/preview/console?story=overview&amp;theme=light"'), '画廊应嵌入隔离 iframe 指向通用预览路由');
-    assert.ok(page.html.includes('打开整页预览'));
+    assert.ok(page.html.includes('data-aw-root'), '资产页应为应用内工作台');
+    assert.equal((page.html.match(/class="aw-cat"/g) ?? []).length, 6, '左侧应展示应用开发六层分类');
+    for (const category of ['app-shell', 'page-template', 'block', 'component', 'theme', 'contract']) {
+      assert.ok(page.html.includes('data-aw-category="' + category + '"'), '缺少分类：' + category);
+    }
+    assert.equal((page.html.match(/class="aw-story-btn/g) ?? []).length, 3, '应列出 3 个 Console 故事');
+    assert.equal((page.html.match(/data-aw-frame="/g) ?? []).length, 3, '默认并排展示桌面/平板/手机三端');
+    assert.ok(page.html.includes('src="/assets/preview/console?story=overview&amp;theme=light&amp;end=desktop"'));
+    assert.ok(page.html.includes('src="/assets/preview/console?story=overview&amp;theme=light&amp;end=mobile"'));
+    assert.ok(!page.html.includes('target="_blank"'), '应用内工作台不应再跳新标签');
+    assert.ok(!page.html.includes('打开整页预览'), '旧画廊入口应退出');
+    assert.ok(page.html.includes('id="aw-config"'), '工作台应内嵌多端预览配置供客户端切换');
     assert.ok(page.html.includes('class="kw-table"'), '资产目录表格保留');
 
-    const preview = await fetch(base + '/assets/preview/console?story=overview&theme=dark');
+    const deep = await (await fetch(base + '/api/page?route=assets.catalog&asset=console&story=navigation-states&ends=tablet&theme=dark')).json() as { html: string };
+    assert.equal((deep.html.match(/data-aw-frame="/g) ?? []).length, 1, '单端模式只渲染对应端');
+    assert.ok(deep.html.includes('data-aw-frame="tablet"'));
+    assert.ok(deep.html.includes('src="/assets/preview/console?story=navigation-states&amp;theme=dark&amp;end=tablet"'));
+    assert.ok(deep.html.includes('data-aw-story-title>导航状态与分组'));
+
+    const preview = await fetch(base + '/assets/preview/console?story=overview&theme=dark&end=mobile');
     assert.equal(preview.status, 200);
     assert.match(preview.headers.get('content-type') ?? '', /text\/html/);
     const previewHtml = await preview.text();
     assert.match(previewHtml, /data-theme="cockpit-dark"/);
     assert.ok(previewHtml.includes('class="kw-shell"'));
 
-    const mobile = await fetch(base + '/assets/preview/console?story=mobile-drawer&theme=light');
+    const mobile = await fetch(base + '/assets/preview/console?story=mobile-drawer&theme=light&end=mobile');
     assert.equal(mobile.status, 200);
+    assert.ok((await mobile.text()).includes("document.querySelector('#rail-toggle');if(toggle)toggle.click();"));
 
-    const badTheme = await fetch(base + '/assets/preview/console?story=overview&theme=blue');
+    const unsupportedEnd = await fetch(base + '/assets/preview/console?story=navigation-states&theme=light&end=mobile');
+    assert.equal(unsupportedEnd.status, 400);
+    assert.ok((await unsupportedEnd.text()).includes('不支持端'));
+
+    const badTheme = await fetch(base + '/assets/preview/console?story=overview&theme=blue&end=desktop');
     assert.equal(badTheme.status, 400);
     const badThemeText = await badTheme.text();
     assert.ok(badThemeText.includes('不支持主题'));

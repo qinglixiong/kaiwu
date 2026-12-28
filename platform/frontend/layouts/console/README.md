@@ -1,6 +1,6 @@
 # console
 
-> 消费侧桶 `frontend` · 种类 `layouts` · 版本 `0.6.0` · 来源 `platform/frontend/layouts/console`
+> 消费侧桶 `frontend` · 种类 `layouts` · 版本 `0.7.0` · 来源 `platform/frontend/layouts/console`
 
 ## 职责
 
@@ -66,6 +66,7 @@ Kaiwu 唯一统一应用的全局五区 Shell 契约（`rail`/`topbar`/`tabstrip
 - archive/legacy-platform/design-system/A10_design_system/shells/console/src/shell.mjs
 - archive/legacy-platform/design-system/A10_design_system/shells/console/appearance.json
 - archive/legacy-platform/design-system/A10_design_system/shells/console/capabilities.json
+- 0.7.0 变更：`stories/console-shell.json` 升级为多端维度——`ends` 声明桌面 1440×900 / 平板 1024×768 / 手机 390×844，`overview` 默认三端并排、`navigation-states` 收窄桌面/平板、`mobile-drawer` 为手机端专属故事（默认展开抽屉）；接入应用内工作台预览。
 - 0.6.0 变更：预览改为统一资产体验中心驱动——新增 `stories/console-shell.json` 与 `manifest.preview`，删除 `examples/cockpit-shell.html` 与 `preview/index.html` 两个静态页（预览 HTML 只按需生成）；正式接入 `kaiwu.asset-preview/1` 契约。
 - 0.5.0 新增：驾驶舱布局机制完整复刻——左栏通高 + 右内容列五区结构、移动抽屉/右浮层/账号与项目切换菜单/顶栏动作溢出/悬浮工具条/视图切换/保存胶囊、锚点导航语义、壳交互运行时 `src/runtime.ts` 自动内联（分组折叠、标签关闭、菜单、折叠预览、抽屉、浮层拖拽与 Esc 分层）；应用只保留业务层脚本并通过事件协作。
 - 0.4.0 新增：`src/assembly.ts` 标准五区 HTML 装配器与 `tests/assembly.test.ts`（统一应用改为调用该装配器，不再手写壳标记；图标统一注入 svg-icons 渲染）
