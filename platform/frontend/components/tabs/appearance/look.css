@@ -125,7 +125,7 @@
 .kw-tabs__count {
   color: var(--kw-s-color-label-tertiary);
   font-size: var(--kw-s-font-caption);
-  font-weight: var(--kw-s-weight-regular);
+  font-weight: var(--kw-s-weight-body);
   font-variant-numeric: tabular-nums;
 }
 
