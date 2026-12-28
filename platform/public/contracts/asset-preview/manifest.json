@@ -1,0 +1,17 @@
+{
+  "schema": "kaiwu.capability-manifest/1",
+  "capability": "asset-preview",
+  "bucket": "public",
+  "kind": "contracts",
+  "side": "public",
+  "version": "0.1.0",
+  "contractSurface": "contract.d.ts",
+  "publicSurface": [
+    "kaiwu.asset-preview/1",
+    "AssetPreviewCatalog / AssetPreviewStory / AssetPreviewKind / AssetPreviewTheme",
+    "validateAssetPreviewCatalog",
+    "assetPreviewUrl"
+  ],
+  "dependencies": [],
+  "thirdPartyDependencies": []
+}

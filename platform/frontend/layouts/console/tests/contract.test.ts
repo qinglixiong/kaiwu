@@ -106,33 +106,3 @@ describe('SHELL-01/02 五区公开契约与几何唯一源', () => {
     assert.equal(createShellState({ viewportWidth: 390, viewportHeight: 844, rightOpen: true }).rightBox?.width, null);
   });
 });
-
-describe('SHELL-09 状态参考页 preview/index.html 与驾驶舱资产栈一致', () => {
-  const preview = path.resolve(ASSET, 'preview/index.html');
-  const html = fs.readFileSync(preview, 'utf8');
-
-  it('引用的样式文件全部存在，且不再引用已退役的 design-tokens / look.css', () => {
-    const hrefs = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].flatMap((m) => (m[1] ? [m[1]] : []));
-    assert.ok(hrefs.length >= 10, `预览页应加载 10 份驾驶舱样式，实际 ${hrefs.length}`);
-    assert.ok(hrefs.some((h) => h.endsWith('appearance/shell.css')), '必须加载 console/appearance/shell.css');
-    assert.ok(!html.includes('design-tokens') && !html.includes('look.css'), '不得残留已退役的 design-tokens / look.css 引用');
-    for (const href of hrefs) {
-      const resolved = path.resolve(path.dirname(preview), href);
-      assert.ok(fs.existsSync(resolved), `预览页引用了不存在的样式：${href}`);
-    }
-  });
-
-  it('页面只消费 cockpit 主题与 --kw-* 令牌，不写死颜色', () => {
-    assert.match(html, /data-theme="cockpit"/);
-    const styleBlock = html.match(/<style>([\s\S]*?)<\/style>/)?.[1] ?? '';
-    assert.ok(!/#[0-9a-fA-F]{3,6}\b/.test(styleBlock), '预览页自带样式不得写死颜色');
-    assert.ok(!/--(color|space|text|radius|sh)-/.test(styleBlock), '预览页自带样式不得消费旧令牌前缀');
-    assert.ok(html.includes('--kw-s-') && html.includes('--kw-c-rail-width'));
-  });
-
-  it('使用冻结的五区结构类（kw-shell / kw-rail / kw-center / kw-right / kw-bottom-wrap）', () => {
-    for (const cls of ['class="kw-shell"', 'class="kw-rail kw-panel"', 'class="kw-center kw-panel"', 'class="kw-bottom-wrap kw-panel"', 'class="kw-right"', 'class="kw-rail-space"']) {
-      assert.ok(html.includes(cls), `预览页缺少结构类：${cls}`);
-    }
-  });
-});

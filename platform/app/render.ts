@@ -1,26 +1,13 @@
 /** 统一应用骨架渲染（第二层）：唯一 Shell 文档，五区结构与模块内容全部由注册表装配。
  *  外观、几何与图标只消费 `platform/frontend` 的驾驶舱资产栈（cockpit-tokens → cockpit-theme → base-primitives → svg-icons → console/shell.css）；
- *  Shell 结构对齐 `layouts/console/examples/cockpit-shell.html`；本文件不定义第二套壳样式，只保留页面内容区（模块 HTML）的排版类。 */
+ *  Shell 结构由 `renderConsoleShell` 装配；本文件不定义第二套壳样式，只保留页面内容区（模块 HTML）的排版类；资产体验中心样式也在此收口。 */
 import { esc } from './html.ts';
+import { ASSET_STYLESHEETS } from './assets.ts';
 import { DEFAULT_FRONTEND_DIR, renderIcon, renderIconSprite, resolveAppIconName } from './icons.ts';
 import { appRegistry, bottomStatus, defaultRouteId, railNavItems, renderRoute } from './registry.ts';
 import { renderConsoleShell, type ConsoleAccountMenuItem, type ConsoleNavButton, type ConsoleNavSection, type ConsoleTabView, type ConsoleTopAction } from '../frontend/layouts/console/src/assembly.ts';
 import { openTab } from '../frontend/layouts/console/src/tabs.ts';
 import type { AppContext } from './types.ts';
-
-/** 页面必须按此顺序加载驾驶舱资产栈（与 console/examples/cockpit-shell.html 一致）；少任何一层都会缺变量。 */
-export const ASSET_STYLESHEETS: readonly string[] = [
-  '/assets/tokens.css',
-  '/assets/base.css',
-  '/assets/texture.css',
-  '/assets/shell-geometry.css',
-  '/assets/theme.css',
-  '/assets/surface.css',
-  '/assets/button.css',
-  '/assets/row.css',
-  '/assets/icon.css',
-  '/assets/shell.css',
-];
 
 const SHELL_ICON_NAMES: readonly string[] = [
   'package',
@@ -87,6 +74,21 @@ html,body{height:100%}
 .kw-link:focus-visible{outline:none;border-radius:var(--kw-s-radius-control);box-shadow:var(--kw-s-color-focus-ring)}
 .kw-stack{display:flex;flex-direction:column;gap:var(--kw-s-space-field)}
 .kw-inline{display:flex;align-items:center;flex-wrap:wrap;gap:var(--kw-s-space-inline)}
+.showcase-section-head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--kw-s-space-field)}
+.showcase-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:var(--kw-s-space-card-gap)}
+.showcase-card{display:flex;flex-direction:column;gap:var(--kw-s-space-inline);padding:var(--kw-s-space-card);background:var(--kw-s-color-surface-raised);border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);border-radius:var(--kw-s-radius-panel);min-width:0}
+.showcase-head{display:flex;align-items:center;justify-content:space-between;gap:var(--kw-s-space-inline);flex-wrap:wrap}
+.showcase-title{display:flex;align-items:center;gap:var(--kw-s-space-inline);flex-wrap:wrap}
+.showcase-meta{color:var(--kw-s-color-label-tertiary);font-size:var(--kw-s-font-caption)}
+.showcase-story{margin:0;color:var(--kw-s-color-label-secondary);font-size:var(--kw-s-font-label);line-height:var(--kw-s-leading-body)}
+.showcase-frame{position:relative;display:block;overflow:hidden;border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);border-radius:var(--kw-s-radius-control);background:var(--kw-s-color-surface-sunken);max-width:100%;margin:0 auto}
+.showcase-frame iframe{position:absolute;left:0;top:0;border:0;transform-origin:top left;pointer-events:none;background:transparent}
+.showcase-open{position:absolute;right:8px;bottom:8px;padding:2px var(--kw-s-space-inline);font-size:var(--kw-s-font-caption);line-height:1.6;color:var(--kw-s-color-label-primary);background:var(--kw-s-color-surface-raised);border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);border-radius:var(--kw-s-radius-pill)}
+.showcase-frame:hover .showcase-open,.showcase-frame:focus-visible .showcase-open{border-color:var(--kw-s-color-border-brand);color:var(--kw-s-color-label-brand)}
+.showcase-frame:focus-visible{outline:none;box-shadow:var(--kw-s-color-focus-ring)}
+.showcase-unavailable{padding:var(--kw-s-space-section);text-align:center;color:var(--kw-s-color-label-secondary);border:var(--kw-s-border-hairline) dashed var(--kw-s-color-border-l1);border-radius:var(--kw-s-radius-control)}
+.showcase-foot{display:flex;align-items:center;justify-content:space-between;gap:var(--kw-s-space-inline);flex-wrap:wrap;color:var(--kw-s-color-label-tertiary);font-size:var(--kw-s-font-caption);margin-top:auto}
+.showcase-table-wrap{overflow-x:auto}
 @media (max-width:768px){
   #page{padding:var(--kw-s-space-inline)}
   .kw-page-head .kw-actions{margin-left:0;width:100%}
