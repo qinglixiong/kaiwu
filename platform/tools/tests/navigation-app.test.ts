@@ -23,7 +23,7 @@ test('资产中心作为主导航子树消费统一导航模型：Console 与 to
     const consoleHtml = renderShellDocument(ctx, { layoutId: 'console', routeId: 'assets.catalog', params: { asset: 'console', story: 'overview' } });
     assert.equal(consoleHtml.includes('data-nav-context'), false, '主导航未被局部导航替换');
     assert.ok(consoleHtml.includes('data-group="nav.assets"'), 'Console 侧栏直接呈现资产中心子树');
-    assert.ok(consoleHtml.includes('data-nav-breadcrumb'), 'Console 在内容区顶部呈现平台解析的面包屑');
+    assert.equal(consoleHtml.includes('<nav class="tn-breadcrumb"'), false, '全局主导航已有侧栏与标签页定位，内容区不再重复显示面包屑');
     assert.ok(/data-nav="assets\.story\.console\.overview"[^>]*aria-current="page"/.test(consoleHtml), '当前故事在局部导航中激活');
     assert.ok(consoleHtml.includes('应用外壳') && consoleHtml.includes('驾驶舱 Shell') && consoleHtml.includes('五区布局总览'));
     assert.equal(consoleHtml.includes('aw-side'), false, '页面不得再自绘侧栏');
@@ -33,7 +33,7 @@ test('资产中心作为主导航子树消费统一导航模型：Console 与 to
     const topnavHtml = renderShellDocument(ctx, { layoutId: 'topnav', routeId: 'assets.catalog', params: { asset: 'console', story: 'overview' } });
     assert.equal(topnavHtml.includes('data-local-nav-trigger'), false, 'topnav 不替换为局部根菜单');
     assert.equal(topnavHtml.includes('tn-drawer-context'), false, 'topnav 抽屉不显示局部根上下文');
-    assert.ok(topnavHtml.includes('data-nav-breadcrumb') && topnavHtml.includes('五区布局总览'));
+    assert.equal(topnavHtml.includes('<nav class="tn-breadcrumb"'), false, '全局主导航下 topnav 内容区不再重复显示面包屑');
     assert.ok(/data-nav="assets\.story\.console\.overview"[^>]*aria-current="page"/.test(topnavHtml), 'topnav 当前故事同样激活');
     assert.ok(topnavHtml.includes('href="#/assets.catalog?asset=console&amp;story=overview"'), '导航链接带稳定参数');
     assert.equal(topnavHtml.includes('aw-side'), false);
@@ -65,7 +65,7 @@ test('统一应用 HTTP 导航接口：页面切换返回导航片段，深链�
     assert.equal(page.navigation.local, false);
     assert.equal(page.navigation.primaryHtml.includes('data-nav-context'), false);
     assert.ok(/data-nav="assets\.story\.console\.overview"[^>]*aria-current="page"/.test(page.navigation.primaryHtml));
-    assert.ok(page.navigation.breadcrumbHtml.includes('五区布局总览'));
+    assert.equal(page.navigation.breadcrumbHtml, '', '全局主导航不输出内容区面包屑');
     assert.equal(page.html.includes('aw-side'), false);
 
     const nav = await (await fetch(base + '/api/navigation?route=assets.catalog&asset=topnav&story=mobile-drawer&layout=topnav')).json() as {
@@ -82,7 +82,7 @@ test('统一应用 HTTP 导航接口：页面切换返回导航片段，深链�
     assert.equal(globalNav.local, false);
     assert.equal(globalNav.primaryHtml.includes('data-nav-context'), false);
     assert.ok(/data-nav="nav\.workbench"[^>]*aria-current="page"/.test(globalNav.primaryHtml));
-    assert.ok(globalNav.breadcrumbHtml.includes('工作台'), '主导航页面也返回平台解析的面包屑');
+    assert.equal(globalNav.breadcrumbHtml, '', '主导航页面不输出内容区面包屑');
   } finally {
     await new Promise<void>((resolve) => handle.server.close(() => resolve()));
     fs.rmSync(dir, { recursive: true, force: true });

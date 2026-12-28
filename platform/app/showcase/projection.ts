@@ -18,8 +18,14 @@ export interface ComponentProjection {
   id: string; title: string; version: string; publicSurface: string[]; interactionModel?: string; maturity?: string;
   states: Array<{ name: string; declared: boolean }>; sizes: string[]; tokens: string[]; hasSkin: boolean;
 }
+export interface ThemeToken {
+  name: string; group: string; label: string; light?: string; dark?: string;
+}
+export interface ThemeGroup { id: string; label: string; tokens: ThemeToken[] }
 export interface ThemeProjection {
-  id: string; title: string; version: string; kind: string; tokens: Array<{ name: string; light?: string; dark?: string; value?: string }>;
+  id: string; title: string; version: string; kind: string; selector: string;
+  modes: Array<{ id: string; label: string }>;
+  tokens: ThemeToken[]; groups: ThemeGroup[];
 }
 export interface ContractProjection {
   id: string; version: string; kind: string; publicSurface: string[]; dependencies: number;
@@ -27,9 +33,6 @@ export interface ContractProjection {
 export interface BrandProjection {
   id: string; name: string; internationalName: string; fullName: string; markIconId: string; markDescription?: string; markSvg?: string;
   homeRoute?: string; railTitle?: string; projectSwitcherLabel?: string;
-  colors: Array<{ token: string; name?: string; usage?: string; light?: string; dark?: string }>;
-  typography: Array<{ token: string; name?: string; usage?: string; sample?: string; value?: string }>;
-  scenarios: Array<{ id: string; title?: string; description?: string; tokens: string[] }>;
   source: string;
 }
 export interface AssetProjection {
@@ -130,30 +133,112 @@ function loadComponents(frontendDir: string): ComponentProjection[] {
   return list;
 }
 
+const TOKEN_GROUP_ORDER: ReadonlyArray<{ id: string; label: string }> = [
+  { id: 'color', label: '颜色' },
+  { id: 'font-family', label: '字体' },
+  { id: 'font', label: '字号' },
+  { id: 'leading', label: '行高' },
+  { id: 'weight', label: '字重' },
+  { id: 'space', label: '间距' },
+  { id: 'size', label: '尺寸' },
+  { id: 'radius', label: '圆角' },
+  { id: 'border', label: '边框' },
+  { id: 'shadow', label: '阴影' },
+  { id: 'motion', label: '动效' },
+  { id: 'icon', label: '图标' },
+  { id: 'effect', label: '效果' },
+  { id: 'underline', label: '下划线' },
+];
+const TOKEN_WORD_LABELS: Readonly<Record<string, string>> = {
+  brand: '品牌', fill: '填充', hover: '悬停', active: '按下', soft: '浅底', label: '文字', on: '之上',
+  surface: '表面', canvas: '页面底', panel: '面板', raised: '卡片', sunken: '凹陷', popover: '浮层', solid: '实底',
+  bg: '背景', base: '基础', layer: '层级', selected: '选中', input: '输入框', bubble: '气泡', menu: '菜单', send: '发送',
+  state: '状态', success: '成功', warning: '警告', danger: '危险', info: '信息', border: '边框', focus: '焦点', icon: '图标',
+  primary: '主要', secondary: '次要', tertiary: '辅助', caption: '说明', disabled: '禁用', link: '链接', nav: '导航',
+  body: '正文', title: '标题', heading: '标题', page: '页面', emphasis: '强调', strong: '加粗', text: '文字', code: '代码',
+  inline: '行内', stack: '纵向', field: '表单', card: '卡片', section: '区块', press: '按压', shift: '位移', half: '半个',
+  hairline: '发丝', gap: '间隙', density: '密度', control: '控件', small: '小', medium: '中', large: '大', xs: '极小',
+  sm: '小', md: '中', lg: '大', xl: '超大', pill: '胶囊', tight: '紧凑', normal: '常规', relaxed: '宽松', fast: '快',
+  slow: '慢', duration: '时长', ease: '缓动', out: '淡出', spin: '旋转', blur: '模糊', float: '浮层', offset: '偏移',
+  stroke: '描边', row: '行高', radius: '圆角', space: '间距', size: '尺寸', font: '字号', shadow: '阴影', motion: '动效',
+  effect: '效果', underline: '下划线', weight: '字重', leading: '行高', family: '字体',
+  inverse: '反色', mask: '遮罩', ring: '环', padding: '内边距', neutral: '中性', scrim: '遮罩', highlight: '高亮',
+  borderless: '无边框', overlay: '浮层', translucent: '半透明', glass: '毛玻璃', divider: '分隔线', accent: '强调',
+};
+function tokenGroupOf(name: string): string {
+  const rest = name.replace(/^--kw-s-/, '');
+  if (rest.startsWith('font-family-')) return 'font-family';
+  return rest.split('-')[0] ?? 'other';
+}
+function tokenLabelOf(name: string): string {
+  const rest = name.replace(/^--kw-s-/, '');
+  const raw = rest.startsWith('font-family-') ? rest.slice('font-family-'.length) : rest.replace(/^[a-z]+-/, '');
+  const words = raw.split('-').filter(Boolean);
+  const shown = words.map((word) => TOKEN_WORD_LABELS[word] ?? word).join(' ');
+  return shown || rest;
+}
+function bodyProps(css: string): Map<string, string> {
+  const map = new Map<string, string>();
+  for (const match of css.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) map.set(match[1]!, match[2]!.replace(/\s+/g, ' ').trim());
+  return map;
+}
+function allBlocks(css: string, pattern: RegExp): string {
+  let out = '';
+  for (const match of css.matchAll(pattern)) out += `\n${match[1] ?? ''}`;
+  return out;
+}
+function resolveCssValue(value: string, scope: Map<string, string>, seen = new Set<string>()): string {
+  let current = value.trim();
+  for (let depth = 0; depth < 8; depth += 1) {
+    const match = current.match(/^var\(\s*(--[\w-]+)\s*(?:,\s*([^)]+))?\)$/);
+    if (!match) break;
+    const target = match[1]!;
+    if (seen.has(target)) break;
+    const next = scope.get(target) ?? match[2]?.trim();
+    if (next === undefined) break;
+    seen.add(target);
+    current = next.trim();
+  }
+  return current;
+}
 function loadThemes(frontendDir: string): ThemeProjection[] {
-  const list: ThemeProjection[] = [];
-  const themeCss = (() => { try { return fs.readFileSync(path.join(frontendDir, 'themes/cockpit-theme/appearance/theme.css'), 'utf8'); } catch { return ''; } })();
-  if (themeCss) {
-    const light = cssProps(selectorBlock(themeCss, "[data-theme='cockpit']"));
-    const dark = cssProps(selectorBlock(themeCss, "[data-theme='cockpit-dark']"));
-    const names = [...new Set([...light.keys(), ...dark.keys()])].sort();
-    const manifest = readJson(path.join(frontendDir, 'themes/cockpit-theme/manifest.json'));
-    list.push({
-      id: 'cockpit-theme', title: str(manifest?.title, '驾驶舱主题'), version: str(manifest?.version), kind: 'theme',
-      tokens: names.map((name) => ({ name, ...(light.has(name) ? { light: light.get(name)! } : {}), ...(dark.has(name) ? { dark: dark.get(name)! } : {}) })),
-    });
-  }
-  let tokensCss = '';
-  try { tokensCss = fs.readFileSync(path.join(frontendDir, 'tokens/cockpit-tokens/appearance/tokens.css'), 'utf8'); } catch { tokensCss = ''; }
-  if (tokensCss) {
-    const props = cssProps(selectorBlock(tokensCss, ':root'));
-    const manifest = readJson(path.join(frontendDir, 'tokens/cockpit-tokens/manifest.json'));
-    list.push({
-      id: 'cockpit-tokens', title: str(manifest?.title, '驾驶舱令牌'), version: str(manifest?.version), kind: 'tokens',
-      tokens: [...props.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([name, value]) => ({ name, value })),
-    });
-  }
-  return list;
+  const tokensDir = path.join(frontendDir, 'tokens/cockpit-tokens/appearance');
+  const tokensCss = (() => { try { return fs.readFileSync(path.join(tokensDir, 'tokens.css'), 'utf8'); } catch { return ''; } })();
+  const themeDir = path.join(frontendDir, 'themes/cockpit-theme');
+  const themeCss = (() => { try { return fs.readFileSync(path.join(themeDir, 'appearance/theme.css'), 'utf8'); } catch { return ''; } })();
+  if (!themeCss) return [];
+  const rawProps = new Map<string, string>(bodyProps(tokensCss));
+  const semanticBase = new Map<string, string>();
+  for (const [name, value] of [...bodyProps(allBlocks(tokensCss, /:root\s*\{([^}]*)\}/g))]) if (name.startsWith('--kw-s-')) semanticBase.set(name, value);
+  const tokenDark = allBlocks(tokensCss, /\[data-theme='cockpit-dark'\]\s*\{([^}]*)\}/g);
+  const selectorMatches = [...themeCss.matchAll(/\[data-theme='([^']+)'\]\s*\{([^}]*)\}/g)];
+  const lightBlock = selectorMatches[0]?.[2] ?? '';
+  const darkBlock = selectorMatches.find((item) => item[1]!.endsWith('-dark'))?.[2] ?? '';
+  const lightRaw = new Map<string, string>(bodyProps(lightBlock));
+  const darkRaw = new Map<string, string>(bodyProps(darkBlock));
+  for (const [name, value] of [...lightRaw, ...darkRaw]) rawProps.set(name, value);
+  const lightScope = new Map<string, string>([...semanticBase, ...lightRaw]);
+  const darkScope = new Map<string, string>([...semanticBase, ...bodyProps(tokenDark), ...darkRaw]);
+  const names = [...new Set([...lightRaw.keys(), ...darkRaw.keys(), ...semanticBase.keys()])].filter((name) => name.startsWith('--kw-s-')).sort();
+  const tokens: ThemeToken[] = names.map((name) => {
+    const lightRawValue = lightScope.get(name);
+    const darkRawValue = darkScope.get(name);
+    return {
+      name, group: tokenGroupOf(name), label: tokenLabelOf(name),
+      ...(lightRawValue !== undefined ? { light: resolveCssValue(lightRawValue, rawProps) } : {}),
+      ...(darkRawValue !== undefined ? { dark: resolveCssValue(darkRawValue, new Map([...rawProps, ...darkScope])) } : {}),
+    };
+  });
+  const groups: ThemeGroup[] = TOKEN_GROUP_ORDER.map((definition) => ({
+    ...definition,
+    tokens: tokens.filter((token) => token.group === definition.id),
+  })).filter((group) => group.tokens.length > 0);
+  const modes = selectorMatches.map((match, index) => ({ id: match[1]!, label: match[1]!.endsWith('-dark') ? '深色' : index === 0 ? '浅色' : match[1]! }));
+  const manifest = readJson(path.join(themeDir, 'manifest.json'));
+  return [{
+    id: 'cockpit-theme', title: str(manifest?.title, '驾驶舱主题'), version: str(manifest?.version), kind: 'theme',
+    selector: 'data-theme', modes, tokens, groups,
+  }];
 }
 
 function loadContracts(resourcesRoot: string | undefined): ContractProjection[] {
@@ -180,15 +265,6 @@ function loadBrand(frontendDir: string): BrandProjection {
   const raw = readJson(file) ?? {};
   const mark = isRecord(raw.mark) ? raw.mark : {};
   const shell = isRecord(raw.shell) ? raw.shell : {};
-  const themeCss = (() => { try { return fs.readFileSync(path.join(frontendDir, 'themes/cockpit-theme/appearance/theme.css'), 'utf8'); } catch { return ''; } })();
-  const light = cssProps(selectorBlock(themeCss, "[data-theme='cockpit']"));
-  const dark = cssProps(selectorBlock(themeCss, "[data-theme='cockpit-dark']"));
-  const roleList = (value: unknown): Array<Record<string, unknown>> => Array.isArray(value)
-    ? value.flatMap((item) => typeof item === 'string' ? [{ token: item }] : isRecord(item) ? [item] : [])
-    : [];
-  const colorRoles = roleList(raw.colorRoles ?? raw.colorTokens);
-  const typographyRoles = roleList(raw.typographyRoles ?? raw.typographyTokens);
-  const scenarioList = Array.isArray(raw.scenarios) ? raw.scenarios.filter(isRecord) : [];
   const markIconId = str(mark.iconId, 'layout-grid');
   const markSvg = (() => { try { return fs.readFileSync(path.join(frontendDir, `icons/svg-icons/appearance/svg/${markIconId}.svg`), 'utf8').replace(/<!--[\s\S]*?-->/g, '').trim(); } catch { return undefined; } })();
   return {
@@ -197,26 +273,6 @@ function loadBrand(frontendDir: string): BrandProjection {
     ...(typeof shell.homeRoute === 'string' ? { homeRoute: shell.homeRoute } : {}),
     ...(typeof shell.railTitle === 'string' ? { railTitle: shell.railTitle } : {}),
     ...(typeof shell.projectSwitcherLabel === 'string' ? { projectSwitcherLabel: shell.projectSwitcherLabel } : {}),
-    colors: colorRoles.map((item) => {
-      const token = str(item.token, '');
-      return {
-        token, ...(typeof item.name === 'string' ? { name: item.name } : {}), ...(typeof item.usage === 'string' ? { usage: item.usage } : {}),
-        ...(light.has(token) ? { light: light.get(token)! } : {}), ...(dark.has(token) ? { dark: dark.get(token)! } : {}),
-      };
-    }).filter((item) => item.token !== ''),
-    typography: typographyRoles.map((item) => {
-      const token = str(item.token, '');
-      return {
-        token, ...(typeof item.name === 'string' ? { name: item.name } : {}), ...(typeof item.usage === 'string' ? { usage: item.usage } : {}),
-        ...(typeof item.sample === 'string' ? { sample: item.sample } : {}),
-        ...(light.has(token) ? { value: light.get(token)! } : dark.has(token) ? { value: dark.get(token)! } : {}),
-      };
-    }).filter((item) => item.token !== ''),
-    scenarios: scenarioList.map((item) => ({
-      id: str(item.id, ''), ...(typeof item.title === 'string' ? { title: item.title } : {}),
-      ...(typeof item.description === 'string' ? { description: item.description } : {}),
-      tokens: Array.isArray(item.tokens) ? item.tokens.filter((token): token is string => typeof token === 'string') : [],
-    })).filter((item) => item.id !== ''),
     source: 'platform/frontend/brand/kaiwu.brand.json',
   };
 }

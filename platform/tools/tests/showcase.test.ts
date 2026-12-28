@@ -152,7 +152,7 @@ test('统一应用 HTTP：应用内工作台、多端预览路由、错误处理
       const [asset, story] = key.split('::');
       assert.ok(page.navigation.primaryHtml.includes('data-nav="assets.story.' + asset + '.' + story + '"'), '局部导航缺少故事：' + key);
     }
-    assert.ok(page.navigation.breadcrumbHtml.includes('资产中心'));
+    assert.equal(page.navigation.breadcrumbHtml, '', '全局主导航页面不输出内容区面包屑');
     assert.equal((page.html.match(/data-aw-frame="/g) ?? []).length, 3, '默认并排展示桌面/平板/手机三端');
     assert.ok(page.html.includes('src="/assets/preview/console?story=overview&amp;theme=light&amp;end=desktop"'));
     assert.ok(page.html.includes('src="/assets/preview/console?story=overview&amp;theme=light&amp;end=mobile"'));

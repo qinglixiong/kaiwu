@@ -410,7 +410,7 @@ test('统一应用可按项目切换布局：topnav 主导航落顶栏且无侧�
     assert.ok(topnav.includes('/assets/topnav-shell.css') && !topnav.includes('/assets/shell.css'), '只加载顶栏布局的壳样式');
     assert.ok(!topnav.includes('kw-rail') && !topnav.includes('kw-tabbar') && !topnav.includes('kw-bottom-wrap'), 'topnav 不应渲染侧栏/标签带/底栏');
     assert.ok(topnav.includes('data-group="nav.assets"'), '资产中心子树挂在主导航菜单中');
-    assert.ok(topnav.includes('data-nav-breadcrumb') && topnav.includes('资产中心'), '主导航子树在内容区顶部显示平台解析的面包屑');
+    assert.equal(topnav.includes('<nav class="tn-breadcrumb"'), false, '全局主导航下内容区不再重复显示面包屑');
 
     const consoleHtml = renderShellDocument(ctx, { layoutId: 'console', routeId: 'assets.catalog' });
     assert.ok(consoleHtml.includes('class="kw-shell"') && consoleHtml.includes('class="kw-rail kw-panel"'));

@@ -9,12 +9,12 @@ import type { AppContext, KaiwuModule, ModulePageResult } from '../../app/types.
 type CategoryId = 'slot' | 'app-shell' | 'page-template' | 'block' | 'component' | 'theme' | 'contract';
 
 const WORKBENCH_CATEGORIES: readonly { id: CategoryId; title: string; hint: string }[] = [
-  { id: 'slot', title: '槽位目录', hint: '平台能承载哪些内容：三组槽位清单与各外壳里的呈现' },
+  { id: 'theme', title: '主题', hint: '界面外观由哪些 CSS 变量组成：按变量类型直接可视化' },
+  { id: 'slot', title: '槽位目录', hint: '平台提供哪些标准槽位、每个槽位是什么、放在哪' },
   { id: 'app-shell', title: '应用外壳', hint: '页面长什么样：外壳目录 → 区域与排列、绑定表、断点变化、导航承载能力' },
   { id: 'page-template', title: '页面模板', hint: '这类页面该有哪些区、哪些状态（目录待建）' },
   { id: 'block', title: '业务区块 / 模式', hint: '常见组合怎么拼（目录待建）' },
   { id: 'component', title: '基础组件', hint: '具体控件有哪些、状态矩阵、尺寸、令牌依赖' },
-  { id: 'theme', title: '主题令牌', hint: '能改成什么样子：语义令牌浅深对照与来源' },
   { id: 'contract', title: '契约与绑定', hint: '这些东西怎么接线：公开契约与依赖声明' },
 ];
 
@@ -107,7 +107,7 @@ function catalogNavNodes(ctx: AppContext, category: CategoryId): NavigationNodeD
   }));
 }
 
-/** 资产中心主导航子树：槽位目录 → 应用外壳 → 其余五层；每层声明直接投影，未建目录的分类标待建。 */
+/** 资产中心主导航子树：主题 → 槽位目录 → 应用外壳 → 其余各层；每层声明直接投影，未建目录的分类标待建。 */
 export function assetNavigation(ctx: AppContext): readonly NavigationSectionDef[] {
   const projection = ctx.projection;
   const categories: NavigationNodeDef[] = WORKBENCH_CATEGORIES.map((category, index) => {
@@ -124,10 +124,10 @@ export function assetNavigation(ctx: AppContext): readonly NavigationSectionDef[
         target: { routeId: 'assets.catalog', params: { component: component.id } },
       }))];
     } else if (category.id === 'theme') {
-      children = [...catalogNavNodes(ctx, 'theme'), ...projection.themes.map((theme, themeIndex) => ({
-        id: `assets.theme.${slugId(theme.id)}`, kind: 'page' as const, labelKey: theme.title, iconId: 'sun', order: 100 + (themeIndex + 1) * 10,
+      children = projection.themes.map((theme, themeIndex) => ({
+        id: `assets.theme.${slugId(theme.id)}`, kind: 'page' as const, labelKey: theme.title, iconId: 'sun', order: (themeIndex + 1) * 10,
         target: { routeId: 'assets.catalog', params: { 'theme-id': theme.id } },
-      }))];
+      }));
     } else if (category.id === 'contract') {
       children = [...catalogNavNodes(ctx, 'contract'), ...projection.contracts.map((contract, contractIndex) => ({
         id: `assets.contract.${slugId(contract.id)}`, kind: 'page' as const, labelKey: contract.id, iconId: 'file-text', order: 100 + (contractIndex + 1) * 10,
@@ -180,46 +180,8 @@ function renderSlotList(projection: AppContext['projection']): string {
   </section>`;
 }
 
-function brandScenarioPreview(id: string, brand: AssetProjection['brand']): string {
-  if (id === 'primary-action') {
-    return `<div class="aw-scene-row"><button type="button" class="kw-btn is-primary is-md">新建应用</button><span class="aw-scene-hint">鼠标移入或按住看状态变化</span></div>`;
-  }
-  if (id === 'brand-tag') {
-    return `<div class="aw-scene-row"><span class="aw-brand-pill">平台品牌</span><span class="aw-scene-soft-chip">浅底提示</span></div>`;
-  }
-  if (id === 'focus-field') {
-    return `<div class="kw-form aw-scene-field"><input type="text" placeholder="点击输入框查看焦点样式" aria-label="品牌焦点示例输入框"></div>`;
-  }
-  if (id === 'accent-text') {
-    return `<p class="aw-scene-accent">${brand.markSvg ? `<span class="aw-scene-mark" aria-hidden="true">${brand.markSvg}</span>` : ''}<span>已启用品牌样式</span></p>`;
-  }
-  return '';
-}
-
 function renderBrandDetail(slot: SlotProjection, brand: AssetProjection['brand'], projection: AssetProjection): string {
   const mark = brand.markSvg ? `<span class="aw-brand-mark" aria-hidden="true">${brand.markSvg}</span>` : '';
-  const scenarioCards = brand.scenarios.map((scenario) => {
-    const tip = scenario.tokens.map((token) => {
-      const color = brand.colors.find((item) => item.token === token);
-      if (!color) return token;
-      return `${color.name ?? token}（${token}）浅色 ${color.light ?? '—'} · 深色 ${color.dark ?? '—'}${color.usage ? ` · ${color.usage}` : ''}`;
-    }).join('；');
-    return `<article class="aw-scenario-card">
-      <div class="aw-scenario-stage">${brandScenarioPreview(scenario.id, brand) || '<span class="kw-muted">该场景暂无示例</span>'}</div>
-      <div class="aw-scenario-meta">
-        <div><strong>${esc(scenario.title ?? scenario.id)}</strong>${scenario.description ? `<p class="kw-muted">${esc(scenario.description)}</p>` : ''}</div>
-        ${tip ? `<button type="button" class="aw-info-btn aw-tip" aria-label="查看${esc(scenario.title ?? scenario.id)}的技术参数" data-tip="${esc(tip)}">i</button>` : ''}
-      </div>
-    </article>`;
-  }).join('');
-  const fontCards = brand.typography.map((item) => {
-    const tip = `令牌 ${item.token} · ${item.value ?? '未声明取值'}`;
-    return `<article class="aw-font-card">
-      <p class="aw-font-sample"${item.value ? ` style="font-family:${esc(item.value)}"` : ''}>${esc(item.sample ?? brand.fullName)}</p>
-      <div class="aw-font-meta"><div><strong>${esc(item.name ?? item.token)}</strong>${item.usage ? `<span class="kw-muted">${esc(item.usage)}</span>` : ''}</div>
-      <button type="button" class="aw-info-btn aw-tip" aria-label="查看${esc(item.name ?? item.token)}的技术参数" data-tip="${esc(tip)}">i</button></div>
-    </article>`;
-  }).join('');
   const placementCards = slot.layouts.map((layout) => {
     const shell = projection.shells.find((item) => item.id === layout.layout);
     const bindings = layout.resolvedBindings ?? layout.bindings;
@@ -230,53 +192,37 @@ function renderBrandDetail(slot: SlotProjection, brand: AssetProjection['brand']
       <div class="aw-placement-head">${mark}<div><strong>${esc(layout.title)}</strong>
       <span class="kw-muted">${esc(regionNames.join(' / ') || '外壳内')}${targetLabel ? ` · 由「${esc(targetLabel)}」位置承载` : ''}</span></div>
       <button type="button" class="aw-info-btn aw-tip" aria-label="查看承载方式的技术参数" data-tip="${esc(technicalTip)}">i</button></div>
-      <p class="kw-muted">${layout.degradedTo ? `出现在${esc(regionNames.join(' / ') || '外壳内')}的「${esc(targetLabel)}」位置，与它合并为一个入口。` : `出现在${esc(regionNames.join(' / ') || '外壳内')}的「品牌」位置。`}</p>
+      <p class="kw-muted">${layout.degradedTo ? `出现在${esc(regionNames.join(' / ') || '外壳内')}的「${esc(targetLabel)}」位置，与它合并为一个入口。` : `出现在${esc(regionNames.join(' / ') || '外壳内')}的「品牌标识」位置。`}</p>
     </article>`;
   }).join('');
-  const techColorRows = brand.colors.map((color) => `<tr><td><code>${esc(color.token)}</code></td><td>${esc(color.light ?? '—')}</td><td>${esc(color.dark ?? '—')}</td><td>${esc(color.name ?? '—')}</td><td>${esc(color.usage ?? '—')}</td></tr>`).join('');
-  const techTypeRows = brand.typography.map((item) => `<tr><td><code>${esc(item.token)}</code></td><td><code>${esc(item.value ?? '—')}</code></td></tr>`).join('');
   const techShellRows = slot.layouts.map((layout) => `<tr><td><a href="#/assets.catalog?asset=${esc(layout.layout)}"><strong>${esc(layout.title)}</strong></a> <code>${esc(layout.layout)}</code></td><td>${badge(layout.state)}</td><td>${layout.degradedTo ? `显式降级到 <code>${esc(layout.degradedTo)}</code> · 解析落点：${esc(bindingText(layout.resolvedBindings ?? []))}` : esc(bindingText(layout.bindings))}</td></tr>`).join('');
   return `<section class="kw-stack asset-workbench aw-detail" data-aw-root aria-labelledby="showcase-title">
     <div class="aw-brand-hero">
       ${mark}
       <div class="aw-brand-id">
-        <span class="aw-eyebrow">品牌标识</span>
+        <span class="aw-eyebrow">品牌标识 · ${esc(slot.id)}</span>
         <h2 class="aw-hero-title" id="showcase-title">${esc(brand.fullName)}</h2>
-        <p class="kw-muted">统一管理品牌名称、标识、色彩与字体，应用内所有品牌出口都读取这份声明。</p>
+        <p class="kw-muted">${esc(slot.description)}</p>
       </div>
-      <span class="aw-brand-pill">平台品牌</span>
-    </div>
-
-    <div class="aw-detail-section">
-      <div class="aw-section-head"><h3 class="kw-section-title">应用场景</h3><span class="kw-muted">直接用平台当前界面样式和品牌令牌渲染；主题或品牌声明变化后自动同步。点「i」查看对应颜色参数。</span></div>
-      <div class="aw-scenario-grid">${scenarioCards || '<p class="kw-muted">该品牌尚未声明应用场景。</p>'}</div>
-    </div>
-
-    <div class="aw-detail-section">
-      <div class="aw-section-head"><h3 class="kw-section-title">品牌字体</h3><span class="kw-muted">直接用声明中的字体呈现样例。</span></div>
-      ${fontCards || '<p class="kw-muted">该品牌尚未声明字体。</p>'}
+      <span class="aw-brand-pill">${slot.baseline ? '平台底线槽位' : '标准槽位'}</span>
     </div>
 
     <div class="aw-detail-section">
       <div class="aw-section-head"><h3 class="kw-section-title">在界面中的位置</h3><span class="kw-muted">按各应用外壳的现行声明自动生成。</span></div>
-      <div class="aw-placement-grid">${placementCards || '<p class="kw-muted">当前没有外壳声明承载该品牌。</p>'}</div>
+      <div class="aw-placement-grid">${placementCards || '<p class="kw-muted">当前没有外壳声明承载该槽位。</p>'}</div>
     </div>
 
     <details class="aw-tech-details">
       <summary>技术信息（专业查看）</summary>
-      <p class="kw-muted">以下内容直接投影自 <code>${esc(brand.source)}</code>、主题令牌样式与各布局声明，页面不维护手写副本；平台声明变化后本页自动同步。</p>
+      <p class="kw-muted">以下内容直接投影自 <code>${esc(brand.source)}</code> 与各外壳槽位绑定声明，页面不维护手写副本；平台声明变化后本页自动同步。</p>
       <table class="kw-table"><tbody>
         <tr><th>品牌名称</th><td>${esc(brand.name)} / ${esc(brand.internationalName)} / ${esc(brand.fullName)}</td></tr>
         <tr><th>品牌标识</th><td><code>${esc(brand.markIconId)}</code>${brand.markDescription ? ` · ${esc(brand.markDescription)}` : ''}</td></tr>
         <tr><th>外壳标题 / 项目切换器</th><td>${esc(brand.railTitle ?? '—')} / ${esc(brand.projectSwitcherLabel ?? '—')}</td></tr>
         <tr><th>品牌入口</th><td><code>${esc(brand.homeRoute ?? '—')}</code></td></tr>
       </tbody></table>
-      <h4 class="kw-section-title">品牌色令牌</h4>
-      <div class="aw-table-wrap"><table class="kw-table"><thead><tr><th>令牌</th><th>浅色</th><th>深色</th><th>语义名称</th><th>用途</th></tr></thead><tbody>${techColorRows || '<tr><td colspan="5" class="kw-muted">未声明</td></tr>'}</tbody></table></div>
-      <h4 class="kw-section-title">字体令牌</h4>
-      <div class="aw-table-wrap"><table class="kw-table"><thead><tr><th>令牌</th><th>取值</th></tr></thead><tbody>${techTypeRows || '<tr><td colspan="2" class="kw-muted">未声明</td></tr>'}</tbody></table></div>
       <h4 class="kw-section-title">各外壳承载方式</h4>
-      <div class="aw-table-wrap"><table class="kw-table"><thead><tr><th>承载外壳</th><th>能力状态</th><th>落点与呈现</th></tr></thead><tbody>${techShellRows}</tbody></table></div>
+      <div class="aw-table-wrap"><table class="kw-table"><thead><tr><th>承载外壳</th><th>能力状态</th><th>落点与呈现</th></tr></thead><tbody>${techShellRows || '<tr><td colspan="3" class="kw-muted">未声明</td></tr>'}</tbody></table></div>
     </details>
   </section>`;
 }
@@ -325,12 +271,78 @@ function renderComponentDetail(component: ComponentProjection): string {
   </section>`;
 }
 
+function tokenSpecimen(token: ThemeProjection['tokens'][number]): string {
+  const variable = `var(${token.name})`;
+  switch (token.group) {
+    case 'color':
+      return `<span class="aw-token-color" style="background:${token.light && token.dark ? `linear-gradient(90deg, ${esc(token.light)} 50%, ${esc(token.dark)} 50%)` : variable}" aria-hidden="true"></span>`;
+    case 'font-family':
+      return `<span class="aw-token-specimen aw-token-font-family" style="font-family:${variable}">开物 Aa</span>`;
+    case 'font':
+      return `<span class="aw-token-specimen" style="font-size:${variable};line-height:1">Aa</span>`;
+    case 'leading':
+      return `<span class="aw-token-specimen aw-token-leading" style="line-height:${variable}">文字行高<br>样例对照</span>`;
+    case 'weight':
+      return `<span class="aw-token-specimen" style="font-weight:${variable}">文字粗细</span>`;
+    case 'space':
+      return `<span class="aw-token-track"><span class="aw-token-bar" style="width:${variable}" aria-hidden="true"></span></span>`;
+    case 'size':
+      return `<span class="aw-token-track"><span class="aw-token-box" style="height:${variable}" aria-hidden="true"></span></span>`;
+    case 'radius':
+      return `<span class="aw-token-specimen aw-token-radius" style="border-radius:${variable}" aria-hidden="true"></span>`;
+    case 'border':
+      return `<span class="aw-token-track"><span class="aw-token-border" style="border-top-width:${variable}" aria-hidden="true"></span></span>`;
+    case 'shadow':
+      return `<span class="aw-token-track is-tall"><span class="aw-token-shadow" style="box-shadow:${variable}" aria-hidden="true"></span></span>`;
+    case 'motion':
+      return token.name.includes('ease')
+        ? `<span class="aw-token-track is-tall"><span class="aw-token-dot" style="animation-timing-function:${variable}" aria-hidden="true"></span></span>`
+        : `<span class="aw-token-track is-tall"><span class="aw-token-dot" style="animation-duration:${variable}" aria-hidden="true"></span></span>`;
+    case 'icon':
+      return token.name.includes('stroke')
+        ? `<span class="aw-token-specimen">线宽 ${esc(token.light ?? '—')}</span>`
+        : `<span class="aw-token-track"><span class="aw-token-icon" style="width:${variable};height:${variable}" aria-hidden="true"></span></span>`;
+    case 'effect':
+      return `<span class="aw-token-track is-tall"><span class="aw-token-effect" style="filter:blur(${variable})" aria-hidden="true"></span></span>`;
+    case 'underline':
+      return `<span class="aw-token-specimen aw-token-underline" style="text-underline-offset:${variable}">下划线文字</span>`;
+    default:
+      return `<span class="aw-token-specimen">${esc(token.light ?? '—')}</span>`;
+  }
+}
+
 function renderThemeDetail(theme: ThemeProjection): string {
-  const rows = theme.tokens.map((token) => `<tr><td><code>${esc(token.name)}</code></td><td>${token.light !== undefined ? `<code>${esc(token.light)}</code>` : '—'}</td><td>${token.dark !== undefined ? `<code>${esc(token.dark)}</code>` : '—'}</td><td>${token.value !== undefined ? `<code>${esc(token.value)}</code>` : '—'}</td></tr>`).join('');
-  return `<section class="kw-stack asset-workbench" data-aw-root aria-labelledby="showcase-title">
-    <div class="aw-head"><div><h2 class="kw-section-title" id="showcase-title">${esc(theme.title)} <code>${esc(theme.id)}</code></h2>
-    <p class="kw-muted">v${esc(theme.version)} · ${esc(theme.kind)} · 直接投影自主题与令牌样式文件，共 ${theme.tokens.length} 项。</p></div></div>
-    <div class="aw-table-wrap"><table class="kw-table"><thead><tr><th>令牌</th><th>浅色</th><th>深色</th><th>值</th></tr></thead><tbody>${rows || '<tr><td colspan="4" class="kw-muted">未解析到令牌声明</td></tr>'}</tbody></table></div>
+  const techRows = theme.tokens.map((token) => `<tr><td><code>${esc(token.name)}</code></td><td>${esc(token.group)}</td><td>${token.light !== undefined ? `<code>${esc(token.light)}</code>` : '—'}</td><td>${token.dark !== undefined ? `<code>${esc(token.dark)}</code>` : '—'}</td></tr>`).join('');
+  const tabs = theme.groups.map((group, index) => `<button type="button" class="aw-type-tab" role="tab" id="theme-tab-${esc(group.id)}" aria-selected="${index === 0}" aria-controls="theme-panel-${esc(group.id)}" data-theme-tab="${esc(group.id)}">${esc(group.label)}<span class="aw-type-count">${group.tokens.length}</span></button>`).join('');
+  const panels = theme.groups.map((group, index) => {
+    const cards = group.tokens.map((token) => {
+      const tip = `${token.name} · 浅色 ${token.light ?? '—'} · 深色 ${token.dark ?? '—'}`;
+      return `<article class="aw-token-card">
+        <div class="aw-token-stage">${tokenSpecimen(token)}</div>
+        <div class="aw-token-meta"><strong>${esc(token.label)}</strong></div>
+        <button type="button" class="aw-info-btn aw-tip" aria-label="查看${esc(token.label)}的技术参数" data-tip="${esc(tip)}">i</button>
+      </article>`;
+    }).join('');
+    return `<div class="aw-token-grid" role="tabpanel" id="theme-panel-${esc(group.id)}" aria-labelledby="theme-tab-${esc(group.id)}" ${index === 0 ? '' : 'hidden'}>${cards}</div>`;
+  }).join('');
+  const darkMode = theme.modes.find((mode) => mode.label === '深色');
+  const prompt = `使用${theme.title}${darkMode ? '的深色模式' : ''}`;
+  return `<section class="kw-stack asset-workbench aw-detail aw-theme-page" data-aw-root aria-labelledby="showcase-title">
+    <header class="aw-theme-head">
+      <div class="aw-theme-head-row">
+        <h2 class="aw-hero-title" id="showcase-title">${esc(theme.title)}</h2>
+        <span class="aw-brand-pill">${esc(theme.modes.map((mode) => mode.label).join(' / '))}</span>
+        <span class="aw-theme-count">${theme.tokens.length} 项 CSS 变量</span>
+      </div>
+      <div class="aw-theme-prompt"><span class="kw-muted">对 AI 说</span><button type="button" class="aw-prompt-chip" data-copy-prompt="${esc(prompt)}" title="点击复制">${esc(prompt)}</button></div>
+    </header>
+    <nav class="aw-type-tabs" role="tablist" aria-label="变量类型">${tabs}</nav>
+    ${panels || '<p class="kw-muted">该主题暂无可解析的 CSS 变量。</p>'}
+    <details class="aw-tech-details">
+      <summary>技术信息（专业查看）</summary>
+      <p class="kw-muted">直接解析自主题与令牌样式文件，共 ${theme.tokens.length} 项语义变量；平台声明变化后本页自动同步。</p>
+      <div class="aw-table-wrap"><table class="kw-table"><thead><tr><th>变量</th><th>类型</th><th>浅色取值</th><th>深色取值</th></tr></thead><tbody>${techRows || '<tr><td colspan="4" class="kw-muted">未解析到令牌声明</td></tr>'}</tbody></table></div>
+    </details>
   </section>`;
 }
 
