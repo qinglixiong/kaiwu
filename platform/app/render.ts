@@ -720,7 +720,10 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
       close: resolveAppIconName('x', frontendDir),
     },
   };
-  const projectSwitcher = { label: '开物 · 本地', iconId: 'layout-grid', href: '#/workspace.overview' };
+  const brand = ctx.projection.brand;
+  const projectSwitcherLabel = brand.projectSwitcherLabel ?? brand.fullName;
+  const railTitle = brand.railTitle ?? projectSwitcherLabel;
+  const projectSwitcher = { label: projectSwitcherLabel, iconId: brand.markIconId, href: `#/${brand.homeRoute ?? 'workspace.overview'}` };
   const accountMenuItems: ConsoleAccountMenuItem[] = [
     { id: 'workspace', label: '工作空间', href: '#/workspace.overview' },
     { id: 'projects', label: '我的项目', href: '#/projects.list' },
@@ -759,11 +762,11 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
       active: tab.id === initialTabState.activeId,
     }));
     return renderConsoleShell({
-      appTitle: '开物 Kaiwu',
-      documentTitle: 'Kaiwu',
+      appTitle: brand.fullName,
+      documentTitle: brand.internationalName,
       workspaceName,
       projectCount,
-      railTitle: '开物 · 本地',
+      railTitle,
       railSwitcher: projectSwitcher,
       accountName: '本地用户',
       accountSubtitle: 'Local · 仅本机',
@@ -802,11 +805,11 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
       ...(item.danger === undefined ? {} : { danger: item.danger }),
     }));
     return renderTopnavShell({
-      appTitle: '开物 Kaiwu',
-      documentTitle: 'Kaiwu',
+      appTitle: brand.fullName,
+      documentTitle: brand.internationalName,
       workspaceName,
       projectCount,
-      projectTitle: '开物 · 本地',
+      projectTitle: railTitle,
       projectSwitcher,
       accountName: '本地用户',
       accountSubtitle: 'Local · 仅本机',

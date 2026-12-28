@@ -3,14 +3,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { SHELL_SLOT_DEFINITIONS } from '../../public/contracts/shell-slots/src/index.ts';
 
+export interface SlotBinding { breakpoint: string; region: string; presentation: string; order?: number }
 export interface SlotProjection {
   id: string; group: string; label: string; description: string; baseline: boolean;
-  layouts: Array<{ layout: string; title: string; state: string; bindings: Array<{ breakpoint: string; region: string; presentation: string; order?: number }> }>;
+  layouts: Array<{ layout: string; title: string; state: string; bindings: SlotBinding[]; degradedTo?: string; resolvedBindings?: SlotBinding[] }>;
 }
 export interface ShellProjection {
   id: string; title: string; description: string; version: string;
   regions: Array<{ id: string; label: string; role: string; description: string }>;
-  slots: Array<{ slot: string; state: string; bindings: Array<{ breakpoint: string; region: string; presentation: string; order?: number }> }>;
+  slots: Array<{ slot: string; state: string; bindings: SlotBinding[]; degradedTo?: string }>;
   navigation: { presentation?: string; maxDepth?: number | null; localNav?: { state?: string; presentation?: string; maxDepth?: number | null } };
 }
 export interface ComponentProjection {
@@ -23,8 +24,15 @@ export interface ThemeProjection {
 export interface ContractProjection {
   id: string; version: string; kind: string; publicSurface: string[]; dependencies: number;
 }
+export interface BrandProjection {
+  id: string; name: string; internationalName: string; fullName: string; markIconId: string; markDescription?: string;
+  homeRoute?: string; railTitle?: string; projectSwitcherLabel?: string;
+  colors: Array<{ token: string; light?: string; dark?: string }>;
+  typography: Array<{ token: string; value?: string }>;
+  source: string;
+}
 export interface AssetProjection {
-  slots: SlotProjection[]; shells: ShellProjection[]; components: ComponentProjection[]; themes: ThemeProjection[]; contracts: ContractProjection[];
+  brand: BrandProjection; slots: SlotProjection[]; shells: ShellProjection[]; components: ComponentProjection[]; themes: ThemeProjection[]; contracts: ContractProjection[];
 }
 
 interface JsonRecord { [key: string]: unknown }
@@ -74,7 +82,11 @@ function loadShells(frontendDir: string): ShellProjection[] {
     const slotsRaw = isRecord(caps.slots) ? caps.slots : {};
     const slots = Object.entries(slotsRaw).map(([slot, value]) => {
       const record = isRecord(value) ? value : {};
-      return { slot, state: str(record.state, 'unsupported'), bindings: bindingsOf(record.binding) };
+      const degradation = isRecord(record.degradation) ? record.degradation : undefined;
+      return {
+        slot, state: str(record.state, 'unsupported'), bindings: bindingsOf(record.binding),
+        ...(degradation && typeof degradation.target === 'string' ? { degradedTo: degradation.target } : {}),
+      };
     });
     const primary = nav && isRecord(nav.primaryNav) ? nav.primaryNav : undefined;
     const local = primary && isRecord(primary.localNav) ? primary.localNav : undefined;
@@ -162,14 +174,42 @@ function loadContracts(resourcesRoot: string | undefined): ContractProjection[] 
   return list;
 }
 
+function loadBrand(frontendDir: string): BrandProjection {
+  const file = path.join(frontendDir, 'brand/kaiwu.brand.json');
+  const raw = readJson(file) ?? {};
+  const mark = isRecord(raw.mark) ? raw.mark : {};
+  const shell = isRecord(raw.shell) ? raw.shell : {};
+  const themeCss = (() => { try { return fs.readFileSync(path.join(frontendDir, 'themes/cockpit-theme/appearance/theme.css'), 'utf8'); } catch { return ''; } })();
+  const light = cssProps(selectorBlock(themeCss, "[data-theme='cockpit']"));
+  const dark = cssProps(selectorBlock(themeCss, "[data-theme='cockpit-dark']"));
+  const colorTokens = Array.isArray(raw.colorTokens) ? raw.colorTokens.filter((item): item is string => typeof item === 'string') : [];
+  const typographyTokens = Array.isArray(raw.typographyTokens) ? raw.typographyTokens.filter((item): item is string => typeof item === 'string') : [];
+  return {
+    id: str(raw.id, 'kaiwu'), name: str(raw.name, '开物'), internationalName: str(raw.internationalName, 'Kaiwu'), fullName: str(raw.fullName, '开物 Kaiwu'),
+    markIconId: str(mark.iconId, 'layout-grid'), ...(typeof mark.description === 'string' ? { markDescription: mark.description } : {}),
+    ...(typeof shell.homeRoute === 'string' ? { homeRoute: shell.homeRoute } : {}),
+    ...(typeof shell.railTitle === 'string' ? { railTitle: shell.railTitle } : {}),
+    ...(typeof shell.projectSwitcherLabel === 'string' ? { projectSwitcherLabel: shell.projectSwitcherLabel } : {}),
+    colors: colorTokens.map((token) => ({ token, ...(light.has(token) ? { light: light.get(token)! } : {}), ...(dark.has(token) ? { dark: dark.get(token)! } : {}) })),
+    typography: typographyTokens.map((token) => ({ token, ...(light.has(token) ? { value: light.get(token)! } : dark.has(token) ? { value: dark.get(token)! } : {}) })),
+    source: 'platform/frontend/brand/kaiwu.brand.json',
+  };
+}
+
 export function loadAssetProjection(frontendDir: string, resourcesRoot?: string): AssetProjection {
   const shells = loadShells(frontendDir);
   const slots: SlotProjection[] = SHELL_SLOT_DEFINITIONS.map((definition) => ({
     id: definition.id, group: definition.group, label: definition.label, description: definition.description, baseline: definition.baseline,
     layouts: shells.flatMap((shell) => {
       const hit = shell.slots.find((slot) => slot.slot === definition.id);
-      return hit ? [{ layout: shell.id, title: shell.title, state: hit.state, bindings: hit.bindings }] : [];
+      if (!hit) return [];
+      const resolved = hit.degradedTo ? shell.slots.filter((slot) => slot.slot === hit.degradedTo) : [];
+      return [{
+        layout: shell.id, title: shell.title, state: hit.state, bindings: hit.bindings,
+        ...(hit.degradedTo === undefined ? {} : { degradedTo: hit.degradedTo }),
+        ...(resolved.length > 0 ? { resolvedBindings: resolved.flatMap((slot) => slot.bindings) } : {}),
+      }];
     }),
   }));
-  return { slots, shells, components: loadComponents(frontendDir), themes: loadThemes(frontendDir), contracts: loadContracts(resourcesRoot) };
+  return { brand: loadBrand(frontendDir), slots, shells, components: loadComponents(frontendDir), themes: loadThemes(frontendDir), contracts: loadContracts(resourcesRoot) };
 }

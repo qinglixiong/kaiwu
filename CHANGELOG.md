@@ -5,6 +5,7 @@
 ## Unreleased
 
 ### 统一应用与平台资产
+- 资产中心品牌槽位详情升级为品牌声明投影：新增 `platform/frontend/brand/kaiwu.brand.json`（`kaiwu.brand/1`）统一声明品牌名称、标识、外壳标题/切换器文案、入口与品牌色/字体令牌，应用外壳渲染改为读取同一份声明；`brand` 槽位页展示品牌标识、浅/深主题品牌色与字体令牌取值、两套外壳显式降级到 `project-switcher` 后的实际落点；通用槽位页同步显示显式降级目标与解析后的落点。
 - 资产中心升级为“平台声明投影”信息架构：主导航子树按「槽位目录 → 应用外壳 → 页面模板 → 业务区块 → 基础组件 → 主题令牌 → 契约与绑定」组织；槽位目录投影 12 个固定槽位与两套外壳能力状态，外壳详情投影 `capabilities.json` 与 `navigation.json`，组件详情投影 appearance 状态矩阵/尺寸/令牌依赖与 manifest，主题详情投影语义令牌浅深对照，契约详情投影契约 manifest；页面模板与业务区块无独立目录时标待建，不编内容。
 - 新增公开导航契约 `navigation` 0.1.0（`kaiwu.navigation/1`、`kaiwu.navigation-layout/1`）：业务只声明分区 → 分组/页面项（可带 children 形成分支页）导航树与路由目标，路由可声明 `localNav`；平台统一校验、过滤、计算激活路径、导航根、局部导航、面包屑、返回与目标参数匹配，并在渲染前对布局导航能力做预检（超限/不支持明确阻断，不退回页面自绘）。`placement: rail|rail-footer` 退出业务注册。
 - `console` 0.9.0 与 `topnav` 0.2.0 新增 `appearance/navigation.json` 导航承载声明（分别 `side-panel` 与 `menubar`，均支持任意深度与局部导航）：Console 侧栏顶部呈现返回/根标题/面包屑、内容区顶部面包屑；topnav 局部导航以单个根菜单 + 递归面板呈现，窄屏抽屉同步根上下文。统一应用新增 `GET /api/navigation`，`/api/page` 返回导航片段；五个业务模块迁移到 `navigation` 分区树。
