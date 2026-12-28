@@ -19,6 +19,12 @@
 - 一句话：{{title}}，可从独立 checkout 安装、类型检查、构建、测试和启动的独立产品。
 - 不做什么：不依赖 Kaiwu 平台私有源码、workspace 相对路径或根统一启动器；不把尚未确认的 AI 建议当作已批准需求。
 
+## 推演与决策
+
+- 产品方向、功能设计、数据与架构类讨论先推演再决定是否施工：用户与场景 → 价值与取舍 → 体验与交互状态 → 数据与业务规则 → 实施方案与依赖 → 风险、成本与回退。没有要求写代码，不等于可以浅答。
+- 技术选型、现状调查与架构裁决由 AI 完成并给默认推荐与退出成本，不把框架、数据库、架构选项丢回用户。
+- 只有业务取舍、成本或风险边界、不可逆与对外可见变更才请用户决定；一次一问，附推荐方案与影响。
+
 ## 常用命令
 
 | 用途 | 命令 | 说明 |
@@ -30,7 +36,7 @@
 | 测试 | `npm test` | 契约与 HTTP 测试 |
 | 启动 | `npm start` | 独立 HTTP 服务 |
 
-首次安装运行 `npm install` 并提交生成的 `package-lock.json`；之后使用 `npm ci`。项目内第一方手写源码统一 TypeScript + ESM；Node 原生 type stripping 不等于类型检查，每次交付必须运行 tsc。
+首次安装运行 `npm install` 并提交生成的 `package-lock.json`；之后使用 `npm ci`。项目内第一方手写源码统一 TypeScript + ESM；Node 原生 type stripping 不等于类型检查，改到类型签名、公开接口或契约时运行 `npm run typecheck`。
 
 ## 模块边界
 
@@ -41,5 +47,6 @@
 
 ## 验证与交付
 
-- 交付前运行 `npm install`、`npm run typecheck`、`npm run build`、`npm test`、`npm run check`。
-- 报告实际命令、退出码、未测范围、风险与回滚；同步更新 `project-context.json` 的验收与证据。
+- 命令按改动风险面选择，不设「交付前必须跑全部」的门禁：改行为跑受影响的最小 `npm test`；改类型、接口或契约跑 `npm run typecheck` 或 `npm run check`；可运行性变化在干净环境 `npm start` 冒烟；只改文案、样式、注释时不必跑命令。
+- 首次接入（生成骨架后的第一次交付）一次性跑通 `npm install` → `npm run typecheck` → `npm run build` → `npm test` → `npm run check`，作为脚手架可用性基线；之后按需调用，不再逐次重跑。
+- 报告实际执行过的命令与退出码、未测范围、风险与回滚；同步更新 `project-context.json` 的验收与证据；未运行的测试不得报告通过。
