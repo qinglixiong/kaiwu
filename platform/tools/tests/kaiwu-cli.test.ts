@@ -51,8 +51,20 @@ test('CLI core：从独立模板新建项目并通过 check/test/contract/capabi
   }
 });
 
-test('CLI core：能力目录可枚举，契约缺失会判红', () => {
+test('CLI core：capability 接受相对项目路径（按当前工作目录解析）', () => {
   const core = createKaiwuCore({ repoRoot: REPO_ROOT });
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-cli-relpath-'));
+  try {
+    const created = core.createProject({ id: 'rel-demo', title: 'Rel 演示', root: tmp });
+    const relative = path.relative(process.cwd(), created.dir);
+    const report = core.capabilityStatus(relative);
+    assert.equal(report.dir, created.dir, '相对路径必须解析到真实项目目录，而不是仓库根下的同名路径');
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('CLI core：能力目录可枚举，契约缺失会判红', () => {  const core = createKaiwuCore({ repoRoot: REPO_ROOT });
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-cli-contract-'));
   try {
     fs.mkdirSync(path.join(tmp, 'contracts'), { recursive: true });
