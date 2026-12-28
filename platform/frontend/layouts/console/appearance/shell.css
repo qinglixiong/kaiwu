@@ -556,3 +556,48 @@
 .kw-btn.kw-nav-row[data-depth='3'] { padding-inline-start: calc(var(--kw-c-nav-inset) + var(--kw-c-nav-indent) * 3); }
 .kw-btn.kw-nav-row[data-depth='4'] { padding-inline-start: calc(var(--kw-c-nav-inset) + var(--kw-c-nav-indent) * 4); }
 .kw-btn.kw-nav-row[data-depth='5'] { padding-inline-start: calc(var(--kw-c-nav-inset) + var(--kw-c-nav-indent) * 5); }
+
+/* ---------- 壳层交互补全：仅用驾驶舱语义与令牌，不新增视觉语言 ---------- */
+/* 桌面左栏不展示关闭键；只有迁入抽屉时出现 */
+.kw-rail:not(.is-drawer) .kw-rail-close { display: none; }
+.kw-rail-head { position: relative; }
+.kw-account-bar { position: relative; }
+.kw-top-action-slot { display: inline-flex; flex: none; }
+.kw-top-action-slot[hidden] { display: none; }
+.kw-top-more[hidden] { display: none; }
+.kw-top-more-menu[hidden] { display: none; }
+.kw-tab-close-all[hidden] { display: none; }
+.kw-btn.is-ghost.is-active { background: var(--kw-s-color-bg-selected); color: var(--kw-s-color-label-primary); }
+.kw-status-label { color: var(--kw-s-color-label-secondary); }
+.kw-status-item svg { flex: none; align-self: center; color: var(--kw-s-color-label-tertiary); }
+.kw-status-item[data-level='warning'] svg,
+.kw-status-item[data-level='critical'] svg { color: var(--kw-s-color-state-danger); }
+.kw-view-toggle-item:hover:not(.is-active) { background: var(--kw-s-color-bg-hover); color: var(--kw-s-color-label-primary); }
+.kw-view-toggle-item:focus-visible { outline: none; box-shadow: var(--kw-s-color-focus-ring); }
+.kw-menu-item {
+  display: flex; align-items: center; width: 100%;
+  min-height: var(--kw-s-size-control-md); padding: 0 var(--kw-s-space-inline);
+  border: 0; border-radius: var(--kw-s-radius-control);
+  background: transparent; color: var(--kw-s-color-label-primary);
+  font: inherit; font-size: var(--kw-s-font-label); text-align: start; text-decoration: none; cursor: pointer;
+}
+.kw-menu-item:hover { background: var(--kw-s-color-bg-hover); }
+.kw-menu-item:focus-visible { outline: none; box-shadow: var(--kw-s-color-focus-ring); }
+.kw-menu-item.is-active { background: var(--kw-s-color-bg-selected); font-weight: var(--kw-s-weight-emphasis); }
+.kw-menu-item.is-danger { color: var(--kw-s-color-state-danger); }
+.kw-rail-switcher-menu { top: calc(100% + var(--kw-c-shell-floating-gap)); left: var(--kw-s-space-inline); right: var(--kw-s-space-inline); }
+.kw-account-menu {
+  position: absolute; left: var(--kw-s-space-inline); right: var(--kw-s-space-inline); top: auto;
+  bottom: calc(100% + var(--kw-c-shell-floating-gap));
+  z-index: var(--kw-s-z-overlay); display: flex; flex-direction: column; gap: var(--kw-s-space-hairline);
+  padding: var(--kw-s-space-inline);
+}
+@media (max-width: 768px) {
+  .kw-rail-space { display: none; }
+  .kw-toolbar-label { display: none; }
+}
+/* 右浮层隐藏态：作者 display:flex 会盖过 [hidden] 的 UA 规则，契约里显式收口 */
+.kw-right[hidden] { display: none; }
+/* 左栏滚动区撑满后，系统「管理」区才能真正沉底 */
+.kw-nav { min-height: 100%; box-sizing: border-box; }
+a.kw-nav-row { text-decoration: none; }

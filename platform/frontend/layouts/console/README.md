@@ -1,6 +1,6 @@
 # console
 
-> 消费侧桶 `frontend` · 种类 `layouts` · 版本 `0.4.0` · 来源 `platform/frontend/layouts/console`
+> 消费侧桶 `frontend` · 种类 `layouts` · 版本 `0.5.0` · 来源 `platform/frontend/layouts/console`
 
 ## 职责
 
@@ -18,8 +18,8 @@ Kaiwu 唯一统一应用的全局五区 Shell 契约（`rail`/`topbar`/`tabstrip
 - Right Overlay Host（SHELL-06）：`openOverlay / pushOverlay / topOverlay / closeOverlay / clearOverlays / overlayWidthFor / OVERLAY_POLICIES`
 - Bottom 状态聚合（SHELL-05）：`deriveBottomStatus / maxLevel`
 - 外观与预览：`appearance/shell.css`、`appearance/appearance.json`、`appearance/capabilities.json`、`preview/index.html`
-- HTML 装配器（0.4.0）：`renderConsoleShell(model, icon)`、`renderConsoleNav`、`renderConsoleNavSections`、`renderConsoleNavButton`、`renderConsoleTabs`、`renderConsoleStatuses`；输出标准五区结构与槽位，图标由调用方注入，应用不再手拼壳标记。导航模型支持 `navSections` 分区、带 `children` 的分组折叠子菜单、`state: planned/disabled`、`badge`/`subtitle`；账号栏输出整行 `.kw-account-trigger` 按钮（首字头像 + 名称 + 右箭头）
-- 装配示例：`examples/cockpit-shell.html`（静态参考示例，浏览器直接打开）
+- HTML 装配器（0.5.0）：`renderConsoleShell(model, icon)`、`renderConsoleNav`、`renderConsoleNavSections`、`renderConsoleNavButton`、`renderConsoleTabs`、`renderConsoleStatuses`、`renderConsoleTopActions`、`renderConsoleToolbar`、`renderConsoleViewToggle`、`consoleShellRuntimeScript()`；输出驾驶舱完整结构：左栏通高（`kw-rail-space + aside#rail`）与右内容列（`kw-main-col` 内依次 `kw-topbar-band`、`kw-tabs`、`kw-center`、`kw-bottom-wrap`），以及移动抽屉、右浮层、账号/项目切换菜单、顶栏动作带（`#top-more` 溢出）、悬浮工具条、视图切换、保存胶囊。导航叶项默认输出 `<a href="#/route">`（planned/disabled 为 `aria-disabled` span），分组为 button + `.kw-nav-group/.kw-nav-children/.kw-nav-chevron`。壳交互运行时由 `renderConsoleShell` 自动内联，页面只通过 `kw:tabs-close`/`kw:tabs-close-all`/`kw:overlay-close` 事件协作
+- 装配示例：`examples/cockpit-shell.html`（由装配器生成、内置壳运行时，浏览器直接打开即可交互）
 
 ## 装配契约（优先调用 renderConsoleShell；静态页参照 examples/cockpit-shell.html，不要自己拼）
 
@@ -27,12 +27,13 @@ Kaiwu 唯一统一应用的全局五区 Shell 契约（`rail`/`topbar`/`tabstrip
 2. **行容器**：所有横排都挂 `.kw-row`（行高 / 内边距 / 间距的唯一来源），语义类 `.kw-topbar` / `.kw-tabbar` / `.kw-rail-head` / `.kw-account-bar` 只覆盖差异。**不写 height/padding/gap**。
 3. **面板**：`.kw-panel` = 面板底 + 发丝边 + 12 圆角 + 阴影一档；`.kw-card` = 抬升档。不要再写 box-shadow 或 border。
 4. **按钮**：`.kw-btn` + 变体 `is-primary` / `is-secondary` / `is-ghost` / `is-danger` / `is-link` + 档位 `is-sm` / `is-md` / `is-lg` + `is-icon-only`。按钮内图标尺寸由 `.kw-btn svg` 统一收口，禁止给 svg 单独写宽高。
-5. **结构骨架**：`.kw-shell > .kw-topbar-band(.kw-panel) + .kw-body > .kw-rail-space + .kw-rail + .kw-main-col > .kw-tabs + .kw-center`。
-   - `.kw-rail` 默认是**收起浮层**（`translateX(-110%)`），常驻展开必须写 `data-collapsed="false"`。
-   - `.kw-rail-space` 宽度取 `--kw-c-shell-frame-rail-width`（运行时写回，默认 0）；静态页直接给它 `width:var(--kw-c-rail-width)`。
+5. **结构骨架**：`.kw-shell > .kw-body > (.kw-rail-space + aside#rail) + .kw-main-col > (.kw-topbar-band(.kw-panel) + .kw-tabs + .kw-center + .kw-bottom-wrap)`，末尾 `.kw-drawer` 与 `#overlay.kw-right`。
+   - 左栏通高在最左；顶栏/标签/内容/底栏同属右内容列，不再有通栏顶栏。
+   - `.kw-rail-space` 宽度取 `--kw-c-shell-frame-rail-width`；桌面展开必须 `data-collapsed="false"`，移动端 `#rail` 由运行时迁入 `#nav-drawer-panel` 并加 `is-drawer`。
    - `.kw-rail` 宽 = `--kw-c-rail-flyout-width`；展开态由占位条过渡，不要手写 width。
-6. **导航项**：`.kw-btn.is-ghost.is-md.kw-nav-row`，内部 `<span class="label">图标 + .kw-nav-label</span>`，可选 `.kw-nav-badge`/`.kw-nav-subtitle`；选中加 `is-active`，禁用加 `is-disabled`，规划中加 `is-planned`。悬停/焦点反馈由 `.kw-btn.is-ghost` 统一提供，不在导航行另写背景色。分组用 `.kw-nav-group` + `.kw-nav-children.is-open` + `.kw-nav-chevron.is-closed`，通过 `data-group`/`aria-expanded` 驱动折叠。
-7. **标签**：`.kw-tab > .kw-tab-main(含 .kw-tab-name) + .kw-tab-close`；关闭键默认透明，悬停/选中浮现（触屏常显）。
+6. **导航项**：可跳转叶项用 `<a class="kw-btn is-ghost is-md kw-nav-row" href="#/route" data-route>`，阻断态用 span + `aria-disabled`；内部 `<span class="label">图标 + .kw-nav-label</span>`，可选 `.kw-nav-badge`/`.kw-nav-subtitle`；选中加 `is-active`，悬停/焦点反馈由 `.kw-btn.is-ghost` 统一提供。分组用 `.kw-nav-group` + `.kw-nav-children.is-open` + `.kw-nav-chevron.is-closed`，由 `data-group`/`aria-expanded` 驱动折叠。
+7. **标签**：`.kw-tab > .kw-tab-main(含 .kw-tab-name) + .kw-tab-close`；关闭键默认透明，悬停/选中浮现（触屏常显）；固定标签不带关闭键，单标签时关闭全部隐藏。
+8. **按钮与动作**：顶栏动作带 `.kw-top-action-slot`（`data-keep` 固定项、收起时溢出到 `#top-more` 菜单）、主按钮 `.kw-btn` 的 hover/active/focus-visible/disabled/loading 全由 `base-primitives/button.css` 与 shell 令牌提供。
 
 ## 契约要点
 
@@ -44,12 +45,13 @@ Kaiwu 唯一统一应用的全局五区 Shell 契约（`rail`/`topbar`/`tabstrip
 - 标签身份 = `(contextKey, viewId)`；脏标签关闭默认阻断，需显式 `force`；固定标签不被“关闭其他/关闭右侧”移除。
 - Bottom 每项都给出 `level + iconId + label + detail`，不允许只靠颜色；Runtime 连接与同步状态分别表达，离线/过期标记 `stale`。
 
-## 当前边界（未验证项）
+## 当前边界
 
-- 本包是 Shell 的**契约、状态内核与标准 HTML 装配器**；`preview/index.html` 是最小可运行参考页（静态示例数据），不是生产应用入口。
+- 本包是 Shell 的**契约、状态内核、标准 HTML 装配器与壳交互运行时**；`preview/index.html` 与 `examples/cockpit-shell.html` 是可运行参考页，不是生产应用入口。
 - Rail 收起宽当前为 0（整栏隐藏）；是否改为 64–72px 图标条属破坏性契约变更，待 ADR 裁决（见 SHELL-00 台账 G-06）。
 - 控件档位已统一为 24/24/28/32（xs/sm/md/lg），导航与账号栏使用 `is-md`（28px）；`notifications` 能力仍为 `unsupported`（G-08）。
-- 已有真实浏览器交互与计算样式断言（hover 背景、字号/行高、账号栏宽度），但像素级图像 diff 基线与性能预算尚未纳入默认门禁，不得宣称 stable 或性能合规。
+- 视觉与交互对照以真实浏览器计算样式与截图核对（`npm run evidence:app`）；不设图像 diff 门禁。
+- 顶栏/工具栏/视图切换等槽位由 `ConsoleShellModel` 提供，未传时对应槽位为空；应用项目切换菜单当前由 `railSwitcher` 渲染，真正的跨项目切换数据由宿主传入。
 
 ## 退出方式
 
@@ -64,5 +66,6 @@ Kaiwu 唯一统一应用的全局五区 Shell 契约（`rail`/`topbar`/`tabstrip
 - archive/legacy-platform/design-system/A10_design_system/shells/console/src/shell.mjs
 - archive/legacy-platform/design-system/A10_design_system/shells/console/appearance.json
 - archive/legacy-platform/design-system/A10_design_system/shells/console/capabilities.json
+- 0.5.0 新增：驾驶舱布局机制完整复刻——左栏通高 + 右内容列五区结构、移动抽屉/右浮层/账号与项目切换菜单/顶栏动作溢出/悬浮工具条/视图切换/保存胶囊、锚点导航语义、壳交互运行时 `src/runtime.ts` 自动内联（分组折叠、标签关闭、菜单、折叠预览、抽屉、浮层拖拽与 Esc 分层）；应用只保留业务层脚本并通过事件协作。
 - 0.4.0 新增：`src/assembly.ts` 标准五区 HTML 装配器与 `tests/assembly.test.ts`（统一应用改为调用该装配器，不再手写壳标记；图标统一注入 svg-icons 渲染）
 - 0.2.0 新增：`src/navigation.ts`、`src/tabs.ts`、`src/overlay.ts`、`src/status.ts`、`preview/index.html`（SHELL-01~09 契约施工，非历史归档来源）

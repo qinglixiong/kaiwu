@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>驾驶舱外壳 · 可运行装配示例</title>
-<!-- 装配顺序即下方顺序：令牌 → 主题 → 原语 → 图标 → 壳体。少一层都会缺变量。 -->
+<meta name="application-name" content="开物 Kaiwu">
+<title>驾驶舱外壳 · 可运行装配示例 · 表格视图</title>
 <link rel="stylesheet" href="../../../tokens/cockpit-tokens/appearance/tokens.css">
 <link rel="stylesheet" href="../../../tokens/cockpit-tokens/appearance/base.css">
 <link rel="stylesheet" href="../../../tokens/cockpit-tokens/appearance/texture.css">
@@ -15,112 +15,405 @@
 <link rel="stylesheet" href="../../../primitives/base-primitives/appearance/row.css">
 <link rel="stylesheet" href="../../../icons/svg-icons/appearance/icon.css">
 <link rel="stylesheet" href="../appearance/shell.css">
+<!-- 装配契约：左栏通高（rail-space + rail），顶栏/标签/内容/底栏同属 .kw-main-col；五区、右浮层槽位与壳交互运行时均由 renderConsoleShell 自动输出。 -->
 <style>
-  html, body { height: 100%; margin: 0; }
-  body { background: var(--kw-s-color-surface-canvas); font-family: var(--kw-s-font-family-text); color: var(--kw-s-color-label-primary); }
-  .demo-stack { display: flex; flex-direction: column; gap: var(--kw-s-space-field); }
-  .demo-title { font-size: var(--kw-s-font-heading-2); font-weight: var(--kw-s-weight-heading); }
-  .demo-table { width: 100%; border-collapse: collapse; font-size: var(--kw-s-font-body); }
-  .demo-table thead tr { color: var(--kw-s-color-label-secondary); text-align: left; }
-  .demo-table th { padding: var(--kw-s-space-field) var(--kw-s-space-card); font-weight: var(--kw-s-weight-heading); }
-</style>
+html, body { height: 100%; margin: 0; }
+body { background: var(--kw-s-color-surface-canvas); font-family: var(--kw-s-font-family-text); color: var(--kw-s-color-label-primary); }
+.demo-stack { display: flex; flex-direction: column; gap: var(--kw-s-space-field); }
+.demo-title { font-size: var(--kw-s-font-heading-2); font-weight: var(--kw-s-weight-heading); }
+.demo-table { width: 100%; border-collapse: collapse; font-size: var(--kw-s-font-body); }
+.demo-table thead tr { color: var(--kw-s-color-label-secondary); text-align: left; }
+.demo-table th { padding: var(--kw-s-space-field) var(--kw-s-space-card); font-weight: var(--kw-s-weight-heading); }</style>
 </head>
 <body>
-<!--
-  装配契约（改结构前先读）：
-  1. .kw-row 是所有行容器的唯一几何来源（行高/内边距/间距），语义类（kw-topbar / kw-tabbar / kw-rail-head）只覆盖差异。
-  2. .kw-panel = 面板底 + 发丝边 + 12 圆角 + 阴影一档；.kw-card = 抬升档。
-  3. .kw-btn + 变体 is-primary / is-secondary / is-ghost / is-icon-only / is-sm / is-md / is-lg。
-  4. .kw-body 是定位上下文：.kw-rail-space 占位，.kw-rail 绝对定位浮在其上，宽度由 --kw-c-rail-width 决定。
--->
-<div class="kw-shell">
-  <div class="kw-topbar-band kw-panel">
-    <div class="kw-row kw-topbar">
-      <div class="kw-topbar-window-controls"></div>
-      <div class="kw-topbar-lead" style="width:var(--kw-c-rail-width);justify-content:flex-end">
-        <button type="button" class="kw-btn is-md is-ghost is-icon-only kw-topbar-toggle" aria-label="收起侧栏"><svg class="kw-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M9 3v18" /></svg></button>
-      </div>
-      <div class="kw-top-center">
-        <span class="kw-status">
-          <span class="kw-status-item">在线 <span class="kw-status-value">3</span></span>
-          <span class="kw-status-sep"></span>
-          <span class="kw-status-item">告警 <span class="kw-status-value">0</span></span>
-        </span>
-      </div>
-      <div class="kw-topbar-actions">
-        <button type="button" class="kw-btn is-md is-ghost is-icon-only" aria-label="搜索"><svg class="kw-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></svg></button>
-        <button type="button" class="kw-btn is-md is-ghost is-icon-only" aria-label="设置"><svg class="kw-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /><circle cx="12" cy="12" r="3" /></svg></button>
-        <span class="kw-account-avatar is-initial" title="李">李</span>
-      </div>
-    </div>
-  </div>
-
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true" data-kaiwu-sprite><symbol id="icon-layout-grid" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1" /><rect width="7" height="7" x="14" y="3" rx="1" /><rect width="7" height="7" x="14" y="14" rx="1" /><rect width="7" height="7" x="3" y="14" rx="1" /></symbol><symbol id="icon-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol><symbol id="icon-panel-left" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M9 3v18" /></symbol><symbol id="icon-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></symbol><symbol id="icon-house" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></symbol><symbol id="icon-table" viewBox="0 0 24 24"><path d="M12 3v18" /><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M3 9h18" /><path d="M3 15h18" /></symbol><symbol id="icon-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><path d="M16 3.128a4 4 0 0 1 0 7.744" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><circle cx="9" cy="7" r="4" /></symbol><symbol id="icon-file-text" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M10 9H8" /><path d="M16 13H8" /><path d="M16 17H8" /></symbol><symbol id="icon-chart-column" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16" /><path d="M18 17V9" /><path d="M13 17V5" /><path d="M8 17v-3" /></symbol><symbol id="icon-settings" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /><circle cx="12" cy="12" r="3" /></symbol><symbol id="icon-circle-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5" /><path d="M12 17h.01" /></symbol><symbol id="icon-layers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" /><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" /><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" /></symbol><symbol id="icon-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" /></symbol><symbol id="icon-package" viewBox="0 0 24 24"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z" /><path d="M12 22V12" /><polyline points="3.29 7 12 12 20.71 7" /><path d="m7.5 4.27 9 5.15" /></symbol><symbol id="icon-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /></symbol><symbol id="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" /></symbol><symbol id="icon-ellipsis" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /><circle cx="5" cy="12" r="1" /></symbol><symbol id="icon-trash-2" viewBox="0 0 24 24"><path d="M10 11v6" /><path d="M14 11v6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></symbol><symbol id="icon-plus" viewBox="0 0 24 24"><path d="M5 12h14" /><path d="M12 5v14" /></symbol><symbol id="icon-download" viewBox="0 0 24 24"><path d="M12 15V3" /><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5" /></symbol><symbol id="icon-filter" viewBox="0 0 24 24"><path d="M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z" /></symbol><symbol id="icon-image" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /></symbol><symbol id="icon-refresh-cw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /><path d="M8 16H3v5" /></symbol><symbol id="icon-save" viewBox="0 0 24 24"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" /><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7" /><path d="M7 3v4a1 1 0 0 0 1 1h7" /></symbol></svg>
+<a class="kw-sr-only" href="#main-content">跳到主内容</a>
+<div class="kw-shell" id="shell">
   <div class="kw-body">
-    <div class="kw-rail-space" style="width:var(--kw-c-rail-width)" data-note="展开态宽度由运行时写回；静态示例直接给同值"></div>
-    <aside class="kw-rail kw-panel" data-collapsed="false" aria-label="主导航">
-      <div class="kw-rail-head kw-row">
-        <span class="kw-project-mark"><svg class="kw-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" /><path d="m3.3 7 8.7 5 8.7-5" /><path d="M12 22V12" /></svg></span>
-        <span class="kw-rail-title">开物 · 生产</span>
-        <button type="button" class="kw-btn is-sm is-ghost is-icon-only kw-rail-close" aria-label="隐藏侧栏"><svg class="kw-icon" data-size="sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M9 3v18" /><path d="m16 15-3-3 3-3" /></svg></button>
-      </div>
+    <div class="kw-rail-space" id="rail-space" aria-hidden="true" style="width:var(--kw-c-rail-width)"></div>
+    <aside class="kw-rail kw-panel" id="rail" data-collapsed="false" data-workspace="示例工作区" data-projects="3" aria-label="主导航">
+      <div class="kw-rail-head kw-row"><button type="button" class="kw-btn is-ghost is-md kw-project-switch" aria-label="开物 · 生产" aria-haspopup="menu" aria-expanded="false" id="rail-switcher-btn"><span class="kw-project-mark" aria-hidden="true"><svg class="kw-icon" data-size="sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-layout-grid"></use></svg></span><span class="kw-nav-label">开物 · 生产</span><svg class="kw-icon kw-project-chevron" data-size="xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-chevron-down"></use></svg></button><div class="kw-top-more-menu kw-panel kw-rail-switcher-menu" id="rail-switcher-menu" role="menu" hidden><a class="kw-menu-item is-active" role="menuitemradio" aria-checked="true" href="#">开物 · 生产</a><a class="kw-menu-item" role="menuitemradio" aria-checked="false" href="#">开物 · 研发</a></div><button type="button" class="kw-btn is-sm is-ghost is-icon-only kw-rail-close" id="rail-close" aria-label="隐藏侧栏" title="隐藏侧栏"><svg class="kw-icon" data-size="sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-x"></use></svg></button></div>
       <div class="kw-rail-scroll">
-        <nav class="kw-nav">
-        <div class="kw-nav-section"><div class="kw-nav-section-label">分区：业务</div>
-          <button type="button" class="kw-btn kw-nav-row is-md is-active"><span class="label"><svg class="kw-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h18" /><path d="M9 3v18" /><rect x="3" y="3" width="18" height="18" rx="2" /></svg><span class="kw-nav-label">表格视图</span></span></button>
-          <button type="button" class="kw-btn kw-nav-row is-md"><span class="label"><svg class="kw-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><path d="M16 3.128a4 4 0 0 1 0 7.744" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><circle cx="9" cy="7" r="4" /></svg><span class="kw-nav-label">客户管理</span></span><span class="kw-nav-badge">12</span></button>
-          <button type="button" class="kw-btn kw-nav-row is-md"><span class="label"><svg class="kw-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 16H8" /><path d="M14 8H8" /><path d="M16 12H8" /><path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z" /></svg><span class="kw-nav-label">订单</span></span></button>
-        </div>
-        <div class="kw-nav-section"><div class="kw-nav-section-label">分区：洞察</div>
-          <button type="button" class="kw-btn kw-nav-row is-md"><span class="label"><svg class="kw-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1" /><rect width="7" height="5" x="14" y="3" rx="1" /><rect width="7" height="9" x="14" y="12" rx="1" /><rect width="7" height="5" x="3" y="16" rx="1" /></svg><span class="kw-nav-label">数据看板</span></span></button>
-          <button type="button" class="kw-btn kw-nav-row is-md"><span class="label"><svg class="kw-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M8 18v-1" /><path d="M12 18v-6" /><path d="M16 18v-3" /></svg><span class="kw-nav-label">报表</span></span><span class="kw-nav-badge">3</span></button>
-        </div>
-        <div class="kw-nav-section is-system"><div class="kw-nav-section-label">管理</div>
-          <button type="button" class="kw-btn kw-nav-row is-md"><span class="label"><svg class="kw-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /><circle cx="12" cy="12" r="3" /></svg><span class="kw-nav-label">系统设置</span></span></button>
-          <button type="button" class="kw-btn kw-nav-row is-md"><span class="label"><svg class="kw-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.305 19.53.923-.382" /><path d="m15.228 16.852-.923-.383" /><path d="m16.852 15.228-.383-.923" /><path d="m16.852 20.772-.383.924" /><path d="m19.148 15.228.383-.923" /><path d="m19.53 21.696-.382-.924" /><path d="M2 21a8 8 0 0 1 10.434-7.62" /><path d="m20.772 16.852.924-.383" /><path d="m20.772 19.148.924.383" /><circle cx="10" cy="8" r="5" /><circle cx="18" cy="18" r="3" /></svg><span class="kw-nav-label">成员</span></span></button>
-        </div>
+        <nav class="kw-nav" id="nav-main" aria-label="主导航">
+          <div class="kw-nav-section" data-section="biz"><div class="kw-nav-section-label">业务</div><a class="kw-btn is-ghost is-md kw-nav-row is-active" href="#/table" data-nav="nav.table" data-route="table" data-depth="0" aria-current="page" title="表格视图"><span class="label"><svg class="kw-icon" data-size="sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-table"></use></svg><span class="kw-nav-label">表格视图</span></span></a><a class="kw-btn is-ghost is-md kw-nav-row" href="#/customers" data-nav="nav.customer" data-route="customers" data-depth="0" title="客户管理"><span class="label"><svg class="kw-icon" data-size="sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-users"></use></svg><span class="kw-nav-label">客户管理</span><span class="kw-nav-badge" aria-label="12">12</span></span></a><a class="kw-btn is-ghost is-md kw-nav-row" href="#/orders" data-nav="nav.order" data-route="orders" data-depth="0" title="订单"><span class="label"><svg class="kw-icon" data-size="sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-file-text"></use></svg><span class="kw-nav-label">订单</span></span></a></div><div class="kw-nav-section" data-section="insight"><div class="kw-nav-section-label">洞察</div><a class="kw-btn is-ghost is-md kw-nav-row" href="#/dashboard" data-nav="nav.board" data-route="dashboard" data-depth="0" title="数据看板"><span class="label"><svg class="kw-icon" data-size="sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-chart-column"></use></svg><span class="kw-nav-label">数据看板</span></span></a><a class="kw-btn is-ghost is-md kw-nav-row" href="#/reports" data-nav="nav.report" data-route="reports" data-depth="0" title="报表"><span class="label"><svg class="kw-icon" data-size="sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-file-text"></use></svg><span class="kw-nav-label">报表</span><span class="kw-nav-badge" aria-label="3">3</span></span></a><div class="kw-nav-group"><button type="button" class="kw-btn is-ghost is-md kw-nav-row is-group" data-group="nav.assets" data-depth="0" aria-expanded="false" title="资产中心"><span class="label"><svg class="kw-icon" data-size="sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-layers"></use></svg><span class="kw-nav-label">资产中心</span></span><svg class="kw-icon kw-nav-chevron is-closed" data-size="xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-chevron-down"></use></svg></button><div class="kw-nav-children"><div class="kw-nav-children-inner"><a class="kw-btn is-ghost is-md kw-nav-row has-subtitle" href="#/components" data-nav="nav.components" data-route="components" data-depth="1" title="组件中心 — 设计资产里的界面零件"><span class="label"><svg class="kw-icon" data-size="sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-package"></use></svg><span class="kw-nav-copy"><span class="kw-nav-title-line"><span class="kw-nav-label">组件中心</span></span><span class="kw-nav-subtitle">设计资产里的界面零件</span></span></span></a><span class="kw-btn is-ghost is-md kw-nav-row is-planned" data-nav="nav.locked" data-route="locked" data-depth="1" aria-disabled="true" title="镜像仓库"><span class="label"><svg class="kw-icon" data-size="sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-save"></use></svg><span class="kw-nav-label">镜像仓库</span></span></span></div></div></div></div><div class="kw-nav-section is-system" data-section="system"><div class="kw-nav-section-label">管理</div><a class="kw-btn is-ghost is-md kw-nav-row" href="#/settings" data-nav="nav.settings" data-route="settings" data-depth="0" title="系统设置"><span class="label"><svg class="kw-icon" data-size="sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-settings"></use></svg><span class="kw-nav-label">系统设置</span></span></a><a class="kw-btn is-ghost is-md kw-nav-row" href="#/help" data-nav="nav.help" data-route="help" data-depth="0" title="帮助与反馈"><span class="label"><svg class="kw-icon" data-size="sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-circle-help"></use></svg><span class="kw-nav-label">帮助与反馈</span></span></a></div>
         </nav>
       </div>
-      <div class="kw-rail-foot">
-        <div class="kw-account-bar kw-row">
-          <button type="button" class="kw-btn is-md is-ghost"><svg class="kw-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5" /><path d="M12 17h.01" /></svg><span class="kw-nav-label">帮助与反馈</span></button>
-        </div>
-      </div>
+      <div class="kw-rail-foot kw-account-bar" id="nav-footer"><button type="button" class="kw-btn is-ghost is-md kw-account-trigger" id="account-trigger" aria-label="本地用户：李" title="管理员" aria-haspopup="menu" aria-expanded="false"><span class="kw-account-avatar is-initial" aria-hidden="true">李</span><span class="kw-nav-label">李</span><svg class="kw-icon kw-account-chevron" data-size="xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-chevron-down"></use></svg></button><div class="kw-top-more-menu kw-panel kw-account-menu" id="account-menu" role="menu" hidden><a class="kw-menu-item" role="menuitem" href="#">设置</a><a class="kw-menu-item is-danger" role="menuitem" href="#">退出登录</a></div></div>
     </aside>
+    <div class="kw-drawer" id="nav-drawer" data-open="false" aria-hidden="true">
+      <div class="kw-drawer-backdrop" role="presentation" id="nav-drawer-backdrop"></div>
+      <div class="kw-drawer-panel kw-panel" id="nav-drawer-panel"></div>
+    </div>
 
     <div class="kw-main-col">
+      <div class="kw-topbar-band kw-panel">
+        <div class="kw-row kw-topbar" role="banner">
+          <div class="kw-topbar-lead" id="topbar-lead">
+            <div class="kw-topbar-window-controls" aria-hidden="true"></div>
+            <button type="button" class="kw-btn is-md is-ghost is-icon-only kw-topbar-toggle" id="rail-toggle" aria-label="收起侧栏" title="收起侧栏" aria-expanded="true" aria-controls="rail"><svg class="kw-icon" data-size="md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-panel-left"></use></svg></button>
+          </div>
+          <div class="kw-top-center" id="top-actions"><span class="kw-top-action-slot"><button type="button" class="kw-btn is-ghost is-sm" data-top-action="refresh" data-action-id="refresh" title="刷新" aria-label="刷新"><svg class="kw-icon" data-size="sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-refresh-cw"></use></svg><span class="label kw-toolbar-label">刷新</span></button></span><span class="kw-top-action-slot"><button type="button" class="kw-btn is-ghost is-sm" data-top-action="export" data-action-id="export" title="导出" aria-label="导出"><svg class="kw-icon" data-size="sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-download"></use></svg><span class="label kw-toolbar-label">导出</span></button></span><span class="kw-top-action-slot" data-keep="true"><button type="button" class="kw-btn is-ghost is-sm" data-top-action="theme" data-action-id="theme" data-keep="true" title="深色" aria-label="深色"><svg class="kw-icon" data-size="sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-moon"></use></svg><span class="label kw-toolbar-label">深色</span></button></span><span class="kw-top-more" id="top-more" hidden><button type="button" class="kw-btn is-ghost is-sm is-icon-only" id="top-more-btn" title="更多页面动作" aria-label="更多页面动作" aria-haspopup="menu" aria-expanded="false"><svg class="kw-icon" data-size="sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-ellipsis"></use></svg></button><div class="kw-top-more-menu kw-panel" id="top-more-menu" role="menu" hidden></div></span></div>
+          <div class="kw-topbar-actions"><span class="kw-save-chip">已保存</span></div>
+        </div>
+      </div>
       <div class="kw-tabs kw-panel">
         <div class="kw-tabbar kw-row">
-          <div class="kw-tabstrip">
-            <div class="kw-tab is-active" role="tab" aria-selected="true"><a class="kw-tab-main" href="#"><span class="kw-tab-name">表格视图</span></a><button type="button" class="kw-btn kw-tab-close" aria-label="关闭 表格视图"><svg class="kw-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg></button></div>
-            <div class="kw-tab" role="tab" aria-selected="false"><a class="kw-tab-main" href="#"><span class="kw-tab-name">客户管理</span></a><button type="button" class="kw-btn kw-tab-close" aria-label="关闭 客户管理"><svg class="kw-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg></button></div>
-          </div>
-          <button type="button" class="kw-btn is-sm is-ghost is-icon-only kw-tab-close-all" aria-label="关闭全部标签"><svg class="kw-icon" data-size="sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg></button>
+          <nav class="kw-tabstrip" id="tabs" aria-label="已打开的页面"><div class="kw-tab is-active" data-tab="t1" title="表格视图"><a class="kw-tab-main" href="#/table" aria-current="page"><svg class="kw-icon" data-size="sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-table"></use></svg><span class="kw-tab-name">表格视图</span></a><button type="button" class="kw-btn is-sm is-ghost is-icon-only kw-tab-close" aria-label="关闭 表格视图" title="关闭 表格视图"><svg class="kw-icon" data-size="xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-x"></use></svg></button></div><div class="kw-tab" data-tab="t2" title="客户管理"><a class="kw-tab-main" href="#/customers"><svg class="kw-icon" data-size="sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-users"></use></svg><span class="kw-tab-name">客户管理</span></a><button type="button" class="kw-btn is-sm is-ghost is-icon-only kw-tab-close" aria-label="关闭 客户管理" title="关闭 客户管理"><svg class="kw-icon" data-size="xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-x"></use></svg></button></div></nav>
+          <button type="button" class="kw-btn is-sm is-ghost is-icon-only kw-tab-close-all" id="tab-close-all" title="关闭全部标签" aria-label="关闭全部标签"><svg class="kw-icon" data-size="sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-trash-2"></use></svg></button>
         </div>
       </div>
-
-      <div class="kw-center" style="padding:var(--kw-s-space-card)">
-        <div class="demo-stack">
-          <section class="kw-card" style="padding:var(--kw-s-space-card)">
-            <div class="demo-title">概览</div>
-            <p style="color:var(--kw-s-color-label-secondary);margin:var(--kw-s-space-inline) 0 var(--kw-s-space-field)">同一份令牌驱动的壳与组件：换主题只翻颜色，几何不动。</p>
-            <div style="display:flex;gap:var(--kw-s-space-inline);flex-wrap:wrap">
-              <button type="button" class="kw-btn is-md is-primary"><svg class="kw-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="M12 5v14" /></svg><span>新建</span></button>
-              <button type="button" class="kw-btn is-md is-secondary"><svg class="kw-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3" /><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5" /></svg><span>导出</span></button>
-              <button type="button" class="kw-btn is-md is-ghost"><svg class="kw-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z" /></svg><span>筛选</span></button>
-              <button type="button" class="kw-btn is-md is-danger"><svg class="kw-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 11v6" /><path d="M14 11v6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg><span>删除</span></button>
-            </div>
-          </section>
-
-          <section class="kw-panel" style="padding:0;overflow:hidden">
-            <table class="demo-table">
-              <thead><tr><th>名称</th><th>状态</th><th>更新时间</th></tr></thead>
-              <tbody><tr style="border-top:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1)"><td style="padding:var(--kw-s-space-field) var(--kw-s-space-card);text-align:left">产品迭代看板</td><td style="padding:var(--kw-s-space-field) var(--kw-s-space-card);text-align:left;color:var(--kw-s-color-state-success)">正常</td><td style="padding:var(--kw-s-space-field) var(--kw-s-space-card);text-align:left;color:var(--kw-s-color-label-tertiary)">今天 09:12</td></tr><tr style="border-top:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1)"><td style="padding:var(--kw-s-space-field) var(--kw-s-space-card);text-align:left">渠道结算</td><td style="padding:var(--kw-s-space-field) var(--kw-s-space-card);text-align:left;color:var(--kw-s-color-state-warning)">待复核</td><td style="padding:var(--kw-s-space-field) var(--kw-s-space-card);text-align:left;color:var(--kw-s-color-label-tertiary)">昨天 18:40</td></tr><tr style="border-top:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1)"><td style="padding:var(--kw-s-space-field) var(--kw-s-space-card);text-align:left">权限审计</td><td style="padding:var(--kw-s-space-field) var(--kw-s-space-card);text-align:left;color:var(--kw-s-color-state-danger)">有风险</td><td style="padding:var(--kw-s-space-field) var(--kw-s-space-card);text-align:left;color:var(--kw-s-color-label-tertiary)">12-26 15:02</td></tr></tbody>
-            </table>
-          </section>
+      <main class="kw-center kw-panel" id="main-content" tabindex="-1" role="main">
+        
+        
+        <div id="page">
+<div class="demo-stack">
+  <section class="kw-card" style="padding:var(--kw-s-space-card)">
+    <div class="demo-title">概览</div>
+    <p style="color:var(--kw-s-color-label-secondary);margin:var(--kw-s-space-inline) 0 var(--kw-s-space-field)">同一份令牌驱动的壳与组件：换主题只翻颜色，几何不动。</p>
+    <div style="display:flex;gap:var(--kw-s-space-inline);flex-wrap:wrap">
+      <button type="button" class="kw-btn is-md is-primary"><svg class="kw-icon" data-size="md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-plus"></use></svg><span>新建</span></button>
+      <button type="button" class="kw-btn is-md is-secondary"><svg class="kw-icon" data-size="md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-download"></use></svg><span>导出</span></button>
+      <button type="button" class="kw-btn is-md is-ghost"><svg class="kw-icon" data-size="md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-filter"></use></svg><span>筛选</span></button>
+      <button type="button" class="kw-btn is-md is-danger"><svg class="kw-icon" data-size="md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-trash-2"></use></svg><span>删除</span></button>
+    </div>
+  </section>
+  <section class="kw-panel" style="padding:0;overflow:hidden">
+    <table class="demo-table">
+      <thead><tr><th>名称</th><th>状态</th><th>更新时间</th></tr></thead>
+      <tbody><tr><td style="padding:var(--kw-s-space-field) var(--kw-s-space-card);text-align:left">产品迭代看板</td><td style="padding:var(--kw-s-space-field) var(--kw-s-space-card);text-align:left;color:var(--kw-s-color-state-success)">正常</td><td style="padding:var(--kw-s-space-field) var(--kw-s-space-card);text-align:left;color:var(--kw-s-color-label-tertiary)">今天 09:12</td></tr></tbody>
+    </table>
+  </section>
+</div></div>
+      </main>
+      <div class="kw-bottom-wrap kw-panel" id="bottom-wrap">
+        <div class="kw-row">
+          <span class="kw-status" id="bottom" role="contentinfo" aria-label="全局状态"><span class="kw-status-item" data-level="normal" data-stale="false" title="" aria-label="存储：本地：undefined"><svg class="kw-icon" data-size="sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-save"></use></svg><span class="kw-status-label">存储：本地</span></span><span class="kw-status-sep" aria-hidden="true">·</span><span class="kw-status-item" data-level="normal" data-stale="false" title="" aria-label="已同步：undefined"><svg class="kw-icon" data-size="sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-refresh-cw"></use></svg><span class="kw-status-label">已同步</span></span></span>
         </div>
       </div>
+    </div>
+
+    <div class="kw-right" id="overlay" hidden>
+      <aside class="kw-right-panel" id="overlay-panel" role="dialog" aria-modal="false" aria-labelledby="overlay-title">
+        <div class="kw-right-handle" id="overlay-handle" role="separator" aria-orientation="vertical" aria-label="调整面板宽度"></div>
+        <div class="kw-right-head">
+          <h2 class="kw-right-title" id="overlay-title">详情</h2>
+          <button class="kw-btn is-sm is-ghost is-icon-only" type="button" id="overlay-close" aria-label="关闭" title="关闭"><svg class="kw-icon" data-size="sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-x"></use></svg></button>
+        </div>
+        <div class="kw-right-body" id="overlay-body"><p>右浮层槽位。</p></div>
+      </aside>
     </div>
   </div>
 </div>
+<script>window.__KAIWU_BOOT__ = {};</script>
+<script type="module">(function () {
+  const boot = window.__KAIWU_BOOT__ || {};
+  const $ = function (sel) { return document.querySelector(sel); };
+  const $$ = function (sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); };
+  const emit = function (name, detail) { document.dispatchEvent(new CustomEvent(name, { detail: detail || {} })); };
+
+  // ---- 分组折叠 ----
+  document.addEventListener('click', function (e) {
+    const group = e.target.closest ? e.target.closest('.kw-nav-row[data-group]') : null;
+    if (!group) return;
+    e.preventDefault();
+    const open = group.getAttribute('aria-expanded') !== 'true';
+    group.setAttribute('aria-expanded', String(open));
+    const children = group.parentElement && group.parentElement.querySelector('.kw-nav-children');
+    if (children) children.classList.toggle('is-open', open);
+    const chevron = group.querySelector('.kw-nav-chevron');
+    if (chevron) chevron.classList.toggle('is-closed', !open);
+  });
+
+  // ---- 标签关闭（宿主维护 tabs 状态并重渲染） ----
+  document.addEventListener('click', function (e) {
+    const close = e.target.closest ? e.target.closest('.kw-tab-close') : null;
+    if (close) {
+      e.preventDefault();
+      e.stopPropagation();
+      const tab = close.closest('.kw-tab');
+      if (tab) emit('kw:tabs-close', { id: tab.dataset.tab || '' });
+      return;
+    }
+    if (e.target.closest && e.target.closest('#tab-close-all')) {
+      e.preventDefault();
+      emit('kw:tabs-close-all');
+    }
+  });
+
+  // ---- 菜单（账号、项目切换） ----
+  function setupMenu(triggerSel, menuSel) {
+    const trigger = $(triggerSel);
+    const menu = $(menuSel);
+    if (!trigger || !menu) return null;
+    function setOpen(open) {
+      menu.hidden = !open;
+      trigger.setAttribute('aria-expanded', String(open));
+    }
+    trigger.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      setOpen(menu.hidden);
+    });
+    menu.addEventListener('click', function (e) {
+      if (e.target.closest && e.target.closest('a,.kw-menu-item')) setOpen(false);
+    });
+    return { setOpen: setOpen, trigger: trigger, menu: menu };
+  }
+  const accountMenu = setupMenu('#account-trigger', '#account-menu');
+  const switcherMenu = setupMenu('#rail-switcher-btn', '#rail-switcher-menu');
+
+  // ---- 顶栏动作带：放不下收进「更多」 ----
+  const topCenter = $('#top-actions');
+  const topMore = $('#top-more');
+  const topMoreBtn = $('#top-more-btn');
+  const topMoreMenu = $('#top-more-menu');
+  function layoutTopActions() {
+    if (!topCenter || !topMore) return;
+    const slots = $$('#top-actions .kw-top-action-slot');
+    if (slots.length === 0) return;
+    slots.forEach(function (slot) { slot.hidden = false; });
+    topMore.hidden = true;
+    topMoreMenu.hidden = true;
+    topMoreBtn.setAttribute('aria-expanded', 'false');
+    const available = topCenter.clientWidth;
+    if (available <= 0) return;
+    const moreReserve = 36;
+    const gap = 4;
+    const optional = slots.filter(function (slot) { return !slot.hasAttribute('data-keep'); });
+    let used = 0;
+    optional.forEach(function (slot) { used += slot.getBoundingClientRect().width + gap; });
+    let hiddenAny = false;
+    for (let i = optional.length - 1; i >= 0 && used > available - moreReserve; i--) {
+      optional[i].hidden = true;
+      used -= optional[i].getBoundingClientRect().width + gap;
+      hiddenAny = true;
+    }
+    topMore.hidden = !hiddenAny;
+    topMoreMenu.innerHTML = '';
+    optional.filter(function (slot) { return slot.hidden; }).forEach(function (slot) {
+      const source = slot.querySelector('button,a');
+      if (!source) return;
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'kw-menu-item';
+      item.setAttribute('role', 'menuitem');
+      item.dataset.topMoreFor = source.dataset.topAction || '';
+      item.innerHTML = source.innerHTML;
+      item.addEventListener('click', function () {
+        topMoreMenu.hidden = true;
+        topMoreBtn.setAttribute('aria-expanded', 'false');
+        if (source.getAttribute('href')) location.hash = '#' + source.getAttribute('href').replace(/^#/, '');
+        else source.click();
+      });
+      topMoreMenu.appendChild(item);
+    });
+  }
+  if (topMoreBtn && topMoreMenu) {
+    topMoreBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      const open = topMoreMenu.hidden;
+      topMoreMenu.hidden = !open;
+      topMoreBtn.setAttribute('aria-expanded', String(open));
+    });
+  }
+  if (topCenter) {
+    if (typeof ResizeObserver === 'function') new ResizeObserver(layoutTopActions).observe(topCenter);
+    window.addEventListener('resize', layoutTopActions);
+    layoutTopActions();
+  }
+
+  // ---- 左栏：桌面折叠/悬停浮层预览；手机迁入抽屉 ----
+  const rail = $('#rail');
+  const railSpace = $('#rail-space');
+  const railToggle = $('#rail-toggle');
+  const railClose = $('#rail-close');
+  const railToggleUse = railToggle ? railToggle.querySelector('use') : null;
+  const drawer = $('#nav-drawer');
+  const drawerPanel = $('#nav-drawer-panel');
+  const drawerBackdrop = $('#nav-drawer-backdrop');
+  let railInDrawer = false;
+  let drawerOpen = false;
+  let railCollapsed = false;
+  let railPreviewOpen = false;
+  let previewTimer = null;
+  function narrow() { return window.matchMedia('(max-width: 768px)').matches; }
+
+  function placeRail(mobile) {
+    if (!rail) return;
+    if (mobile && !railInDrawer && drawerPanel) {
+      drawerPanel.appendChild(rail);
+      rail.classList.add('is-drawer');
+      railInDrawer = true;
+    } else if (!mobile && railInDrawer && railSpace && railSpace.parentElement) {
+      rail.classList.remove('is-drawer');
+      railSpace.insertAdjacentElement('afterend', rail);
+      railInDrawer = false;
+    }
+  }
+  function setDrawer(open) {
+    if (!rail || !drawer || !railToggle || !narrow()) { drawerOpen = false; return; }
+    drawerOpen = !!open;
+    drawer.dataset.open = String(drawerOpen);
+    drawer.setAttribute('aria-hidden', String(!drawerOpen));
+    rail.dataset.collapsed = 'true';
+    rail.dataset.open = String(drawerOpen);
+    railToggle.setAttribute('aria-expanded', String(drawerOpen));
+    railToggle.setAttribute('aria-label', drawerOpen ? '关闭导航' : '打开导航');
+    if (railToggleUse) railToggleUse.setAttribute('href', '#icon-' + (drawerOpen ? (boot.icons && boot.icons.panelLeft || 'panel-left') : (boot.icons && boot.icons.menu || 'menu')));
+    if (drawerOpen) {
+      if (railClose) railClose.focus();
+    } else if (railToggle && document.activeElement && rail.contains(document.activeElement)) {
+      railToggle.focus();
+    }
+  }
+  function setDockedRail(open) {
+    if (!rail || !railSpace || !railToggle) return;
+    railCollapsed = !open;
+    railPreviewOpen = false;
+    if (previewTimer) { clearTimeout(previewTimer); previewTimer = null; }
+    rail.dataset.collapsed = String(railCollapsed);
+    rail.dataset.open = 'false';
+    railSpace.style.width = railCollapsed ? '0px' : 'var(--kw-c-rail-width)';
+    railToggle.setAttribute('aria-expanded', String(open));
+    railToggle.setAttribute('aria-label', open ? '收起侧栏' : '展开侧栏');
+    if (railToggleUse) railToggleUse.setAttribute('href', '#icon-' + (open ? (boot.icons && boot.icons.panelLeft || 'panel-left') : (boot.icons && boot.icons.panelLeftOpen || 'panel-left-open')));
+  }
+  function openPreview() {
+    if (narrow() || !railCollapsed || !rail) return;
+    if (previewTimer) { clearTimeout(previewTimer); previewTimer = null; }
+    railPreviewOpen = true;
+    rail.dataset.open = 'true';
+  }
+  function schedulePreviewClose() {
+    if (narrow() || !railCollapsed || !railPreviewOpen || !rail || !railToggle) return;
+    if (previewTimer) clearTimeout(previewTimer);
+    previewTimer = setTimeout(function () {
+      previewTimer = null;
+      if (!narrow() && railCollapsed && !rail.matches(':hover') && !railToggle.matches(':hover')) {
+        railPreviewOpen = false;
+        rail.dataset.open = 'false';
+      }
+    }, 180);
+  }
+  function applyLayout() {
+    const mobile = narrow();
+    placeRail(mobile);
+    if (mobile) {
+      if (railSpace) railSpace.style.width = '0px';
+      setDrawer(drawerOpen);
+      if (railToggle) {
+        railToggle.setAttribute('aria-expanded', String(drawerOpen));
+        railToggle.setAttribute('aria-label', drawerOpen ? '关闭导航' : '打开导航');
+        if (railToggleUse) railToggleUse.setAttribute('href', '#icon-' + (drawerOpen ? (boot.icons && boot.icons.panelLeft || 'panel-left') : (boot.icons && boot.icons.menu || 'menu')));
+      }
+    } else {
+      drawerOpen = false;
+      if (drawer) { drawer.dataset.open = 'false'; drawer.setAttribute('aria-hidden', 'true'); }
+      setDockedRail(!railCollapsed);
+    }
+    layoutTopActions();
+  }
+  if (railToggle) {
+    railToggle.addEventListener('click', function () {
+      if (narrow()) setDrawer(!drawerOpen);
+      else setDockedRail(railCollapsed);
+    });
+    railToggle.addEventListener('mouseenter', function () { if (!narrow() && railCollapsed) openPreview(); });
+    railToggle.addEventListener('mouseleave', schedulePreviewClose);
+    railToggle.addEventListener('focus', function () { if (!narrow() && railCollapsed) openPreview(); });
+    railToggle.addEventListener('blur', schedulePreviewClose);
+  }
+  if (railClose) railClose.addEventListener('click', function () { if (narrow()) setDrawer(false); else setDockedRail(false); });
+  if (rail) {
+    rail.addEventListener('mouseenter', function () { if (!narrow() && railCollapsed) openPreview(); });
+    rail.addEventListener('mouseleave', schedulePreviewClose);
+    rail.addEventListener('focusin', function () { if (!narrow() && railCollapsed) openPreview(); });
+    rail.addEventListener('focusout', schedulePreviewClose);
+  }
+  if (drawerBackdrop) drawerBackdrop.addEventListener('click', function () { setDrawer(false); });
+
+  // 点击导航叶项后关闭手机抽屉（桌面端由宿主路由接管）
+  document.addEventListener('click', function (e) {
+    if (narrow() && e.target.closest && e.target.closest('a.kw-nav-row[data-route]')) setDrawer(false);
+  });
+
+  // ---- 右浮层拖拽改宽 ----
+  const overlayHandle = $('#overlay-handle');
+  const overlayPanel = $('#overlay-panel');
+  if (overlayHandle && overlayPanel) {
+    let drag = null;
+    overlayHandle.addEventListener('pointerdown', function (e) {
+      drag = { x: e.clientX, width: overlayPanel.getBoundingClientRect().width };
+      overlayHandle.classList.add('is-active');
+      if (overlayHandle.setPointerCapture) overlayHandle.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    });
+    overlayHandle.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      const max = Math.min(720, Math.max(280, window.innerWidth * 0.7));
+      const width = Math.max(280, Math.min(max, drag.width + (drag.x - e.clientX)));
+      overlayPanel.style.width = width + 'px';
+    });
+    function endDrag() { drag = null; overlayHandle.classList.remove('is-active'); }
+    overlayHandle.addEventListener('pointerup', endDrag);
+    overlayHandle.addEventListener('pointercancel', endDrag);
+  }
+
+  // ---- 全局点击收菜单 ----
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest || !e.target.closest('#top-more')) {
+      if (topMoreMenu && !topMoreMenu.hidden) {
+        topMoreMenu.hidden = true;
+        if (topMoreBtn) topMoreBtn.setAttribute('aria-expanded', 'false');
+      }
+    }
+    if (accountMenu && !e.target.closest('#account-trigger') && !e.target.closest('#account-menu')) accountMenu.setOpen(false);
+    if (switcherMenu && !e.target.closest('#rail-switcher-btn') && !e.target.closest('#rail-switcher-menu')) switcherMenu.setOpen(false);
+  });
+
+  // ---- Escape 逐层关闭 ----
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    const overlay = $('#overlay');
+    if (overlay && !overlay.hidden) {
+      e.preventDefault();
+      emit('kw:overlay-close', { reason: 'escape' });
+      return;
+    }
+    if (accountMenu && !$('#account-menu').hidden) {
+      accountMenu.setOpen(false);
+      accountMenu.trigger.focus();
+      return;
+    }
+    if (switcherMenu && !$('#rail-switcher-menu').hidden) {
+      switcherMenu.setOpen(false);
+      switcherMenu.trigger.focus();
+      return;
+    }
+    if (topMoreMenu && !topMoreMenu.hidden) {
+      topMoreMenu.hidden = true;
+      if (topMoreBtn) { topMoreBtn.setAttribute('aria-expanded', 'false'); topMoreBtn.focus(); }
+      return;
+    }
+    if (narrow()) {
+      if (drawerOpen) { e.preventDefault(); setDrawer(false); }
+      return;
+    }
+    if (railPreviewOpen) {
+      railPreviewOpen = false;
+      if (rail) rail.dataset.open = 'false';
+      return;
+    }
+    if (!railCollapsed) setDockedRail(false);
+  });
+
+  if (rail && railSpace && railToggle) {
+    window.addEventListener('resize', applyLayout);
+    applyLayout();
+  } else {
+    layoutTopActions();
+  }
+})();
+</script>
 </body>
 </html>

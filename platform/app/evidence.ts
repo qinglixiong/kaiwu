@@ -121,8 +121,15 @@ async function main(): Promise<void> {
         bottomIcons: bottomItems.filter((item) => item.querySelector('svg.kw-icon use[href^="#icon-"]')).length,
         sections: document.querySelectorAll('.kw-nav-section').length,
         closeAll: Boolean(document.querySelector('#tab-close-all svg.kw-icon')),
-        accountBar: Boolean(document.querySelector('.kw-account-bar svg, .kw-account-bar .kw-account-avatar')),
-        boxes: Object.fromEntries(['.kw-shell', '.kw-rail', '.kw-tabs', '.kw-center', '.kw-bottom-wrap'].map((selector) => {
+        closeAllHidden: document.querySelector<HTMLElement>('#tab-close-all')?.hidden,
+        tabNav: Boolean(document.querySelector('nav#tabs')),
+        tabCloseClass: document.querySelector('.kw-tab-close')?.className,
+        railCloseDisplay: getComputedStyle(document.querySelector('#rail-close') as Element).display,
+        projectSwitcherIcon: document.querySelector('.kw-project-switch use')?.getAttribute('href'),
+        themeBtnClass: document.querySelector('[data-top-action="theme"]')?.className,
+        accountBar: Boolean(document.querySelector('.kw-account-bar .kw-account-trigger')),
+        railInDrawer: Boolean(document.querySelector('#nav-drawer-panel #rail')),
+        boxes: Object.fromEntries(['.kw-shell', '.kw-rail', '.kw-rail-space', '.kw-rail-head', '.kw-topbar-band', '.kw-main-col', '.kw-tabs', '.kw-center', '.kw-bottom-wrap'].map((selector) => {
           const rect = document.querySelector(selector)?.getBoundingClientRect();
           return [selector, rect ? { x: Math.round(rect.x), y: Math.round(rect.y), w: Math.round(rect.width), h: Math.round(rect.height) } : null];
         })),
@@ -133,10 +140,13 @@ async function main(): Promise<void> {
     check('内联 sprite 已注入且按需裁剪', home.spriteSymbols >= 10, String(home.spriteSymbols));
     check('Shell 内没有字符图标', home.glyphTexts.length === 0 && FORBIDDEN_GLYPHS.test(JSON.stringify(home.glyphTexts)) === false, JSON.stringify(home.glyphTexts));
     check('五个模块导航与分区容器完整', home.navRows === 5 && home.sections === 1, `nav=${home.navRows}, sections=${home.sections}`);
-    check('标签带图标且有关闭全部按钮', home.tabs === 1 && home.tabIcons === home.tabs && home.closeAll, `tabs=${home.tabs}, icons=${home.tabIcons}`);
+    check('标签结构与驾驶舱一致（nav/aria-current、关闭钮带按钮态、单标签隐藏关闭全部）', home.tabs === 1 && home.tabIcons === home.tabs && home.tabNav && !home.tabCloseClass?.includes('is-ghost') === false && home.closeAll && home.closeAllHidden === true, JSON.stringify({ tabs: home.tabs, tabIcons: home.tabIcons, tabNav: home.tabNav, tabCloseClass: home.tabCloseClass, closeAllHidden: home.closeAllHidden }));
     check('Bottom 每项状态都有图标和文字', home.bottomItems >= 4 && home.bottomIcons === home.bottomItems, `${home.bottomIcons}/${home.bottomItems}`);
     check('侧栏底部账号栏存在', home.accountBar);
     check('五区几何均已渲染', Object.values(home.boxes).every((box) => box && box.w > 0 && box.h > 0), JSON.stringify(home.boxes));
+    const b = home.boxes as Record<string, { x: number; y: number; w: number; h: number }>;
+    check('驾驶舱布局：左栏通高在左，顶栏/标签/内容/底栏同属内容列', b['.kw-rail']!.x < b['.kw-topbar-band']!.x && b['.kw-rail']!.y <= b['.kw-shell']!.y + 2 && b['.kw-rail']!.h >= b['.kw-shell']!.h - 6 && b['.kw-topbar-band']!.y === b['.kw-main-col']!.y && b['.kw-tabs']!.x === b['.kw-topbar-band']!.x && b['.kw-bottom-wrap']!.x === b['.kw-tabs']!.x && b['.kw-rail']!.y < b['.kw-bottom-wrap']!.y, JSON.stringify({ rail: b['.kw-rail'], topbar: b['.kw-topbar-band'], tabs: b['.kw-tabs'], bottom: b['.kw-bottom-wrap'] }));
+    check('桌面端不显示抽屉关闭键，左栏头使用驾驶舱项目切换器与标准图标', home.railCloseDisplay === 'none' && home.projectSwitcherIcon === '#icon-layout-grid' && home.railInDrawer === false, JSON.stringify({ railCloseDisplay: home.railCloseDisplay, projectSwitcherIcon: home.projectSwitcherIcon }));
 
     // 1b. 视觉状态基线：导航 hover / 排版层级 / 账号栏触发器
     const navRow = desktop.page.locator('.kw-nav-row[data-route]:not(.is-active)').first();
@@ -169,17 +179,34 @@ async function main(): Promise<void> {
       return { tag: node.tagName, hasChevron: Boolean(node.querySelector('.kw-account-chevron')), width: Math.round(node.getBoundingClientRect().width), railWidth: Math.round((document.querySelector('#rail')?.getBoundingClientRect().width ?? 0)), fontSize: style.fontSize, height: style.height };
     });
     check('账号栏为整行可悬停触发器并带右箭头', account !== null && account.tag === 'BUTTON' && account.hasChevron && account.width > account.railWidth - 40 && account.height === '28px', JSON.stringify(account));
+    // 壳层交互控件 hover 基线：顶栏动作/账号/折叠键/页面主按钮
+    async function hoverDelta(selector: string): Promise<{ before: string; hover: string; changed: boolean }> {
+      const loc = desktop.page.locator(selector).first();
+      const before = await loc.evaluate((n) => { const st = getComputedStyle(n); return st.backgroundColor + '|' + st.boxShadow; });
+      await loc.hover();
+      await desktop.page.waitForTimeout(160);
+      const hover = await loc.evaluate((n) => { const st = getComputedStyle(n); return st.backgroundColor + '|' + st.boxShadow; });
+      await desktop.page.mouse.move(0, 0);
+      await desktop.page.waitForTimeout(120);
+      return { before, hover, changed: before !== hover };
+    }
+    const hoverTargets: Record<string, { before: string; hover: string; changed: boolean }> = {};
+    for (const [label, selector] of Object.entries({ topAction: '[data-top-action="theme"]', account: '.kw-account-trigger', railToggle: '#rail-toggle', primary: '#page .kw-btn.is-primary' })) {
+      hoverTargets[label] = await hoverDelta(selector);
+    }
+    check('顶栏动作/账号/折叠键/页面主按钮均有 hover 反馈', Object.values(hoverTargets).every((item) => item.changed), JSON.stringify(hoverTargets));
+    check('顶栏主题动作使用驾驶舱 ghost/sm 按钮类', Boolean(home.themeBtnClass?.includes('is-ghost')) && Boolean(home.themeBtnClass?.includes('is-sm')), String(home.themeBtnClass));
     await shot(desktop.page, 'home-light-1440x900.png');
     await scanAxe(desktop.page, 'home');
 
     // 2. 主题切换：只换主题，几何不变
-    await desktop.page.click('#theme-btn');
+    await desktop.page.click('[data-top-action="theme"]');
     await desktop.page.waitForTimeout(250);
     const dark = await desktop.page.evaluate(() => ({
       theme: document.documentElement.dataset.theme,
-      label: document.querySelector('#theme-label')?.textContent,
-      press: document.querySelector('#theme-btn')?.getAttribute('aria-pressed'),
-      boxes: Object.fromEntries(['.kw-shell', '.kw-rail', '.kw-tabs', '.kw-center', '.kw-bottom-wrap'].map((selector) => {
+      label: document.querySelector('[data-top-action="theme"] .kw-toolbar-label')?.textContent,
+      press: document.querySelector('[data-top-action="theme"]')?.getAttribute('aria-pressed'),
+      boxes: Object.fromEntries(['.kw-shell', '.kw-rail', '.kw-rail-space', '.kw-rail-head', '.kw-topbar-band', '.kw-main-col', '.kw-tabs', '.kw-center', '.kw-bottom-wrap'].map((selector) => {
         const rect = document.querySelector(selector)?.getBoundingClientRect();
         return [selector, rect ? { x: Math.round(rect.x), y: Math.round(rect.y), w: Math.round(rect.width), h: Math.round(rect.height) } : null];
       })),
@@ -187,19 +214,34 @@ async function main(): Promise<void> {
     check('深色主题切换生效且按钮状态同步', dark.theme === 'cockpit-dark' && dark.press === 'true' && dark.label === '浅色', JSON.stringify(dark));
     check('主题切换不改变五区几何', JSON.stringify(dark.boxes) === JSON.stringify(home.boxes), JSON.stringify({ before: home.boxes, after: dark.boxes }));
     await shot(desktop.page, 'home-dark-1440x900.png');
-    await desktop.page.click('#theme-btn');
+    await desktop.page.click('[data-top-action="theme"]');
     await desktop.page.waitForTimeout(150);
 
-    // 3. 侧栏收放与顶栏折叠键图标
+    // 3. 侧栏收放、悬停浮层预览与顶栏折叠键图标
     await desktop.page.click('#rail-toggle');
+    await desktop.page.mouse.move(700, 500);
     await desktop.page.waitForTimeout(250);
     const collapsed = await desktop.page.evaluate(() => ({
       collapsed: document.querySelector('#rail')?.getAttribute('data-collapsed'),
+      open: document.querySelector('#rail')?.getAttribute('data-open'),
       space: document.querySelector<HTMLElement>('#rail-space')?.style.width,
       label: document.querySelector('#rail-toggle')?.getAttribute('aria-label'),
       icon: document.querySelector('#rail-toggle use')?.getAttribute('href'),
+      topbarX: Math.round(document.querySelector('.kw-topbar-band')?.getBoundingClientRect().x ?? 0),
     }));
-    check('侧栏可收起且占位归零', collapsed.collapsed === 'true' && collapsed.space === '0px' && collapsed.label === '展开侧栏' && collapsed.icon === '#icon-panel-left-open', JSON.stringify(collapsed));
+    check('侧栏可收起且占位归零、内容列铺满', collapsed.collapsed === 'true' && collapsed.space === '0px' && collapsed.label === '展开侧栏' && collapsed.icon === '#icon-panel-left-open' && collapsed.topbarX <= 4, JSON.stringify(collapsed));
+    await desktop.page.hover('#rail-toggle');
+    await desktop.page.waitForTimeout(300);
+    const preview = await desktop.page.evaluate(() => ({ open: document.querySelector('#rail')?.getAttribute('data-open'), visible: getComputedStyle(document.querySelector('#rail') as Element).opacity }));
+    check('收起后悬停折叠键以浮层预览左栏', preview.open === 'true' && preview.visible === '1', JSON.stringify(preview));
+    await desktop.page.hover('#rail');
+    await desktop.page.waitForTimeout(250);
+    const previewStay = await desktop.page.evaluate(() => ({ open: document.querySelector('#rail')?.getAttribute('data-open'), hovering: document.querySelector('#rail')?.matches(':hover') }));
+    check('指针移入预览左栏时保持展开', previewStay.open === 'true' && previewStay.hovering === true, JSON.stringify(previewStay));
+    await desktop.page.mouse.move(900, 500);
+    await desktop.page.waitForTimeout(320);
+    const previewClosed = await desktop.page.evaluate(() => ({ open: document.querySelector('#rail')?.getAttribute('data-open') }));
+    check('指针离开预览左栏后自动收起', previewClosed.open === 'false', JSON.stringify(previewClosed));
     await desktop.page.click('#rail-toggle');
     await desktop.page.waitForTimeout(250);
     const expanded = await desktop.page.evaluate(() => ({
@@ -209,6 +251,37 @@ async function main(): Promise<void> {
       icon: document.querySelector('#rail-toggle use')?.getAttribute('href'),
     }));
     check('侧栏可恢复展开', expanded.collapsed === 'false' && expanded.space !== '0px' && expanded.label === '收起侧栏' && expanded.icon === '#icon-panel-left', JSON.stringify(expanded));
+
+    // 3b. 多标签：关闭全部出现并回到单标签；账号菜单开合
+    await desktop.page.click('.kw-nav-row[data-route="studio.start"]');
+    await desktop.page.waitForTimeout(600);
+    const multiTab = await desktop.page.evaluate(() => ({
+      tabs: document.querySelectorAll('.kw-tab').length,
+      closeAllHidden: document.querySelector<HTMLElement>('#tab-close-all')?.hidden,
+      current: document.querySelector('.kw-tab.is-active .kw-tab-main')?.getAttribute('aria-current'),
+      tabNav: Boolean(document.querySelector('nav#tabs[aria-label]')),
+    }));
+    check('打开第二页后出现关闭全部按钮（trash 图标），当前标签用 aria-current', multiTab.tabs === 2 && multiTab.closeAllHidden === false && multiTab.current === 'page' && multiTab.tabNav, JSON.stringify(multiTab));
+    await desktop.page.click('#tab-close-all');
+    await desktop.page.waitForTimeout(500);
+    const singleTab = await desktop.page.evaluate(() => ({
+      tabs: document.querySelectorAll('.kw-tab').length,
+      closeAllHidden: document.querySelector<HTMLElement>('#tab-close-all')?.hidden,
+      hash: location.hash,
+    }));
+    check('关闭全部标签后只剩当前页且关闭全部按钮隐藏', singleTab.tabs === 1 && singleTab.closeAllHidden === true && singleTab.hash.length > 2, JSON.stringify(singleTab));
+    await desktop.page.click('#account-trigger');
+    await desktop.page.waitForTimeout(120);
+    const accountMenu = await desktop.page.evaluate(() => ({
+      hidden: document.querySelector<HTMLElement>('#account-menu')?.hidden,
+      expanded: document.querySelector('#account-trigger')?.getAttribute('aria-expanded'),
+      items: document.querySelectorAll('#account-menu .kw-menu-item').length,
+    }));
+    check('账号栏点击弹出账号菜单', accountMenu.hidden === false && accountMenu.expanded === 'true' && accountMenu.items >= 2, JSON.stringify(accountMenu));
+    await desktop.page.keyboard.press('Escape');
+    await desktop.page.waitForTimeout(120);
+    const accountClosed = await desktop.page.evaluate(() => ({ hidden: document.querySelector<HTMLElement>('#account-menu')?.hidden, expanded: document.querySelector('#account-trigger')?.getAttribute('aria-expanded') }));
+    check('Esc 关闭账号菜单并归还焦点', accountClosed.hidden === true && accountClosed.expanded === 'false', JSON.stringify(accountClosed));
 
     // 4. 直达路由：hash 打开 Studio，刷新保持
     const deep = await openPage({ width: 1440, height: 900 });
@@ -247,6 +320,17 @@ async function main(): Promise<void> {
       active: document.activeElement?.id,
     }));
     check('Overlay 可打开并有内容/关闭图标', overlay.hidden === false && (overlay.title?.length ?? 0) > 0 && overlay.body.includes('evidence-project') && overlay.closeIcon && overlay.active === 'overlay-close', JSON.stringify(overlay));
+    const beforeDrag = await deep.page.evaluate(() => Math.round(document.querySelector('#overlay-panel')?.getBoundingClientRect().width ?? 0));
+    const handleBox = await deep.page.locator('#overlay-handle').boundingBox();
+    if (handleBox) {
+      await deep.page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + Math.min(80, handleBox.height / 2));
+      await deep.page.mouse.down();
+      await deep.page.mouse.move(handleBox.x - 80, handleBox.y + Math.min(80, handleBox.height / 2), { steps: 6 });
+      await deep.page.mouse.up();
+      await deep.page.waitForTimeout(160);
+    }
+    const afterDrag = await deep.page.evaluate(() => Math.round(document.querySelector('#overlay-panel')?.getBoundingClientRect().width ?? 0));
+    check('右浮层拖拽手柄可调整面板宽度', afterDrag >= beforeDrag + 50, JSON.stringify({ beforeDrag, afterDrag, handleBox }));
     await shot(deep.page, 'projects-overlay-1440x900.png');
     await deep.page.keyboard.press('Escape');
     await deep.page.waitForTimeout(200);
@@ -262,18 +346,41 @@ async function main(): Promise<void> {
     await mobile.page.waitForTimeout(400);
     const mobileState = await mobile.page.evaluate(() => ({
       collapsed: document.querySelector('#rail')?.getAttribute('data-collapsed'),
-      space: document.querySelector<HTMLElement>('#rail-space')?.style.width,
+      inDrawer: document.querySelector('#rail')?.parentElement?.id === 'nav-drawer-panel',
+      drawerClass: document.querySelector('#rail')?.classList.contains('is-drawer'),
+      spaceDisplay: getComputedStyle(document.querySelector('#rail-space') as Element).display,
       label: document.querySelector('#rail-toggle')?.getAttribute('aria-label'),
       icon: document.querySelector('#rail-toggle use')?.getAttribute('href'),
       overflow: document.documentElement.scrollWidth - window.innerWidth,
+      railCloseDisplay: getComputedStyle(document.querySelector('#rail-close') as Element).display,
     }));
-    check('移动端默认收起侧栏并使用菜单图标', mobileState.collapsed === 'true' && mobileState.space === '0px' && mobileState.label === '打开导航' && mobileState.icon === '#icon-menu', JSON.stringify(mobileState));
+    check('移动端左栏迁入抽屉结构并使用菜单图标', mobileState.collapsed === 'true' && mobileState.inDrawer && mobileState.drawerClass === true && mobileState.spaceDisplay === 'none' && mobileState.label === '打开导航' && mobileState.icon === '#icon-menu' && mobileState.railCloseDisplay !== 'none', JSON.stringify(mobileState));
     check('移动端页面无横向溢出', mobileState.overflow <= 1, String(mobileState.overflow));
     await mobile.page.click('#rail-toggle');
-    await mobile.page.waitForTimeout(250);
-    const drawer = await mobile.page.evaluate(() => ({ open: document.querySelector('#rail')?.getAttribute('data-open'), expanded: document.querySelector('#rail-toggle')?.getAttribute('aria-expanded') }));
-    check('移动端可打开导航抽屉', drawer.open === 'true' && drawer.expanded === 'true', JSON.stringify(drawer));
+    await mobile.page.waitForTimeout(300);
+    const drawer = await mobile.page.evaluate(() => ({
+      drawerOpen: document.querySelector('#nav-drawer')?.getAttribute('data-open'),
+      ariaHidden: document.querySelector('#nav-drawer')?.getAttribute('aria-hidden'),
+      railOpen: document.querySelector('#rail')?.getAttribute('data-open'),
+      expanded: document.querySelector('#rail-toggle')?.getAttribute('aria-expanded'),
+      activeId: document.activeElement?.id,
+    }));
+    check('移动端打开抽屉：遮罩/面板展开、关闭键获焦', drawer.drawerOpen === 'true' && drawer.ariaHidden === 'false' && drawer.railOpen === 'true' && drawer.expanded === 'true' && drawer.activeId === 'rail-close', JSON.stringify(drawer));
     await shot(mobile.page, 'home-mobile-390x844.png');
+    await mobile.page.click('#rail-close');
+    await mobile.page.waitForTimeout(300);
+    const drawerClosed = await mobile.page.evaluate(() => ({
+      drawerOpen: document.querySelector('#nav-drawer')?.getAttribute('data-open'),
+      ariaHidden: document.querySelector('#nav-drawer')?.getAttribute('aria-hidden'),
+      activeId: document.activeElement?.id,
+    }));
+    check('移动端关闭抽屉并把焦点还给折叠键', drawerClosed.drawerOpen === 'false' && drawerClosed.ariaHidden === 'true' && drawerClosed.activeId === 'rail-toggle', JSON.stringify(drawerClosed));
+    await mobile.page.click('#rail-toggle');
+    await mobile.page.waitForTimeout(250);
+    await mobile.page.click('#nav-drawer-backdrop', { position: { x: 380, y: 20 } });
+    await mobile.page.waitForTimeout(300);
+    const backdropClosed = await mobile.page.evaluate(() => ({ drawerOpen: document.querySelector('#nav-drawer')?.getAttribute('data-open') }));
+    check('点击抽屉遮罩可关闭', backdropClosed.drawerOpen === 'false', JSON.stringify(backdropClosed));
 
     check('浏览器控制台与页面无错误', consoleErrors.length === 0, JSON.stringify(consoleErrors));
 
