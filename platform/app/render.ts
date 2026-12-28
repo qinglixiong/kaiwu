@@ -4,7 +4,7 @@
 import { esc } from './html.ts';
 import { DEFAULT_FRONTEND_DIR, renderIcon, renderIconSprite, resolveAppIconName } from './icons.ts';
 import { appRegistry, bottomStatus, defaultRouteId, railNavItems, renderRoute } from './registry.ts';
-import { renderConsoleShell, type ConsoleNavButton, type ConsoleTabView } from '../frontend/layouts/console/src/assembly.ts';
+import { renderConsoleShell, type ConsoleNavButton, type ConsoleNavSection, type ConsoleTabView } from '../frontend/layouts/console/src/assembly.ts';
 import { openTab } from '../frontend/layouts/console/src/tabs.ts';
 import type { AppContext } from './types.ts';
 
@@ -33,6 +33,7 @@ const SHELL_ICON_NAMES: readonly string[] = [
   'x',
   'user',
   'circle-help',
+  'chevron-down',
 ];
 
 function appCss(): string {
@@ -47,19 +48,18 @@ html,body{height:100%}
 .kw-status-item[data-level="warning"] .kw-icon{color:var(--kw-s-color-state-warning)}
 .kw-status-item[data-level="critical"] .kw-icon{color:var(--kw-s-color-state-danger)}
 .kw-status-item[data-stale="true"]{font-style:italic;opacity:.9}
-.kw-account-bar .kw-nav-copy{display:flex;flex-direction:column;min-width:0}
 #page{padding:var(--kw-s-space-page);display:flex;flex-direction:column;gap:var(--kw-s-space-section)}
 .kw-page-head{display:flex;align-items:center;flex-wrap:wrap;gap:var(--kw-s-space-field)}
-.kw-page-head h1{margin:0;font-size:var(--kw-s-font-page-title);line-height:var(--kw-s-leading-title);font-weight:var(--kw-s-weight-heading)}
-.kw-sub{color:var(--kw-s-color-label-secondary);font-size:var(--kw-s-font-label)}
+.kw-page-head h1{margin:0;font-size:var(--kw-s-font-page-title);line-height:var(--kw-s-leading-title);font-weight:var(--kw-s-weight-heading);letter-spacing:-0.01em}
+.kw-sub{color:var(--kw-s-color-label-secondary);font-size:var(--kw-s-font-body);line-height:var(--kw-s-leading-body)}
 .kw-actions{margin-left:auto;display:flex;align-items:center;gap:var(--kw-s-space-inline);flex-wrap:wrap}
 .kw-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:var(--kw-s-space-card-gap)}
-.kw-section-title{margin:0;font-size:var(--kw-s-font-emphasis);font-weight:var(--kw-s-weight-heading);color:var(--kw-s-color-label-primary)}
-.kw-muted{color:var(--kw-s-color-label-secondary);font-size:var(--kw-s-font-label)}
+.kw-section-title{margin:0;font-size:var(--kw-s-font-title);line-height:var(--kw-s-leading-title);font-weight:var(--kw-s-weight-heading);color:var(--kw-s-color-label-primary)}
+.kw-muted{color:var(--kw-s-color-label-secondary);font-size:var(--kw-s-font-body);line-height:var(--kw-s-leading-body)}
 .kw-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--kw-s-space-stack)}
 .kw-list li{display:flex;align-items:center;flex-wrap:wrap;gap:var(--kw-s-space-inline);padding:var(--kw-s-space-field) var(--kw-s-space-card);background:var(--kw-s-color-surface-raised);border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);border-radius:var(--kw-s-radius-control)}
-.kw-list li strong{white-space:nowrap}
-.kw-meta{margin-left:auto;color:var(--kw-s-color-label-secondary);font-size:var(--kw-s-font-label);white-space:nowrap}
+.kw-list li strong{white-space:nowrap;font-weight:var(--kw-s-weight-heading)}
+.kw-meta{margin-left:auto;color:var(--kw-s-color-label-tertiary);font-size:var(--kw-s-font-caption);line-height:var(--kw-s-leading-caption);white-space:nowrap}
 .kw-badge{font-size:var(--kw-s-font-caption);line-height:1;padding:2px var(--kw-s-space-inline);border-radius:var(--kw-s-radius-pill);background:var(--kw-s-color-surface-sunken);color:var(--kw-s-color-label-secondary);border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);white-space:nowrap}
 .kw-badge--ok{background:var(--kw-s-color-state-success-soft);color:var(--kw-s-color-state-success)}
 .kw-badge--warn{background:var(--kw-s-color-state-warning-soft);color:var(--kw-s-color-state-warning)}
@@ -139,9 +139,13 @@ function renderTabs() {
 }
 
 function syncNav(route) {
-  document.querySelectorAll('.kw-nav-row').forEach(function (btn) {
+  document.querySelectorAll('.kw-nav-row[data-route]').forEach(function (btn) {
     if (btn.dataset.route === route) { btn.classList.add('is-active'); btn.setAttribute('aria-current', 'page'); }
     else { btn.classList.remove('is-active'); btn.removeAttribute('aria-current'); }
+  });
+  document.querySelectorAll('.kw-nav-row[data-group]').forEach(function (group) {
+    const hasActive = Boolean(group.parentElement && group.parentElement.querySelector('.kw-nav-row[data-route].is-active'));
+    group.classList.toggle('is-active', hasActive);
   });
 }
 
@@ -221,8 +225,19 @@ function closeOverlay(reason) {
 }
 
 document.addEventListener('click', function (e) {
-  const nav = e.target.closest('.kw-nav-row');
-  if (nav) { navigate(nav.dataset.route); if (narrow()) applyRail(false); return; }
+  const group = e.target.closest('.kw-nav-row[data-group]');
+  if (group) {
+    e.preventDefault();
+    const open = group.getAttribute('aria-expanded') !== 'true';
+    group.setAttribute('aria-expanded', String(open));
+    const children = group.parentElement && group.parentElement.querySelector('.kw-nav-children');
+    if (children) children.classList.toggle('is-open', open);
+    const chevron = group.querySelector('.kw-nav-chevron');
+    if (chevron) chevron.classList.toggle('is-closed', !open);
+    return;
+  }
+  const nav = e.target.closest('.kw-nav-row[data-route]');
+  if (nav && nav.dataset.route) { navigate(nav.dataset.route); if (narrow()) applyRail(false); return; }
   const trigger = e.target.closest('[data-overlay-kind]');
   if (trigger) { openOverlay(trigger.dataset.overlayKind, trigger.dataset.resourceId, trigger); }
 });
@@ -378,6 +393,7 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
     iconId: item.iconId,
     active: item.routeId === routeId,
   }));
+  const navSections: ConsoleNavSection[] = navItems.length > 0 ? [{ id: 'workspace', label: '工作', items: navItems }] : [];
   const footerNavItems: ConsoleNavButton[] = railNavItems(ctx, 'rail-footer').map((item) => ({
     id: item.id,
     routeId: item.routeId,
@@ -396,11 +412,12 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
   const spriteIds = [
     ...SHELL_ICON_NAMES,
     ...navItems.map((item) => item.iconId),
+    ...navItems.flatMap((item) => (item.children ?? []).map((child) => child.iconId)),
     ...footerNavItems.map((item) => item.iconId),
     ...summary.items.map((item) => item.iconId),
     ...registry.routes.values().map((route) => route.iconId ?? 'home'),
   ];
-  const iconForShell = (iconId: string, iconOptions?: { size?: 'xs' | 'sm' | 'md' | 'lg' }): string => renderIcon(iconId, { ...(iconOptions?.size === undefined ? {} : { size: iconOptions.size }), frontendDir });
+  const iconForShell = (iconId: string, iconOptions?: { size?: 'xs' | 'sm' | 'md' | 'lg'; className?: string }): string => renderIcon(iconId, { ...(iconOptions?.size === undefined ? {} : { size: iconOptions.size }), ...(iconOptions?.className === undefined ? {} : { className: iconOptions.className }), frontendDir });
   return renderConsoleShell({
     appTitle: '开物 Kaiwu',
     documentTitle: 'Kaiwu',
@@ -410,7 +427,7 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
     accountName: '本地用户',
     accountSubtitle: 'Local · 仅本机',
     accountInitial: '本',
-    navItems,
+    navSections,
     footerNavItems,
     pageTitle: page.title,
     pageHtml: page.html,

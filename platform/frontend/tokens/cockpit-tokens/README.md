@@ -12,4 +12,6 @@
 
 **来源**：自 headless-shell 驾驶舱设计层内化，变量与类名前缀由 `--hs-` / `.hs-` 统一改为 `--kw-` / `.kw-`。这是平台唯一认可用的一套；旧 archive 的 `design-tokens` / `standard-theme` 已删除，历史由 Git 保存。
 
+**排版层级（0.2.0）**：`--kw-s-font-caption=12px`、`--kw-s-font-label/body/input=13px`、`--kw-s-font-emphasis=14px`、`--kw-s-font-title=16px`、`--kw-s-font-page-title=20px`，配套行高 `--kw-s-leading-caption/body=normal(1.55)` 与 `--kw-s-leading-title=tight(1.25)`；内容页标题使用 `--kw-s-font-heading-1/2/3`（20/16/14）。控件高度档为 24/24/28/32。不要把所有文字再压成单一 12px 档。
+
 **不许做的事**：页面直接用 `--kw-p-*`；组件自造数值；在主题里改几何。

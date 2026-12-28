@@ -98,7 +98,7 @@ test('统一应用 HTTP：唯一五区 Shell、真实资产 CSS、页面与 Over
       assert.ok(html.includes('HTTP App WS'), '顶栏应展示真实工作区名称');
       assert.equal(/[▦▤▣◫＋☰◐✖×]/.test(html), false, 'Shell 不得再使用字符图标，必须来自 svg-icons 资产');
       assert.match(html, /<svg class="kw-icon"[^>]*><use href="#icon-(package|panel-left|home)"><\/use><\/svg>/, '导航与外壳应使用标准 SVG 图标节点');
-      assert.equal((html.match(/<button class="kw-btn kw-nav-row/g) ?? []).length, 5, '五个模块应各有一个导航行');
+      assert.equal((html.match(/<button class="kw-btn is-ghost is-md kw-nav-row/g) ?? []).length, 5, '五个模块应各有一个导航行');
       assert.equal((html.match(/class="kw-tab[ "]/g) ?? []).length, 1, '首屏应渲染当前路由标签');
       assert.match(html, /class="kw-tab[^"]*"[\s\S]*?<use href="#icon-home"><\/use>/, '标签应带路由图标');
 

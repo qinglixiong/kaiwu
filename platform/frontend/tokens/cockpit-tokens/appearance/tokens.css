@@ -120,14 +120,15 @@
 
   /* ---------- 2. semantic：字体角色 ---------- */
 
-  /* 唯一字号：所有文字（含标题）取同一档，避免字号随语义/视口漂移。 */
+  /* 字号角色：说明 12 / 标签与正文 13 / 强调 14 / 标题 16 / 页面标题 20。
+     层级来自语义角色，页面与组件不再各自硬编码字号。 */
   --kw-s-font-caption: var(--kw-p-font-2);
-  --kw-s-font-label: var(--kw-p-font-2);
-  --kw-s-font-body: var(--kw-p-font-2);
-  --kw-s-font-emphasis: var(--kw-p-font-2);
-  --kw-s-font-title: var(--kw-p-font-2);
-  --kw-s-font-page-title: var(--kw-p-font-2);
-  --kw-s-font-input: var(--kw-p-font-2);
+  --kw-s-font-label: var(--kw-p-font-3);
+  --kw-s-font-body: var(--kw-p-font-3);
+  --kw-s-font-emphasis: var(--kw-p-font-4);
+  --kw-s-font-title: var(--kw-p-font-5);
+  --kw-s-font-page-title: var(--kw-p-font-7);
+  --kw-s-font-input: var(--kw-p-font-3);
   --kw-s-leading-caption: var(--kw-p-leading-normal);
   --kw-s-leading-body: var(--kw-p-leading-normal);
   --kw-s-leading-title: var(--kw-p-leading-tight);
@@ -150,11 +151,11 @@
   --kw-s-space-shell: var(--kw-p-space-0_5);
 
   /* ---------- 2. semantic：尺寸角色 ---------- */
-  /* 唯一控件高：所有控件取同一档，按钮/输入/分页/选择/徽标不再分档。 */
+  /* 控件高：紧凑 24 / 默认 28 / 宽松 32；图标按钮与徽标仍保持 24 的可点击下限。 */
   --kw-s-size-control-xs: var(--kw-p-size-2);
   --kw-s-size-control-sm: var(--kw-p-size-2);
-  --kw-s-size-control-md: var(--kw-p-size-2);
-  --kw-s-size-control-lg: var(--kw-p-size-2);
+  --kw-s-size-control-md: var(--kw-p-size-3);
+  --kw-s-size-control-lg: var(--kw-p-size-4);
   --kw-s-size-row: var(--kw-p-size-row);
   --kw-s-size-table-header: var(--kw-s-size-row);
 
@@ -445,10 +446,10 @@
   --kw-s-space-section-block: var(--kw-s-space-section);
   --kw-s-space-content-grid-gap: var(--kw-s-space-stack);
   --kw-c-shell-reading-width: 720px;
-  /* 标题层级靠字重区分而非字号膨胀：h1 最大 700，h2 与 h3 同字号、600/700 分档。 */
-  --kw-s-font-heading-1: var(--kw-s-font-body);
+  /* 标题层级：页面标题 20 / 区块标题 16 / 小节标题 14，正文 13，说明 12。 */
+  --kw-s-font-heading-1: var(--kw-s-font-page-title);
   --kw-s-leading-heading-1: var(--kw-s-leading-title);
-  --kw-s-font-heading-2: var(--kw-s-font-emphasis);
+  --kw-s-font-heading-2: var(--kw-s-font-title);
   --kw-s-leading-heading-2: var(--kw-s-leading-title);
   --kw-s-font-heading-3: var(--kw-s-font-emphasis);
   --kw-s-leading-heading-3: var(--kw-s-leading-title);
