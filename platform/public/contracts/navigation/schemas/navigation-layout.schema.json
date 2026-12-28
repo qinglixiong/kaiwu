@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kaiwu.dev/contracts/navigation/navigation-layout.schema.json",
+  "title": "Kaiwu Navigation Layout Capabilities",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "layout", "primaryNav"],
+  "properties": {
+    "schema": { "const": "kaiwu.navigation-layout/1" },
+    "layout": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$" },
+    "primaryNav": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["presentation", "localNav"],
+      "properties": {
+        "presentation": { "type": "string", "minLength": 1 },
+        "maxDepth": { "type": ["integer", "null"], "minimum": 1 },
+        "localNav": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["state"],
+          "properties": {
+            "state": { "enum": ["provided", "degraded", "unsupported"] },
+            "presentation": { "type": "string", "minLength": 1 },
+            "maxDepth": { "type": ["integer", "null"], "minimum": 1 }
+          }
+        }
+      }
+    }
+  }
+}

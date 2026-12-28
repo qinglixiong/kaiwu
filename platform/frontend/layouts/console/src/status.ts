@@ -3,7 +3,7 @@
  * Bottom 只显示摘要与入口：运行模式、Runtime 连接、同步、任务、部署健康与安全事件。
  * 状态必须同时给出 level + iconId + label + detail，不允许只靠颜色表达；连接状态不等同于同步状态。
  */
-import type { ShellMode } from './navigation.ts';
+export type ShellMode = 'local' | 'hosted' | 'hybrid';
 
 export type StatusLevel = 'normal' | 'attention' | 'warning' | 'critical';
 export type RuntimeConnection = 'online' | 'connecting' | 'offline' | 'unknown';

@@ -1,12 +1,15 @@
-/** 统一应用装配（第二层）：注册第三层模块，并复用第一层 console 契约做导航过滤与 Bottom 状态聚合。 */
+/** 统一应用装配（第二层）：注册第三层模块，并把导航解析委托给平台级 `kaiwu.navigation/1` 契约。 */
 import {
   canAccessRoute,
-  createNavRegistry,
-  visibleNavItems,
-  type NavItem,
-  type NavRegistry,
-  type NavFilterContext,
-} from '../frontend/layouts/console/src/navigation.ts';
+  createNavigationRegistry,
+  defaultRouteId as resolveDefaultRouteId,
+  resolveNavigation,
+  type ModuleRegistration,
+  type NavigationFilterContext,
+  type NavigationLocation,
+  type NavigationRegistry,
+  type NavigationResolution,
+} from '../public/contracts/navigation/src/index.ts';
 import { deriveBottomStatus, type BottomStatusSummary } from '../frontend/layouts/console/src/status.ts';
 import { workbenchModule } from '../modules/workbench/index.ts';
 import { studioModule } from '../modules/studio/index.ts';
@@ -18,7 +21,7 @@ import { buildShellProfile } from './shell.ts';
 import type { ShellProjectProfile } from '../public/contracts/shell-slots/src/index.ts';
 import type { AppContext, KaiwuModule, ModulePageResult } from './types.ts';
 
-/** Kaiwu 自己的业务模块清单（第三层）；顺序由各模块 navItem.order 决定，不在页面里拼装。 */
+/** Kaiwu 自己的业务模块清单（第三层）；顺序由导航树节点 order 决定，不在页面里拼装。 */
 export const KAIWU_MODULES: readonly KaiwuModule[] = Object.freeze([
   workbenchModule,
   studioModule,
@@ -27,24 +30,36 @@ export const KAIWU_MODULES: readonly KaiwuModule[] = Object.freeze([
   assetsModule,
 ]);
 
-let cachedRegistry: NavRegistry | undefined;
+function registrationFor(mod: KaiwuModule, ctx?: AppContext): ModuleRegistration {
+  const navigation = ctx && mod.navigationFor ? mod.navigationFor(ctx) : mod.registration.navigation;
+  return navigation === mod.registration.navigation ? mod.registration : { ...mod.registration, ...(navigation === undefined ? {} : { navigation }) };
+}
 
-export function appRegistry(): NavRegistry {
-  cachedRegistry ??= createNavRegistry(KAIWU_MODULES.map((mod) => mod.registration), { knownSlots: SHELL_SLOT_IDS });
+let cachedRegistry: NavigationRegistry | undefined;
+
+/** 静态注册表：用于健康检查、路由归属与默认路由；不依赖运行上下文。 */
+export function appRegistry(): NavigationRegistry {
+  cachedRegistry ??= createNavigationRegistry(KAIWU_MODULES.map((mod) => mod.registration), { knownSlots: SHELL_SLOT_IDS });
   return cachedRegistry;
+}
+
+/** 动态导航注册表：合并模块按当前上下文生成的导航树（如资产中心局部导航）。 */
+export function navigationRegistry(ctx: AppContext): NavigationRegistry {
+  return createNavigationRegistry(KAIWU_MODULES.map((mod) => registrationFor(mod, ctx)), { knownSlots: SHELL_SLOT_IDS });
 }
 
 export function appShellProfile(layoutId = 'console'): ShellProjectProfile {
   return buildShellProfile(KAIWU_MODULES, layoutId);
 }
 
-export function appFilterContext(ctx: AppContext): NavFilterContext {
+export function appFilterContext(ctx: AppContext): NavigationFilterContext {
   // Local 模式无云端账号与权限系统：全部已注册模块可见；权限过滤保留给 Hosted/Hybrid。
   return { permissions: [], capabilities: [], mode: ctx.mode };
 }
 
-export function railNavItems(ctx: AppContext, placement: 'rail' | 'rail-footer' = 'rail'): NavItem[] {
-  return visibleNavItems(appRegistry(), appFilterContext(ctx), placement);
+/** 统一导航解析：业务只声明一棵树，导航根、局部导航、激活路径与面包屑由平台在此解析。 */
+export function appNavigation(ctx: AppContext, location: NavigationLocation): NavigationResolution {
+  return resolveNavigation(navigationRegistry(ctx), location, appFilterContext(ctx));
 }
 
 export function moduleForRoute(routeId: string): KaiwuModule | undefined {
@@ -54,7 +69,7 @@ export function moduleForRoute(routeId: string): KaiwuModule | undefined {
 }
 
 export function defaultRouteId(): string {
-  return visibleNavItems(appRegistry(), { permissions: [], mode: 'local' })[0]?.routeId ?? 'workbench.home';
+  return resolveDefaultRouteId(appRegistry(), { permissions: [], capabilities: [], mode: 'local' }) ?? 'workbench.home';
 }
 
 export function renderRoute(ctx: AppContext, routeId: string, params?: Readonly<Record<string, string>>): ModulePageResult {

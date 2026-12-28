@@ -362,3 +362,23 @@
   .tn-drawer-panel,
   .tn-right-handle::after { transition: none; }
 }
+
+/* 局部导航根菜单：多级分组在同一个面板内缩进展示，内容区顶部显示返回与面包屑 */
+.tn-local-panel { min-width: 240px; max-height: min(70vh, 520px); overflow-y: auto; padding: var(--kw-s-space-inline); }
+.tn-local-back { display: flex; align-items: center; gap: var(--kw-s-space-inline); margin-bottom: var(--kw-s-space-inline); padding-bottom: var(--kw-s-space-inline); border-bottom: var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1); color: var(--kw-s-color-label-secondary); text-decoration: none; }
+.tn-local-back:hover { color: var(--kw-s-color-label-primary); }
+.tn-subgroup-heading { padding: 4px 10px; font-size: var(--kw-s-font-caption); font-weight: var(--kw-s-weight-heading); color: var(--kw-s-color-label-tertiary); }
+.tn-subgroup { display: flex; flex-direction: column; }
+.tn-subgroup-children { display: flex; flex-direction: column; padding-inline-start: var(--kw-s-space-field); }
+.tn-subgroup-link { font-weight: var(--kw-s-weight-heading); }
+.tn-menu .kw-menu-item[data-depth='0'] { padding-inline-start: 10px; }
+.tn-breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: var(--kw-s-space-inline); padding: var(--kw-s-space-inline) var(--kw-s-space-page) 0; font-size: var(--kw-s-font-caption); line-height: var(--kw-s-leading-caption); color: var(--kw-s-color-label-tertiary); }
+.tn-breadcrumb .kw-crumb { color: var(--kw-s-color-label-secondary); text-decoration: none; }
+.tn-breadcrumb a.kw-crumb:hover { color: var(--kw-s-color-label-primary); text-decoration: underline; text-underline-offset: 2px; }
+.tn-breadcrumb .kw-crumb.is-current { color: var(--kw-s-color-label-primary); font-weight: var(--kw-s-weight-emphasis); }
+.tn-breadcrumb .kw-crumb-sep { color: var(--kw-s-color-label-tertiary); }
+.tn-breadcrumb .kw-crumb-back { margin-inline-start: calc(-1 * var(--kw-s-space-inline)); }
+.tn-drawer-context { display: flex; flex-direction: column; gap: var(--kw-s-space-inline); padding: var(--kw-s-space-inline); margin-bottom: var(--kw-s-space-field); border-bottom: var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1); }
+.tn-drawer-back { align-self: flex-start; }
+.tn-drawer-context-title { display: flex; align-items: center; gap: var(--kw-c-nav-gap); font-weight: var(--kw-s-weight-heading); color: var(--kw-s-color-label-primary); min-width: 0; }
+.tn-drawer-context-title > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

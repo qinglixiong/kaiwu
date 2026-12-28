@@ -181,6 +181,17 @@
 
 /* ---------- 导航（三级：分区→分组→叶子） ---------- */
 .kw-nav { display: flex; flex-direction: column; gap: var(--kw-s-space-field); padding: var(--kw-s-space-inline) var(--kw-s-space-inline) var(--kw-s-space-field); }
+.kw-nav-context { display: flex; flex-direction: column; gap: var(--kw-s-space-inline); padding: var(--kw-s-space-inline); margin-bottom: var(--kw-s-space-stack); border-bottom: var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1); }
+.kw-nav-back { align-self: flex-start; }
+.kw-nav-context-title { display: flex; align-items: center; gap: var(--kw-c-nav-gap); min-width: 0; font-weight: var(--kw-s-weight-heading); color: var(--kw-s-color-label-primary); }
+.kw-nav-context-title > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kw-nav-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: var(--kw-s-space-hairline); font-size: var(--kw-s-font-caption); line-height: var(--kw-s-leading-caption); color: var(--kw-s-color-label-tertiary); }
+.kw-crumb { color: var(--kw-s-color-label-secondary); text-decoration: none; }
+a.kw-crumb:hover { color: var(--kw-s-color-label-primary); text-decoration: underline; text-underline-offset: 2px; }
+.kw-crumb.is-current { color: var(--kw-s-color-label-primary); font-weight: var(--kw-s-weight-emphasis); }
+.kw-crumb-sep { color: var(--kw-s-color-label-tertiary); }
+.kw-content-breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: var(--kw-s-space-inline); padding: 0 var(--kw-s-space-page); font-size: var(--kw-s-font-caption); line-height: var(--kw-s-leading-caption); color: var(--kw-s-color-label-tertiary); }
+.kw-crumb-back { margin-inline-start: calc(-1 * var(--kw-s-space-inline)); }
 .kw-nav-section { display: flex; flex-direction: column; gap: var(--kw-s-space-hairline); }
 /* 系统「管理」区沉底：分割线隔开，与业务区边界一眼可辨（真版） */
 .kw-nav-section.is-system { margin-top: auto; padding-top: var(--kw-s-space-field); border-top: var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1); }

@@ -141,21 +141,18 @@ test('统一应用 HTTP：应用内工作台、多端预览路由、错误处理
   const port = typeof address === 'object' && address ? address.port : 0;
   const base = `http://127.0.0.1:${port}`;
   try {
-    const page = await (await fetch(base + '/api/page?route=assets.catalog')).json() as { html: string };
+    const page = await (await fetch(base + '/api/page?route=assets.catalog&layout=console')).json() as { html: string; navigation: { primaryHtml: string; breadcrumbHtml: string; local: boolean } };
     assert.ok(page.html.includes('data-aw-root'), '资产页应为应用内工作台');
-    assert.equal((page.html.match(/class="aw-cat"/g) ?? []).length, 6, '左侧应展示应用开发六层分类');
+    assert.equal(page.html.includes('aw-side'), false, '资产页不得再自绘侧栏');
+    assert.equal(page.navigation.local, true, '资产中心进入局部导航');
     for (const category of ['app-shell', 'page-template', 'block', 'component', 'theme', 'contract']) {
-      assert.ok(page.html.includes('data-aw-category="' + category + '"'), '缺少分类：' + category);
+      assert.ok(new RegExp('data-(?:group|nav)="assets\\.cat\\.' + category + '"').test(page.navigation.primaryHtml), '局部导航缺少分类：' + category);
     }
-    const storyKeys = new Set([...page.html.matchAll(/data-aw-asset="([^"]+)" data-aw-story="([^"]+)"/g)].map((match) => `${match[1]}::${match[2]}`));
-    assert.equal(storyKeys.size, 6, '应覆盖 Console 与 topnav 共 6 个故事（可挂在多个覆盖槽位下）');
     for (const key of ['console::overview', 'console::navigation-states', 'console::mobile-drawer', 'topnav::overview', 'topnav::navigation-menu', 'topnav::mobile-drawer']) {
-      assert.ok(storyKeys.has(key), '资产中心缺少故事：' + key);
+      const [asset, story] = key.split('::');
+      assert.ok(page.navigation.primaryHtml.includes('data-nav="assets.story.' + asset + '.' + story + '"'), '局部导航缺少故事：' + key);
     }
-    for (const group of ['global', 'navigation', 'content']) assert.ok(page.html.includes('data-aw-slot-group="' + group + '"'), '应用外壳内缺少槽位分组：' + group);
-    for (const slot of ['project-switcher', 'brand', 'notifications', 'user-menu', 'overlay', 'primary-nav', 'topbar', 'tabs', 'page-header', 'main', 'detail-panel', 'footer']) {
-      assert.ok(page.html.includes('data-aw-slot="' + slot + '"'), '应用外壳内缺少固定槽位：' + slot);
-    }
+    assert.ok(page.navigation.breadcrumbHtml.includes('资产中心'));
     assert.equal((page.html.match(/data-aw-frame="/g) ?? []).length, 3, '默认并排展示桌面/平板/手机三端');
     assert.ok(page.html.includes('src="/assets/preview/console?story=overview&amp;theme=light&amp;end=desktop"'));
     assert.ok(page.html.includes('src="/assets/preview/console?story=overview&amp;theme=light&amp;end=mobile"'));

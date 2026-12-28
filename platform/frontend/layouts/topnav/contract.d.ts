@@ -5,6 +5,7 @@ export type TopnavNavState = 'default' | 'planned' | 'disabled';
 export interface TopnavNavItem {
   id: string;
   routeId: string;
+  href?: string;
   label: string;
   iconId: string;
   active?: boolean;
@@ -40,6 +41,7 @@ export interface TopnavAccountMenuItem {
   href?: string;
   danger?: boolean;
 }
+export interface TopnavNavContext { title: string; iconId?: string; backHref?: string; backLabel?: string; breadcrumb: readonly { label: string; href?: string; current?: boolean }[]; }
 export interface TopnavShellLabels {
   workspace: string;
   project: string;
@@ -64,6 +66,7 @@ export interface TopnavShellModel {
   accountInitial: string;
   accountMenuItems?: readonly TopnavAccountMenuItem[];
   navSections?: readonly TopnavNavSection[];
+  navContext?: TopnavNavContext;
   topActions?: readonly TopnavTopAction[];
   pageTitle: string;
   pageHtml: string;

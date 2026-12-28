@@ -4,11 +4,33 @@
 import { esc } from './html.ts';
 import { layoutStylesheets } from './assets.ts';
 import { DEFAULT_FRONTEND_DIR, renderIcon, renderIconSprite, resolveAppIconName } from './icons.ts';
-import { appRegistry, appShellProfile, bottomStatus, defaultRouteId, railNavItems, renderRoute } from './registry.ts';
-import { assertShellReady, regionSlots } from './shell.ts';
-import { renderConsoleShell, type ConsoleAccountMenuItem, type ConsoleNavButton, type ConsoleNavSection, type ConsoleTabView, type ConsoleTopAction } from '../frontend/layouts/console/src/assembly.ts';
-import { renderTopnavShell, type TopnavAccountMenuItem, type TopnavNavItem, type TopnavNavSection, type TopnavTopAction } from '../frontend/layouts/topnav/src/assembly.ts';
+import { appNavigation, appRegistry, appShellProfile, bottomStatus, defaultRouteId, renderRoute } from './registry.ts';
+import { assertShellReady, loadNavigationCapabilities, regionSlots } from './shell.ts';
+import {
+  renderConsoleContentBreadcrumb,
+  renderConsoleNavContext,
+  renderConsoleNavSections,
+  renderConsoleShell,
+  type ConsoleAccountMenuItem,
+  type ConsoleNavButton,
+  type ConsoleNavContext,
+  type ConsoleNavSection,
+  type ConsoleTabView,
+  type ConsoleTopAction,
+} from '../frontend/layouts/console/src/assembly.ts';
+import {
+  renderTopnavBreadcrumb,
+  renderTopnavDrawerNav,
+  renderTopnavNav,
+  renderTopnavShell,
+  type TopnavAccountMenuItem,
+  type TopnavNavContext,
+  type TopnavNavItem,
+  type TopnavNavSection,
+  type TopnavTopAction,
+} from '../frontend/layouts/topnav/src/assembly.ts';
 import { openTab } from '../frontend/layouts/console/src/tabs.ts';
+import { navigationTargetSpec, preflightNavigation, type NavigationResolution, type NavigationTarget, type ResolvedNavigationNode, type ResolvedNavigationSection } from '../public/contracts/navigation/src/index.ts';
 import type { AppContext } from './types.ts';
 
 const SHELL_ICON_NAMES: readonly string[] = [
@@ -26,6 +48,7 @@ const SHELL_ICON_NAMES: readonly string[] = [
   'user',
   'circle-help',
   'chevron-down',
+  'arrow-left',
 ];
 
 function appCss(): string {
@@ -87,34 +110,6 @@ html,body{height:100%}
 .aw-seg-btn:hover{color:var(--kw-s-color-label-primary)}
 .aw-seg-btn[aria-pressed="true"]{background:var(--kw-s-color-surface-raised);color:var(--kw-s-color-label-primary);box-shadow:0 0 0 1px var(--kw-s-color-border-l1)}
 .aw-seg-btn:focus-visible{outline:none;box-shadow:var(--kw-s-color-focus-ring)}
-.aw-body{display:grid;grid-template-columns:220px minmax(0,1fr);gap:var(--kw-s-space-card);align-items:start}
-.aw-side{min-width:0}
-.aw-tree{display:flex;flex-direction:column;gap:6px;padding:var(--kw-s-space-inline);background:var(--kw-s-color-surface-raised);border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);border-radius:var(--kw-s-radius-panel)}
-.aw-cat{padding-bottom:6px;border-bottom:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1)}
-.aw-cat:last-child{border-bottom:0;padding-bottom:0}
-.aw-cat-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 6px}
-.aw-cat-title{margin:0;font-size:var(--kw-s-font-caption);font-weight:600;color:var(--kw-s-color-label-secondary);letter-spacing:0.02em}
-.aw-count{min-width:20px;padding:0 6px;text-align:center;font-size:var(--kw-s-font-caption);color:var(--kw-s-color-label-tertiary);background:var(--kw-s-color-surface-sunken);border-radius:var(--kw-s-radius-pill)}
-.aw-cat-empty{margin:0;padding:4px 6px;font-size:var(--kw-s-font-caption);line-height:1.5;color:var(--kw-s-color-label-tertiary)}
-.aw-slot-group{display:flex;flex-direction:column;gap:4px;margin-top:5px}
-.aw-slot-group + .aw-slot-group{padding-top:6px;border-top:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1)}
-.aw-slot-group-head{display:flex;align-items:baseline;justify-content:space-between;gap:6px;padding:2px 6px}
-.aw-group-title{margin:0;font-size:var(--kw-s-font-caption);font-weight:600;color:var(--kw-s-color-label-primary);letter-spacing:0.02em}
-.aw-group-hint{font-size:11px;color:var(--kw-s-color-label-tertiary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.aw-slot{display:flex;flex-direction:column;gap:2px;padding-left:6px}
-.aw-slot-head{display:flex;align-items:center;gap:6px;padding:2px 6px}
-.aw-slot-label{font-size:var(--kw-s-font-caption);font-weight:600;color:var(--kw-s-color-label-secondary)}
-.aw-slot-id{font-size:11px;color:var(--kw-s-color-label-tertiary);font-family:var(--kw-s-font-family-mono,ui-monospace,SFMono-Regular,Menlo,monospace)}
-.aw-slot .aw-asset{padding-left:4px;border-left:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);margin-left:4px}
-.aw-asset{display:flex;flex-direction:column;gap:2px;margin-top:4px}
-.aw-asset-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 6px;font-size:var(--kw-s-font-label);color:var(--kw-s-color-label-primary)}
-.aw-version{font-size:var(--kw-s-font-caption);color:var(--kw-s-color-label-tertiary)}
-.aw-story-btn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:6px 8px;border:0;border-radius:var(--kw-s-radius-control);background:transparent;text-align:left;font:inherit;color:var(--kw-s-color-label-secondary);cursor:pointer}
-.aw-story-btn:hover{background:var(--kw-s-color-surface-sunken);color:var(--kw-s-color-label-primary)}
-.aw-story-btn.is-active{background:var(--kw-s-color-surface-sunken);color:var(--kw-s-color-label-brand);font-weight:600}
-.aw-story-btn:focus-visible{outline:none;box-shadow:var(--kw-s-color-focus-ring)}
-.aw-story-name{font-size:var(--kw-s-font-label);line-height:1.4}
-.aw-story-meta{font-size:var(--kw-s-font-caption);color:var(--kw-s-color-label-tertiary);font-weight:400}
 .aw-main{display:flex;flex-direction:column;gap:var(--kw-s-space-field);min-width:0}
 .aw-story-head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--kw-s-space-field);flex-wrap:wrap}
 .aw-story-title{margin:0;font-size:var(--kw-s-font-label);line-height:1.4;font-weight:600}
@@ -129,10 +124,7 @@ html,body{height:100%}
 .aw-viewport{position:relative;overflow:hidden;border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);border-radius:var(--kw-s-radius-control);background:var(--kw-s-color-surface-sunken);max-width:100%}
 .aw-viewport iframe{position:absolute;left:0;top:0;border:0;transform-origin:top left;background:transparent;display:block}
 .aw-unavailable{padding:var(--kw-s-space-section);text-align:center;color:var(--kw-s-color-label-secondary);border:var(--kw-s-border-hairline) dashed var(--kw-s-color-border-l1);border-radius:var(--kw-s-radius-control)}
-.aw-catalog-details{padding:var(--kw-s-space-inline) var(--kw-s-space-card);background:var(--kw-s-color-surface-raised);border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);border-radius:var(--kw-s-radius-panel)}
-.aw-catalog-details summary{cursor:pointer;font-size:var(--kw-s-font-label);color:var(--kw-s-color-label-secondary)}
 .aw-table-wrap{overflow-x:auto}
-@media (max-width:960px){.aw-body{grid-template-columns:1fr}.aw-side{order:2}}
 @media (max-width:768px){
   #page{padding:var(--kw-s-space-inline)}
   .kw-page-head .kw-actions{margin-left:0;width:100%}
@@ -142,7 +134,7 @@ html,body{height:100%}
 
 function clientScript(): string {
   return `
-const boot = window.__KAIWU_BOOT__ || { route: 'workbench.home', title: '工作台', routeIcons: {}, icons: {} };
+const boot = window.__KAIWU_BOOT__ || { route: 'workbench.home', layout: 'console', title: '工作台', routeIcons: {}, icons: {} };
 const $ = function (sel) { return document.querySelector(sel); };
 const $$ = function (sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); };
 const iconSvg = function (name, size) {
@@ -195,28 +187,44 @@ function renderTabs() {
   });
 }
 
-function syncNav(route) {
-  $$('.kw-nav-row[data-route]').forEach(function (btn) {
-    if (btn.dataset.route === route) { btn.classList.add('is-active'); btn.setAttribute('aria-current', 'page'); }
-    else { btn.classList.remove('is-active'); btn.removeAttribute('aria-current'); }
-  });
-  $$('.kw-nav-row[data-group]').forEach(function (group) {
-    const hasActive = Boolean(group.parentElement && group.parentElement.querySelector('.kw-nav-row[data-route].is-active'));
-    group.classList.toggle('is-active', hasActive);
-  });
+function applyNavigation(navigation) {
+  if (!navigation) return;
+  const main = $('#nav-main');
+  if (main && typeof navigation.primaryHtml === 'string') main.innerHTML = navigation.primaryHtml;
+  const drawer = $('.tn-drawer-nav');
+  if (drawer && typeof navigation.drawerHtml === 'string' && navigation.drawerHtml) drawer.innerHTML = navigation.drawerHtml;
+  const existing = $('[data-nav-breadcrumb]');
+  if (existing) {
+    if (navigation.breadcrumbHtml) existing.outerHTML = navigation.breadcrumbHtml;
+    else existing.remove();
+  } else if (navigation.breadcrumbHtml) {
+    const page = $('#page');
+    if (page && page.parentElement) page.parentElement.insertAdjacentHTML('beforebegin', navigation.breadcrumbHtml);
+  }
+}
+
+async function syncNavigation(routeSpec) {
+  const parts = routeSpec.split('?');
+  const base = parts[0] || 'workbench.home';
+  const query = parts.slice(1).join('?');
+  try {
+    const res = await fetch('/api/navigation?route=' + encodeURIComponent(base) + (query ? '&' + query : '') + '&layout=' + encodeURIComponent(boot.layout || 'console'));
+    if (!res.ok) return;
+    applyNavigation(await res.json());
+  } catch (err) {}
 }
 
 async function loadPage(routeSpec) {
   const parts = routeSpec.split('?');
   const base = parts[0] || 'workbench.home';
   const query = parts.slice(1).join('?');
-  const res = await fetch('/api/page?route=' + encodeURIComponent(base) + (query ? '&' + query : ''));
+  const res = await fetch('/api/page?route=' + encodeURIComponent(base) + (query ? '&' + query : '') + '&layout=' + encodeURIComponent(boot.layout || 'console'));
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || '页面加载失败');
   $('#page').innerHTML = data.html;
   initAssetWorkbench();
   document.title = (boot.docTitle || 'Kaiwu') + ' · ' + data.title;
-  syncNav(base);
+  applyNavigation(data.navigation);
   return data;
 }
 
@@ -354,6 +362,7 @@ function initAssetWorkbench() {
   function syncLocation() {
     var spec = awSpec(st);
     try { history.replaceState(null, '', '#/' + spec); } catch (err) {}
+    syncNavigation(spec);
     var active = state.tabs.find(function (t) { return t.id === state.activeId; });
     if (!active) return;
     var nextId = tabIdFor(spec);
@@ -390,11 +399,6 @@ function initAssetWorkbench() {
     if (titleEl) titleEl.textContent = story.title;
     if (descEl) descEl.textContent = story.description || '';
     if (metaEl) metaEl.innerHTML = awEsc(catalog.title || st.asset) + ' v' + awEsc(catalog.version || '') + ' · <code>' + awEsc(st.story) + '</code>';
-    Array.prototype.slice.call(root.querySelectorAll('.aw-story-btn')).forEach(function (btn) {
-      var active = btn.dataset.awAsset === st.asset && btn.dataset.awStory === st.story;
-      btn.classList.toggle('is-active', active);
-      btn.setAttribute('aria-current', active ? 'true' : 'false');
-    });
   }
   function layout() {
     var stage = root.querySelector('[data-aw-stage]');
@@ -479,6 +483,7 @@ function initAssetWorkbench() {
   assetWorkbenches.push({ root: root, layout: layout });
   normalize();
   layout();
+  syncNavigation(awSpec(st));
 }
 window.addEventListener('resize', function () {
   assetWorkbenches = assetWorkbenches.filter(function (item) { return item.root && item.root.isConnected; });
@@ -520,15 +525,153 @@ if (initialSpec === boot.route) {
 `;
 }
 
+export interface NavigationFragment {
+  primaryHtml: string;
+  drawerHtml: string;
+  breadcrumbHtml: string;
+  local: boolean;
+}
+
+function targetHref(target: NavigationTarget | undefined): string | undefined {
+  return target ? `#/${navigationTargetSpec(target)}` : undefined;
+}
+
+function toConsoleNavButton(node: ResolvedNavigationNode, fallbackIcon = 'box'): ConsoleNavButton {
+  const target = node.target;
+  const href = targetHref(target);
+  return {
+    id: node.id,
+    routeId: target?.routeId ?? '',
+    ...(href === undefined ? {} : { href }),
+    label: node.labelKey,
+    iconId: node.iconId ?? fallbackIcon,
+    active: node.active,
+    state: node.state,
+    expanded: node.expanded,
+    ...(node.subtitle === undefined ? {} : { subtitle: node.subtitle }),
+    ...(node.badge === undefined ? {} : { badge: node.badge }),
+    ...(node.children === undefined ? {} : { children: node.children.map((child) => toConsoleNavButton(child, node.iconId ?? fallbackIcon)) }),
+  };
+}
+
+function toConsoleNavSections(sections: readonly ResolvedNavigationSection[]): ConsoleNavSection[] {
+  return sections.map((section) => ({
+    id: section.id,
+    ...(section.labelKey === undefined ? {} : { label: section.labelKey }),
+    system: section.role === 'utility',
+    items: section.items.map((item) => toConsoleNavButton(item)),
+  }));
+}
+
+function toTopnavNavItem(node: ResolvedNavigationNode, fallbackIcon = 'box'): TopnavNavItem {
+  const target = node.target;
+  const href = targetHref(target);
+  return {
+    id: node.id,
+    routeId: target?.routeId ?? '',
+    ...(href === undefined ? {} : { href }),
+    label: node.labelKey,
+    iconId: node.iconId ?? fallbackIcon,
+    ...(node.active ? { active: true } : {}),
+    state: node.state,
+    ...(node.badge === undefined ? {} : { badge: node.badge }),
+    ...(node.children === undefined ? {} : { children: node.children.map((child) => toTopnavNavItem(child, node.iconId ?? fallbackIcon)) }),
+  };
+}
+
+function toTopnavNavSections(sections: readonly ResolvedNavigationSection[]): TopnavNavSection[] {
+  return sections.map((section) => ({
+    id: section.id,
+    ...(section.labelKey === undefined ? {} : { label: section.labelKey }),
+    system: section.role === 'utility',
+    items: section.items.map((item) => toTopnavNavItem(item)),
+  }));
+}
+
+function toNavContext(view: NavigationResolution): ConsoleNavContext | undefined {
+  if (view.root.mode !== 'local') return undefined;
+  const backHref = targetHref(view.root.backTarget);
+  return {
+    title: view.root.labelKey ?? '',
+    ...(view.root.iconId === undefined ? {} : { iconId: view.root.iconId }),
+    ...(backHref === undefined ? {} : { backHref, backLabel: '返回' }),
+    breadcrumb: view.breadcrumb.map((item) => {
+      const href = targetHref(item.target);
+      return {
+        label: item.labelKey,
+        ...(href === undefined ? {} : { href }),
+        current: item.current,
+      };
+    }),
+  };
+}
+
+function collectNavIconIds(sections: readonly ResolvedNavigationSection[]): string[] {
+  const ids: string[] = [];
+  const visit = (node: ResolvedNavigationNode): void => {
+    if (node.iconId) ids.push(node.iconId);
+    for (const child of node.children ?? []) visit(child);
+  };
+  for (const section of sections) for (const item of section.items) visit(item);
+  return ids;
+}
+
+function assertNavigationReady(layoutId: string, frontendDir: string, view: NavigationResolution): void {
+  const capabilities = loadNavigationCapabilities(layoutId, frontendDir);
+  if (!capabilities) throw new Error(`布局 ${layoutId} 缺少有效的 appearance/navigation.json（kaiwu.navigation-layout/1）`);
+  const preflight = preflightNavigation(capabilities, view);
+  if (!preflight.ok) throw new Error(`布局 ${layoutId} 无法承载当前导航：${preflight.diagnostics.map((item) => item.message).join('；')}`);
+}
+
+/** 按当前路由与参数解析导航，并生成目标布局的导航 DOM 片段（首屏与客户端切换共用）。 */
+export function renderNavigationUpdate(
+  ctx: AppContext,
+  layoutId: string,
+  routeId: string,
+  params: Readonly<Record<string, string>> | undefined,
+  frontendDir: string = DEFAULT_FRONTEND_DIR,
+): NavigationFragment {
+  const view = appNavigation(ctx, { routeId, ...(params === undefined ? {} : { params }) });
+  assertNavigationReady(layoutId, frontendDir, view);
+  const iconForShell = (iconId: string, iconOptions?: { size?: 'xs' | 'sm' | 'md' | 'lg'; className?: string }): string => renderIcon(iconId, {
+    ...(iconOptions?.size === undefined ? {} : { size: iconOptions.size }),
+    ...(iconOptions?.className === undefined ? {} : { className: iconOptions.className }),
+    frontendDir,
+  });
+  const context = toNavContext(view);
+  if (layoutId === 'console') {
+    const sections = toConsoleNavSections(view.sections);
+    const contextHtml = context ? renderConsoleNavContext(context, iconForShell) : '';
+    return {
+      primaryHtml: contextHtml + renderConsoleNavSections(sections, iconForShell),
+      drawerHtml: '',
+      breadcrumbHtml: renderConsoleContentBreadcrumb(context, iconForShell),
+      local: context !== undefined,
+    };
+  }
+  if (layoutId === 'topnav') {
+    const sections = toTopnavNavSections(view.sections);
+    return {
+      primaryHtml: renderTopnavNav(sections, iconForShell, context),
+      drawerHtml: renderTopnavDrawerNav(sections, iconForShell, context),
+      breadcrumbHtml: renderTopnavBreadcrumb(context, iconForShell),
+      local: context !== undefined,
+    };
+  }
+  throw new Error(`布局 ${layoutId} 缺少导航片段装配适配器`);
+}
+
 export interface RenderShellOptions {
   routeId?: string;
+  /** 路由参数（与前端 hash 路由一致），用于局部导航根与激活项解析。 */
+  params?: Readonly<Record<string, string>>;
   /** 项目选择的应用外壳布局 id；缺省 console。必须是已注册且可装配的布局资产。 */
   layoutId?: string;
   /** 发布包资源根下的 platform/frontend 或开发态 ../frontend；缺省按开发态定位。 */
   frontendDir?: string;
 }
 
-/** 渲染唯一 Kaiwu 应用文档：布局资产提供物理结构，应用只提供语义槽位内容与页面。 */
+/** 渲染唯一 Kaiwu 应用文档：布局资产提供物理结构，应用提供统一导航视图与页面。 */
 export function renderShellDocument(ctx: AppContext, options: RenderShellOptions = {}): string {
   const registry = appRegistry();
   const frontendDir = options.frontendDir ?? DEFAULT_FRONTEND_DIR;
@@ -539,7 +682,10 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
   const headerSlots = regionSlots(shellLayout, 'header', 'desktop');
   const requested = options.routeId;
   const routeId = requested && registry.routes.has(requested) ? requested : defaultRouteId();
-  const page = renderRoute(ctx, routeId);
+  const navView = appNavigation(ctx, { routeId, ...(options.params === undefined ? {} : { params: options.params }) });
+  assertNavigationReady(layoutId, frontendDir, navView);
+  const navContext = toNavContext(navView);
+  const page = renderRoute(ctx, routeId, options.params);
   const workspaceName = ctx.workspace?.name ?? '未打开工作区';
   const projectCount = (ctx.workspace?.members ?? []).filter((member) => member.kind === 'project').length;
   const summary = bottomStatus(ctx);
@@ -549,6 +695,7 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
   for (const [id, route] of registry.routes) routeIcons[id] = resolveAppIconName(route.iconId ?? 'home', frontendDir);
   const boot = {
     route: routeId,
+    layout: layoutId,
     title: page.title,
     docTitle: 'Kaiwu',
     routeIcons,
@@ -561,21 +708,6 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
       close: resolveAppIconName('x', frontendDir),
     },
   };
-  const allNavItems: ConsoleNavButton[] = railNavItems(ctx, 'rail').map((item) => ({
-    id: item.id,
-    routeId: item.routeId,
-    label: item.labelKey,
-    iconId: item.iconId,
-    active: item.routeId === routeId,
-  }));
-  const workspaceNavSections: ConsoleNavSection[] = allNavItems.length > 0 ? [{ id: 'workspace', label: '工作', items: allNavItems }] : [];
-  const footerNavItems: ConsoleNavButton[] = railNavItems(ctx, 'rail-footer').map((item) => ({
-    id: item.id,
-    routeId: item.routeId,
-    label: item.labelKey,
-    iconId: item.iconId,
-    active: item.routeId === routeId,
-  }));
   const projectSwitcher = { label: '开物 · 本地', iconId: 'layout-grid', href: '#/workspace.overview' };
   const accountMenuItems: ConsoleAccountMenuItem[] = [
     { id: 'workspace', label: '工作空间', href: '#/workspace.overview' },
@@ -584,11 +716,12 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
   const topActions: ConsoleTopAction[] = [{ id: 'theme', label: '深色', iconId: 'moon', keep: true, pressed: false }];
   const spriteIds = [
     ...SHELL_ICON_NAMES,
+    'box',
+    'folder',
+    'file-text',
     ...topActions.flatMap((item) => (item.iconId ? [item.iconId] : [])),
     'layout-grid',
-    ...allNavItems.map((item) => item.iconId),
-    ...allNavItems.flatMap((item) => (item.children ?? []).map((child) => child.iconId)),
-    ...footerNavItems.map((item) => item.iconId),
+    ...collectNavIconIds(navView.sections),
     ...summary.items.map((item) => item.iconId),
     ...registry.routes.values().map((route) => route.iconId ?? 'home'),
   ];
@@ -602,8 +735,8 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
 
   if (layoutId === 'console') {
     const primaryNavBoundToSide = sideSlots.some((entry) => entry.slot === 'primary-nav');
-    const navItems: ConsoleNavButton[] = primaryNavBoundToSide ? allNavItems : [];
-    const navSections: ConsoleNavSection[] = navItems.length > 0 ? [{ id: 'workspace', label: '工作', items: navItems }] : [];
+    if (!primaryNavBoundToSide) throw new Error(`布局 ${layoutId} 的声明未把 primary-nav 绑定到 side，不能装配侧栏主导航`);
+    const navSections: ConsoleNavSection[] = toConsoleNavSections(navView.sections);
     const initialTabState = openTab({ tabs: [], activeId: null }, { viewId: routeId, title: page.title, contextKey: 'local', iconId: activeIconId });
     const tabs: ConsoleTabView[] = initialTabState.tabs.map((tab) => ({
       id: tab.id,
@@ -625,8 +758,8 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
       accountInitial: '本',
       accountMenuItems,
       navSections,
+      ...(navContext === undefined ? {} : { navContext }),
       topActions,
-      footerNavItems,
       pageTitle: page.title,
       pageHtml: page.html,
       tabs,
@@ -642,19 +775,7 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
   if (layoutId === 'topnav') {
     const primaryNavBoundToHeader = headerSlots.some((entry) => entry.slot === 'primary-nav');
     if (!primaryNavBoundToHeader) throw new Error(`布局 ${layoutId} 的声明未把 primary-nav 绑定到 header，不能装配顶栏主导航`);
-    const topnavSections: TopnavNavSection[] = workspaceNavSections.map((section) => ({
-      ...(section.id === undefined ? {} : { id: section.id }),
-      ...(section.label === undefined ? {} : { label: section.label }),
-      ...(section.system === undefined ? {} : { system: section.system }),
-      items: section.items.map((item) => ({
-        id: item.id,
-        routeId: item.routeId,
-        label: item.label,
-        iconId: item.iconId,
-        ...(item.active === undefined ? {} : { active: item.active }),
-        ...(item.children === undefined ? {} : { children: item.children as readonly TopnavNavItem[] }),
-      })),
-    }));
+    const topnavSections: TopnavNavSection[] = toTopnavNavSections(navView.sections);
     const topnavActions: TopnavTopAction[] = topActions.map((item) => ({
       id: item.id,
       label: item.label,
@@ -680,6 +801,7 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
       accountInitial: '本',
       accountMenuItems: topnavAccountItems,
       navSections: topnavSections,
+      ...(navContext === undefined ? {} : { navContext }),
       topActions: topnavActions,
       pageTitle: page.title,
       pageHtml: page.html,

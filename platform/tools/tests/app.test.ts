@@ -6,7 +6,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { loadAppContext } from '../../app/context.ts';
-import { appRegistry, bottomStatus, defaultRouteId, railNavItems, renderOverlay, renderRoute } from '../../app/registry.ts';
+import { appNavigation, appRegistry, bottomStatus, defaultRouteId, renderOverlay, renderRoute } from '../../app/registry.ts';
 import { createAppServer } from '../../app/server.ts';
 import { approveStudioEntries, createStudioDraft, createStudioProject, draftPath, planStudioContext, writeStudioDraft, type StudioPlan } from '../../studio/core.ts';
 import { installPlatformPorts } from '../../../tooling/workspace/manager/adapters/platform.ts';
@@ -32,9 +32,10 @@ test('统一应用注册表：模块无诊断，rail 顺序由注册表决定，
     assert.equal(registry.diagnostics.length, 0);
     const ctx = await loadAppContext({ workspace: path.join(dir, 'no-workspace'), cwd: dir });
     assert.equal(ctx.workspace, null);
-    const rail = railNavItems(ctx);
+    const navView = appNavigation(ctx, { routeId: defaultRouteId() });
+    const rail = navView.sections.filter((section) => section.role === 'primary').flatMap((section) => section.items).filter((item) => item.target !== undefined);
     assert.deepEqual(rail.map((item) => item.id), ['nav.workbench', 'nav.studio', 'nav.workspace', 'nav.projects', 'nav.assets']);
-    assert.deepEqual(rail.map((item) => item.routeId), ['workbench.home', 'studio.start', 'workspace.overview', 'projects.list', 'assets.catalog']);
+    assert.deepEqual(rail.map((item) => item.target?.routeId), ['workbench.home', 'studio.start', 'workspace.overview', 'projects.list', 'assets.catalog']);
     assert.equal(defaultRouteId(), 'workbench.home');
     for (const routeId of registry.routes.keys()) {
       const page = renderRoute(ctx, routeId);
@@ -380,7 +381,7 @@ test('CLI：node kaiwu.ts app --help 输出统一应用用法', () => {
   assert.equal(result.status, 0);
   assert.match(result.stdout, /Kaiwu 统一应用/);
   assert.match(result.stdout, /--workspace/);
-  assert.equal(renderOverlay({ mode: 'local' } as Parameters<typeof railNavItems>[0], 'inspector', 'project:missing').html.includes('没有找到'), true);
+  assert.equal(renderOverlay({ mode: 'local' } as Parameters<typeof renderRoute>[0], 'inspector', 'project:missing').html.includes('没有找到'), true);
 });
 
 test('统一应用直达路由：?route 首屏渲染目标页面，启动脚本读取 hash 并支持刷新保持', async () => {
@@ -407,7 +408,8 @@ test('统一应用可按项目切换布局：topnav 主导航落顶栏且无侧�
     assert.ok(topnav.includes('data-region="drawer"') && topnav.includes('id="nav-toggle"'), 'topnav 必须提供窄屏抽屉入口');
     assert.ok(topnav.includes('/assets/topnav-shell.css') && !topnav.includes('/assets/shell.css'), '只加载顶栏布局的壳样式');
     assert.ok(!topnav.includes('kw-rail') && !topnav.includes('kw-tabbar') && !topnav.includes('kw-bottom-wrap'), 'topnav 不应渲染侧栏/标签带/底栏');
-    assert.match(topnav, /data-route="assets\.catalog"[^>]*aria-current="page"/, '当前导航项仍按语义槽位内容高亮');
+    assert.match(topnav, /is-active[^>]*data-local-nav-trigger/, '进入局部导航路由后顶栏根菜单标识当前导航段');
+    assert.ok(topnav.includes('data-nav-breadcrumb') && topnav.includes('资产中心'), '局部导航在内容区顶部显示平台解析的面包屑');
 
     const consoleHtml = renderShellDocument(ctx, { layoutId: 'console', routeId: 'assets.catalog' });
     assert.ok(consoleHtml.includes('class="kw-shell"') && consoleHtml.includes('class="kw-rail kw-panel"'));

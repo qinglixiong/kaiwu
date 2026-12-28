@@ -8,8 +8,8 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadAppContext, resolveAppWorkspace } from './context.ts';
-import { appRegistry, bottomStatus, defaultRouteId, railNavItems, renderOverlay, renderRoute } from './registry.ts';
-import { renderShellDocument } from './render.ts';
+import { appNavigation, appRegistry, bottomStatus, defaultRouteId, renderOverlay, renderRoute } from './registry.ts';
+import { renderNavigationUpdate, renderShellDocument } from './render.ts';
 import { ASSET_ROUTES, LAYOUT_STYLESHEETS } from './assets.ts';
 import { loadShellLayout } from './shell.ts';
 import { renderShowcasePreview } from './showcase/index.ts';
@@ -140,13 +140,35 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
       }
 
       if (method === 'GET' && pathname === '/api/context') {
+        const navView = appNavigation(ctx, { routeId: defaultRouteId() });
+        const rail = navView.sections
+          .filter((section) => section.role === 'primary')
+          .flatMap((section) => section.items)
+          .filter((item) => item.target !== undefined)
+          .map((item) => ({ id: item.id, routeId: item.target!.routeId, label: item.labelKey }));
         sendJson(res, 200, {
           mode: ctx.mode,
           workspace: ctx.workspace ? { name: ctx.workspace.name, rootPath: ctx.workspace.rootPath, workspaceId: ctx.workspace.workspaceId, members: ctx.workspace.members.length, projects: ctx.workspace.members.filter((m) => m.kind === 'project').length } : null,
-          nav: { rail: railNavItems(ctx).map((item) => ({ id: item.id, routeId: item.routeId, label: item.labelKey })) },
+          nav: { rail, root: navView.root.mode },
           status: bottomStatus(ctx),
           counts: { profiles: ctx.profiles.length, catalog: ctx.catalog.length, studioDrafts: ctx.studioDrafts.length, pendingStudioDrafts: ctx.pendingStudioDrafts.length, showcase: ctx.showcase.length, showcaseStories: ctx.showcase.reduce((sum, item) => sum + item.stories.length, 0) },
         });
+        return;
+      }
+
+      if (method === 'GET' && pathname === '/api/navigation') {
+        const routeId = url.searchParams.get('route') ?? defaultRouteId();
+        if (!appRegistry().routes.has(routeId)) { sendJson(res, 404, { error: '没有找到这个路由：' + routeId }); return; }
+        const layoutId = url.searchParams.get('layout') ?? 'console';
+        const layout = loadShellLayout(layoutId, frontendDir);
+        if (!layout.layout) { sendJson(res, 400, { error: '布局不可用：' + layoutId }); return; }
+        const params: Record<string, string> = {};
+        for (const [key, value] of url.searchParams.entries()) if (key !== 'route' && key !== 'layout') params[key] = value;
+        try {
+          sendJson(res, 200, renderNavigationUpdate(ctx, layoutId, routeId, params, frontendDir));
+        } catch (error) {
+          sendJson(res, 500, { error: error instanceof Error ? error.message : String(error) });
+        }
         return;
       }
 
@@ -156,10 +178,16 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
           sendJson(res, 404, { error: '没有找到这个页面：' + routeId });
           return;
         }
+        const layoutId = url.searchParams.get('layout') ?? 'console';
         const params: Record<string, string> = {};
-        for (const [key, value] of url.searchParams.entries()) if (key !== 'route') params[key] = value;
+        for (const [key, value] of url.searchParams.entries()) if (key !== 'route' && key !== 'layout') params[key] = value;
         const page = renderRoute(ctx, routeId, params);
-        sendJson(res, 200, { route: routeId, title: page.title, html: page.html });
+        try {
+          const navigation = renderNavigationUpdate(ctx, layoutId, routeId, params, frontendDir);
+          sendJson(res, 200, { route: routeId, title: page.title, html: page.html, navigation });
+        } catch (error) {
+          sendJson(res, 500, { error: error instanceof Error ? error.message : String(error) });
+        }
         return;
       }
 
@@ -254,7 +282,12 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
           sendHtml(res, 400, `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>布局不可用</title></head><body><main><h1>布局不可用</h1><p>不支持的布局：${requestedLayout.replace(/[<>&"]/g, '')}。可用布局：${Object.keys(LAYOUT_STYLESHEETS).join('、')}。</p></main></body></html>`);
           return;
         }
-        sendHtml(res, 200, renderShellDocument(ctx, { frontendDir, layoutId: requestedLayout, ...(routeId === undefined ? {} : { routeId }) }));
+        try {
+          sendHtml(res, 200, renderShellDocument(ctx, { frontendDir, layoutId: requestedLayout, ...(routeId === undefined ? {} : { routeId }) }));
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          sendHtml(res, 500, `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>布局无法承载当前导航</title></head><body><main><h1>布局无法承载当前导航</h1><p>${message.replace(/[<>&"]/g, '')}</p></main></body></html>`);
+        }
         return;
       }
 

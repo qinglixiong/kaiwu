@@ -163,7 +163,15 @@ export const studioModule: KaiwuModule = {
     titleKey: 'nav.studio',
     slots: ['primary-nav', 'main'],
     routes: [{ id: 'studio.start', path: '/studio', titleKey: 'page.studio', iconId: 'plus', tab: 'single' }],
-    navItems: [{ id: 'nav.studio', moduleId: 'studio', routeId: 'studio.start', labelKey: '创建应用', iconId: 'plus', placement: 'rail', order: 20 }],
+    navigation: [
+      {
+        id: 'workspace',
+        labelKey: '工作',
+        role: 'primary',
+        order: 10,
+        items: [{ id: 'nav.studio', kind: 'page', labelKey: '创建应用', iconId: 'plus', order: 20, target: { routeId: 'studio.start' } }],
+      },
+    ],
   },
   pages: { 'studio.start': renderStart },
 };
