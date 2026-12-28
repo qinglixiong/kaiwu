@@ -24,9 +24,6 @@ function usage() {
     '  node kaiwu.ts control-plane [--task "<任务描述>"] [--json]',
     '      读主题权威登记表：输出基线、命中的唯一权威文档与待裁决项；不是每个任务的前置步骤',
     '',
-    '  【平台内嵌 Studio】',
-    '  node kaiwu.ts studio [--workspace <工作区目录>] [--port 4317]  本地启动可视化工作区（无账号）',
-    '',
     '  【工作区与独立项目】',
     '  node kaiwu.ts workspace init [dir] [--name <name>]',
     '  node kaiwu.ts workspace add <projectPath> [--workspace <root>] [--as project|repository]',
@@ -104,11 +101,6 @@ function main(argv: string[] = process.argv.slice(2)): number | null {
     const result = spawnSync(process.execPath, [script, ...rest], { cwd: process.cwd(), encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
     if (result.stdout) process.stdout.write(result.stdout);
     if (result.stderr) process.stderr.write(result.stderr);
-    return result.status ?? 1;
-  }
-  if (command === 'studio') {
-    const script = path.join(repoRoot, 'platform/studio/server.ts');
-    const result = spawnSync(process.execPath, [script, ...rest], { cwd: process.cwd(), stdio: 'inherit' });
     return result.status ?? 1;
   }
   if (command === 'workspace' || command === 'project') {

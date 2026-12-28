@@ -169,7 +169,7 @@
     },
     {
       "asset": "dialog",
-      "version": "0.1.1",
+      "version": "0.2.0",
       "source": "platform/frontend/components/dialog",
       "sourceExists": true,
       "legacySource": false,
@@ -185,7 +185,8 @@
         "Dialog(props, content?): VNode",
         "renderToHtml(node, options): string",
         "createDialogBehavior(props, options): Behavior（可选轻量适配器）",
-        "h / cls / fragment / text / escapeHtml / assertProps"
+        "h / cls / fragment / text / escapeHtml / assertProps",
+        "appearance/look.css + appearance/appearance.json（独立组件皮肤，只消费驾驶舱令牌）"
       ],
       "install": "node platform/tools/copy-asset.ts platform/frontend/components/dialog --project <项目目录>",
       "diff": "node platform/tools/copy-asset.ts --diff <项目目录> dialog",
@@ -198,7 +199,7 @@
     },
     {
       "asset": "input",
-      "version": "0.1.1",
+      "version": "0.2.0",
       "source": "platform/frontend/components/input",
       "sourceExists": true,
       "legacySource": false,
@@ -214,7 +215,8 @@
         "Input(props, content?): VNode",
         "renderToHtml(node, options): string",
         "createInputBehavior(props, options): Behavior（可选轻量适配器）",
-        "h / cls / fragment / text / escapeHtml / assertProps"
+        "h / cls / fragment / text / escapeHtml / assertProps",
+        "appearance/look.css + appearance/appearance.json（独立组件皮肤，只消费驾驶舱令牌）"
       ],
       "install": "node platform/tools/copy-asset.ts platform/frontend/components/input --project <项目目录>",
       "diff": "node platform/tools/copy-asset.ts --diff <项目目录> input",
@@ -227,7 +229,7 @@
     },
     {
       "asset": "select",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "source": "platform/frontend/components/select",
       "sourceExists": true,
       "legacySource": false,
@@ -248,7 +250,8 @@
         "createReactSelectBinding(ReactApi) / createVueSelectBinding(VueApi)（S06 注入式宿主绑定）",
         "SELECT_VECTORS / SELECT_HOST_SCENARIOS / runSelectCoreConformance（共享 conformance）",
         "createSelectBehavior(props): Behavior（兼容轻量适配器）",
-        "h / cls / fragment / text / escapeHtml / assertProps"
+        "h / cls / fragment / text / escapeHtml / assertProps",
+        "appearance/look.css + appearance/appearance.json（独立组件皮肤，只消费驾驶舱令牌）"
       ],
       "install": "node platform/tools/copy-asset.ts platform/frontend/components/select --project <项目目录>",
       "diff": "node platform/tools/copy-asset.ts --diff <项目目录> select",
@@ -261,7 +264,7 @@
     },
     {
       "asset": "table",
-      "version": "0.1.1",
+      "version": "0.2.0",
       "source": "platform/frontend/components/table",
       "sourceExists": true,
       "legacySource": false,
@@ -278,7 +281,8 @@
         "renderToHtml(node, options): string (01-html-serialize-v1)",
         "h / cls / fragment / text / iconVNode / escapeHtml",
         "normalizeColumns / applyTableQuery / formatCellValue / rowKeyOf / isRowSelectable / selectionSummary / sortStateOf",
-        "toggleSort / sortRows / filterRowsByColumns / filterRowsByGlobal / paginateRows / toggleRowSelection / toggleAllPageSelection"
+        "toggleSort / sortRows / filterRowsByColumns / filterRowsByGlobal / paginateRows / toggleRowSelection / toggleAllPageSelection",
+        "appearance/look.css + appearance/appearance.json（独立组件皮肤，只消费驾驶舱令牌）"
       ],
       "install": "node platform/tools/copy-asset.ts platform/frontend/components/table --project <项目目录>",
       "diff": "node platform/tools/copy-asset.ts --diff <项目目录> table",
@@ -350,7 +354,7 @@
     },
     {
       "asset": "console",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "source": "platform/frontend/layouts/console",
       "sourceExists": true,
       "legacySource": false,
@@ -372,7 +376,8 @@
         "createNavRegistry / visibleNavItems / canAccessRoute / canSwitchContext / SHELL_SLOTS",
         "openTab / activateTab / closeTab / closeOtherTabs / closeRightTabs / retainContextTabs / overflowTabs / setTabDirty / togglePin",
         "deriveBottomStatus / maxLevel",
-        "appearance/shell.css（驾驶舱五区壳体）+ appearance/appearance.json（几何契约）+ appearance/capabilities.json + preview/index.html"
+        "appearance/shell.css（驾驶舱五区壳体）+ appearance/appearance.json（几何契约）+ appearance/capabilities.json + preview/index.html",
+        "renderConsoleShell(model, icon) / renderConsoleNav / renderConsoleTabs / renderConsoleStatuses（标准五区 HTML 装配，SSR/原生 HTML 宿主）"
       ],
       "install": "node platform/tools/copy-asset.ts platform/frontend/layouts/console --project <项目目录>",
       "diff": "node platform/tools/copy-asset.ts --diff <项目目录> console",

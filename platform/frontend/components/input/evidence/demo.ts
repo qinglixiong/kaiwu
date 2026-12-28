@@ -15,7 +15,7 @@ export async function demo(): Promise<AssetDemo> {
     title: 'input · 标签/错误/禁用',
     html: page({
       title: 'input',
-      css: [BASE_CSS, SCENE_CSS],
+      css: [BASE_CSS, css('components/input/appearance/look.css'), SCENE_CSS],
       body: `<main class="evidence"><h1>input</h1>${items.map((v) => renderHtml(v)).join('')}</main>`,
     }),
     checks: [

@@ -1,0 +1,30 @@
+/* dialog · 默认方案 —— 只写外观；焦点、Esc 与开放栈行为在 behavior/runtime */
+:where(.dialog) {
+  --dialog-surface: var(--kw-s-color-surface-panel);
+  --dialog-border: var(--kw-s-color-border-l1);
+  --dialog-radius: var(--kw-s-radius-panel);
+  --dialog-shadow: var(--kw-s-shadow-3);
+  --dialog-mask: var(--kw-s-color-bg-mask);
+  --dialog-padding: var(--kw-s-space-card-padding);
+  --dialog-gap: var(--kw-s-space-field);
+  --dialog-font: var(--kw-s-weight-body) var(--kw-s-font-body)/var(--kw-s-leading-body) var(--kw-s-font-family-text);
+  --dialog-width-sm: 360px;
+  --dialog-width-md: 560px;
+  --dialog-width-lg: 760px;
+}
+.dialog[hidden], .dialog[data-state="closed"] { display: none; }
+.dialog { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; font: var(--dialog-font); }
+.dialog__overlay { position: absolute; inset: 0; background: var(--dialog-mask); }
+.dialog__surface { position: relative; display: flex; flex-direction: column; gap: var(--dialog-gap); inline-size: min(var(--dialog-width-md), calc(100vw - var(--kw-s-space-section))); max-block-size: calc(100vh - var(--kw-s-space-section)); padding: var(--dialog-padding); background: var(--dialog-surface); color: var(--kw-s-color-label-primary); border: var(--kw-s-border-hairline) solid var(--dialog-border); border-radius: var(--dialog-radius); box-shadow: var(--dialog-shadow); box-sizing: border-box; }
+.dialog[data-size="sm"] .dialog__surface { inline-size: min(var(--dialog-width-sm), calc(100vw - var(--kw-s-space-section))); }
+.dialog[data-size="lg"] .dialog__surface { inline-size: min(var(--dialog-width-lg), calc(100vw - var(--kw-s-space-section))); }
+.dialog__header { display: flex; align-items: center; justify-content: space-between; gap: var(--dialog-gap); }
+.dialog__title { margin: 0; font: var(--kw-s-weight-heading) var(--kw-s-font-title)/var(--kw-s-leading-title) var(--kw-s-font-family-text); }
+.dialog__close { display: inline-flex; align-items: center; justify-content: center; inline-size: var(--kw-s-size-control-sm); block-size: var(--kw-s-size-control-sm); padding: 0; border: 0; border-radius: var(--kw-s-radius-control); background: transparent; color: var(--kw-s-color-label-secondary); cursor: pointer; }
+.dialog__close:hover { background: var(--kw-s-color-bg-hover); color: var(--kw-s-color-label-primary); }
+.dialog__close:focus-visible { outline: var(--kw-p-border-2) solid var(--kw-s-color-border-focus); outline-offset: var(--kw-p-border-2); }
+.dialog__body { overflow: auto; min-block-size: 0; font: var(--kw-s-weight-body) var(--kw-s-font-label)/var(--kw-s-leading-body) var(--kw-s-font-family-text); color: var(--kw-s-color-label-primary); }
+.dialog__footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--kw-s-space-inline); }
+@media (max-width: 768px) {
+  .dialog__surface { inline-size: calc(100vw - var(--kw-s-space-field)) !important; max-block-size: calc(100vh - var(--kw-s-space-field)); }
+}

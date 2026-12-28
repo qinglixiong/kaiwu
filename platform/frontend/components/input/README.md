@@ -26,3 +26,7 @@ Input 标准声明式输入能力：受控/非受控值、必填与格式校验�
 - archive/legacy-platform/app-shell/A01_view/src/headless/vnode.mjs
 - archive/legacy-platform/app-shell/A01_view/src/headless/serialize.mjs
 - archive/legacy-platform/design-system/A02_interaction/src/input.mjs
+
+## 外观皮肤
+
+`appearance/look.css` + `appearance/appearance.json`：默认皮肤只消费驾驶舱语义令牌与组件绑定变量；宿主须先加载 `cockpit-tokens` 与 `base.css`。

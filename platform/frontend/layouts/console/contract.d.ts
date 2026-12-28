@@ -92,3 +92,41 @@ export interface BottomStatusItem { id: BottomStatusId; level: StatusLevel; icon
 export interface BottomStatusSummary { items: readonly BottomStatusItem[]; overall: StatusLevel; }
 export declare function maxLevel(a: StatusLevel, b: StatusLevel): StatusLevel;
 export declare function deriveBottomStatus(input: BottomStatusInput): BottomStatusSummary;
+
+// ---- 标准 HTML 装配器（SSR / 原生 HTML 宿主）----
+export type ConsoleIconSize = 'xs' | 'sm' | 'md' | 'lg';
+export type ConsoleIconRenderer = (iconId: string, options?: { size?: ConsoleIconSize }) => string;
+export interface ConsoleNavButton { id: string; routeId: string; label: string; iconId: string; active?: boolean; }
+export interface ConsoleTabView { id: string; viewId: string; title: string; iconId?: string; active: boolean; }
+export interface ConsoleStatusView { level: StatusLevel; stale?: boolean; iconId: string; label: string; detail: string; }
+export interface ConsoleShellLabels { workspace: string; project: string; account: string; skipToContent: string; primaryNav: string; tabs: string; globalStatus: string; close: string; closeAllTabs: string; hideRail: string; toggleTheme: string; themeButton: string; overlay: string; }
+export interface ConsoleShellModel {
+  appTitle: string;
+  documentTitle?: string;
+  workspaceName: string;
+  projectCount: number;
+  railTitle: string;
+  accountName: string;
+  accountSubtitle: string;
+  accountInitial: string;
+  navItems: readonly ConsoleNavButton[];
+  footerNavItems?: readonly ConsoleNavButton[];
+  pageTitle: string;
+  pageHtml: string;
+  tabs: readonly ConsoleTabView[];
+  statuses: readonly ConsoleStatusView[];
+  stylesheets: readonly string[];
+  spriteHtml: string;
+  appCss?: string;
+  theme?: 'cockpit' | 'cockpit-dark';
+  boot: unknown;
+  clientScript: string;
+  overlayTitle?: string;
+  overlayHtml?: string;
+  labels?: Partial<ConsoleShellLabels>;
+}
+export declare function renderConsoleNavButton(item: ConsoleNavButton, icon: ConsoleIconRenderer): string;
+export declare function renderConsoleNav(items: readonly ConsoleNavButton[], icon: ConsoleIconRenderer): string;
+export declare function renderConsoleTabs(tabs: readonly ConsoleTabView[], icon: ConsoleIconRenderer): string;
+export declare function renderConsoleStatuses(statuses: readonly ConsoleStatusView[], icon: ConsoleIconRenderer): string;
+export declare function renderConsoleShell(model: ConsoleShellModel, icon: ConsoleIconRenderer): string;

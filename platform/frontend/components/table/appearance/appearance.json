@@ -1,0 +1,23 @@
+{
+  "$schema": "a10/appearance@1",
+  "component": "table",
+  "recipe": "default",
+  "anatomy": ["root", "toolbar", "scroll", "table", "caption", "head", "head-cell", "sort", "resizer", "row", "cell", "state-row", "pagination"],
+  "states": {
+    "default": { "root.bg": "var(--kw-s-color-surface-panel)", "root.fg": "var(--kw-s-color-label-primary)", "head.bg": "var(--kw-s-color-surface-sunken)" },
+    "hover": { "row.bg": "var(--kw-s-color-bg-hover)" },
+    "focus-visible": { "scroll.ring": "var(--kw-s-color-border-focus)" },
+    "disabled": { "page-btn.fg": "var(--kw-s-color-label-disabled)" },
+    "selected": { "row.bg": "var(--kw-s-color-bg-selected)" },
+    "invalid": "not-applicable",
+    "loading": "not-applicable"
+  },
+  "sizes": {
+    "xs": "not-applicable",
+    "sm": { "cell.padding": "var(--kw-s-space-inline) var(--kw-s-space-field)" },
+    "md": { "cell.padding": "var(--kw-s-space-field) var(--kw-s-space-card)" },
+    "lg": "not-applicable"
+  },
+  "tokens": ["--table-bg", "--table-head-bg", "--table-border", "--table-row-hover", "--table-fg", "--table-muted", "--table-radius", "--table-cell-padding", "--table-font"],
+  "layout": { "display": "flex", "direction": "column", "gap": "var(--kw-s-space-inline)" }
+}

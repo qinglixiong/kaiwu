@@ -10,7 +10,7 @@ export async function demo(): Promise<AssetDemo> {
     title: 'dialog · 打开态与模态语义',
     html: page({
       title: 'dialog',
-      css: [BASE_CSS, '.evidence{font-family:system-ui;background:#eef1f5;color:#1f2328;min-height:100vh;margin:0}.dialog{position:relative;min-height:100vh}.dialog__overlay{position:absolute;inset:0;background:rgba(15,23,42,.32)}.dialog__surface{position:relative;margin:56px auto;max-width:420px;background:#fff;border-radius:10px;padding:16px 18px;box-shadow:0 12px 32px rgba(15,23,42,.18)}.dialog__title{margin:0 0 8px;font-size:16px}.dialog__body{font-size:14px;color:#3d4652}'],
+      css: [BASE_CSS, css('components/dialog/appearance/look.css')],
       body: `${renderHtml(open)}`,
     }),
     checks: [

@@ -14,10 +14,10 @@
 | Design tokens | `tokens/cockpit-tokens` | 三层令牌（primitives / semantic / components），前缀 `--kw-`、924 行 CSS | 字面值只在 primitives 层；不包含主题取值 |
 | Theme | `themes/cockpit-theme` | 驾驶舱 light / dark 语义取值 | 只翻颜色与材质，不覆盖几何 |
 | Components | `components/button` | 按钮结构与状态 | 不包含产品业务动作 |
-| Components | `components/dialog` | 模态对话框行为与结构 | 焦点/宿主行为须按目标宿主验证 |
-| Components | `components/input` | 输入控件与校验语义 | 不拥有业务表单提交 |
-| Components | `components/select` | 选择控件与键盘交互；同包自包含 S05 可移植核心与 React/Vue 注入式绑定 | 不拥有业务数据查询；宿主绑定不静态引入框架 |
-| Components | `components/table` | 表格结构、查询、排序、分页与选择逻辑 | 静态 HTML 输出不等于完整客户端交互 |
+| Components | `components/dialog` | 模态对话框行为、结构与默认皮肤 | 焦点/宿主行为须按目标宿主验证 |
+| Components | `components/input` | 输入控件、校验语义与默认皮肤 | 不拥有业务表单提交 |
+| Components | `components/select` | 选择控件、键盘交互、默认皮肤；同包自包含 S05 可移植核心与 React/Vue 注入式绑定 | 不拥有业务数据查询；宿主绑定不静态引入框架 |
+| Components | `components/table` | 表格结构、默认皮肤、查询、排序、分页与选择逻辑 | 静态 HTML 输出不等于完整客户端交互 |
 | Components | `components/toast` | 轻提示结构与控制器 | 不替代业务错误处理 |
 | Icons | `icons/svg-icons` | lucide 1.96.0 全量 2537 个 SVG（线宽 1.75），索引 + 名单 + 标签 + sprite 链路 | 产品可使用自有图标集 |
 | Shell / Layout | `layouts/console` | 驾驶舱五区壳体几何与状态 | 当前仅有这一套活动布局资产 |
@@ -47,7 +47,7 @@ npm run evidence        # 按需运行：找不到浏览器时提示并跳过，
 ## 当前缺口
 
 - 活动布局只有 `console`，尚未提供可选择的多种 Shell / Layout。
-- 驾驶舱的视觉细节仍在逐项内化：`dialog` / `input` / `select` / `table` 目前只有行为层，尚无独立皮肤文件（由原语层兜底）。
+- 驾驶舱的视觉细节仍在逐项内化：`dialog` / `input` / `select` / `table` 已有独立皮肤文件（`appearance/look.css` + `appearance.json`），但统一应用业务页面仍使用页面内容样式，尚未切到组件皮肤与页面模板（由任务 #4 承接）。
 - 活动组件以基础控件为主，尚缺经过验证的业务模式与页面区块。
 - 尚无活动页面模板 / 产品蓝图目录。
 - 尚无统一的前端资产可视化工作台，用于真实预览组件状态、主题、布局、视口和页面组合。

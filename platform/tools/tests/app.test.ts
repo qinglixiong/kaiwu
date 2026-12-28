@@ -91,11 +91,16 @@ test('统一应用 HTTP：唯一五区 Shell、真实资产 CSS、页面与 Over
       const home = await fetch(base + '/');
       assert.equal(home.status, 200);
       const html = await home.text();
-      for (const marker of ['data-theme="cockpit"', 'class="kw-shell"', 'class="kw-row kw-topbar"', 'class="kw-tabbar kw-row"', 'class="kw-rail kw-panel"', 'class="kw-center kw-panel"', 'class="kw-bottom-wrap kw-panel"', 'class="kw-right"', 'href="/assets/tokens.css"', 'href="/assets/shell.css"']) {
+      for (const marker of ['data-theme="cockpit"', 'class="kw-shell"', 'class="kw-row kw-topbar"', 'class="kw-tabbar kw-row"', 'class="kw-rail kw-panel"', 'class="kw-center kw-panel"', 'class="kw-bottom-wrap kw-panel"', 'class="kw-right"', 'href="/assets/tokens.css"', 'href="/assets/shell.css"', 'data-kaiwu-sprite', 'class="kw-icon"', '<use href="#icon-home">', 'kw-tab-close-all', 'kw-account-bar']) {
         assert.ok(html.includes(marker), '缺少 Shell 结构：' + marker);
       }
       assert.equal(html.split('class="kw-shell"').length - 1, 1, '只允许一个全局 Shell');
       assert.ok(html.includes('HTTP App WS'), '顶栏应展示真实工作区名称');
+      assert.equal(/[▦▤▣◫＋☰◐✖×]/.test(html), false, 'Shell 不得再使用字符图标，必须来自 svg-icons 资产');
+      assert.match(html, /<svg class="kw-icon"[^>]*><use href="#icon-(package|panel-left|home)"><\/use><\/svg>/, '导航与外壳应使用标准 SVG 图标节点');
+      assert.equal((html.match(/<button class="kw-btn kw-nav-row/g) ?? []).length, 5, '五个模块应各有一个导航行');
+      assert.equal((html.match(/class="kw-tab[ "]/g) ?? []).length, 1, '首屏应渲染当前路由标签');
+      assert.match(html, /class="kw-tab[^"]*"[\s\S]*?<use href="#icon-home"><\/use>/, '标签应带路由图标');
 
       for (const asset of ['tokens', 'base', 'texture', 'shell-geometry', 'theme', 'surface', 'button', 'row', 'icon', 'shell']) {
         const res = await fetch(base + `/assets/${asset}.css`);
@@ -377,3 +382,18 @@ test('CLI：node kaiwu.ts app --help 输出统一应用用法', () => {
   assert.match(result.stdout, /--workspace/);
   assert.equal(renderOverlay({ mode: 'local' } as Parameters<typeof railNavItems>[0], 'inspector', 'project:missing').html.includes('没有找到'), true);
 });
+
+test('统一应用直达路由：?route 首屏渲染目标页面，启动脚本读取 hash 并支持刷新保持', async () => {
+  await withTemp(async (dir) => {
+    const ctx = await loadAppContext({ workspace: path.join(dir, 'missing'), cwd: dir });
+    const { renderShellDocument } = await import('../../app/render.ts');
+    const html = renderShellDocument(ctx, { routeId: 'studio.start' });
+    assert.ok(html.includes('创建应用'), '按 routeId 渲染时应输出目标页面');
+    assert.match(html, /class="kw-tab is-active"[^>]*data-tab="local::studio\.start"/, '标签应由当前路由初始化');
+    assert.match(html, /data-route="studio\.start"[^>]*aria-current="page"/, '导航应高亮当前路由');
+    assert.ok(html.includes('location.hash && location.hash.indexOf(\'#/\') === 0'), '客户端启动应读取 hash 直达路由');
+    assert.ok(html.includes('navigate(initialSpec, { hash: false })'), 'hash 与首屏路由不同时应立即切换页面');
+    assert.ok(html.includes('hashchange'), '应响应后续 hash 路由变化');
+  });
+});
+

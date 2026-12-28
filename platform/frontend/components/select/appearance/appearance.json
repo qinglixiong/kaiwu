@@ -1,0 +1,24 @@
+{
+  "$schema": "a10/appearance@1",
+  "component": "select",
+  "recipe": "default",
+  "anatomy": ["root", "label", "field", "value", "chevron", "menu", "option"],
+  "states": {
+    "default": { "field.bg": "var(--kw-s-color-surface-panel)", "field.fg": "var(--kw-s-color-label-primary)", "field.border": "var(--kw-s-color-border-l1)" },
+    "open": { "menu.shadow": "var(--kw-s-shadow-2)" },
+    "hover": { "option.bg": "var(--kw-s-color-bg-hover)" },
+    "focus-visible": { "field.ring": "var(--kw-s-color-border-focus)" },
+    "disabled": { "field.bg": "var(--kw-s-color-bg-sunken)", "field.fg": "var(--kw-s-color-label-disabled)" },
+    "selected": { "option.bg": "var(--kw-s-color-bg-selected)" },
+    "invalid": { "field.border": "var(--kw-s-color-state-danger)" },
+    "loading": "not-applicable"
+  },
+  "sizes": {
+    "xs": "not-applicable",
+    "sm": { "height": "var(--kw-s-size-control-sm)" },
+    "md": { "height": "var(--kw-s-size-control-md)" },
+    "lg": { "height": "var(--kw-s-size-control-lg)" }
+  },
+  "tokens": ["--select-height", "--select-padding-x", "--select-radius", "--select-bg", "--select-fg", "--select-border", "--select-hover", "--select-selected", "--select-ring", "--select-menu-bg", "--select-menu-shadow", "--select-font"],
+  "layout": { "display": "flex", "direction": "column", "gap": "var(--kw-s-space-half)" }
+}

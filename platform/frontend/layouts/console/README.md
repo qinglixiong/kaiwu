@@ -1,11 +1,11 @@
 # console
 
-> 消费侧桶 `frontend` · 种类 `layouts` · 版本 `0.2.0` · 来源 `platform/frontend/layouts/console`
+> 消费侧桶 `frontend` · 种类 `layouts` · 版本 `0.3.0` · 来源 `platform/frontend/layouts/console`
 
 ## 职责
 
 Kaiwu 唯一统一应用的全局五区 Shell 契约（`rail`/`topbar`/`tabstrip`/`content`/`bottom`），`right-overlay` 是可选覆盖槽位而非第六区。
-纯函数布局几何、断点抽屉换结构、左栏收放、右侧浮层几何，以及导航/上下文、Tabstrip、Overlay Host、Bottom 状态聚合四组纯状态契约；不读全局、不做 DOM，不含能力预检或降级协商。
+纯函数布局几何、断点抽屉换结构、左栏收放、右侧浮层几何，导航/上下文、Tabstrip、Overlay Host、Bottom 状态聚合四组纯状态契约，以及**标准五区 HTML 装配器**（纯字符串输出，不读全局、不做 DOM 操作）；不含能力预检或降级协商。
 外观唯一源为 `appearance/shell.css` + `appearance/appearance.json`；几何数值唯一源为 `src/geometry.ts`（`appearance.json.geometry` 与 `tokens/cockpit-tokens/appearance/shell-geometry.generated.css` 为镜像），由 `tests/contract.test.ts` 断言一致。
 
 ## 契约面
@@ -18,9 +18,10 @@ Kaiwu 唯一统一应用的全局五区 Shell 契约（`rail`/`topbar`/`tabstrip
 - Right Overlay Host（SHELL-06）：`openOverlay / pushOverlay / topOverlay / closeOverlay / clearOverlays / overlayWidthFor / OVERLAY_POLICIES`
 - Bottom 状态聚合（SHELL-05）：`deriveBottomStatus / maxLevel`
 - 外观与预览：`appearance/shell.css`、`appearance/appearance.json`、`appearance/capabilities.json`、`preview/index.html`
-- 装配示例：`examples/cockpit-shell.html`（可运行装配示例，浏览器直接打开）
+- HTML 装配器（0.3.0）：`renderConsoleShell(model, icon)`、`renderConsoleNav`、`renderConsoleTabs`、`renderConsoleStatuses`；输出标准五区结构与槽位，图标由调用方注入，应用不再手拼壳标记
+- 装配示例：`examples/cockpit-shell.html`（静态参考示例，浏览器直接打开）
 
-## 装配契约（照抄 examples/cockpit-shell.html，不要自己拼）
+## 装配契约（优先调用 renderConsoleShell；静态页参照 examples/cockpit-shell.html，不要自己拼）
 
 1. **加载顺序**：`cockpit-tokens/{tokens,base,texture,shell-geometry.generated}.css` → `cockpit-theme/theme.css` → `base-primitives/{surface,button,row}.css` → `svg-icons/icon.css`（图标唯一规格层）→ 本包 `shell.css`。少任何一层都会缺变量。
 2. **行容器**：所有横排都挂 `.kw-row`（行高 / 内边距 / 间距的唯一来源），语义类 `.kw-topbar` / `.kw-tabbar` / `.kw-rail-head` / `.kw-account-bar` 只覆盖差异。**不写 height/padding/gap**。
@@ -45,7 +46,7 @@ Kaiwu 唯一统一应用的全局五区 Shell 契约（`rail`/`topbar`/`tabstrip
 
 ## 当前边界（未验证项）
 
-- 本包是 Shell 的**契约与状态内核**；`preview/index.html` 是最小可运行参考页（静态示例数据），不是生产应用入口。
+- 本包是 Shell 的**契约、状态内核与标准 HTML 装配器**；`preview/index.html` 是最小可运行参考页（静态示例数据），不是生产应用入口。
 - Rail 收起宽当前为 0（整栏隐藏）；是否改为 64–72px 图标条属破坏性契约变更，待 ADR 裁决（见 SHELL-00 台账 G-06）。
 - 30px 统一行高待真实浏览器实测后决定（G-07）；`notifications` 能力仍为 `unsupported`（G-08）。
 - 统一视觉回归、真实浏览器交互、WCAG 2.2 AA、性能预算尚未完成，不得宣称 stable 或合规。
@@ -63,4 +64,5 @@ Kaiwu 唯一统一应用的全局五区 Shell 契约（`rail`/`topbar`/`tabstrip
 - archive/legacy-platform/design-system/A10_design_system/shells/console/src/shell.mjs
 - archive/legacy-platform/design-system/A10_design_system/shells/console/appearance.json
 - archive/legacy-platform/design-system/A10_design_system/shells/console/capabilities.json
+- 0.3.0 新增：`src/assembly.ts` 标准五区 HTML 装配器与 `tests/assembly.test.ts`（统一应用改为调用该装配器，不再手写壳标记；图标统一注入 svg-icons 渲染）
 - 0.2.0 新增：`src/navigation.ts`、`src/tabs.ts`、`src/overlay.ts`、`src/status.ts`、`preview/index.html`（SHELL-01~09 契约施工，非历史归档来源）
