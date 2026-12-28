@@ -130,7 +130,10 @@ function buildResizer(col: NormalizedTableColumn, localeText: TableLocaleText): 
     role: 'separator',
     'aria-orientation': 'vertical',
     'aria-label': `${localeText.resizeColumn}：${col.headerName}`,
-    ...(col.width ? { 'aria-valuenow': col.width, 'aria-valuemin': col.minWidth ?? 48, 'aria-valuemax': col.maxWidth ?? 1200 } : {}),
+    // role=separator 必须有数值区间：未声明宽度的列以最小宽度作为当前值。
+    'aria-valuemin': col.minWidth ?? 48,
+    'aria-valuemax': col.maxWidth ?? 1200,
+    'aria-valuenow': col.width ?? col.minWidth ?? 48,
     tabindex: '0',
     'data-resize-field': col.field,
   });

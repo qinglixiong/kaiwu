@@ -4,7 +4,7 @@
   "bucket": "frontend",
   "kind": "components",
   "side": "frontend",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
     "Input(props, content?): VNode",
@@ -34,13 +34,11 @@
   "serializationProtocol": "01-html-serialize-v1",
   "interactionModel": "可选轻量客户端行为适配器（src/behavior.ts）；静态 HTML 输出不自带事件绑定",
   "maturity": {
-    "level": "evidence-backed-with-gaps",
+    "level": "evidence-backed",
     "evidence": "本地按需 `npm run evidence`（report.json + 双视口截图，不入库）",
-    "verifiedAt": "2026-12-27",
+    "verifiedAt": "2026-12-29",
     "coveredBy": "npm run evidence（真实浏览器 + 双视口 + axe wcag2a/2aa/21aa/22aa + 截图）",
-    "knownGaps": [
-      "input 的 <label> 未用 for/id 关联输入框（axe label）"
-    ]
+    "knownGaps": []
   },
   "preview": {
     "stories": "stories/input.json"

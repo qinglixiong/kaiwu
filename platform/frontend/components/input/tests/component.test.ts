@@ -20,6 +20,16 @@ describe('input 能力资产 · 结构/值/校验/键盘/无障碍/事件委托'
     assert.throws(() => renderToHtml(Input({ onChange: () => {} })), /不支持事件属性/);
   });
 
+  it('有标签就必须有 label→field 关联：没传 id 时自动生成并双向一致', () => {
+    const html = renderToHtml(Input({ label: '项目名称' }), { eventHandlers: 'omit' });
+    const labelFor = /<label class="input__label" for="([^"]+)">项目名称<\/label>/.exec(html)?.[1];
+    const fieldId = /<input class="input__field"[^>]* id="([^"]+)"/.exec(html)?.[1];
+    assert.ok(labelFor, '标签必须带 for');
+    assert.equal(fieldId, labelFor, '输入框 id 必须与标签 for 一致');
+    const second = /<label class="input__label" for="([^"]+)"/.exec(renderToHtml(Input({ label: '另一个' }), { eventHandlers: 'omit' }))?.[1];
+    assert.notEqual(second, labelFor, '同一页面多个输入框不得共用自动 id');
+  });
+
   it('值与状态：受控/非受控输入、必填与格式校验、blur 触发错误', () => {
     const seen: Array<string | null> = [];
     const behavior = createBehavior({ required: true, type: 'email', onChange: (e) => seen.push(e.value), onBlur: (e) => seen.push(e.error) });

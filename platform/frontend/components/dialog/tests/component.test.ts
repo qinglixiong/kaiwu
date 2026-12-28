@@ -16,6 +16,16 @@ describe('dialog 能力资产 · 打开关闭/生命周期/焦点/Esc/屏读语�
     assert.throws(() => renderToHtml(Dialog({ title: 'x', onClose: () => {} })), /不支持事件属性/);
   });
 
+  it('没传 id 时标题也要有 id，aria-labelledby 必须指得到', () => {
+    const html = renderToHtml(Dialog({ title: '未命名实例', open: true }, '正文'), { eventHandlers: 'omit' });
+    const labelledBy = /aria-labelledby="([^"]+)"/.exec(html)?.[1];
+    assert.ok(labelledBy, '对话框必须有 aria-labelledby');
+    assert.match(html, new RegExp(`<h2 class="dialog__title" id="${labelledBy}">未命名实例<\\/h2>`), '标签指向的标题必须存在');
+    const onlyLabel = renderToHtml(Dialog({ 'aria-label': '仅有无障碍名', open: true }, '正文'), { eventHandlers: 'omit' });
+    assert.match(onlyLabel, /aria-label="仅有无障碍名"/);
+    assert.doesNotMatch(onlyLabel, /aria-labelledby=/);
+  });
+
   it('打开/关闭与生命周期：Escape、遮罩、dismissible=false', () => {
     const life: Array<string | undefined> = [];
     const b = createBehavior({ title: 'x', onClose: (e) => life.push(e?.reason) }, { onOpen: () => life.push('opened'), onClose: () => life.push('closed') });
