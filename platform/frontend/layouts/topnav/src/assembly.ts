@@ -147,15 +147,11 @@ function navStateClass(item: TopnavNavItem, active: boolean, extra = ''): string
   return `kw-btn is-ghost ${extra} kw-nav-row tn-nav-link${active ? ' is-active' : ''}${state === 'planned' ? ' is-planned' : ''}${state === 'disabled' ? ' is-disabled' : ''}`;
 }
 
-function isGroupActive(item: TopnavNavItem): boolean {
-  return item.active === true || (item.children ?? []).some((child) => child.active === true || isGroupActive(child));
-}
-
 function renderDesktopPanelItems(items: readonly TopnavNavItem[], icon: TopnavIconRenderer, depth = 0): string {
   return items.map((child) => {
     const children = child.children ?? [];
     const state = child.state ?? 'default';
-    const active = child.active === true || isGroupActive(child);
+    const active = child.active === true;
     const href = child.href ?? `#/${child.routeId}`;
     const attrs = `data-nav="${esc(child.id)}" data-route="${esc(child.routeId)}"${child.active === true ? ' aria-current="page"' : ''}`;
     if (children.length > 0) {
@@ -174,7 +170,7 @@ function renderDesktopPanelItems(items: readonly TopnavNavItem[], icon: TopnavIc
 function renderDesktopNavItem(item: TopnavNavItem, icon: TopnavIconRenderer): string {
   const children = item.children ?? [];
   if (children.length > 0) {
-    const active = isGroupActive(item);
+    const active = item.active === true;
     const expanded = item.expanded === true;
     const items = renderDesktopPanelItems(children, icon);
     return `<div class="tn-menu" data-group="${esc(item.id)}">

@@ -41,6 +41,7 @@ test('资产中心作为主导航子树消费统一导航模型：Console 与 to
     const fragment = renderNavigationUpdate(ctx, 'topnav', 'assets.catalog', { asset: 'console', story: 'mobile-drawer', ends: 'all', theme: 'dark' });
     assert.equal(fragment.local, false);
     assert.ok(fragment.primaryHtml.includes('assets.story.console.mobile'));
+    assert.equal((fragment.primaryHtml.match(/class="[^"]*\b(?:kw-nav-row|kw-menu-item)\b[^"]*\bis-active\b/g) ?? []).length, 1, '局部/主导航树一次只选中一个导航项');
     assert.equal(fragment.drawerHtml.includes('tn-drawer-context'), false);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
