@@ -1,0 +1,59 @@
+# 发布流水线：只在 tag `v*` 上执行，不随 PR 或 push 触发，不是开发门禁。
+# `npm publish` 属授权门动作：需要仓库 secret `NPM_TOKEN`，且仅在用户明确授权发版后打 tag。
+name: Release
+on:
+  push:
+    tags:
+      - 'v*'
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: 安装开发工具链依赖（锁定版本）
+        run: npm ci --no-audit --no-fund
+
+      - name: 发布清单与 tag 必须一致
+        run: |
+          node platform/tools/release-manifest.ts --check
+          VERSION=$(node -p "require('./platform/releases/manifest.json').version")
+          TAG="${GITHUB_REF_NAME#v}"
+          if [ "$VERSION" != "$TAG" ]; then
+            echo "tag $GITHUB_REF_NAME 与 platform/releases/manifest.json 的版本 $VERSION 不一致"
+            exit 1
+          fi
+
+      - name: 构建可独立分发的 CLI 包
+        run: node tooling/workspace/manager/publish/build.ts --out .release/pkg
+
+      - name: 仓库外安装冒烟（含 capability 通道）
+        run: |
+          cd .release/pkg
+          npm pack --json > pack.json
+          TARBALL=$(node -p "require('./pack.json')[0].filename")
+          mkdir -p "$RUNNER_TEMP/smoke"
+          cd "$RUNNER_TEMP/smoke"
+          npm init -y >/dev/null
+          npm install "$GITHUB_WORKSPACE/.release/pkg/$TARBALL" --no-audit --no-fund
+          ./node_modules/.bin/kaiwu --version
+          ./node_modules/.bin/kaiwu workspace init ./WS --name smoke --json >/dev/null
+          cd WS
+          ../node_modules/.bin/kaiwu project create smoke-app --title "Smoke" --template node-service --json >/dev/null
+          ../node_modules/.bin/kaiwu capability list | tail -2
+
+      - name: 发布到 npm（公开包，带 provenance）
+        run: npm publish .release/pkg --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

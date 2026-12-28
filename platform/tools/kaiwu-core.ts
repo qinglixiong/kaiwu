@@ -13,6 +13,7 @@ import {
   upgradeAsset,
   uninstallAsset,
   loadAssetManifest,
+  formatDiffReport,
 } from './copy-asset.ts';
 import { generateUuidV7 } from '../public/contracts/project-model/src/index.ts';
 import type {
@@ -285,6 +286,14 @@ export function createKaiwuCore(options: CoreOptions = {}) {
     return { dir, ...checkAssets(dir, { manifest }) };
   }
 
+  /** 平台发布版本：优先取 platform/releases/manifest.json，未发版时退回根 package.json 版本。 */
+  function platformVersion(): string {
+    const release = readJson<{ version?: unknown }>(path.join(repoRoot, 'platform/releases/manifest.json'));
+    if (release && typeof release.version === 'string') return release.version;
+    const pkg = readJson<{ version?: unknown }>(path.join(repoRoot, 'package.json'));
+    return pkg && typeof pkg.version === 'string' ? pkg.version : 'unknown';
+  }
+
   function diffCapability(project?: string, asset?: string): DiffReport[] {
     const dir = resolveProject(project);
     return diffProjectAssets(dir, asset, { sourceRoot: repoRoot });
@@ -295,7 +304,7 @@ export function createKaiwuCore(options: CoreOptions = {}) {
     if (!source) throw new Error('缺少资产源路径');
     const sourceAbs = path.resolve(repoRoot, source);
     const manifest = loadAssetManifest(manifestPath);
-    const result = copyAsset(sourceAbs, { project: dir, manifest, sourceRoot: repoRoot });
+    const result = copyAsset(sourceAbs, { project: dir, manifest, sourceRoot: repoRoot, platformVersion: platformVersion() });
     return { dir, ...result };
   }
 
@@ -324,6 +333,7 @@ export function createKaiwuCore(options: CoreOptions = {}) {
 
   return {
     repoRoot,
+    platformVersion,
     createProject,
     buildProject,
     checkProject,
@@ -341,4 +351,59 @@ export function createKaiwuCore(options: CoreOptions = {}) {
     },
     checkContracts,
   };
+}
+
+/**
+ * capability 子命令的单一实现：仓库内 dev CLI（`node kaiwu.ts`）与 npm 发布包（`kaiwu`）共用。
+ * 只有参数分派与打印在这里，资产语义仍在 copy-asset.ts。
+ */
+export function runCapabilityCommand(core: ReturnType<typeof createKaiwuCore>, rest: string[]): number {
+  const sub = rest[0];
+  if (sub === 'list') {
+    const catalog = core.listCapabilities();
+    if (rest.includes('--json')) {
+      console.log(JSON.stringify(catalog, null, 2));
+      return catalog.summary.issues.length ? 1 : 0;
+    }
+    for (const entry of catalog.entries) {
+      console.log(`${entry.asset.padEnd(18)} ${String(entry.version).padEnd(8)} ${String(entry.side ?? '').padEnd(9)} ${String(entry.kind ?? '').padEnd(14)} ${entry.summary}`);
+    }
+    console.log(`共 ${catalog.summary.total} 项；安装副本 ${catalog.summary.installedCopies} 个；问题 ${catalog.summary.issues.length} 条；平台版本 ${core.platformVersion()}`);
+    return catalog.summary.issues.length ? 1 : 0;
+  }
+  if (sub === 'status') {
+    const result = core.capabilityStatus(rest[1]);
+    for (const entry of result.entries) console.log(`[${entry.status}] ${entry.asset} version=${entry.version} source=${entry.source}`);
+    for (const violation of result.violations) console.log(`[违规] ${violation.path}：${violation.reason}`);
+    console.log(`平台版本 ${core.platformVersion()}`);
+    return result.violations.length ? 1 : 0;
+  }
+  if (sub === 'diff') {
+    const reports = core.diffCapability(rest[1], rest[2]);
+    console.log(formatDiffReport(reports));
+    return reports.some((r) => r.error) ? 1 : 0;
+  }
+  if (sub === 'add') {
+    const result = core.addCapability(rest[1], rest[2]);
+    console.log(`[kaiwu capability add] ${result.provenance.source} → ${result.target}（version=${result.provenance.version}，平台版本=${result.provenance.platformVersion ?? 'unknown'}）`);
+    return 0;
+  }
+  if (sub === 'upgrade') {
+    const result = core.upgradeCapability(rest[1], rest[2], { apply: rest.includes('--apply') });
+    console.log(formatDiffReport([{ asset: result.asset, source: result.source, version: result.provenance?.version, diff: result.diff }]));
+    console.log(result.applied ? `[kaiwu capability upgrade] 已同步 assets/${result.asset}` : '[kaiwu capability upgrade] 仅差异审查，确认后追加 --apply');
+    return 0;
+  }
+  if (sub === 'uninstall') {
+    const preview = core.uninstallCapability(rest[1], rest[2], { apply: false });
+    const r = rest.includes('--apply') && !preview.blocked
+      ? core.uninstallCapability(rest[1], rest[2], { apply: true, expectedScanDigest: preview.scanDigest })
+      : preview;
+    console.log(`[kaiwu capability uninstall] ${r.asset} version=${r.version} source=${r.source} sha256=${r.sha256}`);
+    if (r.blocked) console.error(`  拒绝卸载：${r.reason}；引用：${r.references.map((x) => `${x.file}:${x.line}`).join('、')}；unknown：${r.unknowns.length}`);
+    else if (r.applied) console.log(`  已删除 assets/${r.asset}；剩余副本门禁违规 ${r.remainingViolations!.length} 条`);
+    else console.log(`  ${r.reason}；文件数 ${r.files}，扫描 ${r.scannedFiles.length} 文件，消费侧引用 ${r.references.length} 处`);
+    return r.blocked ? 1 : 0;
+  }
+  throw new Error('未知 capability 子命令；运行 kaiwu --help');
 }

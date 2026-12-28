@@ -1,0 +1,180 @@
+{
+  "schema": "kaiwu.release/1",
+  "version": "0.1.0",
+  "cliVersion": "0.1.0",
+  "generatedAt": "2026-12-28T13:57:30.245Z",
+  "templatesSha256": "5dd8d2fb6470ee306d4591f198f7ca0e24b1d7c959c41bd601f456761fee1425",
+  "assets": [
+    {
+      "asset": "ai-dev-control-plane",
+      "version": "0.1.0",
+      "sha256": "685ffc487d6eaa984c1b755b616de00f71c2c1e8b5ae40bba10374eeaa5f033f"
+    },
+    {
+      "asset": "base-primitives",
+      "version": "0.1.2",
+      "sha256": "f8912ba31702954f38aee9998863406b386eec35ebd614676967339f09a8e97c"
+    },
+    {
+      "asset": "button",
+      "version": "0.2.0",
+      "sha256": "69e8030f60436d9ccf86a38bf732726c49c8d28965c2286ac204f06704ad5295"
+    },
+    {
+      "asset": "cockpit-theme",
+      "version": "0.1.1",
+      "sha256": "1dfe1a4713b8fdec153c03c45a6a10e091b7e44f03a97029c4986563689fc5d2"
+    },
+    {
+      "asset": "cockpit-tokens",
+      "version": "0.1.0",
+      "sha256": "9d406c84b3e1f323547570229e8cbfa374d002ed56fd60859aa4924b88924ff9"
+    },
+    {
+      "asset": "console",
+      "version": "0.2.0",
+      "sha256": "8db13d366d231387f2d33b5e4b317c94c718df7fa04b84df94bc6ad9ec8881f9"
+    },
+    {
+      "asset": "contract-helpers",
+      "version": "0.1.1",
+      "sha256": "134de92438a9a27968d295bd8c07689f76fb47b230fb91621435d30be3ad7b57"
+    },
+    {
+      "asset": "deploy-adapter-cloudflare",
+      "version": "0.1.0",
+      "sha256": "66c30590c79777fa41a7208f326c943da3ed84de204e3b142ae98e095b76a5db"
+    },
+    {
+      "asset": "deployment",
+      "version": "0.1.0",
+      "sha256": "861d8a8cc48a3860d0ea28577d7f54793ef56272513a6802f4b4d6fd59b5bfc9"
+    },
+    {
+      "asset": "dialog",
+      "version": "0.1.1",
+      "sha256": "cae51de42b1e1d93de2e7ebe92e21a397311ecf60fc6bfabc40ececd69ec5b21"
+    },
+    {
+      "asset": "file-store",
+      "version": "0.1.3",
+      "sha256": "b89947061c3ae10a5286dde20c4227a998ccfcad852ac18c57d9ff3f06ecc849"
+    },
+    {
+      "asset": "host-capability",
+      "version": "0.1.0",
+      "sha256": "e8feaa016fbc7e5623e3dd507fd84a51ac6d70851d414dfcce9b323be7dc6dc6"
+    },
+    {
+      "asset": "input",
+      "version": "0.1.1",
+      "sha256": "a0d4e503d80a718812f869c216a6d0e4f8925db172d90818d1bbe691085a1e48"
+    },
+    {
+      "asset": "project-gate",
+      "version": "0.5.1",
+      "sha256": "e3bb22d178f4d1624b45545eff925974f885b185597ae20995028d2baac6db0b"
+    },
+    {
+      "asset": "select",
+      "version": "0.2.0",
+      "sha256": "49d8641f36a4ad0b22a5007a0507844c9461c3bcffaa35ce4e8eca5089ea01ec"
+    },
+    {
+      "asset": "shared-types",
+      "version": "0.2.0",
+      "sha256": "cbdb4cae31c67cb5c7234c20155e14062524fde5155f5528da7d1eb6d7c1c87b"
+    },
+    {
+      "asset": "sqlite-store",
+      "version": "0.1.1",
+      "sha256": "4174d0420e11b9d45ee6281dc79e68b0210727147824a1b94e1ac01ed80dbcec"
+    },
+    {
+      "asset": "storage-port",
+      "version": "0.2.0",
+      "sha256": "71a8557eb3a7934f30c41cfde8c82f0f604064528c7055fedb3142572e3b15dd"
+    },
+    {
+      "asset": "svg-icons",
+      "version": "0.3.0",
+      "sha256": "6a7f2bf9d688240db6a5a5d3d62d29ac1a88e549f8c482ab2e79e38648a011b7"
+    },
+    {
+      "asset": "table",
+      "version": "0.1.1",
+      "sha256": "11fe3ff1568e86ea490364a5bf2ef8e06d7a0d5718d9e4813bef53d003fbddee"
+    },
+    {
+      "asset": "toast",
+      "version": "0.2.0",
+      "sha256": "3e81f850dc663a3fa8f312c0928bc1de8f44f2ee9a6f8f087042f733b42c5623"
+    },
+    {
+      "asset": "ts-node",
+      "version": "0.1.1",
+      "sha256": "c8577af66be9dfcd9fb338bf9c0f1ebf2098722b795270032f7989f7173dc96a"
+    },
+    {
+      "asset": "view-bindings",
+      "version": "0.1.1",
+      "sha256": "5036340cd4cf75d66b5959f8b54f4dfafe0f9caf414fd244c55d2aa61ea6c062"
+    },
+    {
+      "asset": "web-store",
+      "version": "0.1.0",
+      "sha256": "94aa9a3dca35b9625f1d7d0e5cfe6ef3298312cc536eb65a065fbc7ff02b99a4"
+    }
+  ],
+  "profiles": [
+    {
+      "id": "browser-web-app",
+      "version": "1.0.0",
+      "templateVersion": "1.3.0",
+      "semanticDigest": "01f5f1d8c3c8c1c1d70451bfb8f5f96a89198f268c1a1e6c014094ce08488293"
+    },
+    {
+      "id": "cli",
+      "version": "1.0.0",
+      "templateVersion": "1.3.0",
+      "semanticDigest": "f72bb7418bf9e33f1f2d05a076ac134f7a146b38ee4fe4fe0bf42fa7b65c1030"
+    },
+    {
+      "id": "cloudflare-worker",
+      "version": "1.0.0",
+      "templateVersion": "1.3.0",
+      "semanticDigest": "5aee249b6ca44791788a275e0a04e5ca98665ed7aaf67e2172d206364d4c801e"
+    },
+    {
+      "id": "custom",
+      "version": "1.0.0",
+      "templateVersion": "1.3.0",
+      "semanticDigest": "d21b2481d534ecae23d7acc2ce8bf83d67531803c80a2424a201ea8b9e9e6dc3"
+    },
+    {
+      "id": "full-stack-web-app",
+      "version": "1.0.0",
+      "templateVersion": "1.3.0",
+      "semanticDigest": "1ffbe01b68904103ac190e995038210ac09e7d6986facdb4b0286596d6fa28fd"
+    },
+    {
+      "id": "library",
+      "version": "1.0.0",
+      "templateVersion": "1.3.0",
+      "semanticDigest": "f564307cec2c331ef4c6a9494fdd5e06dcae79c730b571a52142b64fb40883d2"
+    },
+    {
+      "id": "node-service",
+      "version": "1.0.0",
+      "templateVersion": "2.3.0",
+      "semanticDigest": "2ace5aed0caaa289a2b21f001f9809d1c0edd7d9b668da780c5e73146feb301e"
+    },
+    {
+      "id": "static-site",
+      "version": "1.0.0",
+      "templateVersion": "1.3.0",
+      "semanticDigest": "fee6cb16277516301231534b8260833de06bfa14fa26c741c52bd618edcef00f"
+    }
+  ],
+  "resourceDigest": "6e18fbbc89afe0410e86658f3cfeb13903bf9c768e75bff93a99bffbc4a7cfae"
+}

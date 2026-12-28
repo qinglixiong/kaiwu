@@ -134,6 +134,14 @@ test('CLI 包：仓库外干净安装后完成 workspace init / project create /
     assert.ok(existsSync(binPath), '安装后包内 bin 入口必须存在');
     const cli = (args: string[], cwd: string, env?: NodeJS.ProcessEnv): Run => run(process.execPath, [binPath, ...args], cwd, env ?? process.env);
 
+    const packaged = JSON.parse(await readFile(path.join(outDir, 'package.json'), 'utf8')) as { version?: string };
+    const version = must(cli(['--version'], consumer), 'kaiwu --version');
+    assert.equal(version.stdout.trim(), packaged.version ?? '', '--version 必须输出包版本');
+
+    const catalog = must(cli(['capability', 'list', '--json'], consumer), 'capability list');
+    const catalogJson = parseEnvelope(catalog) as { entries?: unknown[] };
+    assert.ok(Array.isArray(catalogJson.entries) && catalogJson.entries.length > 0, '发布包必须能列出包内能力资产');
+
     // 资源只来自包内：把开发态仓库根指向不存在的位置也不影响运行
     const isolatedEnv = { ...process.env, KAIWU_PLATFORM_ROOT: path.join(root, 'missing-platform-root') };
     const workspaceDir = path.join(consumer, 'WS');
@@ -152,6 +160,14 @@ test('CLI 包：仓库外干净安装后完成 workspace init / project create /
     const status = must(cli(['workspace', 'status', '--json'], workspaceDir, isolatedEnv), 'workspace status');
     const statusEnvelope = parseEnvelope(status);
     assert.equal(statusEnvelope.ok, true);
+
+    // 能力通道：发布包自带资产，可把能力装进项目并写入平台版本，diff 后无差异
+    must(cli(['capability', 'add', projectRoot, 'platform/frontend/components/button'], workspaceDir, isolatedEnv), 'capability add');
+    const provenance = JSON.parse(
+      await readFile(path.join(projectRoot, 'assets/button/.provenance.json'), 'utf8'),
+    ) as { platformVersion?: string };
+    assert.equal(provenance.platformVersion, packaged.version, '出处凭证必须记录平台版本');
+    must(cli(['capability', 'diff', projectRoot], workspaceDir, isolatedEnv), 'capability diff');
 
     // 平台 checkout 缺席时仍可执行：安装目录不冒充仓库身份，资源只来自包内。
     // 真实"改名/删除 checkout"验证不放进并行测试（会打断同仓其它测试进程），

@@ -1,6 +1,6 @@
 {
   "name": "kaiwu",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "description": "Kaiwu 平台：治理、可移植能力资产、项目模板与工程工具链",
@@ -14,7 +14,10 @@
     "test": "node --test platform/frontend/*/*/tests/*.test.ts platform/frontend/evidence/tests/*.test.ts platform/backend/*/*/tests/*.test.ts platform/public/*/*/tests/*.test.ts platform/tools/tests/*.test.ts tooling/*/tests/*.test.ts templates/profiles/*/tests/*.test.ts templates/standalone/tests/*.test.ts templates/standalone/assets/*/tests/*.test.ts",
     "contracts:generate": "node platform/tools/generate-contract-types.ts",
     "contracts:check": "node platform/tools/generate-contract-types.ts --check",
-    "evidence": "node platform/frontend/evidence/run.ts"
+    "evidence": "node platform/frontend/evidence/run.ts",
+    "release:manifest": "node platform/tools/release-manifest.ts --write",
+    "release:check": "node platform/tools/release-manifest.ts --check",
+    "release:bump": "node platform/tools/release.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.11.0",

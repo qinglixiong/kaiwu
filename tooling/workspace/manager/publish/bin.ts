@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 发布包入口：只负责装配 bundled 适配器并运行同一份 CLI core。
+ * 发布包入口：workspace/project 走 manager core，capability 走 tooling core，二者与仓库内开发入口是同一份实现。
  * 资源根由本文件位置确定（包内 `resources/`）；不读 cwd、不猜仓库根、不读环境变量。
  */
 import fs from 'node:fs';
@@ -8,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { installBundledPorts } from './adapters/bundled.ts';
 import { runManagerCli } from '../cli-core.ts';
+import { createKaiwuCore, runCapabilityCommand } from '../../../../platform/tools/kaiwu-core.ts';
 
 const RESOURCE_MANIFEST = path.join('resources', 'manifest.json');
 
@@ -25,7 +26,31 @@ function resolveBundledResources(packageRoot: string): string {
   return path.join(packageRoot, 'resources');
 }
 
-installBundledPorts(resolveBundledResources(resolvePackageRoot()));
+function packageVersion(packageRoot: string): string {
+  const pkg = JSON.parse(fs.readFileSync(path.join(packageRoot, 'package.json'), 'utf8')) as { version?: string };
+  return pkg.version ?? 'unknown';
+}
 
-// bin 入口经 npm bin shim（符号链接）调用时 argv[1] 不等于本文件真实路径，因此无条件执行。
-process.exitCode = await runManagerCli(process.argv.slice(2));
+const packageRoot = resolvePackageRoot();
+const resourcesRoot = resolveBundledResources(packageRoot);
+installBundledPorts(resourcesRoot);
+
+const argv = process.argv.slice(2);
+const [command] = argv;
+
+if (command === '--version' || command === '-v') {
+  process.stdout.write(`${packageVersion(packageRoot)}\n`);
+  process.exitCode = 0;
+} else if (command === 'capability') {
+  // capability 需要平台来源资产：来源根就是包内 resources/（镜像仓库相对路径）。
+  try {
+    const core = createKaiwuCore({ repoRoot: resourcesRoot });
+    process.exitCode = runCapabilityCommand(core, argv.slice(1));
+  } catch (error) {
+    process.stderr.write(`[kaiwu capability] ${error instanceof Error ? error.message : String(error)}\n`);
+    process.exitCode = 1;
+  }
+} else {
+  // bin 入口经 npm bin shim（符号链接）调用时 argv[1] 不等于本文件真实路径，因此无条件执行。
+  process.exitCode = await runManagerCli(argv);
+}
