@@ -122,6 +122,8 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
         ...(options.resourcesRoot === undefined ? {} : { resourcesRoot: options.resourcesRoot }),
       });
 
+      if (method === 'GET' && pathname === '/favicon.ico') { res.writeHead(204); res.end(); return; }
+
       const assetRel = ASSET_ROUTES[pathname];
       if (method === 'GET' && assetRel !== undefined) { sendCss(res, path.resolve(frontendDir, assetRel)); return; }
 
@@ -246,11 +248,11 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
 
       if (method === 'GET' && pathname === '/') {
         const routeId = url.searchParams.get('route') ?? undefined;
-        sendHtml(res, 200, renderShellDocument(ctx, routeId === undefined ? {} : { routeId }));
+        sendHtml(res, 200, renderShellDocument(ctx, { frontendDir, ...(routeId === undefined ? {} : { routeId }) }));
         return;
       }
 
-      sendHtml(res, 404, renderShellDocument(ctx, {}));
+      sendHtml(res, 404, renderShellDocument(ctx, { frontendDir }));
     })().catch((error: unknown) => {
       if (!res.headersSent) sendJson(res, 500, { error: error instanceof Error ? error.message : String(error) });
       else res.end();

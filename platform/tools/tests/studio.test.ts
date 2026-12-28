@@ -24,7 +24,6 @@ import {
   writeStudioDraft,
   type StudioPlan,
 } from '../../studio/core.ts';
-import { createStudioServer } from '../../studio/server.ts';
 import { installPlatformPorts } from '../../../tooling/workspace/manager/adapters/platform.ts';
 import { initializeWorkspace } from '../../../tooling/workspace/manager/workspace.ts';
 
@@ -113,65 +112,6 @@ test('Studio 规划端口：可注入定制实现；替换规划会清理失效�
   assert.throws(() => replaceDraftPlan(draft, { ...custom, source: 'baseline' }), /必须声明 source: "ai"/);
 });
 
-test('embedded Studio server renders dashboard, capabilities, draft approval and created project', async () => {
-  await withTemp(async (dir) => {
-    const workspace = await initializeWorkspace({ dir: path.join(dir, 'ws'), name: 'HTTP WS', cwd: dir });
-    const handle = createStudioServer({ workspace: workspace.rootPath, port: 0 });
-    await new Promise<void>((resolve) => handle.server.listen(0, '127.0.0.1', resolve));
-    const address = handle.server.address();
-    const port = typeof address === 'object' && address ? address.port : 0;
-    const base = `http://127.0.0.1:${port}`;
-    try {
-      const home = await fetch(base + '/');
-      assert.equal(home.status, 200);
-      assert.match(await home.text(), /Kaiwu Studio/);
-
-      const health = await (await fetch(base + '/api/health')).json() as { ok: boolean; embedded: boolean };
-      assert.equal(health.ok, true);
-      assert.equal(health.embedded, true);
-
-      const capabilities = await (await fetch(base + '/capabilities?q=button')).text();
-      assert.match(capabilities, /button/);
-
-      const plan = await fetch(base + '/plan', {
-        method: 'POST',
-        redirect: 'manual',
-        headers: { 'content-type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({ requirement: '我想做一个个人博客官网，展示文章并支持搜索', name: 'http-blog', template: 'static-site' }),
-      });
-      assert.equal(plan.status, 303);
-      const draftLocation = plan.headers.get('location') ?? '';
-      assert.equal(draftLocation, '/drafts/http-blog');
-
-      const draft = await (await fetch(base + draftLocation)).text();
-      assert.match(draft, /显式批准并创建项目/);
-      assert.match(draft, /分步推演/);
-      assert.match(draft, /第 1 步/);
-      assert.match(draft, /未开工/);
-      assert.match(draft, /待验收/);
-      assert.match(draft, /Studio 基线模板切片/);
-      assert.doesNotMatch(draft, /approved-decision \/ approved/);
-
-      const approved = await fetch(base + '/drafts/http-blog/approve', {
-        method: 'POST',
-        redirect: 'manual',
-        headers: { 'content-type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams([['ids', 'suggestion-template'], ['ids', 'requirement-raw'], ['approvedBy', 'HTTP User'], ['template', 'static-site']]),
-      });
-      assert.equal(approved.status, 303, await approved.text());
-      const projectLocation = approved.headers.get('location') ?? '';
-      assert.match(projectLocation, /^\/projects\/http-blog$/);
-
-      const project = await (await fetch(base + projectLocation)).text();
-      assert.match(project, /http-blog/);
-      assert.match(project, /已批准/);
-      assert.equal(fs.existsSync(path.join(workspace.rootPath, 'projects/http-blog/kaiwu.project.json')), true);
-    } finally {
-      await new Promise<void>((resolve) => handle.server.close(() => resolve()));
-    }
-  });
-});
-
 test('embedded Studio plan-first: draft carries validated technical plan, approval gates creation, custom plan writes real structure', async () => {
   await withTemp(async (dir) => {
     const workspace = await initializeWorkspace({ dir: path.join(dir, 'ws'), name: 'Plan WS', cwd: dir });
@@ -235,9 +175,15 @@ test('embedded Studio keeps legacy raw project-context drafts readable with a ba
   });
 });
 
-test('root kaiwu.ts routes studio --help without starting a server', () => {
-  const result = spawnSync(process.execPath, [path.join(REPO_ROOT, 'kaiwu.ts'), 'studio', '--help'], { cwd: REPO_ROOT, encoding: 'utf8' });
-  assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /Kaiwu Studio/);
-  assert.match(result.stdout, /--workspace/);
+test('root kaiwu.ts 收口独立 Studio 入口，只保留统一应用入口', () => {
+  const retired = spawnSync(process.execPath, [path.join(REPO_ROOT, 'kaiwu.ts'), 'studio', '--help'], { cwd: REPO_ROOT, encoding: 'utf8' });
+  assert.notEqual(retired.status, 0);
+  assert.match(retired.stderr, /未知命令：studio/);
+  const help = spawnSync(process.execPath, [path.join(REPO_ROOT, 'kaiwu.ts'), '--help'], { cwd: REPO_ROOT, encoding: 'utf8' });
+  assert.equal(help.status, 0, help.stderr);
+  assert.doesNotMatch(help.stdout, /kaiwu\.ts studio/);
+  assert.match(help.stdout, /kaiwu\.ts app/);
+  const appHelp = spawnSync(process.execPath, [path.join(REPO_ROOT, 'kaiwu.ts'), 'app', '--help'], { cwd: REPO_ROOT, encoding: 'utf8' });
+  assert.equal(appHelp.status, 0, appHelp.stderr);
+  assert.match(appHelp.stdout, /--workspace/);
 });

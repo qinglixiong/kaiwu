@@ -20,6 +20,7 @@ kaiwu app [--workspace <工作区目录>] [--port 4319] [--host 127.0.0.1]   # n
 node kaiwu.ts app [--workspace <工作区目录>] [--port 4319] [--host 127.0.0.1]   # 平台仓库开发态
 ```
 
+- 工作区/项目核心 `tooling/workspace/manager` 是 Kaiwu 自身的本地领域能力，统一应用（上下文/工作区解析）、Studio 内核与根 CLI `workspace`/`project` 共用同一份实现并随 `kaiwu-cli` 分发；它不作为 Kaiwu 创建出来的产品运行依赖。
 - 统一应用随 `kaiwu-cli` 发布包一体分发：发布态由 `bin` 装配 bundled adapter 后调用 `server.ts` 的 `runAppCli`，前端资产、模板、Profile 与资产目录取自包内 `resources/`；开发态由 `dev-entry.ts` 装配平台 adapter，默认读仓库相对位置。
 - 默认只监听 `127.0.0.1`，无账号、无云端依赖（Local 模式）。
 - 工作区解析：`--workspace` → `KAIWU_APP_WORKSPACE` → 当前目录向上查找 → 同级 `../Kaiwu`。
@@ -51,9 +52,9 @@ node kaiwu.ts app [--workspace <工作区目录>] [--port 4319] [--host 127.0.0.
 
 - 只有 Local 模式；Hosted/Hybrid、账号与权限、Remote Runtime Node 未接入（Bottom 如实显示 Runtime 离线）。
 - Studio 规划草稿由基线规划生成器给出结构化技术规划；AI 技术主控可替换为定制规划，但尚无内嵌模型对话与可视化手工编辑计划界面。
-- 分步推演视图按里程碑顺序展示切片、验收条件与 `task-<id>` / `acc-<id>` 状态（投影由 `platform/studio/core.ts` 的 `studioMilestoneProgress` 统一给出，统一应用与 `node kaiwu.ts studio` 共用同一份）；契约目前只要求 `slice` / `acceptance` 非空，验收是否可机器判定尚未定义，页面只展示原文与状态、不自行判定通过。
+- 分步推演视图按里程碑顺序展示切片、验收条件与 `task-<id>` / `acc-<id>` 状态（投影由 `platform/studio/core.ts` 的 `studioMilestoneProgress` 统一给出，统一应用 Studio 模块使用同一份）；契约目前只要求 `slice` / `acceptance` 非空，验收是否可机器判定尚未定义，页面只展示原文与状态、不自行判定通过。
 - 任务/AI 协作/部署运营/组织设置模块尚未建设；底部状态中的任务与健康为真实空值。
-- 无真实浏览器交互回归与视觉基线（SHELL-10/11 未完成）。
+- 真实浏览器验收可按需运行 `npm run evidence:app`（结构断言、直达路由、Overlay、主题几何、移动端与截图证据）；不做默认门禁。
 
 ## 项目创建规则（Studio）
 

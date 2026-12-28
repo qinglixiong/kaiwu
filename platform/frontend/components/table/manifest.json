@@ -4,14 +4,15 @@
   "bucket": "frontend",
   "kind": "components",
   "side": "frontend",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
     "Table(props): VNode",
     "renderToHtml(node, options): string (01-html-serialize-v1)",
     "h / cls / fragment / text / iconVNode / escapeHtml",
     "normalizeColumns / applyTableQuery / formatCellValue / rowKeyOf / isRowSelectable / selectionSummary / sortStateOf",
-    "toggleSort / sortRows / filterRowsByColumns / filterRowsByGlobal / paginateRows / toggleRowSelection / toggleAllPageSelection"
+    "toggleSort / sortRows / filterRowsByColumns / filterRowsByGlobal / paginateRows / toggleRowSelection / toggleAllPageSelection",
+    "appearance/look.css + appearance/appearance.json（独立组件皮肤，只消费驾驶舱令牌）"
   ],
   "dependencies": [],
   "dependencyClosure": {

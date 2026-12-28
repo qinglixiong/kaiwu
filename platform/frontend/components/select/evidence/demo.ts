@@ -13,7 +13,7 @@ export async function demo(): Promise<AssetDemo> {
     title: 'select · 折叠态/禁用态',
     html: page({
       title: 'select',
-      css: [BASE_CSS, SCENE_CSS],
+      css: [BASE_CSS, css('components/select/appearance/look.css'), SCENE_CSS],
       body: `<main class="evidence"><h1>select</h1>${items.map((v) => renderHtml(v)).join('')}</main>`,
     }),
     checks: [

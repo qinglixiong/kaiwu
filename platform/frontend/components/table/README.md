@@ -31,3 +31,7 @@
 - `archive/legacy-platform/app-shell/A01_view/src/headless/serialize.mjs` → `src/serialize.ts`
 - `archive/legacy-platform/client-runtime/A05_compute/src/table/{columns,sorting,filtering}.mjs` → `src/compute-core.ts`
 - `archive/legacy-platform/client-runtime/A05_compute/src/table/{pagination,selection,column-state,query}.mjs` → `src/compute-query.ts`
+
+## 外观皮肤
+
+`appearance/look.css` + `appearance/appearance.json`：默认皮肤只消费驾驶舱语义令牌与组件绑定变量；宿主须先加载 `cockpit-tokens` 与 `base.css`。

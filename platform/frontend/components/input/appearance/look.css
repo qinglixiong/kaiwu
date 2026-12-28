@@ -1,0 +1,29 @@
+/* input · 默认方案 —— 只写外观；校验与输入行为在 behavior/runtime */
+:where(.input) {
+  --input-height: var(--kw-s-size-control-md);
+  --input-padding-x: var(--kw-s-space-field);
+  --input-radius: var(--kw-s-radius-control);
+  --input-bg: var(--kw-s-color-surface-panel);
+  --input-fg: var(--kw-s-color-label-primary);
+  --input-border: var(--kw-s-color-border-l1);
+  --input-placeholder: var(--kw-s-color-label-tertiary);
+  --input-ring: var(--kw-s-color-border-focus);
+  --input-font: var(--kw-s-weight-body) var(--kw-s-font-input)/var(--kw-s-leading-body) var(--kw-s-font-family-text);
+  --input-label-font: var(--kw-s-weight-body) var(--kw-s-font-label)/var(--kw-s-leading-caption) var(--kw-s-font-family-text);
+  --input-gap: var(--kw-s-space-half);
+}
+.input { display: flex; flex-direction: column; gap: var(--input-gap); min-inline-size: 0; }
+.input__label { font: var(--input-label-font); color: var(--kw-s-color-label-secondary); }
+.input__field { box-sizing: border-box; inline-size: 100%; block-size: var(--input-height); padding: 0 var(--input-padding-x); font: var(--input-font); color: var(--input-fg); background: var(--input-bg); border: var(--kw-s-border-hairline) solid var(--input-border); border-radius: var(--input-radius); transition: border-color var(--kw-s-motion-duration-fast) var(--kw-s-motion-ease-out), box-shadow var(--kw-s-motion-duration-fast) var(--kw-s-motion-ease-out); }
+.input__field::placeholder { color: var(--input-placeholder); }
+.input__field:hover { border-color: var(--kw-s-color-border-l2); }
+.input__field:focus-visible { outline: none; border-color: var(--input-ring); box-shadow: 0 0 0 var(--kw-p-border-2) color-mix(in srgb, var(--input-ring) 28%, transparent); }
+.input__field:disabled, .input[data-state="disabled"] .input__field { background: var(--kw-s-color-bg-sunken); color: var(--kw-s-color-label-disabled); cursor: not-allowed; }
+.input__field[readonly], .input[data-state="readonly"] .input__field { background: var(--kw-s-color-surface-sunken); }
+.input[data-invalid="true"] .input__field, .input[data-state="invalid"] .input__field { border-color: var(--kw-s-color-state-danger); }
+.input[data-invalid="true"] .input__field:focus-visible, .input[data-state="invalid"] .input__field:focus-visible { box-shadow: 0 0 0 var(--kw-p-border-2) color-mix(in srgb, var(--kw-s-color-state-danger) 28%, transparent); }
+.input[data-size="sm"] .input__field { --input-height: var(--kw-s-size-control-sm); }
+.input[data-size="lg"] .input__field { --input-height: var(--kw-s-size-control-lg); }
+.input__hint, .input__error { margin: 0; font: var(--kw-s-weight-body) var(--kw-s-font-caption)/var(--kw-s-leading-caption) var(--kw-s-font-family-text); }
+.input__hint { color: var(--kw-s-color-label-tertiary); }
+.input__error { color: var(--kw-s-color-state-danger); }

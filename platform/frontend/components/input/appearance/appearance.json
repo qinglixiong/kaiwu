@@ -1,0 +1,23 @@
+{
+  "$schema": "a10/appearance@1",
+  "component": "input",
+  "recipe": "default",
+  "anatomy": ["root", "label", "field", "hint", "error"],
+  "states": {
+    "default": { "field.bg": "var(--kw-s-color-surface-panel)", "field.fg": "var(--kw-s-color-label-primary)", "field.border": "var(--kw-s-color-border-l1)" },
+    "hover": { "field.border": "var(--kw-s-color-border-l2)" },
+    "focus-visible": { "field.ring": "var(--kw-s-color-border-focus)" },
+    "disabled": { "field.bg": "var(--kw-s-color-bg-sunken)", "field.fg": "var(--kw-s-color-label-disabled)" },
+    "invalid": { "field.border": "var(--kw-s-color-state-danger)" },
+    "selected": "not-applicable",
+    "loading": "not-applicable"
+  },
+  "sizes": {
+    "xs": "not-applicable",
+    "sm": { "height": "var(--kw-s-size-control-sm)" },
+    "md": { "height": "var(--kw-s-size-control-md)" },
+    "lg": { "height": "var(--kw-s-size-control-lg)" }
+  },
+  "tokens": ["--input-height", "--input-padding-x", "--input-radius", "--input-bg", "--input-fg", "--input-border", "--input-placeholder", "--input-ring", "--input-font"],
+  "layout": { "display": "flex", "direction": "column", "gap": "var(--kw-s-space-half)" }
+}

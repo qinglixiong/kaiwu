@@ -1,0 +1,33 @@
+/* select · 默认方案 —— 只写外观；键盘/选择/展开状态机在 core 与 runtime */
+:where(.select) {
+  --select-height: var(--kw-s-size-control-md);
+  --select-padding-x: var(--kw-s-space-field);
+  --select-radius: var(--kw-s-radius-control);
+  --select-bg: var(--kw-s-color-surface-panel);
+  --select-fg: var(--kw-s-color-label-primary);
+  --select-border: var(--kw-s-color-border-l1);
+  --select-hover: var(--kw-s-color-bg-hover);
+  --select-selected: var(--kw-s-color-bg-selected);
+  --select-ring: var(--kw-s-color-border-focus);
+  --select-menu-bg: var(--kw-s-color-surface-panel);
+  --select-menu-shadow: var(--kw-s-shadow-2);
+  --select-font: var(--kw-s-weight-body) var(--kw-s-font-input)/var(--kw-s-leading-body) var(--kw-s-font-family-text);
+}
+.select { position: relative; display: flex; flex-direction: column; gap: var(--kw-s-space-half); min-inline-size: 0; font: var(--select-font); }
+.select__label { font: var(--kw-s-weight-body) var(--kw-s-font-label)/var(--kw-s-leading-caption) var(--kw-s-font-family-text); color: var(--kw-s-color-label-secondary); }
+.select__field { display: flex; align-items: center; justify-content: space-between; gap: var(--kw-s-space-inline); inline-size: 100%; block-size: var(--select-height); padding: 0 var(--select-padding-x); font: inherit; color: var(--select-fg); background: var(--select-bg); border: var(--kw-s-border-hairline) solid var(--select-border); border-radius: var(--select-radius); cursor: pointer; text-align: left; }
+.select__field:hover { border-color: var(--kw-s-color-border-l2); }
+.select__field:focus-visible { outline: none; border-color: var(--select-ring); box-shadow: 0 0 0 var(--kw-p-border-2) color-mix(in srgb, var(--select-ring) 28%, transparent); }
+.select__field:disabled, .select[data-state="disabled"] .select__field { background: var(--kw-s-color-bg-sunken); color: var(--kw-s-color-label-disabled); cursor: not-allowed; }
+.select[data-invalid="true"] .select__field, .select[data-state="invalid"] .select__field { border-color: var(--kw-s-color-state-danger); }
+.select__value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.select__chevron { flex: none; color: var(--kw-s-color-label-tertiary); transition: transform var(--kw-s-motion-duration-fast) var(--kw-s-motion-ease-out); }
+.select[data-open="true"] .select__chevron { transform: rotate(180deg); }
+.select__menu { position: absolute; z-index: 20; inset-inline: 0; inset-block-start: calc(100% + var(--kw-s-space-half)); margin: 0; padding: var(--kw-s-space-half); list-style: none; max-block-size: 260px; overflow: auto; background: var(--select-menu-bg); border: var(--kw-s-border-hairline) solid var(--select-border); border-radius: var(--select-radius); box-shadow: var(--select-menu-shadow); }
+.select__menu[hidden] { display: none; }
+.select__option { padding: var(--kw-s-space-inline) var(--kw-s-space-field); border-radius: var(--kw-s-radius-small); color: var(--kw-s-color-label-primary); cursor: pointer; }
+.select__option:hover, .select__option[data-active="true"] { background: var(--select-hover); }
+.select__option[aria-selected="true"] { background: var(--select-selected); color: var(--kw-s-color-label-brand); }
+.select__option[aria-disabled="true"] { color: var(--kw-s-color-label-disabled); cursor: not-allowed; }
+.select[data-size="sm"] .select__field { --select-height: var(--kw-s-size-control-sm); }
+.select[data-size="lg"] .select__field { --select-height: var(--kw-s-size-control-lg); }

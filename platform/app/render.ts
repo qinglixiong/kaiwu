@@ -1,12 +1,12 @@
 /** 统一应用骨架渲染（第二层）：唯一 Shell 文档，五区结构与模块内容全部由注册表装配。
- *  外观与几何只消费 `platform/frontend` 的驾驶舱资产栈（cockpit-tokens → cockpit-theme → base-primitives → svg-icons → console/shell.css）；
- *  本文件不定义第二套壳样式，只保留页面内容区（模块 HTML）的排版类。 */
+ *  外观、几何与图标只消费 `platform/frontend` 的驾驶舱资产栈（cockpit-tokens → cockpit-theme → base-primitives → svg-icons → console/shell.css）；
+ *  Shell 结构对齐 `layouts/console/examples/cockpit-shell.html`；本文件不定义第二套壳样式，只保留页面内容区（模块 HTML）的排版类。 */
 import { esc } from './html.ts';
+import { DEFAULT_FRONTEND_DIR, renderIcon, renderIconSprite, resolveAppIconName } from './icons.ts';
 import { appRegistry, bottomStatus, defaultRouteId, railNavItems, renderRoute } from './registry.ts';
+import { renderConsoleShell, type ConsoleNavButton, type ConsoleTabView } from '../frontend/layouts/console/src/assembly.ts';
+import { openTab } from '../frontend/layouts/console/src/tabs.ts';
 import type { AppContext } from './types.ts';
-
-const ICONS: Record<string, string> = { home: '▦', plus: '＋', layers: '▤', folder: '▣', box: '◫' };
-const LEVEL_GLYPH: Record<string, string> = { normal: '●', attention: '◐', warning: '▲', critical: '✖' };
 
 /** 页面必须按此顺序加载驾驶舱资产栈（与 console/examples/cockpit-shell.html 一致）；少任何一层都会缺变量。 */
 export const ASSET_STYLESHEETS: readonly string[] = [
@@ -22,30 +22,32 @@ export const ASSET_STYLESHEETS: readonly string[] = [
   '/assets/shell.css',
 ];
 
-function renderNavButtons(ctx: AppContext, placement: 'rail' | 'rail-footer', activeRoute: string): string {
-  return railNavItems(ctx, placement).map((item) => {
-    const active = item.routeId === activeRoute;
-    const current = active ? ' aria-current="page"' : '';
-    return `<button class="kw-btn kw-nav-row is-md${active ? ' is-active' : ''}" type="button" data-nav="${esc(item.id)}" data-route="${esc(item.routeId)}"${current}><span class="label"><span class="kw-shell-icon" data-size="sm" aria-hidden="true">${ICONS[item.iconId] ?? '•'}</span><span class="kw-nav-label">${esc(item.labelKey)}</span></span></button>`;
-  }).join('');
-}
-
-function renderBottom(ctx: AppContext): string {
-  const summary = bottomStatus(ctx);
-  return summary.items.map((item) => `<span class="kw-status-item" data-level="${item.level}" data-stale="${item.stale}" title="${esc(item.detail)}" aria-label="${esc(`${item.label}：${item.detail}`)}"><span class="kw-status-glyph" aria-hidden="true">${LEVEL_GLYPH[item.level] ?? '●'}</span>${esc(item.label)}</span>`).join(`<span class="kw-status-sep" aria-hidden="true"></span>`);
-}
+const SHELL_ICON_NAMES: readonly string[] = [
+  'package',
+  'panel-left',
+  'panel-left-open',
+  'panel-left-close',
+  'menu',
+  'sun',
+  'moon',
+  'x',
+  'user',
+  'circle-help',
+];
 
 function appCss(): string {
   return `
 html,body{height:100%}
-.kw-shell-icon{display:inline-flex;align-items:center;justify-content:center}
 .kw-right[hidden]{display:none}
-.kw-nav-row.is-active{background:var(--kw-s-color-bg-selected);color:var(--kw-s-color-label-primary);font-weight:var(--kw-s-weight-emphasis)}
-.kw-status-item[data-level="normal"] .kw-status-glyph{color:var(--kw-s-color-state-success)}
-.kw-status-item[data-level="attention"] .kw-status-glyph{color:var(--kw-s-color-state-info)}
-.kw-status-item[data-level="warning"] .kw-status-glyph{color:var(--kw-s-color-state-warning)}
-.kw-status-item[data-level="critical"] .kw-status-glyph{color:var(--kw-s-color-state-danger)}
+.kw-topbar-lead{transition:width var(--kw-s-motion-duration-normal) var(--kw-s-motion-ease-out)}
+.kw-theme-toggle{gap:var(--kw-s-space-inline)}
+.kw-status-item .kw-icon{align-self:center;flex:none}
+.kw-status-item[data-level="normal"] .kw-icon{color:var(--kw-s-color-state-success)}
+.kw-status-item[data-level="attention"] .kw-icon{color:var(--kw-s-color-state-info)}
+.kw-status-item[data-level="warning"] .kw-icon{color:var(--kw-s-color-state-warning)}
+.kw-status-item[data-level="critical"] .kw-icon{color:var(--kw-s-color-state-danger)}
 .kw-status-item[data-stale="true"]{font-style:italic;opacity:.9}
+.kw-account-bar .kw-nav-copy{display:flex;flex-direction:column;min-width:0}
 #page{padding:var(--kw-s-space-page);display:flex;flex-direction:column;gap:var(--kw-s-space-section)}
 .kw-page-head{display:flex;align-items:center;flex-wrap:wrap;gap:var(--kw-s-space-field)}
 .kw-page-head h1{margin:0;font-size:var(--kw-s-font-page-title);line-height:var(--kw-s-leading-title);font-weight:var(--kw-s-weight-heading)}
@@ -87,13 +89,24 @@ html,body{height:100%}
 
 function clientScript(): string {
   return `
-const boot = window.__KAIWU_BOOT__ || { route: 'workbench.home', title: '工作台' };
+const boot = window.__KAIWU_BOOT__ || { route: 'workbench.home', title: '工作台', routeIcons: {}, icons: {} };
 const $ = function (sel) { return document.querySelector(sel); };
-const state = {
-  tabs: [{ id: 'local::' + boot.route, viewId: boot.route, title: boot.title }],
-  activeId: 'local::' + boot.route,
-  overlayTrigger: null
+const iconSvg = function (name, size) {
+  return '<svg class="kw-icon" data-size="' + (size || 'md') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#icon-' + name + '"></use></svg>';
 };
+const state = { tabs: [], activeId: null };
+
+function tabIdFor(spec) { return 'local::' + spec; }
+function routeIcon(spec) { return boot.routeIcons[spec.split('?')[0]] || 'home'; }
+function upsertTab(spec, title) {
+  const id = tabIdFor(spec);
+  let tab = state.tabs.find(function (t) { return t.id === id; });
+  if (!tab) { tab = { id: id, viewId: spec, title: title, iconId: routeIcon(spec) }; state.tabs.push(tab); }
+  tab.title = title;
+  tab.iconId = routeIcon(spec);
+  state.activeId = id;
+  return tab;
+}
 
 function renderTabs() {
   const el = $('#tabs');
@@ -110,15 +123,13 @@ function renderTabs() {
     const main = document.createElement('a');
     main.className = 'kw-tab-main';
     main.href = '#/' + t.viewId;
-    const name = document.createElement('span');
-    name.className = 'kw-tab-name';
-    name.textContent = t.title;
-    main.appendChild(name);
+    main.innerHTML = iconSvg(t.iconId, 'sm') + '<span class="kw-tab-name"></span>';
+    main.querySelector('.kw-tab-name').textContent = t.title;
     const close = document.createElement('button');
     close.type = 'button';
     close.className = 'kw-btn kw-tab-close';
     close.setAttribute('aria-label', '关闭 ' + t.title);
-    close.textContent = '×';
+    close.innerHTML = iconSvg(boot.icons.close || 'x', 'sm');
     close.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); closeTab(t.id); });
     tab.appendChild(main);
     tab.appendChild(close);
@@ -152,11 +163,7 @@ async function navigate(routeSpec, opts) {
   let data;
   try { data = await loadPage(routeSpec); }
   catch (err) { $('#page').innerHTML = '<div class="kw-empty"><p>' + String(err.message || err) + '</p></div>'; return; }
-  const id = 'local::' + routeSpec;
-  let tab = state.tabs.find(function (t) { return t.id === id; });
-  if (!tab) { tab = { id: id, viewId: routeSpec, title: data.title }; state.tabs.push(tab); }
-  tab.title = data.title;
-  state.activeId = id;
+  upsertTab(routeSpec, data.title);
   renderTabs();
   if (opts.hash !== false) history.replaceState(null, '', '#/' + routeSpec);
   closeOverlay('route');
@@ -167,7 +174,7 @@ function activateTab(id) {
   if (!tab) return;
   state.activeId = id;
   renderTabs();
-  navigate(tab.viewId, { hash: false });
+  navigate(tab.viewId);
 }
 
 function closeTab(id) {
@@ -177,12 +184,19 @@ function closeTab(id) {
   if (state.activeId === id) {
     const next = state.tabs[Math.min(idx, state.tabs.length - 1)];
     state.activeId = next ? next.id : null;
-    if (next) { renderTabs(); navigate(next.viewId, { hash: false }); return; }
+    if (next) { renderTabs(); navigate(next.viewId); return; }
     renderTabs();
-    navigate('workbench.home', { hash: false });
+    navigate('workbench.home');
     return;
   }
   renderTabs();
+}
+
+function closeAllTabs() {
+  state.tabs = [];
+  state.activeId = null;
+  renderTabs();
+  navigate('workbench.home');
 }
 
 let lastFocus = null;
@@ -216,6 +230,7 @@ document.addEventListener('submit', async function (e) {
   const form = e.target && e.target.closest ? e.target.closest('form[data-kw-post]') : null;
   if (!form) return;
   e.preventDefault();
+  e.stopPropagation();
   const errorEl = form.querySelector('.kw-form-error');
   if (errorEl) errorEl.textContent = '';
   const body = new URLSearchParams();
@@ -242,20 +257,26 @@ document.addEventListener('keydown', function (e) {
 });
 window.addEventListener('hashchange', function () {
   const spec = location.hash.replace(/^#\\//, '');
-  const base = spec.split('?')[0];
-  if (spec && spec !== (state.tabs.find(function (t) { return t.id === state.activeId; }) || {}).viewId) navigate(spec, { hash: false });
+  const active = state.tabs.find(function (t) { return t.id === state.activeId; });
+  if (spec && spec !== (active || {}).viewId) navigate(spec, { hash: false });
 });
 
 const themeBtn = $('#theme-btn');
+const themeUse = themeBtn ? themeBtn.querySelector('use') : null;
+const themeLabel = $('#theme-label');
 function applyTheme(dark) {
   document.documentElement.dataset.theme = dark ? 'cockpit-dark' : 'cockpit';
-  themeBtn.textContent = dark ? '浅色' : '深色';
-  themeBtn.setAttribute('aria-pressed', String(dark));
+  if (themeUse) themeUse.setAttribute('href', '#icon-' + (dark ? (boot.icons.themeLight || 'sun') : (boot.icons.themeDark || 'moon')));
+  if (themeLabel) themeLabel.textContent = dark ? '浅色' : '深色';
+  if (themeBtn) {
+    themeBtn.setAttribute('aria-pressed', String(dark));
+    themeBtn.setAttribute('aria-label', dark ? '切换到浅色主题' : '切换到深色主题');
+  }
 }
 let savedTheme = 'cockpit';
 try { savedTheme = localStorage.getItem('kaiwu.theme') || 'cockpit'; } catch (err) {}
 applyTheme(savedTheme === 'cockpit-dark');
-themeBtn.addEventListener('click', function () {
+if (themeBtn) themeBtn.addEventListener('click', function () {
   const dark = document.documentElement.dataset.theme !== 'cockpit-dark';
   applyTheme(dark);
   try { localStorage.setItem('kaiwu.theme', dark ? 'cockpit-dark' : 'cockpit'); } catch (err) {}
@@ -265,6 +286,8 @@ const rail = $('#rail');
 const railSpace = $('#rail-space');
 const railToggle = $('#rail-toggle');
 const railClose = $('#rail-close');
+const railToggleUse = railToggle ? railToggle.querySelector('use') : null;
+const topbarLead = $('#topbar-lead');
 function narrow() { return window.matchMedia('(max-width: 768px)').matches; }
 function applyRail(open) {
   if (narrow()) {
@@ -272,19 +295,28 @@ function applyRail(open) {
     rail.dataset.open = String(!!open);
     railSpace.style.width = '0px';
     railToggle.setAttribute('aria-expanded', String(!!open));
+    railToggle.setAttribute('aria-label', '打开导航');
+    if (railToggleUse) railToggleUse.setAttribute('href', '#icon-' + (boot.icons.menu || 'menu'));
+    if (topbarLead) { topbarLead.style.width = 'auto'; topbarLead.style.justifyContent = 'flex-start'; }
     return;
   }
   rail.dataset.open = 'false';
   rail.dataset.collapsed = open ? 'false' : 'true';
   railSpace.style.width = open ? 'var(--kw-c-rail-width)' : '0px';
   railToggle.setAttribute('aria-expanded', String(open));
+  railToggle.setAttribute('aria-label', open ? '收起侧栏' : '展开侧栏');
+  if (railToggleUse) railToggleUse.setAttribute('href', '#icon-' + (open ? (boot.icons.panelLeft || 'panel-left') : (boot.icons.panelLeftOpen || 'panel-left-open')));
+  if (topbarLead) {
+    topbarLead.style.width = open ? 'var(--kw-c-rail-width)' : 'auto';
+    topbarLead.style.justifyContent = open ? 'flex-end' : 'flex-start';
+  }
 }
 function toggleRail() {
   if (narrow()) applyRail(rail.dataset.open !== 'true');
   else applyRail(rail.dataset.collapsed === 'true');
 }
-railToggle.addEventListener('click', toggleRail);
-railClose.addEventListener('click', function () { applyRail(false); });
+if (railToggle) railToggle.addEventListener('click', toggleRail);
+if (railClose) railClose.addEventListener('click', function () { applyRail(false); });
 rail.addEventListener('mouseenter', function () { if (!narrow() && rail.dataset.collapsed === 'true') rail.dataset.open = 'true'; });
 rail.addEventListener('mouseleave', function () { if (!narrow() && rail.dataset.collapsed === 'true') rail.dataset.open = 'false'; });
 rail.addEventListener('focusin', function () { if (!narrow() && rail.dataset.collapsed === 'true') rail.dataset.open = 'true'; });
@@ -292,105 +324,102 @@ rail.addEventListener('focusout', function () { if (!narrow() && rail.dataset.co
 window.addEventListener('resize', function () { applyRail(!narrow()); });
 applyRail(!narrow());
 
-renderTabs();
+const closeAllBtn = $('#tab-close-all');
+if (closeAllBtn) closeAllBtn.addEventListener('click', closeAllTabs);
+
+const initialHash = location.hash && location.hash.indexOf('#/') === 0 ? location.hash.slice(2) : '';
+const initialSpec = initialHash || boot.route;
+if (initialSpec === boot.route) {
+  upsertTab(initialSpec, boot.title);
+  renderTabs();
+} else {
+  navigate(initialSpec, { hash: false });
+}
 `;
 }
 
 export interface RenderShellOptions {
   routeId?: string;
+  /** 发布包资源根下的 platform/frontend 或开发态 ../frontend；缺省按开发态定位。 */
+  frontendDir?: string;
 }
 
-/** 渲染唯一 Kaiwu 应用文档：五区 Shell + 当前路由页面 + Bottom 状态；页面内不重复全局壳。 */
+/** 渲染唯一 Kaiwu 应用文档：标准五区 Shell 由 console 资产装配器产出，应用只提供模型与页面内容。 */
 export function renderShellDocument(ctx: AppContext, options: RenderShellOptions = {}): string {
   const registry = appRegistry();
+  const frontendDir = options.frontendDir ?? DEFAULT_FRONTEND_DIR;
   const requested = options.routeId;
   const routeId = requested && registry.routes.has(requested) ? requested : defaultRouteId();
   const page = renderRoute(ctx, routeId);
   const workspaceName = ctx.workspace?.name ?? '未打开工作区';
   const projectCount = (ctx.workspace?.members ?? []).filter((member) => member.kind === 'project').length;
-  const boot = JSON.stringify({ route: routeId, title: page.title }).replace(/</g, '\\u003c');
-  const stylesheets = ASSET_STYLESHEETS.map((href) => `<link rel="stylesheet" href="${href}">`).join('\n');
-
-  return `<!doctype html>
-<html lang="zh-CN" data-theme="cockpit">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kaiwu · ${esc(page.title)}</title>
-${stylesheets}
-<style>${appCss()}</style>
-</head>
-<body>
-<a class="kw-sr-only" href="#main-content">跳到主内容</a>
-<div class="kw-shell" id="shell">
-  <div class="kw-topbar-band kw-panel">
-    <div class="kw-row kw-topbar" role="banner">
-      <div class="kw-topbar-window-controls"></div>
-      <div class="kw-topbar-lead">
-        <button type="button" class="kw-btn is-md is-ghost is-icon-only kw-topbar-toggle" id="rail-toggle" aria-label="切换主导航" aria-expanded="true">☰</button>
-      </div>
-      <div class="kw-top-center">
-        <span class="kw-status">
-          <span class="kw-status-item is-strong">开物 Kaiwu</span>
-          <span class="kw-status-sep" aria-hidden="true"></span>
-          <span class="kw-status-item">工作区 <span class="kw-status-value">${esc(workspaceName)}</span></span>
-          <span class="kw-status-sep" aria-hidden="true"></span>
-          <span class="kw-status-item">项目 <span class="kw-status-value">${projectCount}</span></span>
-        </span>
-      </div>
-      <div class="kw-topbar-actions">
-        <button class="kw-btn is-md is-ghost" type="button" id="theme-btn" aria-pressed="false">深色</button>
-        <span class="kw-account-avatar is-initial" title="本地用户">本</span>
-      </div>
-    </div>
-  </div>
-
-  <div class="kw-body">
-    <div class="kw-rail-space" id="rail-space" style="width:var(--kw-c-rail-width)"></div>
-    <nav class="kw-rail kw-panel" id="rail" data-collapsed="false" aria-label="主导航">
-      <div class="kw-rail-head kw-row">
-        <span class="kw-project-mark" aria-hidden="true">▦</span>
-        <span class="kw-rail-title">开物 · 本地</span>
-        <button type="button" class="kw-btn is-sm is-ghost is-icon-only kw-rail-close" id="rail-close" aria-label="隐藏侧栏">×</button>
-      </div>
-      <div class="kw-rail-scroll">
-        <div class="kw-nav" id="nav-main">${renderNavButtons(ctx, 'rail', routeId)}</div>
-      </div>
-      <div class="kw-rail-foot">
-        <div class="kw-account-bar kw-row" id="nav-footer">${renderNavButtons(ctx, 'rail-footer', routeId)}</div>
-      </div>
-    </nav>
-
-    <div class="kw-main-col">
-      <div class="kw-tabs kw-panel">
-        <div class="kw-tabbar kw-row">
-          <div class="kw-tabstrip" id="tabs" role="tablist" aria-label="打开的视图"></div>
-        </div>
-      </div>
-      <main class="kw-center kw-panel" id="main-content" tabindex="-1" role="main">
-        <div id="page">${page.html}</div>
-      </main>
-    </div>
-  </div>
-
-  <div class="kw-bottom-wrap kw-panel">
-    <div class="kw-row">
-      <span class="kw-status" id="bottom" role="contentinfo" aria-label="全局状态">${renderBottom(ctx)}</span>
-    </div>
-  </div>
-
-  <div class="kw-right" id="overlay" hidden>
-    <aside class="kw-right-panel" role="dialog" aria-modal="false" aria-labelledby="overlay-title">
-      <div class="kw-right-head">
-        <h2 class="kw-right-title" id="overlay-title">详情</h2>
-        <button class="kw-btn is-sm is-ghost is-icon-only" type="button" id="overlay-close" aria-label="关闭">×</button>
-      </div>
-      <div class="kw-right-body" id="overlay-body"></div>
-    </aside>
-  </div>
-</div>
-<script>window.__KAIWU_BOOT__ = ${boot};</script>
-<script type="module">${clientScript()}</script>
-</body>
-</html>`;
+  const summary = bottomStatus(ctx);
+  const activeRouteDef = registry.routes.get(routeId);
+  const activeIconId = activeRouteDef?.iconId ?? 'home';
+  const routeIcons: Record<string, string> = {};
+  for (const [id, route] of registry.routes) routeIcons[id] = resolveAppIconName(route.iconId ?? 'home', frontendDir);
+  const boot = {
+    route: routeId,
+    title: page.title,
+    routeIcons,
+    icons: {
+      menu: resolveAppIconName('menu', frontendDir),
+      panelLeft: resolveAppIconName('panel-left', frontendDir),
+      panelLeftOpen: resolveAppIconName('panel-left-open', frontendDir),
+      themeDark: resolveAppIconName('moon', frontendDir),
+      themeLight: resolveAppIconName('sun', frontendDir),
+      close: resolveAppIconName('x', frontendDir),
+    },
+  };
+  const navItems: ConsoleNavButton[] = railNavItems(ctx, 'rail').map((item) => ({
+    id: item.id,
+    routeId: item.routeId,
+    label: item.labelKey,
+    iconId: item.iconId,
+    active: item.routeId === routeId,
+  }));
+  const footerNavItems: ConsoleNavButton[] = railNavItems(ctx, 'rail-footer').map((item) => ({
+    id: item.id,
+    routeId: item.routeId,
+    label: item.labelKey,
+    iconId: item.iconId,
+    active: item.routeId === routeId,
+  }));
+  const initialTabState = openTab({ tabs: [], activeId: null }, { viewId: routeId, title: page.title, contextKey: 'local', iconId: activeIconId });
+  const tabs: ConsoleTabView[] = initialTabState.tabs.map((tab) => ({
+    id: tab.id,
+    viewId: tab.viewId,
+    title: tab.title,
+    ...(tab.iconId === undefined ? {} : { iconId: tab.iconId }),
+    active: tab.id === initialTabState.activeId,
+  }));
+  const spriteIds = [
+    ...SHELL_ICON_NAMES,
+    ...navItems.map((item) => item.iconId),
+    ...footerNavItems.map((item) => item.iconId),
+    ...summary.items.map((item) => item.iconId),
+    ...registry.routes.values().map((route) => route.iconId ?? 'home'),
+  ];
+  const iconForShell = (iconId: string, iconOptions?: { size?: 'xs' | 'sm' | 'md' | 'lg' }): string => renderIcon(iconId, { ...(iconOptions?.size === undefined ? {} : { size: iconOptions.size }), frontendDir });
+  return renderConsoleShell({
+    appTitle: '开物 Kaiwu',
+    documentTitle: 'Kaiwu',
+    workspaceName,
+    projectCount,
+    railTitle: '开物 · 本地',
+    accountName: '本地用户',
+    accountSubtitle: 'Local · 仅本机',
+    accountInitial: '本',
+    navItems,
+    footerNavItems,
+    pageTitle: page.title,
+    pageHtml: page.html,
+    tabs,
+    statuses: summary.items.map((item) => ({ level: item.level, stale: item.stale, iconId: item.iconId, label: item.label, detail: item.detail })),
+    stylesheets: ASSET_STYLESHEETS,
+    spriteHtml: renderIconSprite(spriteIds, frontendDir),
+    appCss: appCss(),
+    boot,
+    clientScript: clientScript(),
+  }, iconForShell);
 }

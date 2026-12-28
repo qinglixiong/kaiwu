@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 统一应用与平台资产
+- 统一应用五区 Shell 改由 `console` 0.3.0 资产的标准 HTML 装配器生成（`renderConsoleShell` / `renderConsoleNav` / `renderConsoleTabs` / `renderConsoleStatuses`），侧栏头、项目标识、折叠/关闭、主题、标签栏、账号栏、底栏状态与 Overlay 图标对齐官方示例；新增 `platform/app/evidence.ts`（`npm run evidence:app`）做真实浏览器 21 项回归。
+- 统一应用图标接入 `svg-icons` 资产（语义图标名映射、sprite 按需内联、标准 `.kw-icon` SVG），移除全部字符/Unicode 图标；修复 `#/route` 与 `?route=` 直达路由及刷新后页面/标签保持。
+- 删除旧独立 Studio 服务入口（`platform/studio/server.ts`、`platform/studio/ui.ts`）与根 CLI `studio` 命令，Studio 只经统一应用与内核复用；`workspace/manager` 明确为 Kaiwu 本地工作区/项目核心，不构成产品运行依赖。
+- `dialog` 0.2.0、`input` 0.2.0、`select` 0.3.0、`table` 0.2.0 补齐独立外观皮肤（`appearance/look.css` + `appearance.json`，只消费驾驶舱令牌与组件绑定变量），组件证据示例改用独立皮肤。
+
 ### 平台工具链
 - 统一应用随 CLI 一体分发：`platform/app`（五区 Shell）、`platform/studio` 内核与五个业务模块（workbench / studio / workspace / projects / assets）进入 `kaiwu-cli` 发布包，新增 `kaiwu app [--workspace] [--port] [--host]` 命令；前端资产、模板、Profile 与能力资产目录全部取自包内 `resources/`，仓库外安装后可直接启动并跑通 Studio 草稿 → 批准 → 创建项目。`platform/app` 与 `platform/studio` 不再直连开发态适配器，改为显式资源根 / 模板资源源注入（开发态入口 `platform/app/dev-entry.ts` 负责装配平台 adapter）；仓库外安装冒烟测试新增 `kaiwu app` 启动、`/api/health`、`/api/context`、样式与页面渲染断言。
 

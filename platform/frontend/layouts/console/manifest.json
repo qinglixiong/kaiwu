@@ -4,7 +4,7 @@
   "bucket": "frontend",
   "kind": "layouts",
   "side": "frontend",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
     "createShellState(options): ShellState",
@@ -14,7 +14,8 @@
     "createNavRegistry / visibleNavItems / canAccessRoute / canSwitchContext / SHELL_SLOTS",
     "openTab / activateTab / closeTab / closeOtherTabs / closeRightTabs / retainContextTabs / overflowTabs / setTabDirty / togglePin",
     "deriveBottomStatus / maxLevel",
-    "appearance/shell.css（驾驶舱五区壳体）+ appearance/appearance.json（几何契约）+ appearance/capabilities.json + preview/index.html"
+    "appearance/shell.css（驾驶舱五区壳体）+ appearance/appearance.json（几何契约）+ appearance/capabilities.json + preview/index.html",
+    "renderConsoleShell(model, icon) / renderConsoleNav / renderConsoleTabs / renderConsoleStatuses（标准五区 HTML 装配，SSR/原生 HTML 宿主）"
   ],
   "dependencies": [
     "cockpit-tokens"

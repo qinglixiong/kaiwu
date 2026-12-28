@@ -23,7 +23,7 @@ export async function demo(): Promise<AssetDemo> {
     title: 'table · 数据行与表头语义',
     html: page({
       title: 'table',
-      css: [BASE_CSS, '.evidence{padding:24px;font-family:system-ui;background:#fff;color:#1f2328}table{border-collapse:collapse;width:100%}caption{text-align:left;font-size:13px;color:#3d4652;padding:0 0 8px}th,td{padding:8px 12px;border-bottom:1px solid #dcdfe5;text-align:left;font-size:13px}th{background:#f6f7f9}.table__resizer{display:inline-block;width:6px;height:18px;cursor:col-resize;border-left:1px solid #c9ced8}'],
+      css: [BASE_CSS, css('components/table/appearance/look.css'), '.evidence{padding:24px}'],
       body: `<main class="evidence"><h1>table</h1>${renderHtml(table)}</main>`,
     }),
     checks: [

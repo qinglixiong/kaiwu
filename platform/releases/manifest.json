@@ -2,7 +2,7 @@
   "schema": "kaiwu.release/1",
   "version": "0.1.2",
   "cliVersion": "0.1.2",
-  "generatedAt": "2026-12-28T15:14:41.681Z",
+  "generatedAt": "2026-12-28T16:07:34.802Z",
   "templatesSha256": "a4ef070f6761f4eb78686d1738b04bc6e2c28939b314a89cb71a4de78d4c4fd8",
   "assets": [
     {
@@ -32,8 +32,8 @@
     },
     {
       "asset": "console",
-      "version": "0.2.0",
-      "sha256": "8db13d366d231387f2d33b5e4b317c94c718df7fa04b84df94bc6ad9ec8881f9"
+      "version": "0.3.0",
+      "sha256": "faac36325b0ef62dbf1d5323cac31e9b01dff3e39033b890a5944f8593c022f5"
     },
     {
       "asset": "contract-helpers",
@@ -52,8 +52,8 @@
     },
     {
       "asset": "dialog",
-      "version": "0.1.1",
-      "sha256": "cae51de42b1e1d93de2e7ebe92e21a397311ecf60fc6bfabc40ececd69ec5b21"
+      "version": "0.2.0",
+      "sha256": "96c7b84ca2f43188bb4d1a9ba87a6ba371b81e7f9763524b38aa6f740db1ba5b"
     },
     {
       "asset": "file-store",
@@ -67,8 +67,8 @@
     },
     {
       "asset": "input",
-      "version": "0.1.1",
-      "sha256": "a0d4e503d80a718812f869c216a6d0e4f8925db172d90818d1bbe691085a1e48"
+      "version": "0.2.0",
+      "sha256": "71f075d6fc8021b761a907f180064850ffa76b16ff8426e43d9dffc37daab79b"
     },
     {
       "asset": "project-gate",
@@ -77,8 +77,8 @@
     },
     {
       "asset": "select",
-      "version": "0.2.0",
-      "sha256": "49d8641f36a4ad0b22a5007a0507844c9461c3bcffaa35ce4e8eca5089ea01ec"
+      "version": "0.3.0",
+      "sha256": "93ea7e6e81e200a0cb869d98e0654b6d373bcbcc5c18ca243fe7847e5deabee6"
     },
     {
       "asset": "shared-types",
@@ -102,8 +102,8 @@
     },
     {
       "asset": "table",
-      "version": "0.1.1",
-      "sha256": "11fe3ff1568e86ea490364a5bf2ef8e06d7a0d5718d9e4813bef53d003fbddee"
+      "version": "0.2.0",
+      "sha256": "1dcea293030e95bf5aa400bd69e2fcd22f5c22a7e2562d30c26bd51de2757fcf"
     },
     {
       "asset": "toast",
@@ -176,5 +176,5 @@
       "semanticDigest": "fee6cb16277516301231534b8260833de06bfa14fa26c741c52bd618edcef00f"
     }
   ],
-  "resourceDigest": "a5d4e8ac0c5326aa74ccc7af34ef9a51810cf53c4733ad3a50a3eb5d837beb18"
+  "resourceDigest": "1abfd03945736615ea1fddb7856062bf27b0b488415e74ca5459dd03de99c154"
 }
