@@ -245,7 +245,7 @@ function renderMarkdown(payload: {
 |---|---|---|---|
 ${rows}
 
-本报告由 \`npm run evidence\` 生成，截图保存在 \`platform/frontend/evidence/artifacts/\`（不入库）。README 的成熟度只引用本报告与 \`PR Checks / frontend-evidence\` 的实际结果。
+本报告由 \`npm run evidence\` 生成，截图保存在 \`platform/frontend/evidence/artifacts/\`（不入库）。README 的成熟度只引用本报告与 \`npm run evidence\` 的实际结果。
 `;
 }
 

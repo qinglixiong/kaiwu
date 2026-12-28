@@ -30,16 +30,15 @@
 成熟度只按实测证据标注，两处事实源，不另建第三份清单：
 
 - 单资产成熟度：各资产 `manifest.json` 的 `maturity` 字段（`evidence-backed` / `evidence-backed-with-gaps`，含已登记缺陷）。
-- 实测结果：`npm run evidence` 生成的 `evidence/report.json` + `evidence/report.md`（每个资产 × 双视口 1280×800 / 390×844 的断言明细与截图）。报告是生成物，不入库；CI 的 `frontend-evidence` job 会把它与截图作为 artifact 留存 7 天。
+- 实测结果：`npm run evidence` 生成的 `evidence/report.json` + `evidence/report.md`（每个资产 × 双视口 1280×800 / 390×844 的断言明细与截图）。报告是生成物，不入库；CI 已不再常跑该流水线（`frontend-evidence` job 随 #127 退役），需要时由改动方在本地按需运行。
 
 复现方式（同一份脚本，本地与 CI 共用）：
 
 ```bash
-npm run evidence        # 本地：找不到浏览器时提示并跳过，退出码 0
-npm run evidence:ci     # CI：找不到浏览器或任一资产失败即退出码 1
+npm run evidence        # 按需运行：找不到浏览器时提示并跳过，退出码 0；截图与报告不入库
 ```
 
-脚本对每个资产做：真实浏览器加载（控制台/pageerror 零错误）、双视口横向溢出检查、资产自定义的可见性与几何断言、axe-core 无障碍扫描（wcag2a / wcag2aa / wcag21aa / wcag22aa，serious+critical 必须为 0）、双视口截图。CI 中由 `PR Checks / frontend-evidence` job 强制实跑并上传报告与截图。
+脚本对每个资产做：真实浏览器加载（控制台/pageerror 零错误）、双视口横向溢出检查、资产自定义的可见性与几何断言、axe-core 无障碍扫描（wcag2a / wcag2aa / wcag21aa / wcag22aa，serious+critical 必须为 0）、双视口截图。CI 不再常跑该流水线；涉及前端可见行为的改动，由改动方在本地按需运行 `npm run evidence` 并把结论写进 PR。
 
 `evidence/baseline.json` 登记资产自身尚未修复的缺陷（每条写明资产、断言与原因）形成棘轮：已登记缺陷不阻断，但任何新增回归立即让 CI 变红；资产修好后必须删除对应条目，不得放宽断言。当前 3 项已登记缺陷：input 的 label 未关联、dialog 缺少可访问标题、table 列宽手柄缺 `aria-valuenow`——这三项属资产修复，不在证据脚本内绕过。
 

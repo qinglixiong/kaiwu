@@ -45,7 +45,7 @@
   "interactionModel": "S05 可移植核心（core.ts）+ S06 宿主注入绑定（React/Vue）+ 兼容声明式 VNode/静态 HTML 输出",
   "maturity": {
     "level": "evidence-backed",
-    "evidence": "PR Checks / frontend-evidence（真实浏览器 + 双视口 + axe）+ S05/S06 共享 conformance（core + React/Vue Playwright + clean consumer）",
+    "evidence": "npm run evidence（真实浏览器 + 双视口 + axe）+ S05/S06 共享 conformance（core + React/Vue Playwright + clean consumer）",
     "verifiedAt": "2026-12-27",
     "coveredBy": "PR Checks、frontend-evidence，以及 platform/frontend/components/select/tests/{core,host-bindings,consumer-portability}.test.ts",
     "knownGaps": []

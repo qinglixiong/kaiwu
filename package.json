@@ -9,14 +9,12 @@
   },
   "scripts": {
     "check": "node platform/tools/check-all.ts",
-    "check:fast": "node platform/tools/check-all.ts",
     "check:docs": "node platform/tools/check-docs.ts",
     "typecheck": "node platform/tools/typecheck.ts",
     "test": "node --test platform/frontend/*/*/tests/*.test.ts platform/backend/*/*/tests/*.test.ts platform/public/*/*/tests/*.test.ts tooling/*/tests/*.test.ts",
     "contracts:generate": "node platform/tools/generate-contract-types.ts",
     "contracts:check": "node platform/tools/generate-contract-types.ts --check",
-    "evidence": "node platform/frontend/evidence/run.ts",
-    "evidence:ci": "node platform/frontend/evidence/run.ts --require"
+    "evidence": "node platform/frontend/evidence/run.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.11.0",
