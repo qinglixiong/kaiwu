@@ -6,6 +6,7 @@ import path from 'node:path';
 import { loadAppContext } from '../../app/context.ts';
 import { assetsModule } from '../../modules/assets/index.ts';
 import { ASSET_VIEWS, BLOCK_IDS } from '../../app/showcase/blocks.ts';
+import { SHELL_REGION_ROLE_PLACEMENT, SHELL_REGION_ROLES } from '../../public/contracts/shell-slots/src/index.ts';
 import { GLOSSARY_KINDS, glossaryKeys } from '../../app/showcase/glossary.ts';
 
 const here = path.dirname(new URL(import.meta.url).pathname);
@@ -109,5 +110,34 @@ test('外壳详情：绑定表行数与声明槽位数一致，降级行给出�
     }
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('区域排布语义：每个角色都说明它是常驻区还是浮层，浮层还说明贴哪条边', () => {
+  for (const role of SHELL_REGION_ROLES) {
+    const placement = SHELL_REGION_ROLE_PLACEMENT[role];
+    assert.ok(placement, `${role} 必须有排布语义`);
+    assert.ok(placement.layer === 'inline' || placement.layer === 'floating', `${role} 的层必须是 inline 或 floating`);
+    assert.ok(placement.edge === 'start' || placement.edge === 'end', `${role} 必须说明贴哪条边`);
+    if (placement.layer === 'inline') assert.ok(placement.axis === 'column' || placement.axis === 'row', `${role} 常驻区必须说明走向`);
+    else assert.equal(placement.axis, undefined, `${role} 是浮层，不参与主排列走向`);
+  }
+});
+
+test('声明与渲染一致：外壳声明的每个区域在装配里恰有一个同名容器，常驻区顺序与声明一致', () => {
+  const layouts = ['console', 'topnav'] as const;
+  for (const layout of layouts) {
+    const source = fs.readFileSync(path.join(here, `../../frontend/layouts/${layout}/src/assembly.ts`), 'utf8');
+    const capabilities = JSON.parse(fs.readFileSync(path.join(here, `../../frontend/layouts/${layout}/appearance/capabilities.json`), 'utf8')) as {
+      regions: Array<{ id: string; role: string }>;
+    };
+    assert.ok(capabilities.regions.length > 0, `${layout} 必须声明区域`);
+    const indexOfRegion = (id: string): number => source.indexOf(`data-region="${id}"`);
+    for (const region of capabilities.regions) {
+      assert.notEqual(indexOfRegion(region.id), -1, `${layout} 声明的区域 ${region.id} 必须在装配里打上同名 data-region`);
+    }
+    const inline = capabilities.regions.filter((region) => SHELL_REGION_ROLE_PLACEMENT[region.role as keyof typeof SHELL_REGION_ROLE_PLACEMENT].layer === 'inline');
+    const ascending = inline.map((region) => indexOfRegion(region.id));
+    assert.deepEqual(ascending, [...ascending].sort((a, b) => a - b), `${layout} 常驻区在装配里的顺序应与声明顺序一致`);
   }
 });

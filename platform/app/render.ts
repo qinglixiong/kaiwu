@@ -214,15 +214,23 @@ html,body{height:100%}
 .aw-compare-head strong{font-size:var(--kw-s-font-label);font-weight:600}
 .aw-compare-col>p{margin:0;font-size:var(--kw-s-font-caption);line-height:var(--kw-s-leading-body)}
 .aw-sketch{margin:0;display:flex;flex-direction:column;gap:4px}
-.aw-sketches{display:flex;flex-direction:column;gap:3px;padding:6px;min-height:104px;background:var(--kw-s-color-surface-sunken);border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);border-radius:var(--kw-s-radius-control)}
-.aw-sketch-center{display:flex;flex-direction:column;gap:3px;flex:1 1 auto;min-height:0}
-.aw-sketch-region{position:relative;display:flex;align-items:center;justify-content:center;gap:4px;flex:0 0 auto;min-height:16px;padding:2px 6px;box-sizing:border-box;font-size:11px;line-height:1.3;color:var(--kw-s-color-label-tertiary);background:var(--kw-s-color-surface-raised);border:var(--kw-s-border-hairline) dashed var(--kw-s-color-border-l1);border-radius:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.aw-sketch-region.is-side{flex:0 0 34%;align-self:stretch;writing-mode:horizontal-tb}
-.aw-sketches:has(> .is-side){display:grid;grid-template-columns:minmax(56px,34%) 1fr;gap:3px;align-items:stretch}
-.aw-sketch-region.is-content,.aw-sketch-region.is-overlay{flex:1 1 auto;min-height:44px}
-.aw-sketch-region.is-drawer{flex:0 0 auto;border-style:solid}
+.aw-sketches{position:relative;display:flex;gap:3px;padding:6px;min-height:108px;background:var(--kw-s-color-surface-sunken);border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);border-radius:var(--kw-s-radius-control)}
+.aw-sketch-column{flex:0 0 34%;display:flex;flex-direction:column;gap:3px;min-width:0}
+.aw-sketch-flow{flex:1 1 auto;display:flex;flex-direction:column;gap:3px;min-width:0}
+.aw-sketch-region{position:relative;display:flex;align-items:center;justify-content:flex-start;gap:6px;flex-wrap:wrap;flex:0 0 auto;min-height:20px;padding:2px 8px;box-sizing:border-box;font-size:11px;line-height:1.3;color:var(--kw-s-color-label-tertiary);background:var(--kw-s-color-surface-raised);border:var(--kw-s-border-hairline) dashed var(--kw-s-color-border-l1);border-radius:3px;overflow:hidden}
+.aw-sketch-column>.aw-sketch-region{flex:1 1 auto;flex-direction:column;flex-wrap:nowrap;align-items:stretch;justify-content:flex-start;gap:4px;padding:6px}
+.aw-sketch-region.is-content{flex:1 1 auto;min-height:44px}
 .aw-sketch-region.is-hit{border-color:var(--kw-s-color-border-brand);border-style:solid;background:var(--kw-s-color-brand-soft);color:var(--kw-s-color-label-brand);font-weight:600}
-.aw-sketch-hit{font-style:normal;font-size:10px;padding:0 4px;border-radius:999px;background:var(--kw-s-color-brand-fill);color:var(--kw-s-color-label-on-brand)}
+.aw-sketch-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aw-sketch-slots{display:flex;flex-wrap:wrap;gap:2px;min-width:0}
+.aw-sketch-column .aw-sketch-slots{flex:1 1 auto;flex-direction:column;align-items:flex-start;justify-content:space-between;padding-block:2px}
+.aw-sketch-chip{font-size:10px;line-height:1.5;padding:0 4px;border-radius:999px;background:var(--kw-s-color-surface-panel);border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);color:var(--kw-s-color-label-secondary);white-space:nowrap}
+.aw-sketch-chip.is-focus{background:var(--kw-s-color-brand-fill);border-color:var(--kw-s-color-brand-fill);color:var(--kw-s-color-label-on-brand);font-weight:600}
+.aw-sketch-float{position:absolute;top:8px;bottom:8px;width:32%;display:flex;flex-direction:column;justify-content:flex-start;gap:4px;padding:4px;box-sizing:border-box;font-size:11px;line-height:1.3;color:var(--kw-s-color-label-tertiary);background:var(--kw-s-color-surface-panel);border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l2);border-radius:var(--kw-s-radius-control);box-shadow:var(--kw-s-shadow-2);overflow:hidden}
+.aw-sketch-float.is-end{right:8px}
+.aw-sketch-float.is-start{left:8px}
+.aw-sketch-float .aw-sketch-chip{white-space:normal}
+.aw-sketches:has(> .aw-sketch-float) .aw-sketch-name{max-width:60%}
 .aw-sketch-cap{margin:0;font-size:var(--kw-s-font-caption);line-height:var(--kw-s-leading-body);color:var(--kw-s-color-label-tertiary)}
 .aw-chain-list{display:flex;flex-direction:column;gap:6px}
 .aw-chain{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:var(--kw-s-font-caption)}

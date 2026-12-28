@@ -4,7 +4,7 @@
  * 这是唯一知道"声明字段叫什么"的地方——字段改名、语义细化、新增一套外壳，只改这里的映射；
  * 区块（blocks.ts）只认事实位，页面（assets 模块）只认"资产类型 → 区块清单"，都不认声明字段名。
  */
-import { SHELL_SLOT_DEFINITIONS } from '../../public/contracts/shell-slots/src/index.ts';
+import { SHELL_REGION_ROLE_PLACEMENT, SHELL_SLOT_DEFINITIONS, type ShellRegionRole } from '../../public/contracts/shell-slots/src/index.ts';
 import type { AssetProjection, BrandProjection, ComponentProjection, ContractProjection, ShellProjection, SlotProjection, ThemeProjection } from './projection.ts';
 import { esc } from '../html.ts';
 import { phrase } from './glossary.ts';
@@ -32,9 +32,45 @@ function regionLabelOf(shell: ShellProjection | undefined, regionId: string): st
   return hit ? hit.label : regionId;
 }
 
-function sketchRegions(shell: ShellProjection | undefined): SketchRegion[] {
+/** 某个落点里，各区域实际承载了哪些槽位（按外壳声明的顺位排，聚焦当前槽位）。
+ *  浮层区只在这次落点真的有占用时才出现——它不像行区那样常驻。 */
+function sketchRegionsFor(
+  shell: ShellProjection | undefined,
+  breakpoints: readonly string[],
+  focusSlotId?: string,
+): SketchRegion[] {
   if (!shell || shell.regions.length === 0) return [];
-  return shell.regions.map((region) => ({ id: region.id, label: region.label, role: region.role }));
+  const points = breakpoints.length > 0 ? breakpoints : ['default'];
+  const occupants = new Map<string, Array<{ label: string; order: number; seq: number; focus: boolean }>>();
+  for (const slot of shell.slots) {
+    const bindings = (slot.resolvedBindings ?? slot.bindings).filter((binding) => points.includes(binding.breakpoint));
+    for (const binding of bindings) {
+      const list = occupants.get(binding.region) ?? [];
+      const label = slotLabelOf(slot.slot);
+      const hit = list.find((item) => item.label === label);
+      const focus = focusSlotId !== undefined && slot.slot === focusSlotId;
+      if (hit) {
+        hit.focus = hit.focus || focus;
+      } else {
+        list.push({ label, order: binding.order ?? Number.MAX_SAFE_INTEGER, seq: list.length, focus });
+      }
+      occupants.set(binding.region, list);
+    }
+  }
+  return shell.regions.map((region) => {
+    const placement = SHELL_REGION_ROLE_PLACEMENT[region.role as ShellRegionRole];
+    const items = [...(occupants.get(region.id) ?? [])].sort((a, b) => (a.order - b.order) || (a.seq - b.seq));
+    return {
+      id: region.id,
+      label: region.label,
+      role: region.role,
+      layer: placement.layer,
+      ...(placement.axis === undefined ? {} : { axis: placement.axis }),
+      edge: placement.edge,
+      occupants: items.map((item) => ({ label: item.label, focus: item.focus })),
+      present: placement.layer === 'inline' || items.length > 0,
+    };
+  });
 }
 
 function orderRank(shell: ShellProjection | undefined, regionId: string, order: number | undefined, slotId: string): string {
@@ -51,6 +87,7 @@ function placementSteps(
   layout: SlotProjection['layouts'][number],
   shell: ShellProjection | undefined,
   slotLabel: string,
+  slotId: string,
 ): PlacementStep[] {
   const bindings = layout.resolvedBindings ?? layout.bindings;
   const groups = new Map<string, { region: string; presentation: string; order?: number; breakpoints: string[] }>();
@@ -75,6 +112,7 @@ function placementSteps(
       ...(group.order === undefined ? {} : { order: group.order }),
       humanLine: line,
       caption: `${breakpointLabel(group.breakpoints)} · ${regionLabel} / ${presentationLabel}${rank}`,
+      regions: sketchRegionsFor(shell, group.breakpoints, slotId),
       ...(layout.degradedTo === undefined ? {} : { carrierNote: `由「${slotLabelOf(layout.degradedTo)}」这个位置承载` }),
     });
   }
@@ -162,8 +200,7 @@ export function slotFacts(projection: AssetProjection, slot: SlotProjection, bra
       carrierTitle: layout.title,
       state: layout.state,
       stateLabel: phrase('state', layout.state),
-      regions: sketchRegions(shell),
-      steps: placementSteps(layout, shell, slot.label),
+      steps: placementSteps(layout, shell, slot.label, slot.id),
       ...(layout.degradedTo === undefined ? {} : { note: `这套外壳没有把它放在固定位置，而是合并进「${slotLabelOf(layout.degradedTo)}」。` }),
     };
   });
@@ -239,21 +276,31 @@ function shellUsage(projection: AssetProjection, shell: ShellProjection): AssetF
   };
 }
 
+/** 区域划分的一句话：先列参与主排列的区域，再列叠在上面的区域。 */
+function shellRegionCaption(shell: ShellProjection): string {
+  const layerOf = (region: ShellProjection['regions'][number]): 'inline' | 'floating' => SHELL_REGION_ROLE_PLACEMENT[region.role as ShellRegionRole].layer;
+  const inline = shell.regions.filter((region) => layerOf(region) === 'inline').map((region) => region.label);
+  const floating = shell.regions.filter((region) => layerOf(region) === 'floating').map((region) => region.label);
+  const parts = [`区域划分：${inline.join(' · ')}`];
+  if (floating.length > 0) parts.push(`叠在上面的：${floating.join(' · ')}`);
+  return parts.join('；');
+}
+
 export function shellFacts(projection: AssetProjection, shell: ShellProjection): AssetFacts {
   const placements: PlacementFact[] = [{
     carrierId: shell.id,
     carrierTitle: shell.title,
     state: 'provided',
     stateLabel: '当前外壳',
-    regions: sketchRegions(shell),
     steps: [{
-      breakpoints: ['default'],
+      breakpoints: [],
       breakpointLabel: '区域布局',
       regionId: '',
       regionLabel: '',
       presentationLabel: '',
       humanLine: '',
-      caption: `区域划分：${shell.regions.map((region) => region.label).join(' · ')}`,
+      caption: shellRegionCaption(shell),
+      regions: sketchRegionsFor(shell, []),
     }],
   }];
   const rows = shell.slots.map((slot) => {
@@ -358,7 +405,7 @@ export function themeFacts(theme: ThemeProjection): AssetFacts {
     specimens: {
       groups,
       modes: theme.modes.map((mode) => mode.label),
-      intro: '色块左为浅色、右为深色；悬停卡片查看变量名与浅深取值。',
+      intro: '每张色卡左侧是浅色取值、右侧是深色取值；悬停或点按可看变量名与两套取值。',
       prompt: `使用${theme.title}${theme.modes.some((mode) => mode.label === '深色') ? '的深色模式' : ''}`,
       tabs: true,
     },

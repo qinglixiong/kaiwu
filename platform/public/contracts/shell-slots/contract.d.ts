@@ -87,6 +87,14 @@ export type ShellBreakpoint = 'desktop' | 'tablet' | 'mobile';
 export declare const SHELL_REGION_ROLES: readonly ['side', 'header', 'tabs', 'content', 'footer', 'overlay', 'drawer', 'custom'];
 export type ShellRegionRole = 'side' | 'header' | 'tabs' | 'content' | 'footer' | 'overlay' | 'drawer' | 'custom';
 
+export interface ShellRegionRolePlacement {
+  layer: 'inline' | 'floating';
+  axis?: 'column' | 'row';
+  edge: 'start' | 'end';
+}
+
+export declare const SHELL_REGION_ROLE_PLACEMENT: Readonly<Record<ShellRegionRole, ShellRegionRolePlacement>>;
+
 export declare const SHELL_ADAPTER_KINDS: readonly ['native', 'web-component', 'iframe'];
 export type ShellAdapterKind = 'native' | 'web-component' | 'iframe';
 

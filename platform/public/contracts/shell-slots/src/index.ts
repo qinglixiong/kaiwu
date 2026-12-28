@@ -92,6 +92,28 @@ export type ShellBreakpoint = (typeof SHELL_BREAKPOINTS)[number];
 export const SHELL_REGION_ROLES = ['side', 'header', 'tabs', 'content', 'footer', 'overlay', 'drawer', 'custom'] as const;
 export type ShellRegionRole = (typeof SHELL_REGION_ROLES)[number];
 
+/** 区域角色在框架里的排布语义：所有外壳共用一套读法，展示层不必为每套外壳写特例。
+ *  - layer：inline 参与主排列占一格；floating 叠在主排列之上。
+ *  - axis：inline 区域的走向；column 独占一列并纵向铺满，row 与同类区域依次堆叠。
+ *  - edge：贴哪条边；start 为阅读起点一侧，end 为末端一侧。
+ */
+export interface ShellRegionRolePlacement {
+  layer: 'inline' | 'floating';
+  axis?: 'column' | 'row';
+  edge: 'start' | 'end';
+}
+
+export const SHELL_REGION_ROLE_PLACEMENT: Readonly<Record<ShellRegionRole, ShellRegionRolePlacement>> = Object.freeze({
+  side: { layer: 'inline', axis: 'column', edge: 'start' },
+  header: { layer: 'inline', axis: 'row', edge: 'start' },
+  tabs: { layer: 'inline', axis: 'row', edge: 'start' },
+  content: { layer: 'inline', axis: 'row', edge: 'start' },
+  footer: { layer: 'inline', axis: 'row', edge: 'start' },
+  overlay: { layer: 'floating', edge: 'end' },
+  drawer: { layer: 'floating', edge: 'start' },
+  custom: { layer: 'inline', axis: 'row', edge: 'start' },
+} as Record<ShellRegionRole, ShellRegionRolePlacement>);
+
 export const SHELL_ADAPTER_KINDS = ['native', 'web-component', 'iframe'] as const;
 export type ShellAdapterKind = (typeof SHELL_ADAPTER_KINDS)[number];
 
