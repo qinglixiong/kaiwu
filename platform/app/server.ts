@@ -9,7 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadAppContext, resolveAppWorkspace } from './context.ts';
 import { appNavigation, appRegistry, bottomStatus, defaultRouteId, renderOverlay, renderRoute } from './registry.ts';
-import { renderNavigationUpdate, renderShellDocument } from './render.ts';
+import { APP_CLIENT_ROUTE, renderNavigationUpdate, renderShellDocument } from './render.ts';
 import { ASSET_ROUTES, LAYOUT_STYLESHEETS } from './assets.ts';
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -28,6 +28,7 @@ import {
 } from '../studio/core.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
+const APP_ROOT = HERE;
 const FRONTEND = path.resolve(HERE, '../frontend');
 export interface AppServerOptions {
   workspace?: string;
@@ -88,6 +89,33 @@ function sendCss(req: http.IncomingMessage, res: http.ServerResponse, file: stri
     res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
     res.end('/* asset not found */');
   }
+}
+
+/** 统一应用客户端入口包：优先用已构建产物，缺失时按需构建一次并缓存。 */
+async function sendAppClient(req: http.IncomingMessage, res: http.ServerResponse, options: AppServerOptions): Promise<void> {
+  const resourcesRoot = options.resourcesRoot;
+  const candidates = [
+    resourcesRoot === undefined ? undefined : path.join(resourcesRoot, 'app', 'client.js'),
+    path.join(APP_ROOT, 'generated', 'client.js'),
+  ].filter((candidate): candidate is string => candidate !== undefined);
+  const existing = candidates.find((candidate) => fs.existsSync(candidate));
+  let file = existing;
+  if (file === undefined) {
+    // 仅开发态按需构建；发布包由打包阶段预生成 resources/app/client.js，运行期不依赖 esbuild。
+    const { buildAppClient } = await import('../tools/build-app-client.ts');
+    const built = await buildAppClient({ outfile: candidates[candidates.length - 1] as string });
+    file = built.file;
+  }
+  const body = await fs.promises.readFile(file);
+  const etag = `"${body.byteLength.toString(16)}-${body.subarray(0, 12).toString('hex')}"`;
+  const headers = { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache', etag };
+  if (req.headers['if-none-match'] === etag) {
+    res.writeHead(304, headers);
+    res.end();
+    return;
+  }
+  res.writeHead(200, headers);
+  res.end(body);
 }
 
 function sendHtml(res: http.ServerResponse, status: number, html: string): void {
@@ -164,6 +192,8 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
         sendHtml(res, result.status, result.html);
         return;
       }
+
+      if (method === 'GET' && pathname === APP_CLIENT_ROUTE) { await sendAppClient(req, res, options); return; }
 
       const assetRel = ASSET_ROUTES[pathname];
       if (method === 'GET' && assetRel !== undefined) { sendCss(req, res, path.resolve(frontendDir, assetRel)); return; }

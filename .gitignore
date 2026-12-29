@@ -31,3 +31,6 @@ platform/frontend/evidence/artifacts/
 platform/frontend/evidence/.pages/
 platform/frontend/evidence/report.json
 platform/frontend/evidence/report.md
+
+# 统一应用客户端入口包（构建物，按需构建，不入库）
+platform/app/generated/

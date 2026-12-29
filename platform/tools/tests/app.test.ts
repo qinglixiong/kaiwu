@@ -392,7 +392,7 @@ test('CLI：node kaiwu.ts app --help 输出统一应用用法', () => {
   assert.equal(renderOverlay({ mode: 'local' } as Parameters<typeof renderRoute>[0], 'inspector', 'project:missing').html.includes('没有找到'), true);
 });
 
-test('统一应用直达路由：?route 首屏渲染目标页面，启动脚本读取 hash 并支持刷新保持', async () => {
+test('统一应用直达路由：?route 首屏渲染目标页面，客户端入口接管 hash 路由与刷新保持', async () => {
   await withTemp(async (dir) => {
     const ctx = await loadAppContext({ workspace: path.join(dir, 'missing'), cwd: dir });
     const { renderShellDocument } = await import('../../app/render.ts');
@@ -400,9 +400,14 @@ test('统一应用直达路由：?route 首屏渲染目标页面，启动脚本�
     assert.ok(html.includes('创建应用'), '按 routeId 渲染时应输出目标页面');
     assert.match(html, /class="kw-tab is-active"[^>]*data-tab="local::studio\.start"/, '标签应由当前路由初始化');
     assert.match(html, /data-route="studio\.start"[^>]*aria-current="page"/, '导航应高亮当前路由');
-    assert.ok(html.includes('location.hash && location.hash.indexOf(\'#/\') === 0'), '客户端启动应读取 hash 直达路由');
-    assert.ok(html.includes('navigate(initialSpec, { hash: false })'), 'hash 与首屏路由不同时应立即切换页面');
-    assert.ok(html.includes('hashchange'), '应响应后续 hash 路由变化');
+    assert.ok(html.includes('window.__KAIWU_APP__'), '文档应序列化客户端入口的壳模型');
+    assert.ok(html.includes('src="/client.js"'), '文档应加载统一客户端入口');
+    const payload = /__KAIWU_APP__ = (\{.+?\});<\/script>/s.exec(html);
+    assert.ok(payload !== null, '壳模型需可被客户端读取');
+    const model = JSON.parse((payload as RegExpExecArray)[1] as string) as { route: string; layout: string; model: { tabs: Array<{ viewId: string }> } };
+    assert.equal(model.route, 'studio.start', '壳模型的首屏路由来自服务端判定');
+    assert.equal(model.layout, 'console');
+    assert.equal(model.model.tabs[0]?.viewId, 'studio.start', '首屏页签来自服务端');
   });
 });
 
@@ -433,7 +438,14 @@ test('统一应用可按项目切换布局：topnav 主导航落顶栏且无侧�
       assert.equal(page.status, 200);
       const html = await page.text();
       assert.ok(html.includes('data-shell-layout="topnav"') && html.includes('/assets/topnav-shell.css'));
-      assert.ok(html.includes('location.hash && location.hash.indexOf(\'#/\') === 0'), '切换布局不改变客户端路由启动方式');
+      assert.ok(html.includes('src="/client.js"'), '切换布局不改变客户端入口挂载方式');
+      const payload = /__KAIWU_APP__ = (\{.+?\});<\/script>/s.exec(html);
+      assert.ok(payload !== null, '切换布局后同样序列化壳模型');
+      assert.equal((JSON.parse((payload as RegExpExecArray)[1] as string) as { layout: string }).layout, 'topnav', '壳模型如实带上当前布局');
+      const client = await fetch(base + '/client.js');
+      assert.equal(client.status, 200, '客户端入口应可加载');
+      assert.match(client.headers.get('content-type') ?? '', /javascript/);
+      assert.ok((await client.text()).includes('hashchange'), '客户端入口承载 hash 路由变化');
       const bad = await fetch(base + '/?layout=no-such-layout');
       assert.equal(bad.status, 400);
       const badHtml = await bad.text();

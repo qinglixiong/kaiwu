@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import os from 'node:os';
 import path from 'node:path';
 import { createAppServer } from '../../app/server.ts';
@@ -9,6 +10,8 @@ import { renderShellDocument } from '../../app/render.ts';
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ReactButton, ReactDialog, ReactToast } from '../../app/react-ui.ts';
+
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 
 const Button = ReactButton as unknown as React.ComponentType<Record<string, unknown>>;
 import { installPlatformPorts } from '../../../tooling/workspace/manager/adapters/platform.ts';
@@ -70,8 +73,11 @@ test('统一应用：外壳提供轻提示区域，Studio 创建项目走 Dialog
     const workspace = await initializeWorkspace({ dir: path.join(dir, 'ws'), name: 'Dialog Toast WS', cwd: dir });
     const ctx = await loadAppContext({ workspace: workspace.rootPath, cwd: dir });
     const shell = renderShellDocument(ctx, { routeId: 'studio.start' });
-    for (const marker of ['.kw-toast-region', "el.id = 'kw-toast-region'", 'icon-circle-check', 'icon-circle-alert', 'showToast', 'data-kw-confirm', 'data-kw-dialog-confirm', 'data-kw-dialog-cancel', '[role="dialog"][aria-modal="true"]']) {
-      assert.ok(shell.includes(marker), '外壳缺少轻提示/对话框接线：' + marker);
+    assert.ok(shell.includes('.kw-toast-region'), '外壳应声明轻提示区域样式');
+    // 轻提示宿主与对话框接线在客户端入口（此前是内联脚本），随包加载。
+    const scope = fs.readFileSync(path.join(REPO_ROOT, 'platform/app/client/page-scope.ts'), 'utf8');
+    for (const marker of ["el.id = 'kw-toast-region'", 'showToast', 'data-kw-confirm', 'data-kw-dialog-confirm', 'data-kw-dialog-cancel', '[role="dialog"][aria-modal="true"]']) {
+      assert.ok(scope.includes(marker), '客户端入口缺少轻提示/对话框接线：' + marker);
     }
 
     const handle = createAppServer({ workspace: workspace.rootPath, port: 0 });

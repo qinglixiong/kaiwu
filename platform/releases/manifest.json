@@ -2,7 +2,7 @@
   "schema": "kaiwu.release/1",
   "version": "0.1.2",
   "cliVersion": "0.1.2",
-  "generatedAt": "2026-12-29T20:53:56.888Z",
+  "generatedAt": "2026-12-29T21:30:15.772Z",
   "templatesSha256": "0c0eaf41a74f16c01fdc96c47083acb9ae3ebd9e7ea781240c3a95410f45d7c0",
   "assets": [
     {
@@ -28,7 +28,7 @@
     {
       "asset": "cascade-dropdown",
       "version": "0.3.0",
-      "sha256": "53aca39327f64b9b4ce64f5b1c36e90476962a3bc6d752e46d9f8203a920f8bf"
+      "sha256": "a4150b310a197fb5f225eac6334cb4bac42114827ace2f25190f121bd693421f"
     },
     {
       "asset": "cascade-nav",
@@ -231,5 +231,5 @@
       "semanticDigest": "fee6cb16277516301231534b8260833de06bfa14fa26c741c52bd618edcef00f"
     }
   ],
-  "resourceDigest": "905ee3736e81cf03811cb2ac2b3eff6d98b0043c46fb229bf5d998d380699b74"
+  "resourceDigest": "1907e0e53e38a2e9507938bbbb1d69990411219e9c0028af5f5b484f1ffe4cb4"
 }

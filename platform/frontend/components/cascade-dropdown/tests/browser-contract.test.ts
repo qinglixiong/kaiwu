@@ -9,12 +9,14 @@ import { TRIGGER_STATE_MACHINE } from '../../../primitives/trigger-contract/inde
 
 const PLATFORM = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
 const RENDER = fs.readFileSync(path.join(PLATFORM, 'app/render.ts'), 'utf8');
+// 页面作用域控制器（资产总览宿主接线）已从文档内联脚本迁到客户端入口模块。
+const PAGE_SCOPE = fs.readFileSync(path.join(PLATFORM, 'app/client/page-scope.ts'), 'utf8');
 const LOOK = fs.readFileSync(path.join(PLATFORM, 'frontend/components/cascade-dropdown/appearance/look.css'), 'utf8');
 
 test('宿主：异步重绘落地后恢复 pinned、舞台定位上下文与样式栈消费', () => {
-  assert.match(RENDER, /async function applySelection\(ctx, key, value\)/);
-  assert.match(RENDER, /await navigateOverview\(ctx\)/);
-  assert.match(RENDER, /window\.KwCascadeDropdown\.openPinned\(pinnedLevel\)/);
+  assert.match(PAGE_SCOPE, /async function applySelection\(ctx: any, key: any, value: any\)/);
+  assert.match(PAGE_SCOPE, /await navigateOverview\(ctx\)/);
+  assert.match(PAGE_SCOPE, /win\.KwCascadeDropdown\.openPinned\(pinnedLevel\)/);
   assert.match(RENDER, /\.aw-ov-stage\{position:relative/);
   assert.match(RENDER, /CASCADE_DROPDOWN_RUNTIME/);
   assert.doesNotMatch(RENDER, /\.kw-cdrop__trigger\{|\.kw-cdrop__shield\{/, '宿主不得内联资产皮肤选择器');
