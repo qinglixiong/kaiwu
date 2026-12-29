@@ -6,6 +6,7 @@
  */
 import * as React from 'react';
 import { createRoot } from 'react-dom/client';
+import { ReactCascadeDropdown, ReactSelect, ReactTabs } from '../react-ui.ts';
 import { createConsoleShellBinding } from '../../frontend/layouts/console/src/bindings/react.ts';
 import { createTopnavShellBinding } from '../../frontend/layouts/topnav/src/bindings/react.ts';
 
@@ -91,6 +92,35 @@ function Preview({ payload }: { payload: PreviewPayload }): React.ReactElement {
   const { ConsoleShell } = createConsoleShellBinding(React);
   return React.createElement(ConsoleShell as unknown as React.FC<Record<string, unknown>>, model);
 }
+
+/**
+ * 组件样例的客户端接管：服务端已用同一个绑定出首屏，这里按 `data-kw-mount` 用同一个绑定挂到原容器，
+ * 选中、展开与键盘状态因此全部回到绑定自己手里，不靠任何页面级字符串脚本。
+ */
+function mountInteractive(): void {
+  const registry: Record<string, React.ComponentType<Record<string, unknown>>> = {
+    tabs: ReactTabs as unknown as React.ComponentType<Record<string, unknown>>,
+    select: ReactSelect as unknown as React.ComponentType<Record<string, unknown>>,
+    'cascade-dropdown': ReactCascadeDropdown as unknown as React.ComponentType<Record<string, unknown>>,
+  };
+  for (const node of document.querySelectorAll('[data-kw-mount]')) {
+    const Component = registry[node.getAttribute('data-kw-mount') ?? ''];
+    if (Component === undefined) continue;
+    let props: Record<string, unknown> = {};
+    try {
+      props = JSON.parse(node.getAttribute('data-kw-props') ?? '{}') as Record<string, unknown>;
+    } catch {
+      continue;
+    }
+    createRoot(node).render(React.createElement(Component, props));
+    // 预览宿主动作：样例声明「初始展开」时点一次自己的触发器，等价于用户点开，不改组件内部状态。
+    if (node.getAttribute('data-kw-open') === 'trigger') {
+      requestAnimationFrame(() => node.querySelector<HTMLElement>('[data-kw-cdrop-level]')?.click());
+    }
+  }
+}
+
+mountInteractive();
 
 const payload = window.__KAIWU_PREVIEW__;
 const container = document.getElementById('preview-root');

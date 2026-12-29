@@ -29,10 +29,10 @@ React 绑定：`createReactCascadeDropdownBinding(ReactApi)`（注入宿主 API�
 ## 标准消费
 
 ```ts
-import { renderCascadeDropdownTrigger, renderCascadeDropdown, CASCADE_DROPDOWN_RUNTIME } from '.../cascade-dropdown/contract.d.ts';
+import { createReactCascadeDropdownBinding } from '.../cascade-dropdown/contract.d.ts';
 ```
 
-宿主把 `cascade-nav` 的 `resolveCascade()` 结果连同各级 `transitions`（按父路径复合键索引的本级候选）传给 `renderCascadeDropdown()`，在每个横向标准行末尾附加 `renderCascadeDropdownTrigger()`，并内嵌 `CASCADE_DROPDOWN_RUNTIME`。运行时派发 `kw:cascade-change` 事件 `{ key, level, value }`，宿主据此更新 URL 并重投影当前组合；宿主 `applySelection()` 需在异步重绘落地后按 `window.__kwCdropIntent.pinned` 调 `window.KwCascadeDropdown.openPinned(level)` 恢复钉住态。
+宿主把 `cascade-nav` 的 `resolveCascade()` 结果连同各级 `transitions`（按父路径复合键索引的本级候选）交给 `createReactCascadeDropdownBinding(React)` 产出的绑定组件：触发器与浮层一体，hover 预览、click 钉住、Esc 关闭、小屏下钻与键盘接管都在绑定内完成，确认候选项经 `onSelect(level, value, key)` 回调交给宿主更新 URL。
 
 ## 设计纪律
 

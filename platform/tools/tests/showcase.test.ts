@@ -150,6 +150,10 @@ test('基础组件按同一契约声明活样例，十个组件都能在预览�
       assert.ok(preview.html.includes('<link rel="stylesheet" href="/assets/'), `${view.asset} 预览应走统一资产路由`);
     }
   }
+  const tabsLevels = renderShowcasePreview('tabs', { story: 'levels', theme: 'light', end: 'desktop' }, FRONTEND);
+  assert.match(tabsLevels.html, /data-kw-mount="tabs"/, '页签样例由绑定挂载');
+  assert.ok(tabsLevels.html.includes('/preview-client.js'), '组件预览与外壳预览共用同一个预览客户端');
+  assert.equal((tabsLevels.html.match(/<script>(?![\s\S]*?preview-client)/g) ?? []).length, 0, '组件预览不再内联任何行为脚本');
   const button = renderShowcasePreview('button', { story: 'variants', theme: 'light', end: 'desktop' }, FRONTEND);
   assert.match(button.html, /class="button[^"]*"/, '按钮预览应渲染真实组件类名');
   assert.match(button.html, /class="demo-group"/, '按钮预览应按场景分组，而不是一根长列表');

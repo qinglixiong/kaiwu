@@ -2,8 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { renderCascadeDropdown, renderCascadeDropdownTrigger } from '../src/dropdown.ts';
 import type { CascadeDropdownData } from '../src/dropdown.ts';
-import { CASCADE_DROPDOWN_RUNTIME } from '../src/runtime.ts';
-import { TRIGGER_STATE_MACHINE } from '../../../primitives/trigger-contract/index.ts';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const BINDING = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../src/bindings/react.ts'), 'utf8');
 
 const data: CascadeDropdownData = {
   key: 'ov-cdrop',
@@ -42,31 +45,24 @@ test('浮层默认隐藏，声明数据带复合键 transitions 且转义标签�
   assert.doesNotMatch(html, /<\/script><script>alert\(1\)<\/script>/);
 });
 
-test('运行时：hover 预览、click 确认、Esc 关闭、小屏下钻与键盘均具备', () => {
-  assert.match(CASCADE_DROPDOWN_RUNTIME, /kw:cascade-change/);
-  assert.match(CASCADE_DROPDOWN_RUNTIME, /HOVER_DELAY/);
-  assert.match(CASCADE_DROPDOWN_RUNTIME, /data-kw-cdrop-back/);
-  assert.match(CASCADE_DROPDOWN_RUNTIME, /Escape/);
-  assert.match(CASCADE_DROPDOWN_RUNTIME, /ArrowRight/);
-  assert.doesNotMatch(CASCADE_DROPDOWN_RUNTIME + renderCascadeDropdown(data), /[▦▤▣◫＋☰◐✖×]/);
+test('绑定：hover 预览、click 确认、Esc 关闭、小屏下钻与键盘均具备', () => {
+  assert.match(BINDING, /onSelect\?\.\(/);
+  assert.match(BINDING, /setTimeout/, 'hover 延迟归绑定');
+  assert.match(BINDING, /Escape/);
+  assert.match(BINDING, /window\.innerWidth <= 720/, '小屏下钻判定归绑定');
+  assert.doesNotMatch(BINDING + renderCascadeDropdown(data), /[▦▤▣◫＋☰◐✖×]/);
 });
 
-test('运行时：三态契约、hover→click 升级、pinned 不随指针离开收起、跨重绘意图与画布遮罩', () => {
-  assert.match(CASCADE_DROPDOWN_RUNTIME, /var mode = 'closed'/);
-  assert.match(CASCADE_DROPDOWN_RUNTIME, /hover 已开时 click 升级为 pinned/);
-  assert.match(CASCADE_DROPDOWN_RUNTIME, /decidePointerLeave\(state\)\.action !== 'close'/);
-  assert.match(CASCADE_DROPDOWN_RUNTIME, /window\.__kwCdropIntent/);
-  assert.match(CASCADE_DROPDOWN_RUNTIME, /data-kw-cdrop-shield/);
-  assert.match(CASCADE_DROPDOWN_RUNTIME, /data-kw-cdrop-sig/);
-  assert.match(CASCADE_DROPDOWN_RUNTIME, /backBtn\.hidden = drill <= 0/);
-  assert.match(CASCADE_DROPDOWN_RUNTIME, /window\.addEventListener\('resize', reposition\)/);
-  assert.ok(CASCADE_DROPDOWN_RUNTIME.includes(TRIGGER_STATE_MACHINE), '运行时必须内联平台统一触发契约的唯一源码');
-  assert.match(CASCADE_DROPDOWN_RUNTIME, /var state = initialTriggerState\(\)/);
+test('绑定：三态契约、hover→click 升级与重绘后重新定位', () => {
+  assert.match(BINDING, /initialTriggerState/);
+  assert.match(BINDING, /decideDismiss/);
+  assert.match(BINDING, /decideTriggerClick\(/);
+  assert.match(BINDING, /decideTriggerHover\(/);
+  assert.match(BINDING, /decidePointerLeave\(/);
+  assert.match(BINDING, /addEventListener\('resize', onResize\)/);
 });
 
 test('严格消费平台统一触发契约，不私藏第二份状态机', () => {
-  assert.match(CASCADE_DROPDOWN_RUNTIME, /decideTriggerHover\(state, level\)\.action === 'open'/);
-  assert.match(CASCADE_DROPDOWN_RUNTIME, /decideTriggerClick\(state, level\)/);
-  assert.match(CASCADE_DROPDOWN_RUNTIME, /decidePointerLeave\(state\)/);
-  assert.doesNotMatch(CASCADE_DROPDOWN_RUNTIME, /initialDropdownState|DROPDOWN_STATE_MACHINE/);
+  assert.match(BINDING, /from '.*primitives\/trigger-contract\/index\.ts'/);
+  assert.doesNotMatch(BINDING, /initialDropdownState|DROPDOWN_STATE_MACHINE/);
 });

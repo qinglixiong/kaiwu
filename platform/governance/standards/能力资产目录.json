@@ -193,11 +193,9 @@
         "createReactCascadeDropdownBinding(ReactApi)（React 官方薄绑定，注入宿主 API、零框架静态 import；直接渲染触发器与候选列，复用 trigger-contract 纯状态机）",
         "renderCascadeDropdownTrigger(props)：挂在每个横向标准行容器行末的触发按钮，几何对齐标准行高",
         "renderCascadeDropdown(data)：隐藏的触发式浮层宿主与声明数据，按需从触发级展开竖列，列宽列高固定、列内滚动、逐级向右展开",
-        "CASCADE_DROPDOWN_RUNTIME：closed / hover / pinned 三态运行时，hover 本地预览不改 open、click 派发 kw:cascade-change 确认、Esc 关闭、小屏下钻与键盘焦点接管",
         "严格消费平台公共原语 trigger-contract 的 TRIGGER_STATE_MACHINE（closed / hover / pinned 三态唯一实现），运行时内联同一份源码，不私藏第二份状态机",
         "appearance/look.css + 样式路由 /assets/cascade-dropdown.css：触发按钮与竖列浮层的标准皮肤，只消费驾驶舱语义令牌",
-        "window.__kwCdropIntent + KwCascadeDropdown.openPinned(level)：宿主异步重绘后恢复钉住态，点击横向页签不莫名收起",
-        "监听 tabs 的 kw:tabs-reselect：点击已选中横向页签时打开该行对应的竖列下拉，不再弹遮挡下一行的网格快选"
+            "监听 tabs 的 kw:tabs-reselect：点击已选中横向页签时打开该行对应的竖列下拉，不再弹遮挡下一行的网格快选"
       ],
       "install": "node platform/tools/copy-asset.ts platform/frontend/components/cascade-dropdown --project <项目目录>",
       "diff": "node platform/tools/copy-asset.ts --diff <项目目录> cascade-dropdown",
@@ -366,8 +364,7 @@
         "h / cls / fragment / text / escapeHtml / assertProps",
         "appearance/look.css + appearance/appearance.json（独立组件皮肤，只消费驾驶舱令牌）",
         "开合与显式关闭（点击触发、Esc、确认候选项）消费平台统一触发契约 trigger-contract 的 closed / pinned 两态与关闭白名单",
-        "appearance/look.css 由平台应用样式栈登记为 /assets/select.css（与令牌/主题同栈加载，页面与预览不内联）",
-        "SELECT_RUNTIME：浏览器点击 / 键盘 / 隐藏字段同步的委托运行时（结构仍由 Select() 唯一产出）"
+        "appearance/look.css 由平台应用样式栈登记为 /assets/select.css（与令牌/主题同栈加载，页面与预览不内联）"
       ],
       "install": "node platform/tools/copy-asset.ts platform/frontend/components/select --project <项目目录>",
       "diff": "node platform/tools/copy-asset.ts --diff <项目目录> select",
@@ -465,7 +462,6 @@
         "createReactTabsBinding(ReactApi)（React 官方薄绑定，注入宿主 API、零框架静态 import；直接渲染 React 元素，复用纯状态机）",
         "renderTabs(props): string（WAI-ARIA Tabs 标准行容器页签，disablePicker 可关闭网格快选浮层）",
         "initialState / selectTab / togglePicker / moveFocus（零 DOM 状态机）",
-        "TABS_RUNTIME（溢出同步、网格快选、键盘与 roving tabindex 客户端运行时；快选浮层严格消费平台统一触发契约 trigger-contract）",
         "appearance/look.css + appearance/appearance.json（标准皮肤，只消费驾驶舱令牌）",
         "appearance/look.css 由平台应用样式栈登记为 /assets/tabs.css（与令牌/主题同栈加载，页面与预览不内联）"
       ],

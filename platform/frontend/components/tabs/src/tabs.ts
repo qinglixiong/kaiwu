@@ -1,6 +1,6 @@
 /** Tabs 组件（页内页签）：纯状态与标准 HTML 渲染。
  * 行为对齐 WAI-ARIA Tabs：tablist / tab / tabpanel、roving tabindex、方向键切换；
- * 横向溢出由标准行容器承载，客户端运行时见 runtime.ts。 */
+ * 横向溢出由标准行容器承载，客户端行为见 bindings/react.ts。 */
 export interface TabsItem {
   id: string;
   label: string;

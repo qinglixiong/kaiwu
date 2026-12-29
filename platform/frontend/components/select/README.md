@@ -9,7 +9,7 @@ Select 标准下拉能力：S05 可移植状态机（core）、WAI-ARIA APG Comb
 ## 契约面
 
 - 公开入口 `index.ts`：跨包只从这里 import 本包能力与类型，不直接引用 `src/` 内部文件。
-- `SELECT_RUNTIME`：浏览器委托运行时（点击 / 键盘 / 隐藏字段同步），结构仍由 `Select()` 唯一产出；平台统一应用与组件预览同栈注入。
+- `createReactSelectBinding(React)`：结构产出与点击 / 键盘 / 隐藏字段同步的唯一归属，平台统一应用与组件预览都挂同一个绑定。
 
 对外仅暴露 `contract.d.ts`、`manifest.json`、`version.json` 与 `tests/` 契约测试；源码为 `src/*.ts`（零第三方依赖）。唯一跨包依赖是平台统一触发契约 `trigger-contract` 的公开入口 `index.ts`：开合状态迁移（打开 / 切换 / 关闭 / 确认候选项）全部走 `decideTriggerOpen` / `decideTriggerClick` / `decideDismiss`，本包不私藏第二份开关规则；`manifest.dependencyClosure.includes` 登记该闭包文件，拷源码走时一并带走。
 

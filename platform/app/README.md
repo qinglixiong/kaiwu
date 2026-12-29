@@ -53,6 +53,7 @@ node kaiwu.ts export [--workspace <工作区目录>] [--out dist/static] [--layo
 | `showcase/index.ts` | 通用资产体验中心：按 `manifest.preview` 发现 stories、校验预览描述（多端 `ends`、六层 `category`、故事 `props.slots`），汇总应用内工作台视图，按资产 id 调用平台渲染适配器 |
 | `showcase/preview-document.ts` | 预览文档信封：样式表 + sprite + `<div id="preview-root">` 首屏标记 + 转义序列化的 `window.__KAIWU_PREVIEW__` + `/preview-client.js`，与统一应用同一套「服务端出标记、框架接管」形态 |
 | `client/preview.ts` | 资产预览客户端：读 `window.__KAIWU_PREVIEW__`，按 `layout` 选 console/topnav 绑定 `createRoot(#preview-root)`，主题按钮改文档 `data-theme` 并重算顶栏动作文案与按下态 |
+| `showcase/components.ts` | 组件预览适配器：结构一律由组件公开绑定出标记（`Button()`/`Table()`/`Input()`/`Select()`/`Dialog()`/`Tabs()`/`CascadeDropdown()`），需要交互的样例包一层 `data-kw-mount`（带可序列化 props），由 `/preview-client.js` 用同一个绑定接管，不内联任何行为脚本 |
 | `showcase/console.ts` | Console 布局的平台预览渲染适配器：装配演示模型、图标 sprite、资产样式栈与主题交互，按 `end` 输出对应端独立 HTML（手机抽屉故事由模型声明 `narrow + drawerOpen` 默认展开） |
 | `showcase/topnav.ts` | topnav 布局的平台预览渲染适配器：装配顶栏演示模型、分组菜单与规划/禁用状态、图标 sprite、顶栏壳样式栈与主题交互，按 `end` 输出对应端独立 HTML（手机抽屉故事默认展开） |
 | `html.ts` | HTML 转义与通用片段 |

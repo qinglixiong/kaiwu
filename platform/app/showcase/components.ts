@@ -7,10 +7,8 @@ import { ASSET_COMPONENT_STYLESHEETS } from '../assets.ts';
 import { renderIconSprite } from '../icons.ts';
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { SELECT_RUNTIME } from '../../frontend/components/select/index.ts';
-import { renderTabs, TABS_RUNTIME } from '../../frontend/components/tabs/index.ts';
+import { ReactCascadeDropdown, ReactTabs } from '../react-ui.ts';
 import { ReactButton, ReactCheckbox, ReactDialog, ReactInput, ReactSelect, ReactSwitch, ReactTable, ReactToast } from '../react-ui.ts';
-import { renderCascadeDropdown, renderCascadeDropdownTrigger, CASCADE_DROPDOWN_RUNTIME } from '../../frontend/components/cascade-dropdown/index.ts';
 import type { AssetPreviewRenderer, AssetPreviewStory } from '../../public/contracts/asset-preview/src/index.ts';
 const h = React.createElement;
 const Button = ReactButton as unknown as React.ComponentType<Record<string, unknown>>;
@@ -54,8 +52,7 @@ ${links}
 <body>
 ${options.icons.length > 0 ? renderIconSprite(options.icons, options.frontendDir) : ''}
 <main class="demo-page">${options.body}</main>
-<script>${TABS_RUNTIME}
-${SELECT_RUNTIME}</script>
+<script type="module" src="/preview-client.js"></script>
 </body>
 </html>`;
 }
@@ -63,6 +60,20 @@ ${SELECT_RUNTIME}</script>
 /** 单元格可以是已渲染的 HTML 片段，也可以是组件产出的 VNode；统一在这里序列化一次。 */
 function html(node: unknown): string {
   return typeof node === 'string' ? node : renderToStaticMarkup(node as React.ReactElement);
+}
+
+/**
+ * 需要客户端行为（选中、展开、键盘与指针状态）的样例：服务端用同一个绑定出首屏标记，
+ * 客户端按 `data-kw-mount` 用同一个绑定接管，不注入任何页面级字符串脚本。
+ */
+function mounted(component: string, props: Record<string, unknown>, node: unknown): string {
+  const serializable = Object.fromEntries(Object.entries(props).filter(([, value]) => typeof value !== 'function'));
+  return `<div data-kw-mount="${component}" data-kw-props="${escapeHtml(JSON.stringify(serializable))}">${renderToStaticMarkup(node as React.ReactElement)}</div>`;
+}
+
+/** Select 样例统一走「绑定出标记 + 客户端挂载」，和统一应用的用法一致。 */
+function select(props: Record<string, unknown>): string {
+  return mounted('select', props, (h as (type: unknown, props: Record<string, unknown>) => unknown)(Select, props));
 }
 
 function group(title: string, body: unknown, note?: string): string {
@@ -206,12 +217,16 @@ const CASCADE_DROPDOWN_DATA = {
 };
 
 function cascadeDropdownScene(variant: string | undefined): SceneResult {
-  const opened = variant === 'open' ? '<script>window.KwCascadeDropdown && window.KwCascadeDropdown.openPinned(0);</script>' : '';
+  const props: Record<string, unknown> = {
+    ...CASCADE_DROPDOWN_DATA,
+    dropdownKey: CASCADE_DROPDOWN_DATA.key,
+    level: 0,
+  };
   const body = group(
     '两级级联：hover 预览、click 钉住',
-    `<div class="demo-cdrop-stage" data-kw-cdrop-host>${renderCascadeDropdownTrigger({ key: 'demo-cascade', level: 0, ariaLabel: '打开资产定位下拉' })}${renderCascadeDropdown(CASCADE_DROPDOWN_DATA)}</div>`,
+    `<div class="demo-cdrop-stage" data-kw-cdrop-host>${mounted('cascade-dropdown', props, h(ReactCascadeDropdown as unknown as React.ComponentType<Record<string, unknown>>, props)).replace('data-kw-mount="cascade-dropdown"', variant === 'open' ? 'data-kw-mount="cascade-dropdown" data-kw-open="trigger"' : 'data-kw-mount="cascade-dropdown"')}</div>`,
     '点行末触发器展开第一级；hover 选项只预览下一级，click 钉住并派发 kw:cascade-change；Esc、点外部或再点触发器收起。',
-  ) + `<script>${CASCADE_DROPDOWN_RUNTIME}</script>` + opened;
+  );
   return { body, icons: [] };
 }
 
@@ -224,24 +239,24 @@ function selectScene(variant: string | undefined): SceneResult {
   if (variant === 'sizes') {
     const body = [
       group('三种尺寸', col(
-        h(Select, { id: 'sel-sm', label: '小号', size: 'sm', options, value: 'draft' }),
-        h(Select, { id: 'sel-md', label: '标准', size: 'md', options, value: 'review' }),
-        h(Select, { id: 'sel-lg', label: '大号', size: 'lg', options, value: 'shipped' }),
+        select({ id: 'sel-sm', label: '小号', size: 'sm', options, value: 'draft' }),
+        select({ id: 'sel-md', label: '标准', size: 'md', options, value: 'review' }),
+        select({ id: 'sel-lg', label: '大号', size: 'lg', options, value: 'shipped' }),
       )),
       group('异常与禁用', col(
-        h(Select, { id: 'sel-invalid', label: '状态（校验失败）', options, value: 'draft', invalid: true }),
-        h(Select, { id: 'sel-disabled', label: '状态（禁用）', options, value: 'shipped', disabled: true }),
+        select({ id: 'sel-invalid', label: '状态（校验失败）', options, value: 'draft', invalid: true }),
+        select({ id: 'sel-disabled', label: '状态（禁用）', options, value: 'shipped', disabled: true }),
       )),
     ].join('');
     return { body, icons: SELECT_ICONS };
   }
   const body = [
     group('默认与已选', row(
-      col(h(Select, { id: 'sel-empty', label: '项目状态', options, placeholder: '请选择状态' })),
-      col(h(Select, { id: 'sel-picked', label: '项目状态（已选）', options, value: 'review' })),
+      col(select({ id: 'sel-empty', label: '项目状态', options, placeholder: '请选择状态' })),
+      col(select({ id: 'sel-picked', label: '项目状态（已选）', options, value: 'review' })),
     )),
     group('展开：当前焦点项与已选项', `${note('展开时列表用 listbox 语义，方向键移动焦点，回车确认。')}${row(
-      col(h(Select, { id: 'sel-open', label: '项目状态（展开）', options, value: 'review', open: true })),
+      col(select({ id: 'sel-open', label: '项目状态（展开）', options, value: 'review', open: true })),
     )}`),
   ].join('');
   return { body, icons: SELECT_ICONS };
@@ -279,6 +294,10 @@ function tableScene(variant: string | undefined): SceneResult {
   return { body, icons: [] };
 }
 
+function tabs(props: Record<string, unknown>): string {
+  return mounted('tabs', props, h(ReactTabs as unknown as React.ComponentType<Record<string, unknown>>, props));
+}
+
 function tabsScene(variant: string | undefined): SceneResult {
   if (variant === 'overflow') {
     const items = ['概览', '项目', '资产', '成员', '部署', '日志', '用量', '设置', '归档', '回收站'].map((label, index) => ({
@@ -288,14 +307,14 @@ function tabsScene(variant: string | undefined): SceneResult {
       ...(index === 9 ? { disabled: true } : {}),
     }));
     const body = [
-      group('多页签：横向滚动与溢出快选', row(renderTabs({ key: 'tabs-overflow', items, value: 'tab-0', ariaLabel: '工作区页签' })), '窄屏时整行保持不换行，右侧出现滚动与"展开全部"快选。'),
+      group('多页签：横向滚动与溢出快选', row(tabs({ tabsKey: 'tabs-overflow', items, ariaLabel: '工作区页签' })), '窄屏时整行保持不换行，右侧出现滚动与"展开全部"快选。'),
     ].join('');
     return { body, icons: [] };
   }
   const body = [
-    group('一级页签（页内主视图）', row(renderTabs({ key: 'tabs-primary', items: [{ id: 'overview', label: '概览' }, { id: 'usage', label: '用量', count: 3 }, { id: 'settings', label: '设置' }], value: 'overview', ariaLabel: '主导航视图' }))),
-    group('二级页签（页内分组）', row(renderTabs({ key: 'tabs-secondary', items: [{ id: 'code', label: '源码' }, { id: 'stories', label: '故事' }, { id: 'evidence', label: '证据' }], value: 'code', ariaLabel: '详情分组', level: 'secondary' }))),
-    group('内联页签（工具栏内切换）', row(renderTabs({ key: 'tabs-inline', items: [{ id: 'list', label: '列表' }, { id: 'table', label: '表格' }, { id: 'card', label: '卡片' }], value: 'list', ariaLabel: '视图切换', inline: true }))),
+    group('一级页签（页内主视图）', row(tabs({ tabsKey: 'tabs-primary', items: [{ id: 'overview', label: '概览' }, { id: 'usage', label: '用量', count: 3 }, { id: 'settings', label: '设置' }], ariaLabel: '主导航视图' }))),
+    group('二级页签（页内分组）', row(tabs({ tabsKey: 'tabs-secondary', items: [{ id: 'code', label: '源码' }, { id: 'stories', label: '故事' }, { id: 'evidence', label: '证据' }], ariaLabel: '详情分组', level: 'secondary' }))),
+    group('内联页签（工具栏内切换）', row(tabs({ tabsKey: 'tabs-inline', items: [{ id: 'list', label: '列表' }, { id: 'table', label: '表格' }, { id: 'card', label: '卡片' }], ariaLabel: '视图切换', inline: true }))),
   ].join('');
   return { body, icons: [] };
 }
@@ -317,7 +336,7 @@ function dialogScene(variant: string | undefined): SceneResult {
       { open: true, title: '新建项目', size: 'lg', footer: footer('创建') },
       [
         h(Input, { id: 'dlg-name', label: '项目名称', placeholder: '例如：资产中心改版' }),
-        h(Select, { id: 'dlg-visibility', label: '可见范围', options: [{ value: 'team', label: '仅本团队' }, { value: 'org', label: '整个组织' }], value: 'team' }),
+        select({ id: 'dlg-visibility', label: '可见范围', options: [{ value: 'team', label: '仅本团队' }, { value: 'org', label: '整个组织' }], value: 'team' }),
       ],
     );
     return { body: `<div class="demo-screen">${html(dialog)}</div>`, icons: BUTTON_ICONS };

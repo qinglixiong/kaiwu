@@ -46,9 +46,7 @@ test('统一触发契约唯一实现：所有浮层消费者内联平台原语�
       consumers.push(path.relative(ROOT, file));
     }
   }
-  assert.ok(consumers.length >= 2, '至少 cascade-dropdown 与 tabs 两个平台消费者内联唯一状态机');
-  assert.ok(consumers.some((f) => f.includes('cascade-dropdown/src/runtime.ts')));
-  assert.ok(consumers.some((f) => f.includes('tabs/src/runtime.ts')));
+  assert.equal(consumers.length, 0, '平台已无页面级字符串运行时，触发状态机只经公开绑定消费：' + consumers.join(', '));
 });
 
 

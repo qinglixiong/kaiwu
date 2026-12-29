@@ -15,7 +15,7 @@
 - `createReactTabsBinding(ReactApi)`：React 19 官方薄绑定（直接渲染 React 元素，复用纯状态机）
 - `renderTabs(props): string`：服务端/静态渲染（WAI-ARIA `tablist` / `tab` / `tabpanel`，roving tabindex）
 - `initialState / selectTab / togglePicker / moveFocus`：零 DOM 纯状态机（键盘自动激活、禁用项跳过）
-- `TABS_RUNTIME`：客户端委托运行时（`window.KwTabs.render / refresh / sync`、溢出同步、网格快选、事件 `kw:tabs-change`）
+- `createReactTabsBinding(React)`：唯一结构产出与唯一行为归属（溢出同步、网格快选、键盘与 roving tabindex，选择经 `onChange` 交给宿主）
 - `appearance/look.css` + `appearance/appearance.json`：标准皮肤，只消费驾驶舱令牌
 
 ## 使用约束

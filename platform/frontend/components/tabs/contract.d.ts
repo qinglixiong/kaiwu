@@ -15,7 +15,6 @@ export declare function selectTab(state: TabsState, items: readonly TabsItem[], 
 export declare function togglePicker(state: TabsState, open?: boolean): TabsState;
 export declare function moveFocus(state: TabsState, items: readonly TabsItem[], key: 'ArrowLeft' | 'ArrowRight' | 'Home' | 'End'): TabsState;
 export declare function renderTabs(props: TabsProps): string;
-export declare const TABS_RUNTIME: string;
 
 export interface ReactTabsApi {
   createElement(tag: unknown, props: Record<string, unknown> | null, ...children: unknown[]): unknown;
