@@ -1109,7 +1109,7 @@
     },
     {
       "asset": "project-gate",
-      "version": "0.5.1",
+      "version": "0.5.2",
       "source": "platform/public/test-suites/project-gate",
       "sourceExists": true,
       "legacySource": false,

@@ -1129,10 +1129,14 @@ test('G14. 没有自动 CI 门禁：仅手动诊断 workflow、检查按需手�
   };
   const regexes = patterns.map(globRegex);
   const tracked: string[] = [];
+  // 产品模板里的 assets/<能力包> 是平台资产的逐字节副本（sha256 由 .provenance.json 与产品门禁双重校验，禁止本地修改），
+  // 其测试归属上游平台套件，不重复纳入本仓测试覆盖统计；其余模板源码与测试仍必须被 npm test 覆盖。
+  const VENDORED_COPY = /^templates\/profiles\/[^/]+\/assets(\/|$)/;
   const walk = (dir: string): void => {
     for (const entry of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
       if (['node_modules', 'archive', '.git', 'dist', 'build', 'out', 'coverage'].includes(entry.name)) continue;
       const rel = dir ? `${dir}/${entry.name}` : entry.name;
+      if (VENDORED_COPY.test(rel)) continue;
       if (entry.isDirectory()) walk(rel);
       else if (rel.endsWith('.test.ts')) tracked.push(rel);
     }

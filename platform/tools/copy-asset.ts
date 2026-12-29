@@ -585,14 +585,16 @@ export function toSourceRelative(sourceAbs: string, projectRoot: string, sourceR
     return toPosix(path.relative(root, src)) || '.';
   }
   // 优先以“源所属仓库根”归一化，避免产品仓库在平台仓库之外时把出处分录成跨仓相对路径（如 kaiwu/platform/...）。
-  let ownRoot: string | null = null;
-  for (let a = path.dirname(src); ; a = path.dirname(a)) {
-    if (fs.existsSync(path.join(a, '.git')) || fs.existsSync(path.join(a, 'AGENTS.md'))) {
-      ownRoot = a;
-      break;
+  // 仓库根只认 .git：目录级 AGENTS.md 只是模块边界不是仓根，用它会把来源记成 components/button 这类
+  // 与资产版本清单（platform/frontend/components/button）不一致的路径，导致产品门禁“平台能力清单未登记”。
+  const findAncestor = (matcher: (dir: string) => boolean): string | null => {
+    for (let a = path.dirname(src); ; a = path.dirname(a)) {
+      if (matcher(a)) return a;
+      if (path.dirname(a) === a) return null;
     }
-    if (path.dirname(a) === a) break;
-  }
+  };
+  let ownRoot: string | null = findAncestor((dir) => fs.existsSync(path.join(dir, '.git')))
+    ?? findAncestor((dir) => fs.existsSync(path.join(dir, 'AGENTS.md')));
   if (ownRoot && isInside(src, ownRoot)) return toPosix(path.relative(ownRoot, src)) || '.';
   let best: string | null = null;
   for (let a = proj; ; a = path.dirname(a)) {

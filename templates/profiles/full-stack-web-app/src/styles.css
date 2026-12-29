@@ -1,2 +1,13 @@
-:root { color-scheme: light; font-family: system-ui, sans-serif; }
-body { margin: 0; padding: 2rem; }
+/* 页面级排版：只写本页面自己的版式，组件外观与令牌来自 assets/。 */
+:root { color-scheme: light; }
+body {
+  margin: 0;
+  padding: var(--kw-s-space-section, 1.5rem);
+  font-family: var(--kw-s-font-family-text, system-ui, sans-serif);
+  color: var(--kw-s-color-label-primary, #1f2421);
+  background: var(--kw-s-color-surface-page, #ffffff);
+  line-height: var(--kw-s-leading-body, 1.6);
+}
+.app { display: flex; flex-direction: column; gap: var(--kw-s-space-card, 1rem); max-width: 48rem; }
+.app h1 { margin: 0; font-size: 1.75rem; line-height: 1.2; }
+.app__greeting { margin: 0; color: var(--kw-s-color-label-secondary, #55605a); }

@@ -27,6 +27,7 @@
     "node_modules",
     "archive",
     "**/dist",
+    "templates/profiles/*/assets/**/evidence",
     "templates/standalone/frontend",
     "templates/standalone/backend"
   ]
