@@ -15,6 +15,8 @@ export interface ReactDialogApi {
 export type ReactDialogProps = Omit<DialogProps, 'footer'> & {
   children?: unknown;
   footer?: unknown;
+  /** 非受控模式的初始显隐：缺省沿用声明式的 open，两者都没有时按打开渲染。 */
+  defaultOpen?: boolean;
 };
 
 const REACT_ATTR: Readonly<Record<string, string>> = {
@@ -100,11 +102,11 @@ export function createReactDialogBinding(React: ReactDialogApi): (props?: ReactD
   const useState = React.useState?.bind(React);
 
   return function ReactDialog(props: ReactDialogProps = {}): unknown {
-    const { children, footer, onClose, onOpenChange, ...rest } = props;
+    const { children, footer, onClose, onOpenChange, defaultOpen, ...rest } = props;
     const generatedId = useId ? useId() : undefined;
     const id = typeof rest.id === 'string' && rest.id ? rest.id : generatedId;
     const controlled = rest.open !== undefined;
-    const initialOpen = rest.open === undefined ? true : Boolean(rest.open);
+    const initialOpen = rest.open === undefined ? (defaultOpen ?? true) : Boolean(rest.open);
     const stateHook = useState ? useState(initialOpen) : [initialOpen, () => {}] as [boolean, (next: boolean) => void];
     const [innerOpen, setInnerOpen] = stateHook;
     const open = controlled ? Boolean(rest.open) : innerOpen;
@@ -117,6 +119,27 @@ export function createReactDialogBinding(React: ReactDialogApi): (props?: ReactD
       closeCallback?.(info);
       openChangeCallback?.(false);
     };
+
+    // 页面里的对话框默认关闭，由 `kw:dialog-open` / `kw:dialog-close` 事件驱动，非受控时才接管。
+    if (useEffect && !controlled) {
+      useEffect(() => {
+        if (typeof document === 'undefined' || id === undefined) return undefined;
+        const onOpen = (event: Event): void => {
+          const detail = (event as CustomEvent<{ id?: string }>).detail ?? {};
+          if (detail.id === id) setInnerOpen(true);
+        };
+        const onClose = (event: Event): void => {
+          const detail = (event as CustomEvent<{ id?: string; reason?: string }>).detail ?? {};
+          if (detail.id === id) close({ reason: detail.reason ?? 'action' });
+        };
+        document.addEventListener('kw:dialog-open', onOpen);
+        document.addEventListener('kw:dialog-close', onClose);
+        return () => {
+          document.removeEventListener('kw:dialog-open', onOpen);
+          document.removeEventListener('kw:dialog-close', onClose);
+        };
+      });
+    }
 
     if (useEffect) {
       useEffect(() => {

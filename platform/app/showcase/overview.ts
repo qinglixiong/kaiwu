@@ -5,7 +5,7 @@
  * 也不画与真实前端无关的示意图。外壳、主题与查看层变化后，页面只重新投影当前组合。
  */
 import * as React from 'react';
-import { ReactTabs } from '../react-ui.ts';
+import { ReactCascadeDropdown, ReactTabs } from '../react-ui.ts';
 import { initialCascadeState, resolveCascade, type CascadeLevelDef, type CascadeOption } from '../../frontend/components/cascade-nav/index.ts';
 import type { CascadeDropdownData } from '../../frontend/components/cascade-dropdown/index.ts';
 import type { AssetPreviewTheme } from '../../public/contracts/asset-preview/src/index.ts';
@@ -15,8 +15,6 @@ import type { ShowcaseCatalogView, ShowcaseEndView, ShowcaseStoryView } from './
 import { phrase, stateTone } from './glossary.ts';
 
 const h = React.createElement;
-const caretIcon = () => h('svg', { viewBox: '0 0 12 12', width: 10, height: 10, 'aria-hidden': 'true' },
-  h('path', { d: 'M2.5 4.5 6 8l3.5-3.5', fill: 'none', stroke: 'currentColor', strokeWidth: 1.4, strokeLinecap: 'round', strokeLinejoin: 'round' }));
 
 /* ---------------- 槽位 × 外壳覆盖矩阵（槽位目录复用） ---------------- */
 
@@ -203,8 +201,9 @@ function inspector(ariaLabel: string, children: React.ReactNode): React.ReactEle
   return h('aside', { className: 'aw-ov-inspector', 'data-aw-ov-inspector': '', 'aria-label': ariaLabel }, children);
 }
 
-function renderSlotInspector(placements: readonly OverviewSlot[], summary: OverviewSummary): React.ReactElement {
-  const items = placements.map((slot) => h('a', {
+function renderSlotInspector(placements: readonly OverviewSlot[], summary: OverviewSummary, selectedRegion: string): React.ReactElement {
+  const visible = selectedRegion === '' ? placements : placements.filter((slot) => slot.regionId === selectedRegion);
+  const items = visible.map((slot) => h('a', {
     key: slot.id, className: 'aw-ov-slot', href: `#/assets.catalog?slot=${encodeURIComponent(slot.id)}`,
     'data-ov-slot': '', 'data-ov-item': slot.id, 'data-ov-slot-region': slot.regionId,
   },
@@ -220,7 +219,10 @@ function renderSlotInspector(placements: readonly OverviewSlot[], summary: Overv
       h('div', null,
         h('strong', null, '槽位落点'),
         h('span', { className: 'aw-ov-insp-sub' }, `${summary.provided} 提供 · ${summary.degraded} 降级 · ${summary.unsupported} 不支持`)),
-      h('button', { type: 'button', className: 'aw-ov-clear', 'data-ov-region-clear': '', hidden: true }, '全部')),
+      h('button', {
+        type: 'button', className: 'aw-ov-clear', 'data-ov-region-clear': '',
+        ...(selectedRegion === '' ? { hidden: true } : {}),
+      }, '全部')),
     h('div', { className: 'aw-ov-slots' }, items),
     h('p', { className: 'aw-ov-insp-foot' }, '点选左侧区域筛选，点槽位看详情')));
 }
@@ -463,6 +465,7 @@ export function renderOverview(
   const themeLabel = themeLabelOf(projection, theme);
   const themeId = projection.themes[0]?.id;
   const { slots: placements, summary } = placementsOf(projection, shell, initialEnd?.id ?? 'desktop');
+  const selectedRegion = params['region'] ?? '';
   const regionMeta = shell.regions.map((region) => ({
     id: region.id,
     label: region.label,
@@ -488,24 +491,6 @@ export function renderOverview(
     open: cascade.openPath,
   };
   const rowKeys = ['ov-shell', 'ov-facet', 'ov-item'] as const;
-  const cascadeJson = JSON.stringify({
-    key: dropdownData.key,
-    levels: dropdownData.levels.map((level) => ({
-      id: level.id, ariaLabel: level.ariaLabel, options: level.options,
-      ...(level.transitions ? { transitions: level.transitions } : {}),
-    })),
-    browse: dropdownData.browse,
-    open: dropdownData.open,
-  }).replace(/</g, '\\u003c');
-  const dropdown = h('div', { className: 'kw-cdrop', 'data-kw-cdrop': dropdownData.key, hidden: true },
-    h('div', { className: 'kw-cdrop__bar', 'data-kw-cdrop-bar': '', hidden: true },
-      h('button', { type: 'button', className: 'kw-cdrop__back', 'data-kw-cdrop-back': '', 'aria-label': '返回上一级' },
-        h('svg', { viewBox: '0 0 12 12', width: 10, height: 10, 'aria-hidden': 'true' },
-          h('path', { d: 'M7.5 2.5 4 6l3.5 3.5', fill: 'none', stroke: 'currentColor', strokeWidth: 1.4, strokeLinecap: 'round', strokeLinejoin: 'round' })),
-        h('span', null, '返回')),
-      h('span', { className: 'kw-cdrop__crumb', 'data-kw-cdrop-crumb': '' })),
-    h('div', { className: 'kw-cdrop__cols', 'data-kw-cdrop-cols': '' }),
-    h('script', { type: 'application/json', 'data-kw-cdrop-data': '', dangerouslySetInnerHTML: { __html: cascadeJson } }));
   const controls = h('div', { className: 'aw-ov-controls', 'data-aw-ov-controls': '' },
     cascade.levels.map((levelView, index) => h('div', {
       key: rowKeys[index], className: 'aw-ov-row', 'data-aw-ov-row': String(index),
@@ -513,13 +498,23 @@ export function renderOverview(
       h(ReactTabs, {
         tabsKey: rowKeys[index], items: levelView.options.map((option) => ({ id: option.id, label: option.label })),
         value: levelView.selected, ariaLabel: levelView.ariaLabel, disablePicker: true,
+        onChange: (value: string): void => {
+          if (typeof document === 'undefined') return;
+          document.dispatchEvent(new CustomEvent('kw:tabs-change', { detail: { key: rowKeys[index], value } }));
+        },
       }),
-      h('button', {
-        type: 'button', className: 'kw-cdrop__trigger', 'data-kw-cdrop-trigger': dropdownData.key,
-        'data-kw-cdrop-level': String(index), 'aria-label': `展开${levelView.ariaLabel}下拉`,
-        'aria-expanded': false, 'aria-haspopup': 'true', 'aria-controls': `${dropdownData.key}-panel`,
-      }, caretIcon()))),
-    dropdown);
+      h(ReactCascadeDropdown, {
+        dropdownKey: `${dropdownData.key}-${index}`,
+        ariaLabel: `展开${levelView.ariaLabel}下拉`,
+        levels: dropdownData.levels,
+        browse: dropdownData.browse,
+        open: dropdownData.open,
+        level: index,
+        onSelect: (level: number, value: string): void => {
+          // 级联选择只改 URL，页面按数据重新渲染，组件不持有第二份选中状态。
+          document.dispatchEvent(new CustomEvent('kw:cascade-change', { detail: { level, value, key: dropdownData.key } }));
+        },
+      }))));
 
   const endItems = ends.map((entry) => ({ id: entry.id, label: entry.label }));
   const stagebar = h('div', { className: 'aw-ov-stagebar' },
@@ -534,7 +529,13 @@ export function renderOverview(
     endItems.length > 0
       ? h('div', { className: 'aw-ov-endbar' },
           h('span', { className: 'aw-ov-rowkey' }, '端'),
-          h(ReactTabs, { tabsKey: 'ov-end', items: endItems, value: initialEnd?.id ?? '', ariaLabel: '预览端', inline: true }))
+          h(ReactTabs, {
+            tabsKey: 'ov-end', items: endItems, value: initialEnd?.id ?? '', ariaLabel: '预览端', inline: true,
+            onChange: (value: string): void => {
+              if (typeof document === 'undefined') return;
+              document.dispatchEvent(new CustomEvent('kw:tabs-change', { detail: { key: 'ov-end', value } }));
+            },
+          }))
       : null);
 
   const frameSrc = story && initialEnd
@@ -557,7 +558,7 @@ export function renderOverview(
   const extras = layer === 'theme'
     ? renderThemeDock(themeTitle, themeLabel, themeId)
     : layer === 'slot'
-      ? renderSlotInspector(placements, summary)
+      ? renderSlotInspector(placements, summary, selectedRegion)
       : layer === 'shell'
         ? renderShellInspector(shell, placements, summary)
         : layer === 'page-template'
@@ -570,7 +571,8 @@ export function renderOverview(
 
   const data = JSON.stringify({ regions: regionMeta, item }).replace(/</g, '\\u003c');
   return h('section', {
-    className: 'aw-ov', 'data-aw-ov-root': '', 'data-aw-ov-layer': layer, 'data-aw-ov-shell': shell.id, 'aria-label': '资产总览',
+    className: 'aw-ov', 'data-aw-ov-root': '', 'data-aw-ov-layer': layer, 'data-aw-ov-shell': shell.id,
+    'data-aw-ov-region': selectedRegion, 'aria-label': '资产总览',
   },
     controls,
     h('div', { className: 'aw-ov-stage', 'data-aw-ov-stage': '' },

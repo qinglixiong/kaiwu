@@ -40,6 +40,9 @@ export interface ConsoleShellReactModel extends Omit<ConsoleShellModel, 'pageHtm
   overlay?: ConsoleReactNode;
   /** 迁移期宿主：直接作为 #overlay-body 的内部 HTML。 */
   overlayMarkup?: string;
+  /** 右浮层显隐：由框架入口的浮层状态决定，不在标记里写死。 */
+  overlayOpen?: boolean;
+  overlayTitle?: string;
   /** 图标渲染器：只产出框架节点，不返回 HTML 字符串。 */
   icon: ConsoleReactIconRenderer;
   /** 覆盖跳转链接等可选标签。 */
@@ -661,7 +664,7 @@ export function createConsoleShellBinding(React: ConsoleReactApi): {
             h('div', { className: 'kw-bottom-wrap kw-panel', id: 'bottom-wrap', 'data-region': 'bottom' },
               h('div', { className: 'kw-row' },
                 h('span', { className: 'kw-status', id: 'bottom', role: 'contentinfo', 'aria-label': labels.globalStatus }, statuses)))),
-          h('div', { className: 'kw-right', id: 'overlay', 'data-region': 'overlay', hidden: true },
+          h('div', { className: 'kw-right', id: 'overlay', 'data-region': 'overlay', hidden: model.overlayOpen !== true },
             h('aside', {
               className: 'kw-right-panel', id: 'overlay-panel', role: 'dialog', 'aria-modal': 'false', 'aria-labelledby': 'overlay-title',
               ...(overlayPanelStyle === undefined ? {} : { style: overlayPanelStyle }),

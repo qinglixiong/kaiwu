@@ -7,6 +7,7 @@ import { createReactSelectBinding } from '../frontend/components/select/src/bind
 import { createReactCheckboxBinding } from '../frontend/components/checkbox/src/bindings/react.ts';
 import { createReactDialogBinding } from '../frontend/components/dialog/src/bindings/react.ts';
 import { createReactTabsBinding } from '../frontend/components/tabs/src/bindings/react.ts';
+import { createReactCascadeDropdownBinding } from '../frontend/components/cascade-dropdown/src/bindings/react.ts';
 import { createReactToastBinding } from '../frontend/components/toast/src/bindings/react.ts';
 import { createReactSwitchBinding } from '../frontend/components/switch/src/bindings/react.ts';
 import { createReactListTemplateBinding } from '../frontend/templates/list/index.ts';
@@ -26,6 +27,8 @@ export const ReactCheckbox = createReactCheckboxBinding(React) as unknown as Rea
 export const ReactDialog = createReactDialogBinding(React) as unknown as React.FC<Record<string, unknown>>;
 /** Tabs 资产的 React 公开绑定（SSR/客户端共用同一结构）。 */
 export const ReactTabs = createReactTabsBinding(React) as unknown as React.FC<Record<string, unknown>>;
+/** 级联下拉资产的 React 公开绑定：触发器与浮层一体，状态机复用平台触发契约。 */
+export const ReactCascadeDropdown = createReactCascadeDropdownBinding(React) as unknown as React.FC<Record<string, unknown>>;
 /** Toast 资产的 React 公开绑定。 */
 export const ReactToast = createReactToastBinding(React) as unknown as React.FC<Record<string, unknown>>;
 /** Switch 资产的 React 公开绑定。 */

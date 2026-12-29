@@ -5,15 +5,15 @@
  * - 外壳状态：页签（打开 / 激活 / 关闭 / 全部关闭）、主题、hash 路由；
  * - 页面宿主：页面标记来自 `/api/page`（服务端同一棵 React 树的投影），只在 React 树里挂载一次，
  *   切换时替换内容，v1 不再由宿主脚本直接改 `innerHTML` 拼页面；
- * - 与仍处迁移期的页面作用域控制器通过 `kw:*` CustomEvent 通信，不共享全局变量。
- *
- * 页面作用域控制器（资产总览量测、工作台、表单提交、浮层触发）将在后续提交并入本入口。
+ * - 页面交互（轻提示、悬浮提示、表单提交与确认、资产总览量测、资产工作台）由组件持有，
+ *   组件之间只通过 `kw:*` CustomEvent 通信，不共享全局变量。
  */
 import * as React from 'react';
 import { createRoot } from 'react-dom/client';
 import { createConsoleShellBinding } from '../../frontend/layouts/console/src/bindings/react.ts';
 import { createTopnavShellBinding } from '../../frontend/layouts/topnav/src/bindings/react.ts';
-import { installPageScope } from './page-scope.ts';
+import { PageHost } from './page-host.ts';
+import { AssetOverviewHost, AssetWorkbenchHost } from './previews.ts';
 import { CLIENT_PAGES } from './pages.ts';
 
 type ShellIconRenderer = (iconId: string, options?: { size?: 'xs' | 'sm' | 'md' | 'lg'; className?: string }) => unknown;
@@ -63,6 +63,8 @@ interface AppState {
   tabs: TabView[];
   /** 路由切换后的结构化导航（来自 /api/navigation），由组件重渲染侧栏，不回写 DOM。 */
   nav: { sections?: unknown; context?: unknown } | null;
+  /** 右浮层：外壳模型持有显隐与内容，触发点只派发事件。 */
+  overlay: { title: string; markup: string } | null;
 }
 
 declare global {
@@ -128,6 +130,7 @@ function App({ payload, initialDark }: { payload: KaiwuAppPayload; initialDark: 
     title: payload.boot.title,
     tabs: initialTabs(payload),
     nav: null,
+    overlay: null,
   }));
   const [dark, setDark] = React.useState(initialDark);
   const icon = React.useMemo(() => iconRenderer(payload.iconNames), [payload.iconNames]);
@@ -242,6 +245,25 @@ function App({ payload, initialDark }: { payload: KaiwuAppPayload; initialDark: 
       const detail = (event as CustomEvent<{ sections?: unknown; context?: unknown }>).detail ?? {};
       setState((prev) => ({ ...prev, nav: { sections: detail.sections, context: detail.context } }));
     };
+    const openOverlay = async (kind: string, resourceId: string): Promise<void> => {
+      try {
+        const res = await fetch(`/api/overlay?kind=${encodeURIComponent(kind)}&resourceId=${encodeURIComponent(resourceId)}`);
+        if (!res.ok) return;
+        const body = await res.json() as { title?: string; html?: string };
+        setState((prev) => ({ ...prev, overlay: { title: body.title ?? '详情', markup: body.html ?? '' } }));
+      } catch { /* 浮层取数失败保持关闭 */ }
+    };
+    const onOverlayTrigger = (event: Event): void => {
+      const target = event.target instanceof Element ? event.target.closest('[data-overlay-kind]') : null;
+      if (target === null) return;
+      event.preventDefault();
+      void openOverlay(target.getAttribute('data-overlay-kind') ?? '', target.getAttribute('data-resource-id') ?? '');
+    };
+    const onOverlayClose = (): void => setState((prev) => (prev.overlay === null ? prev : { ...prev, overlay: null }));
+    const onOverlayKey = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape') return;
+      setState((prev) => (prev.overlay === null ? prev : { ...prev, overlay: null }));
+    };
     const onHashChange = (): void => {
       const spec = location.hash.startsWith('#/') ? location.hash.slice(2) : '';
       if (!spec || spec === stateRef.current.spec) return;
@@ -260,6 +282,9 @@ function App({ payload, initialDark }: { payload: KaiwuAppPayload; initialDark: 
     document.addEventListener('kw:tabs-close', onTabClose);
     document.addEventListener('kw:tabs-close-all', onTabCloseAll);
     document.addEventListener('kw:nav-refresh', onNavRefresh);
+    document.addEventListener('click', onOverlayTrigger);
+    document.addEventListener('kw:overlay-close', onOverlayClose);
+    document.addEventListener('keydown', onOverlayKey);
     document.addEventListener('click', onThemeClick);
     window.addEventListener('hashchange', onHashChange);
     return () => {
@@ -268,6 +293,9 @@ function App({ payload, initialDark }: { payload: KaiwuAppPayload; initialDark: 
       document.removeEventListener('kw:tabs-close', onTabClose);
       document.removeEventListener('kw:tabs-close-all', onTabCloseAll);
       document.removeEventListener('kw:nav-refresh', onNavRefresh);
+      document.removeEventListener('click', onOverlayTrigger);
+      document.removeEventListener('kw:overlay-close', onOverlayClose);
+      document.removeEventListener('keydown', onOverlayKey);
       document.removeEventListener('click', onThemeClick);
       window.removeEventListener('hashchange', onHashChange);
     };
@@ -295,7 +323,11 @@ function App({ payload, initialDark }: { payload: KaiwuAppPayload; initialDark: 
   const { base: activeBase } = splitSpec(state.spec);
   const dataEntry = state.page.mode === 'data' ? CLIENT_PAGES[activeBase] : undefined;
   const pageNode = state.page.mode === 'data' && dataEntry !== undefined
-    ? dataEntry.view(state.page.data as never)
+    ? React.createElement(React.Fragment, null,
+        dataEntry.view(state.page.data as never),
+        React.createElement(PageHost, { key: 'page-host' }),
+        React.createElement(AssetWorkbenchHost, { key: 'asset-workbench' }),
+        React.createElement(AssetOverviewHost, { key: 'asset-overview' }))
     : undefined;
   const model: Record<string, unknown> = {
     ...payload.model,
@@ -306,6 +338,8 @@ function App({ payload, initialDark }: { payload: KaiwuAppPayload; initialDark: 
       ? { pageMarkup: state.page.mode === 'markup' ? state.page.markup : '' }
       : { page: pageNode, pageMarkup: undefined }),
     topActions: themeActions(payload.model, dark),
+    overlayOpen: state.overlay !== null,
+    ...(state.overlay === null ? {} : { overlayTitle: state.overlay.title, overlayMarkup: state.overlay.markup }),
     icon,
   };
 
@@ -317,7 +351,6 @@ function App({ payload, initialDark }: { payload: KaiwuAppPayload; initialDark: 
   return React.createElement(ConsoleShell as unknown as React.FC<Record<string, unknown>>, model) as React.ReactElement;
 }
 
-installPageScope();
 
 const payload = window.__KAIWU_APP__;
 const container = document.getElementById('kaiwu-root');

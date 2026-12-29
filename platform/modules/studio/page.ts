@@ -196,7 +196,7 @@ function renderPlan(plan: StudioPlan, steps: readonly StudioMilestoneProgress[])
 function renderFormActions(draftName: string, approvedCount: number): React.ReactNode {
   const createDialog = h(ReactDialog, {
     id: 'studio-create-confirm',
-    open: false,
+    defaultOpen: false,
     title: '创建独立项目',
     size: 'sm',
     footer: [

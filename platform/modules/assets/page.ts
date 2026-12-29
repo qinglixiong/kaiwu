@@ -96,11 +96,20 @@ function renderStage(catalog: ShowcaseCatalogView, story: ShowcaseStoryView, end
   return h('div', { className: `aw-stage${stack}`, 'data-aw-stage': '' }, frames);
 }
 
+/** 页签选择只广播事件：导航与重渲染归应用入口，页面视图不持有第二份状态。 */
+function requestTabsChange(key: string, value: string): void {
+  if (typeof document === 'undefined') return;
+  document.dispatchEvent(new CustomEvent('kw:tabs-change', { detail: { key, value } }));
+}
+
 function renderEndModeTabs(story: ShowcaseStoryView, endMode: EndMode): React.ReactElement {
   const items = story.ends.length > 1
     ? [{ id: 'all', label: '并排' }, ...story.ends.map((end) => ({ id: end.id, label: end.label }))]
     : story.ends.map((end) => ({ id: end.id, label: end.label }));
-  return h(ReactTabs, { tabsKey: 'aw-end-mode', items, value: endMode, ariaLabel: '预览端', inline: true });
+  return h(ReactTabs, {
+    tabsKey: 'aw-end-mode', items, value: endMode, ariaLabel: '预览端', inline: true,
+    onChange: (value: string): void => requestTabsChange('aw-end-mode', value),
+  });
 }
 
 function renderThemeTabs(story: ShowcaseStoryView, theme: AssetPreviewTheme): React.ReactElement {
@@ -110,6 +119,7 @@ function renderThemeTabs(story: ShowcaseStoryView, theme: AssetPreviewTheme): Re
     value: theme,
     ariaLabel: '预览主题',
     inline: true,
+    onChange: (value: string): void => requestTabsChange('aw-theme', value),
   });
 }
 

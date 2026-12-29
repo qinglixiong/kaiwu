@@ -27,9 +27,6 @@ import { createConsoleShellBinding } from '../frontend/layouts/console/src/bindi
 import { createTopnavShellBinding } from '../frontend/layouts/topnav/src/bindings/react.ts';
 import { topnavShellRuntimeScript } from '../frontend/layouts/topnav/src/assembly.ts';
 import { openTab } from '../frontend/layouts/console/src/tabs.ts';
-import { TABS_RUNTIME } from '../frontend/components/tabs/index.ts';
-import { CASCADE_DROPDOWN_RUNTIME } from '../frontend/components/cascade-dropdown/index.ts';
-import { SELECT_RUNTIME } from '../frontend/components/select/index.ts';
 import { navigationTargetSpec, preflightNavigation, type NavigationResolution, type NavigationTarget, type ResolvedNavigationNode, type ResolvedNavigationSection } from '../public/contracts/navigation/src/index.ts';
 import type { AppContext } from './types.ts';
 
