@@ -12,7 +12,19 @@ import {
   validateShellLayout,
   type ShellLayoutDeclaration,
 } from '../../../../public/contracts/shell-slots/src/index.ts';
-import { renderTopnavShell, renderTopnavTopActions, topnavShellRuntimeScript, type TopnavShellModel } from '../src/assembly.ts';
+import * as React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { topnavShellRuntimeScript, type TopnavShellModel } from '../src/assembly.ts';
+import { createTopnavShellBinding } from '../src/bindings/react.ts';
+
+const binding = createTopnavShellBinding(React);
+const reactIcon = (id: string, options?: { size?: string; className?: string }): unknown => React.createElement('svg', { className: `kw-icon ${options?.className ?? ''}`, 'data-icon': id, 'aria-hidden': 'true' });
+const renderShell = (overrides: Partial<TopnavShellModel> = {}): string => renderToStaticMarkup(binding.TopnavShell({
+  ...model(overrides),
+  page: React.createElement('div', { id: 'demo-page' }, '概览页'),
+  overlay: React.createElement('p', null, '详情内容'),
+  icon: reactIcon,
+}) as never);
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ASSET = path.resolve(HERE, '..');
@@ -75,7 +87,7 @@ describe('topnav 布局资产', () => {
   });
 
   it('标准装配器输出通栏顶栏与内容区，主导航在顶栏、窄屏抽屉与右浮层结构齐全且无侧栏', () => {
-    const html = renderTopnavShell(model(), icon);
+    const html = renderShell();
     for (const marker of [
       'data-shell-layout="topnav"',
       'data-region="header"',
@@ -94,14 +106,16 @@ describe('topnav 布局资产', () => {
     assert.ok(!html.includes('kw-tabbar'), '顶栏布局不应渲染标签带');
     assert.ok(!html.includes('kw-status'), '顶栏布局不应渲染底栏');
     assert.ok(html.includes('href="#/workbench.home"') && html.includes('href="#/assets.catalog?kind=layouts"'));
-    assert.ok(html.includes('/assets/topnav-shell.css'));
   });
 
   it('顶栏动作、分组状态与空导航/空账号菜单可稳定渲染', () => {
-    const actions = renderTopnavTopActions([
-      { id: 'theme', label: '深色', iconId: 'moon', keep: true, pressed: false },
-      { id: 'help', label: '帮助', href: '#/help.overview' },
-    ], icon);
+    const actions = renderToStaticMarkup(binding.TopnavTopActions({
+      items: [
+        { id: 'theme', label: '深色', iconId: 'moon', keep: true, pressed: false },
+        { id: 'help', label: '帮助', href: '#/help.overview' },
+      ],
+      icon: reactIcon,
+    }) as never);
     assert.ok(actions.includes('data-top-action="theme"') && actions.includes('aria-pressed="false"'));
     assert.ok(actions.includes('href="#/help.overview"'));
     const emptyMenus = model({
@@ -109,17 +123,22 @@ describe('topnav 布局资产', () => {
     });
     delete emptyMenus.projectSwitcher;
     delete emptyMenus.accountMenuItems;
-    const html = renderTopnavShell(emptyMenus, icon);
+    const html = renderToStaticMarkup(binding.TopnavShell({
+      ...emptyMenus,
+      page: React.createElement('div', { id: 'demo-page' }, '概览页'),
+      overlay: React.createElement('p', null, '详情内容'),
+      icon: reactIcon,
+    }) as never);
     assert.ok(html.includes('tn-project-title') && html.includes('is-planned') && html.includes('is-disabled') && html.includes('aria-disabled="true"'));
     assert.ok(!html.includes('id="project-menu"'));
     assert.ok(!html.includes('id="account-menu"'));
-    assert.ok(html.includes('setupMenu') && html.includes('nav-drawer'));
+    assert.ok(html.includes('nav-drawer'));
     assert.ok(topnavShellRuntimeScript().includes('setDrawer'));
   });
 
   it('资产预览故事声明覆盖槽位、三端与主题，不保留静态示例页', () => {
     const manifest = JSON.parse(fs.readFileSync(path.join(ASSET, 'manifest.json'), 'utf8')) as { version: string; preview?: { stories?: string } };
-    assert.equal(manifest.version, '0.2.0');
+    assert.equal(manifest.version, '0.3.0');
     assert.equal(manifest.preview?.stories, 'stories/topnav-shell.json');
     const catalog = JSON.parse(fs.readFileSync(STORIES, 'utf8')) as {
       schema: string; asset: string; version: string; kind: string; category: string;

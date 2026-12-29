@@ -102,7 +102,7 @@ test('外壳详情：绑定表行数与声明槽位数一致，降级行给出�
     const ctx = await loadAppContext({ workspace: path.join(dir, 'no-ws'), cwd: dir });
     for (const shell of ctx.projection.shells) {
       const html = assetsModule.pages['assets.catalog']!(ctx, { asset: shell.id }).html;
-      const rows = (html.match(/<tr><td><strong>/g) ?? []).length;
+      const rows = (html.match(/class="table__row"/g) ?? []).length;
       assert.ok(rows >= shell.slots.length, `${shell.title}的绑定表必须列出全部槽位`);
       for (const slot of shell.slots.filter((item) => item.degradedTo)) {
         assert.ok(html.includes('由「'), `${shell.title}里合并降级的槽位要说明由谁承载`);
@@ -127,12 +127,12 @@ test('区域排布语义：每个角色都说明它是常驻区还是浮层，�
 test('声明与渲染一致：外壳声明的每个区域在装配里恰有一个同名容器，常驻区顺序与声明一致', () => {
   const layouts = ['console', 'topnav'] as const;
   for (const layout of layouts) {
-    const source = fs.readFileSync(path.join(here, `../../frontend/layouts/${layout}/src/assembly.ts`), 'utf8');
+    const source = fs.readFileSync(path.join(here, `../../frontend/layouts/${layout}/src/bindings/react.ts`), 'utf8');
     const capabilities = JSON.parse(fs.readFileSync(path.join(here, `../../frontend/layouts/${layout}/appearance/capabilities.json`), 'utf8')) as {
       regions: Array<{ id: string; role: string }>;
     };
     assert.ok(capabilities.regions.length > 0, `${layout} 必须声明区域`);
-    const indexOfRegion = (id: string): number => source.indexOf(`data-region="${id}"`);
+    const indexOfRegion = (id: string): number => source.indexOf(`'data-region': '${id}'`);
     for (const region of capabilities.regions) {
       assert.notEqual(indexOfRegion(region.id), -1, `${layout} 声明的区域 ${region.id} 必须在装配里打上同名 data-region`);
     }

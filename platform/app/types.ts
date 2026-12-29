@@ -1,4 +1,5 @@
 /** Kaiwu 统一应用骨架（第二层）共享类型：只描述装配契约，不包含任何业务模块实现。 */
+import type { ReactNode } from 'react';
 import type { ModuleRegistration, NavigationMode, NavigationSectionDef } from '../public/contracts/navigation/contract.d.ts';
 import type { ShowcaseCatalogView } from './showcase/index.ts';
 import type { AssetProjection } from './showcase/projection.ts';
@@ -98,8 +99,11 @@ export interface AppContext {
   health: { state: 'healthy' | 'degraded' | 'down' };
 }
 
+/** 模块页面结果：新代码返回框架节点（react），迁移期旧代码仍可返回 HTML 字符串（html）。 */
 export interface ModulePageResult {
   title: string;
+  /** 新代码可返回框架节点；迁移期保留 html 作为 `/api/page` 片段输出。 */
+  react?: ReactNode;
   html: string;
 }
 

@@ -31,7 +31,7 @@ export interface DialogBehaviorState {
   closeCount: number;
 }
 
-const PROPS: readonly string[] = ['open', 'title', 'size', 'closable', 'dismissible', 'footer', 'id', 'onClose', 'aria-label'];
+const PROPS: readonly string[] = ['open', 'title', 'size', 'closable', 'dismissible', 'footer', 'id', 'onClose', 'onOpenChange', 'focusReturnTo', 'aria-label'];
 const SIZES: readonly DialogSize[] = Object.freeze(['sm', 'md', 'lg']);
 
 let instanceCount = 0;

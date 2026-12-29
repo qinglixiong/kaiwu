@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findWorkspaceRoot, getWorkspaceStatus } from '../../tooling/workspace/manager/workspace.ts';
+import { memoizedAsync, trackPath } from './fs-track.ts';
 import { listProductProfiles, type TemplateResourceSource } from '../tools/create-product.ts';
 import { listStudioDrafts, loadStudioProjects, planFromManifest } from '../studio/core.ts';
 import { showcaseCatalogViews } from './showcase/index.ts';
@@ -99,8 +100,37 @@ function toDiagnostic(item: { code: string; severity: 'error' | 'warning'; messa
   };
 }
 
+/** 工作区视图按文件签名缓存：每次请求都要探测每个成员的 git 根（子进程），不能重复付这笔开销。 */
 async function loadWorkspaceView(rootPath: string, resourcesRoot?: string): Promise<{ workspace: AppWorkspace; studioDrafts: AppStudioDraft[]; pendingStudioDrafts: AppPendingStudioDraft[] }> {
+  return memoizedAsync(`workspace-view:${rootPath}:${resourcesRoot ?? ''}`, () => scanWorkspaceView(rootPath, resourcesRoot));
+}
+
+async function scanWorkspaceView(rootPath: string, resourcesRoot?: string): Promise<{ workspace: AppWorkspace; studioDrafts: AppStudioDraft[]; pendingStudioDrafts: AppPendingStudioDraft[] }> {
+  // 先登记工作区描述与草稿文件的签名，再计算；任何成员/项目上下文/草稿增删改都会使缓存失效。
+  trackPath(rootPath);
+  trackPath(path.join(rootPath, 'kaiwu.workspace.json'));
+  trackPath(path.join(rootPath, '.kaiwu'));
+  trackPath(path.join(rootPath, '.kaiwu', 'workspace.local.json'));
+  const draftsDir = path.join(rootPath, '.kaiwu', 'studio-drafts');
+  trackPath(draftsDir);
+  try {
+    for (const name of fs.readdirSync(draftsDir)) trackPath(path.join(draftsDir, name));
+  } catch { /* 尚无草稿目录 */ }
+
   const status = await getWorkspaceStatus(rootPath);
+  for (const member of status.members) {
+    trackPath(member.absolutePath);
+    trackPath(path.join(member.absolutePath, 'kaiwu.project.json'));
+    trackPath(path.join(member.absolutePath, 'project-context.json'));
+    // git 边界由向上查找 .git 决定；登记成员到根目录每一层 .git 的存在性签名。
+    let cursor = member.absolutePath;
+    for (let depth = 0; depth < 64; depth += 1) {
+      trackPath(path.join(cursor, '.git'));
+      const parent = path.dirname(cursor);
+      if (parent === cursor) break;
+      cursor = parent;
+    }
+  }
   let studioProjects: Awaited<ReturnType<typeof loadStudioProjects>> = [];
   try {
     studioProjects = await loadStudioProjects(rootPath);

@@ -11,6 +11,8 @@ import {
   type NavigationResolution,
 } from '../public/contracts/navigation/src/index.ts';
 import { deriveBottomStatus, type BottomStatusSummary } from '../frontend/layouts/console/src/status.ts';
+import * as React from 'react';
+import { RButton, reactPage } from './react-ui.ts';
 import { workbenchModule } from '../modules/workbench/index.ts';
 import { studioModule } from '../modules/studio/index.ts';
 import { workspaceModule } from '../modules/workspace/index.ts';
@@ -74,12 +76,16 @@ export function defaultRouteId(): string {
 
 export function renderRoute(ctx: AppContext, routeId: string, params?: Readonly<Record<string, string>>): ModulePageResult {
   if (!canAccessRoute(appRegistry(), routeId, appFilterContext(ctx))) {
-    return { title: '页面不可用', html: '<div class="kw-empty"><p>当前上下文无法访问该页面，或页面不存在。</p><a class="kw-btn is-secondary is-md" href="#/workbench.home">返回工作台</a></div>' };
+    return reactPage('页面不可用', React.createElement('div', { className: 'kw-empty' },
+      React.createElement('p', null, '当前上下文无法访问该页面，或页面不存在。'),
+      React.createElement(RButton, { href: '#/workbench.home', variant: 'plain' }, '返回工作台')));
   }
   const mod = moduleForRoute(routeId);
   const renderer = mod?.pages[routeId];
   if (!mod || !renderer) {
-    return { title: '页面不存在', html: '<div class="kw-empty"><p>没有找到这个页面。</p><a class="kw-btn is-secondary is-md" href="#/workbench.home">返回工作台</a></div>' };
+    return reactPage('页面不存在', React.createElement('div', { className: 'kw-empty' },
+      React.createElement('p', null, '没有找到这个页面。'),
+      React.createElement(RButton, { href: '#/workbench.home', variant: 'plain' }, '返回工作台')));
   }
   return renderer(ctx, params);
 }
@@ -89,7 +95,7 @@ export function renderOverlay(ctx: AppContext, kind: string, resourceId: string)
     const result = mod.overlay?.(ctx, kind, resourceId);
     if (result) return result;
   }
-  return { title: '详情', html: `<p class="kw-muted">没有找到资源 <code>${resourceId}</code> 的 ${kind} 内容。</p>` };
+  return reactPage('详情', React.createElement('p', { className: 'kw-muted' }, '没有找到资源 ', React.createElement('code', null, resourceId), ` 的 ${kind} 内容。`));
 }
 
 export function bottomStatus(ctx: AppContext): BottomStatusSummary {

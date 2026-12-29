@@ -1,6 +1,6 @@
 # console
 
-> 消费侧桶 `frontend` · 种类 `layouts` · 版本 `0.8.0` · 来源 `platform/frontend/layouts/console`
+> 消费侧桶 `frontend` · 种类 `layouts` · 版本 `0.10.0` · 来源 `platform/frontend/layouts/console`
 
 ## 职责
 
@@ -23,7 +23,8 @@ Kaiwu 唯一统一应用的全局五区 Shell 物理布局（`rail`/`topbar`/`ta
 - Right Overlay Host（SHELL-06）：`openOverlay / pushOverlay / topOverlay / closeOverlay / clearOverlays / overlayWidthFor / OVERLAY_POLICIES`
 - Bottom 状态聚合（SHELL-05）：`deriveBottomStatus / maxLevel`
 - 外观与预览：`appearance/shell.css`、`appearance/appearance.json`、`appearance/capabilities.json`（槽位布局声明 `kaiwu.shell-slots/1`）、`appearance/navigation.json`（导航承载声明 `kaiwu.navigation-layout/1`）、`stories/console-shell.json`（`kaiwu.asset-preview/1`，每个故事通过 `props.slots` 声明覆盖的语义槽位）
-- HTML 装配器（0.5.0）：`renderConsoleShell(model, icon)`、`renderConsoleNav`、`renderConsoleNavSections`、`renderConsoleNavButton`、`renderConsoleTabs`、`renderConsoleStatuses`、`renderConsoleTopActions`、`renderConsoleToolbar`、`renderConsoleViewToggle`、`consoleShellRuntimeScript()`；输出驾驶舱完整结构：左栏通高（`kw-rail-space + aside#rail`）与右内容列（`kw-main-col` 内依次 `kw-topbar-band`、`kw-tabs`、`kw-center`、`kw-bottom-wrap`），以及移动抽屉、右浮层、账号/项目切换菜单、顶栏动作带（`#top-more` 溢出）、悬浮工具条、视图切换、保存胶囊。导航叶项默认输出 `<a href="#/route">`（planned/disabled 为 `aria-disabled` span），分组为 button + `.kw-nav-group/.kw-nav-children/.kw-nav-chevron`。壳交互运行时由 `renderConsoleShell` 自动内联，页面只通过 `kw:tabs-close`/`kw:tabs-close-all`/`kw:overlay-close` 事件协作
+- React 19 官方薄绑定（0.10.0）：`createConsoleShellBinding(ReactApi)` 返回 `ConsoleShell` 与导航/标签/状态/动作/工具条/视图切换组件；注入 `createElement`/`Fragment`，不 import React、不打包框架。组件直接从 `ConsoleShellModel` 生成 React 元素，保持与 legacy 字符串装配器相同的 DOM 契约（id / class / data-* / aria-*），并用独立消费者验证 SSR 与 hydration；`tests/react-binding.test.ts` 在真实浏览器归一化对比两种输出结构一致。
+- HTML 装配器（0.5.0，迁移期兼容）：`renderConsoleShell(model, icon)`、`renderConsoleNav`、`renderConsoleNavSections`、`renderConsoleNavButton`、`renderConsoleTabs`、`renderConsoleStatuses`、`renderConsoleTopActions`、`renderConsoleToolbar`、`renderConsoleViewToggle`、`consoleShellRuntimeScript()`；输出驾驶舱完整结构：左栏通高（`kw-rail-space + aside#rail`）与右内容列（`kw-main-col` 内依次 `kw-topbar-band`、`kw-tabs`、`kw-center`、`kw-bottom-wrap`），以及移动抽屉、右浮层、账号/项目切换菜单、顶栏动作带（`#top-more` 溢出）、悬浮工具条、视图切换、保存胶囊。导航叶项默认输出 `<a href="#/route">`（planned/disabled 为 `aria-disabled` span），分组为 button + `.kw-nav-group/.kw-nav-children/.kw-nav-chevron`。壳交互运行时由 `renderConsoleShell` 自动内联，页面只通过 `kw:tabs-close`/`kw:tabs-close-all`/`kw:overlay-close` 事件协作
 - 预览故事：`stories/console-shell.json` 由统一应用资产中心通过 `/assets/preview/console?story=&theme=` 实时渲染；静态 HTML 仅在测试需要时按需生成，不入库、不作为入口。
 
 ## 装配契约（优先调用 renderConsoleShell；不要自己拼壳，也不按资产维护静态示例页）
@@ -31,7 +32,7 @@ Kaiwu 唯一统一应用的全局五区 Shell 物理布局（`rail`/`topbar`/`ta
 1. **加载顺序**：`cockpit-tokens/{tokens,base,texture,shell-geometry.generated}.css` → `cockpit-theme/theme.css` → `base-primitives/{surface,button,row}.css` → `svg-icons/icon.css`（图标唯一规格层）→ 本包 `shell.css`。少任何一层都会缺变量。
 2. **行容器**：所有横排都挂 `.kw-row`（行高 / 内边距 / 间距的唯一来源），语义类 `.kw-topbar` / `.kw-tabbar` / `.kw-rail-head` / `.kw-account-bar` 只覆盖差异。**不写 height/padding/gap**。
 3. **面板**：`.kw-panel` = 面板底 + 发丝边 + 12 圆角 + 阴影一档；`.kw-card` = 抬升档。不要再写 box-shadow 或 border。
-4. **按钮**：`.kw-btn` + 变体 `is-primary` / `is-secondary` / `is-ghost` / `is-danger` / `is-link` + 档位 `is-sm` / `is-md` / `is-lg` + `is-icon-only`。按钮内图标尺寸由 `.kw-btn svg` 统一收口，禁止给 svg 单独写宽高。
+4. **按钮（壳私有）**：`.kw-btn` + 变体 `is-primary` / `is-secondary` / `is-ghost` / `is-danger` / `is-link` + 档位 `is-sm` / `is-md` / `is-lg` + `is-icon-only`。按钮内图标尺寸由 `.kw-btn svg` 统一收口，禁止给 svg 单独写宽高。`.kw-btn` 只服务外壳布局的结构件（导航行、关闭键、折叠键、账号/项目触发器、标签关闭键），由本包装配器产出；页面与内容区的动作按钮一律走组件 `button` 的公开入口 `Button()`（`platform/app/ui.ts` 的 `buttonHtml`），不照抄 `.kw-btn`。
 5. **结构骨架**：`.kw-shell > .kw-body > (.kw-rail-space + aside#rail) + .kw-main-col > (.kw-topbar-band(.kw-panel) + .kw-tabs + .kw-center + .kw-bottom-wrap)`，末尾 `.kw-drawer` 与 `#overlay.kw-right`。
    - 左栏通高在最左；顶栏/标签/内容/底栏同属右内容列，不再有通栏顶栏。
    - `.kw-rail-space` 宽度取 `--kw-c-shell-frame-rail-width`；桌面展开必须 `data-collapsed="false"`，移动端 `#rail` 由运行时迁入 `#nav-drawer-panel` 并加 `is-drawer`。

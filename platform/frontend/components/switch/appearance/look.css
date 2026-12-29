@@ -1,0 +1,38 @@
+/* switch · 默认方案 —— 只写外观；开关状态、键盘与表单提交由原生 checkbox(role=switch) 承担 */
+:where(.switch) {
+  --switch-width: 2.25rem;
+  --switch-height: 1.25rem;
+  --switch-thumb: 1rem;
+  --switch-gap: var(--kw-s-space-inline);
+  --switch-track-off: var(--kw-s-color-bg-sunken);
+  --switch-track-on: var(--kw-s-color-brand-fill);
+  --switch-border: var(--kw-s-color-border-l2);
+  --switch-thumb-bg: var(--kw-s-color-surface-raised);
+  --switch-thumb-on: var(--kw-s-color-label-on-brand);
+  --switch-fg: var(--kw-s-color-label-primary);
+  --switch-fg-muted: var(--kw-s-color-label-tertiary);
+  --switch-ring: var(--kw-s-color-border-focus);
+  --switch-font: var(--kw-s-weight-body) var(--kw-s-font-label)/var(--kw-s-leading-body) var(--kw-s-font-family-text);
+  --switch-caption-font: var(--kw-s-weight-body) var(--kw-s-font-caption)/var(--kw-s-leading-caption) var(--kw-s-font-family-text);
+}
+.switch { display: flex; flex-direction: column; gap: var(--kw-s-space-half); min-inline-size: 0; }
+.switch__control { position: relative; display: inline-flex; align-items: center; gap: var(--switch-gap); min-block-size: var(--kw-s-size-control-xs); cursor: pointer; color: var(--switch-fg); font: var(--switch-font); }
+.switch__field { position: absolute; inline-size: 1px; block-size: 1px; margin: 0; opacity: 0; pointer-events: none; }
+.switch__track { position: relative; flex: none; display: inline-flex; align-items: center; inline-size: var(--switch-width); block-size: var(--switch-height); box-sizing: border-box; border: var(--kw-s-border-hairline) solid var(--switch-border); border-radius: var(--kw-s-radius-pill); background: var(--switch-track-off); transition: background-color var(--kw-s-motion-duration-fast) var(--kw-s-motion-ease-out), border-color var(--kw-s-motion-duration-fast) var(--kw-s-motion-ease-out), box-shadow var(--kw-s-motion-duration-fast) var(--kw-s-motion-ease-out); }
+.switch__thumb { inline-size: var(--switch-thumb); block-size: var(--switch-thumb); border-radius: var(--kw-s-radius-pill); background: var(--switch-thumb-bg); box-shadow: var(--kw-s-shadow-1); transform: translateX(2px); transition: transform var(--kw-s-motion-duration-fast) var(--kw-s-motion-ease-out), background-color var(--kw-s-motion-duration-fast) var(--kw-s-motion-ease-out); }
+.switch__field:checked + .switch__track { background: var(--switch-track-on); border-color: var(--switch-track-on); }
+.switch__field:checked + .switch__track .switch__thumb { transform: translateX(calc(var(--switch-width) - var(--switch-thumb) - 4px)); background: var(--switch-thumb-on); }
+.switch__field:focus-visible + .switch__track { outline: none; border-color: var(--switch-ring); box-shadow: 0 0 0 var(--kw-p-border-2) color-mix(in srgb, var(--switch-ring) 28%, transparent); }
+.switch__field:disabled + .switch__track, .switch[data-state="disabled"] .switch__track { opacity: 0.5; cursor: not-allowed; }
+.switch[data-state="disabled"] .switch__label { color: var(--kw-s-color-label-disabled); cursor: not-allowed; }
+.switch[data-invalid="true"] .switch__track, .switch[data-state="invalid"] .switch__track { border-color: var(--kw-s-color-state-danger); }
+.switch__label { display: inline-flex; flex-direction: column; gap: 0; min-inline-size: 0; }
+.switch__state { display: inline-flex; gap: var(--kw-s-space-half); font: var(--switch-caption-font); color: var(--switch-fg-muted); }
+.switch__state [data-switch-when="checked"] { display: none; }
+.switch__field:checked ~ .switch__label [data-switch-when="checked"] { display: inline; }
+.switch__field:checked ~ .switch__label [data-switch-when="unchecked"] { display: none; }
+.switch[data-size="sm"] { --switch-width: 1.875rem; --switch-height: 1rem; --switch-thumb: 0.75rem; }
+.switch[data-size="lg"] { --switch-width: 2.75rem; --switch-height: 1.5rem; --switch-thumb: 1.25rem; }
+.switch__hint, .switch__error { margin: 0; font: var(--switch-caption-font); }
+.switch__hint { color: var(--switch-fg-muted); }
+.switch__error { color: var(--kw-s-color-state-danger); }

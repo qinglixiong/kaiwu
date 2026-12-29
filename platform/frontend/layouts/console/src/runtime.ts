@@ -5,7 +5,7 @@
  *    kw:tabs-close      detail { id }      点击某个标签的关闭键
  *    kw:tabs-close-all                      点击关闭全部标签
  *    kw:overlay-close   detail { reason }   Escape 请求宿主关闭右浮层
- *  由 renderConsoleShell 自动内联，使用方无需重写壳交互。 */
+ *  由统一应用壳文档自动内联，使用方无需重写壳交互。 */
 export function consoleShellRuntimeScript(): string {
   return `(function () {
   const boot = window.__KAIWU_BOOT__ || {};

@@ -1,7 +1,7 @@
 {
   "schema": "kaiwu.asset-preview/1",
   "asset": "toast",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "kind": "component",
   "category": "component",
   "title": "轻提示",

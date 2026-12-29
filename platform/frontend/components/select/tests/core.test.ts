@@ -39,9 +39,13 @@ describe('select 可移植核心（S05）conformance', () => {
     }
   });
 
-  it('核心源文件不 import 任何框架/宿主/运行时', () => {
+  it('核心源文件只依赖平台触发契约的公开入口，不 import 任何框架/宿主/运行时', () => {
     const source = fs.readFileSync(path.join(HERE, '../src/core.ts'), 'utf8');
-    assert.equal(/^\s*import\s/m.test(source), false, 'core.ts 不得含 import 语句');
+    const specs = [...source.matchAll(/from\s+'([^']+)'/g)].map((match) => match[1] ?? '');
+    for (const spec of specs) {
+      assert.equal(spec.startsWith('.'), true, `core.ts 只能使用相对导入（发现 ${spec}）`);
+      assert.match(spec, /primitives\/trigger-contract\/index\.ts$/, `core.ts 只允许消费平台统一触发契约的公开入口（发现 ${spec}）`);
+    }
     assert.equal(/\b(document|window|globalThis|localStorage|sessionStorage)\b/.test(source), false, 'core.ts 不得访问 DOM/全局');
     assert.equal(/\b(react|react-dom|vue)\b/i.test(source), false, 'core.ts 不得包含框架引用');
     assert.equal(/\bprocess\.|node:/i.test(source), false, 'core.ts 不得依赖 Node API');

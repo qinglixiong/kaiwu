@@ -3,8 +3,15 @@ export function esc(value: unknown): string {
   return String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch] ?? ch));
 }
 
-export function badge(text: string, tone: 'ok' | 'warn' | 'danger' | 'neutral' = 'neutral'): string {
-  return `<span class="kw-badge kw-badge--${tone}">${esc(text)}</span>`;
+export type BadgeTone = 'ok' | 'warn' | 'danger' | 'neutral';
+
+/** 徽标结构（01-vnode-v1 形状）：表格单元格等 VNode 场景直接用；字符串场景由 badge() 序列化。 */
+export function badgeNode(text: string, tone: BadgeTone = 'neutral'): { tag: 'span'; props: { class: string }; children: string[] } {
+  return { tag: 'span', props: { class: `kw-badge kw-badge--${tone}` }, children: [text] };
+}
+
+export function badge(text: string, tone: BadgeTone = 'neutral'): string {
+  return `<span class="${badgeNode(text, tone).props.class}">${esc(text)}</span>`;
 }
 
 export function emptyState(message: string, actionHtml = ''): string {

@@ -191,7 +191,7 @@ async function main(): Promise<void> {
       return { before, hover, changed: before !== hover };
     }
     const hoverTargets: Record<string, { before: string; hover: string; changed: boolean }> = {};
-    for (const [label, selector] of Object.entries({ topAction: '[data-top-action="theme"]', account: '.kw-account-trigger', railToggle: '#rail-toggle', primary: '#page .kw-btn.is-primary' })) {
+    for (const [label, selector] of Object.entries({ topAction: '[data-top-action="theme"]', account: '.kw-account-trigger', railToggle: '#rail-toggle', primary: '#page .button[data-variant="solid"]' })) {
       hoverTargets[label] = await hoverDelta(selector);
     }
     check('顶栏动作/账号/折叠键/页面主按钮均有 hover 反馈', Object.values(hoverTargets).every((item) => item.changed), JSON.stringify(hoverTargets));

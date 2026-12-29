@@ -1,7 +1,7 @@
 {
   "schema": "kaiwu.asset-preview/1",
   "asset": "tabs",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "kind": "component",
   "category": "component",
   "title": "页签",

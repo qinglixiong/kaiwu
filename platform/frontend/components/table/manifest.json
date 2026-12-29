@@ -4,15 +4,18 @@
   "bucket": "frontend",
   "kind": "components",
   "side": "frontend",
-  "version": "0.3.1",
+  "version": "0.5.0",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
+    "index.ts 公开入口（跨包只从这里 import Table 与类型，不 import 内部 src/）",
+    "createReactTableBinding(ReactApi) / toReactTableNode(React, node)（React 官方薄绑定，注入宿主 API、零框架静态 import）",
     "Table(props): VNode",
     "renderToHtml(node, options): string (01-html-serialize-v1)",
     "h / cls / fragment / text / iconVNode / escapeHtml",
     "normalizeColumns / applyTableQuery / formatCellValue / rowKeyOf / isRowSelectable / selectionSummary / sortStateOf",
     "toggleSort / sortRows / filterRowsByColumns / filterRowsByGlobal / paginateRows / toggleRowSelection / toggleAllPageSelection",
-    "appearance/look.css + appearance/appearance.json（独立组件皮肤，只消费驾驶舱令牌）"
+    "appearance/look.css + appearance/appearance.json（独立组件皮肤，只消费驾驶舱令牌）",
+    "appearance/look.css 由平台应用样式栈登记为 /assets/table.css（与令牌/主题同栈加载，页面与预览不内联）"
   ],
   "dependencies": [],
   "dependencyClosure": {
@@ -23,7 +26,8 @@
       "src/runtime.ts",
       "src/serialize.ts",
       "src/compute-core.ts",
-      "src/compute-query.ts"
+      "src/compute-query.ts",
+      "src/bindings/react.ts"
     ]
   },
   "thirdPartyDependencies": [],

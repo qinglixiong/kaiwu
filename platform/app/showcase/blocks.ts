@@ -5,9 +5,12 @@
  * 区块只接收 AssetFacts，不读文件、不认声明字段名；新增一个声明字段时，改 facts 的一处映射即可，
  * 页面与区块不需要跟着改。每类资产在 ASSET_VIEWS 里登记启用哪些区块与顺序，不写自己的页面代码。
  */
-import { badge, esc } from '../html.ts';
-import { renderTabs } from '../../frontend/components/tabs/src/tabs.ts';
+import * as React from 'react';
+import { RBadge, ReactTabs, ReactTable } from '../react-ui.ts';
+import { staticColumn } from '../ui.ts';
 import { phrase, stateTone } from './glossary.ts';
+
+const h = React.createElement;
 
 export type AssetKind = 'slot' | 'slot-card' | 'shell' | 'component' | 'theme' | 'contract';
 
@@ -81,12 +84,16 @@ export interface ChainFact { label: string; from: string; to: string; modeLabel:
 
 export interface StatusChip { label: string; note?: string; declared?: boolean }
 
+export type FactInline = string | { code: string };
+/** 事实表格单元格：一段内联文本、等宽代码值、同一行片段拼接（parts）或按行堆叠（lines）。 */
+export type FactCell = FactInline | { parts: FactCell[] } | { lines: FactCell[] };
+
 export interface StateTableFact {
   heading: string;
   /** 首列（行名）的标题，默认"项目"。 */
   labelHeader?: string | undefined;
   columns: string[];
-  rows: Array<{ label: string; cells: string[] }>;
+  rows: Array<{ label: string; cells: FactCell[] }>;
   emptyNote?: string;
   /** 长表收进折叠区，默认只露出人话结论。 */
   details?: boolean | undefined;
@@ -96,7 +103,7 @@ export interface DependencyFact { groups: Array<{ label: string; items: string[]
 
 export interface ProvenanceFact {
   note?: string | undefined;
-  rows: Array<{ label: string; value: string }>;
+  rows: Array<{ label: string; value: FactCell }>;
   source?: string | undefined;
 }
 
@@ -193,279 +200,366 @@ const STATE_BADGE_TONE: Readonly<Record<string, 'ok' | 'warn' | 'danger' | 'neut
   positive: 'ok', caution: 'warn', muted: 'neutral',
 });
 
-function stateBadge(state: string): string {
-  return badge(phrase('state', state), STATE_BADGE_TONE[stateTone(state)] ?? 'neutral');
+function stateBadge(state: string): React.ReactElement {
+  return h(RBadge, { tone: STATE_BADGE_TONE[stateTone(state)] ?? 'neutral' }, phrase('state', state));
 }
 
-function section(heading: string, note: string, body: string): string {
-  const noteHtml = note ? `<span class="kw-muted">${esc(note)}</span>` : '';
-  return `<section class="aw-block"><div class="aw-block-head"><h3 class="kw-section-title">${esc(heading)}</h3>${noteHtml}</div>${body}</section>`;
+function section(heading: string, note: string, body: React.ReactNode): React.ReactElement {
+  return h('section', { className: 'aw-block' },
+    h('div', { className: 'aw-block-head' },
+      h('h3', { className: 'kw-section-title' }, heading),
+      note ? h('span', { className: 'kw-muted' }, note) : null),
+    body);
 }
 
 /* ---------------- 区块：身份 ---------------- */
 
-function identityBlock(facts: AssetFacts): string {
+function identityBlock(facts: AssetFacts): React.ReactElement {
   const { identity } = facts;
-  const mark = identity.markSvg ? `<span class="aw-brand-mark" aria-hidden="true">${identity.markSvg}</span>` : '';
-  const badges = identity.badges.map((item) => item.tone === 'brand'
-    ? `<span class="aw-brand-pill">${esc(item.label)}</span>`
-    : badge(item.label, item.tone === 'muted' ? 'neutral' : 'neutral')).join('');
-  const eyebrow = identity.eyebrow ? `<span class="aw-eyebrow">${esc(identity.eyebrow)}</span>` : '';
-  return `<section class="aw-block aw-block--identity">
-    <div class="aw-brand-hero">
-      ${mark}
-      <div class="aw-brand-id">
-        ${eyebrow}
-        <h2 class="aw-hero-title" id="showcase-title">${identity.href ? `<a class="aw-title-link" href="${esc(identity.href)}">${esc(identity.title)}</a>` : esc(identity.title)}</h2>
-        ${identity.oneLine ? `<p class="kw-muted">${esc(identity.oneLine)}</p>` : ''}
-      </div>
-      ${badges}
-      ${identity.identifier && identity.href ? `<code class="aw-card-ident">${esc(identity.identifier)}</code>` : ''}
-    </div>
-  </section>`;
+  const mark = identity.markSvg
+    ? h('span', { className: 'aw-brand-mark', 'aria-hidden': 'true', dangerouslySetInnerHTML: { __html: identity.markSvg } })
+    : null;
+  const badges = identity.badges.map((item, index) => item.tone === 'brand'
+    ? h('span', { key: index, className: 'aw-brand-pill' }, item.label)
+    : h(RBadge, { key: index, tone: 'neutral' }, item.label));
+  const eyebrow = identity.eyebrow ? h('span', { className: 'aw-eyebrow' }, identity.eyebrow) : null;
+  return h('section', { className: 'aw-block aw-block--identity' },
+    h('div', { className: 'aw-brand-hero' },
+      mark,
+      h('div', { className: 'aw-brand-id' },
+        eyebrow,
+        h('h2', { className: 'aw-hero-title', id: 'showcase-title' },
+          identity.href ? h('a', { className: 'aw-title-link', href: identity.href }, identity.title) : identity.title),
+        identity.oneLine ? h('p', { className: 'kw-muted' }, identity.oneLine) : null),
+      badges,
+      identity.identifier && identity.href ? h('code', { className: 'aw-card-ident' }, identity.identifier) : null));
 }
 
 /* ---------------- 区块：存在性分布 ---------------- */
 
-function distributionBlock(facts: AssetFacts): string {
-  if (!('distribution' in facts)) return '';
+function distributionBlock(facts: AssetFacts): React.ReactNode {
+  if (!('distribution' in facts)) return null;
   const distribution = facts.distribution;
-  if (distribution.total === 0) return '';
-  const bars = distribution.slices.filter((slice) => slice.count > 0).map((slice) => {
+  if (distribution.total === 0) return null;
+  const segments = distribution.slices.filter((slice) => slice.count > 0).map((slice) => {
     const width = Math.round((slice.count / distribution.total) * 100);
     const tip = `${slice.label}：${slice.carriers.join('、') || '—'}${slice.carrierIds.length > 0 ? `（${slice.carrierIds.join('、')}）` : ''}`;
-    return `<span class="aw-dist-seg is-${esc(slice.state)}" style="flex:${width}" title="${esc(tip)}"><span class="aw-sr">${esc(tip)}</span></span>`;
-  }).join('');
-  const legend = distribution.slices.map((slice) => `<span class="aw-dist-key"><i class="aw-dist-dot is-${esc(slice.state)}" aria-hidden="true"></i>${esc(slice.label)} ${slice.count}</span>`).join('');
-  const body = `<p class="aw-dist-sentence">${esc(distribution.sentence)}</p>
-    <div class="aw-dist-bar" role="img" aria-label="${esc(distribution.sentence)}">${bars}</div>
-    <div class="aw-dist-legend">${legend}</div>`;
-  return facts.kind === 'slot-card' ? `<section class="aw-block">${body}</section>` : section('在各套外壳里的分布', '', body);
+    return h('span', { key: slice.state, className: `aw-dist-seg is-${slice.state}`, style: { flex: width }, title: tip },
+      h('span', { className: 'aw-sr' }, tip));
+  });
+  const legend = distribution.slices.map((slice) => h('span', { key: slice.state, className: 'aw-dist-key' },
+    h('i', { className: `aw-dist-dot is-${slice.state}`, 'aria-hidden': 'true' }),
+    `${slice.label} ${slice.count}`));
+  const body = h(React.Fragment, null,
+    h('p', { className: 'aw-dist-sentence' }, distribution.sentence),
+    h('div', { className: 'aw-dist-bar', role: 'img', 'aria-label': distribution.sentence }, segments),
+    h('div', { className: 'aw-dist-legend' }, legend));
+  return facts.kind === 'slot-card'
+    ? h('section', { className: 'aw-block' }, body)
+    : section('在各套外壳里的分布', '', body);
 }
 
 /* ---------------- 区块：位置证据（区域骨架 + 并排对比） ---------------- */
 
-function sketch(placement: PlacementFact, step: PlacementStep): string {
+function sketch(placement: PlacementFact, step: PlacementStep): React.ReactElement {
   const regions = step.regions.filter((region) => region.present);
   const columns = regions.filter((region) => region.layer === 'inline' && region.axis === 'column');
   const rows = regions.filter((region) => region.layer === 'inline' && region.axis !== 'column');
   const floating = regions.filter((region) => region.layer === 'floating');
-  const chips = (region: SketchRegion): string => (region.occupants.length === 0
-    ? ''
-    : `<span class="aw-sketch-slots">${region.occupants.map((occupant) => `<span class="aw-sketch-chip${occupant.focus ? ' is-focus' : ''}">${esc(occupant.label)}</span>`).join('')}</span>`);
-  const box = (region: SketchRegion): string => {
+  const chips = (region: SketchRegion): React.ReactNode => region.occupants.length === 0
+    ? null
+    : h('span', { className: 'aw-sketch-slots' }, region.occupants.map((occupant, index) => h('span', {
+        key: index, className: `aw-sketch-chip${occupant.focus ? ' is-focus' : ''}`,
+      }, occupant.label)));
+  const box = (region: SketchRegion): React.ReactElement => {
     const hit = region.id === step.regionId;
-    return `<span class="aw-sketch-region is-${esc(region.role)}${hit ? ' is-hit' : ''}" data-region="${esc(region.id)}"><span class="aw-sketch-name">${esc(region.label)}</span>${chips(region)}</span>`;
+    return h('span', {
+      key: region.id, className: `aw-sketch-region is-${region.role}${hit ? ' is-hit' : ''}`, 'data-region': region.id,
+    }, h('span', { className: 'aw-sketch-name' }, region.label), chips(region));
   };
-  const floatBox = (region: SketchRegion): string => {
+  const floatBox = (region: SketchRegion): React.ReactElement => {
     const hit = region.id === step.regionId;
-    return `<span class="aw-sketch-float is-${esc(region.role)} is-${esc(region.edge)}${hit ? ' is-hit' : ''}" data-region="${esc(region.id)}"><span class="aw-sketch-name">${esc(region.label)}</span>${chips(region)}</span>`;
+    return h('span', {
+      key: region.id, className: `aw-sketch-float is-${region.role} is-${region.edge}${hit ? ' is-hit' : ''}`, 'data-region': region.id,
+    }, h('span', { className: 'aw-sketch-name' }, region.label), chips(region));
   };
-  return `<figure class="aw-sketch" data-sketch="${esc(placement.carrierId)}">
-    <div class="aw-sketches${columns.length > 0 ? ' has-column' : ''}">
-      ${columns.length > 0 ? `<div class="aw-sketch-column">${columns.map(box).join('')}</div>` : ''}
-      <div class="aw-sketch-flow">${rows.map(box).join('')}</div>
-      ${floating.map(floatBox).join('')}
-    </div>
-    <figcaption class="aw-sketch-cap">${esc(step.caption ?? step.breakpointLabel)}</figcaption>
-  </figure>`;
+  return h('figure', { className: 'aw-sketch', 'data-sketch': placement.carrierId },
+    h('div', { className: `aw-sketches${columns.length > 0 ? ' has-column' : ''}` },
+      columns.length > 0 ? h('div', { className: 'aw-sketch-column' }, columns.map(box)) : null,
+      h('div', { className: 'aw-sketch-flow' }, rows.map(box)),
+      floating.map(floatBox)),
+    h('figcaption', { className: 'aw-sketch-cap' }, step.caption ?? step.breakpointLabel));
 }
 
-function placementsBlock(facts: AssetFacts): string {
+function placementsBlock(facts: AssetFacts): React.ReactNode {
   const placements = 'placements' in facts ? facts.placements : [];
-  if (placements.length === 0) return '';
-  const columns = placements.map((placement) => {
-    const sketches = placement.steps.map((step) => sketch(placement, step)).join('');
-    const note = placement.note ? `<p class="kw-muted">${esc(placement.note)}</p>` : '';
-    return `<article class="aw-compare-col">
-      <header class="aw-compare-head"><strong>${esc(placement.carrierTitle)}</strong>${stateBadge(placement.state)}</header>
-      ${sketches || '<p class="kw-muted">这套外壳没有声明落点。</p>'}
-      ${note}
-    </article>`;
-  }).join('');
-  return section(facts.kind === 'shell' ? '区域与槽位落点' : '在界面中的位置', '按各套外壳的现行声明自动生成', `<div class="aw-compare">${columns}</div>`);
+  if (placements.length === 0) return null;
+  const columns = placements.map((placement) => h('article', { key: placement.carrierId, className: 'aw-compare-col' },
+    h('header', { className: 'aw-compare-head' },
+      h('strong', null, placement.carrierTitle), stateBadge(placement.state)),
+    placement.steps.length > 0
+      ? placement.steps.map((step, index) => h(React.Fragment, { key: index }, sketch(placement, step)))
+      : h('p', { className: 'kw-muted' }, '这套外壳没有声明落点。'),
+    placement.note ? h('p', { className: 'kw-muted' }, placement.note) : null));
+  return section(facts.kind === 'shell' ? '区域与槽位落点' : '在界面中的位置', '按各套外壳的现行声明自动生成', h('div', { className: 'aw-compare' }, columns));
 }
 
 /* ---------------- 区块：降级链 ---------------- */
 
-function chainsBlock(facts: AssetFacts): string {
+function chainsBlock(facts: AssetFacts): React.ReactNode {
   const chains = 'chains' in facts ? facts.chains : [];
-  if (chains.length === 0) return '';
-  const items = chains.map((chain) => `<li class="aw-chain">
-    <span class="aw-chain-node">${esc(chain.from)}</span>
-    <span class="aw-chain-arrow" aria-hidden="true">→</span>
-    <span class="aw-chain-node is-target">${esc(chain.to)}</span>
-    <span class="aw-chain-mode">${esc(chain.modeLabel)}</span>
-    <span class="kw-muted">${esc(chain.humanLine)}</span>
-  </li>`).join('');
-  return section('没有它的时候落到哪里', '', `<ul class="aw-chain-list">${items}</ul>`);
+  if (chains.length === 0) return null;
+  const items = chains.map((chain, index) => h('li', { key: index, className: 'aw-chain' },
+    h('span', { className: 'aw-chain-node' }, chain.from),
+    h('span', { className: 'aw-chain-arrow', 'aria-hidden': 'true' }, '→'),
+    h('span', { className: 'aw-chain-node is-target' }, chain.to),
+    h('span', { className: 'aw-chain-mode' }, chain.modeLabel),
+    h('span', { className: 'kw-muted' }, chain.humanLine)));
+  return section('没有它的时候落到哪里', '', h('ul', { className: 'aw-chain-list' }, items));
 }
 
 /* ---------------- 区块：使用方 ---------------- */
 
-function usageBlock(facts: AssetFacts): string {
-  if (!('usage' in facts)) return '';
+function usageBlock(facts: AssetFacts): React.ReactNode {
+  if (!('usage' in facts)) return null;
   const usage = facts.usage;
-  const items = usage.items.map((item) => `<li><strong>${esc(item.label)}</strong>${item.note ? `<span class="kw-muted"> ${esc(item.note)}</span>` : ''}</li>`).join('');
-  const empty = usage.items.length === 0 ? `<p class="kw-muted">${esc(usage.emptyNote ?? '当前没有声明使用方。')}</p>` : '';
-  return section(usage.heading, '', `<ul class="aw-usage">${items}</ul>${empty}`);
+  const items = usage.items.map((item, index) => h('li', { key: index },
+    h('strong', null, item.label),
+    item.note ? h('span', { className: 'kw-muted' }, ' ', item.note) : null));
+  const empty = usage.items.length === 0
+    ? h('p', { className: 'kw-muted' }, usage.emptyNote ?? '当前没有声明使用方。')
+    : null;
+  return section(usage.heading, '', h(React.Fragment, null, h('ul', { className: 'aw-usage' }, items), empty));
 }
 
 /* ---------------- 区块：状态 ---------------- */
 
-function chipsBlock(facts: AssetFacts): string {
-  if (!('chips' in facts)) return '';
+function chipsBlock(facts: AssetFacts): React.ReactNode {
+  if (!('chips' in facts)) return null;
   const chips = facts.chips;
   const items = chips.items.length === 0
-    ? `<span class="kw-muted">${esc(chips.emptyNote ?? '未声明')}</span>`
-    : chips.items.map((chip) => badge(chip.declared === false ? `${chip.label} · 不适用` : chip.label)).join(' ');
-  return section(chips.heading, '', `<p class="aw-chips">${items}</p>`);
+    ? h('span', { className: 'kw-muted' }, chips.emptyNote ?? '未声明')
+    : chips.items.flatMap((chip, index) => {
+        const node = h(RBadge, { key: `chip-${index}`, tone: 'neutral' }, chip.declared === false ? `${chip.label} · 不适用` : chip.label);
+        return index === 0 ? [node] : [' ', node];
+      });
+  return section(chips.heading, '', h('p', { className: 'aw-chips' }, items));
 }
 
 /* ---------------- 区块：验证证据 ---------------- */
 
-function previewBlock(facts: AssetFacts): string {
-  if (!('preview' in facts) || facts.preview === undefined) return '';
+function previewBlock(facts: AssetFacts): React.ReactNode {
+  if (!('preview' in facts) || facts.preview === undefined) return null;
   const preview = facts.preview;
-  const intro = preview.intro ? `<p class="kw-muted">${esc(preview.intro)}</p>` : '';
-  const links = preview.stories.map((story) => `<li>
-    <a class="aw-preview-link" href="${esc(story.href)}">
-      <strong>${esc(story.title)}</strong>
-      <span class="kw-muted">${story.ends.map((end) => esc(phrase('breakpoint', end))).join(' · ')}</span>
-      ${story.description ? `<span class="aw-preview-desc">${esc(story.description)}</span>` : ''}
-      <span class="aw-preview-go">打开样例 →</span>
-    </a>
-  </li>`).join('');
-  const contrast = preview.contrast ? `<p class="aw-group-note">${esc(preview.contrast)}</p>` : '';
-  return section(preview.heading, '', `${intro}<ul class="aw-previews">${links}</ul>${contrast}`);
+  const intro = preview.intro ? h('p', { className: 'kw-muted' }, preview.intro) : null;
+  const links = preview.stories.map((story) => h('li', { key: story.href },
+    h('a', { className: 'aw-preview-link', href: story.href },
+      h('strong', null, story.title),
+      h('span', { className: 'kw-muted' }, story.ends.map((end) => phrase('breakpoint', end)).join(' · ')),
+      story.description ? h('span', { className: 'aw-preview-desc' }, story.description) : null,
+      h('span', { className: 'aw-preview-go' }, '打开样例 →'))));
+  const contrast = preview.contrast ? h('p', { className: 'aw-group-note' }, preview.contrast) : null;
+  return section(preview.heading, '', h(React.Fragment, null,
+    intro,
+    h('ul', { className: 'aw-previews' }, links),
+    contrast));
 }
 
-function tableBlock(facts: AssetFacts): string {
-  if (!('table' in facts)) return '';
+/** 事实单元格 → React 节点：文本直接作为子节点，代码值走 code，parts 同行拼接，lines 逐行堆叠。 */
+function factCellNode(cell: FactCell, key?: number): React.ReactNode {
+  if (typeof cell === 'string') return cell;
+  if ('code' in cell) return h('code', { key }, cell.code);
+  if ('parts' in cell) return h(React.Fragment, { key }, cell.parts.map((part, index) => factCellNode(part, index)));
+  const children: React.ReactNode[] = [];
+  cell.lines.forEach((line, index) => {
+    if (index > 0) children.push(h('br', { key: `br-${index}` }));
+    children.push(factCellNode(line, index));
+  });
+  return h(React.Fragment, { key }, children);
+}
+
+function tableBlock(facts: AssetFacts): React.ReactNode {
+  if (!('table' in facts)) return null;
   const table = facts.table;
-  const head = [`<th>${esc(table.labelHeader ?? '项目')}</th>`, ...table.columns.map((column) => `<th>${esc(column)}</th>`)].join('');
-  const rows = table.rows.map((row) => `<tr><td><strong>${esc(row.label)}</strong></td>${row.cells.map((cell) => `<td>${cell}</td>`).join('')}</tr>`).join('');
-  const body = rows || `<tr><td colspan="${table.columns.length + 1}" class="kw-muted">${esc(table.emptyNote ?? '未声明')}</td></tr>`;
-  const markup = `<div class="aw-table-wrap"><table class="kw-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
-  if (table.details) return `<section class="aw-block"><details class="aw-tech-details"><summary>${esc(table.heading)}</summary>${markup}</details></section>`;
+  const markup = h(ReactTable, {
+    columns: [
+      staticColumn('label', table.labelHeader ?? '项目'),
+      ...table.columns.map((column, index) => staticColumn(`c${index}`, column)),
+    ],
+    rows: table.rows.map((row, rowIndex) => {
+      const record: Record<string, unknown> = { id: `row-${rowIndex}`, label: row.label };
+      row.cells.forEach((cell, cellIndex) => { record[`c${cellIndex}`] = cell; });
+      return record;
+    }),
+    rowKey: 'id',
+    emptyText: table.emptyNote ?? '未声明',
+    'aria-label': table.heading,
+    renderCell: (row: Record<string, unknown>, col: { field: string }) => col.field === 'label'
+      ? h('strong', null, String(row['label']))
+      : factCellNode(row[col.field] as FactCell),
+  });
+  if (table.details) {
+    return h('section', { className: 'aw-block' },
+      h('details', { className: 'aw-tech-details' },
+        h('summary', null, table.heading),
+        markup));
+  }
   return section(table.heading, '', markup);
 }
 
 /* ---------------- 区块：依赖 ---------------- */
 
-function dependenciesBlock(facts: AssetFacts): string {
-  if (!('dependencies' in facts)) return '';
+function dependenciesBlock(facts: AssetFacts): React.ReactNode {
+  if (!('dependencies' in facts)) return null;
   const dependencies = facts.dependencies;
-  if (dependencies.groups.length === 0) return '';
-  const groups = dependencies.groups.map((group) => `<div class="aw-dep-group"><h4 class="kw-section-title">${esc(group.label)}</h4>
-    <p class="aw-dep-items">${group.items.length > 0 ? group.items.map((item) => `<code>${esc(item)}</code>`).join(' ') : '<span class="kw-muted">未声明</span>'}</p></div>`).join('');
+  if (dependencies.groups.length === 0) return null;
+  const groups = dependencies.groups.map((group, index) => h('div', { key: index, className: 'aw-dep-group' },
+    h('h4', { className: 'kw-section-title' }, group.label),
+    h('p', { className: 'aw-dep-items' }, group.items.length > 0
+      ? group.items.map((item, itemIndex) => h('code', { key: itemIndex }, item))
+      : h('span', { className: 'kw-muted' }, '未声明'))));
   const heading = dependencies.heading ?? '依赖';
-  if (dependencies.details) return `<section class="aw-block"><details class="aw-tech-details"><summary>${esc(heading)}（专业查看）</summary>${groups}</details></section>`;
+  if (dependencies.details) {
+    return h('section', { className: 'aw-block' },
+      h('details', { className: 'aw-tech-details' },
+        h('summary', null, `${heading}（专业查看）`),
+        groups));
+  }
   return section(heading, '', groups);
 }
 
 /* ---------------- 区块：外观标本（主题、字体、色阶等） ---------------- */
 
-function specimen(token: SpecimenToken): string {
+function specimen(token: SpecimenToken): React.ReactElement {
   const variable = `var(${token.name})`;
   switch (token.group) {
     case 'color':
-      return `<span class="aw-token-color" style="background:${token.light && token.dark ? `linear-gradient(90deg, ${esc(token.light)} 50%, ${esc(token.dark)} 50%)` : variable}" aria-hidden="true"></span>`;
+      return h('span', {
+        className: 'aw-token-color',
+        style: { background: token.light && token.dark ? `linear-gradient(90deg, ${token.light} 50%, ${token.dark} 50%)` : variable },
+        'aria-hidden': 'true',
+      });
     case 'font-family':
-      return `<span class="aw-token-specimen aw-token-font-family" style="font-family:${variable}">开物 Aa</span>`;
+      return h('span', { className: 'aw-token-specimen aw-token-font-family', style: { fontFamily: variable } }, '开物 Aa');
     case 'font':
-      return `<span class="aw-token-specimen" style="font-size:${variable};line-height:1">Aa</span>`;
+      return h('span', { className: 'aw-token-specimen', style: { fontSize: variable, lineHeight: 1 } }, 'Aa');
     case 'leading':
-      return `<span class="aw-token-specimen aw-token-leading" style="line-height:${variable}">文字行高<br>样例对照</span>`;
+      return h('span', { className: 'aw-token-specimen aw-token-leading', style: { lineHeight: variable } }, '文字行高', h('br'), '样例对照');
     case 'weight':
-      return `<span class="aw-token-specimen" style="font-weight:${variable}">文字粗细</span>`;
+      return h('span', { className: 'aw-token-specimen', style: { fontWeight: variable } }, '文字粗细');
     case 'space':
-      return `<span class="aw-token-track"><span class="aw-token-bar" style="width:${variable}" aria-hidden="true"></span></span>`;
+      return h('span', { className: 'aw-token-track' }, h('span', { className: 'aw-token-bar', style: { width: variable }, 'aria-hidden': 'true' }));
     case 'size':
-      return `<span class="aw-token-track"><span class="aw-token-box" style="height:${variable}" aria-hidden="true"></span></span>`;
+      return h('span', { className: 'aw-token-track' }, h('span', { className: 'aw-token-box', style: { height: variable }, 'aria-hidden': 'true' }));
     case 'radius':
-      return `<span class="aw-token-specimen aw-token-radius" style="border-radius:${variable}" aria-hidden="true"></span>`;
+      return h('span', { className: 'aw-token-specimen aw-token-radius', style: { borderRadius: variable }, 'aria-hidden': 'true' });
     case 'border':
-      return `<span class="aw-token-track"><span class="aw-token-border" style="border-top-width:${variable}" aria-hidden="true"></span></span>`;
+      return h('span', { className: 'aw-token-track' }, h('span', { className: 'aw-token-border', style: { borderTopWidth: variable }, 'aria-hidden': 'true' }));
     case 'shadow':
-      return `<span class="aw-token-track is-tall"><span class="aw-token-shadow" style="box-shadow:${variable}" aria-hidden="true"></span></span>`;
+      return h('span', { className: 'aw-token-track is-tall' }, h('span', { className: 'aw-token-shadow', style: { boxShadow: variable }, 'aria-hidden': 'true' }));
     case 'motion':
       return token.name.includes('ease')
-        ? `<span class="aw-token-track is-tall"><span class="aw-token-dot" style="animation-timing-function:${variable}" aria-hidden="true"></span></span>`
-        : `<span class="aw-token-track is-tall"><span class="aw-token-dot" style="animation-duration:${variable}" aria-hidden="true"></span></span>`;
+        ? h('span', { className: 'aw-token-track is-tall' }, h('span', { className: 'aw-token-dot', style: { animationTimingFunction: variable }, 'aria-hidden': 'true' }))
+        : h('span', { className: 'aw-token-track is-tall' }, h('span', { className: 'aw-token-dot', style: { animationDuration: variable }, 'aria-hidden': 'true' }));
     case 'icon':
       return token.name.includes('stroke')
-        ? `<span class="aw-token-specimen">线宽 ${esc(token.light ?? '—')}</span>`
-        : `<span class="aw-token-track"><span class="aw-token-icon" style="width:${variable};height:${variable}" aria-hidden="true"></span></span>`;
+        ? h('span', { className: 'aw-token-specimen' }, `线宽 ${token.light ?? '—'}`)
+        : h('span', { className: 'aw-token-track' }, h('span', { className: 'aw-token-icon', style: { width: variable, height: variable }, 'aria-hidden': 'true' }));
     case 'effect':
-      return `<span class="aw-token-track is-tall"><span class="aw-token-effect" style="filter:blur(${variable})" aria-hidden="true"></span></span>`;
+      return h('span', { className: 'aw-token-track is-tall' }, h('span', { className: 'aw-token-effect', style: { filter: `blur(${variable})` }, 'aria-hidden': 'true' }));
     case 'underline':
-      return `<span class="aw-token-specimen aw-token-underline" style="text-underline-offset:${variable}">下划线文字</span>`;
+      return h('span', { className: 'aw-token-specimen aw-token-underline', style: { textUnderlineOffset: variable } }, '下划线文字');
     default:
-      return `<span class="aw-token-specimen">${esc(token.light ?? '—')}</span>`;
+      return h('span', { className: 'aw-token-specimen' }, token.light ?? '—');
   }
 }
 
-function tokenCard(token: SpecimenToken): string {
+function tokenCard(token: SpecimenToken): React.ReactElement {
   const tip = `${token.name} · 浅色 ${token.light ?? '—'} · 深色 ${token.dark ?? '—'}`;
-  return `<article class="aw-token-card">
-    <div class="aw-token-stage">${specimen(token)}</div>
-    <div class="aw-token-meta"><strong>${esc(token.label)}</strong></div>
-    <button type="button" class="aw-info-btn aw-tip" aria-label="查看${esc(token.label)}的技术参数" data-tip="${esc(tip)}">i</button>
-  </article>`;
+  return h('article', { className: 'aw-token-card' },
+    h('div', { className: 'aw-token-stage' }, specimen(token)),
+    h('div', { className: 'aw-token-meta' }, h('strong', null, token.label)),
+    h('button', {
+      type: 'button', className: 'aw-info-btn aw-tip', 'aria-label': `查看${token.label}的技术参数`, 'data-tip': tip,
+    }, 'i'));
 }
 
-function tabRow(kind: string, items: ReadonlyArray<{ id: string; label: string; count?: number }>, ariaLabel: string, secondary = false): string {
-  return renderTabs({ key: kind, items, value: items[0]?.id ?? '', ariaLabel, level: secondary ? 'secondary' : 'primary' });
+function tabRow(kind: string, items: ReadonlyArray<{ id: string; label: string; count?: number }>, ariaLabel: string, secondary = false): React.ReactElement {
+  return h(ReactTabs, { tabsKey: kind, items, value: items[0]?.id ?? '', ariaLabel, level: secondary ? 'secondary' : 'primary' });
 }
 
-function specimensBlock(facts: AssetFacts): string {
-  if (!('specimens' in facts)) return '';
+function specimensBlock(facts: AssetFacts): React.ReactNode {
+  if (!('specimens' in facts)) return null;
   const specimens = facts.specimens;
   const prompt = specimens.prompt
-    ? `<div class="aw-theme-prompt"><span class="kw-muted">对 AI 说</span><button type="button" class="aw-prompt-chip" data-copy-prompt="${esc(specimens.prompt)}" title="点击复制">${esc(specimens.prompt)}</button></div>`
-    : '';
+    ? h('div', { className: 'aw-theme-prompt' },
+      h('span', { className: 'kw-muted' }, '对 AI 说'),
+      h('button', { type: 'button', className: 'aw-prompt-chip', 'data-copy-prompt': specimens.prompt, title: '点击复制' }, specimens.prompt))
+    : null;
   if (!specimens.tabs) {
-    const groups = specimens.groups.map((group) => `<div class="aw-specimen-group"><h4 class="kw-section-title">${esc(group.label)} <span class="kw-muted">${group.tokens.length}</span></h4>
-      ${group.note ? `<p class="kw-muted aw-group-note">${esc(group.note)}</p>` : ''}
-      <div class="aw-token-grid">${group.tokens.map((token) => tokenCard(token)).join('')}</div></div>`).join('');
-    return section('外观标本', '', `${prompt}${groups || '<p class="kw-muted">该资产暂无可解析的外观声明。</p>'}`);
+    const groups = specimens.groups.map((group) => h('div', { key: group.id, className: 'aw-specimen-group' },
+      h('h4', { className: 'kw-section-title' }, group.label, ' ', h('span', { className: 'kw-muted' }, group.tokens.length)),
+      group.note ? h('p', { className: 'kw-muted aw-group-note' }, group.note) : null,
+      h('div', { className: 'aw-token-grid' }, group.tokens.map((token, index) => h(React.Fragment, { key: index }, tokenCard(token))))));
+    return section('外观标本', '', h(React.Fragment, null,
+      prompt,
+      groups.length > 0 ? groups : h('p', { className: 'kw-muted' }, '该资产暂无可解析的外观声明。')));
   }
   const typeRow = tabRow('theme-type', specimens.groups.map((group) => ({ id: group.id, label: group.label, count: group.tokens.length })), '变量类型');
   const panels = specimens.groups.map((group, index) => {
     const sub = group.subgroups && group.subgroups.length > 0;
     const body = sub
-      ? `<div class="aw-color-panel">
-        <div class="aw-color-head"><span class="kw-muted">${esc(group.note ?? specimens.intro ?? '')}</span></div>
-        ${tabRow('color-family', group.subgroups!.map((item) => ({ id: item.id, label: item.label, count: item.tokens.length })), '颜色分类', true)}
-        ${group.subgroups!.map((item, subIndex) => `<div class="aw-token-grid" role="tabpanel" id="color-family-panel-${esc(item.id)}" aria-labelledby="color-family-tab-${esc(item.id)}" data-kw-tabs-panel="color-family" data-kw-tabs-value="${esc(item.id)}" ${subIndex === 0 ? '' : 'hidden'}>${item.tokens.map((token) => tokenCard(token)).join('')}</div>`).join('')}
-      </div>`
-      : `${group.note ? `<p class="kw-muted aw-group-note">${esc(group.note)}</p>` : ''}<div class="aw-token-grid">${group.tokens.map((token) => tokenCard(token)).join('')}</div>`;
-    return `<div class="aw-theme-panel" role="tabpanel" id="theme-type-panel-${esc(group.id)}" aria-labelledby="theme-type-tab-${esc(group.id)}" data-kw-tabs-panel="theme-type" data-kw-tabs-value="${esc(group.id)}" ${index === 0 ? '' : 'hidden'}>${body}</div>`;
-  }).join('');
-  return `<section class="aw-block aw-theme-page">${prompt}${typeRow}${panels || '<p class="kw-muted">该资产暂无可解析的外观声明。</p>'}</section>`;
+      ? h('div', { className: 'aw-color-panel' },
+          h('div', { className: 'aw-color-head' }, h('span', { className: 'kw-muted' }, group.note ?? specimens.intro ?? '')),
+          tabRow('color-family', group.subgroups!.map((item) => ({ id: item.id, label: item.label, count: item.tokens.length })), '颜色分类', true),
+          group.subgroups!.map((item, subIndex) => h('div', {
+            key: item.id, className: 'aw-token-grid', role: 'tabpanel', id: `color-family-panel-${item.id}`,
+            'aria-labelledby': `color-family-tab-${item.id}`, 'data-kw-tabs-panel': 'color-family',
+            'data-kw-tabs-value': item.id, hidden: subIndex !== 0,
+          }, item.tokens.map((token, tokenIndex) => h(React.Fragment, { key: tokenIndex }, tokenCard(token))))))
+      : h(React.Fragment, null,
+          group.note ? h('p', { className: 'kw-muted aw-group-note' }, group.note) : null,
+          h('div', { className: 'aw-token-grid' }, group.tokens.map((token, tokenIndex) => h(React.Fragment, { key: tokenIndex }, tokenCard(token)))));
+    return h('div', {
+      key: group.id, className: 'aw-theme-panel', role: 'tabpanel', id: `theme-type-panel-${group.id}`,
+      'aria-labelledby': `theme-type-tab-${group.id}`, 'data-kw-tabs-panel': 'theme-type',
+      'data-kw-tabs-value': group.id, hidden: index !== 0,
+    }, body);
+  });
+  return h('section', { className: 'aw-block aw-theme-page' },
+    prompt,
+    typeRow,
+    panels.length > 0 ? panels : h('p', { className: 'kw-muted' }, '该资产暂无可解析的外观声明。'));
 }
 
 /* ---------------- 区块：来源与契约 ---------------- */
 
-function provenanceBlock(facts: AssetFacts): string {
+function provenanceBlock(facts: AssetFacts): React.ReactNode {
   const provenance = facts.provenance;
-  if (!provenance) return '';
-  const rows = provenance.rows.map((row) => `<tr><th>${esc(row.label)}</th><td>${row.value}</td></tr>`).join('');
-  const source = provenance.source ? `<p class="kw-muted">直接投影自 <code>${esc(provenance.source)}</code>；平台声明变化后本页自动同步，页面不维护手写副本。</p>` : '';
-  const note = provenance.note ? `<p class="kw-muted">${esc(provenance.note)}</p>` : '';
-  return `<details class="aw-tech-details"><summary>技术信息（专业查看）</summary>${note}${source}${rows ? `<table class="kw-table"><tbody>${rows}</tbody></table>` : ''}</details>`;
+  if (!provenance) return null;
+  const rows = provenance.rows.map((row, index) => h(React.Fragment, { key: index },
+    h('dt', null, row.label),
+    h('dd', null, factCellNode(row.value))));
+  const source = provenance.source
+    ? h('p', { className: 'kw-muted' }, '直接投影自 ', h('code', null, provenance.source), '；平台声明变化后本页自动同步，页面不维护手写副本。')
+    : null;
+  const note = provenance.note ? h('p', { className: 'kw-muted' }, provenance.note) : null;
+  return h('details', { className: 'aw-tech-details' },
+    h('summary', null, '技术信息（专业查看）'),
+    note,
+    source,
+    rows.length > 0 ? h('dl', { className: 'kw-dl' }, rows) : null);
 }
 
 /* ---------------- 区块：缺口 ---------------- */
 
-function gapsBlock(facts: AssetFacts): string {
-  if (facts.gaps.length === 0) return '';
-  const items = facts.gaps.map((gap) => `<li>${esc(gap)}</li>`).join('');
-  return section('还没声明清楚的部分', '', `<ul class="aw-gaps">${items}</ul>`);
+function gapsBlock(facts: AssetFacts): React.ReactNode {
+  if (facts.gaps.length === 0) return null;
+  return section('还没声明清楚的部分', '', h('ul', { className: 'aw-gaps' },
+    facts.gaps.map((gap, index) => h('li', { key: index }, gap))));
 }
 
-const BLOCK_RENDERERS: Readonly<Record<BlockId, (facts: AssetFacts) => string>> = Object.freeze({
+const BLOCK_RENDERERS: Readonly<Record<BlockId, (facts: AssetFacts) => React.ReactNode>> = Object.freeze({
   identity: identityBlock,
   distribution: distributionBlock,
   placements: placementsBlock,
@@ -481,14 +575,17 @@ const BLOCK_RENDERERS: Readonly<Record<BlockId, (facts: AssetFacts) => string>> 
 });
 
 /** 按资产的视图配置装配区块；未知区块直接跳过，不让一条配置错误拖垮整页。 */
-export function renderAssetView(facts: AssetFacts, options: { blocks?: readonly BlockId[]; variant?: string } = {}): string {
+export function renderAssetView(facts: AssetFacts, options: { blocks?: readonly BlockId[]; variant?: string } = {}): React.ReactElement {
   const blocks = options.blocks ?? ASSET_VIEWS[facts.kind] ?? [];
-  const body = blocks
-    .map((id) => BLOCK_RENDERERS[id]?.(facts) ?? '')
-    .filter((html) => html !== '')
-    .join('');
-  const variant = options.variant ? ` aw-detail--${esc(options.variant)}` : '';
-  return `<section class="kw-stack asset-workbench aw-detail${variant}" data-aw-root aria-labelledby="showcase-title" data-aw-view="${esc(facts.kind)}">${body}</section>`;
+  const body = blocks.map((id, index) => {
+    const node = BLOCK_RENDERERS[id]?.(facts);
+    return node === null || node === undefined ? null : h(React.Fragment, { key: id }, node);
+  });
+  const variant = options.variant ? ` aw-detail--${options.variant}` : '';
+  return h('section', {
+    className: `kw-stack asset-workbench aw-detail${variant}`,
+    'data-aw-root': '', 'aria-labelledby': 'showcase-title', 'data-aw-view': facts.kind,
+  }, body);
 }
 
 /** 区块清单，供检查核对"没有死区块、没有未登记区块"。 */

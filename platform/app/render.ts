@@ -1,16 +1,14 @@
 /** 统一应用骨架渲染（第二层）：唯一 Shell 文档，五区结构与模块内容全部由注册表装配。
  *  外观、几何与图标只消费 `platform/frontend` 的驾驶舱资产栈（cockpit-tokens → cockpit-theme → base-primitives → svg-icons → console/shell.css）；
- *  Shell 结构由 `renderConsoleShell` 装配；本文件不定义第二套壳样式，只保留页面内容区（模块 HTML）的排版类；资产体验中心样式也在此收口。 */
+ *  Shell 结构由 console 布局 React 绑定装配；本文件不定义第二套壳样式，只保留页面内容区（模块 HTML）的排版类；资产体验中心样式也在此收口。 */
+import * as React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { esc } from './html.ts';
 import { layoutStylesheets } from './assets.ts';
 import { DEFAULT_FRONTEND_DIR, renderIcon, renderIconSprite, resolveAppIconName } from './icons.ts';
 import { appNavigation, appRegistry, appShellProfile, bottomStatus, defaultRouteId, renderRoute } from './registry.ts';
 import { assertShellReady, loadNavigationCapabilities, regionSlots } from './shell.ts';
 import {
-  renderConsoleContentBreadcrumb,
-  renderConsoleNavContext,
-  renderConsoleNavSections,
-  renderConsoleShell,
   type ConsoleAccountMenuItem,
   type ConsoleNavButton,
   type ConsoleNavContext,
@@ -19,18 +17,20 @@ import {
   type ConsoleTopAction,
 } from '../frontend/layouts/console/src/assembly.ts';
 import {
-  renderTopnavBreadcrumb,
-  renderTopnavDrawerNav,
-  renderTopnavNav,
-  renderTopnavShell,
   type TopnavAccountMenuItem,
   type TopnavNavContext,
   type TopnavNavItem,
   type TopnavNavSection,
   type TopnavTopAction,
 } from '../frontend/layouts/topnav/src/assembly.ts';
+import { createConsoleShellBinding } from '../frontend/layouts/console/src/bindings/react.ts';
+import { consoleShellRuntimeScript } from '../frontend/layouts/console/src/runtime.ts';
+import { createTopnavShellBinding } from '../frontend/layouts/topnav/src/bindings/react.ts';
+import { topnavShellRuntimeScript } from '../frontend/layouts/topnav/src/assembly.ts';
 import { openTab } from '../frontend/layouts/console/src/tabs.ts';
-import { TABS_RUNTIME } from '../frontend/components/tabs/src/runtime.ts';
+import { TABS_RUNTIME } from '../frontend/components/tabs/index.ts';
+import { CASCADE_DROPDOWN_RUNTIME } from '../frontend/components/cascade-dropdown/index.ts';
+import { SELECT_RUNTIME } from '../frontend/components/select/index.ts';
 import { navigationTargetSpec, preflightNavigation, type NavigationResolution, type NavigationTarget, type ResolvedNavigationNode, type ResolvedNavigationSection } from '../public/contracts/navigation/src/index.ts';
 import type { AppContext } from './types.ts';
 
@@ -72,21 +72,14 @@ html,body{height:100%}
 .kw-badge--warn{background:var(--kw-s-color-state-warning-soft);color:var(--kw-s-color-state-warning)}
 .kw-badge--danger{background:var(--kw-s-color-state-danger-soft);color:var(--kw-s-color-state-danger)}
 .kw-empty{padding:var(--kw-s-space-section);text-align:center;color:var(--kw-s-color-label-secondary);border:var(--kw-s-border-hairline) dashed var(--kw-s-color-border-l1);border-radius:var(--kw-s-radius-panel);display:flex;flex-direction:column;align-items:center;gap:var(--kw-s-space-field)}
-.kw-table{width:100%;border-collapse:collapse;background:var(--kw-s-color-surface-raised);border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);font-size:var(--kw-s-font-label)}
-.kw-table th,.kw-table td{text-align:left;padding:var(--kw-s-space-field) var(--kw-s-space-card);border-bottom:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);vertical-align:top}
-.kw-table th{color:var(--kw-s-color-label-secondary);font-weight:var(--kw-s-weight-heading);white-space:nowrap}
 .kw-dl{display:grid;grid-template-columns:max-content 1fr;gap:var(--kw-s-space-field) var(--kw-s-space-card);margin:0;font-size:var(--kw-s-font-label)}
 .kw-dl dt{color:var(--kw-s-color-label-secondary)}
 .kw-dl dd{margin:0;word-break:break-all}
 .kw-form{display:flex;flex-direction:column;gap:var(--kw-s-space-field)}
-.kw-form label{display:flex;flex-direction:column;gap:var(--kw-s-space-inline);font-size:var(--kw-s-font-label);color:var(--kw-s-color-label-secondary)}
-.kw-form input,.kw-form textarea,.kw-form select{width:100%;box-sizing:border-box;min-height:var(--kw-s-size-control-lg);padding:0 var(--kw-s-space-inline);font:inherit;font-size:var(--kw-s-font-input);line-height:var(--kw-s-leading-body);color:var(--kw-s-color-label-primary);background:var(--kw-s-color-surface-raised);border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);border-radius:var(--kw-s-radius-control);transition:background var(--kw-s-motion-duration-fast) var(--kw-s-motion-ease-out),border-color var(--kw-s-motion-duration-fast) var(--kw-s-motion-ease-out)}
-.kw-form input:hover,.kw-form textarea:hover,.kw-form select:hover{border-color:var(--kw-s-color-border-l2)}
-.kw-form input:focus-visible,.kw-form textarea:focus-visible,.kw-form select:focus-visible{outline:none;border-color:var(--kw-s-color-border-brand);box-shadow:var(--kw-s-color-focus-ring)}
-.kw-form input:disabled,.kw-form textarea:disabled,.kw-form select:disabled{color:var(--kw-s-color-label-tertiary);background:var(--kw-s-color-bg-disabled);cursor:not-allowed}
-.kw-form textarea{min-height:88px;resize:vertical}
 .kw-form-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:var(--kw-s-space-field)}
 .kw-form-error{min-height:1em;margin:0;color:var(--kw-s-color-state-danger);font-size:var(--kw-s-font-label)}
+.kw-toast-region{position:fixed;right:var(--kw-s-space-section);bottom:var(--kw-s-space-section);z-index:1100;display:flex;flex-direction:column;gap:var(--kw-s-space-inline);inline-size:min(360px,calc(100vw - var(--kw-s-space-section) * 2));pointer-events:none}
+.kw-toast-region > *{pointer-events:auto}
 .kw-link{color:var(--kw-s-color-label-primary);text-decoration:underline;text-underline-offset:var(--kw-s-underline-offset)}
 .kw-link:hover{color:var(--kw-s-color-label-brand)}
 .kw-link:focus-visible{outline:none;border-radius:var(--kw-s-radius-control);box-shadow:var(--kw-s-color-focus-ring)}
@@ -103,15 +96,24 @@ html,body{height:100%}
 .aw-story-title{margin:0;font-size:var(--kw-s-font-label);line-height:var(--kw-s-leading-title);font-weight:var(--kw-s-weight-heading)}
 .aw-story-desc{margin:var(--kw-s-space-inline) 0 0;font-size:var(--kw-s-font-label);line-height:var(--kw-s-leading-body);color:var(--kw-s-color-label-secondary);max-width:72ch}
 .aw-meta{font-size:var(--kw-s-font-caption);color:var(--kw-s-color-label-tertiary);white-space:nowrap}
-.aw-stage{display:flex;align-items:flex-start;justify-content:center;gap:var(--kw-s-space-field);flex-wrap:nowrap;min-width:0;padding:var(--kw-s-space-card);background:var(--kw-s-color-surface-raised);border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);border-radius:var(--kw-s-radius-panel)}
+.aw-stage{display:flex;align-items:flex-start;justify-content:center;gap:var(--kw-s-space-field);flex-wrap:nowrap;min-width:0;padding:var(--kw-s-space-card);background-color:var(--kw-s-color-surface-sunken);background-image:radial-gradient(var(--kw-s-color-border-l1) var(--kw-s-space-hairline),transparent var(--kw-s-space-hairline));background-size:12px 12px;border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);border-radius:var(--kw-s-radius-panel);overflow-x:auto}
 .aw-stage.is-stack{flex-direction:column;align-items:stretch}
+.asset-workbench.is-zoomed .aw-stage{position:relative;z-index:20;box-shadow:var(--kw-s-shadow-3);border-color:var(--kw-s-color-border-brand)}
+.asset-workbench.is-zoomed .aw-frame{flex:0 0 auto}
+.asset-workbench.is-zoomed .aw-viewport{max-width:none}
 .aw-frame{display:flex;flex-direction:column;gap:var(--kw-s-space-field);min-width:0;max-width:100%;margin:0;flex:0 0 auto}
 .aw-stage.is-stack .aw-frame{flex:1 1 auto;align-items:center}
 .aw-frame-cap{display:flex;align-items:baseline;justify-content:space-between;gap:var(--kw-s-space-field);font-size:var(--kw-s-font-caption);color:var(--kw-s-color-label-tertiary)}
 .aw-frame-cap strong{color:var(--kw-s-color-label-secondary);font-weight:var(--kw-s-weight-heading)}
-.aw-viewport{position:relative;overflow:hidden;border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);border-radius:var(--kw-s-radius-control);background:var(--kw-s-color-surface-sunken);max-width:100%}
+.aw-viewport{position:relative;overflow:hidden;border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);border-radius:var(--kw-s-radius-control);background:var(--kw-s-color-surface-sunken);max-width:100%;box-shadow:var(--kw-s-shadow-1)}
 .aw-viewport iframe{position:absolute;left:0;top:0;border:0;transform-origin:top left;background:transparent;display:block}
 .aw-unavailable{padding:var(--kw-s-space-section);text-align:center;color:var(--kw-s-color-label-secondary);border:var(--kw-s-border-hairline) dashed var(--kw-s-color-border-l1);border-radius:var(--kw-s-radius-control)}
+.aw-cat-variants{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:var(--kw-s-space-field)}
+.aw-cat-live{margin:0;overflow:hidden;border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);border-radius:var(--kw-s-radius-control);background:var(--kw-s-color-surface-sunken);box-shadow:var(--kw-s-shadow-1)}
+.aw-cat-live iframe{display:block;width:100%;height:420px;border:0}
+.aw-cat-list{margin:0;padding-left:18px;display:grid;gap:4px;font-size:var(--kw-s-font-body);line-height:var(--kw-s-leading-body);color:var(--kw-s-color-label-secondary)}
+.aw-cat-gates{margin:0;padding:0;list-style:none;display:grid;gap:var(--kw-s-space-field)}
+.aw-cat-gate{display:flex;flex-direction:column;gap:2px;padding:var(--kw-s-space-inline) var(--kw-s-space-field);border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);border-radius:var(--kw-s-radius-control)}
 .aw-table-wrap{overflow-x:auto}
 .aw-detail{gap:var(--kw-s-space-section)}
 .aw-eyebrow{display:block;font-size:var(--kw-s-font-caption);color:var(--kw-s-color-label-tertiary);letter-spacing:.04em}
@@ -138,7 +140,7 @@ html,body{height:100%}
 .aw-tech-details{margin-top:var(--kw-s-space-inline);padding:var(--kw-s-space-section);border:var(--kw-s-border-hairline) dashed var(--kw-s-color-border-l1);border-radius:var(--kw-s-radius-control);background:var(--kw-s-color-surface-sunken)}
 .aw-tech-details summary{cursor:pointer;font-size:var(--kw-s-font-label);color:var(--kw-s-color-label-secondary);font-weight:var(--kw-s-weight-heading)}
 .aw-tech-details[open] summary{margin-bottom:var(--kw-s-space-field)}
-.aw-tech-details .kw-table{margin-top:var(--kw-s-space-field)}
+.aw-tech-details .table-shell,.aw-tech-details .kw-dl{margin-top:var(--kw-s-space-field)}
 .aw-theme-head{display:flex;flex-direction:column;gap:var(--kw-s-space-field)}
 .aw-theme-head-row{display:flex;align-items:center;gap:var(--kw-s-space-field);flex-wrap:wrap}
 .aw-theme-head-row .aw-hero-title{margin:0}
@@ -173,6 +175,115 @@ html,body{height:100%}
 .aw-token-icon{display:block;max-width:var(--kw-s-size-control-lg);max-height:var(--kw-s-size-control-lg);border:var(--kw-s-border-focus) solid var(--kw-s-color-label-secondary);border-radius:var(--kw-s-radius-small)}
 .aw-token-effect{display:block;width:36px;height:22px;border-radius:var(--kw-s-radius-small);background:repeating-linear-gradient(45deg,var(--kw-s-color-brand-fill) 0 6px,var(--kw-s-color-surface-raised) 6px 12px)}
 @keyframes aw-token-slide{from{transform:translateX(-22px)}to{transform:translateX(22px)}}
+
+/* 资产总览：横向标准行容器导航 + 触发式竖列级联下拉 + 真实外壳骨架画布；几何与颜色全部消费语义令牌。 */
+.aw-ov{position:relative;display:flex;flex-direction:column;gap:var(--kw-s-space-field);min-height:0;min-width:0}
+.aw-ov-controls{display:flex;flex-direction:column;gap:0;flex:none;min-width:0}
+.aw-ov-row{display:flex;align-items:center;gap:1px;min-width:0}
+.aw-ov-row+.aw-ov-row{border-top:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1)}
+.aw-ov-row .kw-row.kw-tabs{flex:1 1 auto;min-width:0}
+.aw-ov-stage{position:relative;flex:1 1 auto;min-height:240px;display:flex;flex-direction:column;min-width:0;background:var(--kw-s-color-surface-sunken);border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);border-radius:var(--kw-s-radius-panel);overflow:hidden}
+.aw-ov-stagebar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:var(--kw-s-space-field);min-width:0;padding:0 var(--kw-s-space-field);border-bottom:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);background:var(--kw-s-color-surface-panel)}
+.aw-ov-context{display:flex;align-items:center;gap:var(--kw-s-space-inline);min-width:0;font-size:var(--kw-s-font-caption);color:var(--kw-s-color-label-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aw-ov-context strong{color:var(--kw-s-color-label-primary);font-weight:var(--kw-s-weight-heading);overflow:hidden;text-overflow:ellipsis}
+.aw-ov-version{color:var(--kw-s-color-label-tertiary);font-variant-numeric:tabular-nums}
+.aw-ov-sep{color:var(--kw-s-color-border-l3)}
+.aw-ov-endbar{display:flex;align-items:center;gap:var(--kw-s-space-half);flex:0 0 auto}
+.aw-ov-endbar .kw-row.kw-tabs{border-bottom:0}
+.aw-ov-body{flex:1 1 auto;min-height:0;min-width:0;display:flex;overflow:hidden}
+.aw-ov-canvas{flex:1 1 auto;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;padding:var(--kw-s-space-field);box-sizing:border-box;overflow:hidden;position:relative}
+.aw-ov-frame{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;max-width:100%;max-height:100%}
+.aw-ov-viewport{position:relative;overflow:hidden;border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);border-radius:var(--kw-s-radius-control);background:var(--kw-s-color-surface-canvas);box-shadow:var(--kw-s-shadow-1);flex:none}
+.aw-ov-viewport iframe{position:absolute;left:0;top:0;border:0;transform-origin:top left;background:transparent;display:block}
+.aw-ov-overlay{position:absolute;inset:0;pointer-events:none;z-index:2}
+.aw-ov-region-hot{position:absolute;pointer-events:auto;display:block;padding:0;border:var(--kw-s-border-focus) solid var(--kw-s-color-brand-fill);border-radius:var(--kw-s-radius-small);background:color-mix(in srgb,var(--kw-s-color-brand-fill) 4%,transparent);cursor:pointer;box-sizing:border-box}
+.aw-ov-region-hot:hover{background:color-mix(in srgb,var(--kw-s-color-brand-fill) 10%,transparent)}
+.aw-ov-region-hot[aria-pressed="true"]{border-width:2px;background:color-mix(in srgb,var(--kw-s-color-brand-fill) 14%,transparent);z-index:1}
+.aw-ov-region-hot:focus-visible{outline:none;box-shadow:var(--kw-s-color-focus-ring)}
+.aw-ov-region-tag{position:absolute;left:0;top:0;display:inline-flex;align-items:center;gap:var(--kw-s-space-half);padding:1px var(--kw-s-space-half);background:var(--kw-s-color-label-brand);color:var(--kw-s-color-label-on-brand);border-radius:0 0 var(--kw-s-radius-small) 0;font-size:var(--kw-s-font-caption);line-height:1.4;white-space:nowrap;pointer-events:none}
+.aw-ov-region-tag em{font-style:normal;opacity:.8;font-variant-numeric:tabular-nums}
+.aw-ov-inspector{flex:0 0 264px;max-width:40%;min-height:0;display:flex;flex-direction:column;gap:var(--kw-s-space-field);padding:var(--kw-s-space-field);box-sizing:border-box;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--kw-s-color-border-l2) transparent;background:var(--kw-s-color-surface-panel);border-inline-start:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1)}
+.aw-ov-insp-head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--kw-s-space-field);flex:none}
+.aw-ov-insp-head>div{display:flex;flex-direction:column;gap:1px;min-width:0}
+.aw-ov-insp-head strong{font-size:var(--kw-s-font-label);font-weight:var(--kw-s-weight-heading);color:var(--kw-s-color-label-primary)}
+.aw-ov-insp-sub{font-size:var(--kw-s-font-caption);color:var(--kw-s-color-label-tertiary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aw-ov-insp-link{font-size:var(--kw-s-font-caption);flex:none}
+.aw-ov-clear{flex:none;border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);border-radius:var(--kw-s-radius-control);background:transparent;color:var(--kw-s-color-label-secondary);font:inherit;font-size:var(--kw-s-font-caption);padding:1px var(--kw-s-space-inline);cursor:pointer}
+.aw-ov-clear:hover{background:var(--kw-s-color-bg-hover);color:var(--kw-s-color-label-primary)}
+.aw-ov-slots{display:flex;flex-direction:column;gap:1px;flex:0 0 auto;margin:0 calc(-1 * var(--kw-s-space-half))}
+.aw-ov-slot{display:flex;flex-direction:column;gap:1px;padding:var(--kw-s-space-half) var(--kw-s-space-field);text-decoration:none;color:inherit;border-radius:var(--kw-s-radius-control);min-width:0}
+.aw-ov-slot:hover{background:var(--kw-s-color-bg-hover)}
+.aw-ov-slot.is-active,.aw-ov-region-item.is-active{background:var(--kw-s-color-brand-soft);box-shadow:inset 0 0 0 var(--kw-s-border-hairline) var(--kw-s-color-border-brand)}
+.aw-ov-slot:focus-visible{outline:none;box-shadow:var(--kw-s-color-focus-ring)}
+.aw-ov-slot[hidden]{display:none}
+.aw-ov-slot-head{display:flex;align-items:center;justify-content:space-between;gap:var(--kw-s-space-inline);min-width:0}
+.aw-ov-slot-head strong{font-size:var(--kw-s-font-label);line-height:var(--kw-s-leading-title);font-weight:var(--kw-s-weight-heading);color:var(--kw-s-color-label-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aw-ov-slot-meta{font-size:var(--kw-s-font-caption);line-height:var(--kw-s-leading-title);color:var(--kw-s-color-label-tertiary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aw-ov-chip{flex:none;display:inline-flex;align-items:center;padding:0 var(--kw-s-space-inline);border-radius:var(--kw-s-radius-pill);font-size:var(--kw-s-font-caption);line-height:1.5;font-weight:var(--kw-s-weight-body)}
+.aw-ov-chip.is-ok{background:var(--kw-s-color-state-success-soft);color:var(--kw-s-color-state-success)}
+.aw-ov-chip.is-warn{background:var(--kw-s-color-state-warning-soft);color:var(--kw-s-color-state-warning)}
+.aw-ov-chip.is-muted{background:var(--kw-s-color-surface-sunken);color:var(--kw-s-color-label-tertiary)}
+.aw-ov-insp-foot{margin:0;flex:none;font-size:var(--kw-s-font-caption);color:var(--kw-s-color-label-tertiary)}
+.aw-ov-shell-desc{margin:0;font-size:var(--kw-s-font-caption);line-height:var(--kw-s-leading-body);color:var(--kw-s-color-label-secondary)}
+.aw-ov-meta-grid{display:flex;flex-wrap:wrap;gap:var(--kw-s-space-half) var(--kw-s-space-field);font-size:var(--kw-s-font-caption);color:var(--kw-s-color-label-tertiary)}
+.aw-ov-meta-grid span{display:inline-flex;align-items:baseline;gap:var(--kw-s-space-half);white-space:nowrap}
+.aw-ov-meta-grid b{font-size:var(--kw-s-font-label);color:var(--kw-s-color-label-primary);font-weight:var(--kw-s-weight-heading);font-variant-numeric:tabular-nums}
+.aw-ov-region-list{display:flex;flex-direction:column;gap:var(--kw-s-space-half);flex:0 0 auto}
+.aw-ov-region-item{display:flex;flex-direction:column;gap:1px;padding:var(--kw-s-space-half) var(--kw-s-space-field);background:var(--kw-s-color-surface-sunken);border-radius:var(--kw-s-radius-control)}
+.aw-ov-region-item-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--kw-s-space-field)}
+.aw-ov-region-item-head strong{font-size:var(--kw-s-font-label);font-weight:var(--kw-s-weight-heading);color:var(--kw-s-color-label-primary)}
+.aw-ov-region-item-head em{font-style:normal;font-size:var(--kw-s-font-caption);color:var(--kw-s-color-label-tertiary);white-space:nowrap}
+.aw-ov-region-item-desc{font-size:var(--kw-s-font-caption);line-height:var(--kw-s-leading-caption);color:var(--kw-s-color-label-tertiary)}
+.aw-ov[data-aw-ov-layer="theme"] .aw-ov-body{flex-direction:column}
+.aw-ov-theme-dock{flex:none;display:flex;flex-direction:row;align-items:center;gap:var(--kw-s-space-field);flex-wrap:wrap;padding:var(--kw-s-space-half) var(--kw-s-space-field);border-top:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);background:var(--kw-s-color-surface-panel);min-width:0}
+.aw-ov-dock-head{display:flex;align-items:baseline;gap:var(--kw-s-space-field);font-size:var(--kw-s-font-caption);color:var(--kw-s-color-label-secondary);flex:0 0 auto}
+.aw-ov-dock-head strong{font-weight:var(--kw-s-weight-heading);color:var(--kw-s-color-label-primary)}
+.aw-ov-dock-link{font-size:var(--kw-s-font-caption)}
+.aw-ov-dock-items{display:flex;align-items:center;gap:var(--kw-s-space-field);flex-wrap:wrap;min-width:0;flex:1 1 auto}
+.aw-ov-swatches{display:flex;align-items:flex-start;gap:var(--kw-s-space-field);flex-wrap:nowrap;min-width:0}
+.aw-ov-swatch{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:44px;font-size:var(--kw-s-font-caption);color:var(--kw-s-color-label-tertiary);white-space:nowrap}
+.aw-ov-swatch i{display:block;width:36px;height:18px;border-radius:var(--kw-s-radius-small);border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);background:var(--kw-s-color-surface-sunken);box-sizing:border-box}
+.aw-ov-swatch em{font-style:normal}
+.aw-ov-type-samples{display:flex;align-items:baseline;gap:var(--kw-s-space-field);flex-wrap:wrap;padding:var(--kw-s-space-half) var(--kw-s-space-field);border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);border-radius:var(--kw-s-radius-control);min-width:0}
+.aw-ov-type-samples span{white-space:nowrap;line-height:1.2}
+.aw-ov-radius-sample{padding:var(--kw-s-space-half) var(--kw-s-space-field);border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l2);color:var(--kw-s-color-label-secondary);font-size:var(--kw-s-font-caption)}
+.aw-ov-chain{flex:none;display:flex;align-items:stretch;gap:var(--kw-s-space-half);overflow-x:auto;min-width:0;padding-bottom:1px}
+.aw-ov-chain-node{flex:0 0 auto;display:flex;flex-direction:column;gap:0;padding:var(--kw-s-space-half) var(--kw-s-space-field);text-decoration:none;color:inherit;background:var(--kw-s-color-surface-sunken);border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);border-radius:var(--kw-s-radius-control);min-width:0}
+a.aw-ov-chain-node:hover{border-color:var(--kw-s-color-border-brand);background:var(--kw-s-color-brand-soft)}
+a.aw-ov-chain-node:focus-visible{outline:none;box-shadow:var(--kw-s-color-focus-ring)}
+.aw-ov-chain-node b{font-size:var(--kw-s-font-caption);font-weight:var(--kw-s-weight-heading);color:var(--kw-s-color-label-primary);white-space:nowrap}
+.aw-ov-chain-node span{font-size:var(--kw-s-font-caption);color:var(--kw-s-color-label-tertiary);white-space:nowrap}
+.aw-ov-directory{flex:none;background:var(--kw-s-color-surface-raised);border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);border-radius:var(--kw-s-radius-control)}
+.aw-ov-directory summary{cursor:pointer;padding:var(--kw-s-space-half) var(--kw-s-space-field);font-size:var(--kw-s-font-caption);font-weight:var(--kw-s-weight-heading);color:var(--kw-s-color-label-secondary)}
+.aw-ov-directory summary:hover{color:var(--kw-s-color-label-brand)}
+.aw-ov-directory-body{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:var(--kw-s-space-field);padding:0 var(--kw-s-space-field) var(--kw-s-space-field)}
+.aw-ov-dir-group{display:flex;flex-direction:column;gap:var(--kw-s-space-half);font-size:var(--kw-s-font-caption);color:var(--kw-s-color-label-tertiary)}
+.aw-ov-dir-group>div{display:flex;flex-wrap:wrap;gap:var(--kw-s-space-half)}
+.aw-ov-dir-chip{display:inline-flex;align-items:center;gap:var(--kw-s-space-half);padding:var(--kw-s-space-half) var(--kw-s-space-field);text-decoration:none;color:var(--kw-s-color-label-primary);background:var(--kw-s-color-surface-sunken);border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);border-radius:var(--kw-s-radius-pill);font-size:var(--kw-s-font-caption)}
+.aw-ov-dir-chip:hover{border-color:var(--kw-s-color-border-brand);background:var(--kw-s-color-brand-soft)}
+.aw-ov-dir-chip code{font-family:var(--kw-s-font-family-code);color:var(--kw-s-color-label-tertiary)}
+/* 槽位目录覆盖矩阵 */
+.aw-ov-matrix-section{display:flex;flex-direction:column;gap:var(--kw-s-space-field);min-width:0}
+.aw-ov-filterbar{display:flex;align-items:flex-start;gap:var(--kw-s-space-field);flex-wrap:wrap}
+.aw-ov-filterbar .input{flex:0 1 22rem;min-width:0}
+.aw-ov-filter-state{padding-block-start:calc(var(--kw-s-font-caption) * 1.4 + var(--kw-s-space-half));font-size:var(--kw-s-font-caption);color:var(--kw-s-color-label-tertiary)}
+.aw-ov-matrix{width:100%;border-collapse:collapse;background:var(--kw-s-color-surface-raised);border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);font-size:var(--kw-s-font-caption);border-radius:var(--kw-s-radius-control);overflow:hidden}
+.aw-ov-matrix th,.aw-ov-matrix td{text-align:left;vertical-align:top;padding:var(--kw-s-space-half) var(--kw-s-space-field);border-bottom:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);white-space:nowrap}
+.aw-ov-matrix thead th{background:var(--kw-s-color-surface-sunken);color:var(--kw-s-color-label-secondary);font-weight:var(--kw-s-weight-heading)}
+.aw-ov-matrix tbody tr:last-child th,.aw-ov-matrix tbody tr:last-child td{border-bottom:0}
+.aw-ov-matrix tbody tr:hover{background:var(--kw-s-color-bg-hover)}
+.aw-ov-matrix tbody th{font-weight:var(--kw-s-weight-heading);color:var(--kw-s-color-label-primary)}
+.aw-ov-matrix tbody th a{color:inherit;text-decoration:none}
+.aw-ov-matrix tbody th a:hover,.aw-ov-matrix thead th a:hover{color:var(--kw-s-color-label-brand);text-decoration:underline;text-underline-offset:var(--kw-s-underline-offset)}
+.aw-ov-row-sub{display:block;font-weight:var(--kw-s-weight-body);font-size:var(--kw-s-font-caption);color:var(--kw-s-color-label-tertiary)}
+.aw-ov-cell{display:inline-flex;align-items:center;gap:var(--kw-s-space-half);padding:1px var(--kw-s-space-field);border-radius:var(--kw-s-radius-pill);font-size:var(--kw-s-font-caption);line-height:1.5}
+.aw-ov-cell i{width:6px;height:6px;border-radius:var(--kw-s-radius-pill);flex:0 0 auto}
+.aw-ov-cell.is-ok{background:var(--kw-s-color-state-success-soft);color:var(--kw-s-color-state-success)}
+.aw-ov-cell.is-ok i{background:var(--kw-s-color-state-success)}
+.aw-ov-cell.is-warn{background:var(--kw-s-color-state-warning-soft);color:var(--kw-s-color-state-warning)}
+.aw-ov-cell.is-warn i{background:var(--kw-s-color-state-warning)}
+.aw-ov-cell.is-muted{background:var(--kw-s-color-surface-sunken);color:var(--kw-s-color-label-tertiary)}
+.aw-ov-cell.is-muted i{background:var(--kw-s-color-border-l3)}
 
 /* 资产区块：事实槽的通用排版。所有资产共用同一批区块样式，新增资产只登记区块清单，不新增页面样式。 */
 .aw-block{display:flex;flex-direction:column;gap:var(--kw-s-space-field);min-width:0}
@@ -255,6 +366,13 @@ html,body{height:100%}
   #page{padding:var(--kw-s-space-stack)}
   .kw-page-head .kw-actions{margin-left:0;width:100%}
   .kw-grid{grid-template-columns:1fr}
+  .aw-ov-rowkey{flex-basis:2em}
+  .aw-ov-stagebar{flex-wrap:wrap;padding-top:var(--kw-s-space-half);padding-bottom:var(--kw-s-space-half)}
+  .aw-ov-body.has-inspector{flex-direction:column}
+  .aw-ov-inspector{flex:0 0 auto;max-width:none;width:auto;max-height:42%;border-inline-start:0;border-top:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1)}
+  .aw-ov-canvas{min-height:200px}
+  .aw-ov-swatches{gap:var(--kw-s-space-inline)}
+  .aw-ov-type-samples{padding-inline-start:0;border-inline-start:0}
 }`;
 }
 
@@ -268,12 +386,25 @@ const iconSvg = function (name, size) {
 };
 const state = { tabs: [], activeId: null };
 ${TABS_RUNTIME}
+${SELECT_RUNTIME}
+${CASCADE_DROPDOWN_RUNTIME}
 
 function tabIdFor(spec) { return 'local::' + spec; }
 function routeIcon(spec) { return boot.routeIcons[spec.split('?')[0]] || 'home'; }
-function upsertTab(spec, title) {
+function upsertTab(spec, title, reuseActive) {
   const id = tabIdFor(spec);
   let tab = state.tabs.find(function (t) { return t.id === id; });
+  if (!tab && reuseActive) {
+    const active = state.tabs.find(function (t) { return t.id === state.activeId; });
+    if (active) {
+      const idx = state.tabs.indexOf(active);
+      active.id = id;
+      active.viewId = spec;
+      state.tabs.splice(idx, 1);
+      state.tabs.splice(idx, 0, active);
+      tab = active;
+    }
+  }
   if (!tab) { tab = { id: id, viewId: spec, title: title, iconId: routeIcon(spec), pinned: false, closable: true }; state.tabs.push(tab); }
   tab.title = title;
   tab.iconId = routeIcon(spec);
@@ -304,6 +435,7 @@ function renderTabs() {
     if (!t.pinned) {
       const close = document.createElement('button');
       close.type = 'button';
+      // 标签关闭键属于外壳布局的结构件，由壳私有装配器产出，唯一允许直接用壳内原语 .kw-btn 的场景。
       close.className = 'kw-btn is-sm is-ghost is-icon-only kw-tab-close';
       close.setAttribute('aria-label', '关闭 ' + t.title);
       close.setAttribute('title', '关闭 ' + t.title);
@@ -350,6 +482,7 @@ async function loadPage(routeSpec) {
   if (!res.ok) throw new Error(data.error || '页面加载失败');
   $('#page').innerHTML = data.html;
   initAssetWorkbench();
+  initAssetOverview();
   if (window.KwTabs) window.KwTabs.refresh();
   document.title = (boot.docTitle || 'Kaiwu') + ' · ' + data.title;
   applyNavigation(data.navigation);
@@ -361,10 +494,11 @@ async function navigate(routeSpec, opts) {
   let data;
   try { data = await loadPage(routeSpec); }
   catch (err) { $('#page').innerHTML = '<div class="kw-empty"><p>' + String(err.message || err) + '</p></div>'; return; }
-  upsertTab(routeSpec, data.title);
+  upsertTab(routeSpec, data.title, opts.reuseActiveTab);
   renderTabs();
   if (opts.hash !== false) history.replaceState(null, '', '#/' + routeSpec);
   closeOverlay('route');
+  closeModalDialogs('route');
 }
 
 function activateTab(id) {
@@ -399,6 +533,88 @@ function closeAllTabs() {
   navigate(next ? next.viewId : 'workbench.home');
 }
 
+// ---- 轻提示与确认对话框：结构由 Toast / Dialog 组件输出，这里只做宿主接线（显隐、焦点、确认与自动消失） ----
+function toastRegion() {
+  let el = document.getElementById('kw-toast-region');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'kw-toast-region';
+    el.className = 'kw-toast-region';
+    document.body.appendChild(el);
+  }
+  return el;
+}
+toastRegion();
+let toastTimer = null;
+function showToast(html) {
+  if (!html) return;
+  const region = toastRegion();
+  region.innerHTML = html; // Toast 组件契约：同一时刻只保留一条，不堆叠
+  const el = region.firstElementChild;
+  if (!el) return;
+  const stop = function () { if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; } };
+  const dismiss = function () { stop(); if (el.parentNode) el.parentNode.removeChild(el); };
+  const start = function () { stop(); toastTimer = setTimeout(dismiss, 6000); };
+  const close = el.querySelector('.toast__close');
+  if (close) close.addEventListener('click', dismiss);
+  el.addEventListener('mouseenter', stop);
+  el.addEventListener('mouseleave', start);
+  el.addEventListener('focusin', stop);
+  el.addEventListener('focusout', start);
+  start();
+}
+let pendingConfirm = null;
+let dialogReturnFocus = null;
+function closeModalDialog(dialog, reason) {
+  if (!dialog || dialog.hidden) return;
+  dialog.hidden = true;
+  dialog.setAttribute('data-state', 'closed');
+  pendingConfirm = null;
+  const target = dialogReturnFocus;
+  dialogReturnFocus = null;
+  if (reason !== 'route' && target && typeof target.focus === 'function') target.focus();
+}
+function closeModalDialogs(reason) {
+  $$('[role="dialog"][aria-modal="true"]').forEach(function (dialog) { closeModalDialog(dialog, reason); });
+}
+function openModalDialog(dialog, form) {
+  pendingConfirm = form;
+  dialogReturnFocus = document.activeElement;
+  dialog.hidden = false;
+  dialog.setAttribute('data-state', 'open');
+  const target = dialog.querySelector('[data-kw-dialog-cancel]') || dialog.querySelector('.dialog__close') || dialog.querySelector('button');
+  if (target && typeof target.focus === 'function') target.focus();
+}
+document.addEventListener('click', function (e) {
+  if (!e.target || !e.target.closest) return;
+  const dialog = e.target.closest('[role="dialog"][aria-modal="true"]');
+  if (!dialog) return;
+  if (e.target.closest('[data-kw-dialog-confirm]')) {
+    const form = pendingConfirm;
+    closeModalDialog(dialog, 'confirm');
+    if (form) {
+      form.dataset.kwConfirmed = '1';
+      if (typeof form.requestSubmit === 'function') form.requestSubmit();
+      else form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    }
+    return;
+  }
+  if (e.target.closest('[data-kw-dialog-cancel]') || e.target.closest('.dialog__close') || e.target.classList.contains('dialog__overlay')) {
+    closeModalDialog(dialog, 'dismiss');
+  }
+});
+document.addEventListener('keydown', function (e) {
+  const dialog = $('[role="dialog"][aria-modal="true"]:not([hidden])');
+  if (!dialog) return;
+  if (e.key === 'Escape') { e.preventDefault(); closeModalDialog(dialog, 'escape'); return; }
+  if (e.key !== 'Tab') return;
+  const items = Array.prototype.slice.call(dialog.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')).filter(function (el) { return !el.disabled && el.offsetParent !== null; });
+  if (!items.length) return;
+  const first = items[0];
+  const last = items[items.length - 1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+});
 // ---- 右浮层与拖拽改宽 ----
 let lastFocus = null;
 async function openOverlay(kind, resourceId, trigger) {
@@ -429,6 +645,12 @@ document.addEventListener('submit', async function (e) {
   if (!form) return;
   e.preventDefault();
   e.stopPropagation();
+  const confirmId = form.getAttribute('data-kw-confirm');
+  if (confirmId && form.dataset.kwConfirmed !== '1') {
+    const dialog = document.getElementById(confirmId);
+    if (dialog) { openModalDialog(dialog, form); return; }
+  }
+  delete form.dataset.kwConfirmed;
   const errorEl = form.querySelector('.kw-form-error');
   if (errorEl) errorEl.textContent = '';
   const body = new URLSearchParams();
@@ -440,6 +662,7 @@ document.addEventListener('submit', async function (e) {
       body: body
     });
     const data = await res.json();
+    if (data && data.toast) showToast(data.toast);
     if (!res.ok || data.error || data.ok === false) throw new Error(data.error || '操作失败');
     if (data.route) await navigate(data.route);
   } catch (err) {
@@ -456,6 +679,347 @@ window.addEventListener('hashchange', function () {
   const active = state.tabs.find(function (t) { return t.id === state.activeId; });
   if (spec && spec !== (active || {}).viewId) navigate(spec, { hash: false });
 });
+
+// ---- 资产总览：横向标准行容器 + 触发式竖列级联下拉 + 真实外壳骨架画布 ----
+function initAssetOverview() {
+  var root = document.querySelector('[data-aw-ov-root]');
+  if (!root) return;
+  var canvas = root.querySelector('[data-aw-ov-canvas]');
+  var iframe = root.querySelector('[data-aw-ov-iframe]');
+  var viewport = root.querySelector('[data-aw-ov-viewport]');
+  var overlay = root.querySelector('[data-aw-ov-overlay]');
+  var layer = root.getAttribute('data-aw-ov-layer') || 'whole';
+  var atlas = {};
+  var meta = [];
+  try {
+    var dataEl = root.querySelector('[data-aw-ov-data]');
+    if (dataEl) atlas = JSON.parse(dataEl.textContent || '{}');
+    meta = atlas.regions || [];
+  } catch (err) {}
+  var selectedRegion = '';
+  var activeItem = atlas.item || '';
+
+  function overviewParams(currentRoot) {
+    var hash = location.hash || '';
+    var spec = hash.indexOf('#/') === 0 ? hash.slice(2) : hash.replace('#', '');
+    var parts = spec.split('?');
+    var params = new URLSearchParams(parts.slice(1).join('?'));
+    params.set('view', 'overview');
+    return { base: parts[0] || 'assets.catalog', params: params, root: currentRoot };
+  }
+  function navigateOverview(ctx) {
+    if (typeof navigate === 'function') return navigate(ctx.base + '?' + ctx.params.toString(), { reuseActiveTab: true });
+  }
+  async function applySelection(ctx, key, value) {
+    var params = ctx.params;
+    if (key === 'facet') {
+      params.delete('item');
+      params.delete('layer');
+      params.delete('theme');
+      params.set('facet', value);
+    } else if (key === 'item') {
+      var facet = ctx.root.getAttribute('data-aw-ov-layer') || params.get('facet') || params.get('layer') || '';
+      params.delete('layer');
+      params.set('facet', facet);
+      params.set('item', value);
+      if (facet === 'theme') params.set('theme', value);
+    } else if (key === 'shell') {
+      params.set('shell', value);
+      params.delete('item');
+      params.delete('theme');
+    } else if (key === 'end') {
+      params.set('end', value);
+    } else return;
+    var pinnedLevel = window.__kwCdropIntent && window.__kwCdropIntent.pinned
+      ? window.__kwCdropIntent.level : -1;
+    await navigateOverview(ctx);
+    if (pinnedLevel >= 0 && window.KwCascadeDropdown) window.KwCascadeDropdown.openPinned(pinnedLevel);
+  }
+
+  if (!window.__awOvBound) {
+    window.__awOvBound = true;
+    function handleOverviewSelection(event, key, value) {
+      var currentRoot = document.querySelector('[data-aw-ov-root]');
+      if (!currentRoot || !event.target || !currentRoot.contains(event.target)) return;
+      applySelection(overviewParams(currentRoot), key, value);
+    }
+    document.addEventListener('kw:tabs-change', function (e) {
+      var detail = e.detail || {};
+      var map = { 'ov-shell': 'shell', 'ov-facet': 'facet', 'ov-item': 'item', 'ov-end': 'end' };
+      var key = map[detail.key];
+      if (key) handleOverviewSelection(e, key, detail.value);
+    });
+    document.addEventListener('kw:cascade-change', function (e) {
+      var detail = e.detail || {};
+      var keys = ['shell', 'facet', 'item'];
+      var key = keys[Number(detail.level)];
+      if (key) handleOverviewSelection(e, key, detail.value);
+    });
+  }
+
+  function fitRoot() {
+    var container = root.closest('[data-region="content"]') || root.parentElement;
+    if (!container) return;
+    var cr = container.getBoundingClientRect();
+    var rr = root.getBoundingClientRect();
+    var top = rr.top - cr.top + (container.scrollTop || 0);
+    var padBottom = 0;
+    var page = root.closest('#page');
+    if (page) {
+      var pcs = getComputedStyle(page);
+      padBottom = parseFloat(pcs.paddingBottom || '0') || 0;
+    }
+    var avail = container.clientHeight - top - padBottom - 2;
+    if (avail < 360) avail = 360;
+    root.style.height = Math.round(avail) + 'px';
+  }
+
+  /** 只按当前 selectedRegion 同步 DOM，不翻转状态；重绘与深链都走这里。 */
+  function syncRegionSelection() {
+    root.querySelectorAll('[data-ov-slot]').forEach(function (el) {
+      el.hidden = !!selectedRegion && el.getAttribute('data-ov-slot-region') !== selectedRegion;
+    });
+    root.querySelectorAll('[data-ov-hot-region]').forEach(function (el) {
+      el.setAttribute('aria-pressed', el.getAttribute('data-ov-hot-region') === selectedRegion ? 'true' : 'false');
+    });
+    var clearBtn = root.querySelector('[data-ov-region-clear]');
+    if (clearBtn) clearBtn.hidden = !selectedRegion;
+  }
+
+  function selectRegion(id) {
+    selectedRegion = selectedRegion === id ? '' : id;
+    syncRegionSelection();
+  }
+
+  /** 第三级选中的下一级项，在检查器与画布热区上给出真实落点。 */
+  function applyActiveItem() {
+    if (!activeItem) return;
+    var hit = null;
+    root.querySelectorAll('[data-ov-item]').forEach(function (el) {
+      var match = el.getAttribute('data-ov-item') === activeItem;
+      el.classList.toggle('is-active', match);
+      if (match && !hit) hit = el;
+    });
+    if (hit && hit.scrollIntoView) hit.scrollIntoView({ block: 'nearest' });
+  }
+
+  function drawOverlay() {
+    if (!overlay) return;
+    overlay.innerHTML = '';
+    if (!iframe) return;
+    var doc;
+    try { doc = iframe.contentDocument; } catch (err) { return; }
+    // 样式未就绪时区域矩形会退化为整幅画布，等文档 complete 再画，避免瞬态错框。
+    if (!doc || doc.readyState !== 'complete') return;
+    var scale = (viewport && viewport.__awScale) || 1;
+    var maxW = viewport ? viewport.clientWidth : 0;
+    var maxH = viewport ? viewport.clientHeight : 0;
+    var win = doc.defaultView;
+    var metaById = {};
+    meta.forEach(function (item) { metaById[item.id] = item; });
+
+    function rectOf(node) {
+      if (!node || node.hasAttribute('hidden') || node.getAttribute('aria-hidden') === 'true') return null;
+      var style;
+      try { style = win.getComputedStyle(node); } catch (err) {}
+      if (style && (style.display === 'none' || style.visibility === 'hidden')) return null;
+      var r = node.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2 || r.right <= 1 || r.bottom <= 1) return null;
+      return { x: r.left * scale, y: r.top * scale, w: r.width * scale, h: r.height * scale, style: style };
+    }
+
+    function regions() {
+      var list = [];
+      Array.prototype.forEach.call(doc.querySelectorAll('[data-region]'), function (node) {
+        var id = node.getAttribute('data-region');
+        var r = rectOf(node);
+        if (id && r) list.push({ id: id, info: metaById[id] || { id: id, label: id, count: 0 }, r: r });
+      });
+      return list;
+    }
+
+    function clamp(el, x, y) {
+      overlay.appendChild(el);
+      var w = el.offsetWidth || 80;
+      var h = el.offsetHeight || 20;
+      x = Math.max(2, Math.min(x, Math.max(2, maxW - w - 2)));
+      y = Math.max(2, Math.min(y, Math.max(2, maxH - h - 2)));
+      el.style.left = Math.round(x) + 'px';
+      el.style.top = Math.round(y) + 'px';
+    }
+
+    function regionBox(label, r, detail) {
+      var box = document.createElement('div');
+      box.className = 'aw-ov-pin aw-ov-pin--region';
+      box.style.left = Math.round(r.x) + 'px';
+      box.style.top = Math.round(r.y) + 'px';
+      box.style.width = Math.round(r.w) + 'px';
+      box.style.height = Math.round(r.h) + 'px';
+      var tag = document.createElement('span');
+      tag.textContent = label;
+      if (detail) {
+        var em = document.createElement('em');
+        em.textContent = detail;
+        tag.appendChild(em);
+      }
+      box.appendChild(tag);
+      overlay.appendChild(box);
+    }
+
+    // 应用骨架由 iframe 内脚本异步装配；只看到空文档时先不画，避免贴片落在空画布上。
+    var contentProbe = rectOf(doc.querySelector('[data-region="content"]'));
+    if (!contentProbe || contentProbe.w < 60 || contentProbe.h < 40) return;
+    var all = regions();
+    var byId = {};
+    all.forEach(function (item) { byId[item.id] = item; });
+
+    if (layer !== 'slot' && layer !== 'shell') return;
+
+    if (layer === 'slot') {
+      // 02 语义槽位：真实区域热区 + 槽位计数，点热区筛选右侧槽位清单。
+      all.forEach(function (item) {
+        if (item.info.count === 0) return;
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'aw-ov-region-hot';
+        btn.setAttribute('data-ov-hot-region', item.id);
+        btn.setAttribute('aria-pressed', selectedRegion === item.id ? 'true' : 'false');
+        btn.setAttribute('aria-label', item.info.label + '，' + item.info.count + ' 个槽位');
+        btn.style.left = Math.round(item.r.x) + 'px';
+        btn.style.top = Math.round(item.r.y) + 'px';
+        btn.style.width = Math.round(item.r.w) + 'px';
+        btn.style.height = Math.round(item.r.h) + 'px';
+        var tag = document.createElement('span');
+        tag.className = 'aw-ov-region-tag';
+        var label = document.createElement('b');
+        label.textContent = item.info.label;
+        tag.appendChild(label);
+        var count = document.createElement('em');
+        count.textContent = String(item.info.count);
+        tag.appendChild(count);
+        btn.appendChild(tag);
+        btn.addEventListener('click', function (ev) { ev.preventDefault(); ev.stopPropagation(); selectRegion(item.id); });
+        overlay.appendChild(btn);
+      });
+      syncRegionSelection();
+      return;
+    }
+
+    if (layer === 'shell') {
+      // 03 应用外壳：只标真实物理区域与实测尺寸，不混入槽位计数。
+      all.forEach(function (item) {
+        regionBox(item.info.label, item.r, Math.round(item.r.w / scale) + ' x ' + Math.round(item.r.h / scale));
+      });
+      return;
+    }
+
+  }
+
+  function layoutFrame() {
+    if (!iframe || !canvas || !viewport) return;
+    var cs = getComputedStyle(canvas);
+    var availW = canvas.clientWidth - (parseFloat(cs.paddingLeft || '0') || 0) - (parseFloat(cs.paddingRight || '0') || 0);
+    var availH = canvas.clientHeight - (parseFloat(cs.paddingTop || '0') || 0) - (parseFloat(cs.paddingBottom || '0') || 0);
+    if (availW <= 0 || availH <= 0) return;
+    var w = Number(iframe.getAttribute('data-aw-w') || 1440);
+    var h = Number(iframe.getAttribute('data-aw-h') || 900);
+    var scale = Math.min(availW / w, availH / h, 1);
+    viewport.style.width = Math.max(1, Math.round(w * scale)) + 'px';
+    viewport.style.height = Math.max(1, Math.round(h * scale)) + 'px';
+    iframe.style.width = w + 'px';
+    iframe.style.height = h + 'px';
+    iframe.style.transform = 'scale(' + scale + ')';
+    viewport.__awScale = scale;
+    drawOverlay();
+  }
+
+  function applyThemeVars() {
+    if (layer !== 'theme' || !iframe) return;
+    var doc;
+    try { doc = iframe.contentDocument; } catch (err) { return; }
+    if (!doc || !doc.documentElement) return;
+    var cs;
+    try { cs = doc.defaultView.getComputedStyle(doc.documentElement); } catch (err) { return; }
+    root.querySelectorAll('[data-ov-var]').forEach(function (el) {
+      var name = el.getAttribute('data-ov-var');
+      var value = name ? cs.getPropertyValue(name).trim() : '';
+      if (value) el.style.background = value;
+    });
+    root.querySelectorAll('[data-ov-font]').forEach(function (el) {
+      var name = el.getAttribute('data-ov-font');
+      var value = name ? cs.getPropertyValue(name).trim() : '';
+      if (value) el.style.fontSize = value;
+      var color = el.getAttribute('data-ov-color');
+      var colorValue = color ? cs.getPropertyValue(color).trim() : '';
+      if (colorValue) el.style.color = colorValue;
+    });
+    root.querySelectorAll('[data-ov-radius]').forEach(function (el) {
+      var name = el.getAttribute('data-ov-radius');
+      var value = name ? cs.getPropertyValue(name).trim() : '';
+      if (value) el.style.borderRadius = value;
+    });
+    root.querySelectorAll('[data-ov-bg]').forEach(function (el) {
+      var name = el.getAttribute('data-ov-bg');
+      var value = name ? cs.getPropertyValue(name).trim() : '';
+      if (value) {
+        el.style.background = value;
+        el.style.color = cs.getPropertyValue('--kw-s-color-label-primary').trim();
+      }
+    });
+  }
+
+  function refresh() {
+    if (!root.isConnected) return;
+    fitRoot();
+    layoutFrame();
+    applyThemeVars();
+  }
+  window.__awOvRefresh = refresh;
+
+  var clearBtn = root.querySelector('[data-ov-region-clear]');
+  if (clearBtn) clearBtn.addEventListener('click', function () {
+    selectedRegion = '';
+    root.querySelectorAll('[data-ov-slot]').forEach(function (el) { el.hidden = false; });
+    root.querySelectorAll('[data-ov-hot-region]').forEach(function (el) { el.setAttribute('aria-pressed', 'false'); });
+    clearBtn.hidden = true;
+  });
+  if (iframe) iframe.addEventListener('load', function () {
+    layoutFrame();
+    applyThemeVars();
+    try {
+      var fdoc = iframe.contentDocument;
+      if (fdoc && !fdoc.__awOvClickBound) {
+        fdoc.__awOvClickBound = true;
+        fdoc.addEventListener('click', function () { setTimeout(layoutFrame, 420); });
+      }
+    } catch (err) {}
+  });
+  if (typeof ResizeObserver !== 'undefined' && canvas) {
+    var observer = new ResizeObserver(function () { window.requestAnimationFrame(layoutFrame); });
+    observer.observe(canvas);
+  }
+  if (!window.__awOvResizeBound) {
+    window.__awOvResizeBound = true;
+    window.addEventListener('resize', function () {
+      if (typeof window.__awOvRefresh === 'function') window.__awOvRefresh();
+    });
+  }
+  applyActiveItem();
+  fitRoot();
+  window.requestAnimationFrame(function () { layoutFrame(); applyThemeVars(); });
+  // 同 URL 缓存命中时 iframe 的 load 可能早于脚本绑定，轮询到文档就绪再画贴片。
+  (function retryReady(tries) {
+    setTimeout(function () {
+      if (!root.isConnected) return;
+      layoutFrame();
+      applyThemeVars();
+      var d = null;
+      try { d = iframe && iframe.contentDocument; } catch (err) {}
+      if (d && d.readyState === 'complete' && overlay && overlay.hasChildNodes()) return;
+      if (tries < 12) retryReady(tries + 1);
+    }, 200);
+  })(0);
+}
 
 // ---- 资产体验中心：应用内工作台（六层分类 / 故事 / 多端 / 主题，URL 与当前标签原位同步） ----
 var assetWorkbenches = [];
@@ -526,6 +1090,24 @@ function initAssetWorkbench() {
     if (descEl) descEl.textContent = story.description || '';
     if (metaEl) metaEl.innerHTML = awEsc(catalog.title || st.asset) + ' v' + awEsc(catalog.version || '') + ' · <code>' + awEsc(st.story) + '</code>';
   }
+  function effectiveHeight(iframe, fallback) {
+    try {
+      var doc = iframe.contentDocument;
+      if (!doc || !doc.documentElement) return fallback;
+      var demo = doc.querySelector('.demo-page');
+      // 组件样例页有固定 900px 最小高度，裁掉内容以下的空白；带浮层的故事保留完整画布，避免截断弹层。
+      if (demo && !demo.querySelector('.dialog, .menu-panel, .popover, [role="dialog"]')) {
+        var bottom = 0;
+        var kids = demo.children;
+        for (var i = 0; i < kids.length; i += 1) {
+          var rect = kids[i].getBoundingClientRect();
+          if (rect.bottom > bottom) bottom = rect.bottom;
+        }
+        if (bottom > 0) return Math.min(fallback, Math.ceil(bottom + 24));
+      }
+      return Math.max(doc.documentElement.scrollHeight || 0, doc.body ? (doc.body.scrollHeight || 0) : 0, fallback);
+    } catch (err) { return fallback; }
+  }
   function layout() {
     var stage = root.querySelector('[data-aw-stage]');
     if (!stage || !stage.isConnected) return;
@@ -535,7 +1117,8 @@ function initAssetWorkbench() {
     var availW = stage.clientWidth - parseFloat(cs.paddingLeft || '0') - parseFloat(cs.paddingRight || '0');
     if (availW <= 0) return;
     var gap = parseFloat(cs.columnGap || cs.gap || '16') || 16;
-    var multi = frames.length > 1;
+    var zoomed = root.classList.contains('is-zoomed');
+    var multi = frames.length > 1 && !zoomed;
     var stack = multi && availW < 640;
     stage.classList.toggle('is-stack', stack);
     var totalW = 0;
@@ -551,12 +1134,17 @@ function initAssetWorkbench() {
       var h = Number(vp.dataset.awH || iframe.height || 0);
       if (!w || !h) return;
       var scale;
-      if (stack) scale = Math.min((availW - 4) / w, 760 / h, 1);
+      if (zoomed) scale = Math.min(1, 1200 / w, 900 / h);
+      else if (stack) scale = Math.min((availW - 4) / w, 760 / h, 1);
       else if (multi) scale = Math.min((availW - gap * (frames.length - 1)) / totalW, 1);
       else scale = Math.min((availW - 4) / w, 760 / h, 1);
       vp.style.width = Math.max(1, Math.round(w * scale)) + 'px';
-      vp.style.height = Math.max(1, Math.round(h * scale)) + 'px';
+      vp.style.height = Math.max(1, Math.round(effectiveHeight(iframe, h) * scale)) + 'px';
       iframe.style.transform = 'scale(' + scale + ')';
+      if (!iframe.dataset.awLoadBound) {
+        iframe.dataset.awLoadBound = '1';
+        iframe.addEventListener('load', function () { layout(); });
+      }
     });
   }
   function renderStage() {
@@ -582,8 +1170,15 @@ function initAssetWorkbench() {
   function applyAll() { normalize(); renderControls(); syncHeader(); renderStage(); syncLocation(); }
 
   root.addEventListener('click', function (e) {
-    var target = e.target && e.target.closest ? e.target.closest('[data-aw-story], [data-aw-refresh]') : null;
+    var target = e.target && e.target.closest ? e.target.closest('[data-aw-story], [data-aw-refresh], [data-aw-zoom]') : null;
     if (!target || !root.contains(target)) return;
+    if (target.hasAttribute('data-aw-zoom')) {
+      var zoomed = root.classList.toggle('is-zoomed');
+      target.setAttribute('aria-pressed', String(zoomed));
+      target.textContent = zoomed ? '还原画布' : '放大画布';
+      layout();
+      return;
+    }
     if (target.hasAttribute('data-aw-story')) {
       st.asset = target.getAttribute('data-aw-asset') || st.asset;
       st.story = target.getAttribute('data-aw-story') || st.story;
@@ -688,6 +1283,7 @@ if (initialSpec === boot.route) {
   upsertTab(initialSpec, boot.title);
   renderTabs();
   initAssetWorkbench();
+  initAssetOverview();
   if (window.KwTabs) window.KwTabs.refresh();
 } else {
   navigate(initialSpec, { hash: false });
@@ -803,11 +1399,8 @@ export function renderNavigationUpdate(
 ): NavigationFragment {
   const view = appNavigation(ctx, { routeId, ...(params === undefined ? {} : { params }) });
   assertNavigationReady(layoutId, frontendDir, view);
-  const iconForShell = (iconId: string, iconOptions?: { size?: 'xs' | 'sm' | 'md' | 'lg'; className?: string }): string => renderIcon(iconId, {
-    ...(iconOptions?.size === undefined ? {} : { size: iconOptions.size }),
-    ...(iconOptions?.className === undefined ? {} : { className: iconOptions.className }),
-    frontendDir,
-  });
+  const iconForShell = reactIconForShell(frontendDir);
+  const markup = (node: React.ReactNode): string => renderToStaticMarkup(React.createElement(React.Fragment, null, node as never));
   const context = toNavContext(view);
   // 全局主导航已有树形导航高亮与标签页定位，不再在内容区顶部重复面包屑；只有局部导航（换根）才需要路径补位。
   const breadcrumbContext = view.root.mode !== 'local' || view.breadcrumb.length === 0 ? undefined : {
@@ -824,9 +1417,9 @@ export function renderNavigationUpdate(
   };
   if (layoutId === 'console') {
     const sections = toConsoleNavSections(view.sections);
-    const contextHtml = context ? renderConsoleNavContext(context, iconForShell) : '';
+    const contextNode = context ? React.createElement(ConsoleNavContext as never, { context, icon: iconForShell }) : null;
     return {
-      primaryHtml: contextHtml + renderConsoleNavSections(sections, iconForShell),
+      primaryHtml: markup(contextNode) + markup(React.createElement(ConsoleNavSections as never, { sections, icon: iconForShell })),
       drawerHtml: '',
       // Console 局部导航的路径已在侧栏上下文块里展示；内容区不再插入一行面包屑。
       breadcrumbHtml: '',
@@ -836,9 +1429,9 @@ export function renderNavigationUpdate(
   if (layoutId === 'topnav') {
     const sections = toTopnavNavSections(view.sections);
     return {
-      primaryHtml: renderTopnavNav(sections, iconForShell, context),
-      drawerHtml: renderTopnavDrawerNav(sections, iconForShell, context),
-      breadcrumbHtml: renderTopnavBreadcrumb(breadcrumbContext, iconForShell),
+      primaryHtml: markup(React.createElement(TopnavNav as never, { sections, icon: iconForShell, context })),
+      drawerHtml: markup(React.createElement(TopnavDrawerNav as never, { sections, icon: iconForShell, context })),
+      breadcrumbHtml: markup(React.createElement(TopnavBreadcrumb as never, { context: breadcrumbContext, icon: iconForShell })),
       local: context !== undefined,
     };
   }
@@ -853,6 +1446,62 @@ export interface RenderShellOptions {
   layoutId?: string;
   /** 发布包资源根下的 platform/frontend 或开发态 ../frontend；缺省按开发态定位。 */
   frontendDir?: string;
+}
+
+const { ConsoleShell, ConsoleNavContext, ConsoleContentBreadcrumb, ConsoleNavSections } = createConsoleShellBinding(React);
+const { TopnavShell, TopnavNav, TopnavDrawerNav, TopnavBreadcrumb } = createTopnavShellBinding(React);
+
+function serializeBoot(boot: unknown): string {
+  return JSON.stringify(boot)
+    .replace(/</g, '\\u003c')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+}
+
+/** 文档信封（head / 样式 / 启动脚本 / 壳运行时）；壳与页面结构由布局 React 绑定产出，应用不自拼壳标记。 */
+function shellDocumentHtml(input: {
+  appTitle: string;
+  documentTitle?: string;
+  pageTitle: string;
+  theme: string;
+  stylesheets: readonly string[];
+  appCss: string;
+  spriteHtml: string;
+  bodyMarkup: string;
+  boot: unknown;
+  runtimeScript: string;
+  clientScript: string;
+}): string {
+  const stylesheets = input.stylesheets.map((href) => `<link rel="stylesheet" href="${esc(href)}">`).join('\n');
+  const appCss = input.appCss ? `<style>${input.appCss}</style>` : '';
+  return `<!doctype html>
+<html lang="zh-CN" data-theme="${esc(input.theme)}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="application-name" content="${esc(input.appTitle)}">
+<title>${esc(input.documentTitle ?? input.appTitle)} · ${esc(input.pageTitle)}</title>
+${stylesheets}
+${appCss}
+</head>
+<body>
+${input.spriteHtml}
+${input.bodyMarkup}
+<script>window.__KAIWU_BOOT__ = ${serializeBoot(input.boot)};</script>
+<script type="module">${input.runtimeScript}
+${input.clientScript}</script>
+</body>
+</html>`;
+}
+
+function reactIconForShell(frontendDir: string): (iconId: string, options?: { size?: 'xs' | 'sm' | 'md' | 'lg'; className?: string }) => React.ReactElement {
+  return (iconId, iconOptions) => {
+    const className = iconOptions?.className === undefined ? 'kw-icon' : `kw-icon ${iconOptions.className}`;
+    return React.createElement('svg', {
+      className, 'data-size': iconOptions?.size ?? 'md', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
+      strokeWidth: 1.75, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': 'true', focusable: 'false',
+    }, React.createElement('use', { href: `#icon-${resolveAppIconName(iconId, frontendDir)}` }));
+  };
 }
 
 /** 渲染唯一 Kaiwu 应用文档：布局资产提供物理结构，应用提供统一导航视图与页面。 */
@@ -906,6 +1555,8 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
     'box',
     'folder',
     'file-text',
+    'circle-check',
+    'circle-alert',
     ...topActions.flatMap((item) => (item.iconId ? [item.iconId] : [])),
     'layout-grid',
     ...collectNavIconIds(navView.sections),
@@ -913,11 +1564,7 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
     ...registry.routes.values().map((route) => route.iconId ?? 'home'),
   ];
   const spriteHtml = renderIconSprite(spriteIds, frontendDir);
-  const iconForShell = (iconId: string, iconOptions?: { size?: 'xs' | 'sm' | 'md' | 'lg'; className?: string }): string => renderIcon(iconId, {
-    ...(iconOptions?.size === undefined ? {} : { size: iconOptions.size }),
-    ...(iconOptions?.className === undefined ? {} : { className: iconOptions.className }),
-    frontendDir,
-  });
+  const shellIcon = reactIconForShell(frontendDir);
   const stylesheets = layoutStylesheets(layoutId);
 
   if (layoutId === 'console') {
@@ -933,7 +1580,7 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
       pinned: tab.pinned,
       active: tab.id === initialTabState.activeId,
     }));
-    return renderConsoleShell({
+    const bodyMarkup = renderToStaticMarkup(React.createElement(ConsoleShell as unknown as React.FC<Record<string, unknown>>, {
       appTitle: brand.fullName,
       documentTitle: brand.internationalName,
       workspaceName,
@@ -947,16 +1594,25 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
       navSections,
       ...(navContext === undefined ? {} : { navContext }),
       topActions,
-      pageTitle: page.title,
-      pageHtml: page.html,
       tabs,
       statuses: summary.items.map((item) => ({ level: item.level, stale: item.stale, iconId: item.iconId, label: item.label, detail: item.detail })),
+      ...(page.react === undefined ? { pageMarkup: page.html ?? '' } : { page: page.react }),
+      overlayMarkup: '',
+      icon: shellIcon,
+    }));
+    return shellDocumentHtml({
+      appTitle: brand.fullName,
+      documentTitle: brand.internationalName,
+      pageTitle: page.title,
+      theme: 'cockpit',
       stylesheets,
-      spriteHtml,
       appCss: appCss(),
+      spriteHtml,
+      bodyMarkup,
       boot,
+      runtimeScript: consoleShellRuntimeScript(),
       clientScript: clientScript(),
-    }, iconForShell);
+    });
   }
 
   if (layoutId === 'topnav') {
@@ -976,7 +1632,7 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
       ...(item.href === undefined ? {} : { href: item.href }),
       ...(item.danger === undefined ? {} : { danger: item.danger }),
     }));
-    return renderTopnavShell({
+    const bodyMarkup = renderToStaticMarkup(React.createElement(TopnavShell as unknown as React.FC<Record<string, unknown>>, {
       appTitle: brand.fullName,
       documentTitle: brand.internationalName,
       workspaceName,
@@ -990,14 +1646,23 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
       navSections: topnavSections,
       ...(navContext === undefined ? {} : { navContext }),
       topActions: topnavActions,
+      ...(page.react === undefined ? { pageMarkup: page.html ?? '' } : { page: page.react }),
+      overlayMarkup: '',
+      icon: shellIcon,
+    }));
+    return shellDocumentHtml({
+      appTitle: brand.fullName,
+      documentTitle: brand.internationalName,
       pageTitle: page.title,
-      pageHtml: page.html,
+      theme: 'cockpit',
       stylesheets,
-      spriteHtml,
       appCss: appCss(),
+      spriteHtml,
+      bodyMarkup,
       boot,
+      runtimeScript: topnavShellRuntimeScript(),
       clientScript: clientScript(),
-    }, iconForShell);
+    });
   }
 
   throw new Error(`布局 ${layoutId} 已通过槽位预检，但缺少统一应用装配适配器`);

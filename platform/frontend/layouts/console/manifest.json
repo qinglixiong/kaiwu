@@ -4,10 +4,11 @@
   "bucket": "frontend",
   "kind": "layouts",
   "side": "frontend",
-  "version": "0.9.2",
+  "version": "0.10.0",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
     "createShellState(options): ShellState",
+    "createConsoleShellBinding(ReactApi)（React 19 官方薄绑定：注入 createElement/Fragment，不 import React；ConsoleShell 等组件直接从模型生成 React 元素，DOM 契约与 legacy HTML 装配器等价，含独立消费者 SSR/hydration 测试）",
     "isDrawer / railWidth / gridTemplate / rightOverlayBox / isOverlaySlot",
     "appearance/capabilities.json（kaiwu.shell-slots/1：物理区域 + 12 固定语义槽位绑定 + 壳能力声明）",
     "REGIONS / OVERLAY_SLOTS / GEOMETRY / GEOMETRY_VARS / geometryValue",
@@ -37,7 +38,7 @@
   "maturity": {
     "level": "evidence-backed",
     "evidence": "本地按需 `npm run evidence`（report.json + 双视口截图，不入库）",
-    "verifiedAt": "2026-12-29",
+    "verifiedAt": "2026-12-30",
     "coveredBy": "npm run evidence（真实浏览器 + 双视口 + axe）+ npm run evidence:app（五区几何、hover/焦点态、标签、折叠预览、抽屉、浮层拖拽、直达路由、应用内工作台多端预览与无横向溢出）；预览由统一应用资产体验中心按 stories/console-shell.json 多端故事实时渲染，不维护静态 HTML"
   },
   "preview": {

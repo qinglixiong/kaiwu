@@ -4,9 +4,11 @@
   "bucket": "frontend",
   "kind": "components",
   "side": "frontend",
-  "version": "0.3.0",
+  "version": "0.5.0",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
+    "index.ts 公开入口（跨包只从这里 import Button、React 绑定与类型）",
+    "createReactButtonBinding(ReactApi) / toReactButtonNode(React, node)（React 官方薄绑定，注入宿主 API、零框架静态 import）",
     "Button(props, label): VNode",
     "createButtonController(props): Controller<ButtonState>",
     "buttonReducer / buttonActions / selectButtonBusy",

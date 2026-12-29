@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { initialState, moveFocus, renderTabs, resolveActive, selectTab, togglePicker } from '../src/tabs.ts';
 import { TABS_RUNTIME } from '../src/runtime.ts';
+import { TRIGGER_STATE_MACHINE } from '../../../primitives/trigger-contract/index.ts';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const ITEMS = [
@@ -30,6 +31,10 @@ test('tabs 渲染：标准行容器 + WAI-ARIA tablist + roving tabindex + 网�
   assert.match(secondary, /aria-selected="true"[^>]*tabindex="0"/, '未传 value 时默认选中第一项');
   const inline = renderTabs({ key: 'aw-theme', items: ITEMS, ariaLabel: '预览主题', inline: true });
   assert.match(inline, /class="kw-row kw-tabs is-inline"/);
+  const noPicker = renderTabs({ key: 'ov-shell', items: ITEMS, ariaLabel: '外壳', disablePicker: true });
+  assert.match(noPicker, /class="kw-row kw-tabs is-no-picker"/);
+  assert.equal(noPicker.includes('data-kw-tabs-grid'), false, '禁用快选时不渲染网格入口');
+  assert.equal(noPicker.includes('data-kw-tabs-popover'), false, '禁用快选时不渲染浮层宿主');
 });
 
 test('tabs 状态机：选择、键盘移动跳过禁用项、选择面板开关', () => {
@@ -58,6 +63,9 @@ test('tabs 运行时与皮肤：只消费组件令牌、自带溢出/网格/键�
   assert.match(TABS_RUNTIME, /data-kw-tabs-pick/);
   assert.match(TABS_RUNTIME, /kw:tabs-change/);
   assert.match(TABS_RUNTIME, /ArrowLeft/);
+  assert.ok(TABS_RUNTIME.includes(TRIGGER_STATE_MACHINE), '快选浮层必须内联平台统一触发契约');
+  assert.match(TABS_RUNTIME, /decideTriggerClick\(triggerState, rows\(\)\.indexOf\(row\)\)/);
+  assert.match(TABS_RUNTIME, /decideDismiss\(triggerState\)\.next/);
   const css = fs.readFileSync(path.join(DIR, '../appearance/look.css'), 'utf8');
   for (const token of [
     '--kw-c-tabs-item-height', '--kw-c-tabs-item-padding-x', '--kw-c-tabs-item-gap', '--kw-c-tabs-item-spacing',

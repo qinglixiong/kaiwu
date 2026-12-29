@@ -1,0 +1,31 @@
+{
+  "schema": "kaiwu.capability-manifest/1",
+  "capability": "cascade-nav",
+  "bucket": "frontend",
+  "kind": "components",
+  "side": "frontend",
+  "version": "0.3.0",
+  "contractSurface": "contract.d.ts",
+  "publicSurface": [
+    "index.ts 公开入口（跨包只从这里 import 级联状态函数 与类型，不 import 内部 src/）",
+    "createReactCascadeNavBinding(ReactApi)（React 官方 Hook 绑定，注入宿主 API、零框架静态 import；不渲染 DOM，只把纯状态机接到 React 状态）",
+    "initialCascadeState / selectCascade / selectBrowse / resolveCascade（任意多级级联纯状态机，hover 预览与点击确认分离）",
+    "CascadeLevelDef.action = browse | open（浏览与打开分离，唯一真相源 open）",
+    "CascadeView.openPath 与 CascadeLevelView.honest / opened（诚实高亮）",
+    "宿主把每行 CascadeLevelView 绑定标准行容器 .kw-row，不复制行几何"
+  ],
+  "dependencies": [],
+  "thirdPartyDependencies": [],
+  "sourceProvenance": [
+    "热铁盒项目 frontend/js/core/workbench/index.js 的 createWorkbench（功能 › 模块 › 界面，浏览/打开分离与唯一真相源）",
+    "平台 kaiwu.navigation/1 的任意深度导航树与 params 子集匹配模型"
+  ],
+  "interactionModel": "Headless 级联状态：上一级决定下一级候选；browse 级不覆盖已打开工作；open 级推进打开路径；浏览路径分叉时不高亮为打开态",
+  "maturity": {
+    "level": "evidence-backed",
+    "evidence": "platform/frontend/components/cascade-nav/tests/cascade.test.ts（7/7 状态机契约）+ 资产总览真实浏览器验收（七个并列面、第三级候选联动、深链与深色主题）",
+    "verifiedAt": "2026-12-29",
+    "coveredBy": "platform/frontend/components/cascade-nav/tests/cascade.test.ts + 资产中心 #/assets.catalog?view=overview 实测",
+    "knownGaps": []
+  }
+}

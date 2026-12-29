@@ -23,3 +23,13 @@ export declare function createDialogBehavior(props?: DialogProps, options?: {
 export declare const h: (tag: string, props?: Record<string, unknown>, children?: unknown) => VNode;
 export declare const escapeHtml: (value: unknown) => string;
 export declare const SERIALIZE_PROTOCOL: '01-html-serialize-v1';
+
+export interface ReactDialogApi {
+  createElement(tag: unknown, props: Record<string, unknown> | null, ...children: unknown[]): unknown;
+  useEffect?(effect: () => void | (() => void), deps?: readonly unknown[]): void;
+  useId?(): string;
+  useState?<S>(initial: S | (() => S)): [S, (next: S | ((prev: S) => S)) => void];
+}
+export type ReactDialogProps = Omit<DialogProps, 'footer'> & { children?: unknown; footer?: unknown };
+export declare function toReactDialogNode(React: ReactDialogApi, node: unknown, key?: string | number): unknown;
+export declare function createReactDialogBinding(React: ReactDialogApi): (props?: ReactDialogProps) => unknown;

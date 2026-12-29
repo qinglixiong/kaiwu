@@ -1,7 +1,12 @@
 /** Tabs 客户端运行时：标准行容器溢出同步、网格快选、ARIA 键盘与 roving tabindex。
- * 通过 window.KwTabs 暴露 render / refresh / init，服务端渲染与动态重绘共用同一套标记。 */
+ * 通过 window.KwTabs 暴露 render / refresh / init，服务端渲染与动态重绘共用同一套标记。
+ * 快选浮层的开关严格消费平台统一触发契约 trigger-contract，不私藏第二份状态机。 */
+import { TRIGGER_STATE_MACHINE } from '../../../primitives/trigger-contract/index.ts';
+
 export const TABS_RUNTIME: string = String.raw`
 (function () {
+${TRIGGER_STATE_MACHINE}
+  var triggerState = initialTriggerState();
   var resizeBound = false;
   function esc(value) {
     return String(value).replace(/[&<>"']/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch] || ch; });
@@ -28,15 +33,17 @@ export const TABS_RUNTIME: string = String.raw`
     var label = esc(options.ariaLabel || '页签');
     var level = options.level === 'secondary' ? ' is-secondary' : '';
     var inline = options.inline ? ' is-inline' : '';
-    return '<div class="kw-row kw-tabs' + level + inline + '" data-kw-tabs="' + key + '">' +
-      '<button type="button" class="kw-tabs__trigger kw-tabs__grid" data-kw-tabs-grid aria-label="展开全部' + label + '" aria-haspopup="true" aria-expanded="false" title="展开全部">' + gridIcon + '</button>' +
+    var noPicker = options.disablePicker ? ' is-no-picker' : '';
+    return '<div class="kw-row kw-tabs' + level + inline + noPicker + '" data-kw-tabs="' + key + '">' +
+      (noPicker ? '' : '<button type="button" class="kw-tabs__trigger kw-tabs__grid" data-kw-tabs-grid aria-label="展开全部' + label + '" aria-haspopup="true" aria-expanded="false" title="展开全部">' + gridIcon + '</button>') +
       '<div class="kw-tabs__track" role="tablist" aria-label="' + label + '" data-kw-tabs-track>' + html + '</div>' +
       '<button type="button" class="kw-tabs__trigger kw-tabs__nav kw-tabs__nav--prev" data-kw-tabs-nav="-1" aria-label="向左滚动' + label + '" title="向左">' + prevIcon + '</button>' +
       '<button type="button" class="kw-tabs__trigger kw-tabs__nav kw-tabs__nav--next" data-kw-tabs-nav="1" aria-label="向右滚动' + label + '" title="向右">' + nextIcon + '</button>' +
-      '<div class="kw-tabs__popover" data-kw-tabs-popover hidden></div></div>';
+      (noPicker ? '' : '<div class="kw-tabs__popover" data-kw-tabs-popover hidden></div>') + '</div>';
   }
   function rows() { return Array.prototype.slice.call(document.querySelectorAll('[data-kw-tabs]')); }
   function closePopovers(except) {
+    if (!except) triggerState = decideDismiss(triggerState).next;
     rows().forEach(function (row) {
       if (row === except) return;
       var pop = row.querySelector('[data-kw-tabs-popover]');
@@ -57,12 +64,13 @@ export const TABS_RUNTIME: string = String.raw`
     html += '</div>';
     pop.innerHTML = html;
   }
-  function togglePopover(row, force) {
+  function togglePopover(row) {
     var pop = row.querySelector('[data-kw-tabs-popover]');
     if (!pop) return;
-    var willOpen = force === undefined ? pop.hidden : force;
+    var decision = decideTriggerClick(triggerState, rows().indexOf(row));
+    triggerState = decision.next;
     closePopovers(row);
-    if (!willOpen) {
+    if (decision.action === 'close') {
       pop.hidden = true;
       var trigger = row.querySelector('[data-kw-tabs-grid]');
       if (trigger) trigger.setAttribute('aria-expanded', 'false');
@@ -153,7 +161,11 @@ export const TABS_RUNTIME: string = String.raw`
       if (!row) return;
       closePopovers(null);
       if (tab.getAttribute('aria-selected') === 'true') {
-        if (!row.classList.contains('is-inline')) togglePopover(row);
+        if (row.classList.contains('is-no-picker')) {
+          try {
+            row.dispatchEvent(new CustomEvent('kw:tabs-reselect', { bubbles: true, detail: { key: row.getAttribute('data-kw-tabs') || '' } }));
+          } catch (err) {}
+        } else if (!row.classList.contains('is-inline')) togglePopover(row);
         return;
       }
       select(row, tab.getAttribute('data-kw-tabs-value') || '');

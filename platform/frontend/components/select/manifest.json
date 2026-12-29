@@ -4,9 +4,10 @@
   "bucket": "frontend",
   "kind": "components",
   "side": "frontend",
-  "version": "0.4.0",
+  "version": "0.6.0",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
+    "index.ts 公开入口（跨包只从这里 import Select 与类型，不 import 内部 src/）",
     "Select(props, content?): VNode（兼容入口）",
     "renderToHtml(node, options): string",
     "renderSelectView(model, state, dispatch, options): VNode（S07 声明式视图）",
@@ -16,9 +17,14 @@
     "SELECT_VECTORS / SELECT_HOST_SCENARIOS / runSelectCoreConformance（共享 conformance）",
     "createSelectBehavior(props): Behavior（兼容轻量适配器）",
     "h / cls / fragment / text / escapeHtml / assertProps",
-    "appearance/look.css + appearance/appearance.json（独立组件皮肤，只消费驾驶舱令牌）"
+    "appearance/look.css + appearance/appearance.json（独立组件皮肤，只消费驾驶舱令牌）",
+    "开合与显式关闭（点击触发、Esc、确认候选项）消费平台统一触发契约 trigger-contract 的 closed / pinned 两态与关闭白名单",
+    "appearance/look.css 由平台应用样式栈登记为 /assets/select.css（与令牌/主题同栈加载，页面与预览不内联）",
+    "SELECT_RUNTIME：浏览器点击 / 键盘 / 隐藏字段同步的委托运行时（结构仍由 Select() 唯一产出）"
   ],
-  "dependencies": [],
+  "dependencies": [
+    "trigger-contract"
+  ],
   "dependencyClosure": {
     "policy": "self-contained-source-copy",
     "runtime": "zero-platform-runtime",
@@ -32,6 +38,11 @@
       "src/bindings/react.ts",
       "src/bindings/vue.ts",
       "conformance/vectors.ts"
+    ],
+    "includes": [
+      "../../primitives/trigger-contract/index.ts",
+      "../../primitives/trigger-contract/contract.d.ts",
+      "../../primitives/trigger-contract/src/state-machine.ts"
     ]
   },
   "thirdPartyDependencies": [],
@@ -43,7 +54,7 @@
     "archive/legacy-platform/design-system/A02_interaction/src/select.mjs"
   ],
   "serializationProtocol": "01-html-serialize-v1",
-  "interactionModel": "S05 可移植核心（core.ts）+ S06 宿主注入绑定（React/Vue）+ 兼容声明式 VNode/静态 HTML 输出",
+  "interactionModel": "S05 可移植核心（core.ts）+ S06 宿主注入绑定（React/Vue）+ 兼容声明式 VNode/静态 HTML 输出；开合状态迁移消费平台统一触发契约 trigger-contract，不私藏第二份状态机",
   "maturity": {
     "level": "evidence-backed",
     "evidence": "npm run evidence（真实浏览器 + 双视口 + axe）+ S05/S06 共享 conformance（core + React/Vue Playwright + clean consumer）",

@@ -124,15 +124,29 @@ export interface ConsoleShellModel {
   overlayHtml?: string;
   labels?: Partial<ConsoleShellLabels>;
 }
-export declare function renderConsoleNavButton(item: ConsoleNavButton, icon: ConsoleIconRenderer, depth?: number): string;
-export declare function renderConsoleNav(items: readonly ConsoleNavButton[], icon: ConsoleIconRenderer): string;
-export declare function renderConsoleNavSection(section: ConsoleNavSection, icon: ConsoleIconRenderer): string;
-export declare function renderConsoleNavSections(sections: readonly ConsoleNavSection[], icon: ConsoleIconRenderer): string;
-export declare function renderConsoleNavContext(context: ConsoleNavContext, icon: ConsoleIconRenderer): string;
-export declare function renderConsoleTopActions(items: readonly ConsoleTopAction[], icon: ConsoleIconRenderer, labels?: ConsoleShellLabels): string;
-export declare function renderConsoleToolbar(items: readonly ConsoleToolbarItem[], icon: ConsoleIconRenderer): string;
-export declare function renderConsoleViewToggle(items: readonly ConsoleViewToggleItem[]): string;
-export declare function renderConsoleTabs(tabs: readonly ConsoleTabView[], icon: ConsoleIconRenderer): string;
-export declare function renderConsoleStatuses(statuses: readonly ConsoleStatusView[], icon: ConsoleIconRenderer): string;
-export declare function renderConsoleShell(model: ConsoleShellModel, icon: ConsoleIconRenderer): string;
 export declare function consoleShellRuntimeScript(): string;
+
+// ---- React 19 官方薄绑定（注入宿主 API，不 import React）----
+export interface ConsoleReactApi { createElement(type: unknown, props: Record<string, unknown> | null, ...children: unknown[]): unknown; Fragment?: unknown; }
+export type ConsoleReactNode = unknown;
+export type ConsoleReactIconRenderer = (iconId: string, options?: { size?: ConsoleIconSize; className?: string }) => ConsoleReactNode;
+export interface ConsoleShellReactModel extends Omit<ConsoleShellModel, 'pageHtml' | 'spriteHtml' | 'overlayHtml' | 'stylesheets' | 'appCss' | 'boot' | 'clientScript'> {
+  page?: ConsoleReactNode;
+  pageMarkup?: string;
+  sprite?: ConsoleReactNode;
+  overlay?: ConsoleReactNode;
+  overlayMarkup?: string;
+  icon: ConsoleReactIconRenderer;
+  labels?: Partial<ConsoleShellLabels>;
+}
+export interface ConsoleShellBinding {
+  ConsoleShell: (props: ConsoleShellReactModel) => ConsoleReactNode;
+  ConsoleNavButton: (props: { item: ConsoleNavButton; icon: ConsoleReactIconRenderer; depth?: number }) => ConsoleReactNode;
+  ConsoleNavSections: (props: { sections: readonly ConsoleNavSection[]; icon: ConsoleReactIconRenderer }) => ConsoleReactNode;
+  ConsoleTabs: (props: { tabs: readonly ConsoleTabView[]; icon: ConsoleReactIconRenderer }) => ConsoleReactNode;
+  ConsoleStatuses: (props: { statuses: readonly ConsoleStatusView[]; icon: ConsoleReactIconRenderer }) => ConsoleReactNode;
+  ConsoleTopActions: (props: { items: readonly ConsoleTopAction[]; icon: ConsoleReactIconRenderer; labels?: ConsoleShellLabels }) => ConsoleReactNode;
+  ConsoleToolbar: (props: { items: readonly ConsoleToolbarItem[]; icon: ConsoleReactIconRenderer }) => ConsoleReactNode;
+  ConsoleViewToggle: (props: { items: readonly ConsoleViewToggleItem[] }) => ConsoleReactNode;
+}
+export declare function createConsoleShellBinding(React: ConsoleReactApi): ConsoleShellBinding;

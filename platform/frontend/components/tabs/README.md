@@ -1,6 +1,6 @@
 # tabs
 
-> 消费侧桶 `frontend` · 种类 `components` · 版本 `0.1.0` · 来源 `platform/frontend/components/tabs`
+> 消费侧桶 `frontend` · 种类 `components` · 版本 `0.4.0` · 来源 `platform/frontend/components/tabs`
 
 ## 职责
 
@@ -8,8 +8,11 @@
 
 ## 契约面
 
+- 公开入口 `index.ts`：跨包只从这里 import 本包能力与类型，不直接引用 `src/` 内部文件。
+
 对外只通过 `contract.d.ts`、`manifest.json`、`version.json` 与 `tests/` 暴露：
 
+- `createReactTabsBinding(ReactApi)`：React 19 官方薄绑定（直接渲染 React 元素，复用纯状态机）
 - `renderTabs(props): string`：服务端/静态渲染（WAI-ARIA `tablist` / `tab` / `tabpanel`，roving tabindex）
 - `initialState / selectTab / togglePicker / moveFocus`：零 DOM 纯状态机（键盘自动激活、禁用项跳过）
 - `TABS_RUNTIME`：客户端委托运行时（`window.KwTabs.render / refresh / sync`、溢出同步、网格快选、事件 `kw:tabs-change`）

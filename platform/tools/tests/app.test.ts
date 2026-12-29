@@ -137,6 +137,9 @@ test('统一应用 HTTP：唯一五区 Shell、真实资产 CSS、页面与 Over
 
       const projects = await (await fetch(base + '/api/page?route=projects.list')).json() as { title: string; html: string };
       assert.equal(projects.title, '我的项目');
+      assert.ok(projects.html.includes('data-template="list"'), '项目列表页应由列表页模板骨架承载');
+      assert.ok(projects.html.includes('class="template-list"'));
+      for (const region of ['page-header', 'collection', 'footer']) assert.ok(projects.html.includes('data-region="' + region + '"'), '项目列表缺少模板区域：' + region);
       assert.ok(projects.html.includes('http-blog'));
       assert.ok(projects.html.includes('data-overlay-kind="inspector"'));
       assert.ok(projects.html.includes('data-resource-id="project:http-blog"'));

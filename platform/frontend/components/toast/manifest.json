@@ -4,14 +4,17 @@
   "bucket": "frontend",
   "kind": "components",
   "side": "frontend",
-  "version": "0.3.0",
+  "version": "0.5.0",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
+    "index.ts 公开入口（跨包只从这里 import Toast 与类型，不 import 内部 src/）",
+    "createReactToastBinding(ReactApi) / toReactToastNode(React, node)（React 官方薄绑定，注入宿主 API、零框架静态 import）",
     "Toast(props, content): VNode",
     "createToastController(props): Controller<ToastState>",
     "toastReducer / toastActions / createAutoDismiss / createToastManager（自动消失与多实例可选适配器）",
     "assertProps / pickEnum / pickBool / pickFn",
-    "appearance/look.css + appearance/appearance.json"
+    "appearance/look.css + appearance/appearance.json",
+    "appearance/look.css 由平台应用样式栈登记为 /assets/toast.css（与令牌/主题同栈加载，页面与预览不内联）"
   ],
   "dependencies": [],
   "thirdPartyDependencies": [],

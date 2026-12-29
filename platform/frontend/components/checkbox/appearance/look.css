@@ -1,0 +1,35 @@
+/* checkbox · 默认方案 —— 只写外观；勾选状态、键盘与表单提交由原生 input 承担 */
+:where(.checkbox) {
+  --checkbox-size: 1rem;
+  --checkbox-gap: var(--kw-s-space-inline);
+  --checkbox-radius: var(--kw-s-radius-small);
+  --checkbox-bg: var(--kw-s-color-surface-panel);
+  --checkbox-border: var(--kw-s-color-border-l2);
+  --checkbox-border-hover: var(--kw-s-color-border-l3);
+  --checkbox-mark: var(--kw-s-color-label-on-brand);
+  --checkbox-on: var(--kw-s-color-brand-fill);
+  --checkbox-fg: var(--kw-s-color-label-primary);
+  --checkbox-fg-muted: var(--kw-s-color-label-tertiary);
+  --checkbox-ring: var(--kw-s-color-border-focus);
+  --checkbox-font: var(--kw-s-weight-body) var(--kw-s-font-label)/var(--kw-s-leading-body) var(--kw-s-font-family-text);
+  --checkbox-caption-font: var(--kw-s-weight-body) var(--kw-s-font-caption)/var(--kw-s-leading-caption) var(--kw-s-font-family-text);
+}
+.checkbox { display: flex; flex-direction: column; gap: var(--kw-s-space-half); min-inline-size: 0; }
+.checkbox__control { position: relative; display: inline-flex; align-items: flex-start; gap: var(--checkbox-gap); min-block-size: var(--kw-s-size-control-xs); cursor: pointer; color: var(--checkbox-fg); font: var(--checkbox-font); }
+.checkbox__field { position: absolute; inline-size: 1px; block-size: 1px; margin: 0; opacity: 0; pointer-events: none; }
+.checkbox__box { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; inline-size: var(--checkbox-size); block-size: var(--checkbox-size); margin-block-start: 0.15em; box-sizing: border-box; border: var(--kw-s-border-hairline) solid var(--checkbox-border); border-radius: var(--checkbox-radius); background: var(--checkbox-bg); color: var(--checkbox-mark); transition: background-color var(--kw-s-motion-duration-fast) var(--kw-s-motion-ease-out), border-color var(--kw-s-motion-duration-fast) var(--kw-s-motion-ease-out), box-shadow var(--kw-s-motion-duration-fast) var(--kw-s-motion-ease-out); }
+.checkbox__box::after { content: ''; inline-size: 0.5em; block-size: 0.28em; border-inline-start: 2px solid currentColor; border-block-end: 2px solid currentColor; transform: translateY(-12%) rotate(-45deg) scale(0); transition: transform var(--kw-s-motion-duration-fast) var(--kw-s-motion-ease-out); }
+.checkbox__control:hover .checkbox__box { border-color: var(--checkbox-border-hover); }
+.checkbox__field:focus-visible + .checkbox__box { outline: none; border-color: var(--checkbox-ring); box-shadow: 0 0 0 var(--kw-p-border-2) color-mix(in srgb, var(--checkbox-ring) 28%, transparent); }
+.checkbox__field:checked + .checkbox__box { background: var(--checkbox-on); border-color: var(--checkbox-on); }
+.checkbox__field:checked + .checkbox__box::after { transform: translateY(-12%) rotate(-45deg) scale(1); }
+.checkbox__field:disabled + .checkbox__box, .checkbox[data-state="disabled"] .checkbox__box { background: var(--kw-s-color-bg-sunken); border-color: var(--kw-s-color-border-l1); cursor: not-allowed; }
+.checkbox__field:disabled ~ .checkbox__label, .checkbox[data-state="disabled"] .checkbox__label { color: var(--kw-s-color-label-disabled); cursor: not-allowed; }
+.checkbox[data-invalid="true"] .checkbox__box, .checkbox[data-state="invalid"] .checkbox__box { border-color: var(--kw-s-color-state-danger); }
+.checkbox[data-invalid="true"] .checkbox__field:focus-visible + .checkbox__box, .checkbox[data-state="invalid"] .checkbox__field:focus-visible + .checkbox__box { box-shadow: 0 0 0 var(--kw-p-border-2) color-mix(in srgb, var(--kw-s-color-state-danger) 28%, transparent); }
+.checkbox__label { min-inline-size: 0; }
+.checkbox[data-size="sm"] { --checkbox-size: 0.875rem; }
+.checkbox[data-size="lg"] { --checkbox-size: 1.25rem; }
+.checkbox__hint, .checkbox__error { margin: 0; font: var(--checkbox-caption-font); }
+.checkbox__hint { color: var(--checkbox-fg-muted); }
+.checkbox__error { color: var(--kw-s-color-state-danger); }
