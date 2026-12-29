@@ -81,7 +81,6 @@ export interface TopnavShellModel {
   labels?: Partial<TopnavShellLabels>;
 }
 
-export declare function topnavShellRuntimeScript(): string;
 // ---- React 19 官方薄绑定（注入宿主 API，不 import React）----
 export interface TopnavReactApi { createElement(type: unknown, props: Record<string, unknown> | null, ...children: unknown[]): unknown; Fragment?: unknown; }
 export type TopnavReactNode = unknown;

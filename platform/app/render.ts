@@ -25,9 +25,9 @@ import {
 } from '../frontend/layouts/topnav/src/assembly.ts';
 import { createConsoleShellBinding } from '../frontend/layouts/console/src/bindings/react.ts';
 import { createTopnavShellBinding } from '../frontend/layouts/topnav/src/bindings/react.ts';
-import { topnavShellRuntimeScript } from '../frontend/layouts/topnav/src/assembly.ts';
 import { openTab } from '../frontend/layouts/console/src/tabs.ts';
-import { navigationTargetSpec, preflightNavigation, type NavigationResolution, type NavigationTarget, type ResolvedNavigationNode, type ResolvedNavigationSection } from '../public/contracts/navigation/src/index.ts';
+import { appHref } from './links.ts';
+import { preflightNavigation, type NavigationResolution, type NavigationTarget, type ResolvedNavigationNode, type ResolvedNavigationSection } from '../public/contracts/navigation/src/index.ts';
 import type { AppContext } from './types.ts';
 
 const SHELL_ICON_NAMES: readonly string[] = [
@@ -382,13 +382,13 @@ export interface NavigationFragment {
   navContext?: ConsoleNavContext;
 }
 
-function targetHref(target: NavigationTarget | undefined): string | undefined {
-  return target ? `#/${navigationTargetSpec(target)}` : undefined;
+function targetHref(target: NavigationTarget | undefined, policy: NavHrefPolicy): string | undefined {
+  return target ? policy(target) : undefined;
 }
 
-function toConsoleNavButton(node: ResolvedNavigationNode, fallbackIcon = 'box'): ConsoleNavButton {
+function toConsoleNavButton(node: ResolvedNavigationNode, policy: NavHrefPolicy, fallbackIcon = 'box'): ConsoleNavButton {
   const target = node.target;
-  const href = targetHref(target);
+  const href = targetHref(target, policy);
   return {
     id: node.id,
     routeId: target?.routeId ?? '',
@@ -400,22 +400,22 @@ function toConsoleNavButton(node: ResolvedNavigationNode, fallbackIcon = 'box'):
     expanded: node.expanded,
     ...(node.subtitle === undefined ? {} : { subtitle: node.subtitle }),
     ...(node.badge === undefined ? {} : { badge: node.badge }),
-    ...(node.children === undefined ? {} : { children: node.children.map((child) => toConsoleNavButton(child, node.iconId ?? fallbackIcon)) }),
+    ...(node.children === undefined ? {} : { children: node.children.map((child) => toConsoleNavButton(child, policy, node.iconId ?? fallbackIcon)) }),
   };
 }
 
-function toConsoleNavSections(sections: readonly ResolvedNavigationSection[]): ConsoleNavSection[] {
+function toConsoleNavSections(sections: readonly ResolvedNavigationSection[], policy: NavHrefPolicy): ConsoleNavSection[] {
   return sections.map((section) => ({
     id: section.id,
     ...(section.labelKey === undefined ? {} : { label: section.labelKey }),
     system: section.role === 'utility',
-    items: section.items.map((item) => toConsoleNavButton(item)),
+    items: section.items.map((item) => toConsoleNavButton(item, policy)),
   }));
 }
 
-function toTopnavNavItem(node: ResolvedNavigationNode, fallbackIcon = 'box'): TopnavNavItem {
+function toTopnavNavItem(node: ResolvedNavigationNode, policy: NavHrefPolicy, fallbackIcon = 'box'): TopnavNavItem {
   const target = node.target;
-  const href = targetHref(target);
+  const href = targetHref(target, policy);
   return {
     id: node.id,
     routeId: target?.routeId ?? '',
@@ -425,28 +425,28 @@ function toTopnavNavItem(node: ResolvedNavigationNode, fallbackIcon = 'box'): To
     ...(node.active ? { active: true } : {}),
     state: node.state,
     ...(node.badge === undefined ? {} : { badge: node.badge }),
-    ...(node.children === undefined ? {} : { children: node.children.map((child) => toTopnavNavItem(child, node.iconId ?? fallbackIcon)) }),
+    ...(node.children === undefined ? {} : { children: node.children.map((child) => toTopnavNavItem(child, policy, node.iconId ?? fallbackIcon)) }),
   };
 }
 
-function toTopnavNavSections(sections: readonly ResolvedNavigationSection[]): TopnavNavSection[] {
+function toTopnavNavSections(sections: readonly ResolvedNavigationSection[], policy: NavHrefPolicy): TopnavNavSection[] {
   return sections.map((section) => ({
     id: section.id,
     ...(section.labelKey === undefined ? {} : { label: section.labelKey }),
     system: section.role === 'utility',
-    items: section.items.map((item) => toTopnavNavItem(item)),
+    items: section.items.map((item) => toTopnavNavItem(item, policy)),
   }));
 }
 
-function toNavContext(view: NavigationResolution): ConsoleNavContext | undefined {
+function toNavContext(view: NavigationResolution, policy: NavHrefPolicy): ConsoleNavContext | undefined {
   if (view.root.mode !== 'local') return undefined;
-  const backHref = targetHref(view.root.backTarget);
+  const backHref = targetHref(view.root.backTarget, policy);
   return {
     title: view.root.labelKey ?? '',
     ...(view.root.iconId === undefined ? {} : { iconId: view.root.iconId }),
     ...(backHref === undefined ? {} : { backHref, backLabel: '返回' }),
     breadcrumb: view.breadcrumb.map((item) => {
-      const href = targetHref(item.target);
+      const href = targetHref(item.target, policy);
       return {
         label: item.labelKey,
         ...(href === undefined ? {} : { href }),
@@ -481,17 +481,18 @@ export function renderNavigationUpdate(
   params: Readonly<Record<string, string>> | undefined,
   frontendDir: string = DEFAULT_FRONTEND_DIR,
 ): NavigationFragment {
+  const navHref = defaultNavHref(ctx);
   const view = appNavigation(ctx, { routeId, ...(params === undefined ? {} : { params }) });
   assertNavigationReady(layoutId, frontendDir, view);
   const iconForShell = reactIconForShell(frontendDir);
   const markup = (node: React.ReactNode): string => renderToString(React.createElement(React.Fragment, null, node as never));
-  const context = toNavContext(view);
+  const context = toNavContext(view, navHref);
   // 全局主导航已有树形导航高亮与标签页定位，不再在内容区顶部重复面包屑；只有局部导航（换根）才需要路径补位。
   const breadcrumbContext = view.root.mode !== 'local' || view.breadcrumb.length === 0 ? undefined : {
     title: view.root.labelKey ?? '',
     ...(view.root.iconId === undefined ? {} : { iconId: view.root.iconId }),
     breadcrumb: view.breadcrumb.map((item) => {
-      const href = targetHref(item.target);
+      const href = targetHref(item.target, navHref);
       return {
         label: item.labelKey,
         ...(href === undefined ? {} : { href }),
@@ -500,7 +501,7 @@ export function renderNavigationUpdate(
     }),
   };
   if (layoutId === 'console') {
-    const sections = toConsoleNavSections(view.sections);
+    const sections = toConsoleNavSections(view.sections, navHref);
     const contextNode = context ? React.createElement(ConsoleNavContext as never, { context, icon: iconForShell }) : null;
     return {
       primaryHtml: markup(contextNode) + markup(React.createElement(ConsoleNavSections as never, { sections, icon: iconForShell })),
@@ -513,7 +514,7 @@ export function renderNavigationUpdate(
     };
   }
   if (layoutId === 'topnav') {
-    const sections = toTopnavNavSections(view.sections);
+    const sections = toTopnavNavSections(view.sections, navHref);
     return {
       primaryHtml: markup(React.createElement(TopnavNav as never, { sections, icon: iconForShell, context })),
       drawerHtml: markup(React.createElement(TopnavDrawerNav as never, { sections, icon: iconForShell, context })),
@@ -532,6 +533,15 @@ export interface RenderShellOptions {
   layoutId?: string;
   /** 发布包资源根下的 platform/frontend 或开发态 ../frontend；缺省按开发态定位。 */
   frontendDir?: string;
+  /** 是否挂载客户端入口：静态导出只需要标记与样式，不序列化应用载荷。缺省挂载。 */
+  clientScript?: boolean;
+}
+
+/** 导航目标到链接的转换口径：同一份导航模型既能服务 hash 路由，也能服务多页静态站点。 */
+export type NavHrefPolicy = (target: NavigationTarget) => string;
+
+function defaultNavHref(ctx: AppContext): NavHrefPolicy {
+  return (target) => appHref(ctx, target.routeId, target.params);
 }
 
 const { ConsoleShell, ConsoleNavContext, ConsoleContentBreadcrumb, ConsoleNavSections } = createConsoleShellBinding(React);
@@ -629,9 +639,10 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
   const headerSlots = regionSlots(shellLayout, 'header', 'desktop');
   const requested = options.routeId;
   const routeId = requested && registry.routes.has(requested) ? requested : defaultRouteId();
+  const navHref = defaultNavHref(ctx);
   const navView = appNavigation(ctx, { routeId, ...(options.params === undefined ? {} : { params: options.params }) });
   assertNavigationReady(layoutId, frontendDir, navView);
-  const navContext = toNavContext(navView);
+  const navContext = toNavContext(navView, navHref);
   // 渲染时机由应用形态声明：csr 时首屏不出页面内容，由客户端拉数据后渲染；ssr/static 出完整首屏。
   const clientOnly = ctx.renderMode === 'csr';
   const page = clientOnly
@@ -671,10 +682,14 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
   const brand = ctx.projection.brand;
   const projectSwitcherLabel = brand.projectSwitcherLabel ?? brand.fullName;
   const railTitle = brand.railTitle ?? projectSwitcherLabel;
-  const projectSwitcher = { label: projectSwitcherLabel, iconId: brand.markIconId, href: `#/${brand.homeRoute ?? 'workspace.overview'}` };
+  const projectSwitcher = {
+    label: projectSwitcherLabel,
+    iconId: brand.markIconId,
+    href: navHref({ routeId: brand.homeRoute ?? 'workspace.overview' }),
+  };
   const accountMenuItems: ConsoleAccountMenuItem[] = [
-    { id: 'workspace', label: '工作空间', href: '#/workspace.overview' },
-    { id: 'projects', label: '我的项目', href: '#/projects.list' },
+    { id: 'workspace', label: '工作空间', href: navHref({ routeId: 'workspace.overview' }) },
+    { id: 'projects', label: '我的项目', href: navHref({ routeId: 'projects.list' }) },
   ];
   const topActions: ConsoleTopAction[] = [{ id: 'theme', label: '深色', iconId: 'moon', keep: true, pressed: false }];
   const spriteIds = [
@@ -700,13 +715,14 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
   if (layoutId === 'console') {
     const primaryNavBoundToSide = sideSlots.some((entry) => entry.slot === 'primary-nav');
     if (!primaryNavBoundToSide) throw new Error(`布局 ${layoutId} 的声明未把 primary-nav 绑定到 side，不能装配侧栏主导航`);
-    const navSections: ConsoleNavSection[] = toConsoleNavSections(navView.sections);
+    const navSections: ConsoleNavSection[] = toConsoleNavSections(navView.sections, navHref);
     const initialTabState = openTab({ tabs: [], activeId: null }, { viewId: routeId, title: page.title, contextKey: 'local', iconId: activeIconId });
     const tabs: ConsoleTabView[] = initialTabState.tabs.map((tab) => ({
       id: tab.id,
       viewId: tab.viewId,
       title: tab.title,
       ...(tab.iconId === undefined ? {} : { iconId: tab.iconId }),
+      href: appHref(ctx, routeId, options.params),
       pinned: tab.pinned,
       active: tab.id === initialTabState.activeId,
     }));
@@ -731,6 +747,7 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
       overlayMarkup: '',
     };
     const bodyMarkup = renderToString(React.createElement(ConsoleShell as unknown as React.FC<Record<string, unknown>>, { ...consoleModel, icon: shellIcon }));
+    const withClient = options.clientScript !== false;
     return shellDocumentHtml({
       appTitle: brand.fullName,
       documentTitle: brand.internationalName,
@@ -741,15 +758,17 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
       spriteHtml,
       bodyMarkup,
       boot,
-      appPayload: clientPayload('console', consoleModel, pageMarkup, routeId, boot, iconNames, pagePayload),
-      clientScriptSrc: APP_CLIENT_ROUTE,
+      ...(withClient ? {
+        appPayload: clientPayload('console', consoleModel, pageMarkup, routeId, boot, iconNames, pagePayload),
+        clientScriptSrc: APP_CLIENT_ROUTE,
+      } : {}),
     });
   }
 
   if (layoutId === 'topnav') {
     const primaryNavBoundToHeader = headerSlots.some((entry) => entry.slot === 'primary-nav');
     if (!primaryNavBoundToHeader) throw new Error(`布局 ${layoutId} 的声明未把 primary-nav 绑定到 header，不能装配顶栏主导航`);
-    const topnavSections: TopnavNavSection[] = toTopnavNavSections(navView.sections);
+    const topnavSections: TopnavNavSection[] = toTopnavNavSections(navView.sections, navHref);
     const topnavActions: TopnavTopAction[] = topActions.map((item) => ({
       id: item.id,
       label: item.label,
@@ -792,9 +811,10 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
       spriteHtml,
       bodyMarkup,
       boot,
-      runtimeScript: topnavShellRuntimeScript(),
-      appPayload: clientPayload('topnav', topnavModel, pageMarkup, routeId, boot, iconNames, pagePayload),
-      clientScriptSrc: APP_CLIENT_ROUTE,
+      ...(options.clientScript === false ? {} : {
+        appPayload: clientPayload('topnav', topnavModel, pageMarkup, routeId, boot, iconNames, pagePayload),
+        clientScriptSrc: APP_CLIENT_ROUTE,
+      }),
     });
   }
 

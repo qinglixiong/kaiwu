@@ -10,7 +10,7 @@
     "appearance/capabilities.json（kaiwu.shell-slots/1：header/content/overlay/drawer 物理区域 + 12 固定语义槽位绑定 + 壳能力声明）",
     "createTopnavShellBinding(ReactApi)（React 19 官方薄绑定：注入 createElement/Fragment，不 import React；TopnavShell 等组件直接从模型生成 React 元素，DOM 契约与 legacy HTML 装配器等价，含独立消费者 SSR/hydration 测试）",
     "renderTopnavShell(model, icon) / renderTopnavTopActions(items, icon)（标准顶栏 + 内容区 HTML 装配：顶栏主导航与分组菜单、项目切换、账号菜单、窄屏抽屉、右浮层）",
-    "topnavShellRuntimeScript()（壳交互运行时：项目/账号/分组菜单、窄屏抽屉、右浮层拖拽与 Esc 关闭；renderTopnavShell 自动内联）",
+
     "appearance/navigation.json（kaiwu.navigation-layout/1：menubar 主导航、局部导航根菜单承载能力）",
     "TopnavNavContext / renderTopnavNav / renderTopnavDrawerNav / renderTopnavBreadcrumb（局部导航根菜单、抽屉返回与内容区面包屑）",
     "TopnavNavItem.href（局部导航带稳定参数的页面项跳转）",

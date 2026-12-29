@@ -5,6 +5,7 @@
  * `view` 只吃数据、不读上下文，因此同一个视图既能输出首屏，也能在客户端渲染。
  */
 import * as React from 'react';
+import { appHref } from '../../app/links.ts';
 import { RBadge, RButton, REmptyState, RPageHead } from '../../app/react-ui.ts';
 import type { AppContext, ModuleRoutePage } from '../../app/types.ts';
 
@@ -22,6 +23,8 @@ export interface WorkbenchProjectFacts {
 export interface WorkbenchData {
   workspace: { name: string; rootPath: string; projectCount: number; memberCount: number } | null;
   projects: WorkbenchProjectFacts[];
+  /** 链接由上下文按应用形态生成，视图不硬编码路由形态。 */
+  links: { create: string };
 }
 
 export const workbenchHome: ModuleRoutePage<WorkbenchData> = {
@@ -46,10 +49,11 @@ export const workbenchHome: ModuleRoutePage<WorkbenchData> = {
         exists: project.exists,
         path: project.path,
       })),
+      links: { create: appHref(ctx, 'studio.start') },
     };
   },
   view(data: WorkbenchData): React.ReactNode {
-    const createAction = h(RButton, { href: '#/studio.start' }, '创建应用');
+    const createAction = h(RButton, { href: data.links.create }, '创建应用');
     const workspaceCard = data.workspace === null
       ? h('div', { className: 'kw-card' },
           h('h2', null, '尚未打开工作区'),
@@ -77,7 +81,7 @@ export const workbenchHome: ModuleRoutePage<WorkbenchData> = {
         h('div', { className: 'kw-card' },
           h('h2', null, '下一步'),
           h('p', { className: 'kw-muted' }, '从想法开始，先看真实预览和页面结构，再确认创建独立项目。'),
-          h('div', { className: 'kw-inline' }, h(RButton, { href: '#/studio.start' }, '开始创建应用'))),
+          h('div', { className: 'kw-inline' }, h(RButton, { href: data.links.create }, '开始创建应用'))),
         workspaceCard,
         h('div', { className: 'kw-card' }, h('h2', null, '待处理'), h('p', { className: 'kw-muted' }, '没有需要你确认的事项。'))),
       h('h2', { className: 'kw-section-title' }, '最近项目'),

@@ -4,6 +4,7 @@
  * 本文件只能引用浏览器可用的模块；`studio/core.ts` 会接触文件系统，因此这里只用 `import type`。
  */
 import * as React from 'react';
+import { appHref } from '../../app/links.ts';
 import { RBadge, RButton, REmptyState, RPageHead, ReactCheckbox, ReactDialog, ReactInput, ReactSelect, ReactTable, type ReactBadgeTone } from '../../app/react-ui.ts';
 import { staticColumn } from '../../app/ui.ts';
 import type { StudioMilestoneProgress, StudioPlan } from '../../studio/core.ts';
@@ -19,8 +20,15 @@ export interface StudioProfileFacts {
   renderMode: string;
 }
 
+export interface StudioLinks {
+  start: string;
+  projects: string;
+  workspace: string;
+}
+
 export interface StudioDraftFact {
   name: string;
+  href: string;
   intent: string;
   planModules: number;
   openEntries: number;
@@ -46,9 +54,10 @@ export interface StudioEntryFacts {
 }
 
 export type StudioData =
-  | { kind: 'no-workspace' }
+  | { kind: 'no-workspace'; links: StudioLinks }
   | {
       kind: 'start';
+      links: StudioLinks;
       workspaceRoot: string;
       profiles: StudioProfileFacts[];
       pendingDrafts: StudioDraftFact[];
@@ -56,9 +65,11 @@ export type StudioData =
     }
   | {
       kind: 'missing-draft';
+      links: StudioLinks;
     }
   | {
       kind: 'draft';
+      links: StudioLinks;
       name: string;
       template: string;
       /** 规划与步骤都是纯值：`view` 不再回读上下文或磁盘。 */
@@ -237,7 +248,7 @@ function viewDraft(data: Extract<StudioData, { kind: 'draft' }>): React.ReactNod
     h(RPageHead, {
       title: '创建应用',
       subtitle: `草稿 ${data.name} · 模板 ${data.template}`,
-      actions: h(RButton, { href: '#/studio.start', variant: 'plain' }, '返回创建应用'),
+      actions: h(RButton, { href: data.links.start, variant: 'plain' }, '返回创建应用'),
     }),
     h('div', { className: 'kw-stack' },
       h('div', { className: 'kw-card' },
@@ -260,7 +271,7 @@ function viewStart(data: Extract<StudioData, { kind: 'start' }>): React.ReactNod
     : h(REmptyState, { message: '没有可用的产品模板。' });
   const pending = data.pendingDrafts.length
     ? h('ul', { className: 'kw-list' }, data.pendingDrafts.map((draft) => h('li', { key: draft.name },
-      h('a', { className: 'kw-link', href: `#/studio.start?draft=${encodeURIComponent(draft.name)}` }, h('strong', null, draft.name)),
+      h('a', { className: 'kw-link', href: draft.href }, h('strong', null, draft.name)),
       h('span', { className: 'kw-muted' }, draft.intent),
       h('span', { className: 'kw-meta' },
         h(RBadge, { tone: 'ok' }, `规划模块 ${draft.planModules}`),
@@ -282,7 +293,7 @@ function viewStart(data: Extract<StudioData, { kind: 'start' }>): React.ReactNod
     h(RPageHead, {
       title: '创建应用',
       subtitle: 'Studio · 先规划，再确认，后按方案创建',
-      actions: h(RButton, { href: '#/projects.list', variant: 'plain' }, '查看已有项目'),
+      actions: h(RButton, { href: data.links.projects, variant: 'plain' }, '查看已有项目'),
     }),
     h('div', { className: 'kw-card' },
       h('div', { className: 'kw-inline' }, h('h2', { className: 'kw-section-title' }, '从一句需求开始'), h(RBadge, null, '不写源码，先生成规划')),
@@ -322,7 +333,7 @@ export const studioPageView: ModuleRouteView<StudioData> = {
         h(RPageHead, { title: '创建应用', subtitle: 'Studio · 规划 → 确认 → 按方案创建独立项目' }),
         h(REmptyState, {
           message: '尚未打开本地工作区。请先初始化工作区，再用 --workspace 指定给统一应用：node kaiwu.ts workspace init --dir <目录> && node kaiwu.ts app --workspace <目录>',
-          action: h(RButton, { href: '#/workspace.overview' }, '查看工作区入口'),
+          action: h(RButton, { href: data.links.workspace }, '查看工作区入口'),
         }));
     }
     if (data.kind === 'missing-draft') {
@@ -330,7 +341,7 @@ export const studioPageView: ModuleRouteView<StudioData> = {
         h(RPageHead, { title: '创建应用', subtitle: '草稿详情' }),
         h(REmptyState, {
           message: '草稿不存在或已失效。',
-          action: h(RButton, { href: '#/studio.start', variant: 'plain' }, '返回创建应用'),
+          action: h(RButton, { href: data.links.start, variant: 'plain' }, '返回创建应用'),
         }));
     }
     return data.kind === 'draft' ? viewDraft(data) : viewStart(data);

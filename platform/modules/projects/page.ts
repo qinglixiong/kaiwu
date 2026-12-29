@@ -4,6 +4,7 @@
  * 项目详情的检查器仍走模块 `overlay` 通道（详情面板），与列表页面的数据面互不影响。
  */
 import * as React from 'react';
+import { appHref } from '../../app/links.ts';
 import { RBadge, RButton, REmptyState, RPageHead, ReactListTemplate, ReactTable } from '../../app/react-ui.ts';
 import { staticColumn } from '../../app/ui.ts';
 import type { AppContext, ModuleRoutePage } from '../../app/types.ts';
@@ -25,15 +26,19 @@ export interface ProjectListFacts {
 export interface ProjectListData {
   workspaceOpen: boolean;
   projects: ProjectListFacts[];
+  /** 链接由上下文按应用形态生成。 */
+  links: { create: string };
 }
 
 export const projectsList: ModuleRoutePage<ProjectListData> = {
   title: '我的项目',
   load(ctx: AppContext): ProjectListData {
     const ws = ctx.workspace;
-    if (!ws) return { workspaceOpen: false, projects: [] };
+    const links = { create: appHref(ctx, 'studio.start') };
+    if (!ws) return { workspaceOpen: false, projects: [], links };
     return {
       workspaceOpen: true,
+      links,
       projects: ws.members
         .filter((member) => member.kind === 'project')
         .map((project) => ({
@@ -59,7 +64,7 @@ export const projectsList: ModuleRoutePage<ProjectListData> = {
     const headerWithActions = h('div', { className: 'kw-page-head' },
       h('h1', null, '我的项目'),
       h('span', { className: 'kw-sub' }, projects.length === 0 ? '0 个项目' : `${projects.length} 个项目 · 独立 Git 仓库`),
-      h('div', { className: 'kw-actions' }, h(RButton, { href: '#/studio.start' }, '创建应用')));
+      h('div', { className: 'kw-actions' }, h(RButton, { href: data.links.create }, '创建应用')));
     if (projects.length === 0) {
       return h(ReactListTemplate, {
         id: 'projects-list',
@@ -68,7 +73,7 @@ export const projectsList: ModuleRoutePage<ProjectListData> = {
         header: h('div', { className: 'kw-page-head' }, h('h1', null, '我的项目'), h('span', { className: 'kw-sub' }, '0 个项目')),
         stateTitle: '工作区里还没有项目',
         stateDescription: '可以从“创建应用”开始创建第一个项目。',
-        stateAction: h(RButton, { href: '#/studio.start' }, '创建应用'),
+        stateAction: h(RButton, { href: data.links.create }, '创建应用'),
       });
     }
     const table = h(ReactTable, {

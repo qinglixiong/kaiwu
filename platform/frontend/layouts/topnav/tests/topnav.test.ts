@@ -14,17 +14,18 @@ import {
 } from '../../../../public/contracts/shell-slots/src/index.ts';
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { topnavShellRuntimeScript, type TopnavShellModel } from '../src/assembly.ts';
+import type { TopnavShellModel } from '../src/assembly.ts';
 import { createTopnavShellBinding } from '../src/bindings/react.ts';
 
 const binding = createTopnavShellBinding(React);
 const reactIcon = (id: string, options?: { size?: string; className?: string }): unknown => React.createElement('svg', { className: `kw-icon ${options?.className ?? ''}`, 'data-icon': id, 'aria-hidden': 'true' });
-const renderShell = (overrides: Partial<TopnavShellModel> = {}): string => renderToStaticMarkup(binding.TopnavShell({
-  ...model(overrides),
-  page: React.createElement('div', { id: 'demo-page' }, '概览页'),
-  overlay: React.createElement('p', null, '详情内容'),
-  icon: reactIcon,
-}) as never);
+const renderShell = (overrides: Partial<TopnavShellModel> = {}): string => renderToStaticMarkup(
+  React.createElement(binding.TopnavShell as never, {
+    ...model(overrides),
+    page: React.createElement('div', { id: 'demo-page' }, '概览页'),
+    overlay: React.createElement('p', null, '详情内容'),
+    icon: reactIcon,
+  }));
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ASSET = path.resolve(HERE, '..');
@@ -100,7 +101,8 @@ describe('topnav 布局资产', () => {
       'id="project-switcher-btn"',
       'id="account-trigger"',
       'data-tn-menu-trigger',
-      'aria-expanded="true"',
+      // 首屏菜单一律收起，打开态由组件状态驱动。
+      'aria-expanded="false"',
     ]) assert.ok(html.includes(marker), '顶栏装配缺少结构：' + marker);
     assert.ok(!html.includes('kw-rail'), '顶栏布局不应渲染侧栏');
     assert.ok(!html.includes('kw-tabbar'), '顶栏布局不应渲染标签带');
@@ -123,17 +125,18 @@ describe('topnav 布局资产', () => {
     });
     delete emptyMenus.projectSwitcher;
     delete emptyMenus.accountMenuItems;
-    const html = renderToStaticMarkup(binding.TopnavShell({
+    const html = renderToStaticMarkup(React.createElement(binding.TopnavShell as never, {
       ...emptyMenus,
       page: React.createElement('div', { id: 'demo-page' }, '概览页'),
       overlay: React.createElement('p', null, '详情内容'),
       icon: reactIcon,
-    }) as never);
+    }));
     assert.ok(html.includes('tn-project-title') && html.includes('is-planned') && html.includes('is-disabled') && html.includes('aria-disabled="true"'));
     assert.ok(!html.includes('id="project-menu"'));
     assert.ok(!html.includes('id="account-menu"'));
     assert.ok(html.includes('nav-drawer'));
-    assert.ok(topnavShellRuntimeScript().includes('setDrawer'));
+    // 抽屉与菜单的显隐由组件状态驱动，不再产出字符串运行时脚本。
+    assert.ok(html.includes('data-open="false"'));
   });
 
   it('资产预览故事声明覆盖槽位、三端与主题，不保留静态示例页', () => {

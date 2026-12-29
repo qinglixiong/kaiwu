@@ -5,7 +5,6 @@ import { TOPNAV_ASSET_STYLESHEETS } from '../assets.ts';
 import { renderIconSprite, resolveAppIconName } from '../icons.ts';
 import { createTopnavShellBinding, type TopnavShellReactModel } from '../../frontend/layouts/topnav/src/bindings/react.ts';
 import {
-  topnavShellRuntimeScript,
   type TopnavAccountMenuItem,
   type TopnavNavItem,
   type TopnavNavSection,
@@ -151,6 +150,10 @@ export function createTopnavPreviewRenderer(frontendDir: string): AssetPreviewRe
       ? { ...action, iconId: dark ? 'sun' : 'moon', label: dark ? '浅色' : '深色', pressed: dark }
       : action);
     const theme = dark ? 'cockpit-dark' : 'cockpit';
+    // 状态故事默认展开第一个带子项的分组菜单：分组菜单带展开箭头与状态项，是壳层菜单的完整形态。
+    const groupSection = (model.navSections ?? []).find((section) => (section.items ?? []).some((item) => (item.children ?? []).length > 0));
+    const firstGroup = groupSection === undefined ? undefined : (groupSection.items ?? []).find((item) => (item.children ?? []).length > 0);
+    const firstGroupKey = firstGroup === undefined ? 'project-menu' : `group:${firstGroup.id}`;
     const shellMarkup = renderToStaticMarkup(React.createElement(TopnavShell as unknown as React.FC<Record<string, unknown>>, {
       ...model,
       topActions,
@@ -158,12 +161,12 @@ export function createTopnavPreviewRenderer(frontendDir: string): AssetPreviewRe
       page: demoPage(),
       overlay: React.createElement('p', null, '右浮层槽位：详情、检查器、任务面板等由宿主注入。'),
       icon,
+      // 故事状态用模型声明，不靠预览脚本点出来。
+      ...(story.props?.variant === 'states' ? { openMenu: firstGroupKey } : {}),
+      ...(story.props?.variant === 'mobile' ? { drawerOpen: true } : {}),
     }));
     const spriteHtml = renderIconSprite(spriteIds, frontendDir);
-    const prelude = story.props?.variant === 'mobile'
-      ? "var toggle=document.querySelector('#nav-toggle');if(toggle)toggle.click();"
-      : '';
-    const clientScript = `(function(){${prelude}var btn=document.querySelector('[data-top-action="theme"]');if(btn){btn.addEventListener('click',function(){var dark=document.documentElement.dataset.theme!=='cockpit-dark';document.documentElement.dataset.theme=dark?'cockpit-dark':'cockpit';btn.setAttribute('aria-pressed',String(dark));var label=btn.querySelector('.kw-toolbar-label');if(label)label.textContent=dark?'浅色':'深色';});}})();`;
+    const clientScript = `(function(){var btn=document.querySelector('[data-top-action="theme"]');if(btn){btn.addEventListener('click',function(){var dark=document.documentElement.dataset.theme!=='cockpit-dark';document.documentElement.dataset.theme=dark?'cockpit-dark':'cockpit';btn.setAttribute('aria-pressed',String(dark));var label=btn.querySelector('.kw-toolbar-label');if(label)label.textContent=dark?'浅色':'深色';});}})();`;
     const stylesheets = TOPNAV_ASSET_STYLESHEETS.map((href) => `<link rel="stylesheet" href="${href}">`).join('\n');
     return `<!doctype html>
 <html lang="zh-CN" data-theme="${theme}">
@@ -178,8 +181,7 @@ ${stylesheets}
 <body>
 ${spriteHtml}
 ${shellMarkup}
-<script type="module">${topnavShellRuntimeScript()}
-${clientScript}</script>
+<script>${clientScript}</script>
 </body>
 </html>`;
   };

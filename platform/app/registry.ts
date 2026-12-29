@@ -22,6 +22,7 @@ import { assetsModule } from '../modules/assets/index.ts';
 import { SHELL_SLOT_IDS } from '../public/contracts/shell-slots/src/index.ts';
 import { buildShellProfile } from './shell.ts';
 import type { ShellProjectProfile } from '../public/contracts/shell-slots/src/index.ts';
+import { appHref } from './links.ts';
 import type { AppContext, KaiwuModule, ModulePageEntry, ModulePageResult, ModuleRoutePage } from './types.ts';
 
 /** Kaiwu 自己的业务模块清单（第三层）；顺序由导航树节点 order 决定，不在页面里拼装。 */
@@ -79,14 +80,14 @@ export function renderRoute(ctx: AppContext, routeId: string, params?: Readonly<
   if (!canAccessRoute(appRegistry(), routeId, appFilterContext(ctx))) {
     return reactPage('页面不可用', React.createElement('div', { className: 'kw-empty' },
       React.createElement('p', null, '当前上下文无法访问该页面，或页面不存在。'),
-      React.createElement(RButton, { href: '#/workbench.home', variant: 'plain' }, '返回工作台')));
+      React.createElement(RButton, { href: appHref(ctx, 'workbench.home'), variant: 'plain' }, '返回工作台')));
   }
   const mod = moduleForRoute(routeId);
   const Page = mod?.pages[routeId];
   if (!mod || !Page) {
     return reactPage('页面不存在', React.createElement('div', { className: 'kw-empty' },
       React.createElement('p', null, '没有找到这个页面。'),
-      React.createElement(RButton, { href: '#/workbench.home', variant: 'plain' }, '返回工作台')));
+      React.createElement(RButton, { href: appHref(ctx, 'workbench.home'), variant: 'plain' }, '返回工作台')));
   }
   return renderModulePage(Page, ctx, params);
 }

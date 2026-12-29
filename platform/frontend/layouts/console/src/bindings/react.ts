@@ -298,7 +298,7 @@ export function createConsoleShellBinding(React: ConsoleReactApi): {
       key: tab.id, className: `kw-tab${tab.active ? ' is-active' : ''}`, 'data-tab': tab.id,
       title: tab.pinned ? `${tab.title}（固定，不可关闭）` : tab.title,
     },
-      h('a', { className: 'kw-tab-main', href: `#/${tab.viewId}`, ...(tab.active ? { 'aria-current': 'page' } : {}) },
+      h('a', { className: 'kw-tab-main', href: tab.href ?? `#/${tab.viewId}`, ...(tab.active ? { 'aria-current': 'page' } : {}) },
         icon(tab.iconId ?? 'house', { size: 'sm' }), h('span', { className: 'kw-tab-name' }, tab.title)),
       tab.pinned ? null : h('button', {
         type: 'button', className: 'kw-btn is-sm is-ghost is-icon-only kw-tab-close',

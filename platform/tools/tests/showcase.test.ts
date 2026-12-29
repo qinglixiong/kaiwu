@@ -88,7 +88,7 @@ test('通用预览宿主渲染 topnav 整页：顶栏结构、主题与图标规
   assert.match(states.html, /is-disabled/);
   const drawer = renderShowcasePreview('topnav', { story: 'mobile-drawer', theme: 'light', end: 'mobile' }, FRONTEND);
   assert.equal(drawer.status, 200);
-  assert.ok(drawer.html.includes("document.querySelector('#nav-toggle');if(toggle)toggle.click();"), '手机抽屉故事应默认展开抽屉');
+  assert.match(drawer.html, /id="nav-drawer"[^>]*data-open="true"/, '手机抽屉故事由模型声明默认展开抽屉');
   const unsupported = renderShowcasePreview('topnav', { story: 'navigation-menu', theme: 'light', end: 'mobile' }, FRONTEND);
   assert.equal(unsupported.status, 400);
   assert.match(unsupported.html, /不支持端/);

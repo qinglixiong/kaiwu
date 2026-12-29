@@ -209,6 +209,9 @@ function App({ payload, initialDark }: { payload: KaiwuAppPayload; initialDark: 
   }, [payload.boot.routeIcons]);
 
   React.useEffect(() => {
+    // 服务端拿不到 hash：首屏按请求路由渲染，客户端接管后必须改认 hash 里的目标路由，直接命中深链。
+    const hashSpec = location.hash.startsWith('#/') ? location.hash.slice(2) : '';
+    if (hashSpec !== '' && hashSpec !== payload.route) void load(hashSpec, { hash: false });
     const onNavigate = (event: Event): void => {
       const detail = (event as CustomEvent<{ spec?: string; reuseActiveTab?: boolean }>).detail ?? {};
       if (!detail.spec) return;

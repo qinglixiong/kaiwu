@@ -38,6 +38,8 @@ export interface ConsoleTabView {
   viewId: string;
   title: string;
   iconId?: string;
+  /** 页签链接口径：由宿主按应用形态生成（hash 或目录路径）。缺省时绑定退回 `#/viewId`。 */
+  href?: string;
   active: boolean;
   pinned?: boolean;
 }

@@ -60,12 +60,13 @@ describe('topnav React 官方薄绑定（注入 React API）', () => {
   it('React SSR 输出包含关键 DOM 契约', () => {
     const model = representativeModel();
     const binding = createTopnavShellBinding(React);
-    const reactHtml = renderToStaticMarkup(binding.TopnavShell({
+    // 必须经 React 渲染函数调用：组件内部使用 hook 持状态，直接当普通函数调用会脱离渲染上下文。
+    const reactHtml = renderToStaticMarkup(React.createElement(binding.TopnavShell as never, {
       ...model,
       page: React.createElement('p', null, '页面内容'),
       overlay: React.createElement('p', null, '浮层内容'),
       icon: reactIcon,
-    }) as never);
+    }));
     for (const marker of ['id="shell"', 'data-shell-layout="topnav"', 'id="nav-main"', 'id="main-content"', 'id="page"', 'id="overlay"', 'id="nav-drawer"', 'id="page"><p>页面内容</p>', 'id="overlay-body"><p>浮层内容</p>']) {
       assert.ok(reactHtml.includes(marker), `React 输出缺少 ${marker}`);
     }
