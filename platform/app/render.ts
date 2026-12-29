@@ -557,6 +557,8 @@ function serializeBoot(boot: unknown): string {
 /** 文档信封（head / 样式 / 启动脚本 / 壳运行时）；壳与页面结构由布局 React 绑定产出，应用不自拼壳标记。 */
 /** 客户端入口包的固定路由；`server.ts` 以同一常量提供服务。 */
 export const APP_CLIENT_ROUTE = '/client.js';
+/** 资产预览客户端入口：预览页与统一应用同一套绑定，只是各自一个包。 */
+export const PREVIEW_CLIENT_ROUTE = '/preview-client.js';
 
 /**
  * 组装客户端入口的壳模型：外壳绑定的同一份入参（去掉函数与页面节点）+ 首屏页面标记 + 图标名映射。

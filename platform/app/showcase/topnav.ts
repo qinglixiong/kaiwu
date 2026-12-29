@@ -12,6 +12,7 @@ import {
 } from '../../frontend/layouts/topnav/src/assembly.ts';
 import type { AssetPreviewRenderer, AssetPreviewStory } from '../../public/contracts/asset-preview/src/index.ts';
 import { ShellDemoActions, ShellDemoTable } from './shell-page.ts';
+import { previewDocumentHtml } from './preview-document.ts';
 
 const { TopnavShell } = createTopnavShellBinding(React);
 
@@ -154,36 +155,40 @@ export function createTopnavPreviewRenderer(frontendDir: string): AssetPreviewRe
     const groupSection = (model.navSections ?? []).find((section) => (section.items ?? []).some((item) => (item.children ?? []).length > 0));
     const firstGroup = groupSection === undefined ? undefined : (groupSection.items ?? []).find((item) => (item.children ?? []).length > 0);
     const firstGroupKey = firstGroup === undefined ? 'project-menu' : `group:${firstGroup.id}`;
+    const stateProps = {
+      ...(story.props?.variant === 'states' ? { openMenu: firstGroupKey } : {}),
+      ...(story.props?.variant === 'mobile' ? { drawerOpen: true } : {}),
+    };
+    const overlay = React.createElement('p', null, '右浮层槽位：详情、检查器、任务面板等由宿主注入。');
     const shellMarkup = renderToStaticMarkup(React.createElement(TopnavShell as unknown as React.FC<Record<string, unknown>>, {
       ...model,
+      ...stateProps,
       topActions,
       theme,
       page: demoPage(),
-      overlay: React.createElement('p', null, '右浮层槽位：详情、检查器、任务面板等由宿主注入。'),
+      overlay,
       icon,
-      // 故事状态用模型声明，不靠预览脚本点出来。
-      ...(story.props?.variant === 'states' ? { openMenu: firstGroupKey } : {}),
-      ...(story.props?.variant === 'mobile' ? { drawerOpen: true } : {}),
     }));
     const spriteHtml = renderIconSprite(spriteIds, frontendDir);
-    const clientScript = `(function(){var btn=document.querySelector('[data-top-action="theme"]');if(btn){btn.addEventListener('click',function(){var dark=document.documentElement.dataset.theme!=='cockpit-dark';document.documentElement.dataset.theme=dark?'cockpit-dark':'cockpit';btn.setAttribute('aria-pressed',String(dark));var label=btn.querySelector('.kw-toolbar-label');if(label)label.textContent=dark?'浅色':'深色';});}})();`;
-    const stylesheets = TOPNAV_ASSET_STYLESHEETS.map((href) => `<link rel="stylesheet" href="${href}">`).join('\n');
-    return `<!doctype html>
-<html lang="zh-CN" data-theme="${theme}">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="application-name" content="开物 Kaiwu">
-<title>Kaiwu · 概览</title>
-${stylesheets}
-<style>${DEMO_CSS}</style>
-</head>
-<body>
-${spriteHtml}
-${shellMarkup}
-<script>${clientScript}</script>
-</body>
-</html>`;
+    const iconNames: Record<string, string> = {};
+    for (const id of spriteIds) iconNames[id] = resolveAppIconName(id, frontendDir);
+    return previewDocumentHtml({
+      title: 'Kaiwu · 概览',
+      theme,
+      stylesheets: TOPNAV_ASSET_STYLESHEETS,
+      css: DEMO_CSS,
+      spriteHtml,
+      shellMarkup,
+      payload: {
+        layout: 'topnav',
+        theme,
+        model: { ...model, ...stateProps },
+        topActions,
+        iconNames,
+        pageMarkup: renderToStaticMarkup(demoPage()),
+        overlayMarkup: renderToStaticMarkup(overlay),
+      },
+    });
   };
 }
 

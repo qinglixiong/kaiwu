@@ -9,7 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadAppContext, resolveAppWorkspace } from './context.ts';
 import { appNavigation, appRegistry, bottomStatus, defaultRouteId, moduleForRoute, renderModulePageData, renderOverlay, renderRoute } from './registry.ts';
-import { APP_CLIENT_ROUTE, renderNavigationUpdate, renderShellDocument } from './render.ts';
+import { APP_CLIENT_ROUTE, PREVIEW_CLIENT_ROUTE, renderNavigationUpdate, renderShellDocument } from './render.ts';
 import { ASSET_ROUTES, LAYOUT_STYLESHEETS } from './assets.ts';
 import type { ModulePageEntry, RenderMode } from './types.ts';
 import * as React from 'react';
@@ -94,19 +94,28 @@ function sendCss(req: http.IncomingMessage, res: http.ServerResponse, file: stri
   }
 }
 
-/** 统一应用客户端入口包：优先用已构建产物，缺失时按需构建一次并缓存。 */
-async function sendAppClient(req: http.IncomingMessage, res: http.ServerResponse, options: AppServerOptions): Promise<void> {
+/**
+ * 客户端入口包（统一应用 / 资产预览）共用一条发送路径：优先用已构建产物，缺失时按需构建一次并缓存。
+ *
+ * `resources` 是发布包内的相对位置，`fallback` 是仓库开发态产物位置，`entry` 是缺省构建入口。
+ */
+async function sendClientBundle(
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+  options: AppServerOptions,
+  bundle: { resources: string; fallback: string; entry: string },
+): Promise<void> {
   const resourcesRoot = options.resourcesRoot;
   const candidates = [
-    resourcesRoot === undefined ? undefined : path.join(resourcesRoot, 'app', 'client.js'),
-    path.join(APP_ROOT, 'generated', 'client.js'),
+    resourcesRoot === undefined ? undefined : path.join(resourcesRoot, bundle.resources),
+    path.join(APP_ROOT, bundle.fallback),
   ].filter((candidate): candidate is string => candidate !== undefined);
   const existing = candidates.find((candidate) => fs.existsSync(candidate));
   let file = existing;
   if (file === undefined) {
-    // 仅开发态按需构建；发布包由打包阶段预生成 resources/app/client.js，运行期不依赖 esbuild。
+    // 仅开发态按需构建；发布包由打包阶段预生成，运行期不依赖 esbuild。
     const { buildAppClient } = await import('../tools/build-app-client.ts');
-    const built = await buildAppClient({ outfile: candidates[candidates.length - 1] as string });
+    const built = await buildAppClient({ outfile: candidates[candidates.length - 1] as string, entry: bundle.entry });
     file = built.file;
   }
   const body = await fs.promises.readFile(file);
@@ -196,7 +205,14 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
         return;
       }
 
-      if (method === 'GET' && pathname === APP_CLIENT_ROUTE) { await sendAppClient(req, res, options); return; }
+      if (method === 'GET' && pathname === APP_CLIENT_ROUTE) {
+        await sendClientBundle(req, res, options, { resources: 'app/client.js', fallback: 'generated/client.js', entry: 'platform/app/client/index.ts' });
+        return;
+      }
+      if (method === 'GET' && pathname === PREVIEW_CLIENT_ROUTE) {
+        await sendClientBundle(req, res, options, { resources: 'app/preview-client.js', fallback: 'generated/preview-client.js', entry: 'platform/app/client/preview.ts' });
+        return;
+      }
 
       const assetRel = ASSET_ROUTES[pathname];
       if (method === 'GET' && assetRel !== undefined) { sendCss(req, res, path.resolve(frontendDir, assetRel)); return; }

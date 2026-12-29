@@ -129,7 +129,7 @@ test('通用预览宿主渲染 Console 整页：驾驶舱资产栈、五区结�
 
   const drawer = renderShowcasePreview('console', { story: 'mobile-drawer', theme: 'light', end: 'mobile' }, FRONTEND);
   assert.equal(drawer.status, 200);
-  assert.ok(drawer.html.includes("document.querySelector('#rail-toggle');if(toggle)toggle.click();"), '手机抽屉故事应默认展开抽屉');
+  assert.ok(drawer.html.includes('data-open="true"'), '手机抽屉故事由模型声明默认展开抽屉');
 
   const unsupported = renderShowcasePreview('console', { story: 'navigation-states', theme: 'light', end: 'mobile' }, FRONTEND);
   assert.equal(unsupported.status, 400);
@@ -201,7 +201,7 @@ test('统一应用 HTTP：应用内工作台、多端预览路由、错误处理
 
     const mobile = await fetch(base + '/assets/preview/console?story=mobile-drawer&theme=light&end=mobile');
     assert.equal(mobile.status, 200);
-    assert.ok((await mobile.text()).includes("document.querySelector('#rail-toggle');if(toggle)toggle.click();"));
+    assert.match(await mobile.text(), /window\.__KAIWU_PREVIEW__ = \{/, '预览页应以可序列化载荷交给预览客户端');
 
     const unsupportedEnd = await fetch(base + '/assets/preview/console?story=navigation-states&theme=light&end=mobile');
     assert.equal(unsupportedEnd.status, 400);

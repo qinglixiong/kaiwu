@@ -43,6 +43,12 @@ export interface ConsoleShellReactModel extends Omit<ConsoleShellModel, 'pageHtm
   /** 右浮层显隐：由框架入口的浮层状态决定，不在标记里写死。 */
   overlayOpen?: boolean;
   overlayTitle?: string;
+  /** 初始收起态（宽屏侧栏）；故事与静态快照用，运行时由点击切换。 */
+  collapsed?: boolean;
+  /** 初始抽屉显隐（窄屏主导航）；故事与静态快照用。 */
+  drawerOpen?: boolean;
+  /** 初始窄屏形态（抽屉）。服务端与预览按端声明，客户端再按视口变更接续。 */
+  narrow?: boolean;
   /** 图标渲染器：只产出框架节点，不返回 HTML 字符串。 */
   icon: ConsoleReactIconRenderer;
   /** 覆盖跳转链接等可选标签。 */
@@ -412,9 +418,9 @@ export function createConsoleShellBinding(React: ConsoleReactApi): {
     const navSections = model.navSections ?? [{ items: model.navItems ?? [] }];
     const footerNav = (model.footerNavItems ?? []).map((item, index) => h(React.Fragment ?? 'div', { key: item.id ?? index }, NavButton({ item, icon: model.icon, expandedGroups: {}, onToggleGroup: () => {} })));
 
-    const [narrow, setNarrow] = useShellState(false);
-    const [collapsed, setCollapsed] = useShellState(false);
-    const [drawerOpen, setDrawerOpen] = useShellState(false);
+    const [narrow, setNarrow] = useShellState(model.narrow === true);
+    const [collapsed, setCollapsed] = useShellState(model.collapsed === true);
+    const [drawerOpen, setDrawerOpen] = useShellState(model.drawerOpen === true);
     const [previewOpen, setPreviewOpen] = useShellState(false);
     const [accountOpen, setAccountOpen] = useShellState(false);
     const [switcherOpen, setSwitcherOpen] = useShellState(false);

@@ -4,10 +4,10 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { ASSET_STYLESHEETS } from '../assets.ts';
 import { renderIconSprite, resolveAppIconName } from '../icons.ts';
 import { createConsoleShellBinding, type ConsoleShellReactModel } from '../../frontend/layouts/console/src/bindings/react.ts';
-import { consoleShellRuntimeScript } from '../../frontend/layouts/console/src/runtime.ts';
 import type { ConsoleAccountMenuItem, ConsoleNavButton, ConsoleNavSection, ConsoleTabView, ConsoleTopAction } from '../../frontend/layouts/console/src/assembly.ts';
 import type { AssetPreviewRenderer, AssetPreviewStory } from '../../public/contracts/asset-preview/src/index.ts';
 import { ShellDemoActions, ShellDemoTable } from './shell-page.ts';
+import { previewDocumentHtml } from './preview-document.ts';
 
 const { ConsoleShell } = createConsoleShellBinding(React);
 
@@ -154,38 +154,42 @@ export function createConsolePreviewRenderer(frontendDir: string): AssetPreviewR
     };
     const { model, spriteIds } = shellModel(story, frontendDir);
     const dark = options.theme === 'dark';
+    const theme = dark ? 'cockpit-dark' : 'cockpit';
     const topActions = (model.topActions ?? []).map((action) => action.id === 'theme'
       ? { ...action, iconId: dark ? 'sun' : 'moon', label: dark ? '浅色' : '深色', pressed: dark }
       : action);
-    const theme = dark ? 'cockpit-dark' : 'cockpit';
+    // 故事状态用模型声明，不靠预览脚本点出来：手机故事直接以抽屉打开态出标记。
+    const stateProps = story.props?.variant === 'mobile' ? { drawerOpen: true, narrow: true } : {};
+    const overlay = React.createElement('p', null, '右浮层槽位：详情、检查器、任务面板等由宿主注入。');
     const shellMarkup = renderToStaticMarkup(React.createElement(ConsoleShell as unknown as React.FC<Record<string, unknown>>, {
       ...model,
+      ...stateProps,
       topActions,
       theme,
       page: demoPage(),
-      overlay: React.createElement('p', null, '右浮层槽位：详情、检查器、任务面板等由宿主注入。'),
+      overlay,
       icon,
     }));
     const spriteHtml = renderIconSprite(spriteIds, frontendDir);
-    const clientScript = `(function(){var btn=document.querySelector('[data-top-action="theme"]');if(btn){btn.addEventListener('click',function(){var dark=document.documentElement.dataset.theme!=='cockpit-dark';document.documentElement.dataset.theme=dark?'cockpit-dark':'cockpit';btn.setAttribute('aria-pressed',String(dark));var label=btn.querySelector('.kw-toolbar-label');if(label)label.textContent=dark?'浅色':'深色';});}${story.props?.variant === 'mobile' ? "var toggle=document.querySelector('#rail-toggle');if(toggle)toggle.click();" : ''}})();`;
-    const stylesheets = ASSET_STYLESHEETS.map((href) => `<link rel="stylesheet" href="${href}">`).join('\n');
-    return `<!doctype html>
-<html lang="zh-CN" data-theme="${theme}">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="application-name" content="开物 Kaiwu">
-<title>Kaiwu · 概览</title>
-${stylesheets}
-<style>${DEMO_CSS}</style>
-</head>
-<body>
-${spriteHtml}
-${shellMarkup}
-<script type="module">${consoleShellRuntimeScript()}
-${clientScript}</script>
-</body>
-</html>`;
+    const iconNames: Record<string, string> = {};
+    for (const id of spriteIds) iconNames[id] = resolveAppIconName(id, frontendDir);
+    return previewDocumentHtml({
+      title: 'Kaiwu · 概览',
+      theme,
+      stylesheets: ASSET_STYLESHEETS,
+      css: DEMO_CSS,
+      spriteHtml,
+      shellMarkup,
+      payload: {
+        layout: 'console',
+        theme,
+        model: { ...model, ...stateProps },
+        topActions,
+        iconNames,
+        pageMarkup: renderToStaticMarkup(demoPage()),
+        overlayMarkup: renderToStaticMarkup(overlay),
+      },
+    });
   };
 }
 

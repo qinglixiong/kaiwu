@@ -1,6 +1,5 @@
 /** 五区 Console Shell 的模型类型（结构与渲染由 React 绑定产出）。 */
 
-import { consoleShellRuntimeScript } from './runtime.ts';
 
 export type ConsoleIconSize = 'xs' | 'sm' | 'md' | 'lg';
 export type ConsoleIconRenderer = (iconId: string, options?: { size?: ConsoleIconSize; className?: string }) => string;
